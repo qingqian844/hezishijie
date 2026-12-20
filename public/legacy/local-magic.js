@@ -23,13 +23,13 @@
 
   const profile=()=>root.BoxAPI?.getProfile?.()||{};
   const items=new Map(),transient=new Map(),charms=new Map();
-  let visible=false,aim=null,ticket='',pending='',watchdog=0,frame=0,notice=null,noticeTimer=0;
+  let page=0,visible=false,aim=null,ticket='',pending='',watchdog=0,frame=0,notice=null,noticeTimer=0;
   let catalog=null,loadFailed=false,roomEpoch=0,unconfirmedAccount='';
   const account=()=>String(profile().account||'');
   const load=()=>{
     if(catalog)return catalog;
     loadFailed=false;
-    catalog=fetch('/legacy/data/magic-items.json?v=video-172',{credentials:'same-origin'})
+    catalog=fetch('/legacy/data/magic-items.json?v=video-245',{credentials:'same-origin'})
       .then(response=>{if(!response.ok)throw Error();return response.json();})
       .then(rows=>{
         for(const row of rows)if(row.target!=='battle')items.set(row.id,row);
@@ -62,11 +62,13 @@
   }
   function toggle(){
     if(visible||aim){close();return;}
-    root.BoxGame?.closePanels();visible=true;opener.setAttribute('aria-expanded','true');
+    root.BoxGame?.closePanels();page=0;visible=true;opener.setAttribute('aria-expanded','true');
     panel.style.display='block';load();render();
   }
   function render(){
-    const rows=[...inventory()].reverse().slice(0,20);
+    const all=[...inventory()].reverse(),pages=Math.max(1,Math.ceil(all.length/20));
+    page=Math.min(page,pages-1);
+    const rows=all.slice(page*20,page*20+20);
     panel.replaceChildren();
     const hint=node('div','magic-tip');
     const grid=node('div','magic-grid');
@@ -82,6 +84,10 @@
     }
     hint.hidden=true;
     panel.append(grid,hint);
+    if(pages>1){
+      const next=(page+1)%pages;
+      panel.append(button('magic-page','切换魔法盒到第 '+(next+1)+' 页',()=>{page=next;render();},(page+1)+' / '+pages+'  ›'));
+    }
     if(rows.length===0){
       const blank=node('div','magic-empty');
       const caption=loadFailed?'读取失败，关掉再开试试':items.size?'魔法盒里还没有道具':'正在打开魔法盒…';
@@ -122,7 +128,7 @@
     const layer=node('div','magic-aim'),cursor=picture(item.icon,'magic-cursor');
     const prompt=node('div','magic-instruction');
     const target=item.transform?'点自己变身 '+item.duration/1000+' 秒':
-      item.id==='16054'?'点场景放花灯':item.id==='partyBomb'?'点场景绽开彩纸':
+      item.id==='bananaPop'?'点场景放香蕉烟花':item.id==='16054'?'点场景放花灯':item.id==='partyBomb'?'点场景绽开彩纸':
       item.target==='point'?'点场景放烟花':item.target==='self'?'点自己回到地图入口':'点自己或其他小盒子';
     prompt.append(picture(item.icon,'magic-armed-icon'),node('strong','',item.name),node('span','',target));
     if(item.target!=='point')prompt.append(button('magic-self','对自己使用'+item.name,()=>cast({target:account()}),'自己'));
@@ -217,6 +223,10 @@
       glow.style.setProperty('--elapsed',(ms-p.duration)+'ms');
       for(let i=0;i<3;i++)glow.append(picture(items.get(p.itemId).icon,'magic-lantern'));
       effect(glow,ms);return;
+    }
+    if(p.itemId==='bananaPop'){
+      effect(shower(p,'magic-pop magic-bananas',12),ms);
+      root.BoxAudio?.playEffect?.('firework-2',{volume:.25});return;
     }
     if(p.itemId==='partyBomb'){
       effect(shower(p,'magic-pop',24),Math.min(p.duration,p.remaining??p.duration));

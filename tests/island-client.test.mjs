@@ -127,3 +127,31 @@ test('海滩的章鱼宝藏不耗碎片，只认当前待领航次；已获永�
   const x=app('stonehenge','chest');x.island.journal.seaChest=seaChest;await x.send();
   assert.equal(x.btn('领取海上宝藏'),undefined);
 });
+
+test('求救信只带到码头；接取、按缺口分批确认、断线核对和谢礼后的支援',async()=>{
+  const rescue={status:'available',goal:3,station:0,reward:{coins:300,honor:10,bombs:1},
+    donations:['12125','12126','12127'].map(id=>({id,quantity:4,delivered:0}))};
+  const a=app('1','rescueLetter',{rescue});await a.send();
+  assert.equal(a.btn('接受任务'),undefined);a.btn('我不怕，去恐龙岛').click();
+  assert.equal(a.messages[0].destination,'matou');assert.equal(a.messages[0].rule,'island-aid');
+  const h=app('beach','vortex',{rescue});await h.send();h.btn('去接任务').click();
+  h.btn('接受任务').click();assert.equal(h.payload().action,'rescueStart');
+  rescue.status='active';await h.submit(true);h.btn('海底漩涡').click();
+  h.btn('投入填海石 3 份').click();h.btn('再想想').click();assert.equal(h.requests.length,2);
+  h.btn('投入填海石 3 份').click();h.btn('确定').click();
+  const body=h.payload();
+  assert.deepEqual(body,{action:'rescueDrop',server:h.owner.server,item:'12125',quantity:3,previous:0,requestId:body.requestId});
+  h.pending.shift().reject(new Error('丢包'));await new Promise(r=>setImmediate(r));
+  h.btn('核对收据').click();assert.deepEqual(h.payload(),body);
+  Object.assign(rescue.donations[0],{quantity:1,delivered:3});rescue.donations[1].delivered=2;
+  await h.send({...body,changed:true},{replayed:true});
+  assert.match(h.byId('hint').textContent,/核对上次投料/);assert.equal(h.btn('投入填海石 1 份'),undefined);
+  h.btn('投入回天石 1 份').click();h.btn('确定').click();
+  assert.equal(h.payload().quantity,1);assert.equal(h.payload().previous,2);
+  for(const row of rescue.donations)row.delivered=3;
+  rescue.status='ready';await h.submit(true);
+  h.btn('找闪电又又').click();h.btn('领取谢礼').click();assert.equal(h.payload().action,'rescueClaim');
+  rescue.status='claimed';await h.submit(true,{reward:rescue.reward});
+  assert.equal(h.btn('领取谢礼'),undefined);assert.match(h.byId('hint').textContent,/300.*10.*香蕉炸弹/);
+  h.btn('海底漩涡').click();h.btn('支援填海石 1 份').click();h.btn('确定').click();assert.equal(h.payload().previous,3);
+});

@@ -47,6 +47,11 @@
         "id": "stationGuide",
         "type": 0,
         "label": "盒子向导"
+      },
+      {
+        "id": "isleMail",
+        "type": 0,
+        "label": "恐龙岛求救信"
       }
     ],
     "doors": [
@@ -1336,6 +1341,16 @@
         "id": "beachRaft",
         "type": 3,
         "label": "你来划我来砸"
+      },
+      {
+        "id": "isleYouyou",
+        "type": 0,
+        "label": "闪电又又"
+      },
+      {
+        "id": "isleVortex",
+        "type": 0,
+        "label": "海底漩涡"
       }
     ],
     "doors": [

@@ -466,9 +466,9 @@
     ['12105','喂食人花获得，复活雕齿兽。'],
     ['12106','小土著送的回礼，复活梁龙。'],
     ['12107','龙嘴的仙菇，复活陆行鲸。不能转让。'],
-    ['12125','实际命中巨蚊兽并在同场击退它，带到海滩投入海底漩涡。'],
-    ['12126','绿洲 17:00–19:00 击退风沙怪，投入海滩漩涡或卖给七大大。'],
-    ['12127','在哒哒号鸣笛合力击退章鱼，带到海滩投入海底漩涡。'],
+    ['12125','戴阵营帽去火焰山、土鱼沟、恐龙岛或巨蚊洞，命中巨蚊兽并在场获胜。'],
+    ['12126','17:00–19:00 戴绿色小卫士去绿洲，找 MOMO 算术战胜风沙怪。也可卖给七大大。'],
+    ['12127','在哒哒号点绿色摇杆鸣笛，合力击退章鱼。满包可到海滩宝箱补领。'],
     ['12110','凭巨蚊兽胜场在巨石阵取石，复活剑龙。'],
     ['12111','凭巨蚊兽胜场在巨石阵取石，复活欧巴宾海蝎。']
   ]);
@@ -484,11 +484,11 @@
     ['16010','UI/item/magic-camera.svg'],
     ['16044','UI/item/magic-tangyuan.svg'],['16050','UI/item/magic-ingot.svg'],['16051','UI/item/magic-porridge.svg'],
     ['16052','UI/item/magic-snowball.svg'],['16053','UI/item/magic-snowman.svg'],['16054','UI/item/magic-lantern.svg'],
-    ['scepter','UI/item/magic-scepter.svg'],['partyBomb','UI/item/magic-pop.svg'],
+    ['scepter','UI/item/magic-scepter.svg'],['partyBomb','UI/item/magic-pop.svg'],['bananaPop','UI/item/bananaPop.svg'],
     ['princessWand','UI/item/magic-princess.svg'],['chargeOrb','UI/item/magic-charge.svg'],
     ['spotlight','UI/item/spotlight.svg'],['bubblegum','UI/item/bubblegum.svg'],['waterball','UI/item/waterball.png']
   ]);
-  const magicIds=new Set(['qingteng','waterball','bianbiandou','feather','bubblegum','spotlight','sparkler','libao','mushroom','scepter','partyBomb','princessWand','chargeOrb','16010','16044','16050','16051','16052','16053','16054']);
+  const magicIds=new Set(['qingteng','waterball','bianbiandou','feather','bubblegum','spotlight','sparkler','libao','mushroom','scepter','partyBomb','bananaPop','princessWand','chargeOrb','16010','16044','16050','16051','16052','16053','16054']);
   const growthNotes=new Map([
     ['12052','议事厅打印的盒子身份证。仅供本人查看。'],
     ...['水','火','风','土'].map((n,i)=>[String(16016+i),n+'像成长剂 · 给盒龄不足 16 岁的盒子补充 5 小时盒龄。']),

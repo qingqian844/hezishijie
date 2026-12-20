@@ -1204,3 +1204,27 @@
   color:#f8fdff;text-shadow:0 0 4px #76fafa,0 0 7px #1fb1dd;pointer-events:none
 }
 #mirrorStone:hover,#mirrorStone:focus-visible{outline:2px dashed #fff492}
+
+/* 求救信、闪电又又和海底漩涡。缩的是水纹，不缩点击范围。 */
+#mapContainer>.island-art:is(#isleMail,#isleYouyou,#isleVortex){
+ color:#fff6ba;text-shadow:1px 1px #411b07,-1px -1px #411b07,1px -1px #411b07,-1px 1px #411b07;
+ background:none;isolation:isolate;line-height:20px;overflow:visible
+}
+#mapContainer>.island-art:is(#isleMail,#isleYouyou,#isleVortex)::before{
+ content:"";position:absolute;inset:0 0 20px;z-index:-1;background:center / contain no-repeat;pointer-events:none
+}
+#mapContainer>.island-art#isleMail::before{background-image:url("/legacy/canvas/island/isleMail.svg")}
+#mapContainer>.island-art#isleYouyou::before{background-image:url("/legacy/canvas/island/youyou.svg")}
+#mapContainer>.island-art#isleVortex::before{background-image:url("/legacy/canvas/island/whirlpool.svg");background-size:var(--vortex-size,100%) auto;transition:background-size .6s}
+#mapContainer>#isleYouyou:is([data-stage=start],[data-stage=reward])::after{
+ content:"!";position:absolute;top:-22px;left:35px;width:25px;height:25px;font:bold 20px/25px Verdana;
+ color:white;text-shadow:0 1px 1px #743d00;background:#f66b20;border:2px solid #ffefac;border-radius:50%;text-align:center
+}
+#mapContainer>#isleYouyou[data-stage=reward]::after{content:"?";background:#25ad38}
+@media(prefers-reduced-motion:no-preference){
+ #mapContainer>#isleMail[data-read=no]::before{animation:aid-mail .88s ease-out,aid-wait 2.6s .9s ease-in-out infinite}
+ #mapContainer>#isleVortex::before{animation:aid-waves 3.6s ease-in-out infinite}
+}
+@keyframes aid-waves{0%,100%{transform:rotate(3deg) scale(.98)}50%{transform:rotate(-6deg) scale(1.04)}}
+@keyframes aid-mail{from{transform:translate(-48px,-140px) rotate(28deg)}55%{transform:translate(16px,-24px) rotate(-16deg)}to{transform:none}}
+@keyframes aid-wait{0%,100%{transform:none}50%{transform:translateY(-5px) rotate(-4deg)}}

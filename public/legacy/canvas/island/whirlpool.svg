@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 154 98">
+ <title>海底漩涡</title>
+ <defs>
+  <radialGradient id="sea" r=".56"><stop stop-color="#13204c"/><stop offset=".34" stop-color="#0d5da2"/><stop offset=".68" stop-color="#00acda"/><stop offset="1" stop-color="#88ffe5" stop-opacity=".22"/></radialGradient>
+ </defs>
+ <ellipse cx="77" cy="50" rx="75" ry="42" fill="url(#sea)"/>
+ <g fill="none" stroke-linecap="round">
+  <path d="M135 73C106 109 4 79 10 45S103-3 134 28 90 89 48 66 67 20 90 35 74 59 63 50 76 40 80 45" stroke="#166ab0" stroke-width="6"/>
+  <path d="M136 70C92 105-23 61 26 27Q78-3 130 20C166 39 109 81 51 60 19 42 76 25 95 37Q110 49 77 51" stroke="#98fff6" stroke-width="6"/>
+  <path d="M6 29C46-9 164 7 141 47Q127 63 106 65M23 50Q34 67 65 72M37 36Q59 21 85 24M62 41Q46 49 76 56" stroke="#fff" stroke-width="3.7"/>
+  <path d="M54 91Q17 83 7 66M145 18 134 12M92 80Q120 80 143 58" stroke="#afefff" stroke-width="3"/>
+ </g>
+ <g fill="white"><circle cx="35" cy="8" r="3"/><circle cx="14" cy="13" r="2"/><circle cx="121" cy="66" r="3.5"/><circle cx="31" cy="74" r="4"/><circle cx="65" cy="76" r="1.8"/><circle cx="116" cy="12" r="2.5"/></g>
+</svg>

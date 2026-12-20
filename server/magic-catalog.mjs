@@ -7,10 +7,13 @@ import {readFileSync} from 'node:fs';
 // IDs used by the training desk and the alchemy pot. sourceId is never a second
 // way of buying or consuming one of them.
 const items=JSON.parse(readFileSync(new URL('../public/legacy/data/magic-items.json',import.meta.url),'utf8'));
-export const MAGIC_ITEMS=Object.freeze(items.map(row=>Object.freeze({
+export const MAGIC_ITEMS=Object.freeze(items.filter(row=>!row.awardOnly).map(row=>Object.freeze({
   currency:'coins',...row,type:3,category:'items',magic:true,purchasable:true
 })));
 const byId=new Map(MAGIC_ITEMS.map(item=>[item.id,item]));
+// 活动谢礼可施放，不能出现在商城、订单或跳蚤市场。
+for(const item of items)if(item.awardOnly)
+  byId.set(item.id,Object.freeze({...item,type:3,category:'items',magic:true,purchasable:false}));
 export const magicItem=id=>byId.get(id);
 export const propUnits=row=>row[3]===undefined?1:
   Number.isSafeInteger(row[3])&&row[3]>0&&row[3]<=1_000_000?row[3]:0;

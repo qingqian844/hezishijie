@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 114 116">
+ <title>闪电又又</title>
+ <defs>
+  <linearGradient id="coat" x2="0" y2="1"><stop stop-color="#76f6d8"/><stop offset="1" stop-color="#11aeae"/></linearGradient>
+  <linearGradient id="cap" x2="0" y2="1"><stop stop-color="#ffdf52"/><stop offset="1" stop-color="#ff922f"/></linearGradient>
+ </defs>
+ <ellipse cx="57" cy="107" rx="39" ry="6" fill="#3b2423" opacity=".32"/>
+ <g stroke="#533128" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M38 83 29 102M72 85 82 103M32 63 16 54M83 61 99 46" fill="none" stroke-width="5"/>
+  <path d="M35 95Q16 93 17 105L37 106ZM79 95Q98 91 97 104L76 106Z" fill="#f4773b"/>
+  <path d="M17 59Q3 61 6 48L10 47 10 42Q18 37 20 49L25 48Q30 53 17 59Z" fill="#fff7d0"/>
+  <path d="M94 47Q82 37 90 34L94 36Q93 22 101 23L104 29Q115 26 110 39Q105 50 94 47Z" fill="#fff7d0"/>
+  <path d="M21 43Q19 30 36 28L79 24Q93 24 93 38L93 76Q92 89 77 92L39 93Q24 91 23 77Z" fill="url(#coat)"/>
+  <path d="M26 56Q29 35 57 37T89 52Q94 76 60 78T26 56Z" fill="#fff9d1" stroke="#845130" stroke-width="1.6"/>
+  <g fill="#37282a" stroke="none">
+   <ellipse cx="45" cy="54" rx="5" ry="7"/><ellipse cx="71" cy="52" rx="5" ry="7"/>
+   <g fill="white"><circle cx="43" cy="52" r="1.7"/><circle cx="69" cy="50" r="1.7"/></g>
+   <g fill="#ff9671"><ellipse cx="34" cy="62" rx="6" ry="4"/><ellipse cx="82" cy="60" rx="6" ry="4"/></g>
+  </g>
+  <path d="M51 62Q59 65 67 61 60 76 51 62Z" fill="#f87b70" stroke-width="2"/>
+  <path d="M25 75Q49 85 90 71L89 81Q55 94 27 84Z" fill="#ef5644"/>
+  <path d="m35 80-14 3-9 14 15-2Z" fill="#ff6951"/>
+  <path d="M19 43Q19 18 53 14T93 32L96 38Q64 31 19 46Z" fill="url(#cap)"/>
+  <path d="M15 43Q48 28 94 33L100 41 35 45 20 50Z" fill="#ffb32c"/>
+  <path d="M54 3 71 2 59 18 73 17 48 42 54 23 42 23Z" fill="#ffff74"/>
+  <path d="m27 34 7-6" stroke="#fff9c9" stroke-width="5"/>
+ </g>
+</svg>

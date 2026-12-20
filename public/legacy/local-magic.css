@@ -250,3 +250,18 @@
 @media(prefers-reduced-motion:reduce){
   #mapContainer .magic-lantern{animation:none;transform:translate(calc(var(--center) + var(--spread)),var(--lift)) scale(var(--scale))}
 }
+
+#menu .magic-page{
+ position:absolute;left:206px;bottom:75px;width:68px;height:34px;background:linear-gradient(#fffbdc,#ffc741);
+ border-radius:0 12px 12px 0;border:2px solid #71381a;box-shadow:0 2px #733c1a;
+ padding:0;font:bold 15px/24px Verdana,sans-serif;color:#663312;cursor:pointer
+}
+.magic-pop.magic-bananas::before{background-image:url("UI/item/bananaPop.svg")}
+.magic-fx.magic-pop.magic-bananas>i{
+ width:13px;height:19px;border-radius:0 0 80% 0;background:transparent;box-shadow:3px 3px #fff682,5px 5px #e69b29;
+ animation-duration:1.43s
+}
+@media(prefers-reduced-motion:reduce){
+ .magic-pop.magic-bananas::before{animation:none}
+ .magic-fx.magic-pop.magic-bananas>i{display:none}
+}

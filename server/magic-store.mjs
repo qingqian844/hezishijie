@@ -56,7 +56,7 @@ export function createMagicStore({db,one,run,transaction,requireProfile,persist,
 
   function buyMagic(account,{itemId,quantity,requestId,price,currency}){
     const item=magicItem(itemId);
-    if(!item||currency!==item.currency||!requestIdValid(requestId)||!Number.isSafeInteger(quantity)||quantity<1||quantity>99)
+    if(!item?.purchasable||currency!==item.currency||!requestIdValid(requestId)||!Number.isSafeInteger(quantity)||quantity<1||quantity>99)
       fail(400,'MAGIC_ORDER','请选择正确的币种和购买数量。');
     if(currency==='crystals'){
       if(quantity!==1)fail(400,'MAGIC_ORDER','盒晶魔法包一次只能购买一包。');

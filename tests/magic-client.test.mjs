@@ -206,3 +206,16 @@ test('照相机占满第二十格时补货按钮外移；取景不触发魔法�
   assert.deepEqual(e.opened,[['canvas/moodnote/index.html?v=video-218#camera','照相机']]);
   assert.equal(stock,JSON.stringify(e.items));assert.equal(e.panel.style.display,'none');
 });
+
+test('魔法盒超过二十件后可翻回旧物；香蕉炸弹只选落点，烟花按时清理',async()=>{
+  const e=await run(rows(...catalog.map(item=>item.id)));
+  e.api.toggle();assert.equal(e.panel.querySelectorAll('.magic-item').length,20);
+  e.el('page').click();assert.equal(e.panel.querySelectorAll('.magic-item').length,
+    catalog.filter(item=>item.target!=='battle').length-20);
+  e.el('page').click();e.api.select('bananaPop');
+  e.el('aim').fire('click',{clientX:250,clientY:100});
+  assert.deepEqual(e.sent,[{itemId:'bananaPop',ticket:'first',x:452,y:178}]);
+  e.api.receive(fx('bananaPop',{target:undefined,x:365,y:296}));
+  assert.equal(e.el('bananas').children.length,12);assert.equal(e.el('bananas').style.left,'365px');
+  e.expire(1950);assert.equal(e.el('bananas'),null);
+});

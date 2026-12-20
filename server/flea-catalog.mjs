@@ -37,6 +37,7 @@ export function fleaItemDescriptor(category,row){
  const sea=category==='items'&&pearlItem(itemId);
  if(sea)return {category,itemId,name:sea.name,icon:pearlIcon(itemId)};
  const prop=category==='items'&&magicItem(itemId);
+ if(prop?.awardOnly)return null;
  if(prop)return {category,itemId,name:prop.name,icon:'/legacy/'+prop.icon};
  const cap=CATALOG.find(item=>item.id===itemId),craft=CRAFT_RECIPES.find(item=>item.id===itemId);
  return {category,itemId,name:mineral?.name||furniture?.name||cap?.name||craft?.name||(category==='caps'&&itemId==='10318'?'小帮工':name),icon:mineral?.icon||furniture?.image||craft?.icon||existingIcon(category,itemId,cap,furniture)};

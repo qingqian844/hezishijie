@@ -27,12 +27,13 @@ function voyage(){
   return h;
 }
 const buttons=h=>h.layer?.querySelectorAll('button')||[];
-// The reverse-world entrance added a second, independently decoded asset.
+// 岸边的镜子、任务角色和漩涡也要完成预载。保留海滩背景未返回来模拟断线。
 async function prepareBeach(h){
   await h.advance(120000);
-  const mirror=h.images.find(img=>img.src==='/legacy/UI/mirror-portal-v1.png');
-  assert.ok(mirror,'the beach mirror is prepared too');
-  await h.finish(mirror);
+  for(const src of ['/legacy/UI/mirror-portal-v1.png','/legacy/canvas/island/youyou.svg','/legacy/canvas/island/whirlpool.svg']){
+    const image=h.images.find(img=>img.src===src);
+    assert.ok(image,'missing beach asset: '+src);await h.finish(image);
+  }
 }
 const beaches=h=>h.images.filter(img=>img.src==='/map/beach.jpg');
 async function arrive(h,image){
@@ -55,6 +56,8 @@ test('expired voyage survives a real scene-loader image failure and its existing
   await arrive(h,beaches(h)[1]);
   assert.equal(h.context.BoxScenes.current,'beach');
   assert.equal(h.context.BoxScenes.scenes.beach.doors.dinosaur,'dinosaur');
+  assert.equal(h.context.document.getElementById('isleYouyou').dataset.stage,'start');
+  assert.equal(h.context.document.getElementById('isleVortex').title,'海底漩涡 · 已填 0 / 9');
   assert.equal(h.context.BoxQuay.active,false);
   assert.equal(JSON.stringify(h.profile),before,'a scene journey does not create inventory or currency');
 });

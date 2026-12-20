@@ -1,4 +1,5 @@
 import {randomInt,randomUUID} from 'node:crypto';
+import {islandRescue,aidFields,checkAid} from './island-rescue.mjs';
 import {islandJournal,journalRoom,journalFields} from './island-journal.mjs';
 import {issue,play,outing,replayOuting} from '../public/legacy/canvas/island/board.mjs';
 import {WORLD_BATTLE_RULES} from './world-battle-catalog.mjs';
@@ -6,7 +7,7 @@ import {activities,fieldTrips,islandItems,islandItem,supplies,tokens} from './is
 import {count,take,give,fail,invalid} from './island-inventory.mjs';
 
 const requestFields=new Map([
-  ...journalFields,
+  ...journalFields,...aidFields,
   ['resupply',['item','quantity','unitPrice','scene','server']],
   ['buy',['item','quantity']],['exchange',['item','quantity']],
   ['start',['game','boost']],['finish',['game','round','moves']]
@@ -16,6 +17,7 @@ function validate(body){
   const fields=requestFields.get(action);
   if(!fields||Array.isArray(body)||typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(requestId)||
     Object.keys(body).length!==fields.length+2||!fields.every(key=>Object.hasOwn(body,key)))invalid();
+  if(aidFields.has(action)){checkAid(body);return fields;}
   if(journalFields.has(action))return fields;
   if(action==='resupply'){
     if(!['matou','beach'].includes(body.scene)||!Number.isSafeInteger(body.server)||body.server<=0||
@@ -42,6 +44,7 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
     CREATE TABLE IF NOT EXISTS island_receipts(
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, request_id TEXT NOT NULL,
       receipt TEXT NOT NULL CHECK(json_valid(receipt)),PRIMARY KEY(account,request_id)) STRICT;`);
+  const aid=islandRescue({db,one,run});
   const journal=islandJournal({db,one,run,now,transaction,getLiveActor,requireProfile,persist});
   const campOf=account=>one('SELECT camp FROM world_battle_camps WHERE account=?',account)?.camp||'';
   const rounds=account=>db.prepare('SELECT * FROM island_rounds WHERE account=?').all(account);
@@ -63,18 +66,19 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
       return {...a,wins:personal.find(row=>row.game===a.key)?.n||0,
         saved:r?{id:r.round,board:JSON.parse(r.board),camp:r.camp,server:r.server}:null};
     });
-    return {profile:p,island:{account,server,scene,camp,camps,items,games,supplies,tokens,journal:journal.info(p,open),rule:'local-island-v1'},...extra};
+    return {profile:p,island:{account,server,scene,camp,camps,items,games,supplies,tokens,rescue:aid.read(p),journal:journal.info(p,open),rule:'local-island-v1'},...extra};
   }
   function islandAction(account,body,ctx){
     const fields=validate(body);
     const {action,game,item,quantity,boost,requestId}=body;
     const activity=activities.find(a=>a.key===game);
     const trip=fieldTrips.find(a=>a.key===game);
-    const event=journalFields.has(action);
+    const event=journalFields.has(action),rescue=aidFields.has(action);
     const stall=action==='resupply';
-    const room=stall?body.scene:event?journalRoom(body):trip?.room||activity?.room||(action==='buy'?'termitarium':'bank');
+    const room=rescue?'beach':stall?body.scene:event?journalRoom(body):trip?.room||activity?.room||(action==='buy'?'termitarium':'bank');
     return transaction(()=>{
       const p=current(account,ctx,room),bag=p.inventory.items;
+      if(rescue&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到本线海滩。');
       if(stall&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到刚才的路易88补给摊。');
       const prior=one('SELECT receipt FROM island_receipts WHERE account=? AND request_id=?',account,requestId);
       if(prior){
@@ -84,7 +88,8 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
         return view(p,{receipt:saved,replayed:true});
       }
       const receipt={...body,at:now(),changed:false};
-      if(event)journal.perform(p,receipt);
+      if(rescue)aid.act(p,receipt);
+      else if(event)journal.perform(p,receipt);
       else if(stall||action==='buy'||action==='exchange'){
         const cost=islandItem(item).price*quantity;
         if(stall||action==='buy'){

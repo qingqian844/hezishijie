@@ -9,8 +9,8 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
   let page=location.hash.slice(1),lastRound='',moves=[];
   const sameBody=(body,receipt)=>!body||Object.keys(body).every(k=>JSON.stringify(body[k])===JSON.stringify(receipt?.[k]));
   root.BoxCounter({path:'/api/island',
-    watch:p=>[p.coins,p.inventory?.items,p.inventory?.gems],
-    changes:(d,b)=>d.receipt.changed&&(!d.replayed||b.action==='resupply'),
+    watch:p=>[p.coins,p.inventory?.items,p.inventory?.gems,p.islandRescue],
+    changes:(d,b)=>d.receipt.changed&&(!d.replayed||b.action==='resupply'||b.action.startsWith('rescue')),
     verify:(d,b,same)=>same(d.island)&&d.island.rule==='local-island-v1'&&
       ['games','items','supplies','tokens','camps'].every(k=>Array.isArray(d.island[k]))&&
       ['posts','trips','fossils'].every(k=>Array.isArray(d.island.journal?.[k]))&&
@@ -34,6 +34,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       const bar=()=>{
         if(page!=='guide')tab('探险罗盘','guide');
         if(coast&&page==='guide')tab('探险补给','supplies');
+        if(v.rescue&&page==='guide')tab('拯救恐龙岛','rescue');
         tab('复活图鉴','revive');
         if(page!=='score')tab('龙牙 VS 土贝','score');
         if(page!=='bag')tab('行囊','bag');
@@ -44,6 +45,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         page=next;list.replaceChildren();nav.replaceChildren();
         $('rules').textContent=rules;
         list.className='';list.scrollTop=0;
+        if(v.rescue&&['rescueLetter','rescue','vortex'].includes(next))return rescue();
         if(next==='chest'||next==='revive')return chart();
         if(task(next))return revive(task(next));
         if(post(next))return exchange(post(next));
@@ -103,6 +105,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           if(v.tokens.includes(i.id))tab('银行','bank',row);
           else if(a)tab('玩法',a.key,row);
           else if(task(i.id))tab('拼图','chest',row);
+          else if(v.rescue?.donations.some(m=>m.id===i.id))tab('救岛','rescue',row);
           else {
             const f=j.fossils.find(f=>f.needs.includes(i.id));
             const u=j.posts.find(q=>q.cost===i.id);
@@ -145,6 +148,54 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           shop?'免费挑战不需要购买道具。道具局每局使用 1 件。':'每次最多兑换 99 枚。加入阵营前后获得的都可以换。');
         if(shop&&coast)tab('探险补给','supplies');
         bar();
+      }
+      function rescue(){
+        const {status,donations,goal,station,reward}=v.rescue;
+        const letter=page==='rescueLetter'&&scene==='1',here=scene==='beach',vortex=here&&page==='vortex';
+        const accepted=status!=='available',thanks=status==='claimed',done=status==='ready';
+        const total=donations.reduce((n,d)=>n+Math.min(d.delivered,goal),0);
+        const extra=donations.reduce((n,d)=>n+Math.max(0,d.delivered-goal),0);
+        const prize=reward.coins+' 盒币、'+reward.honor+' 荣誉值、香蕉炸弹 × '+reward.bombs;
+        const title=letter?'闪电又又的求救信':vortex?'海底漩涡':'闪电又又';
+        $('title').textContent='拯救恐龙岛 · '+title;
+        $('rules').textContent='本线累计支援 '+station+' 份 · 三种材料各投入 '+goal+' 份，回海滩找闪电又又领取一次谢礼。';
+        list.className='isle-aid';
+        const left=el('aside',null,'isle-card');
+        const cue=letter?'海水冲破了堤岸！请来岛上帮我合上漩涡吧。':
+          !accepted?'先听听我的计划，再把三种材料放进漩涡。':
+          thanks?'海滩已经安全啦！谢谢你，还有朋友在支援我们。':
+          done?'漩涡变小了！快来收下我的谢礼吧。':'石头封住裂口，药水还能让浪花平静下来。';
+        left.append(image(letter?'isleMail.svg':vortex?'whirlpool.svg':'youyou.svg'),el('b',title),el('small',cue),
+          el('strong',thanks?'已获谢礼 · 再援 '+extra+' 份':done?'已集齐 · 可领奖':accepted?'已投入 '+total+' / '+(3*goal):'等待接取'));
+        list.append(left);
+        for(const {id,quantity,delivered} of donations){
+          const prop=item(id),amount=thanks?Math.min(quantity,1):Math.min(quantity,goal-delivered);
+          const row=card(prop.icon,prop.name+'　背包 '+quantity+'　已投 '+delivered+(thanks?'':' / '+goal),prop.note);
+          if(delivered>=goal)row.className+=' done';
+          if(!vortex||!accepted)continue;
+          const copies=prop.name+' × '+amount;
+          const drop=()=>check((thanks?'继续支援，投入':'投入')+copies+'？',
+            {action:'rescueDrop',server:v.server,item:id,quantity:amount,previous:delivered},
+            thanks?'只增加累计支援，不重复发放谢礼。':id==='12126'?'投进漩涡的回天石不能再卖给七大大。':'确认后从背包扣除，进度会保留。');
+          const verb=thanks?'支援':'投入';
+          const btn=button(row,amount?verb+' × '+amount:!thanks&&delivered>=goal?'已集齐':'暂缺',drop,amount?'accept':'quiet',!amount);
+          if(amount)btn.setAttribute('aria-label',verb+prop.name+' '+amount+' 份');
+        }
+        note(letter?'先到城东码头，戴好救生圈上哒哒号。上岸后在海滩找闪电又又。':
+          !here?'乘哒哒号到海滩，找闪电又又接取。也可以先收集材料。':
+          thanks?'已领取：'+prize+'。之后的支援不再发奖。':
+          vortex&&accepted&&!done?'按材料逐项确认投入，不会多扣。胜过章鱼后记得去海滩宝箱领宝石。':
+          '任务谢礼：'+prize+'。');
+        if(letter)button(nav,'我不怕，去恐龙岛',()=>go('matou','island-aid'),'accept');
+        if(here){
+          if(vortex)tab(accepted?'找闪电又又':'去接任务','rescue');
+          else if(!accepted)button(nav,'接受任务',()=>send({action:'rescueStart',server:v.server}),'accept');
+          else if(done)button(nav,'领取谢礼',()=>send({action:'rescueClaim',server:v.server}),'accept');
+          if(!vortex&&accepted)tab('海底漩涡','vortex');
+          if(j.seaChest)tab('海上宝藏','chest');
+        }
+        if(!letter)tab('探险罗盘','guide');
+        button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
       }
       function chart(){
         const held=j.fossils.filter(f=>item(f.piece).quantity>0).length;
@@ -312,11 +363,17 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       }
       if(body?.action==='start')page=body.game;
       if(body?.action==='finish'){page='guide';moves=[];lastRound='';}
-      if(item(page)&&!task(page))page='bag';
+      if(item(page)&&!task(page))page=v.rescue?.donations.some(d=>d.id===page)?'rescue':'bag';
+      if(body?.action==='rescueDrop')page='vortex';
+      if(body?.action==='rescueClaim'||body?.action==='rescueStart')page='rescue';
       if(body?.action==='revive')page='revive';
       if(body?.action==='open'||body?.action==='seaChest')page='chest';
       show(page||scenePages[scene]||'guide');
       if(body?.action==='potion'||body?.action==='trade')note('已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+(r.coins?'　盒币 '+r.coins:''));
+      if(body?.action==='rescueStart')note('已接受任务！可以分次投入，收集进度会保留。');
+      if(body?.action==='rescueDrop')note((source.replayed?'已核对上次投料：':'已投入 ')+item(r.item).name+' × '+r.quantity+'。'+
+        (v.rescue.status==='ready'?'三种材料都齐啦，找闪电又又领奖！':v.rescue.status==='claimed'?'谢谢支援，谢礼已领过。':'继续收集吧！'));
+      if(body?.action==='rescueClaim')note('谢礼已入包：'+r.reward.coins+' 盒币、'+r.reward.honor+' 荣誉值、香蕉炸弹 × '+r.reward.bombs+'。打开魔法盒就能放烟花！');
       if(body?.action==='revive')note('复活成功！'+task(body.piece).name+'醒来了，你得到了'+item(body.piece).name+'！');
       if(body?.action==='seaChest')note('海上宝藏已入包：'+r.gems.join('、')+(r.rewards?'、黄药水':'')+'。'+(j.seaChest?'还有下一份可以领取。':''));
       if(body?.action==='open')note('宝箱开启！龙骨神王已放进公民背包的盒帽栏。');

@@ -696,6 +696,13 @@
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='island-aid'){
+      const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
+      if(v!=='matou'||scene!=='1'||npcPageHidden||actor.scene!=='1'||window.BoxScenes?.loading||
+        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
+        $('#game2 iframe')?.getAttribute('src')!=='canvas/island/index.html#rescueLetter')return;
+      closeFrame();return travelTo('matou');
+    }
     if(rule==='leitai'){
       const current=npcSyncIdentity(),room=window.BoxOnline?.room;
       const src=$('#game2 iframe')?.getAttribute('src')||'';
