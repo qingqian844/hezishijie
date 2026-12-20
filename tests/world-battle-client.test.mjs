@@ -206,3 +206,26 @@ test('雷区英雄榜按需看榜，刷新、重试、关榜、转场均不影�
  x.get('.lwb-heroes-refresh').click();const cross=x.pending();x.change({scene:'ditch'});await x.reply(cross,data);
  assert.equal(x.get('.lwb-stone'),null);assert.equal(x.get('.lwb-heroes'),null);assert.ok(!x.pending('POST'));
 });
+
+test('洞内直接显示弹药，操作绑定洞号和站台，切走后旧按钮不能发起新购买',async t=>{
+ const x=fixture(t,{scene:'mos03'});await x.reply(x.pending());
+ assert.equal(x.get('#wbHud').hidden,false);
+ assert.ok(x.get('#localWorldBattles').classList.contains('mos-den'));
+ const supply=x.get('.lwb-supply-fire');supply.click();
+ const req=x.pending('POST');
+ assert.equal(req.options.body.den,'mos03');assert.equal(req.options.body.station,1);
+ await x.reply(req);
+ assert.equal(x.get('.s-fire').getAttribute('aria-label'),'1 火球，剩余10发');
+ supply.click();assert.equal(x.pending('POST'),undefined);
+ const start=x.get('.lwb-summon');start.click();await x.reply(x.pending('POST'));
+ assert.ok(x.get('.lwb-time'));
+ const stale=x.get('.lwb-supply-ice');x.change({scene:'mosNest'});stale.click();
+ assert.equal(x.pending('POST'),undefined);assert.equal(x.get('#wbHud'),null);
+});
+
+test('选洞时人物只在石阶前活动，不钻进洞门背后',async t=>{
+ const x=fixture(t,{scene:'mosNest'});await x.reply(x.pending());
+ assert.deepEqual(copy(x.api.clipWalk('mosNest',{x:501,y:498},{x:70,y:276})),{x:184,y:493});
+ assert.deepEqual(copy(x.api.clipWalk('mosNest',{x:600,y:510},{x:944,y:558})),{x:929,y:520});
+ assert.equal(x.get('#wbHud'),null);
+});

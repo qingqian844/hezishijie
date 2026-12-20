@@ -151,3 +151,80 @@ test('a manual fight keeps priority and a finished window never replays a second
   set(x,again.restUntil+1);tick(x);assert.equal(get(x,u).boss.id,again.id);
   assert.equal((await report(x)).next.length,0);
 });
+
+async function resumeCave(x,a,scene){
+  const closed=new Promise(resolve=>a.channel.socket.once('close',resolve));
+  a.channel.socket.close();await closed;
+  return x.connect(a,scene);
+}
+
+test('巢穴需从土鱼沟进入，编号洞只接受当站选洞；抢跑与跨站不改位置',async t=>{
+  const x=await fixture(t),a=await x.user('巨蚊探路员');let ws=await x.connect(a,'1',1);
+  const denied=async(scene,server=1)=>{
+    const from=ws.packets.length,at=x.profile(a).scene;
+    ws.send({type:'join',scene,server});
+    const e=await ws.wait('error',p=>p.code==='den',from);
+    assert.deepEqual(e.requested,{scene,server});assert.equal(e.resume,'ditch');
+    assert.equal(x.profile(a).scene,at);
+  };
+  await denied('mosNest');await denied('mos12');
+  await ws.join('ditch');await ws.join('mosNest');
+  ws=await resumeCave(x,a,'mosNest');await denied('mos12',2);
+  await ws.join('mos12');await denied('mos01');
+  assert.equal((await x.action(a,'world-battles',{action:'boss-start',den:'mos12',station:1})).data.code,'WORLD_BATTLE_CAMP');
+  ws=await resumeCave(x,a,'mos12');await ws.join('mosNest');await ws.join('ditch');
+  assert.equal(count(x),0);
+});
+
+test('十二洞按站台独立开战，目录不披露身份，合击只结算一次且不改野外播报',async t=>{
+  const x=await fixture(t),a=await player(x,'洞内火球甲'),b=await player(x,'洞内火球乙');
+  const c=await player(x,'洞口等候者'),d=await player(x,'远方等候者',2);
+  const wild=await report(x,true);
+  for(const u of [a,b,c,d])await u.channel.join('mosNest',u===d?2:1);
+  assert.equal(new Set([a,b,c].map(u=>x.profile(u).x)).size,3);
+  const initial=get(x,c).dens;
+  assert.deepEqual(initial,Array.from({length:12},(_,i)=>({scene:'mos'+String(i+1).padStart(2,'0'),state:'open'})));
+  for(const u of [a,b])await u.channel.join('mos04');
+  const req={den:'mos04',station:1},before=x.profile(a);
+  assert.equal(before.x+25,808);assert.ok(Math.abs(before.x-x.profile(b).x)>=100);
+  for(const override of [{den:'mos03',station:1},{station:2,den:'mos04'},{}]){
+    const bad=await x.action(a,'world-battles',{action:'boss-supply',weapon:'icebomb',...override});
+    assert.equal(bad.data.code,'WORLD_BATTLE_SCOPE');
+  }
+  assert.deepEqual(x.profile(a),before);
+  const result=await action(x,a,'boss-start',req),boss=result.worldBattles.boss;
+  assert.equal(get(x,b).boss.id,boss.id);assert.equal(get(x,c).boss,null);
+  assert.equal(get(x,a).dens,undefined);
+  assert.deepEqual(get(x,c).dens[3],{scene:'mos04',state:'warning',until:boss.liveAt});
+  assert.deepEqual(get(x,d).dens,initial);
+  assert.deepEqual(await report(x,true),wild);
+  x.advance(R.boss.warnMs);tick(x);
+  const hit={...req,weapon:'fireball',bossId:boss.id};
+  for(let i=0;i<R.boss.hp/R.boss.damage;i++){
+    const u=i%2?b:a;
+    const body={...hit,requestId:crypto.randomUUID()};
+    await action(x,u,'boss-hit',body);
+    if(!i){
+      assert.deepEqual(get(x,c).dens[3],{scene:'mos04',state:'live',hp:165,until:boss.endsAt});
+      assert.equal((await action(x,u,'boss-hit',body)).worldBattles.ammo.fireball,9);
+      assert.equal((await report(x,true)).current.length,0);
+    }
+    x.advance(R.boss.hitMs);
+  }
+  for(const u of [a,b]){
+    const v=get(x,u);
+    assert.equal(v.ammo.fireball,4);assert.equal(v.boss.myDamage,90);
+    assert.equal(v.boss.myReward,15);assert.equal(x.profile(u).coins,before.coins+15);
+    assert.equal(v.boss.state,'defeated');
+  }
+  const rest=get(x,c).dens[3];
+  assert.deepEqual(rest,{scene:'mos04',state:'rest',until:get(x,b).boss.restUntil});
+  assert.deepEqual(get(x,d).dens,initial);
+  assert.equal(count(x),1);assert.equal(get(x,c).dens[4].state,'open');
+  await resumeCave(x,a,'mos04');await a.channel.join('mosNest');await a.channel.join('mos05');
+  assert.equal(get(x,a).boss,null);
+  assert.equal((await x.action(a,'world-battles',{action:'boss-start',...req})).data.code,'WORLD_BATTLE_SCOPE');
+  await action(x,a,'boss-start',{den:'mos05',station:1});
+  assert.equal(get(x,b).boss.state,'defeated');assert.equal(count(x),2);
+  set(x,rest.until);tick(x);assert.equal(get(x,c).dens[3].state,'open');
+});

@@ -104,8 +104,9 @@
    }
   }
  }
- const MAPS=new Set(['stonehenge','volcano','ditch','dinosaur','boomzone',...SUPPLY_ROOMS]);
- const PERCH={volcano:{left:300,top:14},ditch:{left:330,top:30},dinosaur:{left:170,top:46}};
+ const DENS=Array.from({length:12},(_,i)=>'mos'+String(i+1).padStart(2,'0'));
+ const MAPS=new Set(['mosNest',...DENS,'stonehenge','volcano','ditch','dinosaur','boomzone',...SUPPLY_ROOMS]);
+ const PERCH={...Object.fromEntries(DENS.map(id=>[id,{left:345,top:123}])),volcano:{left:300,top:14},ditch:{left:330,top:30},dinosaur:{left:170,top:46}};
  const PICKS={purple:{x:62,y:116,label:'紫色扫雷服'},red:{x:95,y:300,label:'红色扫雷服'}};
  const ART={fireball:'/legacy/UI/item/fireball.png',icebomb:'/legacy/UI/item/icebomb.png',huoluoluo:'/legacy/UI/item/huoluoluo.png',dongdongguo:'/legacy/UI/item/dongdongguo.png'};
  let options={},snapshot=null,layer=null,campPanel=null,notice=null,busy=false,active=false,seq=0,poll=null,pending=null,lastSignature='',lastHolder='',events=new Set(),returnFocus=null,snapshotAt=0;
@@ -114,7 +115,7 @@
  const signature=c=>c.account+'|'+c.server+'|'+c.scene;
  const same=(a,b)=>!!a&&!!b&&signature(a)===signature(b);
  function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;}
- function button(cls,text,fn){const b=node('button',cls,text);b.type='button';b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();fn();});return b;}
+ function button(cls,text,fn){const b=node('button',cls,text);b.type='button';b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(active&&b.isConnected)fn();});return b;}
  function say(text){if(!layer)return;if(!notice){notice=node('div','lwb-notice');notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');layer.append(notice);}delete notice.dataset.readError;notice.replaceChildren(node('span','',text));if(pending&&!busy)notice.append(button('lwb-retry','重试上次操作',()=>act(null,true)));}
  function api(path,init){return (options.request||root.BoxAPI?.request)?.(path,{...init,adoptProfile:false});}
  function uuid(){return root.crypto.randomUUID();}
@@ -156,7 +157,7 @@
   })();
   return check.promise;
  }
- async function act(body,retry=false){if(busy||!active||receiptPanel||(!retry&&pending?.action?.startsWith('boss-')))return;const c=context();if(!snapshot||!same(snapshot.scope,c)){say('正在确认当前场景，请稍后再试');refresh();return;}const request=retry?pending:{...body,requestId:uuid()};if(!request)return;pending=request;busy=true;checking=null;const revision=seq;paintDisabled();
+ async function act(body,retry=false){if(busy||!active||receiptPanel||(!retry&&pending?.action?.startsWith('boss-')))return;const c=context();if(!snapshot||!same(snapshot.scope,c)){say('正在确认当前场景，请稍后再试');refresh();return;}const request=retry?pending:{...body,...(DENS.includes(c.scene)?{den:c.scene,station:c.server}:{}),requestId:uuid()};if(!request)return;pending=request;busy=true;checking=null;const revision=seq;paintDisabled();
   if(pickup(request)){
    notice?.remove();notice=null;
    setTimeout(()=>{if(revision===seq&&busy&&pending===request)say('正在确认领取……');},450);
@@ -205,9 +206,26 @@
  function openCamp(){if(context().scene!=='stonehenge')return;makeLayer();if(!snapshot){say('正在读取阵营账本');refresh().then(()=>{if(snapshot)openCamp();});return;}returnFocus=document.activeElement;if(!campPanel){campPanel=node('section','lwb-camp');campPanel.id='stonehengeCampPanel';campPanel.setAttribute('role','dialog');campPanel.setAttribute('aria-label','巨石阵秘密阵营');campPanel.append(button('lwb-close','关闭',closeCamp),node('h2','','巨石阵的秘密'),node('p','lwb-rule','选择阵营，戴上本阵营帽参加巨蚊兽战斗。'),node('div','lwb-camp-choices'));layer.append(campPanel);}paintCamp();campPanel.querySelector('button')?.focus();}
  function closeCamp(){campPanel?.remove();campPanel=null;returnFocus?.focus?.();returnFocus=null;}
  function paintCamp(){if(!campPanel||!snapshot)return;const box=campPanel.querySelector('.lwb-camp-choices');box.replaceChildren();for(const c of snapshot.rules.camps){const b=button('lwb-camp-choice '+c.id,c.name,()=>act({action:'camp-choose',camp:c.id}));b.setAttribute('aria-label','选择'+c.name);b.dataset.worldAction='camp-'+c.id;b.disabled=busy;box.append(b);}let text=campPanel.querySelector('.lwb-camp-status');if(!text){text=node('p','lwb-camp-status');campPanel.append(text);}const c=snapshot.rules.camps.find(c=>c.id===snapshot.camp.id),left=Math.max(0,snapshot.camp.nextAt-snapshot.now);text.textContent=(c?'你属于'+c.name:'你还没有阵营')+(left?'；更换阵营还需 '+Math.ceil(left/3600000)+' 小时':'；现在可以选择阵营')+'。';let equip=campPanel.querySelector('.lwb-camp-equip');if(c&&!equip){equip=button('lwb-camp-equip','戴回本阵营帽',()=>act({action:'camp-equip'}));equip.dataset.worldAction='camp-equip';campPanel.append(equip);}if(equip)equip.disabled=busy;}
+ function paintDens(){
+  for(const id of DENS){
+   const gate=document.getElementById('gate'+id),caption=gate?.querySelector('small');
+   if(!caption)continue;
+   const info=snapshot.dens?.find(row=>row.scene===id);
+   const seconds=info?.until?Math.max(1,Math.ceil((info.until-snapshot.now)/1000)):0;
+   const text=({open:'可召集',live:'交战中 · '+info?.hp,warning:seconds+' 秒落地',
+    rest:'休息 '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')})[info?.state]||'连接中';
+   if(caption.textContent!==text)caption.textContent=text;
+   gate.dataset.status=info?.state||'wait';
+   gate.setAttribute('aria-label',Number(id.slice(3))+'号巨蚊洞，'+text);
+  }
+ }
  function showHud(){
   const was=controls.get('boss-sign'),panel=controls.get('boss-controls'),badge=controls.get('rule');
-  if(!was||!panel)return;
+  if(!panel)return;
+  if(DENS.includes(context().scene)){
+   panel.hidden=false;if(badge)badge.hidden=false;return;
+  }
+  if(!was)return;
   const fight=['warning','live'].includes(snapshot?.boss?.state);
   const visible=fight||manualHud;
   panel.hidden=!visible;if(badge)badge.hidden=!visible;
@@ -266,6 +284,7 @@
   if(w?.available)return {ready:true,text:'出没时段 · 满足条件后自动召集'};
   if(w?.open&&w.taken)return {ready:true,text:'本时段已出没，休息后可手动召集。'};
   if(w?.open&&snapshot.now>w.latest)return {ready:true,text:'本时段即将结束，仍可手动召集。'};
+  if(DENS.includes(context().scene))return {ready:true,text:'同站同洞一起打。冰克火，火克冰。'};
   return {ready:true,text:w?'出没时段外也可以手动召集。':'点击召集，同站同地图一起挑战。'};
  }
  async function wearCamp(hat){
@@ -279,8 +298,10 @@
  }
  function paintBoss(){
   const c=context(),b=snapshot.boss,r=snapshot.rules.boss;
-  if(!r.maps.includes(c.scene)){discard('boss');return;}
-  bossSign(c);
+  if(!DENS.includes(c.scene)){
+   if(!r.maps.includes(c.scene)){discard('boss');return;}
+   bossSign(c);
+  }else layer.classList.add('mos-den');
   let ctl=controls.get('boss-controls');
   if(!ctl?.isConnected){
    ctl=node('div','lwb-boss-controls');ctl.id='wbHud';
@@ -444,17 +465,20 @@
   if(lastHolder&&s.holder&&lastHolder!==s.holder)flyBubble(lastHolder,s.holder);lastHolder=s.holder||'';paintPlayers(s);
   for(const e of s.events){if(events.has(e.id))continue;events.add(e.id);if(snapshot.now-e.at>15000)continue;if(e.kind==='boom'){boom(e);say(e.name+' 的雷泡泡炸了，被送到火焰山');}if(heroes&&e.kind==='end'&&e.reason==='elimination')loadHeroes();if(e.kind==='reward'&&String(e.account)===c.account)say('本场幸存奖励 '+e.coins+' 盒币，已由服务器入账');}if(events.size>200)events=new Set([...events].slice(-100));
  }
- function paint(){if(!snapshot||!layer||!same(snapshot.scope,context()))return;if(SUPPLY_ROOMS.has(context().scene)){paintPickups(context());paintDisabled();return;}let note=controls.get('rule');if(!note?.isConnected){note=node('div','lwb-rule-badge',labelText());layer.append(note);controls.set('rule',note);}paintCamp();paintBoss();paintSaolei();paintDisabled();}
+ function paint(){if(!snapshot||!layer||!same(snapshot.scope,context()))return;if(context().scene==='mosNest'){paintDens();return;}if(SUPPLY_ROOMS.has(context().scene)){paintPickups(context());paintDisabled();return;}let note=controls.get('rule');if(!note?.isConnected){note=node('div','lwb-rule-badge',labelText());layer.append(note);controls.set('rule',note);}paintCamp();paintBoss();paintSaolei();paintDisabled();}
  function sceneChanged(){const c=context();if(signature(c)!==lastSignature){clear();lastSignature=signature(c);}refresh();}
  function speedOf(account){if(context().scene!=='boomzone'||!snapshot)return 1;const a=account==='move'?context().account:String(account),fx=snapshot.saolei.fx.find(f=>f.account===a&&f.ms>Date.now()-snapshotAt);return fx?(snapshot.rules.saolei.fxSpeed[fx.kind]||1):1;}
  // Public saolei.js WALLS, measured against its 2026-10-19 1024x645 map.
  // Arguments are avatar feet in container coordinates, not top-left positions.
  const WALLS=[[0,0,1024,132],[828,52,1024,212],[683,133,794,298],[0,133,285,248],[0,248,375,480],[0,480,1024,645]];
- function clipWalk(scene,from,to){if(scene!=='boomzone')return to;const dx=to.x-from.x,dy=to.y-from.y;if(!dx&&!dy)return to;let best=null;for(const v of WALLS){const w=[v[0],v[1]-1.40625,v[2],v[3]-1.40625];if(from.x>w[0]&&from.x<w[2]&&from.y>w[1]&&from.y<w[3])continue;let low=0,high=1,miss=false;for(let axis=0;axis<2;axis++){const at=axis?from.y:from.x,d=axis?dy:dx,min=w[axis],max=w[axis+2];if(Math.abs(d)<1e-6){if(at<=min||at>=max){miss=true;break;}continue;}let a=(min-at)/d,b=(max-at)/d;if(a>b)[a,b]=[b,a];low=Math.max(low,a);high=Math.min(high,b);if(low>high){miss=true;break;}}if(!miss&&low>0&&low<=1&&(best===null||low<best))best=low;}if(best===null)return to;const t=best-Math.min(best,2/Math.hypot(dx,dy));return {x:from.x+dx*t,y:from.y+dy*t};}
+ function clipWalk(scene,from,to){
+  // 两排洞门画在石壁上。角色留在台阶前，不钻到门牌背后。
+  if(scene==='mosNest')return {x:Math.min(929,Math.max(184,to.x)),y:Math.min(520,Math.max(493,to.y))};
+  if(scene!=='boomzone')return to;const dx=to.x-from.x,dy=to.y-from.y;if(!dx&&!dy)return to;let best=null;for(const v of WALLS){const w=[v[0],v[1]-1.40625,v[2],v[3]-1.40625];if(from.x>w[0]&&from.x<w[2]&&from.y>w[1]&&from.y<w[3])continue;let low=0,high=1,miss=false;for(let axis=0;axis<2;axis++){const at=axis?from.y:from.x,d=axis?dy:dx,min=w[axis],max=w[axis+2];if(Math.abs(d)<1e-6){if(at<=min||at>=max){miss=true;break;}continue;}let a=(min-at)/d,b=(max-at)/d;if(a>b)[a,b]=[b,a];low=Math.max(low,a);high=Math.min(high,b);if(low>high){miss=true;break;}}if(!miss&&low>0&&low<=1&&(best===null||low<best))best=low;}if(best===null)return to;const t=best-Math.min(best,2/Math.hypot(dx,dy));return {x:from.x+dx*t,y:from.y+dy*t};}
  function configure(value={}){options={...options,...value};if(active)return;active=true;poll=setInterval(()=>{if(document.visibilityState!=='hidden'&&(!SUPPLY_ROOMS.has(context().scene)||!snapshot||Date.now()-snapshotAt>=30000))refresh();},1500);refresh();}
  function destroy(){active=false;clearInterval(poll);poll=null;clear();lastSignature='';}
  root.LocalWorldBattles={configure,refresh,sceneChanged,openCamp,openSupplies,close(){closeCamp();dismissReceipt();manualHud=false;showHud();},clear,destroy,speedOf,clipWalk};
  root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('pagehide',destroy);root.addEventListener('box:world-battle-updated',refresh);
- document.addEventListener('keydown',e=>{if(!active||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,[contenteditable="true"]'))return;if(e.key==='Escape'){if(heroes){e.stopPropagation();closeHeroes();}else if(receiptPanel){e.stopPropagation();dismissReceipt();}else{closeCamp();manualHud=false;showHud();}return;}if(receiptPanel||e.repeat||e.isComposing||e.defaultPrevented)return;if(['1','2'].includes(e.key)&&snapshot?.rules.boss.maps.includes(context().scene)){e.preventDefault();hitBest(e.key==='1'?'fireball':'icebomb');}});
+ document.addEventListener('keydown',e=>{if(!active||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,[contenteditable="true"]'))return;if(e.key==='Escape'){if(heroes){e.stopPropagation();closeHeroes();}else if(receiptPanel){e.stopPropagation();dismissReceipt();}else{closeCamp();manualHud=false;showHud();}return;}if(receiptPanel||e.repeat||e.isComposing||e.defaultPrevented)return;if(['1','2'].includes(e.key)&&snapshot&&(snapshot.rules.boss.maps.includes(context().scene)||DENS.includes(context().scene))){e.preventDefault();hitBest(e.key==='1'?'fireball':'icebomb');}});
  document.addEventListener('click',e=>{if(!active||context().scene!=='boomzone'||snapshot?.saolei.holder!==context().account)return;const el=e.target?.closest?.('#mapContainer .sprite');if(!el)return;const a=el.id==='move'?context().account:el.dataset.account;if(a&&a!==context().account&&snapshot.saolei.members.some(m=>m.account===a)){e.preventDefault();e.stopPropagation();act({action:'saolei-pass',roundId:snapshot.saolei.id,target:a});}},true);
 })(window);

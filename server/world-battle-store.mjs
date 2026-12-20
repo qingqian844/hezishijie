@@ -1,6 +1,6 @@
 import {createHash,randomUUID,randomInt} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {WORLD_BATTLE_RULES as R,worldBattlePhase,worldBattleEats,ditchWindow} from './world-battle-catalog.mjs';
+import {WORLD_BATTLE_RULES as R,worldBattlePhase,worldBattleEats,ditchWindow,denRooms,inDen} from './world-battle-catalog.mjs';
 import {initAmmoClaims,adjustWorldItems,itemCount,mapPickups,pickAmmo} from './world-ammo.mjs';
 
 const fail=(s,c,m)=>{throw new ApiError(s,'WORLD_BATTLE_'+c,m);};
@@ -8,17 +8,20 @@ const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x);
 const day=t=>new Date(t).toISOString().slice(0,10);
 const actions={
- 'camp-choose':['camp'],'camp-equip':[],'boss-start':[],'boss-hit':['bossId','weapon'],'boss-supply':['weapon'],
+ 'camp-choose':['camp'],'camp-equip':[],'boss-start':['den','station'],'boss-hit':['bossId','weapon','den','station'],'boss-supply':['weapon','den','station'],
  'basket-claim':['scene','server','weapon'],'ammo-pick':['scene','server','weapon','bucket','spot'],
  'saolei-join':['suit'],'saolei-leave':[],'saolei-pass':['roundId','target'],'saolei-pick':['dropId'],'saolei-fruit':['fruit','target']
 };
-export function createWorldBattleStore({sagaRound,db,one,run,transaction,now=Date.now,requireProfile,persist,getPresence=()=>null,isAccountAllowed=()=>true,isOtherCombatBusy=()=>false,isDeploymentDraining=()=>false,onCommitted=()=>{}}={}){
+export function createWorldBattleStore({sagaRound,getLiveActor,db,one,run,transaction,now=Date.now,requireProfile,persist,getPresence=()=>null,isAccountAllowed=()=>true,isOtherCombatBusy=()=>false,isDeploymentDraining=()=>false,onCommitted=()=>{}}={}){
  if(!db||!one||!run||!transaction||!requireProfile||!persist)throw new TypeError('World battles require transactional account storage');
  if(typeof isDeploymentDraining!=='function'||isDeploymentDraining.constructor.name==='AsyncFunction')throw new TypeError('World battle drain state must be synchronous');
  const draining=context=>context?.draining===true||isDeploymentDraining()===true;
  const all=(sql,...args)=>db.prepare(sql).all(...args);
  db.exec(`CREATE TABLE IF NOT EXISTS world_battle_camps(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,camp TEXT NOT NULL,next_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS world_battle_rooms(room_key TEXT PRIMARY KEY,server INTEGER NOT NULL,kind TEXT NOT NULL,scene TEXT NOT NULL,data TEXT NOT NULL CHECK(json_valid(data))) STRICT;
+ CREATE INDEX IF NOT EXISTS world_battle_map ON world_battle_rooms(server,kind,scene);
+ CREATE INDEX IF NOT EXISTS world_battle_watch ON world_battle_rooms(room_key)
+    WHERE kind<>'boss' OR json_extract(data,'$.state') IN ('warning','live');
  CREATE TABLE IF NOT EXISTS world_battle_requests(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,body_hash TEXT NOT NULL,result TEXT NOT NULL CHECK(json_valid(result)),created_at INTEGER NOT NULL,PRIMARY KEY(account,request_id)) STRICT;
  CREATE TABLE IF NOT EXISTS world_battle_awards(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,event_id TEXT NOT NULL,kind TEXT NOT NULL,day TEXT NOT NULL,coins INTEGER NOT NULL,PRIMARY KEY(account,event_id,kind)) STRICT;
  CREATE TABLE IF NOT EXISTS mine_team_wins(event_id TEXT PRIMARY KEY,suit TEXT NOT NULL CHECK(suit IN ('purple','red'))) STRICT;
@@ -144,7 +147,8 @@ export function createWorldBattleStore({sagaRound,db,one,run,transaction,now=Dat
  function advanceBoss(b,server,scene,t){if(!b)return false;if(['warning','live'].includes(b.state)&&t>=b.endsAt){b.state='escaped';b.finishedAt=t;b.revision++;return true;}if(b.state==='warning'&&t>=b.liveAt){b.state='live';b.revision++;return true;}return false;}
  function settle(t,context={}){
   const notify=new Set();
-  for(const row of all('SELECT * FROM world_battle_rooms')){
+  // 结束的洞不再逐帧解析。保留最后一局供玩家查看，也不让空洞创建常驻计时器。
+  for(const row of all("SELECT * FROM world_battle_rooms WHERE kind<>'boss' OR json_extract(data,'$.state') IN ('warning','live')")){
    const s=JSON.parse(row.data);
    if(row.kind==='saolei'){
     const before=s.members.map(x=>x.account);
@@ -163,7 +167,19 @@ export function createWorldBattleStore({sagaRound,db,one,run,transaction,now=Dat
   return [...notify];
  }
  function slView(s,t){if(!s)return {phase:'waiting',id:null,members:[],holder:null,drops:[],fx:[],events:[],revision:0};return {id:s.id,phase:s.phase,members:s.members,holder:s.holder,drops:s.drops.map(({createdAt,...x})=>x),fx:s.fx.map(x=>({account:x.account,kind:x.kind,ms:Math.max(0,x.until-t)})),events:s.events,revision:s.revision};}
- function view(p,t){const c=camp(p.account),b=read(p.server,'boss',p.scene);return {now:t,rules:R,scope:{account:p.account,server:p.server,scene:p.scene,online:live(p)},pickups:mapPickups(one,p,t),camp:{id:c.camp,nextAt:c.next_at},boss:bossView(b,t,p.account),encounter:p.scene===R.boss.encounters.scene?encounter(t,b):null,saolei:slView(read(p.server,'saolei','boomzone'),t),ammo:{fireball:count(p,'fireball'),icebomb:count(p,'icebomb')},fruits:{huoluoluo:count(p,'huoluoluo'),dongdongguo:count(p,'dongdongguo')}};}
+ // 只显示本服洞号、阶段和倒计时，不把账号、伤害表、战斗编号送进巢穴面板。
+ function directory(p,t){
+  const rows=new Map(all("SELECT scene,data FROM world_battle_rooms WHERE server=? AND kind='boss' AND scene GLOB 'mos[0-9][0-9]'",
+    p.server).map(row=>[row.scene,JSON.parse(row.data)]));
+  return denRooms.map(scene=>{
+   const b=rows.get(scene);
+   if(b&&['warning','live'].includes(b.state)&&t<b.endsAt){
+    return t<b.liveAt?{scene,state:'warning',until:b.liveAt}:{scene,state:'live',hp:b.hp,until:b.endsAt};
+   }
+   return b&&b.restUntil>t?{scene,state:'rest',until:b.restUntil}:{scene,state:'open'};
+  });
+ }
+ function view(p,t){const c=camp(p.account),b=read(p.server,'boss',p.scene);return {now:t,rules:R,scope:{account:p.account,server:p.server,scene:p.scene,online:live(p)},pickups:mapPickups(one,p,t),camp:{id:c.camp,nextAt:c.next_at},boss:bossView(b,t,p.account),...(p.scene==='mosNest'&&live(p)?{dens:directory(p,t)}:{}),encounter:p.scene===R.boss.encounters.scene?encounter(t,b):null,saolei:slView(read(p.server,'saolei','boomzone'),t),ammo:{fireball:count(p,'fireball'),icebomb:count(p,'icebomb')},fruits:{huoluoluo:count(p,'huoluoluo'),dongdongguo:count(p,'dongdongguo')}};}
  const response=(account,t,extra={})=>{const p=profile(account);return {profile:p,worldBattles:view(p,t),...extra};};
  // Keep the all-time ranking out of the scene polling path. Old awards are
  // valid wins too, but have no reliable team and must not be assigned one.
@@ -229,7 +245,17 @@ export function createWorldBattleStore({sagaRound,db,one,run,transaction,now=Dat
     p.inventory.caps=p.inventory.caps.filter(x=>!R.camps.some(c=>c.cap===x[0]));p.inventory.caps.push([c.cap,c.capName,0,0]);p.outfit={hat:c.cap};persist(p);
     const nextAt=selected===oldCamp.camp?oldCamp.next_at:t+R.campCooldownMs;run('INSERT INTO world_battle_camps VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET camp=excluded.camp,next_at=excluded.next_at',account,selected,nextAt);detail.camp=selected;
    }else if(body.action.startsWith('boss-')){
-    requireScope(p,R.boss.maps);bossCamp(p);let b=read(p.server,'boss',p.scene);
+    if(inDen(p.scene)){
+     requireScope(p,denRooms);
+     // 明确绑定同站同洞，防止切洞时迟到的购买或召集落在新房间。重试凭原回执核对。
+     if(body.den!==p.scene||body.station!==p.server||
+        (getLiveActor&&(!context.sessionId||getLiveActor(account,context)?.scene!==p.scene)))
+      fail(409,'SCOPE','洞号或站台已变化，请重新选择。');
+    }else{
+     requireScope(p,R.boss.maps);
+     if('den' in body||'station' in body)fail(409,'SCOPE','请先回到原来的巨蚊洞。');
+    }
+    bossCamp(p);let b=read(p.server,'boss',p.scene);
     if(body.action==='boss-supply'){
      if(!['fireball','icebomb'].includes(body.weapon))fail(400,'WEAPON','请选择火球或冰弹');const packs=Number(one('SELECT packs FROM world_battle_supply WHERE account=? AND day=?',account,day(t))?.packs||0);if(packs>=R.boss.supplyDailyLimit)fail(429,'SUPPLY_LIMIT','今天的弹药补给已用完');if(count(p,body.weapon)+R.boss.supplyQty>R.boss.maxAmmo)fail(409,'AMMO_LIMIT','这类弹药已足够');if(p.coins<R.boss.supplyPrice)fail(409,'COINS','盒币不足');p.coins-=R.boss.supplyPrice;add(p,body.weapon,R.boss.supplyQty);persist(p);run('INSERT INTO world_battle_supply VALUES(?,?,?) ON CONFLICT(account,day) DO UPDATE SET packs=excluded.packs',account,day(t),packs+1);detail.weapon=body.weapon;detail.quantity=R.boss.supplyQty;detail.cost=R.boss.supplyPrice;
     }else if(body.action==='boss-start'){

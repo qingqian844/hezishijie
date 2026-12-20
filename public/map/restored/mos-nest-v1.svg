@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 645" width="1024" height="645">
+<title>巨蚊兽巢穴 · 选洞大厅</title>
+<defs>
+ <radialGradient id="cave" cx=".52" cy=".43" r=".7"><stop stop-color="#306974"/><stop offset=".55" stop-color="#224655"/><stop offset="1" stop-color="#101129"/></radialGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#53777b"/><stop offset=".49" stop-color="#386472"/><stop offset="1" stop-color="#193449"/></linearGradient>
+ <linearGradient id="rock" x2=".24" y2="1"><stop stop-color="#181534"/><stop offset=".55" stop-color="#21314a"/><stop offset="1" stop-color="#426071"/></linearGradient>
+ <linearGradient id="gem" x1="0" x2="1" y2=".25"><stop stop-color="#77f3e7"/><stop offset=".35" stop-color="#2ac3ce"/><stop offset=".8" stop-color="#23639c"/><stop offset="1" stop-color="#9ab3fb"/></linearGradient>
+ <radialGradient id="shine"><stop stop-color="#5df4d4" stop-opacity=".75"/><stop offset="1" stop-color="#21bcdc" stop-opacity="0"/></radialGradient>
+ <radialGradient id="fire"><stop stop-color="#ffbc61"/><stop offset="1" stop-color="#c3422f" stop-opacity="0"/></radialGradient>
+ <linearGradient id="lit" x2="0" y2="1"><stop stop-color="#fff7ca"/><stop offset="1" stop-color="#fd9c32"/></linearGradient>
+ <linearGradient id="arch" x2=".5" y2="1"><stop stop-color="#6c9fa3"/><stop offset=".45" stop-color="#37445a"/><stop offset="1" stop-color="#172334"/></linearGradient>
+ <linearGradient id="base" x2="0" y2="1"><stop stop-color="#6a9d9b"/><stop offset="1" stop-color="#234455"/></linearGradient>
+ <g id="tooth" stroke="#142036" stroke-width="2.7" stroke-linejoin="round">
+  <path fill="url(#rock)" d="M-42-5L-26 45 -13 51 -5 86 1 89 11 46 22 36 40-5Z"/>
+  <path stroke="none" fill="#637993" opacity=".56" d="M14-4L4 43 -4 80 -8 47Z"/>
+ </g>
+ <g id="s">
+  <path d="M-30-5Q-7-12 21-6L32 0 16 6 -13 8 -33 1Z" fill="#20354a"/><path d="M-31-3L-9-11 15-10 29-3 13 1 -15 4Z" fill="url(#base)"/>
+  <path d="M-23-4L-7-8 9-8" stroke="#96c6b8" stroke-width="2" fill="none"/>
+ </g>
+ <g id="rocky" stroke-linejoin="round" stroke-width="3" stroke="#171e36">
+  <path d="M-49-3L-45-18 -18-41 8-44 28-31 52-7 43 1 6 8 -32 6Z" fill="url(#arch)"/>
+  <path d="M-45-18L-14-24 7-42 23-32 16-24 -9-17 -23 2 -41 0Z" fill="#436477" stroke="none"/>
+  <path d="M-15-40L6-42 -14-26 -38-21Z" fill="#7e989b" stroke="none"/>
+ </g>
+ <g id="gemOne">
+  <path d="M-14 1L-16-53 -4-79 10-66 15-5Z" fill="url(#gem)" stroke="#1e4f76" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M-14-52L-4-75 0-54Z" fill="#d7fff4"/><path d="M1-53L8-64 13-6 3-3Z" fill="#1f78ab"/><path d="M-12-45L-8-51 -6-20Z" fill="#b2fffc"/>
+ </g>
+ <g id="crystals">
+  <ellipse cy="-36" rx="106" ry="95" fill="url(#shine)"/>
+  <use href="#gemOne" transform="rotate(-26) scale(.84)"/><use href="#gemOne" transform="translate(17 -8) rotate(21) scale(.83)"/>
+  <use href="#gemOne" transform="translate(-2 -3) rotate(6) scale(1.31)"/><use href="#gemOne" transform="translate(23 0) rotate(49) scale(.48)"/>
+  <use href="#rocky" transform="translate(9 5) scale(.91 .43)"/><use href="#s" x="-34" y="5"/>
+ </g>
+ <g id="torch">
+  <ellipse cy="-48" rx="100" ry="100" fill="url(#fire)"/>
+  <path d="M-7 31L-13-28 13-28 6 31Z" fill="#8e502f" stroke="#3c2430" stroke-width="4"/>
+  <path d="M-18-27Q-32-47-12-64L-8-51Q7-72-3-90Q21-76 17-53L24-58Q29-44 16-28Z" fill="#ff8037" stroke="#ce421e" stroke-width="3"/>
+  <path d="M-13-27Q-18-42-4-53L-2-43Q11-50 8-63Q19-41 10-25Z" fill="#fff09c"/>
+  <path d="M-22-32H22L17-16 -15-14Z" fill="#565172" stroke="#30253f" stroke-width="4"/><path d="M-15-27H19" stroke="#e9ad71" stroke-width="4"/>
+  <g fill="#ffde85"><circle cx="-15" cy="-83" r="3"/><circle cx="21" cy="-98" r="2"/><circle cx="-7" cy="-111" r="3"/></g>
+ </g>
+ <g id="shell">
+  <ellipse rx="11" ry="22" fill="#19192d"/><ellipse cy="-4" rx="8" ry="14" fill="#4ca4ad"/>
+  <path d="M-1-27V20M-8-8L5 3M9-3L-5 9" stroke="#bdeddd" stroke-width="2" fill="none"/>
+ </g>
+ <g id="stalactites"><use href="#tooth" transform="translate(11 0) scale(0.55 0.41)"/><use href="#tooth" transform="translate(104 0) scale(0.60 0.57)"/><use href="#tooth" transform="translate(197 0) scale(0.65 0.74)"/><use href="#tooth" transform="translate(290 0) scale(0.70 0.90)"/><use href="#tooth" transform="translate(383 0) scale(0.75 1.07)"/><use href="#tooth" transform="translate(476 0) scale(0.80 0.48)"/><use href="#tooth" transform="translate(569 0) scale(0.85 0.65)"/><use href="#tooth" transform="translate(662 0) scale(0.90 0.81)"/><use href="#tooth" transform="translate(755 0) scale(0.95 0.98)"/><use href="#tooth" transform="translate(848 0) scale(1.00 1.14)"/><use href="#tooth" transform="translate(941 0) scale(1.05 0.56)"/><use href="#tooth" transform="translate(1034 0) scale(1.10 0.73)"/></g>
+ <g id="spark" fill="#c7ffbf"><circle cx="38" cy="46" r="0.9"/><circle cx="363" cy="133" r="1.4"/><circle cx="688" cy="220" r="1.9"/><circle cx="55" cy="307" r="2.4"/><circle cx="380" cy="59" r="2.9"/><circle cx="705" cy="146" r="1.2"/><circle cx="72" cy="233" r="1.7"/><circle cx="397" cy="320" r="2.2"/><circle cx="722" cy="72" r="2.7"/><circle cx="89" cy="159" r="1.0"/><circle cx="414" cy="246" r="1.5"/><circle cx="739" cy="333" r="2.0"/><circle cx="106" cy="85" r="2.5"/><circle cx="431" cy="172" r="3.0"/><circle cx="756" cy="259" r="1.3"/><circle cx="123" cy="346" r="1.8"/><circle cx="448" cy="98" r="2.3"/><circle cx="773" cy="185" r="2.8"/><circle cx="140" cy="272" r="1.1"/><circle cx="465" cy="359" r="1.6"/><circle cx="790" cy="111" r="2.1"/><circle cx="157" cy="198" r="2.6"/><circle cx="482" cy="285" r="0.9"/><circle cx="807" cy="372" r="1.4"/><circle cx="174" cy="124" r="1.9"/><circle cx="499" cy="211" r="2.4"/><circle cx="824" cy="298" r="2.9"/><circle cx="191" cy="50" r="1.2"/><circle cx="516" cy="137" r="1.7"/><circle cx="841" cy="224" r="2.2"/><circle cx="208" cy="311" r="2.7"/></g>
+ <pattern id="texture" patternUnits="userSpaceOnUse" width="194" height="92">
+  <g fill="#162837" opacity=".2"><ellipse cx="40" cy="17" rx="17" ry="2"/><ellipse cx="172" cy="33" rx="21" ry="2"/><ellipse cx="110" cy="84" rx="6" ry="2"/></g>
+  <path d="M4 39L37 36 48 39 66 39M94 15L101 13H115M65 68H82L92 65H132" fill="none" stroke="#bcdcd7" stroke-width="2" opacity=".24"/>
+ </pattern>
+</defs>
+<path d="M0 0H1024V645H0Z" fill="url(#cave)"/>
+<path d="M0 350L0 0H265L238 63 201 109 181 207 126 244 92 339ZM756 0H1024V406L939 371 928 256 879 213 863 143Z" fill="#1a203a" opacity=".62"/>
+<path d="M0 0H1024V54L929 40 856 69 756 41 665 60 594 29 521 46 454 31 323 55 210 43 156 69 64 36 0 63Z" fill="#13152c"/>
+<use href="#stalactites"/>
+<path d="M0 362Q517 315 1024 369V645H0Z" fill="url(#floor)"/>
+<path d="M0 362Q517 315 1024 369V645H0Z" fill="url(#texture)"/>
+<g opacity=".4"><use href="#spark"/></g>
+<ellipse cx="507" cy="393" rx="522" ry="58" fill="#142033" opacity=".52"/>
+<path d="M32 81Q512 64 991 81L1003 254 28 254Z" fill="url(#rock)" stroke="#19243b" stroke-width="7"/>
+<path d="M-20 253L5 234H1017L1049 253 1019 276H2Z" fill="#203347" stroke="#121b30" stroke-width="5"/>
+<path d="M6 235H1017L1032 244H-11Z" fill="#608786"/>
+<path d="M-2 423L39 401H992L1026 424 1026 440H-2Z" fill="#264253" stroke="#0c283b" stroke-width="6"/>
+<path d="M6 427H1024M30 408H997" stroke="#629395" stroke-width="4" fill="none"/>
+<use href="#crystals" transform="translate(11 268) scale(.72)"/>
+<use href="#crystals" transform="translate(1006 249) scale(.74)"/>
+<use href="#torch" transform="translate(24 394) scale(.71)"/><use href="#torch" transform="translate(991 394) scale(.71)"/>
+<path d="M452 456Q511 443 578 452" stroke="#8cc6c3" fill="none" stroke-width="3" opacity=".4"/>
+<use href="#s" x="740" y="486"/><use href="#s" x="219" y="537"/>
+<use href="#rocky" x="944" y="560"/>
+<g fill="#dfffea" font-family="Microsoft YaHei,sans-serif" text-anchor="middle">
+ <text x="514" y="89" font-size="17" font-weight="bold" stroke="#133749" stroke-width="4" paint-order="stroke">选同一站台、同一洞号就能并肩迎战</text>
+</g>
+<g>
+ <use href="#s" x="91" y="560"/><use href="#s" x="505" y="544"/><use href="#s" transform="translate(641 508) scale(.45)"/>
+ <use href="#s" transform="translate(392 516) scale(.59)"/><use href="#s" transform="translate(690 511) scale(.43)"/>
+ <use href="#rocky" transform="translate(72 639) scale(2.25)"/><use href="#rocky" x="151" y="609"/>
+ <use href="#crystals" transform="translate(5 577) scale(.7)"/><use href="#crystals" transform="translate(944 601) scale(1.08)"/>
+ <use href="#rocky" transform="translate(1016 643) scale(2.12)"/>
+</g></svg>

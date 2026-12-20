@@ -112,3 +112,67 @@
 .lwb-heroes button{margin:0 6px;min-width:80px}
 
 #localWorldBattles .lwb-saolei-panel .lwb-rule-badge{position:static;width:auto;margin-top:6px;background:#f7dfa2;border-radius:6px;letter-spacing:-.45px;font:12px/1.4 "Microsoft YaHei",sans-serif}
+
+/* 1023 蚊子洞。两层门牌仍是地图的实体门，不由轮询重建。 */
+#mapContainer>.door[data-trail^=mos]{
+ box-sizing:border-box;position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+ cursor:pointer;margin:0;padding:0;background:none;touch-action:manipulation;outline-offset:3px;border-radius:19px;
+ font:bold 17px/27px "Microsoft YaHei",sans-serif;text-align:center;color:#faffdc;text-shadow:0 2px 1px #17222c
+}
+#mapContainer>.door[data-trail^=mos]:focus-visible{outline:3px solid #ffffbd}
+#mapContainer>.door[data-trail^=mos]:is(:hover,:focus-visible){filter:brightness(1.21) drop-shadow(0 0 6px #aaffdf)}
+.door[data-trail^=mos]>span{
+ display:block;box-sizing:border-box;min-width:104px;padding:0 8px;border:2px solid #dfa559;white-space:nowrap;
+ border-radius:15px 10px 15px 9px;background:linear-gradient(#98502f,#60391e);box-shadow:inset 0 2px #b37c4c,0 3px 1px #1126319c
+}
+#mosGate::before{
+ content:"";position:absolute;left:13px;top:-18px;width:86px;height:68px;border-radius:50% 48% 32% 37%;
+ background:url('map/mosquito.png') center/84px auto no-repeat,linear-gradient(#b5edcf,#448668);border:5px solid #634222;
+ box-shadow:inset 0 0 0 3px #ffe091,0 2px 3px #153533;z-index:-1
+}
+#mosGate,#mosBank{isolation:isolate}
+#mosBank::before{
+ position:static;content:"←";font:bold 48px/42px sans-serif;color:#c2ff77;background:#294749;border:3px solid #8caea1;
+ width:65px;height:43px;border-radius:20px 12px;transform:rotate(-4deg)
+}
+#mapContainer>.door[data-trail=mosArch]{
+ border-radius:49% 51% 11px 10px;padding-bottom:8px;
+ background:radial-gradient(ellipse 64px 80px at 50% 60%,#071427 0 69%,#25334c 70% 78%,#4c777a 80% 94%,#7da8a5 96% 99%,transparent);
+ filter:drop-shadow(1px 2px 1px #0c203b)
+}
+.door[data-trail=mosArch]::before{
+ content:"";position:absolute;top:12px;left:57px;width:29px;height:29px;border:2px solid #3d3343;border-radius:25%;
+ background:linear-gradient(135deg,#fff7bb,#ce9e58 64%,#bd6f38);transform:rotate(43deg);box-shadow:inset 2px 2px #ffe9b2
+}
+.door[data-trail=mosArch]::after{
+ content:"";position:absolute;top:22px;left:67px;width:10px;height:10px;border:1px solid #854224;
+ background:#6e837e;transform:rotate(45deg);border-radius:1px
+}
+.door[data-trail=mosArch]>span{margin-bottom:2px;font-size:16px}
+.door[data-trail=mosArch]>small{color:#def6ff;background:#132840;border:1px solid #42586f;font:bold 14px/24px Arial,"Microsoft YaHei",sans-serif;border-radius:12px;min-width:94px;font-variant-numeric:tabular-nums}
+.door[data-trail=mosArch][data-status=open]::after{background:#baff81;box-shadow:0 0 6px #23f75b}
+.door[data-trail=mosArch][data-status=open]>small{color:#caffc0;border-color:#568376}
+.door[data-trail=mosArch]:is([data-status=warning],[data-status=live])::after{background:#ff6946;box-shadow:0 0 9px #ff9c2b}
+.door[data-trail=mosArch]:is([data-status=warning],[data-status=live])>small{background:#872e1d;color:#ffe283;border-color:#eeac4a}
+#localWorldBattles.mos-den #wbHud{left:10px;right:auto;top:387px;width:252px}
+#localWorldBattles.mos-den #wbHud .s-ice{left:2px}
+#localWorldBattles.mos-den #wbHud .p-ice,#localWorldBattles.mos-den #wbHud .lwb-supply-ice{left:0}
+#localWorldBattles.mos-den #wbHud .s-fire{left:109px}
+#localWorldBattles.mos-den #wbHud .p-fire,#localWorldBattles.mos-den #wbHud .lwb-supply-fire{left:121px}
+#localWorldBattles.mos-den #wbHud .h-fire{left:144px}
+#localWorldBattles.mos-den #wbHud .h-ice{left:4px}
+#localWorldBattles.mos-den #wbHud :is(.lwb-time,.lwb-summon){position:absolute;top:86px;left:272px;width:169px;text-align:center}
+#localWorldBattles.mos-den #wbHud .lwb-time{background:#142539cf;border:2px solid #6a8aa9;border-radius:19px;color:#fff3bf;font:bold 16px/34px Arial,"Microsoft YaHei",sans-serif}
+#localWorldBattles.mos-den #wbHud .lwb-wear-camp{top:128px;left:272px}
+#localWorldBattles.mos-den .lwb-rule-badge{top:99px;left:36px;right:auto;width:259px;padding:10px 7px;background:#162439db;border:2px solid #5f8590;border-radius:14px;color:#f2fff3;font:bold 14px/23px "Microsoft YaHei",sans-serif}
+#localWorldBattles.mos-den .lwb-rule-badge strong{color:#ffe398}
+#localWorldBattles.mos-den :is(.lwb-boss-warning,.lwb-boss-result){top:221px;white-space:nowrap}
+#localWorldBattles.mos-den .lwb-notice{top:93px;left:auto;right:30px;bottom:auto;max-width:260px;font-weight:bold}
+#localWorldBattles.mos-den .lwb-boss-hp{top:78px!important}
+#localWorldBattles.mos-den #wbHud .wbPill{top:96px}
+#localWorldBattles.mos-den #wbHud :is(.lwb-supply-fire,.lwb-supply-ice){top:131px}
+
+#mapContainer[data-scene-id^="mos"]>:is(#move,.remote-avatar) .moveBottom>.name{
+ color:#fffbdb;text-shadow:0 1px 2px #0f1427,0 0 4px #071025
+}
+#mapContainer[data-scene-id^="mos"]>.remote-avatar .moveBottom>.name{color:#aff4ff}

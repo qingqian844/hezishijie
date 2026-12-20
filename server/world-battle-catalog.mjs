@@ -1,4 +1,8 @@
 const freeze=x=>{if(x&&typeof x==='object'){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
+// 1023 的旧场景表和 Shell 的 mos 房名以十二洞为一组。先开首组，按站台隔离。
+export const denRooms=Object.freeze(Array.from({length:12},(_,i)=>'mos'+String(i+1).padStart(2,'0')));
+export const inDen=scene=>denRooms.includes(scene);
+
 // Public scripts prove the interfaces, identities, geometry and elemental
 // relationship. They do not contain the original server RULE objects.
 export const WORLD_BATTLE_RULES=freeze({

@@ -303,6 +303,10 @@ test('巡检运行时地图、资源、游戏表、任务地点与旧索引',()=
   assert.deepEqual(m.otherActions,[]);assert.deepEqual(m.special,['1014:2','1019:2','1027:2']);
   const via=id=>report.scenes.find(x=>x.id===id).path;
   assert.deepEqual(via('divingroom').slice(-2),['inn','divingroom']);
+  for(let i=1;i<=12;i++){
+    const name='mos'+String(i).padStart(2,'0');
+    assert.deepEqual(via(name).slice(-3),['ditch','mosNest',name]);
+  }
   assert.deepEqual(via('leitai').slice(-2),['midao','leitai']);
   assert.deepEqual(via('mouth').slice(-4),['beach','dinosaur','forest','mouth']);
   assert.ok(via('beach').includes('dada'));assert.equal(via('story1act1'),null);
@@ -345,6 +349,8 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
   for(const {id} of all){
     const {api,get,load,exits}=world({day:1,handler:h.run});
     if(id==='divingroom')load('inn');
+    if(id==='mosNest'||api.scenes[id].doors.mosExit)load('ditch');
+    if(api.scenes[id].doors.mosExit)load('mosNest');
     if(id==='leitai')load('midao');
     if(id==='dragonTent'||id==='tigerTent')load('square');
     load(id);
@@ -750,4 +756,22 @@ test('密道的擂台旗只向前走，擂台七块牌各有落点；退场按�
  get('ringOut').emit('keydown',{key:'Enter'});assert.deepEqual(exits.at(-1),['midao',156,378,'ringOut']);
  load('midao');assert.deepEqual(moves.at(-1),[830,390,true]);
  sign.click();assert.equal(opened.length,1);
+});
+
+test('土鱼沟巢穴的十二个洞门可点击或按键到达，逐洞返回正确门口',()=>{
+ const {api,load,get,exits,moves}=world();
+ assert.equal(api.load('mos07',{immediate:true}),false);
+ load('ditch');get('mosGate').click();
+ assert.deepEqual(exits.at(-1),['mosNest',146,292,'mosGate']);load('mosNest');
+ for(let i=1;i<=12;i++){
+   const id='mos'+String(i).padStart(2,'0'),gate=get('gate'+id);
+   assert.ok(gate?.isConnected);assert.ok(gate.querySelector('small'));
+   if(i%2)gate.click();else gate.emit('keydown',{key:'Enter'});
+   assert.equal(exits.at(-1)[0],id);
+   load(id);assert.deepEqual(moves.at(-1).slice(0,2),[808,503]);
+   get('mosExit').click();assert.deepEqual(exits.at(-1),['mosNest',820,397,'mosExit']);
+   load('mosNest');assert.deepEqual(moves.at(-1).slice(0,2),Array.from(api.scenes.mosNest.landings[id]));
+   assert.ok(moves.at(-1)[1]>=493&&moves.at(-1)[1]<=520);
+ }
+ get('mosBank').click();assert.equal(exits.at(-1)[0],'ditch');load('ditch');
 });

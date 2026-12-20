@@ -2297,6 +2297,11 @@
         "id": "mirrorStone",
         "type": 0,
         "label": "神秘的石块"
+      },
+      {
+        "id": "mosGate",
+        "type": 1,
+        "label": "巨蚊兽巢穴"
       }
     ],
     "doors": [
@@ -2311,6 +2316,10 @@
       {
         "id": "trailTodeepSea",
         "to": "deepSea"
+      },
+      {
+        "id": "mosGate",
+        "to": "mosNest"
       }
     ]
   },
@@ -2747,6 +2756,335 @@
       {
         "id": "tangOut",
         "to": "9"
+      }
+    ]
+  },
+  {
+    "id": "mosNest",
+    "name": "巨蚊兽巢穴",
+    "signs": [
+      {
+        "id": "mosBank",
+        "type": 1,
+        "label": "回土鱼沟"
+      },
+      {
+        "id": "gatemos01",
+        "type": 1,
+        "label": "1号巨蚊洞"
+      },
+      {
+        "id": "gatemos02",
+        "type": 1,
+        "label": "2号巨蚊洞"
+      },
+      {
+        "id": "gatemos03",
+        "type": 1,
+        "label": "3号巨蚊洞"
+      },
+      {
+        "id": "gatemos04",
+        "type": 1,
+        "label": "4号巨蚊洞"
+      },
+      {
+        "id": "gatemos05",
+        "type": 1,
+        "label": "5号巨蚊洞"
+      },
+      {
+        "id": "gatemos06",
+        "type": 1,
+        "label": "6号巨蚊洞"
+      },
+      {
+        "id": "gatemos07",
+        "type": 1,
+        "label": "7号巨蚊洞"
+      },
+      {
+        "id": "gatemos08",
+        "type": 1,
+        "label": "8号巨蚊洞"
+      },
+      {
+        "id": "gatemos09",
+        "type": 1,
+        "label": "9号巨蚊洞"
+      },
+      {
+        "id": "gatemos10",
+        "type": 1,
+        "label": "10号巨蚊洞"
+      },
+      {
+        "id": "gatemos11",
+        "type": 1,
+        "label": "11号巨蚊洞"
+      },
+      {
+        "id": "gatemos12",
+        "type": 1,
+        "label": "12号巨蚊洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosBank",
+        "to": "ditch"
+      },
+      {
+        "id": "gatemos01",
+        "to": "mos01"
+      },
+      {
+        "id": "gatemos02",
+        "to": "mos02"
+      },
+      {
+        "id": "gatemos03",
+        "to": "mos03"
+      },
+      {
+        "id": "gatemos04",
+        "to": "mos04"
+      },
+      {
+        "id": "gatemos05",
+        "to": "mos05"
+      },
+      {
+        "id": "gatemos06",
+        "to": "mos06"
+      },
+      {
+        "id": "gatemos07",
+        "to": "mos07"
+      },
+      {
+        "id": "gatemos08",
+        "to": "mos08"
+      },
+      {
+        "id": "gatemos09",
+        "to": "mos09"
+      },
+      {
+        "id": "gatemos10",
+        "to": "mos10"
+      },
+      {
+        "id": "gatemos11",
+        "to": "mos11"
+      },
+      {
+        "id": "gatemos12",
+        "to": "mos12"
+      }
+    ]
+  },
+  {
+    "id": "mos01",
+    "name": "1号巨蚊洞",
+    "signs": [
+      {
+        "id": "mosExit",
+        "type": 1,
+        "label": "回巢穴选洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosExit",
+        "to": "mosNest"
+      }
+    ]
+  },
+  {
+    "id": "mos02",
+    "name": "2号巨蚊洞",
+    "signs": [
+      {
+        "id": "mosExit",
+        "type": 1,
+        "label": "回巢穴选洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosExit",
+        "to": "mosNest"
+      }
+    ]
+  },
+  {
+    "id": "mos03",
+    "name": "3号巨蚊洞",
+    "signs": [
+      {
+        "id": "mosExit",
+        "type": 1,
+        "label": "回巢穴选洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosExit",
+        "to": "mosNest"
+      }
+    ]
+  },
+  {
+    "id": "mos04",
+    "name": "4号巨蚊洞",
+    "signs": [
+      {
+        "id": "mosExit",
+        "type": 1,
+        "label": "回巢穴选洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosExit",
+        "to": "mosNest"
+      }
+    ]
+  },
+  {
+    "id": "mos05",
+    "name": "5号巨蚊洞",
+    "signs": [
+      {
+        "id": "mosExit",
+        "type": 1,
+        "label": "回巢穴选洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosExit",
+        "to": "mosNest"
+      }
+    ]
+  },
+  {
+    "id": "mos06",
+    "name": "6号巨蚊洞",
+    "signs": [
+      {
+        "id": "mosExit",
+        "type": 1,
+        "label": "回巢穴选洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosExit",
+        "to": "mosNest"
+      }
+    ]
+  },
+  {
+    "id": "mos07",
+    "name": "7号巨蚊洞",
+    "signs": [
+      {
+        "id": "mosExit",
+        "type": 1,
+        "label": "回巢穴选洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosExit",
+        "to": "mosNest"
+      }
+    ]
+  },
+  {
+    "id": "mos08",
+    "name": "8号巨蚊洞",
+    "signs": [
+      {
+        "id": "mosExit",
+        "type": 1,
+        "label": "回巢穴选洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosExit",
+        "to": "mosNest"
+      }
+    ]
+  },
+  {
+    "id": "mos09",
+    "name": "9号巨蚊洞",
+    "signs": [
+      {
+        "id": "mosExit",
+        "type": 1,
+        "label": "回巢穴选洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosExit",
+        "to": "mosNest"
+      }
+    ]
+  },
+  {
+    "id": "mos10",
+    "name": "10号巨蚊洞",
+    "signs": [
+      {
+        "id": "mosExit",
+        "type": 1,
+        "label": "回巢穴选洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosExit",
+        "to": "mosNest"
+      }
+    ]
+  },
+  {
+    "id": "mos11",
+    "name": "11号巨蚊洞",
+    "signs": [
+      {
+        "id": "mosExit",
+        "type": 1,
+        "label": "回巢穴选洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosExit",
+        "to": "mosNest"
+      }
+    ]
+  },
+  {
+    "id": "mos12",
+    "name": "12号巨蚊洞",
+    "signs": [
+      {
+        "id": "mosExit",
+        "type": 1,
+        "label": "回巢穴选洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mosExit",
+        "to": "mosNest"
       }
     ]
   }

@@ -800,7 +800,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/antguard/action'){throttle(`antguard:${account}`,{limit:150,windowMs:60000});result=store.antguardAction(account,body,{sessionId:session.sessionId,draining:isDeploymentDraining()});}
       else if(path==='/api/alchemy/action'){throttle(`alchemy:${account}`,{limit:90,windowMs:60000});result=store.alchemyAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/bhcatch/action'){throttle(`bhcatch:${account}`,{limit:900,windowMs:60000});result=store.bhcatchAction(account,body,{draining:isDeploymentDraining()});activityNotify(onBhcatch,result.notifyAccounts);delete result.notifyAccounts;}
-      else if(path==='/api/world-battles/action'){throttle(`world-battle:${account}`,{limit:180,windowMs:60000});result=store.worldBattleAction(account,body,{draining:isDeploymentDraining()});activityNotify(onWorldBattles,result.notifyAccounts);delete result.notifyAccounts;}
+      else if(path==='/api/world-battles/action'){throttle(`world-battle:${account}`,{limit:180,windowMs:60000});result=store.worldBattleAction(account,body,{sessionId:session.sessionId,draining:isDeploymentDraining()});activityNotify(onWorldBattles,result.notifyAccounts);delete result.notifyAccounts;}
       else if(path==='/api/library/read'){throttle(`library-read:${account}`,{limit:120,windowMs:60000});result=store.readLibraryBook(account,body);}
       else if(path==='/api/postal/send'){result=store.sendPostalLetter(account,body);}
       else if(path==='/api/postal/read'){throttle(`postal-read-write:${account}`,{limit:180,windowMs:60000});result=store.markPostalRead(account,body);}

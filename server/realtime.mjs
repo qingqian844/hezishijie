@@ -1,5 +1,6 @@
 import {WebSocketServer, WebSocket} from 'ws';
 import {randomUUID} from 'node:crypto';
+import {inDen} from './world-battle-catalog.mjs';
 import {wornMedal} from './medals-store.mjs';
 import {STARTER_SPIRITS} from './catalog.mjs';
 import {personalFollower} from './crystal-ball.mjs';
@@ -511,6 +512,14 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
           requested:{scene:m.scene,server:m.server},resume:origin?.scene==='dada'?'dada':'matou'});
         return;
       }
+      if(m.scene==='mosNest'||inDen(m.scene)){
+        const ok=origin?.server===m.server&&(origin.scene===m.scene||
+          (m.scene==='mosNest'?(origin.scene==='ditch'||inDen(origin.scene)):origin.scene==='mosNest'));
+        if(!ok){
+          error(c,'den','请从土鱼沟的巢穴路牌选洞进入。',{requested:{scene:m.scene,server:m.server},resume:'ditch'});
+          return;
+        }
+      }
       if(m.scene==='leitai'&&(!origin||origin.server!==m.server||!['midao','leitai'].includes(origin.scene))){
         error(c,'ring','请先从中央车站走进密道，再到擂台。',{requested:{scene:m.scene,server:m.server},resume:'midao'});
         return;
@@ -545,7 +554,21 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         const storedOwner=PRIVATE.has(m.scene)?String(stored?.visitOwner||c.account):'';
         const restored=first&&stored&&stored.server===m.server&&stored.scene===m.scene&&storedOwner===owner&&(m.scene!=='tang'||stored.visitTeamId===teamId)&&position(stored);
         c.x=restored?stored.x:footX-25;c.y=restored?stored.y:footY-65;c.direction=restored?stored.direction:5;c.moving=false;
-        c.credit=80;c.moveAt=Date.now();c.room=roomKey(c);c.hasJoined=true;
+        c.room=roomKey(c);
+        if(m.scene==='mosNest'||inDen(m.scene)){
+          // 各自落在台阶前。优先用场景指定的落脚点，再就近横向错开已在场的玩家。
+          const hall=m.scene==='mosNest',left=hall?184:370,right=hall?929:928;
+          if(hall){c.x=Math.max(left-25,Math.min(right-25,c.x));c.y=Math.max(493-65,Math.min(520-65,c.y));}
+          const peers=rooms.get(c.room);
+          if(peers?.size){
+            for(const d of [0,-106,106,-212,212,-318,318,-424,424,-530,530,-636,636]){
+              const x=c.x+d;
+              if(x+25<left||x+25>right||[...peers].some(o=>Math.abs(o.x-x)<100&&Math.abs(o.y-c.y)<73))continue;
+              c.x=x;break;
+            }
+          }
+        }
+        c.credit=80;c.moveAt=Date.now();c.hasJoined=true;
         if(!rooms.has(c.room))rooms.set(c.room,new Set());rooms.get(c.room).add(c);
         const serverTime=Date.now();broadcast(c.room,{type:'joined',player:player(c,serverTime),serverTime},c);
         if(!transferProfile){
