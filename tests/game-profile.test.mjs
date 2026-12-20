@@ -677,7 +677,7 @@ const tickets=[
  ['mailhelper','mail','swf/index.html?game=mailhelper'],['claw','gamehall','arcade/index.html'],
  ['pinball','gamehall','pinball/index.html'],['frogjump','7','swf/index.html?game=frogjump'],
  ['digTreasure','snowMount','digTreasure/index.html'],['antguard','termitarium','antguard/index.html'],
- ['rain','7','rainmaking/index.html'],['oasis','oasis','oasis/index.html?v=video-232'],
+ ['rain','7','rainmaking/index.html'],['oasis','oasis','oasis/index.html?v=video-244'],
  ['redRun','newYearPlaza','red-run/index.html?v=video-174'],['parking','raceTrack','park_car/index.html']
 ];
 test('城东 · 点玩乐汇先出现选票而不是直接进连连看，其他地图不能开启',async()=>{

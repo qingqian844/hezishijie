@@ -1,6 +1,7 @@
 /* config.xml: game_801, app_802, 10024, 12045–12051. The original SWFs
  * are absent. Timing, targets and reward counts are local play rules. */
 import {randomInt,randomUUID} from 'node:crypto';
+import {receiveMaterial} from './island-inventory.mjs';
 import {ApiError} from './auth.mjs';
 
 const rejects=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -40,14 +41,15 @@ function saleInput(items){
   }
   return {picked,coins,count,selection:JSON.stringify([...picked].sort(([a],[b])=>a.localeCompare(b)))};
 }
-// 风沙怪算术战。18:00–19:00 指北京时间的开局时间，跨点可在本局时限内交卷。
+// 「拯救恐龙岛」17–19 时；「巧借东风」仍从 18 时开始。均以北京时间开局为准。
+const stoneLimit=3;
 // 数值、题数、练习和键盘是本地规则，六坑挑战和旧货掉落仍走原通道。
 const WIND={monster:5,player:3,duration:180000};
 function windWindow(time){
   const hour=3600000,day=24*hour;
-  const starts=Math.floor((time+8*hour)/day)*day+10*hour;
-  const open=time>=starts&&time<starts+hour;
-  return {open,next:time<starts?starts:starts+day};
+  const starts=Math.floor((time+8*hour)/day)*day+9*hour;
+  const open=time>=starts&&time<starts+2*hour;
+  return {open,saga:open&&time>=starts+hour,next:time<starts?starts:starts+day};
 }
 function question(){
   const a=randomInt(3,36),b=randomInt(1,17);
@@ -72,12 +74,22 @@ export function createOasisStore({sagaRound,db,one,run,now,transaction,requirePr
       counts INTEGER NOT NULL, hits INTEGER NOT NULL, misses INTEGER NOT NULL,
       quiz TEXT NOT NULL, last_input TEXT, correct INTEGER, result TEXT
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS oasis_wind_stones(
+      account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+      day INTEGER NOT NULL, received INTEGER NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS oasis_sales(
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
       request_id TEXT NOT NULL, selection TEXT NOT NULL, coins INTEGER NOT NULL, sold_at INTEGER NOT NULL,
       PRIMARY KEY(account,request_id)
     ) STRICT;
   `);
+  // 旧局缺少独立的正式时段标志，不根据提交时间补发。
+  if(!db.prepare('PRAGMA table_info(oasis_wind)').all().some(c=>c.name==='stone_day'))
+    db.exec('ALTER TABLE oasis_wind ADD COLUMN stone_day INTEGER');
+  const stoneDay=time=>Math.floor((time+28800000)/86400000);
+  const stockLeft=(account,day)=>stoneLimit-(one(
+    'SELECT received FROM oasis_wind_stones WHERE account=? AND day=?',account,day)?.received||0);
   function here(account,context,scene){
     const p=requireProfile(account);
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
@@ -94,10 +106,10 @@ export function createOasisStore({sagaRound,db,one,run,now,transaction,requirePr
       const result=row.result?JSON.parse(row.result):time>=row.ends_at?{reason:'expired'}:null;
       const [a,op,b]=JSON.parse(row.quiz);
       round={id:row.round_id,endsAt:row.ends_at,step:row.hits+row.misses,counts:!!row.counts,
-        player:WIND.player-row.misses,monster:WIND.monster-row.hits,correct:row.correct===null?null:!!row.correct,
+        official:row.stone_day!==null,player:WIND.player-row.misses,monster:WIND.monster-row.hits,correct:row.correct===null?null:!!row.correct,
         expression:result?null:a+' '+op+' '+b,result};
     }
-    return {...period,...WIND,round};
+    return {...period,...WIND,stoneLimit,stoneLeft:stockLeft(p.account,stoneDay(time)),round};
   }
   function wind(p,body,time){
     if(!wearing(p))rejects(409,'OASIS_GUARD','请先戴上绿色小卫士。');
@@ -106,10 +118,10 @@ export function createOasisStore({sagaRound,db,one,run,now,transaction,requirePr
       if(row?.request_id===body.requestId||active)return {...report(p,time),replayed:true};
       if(isDeploymentDraining())rejects(503,'DEPLOYMENT_DRAIN','更新中，请稍后挑战。');
       const id=randomUUID(),period=windWindow(time);
-      const counts=period.open&&sagaRound?.(p.account,'wind',p.server,p.scene,id);
+      const counts=period.saga&&sagaRound?.(p.account,'wind',p.server,p.scene,id);
       const ends=Math.min(time+WIND.duration,period.next);
-      run('INSERT OR REPLACE INTO oasis_wind VALUES(?,?,?,?,?,?,0,0,?,NULL,NULL,NULL)',
-        p.account,p.server,id,body.requestId,ends,Number(!!counts),JSON.stringify(question()));
+      run('INSERT OR REPLACE INTO oasis_wind VALUES(?,?,?,?,?,?,0,0,?,NULL,NULL,NULL,?)',
+        p.account,p.server,id,body.requestId,ends,Number(!!counts),JSON.stringify(question()),period.open?stoneDay(time):null);
       return report(p,time);
     }
     if(!row||row.round_id!==body.roundId||p.server!==row.server)
@@ -125,8 +137,18 @@ export function createOasisStore({sagaRound,db,one,run,now,transaction,requirePr
     const hits=row.hits+Number(correct),misses=row.misses+Number(!correct);
     const reason=hits===WIND.monster?'won':misses===WIND.player?'lost':'';
     const credited=!!(reason&&row.counts&&sagaRound?.(p.account,'wind',p.server,p.scene,row.round_id,true));
+    const result={reason,credited};
+    if(reason==='won'&&row.stone_day!==null){
+      const left=stockLeft(p.account,row.stone_day);
+      if(left<=0)result.stone='limit';
+      else if(!receiveMaterial(p,'12126'))result.stone='full';
+      else{
+        run('INSERT OR REPLACE INTO oasis_wind_stones VALUES(?,?,?)',p.account,row.stone_day,stoneLimit-left+1);
+        result.stone='received';persist(p);
+      }
+    }
     run('UPDATE oasis_wind SET hits=?,misses=?,quiz=?,last_input=?,correct=?,result=? WHERE account=?',
-      hits,misses,JSON.stringify(question()),input,Number(correct),reason?JSON.stringify({reason,credited}):null,p.account);
+      hits,misses,JSON.stringify(question()),input,Number(correct),reason?JSON.stringify(result):null,p.account);
     return report(p,time);
   }
   function report(p,time,row=roundOf(p.account)){

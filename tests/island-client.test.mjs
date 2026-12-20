@@ -113,3 +113,17 @@ test('码头和海滩补给 · 取消不扣款，确认锁定场景和单价，�
   const view=app('beach','guide');await view.send();view.btn('探险补给').click();
   assert.ok(view.btn('购买潜力谷，200盒币'));
 });
+
+test('海滩的章鱼宝藏不耗碎片，只认当前待领航次；已获永久帽仍能开箱',async()=>{
+  const h=app('beach','chest'),seaChest={departure:1834000000000,server:7,potion:0};
+  Object.assign(h.island.journal,{seaChest,opened:true});
+  await h.send();assert.ok(!h.btn('开启宝箱'));
+  h.btn('领取海上宝藏').click();h.btn('再想想').click();assert.equal(h.requests.length,1);
+  h.btn('领取海上宝藏').click();h.btn('确定').click();
+  const body=h.payload();
+  assert.deepEqual(body,{action:'seaChest',server:7,departure:seaChest.departure,requestId:body.requestId});
+  h.island.journal.seaChest=null;await h.submit(true,{gems:['琥珀','樱桃石'],rewards:['12127']});
+  assert.equal(h.btn('领取海上宝藏'),undefined);
+  const x=app('stonehenge','chest');x.island.journal.seaChest=seaChest;await x.send();
+  assert.equal(x.btn('领取海上宝藏'),undefined);
+});

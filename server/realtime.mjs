@@ -38,7 +38,21 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   const scenes=new Set(sceneIds||[]),clients=new Map(),rooms=new Map(),accounts=new Map();
   const wss=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
   let disposed=false;
-  const fleet=createDadaFleet();
+  const fleet=createDadaFleet((server,id,helpers)=>{
+    if(!store.settleDada)return;
+    const riders=[];
+    for(const account of helpers){
+      const c=accounts.get(account);
+      if(c?.server===server&&c.scene==='dada'&&c.voyageId===id)
+        riders.push({account,sessionId:c.sessionId});
+    }
+    const rewards=new Map();
+    for(const {profile,potion} of store.settleDada(server,id,riders)){
+      rewards.set(profile.account,{potion});
+      updateProfile(profile);
+    }
+    return rewards;
+  });
   const duty=createDutyBoard({store,accounts,rooms,send,scope,allowed,now:gameTime});
   const soccer=createSoccerRooms({accounts,store,scope,send,allowed});
   const magic=createMagicRoom({store,accounts,rooms,scope,send,broadcast,allowed,now:gameTime});

@@ -391,8 +391,9 @@
    if(snapshot.now-(b.finishedAt??b.endsAt)>6000){stage.replaceChildren();return;}
    if(!stage.children.length){
     const title=b.state==='defeated'?'巨蚊兽被击败了！':'巨蚊兽已经离开';
-    const reward=b.myReward==null?'':b.myReward?' 获得 '+b.myReward+' 盒币。':' 今天的奖励已达上限。';
-    stage.append(node('div','lwb-boss-result',title+reward));
+    const reward=b.myReward==null?'':b.myReward?' 获得 '+b.myReward+' 盒币。':' 今日盒币已达上限。';
+    const stone=b.myStone?' 填海石 +1':b.myStone===false?' 背包满，未获填海石。':'';
+    stage.append(node('div','lwb-boss-result',title+reward+stone));
    }
    return;
   }

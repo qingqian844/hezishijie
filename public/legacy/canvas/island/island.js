@@ -9,7 +9,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
   let page=location.hash.slice(1),lastRound='',moves=[];
   const sameBody=(body,receipt)=>!body||Object.keys(body).every(k=>JSON.stringify(body[k])===JSON.stringify(receipt?.[k]));
   root.BoxCounter({path:'/api/island',
-    watch:p=>[p.coins,p.inventory?.items],
+    watch:p=>[p.coins,p.inventory?.items,p.inventory?.gems],
     changes:(d,b)=>d.receipt.changed&&(!d.replayed||b.action==='resupply'),
     verify:(d,b,same)=>same(d.island)&&d.island.rule==='local-island-v1'&&
       ['games','items','supplies','tokens','camps'].every(k=>Array.isArray(d.island[k]))&&
@@ -163,6 +163,12 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           const ready=held===10&&!j.opened&&scene==='beach';
           note(j.opened?'宝箱已经打开，龙骨神王在公民背包的盒帽栏。':
             scene==='beach'?'使用十种碎片各一件，开启海滩宝箱获得龙骨神王盒帽。':'到海滩右侧点击宝箱，集齐十种碎片换龙骨神王盒帽。');
+          if(j.seaChest&&scene==='beach'){
+            const {departure,server,potion}=j.seaChest;
+            const gift=potion?'琥珀和樱桃石':'琥珀、樱桃石和暂存的黄药水';
+            note('你参与鸣笛赶跑了章鱼！先领海上宝藏：'+gift+'。不消耗藏宝图。');
+            button(nav,'领取海上宝藏',()=>check('领取本航次的'+gift+'？',{action:'seaChest',departure,server},'每个胜利航次可领一次，不消耗碎片。'),'accept');
+          }
           if(!j.opened)button(nav,'开启宝箱',()=>check('消耗十种藏宝图碎片各 1 件，打开宝箱？',{action:'open'},'龙骨神王为永久盒帽，每个盒号限领一次。'),'accept',!ready);
           tab('复活图鉴','revive');
         }else{
@@ -308,10 +314,11 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       if(body?.action==='finish'){page='guide';moves=[];lastRound='';}
       if(item(page)&&!task(page))page='bag';
       if(body?.action==='revive')page='revive';
-      if(body?.action==='open')page='chest';
+      if(body?.action==='open'||body?.action==='seaChest')page='chest';
       show(page||scenePages[scene]||'guide');
       if(body?.action==='potion'||body?.action==='trade')note('已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+(r.coins?'　盒币 '+r.coins:''));
       if(body?.action==='revive')note('复活成功！'+task(body.piece).name+'醒来了，你得到了'+item(body.piece).name+'！');
+      if(body?.action==='seaChest')note('海上宝藏已入包：'+r.gems.join('、')+(r.rewards?'、黄药水':'')+'。'+(j.seaChest?'还有下一份可以领取。':''));
       if(body?.action==='open')note('宝箱开启！龙骨神王已放进公民背包的盒帽栏。');
       if(body?.action==='finish')note((r.won?'挑战成功！已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+'。':'本局已结束，可以再次挑战！')+(r.sagaStage===8?' 「败走麦城」可回中央车站找烦不怕领奖。':''));
       if(['exchange','buy','resupply'].includes(body?.action))note((source.replayed?'已查到收据：':'')+item(body.item).name+(body.action==='exchange'?' −':' +')+body.quantity+'　盒币 '+(r.coins>0?'+':'')+r.coins+'　随身 '+p.coins+' 盒币');

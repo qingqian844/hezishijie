@@ -697,7 +697,7 @@ test('真正在守卫确认框上点击同意时不会被页面捕获阶段当�
 });
 
 test('绿洲 MOMO · 算术战和巧借东风各有入口，到场前连点等待同一份场景确认',async()=>{
- for(const [index,label,url] of [[1,'风沙怪算术战','oasis/index.html?v=video-232#wind'],[2,'巧借东风','yinwei/saga.html?v=video-233']]){
+ for(const [index,label,url] of [[1,'风沙怪算术战','oasis/index.html?v=video-244#wind'],[2,'巧借东风','yinwei/saga.html?v=video-233']]){
   const e=atSecretWay(),{BoxScenes,BoxOnline}=e.ctx;
   BoxScenes.scenes.oasis=scenes.oasis;BoxScenes.load('oasis');
   e.adoptReal(savedProfile(e,{scene:'oasis',visitOwner:''}));e.ctx.onSceneHotspot('momoOasis','MOMO');

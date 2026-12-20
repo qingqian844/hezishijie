@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+ <title>回天石</title>
+ <ellipse cx="40" cy="71" rx="26" ry="5" fill="#372415" opacity=".18"/>
+ <g stroke="#613c32" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <path d="m9 49 8-27 29-14 20 15 6 31-20 15H26Z" fill="#248577"/>
+  <path d="m9 49 21-19L46 8 17 22Z" fill="#a1f9bb"/>
+  <path d="m30 30 16-22 20 15-12 9Z" fill="#dcffae"/>
+  <path d="M30 30 54 32 72 54 52 69 26 69 9 49Z" fill="#55cc9b"/>
+  <path d="m19 28 2-5 12-5" fill="none" stroke="#ffffef" stroke-width="5"/>
+  <path d="M22 55c-4-11 27-23 24-11-2 9-20 6-9-2m8 10c18-9 17 0 4 6" fill="none" stroke="#296162" stroke-width="7"/>
+  <path d="M22 54c-4-11 27-23 24-11-2 9-20 6-9-2m8 10c18-9 17 0 4 6" fill="none" stroke="#ffffc8" stroke-width="3.4"/>
+  <path d="m65 4 3 8 9 3-9 3-3 9-3-9-8-3 8-3Z" stroke="#496652" stroke-width="1.6" fill="#ffffb9"/>
+ </g>
+</svg>

@@ -1,7 +1,7 @@
 import {wearingRing} from './quay.mjs';
 
 // One departure per station. These times model episode 03, not a client game clock.
-// No ticket, balance or rewards are awarded by the voyage. Empty stations are lazy.
+// Empty stations are lazy. Only the last valid horn can settle a crossing.
 const MIN=60000;
 export const DADA=Object.freeze({
   boarding:2*MIN, travel:5*MIN, interval:10*MIN, warning:50000, warningDuration:8000,
@@ -11,7 +11,7 @@ const {boarding,travel,interval,warning,warningDuration,strike,hornGap,blows,aft
 const dayWatch=time=>((Math.floor(time/3600000)+8)%24)>=6;
 const here=(p,server,scene)=>p?.server===server&&p.scene===scene;
 
-export function createDadaFleet(){
+export function createDadaFleet(onVictory){
   const stations=new Map();
   function timeline(v,time){
     const elapsed=time-v.departure;
@@ -69,15 +69,23 @@ export function createDadaFleet(){
   function read({account,server,voyageId},time){
     const v=stations.get(server);
     if(!v||v.departure!==voyageId||!v.people.has(account))return null;
-    return timeline(v,time);
+    const state=timeline(v,time);
+    if(v.rewards?.has(account))state.seaReward=v.rewards.get(account);
+    return state;
   }
   function horn(rider,id,time){
     const state=read(rider,time);
     if(!state||state.id!==id||state.phase!=='battle')return false;
     const v=stations.get(rider.server),last=v.people.get(rider.account);
     if(time-last<hornGap)return false;
+    if(v.count+1===blows){
+      // Leave the last blow retryable if the database transaction fails.
+      const helpers=[...v.people].filter(([a,t])=>a===rider.account||Number.isFinite(t)).map(([a])=>a);
+      v.rewards=onVictory?.(rider.server,id,helpers);
+      v.wonAt=time;
+    }
     v.people.set(rider.account,time);
-    if(++v.count===blows)v.wonAt=time;
+    ++v.count;
     return true;
   }
   return {board,read,horn,dock};

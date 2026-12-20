@@ -168,7 +168,7 @@
     panel.append(map,status);
     for(const [key,name,hint] of [
       ['trees','出发地','请在码头戴好救生圈，登船后和伙伴们一起等开船。'],
-      ['wings','海上探险','遇到章鱼时，一起点机器右下方的绿色手柄，鸣响汽笛！'],
+      ['wings','海上探险','遇到章鱼，点右下绿色手柄鸣笛！合力获胜得黄药水，海滩开箱取宝石。'],
       ['island','恐龙岛','抵达海滩后，跟着路标前往恐龙岛。']
     ]){
       const show=()=>{if(live())status.textContent=hint;};
@@ -342,7 +342,9 @@
       }
       if(s.phase==='won'){
         window.BoxAudio?.playEffect?.('win');
-        say(v,'太棒了！大家齐心协力赶跑了章鱼，继续向恐龙岛出发！',6500);
+        const gift=s.seaReward;
+        say(v,gift?(gift.potion?'赶跑章鱼，黄药水 +1！到海滩开宝箱领宝石。':'背包满了！腾出空位后到海滩宝箱领黄药水和宝石。'):
+          '太棒了！大家齐心协力赶跑了章鱼，继续向恐龙岛出发！',6500);
       }
     }
     if(!v.battle.hidden){

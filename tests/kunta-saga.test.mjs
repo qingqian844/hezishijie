@@ -248,7 +248,9 @@ test('巧借东风 · 同一秒先开的一局和六坑旧货不计，戴卫士�
 });
 test('巧借东风 · 练习到点结束、摘帽退场与换服换题，18:59 开局可在 19 点后完成',t=>{
  const {store,p,a,post,begin,at,start,goal,db}=windFixture(t);
- start(5);at('17:59:59');let r=begin();assert.equal(r.counts,false);
+ start(5);at('16:59:59');let r=begin();assert.equal(r.counts,false);assert.equal(r.official,false);
+ at('17:00:00');assert.equal(post(windInput(r)).round.result.reason,'expired');
+ r=begin();assert.equal(r.counts,false);assert.equal(r.official,true);
  at('18:00:00');assert.equal(post(windInput(r)).round.result.reason,'expired');
  r=begin();assert.equal(r.counts,true);store.updateProfile(a,{outfit:{hat:'default'}});
  assert.throws(()=>post(windInput(r)),{code:'OASIS_GUARD'});
@@ -267,8 +269,10 @@ test('巧借东风 · 练习到点结束、摘帽退场与换服换题，18:59 �
  db.exec("CREATE TRIGGER stop_wind BEFORE UPDATE ON oasis_wind BEGIN SELECT raise(ABORT,'clock stopped'); END");
  assert.throws(()=>post(last),/clock stopped/);assert.equal(goal(5).status,'active');
  db.exec('DROP TRIGGER stop_wind');const done=post(last);
- assert.equal(done.open,false);assert.deepEqual(done.round.result,{reason:'won',credited:true});
- assert.deepEqual(post(last).round,done.round);assert.equal(goal(5).status,'ready');assert.deepEqual(p.profile(),before);
+ assert.equal(done.open,false);assert.deepEqual(done.round.result,{reason:'won',credited:true,stone:'received'});
+ assert.deepEqual(post(last).round,done.round);assert.equal(goal(5).status,'ready');
+ const after=p.profile();assert.equal(after.revision,before.revision+1);
+ before.inventory.items.push(['回天石','12126',3]);assert.deepEqual(after,{...before,revision:after.revision});
  assert.equal(begin().counts,false);
 });
 test('火烧赤壁 · 与东风并行，接取前的命中、离场、站旁观战均不计，实际命中同场击败才推进',t=>{

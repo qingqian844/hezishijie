@@ -1,6 +1,7 @@
 import {createHash,randomUUID,randomInt} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
 import {WORLD_BATTLE_RULES as R,worldBattlePhase,worldBattleEats,ditchWindow,denRooms,inDen} from './world-battle-catalog.mjs';
+import {receiveMaterial} from './island-inventory.mjs';
 import {initAmmoClaims,adjustWorldItems,itemCount,mapPickups,pickAmmo} from './world-ammo.mjs';
 
 const fail=(s,c,m)=>{throw new ApiError(s,'WORLD_BATTLE_'+c,m);};
@@ -69,12 +70,15 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
   inventory(p);
   p.inventory.items=adjustWorldItems(p.inventory.items,id,qty,fail);
  }
- function pay(account,eventId,kind,coins,t){
+ function pay(account,eventId,kind,coins,t,boss){
   if(one('SELECT 1 FROM world_battle_awards WHERE account=? AND event_id=? AND kind=?',account,eventId,kind))return 0;
   const p=profile(account),used=Number(one('SELECT COALESCE(SUM(coins),0) AS n FROM world_battle_awards WHERE account=? AND kind=? AND day=?',account,kind,day(t)).n),limit=R[kind].dailyRewardCap;
   const grant=Math.max(0,Math.min(coins,limit-used,1000000000-p.coins));
   run('INSERT INTO world_battle_awards VALUES(?,?,?,?,?)',account,eventId,kind,day(t),grant);
-  if(grant){p.coins+=grant;persist(p);}return grant;
+  // 每一条有效胜场只结算一次。材料与每日盒币上限独立，也不占用巨石阵的取石资格。
+  const stone=!!boss&&receiveMaterial(p,'12125');
+  if(boss)boss.stones[account]=stone;
+  if(grant||stone){p.coins+=grant;persist(p);}return grant;
  }
  function campHat(p){
   const known=R.camps.find(x=>x.id===camp(p.account).camp);
@@ -125,9 +129,9 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
  function bossView(b,t,account){
   if(!b)return null;
   // Damage and per-player settlement maps stay inside the transaction.
-  const {damage,lastHits,awards,...common}=b;
+  const {damage,lastHits,awards,stones,...common}=b;
   return {...common,phase:worldBattlePhase(b,t),myDamage:damage?.[account]||0,
-    myReward:awards?.[account]??null};
+    myReward:awards?.[account]??null,myStone:stones?.[account]??null};
  }
  function slNew(){return {id:null,phase:'waiting',members:[],holder:null,fuseAt:0,restAt:0,startedAt:0,lastPassAt:0,drops:[],fx:[],events:[],revision:0};}
  function event(s,value){s.events.push({id:randomUUID(),...value});s.events=s.events.slice(-20);s.revision++;}
@@ -301,10 +305,10 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
      add(p,body.weapon,-1);persist(p);const damage=Math.min(R.boss.damage,b.hp);b.hp-=damage;b.damage[account]=(b.damage[account]||0)+damage;b.lastHits[account]=t;b.revision++;detail.damage=damage;detail.bossId=b.id;detail.weapon=body.weapon;
      if(damage>0)sagaRound?.(account,'mosquito',p.server,p.scene,b.id);
      if(b.hp===0){
-      b.state='defeated';b.finishedAt=t;b.restUntil=t+R.boss.restMs;b.awards={};
+      b.state='defeated';b.finishedAt=t;b.restUntil=t+R.boss.restMs;b.awards={};b.stones={};
       for(const [a,d] of Object.entries(b.damage)){
        if(d<=0||!sameServerLive(a,p.server,p.scene,p.visitTeamId))continue;
-       b.awards[a]=pay(a,b.id,'boss',R.boss.rewardCoins,t);
+       b.awards[a]=pay(a,b.id,'boss',R.boss.rewardCoins,t,b);
        sagaRound?.(a,'mosquito',p.server,p.scene,b.id,true);
        notify.add(a);
       }

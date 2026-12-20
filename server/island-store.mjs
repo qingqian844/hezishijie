@@ -42,7 +42,7 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
     CREATE TABLE IF NOT EXISTS island_receipts(
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, request_id TEXT NOT NULL,
       receipt TEXT NOT NULL CHECK(json_valid(receipt)),PRIMARY KEY(account,request_id)) STRICT;`);
-  const journal=islandJournal({db,one,run,now});
+  const journal=islandJournal({db,one,run,now,transaction,getLiveActor,requireProfile,persist});
   const campOf=account=>one('SELECT camp FROM world_battle_camps WHERE account=?',account)?.camp||'';
   const rounds=account=>db.prepare('SELECT * FROM island_rounds WHERE account=?').all(account);
   function current(account,ctx,room){
@@ -130,5 +130,5 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
       return view(p,{receipt,replayed:false});
     });
   }
-  return {getIsland:(account,ctx)=>view(current(account,ctx)),islandAction};
+  return {settleDada:journal.settleDada,getIsland:(account,ctx)=>view(current(account,ctx)),islandAction};
 }

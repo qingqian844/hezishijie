@@ -42,7 +42,7 @@
     return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   }
   function picture(id){
-    if(id==='16025'||id==='12121'){
+    if(id==='16025'||id==='12121'||id==='12126'){
       const icon=el('img');icon.src='../../UI/item/'+id+'.svg';icon.width=54;icon.height=54;icon.alt='';return icon;
     }
     const index=Number(id)-12045;
@@ -63,21 +63,23 @@
     const w=state.wind,r=w.round;
     if(r&&!r.result)return windArena();
     screen('风沙怪算术战');
-    const credited=r?.result?.credited;
-    const summary=!r?'绿洲里的诀窍':r.result.reason==='expired'?'风沙已散，时间到了！':
-      r.result.reason==='won'?'风沙怪被赶跑了！':'差一点点，别灰心！';
-    const details=credited?'「巧借东风」已达成。回绿洲找 MOMO，点击「巧借东风」领取奖励。':
-      !r?'答对一题，风沙怪减少 1 点体力；答错自己减少 1 点。先耗尽体力的一方落败。':
-      '这局'+(r.counts?'超时':'练习')+'不计入任务。先向 MOMO 接取「巧借东风」，在正式时段另开一局。';
-    intro('../../world-atlas/assets/characters/momo.png',summary,details+
-      '\n每天 18:00–19:00（北京时间）正式开战。接取后完成一局即可交付，胜负都算。');
-    status(credited?'离开前记得找我领奖！':w.open?'正值风沙来袭！未接任务也能练习。':'现在只能练习，不计入任务。');
+    const {credited,stone,reason}=r?.result||{};
+    const summary=!r?'保卫绿洲':reason==='expired'?'风沙已散，时间到了！':
+      reason==='won'?'风沙怪被赶跑了！':'差一点点，别灰心！';
+    const detail=stone==='received'?'回天石 +1！带去海滩填漩涡，或卖给七大大。':
+      stone==='full'?'背包已满，未获得回天石。请整理后再挑战。':
+      stone==='limit'?'今日回天石已领完，明天再来吧。':
+      !r?'答对扣怪物体力，答错扣自己。每天 17:00–19:00 开局并取胜可获得回天石。':
+      r.official?'胜利才能获得回天石。再接再厉！':'这是练习局，不发回天石。';
+    intro('../../world-atlas/assets/characters/momo.png',summary,detail+'\n'+(credited?
+      '「巧借东风」已达成。回绿洲找 MOMO 领奖。':'「巧借东风」需先向 MOMO 接任务，18:00–19:00 开局，胜负都算。'));
+    status(w.open?'算术战开放中 · 今日还可得 '+w.stoneLeft+' / '+w.stoneLimit+' 颗回天石。':'现在可以练习。正式场 17:00–19:00（北京时间）。');
     action(actions,'回绿洲',exit);
     action(actions,'六坑挑战',()=>{mode='classic';ready();});
     action(actions,w.open?'开始算术战':'开始练习',()=>read({action:'startWind',requestId:key()}));
     tick=setInterval(()=>{
       const hour=new Date(serverTime()+28800000).getUTCHours();
-      if(!pending&&!closed&&w.open!==(hour===18)){clearInterval(tick);read();}
+      if(!pending&&!closed&&w.open!==(hour===17||hour===18)){clearInterval(tick);read();}
     },1000);
   }
   function windKey(key){
@@ -95,7 +97,7 @@
   }
   function windArena(){
     const w=state.wind,r=w.round;
-    screen(r.counts?'巧借东风 · 算术战':'风沙怪 · 练习局');
+    screen(r.counts?'巧借东风 · 算术战':r.official?'风沙怪 · 正式局':'风沙怪 · 练习局');
     const stage=el('div',undefined,'wind-field');
     function fighter(label,image,hp,max){
       const card=el('div',undefined,'fighter'),hearts=el('span','♥'.repeat(hp)+'♡'.repeat(max-hp),'life');
@@ -114,9 +116,9 @@
     for(const digit of '1234567890')action(pad,digit,()=>windKey(digit));
     board.append(stage,input,pad);
     status(r.correct===true?'算对啦！风沙怪体力 −1。':r.correct===false?'算错啦，自己的体力 −1。':
-      r.counts?'任务局，完成即可交付。按数字键输入，回车出招。':'本局仅练习。按数字键输入，回车出招。',r.correct===false);
+      (r.counts?'任务局，完成即可交付。':r.official?'正式局，击退风沙怪。':'本局仅练习。')+'按数字键输入，回车出招。',r.correct===false);
     action(actions,'稍后继续',exit);
-    action(actions,r.counts?'放弃本局':'退出练习',()=>read({action:'leaveWind',roundId:r.id,step:r.step}));
+    action(actions,r.counts||r.official?'放弃本局':'退出练习',()=>read({action:'leaveWind',roundId:r.id,step:r.step}));
     function countdown(){
       if(pending||closed)return;
       const seconds=Math.max(0,Math.ceil((r.endsAt-serverTime())/1000));
@@ -266,7 +268,7 @@
     const list=el('div',undefined,'confirm');
     for(const item of items)list.append(el('p',item.name+' × '+item.count+'　　'+item.count*item.price+' 盒币'));
     board.append(list,el('div','共 '+units+' 件，换 '+coins+' 盒币','cash'));
-    status('确认后扣除所选旧货，盒币放入钱包。');
+    status(items.some(i=>i.id==='12126')?'回天石也能填海滩漩涡。确认要把它卖掉吗？':'确认后扣除所选旧货，盒币放入钱包。');
     action(actions,'再想想',()=>traderPage(true));
     action(actions,'确认卖出',()=>read({action:'sell',requestId:key(),items:items.map(({id,count})=>({id,count}))}));
   }

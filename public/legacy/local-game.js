@@ -621,7 +621,7 @@
     const ready=()=>{
       if(!valid()||scene!==to||window.BoxScenes?.current!==to)return;
       if(saga&&key==='rain')return openYinweiFrame('canvas/rainmaking/index.html','人工降雨',to);
-      if(saga&&key==='sand')return openYinweiFrame('canvas/oasis/index.html?v=video-232#wind','风沙怪算术战',to);
+      if(saga&&key==='sand')return openYinweiFrame('canvas/oasis/index.html?v=video-244#wind','风沙怪算术战',to);
       if(saga&&key==='pier')return document.getElementById('strawPier')?.click();
       if(saga&&Object.hasOwn(sagaNpcs,to))return document.getElementById(sagaNpcs[to])?.click();
       if(key==='guard')return document.getElementById('ironGuard')?.click();
@@ -1647,7 +1647,7 @@
         if(id==='momoOasis'&&context.scene==='oasis'&&i===0){
           if(!npcTicketCurrent(ticket))return;
           finishNpcTicket(ticket);stop();
-          return openYinweiFrame('canvas/oasis/index.html?v=video-232#wind','风沙怪算术战','oasis');
+          return openYinweiFrame('canvas/oasis/index.html?v=video-244#wind','风沙怪算术战','oasis');
         }
         if(id==='qiDada'&&context.scene==='volcano'&&i===0){
           if(npcTicketCurrent(ticket)){stop();openYinweiFrame('canvas/oasis/index.html','七大大的旧货铺','volcano');}
@@ -1972,9 +1972,9 @@
     }
     if(id==='momoOasis'&&scene==='oasis'){
       stop();return npcDialogue({name:'MOMO',portrait:'world-atlas/assets/characters/momo.png',
-        text:'每天 18:00 到 19:00 风沙怪来袭！戴好绿色小卫士，来算算看。想借东风，记得先接任务！',buttons:['风沙怪算术战']},id);
+        text:'每天 17:00–19:00，戴上绿色小卫士击败风沙怪可得回天石。巧借东风仍从 18:00 开始，记得先接任务！',buttons:['风沙怪算术战']},id);
     }
-    if(id==='desertFight'&&scene==='oasis'){stop();return openYinweiFrame('canvas/oasis/index.html?v=video-232','打败风沙怪','oasis');}
+    if(id==='desertFight'&&scene==='oasis'){stop();return openYinweiFrame('canvas/oasis/index.html?v=video-244','打败风沙怪','oasis');}
     if(id==='getGuardCap'){claimMapHat('guard');return;}
     if(id==='cherryDefense'&&scene==='10'){
       stop();return openYinweiFrame('canvas/cherry/index.html?v=video-180','拯救小樱桃',scene);

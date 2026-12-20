@@ -27,3 +27,15 @@ export function give(bag,id,quantity=1){
   else if(bag.length<10000)bag.push([item.name,id,3,quantity]);
   else fail('FULL','背包装不下了，先整理一下吧。');
 }
+
+// 协战奖励不可因个别人的背包已满而撤销全场胜利。
+// 七大大只收普通单件。回天石必须保留这种格式，不能并进旧堆叠。
+export function receiveMaterial(p,id){
+  const bag=p.inventory.items;
+  if(id==='12126'){
+    if(bag.length>=10000)return false;
+    bag.push([islandItem(id).name,id,3]);return true;
+  }
+  try{give(bag,id);return true;}
+  catch(e){if(e.code==='ISLAND_FULL')return false;throw e;}
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+ <title>黄药水</title>
+ <ellipse cx="40" cy="71" rx="26" ry="5" fill="#372415" opacity=".18"/>
+ <g stroke="#613c32" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M29 5 50 5 48 17H32Z" fill="#c27636"/>
+  <path d="M31 19h17v9c7 4 18 14 18 26q0 17-26 17T14 54q0-14 17-26Z" fill="#edfcfd"/>
+  <path d="M20 44q7-7 16-2t25 1c9 21-8 24-22 24-19 0-24-9-19-23Z" stroke="#cb7816" stroke-width="2" fill="#ffd81b"/>
+  <path d="M41 64q20 1 20-14-7 10-20 14" fill="#ef9407" stroke="none"/>
+  <rect x="26" y="14" width="27" height="9" rx="4" fill="#abe2ef"/>
+  <path d="M21 51q1-8 9-14" fill="none" stroke="#fff" stroke-width="5"/>
+  <circle cx="44" cy="54" r="5" fill="#ffffac" stroke="#e79819" stroke-width="1.5"/>
+  <circle cx="51" cy="36" r="3" fill="#fffbc1" stroke="#e79819" stroke-width="1.5"/>
+  <path d="m64 13 3 8 8 2-8 3-3 9-3-9-9-3 9-2Z" stroke="#d08911" stroke-width="1.3" fill="#ffffb9"/>
+ </g>
+</svg>
