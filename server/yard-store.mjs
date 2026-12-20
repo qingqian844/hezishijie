@@ -139,7 +139,7 @@ export function createYardStore({db,one,run,transaction,now=Date.now,requireProf
         one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',host.account,guest.account,guest.account,host.account))return null;
       const users=[requireProfile(host.account),requireProfile(guest.account)];
       if(users.some(p=>p.server!==a.server||p.scene!==a.scene||
-        (a.owner&&(p.visitOwner||p.account)!==a.owner)||(a.scene==='tang'&&p.visitTeamId!==a.teamId)))return null;
+        (a.owner&&(p.visitOwner||p.account)!==a.owner)||(['tang','hmos'].includes(a.scene)&&p.visitTeamId!==a.teamId)))return null;
       return garden.live(users,day,time,settle);
     }
     return settle?transaction(read):read();

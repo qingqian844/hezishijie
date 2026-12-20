@@ -105,14 +105,23 @@
   }
  }
  const DENS=Array.from({length:12},(_,i)=>'mos'+String(i+1).padStart(2,'0'));
- const MAPS=new Set(['mosNest',...DENS,'stonehenge','volcano','ditch','dinosaur','boomzone',...SUPPLY_ROOMS]);
- const PERCH={...Object.fromEntries(DENS.map(id=>[id,{left:345,top:123}])),volcano:{left:300,top:14},ditch:{left:330,top:30},dinosaur:{left:170,top:46}};
+ const combatDens=['hmos',...DENS];
+ const MAPS=new Set(['mosNest',...combatDens,'stonehenge','volcano','ditch','dinosaur','boomzone',...SUPPLY_ROOMS]);
+ const PERCH={...Object.fromEntries(combatDens.map(id=>[id,{left:345,top:123}])),volcano:{left:300,top:14},ditch:{left:330,top:30},dinosaur:{left:170,top:46}};
  const PICKS={purple:{x:62,y:116,label:'紫色扫雷服'},red:{x:95,y:300,label:'红色扫雷服'}};
  const ART={fireball:'/legacy/UI/item/fireball.png',icebomb:'/legacy/UI/item/icebomb.png',huoluoluo:'/legacy/UI/item/huoluoluo.png',dongdongguo:'/legacy/UI/item/dongdongguo.png'};
  let options={},snapshot=null,layer=null,campPanel=null,notice=null,busy=false,active=false,seq=0,poll=null,pending=null,lastSignature='',lastHolder='',events=new Set(),returnFocus=null,snapshotAt=0;
  const controls=new Map(),suits=new Map(),fxLayers=new Set();
- function context(){const p=root.BoxAPI?.getProfile?.()||{},c=options.getContext?.()||{};return {account:String(c.account??p.account??''),server:Number(c.server??p.server),scene:String(c.scene??root.BoxGame?.scene??p.scene??'')};}
- const signature=c=>c.account+'|'+c.server+'|'+c.scene;
+ function context(){
+  const p=root.BoxAPI?.getProfile?.()||{},c=options.getContext?.()||{};
+  const out={account:String(c.account??p.account??''),server:Number(c.server??p.server),scene:String(c.scene??root.BoxGame?.scene??p.scene??'')};
+  if(out.scene==='hmos'){
+    const room=root.BoxTeams?.room;
+    out.owner=String(room?.owner??c.owner??'');out.teamId=room?.teamId??c.teamId;
+  }
+  return out;
+ }
+ const signature=c=>c.account+'|'+c.server+'|'+c.scene+(c.scene==='hmos'?'|'+(c.teamId??c.visitTeamId)+'|'+(c.owner??c.visitOwner):'');
  const same=(a,b)=>!!a&&!!b&&signature(a)===signature(b);
  function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;}
  function button(cls,text,fn){const b=node('button',cls,text);b.type='button';b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(active&&b.isConnected)fn();});return b;}
@@ -130,7 +139,9 @@
   if(revision!==seq||!same(context(),c))return false;
   const st=result.worldBattles;
   if(!st||String(st.scope?.account)!==c.account||Number(st.scope?.server)!==c.server||
-     snapshot&&st.now<snapshot.now||!safeProfile(result,c)||!same(st.scope,c))return false;
+     snapshot&&st.now<snapshot.now||
+     (c.scene==='hmos'&&(!st.scope.online||!same(st.scope,c)||!same(result.profile,c)))||
+     !safeProfile(result,c)||!same(st.scope,c))return false;
   snapshot=st;snapshotAt=Date.now();paint();return true;
  }
  async function refresh(){
@@ -157,7 +168,7 @@
   })();
   return check.promise;
  }
- async function act(body,retry=false){if(busy||!active||receiptPanel||(!retry&&pending?.action?.startsWith('boss-')))return;const c=context();if(!snapshot||!same(snapshot.scope,c)){say('正在确认当前场景，请稍后再试');refresh();return;}const request=retry?pending:{...body,...(DENS.includes(c.scene)?{den:c.scene,station:c.server}:{}),requestId:uuid()};if(!request)return;pending=request;busy=true;checking=null;const revision=seq;paintDisabled();
+ async function act(body,retry=false){if(busy||!active||receiptPanel||(!retry&&pending?.action?.startsWith('boss-')))return;const c=context();if(!snapshot||!same(snapshot.scope,c)){say('正在确认当前场景，请稍后再试');refresh();return;}const request=retry?pending:{...body,...(combatDens.includes(c.scene)?{den:c.scene,station:c.server,...(c.scene==='hmos'?{teamId:c.teamId}:{})}:{}),requestId:uuid()};if(!request)return;pending=request;busy=true;checking=null;const revision=seq;paintDisabled();
   if(pickup(request)){
    notice?.remove();notice=null;
    setTimeout(()=>{if(revision===seq&&busy&&pending===request)say('正在确认领取……');},450);
@@ -180,9 +191,12 @@
    if(pickup(request)){collected(r,result.replayed);return;}
    if(request.action.startsWith('boss-')){
     if(!result.replayed&&r.action==='boss-hit'&&r.bossId===snapshot.boss?.id)impact(c.scene,r);
-    brief(result.replayed?'已确认上次操作，没有重复扣除':r.action==='boss-hit'?
-      (snapshot.boss?.state==='defeated'?'巨蚊兽被击败了！':'命中 −'+r.damage):
-      r.action==='boss-supply'?'补给 '+r.quantity+' 发，花费 '+r.cost+' 盒币':'召集成功，注意上方的倒计时。');
+    if(!result.replayed&&r.action==='boss-hit'&&snapshot.boss?.state==='defeated'){
+      // 小广播已经带上本人实收，不在右上角再弹第二次。
+      notice?.remove();notice=null;return;
+    }
+    brief(result.replayed?'已确认上次操作，没有重复扣除':r.action==='boss-hit'?'命中 −'+r.damage:
+      r.action==='boss-supply'?'补给 '+r.quantity+' 发，花费 '+r.cost+' 盒币':'召集成功，等巨蚊兽落地再出招。');
     return;
    }
    say(result.replayed?'已确认上次操作，没有重复扣除':r.action==='saolei-pick'?'果子已放进背包':'操作已保存');
@@ -222,7 +236,7 @@
  function showHud(){
   const was=controls.get('boss-sign'),panel=controls.get('boss-controls'),badge=controls.get('rule');
   if(!panel)return;
-  if(DENS.includes(context().scene)){
+  if(combatDens.includes(context().scene)){
    panel.hidden=false;if(badge)badge.hidden=false;return;
   }
   if(!was)return;
@@ -284,7 +298,8 @@
   if(w?.available)return {ready:true,text:'出没时段 · 满足条件后自动召集'};
   if(w?.open&&w.taken)return {ready:true,text:'本时段已出没，休息后可手动召集。'};
   if(w?.open&&snapshot.now>w.latest)return {ready:true,text:'本时段即将结束，仍可手动召集。'};
-  if(DENS.includes(context().scene))return {ready:true,text:'同站同洞一起打。冰克火，火克冰。'};
+  if(context().scene==='hmos')return {ready:true,text:'本堂成员同站合击。冰克火，火克冰。'};
+  if(combatDens.includes(context().scene))return {ready:true,text:'同站同洞一起打。冰克火，火克冰。'};
   return {ready:true,text:w?'出没时段外也可以手动召集。':'点击召集，同站同地图一起挑战。'};
  }
  async function wearCamp(hat){
@@ -298,7 +313,7 @@
  }
  function paintBoss(){
   const c=context(),b=snapshot.boss,r=snapshot.rules.boss;
-  if(!DENS.includes(c.scene)){
+  if(!combatDens.includes(c.scene)){
    if(!r.maps.includes(c.scene)){discard('boss');return;}
    bossSign(c);
   }else layer.classList.add('mos-den');
@@ -479,6 +494,6 @@
  function destroy(){active=false;clearInterval(poll);poll=null;clear();lastSignature='';}
  root.LocalWorldBattles={configure,refresh,sceneChanged,openCamp,openSupplies,close(){closeCamp();dismissReceipt();manualHud=false;showHud();},clear,destroy,speedOf,clipWalk};
  root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('pagehide',destroy);root.addEventListener('box:world-battle-updated',refresh);
- document.addEventListener('keydown',e=>{if(!active||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,[contenteditable="true"]'))return;if(e.key==='Escape'){if(heroes){e.stopPropagation();closeHeroes();}else if(receiptPanel){e.stopPropagation();dismissReceipt();}else{closeCamp();manualHud=false;showHud();}return;}if(receiptPanel||e.repeat||e.isComposing||e.defaultPrevented)return;if(['1','2'].includes(e.key)&&snapshot&&(snapshot.rules.boss.maps.includes(context().scene)||DENS.includes(context().scene))){e.preventDefault();hitBest(e.key==='1'?'fireball':'icebomb');}});
+ document.addEventListener('keydown',e=>{if(!active||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,[contenteditable="true"]'))return;if(e.key==='Escape'){if(heroes){e.stopPropagation();closeHeroes();}else if(receiptPanel){e.stopPropagation();dismissReceipt();}else{closeCamp();manualHud=false;showHud();}return;}if(receiptPanel||e.repeat||e.isComposing||e.defaultPrevented)return;if(['1','2'].includes(e.key)&&snapshot&&(snapshot.rules.boss.maps.includes(context().scene)||combatDens.includes(context().scene))){e.preventDefault();hitBest(e.key==='1'?'fireball':'icebomb');}});
  document.addEventListener('click',e=>{if(!active||context().scene!=='boomzone'||snapshot?.saolei.holder!==context().account)return;const el=e.target?.closest?.('#mapContainer .sprite');if(!el)return;const a=el.id==='move'?context().account:el.dataset.account;if(a&&a!==context().account&&snapshot.saolei.members.some(m=>m.account===a)){e.preventDefault();e.stopPropagation();act({action:'saolei-pass',roundId:snapshot.saolei.id,target:a});}},true);
 })(window);

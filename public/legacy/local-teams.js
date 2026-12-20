@@ -58,13 +58,13 @@
   function announcementDialog(){const box=dialog('修改堂公告'),area=make('textarea','teams-textarea');area.value=selected?.announcement||'';area.setAttribute('aria-label','堂公告');box.append(area);dialogButtons(box,()=>action({action:'announcement',text:area.value}),'保存');area.focus({preventScroll:true});}
   function verifiedRoom(value,{owner,teamId}={}){if(!value||value.scene!=='tang'||typeof value.owner!=='string'||!/^\d{1,9}$/.test(value.owner)||!Number.isSafeInteger(value.teamId)||value.teamId<1||value.roomKey!=='team:'+value.teamId||(owner!==undefined&&value.owner!==owner)||(teamId!==undefined&&value.teamId!==teamId))throw Error('堂驻地资料已失效，请重新选择');return {scene:'tang',owner:value.owner,teamId:value.teamId,roomKey:value.roomKey,name:String(value.name||'堂驻地')};}
   function clearRoom(){roomVersion++;currentRoom=null;}
-  function ownerForScene(scene){return String(scene)==='tang'&&currentRoom?currentRoom.owner:'';}
+  function ownerForScene(scene){return ['tang','hmos'].includes(scene)&&currentRoom?currentRoom.owner:'';}
   async function restoreRoom(profile=root.BoxAPI?.getProfile?.(),{enter=false}={}){
-    if(profile?.scene!=='tang'){clearRoom();return null;}
+    if(!['tang','hmos'].includes(profile?.scene)){clearRoom();return null;}
     const owner=profile.visitOwner,teamId=profile.visitTeamId;if(typeof owner!=='string'||!/^\d{1,9}$/.test(owner)||(teamId!==undefined&&(!Number.isSafeInteger(teamId)||teamId<1))){clearRoom();throw Error('保存的堂驻地资料无效，请重新选择');}
     const version=++roomVersion;currentRoom=null;
     try{const data=await root.BoxAPI.request('/api/teams/room?owner='+encodeURIComponent(owner)+(teamId!==undefined?'&teamId='+teamId:''),{adoptProfile:false});if(version!==roomVersion)return null;const room=verifiedRoom(data.room,{owner,teamId});currentRoom=room;
-      if(enter){if(typeof options.onVisit!=='function')throw Error('堂驻地入口正在连接，请稍后重试');if(await options.onVisit({...room})===false)throw Error('堂驻地切换已取消，请重试');}return version===roomVersion?{...room}:null;
+      if(enter){if(typeof options.onVisit!=='function')throw Error('堂驻地入口正在连接，请稍后重试');if(await options.onVisit({...room,scene:profile.scene})===false)throw Error('堂驻地切换已取消，请重试');}return version===roomVersion?{...room}:null;
     }catch(error){if(version===roomVersion)currentRoom=null;throw error;}
   }
   async function visit(id=selected?.id){if(busy||!id)return false;const generation=epoch,version=++roomVersion,previous=currentRoom;busy=true;lock();try{const data=await root.BoxAPI.request('/api/teams/'+id,{adoptProfile:false});if(generation!==epoch||version!==roomVersion)return false;if(typeof options.onVisit!=='function')throw Error('堂驻地入口正在连接，请稍后重试');const room=verifiedRoom({...data.team.room,name:data.team.name},{teamId:id});currentRoom=room;if(await options.onVisit({...room})===false)throw Error('堂驻地切换已取消，请重试');if(version!==roomVersion)return false;if(generation===epoch)close();return true;}catch(e){if(version===roomVersion)currentRoom=previous;if(generation===epoch&&version===roomVersion)status(errorText(e),true);return false;}finally{if(generation===epoch){busy=false;lock();}}}
@@ -130,7 +130,7 @@
     if(owner||deputy){const requests=make('div','teams-requests');requests.append(make('h4','','入堂申请'));if(!selected.applications?.length)requests.append(make('p','','暂时没有新的申请'));for(const req of selected.applications||[]){const row=make('div','teams-request');row.append(make('span','',req.applicant.name+'（'+req.applicant.account+'）'),button('teams-small-button','同意',()=>action({action:'respond',requestId:req.id,decision:'accept'})),button('teams-small-button secondary','拒绝',()=>action({action:'respond',requestId:req.id,decision:'reject'})));requests.append(row);}body.append(requests);}
     const tools=make('div','teams-manage-tools');if(owner){const tokenOwned=root.BoxAPI?.getProfile?.()?.inventory?.items?.some(row=>Array.isArray(row)&&String(row[1])==='12132');tools.append(button('teams-button','修改公告',announcementDialog),unavailable(button('teams-button','散堂令 · 1币',()=>confirmDialog('购买散堂令','花费1盒币购买一枚散堂令，用于解散自己的堂。',()=>action({action:'buyDisbandToken'}))),!!tokenOwned),button('teams-button danger','解散堂',()=>confirmDialog('解散堂','需要消耗一枚散堂令。解散后堂成员和申请将清除，驻地会关闭，确定吗？',()=>action({action:'disband',confirmed:true}))));}else {if(deputy)tools.append(button('teams-button','修改公告',announcementDialog));tools.append(button('teams-button','退出堂',()=>confirmDialog('退出堂','确定退出这个堂吗？',()=>action({action:'leave'}))));}tools.append(button('teams-button','去堂驻地',()=>visit()));body.append(tools);return body;
   }
-  const hallStops=['tangFlag','tangNotice','tangTreasury','tangCombat','tangWeapon','tangBattle','tangReport'];
+  const hallStops=['tangFlag','tangNotice','tangTreasury','tangCombat','tangWeapon','tangBattle','tangReport','tangDen'];
   let bulletin=null;
   function renderResidence(){
     const body=make('section','teams-addon-body teams-residence');
@@ -159,8 +159,10 @@
         nav.append(button('teams-button','堂金库',()=>openAddon('growth',team.id)),
           button('teams-button','唛群',()=>openAddon('chat',team.id)),button('teams-button','堂战',openCombat));
         if(team.relation==='owner')nav.append(button('teams-button','修改公告',announcementDialog));
-      }else body.append(make('p','residence-hint','你正在参观这个堂。金库、堂器、唛群和堂战只对本堂成员开放。'));
+      }else body.append(make('p','residence-hint','你正在参观这个堂。金库、堂器、唛群、堂战和堂巨蚊洞只对本堂成员开放。'));
     }
+    if(member)nav.append(button('teams-button','进堂巨蚊洞',()=>{close();openResidence('tangDen');}));
+    else if(bulletin)body.append(make('p','residence-hint','堂巨蚊洞仅供本堂成员挑战，访客可以去土鱼沟选择公共洞号。'));
     nav.append(button('teams-button','打开花名册',()=>{query=draft=team.name;page=1;directory();}));
     body.append(nav);return body;
   }
@@ -184,7 +186,20 @@
       if(id==='tangReport'&&!report?.broadcast)throw Error('情报暂时没有连接，请重试');
       list={...data,teams:[team],page:1,pages:1,total:1};selected=team;bulletin=report;
       render();
-      if(data.membership?.id!==room.teamId||!['member','owner'].includes(team.relation))return;
+      if(data.membership?.id!==room.teamId||!['member','owner'].includes(team.relation)){
+        if(id==='tangDen')status('只有本堂成员能进堂巨蚊洞。也可以从土鱼沟进公共巢穴。',true);
+        return;
+      }
+      if(id==='tangDen'){
+        if(!root.BoxScenes?.navigate||!root.BoxOnline?.ready)throw Error('等驻地连接好再进洞吧。');
+        // 切图器会主动关闭花名册。资源就绪时核对的是入场身份，不再依赖已关闭的面板。
+        const valid=()=>room===currentRoom&&version===roomVersion&&t.account===account()&&
+          root.BoxOnline?.ready&&root.BoxScenes.current==='tang';
+        if(!valid())return;
+        close();
+        await root.BoxScenes.navigate('hmos',{beforeCommit:valid});
+        return;
+      }
       if(id==='tangTreasury'||id==='tangWeapon')return openAddon('growth',room.teamId);
       if(id==='tangCombat'||id==='tangBattle')return openCombat();
     }catch(e){
@@ -285,7 +300,7 @@
     finally{if(t.epoch===epoch){busy=false;lock();}}
   }
   function onAccount(){if(layer&&openedAccount&&account()!==openedAccount)close();}
-  function onScene(event){if(mode!=='chat')close();const scene=event?.detail?.id||root.BoxScenes?.current||root.BoxAPI?.getProfile?.()?.scene;if(scene&&scene!=='tang')clearRoom();}
+  function onScene(event){if(mode!=='chat')close();const scene=event?.detail?.id||root.BoxScenes?.current||root.BoxAPI?.getProfile?.()?.scene;if(scene&&!['tang','hmos'].includes(scene))clearRoom();}
   function init(config={}){options={...options,...config};if(initialized)return root.BoxTeams;initialized=true;root.addEventListener('box:scenechanged',onScene);root.addEventListener('box:profile',onAccount);root.addEventListener('box:accountchanged',onAccount);root.addEventListener('pagehide',destroy);poll=setInterval(()=>{if(mayPoll())refresh({quiet:true}).catch(e=>status(errorText(e),true));},15000);addonPoll=setInterval(()=>{if(layer&&!overlay&&!busy&&!document.hidden&&['growth','chat'].includes(mode))void updateAddon();},2000);return root.BoxTeams;}
   function destroy(){initialized=false;close();clearRoom();clearInterval(poll);clearInterval(addonPoll);poll=addonPoll=0;root.removeEventListener('box:scenechanged',onScene);root.removeEventListener('box:profile',onAccount);root.removeEventListener('box:accountchanged',onAccount);root.removeEventListener('pagehide',destroy);}
   root.BoxTeams={init,open,openGrowth:()=>openAddon('growth'),openChat:teamId=>openAddon('chat',teamId),openCombat,refreshAddon:()=>updateAddon(),close,refresh,visit,restoreRoom,ownerForScene,clearRoom,handleHotspot,destroy,get room(){return currentRoom?{...currentRoom}:null;},get visible(){return !!layer;},get state(){return {list,selected,mode,growth:growthData,chat:chatData};}};

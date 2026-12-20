@@ -36,6 +36,7 @@
   let desired={server:1,scene:'coffee2',owner:''},positionHandoff=false;
   const countsPage=root.crypto?.randomUUID?.()||('counts_'+Date.now()+'_'+Math.random().toString(36).slice(2));
   let countsSequence=0,countsState={pageToken:countsPage,sequence:0,connected:false,server:null,total:null,online:null,room:null};
+  const teamScene=id=>id==='tang'||id==='hmos';
   const privateScenes=new Set(['home','homeEarly','farm','garage','spiritRoom','spriteTrial','trialFire','trialWater','trialWood','trialThunder','trialCave','strawberry1','bear1','garden1','mushroom1','story1act1']);
   const $=s=>document.querySelector(s);
   const clockTimers=new Set();
@@ -67,12 +68,12 @@
   }
   function ready(){return !!(started&&!transfer&&joined&&socket&&socket.readyState===WebSocket.OPEN);}
   function ownAccount(){return String(root.BoxAPI?.getProfile?.()?.account||root.BoxGame?.profile?.account||profile?.account||'');}
-  function profileOwner(p){return p?.scene==='tang'||privateScenes.has(p?.scene)?String(p.visitOwner||p.account||''):String(p?.visitOwner||'');}
-  function profileScopeKey(p){return JSON.stringify([String(p?.account||''),p?.server,String(p?.scene||''),profileOwner(p),p?.scene==='tang'?p.visitTeamId??null:null]);}
-  function completeSceneProfile(p){return !!p&&typeof p.account==='string'&&!!p.account&&Number.isSafeInteger(p.server)&&p.server>=1&&p.server<=120&&typeof p.scene==='string'&&!!p.scene&&Number.isSafeInteger(p.revision)&&p.revision>=0&&typeof p.name==='string'&&p.inventory&&typeof p.inventory==='object'&&!Array.isArray(p.inventory)&&p.outfit&&typeof p.outfit==='object'&&!Array.isArray(p.outfit)&&Number.isSafeInteger(p.coins)&&p.coins>=0&&Number.isSafeInteger(p.bankCoins)&&p.bankCoins>=0&&(p.visitOwner===undefined||typeof p.visitOwner==='string')&&(p.scene==='tang'?Number.isSafeInteger(p.visitTeamId)&&p.visitTeamId>0:p.visitTeamId===undefined||p.visitTeamId===null||p.visitTeamId==='');}
-  function desiredOwner(scene){return scene==='tang'?String(root.BoxTeams?.ownerForScene?.(scene)||''):String(root.BoxSocial?.ownerForScene?.(scene)??(privateScenes.has(scene)?ownAccount():''));}
-  function sceneSyncScope(){return {api:root.BoxAPI,socket,generation,roomGeneration,account:ownAccount(),server:desired.server,scene:desired.scene,owner:desired.owner,teamId:desired.scene==='tang'?desired.teamId??null:null};}
-  function syncProfileFits(p,scope){return completeSceneProfile(p)&&p.account===scope.account&&p.server===scope.server&&p.scene===scope.scene&&profileOwner(p)===scope.owner&&(scope.scene!=='tang'||p.visitTeamId===scope.teamId);}
+  function profileOwner(p){return teamScene(p?.scene)||privateScenes.has(p?.scene)?String(p.visitOwner||p.account||''):String(p?.visitOwner||'');}
+  function profileScopeKey(p){return JSON.stringify([String(p?.account||''),p?.server,String(p?.scene||''),profileOwner(p),teamScene(p?.scene)?p.visitTeamId??null:null]);}
+  function completeSceneProfile(p){return !!p&&typeof p.account==='string'&&!!p.account&&Number.isSafeInteger(p.server)&&p.server>=1&&p.server<=120&&typeof p.scene==='string'&&!!p.scene&&Number.isSafeInteger(p.revision)&&p.revision>=0&&typeof p.name==='string'&&p.inventory&&typeof p.inventory==='object'&&!Array.isArray(p.inventory)&&p.outfit&&typeof p.outfit==='object'&&!Array.isArray(p.outfit)&&Number.isSafeInteger(p.coins)&&p.coins>=0&&Number.isSafeInteger(p.bankCoins)&&p.bankCoins>=0&&(p.visitOwner===undefined||typeof p.visitOwner==='string')&&(teamScene(p.scene)?Number.isSafeInteger(p.visitTeamId)&&p.visitTeamId>0:p.visitTeamId===undefined||p.visitTeamId===null||p.visitTeamId==='');}
+  function desiredOwner(scene){return teamScene(scene)?String(root.BoxTeams?.ownerForScene?.(scene)||''):String(root.BoxSocial?.ownerForScene?.(scene)??(privateScenes.has(scene)?ownAccount():''));}
+  function sceneSyncScope(){return {api:root.BoxAPI,socket,generation,roomGeneration,account:ownAccount(),server:desired.server,scene:desired.scene,owner:desired.owner,teamId:teamScene(desired.scene)?desired.teamId??null:null};}
+  function syncProfileFits(p,scope){return completeSceneProfile(p)&&p.account===scope.account&&p.server===scope.server&&p.scene===scope.scene&&profileOwner(p)===scope.owner&&(!teamScene(scope.scene)||p.visitTeamId===scope.teamId);}
   function sceneSyncError(){return Error('场景资料尚未确认，请稍后重试。');}
   // Scene artwork commits first. Only after an authenticated presence can
   // we read back the location. Reuse the ATM read, including its revision
@@ -87,7 +88,7 @@
   }
   function sceneSyncCurrent(slot){
     const s=slot.scope,p=s.api?.getProfile?.();
-    if(sceneSync!==slot||!started||s.api!==root.BoxAPI||s.socket!==socket||s.generation!==generation||s.roomGeneration!==roomGeneration||String(profile?.account)!==s.account||ownAccount()!==s.account||p?.server!==s.server||String(sceneNow())!==s.scene||desired.server!==s.server||desired.scene!==s.scene||desired.owner!==s.owner||(desired.scene==='tang'?desired.teamId??null:null)!==s.teamId||desiredOwner(s.scene)!==s.owner||(s.scene==='tang'?(root.BoxTeams?.room?.teamId??null)!==s.teamId:false))return false;
+    if(sceneSync!==slot||!started||s.api!==root.BoxAPI||s.socket!==socket||s.generation!==generation||s.roomGeneration!==roomGeneration||String(profile?.account)!==s.account||ownAccount()!==s.account||p?.server!==s.server||String(sceneNow())!==s.scene||desired.server!==s.server||desired.scene!==s.scene||desired.owner!==s.owner||(teamScene(desired.scene)?desired.teamId??null:null)!==s.teamId||desiredOwner(s.scene)!==s.owner||(teamScene(s.scene)?(root.BoxTeams?.room?.teamId??null)!==s.teamId:false))return false;
     const key=profileScopeKey(p);
     if(key===slot.expectedKey){slot.aligned=true;return true;}
     return !slot.aligned&&key===slot.initialKey;
@@ -132,7 +133,7 @@
     const s=sceneSyncScope(),p=s.api?.getProfile?.();
     if(!started||!s.api||typeof s.api.request!=='function'||typeof s.api.adopt!=='function'||!s.account||s.server!==p?.server||String(sceneNow())!==s.scene||desiredOwner(s.scene)!==s.owner)return Promise.reject(sceneSyncError());
     if(sceneSync&&!sceneSyncCurrent(sceneSync))cancelSceneSync();
-    if(!sceneSync){const expected={account:s.account,server:s.server,scene:s.scene,visitOwner:s.owner,...(s.scene==='tang'?{visitTeamId:s.teamId}:{})};sceneSync={scope:s,initialKey:profileScopeKey(p),expectedKey:profileScopeKey(expected),aligned:false,revision:Number.isSafeInteger(p.revision)?p.revision:0,consumers:new Set(),controller:new AbortController(),flight:null};}
+    if(!sceneSync){const expected={account:s.account,server:s.server,scene:s.scene,visitOwner:s.owner,...(teamScene(s.scene)?{visitTeamId:s.teamId}:{})};sceneSync={scope:s,initialKey:profileScopeKey(p),expectedKey:profileScopeKey(expected),aligned:false,revision:Number.isSafeInteger(p.revision)?p.revision:0,consumers:new Set(),controller:new AbortController(),flight:null};}
     const slot=sceneSync;
     return new Promise((resolve,reject)=>{
       const consumer={resolve,reject,signal:options.signal,isCurrent:typeof options.isCurrent==='function'?options.isCurrent:()=>true,timer:0,abort:null};
@@ -294,7 +295,7 @@
     root.BoxInventory?.applyHat(mine,profile.outfit?.hat||profile.hat||'default',(3-data.direction+8)%8);selfPose=restored;applySit(mine,profile.skin,selfPose);lastSent='';
   }
   function sceneNow(){return root.BoxScenes?.current||root.BoxGame?.currentScene||root.BoxGame?.scene||profile?.scene||profile?.position?.scene||'coffee2';}
-  function matchingRoom(data){const owner=data.owner===undefined?(privateScenes.has(data.scene)?String(profile?.account||''):''):String(data.owner);return data.scene===desired.scene&&data.server===desired.server&&owner===desired.owner&&(data.scene!=='tang'||data.teamId===desired.teamId);}
+  function matchingRoom(data){const owner=data.owner===undefined?(privateScenes.has(data.scene)?String(profile?.account||''):''):String(data.owner);return data.scene===desired.scene&&data.server===desired.server&&owner===desired.owner&&(!teamScene(data.scene)||data.teamId===desired.teamId);}
   // A station switch is a single authenticated room change. No late response
   // can take an account away from a newer scene, or resubmit the old position.
   let transfer=null,transferSerial=0,committingStation=false;
@@ -354,8 +355,8 @@
     cancelStation();
     cancelSceneSync();
     cancelMovementWaiters();
-    const scene=String(sceneNow()),owner=scene==='tang'?root.BoxTeams?.ownerForScene?.(scene)||'':root.BoxSocial?.ownerForScene?.(scene)??(privateScenes.has(scene)?String(profile?.account||''):'');
-    const next={server:Number(root.BoxGame?.profile?.server||profile?.server)||1,scene,owner:String(owner),...(scene==='tang'?{teamId:root.BoxTeams?.room?.teamId}:{})};
+    const scene=String(sceneNow()),owner=teamScene(scene)?root.BoxTeams?.ownerForScene?.(scene)||'':root.BoxSocial?.ownerForScene?.(scene)??(privateScenes.has(scene)?String(profile?.account||''):'');
+    const next={server:Number(root.BoxGame?.profile?.server||profile?.server)||1,scene,owner:String(owner),...(teamScene(scene)?{teamId:root.BoxTeams?.room?.teamId}:{})};
     const changed=next.server!==desired.server||next.scene!==desired.scene||next.owner!==desired.owner||next.teamId!==desired.teamId;
     if(changed){forgetSelfPose(true);clearPeers();selfChatId=null;}
     pendingSit=null;roomGeneration++;desired=next;

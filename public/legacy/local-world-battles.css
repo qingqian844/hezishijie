@@ -172,7 +172,7 @@
 #localWorldBattles.mos-den #wbHud .wbPill{top:96px}
 #localWorldBattles.mos-den #wbHud :is(.lwb-supply-fire,.lwb-supply-ice){top:131px}
 
-#mapContainer[data-scene-id^="mos"]>:is(#move,.remote-avatar) .moveBottom>.name{
+#mapContainer:is([data-scene-id^="mos"],[data-scene-id="hmos"])>:is(#move,.remote-avatar) .moveBottom>.name{
  color:#fffbdb;text-shadow:0 1px 2px #0f1427,0 0 4px #071025
 }
-#mapContainer[data-scene-id^="mos"]>.remote-avatar .moveBottom>.name{color:#aff4ff}
+#mapContainer:is([data-scene-id^="mos"],[data-scene-id="hmos"])>.remote-avatar .moveBottom>.name{color:#aff4ff}

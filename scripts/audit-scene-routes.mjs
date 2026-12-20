@@ -89,6 +89,7 @@ function specials(edges,signs,issues,game){
   via('inn','divingroom','小马枪枪接待','local-game.js',"load('divingroom'","xiaoma");
   via('forest','mouth','登上龙嘴过关','canvas/gotomouth/js/classes/DonkeyJump.js',"scene:'mouth'",'dragonMouth');
   if(!game.includes("e.data.scene==='mouth'"))issues.push('缺少到龙嘴的过关监听');
+  via('tang','hmos','本堂成员同站入洞','local-teams.js',"navigate('hmos'",'tangDen');
   via('9','tang','堂驻地拜访','local-teams.js','options.onVisit(','tangList');
   via('dada','beach','航班抵达','local-quay.js',"['beach','matou'].includes(destination)");
   if(!legacy('local-voyage.js').includes('BoxQuay.land('))issues.push('缺少哒哒号到站通知');

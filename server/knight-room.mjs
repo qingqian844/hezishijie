@@ -17,7 +17,7 @@ export function createKnightRoom({store,accounts,rooms,send,scope,now,allowed,vi
     store.assertIpAllowed?.(c.ip);
     const p=store.getProfile(c.account),hat=equippedKnight(p);
     if(!hat||p.server!==c.server||p.scene!==c.scene||(c.owner&&(p.visitOwner||c.account)!==c.owner)||
-        (c.scene==='tang'&&p.visitTeamId!==c.teamId))return null;
+        (['tang','hmos'].includes(c.scene)&&p.visitTeamId!==c.teamId))return null;
     return {name:String(p.name||'小盒子').slice(0,24),hat};
   }
   function inspect(p){

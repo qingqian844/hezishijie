@@ -67,7 +67,7 @@ const fail=(code,text,status=409)=>{throw new ApiError(status,code,text);};
 const reject=()=>fail('HAT_SKILL_UNAVAILABLE','请和戴着这顶盒帽的伙伴在同一个场景练习。');
 function matches(room,p){
   return room.scene===p.scene&&room.server===p.server&&(room.owner||'')===(p.visitOwner||'')&&
-    (room.scene!=='tang'||room.teamId===p.visitTeamId);
+    (!['tang','hmos'].includes(room.scene)||room.teamId===p.visitTeamId);
 }
 function lesson(today,account,peer,room,hat,[title,id,name,lessons]){
   const [prompt,correct,one,two,feedback]=lessons[today%lessons.length];

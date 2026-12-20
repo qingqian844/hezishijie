@@ -2750,6 +2750,11 @@
         "id": "tangDart",
         "type": 0,
         "label": "飞镖留言板"
+      },
+      {
+        "id": "tangDen",
+        "type": 0,
+        "label": "堂巨蚊洞"
       }
     ],
     "doors": [
@@ -3085,6 +3090,23 @@
       {
         "id": "mosExit",
         "to": "mosNest"
+      }
+    ]
+  },
+  {
+    "id": "hmos",
+    "name": "堂巨蚊洞",
+    "signs": [
+      {
+        "id": "hallDenOut",
+        "type": 1,
+        "label": "回堂驻地"
+      }
+    ],
+    "doors": [
+      {
+        "id": "hallDenOut",
+        "to": "tang"
       }
     ]
   }

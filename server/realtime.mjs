@@ -18,7 +18,8 @@ import {createSpiritPairs} from './spirit-pairs.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
 
 import {SANCTUARY} from './spirit-sanctuary.mjs';
-const PRIVATE=new Set([...SANCTUARY,'home','homeEarly','farm','garage','spiritRoom','strawberry1','bear1','garden1','mushroom1','story1act1','tang']);
+const PRIVATE=new Set([...SANCTUARY,'home','homeEarly','farm','garage','spiritRoom','strawberry1','bear1','garden1','mushroom1','story1act1','tang','hmos']);
+const teamScene=scene=>scene==='tang'||scene==='hmos';
 const number=(x,min,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
 const station=x=>Number.isInteger(x)&&x>=1&&x<=120;
 const position=p=>p&&number(p.x,-25,1000)&&number(p.y,-65,620)&&Number.isInteger(p.direction)&&p.direction>=0&&p.direction<8;
@@ -93,10 +94,10 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   // A guest cabin is private even on the same station. It is not a house:
   // visitors, clients and moderation payloads cannot choose its occupant.
   function roomKey(c){
-    const group=c.scene==='divingroom'?'sleep:'+c.account:c.scene==='tang'?'team:'+c.teamId:PRIVATE.has(c.scene)?c.owner:'public';
+    const group=c.scene==='divingroom'?'sleep:'+c.account:teamScene(c.scene)?'team:'+c.teamId:PRIVATE.has(c.scene)?c.owner:'public';
     return c.server+':'+c.scene+':'+group;
   }
-  function scope(c){return {server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',...(c.scene==='tang'?{teamId:c.teamId}:{})};}
+  function scope(c){return {server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',...(teamScene(c.scene)?{teamId:c.teamId}:{})};}
   function profileFields(profile,account){
     const hat=safeHat(effectiveHat(profile));
     const spirit=personalFollower(profile)||
@@ -163,9 +164,10 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     return players;
   }
   // Ticker only: never include these internal account ids in a public roster.
-  function worldBattleAudience(scene){
+  function worldBattleAudience(scene,teamId){
     const groups=new Map();
     for(const c of authenticatedOccupants(scene)){
+      if(scene==='hmos'&&c.teamId!==teamId)continue;
       if(!groups.has(c.server))groups.set(c.server,[]);
       groups.get(c.server).push(c.account);
     }
@@ -189,7 +191,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       if(!session||typeof session.then==='function'||String(session.account)!==c.account||session.sessionId!==c.sessionId)return null;
       store.assertIpAllowed?.(c.ip);
     }catch{return null;}
-    return {server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',teamId:c.scene==='tang'?c.teamId:null,moving:!!c.moving,pose:pose(c),...(c.scene==='spiritRoom'&&spiritPairs.busy(c)?{spiritInteraction:true}:{})};
+    return {server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',teamId:teamScene(c.scene)?c.teamId:null,moving:!!c.moving,pose:pose(c),...(c.scene==='spiritRoom'&&spiritPairs.busy(c)?{spiritInteraction:true}:{})};
   }
   async function notifyYinweiDuels(values){
     for(const account of new Set(values||[])){const c=accounts.get(String(account));if(c&&!c.removed&&await authenticated(c))send(c,{type:'yinwei-duel-updated',account:c.account});}
@@ -274,15 +276,15 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     }catch{}
   }
   function revokeVisit(c,message='好友关系已变化，已结束这次拜访'){
-    if(!c.room||!PRIVATE.has(c.scene)||(c.scene!=='tang'&&c.owner===c.account))return;
+    if(!c.room||!PRIVATE.has(c.scene)||(!teamScene(c.scene)&&c.owner===c.account))return;
     const owner=c.owner;leave(c);c.owner=c.account;c.teamId=null;c.scene='home';c.x=512;c.y=400;c.direction=5;c.moving=false;
     // A reconnect must not restore the room whose permission was just removed.
     try{const saved=store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:c.account,x:c.x,y:c.y,direction:c.direction});if(saved&&typeof saved.then!=='function')c.profile=saved;}catch{}
     send(c,{type:'visit-revoked',owner,message});counts();notifyPresence(c.account);
   }
   function visitAllowed(c){
-    if(c.room&&c.scene==='tang'){
-      try{store.resolveTeamRoom(c.account,c.owner,c.teamId);return true;}catch{revokeVisit(c,'这个堂驻地已经关闭，已回到自己的小家');return false;}
+    if(c.room&&teamScene(c.scene)){
+      try{store.resolveTeamRoom(c.account,c.owner,c.teamId,c.scene);return true;}catch{revokeVisit(c,c.scene==='hmos'?'已离开本堂或堂已解散，已回到自己的小家':'这个堂驻地已经关闭，已回到自己的小家');return false;}
     }
     if(!c.room||!PRIVATE.has(c.scene)||c.owner===c.account)return true;
     try{if(typeof store.resolveVisit!=='function')throw Error('Private visits unavailable');store.resolveVisit(c.account,c.owner,c.scene);return true;}catch(error){revokeVisit(c,error?.code==='HOME_LOCKED'?'主人锁上了门，已回到自己的小家。':undefined);return false;}
@@ -380,12 +382,12 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       updateProfile(profile);send(c,{type:'oath-changed',account:c.account});
     }
   }
-  function revokeTeamRoom(room){for(const c of clients.values())if(c.room&&c.scene==='tang'&&c.teamId===room.teamId)revokeVisit(c,'这个堂已解散，已回到自己的小家');}
+  function revokeTeamRoom(room){for(const c of clients.values())if(c.room&&teamScene(c.scene)&&c.teamId===room.teamId)revokeVisit(c,'这个堂已解散，已回到自己的小家');}
   function counts(){const count=getCounts();for(const c of clients.values())if(c.room)send(c,{type:'counts',total:count.total,server:c.server,online:count.servers[c.server]||0,room:rooms.get(c.room)?.size||0});}
   async function save(c,force=false){
     if(!c.room||c.removed||accounts.get(c.account)!==c)return;
     const now=Date.now();if(!force&&now-c.saved<1000)return;c.saved=now;
-    try{const result=await store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:PRIVATE.has(c.scene)?c.owner:'',...(c.scene==='tang'?{visitTeamId:c.teamId}:{}),x:c.x,y:c.y,direction:c.direction});if(result&&String(result.account)===c.account&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(result.revision)||result.revision>=c.profile.revision))c.profile=result;return result;}catch{/* A failed write must not crash other rooms. */}
+    try{const result=await store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:PRIVATE.has(c.scene)?c.owner:'',...(teamScene(c.scene)?{visitTeamId:c.teamId}:{}),x:c.x,y:c.y,direction:c.direction});if(result&&String(result.account)===c.account&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(result.revision)||result.revision>=c.profile.revision))c.profile=result;return result;}catch{/* A failed write must not crash other rooms. */}
   }
   function leave(c,network=false){duty.leave(c);soccer.leave(c,network);gifts.leave(c);spiritPairs.leave(c);knights.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
   function observeDrive(c,joined){
@@ -490,13 +492,19 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         if(typeof owner!=='string'||!/^\d{1,9}$/.test(owner)){error(c,'visit','房主账号无效',{requested:{server:m.server,scene:m.scene,owner:m.owner}});return;}
         try{
           if(SANCTUARY.includes(m.scene)&&owner!==c.account)throw Error('请从自己的精灵小屋进试炼场');
-          if(m.scene==='tang'){
+          if(teamScene(m.scene)){
             if(!Number.isSafeInteger(m.teamId)||m.teamId<=0)throw Error('请先选择有效的堂驻地');
-            const room=store.resolveTeamRoom(c.account,owner,m.teamId);owner=room.ownerAccount;teamId=room.teamId;
+            const room=store.resolveTeamRoom(c.account,owner,m.teamId,m.scene);owner=room.ownerAccount;teamId=room.teamId;
+            if(m.scene==='hmos'){
+              const fromOwner=c.room?origin.owner:origin?.visitOwner;
+              const fromTeam=c.room?origin.teamId:origin?.visitTeamId;
+              if(!teamScene(origin?.scene)||fromTeam!==teamId||fromOwner!==owner||origin.server!==m.server)
+                throw Error('请先回到同站台的本堂驻地，再进堂巨蚊洞。');
+            }
           }
           else if(typeof store.resolveVisit==='function')owner=store.resolveVisit(c.account,owner,m.scene).ownerAccount;
           else if(owner!==c.account)throw Error('Private visits unavailable');
-        }catch(errorValue){error(c,'visit',errorValue.message||'当前不能拜访这个小家',{requested:{server:m.server,scene:m.scene,owner,...(m.scene==='tang'?{teamId:m.teamId}:{})}});return;}
+        }catch(errorValue){error(c,'visit',errorValue.message||'当前不能拜访这个小家',{requested:{server:m.server,scene:m.scene,owner,...(teamScene(m.scene)?{teamId:m.teamId}:{})}});return;}
       }else if(m.owner!==undefined&&m.owner!==''){error(c,'visit','公共场景不能指定房主',{requested:{server:m.server,scene:m.scene,owner:m.owner}});return;}
       const same=c.room&&c.server===m.server&&c.scene===m.scene&&c.owner===owner&&c.teamId===teamId;
       if(cabin&&(!origin||origin.server!==m.server||![origin.scene,m.scene].every(s=>s==='inn'||s==='divingroom'))){
@@ -549,21 +557,23 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
             c.profile=transferProfile;
           }catch{declined('客房状态未保存，请稍后再试。');return;}
         }
+        const fromTeamDen=m.scene==='tang'&&origin?.scene==='hmos';
         const first=!c.hasJoined;leave(c);c.server=m.server;c.scene=m.scene;c.owner=owner;c.teamId=teamId;c.positionHandoff=null;
         const stored=c.profile?.position||c.profile;
         const storedOwner=PRIVATE.has(m.scene)?String(stored?.visitOwner||c.account):'';
-        const restored=first&&stored&&stored.server===m.server&&stored.scene===m.scene&&storedOwner===owner&&(m.scene!=='tang'||stored.visitTeamId===teamId)&&position(stored);
+        const restored=first&&stored&&stored.server===m.server&&stored.scene===m.scene&&storedOwner===owner&&(!teamScene(m.scene)||stored.visitTeamId===teamId)&&position(stored);
         c.x=restored?stored.x:footX-25;c.y=restored?stored.y:footY-65;c.direction=restored?stored.direction:5;c.moving=false;
         c.room=roomKey(c);
-        if(m.scene==='mosNest'||inDen(m.scene)){
+        if(m.scene==='mosNest'||inDen(m.scene)||m.scene==='hmos'||fromTeamDen){
           // 各自落在台阶前。优先用场景指定的落脚点，再就近横向错开已在场的玩家。
-          const hall=m.scene==='mosNest',left=hall?184:370,right=hall?929:928;
+          const hall=m.scene==='mosNest',left=hall?184:m.scene==='tang'?546:370,right=hall?929:m.scene==='tang'?710:928;
           if(hall){c.x=Math.max(left-25,Math.min(right-25,c.x));c.y=Math.max(493-65,Math.min(520-65,c.y));}
           const peers=rooms.get(c.room);
-          if(peers?.size){
+          if(peers?.size&&!restored){
+            const occupied=[...peers];
             for(const d of [0,-106,106,-212,212,-318,318,-424,424,-530,530,-636,636]){
               const x=c.x+d;
-              if(x+25<left||x+25>right||[...peers].some(o=>Math.abs(o.x-x)<100&&Math.abs(o.y-c.y)<73))continue;
+              if(x+25<left||x+25>right||occupied.some(o=>Math.abs(o.x-x)<100&&Math.abs(o.y-c.y)<73))continue;
               c.x=x;break;
             }
           }

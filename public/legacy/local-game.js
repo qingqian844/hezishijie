@@ -16,8 +16,8 @@
   const npcClaims=new Map();
   function npcContext(){
     const p=window.BoxAPI?.getProfile(),id=String(window.BoxScenes?.current||scene||'');
-    const owner=id==='tang'?window.BoxTeams?.ownerForScene?.(id):window.BoxSocial?.ownerForScene?.(id);
-    return {account:String(p?.account||''),server:Number(p?.server),scene:id,owner:String(owner||''),teamId:id==='tang'?window.BoxTeams?.room?.teamId:null};
+    const owner=['tang','hmos'].includes(id)?window.BoxTeams?.ownerForScene?.(id):window.BoxSocial?.ownerForScene?.(id);
+    return {account:String(p?.account||''),server:Number(p?.server),scene:id,owner:String(owner||''),teamId:['tang','hmos'].includes(id)?window.BoxTeams?.room?.teamId:null};
   }
   let npcIdentity={account:String(initialProfile.account),server:Number(initialProfile.server)};
   function npcSameContext(a,b){return !!a&&!!b&&a.account===b.account&&a.server===b.server&&a.scene===b.scene&&a.owner===b.owner&&a.teamId===b.teamId;}

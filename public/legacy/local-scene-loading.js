@@ -24,7 +24,7 @@
     {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-230']},
     {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-55','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-131']},
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-98']},
-    {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone','mosNest',...Array.from({length:12},(_,i)=>'mos'+String(i+1).padStart(2,'0'))],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-242']},
+    {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone','hmos','mosNest',...Array.from({length:12},(_,i)=>'mos'+String(i+1).padStart(2,'0'))],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-243']},
     {rooms:['7','square','volcano','ditch','beach','blackHole','boxSchool','illusionSwamp','gravelDesert','deepSea','lightyear','midao','leitai','jurassicForest','6','pyramid','termitarium'],id:'expeditions',title:'隐卫探险',files:['local-expeditions.css?v=video-239']},
     {rooms:['8','ditch','inn','divingroom','colaShip','ballRoom'],id:'dive',title:'海底世界',files:['local-dive.css?v=video-78']},
     {rooms:['5'],id:'birth',title:'出生证',files:['local-birth-certificate.css?v=video-84']},

@@ -231,7 +231,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       if(before.scene==='coffee'&&(p.scene!=='coffee'||before.server!==p.server))cancelPoint24(account);
       if(before.scene==='home'&&(p.scene!=='home'||p.visitOwner!==before.owner||p.server!==before.server))
         run('DELETE FROM yard_brooms WHERE actor=?',account);
-      if(p.scene!=='tang')delete p.visitTeamId;
+      if(p.scene!=='tang'&&p.scene!=='hmos')delete p.visitTeamId;
       for(const key of ['x','y'])if(key in position){if(!Number.isFinite(position[key]))throw new ApiError(400,'INVALID_POSITION','位置无效');p[key]=Math.round(Math.max(key==='x'?-25:-65,Math.min(key==='x'?1000:620,position[key]))*100)/100;}
       if('direction'in position){if(!Number.isInteger(position.direction)||position.direction<0||position.direction>7)throw new ApiError(400,'INVALID_DIRECTION','方向无效');p.direction=position.direction;}
       if('scene'in position)observeSceneEntry(p);
@@ -532,7 +532,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     const locked=one('SELECT d.data,d.status FROM yinwei_duel_locks l JOIN yinwei_duels d ON d.id=l.duel_id WHERE l.account=?',account);
     return !!(locked&&['pending','active'].includes(locked.status)&&JSON.parse(locked.data).expiresAt>now());
   }
-  worldBattles=createWorldBattleStore({sagaRound,getLiveActor,db,one,run,transaction,now,requireProfile,persist,getPresence,isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),isOtherCombatBusy:account=>combatBusyOutside(account,'world'),isDeploymentDraining});
+  worldBattles=createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen:teams.canEnterTeamDen,db,one,run,transaction,now,requireProfile,persist,getPresence,isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),isOtherCombatBusy:account=>combatBusyOutside(account,'world'),isDeploymentDraining});
   teamCombat=createTeamCombatStore({db,one,run,transaction,now,requireProfile,persist,getKuntaCombatSnapshot:kunta.getKuntaCombatSnapshot,getLiveActor,getTeamGrowth:teams.getTeamGrowth,getTeamRank:teams.getTeamRank,isCombatBusy:account=>combatBusyOutside(account,'team')});
   let moodBread;try{moodBread=createMoodBreadStore({db,one,run,transaction,now,requireProfile});}catch(error){if(db.isOpen)db.close();throw error;}
   const {ringAwards,...ring}=createRingStore({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,

@@ -307,6 +307,7 @@ test('巡检运行时地图、资源、游戏表、任务地点与旧索引',()=
     const name='mos'+String(i).padStart(2,'0');
     assert.deepEqual(via(name).slice(-3),['ditch','mosNest',name]);
   }
+  assert.deepEqual(via('hmos').slice(-3),['9','tang','hmos']);
   assert.deepEqual(via('leitai').slice(-2),['midao','leitai']);
   assert.deepEqual(via('mouth').slice(-4),['beach','dinosaur','forest','mouth']);
   assert.ok(via('beach').includes('dada'));assert.equal(via('story1act1'),null);
@@ -328,7 +329,7 @@ function traceHotspots(){
     BoxSanctuary:{activate:end('shrine')},BoxHandbook:{showHelp:end('help')},BoxQuay:{board:end('board')},LocalWorldBattles:{openCamp:end('camp')},
     BoxCompanions:{openSpirits:end('spirits')},BoxHome:{showWarehouse:end('decor')},BoxAppearance:{open:end('appearance')}};
   for(const [module,ids] of Object.entries({
-    BoxTeams:'tangList tangNotice tangFlag tangTreasury tangWeapon tangReport tangCombat tangBattle',
+    BoxTeams:'tangList tangNotice tangFlag tangTreasury tangWeapon tangReport tangDen tangCombat tangBattle',
     BoxVoyage:'getSwimCap getSharkCap dadaSea dadaMin dadaHorn',BoxLibrary:'book-shelf',BoxTheater:'theatreData',
     BoxGalaxyParts:'getno7Cap',BoxCraft:'citizenCraft',BoxMining:'sellMine miningInstruction digMine digMine2 digMine3',
     BoxOath:'oath_0',BoxFarm:'farmData'
@@ -349,6 +350,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
   for(const {id} of all){
     const {api,get,load,exits}=world({day:1,handler:h.run});
     if(id==='divingroom')load('inn');
+    if(id==='hmos')load('tang');
     if(id==='mosNest'||api.scenes[id].doors.mosExit)load('ditch');
     if(api.scenes[id].doors.mosExit)load('mosNest');
     if(id==='leitai')load('midao');
@@ -664,7 +666,7 @@ test('hall stops: cave register, drum, flag and real walking exit use scene-boun
  const register=get('tangList');register.click();
  assert.deepEqual(opened.at(-1).slice(0,3),['tangList','堂花名册','9']);
  load('tang');assert.deepEqual(moves.at(-1),[628,443,true]);register.click();assert.equal(opened.length,1);
- for(const id of ['tangFlag','tangNotice','tangWeapon','tangTreasury','tangCombat','tangBattle','tangReport']){
+ for(const id of ['tangFlag','tangNotice','tangWeapon','tangTreasury','tangCombat','tangBattle','tangReport','tangDen']){
   const spot=get(id);assert.equal(spot.tabIndex,0);spot.click();assert.equal(opened.at(-1)[0],id);assert.equal(opened.at(-1)[2],'tang');
  }
  const arrow=get('tangOut');arrow.click();assert.deepEqual(exits.at(-1),['9',918,328,'tangOut']);

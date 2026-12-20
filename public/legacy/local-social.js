@@ -233,7 +233,7 @@
     if(to==='divingroom')return '这是好友的客房，约在潜水客栈大厅见吧！';
     if(to==='dada')return '请先去码头乘坐哒哒号。';
     if(visitScenes.has(to))return place.owner===target?'':'好友正在别人的小家做客，暂时不能跟去。';
-    if(place.owner||privateScenes.has(to)||['tang','towerHall','tower1F','meditationRoom'].includes(to))
+    if(place.owner||privateScenes.has(to)||['tang','hmos','towerHall','tower1F','meditationRoom'].includes(to))
       return '这里不能直接进入，请从对应入口前往。';
     if(to==='dinosaur'&&root.BoxGame?.onPhantom?.())return '';
     if(islandRooms.has(to)||to==='mirrorBeach')return '请从码头乘哒哒号到恐龙岛。';

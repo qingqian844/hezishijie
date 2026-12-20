@@ -5,7 +5,7 @@
     return new Promise(function(resolve,reject){
       var script=document.createElement('script'),timer=setTimeout(function(){finish(new Error('游戏程序载入超时'));},60000);
       function finish(error){clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();reject(error);}else resolve();}
-      script.src='local-game.js?v=video-242';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
+      script.src='local-game.js?v=video-243';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
       script.onerror=function(){finish(new Error('游戏程序载入失败'));};document.body.appendChild(script);
     });
   }
@@ -119,7 +119,7 @@
       const citizen=await BoxAPI.request('/api/missions');profile=citizen.profile;missionHint=citizen.missions;
       await window.BoxSocial?.init({profile:profile});await window.BoxPrivateChat?.init({profile:profile});
       window.BoxTeams?.init({onVisit:async room=>{window.BoxGame?.stop();return await window.BoxScenes.navigate(room.scene);}});
-      if(profile.scene==='tang'){
+      if(['tang','hmos'].includes(profile.scene)){
         try{await window.BoxTeams.restoreRoom(profile,{enter:false});}
         catch{profile={...profile,scene:'home',visitOwner:profile.account};delete profile.visitTeamId;BoxAPI.adopt(profile);}
       }

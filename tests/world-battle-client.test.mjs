@@ -229,3 +229,22 @@ test('选洞时人物只在石阶前活动，不钻进洞门背后',async t=>{
  assert.deepEqual(copy(x.api.clipWalk('mosNest',{x:600,y:510},{x:944,y:558})),{x:929,y:520});
  assert.equal(x.get('#wbHud'),null);
 });
+
+test('堂巨蚊洞只采纳本堂当前连接的回执，切堂后不会用上一次的弹药按钮',async t=>{
+ const x=fixture(t,{scene:'hmos'}),room={teamId:7,owner:'1234567'};
+ const reply=(r,teamId=7,online=true)=>{
+  const v=x.execute(r);
+  Object.assign(v.worldBattles.scope,{owner:room.owner,teamId,online});
+  Object.assign(v.profile,{visitTeamId:teamId,visitOwner:room.owner});
+  return x.reply(r,v);
+ };
+ const initial=x.pending();x.change(room);await reply(initial);
+ await reply(x.pending(),8);assert.equal(x.adoptions.length,0);
+ x.api.refresh();await reply(x.pending(),7,false);assert.equal(x.adoptions.length,0);
+ x.api.refresh();await reply(x.pending());assert.equal(x.adoptions.length,1);
+ const stale=x.get('.lwb-supply-fire');stale.click();
+ const buy=x.pending('POST');
+ assert.equal(buy.options.body.teamId,7);assert.equal(buy.options.body.den,'hmos');
+ x.change({teamId:8});stale.click();await x.reject(buy);await reply(x.pending(),8);
+ assert.equal(x.pending('POST'),undefined);assert.equal(x.get('.lwb-notice'),null);
+});

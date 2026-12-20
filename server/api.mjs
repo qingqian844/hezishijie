@@ -429,7 +429,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
             path==='/api/topic'?store.getTopic(account,context):
             path.startsWith('/api/reader/')?store.getReader(account,path.slice('/api/reader/'.length),context):
             path==='/api/story'?store.getStudio(account,'story',context):
-            path==='/api/paint'?store.getStudio(account,'paint',context):path==='/api/oasis'?store.getOasis(account,context):path==='/api/antguard'?store.getAntguard(account,context):path==='/api/alchemy'?store.getAlchemy(account,context):path==='/api/bhcatch'?store.getBhcatch(account):store.getWorldBattles(account);
+            path==='/api/paint'?store.getStudio(account,'paint',context):path==='/api/oasis'?store.getOasis(account,context):path==='/api/antguard'?store.getAntguard(account,context):path==='/api/alchemy'?store.getAlchemy(account,context):path==='/api/bhcatch'?store.getBhcatch(account):store.getWorldBattles(account,context);
           if(path==='/api/bhcatch')activityNotify(onBhcatch,value.notifyAccounts);
           delete value.notifyAccounts;json(res,200,value);return true;
         }

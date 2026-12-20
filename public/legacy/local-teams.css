@@ -97,3 +97,20 @@
 .residence-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px}
 .residence-actions .teams-button{min-width:88px;width:auto;padding:0 12px}
 .residence-hint{color:#893a1c;font-weight:bold}
+
+/* 1019 蚊子洞：立在擂台台阶和巨蚊兽情报牌之间，不盖住旧入口。 */
+#mapContainer>.hall-spot#tangDen{
+ display:flex;align-items:flex-end;justify-content:center;isolation:isolate;
+ border-radius:49% 48% 14px 16px;
+ background:radial-gradient(ellipse at 50% 72%,#170e12 12%,#2d1c19 41%,#6d452d 42%,#ae7744 47%,#695039 50%,#90734a 55%,#ccad72 59%,#6b8c31 61%,#527620 65%,#415016 67%,transparent 68%);
+ filter:drop-shadow(2px 4px 3px #35220b80)
+}
+#tangDen::before{
+ content:"";position:absolute;inset:16px 23px 23px;transform:rotate(-9deg);
+ background:url('map/mosquito.png') center/contain no-repeat;filter:drop-shadow(1px 1px 1px black) brightness(1.35)
+}
+#tangDen>span{
+ position:relative;color:#fff5ab;background:linear-gradient(#8f5422,#4a280e);border:2px solid #d6a044;
+ border-radius:10px 6px;padding:0 12px;font:bold 15px/24px "Microsoft YaHei",sans-serif;
+ text-shadow:1px 2px #412111;box-shadow:0 2px 1px #472405
+}

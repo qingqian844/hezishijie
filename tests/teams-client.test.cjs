@@ -86,3 +86,31 @@ test('directory refresh keeps the draft while typing, and avoids re-rendering un
   x.button('确定').click();assert.equal(x.get('.teams-dialog'),null);
   x.api.destroy();
 });
+
+test('堂巨蚊洞：正常切图会先关闭花名册，切换堂、账号或连接才撤消入场',async()=>{
+ for(const state of ['ok','room','account','offline','visitor','late']){
+  const x=setup(),calls=[];
+  x.api.init();await x.api.restoreRoom({scene:'tang',visitOwner:'1234562',visitTeamId:1});
+  x.context.BoxOnline={ready:true};
+  x.context.BoxScenes={current:'tang',async navigate(id,options){
+   // 模拟真实场景装载器的 closePanels，在提交前先关闭所有对话框。
+   x.api.close();
+   if(state==='room')x.api.clearRoom();
+   if(state==='account')x.profile.account='1234599';
+   if(state==='offline')x.context.BoxOnline.ready=false;
+   calls.push([id,!!options.beforeCommit()]);
+   return calls.at(-1)[1];
+  }};
+  x.deferReads(true);x.api.handleHotspot('tangDen');await settle();
+  const r=x.deferred.shift();assert.equal(r.url,'/api/teams/1');
+  if(state==='late')x.api.close();
+  const allowed=state!=='visitor';x.team.relation=allowed?'member':'none';
+  r.resolve({team:x.team,membership:allowed?{id:1}:null});await settle();
+  if(['visitor','late'].includes(state))assert.deepEqual(calls,[]);
+  else assert.deepEqual(calls,[['hmos',state==='ok']]);
+  if(state==='visitor'){
+   assert.equal(x.button('进堂巨蚊洞'),undefined);assert.match(x.get('.teams-status').textContent,/只有本堂成员/);
+  }
+  x.api.destroy();
+ }
+});

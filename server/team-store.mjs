@@ -46,11 +46,19 @@ export function createTeamStore({db,one,run,transaction,now=Date.now,requireProf
   function getTeams(account,{query='',page=1}={}){actor(account);const q=text(query,24,0,'堂名');if(!Number.isSafeInteger(page)||page<1||page>100000)fail(400,'INVALID_TEAM_PAGE','页码不正确');const key=q.toLowerCase(),total=Number(one('SELECT count(*) AS count FROM teams WHERE active=1 AND instr(name_key,?)>0',key).count),pages=Math.ceil(total/R.pageSize),current=Math.min(page,Math.max(1,pages));
     return {teams:all('SELECT * FROM teams WHERE active=1 AND instr(name_key,?)>0 ORDER BY id LIMIT ? OFFSET ?',key,R.pageSize,(current-1)*R.pageSize).map(row=>summary(account,row)),page:current,pages,pageSize:R.pageSize,total,query:q,membership:mine(account),outgoing:pending(account),serverTime:now()};}
   function getTeam(account,id){actor(account);return {team:detail(account,find(id)),membership:mine(account),outgoing:pending(account),serverTime:now()};}
-  function resolveTeamRoom(account,ownerAccount,expectedTeamId){actor(account);if(expectedTeamId!==undefined)positiveId(expectedTeamId);const owner=requireAccount(ownerAccount),team=one('SELECT * FROM teams WHERE owner=? AND active=1',owner);if(!team||(expectedTeamId!==undefined&&team.id!==expectedTeamId))fail(403,'TEAM_ROOM_UNAVAILABLE','这个堂驻地已经关闭，请重新选择');return {ownerAccount:owner,owner:identity(actor(owner)),teamId:team.id,teamName:team.name,scene:'tang',roomKey:'team:'+team.id,canVisit:true};}
+  // 驻地可供访客参观，堂巨蚊洞只供本堂成员。离堂、解散、原堂主再建堂不能继承旧洞。
+  function canEnterTeamDen(account,owner,teamId){
+    return Number.isSafeInteger(teamId)&&teamId>0&&!!owner&&!!one(
+      'SELECT 1 FROM teams t JOIN team_members m ON m.team_id=t.id WHERE t.id=? AND t.owner=? AND t.active=1 AND m.account=?',
+      teamId,owner,account);
+  }
+  function resolveTeamRoom(account,ownerAccount,expectedTeamId,scene='tang'){actor(account);if(expectedTeamId!==undefined)positiveId(expectedTeamId);const owner=requireAccount(ownerAccount),team=one('SELECT * FROM teams WHERE owner=? AND active=1',owner);if(!team||(expectedTeamId!==undefined&&team.id!==expectedTeamId))fail(403,'TEAM_ROOM_UNAVAILABLE','这个堂驻地已经关闭，请重新选择');
+    if(scene==='hmos'&&!canEnterTeamDen(account,owner,team.id))fail(403,'TEAM_DEN_MEMBER','请从本堂驻地进入，只有本堂成员能进堂巨蚊洞。');
+    return {ownerAccount:owner,owner:identity(actor(owner)),teamId:team.id,teamName:team.name,scene:'tang',roomKey:'team:'+team.id,canVisit:true};}
   function getTeamRoom(account,options={}){
-    fields(options,['owner','teamId']);const profile=actor(account),owner=options.owner===undefined?(profile.scene==='tang'?profile.visitOwner:undefined):options.owner;
+    fields(options,['owner','teamId']);const profile=actor(account),owner=options.owner===undefined?(['tang','hmos'].includes(profile.scene)?profile.visitOwner:undefined):options.owner;
     if(typeof owner!=='string'||!owner)fail(400,'TEAM_ROOM_REQUIRED','请先选择要进入的堂驻地');
-    const expected=options.teamId??(options.owner===undefined&&Number.isSafeInteger(profile.visitTeamId)?profile.visitTeamId:undefined),room=resolveTeamRoom(account,owner,expected);
+    const expected=options.teamId??(options.owner===undefined&&Number.isSafeInteger(profile.visitTeamId)?profile.visitTeamId:undefined),room=resolveTeamRoom(account,owner,expected,profile.scene==='hmos'&&profile.visitOwner===owner&&profile.visitTeamId===expected?'hmos':'tang');
     return {room:{scene:'tang',owner:room.ownerAccount,teamId:room.teamId,roomKey:room.roomKey,name:room.teamName},serverTime:now()};
   }
   function syncProfile(account,updated){growth?.onTeamMembershipChanged(account);const profile=updated||actor(account);profile.team=mine(account);persist(profile);return profile;}
@@ -96,5 +104,5 @@ export function createTeamStore({db,one,run,transaction,now=Date.now,requireProf
   }
   growth=createTeamGrowthStore({db,one,run,transaction,now,requireProfile,persist,getMembership:membership,getTeamRow:find,getPresence,getLiveActor});
   const currentCatalog=()=>{const c=teamCatalog();return {...c,growthRules:TEAM_GROWTH_RULES,rules:{...c.rules,reconstructed:c.rules.reconstructed.map(line=>line.includes('堂主可修改公告')?line.replace('堂主可修改公告、移除成员','堂主可任免官职和移除成员，堂主及授权副堂主可审批申请、修改公告'):line)},ruleNotice:c.ruleNotice+' 堂成长、官职及盒币俸禄现采用local-team-growth-v1本地重建规则；原服务端升级价格、俸禄道具和战斗表未取得，完整差异见growthRules。'};};
-  return {...growth,teamCatalog:currentCatalog,getTeams,getTeam,teamAction,resolveTeamRoom,getTeamRoom};
+  return {...growth,teamCatalog:currentCatalog,getTeams,getTeam,teamAction,resolveTeamRoom,getTeamRoom,canEnterTeamDen};
 }

@@ -24,7 +24,7 @@ export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visit
   function inspect(c,instanceId,mode){
     const profile=store.getProfile(c.account);
     if(!profile||profile.account!==c.account||profile.server!==c.server||profile.scene!==c.scene||
-        (c.owner&&(profile.visitOwner||c.account)!==c.owner)||(c.scene==='tang'&&profile.visitTeamId!==c.teamId))return null;
+        (c.owner&&(profile.visitOwner||c.account)!==c.owner)||(['tang','hmos'].includes(c.scene)&&profile.visitTeamId!==c.teamId))return null;
     const pet=followingSpirit(profile);
     if(!pet||pet.instanceId!==instanceId||!store.spiritAvailable(c.account,instanceId))return null;
     const {id,name,level,evolutionStage,hp,mp,maxHp,maxMp,attack,defense,speed}=pet;
