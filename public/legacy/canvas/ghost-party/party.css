@@ -1,0 +1,32 @@
+body{--ink:#4b254e;--line:#622c69;--shadow:#351638;--head:#ffe991;background:radial-gradient(ellipse,#3320424a,#0f0a259e)}
+main{width:890px;height:558px;border-color:#301535;padding:10px 20px;background:radial-gradient(circle at 22% 10%,#784586,transparent 40%),linear-gradient(#562c64,#391d50);box-shadow:0 0 0 4px #fba837,0 6px 0 6px #371645,0 15px 26px #18122365,inset 0 0 0 3px #96558c;grid-template-rows:55px minmax(0,1fr) 40px 50px 25px}
+h1{font-size:31px;letter-spacing:5px;text-shadow:0 3px #ab4320,0 4px #391335;line-height:50px}
+h1::before,h1::after{content:"✦";font-size:21px;padding:0 19px;color:#ffad42;vertical-align:3px}
+#hint,#rules{color:#fff1bc}
+#hint.error{color:#ffb8a9}
+#rules{font-size:13px}
+#list{display:grid;grid-template-columns:315px 1fr;gap:12px;align-items:center}
+.check{width:94%;justify-self:center}
+article{background:linear-gradient(#fff6d6,#ffdd9b);border:3px solid #eb9251;border-radius:22px;height:100%;padding:8px 12px;text-align:center;box-shadow:inset 0 0 0 3px #fff4c0}
+h2{font-size:21px;margin:3px 0 0;line-height:33px}
+small{display:block;font-size:14px}
+article p{font-size:15px;margin:3px 0 7px}
+.crop,.lamps,.prize{display:grid;align-items:center;background:#fffaf0;border:2px solid #efb871;border-radius:16px}
+.crop{grid-template-columns:62px 1fr 88px;gap:7px;height:68px;margin:0 0 7px;padding:0 11px 2px 5px;text-align:left}
+.crop .icon{height:62px;background:url("../../life/extended-crops.png");background-size:800% 600%}
+.crop .crop-22000002{background-image:url("../../life/crops.png");background-size:400% 300%;background-position:0 100%}
+.crop .crop-22000003{background-position:28.5714% 0}
+.crop .crop-22000023{background-position:71.4286% 40%}
+#list button:not(.check button){font-size:15px;padding:3px 9px;min-width:0;height:34px}
+#list button:disabled{color:#63473d;opacity:1;box-shadow:none;border-color:#c2b3a8;background:#efe6d9}
+.rewards h2{display:flex;align-items:center;justify-content:space-between;padding:0 6px 8px}
+.rewards h2 span{display:block;font-size:15px;line-height:27px;border-radius:14px;color:#fff6c0;background:#6b3470;padding:1px 14px}
+.gear{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.prize{height:156px;justify-items:center;padding:3px 0 10px}
+.prize img{width:64px;height:64px}
+.prize b{font-size:15px}
+.lamps{height:88px;grid-template-columns:1fr 89px 110px;gap:6px;padding:3px 11px 5px 5px}
+.lamps img{width:62px;vertical-align:middle}
+.lamps .hat{width:86px}
+.dark{filter:grayscale(1);opacity:.42}
+.lit{filter:drop-shadow(0 0 4px #fb0)}

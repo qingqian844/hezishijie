@@ -591,3 +591,15 @@ test('小红旗用旗杆底座贴合八个方向的盒盖，不用旗面中心�
     assert.equal(flag.src,'canvas/medals/10035.svg');
   }
 });
+
+test('幽灵派对女巫帽正背分开、转身镜像，八向宽檐压住盒盖而不隐藏盒子',()=>{
+  const {api}=setup({caps:[['10267','女巫帽',0,'Infinity','festival-v1']]});
+  for(let i=0;i<8;i++){
+    const hat=api.describeHat('10267',i),lid=api.describeHat('10353',i);
+    const [x,y]=lid.headAnchor.target;
+    assert.equal(hat.attachmentRole,'head');assert.equal(hat.showBody,true);assert.equal(hat.showFoot,true);
+    assert.ok(Math.abs(hat.left+hat.width/2-x)<.01);
+    assert.ok(Math.abs(hat.top+hat.height-y-10)<.01);
+    assert.equal(hat.src,'canvas/ghost-party/witch-'+Math.min(i,8-i)+'.svg');assert.equal(hat.mirror,i>4);
+  }
+});

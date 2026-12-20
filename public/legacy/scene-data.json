@@ -877,6 +877,11 @@
         "id": "mirrorEastIn",
         "type": 1,
         "label": "进入反转城东"
+      },
+      {
+        "id": "ghostEast",
+        "type": 0,
+        "label": "幽灵派对"
       }
     ],
     "doors": [
@@ -1726,6 +1731,11 @@
         "id": "kitchenCook",
         "type": 0,
         "label": "食品加工机"
+      },
+      {
+        "id": "ghostCottage",
+        "type": 0,
+        "label": "幽灵派对"
       }
     ],
     "doors": [

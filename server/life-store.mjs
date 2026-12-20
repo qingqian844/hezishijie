@@ -216,6 +216,23 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
   // Private bridge for the garage. A quote never creates a farm, advances a
   // crop or marks any tasks. The garage already owns the write transaction.
   const scoopId='22000049',scoopSeed=seedById(scoopId);
+  // Spend only already harvested produce. Do not run growth or normalize
+  // legacy plot/seed records as a side effect of opening the party.
+  function partyProduce(account,ids,spend=0){
+    if(!Number.isSafeInteger(spend)||spend<0||(spend&&ids.length!==1))throw TypeError('Invalid harvest quantity');
+    const saved=one('SELECT data FROM farms WHERE account=?',account);
+    const farm=saved?JSON.parse(saved.data):null;
+    return Object.fromEntries(ids.map(id=>{
+      const count=farm?.produce?.[id]??0;
+      const valid=Number.isSafeInteger(count)&&count>=0&&count<=RULES.maxCropInventory;
+      if(spend){
+        if(!valid||count<spend)fail(409,'GHOST_PARTY_SHORT','仓库里的收成不够，请先在自己的农场收获。');
+        farm.produce[id]=count-spend;
+        saveFarm(account,farm,now());
+      }
+      return [id,valid?count-spend:null];
+    }));
+  }
   function iceCreamStock(account,spend=0){
     if(!Number.isSafeInteger(spend)||spend<0)throw TypeError('Invalid scoop quantity');
     const saved=one('SELECT data FROM farms WHERE account=?',account);
@@ -579,5 +596,5 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
     if(typeof id!=='string'||id.length>80)fail(400,'INVALID_GIFT','请选择有效的礼物');
     return transaction(()=>{requireProfile(account);const row=one('SELECT * FROM home_gifts WHERE id=? AND recipient=?',id,account);if(!row)fail(404,'GIFT_NOT_FOUND','礼物不存在');if(row.read_at===null)run('UPDATE home_gifts SET read_at=? WHERE id=? AND recipient=? AND read_at IS NULL',now(),id,account);return {gift:giftView(one('SELECT * FROM home_gifts WHERE id=?',id)),serverTime:now()};});
   }
-  return {iceCreamStock,grantSignInSeeds,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  return {iceCreamStock,partyProduce,grantSignInSeeds,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

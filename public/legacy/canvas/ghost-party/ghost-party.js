@@ -1,0 +1,56 @@
+(function(root){
+  'use strict';
+  const recipes=['22000002','22000003','22000023'],relics=['61020004','61020008','61020032','61020031'];
+  const whole=x=>Number.isSafeInteger(x)&&x>=0;
+  function verify({party:v,profile:p,receipt:r,replayed},body,same){
+    if(!same(v)||!['4','nongshe'].includes(v.scene)||!whole(v.days)||v.days>4||!whole(v.tickets)||v.tickets>v.days||
+      ![v.enrolled,v.today,v.done,v.hasHat].every(x=>typeof x==='boolean')||!/^[a-f0-9]{32}$/.test(v.ticket)||
+      v.recipes?.length!==3||!v.recipes.every((item,i)=>item.id===recipes[i]&&whole(item.count)&&item.count>0&&(item.stock===null||whole(item.stock)))||
+      v.gear?.length!==4||!v.gear.every((item,i)=>item.id===relics[i]&&typeof item.owned==='boolean'&&whole(item.levelReq)))return false;
+    if(!body)return !r;
+    if(typeof replayed!=='boolean'||r?.ticket!==body.ticket||v.ticket===body.ticket||r.id!==body.id)return false;
+    if(body.action==='give')return v.days>0&&v.recipes.some(item=>item.id===r.id&&item.count===r.count&&item.name===r.name);
+    if(body.action==='exchange')return v.gear.some(item=>item.id===r.id&&item.name===r.name&&item.owned);
+    return body.action==='hat'&&v.hasHat&&r.id==='10267'&&p.inventory.caps.some(row=>row[0]===r.id);
+  }
+  function draw({source:{party:v,receipt:r},list,nav,note,el,button,go,check,refresh}){
+    const image=(src,cls,alt='')=>{const img=el('img',null,cls);img.src=src;img.alt=alt;return img;};
+    const {ticket,today,days,tickets,hasHat,done,enrolled}=v;
+    const farm=el('article',null,'farm'),rewards=el('article',null,'rewards');
+    farm.append(el('h2','食神奶奶的食材篮'),el('p',done?'奖励所需食材已集齐':today?'今天已贡献，明天再来吧！':'每日选一份收成，得一张兑换券'));
+    for(const item of v.recipes){
+      const {id,stock,count,name}=item,short=stock===null||stock<count;
+      const row=el('div',null,'crop'),text=el('div');
+      text.append(el('b',name+' × '+count),el('small','仓库：'+(stock??'待核对')));
+      row.append(el('span',null,'icon crop-'+id),text);
+      button(row,done?'已集齐':today?'已贡献':short?'不足':'交'+name,()=>check(
+        '从农场仓库交出 '+count+' 个'+name+'，换一张兑换券吗？',
+        {action:'give',id,ticket},'每天只能选一种。只扣仓库收成，不会扣种子。'),'',done||today||short);
+      farm.append(row);
+    }
+    farm.append(el('small','把成熟的作物收进自己的仓库再来哦。'));
+    const title=el('h2','隐卫装备'),items=el('div',null,'gear');
+    title.append(el('span','兑换券 × '+tickets));
+    for(const gear of v.gear){
+      const {id,name,type,levelReq,owned}=gear;
+      const cell=el('div',null,'prize');
+      cell.append(image('../yinwei/assets/relics/'+id+'.svg'),el('b',name),el('small',(type==='auxiliary'?'辅助':'法宝')+' · Lv.'+levelReq));
+      const take=button(cell,owned?'已拥有':'兑一件',()=>check(
+        '使用一张兑换券换取「'+name+'」吗？',
+        {action:'exchange',id,ticket},'放进隐卫装备栏，不自动装备。兑换不会熄灭南瓜灯。'),'',owned||!tickets||!enrolled);
+      take.setAttribute('aria-label',(owned?'已拥有':'兑换')+name);items.append(cell);
+    }
+    rewards.append(title,items,el('p',enrolled?'一张券任选一件，不会自动穿戴。':'先到密道登记隐卫才能换装备，兑换券会保留。'));
+    const row=el('div',null,'lamps'),lights=el('div');
+    for(let i=0;i<3;i++)lights.append(image('lamp.svg',days>i?'lit':'dark','第'+(i+1)+'盏'+(days>i?'已点亮':'未点亮')));
+    lights.append(el('small','任选三天点灯 · '+Math.min(days,3)+'/3'));
+    row.append(lights,image('witch-0.svg','hat'));
+    button(row,hasHat?'已领女巫帽':'领女巫帽',()=>check('三盏南瓜灯都亮啦！要把女巫帽放进背包吗？',
+      {action:'hat',id:'10267',ticket},'不消耗兑换券。可在公民背包里佩戴。'),'accept',hasHat||days<3);
+    rewards.append(row);list.append(farm,rewards);
+    note(r?r.action==='give'?'已交 '+r.count+' 个'+r.name+'，获得一张兑换券。':r.action==='hat'?'女巫帽已放进公民背包！':'已兑换「'+r.name+'」，去隐卫装备里看看吧。':
+      days>=3&&!hasHat?'三盏南瓜灯已点亮，可以领取女巫帽啦！':done?'不用再交食材啦。':today?'今天来过啦！换装备不影响点灯进度。':'欢迎帮食神奶奶准备派对！连续或隔天参加都可以。');
+    button(nav,'刷新',refresh,'quiet');button(nav,'回到'+(v.scene==='4'?'城东':'农舍'),()=>go());
+  }
+  root.BoxCounter({path:'/api/ghost-party',draw,verify,watch:p=>p.inventory.caps,changes:(_,body)=>body.action==='hat'});
+})(window);

@@ -86,6 +86,19 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   const members=to>from?onLevelEarned(account,from,to):[];
   return members.length?{notifyOathMembers:members}:{};
  }
+ function grantPartyRelic(account,itemId){
+  const state=read(account);
+  if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先到密道登记成为隐卫，再回来选装备。');
+  idle(account);
+  const bag=items(account);
+  deriveKuntaCombat(state,bag);
+  if(bag.some(r=>r.item_id===itemId))fail(409,'KUNTA_RELIC_OWNED','已经拥有这件装备。');
+  if(state.revision>=Number.MAX_SAFE_INTEGER)fail(409,'KUNTA_STATE_INVALID','隐卫资料需要核对。');
+  const made=grant(account,state,itemId,'ghost-party:'+itemId);
+  if(!event(account,'ghost-party',itemId,{itemId,instanceId:made.instanceId}))fail(409,'GHOST_PARTY_OWNED','已经兑换过这件装备。');
+  state.revision++;write(account,state);
+  return {revision:state.revision};
+ }
  function creditOathExperience(account,giftId,amount){
   const state=read(account);
   if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先到密道登记成为隐卫，再回牧场领奖');
@@ -583,5 +596,5 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  function recordRingTitle(account,at){
    event(account,'leitai','first',{kind:'ringTitle',titleWon:true},at);
  }
- return {recordRingTitle,getSaga,sagaDuel:saga.duel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {recordRingTitle,grantPartyRelic,getSaga,sagaDuel:saga.duel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

@@ -1228,3 +1228,15 @@
 @keyframes aid-waves{0%,100%{transform:rotate(3deg) scale(.98)}50%{transform:rotate(-6deg) scale(1.04)}}
 @keyframes aid-mail{from{transform:translate(-48px,-140px) rotate(28deg)}55%{transform:translate(16px,-24px) rotate(-16deg)}to{transform:none}}
 @keyframes aid-wait{0%,100%{transform:none}50%{transform:translateY(-5px) rotate(-4deg)}}
+
+#mapContainer>:is(#ghostEast,#ghostCottage){
+  position:absolute;z-index:185;width:84px;height:77px;cursor:pointer;border:0;
+  font:bold 14px/20px "Microsoft YaHei",sans-serif;color:#fff6b9;text-shadow:0 1px #451526;
+  box-sizing:border-box;padding:55px 0 0;text-align:center;border-radius:18px;
+  background:transparent url("../canvas/ghost-party/lamp.svg") center top/68px 57px no-repeat;
+  filter:drop-shadow(0 2px 1px #310d2c80);
+}
+#mapContainer>:is(#ghostEast,#ghostCottage)::before{content:"";position:absolute;inset:53px 2px 0;background:#522960;border:2px solid #ffbc41;border-radius:12px;z-index:-1}
+#ghostEast{left:330px;top:439px}
+#ghostCottage{left:698px;top:157px}
+#mapContainer>:is(#ghostEast,#ghostCottage):is(:hover,:focus-visible){outline:2px solid #fff5b4;filter:brightness(1.14)}
