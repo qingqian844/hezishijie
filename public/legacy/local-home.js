@@ -1038,10 +1038,11 @@
     }).catch(error=>{modelError=error.message||'暂时无法打开样板房';}).finally(()=>{
       loadingModels=null;
       if(panel&&ownedByMe()&&['models','materials'].includes(warehouseTab))renderWarehouse();
+      else if(albumKind==='sets'&&$('#homeAlbum')&&ownedByMe())drawAlbum();
     });
   }
   function resetTour(){
-    roomPreview=null;shopReturn=null;readySlots=null;previewSlot=0;recipeTarget=null;
+    fromSetGrid=false;roomPreview=null;shopReturn=null;readySlots=null;previewSlot=0;recipeTarget=null;
     $('#homeTour')?.remove();
     if(panel)panel.inert=false;
   }
@@ -1170,7 +1171,7 @@
   }
   function modelShop(item){
     if(busy||!roomPreview||!ownedByMe())return;
-    const memory={room:roomPreview,slot:previewSlot,page:warehousePage,filter:warehouseFilter};
+    const memory={room:roomPreview,slot:previewSlot,page:warehousePage,filter:warehouseFilter,fromSetGrid};
     resetTour();shopReturn=memory;
     warehouseTab='shop';notice='';selectShopPage(item);renderWarehouse();
     panel.querySelector('[data-item-id="'+item.id+'"]')?.focus({preventScroll:true});
@@ -1178,7 +1179,7 @@
   }
   function returnToModel(){
     if(!shopReturn||busy||!ownedByMe())return;
-    const {room,slot,page,filter}=shopReturn;
+    const {room,slot,page,filter}=shopReturn;fromSetGrid=shopReturn.fromSetGrid;
     shopReturn=null;warehouseTab='models';warehouseFilter=filter;warehousePage=page;
     openRoomPreview(room,slot);
   }
@@ -1189,7 +1190,14 @@
     $('#homeTour')?.focus({preventScroll:true});
   }
   function hideRoomPreview(){
-    const id=roomPreview?.id;resetTour();notice='';renderWarehouse();
+    if(!roomPreview||busy||!ownedByMe())return;
+    const id=roomPreview.id;
+    if(fromSetGrid){
+      close();drawAlbum();
+      $('#homeAlbum')?.querySelector('[data-model-id="'+id+'"]')?.focus({preventScroll:true});
+      return;
+    }
+    resetTour();notice='';renderWarehouse();
     panel?.querySelector('[data-model-id="'+id+'"]')?.focus({preventScroll:true});
   }
   function modelObject(room,piece){
@@ -1355,7 +1363,7 @@
     const bar=make('div','home-tour-bar');
     const title=make('div','home-tour-title');
     title.append(make('strong','',room.name),make('span','',room.video?'实景布置 · '+room.category:room.category+' · '+roomMark(room)));
-    const close=pageControl('home-close','返回样板房列表',hideRoomPreview);
+    const close=pageControl('home-close',fromSetGrid?'返回小家图鉴':'返回样板房列表',hideRoomPreview);
     bar.append(title,close);
     const strip=make('div','home-tour-strip');
     for(const [i,piece] of room.pieces.entries()){
@@ -1835,7 +1843,7 @@
     announce('家具摆好了，拖动它可以调整位置。');
     return !!added;
   }
-  let albumPage=0,albumKind='all',albumVersion=0;
+  let albumPage=0,albumKind='all',albumVersion=0,setFilter='全部',fromSetGrid=false;
   async function showAlbum(){
     if(!isInside()||!canOpenWarehouse())return;
     dismissNotice();
@@ -1843,8 +1851,66 @@
     try{
       await refresh();
       if(token!==albumVersion||sceneVersion!==version||!ownedByMe()||layer)return;
-      albumKind='all';albumPage=0;drawAlbum();
+      albumKind='all';albumPage=0;setFilter='全部';drawAlbum();
     }catch(error){if(token===albumVersion&&sceneVersion===version)announce(error.message,true);}
+  }
+  // The archive lists the play sets under 休闲. Keep their original ids,
+  // materials and use limits; 娱乐室 is the label shown in the room map.
+  function drawSetGrid(view,book){
+    const current=()=>view===$('#homeAlbum')&&albumKind==='sets'&&isInside()&&ownedByMe()&&!busy;
+    if(!modelCatalog){
+      ensureModels();
+      const message=make('div','home-set-empty',modelError||'正在载入样板房……');
+      if(modelError)message.append(control('home-album-step','重试',()=>{
+        if(current()){modelError='';drawAlbum();}
+      }));
+      book.append(message);return;
+    }
+    const category=name=>name==='休闲'?'娱乐室':name;
+    const filters=make('div','home-set-filters');
+    for(const id of ['全部','实景',...modelCatalog.categories]){
+      const tab=control('home-album-tab',id==='全部'?'全部房间':category(id),()=>{
+        if(current()){setFilter=id;albumPage=0;drawAlbum();}
+      });
+      tab.setAttribute('aria-pressed',String(setFilter===id));filters.append(tab);
+    }
+    const list=modelCatalog.rooms.filter(room=>setFilter==='全部'||(setFilter==='实景'?room.video:room.category===setFilter));
+    const explored=new Set(home.workshop?.explored||[]),pages=Math.max(1,Math.ceil(list.length/6));
+    albumPage=Math.min(albumPage,pages-1);
+    book.querySelector('.home-album-count').textContent='共 '+list.length+' 间样板房';
+    const grid=make('div','home-set-grid');
+    for(const room of list.slice(albumPage*6,albumPage*6+6)){
+      const card=pageControl('home-set-card','参观'+room.name,()=>{
+        if(!current())return;
+        view.remove();resetTour();clearSelection();folded=false;
+        warehouseTab='models';warehouseFilter='all';
+        warehousePage=Math.floor(modelCatalog.rooms.indexOf(room)/4);
+        mountWarehouse();
+        fromSetGrid=true;
+        const first=room.video?0:room.pieces.findIndex(piece=>!collected(piece));
+        openRoomPreview(room,Math.max(0,first));
+      });
+      card.dataset.modelId=room.id;
+      const frame=make('span','home-model-window');frame.setAttribute('aria-hidden','true');
+      frame.append(roomStage(room,false));
+      const found=room.pieces.filter(piece=>explored.has(piece.id)).length;
+      const info=room.video?roomMark(room):'已探索 '+found+'/'+room.pieces.length;
+      const caption=make('span','home-set-label');
+      caption.append(make('strong','',room.name),make('span','',info));
+      card.append(frame,caption);grid.append(card);
+    }
+    book.append(filters,grid);
+    appendAlbumPages(book,pages);
+  }
+  function appendAlbumPages(book,pages){
+    const pager=make('div','home-album-pages');
+    const step=(delta,caption)=>control('home-album-step',caption,()=>{
+      if(busy||!ownedByMe()||!$('#homeAlbum')?.contains(book))return;
+      albumPage+=delta;drawAlbum();
+    });
+    const prev=step(-1,'上一页'),next=step(1,'下一页');
+    prev.disabled=!albumPage;next.disabled=albumPage>=pages-1;
+    pager.append(prev,make('span','',albumPage+1+' / '+pages),next);book.append(pager);
   }
   function drawAlbum(){
     $('#homeAlbum')?.remove();
@@ -1859,9 +1925,19 @@
     book.append(make('h2','home-album-title','小家图鉴'),make('p','home-album-count','当前拥有 '+available+' / '+items.length+' 种'),
       pageControl('home-close','关闭图鉴',()=>{view.remove();$('#homeRoomTools')?.querySelector('.home-tool-album')?.focus({preventScroll:true});}));
     const tabs=make('div','home-album-tabs');
-    for(const [key,label] of [['all','全部'],['mine','已拥有'],['unowned','未拥有']]){
-      const tab=control('home-album-tab',label,()=>{albumKind=key;albumPage=0;drawAlbum();});
+    const groups=[['all','全部'],['mine','已拥有'],['unowned','未拥有']];
+    if(hasModels)groups.push(['sets','样板房']);
+    for(const [key,label] of groups){
+      const tab=control('home-album-tab',label,()=>{
+        if(view!==$('#homeAlbum')||!ownedByMe()||busy)return;
+        albumKind=key;albumPage=0;drawAlbum();
+      });
       tab.setAttribute('aria-pressed',String(albumKind===key));tabs.append(tab);
+    }
+    book.append(tabs);view.append(book);
+    if(albumKind==='sets'){
+      book.querySelector('.home-album-count').textContent='参观整套布置';
+      drawSetGrid(view,book);$('#mapContainer')?.append(view);view.focus({preventScroll:true});return;
     }
     const grid=make('div','home-album-items'),pages=Math.max(1,Math.ceil(list.length/12));
     albumPage=Math.min(pages-1,Math.max(0,albumPage));
@@ -1883,12 +1959,8 @@
       grid.append(card);
     }
     if(!list.length)grid.append(make('p','home-album-empty',albumKind==='mine'?'还没有收藏，去家居店逛逛吧。':'本页的家具都已集齐！'));
-    const pager=make('div','home-album-pages');
-    const prev=control('home-album-step','上一页',()=>{albumPage--;drawAlbum();});
-    const next=control('home-album-step','下一页',()=>{albumPage++;drawAlbum();});
-    prev.disabled=!albumPage;next.disabled=albumPage>=pages-1;
-    pager.append(prev,make('span','',albumPage+1+' / '+pages),next);
-    book.append(tabs,grid,pager);view.append(book);$('#mapContainer')?.append(view);view.focus({preventScroll:true});
+    book.append(grid);appendAlbumPages(book,pages);
+    $('#mapContainer')?.append(view);view.focus({preventScroll:true});
   }
   let refreshRoomTimer=0;
   function clearRoom(){

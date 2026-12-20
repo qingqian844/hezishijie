@@ -545,3 +545,16 @@ body.home-room #homeRoomTools{gap:2px;top:74px}
 .home-floor button:disabled{cursor:default}
 .home-floor-result{height:23px;margin:15px 0 6px;color:#535f10;font-size:14px}
 .home-floor-side .home-album-step{border-color:#357e9f;background:linear-gradient(#c4f5ff,#76cee9);color:#195169;box-shadow:0 2px #397d9a}
+
+.home-set-empty{position:absolute;inset:100px 40px 60px;display:flex;gap:20px;align-items:center;justify-content:center}
+.home-set-filters{display:flex;justify-content:center;gap:7px;position:absolute;left:0;right:0;top:61px}
+.home-set-filters button{padding:4px 12px}
+.home-set-grid{display:grid;grid-template-columns:repeat(3,242px);position:absolute;left:35px;right:35px;top:107px;justify-content:space-between;row-gap:13px}
+.home-set-card{display:block;border:2px solid #9a4922;border-radius:12px;overflow:hidden;padding:0;background:#ffcf78;box-shadow:0 3px #b16e38}
+.home-set-card .home-model-window{height:132px;background:#985430}
+.home-set-card .home-tour-stage{transform:translateY(-12px) scale(.233)}
+.home-set-card:hover{border-color:#1d7b98;box-shadow:0 3px #296882,0 0 0 3px #a2eaff}
+.home-set-label{display:flex;justify-content:space-between;align-items:center;padding:0 11px;height:26px;background:linear-gradient(#fff9bf,#ffd274)}
+.home-set-label span{font:13px "Microsoft YaHei",sans-serif;color:#713f18}
+#homeAlbum .home-album-count{left:230px}
+#homeAlbum .home-album-tabs{right:54px}

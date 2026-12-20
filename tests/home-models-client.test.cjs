@@ -352,3 +352,65 @@ test('workshop: following missing materials in another model can go back to the 
   await e.open('materials');press(e,'去打造');
   assert.deepEqual(books.at(-1),{furniture:true});assert.equal(e.api.visible,false);
 });
+
+async function album(e){
+  e.api.close();e.get('.home-tool-album').click();
+  e.ack(e.requests.at(-1),{home:e.state});await settle();
+  const pick=name=>{
+    const el=button(e,name,'#homeAlbum');assert.ok(el,name);assert.ok(!el.disabled,name);el.click();
+  };
+  pick('样板房');return pick;
+}
+test('图鉴看全套：30 间均可达，按娱乐室/卫生间筛选，互动、返回保留进度，物品图鉴不混入套间',async()=>{
+  const e=await open('warehouse'),pick=await album(e);
+  const req=e.requests.at(-1);assert.equal(req.url,'/api/home/models');
+  assert.match(e.get('#homeAlbum').textContent,/载入/);
+  e.ack(req,e.catalog);await settle();
+  const visible=()=>e.get('#homeAlbum').querySelectorAll('.home-set-card');
+  const n=e.requests.length,seen=[];
+  for(let i=0;i<5;i++){
+    const rows=visible();assert.equal(rows.length,6);
+    seen.push(...rows.map(c=>c.dataset.modelId));
+    if(i<4)pick('下一页');
+  }
+  assert.deepEqual(seen,e.catalog.rooms.map(r=>r.id));
+  pick('娱乐室');assert.deepEqual(visible().map(c=>c.dataset.modelId),['32000007','32000018']);
+  pick('卫生间');assert.equal(visible().length,4);pick('参观草莓浴室');
+  assert.equal(e.get('#homeAlbum'),null);assert.equal(e.get('.home-tour-name').textContent,'草莓毛巾架');
+  assert.equal(e.requests.length,n);
+  press(e,'互动找材料');assert.equal(body(e).pieceId,'30010084');
+  const workshop={...e.state.workshop,collected:{30010084:'31000006'},explored:['30010084'],quantities:{31000006:1}};
+  e.ack(e.requests.at(-1),{home:{...e.state,workshop},materialId:'31000006',message:'小木刷 × 1'});await settle();
+  press(e,'返回小家图鉴');assert.equal(e.get('#homeTour'),null);assert.equal(e.get('#homeLayer'),null);
+  assert.equal(visible().length,4);
+  assert.match(visible()[0].textContent,/已探索 1\/5/);
+  assert.equal(e.context.document.activeElement,visible()[0]);
+  pick('参观草莓浴室');assert.equal(e.get('.home-tour-name').textContent,'草莓立地柜');
+  e.key(e.get('#homeTour'),'Escape');
+  assert.equal(visible().length,4);pick('未拥有');
+  assert.ok(e.get('.home-album-items'));assert.equal(e.get('.home-set-card'),null);
+  assert.equal(e.requests.length,n+1);
+});
+
+test('样板房图鉴：目录失败可重试，离开、切页或换主人不能被迟到回执重新打开',async()=>{
+  const e=await open('warehouse'),pick=await album(e);
+  e.requests.at(-1).reject(Error('目录加载失败'));await settle();
+  assert.match(e.get('#homeAlbum').textContent,/目录加载失败/);
+  pick('重试');const pending=e.requests.at(-1);pick('已拥有');
+  e.ack(pending,e.catalog);await settle();
+  assert.ok(e.get('.home-album-items'));assert.equal(e.get('.home-set-card'),null);
+  pick('样板房');const old=e.get('.home-set-card');
+  pick('下一页');old.click();assert.equal(e.get('#homeTour'),null);
+  const stale=e.get('.home-set-card');e.api.setOwner('9000000');stale.click();
+  assert.equal(e.get('#homeAlbum'),null);assert.equal(e.get('#homeTour'),null);
+  const b=await open('warehouse');await album(b);const req=b.requests.at(-1);
+  b.api.close();b.ack(req,b.catalog);await settle();assert.equal(b.api.visible,false);
+});
+
+test('图鉴的实景布置进店、返回同一件后还可以回到实景分类；不影响仓库原来的返回',async()=>{
+  const e=await open(),pick=await album(e);pick('实景');pick('参观琴键书房');
+  press(e,'在家居店查看');press(e,'返回样板房');press(e,'返回小家图鉴');
+  assert.equal(e.get('#homeAlbum').querySelectorAll('.home-set-card').length,3);
+  e.api.close();await e.open('models');press(e,'参观音乐客厅');press(e,'返回样板房列表');
+  assert.ok(e.get('.home-model-grid'));assert.equal(e.get('#homeAlbum'),null);
+});
