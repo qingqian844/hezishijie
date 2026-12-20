@@ -1279,3 +1279,9 @@ test('急速前进 · 领奖台限本人当前卡与本人房间，普通小游�
     send('home',{account:'wrong'});send('home');assert.deepEqual(rooms,from===prize?['mushroom1']:[]);
   }
 });
+
+test('顶栏 · 每日探险只带到当前会话的六站礼包手册，不自动领取',async()=>{
+ const {e,open,click,confirm}=toolbarGame('coffee2');
+ open('tbTower');click('每日隐卫探险');
+ await confirm('coffee2','trail-gift/index.html?v=video-261');assert.equal(e.requests.length,1);
+});

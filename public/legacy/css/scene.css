@@ -1240,3 +1240,9 @@
 #ghostEast{left:330px;top:439px}
 #ghostCottage{left:698px;top:157px}
 #mapContainer>:is(#ghostEast,#ghostCottage):is(:hover,:focus-visible){outline:2px solid #fff5b4;filter:brightness(1.14)}
+
+#mapContainer>#trailGift{position:absolute;z-index:185;left:853px;top:267px;width:87px;height:78px;padding:54px 0 0;box-sizing:border-box;
+  border:0;border-radius:18px;cursor:pointer;background:transparent url("../UI/gui/gift.png") top center/55px 55px no-repeat;
+  text-align:center;font:bold 15px/21px "Microsoft YaHei",sans-serif;color:#fff9c4;text-shadow:0 1px #19252d;filter:drop-shadow(0 2px 1px #110b2666)}
+#mapContainer>#trailGift::before{content:"";position:absolute;inset:52px 0 0;border-radius:14px;border:2px solid #ffd247;background:linear-gradient(#2994a8,#12476e);z-index:-1}
+#mapContainer>#trailGift:is(:hover,:focus-visible){filter:brightness(1.12);outline:2px solid #ffe5a7}

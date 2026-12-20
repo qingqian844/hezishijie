@@ -725,13 +725,31 @@
       if(current())modal('路上提示','场景位置还未确认，等连接恢复后请直接点击场景里的入口。');
     }finally{events.forEach(name=>window.removeEventListener(name,cancel,true));}
   }
+  // A travel command belongs to the player who opened that panel in this room.
+  function journeyActor(target,allowVisit=false){
+    const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
+    if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||!allowVisit&&(actor.owner||actor.teamId)||
+       !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
+       target?.account!==actor.account||target?.server!==actor.server||target?.scene!==scene)return null;
+    return actor;
+  }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='trail-gift'){
+      if(!journeyActor(target,true)||$('#game2 iframe')?.getAttribute('src')!==trailGiftUrl)return;
+      if(v!=='midao'&&!trailStops.includes(v))return;
+      closeFrame();stop();
+      const denied=mapPermission(v);
+      if(v==='jurassicForest'&&denied){
+        // A reminder can take us to the quay, never across the ocean.
+        return topTrip('matou',()=>modal('每日隐卫探险','先乘哒哒号到恐龙岛海滩，再点侏罗森林路牌。'));
+      }
+      if(denied)return guideTravel(v,denied);
+      return topTrip(v,v==='midao'?undefined:openTrailGift);
+    }
     if(rule==='sprint-prize'){
-      const actor=npcSyncIdentity(),room=window.BoxOnline?.room,source=$('#game2 iframe')?.getAttribute('src');
-      if(npcPageHidden||window.BoxScenes?.loading||actor.owner||actor.teamId||!window.BoxOnline?.ready||
-         room?.scene!==scene||room.server!==actor.server||actor.scene!==scene||target?.account!==actor.account||
-         target?.scene!==scene||target?.server!==actor.server)return;
+      if(!journeyActor(target))return;
+      const source=$('#game2 iframe')?.getAttribute('src');
       if(source===sprintUrl&&v==='podium'){
         closeFrame();stop();return openYinweiFrame(sprintPrizes,'急速前进领奖台',scene);
       }
@@ -757,20 +775,13 @@
       closeFrame();return travelTo('matou');
     }
     if(rule==='leitai'){
-      const current=npcSyncIdentity(),room=window.BoxOnline?.room;
       const src=$('#game2 iframe')?.getAttribute('src')||'';
-      if(v!=='wall'||npcPageHidden||window.BoxScenes?.loading||scene!=='leitai'||current.scene!==scene||
-        target?.account!==current.account||target.server!==current.server||target.scene!==scene||
-        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==current.server||
+      if(v!=='wall'||scene!=='leitai'||!journeyActor(target,true)||
         !/^canvas\/yinwei\/leitai\.html\?v=video-241#(?:all|battle|mystery|leaders|record|invite|help)$/.test(src))return;
       closeFrame();return openMedals('ring');
     }
     if(rule==='red-flag'){
-      const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
-      if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||actor.owner||actor.teamId||
-        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
-        target?.account!==actor.account||target.server!==actor.server||target.scene!==scene||
-        $('#game2 iframe')?.getAttribute('src')!==flagUrl)return;
+      if(!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==flagUrl)return;
       if(v==='wall'){closeFrame();return openMedals();}
       if(v==='station'||v==='mayor'){
         const to=v==='station'?'1':'townHall',denied=mapPermission(to);
@@ -781,10 +792,8 @@
       return gameTrip(v,target,false,'flag');
     }
     if(rule==='reporters'){
-      const actor=npcSyncIdentity(),room=window.BoxOnline?.room,from=$('#game2 iframe')?.getAttribute('src');
-      if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||actor.owner||actor.teamId||
-        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
-        target?.account!==actor.account||target.server!==actor.server||target.scene!==scene||
+      const actor=journeyActor(target),from=$('#game2 iframe')?.getAttribute('src');
+      if(!actor||
         !/^canvas\/reporters\/index\.html\?v=video-251#(?:book|mayor|stationMaster|pandaGod|kela|qiDada|album)$/.test(from))return;
       if(v==='letter'){closeFrame();return openMariana();}
       if(['camera','draft','shop'].includes(v)){
@@ -808,10 +817,8 @@
       return topTrip(area,()=>journeyDoor(area,place===area?v:place));
     }
     if(rule==='mariana'){
-      const actor=npcSyncIdentity(),room=window.BoxOnline?.room,from=$('#game2 iframe')?.getAttribute('src');
-      if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||actor.owner||actor.teamId||
-        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
-        target?.account!==actor.account||target.server!==actor.server||target.scene!==scene||
+      const from=$('#game2 iframe')?.getAttribute('src');
+      if(!journeyActor(target)||
         !/^canvas\/mariana\/index\.html\?v=video-251#(?:book|stationMaster|mayor|alarmPrint|bag)$/.test(from))return;
       if(v==='press'&&window.BoxAPI.getProfile()?.marianaAlert===3){closeFrame();return openReporters(scene==='townHall'?'mayor':'book');}
       const areas={stationMaster:['1'],alarmPrint:['8','ditch'],mayor:['4','townHall']};
@@ -826,10 +833,8 @@
       return travelTo(area);
     }
     if(rule==='blessings'){
-      const actor=npcSyncIdentity(),room=window.BoxOnline?.room,from=$('#game2 iframe')?.getAttribute('src');
-      if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||actor.owner||actor.teamId||
-        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
-        target?.account!==actor.account||target.server!==actor.server||target.scene!==scene||
+      const from=$('#game2 iframe')?.getAttribute('src');
+      if(!journeyActor(target)||
         !/^canvas\/blessings\/index\.html\?v=video-249#(?:book|yambean|xiaoma|lonelyGhost|mimi|zuozuo|bag)$/.test(from))return;
       const places={yambean:'square',xiaoma:'inn',lonelyGhost:'colaShip',mimi:'ballRoom',zuozuo:'ditch'};
       if(!Object.hasOwn(places,v))return;
@@ -843,10 +848,8 @@
       return travelTo(area);
     }
     if(rule==='water-mirror'){
-      const actor=npcSyncIdentity(),room=window.BoxOnline?.room,from=$('#game2 iframe')?.getAttribute('src');
-      if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||actor.owner||actor.teamId||
-        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
-        target?.account!==actor.account||target.server!==actor.server||target.scene!==scene||
+      const from=$('#game2 iframe')?.getAttribute('src');
+      if(!journeyActor(target)||
         !/^canvas\/water-mirror\/index\.html\?v=video-237#(?:book|xiaoma|zuozuo|pandaGod|mirrorStone)$/.test(from))return;
       // Guide the player through the existing doors, never jump into a
       // side room or bypass the shark-cap check and the arrival walk.
@@ -864,10 +867,8 @@
       return travelTo(area);
     }
     if(rule==='phantom'){
-      const from=$('#game2 iframe')?.getAttribute('src'),actor=npcSyncIdentity(),room=window.BoxOnline?.room;
-      if(npcPageHidden||window.BoxScenes?.loading||actor.scene!==scene||
-        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
-        target?.account!==actor.account||target.scene!==scene||target.server!==actor.server)return;
+      if(!journeyActor(target,true))return;
+      const from=$('#game2 iframe')?.getAttribute('src');
       if(scene==='lightyear'&&from==='canvas/lightyear/index.html?v=video-227#gate'&&v==='kiosk'){
         closeFrame();stop();return topTrip('bank',()=>window.onSceneHotspot('phantomKiosk'));
       }
@@ -1286,6 +1287,7 @@
       ['堂花名册','查找、加入或管理堂','UI/bb_button/kunta.png',()=>$('#tangBtn').click()],
       ['昆塔秘籍','复习六课，前往道场','UI/tower/book.svg',()=>openYinweiFrame(lessonPage,'昆塔秘籍')],
       ['使命之塔','前往选层大厅','UI/tower/bishop.svg',()=>topTrip('towerHall')],
+      ['每日隐卫探险','去六个探险点找今日礼包','UI/gui/gift.png',openTrailGift],
       ['大闹三国宝典','穿越图、体验任务、黄巾怪与华雄','UI/gui/scroll.png',()=>showTopShelf('saga')]
     ];
   }
@@ -1992,6 +1994,11 @@
     if(blocked)return modal('行动地图',blocked);
     stop();return openYinweiFrame('canvas/whisper/index.html?v=video-178','密语行动训练营',scene);
   }
+  const trailStops=['boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest','blackHole'];
+  const trailGiftUrl='canvas/trail-gift/index.html?v=video-261';
+  function openTrailGift(){
+    stop();return openYinweiFrame(trailGiftUrl,'每日隐卫探险之旅',scene);
+  }
   function openCandy(){
     stop();return openYinweiFrame('canvas/candy/index.html?v=video-260','万圣节糖果',scene);
   }
@@ -2134,6 +2141,7 @@
       if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
       if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级武器',scene);}
     }
+    if(id==='trailGift'&&trailStops.includes(scene))return openTrailGift();
     if(id==='ghostEast'&&scene==='4'||id==='ghostCottage'&&scene==='nongshe'){
       stop();return openYinweiFrame('canvas/ghost-party/index.html?v=video-260','幽灵派对',scene);
     }

@@ -2543,6 +2543,11 @@
         "id": "expedition9",
         "type": 0,
         "label": "进入发条星球"
+      },
+      {
+        "id": "trailGift",
+        "type": 0,
+        "label": "探险礼包"
       }
     ],
     "doors": [

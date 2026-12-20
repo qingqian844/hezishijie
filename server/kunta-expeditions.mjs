@@ -14,12 +14,13 @@ export const EXPEDITION_FIELDS=Object.freeze({
  leaveExpedition:['action','requestId','expeditionId']
 });
 const hats={deepSea:['鲨鱼帽','shark','10033'],blackHole:['太空头盔','space','10007']};
-function checkGear(profile,time){
+export function expeditionHatNeeded(profile,time){
  const needed=Object.hasOwn(hats,profile.scene)?hats[profile.scene]:null;
- if(!needed)return;
+ if(!needed)return '';
  const worn=String(profile.outfit?.hat);
  if(!needed.slice(1).includes(worn)||!profile.inventory?.caps?.some(row=>String(row[0])===worn&&(!isRental(row)||row[3]>time)))
-  fail('GEAR','请戴好'+needed[0]+'再来探险。');
+  return needed[0];
+ return '';
 }
 export function validateExpedition(body,token){
  if(body.action==='startExpedition'){
@@ -79,7 +80,8 @@ export function createExpeditions({event,grant,items,addXp,levelNotifications,uu
    const target=expeditionTarget(body.areaId,body.depth),rules=expeditionRules(body.gate);
    if(!Number.isSafeInteger(p.server)||p.server<1||p.scene!==target.scene||p.visitOwner||p.visitTeamId)
     fail('SCENE','请先回到这处探险入口所在的公共场景。');
-   checkGear(p,time);
+   const hat=expeditionHatNeeded(p,time);
+   if(hat)fail('GEAR','请戴好'+hat+'再来探险。');
    if(body.depth>1&&!Object.hasOwn(state.explored??{},expeditionTarget(body.areaId,body.depth-1).key))
     fail('LOCKED','先通过前一关，再向深处出发。');
    const {combat,privateLoadout}=derive();
