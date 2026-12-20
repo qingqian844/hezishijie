@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="140" viewBox="0 0 128 140" stroke-linejoin="round" stroke-linecap="round">
+  <title>迎战达人勋章</title>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2=".31" y2="1">
+      <stop stop-color="#fffad4"/><stop offset=".36" stop-color="#ffe36b"/><stop offset=".75" stop-color="#fb9323"/><stop offset="1" stop-color="#ffdb4e"/>
+    </linearGradient>
+    <radialGradient id="stone" cx=".39" cy=".27" r=".73">
+      <stop stop-color="#44b6ff"/><stop offset="1" stop-color="#1750a6"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#652717" stroke-width="4" fill="url(#stone)">
+    <path d="M31 90L11 131L33 124L46 138L64 100L82 138L95 124L117 131L97 90Z"/>
+    <path d="M24 17L57 7L70 42L43 50ZM104 17L71 7L58 42L85 50Z"/>
+    <path d="M32 16L47 43M96 16L81 43M40 105L29 126M88 105L99 126" stroke="#ffd467"/>
+    <path fill="url(#gold)" d="M64 3L77 18L92 13L99 31L119 33L116 51L126 72L115 89L116 105L94 112L77 117L64 131L51 117L34 112L12 105L13 89L2 72L12 51L9 33L29 31L36 13L51 18Z"/>
+    <circle cx="64" cy="73" r="49" fill="url(#gold)" stroke-width="3"/>
+    <circle cx="64" cy="73" r="41" stroke-width="3"/>
+    <path d="M33 64Q40 42 67 41" fill="none" stroke="white" stroke-width="4" opacity=".56"/>
+    <path d="M64 10L73 20L64 29L55 20Z" stroke-width="2"/>
+    <circle cx="13" cy="72" r="4" stroke-width="2"/><circle cx="115" cy="72" r="4" stroke-width="2"/>
+  </g>
+  <g fill="url(#gold)" stroke="#6c2a0a" stroke-width="2.6">
+    <path d="M64 42L94 53L89 84L81 93L64 105L47 93L39 84L34 53Z"/>
+    <path d="M64 50L86 59L82 79Q78 88 64 96Q50 88 46 79L42 59Z" fill="#3297cf"/>
+    <path d="M64 56L69 66L81 67L72 76L74 88L64 81L54 88L56 76L47 67L59 66Z"/>
+  </g>
+</svg>

@@ -6,6 +6,8 @@ import {playSparring} from './kunta-sparring.mjs';
 // 周五晚的具体时刻、每日次数、守擂快照和票数为本地重建规则。
 const dayMs=86400000,weekMs=7*dayMs,friday=dayMs+12*3600000;
 const circuits=['mystery','battle','all'];
+const periodAt=time=>Math.floor((time-friday)/weekMs)*weekMs+friday;
+const specials=['attacks','defenses'];
 const stage=['神秘隐卫','战斗隐卫','大师隐卫','精灵隐卫'];
 const labels=['神秘擂台','战斗擂台','群侠擂台'];
 const costs={matches:8,letters:5};
@@ -56,6 +58,41 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
     serial INTEGER NOT NULL,day INTEGER NOT NULL,plays INTEGER NOT NULL,
     last TEXT NOT NULL CHECK(json_valid(last))
   ) STRICT;`);
+  // 只记每服每周的五项最高纪录。按期号区分进行中和已结束的榜单，不靠定时任务，
+  // 读荣誉墙不触发结算、发奖或付费。助威和屏蔽不改变获奖人。
+  db.exec(`CREATE TABLE IF NOT EXISTS ring_honors(
+    server INTEGER NOT NULL,season INTEGER NOT NULL,kind TEXT NOT NULL,
+    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    amount INTEGER NOT NULL CHECK(amount>0),reached INTEGER NOT NULL,
+    PRIMARY KEY(server,season,kind)
+  ) STRICT;
+  CREATE INDEX IF NOT EXISTS ring_earned ON ring_honors(account,season,kind);
+  CREATE INDEX IF NOT EXISTS ring_by_owner ON ring_scores(server,season,account);`);
+  const award=db.prepare(`INSERT INTO ring_honors VALUES(?,?,?,?,?,?)
+    ON CONFLICT(server,season,kind) DO UPDATE SET
+      amount=excluded.amount,account=excluded.account,reached=excluded.reached
+    WHERE excluded.amount>amount OR
+      (excluded.amount=amount AND (excluded.reached,excluded.account)<(reached,account))`);
+  const earned=db.prepare('SELECT DISTINCT kind FROM ring_honors WHERE account=? AND season<?');
+  const winners=db.prepare(`SELECT h.kind,h.account,h.amount,json_extract(u.profile,'$.name') AS name
+    FROM ring_honors h JOIN users u USING(account) WHERE h.server=? AND h.season=?`);
+  const totals=db.prepare(`SELECT SUM(attacks) AS attacks,SUM(defenses) AS defenses
+    FROM ring_scores WHERE server=? AND season=? AND account=?`);
+  // 兼容已玩过第一版擂台的存档。旧累计数没有最后一场的时间，同分取较早的档内纪录。
+  if(db.prepare('SELECT 1 FROM ring_scores LIMIT 1').get()&&!db.prepare('SELECT 1 FROM ring_honors LIMIT 1').get()){
+    transaction(()=>{
+      for(const row of db.prepare('SELECT * FROM ring_scores WHERE best>0').iterate()){
+        award.run(row.server,row.season,row.arena,row.account,row.best,row.reached);
+      }
+      const groups=db.prepare(`SELECT server,season,account,sum(attacks) AS attacks,sum(defenses) AS defenses,
+        max(reached) AS reached FROM ring_scores GROUP BY server,season,account`);
+      for(const row of groups.iterate())for(const kind of specials)if(row[kind]>0)
+        award.run(row.server,row.season,kind,row.account,row[kind],row.reached);
+    });
+  }
+  function ringAwards(account,time){
+    return new Set(earned.all(account,periodAt(time)).map(r=>'ring-'+r.kind));
+  }
   const state=db.prepare('SELECT * FROM ring_actions WHERE account=?');
   const hold=db.prepare('SELECT * FROM ring_holders WHERE server=? AND season=?');
   const replace=db.prepare(`INSERT INTO ring_holders VALUES(?,?,?,?,?,?,?)
@@ -73,9 +110,6 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
   const personal=db.prepare(`SELECT s.arena,s.best,s.attacks,s.defenses,
     (SELECT count(*) FROM ring_support v WHERE v.server=s.server AND v.season=s.season AND v.arena=s.arena AND v.athlete=s.account) AS votes
     FROM ring_scores s WHERE s.server=? AND s.season=? AND s.account=?`);
-  const champion=db.prepare(`SELECT s.account,s.best,json_extract(u.profile,'$.name') AS name
-    FROM ring_scores s JOIN users u USING(account) WHERE s.server=? AND s.season=? AND s.arena=? AND s.best>0
-    ORDER BY s.best DESC,s.reached,s.account LIMIT 1`);
   const votes=db.prepare('SELECT arena,athlete FROM ring_support WHERE server=? AND season=? AND fan=?');
   const cheer=db.prepare('INSERT INTO ring_support VALUES(?,?,?,?,?)');
   const sent=db.prepare(`SELECT recipient FROM postal_letters WHERE sender=? AND created_at>=? AND request_id GLOB 'leitai:*'`);
@@ -95,18 +129,22 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
     return profile;
   }
   function read(p,ctx,time){
-    const {account,server,scene}=p,period=Math.floor((time-friday)/weekMs)*weekMs+friday;
+    const {account,server,scene}=p,period=periodAt(time);
     const today=Math.floor((time+8*3600000)/dayMs)*dayMs-8*3600000;
     const record=state.get(account),serial=record?.serial||0,used=record?.day===today?record.plays:0;
     const k=project(account),me=k?card(p,k):null,tier=k?Math.floor((k.level-1)/9):-1;
     const holders=hold.all(server,period),mine=votes.all(server,period,account),stats=personal.all(server,period,account);
+    const results=winners.all(server,period-weekMs);
+    function previous(kind){
+      const row=results.find(r=>r.kind===kind);
+      if(!row||blocked(account,row.account))return null;
+      return {name:row.name,mine:row.account===account,best:row.amount};
+    }
     const rings=circuits.map((id,i)=>{
       const row=holders.find(h=>h.arena===id),own=row?.owner===account;
       const unavailable=!!row&&!own&&blocked(account,row.owner);
-      const previous=champion.get(server,period-weekMs,id);
+      const last=previous(id);
       const ranked=leaders.all(account,server,period,id,account,account).map(r=>({...r,mine:!!r.mine}));
-      const last=previous&&!blocked(account,previous.account)?
-        {name:previous.name,mine:previous.account===account,best:previous.best}:null;
       return {id,label:labels[i],eligible:!!me&&(i===2||tier===i),own,unavailable,
         foe:unavailable?null:row?JSON.parse(row.card):puppet,empty:!row,
         streak:unavailable?0:row?.streak||0,supported:mine.some(r=>r.arena===id),ranked,last,
@@ -120,7 +158,8 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
       rings.map(r=>[holders.find(x=>x.arena===r.id)?.token,r.unavailable]));
     const ring={account,server,scene,ticket,seasonEnd:period+weekMs,serverTime:time,me,title:stage[tier]||'观众',
       remaining:Math.max(0,costs.matches-used),letters:Math.max(0,costs.letters-mailed.length),
-      friends:peers.map(({name,key,sent})=>({name,key,sent})),rings};
+      friends:peers.map(({name,key,sent})=>({name,key,sent})),rings,
+      lastAttacker:previous('attacks'),lastDefender:previous('defenses')};
     return {ring,serial,used,today,period,peers,holders,last:record&&JSON.parse(record.last)};
   }
   function getRing(who,ctx){
@@ -167,6 +206,9 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
           if(winner)replace.run(server,period,key,winner,streak,JSON.stringify(victory?ring.me:match.foe),id);
           score.run(server,period,key,who,1,0,victory?1:0,time);
           if(peer)score.run(server,period,key,peer,0,1,victory?0:streak,time);
+          if(winner)award.run(server,period,key,winner,streak,time);
+          award.run(server,period,'attacks',who,totals.get(server,period,who).attacks,time);
+          if(peer)award.run(server,period,'defenses',peer,totals.get(server,period,peer).defenses,time);
           if(victory)recordRingTitle(who,time);
           receipt.fight={id,me:ring.me,enemy:match.foe,...result,streak:winner?streak:0};
         }
@@ -175,5 +217,5 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
       return {profile,ring:read(profile,ctx,time).ring,receipt,replayed:false,...(delivery?{delivery}:{})};
     });
   }
-  return {getRing,ringAction};
+  return {getRing,ringAction,ringAwards};
 }

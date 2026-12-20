@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
+import {createStore} from '../server/store.mjs';
+import counter from './helpers/scene-counter.cjs';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
 import {KUNTA_RULES} from '../server/kunta-catalog.mjs';
 
@@ -186,4 +188,109 @@ test('擂台 API：真实会话、写入确认、回执重试和小纸条通知'
   assert.equal(out.status,200);check(out.receipt.fight);assert.equal(out.ring.remaining,7);
   assert.equal((await send(f)).replayed,true);
   assert.deepEqual(updates,[]);assert.equal(out.ring.rings[1].own,true);
+});
+
+const week=7*86400000;
+const openWall=(store,p)=>store.getMedals(p.account,p.context).wall;
+const winners=(store,p)=>openWall(store,p).rows.filter(m=>m.source==='ring'&&m.eligible).map(r=>r.id).sort();
+function roll(x){x.tick(x.a.view().seasonEnd-x.now());}
+function medal(store,p,id,action='claim'){
+  const cmd={action,id,ticket:openWall(store,p).ticket,requestId:randomUUID()};
+  const send=()=>store.medalsAction(p.account,cmd,p.context);
+  return {cmd,send};
+}
+
+test('五项分服周榜统一按结榜时间判定，特级勋章合计三擂，不把木人当被挑战者',t=>{
+  const x=setup(t),{store,a,b,c,tick,now}=x;
+  b.veteran();
+  a.act(a.form('fight','mystery'));tick();b.act(b.form());tick();
+  const d=x.member('阿瓜',10);d.act(d.form('fight','battle'));tick();
+  const old=medal(store,a,'ring-mystery');
+  assert.throws(old.send,e=>e.code==='MEDAL_CLAIM');
+  assert.equal(b.view().lastAttacker,null);assert.equal(c.view().lastDefender,null);
+  for(let i=0;i<3;i++){a.act(a.form());tick();}
+  assert.equal(b.at().streak,4);
+  const stale=medal(store,a,'ring-attacks'),end=a.view().seasonEnd;
+  tick(end-now()-1);
+  assert.deepEqual(winners(store,a),[]);assert.deepEqual(winners(store,b),[]);
+  const both=[a.profile(),b.profile()];tick();
+  assert.deepEqual(winners(store,a),['ring-attacks','ring-mystery']);
+  assert.deepEqual(winners(store,b),['ring-all','ring-defenses']);
+  assert.deepEqual(winners(store,d),['ring-battle']);
+  assert.deepEqual(winners(store,c),[]);
+  assert.throws(stale.send,e=>e.code==='MEDAL_STALE');
+  assert.deepEqual(c.view().lastAttacker,{name:'青梅',best:4,mine:false});
+  assert.deepEqual(c.view().lastDefender,{name:'冬瓜',best:3,mine:false});
+  assert.equal(b.at().last.best,4);assert.equal(d.at(1).last.mine,true);
+  assert.deepEqual([a.profile(),b.profile()],both);
+  store.blockFriend(a.account,b.account);
+  assert.equal(a.view().lastDefender,null);assert.equal(a.at().last,null);
+  assert.equal(b.view().lastAttacker,null);assert.equal(c.view().lastAttacker.best,4);
+  assert.deepEqual(winners(store,b),['ring-all','ring-defenses']);
+  b.visit('leitai',2);assert.equal(b.view().lastAttacker,null);assert.equal(b.at().last,null);
+  assert.deepEqual(winners(store,b),['ring-all','ring-defenses']);
+  tick(week*4);assert.equal(a.at(0).last,null);assert.equal(c.view().lastAttacker,null);
+  assert.deepEqual(winners(store,a),['ring-attacks','ring-mystery']);
+});
+
+test('同分按先到，失守仍可做周擂主；不同服不合并，无人守擂不发迎战奖',t=>{
+  const x=setup(t),{a,b,c,tick,store}=x;
+  b.act(b.form());tick();a.veteran();a.act(a.form());tick();
+  assert.ok(a.at().own);assert.equal(a.at().ranked[0].name,'冬瓜');
+  a.visit('leitai',2);a.act(a.form());tick();a.visit('leitai',1);
+  roll(x);
+  assert.equal(a.at().last.name,'冬瓜');assert.equal(b.view().lastAttacker.mine,true);
+  assert.equal(c.view().lastDefender.name,'冬瓜');
+  assert.deepEqual(winners(store,b),['ring-all','ring-attacks','ring-defenses']);
+  c.visit('leitai',2);assert.equal(c.view().lastDefender,null);assert.equal(c.at().last.name,'青梅');
+  assert.equal(c.view().lastAttacker.best,1);assert.deepEqual(winners(store,a),['ring-all','ring-attacks']);
+});
+
+test('颁奖台事务回滚、旧榜数据重启补齐；延期领取、重试、背包与公开名片去重',t=>{
+  const x=setup(t),{a,b,store,db,filename,now,actors}=x;
+  const fight=a.form();
+  db.exec("CREATE TRIGGER reject_title BEFORE INSERT ON ring_honors BEGIN SELECT RAISE(ABORT,'cancel title'); END");
+  assert.throws(()=>a.act(fight),/cancel title/);db.exec('DROP TRIGGER reject_title');
+  assert.equal(a.view().remaining,8);assert.ok(a.at().empty);
+  assert.equal(db.prepare('SELECT count(*) n FROM ring_scores').get().n,0);
+  a.act(fight);roll(x);
+  assert.deepEqual(winners(store,a),['ring-all','ring-attacks']);
+  db.exec('DROP TABLE ring_honors');
+  const restarted=createStore({filename,now,getLiveActor:id=>actors.get(id)});
+  try{
+    assert.deepEqual(winners(restarted,a),['ring-all','ring-attacks']);
+    const wallet=a.profile().coins,award=medal(restarted,a,'ring-all');
+    const issued=award.send();assert.ok(award.send().replayed);assert.equal(issued.profile.coins,wallet);
+    assert.throws(medal(restarted,a,'ring-all').send,e=>e.code==='MEDAL_CLAIM');
+    assert.throws(medal(restarted,b,'ring-all').send,e=>e.code==='MEDAL_CLAIM');
+    assert.deepEqual(medal(restarted,a,'ring-all','wear').send().profile.inventory.medals,['ring-all']);
+    assert.deepEqual(restarted.getPublicPlayer(b.account,a.account).user.progress.medals,
+      [{id:'ring-all',name:'群侠擂主勋章',worn:true}]);
+    assert.equal(medal(restarted,a,'ring-all','remove').send().profile.medal,'');
+    assert.equal(a.profile().coins,wallet);
+  }finally{restarted.close();}
+});
+
+test('勋章册新分册保持领取与佩戴页面，切走后旧按钮无效，擂台战报可以返回',async t=>{
+  const x=setup(t),{a,store}=x;
+  a.act(a.form());roll(x);
+  const page=counter('medals','leitai','',{},a.profile());
+  await page.reply(store.getMedals(a.account,a.context));assert.ok(page.btn('擂台勋章'));
+  page.btn('擂台勋章').click();assert.equal(page.byId('list').children.length,5);
+  const take=page.btn('领取群侠擂主勋章');assert.ok(take);assert.ok(!page.btn('领取战斗擂主勋章'));
+  page.btn('公民勋章册').click();take.click();assert.equal(page.requests.length,1);
+  page.btn('擂台勋章').click();
+  for(const action of ['领取','佩戴','摘下']){
+    page.btn(action+'群侠擂主勋章').click();
+    await page.reply(store.medalsAction(a.account,page.requests.at(-1).body,a.context));
+    assert.match(page.byId('title').textContent,/擂台勋章/);
+  }
+  page.btn('回擂台战报').click();assert.equal(page.messages.at(-1).destination,'arena');
+  for(const [scene,label] of [['1','去中央车站'],['midao','找擂台入口']]){
+    a.visit(scene);
+    const ui=counter('medals',scene,'#ring',{},a.profile());
+    await ui.reply(store.getMedals(a.account,a.context));assert.ok(ui.btn('佩戴群侠擂主勋章'));
+    ui.btn(label).click();assert.equal(ui.messages[0].destination,'arena');
+    assert.equal(ui.requests.length,1);
+  }
 });

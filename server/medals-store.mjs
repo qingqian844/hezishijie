@@ -14,7 +14,12 @@ const catalog=[
   {id:'50001',name:'威虎勋章',rule:'虎队交仓 1 份木头，并为本队加油 2 次。',source:'tiger'},
   {id:'50002',name:'傲龙勋章',rule:'龙队交仓 1 份冰块，并为本队加油 2 次。',source:'dragon'},
   {id:'50003',name:'轮值官勋章',rule:'在轮值板接班，为朋友指路一次，或认对三张路牌。',source:'duty'},
-  {id:'red-flag',name:'红旗小卫士勋章',rule:'完成四关，在议事厅向巴拉布市长交旗。',source:'flag'}
+  {id:'red-flag',name:'红旗小卫士勋章',rule:'完成四关，在议事厅向巴拉布市长交旗。',source:'flag'},
+  {id:'ring-mystery',name:'神秘擂主勋章',rule:'结榜时，神秘擂台的本周最高连胜排第一。',source:'ring'},
+  {id:'ring-battle',name:'战斗擂主勋章',rule:'结榜时，战斗擂台的本周最高连胜排第一。',source:'ring'},
+  {id:'ring-all',name:'群侠擂主勋章',rule:'结榜时，群侠擂台的本周最高连胜排第一。',source:'ring'},
+  {id:'ring-attacks',name:'挑战先锋勋章',rule:'结榜时，本服三擂累计挑战次数排第一。',source:'ring'},
+  {id:'ring-defenses',name:'迎战达人勋章',rule:'结榜时，本服三擂累计被挑战次数排第一。',source:'ring'}
 ];
 const fail=(code,message,status=409)=>{throw new ApiError(status,'MEDAL_'+code,message);};
 const seal=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
@@ -37,7 +42,7 @@ function command(body){
   return {action,id,requestId,ticket};
 }
 
-export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,requireProfile,now}){
+export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,requireProfile,now,ringAwards}){
   // The most recent reply is sufficient: any older form has a stale serial.
   db.exec(`CREATE TABLE IF NOT EXISTS medal_wall(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
@@ -78,8 +83,8 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const contributed=camp.delivered>0&&camp.given>=2;
     const progress={rules,flag:owns(p,'red-flag'),duty:hasDutyCredit(account),presents:garden?.presents>0,pollen:garden?.pollen>0,memory:memoryCards(p)>0,
       rally:camp.delivered>0||camp.given>0,dragon:camp.side===1&&contributed,tiger:camp.side===2&&contributed};
-    const worn=wornMedal(p);
-    const rows=catalog.map(({id,name,rule,source})=>({id,name,rule,source,owned:owns(p,id),eligible:progress[source]}));
+    const worn=wornMedal(p),victories=ringAwards(account,now());
+    const rows=catalog.map(({id,name,rule,source})=>({id,name,rule,source,owned:owns(p,id),eligible:source==='ring'?victories.has(id):progress[source]}));
     const scope=seal(account,server,scene,p.visitOwner||'',p.visitTeamId??null);
     const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,rows.map(m=>[m.owned,m.eligible]));
     return {account,server,scene,ticket,rows,worn,camp:{...camp}};

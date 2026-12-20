@@ -92,7 +92,7 @@
   function showMedal(name,value){
     if(!name?.dataset)return;
     const awards=profile.inventory?.medals;
-    if(typeof value==='string'&&/^(?:5000[01234568]|red-flag)$/.test(value)&&Array.isArray(awards)&&
+    if(typeof value==='string'&&/^(?:5000[01234568]|red-flag|ring-(?:mystery|battle|all|attacks|defenses))$/.test(value)&&Array.isArray(awards)&&
       awards.some(row=>String(Array.isArray(row)?row[0]:row)===value))name.dataset.medal=value;
     else delete name.dataset.medal;
   }
@@ -694,6 +694,15 @@
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='leitai'){
+      const current=npcSyncIdentity(),room=window.BoxOnline?.room;
+      const src=$('#game2 iframe')?.getAttribute('src')||'';
+      if(v!=='wall'||npcPageHidden||window.BoxScenes?.loading||scene!=='leitai'||current.scene!==scene||
+        target?.account!==current.account||target.server!==current.server||target.scene!==scene||
+        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==current.server||
+        !/^canvas\/yinwei\/leitai\.html\?v=video-240#(?:all|battle|mystery|leaders|record|invite|help)$/.test(src))return;
+      closeFrame();return openMedals('ring');
+    }
     if(rule==='red-flag'){
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
       if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||actor.owner||actor.teamId||
@@ -910,6 +919,20 @@
         closeFrame();return openMedals();
       }
       if(!src.startsWith('canvas/medals/index.html'))return;
+      if(v==='arena'){
+        const current=npcSyncIdentity(),room=window.BoxOnline?.room;
+        if(npcPageHidden||window.BoxScenes?.loading||current.scene!==scene||!window.BoxOnline?.ready||
+          room?.scene!==scene||room.server!==current.server||
+          !/^canvas\/medals\/index\.html\?v=video-240(?:#(?:rally|ring))?$/.test(src))return;
+        if(scene==='leitai'){closeFrame();return window.onSceneHotspot('ringRecord');}
+        const to=scene==='midao'?'midao':'1',denied=mapPermission(to);
+        if(denied)return modal('擂台赛',denied);
+        closeFrame();stop();
+        return topTrip(to,()=>{
+          const gate=document.getElementById(to==='1'?'secretWay':'ringGate');
+          if(gate?.isConnected&&gate.getAttribute('aria-label'))markDuty(gate);
+        });
+      }
       if(v==='flag'){closeFrame();return openFlag();}
       if(v==='duty'){
         const to=dutyDoors[scene]?scene:'2',denied=mapPermission(to);
@@ -1781,7 +1804,7 @@
     stop();return openYinweiFrame('canvas/rally/index.html?v=video-186#'+id,'龙争虎斗',scene);
   }
   function openMedals(page){
-    stop();return openYinweiFrame('canvas/medals/index.html?v=video-238'+(page==='rally'?'#rally':''),'荣誉墙',scene);
+    stop();return openYinweiFrame('canvas/medals/index.html?v=video-240'+(page==='rally'||page==='ring'?'#'+page:''),'荣誉墙',scene);
   }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';
@@ -1833,7 +1856,7 @@
       const tabs={ringMystery:'mystery',ringBattle:'battle',ringAll:'all',ringLeaders:'leaders',
         ringHelp:'help',ringInvite:'invite',ringRecord:'record'};
       if(!Object.hasOwn(tabs,id))return;
-      stop();return openYinweiFrame('canvas/yinwei/leitai.html?v=video-239#'+tabs[id],'隐卫擂台赛',scene);
+      stop();return openYinweiFrame('canvas/yinwei/leitai.html?v=video-240#'+tabs[id],'隐卫擂台赛',scene);
     }
     if(['starLens','starChimes','starLetter','starGate'].includes(id)){
       if(scene!=='lightyear')return;

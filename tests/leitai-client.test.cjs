@@ -123,3 +123,17 @@ test('刷新好友变更时不沿用之前的寄信确认，网络回执到达�
   await acknowledge(last(),data);
   assert.equal(e.app.textContent,'');assert.equal(e.timerCount,0);assert.equal(e.saveAccess,0);
 });
+
+test('战报列出三擂与两位特级得主，并从本人当前擂台前往勋章分册',async t=>{
+  const {e,click,resolve,acknowledge}=await fixture(t,{auto:false});
+  const data=resolve();
+  data.ring.lastAttacker={name:'挑战者甲',best:18,mine:false};
+  data.ring.lastDefender={name:'苹果',best:9,mine:true};
+  await acknowledge(e.requests[0],data);
+  click('擂台战报');assert.match(e.app.textContent,/挑战先锋挑战者甲挑战 18 场/);
+  assert.match(e.app.textContent,/迎战达人苹果被挑战 9 场/);
+  click('擂台勋章');
+  assert.deepEqual(e.messages[0].data,{type:'box-world:journey-go',rule:'leitai',destination:'wall',
+    target:{account:e.profile.account,server:1,scene:'leitai'}});
+  assert.equal(e.requests.length,1);
+});

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="140" viewBox="0 0 128 140" stroke-linejoin="round" stroke-linecap="round">
+  <title>神秘擂主勋章</title>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2=".31" y2="1">
+      <stop stop-color="#fffad4"/><stop offset=".36" stop-color="#ffe36b"/><stop offset=".75" stop-color="#fb9323"/><stop offset="1" stop-color="#ffdb4e"/>
+    </linearGradient>
+    <radialGradient id="stone" cx=".39" cy=".27" r=".73">
+      <stop stop-color="#3cd0b4"/><stop offset="1" stop-color="#096369"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#652717" stroke-width="4" fill="url(#stone)">
+    <path d="M31 90L11 131L33 124L46 138L64 100L82 138L95 124L117 131L97 90Z"/>
+    <path d="M24 17L57 7L70 42L43 50ZM104 17L71 7L58 42L85 50Z"/>
+    <path d="M32 16L47 43M96 16L81 43M40 105L29 126M88 105L99 126" stroke="#ffd467"/>
+    <path fill="url(#gold)" d="M64 3L77 18L92 13L99 31L119 33L116 51L126 72L115 89L116 105L94 112L77 117L64 131L51 117L34 112L12 105L13 89L2 72L12 51L9 33L29 31L36 13L51 18Z"/>
+    <circle cx="64" cy="73" r="49" fill="url(#gold)" stroke-width="3"/>
+    <circle cx="64" cy="73" r="41" stroke-width="3"/>
+    <path d="M33 64Q40 42 67 41" fill="none" stroke="white" stroke-width="4" opacity=".56"/>
+    <path d="M64 10L73 20L64 29L55 20Z" stroke-width="2"/>
+    <circle cx="13" cy="72" r="4" stroke-width="2"/><circle cx="115" cy="72" r="4" stroke-width="2"/>
+  </g>
+  <g fill="url(#gold)" stroke="#6c2a0a" stroke-width="2.6">
+    <circle cx="64" cy="73" r="21" fill="none" stroke="#fff5b8" stroke-width="4"/>
+    <path d="M64 40L72 65L97 73L72 81L64 106L56 81L31 73L56 65Z"/><path d="M64 64L73 73L64 82L55 73Z" fill="#19a7a0"/>
+  </g>
+</svg>

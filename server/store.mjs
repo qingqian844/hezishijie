@@ -425,7 +425,6 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   puzzle=createPuzzleStore({db,one,run,transaction,now,requireProfile,getLiveActor,getPresence,blocked:social.isSocialBlocked});
   const beeKing=createBeeKingStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});
   const cherry=createCherryStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});
-  const {markRulesRead,...medals}=createMedalsStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});
   const memory=createMemoryStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});
   const rally=createRallyStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor,stationAudience});
   const energy=createEnergyStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});
@@ -536,9 +535,10 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   worldBattles=createWorldBattleStore({sagaRound,db,one,run,transaction,now,requireProfile,persist,getPresence,isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),isOtherCombatBusy:account=>combatBusyOutside(account,'world'),isDeploymentDraining});
   teamCombat=createTeamCombatStore({db,one,run,transaction,now,requireProfile,persist,getKuntaCombatSnapshot:kunta.getKuntaCombatSnapshot,getLiveActor,getTeamGrowth:teams.getTeamGrowth,getTeamRank:teams.getTeamRank,isCombatBusy:account=>combatBusyOutside(account,'team')});
   let moodBread;try{moodBread=createMoodBreadStore({db,one,run,transaction,now,requireProfile});}catch(error){if(db.isOpen)db.close();throw error;}
-  const ring=createRingStore({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,
+  const {ringAwards,...ring}=createRingStore({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,
     project:kunta.getPublicKunta,isBusy:account=>combatBusyOutside(account,'ring'),
     blocked:social.isSocialBlocked,deliverRingLetter,recordRingTitle});
+  const {markRulesRead,...medals}=createMedalsStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor,ringAwards});
   const dart=createDartStore({db,one,run,requireProfile,transaction,now,getLiveActor});
   const retract=createModerationContent({db,now,getProfile,persist,retractTeamChat:job=>teams.retractTeamChat(job),retractMoodBread:job=>moodBread.retractMoodBread(job)});
   const moderation=createModerationStore({db,now,getProfile,persist,transaction,onViolation:(result,job)=>retract(job),isHistoricalContent:job=>moodBread.isHistoricalMoodBread(job)});

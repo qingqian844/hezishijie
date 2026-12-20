@@ -1,7 +1,9 @@
 (function(root){
   'use strict';
-  const ids=['50005','50004','50006','50008','50000','50001','50002','50003','red-flag'];
-  let teams=location.hash==='#rally';
+  const ids=['50005','50004','50006','50008','50000','50001','50002','50003','red-flag','ring-mystery','ring-battle','ring-all','ring-attacks','ring-defenses'];
+  const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章'};
+  let page=location.hash==='#rally'?'rally':location.hash==='#ring'?'ring':'town';
+  const section=m=>m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
   const labels={claim:'领取',wear:'佩戴',remove:'摘下'};
   const token=s=>typeof s==='string'&&/^[0-9a-f]{32}$/.test(s);
   function verify({wall:w,profile:p,receipt:out,replayed},body,same){
@@ -21,13 +23,15 @@
   function draw(ctx,showReceipt=true){
     const {source,el,button,nav,note,list,go,send,refresh,check,$}=ctx;
     const {wall}=source,camp=wall.camp,receipt=showReceipt&&source.receipt;
-    const entries=wall.rows.filter(m=>['50000','50001','50002'].includes(m.id)===teams);
+    const teams=page==='rally',rings=page==='ring';
+    const entries=wall.rows.filter(m=>section(m)===page);
+    const waiting=wall.rows.filter(m=>!m.owned&&m.eligible&&section(m)==='ring').length;
     const total=wall.rows.filter(m=>m.owned).length;
     const rival=m=>!m.owned&&(camp.side===1&&m.id==='50001'||camp.side===2&&m.id==='50002');
     const available=wall.rows.filter(m=>!rival(m)).length;
     list.replaceChildren();nav.replaceChildren();
-    list.className=teams?'teams':'';
-    $('title').textContent=teams?'荣誉墙 · 龙虎勋章':'荣誉墙 · 公民勋章册';
+    list.className=teams?'teams':rings?'rings':'';
+    $('title').textContent='荣誉墙 · '+titles[page];
     for(const m of entries){
       const card=el('article',null,'medal'),equipped=m.id===wall.worn;
       const img=el('img');img.alt='';img.src=m.id+'.svg';
@@ -43,6 +47,11 @@
         button(card,(trade?'兑换':labels[action])+m.name,()=>trade?
           check('用 1 张勋章兑换卡，换取记忆勋章吗？',body,'首次兑换后保留勋章，佩戴和摘下不消耗卡。'):
           send(body),equipped?'quiet':m.owned?'':'accept');
+      }else if(rings){
+        card.append(el('b',({
+          'ring-mystery':'神秘隐卫','ring-battle':'战斗隐卫','ring-all':'全体隐卫',
+          'ring-attacks':'主动挑战','ring-defenses':'接受挑战'
+        })[m.id],'requirement'));
       }else if(teams){
         if(opposite)card.append(el('b','另一队专属','rival'));
         else button(card,camp.side?'查看队伍宝典':'查看报名地点',()=>go('rally','medals'),'quiet');
@@ -65,15 +74,19 @@
       '中央车站双旗处报名。两队各有一枚专属勋章，选队后不能换队。';
     const guide=total===available?'勋章与盒帽、称号可以同时佩戴。':'交换礼物盒和授粉的玩法，见小家院子的「蜂巢储物柜」。';
     note(feedback+'我的收藏：'+total+(camp.side?' / '+available:' 枚')+'。'+(selected?'正在佩戴：'+selected.name+'。':'尚未佩戴。')+
-      '\n'+(teams?route:guide));
+      '\n'+(rings?'每周五 20:00 分服结榜。同分先达到者优先，已获资格保留，可跨服领取。':teams?route:guide));
     button(nav,'关闭荣誉墙',()=>go(),'quiet');
     button(nav,'刷新进度',()=>refresh());
-    button(nav,teams?'公民勋章册':'龙虎勋章',()=>{teams=!teams;draw(ctx,false);},'accept');
+    for(const [id,name] of Object.entries(titles))if(page!==id){
+      const link=button(nav,name,()=>{page=id;draw(ctx,false);},'accept');
+      if(id==='ring'&&waiting){link.className+=' pending';link.title='有 '+waiting+' 枚擂台勋章可以领取';}
+    }
     if(teams)button(nav,'龙争虎斗',()=>go('rally','medals'));
+    else if(rings)button(nav,wall.scene==='leitai'?'回擂台战报':wall.scene==='midao'?'找擂台入口':'去中央车站',()=>go('arena','medals'));
     else button(nav,'捕捉记忆',()=>go('suns','medals'));
     button(nav,'公民资料',()=>go('citizen','medals'));
-    if(!teams&&entries.some(m=>m.source==='duty'&&(m.owned||m.eligible)))button(nav,'轮值板',()=>go('duty','medals'));
-    if(!teams&&!entries.some(m=>!m.owned&&!m.eligible&&m.source!=='rules'))button(nav,'回我的小家',()=>go('home','medals'));
+    if(page==='town'&&entries.some(m=>m.source==='duty'&&(m.owned||m.eligible)))button(nav,'轮值板',()=>go('duty','medals'));
+    if(page==='town'&&!entries.some(m=>!m.owned&&!m.eligible&&m.source!=='rules'))button(nav,'回我的小家',()=>go('home','medals'));
   }
   root.BoxCounter({path:'/api/medals',verify,draw,watch:p=>[p.medal,p.inventory?.medals,p.inventory?.items?.filter(r=>String(r?.[1])==='12137')]});
 })(window);

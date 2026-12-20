@@ -155,12 +155,23 @@
     box.append(node('p','lt-note',(r.last?'上周擂主：'+r.last.name+'（'+r.last.best+' 连胜）':'暂无可见的上周擂主')+'　·　显示本周前十名，同分先达成者优先。'));
   }
   function record(box){
+    box.classList.add('lt-record');
     box.append(node('h2','lt-caption','本周 · 我的战绩'));
     table(box,['擂台','挑战次数','被挑战次数','最高连胜','收到助威'],
       state.rings.map(({label,mine,own})=>[[label,mine?.attacks||0,mine?.defenses||0,mine?.best||0,mine?.votes||0],own]));
-    box.append(node('h2','lt-caption','上周 · 三擂之首'));
-    table(box,['擂台','擂主','最高连胜'],state.rings.map(({label,last})=>[[label,last?.name||'—',last?.best||'—'],last?.mine]));
-    box.append(node('p','lt-note','只统计本服记录。每周五 20:00（北京时间）结榜，绿字代表自己。'));
+    const awards=state.rings.map(({label,last})=>[label,last,'连胜']);
+    awards.push(['挑战先锋',state.lastAttacker,'挑战'],['迎战达人',state.lastDefender,'被挑战']);
+    box.append(node('h2','lt-caption','上周 · 本服颁奖榜'));
+    table(box,['奖项','获奖隐卫','成绩'],awards.map(([label,person,kind])=>
+      [[label,person?.name||'—',person?kind+' '+person.best+' 场':'—'],person?.mine]));
+    const bar=node('div','lt-prizes');
+    bar.append(node('span','','周五 20:00 结榜　·　绿字是你，「—」表示暂无可见记录。'),
+      button('擂台勋章',()=>{
+        if(!ready()){tip='请等场景连上后再打开荣誉墙。';paint();return;}
+        host.postMessage({type:'box-world:journey-go',rule:'leitai',destination:'wall',
+          target:{account,server,scene:'leitai'}},root.location.origin);
+      },'primary'));
+    box.append(bar);
   }
   function invite(box){
     const count=state.friends.length,pages=Math.max(1,Math.ceil(count/6));
@@ -184,11 +195,11 @@
     const dl=node('dl','lt-help');
     for(const [title,body] of [
       ['入场','中央车站 → 密道 → 右边的擂台赛。先在密道找铁甲守卫登记为隐卫，才能上台。'],
-      ['选擂','1–9 级可上神秘擂台，10–18 级可上战斗擂台。群侠擂台不分段位。每天共有 8 次挑战机会。'],
-      ['打擂','空擂先打木人。每次挑战只结算一次，打赢接位，攻擂首胜记 1 场。跳过回放不会改变胜负。'],
-      ['守擂','按上台时的装备自动守擂，离线也算。每成功守住一次，连胜加一；失守后保留本周最佳纪录。'],
+      ['选擂','1–9 级上神秘擂台，10–18 级上战斗擂台。群侠不限段位，每天共 8 次。'],
+      ['打擂','空擂先打木人。赢了接位，首胜计 1 场，跳过回放不改变胜负。'],
+      ['守擂','按上台装备自动守擂，离线也算。守住加一胜，失守保留本周最佳纪录。'],
       ['助威','每服每周每座擂台可给其他擂主助威一次。助威不影响胜负和排名。'],
-      ['结榜','北京时间每日零点恢复次数，周五 20:00 按最高连胜换榜。这里不消耗盒币、盒晶或精力。']
+      ['结榜','北京时间周五 20:00 评三位周擂主、挑战先锋和迎战达人。进「擂台战报」看榜、领勋章。']
     ])dl.append(node('dt','',title),node('dd','',body));
     box.append(dl);
   }

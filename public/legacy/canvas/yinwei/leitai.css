@@ -89,3 +89,9 @@
 .lt-skip{position:absolute;right:31px;bottom:43px}
 .lt-result{position:absolute;width:434px;top:240px;left:295px}
 @media (prefers-reduced-motion:reduce){.lt-btn:enabled{transform:none!important}}
+
+#ring-app .lt-record .lt-caption{margin:2px 0 4px;font-size:21px;line-height:28px}
+#ring-app .lt-record .lt-list+.lt-caption{margin-top:10px}
+.lt-record .lt-list{margin:0;line-height:22px}
+.lt-prizes{display:flex;justify-content:center;align-items:center;gap:21px;height:51px;color:#7b361b;font-size:16px}
+.lt-prizes button{min-height:34px}

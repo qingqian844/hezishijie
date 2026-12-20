@@ -26,3 +26,9 @@ h2,p{margin:0}h2{font-size:20px;color:#832e09}
 #list:not(.teams) h2{font-size:17px}
 #list:not(.teams) .medal p{font-size:14px;line-height:1.35}
 #list:not(.teams) .medal button{font-size:13px;min-width:120px;padding-inline:5px}
+
+#list.rings{grid-template-columns:repeat(5,minmax(0,1fr))}
+.rings .medal p{max-width:148px}
+.rings .requirement{color:#7d5234;border-top:1px solid #c88e52;padding:6px 13px;font-size:15px}
+#nav .pending{position:relative}
+#nav .pending::after{position:absolute;right:-4px;top:-4px;content:"";width:12px;height:12px;background:#e73d1c;border:2px solid #fffaab;box-shadow:0 1px 0 #692814;border-radius:100%}
