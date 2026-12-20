@@ -932,7 +932,7 @@
         const current=npcSyncIdentity(),room=window.BoxOnline?.room;
         if(npcPageHidden||window.BoxScenes?.loading||current.scene!==scene||!window.BoxOnline?.ready||
           room?.scene!==scene||room.server!==current.server||
-          !/^canvas\/medals\/index\.html\?v=video-240(?:#(?:rally|ring))?$/.test(src))return;
+          !/^canvas\/medals\/index\.html\?v=video-246(?:#(?:rally|ring))?$/.test(src))return;
         if(scene==='leitai'){closeFrame();return window.onSceneHotspot('ringRecord');}
         const to=scene==='midao'?'midao':'1',denied=mapPermission(to);
         if(denied)return modal('擂台赛',denied);
@@ -1813,7 +1813,7 @@
     stop();return openYinweiFrame('canvas/rally/index.html?v=video-186#'+id,'龙争虎斗',scene);
   }
   function openMedals(page){
-    stop();return openYinweiFrame('canvas/medals/index.html?v=video-240'+(page==='rally'||page==='ring'?'#'+page:''),'荣誉墙',scene);
+    stop();return openYinweiFrame('canvas/medals/index.html?v=video-246'+(page==='rally'||page==='ring'?'#'+page:''),'荣誉墙',scene);
   }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';

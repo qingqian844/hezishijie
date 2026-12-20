@@ -423,6 +423,10 @@
   // achievements; no inventory, made-up awards or additional writes.
   function medalPage(user,holder){
     const progress=user.progress,heading=node('h3','social-awards-heading','公民勋章');
+    const look=progress?.honorWall;
+    if(look&&['','56001','56002','56003'].includes(look.paper)&&['','53001','53002','53003','53004','53005'].includes(look.trim)){
+      holder.setAttribute('data-paper',look.paper);holder.setAttribute('data-trim',look.trim);
+    }
     const score=node('div','social-award-score');
     score.append(node('i',''),node('strong','','荣誉 '+stat(publicInt(progress?.honor))),
       node('span','','公民 Lv'+stat(publicInt(progress?.level,1))));

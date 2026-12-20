@@ -32,14 +32,24 @@ export function wornMedal(p){
   const id=p?.medal;
   return id&&catalog.some(m=>m.id===id)&&owns(p,id)?id:'';
 }
+// config.xml / honors：墙纸和挂饰不属于小家家具，公开奖章页只读装扮编号。
+const papers=new Set(['','56001','56002','56003']);
+const trims=new Set(['','53001','53002','53003','53004','53005']);
+export function publicHonorWall(p){
+  const look=p.honorWall;
+  const paper=papers.has(look?.paper)?look.paper:'';
+  const trim=trims.has(look?.trim)?look.trim:'';
+  return paper||trim?{paper,trim}:null;
+}
 function command(body){
-  const {action,id,requestId,ticket}=body||{};
-  if(!body||Array.isArray(body)||Object.keys(body).length!==4||
-    !['claim','wear','remove'].includes(action)||!catalog.some(m=>m.id===id)||
+  const {action,id,requestId,ticket,paper,trim}=body||{};
+  const dress=action==='decorate';
+  if(!body||Array.isArray(body)||Object.keys(body).length!==(dress?5:4)||
+    (dress?!papers.has(paper)||!trims.has(trim):!['claim','wear','remove'].includes(action)||!catalog.some(m=>m.id===id))||
     typeof requestId!=='string'||!/^[-a-zA-Z0-9_]{12,80}$/.test(requestId)||
     typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket))
     fail('FIELDS','请选择荣誉墙上的一枚勋章。',400);
-  return {action,id,requestId,ticket};
+  return dress?{action,paper,trim,requestId,ticket}:{action,id,requestId,ticket};
 }
 
 export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,requireProfile,now,ringAwards}){
@@ -86,8 +96,9 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const worn=wornMedal(p),victories=ringAwards(account,now());
     const rows=catalog.map(({id,name,rule,source})=>({id,name,rule,source,owned:owns(p,id),eligible:source==='ring'?victories.has(id):progress[source]}));
     const scope=seal(account,server,scene,p.visitOwner||'',p.visitTeamId??null);
-    const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,rows.map(m=>[m.owned,m.eligible]));
-    return {account,server,scene,ticket,rows,worn,camp:{...camp}};
+    const look=publicHonorWall(p);
+    const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,rows.map(m=>[m.owned,m.eligible]),...(look?[look]:[]));
+    return {account,server,scene,ticket,rows,worn,camp:{...camp},look};
   }
   function getMedals(account,ctx){
     const profile=current(account,ctx);
@@ -99,13 +110,18 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
       const profile=current(account,ctx),state=saved(account),before=wall(profile,state);
       const last=state.receipt&&JSON.parse(state.receipt);
       if(last?.requestId===requestId){
-        if(last.id!==id||last.ticket!==ticket||last.action!==action||last.after!==before.ticket)
+        if(last.id!==id||last.paper!==input.paper||last.trim!==input.trim||last.ticket!==ticket||last.action!==action||last.after!==before.ticket)
           fail('CONFLICT','荣誉墙有变化，请刷新。');
         return {profile,wall:before,receipt:last,replayed:true};
       }
       if(before.ticket!==ticket)fail('STALE','场景或荣誉墙已经变化，请刷新。');
       const row=before.rows.find(m=>m.id===id);
-      if(action==='claim'){
+      if(action==='decorate'){
+        const {paper,trim}=input;
+        if((before.look?.paper||'')===paper&&(before.look?.trim||'')===trim)fail('SAME','与当前荣誉墙相同，不用保存。');
+        if(paper||trim)profile.honorWall={paper,trim};
+        else delete profile.honorWall;
+      }else if(action==='claim'){
         if(!row.eligible||row.owned)fail('CLAIM',row.owned?'已经领过这枚勋章。':row.rule);
         if(profile.inventory.medals!=null&&!Array.isArray(profile.inventory.medals))fail('BAG','旧勋章资料未能读取，请先核对。');
         if(row.source==='memory')spendMemoryCard(profile);

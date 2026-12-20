@@ -1,4 +1,4 @@
-import {publicMedals} from './medals-store.mjs';
+import {publicMedals,publicHonorWall} from './medals-store.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {publicOutfit} from './transport-rules.mjs';
 import {playAge} from './growth-store.mjs';
@@ -107,10 +107,10 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     const farmData=farmRow?JSON.parse(farmRow.data):{xp:0},xp=Number.isSafeInteger(farmData.xp)&&farmData.xp>=0?farmData.xp:0;
     const level=farmLevel(xp);
     const professions=PROFESSIONS.map(career=>({id:career.id,name:career.name,level:1+PROFESSION_COURSES.filter(course=>course.professionId===career.id&&one('SELECT completed FROM profession_progress WHERE account=? AND course_id=?',other,course.id)?.completed===course.total).length}));
-    const kunta=getPublicKunta(other),medals=publicMedals(p);
+    const kunta=getPublicKunta(other),medals=publicMedals(p),honorWall=publicHonorWall(p);
     const [low,high]=[account,other].sort();
     const showAge=account===other||one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high);
-    return {user:{account:other,name:p.name,skin:p.skin,outfit:publicOutfit(p),team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{...(medals.length?{medals}:{}),...(showAge?{playAge:playAge(one,other)}:{}),level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:wornTitle(p),levelStartXp:CITIZEN_LEVEL_XP[c.level-1],nextLevelXp:c.nextLevelXp},home:p.yardExperience===undefined?null:homeGrowth(p),farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
+    return {user:{account:other,name:p.name,skin:p.skin,outfit:publicOutfit(p),team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{...(medals.length?{medals}:{}),...(honorWall?{honorWall}:{}),...(showAge?{playAge:playAge(one,other)}:{}),level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:wornTitle(p),levelStartXp:CITIZEN_LEVEL_XP[c.level-1],nextLevelXp:c.nextLevelXp},home:p.yardExperience===undefined?null:homeGrowth(p),farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
   }
   function recordPresence(account,online=true) {
     requireProfile(account);const time=now();

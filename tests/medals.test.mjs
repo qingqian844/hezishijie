@@ -175,3 +175,58 @@ test('龙虎勋章 · 荣誉墙分册，佩戴后不跳页；切页后老按钮�
   const second=counter('medals','townHall','#rally',{},a.profile());
   await second.reply(view());assert.ok(second.btn('摘下傲龙勋章'));
 });
+
+test('荣誉墙装扮：免费预览、原票核对、公开名片只含已保存编号；旧票和误用家具均不落盘',async t=>{
+  const x=setup(t),{a,b,store,view,card,read,cmd,act}=x;
+  const api=await activityApi(t,x),post=body=>api(a,'medals/action',body);
+  read();act(cmd('claim','50005'));act(cmd('wear','50005'));
+  const p=a.profile(),initial=view().wall.ticket;
+  const look={paper:'56001',trim:'53004'};
+  const input={action:'decorate',requestId:randomUUID(),ticket:initial,...look};
+  assert.equal(card().progress.honorWall,undefined);
+  for(const patch of [{paper:'56004'},{paper:56002},{paper:'53004'},{trim:'56001'},{trim:'53006'},
+    {trim:'constructor'},{trim:null},{id:'50005'},{prices:[]},{action:'wear'}]){
+    assert.equal((await post({...input,...patch})).status,400);
+  }
+  assert.equal((await api(b,'medals/action',input)).status,409);
+  assert.equal(a.profile().revision,p.revision);
+  const [a1,a2]=await Promise.all([post(input),post(input)]);
+  assert.notEqual(a1.replayed,a2.replayed);
+  assert.deepEqual(a1.wall.look,look);assert.equal(a1.wall.worn,'50005');
+  assert.equal(a.profile().revision,p.revision+1);assert.equal(a.profile().coins,p.coins);
+  assert.deepEqual(a.profile().inventory,p.inventory);
+  assert.deepEqual(card().progress.honorWall,look);assert.equal(card(b).progress.honorWall,undefined);
+  assert.equal((await post({...input,trim:'53005'})).code,'MEDAL_CONFLICT');
+  assert.equal((await post({...input,requestId:randomUUID()})).code,'MEDAL_STALE');
+  const save=patch=>post({...input,ticket:view().wall.ticket,requestId:randomUUID(),...patch});
+  assert.equal((await save({})).code,'MEDAL_SAME');
+  assert.deepEqual((await save({trim:'',paper:'56002'})).wall.look,{paper:'56002',trim:''});
+  assert.deepEqual((await save({trim:'53003',paper:''})).wall.look,{paper:'',trim:'53003'});
+  assert.equal((await save({trim:'',paper:''})).wall.look,null);
+  assert.ok(!Object.hasOwn(a.profile(),'honorWall'));assert.equal(card().progress.honorWall,undefined);
+  assert.throws(()=>store.updateProfile(a.account,{honorWall:look}));
+  assert.equal(store.getMissions(a.account).missions.medalCount,1);
+});
+
+test('荣誉墙装扮：试换不自动保存，切换和撤销使旧按钮失效，掉线后复用收据',async t=>{
+  const {a,view,act}=setup(t),ui=counter('medals',a.profile().scene,'',{},a.profile());
+  await ui.reply(view());
+  ui.btn('装扮荣誉墙').click();assert.equal(ui.btn('保存装扮').disabled,true);
+  const pick=ui.btn('墙纸 · 满天繁星');pick.click();ui.btn('挂饰 · 小叮当').click();
+  assert.equal(pick.attrs['aria-pressed'],'true');
+  ui.btn('撤销预览').click();assert.equal(ui.btn('保存装扮').disabled,true);
+  const old=ui.btn('保存装扮');pick.click();ui.btn('返回勋章册').click();old.click();
+  assert.equal(ui.requests.length,1);assert.equal(view().wall.look,null);
+  ui.btn('装扮荣誉墙').click();ui.btn('墙纸 · 粉色格调').click();ui.btn('挂饰 · 圣诞袜').click();
+  ui.btn('保存装扮').click();const body=ui.requests.at(-1).body;
+  assert.equal(body.action,'decorate');assert.equal(body.paper,'56003');assert.equal(body.trim,'53003');
+  act(body);ui.pending.shift().reject(new Error('网络断开'));await new Promise(r=>setImmediate(r));
+  ui.btn('核对收据').click();assert.equal(ui.requests.at(-1).body.requestId,body.requestId);
+  await ui.reply(act(body));
+  assert.equal(ui.adopted.at(-1).honorWall.paper,'56003');
+  assert.equal(ui.byId('title').attrs['data-trim'],'53003');assert.equal(ui.byId('list').attrs['data-paper'],'56003');
+  ui.btn('擂台勋章').click();ui.btn('装扮荣誉墙').click();ui.btn('恢复原木').click();
+  ui.btn('保存装扮').click();await ui.reply(act(ui.requests.at(-1).body));
+  assert.match(ui.byId('title').textContent,/擂台勋章/);assert.equal(ui.byId('list').attrs['data-paper'],'');
+  assert.equal(ui.byId('title').attrs['data-trim'],'');
+});

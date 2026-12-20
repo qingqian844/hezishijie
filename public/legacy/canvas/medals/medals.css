@@ -32,3 +32,33 @@ h2,p{margin:0}h2{font-size:20px;color:#832e09}
 .rings .requirement{color:#7d5234;border-top:1px solid #c88e52;padding:6px 13px;font-size:15px}
 #nav .pending{position:relative}
 #nav .pending::after{position:absolute;right:-4px;top:-4px;content:"";width:12px;height:12px;background:#e73d1c;border:2px solid #fffaab;box-shadow:0 1px 0 #692814;border-radius:100%}
+
+#list[data-paper]:not([data-paper=""]){background:var(--wall-art)}
+#list[data-paper] .check{color:var(--ink)}
+#list.closet{
+ grid-template-columns:378px minmax(0,1fr);gap:12px;padding:11px;
+ background:linear-gradient(125deg,#fff6d5,#ffdfa8)
+}
+.choices{display:grid;grid-template-rows:25px 100px 25px 1fr;gap:5px;padding:2px 11px}
+.choices h2{font-size:17px;line-height:25px}
+.choices .swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.choices .swatches:first-of-type{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sample{padding:3px 1px;letter-spacing:0;font-size:14px;display:grid;gap:2px;align-content:center;justify-items:center;background:#fff9df;border-color:#cf9553;box-shadow:0 2px 0 #c48846}
+.sample[aria-pressed=true]{background:#f3ffc3;border-color:#4e891b;box-shadow:0 2px 0 #39711e;color:#224700}
+.sample i{display:block;height:32px;width:40px;background:var(--ribbon,none) center/contain no-repeat;pointer-events:none}
+.sample i[data-trim=""]{border:2px dotted #ba8d51;border-radius:7px}
+.sample i[data-paper],.honor-rack{background:var(--wall-art,repeating-linear-gradient(0deg,#ab5928 0 3px,#bd6e40 4px 18px,#c7814b 19px 24px))}
+.sample i[data-paper]{height:53px;width:82%;border-radius:8px;border:1px solid #723c29}
+.honor-rack{display:grid;grid-template-rows:49px minmax(0,1fr);border:4px solid #994e2c;border-radius:14px;box-shadow:inset 0 4px 12px #46110d54;min-height:0;overflow:hidden}
+.honor-rack h2,.honor-rack p{color:var(--wall-ink,#fffbe5);text-align:center;align-self:center}
+.honor-rack h2{font-size:18px;line-height:1.2;overflow-wrap:anywhere;padding-inline:4px}
+.showcase{display:flex;align-items:center;justify-content:center;align-content:safe center;gap:6px;flex-wrap:wrap;overflow:auto;padding:4px 9px 6px;scrollbar-width:thin}
+.showcase div{display:grid;place-items:center;font-size:14px;font-weight:700;border-radius:10px;line-height:19px;color:#6d370e;background:#fff7d7;border:2px solid #ad6e30;padding:2px 4px;min-width:78px}
+.showcase div.worn{background:#ffe899;box-shadow:0 0 0 2px #fff9bc}
+.showcase div.worn span:before{content:"★";color:#b64f14}
+.showcase img{display:block;width:56px;height:58px;object-fit:contain}
+.showcase:has(>div:nth-child(9)) div{min-width:72px;font-size:13px;line-height:17px}
+.showcase:has(>div:nth-child(9)) img{height:48px;width:48px}
+#nav{gap:8px}
+#nav button{padding-inline:9px}
+#nav:has(>button:nth-child(9)) button{padding-inline:6px;font-size:14px}
