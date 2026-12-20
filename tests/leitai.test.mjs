@@ -294,3 +294,84 @@ test('勋章册新分册保持领取与佩戴页面，切走后旧按钮无效�
     assert.equal(ui.requests.length,1);
   }
 });
+
+const single=(p,i=2,action='fight')=>{
+  const {id:key,ticket}=p.at(i);
+  return {action,key,ticket,requestId:randomUUID()};
+};
+
+test('分擂票只看本人和所选对手，其他擂台换主仍能挑战、助威和寄信',t=>{
+  const {a,b,c}=setup(t);
+  const message={...a.form('invite',a.view().friends[0].key),ticket:a.view().inviteTicket};
+  const all=single(b),vote=single(c,2,'support'),old=single(b,0);
+  a.act(single(a,0));
+  assert.throws(()=>b.act(old),bad('STALE'));
+  assert.throws(()=>b.act({...all,key:'mystery'}),bad('STALE'));
+  assert.equal(b.view().remaining,8);
+  assert.equal(b.act(all).receipt.fight.outcome,'won');
+  assert.equal(b.view().remaining,7);
+  assert.throws(()=>c.act(vote),bad('STALE'));
+  const liveVote=single(c,0,'support');
+  a.act(single(a)); // 群侠台再换一次状态，神秘擂的投票确认仍有效。
+  assert.equal(c.act(liveVote).ring.rings[0].supported,true);
+  assert.throws(()=>a.act(message),bad('STALE')); // 本人已有其他操作
+  const mail={...a.form('invite',a.view().friends[0].key),ticket:a.view().inviteTicket};
+  b.act(single(b,0));
+  assert.equal(a.act(mail).receipt.name,'冬瓜');
+});
+
+test('三擂助威资格只认上周同服同擂榜首；跨服多票只加一场，等本日常规打完才用',t=>{
+  const x=setup(t),{a,b,db,tick,now,actors,filename}=x;
+  for(const server of [1,2]){
+    for(const p of [a,b])p.visit('leitai',server);
+    for(const n of [0,2]){
+      b.act(single(b,n));
+      a.act(single(a,n,'support'));
+    }
+  }
+  assert.equal(a.view().bonus,'');
+  roll(x);assert.equal(a.view().bonus,'ready');assert.equal(a.view().remaining,8);
+  b.veteran();b.act(single(b));
+  const wallet=a.profile().coins;
+  for(let i=1;i<=8;i++){
+    const r=a.act(single(a));
+    assert.equal(r.receipt.fight.outcome,'lost');assert.equal(r.receipt.fight.extra,false);
+    assert.equal(r.ring.remaining,8-i);assert.equal(r.ring.bonus,'ready');
+  }
+  assert.equal(db.prepare('SELECT count(*) n FROM ring_bonus').get().n,0);
+  assert.throws(()=>a.act(a.form()),bad('STALE')); // 不让旧版在无提示时花掉加场
+  const cmd=single(a);
+  db.exec("CREATE TRIGGER reject_extra BEFORE UPDATE ON ring_actions BEGIN SELECT RAISE(ABORT,'undo bonus'); END");
+  assert.throws(()=>a.act(cmd),/undo bonus/);db.exec('DROP TRIGGER reject_extra');
+  assert.equal(a.at().mine.attacks,8);assert.equal(a.view().bonus,'ready');
+  const r=a.act(cmd);
+  assert.equal(r.receipt.fight.extra,true);assert.equal(r.ring.remaining,0);assert.equal(r.ring.bonus,'used');
+  assert.equal(a.act(cmd).replayed,true);assert.equal(a.at().mine.attacks,9);
+  assert.equal(a.profile().coins,wallet);assert.throws(()=>a.act(single(a)),bad('LIMIT'));
+  a.visit('leitai',1);assert.equal(a.view().bonus,'used');
+  assert.throws(()=>a.act(single(a)),bad('LIMIT'));
+  const reboot=createStore({filename,now,getLiveActor:id=>actors.get(id)});
+  try{
+    assert.equal(reboot.getRing(a.account,a.context).ring.bonus,'used');
+  }finally{reboot.close();}
+  tick(86400000);assert.equal(a.view().bonus,'used');assert.equal(a.view().remaining,8);
+  roll(x);assert.equal(a.view().bonus,'');
+});
+
+test('助威不跟随换主，挑战类奖项不触发加场；屏蔽、到期、跨周票与观众身份',t=>{
+  const x=setup(t),{a,b,c,store,member}=x;
+  const d=member('雾凇');
+  a.act(single(a));c.act(single(c,2,'support'));
+  b.veteran();b.act(single(b));
+  d.act(single(d,2,'support'));a.act(single(a));a.act(single(a));
+  const stale=single(d);
+  roll(x);
+  assert.equal(c.view().lastAttacker.name,'青梅');
+  assert.equal(c.view().bonus,'');assert.throws(()=>c.act(single(c)),bad('LEVEL'));
+  assert.equal(d.view().bonus,'ready');assert.throws(()=>d.act(stale),bad('STALE'));
+  store.blockFriend(b.account,d.account);
+  assert.equal(d.at().last,null);assert.equal(d.view().bonus,'ready');
+  assert.doesNotMatch(JSON.stringify(d.view()),/冬瓜|athlete/);
+  const expires=single(d);roll(x);
+  assert.equal(d.view().bonus,'');assert.throws(()=>d.act(expires),bad('STALE'));
+});

@@ -700,7 +700,7 @@
       if(v!=='wall'||npcPageHidden||window.BoxScenes?.loading||scene!=='leitai'||current.scene!==scene||
         target?.account!==current.account||target.server!==current.server||target.scene!==scene||
         !window.BoxOnline?.ready||room?.scene!==scene||room.server!==current.server||
-        !/^canvas\/yinwei\/leitai\.html\?v=video-240#(?:all|battle|mystery|leaders|record|invite|help)$/.test(src))return;
+        !/^canvas\/yinwei\/leitai\.html\?v=video-241#(?:all|battle|mystery|leaders|record|invite|help)$/.test(src))return;
       closeFrame();return openMedals('ring');
     }
     if(rule==='red-flag'){
@@ -1856,7 +1856,7 @@
       const tabs={ringMystery:'mystery',ringBattle:'battle',ringAll:'all',ringLeaders:'leaders',
         ringHelp:'help',ringInvite:'invite',ringRecord:'record'};
       if(!Object.hasOwn(tabs,id))return;
-      stop();return openYinweiFrame('canvas/yinwei/leitai.html?v=video-240#'+tabs[id],'隐卫擂台赛',scene);
+      stop();return openYinweiFrame('canvas/yinwei/leitai.html?v=video-241#'+tabs[id],'隐卫擂台赛',scene);
     }
     if(['starLens','starChimes','starLetter','starGate'].includes(id)){
       if(scene!=='lightyear')return;

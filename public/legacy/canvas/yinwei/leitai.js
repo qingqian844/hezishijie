@@ -14,6 +14,9 @@
     profile()?.scene==='leitai'&&(!host.BoxScenes?.current||host.BoxScenes.current==='leitai');
   const ready=()=>here()&&(!host.BoxOnline||host.BoxOnline.ready&&host.BoxOnline.room?.scene==='leitai'&&host.BoxOnline.room.server===server);
   const ring=()=>state.rings.find(r=>r.id===selected);
+  const extraOnly=()=>!state.remaining&&state.bonus==='ready';
+  const opportunities=()=>'今日剩 '+state.remaining+' 次'+
+    (state.bonus==='ready'?' · 助威加场 1 次':state.bonus==='used'?' · 已用助威加场':'');
   function node(tag,cls='',text){
     const n=document.createElement(tag);if(cls)n.className=cls;
     if(text!==undefined)n.textContent=String(text);
@@ -91,7 +94,8 @@
   function confirm(action,key,name){
     let requestId;
     try{requestId=nonce();}catch{tip='无法生成本次操作编号，请用安全连接重新打开。';paint();return;}
-    tip='';draft={name,body:{action,key,ticket:state.ticket,requestId}};paint();
+    const ticket=(action==='invite'?state.inviteTicket:ring().ticket)||state.ticket;
+    tip='';draft={name,body:{action,key,ticket,requestId}};paint();
   }
   function select(mode){
     tab=mode;draft=null;tip='';paint();
@@ -126,13 +130,14 @@
     arenaTabs(box);
     const r=ring(),field=node('div','lt-versus'),post=node('div','lt-sign');
     field.append(projection(state.me,'挑战者'),post,projection(r.foe,r.empty?'空擂':r.own?'我在守擂':'擂主'));
-    const deny=r.own?'正在守擂':r.unavailable?'暂不可挑战':!state.me?'需登记隐卫':!r.eligible?'段位不符':!state.remaining?'明日再来':'';
+    const deny=r.own?'正在守擂':r.unavailable?'暂不可挑战':!state.me?'需登记隐卫':!r.eligible?'段位不符':!state.remaining&&!extraOnly()?'明日再来':'';
     post.append(node('strong','','战'),node('p','',r.empty?'首胜即可上擂':r.unavailable?'暂不可见':'擂主连胜 '+r.streak+' 场'),
-      button(deny||'挑战',()=>confirm('fight',r.id,r.foe.name),'primary',!!deny),
+      button(deny||(extraOnly()?'加场挑战':'挑战'),()=>confirm('fight',r.id,r.foe.name),'primary',!!deny),
       button(r.supported?'已助威':'为擂主助威',()=>confirm('support',r.id,r.foe.name),'',r.empty||r.own||r.unavailable||r.supported));
     const note=!state.me?'从左侧回密道找铁甲守卫登记。观众也能邀请好友、为擂主助威。':
       r.own?'你离开后，留在台上的装备仍会替你守擂。想看成绩？点「擂台战报」。':
       !r.eligible?'这座擂台限定段位。选「群侠擂台」，所有已登记的隐卫都能挑战。':
+      extraOnly()?'今天的常规机会已用完。你支持的擂主夺得周冠军，可加场 1 次，周五 20:00 到期。':
       '守擂人使用夺位时的装备。挑战消耗 1 次机会，不扣盒币、盒晶和精力。';
     box.append(field,node('p','lt-note',note));
   }
@@ -198,7 +203,7 @@
       ['选擂','1–9 级上神秘擂台，10–18 级上战斗擂台。群侠不限段位，每天共 8 次。'],
       ['打擂','空擂先打木人。赢了接位，首胜计 1 场，跳过回放不改变胜负。'],
       ['守擂','按上台装备自动守擂，离线也算。守住加一胜，失守保留本周最佳纪录。'],
-      ['助威','每服每周每座擂台可给其他擂主助威一次。助威不影响胜负和排名。'],
+      ['助威','每服每擂每周一票。支持的擂主夺得该擂周冠军，下周可加场 1 次，跨服不叠加。'],
       ['结榜','北京时间周五 20:00 评三位周擂主、挑战先锋和迎战达人。进「擂台战报」看榜、领勋章。']
     ])dl.append(node('dt','',title),node('dd','',body));
     box.append(dl);
@@ -209,7 +214,7 @@
     title.append(node('h1','','隐卫擂台赛'),button('刷新',()=>refresh(),'quiet',!!retry),button('回赛场',leave,'quiet'));
     box.append(title);app.replaceChildren(box);app.dataset.view=tab;
     if(state){
-      title.append(node('strong','lt-status',server+' 服 · '+state.title+'　今日剩 '+state.remaining+' 次'));
+      title.append(node('strong','lt-status',server+' 服 · '+state.title+'　'+opportunities()));
       const nav=node('nav','lt-nav'),sheet=node('section','lt-sheet');
       for(const [k,name] of Object.entries(tabs)){
         const b=button(name,()=>select(k));b.setAttribute('aria-pressed',String(k===tab));nav.append(b);
@@ -223,8 +228,9 @@
         else{
           const {name,body:{action}}=draft;
           const [label,prompt]=({
-            fight:['确认挑战','在「'+ring().label+'」挑战「'+name+'」？使用今天 1 次机会，不扣盒币、盒晶或精力。'],
-            support:['确认助威','把本周「'+ring().label+'」的助威票送给「'+name+'」？投出后不能更改。'],
+            fight:[extraOnly()?'确认加场':'确认挑战','在「'+ring().label+'」挑战「'+name+'」？'+
+              (extraOnly()?'使用本周唯一的助威加场机会':'使用今天 1 次机会')+'，不扣盒币、盒晶或精力。'],
+            support:['确认助威','把本周「'+ring().label+'」的助威票送给「'+name+'」？投出后不能更改。若对方成为该擂周冠军，下周可加场一次，不叠加。'],
             invite:['确认邀请','寄一封小纸条给「'+name+'」，邀请对方来 '+server+' 服的擂台观战？']
           })[action];
           dialog(box,label,prompt,label,send,cancel);
@@ -250,7 +256,7 @@
       result.setAttribute('role','status');
       result.append(node('h2','',won?'夺擂成功':'挑战未成'),
         node('p','',(won?'你是新的擂主！':f.enemy.name+' 守住了擂台。')+' · '+f.rounds.length+' 回合'),
-        node('p','',(again?'上次结果 · ':'')+'赛后连胜 '+f.streak+' 场　今日剩 '+state.remaining+' 次'),
+        node('p','',(again?'上次结果 · ':'')+(f.extra?'加场 · ':'')+'赛后连胜 '+f.streak+' 场　'+opportunities()),
         button('再看赛况',()=>{halt();refresh();},'primary'));
       stage.live.append(result);
     }

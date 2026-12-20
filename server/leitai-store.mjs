@@ -53,6 +53,11 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
     PRIMARY KEY(server,season,arena,fan)
   ) STRICT;
   CREATE INDEX IF NOT EXISTS ring_votes ON ring_support(server,season,arena,athlete);
+  CREATE INDEX IF NOT EXISTS ring_fan ON ring_support(fan,season);
+  CREATE TABLE IF NOT EXISTS ring_bonus(
+    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    season INTEGER NOT NULL,PRIMARY KEY(account,season)
+  ) STRICT;
   CREATE TABLE IF NOT EXISTS ring_actions(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     serial INTEGER NOT NULL,day INTEGER NOT NULL,plays INTEGER NOT NULL,
@@ -112,6 +117,13 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
     FROM ring_scores s WHERE s.server=? AND s.season=? AND s.account=?`);
   const votes=db.prepare('SELECT arena,athlete FROM ring_support WHERE server=? AND season=? AND fan=?');
   const cheer=db.prepare('INSERT INTO ring_support VALUES(?,?,?,?,?)');
+  // 上周给本服该擂周冠军投过票，即获本周一次额外挑战。三擂、所有服共享，
+  // 不需要重复领票；用完每天的机会才可确认消耗。不显示被支持者和所在服。
+  const entitled=db.prepare(`SELECT 1 FROM ring_support v JOIN ring_honors h
+    ON h.server=v.server AND h.season=v.season AND h.kind=v.arena AND h.account=v.athlete
+    WHERE v.fan=? AND v.season=? AND v.arena IN ('mystery','battle','all') LIMIT 1`);
+  const spent=db.prepare('SELECT 1 FROM ring_bonus WHERE account=? AND season=?');
+  const redeem=db.prepare('INSERT INTO ring_bonus VALUES(?,?) ON CONFLICT DO NOTHING');
   const sent=db.prepare(`SELECT recipient FROM postal_letters WHERE sender=? AND created_at>=? AND request_id GLOB 'leitai:*'`);
   const friends=db.prepare(`WITH peers(other,since) AS (
       SELECT account_high,created_at FROM friendships WHERE account_low=? UNION ALL
@@ -134,7 +146,10 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
     const record=state.get(account),serial=record?.serial||0,used=record?.day===today?record.plays:0;
     const k=project(account),me=k?card(p,k):null,tier=k?Math.floor((k.level-1)/9):-1;
     const holders=hold.all(server,period),mine=votes.all(server,period,account),stats=personal.all(server,period,account);
+    const bonus=spent.get(account,period)?'used':entitled.get(account,period-weekMs)?'ready':'';
     const results=winners.all(server,period-weekMs);
+    // 每个分擂独立确认。只绑定本人资料与选中的擂台，不因另一座擂台易主打断挑战。
+    const issue=(...target)=>seal('ring-action',account,server,ctx.sessionId,serial,today,period,me,bonus,...target);
     function previous(kind){
       const row=results.find(r=>r.kind===kind);
       if(!row||blocked(account,row.account))return null;
@@ -146,7 +161,7 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
       const last=previous(id);
       const ranked=leaders.all(account,server,period,id,account,account).map(r=>({...r,mine:!!r.mine}));
       return {id,label:labels[i],eligible:!!me&&(i===2||tier===i),own,unavailable,
-        foe:unavailable?null:row?JSON.parse(row.card):puppet,empty:!row,
+        ticket:issue(id,row?.token,unavailable),foe:unavailable?null:row?JSON.parse(row.card):puppet,empty:!row,
         streak:unavailable?0:row?.streak||0,supported:mine.some(r=>r.arena===id),ranked,last,
         mine:stats.find(s=>s.arena===id)??null};
     });
@@ -154,9 +169,10 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
     const peers=friends.all(account,account,account,account).map(r=>({
       ...r,key:seal('leitai-friend',account,r.account,r.since),sent:mailed.some(x=>x.recipient===r.account)
     }));
+    // 旧版客户端仍可使用全场票，但不能代替新版确认消耗一周一次的助威加场。
     const ticket=seal('leitai',account,server,ctx.sessionId,serial,today,period,me,
       rings.map(r=>[holders.find(x=>x.arena===r.id)?.token,r.unavailable]));
-    const ring={account,server,scene,ticket,seasonEnd:period+weekMs,serverTime:time,me,title:stage[tier]||'观众',
+    const ring={account,server,scene,ticket,inviteTicket:issue('invite'),bonus,seasonEnd:period+weekMs,serverTime:time,me,title:stage[tier]||'观众',
       remaining:Math.max(0,costs.matches-used),letters:Math.max(0,costs.letters-mailed.length),
       friends:peers.map(({name,key,sent})=>({name,key,sent})),rings,
       lastAttacker:previous('attacks'),lastDefender:previous('defenses')};
@@ -178,7 +194,9 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
           last.peer&&blocked(who,last.peer))changed();
         return {profile,ring,receipt:last.receipt,replayed:true};
       }
-      if(ticket!==ring.ticket)changed();
+      const selected=action==='invite'?ring.inviteTicket:ring.rings.find(r=>r.id===key).ticket;
+      const extra=action==='fight'&&!ring.remaining&&ring.bonus==='ready';
+      if(ticket!==selected&&(ticket!==ring.ticket||extra))changed();
       if(isDeploymentDraining?.())fail('PAUSE','正在更新，请稍后再试。',503);
       const receipt={...cmd,changed:false};
       let delivery,peer;
@@ -197,8 +215,9 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
           cheer.run(server,period,key,who,peer);
         }else{
           if(!match.eligible)fail('LEVEL','请先登记为隐卫，并选择符合段位的擂台。');
-          if(!ring.remaining)fail('LIMIT','今天的挑战次数已经用完，明天再来吧。');
+          if(!ring.remaining&&!extra)fail('LIMIT','今天的挑战次数已经用完，明天再来吧。');
           if(isBusy(who))fail('BUSY','请先结束正在进行的战斗或修炼。');
+          if(extra&&redeem.run(who,period).changes!==1)changed();
           // 与道场切磋共用服务端招式；守擂人只使用当初夺位时留下的公开快照。
           const result=playSparring(ring.me,match.foe),victory=result.outcome==='won';
           const streak=victory?1:match.streak+1,winner=victory?who:peer;
@@ -210,10 +229,10 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
           award.run(server,period,'attacks',who,totals.get(server,period,who).attacks,time);
           if(peer)award.run(server,period,'defenses',peer,totals.get(server,period,peer).defenses,time);
           if(victory)recordRingTitle(who,time);
-          receipt.fight={id,me:ring.me,enemy:match.foe,...result,streak:winner?streak:0};
+          receipt.fight={id,extra,me:ring.me,enemy:match.foe,...result,streak:winner?streak:0};
         }
       }
-      save.run(who,serial+1,today,used+Number(action==='fight'),JSON.stringify({binding,peer,receipt}));
+      save.run(who,serial+1,today,used+Number(action==='fight'&&!extra),JSON.stringify({binding,peer,receipt}));
       return {profile,ring:read(profile,ctx,time).ring,receipt,replayed:false,...(delivery?{delivery}:{})};
     });
   }

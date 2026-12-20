@@ -1173,7 +1173,7 @@ test('擂台入口等场景、站点和资料一致才开场；密道不能越�
 });
 
 test('擂台战报与荣誉墙只从对应页面互通，其他场景先指路到车站，不直接进入受限房间',async()=>{
- const board='canvas/yinwei/leitai.html?v=video-240#record',wall='canvas/medals/index.html?v=video-240#ring';
+ const board='canvas/yinwei/leitai.html?v=video-241#record',wall='canvas/medals/index.html?v=video-240#ring';
  for(const [url,rule,key,result] of [[board,'leitai','wall',wall],[wall,'medals','arena',board]]){
   const {e,scope,frame,send}=sagaRoute(url,'leitai',rule);
   send('other');send(key,{},{source:{}});send(key,{},{origin:'https://example.com'});

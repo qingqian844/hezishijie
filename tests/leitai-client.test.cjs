@@ -5,7 +5,7 @@ const {setup,settle,clone}=require('./helpers/tower-client-fixture.cjs');
 
 async function fixture(t,{enroll=true,extra=0,auto=true,...options}={}){
   const {sceneActivity}=await import('./helpers/scene-activity.mjs');
-  const {store,player}=sceneActivity(t),a=player('苹果','midao'),b=player('柠檬','midao');
+  const {store,player,db,tick,now}=sceneActivity(t),a=player('苹果','midao'),b=player('柠檬','midao');
   for(const p of enroll?[a,b]:[b]){
     store.yinweiMissionAction(p.account,{action:'guard',missionId:1});
     store.kuntaAction(p.account,{action:'enroll',requestId:randomUUID(),expectedRevision:0},p.context);
@@ -35,7 +35,7 @@ async function fixture(t,{enroll=true,extra=0,auto=true,...options}={}){
   };
   const click=name=>{const btn=e.button(name);assert.ok(btn,'找不到 '+name);assert.equal(btn.disabled,false);btn.click();return btn;};
   if(auto)await acknowledge();
-  return {e,a,b,play,view,last,resolve,acknowledge,click,store};
+  return {e,a,b,play,view,last,resolve,acknowledge,click,store,db,tick,now};
 }
 
 test('群侠擂台：先确认再出招，双击和跳过回放都不会二次结算，离场销毁',async t=>{
@@ -136,4 +136,34 @@ test('战报列出三擂与两位特级得主，并从本人当前擂台前往�
   assert.deepEqual(e.messages[0].data,{type:'box-world:journey-go',rule:'leitai',destination:'wall',
     target:{account:e.profile.account,server:1,scene:'leitai'}});
   assert.equal(e.requests.length,1);
+});
+
+test('不同分擂同时挑战互不打断，客户端使用选中擂台的确认票',async t=>{
+  const {click,b,store,view,last,acknowledge}=await fixture(t);
+  click('挑战');
+  const ticket=view().rings[2].ticket;
+  const other=store.getRing(b.account,b.context).ring.rings[0];
+  store.ringAction(b.account,{action:'fight',key:'mystery',ticket:other.ticket,requestId:randomUUID()},b.context);
+  click('确认挑战');assert.equal(last().options.body.ticket,ticket);
+  await acknowledge();
+  assert.equal(view().rings[2].own,true);assert.equal(view().remaining,7);
+});
+
+test('助威加场先说明再确认，取消不扣、重试不重复消耗',async t=>{
+  const {click,e,db,a,play,view,tick,now,last,acknowledge,resolve}=await fixture(t);
+  play();click('刷新');await acknowledge();
+  click('为擂主助威');assert.match(e.app.textContent,/下周可加场/);
+  click('确认助威');await acknowledge();
+  tick(view().seasonEnd-now());
+  click('刷新');await acknowledge();assert.match(e.app.textContent,/今日剩 8 次 · 助威加场 1 次/);
+  click('挑战');assert.match(e.app.textContent,/使用今天 1 次机会/);click('取消');
+  db.prepare('UPDATE ring_actions SET plays=8,day=? WHERE account=?').run(Math.floor((now()+28800000)/86400000)*86400000-28800000,a.account);
+  click('刷新');await acknowledge();
+  click('加场挑战');assert.match(e.app.textContent,/使用本周唯一的助威加场机会/);
+  click('取消');assert.equal(view().bonus,'ready');
+  click('加场挑战');click('确认加场');
+  const request=last(),r=resolve();assert.equal(r.receipt.fight.extra,true);
+  request.reject(Error('断线'));await settle();
+  click('重新核对');const retried=await acknowledge();assert.equal(retried.replayed,true);
+  assert.match(e.app.textContent,/已用助威加场/);assert.equal(view().rings[2].mine.attacks,1);
 });
