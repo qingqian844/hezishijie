@@ -206,3 +206,15 @@ test('架子鼓只有自己的已确认体力回执才提示初级黑水晶，�
   assert.ok(!v.find(label));assert.ok(v.find('架子鼓 · 拾取盒币'));
   assert.ok(v.map.all().some(n=>n.className==='mw-hint'&&!n.hidden&&/背包已满/.test(n.textContent)));
 });
+
+test('歌舞城只有一位咪咪美人鱼，沿用音乐周站位和舞台说明并转入送福对话',t=>{
+  const v=stage(t),used=[];
+  v.window.BoxGame={openBlessings(){},stop(){}};
+  v.window.onSceneHotspot=(...args)=>used.push(args);
+  const matches=v.map.all().filter(el=>el.name==='咪咪美人鱼');
+  assert.equal(matches.length,1);assert.equal(matches[0].id,'mimi');
+  matches[0].click();assert.equal(used[0][0],'mimi');
+  assert.match(used[0][2].dialogue.text,/架子鼓.*初级黑水晶.*跳舞！\n舞台体力/);
+  assert.deepEqual(v.messages,[]);
+  v.scene.current='inn';matches[0].click();assert.equal(used.length,1);
+});

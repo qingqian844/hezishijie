@@ -1187,3 +1187,16 @@ test('擂台战报与荣誉墙只从对应页面互通，其他场景先指路�
  const {e,send}=sagaRoute(wall,'coffee','medals');
  send('arena');assert.equal(e.ctx.BoxScenes.current,'1');assert.equal(e.requests.length,0);
 });
+
+test('送福手册 · 同场找人、潜水换区和城东入广场都点现有入口；异服或旧页面不动身',()=>{
+ const file='canvas/blessings/index.html?v=video-249#book';
+ for(const [room,key,id] of [['4','yambean','square'],['8','mimi','ballRoom'],['colaShip','mimi','colaShipO'],
+  ['ballRoom','zuozuo','ballroomO'],['inn','lonelyGhost','innO'],['ditch','zuozuo','zuozuo'],['colaShip','lonelyGhost','lonelyGhost']]){
+   const {send,frame,e,scope}=sagaRoute(file,room,'blessings');
+   let used=0;e.node('#'+id).click=()=>{used++;};
+   send(key,{server:2});send(key,{scene:'1'});send(key,{account:'another'});send('constructor');send(key,{}, {source:{}});
+   assert.equal(used,0);assert.equal(scope.frame(),frame);
+   send(key);assert.equal(used,1);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
+ const old=sagaRoute(file+'old','1','blessings');old.send('yambean');assert.equal(old.scope.frame(),old.frame);
+});

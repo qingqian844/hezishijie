@@ -727,6 +727,23 @@
       }
       return gameTrip(v,target,false,true);
     }
+    if(rule==='blessings'){
+      const actor=npcSyncIdentity(),room=window.BoxOnline?.room,from=$('#game2 iframe')?.getAttribute('src');
+      if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||actor.owner||actor.teamId||
+        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
+        target?.account!==actor.account||target.server!==actor.server||target.scene!==scene||
+        !/^canvas\/blessings\/index\.html\?v=video-249#(?:book|yambean|xiaoma|lonelyGhost|mimi|zuozuo|bag)$/.test(from))return;
+      const places={yambean:'square',xiaoma:'inn',lonelyGhost:'colaShip',mimi:'ballRoom',zuozuo:'ditch'};
+      if(!Object.hasOwn(places,v))return;
+      const exits={inn:'innO',colaShip:'colaShipO',ballRoom:'ballroomO',ditch:'ditchO'};
+      const area=v==='yambean'?'4':'8',place=places[v];
+      const next=scene===place?v:scene===area?place:area==='8'&&Object.hasOwn(exits,scene)?exits[scene]:null;
+      const door=next&&document.getElementById(next);
+      if(next&&!door)return;
+      closeFrame();stop();
+      if(door)return door.click();
+      return travelTo(area);
+    }
     if(rule==='water-mirror'){
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room,from=$('#game2 iframe')?.getAttribute('src');
       if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||actor.owner||actor.teamId||
@@ -1560,12 +1577,19 @@
     if(story&&step===0)choices.push('霹雳弹珠','银河七号的腿','白日梦工厂');
     const waterIndex=id&&step===0&&scene===context.scene&&({inn:'xiaoma',ditch:'zuozuo',treeHouse:'pandaGod'})[scene]===id?choices.length:-1;
     if(waterIndex>=0)choices.push('水龙神的传人');
+    const blessIndex=id&&step===0&&scene===context.scene&&({square:'yambean',inn:'xiaoma',ditch:'zuozuo',colaShip:'lonelyGhost',ballRoom:'mimi'})[scene]===id?choices.length:-1;
+    if(blessIndex>=0)choices.push('新年送祝福');
     const flagIndex=id==='mayor'&&step===0&&scene===context.scene&&scene==='townHall'?choices.length:-1;
     if(flagIndex>=0)choices.push('红旗小卫士');
     choices.forEach((text,i)=>{
       const b=document.createElement('div');b.className='event'+(i+1);b.textContent=text;b.setAttribute('role','button');b.tabIndex=0;view.controls.push(b);
       b.onclick=async()=>{
         if(!b.isConnected||!npcViewCurrent(view)||view.used)return;
+        if(i===blessIndex){
+          const ticket=consumeNpcView(view,'blessings');
+          if(!ticket||!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);return openBlessings(id);
+        }
         if(i===flagIndex){
           const ticket=consumeNpcView(view,'red-flag');
           if(!ticket||!npcTicketCurrent(ticket))return;
@@ -1864,6 +1888,10 @@
     const hash=typeof carId==='string'&&/^[A-Za-z0-9_-]{1,50}$/.test(carId)?'#'+carId:'';
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
+  function openBlessings(entry='book'){
+    if(!['book','yambean','xiaoma','lonelyGhost','mimi','zuozuo','bag'].includes(entry))return;
+    stop();return openYinweiFrame('canvas/blessings/index.html?v=video-249#'+entry,'新年好之送祝福',scene);
+  }
   function openWaterMirror(entry='book'){
     if(!['book','xiaoma','zuozuo','pandaGod','mirrorStone'].includes(entry))return;
     stop();
@@ -2081,5 +2109,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

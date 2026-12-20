@@ -30,9 +30,9 @@
       host.removeEventListener('box:scenechanged',changed);
       host.removeEventListener('box:logout',close);
     }
-    function go(destination,rule){
+    function go(destination,rule,scoped=false){
       const travel=destination&&relevant();close();
-      if(host!==root)host.postMessage(travel?{type:'box-world:journey-go',rule,destination}:{type:'box-world-close-game'},location.origin);
+      if(host!==root)host.postMessage(travel?{type:'box-world:journey-go',rule,destination,...(scoped?{target:anchor}:{})}:{type:'box-world-close-game'},location.origin);
     }
     function changed(){
       if(!relevant()){go();return;}

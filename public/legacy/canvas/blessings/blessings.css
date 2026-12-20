@@ -1,0 +1,22 @@
+body{--line:#8a3023;--ink:#692816;--head:#a62114;--shadow:#752319;--paper:#fff2c7;background:#30100f63}
+main{border-color:#ae291d;background:radial-gradient(ellipse at top,#ffffee,#ffe8a2);box-shadow:0 0 0 4px #ffca49,0 0 0 9px #972313,0 9px 0 9px #671808,0 23px 30px #3200008c,inset 0 0 0 4px white}
+h1::before,h1::after{content:"◆";font-size:19px;color:#e89a20;vertical-align:middle;margin:0 22px}
+#list{display:grid;grid-template-rows:74px 1fr;gap:10px;padding:0 6px 5px;align-items:center}
+.banner{display:flex;align-items:center;gap:14px;padding:0 14px;height:68px;background:#fffcf0;border:1px solid #daa953;border-radius:21px}
+.banner img{width:72px;height:68px;object-fit:contain}
+.banner b{font-size:18px}
+.banner strong{margin-left:auto;white-space:nowrap;background:#a02721;color:#fff0b1;border-radius:28px;padding:4px 18px;font-size:19px}
+.route{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;height:100%}
+article{display:grid;grid-template-rows:28px 1fr 26px 38px;align-items:center;justify-items:center;background:#fffaf0;color:#502514;border:2px solid #dcad63;border-radius:14px;box-shadow:0 3px #ac6746;position:relative}
+article small{font-weight:bold;color:#91572a;letter-spacing:1px}
+article img{height:74px;width:104px;object-fit:contain;filter:drop-shadow(1px 2px 1px #954b2052)}
+article em{font:normal 14px "Microsoft YaHei",sans-serif;color:#865333}
+.next{background:#fffce3;border-color:#db3926;box-shadow:0 3px #992718,inset 0 0 0 3px #ffca58}
+.next em{border-radius:18px;padding:3px 17px;background:#b5291b;color:white;font-weight:bold}
+.sent{background:#ffefcf}
+.seal{font-size:15px;letter-spacing:2px;padding:2px 12px;color:#ad2716;background:#fff9da;box-shadow:none;border:3px double #c63215;transform:rotate(-4deg);border-radius:6px}
+.verse{color:#fff1ae;background:linear-gradient(#ca4431,#a70f09);box-shadow:inset 0 2px #ff8364,0 3px #761716}
+#list:has(>.check){grid-template-rows:1fr}
+#list>.check{grid-row:1/3}
+#hint{line-height:1.5;max-width:730px}
+#rules{color:#833f24}

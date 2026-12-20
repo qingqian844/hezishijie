@@ -176,9 +176,16 @@
     const mimi=button('mw-mimi','咪咪美人鱼',()=>{
       hideChoice(view);
       const p=account();
-      hint(view,'点音响或架子鼓，再点小风车「娱乐」。架子鼓还能获得初级黑水晶。演完记得捡盒币和奖章，点话筒可以跳舞！\n舞台体力 '+(p.musicFitness||0)+' · 荣誉 '+(p.citizen?.honor||0));
+      const text='点音响或架子鼓，选「娱乐」。架子鼓另有初级黑水晶，点话筒跳舞！\n舞台体力 '+(p.musicFitness||0)+' · 荣誉 '+(p.citizen?.honor||0)+' · 演完记得捡盒币和奖章！';
+      if(view!==stage||scene()!=='ballRoom')return;
+      if(root.BoxGame?.openBlessings&&root.onSceneHotspot){
+        root.BoxGame.stop();
+        return root.onSceneHotspot('mimi','咪咪美人鱼',{dialogue:{name:'咪咪美人鱼',
+          text,buttons:[],portrait:'world-atlas/assets/characters/mermaid-mimi.png'}});
+      }
+      hint(view,text);
     });
-    mimi.append(picture('world-atlas/assets/characters/mermaid-mimi.png'),node('span','','咪咪美人鱼'));view.el.append(mimi);
+    mimi.id='mimi';mimi.append(picture('world-atlas/assets/characters/mermaid-mimi.png'),node('span','','咪咪美人鱼'));view.el.append(mimi);
     view.info=node('div','mw-hint');view.info.setAttribute('role','status');view.info.hidden=true;view.el.append(view.info);
   }
   function performer(key){

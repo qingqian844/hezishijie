@@ -180,3 +180,5 @@
 
 .mission-panel .mission-medals{justify-self:start;min-width:84px;padding:1px 8px;font:bold 13px/18px "Microsoft YaHei",sans-serif;color:#713814;border:1px solid #a55a19;border-radius:12px;background:linear-gradient(#fffcd6,#ffbb3a);box-shadow:0 1px 0 #994f1f}
 .mission-panel .mission-medals:after{content:" ›"}
+
+.mission-panel .mission-bless{position:absolute;left:8px;top:345px;width:43px;height:115px;z-index:3;writing-mode:vertical-rl;letter-spacing:2px;display:grid;place-items:center;padding:2px;font:bold 17px "Microsoft Yahei",sans-serif;box-shadow:inset 0 1px #ff8756,0 2px #6f1712;border:2px solid #942113;border-radius:18px 2px 2px 18px;color:#fff2ad;background:linear-gradient(95deg,#ed4b2a,#b91f14)}

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200">
+ <defs>
+  <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff7960"/><stop offset=".45" stop-color="#f54230"/><stop offset="1" stop-color="#ae1113"/></linearGradient>
+  <g id="tray"><path fill="#bd5530" d="M10 60Q50 79 90 60L81 83Q50 96 19 83Z"/><path fill="#ffcc54" d="M7 53Q50 73 93 53L91 63Q50 84 9 63Z"/><path d="M38 77h24l-4 7H42Z" fill="#f99824"/></g>
+ </defs>
+ <g stroke="#75320f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="url(#red)" d="M32 32 23 12 40 15 48 5 57 14 76 10 66 31C115 91 72 92 49 92S-11 89 32 32Z"/>
+  <rect x="29" y="26" width="43" height="9" rx="5" fill="#ffde4f"/>
+  <path fill="#ffcf39" d="M50 40 72 61 50 82 28 61Z"/><path fill="#eb2618" d="M52 55c7-8 15 3-2 14-17-12-6-22 2-14Z"/>
+  <g transform="translate(100 0)">
+   <path fill="#81c927" d="M37 68Q-7 31 16 30Q4 8 31 23Q51-10 60 24Q87 13 77 37Q100 37 60 68Z"/>
+   <path fill="#ff8d28" d="M27 27Q55 14 53 44L47 81Q39 75 23 46Q16 38 27 27Z"/><path d="m23 43 11-3m3 15 11-3" fill="none"/>
+   <path fill="#f6ffd4" d="M52 71Q37 44 59 34T80 51Q74 71 52 71Z"/>
+   <use href="#tray"/>
+  </g>
+  <g transform="translate(200 0)">
+   <circle cx="65" cy="44" r="21" fill="#ffb927"/><path fill="url(#red)" d="M34 30Q8 20 12 45Q20 77 38 65Q58 73 61 48Q66 24 34 30Z"/>
+   <path d="m37 33-1-14M37 23Q45 2 65 12Q60 28 37 23Z" fill="#66b828"/>
+   <path stroke="#fffbd1" fill="none" d="M21 46q-2-8 5-8m42-5 6 4"/><use href="#tray"/>
+  </g>
+  <g transform="translate(0 100)">
+   <path fill="#cc7740" d="M49 10Q82 37 52 53Q15 46 49 10Z"/>
+   <path fill="#f4bd61" d="M18 55Q10 35 23 32Q46 29 52 60Q49 74 32 73Z"/>
+   <path d="M70 29Q99 58 66 73Q32 63 70 29Z" fill="#bd6525"/>
+   <path d="m47 22-6 17M23 44l10 14m32 2 4-16"/><use href="#tray"/>
+  </g>
+  <g transform="translate(100 100)">
+   <path d="M36 32 52 15 66 31Q81 31 91 50Q77 71 47 66L28 59 10 70 15 51 9 34 28 41Z" fill="#75cee2"/>
+   <path d="M61 29Q51 49 68 66Q88 57 91 50Q83 33 61 29Z" fill="#dcf9ff"/><circle cx="72" cy="44" r="4"/>
+   <path d="M42 41 32 47 44 55" fill="#077ca3"/><use href="#tray"/>
+  </g>
+  <g transform="translate(200 100)">
+   <path fill="#ffe8ad" d="M15 57Q5 40 28 32L43 10Q84 20 73 36Q101 48 80 66L48 72Z"/>
+   <path d="M28 32 51 44 73 36M51 44 48 66M22 42l16 8m24 1 16-6" fill="none"/>
+   <path d="M37 23Q61 22 58 34Q40 38 37 23Z" fill="url(#red)"/><use href="#tray"/>
+  </g>
+ </g>
+</svg>

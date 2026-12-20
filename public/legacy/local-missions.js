@@ -563,6 +563,12 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
+    if(root.BoxGame?.openBlessings){
+      panel.append(button('mission-bless','新年送祝福',()=>{
+        if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
+        close(false);root.BoxGame.openBlessings();
+      },busy||loading));
+    }
     if(root.BoxGame?.openWaterMirror){
       panel.append(button('mission-water','水龙神的传人',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;

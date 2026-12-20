@@ -2270,6 +2270,11 @@
         "id": "colaShipO",
         "type": 1,
         "label": "马里亚纳"
+      },
+      {
+        "id": "lonelyGhost",
+        "type": 0,
+        "label": "寂寞的小幽灵"
       }
     ],
     "doors": [
