@@ -6,8 +6,8 @@ import counter from './helpers/scene-counter.cjs';
 
 const stages=[['snowMount','digTreasure',100],['baozipu','catchbaozi',1],['gamehall','tetris',1],
   ['nongshe','jiaozi',10],['7','rainmaking',50],['pyramid','zuma',10]];
-function setup(t){
-  const x=sceneActivity(t),{player,store,tick}=x,p=player('飞奔的云','1');
+function setup(t,options){
+  const x=sceneActivity(t,options),{player,store,tick}=x,p=player('飞奔的云','1');
   const read=(q=p)=>store.getSprint(q.account,q.context);
   const cmd=(action='start',q=p)=>({requestId:randomUUID(),action,ticket:read(q).sprint.ticket});
   const act=body=>store.sprintAction(p.account,body,p.context);
@@ -98,4 +98,110 @@ test('任务卡确认和撤销、按顺序导航到六个游戏、关卡记时�
   assert.equal(result.messages[0].type,'box-world-close-game');
   const changed=counter('sprint',p.profile().scene,'',{},p.profile()),data=read();
   data.sprint.splits[2]=1;await changed.reply(data);assert.equal(changed.btn('再跑一次'),undefined);
+});
+
+function group(t){
+  const x=setup(t,{getPresence:a=>{
+    const actor=x.actors.get(a);return actor?{...actor,online:true,authenticated:true}:null;
+  }}),{store,read,player,p:a}=x;
+  const b=player('绿树','coffee2'),c=player('蓝海','5'),d=player('白云','1'),team=p=>read(p).sprint.trio;
+  const command=(p,action,extra)=>({action,...extra,ticket:team(p).ticket,requestId:randomUUID()});
+  const post=(p,body)=>store.sprintAction(p.account,body,p.context);
+  const act=(p,action,extra)=>post(p,command(p,action,extra)).sprint.trio;
+  function assemble(){
+    const {code}=act(a,'create');act(b,'join',{code});act(c,'join',{code});
+    const ready=[a,b,c].map(p=>command(p,'ready'));
+    [b,c,a].forEach((p,i)=>post(p,ready[(i+1)%3]));
+    return code;
+  }
+  return {...x,a,b,c,d,team,command,post,act,assemble};
+}
+
+test('三人同卡 · 队号同服、屏蔽、换人重置和本人操作，重发不占两席',async t=>{
+  const x=group(t),{a,b,c,d,db,command,team,act}=x,ask=await activityApi(t,x);
+  const send=(p,body)=>ask(p,'sprint/action',body),create=command(a,'create');
+  const first=await send(a,create),{code}=first.sprint.trio;
+  assert.match(code,/^\d{6}$/);assert.equal((await send(a,create)).replayed,true);
+  assert.equal((await send(a,x.cmd())).status,409);
+  const join=p=>command(p,'join',{code});
+  assert.equal((await send(b,{...join(b),code:Number(code)})).status,400);
+  assert.equal((await send(b,{...join(b),seat:0})).status,400);
+  b.visit('1',2);assert.equal((await send(b,join(b))).status,409);
+  b.visit('1');
+  const enter=join(b);assert.equal((await send(b,enter)).sprint.trio.members.length,2);
+  assert.equal((await send(b,enter)).replayed,true);
+  assert.throws(()=>act(a,'ready'),{code:'SPRINT_READY'});
+  db.prepare('INSERT INTO social_blocks VALUES(?,?,?)').run(c.account,b.account,x.now());
+  assert.equal((await send(c,join(c))).status,409);
+  db.exec('DELETE FROM social_blocks');act(c,'join',{code});
+  assert.equal((await send(d,join(d))).status,409);
+  assert.equal(team(b).members.some(m=>'account'in m),false);
+  act(a,'ready');act(b,'ready');assert.throws(()=>act(b,'launch'),{code:'SPRINT_READY'});
+  act(c,'leave');assert.ok(team(b).members.every(m=>!m.ready));act(d,'join',{code});
+  assert.equal(team(a).members[2].name,'白云');
+  assert.equal(team(c).status,'none');act(a,'leave');
+  assert.equal(team(d).status,'closed');assert.equal(team(d).members.length,0);
+  assert.equal(act(d,'create').members.length,1);
+});
+
+test('三人赛 · 同时准备、离线与错服不能发令，分工两站，最后完赛一笔、周成绩不泄露账号',t=>{
+  const {a,b,c,actors,db,open,post,command,team,act,assemble,read}=group(t);
+  const code=assemble(),pre=open(0);
+  const chair=actors.get(b.account);actors.delete(b.account);
+  assert.equal(team(a).members[1].online,false);
+  assert.throws(()=>act(a,'launch'),{code:'SPRINT_READY'});actors.set(b.account,chair);
+  c.visit('5',2);assert.equal(team(c).status,'away');assert.deepEqual(team(c).members,[]);
+  assert.throws(()=>act(a,'launch'),{code:'SPRINT_READY'});c.visit('5');
+  act(c,'unready');assert.throws(()=>act(a,'launch'),{code:'SPRINT_READY'});act(c,'ready');
+  const launch=command(a,'launch');post(a,launch);assert.equal(post(a,launch).replayed,true);
+  pre();open(1,a)();open(4,b)();open(0,a)(99);
+  assert.deepEqual(team(c).members.map(m=>m.times),[[],[],[]]);
+  const hit=open(1,b);b.visit('5');b.visit('baozipu');hit();
+  assert.equal(team(a).members[1].times.length,0);
+  open(1,b)();open(2,c)();open(0,a)();open(3,a)();open(5,c)();
+  assert.deepEqual(team(c).members.map(m=>m.times.length),[2,1,2]);
+  const last=open(4,b);
+  db.exec("CREATE TRIGGER hold_teams BEFORE INSERT ON sprint_trio_bests BEGIN SELECT RAISE(ABORT,'hold'); END;");
+  assert.throws(()=>last(),/hold/);assert.equal(team(a).status,'racing');
+  assert.deepEqual(team(a).members.map(m=>m.times.length),[2,1,2]);db.exec('DROP TRIGGER hold_teams');
+  last();assert.throws(()=>last(),{code:'TICKET_USED'});
+  const end=team(a);assert.equal(end.status,'done');assert.equal(end.code,code);
+  assert.equal(team(c).ended,end.ended);assert.equal(read(b).sprint.best,null);
+  assert.equal(db.prepare('SELECT elapsed FROM sprint_trio_bests').get().elapsed,end.ended-end.started);
+  assert.equal(team(a).members[1].times[1],end.ended-end.started);
+  act(b,'create');assert.equal(team(c).status,'done');assert.equal(team(c).members.length,3);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM sprint_trio_bests').get().n,1);
+});
+
+test('三人赛 · 暂离后可续玩，退赛、屏蔽、集合超时和终点超时不补登',t=>{
+  const {a,b,c,d,team,open,actors,act,assemble,tick,db,now}=group(t);
+  act(a,'create');tick(600000);assert.equal(team(a).status,'expired');assemble();
+  act(a,'launch');const hit=open(0);actors.delete(c.account);hit();c.visit('7');
+  assert.equal(team(c).members[0].times.length,1);
+  const future=open(2,c);act(b,'leave');future();
+  assert.equal(team(a).status,'closed');assert.equal(team(b).status,'none');
+  assemble();act(a,'launch');db.prepare('INSERT INTO social_blocks VALUES(?,?,?)').run(a.account,c.account,now());
+  assert.equal(team(b).status,'closed');assert.deepEqual(team(a).members,[]);
+  act(c,'create');assert.equal(team(a).status,'closed');db.exec('DELETE FROM social_blocks');act(c,'leave');
+  assemble();act(a,'launch');const last=open(1,b);
+  tick(team(a).limit-now());last();assert.equal(team(b).status,'expired');assert.equal(team(b).members[1].times.length,0);
+  assert.equal(team(d).status,'none');assert.equal(db.prepare('SELECT COUNT(*) n FROM sprint_trio_bests').get().n,0);
+});
+
+test('三人赛面板 · 同步不闪烁、确认框不覆盖、同页发令和跳转、退队后迟到快照失效',async t=>{
+  const {a,b,c,act,read,team,post}=group(t);let update;
+  const ui=counter('sprint','1','',{setInterval:fn=>(update=fn,1),clearInterval:()=>{}},a.profile());
+  const cycle=()=>{for(let i=0;i<3;i++)update();};
+  const send=async()=>ui.reply(post(a,ui.requests.at(-1).body));
+  await ui.reply(read());ui.btn('三人团队赛').click();ui.btn('创建队伍').click();ui.btn('确定').click();
+  await send();const {code}=team(a),ready=ui.btn('准备');assert.ok(ready.disabled);
+  cycle();await ui.reply(read());assert.equal(ui.btn('准备'),ready);
+  act(b,'join',{code});act(c,'join',{code});cycle();await ui.reply(read());assert.ok(!ui.btn('准备').disabled);
+  ui.btn('准备').click();await send();assert.ok(ui.btn('带队出发').disabled);
+  act(b,'ready');act(c,'ready');cycle();await ui.reply(read());
+  ui.btn('带队出发').click();cycle();assert.equal(ui.pending.length,0);
+  ui.btn('确定').click();await send();
+  ui.btn('去玩雪山挖宝').click();assert.equal(ui.messages[0].destination,'digTreasure');
+  cycle();const old=read();ui.btn('退出队伍').click();ui.btn('确定').click();
+  await ui.reply(old);await send();assert.equal(ui.btn('去玩雪山挖宝'),undefined);assert.ok(ui.btn('加入'));
 });

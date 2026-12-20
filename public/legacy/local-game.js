@@ -654,7 +654,7 @@
     const [id]=playTrips[key],place=window.BoxScenes.scenes[id];
     return place?{id,name:place.name,art:window.BoxScenes.assetFor(id)}:null;
   }
-  const sprintUrl='canvas/sprint/index.html?v=video-252';
+  const sprintUrl='canvas/sprint/index.html?v=video-253';
   const sprintTrips={digTreasure:playTrips.digTreasure,catchbaozi:playTrips.catchbaozi,
     tetris:playTrips.tetris,jiaozi:playTrips.jiaozi,rainmaking:playTrips.rain,zuma:playTrips.zuma};
   function openSprint(){

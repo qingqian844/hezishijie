@@ -16,3 +16,14 @@ h1:before,h1:after{content:"";display:inline-block;width:60px;height:20px;backgr
 #list:has(.check){display:flex}
 #nav button.accept{min-width:174px}
 #hint{font-size:16px}
+
+#nav input{font:700 19px/1.2 Consolas,monospace;color:var(--ink);text-align:center;letter-spacing:2px;width:133px;height:42px;border:2px solid var(--line);border-radius:14px;background:#fffcf0}
+#nav input:focus-visible{outline:3px solid #c33f07;outline-offset:2px}
+.partners{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:6px}
+.partner{border:2px dashed #bd9b56;border-radius:16px;box-shadow:0 3px #eedcaf;padding:8px;display:grid;background:#fffefa;grid-template-rows:34px 1fr 1fr 30px;text-align:center;gap:3px}
+.partner.self{border:3px solid #da6615;background:#fff1ba}
+.partner>b{font-size:17px;color:#6d381b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.partner>div{display:grid;grid-template-columns:80px 1fr;grid-template-rows:1fr 1fr;background:#f4edd7;border-radius:12px;align-items:center}
+.partner>div.pass{background:#e1f7c5}.partner img{width:66px;height:60px;grid-row:span 2;object-fit:contain;margin:auto}
+.partner span{font-weight:bold;align-self:end}.partner small{align-self:start;font-size:14px;font-variant-numeric:tabular-nums}
+.partner strong{font-size:16px;line-height:30px}.partner .on{color:#246914}

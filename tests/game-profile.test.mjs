@@ -1244,7 +1244,7 @@ test('通讯员 · 先接收新房间位置再走向门，玩家改道、重连�
 });
 
 test('六关任务卡限定来源和身份，跳转核对房间，小游戏退回当前关',async()=>{
-  const url='canvas/sprint/index.html?v=video-252';
+  const url='canvas/sprint/index.html?v=video-253';
   for(const [game,room] of [['digTreasure','snowMount'],['catchbaozi','baozipu'],['tetris','gamehall'],
     ['jiaozi','nongshe'],['rainmaking','7'],['zuma','pyramid']]){
     const {e,scope,frame,send}=sagaRoute(url,'coffee2','sprint');

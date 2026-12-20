@@ -530,7 +530,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const homeVisitors=createHomeVisitorsStore({db,transaction,requireProfile,ownerPage,now});
   const alchemy=createAlchemyStore({db,one,run,transaction,now,requireProfile,persist});
   const flags=createRedFlagStore({db,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});
-  const sprint=createSprintStore({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining});
+  const sprint=createSprintStore({db,transaction,now,requireProfile,getLiveActor,getPresence,isDeploymentDraining});
   const scores=createScoreboardStore({db,requireProfile,getLiveActor,flags,sprint});
   antguard=createAntguardStore({db,one,run,transaction,now,requireProfile,persist,scores});
   const bhcatch=createBhcatchStore({db,one,run,transaction,now,requireProfile,persist,getPresence,isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account)});

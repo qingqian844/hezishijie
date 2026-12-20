@@ -56,6 +56,23 @@
       button(box,'再想想',()=>render(),'quiet');
       list.replaceChildren(box);note(caption);yes.focus();
     }
+    // Optional read-only updates for multiplayer cards. Leave visible controls and
+    // confirmations alone. A newer action or page invalidates the old response.
+    let polling=false;
+    async function poll(snapshot,compare){
+      if(polling||pending||confirming||source!==snapshot||!relevant())return;
+      polling=true;
+      try{
+        const data=await root.BoxAPI.request(path,{method:'GET',signal:controller.signal,adoptProfile:false});
+        if(pending||confirming||source!==snapshot||!relevant())return;
+        if(!same(data?.profile)||!Number.isSafeInteger(data.profile.revision)||!Array.isArray(data.profile.inventory?.items)||
+          !verify(data,undefined,same))throw Error('进度未核对上');
+        if(compare(data)){source=data;render();}
+        return true;
+      }catch{
+        if(!pending&&!confirming&&source===snapshot&&relevant())return false;
+      }finally{polling=false;}
+    }
     async function load(body,keep){
       if(!relevant()||pending)return;
       queued=false;pending=true;confirming=false;
@@ -89,7 +106,9 @@
       confirming=false;
       if(queued&&!pending)return load();
       list.replaceChildren();nav.replaceChildren();
-      draw({$,source,body,scene:anchor.scene,list,nav,note,button,el,go,check,send,refresh:()=>load()});
+      const snapshot=source;
+      draw({$,source,body,scene:anchor.scene,list,nav,note,button,el,go,check,send,
+        refresh:()=>load(),poll:compare=>poll(snapshot,compare),redisplay:()=>render()});
       if(keep)note(keep);
     }
     root.BoxSceneCounter={close};

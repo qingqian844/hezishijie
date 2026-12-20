@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createSprintTrio} from './sprint-trio.mjs';
 
 // 第三届报道只留下“个人限时连续六关”。站点、门槛、限时和周记分均为本地安排。
 // 接受的事件只从小游戏原有的同服同场开局和结算事务进入，不设打卡、传分或补签接口。
@@ -11,7 +12,7 @@ const fail=(code,msg,status=409)=>{throw new ApiError(status,'SPRINT_'+code,msg)
 const ticketOf=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0,32);
 const state=(row,time)=>!row?.began?'idle':row.finished?'done':time>=row.began+duration?'expired':'running';
 
-export function createSprintStore({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining}){
+export function createSprintStore({db,transaction,now,requireProfile,getLiveActor,getPresence,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS sprint_cards(
     account TEXT PRIMARY KEY NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     server INTEGER NOT NULL, began INTEGER, finished INTEGER, splits TEXT NOT NULL,
@@ -34,6 +35,7 @@ export function createSprintStore({db,transaction,now,requireProfile,getLiveActo
     VALUES(?,?,?,?,?) ON CONFLICT(period,server,account) DO UPDATE SET elapsed=excluded.elapsed,
     finished=excluded.finished WHERE excluded.elapsed<sprint_bests.elapsed`);
 
+  const trio=createSprintTrio({db,transaction,now,getPresence,getSprint,isDeploymentDraining,legs,threshold,duration,season,ticketOf});
   function getSprint(account,ctx){
     const profile=requireProfile(account),{scene,server}=profile,sessionId=ctx?.sessionId;
     const live=sessionId&&getLiveActor(account,{sessionId});
@@ -41,16 +43,19 @@ export function createSprintStore({db,transaction,now,requireProfile,getLiveActo
       fail('ROOM','请回到公共场景，等位置同步再打开任务书。');
     const row=card.get(account),time=now(),status=state(row,time),receipt=row&&JSON.parse(row.receipt);
     const splits=row?JSON.parse(row.splits):[];
-    const ticket=ticketOf(['solo',account,server,scene,sessionId,status,splits.length,receipt?.requestId]);
-    return {profile,sprint:{account,server,scene,ticket,time,status,splits,channel:row?.server??server,
+    const team=trio.view(profile,ctx,time);
+    const ticket=ticketOf(['solo',account,server,scene,sessionId,status,splits.length,receipt?.requestId,team.ticket]);
+    return {profile,sprint:{account,server,scene,ticket,time,status,splits,trio:team,channel:row?.server??server,
       started:row?.began??null,limit:duration,best:best.get(season(time),server,account)?.elapsed??null}};
   }
   function sprintAction(account,body,ctx){
     const {action,ticket,requestId}=body||{};
-    if(!['start','abandon'].includes(action)||Array.isArray(body)||Object.keys(body).length!==3||
+    const team=trio.commands.includes(action);
+    if(!team&&!['start','abandon'].includes(action)||Array.isArray(body)||!team&&Object.keys(body).length!==3||
       typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
       typeof requestId!=='string'||!/^[-a-zA-Z0-9_]{12,80}$/.test(requestId))
       fail('FIELDS','请从任务书重新确认。',400);
+    if(team)return trio.act(account,body,ctx);
     return transaction(()=>{
       const before=getSprint(account,ctx),v=before.sprint,row=card.get(account),last=row&&JSON.parse(row.receipt);
       if(last?.requestId===requestId){
@@ -59,6 +64,7 @@ export function createSprintStore({db,transaction,now,requireProfile,getLiveActo
         return {...before,receipt:last,replayed:true};
       }
       if(isDeploymentDraining())fail('DRAIN','请稍后重开任务书。',503);
+      if(trio.active(v.trio.status))fail('BUSY','请先结束三人赛或离队。');
       if(v.ticket!==ticket||(action==='abandon'?v.status!=='running'||v.server!==v.channel:v.status==='running'))
         fail('STALE','进度或场景发生变化，请刷新任务书。');
       const receipt={action,ticket,requestId,server:v.server,scene:v.scene};
@@ -68,12 +74,14 @@ export function createSprintStore({db,transaction,now,requireProfile,getLiveActo
   }
   function mark(p,game,round){
     if(!legs.includes(game))return;
+    trio.mark(p,game,round);
     const row=card.get(p.account);
     if(row?.server===p.server&&state(row,now())==='running'&&legs[JSON.parse(row.splits).length]===game)
       stamp.run(round,p.account);
   }
   function settle(p,game,round,score,time){
     if(!legs.includes(game))return;
+    trio.settle(p,game,round,score,time);
     const row=card.get(p.account);
     if(row?.server!==p.server||row.round!==round||state(row,time)!=='running')return;
     const splits=JSON.parse(row.splits),i=splits.length,elapsed=time-row.began;
