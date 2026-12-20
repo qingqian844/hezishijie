@@ -2322,6 +2322,11 @@
         "id": "mosGate",
         "type": 1,
         "label": "巨蚊兽巢穴"
+      },
+      {
+        "id": "alarmPrint",
+        "type": 0,
+        "label": "土鱼沟告急照片"
       }
     ],
     "doors": [

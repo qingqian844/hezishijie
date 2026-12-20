@@ -727,6 +727,23 @@
       }
       return gameTrip(v,target,false,true);
     }
+    if(rule==='mariana'){
+      const actor=npcSyncIdentity(),room=window.BoxOnline?.room,from=$('#game2 iframe')?.getAttribute('src');
+      if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||actor.owner||actor.teamId||
+        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
+        target?.account!==actor.account||target.server!==actor.server||target.scene!==scene||
+        !/^canvas\/mariana\/index\.html\?v=video-250#(?:book|stationMaster|mayor|alarmPrint|bag)$/.test(from))return;
+      const areas={stationMaster:['1'],alarmPrint:['8','ditch'],mayor:['4','townHall']};
+      if(!Object.hasOwn(areas,v))return;
+      const [area,roomId=area]=areas[v];
+      const next=scene===roomId?v:scene===area?roomId:null;
+      const door=next&&document.getElementById(next);
+      if(next&&(!door||door.hidden))return;
+      closeFrame();stop();
+      if(v==='alarmPrint'&&mapPermission('8'))return guideTravel('8',mapPermission('8'));
+      if(door)return door.click();
+      return travelTo(area);
+    }
     if(rule==='blessings'){
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room,from=$('#game2 iframe')?.getAttribute('src');
       if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||actor.owner||actor.teamId||
@@ -1581,10 +1598,17 @@
     if(blessIndex>=0)choices.push('新年送祝福');
     const flagIndex=id==='mayor'&&step===0&&scene===context.scene&&scene==='townHall'?choices.length:-1;
     if(flagIndex>=0)choices.push('红旗小卫士');
+    const alertIndex=step===0&&scene===context.scene&&(id==='stationMaster'&&scene==='1'||id==='mayor'&&scene==='townHall')?choices.length:-1;
+    if(alertIndex>=0)choices.push('马里亚纳告急');
     choices.forEach((text,i)=>{
       const b=document.createElement('div');b.className='event'+(i+1);b.textContent=text;b.setAttribute('role','button');b.tabIndex=0;view.controls.push(b);
       b.onclick=async()=>{
         if(!b.isConnected||!npcViewCurrent(view)||view.used)return;
+        if(i===alertIndex){
+          const ticket=consumeNpcView(view,'mariana');
+          if(!ticket||!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);return openMariana(id);
+        }
         if(i===blessIndex){
           const ticket=consumeNpcView(view,'blessings');
           if(!ticket||!npcTicketCurrent(ticket))return;
@@ -1888,6 +1912,13 @@
     const hash=typeof carId==='string'&&/^[A-Za-z0-9_-]{1,50}$/.test(carId)?'#'+carId:'';
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
+  function openMariana(entry='book'){
+    if(entry==='book'&&!window.BoxAPI.getProfile()?.marianaAlert){
+      stop();return topTrip('1',()=>document.getElementById('stationMaster')?.click());
+    }
+    if(!['book','stationMaster','alarmPrint','mayor','bag'].includes(entry))return;
+    stop();return openYinweiFrame('canvas/mariana/index.html?v=video-250#'+entry,'马里亚纳告急',scene);
+  }
   function openBlessings(entry='book'){
     if(!['book','yambean','xiaoma','lonelyGhost','mimi','zuozuo','bag'].includes(entry))return;
     stop();return openYinweiFrame('canvas/blessings/index.html?v=video-249#'+entry,'新年好之送祝福',scene);
@@ -1898,6 +1929,7 @@
     return openYinweiFrame('canvas/water-mirror/index.html?v=video-237#'+entry,'水龙神的传人',scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='alarmPrint'&&scene==='ditch')return openMariana(id);
     if(id==='mirrorStone'&&scene==='ditch')return openWaterMirror(id);
     if(id&&dutyDoors[scene]?.[0]===id){
       stop();return openYinweiFrame(dutyUrl,'轮值板',scene);
@@ -2109,5 +2141,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

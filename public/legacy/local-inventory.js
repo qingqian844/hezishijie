@@ -492,7 +492,7 @@
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
     ...['shuicong','huoji','fengmi','tudou'].map((id,i)=>[String(12055+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12108','life/yard/fruit.svg'],['12139','life/yard/honey.svg'],
-    ...['12067','16025','12102','12137','16029','16024','12121','16012','12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
+    ...['12124','12067','16025','12102','12137','16029','16024','12121','16012','12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
     ...['xiaolibocai','mamahayu','mumilongguo'].map((id,i)=>[String(12041+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12053','UI/item/charge-card.svg'],['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-invisible.svg'],
     ['16010','UI/item/magic-camera.svg'],
@@ -648,6 +648,7 @@
       if(kind==='items'&&id==='12067')item.description='昆塔会的信物。打开手册可回山洞练功、查堂花名册，令牌不会消耗。';
       if(kind==='items'&&id==='16024')item.description='进入密语行动训练营。能随身携带，多次使用不消耗。';
       if(kind==='items'&&id==='12121')item.description='打开黑色密码箱获得。可到火焰山卖给七大大，价值 10 盒币。';
+      if(kind==='items'&&id==='12124')item.description='作作拍下的岩浆照片。请亲手交到巴拉布城东议事厅的市长手里。';
       if(kind==='items'&&id==='12013')item.description='地瓜的福袋。确认拆开后获得蔬菜、水果、坚果、海鲜、点心年货各一份。';
       if(kind==='items'&&/^1201[5-9]$/.test(id))item.description='新年送祝福的年货，可到火焰山卖给七大大，每份 5 盒币。';
       if(kind==='items'&&id==='16012')item.description='跑跑小红包的奖品。每个拆出 10 盒币，可在新春广场再玩。';
@@ -866,6 +867,7 @@
     const hive=row.kind==='items'&&['12139','12108','16029'].includes(row.id)&&typeof window.BoxGame?.openBeeKing==='function';
     const energy=row.kind==='items'&&['12102','16025'].includes(row.id)&&typeof window.BoxGame?.openEnergy==='function';
     const memory=row.kind==='items'&&row.id==='12137'&&typeof window.BoxGame?.openMedals==='function';
+    const urgent=row.kind==='items'&&row.id==='12124'&&typeof window.BoxGame?.openMariana==='function';
     const luck=row.kind==='items'&&row.id==='12013'&&typeof window.BoxGame?.openBlessings==='function';
     const club=row.kind==='items'&&row.id==='12067'&&typeof window.BoxGame?.openKuntaClub==='function';
     const secret=row.kind==='items'&&row.id==='16024'&&typeof window.BoxGame?.openWhisper==='function';
@@ -876,7 +878,8 @@
       : row.kind === 'transports' ? '交通工具预览' : row.kind === 'items' || row.kind === 'gems' ? '已放入你的背包。' : '盒帽预览';
     try {
       const yes = await prompt({title:row.name, text, content,
-        buttons:luck?['关闭','拆福袋']:club?['关闭','昆塔手册']:energy?['关闭',row.id==='16025'?'能量中心':'星星兑换']:memory?['关闭','荣誉墙']:hive?['关闭',row.id==='16029'?'选礼物':'蜂王卡']:secret?['关闭','训练营']:red?['关闭','拆红包']:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', row.phantom?(isWorn?'收起':'召唤'):isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+        buttons:urgent?['关闭','看告急信']:luck?['关闭','拆福袋']:club?['关闭','昆塔手册']:energy?['关闭',row.id==='16025'?'能量中心':'星星兑换']:memory?['关闭','荣誉墙']:hive?['关闭',row.id==='16029'?'选礼物':'蜂王卡']:secret?['关闭','训练营']:red?['关闭','拆红包']:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', row.phantom?(isWorn?'收起':'召唤'):isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+      if(yes&&urgent&&token===previewToken&&inventoryVisible())return window.BoxGame.openMariana('bag');
       if(yes&&luck&&token===previewToken&&inventoryVisible())return window.BoxGame.openBlessings('bag');
       if(yes&&club&&token===previewToken&&inventoryVisible())return window.BoxGame.openKuntaClub();
       if(yes&&hive&&token===previewToken&&inventoryVisible())return window.BoxGame.openBeeKing(row.id);

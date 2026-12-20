@@ -317,3 +317,15 @@ test('跳蚤市场 01–50 号厅能从任务书查看摊位并领取已完成�
     assert.equal(e.button('领取奖励').disabled,false);
   }
 });
+
+test('剧情任务独立分页并保留公民章进度，旧入口不能启动告急',async t=>{
+  const e=await fixture(t),seen=[];
+  e.context.BoxGame.openMariana=()=>seen.push('mariana');
+  await e.open();const before=ids(e),active=clone(e.missions.state),writes=posts(e).length;
+  e.button('剧情任务').click();
+  assert.equal(e.get('.mission-chapter-name').textContent,'剧情任务');
+  const stale=e.button('马上去');e.button('返回公民任务').click();stale.click();
+  assert.deepEqual(ids(e),before);assert.deepEqual(seen,[]);
+  e.button('剧情任务').click();e.button('马里亚纳告急').click();e.button('马上去').click();
+  assert.deepEqual(seen,['mariana']);assert.deepEqual(clone(e.missions.state),active);assert.equal(posts(e).length,writes);
+});

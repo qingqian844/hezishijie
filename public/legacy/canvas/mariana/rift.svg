@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 309" width="1024" height="309">
+ <defs>
+  <linearGradient id="hot" x1="0" y1="0" x2=".7" y2=".6"><stop stop-color="#e03113"/><stop offset=".5" stop-color="#ffb31c"/><stop offset="1" stop-color="#ff531a"/></linearGradient>
+  <radialGradient id="halo"><stop stop-color="#ffae30" stop-opacity=".6"/><stop offset=".45" stop-color="#ff4816" stop-opacity=".51"/><stop offset="1" stop-color="#ef2100" stop-opacity="0"/></radialGradient>
+  <path id="river" d="M-7 262 119 230 186 236 280 194 350 211 451 163 584 175 663 125 704 133 719 101 820 87 M202 315 253 265 219 247 280 194 247 156 273 131 M421 311 459 281 426 244 486 211 451 163 498 131 490 93 M596 315 631 286 709 274 746 242 660 220 584 175"/>
+ </defs>
+ <ellipse cx="279" cy="214" rx="279" ry="102" fill="url(#halo)"/><ellipse cx="591" cy="194" rx="229" ry="110" fill="url(#halo)"/>
+ <g stroke-linecap="round" stroke-linejoin="bevel" fill="none">
+  <use href="#river" stroke="#2b1625" stroke-width="27" stroke-dasharray="41 4 37 3 43 6" opacity=".68"/>
+  <use href="#river" stroke="#701725" stroke-width="21"/><use href="#river" stroke="url(#hot)" stroke-width="14"/>
+  <use href="#river" stroke="#ffcf1f" stroke-width="7" stroke-dasharray="35 6 22 3"/>
+  <use href="#river" stroke="#fff382" stroke-width="3" stroke-dasharray="18 5 33 12"/>
+  <path d="m345 213 15 42-37 7-6 22m-59-20 51 19 9 20m356-175 24-39-15-26m-163 107 21-52-40-9m166 163-42-21 3-14" stroke="#ff8a21" stroke-width="4"/>
+ </g>
+ <g fill="#322335" stroke="#6b322b" stroke-width="4">
+  <path d="m141 266 21-19 32 4 9 24-41 5Z M320 177l12-11 17 5-1 18-25-3Z M398 209l31-14 23 23-17 14-41-9Z M552 237l7-20 17-6 23 20-13 11Z M610 143l-17-5 9-16 23-2 9 15Z"/>
+ </g>
+</svg>

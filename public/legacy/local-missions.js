@@ -448,6 +448,45 @@
     }
     return strip;
   }
+  // Replays have separate receipts and must never select, advance or reset
+  // an in-progress chapter of the citizen book.
+  let taleKey='mariana';
+  function renderTales(){
+    const pos=liveProfile().marianaAlert||0;
+    const rows=[
+      ['mariana','马里亚纳告急','openMariana','UI/item/12124.svg',
+        '土鱼沟冒出了滚烫的岩浆！烦不怕站长听说作作有件急事，正在找人帮忙。能替他把告急照片送到议事厅吗？',
+        ['去中央车站找烦不怕','戴鲨鱼帽，找作作身旁的照片','把照片交给巴拉布市长','已完成'][pos],
+        '100 盒币 · 1 荣誉 · 5 个照相机'],
+      ['water','水龙神的传人','openWaterMirror','world-atlas/assets/characters/zuozuo.png',
+        '跟着海底的线索去拜访小马枪枪、作作和 Panda 神，再试试解开石块上的谜题。','打开调查笔记','解开谜题，阅读结局'],
+      ['bless','新年好之送祝福','openBlessings','map/npc/yambean.png',
+        '地瓜备了四张贺卡。去盒子广场找他，再把祝福送到海里的老朋友手中吧！','翻开送福手册','重温奖励 · 福袋 1 个']
+    ];
+    const guard=captureUi(),list=make('div','mission-book-list');
+    const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
+    const header=make('div','mission-chapter-header');
+    header.append(make('h2','mission-chapter-name','剧情任务'),make('p','mission-chapter-progress','故事重温 · 随时接着玩'));
+    for(const [id,name,method,src,story,next,gift] of rows){
+      const choose=button('mission-entry',name,()=>{
+        if(nodeGuard(choose,guard)){taleKey=id;render();}
+      },busy||loading);
+      choose.setAttribute('aria-pressed',String(taleKey===id));
+      choose.append(make('span','mission-entry-state',next));list.append(choose);
+      if(taleKey!==id)continue;
+      const picture=make('img','tale-picture');picture.src=src;picture.alt='';
+      const start=button('tale-open',id==='mariana'&&pos===0?'马上去':'查看手册',()=>{
+        if(!nodeGuard(start,guard)||taleKey!==id||typeof root.BoxGame?.[method]!=='function')return;
+        close(false);root.BoxGame[method]();
+      },busy||loading||typeof root.BoxGame?.[method]!=='function');
+      right.append(make('h2','',name),make('p','',story),picture,make('b','',next),make('p','tale-gift',gift),start);
+    }
+    pages.append(list,right);
+    const back=button('mission-story-back','返回公民任务',()=>{
+      if(nodeGuard(back,guard)){tab='missions';render();}
+    },busy||loading);
+    panel.append(header,pages,back);
+  }
   function relatedTab(){
     const guard=captureUi(),item=button('mission-related-tab','相关\n故事',()=>{
       if(nodeGuard(item,guard))root.BoxCinema?.gallery?.();
@@ -563,19 +602,27 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
+    if(root.BoxGame?.openMariana){
+      const tales=button('mission-tales','剧情任务',()=>{
+        if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
+        tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();
+      },busy||loading);
+      tales.setAttribute('aria-pressed',String(tab==='tales'));panel.append(tales);
+    }
     if(root.BoxGame?.openBlessings){
       panel.append(button('mission-bless','新年送祝福',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         close(false);root.BoxGame.openBlessings();
       },busy||loading));
     }
-    if(root.BoxGame?.openWaterMirror){
+    if(tab!=='tales'&&root.BoxGame?.openWaterMirror){
       panel.append(button('mission-water','水龙神的传人',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         close(false);root.BoxGame.openWaterMirror();
       },busy||loading));
     }
     if(!catalog||!state){panel.append(make('p','mission-loading',loading?'任务书正在打开…':notice||'任务书还没有载入。'));}
+    else if(tab==='tales')renderTales();
     else{panel.append(renderChapter());const pages=make('div','mission-book-pages');pages.append(renderList(),renderMissionDetail());panel.append(pages,renderChapterNavigation());}
     const footer=make('div','mission-footer');footer.append(button('mission-refresh','刷新任务',()=>refresh(),busy||loading));const status=make('p','mission-notice',busy?'正在确认…':notice);status.setAttribute('role',errorNotice?'alert':'status');footer.append(status);panel.append(footer);
     if(rewardNotice&&tab==='missions'){
@@ -594,7 +641,7 @@
     layer.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();return;}if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button')].filter(el=>!el.disabled);if(!controls.length){event.preventDefault();panel.focus();return;}const first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel)){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===panel)){event.preventDefault();first.focus();}}});
     ($('#mapContainer')||document.body).append(layer);render();panel.focus({preventScroll:true});
   }
-  function open(id,showCitizen=false){if(!initialized)init();if(layer)currentUi();if(id!==undefined){selected=String(id);browsedChapterId='';resetBrowseOnRead=false;}tab='missions';presentation=showCitizen?'book':'auto';if(showCitizen)citizenExpanded=true;rewardNotice=null;mount();render();return refresh();}
+  function open(id,showCitizen=false){if(!initialized)init();if(layer)currentUi();if(id!==undefined){selected=String(id);browsedChapterId='';resetBrowseOnRead=false;}tab='missions';taleKey='mariana';presentation=showCitizen?'book':'auto';if(showCitizen)citizenExpanded=true;rewardNotice=null;mount();render();return refresh();}
   function close(restoreFocus=true){root.BoxCinema?.dismissStory?.(layer);uiVersion++;readVersion++;loading=false;layer?.remove();layer=null;panel=null;uiOwner=null;presentation='auto';notice='';errorNotice=false;rewardNotice=null;browsedChapterId='';citizenExpanded=false;if(restoreFocus&&returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;}
   function invalidateRoom(){writeVersion++;busy=false;dirty=false;selected='';close(false);resetBrowseOnRead=true;}
   function onProfile(value){if(!value?.account)return;const previous=profile,previousRoom=profileRoom,nextRoom=room(value);profile=value;profileRoom=nextRoom;paintMarker();if(previousRoom&&!sameScope(previousRoom,nextRoom)){const changedAccount=previousRoom.account!==nextRoom.account;state=null;if(changedAccount)selected='';invalidateRoom();return;}if(layer&&currentUi()){render();if(!applyingProfile&&value.revision!==previous?.revision){if(busy)dirty=true;else queueRefresh();}}}

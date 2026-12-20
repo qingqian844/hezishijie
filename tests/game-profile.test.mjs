@@ -1200,3 +1200,15 @@ test('送福手册 · 同场找人、潜水换区和城东入广场都点现有�
  }
  const old=sagaRoute(file+'old','1','blessings');old.send('yambean');assert.equal(old.scope.frame(),old.frame);
 });
+
+test('马里亚纳告急 · 进议事厅不跨门、站长和市长都走原对话、非当前人和旧窗口不能代领',()=>{
+  const file='canvas/mariana/index.html?v=video-250#book';
+  for(const [room,key,id] of [['4','mayor','townHall'],['1','stationMaster','stationMaster'],['townHall','mayor','mayor']]){
+    const {e,send,scope,frame}=sagaRoute(file,room,'mariana');
+    let n=0;e.node('#'+id).click=()=>{n++;};e.node('#'+id).hidden=false;
+    send(key,{server:2});send(key,{account:'x'});send(key,{}, {origin:'https://example.com'});send('constructor');
+    assert.equal(n,0);assert.equal(scope.frame(),frame);send(key);assert.equal(n,1);
+    assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  }
+  const a=sagaRoute(file+'no','1','mariana');a.send('mayor');assert.equal(a.scope.frame(),a.frame);
+});

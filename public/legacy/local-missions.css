@@ -182,3 +182,16 @@
 .mission-panel .mission-medals:after{content:" ›"}
 
 .mission-panel .mission-bless{position:absolute;left:8px;top:345px;width:43px;height:115px;z-index:3;writing-mode:vertical-rl;letter-spacing:2px;display:grid;place-items:center;padding:2px;font:bold 17px "Microsoft Yahei",sans-serif;box-shadow:inset 0 1px #ff8756,0 2px #6f1712;border:2px solid #942113;border-radius:18px 2px 2px 18px;color:#fff2ad;background:linear-gradient(95deg,#ed4b2a,#b91f14)}
+
+.mission-panel .mission-tales{position:absolute;left:8px;top:469px;width:43px;height:98px;z-index:3;writing-mode:vertical-rl;letter-spacing:3px;display:grid;place-items:center;padding:2px;font:bold 17px "Microsoft Yahei",sans-serif;box-shadow:inset 0 1px #a9f2ea,0 2px #153c64;border:2px solid #0d4766;border-radius:18px 2px 2px 18px;color:#fcffd1;background:linear-gradient(90deg,#328ca5,#125478)}
+.mission-panel .mission-tales[aria-pressed=true]{color:white;background:#117867}
+.tale-detail{padding:15px 20px 0;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;font-size:16px;line-height:1.5;color:#664119}
+.tale-detail h2,.tale-detail p{margin:0}
+.tale-detail h2{color:#a24513;font-size:24px;font-weight:900;min-height:58px}
+.tale-detail p:not(.tale-gift){min-height:48px}
+.tale-detail .tale-gift{position:absolute;top:363px;left:39px;width:410px;line-height:46px;color:#733615;font-size:17px}
+.mission-panel .tale-open{min-width:132px}
+#missionLayer .tale-picture{width:130px;height:105px;object-fit:contain;margin:4px auto}
+.tale-detail b{color:#025c80;font-size:18px}.tale-gift{color:#975113;font-weight:bold}
+.mission-panel :is(.tale-open,.mission-story-back){background:linear-gradient(#fff5ad,#ffd042);border:2px solid #bb7521;border-radius:18px;padding:8px 26px;box-shadow:0 2px #8e5921;color:#763e04;font-weight:bold;font-size:17px}
+.mission-panel .mission-story-back{position:absolute;top:578px;left:398px;height:32px;z-index:3;padding:4px 20px;font-size:14px}

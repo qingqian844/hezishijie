@@ -721,3 +721,15 @@ test('市长的红旗小卫士从本人议事厅资料打开宝典，不自动�
   e.ack(0,{profile:e.profile()});await flush();
   assert.equal(frame(e)?.src,'canvas/red-flag/index.html?v=video-238');assert.equal(e.transport.length,1);
 });
+
+test('市长保留第三个红旗按钮，第四个按钮单独打开马里亚纳告急且不直接领奖',async()=>{
+  const e=environment();e.ctx.BoxScenes.scenes.townHall=scenes.townHall;e.ctx.BoxScenes.load('townHall');
+  e.adoptReal(savedProfile(e,{scene:'townHall',visitOwner:''}));
+  Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'townHall',server:e.profile().server}});
+  e.ctx.BoxSocial.owner=null;e.open('mayor',scenes.townHall.dialogues[0]);
+  assert.equal(e.control('event3').textContent,'红旗小卫士');
+  const button=e.control('event4');assert.equal(button.textContent,'马里亚纳告急');button.click();button.onclick();
+  assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+  e.ack(0,{profile:e.profile()});await flush();
+  assert.equal(frame(e)?.src,'canvas/mariana/index.html?v=video-250#mayor');assert.equal(e.transport.length,1);
+});

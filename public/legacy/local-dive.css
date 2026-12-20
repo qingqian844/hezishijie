@@ -201,3 +201,15 @@
  #mapContainer>#droomO::after,#mapContainer>#droomBed::before,#cabinWindow::before,#cabinWindow::after,
  #mapContainer[data-scene-id=divingroom] #move.sitting::after{animation:none}
 }
+
+/* Only during the personal alert. The transparent layer never takes clicks. */
+#mapContainer>:is(#alarmPrint,#ditchLava)[hidden]{display:none!important}
+#mapContainer>#ditchLava{position:absolute;left:0;bottom:65px;width:1024px;height:309px;pointer-events:none;z-index:1;background:url("canvas/mariana/rift.svg") no-repeat}
+#ditchLava::before,#ditchLava::after{position:absolute;content:"";pointer-events:none;bottom:50px;left:237px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 29%,white 12%,#fff58633 21%,#ffb4405e 55%,#fffbd1 77%);box-shadow:23px -21px 0 -2px #ffefbaad,61px 12px 0 2px #ffd47477,374px -47px 0 -1px #ffdfaeaa,391px -64px 0 -3px #fff7eaac;animation:lavaBubbles 3.4s infinite ease-in-out}
+#ditchLava::after{left:311px;animation-delay:-1.6s;bottom:93px}
+#mapContainer>#alarmPrint{position:absolute;left:717px;top:424px;width:84px;height:78px;background:transparent url("UI/item/12124.svg") 50% 50%/contain no-repeat;transform:rotate(-10deg);cursor:pointer;z-index:181;filter:drop-shadow(0 0 4px #ffe75e)}
+#mapContainer>#alarmPrint::after{content:"!";position:absolute;right:-5px;top:-6px;border-radius:50%;border:2px solid #fff5a4;background:#d32d0b;color:white;font:bold 22px/28px Arial;text-align:center;width:28px;box-shadow:0 2px #6c3006}
+#mapContainer>#alarmPrint:is(:hover,:focus-visible){filter:drop-shadow(0 0 6px white) brightness(1.14)}
+#mapContainer:has(#wbHud:not([hidden]))>#alarmPrint{visibility:hidden}
+@keyframes lavaBubbles{0%{transform:translateY(0);opacity:0}17%,66%{opacity:.85}100%{transform:translateY(-100px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#ditchLava::before,#ditchLava::after{animation:none}}
