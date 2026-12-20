@@ -1,0 +1,18 @@
+body{--ink:#513322;--head:#923c0c;--paper:#fff8cd;--shadow:#572c20;--line:#87401f;--label:#ffefad}
+main{height:580px;width:900px;grid-template-rows:50px minmax(0,1fr) 44px 58px 36px;background:linear-gradient(158deg,#fff8cf,#ffe6a2 37%,#fff9df 77%)}
+h1:before,h1:after{content:"★";margin:0 15px;color:#d26d14}
+#list{padding:0 4px 3px}
+.head{display:flex;align-items:center;justify-content:center;gap:14px;height:50px}
+.head b{margin-left:20px}.head button{padding:6px 19px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:calc(100% - 53px);gap:12px;align-items:end}
+.place{display:grid;grid-template-rows:74px 58px 80px 44px;justify-items:stretch;align-items:center;background:#fff9e6;
+ border:3px solid #9c6735;box-shadow:0 3px #87401f;border-radius:20px;padding:4px 9px;text-align:center}
+.rank1{background:#eaf5ff;border-color:#527294}.rank2{background:#ffead7}
+.rank0{background:linear-gradient(#fffcd1,#ffc454);border-color:#c06718;grid-template-rows:92px 58px 80px 44px}
+header{display:flex;align-items:center;justify-content:center;gap:16px}
+img{height:70px}.rank0 img{height:92px}h2{font-size:25px;margin:0}
+.record{background:#ffffffd4;border-radius:10px;line-height:1.34;white-space:pre-wrap;padding:4px 6px}
+.record b{display:block;font-variant-numeric:tabular-nums;color:#88421b;font-size:15px}
+.record span{font-size:14px;display:block;overflow-wrap:anywhere;max-height:56px;overflow:auto}
+.mine{background:#e2ffcc;border:2px solid #5a8b26}.mine b{color:#285b1c}
+.place button{justify-self:center;padding:6px 16px}

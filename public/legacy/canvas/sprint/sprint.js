@@ -91,6 +91,7 @@
       button(nav,status==='idle'?'报名出发':'再跑一次',()=>check('30 分钟内依次完成六关，准备好出发了吗？',
         {action:'start',ticket},'确认后立即计时，不收报名费。关闭页面不停表，可回任务书继续。'),'accept');
     }
+    if(!live)button(nav,'领奖台',()=>go('podium','sprint-prize',true));
     if(!live)button(nav,'三人团队赛',()=>{teamPage=true;redisplay();});
     button(nav,'刷新',refresh,'quiet');button(nav,'返回',()=>go(),'quiet');
   }
@@ -134,6 +135,7 @@
       button(nav,'创建队伍',()=>check('领取任务卡，留两个位置给朋友？',{action:'create',ticket},
         '建队免费。请在 10 分钟内集齐三人、准备并出发。'));
       button(nav,'个人赛',()=>{teamPage=false;redisplay();},'quiet');
+      button(nav,'领奖台',()=>go('podium','sprint-prize',true));
       note(status==='done'?'三人合作通过六关！卡片上是每站累计用时，可再组一队。':
         status==='expired'?'上轮已超时，已得的小游戏奖励保留，可重新组队。':
         status==='closed'?'队伍已解散或关系变化，可重新组队。':'同服三人共用一张卡，各做上下两关。确认出发才计时，关闭页面不停表。');

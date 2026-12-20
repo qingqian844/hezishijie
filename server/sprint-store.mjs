@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createSprintPrizes} from './sprint-prizes.mjs';
 import {createSprintTrio} from './sprint-trio.mjs';
 
 // 第三届报道只留下“个人限时连续六关”。站点、门槛、限时和周记分均为本地安排。
@@ -12,7 +13,7 @@ const fail=(code,msg,status=409)=>{throw new ApiError(status,'SPRINT_'+code,msg)
 const ticketOf=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0,32);
 const state=(row,time)=>!row?.began?'idle':row.finished?'done':time>=row.began+duration?'expired':'running';
 
-export function createSprintStore({db,transaction,now,requireProfile,getLiveActor,getPresence,isDeploymentDraining}){
+export function createSprintStore({db,transaction,now,requireProfile,getLiveActor,getPresence,persist,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS sprint_cards(
     account TEXT PRIMARY KEY NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     server INTEGER NOT NULL, began INTEGER, finished INTEGER, splits TEXT NOT NULL,
@@ -36,11 +37,15 @@ export function createSprintStore({db,transaction,now,requireProfile,getLiveActo
     finished=excluded.finished WHERE excluded.elapsed<sprint_bests.elapsed`);
 
   const trio=createSprintTrio({db,transaction,now,getPresence,getSprint,isDeploymentDraining,legs,threshold,duration,season,ticketOf});
-  function getSprint(account,ctx){
+  function attend(account,ctx){
     const profile=requireProfile(account),{scene,server}=profile,sessionId=ctx?.sessionId;
     const live=sessionId&&getLiveActor(account,{sessionId});
     if(!live||live.scene!==scene||live.server!==server||live.owner||live.teamId||profile.visitTeamId||profile.visitOwner)
       fail('ROOM','请回到公共场景，等位置同步再打开任务书。');
+    return profile;
+  }
+  function getSprint(account,ctx){
+    const profile=attend(account,ctx),{scene,server}=profile,sessionId=ctx.sessionId;
     const row=card.get(account),time=now(),status=state(row,time),receipt=row&&JSON.parse(row.receipt);
     const splits=row?JSON.parse(row.splits):[];
     const team=trio.view(profile,ctx,time);
@@ -91,5 +96,6 @@ export function createSprintStore({db,transaction,now,requireProfile,getLiveActo
     advance.run(JSON.stringify(splits),won?time:null,p.account);
     if(won)record.run(season(time),p.server,p.account,elapsed,time);
   }
-  return {getSprint,sprintAction,mark,settle};
+  const awards=createSprintPrizes({db,transaction,now,attend,persist,isDeploymentDraining,season,week,ticketOf});
+  return {getSprint,sprintAction,mark,settle,awards};
 }

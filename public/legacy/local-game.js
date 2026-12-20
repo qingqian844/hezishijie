@@ -654,7 +654,8 @@
     const [id]=playTrips[key],place=window.BoxScenes.scenes[id];
     return place?{id,name:place.name,art:window.BoxScenes.assetFor(id)}:null;
   }
-  const sprintUrl='canvas/sprint/index.html?v=video-253';
+  const sprintUrl='canvas/sprint/index.html?v=video-254';
+  const sprintPrizes='canvas/sprint-prizes/index.html?v=video-254';
   const sprintTrips={digTreasure:playTrips.digTreasure,catchbaozi:playTrips.catchbaozi,
     tetris:playTrips.tetris,jiaozi:playTrips.jiaozi,rainmaking:playTrips.rain,zuma:playTrips.zuma};
   function openSprint(){
@@ -726,6 +727,22 @@
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='sprint-prize'){
+      const actor=npcSyncIdentity(),room=window.BoxOnline?.room,source=$('#game2 iframe')?.getAttribute('src');
+      if(npcPageHidden||window.BoxScenes?.loading||actor.owner||actor.teamId||!window.BoxOnline?.ready||
+         room?.scene!==scene||room.server!==actor.server||actor.scene!==scene||target?.account!==actor.account||
+         target?.scene!==scene||target?.server!==actor.server)return;
+      if(source===sprintUrl&&v==='podium'){
+        closeFrame();stop();return openYinweiFrame(sprintPrizes,'急速前进领奖台',scene);
+      }
+      if(source!==sprintPrizes)return;
+      if(v==='card'){closeFrame();return openSprint();}
+      if(v==='home'){
+        const denied=mapPermission('mushroom1');if(denied)return modal('急速前进 3',denied);
+        closeFrame();stop();return window.BoxSocial?.goHome?.({scene:'mushroom1'});
+      }
+      return;
+    }
     if(rule==='sprint'){
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
       if(!actor.owner&&!actor.teamId&&window.BoxOnline?.ready&&room?.scene===scene&&room.server===actor.server)

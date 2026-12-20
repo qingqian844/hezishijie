@@ -1244,7 +1244,7 @@ test('通讯员 · 先接收新房间位置再走向门，玩家改道、重连�
 });
 
 test('六关任务卡限定来源和身份，跳转核对房间，小游戏退回当前关',async()=>{
-  const url='canvas/sprint/index.html?v=video-253';
+  const url='canvas/sprint/index.html?v=video-254';
   for(const [game,room] of [['digTreasure','snowMount'],['catchbaozi','baozipu'],['tetris','gamehall'],
     ['jiaozi','nongshe'],['rainmaking','7'],['zuma','pyramid']]){
     const {e,scope,frame,send}=sagaRoute(url,'coffee2','sprint');
@@ -1262,4 +1262,20 @@ test('六关任务卡限定来源和身份，跳转核对房间，小游戏退�
   }
   const alt=sagaRoute('canvas/red-flag/index.html?v=video-238','coffee2','sprint');
   alt.send('zuma');assert.equal(alt.scope.frame(),alt.frame);
+});
+
+test('急速前进 · 领奖台限本人当前卡与本人房间，普通小游戏没有回家权限',async()=>{
+  const book='canvas/sprint/index.html?v=video-254',prize='canvas/sprint-prizes/index.html?v=video-254';
+  for(const [from,to,action] of [[book,prize,'podium'],[prize,book,'card']]){
+    const {e,scope,send,frame}=sagaRoute(from,'1','sprint-prize');
+    send(action,{server:2});send(action,{scene:'5'});assert.equal(scope.frame(),frame);
+    send(action);assert.equal(e.requests[0].path,'/api/session');
+    e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
+    assert.equal(scope.frame()?.src,to);
+  }
+  for(const from of [prize,book,'canvas/tetris/index.html']){
+    const {e,send}=sagaRoute(from,'1','sprint-prize'),rooms=[];
+    e.ctx.BoxScenes.scenes.mushroom1={};e.ctx.BoxSocial={goHome:({scene})=>rooms.push(scene)};
+    send('home',{account:'wrong'});send('home');assert.deepEqual(rooms,from===prize?['mushroom1']:[]);
+  }
 });

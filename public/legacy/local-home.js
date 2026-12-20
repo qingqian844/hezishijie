@@ -57,7 +57,7 @@
   const DRAWER_TOP=353,DRAWER_PAGE_SIZE=6,SHOP_PAGE_SIZE=10,FRIEND_PAGE_SIZE=4;
   const $=selector=>document.querySelector(selector);
   const number=value=>Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):0;
-  let scene=String(root.BoxAPI?.getProfile?.()?.scene||''),catalog=[],patterns=[],themes=[],home=null,layer=null,panel=null,giftLayer=null,giftPanel=null,purchaseLayer=null,purchasePanel=null,ownerAccount='';
+  let scene=String(root.BoxAPI?.getProfile?.()?.scene||''),catalog=[],patterns=[],prizes=[],themes=[],home=null,layer=null,panel=null,giftLayer=null,giftPanel=null,purchaseLayer=null,purchasePanel=null,ownerAccount='';
   let warehouseTab='warehouse',selectedItem='',selectedPlacement='',draft=null,drag=null;
   let shopLoad=null,warehousePage=0,warehouseFilter='all',shopFilter='lights',inboxVersion=0,lastThemeSignature='',themeTimer=0;
   let busy=false,notice='',refreshVersion=0,sceneVersion=0,returnFocus=null,catalogPromise=null;
@@ -88,7 +88,7 @@
   let furnitureSignature=inventorySignature(root.BoxAPI?.getProfile?.());
   function make(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=String(text);return el;}
   function control(className,label,fn){const el=make('button',className,label);el.type='button';el.addEventListener('click',fn);return el;}
-  function itemById(id){return catalog.find(row=>String(row.id)===String(id))||patterns.find(row=>row.id===String(id));}
+  function itemById(id){return catalog.find(row=>String(row.id)===String(id))||patterns.find(row=>row.id===String(id))||prizes.find(row=>row.id===String(id));}
   function ownership(id){const row=(home?.inventory||[]).find(row=>String(row.itemId)===String(id));return {owned:number(row?.owned),available:number(row?.available)};}
   function ownedByMe(){return canOpenWarehouse()&&!!home?.owner?.account&&String(home.owner.account)===String(root.BoxAPI?.getProfile?.()?.account);}
   function olderProfile(profile){const latest=root.BoxAPI?.getProfile?.();return profile&&String(profile.account)===String(latest?.account)&&Number.isInteger(latest?.revision)&&(!Number.isInteger(profile.revision)||profile.revision<latest.revision);}
@@ -255,6 +255,12 @@
         /^3001\d{4}$/.test(item?.id)&&/^32\d{6}$/.test(item.modelId)&&!ART_IDS.includes(item.id)&&
         item.cols===4&&[1,2].includes(item.rows)&&Number.isInteger(item.slot)&&item.slot>=0&&item.slot<item.rows*item.cols):[];
       for(const item of patterns)ART_IDS.push(item.id);
+      // Award furniture belongs in the warehouse and album only, never in a shop or gift order.
+      prizes=(Array.isArray(data.prizes)?data.prizes:[]).filter(item=>
+        item?.award===true&&/^1431[789]$/.test(item.id)&&item.category==='decoration'&&
+        item.image==='/legacy/life/showroom/sprint-'+(Number(item.id)-14316)+'.svg'&&
+        !ART_IDS.includes(item.id)&&item.width===79&&item.height===92);
+      for(const item of prizes){ART_IDS.push(item.id);showroomImages.set(item.id,item.image);}
       furnitureSignature=inventorySignature(root.BoxAPI?.getProfile?.());
       themes=(Array.isArray(data.themes)?data.themes:[]).filter(row=>themeCatalog.has(row.id)&&themeCatalog.get(row.id)===row.currency&&typeof row.image==='string'&&Number.isSafeInteger(row.price)&&row.price>=0&&row.durationDays>0).map(row=>({...row,kind:'theme'}));
       if(!catalog.length)throw Error('家具目录暂时没有载入，请重试');return catalog;
@@ -379,7 +385,7 @@
       if(drawer&&Boolean(room)!==(warehouseFilter==='placed'))return [];
       return item?[{...item,...instance,room,id:item.id,instanceId:instance.id,kind:'theme-instance'}]:[];
     });
-    const furniture=[...catalog,...patterns].filter(item=>{
+    const furniture=[...catalog,...patterns,...prizes].filter(item=>{
       const count=ownership(item.id);
       if(count.owned<1)return false;
       if(drawer&&hasModels&&warehouseFilter!=='placed'&&count.available<1)return false;
@@ -399,6 +405,7 @@
   }
   function durationLabel(item){
     if(item.original)return '永不过期';
+    if(item.award)return '赛事奖杯 · 永久';
     if(item.modelId)return '打造 · 永久';
     if(item.previewDurationLabel)return item.previewDurationLabel;
     if(item.kind==='theme-instance')return item.status==='unavailable'?'暂不可用':item.status==='expired'?'已到期':Math.max(0,Math.ceil(number(item.remainingMs)/86400000))+'天';
@@ -487,7 +494,7 @@
     purchaseLayer=make('section','home-purchase-layer');purchaseLayer.id='homePurchaseLayer';purchaseLayer.addEventListener('click',stopEvent);purchaseLayer.addEventListener('pointerdown',stopEvent);
   }
   function canList(item){
-    return hasModels&&isInside()&&home?.market&&/^14\d{3}$/.test(item.id);
+    return !item.award&&hasModels&&isInside()&&home?.market&&/^14\d{3}$/.test(item.id);
   }
   function checkHomeListing(body,result){
     const line=result?.homeListing;
@@ -752,7 +759,7 @@
     const count=ownership(item.id),place=control('home-item-action',isInside()?'摆放':'进入小屋',()=>{
       if(!isInside()){close();root.BoxScenes?.load('mushroom1');return;}placeItem(item);
     });place.disabled=busy||!ownedByMe()||count.available<1;
-    if(item.modelId){container.append(place);return;}
+    if(item.modelId||item.award){container.append(place);return;}
     const gift=control('home-item-action','送礼物',()=>{selectedItem=item.id;openGift(item);});gift.dataset.giftOpen='true';gift.disabled=busy||!ownedByMe()||count.available<1;
     if(canList(item)){
       const sell=control('home-item-action','出售',()=>openFurnitureSale(item));
@@ -1639,7 +1646,7 @@
     // is higher. Keep it behind the front row of chairs.
     const y=row.y+(row.itemId==='14127'?65:0);
     button.style.zIndex=String(Math.round(100+79*Math.max(0,Math.min(1,(y-155)/485))));
-    const image=button.querySelector('.home-furniture-image');if(image)image.style.transform=row.rotation===180?'scaleX(-1)':'';
+    const image=button.querySelector('.home-furniture-image');if(image)image.style.transform=!item.award&&row.rotation===180?'scaleX(-1)':'';
   }
   function finishMove(){
     if(!drag)return;
@@ -1736,7 +1743,9 @@
       save.setAttribute('aria-label','保存位置');save.title='保存位置';save.textContent='保存';
       store.title='收回仓库';rotate.title='左右转向';
     }
-    buttons.append(save,rotate,store,done);
+    // Keep the number on the front of the cup readable, even on saved rotations.
+    if(item.award)buttons.append(save,store,done);
+    else buttons.append(save,rotate,store,done);
     controls.append(buttons,make('span','home-furniture-edit-help','拖动家具调整位置，松开自动保存。'));$('#homeFurniture')?.append(controls);
     if(busy)for(const button of controls.querySelectorAll('button'))button.disabled=true;
   }
@@ -1760,7 +1769,7 @@
     const placementScene=sceneVersion,placingLayer=layer;
     const position=point||initialPosition(item);
     const fromDrawer=!!point&&hasModels&&!folded;
-    const saved=await homeAction({action:'place',itemId:item.id,...position,rotation:0,room:scene},'家具摆好了，点击家具可以移动、转向或收回。',fromDrawer);
+    const saved=await homeAction({action:'place',itemId:item.id,...position,rotation:0,room:scene},item.award?'奖杯摆好了，可以移动或收回。':'家具摆好了，点击家具可以移动、转向或收回。',fromDrawer);
     if(!saved||placementScene!==sceneVersion||placingLayer!==layer||!ownedByMe())return false;
     if(fromDrawer){clearSelection();return true;}
     if(!point){
@@ -1790,7 +1799,7 @@
     const view=make('section','home-album');view.id='homeAlbum';view.setAttribute('role','dialog');
     view.setAttribute('aria-label','小家图鉴');view.tabIndex=-1;
     for(const type of ['pointerdown','click'])view.addEventListener(type,stopEvent);
-    const book=make('div','home-album-book'),items=[...themes,...[...catalog,...patterns].map(item=>({...item,kind:'furniture'}))];
+    const book=make('div','home-album-book'),items=[...themes,...[...catalog,...patterns,...prizes.filter(item=>ownership(item.id).owned>0)].map(item=>({...item,kind:'furniture'}))];
     const inStock=item=>item.kind==='theme'?(home.themeInventory||[]).some(row=>row.themeId===item.id&&row.status==='owned'):ownership(item.id).owned>0;
     const available=items.filter(inStock).length;
     const list=items.filter(item=>albumKind==='all'||(albumKind==='mine')===inStock(item));

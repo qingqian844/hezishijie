@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
 import counter from './helpers/scene-counter.cjs';
+import {fleaItemDescriptor} from '../server/flea-catalog.mjs';
+import {lifeCatalog} from '../server/life-catalog.mjs';
+import {existsSync} from 'node:fs';
 
 const stages=[['snowMount','digTreasure',100],['baozipu','catchbaozi',1],['gamehall','tetris',1],
   ['nongshe','jiaozi',10],['7','rainmaking',50],['pyramid','zuma',10]];
@@ -204,4 +207,92 @@ test('三人赛面板 · 同步不闪烁、确认框不覆盖、同页发令和�
   ui.btn('去玩雪山挖宝').click();assert.equal(ui.messages[0].destination,'digTreasure');
   cycle();const old=read();ui.btn('退出队伍').click();ui.btn('确定').click();
   await ui.reply(old);await send();assert.equal(ui.btn('去玩雪山挖宝'),undefined);assert.ok(ui.btn('加入'));
+});
+
+function podium(t){
+  const x=group(t),{store,now,db}=x;
+  const read=p=>store.getSprintPrizes(p.account,p.context);
+  const post=(p,body)=>store.sprintPrizeAction(p.account,body,p.context);
+  const cmd=(p,rank=1)=>({ticket:read(p).prizes.tickets[rank-1],action:'claim',requestId:randomUUID()});
+  const rollover=()=>x.tick(read(x.a).prizes.period+604800000-now());
+  const log=(p,ms,when=now(),server=1)=>db.prepare('INSERT INTO sprint_bests VALUES(?,?,?,?,?)')
+    .run(read(x.a).prizes.period,server,p.account,ms,when);
+  return {...x,read,post,cmd,rollover,log};
+}
+
+test('急速前进奖台 · 终点周一零点结算；不可跨服、跨账号、跨周领取或重领',async t=>{
+  const x=podium(t),{a,b,c,d,log,read,cmd,rollover,now,db}=x,ask=await activityApi(t,x);
+  const send=(p,body)=>ask(p,'sprint-prizes/action',body);
+  log(c,90000);log(b,80000,now()-1);log(a,80000,now()-2);log(d,110000);
+  const current=await ask(a,'sprint-prizes');
+  assert.deepEqual(current.prizes.boards[0][0].map(m=>m.mine),[true,false,false]);
+  assert.deepEqual(current.prizes.tickets,[null,null,null]);
+  rollover();const gold=cmd(a);
+  assert.equal((await send(a,{...gold,place:1})).status,400);
+  assert.equal((await send(d,gold)).status,409);
+  db.prepare('INSERT INTO social_blocks VALUES(?,?,?)').run(b.account,a.account,now());
+  assert.deepEqual(read(b).prizes.boards[1][0][0].names,[]);
+  assert.ok(read(b).prizes.tickets[1]);assert.equal(read(b).prizes.tickets[0],null);
+  a.visit('1',2);assert.equal((await send(a,gold)).status,409);
+  a.visit('1');const before=a.profile(),res=await send(a,gold);
+  assert.equal(res.status,200);assert.equal(res.receipt.itemId,'14317');
+  assert.equal((await send(a,gold)).replayed,true);
+  assert.equal((await send(a,{...gold,requestId:randomUUID()})).status,409);
+  assert.deepEqual(a.profile().inventory.furniture,[['14317','“急速前进3”冠军奖杯',0,'Infinity']]);
+  assert.equal(a.profile().coins,before.coins);assert.equal(a.profile().revision,before.revision+1);
+  const later=cmd(b,2);log(a,76000);rollover();
+  assert.equal((await send(b,later)).status,401);
+  assert.throws(()=>x.post(b,later),{code:'SPRINT_PRIZE'});assert.equal(read(a).prizes.tickets[0],null);
+});
+
+test('奖杯独立入库，限摆放；仓库已满或中途失败不消耗资格',t=>{
+  const x=podium(t),{a,b,c,read,post,cmd,finish,rollover,db,store}=x;
+  const {prizes,rules,furniture}=lifeCatalog();
+  assert.deepEqual(prizes.map(c=>c.id),['14317','14318','14319']);
+  for(const cup of prizes){
+    assert.equal(furniture.find(f=>f.id===cup.id),undefined);
+    assert.ok(existsSync('public'+cup.image));
+    assert.equal(fleaItemDescriptor('furniture',[cup.id,cup.name,0,'Infinity']),null);
+  }
+  finish();rollover();const claim=cmd(a),old=a.profile();
+  const write=db.prepare('UPDATE users SET profile=? WHERE account=?');
+  const full=a.profile();full.inventory.furniture=Array.from({length:rules.maxFurniture},()=>['14254','家具',0,'Infinity']);
+  write.run(JSON.stringify(full),a.account);assert.throws(()=>post(a,claim),{code:'FURNITURE_CAPACITY'});
+  write.run(JSON.stringify(old),a.account);
+  db.exec("CREATE TRIGGER hold_cup BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'wait'); END;");
+  assert.throws(()=>post(a,claim),/wait/);db.exec('DROP TRIGGER hold_cup');
+  assert.equal(read(a).prizes.tickets[0],claim.ticket);
+  const {receipt:{itemId}}=post(a,claim),room='mushroom1',home=body=>store.homeAction(a.account,body);
+  store.respondFriend(c.account,store.requestFriend(a.account,c.account).request.id,'accept');
+  store.savePosition(a.account,{server:1,scene:room,visitOwner:a.account});
+  assert.throws(()=>home({action:'buy',itemId}),{code:'FURNITURE_NOT_FOUND'});
+  assert.throws(()=>home({action:'sellFurniture',itemId,room}),{code:'FURNITURE_NOT_FOUND'});
+  assert.throws(()=>store.giftHome(a.account,{recipient:b.account,itemId,quantity:1}),{code:'FURNITURE_NOT_FOUND'});
+  const place={action:'place',room,itemId,x:411,y:370},r=home(place);
+  assert.equal(r.home.inventory.find(v=>v.itemId===itemId).available,0);
+  assert.throws(()=>home(place),{code:'FURNITURE_UNAVAILABLE'});
+  const guest=store.getHome(c.account,a.account).home;
+  assert.equal(guest.placements.at(-1).itemId,itemId);assert.ok(!guest.inventory.some(i=>i.itemId===itemId));
+  const placementId=r.placement.id;
+  assert.equal(home({action:'move',placementId,x:456,y:378,rotation:180}).placement.rotation,180);
+  assert.equal(home({action:'store',placementId}).home.inventory.find(v=>v.itemId===itemId).available,1);
+});
+
+test('同队三人各自领。领奖台先二次确认，重送不覆盖新背包，不公开盒号',async t=>{
+  const x=podium(t),{a,b,c,d,act,open,assemble,read,post,cmd,rollover}=x;
+  assemble();act(a,'launch');for(const [i,q] of [a,b,c,a,b,c].entries())open(i,q)();
+  rollover();
+  for(const q of [a,b,c]){
+    assert.ok(read(q).prizes.tickets[0]);assert.deepEqual(read(q).prizes.boards[1][1][0].names.map(s=>typeof s),['string','string','string']);
+  }
+  assert.ok(read(d).prizes.tickets.every(v=>v===null));
+  assert.equal(Object.hasOwn(read(d).prizes.boards[1][1][0],'roster'),false);
+  const ui=counter('sprint-prizes',a.profile().scene,'',{},a.profile());
+  await ui.reply(read(a));ui.btn('领取冠军奖杯').click();ui.btn('再想想').click();
+  assert.equal(ui.requests.length,1);ui.btn('领取冠军奖杯').click();ui.btn('确定').click();
+  const claim=ui.requests[1].body;await ui.reply(post(a,claim));
+  assert.equal(ui.adopted.length,1);assert.equal(ui.btn('领取冠军奖杯'),undefined);
+  ui.btn('本周进度').click();ui.btn('上周领奖').click();ui.btn('回小屋摆放').click();
+  assert.equal(ui.messages[0].destination,'home');assert.equal(ui.messages[0].rule,'sprint-prize');
+  for(const p of [b,c])assert.equal(post(p,cmd(p)).receipt.itemId,'14317');
 });

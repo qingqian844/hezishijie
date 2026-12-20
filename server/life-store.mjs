@@ -5,6 +5,7 @@ import {FARM_SEED_RULES} from './farm-seed-catalog.mjs';
 import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
 import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
 import {homeGrowth,firstDecoration,recordHomeLevel} from './home-growth.mjs';
+import {sprintCup} from './sprint-cups.mjs';
 import {patternFurniture} from './home-model-catalog.mjs';
 import {createModelHouse,workshopView} from './home-model-store.mjs';
 import {createHomeCheckout,giftAddress} from './home-checkout.mjs';
@@ -34,7 +35,8 @@ function selectedSeed(body){
   cropById(body.cropId);return seedById(body.cropId);
 }
 const furnitureById = id => FURNITURE.find(item=>item.id===id) || fail(404,'FURNITURE_NOT_FOUND','家具不存在');
-const placeableById=id=>patternFurniture(id)||furnitureById(id);
+const specialPiece=id=>patternFurniture(id)||sprintCup(id);
+const placeableById=id=>specialPiece(id)||furnitureById(id);
 function fields(body,allowed) {
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');
 }
@@ -432,7 +434,7 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
   function furnitureCount(profile,itemId) {return profile.inventory.furniture.filter(row=>Array.isArray(row)&&row[0]===itemId).length;}
   function available(profile,data,itemId) {return furnitureCount(profile,itemId)-data.placements.filter(row=>row.itemId===itemId).length;}
   function homeView(profile,data,time=now(),readOnly=false) {
-    const crafted=readOnly?[]:profile.inventory.furniture.map(row=>patternFurniture(row?.[0])).filter(Boolean);
+    const crafted=readOnly?[]:profile.inventory.furniture.map(row=>specialPiece(row?.[0])).filter(Boolean);
     return {owner:identity(profile),growth:homeGrowth(profile),roomsLocked:data.roomsLocked===true,
       ...(!readOnly?{workshop:workshopView(data,time)}:{}),
       ...(!readOnly&&homeMarket&&RULES.homeRooms.includes(profile.scene)&&(!profile.visitOwner||profile.visitOwner===profile.account)
