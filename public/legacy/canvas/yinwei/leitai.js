@@ -1,0 +1,276 @@
+/* 从密道进入，选手使用夺擂时的公开装备守擂。这里只投影本服赛况和已确认的回合。 */
+(function(root){
+  'use strict';
+  const app=document.getElementById('ring-app'),host=root.parent||root,api=host.BoxAPI||root.BoxAPI;
+  const board=root.BoxBattleBoard,profile=()=>api.getProfile(),tabs={
+    match:'打擂台',leaders:'排行榜',record:'擂台战报',invite:'邀请好友',help:'打擂帮助'
+  };
+  const ids=['mystery','battle','all'],conditions=['神秘隐卫 · 1–9 级','战斗隐卫 · 10–18 级','全体隐卫 · 不限级别'];
+  const target=(root.location.hash||'').slice(1);
+  const unbind=[];
+  let account,server,state,closed=false,busy=false,draft=null,retry=null,tip='',page=0,stage,clock,finishMovie;
+  let tab=Object.hasOwn(tabs,target)?target:'match',selected=ids.includes(target)?target:'all';
+  const here=()=>!closed&&account&&String(profile()?.account)===account&&profile()?.server===server&&
+    profile()?.scene==='leitai'&&(!host.BoxScenes?.current||host.BoxScenes.current==='leitai');
+  const ready=()=>here()&&(!host.BoxOnline||host.BoxOnline.ready&&host.BoxOnline.room?.scene==='leitai'&&host.BoxOnline.room.server===server);
+  const ring=()=>state.rings.find(r=>r.id===selected);
+  function node(tag,cls='',text){
+    const n=document.createElement(tag);if(cls)n.className=cls;
+    if(text!==undefined)n.textContent=String(text);
+    return n;
+  }
+  function button(text,act,cls='',disabled=false){
+    const b=node('button','lt-btn '+cls,text);b.disabled=busy||disabled;b.type='button';
+    b.addEventListener('click',()=>{
+      if((retry||draft)&&!b.parentNode?.classList.contains('lt-prompt'))return;
+      if(!b.disabled&&!busy&&here()&&app.contains(b))act();
+    });
+    return b;
+  }
+  function watch(target,name,fn){
+    target.addEventListener(name,fn);unbind.push(()=>target.removeEventListener(name,fn));
+  }
+  function halt(){
+    clearTimeout(clock);stage?.motion?.destroy();stage=finishMovie=null;
+  }
+  function stop(){
+    if(closed)return;
+    closed=true;halt();unbind.splice(0).forEach(fn=>fn());app.replaceChildren();state=draft=retry=null;
+  }
+  function leave(){
+    if(closed||busy)return;
+    host.postMessage({type:'box-world-close-game'},root.location.origin);stop();
+  }
+  function nonce(){
+    if(root.crypto?.randomUUID)return root.crypto.randomUUID();
+    return Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+  }
+  function valid(r){
+    return r&&String(r.account)===account&&r.scene==='leitai'&&r.server===server&&
+      /^[a-f0-9]{32}$/.test(r.ticket)&&Array.isArray(r.friends)&&r.rings?.length===3&&
+      ids.every((id,i)=>r.rings[i]?.id===id&&Array.isArray(r.rings[i].ranked));
+  }
+  function sameReceipt(r,b){
+    return r&&Object.keys(b).every(k=>b[k]===r[k])&&
+      (b.action!=='fight'||(r.fight?.rounds?.length>0&&['won','lost'].includes(r.fight.outcome)));
+  }
+  async function refresh(message=''){
+    if(!here()||busy||stage||retry)return;
+    busy=true;draft=null;tip='正在查看擂台…';paint();
+    try{
+      if(!ready())throw Error('擂台尚未连上，请稍后刷新。');
+      const data=await api.request('/api/leitai',{adoptProfile:false});
+      if(!here())return stop();
+      if(!ready()||!valid(data.ring))throw Error('未读到本服擂台，请刷新。');
+      state=data.ring;tip=message;
+    }catch(err){state=null;tip=err.message||'暂时读不到擂台。';}
+    finally{busy=false;paint();}
+  }
+  async function send(){
+    const cmd=retry||draft?.body;if(!cmd||busy||!here())return;
+    if(!ready()){tip='稍等，场景还没连上。';paint();return;}
+    busy=true;tip='等候裁判确认…';paint();
+    let data;
+    try{
+      data=await api.request('/api/leitai/action',{method:'POST',body:cmd,adoptProfile:false});
+      if(!here())return stop();
+      if(!ready()||!valid(data.ring)||!sameReceipt(data.receipt,cmd))throw Error('未收到本次回执。');
+    }catch(err){
+      busy=false;draft=null;
+      if(!here())return stop();
+      if(!err.status||err.status>=500){
+        retry=cmd;tip='尚未确认结果。可用原编号重新核对，或只看最新赛况。';paint();return;
+      }
+      retry=null;return refresh(err.message||'擂台已变化，请再看看。');
+    }
+    busy=false;draft=retry=null;state=data.ring;
+    if(cmd.action==='fight')return replay(data.receipt.fight,data.replayed);
+    tip=cmd.action==='invite'?'邀请已寄给「'+data.receipt.name+'」。':'助威成功！本周这座擂台的票已经送出。';
+    paint();
+  }
+  function confirm(action,key,name){
+    let requestId;
+    try{requestId=nonce();}catch{tip='无法生成本次操作编号，请用安全连接重新打开。';paint();return;}
+    tip='';draft={name,body:{action,key,ticket:state.ticket,requestId}};paint();
+  }
+  function select(mode){
+    tab=mode;draft=null;tip='';paint();
+  }
+  function dialog(parent,title,body,action,ok,back,label='取消'){
+    const mask=node('div','lt-overlay'),box=node('section','lt-prompt');
+    box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',title);
+    const yes=button(action,ok,'primary'),no=button(label,back);
+    box.append(node('h2','',title),node('p','',body),yes,no);
+    if(tip)box.append(node('small','',tip));
+    mask.append(box);parent.append(mask);no.focus?.();
+  }
+  function projection(p,who){
+    const slot=node('div','lt-player');
+    slot.append(node('b','lt-role',who));
+    if(!p){slot.append(node('p','lt-absent',who==='挑战者'?'尚未登记隐卫':'这位擂主暂不可见'));return slot;}
+    const name=node('h3','',p.name);name.title=p.name;
+    slot.append(board.figure('lt-avatar',p),name,node('p','lt-level','Lv '+p.level),
+      node('p','lt-stats','体力 '+p.stamina+'　力量 '+p.strength+'　敏捷 '+p.agility));
+    return slot;
+  }
+  function arenaTabs(box){
+    const choice=node('div','lt-choice');
+    for(const [index,r] of state.rings.entries()){
+      const b=button(r.label,()=>{selected=r.id;tip='';paint();},'lt-tab');
+      b.append(node('small','',conditions[index]));b.setAttribute('aria-pressed',String(r.id===selected));
+      choice.append(b);
+    }
+    box.append(choice);
+  }
+  function match(box){
+    arenaTabs(box);
+    const r=ring(),field=node('div','lt-versus'),post=node('div','lt-sign');
+    field.append(projection(state.me,'挑战者'),post,projection(r.foe,r.empty?'空擂':r.own?'我在守擂':'擂主'));
+    const deny=r.own?'正在守擂':r.unavailable?'暂不可挑战':!state.me?'需登记隐卫':!r.eligible?'段位不符':!state.remaining?'明日再来':'';
+    post.append(node('strong','','战'),node('p','',r.empty?'首胜即可上擂':r.unavailable?'暂不可见':'擂主连胜 '+r.streak+' 场'),
+      button(deny||'挑战',()=>confirm('fight',r.id,r.foe.name),'primary',!!deny),
+      button(r.supported?'已助威':'为擂主助威',()=>confirm('support',r.id,r.foe.name),'',r.empty||r.own||r.unavailable||r.supported));
+    const note=!state.me?'从左侧回密道找铁甲守卫登记。观众也能邀请好友、为擂主助威。':
+      r.own?'你离开后，留在台上的装备仍会替你守擂。想看成绩？点「擂台战报」。':
+      !r.eligible?'这座擂台限定段位。选「群侠擂台」，所有已登记的隐卫都能挑战。':
+      '守擂人使用夺位时的装备。挑战消耗 1 次机会，不扣盒币、盒晶和精力。';
+    box.append(field,node('p','lt-note',note));
+  }
+  function table(parent,head,rows){
+    const t=node('table','lt-list'),line=node('tr'),body=node('tbody');
+    for(const txt of head)line.append(node('th','',txt));t.append(line,body);
+    for(const [cells,mine] of rows){
+      const row=node('tr',mine?'lt-mine':'');
+      for(const txt of cells){const td=node('td','',txt);td.title=String(txt);row.append(td);}
+      body.append(row);
+    }
+    parent.append(t);
+  }
+  function leaders(box){
+    arenaTabs(box);
+    const r=ring();
+    if(r.ranked.length)table(box,['名次','隐卫','最高连胜','挑战','守擂','助威'],
+      r.ranked.map((a,i)=>[[i+1,a.name,a.best,a.attacks,a.defenses,a.votes],a.mine]));
+    else box.append(node('p','lt-nobody','这周还没有可见的上榜记录。'));
+    box.append(node('p','lt-note',(r.last?'上周擂主：'+r.last.name+'（'+r.last.best+' 连胜）':'暂无可见的上周擂主')+'　·　显示本周前十名，同分先达成者优先。'));
+  }
+  function record(box){
+    box.append(node('h2','lt-caption','本周 · 我的战绩'));
+    table(box,['擂台','挑战次数','被挑战次数','最高连胜','收到助威'],
+      state.rings.map(({label,mine,own})=>[[label,mine?.attacks||0,mine?.defenses||0,mine?.best||0,mine?.votes||0],own]));
+    box.append(node('h2','lt-caption','上周 · 三擂之首'));
+    table(box,['擂台','擂主','最高连胜'],state.rings.map(({label,last})=>[[label,last?.name||'—',last?.best||'—'],last?.mine]));
+    box.append(node('p','lt-note','只统计本服记录。每周五 20:00（北京时间）结榜，绿字代表自己。'));
+  }
+  function invite(box){
+    const count=state.friends.length,pages=Math.max(1,Math.ceil(count/6));
+    page=Math.min(page,pages-1);
+    box.append(node('h2','lt-caption','邀请好友来观战　·　今天还可寄 '+state.letters+' 封'));
+    if(count){
+      const list=node('div','lt-friends');
+      for(const f of state.friends.slice(page*6,page*6+6)){
+        const row=node('div'),name=node('strong','',f.name);name.title=f.name;
+        row.append(name,button(f.sent?'已邀请':'邀请',()=>confirm('invite',f.key,f.name),'',f.sent||!state.letters));
+        list.append(row);
+      }
+      const pager=node('div','lt-pages');
+      pager.append(button('上一页',()=>{page--;paint();},'',!page),
+        node('b','',(page+1)+' / '+pages),button('下一页',()=>{page++;paint();},'',page+1===pages));
+      box.append(list,pager);
+    }else box.append(node('p','lt-nobody','暂无可邀请的好友。先在名片上加个朋友吧！'));
+    box.append(node('p','lt-note','用小纸条告诉好友本服号码和密道走法，不替好友报名。每人每天一封。'));
+  }
+  function help(box){
+    const dl=node('dl','lt-help');
+    for(const [title,body] of [
+      ['入场','中央车站 → 密道 → 右边的擂台赛。先在密道找铁甲守卫登记为隐卫，才能上台。'],
+      ['选擂','1–9 级可上神秘擂台，10–18 级可上战斗擂台。群侠擂台不分段位。每天共有 8 次挑战机会。'],
+      ['打擂','空擂先打木人。每次挑战只结算一次，打赢接位，攻擂首胜记 1 场。跳过回放不会改变胜负。'],
+      ['守擂','按上台时的装备自动守擂，离线也算。每成功守住一次，连胜加一；失守后保留本周最佳纪录。'],
+      ['助威','每服每周每座擂台可给其他擂主助威一次。助威不影响胜负和排名。'],
+      ['结榜','北京时间每日零点恢复次数，周五 20:00 按最高连胜换榜。这里不消耗盒币、盒晶或精力。']
+    ])dl.append(node('dt','',title),node('dd','',body));
+    box.append(dl);
+  }
+  function paint(){
+    if(closed||stage)return;
+    const box=node('section','lt-book'),title=node('header','lt-head');
+    title.append(node('h1','','隐卫擂台赛'),button('刷新',()=>refresh(),'quiet',!!retry),button('回赛场',leave,'quiet'));
+    box.append(title);app.replaceChildren(box);app.dataset.view=tab;
+    if(state){
+      title.append(node('strong','lt-status',server+' 服 · '+state.title+'　今日剩 '+state.remaining+' 次'));
+      const nav=node('nav','lt-nav'),sheet=node('section','lt-sheet');
+      for(const [k,name] of Object.entries(tabs)){
+        const b=button(name,()=>select(k));b.setAttribute('aria-pressed',String(k===tab));nav.append(b);
+      }
+      box.append(nav,sheet);
+      ({match,leaders,record,invite,help})[tab](sheet);
+      if(draft||retry){
+        title.inert=nav.inert=sheet.inert=true;
+        const cancel=()=>{draft=null;tip='';paint();};
+        if(retry)dialog(box,'核对上次结果','仅用原编号核对，不会再结算一场。','重新核对',send,()=>{retry=null;refresh();},'只看赛况');
+        else{
+          const {name,body:{action}}=draft;
+          const [label,prompt]=({
+            fight:['确认挑战','在「'+ring().label+'」挑战「'+name+'」？使用今天 1 次机会，不扣盒币、盒晶或精力。'],
+            support:['确认助威','把本周「'+ring().label+'」的助威票送给「'+name+'」？投出后不能更改。'],
+            invite:['确认邀请','寄一封小纸条给「'+name+'」，邀请对方来 '+server+' 服的擂台观战？']
+          })[action];
+          dialog(box,label,prompt,label,send,cancel);
+        }
+      }
+    }
+    if(!draft&&!retry){
+      const note=node('p','lt-tip',tip||'赛况以刷新时为准 · 每周五晚上八点换榜');
+      note.setAttribute('role','status');box.append(note);
+    }
+  }
+  function replay(f,again){
+    tip='';app.replaceChildren();app.dataset.view='movie';finishMovie=end;
+    stage=board.arena({app,key:f.id,battleId:f.id,label:'擂台比试',art:'temple',alt:'宫殿',me:f.me,enemy:f.enemy});
+    const hp={me:f.me.stamina,enemy:f.enemy.stamina},active=()=>here()&&finishMovie===end&&app.dataset.view==='movie';
+    function end(){
+      if(!active())return;
+      clearTimeout(clock);app.dataset.view='result';
+      const last=f.rounds.at(-1),won=f.outcome==='won';
+      stage.motion?.project({...last,status:f.outcome});
+      stage.update({me:last.playerHp,enemy:last.enemyHp});stage.live.replaceChildren();
+      const result=node('div','lt-result');
+      result.setAttribute('role','status');
+      result.append(node('h2','',won?'夺擂成功':'挑战未成'),
+        node('p','',(won?'你是新的擂主！':f.enemy.name+' 守住了擂台。')+' · '+f.rounds.length+' 回合'),
+        node('p','',(again?'上次结果 · ':'')+'赛后连胜 '+f.streak+' 场　今日剩 '+state.remaining+' 次'),
+        button('再看赛况',()=>{halt();refresh();},'primary'));
+      stage.live.append(result);
+    }
+    stage.update(hp);
+    if(!stage.motion||again||document.hidden)return end();
+    stage.live.append(button('跳过回放',end,'lt-skip'));stage.motion.enter();
+    clock=setTimeout(()=>{if(active())board.animateRounds(stage,f,hp,active,end);},
+      root.matchMedia?.('(prefers-reduced-motion: reduce)').matches?100:960);
+  }
+  async function boot(){
+    if(!profile())await api.requireSession();
+    if(closed)return;
+    account=String(profile()?.account||'');server=profile()?.server;
+    if(!here())return leave();
+    for(const event of ['pagehide','box:logout'])watch(host,event,stop);
+    if(host!==root)watch(root,'pagehide',stop);
+    watch(host,'box:profile',()=>{if(!here())stop();});
+    watch(host,'box:scenechanged',e=>{if(!here()||e.detail?.id&&e.detail.id!=='leitai')stop();});
+    watch(host,'box:social',e=>{
+      if(e.detail?.type==='social-changed'&&here()&&!busy&&!stage&&!retry)refresh();
+    });
+    watch(root,'keydown',e=>{
+      if(e.key!=='Escape'||busy)return;
+      if(draft){draft=null;tip='';paint();}else leave();
+    });
+    watch(document,'visibilitychange',()=>{
+      if(document.hidden)finishMovie?.();
+      else if(here()&&!busy&&!stage&&!retry&&!draft)refresh();
+    });
+    await refresh();
+  }
+  root.BoxRing={close:stop};
+  boot().catch(()=>{tip='擂台暂时无法打开，请返回密道后重试。';paint();});
+})(window);

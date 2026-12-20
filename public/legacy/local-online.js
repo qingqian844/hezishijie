@@ -445,6 +445,10 @@
           !['matou','dada'].includes(packet.resume))return;
         root.BoxScenes?.load(packet.resume);root.swal?.('系统提示',packet.message);return;
       }
+      if(packet.code==='ring'){
+        if(joined||packet.requested?.scene!=='leitai'||!matchingRoom(packet.requested)||packet.resume!=='midao')return;
+        root.BoxScenes?.load('midao');root.swal?.('系统提示',packet.message);return;
+      }
       if(packet.code==='camp'){
         if(!packet.requested||!matchingRoom(packet.requested)||joined||packet.resume!=='square')return;
         root.BoxScenes?.load('square');root.swal?.('系统提示',packet.message);return;

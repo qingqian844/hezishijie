@@ -1,0 +1,179 @@
+import {createHash,randomUUID} from 'node:crypto';
+import {ApiError} from './auth.mjs';
+import {playSparring} from './kunta-sparring.mjs';
+
+// 密道 1016。每九级一段沿用 MyJobData 的顺序；当前等级上限不变。
+// 周五晚的具体时刻、每日次数、守擂快照和票数为本地重建规则。
+const dayMs=86400000,weekMs=7*dayMs,friday=dayMs+12*3600000;
+const circuits=['mystery','battle','all'];
+const stage=['神秘隐卫','战斗隐卫','大师隐卫','精灵隐卫'];
+const labels=['神秘擂台','战斗擂台','群侠擂台'];
+const costs={matches:8,letters:5};
+const seal=(...parts)=>createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0,32);
+const fail=(code,message,status=409)=>{throw new ApiError(status,'RING_'+code,message);};
+const changed=()=>fail('STALE','擂台或资料有变化，请重新看榜再选择。');
+const visible=`NOT EXISTS(SELECT 1 FROM social_blocks b WHERE b.actor=? AND b.target=u.account)
+  AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE b.target=? AND b.actor=u.account)`;
+// 空擂只用教学木人，初始隐卫最少两点伤害，最多承受四次反击。
+const puppet={name:'守擂木人',level:1,stamina:10,strength:3,agility:4,art:'assets/ring-dummy.svg'};
+const card=(p,k)=>({name:p.name,level:k.level,stamina:k.stamina,strength:k.strength,agility:k.agility,
+  avatar:k.avatar,loadout:k.loadout});
+function command(body){
+  const {action,key,ticket,requestId}=body||{};
+  if(!body||Array.isArray(body)||Object.keys(body).length!==4||
+    !['fight','support','invite'].includes(action)||typeof key!=='string'||
+    (action==='invite'?!/^[a-f0-9]{32}$/.test(key):!circuits.includes(key))||
+    typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
+    typeof requestId!=='string'||!/^[-_a-zA-Z0-9]{12,80}$/.test(requestId))
+    fail('FIELDS','请从擂台现场选择操作。',400);
+  return {action,key,ticket,requestId};
+}
+
+export function createRingStore({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,
+  project,isBusy,blocked,deliverRingLetter,recordRingTitle}){
+  db.exec(`CREATE TABLE IF NOT EXISTS ring_holders(
+    server INTEGER NOT NULL,season INTEGER NOT NULL,arena TEXT NOT NULL,
+    owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    streak INTEGER NOT NULL CHECK(streak>0),card TEXT NOT NULL CHECK(json_valid(card)),
+    token TEXT NOT NULL,PRIMARY KEY(server,season,arena)
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS ring_scores(
+    server INTEGER NOT NULL,season INTEGER NOT NULL,arena TEXT NOT NULL,
+    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    attacks INTEGER NOT NULL,defenses INTEGER NOT NULL,best INTEGER NOT NULL,reached INTEGER NOT NULL,
+    PRIMARY KEY(server,season,arena,account)
+  ) STRICT;
+  CREATE INDEX IF NOT EXISTS ring_best ON ring_scores(server,season,arena,best DESC,reached,account);
+  CREATE TABLE IF NOT EXISTS ring_support(
+    server INTEGER NOT NULL,season INTEGER NOT NULL,arena TEXT NOT NULL,
+    fan TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    athlete TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,CHECK(fan<>athlete),
+    PRIMARY KEY(server,season,arena,fan)
+  ) STRICT;
+  CREATE INDEX IF NOT EXISTS ring_votes ON ring_support(server,season,arena,athlete);
+  CREATE TABLE IF NOT EXISTS ring_actions(
+    account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+    serial INTEGER NOT NULL,day INTEGER NOT NULL,plays INTEGER NOT NULL,
+    last TEXT NOT NULL CHECK(json_valid(last))
+  ) STRICT;`);
+  const state=db.prepare('SELECT * FROM ring_actions WHERE account=?');
+  const hold=db.prepare('SELECT * FROM ring_holders WHERE server=? AND season=?');
+  const replace=db.prepare(`INSERT INTO ring_holders VALUES(?,?,?,?,?,?,?)
+    ON CONFLICT(server,season,arena) DO UPDATE SET owner=excluded.owner,streak=excluded.streak,
+      card=excluded.card,token=excluded.token`);
+  const score=db.prepare(`INSERT INTO ring_scores VALUES(?,?,?,?,?,?,?,?)
+    ON CONFLICT(server,season,arena,account) DO UPDATE SET attacks=attacks+excluded.attacks,
+      defenses=defenses+excluded.defenses,reached=CASE WHEN best<excluded.best THEN excluded.reached ELSE reached END,
+      best=max(best,excluded.best)`);
+  const leaders=db.prepare(`SELECT s.arena,s.best,s.attacks,s.defenses,s.account=? AS mine,
+    json_extract(u.profile,'$.name') AS name,
+    (SELECT count(*) FROM ring_support v WHERE v.server=s.server AND v.season=s.season AND v.arena=s.arena AND v.athlete=s.account) AS votes
+    FROM ring_scores s JOIN users u USING(account) WHERE s.server=? AND s.season=? AND s.arena=?
+      AND s.best>0 AND ${visible} ORDER BY s.best DESC,s.reached,s.account LIMIT 10`);
+  const personal=db.prepare(`SELECT s.arena,s.best,s.attacks,s.defenses,
+    (SELECT count(*) FROM ring_support v WHERE v.server=s.server AND v.season=s.season AND v.arena=s.arena AND v.athlete=s.account) AS votes
+    FROM ring_scores s WHERE s.server=? AND s.season=? AND s.account=?`);
+  const champion=db.prepare(`SELECT s.account,s.best,json_extract(u.profile,'$.name') AS name
+    FROM ring_scores s JOIN users u USING(account) WHERE s.server=? AND s.season=? AND s.arena=? AND s.best>0
+    ORDER BY s.best DESC,s.reached,s.account LIMIT 1`);
+  const votes=db.prepare('SELECT arena,athlete FROM ring_support WHERE server=? AND season=? AND fan=?');
+  const cheer=db.prepare('INSERT INTO ring_support VALUES(?,?,?,?,?)');
+  const sent=db.prepare(`SELECT recipient FROM postal_letters WHERE sender=? AND created_at>=? AND request_id GLOB 'leitai:*'`);
+  const friends=db.prepare(`WITH peers(other,since) AS (
+      SELECT account_high,created_at FROM friendships WHERE account_low=? UNION ALL
+      SELECT account_low,created_at FROM friendships WHERE account_high=?
+    ) SELECT u.account,json_extract(u.profile,'$.name') AS name,peers.since FROM peers
+      JOIN users u ON u.account=peers.other WHERE ${visible} ORDER BY name,u.account LIMIT 500`);
+  const save=db.prepare(`INSERT INTO ring_actions VALUES(?,?,?,?,?)
+    ON CONFLICT(account) DO UPDATE SET serial=excluded.serial,day=excluded.day,plays=excluded.plays,last=excluded.last`);
+
+  function current(who,ctx){
+    const profile=requireProfile(who),live=ctx?.sessionId&&getLiveActor(who,{sessionId:ctx.sessionId});
+    if(!live||live.scene!=='leitai'||profile.scene!==live.scene||profile.server!==live.server||
+      live.owner||live.teamId||profile.visitOwner||profile.visitTeamId)
+      fail('ROOM','从中央车站经密道进入擂台，等场景连接好再试。');
+    return profile;
+  }
+  function read(p,ctx,time){
+    const {account,server,scene}=p,period=Math.floor((time-friday)/weekMs)*weekMs+friday;
+    const today=Math.floor((time+8*3600000)/dayMs)*dayMs-8*3600000;
+    const record=state.get(account),serial=record?.serial||0,used=record?.day===today?record.plays:0;
+    const k=project(account),me=k?card(p,k):null,tier=k?Math.floor((k.level-1)/9):-1;
+    const holders=hold.all(server,period),mine=votes.all(server,period,account),stats=personal.all(server,period,account);
+    const rings=circuits.map((id,i)=>{
+      const row=holders.find(h=>h.arena===id),own=row?.owner===account;
+      const unavailable=!!row&&!own&&blocked(account,row.owner);
+      const previous=champion.get(server,period-weekMs,id);
+      const ranked=leaders.all(account,server,period,id,account,account).map(r=>({...r,mine:!!r.mine}));
+      const last=previous&&!blocked(account,previous.account)?
+        {name:previous.name,mine:previous.account===account,best:previous.best}:null;
+      return {id,label:labels[i],eligible:!!me&&(i===2||tier===i),own,unavailable,
+        foe:unavailable?null:row?JSON.parse(row.card):puppet,empty:!row,
+        streak:unavailable?0:row?.streak||0,supported:mine.some(r=>r.arena===id),ranked,last,
+        mine:stats.find(s=>s.arena===id)??null};
+    });
+    const mailed=sent.all(account,today);
+    const peers=friends.all(account,account,account,account).map(r=>({
+      ...r,key:seal('leitai-friend',account,r.account,r.since),sent:mailed.some(x=>x.recipient===r.account)
+    }));
+    const ticket=seal('leitai',account,server,ctx.sessionId,serial,today,period,me,
+      rings.map(r=>[holders.find(x=>x.arena===r.id)?.token,r.unavailable]));
+    const ring={account,server,scene,ticket,seasonEnd:period+weekMs,serverTime:time,me,title:stage[tier]||'观众',
+      remaining:Math.max(0,costs.matches-used),letters:Math.max(0,costs.letters-mailed.length),
+      friends:peers.map(({name,key,sent})=>({name,key,sent})),rings};
+    return {ring,serial,used,today,period,peers,holders,last:record&&JSON.parse(record.last)};
+  }
+  function getRing(who,ctx){
+    const profile=current(who,ctx);
+    return {profile,ring:read(profile,ctx,now()).ring};
+  }
+
+  function ringAction(who,body,ctx){
+    const cmd=command(body),{action,key,ticket,requestId}=cmd;
+    return transaction(()=>{
+      const profile=current(who,ctx),time=now(),{server}=profile;
+      const {ring,serial,period,today,used,holders,last,peers}=read(profile,ctx,time);
+      const binding=seal(ctx.sessionId,server);
+      if(last?.receipt.requestId===requestId){
+        if(last.binding!==binding||last.receipt.ticket!==ticket||last.receipt.action!==action||last.receipt.key!==key||
+          last.peer&&blocked(who,last.peer))changed();
+        return {profile,ring,receipt:last.receipt,replayed:true};
+      }
+      if(ticket!==ring.ticket)changed();
+      if(isDeploymentDraining?.())fail('PAUSE','正在更新，请稍后再试。',503);
+      const receipt={...cmd,changed:false};
+      let delivery,peer;
+      if(action==='invite'){
+        const contact=peers.find(r=>r.key===key);
+        if(!contact||contact.sent||!ring.letters)fail('MAIL','今天不能再寄给这位好友了，请刷新名单。');
+        peer=contact.account;
+        delivery=deliverRingLetter(profile,requireProfile(peer),time);
+        receipt.name=contact.name;
+      }else{
+        const match=ring.rings.find(r=>r.id===key),defender=holders.find(h=>h.arena===key);
+        peer=defender?.owner;
+        if(match.unavailable||match.own)fail('RIVAL','暂时不能挑战或支持这位擂主。');
+        if(action==='support'){
+          if(!peer||match.supported)fail('VOTE','每周每座擂台只能为一位擂主助威。');
+          cheer.run(server,period,key,who,peer);
+        }else{
+          if(!match.eligible)fail('LEVEL','请先登记为隐卫，并选择符合段位的擂台。');
+          if(!ring.remaining)fail('LIMIT','今天的挑战次数已经用完，明天再来吧。');
+          if(isBusy(who))fail('BUSY','请先结束正在进行的战斗或修炼。');
+          // 与道场切磋共用服务端招式；守擂人只使用当初夺位时留下的公开快照。
+          const result=playSparring(ring.me,match.foe),victory=result.outcome==='won';
+          const streak=victory?1:match.streak+1,winner=victory?who:peer;
+          const id=randomUUID();
+          if(winner)replace.run(server,period,key,winner,streak,JSON.stringify(victory?ring.me:match.foe),id);
+          score.run(server,period,key,who,1,0,victory?1:0,time);
+          if(peer)score.run(server,period,key,peer,0,1,victory?0:streak,time);
+          if(victory)recordRingTitle(who,time);
+          receipt.fight={id,me:ring.me,enemy:match.foe,...result,streak:winner?streak:0};
+        }
+      }
+      save.run(who,serial+1,today,used+Number(action==='fight'),JSON.stringify({binding,peer,receipt}));
+      return {profile,ring:read(profile,ctx,time).ring,receipt,replayed:false,...(delivery?{delivery}:{})};
+    });
+  }
+  return {getRing,ringAction};
+}

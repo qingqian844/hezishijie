@@ -1155,3 +1155,19 @@ test('从小家看市长来信先确认，取消、切换主人或关闭面板�
   assert.equal(e.requests.length,0);
  }
 });
+
+test('擂台入口等场景、站点和资料一致才开场；密道不能越过入场旗',async()=>{
+ const e=setup({scene:'midao'}),scope=yinweiScene(e);
+ for(const id of ['midao','leitai'])e.ctx.BoxScenes.scenes[id]={};
+ e.ctx.BoxScenes.load('midao');e.ctx.onSceneHotspot('ringHelp');assert.equal(scope.frame(),null);
+ e.ctx.BoxScenes.load('leitai');e.ctx.BoxOnline.room.scene='leitai';
+ const open=e.ctx.onSceneHotspot('ringBattle');
+ assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ e.ctx.BoxOnline.ready=true;scope.signal();assert.equal(e.requests[0].path,'/api/session');
+ e.requests[0].resolve({profile:{...scope.saved(),scene:'leitai'}});
+ assert.equal(await open,true);const frame=scope.frame();
+ assert.match(frame.src,/^canvas\/yinwei\/leitai\.html\?v=video-\d+#battle$/);
+ assert.equal(frame.title,'隐卫擂台赛');
+ let closed=0;frame.contentWindow={BoxRing:{close(){closed++;}}};
+ e.ctx.BoxGame.openFrame('canvas/echoes/index.html','另一窗口');assert.equal(closed,1);
+});

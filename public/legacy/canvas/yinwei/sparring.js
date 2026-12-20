@@ -381,21 +381,13 @@
   arena.update(hp);
   if(!arena.motion||r.replayed||document.hidden){finishMovie();return;}
   arena.live.append(meter,skip);arena.motion.enter();
-  function turn(index){
-   if(!here()||view!=='movie')return;
-   const row=r.rounds[index],final=index===r.rounds.length-1;
-   const snapshot={...row,status:final?r.outcome:'active',receipt:final?r.growth:null};
-   const plan={key:r.id+':'+index,move:'attack',snapshot,attack:row.attack,reply:row.reply,
-    enemyDamage:row.attack.damage,playerDamage:row.reply?.damage||0,counter:!!row.reply,
-    playerMove:row.attack.move,enemyMove:row.reply?.move};
-   arena.motion.playTurn(plan,{onImpact(side){
-    if(!here()||view!=='movie')return;
-    hp[side]=side==='me'?row.playerHp:row.enemyHp;arena.update(hp);
-   },onDone:()=>final?finishMovie():turn(index+1)});
-  }
   function count(n){
    if(!here()||view!=='movie')return;
-   if(!n){meter.remove();turn(0);return;}
+   if(!n){
+    meter.remove();
+    root.BoxBattleBoard.animateRounds(arena,r,hp,()=>here()&&view==='movie'&&receipt===r,finishMovie);
+    return;
+   }
    meter.textContent=String(n);
    timer=setTimeout(()=>count(n-1),root.matchMedia?.('(prefers-reduced-motion: reduce)').matches?130:860);
   }

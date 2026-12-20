@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+ <title>守擂木人</title>
+ <defs>
+  <linearGradient id="oak"><stop stop-color="#a84f1c"/><stop offset=".35" stop-color="#ffce6c"/><stop offset=".87" stop-color="#d48937"/><stop offset="1" stop-color="#91401a"/></linearGradient>
+ </defs>
+ <g stroke="#51251a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="url(#oak)">
+  <path d="M79 95H101V159H79Z"/><path d="M52 150H126L139 167H40Z"/>
+  <path d="M124 75L149 60L160 75L120 99M59 75L27 65L21 83L63 100"/>
+  <path d="M58 23Q60 9 123 18L125 127Q110 139 60 132Z"/>
+  <ellipse cx="91" cy="22" rx="33" ry="10" fill="#ffda8d"/>
+  <path d="M78 58L67 53M102 58L113 52"/><path d="M86 70L91 67L98 70" fill="none" stroke-width="3"/>
+  <path d="M119 41Q146 15 159 33L143 41L155 51Z" fill="#ffb830"/>
+  <path d="M54 31Q93 42 126 30V48Q91 55 54 46Z" fill="#e94027"/>
+  <path d="M61 84Q88 95 125 81M61 122Q96 128 125 118" fill="none" stroke="#a85821"/>
+  <path d="M91 81L114 104L92 127L69 104Z" fill="#b73920"/>
+  <circle cx="91" cy="104" r="11" fill="#ffda62"/><path d="M92 99V108" stroke-width="3"/>
+  <path d="M17 54L39 62L31 90L8 81ZM145 53L165 45L176 71L155 81Z" fill="#c53318"/>
+ </g>
+</svg>

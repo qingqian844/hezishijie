@@ -84,18 +84,26 @@ export function createPostalStore({db,one,run,transaction,now=Date.now,requirePr
       const result=missionHooks.mailSent(profile,{receiptId});if(result.changed)persist(profile);return sendResponse(profile,one('SELECT * FROM postal_send_receipts WHERE sender=? AND request_id=?',account,key),result);
     });
   }
-  // Only the invitation store can call this, inside its transaction. Normal
+  // Called only by the event stores inside their transactions. Normal
   // letter request ids cannot contain ':'. No post office task receipt or XP.
   function deliverRallyLetter(sender,recipient,side,token,at){
-    if(!permitted(sender.account,recipient.account))fail(403,'POSTAL_FORBIDDEN','请先确认好友关系。');
     const team=side===1?'龙队':'虎队';
     const text='【'+team+'邀请】我在参加龙争虎斗，想邀你一起为'+team+'加油！\n'+
       '请在 7 天内去中央车站，点击双旗，打开「龙虎邀请」查看。阅读不等于报名，确认加入后不能换队。';
+    return invite(sender,recipient,text,'rally:'+token,at);
+  }
+  function deliverRingLetter(sender,recipient,at){
+    const text='【擂台赛邀请】我在 '+sender.server+' 服的擂台赛场，想请你来观战助威！\n'+
+      '从中央车站进密道，走右侧的「擂台赛」入口。想打擂，先找密道里的铁甲守卫登记为隐卫。由你决定是否前往。';
+    return invite(sender,recipient,text,'leitai:'+uuid(),at);
+  }
+  function invite(sender,recipient,text,request,at){
+    if(!permitted(sender.account,recipient.account))fail(403,'POSTAL_FORBIDDEN','请先确认好友关系。');
     const key='postal-letter:'+uuid();
     run('INSERT INTO postal_letters VALUES(?,?,?,?,?,?,?,?,?,?,NULL)',key,sender.account,recipient.account,
-      sender.name,recipient.name,text,POSTAL_VERSION,postalContentHash(text),'rally:'+token,at);
+      sender.name,recipient.name,text,POSTAL_VERSION,postalContentHash(text),request,at);
     bump([sender.account,recipient.account]);
     return {letter:letter(one('SELECT * FROM postal_letters WHERE id=?',key)),serverTime:at};
   }
-  return {postalCatalog,getPostalNotice,getPostalLetters,getPostalLetter,markPostalRead,sendPostalLetter,deliverRallyLetter};
+  return {postalCatalog,getPostalNotice,getPostalLetters,getPostalLetter,markPostalRead,sendPostalLetter,deliverRallyLetter,deliverRingLetter};
 }

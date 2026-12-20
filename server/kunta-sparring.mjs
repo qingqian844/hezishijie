@@ -35,7 +35,7 @@ function strike(attacker,defender,hp){
  const raw=blocked?Math.max(2,Math.floor(force/3)):critical?2*force:force;
  return {move,damage:Math.min(hp,raw),blocked,critical};
 }
-function play(me,rival){
+export function playSparring(me,rival){
  let playerHp=me.stamina,enemyHp=rival.stamina;
  const rounds=[];
  while(playerHp>0&&enemyHp>0){
@@ -141,7 +141,7 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
    fail('PLAYED',recruit?'你今天已经收过他了，明天再来吧！':'哈哈，今天已经挑战过他啦，去其它道场看看吧！');
   const me=fighter(profile,project(account)),enemy=fighter(rival,rival.kunta);
   spendEnergy(state,time,KUNTA_RULES.combatEnergy);
-  const {rounds,outcome}=play(me,enemy);
+  const {rounds,outcome}=playSparring(me,enemy);
   const result=terms[outcome],id=uuid();
   const xpAdded=addXp(state,result.xp);
   awardDojoMaterials(state,time,{bands:0,orders:result.orders});

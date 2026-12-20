@@ -232,5 +232,24 @@
     }
     return {key,stage,live,...actors,stats,portrait,entered:false,motion,update};
   }
-  root.BoxBattleBoard=Object.freeze({create,arena,panel});
+  // 道场、擂台都只播放已结算的回合。开始倒数、跳过和离场由各窗口处理。
+  function animateRounds(stage,receipt,hp,active,finish){
+    function turn(index){
+      if(!active())return;
+      const row=receipt.rounds[index],last=index===receipt.rounds.length-1;
+      const snapshot={...row,status:last?receipt.outcome:'active',receipt:last?receipt.growth:null};
+      const plan={key:receipt.id+':'+index,move:'attack',snapshot,attack:row.attack,reply:row.reply,
+        enemyDamage:row.attack.damage,playerDamage:row.reply?.damage||0,counter:!!row.reply,
+        playerMove:row.attack.move,enemyMove:row.reply?.move};
+      stage.motion.playTurn(plan,{onImpact(side){
+        if(!active())return;
+        hp[side]=side==='me'?row.playerHp:row.enemyHp;stage.update(hp);
+      },onDone(){
+        if(!active())return;
+        if(last)finish();else turn(index+1);
+      }});
+    }
+    turn(0);
+  }
+  root.BoxBattleBoard=Object.freeze({create,arena,panel,animateRounds,figure});
 })(window);

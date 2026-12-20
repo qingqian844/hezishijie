@@ -303,6 +303,7 @@ test('巡检运行时地图、资源、游戏表、任务地点与旧索引',()=
   assert.deepEqual(m.otherActions,[]);assert.deepEqual(m.special,['1014:2','1019:2','1027:2']);
   const via=id=>report.scenes.find(x=>x.id===id).path;
   assert.deepEqual(via('divingroom').slice(-2),['inn','divingroom']);
+  assert.deepEqual(via('leitai').slice(-2),['midao','leitai']);
   assert.deepEqual(via('mouth').slice(-4),['beach','dinosaur','forest','mouth']);
   assert.ok(via('beach').includes('dada'));assert.equal(via('story1act1'),null);
   assert.deepEqual(via('shichang50').slice(-2),['shichang','shichang50']);
@@ -344,6 +345,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
   for(const {id} of all){
     const {api,get,load,exits}=world({day:1,handler:h.run});
     if(id==='divingroom')load('inn');
+    if(id==='leitai')load('midao');
     if(id==='dragonTent'||id==='tigerTent')load('square');
     load(id);
     const room=api.scenes[id];
@@ -365,6 +367,12 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           assert.ok(exits.at(-1).slice(1,3).every(v=>Number.isFinite(v)&&v>0),name);
         }else{
           const [type,value]=h.calls.at(-1);
+          if(id==='leitai'){
+            const page=({ringMystery:'mystery',ringBattle:'battle',ringAll:'all',ringInvite:'invite',ringHelp:'help',
+              ringRecord:'record',ringLeaders:'leaders'})[op.id];
+            assert.ok(page);assert.equal(type,'panel');assert.match(value,/^canvas\/yinwei\/leitai\.html\?v=video-\d+#/);
+            assert.equal(value.split('#')[1],page);
+          }
           if(id==='lightyear'){
             const page=({starLens:'lens',starChimes:'chimes',starLetter:'letter',starGate:'gate'})[op.id];
             assert.ok(page);assert.equal(type,'panel');assert.match(value,/^canvas\/lightyear\/index\.html\?v=video-\d+#/);
@@ -721,4 +729,25 @@ test('招募勇士 · 昆塔山洞独立入口，切场后失效，保留锦囊�
  assert.match(h.calls.at(-1)[1],/^canvas\/yinwei\/hunt\.html/);
  for(const id of ['tangList','jinnang','kungFuPost'])assert.ok(get(id).isConnected);
  load('6');const n=h.calls.length;poster.click();assert.equal(h.calls.length,n);
+});
+
+test('密道的擂台旗只向前走，擂台七块牌各有落点；退场按旧表回到密道右侧',()=>{
+ const {api,load,get,opened,exits,moves}=world();
+ load('1');assert.equal(api.load('leitai'),false);
+ load('midao');const gate=get('ringGate');assert.equal(gate.dataset.trail,'ring');
+ gate.emit('keydown',{key:'Enter'});assert.deepEqual(exits.at(-1),['leitai',917,434,'ringGate']);
+ load('leitai');assert.deepEqual(moves.at(-1),[460,426,true]);
+ const name=api.assetFor('leitai');assert.equal(name,'/map/restored/leitai-v1.svg');
+ const source=readFileSync(new URL('../public'+name,import.meta.url),'utf8');
+ assert.match(source,/viewBox="0 0 1024 645"/);assert.doesNotMatch(source,/<script|<foreignObject|href="(?:http|\/)/i);
+ const stops=api.scenes.leitai.ops.map(op=>op.path.rect);
+ for(const [i,[x,y,w,h]] of stops.entries()){
+  assert.ok(x>=0&&y>=62&&x+w<=1024&&y+h<=535);
+  for(const [a,b,c,d] of stops.slice(i+1))assert.ok(x+w<=a||a+c<=x||y+h<=b||b+d<=y);
+ }
+ const sign=get('ringAll');sign.emit('keydown',{key:' '});
+ assert.deepEqual(opened.at(-1).slice(0,3),['ringAll','群侠擂台','leitai']);
+ get('ringOut').emit('keydown',{key:'Enter'});assert.deepEqual(exits.at(-1),['midao',156,378,'ringOut']);
+ load('midao');assert.deepEqual(moves.at(-1),[830,390,true]);
+ sign.click();assert.equal(opened.length,1);
 });

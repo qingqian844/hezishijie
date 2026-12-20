@@ -46,7 +46,7 @@ export function createJourney({db,one,all,run,now,getLiveActor,items,addXp,event
       gear:gear>0,pair:gear>=2,growth:kuntaGrowth(state.totalXp).level>=5,
       garden:!!one("SELECT 1 FROM yard_events WHERE actor=? AND owner!=? AND (kind='pollen' OR kind GLOB 'weed[0-8]') LIMIT 1",a,a),
       spar:won('sparring',"json_extract(payload,'$.prize')='awarded'")>0,
-      title:won('sparring',"json_extract(payload,'$.titleWon')=1")>0,
+      title:won('leitai',"json_extract(payload,'$.titleWon')=1")>0||won('sparring',"json_extract(payload,'$.titleWon')=1")>0,
       duel:!!one("SELECT 1 FROM yinwei_duel_completions WHERE account=? AND outcome IN('won','lost','draw') LIMIT 1",a),
       relief:won('dojo',"json_extract(payload,'$.kind')='useTonic'")>0,
       tonic:won('dojo',"json_extract(payload,'$.kind')='useTonic' AND json_extract(payload,'$.itemId')='60040005'")>0,

@@ -84,6 +84,11 @@
         "id": "ironGuard",
         "type": 0,
         "label": ""
+      },
+      {
+        "id": "ringGate",
+        "type": 1,
+        "label": "擂台赛"
       }
     ],
     "doors": [
@@ -94,6 +99,62 @@
       {
         "id": "towerHall",
         "to": "towerHall"
+      },
+      {
+        "id": "ringGate",
+        "to": "leitai"
+      }
+    ]
+  },
+  {
+    "id": "leitai",
+    "name": "擂台",
+    "signs": [
+      {
+        "id": "ringOut",
+        "type": 1,
+        "label": "回密道"
+      },
+      {
+        "id": "ringInvite",
+        "type": 0,
+        "label": "邀请好友"
+      },
+      {
+        "id": "ringLeaders",
+        "type": 0,
+        "label": "排行榜"
+      },
+      {
+        "id": "ringHelp",
+        "type": 0,
+        "label": "打擂帮助"
+      },
+      {
+        "id": "ringMystery",
+        "type": 0,
+        "label": "神秘擂台"
+      },
+      {
+        "id": "ringBattle",
+        "type": 0,
+        "label": "战斗擂台"
+      },
+      {
+        "id": "ringAll",
+        "type": 0,
+        "label": "群侠擂台"
+      },
+      {
+        "id": "ringRecord",
+        "type": 0,
+        "label": "擂台战报"
+      }
+    ],
+    "doors": [
+      {
+        "id": "ringOut",
+        "to": "midao"
       }
     ]
   },

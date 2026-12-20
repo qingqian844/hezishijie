@@ -511,6 +511,10 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
           requested:{scene:m.scene,server:m.server},resume:origin?.scene==='dada'?'dada':'matou'});
         return;
       }
+      if(m.scene==='leitai'&&(!origin||origin.server!==m.server||!['midao','leitai'].includes(origin.scene))){
+        error(c,'ring','请先从中央车站走进密道，再到擂台。',{requested:{scene:m.scene,server:m.server},resume:'midao'});
+        return;
+      }
       if(['dragonTent','tigerTent'].includes(m.scene)&&
         (!origin||origin.server!==m.server||!['square',m.scene].includes(origin.scene))){
         error(c,'camp','只能从盒子广场进入龙虎帐篷！',{requested:{scene:m.scene,server:m.server},resume:'square'});
