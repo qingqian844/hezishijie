@@ -19,6 +19,7 @@ const catalog=[
   {id:'ring-battle',name:'战斗擂主勋章',rule:'结榜时，战斗擂台的本周最高连胜排第一。',source:'ring'},
   {id:'ring-all',name:'群侠擂主勋章',rule:'结榜时，群侠擂台的本周最高连胜排第一。',source:'ring'},
   {id:'ring-attacks',name:'挑战先锋勋章',rule:'结榜时，本服三擂累计挑战次数排第一。',source:'ring'},
+  {id:'50015',name:'小交警勋章',rule:'戴小红旗到中央车站上岗，帮一位朋友指路或认对三张路牌。',source:'traffic'},
   {id:'ring-defenses',name:'迎战达人勋章',rule:'结榜时，本服三擂累计被挑战次数排第一。',source:'ring'}
 ];
 const fail=(code,message,status=409)=>{throw new ApiError(status,'MEDAL_'+code,message);};
@@ -33,19 +34,24 @@ export function wornMedal(p){
   return id&&catalog.some(m=>m.id===id)&&owns(p,id)?id:'';
 }
 // config.xml / honors：墙纸和挂饰不属于小家家具，公开奖章页只读装扮编号。
-const papers=new Set(['','56001','56002','56003']);
+const papers=new Set(['','56001','56002','56003','56004']);
 const trims=new Set(['','53001','53002','53003','53004','53005']);
 export function publicHonorWall(p){
   const look=p.honorWall;
-  const paper=papers.has(look?.paper)?look.paper:'';
+  const paper=papers.has(look?.paper)&&(look.paper!=='56004'||owns(p,'50015'))?look.paper:'';
   const trim=trims.has(look?.trim)?look.trim:'';
   return paper||trim?{paper,trim}:null;
 }
+const hasFlag=p=>Array.isArray(p.inventory?.caps)&&p.inventory.caps.some(row=>Array.isArray(row)&&row[0]==='10035');
+export const trafficOfficer=p=>p?.outfit?.hat==='10035'&&hasFlag(p);
 function command(body){
   const {action,id,requestId,ticket,paper,trim}=body||{};
-  const dress=action==='decorate';
-  if(!body||Array.isArray(body)||Object.keys(body).length!==(dress?5:4)||
-    (dress?!papers.has(paper)||!trims.has(trim):!['claim','wear','remove'].includes(action)||!catalog.some(m=>m.id===id))||
+  const dress=action==='decorate',signup=action==='signup',uniform=action==='uniform';
+  const pledge=['queue','kind','guide'];
+  if(signup&&(!Array.isArray(body.answers)||body.answers.length!==pledge.length||pledge.some((a,i)=>a!==body.answers[i])))
+    fail('PLEDGE','再读一读车站的文明约定吧。',400);
+  if(!body||Array.isArray(body)||Object.keys(body).length!==(dress||signup?5:4)||
+    (dress?!papers.has(paper)||!trims.has(trim):signup||uniform?id!=='10035':!['claim','wear','remove'].includes(action)||!catalog.some(m=>m.id===id))||
     typeof requestId!=='string'||!/^[-a-zA-Z0-9_]{12,80}$/.test(requestId)||
     typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket))
     fail('FIELDS','请选择荣誉墙上的一枚勋章。',400);
@@ -64,6 +70,18 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
   db.exec(`CREATE TABLE IF NOT EXISTS duty_credit(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     qualified_at INTEGER NOT NULL) STRICT;`);
+  db.exec(`CREATE TABLE IF NOT EXISTS traffic_credit(
+    account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+    qualified_at INTEGER NOT NULL) STRICT;`);
+  const hasTrafficCredit=account=>!!one('SELECT 1 FROM traffic_credit WHERE account=?',account);
+  function recordTrafficCredit(account,ctx){
+    return transaction(()=>{
+      const p=current(account,ctx);
+      if(p.scene!=='1'||p.scene!==ctx.scene||p.server!==ctx.server||p.visitOwner||p.visitTeamId||!trafficOfficer(p))
+        fail('SCENE','请戴着小红旗在中央车站值班。');
+      run('INSERT INTO traffic_credit VALUES(?,?) ON CONFLICT(account) DO NOTHING',account,now());
+    });
+  }
   const hasDutyCredit=account=>!!one('SELECT 1 FROM duty_credit WHERE account=?',account);
   function recordDutyCredit(account,ctx){
     return transaction(()=>{
@@ -91,13 +109,13 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const camp=one(`SELECT c.side,c.delivered,COALESCE(e.given,0) AS given FROM rally_camp c
       LEFT JOIN rally_energy e ON e.account=c.account WHERE c.account=?`,account)||{side:0,delivered:0,given:0};
     const contributed=camp.delivered>0&&camp.given>=2;
-    const progress={rules,flag:owns(p,'red-flag'),duty:hasDutyCredit(account),presents:garden?.presents>0,pollen:garden?.pollen>0,memory:memoryCards(p)>0,
+    const progress={rules,traffic:hasTrafficCredit(account),flag:owns(p,'red-flag'),duty:hasDutyCredit(account),presents:garden?.presents>0,pollen:garden?.pollen>0,memory:memoryCards(p)>0,
       rally:camp.delivered>0||camp.given>0,dragon:camp.side===1&&contributed,tiger:camp.side===2&&contributed};
     const worn=wornMedal(p),victories=ringAwards(account,now());
     const rows=catalog.map(({id,name,rule,source})=>({id,name,rule,source,owned:owns(p,id),eligible:source==='ring'?victories.has(id):progress[source]}));
     const scope=seal(account,server,scene,p.visitOwner||'',p.visitTeamId??null);
     const look=publicHonorWall(p);
-    const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,rows.map(m=>[m.owned,m.eligible]),...(look?[look]:[]));
+    const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,hasFlag(p),p.outfit?.hat,rows.map(m=>[m.owned,m.eligible]),...(look?[look]:[]));
     return {account,server,scene,ticket,rows,worn,camp:{...camp},look};
   }
   function getMedals(account,ctx){
@@ -116,8 +134,21 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
       }
       if(before.ticket!==ticket)fail('STALE','场景或荣誉墙已经变化，请刷新。');
       const row=before.rows.find(m=>m.id===id);
-      if(action==='decorate'){
+      if(action==='signup'||action==='uniform'){
+        if(profile.scene!=='1'||profile.visitOwner||profile.visitTeamId)fail('SCENE','请先到中央车站。');
+        const caps=profile.inventory.caps;
+        if(action==='signup'){
+          if(hasFlag(profile))fail('REGISTERED','已经报过名，请直接佩戴小红旗。');
+          if(!Array.isArray(caps)||caps.length>=10000)fail('BAG','先整理一下盒帽背包吧。');
+          caps.push(['10035','小红旗',0,'Infinity','traffic-v1']);
+        }else{
+          if(!hasFlag(profile)||trafficOfficer(profile))fail('UNIFORM','先报名领取，再戴小红旗。');
+          profile.outfit={...profile.outfit,hat:'10035'};
+          if(Object.hasOwn(profile,'hat'))profile.hat='10035';
+        }
+      }else if(action==='decorate'){
         const {paper,trim}=input;
+        if(paper==='56004'&&!owns(profile,'50015'))fail('PAPER','领取小交警勋章后才能使用蓝色星空。',400);
         if((before.look?.paper||'')===paper&&(before.look?.trim||'')===trim)fail('SAME','与当前荣誉墙相同，不用保存。');
         if(paper||trim)profile.honorWall={paper,trim};
         else delete profile.honorWall;
@@ -139,5 +170,5 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
       return {profile,wall:next,receipt,replayed:false};
     });
   }
-  return {getMedals,medalsAction,markRulesRead,hasDutyCredit,recordDutyCredit};
+  return {getMedals,medalsAction,markRulesRead,hasDutyCredit,recordDutyCredit,hasTrafficCredit,recordTrafficCredit};
 }

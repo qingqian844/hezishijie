@@ -62,3 +62,22 @@ h2,p{margin:0}h2{font-size:20px;color:#832e09}
 #nav{gap:8px}
 #nav button{padding-inline:9px}
 #nav:has(>button:nth-child(9)) button{padding-inline:6px;font-size:14px}
+
+#list.traffic{grid-template-columns:1fr 235px;gap:13px;padding:12px}
+.traffic .medal p{max-width:190px}
+.traffic .requirement{color:#805022;font-size:15px}
+.booth{display:grid;grid-template-rows:86px 1fr 43px;gap:9px;padding:9px 22px 13px;border-radius:14px;border:2px solid #92461b;
+ background:linear-gradient(#fff6ce,#ffdf9c);box-shadow:inset 0 0 0 4px #fff6c8}
+.booth-art,.actions{display:flex;align-items:center;justify-content:center;gap:16px}
+.booth-art img{height:78px;width:92px;filter:drop-shadow(2px 3px 0 #ceb178)}
+.booth-art p,.briefing p{font-size:16px;line-height:1.6;max-width:442px}
+#list.traffic .booth h2{font-size:21px;line-height:1.5}
+.briefing{border:2px solid #bd7c36;background:#fffaf0;border-radius:16px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px}
+.briefing b{color:#146480;font-size:15px}
+.briefing .try{font-size:14px;color:#9f3619}
+.booth button{font-size:16px;padding:7px 18px}
+.choices .swatches:first-of-type:has(button:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.choices .swatches:has(button:nth-child(5)) .sample{font-size:13px}
+#nav:has(button:nth-child(9)){gap:5px}
+#nav:has(button:nth-child(9)) button{font-size:14px;padding-inline:7px}

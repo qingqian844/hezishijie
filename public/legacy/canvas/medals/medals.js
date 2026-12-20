@@ -1,10 +1,10 @@
 (function(root){
   'use strict';
-  const ids=['50005','50004','50006','50008','50000','50001','50002','50003','red-flag','ring-mystery','ring-battle','ring-all','ring-attacks','ring-defenses'];
-  const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章'};
-  let page=location.hash==='#rally'?'rally':location.hash==='#ring'?'ring':'town';
-  const section=m=>m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
-  const papers={'':'原木','56001':'满天繁星','56002':'黑色格调','56003':'粉色格调'};
+  const ids=['50005','50004','50006','50008','50000','50001','50002','50003','red-flag','ring-mystery','ring-battle','ring-all','ring-attacks','50015','ring-defenses'];
+  const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章',traffic:'小交警'};
+  let page=Object.keys(titles).find(id=>location.hash==='#'+id)||'town';
+  const section=m=>m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
+  const papers={'':'原木','56001':'满天繁星','56002':'黑色格调','56003':'粉色格调','56004':'蓝色星空'};
   const trims={'':'无挂饰','53001':'红点点','53002':'五角星','53003':'圣诞袜','53004':'雪花','53005':'小叮当'};
   const read=look=>({paper:look?.paper??'',trim:look?.trim??''});
   const equal=(a,b)=>a.paper===b.paper&&a.trim===b.trim;
@@ -15,6 +15,7 @@
   }
   const labels={claim:'领取',wear:'佩戴',remove:'摘下'};
   const token=s=>typeof s==='string'&&/^[0-9a-f]{32}$/.test(s);
+  const registered=p=>Array.isArray(p.inventory?.caps)&&p.inventory.caps.some(r=>Array.isArray(r)&&r[0]==='10035');
   function verify({wall:w,profile:p,receipt:out,replayed},body,same){
     if(!same(w)||!token(w.ticket)||!Array.isArray(w.rows)||w.rows.length!==ids.length)return false;
     const c=w.camp;
@@ -25,10 +26,12 @@
       w.rows.some((m,i)=>m.id!==ids[i]||typeof m.eligible!=='boolean'||m.owned!==owned(m.id)||
       typeof m.name!=='string'||typeof m.rule!=='string'))return false;
     const saved=read(w.look);
-    if(!known(papers,saved.paper)||!known(trims,saved.trim)||!equal(saved,read(p.honorWall)))return false;
+    if(!known(papers,saved.paper)||!known(trims,saved.trim)||!equal(saved,read(p.honorWall))||saved.paper==='56004'&&!owned('50015'))return false;
     if(!body)return !out;
     if(typeof replayed!=='boolean'||!out?.changed||out.after!==w.ticket||out.ticket!==body.ticket)return false;
     if(body.action==='decorate')return equal(out,body)&&equal(saved,body);
+    if(body.action==='signup'||body.action==='uniform')
+      return w.scene==='1'&&out.id==='10035'&&out.id===body.id&&registered(p)&&(body.action==='signup'||p.outfit?.hat==='10035');
     if(out.id!==body.id||!owned(body.id))return false;
     return body.action==='claim'||body.action==='wear'&&w.worn===body.id||body.action==='remove'&&!w.worn;
   }
@@ -64,6 +67,7 @@
       const row=el('section',null,'swatches');
       controls.append(el('h2',title),row);
       for(const id of ['',...Object.keys(options).filter(Boolean)]){
+        if(id==='56004'&&!held.some(m=>m.id==='50015'))continue;
         const btn=button(row,options[id],()=>{draft[key]=id;update();},'sample');
         btn.setAttribute('aria-label',title+' · '+options[id]);
         const chip=el('i');chip.setAttribute('aria-hidden','true');chip.setAttribute('data-'+key,id);btn.prepend(chip);
@@ -76,6 +80,57 @@
     const save=button(nav,'保存装扮',()=>send({action:'decorate',ticket:wall.ticket,...draft}),'accept');
     update();
   }
+  function station(ctx,m){
+    const {source:{profile,wall},button,el,list,go,send,check}=ctx;
+    const here=wall.scene==='1',signed=registered(profile),dressed=signed&&profile.outfit?.hat==='10035';
+    const booth=el('section',null,'booth'),row=el('div',null,'booth-art'),hat=el('img');
+    hat.src='10035.svg';hat.alt='小红旗';
+    const info=el('div');
+    info.append(el('h2',dressed?'戴好小红旗，准备出发！':signed?'你已领到小红旗':'中央车站 · 小交警报名处'),
+      el('p','文明劝导，耐心指路。报名不收费，谁都能来问路。'));
+    row.append(hat,info);
+    const work=el('div',null,'briefing'),menu=el('div',null,'actions');
+    booth.append(row,work,menu);list.append(booth);
+    const directions=()=>go('station-duty','medals');
+    if(!here){
+      work.append(el('h2','小交警集合啦！'),el('p','赶快去中央车站，和小伙伴一起照顾来来往往的乘客吧。'));
+      button(menu,'去车站报名处',()=>go('traffic','medals'),'accept');
+      return;
+    }
+    const input={ticket:wall.ticket,id:'10035'};
+    if(!signed){
+      const quiz=[
+        ['车站来了好多人，大家都想先上车。',['push','挤到队伍前面'],['queue','请大家排队上车']],
+        ['两位小盒子在争吵，怎么办？',['kind','提醒他们好好说话'],['fight','和他们一起吵']],
+        ['新来的朋友找不到车站路牌。',['ignore','假装没听见'],['guide','耐心帮他指路']]
+      ];
+      const answers=[];
+      function ask(wrong=false){
+        work.replaceChildren();
+        const [question,...choices]=quiz[answers.length];
+        const prompt=el('h2',question);
+        work.append(el('b','文明约定　'+(answers.length+1)+' / 3'),prompt);
+        const opts=el('div',null,'actions');work.append(opts);
+        for(const [id,label] of choices)button(opts,label,()=>{
+          if(['push','fight','ignore'].includes(id))return ask(true);
+          answers.push(id);
+          if(answers.length<3)return ask();
+          check('答对啦！报名成为小交警，并免费领取一顶小红旗吗？',{...input,action:'signup',answers},
+            '小红旗会放入盒帽背包，不会自动换下你当前的装扮。');
+        });
+        if(wrong)work.append(el('p','小交警要耐心、有礼貌，再选一次吧。','try'));
+      }
+      ask();
+      button(menu,'我想问路',directions,'quiet');
+      return;
+    }
+    work.append(el('h2',dressed?'去指路台，点「我要上岗」':'戴上标志再上岗'),
+      el('p',dressed?'每班 2 分钟。收到问路条时，点对应的路牌。没有人问路？还可以练习认路。':
+        '也可以在背包的盒帽页换上小红旗。摘下旗子或关闭指路台，本班就会结束。'));
+    if(!dressed)button(menu,'戴上小红旗',()=>send({...input,action:'uniform'}),'accept');
+    button(menu,dressed?'去指路台':'我想问路',directions,dressed?'accept':'quiet');
+    if(m.owned)button(menu,'装扮蓝色星空',()=>decorate(ctx,()=>draw(ctx,false)));
+  }
   function draw(ctx,showReceipt=true){
     const {source,el,button,nav,note,list,go,send,refresh,check,$}=ctx;
     const {wall}=source,camp=wall.camp,receipt=showReceipt&&source.receipt;
@@ -86,11 +141,13 @@
     const rival=m=>!m.owned&&(camp.side===1&&m.id==='50001'||camp.side===2&&m.id==='50002');
     const available=wall.rows.filter(m=>!rival(m)).length;
     list.replaceChildren();nav.replaceChildren();
-    list.className=teams?'teams':rings?'rings':'';
+    const traffic=page==='traffic';
+    list.className=teams?'teams':rings?'rings':traffic?'traffic':'';
     const look=read(wall.look);
     paint(list,look);
     paint($('title'),look);
     $('title').textContent='荣誉墙 · '+titles[page];
+    if(traffic)station(ctx,entries[0]);
     for(const m of entries){
       const card=el('article',null,'medal'),equipped=m.id===wall.worn;
       const img=el('img');img.alt='';img.src=m.id+'.svg';
@@ -106,6 +163,8 @@
         button(card,(trade?'兑换':labels[action])+m.name,()=>trade?
           check('用 1 张勋章兑换卡，换取记忆勋章吗？',body,'首次兑换后保留勋章，佩戴和摘下不消耗卡。'):
           send(body),equipped?'quiet':m.owned?'':'accept');
+      }else if(traffic){
+        card.append(el('b','完成车站值班','requirement'));
       }else if(rings){
         card.append(el('b',({
           'ring-mystery':'神秘隐卫','ring-battle':'战斗隐卫','ring-all':'全体隐卫',
@@ -128,12 +187,13 @@
     }
     const selected=wall.rows.find(m=>m.id===wall.worn);
     const done=wall.rows.find(m=>m.id===receipt?.id);
-    const feedback=receipt?.action==='decorate'?'已保存：'+papers[look.paper]+' · '+trims[look.trim]+'。':done?(source.replayed?'已核对原收据：':'已')+(done.source==='memory'&&receipt.action==='claim'?'兑换':labels[receipt.action])+done.name+'。':'';
+    const feedback=receipt?.action==='signup'?'报名成功！小红旗已放入背包。':receipt?.action==='uniform'?'小红旗已戴好。':
+      receipt?.action==='decorate'?'已保存：'+papers[look.paper]+' · '+trims[look.trim]+'。':done?(source.replayed?'已核对原收据：':'已')+(done.source==='memory'&&receipt.action==='claim'?'兑换':labels[receipt.action])+done.name+'。':'';
     const route=camp.side?(camp.side===1?'龙队':'虎队')+' · 交仓 '+camp.delivered+' 份 · 加油 '+camp.given+' 次。只计算本人的贡献。':
       '中央车站双旗处报名。两队各有一枚专属勋章，选队后不能换队。';
     const guide=total===available?'勋章与盒帽、称号可以同时佩戴。':'交换礼物盒和授粉的玩法，见小家院子的「蜂巢储物柜」。';
     note(feedback+'我的收藏：'+total+(camp.side?' / '+available:' 枚')+'。'+(selected?'正在佩戴：'+selected.name+'。':'尚未佩戴。')+
-      '\n'+(rings?'每周五 20:00 分服结榜。同分先达到者优先，已获资格保留，可跨服领取。':teams?route:guide));
+      '\n'+(traffic?'领取小交警勋章即可解锁「蓝色星空」墙纸。这是志愿服务，不授予管理权限。':rings?'每周五 20:00 分服结榜。同分先达到者优先，已获资格保留，可跨服领取。':teams?route:guide));
     button(nav,'关闭荣誉墙',()=>go(),'quiet');
     button(nav,'刷新进度',()=>refresh());
     button(nav,'装扮荣誉墙',()=>decorate(ctx,()=>draw(ctx,false)),'quiet');
@@ -143,10 +203,10 @@
     }
     if(teams)button(nav,'龙争虎斗',()=>go('rally','medals'));
     else if(rings)button(nav,wall.scene==='leitai'?'回擂台战报':wall.scene==='midao'?'找擂台入口':'去中央车站',()=>go('arena','medals'));
-    else button(nav,'捕捉记忆',()=>go('suns','medals'));
+    else if(!traffic)button(nav,'捕捉记忆',()=>go('suns','medals'));
     button(nav,'公民资料',()=>go('citizen','medals'));
     if(page==='town'&&entries.some(m=>m.source==='duty'&&(m.owned||m.eligible)))button(nav,'轮值板',()=>go('duty','medals'));
     if(page==='town'&&!entries.some(m=>!m.owned&&!m.eligible&&m.source!=='rules'))button(nav,'回我的小家',()=>go('home','medals'));
   }
-  root.BoxCounter({path:'/api/medals',verify,draw,watch:p=>[p.honorWall,p.medal,p.inventory?.medals,p.inventory?.items?.filter(r=>String(r?.[1])==='12137')]});
+  root.BoxCounter({path:'/api/medals',verify,draw,watch:p=>[registered(p),p.outfit?.hat,p.honorWall,p.medal,p.inventory?.medals,p.inventory?.items?.filter(r=>String(r?.[1])==='12137')]});
 })(window);

@@ -205,7 +205,7 @@
     if(name?.dataset){
       if(typeof data.title==='string'&&data.title)name.dataset.displayTitle=data.title;
       else delete name.dataset.displayTitle;
-      if(typeof data.medal==='string'&&/^(?:5000[01234568]|red-flag|ring-(?:mystery|battle|all|attacks|defenses))$/.test(data.medal))name.dataset.medal=data.medal;
+      if(typeof data.medal==='string'&&/^(?:5000[01234568]|50015|red-flag|ring-(?:mystery|battle|all|attacks|defenses))$/.test(data.medal))name.dataset.medal=data.medal;
       else delete name.dataset.medal;
     }
     root.BoxInventory?.applyHat(el,hat,(3-dir+8)%8,data.outfit?.paint||'factory');
@@ -481,8 +481,9 @@
     }
     if(!joined)return;
     if(packet.scene!==undefined&&!matchingRoom(packet))return;
-    if(packet.type==='duty'){
-      if(currentAccount(packet.account)&&['2','5','coffee','8'].includes(packet.scene)&&typeof packet.channel==='string')
+    if(packet.type==='duty'||packet.type==='traffic'){
+      const place=packet.type==='traffic'?packet.scene==='1':['2','5','coffee','8'].includes(packet.scene);
+      if(currentAccount(packet.account)&&place&&typeof packet.channel==='string')
         root.dispatchEvent(new CustomEvent('box:duty',{detail:packet}));
       return;
     }
@@ -610,6 +611,9 @@
   }
   const api={
     loadMagic,switchStation,
+    traffic({op,channel,shift,id,target}={}){
+      return desired.scene==='1'&&send({type:'traffic',scene:'1',server:desired.server,op,channel,shift,id,target});
+    },
     duty({op,channel,shift,id,target}={}){
       return ['2','5','8','coffee'].includes(desired.scene)&&send({type:'duty',scene:desired.scene,server:desired.server,op,channel,shift,id,target});
     },

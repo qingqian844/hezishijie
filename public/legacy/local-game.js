@@ -92,7 +92,7 @@
   function showMedal(name,value){
     if(!name?.dataset)return;
     const awards=profile.inventory?.medals;
-    if(typeof value==='string'&&/^(?:5000[01234568]|red-flag|ring-(?:mystery|battle|all|attacks|defenses))$/.test(value)&&Array.isArray(awards)&&
+    if(typeof value==='string'&&/^(?:5000[01234568]|50015|red-flag|ring-(?:mystery|battle|all|attacks|defenses))$/.test(value)&&Array.isArray(awards)&&
       awards.some(row=>String(Array.isArray(row)?row[0]:row)===value))name.dataset.medal=value;
     else delete name.dataset.medal;
   }
@@ -911,13 +911,15 @@
       if(v!==scene)return travelTo(v);
       return;
     }
-    if(rule==='duty'){
+    if(rule==='duty'||rule==='traffic'){
+      const traffic=rule==='traffic';
+      if(traffic?scene!=='1':!dutyDoors[scene])return;
       const p=npcSyncIdentity(),room=window.BoxOnline?.room;
       if(npcPageHidden||window.BoxScenes?.loading||p.scene!==scene||target?.account!==p.account||
         target.server!==p.server||target.scene!==scene||!window.BoxOnline?.ready||room?.scene!==scene||
-        room.server!==p.server||$('#game2 iframe')?.getAttribute('src')!==dutyUrl||!dutyDoors[scene])return;
-      if(v==='wall'){closeFrame();return openMedals();}
-      if(!dutyDoors[scene].slice(1).includes(v))return;
+        room.server!==p.server||$('#game2 iframe')?.getAttribute('src')!==dutyUrl)return;
+      if(v==='wall'){closeFrame();return openMedals(traffic?'traffic':undefined);}
+      if(!(traffic?officerDoors:dutyDoors[scene].slice(1)).includes(v))return;
       const sign=document.getElementById(v);
       if(!sign?.isConnected||sign.dataset.sceneHotspot!=='true'||!sign.getAttribute('aria-label'))return;
       closeFrame();return markDuty(sign);
@@ -928,11 +930,21 @@
         closeFrame();return openMedals();
       }
       if(!src.startsWith('canvas/medals/index.html'))return;
+      if(v==='traffic'||v==='station-duty'){
+        const current=npcSyncIdentity(),room=window.BoxOnline?.room;
+        if(npcPageHidden||window.BoxScenes?.loading||current.scene!==scene||!window.BoxOnline?.ready||
+          room?.scene!==scene||room.server!==current.server||!/^canvas\/medals\/index\.html\?v=video-247(?:#(?:rally|ring|traffic))?$/.test(src))return;
+        if(v==='station-duty'&&scene!=='1')return;
+        const denied=mapPermission('1');
+        if(denied)return modal('小交警',denied);
+        closeFrame();stop();
+        return topTrip('1',()=>v==='traffic'?openMedals('traffic'):openYinweiFrame(dutyUrl,'小交警指路台','1'));
+      }
       if(v==='arena'){
         const current=npcSyncIdentity(),room=window.BoxOnline?.room;
         if(npcPageHidden||window.BoxScenes?.loading||current.scene!==scene||!window.BoxOnline?.ready||
           room?.scene!==scene||room.server!==current.server||
-          !/^canvas\/medals\/index\.html\?v=video-246(?:#(?:rally|ring))?$/.test(src))return;
+          !/^canvas\/medals\/index\.html\?v=video-247(?:#(?:rally|ring|traffic))?$/.test(src))return;
         if(scene==='leitai'){closeFrame();return window.onSceneHotspot('ringRecord');}
         const to=scene==='midao'?'midao':'1',denied=mapPermission(to);
         if(denied)return modal('擂台赛',denied);
@@ -1740,7 +1752,8 @@
     dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-218','']
   };
   games.tetris2=games.tetris;
-  const dutyUrl='canvas/duty/index.html?v=video-220';
+  const dutyUrl='canvas/duty/index.html?v=video-247';
+  const officerDoors=['stationGuide','rallyJoin','sharingBoard','isleMail'];
   const dutyDoors={"2":["parkDuty","gamehall","snowMount","raceTrack","dreamFactory"],"5":["villageDuty","nongshe","ranch","flea","kela"],"8":["seaDuty","inn","ballRoom","ditch","colaShip"],"coffee":["cafeDuty","cafe2","g24point","baobaotu","cafeOut"]};
   let dutyMark;
   function clearDuty(){
@@ -1813,7 +1826,7 @@
     stop();return openYinweiFrame('canvas/rally/index.html?v=video-186#'+id,'龙争虎斗',scene);
   }
   function openMedals(page){
-    stop();return openYinweiFrame('canvas/medals/index.html?v=video-246'+(page==='rally'||page==='ring'?'#'+page:''),'荣誉墙',scene);
+    stop();return openYinweiFrame('canvas/medals/index.html?v=video-247'+(page==='rally'||page==='ring'||page==='traffic'?'#'+page:''),'荣誉墙',scene);
   }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';

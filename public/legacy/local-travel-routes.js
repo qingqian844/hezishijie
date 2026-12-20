@@ -129,6 +129,7 @@
     }
     stops.forEach(([id],i)=>action(list,title(id),()=>choose(i)));choose(0);
     action(bottom,'新手指南',()=>{close();window.BoxHandbook.open('newcomer');});
+    action(bottom,'小交警',()=>{close();window.BoxGame.openMedals('traffic');});
     tag(bottom,'span','全程七站 · 随时下车');
     action(bottom,'乘观光车',()=>depart(0,true),'sg-go');
     host.focus();

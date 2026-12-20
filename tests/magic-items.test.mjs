@@ -308,3 +308,18 @@ test('照相机不走房间魔法施放通道，也不扣库存或广播',async 
   assert.equal((await result(x,cast('16010',magic.ticket,a.p.account))).code,'MAGIC_INPUT');
   assert.equal(count(a,'16010'),1);assert.ok(!x.events.some(p=>p.type==='magic'));
 });
+
+test('小交警 · 真实车站领旗、戴旗后他人魔法不扣，摘旗能重用原凭据',async t=>{
+  const {create}=await serverFixture(t),a=create('小风'),b=create('领旗人');
+  await buy(a,order('bubblegum',2));
+  const x=await a.connect(),y=await b.connect();
+  const {magic}=await x.join('1');await y.join('1');
+  const action=async(action,patch={})=>b.post({id:'10035',action,...patch,
+    ticket:(await b.request('/api/medals')).wall.ticket,requestId:randomUUID()},'/api/medals/action');
+  assert.equal((await action('signup',{answers:['queue','kind','guide']})).status,200);
+  assert.equal((await action('uniform')).status,200);
+  const req=cast('bubblegum',magic.ticket,b.p.account);
+  assert.equal((await result(x,req)).code,'TRAFFIC_MAGIC');assert.equal(count(a,'bubblegum'),2);
+  assert.equal((await b.request('/api/profile',{outfit:{hat:'default'}})).status,200);
+  assert.equal((await result(x,req)).ok,true);assert.equal(count(a,'bubblegum'),1);
+});

@@ -41,3 +41,15 @@ export const here=scene=>typeof scene==='string'&&Object.hasOwn(stations,scene)?
 export const shiftMs=120000,requestMs=30000;
 export const moves=['watch','leave','serve','finish','ask','cancel','point','practice','choose'];
 export const channelOK=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{12,70}$/.test(value);
+
+// 车站的路牌与四地轮值官分开；同一个轮值台协议，资格不可通用。
+const traffic={
+  room:'station',
+  items:[
+    ['stationGuide','盒子向导','想坐观光车游览七站？找免费车票的向导。'],
+    ['rallyJoin','龙争虎斗','看到一红一蓝两面队旗了吗？在那儿选队报名。'],
+    ['sharingBoard','爱分享榜','和好友交换了礼盒？找车站的分享榜查看大家的记录。'],
+    ['isleMail','恐龙岛求救信','想帮恐龙岛填平漩涡，就找那封从天而降的信。']
+  ]
+};
+export const boardFor=scene=>scene==='1'?traffic:here(scene);

@@ -156,3 +156,53 @@ test('轮值协议只收当场的预设路牌；不接受冒名、留言、跨�
   muted.add(b.account);b.post('cancel',{id});assert.equal(a.read().task,null);
   muted.add(a.account);a.post('finish',{shift});assert.ok(b.read().open);
 });
+
+test('车站小交警 · 单独报名、同线指路、换帽交班、勋章和专属墙纸；不增加轮值官资格',async t=>{
+  const s=fixture(t,'1'),{a,b,v,store,enter,app,step}=s;
+  const watch=p=>{
+    p.send=(op,detail={})=>p.post(op,{type:'traffic',...detail});
+    p.send('watch');assert.equal(p.last().type,'traffic');
+  };
+  const other=enter('分线',2);
+  for(const p of [a,b,v,other])watch(p);
+  const view=p=>store.getMedals(p.account,p.context);
+  const act=(p,action,fields)=>store.medalsAction(p.account,{action,...fields,ticket:view(p).wall.ticket,requestId:randomUUID()},p.context);
+  a.send('serve');assert.match(a.last().error,/小红旗/);
+  const sign=p=>{
+    act(p,'signup',{id:'10035',answers:['queue','kind','guide']});act(p,'uniform',{id:'10035'});
+    p.c.profile=p.profile();app.changed(p.c);
+  };
+  sign(a);a.send('serve');assert.equal(a.read().mine,true);
+  const shift=b.read().shift;
+  assert.ok(other.read().open);
+  b.send('ask',{shift,target:'kela'});assert.match(b.last().error,/本地/);
+  b.send('ask',{shift,target:'stationGuide'});assert.equal(v.read().task,null);
+  assert.equal(a.read().task.target,'stationGuide');
+  const id=a.read().task.id;
+  a.send('point',{id,target:'sharingBoard'});assert.ok(!store.hasTrafficCredit(a.account));
+  store.updateProfile(a.account,{outfit:{hat:'default'}});
+  a.c.profile=a.profile();app.changed(a.c);assert.ok(b.read().open);assert.equal(b.read().task,null);
+  a.send('point',{id,target:'stationGuide'});assert.ok(!store.hasTrafficCredit(a.account));
+  assert.throws(()=>store.recordTrafficCredit(a.account,{...a.context,server:1,scene:'1'}),{code:'MEDAL_SCENE'});
+  act(a,'uniform',{id:'10035'});a.c.profile=a.profile();
+  a.send('serve');b.send('ask',{shift:a.read().shift,target:'isleMail'});
+  a.send('point',{id:a.read().task.id,target:'isleMail'});assert.equal(b.read().answer,'isleMail');
+  assert.ok(a.read().qualified&&!b.read().qualified);
+  assert.ok(store.hasTrafficCredit(a.account)&&!store.hasDutyCredit(a.account));
+  assert.throws(()=>act(a,'decorate',{paper:'56004',trim:''}),{code:'MEDAL_PAPER'});
+  act(a,'claim',{id:'50015'});act(a,'wear',{id:'50015'});
+  assert.throws(()=>act(a,'claim',{id:'50015'}),{code:'MEDAL_CLAIM'});
+  const ui=counter('medals','1','#traffic',{},a.profile());await ui.reply(view(a));
+  ui.btn('装扮蓝色星空').click();ui.btn('墙纸 · 蓝色星空').click();ui.btn('保存装扮').click();
+  await ui.reply(store.medalsAction(a.account,ui.requests.at(-1).body,a.context));
+  const card=store.getPublicPlayer(b.account,a.account).user.progress;
+  assert.equal(card.medals[0].worn,true);assert.deepEqual(card.honorWall,{paper:'56004',trim:''});
+  step(shiftMs);assert.ok(b.read().open);
+  sign(b);b.send('serve');b.send('practice',{shift:b.read().shift});
+  const targets=new Set();
+  for(let i=0;i<3;i++){
+    const {target,id}=b.read().lesson;targets.add(target);
+    b.send('choose',{id,target});assert.equal(store.hasTrafficCredit(b.account),i===2);
+  }
+  assert.equal(targets.size,3);assert.equal(store.hasDutyCredit(b.account),false);
+});

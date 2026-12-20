@@ -230,3 +230,49 @@ test('荣誉墙装扮：试换不自动保存，切换和撤销使旧按钮失�
   assert.match(ui.byId('title').textContent,/擂台勋章/);assert.equal(ui.byId('list').attrs['data-paper'],'');
   assert.equal(ui.byId('title').attrs['data-trim'],'');
 });
+
+test('车站文明岗 · 报名条件与重复收据、容量、跨图和帽子切换，领旗不换装',async t=>{
+  const {a,b,act,cmd,db,view,store}=setup(t);
+  const signup=()=>({...cmd('signup','10035'),answers:['queue','kind','guide']});
+  assert.throws(()=>act(signup()),{code:'MEDAL_SCENE'});
+  a.visit('1');b.visit('1');
+  for(const patch of [{answers:['push','kind','guide']},{answers:null},{answers:['queue','kind']},{answers:1},{id:'50015'},{ready:true}]){
+    assert.throws(()=>act({...signup(),...patch}),e=>e.status===400);
+  }
+  assert.throws(()=>act(cmd('uniform','10035')),{code:'MEDAL_UNIFORM'});
+  assert.throws(()=>act(cmd('claim','50015')),{code:'MEDAL_CLAIM'});
+  const p=a.profile(),req=signup();
+  p.inventory.caps=Array.from({length:10000},(_,i)=>['old-'+i,'盒帽']);
+  const update=()=>db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a.account);
+  update();assert.throws(()=>act(req),{code:'MEDAL_BAG'});
+  p.inventory.caps=[];update();
+  assert.throws(()=>act(req,b),{code:'MEDAL_STALE'});
+  const data=act(req);
+  assert.equal(act(req).replayed,true);assert.equal(a.profile().revision,data.profile.revision);
+  assert.throws(()=>act(signup()),{code:'MEDAL_REGISTERED'});
+  assert.equal(data.profile.outfit.hat,'default');assert.equal(data.profile.coins,p.coins);
+  assert.deepEqual(data.profile.inventory.caps,[['10035','小红旗',0,'Infinity','traffic-v1']]);
+  const {fleaItemDescriptor}=await import('../server/flea-catalog.mjs');
+  assert.equal(fleaItemDescriptor('caps',data.profile.inventory.caps[0]),null);
+  const wear=cmd('uniform','10035');act(wear);assert.equal(act(wear).replayed,true);
+  assert.equal(a.profile().outfit.hat,'10035');assert.ok(!row(view(),'50015').eligible);
+  store.updateProfile(a.account,{outfit:{hat:'default'}});
+  assert.throws(()=>act(wear),{code:'MEDAL_CONFLICT'});
+  assert.throws(()=>store.updateProfile(b.account,{outfit:{hat:'10035'}}),{code:'ITEM_NOT_OWNED'});
+});
+test('小交警报名页 · 答错重试、报名确认、佩戴与上岗入口，只接受真实收据',async t=>{
+  const {a,act,view}=setup(t);a.visit('1');
+  const ui=counter('medals','1','#traffic',{},a.profile());
+  await ui.reply(view());assert.equal(ui.btn('我要上岗'),undefined);
+  const wrong=ui.btn('挤到队伍前面');wrong.click();
+  ui.btn('请大家排队上车').click();wrong.click();
+  ui.btn('提醒他们好好说话').click();ui.btn('耐心帮他指路').click();
+  assert.equal(ui.requests.length,1);
+  ui.btn('确定').click();const order=ui.requests.at(-1).body;
+  assert.deepEqual([...order.answers],['queue','kind','guide']);
+  await ui.reply(act(order));
+  assert.equal(ui.adopted[0].outfit.hat,'default');ui.btn('戴上小红旗').click();
+  await ui.reply(act(ui.requests.at(-1).body));
+  assert.equal(ui.adopted.at(-1).outfit.hat,'10035');
+  ui.btn('去指路台').click();assert.equal(ui.messages.at(-1).destination,'station-duty');
+});

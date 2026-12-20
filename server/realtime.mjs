@@ -141,6 +141,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     for(const c of clients.values())if(!c.removed&&c.account===account){
       if(Number.isSafeInteger(profile.revision)&&Number.isSafeInteger(c.profile?.revision)&&profile.revision<c.profile.revision)continue;
       c.profile=profile;
+      if(c.scene==='1')duty.changed(c);
       syncMovementSpeed(c);
       spiritPairs.changed(c);knights.changed(c);gifts.changed(c);soccer.changed(c);
       // Wallet and inventories are private. Appearance remains the only profile
@@ -609,7 +610,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     }
     if(!visitAllowed(c))return;
     if(!c.room){error(c,'join','请先加入场景');return;}
-    if(m.type==='duty'){duty.receive(c,m);return;}
+    if(m.type==='duty'||m.type==='traffic'){duty.receive(c,m);return;}
     if(m.type==='soccer'){soccer.receive(c,m);return;}
     if(m.type==='gift-pair'){gifts.receive(c,m);return;}
     if(m.type==='knight'){knights.receive(c,m);return;}

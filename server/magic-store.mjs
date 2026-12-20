@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {trafficOfficer} from './medals-store.mjs';
 import {equippedKnight} from './knight-store.mjs';
 import {adjustWorldItems} from './world-ammo.mjs';
 import {ALCHEMY_RULES} from './alchemy-catalog.mjs';
@@ -95,6 +96,8 @@ export function createMagicStore({db,one,run,transaction,requireProfile,persist,
       if(item.target!=='point'&&target!==account){
         const peer=typeof target==='string'&&scopeMatches(getLiveActor(target),room)&&!blocked(account,target)&&requireProfile(target);
         if(!inRoom(peer,room))fail(409,'MAGIC_TARGET','当前无法对这个小盒子使用道具。');
+        // AvatarManager.as:709–717：戴着小红旗的盒子不受其他玩家的定向魔法影响。
+        if(trafficOfficer(peer))fail(409,'TRAFFIC_MAGIC','这位小盒子戴着小红旗，请不要打扰。道具已保留。');
         // AvatarManager.as:718–724 protects other players' armour from
         // targeted magic. Preserve the stack and the current cast ticket.
         if(equippedKnight(peer))fail(409,'KNIGHT_MAGIC','铁腕骑士身穿铠甲，不能对他使用魔法。道具已保留。');

@@ -32,3 +32,11 @@
 .social-card-awards[data-paper] :is(h3,h4){color:var(--wall-ink,inherit)}
 .social-card-awards[data-paper] .social-award-jobs:has(>span){color:var(--wall-ink,inherit)}
 .social-card-awards[data-trim] .social-award-job{background:#fffcf1}
+
+[data-paper="56004"]{
+ --wall-art:radial-gradient(ellipse at 11px 14px,#dcffff 1px,#8cd6ff66 3px,transparent 8px) 0 0/79px 68px,
+ radial-gradient(circle at 32px 9px,#f6faff 1px,transparent 1.6px) 0 0/39px 53px,
+ radial-gradient(circle at 20px 48px,#ffed94 1.5px,transparent 2px) 0 0/97px 86px,
+ linear-gradient(160deg,#103169 7%,#1267a5 45%,#40acdf 63%,#0657a0);
+ --wall-ink:#fffcdc
+}

@@ -1,7 +1,8 @@
 // app_102 / 308 / 1003. The public board exists only for the clients
 // looking at it. It does not grant a role, an inventory item or chat rights.
 import {randomUUID,randomInt} from 'node:crypto';
-import {here,moves,channelOK,shiftMs,requestMs} from '../public/legacy/canvas/duty/stops.mjs';
+import {trafficOfficer} from './medals-store.mjs';
+import {boardFor as here,moves,channelOK,shiftMs,requestMs} from '../public/legacy/canvas/duty/stops.mjs';
 
 export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Date.now,choose=randomInt}){
   const boards=new Map(),viewers=new Map();
@@ -24,7 +25,7 @@ export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Dat
   const site=(r,id)=>r.stops.some(p=>p[0]===id);
   function tell(v,packet){
     if(v.c.room===v.r.key&&!v.c.removed)
-      send(v.c,{type:'duty',...scope(v.c),account:v.c.account,channel:v.channel,...packet});
+      send(v.c,{type:v.r.traffic?'traffic':'duty',...scope(v.c),account:v.c.account,channel:v.channel,...packet});
   }
   function error(v,message){tell(v,{error:message});}
   function next(r){
@@ -72,7 +73,7 @@ export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Dat
     for(const v of r.list){
       if(v.c.room!==r.key||!valid(v.c)){drop(v);dirty=true;}
     }
-    if(r.officer&&time>=r.end){reset(r);dirty=true;}
+    if(r.officer&&(time>=r.end||r.traffic&&!trafficOfficer(r.officer.c.profile))){reset(r);dirty=true;}
     for(const [v,q] of r.requests){
       if(q.end<=time||blocked(r.officer,v)){r.requests.delete(v);dirty=true;}
     }
@@ -92,13 +93,14 @@ export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Dat
       return;
     }
     leave(c);
+    const traffic=c.scene==='1';
     let qualified;
-    try{qualified=store.hasDutyCredit(c.account);}
-    catch{return send(c,{type:'duty',...scope(c),account:c.account,channel,error:'轮值记录暂时无法读取，请稍后再试。'});}
+    try{qualified=traffic?store.hasTrafficCredit(c.account):store.hasDutyCredit(c.account);}
+    catch{return send(c,{type:traffic?'traffic':'duty',...scope(c),account:c.account,channel,error:'轮值记录暂时无法读取，请稍后再试。'});}
     let r=boards.get(c.room);
     if(r&&sweep(r,time))update(r,time);
     if(!r||!r.list.size){
-      r={key:c.room,stops:here(c.scene).items,list:new Set(),requests:new Map()};
+      r={key:c.room,traffic,stops:here(c.scene).items,list:new Set(),requests:new Map()};
       reset(r);boards.set(r.key,r);
     }
     v={c,channel,r,qualified,answer:null};viewers.set(c,v);r.list.add(v);visible(v,time);
@@ -106,11 +108,13 @@ export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Dat
   function earn(v){
     if(v.qualified)return true;
     try{
-      store.recordDutyCredit(v.c.account,{scene:v.c.scene,server:v.c.server,sessionId:v.c.sessionId});
+      const credit=v.r.traffic?store.recordTrafficCredit:store.recordDutyCredit;
+      credit(v.c.account,{scene:v.c.scene,server:v.c.server,sessionId:v.c.sessionId});
       v.qualified=true;return true;
     }catch{error(v,'轮值记录没有保存，请再指一次。');return false;}
   }
   function receive(c,m){
+    if(m.type!==(c.scene==='1'?'traffic':'duty'))return;
     if(m.scene!==c.scene||m.server!==c.server||!channelOK(m.channel)||!moves.includes(m.op)||!valid(c))return;
     const {op,channel}=m,time=now(),keys=['type','op','channel','scene','server'];
     const required={watch:[],leave:[],serve:[],finish:['shift'],ask:['shift','target'],cancel:['id'],
@@ -137,6 +141,7 @@ export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Dat
     }
     if(op==='serve'){
       if(r.officer)return visible(v,time,'这班已经有人了。');
+      if(r.traffic&&!trafficOfficer(c.profile))return error(v,'请到小交警报名处领旗并戴上小红旗。');
       if(!allowed(c,'duty-serve',.2,2))return error(v,'请稍候再接班。');
       r.shift=randomUUID();r.officer=v;r.end=time+shiftMs;v.answer=null;
       return update(r,time,v,'接班了！有朋友问路时，请为他选对路牌。');
@@ -163,7 +168,7 @@ export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Dat
       if(q.target!==m.target)return error(v,'朋友要找的不是这里，再看看路牌。');
       if(!earn(v))return;
       q.viewer.answer=q.target;r.requests.delete(q.viewer);
-      visible(q.viewer,time,'收到轮值官的指路啦！');
+      visible(q.viewer,time,r.traffic?'收到小交警的指路啦！':'收到轮值官的指路啦！');
       return visible(v,time,'已经把路牌交给朋友。');
     }
     if(q)return visible(v,time,'先给朋友指路，再继续练习。');

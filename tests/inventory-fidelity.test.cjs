@@ -579,3 +579,15 @@ test('宝石页 · 老蜜琥珀三种存档编号共用图标、数量和路易8
  assert.match(prompt.content.children.at(-1).textContent,/路易88.*银行.*2000/);
  assert.equal(JSON.stringify(inventory),original);
 });
+
+test('小红旗用旗杆底座贴合八个方向的盒盖，不用旗面中心也不隐藏盒子',()=>{
+  const {api}=setup({caps:[['10035','小红旗',0,'Infinity','traffic-v1']]});
+  for(let i=0;i<8;i++){
+    const flag=api.describeHat('10035',i),lid=api.describeHat('10353',i);
+    assert.equal(flag.attachmentRole,'head');assert.equal(flag.showBody,true);
+    const [x,y]=lid.headAnchor.target;
+    assert.ok(Math.abs(flag.left+(flag.mirror?40:12)-x)<.01);
+    assert.ok(Math.abs(flag.top+45-y)<.01);
+    assert.equal(flag.src,'canvas/medals/10035.svg');
+  }
+});

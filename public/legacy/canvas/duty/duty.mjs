@@ -1,7 +1,8 @@
-import {here,shiftMs,requestMs} from './stops.mjs?v=video-220';
+import {boardFor as here,shiftMs,requestMs} from './stops.mjs?v=video-247';
 
 const host=window.parent,net=host.BoxOnline,get=()=>host.BoxAPI?.getProfile?.();
 const start=get(),place=here(start?.scene),target=start&&{account:start.account,scene:start.scene,server:start.server};
+const traffic=target?.scene==='1',mode=traffic?'traffic':'duty';
 const $=id=>document.getElementById(id),items=place?.items||[],field=id=>items.find(x=>x[0]===id);
 let stopped=false,channel='',state=null,selected='',busy=false,deadline=0,wait=0,clock;
 const same=v=>!!v&&!!target&&v.account===target.account&&v.server===target.server&&v.scene===target.scene;
@@ -24,12 +25,12 @@ function stop(){
   clearInterval(clock);clearTimeout(wait);
   for(const [type,handler] of listeners)host.removeEventListener(type,handler);
   removeEventListener('keydown',keyboard);
-  if(leave&&channel)net.duty({op:'leave',channel});
+  if(leave&&channel)net[mode]({op:'leave',channel});
 }
 function go(destination){
   if(stopped||destination&&!joined())return;
   stop();if(host===window)return;
-  host.postMessage(destination?{type:'box-world:journey-go',rule:'duty',destination,target}:{type:'box-world-close-game'},location.origin);
+  host.postMessage(destination?{type:'box-world:journey-go',rule:mode,destination,target}:{type:'box-world-close-game'},location.origin);
 }
 function failure(message){
   busy=false;state=null;clearTimeout(wait);clearInterval(clock);
@@ -49,7 +50,7 @@ function act(op,fields={}){
   if(!joined())return failure('请等到达本场后再试。');
   busy=true;
   wait=setTimeout(()=>failure('尚未收到轮值板回音，请重读本班情况。'),5000);
-  if(!net.duty({op,channel,...fields}))failure('场景连接尚未就绪。');
+  if(!net[mode]({op,channel,...fields}))failure('场景连接尚未就绪。');
 }
 function watch(){
   if(busy||stopped)return;
@@ -70,7 +71,7 @@ function valid(d){
 }
 function receive(event){
   const packet=event.detail;
-  if(!joined()||!same(packet)||packet.channel!==channel)return;
+  if(!joined()||!same(packet)||packet.type!==mode||packet.channel!==channel)return;
   clearTimeout(wait);busy=false;
   if(packet.error){
     if(!state)return failure(packet.error);
@@ -117,12 +118,14 @@ function draw(message){
     title='认路练习 · 第 '+(d.done+1)+' / 3 张';
     clue=field(lesson.target)[2];
   }else if(guess){
-    title=(selected===d.answer?'轮值官指路 · ':'')+guess[1];clue=guess[2];
+    title=(selected===d.answer?(traffic?'小交警指路 · ':'轮值官指路 · '):'')+guess[1];clue=guess[2];
   }else if(d.mine&&d.done===3){
-    title='轮值官练习完成！';clue='三张路牌都认对啦。可以继续给朋友指路，或交班后去荣誉墙。';
+    title=traffic?'车站认路完成！':'轮值官练习完成！';clue='三张路牌都认对啦。可以继续给朋友指路，或交班后去荣誉墙。';
   }
   $('request').textContent=title;$('help').textContent=clue;
-  if(d.open)button('tools','我要接班',()=>act('serve'),'accept');
+  const uniform=!traffic||get().outfit?.hat==='10035';
+  if(d.open&&!uniform)button('tools','小交警报名处',()=>go('wall'),'accept');
+  else if(d.open)button('tools',traffic?'我要上岗':'我要接班',()=>act('serve'),'accept');
   else if(d.mine)button('tools','结束轮值',()=>act('finish',{shift:d.shift}),'quiet');
   else button('tools','查看本班',watch);
   for(const [i,[id,name]] of items.entries()){
@@ -139,10 +142,11 @@ function draw(message){
   if(d.mine&&!quiz)button('operations',d.done===3?'再练一次':'认路练习',()=>act('practice',{shift:d.shift}),'accept');
   if(!d.mine&&q)button('operations','取消问路',()=>act('cancel',{id:q.id}),'quiet');
   else if(!quiz&&guess){
-    if(d.officer&&!d.mine)button('operations','向轮值官问路',()=>act('ask',{shift:d.shift,target:selected}),'accept');
+    if(d.officer&&!d.mine)button('operations',traffic?'向小交警问路':'向轮值官问路',()=>act('ask',{shift:d.shift,target:selected}),'accept');
     button('operations','在地图上标出',()=>go(selected));
   }
-  const offer=d.qualified?'已达成勋章条件，可到荣誉墙查看。':d.open?'现在空班，点「我要接班」来试试。':
+  const offer=d.qualified?'已达成勋章条件，可到荣誉墙查看。':d.open?
+    (traffic?(uniform?'现在空班，点「我要上岗」为大家指路。':'谁都可以看路牌。想上岗请先报名戴上小红旗。'):'现在空班，点「我要接班」来试试。'):
     d.mine?'轮值中 · 有人问路时，认路练习会暂停。':'没有等到指路？选一张路牌也能自己找。';
   note(message||offer);
   button('nav','关闭轮值板',()=>go(),'quiet');
@@ -151,9 +155,13 @@ function draw(message){
 function keyboard(e){if(e.key==='Escape'){e.preventDefault();go();}}
 const listeners=[['box:duty',receive],['box:room-ready',visibility],['box:online-count',visibility],['box:profile',visibility],
   ['box:scenechanged',()=>go()],['box:logout',()=>go()]];
-if(!place||!net?.duty||!present())failure('请在轮值地点打开。');
+if(!place||!net?.[mode]||!present())failure('请在轮值地点打开。');
 else{
-  $('title').textContent=host.BoxScenes.name+' · 轮值板';
+  $('title').textContent=host.BoxScenes.name+(traffic?' · 小交警指路台':' · 轮值板');
+  if(traffic){
+    $('badge').src='../medals/50015.svg';$('who').textContent='本班小交警';
+    $('rules').textContent='本地重温 · 每班 2 分钟，关板或摘旗即交班。帮朋友指路一次或认对三张路牌，去荣誉墙领小交警勋章。';
+  }
   window.BoxDuty={close:stop};
   for(const [type,handler] of listeners)host.addEventListener(type,handler);
   addEventListener('keydown',keyboard);

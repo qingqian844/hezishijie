@@ -424,7 +424,7 @@
   function medalPage(user,holder){
     const progress=user.progress,heading=node('h3','social-awards-heading','公民勋章');
     const look=progress?.honorWall;
-    if(look&&['','56001','56002','56003'].includes(look.paper)&&['','53001','53002','53003','53004','53005'].includes(look.trim)){
+    if(look&&['','56001','56002','56003','56004'].includes(look.paper)&&['','53001','53002','53003','53004','53005'].includes(look.trim)){
       holder.setAttribute('data-paper',look.paper);holder.setAttribute('data-trim',look.trim);
     }
     const score=node('div','social-award-score');
@@ -445,7 +445,7 @@
     holder.append(heading,score,stats);
     const earned=node('div','social-medal-strip'),seen=new Set();
     for(const item of Array.isArray(progress?.medals)?progress.medals:[]){
-      if(!['50000','50001','50002','50003','50004','50005','50006','50008','red-flag','ring-mystery','ring-battle','ring-all','ring-attacks','ring-defenses'].includes(item?.id)||seen.has(item.id)||!publicText(item.name))continue;
+      if(!['50000','50001','50002','50003','50004','50005','50006','50008','50015','red-flag','ring-mystery','ring-battle','ring-all','ring-attacks','ring-defenses'].includes(item?.id)||seen.has(item.id)||!publicText(item.name))continue;
       seen.add(item.id);
       const icon=node('span','social-medal'+(item.worn===true?' wearing':''));
       const label=item.name+(item.worn===true?' · 佩戴中':'');

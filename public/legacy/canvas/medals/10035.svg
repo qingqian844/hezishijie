@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 100" width="104" height="100">
+ <defs>
+  <linearGradient id="pole"><stop stop-color="#dd7226"/><stop offset=".4" stop-color="#ffef99"/><stop offset="1" stop-color="#f4a92d"/></linearGradient>
+  <linearGradient id="cloth" x2="1" y2=".4"><stop stop-color="#ff4926"/><stop offset=".35" stop-color="#f1241e"/><stop offset=".6" stop-color="#be0a1d"/><stop offset="1" stop-color="#ff4823"/></linearGradient>
+ </defs>
+ <g stroke="#60250f" stroke-width="3.5" stroke-linejoin="round">
+  <path fill="url(#cloth)" d="M25 15Q43 4 62 15T101 17L85 36l14 20Q78 66 58 55T25 57Z"/>
+  <path stroke="none" fill="#ffbf74" d="M29 17Q46 8 62 18T92 24Q75 27 60 20T29 22Z"/>
+  <path fill="#ffed7c" stroke="#9d3418" stroke-width="2" d="M46 19l4 8 9 1-7 6 2 10-9-5-9 4 2-10-6-6 10-1Z"/>
+  <rect x="20" y="11" width="8" height="80" rx="2" fill="url(#pole)"/>
+  <circle cx="24" cy="10" r="7" fill="url(#pole)"/>
+  <path fill="#a22311" d="M4 87Q24 78 44 87v6Q25 101 4 93Z"/>
+  <ellipse fill="#ffbd32" cx="24" cy="87" rx="20" ry="6"/>
+  <path fill="url(#pole)" d="M14 87l4-9q6-3 12 0l4 9q-10 5-20 0Z"/>
+ </g>
+</svg>
