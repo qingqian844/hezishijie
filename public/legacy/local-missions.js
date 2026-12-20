@@ -464,6 +464,9 @@
       ['reporters','盒子通讯员','openReporters','UI/item/magic-camera.svg',
         '带着照相机，把土鱼沟的消息捎给四位老朋友。每到一站，先聊一聊，再拍一张旅行照。',lead,
         '四站采访相册 · 可选发推推卡'],
+      ['sprint','急速前进 3','openSprint','canvas/rainmaking/assets/public/clock.png',
+        '带上任务书，从冰淇淋雪山一路冲到金字塔。六关要依次完成，结算后再退出游戏。','个人赛 · 限时六关',
+        '按周记录本服个人最快用时'],
       ['water','水龙神的传人','openWaterMirror','world-atlas/assets/characters/zuozuo.png',
         '跟着海底的线索去拜访小马枪枪、作作和 Panda 神，再试试解开石块上的谜题。','打开调查笔记','解开谜题，阅读结局'],
       ['bless','新年好之送祝福','openBlessings','map/npc/yambean.png',
@@ -481,7 +484,7 @@
       choose.append(make('span','mission-entry-state',next));list.append(choose);
       if(taleKey!==id)continue;
       const picture=make('img','tale-picture');picture.src=src;picture.alt='';
-      const start=button('tale-open',id==='mariana'&&pos===0?'马上去':'查看手册',()=>{
+      const start=button('tale-open',id==='sprint'?'打开任务卡':id==='mariana'&&pos===0?'马上去':'查看手册',()=>{
         if(!nodeGuard(start,guard)||taleKey!==id||typeof root.BoxGame?.[method]!=='function')return;
         close(false);root.BoxGame[method]();
       },busy||loading||typeof root.BoxGame?.[method]!=='function');

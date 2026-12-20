@@ -7,9 +7,9 @@ const rooms={
   antguard:'termitarium', supperzzle:'coffee2', jiaozi:'nongshe'
 };
 
-// 俄罗斯方块仅使用同场开局和结算校验，不加入七项排行榜。
-const venues={...rooms,tetris:'gamehall'};
-export function createScoreboardStore({db,requireProfile,getLiveActor,flags}){
+// 俄罗斯方块和人工降雨仅使用同场开局和结算校验，不加入七项排行榜。
+const venues={...rooms,tetris:'gamehall',rainmaking:'7'};
+export function createScoreboardStore({db,requireProfile,getLiveActor,flags,sprint}){
   db.exec(`CREATE TABLE IF NOT EXISTS score_starts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     game TEXT NOT NULL, round TEXT NOT NULL, server INTEGER NOT NULL,
@@ -57,6 +57,7 @@ export function createScoreboardStore({db,requireProfile,getLiveActor,flags}){
     if(!eligible(p,game,ctx))return;
     begin.run(p.account,game,round,p.server,ctx.sessionId);
     flags?.mark(p.account,game,round);
+    sprint?.mark(p,game,round);
   }
   function settle(p,game,round,score,time,ctx){
     if(!Object.hasOwn(venues,game))return;
@@ -64,6 +65,7 @@ export function createScoreboardStore({db,requireProfile,getLiveActor,flags}){
     if(score>0&&start?.server===p.server&&start.session_hash===ctx?.sessionId&&eligible(p,game,ctx)){
       if(Object.hasOwn(rooms,game))record.run(p.account,p.server,game,score,time);
       flags?.settle(p.account,game,round);
+      sprint?.settle(p,game,round,score,time);
     }else if(start)flags?.discard(p.account,game,round);
   }
   function depart(p,saved){

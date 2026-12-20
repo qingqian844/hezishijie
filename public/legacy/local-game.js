@@ -533,7 +533,7 @@
     }
     events.forEach(type=>window.addEventListener(type,check));timer=setTimeout(()=>{const relevant=current();finish(false);if(relevant)modal('系统提示','场景连接尚未确认，请稍后重新打开'+title+'。');},5000);check();return promise;
   }
-  // 从宝典或通讯手册打开的下一页，玩家主动退出时才返回。
+  // 从宝典、任务卡或通讯手册打开的下一页，玩家主动退出时才返回。
   // 换号、换场、切换别的窗口、断线均不重开。
   function leaveGameFrame(){
     const back=journeyReturn,current=$('#game2 iframe');
@@ -541,7 +541,7 @@
     if(!back||current!==back.frame||npcPageHidden||window.BoxScenes?.loading||window.BoxTravel?.active)return;
     const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
     if(back.identity===npcIdentityEpoch&&npcSameContext(back.actor,actor)&&actor.scene===scene&&
-      window.BoxOnline?.ready&&room?.server===actor.server&&room.scene===scene)return back.press?openReporters('album'):openFlag();
+      window.BoxOnline?.ready&&room?.server===actor.server&&room.scene===scene)return back.press?openReporters('album'):back.sprint?openSprint():openFlag();
   }
   for(const type of ['box:scenechanged','box:logout','pagehide'])window.addEventListener(type,()=>{journeyReturn=null;});
   $('#game2 .close').onclick=leaveGameFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
@@ -654,6 +654,14 @@
     const [id]=playTrips[key],place=window.BoxScenes.scenes[id];
     return place?{id,name:place.name,art:window.BoxScenes.assetFor(id)}:null;
   }
+  const sprintUrl='canvas/sprint/index.html?v=video-252';
+  const sprintTrips={digTreasure:playTrips.digTreasure,catchbaozi:playTrips.catchbaozi,
+    tetris:playTrips.tetris,jiaozi:playTrips.jiaozi,rainmaking:playTrips.rain,zuma:playTrips.zuma};
+  function openSprint(){
+    const here=npcSyncIdentity();
+    if(here.owner||here.teamId)return modal('急速前进 3','请先回到公共场景，再翻开任务卡。');
+    stop();return openYinweiFrame(sprintUrl,'急速前进 3',scene);
+  }
   const flagUrl='canvas/red-flag/index.html?v=video-238';
   const flagTrips={...scoreTrips,tetris:playTrips.tetris};
   async function openFlag(){
@@ -669,15 +677,16 @@
     }
     return openYinweiFrame(flagUrl,'红旗小卫士宝典',scene);
   }
-  function gameTrip(key,target,fromEast,fromFlags=false){
-    const allowed=fromFlags?flagTrips:fromEast?playTrips:scoreTrips;
-    const source=fromFlags?flagUrl:fromEast?playhouseUrl:scoreboardUrl;
+  function gameTrip(key,target,fromEast,book=''){
+    const sprint=book==='sprint',flags=book==='flag';
+    const allowed=sprint?sprintTrips:flags?flagTrips:fromEast?playTrips:scoreTrips;
+    const source=sprint?sprintUrl:flags?flagUrl:fromEast?playhouseUrl:scoreboardUrl;
     if(npcPageHidden||window.BoxScenes?.loading||$('#game2 iframe')?.getAttribute('src')!==source||
       !Object.hasOwn(allowed,key)||fromEast&&scene!=='4')return;
     const here=npcSyncIdentity();
     if(here.scene!==scene||here.scene!==target?.scene||here.server!==target.server||here.account!==target.account)return;
-    const [to,id]=allowed[key];
-    if(mapPermission(to))return;
+    const [to,id]=allowed[key],denied=mapPermission(to);
+    if(denied)return sprint?modal('急速前进 3',denied):undefined;
     closeFrame();stop();
     return topTrip(to,()=>{
       // 专项活动走与地图相同的入口，普通小游戏也必须等目标房间就绪。
@@ -686,10 +695,10 @@
       const suffix=id==='g24point'?'?v=video-166':id==='soccer'?'?v=video-208':'';
       const url='canvas/'+path+(path.includes('.html')?'':'/index.html')+suffix;
       const epoch=frameEpoch,identity=npcIdentityEpoch,ready=openYinweiFrame(url,title,to);
-      if(fromFlags)ready.then(opened=>{
+      if(book)ready.then(opened=>{
         const frame=$('#game2 iframe'),actor=npcSyncIdentity();
         if(opened&&frame&&frameEpoch===epoch+1&&identity===npcIdentityEpoch&&actor.account===here.account&&actor.server===here.server&&actor.scene===to)
-          journeyReturn={frame,actor,identity:npcIdentityEpoch};
+          journeyReturn={frame,actor,identity:npcIdentityEpoch,sprint};
       });
       return ready;
     });
@@ -717,6 +726,12 @@
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='sprint'){
+      const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
+      if(!actor.owner&&!actor.teamId&&window.BoxOnline?.ready&&room?.scene===scene&&room.server===actor.server)
+        return gameTrip(v,target,false,'sprint');
+      return;
+    }
     if(rule==='island-aid'){
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
       if(v!=='matou'||scene!=='1'||npcPageHidden||actor.scene!=='1'||window.BoxScenes?.loading||
@@ -746,7 +761,7 @@
         closeFrame();stop();
         return topTrip(to,v==='station'?openFlag:()=>document.getElementById('mayor')?.click());
       }
-      return gameTrip(v,target,false,true);
+      return gameTrip(v,target,false,'flag');
     }
     if(rule==='reporters'){
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room,from=$('#game2 iframe')?.getAttribute('src');
@@ -2210,5 +2225,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openReporters,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openSprint,openReporters,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

@@ -1242,3 +1242,24 @@ test('通讯员 · 先接收新房间位置再走向门，玩家改道、重连�
     finish();await flush();assert.equal(hits,Number(way==='keep'),way);
   }
 });
+
+test('六关任务卡限定来源和身份，跳转核对房间，小游戏退回当前关',async()=>{
+  const url='canvas/sprint/index.html?v=video-252';
+  for(const [game,room] of [['digTreasure','snowMount'],['catchbaozi','baozipu'],['tetris','gamehall'],
+    ['jiaozi','nongshe'],['rainmaking','7'],['zuma','pyramid']]){
+    const {e,scope,frame,send}=sagaRoute(url,'coffee2','sprint');
+    e.ctx.BoxScenes.scenes[room]={};
+    send(game,{account:'另一个用户'});send(game,{server:2});send(game,{scene:'1'});
+    send('mailhelper');send('constructor');send('supperzzle');send('antguard');
+    assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+    send(game);assert.equal(e.ctx.BoxScenes.current,room);
+    assert.equal(e.requests.length,0);e.ctx.BoxOnline.room.scene=room;scope.signal();
+    e.requests[0].resolve({profile:{...scope.saved(),scene:room}});await flush();
+    assert.equal(scope.frame().src,'canvas/'+game+'/index.html');
+    e.node('#game2 .close').onclick();
+    e.requests[1].resolve({profile:{...scope.saved(),scene:room}});await flush();
+    assert.equal(scope.frame()?.src,url);
+  }
+  const alt=sagaRoute('canvas/red-flag/index.html?v=video-238','coffee2','sprint');
+  alt.send('zuma');assert.equal(alt.scope.frame(),alt.frame);
+});
