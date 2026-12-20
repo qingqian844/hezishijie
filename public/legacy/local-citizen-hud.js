@@ -68,7 +68,8 @@
     hud.setAttribute('aria-label',home?'小家状态':'本人公民状态');
     fields.level.textContent='LV '+level;
     if(room)hud.classList.add('citizen-hud-room');else hud.classList.remove('citizen-hud-room');
-    fields.label.textContent=room||(visiting?'的小家':'我的小家');
+    const caption=home&&room&&source.room===current&&typeof source.roomName==='string'?source.roomName:'';
+    fields.label.textContent=caption||room||(visiting?'的小家':'我的小家');
     const host=root.BoxSocial?.owner;
     const name=home?source.name:room&&host?.account===root.BoxHome?.owner&&typeof host?.name==='string'?host.name:value.name;
     fields.name.textContent=(typeof name==='string'?name:'—')+(room?'的':'');

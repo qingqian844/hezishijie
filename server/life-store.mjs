@@ -433,9 +433,16 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
   function saveHome(account,data,time) {run('INSERT INTO homes VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);}
   function furnitureCount(profile,itemId) {return profile.inventory.furniture.filter(row=>Array.isArray(row)&&row[0]===itemId).length;}
   function available(profile,data,itemId) {return furnitureCount(profile,itemId)-data.placements.filter(row=>row.itemId===itemId).length;}
+  // Hosts pick a caption, never a new scene id. Older homes have no overrides.
+  function roomNames(data){
+    return Object.fromEntries(RULES.homeRooms.flatMap(room=>{
+      const label=data.roomNames?.[room];
+      return RULES.homeNameChoices.includes(label)?[[room,label]]:[];
+    }));
+  }
   function homeView(profile,data,time=now(),readOnly=false) {
     const crafted=readOnly?[]:profile.inventory.furniture.map(row=>specialPiece(row?.[0])).filter(Boolean);
-    return {owner:identity(profile),growth:homeGrowth(profile),roomsLocked:data.roomsLocked===true,
+    return {owner:identity(profile),growth:homeGrowth(profile),roomsLocked:data.roomsLocked===true,roomNames:roomNames(data),
       ...(!readOnly?{workshop:workshopView(data,time)}:{}),
       ...(!readOnly&&homeMarket&&RULES.homeRooms.includes(profile.scene)&&(!profile.visitOwner||profile.visitOwner===profile.account)
         ?{market:homeMarket.view(profile.account)}:{}),
@@ -452,6 +459,27 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
     if(readOnly)resolveVisit(account,owner,RULES.homeRooms[0]);
     const ownerProfile=readOnly?requireProfile(requireAccount(owner)):profile;
     return {profile,home:homeView(ownerProfile,readHome(owner),time,readOnly),serverTime:time,readOnly};
+  }
+  function labelRoom(account,body){
+    fields(body,['action','room','label','previous']);
+    const {room,label,previous}=body;
+    if(!RULES.homeRooms.includes(room)||![label,previous].every(v=>v===''||RULES.homeNameChoices.includes(v)))
+      fail(400,'INVALID_ROOM_NAME','请在格子屋地图中选择房间和名称。');
+    return transaction(()=>{
+      const profile=requireProfile(account);
+      if(!RULES.homeRooms.includes(profile.scene)||(profile.visitOwner&&profile.visitOwner!==account))
+        fail(403,'HOME_NAME_OWNER','请在自己的格子屋里设置名称。');
+      const data=readHome(account),names=roomNames(data),time=now();
+      const current=names[room]||'',changed=current!==label;
+      if(changed){
+        if(current!==previous)fail(409,'ROOM_NAME_CHANGED','这个格子的名称已经改变，请重新选择。');
+        if(label)names[room]=label;else delete names[room];
+        data.roomNames=names;
+        saveHome(account,data,time);persist(profile);
+      }
+      return {profile,home:homeView(profile,data,time),serverTime:time,replayed:!changed,
+        message:label?'房间改名为「'+label+'」了。':'已恢复原来的名称。'};
+    });
   }
   function lockRooms(account,body) {
     fields(body,['action','locked']);
@@ -499,6 +527,7 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
   function homeAction(account,body) {
     if(body?.action==='sellFurniture')return sellFurniture(account,body);
     if(body?.action==='collectModel'||body?.action==='applyTour'||body?.action==='craftModel')return models(account,body);
+    if(body?.action==='labelRoom')return labelRoom(account,body);
     if(body?.action==='lockRooms')return lockRooms(account,body);
     if(body?.action==='checkout')return checkout(account,body);
     if(['buyTheme','equipTheme','unequipTheme','renewTheme'].includes(body?.action)) {const result=themes.homeThemeAction(account,body);return {...result,home:homeView(result.profile,readHome(account),result.serverTime)};}

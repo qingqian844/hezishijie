@@ -44,11 +44,6 @@
 .rf-side h3,.rf-detail h3,.rf-controls h3{font-size:21px;line-height:42px;color:#803b10}
 .rf-side h3:after,.rf-side h3:before{content:"◆";font-size:12px;vertical-align:middle;margin:0 12px;color:#ca7220}
 .rf-side .rf-btn.rf-my-picture{display:block;padding:3px;background:#fff9e1;height:auto;border-radius:9px;box-shadow:0 3px #af7f41}
-.rf-picture{position:relative;display:block;overflow:hidden;border-radius:5px;isolation:isolate;pointer-events:none}
-.rf-stage{display:block;position:absolute;left:0;top:0;width:1024px;height:630px;overflow:hidden;transform-origin:0 0}
-#mapContainer .rf-stage>img.rf-wall{display:block;position:absolute;inset:0;width:1024px;height:645px;margin:-15px 0 0;object-fit:fill}
-.rf-stage>.rf-object{display:block;pointer-events:none}
-#mapContainer .rf-stage img.home-furniture-single-preview{margin:0;background:none;object-fit:contain}
 .rf-side .rf-caption,.rf-detail .rf-caption{margin:9px 0 1px;font-size:16px;color:#714621;font-weight:bold}
 .rf-my-score{display:block;color:#a73d0c;line-height:28px}
 .rf-side .rf-description,.rf-detail .rf-description{font-size:15px;line-height:23px;text-align:left;margin:9px auto;max-width:246px}

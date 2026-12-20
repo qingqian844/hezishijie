@@ -494,3 +494,42 @@ test('墙上挂件在墙上换位，狭小房间优先不重叠，摆满时仍�
     e.key(e.get('#homeDrop'),'Escape');assert.equal(e.requests.length,n);
   }
 });
+
+test('格子屋地图：四张家具实景，悬停和点按改名，服务器确认后更新，切房失效',async()=>{
+  const e=await room({placements:[{id:'p',itemId:'14369',room:'garden1',x:450,y:400,rotation:0}]});
+  e.api.close();e.get('.home-tool-map').click();await settle();
+  const floor=()=>e.get('#homeFloor'),tool=text=>button(e,text,'#homeFloor');
+  assert.equal(e.api.visible,true);assert.equal(floor().querySelectorAll('.rf-picture').length,4);
+  assert.equal(floor().querySelectorAll('.rf-object').length,1);
+  const before=e.requests.length;
+  tool('设置格子 4 名称').fire('mouseenter');tool('娱乐室').click();
+  const req=e.requests.at(-1);
+  assert.equal(e.requests.length,before+1);
+  assert.deepEqual(json(req.options.body),{action:'labelRoom',room:'strawberry1',previous:'',label:'娱乐室'});
+  assert.ok(tool('娱乐室').disabled);assert.doesNotMatch(floor().querySelectorAll('.home-floor-name')[3].textContent,/娱乐室/);
+  e.ack(req,{home:{...e.state,roomNames:{strawberry1:'娱乐室'}}});await settle();
+  assert.equal(floor().querySelectorAll('.home-floor-name')[3].textContent,'娱乐室');
+  tool('设置格子 1 名称').click();tool('厨房').click();
+  e.ack(e.requests.at(-1),{home:{...e.state,roomNames:{mushroom1:'厨房',strawberry1:'娱乐室'}}});await settle();
+  assert.equal(e.api.growth.roomName,'厨房');
+  tool('恢复默认').click();assert.equal(e.requests.at(-1).options.body.previous,'厨房');
+  e.ack(e.requests.at(-1),{home:{...e.state,roomNames:{strawberry1:'娱乐室'}}});await settle();
+  assert.equal(e.api.growth.roomName,'');
+  const old=tool('卧室'),n=e.requests.length;
+  tool('进入格子 4 娱乐室').click();
+  assert.deepEqual(e.scenes,['strawberry1']);assert.equal(floor(),null);
+  old.click();assert.equal(e.requests.length,n);
+});
+
+test('格子屋改名：过期的房名重新读取，新房主与访客没有前一套地图上的操作权',async()=>{
+  const e=await room();e.api.close();e.get('.home-tool-map').click();await settle();
+  const tool=text=>button(e,text,'#homeFloor');
+  tool('设置格子 1 名称').click();tool('厨房').click();
+  e.requests.at(-1).reject(Object.assign(Error('名称已经改变'),{code:'ROOM_NAME_CHANGED'}));await settle();
+  assert.equal(e.requests.at(-1).url,'/api/home');
+  e.ack(e.requests.at(-1),{home:{...e.state,roomNames:{mushroom1:'卫生间'}}});await settle();
+  assert.equal(e.get('.home-floor-name').textContent,'卫生间');
+  const old=tool('厨房');e.api.setOwner('6543210');
+  const count=e.requests.length;old.click();assert.equal(e.requests.length,count);
+  assert.equal(e.get('#homeFloor'),null);assert.equal(e.get('.home-tool-map'),null);
+});

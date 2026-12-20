@@ -58,6 +58,8 @@
   const $=selector=>document.querySelector(selector);
   const number=value=>Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):0;
   let scene=String(root.BoxAPI?.getProfile?.()?.scene||''),catalog=[],patterns=[],prizes=[],themes=[],home=null,layer=null,panel=null,giftLayer=null,giftPanel=null,purchaseLayer=null,purchasePanel=null,ownerAccount='';
+  let floorTicket=0,roomNameChoices=[],roomDefaults={};
+  const chosenName=room=>roomNameChoices.includes(home?.roomNames?.[room])?home.roomNames[room]:'';
   let warehouseTab='warehouse',selectedItem='',selectedPlacement='',draft=null,drag=null;
   let shopLoad=null,warehousePage=0,warehouseFilter='all',shopFilter='lights',inboxVersion=0,lastThemeSignature='',themeTimer=0;
   let busy=false,notice='',refreshVersion=0,sceneVersion=0,returnFocus=null,catalogPromise=null;
@@ -173,7 +175,7 @@
   function stopEvent(event){event.stopPropagation();}
   function setBusy(value){
     busy=value;showRoomMenu();
-    for(const container of [panel,giftPanel,purchasePanel,$('#homeTour'),$('#homeFurnitureControls')]){
+    for(const container of [panel,giftPanel,purchasePanel,$('#homeTour'),$('#homeFloor'),$('#homeFurnitureControls')]){
       if(!container)continue;
       container.setAttribute('aria-busy',String(value));
       for(const button of container.querySelectorAll('button')){
@@ -218,6 +220,7 @@
   }
   let fairOpening=0;
   function close(){
+    floorTicket++;$('#homeFloor')?.remove();
     fairOpening++;root.BoxRoomFair?.close?.();
     shopLoad?.cancel();shopLoad=null;
     const pending=decorNotice;decorNotice=null;
@@ -235,6 +238,9 @@
       checkoutEnabled=data.rules?.homeCheckout===true;
       hasModels=checkoutEnabled&&data.rules?.homeModels===true;
       wallY=data.rules?.homeWallY||{};
+      roomDefaults=data.rules?.homeRoomDefaults||{};
+      if(Array.isArray(data.rules?.homeNameChoices)&&[...ROOMS].every(key=>typeof roomDefaults[key]==='string'))
+        roomNameChoices=data.rules.homeNameChoices.filter(v=>typeof v==='string'&&v.length>0&&v.length<=3).slice(0,7);
       const rows=Array.isArray(data.furniture)?data.furniture:[];
       const validArt=row=>typeof row?.id==='string'&&/^(14\d{3}|local-[a-z0-9-]+)$/.test(row.id)&&
         typeof row.image==='string'&&/^\/legacy\/life\/showroom\/[a-z0-9-]+\.svg$/.test(row.image)&&
@@ -294,6 +300,8 @@
     const pending=$('#homeTour')?.querySelector('.home-tour-result');if(pending)pending.textContent=notice;
     try{
       const data=await root.BoxAPI.request('/api/home/action',{method:'POST',body});
+      if(body.action==='labelRoom'&&(!data.home?.roomNames||data.home.owner?.account!==home?.owner?.account||
+        (data.home.roomNames[body.room]||'')!==body.label))throw Object.assign(Error('没有确认这次房间改名。'),{code:'ROOM_NAME_CHANGED'});
       if(body.action==='sellFurniture')checkHomeListing(body,data);
       if(body.action==='collectModel'||body.action==='applyTour')checkModelReceipt(body,data);
       if(body.action==='checkout'||(checkoutEnabled&&body.action==='buyTheme'))confirmReceipt(body,data);
@@ -315,7 +323,7 @@
         const saved=home?.placements?.find(row=>String(row.id)===selectedPlacement);draft=saved?{...saved}:null;
         const refreshSale=body.action==='sellFurniture'&&['FLEA_STALE','FLEA_STALL_NOT_FOUND','FLEA_NOT_OWNER','FLEA_ITEM_UNAVAILABLE','PLACEMENT_NOT_FOUND'].includes(error.code);
         if(refreshSale)closePurchase();
-        if(refreshSale||['MODEL_DAY_CHANGED','TOUR_STOCK_CHANGED','TOUR_ROOM_OCCUPIED'].includes(error.code)){
+        if(refreshSale||['ROOM_NAME_CHANGED','MODEL_DAY_CHANGED','TOUR_STOCK_CHANGED','TOUR_ROOM_OCCUPIED'].includes(error.code)){
           readySlots=null;try{await refresh();}catch{}
           if(actionOwner!==ownerAccount||actionScene!==sceneVersion)return false;
         }
@@ -1996,7 +2004,7 @@
   function fairPicture(card,width){
     if(!card||!ROOMS.has(card.room)||!Array.isArray(card.pieces))throw Error('这间展品需要重新载入。');
     const box=make('span','rf-picture'),stage=make('span','rf-stage');
-    const wall=themes.find(t=>t.id===card.wall),src=wall?.sceneImage||root.BoxScenes.assetFor(card.room);
+    const wall=themes.find(t=>t.id===card.wall),src=wall?.sceneImage||root.BoxScenes?.assetFor?.(card.room)||'/map/'+card.room+'.jpg';
     stage.style.transform='scale('+(width/1024)+')';
     box.style.width=width+'px';box.style.height=width*630/1024+'px';
     stage.append(sprite({kind:'theme',image:src},'rf-wall'));
@@ -2025,6 +2033,89 @@
         opener:$('.home-tool-fair'),shop:tab=>{if(valid())showWarehouse(tab);}});
     }catch(e){if(valid())announce(e.message||'装扮大赛未载入，请再试一次。',true);}
   }
+  // A small map of the four actual rooms, not the world map at the bottom of the scene.
+  async function showHomeMap(){
+    if(!isInside()||!canOpenWarehouse()||busy)return;
+    const version=sceneVersion,ticket=++floorTicket;
+    const active=()=>ticket===floorTicket&&version===sceneVersion&&ownedByMe();
+    if(!ownedByMe()){
+      try{await (arrivalRead?.pending||refresh());}
+      catch(err){if(ticket===floorTicket)announce(err.message,true);return;}
+    }
+    if(!active())return;
+    if(!roomNameChoices.length){announce('请更新小家资料后重试。',true);return;}
+    dismissNotice();$('#homeFloor')?.remove();
+    const view=make('section','home-album home-floor'),book=make('div','home-album-book');
+    view.id='homeFloor';view.tabIndex=-1;view.setAttribute('role','dialog');view.setAttribute('aria-label','格子屋地图');
+    for(const type of ['pointerdown','pointerup','click'])view.addEventListener(type,stopEvent);
+    const valid=()=>active()&&view===$('#homeFloor')&&!busy;
+    function exit(){
+      if(!valid())return;
+      view.remove();$('.home-tool-map')?.focus({preventScroll:true});
+    }
+    view.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();exit();}
+    });
+    const cards=make('div','home-floor-cards'),side=make('div','home-floor-side');
+    const label=make('h3'),hint=make('p','home-floor-hint'),choices=make('div','home-floor-palette');
+    const live=make('p','home-floor-result');live.setAttribute('role','status');
+    let selected=scene,prior='';
+    const rows=[],buttons=[];
+    function select(room){
+      if(!valid())return;
+      if(selected!==room)live.textContent='';
+      selected=room;prior=chosenName(room);
+      for(const entry of rows){
+        const name=chosenName(entry.room)||roomDefaults[entry.room];
+        entry.name.textContent=name;
+        entry.gear.setAttribute('aria-pressed',String(selected===entry.room));
+        entry.card.classList.toggle('editing',selected===entry.room);
+        entry.jump.setAttribute('aria-label',(scene===entry.room?'返回':'进入')+'格子 '+entry.index+' '+name);
+        if(selected===entry.room)label.textContent='格子 '+entry.index+' · '+name;
+      }
+      hint.textContent='给房间换个名字吧！';
+      for(const entry of buttons){
+        const current=entry.value===prior;
+        entry.btn.setAttribute('aria-pressed',String(current));
+        entry.btn.disabled=current;
+      }
+    }
+    async function save(value,btn){
+      if(!valid()||prior===value||btn.disabled)return;
+      const room=selected;
+      live.textContent='正在保存……';
+      const saved=await homeAction({action:'labelRoom',room,previous:prior,label:value},'',true);
+      if(!valid())return;
+      select(room);
+      live.textContent=saved&&chosenName(room)===value?(value?'改好啦！好友来访也能看见。':'已恢复原名。'):'请核对当前名称后再试。';
+      view.focus({preventScroll:true});
+    }
+    for(const room of ROOMS){
+      const index=rows.length+1,card=make('div','home-floor-card'),name=make('span','home-floor-name');
+      const gear=pageControl('home-floor-gear','设置格子 '+index+' 名称',()=>select(room));
+      gear.addEventListener('mouseenter',()=>select(room));gear.addEventListener('focus',()=>select(room));
+      gear.append(make('span','home-floor-number',index),name,make('span','home-floor-cog','⚙'));
+      const jump=control('home-floor-jump','',()=>{
+        if(!valid())return;
+        exit();if(room!==scene)root.BoxScenes?.load?.(room);
+      });
+      const pieces=home.placements.filter(row=>(row.room||'mushroom1')===room&&itemById(row.itemId));
+      const theme=home.activeThemes?.[room];
+      jump.append(fairPicture({room,pieces,wall:theme?.status==='owned'?theme.themeId:null},238));
+      if(room===scene)jump.append(make('span','home-floor-here','我在这里'));
+      card.append(gear,jump);cards.append(card);rows.push({room,index,name,gear,card,jump});
+    }
+    for(const value of [...roomNameChoices,'']){
+      const btn=control('home-album-tab',value||'恢复默认',()=>save(value,btn));
+      choices.append(btn);buttons.push({value,btn});
+    }
+    side.append(label,hint,choices,live,control('home-album-step','世界地图',()=>{
+      if(valid()){exit();$('#openMap')?.click();}
+    }));
+    book.append(make('h2','home-album-title','格子屋地图'),make('p','home-floor-help','选上方的齿轮改名，点房间就能走进去。'),
+      pageControl('home-close','关闭格子屋地图',exit),cards,side);
+    view.append(book);$('#mapContainer')?.append(view);select(scene);view.focus({preventScroll:true});
+  }
   function showRoomMenu(){
     if(scene==='home')syncYardControls();
     const nav=$('#homeRoomTools'),yard=scene==='home'||scene==='homeEarly';
@@ -2052,7 +2143,7 @@
       bar.append(item);return item;
     };
     if(!yard){
-      open('地图','map',()=>$('#openMap')?.click());
+      open('地图','map',showHomeMap);
       open('家居店','shop',()=>showWarehouse('shop'));
       open('图鉴','album',showAlbum);
       open('仓库','stock',()=>showWarehouse('warehouse'));
@@ -2152,7 +2243,7 @@
     const next=inventorySignature(event.detail||root.BoxAPI?.getProfile?.()),previous=furnitureSignature;furnitureSignature=next;
     // A visitor refresh may itself publish a profile. Don't cancel that read,
     // but revoke the owner's tools immediately, even if the drawer is closed.
-    if(!canOpenWarehouse()&&(!ownerAccount||panel||selectedPlacement||root.BoxRoomFair?.visible||$('#homeAlbum'))){
+    if(!canOpenWarehouse()&&(!ownerAccount||panel||selectedPlacement||root.BoxRoomFair?.visible||$('#homeFloor')||$('#homeAlbum'))){
       refreshVersion++;close();
       if(!ownerAccount){home=null;renderFurniture();emitTheme();}
     }
@@ -2185,9 +2276,9 @@
       refresh().catch(error=>{if(version===sceneVersion&&isInside())announce(error.message,true);});
     }
   }
-  root.BoxHome={showWarehouse,musicVisit,workshopVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!root.BoxRoomFair?.visible||!!$('#homeAlbum');},get owner(){return ownerAccount;},
+  root.BoxHome={showWarehouse,musicVisit,workshopVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!root.BoxRoomFair?.visible||!!$('#homeFloor')||!!$('#homeAlbum');},get owner(){return ownerAccount;},
     get growth(){
       if(!isInside()||!home?.owner?.account||home.owner.account!==(ownerAccount||root.BoxAPI?.getProfile?.()?.account))return null;
-      return {account:home.owner.account,name:home.owner.name,growth:home.growth};
+      return {account:home.owner.account,name:home.owner.name,growth:home.growth,room:scene,roomName:chosenName(scene)};
     },get activeTheme(){return activeTheme();}};
 })(window);

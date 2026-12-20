@@ -160,6 +160,8 @@ export const LIFE_RULES = Object.freeze({
   homeCheckout:true,homeModels:true,
   homeWallY:Object.freeze(Object.fromEntries(FURNITURE.filter(wallMinimum).map(item=>[item.id,wallMinimum(item)]))),
   homeRooms:['mushroom1','garden1','bear1','strawberry1'],
+  homeNameChoices:Object.freeze(['客房','书房','卧室','客厅','厨房','娱乐室','卫生间']),
+  homeRoomDefaults:Object.freeze({mushroom1:'客房',garden1:'书房',bear1:'卧室',strawberry1:'格子4'}),
   homeBounds:{minX:80,maxX:930,minY:260,maxY:540},
   farm:{maxWater:FARM_WATER_RULES.capacity,maxSun:FARM_SUNLIGHT_RULES.capacity,resourceRegenMax:12,regenMs:180000,levelXp:FARM_XP_LEVELS,maxCrystals:1000000,crystalRewards:{water:1,sun:1,sellPerItem:1,closeWater:1},breedingSlots:3,butterflyCost:3,maxButterflies:20,butterflyDurationMs:300000,maxActiveButterflies:12,butterflyCareReduction:0.05,butterflyDailyLimit:5,tapLeakIntervalMs:21600000}
 });

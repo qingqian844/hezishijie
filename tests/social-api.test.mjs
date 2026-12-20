@@ -442,3 +442,40 @@ test('举报频率按提交人和对象计数，重复发送只产生一条，�
   assert.throws(()=>reopened.reportPlayer(a.account,msg(4)),{code:'REPORT_LIMIT'});
   assert.equal((await sendReport(f,b,{...msg(1),target:a.account})).status,200);
 });
+
+test('格子屋地图：只准主人在屋内选名，不动家具、不收费，访客读到同一房名，旧页面不能覆盖新选择',async t=>{
+  const f=await fixture(t,{persistent:true}),a=f.user('厨房主人'),b=f.user('格子好友'),c=f.user('邻家');
+  f.friends(a,b);
+  const name=(user,patch={})=>f.request(user,'/api/home/action',{method:'POST',body:{action:'labelRoom',room:'mushroom1',label:'厨房',previous:'',...patch}});
+  const visit=user=>f.request(user,'/api/home?owner='+a.account);
+  assert.equal((await name(a)).body.code,'HOME_NAME_OWNER');
+  for(const who of [a,b])f.store.savePosition(who.account,{server:1,scene:'garden1',visitOwner:a.account,x:512,y:440,direction:5});
+  assert.equal((await name(b)).body.code,'HOME_NAME_OWNER');
+  assert.equal((await name(b,{owner:a.account})).body.code,'UNKNOWN_FIELD');
+  for(const patch of [{room:'home'},{room:'__proto__'},{label:'新厨房'},{label:1},{label:['厨房']},{previous:null},{previous:'abc'}]){
+    assert.equal((await name(a,patch)).body.code,'INVALID_ROOM_NAME');
+  }
+  f.store.homeAction(a.account,{action:'buy',itemId:'14021'});
+  f.store.homeAction(a.account,{action:'place',itemId:'14021',room:'garden1',x:320,y:442});
+  const before=f.store.getHome(a.account);
+  assert.deepEqual(before.home.roomNames,{});
+  const saved=await name(a);
+  assert.equal(saved.status,200);assert.deepEqual(saved.body.home.roomNames,{mushroom1:'厨房'});
+  assert.deepEqual(saved.body.home.placements,before.home.placements);
+  assert.deepEqual(saved.body.home.growth,before.home.growth);
+  assert.equal(saved.body.profile.coins,before.profile.coins);
+  const replay=await name(a);assert.equal(replay.body.replayed,true);
+  assert.equal(replay.body.profile.revision,saved.body.profile.revision);
+  assert.equal((await name(a,{label:'书房'})).body.code,'ROOM_NAME_CHANGED');
+  assert.equal((await name(a,{room:'strawberry1',label:'娱乐室'})).status,200);
+  const pair={mushroom1:'厨房',strawberry1:'娱乐室'};
+  assert.deepEqual((await visit(b)).body.home.roomNames,pair);
+  assert.deepEqual(f.reopen().getHome(a.account).home.roomNames,pair);
+  assert.deepEqual(f.store.getHome(b.account).home.roomNames,{});
+  assert.equal((await visit(c)).body.code,'VISIT_FORBIDDEN');
+  f.store.homeAction(a.account,{action:'lockRooms',locked:true});
+  assert.equal((await visit(b)).body.code,'HOME_LOCKED');
+  const reset=await name(a,{label:'',previous:'厨房'});
+  assert.deepEqual(reset.body.home.roomNames,{strawberry1:'娱乐室'});
+  assert.equal(reset.body.home.roomsLocked,true);
+});

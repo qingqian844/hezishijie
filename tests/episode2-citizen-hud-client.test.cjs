@@ -166,3 +166,14 @@ test('the leaf is house growth, not citizen honor; unrelated owners and malforme
   ctx.BoxYard.growth.account=owner.account;ctx.BoxYard.growth.growth.percent=101;reset();
   ctx.BoxYard.growth.growth.percent=0;ctx.BoxYard.growth.growth.growthRules='unknown';reset();
 });
+
+test('房间标题只接收当前房主、当前格子的名称；移步、换主人、恢复默认都不残留',()=>{
+  const e=fixture(),title=()=>e.get('.citizen-hud-title').textContent;
+  const guest={account:'9999999',name:'小可',room:'mushroom1',roomName:'厨房',
+    growth:{growthRules:'local-yard-v1',level:3,percent:35}};
+  Object.assign(e.context.BoxHome,{owner:guest.account,growth:guest});
+  e.scene('mushroom1');assert.equal(title(),'小可的厨房');
+  e.scene('garden1');assert.equal(title(),'小可的书房');
+  e.context.BoxHome.owner='8888888';e.scene('mushroom1');assert.equal(title(),initial().name+'的客房');
+  guest.roomName='';e.context.BoxHome.owner=guest.account;e.scene('mushroom1');assert.equal(title(),'小可的客房');
+});
