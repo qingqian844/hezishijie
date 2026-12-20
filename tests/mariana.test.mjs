@@ -79,4 +79,5 @@ test('告急 · 手册不跳房，捡照与领奖分步，取消不交出，重�
   const body=ui.requests.at(-1).body;act(body);ui.pending.shift().reject(new Error('offline'));
   await new Promise(done=>setImmediate(done));ui.btn('核对收据').click();await ui.reply(act(ui.requests.at(-1).body));
   assert.match(ui.byId('hint').textContent,/当前剩余 5 个/);assert.equal(ui.btn('交给市长'),undefined);
+  ui.btn('盒子通讯员').click();assert.equal(ui.messages[0].destination,'press');
 });

@@ -615,7 +615,8 @@ $(function() {
     window.addEventListener('pagehide',unsubscribe,{once:true});
     // Fixed links only open a preview. Prices and ownership come from the
     // current server catalogue, not from the NPC or a URL parameter.
-    var requested=window.location?.hash==='#snailcar'?'snailcar':window.location?.hash==='#mooncake'?'mooncake':null;
+    var requested=window.location?.hash==='#snailcar'?'snailcar':window.location?.hash==='#mooncake'?'mooncake':
+        window.location?.hash==='#camera'?'16010':null;
     item=[];
     buildList();
     BoxMallStore.ready.then(function(catalog){
@@ -636,12 +637,15 @@ $(function() {
                 curCat='magic';$('.mallTab').removeClass('active');$('#tabSq').addClass('active');
             }
         }
-        var target=requested&&item.find(function(row){return row.id===requested&&row.type===(requested==='snailcar'?CATTYPE.jt:CATTYPE.sq);});
-        if(target&&requested==='mooncake'){
-            curCat='sq';
-            var hats=catRows();
-            curPage=mallPageKeys(hats).find(function(page){
-                return mallRowsForPage(hats,page).some(function(entry){return entry.row===target;});
+        var category=requested==='snailcar'?'jt':requested==='16010'?'magic':'sq';
+        var target=requested&&item.find(function(row){
+            return row.id===requested&&row.type===CATTYPE[category]&&(category!=='magic'||row.magic);
+        });
+        if(target&&category!=='jt'){
+            curCat=category;
+            var catalogRows=catRows();
+            curPage=mallPageKeys(catalogRows).find(function(page){
+                return mallRowsForPage(catalogRows,page).some(function(entry){return entry.row===target;});
             })||1;
             curPageGroup=typeof curPage==='number'?Math.floor((curPage-1)/8):0;
             $('.mallTab').removeClass('active');$('#tabSq').addClass('active');
@@ -650,7 +654,7 @@ $(function() {
             $('.mallTab').removeClass('active');$('#tabJt').addClass('active');
         }else if(curCat==='jt')curPage=mallEntryPage(catRows());
         coin=BoxMallStore.read().coins;heziCoin.paint(coin);buildList();
-        if(target&&(curCat==='jt'||curCat==='sq')){
+        if(target&&curCat===category){
             var card=Array.from(document.querySelectorAll('.mallItem')).find(function(el){return el.dataset.itemId===target.id;});
             if(card){card.dataset.spotlight='true';pvShow(target);}
         }

@@ -167,3 +167,18 @@ test('买火球后让当前巨蚊兽战斗栏重读弹药，普通魔法不触�
   assert.deepEqual(events,[199985]);assert.equal(e.profile.inventory.items[0][3],3);
   await store.purchase('princessWand');await settle();assert.equal(events.length,1);
 });
+
+test('通讯员补货直接预览照相机；按目录实际位置翻页，不自动买，不覆盖玩家先选的分类',async()=>{
+  const data=structuredClone({items:CATALOG,magicItems:MAGIC_ITEMS});
+  const open=items=>createMallFixture({hash:'#camera',catalogReady:Promise.resolve(items)});
+  for(const list of [data.magicItems,Array.from(data.magicItems).reverse()]){
+    const e=await open({...data,magicItems:list});
+    assert.equal(e.document.body.dataset.mallCategory,'magic');assert.equal(e.card('16010').dataset.spotlight,'true');
+    assert.equal(e.get('#pvName').textContent,'照相机');
+    assert.equal(e.purchases.length,0);assert.equal(e.dialogs.length,0);
+  }
+  const other=await open({...data,magicItems:[]});assert.equal(other.document.body.dataset.mallCategory,'rec');
+  let done;const slow=await createMallFixture({hash:'#camera',catalogReady:new Promise(r=>done=r)});
+  slow.get('#tabJt').click();done(data);await settle();
+  assert.equal(slow.document.body.dataset.mallCategory,'jt');assert.equal(slow.purchases.length,0);
+});

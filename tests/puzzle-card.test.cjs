@@ -2,8 +2,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {webcrypto:crypto}=require('node:crypto');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const base='public/legacy/canvas/moodnote/';
-async function start({canBake=true,hash='#puzzle'}={}){
-  const el={},events={},calls=[],queue=[],profile={account:'7512345',scene:'gamehall',server:1};
+async function start({canBake=true,hash='#puzzle',pressTrail}={}){
+  const el={},events={},calls=[],queue=[],profile={account:'7512345',scene:'gamehall',server:1,pressTrail};
   class Node{
     constructor(){this.children=[];this.textContent=this.value='';this.dataset={};this.classList={add(){},remove(){},toggle(){}};}
     append(...xs){this.children.push(...xs);}
@@ -101,4 +101,17 @@ test('涂鸦推推 · 取消取画、切换账号、作品已撤回及今日已�
  assert.equal(el.bake.disabled,true);
  assert.ok(calls.every(c=>!c.opts.method));
  const used=await start({hash,canBake:false});assert.equal(used.calls.length,1);assert.ok(used.el.openDrawings.disabled);
+});
+
+test('通讯员推推卡 · 交稿后才带草稿、不带照片、可改可撤、只在明确确认后发一次',async()=>{
+  const {el,calls}=await start({hash:'#press',pressTrail:10});
+  assert.match(el.text.value,/@盒子世界 @辅导员点点/);assert.equal(calls.length,1);
+  el.bake.onclick();assert.ok(el.shareCheck.open);assert.ok(el.checkPaper.hidden);el.keepDraft.onclick();
+  assert.equal(calls.length,1);el.text.value='车站见';el.text.oninput();el.bake.onclick();
+  el.shareNow.onclick();el.shareNow.onclick();await tick();assert.equal(calls.length,2);
+  const {requestId,...body}=calls[1].opts.body;
+  assert.ok(requestId);assert.deepEqual(body,{action:'bake',text:'车站见',mood:1});
+  for(const params of [{pressTrail:9},{pressTrail:10,canBake:false}]){
+    const a=await start({hash:'#press',...params});assert.ok(!a.el.text.value);assert.equal(a.calls.length,1);
+  }
 });

@@ -329,3 +329,12 @@ test('剧情任务独立分页并保留公民章进度，旧入口不能启动�
   e.button('剧情任务').click();e.button('马里亚纳告急').click();e.button('马上去').click();
   assert.deepEqual(seen,['mariana']);assert.deepEqual(clone(e.missions.state),active);assert.equal(posts(e).length,writes);
 });
+
+test('剧情任务 · 通讯员手册不占用已接公民任务',async t=>{
+  const e=await fixture(t),seen=[];
+  e.context.BoxGame.openReporters=()=>seen.push('press');
+  await e.open();const held=clone(e.missions.state),writes=posts(e).length;
+  e.button('剧情任务').click();e.button('盒子通讯员').click();e.button('查看手册').click();
+  assert.deepEqual(seen,['press']);assert.equal(posts(e).length,writes);
+  assert.deepEqual(clone(e.missions.state),held);
+});

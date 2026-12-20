@@ -510,8 +510,8 @@
     hide('actionPanel');hide('magicPanel');moveTo(e.clientX-25,e.clientY-65);
   });
   document.addEventListener('keydown',e=>{if(feedbackSheet){if(e.key==='Escape')closeFeedback();return;}if(window.BoxWorldAtlas?.busy)return;if(window.BoxFarm?.handleKeydown?.(e))return;if(npcKeydown(e))return;if(e.key==='Escape'){closeAll();return;}if(window.BoxParty?.visible||window.BoxFleaMarket?.visible||window.BoxGarageWorkshop?.visible||window.BoxGaragePK?.visible||window.BoxSpiritChat?.visible||window.BoxStationInteractions?.visible||window.BoxBirth?.visible||window.BoxCraft?.visible||window.BoxHomeVisitors?.visible||window.BoxCinema?.visible||window.BoxCinema?.menuVisible||window.BoxSpiritLearning?.visible||window.BoxFarmFlip?.visible||window.BoxTimedEvents?.visible||window.BoxKnowledge?.visible||window.BoxOath?.visible||window.BoxLibrary?.visible||window.BoxPost?.visible||window.BoxFarmGuide?.visible||window.BoxFarmDelivery?.visible)return;if(window.BoxTeamCombat?.visible||document.getElementById('stonehengeCampPanel')||e.target.matches('input,textarea')||e.target.closest('#companionLayer,#appearanceLayer,#sceneCompanions,#game2,#farmLayer,#farmModal,#farmGuideLayer,#farmDeliveryLayer,#homeLayer,#homeGiftLayer,#homeFurniture,#missionLayer,#professionsLayer,#dreamLayer,#dreamGarden,#garageGrowthLayer,#garagePKLayer,#garageWorkshopLayer,#fleaMarketLayer,#miningLayer,#teamsLayer,#homeWelcomeLayer,#theaterLayer,#stationInteractionsLayer,#handbookLayer,#libraryLayer,#postalLayer,#oathLayer,#timedEventsLayer,#knowledgeLayer,#teamCombatLayer,.social-menu,#socialVisitBanner'))return;const steps={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0],w:[0,-40],s:[0,40],a:[-40,0],d:[40,0]};if(steps[e.key]){e.preventDefault();const [x,y]=steps[e.key];moveTo(parseFloat(getComputedStyle(player).left)+x,parseFloat(getComputedStyle(player).top)+y);}});
-  let frameEpoch=0,yinweiOpening=null,flagReturn=null;
-  function closeFrame(){flagReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');frame?.contentWindow?.BoxYinweiDuels?.close();frame?.contentWindow?.BoxAuthKunta?.close();frame?.contentWindow?.BoxDojo?.close();frame?.contentWindow?.BoxSparring?.close();frame?.contentWindow?.BoxRing?.close();frame?.contentWindow?.BoxTowerBattle?.close();frame?.contentWindow?.BoxExpedition?.close();frame?.contentWindow?.BoxHunt?.close();frame?.contentWindow?.BoxSaga?.close();frame?.contentWindow?.BoxBhcatch?.close();frame?.contentWindow?.BoxAlchemy?.close();frame?.contentWindow?.BoxOasis?.close();frame?.contentWindow?.BoxCharge?.close();frame?.contentWindow?.BoxSceneCounter?.close();frame?.contentWindow?.BoxWaterMirror?.close();frame?.contentWindow?.BoxDuty?.close();frame?.contentWindow?.BoxTreasure?.close();frame?.contentWindow?.AG?.close?.();window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
+  let frameEpoch=0,yinweiOpening=null,journeyReturn=null;
+  function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');frame?.contentWindow?.BoxYinweiDuels?.close();frame?.contentWindow?.BoxAuthKunta?.close();frame?.contentWindow?.BoxDojo?.close();frame?.contentWindow?.BoxSparring?.close();frame?.contentWindow?.BoxRing?.close();frame?.contentWindow?.BoxTowerBattle?.close();frame?.contentWindow?.BoxExpedition?.close();frame?.contentWindow?.BoxHunt?.close();frame?.contentWindow?.BoxSaga?.close();frame?.contentWindow?.BoxBhcatch?.close();frame?.contentWindow?.BoxAlchemy?.close();frame?.contentWindow?.BoxOasis?.close();frame?.contentWindow?.BoxCharge?.close();frame?.contentWindow?.BoxSceneCounter?.close();frame?.contentWindow?.BoxWaterMirror?.close();frame?.contentWindow?.BoxDuty?.close();frame?.contentWindow?.BoxTreasure?.close();frame?.contentWindow?.AG?.close?.();window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
     yinweiOpening?.cancel();const identity=window.BoxAPI.getProfile(),account=String(identity?.account||''),server=identity?.server,epoch=frameEpoch;
@@ -533,17 +533,17 @@
     }
     events.forEach(type=>window.addEventListener(type,check));timer=setTimeout(()=>{const relevant=current();finish(false);if(relevant)modal('系统提示','场景连接尚未确认，请稍后重新打开'+title+'。');},5000);check();return promise;
   }
-  // 仅从宝典出发的那一局，玩家主动退出时回到原任务。
+  // 从宝典或通讯手册打开的下一页，玩家主动退出时才返回。
   // 换号、换场、切换别的窗口、断线均不重开。
   function leaveGameFrame(){
-    const back=flagReturn,current=$('#game2 iframe');
+    const back=journeyReturn,current=$('#game2 iframe');
     closeFrame();
     if(!back||current!==back.frame||npcPageHidden||window.BoxScenes?.loading||window.BoxTravel?.active)return;
     const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
     if(back.identity===npcIdentityEpoch&&npcSameContext(back.actor,actor)&&actor.scene===scene&&
-      window.BoxOnline?.ready&&room?.server===actor.server&&room.scene===scene)return openFlag();
+      window.BoxOnline?.ready&&room?.server===actor.server&&room.scene===scene)return back.press?openReporters('album'):openFlag();
   }
-  for(const type of ['box:scenechanged','box:logout','pagehide'])window.addEventListener(type,()=>{flagReturn=null;});
+  for(const type of ['box:scenechanged','box:logout','pagehide'])window.addEventListener(type,()=>{journeyReturn=null;});
   $('#game2 .close').onclick=leaveGameFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
   // 只在湿地空闲时展示邀请，不顶掉已打开的小游戏或强制换图。
   let fieldInvite=null;
@@ -689,10 +689,31 @@
       if(fromFlags)ready.then(opened=>{
         const frame=$('#game2 iframe'),actor=npcSyncIdentity();
         if(opened&&frame&&frameEpoch===epoch+1&&identity===npcIdentityEpoch&&actor.account===here.account&&actor.server===here.server&&actor.scene===to)
-          flagReturn={frame,actor,identity:npcIdentityEpoch};
+          journeyReturn={frame,actor,identity:npcIdentityEpoch};
       });
       return ready;
     });
+  }
+  // Joining a room restores the canonical spawn point. A walk started before
+  // that packet is cancelled by selfPosition. Wait only for this exact visit,
+  // and never restore an old route over a player's next command.
+  async function journeyDoor(area,id){
+    const net=window.BoxOnline,actor=npcSyncIdentity(),identity=npcIdentityEpoch;
+    const epoch=frameEpoch,join=net?.sceneEpoch,door=document.getElementById(id);
+    if(!door||door.hidden||scene!==area||actor.scene!==area||actor.owner||actor.teamId)return;
+    let cancelled=false;
+    const cancel=()=>{cancelled=true;};
+    const current=()=>!cancelled&&!npcPageHidden&&frameEpoch===epoch&&npcSameContext(actor,npcSyncIdentity())&&
+      npcIdentityEpoch===identity&&scene===area&&!window.BoxTravel?.active&&!window.BoxScenes?.loading&&
+      net===window.BoxOnline&&net?.sceneEpoch===join&&door===document.getElementById(id)&&!door.hidden;
+    const events=['pointerdown','keydown','box:scenechanged','box:logout','pagehide'];
+    events.forEach(name=>window.addEventListener(name,cancel,true));
+    try{
+      if(net?.ensureSceneProfile)await net.ensureSceneProfile({isCurrent:current});
+      if(current()&&net?.ready&&net.room?.scene===area&&net.room.server===actor.server)door.click();
+    }catch{
+      if(current())modal('路上提示','场景位置还未确认，等连接恢复后请直接点击场景里的入口。');
+    }finally{events.forEach(name=>window.removeEventListener(name,cancel,true));}
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
@@ -727,12 +748,40 @@
       }
       return gameTrip(v,target,false,true);
     }
+    if(rule==='reporters'){
+      const actor=npcSyncIdentity(),room=window.BoxOnline?.room,from=$('#game2 iframe')?.getAttribute('src');
+      if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||actor.owner||actor.teamId||
+        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
+        target?.account!==actor.account||target.server!==actor.server||target.scene!==scene||
+        !/^canvas\/reporters\/index\.html\?v=video-251#(?:book|mayor|stationMaster|pandaGod|kela|qiDada|album)$/.test(from))return;
+      if(v==='letter'){closeFrame();return openMariana();}
+      if(['camera','draft','shop'].includes(v)){
+        const progress=window.BoxAPI.getProfile()?.pressTrail;
+        if(v==='draft'&&progress!==10)return;
+        if(v==='camera'&&(!Number.isInteger(progress)||({1:2,treeHouse:4,5:6,volcano:8})[scene]!==progress))return;
+        const [url,title]=v==='camera'?['canvas/moodnote/index.html?v=video-251#press-camera','照相机']:
+          v==='shop'?['canvas/mall/mall.html#camera','盒子商城']:['canvas/moodnote/index.html?v=video-251#press','通讯推推卡'];
+        closeFrame();stop();openFrame(url,title);
+        journeyReturn={frame:$('#game2 iframe'),actor,identity:npcIdentityEpoch,press:true};
+        return;
+      }
+      const areas={stationMaster:['1'],pandaGod:['7','treeHouse'],kela:['5'],qiDada:['6','volcano'],mayor:['4','townHall']};
+      if(!Object.hasOwn(areas,v))return;
+      const [area,place=area]=areas[v];
+      const next=scene===place?v:scene===area?place:null;
+      const door=next&&document.getElementById(next);
+      if(next&&(!door||door.hidden))return;
+      closeFrame();stop();
+      if(door)return door.click();
+      return topTrip(area,()=>journeyDoor(area,place===area?v:place));
+    }
     if(rule==='mariana'){
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room,from=$('#game2 iframe')?.getAttribute('src');
       if(npcPageHidden||window.BoxScenes?.loading||scene!==actor.scene||actor.owner||actor.teamId||
         !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
         target?.account!==actor.account||target.server!==actor.server||target.scene!==scene||
-        !/^canvas\/mariana\/index\.html\?v=video-250#(?:book|stationMaster|mayor|alarmPrint|bag)$/.test(from))return;
+        !/^canvas\/mariana\/index\.html\?v=video-251#(?:book|stationMaster|mayor|alarmPrint|bag)$/.test(from))return;
+      if(v==='press'&&window.BoxAPI.getProfile()?.marianaAlert===3){closeFrame();return openReporters(scene==='townHall'?'mayor':'book');}
       const areas={stationMaster:['1'],alarmPrint:['8','ditch'],mayor:['4','townHall']};
       if(!Object.hasOwn(areas,v))return;
       const [area,roomId=area]=areas[v];
@@ -1600,10 +1649,20 @@
     if(flagIndex>=0)choices.push('红旗小卫士');
     const alertIndex=step===0&&scene===context.scene&&(id==='stationMaster'&&scene==='1'||id==='mayor'&&scene==='townHall')?choices.length:-1;
     if(alertIndex>=0)choices.push('马里亚纳告急');
+    const reportIndex=step===0&&scene===context.scene&&id&&
+      ({townHall:'mayor',1:'stationMaster',treeHouse:'pandaGod',5:'kela',volcano:'qiDada'})[scene]===id?choices.length:-1;
+    if(reportIndex>=0)choices.push('盒子通讯员');
     choices.forEach((text,i)=>{
       const b=document.createElement('div');b.className='event'+(i+1);b.textContent=text;b.setAttribute('role','button');b.tabIndex=0;view.controls.push(b);
       b.onclick=async()=>{
         if(!b.isConnected||!npcViewCurrent(view)||view.used)return;
+        if(i===reportIndex||id==='kela'&&context.scene==='5'&&i===0){
+          const ticket=consumeNpcView(view,'reporters');
+          if(!ticket||!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);
+          if(i===reportIndex)return openReporters(id);
+          return window.BoxBirth?.handleHotspot('kela');
+        }
         if(i===alertIndex){
           const ticket=consumeNpcView(view,'mariana');
           if(!ticket||!npcTicketCurrent(ticket))return;
@@ -1912,12 +1971,16 @@
     const hash=typeof carId==='string'&&/^[A-Za-z0-9_-]{1,50}$/.test(carId)?'#'+carId:'';
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
+  function openReporters(entry='book'){
+    if(!['book','mayor','stationMaster','pandaGod','kela','qiDada','album'].includes(entry))return;
+    stop();return openYinweiFrame('canvas/reporters/index.html?v=video-251#'+entry,'盒子通讯员',scene);
+  }
   function openMariana(entry='book'){
     if(entry==='book'&&!window.BoxAPI.getProfile()?.marianaAlert){
       stop();return topTrip('1',()=>document.getElementById('stationMaster')?.click());
     }
     if(!['book','stationMaster','alarmPrint','mayor','bag'].includes(entry))return;
-    stop();return openYinweiFrame('canvas/mariana/index.html?v=video-250#'+entry,'马里亚纳告急',scene);
+    stop();return openYinweiFrame('canvas/mariana/index.html?v=video-251#'+entry,'马里亚纳告急',scene);
   }
   function openBlessings(entry='book'){
     if(!['book','yambean','xiaoma','lonelyGhost','mimi','zuozuo','bag'].includes(entry))return;
@@ -1929,6 +1992,12 @@
     return openYinweiFrame('canvas/water-mirror/index.html?v=video-237#'+entry,'水龙神的传人',scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    // Normally Kela opens the birth certificate directly. Only interrupt
+    // that shortcut during her interview, and keep it as the first choice.
+    if(id==='kela'&&scene==='5'&&[5,6].includes(window.BoxAPI?.getProfile?.()?.pressTrail)){
+      return npcDialogue({name:'克拉妈妈',portrait:'/legacy/map/npc/kela.png',
+        text:'是来办出生证的吗？咦，你还带来了土鱼沟的消息？',buttons:['出生证']},id);
+    }
     if(id==='alarmPrint'&&scene==='ditch')return openMariana(id);
     if(id==='mirrorStone'&&scene==='ditch')return openWaterMirror(id);
     if(id&&dutyDoors[scene]?.[0]===id){
@@ -2141,5 +2210,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openReporters,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

@@ -731,5 +731,19 @@ test('市长保留第三个红旗按钮，第四个按钮单独打开马里亚�
   const button=e.control('event4');assert.equal(button.textContent,'马里亚纳告急');button.click();button.onclick();
   assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
   e.ack(0,{profile:e.profile()});await flush();
-  assert.equal(frame(e)?.src,'canvas/mariana/index.html?v=video-250#mayor');assert.equal(e.transport.length,1);
+  assert.equal(frame(e)?.src,'canvas/mariana/index.html?v=video-251#mayor');assert.equal(e.transport.length,1);
+});
+
+test('克拉妈妈 · 普通点击仍直达出生证，采访环节并列两项，旧按钮不会串进下一次对话',async()=>{
+  const e=environment();e.ctx.BoxScenes.scenes['5']=scenes['5'];e.ctx.BoxScenes.load('5');
+  const visit=pressTrail=>e.adoptReal(savedProfile(e,{scene:'5',visitOwner:'',pressTrail}));
+  const seen=[];e.ctx.BoxBirth={handleHotspot:id=>{seen.push(id);return true;},close(){}};
+  const talk=()=>e.ctx.onSceneHotspot('kela','',{dialogue:scenes['5'].dialogues[0]});
+  e.ctx.BoxSocial.owner=null;visit(0);talk();assert.deepEqual(seen,['kela']);
+  visit(5);Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'5',server:e.profile().server}});
+  talk();const old=e.control('event2');assert.equal(old.textContent,'盒子通讯员');
+  e.control('event1').click();assert.deepEqual(seen,['kela','kela']);
+  talk();old.onclick();assert.equal(e.transport.length,0);e.control('event2').click();
+  assert.equal(e.transport.length,1);e.ack(0,{profile:e.profile()});await flush();
+  assert.equal(frame(e)?.src,'canvas/reporters/index.html?v=video-251#kela');
 });

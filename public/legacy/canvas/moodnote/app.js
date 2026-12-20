@@ -2,8 +2,10 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
+const press=location.hash==='#press'&&window.parent!==window;
+const pressCamera=location.hash==='#press-camera'&&window.parent!==window;
 const puzzle=location.hash==='#puzzle'&&window.parent!==window;
-let owner=null,closed=false,mode=puzzle||location.hash==='#mine'?'mine':'all',mood=1,viewer=null,wall=null,cursor=null,back=[],epoch=0,read=0,revision=-1,busy=false,pending=null;
+let owner=null,closed=false,mode=puzzle||press||location.hash==='#mine'?'mine':'all',mood=1,viewer=null,wall=null,cursor=null,back=[],epoch=0,read=0,revision=-1,busy=false,pending=null;
 let serverTime=Date.now(),clockAt=Date.now(),activeRead=null,navPending=false,observedAccount=null;
 let ranking=null,album=null,photoId=null,drawingId=null,sketchRequest=null,review=null,displaying=null;
 const nodes=new Map(),controllers=new Set();
@@ -129,7 +131,7 @@ function controls(){
  $('removePhoto').disabled=busy||closed||!!pending;
  $('openRanks').disabled=$('openAlbum').disabled=$('openCamera').disabled=closed||!owner||busy||!!pending||!!sketchRequest;
  $('bake').disabled=!!sketchRequest||closed||!owner||busy||navPending||!viewer||pending?.action==='like'||(!viewer.canBake&&pending?.action!=='bake');
- $('bake').textContent=busy?'正在提交…':pending?.action==='bake'?'重试发布':viewer&&!viewer.canBake?'今天已烤':photoId||drawingId||puzzle?'发布预览':'烤一片';
+ $('bake').textContent=busy?'正在提交…':pending?.action==='bake'?'重试发布':viewer&&!viewer.canBake?'今天已烤':photoId||drawingId||puzzle||press?'发布预览':'烤一片';
  $('text').disabled=closed||busy||!!pending;
  $('retryAction').hidden=closed||pending?.action!=='like';$('retryAction').disabled=busy||navPending;
  $('moods').querySelectorAll('button').forEach(b=>{b.disabled=closed||busy||!!pending;});
@@ -216,7 +218,7 @@ $('bake').onclick=()=>{
  if(!canShare()||review||sketchRequest)return;
  const text=$('text').value.trim();
  if(!text||Array.from(text).length>40){message('请写下 1～40 个字的心情。');return;}
- if(!photoId&&!drawingId&&!puzzle){act({action:'bake',text,mood});return;}
+ if(!photoId&&!drawingId&&!puzzle&&!press){act({action:'bake',text,mood});return;}
  review={action:'bake',text,mood,...photoId?{photoId}:drawingId?{drawingId}:{}};
  $('checkTitle').textContent=drawingId?'要把这张涂鸦和心情一起发到全服吗？':photoId?'要把这张旅行照和心情一起发到全服吗？':'要把这张推推卡发到全服吗？';
  $('checkPaper').hidden=!photoId&&!drawingId;
@@ -281,6 +283,10 @@ async function openPhoto(mode){
   const {createAlbum}=await import('./album.js?v=video-196');
   if(!valid()||busy||pending||$('gameRanks').open)return;
   album??=createAlbum({owner,valid,request,nonce,closeApp,stop,canShare,attach});
+  if(pressCamera){
+   $('backBread').textContent='回通讯手册';
+   $('backBread').onclick=()=>{if(!$('backBread').disabled)closeApp();};
+  }
   album.show(mode);
  }catch{message('相册暂时打不开，请稍后重试。');}
 }
@@ -293,11 +299,18 @@ $('openRanks').onclick=()=>{
 };
 $('albumNav').hidden=window.parent===window;
 message('所有面包全服可见，往期内容也在墙上；每天可以新烤一片。');controls();
-BoxAPI.requireSession().then(p=>{if(closed)return;if(!p?.account)throw Error('请先登录');owner=p.account;controls();if(location.hash==='#camera')openPhoto('shoot');
+BoxAPI.requireSession().then(p=>{if(closed)return;if(!p?.account)throw Error('请先登录');owner=p.account;controls();if(pressCamera||location.hash==='#camera')openPhoto('shoot');
  return load(true).then(ok=>{
   if(ok&&valid()&&/^#drawing-[a-f0-9-]{36}$/.test(location.hash)&&window.parent!==window){
    if(viewer?.canBake)return openDrawings(location.hash.slice(9));
    message('今天已烤过面包啦，明天再来分享涂鸦。');
+  }
+  if(press&&ok&&valid()&&BoxAPI.getProfile().pressTrail===10){
+   if(!viewer?.canBake){message('今天已经烤过面包，采访照仍在手册里。');return;}
+   if(canShare()&&!$('text').value&&!review){
+    $('text').value='土鱼沟告急！四站采访已完成。@盒子世界 @辅导员点点';
+    controls();message('这是可编辑的草稿。照片需自己选，确认后才会公开。');
+   }
   }
   if(puzzle&&ok&&valid()){
    if(viewer?.canBake)return fillCard();

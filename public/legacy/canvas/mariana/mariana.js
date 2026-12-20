@@ -38,7 +38,8 @@
       el('strong',(step===3?'已领取':'任务奖励')+'　100 盒币　1 荣誉　照相机 × 5'));
     box.append(envelope,msg);list.append(path,box);
     if(step===3){
-      note('已完成 · 照相机可从魔法道具使用，当前剩余 '+v.cameras+' 个。');
+      note('已完成 · 带上照相机去采访吧，当前剩余 '+v.cameras+' 个。');
+      button(nav,'盒子通讯员',()=>go('press','mariana',true),'accept');
     }else if(here&&(step!==1||shark)){
       note(['接受后，土鱼沟将重现告急时的景象。','不用消耗照相机，请给任务照片留一个空位。','只交出这一张任务照片，不会发布任何照片。'][step]);
       if(step===2)button(nav,'交给市长',()=>check('交出土鱼沟告急照片，领取市长的谢礼？',{action,ticket},'每个盒号只能领取一次。'),'accept');

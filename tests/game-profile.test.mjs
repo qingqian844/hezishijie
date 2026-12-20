@@ -1202,7 +1202,7 @@ test('送福手册 · 同场找人、潜水换区和城东入广场都点现有�
 });
 
 test('马里亚纳告急 · 进议事厅不跨门、站长和市长都走原对话、非当前人和旧窗口不能代领',()=>{
-  const file='canvas/mariana/index.html?v=video-250#book';
+  const file='canvas/mariana/index.html?v=video-251#book';
   for(const [room,key,id] of [['4','mayor','townHall'],['1','stationMaster','stationMaster'],['townHall','mayor','mayor']]){
     const {e,send,scope,frame}=sagaRoute(file,room,'mariana');
     let n=0;e.node('#'+id).click=()=>{n++;};e.node('#'+id).hidden=false;
@@ -1211,4 +1211,34 @@ test('马里亚纳告急 · 进议事厅不跨门、站长和市长都走原对�
     assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
   }
   const a=sagaRoute(file+'no','1','mariana');a.send('mayor');assert.equal(a.scope.frame(),a.frame);
+});
+
+test('通讯员 · 抵达走原场景门，未到取景、交稿环节不能借导航打开相机与推推卡',()=>{
+  const file='canvas/reporters/index.html?v=video-251#book';
+  for(const [room,next,id] of [['4','mayor','townHall'],['7','pandaGod','treeHouse'],['6','qiDada','volcano'],
+    ['1','stationMaster','stationMaster'],['5','kela','kela'],['treeHouse','pandaGod','pandaGod']]){
+    const {e,send,scope,frame}=sagaRoute(file,room,'reporters');
+    let n=0;e.node('#'+id).click=()=>{n++;};e.node('#'+id).hidden=false;
+    send(next,{server:2});send(next,{account:'x'});send(next,{}, {origin:'https://example.com'});
+    send('camera');send('draft');send('constructor');
+    assert.equal(n,0);assert.equal(scope.frame(),frame);send(next);assert.equal(n,1);
+    assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  }
+  const fake=sagaRoute(file+'no','1','reporters');fake.send('shop');assert.equal(fake.scope.frame(),fake.frame);
+});
+
+test('通讯员 · 先接收新房间位置再走向门，玩家改道、重连或打开别的界面不被带走',async()=>{
+  for(const way of ['keep','click','key','repeat','frame','different']){
+    const {e,send}=sagaRoute('canvas/reporters/index.html?v=video-251#album','volcano','reporters');
+    const net=e.ctx.BoxOnline;let finish,hits=0;
+    net.sceneEpoch=71;net.ensureSceneProfile=()=>new Promise(resolve=>{finish=resolve;});
+    const door=e.node('#townHall');door.hidden=false;door.click=()=>{hits++;};
+    send('mayor');assert.equal(e.ctx.BoxScenes.current,'4');assert.equal(hits,0);
+    net.room.scene='4';
+    if(way==='click'||way==='key')e.ctx.dispatchEvent(new e.ctx.CustomEvent(way==='click'?'pointerdown':'keydown',{key:'Escape'}));
+    if(way==='repeat')net.sceneEpoch++;
+    if(way==='frame')e.ctx.BoxGame.openFrame('other.html','别的窗口');
+    if(way==='different')e.ctx.BoxScenes.load('5');
+    finish();await flush();assert.equal(hits,Number(way==='keep'),way);
+  }
 });

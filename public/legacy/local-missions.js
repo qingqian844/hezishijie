@@ -452,12 +452,18 @@
   // an in-progress chapter of the citizen book.
   let taleKey='mariana';
   function renderTales(){
-    const pos=liveProfile().marianaAlert||0;
+    const pos=liveProfile().marianaAlert||0,press=liveProfile().pressTrail||0;
+    const people=['烦不怕站长','Panda 神','克拉妈妈','七大大'];
+    const lead=pos!==3?'先完成马里亚纳告急':!press?'向市长报名':press===10?'已交稿 · 看采访相册':
+      press===9?'带四张照片回议事厅':(press%2?'采访':'留影 · ')+people[Math.floor((press-1)/2)];
     const rows=[
       ['mariana','马里亚纳告急','openMariana','UI/item/12124.svg',
         '土鱼沟冒出了滚烫的岩浆！烦不怕站长听说作作有件急事，正在找人帮忙。能替他把告急照片送到议事厅吗？',
         ['去中央车站找烦不怕','戴鲨鱼帽，找作作身旁的照片','把照片交给巴拉布市长','已完成'][pos],
         '100 盒币 · 1 荣誉 · 5 个照相机'],
+      ['reporters','盒子通讯员','openReporters','UI/item/magic-camera.svg',
+        '带着照相机，把土鱼沟的消息捎给四位老朋友。每到一站，先聊一聊，再拍一张旅行照。',lead,
+        '四站采访相册 · 可选发推推卡'],
       ['water','水龙神的传人','openWaterMirror','world-atlas/assets/characters/zuozuo.png',
         '跟着海底的线索去拜访小马枪枪、作作和 Panda 神，再试试解开石块上的谜题。','打开调查笔记','解开谜题，阅读结局'],
       ['bless','新年好之送祝福','openBlessings','map/npc/yambean.png',
@@ -602,7 +608,7 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
-    if(root.BoxGame?.openMariana){
+    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();
