@@ -215,3 +215,10 @@ test('城东寻宝 · 车库退出、过期场次、钱包上限和维护暂停�
  db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',1000000000) WHERE account=?").run(a.account);
  assert.throws(()=>open(),{code:'DREAM_MAP_FULL'});assert.ok(read().map.found);
 });
+
+test('羊皮卷 · 去道场只带路，不能发起对战或提交掉落',async t=>{
+ const {a,get}=fixture(t),ui=counter('dream-map','4','',{},a.profile());
+ await ui.reply(get());ui.btn('去道场挑战').click();
+ assert.equal(ui.requests.length,1);assert.equal(ui.messages[0].rule,'dreamMap');
+ assert.equal(ui.messages[0].destination,'endurance');assert.equal(ui.messages[0].target.account,a.account);
+});

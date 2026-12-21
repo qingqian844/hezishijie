@@ -52,10 +52,10 @@ export function createDreamMap({db,now,transaction,requireProfile,persist,getLiv
        state.beanStep>choices.length||state.keys>1)fail('LIMIT','羊皮卷上的记录已满。');
     put.run(account,JSON.stringify(state));
   }
-  // Internal settlement hook. It shares the transaction with the race result.
+  // Internal settlement hook. It shares the transaction with the race or duel result.
   // A miss is persisted too. Refreshing cannot reroll a finished event.
   function dropMapPiece(account,source,sourceId,time){
-    if(!db.isTransaction||source!=='race'||!sourceId)throw Error('Invalid map settlement');
+    if(!db.isTransaction||!['race','duel'].includes(source)||!sourceId)throw Error('Invalid map settlement');
     const old=findDrop.get(account,source,sourceId);
     if(old)return JSON.parse(old.detail);
     const s=read(account),attempt=++s.attempts,amount=attempt%4===0?0:1;

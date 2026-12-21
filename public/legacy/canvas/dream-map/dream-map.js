@@ -44,7 +44,7 @@
     if(was('bean'))page=d.beanStep===3?'map':'quest';
     if(page==='quest'&&d.beanStep===3)page='map';
     $('title').textContent=page==='quest'?'米诺与迷糊豆':'梦境寻宝';
-    $('rules').textContent='本地规则 · 每四场挑战赛前三场各得一张碎片，宝箱按铜、银、金轮换。';
+    $('rules').textContent='本地规则 · 赛车和好友挑战一起累计，每四场前三场各得一张，宝箱按铜、银、金轮换。';
     const back=()=>button(nav,'回到羊皮卷',jump('map'),'quiet');
     if(page==='quest'){
       const [title,copy,clue,choices]=chapters[d.beanStep];
@@ -61,7 +61,8 @@
     }else if(page==='rules'){
       const paper=el('div',null,'story rules');
       paper.append(el('h2','菠菜的羊皮卷'),el('p','梦里的白胡子爷爷送给菠菜一张羊皮卷。帮他把散落的五张碎片找回来吧！'),
-        el('p','在自己车库完成小车挑战赛。每四场的前三场各得一张，第四场轮空。'),
+        el('p','完成自己车库的小车挑战赛，或在道场和同站好友用昆塔装备实战。'),
+        el('p','双方都出招并完成对战，胜负都算。每四场的前三场各得一张，第四场轮空。'),
         el('p','到城东合图，点图上 GO 找到宝箱。铜箱有 30 盒币，银箱有 60 盒币。'),
         el('p','金箱有 120 盒币，开箱要一把金钥匙。解开「迷糊豆」送一把。'),
         el('p','另合一张图要用五张新碎片，没开的旧箱子也会一起换掉。'));
@@ -93,12 +94,13 @@
       art.append(el('span',won?'盒币 +'+r.coins:found?'箱内有 '+prizes[map.tier]+' 盒币':map?'点 GO 寻宝':'下张图 · '+names[d.next],'trail-label'));
       list.append(art,log);
       let tip=found?'点开箱领取宝物。换图会放弃这只宝箱。':map?'地图拼好啦！跟着红色虚线去找宝箱。':
-        d.pieces>=5?'碎片够了，现在就能合图！':'还差 '+(5-d.pieces)+' 张碎片，去车库完成小车挑战赛吧！';
+        d.pieces>=5?'碎片够了，现在就能合图！':'还差 '+(5-d.pieces)+' 张碎片，去车库比赛或和同站好友挑战吧！';
       if(found&&map.tier==='gold'&&!d.keys)tip=d.beanStep<3?'先帮米诺解开迷糊豆的秘密，拿一把金钥匙。':'金钥匙已用完，可以用 5 张碎片另合一张图。';
       if(was('bean')&&r.key)tip='米诺醒来啦！金钥匙 +1，已收进羊皮卷。';
       if(was('open'))tip=(replayed?'原收据 · ':'')+names[r.tier]+'　盒币 +'+r.coins+'　'+r.before+' → '+r.after;
       note(tip);
       button(nav,'去小车挑战赛',()=>go('race','dreamMap',true));
+      button(nav,'去道场挑战',()=>go('endurance','dreamMap',true));
       if(d.beanStep<3)button(nav,d.beanStep?'继续迷糊豆':'迷糊豆任务',jump('quest'));
       button(nav,'寻宝说明',jump('rules'),'quiet');
       button(nav,'刷新',refresh,'quiet');

@@ -248,3 +248,29 @@ test('耐力王 · 凭本人胜场收据显示快乐之心，保留运气榜，�
     e.api.close();assert.equal(e.get('.yd-hearts'),null);
   }
 });
+
+test('梦境寻宝 · 从自己实战的结算页回城，只读本场掉落，断开后的按钮失效',async()=>{
+ for(const mode of ['loss','none','other','missing','changed','old','owner']){
+  const e=setup(),messages=[];
+  e.context.location={origin:'http://localhost:17272',search:'?view=duels&combatMode=kunta&target=7654321'};
+  e.parent.postMessage=(data,origin)=>messages.push([clone(data),origin]);
+  e.api.init({embedded:true});
+  const d=completedKO('7654321',{rulesVersion:2,combatMode:'kunta',missionEligible:true,fortune:{points:1}});
+  d.receipt={id:'yinwei-duel:'+d.id+':'+(mode==='owner'?'7654321':'1234567'),outcome:'lost',completedAt:100000};
+  d.mapDrop={source:'duel',sourceId:mode==='other'?'foreign':d.id,attempt:mode==='none'?4:1,
+   amount:mode==='changed'?500:mode==='none'?0:1,pieces:3,time:mode==='old'?100:100000};
+  if(mode==='missing')delete d.mapDrop;
+  await e.load(packet(active()));await update(e,packet(null,{revision:2,history:[d]}));
+  const go=e.button('去城东寻宝');
+  if(mode==='loss'||mode==='none'){
+   assert.match(e.get('.yd-map-count').textContent,mode==='loss'?/碎片 \+1/:/未掉落/);
+   if(mode==='loss'){
+    go.click();go.click();assert.deepEqual(messages,[[{type:'box-world:journey-go',rule:'dreamMap',
+      destination:'parchment',target:{account:'1234567',server:1,scene:'meditationRoom'}},e.context.location.origin]]);
+   }
+   e.api.close();go.click();assert.equal(messages.length,mode==='loss'?1:0);
+  }else{
+   assert.ok(!go);assert.equal(e.get('.yd-map-count'),null);e.api.close();
+  }
+ }
+});

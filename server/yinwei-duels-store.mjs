@@ -27,7 +27,7 @@ function inputValue(value){
  */
 export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
  getPresence,areFriends,isAccountAllowed,onFriendChallenge,now=Date.now,uuid=randomUUID,
- getKuntaCombatSnapshot,onKuntaDuelCompleted,onEndurance,isKuntaBusy=()=>false,isMissionBusy=()=>false}={}){
+ getKuntaCombatSnapshot,onKuntaDuelCompleted,onEndurance,dropMapPiece,isKuntaBusy=()=>false,isMissionBusy=()=>false}={}){
  if(!db||![one,run,transaction,requireProfile,getPresence,areFriends,isAccountAllowed,onFriendChallenge].every(fn=>typeof fn==='function'))throw new TypeError('Duels require SQLite, profiles and trusted presence, friends, access and completion callbacks');
  if([getPresence,areFriends,isAccountAllowed,onFriendChallenge].some(fn=>fn.constructor.name==='AsyncFunction'))throw new TypeError('Duel callbacks must be synchronous');
  db.exec(`CREATE TABLE IF NOT EXISTS yinwei_duels(
@@ -75,6 +75,11 @@ export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
         acceptedAt:row.data.startsAt-R.countdownMs,completedAt:time,settledAt});
        if(sports?.then)throw new TypeError('Endurance hook must be synchronous');
        if(sports)(row.data.sports??={})[account]=sports;
+       if(dropMapPiece){
+        const piece=dropMapPiece(account,'duel',row.id,time);
+        if(piece?.then)throw new TypeError('Duel map hook must be synchronous');
+        (row.data.mapDrops??={})[account]=piece;
+       }
       }
       const result=onKuntaDuelCompleted?.(account,level,rival,event);
       if(result?.then)throw new TypeError('Kunta completion hook must be synchronous');
@@ -188,6 +193,7 @@ export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
    challenger:{account:row.challenger,name:actor(row.challenger).name},recipient:{account:row.recipient,name:actor(row.recipient).name},
    server:row.server,scene:row.scene,arena:data.arena,createdAt:row.created_at,expiresAt:data.expiresAt,startsAt:data.startsAt,endedAt:data.endedAt,endReason:data.endReason,winner:data.winner,missionEligible:data.missionEligible===true,
    ...(data.rulesVersion===2?{combatMode:'kunta',rulesVersion:2}:{}),
+   ...(data.mapDrops?.[account]?{mapDrop:clone(data.mapDrops[account])}:{}),
    ...(data.sports?.[account]?{sports:clone(data.sports[account])}:{}),
    ...(data.fortune?.[account]?{fortune:clone(data.fortune[account])}:{}),
     fighters:(data.fighters||[]).map(f=>({account:f.account,name:f.name,avatar:clone(f.avatar),x:f.x,y:f.y,velocityY:f.vy,onGround:f.onGround,facing:f.facing,hp:f.hp,maxHp:data.rulesVersion===2?f.combat.maxHp:R.maxHp,...(data.rulesVersion===2?{level:f.combat.level,combat:clone(f.combat),equipment:clone(f.combat.equipment),slots:combatSlots(f.combat),attribute:'普通'}:{}),attackReadyAt:f.attackReadyAt,skillReadyAt:{...f.skillReadyAt},lastInputSequence:f.account===account?f.sequence:undefined})),

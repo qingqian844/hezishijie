@@ -213,7 +213,7 @@
     if(duel?.status==='pending'){
       const challenger=duel.challenger.account===actor,other=challenger?duel.recipient:duel.challenger;copy.textContent=challenger?'已向'+other.name+'（'+other.account+'）发出挑战，等待回应。':other.name+'（'+other.account+'）邀请你进行隐卫挑战。';
       const preview=(state.opponents||[]).find(friend=>friend.account===other.account);renderPreparation({...other,...preview},duel.combatMode==='kunta'?'kunta':'standard');
-      panel.append(node('p','yd-expiry',''),node('p','yd-local-note',(duel.combatMode==='kunta'?'使用双方当前昆塔装备，接受后本场属性固定。':'标准道场采用相同的基础属性。')+'本次不收费、不发经验或物品。'));const actions=node('div','panel-ft');if(challenger)actions.append(button('btn btn-grey','撤回挑战邀请',()=>action('cancel',duel.id),'撤回'));else actions.append(button('btn btn-grey','拒绝好友挑战',()=>action('reject',duel.id),'拒绝'));panel.append(actions);
+      panel.append(node('p','yd-expiry',''),node('p','yd-local-note',duel.combatMode==='kunta'?'接受后昆塔属性固定。双方出招并完赛，有机会得藏宝图碎片。':'标准道场采用相同的基础属性。本次不收费、不发经验或物品。'));const actions=node('div','panel-ft');if(challenger)actions.append(button('btn btn-grey','撤回挑战邀请',()=>action('cancel',duel.id),'撤回'));else actions.append(button('btn btn-grey','拒绝好友挑战',()=>action('reject',duel.id),'拒绝'));panel.append(actions);
     }else{
       const selected=selectedFriend();if(selected&&ownerView==='prepare'&&scopeValid()){copy.remove();renderPreparation(selected,combatMode);const back=button('btn btn-grey yd-preparation-back','返回院主道场',()=>{if(!back.isConnected||!opened||controlBusy||liveStatuses.has(duel?.status))return;ownerView='owner';renderPanel();panel?.querySelector('.yd-owner-fight')?.focus();},'返回院主');panel.append(back);const message=notice||(duel?terminalText(duel):'');if(message)panel.append(node('p','yd-notice',message));Array.from(panel.querySelectorAll('button:not(:disabled)')).find(value=>value.getAttribute('aria-label')===focus)?.focus();return;}
       copy.textContent=duel?terminalText(duel):scopeValid()?'选择已接受、同服道场在线的好友。':'请先与好友进入同一服务器的隐卫道场。';const mode=node('select','yd-mode');mode.setAttribute('aria-label','好友对战模式');for(const [value,text] of [['standard','标准道场'],['kunta','当前昆塔装备']]){const option=node('option','',text);option.value=value;mode.append(option);}mode.value=combatMode;mode.disabled=controlBusy;mode.addEventListener('change',()=>{if(!mode.isConnected||!opened||controlBusy||failed)return;combatMode=mode.value==='kunta'?'kunta':'standard';renderPanel();});panel.append(mode);const list=node('div','yd-friends');
@@ -306,6 +306,25 @@
     if(score.amount!==(gap>0?Math.max(1,10-gap):10*score.streak))return '';
     return '快乐之心 +'+score.amount+'　'+(gap>0?'本场不加连胜':'连胜 '+score.streak)+'　累计 '+score.total+' 分';
   }
+  function addMapDrop(rewards){
+    const drop=duel.mapDrop;
+    if(!drop||duel.status!=='completed'||!duel.missionEligible||duel.combatMode!=='kunta'||duel.rulesVersion!==2||
+       duel.receipt?.id!=='yinwei-duel:'+duel.id+':'+actor||drop.source!=='duel'||drop.sourceId!==duel.id||
+       drop.time!==duel.receipt.completedAt||!Number.isSafeInteger(drop.time)||!Number.isSafeInteger(drop.attempt)||drop.attempt<1||
+       drop.amount!==(drop.attempt%4===0?0:1)||!Number.isSafeInteger(drop.pieces)||drop.pieces<drop.amount)return;
+    const copy=(drop.amount?'藏宝图碎片 +1':'本场未掉落碎片')+'　结算时共 '+drop.pieces+' 张';
+    rewards.append(node('strong','yd-map-count',copy));
+    if(!config.embedded||typeof config.eventTarget?.postMessage!=='function'||
+       !/^\?view=duels&combatMode=kunta(?:&target=[1-9]\d{0,8})?$/.test(root.location?.search))return;
+    const id=duel.id;
+    const go=button('yd-map-go','去城东寻宝',()=>{
+      if(!go.isConnected||go.disabled||!resultShown||!opened||id!==battleId||id!==duel?.id||!scopeValid())return;
+      go.disabled=true;
+      config.eventTarget.postMessage({type:'box-world:journey-go',rule:'dreamMap',destination:'parchment',
+        target:{account:actor,server,scene:'meditationRoom'}},root.location.origin);
+    });
+    rewards.append(go);
+  }
   function showResult(){
     if(resultShown)return;resultShown=true;stopLoop();renderBattle();const own=mine(duel),other=duel.fighters.find(fighter=>fighter.account!==actor),result=$('result-mask'),rewards=$('result-rewards');
     for(const id of ['result-title','rs-me-name','rs-en-name','rs-me-hp','rs-en-hp']){const value=$(id);savedUI.push({value,text:value.textContent});}
@@ -319,6 +338,7 @@
       fortune.points?'隐卫运气榜 · 运气点 +'+fortune.points+'　扭蛋币 +1':fortune.reason==='repeat'?'今日与这位好友已计过运气点':'今日运气点计分场次已满'));
     const hearts=outcome==='victory'&&enduranceText(own,other);
     if(hearts)rewards.append(node('strong','yd-hearts',hearts));
+    addMapDrop(rewards);
     document.querySelector('.episode2-result-note').textContent=duel.receipt?'挑战记录已保存':'本次挑战未计入任务';syncResultArt();result.classList.remove('hidden');
     listen(document,'keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation?.();close();}},true,resultListeners);listen($('result-ok'),'click',event=>{event.preventDefault();event.stopImmediatePropagation?.();if(duel?.status==='completed')returnToOwner();else close();},true,resultListeners);listen($('battle-close'),'click',event=>{event.preventDefault();event.stopImmediatePropagation?.();close();},true,resultListeners);
   }

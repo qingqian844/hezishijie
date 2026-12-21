@@ -516,7 +516,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   }});
   kunta=kuntaModule;
   const yinweiDuels=createYinweiDuelsStore({db,one,run,transaction,now,requireProfile,getPresence,
-    onEndurance:season.happy.endurance,onKuntaDuelCompleted:sagaDuel,getKuntaCombatSnapshot:kunta.getKuntaCombatSnapshot,isKuntaBusy:account=>kunta.isKuntaBusy(account)||worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account),
+    dropMapPiece,onEndurance:season.happy.endurance,onKuntaDuelCompleted:sagaDuel,getKuntaCombatSnapshot:kunta.getKuntaCombatSnapshot,isKuntaBusy:account=>kunta.isKuntaBusy(account)||worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account),
     isMissionBusy:yinweiMissions.isYinweiMissionBusy,
     isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),
     areFriends:(a,b)=>{const [low,high]=[a,b].sort();return a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);},

@@ -840,7 +840,11 @@
       const actor=journeyActor(target,rule==='sports'),from=$('#game2 iframe')?.getAttribute('src');
       if(!actor)return;
       if(rule==='dreamMap'){
-        if(from!==dreamMapUrl||scene!=='4'||v!=='race')return;
+        if(v==='parchment'){
+          if(scene!=='meditationRoom'||!/^canvas\/yinwei\/index\.html\?view=duels&combatMode=kunta(?:&target=[1-9]\d{0,8})?$/.test(from))return;
+          closeFrame();stop();return topTrip('4',openDreamMap);
+        }
+        if(from!==dreamMapUrl||scene!=='4'||!['race','endurance'].includes(v))return;
       }else if(![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#spiritRoom',sportsUrl+'#garden',sportsUrl+'#diamonds',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes(from))return;
       if(v==='sportsStarter'){
         closeFrame();stop();return window.BoxCompanions?.openSpirits();
@@ -2340,7 +2344,7 @@
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
   const treasureUrl='canvas/treasure/index.html?v=video-323';
-  const dreamMapUrl='canvas/dream-map/index.html?v=video-325';
+  const dreamMapUrl='canvas/dream-map/index.html?v=video-326';
   function openDreamMap(){stop();return openYinweiFrame(dreamMapUrl,'梦境寻宝','4');}
   function visitDreamMap(){
     const p=npcSyncIdentity();

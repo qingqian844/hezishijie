@@ -135,3 +135,78 @@ test('耐力王 · 周末分榜显示当前连胜，进入好友名单前不代�
   ui.btn('去道场挑战好友').click();
   assert.equal(ui.messages.at(-1).destination,'endurance');assert.equal(ui.requests.length,1);
 });
+
+test('城东寻宝 · 双方实战才累计。输赢和平局都可得碎片，和自己的赛车场次合算，原对手看不到对方记录',t=>{
+ const {a,b,actors,db,store,read,play,history,start,send,me,tick,now}=setup(t);
+ // Only the challenger drives three races. The other participant did not join
+ // the Olympics and is on attempt one, independent of the opponent's roll.
+ a.visit('garage');actors.get(a.account).owner=a.account;
+ const garage=body=>store.garageAction(a.account,body,a.context);
+ const car=garage({action:'claimStarter'}).garage.cars[0].instanceId;
+ let previousRaceId=null;
+ for(let i=1;i<=3;i++){
+  const r=garage({action:'startChallenge',opponent:'fanbupa',previousRaceId,instanceId:car}).race;
+  tick(r.readyAt-now());previousRaceId=r.raceId;
+  const settled=garage({action:'finishRace',raceId:previousRaceId}).race;
+  assert.equal(settled.mapDrop.pieces,i);assert.ok(settled.sports);
+ }
+ a.visit('meditationRoom');
+ const fight=start(),victory=play(a,fight),loss=history(b,fight.duelId);
+ assert.equal(victory.sports.amount,10);assert.equal(loss.sports,undefined);
+ assert.equal(victory.mapDrop.sourceId,fight.duelId);
+ assert.equal(victory.mapDrop.source,'duel');assert.equal(victory.mapDrop.attempt,4);
+ assert.equal(victory.mapDrop.time,victory.receipt.completedAt);assert.equal(victory.mapDrop.amount,0);
+ assert.equal(victory.mapDrop.pieces,3);assert.equal(loss.mapDrop.amount,1);
+ assert.equal(loss.mapDrop.pieces,1);assert.equal(loss.mapDrop.attempt,1);
+ assert.equal(loss.mapDrops,undefined);assert.equal(victory.mapDrops,undefined);
+ assert.equal(send(b,fight.body).replayed,true);
+ assert.deepEqual(history(b,fight.duelId).mapDrop,loss.mapDrop);
+ tick(61000);const tie=play(null);
+ assert.equal(tie.mapDrop.amount,1);assert.equal(tie.mapDrop.pieces,4);
+ tick(61000);const win=play(b);assert.equal(win.mapDrop.pieces,3);
+ assert.equal(me(a).points,10);assert.equal(me(b).points,0);assert.equal(read(b).team,null);
+ assert.equal(db.prepare('SELECT count(*) n FROM dream_map_drops').get().n,9);
+ for(const [p,expected] of [[a,5],[b,3]]){
+  p.visit('4');
+  const map=store.getDreamMap(p.account,p.context).dreamMap;
+  assert.equal(map.pieces,expected);assert.equal(map.lastDrop.sourceId,win.id);
+ }
+ const before=a.profile().coins;
+ const act=(action,fields)=>{
+   const {ticket}=store.getDreamMap(a.account,a.context).dreamMap;
+   return store.dreamMapAction(a.account,{action,ticket,requestId:randomUUID(),...fields},a.context);
+ };
+ const {mapId}=act('sew',{replace:null}).receipt;
+ act('seek',{mapId});act('open',{mapId,method:'free'});
+ assert.equal(a.profile().coins,before+30);assert.equal(store.getDreamMap(b.account,b.context).dreamMap.pieces,3);
+});
+
+test('城东寻宝 · 练习、单人空等、退局、切站、断线和好友撤销没有碎片，不占掉落次数',t=>{
+ const {a,b,db,tick,send,start,play,history,actors}=setup(t);
+ assert.equal(play(a,start(true)).mapDrop,undefined);
+ tick(61000);assert.equal(play(b,start(),true).mapDrop,undefined);
+ tick(61000);assert.equal(play(b,start(),'neutral').mapDrop,undefined);
+ tick(61000);const leave=start();send(b,{action:'leave',duelId:leave.duelId});
+ assert.equal(history(a,leave.duelId).mapDrop,undefined);
+ tick(61000);const away=start();b.visit('meditationRoom',2);
+ assert.equal(history(a,away.duelId).status,'cancelled');b.visit('meditationRoom');
+ tick(61000);const off=start(),old=actors.get(a.account);actors.delete(a.account);
+ assert.equal(history(b,off.duelId).status,'disconnected');actors.set(a.account,old);
+ tick(61000);const changed=start();db.exec('DELETE FROM friendships');
+ assert.equal(history(b,changed.duelId).status,'cancelled');
+ assert.equal(db.prepare('SELECT count(*) AS n FROM dream_map_drops').get().n,0);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM dream_maps').get().n,0);
+});
+
+test('城东寻宝 · 第二位玩家碎片落盘失败时撤回双方战果、运气、连胜和碎片，恢复后只结算一次',t=>{
+ const {a,b,db,me,history,start,play}=setup(t),match=start();
+ const tables=['dream_map_drops','dream_maps','sports_hearts','yinwei_duel_completions','kunta_state'];
+ const inspect=()=>tables.map(name=>db.prepare('SELECT * FROM '+name+' ORDER BY rowid').all());
+ const before=inspect();
+ db.exec("CREATE TRIGGER no_map AFTER INSERT ON dream_map_drops WHEN (SELECT count(*) FROM dream_map_drops)=2 BEGIN SELECT RAISE(ABORT,'second failed'); END");
+ assert.throws(()=>play(a,match),/second failed/);assert.deepEqual(inspect(),before);
+ db.exec('DROP TRIGGER no_map');
+ for(const p of [b,a,b,a])assert.equal(history(p,match.duelId).mapDrop.pieces,1);
+ assert.equal(me(a).points,10);assert.equal(me(a).plays,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM dream_map_drops').get().n,2);
+});

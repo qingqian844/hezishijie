@@ -1562,7 +1562,7 @@ test('梦想爆爆 · 分榜导航到自家院子，拒绝代扎与来自旧页�
 });
 
 test('城东羊皮卷只能到本人车库，不接受错站、旧页面、代开箱或来自分榜的其他指令',async()=>{
- const url='canvas/dream-map/index.html?v=video-325';
+ const url='canvas/dream-map/index.html?v=video-326';
  for(const [source,here,ok] of [[url,'4',true],[url+'-old','4',false],[url,'1',false]]){
   const {e,scope,frame,send}=sagaRoute(source,here,'dreamMap'),w=e.ctx;
   let ready,opened=0;
@@ -1578,5 +1578,25 @@ test('城东羊皮卷只能到本人车库，不接受错站、旧页面、代�
    assert.equal(opened,1);
   }else{assert.equal(scope.frame(),frame);assert.equal(ready,undefined);}
   assert.equal(e.requests.length,0);
+ }
+});
+
+test('梦境寻宝 · 城东与昆塔好友对战双向导航，拒绝旧窗口、跨服、异地和错误的对战模式',async()=>{
+ const map='canvas/dream-map/index.html?v=video-326',dojo='canvas/yinwei/index.html?view=duels&combatMode=kunta';
+ for(const [src,room,to,destination,valid] of [
+  [map,'4','meditationRoom','endurance',true],[dojo,'meditationRoom','4','parchment',true],
+  [dojo+'&target=7654321','meditationRoom','4','parchment',true],
+  [dojo+'&target=abc','meditationRoom','4','parchment',false],
+  [dojo,'1','4','parchment',false],[map,'4','4','parchment',false],
+  [dojo.replace('kunta','standard'),'meditationRoom','4','parchment',false]]){
+   const {e,frame,scope,send}=sagaRoute(src,room,'dreamMap'),w=e.ctx;
+   w.BoxScenes.scenes[to]={};
+   send(destination,{server:2});send(destination,{},{source:{}});send('invite');
+   assert.equal(scope.frame(),frame);send(destination);
+   if(!valid){assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);continue;}
+   assert.equal(w.BoxScenes.current,to);w.BoxOnline.room.scene=to;scope.signal();
+   assert.deepEqual(e.requests.map(q=>q.path),['/api/session']);
+   e.requests[0].resolve({profile:{...scope.saved(),scene:to}});await flush();
+   assert.equal(scope.frame()?.src,to==='4'?map:dojo);
  }
 });

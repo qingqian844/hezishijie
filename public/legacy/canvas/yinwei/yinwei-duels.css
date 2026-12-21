@@ -236,3 +236,7 @@ html:has(.yd-source-preparation:not(.hidden)),body:has(.yd-source-preparation:no
 .yd-preparation-panel:not(.yd-board-ready)>.yd-preparation-back{display:block;margin:8px auto}
 
 #result-mask.yd-result .yd-hearts{display:block;color:#a8274c;font:bold 15px/23px "Microsoft YaHei",sans-serif}
+#result-mask.yd-result .yd-map-count{display:block;color:#064b55;font:bold 16px/24px "Microsoft YaHei",sans-serif}
+#result-mask.yd-result .yd-map-go{margin-top:8px;cursor:pointer;color:#71380d;background:linear-gradient(#fff8cb,#ffca61);
+ border:2px solid #92511d;border-radius:18px;box-shadow:0 2px #683107;padding:4px 16px;font:bold 15px/22px "Microsoft YaHei",sans-serif}
+#result-mask.yd-result .yd-map-go:focus-visible{outline:3px solid white}

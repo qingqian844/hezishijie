@@ -379,6 +379,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 在城东实时公共房间调用 `GET /api/dream-map`，返回本人的 `dreamMap`。字段 `pieces,attempts,crafted,beanStep,keys,map,lastOpen,lastDrop` 对应剩余碎片、累计场次、合图次数、剧情进度、金钥匙、当前地图、上次开箱和上次掉落。票据绑定本人会话、站台、场景和记录版本。
 - `POST /api/dream-map/action` 传 `ticket,requestId,action`。剧情用 `bean(step,choice)`，答对最后一步送一把金钥匙。合图 `sew(replace)` 要求明确传入旧图编号或 null，扣 5 张碎片。寻路 `seek(mapId)` 后可用 `open(mapId,method)` 开箱，铜银用 free，金用 key。所有写入都在事务中保存当前状态和原始收据。重试给原收据和当前进度，改动同一请求的参数或误用旧图拒绝执行。
 - 碎片来源只接受服务端的实际完赛记录。小车挑战赛的 `finishRace` 核对本人车库、赛道和完赛时间，用 raceId 关联 `race.mapDrop`。普通比赛、教学、拉力赛没有碎片。访客看不到房主掉落。独立于原有经验、能量、每日赛车奖励和活力丝带。
+- 好友昆塔实战在 `yinwei_duel_completions` 两人都满足条件时，按每人及 duelId 结算，`duel.mapDrop` 只投影当前玩家的结果。它与赛车共用 `dream_map_drops` 的个人次序。账号、场次、服务器结束时间与战斗收据对应，同一来源只记一次，未命中也保留记录。
 
 ### 小车挑战赛
 
