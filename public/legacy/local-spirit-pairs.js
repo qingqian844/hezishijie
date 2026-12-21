@@ -44,8 +44,9 @@
   function portrait(f){
     const img=create('img','spair-portrait');
     img.alt=f.name;img.draggable=false;
-    if(f.id==='dropBaby')img.classList.add('spair-water');
-    img.src=f.id==='numbMonkey'&&f.evolutionStage===1?'UI/companions/episode1/cool-monkey.svg':images[f.id];
+    const art=root.BoxCompanions?.formArt?.(f);
+    if(!art&&f.id==='dropBaby')img.classList.add('spair-water');
+    img.src=art||images[f.id];
     return img;
   }
   function meter(el,f,key,max,title){

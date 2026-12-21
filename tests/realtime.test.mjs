@@ -301,3 +301,29 @@ test('轮值板的真实房间：接班、问路、指到正确路牌与换图�
   await a.join('coffee2');await b.wait('duty',p=>p.duty?.open,{from});
   assert.equal(v.log.some(m=>m.type==='duty'),false);
 });
+
+test('only the exact followed pet contributes its evolved look, not its id, stats or other pets',async t=>{
+  const f=await fixture(t),p=f.profiles.get('1001');
+  const base={id:'numbMonkey',location:'bag',instanceId:'ordinary',evolution:0};
+  const changed={...base,instanceId:'evolved',evolution:1,xp:700,trait:'private'};
+  Object.assign(p,{spirit:'numbMonkey',spiritInstance:base.instanceId,inventory:{spirits:[changed,base]}});
+  const a=await f.connect(),b=await f.connect('sid=b');
+  await a.join();
+  const entry=(await b.join()).players[0];
+  assert.equal(entry.spirit,'numbMonkey');assert.equal(entry.spiritStage,undefined);
+  async function update(expected){
+    const from=b.log.length;
+    f.realtime.updateProfile(p);
+    const row=(await b.wait('profile',msg=>msg.player.account===p.account,{from})).player;
+    assert.equal(row.spiritStage,expected);
+    for(const key of ['spiritInstance','evolution','inventory','xp','nameOfPet','trait'])assert.ok(!Object.hasOwn(row,key));
+    assert.doesNotMatch(JSON.stringify(row),/ordinary|evolved|private/);
+  }
+  p.spiritInstance=changed.instanceId;await update(1);
+  assert.equal((await b.join()).players[0].spiritStage,1);
+  changed.location='storage';await update(undefined);
+  changed.location='bag';changed.evolution='1';await update(undefined);
+  changed.evolution=1;p.inventory.spirits.push({...changed});await update(undefined);
+  p.inventory.spirits.pop();delete p.spiritInstance;await update(undefined);
+  p.spirit=null;await update(undefined);
+});

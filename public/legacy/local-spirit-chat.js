@@ -24,15 +24,18 @@
     const row=rows.find(value=>value&&value.instanceId===instanceId&&Object.hasOwn(SPECIES,value.id));
     return row?{account:profile.account,row,name:typeof row.name==='string'&&row.name.trim()?row.name.trim().slice(0,120):SPECIES[row.id]}:null;
   }
+  function paintPortrait(portrait,row){
+    const art=root.BoxCompanions?.formArt?.(row)||'map/spirit/'+row.id+'.png';
+    if(portrait.dataset.art===art)return;
+    portrait.dataset.species=row.id;portrait.dataset.art=art;portrait.src=art;
+  }
   function current(token=version){
     if(token!==version||!session||!layer)return null;
     const value=owned(session.instanceId,session.account);
     if(!value){close({restoreFocus:false});return null;}
     const portrait=panel?.querySelector('.spirit-chat-portrait');
     if(portrait){
-      if(portrait.dataset.species!==value.row.id){
-        portrait.dataset.species=value.row.id;portrait.src='map/spirit/'+value.row.id+'.png';
-      }
+      paintPortrait(portrait,value.row);
       portrait.alt=value.name;panel.setAttribute('aria-label','和'+value.name+'聊天');
     }
     return value;
@@ -107,7 +110,7 @@
     layer=make('div','box-spirit-chat-layer');layer.id='spiritChatLayer';
     panel=make('section','spirit-chat-panel');panel.tabIndex=-1;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','和'+value.name+'聊天');
     const artwork=decorate(panel);
-    const portrait=make('img','spirit-chat-portrait');portrait.dataset.species=value.row.id;portrait.src='map/spirit/'+value.row.id+'.png';portrait.alt=value.name;portrait.draggable=false;
+    const portrait=make('img','spirit-chat-portrait');paintPortrait(portrait,value.row);portrait.alt=value.name;portrait.draggable=false;
     const exit=control('spirit-chat-close','关闭精灵聊天',()=>{if(current(token))close();});exit.textContent='×';
     log=make('div','spirit-chat-log');log.setAttribute('role','log');log.setAttribute('aria-live','polite');log.setAttribute('aria-label','本次问答记录');log.tabIndex=0;
     const quick=quickButton=control('spirit-chat-quick','快捷语言',()=>{

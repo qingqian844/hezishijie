@@ -101,3 +101,15 @@ test('bag spirits do not leave a second model on a plinth and identical species 
   button.click();assert.equal(e.events.filter(event=>event.type==='box:spiritinspect').length,1);
   e.slots()[1].click();assert.equal(e.events.filter(event=>event.type==='box:spiritinspect')[1].detail.instanceId,'a');
 });
+
+test('小屋同一站台成长刷新，旧个体和其他同种精灵不串图',()=>{
+  const pet={id:'numbMonkey',instanceId:'1',location:'storage',level:5,evolution:0};
+  const e=setup({account:'1012121',inventory:{spirits:[pet]}});
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/local-companions.js'),'utf8'),e.context);
+  const art=i=>e.slots()[i].querySelector('.scene-spirit-image').src;
+  assert.match(art(0),/numbMonkey\.png$/);
+  e.adopt({...e.profile,inventory:{spirits:[{...pet,evolution:1}]}});
+  assert.match(art(0),/cool-monkey\.svg$/);
+  e.adopt({...e.profile,inventory:{spirits:[{...pet,evolution:1},{...pet,instanceId:'2'}]}});
+  assert.match(art(1),/numbMonkey\.png$/);
+});

@@ -39,7 +39,7 @@
     const value=profile(),container=$('mapContainer'),pic=$('mapPic');
     if(root.BoxScenes?.current!=='spiritRoom'||!value||!container||!pic){clear();return;}
     const title=$('mapName');if(title)title.textContent=String(value.name||'小盒子').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)+'的精灵小屋';
-    const rows=owned(value),next=JSON.stringify([value.account,rows.map(row=>[row.id,row.instanceId,row.name,row.level,row.element])]);
+    const rows=owned(value),next=JSON.stringify([value.account,rows.map(row=>[row.id,row.instanceId,row.name,row.level,row.element,row.evolution])]);
     if(!force&&layer?.isConnected&&next===signature)return;
     const focused=document.activeElement?.dataset?.sceneSpirit;
     clear();signature=next;
@@ -59,7 +59,7 @@
       control.style.left=(x-60)+'px';control.style.top=(y-110)+'px';control.style.zIndex=String(Math.round(100+79*depth));control.style.setProperty('--scene-spirit-scale',String(.86+.28*depth));
       control.setAttribute('aria-label',description(row));control.setAttribute('aria-describedby','sceneSpiritTooltip');
       const ring=make('span','scene-spirit-ring');ring.setAttribute('aria-hidden','true');
-      const picture=make('img','scene-spirit-image');picture.src='map/spirit/'+row.id+'.png';picture.alt=name(row);picture.draggable=false;
+      const picture=make('img','scene-spirit-image');picture.src=root.BoxCompanions?.formArt?.(row)||'map/spirit/'+row.id+'.png';picture.alt=name(row);picture.draggable=false;
       control.append(ring,picture);
       if(level(row)!==null)control.append(make('span','scene-spirit-level','Lv'+level(row)));
       control.addEventListener('pointerenter',event=>showTooltip(row,{x:event.clientX-frame.left,y:event.clientY-frame.top}));

@@ -33,6 +33,15 @@ export function soloSkills(id,quick=false){
   const book=soloBooks.find(item=>item.id===id);
   return [quick?book.quick:book.element,book.heal];
 }
+// Render only the selected carried instance. Legacy species-only saves do
+// not provide enough information to choose one of several evolved pets.
+export function followedInstance(profile){
+  const key=profile?.spiritInstance,rows=profile?.inventory?.spirits;
+  if(!SPIRIT_BY_ID.has(profile?.spirit)||!Array.isArray(rows)||typeof key!=='string'||
+     !key.trim()||key.length>80||/[\x00-\x1f\x7f]/.test(key))return null;
+  const matches=rows.filter(item=>item?.instanceId===key),row=matches[0];
+  return matches.length===1&&row.id===profile.spirit&&row.location==='bag'?row:null;
+}
 export function spiritForm(id,evolution){
   const base=SPIRIT_BY_ID.get(id);
   return (evolution===1&&base?.evolutionForms?.[0])||base;

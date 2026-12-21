@@ -213,7 +213,8 @@
     el.classList.toggle('spring',spring);if(!spring){clearLater(p.stepTimer);p.stepTimer=null;el.classList.remove('walkani');}
     const spiritId=['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(data.spirit)||root.BoxCompanions?.isPersonalSpirit?.(data.spirit)?data.spirit:null;
     if(spiritId&&!p.spirit){p.spirit=document.createElement('div');p.spirit.className='spirit remote-spirit';p.spirit.setAttribute('role','button');p.spirit.setAttribute('aria-label','查看 '+(data.name||data.account)+' 的精灵资料');p.spirit.tabIndex=0;p.spirit.dataset.account=String(data.account);const inspect=event=>{if(event.type==='keydown'&&event.key!=='Enter'&&event.key!==' ')return;event.preventDefault();event.stopPropagation();if(!p.spirit.hidden&&peers.get(String(p.data.account))===p)root.dispatchEvent(new CustomEvent('box:spiritinspect',{detail:{account:String(p.data.account),...(root.BoxCompanions?.isPersonalSpirit?.(p.data.spirit)?{personal:p.data.spirit}:{})}}));};p.spirit.addEventListener('click',inspect);p.spirit.addEventListener('keydown',inspect);$('#mapContainer')?.appendChild(p.spirit);}
-    if(p.spirit){p.spirit.hidden=!spiritId;p.spirit.style.backgroundImage=spiritId?'url("/legacy/map/spirit/'+spiritId+'.png")':'none';p.spirit.style.left=(data.x+55)+'px';p.spirit.style.top=(data.y+35)+'px';p.spirit.style.zIndex=String(99+Math.round(79*Math.max(0,Math.min(1,(data.y-90)/485))));}
+    const art=spiritId&&root.BoxCompanions?.formArt?.({id:spiritId,evolutionStage:data.spiritStage});
+    if(p.spirit){p.spirit.hidden=!spiritId;p.spirit.style.backgroundImage=spiritId?'url("/legacy/'+(art||'map/spirit/'+spiritId+'.png')+'")':'none';p.spirit.style.left=(data.x+55)+'px';p.spirit.style.top=(data.y+35)+'px';p.spirit.style.zIndex=String(99+Math.round(79*Math.max(0,Math.min(1,(data.y-90)/485))));}
     applySit(el,data.skin,p.pose);
   }
   function ensurePeer(data,serverTime){
@@ -237,7 +238,7 @@
       const body=el.querySelector('.box');if(body)body.style.visibility='visible';
       p={el,data:{...data},pose:serverPose(data,serverTime??data.serverTime),stepStarted:0,stepTimer:0,chatTimer:0,actionTimer:0,emojiTimer:0};peers.set(String(data.account),p);container.appendChild(el);paint(p);
       el.style.left=data.x+'px';el.style.top=data.y+'px';depth(el,data.y);void el.offsetWidth;
-    }else {if(hasPose(data)){const next=serverPose(data,serverTime??data.serverTime,p.pose);if(p.pose&&!next)root.BoxAvatarActions?.stop(p.el);p.pose=next;}p.data={...p.data,...data,title:data.title,medal:data.medal};paint(p);}
+    }else {if(hasPose(data)){const next=serverPose(data,serverTime??data.serverTime,p.pose);if(p.pose&&!next)root.BoxAvatarActions?.stop(p.el);p.pose=next;}p.data={...p.data,...data,title:data.title,medal:data.medal,spiritStage:data.spiritStage};paint(p);}
     return p;
   }
   function movePeer(packet){

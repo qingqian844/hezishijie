@@ -82,3 +82,14 @@ test('companion paint does not wait for native actor loading and late avatar rea
  let ready;const {e,state}=await stage({ready:new Promise(resolve=>{ready=resolve;})}),old=Array.from(spirits(e));assert.equal(old.length,2);assert.equal(actor(e,'REAL-2').querySelector('.theater-native-avatar'),null);
  ready(true);await settle();assert.ok(actor(e,'REAL-2').querySelector('.theater-native-avatar'));assert.deepEqual(Array.from(spirits(e)),old);assert.equal(spirit(e,'REAL-2').dataset.instance,state.room.actors[1].followingSpirit.instanceId);
 });
+
+test('进化跟随在移动及舞台刷新中保留，换回普通精灵重置',async()=>{
+  const {e,state}=await stage(),peer=state.room.actors[1];
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/local-companions.js'),'utf8'),e.context);
+  peer.followingSpirit={...following('numbMonkey','a-fire'),evolutionStage:1};
+  await update(e,state);
+  assert.match(spirit(e,peer.account).style.backgroundImage,/cool-monkey\.svg/);
+  peer.followingSpirit=following('numbMonkey','b-fire');
+  await update(e,state);
+  assert.match(spirit(e,peer.account).style.backgroundImage,/numbMonkey\.png/);
+});

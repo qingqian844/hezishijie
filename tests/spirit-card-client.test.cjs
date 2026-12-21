@@ -128,3 +128,11 @@ test('invitations never auto-accept; both greeting choices appear at the end onl
   f.reset();old.click();assert.equal(f.sent.length,2);assert.equal(e.intervals.size,0);
   assert.ok(!e.get('.spair-playing'));
 });
+
+test('本地演练的两边都沿用所选个体的形象',async()=>{
+  const enemy=remote({id:'numbMonkey',name:'酷酷猴',element:'fire',evolutionStage:1});
+  const e=setup({publicData:{user:{account:'1000002',name:'小风',followingSpirit:enemy}}});
+  e.api.openCard({account:'1000002'});await settle();e.label('切磋').click();
+  assert.match(e.get('.fight-actor-enemy').src,/cool-monkey\.svg$/);
+  assert.match(e.get('.fight-actor-player').src,/dropBaby\.png$/);
+});

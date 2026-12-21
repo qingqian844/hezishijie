@@ -56,14 +56,30 @@
   }
   function followed(){return typeof profile.spirit==='string'&&ownedSpirits().some(row=>row.id===profile.spirit)?profile.spirit:null;}
   function worn(){return String(profile.outfit?.hat||profile.hat||'default');}
+  // The world and the bag share the same stage, not necessarily the
+  // same idle pose. Never turn data supplied by a peer into an asset URL.
+  const evolvedArt=Object.freeze({numbMonkey:'UI/companions/episode1/cool-monkey.svg'});
+  function formArt(row){
+    return IDS.has(row?.id)&&(row.evolution??row.evolutionStage)===1?evolvedArt[row.id]||'':'';
+  }
+  function follower(value){
+    const id=value?.spirit,items=value?.inventory?.spirits;
+    if(!IDS.has(id)||!Array.isArray(items))return null;
+    const rows=items.filter(item=>item?.instanceId&&item.instanceId===value.spiritInstance);
+    if(rows.length===1&&rows[0].location==='bag'&&rows[0].id===id)return rows[0];
+    // Old saves had only a species. Retain the ordinary picture until
+    // migration instead of guessing which pet is following.
+    return items.some(item=>item?.id===id)?{id,name:STARTERS.find(x=>x.id===id).name}:null;
+  }
   function src(id){return 'map/spirit/'+id+'.png';}
   function picture(id,name,className){const img=make('img',className);img.src=src(id);img.alt=name;img.draggable=false;return img;}
   // Indoor portraits share the crowned idle pose from E1 09:28–09:52
   // and E2 00:56. World actors keep their separate moving image.
   function bagPicture(row,className){
-    if(row.id==='numbMonkey'&&(row.evolution??row.evolutionStage)===1){
-      const img=make('img',className+' bag-idle-monkey');
-      img.src='UI/companions/episode1/cool-monkey.svg';img.alt=row.name;img.draggable=false;return img;
+    const art=formArt(row);
+    if(art){
+      const img=make('img',className+(row.id==='numbMonkey'?' bag-idle-monkey':''));
+      img.src=art;img.alt=row.name;img.draggable=false;return img;
     }
     if(row.id!=='dropBaby')return picture(row.id,row.name,className);
     const viewport=make('span',className+' bag-idle-water'),img=make('img','bag-idle-image');
@@ -772,7 +788,7 @@
     const rows=ownedSpirits().filter(row=>typeof row.instanceId==='string'&&row.instanceId),pages=Math.max(1,Math.ceil(rows.length/9));trialPage=Math.max(1,Math.min(trialPage,pages));if(!rows.some(row=>row.instanceId===trialSelected))trialSelected='';const selected=rows.find(row=>row.instanceId===trialSelected),usable=()=>context===trialContext&&view===revision&&renderGuard===trialRender&&kind==='trial'&&trialHere(context)&&!busy&&!trialLoading&&trialReady;
     panel.append(make('div','storage-count','本人共有 '+rows.length+' 只精灵'));
     if(selected){panel.append(make('div','storage-name',selected.name),bagPicture(selected,'storage-picture'),rating(selected),details(selected));const start=button('storage-cultivate','开始精灵试炼',()=>{if(usable()&&trialSelected===selected.instanceId&&ownedSpirits().some(row=>row.instanceId===selected.instanceId)&&!spiritState?.training?.some(row=>row.instanceId===selected.instanceId)&&spiritState?.fight?.status!=='active'&&knownNumber(selected.hp)>0)startBattle(selected.instanceId,'trial');});actionContents(start,'试炼','UI/bb_button/spirit.png');start.disabled=!usable()||spiritState?.training?.some(row=>row.instanceId===selected.instanceId)||spiritState?.fight?.status==='active'||!(knownNumber(selected.hp)>0);panel.append(start);}else panel.append(make('p','storage-empty-bag',active?'有未完成的战斗，请点击上方的继续按钮。':rows.length?'请选择一只本人精灵，再开始试炼。':'还没有精灵，请先在精灵小屋孵化。'));
-    const grid=make('div','storage-grid');for(const row of rows.slice((trialPage-1)*9,trialPage*9)){const pick=button('storage-slot','选择试炼精灵 '+row.name+' LV'+levelText(row),()=>{if(usable()&&ownedSpirits().some(item=>item.instanceId===row.instanceId)){trialSelected=row.instanceId;errorText='';renderTrial();}});pick.disabled=!usable();pick.dataset.instance=row.instanceId;pick.setAttribute('aria-pressed',String(trialSelected===row.instanceId));pick.append(picture(row.id,row.name,'storage-slot-picture'));markPreferred(pick,row);grid.append(pick);}panel.append(grid);
+    const grid=make('div','storage-grid');for(const row of rows.slice((trialPage-1)*9,trialPage*9)){const pick=button('storage-slot','选择试炼精灵 '+row.name+' LV'+levelText(row),()=>{if(usable()&&ownedSpirits().some(item=>item.instanceId===row.instanceId)){trialSelected=row.instanceId;errorText='';renderTrial();}});pick.disabled=!usable();pick.dataset.instance=row.instanceId;pick.setAttribute('aria-pressed',String(trialSelected===row.instanceId));pick.append(battlePortrait(row,'storage-slot-picture'));markPreferred(pick,row);grid.append(pick);}panel.append(grid);
     const previous=button('storage-previous','上一页试炼精灵',()=>{if(usable()){trialPage--;renderTrial();}}),next=button('storage-next','下一页试炼精灵',()=>{if(usable()){trialPage++;renderTrial();}});previous.disabled=!usable()||trialPage<=1;next.disabled=!usable()||trialPage>=pages;panel.append(previous,next,make('div','storage-page',trialPage+'/'+pages));
     const first=rows.find(row=>row.instanceId===spiritState?.preferred);
     let hint='背包点「首选」可优先出战。';
@@ -794,7 +810,7 @@
   }
   function renderGrowth(){
     if(kind!=='growth')return;panel.replaceChildren();closeControl();panel.append(make('h2','growth-title','精灵培养'));const row=chosen();if(!row){panel.append(make('div','bag-empty','请先孵化一只精灵'),statusText());return;}
-    panel.append(picture(row.id,row.name,'growth-picture'),make('div','growth-name',row.name+' LV'+levelText(row)));const rules=spiritCatalog?.rules,task=spiritState?.training?.find(item=>item.instanceId===row.instanceId),body=make('div','growth-details');
+    panel.append(battlePortrait(row,'growth-picture'),make('div','growth-name',row.name+' LV'+levelText(row)));const rules=spiritCatalog?.rules,task=spiritState?.training?.find(item=>item.instanceId===row.instanceId),body=make('div','growth-details');
     [['经验',knownNumber(row.xp)],['升级还需',knownNumber(row.experienceToNextLevel)],['成长阶段',knownNumber(row.evolution)],['HP',knownNumber(row.hp)],['MP',knownNumber(row.mp)]].forEach(([label,value])=>body.append(stat(label,value,'growth-value')));panel.append(body);
     if(task){const remaining=make('p','growth-countdown');remaining.dataset.readyAt=String(task.readyAt);panel.append(remaining);const complete=toolControl('领取培养经验','growth-train',()=>act({action:'finishTraining',instanceId:row.instanceId}));complete.dataset.unlockAt=String(task.readyAt);}
     else if(rules?.maxLevel&&row.level>=rules.maxLevel)toolControl('已满级','growth-train',()=>{},true);
@@ -856,7 +872,7 @@
     return tray;
   }
   function battlePortrait(actor,cls){
-    return actor.id==='numbMonkey'&&actor.evolution===1?bagPicture(actor,cls):picture(actor.id,actor.name,cls);
+    return formArt(actor)?bagPicture(actor,cls):picture(actor.id,actor.name,cls);
   }
   // E1 08:39: the versus ribbon introduces the two actual combatants.
   // It is cosmetic; there is no fake server progress, timer or auto-turn.
@@ -1363,7 +1379,7 @@
   function practiceActor(row,owner){
     if(!row||!IDS.has(row.id))return null;const fields=['hp','maxHp','mp','maxMp','attack','defense','speed'];
     if(fields.some(field=>knownNumber(row[field],10000000)===null)||row.hp<1||row.maxHp<1||row.hp>row.maxHp||row.mp>row.maxMp)return null;
-    return {id:row.id,name:row.name||'精灵',owner:owner.name,level:row.level,hp:row.hp,mp:row.mp,stats:{maxHp:row.maxHp,maxMp:row.maxMp,attack:row.attack,defense:row.defense,speed:row.speed}};
+    return {id:row.id,name:row.name||'精灵',evolutionStage:row.evolutionStage,owner:owner.name,level:row.level,hp:row.hp,mp:row.mp,stats:{maxHp:row.maxHp,maxMp:row.maxMp,attack:row.attack,defense:row.defense,speed:row.speed}};
   }
   function startPractice(){
     const target=cardData();if(!target?.spirit||cardContext.account===profile.account||busy)return;
@@ -1389,7 +1405,7 @@
     panel.append(make('p','practice-label','本地演练 · 不发送邀请 · 不改变精灵状态 · 无奖励'));
     if(state.error)panel.append(make('p','fight-result',state.error));
     else{
-      for(const side of ['player','enemy']){const actor=state[side],card=make('div','fight-card fight-card-'+side);card.append(make('p','fight-name',actor.owner+' · '+actor.name+' LV'+(actor.level??'—')),meter(actor,'hp',actor.stats),meter(actor,'mp',actor.stats));panel.append(card,picture(actor.id,actor.name,'fight-actor fight-actor-'+side));}
+      for(const side of ['player','enemy']){const actor=state[side],card=make('div','fight-card fight-card-'+side);card.append(make('p','fight-name',actor.owner+' · '+actor.name+' LV'+(actor.level??'—')),meter(actor,'hp',actor.stats),meter(actor,'mp',actor.stats));panel.append(card,battlePortrait(actor,'fight-actor fight-actor-'+side));}
       panel.append(make('div','fight-vs','VS'));const log=make('div','fight-log');log.setAttribute('aria-live','polite');for(const text of state.log)log.append(make('p','',text));panel.append(log);
       if(state.ended)panel.append(make('p','fight-result','演练结束\n没有获得经验或盒币'));
     }
@@ -1476,7 +1492,7 @@
     }
     enterNursery();return api;
   }
-  const api={init,isPersonalSpirit,openSpirits,openMedicines,openIncubator,openAlbum,openGrowth,openTrial,openGuide,startTutorial,openBattle,openGarage,openCard,onProfile,sceneChanged,close,refresh:()=>kind==='card'?loadCard():reloadSpirits(),get visible(){return !!layer;},get busy(){return busy;},get mode(){return kind;},get state(){return spiritState;}};
+  const api={init,isPersonalSpirit,formArt,follower,openSpirits,openMedicines,openIncubator,openAlbum,openGrowth,openTrial,openGuide,startTutorial,openBattle,openGarage,openCard,onProfile,sceneChanged,close,refresh:()=>kind==='card'?loadCard():reloadSpirits(),get visible(){return !!layer;},get busy(){return busy;},get mode(){return kind;},get state(){return spiritState;}};
   root.BoxCompanions=api;
 })(window);
 

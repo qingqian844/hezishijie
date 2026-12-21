@@ -2285,7 +2285,8 @@
   function renderSpirit(){
     const id=profile.spirit,sp=$('#mySpirit'),personal=ownPersonalSpirit();
     const valid=personal||['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(id)&&profile.inventory?.spirits?.some(item=>item.id===id);
-    sp.hidden=!valid;sp.style.backgroundImage=valid?`url('map/spirit/${id}.png')`:'none';
+    const art=valid&&!personal&&window.BoxCompanions?.formArt?.(window.BoxCompanions?.follower?.(profile));
+    sp.hidden=!valid;sp.style.backgroundImage=valid?"url('"+(art||'map/spirit/'+id+'.png')+"')":'none';
     sp.setAttribute('aria-label',personal?'查看我的个性精灵':'查看我的跟随精灵资料');
   }
   window.BoxBackpack?.init();

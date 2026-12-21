@@ -1321,3 +1321,21 @@ test('悬赏牌和副本双向指路：验证房间、来源、入口和本人�
    assert.equal(x.scope.frame().src,desk);
  }
 });
+
+test('我的跟随只用当前随身个体的进化图，收回和换同种个体不会残留',()=>{
+  const e=setup(),pet=e.node('#mySpirit'),id='numbMonkey';
+  vm.runInNewContext(fs.readFileSync(new URL('../public/legacy/local-companions.js',import.meta.url),'utf8'),e.ctx);
+  const one={id,instanceId:'first',location:'bag',evolution:1},two={id,instanceId:'second',location:'bag',evolution:0};
+  let rev=1;
+  function follow(key,rows=[one,two]){
+    e.adopt({...e.ctx.BoxGame.profile,revision:++rev,spirit:id,spiritInstance:key,inventory:{spirits:rows}});
+    return pet.style.backgroundImage;
+  }
+  assert.match(follow('first'),/cool-monkey\.svg/);
+  assert.match(follow('second'),/numbMonkey\.png/);
+  assert.match(follow('first',[one,one]),/numbMonkey\.png/);
+  assert.match(follow('first',[{...one,location:'storage'}]),/numbMonkey\.png/);
+  assert.match(follow(null),/numbMonkey\.png/);
+  assert.equal(follow('third',[]),'none');
+  assert.equal(e.ctx.BoxCompanions.formArt({id:'../not-a-pet',evolution:1}),"");
+});

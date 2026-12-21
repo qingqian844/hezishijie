@@ -291,3 +291,12 @@ test('client-supplied companion authority is rejected and cannot replace the sto
   assert.deepEqual(actorFor(x.room(x.owner),x.peer).followingSpirit,companion(x.peerSpirit));
   assert.equal(x.persisted(),before);
 });
+
+test('舞台只给已进化的真实跟随附加形象阶段，不透露其余字段',t=>{
+  const x=cast(t);
+  x.patch(x.owner,p=>Object.assign(p.inventory.spirits[0],{evolution:1,xp:500,trait:'private'}));
+  const pet=actorFor(x.room(x.peer),x.owner).followingSpirit;
+  assert.deepEqual(Object.keys(pet).sort(),['evolutionStage','id','instanceId','name']);
+  assert.equal(pet.evolutionStage,1);
+  assert.equal(actorFor(x.room(x.owner),x.peer).followingSpirit.evolutionStage,undefined);
+});

@@ -9,7 +9,7 @@ import {LIFE_RULES} from './life-catalog.mjs';
 import {backpackStock} from './backpack-stock.mjs';
 import {GARAGE_STARTER,GARAGE_PAINTS,ICE_CREAM_CARS,GARAGE_RULES,garageBuildingLevel} from './garage-catalog.mjs';
 import {PROFESSIONS,PROFESSION_COURSES} from './profession-catalog.mjs';
-import {SPIRIT_BY_ID,spiritForm} from './spirit-catalog.mjs';
+import {SPIRIT_BY_ID,spiritForm,followedInstance} from './spirit-catalog.mjs';
 import {readPublicYinweiAppearance} from './yinwei-public-appearance.mjs';
 
 const publicInt=(value,min=0)=>Number.isSafeInteger(value)&&value>=min?value:null;
@@ -19,11 +19,8 @@ const publicText=(value,max=120)=>typeof value==='string'&&value.trim()&&value.l
 // from the species, or pick a different duplicate. Only the exact currently
 // followed, carried instance is visible, and no private row objects escape.
 export function followingSpirit(profile) {
-  const instanceId=publicText(profile.spiritInstance,80),source=SPIRIT_BY_ID.get(profile.spirit);
-  if(!instanceId||!source||!Array.isArray(profile.inventory?.spirits))return null;
-  const matches=profile.inventory.spirits.filter(row=>row?.instanceId===instanceId);
-  if(matches.length!==1)return null;
-  const row=matches[0];if(row.id!==source.id||row.location!=='bag')return null;
+  const row=followedInstance(profile);if(!row)return null;
+  const {instanceId}=row,source=SPIRIT_BY_ID.get(row.id);
   const stats=row.stats&&typeof row.stats==='object'&&!Array.isArray(row.stats)?row.stats:{};
   const maxHp=publicInt(stats.maxHp),maxMp=publicInt(stats.maxMp),hp=publicInt(row.hp),mp=publicInt(row.mp);
   const skills=Array.isArray(row.skills)?row.skills.flatMap(skill=>{

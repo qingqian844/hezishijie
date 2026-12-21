@@ -149,3 +149,18 @@ test('点击左页盒龄查看成长手册，关闭后不触发旧入口',async(
   tap('.iAge');api.close();tap('.iAge');
   assert.deepEqual(calls,[['growth','book']]);
 });
+
+test('背包跟随图随同种实例和成长改变，不再永远取第一只',()=>{
+  const {e,get}=openBook();
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/local-companions.js'),'utf8'),e.context);
+  const id='numbMonkey',name='火精灵',a={id,name,instanceId:'A',location:'bag',evolution:0},b={...a,instanceId:'B'};
+  let rev=1;
+  const show=key=>{
+    e.adopt({...e.profile,revision:++rev,spirit:id,spiritInstance:key,inventory:{spirits:[a,{...b}]}});
+    return get('.book-spirit').querySelector('img').src;
+  };
+  assert.equal(show('B'),'map/spirit/numbMonkey.png');
+  b.evolution=1;b.name='酷酷猴';assert.match(show('B'),/cool-monkey\.svg$/);
+  assert.equal(get('.book-spirit').title,'酷酷猴');
+  assert.equal(show('A'),'map/spirit/numbMonkey.png');assert.equal(get('.book-spirit').title,name);
+});

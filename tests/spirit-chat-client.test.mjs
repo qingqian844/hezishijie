@@ -238,3 +238,13 @@ test('精灵聊天缓存只复用解码成功的小图，断图、未完成和�
     e.api.close();assert.equal(art.tasks.size,0);
   }
 });
+
+test('聊天的同一个体进化后同步更新画像，关闭仍不写入',()=>{
+  const pet=creature({id:'numbMonkey',name:'火精灵',evolution:0}),e=setup({companions:true,profile:{inventory:{spirits:[pet]}}});
+  assert.equal(e.api.open(pet.instanceId),true);
+  assert.match(e.get('.spirit-chat-portrait').src,/numbMonkey\.png$/);
+  e.replace({...e.profile,inventory:{spirits:[{...pet,name:'酷酷猴',evolution:1}]}},true);
+  const img=e.get('.spirit-chat-portrait');
+  assert.match(img.src,/cool-monkey\.svg$/);assert.equal(img.alt,'酷酷猴');
+  e.api.close();assert.equal(e.requests.length,0);
+});

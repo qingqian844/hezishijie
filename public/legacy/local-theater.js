@@ -235,7 +235,7 @@
     if(!valid){disposeStageSpirit(record);return;}
     const identity=member.account+'/'+spirit.instanceId+'/'+spirit.id;if(record.spiritActionIdentity&&record.spiritActionIdentity!==identity)disposeStageSpirit(record);
     if(!record.spirit){record.spirit=make('div','spirit theater-following-spirit');record.spirit.setAttribute('aria-hidden','true');}
-    const node=record.spirit;node.dataset.actorAccount=member.account;node.dataset.instance=spirit.instanceId;node.dataset.spirit=spirit.id;node.dataset.moving=String(!!position.moving);node.style.backgroundImage='url("/legacy/map/spirit/'+spirit.id+'.png")';
+    const node=record.spirit;node.dataset.actorAccount=member.account;node.dataset.instance=spirit.instanceId;node.dataset.spirit=spirit.id;node.dataset.moving=String(!!position.moving);node.style.backgroundImage='url("/legacy/'+(root.BoxCompanions?.formArt?.(spirit)||'map/spirit/'+spirit.id+'.png')+'")';
     const own=!!ownStageSpiritScope(record);node.dataset.interactive=String(own);node.setAttribute('aria-hidden',String(!own));node.tabIndex=own?0:-1;
     if(own){
       node.setAttribute('role','button');node.setAttribute('aria-label','查看我的精灵资料');
