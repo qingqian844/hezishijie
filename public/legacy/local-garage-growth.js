@@ -39,9 +39,25 @@
   if(Number.isSafeInteger(result.profile.revision)&&result.profile.revision<floor)return false;
   accept(result.profile);root.BoxAPI?.adopt?.(result.profile);return true;
  }
+ function validTrainingReceipt(row){
+  const s=row?.sports;
+  return !!s&&s.kind==='training'&&s.itemId==='60014'&&typeof row.trainingId==='string'&&
+   !!row.trainingId&&s.source===row.trainingId&&Number.isSafeInteger(s.week)&&
+   Number.isSafeInteger(row.xp)&&row.xp>0&&Number.isSafeInteger(s.amount)&&s.amount===row.xp*10&&
+   Number.isSafeInteger(s.total)&&s.total>=s.amount&&Number.isSafeInteger(s.plays)&&s.plays>0;
+ }
+ function checkTraining(result,body){
+  if(!['finishTraining','quickFinish'].includes(body.action))return;
+  const row=result?.training;
+  if(!row||row.trainingId!==body.trainingId||typeof row.quick!=='boolean'||row.quick!==(body.action==='quickFinish')||
+     row.sports!==undefined&&(!validTrainingReceipt(row)||typeof result.replayed!=='boolean'))
+   throw Error('训练回执与本次训练不符，请重新读取车库。');
+ }
  function adoptGarage(result,owner,ownerToken){
   if(ownerToken!==ownerVersion||owner!==targetOwner())return false;
   if(result.garage?.owner?.account!==owner||result.garage.readOnly!==(owner!==profile.account)||result.readOnly!==result.garage.readOnly)throw Error('车库房主资料无效，请重新读取');
+  if(result.garage.trainingResult!==undefined&&(result.readOnly||!validTrainingReceipt(result.garage.trainingResult)))
+   throw Error('训练积分记录无效，请重新读取车库。');
   state=result.garage;if(result.catalog)catalog=result.catalog;if(Number.isFinite(result.serverTime))clockOffset=result.serverTime-Date.now();
   if(!layer&&!busy)syncLot();return true;
  }
@@ -61,7 +77,7 @@
  }
  async function action(body){
   syncOwner();if(busy||readOnly())return null;busy=true;writeOwner=targetOwner();readVersion++;errorText='';render();const token=++writeVersion,account=profile.account,view=revision,ownerToken=ownerVersion,owner=writeOwner;
-  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account||!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
+  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkTraining(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
   catch(err){if(token===writeVersion&&account===profile.account&&ownerToken===ownerVersion&&owner===targetOwner())error(err);return null;}
   finally{if(token===writeVersion){busy=false;render();if(!layer)syncLot();if(queuedRead){queuedRead=false;if(layer)reload();}}}
  }
@@ -235,6 +251,11 @@
    panel.append(stats,button('garage-fleet-button',readOnly()?'好友赛车':'我的赛车',openCars));
   }
   if(readOnly())return;
+  if(state?.trainingResult){
+   const last=state.trainingResult;
+   const receipt=make('div','garage-training-receipt','上次训练 · 小车经验 +'+last.xp+' · 友谊之钻 +'+last.sports.amount);
+   receipt.setAttribute('role','status');panel.append(receipt);
+  }
   if(state?.canClaimStarter)panel.append(button('garage-growth-gift','领取赛车装备',async()=>{const result=await action({action:'claimStarter'});if(result)selected=result.garage.selectedCarId;}));
   if(state?.training)panel.append(button('garage-growth-resume','继续训练',()=>mount('training','小车训练')));
   if(state?.race?.status==='active')panel.append(button('garage-growth-resume','继续比赛',()=>mount('race','小车比赛')));
@@ -765,7 +786,7 @@
   if(!session.task||session.task.trainingId!==state?.training?.trainingId)return;
   const result=await action({action:quick?'quickFinish':'finishTraining',trainingId:session.task.trainingId});
   if(!result||!currentLesson(session))return;
-  lesson.xp=result.training.xp;nextLesson('finished');
+  lesson.xp=result.training.xp;lesson.diamonds=result.training.sports?.amount;nextLesson('finished');
  }
  // Balance and price are separate: only a deliberate supply click exchanges coins.
  // A mature training never needs a crystal, even if the prompt was already open.
@@ -879,7 +900,7 @@
     coach('恭喜！训练完成，你的车\n已经回到了车库，\n让我们回去看看吧！','返回车库',()=>nextLesson('reward'),{compact:true});break;
    case 'reward':
     panel.append(make('strong','garage-lesson-xp',session.xp?'经验 +'+session.xp:'训练已完成'),button('garage-lesson-take','领取训练奖励',claimTraining));
-    blueHint('小车已回到车库，领取训练奖励吧！');break;
+    blueHint(session.diamonds?'友谊之钻 +'+session.diamonds+'，再领取训练奖励吧！':'小车已回到车库，领取训练奖励吧！');break;
    case 'won':case 'recap':{
     const recap=phase==='recap';
     panel.append(make('div','garage-lesson-dim'),make('strong','garage-lesson-win',recap?'恭喜完成训练教程':session.message),button('garage-lesson-take','返回攻略',recap?()=>mount('guide','小车攻略'):showGuideAward));
@@ -930,7 +951,7 @@
   if(!task){panel.append(make('div','garage-growth-complete','训练已经完成'),button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),status());return;}
   const row=state.cars.find(c=>c.instanceId===task.instanceId)||car();panel.append(carImage(row,'garage-growth-training-car',row?.name||''));
   const box=make('div','garage-growth-timerbox');box.append(make('strong','',row?.name||'小车'),make('p','garage-growth-countdown','训练时间 '+remaining(task)+'秒'));
-  const finish=button('garage-growth-finish','训练完成，返回车库',async()=>{const view=revision,result=await action({action:'finishTraining',trainingId:task.trainingId});if(result&&layer&&revision===view){mount('garage','我的赛车车库');panel.append(make('div','garage-growth-xp-float','经验+'+result.training.xp));}},time()<task.readyAt);finish.dataset.unlockAt=String(task.readyAt);
+  const finish=button('garage-growth-finish','训练完成，返回车库',async()=>{const view=revision,result=await action({action:'finishTraining',trainingId:task.trainingId});if(result&&layer&&revision===view){mount('garage','我的赛车车库');if(!result.replayed)panel.append(make('div','garage-growth-xp-float','经验+'+result.training.xp));}},time()<task.readyAt);finish.dataset.unlockAt=String(task.readyAt);
   const quick=button('garage-growth-quick','快速完成 · '+actual(catalog?.rules?.quickCrystals)+'蛋晶',()=>{
    if(time()>=task.readyAt){finish.click();return;}
    if(state.eggCrystals<catalog.rules.quickCrystals){errorText='蛋晶不足，可以在补给处兑换';render();return;}
@@ -939,7 +960,7 @@
   if(quickPrompt){
    quickQuestion(task,async()=>{
     const view=revision,result=await action({action:'quickFinish',trainingId:task.trainingId});
-    if(result&&layer&&view===revision){mount('garage','我的赛车车库');panel.append(make('div','garage-growth-xp-float','经验+'+result.training.xp));}
+    if(result&&layer&&view===revision){mount('garage','我的赛车车库');if(!result.replayed)panel.append(make('div','garage-growth-xp-float','经验+'+result.training.xp));}
    },()=>{quickPrompt=false;render();},()=>mount('supply','车库补给'));panel.append(status());return;
   }
   box.append(quick,finish);panel.append(box,button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),button('garage-growth-training-supply','补给蛋晶',()=>mount('supply','车库补给')),status());startClock();

@@ -18,6 +18,9 @@ const unityEvents=Object.freeze([
   {id:'delivery',name:'送货小行家',place:'农产宅急送',days:'周六、周日',from:2,to:4},
   {id:'tower',name:'隐卫的使命',place:'使命之塔',days:'周一至周三',from:4,to:7}
 ].map(Object.freeze));
+const diamondEvents=Object.freeze([
+  {id:'training',name:'勤学苦练',place:'跑跑车库',days:'周四、周五',from:0,to:2}
+].map(Object.freeze));
 export function sportsClock(time,programme=events){
   const week=Math.floor((time+offset)/SPORTS_WEEK)*SPORTS_WEEK-offset;
   const current=programme.find(row=>time>=week+day*row.from&&time<week+day*row.to);
@@ -61,6 +64,7 @@ export function createSeason(db,teams,membership){
     JOIN sports_members m ON m.account=s.account WHERE s.week=? GROUP BY m.team,s.kind`);
   const happy=createHappySeason(db,teams,membership);
   const unity=createLedger(db,teams,membership,3);
+  const diamonds=createLedger(db,teams,membership,4);
   function slot(account,kind,time){
     const {current,week}=sportsClock(time);
     if(kind!==current)return null;
@@ -74,14 +78,18 @@ export function createSeason(db,teams,membership){
     const {ribbons,plays}=save.get(account,week,kind,amount);
     return {itemId:'60011',kind,week,amount,total:ribbons,plays};
   }
-  return {slot,award,happy,unity,...scoreboard(teams,events,{mine,ahead,totals})};
+  return {slot,award,happy,unity,diamonds,...scoreboard(teams,events,{mine,ahead,totals})};
 }
 
 // One row per settled action. A business receipt, never a browser request,
 // identifies the source. No writes to the first season or its prize ledger.
 function createLedger(db,teams,membership,season){
   // Table names are fixed here. No identifiers or programme come from clients.
-  const [table,programme,itemId]=season===2?['sports_hearts',happyEvents,'60012']:['sports_rings',unityEvents,'60013'];
+  const [table,programme,itemId]={
+    2:['sports_hearts',happyEvents,'60012'],
+    3:['sports_rings',unityEvents,'60013'],
+    4:['sports_diamonds',diamondEvents,'60014']
+  }[season];
   db.exec(`CREATE TABLE IF NOT EXISTS ${table}(
     account TEXT NOT NULL REFERENCES sports_members(account) ON DELETE CASCADE,
     week INTEGER NOT NULL, kind TEXT NOT NULL, source TEXT NOT NULL,

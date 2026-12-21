@@ -358,6 +358,11 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 周六和周日为 `delivery`。沿用 `POST /api/farm/deliveries` 的 `orderId,batches,requestId`。报名后在赛段内送货需通过本人农场同步检查。成交时 `sale.sports` 的 source 等于 receiptId，amount 等于该单 sale.coins，排除任务奖金。原收据和积分在同一事务落盘。重试、GET 的 delivery.history 都返回成交时的积分，不会按当前时间重算。
 - 周一至周三的 `tower` 复用 `/api/kunta/action` 的正式塔战。开始时保存所属周，出招及跳过核对同一站台公共塔层和当前会话，沿用冻结的隐卫与目标等级。在同段内有效获胜时，以 battleId 为来源将积分、战报、日奖和原有任务写入同一事务。`kunta.tower.receipt.sports` 与 `kunta.tower.growth.sports` 记录相同的结果，首次与复战按相同公式计分。旧开局和未报名战斗不补记。
 
+#### 第四季友谊环
+
+- `GET /api/sports` 返回 `sports.diamonds`，含 `season:4`、`itemId:"60014"` 和本周、上周的个人及队伍成绩。沿用报名队籍和北京时间周四切周，独立写 `sports_diamonds`，按项目、来源去重。
+- 周四、周五的 `training` 沿用 `POST /api/garage/action` 的 `finishTraining` 与 `quickFinish`。以实际领取经验的服务器时间判定，复核本人车库与当前会话。`training.sports` 的 source 为 trainingId，amount 为小车经验的 10 倍。`garage_training_results` 与扣蛋晶、经验、分榜在同一事务落盘。同方式重试返回原单，改变方式则冲突。本人在赛段内可从 `garage.trainingResult` 读取本周最近一次计分训练。
+
 #### 第一季领奖台与奥运大转盘
 
 - `GET /api/sports` 的 `sports.prizes` 只列本人的本周和上周资格、转盘格和单场领奖状态，附权重（总和 100）。本周、上周以 `week` 起点毫秒值区分，不能只按“上周”字样领。

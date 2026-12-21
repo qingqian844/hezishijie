@@ -838,7 +838,7 @@
     }
     if(rule==='sports'){
       const actor=journeyActor(target,true);
-      if(!actor||![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes($('#game2 iframe')?.getAttribute('src')))return;
+      if(!actor||![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#diamonds',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes($('#game2 iframe')?.getAttribute('src')))return;
       if(v==='sportsStarter'){
         closeFrame();stop();return window.BoxCompanions?.openSpirits();
       }
@@ -879,8 +879,8 @@
         if(denied)return modal('争霸赛',denied);
         return window.BoxSocial?.goHome({scene:'farm'});
       }
-      if(['race','craft','mirror','nursery','collectResearch','friendship','delivery'].includes(v)){
-        const to=v==='delivery'?'farm':v==='race'||v==='collectResearch'?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
+      if(['race','craft','mirror','nursery','collectResearch','friendship','delivery','training'].includes(v)){
+        const to=v==='delivery'?'farm':['race','collectResearch','training'].includes(v)?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
         const denied=mapPermission(to);
         closeFrame();stop();
         if(denied)return modal('争霸赛',denied);
@@ -898,6 +898,7 @@
           try{
             if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent:active});
             if(!active())return;
+            if(v==='training')return window.BoxGarageGrowth?.open?.();
             if(v==='delivery')return window.BoxFarmDelivery?.open?.();
             if(v==='friendship')return window.BoxCompanions?.openVisits?.('friends');
             if(v==='collectResearch')return window.BoxGarageWorkshop?.openResearch?.();
@@ -2329,11 +2330,11 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-319';
+  const sportsUrl='canvas/sports/index.html?v=video-320';
   function openSports(board=false){
     const unity=scene==='spiritRoom'||scene==='towerHall'||/^tower[1-9]F$/.test(scene);
     const page=board==='wheel'||board==='wheel-last'?board:!board?'':unity?'unity':
-      scene==='farm'?'farm':scene==='meditationRoom'?'happy':'board';
+      ['garage','farm'].includes(scene)?scene:scene==='meditationRoom'?'happy':'board';
     stop();return openYinweiFrame(sportsUrl+(page?'#'+page:''),'盒子奥运争霸赛',scene);
   }
   function openPlank(entry='book'){

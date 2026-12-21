@@ -781,3 +781,9 @@
 #garageGrowthLayer .garage-joint-actions button:hover{filter:brightness(1.08)}
 #garageGrowthLayer .garage-joint-actions button:disabled{cursor:wait;filter:grayscale(.7)}
 #garageGrowthLayer .garage-joint-card .garage-growth-status{left:12px;right:12px;bottom:9px}
+#garageGrowthLayer .garage-training-receipt {
+ position:absolute;z-index:5;top:58px;left:50%;transform:translateX(-50%);
+ padding:6px 19px;white-space:nowrap;border-radius:20px;border:2px solid #ffe589;
+ background:#0c477bee;color:#fff5bd;font:bold 17px/22px "Microsoft YaHei",sans-serif;
+ box-shadow:0 3px #30220b55;pointer-events:none
+}

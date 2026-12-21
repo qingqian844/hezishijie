@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
-  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity','#farm'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section='';
-  let seasonIndex=location.hash==='#farm'?null:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
+  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity','#farm','#diamonds','#garage'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section='';
+  let seasonIndex=['#farm','#garage'].includes(location.hash)?null:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
   // Only a verified credit can update the shared backpack/shop wallet.
   const odds=[1,38,10,24,2,16,3,6],sectors=[100,1,5,2,20,3,10,8];
@@ -13,10 +13,11 @@
   }
   const kinds=['craft','race','mirror'],nat=n=>Number.isSafeInteger(n)&&n>=0;
   const validRank=n=>n===null||nat(n)&&n>0;
+  const diamondKinds=['training'];
   const unityKinds=['friendship','delivery','tower'];
   const happyKinds=['harvest','endurance','research'];
   function complete(s,events=kinds){
-    if(!s||!nat(s.time)||!nat(s.closes)||!events.includes(s.current))return false;
+    if(!s||!nat(s.time)||!nat(s.closes)||!(events.includes(s.current)||events===diamondKinds&&s.current===null))return false;
     return [s.now,s.last].every((set,n)=>set&&nat(set.week)&&set.ends-set.week===604800000&&
       set.finished===!!n&&(!n?set.week<=s.time&&s.time<set.ends:set.ends===s.now.week)&&
       set.matches?.length===events.length&&set.matches.every((m,i)=>m.id===events[i]&&
@@ -68,9 +69,10 @@
       (r.week===v.prizes.last.week?gift.eligible&&gift.claimed:replayed&&r.week<v.prizes.last.week);
   }
   function verify({sports:v,profile:p,receipt:r,boxCrystals:w,replayed},body,same){
-    if(!same(v)||!complete(v.unity,unityKinds)||v.unity.season!==3||v.unity.itemId!=='60013'||
-      v.unity.time!==v.season?.time||v.unity.now.week!==v.season?.now?.week||!complete(v.season)||!complete(v.happy,happyKinds)||v.happy.itemId!=='60012'||
-      v.happy.season!==2||v.happy.time!==v.season.time||v.happy.now.week!==v.season.now.week||!awardsOK(v)||!ticket(v.ticket)||v.team!==null&&!ids.includes(v.team)||
+    const matches=(s,events,index,item)=>complete(s,events)&&s.season===index&&s.itemId===item&&
+      s.time===v.season.time&&s.now.week===v.season.now.week;
+    if(!same(v)||!complete(v.season)||!matches(v.happy,happyKinds,2,'60012')||
+      !matches(v.unity,unityKinds,3,'60013')||!matches(v.diamonds,diamondKinds,4,'60014')||!awardsOK(v)||!ticket(v.ticket)||v.team!==null&&!ids.includes(v.team)||
       v.teams.length!==4||!v.teams.every((row,i)=>row.id===ids[i]&&Number.isSafeInteger(row.count)&&row.count>=0&&
         typeof row.name==='string'&&typeof row.color==='string'&&typeof row.spirit==='string')||
       v.questions.length!==3||!v.questions.every(q=>typeof q.title==='string'&&q.choices.length===4&&
@@ -84,10 +86,14 @@
   }
   function draw({$,source:{sports:v,profile:p,receipt,boxCrystals,replayed},body,list,nav,note,button,el,go,send,redisplay,refresh}){
     const img=(src,cls)=>{const item=el('img',null,cls);item.src=src+'.svg';item.alt='';return item;};
-    // The farm has two events. Pick the live season on first load only.
-    if(seasonIndex===null)seasonIndex=v.unity.current==='delivery'?2:1;
-    const index=panel==='board'?seasonIndex:0,season=[v.season,v.happy,v.unity][index];
-    const currency=['活力丝带','快乐之心','团结圈圈'][index];
+    // Use the server programme only for initial selection. A manual switch
+    // stays selected across subsequent refreshes.
+    if(seasonIndex===null){
+      if(location.hash==='#garage')seasonIndex=v.diamonds.current==='training'?3:v.happy.current==='research'?1:0;
+      else seasonIndex=v.unity.current==='delivery'?2:1;
+    }
+    const index=panel==='board'?seasonIndex:0,season=[v.season,v.happy,v.unity,v.diamonds][index];
+    const currency=['活力丝带','快乐之心','团结圈圈','友谊之钻'][index];
     const nameOf=id=>v.teams.find(t=>t.id===id).name;
     const date=ms=>{const d=new Date(ms+28800000);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';};
     const place=n=>n?'第 '+n+' 名':'—';
@@ -205,7 +211,7 @@
     }else if(panel==='board'){
       const selector=el('span',null,'seasons');
       selector.setAttribute('role','group');selector.setAttribute('aria-label','选择赛季');
-      for(const [i,label] of ['第一季','第二季','第三季'].entries()){
+      for(const [i,label] of ['第一季','第二季','第三季','第四季'].entries()){
         const tab=button(selector,label,()=>{
           if(seasonIndex===i)return;
           seasonIndex=i;section='';redisplay();
@@ -214,7 +220,7 @@
       }
       $('title').append(selector);
       if(index)$('rules').textContent='北京时间周四零点开始新一周 · '+currency+'独立计分，不参加第一季转盘与领奖。';
-      const unit=[' 条',' 分',' 个'][index];
+      const unit=[' 条',' 分',' 个',' 颗'][index];
       const current=last?season.last:season.now;
       const match=current.matches.find(m=>m.id===(section||season.current||current.matches[0].id));
       const tabs=el('div',null,'stages'),content=el('div',null,'scorecard');
@@ -253,6 +259,7 @@
       list.append(content);
       note(match?({
         endurance:'双方在同站道场用昆塔装备实战。胜同级或更高级连得 10、20、30… 分。低一级少 1 分，最低 1 分。\n本地规则：胜低级从 10 分扣，保持连胜。负或平清零，退赛、断线不计。',
+        training:'在自己的跑跑车库点「训练」，选模式，完成后返回车库领取经验。每得 1 点小车经验得 10 颗友谊之钻。\n车库升级经验和比赛经验不计分。没有小车？先领取赛车装备。',
         tower:'在使命之塔选层，打败怪物或守卫。隐卫等级高于对手得 10 个圈圈，同级 20 个。\n对手每高一级再加 20 个。按开战等级计分。还没成为隐卫？先到密道找铁甲守卫。',
         delivery:'在自家农场点送货小车，选商人和批数。每赚 1 盒币得 1 个团结圈圈，不设积分上限。\n只计算宅急送的货款，普通出售、魔法水晶和任务奖励不计分。',
         friendship:'从精灵小屋的拜访簿去好友家，点击标有「友谊PK」的精灵。每胜一场得 10 个团结圈圈。\n想当陪练？开放拜访，培养仓库前六只精灵中的一只，再点「开放陪练」。',
@@ -263,7 +270,7 @@
         mirror:'打败镜像精灵获得等级 + 5 条丝带。每个光点每周计一次，复战不再发首胜奖。'
       })[match.id]:'每场前三名分获金杯、银杯、铜杯，单场并列会占用相应名次。');
       if(active&&ready){
-        const caption={tower:'去使命之塔选层',delivery:'去农产宅急送',friendship:'去小屋拜访好友',research:'打开唛唛选好友',endurance:'去道场挑战好友',harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
+        const caption={training:'去车库训练',tower:'去使命之塔选层',delivery:'去农产宅急送',friendship:'去小屋拜访好友',research:'打开唛唛选好友',endurance:'去道场挑战好友',harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
         button(nav,caption[match.id],()=>go(match.id,'sports',true),'accept');
         if(match.id==='tower')button(nav,'去密道找守卫',()=>go('towerGuard','sports',true),'quiet');
         if(match.id==='research')button(nav,'回车库收车',()=>go('collectResearch','sports',true),'quiet');

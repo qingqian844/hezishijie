@@ -98,5 +98,7 @@ h1{letter-spacing:4px;text-shadow:1px 2px #fff,0 3px #ffc262}
 .seasons button{font-size:16px;letter-spacing:1px;line-height:32px;padding:0 10px;border:none;border-radius:20px;
  background:none;box-shadow:none;color:#764020}
 .seasons button[aria-pressed=true]{color:white;background:linear-gradient(#168e9b,#066174);box-shadow:0 2px 0 #06404d}
-.seasons button:last-child[aria-pressed=true]{color:white;background:linear-gradient(#8551b8,#533283);box-shadow:0 2px 0 #412568}
+.seasons button:nth-child(3)[aria-pressed=true]{color:white;background:linear-gradient(#8551b8,#533283);box-shadow:0 2px 0 #412568}
 .seasons button:nth-child(2)[aria-pressed=true]{background:linear-gradient(#d74b61,#a62443);box-shadow:0 2px 0 #851230}
+#title:has(.seasons){padding-right:116px}
+.seasons button:nth-child(4)[aria-pressed=true]{color:white;background:linear-gradient(#216aba,#123c91);box-shadow:0 2px 0 #102964}
