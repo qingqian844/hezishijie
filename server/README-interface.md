@@ -312,3 +312,5 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET `/api/summer`：本人当前场景、各章进度与本次操作凭据。翻书不会接任务或修改已有公民任务。
 - POST `/api/summer/action`：`story`、`action`、`requestId`、`ticket`。五彩环 `rings` 从咖啡馆 meet、议事厅 ask、太空站 find、白蚁窝借工具 borrow、创意工厂 pail，到太空站 wipe。只有 wipe 需要 `facet`（0～4），已完成的颜色不重擦。太空站须持有并穿戴太空头盔。最后一色和 1 个魔法汤圆一起写入；最新回执可重试。
+
+- 夏日手册 `plank`：中央车站 bite → 盒子书屋 consult → 中央车站 inspect → 魔法树屋 reveal → 中央车站 rescue。后三步另外携带 `answer` 选项标记。按玩家进度显示车站的木板，不发道具、盒币，不消耗背包物品。

@@ -565,3 +565,7 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
 #mapContainer>#summerPail{background-image:url("canvas/summer/pail.svg")}
 #mapContainer>.summer-stop:is(:hover,:focus-visible){outline:2px dashed #fff3a3;outline-offset:2px;
  border-radius:16px;filter:drop-shadow(0 0 5px white)}
+
+#mapContainer>#summerBoard{background-image:url('canvas/casebook/board.svg')}
+#mapContainer>#summerBoard[data-done="yes"]{background-image:url('canvas/casebook/mended.svg')}
+#mapContainer>#summerBoard[data-done="yes"]:after{display:none}

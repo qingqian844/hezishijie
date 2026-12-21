@@ -759,3 +759,16 @@ test('市长第六个选择只在寻找五彩环时出现，不占用原来五�
   e.ack(0,{profile:e.profile()});await flush();
   assert.equal(frame(e)?.src,'canvas/summer/index.html?v=video-301#mayor');
 });
+
+test('木板案 · 啾啾和 Panda神只在相应步骤增加调查选项，保留原来的选择',async()=>{
+  for(const [scene,id,step,entry,n] of [['book','editorBird',1,'bird',3],['treeHouse','pandaGod',3,'panda',5]]){
+    const e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
+    e.adoptReal(savedProfile(e,{scene,visitOwner:'',summerStories:{plank:{step}}}));
+    Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});
+    e.ctx.BoxSocial.owner=null;e.open(id,scenes[scene].dialogues[0]);
+    const action=e.control('event'+n);assert.equal(action.textContent,'残缺的木板');action.click();action.onclick();
+    assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+    e.ack(0,{profile:e.profile()});await flush();
+    assert.equal(frame(e)?.src,'canvas/casebook/index.html?v=video-302#plank-'+entry);
+  }
+});

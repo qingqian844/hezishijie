@@ -122,3 +122,61 @@ test('五彩环 · 脱离现场或返回的标记、奖励与存档不符时不�
   await b.reply(data);assert.equal(b.adopted.length,0);assert.ok(b.btn('刷新'));
   assert.equal(read().summer.dumplings,1);
 });
+
+function summerCase(t,story){
+  const x=season(t);
+  let serial=0;
+  const move=(action,answer)=>({story,action,requestId:'story-case-'+(++serial),ticket:x.read().summer.books[story].ticket,
+    ...(answer===undefined?{}:{answer})});
+  const open=async key=>{
+    const ui=counter('casebook',x.p.profile().scene,'#'+story+'-'+key,{},x.p.profile());
+    await ui.reply(x.read());return ui;
+  };
+  return {...x,open,move};
+}
+
+test('木板案 · 两个故事分开，线索只能在现场按顺序采集，答错、旧回执和重复解谜均不发奖',t=>{
+  const {move,p,act,body,read,count}=summerCase(t,'plank');
+  act(body('meet'));
+  const coins=p.profile().coins;
+  assert.throws(()=>act(move('bite')),e=>e.code==='SUMMER_PLACE');
+  p.visit('1');
+  assert.throws(()=>act(move('rescue','carrot')),e=>e.code==='SUMMER_ORDER');
+  assert.throws(()=>act(move('bite','rabbit')),e=>e.code==='SUMMER_FIELDS');
+  const first=move('bite');act(first);assert.equal(act(first).replayed,true);
+  assert.throws(()=>act(move('consult')),e=>e.code==='SUMMER_PLACE');
+  p.visit('book');act(move('consult'));p.visit('1');
+  assert.throws(()=>act(first),e=>e.code==='SUMMER_CONFLICT');
+  for(const answer of [null,undefined,42,'','壹',{},['tuft']]){
+    assert.throws(()=>act(move('inspect',answer)),e=>e.code==='SUMMER_FIELDS');
+  }
+  assert.throws(()=>act(move('inspect','sawdust')),e=>e.code==='SUMMER_ANSWER');
+  const proof=move('inspect','tuft');act(proof);
+  assert.throws(()=>act({...proof,answer:'nail'}),e=>e.code==='SUMMER_CONFLICT');
+  p.visit('treeHouse');act(move('reveal','rabbit'));p.visit('1');
+  const last=move('rescue','carrot');act(last);assert.equal(act(last).replayed,true);
+  const {plank,rings}=read().summer.books;
+  assert.equal(plank.done,true);assert.equal(plank.step,5);assert.equal(rings.step,1);
+  assert.throws(()=>act(move('rescue','carrot')),e=>e.code==='SUMMER_ORDER');
+  assert.equal(p.profile().coins,coins);assert.equal(count(),0);
+});
+
+test('木板案 · 任务书只带路，水晶球显影后才可猜，错误线索不提交，答对需服务端确认',async t=>{
+  const {move,p,act,open}=summerCase(t,'plank');
+  p.visit('1');
+  const book=await open('book');book.btn('查看车站木板').click();
+  assert.equal(book.requests.length,1);assert.equal(book.messages[0].rule,'plank');
+  act(move('bite'));p.visit('book');act(move('consult'));p.visit('1');
+  const ui=await open('board');ui.btn('几片木屑').click();
+  assert.equal(ui.requests.length,1);assert.match(ui.byId('hint').textContent,/锯木板/);
+  ui.btn('一撮白绒毛').click();await ui.reply(act(ui.requests.at(-1).body));
+  assert.ok(ui.btn('去树屋找 Panda神'));
+  p.visit('treeHouse');const orb=await open('panda');assert.equal(orb.btn('兔子怪'),undefined);
+  orb.btn('转动水晶球').click();orb.btn('小狗怪').click();assert.equal(orb.requests.length,1);
+  const rabbit=orb.btn('兔子怪');rabbit.click();rabbit.click();assert.equal(orb.requests.length,2);
+  const reply=act(orb.requests.at(-1).body);reply.receipt.answer='mouse';await orb.reply(reply);
+  assert.equal(orb.adopted.length,0);assert.ok(orb.btn('刷新'));
+  p.visit('1');const ending=await open('board');ending.btn('胡萝卜').click();
+  await ending.reply(act(ending.requests.at(-1).body));assert.match(ending.byId('hint').textContent,/已修好/);
+  assert.equal((await open('board')).btn('胡萝卜'),undefined);
+});

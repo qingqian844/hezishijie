@@ -1,0 +1,14 @@
+article .souvenir{flex-shrink:0}
+.duo div{display:flex;align-items:flex-end;justify-content:center;margin:0 -4px}
+.duo img{width:98px;max-height:130px}
+.duo img+img{margin-left:-6px}
+.souvenir.single img{width:120px;object-fit:contain}
+.souvenir.mystery{background:radial-gradient(circle at 65% 32%,#775d98,#312558)}
+.souvenir.mystery strong{color:#ffedb6;text-shadow:none}
+.case-options{display:flex;gap:10px;align-items:center;margin:13px 1px 5px}
+.case-options button{border:2px solid #aa7139;border-radius:16px;font-size:16px;color:#5c2d08;
+ background:linear-gradient(#fff8cc,#ffc55d);padding:6px 16px}
+.case-options button:hover,.case-options button:focus-visible{outline:3px solid #2c8c83;outline-offset:2px}
+.case-options button.checked{background:#eee2cc;color:#815c3f;border-style:dashed}
+.memo .case-caption{font-size:16px;color:#814517;background:#fff1ba;padding:3px 12px;
+ display:inline-block;border-radius:14px;margin:14px 0 0}

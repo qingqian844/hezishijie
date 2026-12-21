@@ -1384,3 +1384,18 @@ test('夏日手册 · 咖啡馆和工厂先走真实门，不绕过 NPC、弹窗
   }
   const old=sagaRoute(file+'old','3','summer');old.send('spinach');assert.equal(old.scope.frame(),old.frame);
 });
+
+test('残缺的木板 · 追踪线索从书屋、湿地和车站真实入口走，不接受错页和跨步',()=>{
+  const file='canvas/casebook/index.html?v=video-302#plank-book';
+  for(const [step,room,key,spot] of [[0,'1','board','summerBoard'],[1,'4','bird','book'],[1,'book','bird','editorBird'],
+      [3,'7','panda','treeHouse'],[3,'treeHouse','panda','pandaGod'],[4,'1','board','summerBoard']]){
+    const {e,scope,frame,send}=sagaRoute(file,room,'plank');
+    const base=e.ctx.BoxAPI.getProfile();e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{plank:{step}}});
+    let n=0;const d=e.node('#'+spot);d.click=()=>{n++;};d.hidden=false;
+    send('constructor');send(key==='board'?'bird':'board');send(key,{account:'another'});send(key,{server:1});
+    send(key,{}, {source:{}});send(key,{}, {origin:'https://else.invalid'});
+    assert.equal(n,0);assert.equal(scope.frame(),frame);
+    send(key);assert.equal(n,1);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  }
+  const old=sagaRoute(file+'old','1','plank');old.send('board');assert.equal(old.scope.frame(),old.frame);
+});

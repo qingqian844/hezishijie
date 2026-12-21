@@ -52,6 +52,11 @@
         "id": "isleMail",
         "type": 0,
         "label": "恐龙岛求救信"
+      },
+      {
+        "id": "summerBoard",
+        "type": 0,
+        "label": "残缺的木板"
       }
     ],
     "doors": [

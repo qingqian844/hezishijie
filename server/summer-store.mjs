@@ -7,7 +7,8 @@ import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 // cleaned facet, not an inventory item or a second copy of the reward.
 const stories={
   rings:[['meet','coffee'],['ask','townHall'],['find','spaceStation'],
-    ['borrow','termitarium'],['pail','factory'],['wipe','spaceStation']]
+    ['borrow','termitarium'],['pail','factory'],['wipe','spaceStation']],
+  plank:[['bite','1'],['consult','book'],['inspect','1','tuft'],['reveal','treeHouse','rabbit'],['rescue','1','carrot']]
 };
 const prize='16044';
 const fail=(id,text,status=409)=>{throw new ApiError(status,'SUMMER_'+id,text);};
@@ -37,13 +38,14 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       dumplings:magicCount(profile.inventory.items,prize)}};
   }
   function summerAction(account,body,context){
-    const {story,action,ticket,requestId,facet}=body||{},clean=action==='wipe';
-    if(typeof story!=='string'||!Object.hasOwn(stories,story)||typeof action!=='string'||
-       !stories[story].some(([name])=>name===action)||
+    const {story,action,ticket,requestId,facet,answer}=body||{},clean=action==='wipe';
+    const task=typeof story==='string'&&Object.hasOwn(stories,story)&&stories[story].find(([name])=>name===action);
+    const quiz=!!task?.[2];
+    if(!task||quiz&&(typeof answer!=='string'||!/^[a-z]{1,16}$/.test(answer))||
        typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
        typeof requestId!=='string'||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId)||
        clean&&(!Number.isInteger(facet)||facet<0||facet>4)||
-       Array.isArray(body)||Object.keys(body).length!==(clean?5:4))
+       Array.isArray(body)||Object.keys(body).length!==(clean||quiz?5:4))
       fail('FIELDS','请按手册提示操作。',400);
     return transaction(()=>{
       const before=getSummer(account,context),{profile:p,summer:v}=before;
@@ -51,7 +53,7 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       const row=one('SELECT receipt FROM summer_receipts WHERE account=? AND request_id=?',account,requestId);
       if(row){
         const receipt=JSON.parse(row.receipt);
-        if(receipt.story!==story||receipt.action!==action||receipt.facet!==facet||
+        if(receipt.story!==story||receipt.action!==action||receipt.facet!==facet||receipt.answer!==answer||
            receipt.ticket!==ticket||receipt.after!==book.ticket)
           fail('CONFLICT','回执已变化，请从手册重新查看。');
         return {...before,receipt,replayed:true};
@@ -60,6 +62,7 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       if(!current||current[0]!==action||book.ticket!==ticket)fail('ORDER','线索有变化，请重新翻开手册。');
       if(current[1]!==p.scene||p.visitOwner||p.visitTeamId)fail('PLACE','请到线索标记的地点再试。');
       if(p.scene==='spaceStation'&&!v.helmet)fail('HELMET','请先戴好太空头盔。');
+      if(quiz&&answer!==current[2])fail('ANSWER','再仔细看看手册里的提示吧。');
       if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
       let {step,marks}=book;
       if(clean){
@@ -77,7 +80,7 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       p.summerStories[story]={step,marks};
       persist(p);
       const next=getSummer(account,context);
-      const receipt={story,action,ticket,requestId,...(clean?{facet}:{}),step,marks,
+      const receipt={story,action,ticket,requestId,...(clean?{facet}:quiz?{answer}:{}),step,marks,
         after:next.summer.books[story].ticket,changed:true,...(reward?{reward}:{})};
       run('INSERT INTO summer_receipts(account,request_id,receipt) VALUES(?,?,?)',account,requestId,JSON.stringify(receipt));
       return {...next,receipt,replayed:false};
