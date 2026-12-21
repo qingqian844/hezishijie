@@ -838,7 +838,11 @@
     }
     if(rule==='sports'){
       const actor=journeyActor(target,true);
-      if(!actor||![sportsUrl,sportsUrl+'#board'].includes($('#game2 iframe')?.getAttribute('src')))return;
+      if(!actor||![sportsUrl,sportsUrl+'#board',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes($('#game2 iframe')?.getAttribute('src')))return;
+      if(v==='wheel'||v==='wheel-last'){
+        closeFrame();stop();
+        return topTrip('1',()=>openSports(v));
+      }
       if(['race','craft','mirror','nursery'].includes(v)){
         const to=v==='race'?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
         const denied=mapPermission(to);
@@ -2286,9 +2290,9 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-310';
+  const sportsUrl='canvas/sports/index.html?v=video-311';
   function openSports(board=false){
-    stop();return openYinweiFrame(sportsUrl+(board?'#board':''),'盒子奥运争霸赛',scene);
+    stop();return openYinweiFrame(sportsUrl+(board==='wheel'||board==='wheel-last'?'#'+board:board?'#board':''),'盒子奥运争霸赛',scene);
   }
   function openPlank(entry='book'){
     if(!['book','board','bird','panda'].includes(entry))return;
@@ -2326,6 +2330,7 @@
     if(id==='frogBriar'&&scene==='tribe')return openFrog('thorn');
     if(id==='frogTwine'&&scene==='blackHole')return openFrog('rope');
     if(id==='sportsStand'&&(scene==='1'||scene==='4'))return openSports();
+    if(id==='sportsWheel'&&scene==='1')return openSports('wheel');
     if(id==='summerBoard'&&scene==='1')return openPlank('board');
     if(id==='summerSpinach'&&scene==='coffee')return openSummer('spinach');
     if(id==='summerRings'&&scene==='spaceStation')return openSummer('rings');

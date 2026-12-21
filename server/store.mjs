@@ -395,6 +395,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const {homeMarket,...fleaStore}=createFleaStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   flea=fleaStore;
   const {season,...sports}=createSportsStore({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
+    credit:(...args)=>boxCrystals.creditSports(...args),readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const {iceCreamStock,partyProduce,grantSignInSeeds,farmDeliveryAction:recordDelivery,...life}=createLifeStore({season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
   function farmDeliveryAction(account,body) {

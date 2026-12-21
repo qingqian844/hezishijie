@@ -1446,7 +1446,7 @@ test('湿地手册 · 采集往返必须使用现有门，不允许从手册冒�
 });
 
 test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽不换装',async()=>{
-  const screen='canvas/sports/index.html?v=video-310';
+  const screen='canvas/sports/index.html?v=video-311';
   const {e,frame,scope}=sagaRoute(archiveSrc,'book','sports');
   const target={account:e.serverProfile.account,server:3,scene:'book'};
   const emit=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -1467,7 +1467,7 @@ test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽�
 });
 
 test('争霸赛分榜 · 只导航到本人比赛，不替玩家打造或开赛，旧页和未同步事件作废',async()=>{
- const url='canvas/sports/index.html?v=video-310#board';
+ const url='canvas/sports/index.html?v=video-311#board';
  for(const [destination,to] of [['craft','mushroom1'],['race','garage']]){
   for(const mode of ['ok','logout','overlay','visit']){
    const {e,scope,send,frame}=sagaRoute(url,'1','sports'),w=e.ctx,opened=[];
@@ -1493,4 +1493,17 @@ test('争霸赛分榜 · 只导航到本人比赛，不替玩家打造或开赛�
  const intel=sagaRoute(url,'4','sports');let seen=0;
  intel.e.ctx.BoxWorldAtlas={openIntel:()=>seen++};intel.send('mirror');
  assert.equal(seen,1);assert.equal(intel.scope.frame(),null);assert.equal(intel.e.requests.length,0);
+});
+
+test('领奖台 · 车站分榜可开上周转盘，异地仅导航，不自动领奖',async()=>{
+ const url='canvas/sports/index.html?v=video-311';
+ for(const room of ['1','4']){
+  const {scope,e,send,frame}=sagaRoute(url+'#board',room,'sports');
+  send('wheel-last',{scene:'7'});send('wheel-x');assert.equal(scope.frame(),frame);
+  send('wheel-last');assert.equal(scope.frame(),null);
+  if(room==='4'){assert.equal(e.ctx.BoxScenes.current,'1');e.ctx.BoxOnline.room.scene='1';scope.signal();}
+  assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
+  e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
+  assert.equal(scope.frame()?.src,url+'#wheel-last');
+ }
 });

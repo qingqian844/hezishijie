@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 116">
+<defs>
+<linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff8b1"/><stop offset=".45" stop-color="#ffb414"/><stop offset="1" stop-color="#c85d0b"/></linearGradient>
+<path id="arms" d="M55 52 39 13a42 42 0 0 1 32 0z"/>
+<g id="lamp"><circle cx="55" cy="6" r="2.7" fill="#fff7c6" stroke="#c66b19"/><circle cx="55" cy="7" r="1.2" fill="#fff"/></g>
+</defs>
+<ellipse cx="55" cy="108" rx="47" ry="6" fill="#46312a" opacity=".3"/>
+<path d="M36 79 21 102 14 104v6h82v-6l-7-2-15-23Z" fill="#d03032" stroke="#632719" stroke-width="3"/>
+<path d="M30 99h50l5 6H25Z" fill="#ffbe39"/>
+<circle cx="55" cy="53" r="51" fill="url(#rim)" stroke="#6f3111" stroke-width="3"/>
+<circle cx="55" cy="52" r="42" fill="#fff8d7" stroke="#c8701b" stroke-width="3"/>
+<g stroke="#ffefc2" stroke-width="1.8">
+<use href="#arms" transform="rotate(0 55 52)" fill="#a43632"/>
+<use href="#arms" transform="rotate(45 55 52)" fill="#fff2b8"/>
+<use href="#arms" transform="rotate(90 55 52)" fill="#03859a"/>
+<use href="#arms" transform="rotate(135 55 52)" fill="#ffdb72"/>
+<use href="#arms" transform="rotate(180 55 52)" fill="#704ea0"/>
+<use href="#arms" transform="rotate(225 55 52)" fill="#fff2b8"/>
+<use href="#arms" transform="rotate(270 55 52)" fill="#008573"/>
+<use href="#arms" transform="rotate(315 55 52)" fill="#ffdb72"/>
+</g>
+<use href="#lamp" transform="rotate(0 55 52)"/>
+<use href="#lamp" transform="rotate(22.5 55 52)"/>
+<use href="#lamp" transform="rotate(45 55 52)"/>
+<use href="#lamp" transform="rotate(67.5 55 52)"/>
+<use href="#lamp" transform="rotate(90 55 52)"/>
+<use href="#lamp" transform="rotate(112.5 55 52)"/>
+<use href="#lamp" transform="rotate(135 55 52)"/>
+<use href="#lamp" transform="rotate(157.5 55 52)"/>
+<use href="#lamp" transform="rotate(180 55 52)"/>
+<use href="#lamp" transform="rotate(202.5 55 52)"/>
+<use href="#lamp" transform="rotate(225 55 52)"/>
+<use href="#lamp" transform="rotate(247.5 55 52)"/>
+<use href="#lamp" transform="rotate(270 55 52)"/>
+<use href="#lamp" transform="rotate(292.5 55 52)"/>
+<use href="#lamp" transform="rotate(315 55 52)"/>
+<use href="#lamp" transform="rotate(337.5 55 52)"/>
+<circle cx="55" cy="52" r="19" fill="url(#rim)" stroke="#944510" stroke-width="2.5"/>
+<path fill="#cd69ed" stroke="#52217c" stroke-width="2" d="M41 49 49 40H61L69 49 55 65Z"/>
+<path fill="#fff" d="M43 49 49 42H54l-3 7z"/><path fill="#9149bd" d="M66 50 56 62l4-12z"/>
+<path d="M47 4H63L55 22Z" fill="#f03131" stroke="#792813" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

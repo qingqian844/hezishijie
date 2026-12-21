@@ -205,3 +205,112 @@ test('争霸赛 · 三队并列、零分不发杯、结算后看上周；榜单�
   assert.equal(ui.requests.length,1);assert.equal(ui.messages.at(-1).destination,'craft');
   assert.equal(ui.messages.at(-1).target.account,a.account);
 });
+
+import {WHEEL,wheelSlot,rankAward} from '../server/sports-prizes.mjs';
+function rewardGame(t,opts){
+  const g=setup(t,opts),{player,db,send,read,join,store}=g;
+  const a=player('旋转木马','1'),b=player('大风车','4'),entry=join(a);
+  send(a,entry);
+  const tab=(p=a)=>read(p).sports;
+  const week=tab().season.now.week;
+  const put=(p=a,k='craft',amount=16,w=week)=>db.prepare('INSERT INTO sports_scores VALUES (?,?,?,?,1)').run(p.account,w,k,amount);
+  const request=(kind='wheel',p=a,w=week)=>({action:'claim',ticket:tab(p).ticket,kind,week:w,requestId:randomUUID()});
+  const wallet=(p=a)=>store.getBoxCrystals(p.account).boxCrystals;
+  return {...g,a,b,entry,tab,week,put,request,wallet};
+}
+test('奥运大转盘 · 100 个随机位与明示概率对应，名次边界一致',()=>{
+  assert.equal(WHEEL.reduce((n,s)=>n+s.odds,0),100);
+  const slots=WHEEL.map(()=>0);
+  for(let i=0;i<100;i++)slots[wheelSlot(i)]++;
+  assert.deepEqual(slots,WHEEL.map(s=>s.odds));
+  assert.equal(Math.max(...WHEEL.map(s=>s.amount)),100);
+  for(const i of [100,-1,1.5,NaN])assert.throws(()=>wheelSlot(i));
+  assert.deepEqual([null,'2',0,1,10,11,100,101,500,501].map(rankAward),[0,0,0,3,3,2,2,1,1,0]);
+});
+test('奥运大转盘 · 须真实成绩和车站；错人、错服、换会话、冒报奖项、领两次和停更都不入账',async t=>{
+  let paused=false;
+  const g=rewardGame(t,{isDeploymentDraining:()=>paused}),{a,b,entry,send,join,request,put,wallet,store,week}=g;
+  const api=await activityApi(t,g);
+  assert.equal(store.creditSports,undefined);assert.equal(store.claim,undefined);
+  assert.throws(()=>send(a,request()),{code:'SPORTS_PLAY'});
+  send(b,join(b));put(b);put();
+  assert.throws(()=>send(b,request('wheel',b)),{code:'SPORTS_STATION'});
+  const body=request();
+  b.visit('1');assert.throws(()=>send(b,body),{code:'SPORTS_STALE'});
+  a.visit('1',2);assert.throws(()=>send(a,body),{code:'SPORTS_STALE'});a.visit('1');
+  const saved=a.context; a.context=store.createSession(a.account);
+  g.actors.get(a.account).sessionId=a.context.sessionId;
+  assert.throws(()=>send(a,body),{code:'SPORTS_STALE'});
+  a.context=saved;g.actors.get(a.account).sessionId=saved.sessionId;
+  for(const edit of [{amount:100},{slot:0},{rank:1},{kind:'constructor'},{kind:'mirror',amount:5},{week:String(week)}])
+    assert.equal((await api(a,'sports/action',{...body,...edit})).status,400);
+  assert.throws(()=>send(a,{...body,requestId:entry.requestId}),{code:'SPORTS_REUSE'});
+  assert.throws(()=>send(a,{...body,week:week+SPORTS_WEEK}),{code:'SPORTS_EXPIRED'});
+  assert.throws(()=>send(a,request('craft')),{code:'SPORTS_RANK'});
+  paused=true;assert.throws(()=>send(a,body),{code:'SPORTS_PAUSE'});paused=false;
+  assert.equal(wallet().revision,0);assert.equal(wallet(b).revision,0);
+  const before=a.profile(),won=await api(a,'sports/action',body);
+  assert.equal(won.status,200,won.message);
+  assert.equal(won.receipt.amount,WHEEL[won.receipt.slot].amount);
+  assert.equal(won.receipt.walletRevision,1);assert.equal(won.boxCrystals.balance,won.receipt.amount);
+  assert.deepEqual(won.boxCrystals,wallet());assert.deepEqual(a.profile(),before);
+  assert.equal(wallet().mallPoints,0);
+  const retry=await api(a,'sports/action',body);assert.equal(retry.replayed,true);
+  assert.deepEqual(retry.receipt,won.receipt);
+  assert.throws(()=>send(a,{...body,kind:'craft'}),{code:'SPORTS_REUSE'});
+  assert.throws(()=>send(a,request()),{code:'SPORTS_CLAIMED'});
+  assert.equal(wallet().revision,1);assert.equal(wallet(b).revision,0);
+});
+test('奥运大转盘 · 赛段关闭后领取，跨周补领和旧收据，余额溢出及写失败都不吞次数',t=>{
+  const {a,send,request,put,wallet,tab,db,week,tick}=rewardGame(t);
+  const next=()=>tick(tab().season.closes-tab().season.time);
+  put();next();const one=send(a,request('craft'));
+  assert.equal(one.receipt.rank,1);assert.equal(one.receipt.amount,3);
+  put(a,'race',22);next();put(a,'mirror',8);next();
+  assert.equal(tab().prizes.last.awards[0].claimed,true);
+  assert.equal(tab().prizes.now.entered,false);
+  const wheel=request();db.exec("CREATE TRIGGER block_gift AFTER INSERT ON sports_claims BEGIN SELECT RAISE(ABORT,'pause'); END;");
+  assert.throws(()=>send(a,wheel),/pause/);db.exec('DROP TRIGGER block_gift');
+  assert.deepEqual(wallet(),one.boxCrystals);assert.equal(tab().prizes.last.slot,null);
+  db.prepare('UPDATE box_crystal_wallets SET balance=? WHERE account=?').run(1e9,a.account);
+  assert.throws(()=>send(a,wheel),{code:'BOX_CRYSTAL_BALANCE_LIMIT'});
+  db.prepare('UPDATE box_crystal_wallets SET balance=3 WHERE account=?').run(a.account);
+  const draw=send(a,wheel);assert.equal(draw.sports.prizes.last.slot,draw.receipt.slot);
+  assert.throws(()=>send(a,request('wheel',a,week+SPORTS_WEEK)),{code:'SPORTS_PLAY'});
+  put(a,'craft',10,week+SPORTS_WEEK);send(a,request('wheel',a,week+SPORTS_WEEK));
+  send(a,request('race'));const receipt=send(a,wheel);assert.equal(receipt.replayed,true);
+  assert.equal(receipt.boxCrystals.revision,4);assert.equal(receipt.receipt.walletRevision,2);
+  tick(SPORTS_WEEK);assert.throws(()=>send(a,request('mirror')),{code:'SPORTS_EXPIRED'});
+  assert.equal(wallet().revision,4);
+});
+test('领奖台 · 城东只导航、车站手动抽取、断线只核对原收据，异常回复不改钱包',async t=>{
+  const {a,send,read,put,tab,tick}=rewardGame(t);
+  put();a.visit('4');
+  const east=counter('sports','4','#board',{},a.profile());await east.reply(read(a));
+  east.btn('领奖台 (1)').click();east.btn('去车站转盘').click();
+  assert.equal(east.messages[0].destination,'wheel');assert.equal(east.requests.length,1);
+  a.visit('1');tick(tab().season.closes-tab().season.time);
+  const init=read(a),open=async()=>{
+    const result=[],BoxCrystals={capture:()=>({}),accept:data=>!!result.push(data)};
+    const ui=counter('sports','1','#wheel',{BoxCrystals},a.profile());
+    await ui.reply(init);return {...ui,result};
+  };
+  const ui=await open();
+  assert.equal(ui.requests.length,1);
+  const turn=ui.btn('免费转一次');turn.click();turn.click();assert.equal(ui.requests.length,2);
+  const data=send(a,ui.requests[1].body);
+  ui.pending.shift().reject(Error('等待确认'));await new Promise(r=>setImmediate(r));
+  ui.btn('核对收据').click();
+  assert.deepEqual(ui.requests[2].body,ui.requests[1].body);
+  await ui.reply(send(a,ui.requests[2].body));assert.equal(ui.btn('免费转一次'),undefined);
+  assert.match(ui.byId('hint').textContent,/未重复/);assert.equal(ui.result.length,1);
+  ui.btn('疯狂打造领取 3 盒晶').click();await ui.reply(send(a,ui.requests[3].body));
+  assert.equal(ui.btn('疯狂打造领取 3 盒晶'),undefined);
+  for(const bad of [{amount:101},{slot:-1},{balanceAfter:9999},{week:0},{ticket:'0'.repeat(32)}]){
+    const other=await open();other.btn('免费转一次').click();
+    const cmd=other.requests[1].body;
+    await other.reply({...data,receipt:{...data.receipt,requestId:cmd.requestId,...bad}});
+    assert.equal(other.btn('免费转一次'),undefined);assert.ok(other.btn('核对收据'));
+    assert.equal(other.result.length,0);
+  }
+});

@@ -227,5 +227,13 @@ export function createBoxCrystalStore({db,one,run,transaction,now=Date.now,requi
    return {boxCrystals:view(account),receipt:spendReceipt(one('SELECT * FROM box_crystal_spend_receipts WHERE id=?',id))};
   });
  }
- return {getBoxCrystals,exchangeBoxCrystals,spendBoxCrystals,purchaseBoxCrystalItem};
+ // Only injected into the sports cashier. The caller holds the transaction
+ // and persists its unique (account, week, event) receipt before commit.
+ function creditSports(account,amount){
+  if(!db.isTransaction||!Number.isSafeInteger(amount)||amount<1||amount>100)throw Error('Invalid sports credit');
+  const row=wallet(account),balanceBefore=row?.balance??0,balanceAfter=balanceBefore+amount;
+  const walletRevision=writeWallet(account,row,balanceAfter,clock());
+  return {balanceBefore,balanceAfter,walletRevision,boxCrystals:view(account)};
+ }
+ return {getBoxCrystals,exchangeBoxCrystals,spendBoxCrystals,purchaseBoxCrystalItem,creditSports};
 }

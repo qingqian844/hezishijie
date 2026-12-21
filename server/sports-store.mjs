@@ -1,3 +1,4 @@
+import {createSportsPrizes} from './sports-prizes.mjs';
 import {createSeason} from './sports-season.mjs';
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
@@ -27,7 +28,7 @@ function result(answers){
 }
 const fail=(code,text,status=409)=>{throw new ApiError(status,'SPORTS_'+code,text);};
 const owns=(p,id)=>p.inventory.caps.some(row=>String(row[0])===id);
-export function createSportsStore({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,reserved}){
+export function createSportsStore({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,reserved,credit,readWallet}){
   db.exec(`CREATE TABLE IF NOT EXISTS sports_members(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     team TEXT NOT NULL CHECK(team IN ('10247','10248','10249','10250')),
@@ -36,6 +37,7 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
   CREATE INDEX IF NOT EXISTS sports_squads ON sports_members(team);`);
   const membership=db.prepare('SELECT team,joined,request_id,receipt FROM sports_members WHERE account=?');
   const season=createSeason(db,SPORTS_TEAMS,membership);
+  const cashier=createSportsPrizes({db,transaction,read:getSports,membership,credit,readWallet,isDeploymentDraining});
   const counts=db.prepare('SELECT team,count(*) AS members FROM sports_members GROUP BY team');
   const enlist=db.prepare('INSERT INTO sports_members(account,team,joined,request_id,receipt) VALUES(?,?,?,?,?)');
   const makeTicket=(account,session,p,team)=>createHash('sha256').update(JSON.stringify(['sports-v1',account,
@@ -49,13 +51,18 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
     const ticket=makeTicket(account,session,profile,team);
     const totals=new Map(counts.all().map(r=>[r.team,r.members]));
     const teams=SPORTS_TEAMS.map(row=>({...row,count:totals.get(row.id)||0}));
-    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:season.standings(account,now())}};
+    const standings=season.standings(account,now());
+    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:standings,
+      prizes:cashier.prizes(account,standings)}};
   }
   function sportsAction(account,body,context){
     const {action,ticket,requestId,answers}=body||{};
+    if(typeof requestId!=='string'||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId)||
+      typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||Array.isArray(body))
+      fail('FORM','请重新打开争霸赛。',400);
+    if(action==='claim')return cashier.claim(account,body,context);
     const squad=result(answers);
-    if(action!=='join'||!squad||typeof requestId!=='string'||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId)||
-      typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||Array.isArray(body)||Object.keys(body).length!==4)
+    if(action!=='join'||!squad||Object.keys(body).length!==4)
       fail('FORM','请重新完成三道题。',400);
     return transaction(()=>{
       const before=getSports(account,context),{profile:p,sports:v}=before;
