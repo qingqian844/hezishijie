@@ -180,3 +180,22 @@
 /* Keep a visitor's score visible above the shortcut board after a pop. */
 .dream-event-prize{position:absolute;z-index:1160;left:50%;transform:translateX(-50%);top:64px;white-space:nowrap;pointer-events:none;box-sizing:border-box;border-radius:22px;padding:10px 25px;border:3px solid #8b4f10;box-shadow:inset 0 2px 0 #fffcdb,0 3px 5px #45270550;background:linear-gradient(#fff9dc,#ffe397);color:#64421d;font:bold 18px/24px "Microsoft YaHei",sans-serif}
 .dream-growth-tips p.dream-event-next{color:#07566d;font-weight:bold}
+
+/* 放飞梦想 · 复用院子木框和样板房的材料图案。 */
+.dream-flight-panel .dream-subtitle{color:#46691c}
+.dream-flight-panel .dream-prompt{top:127px;text-align:center;color:#664019;font:bold 17px/23px "Microsoft YaHei",sans-serif}
+.dream-flight-shelf{position:absolute;display:flex;gap:10px;top:161px;left:64px;right:64px;height:78px}
+.dream-flight-cell{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;color:#63340b;font:15px/21px "Microsoft YaHei",sans-serif;border:2px solid #bc8138;background:linear-gradient(#fffef1,#ffecab);border-radius:15px;box-shadow:inset 0 0 0 2px #fffad9,0 2px #a36526}
+.dream-flight-cell img{width:56px;height:50px;object-fit:contain}
+.dream-flight-result,.dream-flight-rules{position:absolute;left:54px;right:54px;margin:0;text-align:center;font:bold 16px/23px "Microsoft YaHei",sans-serif;top:249px;color:#296832}
+.dream-flight-rules{top:277px;color:#633811;font-size:14px;background:#fff8d2;border-radius:12px;border:1px solid #b77928;line-height:22px}
+.dream-flight-panel .dream-care-actions{top:306px;gap:8px}
+.dream-flight-panel .dream-button,.dream-wing-panel .dream-button{padding:0 11px}
+.dream-button.dream-flight-open,.dream-button.dream-flight-start:enabled,.dream-flight-yes{color:#6d3205;text-shadow:0 1px #fffdce;background:linear-gradient(#fff498,#ffbb35);border-color:#cb740c}
+.dream-button.dream-flight-open:hover,.dream-button.dream-flight-start:enabled:hover,.dream-flight-yes:hover{color:#5c3006;background:#ffde60}
+.dream-flight-panel .dream-status{font-size:13px;bottom:34px;left:58px;right:58px;background:#fff4cf;border-radius:10px;line-height:19px}
+.dream-confirm.dream-flight-confirm{left:302px;top:219px;width:420px;height:auto;padding:17px 19px;text-align:center;font:bold 19px/26px "Microsoft YaHei",sans-serif;color:#3d611c}
+.dream-flight-confirm p{margin:9px 0 13px;text-align:left;color:#603905;font:bold 16px/25px "Microsoft YaHei",sans-serif}
+.dream-flight-buttons{display:flex;justify-content:center;gap:16px}
+.dream-flight-buttons .dream-button{height:37px;min-width:114px}
+.dream-flight-buttons .dream-button:focus-visible,.dream-flight-panel .dream-button:focus-visible{outline:3px solid #19769f;outline-offset:2px}

@@ -132,7 +132,7 @@ export function defaultProfile(account, name) {
   return {account,name,revision:0,skin:'lightblue',server:1,scene:'coffee2',x:512,y:400,direction:5,coins:3000,bankCoins:0,
     inventory:{caps:[],transports:[],items:[],furniture:[],photos:[],gems:[],spirits:[]},outfit:{hat:'default'},spirit:null,sound:true};
 }
-export function createStore({filename, now = Date.now, accountNumber = () => String(randomInt(1000000,10000000)),getPresence=()=>({online:false,authenticated:false}),getLiveActor=()=>null,stationAudience=()=>[],legacyQuayGifts=false,isDeploymentDraining=()=>false,onGaragePkCommitted} = {}) {
+export function createStore({filename, now = Date.now, accountNumber = () => String(randomInt(1000000,10000000)),getPresence=()=>({online:false,authenticated:false}),getLiveActor=()=>null,stationAudience=()=>[],legacyQuayGifts=false,isDeploymentDraining=()=>false,onGaragePkCommitted,drawDreamFlight} = {}) {
   if (!filename) throw new TypeError('createStore requires filename');
   if (filename !== ':memory:') mkdirSync(dirname(resolve(filename)), {recursive:true});
   const db = new DatabaseSync(filename, {timeout:5000});
@@ -400,7 +400,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     grantChampion:(profile,time)=>({eggId:grantSportsEgg(profile).eggId,copyId:grantSportsTheme(profile.account,time)}),
     credit:(...args)=>boxCrystals.creditSports(...args),readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  const {iceCreamStock,partyProduce,grantSignInSeeds,grantSportsTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
+  const {iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
   function farmDeliveryAction(account,body,context) {
     return transaction(()=>{
       const sale=recordDelivery(account,body,context),active=sale.missions?.active;
@@ -477,7 +477,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   let garagePk,garageWorkshop;
   const {grantGarageGift,...garage}=createGarageStore({dropMapPiece,season,iceCreamStock,blocked:social.isSocialBlocked,isDeploymentDraining,
     reserved:(a,id)=>flea.isFleaReserved(a,'caps',id),db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,sceneStepKey,resolveVisit:social.resolveVisit,partRuns:account=>garagePk?.partRuns(account)??[],countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:account=>garageWorkshop?.isGarageWorkshopBusy(account)||false,friendResearch:(...args)=>garageWorkshop?.friendResearch(...args)});
-  const dream=createDreamStore({diamonds:season.diamonds,getLiveActor,grantDreamEgg,grantSignInSeeds,grantGarageGift,db,one,run,transaction,now,requireProfile,
+  const dream=createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds:season.diamonds,getLiveActor,grantDreamEgg,grantSignInSeeds,grantGarageGift,db,one,run,transaction,now,requireProfile,
     persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   garageWorkshop=createGarageWorkshopStore({db,one,run,transaction,now,requireProfile,persist,garage:garage.garageWorkshopBridge,missionHooks:missions.missionHooks,
     happy:season.happy,getLiveActor,resolveVisit:social.resolveVisit,isFriend:(a,b)=>social.friendAccounts(a).some(row=>row.account===b)&&!social.isSocialBlocked(a,b)});

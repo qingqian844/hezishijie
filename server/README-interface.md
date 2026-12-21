@@ -386,3 +386,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 车主的 `GET /api/garage` 返回 `catalog.challenge.drivers` 和按对手保存的 `garage.challenge`（解锁、最好名次）；后者不出现在访客视图。原小车攻略演示仍不写入挑战赛成绩。
 - 在本人车库连接就绪后 `POST /api/garage/action` 提交 `{action:"startChallenge",instanceId,previousRaceId,opponent}`。上场比赛不存在时 previousRaceId 为 null；opponent 为已解锁的司机 ID。报名扣一次普通比赛能量。沿用 rallyBoost 和 finishRace，服务端计时排名。挑战赛不报名英雄会、不完成拉力赛任务。前三名解锁下一位，不重复发放普通比赛奖励；共用每日奖励次数，超过次数仍可刷新纪录。后六位、解锁门槛和速度是本地规则。
+
+### 院子 · 家具打造师
+
+- `GET /api/dream/catalog` 的 `flight` 描述 60020 梦想之翼，与奥运活动分数分开。本人查看自己院子时，`dream.viewer.flight` 返回北京时间当天起止毫秒 `day / nextDay` 和最近一张 `last`。不要将上次结算时的余额当成当前余额。
+- `POST /api/dream/action` 使用 `{action:"fly",id:"craftsman",cost:300,chance:90,day,confirmed:true,requestId}`。需持有足够梦想值，且本会话正在本人院子。账号和当日、账号和请求号分别唯一。仅在本机复原规则中，每天一次，成功才扣 300，未成功也记当天的结果。返回 `receiptId / replayed / flight` 与当前院子资料；`flight` 含原请求号、结算日、是否成功、扣除额、余额前后与三项材料的原始变动，未成功材料为空。旧单重查不再次随机、不重放发奖，切换日期用新确认。材料与图样打造同在 `home.workshop.quantities`，与梦想值和两份记录在同一个事务中更新。

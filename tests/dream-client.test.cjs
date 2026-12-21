@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const source=readFileSync(join(__dirname,'../public/legacy/local-dream.js'),'utf8');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-function setup(wings=[],packs=[],rules={maxTextLength:50}){
+function setup(wings=[],packs=[],rules={maxTextLength:50},flight){
   let profile={account:'1234561',name:'梦想盒子',coins:3000,revision:0},host=profile.account,next=0,deferReads=false;
   const listeners={},timers=new Map(),requests=[],deferred=[],world=new Map();
   const blank=account=>({owner:{account,name:account===profile.account?profile.name:'好友'},planted:false,text:null,height:0,stage:{id:'seed'},bubble:null,viewer:{account:profile.account,canPlant:account===profile.account,canWater:false,canPop:false,dreamValue:0}});
@@ -26,7 +26,7 @@ function setup(wings=[],packs=[],rules={maxTextLength:50}){
   }
   const body=new Element('body');body.isConnected=true;const map=new Element('div');map.id='mapContainer';body.append(map);
   const document={body,hidden:false,activeElement:body,createElement:tag=>new Element(tag),querySelector:s=>body.querySelector(s)};
-  const catalog={wings,packs,source:{title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，写下梦想',confirmation:'梦想写好啦，就不能修改了，确定要提交吗？'},rules};
+  const catalog={wings,packs,flight,source:{title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，写下梦想',confirmation:'梦想写好啦，就不能修改了，确定要提交吗？'},rules};
   const context={document,console,crypto:require('node:crypto'),setInterval(fn){const id=++next;timers.set(id,{kind:'interval',fn});return id;},clearInterval(id){timers.delete(id);},setTimeout(fn,delay){const id=++next;timers.set(id,{kind:'timeout',fn,delay});return id;},clearTimeout(id){timers.delete(id);},addEventListener(name,fn){(listeners[name]??=[]).push(fn);},removeEventListener(name,fn){listeners[name]=(listeners[name]||[]).filter(x=>x!==fn);},BoxScenes:{current:'home'},BoxSocial:{ownerForScene:()=>host}};
   function adopt(p){if(p.revision>=profile.revision)profile=p;return profile;}
   context.BoxAPI={getProfile:()=>profile,adopt,request(url,options={}){
@@ -411,4 +411,50 @@ test('梦想爆爆 · 已封顶的藤可参加活动，第 101 个只显示友�
     }else assert.equal(x.get('#dreamPrize'),null);
     x.api.destroy();
   }
+});
+
+
+test('家具打造师 · 取消、断线和异常材料收据不扣本地余额，重试同一单后打开材料仓库',async()=>{
+  const {flight}= (await import('../server/dream-catalog.mjs')).dreamCatalog();
+  const x=setup([],[],{},flight),d=x.world.get(x.profile.account),day=1780070400000;
+  d.viewer.dreamValue=321;d.viewer.flight={day,nextDay:day+86400000};
+  let destination;
+  x.context.BoxHome={showWarehouse:tab=>{destination=tab;}};
+  await x.init();await x.api.openWings();
+  const btn=s=>x.get('.dream-flight-'+s);
+  btn('open').click();
+  assert.equal(x.get('.dream-flight-shelf').children.length,3);
+  btn('start').click();assert.equal(x.document.activeElement,btn('no'));
+  btn('no').click();assert.equal(x.deferred.length,0);
+  btn('start').click();btn('yes').click();btn('yes').click();assert.equal(x.deferred.length,1);
+  const req=x.deferred[0],cmd=req.options.body;
+  assert.deepEqual({...cmd},{action:'fly',id:'craftsman',day,chance:90,cost:300,confirmed:true,requestId:cmd.requestId});
+  req.reject(Error('连接中断'));await settle();
+  const f={requestId:cmd.requestId,id:'craftsman',receiptId:'flight-one',day,won:true,before:321,balance:21,spent:300,
+    materials:flight.materials.map(({id,quantity})=>({id,quantity,before:1,after:11}))};
+  const next=structuredClone(d);next.viewer.flight.last=f;next.viewer.dreamValue=21;
+  const reply={receiptId:f.receiptId,flight:f,replayed:true};
+  for(const patch of [{materials:f.materials.slice(0,2)},{won:false},{spent:299},{requestId:'flight-two'},{day:day-86400000}]){
+    btn('start').click();btn('yes').click();
+    const retry=x.deferred.at(-1);assert.equal(retry.options.body.requestId,cmd.requestId);
+    x.ack(retry,next,{...reply,flight:{...f,...patch}});await settle();
+    assert.match(x.get('.dream-status').textContent,/核对放飞/);
+    assert.equal(x.api.state.viewer.dreamValue,321);assert.equal(x.profile.revision,0);
+  }
+  btn('start').click();btn('yes').click();x.ack(x.deferred.at(-1),next,reply);await settle();
+  assert.equal(x.api.state.viewer.dreamValue,21);assert.equal(btn('start'),null);
+  assert.match(btn('result').textContent,/已入库/);
+  btn('drawer').click();assert.equal(destination,'materials');assert.equal(x.api.visible,false);x.api.destroy();
+});
+
+test('家具打造师 · 不足、当日未成功和访客都不能再次执行',async()=>{
+  const {flight}= (await import('../server/dream-catalog.mjs')).dreamCatalog();
+  const x=setup([],[],{},flight),d=x.world.get(x.profile.account),day=1780070400000;
+  d.viewer.dreamValue=299;d.viewer.flight={day};
+  await x.init();await x.api.openWings();x.get('.dream-flight-open').click();
+  assert.equal(x.get('.dream-flight-start').disabled,true);assert.match(x.get('.dream-flight-result').textContent,/还差 1 /);
+  d.viewer.dreamValue=310;d.viewer.flight.last={id:flight.id,day,receiptId:'miss',requestId:'miss-order',won:false,before:310,balance:310,spent:0,materials:[]};
+  await x.api.refresh();assert.equal(x.get('.dream-flight-start'),null);assert.match(x.get('.dream-flight-result').textContent,/没有扣除/);
+  x.api.close();x.setHost('1234562');x.api.setOwner('1234562');await x.api.openWings();assert.equal(x.get('.dream-flight-open'),null);
+  assert.equal(x.deferred.length,0);x.api.destroy();
 });

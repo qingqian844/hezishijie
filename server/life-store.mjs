@@ -527,6 +527,21 @@ export function createLifeStore({season,getLiveActor,homeMarket,db,one,run,trans
   }
 
   function readHome(account) {const row=one('SELECT data FROM homes WHERE account=?',account);return row?JSON.parse(row.data):{placements:[]};}
+  // Shared storage with sample rooms and actual pattern crafting. Only the
+  // internal dream flight settles this grant, within the caller's transaction.
+  function grantDreamMaterials(account,materials,time){
+    const data=readHome(account),state=workshopView(data,time);
+    const added=materials.map(({id,quantity})=>{
+      const before=state.quantities[id],after=before+quantity;
+      if(!Number.isSafeInteger(before)||before<0||!Number.isSafeInteger(after))
+        fail(409,'DREAM_MATERIAL_LIMIT','请核对材料仓库，梦想值没有扣除。');
+      state.quantities[id]=after;
+      return {id,quantity,before,after};
+    });
+    data.workshop=state;
+    saveHome(account,data,time);
+    return added;
+  }
   function saveHome(account,data,time) {run('INSERT INTO homes VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);}
   function furnitureCount(profile,itemId) {return profile.inventory.furniture.filter(row=>Array.isArray(row)&&row[0]===itemId).length;}
   function available(profile,data,itemId) {return furnitureCount(profile,itemId)-data.placements.filter(row=>row.itemId===itemId).length;}
@@ -680,5 +695,5 @@ export function createLifeStore({season,getLiveActor,homeMarket,db,one,run,trans
     if(typeof id!=='string'||id.length>80)fail(400,'INVALID_GIFT','请选择有效的礼物');
     return transaction(()=>{requireProfile(account);const row=one('SELECT * FROM home_gifts WHERE id=? AND recipient=?',id,account);if(!row)fail(404,'GIFT_NOT_FOUND','礼物不存在');if(row.read_at===null)run('UPDATE home_gifts SET read_at=? WHERE id=? AND recipient=? AND read_at IS NULL',now(),id,account);return {gift:giftView(one('SELECT * FROM home_gifts WHERE id=?',id)),serverTime:now()};});
   }
-  return {iceCreamStock,partyProduce,grantSignInSeeds,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  return {iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

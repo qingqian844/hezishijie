@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {createDreamFlight} from './dream-flight.mjs';
 import {createDreamSports} from './dream-sports.mjs';
 import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
@@ -22,7 +23,7 @@ const empty=()=>({version:1,text:null,plantedAt:null,height:0,totalWater:0,total
  * POST /api/dream/action -> dreamAction(account, body)
  * Hooks run INSIDE this transaction. Never expose a client event/hook endpoint.
  */
-export function createDreamStore({diamonds,getLiveActor,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,grantDreamEgg,grantSignInSeeds,grantGarageGift,isItemReserved=()=>false}){
+export function createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds,getLiveActor,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,grantDreamEgg,grantSignInSeeds,grantGarageGift,isItemReserved=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS dream_gardens(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS dream_receipts(id TEXT PRIMARY KEY,actor TEXT NOT NULL REFERENCES users(account),owner TEXT NOT NULL REFERENCES users(account),kind TEXT NOT NULL,day INTEGER NOT NULL,bubble_id TEXT,created_at INTEGER NOT NULL) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS dream_water_once ON dream_receipts(actor,owner,day) WHERE kind='water';
@@ -32,6 +33,7 @@ export function createDreamStore({diamonds,getLiveActor,db,one,run,transaction,n
       item_id TEXT NOT NULL,cost INTEGER NOT NULL CHECK(cost>0),balance INTEGER NOT NULL CHECK(balance BETWEEN 0 AND 1000000),
       UNIQUE(actor,request_id),UNIQUE(actor,item_id)) STRICT;
     CREATE INDEX IF NOT EXISTS dream_owner_daily ON dream_receipts(owner,kind,day);`);
+  const flights=createDreamFlight({db,getLiveActor,grantDreamMaterials,drawDreamFlight});
   const race=createDreamSports({db,diamonds,getLiveActor});
   const read=account=>{const row=one('SELECT data FROM dream_gardens WHERE account=?',account);return row?JSON.parse(row.data):empty();};
   const write=(account,data,time)=>run('INSERT INTO dream_gardens VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);
@@ -68,6 +70,7 @@ export function createDreamStore({diamonds,getLiveActor,db,one,run,transaction,n
   }
   function response(profile,host,data,time,extra={},context){
     const dream=view(profile.account,host,data,host.account===profile.account?data:read(profile.account),time);
+    if(flights&&profile.account===host.account)dream.viewer.flight=flights.state(profile.account,time);
     race?.show(dream,profile,context,time);
     return {profile,dream,serverTime:time,...extra};
   }
@@ -146,6 +149,15 @@ export function createDreamStore({diamonds,getLiveActor,db,one,run,transaction,n
     });
   }
   function dreamAction(account,body,context){
+    if(body?.action==='fly'&&flights){
+      fields(body,['action','id','requestId','confirmed','cost','chance','day']);
+      return transaction(()=>{
+        const profile=requireProfile(requireAccount(account)),time=now(),data=read(account);
+        const result=flights.take(profile,data,body,context,time);
+        if(!result.replayed&&result.flight.spent){write(account,data,time);persist(profile);}
+        return response(profile,profile,data,time,result,context);
+      });
+    }
     if(body?.action==='exchange'){
       fields(body,['action','itemId','requestId','confirmed','cost']);
       return exchange(account,body,context);

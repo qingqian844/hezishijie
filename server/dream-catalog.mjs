@@ -1,3 +1,5 @@
+import {FLIGHT} from './dream-flight.mjs';
+
 /* Source: original config.xml:756, scene/1001.xml:13,29, mission/data/1003.xml.
  * The recording shows a 50-character dream, irreversible confirmation and 0米.
  * Original growth/economy code is missing. Rates below are reconstructed, not
@@ -41,4 +43,4 @@ export const DREAM_SOURCE=Object.freeze({
   missingOriginalModules:['movie_clip_file/1001/mc_20121128234309_.swf','movie_clip_file/1001/mc_20120814132831_.swf','bubbleIntro_kijono.swf','dreamWingReward_cdj.swf']
 });
 export function dreamStage(height){return [...DREAM_RULES.stages].reverse().find(row=>height>=row.height)||DREAM_RULES.stages[0];}
-export function dreamCatalog(){return {source:DREAM_SOURCE,rules:DREAM_RULES,wings:DREAM_WINGS,packs:DREAM_PACKS,packRules:{reconstructed:true,limit:1,ownYardOnly:true},wingRules:{costUnit:'dreamValue',reconstructed:true,permanent:true,transferable:false,ownYardOnly:true},ruleNotice:'文字提交确认、0米起点、五条好友梦想和一位小数高度依据录屏；成长速度、阶段、日限及首次免费种植为本地重建规则。原50盒币梦想种子商品仅保留来源记录，当前不会隐式扣款。梦想兑换入口来自院子配置，奖品搭配、造型和所需梦想值为本地补完。'};}
+export function dreamCatalog(){return {source:DREAM_SOURCE,flight:FLIGHT,rules:DREAM_RULES,wings:DREAM_WINGS,packs:DREAM_PACKS,packRules:{reconstructed:true,limit:1,ownYardOnly:true},wingRules:{costUnit:'dreamValue',reconstructed:true,permanent:true,transferable:false,ownYardOnly:true},ruleNotice:'文字提交确认、0米起点、五条好友梦想和一位小数高度依据录屏；成长速度、阶段、日限及首次免费种植为本地重建规则。原50盒币梦想种子商品仅保留来源记录，当前不会隐式扣款。梦想兑换入口来自院子配置，奖品搭配、造型和所需梦想值为本地补完。'};}
