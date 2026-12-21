@@ -53,8 +53,15 @@ test('source bag action order, full recovery guard and empty slots do not create
 test('source bag instance lock prevents action writes and unlocked evolution charges only after the real ACK',async()=>{
   const e=await setup({coins:1000,inventory:{spirits:[{id:'dropBaby',instanceId:'eligible-water',xp:400,evolution:0,location:'bag',hp:168,mp:104}],transports:[]}});e.api.openSpirits('eligible-water');await settle();e.label('精灵背包').click();assert.equal(e.label('进化').disabled,false);
   const started=e.store.spiritAction(e.state.account,{action:'startFight',instanceId:'eligible-water',mode:'tutorial'});e.adopt(started.profile);await e.api.refresh();for(const label of ['进化','恢复','寄养','跟随','首选'])assert.equal(e.label(label).disabled,true);const before=e.requests.length;for(const label of ['进化','恢复','寄养','跟随','首选'])e.label(label).click();assert.equal(e.requests.length,before);
-  const ended=e.store.spiritAction(e.state.account,{action:'abandonFight',fightId:started.fight.fightId});e.adopt(ended.profile);await e.api.refresh();assert.equal(e.label('进化').disabled,false);e.defer();e.label('进化').click();assert.equal(e.label('进化').disabled,true);assert.equal(e.state.coins,1000);assert.deepEqual(JSON.parse(JSON.stringify(e.requests.at(-1).opts.body)),{action:'evolve',instanceId:'eligible-water'});e.requests.at(-1).resolve();await settle();assert.equal(e.state.coins,900);assert.equal(e.state.inventory.spirits[0].evolution,1);assert.equal(e.label('进化').disabled,true);
-  assert.match(e.get('.bag-details').textContent,/进化等级：无/);assert.match(e.get('.bag-details').textContent,/图鉴序号：未知/);assert.match(e.get('.bag-details').textContent,/爱好：喝水/);assert.match(e.get('.bag-details').textContent,/背景：梦想着有一天能变成一个大水球/);
+  const ended=e.store.spiritAction(e.state.account,{action:'abandonFight',fightId:started.fight.fightId});e.adopt(ended.profile);await e.api.refresh();assert.equal(e.label('进化').disabled,false);e.defer();const rev=e.state.revision;
+  e.label('进化').click();assert.equal(e.label('进化').disabled,true);
+  assert.match(e.get('.evolution-preview').textContent,/水滴宝宝 · LV5.*水滴宝宝 · LV5/);
+  assert.match(e.get('.evolution-stats').textContent,/生命168 → 201.*速度15 → 15/);
+  assert.match(e.get('.evolution-cost').textContent,/1000 → 900/);assert.equal(e.requests.at(-1).url,'/api/spirits');
+  e.label('再想想').click();assert.equal(e.state.coins,1000);assert.equal(e.label('进化').disabled,false);
+  e.label('进化').click();e.label('确认进化').click();assert.equal(e.state.coins,1000);
+  assert.deepEqual(JSON.parse(JSON.stringify(e.requests.at(-1).opts.body)),{action:'evolve',instanceId:'eligible-water',expectedRevision:rev});e.requests.at(-1).resolve();await settle();assert.equal(e.state.coins,900);assert.equal(e.state.inventory.spirits[0].evolution,1);assert.equal(e.label('进化').disabled,true);
+  assert.match(e.get('.bag-spirit-picture').src,/tide\.svg$/);assert.match(e.get('.bag-details').textContent,/进化等级：已进化/);assert.match(e.get('.bag-details').textContent,/图鉴序号：未知/);assert.match(e.get('.bag-details').textContent,/爱好：喝水/);assert.match(e.get('.bag-details').textContent,/背景：梦想着有一天能变成一个大水球/);
 });
 test('source recovery fills the owned instance and charges five coins once; poor accounts cannot submit',async()=>{
   const initial={inventory:{spirits:[{id:'dropBaby',instanceId:'wounded-water',xp:0,evolution:0,location:'bag',hp:101,mp:66}],transports:[]}};
@@ -525,4 +532,28 @@ test('只有放生记录时重新进入优先显示接回，关闭面板后回�
   e.api.sceneChanged();req.resolve();await settle();
   assert.equal(e.api.visible,false);assert.equal(e.state.inventory.spirits[0].instanceId,pet.instanceId);
   e.db.close();
+});
+
+test('培养页和背包共用进化预览；按个体显示四种外观，旧确认和重复点击不能扣费',async()=>{
+  for(const [id,file] of [['seedBaby','bloom'],['numbMonkey','cool-monkey'],['dropBaby','tide'],['thunderMice','bolt']]){
+    const row={id,instanceId:'item',location:'storage',xp:400,hp:8,mp:2};
+    const e=await setup({inventory:{spirits:[row],transports:[]}});
+    e.api.openGrowth('item');await settle();
+    assert.equal(e.api.formArt({id,evolution:0,evolutionStage:1}),'');
+    assert.ok(e.api.formArt({id,evolutionStage:1}).endsWith('/'+file+'.svg'));
+    assert.equal(e.api.formArt({id,evolution:'1'}),'');
+    const writes=()=>e.requests.filter(r=>r.opts?.body?.action==='evolve');
+    e.label('进化 100币').click();
+    assert.ok(e.get('.evolution-preview').querySelectorAll('.evolution-art').length===2);
+    const stale=e.label('确认进化');
+    e.adopt(e.store.spiritAction(e.state.account,{action:'buyEgg',id}).profile);
+    stale.click();await settle();
+    assert.equal(writes().length,0);assert.equal(e.saved.coins,2850);
+    e.label('进化 100币').click();
+    const confirm=e.label('确认进化');confirm.click();confirm.click();await settle();
+    assert.equal(writes().length,1);assert.equal(e.saved.coins,2750);
+    assert.ok(e.get('.growth-picture').src.endsWith('/'+file+'.svg'));
+    assert.equal(e.label('已进化').disabled,true);
+    e.db.close();
+  }
 });

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 172">
+  <title>种子娃娃 · 花苞</title>
+  <defs>
+    <linearGradient id="leaf" x2=".18" y2="1">
+      <stop stop-color="#efff59"/><stop offset=".42" stop-color="#9cce18"/><stop offset="1" stop-color="#22873b"/>
+    </linearGradient>
+    <linearGradient id="petal" x2="0" y2="1">
+      <stop stop-color="#fff8e5"/><stop offset=".53" stop-color="#ffa6af"/><stop offset="1" stop-color="#e63764"/>
+    </linearGradient>
+    <radialGradient id="heart" cx=".38" cy=".28" r=".74">
+      <stop stop-color="#ff9744"/><stop offset=".56" stop-color="#ee4930"/><stop offset="1" stop-color="#b62c1d"/>
+    </radialGradient>
+    <radialGradient id="skin" cx=".45" cy=".32" r=".7">
+      <stop stop-color="#fffde0"/><stop offset=".72" stop-color="#ffe89a"/><stop offset="1" stop-color="#ff995f"/>
+    </radialGradient>
+    <g id="eye">
+      <ellipse rx="11" ry="14.5" fill="white" stroke="#6b4732" stroke-width="1.6"/>
+      <ellipse cy="1" rx="8.6" ry="12" fill="#27785e" stroke="#204b32" stroke-width="1.6"/>
+      <ellipse cy="-2" rx="5.4" ry="8.2" fill="#173f3b"/>
+      <ellipse cx="-3" cy="-6" rx="3.4" ry="4.1" fill="#fff"/>
+      <circle cx="4" cy="3" r="1.7" fill="#fff"/>
+      <path d="M-5 7Q0 13 5 7" fill="none" stroke="#bef260" stroke-width="2.1"/>
+    </g>
+    <g id="flower" stroke="#a14343" stroke-width="1.85" stroke-linejoin="round">
+      <path fill="url(#petal)" d="M-5-7C-13-24 8-29 8-10 23-20 27 1 10 2 27 12 8 24 3 10-2 30-20 17-10 5-29 9-24-12-10-7Z"/>
+      <circle r="7" fill="#ffcc26"/>
+      <circle cx="-2" cy="-3" r="2.8" fill="#fffbd1" stroke="none"/>
+    </g>
+  </defs>
+  <g fill="url(#leaf)" stroke="#355a23" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M68 135C84 139 73 164 64 167 54 163 55 144 68 135ZM86 142C107 144 102 161 95 168 82 158 80 149 86 142Z"/>
+    <path d="M87 126C134 144 128 109 147 100L151 104C132 138 119 155 85 139Z"/>
+    <path d="M78 112Q110 88 141 104Q135 117 119 122L133 124Q121 139 102 136L109 144C91 145 84 130 78 112Z"/>
+    <path d="M63 110Q30 99 11 115L32 122 19 135Q33 142 45 134L42 143Q67 141 63 110Z"/>
+    <path fill="url(#heart)" stroke="#803516" d="M53 122Q60 104 81 112C113 116 113 148 84 158Q77 161 68 156C53 148 43 135 53 122Z"/>
+    <path d="M62 132Q68 138 87 132" fill="none" stroke="#993825"/>
+    <path d="M39 111Q54 100 79 105L107 106Q114 109 118 123Q103 119 97 117L96 125Q85 122 79 117Q73 130 59 131L61 119Q47 125 33 122Z"/>
+    <path d="M46 43C32 26 29 22 11 22Q31 27 11 37Q11 56 39 56M89 37C97 7 122 11 142 14Q126 23 150 24C137 57 104 54 89 37Z"/>
+    <path d="M79 28C43 26 6 43 9 77Q11 102 38 109L116 107C150 99 154 60 129 46Q139 38 141 30Q113 41 102 28Z"/>
+    <path d="M56 40Q35 56 25 78Q19 102 46 109Q83 117 116 107C142 98 130 67 112 60Q85 46 83 39Z" fill="url(#skin)" stroke="#925020" stroke-width="2"/>
+    <path d="M82 31Q63 62 27 62Q42 57 38 43Q25 51 15 52Q27 26 65 25Q81 19 95 24Q141 24 148 65Q131 49 116 51L125 63Q99 56 82 31Z"/>
+    <path d="M61 25C35 23 39 4 54 7Q65 7 74 17Q72 8 85 3Q99 8 89 25" fill="url(#petal)" stroke="#af4c52"/>
+    <use href="#flower" transform="translate(73 32) scale(1.05)"/>
+    <use href="#flower" transform="translate(143 102) scale(.77)"/>
+    <g stroke="none">
+      <ellipse cx="35" cy="96" rx="11" ry="5" fill="#ff9074"/>
+      <ellipse cx="113" cy="96" rx="11" ry="5" fill="#ff9074"/>
+      <path d="M22 48Q28 35 46 35Q30 42 22 48M104 30Q130 30 133 42Q121 35 104 30" fill="#fcffbd"/>
+      <ellipse cx="64" cy="143" rx="5" ry="2.7" fill="#ffbd69"/>
+      <use href="#eye" transform="translate(48 82) rotate(-5)"/>
+      <use href="#eye" transform="translate(100 82) rotate(5)"/>
+    </g>
+    <path d="M65 97Q71 101 74 95Q77 100 84 96" stroke="#67331c" fill="none" stroke-width="2"/>
+  </g>
+</svg>

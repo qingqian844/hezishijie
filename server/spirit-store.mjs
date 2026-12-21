@@ -87,7 +87,11 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     const preferred=profile.inventory.spirits.find(row=>row.instanceId===data.preferred&&row.location==='bag'&&SPIRIT_BY_ID.has(row.id));
     const owned=profile.inventory.spirits.filter(row=>SPIRIT_BY_ID.has(row.id));
     const quickSpirits=owned.filter(row=>quickIds(data).includes(row.instanceId)).map(row=>row.instanceId);
-    return {version:1,rescue:rescueView(data),quickSpirits,preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
+    // Only an owner sees projections. Reuse the stat calculation (including
+    // the starter's temperament), never write those values into the save.
+    const evolutions=owned.filter(row=>!row.evolution&&row.level>=R.evolutionLevel&&!locked(data,row.instanceId))
+      .map(row=>({instanceId:row.instanceId,level:row.level,name:spiritForm(row.id,1).name,stats:spiritStats(row.id,row.level,1,row.trait)}));
+    return {version:1,rescue:rescueView(data),quickSpirits,evolutions,preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
       canChooseStarter:!profile.inventory.spirits.length&&!data.eggs.length&&!one('SELECT claim FROM claims WHERE account=? AND claim=?',profile.account,'starter-spirit')};
@@ -189,7 +193,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     if(f.enemy.hp===0)finishFight(profile,data,row,'won',before);else if(f.player.hp===0)finishFight(profile,data,row,'lost',before);return events;
   }
   function spiritAction(account,body,session={}){
-    const allow={buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],finishTraining:['action','instanceId'],rest:['action','instanceId'],evolve:['action','instanceId'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action']};
+    const allow={buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],finishTraining:['action','instanceId'],rest:['action','instanceId'],evolve:['action','instanceId','expectedRevision'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action']};
     if(typeof body?.action!=='string'||!Object.hasOwn(allow,body.action))fail(400,'SPIRIT_ACTION','请选择有效的精灵操作');fields(body,allow[body.action]);
     return transaction(()=>{const profile=requireProfile(account),data=read(account);migrate(profile);expired(data);let extra={},message='';
       if(body.action==='buyEgg'){
@@ -263,7 +267,14 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
         }
         else if(body.action==='finishTraining'){const index=data.training.findIndex(task=>task.instanceId===row.instanceId);if(index<0)fail(404,'TRAINING_NOT_FOUND','这只精灵没有培养任务');const task=data.training[index];if(now()<task.readyAt)fail(409,'TRAINING_NOT_READY','培养还没有完成');extra.training={xp:task.xp,levels:addXp(row,task.xp)};data.training.splice(index,1);message='培养完成，获得'+task.xp+'经验';}
         else if(body.action==='rest'){if(row.hp===row.stats.maxHp&&row.mp===row.stats.maxMp)fail(409,'SPIRIT_ALREADY_RESTED','精灵状态已经恢复');charge(profile,R.restPrice);row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;message='体力和魔法值已恢复';}
-        else if(body.action==='evolve'){if(row.evolution)fail(409,'SPIRIT_ALREADY_EVOLVED','这只精灵已经完成成长进化');if(row.level<R.evolutionLevel)fail(409,'SPIRIT_LEVEL_REQUIRED','精灵需要达到'+R.evolutionLevel+'级');charge(profile,R.evolutionPrice);row.evolution=1;enrich(row);row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;message='成长进化完成';}
+        else if(body.action==='evolve'){
+          if(row.evolution)fail(409,'SPIRIT_ALREADY_EVOLVED','这只精灵已经完成成长进化');
+          if(Object.hasOwn(body,'expectedRevision')&&(!safeInt(body.expectedRevision)||body.expectedRevision!==profile.revision))
+            fail(409,'SPIRIT_CHANGED','精灵资料已变化，请重新确认');
+          if(row.level<R.evolutionLevel)fail(409,'SPIRIT_LEVEL_REQUIRED','精灵需要达到'+R.evolutionLevel+'级');
+          charge(profile,R.evolutionPrice);row.evolution=1;enrich(row);row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;
+          message=row.name+'进化完成，生命和魔法已恢复';
+        }
         else if(body.action==='release'){if(data.released.length>=R.maxReleased)fail(409,'RELEASE_BOX_FULL','放生箱已满，请先接回精灵');profile.inventory.spirits=profile.inventory.spirits.filter(item=>item.instanceId!==row.instanceId);data.released.push({...row,releasedAt:now()});if(profile.spiritInstance===row.instanceId){profile.spirit=null;profile.spiritInstance=null;}message='精灵已移到放生箱，可接回';}
         else if(body.action==='startFight'){extra.fight=startFight(profile,data,row,body.mode,session);message='战斗开始';}
         if(data.preferred===row.instanceId&&['store','release'].includes(body.action))data.preferred=null;

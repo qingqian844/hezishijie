@@ -599,3 +599,20 @@
 
 .companion-panel .storage-release-action:disabled,.companion-panel .storage-restore:disabled{filter:grayscale(1);opacity:.65}
 .companion-panel .storage-release[aria-selected=true]{color:#0884c8}
+
+/* Keep the original disabled artwork. A gold sunburst marks the live control. */
+.spirit-five-bag .bag-evolve:not(:disabled) .bag-tool-art{background:radial-gradient(ellipse,#fff9c6 25%,#ffc622 60%,transparent 73%);border-radius:45%}
+.spirit-five-bag .bag-evolve:not(:disabled) .bag-tool-art img{filter:sepia(1) saturate(5) hue-rotate(323deg) brightness(1.12)}
+.spirit-decision-box.evolution-box{width:520px;min-height:398px;padding:20px 23px;gap:10px}
+.evolution-preview{width:100%;display:flex;justify-content:center;align-items:center;gap:15px;color:#844918;font-size:16px}
+.evolution-pet{width:159px;display:grid;gap:5px;justify-items:center;line-height:21px;background:radial-gradient(ellipse 72px 54px at 50% 46%,white,#fff9d600)}
+.evolution-pet .evolution-art{width:106px;height:112px;filter:drop-shadow(0 3px 1px #9f511f40)}
+.evolution-arrow{color:#e8aa24;text-shadow:1px 2px #854715,-1px -1px #b96c23;font:900 36px/1 Arial,sans-serif}
+.evolution-stats{display:grid;grid-template-columns:repeat(5,1fr);width:100%;text-align:center;background:#fffbeb;border:2px solid #d5a864;box-shadow:0 2px #fffce4;border-radius:12px;padding:7px 0 6px;color:#77542e}
+.evolution-stats>div+div{border-left:1px dashed #dab675}
+.evolution-stats strong{display:block;font:700 15px/22px Arial,sans-serif;white-space:nowrap}
+.evolution-stats .gains strong{color:#267025}
+.evolution-note,.evolution-cost{font-size:16px;line-height:20px;font-weight:bold}
+.evolution-note{color:#9b3619}
+.evolution-cost{margin-top:-5px;color:#583920}
+.spirit-decision .evolution-box .spirit-decision-btn:first-child{background:linear-gradient(#fff3c8,#ecc375);color:#774222;text-shadow:0 1px white;border-color:#8b5b28}

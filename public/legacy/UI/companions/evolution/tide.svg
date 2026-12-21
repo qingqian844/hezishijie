@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 166 172">
+  <title>水滴宝宝 · 潮汐</title>
+  <defs>
+    <radialGradient id="aqua" cx=".38" cy=".25" r=".8">
+      <stop stop-color="#92fcff"/><stop offset=".44" stop-color="#28b6f9"/>
+      <stop offset=".79" stop-color="#0261bc"/><stop offset="1" stop-color="#062f85"/>
+    </radialGradient>
+    <linearGradient id="wave" x2="0" y2="1">
+      <stop stop-color="#f1ffff"/><stop offset=".35" stop-color="#70f9ff"/>
+      <stop offset="1" stop-color="#25a7ed"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".64" y2="1">
+      <stop stop-color="#ffffac"/><stop offset=".34" stop-color="#ffef53"/>
+      <stop offset=".61" stop-color="#ffb11b"/><stop offset="1" stop-color="#ef731d"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx=".36" cy=".32" r=".8">
+      <stop stop-color="white"/><stop offset=".47" stop-color="#e8edff"/>
+      <stop offset=".82" stop-color="#92a2d7"/><stop offset="1" stop-color="#ddd3fb"/>
+    </radialGradient>
+    <g id="bubble" stroke="#124488" stroke-width="2">
+      <circle r="8" fill="url(#aqua)"/>
+      <circle cx="-2" cy="-3" r="3" fill="#fff" stroke="none"/>
+    </g>
+    <g id="eye" stroke="none">
+      <ellipse rx="8" ry="11" fill="#09235b"/><ellipse cy="6.3" rx="5.2" ry="3.7" fill="#4a4799"/>
+      <circle cx="-2" cy="-4" r="3.8" fill="#fff"/><circle cx="3" cy="3" r="2" fill="#cff"/>
+    </g>
+  </defs>
+  <g stroke="#154785" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+    <use href="#bubble" transform="translate(17 42)"/>
+    <use href="#bubble" transform="translate(150 62) scale(.72)"/>
+    <use href="#bubble" transform="translate(155 32) scale(.48)"/>
+    <path d="M47 133Q45 139 41 149L57 143 86 158 107 140 130 143 121 118Z" fill="url(#wave)"/>
+    <circle cx="81" cy="144" r="23" fill="url(#pearl)"/>
+    <path d="M35 78C18 58 16 67 12 69Q-1 81 31 96M133 78C158 67 171 97 147 100L129 99" fill="url(#aqua)"/>
+    <path d="M34 61C10 85 12 134 65 135C94 143 122 138 140 115Q148 105 145 85C145 63 137 47 119 39Q114 23 123 15Q103 14 89 32Q53 33 34 61Z" fill="url(#aqua)"/>
+    <path d="M29 69Q52 30 91 38Q116 40 132 61Q108 51 85 52Q56 40 29 69Z" fill="#d2ffff" stroke="none"/>
+    <path d="M45 51Q27 52 25 69Q23 85 33 77C37 73 30 66 43 64Z" fill="url(#wave)" stroke-width="2"/>
+    <path d="M117 55C137 46 152 54 148 72C143 89 135 88 128 85Q114 74 128 61Z" fill="url(#wave)"/>
+    <ellipse cx="134" cy="68" rx="7" ry="13" fill="url(#aqua)" transform="rotate(24 134 68)" stroke-width="2"/>
+    <path d="M24 113Q40 125 56 118C76 109 84 120 101 117Q118 114 127 99Q134 91 145 92Q143 118 121 132Q98 143 73 138Q33 140 24 113Z" fill="#16bbdc" stroke="none"/>
+    <g fill="white" stroke="none">
+      <ellipse cx="64" cy="48" rx="14" ry="5" transform="rotate(-18 64 48)"/>
+      <circle cx="53" cy="56" r="2.8"/><path d="M117 97Q123 83 123 82Q127 91 117 97"/>
+      <ellipse cx="81" cy="158" rx="5" ry="2.8"/><circle cx="93" cy="155" r="2.7"/>
+    </g>
+    <path d="M70 97Q77 103 85 96" fill="none" stroke="#072669" stroke-width="2.2"/>
+    <use href="#eye" transform="translate(48 81) rotate(9)"/>
+    <use href="#eye" transform="translate(98 79) rotate(9) scale(1.09)"/>
+    <path d="M35 95l-2 4m7-5-2 5m69-7-2 5m7-5-2 4" stroke="#8decff" stroke-width="3.8"/>
+    <path d="M57 34L53 11 72 22 86 4 98 21 122 14 112 44Q90 29 57 34Z" fill="url(#gold)" stroke="#96460e"/>
+    <path d="M60 26Q87 20 114 36L111 45Q92 34 60 36Z" fill="url(#gold)" stroke="#985119" stroke-width="2"/>
+    <path d="M77 31L85 21 93 31 84 39Z" fill="url(#aqua)" stroke="#98480b" stroke-width="1.8"/>
+    <path d="M12 107C-2 128 18 153 63 149Q94 149 114 138Q155 127 160 103Q142 120 121 118C151 105 146 99 143 91C131 110 97 117 93 117Q98 120 106 123Q77 136 54 132C35 132 25 126 30 122Q40 123 37 116C33 107 18 116 24 102Q19 102 12 107Z" fill="url(#wave)" stroke-width="2.5"/>
+    <path d="M22 132Q29 146 71 143M123 128L143 122" stroke="#fff" stroke-width="3.7" fill="none"/>
+    <use href="#bubble" transform="translate(144 143)"/>
+    <use href="#bubble" transform="translate(27 155) scale(.65)"/>
+  </g>
+</svg>

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 170">
+  <title>雷精灵 · 雷翼</title>
+  <defs>
+    <linearGradient id="gold" x2=".33" y2="1">
+      <stop stop-color="#fffcd1"/><stop offset=".18" stop-color="#ffe764"/>
+      <stop offset=".52" stop-color="#ffbe14"/><stop offset=".64" stop-color="#fff77e"/><stop offset="1" stop-color="#ed811e"/>
+    </linearGradient>
+    <linearGradient id="fur" x2=".05" y2="1">
+      <stop stop-color="#fbe4a1"/><stop offset=".49" stop-color="#b78447"/><stop offset="1" stop-color="#74452e"/>
+    </linearGradient>
+    <radialGradient id="amethyst" cx=".36" cy=".24" r=".8">
+      <stop stop-color="#ffc2ff"/><stop offset=".41" stop-color="#ae47ff"/><stop offset=".8" stop-color="#6e249c"/><stop offset="1" stop-color="#370753"/>
+    </radialGradient>
+    <linearGradient id="flash" x2=".22" y2="1">
+      <stop stop-color="#dffaff"/><stop offset=".41" stop-color="#5ab6ff"/><stop offset="1" stop-color="#6744cf"/>
+    </linearGradient>
+    <g id="bolt">
+      <path d="M51 59Q42 26 4 29L21 62 5 58Q11 79 23 87L6 90 37 119 30 144Q55 136 56 122L31 96 49 93 26 66 48 74Z" fill="url(#gold)"/>
+      <path d="M26 57L17 39 39 55 31 55 39 65Z" stroke="none" fill="#fffede"/>
+      <path d="M6 114L26 121 15 125 27 138 4 125 12 121Z" fill="url(#flash)" stroke="#342971" stroke-width="1.5"/>
+    </g>
+    <g id="ear">
+      <path d="M47 66L36 5 77 36Z" fill="url(#gold)"/>
+      <path d="M49 47L44 24 62 37Z" fill="#923c42" stroke-width="2"/>
+      <circle cx="44" cy="29" r="12" fill="url(#amethyst)" stroke-width="2.3"/>
+      <ellipse cx="41" cy="25" rx="4" ry="5" fill="white" stroke="none"/>
+    </g>
+    <g id="eye">
+      <path d="M51 75L78 86C69 109 48 95 51 75Z" fill="#fff6c8" stroke-width="1.8"/>
+      <ellipse cx="64" cy="86" rx="7" ry="10" fill="#351931" stroke="none"/>
+      <circle cx="66" cy="81" r="3.1" fill="#fff" stroke="none"/>
+      <path d="M47 70L77 82 81 86 73 85 58 79Z" fill="#251023" stroke-width="2"/>
+    </g>
+    <g id="paw">
+      <path d="M64 124C47 133 48 154 70 148L81 133Z" fill="url(#fur)"/>
+      <path d="M60 137Q40 149 61 154L60 149 68 153 70 140Z" fill="#fff7de"/>
+      <path d="M74 146L60 160Q71 169 83 162L86 151Z" fill="url(#gold)"/>
+    </g>
+  </defs>
+  <g stroke="#683422" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    <use href="#bolt"/><use href="#bolt" transform="translate(176 0) scale(-1 1)"/>
+    <use href="#paw"/><use href="#paw" transform="translate(176 0) scale(-1 1)"/>
+    <path d="M64 114C44 137 89 178 111 139Q120 119 103 110Z" fill="#ab2c51"/>
+    <path d="M63 132L55 147 69 142 73 137 83 148 87 144 94 150 103 140 116 143 110 131Q92 127 63 132Z" fill="url(#flash)" stroke="#373475"/>
+    <path d="M49 111L76 127 89 141 108 126 124 107Z" fill="url(#gold)"/>
+    <path d="M78 126L87 116 97 126 87 137Z" fill="url(#amethyst)" stroke-width="2"/>
+    <use href="#ear"/><use href="#ear" transform="translate(176 0) scale(-1 1)"/>
+    <path d="M61 42Q102 16 127 51Q145 65 134 93L140 104 127 102 124 110Q104 124 86 118Q58 123 42 105L34 107 40 96Q25 68 44 50Z" fill="url(#fur)"/>
+    <path d="M40 74L40 90 58 106Q68 104 78 100Q88 96 96 100L119 106Q130 100 137 77L132 99 136 101 125 99 123 107Q89 127 52 109Z" stroke="none" fill="#ffeac0"/>
+    <use href="#eye"/><use href="#eye" transform="translate(176 0) scale(-1 1)"/>
+    <path d="M80 109Q85 111 88 105Q94 110 99 105" fill="none" stroke-width="2"/>
+    <path d="M84 99L91 99 88 103Z" fill="#502729"/>
+    <path d="M42 57Q54 57 69 66L63 43 81 54 69 16 88 27 105 5 99 42 116 36 103 62 130 53 111 67 99 68 87 84 74 69Z" fill="url(#gold)"/>
+    <path d="M78 58L89 40 98 57 87 70Z" fill="url(#amethyst)" stroke-width="2"/>
+    <path d="M86 54L89 46 92 53 87 56Z" fill="#fff" stroke="none"/>
+    <path d="M45 87L48 93M131 87L128 93" fill="none" stroke="#ffb741" stroke-width="4"/>
+  </g>
+</svg>

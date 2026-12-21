@@ -319,3 +319,22 @@ test('两页放生箱按个体免费接回，满员不丢最早的精灵',()=>{
   assert.deepEqual(e.state.spirits.released.map(x=>x.instanceId),spirits.filter((_,i)=>i!==11).map(x=>x.instanceId));
   assert.equal(e.profile.coins,3000);e.db.close();
 });
+
+test('进化预测含初始水系性格，确认后属性与预览完全相同，旧版本不能扣款',()=>{
+  const water={id:'dropBaby',instanceId:'starter',xp:400,hp:1,mp:0,location:'bag',trait:'water-starter-e1'};
+  const e=setup({inventory:{spirits:[water,{...water,instanceId:'low',xp:399},{...water,instanceId:'done',evolution:1}]}});
+  const state=e.state,preview=state.spirits.evolutions;
+  assert.equal(preview.length,1);assert.equal(preview[0].instanceId,'starter');
+  assert.deepEqual(preview[0].stats,{maxHp:201,maxMp:124,attack:31,defense:23,speed:17});
+  assert.equal(e.profile.inventory.spirits[0].evolutions,undefined);
+  const cmd={action:'evolve',instanceId:'starter',expectedRevision:state.profile.revision};
+  e.action({action:'rest',instanceId:'starter'});
+  for(const expectedRevision of [cmd.expectedRevision,null,'1',-1])rejected(()=>e.action({...cmd,expectedRevision}),'SPIRIT_CHANGED');
+  rejected(()=>e.action({...cmd,expectedRevision:e.profile.revision,stats:preview[0].stats}),'SPIRIT_FIELDS');
+  assert.equal(e.profile.coins,2995);assert.equal(e.profile.inventory.spirits[0].evolution,0);
+  const ack=e.action({...cmd,expectedRevision:e.profile.revision});
+  assert.equal(ack.spirits.evolutions.length,0);assert.equal(ack.profile.coins,2895);
+  const actual=ack.profile.inventory.spirits[0];
+  assert.deepEqual(actual.stats,preview[0].stats);assert.equal(actual.hp,201);assert.equal(actual.mp,124);
+  e.db.close();
+});

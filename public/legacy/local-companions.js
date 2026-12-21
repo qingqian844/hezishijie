@@ -58,7 +58,12 @@
   function worn(){return String(profile.outfit?.hat||profile.hat||'default');}
   // The world and the bag share the same stage, not necessarily the
   // same idle pose. Never turn data supplied by a peer into an asset URL.
-  const evolvedArt=Object.freeze({numbMonkey:'UI/companions/episode1/cool-monkey.svg'});
+  const evolvedArt=Object.freeze({
+    numbMonkey:'UI/companions/episode1/cool-monkey.svg',
+    seedBaby:'UI/companions/evolution/bloom.svg',
+    dropBaby:'UI/companions/evolution/tide.svg',
+    thunderMice:'UI/companions/evolution/bolt.svg'
+  });
   function formArt(row){
     return IDS.has(row?.id)&&(row.evolution??row.evolutionStage)===1?evolvedArt[row.id]||'':'';
   }
@@ -108,7 +113,7 @@
     // These optional values are displayed only when supplied by the adopted
     // server profile. There is no level-to-experience or evolution formula.
     const temperament=typeof row.temperament==='string'&&row.temperament.trim()?row.temperament.trim():null;
-    info.append(stat('等级',knownNumber(row.level),'storage-level'),stat('升级所需经验',knownNumber(row.experienceToNextLevel),'storage-experience'),stat('进化等级',sourceRow(row.id)?.sourceEvolutionLevelLabel||null,'storage-evolution'),stat('图鉴序号',knownNumber(row.catalogueNumber),'storage-catalogue'),stat('性格',temperament,'storage-temperament'));return info;
+    info.append(stat('等级',knownNumber(row.level),'storage-level'),stat('升级所需经验',knownNumber(row.experienceToNextLevel),'storage-experience'),stat('进化等级',evolutionLabel(row),'storage-evolution'),stat('图鉴序号',knownNumber(row.catalogueNumber),'storage-catalogue'),stat('性格',temperament,'storage-temperament'));return info;
   }
   function statusText(){const status=make('div','companion-status',errorText);status.setAttribute('role',errorText?'alert':'status');status.setAttribute('aria-live','polite');return status;}
   function close(){
@@ -438,6 +443,54 @@
   function spiritCanPay(price){const coins=knownNumber(profile.coins),cost=knownNumber(price);return coins!==null&&cost!==null&&coins>=cost;}
   function spiritCanRest(row){return knownNumber(row?.hp)!==null&&knownNumber(row?.mp)!==null&&knownNumber(row?.stats?.maxHp)!==null&&knownNumber(row?.stats?.maxMp)!==null&&(row.hp<row.stats.maxHp||row.mp<row.stats.maxMp);}
   function spiritCanEvolve(row){const threshold=knownNumber(spiritCatalog?.rules?.evolutionLevel),level=knownNumber(row?.level);return knownNumber(row?.evolution)===0&&threshold!==null&&level!==null&&level>=threshold&&spiritCanPay(spiritCatalog?.rules?.evolutionPrice);}
+  function evolutionLabel(row){
+    return row.evolution===1?'已进化':sourceRow(row.id)?.sourceEvolutionLevelLabel||null;
+  }
+  const growthStats=[['maxHp','生命'],['maxMp','魔法'],['attack','攻击'],['defense','防御'],['speed','速度']];
+  function evolutionOffer(row){
+    if(!row.instanceId||!spiritCanEvolve(row)||spiritLocked(row)||knownNumber(profile.revision)===null)return null;
+    const offer=spiritState?.evolutions?.find(x=>x.instanceId===row.instanceId&&x.level===row.level);
+    if(!offer||!growthStats.every(([k])=>knownNumber(row.stats?.[k])!==null&&knownNumber(offer.stats?.[k])!==null))return null;
+    return offer;
+  }
+  function confirmEvolution(row){
+    const offer=evolutionOffer(row),token=revision,expectedRevision=profile.revision,instanceId=row.instanceId;
+    if(!offer||decision||busy||selectedSpirit!==instanceId)return;
+    const confirm=async()=>{
+      if(token!==revision||!layer||!['storage','growth'].includes(kind))return;
+      const current=ownedSpirits().find(x=>x.instanceId===instanceId);
+      if(selectedSpirit!==instanceId||!current||profile.revision!==expectedRevision||!evolutionOffer(current)){
+        fail(Error('精灵资料已变化，请重新确认。'));reloadSpirits();return;
+      }
+      const ack=await act({action:'evolve',instanceId,expectedRevision});
+      if(token!==revision||!layer)return;
+      if(!ack){reloadSpirits();return;}
+      const status=panel.querySelector('.companion-status');
+      if(status)status.textContent=ack.message;
+    };
+    const price=spiritCatalog.rules.evolutionPrice;
+    askSpirit('花费 '+price+' 盒币让'+row.name+'进化？',[['再想想'],['确认进化',confirm]],'',
+      {evolution:true,current:row,next:{id:row.id,name:offer.name,evolution:1,stats:offer.stats},coins:profile.coins,price});
+  }
+  function renderEvolution(box,{current,next,coins,price}){
+    box.classList.add('evolution-box');
+    const preview=make('div','evolution-preview');
+    for(const row of [current,next]){
+      const figure=make('div','evolution-pet');
+      figure.append(battlePortrait(row,'evolution-art'),make('strong','',row.name+' · LV'+current.level));
+      if(row===next)preview.append(make('span','evolution-arrow','➜'));
+      preview.append(figure);
+    }
+    const stats=make('div','evolution-stats');
+    for(const [key,title] of growthStats){
+      const before=current.stats[key],after=next.stats[key],cell=make('div','');
+      cell.append(make('span','',title),make('strong','',before+' → '+after));
+      if(after>before)cell.classList.add('gains');
+      stats.append(cell);
+    }
+    box.append(preview,stats,make('div','evolution-note','进化不可撤销，生命和魔法会回满。'),
+      make('div','evolution-cost','盒币余额：'+coins+' → '+(coins-price)));
+  }
   // Keep confirmations inside the game so touch, keyboard and pointer users
   // all get the same reversible path. Never reuse a callback on a new panel.
   function askSpirit(message,options,id='',preview=null){
@@ -452,7 +505,9 @@
     box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',choice.message);
     box.append(make('p','',choice.message));
     if(IDS.has(choice.id))box.append(picture(choice.id,'发现新精灵','spirit-decision-art'));
-    if(choice.preview){
+    if(choice.preview?.evolution){
+      renderEvolution(box,choice.preview);
+    }else if(choice.preview){
       const {current,next,coins,element}=choice.preview;
       const compare=make('div','skill-compare');
       compare.append(skillFace(make('div',''),current,element),make('b','','➜'),skillFace(make('div',''),next,element));
@@ -648,7 +703,10 @@
       const inspect=button('bag-inspect','查看精灵资料',()=>openCard({account:profile.account,instanceId:row.instanceId}));inspect.disabled=busy;panel.append(inspect);
       const following=profile.spiritInstance===row.instanceId;
       const rules=spiritCatalog?.rules,locked=spiritLocked(row),ready=!!rules&&!!row.instanceId&&!!spiritState;
-      bagTool('进化','bag-evolve','evolve',()=>act({action:'evolve',instanceId:row.instanceId}),!ready||locked||!spiritCanEvolve(row),'需要 LV'+(rules?.evolutionLevel??'—')+'，费用 '+(rules?.evolutionPrice??'—')+' 盒币');
+      const evolved=row.evolution===1;
+      const evolve=bagTool('进化','bag-evolve','evolve',()=>confirmEvolution(row),!ready||!evolutionOffer(row),
+        evolved?'已经完成进化':'需要 LV'+(rules?.evolutionLevel??'—')+'，费用 '+(rules?.evolutionPrice??'—')+' 盒币');
+      if(evolved)evolve.querySelector('.bag-tool-caption').textContent='已进化';
       bagTool('恢复','bag-rest','rest',()=>act({action:'rest',instanceId:row.instanceId}),!ready||locked||!spiritCanRest(row)||!spiritCanPay(rules?.restPrice),'恢复生命和魔法，费用 '+(rules?.restPrice??'—')+' 盒币');
       bagTool('寄养','bag-store','store',()=>act({action:'store',instanceId:row.instanceId}),!ready||locked,'免费存入精灵仓库，同时解除这只精灵的跟随和首选');
       bagTool(following?'收回跟随':'跟随','bag-follow',following?'recall':'follow',()=>act({action:'follow',instanceId:row.instanceId}),!ready||locked,'免费'+(following?'收回跟随':'跟随'));
@@ -659,7 +717,7 @@
       if(detailTab==='information'){
         const left=make('div','bag-info-column'),right=make('div','bag-info-column');
         [['等级',knownNumber(row.level)],['身高',cardNumber(row.height)??cardNumber(type?.height)],['体重',cardNumber(row.weight)??cardNumber(type?.weight)],['升级所需经验',knownNumber(row.experienceToNextLevel)]].forEach(([label,value])=>left.append(stat(label,value,'bag-value')));
-        [['图鉴序号',knownNumber(row.catalogueNumber)??'未知'],['爱好',cardString(row.hobby)||type?.hobby||null],['进化等级',type?.sourceEvolutionLevelLabel||null]].forEach(([label,value])=>right.append(stat(label,value,'bag-value')));
+        [['图鉴序号',knownNumber(row.catalogueNumber)??'未知'],['爱好',cardString(row.hobby)||type?.hobby||null],['进化等级',evolutionLabel(row)]].forEach(([label,value])=>right.append(stat(label,value,'bag-value')));
         info.append(left,right,stat('性格',typeof row.temperament==='string'?row.temperament:null,'bag-temperament'));
         info.append(make('p','bag-biography','背景：'+(cardString(row.description)||type?.description||'暂无背景资料。')));
       }else if(detailTab==='attributes'){
@@ -846,17 +904,18 @@
   }
   function renderGrowth(){
     if(kind!=='growth')return;panel.replaceChildren();closeControl();panel.append(make('h2','growth-title','精灵培养'));const row=chosen();if(!row){panel.append(make('div','bag-empty','请先孵化一只精灵'),statusText());return;}
+    selectedSpirit=instance(row);
     panel.append(battlePortrait(row,'growth-picture'),make('div','growth-name',row.name+' LV'+levelText(row)));const rules=spiritCatalog?.rules,task=spiritState?.training?.find(item=>item.instanceId===row.instanceId),body=make('div','growth-details');
     [['经验',knownNumber(row.xp)],['升级还需',knownNumber(row.experienceToNextLevel)],['成长阶段',knownNumber(row.evolution)],['HP',knownNumber(row.hp)],['MP',knownNumber(row.mp)]].forEach(([label,value])=>body.append(stat(label,value,'growth-value')));panel.append(body);
     if(task){const remaining=make('p','growth-countdown');remaining.dataset.readyAt=String(task.readyAt);panel.append(remaining);const complete=toolControl('领取培养经验','growth-train',()=>act({action:'finishTraining',instanceId:row.instanceId}));complete.dataset.unlockAt=String(task.readyAt);}
     else if(rules?.maxLevel&&row.level>=rules.maxLevel)toolControl('已满级','growth-train',()=>{},true);
     else toolControl('培养 '+(knownNumber(rules?.trainPrice)??'—')+'币','growth-train',()=>act({action:'train',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanPay(rules?.trainPrice));
     toolControl('恢复 '+(knownNumber(rules?.restPrice)??'—')+'币','growth-rest',()=>act({action:'rest',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanRest(row)||!spiritCanPay(rules?.restPrice));
-    toolControl('进化 '+(knownNumber(rules?.evolutionPrice)??'—')+'币','growth-evolve',()=>act({action:'evolve',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanEvolve(row));
+    toolControl(row.evolution===1?'已进化':'进化 '+(knownNumber(rules?.evolutionPrice)??'—')+'币','growth-evolve',()=>confirmEvolution(row),!evolutionOffer(row));
     toolControl('教学战斗','growth-tutorial',()=>startBattle(row.instanceId,'tutorial'),!row.instanceId||!rules||!!task);
     toolControl('精灵试炼','growth-trial',()=>startBattle(row.instanceId,'trial'),!row.instanceId||!rules||!!task);
     if(spiritState?.fight?.status==='active')toolControl('继续战斗','growth-resume',()=>openBattle());
-    toolControl('返回背包','growth-back',()=>{spiritTab='bag';openStorage();});panel.append(make('p','growth-rule-notice',rules?'培养获得 '+rules.trainXp+' 经验，需 '+Math.ceil(rules.trainMs/1000)+' 秒；成长进化需要 LV'+rules.evolutionLevel+'。':'请稍候，正在读取培养条件。'),statusText());countdown();
+    toolControl('返回背包','growth-back',()=>{spiritTab='bag';openStorage();});panel.append(make('p','growth-rule-notice',rules?'培养获得 '+rules.trainXp+' 经验，需 '+Math.ceil(rules.trainMs/1000)+' 秒；成长进化需要 LV'+rules.evolutionLevel+'。':'请稍候，正在读取培养条件。'),statusText());countdown();renderDecision();
   }
   async function startBattle(id,mode){
     const token=revision,result=await act({action:'startFight',instanceId:id,mode});
