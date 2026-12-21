@@ -1304,7 +1304,7 @@
   function shelfItems(page){
     if(page==='college')return [
       ['新蛋上路','练习换场景、买东西、戴帽子','UI/gui/guide.svg',()=>window.BoxHandbook?.open('newcomer')],
-      ['盒子职业','看看足球和厨师课程','UI/bb_button/profession.png',()=>$('#professionBtn').click()],
+      ['盒子职业','学足球、做菜，试试游戏、救援和赛车','UI/bb_button/profession.png',()=>$('#professionBtn').click()],
       ['知识大富翁','参加本轮答题','UI/knowledge/notice-native.svg',()=>window.BoxKnowledge?.open()],
       ['牛盒榜','看本服答对榜和抢答榜','canvas/bulls/trophy.svg',openKnowledgeBoard],
       ['小游戏风云榜','看七项排行，选一款挑战','UI/gameIcon_1.png',()=>openYinweiFrame(scoreboardUrl,'小游戏风云榜')],

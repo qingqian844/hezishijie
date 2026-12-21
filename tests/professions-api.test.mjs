@@ -162,7 +162,7 @@ test('职业帽须本人明确领取，游戏服不通过警察赠礼发厨师�
 test('实习通过 HTTP 完成、并发结算和跨账号查看，非本人只有职业等级',async t=>{
   const x=await fixture(t),a=x.user(),b=x.user('伙伴');
   const units=(await x.request(null,'/api/professions/catalog')).body.courses.filter(c=>c.practice);
-  assert.equal(units.length,6);assert.doesNotMatch(JSON.stringify(units),/"(?:choice|why|review)":/);
+  assert.equal(units.length,9);assert.doesNotMatch(JSON.stringify(units),/"(?:choice|why|review)":/);
   for(const q of units.flatMap(unit=>unit.lessons))for(const url of q.images||[]){
     assert.ok(url.startsWith('/legacy/'));assert.ok(existsSync('public'+url),url);
   }
@@ -235,4 +235,20 @@ test('公民活力购买只花指定盒晶，核对数量、账户、会话和�
   x.advance(180000);assert.equal((await send(next)).status,409);
   assert.equal(balance(a),2);assert.equal(read().vitality.value,20);
   x.advance(86400000);assert.equal((await send(valid)).body.receipt.id,r.body.receipt.id);assert.equal(balance(a),2);
+});
+
+test('小赛车手按车库实况模拟，不代玩家领车、训练或开赛；运动记录与名片分开',async t=>{
+  const x=await fixture(t),a=x.user().account,b=x.user('好友').account;
+  const garage=()=>x.store.getGarage(a).garage;
+  const before=garage(),lessons=x.store.professionCatalog().courses.find(row=>row.id==='racer-garage').lessons;
+  for(const [i,name] of ['苹果车','简易工具箱','LV2','基础训练','0 把'].entries()){
+    const {session}=x.store.professionAction(a,{action:'start',courseId:'racer-garage'});
+    const {outcome}=x.store.professionAction(a,{action:'finish',sessionId:session.id,choice:lessons[i].choices.indexOf(name)});
+    assert.equal(outcome.completed,i+1);
+  }
+  const view=x.store.getProfessions(a).professions;
+  assert.deepEqual(view.citizen.daily,{sport:5,skill:0,care:0});
+  assert.deepEqual(view.careers[4].courses.map(c=>c.unlocked),[true,true,false]);
+  assert.deepEqual(x.store.getPublicPlayer(b,a).user.professions[4],{id:'racer',name:'小赛车手',level:2});
+  assert.deepEqual(garage(),before);
 });

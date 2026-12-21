@@ -258,3 +258,8 @@
 
 #professionsLayer .prof-medals{position:absolute;top:2px;right:55px;height:31px;min-width:125px;background:linear-gradient(#fffadd,#ffdb73 47%,#ffb849 51%,#ffe066);color:#823b0b;box-shadow:inset 0 1px #ffffea,0 2px #b26f1f;border-radius:14px;border:2px solid #cb812d;padding:1px 12px 1px 32px;font:bold 15px/22px "Microsoft YaHei",sans-serif}
 .prof-medals:before{content:"";position:absolute;width:28px;height:32px;left:4px;top:-3px;background:url("canvas/medals/career-football.svg") center/contain no-repeat}
+
+#professionsLayer .prof-racer-art{background-image:url('/legacy/UI/garage/native-reference/apple-car-v1.png');background-size:88% auto;background-position:center;background-repeat:no-repeat}
+.prof-racer-tag{position:absolute;top:4px;right:3px;background:#135c6c;color:#fff;padding:1px 6px;border-radius:8px;font:bold 12px/17px 'Microsoft YaHei',sans-serif}
+.prof-practice[data-career=racer]{background:linear-gradient(#e6faff,#bedffb);border-color:#408eb5;color:#153759}
+.prof-practice[data-career=racer] .prof-practice-number{background:#1e5788;border-color:#114169}

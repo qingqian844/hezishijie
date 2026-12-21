@@ -109,7 +109,7 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
   // local status is read-only: completed lessons today, never currency or buffs.
   function citizenView(profile,dayStart){
     const citizen=citizenState(profile.citizen),counts={sport:0,skill:0,care:0};
-    const types={football:'sport',chef:'care',angel:'care',gamer:'skill'};
+    const types={football:'sport',chef:'care',angel:'care',gamer:'skill',racer:'sport'};
     for(const row of db.prepare(`SELECT course_id,COUNT(*) AS count FROM profession_sessions
       WHERE account=? AND status='completed' AND ended_at>=? AND ended_at<? GROUP BY course_id`)
       .all(profile.account,dayStart,dayStart+dayMs)){

@@ -1,5 +1,8 @@
 // Episode 1 shows the two career cards but not their lessons. These are
 // original exercises using the rules and illustrations in this checkout.
+import {GARAGE_STARTER,GARAGE_MODES,GARAGE_TIRE,GARAGE_TASKS,GARAGE_RULES,GARAGE_PAINTS,GARAGE_RALLY,
+  GARAGE_LESSONS,ICE_CREAM_CARS} from './garage-catalog.mjs';
+import {GARAGE_PK_RULES} from './garage-pk-catalog.mjs';
 import {SPIRIT_RULES,SPIRIT_SPECIES} from './spirit-catalog.mjs';
 import {medicineRows} from './spirit-medicines.mjs';
 import {trialGuardian} from './spirit-sanctuary.mjs';
@@ -75,11 +78,58 @@ const shrines=[
 shrines.push(make('救米诺还差雷之印记，应该去哪里挑战？',['木皇宫','雷神殿','水神宫'],1,
   '击败雷神使者。赢齐四枚印记后，再去洞穴救米诺。',{cards:'火  水  木  ？',legend:'已有三枚印记，最后一站在哪里？'}));
 
+// Racer is mentioned in the career announcement, not shown in the film's
+// career grid. Reuse the garage lesson props and live local rules, not a car.
+const kit=id=>'/legacy/UI/garage/lessons/'+id+'.svg';
+const pitQuiz=(prop,...args)=>make(...args,{legend:'本地实习 · 不消耗车库资源',images:Array.isArray(prop)?prop:[kit(prop)]});
+const [basic,corner,speed]=GARAGE_MODES,starter=GARAGE_STARTER.car;
+const [ice,cone]=ICE_CREAM_CARS;
+const firstLap=[
+  pitQuiz([ice.image,starter.image,cone.image],'第一次进车库，跑跑送你哪辆车？',
+    [ice.name,starter.name,cone.name],1,'领到'+starter.name+'、工具箱和扳手，就可以跟着跑跑上课了。'),
+  pitQuiz([kit('toolbox'),kit('tire'),kit('flags')],'“'+GARAGE_TASKS[0].name+'”要收取谁的产出？',
+    ['简易工具箱',GARAGE_TIRE.name,'终点旗'],0,'点红色工具箱上方的闪电气泡，收取一次就够啦。'),
+  pitQuiz('tire','车库升到几级能买'+GARAGE_TIRE.name+'？',
+    ['LV1','LV4','LV'+GARAGE_TIRE.level],2,'到市场的设备栏买轮胎，装好它再收气泡，完成“'+GARAGE_TASKS[1].name+'”。'),
+  pitQuiz([starter.image],'苹果车第一次跟着跑跑练哪一项？',
+    [speed.name,basic.name,corner.name],1,'选基础训练，等'+basic.durationMs/1000+'秒，再回来领取训练成果。'),
+  pitQuiz('wrench','跑跑带你做的首次免费训练，扣几把扳手？',
+    ['0 把',basic.wrenches+' 把',corner.wrenches+' 把'],0,'首次教学免费；自己安排基础训练要用'+basic.wrenches+'把扳手。')
+];
+const pitStop=[
+  pitQuiz('task','训练和比赛两份教学奖励，共有几把扳手？',
+    ['2 把','3 把',(GARAGE_LESSONS.training.wrenches+GARAGE_LESSONS.racing.wrenches)+' 把'],2,
+    '训练送'+GARAGE_LESSONS.training.wrenches+'把，比赛送'+GARAGE_LESSONS.racing.wrenches+'把，两份都别漏掉。'),
+  pitQuiz('energy','轮胎刚收过一次，再等多久能收下一次？',
+    ['1 分钟',GARAGE_TIRE.intervalMs/60000+' 分钟','10 分钟'],1,'普通轮胎每次产出'+GARAGE_TIRE.energy+'点能量，还能帮车库成长。'),
+  pitQuiz('gears','车库刚到 LV'+corner.garageLevel+'，新解锁哪项训练？',
+    [corner.name,speed.name,basic.name],0,'训练看车库等级，不看车等级。速度训练要等车库 LV'+speed.garageLevel+'。'),
+  pitQuiz('wrench','一次弯道训练要备齐哪些资源？',
+    ['15 扳手','20 能量',corner.wrenches+' 扳手 '+corner.energy+' 能量'],2,'扳手和能量都够再开始，练完需要'+corner.durationMs/60000+'分钟。'),
+  pitQuiz('bays','车库到了 LV'+speed.garageLevel+'，只有两分钟，哪项练不完？',
+    [basic.name,speed.name,corner.name],1,'基础、弯道、速度训练依次要用 1、2、3 分钟。')
+];
+const sprint=[
+  pitQuiz('flags','参加一次拉力赛需要多少能量？',
+    [GARAGE_RULES.raceEnergy+' 点','50 点','1000 点'],0,'先收好设备的能量，再选车出发。'),
+  pitQuiz(['/legacy/UI/garage/race-demo/lightning-bubble-v1.png'],'拉力赛有 '+GARAGE_RALLY.stages.length+' 段，碰见闪电气泡怎么办？',
+    ['等待消失','点气泡加速','一直点车库'],1,'每段可加速一次，每次能缩短 '+GARAGE_RALLY.bonusMs/1000+' 秒。'),
+  pitQuiz('bays','想和好友比赛车，在哪儿碰头？',
+    ['各自在小家','随便哪张地图','同服同一间车库'],2,'两人都要在线，进同一间车库发邀请，等好友接受。'),
+  pitQuiz('flags','好友接受赛车邀请后，起跑倒数几秒？',
+    ['10 秒',GARAGE_PK_RULES.countdownMs/1000+' 秒','60 秒'],1,'起跑后留在车库，和好友一起跑完，不按胜负发盒币。'),
+  pitQuiz('shop','刚完成第一场好友赛车，可以换哪种涂装？',
+    GARAGE_PAINTS.map(p=>p.name),GARAGE_PAINTS.findIndex(p=>p.races===1),'看完成场数，不用连胜。'+GARAGE_PAINTS.map(p=>p.races+'场开'+p.name).join('，')+'。')
+];
+
 export const PRACTICE_COURSES=Object.freeze([
   unit('gamer-grid','gamer','五子连珠',null,lines),
   unit('gamer-box','gamer','推箱巧路','gamer-grid',routes),
   unit('gamer-count','gamer','巧算二十四','gamer-box',numbers),
   unit('angel-care','angel','陪伴精灵',null,care),
   unit('angel-kit','angel','精灵小药箱','angel-care',remedies),
-  unit('angel-shrine','angel','救援米诺','angel-kit',shrines)
+  unit('angel-shrine','angel','救援米诺','angel-kit',shrines),
+  unit('racer-garage','racer','车库报到',null,firstLap),
+  unit('racer-training','racer','训练计划','racer-garage',pitStop),
+  unit('racer-rally','racer','赛场挑战','racer-training',sprint)
 ]);

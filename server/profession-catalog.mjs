@@ -192,7 +192,8 @@ export const PROFESSIONS=Object.freeze([
   {id:'football',name:'足球小将',artIndex:0,description:'从古代的“蹴鞠”说到今天的足球，想成为球场上的追风少年吗？先跟着小盒子练习颠球吧！'},
   {id:'chef',name:'妙手小厨师',artIndex:1,description:'赶快学习健康饮食，成为厨房里的行家里手吧！'},
   {id:'gamer',name:'游戏达人',artIndex:2,description:'本地实习 · 看棋局、推箱子、巧算 24 点。每步解开五道题，向游戏达人进发！'},
-  {id:'angel',name:'白衣小天使',artIndex:3,description:'本地实习 · 认识精灵，整理小药箱，学会去四座殿堂救援米诺。实习不消耗精灵和药品。'}
+  {id:'angel',name:'白衣小天使',artIndex:3,description:'本地实习 · 认识精灵，整理小药箱，学会去四座殿堂救援米诺。实习不消耗精灵和药品。'},
+  {id:'racer',name:'小赛车手',artIndex:4,description:'本地实习 · 跟着跑跑认装备，安排训练，学会拉力赛和好友赛车。不消耗车库资源。'}
 ].map(row=>Object.freeze({...row,courses:Object.freeze(PROFESSION_COURSES.filter(course=>course.professionId===row.id).map(course=>course.id)),lockedSlots:4})));
 // Names and numbers: config.xml, 10315–10319. Course milestones, not
 // historical shop prices, are local (no confirmed purchase contract).

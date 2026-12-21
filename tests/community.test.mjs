@@ -20,7 +20,7 @@ test('public player cards expose only real public growth and appearance',t=>{
  const f=fixture(t),a=f.user('读者'),b=f.user('名片主人');f.store.getMissions(b);
  const privateBefore=f.store.getProfile(b),card=f.store.getPublicPlayer(a,b).user;
  assert.deepEqual(Object.keys(card).sort(),['account','boxAge','farm','followingSpirit','garage','home','kunta','kuntaAppearance','name','outfit','professions','progress','skin','team']);
- assert.equal(card.account,b);assert.equal(card.name,'名片主人');assert.equal(card.progress.level,1);assert.equal(card.farm.level,1);assert.equal(card.farm.xp,0);assert.equal(card.home,null);assert.equal(card.kunta,null);assert.equal(card.kuntaAppearance,null);assert.equal(card.professions.length,4);
+ assert.equal(card.account,b);assert.equal(card.name,'名片主人');assert.equal(card.progress.level,1);assert.equal(card.farm.level,1);assert.equal(card.farm.xp,0);assert.equal(card.home,null);assert.equal(card.kunta,null);assert.equal(card.kuntaAppearance,null);assert.equal(card.professions.length,5);
  const text=JSON.stringify(card);for(const field of ['coins','bankCoins','password','inventory','token','session','position'])assert.ok(!text.includes('"'+field+'"'));
  assert.deepEqual(f.store.getProfile(b),privateBefore);
 });

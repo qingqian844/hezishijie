@@ -437,7 +437,7 @@
     }
     const badges=node('div','social-award-jobs');
     const jobs=Array.isArray(user.professions)?user.professions:[];
-    for(const job of jobs.slice(0,4)){
+    for(const job of jobs.slice(0,5)){
       if(!publicText(job?.name)||!publicInt(job.level,1))continue;
       const badge=node('div','social-award-job');
       badge.append(node('span','',job.name),node('b','','Lv'+job.level));badges.append(badge);

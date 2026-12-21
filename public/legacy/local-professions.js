@@ -140,7 +140,7 @@
         box.append(make('h3','','活力帮助'),make('p','','北京时间每天零点补满 20 点。未满时，每 3 分钟恢复 1 点，离线也算。'),
           make('p','','职业学习每节用 1 点。当天重学同一节、错答和重温不重复扣。不会自动买活力。'));
       }else{
-        box.append(make('h3','','今日状态 · 本地规则'),make('p','','运动看足球课，智趣看游戏实习，关爱看厨师和白衣小天使。'),
+        box.append(make('h3','','今日状态 · 本地规则'),make('p','','运动看足球和赛车，智趣看游戏，关爱看厨师和白衣小天使。'),
           make('p','','每学完一节加一格，每项最多五格。北京时间零点重新计数，只作展示，不影响战斗。'));
       }
       box.append(statusButton('back',statusPage==='buy'?'取消购买':'知道了',closeStatus));
@@ -241,7 +241,7 @@
     }return null;}
     finally{busy=false;signature='';if(open){render();if(token!==version||readAfterAction)refresh();}}
   }
-  function portrait(row,cls='prof-portrait'){const el=make('span',cls);el.setAttribute('aria-hidden','true');el.style.backgroundPosition=((row?.artIndex||0)*100/3)+'% 50%';return el;}
+  function portrait(row,cls='prof-portrait'){const el=make('span',cls);el.setAttribute('aria-hidden','true');if(row?.id==='racer'){el.className+=' prof-racer-art';return el;}el.style.backgroundPosition=((row?.artIndex||0)*100/3)+'% 50%';return el;}
   function badge(n,lit){
     const stars=make('span','prof-source-stars');
     stars.setAttribute('role','img');stars.setAttribute('aria-label','已点亮 '+lit+' / '+n+' 星');
@@ -648,6 +648,7 @@
       });
       control.disabled=busy;
       control.append(make('span','prof-pin'),portrait(row));
+      if(row.id==='racer')control.append(make('small','prof-racer-tag','本地实习'));
       if(available){
         control.append(make('span','prof-card-level','Lv'+(careerState(row.id)?.level||1)));
       }else{
@@ -658,7 +659,7 @@
       hint(control,'prof-tip-'+row.id,available?row.description:'即将开放');
       grid.append(control);
     }
-    for(let index=0;index<4;index++){const control=button('prof-card prof-card-locked','未开放职业 '+(index+1),()=>{});control.disabled=true;control.append(make('span','prof-pin'),make('span','prof-question','?'),make('strong','prof-card-name',''));grid.append(control);}panel.append(grid,make('div','prof-page','◀　1/1　▶'));
+    for(let index=0;index<8-catalog.professions.length;index++){const control=button('prof-card prof-card-locked','未开放职业 '+(index+1),()=>{});control.disabled=true;control.append(make('span','prof-pin'),make('span','prof-question','?'),make('strong','prof-card-name',''));grid.append(control);}panel.append(grid,make('div','prof-page','◀　1/1　▶'));
   }
   function careerHats(row){
     return (catalog.hats||[]).filter(hat=>row.courses.includes(hat.courseId));
@@ -706,6 +707,13 @@
     const art=lessonArt[row.id];
     panel.className+=' prof-career-panel';
     panel.append(make('p','prof-description',row.description),art?careerPin(row,art):portrait(row,'prof-badge-portrait'));
+    if(row.id==='racer'&&root.BoxSocial?.goHome){
+      const visit=footer('去车库','前往我的跑跑车库',()=>{
+        if(!open||busy||mode!=='career'||state.active||selectedCareer!==row.id||!panel?.contains(visit))return;
+        hide();root.BoxSocial.goHome({scene:'garage'});
+      });
+      visit.className+=' prof-see-hats';visit.disabled=busy||!!state.active;panel.append(visit);
+    }
     if(careerHats(row).length&&state.hats){
       const ready=careerHats(row).some(h=>state.hats.some(s=>s.id===h.id&&s.status==='ready'));
       const rack=footer('职业帽','查看'+row.name+'职业帽',()=>{

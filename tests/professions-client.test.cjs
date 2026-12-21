@@ -27,7 +27,7 @@ function setup(catalog){
 }
 function label(e,text){return e.document.body.querySelectorAll('button').find(button=>button.getAttribute('aria-label')===text);}
 
-test('four profession cards and locked lower cards use actual progress; chef does not claim a police hat',async()=>{
+test('five profession cards and remaining locked cards use actual progress; chef does not claim a police hat',async()=>{
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog());await e.load();assert.equal(e.get('.prof-card-grid').children.length,8);assert.equal(label(e,'未开放职业 1').disabled,true);assert.equal(e.requests.filter(r=>r.options?.method==='POST').length,0);
   label(e,'妙手小厨师').click();assert.equal(e.get('.prof-title-ribbon').textContent,'妙手小厨师Lv1');assert.match(e.get('.prof-skill-fee').textContent,/免费学习.*每段首次完成：18＋9 盒币/);assert.equal(label(e,'学习为何要吃饭').disabled,false);assert.equal(e.get('.prof-skill-list').children.length,3);assert.equal(e.profile.inventory.caps.length,0);assert.equal(e.requests.length,2);
   label(e,'返回职业总览').click();label(e,'游戏达人').click();assert.equal(e.document.body.querySelectorAll('.prof-learn-button').length,1);assert.ok(label(e,'学习五子连珠'));assert.equal(e.requests.length,2);
@@ -119,7 +119,7 @@ test('late pre-write reads cannot overwrite acknowledged progress and lower revi
 });
 
 test('profession dialog traps focus and Escape closes the overview without learning',async()=>{
-  const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog());await e.load();const panel=e.get('.prof-panel'),layer=e.get('#professionsLayer');panel.focus();layer.emit('keydown',{key:'Tab',shiftKey:true});assert.equal(e.document.activeElement.getAttribute('aria-label'),'白衣小天使');layer.emit('keydown',{key:'Escape'});await settle();assert.equal(e.get('#professionsLayer'),null);assert.equal(e.requests.filter(r=>r.options?.method==='POST').length,0);
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog());await e.load();const panel=e.get('.prof-panel'),layer=e.get('#professionsLayer');panel.focus();layer.emit('keydown',{key:'Tab',shiftKey:true});assert.equal(e.document.activeElement.getAttribute('aria-label'),'小赛车手');layer.emit('keydown',{key:'Escape'});await settle();assert.equal(e.get('#professionsLayer'),null);assert.equal(e.requests.filter(r=>r.options?.method==='POST').length,0);
 });
 
 test('five cooking tickets use five real divisions and partial playback cannot advance server-owned progress',async()=>{
@@ -224,12 +224,12 @@ test('cropped lessons have local, muted, fast-start H.264 films; no external med
   }
 });
 
-test('第 1 集四张职业卡均展示真实等级，预告卡标明本地实习，另四个未知位置保持锁定',async()=>{
+test('保留第 1 集首排，五张职业卡展示真实等级，本地实习有说明，三个未知位置锁定',async()=>{
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);
   e.state.careers[0].level=2;await e.load();
   const grid=e.get('.prof-card-grid');
   assert.equal(grid.children.length,8);
-  assert.equal(grid.querySelectorAll('.prof-card-level').length,4);
+  assert.equal(grid.querySelectorAll('.prof-card-level').length,5);
   assert.equal(label(e,'足球小将').querySelector('.prof-card-level').textContent,'Lv2');
   for(const row of catalog.professions){
     const b=label(e,row.name),tip=b.querySelector('.prof-hint');
@@ -241,8 +241,8 @@ test('第 1 集四张职业卡均展示真实等级，预告卡标明本地实�
     b.click();assert.ok(e.get('.prof-skill-list'));
     assert.equal(e.get('.prof-learn-button').disabled,false);label(e,'返回职业总览').click();
   }
-  assert.equal(grid.querySelectorAll('.prof-question').length,4);
-  assert.equal(grid.querySelectorAll('.prof-card-locked').filter(el=>el.disabled).length,4);
+  assert.equal(grid.querySelectorAll('.prof-question').length,3);
+  assert.equal(grid.querySelectorAll('.prof-card-locked').filter(el=>el.disabled).length,3);
   assert.equal(e.requests.length,2);
 });
 
@@ -642,4 +642,17 @@ test('职业勋章往返，去学只选中课程不自动开课，旧入口不�
   const opened=e.api.open('chef');await settle();e.ack(e.requests.at(-1),state);await opened;
   assert.equal(e.get('.prof-title-ribbon').textContent,'妙手小厨师Lv1');
   assert.ok(e.requests.every(r=>!r.options.method));assert.ok(label(e,'学习为何要吃饭'));
+});
+
+test('第二排小赛车手保留八格布局与本地实习说明；去车库只跳一次，不提交学习进度',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog()),visits=[];
+  e.context.BoxSocial={goHome:opts=>visits.push(opts.scene)};
+  await e.load();
+  const grid=e.get('.prof-card-grid'),card=label(e,'小赛车手');
+  assert.equal(grid.children[4],card);assert.equal(grid.children.length,8);
+  assert.ok(card.querySelector('.prof-racer-art'));assert.equal(card.querySelector('.prof-racer-tag').textContent,'本地实习');
+  assert.ok(label(e,'未开放职业 3').disabled);assert.equal(label(e,'未开放职业 4'),undefined);
+  card.click();assert.ok(label(e,'学习车库报到'));
+  const garage=label(e,'前往我的跑跑车库');garage.click();garage.click();
+  assert.deepEqual(visits,['garage']);assert.equal(e.requests.length,2);assert.equal(e.api.visible,false);
 });

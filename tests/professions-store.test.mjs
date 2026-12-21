@@ -29,7 +29,7 @@ function useOldTables(x){
 function learn(x,account,courseId='chef-food'){const r=x.store.professionAction(account,{action:'start',courseId});x.advance(8000);return x.store.professionAction(account,{action:'finish',sessionId:r.session.id});}
 
 test('profession catalog distinguishes sourced titles/materials from reconstructed timing, economics and identifiers',()=>{
-  const c=professionCatalog();assert.deepEqual(c.professions.map(row=>row.name),['足球小将','妙手小厨师','游戏达人','白衣小天使']);assert.equal(c.courses.filter(row=>!row.practice).length,17);assert.equal(c.courses.length,23);assert.equal(c.rules.reconstructed,true);assert.ok(c.courses.every(row=>row.source.courseIdRecovered===false&&row.reconstructed.economy&&row.total===row.stars*row.lessons.length));assert.equal(c.courses.find(row=>row.id==='chef-food').materials[0].id,'71000030');assert.deepEqual(c.professions.slice(2).map(row=>row.courses.length),[3,3]);
+  const c=professionCatalog();assert.deepEqual(c.professions.map(row=>row.name),['足球小将','妙手小厨师','游戏达人','白衣小天使','小赛车手']);assert.equal(c.courses.filter(row=>!row.practice).length,17);assert.equal(c.courses.length,26);assert.equal(c.rules.reconstructed,true);assert.ok(c.courses.every(row=>row.source.courseIdRecovered===false&&row.reconstructed.economy&&row.total===row.stars*row.lessons.length));assert.equal(c.courses.find(row=>row.id==='chef-food').materials[0].id,'71000030');assert.deepEqual(c.professions.slice(2).map(row=>row.courses.length),[3,3,3]);
 });
 
 test('free learning enrolls without a debit, duplicate start resumes the same server session and early completion cannot advance progress',t=>{
@@ -310,11 +310,11 @@ test('已经领取过旧赠礼且后来转出的账号不补发第二顶小帮�
   assert.equal(x.snapshot(),before);
 });
 
-test('两门新实习逐题裁定，计时、连看和重试不推进，结业解锁本人解法与一次奖励',async t=>{
+test('三门实习逐题裁定，计时、连看和重试不推进，结业解锁本人解法与一次奖励',async t=>{
   const {practiceSolution}=await import('../server/profession-practice.mjs');
   const x=fixture(t,{file:true}),a=x.user(),b=x.user(),initial=x.profile(a);
   const courses=professionCatalog().courses.filter(row=>row.practice),action=body=>x.store.professionAction(a,body);
-  assert.equal(courses.length,6);
+  assert.equal(courses.length,9);
   assert.doesNotMatch(JSON.stringify(courses),/"(?:answer|choice|why|review)":/);
   action({action:'continuous',enabled:true});
   for(const {id:courseId,professionId,total,source} of courses){
@@ -354,14 +354,14 @@ test('两门新实习逐题裁定，计时、连看和重试不推进，结业�
     assert.doesNotMatch(JSON.stringify(x.store.getProfessions(b).professions),/"review"/);
   }
   const final=x.store.getProfessions(a);
-  assert.equal(final.profile.coins,initial.coins+162);assert.deepEqual(final.profile.inventory,initial.inventory);
-  assert.deepEqual(final.professions.careers.map(c=>c.level),[1,1,4,4]);
-  assert.equal(x.db.prepare("SELECT count(*) AS n FROM profession_sessions WHERE status='completed'").get().n,30);
+  assert.equal(final.profile.coins,initial.coins+243);assert.deepEqual(final.profile.inventory,initial.inventory);
+  assert.deepEqual(final.professions.careers.map(c=>c.level),[1,1,4,4,4]);
+  assert.equal(x.db.prepare("SELECT count(*) AS n FROM profession_sessions WHERE status='completed'").get().n,45);
 });
 
 test('实习的关卡顺序、暂停再进与录像课互斥，录像课不能附带答题选项',t=>{
   const x=fixture(t),a=x.user(),use=body=>x.store.professionAction(a,body),start=courseId=>use({action:'start',courseId});
-  for(const id of ['gamer-box','gamer-count','angel-kit','angel-shrine'])assert.throws(()=>start(id),{code:'COURSE_LOCKED'});
+  for(const id of ['gamer-box','gamer-count','angel-kit','angel-shrine','racer-training','racer-rally'])assert.throws(()=>start(id),{code:'COURSE_LOCKED'});
   const step=start('gamer-grid').session;
   assert.equal(start('gamer-grid').session.id,step.id);assert.throws(()=>start('football-juggle'),{code:'LEARNING_BUSY'});
   use({action:'stop',sessionId:step.id});assert.throws(()=>use({action:'finish',sessionId:step.id,choice:1}),{code:'LEARNING_CANCELLED'});

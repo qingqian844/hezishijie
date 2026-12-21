@@ -280,7 +280,7 @@ test('小交警报名页 · 答错重试、报名确认、佩戴与上岗入口�
 test('四枚职业勋章只认本人完整第一步，重连后能领取、佩戴和摘下，不改学习或盒帽',async t=>{
   const {practiceSolution}=await import('../server/profession-practice.mjs');
   const {store,view,act,a,b,cmd,tick,card}=setup(t);
-  const first=store.professionCatalog().courses.filter(r=>!r.prerequisite);
+  const first=store.professionCatalog().courses.filter(r=>!r.prerequisite&&r.professionId!=='racer');
   assert.equal(first.length,4);
   for(const course of first){
     const id='career-'+course.professionId;
