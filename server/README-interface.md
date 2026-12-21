@@ -408,3 +408,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/garage/workshop` 增加本人的 `boxCrystals` 和独立报价 `catalog.showcase`。`catalog.offers` 仍为三种盒币补给。`GET /api/garage` 的 `catalog.shopCharm` 与 `catalog.charms` 分开，购买后 `garage.charmCase.owned` 包含 42000032，好友赛抽取不受影响。
 - `POST /api/garage/workshop/action` 的 `buyShowcase` 需要 `offerId`、`currency`、`price`、`walletRevision`、`server`、`marketReceiptId`、`expectedVersion` 与 UUID 格式的 `requestId`。本人同站实时车库、最新开窗回执、报价与钱包版本一致才可购买，限一件。沿用盒晶商城账本，核对双份同号回执后推进市场任务，失败整体回滚。相同请求返回原订单，重新读取获取当前余额。换装使用 `fitCharm`。
+
+### 车库 · 七组赛程
+
+- `GET /api/garage` 返回 `catalog.course` 和本人 `garage.course`。`best` 按顺序存 42 个最好名次，零表示未完赛。`cleared` 为连续夺冠数，`next` 为下一关的 1 起算编号，全部通过后为空。
+- `POST /api/garage/action` 提交 `{action:"startCourse",instanceId,previousRaceId,round}`。服务端按关号 1–42 选择对手和赛程，核对本人实时房间、车辆、空闲、上一场编号、晋级、等级与扳手。`race.mode` 仍为 `challenge`，附 `course` 和扣费。沿用 `rallyBoost`、`finishRace`。完赛一次写回赛程成绩，`race.reward.energy` 为实际入库能量。与 `startChallenge` 的自由赛成绩分开。

@@ -229,3 +229,28 @@ test('梦境寻宝 · 仅展示与这场比赛对应的碎片，点回城只导�
   assert.equal(writes(e).length,2);e.api.close();e.db.close();
  }
 });
+
+test('七组赛程可浏览锁位，确认扣三把扳手，刷新续赛后自动选中下一关',async()=>{
+ const e=await setup({claimed:true});replaceCars(e,2);
+ e.api.openCars();await settle();all(e,'.garage-cars-owned')[1].click();
+ e.button('挑战赛').click();await settle();e.button('七组赛程').click();await settle();
+ const cups=()=>all(e,'.garage-course-cup'),legs=()=>all(e,'.garage-course-leg');
+ assert.equal(cups().length,7);assert.equal(legs().length,6);
+ cups()[6].click();assert.ok(e.button('参加赛程').disabled);
+ cups()[0].click();legs()[2].click();assert.ok(e.button('参加赛程').disabled);
+ legs()[0].click();assert.equal(writes(e).length,0);
+ const join=e.button('参加赛程');join.click();join.click();await settle();
+ assert.equal(writes(e).length,1);assert.equal(e.api.state.race.instanceId,'owned-1');
+ assert.equal(e.api.state.wrenches,27);
+ e.advance(3000);e.get('.garage-rally-bubble').click();await settle();
+ e.api.close();e.api.openChallenge();await settle();e.button('七组赛程').click();
+ e.button('继续比赛').click();assert.equal(e.api.mode,'race');
+ e.advance(8000);e.get('.garage-rally-bubble').click();await settle();
+ e.advance(30000);e.button('查看比赛结果').click();await settle();
+ assert.match(e.get('.garage-challenge-best').textContent,/已开启下一赛程/);
+ assert.equal(e.api.state.energy,5050);assert.equal(e.api.state.cars[0].xp,0);
+ e.button('回到赛程').click();await settle();
+ assert.equal(legs()[1].getAttribute('aria-pressed'),'true');
+ assert.match(legs()[0].textContent,/已夺冠/);
+ e.button('自由挑战').click();assert.equal(all(e,'.garage-challenge-card').filter(c=>c.disabled).length,6);
+});
