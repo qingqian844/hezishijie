@@ -152,5 +152,22 @@ test('new preview does not stop original server countdown, natural HP progressio
  }
  assert.equal(damaged,true);assert.equal(done.status,'completed');assert.equal(done.receipt.outcome,'won');assert.equal(done.reward,null);assert.equal(done.missionEligible,true);
  assert.equal(read(x,b).history.find(v=>v.id===pending.id).receipt.outcome,'lost');assert.equal(x.count('yinwei_duel_completions'),2);assert.equal(x.count('yinwei_duel_locks'),0);
+ // A finished two-player Kunta match now writes exactly one separate map entry
+ // per participant. Still compare every non-duel row, including the inventories.
+ const drop={source:'duel',sourceId:pending.id,attempt:1,amount:1,pieces:1,time:done.endedAt};
+ const data={revision:1,pieces:1,attempts:1,crafted:0,beanStep:0,keys:0,map:null,lastOpen:null,lastDrop:drop};
+ const row=columns=>Object.assign(Object.create(null),columns);
+ assert.deepEqual(before.dream_maps,[]);assert.deepEqual(before.dream_map_drops,[]);
+ assert.deepEqual(before.kunta_fortune_marks,[]);assert.deepEqual(before.kunta_fortune_weeks,[]);
+ const day=Math.floor((done.endedAt+8*3600000)/86400000),period=day-(day+3)%7;
+ for(const [account,opponent,points] of [[a,b,2],[b,a,1]]){
+  const match=read(x,account).history.find(v=>v.id===pending.id);
+  assert.deepEqual(match.fortune,{points});
+  before.kunta_fortune_marks.push(row({account,opponent,kind:'duel',source:pending.id,day,at:done.endedAt,points}));
+  before.kunta_fortune_weeks.push(row({account,period,points,updated:done.endedAt}));
+  assert.equal(match.reward,null);assert.deepEqual(match.mapDrop,drop);
+  before.dream_map_drops.push(row({account,source:'duel',source_id:pending.id,attempt:1,detail:JSON.stringify(drop)}));
+  before.dream_maps.push(row({account,data:JSON.stringify(data)}));
+ }
  assert.deepEqual(rows(x,{withoutDuels:true}),before,'the existing typed duel receipts do not award gear, XP or money');
 });
