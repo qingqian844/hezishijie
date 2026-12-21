@@ -1394,6 +1394,7 @@
   topButton('tbAdventure','玩转盒子世界',()=>{closeAll();stop();window.BoxHandbook?.open();});
   topButton('tbCollege','盒子学院',()=>showTopShelf('college'),true);
   topButton('tbMember','盒子MOOK',topMook);
+  topButton('tbIntel','精灵情报',()=>window.BoxWorldAtlas?.openIntel());
   topButton('tbTower','昆塔 · 使命之塔',()=>showTopShelf('tower'),true);
   topButton('openMall','盒子商城',()=>openFrame('canvas/mall/mall.html','盒子商城'));
   $('#home').onclick=()=>window.BoxSocial?.goHome();

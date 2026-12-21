@@ -23,6 +23,7 @@
     if (name) name.setAttribute('data-place','你在'+(root.BoxScenes?.name||''));
   }
   function fold() {
+    endIntel();
     if (!menu) return;
     version++;
     menu.hidden=true;
@@ -107,6 +108,122 @@
     }
     fold();refresh();
   }
+  // Map pins lead to existing doors, never to an unrestricted copy of the
+  // room. E.g. an inland traveller must still take the boat or wear Phantom.
+  const signals=[
+    ['mirrorWetland','7',208,350,'湿地中央，足球旁的镜子'],
+    ['mirrorOasis','6',438,446,'沙漠右侧的绿洲'],
+    ['mirrorVolcano','6',209,467,'沙漠左侧的火焰山'],
+    ['mirrorDitch','8',792,167,'戴鲨鱼帽到马里亚纳，往土鱼沟走'],
+    ['mirrorBeach','dinosaur',588,155,'从码头乘船或用魅影到岛上，再去海滩'],
+    ['reverseBlackHole','blackHole',111,203,'戴上太空头盔，到梦乡的黑洞']
+  ];
+  let intel, trail;
+  function clearTrail(){
+    if(!trail)return;
+    const {node,timer,next}=trail;
+    trail=null;node.classList.remove('intel-target');clearTimeout(timer);
+    root.removeEventListener('box:scenechanged',next);
+  }
+  function point(scene,rest){
+    clearTrail();
+    const scenes=root.BoxScenes;
+    if(scenes?.current!==scene||!rest.length)return;
+    const id=Object.keys(scenes.scenes[scene].doors).find(k=>scenes.scenes[scene].doors[k]===rest[0]);
+    const node=id&&document.getElementById(id);
+    if(!node)return;
+    const next=()=>point(rest[0],rest.slice(1));
+    trail={node,next,timer:setTimeout(clearTrail,30000)};
+    root.addEventListener('box:scenechanged',next);
+    node.classList.add('intel-target');node.focus({preventScroll:true});
+  }
+  function endIntel(restore=false){
+    if(!intel)return;
+    const {layer}=intel;
+    intel=null;layer.remove();
+    map.classList.remove('reading-intel');
+    if(restore)document.getElementById('tbIntel')?.focus({preventScroll:true});
+  }
+  function openIntel(){
+    const game=root.BoxGame,scenes=root.BoxScenes,origin=scenes?.current;
+    if(busy||!map||!game||!origin||scenes.loading||root.BoxTravel?.active||root.BoxLoading?.active)return false;
+    if(['dada','divingroom'].includes(origin))return game.handbookAction('map');
+    const user=game.profile.account,station=game.profile.server;
+    const routes=[];
+    for(const [id,hub,x,y,clue] of signals){
+      const room=scenes.scenes[id],from=room?.mirrorFrom,base=scenes.scenes[from];
+      if(!base||base.mirrorPortal?.target!==id||room.doors[room.mirrorPortal?.id]!==from||
+        (hub!==from&&!Object.values(scenes.scenes[hub]?.doors||{}).includes(from)))continue;
+      const dots=room.ops.filter(o=>o.glint&&/^glint1000\d\d$/.test(o.id));
+      if(!dots.length)continue;
+      const path=hub===from?[from,id]:[hub,from,id];
+      routes.push({id,x,y,base,room,dots,clue,path});
+    }
+    if(!routes.length)return false;
+    clearTrail();game.closePanels();game.stop();game.show('worldMap');
+    map.classList.add('reading-intel');
+    function add(parent,tag,cls,label){
+      const el=document.createElement(tag);el.className=cls;
+      if(label)el.textContent=label;
+      if(tag==='button')el.type='button';
+      parent.appendChild(el);
+      return el;
+    }
+    const layer=add(map,'section','spirit-intel');
+    const current=intel={layer};
+    layer.setAttribute('role','dialog');layer.setAttribute('aria-label','精灵情报地图');
+    const valid=()=>intel===current&&available()&&origin===scenes.current&&
+      game.profile.account===user&&game.profile.server===station;
+    add(layer,'h2','intel-heading','精灵情报地图');
+    const close=add(layer,'button','intel-close','×');
+    close.setAttribute('aria-label','关闭精灵情报');
+    close.addEventListener('click',()=>{if(intel===current){endIntel(true);game.hide('worldMap');}});
+    layer.addEventListener('click',e=>e.stopPropagation());
+    layer.addEventListener('keydown',e=>{
+      e.stopPropagation();
+      if(e.key==='Escape'){e.preventDefault();close.click();}
+    });
+    const pins=add(layer,'div','intel-pins'),info=add(layer,'div','intel-info');
+    info.setAttribute('aria-live','polite');
+    const total=routes.reduce((sum,r)=>sum+r.dots.length,0);
+    add(layer,'p','intel-key',routes.length+' 面魔镜  ·  '+total+' 处精灵光点');
+    function select(r){
+      if(!valid())return;
+      current.choice=r;
+      for(const other of routes)other.pin.setAttribute('aria-pressed',String(r===other));
+      info.replaceChildren();
+      const here=r.path.indexOf(origin),inside=origin===r.id;
+      const preview=add(info,'img','intel-portrait');
+      preview.alt=r.room.name;preview.src=scenes.assetFor(r.id);
+      if(r.room.background?.reflected)preview.classList.add('reflect');
+      add(info,'h3','',r.room.name);
+      add(info,'strong','',r.dots.length+' 处精灵光点');
+      add(info,'p','',r.path.map(id=>scenes.scenes[id].name).join(' → '));
+      add(info,'small','',inside?'就在这里，点击场景中的编号光点。':here>=0?'已到'+scenes.name+'，按指引寻找下一处入口。':r.clue);
+      const target=r.path[0];
+      const go=add(info,'button','intel-go',inside?'查看光点':here>=0?'标出入口':'前往'+scenes.scenes[target].name);
+      go.addEventListener('click',()=>{
+        if(!valid()||current.choice!==r)return;
+        game.hide('worldMap');
+        if(inside){
+          const lamps=r.dots.map(o=>document.getElementById(o.id)).filter(Boolean);
+          (lamps.find(el=>!el.classList.contains('heard'))||lamps[0])?.focus({preventScroll:true});
+        }else if(here>=0)point(origin,r.path.slice(here+1));
+        else game.travelTo(target,{onReady:()=>{
+          if(game.profile.account===user&&game.profile.server===station)point(target,r.path.slice(1));
+        }});
+      });
+    }
+    for(const r of routes){
+      const pin=r.pin=add(pins,'button','intel-pin',r.base.name);
+      pin.style.left=r.x+'px';pin.style.top=r.y+'px';
+      pin.setAttribute('aria-label',r.room.name+' · '+r.dots.length+' 处光点');
+      pin.addEventListener('click',()=>select(r));
+    }
+    const initial=routes.find(r=>r.path.includes(origin))||routes[0];
+    select(initial);initial.pin.focus({preventScroll:true});
+    return true;
+  }
   function mount() {
     map = document.getElementById('worldMap');
     if (!map) return false;
@@ -119,6 +236,6 @@
     mountTravel();
     return true;
   }
-  root.BoxWorldAtlas = Object.freeze({open, mount, fold, refresh, get busy(){ return busy; }});
+  root.BoxWorldAtlas = Object.freeze({open, openIntel, mount, fold, refresh, get busy(){ return busy; }});
   if (!mount() && document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, {once:true});
 })(window);

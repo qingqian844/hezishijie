@@ -16,7 +16,12 @@ function setup(){
       return this.handlers[name]({key,preventDefault(){this.defaultPrevented=true;},stopPropagation(){}});
     }
   }
-  nodes.worldMap=new Element('div');nodes.worldMapName=new Element('div');
+  Element.prototype.remove=function(){this.removed=true;};
+  Element.prototype.replaceChildren=function(){this.children=[];};
+  Object.defineProperty(Element.prototype,'classList',{get(){return this.classes??=new Set();}});
+  // Add DOM-style removal on this fixture only.
+  const classes=e=>{e.classList.remove=k=>e.classList.delete(k);e.classList.contains=k=>e.classList.has(k);return e;};
+  nodes.worldMap=new Element('div');nodes.worldMapName=new Element('div');classes(nodes.worldMap);
   const window={
     BoxScenes:{current:'farm',name:'农场',load(id){loads.push(id);},async prepare(id){assert.equal(id,'1');}},
     BoxGame:{profile:{server:2,account:'10'},stop(){},openFrame(path){loads.push(path);}},
@@ -25,7 +30,12 @@ function setup(){
     BoxLoading:{async run({prepare}){await prepare({signal:{aborted:false}});}}
   };
   const document={getElementById:id=>nodes[id],createElement:tag=>new Element(tag)};
-  vm.runInNewContext(source,{window,document});
+  const listeners=new Map();
+  window.addEventListener=(key,fn)=>listeners.set(key,fn);
+  window.removeEventListener=(key,fn)=>{if(listeners.get(key)===fn)listeners.delete(key);};
+  window.event=key=>listeners.get(key)?.();
+  window.mountDoor=id=>nodes[id]=classes(new Element('div'));
+  vm.runInNewContext(source,{window,document,setTimeout:()=>1,clearTimeout(){}});
   const {mapStationInput:field,mapStationNumber:toggle,mapStationForm:menu,mapStationNotice:notice,mapShortcuts:shortcuts}=nodes;
   const open=()=>toggle.emit('click'),send=n=>{field.value=String(n);return menu.emit('submit');};
   return {window,atlas:window.BoxWorldAtlas,nodes,open,send,focus:()=>focus,field,toggle,menu,notice,shortcuts,loads,stations,origins};
@@ -70,4 +80,67 @@ test('five routes use the personal destination even while visiting; boat and hid
   assert.deepEqual(e.origins,['mushroom1','farm','spiritRoom','garage']);
   assert.deepEqual(e.loads,['meditationRoom']);
   e.nodes.worldAtlasEntry.emit('click');assert.equal(e.loads.at(-1),'world-atlas/index.html');
+});
+
+function intel(scene='1'){
+  const e=setup(),{window:w,nodes:n}=e,g=w.BoxGame,s=w.BoxScenes;
+  s.scenes=JSON.parse(fs.readFileSync('public/legacy/local-scenes.js','utf8').match(/const SCENES = (.*);/)[1]);
+  s.assetFor=id=>s.scenes[id].background.src;
+  const enter=id=>{
+    s.current=id;s.name=s.scenes[id].name;
+    for(const door of [...Object.keys(s.scenes[id].doors),...s.scenes[id].ops.filter(o=>o.glint).map(o=>o.id)])w.mountDoor(door);
+    w.event('box:scenechanged');
+  };
+  enter(scene);
+  const trips=[];
+  g.handbookAction=key=>{assert.equal(key,'map');return false;};
+  g.show=()=>{n.worldMap.style.display='block';};
+  g.hide=g.closePanels=()=>{n.worldMap.style.display='none';e.atlas.fold();};
+  g.travelTo=(to,options)=>{trips.push(to);if(options){enter(to);options.onReady();}return !!options;};
+  const launch=()=>{
+    assert.equal(e.atlas.openIntel(),true);
+    const layer=n.worldMap.children.at(-1);
+    const [,close,buttons,card,key]=layer.children;
+    return {layer,close,pins:buttons.children,card,key,go:()=>card.children.at(-1).emit('click')};
+  };
+  return {...e,trips,launch,enter};
+}
+
+test('精灵情报按实际魔镜与光点组图，保留普通地图和受限目的地的原有权限判断',()=>{
+  const paths=[['7','mirrorWetlandIn'],['6','oasis'],['6','volcano'],['8','ditch'],['dinosaur','dinosaurO'],['blackHole','reverseBlackHoleIn']];
+  for(const [i,[hub,sign]] of paths.entries()){
+    const e=intel(),{pins,key,go,layer}=e.launch();
+    assert.equal(pins.length,6);assert.match(key.textContent,/6 面魔镜.*33 处精灵光点/);
+    assert.equal(e.focus(),pins[0]);assert.equal(pins[0].attributes['aria-pressed'],'true');
+    pins[i].emit('click');assert.equal(pins[i].attributes['aria-pressed'],'true');
+    assert.match(pins[i].attributes['aria-label'],i===5?/3 处光点/:/6 处光点/);
+    go();assert.deepEqual(e.trips,[hub]);assert.ok(layer.removed);
+    assert.equal(e.focus(),e.nodes[sign]);assert.ok(e.nodes[sign].classList.has('intel-target'));
+    if(hub==='6'||hub==='8'||hub==='dinosaur'){
+      e.enter(e.window.BoxScenes.scenes[hub].doors[sign]);
+      const portal=e.window.BoxScenes.scenes[e.window.BoxScenes.current].mirrorPortal;
+      assert.equal(e.focus(),e.nodes[portal.id]);
+    }
+    const last=e.focus();e.enter('1');assert.ok(!last.classList.has('intel-target'));
+    assert.ok(!e.nodes.worldMap.classList.has('reading-intel'));
+    e.nodes.worldMap.style.display='block';e.open();assert.equal(e.menu.hidden,false);
+  }
+});
+
+test('已在入口或镜内时只作定位；关闭、场景切换、重选或换号后旧按钮失效',()=>{
+  const e=intel('oasis'),m=e.launch();
+  assert.equal(e.focus(),m.pins[1]);m.go();assert.equal(e.focus(),e.nodes.mirrorOasisIn);
+  e.enter('mirrorOasis');const f=e.launch();
+  e.nodes.glint100007.classList.add('heard');f.go();assert.equal(e.focus(),e.nodes.glint100008);
+  e.enter('1');const u=e.launch();
+  const first=u.card.children.at(-1);
+  u.pins[5].emit('click');first.emit('click');
+  u.close.emit('click');u.go();assert.equal(u.layer.removed,true);
+  const v=e.launch();e.window.BoxGame.profile.account='x';v.go();
+  const a=e.launch();e.enter('6');a.go();
+  assert.deepEqual(e.trips,[]);
+  for(const id of ['dada','divingroom']){
+    const x=intel(id);assert.equal(x.atlas.openIntel(),false);
+    assert.deepEqual(x.trips,[]);assert.equal(x.nodes.worldMap.children.length,3);
+  }
 });
