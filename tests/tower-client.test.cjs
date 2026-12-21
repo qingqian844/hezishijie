@@ -330,3 +330,27 @@ test('tower receipt checks the supplied card identity, frozen effect, factor, an
   else assert.equal(e.api.state.tower.receipt.xpAdded,208);
  }
 });
+
+test('团结圈圈 · 结算与战报必须对应同一场塔战、正确的等级差和开战赛段',async()=>{
+ for(const change of ['valid','missing','other','lost','over','outside','disagreement','empty']){
+  const e=setup(),won=change!=='lost';
+  const b=finishWithPrize(await battle(await canonical(),won?1000:1001),won);
+  b.startedAt=4*86400000;b.endedAt=b.startedAt+1600;
+  const sports={itemId:'60013',source:b.id,kind:'tower',week:0,amount:40,total:60,plays:2};
+  if(change==='other')sports.source='other-battle';
+  if(change==='over')sports.amount=41;
+  if(change==='outside')sports.week=1;
+  if(change==='empty')sports.plays=0;
+  b.receipt.sports=sports;b.growth.sports=clone(sports);
+  if(change==='missing')delete b.receipt.sports;
+  if(change==='disagreement')b.growth.sports.amount++;
+  await e.boot(packet(await canonical({totalXp:won?104:0,tower:b})));
+  if(change==='valid'){
+   e.button('查看上次结果').click();assert.equal(e.get('.tw-rings').textContent,'团结圈圈 +40');
+  }else{
+   assert.equal(e.api.state,null);assert.equal(e.button('查看上次结果'),undefined);
+   assert.equal(e.get('.tw-rings'),null);
+  }
+  assert.equal(actions(e).length,0);
+ }
+});

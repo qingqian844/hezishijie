@@ -15,7 +15,8 @@ const happyEvents=Object.freeze([
 ].map(Object.freeze));
 const unityEvents=Object.freeze([
   {id:'friendship',name:'友谊PK赛',place:'好友精灵小屋',days:'周四、周五',from:0,to:2},
-  {id:'delivery',name:'送货小行家',place:'农产宅急送',days:'周六、周日',from:2,to:4}
+  {id:'delivery',name:'送货小行家',place:'农产宅急送',days:'周六、周日',from:2,to:4},
+  {id:'tower',name:'隐卫的使命',place:'使命之塔',days:'周一至周三',from:4,to:7}
 ].map(Object.freeze));
 export function sportsClock(time,programme=events){
   const week=Math.floor((time+offset)/SPORTS_WEEK)*SPORTS_WEEK-offset;
@@ -27,6 +28,10 @@ export function sportsClock(time,programme=events){
 export const craftRibbons=piece=>8+2*Math.floor(piece.width*piece.height/9000);
 export const raceRibbons=place=>[26,22,18,14,10][place-1];
 export const mirrorRibbons=level=>level+5;
+export function towerRings(level,target){
+  if(![level,target].every(n=>Number.isSafeInteger(n)&&n>0))throw Error('Invalid tower levels');
+  return level>target?10:20*(1+target-level);
+}
 
 const podium=(a,b)=>b.cups[0]-a.cups[0]||b.cups[1]-a.cups[1]||b.cups[2]-a.cups[2];
 function ranked(rows,compare){

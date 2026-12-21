@@ -864,6 +864,10 @@
         if(denied)return modal('争霸赛',denied);
         return window.BoxSocial?.open();
       }
+      if(v==='tower'||v==='towerGuard'){
+        closeFrame();stop();
+        return v==='tower'?topTrip('towerHall'):topTrip('midao',()=>document.getElementById('ironGuard')?.click());
+      }
       if(v==='endurance'){
         const [to,path,title]=lessonTrips.friends;
         closeFrame();stop();
@@ -2325,9 +2329,12 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-318';
+  const sportsUrl='canvas/sports/index.html?v=video-319';
   function openSports(board=false){
-    stop();return openYinweiFrame(sportsUrl+(board==='wheel'||board==='wheel-last'?'#'+board:board&&scene==='spiritRoom'?'#unity':board&&scene==='farm'?'#farm':board&&scene==='meditationRoom'?'#happy':board?'#board':''),'盒子奥运争霸赛',scene);
+    const unity=scene==='spiritRoom'||scene==='towerHall'||/^tower[1-9]F$/.test(scene);
+    const page=board==='wheel'||board==='wheel-last'?board:!board?'':unity?'unity':
+      scene==='farm'?'farm':scene==='meditationRoom'?'happy':'board';
+    stop();return openYinweiFrame(sportsUrl+(page?'#'+page:''),'盒子奥运争霸赛',scene);
   }
   function openPlank(entry='book'){
     if(!['book','board','bird','panda'].includes(entry))return;

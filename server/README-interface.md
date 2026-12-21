@@ -356,6 +356,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 周四和周五的项目为 `friendship`。主人在自己精灵小屋读取 `spirits.practice`，通过 `POST /api/spirits/action` 的 `shareTraining` 提交 `instanceId,startedAt,week,door,enabled,previous`。仅允许分享当前展台上正在培养的精灵，首次分享的 previous 为 null，停止时传当前邀请标识。关闭拜访后旧邀请失效。
 - 已入队的好友到访后，可在获授权的展台读到随机 `challenge`。以 `startFight`、`mode:friendship`、`owner,challenge,instanceId` 开战。主人精灵的内部编号、个体属性与培养记录不外发。沿用单人 `fightTurn` 与 `abandonFight`，每次出招复核会话、站台、房间、好友、授权与赛段。胜利时 `spirits.fight.reward.sports` 返回以 fightId 为来源的 10 个圈圈，和终局一次写入。
 - 周六和周日为 `delivery`。沿用 `POST /api/farm/deliveries` 的 `orderId,batches,requestId`。报名后在赛段内送货需通过本人农场同步检查。成交时 `sale.sports` 的 source 等于 receiptId，amount 等于该单 sale.coins，排除任务奖金。原收据和积分在同一事务落盘。重试、GET 的 delivery.history 都返回成交时的积分，不会按当前时间重算。
+- 周一至周三的 `tower` 复用 `/api/kunta/action` 的正式塔战。开始时保存所属周，出招及跳过核对同一站台公共塔层和当前会话，沿用冻结的隐卫与目标等级。在同段内有效获胜时，以 battleId 为来源将积分、战报、日奖和原有任务写入同一事务。`kunta.tower.receipt.sports` 与 `kunta.tower.growth.sports` 记录相同的结果，首次与复战按相同公式计分。旧开局和未报名战斗不补记。
 
 #### 第一季领奖台与奥运大转盘
 

@@ -6,6 +6,7 @@ import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_TEMPER,KUNTA_WIN_I
 import {deriveKuntaCombat,kuntaGrowth,kuntaItemProjection} from './kunta-combat.mjs';
 import {readPublicYinweiAppearance,projectYinweiAppearance} from './yinwei-public-appearance.mjs';
 import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
+import {towerRings} from './sports-season.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials,materialOffers,sellDojoMaterial} from './kunta-dojo.mjs';
 import {createSparring,SPARRING_FIELDS,validateSparring} from './kunta-sparring.mjs';
@@ -32,7 +33,7 @@ function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(bo
 function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&slot!=='mask'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
-export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,isDeploymentDraining}={}){
+export function createKuntaStore({unity,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,isDeploymentDraining}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_item_ranks(
@@ -71,6 +72,11 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   return !!target&&b.floor===target.floor&&b.scene===target.scene&&b.returnScene===target.scene&&
    b.target.floor===target.floor&&b.target.scene===target.scene&&profile.server===b.server&&
    profile.scene===target.scene&&!profile.visitOwner&&!profile.visitTeamId;
+ }
+ function requireContestFloor(account,b,context){
+  const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
+  if(!live||live.scene!==b.scene||live.server!==b.server||live.owner||live.teamId!=null)
+   fail(409,'SPORTS_TOWER_ROOM','请回到原站台和楼层，等待场景同步后重试。');
  }
  function activeTower(account,b){return !!b&&b.status==='active'&&now()<b.expiresAt&&towerInScope(actor(account),b);}
  function isKuntaBusy(account){const state=read(account);return activeInScope(account,state?.hunt)||activeInScope(account,state?.expedition)||activeInScope(account,currentPractice(account,state))||activeTower(account,currentTower(account,state));}
@@ -170,6 +176,12 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   if(b.status!=='active')return null;b.status=status;b.endedAt=now();b.qualified=status==='won'&&b.attacks>0&&b.enemyHp===0;b.receiptId='kunta-tower:'+b.id;
   const growth={kind:'kuntaTowerSettlement',receiptId:b.receiptId,battleId:b.id,targetId:b.target.targetId,floor:b.target.floor,outcome:status,qualified:b.qualified,
    rulesVersion:b.rulesVersion,xpAdded:0,itemsGranted:[],worldCoins:0,economicReward:null};
+  // The same normal combat result governs paced play and paid animation
+  // skipping. Use the frozen levels before a daily reward can promote anyone.
+  if(b.qualified&&Number.isSafeInteger(b.sportsWeek)&&b.endedAt>=b.startedAt&&
+     unity?.slot(account,'tower',b.startedAt)===b.sportsWeek&&unity.slot(account,'tower',b.endedAt)===b.sportsWeek){
+   growth.sports=unity.award(account,'tower',b.id,b.endedAt,towerRings(b.combat.level,b.target.level));
+  }
   applyTowerPrize(account,state,b,growth);
   settleCard(state,b,growth);
   // Independent typed ledger: a private practice can never become tower proof.
@@ -230,8 +242,9 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    dto.practiceProgress={qualifiedWins:state.qualifiedWins,dailyXpWins:dailyXpWins(account),xpWinsRemaining:Math.max(0,R.dailyXpWins-dailyXpWins(account))};
    const tower=currentTower(account,state),towerEffect=tower?.receiptId?one("SELECT payload FROM kunta_events WHERE account=? AND source_kind='tower' AND source_id=? AND effect_version=?",account,tower.id,R.version):null,towerGrowth=towerEffect?JSON.parse(towerEffect.payload):null;
    dto.towerPrizes=paidTowerResults(account,now()).map(({targetId,outcome})=>({targetId,outcome}));
-   dto.tower=tower?{...Object.fromEntries(Object.entries(clone(tower)).filter(([key])=>key!=='missionScope')),growth:towerGrowth,receipt:tower.receiptId?{id:tower.receiptId,kind:'kuntaTower',battleId:tower.id,targetId:tower.target.targetId,floor:tower.target.floor,returnScene:tower.returnScene,outcome:tower.status,qualified:tower.qualified,
+   dto.tower=tower?{...Object.fromEntries(Object.entries(clone(tower)).filter(([key])=>key!=='missionScope'&&key!=='sportsWeek')),growth:towerGrowth,receipt:tower.receiptId?{id:tower.receiptId,kind:'kuntaTower',battleId:tower.id,targetId:tower.target.targetId,floor:tower.target.floor,returnScene:tower.returnScene,outcome:tower.status,qualified:tower.qualified,
     xpAdded:towerGrowth?.xpAdded??0,itemsGranted:[],worldCoins:towerGrowth?.worldCoins??0,economicReward:clone(towerGrowth?.economicReward??null),
+    ...(towerGrowth?.sports?{sports:clone(towerGrowth.sports)}:{}),
     ...(towerGrowth?.cardUsed?{cardUsed:clone(towerGrowth.cardUsed)}:{}),
     ...(towerGrowth?.prize?{prize:towerGrowth.prize,bandsAdded:towerGrowth.bandsAdded??0,ordersAdded:towerGrowth.ordersAdded??0,
       promotion:clone(towerGrowth.promotion??null)}:{}),rulesVersion:tower.rulesVersion}:null}:null;
@@ -516,11 +529,15 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
       focusUsed:false,attacks:0,defends:0,startedAt:now(),nextTurnAt:now(),expiresAt:now()+T.expiryMs,endedAt:null,qualified:false,receiptId:null,
       rules:{...clone(T),floor:target.floor,scene:target.scene},log:[target.name+' Lv'+target.level+'：正式塔战开始，数值为本地规则。']};
      freezeCard(state,b);
+     const week=unity?.slot(account,'tower',b.startedAt);
+     if(week!=null){requireContestFloor(account,b,context);b.sportsWeek=week;}
      writeTower(account,b);state.towerId=id;state.revision++;write(account,state);result.message='已开始挑战 '+target.name+' Lv'+target.level;
     }else if(['towerTurn','abandonTower','skipTower'].includes(body.action)){
      const b=readTower(account,body.battleId);if(!b||state.towerId!==b.id)fail(404,'KUNTA_TOWER_BATTLE','没有找到自己的当前塔战');
      if(body.targetId!==b.target.targetId)fail(409,'KUNTA_TOWER_TARGET_CONFLICT','请求目标与当前塔战不一致');
      if(b.status!=='active')fail(409,'KUNTA_BATTLE_FINISHED','这场塔战已经结束');
+     if(body.action!=='abandonTower'&&Number.isSafeInteger(b.sportsWeek)&&unity?.slot(account,'tower',now())===b.sportsWeek)
+      requireContestFloor(account,b,context);
      if(body.action==='skipTower'){
       if(typeof spendBoxCrystals!=='function'||typeof getBoxCrystals!=='function')fail(503,'KUNTA_SKIP_UNAVAILABLE','盒晶跳过暂不可用，请继续正常战斗');
       if(b.kind!=='kuntaTower'||b.mode!=='tower'||!towerInScope(profile,b))fail(409,'KUNTA_TOWER_SCENE','只能跳过本人当前公共塔层的单人战斗');

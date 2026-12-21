@@ -151,3 +151,5 @@
 .tw-skill-caption.tw-festival{color:#a60c12;text-shadow:0 2px #ffed74,1px 1px 8px #fff}
 .tw-festival-flare{position:absolute;pointer-events:none;left:14px;top:28px;width:144px;height:144px;background:repeating-conic-gradient(#ffc31c 0 7deg,transparent 7deg 22.5deg);border-radius:50%;mask:radial-gradient(transparent 36%,#000 51%,transparent 70%);animation:tw-festival-light .65s ease-out both}
 @keyframes tw-festival-light{0%{transform:scale(.25)}85%{opacity:.95}100%{opacity:0;transform:rotate(65deg) scale(2)}}
+.tw-result .tw-rings{width:max-content;margin:6px auto;padding:4px 20px;border:2px solid #975005;border-radius:24px;background:#fff2b6;color:#713603;font:bold 18px/24px "Microsoft YaHei",sans-serif}
+.tw-prize-page .tw-rings{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);margin:0}
