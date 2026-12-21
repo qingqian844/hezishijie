@@ -39,7 +39,7 @@ test('denied egg selection preserves inventory, restores controls and supports r
   const e=await setup();e.api.openSpirits();await settle();e.label('木精灵').click();e.defer();e.label('确认选择精灵').click();e.requests.at(-1).reject(Error('服务器未批准领取'));await settle();assert.equal(e.saved.inventory.spirits.length,0);assert.equal(e.api.mode,'starter');assert.equal(e.label('确认选择精灵').disabled,false);assert.equal(e.get('.companion-status').textContent,'服务器未批准领取');e.defer(false);e.label('确认选择精灵').click();await settle();assert.equal(e.api.mode,'incubator');
 });
 test('five-slot bag uses carried instances independently of following and detail tabs contain server data',async()=>{
-  const e=await setup(),row=await e.born();e.api.openSpirits(row.instanceId);await settle();e.label('精灵背包').click();assert.ok(e.get('.bag-slots'));assert.equal(e.state.spirit,null);assert.match(e.get('.bag-details').textContent,/身高：72/);assert.match(e.get('.bag-details').textContent,/体重：12/);e.label('属性').click();assert.match(e.get('.bag-details').textContent,/HP上限：120/);e.label('技能').click();assert.match(e.get('.bag-details').textContent,/水滴冲击/);assert.equal(e.label('道具').disabled,false);e.label('资质资料').click();assert.match(e.get('.bag-details').textContent,/资质：—/);e.label('跟随').click();await settle();assert.equal(e.state.spirit,'dropBaby');assert.equal(e.state.spiritInstance,row.instanceId);e.label('收回跟随').click();await settle();assert.equal(e.state.spirit,null);assert.equal(e.saved.inventory.spirits.length,1);
+  const e=await setup(),row=await e.born();e.api.openSpirits(row.instanceId);await settle();e.label('精灵背包').click();assert.ok(e.get('.bag-slots'));assert.equal(e.state.spirit,null);assert.match(e.get('.bag-details').textContent,/身高：72/);assert.match(e.get('.bag-details').textContent,/体重：12/);e.label('属性').click();assert.match(e.get('.bag-details').textContent,/HP上限：120/);e.label('技能').click();assert.match(e.get('.bag-details').textContent,/水滴冲击/);assert.equal(e.label('道具').disabled,false);e.label('资质资料').click();assert.match(e.get('.bag-details').textContent,/LV1 → 2/);assert.match(e.get('.bag-details').textContent,/攻击14→17\+3/);e.label('跟随').click();await settle();assert.equal(e.state.spirit,'dropBaby');assert.equal(e.state.spiritInstance,row.instanceId);e.label('收回跟随').click();await settle();assert.equal(e.state.spirit,null);assert.equal(e.saved.inventory.spirits.length,1);
 });
 test('cultivation is playable, timed by server and grants real XP instead of a disabled placeholder',async()=>{
   const e=await setup(),row=await e.born();e.api.openGrowth(row.instanceId);await settle();const coins=e.state.coins;e.label('培养 10币').click();await settle();assert.equal(e.state.coins,coins-10);assert.equal(e.saved.inventory.spirits[0].xp,0);assert.equal(e.label('领取培养经验').disabled,true);e.advance(10000);await e.api.refresh();assert.equal(e.label('领取培养经验').disabled,false);e.label('领取培养经验').click();await settle();assert.equal(e.state.inventory.spirits[0].xp,20);assert.equal(e.label('培养 10币').disabled,false);
@@ -661,4 +661,17 @@ test('拜访簿：只有自己的小屋可开门，分页、回访、取消确�
   e.context.BoxAPI.request=()=>new Promise(done=>{resolve=done;});e.label('刷新拜访簿').click();
   e.context.BoxSocial.ownerForScene=()=>friends[1].account;e.listeners['box:scenechanged']({detail:{id:'spiritRoom'}});
   resolve(data());await settle();assert.equal(e.get('#companionLayer'),null);assert.equal(e.get('.spirit-room-tools'),null);
+});
+
+test('成长资质按个体显示，可在仓库名片和背包切换目标，不改现有数据',async()=>{
+  const e=await setup({inventory:{spirits:[{id:'numbMonkey',instanceId:'real',xp:8400,evolution:1,location:'bag'},{id:'numbMonkey',instanceId:'room',xp:22440,evolution:0,location:'storage'}]}});
+  e.api.openSpirits('real');await settle();e.label('精灵背包').click();e.label('资质资料').click();
+  const before=JSON.stringify(e.saved);
+  assert.match(e.get('.spirit-aptitude').textContent,/LV21 → 22/);
+  e.label('升5级').click();assert.match(e.get('.spirit-aptitude').textContent,/LV21 → 26/);
+  e.label('满级').click();assert.match(e.get('.spirit-aptitude').textContent,/LV21 → 34.*14040 经验/);
+  e.label('下一级').click();assert.match(e.get('.spirit-aptitude').textContent,/840 经验/);
+  e.label('精灵仓库').click();e.label('火精灵，等级34').click();e.label('查看成长资质').click();await settle();
+  assert.match(e.get('.spirit-card-detail-content').textContent,/LV34 已满级/);assert.equal(e.label('下一级'),undefined);
+  assert.equal(JSON.stringify(e.saved),before);
 });

@@ -88,6 +88,17 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     data.quickSpirits=[...ids];
     return soloSkills(row.id,quick)[0];
   }
+  // A read-only preview of *our* growth curve. The warehouse screenshot
+  // has separate aptitude values, but no way of deriving those rolls.
+  // Never grant points, apply a sample or write projections into a profile.
+  function growthSteps(row,data){
+    const fight=data.fight,legacy=fight?.status==='active'&&fight.instanceId===row.instanceId&&fight.trialOrigin;
+    const cap=legacy?trialLevelCap(legacy):R.maxLevel;
+    if(!cap||row.level<1||row.level>cap)return [];
+    const targets=[...new Set([row.level+1,row.level+5,cap].filter(n=>n>row.level&&n<=cap))];
+    const steps=targets.map(level=>({level,needed:Math.max(0,xpForLevel(level)-row.xp),stats:spiritStats(row.id,level,row.evolution,row.trait)}));
+    return [{instanceId:row.instanceId,level:row.level,xp:row.xp,evolution:row.evolution,cap,steps}];
+  }
   function view(profile,data){
     const preferred=profile.inventory.spirits.find(row=>row.instanceId===data.preferred&&row.location==='bag'&&SPIRIT_BY_ID.has(row.id));
     const owned=profile.inventory.spirits.filter(row=>SPIRIT_BY_ID.has(row.id));
@@ -96,7 +107,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     // the starter's temperament), never write those values into the save.
     const evolutions=owned.filter(row=>!row.evolution&&row.level>=R.evolutionLevel&&!locked(data,row.instanceId))
       .map(row=>({instanceId:row.instanceId,level:row.level,name:spiritForm(row.id,1).name,stats:spiritStats(row.id,row.level,1,row.trait)}));
-    return {version:1,rescue:rescueView(data),quickSpirits,evolutions,preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
+    return {version:1,rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
       canChooseStarter:!profile.inventory.spirits.length&&!data.eggs.length&&!one('SELECT claim FROM claims WHERE account=? AND claim=?',profile.account,'starter-spirit')};

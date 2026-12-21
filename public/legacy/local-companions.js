@@ -515,6 +515,10 @@
         }
       }
       panel.append(details(selected),make('div','storage-info-note',note));
+      if(!returning&&selected.instanceId){
+        const preview=button('storage-aptitude','查看成长资质',()=>openCard({account:profile.account,instanceId:selected.instanceId,aptitude:true}));
+        preview.textContent='资质';preview.disabled=busy;panel.append(preview);
+      }
     }else panel.append(make('div','storage-empty-bag',spiritTab==='release'?'放生箱是空的。':spiritTab==='bag'?'没有精灵正在跟随。':'仓库中暂无精灵。'));
     const grid=make('div','storage-grid');
     page.forEach(row=>{
@@ -734,6 +738,38 @@
     face.append(img);control.append(face,make('span','bag-tab-label',label));
     control.setAttribute('aria-selected',String(selected));
   }
+  function renderAptitude(info,row,mode='next'){
+    const own=kind==='storage'||cardContext?.account===profile.account;
+    const growth=own&&spiritState?.growth?.find(value=>value.instanceId===row.instanceId&&
+      value.level===row.level&&value.xp===row.xp&&value.evolution===(row.evolution??row.evolutionStage));
+    const stars=knownNumber(row.stars,5);
+    if(!growth||!Array.isArray(growth.steps)){
+      info.append(make('p','bag-unknown','星级：'+(stars??'—')+'\n资质：—\n'+(own?'暂无成长资料。':'成长预览仅精灵主人可见。')));return;
+    }
+    const {level,cap,steps}=growth;
+    const next=mode==='cap'?cap:level+(mode==='five'?5:1);
+    const step=steps.find(it=>it.level===next)||steps[0],current=row.stats||row;
+    const board=make('section','spirit-aptitude'),bar=make('div','aptitude-range');
+    board.setAttribute('aria-label','精灵资质与成长预览');
+    bar.append(make('b','',step?'LV'+level+' → '+step.level:'LV'+level+' 已满级'));
+    for(const it of steps){
+      const key=it.level===level+1?'next':it.level===cap?'cap':'five';
+      const label=key==='next'?'下一级':key==='cap'?'满级':'升5级';
+      const choice=button('aptitude-step',label,()=>{info.replaceChildren();renderAptitude(info,row,key);info.querySelector('.aptitude-step-current')?.focus();});
+      choice.textContent=label;choice.setAttribute('aria-pressed',String(it===step));
+      if(it===step)choice.classList.add('aptitude-step-current');bar.append(choice);
+    }
+    board.append(bar);
+    for(const [key,label] of [['attack','攻击'],['defense','防御'],['speed','速度'],['maxHp','HP上限'],['maxMp','MP上限']]){
+      const line=make('div','aptitude-stat'),now=knownNumber(current[key]),then=knownNumber(step?.stats?.[key]);
+      const gain=now!==null&&then!==null?then-now:null;
+      line.append(make('span','',label),make('b','',now??'—'),make('span','',step?'→':''),
+        make('b','',then??''),make('strong','',gain===null?'':(gain>=0?'+':'')+gain));board.append(line);
+    }
+    const note=step?'还需 '+step.needed+' 经验':'星级：'+(stars??'—');
+    board.append(make('span','aptitude-caption',note+' · 本地成长预览，不含进化'));
+    info.append(board);
+  }
   function bagTabs(empty){
     const tabs=make('div','bag-detail-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','精灵详情');
     for(const [id,label] of [['information','信息'],['attributes','属性'],['skills','技能'],['items','道具']]){
@@ -804,7 +840,8 @@
       growth.textContent=training?'培养中':'培养';growth.disabled=busy||!ready;growth.title=label;
       if(training)growth.dataset.task='true';panel.append(growth);
       bagTabs(false);
-      const aptitude=toolControl('资质资料','bag-aptitude-link',()=>{detailTab='aptitude';renderStorage();});aptitude.setAttribute('aria-description','查看当前可用的资质资料');
+      const aptitude=toolControl('资质资料','bag-aptitude-link',()=>{detailTab='aptitude';renderStorage();});
+      aptitude.setAttribute('aria-pressed',String(detailTab==='aptitude'));aptitude.setAttribute('aria-description','按当前形态预览升级后的属性和所需经验');
       const info=make('div','bag-details');const type=formRow(row);
       if(detailTab==='information'){
         const left=make('div','bag-info-column'),right=make('div','bag-info-column');
@@ -816,7 +853,7 @@
         [['HP',knownNumber(row.hp)],['HP上限',knownNumber(row.stats?.maxHp)],['MP',knownNumber(row.mp)],['MP上限',knownNumber(row.stats?.maxMp)],['攻击',knownNumber(row.stats?.attack)],['防御',knownNumber(row.stats?.defense)],['速度',knownNumber(row.stats?.speed)],['成长经验',knownNumber(row.xp)]].forEach(([label,value])=>info.append(stat(label,value,'bag-value')));
       }else if(detailTab==='skills')renderSkillBook(info,row);
       else if(detailTab==='items')renderMedicineBag(info,row);
-      else info.append(make('p','bag-unknown','星级：'+(knownNumber(row.stars,5)??'—')+'\n资质：—\n暂无更多资料。'));
+      else renderAptitude(info,row);
       panel.append(info);
     }else{
       detailTab='information';bagTabs(true);
@@ -1595,7 +1632,7 @@
   function openCard(options={}){
     const account=String(options.account||profile.account||'');if(!/^[1-9]\d{6}$/.test(account))return false;
     const instanceId=cardString(options.instanceId);settings.stopMovement?.();
-    mount('card','精灵资料');cardContext={account,instanceId,data:null};cardExpanded=false;cardTab='information';cardLoading=false;renderCard();loadCard();return true;
+    mount('card','精灵资料');cardContext={account,instanceId,data:null};cardExpanded=account===profile.account&&options.aptitude===true;cardTab=cardExpanded?'aptitude':'information';cardLoading=false;renderCard();loadCard();return true;
   }
   function cardAction(parent,label,className,fn,disabled=false){const control=button(className,label,fn);control.textContent=label;control.disabled=disabled;parent.append(control);return control;}
   function cardClose(){const context=cardContext,view=revision;const control=button('spirit-card-close','关闭精灵资料',()=>{if(kind==='card'&&cardContext===context&&revision===view)close();});panel.append(control);}
@@ -1653,7 +1690,7 @@
     if(cardTab==='information')for(const [label,value]of [['性格',row.temperament],['成长经验',row.xp],['升级所需经验',row.experienceToNextLevel],['进化阶段',row.evolutionStage],['图鉴序号',row.catalogueNumber]])content.append(stat(label,value,'spirit-card-extra'));
     else if(cardTab==='attributes')for(const [label,value]of [['HP',row.hp],['HP上限',row.maxHp],['MP',row.mp],['MP上限',row.maxMp],['攻击',row.attack],['防御',row.defense],['速度',row.speed]])content.append(stat(label,value,'spirit-card-extra'));
     else if(cardTab==='skills'){for(const skill of row.skills){const entry=make('p','spirit-card-skill',skill.name+' · MP '+(skill.mp??'—'));if(skill.description)entry.append(make('span','',skill.description));content.append(entry);}if(!row.skills.length)content.append(make('p','','暂无技能资料'));}
-    else content.append(make('p','','星级：'+(row.stars??'—')+'\n资质：—'));
+    else renderAptitude(content,row);
     body.append(content);panel.append(body);
   }
   function practiceActor(row,owner){

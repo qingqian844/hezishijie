@@ -403,3 +403,20 @@ test('stock reserves eventual warehouse space against both purchases and restora
     assert.equal(e.state.spirits.eggs.length,R.maxOwned-1);
   }finally{e.db.close();}
 });
+
+test('逐只预览真实升级曲线，不替换性格、进化或满级经验，不改存档',()=>{
+  const e=setup({inventory:{spirits:[
+    {id:'dropBaby',instanceId:'first',xp:429,evolution:0,trait:'water-starter-e1',location:'storage'},
+    {id:'dropBaby',instanceId:'second',xp:429,evolution:1,location:'bag'},
+    {id:'dropBaby',instanceId:'full',xp:25555,evolution:1,location:'bag'}
+  ]}});
+  const {spirits}=e.state,before=e.profile;
+  assert.deepEqual(spirits.growth.map(row=>row.instanceId),['first','second','full']);
+  const [a,b,c]=spirits.growth;
+  assert.deepEqual(a.steps.map(row=>[row.level,row.needed]),[[6,171],[10,1371],[34,22011]]);
+  assert.deepEqual(a.steps[0].stats,{attack:29,defense:22,speed:18,maxHp:180,maxMp:110});
+  assert.deepEqual(b.steps[0].stats,{attack:34,defense:28,speed:16,maxHp:216,maxMp:132});
+  assert.equal(c.level,34);assert.equal(c.xp,25555);assert.deepEqual(c.steps,[]);
+  assert.equal('growth' in before.inventory.spirits[0],false);
+  assert.deepEqual(e.state.spirits.growth,spirits.growth);assert.deepEqual(e.profile,before);
+});

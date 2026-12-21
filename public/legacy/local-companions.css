@@ -664,3 +664,21 @@
 .nursery-book-empty{margin:auto;font-size:20px}
 .nursery-book-foot{margin:0 64px}
 .nursery-book-foot span{flex:1;font-size:15px}
+
+/* The archived early warehouse uses a green board for stat comparisons. */
+.companion-storage .storage-aptitude{left:257px;top:460px;width:58px;height:23px;border:1px solid #82551f;border-radius:12px;background:linear-gradient(#ffe99a,#f7ae45);color:#67390f;font-size:14px;font-weight:bold}
+.spirit-five-bag .bag-aptitude-link[aria-pressed=true]{color:#fcff68;text-decoration:none}
+.spirit-aptitude{grid-column:1/-1;background:linear-gradient(145deg,#246c4a,#09402e);color:#fffce1;border:3px solid #9a591e;box-shadow:inset 0 0 0 2px #d9a551;border-radius:13px;padding:8px 13px;font:14px/22px "Microsoft YaHei",sans-serif}
+.aptitude-range{display:flex;gap:5px;align-items:center;min-height:26px;margin-bottom:2px}
+.aptitude-range b{flex:1;color:#fff397;font-size:16px}
+.aptitude-range .aptitude-step{position:relative;min-width:44px;padding:0 7px;background:#f8f4d8;color:#28543e;font-size:13px;line-height:23px;border-radius:12px;box-shadow:0 2px #103522}
+.aptitude-range .aptitude-step-current{background:#ffd655;color:#753d0c;font-weight:bold}
+.aptitude-stat{display:grid;grid-template-columns:30% 16% 14% 20% 20%;line-height:23px;border-bottom:1px dashed #92c4a854;text-align:center;font-variant-numeric:tabular-nums}
+.aptitude-stat span:first-child{text-align:left}
+.aptitude-stat strong{color:#dcff95;text-align:right}
+.aptitude-caption{display:block;text-align:center;color:#f8df99;font-size:13px;line-height:23px;padding-top:2px}
+.spirit-card-detail-content .spirit-aptitude{padding:10px;font-size:15px}
+.spirit-card-detail-content .aptitude-stat{line-height:30px}
+.spirit-card-detail-content .aptitude-range b{font-size:14px}
+.spirit-card-detail-content .aptitude-range .aptitude-step{min-width:40px;padding:0 5px}
+.spirit-card-detail-content .aptitude-caption{font-size:12px;white-space:normal}
