@@ -92,6 +92,7 @@
     hideKit();panel=id;
     const stamps=id==='stickers',frames=id==='frames',spring=id==='spring';
     $('spring').setAttribute('aria-expanded',String(spring));
+    $('visitSpring').hidden=!spring;
     $('palette').classList.toggle('spring',spring);
     $('palette').classList.toggle('gallery',id==='fill');
     $('kitTitle').textContent=stamps?'选个素材':frames?'给画加边框':spring?'我为春天上个色':'选一张填色稿';
@@ -208,6 +209,7 @@
     node.onclick=()=>{$('color').value=node.dataset.ink;picked();};
   }
   for(const id of ['stickers','frames','fill','spring'])$(id).onclick=()=>openKit(id);
+  $('visitSpring').onclick=()=>{if(panel==='spring'&&!studio.locked()){hideKit();studio.springWall();}};
   $('kitBack').onclick=()=>{const previous=panel;hideKit();$(previous)?.focus();};
   $('kit').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();$('kitBack').click();}});
   for(const id of ['all','own','submit'])$(id).addEventListener('click',()=>{finish();hideKit();},true);

@@ -16,15 +16,16 @@ const allowed={
   list:['page','mine'],submit:['requestId','content','forReview'],view:['id'],withdraw:['id']
 };
 function validate(body,channel){
+  const spring=channel==='paint'&&(body?.action==='list'||body?.action==='submit')&&body.topic==='spring';
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||
     !Object.hasOwn(allowed,body.action)||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
-      !(channel==='story'&&body.action==='list'&&k==='topic')))
+      !(k==='topic'&&(spring||channel==='story'&&body.action==='list'))))
     fail(400,'STUDIO_FIELDS','作品操作无效。');
   if(body.action==='submit'){
     if(typeof body.requestId!=='string'||!/^[a-zA-Z0-9_-]{12,64}$/.test(body.requestId)||body.forReview!==true)
       fail(400,'STUDIO_CONSENT','请确认将作品投稿，审核通过后会展示给其他盒子。');
   }else if(body.action==='list'){
-    if(Object.hasOwn(body,'topic')&&(typeof body.topic!=='string'||!Object.hasOwn(STORY_TOPICS,body.topic)))
+    if(channel==='story'&&Object.hasOwn(body,'topic')&&(typeof body.topic!=='string'||!Object.hasOwn(STORY_TOPICS,body.topic)))
       fail(400,'STORY_TOPIC','请选择投稿箱里的专题。');
     if(!Number.isSafeInteger(body.page)||body.page<1||body.page>maxPage||typeof body.mine!=='boolean')
       fail(400,'STUDIO_PAGE','页码无效。');
@@ -38,6 +39,9 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       state TEXT NOT NULL CHECK(state IN ('pending','approved','rejected','withdrawn')),reviewed_at INTEGER,
       UNIQUE(account,channel,request_id)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS studio_spring(
+      work_id TEXT PRIMARY KEY REFERENCES studio_works(id) ON DELETE CASCADE
+    ) STRICT;
     CREATE INDEX IF NOT EXISTS studio_wall ON studio_works(channel,state,reviewed_at DESC,id);
     CREATE INDEX IF NOT EXISTS studio_author ON studio_works(account,channel,submitted_at DESC,id);
   `);
@@ -49,7 +53,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     return p;
   }
   function show(row,p){
-    return {id:row.id,content:JSON.parse(row.content),mine:row.account===p.account,state:row.state,
+    return {id:row.id,content:JSON.parse(row.content),...(row.spring?{topic:'spring'}:{}),mine:row.account===p.account,state:row.state,
       title:row.channel==='story'?(row.account===p.account?'我':row.author||'小盒子'):
         row.account===p.account?'我的作品':(row.author||'小盒子')+'的作品',submittedAt:row.submitted_at};
   }
@@ -57,12 +61,15 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     return [`NOT EXISTS (SELECT 1 FROM social_blocks b WHERE
       (b.actor=? AND b.target=w.account) OR (b.actor=w.account AND b.target=?))`,p.account,p.account];
   }
-  const source="SELECT w.*,json_extract(u.profile,'$.name') author FROM studio_works w JOIN users u ON u.account=w.account";
+  // 画稿保持纯笔迹；单独登记专题，不改旧稿、审阅、配图与查重的原始内容。
+  const springEntry='EXISTS(SELECT 1 FROM studio_spring s WHERE s.work_id=w.id)';
+  const source="SELECT w.*,"+springEntry+" AS spring,json_extract(u.profile,'$.name') author FROM studio_works w JOIN users u ON u.account=w.account";
   function list(p,channel,page=1,mine=false,topic){
     const extra=mine?[]:channels[channel].examples.filter(w=>!topic||(w.content.topic||'free')===topic);
     const [filter,...args]=mine?["w.account=? AND w.state<>'withdrawn'",p.account]:blocked(p);
     let where=" WHERE w.channel=? AND "+(mine?'':"w.state='approved' AND ")+filter;
-    if(topic){where+=" AND coalesce(json_extract(w.content,'$.topic'),'free')=?";args.push(topic);}
+    if(channel==='paint'&&topic==='spring')where+=' AND '+springEntry;
+    else if(topic){where+=" AND coalesce(json_extract(w.content,'$.topic'),'free')=?";args.push(topic);}
     const count=one('SELECT COUNT(*) n FROM studio_works w'+where,channel,...args).n;
     const pages=Math.max(1,Math.min(maxPage,Math.ceil((count+extra.length)/pageSize)));
     page=Math.min(page,pages);
@@ -93,9 +100,9 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         // 作品查重保持原题文指纹，不能靠换专题重复投稿；同一回执也不能改投。
         const base=channel==='story'&&draft.topic?JSON.stringify({title:draft.title,text:draft.text}):content;
         const sha=createHash('sha256').update(base).digest('hex');
-        const previous=one('SELECT * FROM studio_works WHERE channel=? AND account=? AND request_id=?',channel,account,body.requestId);
+        const previous=one(source+' WHERE w.channel=? AND w.account=? AND w.request_id=?',channel,account,body.requestId);
         if(previous){
-          if(previous.sha!==sha||previous.content!==content||previous.state==='withdrawn')fail(409,'STUDIO_REPLAY','该次投稿已处理，请重新打开我的作品。');
+          if(!!previous.spring!==(body.topic==='spring')||previous.sha!==sha||previous.content!==content||previous.state==='withdrawn')fail(409,'STUDIO_REPLAY','该次投稿已处理，请重新打开我的作品。');
           return {...response,work:show(previous,p),replayed:true};
         }
         assertCanSpeak(account,context.ip);
@@ -108,13 +115,15 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
           fail(409,'STUDIO_DUPLICATE','已经投过这件作品啦，快去我的作品看看吧。');
         const id=randomUUID();
         run("INSERT INTO studio_works VALUES(?,?,?,?,?,?,?,'pending',NULL)",id,channel,account,body.requestId,sha,content,time);
+        if(channel==='paint'&&body.topic==='spring')run('INSERT INTO studio_spring(work_id) VALUES(?)',id);
         advance(rule.submit,id);
-        return {...response,work:show(one('SELECT * FROM studio_works WHERE id=?',id),p),replayed:false};
+        return {...response,work:show(one(source+' WHERE w.id=?',id),p),replayed:false};
       }
       if(body.action==='withdraw'){
         const row=one('SELECT state FROM studio_works WHERE id=? AND account=? AND channel=?',body.id,account,channel);
         if(!row)fail(404,'STUDIO_MISSING','这件作品不在了。');
         run("UPDATE studio_works SET state='withdrawn',content=NULL WHERE id=?",body.id);
+        run('DELETE FROM studio_spring WHERE work_id=?',body.id);
         return {...response,withdrawn:true,replayed:row.state==='withdrawn'};
       }
       let work=rule.examples.find(item=>item.id===body.id);

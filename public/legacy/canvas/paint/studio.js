@@ -5,6 +5,8 @@
   const states={pending:'待审核 · 仅自己可见',rejected:'已退回 · 仅自己可见',approved:'已展示',lesson:'示范作品'};
   root.BoxStudio=function({channel,draw,editor,preview,afterSubmission,topics}){
     const host=root.parent,api=root.BoxAPI,owner=host===root?null:host.BoxAPI?.getProfile?.(),lifetime=new AbortController();
+    const painting=channel==='paint';
+    const section=work=>painting&&work.topic==='spring'?'春日 · ':'';
     const area=$('exhibition'),status=$('notice'),wall=$('wall'),detail=$('detail'),panel=$('check');
     let closed=false,pending=false,entry=null,screen='edit',page=1,mine=false,filter='',lastBody=null,onConfirm=null;
     const show=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
@@ -28,12 +30,13 @@
       screen=where;editor.hidden=where!=='edit';area.hidden=where==='edit';wall.hidden=where!=='wall';detail.hidden=where!=='view';
       $('back').hidden=where==='edit';$('after').hidden=where!=='view';
       $('tools').hidden=where!=='edit';
-      if(topics)$('browse').hidden=where!=='wall';
+      if(topics||painting)$('browse').hidden=where!=='wall';
       $('all').setAttribute('aria-pressed',String(where==='wall'&&!mine));
       $('own').setAttribute('aria-pressed',String(where==='wall'&&mine));
       show('');
     }
     function confirmAction(note,label,fn){
+      if(painting)$('springOpt').hidden=true;
       $('checkNote').textContent=note;$('yes').textContent=label;onConfirm=fn;
       panel.hidden=false;for(const el of [editor,$('controls'),area])el.inert=true;
       $('no').focus();
@@ -61,7 +64,7 @@
     function view(work,submitted){
       go('view');entry=work;
       draw($('display'),work,true);
-      $('caption').textContent=work.title+' · '+states[work.state];
+      $('caption').textContent=section(work)+work.title+' · '+states[work.state];
       $('withdraw').hidden=!work.mine;
       if(channel==='paint')$('shareDrawing').hidden=!owner||!work.mine||work.state!=='approved';
       show(submitted?'投稿成功！可在「我的作品」查看审核结果。':work.state==='lesson'?(channel==='story'?'示范故事由书屋提供。':'示范作品由画室提供。'):'');
@@ -72,18 +75,23 @@
         if((r.topic||'')!==category||r.mine!==isMine){show('栏目已变化，请重新打开。',true);return;}
         mine=r.mine;page=r.page;filter=category;go('wall');entry=null;
         topics?.select(filter);
+        if(painting){
+          $('anyTopic').setAttribute('aria-pressed',String(!filter));
+          $('springTopic').setAttribute('aria-pressed',String(filter==='spring'));
+          $('showHint').hidden=filter!=='spring';
+        }
         $('prev').disabled=page===1;$('next').disabled=page===r.pages;
         $('pages').textContent=(mine?'我的作品':channel==='story'?'故事泡泡机':'作品展示')+'　'+page+' / '+r.pages;
         const grid=$('grid');grid.replaceChildren();
         for(const w of r.works){
           const button=document.createElement('button'),label=document.createElement('span'),card=document.createElement('div');
           button.type='button';button.append(card,label);
-          label.textContent=w.title+(w.mine?' · '+states[w.state]:'');card.setAttribute('aria-hidden','true');draw(card,w,false);
+          label.textContent=section(w)+w.title+(w.mine?' · '+states[w.state]:'');card.setAttribute('aria-hidden','true');draw(card,w,false);
           if(channel==='story')button.setAttribute('aria-label','读《'+w.content.title+'》 · '+(w.content.topic&&topics?topics.name(w.content.topic)+' · ':'')+label.textContent);
           button.onclick=()=>perform({action:'view',id:w.id},data=>view(data.work));
           grid.append(button);
         }
-        if(!r.works.length)show(filter?'这个专题还没有作品，试试其他栏目吧。':'还没投稿，返回创作试试吧。');
+        if(!r.works.length)show(painting&&filter==='spring'?(mine?'你还没有参加春日画展，回到画板画一张吧！':'春日画展还没有通过审核的画作。'):filter?'这个专题还没有作品，试试其他栏目吧。':'还没投稿，返回创作试试吧。');
       });
     }
     function submit(){
@@ -91,15 +99,22 @@
       const content=preview();
       if(!content)return;
       const serialized=JSON.stringify(content);
-      // Keep the same nonce even when the first reply is lost.
-      if(!lastBody||lastBody.serialized!==serialized){
-        const requestId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
-        lastBody={serialized,body:{action:'submit',forReview:true,content:JSON.parse(serialized),requestId}};
-      }
       const prompt=topics?'投稿栏目：'+topics.name(content.topic||'free')+'。':'';
-      confirmAction(prompt+'审核通过后，这件作品和你的昵称会展示给其他小盒子。请勿包含个人信息。确定投稿吗？','确定投稿',()=>perform(lastBody.body,r=>{
-        lastBody=null;mine=true;page=1;filter='';afterSubmission?.(r.work);view(r.work,true);
-      }));
+      confirmAction(prompt+'审核通过后，这件作品和你的昵称会展示给其他小盒子。请勿包含个人信息。确定投稿吗？','确定投稿',()=>{
+        const topic=painting&&$('joinSpring').checked?'spring':'';
+        // 断线只重试同一幅、同一栏目；画纸和栏目都要在明确确认后才发出。
+        if(!lastBody||lastBody.serialized!==serialized||lastBody.topic!==topic){
+          const requestId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+          lastBody={serialized,topic,body:{action:'submit',forReview:true,content:JSON.parse(serialized),requestId,...(topic?{topic}:{})}};
+        }
+        perform(lastBody.body,r=>{
+          lastBody=null;mine=true;page=1;filter=topic;afterSubmission?.(r.work);view(r.work,true);
+        });
+      });
+      if(painting){
+        $('joinSpring').checked=lastBody?.serialized===serialized&&lastBody.topic==='spring';
+        $('springOpt').hidden=false;
+      }
     }
     function key(e){
       if(e.key!=='Escape'||e.repeat)return;
@@ -120,6 +135,10 @@
         if(active())host.postMessage({type:'box-world:share-drawing',account:owner.account,server:owner.server,id},location.origin);
       });
     };
+    if(painting){
+      $('anyTopic').onclick=()=>list(mine,1,'');
+      $('springTopic').onclick=()=>list(mine,1,'spring');
+    }
     $('withdraw').onclick=()=>{
       if(!entry?.mine)return;
       const id=entry.id;
@@ -133,6 +152,6 @@
     root.addEventListener('keydown',key);root.addEventListener('pagehide',close,{once:true});
     go('edit');
     if(location.hash==='#gallery')list(false);
-    return {show,confirmAction,locked:()=>closed||pending||!!onConfirm||screen!=='edit'};
+    return {show,confirmAction,springWall:()=>list(false,1,'spring'),locked:()=>closed||pending||!!onConfirm||screen!=='edit'};
   };
 })(window);

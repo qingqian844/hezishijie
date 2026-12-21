@@ -456,3 +456,52 @@ test('专题不可伪造或跨用到画室，换栏目不能重复投递同一�
   throws(()=>a.act({...story(),requestId:'second-attempt'}),'STUDIO_DUPLICATE');
   throws(()=>a.act({...first,requestId:'third-attempt',content:{...first.content,topic:'moon'}}),'STUDIO_DUPLICATE');
 });
+
+test('春日画展：主动参展、同稿查重、同回执不可换栏、审稿列表和原笔迹兼容',t=>{
+  const {player,filename,tmp,db}=studio(t),a=player(),b=player('看画的同学');
+  const draft={...art(101),topic:'spring'},query={action:'list',page:1,mine:false,topic:'spring'};
+  for(const topic of ['',null,true,[],{},'moon','free','Spring']){
+    throws(()=>a.act({...draft,topic}),'STUDIO_FIELDS');throws(()=>a.act({...query,topic}),'STUDIO_FIELDS');
+  }
+  assert.equal(a.act(query).works.length,0);assert.equal(a.read().works.length,3);
+  a.mission('1031',1);
+  const created=a.act(draft),{id}=created.work;
+  assert.equal(created.advanced,true);assert.equal(a.act(draft).replayed,true);
+  assert.equal(created.work.topic,'spring');assert.equal(a.mine()[0].topic,'spring');
+  assert.deepEqual(a.view(id).work.content,art(101).content);
+  throws(()=>a.act(art(101)),'STUDIO_REPLAY');
+  throws(()=>a.act({...art(101),requestId:art(111).requestId}),'STUDIO_DUPLICATE');
+  const old=a.act(art(102)).work;assert.equal('topic'in old,false);
+  throws(()=>a.act({...art(102),topic:'spring'}),'STUDIO_REPLAY');
+  throws(()=>a.act({...art(102),topic:'spring',requestId:art(112).requestId}),'STUDIO_DUPLICATE');
+  for(const action of ['withdraw','view'])throws(()=>a.act({action,id,topic:'spring'}),'STUDIO_FIELDS');
+  assert.equal(b.act(query).works.length,0);throws(()=>b.view(id),'STUDIO_MISSING');
+  const audit=review(filename,'list').split('\n');
+  assert.ok(audit.some(l=>l.includes(id)&&l.endsWith('春日画展')));
+  assert.ok(audit.some(l=>l.includes(old.id)&&!l.includes('春日画展')));
+  const preview=join(tmp,'spring.svg');review(filename,'preview',id,preview);assert.match(readFileSync(preview,'utf8'),/<polyline/);
+  review(filename,'approve',old.id);assert.equal(b.act(query).works.length,0);
+  review(filename,'approve',id);assert.equal(b.read().works.length,5);
+  const page=b.act(query);assert.equal(page.topic,'spring');assert.equal(page.works.length,1);
+  assert.deepEqual(page.works,[b.view(id).work]);assert.equal(page.works[0].topic,'spring');
+  assert.equal(a.progress().status,'active');
+  db.prepare('INSERT INTO social_blocks(actor,target,created_at) VALUES(?,?,?)').run(b.account,a.account,1);
+  assert.equal(b.act(query).works.length,0);throws(()=>b.view(id),'STUDIO_MISSING');
+  assert.equal(a.act({...query,mine:true}).works.length,1);
+  a.withdraw(id);assert.equal(a.act({...query,mine:true}).works.length,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM studio_spring').get().n,0);
+  throws(()=>a.act(draft),'STUDIO_REPLAY');
+});
+test('春日展只分页真实参展作品；已退回不出现在公共展览，普通投稿共用上限',t=>{
+  const {player,filename,tick}=studio(t),a=player(),b=player('小弹簧');
+  const query={action:'list',page:1,mine:false,topic:'spring'};
+  for(let i=0;i<8;i++){
+    tick(10);const {work}=a.act({...art(i),topic:'spring'});
+    review(filename,i?'approve':'reject',work.id);
+  }
+  throws(()=>a.act(art(10)),'STUDIO_DAILY');
+  const first=b.act(query),last=b.act({...query,page:10});
+  assert.equal(first.pages,2);assert.equal(last.page,2);assert.equal(last.works.length,1);
+  assert.equal(new Set([...first.works,...last.works].map(w=>w.id)).size,7);
+  assert.equal(a.act({...query,page:2,mine:true}).works.at(-1).state,'rejected');
+});

@@ -354,3 +354,41 @@ test('春日工具箱：空白、换稿和撤销不丢笔迹和边框，新旧�
   chooseKit(e,'spring','sprout');ids.undo.click();assert.equal(ids.count.textContent,original);
   assert.equal(e.requests.length,0);
 });
+
+test('春日展自选投稿：取消无请求；断线重试同一栏目同一回执，不套用到下一张画',async()=>{
+  const e=open(),{ids,requests,reply,fail,point}=e;
+  point('pointerdown',222,202);point('pointerup',225,205);
+  ids.submit.click();assert.equal(ids.springOpt.hidden,false);assert.equal(ids.joinSpring.checked,false);
+  ids.joinSpring.checked=true;ids.no.click();assert.equal(requests.length,0);
+  ids.submit.click();assert.equal(ids.joinSpring.checked,false);ids.joinSpring.checked=true;ids.yes.click();
+  const first=requests[0].body;assert.equal(first.topic,'spring');assert.ok(Array.isArray(first.content));
+  await fail();ids.submit.click();assert.equal(ids.joinSpring.checked,true);ids.yes.click();
+  assert.equal(requests[1].body.requestId,first.requestId);
+  const work={id:'spring-1',mine:true,topic:'spring',title:'我的作品',state:'pending',content:first.content};
+  await reply({work});assert.match(ids.caption.textContent,/春日.*待审核/);
+  ids.withdraw.click();assert.equal(ids.springOpt.hidden,true);ids.no.click();
+  ids.return.click();assert.equal(requests[2].body.topic,'spring');assert.equal(requests[2].body.mine,true);
+  await reply({works:[work],page:1,pages:1,mine:true,topic:'spring'});
+  assert.equal(ids.showHint.hidden,false);assert.match(ids.grid.children[0].children[1].textContent,/春日/);
+  ids.back.click();point('pointerdown',57,88);point('pointerup',60,100);
+  ids.submit.click();assert.equal(ids.joinSpring.checked,false);ids.yes.click();
+  assert.equal('topic'in requests[3].body,false);assert.notEqual(requests[3].body.requestId,first.requestId);
+});
+test('春日画纸直达参展作品，浏览/翻页不会上传画稿或丢掉笔迹，专题错位不渲染',async()=>{
+  const e=open(),{ids,requests,reply,point}=e;
+  point('pointerdown',222,202);point('pointerup',225,205);
+  const count=ids.count.textContent;ids.spring.click();assert.equal(ids.visitSpring.hidden,false);
+  ids.visitSpring.click();assert.equal(ids.kit.hidden,true);
+  assert.deepEqual({...requests[0].body},{action:'list',page:1,mine:false,topic:'spring'});
+  await reply({works:[],page:1,pages:1,mine:false});
+  assert.match(ids.notice.textContent,/栏目已变化/);assert.equal(ids.paper.hidden,false);
+  ids.spring.click();ids.visitSpring.click();await reply({works:[],page:1,pages:2,mine:false,topic:'spring'});
+  assert.equal(ids.springTopic.attrs['aria-pressed'],'true');ids.next.click();
+  assert.equal(requests[2].body.page,2);assert.equal(requests[2].body.topic,'spring');
+  await reply({works:[],page:2,pages:2,mine:false,topic:'spring'});
+  ids.anyTopic.click();assert.equal(requests[3].url,'/api/paint');
+  await reply({works:[],page:1,pages:1,mine:false});assert.equal(ids.showHint.hidden,true);
+  ids.springTopic.click();assert.equal(requests[4].body.topic,'spring');
+  await reply({works:[],page:1,pages:1,mine:false,topic:'spring'});ids.back.click();
+  assert.equal(ids.count.textContent,count);assert.equal(ids.submit.disabled,false);
+});

@@ -289,3 +289,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 仅允许已登录并在自己四间格子屋内的同一在线会话。GET /api/home/fair 可传 page（默认 1）和 order（stars 或 latest）。返回当前房间的匿名预览、本人展品、本服每页四件作品、北京时间下周一零点 endsAt、ticket。展示图是报名时的服务器家具与墙纸快照，不会带入装饰以外的信息。
 - POST /api/home/fair/action 只收 ticket、page、order、action 及一个操作字段。enter 必须 confirm:true，有已摆放的家具并且房门开启；withdraw 传本人展品 id；vote 或 unvote 传同服其他展品 id。每人每周只能展示一间，每服一颗可改投的星。可从其他服撤下自己的原作，重新报名不继承星数。锁门直接撤展，开门不恢复。双向屏蔽排除展品与相关星数。周界后旧展品不可见，下一次成功操作清理旧展品及投票。无补发奖励，不允许上载图片、提交房间或自定义标题。
+
+### 画室 · 涂鸦展示与春日画展
+
+- `GET /api/paint` 读第一屏。以下动作走 `POST /api/paint/action`，都要求保存地点和本人实时连接同在本服的画室。投稿 `{action:"submit",requestId,forReview:true,content,topic?}`：可选专题只有 `"spring"`，由作者在确认弹窗勾选。作品仍是纯笔迹数组，详情的专题字段位于 `work.topic`，不是笔迹或故事正文的一部分。换栏目不能一稿多投；重复回执须连同栏目一起吻合。普通投稿和旧画稿都不自动参展。
+- `{action:"list",page,mine,topic?}` 每页 6 件。省略专题查全部；春日展只查实际参展投稿。访客仅见审阅通过且彼此未屏蔽的作品。本人可看待审核和退回。列表不记阅读，`{action:"view",id}` 才打开。作者 `{action:"withdraw",id}` 清除笔迹和专题登记，同步退出展出并使推推配图失效。
+- 本地 `node scripts/review-studio.mjs 数据库路径 list` 标出春日投稿，按已有 `preview 作品编号 站外新文件.svg`、`approve 作品编号` 或 `reject 作品编号` 审阅。预览放在网站目录之外，不上传到第三方。没有在线审稿或自动过审入口。

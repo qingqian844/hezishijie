@@ -21,8 +21,11 @@ export function review(filename,command,id,output){
   const db=new DatabaseSync(filename,{readOnly:!writing});
   try{
     if(command==='list'){
-      return db.prepare("SELECT id,channel,submitted_at FROM studio_works WHERE state='pending' ORDER BY submitted_at LIMIT 100")
-        .all().map(r=>[r.id,r.channel,new Date(r.submitted_at).toISOString()].join(' ')).join('\n')||'暂无待审核作品。';
+      // 旧库也能离线只读检查，不在审稿工具中建表。
+      const spring=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_spring'").get()?
+        "EXISTS(SELECT 1 FROM studio_spring s WHERE s.work_id=w.id)":"0";
+      return db.prepare("SELECT id,channel,submitted_at,"+spring+" AS spring FROM studio_works w WHERE state='pending' ORDER BY submitted_at LIMIT 100")
+        .all().map(r=>[r.id,r.channel,new Date(r.submitted_at).toISOString(),...(r.spring?['春日画展']:[])].join(' ')).join('\n')||'暂无待审核作品。';
     }
     const row=db.prepare("SELECT * FROM studio_works WHERE id=? AND state IN ('pending','approved')").get(id);
     if(!row)throw Error('作品不存在、已撤回或已退回。');

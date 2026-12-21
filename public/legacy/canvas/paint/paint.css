@@ -44,3 +44,10 @@ canvas{display:block;background:white;width:100%;height:auto}
 #palette.spring span{padding:0}
 #kit:has(.spring):before{background:linear-gradient(#fff7d2,#f7e8ce 38%,#e0efb2)}
 #kit:has(.spring) h2{color:#a2372c}
+
+#browse{margin:14px 0 4px}
+#browse button{padding-inline:6px}
+#showHint{line-height:1.8;text-align:center;margin:16px 0;background:#fff6d9;border-radius:12px;padding:12px 4px;font-size:15px;color:#753b11}
+#springOpt{display:flex;align-items:center;justify-content:center;gap:8px;margin:-4px 0 18px;padding:9px;background:#fce1ba;border-radius:10px;cursor:pointer;color:#803721}
+#springOpt input{width:20px;height:20px;accent-color:#4b8028;cursor:pointer}
+#kit>.row{gap:12px}
