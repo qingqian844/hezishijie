@@ -421,7 +421,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     });
   }
   const reports=createPlayerReports({db,one,run,transaction,now,requireProfile});
-  const social=createSocialStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks,isHomeLocked:life.isHomeLocked});
+  const social=createSocialStore({unity:season.unity,db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks,isHomeLocked:life.isHomeLocked});
   const camera=createCameraStore({db,requireProfile,getLiveActor,now,transaction,persist,isDeploymentDraining});
   const knights=createKnightStore({db,requireProfile,getLiveActor,now,transaction,persist});
   const driving=createDrivingStore({db,one,run,transaction,requireProfile,persist,getLiveActor});
@@ -432,7 +432,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const privateChats=createPrivateChatStore({db,one,run,transaction,now,requireProfile});
   const {deliverRallyLetter,deliverRingLetter,...postal}=createPostalStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist});
-  const {grantDreamEgg,grantSportsEgg,needsStarter,...spirits}=createSpiritStore({season,db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
+  const {grantDreamEgg,grantSportsEgg,needsStarter,...spirits}=createSpiritStore({season,visits:social,db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
   const {cancelPoint24,...point24}=createPoint24Store({db,one,run,transaction,now,requireProfile,getLiveActor,persist,
     markMissionGame,settleReward,cleanup});
   const redRun=createRedRunStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});

@@ -350,6 +350,12 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 周一到周三的 `research` 只为已报名的访客在 `GET /api/garage?owner=好友号` 的只读车库里附带本人的 `garage.friendResearch` 报价，需好友有苹果车。原车库市场和普通研发仍限本人房间。`POST /api/garage/workshop/action` 的独立动作 `startFriendResearch` 需要 `requestId/expectedVersion/recipeId/week/server/owner/hostCarId/instanceId`，末两项分别为好友参照车与自己的参赛车实例。服务端核对同会话的场景、站台、房主、好友关系、双方实车、时间及本人材料，开工只写自己。响应以 `friendResearch.activeResearch` 回传自己的进度。
 - 在自己的实时车库沿用 `finishResearch` 收车。好友研发须在同一赛周收取并仍是好友，完成回执 `researchCompletion.sports` 按 `jobId` 唯一记入快乐之心。苹果车每辆 10 分为本地值。到期或失去好友关系分别返回 `noScore` 为 `closed` 或 `friendship`，保留新车。开工和收车各自支持原请求号重试，研发历史可重读。
 
+#### 第三季 · 团结圈圈
+
+- `GET /api/sports` 返回 `sports.unity`，含 `season:3`、`itemId:"60013"` 和本周、上周赛事与队伍排名。按北京时间周四切周，队籍沿用原报名结果。每次有效结算在 `sports_rings` 按项目与来源单号唯一记账，不改变其他赛季或钱包。
+- 周四和周五的项目为 `friendship`。主人在自己精灵小屋读取 `spirits.practice`，通过 `POST /api/spirits/action` 的 `shareTraining` 提交 `instanceId,startedAt,week,door,enabled,previous`。仅允许分享当前展台上正在培养的精灵，首次分享的 previous 为 null，停止时传当前邀请标识。关闭拜访后旧邀请失效。
+- 已入队的好友到访后，可在获授权的展台读到随机 `challenge`。以 `startFight`、`mode:friendship`、`owner,challenge,instanceId` 开战。主人精灵的内部编号、个体属性与培养记录不外发。沿用单人 `fightTurn` 与 `abandonFight`，每次出招复核会话、站台、房间、好友、授权与赛段。胜利时 `spirits.fight.reward.sports` 返回以 fightId 为来源的 10 个圈圈，和终局一次写入。
+
 #### 第一季领奖台与奥运大转盘
 
 - `GET /api/sports` 的 `sports.prizes` 只列本人的本周和上周资格、转盘格和单场领奖状态，附权重（总和 100）。本周、上周以 `week` 起点毫秒值区分，不能只按“上周”字样领。

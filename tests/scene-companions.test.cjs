@@ -131,3 +131,18 @@ test('访客只显示当前房主的六个展台，无快照、离线或换房�
   e.context.BoxOnline.ready=true;host='2323233';e.api.refresh();assert.equal(e.api.acceptVisit(packet),false);
   host=me.account;e.api.refresh();assert.equal(e.slots()[0].dataset.sceneSpirit,'seedBaby');
 });
+
+test('友谊赛 · 只有当前好友主动分享的展台能开选人页，旧按钮和普通展台不发起挑战',()=>{
+  const e=setup({account:'1012121',name:'访客',inventory:{spirits:[]}}),host='2323232',opened=[];
+  e.context.BoxSocial={ownerForScene:()=>host,owner:{account:host,name:'天天'}};
+  e.context.BoxOnline={ready:true,room:{scene:'spiritRoom',server:1,owner:host}};
+  e.context.BoxCompanions={openFriendPractice:(owner,row)=>opened.push([owner,row.challenge])};
+  e.load('spiritRoom');
+  const pet={id:'dropBaby',name:'水滴宝宝',element:'water',level:12};
+  const show=rows=>e.api.acceptVisit({...e.context.BoxOnline.room,displaySpirits:rows});
+  show([pet,{...pet,challenge:'public-session'}]);
+  const [plain,live]=e.slots();plain.click();assert.deepEqual(opened,[]);
+  live.click();assert.deepEqual(opened,[[host,'public-session']]);
+  show([pet,pet]);live.click();e.slots()[1].click();assert.equal(opened.length,1);
+  assert.equal(e.events.filter(v=>v.type==='box:spiritinspect').length,0);
+});

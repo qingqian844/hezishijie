@@ -1446,7 +1446,7 @@ test('湿地手册 · 采集往返必须使用现有门，不允许从手册冒�
 });
 
 test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽不换装',async()=>{
-  const screen='canvas/sports/index.html?v=video-315';
+  const screen='canvas/sports/index.html?v=video-317';
   const {e,frame,scope}=sagaRoute(archiveSrc,'book','sports');
   const target={account:e.serverProfile.account,server:3,scene:'book'};
   const emit=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -1467,14 +1467,15 @@ test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽�
 });
 
 test('争霸赛分榜 · 只导航到本人比赛，不替玩家打造或开赛，旧页和未同步事件作废',async()=>{
- const url='canvas/sports/index.html?v=video-315#board';
- for(const [destination,to] of [['craft','mushroom1'],['race','garage'],['collectResearch','garage']]){
+ const url='canvas/sports/index.html?v=video-317#board';
+ for(const [destination,to] of [['craft','mushroom1'],['race','garage'],['collectResearch','garage'],['friendship','spiritRoom']]){
   for(const mode of ['ok','logout','overlay','visit']){
    const {e,scope,send,frame}=sagaRoute(url,'1','sports'),w=e.ctx,opened=[];
    let ready,release,waiting,owner='';
    w.BoxCraft={open:x=>opened.push(x.furniture?'craft':'wrong'),close(){}};
    w.BoxGarageGrowth={openChallenge:()=>opened.push('race'),close(){}};
    w.BoxGarageWorkshop={openResearch:()=>opened.push('collectResearch'),close(){}};
+   w.BoxCompanions={openVisits:tab=>opened.push(tab==='friends'?'friendship':'wrong'),onProfile(){},sceneChanged(){},close(){}};
    w.BoxSocial={close(){},ownerForScene:()=>owner,goHome(opt){ready=opt;}};
    w.BoxOnline.ensureSceneProfile=({isCurrent})=>{waiting=isCurrent;return new Promise(done=>{release=done;});};
    send('finishRace');send('craftModel');send(destination,{account:'wrong'});send(destination,{},{source:{}});
@@ -1501,7 +1502,7 @@ test('争霸赛分榜 · 只导航到本人比赛，不替玩家打造或开赛�
 });
 
 test('领奖台 · 车站分榜可开上周转盘，异地仅导航，不自动领奖',async()=>{
- const url='canvas/sports/index.html?v=video-315';
+ const url='canvas/sports/index.html?v=video-317';
  for(const room of ['1','4']){
   const {scope,e,send,frame}=sagaRoute(url+'#board',room,'sports');
   send('wheel-last',{scene:'7'});send('wheel-x');assert.equal(scope.frame(),frame);
@@ -1515,7 +1516,7 @@ test('领奖台 · 车站分榜可开上周转盘，异地仅导航，不自动�
 
 test('快乐之心 · 分榜可导航到自己的农场，旧会话和不属于当前窗体的收获请求无效',()=>{
   for(const hash of ['#board','#happy']){
-    const {scope,e,frame,send}=sagaRoute('canvas/sports/index.html?v=video-315'+hash,'1','sports');
+    const {scope,e,frame,send}=sagaRoute('canvas/sports/index.html?v=video-317'+hash,'1','sports');
     const targets=[];
     e.ctx.BoxSocial={close(){},goHome:options=>targets.push(options.scene)};
     send('harvest',{server:2});send('harvest',{},{source:{}});send('harvestNow');

@@ -767,3 +767,15 @@
 .companion-field .field-total{font-size:15px;margin:13px auto;color:#fff4b9}
 .companion-field .spire-target .spire-foe,.companion-fight [data-mirror=true] .fight-actor-enemy,.companion-fight [data-mirror=true] .fight-card-enemy .solo-avatar{filter:drop-shadow(0 0 3px #611162) drop-shadow(0 0 9px #be51d3)}
 .companion-fight [data-mirror=true] .fight-double{background:linear-gradient(#984499,#521d68);border-color:#542758}
+
+/* The opt-in lives on the host's personal training card. Visitors see
+   only the short-lived challenge flag on an existing public plinth. */
+.companion-growth .companion-panel .growth-practice{left:100px;top:335px;width:168px;height:36px;background:linear-gradient(#e5ff98,#84c937);border-color:#63821a;color:#364b08;font-size:17px;line-height:23px}
+.box-scene-companions .scene-practice-flag{position:absolute;top:-19px;left:18px;width:84px;color:#542700;background:linear-gradient(#fffa8d,#ffb139);border:2px solid #ae5516;border-radius:16px;box-shadow:0 2px 3px #65441366;font:bold 15px/24px "Microsoft YaHei",sans-serif;text-align:center;pointer-events:none}
+.companion-friendship .practice-guide{box-sizing:border-box;padding:26px 21px;background:radial-gradient(ellipse at top,#9662be,#433476);font-size:17px}
+.practice-guide b{display:block;color:#fff3be;letter-spacing:2px}
+.practice-guide strong{display:block;font-size:29px;line-height:50px;margin:13px 0 0;color:#fff180;text-shadow:0 2px #583977}
+.practice-guide p{margin:10px 0 20px;line-height:1.55;color:#fff}
+.practice-guide p:nth-last-child(-n+2){text-align:left}
+.companion-friendship .spire-target .spire-foe{display:block;object-fit:contain}
+.companion-friendship .companion-panel .companion-status{bottom:14px}

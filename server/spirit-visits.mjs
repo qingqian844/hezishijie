@@ -4,17 +4,20 @@ import {ApiError} from './auth.mjs';
 import {SPIRIT_BY_ID,SPIRIT_RULES,spiritForm} from './spirit-catalog.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 
-export function displaySpirits(profile){
+export function displaySlots(profile){
   const rows=profile.inventory?.spirits;
   if(!Array.isArray(rows))return [];
-  return rows.filter(row=>row?.location==='storage'&&SPIRIT_BY_ID.has(row.id)).slice(0,6).map(row=>{
+  return rows.filter(row=>row?.location==='storage'&&SPIRIT_BY_ID.has(row.id)).slice(0,6);
+}
+export function displaySpirits(profile){
+  return displaySlots(profile).map(row=>{
     const evolution=row.evolution===1?1:0;
     const level=Number.isSafeInteger(row.level)&&row.level>0&&row.level<=SPIRIT_RULES.maxLevel?row.level:null;
     return {id:row.id,name:spiritForm(row.id,evolution).name,element:SPIRIT_BY_ID.get(row.id).element,level,evolution,...(evolution===1&&row.appearance===2?{appearance:2}:{})};
   });
 }
 
-export function createSpiritVisits({db,one,run,all,now,transaction,requireProfile,getLiveActor,resolveVisit}){
+export function createSpiritVisits({unity,db,one,run,all,now,transaction,requireProfile,getLiveActor,resolveVisit}){
   db.exec(`
     CREATE TABLE IF NOT EXISTS spirit_room_doors(
       owner TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
@@ -79,7 +82,19 @@ export function createSpiritVisits({db,one,run,all,now,transaction,requireProfil
   }
   function spiritDisplayFor(visitor,owner){
     const visit=resolveVisit(visitor,owner,'spiritRoom');
-    return visit.readOnly?displaySpirits(requireProfile(visit.ownerAccount)):[];
+    if(!visit.readOnly)return [];
+    const profile=requireProfile(visit.ownerAccount),rows=displaySpirits(profile);
+    const week=unity?.slot(visitor,'friendship',now());
+    if(week==null||!rows.length)return rows;
+    // Never send a host instance id, training clock, HP, trait or bag.
+    // A new door revision also retires any previous invitation.
+    const saved=one('SELECT data FROM spirit_state WHERE account=?',visit.ownerAccount);
+    const tasks=saved?JSON.parse(saved.data).training:[],revision=door(visit.ownerAccount).revision;
+    displaySlots(profile).forEach((row,i)=>{
+      const invite=tasks?.find(t=>t.instanceId===row.instanceId)?.practice;
+      if(invite?.week===week&&invite.door===revision&&rows[i].level&&invite.id)rows[i].challenge=invite.id;
+    });
+    return rows;
   }
-  return {isOpen:owner=>door(owner).enabled,forget,methods:{getSpiritVisits,changeSpiritDoor,recordSpiritVisit,spiritDisplayFor}};
+  return {isOpen:owner=>door(owner).enabled,forget,methods:{spiritDoor:door,getSpiritVisits,changeSpiritDoor,recordSpiritVisit,spiritDisplayFor}};
 }

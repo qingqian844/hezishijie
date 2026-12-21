@@ -19,7 +19,7 @@ const id = value => {
  * resolveVisit deliberately does not begin a transaction: HTTP life reads and
  * realtime join can call it inside their existing transaction/session checks.
  */
-export function createSocialStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,isHomeLocked,getLiveActor=()=>null}) {
+export function createSocialStore({unity,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,isHomeLocked,getLiveActor=()=>null}) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS friendships(account_low TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,account_high TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,created_at INTEGER NOT NULL,PRIMARY KEY(account_low,account_high),CHECK(account_low<account_high)) STRICT;
     CREATE INDEX IF NOT EXISTS friendships_high ON friendships(account_high,account_low);
@@ -32,7 +32,7 @@ export function createSocialStore({db,one,run,transaction,now=Date.now,requirePr
     CREATE TABLE IF NOT EXISTS social_versions(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,revision INTEGER NOT NULL DEFAULT 0) STRICT;
   `);
   const all = (sql,...args) => db.prepare(sql).all(...args);
-  const nursery=createSpiritVisits({db,one,run,all,now,transaction,requireProfile,getLiveActor,resolveVisit});
+  const nursery=createSpiritVisits({unity,db,one,run,all,now,transaction,requireProfile,getLiveActor,resolveVisit});
   function actor(value) { return identity(requireProfile(requireAccount(value))); }
   function targetFor(account,target) {
     const user=actor(target);

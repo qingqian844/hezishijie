@@ -13,6 +13,9 @@ const happyEvents=Object.freeze([
   {id:'endurance',name:'我是耐力王',place:'隐卫道场',days:'周六、周日',from:2,to:4},
   {id:'research',name:'能工巧匠',place:'好友车库',days:'周一至周三',from:4,to:7}
 ].map(Object.freeze));
+const unityEvents=Object.freeze([
+  {id:'friendship',name:'友谊PK赛',place:'好友精灵小屋',days:'周四、周五',from:0,to:2}
+].map(Object.freeze));
 export function sportsClock(time,programme=events){
   const week=Math.floor((time+offset)/SPORTS_WEEK)*SPORTS_WEEK-offset;
   const current=programme.find(row=>time>=week+day*row.from&&time<week+day*row.to);
@@ -51,6 +54,7 @@ export function createSeason(db,teams,membership){
   const totals=db.prepare(`SELECT m.team,s.kind,SUM(s.ribbons) AS points FROM sports_scores s
     JOIN sports_members m ON m.account=s.account WHERE s.week=? GROUP BY m.team,s.kind`);
   const happy=createHappySeason(db,teams,membership);
+  const unity=createLedger(db,teams,membership,3);
   function slot(account,kind,time){
     const {current,week}=sportsClock(time);
     if(kind!==current)return null;
@@ -64,39 +68,36 @@ export function createSeason(db,teams,membership){
     const {ribbons,plays}=save.get(account,week,kind,amount);
     return {itemId:'60011',kind,week,amount,total:ribbons,plays};
   }
-  return {slot,award,happy,...scoreboard(teams,events,{mine,ahead,totals})};
+  return {slot,award,happy,unity,...scoreboard(teams,events,{mine,ahead,totals})};
 }
 
 // One row per settled action. A business receipt, never a browser request,
 // identifies the source. No writes to the first season or its prize ledger.
-function createHappySeason(db,teams,membership){
-  db.exec(`CREATE TABLE IF NOT EXISTS sports_hearts(
+function createLedger(db,teams,membership,season){
+  // Table names are fixed here. No identifiers or programme come from clients.
+  const [table,programme,itemId]=season===2?['sports_hearts',happyEvents,'60012']:['sports_rings',unityEvents,'60013'];
+  db.exec(`CREATE TABLE IF NOT EXISTS ${table}(
     account TEXT NOT NULL REFERENCES sports_members(account) ON DELETE CASCADE,
     week INTEGER NOT NULL, kind TEXT NOT NULL, source TEXT NOT NULL,
     points INTEGER NOT NULL CHECK(points>0), created_at INTEGER NOT NULL,
     PRIMARY KEY(kind,source)
   ) STRICT;
-  CREATE INDEX IF NOT EXISTS sports_hearts_week ON sports_hearts(week,kind,account,points);
-  CREATE INDEX IF NOT EXISTS sports_hearts_member ON sports_hearts(account,week,kind,points);
-  CREATE TABLE IF NOT EXISTS sports_endurance(
-    account TEXT NOT NULL REFERENCES sports_members(account) ON DELETE CASCADE,
-    week INTEGER NOT NULL, streak INTEGER NOT NULL CHECK(streak>=0), PRIMARY KEY(account,week)
-  ) STRICT;`);
-  const readStreak=db.prepare('SELECT streak FROM sports_endurance WHERE account=? AND week=?');
-  const saveStreak=db.prepare(`INSERT INTO sports_endurance(account,week,streak) VALUES(?,?,?)
-    ON CONFLICT(account,week) DO UPDATE SET streak=excluded.streak`);
-  const streakFor=(account,week)=>readStreak.get(account,week)?.streak??0;
-  const insert=db.prepare('INSERT INTO sports_hearts(account,week,kind,source,points,created_at) VALUES(?,?,?,?,?,?)');
-  const mine=db.prepare(`SELECT kind,SUM(points) AS points,count(*) AS plays FROM sports_hearts
+  CREATE INDEX IF NOT EXISTS ${table}_week ON ${table}(week,kind,account,points);
+  CREATE INDEX IF NOT EXISTS ${table}_member ON ${table}(account,week,kind,points);`);
+  const insert=db.prepare(`INSERT INTO ${table}(account,week,kind,source,points,created_at) VALUES(?,?,?,?,?,?)`);
+  const mine=db.prepare(`SELECT kind,SUM(points) AS points,count(*) AS plays FROM ${table}
     WHERE account=? AND week=? GROUP BY kind`);
-  const ahead=db.prepare(`SELECT count(*) AS n FROM (SELECT account FROM sports_hearts
+  const ahead=db.prepare(`SELECT count(*) AS n FROM (SELECT account FROM ${table}
     WHERE week=? AND kind=? GROUP BY account HAVING SUM(points)>?)`);
-  const totals=db.prepare(`SELECT m.team,s.kind,SUM(s.points) AS points FROM sports_hearts s
+  const totals=db.prepare(`SELECT m.team,s.kind,SUM(s.points) AS points FROM ${table} s
     JOIN sports_members m ON m.account=s.account WHERE s.week=? GROUP BY m.team,s.kind`);
-  const scores=scoreboard(teams,happyEvents,{mine,ahead,totals});
+  const scores=scoreboard(teams,programme,{mine,ahead,totals});
+  function period(kind,time){
+    const {current,week}=sportsClock(time,programme);
+    return current!==null&&kind===current?week:null;
+  }
   function slot(account,kind,time){
-    const {current,week}=sportsClock(time,happyEvents);
-    return kind===current&&membership.get(account)?.joined<=time?week:null;
+    return membership.get(account)?.joined<=time?period(kind,time):null;
   }
   function award(account,kind,source,time,amount){
     const week=slot(account,kind,time);
@@ -104,8 +105,22 @@ function createHappySeason(db,teams,membership){
     if(!Number.isSafeInteger(amount)||amount<1||!source)throw Error('Invalid sports result');
     insert.run(account,week,kind,source,amount,time);
     const {points:total,plays}=mine.all(account,week).find(row=>row.kind===kind);
-    return {itemId:'60012',kind,week,source,amount,total,plays};
+    return {itemId,kind,week,source,amount,total,plays};
   }
+  const standings=(account,time)=>({season,itemId,...scores.standings(account,time)});
+  return {slot,period,award,standings};
+}
+
+function createHappySeason(db,teams,membership){
+  const ledger=createLedger(db,teams,membership,2),{slot,award}=ledger;
+  db.exec(`CREATE TABLE IF NOT EXISTS sports_endurance(
+    account TEXT NOT NULL REFERENCES sports_members(account) ON DELETE CASCADE,
+    week INTEGER NOT NULL, streak INTEGER NOT NULL CHECK(streak>=0), PRIMARY KEY(account,week)
+  ) STRICT;`);
+  const readStreak=db.prepare('SELECT streak FROM sports_endurance WHERE account=? AND week=?');
+  const saveStreak=db.prepare(`INSERT INTO sports_endurance(account,week,streak) VALUES(?,?,?)
+    ON CONFLICT(account,week) DO UPDATE SET streak=excluded.streak`);
+  const streakFor=(account,week)=>readStreak.get(account,week)?.streak??0;
   // Called only for a new two-sided Kunta completion, inside its transaction.
   // Lock both membership and levels when the invitation is accepted.
   function endurance(account,{duelId,outcome,acceptedAt,completedAt,settledAt,level,rival}){
@@ -126,11 +141,11 @@ function createHappySeason(db,teams,membership){
     return {...award(account,kind,duelId,completedAt,amount),streak};
   }
   function standings(account,time){
-    const result=scores.standings(account,time);
+    const result=ledger.standings(account,time);
     for(const week of [result.now,result.last]){
       week.matches.find(m=>m.id==='endurance').me.streak=streakFor(account,week.week);
     }
-    return {season:2,itemId:'60012',...result};
+    return result;
   }
   return {slot,award,standings,endurance};
 }

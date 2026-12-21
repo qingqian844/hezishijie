@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
-  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section='';
-  let second=location.hash==='#happy';
+  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section='';
+  let seasonIndex=location.hash==='#unity'?2:location.hash==='#happy'?1:0;
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
   // Only a verified credit can update the shared backpack/shop wallet.
   const odds=[1,38,10,24,2,16,3,6],sectors=[100,1,5,2,20,3,10,8];
@@ -13,9 +13,10 @@
   }
   const kinds=['craft','race','mirror'],nat=n=>Number.isSafeInteger(n)&&n>=0;
   const validRank=n=>n===null||nat(n)&&n>0;
+  const unityKinds=['friendship'];
   const happyKinds=['harvest','endurance','research'];
   function complete(s,events=kinds){
-    if(!s||!nat(s.time)||!nat(s.closes)||!events.includes(s.current))return false;
+    if(!s||!nat(s.time)||!nat(s.closes)||!(events.includes(s.current)||events===unityKinds&&s.current===null))return false;
     return [s.now,s.last].every((set,n)=>set&&nat(set.week)&&set.ends-set.week===604800000&&
       set.finished===!!n&&(!n?set.week<=s.time&&s.time<set.ends:set.ends===s.now.week)&&
       set.matches?.length===events.length&&set.matches.every((m,i)=>m.id===events[i]&&
@@ -67,7 +68,8 @@
       (r.week===v.prizes.last.week?gift.eligible&&gift.claimed:replayed&&r.week<v.prizes.last.week);
   }
   function verify({sports:v,profile:p,receipt:r,boxCrystals:w,replayed},body,same){
-    if(!same(v)||!complete(v.season)||!complete(v.happy,happyKinds)||v.happy.itemId!=='60012'||
+    if(!same(v)||!complete(v.unity,unityKinds)||v.unity.season!==3||v.unity.itemId!=='60013'||
+      v.unity.time!==v.season?.time||v.unity.now.week!==v.season?.now?.week||!complete(v.season)||!complete(v.happy,happyKinds)||v.happy.itemId!=='60012'||
       v.happy.season!==2||v.happy.time!==v.season.time||v.happy.now.week!==v.season.now.week||!awardsOK(v)||!ticket(v.ticket)||v.team!==null&&!ids.includes(v.team)||
       v.teams.length!==4||!v.teams.every((row,i)=>row.id===ids[i]&&Number.isSafeInteger(row.count)&&row.count>=0&&
         typeof row.name==='string'&&typeof row.color==='string'&&typeof row.spirit==='string')||
@@ -82,7 +84,8 @@
   }
   function draw({$,source:{sports:v,profile:p,receipt,boxCrystals,replayed},body,list,nav,note,button,el,go,send,redisplay,refresh}){
     const img=(src,cls)=>{const item=el('img',null,cls);item.src=src+'.svg';item.alt='';return item;};
-    const happy=panel==='board'&&second,season=happy?v.happy:v.season;
+    const index=panel==='board'?seasonIndex:0,season=[v.season,v.happy,v.unity][index];
+    const currency=['活力丝带','快乐之心','团结圈圈'][index];
     const nameOf=id=>v.teams.find(t=>t.id===id).name;
     const date=ms=>{const d=new Date(ms+28800000);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';};
     const place=n=>n?'第 '+n+' 名':'—';
@@ -105,7 +108,7 @@
     },grand.eligible&&!grand.claimed?'accept':'quiet');
     const prizes=()=>button(nav,'领奖台'+(count('now')+count('last')?' ('+(count('now')+count('last'))+')':''),wheel,'quiet');
     $('title').replaceChildren();
-    $('title').textContent=panel==='board'?(happy?'快乐之心分榜':'活力丝带分榜'):'盒子奥运争霸赛';
+    $('title').textContent=panel==='board'?currency+'分榜':'盒子奥运争霸赛';
     $('rules').textContent=panel==='board'?'每周四零点开赛（北京时间） · 单项结束按丝带总数颁杯，同分并列，未得分不颁杯。':
      v.team?'已加入队伍 · 可在右上角的奖杯查看分榜及本周赛程。':'本地三题问答，三题各不相同时以最后一题为准。报名免费，每个盒号限选一队。';
     const renderRoster=(id,preview=false)=>{
@@ -200,16 +203,16 @@
     }else if(panel==='board'){
       const selector=el('span',null,'seasons');
       selector.setAttribute('role','group');selector.setAttribute('aria-label','选择赛季');
-      for(const [i,label] of ['第一季','第二季'].entries()){
+      for(const [i,label] of ['第一季','第二季','第三季'].entries()){
         const tab=button(selector,label,()=>{
-          if(second===!!i)return;
-          second=!!i;section='';redisplay();
+          if(seasonIndex===i)return;
+          seasonIndex=i;section='';redisplay();
         },'tab');
-        tab.setAttribute('aria-pressed',String(second===!!i));
+        tab.setAttribute('aria-pressed',String(seasonIndex===i));
       }
       $('title').append(selector);
-      if(happy)$('rules').textContent='北京时间周四零点开始新一周 · 快乐之心独立计分，不参加第一季转盘与领奖。';
-      const unit=happy?' 分':' 条';
+      if(index)$('rules').textContent='北京时间周四零点开始新一周 · '+currency+'独立计分，不参加第一季转盘与领奖。';
+      const unit=[' 条',' 分',' 个'][index];
       const current=last?season.last:season.now;
       const match=current.matches.find(m=>m.id===(section||season.current||current.matches[0].id));
       const tabs=el('div',null,'stages'),content=el('div',null,'scorecard');
@@ -225,7 +228,7 @@
       const active=match?.state==='live',ready=!!v.team;
       const labels={live:'进行中',waiting:'未开始',closed:'已结束'};
       const title=match?match.days+' · '+match.place+'　'+labels[match.state]:'依次比较金杯、银杯和铜杯';
-      const personal=match?(ready?'我：'+match.me.points+unit+' · '+match.me.plays+(match.id==='endurance'?' 胜 · 连胜 '+match.me.streak:' 次')+' · '+place(match.me.rank):'还没有入队'):
+      const personal=match?(ready?'我：'+match.me.points+unit+' · '+match.me.plays+(match.id==='endurance'?' 胜 · 连胜 '+match.me.streak:match.id==='friendship'?' 胜':' 次')+' · '+place(match.me.rank):'还没有入队'):
        current.winners.length?'冠军：'+current.winners.map(nameOf).join('、'):last?'上周没有冠军':'本周结束后揭晓冠军';
       const summary=el('div',null,'summary');
       summary.append(el('b',title),el('strong',personal));content.append(summary);
@@ -248,6 +251,7 @@
       list.append(content);
       note(match?({
         endurance:'双方在同站道场用昆塔装备实战。胜同级或更高级连得 10、20、30… 分。低一级少 1 分，最低 1 分。\n本地规则：胜低级从 10 分扣，保持连胜。负或平清零，退赛、断线不计。',
+        friendship:'从精灵小屋的拜访簿去好友家，点击标有「友谊PK」的精灵。每胜一场得 10 个团结圈圈。\n想当陪练？开放拜访，培养仓库前六只精灵中的一只，再点「开放陪练」。',
         research:'在唛唛中选好友，参观车库。点好友的苹果车，再点「研发」，选自己的车参加。\n本地规则：只消耗自己的材料，回自己车库收车。周四零点前收取并保持好友关系，每辆得 10 分。',
         harvest:'在自家农场收获，实际入库每份得 10 分快乐之心，增产也计分，不设积分上限。',
         craft:'在自己的格子屋打造成品，家具越大，活力丝带越多。每款限做一件。',
@@ -255,14 +259,14 @@
         mirror:'打败镜像精灵获得等级 + 5 条丝带。每个光点每周计一次，复战不再发首胜奖。'
       })[match.id]:'每场前三名分获金杯、银杯、铜杯，单场并列会占用相应名次。');
       if(active&&ready){
-        const caption={research:'打开唛唛选好友',endurance:'去道场挑战好友',harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
+        const caption={friendship:'去小屋拜访好友',research:'打开唛唛选好友',endurance:'去道场挑战好友',harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
         button(nav,caption[match.id],()=>go(match.id,'sports',true),'accept');
         if(match.id==='research')button(nav,'回车库收车',()=>go('collectResearch','sports',true),'quiet');
         if(match.id==='mirror')button(nav,'去精灵小屋',()=>go('nursery','sports',true),'quiet');
       }else if(!ready)button(nav,'我要加入',quiz,'accept');
       else if(season.current)button(nav,'查看当前比赛',board,'accept');
-      if(ready&&!happy)prizes();
-      if(!match&&!happy)champions();
+      if(ready&&!index)prizes();
+      if(!match&&!index)champions();
       button(nav,'刷新分榜',refresh,'quiet');
       button(nav,'回到报名处',back,'quiet');
     }else if(v.team){

@@ -53,10 +53,11 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
     const teams=SPORTS_TEAMS.map(row=>({...row,count:totals.get(row.id)||0}));
     const standings=season.standings(account,now());
     const happy=season.happy.standings(account,standings.time);
+    const unity=season.unity.standings(account,standings.time);
     const prizes=cashier.prizes(account,standings);
     const winner=prizes.last.champion;
     winner.needsStarter=winner.eligible&&!winner.claimed&&starterNeeded(profile);
-    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:standings,happy,prizes}};
+    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:standings,happy,unity,prizes}};
   }
   function sportsAction(account,body,context){
     const {action,ticket,requestId,answers}=body||{};
