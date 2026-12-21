@@ -264,7 +264,8 @@ test('好友赛完赛才抽车饰，重读、重开、撤销和单人赛都不�
  assert.deepEqual(x.store.getGaragePk(b).garagePk.history[0].receipt,receipt);
  assert.deepEqual(read().charmCase,before.charmCase);
  assert.equal(x.snapshot(),snapshot);
- rejected(()=>fit('42000032'),'GARAGE_CHARM_UNKNOWN');
+ rejected(()=>fit('60015'),'GARAGE_CHARM_UNKNOWN');
+ rejected(()=>fit('42000032'),'GARAGE_CHARM_LOCKED');
  rejected(()=>fit(id,0,{}),'GARAGE_CHARM_ROOM');
  rejected(()=>fit(id,0,context,{instanceId:x.own}),'GARAGE_CAR_NOT_OWNED');
  rejected(()=>fit(id,0,context,{owned:[id]}),'GARAGE_FIELDS');

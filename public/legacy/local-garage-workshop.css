@@ -65,3 +65,22 @@
 #garageWorkshopLayer .garage-partner-art{height:95px;max-width:140px;object-fit:contain}
 #garageWorkshopLayer .garage-partner-detail{left:52.4%;right:18.2%}
 #garageWorkshopLayer .garage-partner-note{left:12%;right:24%;top:57%;text-align:left;padding-left:20px}
+
+#garageWorkshopLayer .garage-market-tabs{position:absolute;display:flex;gap:5px;top:22px;left:221px;z-index:2;align-items:flex-end}
+#garageWorkshopLayer .garage-market-tab{
+ width:95px;height:46px;border:3px solid #0d3260;border-bottom:none;border-radius:16px 16px 0 0;
+ background:linear-gradient(#3eb6dc,#126194);font:bold 19px/32px 'Microsoft YaHei',sans-serif;color:#effaff;
+ box-shadow:inset 0 2px 0 #b9fbff;text-shadow:0 2px 0 #124163
+}
+#garageWorkshopLayer .garage-market-tab[aria-pressed=true]{color:#673a00;background:linear-gradient(#fffad1,#ffd94c 50%,#ffb425);text-shadow:0 1px 0 white}
+#garageWorkshopLayer .garage-market-order{display:flex;justify-content:center;align-items:center;gap:38px;padding:4px 12px}
+#garageWorkshopLayer .garage-market-preview{width:118px;height:114px;object-fit:contain}
+#garageWorkshopLayer .garage-market-copy{display:grid;justify-items:center;gap:8px}
+#garageWorkshopLayer .garage-market-copy strong{font-size:18px;color:#125681}
+#garageWorkshopLayer .garage-market-buttons{display:flex;gap:6px}
+#garageWorkshopLayer .garage-market-buttons button{min-width:112px;padding:6px 12px;border-radius:19px;border:2px solid #2682ac;background:linear-gradient(white,#9dddfa);color:#164a71;font-size:16px}
+#garageWorkshopLayer .garage-market-buttons button:first-child{border-color:#839c33;background:linear-gradient(#f9ffbe,#b6df72);color:#3e5f07}
+#garageWorkshopLayer .garage-market-buttons button:enabled:hover,#garageWorkshopLayer .garage-market-tab:enabled:hover{filter:brightness(1.11)}
+#garageWorkshopLayer .garage-workshop-market[data-market-tab=cars]::after{content:'车饰只改变外观 · 冰淇淋车和苹果车可点上方卡片查看'}
+#garageWorkshopLayer .garage-workshop-market[data-market-tab=cars]:has(.garage-workshop-status:not(:empty))::after{content:none}
+#garageWorkshopLayer [data-market-tab=cars] .garage-workshop-confirmation{top:32%;z-index:4}

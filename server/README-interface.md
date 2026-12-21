@@ -403,3 +403,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/garage` 返回 `catalog.charms`。自己车库的 `garage.charmCase` 返回已获得编号 `owned`、下一次是否保底 `guaranteed`。依据服务端双人完赛表计算。新完赛私人回执 `receipt.charm` 为 `{id,name}` 或 `null`，历史上没有此字段的场次只读折算。车饰不产生钱包、资源、积分奖励。
 - `POST /api/garage/action` 提交 `{action:"fitCharm",instanceId,charmId,version}`。编号用字符串，空串取下。版本取该车的 `charmVersion`，缺省视为 0。服务端核对本人实时房间、车辆归属、空闲、版本和收藏，成功返回 `fitted` 及对应车辆的新版本。旧版本重试不会覆盖后续换装。丢失回执后重新读车库。
 - 访客和比赛快照仅附所佩戴的 `charmId`，不附收藏或装饰版本。背包里的 `book.vehicle` 代表当前车辆，`book.stock.paint` 分别列出已获得的涂装和车饰。
+
+### 车车商城 · 梦想翅膀
+
+- `GET /api/garage/workshop` 增加本人的 `boxCrystals` 和独立报价 `catalog.showcase`。`catalog.offers` 仍为三种盒币补给。`GET /api/garage` 的 `catalog.shopCharm` 与 `catalog.charms` 分开，购买后 `garage.charmCase.owned` 包含 42000032，好友赛抽取不受影响。
+- `POST /api/garage/workshop/action` 的 `buyShowcase` 需要 `offerId`、`currency`、`price`、`walletRevision`、`server`、`marketReceiptId`、`expectedVersion` 与 UUID 格式的 `requestId`。本人同站实时车库、最新开窗回执、报价与钱包版本一致才可购买，限一件。沿用盒晶商城账本，核对双份同号回执后推进市场任务，失败整体回滚。相同请求返回原订单，重新读取获取当前余额。换装使用 `fitCharm`。

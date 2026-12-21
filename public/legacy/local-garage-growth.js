@@ -27,7 +27,7 @@
  function syncOwner(){setOwner(targetOwner());}
  const actual=n=>Number.isFinite(n)?n:'—',car=()=>state?.cars?.find(c=>c.instanceId===selected)||state?.cars?.find(c=>c.instanceId===state.selectedCarId)||state?.cars?.[0];
  const image=(src,cls,alt='')=>{const el=make('img',cls);el.src=src;el.alt=alt;el.draggable=false;el.addEventListener('error',()=>{el.hidden=true;});return el;};
- const charmSrc=id=>typeof id==='string'&&/^420000(?:2[4-9]|3[01])$/.test(id)?'/legacy/UI/garage/charms/'+id+'.svg':'';
+ const charmSrc=id=>typeof id==='string'&&/^420000(?:2[4-9]|3[012])$/.test(id)?'/legacy/UI/garage/charms/'+id+'.svg':'';
  function dressCar(base,id){
   const src=charmSrc(id);
   if(!src)return base;
@@ -697,14 +697,17 @@
  }
  function charmBoard(row,back){
   const pieces=catalog.charms.filter(c=>charmSrc(c.id)),box=state.charmCase,have=box.owned;
-  const chosen=pieces.find(c=>c.id===charmChoice),current=row.charmId||'';
+  const wings=catalog.shopCharm,shop=wings?.id==='42000032'&&have.includes(wings.id);
+  const all=shop?[...pieces,wings]:pieces;
+  const chosen=all.find(c=>c.id===charmChoice),current=row.charmId||'';
   const locked=!!chosen&&!have.includes(charmChoice),ready=current!==charmChoice&&!locked&&(!charmChoice||chosen);
   const sheet=make('div','garage-paint-sheet'),plate=make('div','garage-paint-plate');
   const preview=carImage({...row,charmId:charmChoice},'garage-paint-preview',row.name+' · '+(chosen?.name||'无车饰'));
   const remove=button('garage-paint-remove','不戴',()=>{charmChoice='';render();},!charmChoice);
   remove.title='先看取下效果，确认后保存';plate.append(preview,remove);
   const grid=make('div','garage-charm-grid');
-  for(const item of pieces){
+  if(shop)sheet.dataset.wings='yes';
+  for(const item of all){
    const owned=have.includes(item.id);
    const tile=button('garage-charm-tile','',()=>{charmChoice=item.id;render();});
    tile.dataset.owned=String(owned);tile.dataset.charm=item.id;
@@ -727,7 +730,7 @@
   },!ready||!!state.training||state.race?.status==='active');
   const cancel=button('garage-paint-cancel','取消',back),x=button('garage-paint-x','×',close);
   x.setAttribute('aria-label','关闭');
-  const note=make('p','garage-paint-note',locked?chosen.name+' 还没得到，去好友的车库挑战小车吧！':'点击车饰试戴 · 首场必得，落空后下一场必得');
+  const note=make('p','garage-paint-note',locked?chosen.name+' 还没得到，去好友的车库挑战小车吧！':chosen===wings&&shop?'梦想翅膀来自车车商城 · 佩戴时保留涂装':'点击车饰试戴 · 首场必得，落空后下一场必得');
   note.setAttribute('aria-live','polite');
   sheet.append(plate,details,grid,progress,apply,cancel);
   panel.append(make('h2','garage-paint-heading','车饰收藏'),prop('flags','garage-paint-flags'),switchTrim(row),sheet,x,note,status());

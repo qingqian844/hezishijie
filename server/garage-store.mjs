@@ -1,4 +1,4 @@
-import {FRIEND_CHARMS,readCharmCase} from './garage-charms.mjs';
+import {ALL_CHARMS,charmCollection,readCharmCase} from './garage-charms.mjs';
 import {raceRibbons} from './sports-season.mjs';
 import {randomUUID,randomInt} from 'node:crypto';
 import {createGarageHeroes} from './garage-heroes.mjs';
@@ -51,7 +51,7 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
   const training=data.training?{...data.training,remainingMs:Math.max(0,data.training.readyAt-now()),ready:now()>=data.training.readyAt}:null;
   const race=data.race?{...data.race,ready:now()>=data.race.readyAt,remainingMs:Math.max(0,data.race.readyAt-now()),racers:data.race.racers.map(c=>({...c,progress:Math.max(0,Math.min(1,(now()-data.race.startedAt)/c.durationMs))}))}:null;
   if(readOnly&&race){delete race.hero;delete race.sports;delete race.sportsWeek;delete race.mapDrop;}
-  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,cars:data.cars.map(({charmVersion,...car})=>enrich(readOnly||!charmVersion?car:{...car,charmVersion})),selectedCarId:data.selectedCarId,xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{...lastTraining(profile.account),...(season?.slot(profile.account,'race',now())!=null&&{sportsRace:true}),challenge:standings(data),...(iceCreamStock?{iceCream:iceCreamStock(profile.account)}:{}),tuning:tuningPlans(data,partRuns(profile.account)),completedFriendRaces:countGarageRaces(profile.account),charmCase:friendCharmCase(profile.account),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
+  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,cars:data.cars.map(({charmVersion,...car})=>enrich(readOnly||!charmVersion?car:{...car,charmVersion})),selectedCarId:data.selectedCarId,xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{...lastTraining(profile.account),...(season?.slot(profile.account,'race',now())!=null&&{sportsRace:true}),challenge:standings(data),...(iceCreamStock?{iceCream:iceCreamStock(profile.account)}:{}),tuning:tuningPlans(data,partRuns(profile.account)),completedFriendRaces:countGarageRaces(profile.account),charmCase:charmCollection(data,friendCharmCase(profile.account)),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
  }
  const response=(profile,data,extra={})=>({profile,garage:view(profile,data),readOnly:false,serverTime:now(),...extra});
  function getGarage(account,ownerAccount=account){return transaction(()=>{
@@ -262,10 +262,11 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
   if(!icy(car.id)&&![S.car.id,'41000001'].includes(car.id))fail(400,'GARAGE_CHARM_CAR','这款车暂不支持车饰');
   if(!Number.isSafeInteger(body.version)||body.version!==(car.charmVersion??0))
    fail(409,'GARAGE_CHARM_CHANGED','车饰已变化，请重新打开小车装饰');
-  const item=FRIEND_CHARMS.find(c=>c.id===body.charmId);
+  const item=ALL_CHARMS.find(c=>c.id===body.charmId);
   if(!item&&body.charmId!=='')fail(400,'GARAGE_CHARM_UNKNOWN','请选择已有的车饰');
   if((car.charmId??'')===body.charmId)fail(409,'GARAGE_CHARM_SAME','当前已经是这个外观');
-  if(item&&!friendCharmCase(account).owned.includes(item.id))fail(409,'GARAGE_CHARM_LOCKED','完成好友赛车 PK 有机会获得这件车饰');
+  if(item&&!charmCollection(data,friendCharmCase(account)).owned.includes(item.id))
+   fail(409,'GARAGE_CHARM_LOCKED',item.id==='42000032'?'请先在车车商城购买梦想翅膀':'完成好友赛车 PK 有机会获得这件车饰');
   if(item)car.charmId=item.id;
   else delete car.charmId;
   car.charmVersion=body.version+1;

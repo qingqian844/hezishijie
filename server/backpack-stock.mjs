@@ -1,7 +1,7 @@
 import {CROPS,FARM_SEEDS} from './life-catalog.mjs';
 import {FARM_SUPPLIES} from './farm-supply-catalog.mjs';
 import {MODEL_MATERIALS} from './home-model-catalog.mjs';
-import {FRIEND_CHARMS} from './garage-charms.mjs';
+import {ALL_CHARMS,DREAM_WINGS} from './garage-charms.mjs';
 import {GARAGE_PAINTS} from './garage-catalog.mjs';
 import {ALL_SPECIES} from './spirit-catalog.mjs';
 import {medicineRows} from './spirit-medicines.mjs';
@@ -46,8 +46,8 @@ export function backpackStock(one,account,farm,garage,races,charms=[]){
   for(const row of GARAGE_PAINTS){
     if(garage&&races>=row.races)put('paint',row.id,row.name,1,'已解锁的赛车涂装，可以重复使用。',{image:'/legacy/UI/garage/native-reference/apple-car-v1.png'});
   }
-  for(const row of FRIEND_CHARMS){
-    if(garage&&charms.includes(row.id))put('paint',row.id,row.name,1,'好友赛车 PK 获得的车饰。点我的赛车，在装饰里换上。',{image:'/legacy/UI/garage/charms/'+row.id+'.svg'});
+  for(const row of ALL_CHARMS){
+    if(garage&&charms.includes(row.id))put('paint',row.id,row.name,1,(row===DREAM_WINGS?'车车商城':'好友赛车 PK')+'获得的车饰。点我的赛车，在装饰里换上。',{image:'/legacy/UI/garage/charms/'+row.id+'.svg'});
   }
   const spirit=one('SELECT data FROM spirit_state WHERE account=?',account);
   const data=spirit&&JSON.parse(spirit.data),eggs=data?.eggs;

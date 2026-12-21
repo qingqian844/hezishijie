@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="name">
+ <title id="name">梦想翅膀</title>
+ <defs>
+  <linearGradient id="coat" x2=".23" y2="1"><stop stop-color="#ffefd2"/><stop offset=".5" stop-color="#ca8aff"/><stop offset="1" stop-color="#6848db"/></linearGradient>
+ </defs>
+ <g stroke="#432875" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="url(#coat)">
+  <path d="M45 48Q37 19 6 13Q1 42 23 53Q18 58 13 69Q31 81 45 62ZM51 48Q59 19 90 13Q95 42 73 53Q78 58 83 69Q65 81 51 62Z"/>
+  <path d="M13 23Q31 29 39 47Q20 45 13 23ZM83 23Q65 29 57 47Q76 45 83 23Z" fill="#7cf5ff" stroke="none"/>
+  <path d="M24 66Q27 55 39 56ZM72 66Q69 55 57 56Z" fill="#ffafeb" stroke="#ffafeb"/>
+  <path d="M48 27L55 42L72 43L60 56L64 73L48 65L32 73L36 56L24 43L41 42Z" fill="#ffc236"/>
+  <path d="M48 39L53 48L59 49L52 55L48 60L44 55L37 49L44 48Z" fill="#fffac8" stroke="none"/>
+  <path d="M48 5V16M42 10H54M15 78V88M10 83H20M81 78V88M76 83H86" stroke="#fff7ae" stroke-width="4"/>
+ </g>
+</svg>

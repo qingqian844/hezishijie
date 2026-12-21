@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {Worker} from 'node:worker_threads';
@@ -16,7 +17,7 @@ const rejected=(fn,code)=>assert.throws(fn,error=>error.code===code);
 function fixture(t){
  const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,'garage-workshop-')),filename=join(directory,'world.sqlite');
  let time=2000000000000,serial=9320000,nonce=0,store;const presence=new Map(),connections=[];
- const open=()=>store=createStore({filename,now:()=>time,accountNumber:()=>String(++serial),getPresence:account=>presence.get(account)||{online:false,authenticated:false}});open();
+ const open=()=>store=createStore({filename,now:()=>time,accountNumber:()=>String(++serial),getLiveActor:account=>presence.get(account),getPresence:account=>presence.get(account)||{online:false,authenticated:false}});open();
  function inspect(fn){const db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');try{return fn(db);}finally{db.close();}}
  const rows=table=>inspect(db=>db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all());
  const snapshot=()=>JSON.stringify(tables.map(table=>[table,rows(table)]));
@@ -156,4 +157,75 @@ async function concurrent(x,bodies,time=x.now()){
 test('two real concurrent SQLite connections serialize competing starts, one completion and exact idempotent replay',async t=>{
  const x=fixture(t);x.starter();const first=x.body({action:'startResearch',recipeId:'local-apple-car'}),second={...first,requestId:'parallel-research-second'};const starts=await concurrent(x,[first,second]);assert.equal(starts.filter(r=>r.result).length,1);assert.equal(starts.filter(r=>r.error?.code==='GARAGE_WORKSHOP_STALE').length,1);assert.equal(x.rows('garage_workshop_jobs').length,1);assert.equal(x.current().garage.wrenches,0);assert.equal(x.current().garage.energy,4500);
  const job=x.current().workshop.activeResearch;x.advance(60000);const finish=x.body({action:'finishResearch',jobId:job.jobId}),done=await concurrent(x,[finish,finish]);assert.equal(done.filter(r=>r.result).length,2);assert.equal(done.filter(r=>r.result.replayed).length,1);assert.equal(x.rows('garage_workshop_completions').length,1);assert.equal(x.current().garage.cars.length,2);assert.equal(done[0].result.researchCompletion.outputInstanceId,done[1].result.researchCompletion.outputInstanceId);
+});
+
+function showcaseOrder(x,marketReceiptId,overrides={}){
+ return x.body({action:'buyShowcase',requestId:randomUUID(),marketReceiptId,offerId:'42000032',server:1,
+  price:1,currency:'crystals',walletRevision:x.current().boxCrystals.revision,...overrides});
+}
+const payWings=(x,body)=>x.store.garageWorkshopAction(x.a,body,{sessionId:'browser'});
+const crystals=(x,n=1)=>x.store.exchangeBoxCrystals(x.a,{coinsPerCrystal:1000,requestId:randomUUID(),quantity:n});
+
+test('车车商城梦想翅膀用真实盒晶购买，回执对应任务和背包，跨设备及重开只扣一次',t=>{
+ const x=fixture(t);x.pkToResearch();x.start();x.finish();
+ const opening=x.market(),paid=crystals(x,2),body=showcaseOrder(x,opening),before=x.current();
+ assert.equal(before.catalog.showcase[0].originalPrice,null);
+ assert.equal(before.boxCrystals.balance,2);
+ const result=payWings(x,body);
+ assert.equal(result.purchase.offerId,'42000032');
+ assert.equal(result.purchase.currency,'crystals');
+ assert.equal(result.purchase.walletRevision,paid.boxCrystals.revision+1);
+ assert.deepEqual([result.purchase.balanceBefore,result.purchase.balanceAfter,result.boxCrystals.balance],[2,1,1]);
+ assert.equal(result.profile.coins,before.profile.coins);
+ assert.equal(result.garage.energy,before.garage.energy);
+ assert.equal(result.garage.charmCase.owned.at(-1),'42000032');
+ assert.equal(result.garage.charmCase.guaranteed,before.garage.charmCase.guaranteed);
+ assert.equal(result.garage.cars[0].charmId,undefined);
+ assert.equal(x.store.getBackpack(x.a).book.stock.paint.at(-1).id,'42000032');
+ assert.equal(x.store.getMissions(x.a).missions.active.status,'ready');
+ const id=result.purchase.receiptId;
+ assert.equal(x.rows('box_crystal_shop_receipts')[0].id,id);
+ assert.equal(x.rows('garage_market_purchases')[0].receipt_id,id);
+ x.reopen();
+ const replay=payWings(x,body);
+ assert.equal(replay.replayed,true);assert.equal(replay.purchase.receiptId,id);
+ rejected(()=>payWings(x,showcaseOrder(x,opening)),'GARAGE_SHOWCASE_OWNED');
+ assert.equal(x.store.getBoxCrystals(x.a).boxCrystals.balance,1);
+ assert.equal(x.rows('box_crystal_shop_receipts').length,1);
+ const car=x.current().garage.cars[0];
+ x.store.garageAction(x.a,{action:'fitCharm',charmId:'42000032',instanceId:car.instanceId,version:0},{sessionId:'browser'});
+ assert.equal(x.store.getBackpack(x.a).book.vehicle.charmId,'42000032');
+});
+
+test('禁止静默兑币、冒领、旧钱包和旧市场报价，失败不消耗或赠送车饰',t=>{
+ const x=fixture(t);x.starter();
+ const first=x.market(),body=showcaseOrder(x,first),before=x.snapshot();
+ rejected(()=>payWings(x,body),'BOX_CRYSTAL_INSUFFICIENT');
+ rejected(()=>payWings(x,{...body,quantity:2}),'GARAGE_WORKSHOP_FIELDS');
+ rejected(()=>payWings(x,{...body,offerId:'60015'}),'GARAGE_SHOWCASE_FIELDS');
+ rejected(()=>payWings(x,{...body,price:0}),'GARAGE_SHOWCASE_PRICE');
+ rejected(()=>payWings(x,{...body,currency:'coins'}),'GARAGE_SHOWCASE_PRICE');
+ rejected(()=>payWings(x,{...body,server:2}),'GARAGE_FRIEND_ROOM');
+ rejected(()=>x.store.garageWorkshopAction(x.a,body),'GARAGE_FRIEND_ROOM');
+ assert.equal(x.snapshot(),before);
+ const exchange=crystals(x);
+ rejected(()=>payWings(x,body),'GARAGE_SHOWCASE_BALANCE');
+ const opening=x.market(),fresh=showcaseOrder(x,opening);
+ rejected(()=>payWings(x,{...fresh,marketReceiptId:first}),'GARAGE_MARKET_OPEN_REQUIRED');
+ rejected(()=>payWings(x,{...fresh,requestId:exchange.receipt.requestId}),'BOX_CRYSTAL_REQUEST_REUSED');
+ assert.deepEqual(x.current().garage.charmCase.owned,[]);
+ assert.equal(x.current().boxCrystals.balance,1);
+ assert.equal(x.rows('garage_market_purchases').length,0);
+});
+
+test('付款后写市场回执失败，盒晶、收藏、任务和订单一起回滚',t=>{
+ const x=fixture(t);x.starter();crystals(x);
+ const body=showcaseOrder(x,x.market()),before=x.snapshot();
+ x.inspect(db=>db.exec("CREATE TRIGGER stop_showcase_order BEFORE INSERT ON garage_market_purchases BEGIN SELECT RAISE(ABORT,'isolated-market'); END;"));
+ assert.throws(()=>payWings(x,body),/isolated-market/);
+ assert.equal(x.snapshot(),before);
+ assert.equal(x.rows('box_crystal_shop_receipts').length,0);
+ assert.equal(x.current().boxCrystals.balance,1);
+ x.inspect(db=>db.exec('DROP TRIGGER stop_showcase_order'));
+ assert.equal(payWings(x,body).boxCrystals.balance,0);
 });

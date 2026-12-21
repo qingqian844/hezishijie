@@ -7,6 +7,14 @@ export const FRIEND_CHARMS=Object.freeze([
  ['42000028','蝴蝶结'],['42000029','粉色星星'],['42000030','蓝纹气球'],['42000031','皇冠']
 ].map(([id,name])=>Object.freeze({id,name})));
 
+// The shop accessory has its own ID. It never enters the random draw.
+export const DREAM_WINGS=Object.freeze({id:'42000032',name:'梦想翅膀'});
+export const ALL_CHARMS=Object.freeze([...FRIEND_CHARMS,DREAM_WINGS]);
+export function charmCollection(garage,friend){
+ const box=friend??readCharmCase([]);
+ return garage?.dreamWings===1?{...box,owned:[...box.owned,DREAM_WINGS.id]}:box;
+}
+
 export function readCharmCase(rows){
  const owned=new Set();
  let guaranteed=true;

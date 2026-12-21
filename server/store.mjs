@@ -480,6 +480,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const dream=createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds:season.diamonds,getLiveActor,grantDreamEgg,grantSignInSeeds,grantGarageGift,db,one,run,transaction,now,requireProfile,
     persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   garageWorkshop=createGarageWorkshopStore({db,one,run,transaction,now,requireProfile,persist,garage:garage.garageWorkshopBridge,missionHooks:missions.missionHooks,
+    readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
+    pay:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     happy:season.happy,getLiveActor,resolveVisit:social.resolveVisit,isFriend:(a,b)=>social.friendAccounts(a).some(row=>row.account===b)&&!social.isSocialBlocked(a,b)});
   garagePk=createGaragePkStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getGarageCarSnapshot:garage.getGarageCarSnapshot,requireGaragePkIdle:(account,...args)=>{if(worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account))throw new ApiError(409,'GARAGE_PK_COMBAT_BUSY','请先结束当前战斗');return garage.requireGaragePkIdle(account,...args);},
     isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),

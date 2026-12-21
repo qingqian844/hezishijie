@@ -4,12 +4,12 @@ const copy=value=>JSON.parse(JSON.stringify(value));
 async function fixture(t,{starter=true}={}){
  const {createStore}=await import('../server/store.mjs');let time=2000000000000,drift=0,number=9700000,hold='',transform=null,rejectNext=false;
  const presence=new Map(),calls=[],harnesses=[];
- const store=createStore({filename:':memory:',now:()=>time,accountNumber:()=>String(++number),getPresence:account=>presence.get(account)||{online:false,authenticated:false}});
+ const store=createStore({filename:':memory:',now:()=>time,accountNumber:()=>String(++number),getLiveActor:account=>presence.get(account),getPresence:account=>presence.get(account)||{online:false,authenticated:false}});
  const a=store.createUser({name:'研发市场甲',passwordHash:'scrypt$isolated-workshop-client'}).account,b=store.createUser({name:'研发市场乙',passwordHash:'scrypt$isolated-workshop-client'}).account;
  const friend=store.requestFriend(a,b).request;store.respondFriend(b,friend.id,'accept');const own=starter?store.garageAction(a,{action:'claimStarter'}).garage.cars[0].instanceId:null,opponent=store.garageAction(b,{action:'claimStarter'}).garage.cars[0].instanceId;
  function room(account,owner=account,scene='garage',server=1){store.savePosition(account,{scene,server,visitOwner:owner});presence.set(account,{online:true,authenticated:true,owner,scene,server});}room(a);room(b);
  function request(url,options,account){
-  const row={url,options:copy({...options,signal:undefined}),account};calls.push(row);try{if(rejectNext&&url.startsWith('/api/garage/workshop')){rejectNext=false;throw Error('本次连接失败');}const parsed=new URL(url,'http://fixture');row.result=copy(parsed.pathname==='/api/garage'?store.getGarage(account,parsed.searchParams.get('owner')||account):parsed.pathname==='/api/garage/pk'?store.getGaragePk(account):parsed.pathname==='/api/garage/action'?store.garageAction(account,copy(options.body)):parsed.pathname==='/api/garage/workshop'?store.getGarageWorkshop(account):parsed.pathname==='/api/garage/workshop/catalog'?store.garageWorkshopCatalog():store.garageWorkshopAction(account,copy(options.body)));if(transform&&url.startsWith('/api/garage/workshop')){row.result=transform(row.result);transform=null;}}catch(error){row.error=error;}
+  const row={url,options:copy({...options,signal:undefined}),account};calls.push(row);try{if(rejectNext&&url.startsWith('/api/garage/workshop')){rejectNext=false;throw Error('本次连接失败');}const parsed=new URL(url,'http://fixture');row.result=copy(parsed.pathname==='/api/garage'?store.getGarage(account,parsed.searchParams.get('owner')||account):parsed.pathname==='/api/garage/pk'?store.getGaragePk(account):parsed.pathname==='/api/garage/action'?store.garageAction(account,copy(options.body)):parsed.pathname==='/api/garage/workshop'?store.getGarageWorkshop(account):parsed.pathname==='/api/garage/workshop/catalog'?store.garageWorkshopCatalog():store.garageWorkshopAction(account,copy(options.body),{sessionId:'client'}));if(transform&&url.startsWith('/api/garage/workshop')){row.result=transform(row.result);transform=null;}}catch(error){row.error=error;}
   if(url.startsWith('/api/garage/workshop')&&(hold==='all'||hold===(options.method||'GET')))return new Promise((resolve,reject)=>{row.deliver=async()=>{row.error?reject(row.error):resolve(row.result);await settle();};});return row.error?Promise.reject(row.error):Promise.resolve(row.result);
  }
  const e=createGarageWorkshopHarness({profile:store.getProfile(a),request,owner:a,now:()=>time+drift,advance:ms=>time+=ms});harnesses.push(e);
@@ -126,4 +126,59 @@ test('车库五处旧设备 · 机械臂打开真实研发窗口，需另点开�
  assert.equal(e.api.visible,true);assert.equal(e.garage.visible,false);
  assert.match(e.get('.garage-workshop-cost').textContent,/30 扳手 \/ 500 能量/);
  assert.equal(f.writes().length,0);
+});
+
+async function showcase(t){
+ const f=await fixture(t);
+ const {randomUUID}=require('node:crypto'),scope={account:f.a,scene:'garage',server:1};
+ let busy=false,wallet=f.store.exchangeBoxCrystals(f.a,{requestId:randomUUID(),quantity:1,coinsPerCrystal:1000}).boxCrystals;
+ f.e.context.BoxCrystals={
+  uuid:randomUUID,capture:()=>scope,
+  get state(){return {canTrade:!busy,scope,boxCrystals:busy?null:wallet};},
+  reserveOperation(){if(busy)return null;busy=true;return ()=>{busy=false;};},
+  accept(value){wallet=value.boxCrystals;}
+ };
+ await f.marketEntry();f.e.button('小车').click();
+ return f;
+}
+
+test('车车商城查看和取消不购买，确认时锁定盒晶，连点不重复扣款，重新开窗保留购买状态',async t=>{
+ const f=await showcase(t),e=f.e,w=e.context.BoxCrystals;
+ const cards=e.context.document.body.querySelectorAll('.garage-workshop-offer');
+ for(const label of ['冰淇淋车','苹果车'])assert.ok(cards.some(c=>c.getAttribute('aria-label')===label));
+ e.button('购买车饰').click();assert.match(e.get('.garage-workshop-confirm-copy').textContent,/余额 1 → 0/);
+ assert.equal(e.button('道具').disabled,true);e.button('取消').click();
+ assert.equal(f.writes().length,1);assert.equal(w.state.boxCrystals.balance,1);
+ e.button('购买车饰').click();f.hold('POST');
+ const pay=e.button('确认购买');pay.click();pay.click();
+ assert.equal(w.state.canTrade,false);assert.equal(f.writes().length,2);
+ f.hold('');await f.writes()[1].deliver();
+ assert.equal(w.state.canTrade,true);assert.equal(w.state.boxCrystals.balance,0);
+ assert.ok(e.button('去装饰'));assert.ok(!e.button('购买车饰'));
+ e.button('道具').click();assert.equal(e.get('.garage-workshop-purchase-completed'),null);
+ e.api.close();await f.marketEntry();e.button('小车').click();
+ assert.match(e.get('.garage-workshop-purchase-completed').textContent,/梦想翅膀.*1 盒晶/);
+ assert.equal(f.store.getGarageWorkshop(f.a).workshop.marketPurchases.length,1);
+});
+
+test('车饰回执错位后重新只读核对收藏，未把错误回执当成功，也不重复付款',async t=>{
+ const f=await showcase(t),e=f.e;
+ e.button('购买车饰').click();
+ f.transform(result=>({...result,purchase:{...result.purchase,requestId:'wrong'}}));
+ e.button('确认购买').click();await settle();await settle();
+ assert.match(e.errors.at(-1).message,/未能核对/);
+ assert.equal(f.writes().filter(call=>call.options.body.action==='buyShowcase').length,1);
+ assert.equal(e.context.BoxCrystals.state.canTrade,true);
+ assert.equal(f.store.getBoxCrystals(f.a).boxCrystals.balance,0);
+ assert.ok(e.button('去装饰'));assert.match(e.get('.garage-workshop-status').textContent,/已查到/);
+});
+
+test('付款后关窗，迟到回执不打开旧页面，下一次读取取回订单并释放钱包',async t=>{
+ const f=await showcase(t),e=f.e;
+ e.button('购买车饰').click();f.hold('POST');
+ e.button('确认购买').click();const req=f.writes().at(-1);e.api.close();
+ f.hold('');await req.deliver();await settle();
+ assert.equal(e.api.visible,false);assert.equal(e.context.BoxCrystals.state.canTrade,true);
+ await f.marketEntry();e.button('小车').click();assert.ok(e.button('去装饰'));
+ assert.equal(e.context.BoxCrystals.state.boxCrystals.balance,0);
 });
