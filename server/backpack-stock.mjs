@@ -2,7 +2,7 @@ import {CROPS,FARM_SEEDS} from './life-catalog.mjs';
 import {FARM_SUPPLIES} from './farm-supply-catalog.mjs';
 import {MODEL_MATERIALS} from './home-model-catalog.mjs';
 import {GARAGE_PAINTS} from './garage-catalog.mjs';
-import {SPIRIT_SPECIES} from './spirit-catalog.mjs';
+import {ALL_SPECIES} from './spirit-catalog.mjs';
 import {medicineRows} from './spirit-medicines.mjs';
 
 const garageTools=[
@@ -48,9 +48,9 @@ export function backpackStock(one,account,farm,garage,races){
   const spirit=one('SELECT data FROM spirit_state WHERE account=?',account);
   const data=spirit&&JSON.parse(spirit.data),eggs=data?.eggs;
   stock.medicine=medicineRows(data);
-  if(Array.isArray(eggs))for(const row of SPIRIT_SPECIES){
+  if(Array.isArray(eggs))for(const row of ALL_SPECIES){
     const count=eggs.filter(egg=>egg?.id===row.id&&egg.eggId).length;
-    put('eggs',row.id,row.name+'蛋',count,'在精灵孵化器查看孵化进度。',{image:row.egg});
+    put('eggs',row.id,row.classic?'老精灵蛋 · '+row.name:row.name+'蛋',count,'在精灵孵化器查看孵化进度。',{image:row.egg});
   }
   const house=one('SELECT data FROM homes WHERE account=?',account);
   const materials=house&&JSON.parse(house.data)?.workshop?.quantities;

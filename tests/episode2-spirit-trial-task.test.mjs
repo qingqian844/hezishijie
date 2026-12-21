@@ -225,3 +225,77 @@ test('双倍时间：教学和神殿不翻倍，试炼场翻倍；旧开赛记�
   assert.equal(capped.spirits.event.remaining,0);assert.deepEqual(capped.spirits.fight.reward,{coins:0,xp:0,levels:0,limited:true});
   x.advance(capped.spirits.event.resetAt-capped.serverTime);assert.equal(x.store.getSpirits(a).spirits.event.remaining,20);
 });
+
+function nurseryBoss(t,hour=14,offset=0,day=20){
+  const x=fixture(t),a=x.user();x.prepare(a);const row=x.hatch(a);x.ready(a);x.go(a,'spiritRoom');
+  x.advance(Date.UTC(2026,11,day,hour-8)+offset-2000000000000-R.hatchMs);
+  const read=()=>x.store.getSpirits(a).spirits;
+  return {x,a,row,read,start:()=>x.start(a,row.instanceId,'boss')};
+}
+
+test('小屋首领：开战时段、本人房间和刚好跨场，胜利只给蛋且不推进普通试炼',t=>{
+  const {x,a,row,read,start}=nurseryBoss(t,12,-1);
+  assert.equal(read().boss.id,'iceCone');
+  reject(start,'BOSS_TIME');x.advance(1);
+  x.live(a,null);reject(start,'BOSS_LOCATION');
+  x.live(a,{owner:'other'});reject(start,'BOSS_LOCATION');
+  x.live(a,{server:2});reject(start,'BOSS_LOCATION');
+  x.live(a,{spiritInteraction:true});reject(start,'SPIRIT_BUSY');
+  x.go(a,'spriteTrial');reject(start,'BOSS_LOCATION');
+  x.go(a,'spiritRoom');x.advance(3*3600000-1);
+  reject(()=>x.action(a,{action:'startFight',mode:'boss',id:'luckyCat',instanceId:row.instanceId}),'SPIRIT_FIELDS');
+  const coins=x.profile(a).coins,f=start();
+  assert.equal(f.mode,'boss');assert.equal(f.enemy.id,'iceCone');assert.equal(f.trialOrigin,undefined);
+  x.live(a,{scene:'coffee2'});reject(()=>x.turn(a,f),'BOSS_LOCATION');assert.equal(read().fight.turn,0);
+  x.live(a,{});x.advance(5000);x.reopen();
+  const result=x.finish(a,read().fight),end=result.spirits.fight;
+  assert.equal(end.status,'won');assert.equal(end.trialCompletion,undefined);assert.equal(end.reward.id,'iceCone');
+  assert.equal(x.count('spirit_trial_starts'),0);assert.equal(x.count('mission_receipts'),0);assert.equal(x.active(a).step,2);
+  assert.equal(result.profile.coins,coins);assert.equal(result.spirits.event.remaining,20);assert.equal(result.spirits.owned[0].xp,0);
+  x.reopen();assert.equal(read().boss.claimed,true);
+  const {eggId}=end.reward,after=x.snapshot();reject(()=>x.turn(a,end),'FIGHT_FINISHED');assert.equal(x.snapshot(),after);
+  assert.equal(read().eggs[0].eggId,eggId);assert.equal(read().eggs[0].startedAt,null);assert.equal(read().eggs[0].starter,false);
+  x.action(a,{action:'startHatch',eggId});x.advance(R.hatchMs);
+  const pet=x.action(a,{action:'hatch',eggId}).hatched;
+  assert.equal(pet.name,'冰冰小甜筒');assert.equal(pet.location,'storage');assert.equal(pet.height,66);assert.equal(pet.weight,43);
+  const instanceId=pet.instanceId;x.action(a,{action:'carry',instanceId});x.action(a,{action:'follow',instanceId});
+  assert.equal(x.profile(a).spiritInstance,instanceId);
+  reject(()=>x.action(a,{action:'evolve',instanceId}),'SPIRIT_NO_EVOLUTION');
+  assert.ok(read().discovered.includes(pet.id));assert.equal(read().eggs.length,0);
+  const trial=x.finish(a,x.start(a,instanceId));
+  assert.equal(trial.spirits.fight.status,'won');assert.equal(x.active(a).step,3);
+});
+
+test('首领每日一次、时段两端、次日换蛋，不能绕开活动购买或当新手领取',t=>{
+  for(const [day,id] of [[18,'teddyBear'],[19,'luckyCat'],[20,'iceCone']]){
+    const {x,a,row,read,start}=nurseryBoss(t,12,0,day);
+    const b=x.user();
+    reject(()=>x.store.chooseStarterEgg(b,id),'INVALID_SPIRIT');
+    reject(()=>x.action(a,{action:'buyEgg',id}),'INVALID_SPIRIT');
+    assert.equal(read().boss.id,id);
+    const proof=x.finish(a,start()).spirits.fight;
+    assert.equal(proof.status,'won');assert.equal(proof.reward.id,id);
+    assert.equal(x.store.getSpirits(b).spirits.eggs.length,0);x.reopen();reject(start,'BOSS_CLAIMED');
+    x.advance(24*3600000);assert.notEqual(read().boss.id,id);assert.equal(read().boss.claimed,false);
+    x.rest(a,row.instanceId);const next=start();
+    x.action(a,{action:'abandonFight',fightId:next.fightId});assert.equal(read().boss.claimed,false);
+    x.advance(3*3600000);reject(start,'BOSS_TIME');assert.equal(read().eggs.length,1);
+  }
+});
+
+test('首领战预留仓位；过期、认输或落败不扣次数，不生成蛋',t=>{
+  const {x,a,row,read,start}=nurseryBoss(t);
+  const first=start(),record=JSON.parse(x.sql('SELECT data FROM spirit_state WHERE account=?',a).data);
+  record.eggs=Array.from({length:R.maxOwned-2},(_,i)=>({eggId:'slot-'+i,manual:true,id:'seedBaby',startedAt:null,readyAt:null}));
+  x.run('UPDATE spirit_state SET data=? WHERE account=?',JSON.stringify(record),a);
+  const buy=()=>x.action(a,{action:'buyEgg',id:'seedBaby',incubation:'manual'});
+  const before=x.snapshot();reject(buy,'SPIRIT_CAPACITY');assert.equal(x.snapshot(),before);
+  x.action(a,{action:'abandonFight',fightId:first.fightId});const second=start();
+  x.advance(R.fightExpiryMs);assert.equal(read().fight.status,'abandoned');assert.equal(read().boss.claimed,false);
+  reject(()=>x.turn(a,second),'FIGHT_FINISHED');
+  const profile=x.profile(a);profile.inventory.spirits[0].hp=1;
+  x.run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(profile),a);
+  const lost=x.finish(a,start(),'attack').spirits.fight;assert.equal(lost.status,'lost');assert.equal(lost.reward,null);
+  assert.equal(read().boss.claimed,false);assert.equal(read().eggs.length,R.maxOwned-2);
+  x.rest(a,row.instanceId);buy();reject(start,'SPIRIT_CAPACITY');assert.equal(read().boss.claimed,false);
+});

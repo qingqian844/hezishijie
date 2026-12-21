@@ -50,7 +50,7 @@
     const levels=[book?.homeLevel,book?.farmLevel,book?.garageLevel];
     levels.forEach((level,i)=>text(shortcuts[i][0],Number.isInteger(level)?'Lv'+level:''));
     const companion=p.spirit===p.personalSpirit&&root.BoxCompanions?.isPersonalSpirit?.(p.spirit)?{name:'个性精灵'}:
-      ['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(p.spirit)&&
+      (['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(p.spirit)||root.BoxCompanions?.isFighter?.(p.spirit))&&
       (root.BoxCompanions?.follower?.(p)||p.inventory?.spirits?.find(row=>row.id===p.spirit));
     picture(fields.spirit,companion?root.BoxCompanions?.formArt?.(companion)||'map/spirit/'+p.spirit+'.png':'',companion?.name||'精灵背包');
     const car=/^\/legacy\/UI\/garage\/(?:native-reference\/apple-car-v1\.png|icecream\/41000\d{3}-v1\.svg)$/.test(v?.image);

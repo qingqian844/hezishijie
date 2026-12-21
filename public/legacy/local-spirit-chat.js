@@ -21,8 +21,8 @@
     if(!profile||typeof profile.account!=='string'||!/^[1-9]\d{6}$/.test(profile.account)||(account&&profile.account!==account))return null;
     const rows=profile.inventory?.spirits;
     if(!Array.isArray(rows)||typeof instanceId!=='string'||!instanceId)return null;
-    const row=rows.find(value=>value&&value.instanceId===instanceId&&Object.hasOwn(SPECIES,value.id));
-    return row?{account:profile.account,row,name:typeof row.name==='string'&&row.name.trim()?row.name.trim().slice(0,120):SPECIES[row.id]}:null;
+    const row=rows.find(value=>value&&value.instanceId===instanceId&&(Object.hasOwn(SPECIES,value.id)||root.BoxCompanions?.isFighter?.(value.id)));
+    return row?{account:profile.account,row,name:typeof row.name==='string'&&row.name.trim()?row.name.trim().slice(0,120):SPECIES[row.id]||'精灵'}:null;
   }
   function paintPortrait(portrait,row){
     const art=root.BoxCompanions?.formArt?.(row)||'map/spirit/'+row.id+'.png';

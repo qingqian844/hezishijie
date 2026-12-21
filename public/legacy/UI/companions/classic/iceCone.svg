@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="冰冰小甜筒">
+  <title>冰冰小甜筒</title>
+  <defs>
+    <linearGradient id="ice" x2=".6" y2="1">
+      <stop stop-color="#fff8c7"/><stop offset="1" stop-color="#ffc759"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="65" cy="118" rx="32" ry="4" fill="#482714" opacity=".22"/>
+  <g stroke="#61351f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#663343">
+      <path d="M46 90Q13 113 34 111L50 103Q41 124 56 117L64 106Q68 128 78 116L78 106Q103 122 94 101L81 89" fill="#ff9378"/>
+      <path d="M48 92L32 106M59 96L50 113M68 96L74 115M79 94L90 106" stroke="#62b1f8" stroke-width="6"/>
+      <path d="M32 55L14 23L20 18L43 47Z" fill="#b47730"/>
+      <path d="M19 33L28 27M24 41L34 34" stroke="#ffe58e" stroke-width="4"/>
+      <path d="M33 74Q15 73 26 57Q41 45 37 35Q37 13 59 15Q79 15 86 34Q100 51 105 62Q114 82 84 78Z" fill="url(#ice)"/>
+      <path d="M38 35Q31 16 53 14Q64 10 79 24Q54 16 61 35Q61 44 53 42L50 30Q47 45 38 35M27 57Q41 42 65 57Q61 65 45 61L32 65Z" fill="#663343"/>
+      <path d="M37 67Q54 62 79 69Q93 74 83 92Q73 105 41 98Q29 92 37 67Z" fill="#fff9e2"/>
+      <path d="M69 13Q74 1 84 7Q103 14 86 32Q68 31 69 13Z" fill="#ed737a"/>
+      <path d="M71 16Q78 11 85 18" fill="none" stroke-width="4"/>
+      <ellipse cx="45" cy="80" rx="4.2" ry="6" fill="#ef971d"/><ellipse cx="70" cy="82" rx="4.2" ry="6" fill="#ef971d"/>
+      <path d="M53 89Q58 95 64 89Z" fill="#ef7976"/>
+      <path d="M40 88L45 89M70 91L77 90" stroke="#fb9772" stroke-width="3"/>
+    </g>
+    <path d="M79 42H113M96 25V59M84 30L108 54M108 30L84 54" stroke="#33478c" stroke-width="7"/>
+    <path d="M79 42H113M96 25V59M84 30L108 54M108 30L84 54" stroke="#b9e3ff" stroke-width="3.5"/>
+    <path d="M60 49L64 45M85 62L82 57M71 53L70 58" stroke-width="3" stroke="#76b453"/><path d="M47 50L46 45M74 38L71 43" stroke-width="3" stroke="#e4706b"/>
+  </g>
+</svg>

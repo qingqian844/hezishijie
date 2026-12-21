@@ -7,7 +7,7 @@ async function setup(initial={}){
   let state={account:'1000001',revision:0,coins:3000,inventory:{spirits:[],transports:[]},outfit:{hat:'default'},spirit:null,...initial},time=100000,serial=0;
   db.prepare('INSERT INTO users VALUES(?,?)').run(state.account,JSON.stringify(state));
   const one=(s,...a)=>db.prepare(s).get(...a),run=(s,...a)=>db.prepare(s).run(...a),requireProfile=account=>JSON.parse(one('SELECT profile FROM users WHERE account=?',account).profile),transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const out=fn();db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}},persist=p=>{p.revision=requireProfile(p.account).revision+1;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),p.account);};
-  const store=createSpiritStore({db,one,run,transaction,requireProfile,persist,now:()=>time,uuid:()=>`instance-${++serial}`,random:()=>0});
+  const store=createSpiritStore({db,one,run,transaction,requireProfile,persist,getLiveActor:account=>({owner:account,scene:state.scene,server:state.server}),now:()=>time,uuid:()=>`instance-${++serial}`,random:()=>0});
   const listeners={},requests=[],equipment=[],errors=[],intervals=new Map();let intervalIndex=0,deferWrites=false;
   function descendants(node){return node.children.flatMap(child=>[child,...descendants(child)]);}
   function matches(node,selector){if(selector.startsWith('.'))return node.className.split(/\s+/).includes(selector.slice(1));if(selector.startsWith('#'))return node.id===selector.slice(1);if(selector==='button:not(:disabled)')return node.tagName==='button'&&!node.disabled;if(selector==='[tabindex="0"]')return node.tabIndex===0;if(selector==='[id]')return !!node.id;if(selector==='[data-ready-at]')return node.dataset.readyAt!==undefined;if(selector==='[data-unlock-at]')return node.dataset.unlockAt!==undefined;return node.tagName===selector;}
@@ -218,7 +218,7 @@ test('E1 owner onboarding, manual tray, cancel and confirm, discovery, bag and f
   assert.equal(e.state.coins,3000);assert.equal(e.state.inventory.spirits[0].location,'storage');
   assert.match(e.get('.spirit-decision').textContent,/取回成功/);
   e.label('知道了').click();e.label('去图鉴').click();await settle();
-  assert.equal(e.get('.album-progress').textContent,'已发现 1 / 4');assert.match(e.get('.album-detail').textContent,/水滴宝宝/);
+  assert.equal(e.get('.album-progress').textContent,'已发现 1 / 7');assert.match(e.get('.album-detail').textContent,/水滴宝宝/);
   e.label('关闭').click();e.api.openSpirits();await settle();
   assert.ok(e.get('.bag-empty'));e.label('精灵仓库').click();
   e.label('放生精灵').click();e.label('再想想').click();assert.equal(e.saved.inventory.spirits.length,1);
@@ -608,7 +608,7 @@ test('图鉴分开点亮物种和进化，按真实位置跳到同种的不同�
   try{
     e.context.BoxScenes={current:'spiritRoom'};
     e.api.openAlbum('numbMonkey');await settle();
-    assert.equal(e.get('.album-progress').textContent,'已发现 2 / 4');
+    assert.equal(e.get('.album-progress').textContent,'已发现 2 / 7');
     assert.equal(e.get('.album-evolved').textContent,'已进化 1 / 4');
     assert.equal(e.label('木系 · 尚未发现').disabled,true);
     e.label('水滴宝宝').click();assert.equal(e.label('进化形态').disabled,true);
@@ -707,4 +707,34 @@ test('试炼奖励提示按服务器时间跨入活动，开战后保持加成�
   e.get('.storage-slot').click();e.label('开始精灵试炼').click();await settle();
   assert.equal(e.api.state.fight.trialOrigin.xpRate,2);assert.equal(e.get('.fight-double').textContent,'胜利经验 × 2');
   e.api.close();assert.equal(e.intervals.size,0);
+});
+
+test('小屋首领入口：按真实时段和本人选择出战，取消不发请求，确认后不显示双倍经验',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1,visitOwner:'1000001'});
+  try{
+    await e.born('numbMonkey');e.context.BoxScenes={current:'spiritRoom'};
+    e.advance(4*3600000-105001);await e.api.openTrial();
+    assert.equal(e.get('.trial-boss').disabled,true);
+    e.get('.storage-slot').click();assert.equal(e.get('.trial-boss').disabled,true);
+    e.advance(1);assert.equal(e.get('.trial-boss').disabled,false);
+    const before=e.requests.length;
+    e.get('.trial-boss').click();assert.match(e.get('.spirit-decision-box').textContent,/老精灵蛋/);
+    e.label('再想想').click();assert.equal(e.requests.length,before);
+    e.get('.trial-boss').click();e.label('挑战').click();await settle();
+    assert.equal(e.api.state.fight.mode,'boss');assert.equal(e.api.state.fight.enemy.id,'teddyBear');
+    assert.match(e.get('.fight-double').textContent,/首领/);assert.equal(e.get('.trial-hours'),null);
+  }finally{e.api.close();e.db.close();}
+});
+test('老精灵不混进四选一和商店，能在图鉴与仓库找到并显示对应的独立站姿',async()=>{
+  const pet={id:'luckyCat',instanceId:'cat',xp:4000,location:'storage'};
+  const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:[pet],transports:[]}});
+  try{
+    e.context.BoxScenes={current:'spiritRoom'};e.api.openAlbum('luckyCat');await settle();
+    assert.equal(e.get('.album-progress').textContent,'已发现 1 / 7');
+    assert.match(e.get('.album-portrait').src,/classic\/luckyCat\.svg$/);
+    assert.equal(e.label('进化形态'),undefined);
+    e.label('在仓库查看招财猫').click();await settle();assert.equal(e.get('.storage-name').textContent,'招财猫');
+    e.api.openIncubator();await settle();assert.equal(e.get('.incubator-buy').children.length,4);
+    assert.equal(e.api.formArt({id:'__proto__'}),'');assert.equal(e.api.isFighter('yk'),false);
+  }finally{e.api.close();e.db.close();}
 });

@@ -177,7 +177,7 @@
     }
     if(!p.id||!['meet','duel'].includes(p.mode)||!['request','play','finished'].includes(p.phase)||
         ![0,1].includes(p.self)||!Array.isArray(p.fighters)||p.fighters.length!==2||
-        p.fighters.some(f=>!f||!Object.hasOwn(images,f.id))||!Number.isFinite(p.serverTime)||!Number.isFinite(p.expiresAt))return;
+        p.fighters.some(f=>!f||!Object.hasOwn(images,f.id)&&!root.BoxCompanions?.isFighter?.(f.id))||!Number.isFinite(p.serverTime)||!Number.isFinite(p.expiresAt))return;
     if(state?.id===p.id&&(p.turn<state.turn||state.phase==='finished'))return;
     if(state?.phase==='finished')reset();
     if(!state&&p.phase!=='request')return;

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="泰迪熊熊">
+  <title>泰迪熊熊</title>
+  <defs>
+    <radialGradient id="fur" fx=".32" fy=".16" r=".9">
+      <stop stop-color="#fff4ca"/><stop offset=".55" stop-color="#eac492"/><stop offset="1" stop-color="#c68b49"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="65" cy="118" rx="32" ry="4" fill="#482714" opacity=".22"/>
+  <g stroke="#61351f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="url(#fur)">
+      <circle cx="39" cy="106" r="11"/><circle cx="70" cy="106" r="11"/>
+      <path d="M37 85Q19 94 24 79L43 64Q54 72 37 85"/>
+      <path d="M37 91Q32 69 51 64Q75 58 80 83Q88 106 61 108Q39 108 37 91"/>
+      <ellipse cx="77" cy="82" rx="9" ry="14" transform="rotate(-24 77 82)"/>
+      <circle cx="30" cy="23" r="15"/><circle cx="91" cy="21" r="15"/>
+    </g>
+    <circle cx="30" cy="23" r="9" fill="#fff2d1" stroke="#b98155"/>
+    <circle cx="91" cy="21" r="9" fill="#fff2d1" stroke="#b98155"/>
+    <path d="M41 63L71 66Q72 78 63 75L58 91L51 83L45 87L48 74Q40 73 41 63Z" fill="#e94931"/>
+    <path d="M64 10C39 9 20 20 17 42Q14 70 53 70Q99 76 99 42Q96 13 64 10Z" fill="url(#fur)"/>
+    <path d="M24 51C31 38 54 38 62 46C78 63 55 76 34 69Q17 65 24 51Z" fill="#fff4db" stroke="#ae794e"/>
+    <g fill="#37241d" stroke="none"><circle cx="28" cy="42" r="3.8"/><circle cx="59" cy="42" r="3.8"/>
+      <path d="M34 48Q40 43 48 48Q52 52 41 57Q30 52 34 48Z"/></g>
+    <path d="M41 57V60Q38 65 34 60M41 60Q46 65 50 60" stroke-width="1.6" fill="none"/>
+    <path d="M73 84l4 1M86 23L91 24M26 97l4 4M73 97l2 6" stroke="#ac7447"/>
+    <path d="M30 29Q38 19 51 18" fill="none" stroke="#fff4d5" stroke-width="4"/>
+  </g>
+</svg>

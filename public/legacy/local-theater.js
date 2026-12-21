@@ -231,7 +231,7 @@
   }
   function syncStageSpirit(record,member,position){
     if(!record)return;const spirit=member?.followingSpirit;
-    const valid=['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(spirit?.id)&&typeof spirit.instanceId==='string'&&spirit.instanceId.trim()&&spirit.instanceId.length<=80&&!/[\x00-\x1f\x7f]/.test(spirit.instanceId);
+    const valid=(['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(spirit?.id)||root.BoxCompanions?.isFighter?.(spirit?.id))&&typeof spirit.instanceId==='string'&&spirit.instanceId.trim()&&spirit.instanceId.length<=80&&!/[\x00-\x1f\x7f]/.test(spirit.instanceId);
     if(!valid){disposeStageSpirit(record);return;}
     const identity=member.account+'/'+spirit.instanceId+'/'+spirit.id;if(record.spiritActionIdentity&&record.spiritActionIdentity!==identity)disposeStageSpirit(record);
     if(!record.spirit){record.spirit=make('div','spirit theater-following-spirit');record.spirit.setAttribute('aria-hidden','true');}

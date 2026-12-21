@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="招财猫">
+  <title>招财猫</title>
+  <defs>
+    <linearGradient id="gold" x2=".2" y2="1">
+      <stop stop-color="#fff093"/><stop offset=".38" stop-color="#ffe821"/><stop offset=".82" stop-color="#ffc009"/><stop offset="1" stop-color="#ed7e07"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="65" cy="118" rx="32" ry="4" fill="#482714" opacity=".22"/>
+  <g stroke="#61351f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="#532d31" stroke="#442034">
+      <path d="M43 80Q37 115 46 113Q50 111 51 80M57 81Q53 114 61 112Q64 110 65 83"/>
+      <path d="M88 84L82 100L98 97L81 107L96 106L81 113L97 113L92 80" stroke-width="4"/>
+    </g>
+    <path d="M12 43Q19 4 44 21Q56 14 75 16Q119 -5 121 37Q125 83 81 92Q15 100 12 43Z" fill="url(#gold)"/>
+    <path d="M48 18L48 12Q64 5 79 11L80 17Q64 14 48 18" fill="#984417"/>
+    <path d="M50 26Q64 19 80 23L77 29L51 32Z" fill="#8d3619" stroke="#fff"/>
+    <path d="M54 83Q88 78 95 51Q110 55 119 29Q125 82 81 91Q64 93 54 83" fill="#fff7e9" stroke="none"/>
+    <path d="M91 41Q90 19 106 20Q114 22 115 32Q104 27 91 41" fill="#ffc75a" stroke="#fff9dc" stroke-width="3"/>
+    <path d="M16 63L17 32L30 43Q44 39 55 43L69 33L68 66Q53 83 17 72Z" fill="#342038"/>
+    <g stroke="#e29b09" fill="#ffdf20"><circle cx="27" cy="59" r="13"/><circle cx="56" cy="59" r="13"/></g>
+    <path d="M27 51L34 59L27 67L21 59ZM56 51L63 59L56 67L49 59Z" fill="#462440"/>
+    <path d="M9 60L16 62M9 69L17 67M68 60L83 57M69 67L82 70M43 70L41 67L45 67Z" stroke="#331a35"/>
+    <path d="M20 26Q28 18 37 24M80 18L90 14" stroke="#fffde1" stroke-width="4" fill="none"/>
+  </g>
+</svg>

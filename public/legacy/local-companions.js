@@ -8,7 +8,16 @@
     {id:'dropBaby',name:'水精灵',element:'水',egg:'water',baby:'水滴宝宝',traits:'辅助能力突出，克制火系，被雷系所克'},
     {id:'thunderMice',name:'雷精灵',element:'雷',egg:'thunder',traits:'各方面较均衡，克制水系，被木系所克'}
   ]);
-  const IDS=new Set(STARTERS.map(row=>row.id));
+  // Keep starter-only choices and the egg shop separate from event finds.
+  const CLASSICS=Object.freeze([
+    {id:'teddyBear',name:'泰迪熊熊',element:'火',egg:'fire',traits:'小屋首领挑战 · 水系技能克制它'},
+    {id:'luckyCat',name:'招财猫',element:'雷',egg:'thunder',traits:'小屋首领挑战 · 木系技能克制它'},
+    {id:'iceCone',name:'冰冰小甜筒',element:'水',egg:'water',traits:'小屋首领挑战 · 雷系技能克制它'}
+  ]);
+  const ROSTER=Object.freeze([...STARTERS,...CLASSICS]);
+  const IDS=new Set(ROSTER.map(row=>row.id));
+  const classic=id=>CLASSICS.find(row=>row.id===id);
+  const isFighter=id=>IDS.has(id);
   const personal=new Set('yk hmz ppg xxx hhh xlg llk pkx xlx mll bhz mxx'.split(' '));
   const isPersonalSpirit=id=>personal.has(id);
   // Library image, not recovered source art: Heroicons 20/solid/star.svg.
@@ -34,7 +43,7 @@
       if(!el.disabled&&el.isConnected!==false&&(token===revision||room?.node===el.parentNode))fn(event);
     });return el;
   }
-  function ownedSpirits(){return (Array.isArray(profile.inventory?.spirits)?profile.inventory.spirits:[]).filter(row=>row&&IDS.has(row.id)).map(row=>({...row,name:formRow(row)?.name||cardString(row.name)||STARTERS.find(starter=>starter.id===row.id).name}));}
+  function ownedSpirits(){return (Array.isArray(profile.inventory?.spirits)?profile.inventory.spirits:[]).filter(row=>row&&IDS.has(row.id)).map(row=>({...row,name:formRow(row)?.name||cardString(row.name)||ROSTER.find(starter=>starter.id===row.id).name}));}
   const instance=row=>row?.instanceId||row?.id;
   const chosen=()=>ownedSpirits().find(row=>instance(row)===selectedSpirit)||ownedSpirits()[0];
   const sourceRow=id=>spiritCatalog?.species?.find(row=>row.id===id);
@@ -43,7 +52,7 @@
     return row.evolution===1&&evolved?{...source,...evolved}:source;
   }
   function elementArt(row,className){
-    const icon=make('img',className),type=STARTERS.find(item=>item.id===row.id);
+    const icon=make('img',className),type=ROSTER.find(item=>item.id===row.id);
     icon.alt='';icon.draggable=false;
     if(type)icon.src=type.egg==='water'?'UI/companions/episode2/water-element-badge-v2.png':'UI/companions/episode1/'+type.egg+'-badge.svg';
     return icon;
@@ -67,6 +76,7 @@
   const alternateArt=Object.freeze({seedBaby:'orchid',numbMonkey:'meteor',dropBaby:'aurora',thunderMice:'storm'});
   const formTitles=Object.freeze({seedBaby:['花苞','兰铃'],dropBaby:['潮汐','极光'],numbMonkey:['酷酷猴','流焰'],thunderMice:['雷翼','风暴']});
   function formArt(row){
+    if(classic(row?.id))return 'UI/companions/classic/'+row.id+'.svg';
     if(!IDS.has(row?.id)||(row.evolution??row.evolutionStage)!==1)return '';
     return row.appearance===2?'UI/companions/evolution/'+alternateArt[row.id]+'.svg':evolvedArt[row.id]||'';
   }
@@ -77,9 +87,9 @@
     if(rows.length===1&&rows[0].location==='bag'&&rows[0].id===id)return rows[0];
     // Old saves had only a species. Retain the ordinary picture until
     // migration instead of guessing which pet is following.
-    return items.some(item=>item?.id===id)?{id,name:STARTERS.find(x=>x.id===id).name}:null;
+    return items.some(item=>item?.id===id)?{id,name:ROSTER.find(x=>x.id===id).name}:null;
   }
-  function src(id){return 'map/spirit/'+id+'.png';}
+  function src(id){return formArt({id})||'map/spirit/'+id+'.png';}
   function picture(id,name,className){const img=make('img',className);img.src=src(id);img.alt=name;img.draggable=false;return img;}
   // Indoor portraits share the crowned idle pose from E1 09:28–09:52
   // and E2 00:56. World actors keep their separate moving image.
@@ -182,7 +192,7 @@
   }
   async function mutate(path,body){
     const context=trialContext,view=revision;if(busy||context&&(!trialHere(context)||!trialReady||trialLoading))return null;busy=true;readVersion++;errorText='';refresh();const token=++writeVersion,account=profile.account;
-    try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)){trialReady=false;refreshQueued=true;throw Error('试炼回执还未确认，请重新读取');}if(body.action==='startFight'&&(result.spirits.fight?.mode!=='trial'||result.spirits.fight.instanceId!==body.instanceId||result.spirits.fight.status!=='active'))throw Error('试炼战斗还未确认，请重试');trialApplying=true;}try{if(!adoptResult(result)){if(context)trialReady=false;refreshQueued=true;return null;}}finally{trialApplying=false;}if(context){
+    try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)){trialReady=false;refreshQueued=true;throw Error('试炼回执还未确认，请重新读取');}if(body.action==='startFight'&&(result.spirits.fight?.mode!==body.mode||result.spirits.fight.instanceId!==body.instanceId||result.spirits.fight.status!=='active'))throw Error('试炼战斗还未确认，请重试');trialApplying=true;}try{if(!adoptResult(result)){if(context)trialReady=false;refreshQueued=true;return null;}}finally{trialApplying=false;}if(context){
         // The profile event can win the race against its own action receipt.
         // Only drop the queued picker read once the revision AND roster match.
         trialProfileRevision=profile.revision;
@@ -228,6 +238,7 @@
   }
   const act=body=>mutate('/api/spirits/action',body);
   function paintEvent(){
+    if(kind==='trial')paintBoss();
     const slot=panel?.querySelector('.trial-hours'),event=spiritState?.event;
     if(!slot||!event)return;
     const t=Date.now()+clockOffset,day=86400000;
@@ -443,7 +454,7 @@
       else if(ownedSpirits().length)openStorage();
     });
     confirm.textContent=busy?'请稍候…':'确定';
-    confirm.disabled=busy||teaching||!IDS.has(selectedSpirit)||spiritState?.canChooseStarter===false;panel.append(confirm,statusText());
+    confirm.disabled=busy||teaching||!STARTERS.some(item=>item.id===selectedSpirit)||spiritState?.canChooseStarter===false;panel.append(confirm,statusText());
     if(!teaching)crystalLink();
     if(teaching){
       const row=STARTERS[explanation];
@@ -506,7 +517,7 @@
     });panel.append(tabs);closeControl();
     panel.append(make('div','storage-count',spiritTab==='release'?'放生箱中共有'+rows.length+'只精灵':spiritTab==='bag'?'正在跟随的精灵':'仓库中共有'+rows.length+'只精灵'));
     if(selected){
-      const element=STARTERS.find(row=>row.id===selected.id).element,badge=make('div','storage-element');
+      const element=ROSTER.find(row=>row.id===selected.id).element,badge=make('div','storage-element');
       badge.setAttribute('aria-label','属性：'+element);
       badge.append(elementArt(selected,selected.id==='dropBaby'?'storage-water-icon':'storage-element-icon'));
       panel.append(badge,make('div','storage-name',selected.name),rating(selected),bagPicture(selected,'storage-picture'));
@@ -557,7 +568,7 @@
   function spiritLocked(row){return !!spiritState?.training?.some(task=>task.instanceId===row?.instanceId)||spiritState?.fight?.status==='active'&&spiritState.fight.instanceId===row?.instanceId;}
   function spiritCanPay(price){const coins=knownNumber(profile.coins),cost=knownNumber(price);return coins!==null&&cost!==null&&coins>=cost;}
   function spiritCanRest(row){return knownNumber(row?.hp)!==null&&knownNumber(row?.mp)!==null&&knownNumber(row?.stats?.maxHp)!==null&&knownNumber(row?.stats?.maxMp)!==null&&(row.hp<row.stats.maxHp||row.mp<row.stats.maxMp);}
-  function spiritCanEvolve(row){const threshold=knownNumber(spiritCatalog?.rules?.evolutionLevel),level=knownNumber(row?.level);return knownNumber(row?.evolution)===0&&threshold!==null&&level!==null&&level>=threshold&&spiritCanPay(spiritCatalog?.rules?.evolutionPrice);}
+  function spiritCanEvolve(row){const threshold=knownNumber(spiritCatalog?.rules?.evolutionLevel),level=knownNumber(row?.level);return !classic(row?.id)&&knownNumber(row?.evolution)===0&&threshold!==null&&level!==null&&level>=threshold&&spiritCanPay(spiritCatalog?.rules?.evolutionPrice);}
   function evolutionLabel(row){
     return row.evolution===1?'已进化':sourceRow(row.id)?.sourceEvolutionLevelLabel||null;
   }
@@ -652,7 +663,7 @@
     const veil=make('div','spirit-decision'),box=make('section','spirit-decision-box');
     box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',choice.message);
     box.append(make('p','',choice.message));
-    if(IDS.has(choice.id))box.append(picture(choice.id,'发现新精灵','spirit-decision-art'));
+    if(IDS.has(choice.id))box.append(picture(choice.id,choice.message.startsWith('首领')?'今日首领':'发现新精灵','spirit-decision-art'));
     if(choice.preview?.look){
       showLooks(box,choice.preview.look,choice.preview.appearance);
     }else if(choice.preview?.evolution){
@@ -878,7 +889,7 @@
     if(kind!=='storage')return;panel.replaceChildren();panel.classList.add('spirit-five-bag');mainTabs();closeControl();
     const rows=ownedSpirits().filter(row=>row.location==='bag');if(!rows.some(row=>instance(row)===selectedSpirit))selectedSpirit=instance(rows[0])||'';const row=rows.find(row=>instance(row)===selectedSpirit);
     if(row){
-      const element=sourceRow(row.id)?.elementName||STARTERS.find(item=>item.id===row.id)?.element,badge=make('div','bag-element');badge.setAttribute('aria-label','属性：'+element);
+      const element=sourceRow(row.id)?.elementName||ROSTER.find(item=>item.id===row.id)?.element,badge=make('div','bag-element');badge.setAttribute('aria-label','属性：'+element);
       if(row.id==='dropBaby')badge.classList.add('bag-element-water');
       badge.append(elementArt(row,'bag-element-picture'));
       panel.append(badge,make('div','bag-spirit-name',row.name),bagPicture(row,'bag-spirit-picture'),rating(row));
@@ -886,8 +897,8 @@
       const following=profile.spiritInstance===row.instanceId;
       const rules=spiritCatalog?.rules,locked=spiritLocked(row),ready=!!rules&&!!row.instanceId&&!!spiritState;
       const evolved=row.evolution===1;
-      const evolve=bagTool('进化','bag-evolve','evolve',()=>confirmEvolution(row),!ready||!evolutionOffer(row),
-        evolved?'已经完成进化':'需要 LV'+(rules?.evolutionLevel??'—')+'，费用 '+(rules?.evolutionPrice??'—')+' 盒币');
+      const evolve=bagTool(classic(row.id)?'无进化':'进化','bag-evolve','evolve',()=>confirmEvolution(row),!ready||!evolutionOffer(row),
+        classic(row.id)?'老精灵没有进化形态':evolved?'已经完成进化':'需要 LV'+(rules?.evolutionLevel??'—')+'，费用 '+(rules?.evolutionPrice??'—')+' 盒币');
       if(evolved){evolve.querySelector('.bag-tool-caption').textContent='已进化';addLookSwitch(row,'bag');}
       bagTool('恢复','bag-rest','rest',()=>act({action:'rest',instanceId:row.instanceId}),!ready||locked||!spiritCanRest(row)||!spiritCanPay(rules?.restPrice),'恢复生命和魔法，费用 '+(rules?.restPrice??'—')+' 盒币');
       bagTool('寄养','bag-store','store',()=>act({action:'store',instanceId:row.instanceId}),!ready||locked,'免费存入精灵仓库，同时解除这只精灵的跟随和首选');
@@ -934,9 +945,10 @@
     if(spiritState&&!spiritState.tutorial?.bag&&rows.length)toolControl('了解背包','bag-tutorial-complete',()=>act({action:'tutorialBag'}));
     renderDecision();
   }
-  function eggImage(id,className){const type=STARTERS.find(row=>row.id===id);const wrap=make('div',className);if(type){const img=make('img','incubator-egg');img.src='UI/companions/egg-'+type.egg+'-v1.png';img.alt='';wrap.append(img,picture(id,type.name,'incubator-baby'));}return wrap;}
+  function eggImage(id,className){const type=ROSTER.find(row=>row.id===id);const wrap=make('div',className);if(type){const img=make('img','incubator-egg');img.src='UI/companions/egg-'+type.egg+'-v1.png';img.alt='';wrap.append(img,picture(id,type.name,'incubator-baby'));}return wrap;}
   function eggName(id){
-    const type=STARTERS.find(row=>row.id===id);
+    const type=ROSTER.find(row=>row.id===id);
+    if(classic(id))return '老精灵蛋 · '+type.name;
     return (type?.baby||sourceRow(id)?.name||type?.name||'精灵')+'的蛋';
   }
   function waitingEgg(row){return !!row?.manual&&row.startedAt===null;}
@@ -998,7 +1010,7 @@
       panel.append(picture(hatchReceipt.id,hatchReceipt.name||'孵化完成的精灵','incubator-ready-picture'),make('div','incubator-name',hatchReceipt.name||sourceRow(hatchReceipt.id)?.name),make('p','incubator-complete','孵化完成！'));
       toolControl('取回','incubator-hatch',()=>locateStored(hatchReceipt));
     }else if(selected){
-      const name=sourceRow(selected.id)?.name||STARTERS.find(row=>row.id===selected.id)?.name;
+      const name=sourceRow(selected.id)?.name||ROSTER.find(row=>row.id===selected.id)?.name;
       panel.append(ready?bagPicture({id:selected.id,name},'incubator-ready-picture'):eggImage(selected.id,'incubator-preview'),make('div','incubator-name',ready?name:eggName(selected.id)));
       if(waitingEgg(selected)){
         toolControl('孵化','incubator-hatch',()=>startEgg(selected),full);
@@ -1035,6 +1047,7 @@
       slot.disabled=busy||!row;slot.setAttribute('aria-pressed',String(row?.eggId===selectedEgg));
       if(row){
         slot.append(eggImage(row.id,'incubator-slot-egg'));
+        if(classic(row.id))slot.append(make('span','incubator-classic','老精灵'));
         if(entry.count){
           slot.append(make('span','incubator-stack',String(entry.count)));
           slot.setAttribute('aria-description','待孵化 '+entry.count+' 颗，每次孵化一颗');
@@ -1048,7 +1061,7 @@
     const next=button('incubator-arrow incubator-next','下一页精灵蛋',()=>{eggPage++;renderIncubator();});
     prev.disabled=busy||eggPage<=1;next.disabled=busy||eggPage>=pages;
     panel.append(grid,prev,next,make('div','incubator-page',eggPage+'/'+pages),statusText());crystalLink();
-    const capacity=knownNumber(rules?.maxOwned),used=(profile.inventory?.spirits?.length||0)+eggs.length;
+    const capacity=knownNumber(rules?.maxOwned),used=(profile.inventory?.spirits?.length||0)+eggs.length+Number(spiritState?.fight?.mode==='boss'&&spiritState.fight.status==='active');
     const price=knownNumber(rules?.eggPrice),choices=make('div','incubator-buy');
     const reason=capacity!==null&&used>=capacity?'仓库已满':price!==null&&!spiritCanPay(price)?'盒币不足':'';
     panel.append(make('div','incubator-capacity','孵化槽 '+occupied+'/'+(nests??'—')));
@@ -1088,25 +1101,28 @@
     const owned=ownedSpirits(),released=spiritState?.released||[],all=[...owned,...released];
     const seen=new Set([...(spiritState?.discovered||[]),...all.map(item=>item.id)].filter(id=>IDS.has(id)));
     const evolved=new Set(all.filter(item=>IDS.has(item.id)&&item.evolution===1).map(item=>item.id));
-    if(!seen.has(albumId)){albumId=STARTERS.find(row=>seen.has(row.id))?.id||'';albumStage=0;}
+    if(!seen.has(albumId)){albumId=ROSTER.find(row=>seen.has(row.id))?.id||'';albumStage=0;}
+    const hasClassic=!!spiritState?.boss||!!spiritCatalog?.species?.some(row=>classic(row.id))||[...seen].some(classic);
+    const entries=hasClassic?ROSTER:STARTERS;
     if(!evolved.has(albumId))albumStage=0;
-    panel.append(make('h2','guide-title','精灵图鉴'),make('div','album-progress','已发现 '+seen.size+' / '+STARTERS.length),
+    panel.append(make('h2','guide-title','精灵图鉴'),make('div','album-progress','已发现 '+seen.size+' / '+entries.length),
       make('div','album-evolved','已进化 '+evolved.size+' / '+STARTERS.length));
     const book=make('div','album-book'),pages=make('div','album-pages');
-    for(const row of STARTERS){
+    if(hasClassic)pages.classList.add('album-expanded');
+    for(const row of entries){
       const found=seen.has(row.id),name=sourceRow(row.id)?.name||row.name;
-      const slot=button('album-slot',found?name:row.element+'系 · 尚未发现',()=>{albumId=row.id;albumStage=0;renderAlbum();});
+      const slot=button('album-slot',found?name:(classic(row.id)?'老精灵蛋 · ':'')+row.element+'系 · 尚未发现',()=>{albumId=row.id;albumStage=0;renderAlbum();});
       slot.disabled=!found;slot.setAttribute('aria-pressed',String(row.id===albumId));
-      slot.append(found?picture(row.id,name,'album-art'):make('span','album-secret','？'),make('strong','',found?name:row.element+'系'));
+      slot.append(found?picture(row.id,name,'album-art'):make('span','album-secret','？'),make('strong','',found?name:(classic(row.id)?'老精灵 · ':'')+row.element+'系'));
       if(evolved.has(row.id))slot.append(make('span','album-ribbon','进化'));
       pages.append(slot);
     }
-    const page=make('div','album-detail'),row=STARTERS.find(item=>item.id===albumId);
+    const page=make('div','album-detail'),row=ROSTER.find(item=>item.id===albumId);
     if(row){
       const known=evolved.has(albumId),stage={id:row.id,evolution:albumStage?1:0,appearance:albumStage===2?2:1},info=formRow(stage);
       const name=info?.name||row.name,forms=make('div','album-forms');
-      for(const i of [0,1,2]){
-        const kind=i===2?'第二形象':i?'进化形态':'初始形态',locked=i&&!known;
+      for(const i of (classic(row.id)?[0]:[0,1,2])){
+        const kind=classic(row.id)?'老精灵 · 无进化':i===2?'第二形象':i?'进化形态':'初始形态',locked=i&&!known;
         const selector=button('album-form',kind,()=>{albumStage=i;renderAlbum();});
         selector.disabled=!!locked;selector.setAttribute('aria-pressed',String(i===albumStage));
         selector.textContent=locked?(i===2?'未点亮':'进化后点亮'):kind;
@@ -1138,6 +1154,40 @@
   function openTrial(){
     if(busy||!root.BoxAPI?.request)return false;const context=trialScope();if(!trialHere(context))return false;profile=root.BoxAPI.getProfile();trialContext=context;trialSelected='';trialPage=1;trialReady=false;trialLoading=true;trialProfileRevision=profile.revision;spiritState=null;mount('trial','精灵试炼');layer.classList.add('companion-storage');renderTrial();return reloadTrial();
   }
+  function bossReason(event){
+    const t=Date.now()+clockOffset;
+    if(t>=event.start+12*3600000)return '请刷新试炼';
+    if(event.claimed)return '今日已得蛋';
+    if(t<event.start||t>=event.end)return '12:00–15:00';
+    if((profile.inventory?.spirits?.length||0)+(spiritState?.eggs?.length||0)>=spiritCatalog?.rules?.maxOwned)return '请空出仓位';
+    return '';
+  }
+  function paintBoss(){
+    const button=panel?.querySelector('.trial-boss'),event=spiritState?.boss;
+    if(!button||!event)return;
+    const reason=bossReason(event),small=button.querySelector('small');
+    const text=reason||'挑战得老精灵蛋';
+    if(small.textContent!==text)small.textContent=text;
+    button.disabled=!!reason||button.dataset.canStart!=='true'||busy||!!decision;
+  }
+  function bossOffer(selected,canStart){
+    const event=spiritState?.boss,foe=classic(event?.id);
+    if(!foe||trialContext?.scene!=='spiritRoom')return;
+    const challenge=button('trial-boss','挑战小屋首领 '+foe.name,()=>{
+      if(!canStart()||bossReason(event))return;
+      const strong=STARTERS.find(row=>row.egg===event.weak)?.element;
+      askSpirit('首领 · '+foe.name+'（'+foe.element+'系）\\n'+strong+'系技能克制它。今日首胜得一颗\\n'+eggName(foe.id)+'，不消耗试炼次数。',[
+        ['再想想'],['挑战',()=>{
+          if(kind!=='trial'||!trialHere()||trialSelected!==selected.instanceId||event.day!==spiritState?.boss?.day||bossReason(event))return reloadTrial();
+          startBattle(selected.instanceId,'boss');
+        }]
+      ],foe.id);
+    });
+    challenge.dataset.canStart=String(!!canStart());
+    challenge.title='北京时间 12:00–15:00，选好精灵再挑战，首胜得老精灵蛋。';
+    challenge.append(picture(foe.id,foe.name,'boss-icon'),make('b','',foe.name),make('small',''));
+    panel.append(challenge);paintBoss();
+  }
   function renderTrial(){
     if(kind!=='trial')return;const context=trialContext,view=revision,renderGuard=++trialRender;panel.replaceChildren();closeControl();panel.append(make('h2','growth-title','精灵试炼'));
     const active=spiritState?.fight?.status==='active'?spiritState.fight:null;
@@ -1146,6 +1196,8 @@
     if(selected){panel.append(make('div','storage-name',selected.name),bagPicture(selected,'storage-picture'),rating(selected),details(selected));const start=button('storage-cultivate','开始精灵试炼',()=>{if(usable()&&trialSelected===selected.instanceId&&ownedSpirits().some(row=>row.instanceId===selected.instanceId)&&!spiritState?.training?.some(row=>row.instanceId===selected.instanceId)&&spiritState?.fight?.status!=='active'&&knownNumber(selected.hp)>0)startBattle(selected.instanceId,'trial');});actionContents(start,'试炼','UI/bb_button/spirit.png');start.disabled=!usable()||spiritState?.training?.some(row=>row.instanceId===selected.instanceId)||spiritState?.fight?.status==='active'||!(knownNumber(selected.hp)>0);panel.append(start);}else panel.append(make('p','storage-empty-bag',active?'有未完成的战斗，请点击上方的继续按钮。':rows.length?'请选择一只本人精灵，再开始试炼。':'还没有精灵，请先在精灵小屋孵化。'));
     const grid=make('div','storage-grid');for(const row of rows.slice((trialPage-1)*9,trialPage*9)){const pick=button('storage-slot','选择试炼精灵 '+row.name+' LV'+levelText(row),()=>{if(usable()&&ownedSpirits().some(item=>item.instanceId===row.instanceId)){trialSelected=row.instanceId;errorText='';renderTrial();}});pick.disabled=!usable();pick.dataset.instance=row.instanceId;pick.setAttribute('aria-pressed',String(trialSelected===row.instanceId));pick.append(battlePortrait(row,'storage-slot-picture'));markPreferred(pick,row);grid.append(pick);}panel.append(grid);
     const previous=button('storage-previous','上一页试炼精灵',()=>{if(usable()){trialPage--;renderTrial();}}),next=button('storage-next','下一页试炼精灵',()=>{if(usable()){trialPage++;renderTrial();}});previous.disabled=!usable()||trialPage<=1;next.disabled=!usable()||trialPage>=pages;panel.append(previous,next,make('div','storage-page',trialPage+'/'+pages));
+    const canStart=()=>usable()&&!!selected&&selected.instanceId===trialSelected&&knownNumber(selected.hp)>0&&!spiritLocked(selected)&&!active;
+    if(trialReady&&!active)bossOffer(selected,canStart);
     const first=rows.find(row=>row.instanceId===spiritState?.preferred);
     let hint='背包点「首选」可优先出战。';
     if(active)hint='完成当前战斗后可再次试炼。';
@@ -1163,6 +1215,7 @@
     },!trialReady||trialLoading);
     else toolControl('精灵背包','spirit-fight-link',()=>{if(usable()){spiritTab='bag';openStorage();}},!trialReady||trialLoading);
     panel.append(statusText());if(trialReady&&spiritState?.event){eventHours();countdown();}
+    renderDecision();
   }
   function renderLevelProgress(row){
     const level=knownNumber(row.level),xp=knownNumber(row.xp),levels=spiritCatalog?.levelThresholds;
@@ -1187,7 +1240,7 @@
     else if(rules?.maxLevel&&row.level>=rules.maxLevel)toolControl('已满级','growth-train',()=>{},true);
     else toolControl('培养 '+(knownNumber(rules?.trainPrice)??'—')+'币','growth-train',()=>act({action:'train',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanPay(rules?.trainPrice));
     toolControl('恢复 '+(knownNumber(rules?.restPrice)??'—')+'币','growth-rest',()=>act({action:'rest',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanRest(row)||!spiritCanPay(rules?.restPrice));
-    toolControl(row.evolution===1?'已进化':'进化 '+(knownNumber(rules?.evolutionPrice)??'—')+'币','growth-evolve',()=>confirmEvolution(row),!evolutionOffer(row));
+    toolControl(classic(row.id)?'无进化':row.evolution===1?'已进化':'进化 '+(knownNumber(rules?.evolutionPrice)??'—')+'币','growth-evolve',()=>confirmEvolution(row),!evolutionOffer(row));
     const fighting=spiritState?.fight?.status==='active';
     toolControl('教学战斗','growth-tutorial',()=>startBattle(row.instanceId,'tutorial'),fighting||!row.instanceId||!rules||!!task||row.hp<1);
     if(fighting)toolControl('继续战斗','growth-resume',()=>openBattle());
@@ -1195,7 +1248,7 @@
     if(row.location==='storage')toolControl('返回仓库','growth-back',()=>locateStored(row));
     else toolControl('返回背包','growth-back',()=>{spiritTab='bag';openStorage();});
     const trainingInfo=task?'本次培养可领取 '+task.xp+' 经验。':row.level===rules?.maxLevel?'当前已满级，不再收取培养费。':rules?'培养获得 '+rules.trainXp+' 经验，需 '+Math.ceil(rules.trainMs/1000)+' 秒。':'正在读取培养条件。';
-    panel.append(make('p','growth-rule-notice',trainingInfo+(rules&&!row.evolution?' 进化需要 LV'+rules.evolutionLevel+'。':'')),statusText());
+    panel.append(make('p','growth-rule-notice',trainingInfo+(rules&&!row.evolution&&!classic(row.id)?' 进化需要 LV'+rules.evolutionLevel+'。':'')),statusText());
     eventHours();if(task||spiritState?.event)countdown();else{clearInterval(countdownTimer);countdownTimer=null;}
     renderDecision();
   }
@@ -1276,6 +1329,15 @@
     }
   }
   function returnFromFight(fight){
+    if(fight.mode==='boss'&&fight.reward?.eggId){
+      const target=fight.reward.eggId;
+      openIncubator(false);
+      selectedEgg=target;
+      const tray=eggTray(spiritState.eggs,null);
+      const index=tray.findIndex(item=>item.row.id===fight.reward.id&&item.count);
+      eggPage=Math.max(1,Math.floor(index/9)+1);renderIncubator();
+      reloadSpirits();return;
+    }
     if(fight.shrine&&trialContext){close();return;}
     selectedSpirit=fight.instanceId;
     const bag=ownedSpirits().filter(row=>row.location==='bag');
@@ -1295,6 +1357,8 @@
     panel.dataset.counter=String(events.some(row=>row.target==='player'&&row.kind==='damage'));
     panel.dataset.element=sourceRow(player.id)?.element||saved?.element||'';
     panel.append(make('div','fight-vs','VS'));
+    if(fight.mode==='boss'&&fight.status==='active')
+      panel.append(make('strong','fight-double',fight.boss?.advantage?'技能克制 × 1.25':'小屋首领挑战'));
     if(fight.trialOrigin?.xpRate===2&&fight.status==='active'&&spiritState?.event?.remaining)
       panel.append(make('strong','fight-double','胜利经验 × 2'));
     paintSide(player,'player',events);paintSide(fight.enemy,'enemy',events);
@@ -1364,7 +1428,7 @@
         const entries=fight.player.skills||sourceRow(fight.player.id)?.skills||[];
         const strike=entries[0],recover=entries[1];
         const element=sourceRow(fight.player.id)?.element;
-        if(fight.shrine?.advantage)log.append(make('p','','属性克制 · 攻击技能威力 +25%'));
+        if(fight.shrine?.advantage||fight.boss?.advantage)log.append(make('p','','属性克制 · 攻击技能威力 +25%'));
         for(const [move,skill] of [['element',strike],['heal',recover]]){
           if(!skill)continue;
           const el=button('solo-ability fight-action-'+move,move==='heal'?'恢复':'使用'+skill.name,()=>submit(move));
@@ -1381,11 +1445,11 @@
     }else{
       const text=fight.status==='won'?'战斗胜利':fight.status==='lost'?'战斗结束':'已离开战斗';
       const reward=fight.reward;
-      const detail=reward?'\n获得 '+reward.xp+' 经验 · '+reward.coins+' 盒币'+(reward.limited?'（今日奖励已达上限）':''):'';
+      const detail=reward?.eggId?'\n老精灵蛋 · '+reward.name:reward?'\n获得 '+reward.xp+' 经验 · '+reward.coins+' 盒币'+(reward.limited?'（今日奖励已达上限）':''):'';
       const seal=fight.shrine?.acquired;
       fightBar.append(make('div','fight-result',text+(reward?.xp===30&&fight.trialOrigin?.xpRate===2?' · 双倍经验':'')+detail+(seal?'\n获得「'+seal+'」印记':'')));
-      const done=button('fight-action fight-action-done',fight.shrine&&trialContext?'返回试炼地图':'返回精灵背包',()=>returnFromFight(fight));
-      done.textContent='返回';done.disabled=busy;controls.append(done);
+      const done=button('fight-action fight-action-done',reward?.eggId?'前往孵化箱':fight.shrine&&trialContext?'返回试炼地图':'返回精灵背包',()=>returnFromFight(fight));
+      done.textContent=reward?.eggId?'孵化箱':'返回';done.disabled=busy;controls.append(done);
     }
     fightBar.append(controls,statusText());
   }
@@ -1706,7 +1770,7 @@
       panel.append(make('p','spirit-card-empty',cardLoading?'正在读取精灵资料':own?'这只精灵已不在你的背包或仓库中。':'这位盒子当前没有可查看的跟随精灵。'));
       cardAction(panel,'重新读取','spirit-card-retry',loadCard,cardLoading||busy);panel.append(statusText());return;
     }
-    const starter=STARTERS.find(item=>item.id===row.id);
+    const starter=ROSTER.find(item=>item.id===row.id);
     if(starter){
       if(row.id!=='dropBaby')panel.append(make('div','spirit-card-floor'));
       panel.append(bagPicture(row,'spirit-card-picture'));
@@ -1872,7 +1936,7 @@
     }
     enterNursery();return api;
   }
-  const api={init,isPersonalSpirit,formArt,follower,openSpirits,openMedicines,openIncubator,openAlbum,openGrowth,openTrial,openGuide,startTutorial,openBattle,openGarage,openCard,onProfile,sceneChanged,close,refresh:()=>kind==='card'?loadCard():reloadSpirits(),get visible(){return !!layer;},get busy(){return busy;},get mode(){return kind;},get state(){return spiritState;}};
+  const api={init,isPersonalSpirit,isFighter,formArt,follower,openSpirits,openMedicines,openIncubator,openAlbum,openGrowth,openTrial,openGuide,startTutorial,openBattle,openGarage,openCard,onProfile,sceneChanged,close,refresh:()=>kind==='card'?loadCard():reloadSpirits(),get visible(){return !!layer;},get busy(){return busy;},get mode(){return kind;},get state(){return spiritState;}};
   root.BoxCompanions=api;
 })(window);
 

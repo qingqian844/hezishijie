@@ -1,8 +1,9 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {personalFollower} from './crystal-ball.mjs';
-import {SPIRIT_RULES as R,SPIRIT_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritEvent,trialXp,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
+import {SPIRIT_RULES as R,ALL_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritEvent,trialXp,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
 import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,saveMino} from './spirit-sanctuary.mjs';
+import {bossView,openBoss,winBoss,requireNursery} from './spirit-challenge.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {medicineRows,grantMedicines,STARTER_KIT,useMedicine} from './spirit-medicines.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -18,7 +19,10 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
   db.exec(`
     CREATE TABLE IF NOT EXISTS spirit_trial_starts(fight_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;
     CREATE TABLE IF NOT EXISTS spirit_trial_results(fight_id TEXT PRIMARY KEY REFERENCES spirit_trial_starts(fight_id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,rules_version TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;`);
-  function species(id){const row=SPIRIT_BY_ID.get(id);if(!row)fail(400,'INVALID_SPIRIT','请选择四种支持的精灵之一');return row;}
+  function species(id){const row=SPIRIT_BY_ID.get(id);if(!row)fail(400,'INVALID_SPIRIT','请选择有效的精灵');return row;}
+  function starter(id){
+    if(species(id).classic)fail(400,'INVALID_SPIRIT','老精灵蛋要通过小屋首领挑战获得。');
+  }
   function enrich(row,cap=R.maxLevel){
     const source=species(row.id);let changed=false;
     const set=(key,value)=>{if(JSON.stringify(row[key])!==JSON.stringify(value)){row[key]=value;changed=true;}};
@@ -26,19 +30,19 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     // Existing starter records have only level1. They receive documented local
     // growth, without replacing source/sample statistics with guessed values.
     if(!safeInt(row.xp))set('xp',xpForLevel(Math.max(1,Math.min(cap,safeInt(row.level)?row.level:1))));
-    if(!safeInt(row.evolution)||row.evolution>1)set('evolution',0);
+    if(source.classic||!safeInt(row.evolution)||row.evolution>1)set('evolution',0);
     const level=spiritLevel(row.xp,cap),stats=spiritStats(row.id,level,row.evolution,row.trait);set('level',level);set('stats',stats);
     if(!safeInt(row.hp))set('hp',stats.maxHp);else if(row.hp>stats.maxHp)set('hp',stats.maxHp);
     if(!safeInt(row.mp))set('mp',stats.maxMp);else if(row.mp>stats.maxMp)set('mp',stats.maxMp);
     if(!['bag','storage'].includes(row.location))set('location','storage');
     const form=spiritForm(row.id,row.evolution);
-    if(form!==source||(row.id==='dropBaby'&&row.trait===WATER_STARTER)){
+    if(source.classic||form!==source||(row.id==='dropBaby'&&row.trait===WATER_STARTER)){
       for(const key of ['height','weight','hobby','description']){
         if(row[key]===undefined&&form[key]!=null)set(key,form[key]);
       }
     }
     set('name',form.name);set('element',source.element);set('skills',source.skills);set('experienceToNextLevel',level===cap?0:xpForLevel(level+1)-row.xp);
-    set('growthRules',R.provenance);set('evolutionLevel',R.evolutionLevel);return changed;
+    set('growthRules',R.provenance);set('evolutionLevel',source.classic?null:R.evolutionLevel);return changed;
   }
   function migrate(profile,data){profile.inventory??={};profile.inventory.spirits??=[];let changed=false;
     const f=data.fight;
@@ -68,7 +72,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
   // authenticated creatures in storage or in the reversible release box.
   function discoveries(profile,data){
     const ids=new Set([...(data.discovered||[]),...profile.inventory.spirits.map(row=>row.id),...data.released.map(row=>row.id)]);
-    return SPIRIT_SPECIES.map(row=>row.id).filter(id=>ids.has(id));
+    return ALL_SPECIES.map(row=>row.id).filter(id=>ids.has(id));
   }
   function eggView(row){
     if(row.manual&&row.startedAt===null)return {...row,remainingMs:null,ready:false};
@@ -105,11 +109,11 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     const quickSpirits=owned.filter(row=>quickIds(data).includes(row.instanceId)).map(row=>row.instanceId);
     // Only an owner sees projections. Reuse the stat calculation (including
     // the starter's temperament), never write those values into the save.
-    const evolutions=owned.filter(row=>!row.evolution&&row.level>=R.evolutionLevel&&!locked(data,row.instanceId))
+    const evolutions=owned.filter(row=>!species(row.id).classic&&!row.evolution&&row.level>=R.evolutionLevel&&!locked(data,row.instanceId))
       .map(row=>({instanceId:row.instanceId,level:row.level,name:spiritForm(row.id,1).name,stats:spiritStats(row.id,row.level,1,row.trait)}));
     const time=now(),day=Math.floor(time/86400000),count=data.trialRewards?.day===day?data.trialRewards.count:0;
     const event={...spiritEvent(time,profile.scene),remaining:Math.max(0,R.maxDailyTrialRewards-count),resetAt:(day+1)*86400000};
-    return {version:1,event,rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
+    return {version:1,event,...(profile.scene==='spiritRoom'&&{boss:bossView(data,time)}),rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
       canChooseStarter:!profile.inventory.spirits.length&&!data.eggs.length&&!one('SELECT claim FROM claims WHERE account=? AND claim=?',profile.account,'starter-spirit')};
@@ -124,7 +128,8 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     if(data.eggs.filter(row=>!row.manual||row.startedAt!==null).length>=R.incubatorSlots)fail(409,'INCUBATOR_FULL','九个孵化槽已经满了，请先取回已孵化的精灵');
   }
   function reserveSpace(profile,data){
-    if(profile.inventory.spirits.length+data.eggs.length>=R.maxOwned)fail(409,'SPIRIT_CAPACITY','精灵仓库已满（含孵化箱预留位置）');
+    if(profile.inventory.spirits.length+data.eggs.length+
+      Number(data.fight?.status==='active'&&data.fight.mode==='boss')>=R.maxOwned)fail(409,'SPIRIT_CAPACITY','精灵仓库已满（含孵化箱预留位置）');
   }
   function egg(profile,data,id,starter,incubation){
     species(id);
@@ -142,7 +147,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
   }
   function chooseStarterEgg(account,id,incubation){return transaction(()=>{const profile=requireProfile(account),data=read(account);migrate(profile,data);
     if(profile.inventory.spirits.length||data.eggs.length||one('SELECT claim FROM claims WHERE account=? AND claim=?',account,'starter-spirit'))fail(409,'STARTER_ALREADY_CHOSEN','你已经选择过初始精灵');
-    species(id);run('INSERT INTO claims VALUES(?,?,?)',account,'starter-spirit',now());const result=egg(profile,data,id,true,incubation);write(account,data);persist(profile);return response(profile,data,{egg:result,message:'精灵蛋已放入孵化箱'});
+    starter(id);run('INSERT INTO claims VALUES(?,?,?)',account,'starter-spirit',now());const result=egg(profile,data,id,true,incubation);write(account,data);persist(profile);return response(profile,data,{egg:result,message:'精灵蛋已放入孵化箱'});
   });}
   function notify(profile,action,row,receiptId){missionHooks.spiritAction?.(profile,{action,instanceId:row.instanceId,receiptId,success:true});}
   const context=profile=>({account:profile.account,scene:profile.scene,server:profile.server,visitOwner:profile.visitOwner||''});
@@ -162,16 +167,24 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     run('INSERT INTO spirit_trial_results VALUES(?,?,?,?,?,?,?,?,?,?)',f.fightId,completion.receiptId,profile.account,row.instanceId,end.scene,end.server,f.startedAt,f.endedAt,TRIAL_RESULT_VERSION,JSON.stringify(detail));
   }
   function startFight(profile,data,row,mode,session){
-    if(!['tutorial','trial'].includes(mode))fail(400,'FIGHT_MODE','请选择教学战斗或试炼');if(data.fight?.status==='active')fail(409,'FIGHT_ACTIVE','当前战斗尚未结束');if(locked(data,row.instanceId))fail(409,'SPIRIT_BUSY','这只精灵正在培养');if(row.hp<1)fail(409,'SPIRIT_EXHAUSTED','请先恢复精灵体力');
+    if(!['tutorial','trial','boss'].includes(mode))fail(400,'FIGHT_MODE','请选择教学、试炼或首领挑战');
+    if(data.fight?.status==='active')fail(409,'FIGHT_ACTIVE','当前战斗尚未结束');if(locked(data,row.instanceId))fail(409,'SPIRIT_BUSY','这只精灵正在培养');if(row.hp<1)fail(409,'SPIRIT_EXHAUSTED','请先恢复精灵体力');
     const shrine=mode==='trial'&&SANCTUARY.includes(profile.scene)&&profile.scene!=='trialCave';
     if(shrine)requireShrine(profile,getLiveActor(profile.account,session),profile.scene,profile.server);
     const foe=shrine&&trialGuardian(profile.scene),id=foe?.id||'seedBaby';
-    const base=spiritStats(id,row.level,0),factor=mode==='tutorial'?.55:1;
-    const enemy={id,name:mode==='tutorial'?'教学种子娃娃':foe?.name||'试炼种子娃娃',level:row.level,stats:{...base,maxHp:Math.floor(base.maxHp*factor),attack:Math.max(1,Math.floor(base.attack*factor)),defense:Math.floor(base.defense*factor)},hp:Math.floor(base.maxHp*factor),mp:base.maxMp};
+    const factor=mode==='tutorial'?.55:1,base=mode==='boss'?null:spiritStats(id,row.level,0);
+    const enemy=base&&{id,name:mode==='tutorial'?'教学种子娃娃':foe?.name||'试炼种子娃娃',level:row.level,stats:{...base,maxHp:Math.floor(base.maxHp*factor),attack:Math.max(1,Math.floor(base.attack*factor)),defense:Math.floor(base.defense*factor)},hp:Math.floor(base.maxHp*factor),mp:base.maxMp};
     // The persisted trial receipt validates this interval exactly, even if
     // a clock tick lands between constructing the two properties.
     const startedAt=now();
-    data.fight={fightId:uuid(),instanceId:row.instanceId,mode,status:'active',turn:0,player:{id:row.id,name:row.name,level:row.level,stats:{...row.stats},hp:row.hp,mp:row.mp,skills:soloSkills(row.id,quickIds(data).includes(row.instanceId))},enemy,log:[],startedAt,expiresAt:startedAt+R.fightExpiryMs,reward:null};
+    let challenge;
+    if(mode==='boss'){
+      requireNursery(profile,getLiveActor(profile.account,session),profile.server);
+      challenge=openBoss(profile,data,row,startedAt);
+      // Other eggs and returns from release must leave one slot for the win.
+      reserveSpace(profile,data);
+    }
+    data.fight={fightId:uuid(),instanceId:row.instanceId,mode,status:'active',turn:0,player:{id:row.id,name:row.name,level:row.level,stats:{...row.stats},hp:row.hp,mp:row.mp,skills:soloSkills(row.id,quickIds(data).includes(row.instanceId))},enemy,...challenge,log:[],startedAt,expiresAt:startedAt+R.fightExpiryMs,reward:null};
     if(shrine)data.fight.shrine={scene:profile.scene,server:profile.server,advantage:foe?.weak===row.id};
     if(mode==='trial'&&typeof profile.scene==='string'&&profile.scene&&Number.isSafeInteger(profile.server)&&profile.server>=1&&profile.server<=120){
       data.fight.trialOrigin={rulesVersion:TRIAL_RESULT_VERSION,levelCap:R.maxLevel,context:context(profile),xpRate:spiritEvent(startedAt,profile.scene).active?2:1};
@@ -180,6 +193,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     return data.fight;
   }
   function finishFight(profile,data,row,result,before){const f=data.fight;f.status=result;f.endedAt=now();if(result!=='won')return;
+    if(f.mode==='boss')return winBoss(data,f,id=>egg(profile,data,id,false,'manual'));
     const day=Math.floor(f.endedAt/86400000);if(data.trialRewards?.day!==day)data.trialRewards={day,count:0};
     let coins=0,xp=0;if(f.mode==='tutorial'){if(!data.tutorial.battle){xp=20;data.tutorial.battle=true;}}
     else if(data.trialRewards.count<R.maxDailyTrialRewards){
@@ -214,7 +228,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
       const cost=body.move==='element'?(skill?.mp??12):0;
       if(f.player.mp<cost)fail(409,'SPIRIT_MP','魔法值不足');
       f.player.mp-=cost;
-      const attack=f.player.stats.attack*(cost?(100+(skill?.power??65))/100:1)*(cost&&f.shrine?.advantage?1.25:1);
+      const attack=f.player.stats.attack*(cost?(100+(skill?.power??65))/100:1)*(cost&&(f.shrine?.advantage||f.boss?.advantage)?1.25:1);
       const damage=Math.max(1,Math.floor(attack-f.enemy.stats.defense*.45)+random(0,4));
       f.enemy.hp=Math.max(0,f.enemy.hp-damage);
       events.push({target:'enemy',kind:'damage',amount:damage,text:'-'+damage});
@@ -228,7 +242,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     if(typeof body?.action!=='string'||!Object.hasOwn(allow,body.action))fail(400,'SPIRIT_ACTION','请选择有效的精灵操作');fields(body,allow[body.action]);
     return transaction(()=>{const profile=requireProfile(account),data=read(account);expired(data);migrate(profile,data);let extra={},message='';
       if(body.action==='buyEgg'){
-        species(body.id);charge(profile,R.eggPrice);extra.egg=egg(profile,data,body.id,false,body.incubation);message='精灵蛋已放入孵化箱';
+        starter(body.id);charge(profile,R.eggPrice);extra.egg=egg(profile,data,body.id,false,body.incubation);message='精灵蛋已放入孵化箱';
       }else if(body.action==='startHatch'){
         const source=myEgg(data,body.eggId);
         if(!source.manual||source.startedAt!==null)fail(409,'EGG_IN_PROGRESS','这颗蛋已经开始孵化');
@@ -264,6 +278,8 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
         if(!rescued.items.length)return response(profile,data,{message:rescued.message});
         message=rescued.message;extra.medicinesGranted=rescued.items;
       }else if(body.action==='fightTurn'){
+        if(data.fight?.status==='active'&&data.fight.mode==='boss')
+          requireNursery(profile,getLiveActor(account,session),data.fight.boss.server);
         const shrine=data.fight?.shrine;
         if(shrine&&data.fight.status==='active')requireShrine(profile,getLiveActor(account,session),shrine.scene,shrine.server);
         extra.events=turn(profile,data,body);message=data.fight.status==='active'?'第'+data.fight.turn+'回合':data.fight.status==='won'?'战斗胜利':'战斗结束';}
@@ -311,6 +327,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
           message='已为'+row.name+'换好形象。';
         }
         else if(body.action==='evolve'){
+          if(species(row.id).classic)fail(409,'SPIRIT_NO_EVOLUTION','这只精灵没有进化形态。');
           if(row.evolution)fail(409,'SPIRIT_ALREADY_EVOLVED','这只精灵已经完成成长进化');
           if(Object.hasOwn(body,'expectedRevision')&&(!safeInt(body.expectedRevision)||body.expectedRevision!==profile.revision))
             fail(409,'SPIRIT_CHANGED','精灵资料已变化，请重新确认');

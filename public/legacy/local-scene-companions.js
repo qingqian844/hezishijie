@@ -25,11 +25,11 @@
     const value=profile();
     if(disposed||!matches(packet,value)||!Array.isArray(packet.displaySpirits))return false;
     visit={scene:packet.scene,server:packet.server,owner:packet.owner,account:value.account,
-      rows:packet.displaySpirits.filter(row=>row&&IMAGE_IDS.has(row.id)).slice(0,PLINTHS.length)};
+      rows:packet.displaySpirits.filter(row=>row&&(IMAGE_IDS.has(row.id)||root.BoxCompanions?.isFighter?.(row.id))).slice(0,PLINTHS.length)};
     render(true);return true;
   }
   function clearVisit(){if(visit){visit=null;render(true);}}
-  function owned(value){return (Array.isArray(value?.inventory?.spirits)?value.inventory.spirits:[]).filter(row=>row&&row.location!=='bag'&&IMAGE_IDS.has(row.id)).slice(0,PLINTHS.length);}
+  function owned(value){return (Array.isArray(value?.inventory?.spirits)?value.inventory.spirits:[]).filter(row=>row&&row.location!=='bag'&&(IMAGE_IDS.has(row.id)||root.BoxCompanions?.isFighter?.(row.id))).slice(0,PLINTHS.length);}
   function name(row){return String(row.name||STARTER_NAMES[row.id]||'精灵').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24);}
   function level(row){return Number.isSafeInteger(row.level)&&row.level>0?row.level:null;}
   function element(row){return typeof row.element==='string'?(ELEMENTS[row.element]||row.element.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)):'';}
