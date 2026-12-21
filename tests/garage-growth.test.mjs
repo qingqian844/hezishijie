@@ -231,3 +231,67 @@ test('五车赛末名的实际参与也记进度，按末名计奖，计时过�
  assert.equal(result.race.advanced,true);assert.deepEqual(hooks,[{event:'carRally',key:r.raceId,time:r.startedAt}]);
  x.db.close();
 });
+
+test('小车挑战赛｜仅在本人车库报名、不能跳关、代填成绩或挪用拉力赛任务',async t=>{
+ const x=rallyFixture(t),{a,open,live,read}=x,req=await activityApi(t,x);
+ const post=body=>req(a,'garage/action',body);
+ const offer={...open(),action:'startChallenge',opponent:'fanbupa'};
+ a.mission('1011',1);
+ const before=read();
+ assert.deepEqual(before.challenge.map(x=>x.unlocked),[true,false,false,false,false,false,false]);
+ for(const bad of [{opponent:1},{opponent:'not-a-driver'},{place:1},{heroWeek:123},{mode:'rally'}])
+  assert.equal((await post({...offer,...bad})).status,400);
+ assert.equal((await post({...offer,opponent:'agua'})).code,'GARAGE_CHALLENGE_LOCKED');
+ live.owner='someone';assert.equal((await post(offer)).code,'GARAGE_RALLY_ROOM');
+ live.owner=a.account;assert.equal(read().energy,before.energy);
+ const start=await post(offer),r=start.race;
+ assert.equal(start.status,200,start.message);assert.equal(r.mode,'challenge');
+ assert.equal(r.racers.length,5);assert.equal(r.racers[1].name,'烦不怕');
+ assert.equal((await post(offer)).code,'GARAGE_RALLY_CHANGED');
+ assert.equal(read().energy,before.energy-R.raceEnergy);
+ for(let n=0;n<3;n++){
+  x.tick(n?B.intervalMs:B.firstMs);
+  const b={action:'rallyBoost',stage:n,raceId:r.raceId};
+  assert.equal((await post(b)).status,200);assert.equal((await post(b)).replayed,true);
+ }
+ const done={action:'finishRace',raceId:r.raceId};
+ assert.equal((await post(done)).code,'GARAGE_RACE_NOT_READY');
+ x.tick(r.readyAt-x.now());
+ x.actors.delete(a.account);assert.equal((await post(done)).code,'GARAGE_RALLY_ROOM');
+ x.actors.set(a.account,live);
+ assert.equal((await post({...done,opponent:'agua'})).status,400);
+ const result=(await post(done)).race;
+ assert.equal(result.place,1);assert.equal(result.challenge.next,'agua');
+ assert.ok(result.challenge.advanced);assert.equal(result.hero,undefined);
+ assert.equal(a.progress().status,'active');
+ assert.equal((await post(done)).code,'GARAGE_RACE_FINISHED');
+ assert.equal((await post(offer)).code,'GARAGE_RALLY_CHANGED');
+ assert.equal(read().energy,before.energy-R.raceEnergy);
+ const other=await post({...offer,previousRaceId:r.raceId,opponent:'agua'});
+ assert.equal(other.race.opponent,'agua');
+ x.tick(R.raceExpiryMs);assert.equal(read().race.status,'abandoned');assert.equal(read().challenge[1].best,null);
+ assert.equal(read().challenge[2].unlocked,false);
+});
+
+test('小车挑战赛｜差名次重试，不倒退，非首胜与封顶不妨碍晋级，最后一位不再解锁',t=>{
+ const {a,db,read,finish,open,act}=rallyFixture(t);
+ const run=(opponent,place)=>{
+  const race=act({...open(),action:'startChallenge',opponent}).race;
+  // Deterministic elapsed times in the isolated DB, not submitted placements.
+  const data=JSON.parse(db.prepare('SELECT data FROM garage_state WHERE account=?').get(a.account).data);
+  data.race.racers.find(c=>c.player).durationMs=[0,22000,26000,29000,30000,35000][place];
+  data.race.racers.filter(c=>!c.player).forEach((row,i)=>row.durationMs=[25000,27000,29500,34000][i]);
+  data.race.readyAt=data.race.startedAt+Math.max(...data.race.racers.map(c=>c.durationMs));
+  data.dailyRace={day:Math.floor(race.startedAt/86400000),count:R.maxDailyRaceRewards};
+  db.prepare('UPDATE garage_state SET data=? WHERE account=?').run(JSON.stringify(data),a.account);
+  const result=finish(data.race).race;
+  assert.equal(result.reward.limited,true);assert.equal(result.place,place);assert.equal(result.reward.coins,0);
+  return result.challenge;
+ };
+ assert.equal(run('fanbupa',4).passed,false);assert.equal(read().challenge[1].unlocked,false);
+ assert.equal(run('fanbupa',3).advanced,true);assert.equal(run('fanbupa',1).advanced,false);
+ assert.equal(run('fanbupa',5).best,1);
+ for(const {id} of read().challenge.slice(1,6))assert.equal(run(id,2).advanced,true);
+ assert.deepEqual(run('hulu',3),{record:true,passed:true,next:null,advanced:true,best:3});
+ assert.deepEqual(read().challenge.map(p=>p.best),[1,2,2,2,2,2,3]);
+});

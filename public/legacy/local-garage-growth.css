@@ -713,3 +713,48 @@
 #garageGrowthLayer .garage-heroes-register .garage-hero-prize img{width:51px;height:40px;object-fit:contain}
 #garageGrowthLayer .garage-heroes-register .garage-hero-prize[data-offer=true]{background:linear-gradient(#92d83a,#448212);box-shadow:inset 0 2px #f2ff87,0 2px #1119;border-color:#224c11;text-shadow:0 2px 1px #385913}
 #garageGrowthLayer .garage-heroes-register .garage-hero-prize:disabled{opacity:1;color:#fff}
+
+/* Seven-slot challenge. Keep the five-lane practice art without borrowing
+   the tutorial timer or its result card. */
+#garageGrowthLayer .garage-growth-race-guide-controls{left:376px;right:43px;gap:15px;justify-content:center}
+#garageGrowthLayer .garage-growth-race-entry{left:479px;top:485px;width:365px;margin:0;padding:5px 9px;color:#123954;background:#fffae4f5;border:2px solid #ad884a;border-radius:18px;font-weight:bold}
+#garageGrowthLayer .garage-growth-race-guide-car{left:563px;top:262px;height:218px;width:219px}
+#garageGrowthLayer .garage-growth-race-guide-car .garage-growth-car-image{height:166px}
+#garageGrowthLayer .garage-challenge-link,#garageGrowthLayer .garage-challenge-join{background:linear-gradient(#d3ff99,#a8e14c 49%,#79bd20 52%,#abde4d);border-color:#426820;color:#26410e}
+#garageGrowthLayer .garage-growth-challenge .garage-growth-title{display:none}
+#garageGrowthLayer .garage-challenge-board{
+ position:absolute;z-index:5;left:69px;right:69px;top:78px;bottom:42px;padding:12px 24px 16px;
+ border:12px ridge #ba8235;border-radius:29px;background:linear-gradient(125deg,#fff5cb,#f8cd85);
+ box-shadow:0 4px 0 #754323,0 15px 45px #35151488,inset 0 2px 14px #9161287a;
+ color:#613414;text-shadow:none;font:bold 18px/1.35 "Microsoft YaHei",sans-serif
+}
+#garageGrowthLayer .garage-challenge-board header,#garageGrowthLayer .garage-challenge-board footer{display:flex;align-items:center;gap:14px}
+#garageGrowthLayer .garage-challenge-board header{height:54px;margin:-3px 0 8px}
+#garageGrowthLayer .garage-challenge-board h3{margin:0 12px 0 0;font-size:28px;color:#8c350e;text-shadow:0 2px #fff8d7}
+#garageGrowthLayer .garage-challenge-flag{width:61px;height:57px;object-fit:contain}
+#garageGrowthLayer .garage-challenge-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:11px;grid-template-rows:repeat(2,145px)}
+#garageGrowthLayer .garage-challenge-card{
+ grid-column:span 4;position:relative;border-radius:15px;border:4px solid #78512d;
+ background:linear-gradient(#a7e2fb,#f8faff 64%,#cdf3b6 65%);color:#3a461c;
+ box-shadow:0 3px #a3713e,inset 0 0 0 2px #fffe;display:flex;justify-content:center;
+ align-items:center;flex-direction:column;gap:2px;font:inherit;cursor:pointer
+}
+#garageGrowthLayer .garage-challenge-card:nth-child(n+4){grid-column:span 3}
+#garageGrowthLayer .garage-challenge-card[aria-pressed=true]{border-color:#2c7c1d;box-shadow:inset 0 0 0 4px #b6f341,0 3px #588136}
+#garageGrowthLayer .garage-challenge-card:enabled:hover{filter:brightness(1.05);transform:translateY(-2px)}
+#garageGrowthLayer .garage-growth-panel .garage-challenge-card:disabled{opacity:1;filter:none;cursor:default}
+#garageGrowthLayer .garage-challenge-card.garage-challenge-locked{background:repeating-linear-gradient(-45deg,#7f7263 0 17px,#766859 18px 34px);color:#fff5e0;box-shadow:inset 0 4px 10px #3f332a}
+#garageGrowthLayer .garage-challenge-card i{position:absolute;left:9px;top:8px;color:white;background:#905123;border-radius:9px;min-width:26px;border:2px solid #f8d18e}
+#garageGrowthLayer .garage-challenge-avatar{height:76px;width:102px;object-fit:contain;filter:drop-shadow(0 3px 1px #182e2c44)}
+#garageGrowthLayer .garage-challenge-card small{font-size:14px;color:#345525}
+#garageGrowthLayer .garage-challenge-lock{position:relative;width:37px;height:29px;background:radial-gradient(circle,#573f2d 0 4px,transparent 5px),linear-gradient(#ffde7f,#c67d28);border:3px solid #473323;border-radius:6px;box-shadow:0 2px 1px #53402f;margin:15px 0 9px}
+#garageGrowthLayer .garage-challenge-lock::before{content:"";position:absolute;left:4px;bottom:100%;width:17px;height:16px;border:6px solid #efe3b8;border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -2px 0 2px #493728}
+#garageGrowthLayer .garage-challenge-board footer{margin-top:9px;height:85px;gap:10px}
+#garageGrowthLayer .garage-challenge-board footer div{flex:1}
+#garageGrowthLayer .garage-challenge-board footer small{display:block;font-size:14px;margin-top:4px}
+#garageGrowthLayer .garage-challenge-join{min-width:138px}
+#garageGrowthLayer .garage-challenge-car{width:100px;height:77px;object-fit:contain}
+#garageGrowthLayer .garage-challenge-tag{position:absolute;left:306px;top:286px;z-index:6;font:bold 14px "Microsoft YaHei",sans-serif;border:2px solid #763915;border-radius:14px;padding:3px 9px 3px 26px;background:#ffdf87;color:#4a250e;pointer-events:none;transition:transform .11s linear}
+#garageGrowthLayer .garage-challenge-tag img{position:absolute;width:32px;height:35px;object-fit:contain;bottom:0;left:-7px}
+#garageGrowthLayer [data-rally] .garage-challenge-best{color:#7f3b0d;background:#ffffc7;border-radius:10px;padding:5px}
+#garageGrowthLayer [data-rally] .garage-challenge-link{margin-right:18px}

@@ -177,3 +177,29 @@ test('初级训练营仅供原车；同名其他车、冰淇淋车不借用图�
  const {tuning}=e.store.getGarage('1000001').garage;
  assert.deepEqual(tuning.map(p=>p.parts.filter(part=>part.source).length),[5,0,1]);
 });
+
+test('小车挑战赛：七个格子、详情带车、手动确认、断开续赛和首战后解锁',async()=>{
+ const e=await setup({claimed:true});replaceCars(e,2);
+ e.api.openCars();await settle();all(e,'.garage-cars-owned')[1].click();
+ e.button('挑战赛').click();await settle();e.button('挑战对手').click();await settle();
+ assert.equal(e.api.mode,'challenge');assert.equal(writes(e).length,0);
+ assert.match(e.get('.garage-challenge-board').textContent,/真实赛车 2.*200 能量/);
+ const slots=all(e,'.garage-challenge-card');assert.equal(slots.length,7);
+ assert.equal(slots.filter(c=>c.disabled).length,6);slots[1].click();
+ assert.equal(writes(e).length,0);
+ const start=e.button('挑战烦不怕');start.click();start.click();await settle();
+ assert.equal(e.api.mode,'race');assert.equal(writes(e).length,1);
+ assert.equal(e.api.state.race.mode,'challenge');assert.equal(e.api.state.race.instanceId,'owned-1');
+ assert.equal(e.get('.garage-challenge-tag').textContent,'烦不怕');
+ e.advance(3000);e.get('.garage-rally-bubble').click();await settle();
+ e.api.close();assert.equal(e.intervals.size,0);e.api.openChallenge();await settle();
+ e.button('继续比赛').click();assert.equal(e.api.mode,'race');assert.equal(writes(e).length,2);
+ e.advance(8000);e.get('.garage-rally-bubble').click();await settle();
+ e.advance(30000);e.button('查看比赛结果').click();await settle();
+ assert.match(e.get('.garage-challenge-best').textContent,/解锁阿瓜/);
+ assert.equal(e.api.state.energy,4800);assert.equal(e.api.state.cars[0].xp,0);
+ e.button('选择对手').click();await settle();
+ assert.equal(all(e,'.garage-challenge-card').filter(c=>c.disabled).length,5);
+ assert.ok(e.button('挑战阿瓜'));assert.equal(e.intervals.size,0);
+ all(e,'.garage-challenge-card')[0].click();assert.ok(e.button('挑战烦不怕'));assert.equal(writes(e).length,4);
+});

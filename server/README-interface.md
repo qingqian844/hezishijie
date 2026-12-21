@@ -337,3 +337,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/sports`：只读本账号的报名结果、四队人数、队帽编号、三道题和当前房间回执，不列出成员名单。活动队伍不改变好友、昆塔堂或战斗组队。
 - `POST /api/sports/action`，`{action:'join',answers:[0,1,2],ticket,requestId}`。取三项选择的多数，三项都不同时以第三项为准。问卷内容、同票规则和一人一队为本地设置，题目与选项顺序由读取接口给出。不会替玩家改变穿戴或扣货币。会话、站台、地图、访问房主和堂须仍匹配；同收据重试不重复发放。队帽编号 10247–10250，不可挂售。
+
+### 小车挑战赛
+
+- 车主的 `GET /api/garage` 返回 `catalog.challenge.drivers` 和按对手保存的 `garage.challenge`（解锁、最好名次）；后者不出现在访客视图。原小车攻略演示仍不写入挑战赛成绩。
+- 在本人车库连接就绪后 `POST /api/garage/action` 提交 `{action:"startChallenge",instanceId,previousRaceId,opponent}`。上场比赛不存在时 previousRaceId 为 null；opponent 为已解锁的司机 ID。报名扣一次普通比赛能量。沿用 rallyBoost 和 finishRace，服务端计时排名。挑战赛不报名英雄会、不完成拉力赛任务。前三名解锁下一位，不重复发放普通比赛奖励；共用每日奖励次数，超过次数仍可刷新纪录。后六位、解锁门槛和速度是本地规则。
