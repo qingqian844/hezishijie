@@ -12,7 +12,8 @@
   const CLASSICS=Object.freeze([
     {id:'teddyBear',name:'泰迪熊熊',element:'火',egg:'fire',traits:'小屋首领挑战 · 水系技能克制它'},
     {id:'luckyCat',name:'招财猫',element:'雷',egg:'thunder',traits:'小屋首领挑战 · 木系技能克制它'},
-    {id:'iceCone',name:'冰冰小甜筒',element:'水',egg:'water',traits:'小屋首领挑战 · 雷系技能克制它'}
+    {id:'iceCone',name:'冰冰小甜筒',element:'水',egg:'water',traits:'小屋首领挑战 · 雷系技能克制它'},
+    {id:'moneyCat',name:'金钱猫',element:'雷',egg:'thunder',traits:'梦想之翼 · 稀有精灵蛋 · 木系技能克制它'}
   ]);
   const ROSTER=Object.freeze([...STARTERS,...CLASSICS]);
   const IDS=new Set(ROSTER.map(row=>row.id));
@@ -220,7 +221,7 @@
     if(Number.isFinite(result?.serverTime))clockOffset=result.serverTime-Date.now();
     if(Array.isArray(result?.events))battleEvents=result.events;if(result?.profile){accept(result.profile);root.BoxAPI?.adopt?.(result.profile);}return true;
   }
-  async function reloadSpirits({suggestFirst=false}={}){
+  async function reloadSpirits({suggestFirst=false,focusEgg}={}){
     if(trialContext)return reloadTrial();
     if(busy){refreshQueued=true;return null;}if(!root.BoxAPI?.request)return null;const token=++readVersion,account=profile.account;
     const view=revision;
@@ -234,6 +235,13 @@
         return null;
       }
       if(pickFirst&&ownedSpirits().some(row=>row.location==='bag'&&row.instanceId===spiritState.preferred))selectedSpirit=spiritState.preferred;
+      if(view===revision&&kind==='incubator'&&focusEgg){
+        const eggs=spiritState.eggs||[],row=eggs.find(r=>r.id===focusEgg&&waitingEgg(r));
+        if(row){
+          selectedEgg=row.eggId;
+          eggPage=Math.floor(eggTray(eggs,row).findIndex(item=>item.row===row)/9)+1;
+        }
+      }
       if(kind==='starter'&&spiritState.eggs?.length)openIncubator(false);
       else if(kind==='starter'&&(ownedSpirits().length||spiritState.canChooseStarter===false)){
         if(!ownedSpirits().length&&spiritState.released?.length){spiritTab='release';spiritPage=1;}
@@ -964,14 +972,15 @@
   function eggImage(id,className){const type=ROSTER.find(row=>row.id===id);const wrap=make('div',className);if(type){const img=make('img','incubator-egg');img.src='UI/companions/egg-'+type.egg+'-v1.png';img.alt='';wrap.append(img,picture(id,type.name,'incubator-baby'));}return wrap;}
   function eggName(id){
     const type=ROSTER.find(row=>row.id===id);
+    if(id==='moneyCat')return '稀有蛋 · 金钱猫';
     if(classic(id))return '老精灵蛋 · '+type.name;
     return (type?.baby||sourceRow(id)?.name||type?.name||'精灵')+'的蛋';
   }
   function waitingEgg(row){return !!row?.manual&&row.startedAt===null;}
   function readyEgg(row){return !!row&&!waitingEgg(row)&&Number.isSafeInteger(row.readyAt)&&Date.now()+clockOffset>=row.readyAt;}
-  function openIncubator(load=true){
+  function openIncubator(load=true,focusEgg){
     selectedEgg='';eggPage=1;hatchReceipt=null;
-    mount('incubator','精灵孵化箱');renderIncubator();if(load)reloadSpirits();
+    mount('incubator','精灵孵化箱');renderIncubator();if(load)reloadSpirits({focusEgg});
   }
   function locateStored(row){
     // A nursery warehouse omits the five bag slots: do not count them
@@ -1063,7 +1072,7 @@
       slot.disabled=busy||!row;slot.setAttribute('aria-pressed',String(row?.eggId===selectedEgg));
       if(row){
         slot.append(eggImage(row.id,'incubator-slot-egg'));
-        if(classic(row.id))slot.append(make('span','incubator-classic','老精灵'));
+        if(classic(row.id))slot.append(make('span','incubator-classic',row.id==='moneyCat'?'梦想蛋':'老精灵'));
         if(entry.count){
           slot.append(make('span','incubator-stack',String(entry.count)));
           slot.setAttribute('aria-description','待孵化 '+entry.count+' 颗，每次孵化一颗');
@@ -1127,9 +1136,10 @@
     if(hasClassic)pages.classList.add('album-expanded');
     for(const row of entries){
       const found=seen.has(row.id),name=sourceRow(row.id)?.name||row.name;
-      const slot=button('album-slot',found?name:(classic(row.id)?'老精灵蛋 · ':'')+row.element+'系 · 尚未发现',()=>{albumId=row.id;albumStage=0;renderAlbum();});
+      const rare=row.id==='moneyCat';
+      const slot=button('album-slot',found?name:(rare?'梦想礼包 · ':classic(row.id)?'老精灵蛋 · ':'')+row.element+'系 · 尚未发现',()=>{albumId=row.id;albumStage=0;renderAlbum();});
       slot.disabled=!found;slot.setAttribute('aria-pressed',String(row.id===albumId));
-      slot.append(found?picture(row.id,name,'album-art'):make('span','album-secret','？'),make('strong','',found?name:(classic(row.id)?'老精灵 · ':'')+row.element+'系'));
+      slot.append(found?picture(row.id,name,'album-art'):make('span','album-secret','？'),make('strong','',found?name:(rare?'梦想 · ':classic(row.id)?'老精灵 · ':'')+row.element+'系'));
       if(evolved.has(row.id))slot.append(make('span','album-ribbon','进化'));
       pages.append(slot);
     }

@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const source=readFileSync(join(__dirname,'../public/legacy/local-dream.js'),'utf8');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-function setup(wings=[]){
+function setup(wings=[],packs=[]){
   let profile={account:'1234561',name:'梦想盒子',coins:3000,revision:0},host=profile.account,next=0,deferReads=false;
   const listeners={},timers=new Map(),requests=[],deferred=[],world=new Map();
   const blank=account=>({owner:{account,name:account===profile.account?profile.name:'好友'},planted:false,text:null,height:0,stage:{id:'seed'},bubble:null,viewer:{account:profile.account,canPlant:account===profile.account,canWater:false,canPop:false,dreamValue:0}});
@@ -26,7 +26,7 @@ function setup(wings=[]){
   }
   const body=new Element('body');body.isConnected=true;const map=new Element('div');map.id='mapContainer';body.append(map);
   const document={body,hidden:false,activeElement:body,createElement:tag=>new Element(tag),querySelector:s=>body.querySelector(s)};
-  const catalog={wings,source:{title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，写下梦想',confirmation:'梦想写好啦，就不能修改了，确定要提交吗？'},rules:{maxTextLength:50}};
+  const catalog={wings,packs,source:{title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，写下梦想',confirmation:'梦想写好啦，就不能修改了，确定要提交吗？'},rules:{maxTextLength:50}};
   const context={document,console,crypto:require('node:crypto'),setInterval(fn){const id=++next;timers.set(id,{kind:'interval',fn});return id;},clearInterval(id){timers.delete(id);},setTimeout(fn,delay){const id=++next;timers.set(id,{kind:'timeout',fn,delay});return id;},clearTimeout(id){timers.delete(id);},addEventListener(name,fn){(listeners[name]??=[]).push(fn);},removeEventListener(name,fn){listeners[name]=(listeners[name]||[]).filter(x=>x!==fn);},BoxScenes:{current:'home'},BoxSocial:{ownerForScene:()=>host}};
   function adopt(p){if(p.revision>=profile.revision)profile=p;return profile;}
   context.BoxAPI={getProfile:()=>profile,adopt,request(url,options={}){
@@ -255,4 +255,40 @@ test('好友院子只读自己的点数，不在别人院子确认兑换',async(
   assert.match(x.get('.dream-wing-info').textContent,/自己的小家/);
   for(const gift of x.get('.dream-wing-gifts').querySelectorAll('button')){assert.ok(gift.disabled);gift.click();}
   assert.equal(x.deferred.length,0);assert.equal(x.get('.dream-confirm'),null);
+});
+
+test('梦想礼包与原有盒帽分开，兑换必须核对去向，成功后直达金钱猫蛋',async()=>{
+  const {wings,packs}=(await import('../server/dream-catalog.mjs')).dreamCatalog();
+  const x=setup(wings,packs),d=x.world.get(x.profile.account);
+  d.viewer.dreamValue=48;
+  const visits=[];x.context.BoxCompanions={openIncubator:(...args)=>visits.push(args)};
+  await x.init();await x.api.openWings();
+  assert.equal(x.get('.dream-pack'),null);x.get('.dream-gift-turn').click();
+  assert.equal(x.get('.dream-pack').disabled,false);
+  x.get('.dream-pack').click();assert.match(x.get('.dream-confirm-text').textContent,/48 梦想值.*稀有精灵蛋.*金钱猫/);
+  x.get('.dream-confirm-close').click();assert.equal(x.deferred.length,0);
+  x.get('.dream-pack').click();x.get('.dream-confirm-yes').click();x.get('.dream-confirm-yes').click();
+  assert.equal(x.deferred.length,1);
+  const next=structuredClone(d);next.viewer.dreamValue=0;next.viewer.exchanged=['dream-egg'];
+  const {requestId}=x.deferred[0].options.body;
+  const order={receiptId:'ticket',exchange:{itemId:'dream-egg',cost:48,requestId}};
+  x.ack(x.deferred[0],next,order);await settle();
+  assert.match(x.get('.dream-status').textContent,/核对兑换回执/);assert.equal(x.get('.dream-egg-open'),null);
+  x.get('.dream-pack').click();x.get('.dream-confirm-yes').click();
+  assert.equal(x.deferred[1].options.body.requestId,requestId);
+  x.ack(x.deferred[1],next,{...order,exchange:{...order.exchange,destination:'孵化箱'},replayed:true});await settle();
+  assert.equal(x.get('.dream-pack').disabled,true);
+  assert.equal(x.api.state.viewer.dreamValue,0);
+  x.get('.dream-egg-open').click();assert.deepEqual(visits,[[true,'moneyCat']]);
+  assert.equal(x.api.visible,false);x.api.destroy();
+});
+test('好友院子和余额不足不能兑换稀有蛋，关闭重开不会带入礼包页',async()=>{
+  const {wings,packs}=(await import('../server/dream-catalog.mjs')).dreamCatalog();
+  const x=setup(wings,packs);
+  await x.init();await x.api.openWings();x.get('.dream-gift-turn').click();
+  assert.equal(x.get('.dream-pack').disabled,true);x.api.close();
+  x.setHost('1234562');x.world.get('1234562').viewer.dreamValue=500;
+  await x.api.openWings();assert.equal(x.get('.dream-pack'),null);x.get('.dream-gift-turn').click();
+  assert.equal(x.get('.dream-pack').disabled,true);x.get('.dream-pack').click();
+  assert.equal(x.deferred.length,0);x.api.destroy();
 });

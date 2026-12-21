@@ -218,7 +218,7 @@ test('E1 owner onboarding, manual tray, cancel and confirm, discovery, bag and f
   assert.equal(e.state.coins,3000);assert.equal(e.state.inventory.spirits[0].location,'storage');
   assert.match(e.get('.spirit-decision').textContent,/取回成功/);
   e.label('知道了').click();e.label('去图鉴').click();await settle();
-  assert.equal(e.get('.album-progress').textContent,'已发现 1 / 7');assert.match(e.get('.album-detail').textContent,/水滴宝宝/);
+  assert.equal(e.get('.album-progress').textContent,'已发现 1 / 8');assert.match(e.get('.album-detail').textContent,/水滴宝宝/);
   e.label('关闭').click();e.api.openSpirits();await settle();
   assert.ok(e.get('.bag-empty'));e.label('精灵仓库').click();
   e.label('放生精灵').click();e.label('再想想').click();assert.equal(e.saved.inventory.spirits.length,1);
@@ -608,7 +608,7 @@ test('图鉴分开点亮物种和进化，按真实位置跳到同种的不同�
   try{
     e.context.BoxScenes={current:'spiritRoom'};
     e.api.openAlbum('numbMonkey');await settle();
-    assert.equal(e.get('.album-progress').textContent,'已发现 2 / 7');
+    assert.equal(e.get('.album-progress').textContent,'已发现 2 / 8');
     assert.equal(e.get('.album-evolved').textContent,'已进化 1 / 4');
     assert.equal(e.label('木系 · 尚未发现').disabled,true);
     e.label('水滴宝宝').click();assert.equal(e.label('进化形态').disabled,true);
@@ -730,7 +730,7 @@ test('老精灵不混进四选一和商店，能在图鉴与仓库找到并显�
   const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:[pet],transports:[]}});
   try{
     e.context.BoxScenes={current:'spiritRoom'};e.api.openAlbum('luckyCat');await settle();
-    assert.equal(e.get('.album-progress').textContent,'已发现 1 / 7');
+    assert.equal(e.get('.album-progress').textContent,'已发现 1 / 8');
     assert.match(e.get('.album-portrait').src,/classic\/luckyCat\.svg$/);
     assert.equal(e.label('进化形态'),undefined);
     e.label('在仓库查看招财猫').click();await settle();assert.equal(e.get('.storage-name').textContent,'招财猫');
@@ -821,5 +821,25 @@ test('从其他镜面读回未结束的战斗，显示原地提示，禁止异�
     assert.equal(e.api.state.fight.status,'abandoned');assert.equal(e.api.state.mirror.won,0);
     assert.equal(e.api.state.fight.instanceId,row.instanceId);
     assert.equal(e.api.mode,'trial');assert.equal(e.get('.spire-title').textContent,'反转海滩');
+  }finally{e.api.close();e.db.close();}
+});
+
+test('梦想之翼进入孵化箱优先显示金钱猫，旧有活动蛋与初始蛋不受影响',async()=>{
+  const e=await setup({scene:'home',server:1,inventory:{spirits:[],transports:[]}});
+  try{
+    const {account}=e.saved;
+    e.context.BoxScenes={current:'home'};
+    const pack={version:1,eggs:[{id:'dropBaby',eggId:'old',startedAt:1,readyAt:5001,starter:true},
+      {id:'moneyCat',eggId:'new',startedAt:null,readyAt:null,manual:true,starter:false}],
+      training:[],released:[],fight:null,tutorial:{},trialRewards:{day:0,count:0}};
+    e.db.prepare('INSERT OR REPLACE INTO spirit_state VALUES(?,?,?)').run(account,JSON.stringify(pack),Date.now());
+    e.api.openIncubator(true,'moneyCat');await settle();
+    assert.equal(e.get('.incubator-name').textContent,'稀有蛋 · 金钱猫');
+    assert.equal(e.label('孵化').disabled,false);
+    assert.equal(e.api.isFighter('moneyCat'),true);
+    assert.match(e.api.formArt({id:'moneyCat'}),/classic\/moneyCat\.svg$/);
+    e.label('孵化').click();e.label('确定').click();await settle();
+    assert.equal(e.api.state.eggs[1].manual,true);assert.ok(e.api.state.eggs[1].startedAt);
+    assert.equal(e.api.state.eggs[0].startedAt,1);
   }finally{e.api.close();e.db.close();}
 });

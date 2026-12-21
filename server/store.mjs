@@ -421,7 +421,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const privateChats=createPrivateChatStore({db,one,run,transaction,now,requireProfile});
   const {deliverRallyLetter,deliverRingLetter,...postal}=createPostalStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist});
-  const spirits=createSpiritStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
+  const {grantDreamEgg,...spirits}=createSpiritStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
   const {cancelPoint24,...point24}=createPoint24Store({db,one,run,transaction,now,requireProfile,getLiveActor,persist,
     markMissionGame,settleReward,cleanup});
   const redRun=createRedRunStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});
@@ -456,7 +456,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const professions=createProfessionStore({db,one,run,transaction,now,requireProfile,persist,
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     hasLegacyGift:account=>!!one("SELECT 1 FROM claims WHERE account=? AND claim='police'",account)});
-  const dream=createDreamStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
+  const dream=createDreamStore({grantDreamEgg,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   let garagePk,garageWorkshop;
   const {grantGarageGift,...garage}=createGarageStore({iceCreamStock,db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,sceneStepKey,resolveVisit:social.resolveVisit,partRuns:account=>garagePk?.partRuns(account)??[],countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:account=>garageWorkshop?.isGarageWorkshopBusy(account)||false});
   garageWorkshop=createGarageWorkshopStore({db,one,run,transaction,now,requireProfile,persist,garage:garage.garageWorkshopBridge,missionHooks:missions.missionHooks});

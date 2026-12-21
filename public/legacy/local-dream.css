@@ -140,3 +140,13 @@
 .dream-wing-panel .dream-status{bottom:32px;left:56px;right:56px;line-height:21px;font-size:13px;font-weight:bold;color:#57220b;background:#fff7d3;border-radius:12px;box-shadow:0 1px 1px #72471966;overflow-wrap:anywhere}
 .dream-wing-confirm .dream-confirm-text{font-size:15px;color:#562f09}
 .dream-wing-confirm .dream-confirm-yes{color:#fffbd9;background:#317443;min-width:120px}
+
+.dream-wing-panel .with-packs{padding:3px 128px 3px 0}
+.dream-gift-turn{position:absolute;right:6px;top:0;width:119px;height:32px;cursor:pointer;color:#6c3405;font:bold 16px/22px "Microsoft YaHei",sans-serif;background:linear-gradient(#ffed8e,#ffb533);border-radius:15px;border:2px solid #ab610c;box-shadow:inset 0 1px white,0 2px #924421}
+.dream-gift-turn:hover,.dream-gift-turn:focus-visible{background:#fffa9e}
+.dream-pack-picture{width:66px;height:47px;object-fit:contain}
+.dream-wing-gifts .dream-pack{width:116px}
+.dream-pack-intro{width:232px;color:#67401c;text-align:center;font:bold 16px/22px "Microsoft YaHei",sans-serif}
+.dream-pack-intro p{margin:2px 3px 5px;font:14px/18px "Microsoft YaHei",sans-serif}
+.dream-pack-intro .dream-egg-open{font-size:15px;height:28px;line-height:19px;color:white;background:#488141}
+.dream-wing-confirm .dream-confirm-text{line-height:20px}

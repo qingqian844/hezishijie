@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {DREAM_RULES as R,DREAM_WINGS,dreamCatalog,dreamStage} from './dream-catalog.mjs';
+import {DREAM_RULES as R,DREAM_WINGS,DREAM_PACKS,dreamCatalog,dreamStage} from './dream-catalog.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');}
@@ -20,7 +20,7 @@ const empty=()=>({version:1,text:null,plantedAt:null,height:0,totalWater:0,total
  * POST /api/dream/action -> dreamAction(account, body)
  * Hooks run INSIDE this transaction. Never expose a client event/hook endpoint.
  */
-export function createDreamStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,isItemReserved=()=>false}){
+export function createDreamStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,grantDreamEgg,isItemReserved=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS dream_gardens(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS dream_receipts(id TEXT PRIMARY KEY,actor TEXT NOT NULL REFERENCES users(account),owner TEXT NOT NULL REFERENCES users(account),kind TEXT NOT NULL,day INTEGER NOT NULL,bubble_id TEXT,created_at INTEGER NOT NULL) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS dream_water_once ON dream_receipts(actor,owner,day) WHERE kind='water';
@@ -85,7 +85,8 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
   }
   function notify(profile,action,id,targetAccount){missionHooks?.specialAction?.(profile,{action,receiptId:id,success:true,...(targetAccount?{targetAccount}:{})});}
   function exchange(account,body){
-    const item=DREAM_WINGS.find(row=>row.id===body.itemId);
+    const pack=DREAM_PACKS.find(row=>row.id===body.itemId);
+    const item=pack||DREAM_WINGS.find(row=>row.id===body.itemId);
     if(!item)fail(400,'DREAM_WING_ITEM','请选择梦想之翼中的礼物');
     if(typeof body.requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(body.requestId))fail(400,'INVALID_REQUEST_ID','请重新确认兑换');
     if(body.confirmed!==true||body.cost!==item.cost)fail(409,'DREAM_WING_QUOTE','请核对梦想值后重新确认');
@@ -95,25 +96,28 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
       if(previous){
         if(previous.item_id!==item.id||previous.cost!==item.cost)fail(409,'DREAM_REQUEST_CONFLICT','这次确认已经用于其他礼物');
         return response(profile,profile,data,time,{receiptId:previous.id,replayed:true,
-          exchange:{itemId:previous.item_id,requestId:previous.request_id,cost:previous.cost},message:'这件礼物已兑换过了'});
+          exchange:{itemId:previous.item_id,requestId:previous.request_id,cost:previous.cost,...(pack&&{destination:item.destination})},message:'这件礼物已兑换过了'});
       }
       if(!['home','homeEarly'].includes(profile.scene)||profile.visitOwner&&profile.visitOwner!==account)
         fail(403,'DREAM_HOME_ONLY','请回自己小家的院子兑换');
       const caps=profile.inventory.caps;
-      if(caps.some(row=>String(row[0])===item.id)||isItemReserved(account,item.id)||
+      if((!pack&&(caps.some(row=>String(row[0])===item.id)||isItemReserved(account,item.id)))||
          one('SELECT 1 FROM dream_exchanges WHERE actor=? AND item_id=?',account,item.id))
-        fail(409,'DREAM_WING_OWNED','这件礼物已经拥有了');
-      if(caps.length>=10000)fail(409,'BAG_FULL','背包已满，先整理盒帽吧');
+        fail(409,'DREAM_WING_OWNED',pack?'这个梦想礼包已经兑换过了。':'这件礼物已经拥有了');
+      if(!pack&&caps.length>=10000)fail(409,'BAG_FULL','背包已满，先整理盒帽吧');
       if(!Number.isSafeInteger(data.dreamValue)||data.dreamValue<item.cost||data.dreamValue>1000000)
         fail(409,'DREAM_POINTS_REQUIRED','梦想值不足，去扎梦想泡泡吧');
       const id=randomUUID();
       data.dreamValue-=item.cost;
-      caps.push([item.id,item.name,0,'Infinity']);
+      if(!pack)caps.push([item.id,item.name,0,'Infinity']);
+      else if(item.id==='dream-egg'&&grantDreamEgg)grantDreamEgg(profile);
+      else fail(409,'DREAM_PACK_UNAVAILABLE','这个礼包暂时不能领取，梦想值没有扣除。');
       run('INSERT INTO dream_receipts VALUES(?,?,?,?,?,?,?)',id,account,account,'wing',dayAt(time),null,time);
       run('INSERT INTO dream_exchanges VALUES(?,?,?,?,?,?)',id,account,body.requestId,item.id,item.cost,data.dreamValue);
       write(account,data,time);persist(profile);
       return response(profile,profile,data,time,{receiptId:id,replayed:false,
-        exchange:{itemId:item.id,requestId:body.requestId,cost:item.cost},message:item.name+'已放入公民背包，快去试戴吧！'});
+        exchange:{itemId:item.id,requestId:body.requestId,cost:item.cost,...(pack&&{destination:item.destination})},
+        message:pack?item.name+'已送到'+item.destination+'。':item.name+'已放入公民背包，快去试戴吧！'});
     });
   }
   function dreamAction(account,body){

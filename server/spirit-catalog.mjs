@@ -22,10 +22,11 @@ export const SPIRIT_SPECIES=Object.freeze(rows.map(([id,name,element,elementName
 // The 2015-02-07 warehouse, release box and incubator show these as
 // separate creatures, not skins for starters. Only the four in SPIRIT_SPECIES
 // are sold. Element and names follow the screenshots; skills/stats are local.
-export const CLASSICS=Object.freeze([
+const oldPets=Object.freeze([
   ['teddyBear','泰迪熊熊','fire','火',108,77,18,11,14,'火焰拥抱','星火'],
   ['luckyCat','招财猫','thunder','雷',97,87,19,10,16,'金铃闪电','铜钱击'],
-  ['iceCone','冰冰小甜筒','water','水',116,82,15,14,12,'冰花飞舞','冰糖弹']
+  ['iceCone','冰冰小甜筒','water','水',116,82,15,14,12,'冰花飞舞','冰糖弹'],
+  ['moneyCat','金钱猫','thunder','雷',103,85,18,12,15,'金币雷鸣','金豆弹']
 ].map(([id,name,element,elementName,hp,mp,attack,defense,speed,skill,quick])=>Object.freeze({
   id,name,element,elementName,classic:true,quick,base:Object.freeze({hp,mp,attack,defense,speed}),
   image:'/legacy/UI/companions/classic/'+id+'.svg',egg:'/legacy/UI/companions/egg-'+element+'-v1.png',
@@ -33,7 +34,9 @@ export const CLASSICS=Object.freeze([
   sourceEvolutionLevelLabel:'无',evolutionForms:null,catalogueNumber:null,
   ...(id==='iceCone'&&{hobby:'热情',height:66,weight:43,description:'它永远都是那么热情。'})
 })));
-export const ALL_SPECIES=Object.freeze([...SPIRIT_SPECIES,...CLASSICS]);
+// Keep the three-day boss rotation stable when adding other gift sources.
+export const CLASSICS=Object.freeze(oldPets.filter(row=>row.id!=='moneyCat'));
+export const ALL_SPECIES=Object.freeze([...SPIRIT_SPECIES,...oldPets]);
 export const SPIRIT_BY_ID=new Map(ALL_SPECIES.map(row=>[row.id,row]));
 // E1 08:18 / 09:01: wood's light attack costs 3 MP, power 30.
 // For local solo fights only, use power as a percentage on top of a

@@ -22,6 +22,11 @@ export const DREAM_WINGS=Object.freeze([
   {id:'10060',name:'梦幻天使红',cost:40,description:'天使来啦……大家需要帮助吗？'},
   {id:'10284',name:'梦幻白天使',cost:60,description:'白天使来啦……请问需要帮助吗！'}
 ].map(Object.freeze));
+// The August preview names the dream packs. Their contents, point
+// costs and one-time deterministic delivery are local progression rules.
+export const DREAM_PACKS=Object.freeze([
+  {id:'dream-egg',name:'稀有精灵蛋',cost:48,description:'金钱猫精灵蛋 ×1，会放入孵化箱，等你亲自孵化。',destination:'孵化箱'}
+].map(Object.freeze));
 export const DREAM_SOURCE=Object.freeze({
   title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，快点写下你的梦想，种下梦想的种子吧',
   confirmation:'梦想写好啦，就不能修改了，确定要提交吗？',
@@ -33,4 +38,4 @@ export const DREAM_SOURCE=Object.freeze({
   missingOriginalModules:['movie_clip_file/1001/mc_20121128234309_.swf','movie_clip_file/1001/mc_20120814132831_.swf','bubbleIntro_kijono.swf','dreamWingReward_cdj.swf']
 });
 export function dreamStage(height){return [...DREAM_RULES.stages].reverse().find(row=>height>=row.height)||DREAM_RULES.stages[0];}
-export function dreamCatalog(){return {source:DREAM_SOURCE,rules:DREAM_RULES,wings:DREAM_WINGS,wingRules:{costUnit:'dreamValue',reconstructed:true,permanent:true,transferable:false,ownYardOnly:true},ruleNotice:'文字提交确认、0米起点、五条好友梦想和一位小数高度依据录屏；成长速度、阶段、日限及首次免费种植为本地重建规则。原50盒币梦想种子商品仅保留来源记录，当前不会隐式扣款。梦想兑换入口来自院子配置，奖品搭配、造型和所需梦想值为本地补完。'};}
+export function dreamCatalog(){return {source:DREAM_SOURCE,rules:DREAM_RULES,wings:DREAM_WINGS,packs:DREAM_PACKS,packRules:{reconstructed:true,limit:1,ownYardOnly:true},wingRules:{costUnit:'dreamValue',reconstructed:true,permanent:true,transferable:false,ownYardOnly:true},ruleNotice:'文字提交确认、0米起点、五条好友梦想和一位小数高度依据录屏；成长速度、阶段、日限及首次免费种植为本地重建规则。原50盒币梦想种子商品仅保留来源记录，当前不会隐式扣款。梦想兑换入口来自院子配置，奖品搭配、造型和所需梦想值为本地补完。'};}

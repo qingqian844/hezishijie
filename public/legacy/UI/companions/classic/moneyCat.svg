@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 126" role="img" aria-label="金钱猫">
+  <title>金钱猫</title>
+  <defs>
+    <linearGradient id="sun" x1=".2" x2=".12" y2="1">
+      <stop stop-color="#fff5ac"/><stop offset=".25" stop-color="#fff391"/>
+      <stop offset=".38" stop-color="#fff321"/><stop offset=".66" stop-color="#ffc20c"/>
+      <stop offset=".83" stop-color="#ff921b"/><stop offset="1" stop-color="#be530e"/>
+    </linearGradient>
+    <linearGradient id="scarf" x1="0" x2=".4" y2="1">
+      <stop stop-color="#ff4027"/><stop offset=".41" stop-color="#d00006"/><stop offset="1" stop-color="#810110"/>
+    </linearGradient>
+    <g id="lens" stroke-linejoin="round">
+      <circle r="13" fill="#823411"/><circle r="11.8" fill="#5f1322" stroke="#f7c336" stroke-width="1.3"/>
+      <path d="M4-5Q-2-9-5-4Q-6-1 0 0Q7 1 4 5Q1 9-5 5M0-9V9" fill="none" stroke="#ffdf4d" stroke-width="2.4"/>
+      <path d="M-8-6l1-3 5-2-3 4m9-2 3 1 2 6" stroke="none" fill="#fff7cd"/>
+    </g>
+    <g id="token">
+      <ellipse rx="14" ry="15" fill="#da7920"/><ellipse cx="3" rx="13" ry="15" fill="url(#sun)"/>
+      <path d="M3-7 8 0 3 7-2 0Z" fill="#9f4827"/><path d="M4-5 7 0 4 4 1 0Z" stroke="none" fill="#fff4b6"/>
+    </g>
+  </defs>
+  <ellipse cx="63" cy="107" rx="45" ry="9" fill="#3e280b" opacity=".17"/>
+  <g stroke="#672313" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M94 71Q125 61 114 97" fill="none" stroke-width="5"/>
+    <path d="M94 70Q124 60 113 98" fill="none" stroke="#ffc511" stroke-width="2.5"/>
+    <use href="#token" x="113" y="103"/>
+    <path fill="#3c1817" d="m37 82 3 16 6 5 3-17 3 16 5 4 2-19m19-6 6 15 4-3 3-16 2 17 4-4 4-16"/>
+    <path fill="url(#sun)" d="M13 63C4 46 8 26 20 25Q28 23 36 29Q54 9 79 20Q95 9 105 21Q112 28 110 51Q115 86 70 94Q33 102 16 79Z"/>
+    <path d="M13 36Q18 25 32 32Q37 35 42 30Q62 12 82 26Q99 13 105 31Q92 25 85 36Q74 44 57 32Q49 30 40 39Q27 34 13 36Z" fill="#fffad4" stroke="none"/>
+    <path d="M43 27Q57 18 72 24L71 28Q55 25 44 31Z" fill="#651813" stroke-width="1.3"/>
+    <path d="M49 41Q51 33 57 35L63 36 63 43Z" fill="#e67d14" stroke-width="1.2"/>
+    <path d="M16 58 13 48 23 53M47 53 55 45 54 60" fill="#771726"/>
+    <g transform="rotate(-8 87 56)">
+      <use href="#token" x="92" y="55"/><use href="#token" x="72" y="55"/>
+    </g>
+    <path d="M16 71Q19 57 37 63L59 60 53 77 28 81Z" fill="#39141a"/>
+    <path d="M12 70 4 74M14 74 8 82M52 68 63 62M54 71 67 70" fill="none" stroke-width="1.5"/>
+    <path d="m30 71 3-2 3 2-3 3Z" fill="#ff7153"/>
+    <g transform="rotate(-6 34 62)">
+      <use href="#lens" x="20" y="61"/><use href="#lens" x="46" y="61"/>
+    </g>
+    <path d="M103 59Q118 58 133 41Q137 58 115 64Q127 67 127 86Q105 79 103 59Z" fill="url(#scarf)"/>
+    <path d="M14 74C27 82 79 73 105 56L106 72Q80 96 37 89Q22 87 14 74Z" fill="url(#scarf)"/>
+    <path d="M20 77Q50 85 101 64" fill="none" stroke="#ff5626" stroke-width="2"/>
+    <ellipse cx="106" cy="62" rx="5" ry="8" fill="#ce0c14"/>
+  </g>
+</svg>
