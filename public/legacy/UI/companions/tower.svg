@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 134" aria-label="试炼之塔">
+  <defs>
+    <linearGradient id="base" x2="0" y2="1"><stop stop-color="#ffdf8c"/><stop offset="1" stop-color="#ef8245"/></linearGradient>
+    <linearGradient id="tile" x2=".18" y2="1"><stop stop-color="#91e9ef"/><stop offset=".52" stop-color="#5295d9"/><stop offset="1" stop-color="#4c469d"/></linearGradient>
+    <radialGradient id="sky"><stop stop-color="#ffeead"/><stop offset="1" stop-color="#ffa44a"/></radialGradient>
+  </defs>
+  <g stroke="#643219" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+    <rect x="7" y="19" width="126" height="104" rx="18" fill="#b76829"/>
+    <rect x="11" y="22" width="117" height="94" rx="14" fill="url(#sky)" stroke="#ffe395"/>
+    <path d="M22 39l4 6 7 3-7 3-4 7-3-7-7-3 7-3Z M111 27l4 8 7 2-7 3-4 8-3-8-8-3 8-2Z" fill="#fff8d7" stroke="none"/>
+    <path d="M50 68L53 35H90L92 68" fill="url(#base)"/>
+    <path d="M70 7V22M70 3L93 8L70 15Z" fill="#fe5244"/>
+    <path d="M34 40L70 13L106 40Q70 49 34 40Z" fill="url(#tile)"/>
+    <path d="M60 54V49M70 53V49M80 54V49" stroke-width="4"/>
+    <path d="M38 103L41 67H99L102 103" fill="url(#base)"/>
+    <path d="M30 65L49 54Q70 59 91 54L110 65Q103 81 89 71Q79 80 70 72Q60 80 51 71Q35 80 30 65Z" fill="url(#tile)"/>
+    <path d="M59 102V88C59 75 81 75 81 88V102" fill="#804426"/>
+    <path d="M45 88L50 88M90 88H95M69 99V83" stroke="#d79449" stroke-width="2"/>
+    <rect x="21" y="98" width="98" height="31" rx="12" fill="#fff2bd"/>
+  </g>
+</svg>

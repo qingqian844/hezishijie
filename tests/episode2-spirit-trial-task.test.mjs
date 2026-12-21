@@ -299,3 +299,53 @@ test('首领战预留仓位；过期、认输或落败不扣次数，不生成�
   assert.equal(read().boss.claimed,false);assert.equal(read().eggs.length,R.maxOwned-2);
   x.rest(a,row.instanceId);buy();reject(start,'SPIRIT_CAPACITY');assert.equal(read().boss.claimed,false);
 });
+
+test('小屋试炼之塔：真实七层战，越层、旧开场、重复结算不掉宝，跨重启保留记录',t=>{
+  const {x,a,row,read}=nurseryBoss(t);
+  const req={action:'startFight',instanceId:row.instanceId,mode:'tower',week:read().tower.start};
+  const start=floor=>x.action(a,{...req,floor}).fight;
+  assert.equal(req.week,Date.parse('2026-12-14T00:00:00+08:00'));reject(()=>start(2),'SPIRIT_TOWER_CHANGED');
+  reject(()=>x.action(a,{...req,floor:1,xp:9}),'SPIRIT_FIELDS');
+  reject(()=>x.action(a,{...req,floor:1,mode:'trial'}),'SPIRIT_FIELDS');
+  let xp=0;
+  for(let i=1;i<=7;i++){
+    x.rest(a,row.instanceId);
+    const coins=x.profile(a).coins,startXp=read().owned[0].xp;
+    const f=start(i);
+    assert.equal(f.tower.floor,i);assert.equal(f.trialOrigin,undefined);
+    assert.equal(f.boss,undefined);assert.equal(f.enemy.id,read().tower.floors[i-1].id);
+    if(i===1){
+      x.live(a,{owner:'someone'});const baseline=x.snapshot();
+      reject(()=>x.turn(a,f),'BOSS_LOCATION');assert.equal(x.snapshot(),baseline);x.live(a,{});
+    }
+    if(i===3){x.turn(a,f);x.reopen();}
+    const result=x.finish(a,read().fight),won=result.spirits.fight;
+    assert.equal(won.status,'won');assert.equal(won.reward.floor,i);assert.equal(won.reward.top,i===7);
+    assert.equal(won.reward.xp,9+i*3);assert.equal(result.profile.coins,coins);
+    xp+=won.reward.xp;assert.equal(result.spirits.owned[0].xp,startXp+won.reward.xp);
+    const after=x.snapshot();reject(()=>x.turn(a,won),'FIGHT_FINISHED');assert.equal(x.snapshot(),after);
+    if(i<7)reject(()=>start(i),'SPIRIT_TOWER_CHANGED');
+    x.reopen();assert.equal(read().tower.cleared,i);assert.equal(read().tower.record,i);
+  }
+  const end=read();assert.equal(end.owned[0].xp,xp);assert.equal(xp,147);
+  assert.equal(end.medicines.find(m=>m.id==='vitality').count,2);
+  assert.equal(end.event.remaining,20);assert.equal(end.boss.claimed,false);assert.equal(end.eggs.length,0);
+  assert.equal(x.count('spirit_trial_starts'),0);assert.equal(x.active(a).step,2);
+  reject(()=>start(8),'SPIRIT_TOWER_DONE');
+  x.advance(10*3600000);assert.equal(read().tower.cleared,0);assert.equal(read().tower.record,7);
+  reject(()=>start(1),'SPIRIT_TOWER_CHANGED');
+  req.week=read().tower.start;assert.equal(start(1).tower.floor,1);
+});
+test('试炼之塔：周日晚开场跨周结算只入旧周，离开、失败和过期不跳层',t=>{
+  const {x,a,row,read}=nurseryBoss(t,24,-1);
+  const start=()=>x.action(a,{action:'startFight',instanceId:row.instanceId,mode:'tower',floor:1,week:read().tower.start}).fight;
+  const f=start();x.advance(2);x.reopen();
+  const win=x.finish(a,read().fight);assert.equal(win.spirits.tower.record,1);
+  assert.equal(win.spirits.tower.cleared,0);assert.notEqual(win.spirits.tower.start,f.tower.start);
+  x.rest(a,row.instanceId);const again=start();x.action(a,{action:'abandonFight',fightId:again.fightId});
+  assert.equal(read().tower.cleared,0);start();x.advance(R.fightExpiryMs);assert.equal(read().fight.status,'abandoned');
+  const user=x.profile(a);user.inventory.spirits[0].hp=1;
+  x.run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(user),a);
+  assert.equal(x.finish(a,start()).spirits.fight.status,'lost');assert.equal(read().tower.cleared,0);
+  assert.equal(read().owned[0].xp,12);assert.equal(read().tower.record,1);
+});

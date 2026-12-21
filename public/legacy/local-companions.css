@@ -713,3 +713,43 @@
 .album-expanded .album-slot{font-size:13px;padding:1px;white-space:nowrap}
 .album-expanded .album-art,.album-expanded .album-secret{width:56px;height:55px;line-height:55px;font-size:34px}
 .album-expanded .album-ribbon{font-size:11px;top:0;right:0;line-height:14px}
+
+.spirit-room-tools .spirit-room-tower{left:105px;top:62px;width:125px;height:125px;filter:drop-shadow(0 3px 1px #723a2270)}
+.spirit-room-tower:hover{transform:scale(1.04)}
+.spirit-room-tower img{width:100%;height:100%;pointer-events:none}
+.spirit-room-tower span{position:absolute;bottom:14px;left:0;right:0;color:#682c10;font:700 17px/23px "Microsoft YaHei",sans-serif}
+.companion-tower .companion-panel{width:890px;height:530px;isolation:isolate;background:radial-gradient(ellipse at 35% 10%,#fffcdb,transparent 45%),linear-gradient(#fff3bc,#edb966);border:6px solid #854421;border-radius:32px;box-shadow:inset 0 0 0 4px #fff4bc,inset 0 -13px 0 #ae5f2c,0 8px 0 #55291480;color:#703410}
+.companion-tower .companion-close{top:12px;right:17px;z-index:3;background:url('UI/public/close.svg') center/contain no-repeat}
+.companion-tower .companion-close:hover{background-image:url('UI/public/close_hover.svg')}
+.spire-title{margin:0;position:absolute;left:277px;right:277px;top:-19px;text-align:center;color:#fff6b5;font:bold 28px/57px 'Microsoft YaHei',sans-serif;background:linear-gradient(#f47b32,#af3212);border:4px solid #783811;border-radius:15px 15px 28px 28px;text-shadow:1px 2px #833610;box-shadow:inset 0 3px #ffb15e,0 4px #b37d38}
+.spire-notice,.spire-rule{position:absolute;left:0;right:0;bottom:16px;margin:0;text-align:center;font-weight:bold;font-size:15px}
+.spire-notice{bottom:235px;font-size:21px}
+.spire-chart,.spire-target,.spire-team{position:absolute;top:73px;bottom:58px;border:3px solid #c88639;border-radius:20px;background:#fff3cc;box-shadow:0 3px #ba7434,inset 1px 2px 6px #ad59253b;text-align:center}
+.spire-chart{left:26px;width:254px;padding:10px;background:linear-gradient(#845892,#584984);color:#ffebae;border-color:#674465}
+.spire-chart>b{font-size:16px;line-height:27px}
+.spire-step{display:flex;align-items:center;gap:4px;background:#57376d;margin:5px 0;height:42px;padding:2px 8px;border-radius:13px;color:#fff8da;font-size:15px}
+.spire-step img{width:36px;height:36px}
+.spire-step small{margin-left:auto;font-size:13px}
+.spire-step[data-stage=future] img{filter:grayscale(.8);opacity:.72}
+.spire-step[data-stage=current]{color:#6d2a0e;background:linear-gradient(#ffec6f,#ffad32);font-weight:bold;box-shadow:0 2px 3px #402044,0 0 0 2px #fff2c0}
+.spire-step[data-stage=passed]{background:#167865;color:#fffde8}
+.spire-target{left:296px;width:288px;background:linear-gradient(#ffe7a7,#fff7d6)}
+.spire-team{left:599px;right:25px;padding:0 9px}
+.spire-target h3,.spire-team h3{font-size:20px;line-height:35px;margin:8px 0;color:#7e350b}
+.spire-target .spire-foe{width:145px;height:135px;margin:6px auto 8px;filter:drop-shadow(1px 4px 0 #b6793138)}
+.spire-target p{margin:4px 0;font-weight:bold;font-size:16px;line-height:22px}
+.spire-mine{margin:8px 8px 0;padding:6px 0;background:#834d26;color:#fffbdf;border-radius:20px;font-size:15px}
+.spire-grid{display:grid;grid-template-columns:repeat(3,70px);grid-auto-rows:78px;gap:9px;min-height:252px}
+.spire-grid .spire-pet{position:relative;border-radius:13px;background:#ab6433;box-shadow:inset 0 3px 7px #713019}
+.spire-pet[aria-pressed=true]{background:#f6a623;outline:3px solid #f0780d}
+.spire-pet .spire-pic{display:block;position:relative;inset:auto;width:54px;height:53px;margin:auto}
+.spire-pet small{display:block;line-height:19px;color:white;font-size:14px;font-weight:bold;text-shadow:1px 1px #64381e}
+.spire-pages{margin-top:16px;display:flex;align-items:center;justify-content:space-around}
+.companion-panel .spire-page,.companion-panel .spire-reload,.companion-panel .spire-go,.companion-panel .spire-rest{border:2px solid #93501f;border-radius:17px;background:linear-gradient(#fff3c0,#eab659);color:#7e3515;font-size:16px;font-weight:bold;box-shadow:0 2px #84441b}
+.spire-pages .spire-page{position:relative;width:48px;height:32px;font-size:25px;line-height:24px}
+.companion-panel .spire-reload{top:16px;left:45px;width:110px;height:36px}
+.companion-panel .spire-go,.companion-panel .spire-rest{top:394px;height:46px}
+.companion-panel .spire-go{left:307px;width:145px;font-size:18px;color:white;background:linear-gradient(#48c7ec,#1a79bf);text-shadow:1px 1px #0b5181;border-color:#235880}
+.companion-panel .spire-go:not(:has(+ .spire-rest)){left:365px}
+.companion-panel .spire-rest{left:460px;width:113px}
+.companion-tower .companion-panel button:disabled{opacity:.66;filter:saturate(.35)}

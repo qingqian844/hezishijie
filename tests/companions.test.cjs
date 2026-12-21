@@ -738,3 +738,28 @@ test('老精灵不混进四选一和商店，能在图鉴与仓库找到并显�
     assert.equal(e.api.formArt({id:'__proto__'}),'');assert.equal(e.api.isFighter('yk'),false);
   }finally{e.api.close();e.db.close();}
 });
+
+test('从小屋进入试炼之塔：选将、挑战、读回、首胜、取消恢复、扣费恢复和再次进塔',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1,visitOwner:'1000001'});
+  try{
+    await e.born('numbMonkey');e.context.BoxScenes={current:'spiritRoom'};
+    await e.api.openTower();
+    assert.equal(e.get('.spire-go').disabled,true);assert.equal(e.get('.spire-chart').children.length,8);
+    e.label('选择闯塔精灵 火精灵 LV1').click();
+    assert.match(e.get('.spire-target').textContent,/种子娃娃.*火系技能克制/);
+    const old=e.label('挑战第 1 层');old.click();await settle();
+    assert.equal(e.api.state.fight.mode,'tower');assert.equal(e.api.state.fight.tower.advantage,true);
+    e.api.close();await e.api.openTower();e.label('继续已有战斗').click();await settle();
+    assert.match(e.get('.fight-double').textContent,/第 1 层/);
+    for(let i=0;i<9&&e.api.state.fight.status==='active';i++){e.label('使用火焰冲击').click();await settle();}
+    assert.equal(e.api.state.fight.status,'won');e.label('返回试炼之塔').click();await settle();
+    assert.equal(e.api.state.tower.cleared,1);assert.equal(e.label('挑战第 2 层').disabled,false);
+    const coins=e.saved.coins,requests=e.requests.length;
+    old.click();e.get('.spire-rest').click();e.label('再想想').click();await settle();
+    assert.equal(e.requests.length,requests);
+    e.get('.spire-rest').click();e.label('确定').click();await settle();
+    assert.equal(e.saved.coins,coins-5);assert.equal(e.get('.spire-rest').disabled,true);
+    e.api.close();await e.api.openTower();assert.equal(e.api.state.tower.cleared,1);
+    e.listeners['box:scenechanged']();assert.equal(e.api.visible,false);
+  }finally{e.api.close();e.db.close();}
+});
