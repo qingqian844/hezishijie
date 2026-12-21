@@ -23,6 +23,13 @@
   try{if(host&&host!==window)owner=host.BoxAPI?.getProfile?.();}catch{/* 独立阅读不需要游戏接口 */}
   const target=owner?{account:String(owner.account),server:owner.server,scene:host.BoxScenes?.current}:null;
   // 2011 年的活动独立重温，不把来信塞进 2010 年的国庆刊。
+  const sports=document.getElementById('newsSports');
+  if(sports&&target){
+    sports.hidden=false;
+    sports.addEventListener('click',()=>{
+      if(reader.hidden&&!sports.hidden)host.postMessage({type:'box-world:news-sports',target},location.origin);
+    });
+  }
   const flag=document.getElementById('newsFlag');
   if(flag&&target){
     flag.hidden=false;

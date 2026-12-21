@@ -335,7 +335,7 @@ function traceHotspots(){
     BoxOath:'oath_0',BoxFarm:'farmData'
   }))w[module]={handleHotspot:id=>ids.split(' ').includes(id)&&end(module)(id)};
   // 报柜、画室与报内跳转用相同的入口，执行原声明，不在夹具另存版本号。
-  const desk=js.match(/^  function drawingDesk\([^)]*\)\{[\s\S]*?^  \}/m);
+  const desk=js.match(/^  const drawingUrl='[^']+';\r?\n  function drawingDesk\([^)]*\)\{[\s\S]*?^  \}/m);
   const news=js.match(/^  const newsUrl='[^']+';$/m);
   const sail=js.match(/^  const sagaPage=.*strawPage='[^']+';$/m);
   assert.ok(desk&&news&&sail,'画室、旧报和码头入口');
@@ -393,6 +393,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           if(op.id==='newspaper')assert.match(value,/^local-news\.html\?v=video-\d+$/);
           if(op.id==='phantomKiosk')assert.match(value,/^canvas\/phantom\/index\.html\?v=video-\d+$/);
           if(op.id==='gratitudeWall')assert.match(value,/^canvas\/gratitude\/index\.html\?v=video-\d+$/);
+          if(op.id==='sportsStand')assert.match(value,/^canvas\/sports\/index\.html\?v=video-\d+$/);
           if(op.id==='doodleShow')assert.match(value,/^canvas\/paint\/index\.html\?v=video-\d+#gallery$/);
           if(type==='npc')actors.add(value);
           if(type==='modal')assert.ok(['小游戏','你找到了一个彩蛋'].includes(value),name+' → '+value);

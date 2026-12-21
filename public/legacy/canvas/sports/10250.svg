@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="148" height="132" viewBox="0 0 148 132" stroke-linejoin="round" stroke-linecap="round">
+ <title>奶泡队 · 黄色队旗</title>
+ <defs><linearGradient id="silk" x2=".25" y2="1"><stop stop-color="#fffde1"/><stop offset=".42" stop-color="#ffcf13"/><stop offset="1" stop-color="#f38d1b"/></linearGradient></defs>
+ <g stroke="#68391c" stroke-width="4">
+  <ellipse cx="66" cy="121" rx="43" ry="6" fill="#3c260e" opacity=".18" stroke="none"/>
+  <path d="M20 12V119" stroke-width="10"/><path d="M20 12V119" stroke="#ffda78" stroke-width="4"/>
+  <path d="M24 18Q50 2 82 13T139 12L122 47 138 79Q118 90 80 79T24 85Z" fill="url(#silk)"/>
+  <path d="M30 25Q52 11 82 22T128 24M29 73Q48 61 80 70T124 75" stroke-width="3" fill="none" stroke="#fffbdb"/>
+  <g transform="translate(71 44) rotate(-8) scale(1.45)"><path d="M0 -14 4 -5 14 -4 6 3 9 13 0 8 -9 13 -6 3 -14 -4 -4 -5Z" fill="#fffbe5" stroke-width="2"/></g>
+  <circle cx="20" cy="12" r="8" fill="#ffffa8"/>
+ </g>
+</svg>

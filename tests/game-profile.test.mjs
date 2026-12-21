@@ -1444,3 +1444,24 @@ test('湿地手册 · 采集往返必须使用现有门，不允许从手册冒�
   }
   const old=sagaRoute(source+'-old','7','pond');old.send('agua');assert.equal(old.scope.frame(),old.frame);
 });
+
+test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽不换装',async()=>{
+  const screen='canvas/sports/index.html?v=video-308';
+  const {e,frame,scope}=sagaRoute(archiveSrc,'book','sports');
+  const target={account:e.serverProfile.account,server:3,scene:'book'};
+  const emit=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+    origin:e.ctx.location.origin,source:frame.contentWindow,data:{type:'box-world:news-sports',target,...patch},...overrides}));
+  emit({issue:'46'});emit({target:{...target,server:2}});emit({},{source:{}});
+  assert.equal(e.requests.length,0);assert.equal(scope.frame(),frame);
+  emit();assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
+  e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();
+  assert.equal(scope.frame()?.src,screen);
+  const view=sagaRoute(screen,'4','sports');let count=0;
+  let opened=0;view.e.node('#backpack').click=()=>opened++;
+  view.e.ctx.BoxInventory={locateHat(ids){count++;assert.deepEqual(Array.from(ids),['10250']);}};
+  const p=view.e.ctx.BoxAPI.getProfile();view.e.ctx.BoxAPI.getProfile=()=>({...p,inventory:{caps:[['10250','奶泡队队帽']]}});
+  view.send('10247');view.send('constructor');view.send('10250',{scene:'7'});view.send('10250',{},{source:{}});
+  assert.equal(view.scope.frame(),view.frame);
+  view.send('10250');await flush();assert.equal(count,1);assert.equal(opened,1);assert.equal(view.scope.frame(),null);
+  assert.equal(view.e.requests.length,0);
+});

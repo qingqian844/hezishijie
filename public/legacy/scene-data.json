@@ -57,6 +57,11 @@
         "id": "summerBoard",
         "type": 0,
         "label": "残缺的木板"
+      },
+      {
+        "id": "sportsStand",
+        "type": 0,
+        "label": "奥运争霸赛"
       }
     ],
     "doors": [
@@ -902,6 +907,11 @@
         "id": "ghostEast",
         "type": 0,
         "label": "幽灵派对"
+      },
+      {
+        "id": "sportsStand",
+        "type": 0,
+        "label": "奥运争霸赛"
       }
     ],
     "doors": [

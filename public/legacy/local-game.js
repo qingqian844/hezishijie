@@ -836,6 +836,17 @@
           window.BoxInventory?.locateHat?.([v]);
       });
     }
+    if(rule==='sports'){
+      if(!journeyActor(target,true)||$('#game2 iframe')?.getAttribute('src')!==sportsUrl)return;
+      if(!['10247','10248','10249','10250'].includes(v)||
+        !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
+      const here=npcSyncIdentity(),identity=npcIdentityEpoch;
+      closeFrame();stop();handbookAction('inventory');
+      return Promise.resolve().then(()=>{
+        if(!npcPageHidden&&identity===npcIdentityEpoch&&npcSameContext(here,npcSyncIdentity()))
+          window.BoxInventory?.locateHat?.([v]);
+      });
+    }
     if(rule==='red-flag'){
       if(!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==flagUrl)return;
       if(v==='wall'){closeFrame();return openMedals();}
@@ -1655,7 +1666,7 @@
   function drawingDesk(mode,label){
     return openYinweiFrame(drawingUrl+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }
-  const newsUrl='local-news.html?v=video-238';
+  const newsUrl='local-news.html?v=video-308';
   const newsQuizIssues=new Set('27 28 29 30 31 32 33 34 35 36 37 20100403 20100422 40 41 42 43 20100901 45 46'.split(' '));
   const newsPrompts={moon:'45',holiday:'46',dream:'46',school:'20100901'};
   function openNewsArchive(){
@@ -1667,16 +1678,17 @@
   // Only the live, outer directory may invite a player to a named activity.
   // The digitised paper inside it stays offline. Never carry user-written text.
   window.addEventListener('message',e=>{
-    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing','box-world:news-moon','box-world:news-auction','box-world:news-lightyear','box-world:news-gratitude','box-world:news-flag'].includes(e.data?.type))return;
+    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing','box-world:news-moon','box-world:news-auction','box-world:news-lightyear','box-world:news-gratitude','box-world:news-flag','box-world:news-sports'].includes(e.data?.type))return;
     const {topic,issue,target}=e.data,actor=npcSyncIdentity(),quiz=e.data.type==='box-world:news-quiz',letter=e.data.type==='box-world:news-letter';
     const drawing=e.data.type==='box-world:news-drawing',moon=e.data.type==='box-world:news-moon';
     const bidding=e.data.type==='box-world:news-auction',starlight=e.data.type==='box-world:news-lightyear';
     const thanks=e.data.type==='box-world:news-gratitude',flag=e.data.type==='box-world:news-flag';
+    const sports=e.data.type==='box-world:news-sports';
     if(thanks&&!['28','29'].includes(issue))return;
     if(starlight&&issue!=='46')return;
     if((moon||bidding)&&issue!=='45')return;
     if(drawing&&(!['28','46'].includes(issue)||topic!==undefined))return;
-    if(flag){
+    if(flag||sports){
       if(issue!==undefined||topic!==undefined)return;
     }else if(quiz||letter||drawing||moon||bidding||starlight||thanks){
       if(!newsQuizIssues.has(issue)||topic!==undefined)return;
@@ -1686,9 +1698,9 @@
     const outside=$('#news iframe'),inside=$('#game2 iframe');
     const frame=e.source===inside?.contentWindow?inside:e.source===outside?.contentWindow&&visible($('#news'))&&!inside?outside:null;
     if(!frame||frame.getAttribute('src')!==newsUrl)return;
-    if(flag){
+    if(flag||sports){
       if(frame===inside)closeFrame();else hide('news');
-      return openFlag();
+      return sports?openSports():openFlag();
     }
     if(letter)return openFeedback(issue,frame===inside?$('#game2'):$('#news'));
     if(moon){
@@ -2247,6 +2259,10 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
+  const sportsUrl='canvas/sports/index.html?v=video-308';
+  function openSports(){
+    stop();return openYinweiFrame(sportsUrl,'盒子奥运争霸赛',scene);
+  }
   function openPlank(entry='book'){
     if(!['book','board','bird','panda'].includes(entry))return;
     stop();return openYinweiFrame('canvas/casebook/index.html?v=video-303#plank-'+entry,'残缺的木板',scene);
@@ -2282,6 +2298,7 @@
     if(id==='frogPond'&&scene==='7')return openFrog('pond');
     if(id==='frogBriar'&&scene==='tribe')return openFrog('thorn');
     if(id==='frogTwine'&&scene==='blackHole')return openFrog('rope');
+    if(id==='sportsStand'&&(scene==='1'||scene==='4'))return openSports();
     if(id==='summerBoard'&&scene==='1')return openPlank('board');
     if(id==='summerSpinach'&&scene==='coffee')return openSummer('spinach');
     if(id==='summerRings'&&scene==='spaceStation')return openSummer('rings');

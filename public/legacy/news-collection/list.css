@@ -55,3 +55,8 @@ body{margin:0;background:#f7eacc;color:#654421;font:15px/1.55 "Microsoft YaHei",
   background:linear-gradient(#fff5c4,#ffd18a);color:#9a2212;font:inherit;font-weight:700;padding:3px 12px;
   cursor:pointer;box-shadow:0 2px #a65428}
 #newsFlag:hover,#newsFlag:focus-visible{background:#fffbe9;outline:2px solid #16737a;outline-offset:2px}
+
+#newsSports{float:right;margin:-3px 0 2px 8px;border:2px solid #006075;border-radius:8px;
+  background:linear-gradient(#edfdff,#96e5ef);color:#064f60;font:inherit;font-weight:700;padding:3px 12px;
+  cursor:pointer;box-shadow:0 2px #003f54}
+#newsSports:hover,#newsSports:focus-visible{background:white;outline:2px solid #037384;outline-offset:2px}

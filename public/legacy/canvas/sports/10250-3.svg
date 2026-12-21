@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+ <title>奶泡队队帽 · 左后</title>
+ <defs><linearGradient id="silk" x2=".25" y2="1"><stop stop-color="#fffde1"/><stop offset=".42" stop-color="#ffcf13"/><stop offset="1" stop-color="#f38d1b"/></linearGradient></defs>
+ <g stroke="#68391c" stroke-width="3.5">
+  <ellipse cx="62" cy="12" rx="9" ry="6" fill="#ffcf13"/>
+  <path d="M8 64Q17 57 52 62L50 72Q0 82 8 64Z" fill="url(#silk)" stroke="#68391c" stroke-width="3.5"/>
+  <path d="M14 69Q9 16 61 14Q111 13 111 69C95 84 30 84 14 69Z" fill="url(#silk)"/>
+  <path d="M61 15Q33 19 32 63M61 15Q65 19 62 65" fill="none" opacity=".6" stroke-width="2.2"/>
+  <path d="M20 43Q26 26 44 23" fill="none" stroke="#fff" opacity=".75" stroke-width="4"/>
+  <path d="M14 61Q63 76 111 60L109 72Q66 88 15 73Z" fill="#f38d1b"/>
+  <path d="M18 66Q60 79 108 65" stroke="#fffbd1" stroke-width="4.8" fill="none"/>
+
+  <g transform="translate(80 60) scale(0.8 1)">
+    <path d="M-17 17C-21 -21 22 -20 17 17Z" fill="#68391c"/>
+    <rect x="-19" y="5" width="38" height="8" rx="4" fill="#ffde84" stroke-width="2"/>
+    <path d="M-12 9h3m5 0h3m5 0h3m5 0h3" stroke-width="2.8"/>
+   </g>
+  <g transform="translate(34 40)"><circle cx="-6" cy="-1" r="2" fill="#fffde1" stroke-width="2"/><circle cx="5" cy="2" r="2" fill="#fffde1" stroke-width="2"/></g>
+ </g>
+</svg>

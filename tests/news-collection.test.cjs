@@ -191,6 +191,10 @@ test('五个旧刊头日期直达对应原报，三个征文报期专属按钮�
   links[0].click({preventDefault(){}});flag.click();assert.equal(sent.length,9);
   element('historyReaderClose').click();flag.click();assert.equal(sent.length,10);
   assert.deepEqual({...sent.at(-1).data,target:{...sent.at(-1).data.target}},{type:'box-world:news-flag',target:owner});
+  const sports=element('newsSports');assert.equal(sports.hidden,false);
+  links[0].click({preventDefault(){}});sports.click();assert.equal(sent.length,10);
+  element('historyReaderClose').click();sports.click();assert.equal(sent.length,11);
+  assert.deepEqual({...sent.at(-1).data,target:{...sent.at(-1).data.target}},{type:'box-world:news-sports',target:owner});
 });
 
 test('画石头、填色仅在第 28 和 46 期提供，不把笔迹交给报纸',async()=>{

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+ <title>米诺队队帽 · 正面</title>
+ <defs><linearGradient id="silk" x2=".25" y2="1"><stop stop-color="#ffd290"/><stop offset=".42" stop-color="#ff553d"/><stop offset="1" stop-color="#b61c38"/></linearGradient></defs>
+ <g stroke="#64253d" stroke-width="3.5">
+  <ellipse cx="62" cy="12" rx="9" ry="6" fill="#ff553d"/>
+
+  <path d="M14 69Q9 16 61 14Q111 13 111 69C95 84 30 84 14 69Z" fill="url(#silk)"/>
+  <path d="M61 15Q54 19 53 63M61 15Q86 19 83 65" fill="none" opacity=".6" stroke-width="2.2"/>
+  <path d="M20 43Q26 26 44 23" fill="none" stroke="#fff" opacity=".75" stroke-width="4"/>
+  <path d="M14 61Q63 76 111 60L109 72Q66 88 15 73Z" fill="#b61c38"/>
+  <path d="M18 66Q60 79 108 65" stroke="#fffbd1" stroke-width="4.8" fill="none"/>
+  <path d="M13 65Q62 55 111 65Q119 87 62 89Q5 87 13 65Z" fill="url(#silk)" stroke="#64253d" stroke-width="3.5"/>
+  <g transform="translate(62 46) scale(1 1)">
+    <circle r="20" fill="#fff9dc"/><path fill="#ff553d" d="M3 -14 -12 2H-1L-6 14 12 -3H2L8 -14Z" stroke-width="2.6"/>
+   </g>
+
+ </g>
+</svg>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="117" viewBox="0 0 124 117" stroke-linejoin="round" stroke-linecap="round">
+ <title>奥运争霸赛 · 四色报名旗</title>
+ <defs><linearGradient id="silk" x2=".25" y2="1"><stop stop-color="#ffff96"/><stop offset=".42" stop-color="#ffac15"/><stop offset="1" stop-color="#b36414"/></linearGradient></defs>
+ <g stroke="#602f14" stroke-width="3.6">
+  <ellipse cx="63" cy="106" rx="56" ry="7" fill="#211923" opacity=".28" stroke="none"/>
+  <path d="M15 104 25 84H101L111 104Z" fill="#ae642c"/><rect x="20" y="84" width="86" height="12" fill="url(#silk)" rx="4"/>
+  <g transform="translate(24 89) rotate(-11)">
+   <path d="M0 0V-58" stroke-width="6" stroke="#66300d"/>
+   <path d="M0 0V-58" stroke-width="2.8" stroke="#ffe182"/>
+   <g transform="translate(0 -56)"><path d="M0 0 23 12 0 25Z" stroke-width="2.5" fill="#1c97f1"/><circle r="4" fill="#fff76b" stroke-width="2"/></g>
+  </g>
+  <g transform="translate(48 89) rotate(-5)">
+   <path d="M0 0V-78" stroke-width="6" stroke="#66300d"/>
+   <path d="M0 0V-78" stroke-width="2.8" stroke="#ffe182"/>
+   <g transform="translate(0 -75)"><path d="M0 0 23 12 0 25Z" stroke-width="2.5" fill="#76ca2b"/><circle r="4" fill="#fff76b" stroke-width="2"/></g>
+  </g>
+  <g transform="translate(78 89) rotate(4)">
+   <path d="M0 0V-78" stroke-width="6" stroke="#66300d"/>
+   <path d="M0 0V-78" stroke-width="2.8" stroke="#ffe182"/>
+   <g transform="translate(0 -75)"><path d="M0 0 23 12 0 25Z" stroke-width="2.5" fill="#ff553d"/><circle r="4" fill="#fff76b" stroke-width="2"/></g>
+  </g>
+  <g transform="translate(97 89) rotate(12)">
+   <path d="M0 0V-58" stroke-width="6" stroke="#66300d"/>
+   <path d="M0 0V-58" stroke-width="2.8" stroke="#ffe182"/>
+   <g transform="translate(0 -56)"><path d="M0 0 23 12 0 25Z" stroke-width="2.5" fill="#ffcf13"/><circle r="4" fill="#fff76b" stroke-width="2"/></g>
+  </g>
+  <path d="M38 51Q14 43 30 64L51 70M88 51Q112 43 96 64L75 70" fill="url(#silk)"/>
+  <path d="M36 44H90Q87 70 70 74V80H77V86H49V80H56V74Q38 68 36 44Z" fill="url(#silk)"/>
+  <path d="M0 -14 4 -5 14 -4 6 3 9 13 0 8 -9 13 -6 3 -14 -4 -4 -5Z" transform="translate(63 58) scale(.77)" fill="#fffdea" stroke-width="2"/>
+ </g>
+</svg>

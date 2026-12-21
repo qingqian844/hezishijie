@@ -253,6 +253,8 @@
   }
   // 本地活动帽均以 124 × 96 的 (62,76) 压住盒盖，转向跟随原版盒盖接触点。
   const eventHats={
+    '10247':{prefix:'canvas/sports/10247-',width:55},'10248':{prefix:'canvas/sports/10248-',width:55},
+    '10249':{prefix:'canvas/sports/10249-',width:55},'10250':{prefix:'canvas/sports/10250-',width:55},
     '10255':{prefix:'UI/leitai/10255-',width:54},'10256':{prefix:'UI/leitai/10256-',width:54},
     '10257':{prefix:'UI/leitai/10257-',width:54},
     '10260':{prefix:'UI/garage/heroes/10260-',width:56},'10261':{prefix:'UI/garage/heroes/10261-',width:56},
