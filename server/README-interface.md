@@ -77,7 +77,7 @@ const handler = createApi({
 | `GET /api/spirits`、`POST /api/spirits/action` | `spirits.medicines` 只读库存；`useMedicine(instanceId,medicineId,expectedRevision)` 或单人 `fightTurn(fightId,expectedTurn,move:"medicine",medicineId)` | 背包按本人资料版本、战斗按回合防重。只接受药品 id，不接受客户端效果、数量或战斗结果。 |
 | `POST /api/spirits/action` | `prefer(instanceId,preferred:boolean,expectedRevision)` | 仅本人未被占用的随身精灵。返回 `spirits.preferred`（实例号或 null），与跟随独立。禁止取消别只精灵的首选，寄养或放生时自动清除。 |
 | `POST /api/spirits/action` | `changeSkill(instanceId,skillId,expectedRevision)`，`skillId` 为 `element` 或 `quick` | 本人随身且空闲才可切换，每次变更 500 盒币；重复装备、旧版本及余额不足不扣款。本人 `spirits.quickSpirits` 列出使用轻招的实例。单人开战时按 `catalog.soloBooks` 锁定招式，回合仍发送 `move:"element"`，不传费用、威力或结果。 |
-| `PATCH /api/backpack/title` | `{groupId, equipped:boolean}`，只接受当前结义关系编号 | `{profile}`。服务器核对本人有效成员身份、授予记录和称号；只改自己的佩戴状态。同场玩家与名片仅见佩戴中的文字。 |
+| `PATCH /api/backpack/title` | `{groupId, equipped:boolean}`（结义）或 `{id:"athlete",equipped:boolean}`（冠军）。二者互斥 | `{profile}`。服务器核对本人有效结义成员及授予记录，或本人的冠军礼收据；只改自己的佩戴状态。同场玩家与名片仅见佩戴中的文字。 |
 | `GET /api/station/interactions` | 无；登录后读取 | `{profile,station,serverTime}`。角色位于 7 时返回湿地规则与四项漂流瓶动作，其他地点沿用车站规则。按服务端档案计算距离、冷却、可用性，不发材料。 |
 | `POST /api/station/interactions` | `{version,targetId,action,requestId}`，版本和目标取自上面的响应，编号为 UUID | 需在对应地点由服务器确认走到 64 像素内。湿地 `local-wetland-bottle-v1`：`wetland-pray/study/ask/bless`（每个目标均带 wetland- 前缀，action 不带）。回传物品回执、重放标记与更新后的状态；两处共用编号空间和 UTC 每日 20 次上限，湿地不调用 1018 任务钩子。 |
 | `POST /api/station` | `{server:1..120}` | `{profile}` |
@@ -344,6 +344,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/sports` 的 `sports.prizes` 只列本人的本周和上周资格、转盘格和单场领奖状态，附权重（总和 100）。本周、上周以 `week` 起点毫秒值区分，不能只按“上周”字样领。
 - `POST /api/sports/action`：`{action:'claim',ticket,week,kind,requestId}`。本地规则：有比赛成绩的周在中央车站免费转一次（wheel，1 至 100 盒晶）；三场各自结算后，个人名次 1–10 / 11–100 / 101–500 分别领 3 / 2 / 1 盒晶（craft、race、mirror）。转盘不收费，不要求兑换、消费或购买次数，单场名次奖可以在其他场景领。
+- `kind:"champion"`：上周总榜冠军（含并列）在结算前已入队的所有成员可领一次，个人没有成绩亦可。以 `prizes.last.champion` 的 eligible、claimed、needsStarter 提示领取；新手先选初始蛋。与其他奖项分开，冠军礼不动盒晶。奥运健将称号、冰冰凉世界墙面（沿用本地 30 天期限）、冰胡子蛋与 10000 盒币同事务入账。赠品不算商城消费；再次获奖不改变称号佩戴状态。仓满或余额越界不会消耗资格。
 - 金额、名次和转盘格只由服务端计算。同一事务写入钱包版本与唯一收据，旧请求只返回当时的收据和当前钱包，不产生兑换单、消费积分或盒币变化。页面刷新只读，不自动领奖。收据中的 `changed` 仅指公民资料是否变化，盒晶以 `boxCrystals.revision` 为准。
 
 ### 小车挑战赛

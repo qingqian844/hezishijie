@@ -79,3 +79,15 @@ h1{letter-spacing:4px;text-shadow:1px 2px #fff,0 3px #ffc262}
 .event-award strong,.event-award button{width:124px;text-align:center}
 .event-award strong{color:#006854}
 .paydesk small{display:block;border-radius:8px;background:#ffe19a;font-size:14px;text-align:center;padding:4px 0;margin-top:3px}
+
+.champion-date,.champion{display:flex;align-items:center;justify-content:space-evenly}
+.champion-date{margin:6px 7px 12px;border-radius:22px;background:#914317;color:#fff6c3;height:39px}
+.champion-date strong{color:#fff;font-size:18px}
+.champion{gap:12px;margin:0 8px}
+.champion article{flex:1;display:grid;place-items:center;gap:4px;border:3px solid #c7872c;
+ border-radius:20px;box-shadow:0 4px #a7571f50,inset 0 0 0 3px white;background:linear-gradient(#fffffa,#ffefb2);height:206px;padding:16px 0}
+.champion .trophy{width:146px;height:106px;object-fit:contain;border-radius:9px}
+.champion i{background:linear-gradient(32deg,#ff9733,#fff278);width:90px;height:90px;text-align:center;border:5px solid #b16013;
+ border-radius:50%;box-shadow:inset 0 0 0 5px #ffe18e,0 4px #873608;font:bold 48px/80px KaiTi,serif;color:#a04f16;text-shadow:0 2px #fffdd0}
+.champion article:first-child i{background:linear-gradient(135deg,#d92e30,#850d28);color:#fff499;text-shadow:0 3px #4c0c12}
+.champion article strong{font-size:21px}.champion small{font-size:15px}

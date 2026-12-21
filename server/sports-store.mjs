@@ -28,7 +28,7 @@ function result(answers){
 }
 const fail=(code,text,status=409)=>{throw new ApiError(status,'SPORTS_'+code,text);};
 const owns=(p,id)=>p.inventory.caps.some(row=>String(row[0])===id);
-export function createSportsStore({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,reserved,credit,readWallet}){
+export function createSportsStore({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,reserved,credit,readWallet,grantChampion,starterNeeded}){
   db.exec(`CREATE TABLE IF NOT EXISTS sports_members(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     team TEXT NOT NULL CHECK(team IN ('10247','10248','10249','10250')),
@@ -37,7 +37,7 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
   CREATE INDEX IF NOT EXISTS sports_squads ON sports_members(team);`);
   const membership=db.prepare('SELECT team,joined,request_id,receipt FROM sports_members WHERE account=?');
   const season=createSeason(db,SPORTS_TEAMS,membership);
-  const cashier=createSportsPrizes({db,transaction,read:getSports,membership,credit,readWallet,isDeploymentDraining});
+  const cashier=createSportsPrizes({db,transaction,read:getSports,membership,credit,readWallet,isDeploymentDraining,grantChampion,persist});
   const counts=db.prepare('SELECT team,count(*) AS members FROM sports_members GROUP BY team');
   const enlist=db.prepare('INSERT INTO sports_members(account,team,joined,request_id,receipt) VALUES(?,?,?,?,?)');
   const makeTicket=(account,session,p,team)=>createHash('sha256').update(JSON.stringify(['sports-v1',account,
@@ -52,8 +52,10 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
     const totals=new Map(counts.all().map(r=>[r.team,r.members]));
     const teams=SPORTS_TEAMS.map(row=>({...row,count:totals.get(row.id)||0}));
     const standings=season.standings(account,now());
-    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:standings,
-      prizes:cashier.prizes(account,standings)}};
+    const prizes=cashier.prizes(account,standings);
+    const winner=prizes.last.champion;
+    winner.needsStarter=winner.eligible&&!winner.claimed&&starterNeeded(profile);
+    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:standings,prizes}};
   }
   function sportsAction(account,body,context){
     const {action,ticket,requestId,answers}=body||{};

@@ -25,7 +25,7 @@
   }
   const live=session=>!!session&&session===view&&belongs(session,profile());
   // Ignore position/chat updates. A change of grant invalidates even a pending read.
-  const signature=p=>JSON.stringify([p.oath,p.team,p.citizen?.xp,p.yardExperience,p.spirit,p.spiritInstance,root.BoxCompanions?.follower?.(p)?.evolution]);
+  const signature=p=>JSON.stringify([p.oath,p.athlete,p.team,p.citizen?.xp,p.yardExperience,p.spirit,p.spiritInstance,root.BoxCompanions?.follower?.(p)?.evolution]);
   function picture(slot,src,label,paint){
     slot.replaceChildren();slot.title=label;
     if(!src)return;
@@ -38,7 +38,7 @@
     const p=profile(),book=session.book,age=book?.age,v=book?.vehicle,c=book?.citizen;
     const waiting=session.failed?'未读取':'…';
     const text=(key,value)=>{fields[key].textContent=String(value);};
-    text('title',p.oath?.equipped===true?p.oath.title:'无');
+    text('title',p.oath?.equipped===true?p.oath.title:p.athlete?.equipped===true?'奥运健将':'无');
     fields.title.title=fields.title.textContent;
     text('team',book?book.team?.name||'无':waiting);
     text('age',age?age.level+' (还差'+(age.remainingHours||'不足1')+'小时升级)':waiting);
@@ -80,7 +80,7 @@
       popup.append(el('div','book-picker-status','正在查看称号…'));
     }else{
       groups.forEach((name,i)=>{
-        const grant=i===2?session.book.oath:null,expanded=session.group===i;
+        const grant=i===2?session.book.oath:i===1?session.book.athlete:null,expanded=session.group===i;
         const label=name+'('+Number(!!grant)+')';
         const toggle=option('book-picker-group','cat'+i,label,()=>{
           session.group=expanded?-1:i;session.notice='';renderPicker(session,'cat'+i);
@@ -122,15 +122,17 @@
     root.BoxInventory?.stockChanged?.();
   }
   async function choose(session,grant){
-    if(session.writing||session.book?.oath!==grant)return;
+    const sports=session.book?.athlete===grant;
+    if(session.writing||(!sports&&session.book?.oath!==grant))return;
     session.writing=true;session.notice='';renderPicker(session,'title');
     const {groupId}=grant,equipped=!grant.equipped;
     try{
       const {profile:p}=await root.BoxAPI.request('/api/backpack/title',{
-        method:'PATCH',body:{groupId,equipped},adoptProfile:false
+        method:'PATCH',body:sports?{id:'athlete',equipped}:{groupId,equipped},adoptProfile:false
       });
       if(!belongs(session,profile()))return;
-      if(!belongs(session,p)||p.oath?.groupId!==groupId||p.oath.equipped!==equipped)
+      if(!belongs(session,p)||(sports?p.athlete?.equipped!==equipped:
+          p.oath?.groupId!==groupId||p.oath.equipped!==equipped))
         throw Error('称号确认失败');
       if(p.revision>=profile().revision)root.BoxAPI.adopt(p);
     }catch{
@@ -138,9 +140,10 @@
     }finally{
       session.writing=false;
       if(live(session)){
-        const oath=profile().oath;
-        if(session.book?.oath===grant&&oath?.groupId===groupId)
-          session.book.oath={groupId,title:oath.title,equipped:oath.equipped===true};
+        const {oath,athlete}=profile(),book=session.book;
+        if(book?.oath&&oath?.groupId===book.oath.groupId)
+          book.oath={groupId:oath.groupId,title:oath.title,equipped:oath.equipped===true};
+        if(book?.athlete)book.athlete={...book.athlete,equipped:athlete?.equipped===true};
         paint(session);renderPicker(session);
         if(session.notice||session.dirty){session.dirty=false;read(session);}
       }
@@ -184,11 +187,17 @@
     view={account:p.account,server:p.server,signature:signature(p),read:0,group:-1};
     paint(view);read(view);
   }
+  function showAthlete(){
+    if(!live(view)||!profile().athlete)return;
+    if(!popup)togglePicker(view);
+    view.group=1;renderPicker(view,'cat1');
+  }
   function profileChanged(p){
     if(!view)return;
     if(!live(view)||!belongs(view,p)){close();bag.style.display='none';return;}
     const key=signature(p);if(view.signature===key)return;
     view.signature=key;
+    if(view.book?.athlete&&!p.athlete)view.book.athlete=null;
     if(view.book?.oath&&view.book.oath.groupId!==p.oath?.groupId)view.book.oath=null;
     paint(view);
     if(view.writing){view.dirty=true;renderPicker(view);return;}
@@ -249,7 +258,7 @@
     });
     root.addEventListener('box:logout',close);root.addEventListener('pagehide',close);
   }
-  root.BoxBackpack=Object.freeze({init,open,close,profileChanged,openStock,
+  root.BoxBackpack=Object.freeze({init,open,close,profileChanged,showAthlete,openStock,
     get stock(){return live(view)?view.book?.stock:null;},
     get stockFailed(){return live(view)&&!!view.failed;},
     retry(){if(live(view)&&view.failed)read(view);}

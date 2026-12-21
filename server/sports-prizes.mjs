@@ -12,7 +12,7 @@ export function wheelSlot(roll){
 }
 export const rankAward=rank=>!Number.isSafeInteger(rank)||rank<1||rank>500?0:rank<=10?3:rank<=100?2:1;
 const fail=(code,message,status=409)=>{throw new ApiError(status,'SPORTS_'+code,message);};
-export function createSportsPrizes({db,transaction,read,membership,credit,readWallet,isDeploymentDraining}){
+export function createSportsPrizes({db,transaction,read,membership,credit,readWallet,isDeploymentDraining,grantChampion,persist}){
   db.exec(`CREATE TABLE IF NOT EXISTS sports_claims(
     account TEXT NOT NULL REFERENCES sports_members(account) ON DELETE CASCADE,
     week INTEGER NOT NULL,kind TEXT NOT NULL,request_id TEXT NOT NULL,receipt TEXT NOT NULL,
@@ -28,7 +28,10 @@ export function createSportsPrizes({db,transaction,read,membership,credit,readWa
       return {id:m.id,amount:claimed?.amount??(closed?rankAward(rank):0),claimed:!!claimed};
     });
     const drawn=receipts.get('wheel');
-    return {week:set.week,awards,entered:set.matches.some(m=>m.me.plays>0),slot:drawn?.slot??null};
+    const member=membership.get(account);
+    const champion={eligible:!!member&&set.finished&&member.joined<set.ends&&set.winners.includes(member.team),
+      claimed:receipts.has('champion')};
+    return {week:set.week,awards,champion,entered:set.matches.some(m=>m.me.plays>0),slot:drawn?.slot??null};
   }
   function prizes(account,season){
     return {wheel:WHEEL,now:page(account,season.now),last:page(account,season.last)};
@@ -36,7 +39,7 @@ export function createSportsPrizes({db,transaction,read,membership,credit,readWa
   function claim(account,body,context){
     const {action,requestId,ticket,week,kind}=body;
     if(Object.keys(body).length!==5||!Object.hasOwn(body,'kind')||!Number.isSafeInteger(week)||
-      !['wheel','craft','race','mirror'].includes(kind))fail('FORM','请重新查看领奖台。',400);
+      !['wheel','craft','race','mirror','champion'].includes(kind))fail('FORM','请重新查看领奖台。',400);
     return transaction(()=>{
       const before=read(account,context),{profile,sports:v}=before;
       if(!v.team||v.ticket!==ticket)fail('STALE','请先入队，并在当前场景重新打开领奖台。');
@@ -47,13 +50,28 @@ export function createSportsPrizes({db,transaction,read,membership,credit,readWa
         const receipt=JSON.parse(old.receipt);
         if(receipt.action!==action||receipt.week!==week||receipt.kind!==kind||receipt.ticket!==ticket)
           fail('REUSE','这张收据属于另一份奖励。');
-        return {...before,receipt,boxCrystals:readWallet(account),replayed:true};
+        return {...before,receipt,...(kind==='champion'?{}:{boxCrystals:readWallet(account)}),replayed:true};
       }
       if(membership.get(account)?.request_id===requestId)fail('REUSE','这是报名收据，请重新领取。');
       if(isDeploymentDraining?.())fail('PAUSE','正在更新，请稍后再试。',503);
       const view=['now','last'].find(key=>v.season[key].week===week);
       if(!view)fail('EXPIRED','只能领取本周和上周的奖励，请刷新。');
       const entry=v.prizes[view];
+      if(kind==='champion'){
+        if(!entry.champion.eligible)fail('WINNER','只有结算前已入队的冠军队员可以领取。');
+        if(entry.champion.claimed)fail('CLAIMED','这周的冠军礼已经领过啦！');
+        // All four grants and their receipt must commit together. A second
+        // victory never changes which title the player has chosen to wear.
+        const coinsBefore=profile.coins,createdAt=v.season.time;
+        const {eggId,copyId}=grantChampion(profile,createdAt);
+        profile.coins+=10000;
+        profile.athlete??={equipped:false};
+        persist(profile);
+        const receipt={action,requestId,ticket,week,kind,team:v.team,coinsBefore,coinsAfter:profile.coins,
+          title:'奥运健将',species:'iceBeard',eggId,themeId:'local-ice',copyId,createdAt,changed:true};
+        save.run(account,week,kind,requestId,JSON.stringify(receipt));
+        return {...read(account,context),receipt,replayed:false};
+      }
       let amount,details;
       if(kind==='wheel'){
         if(!entry.entered)fail('PLAY','该周没有比赛成绩，不能转动转盘。');

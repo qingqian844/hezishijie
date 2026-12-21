@@ -13,7 +13,8 @@
     {id:'teddyBear',name:'泰迪熊熊',element:'火',egg:'fire',traits:'小屋首领挑战 · 水系技能克制它'},
     {id:'luckyCat',name:'招财猫',element:'雷',egg:'thunder',traits:'小屋首领挑战 · 木系技能克制它'},
     {id:'iceCone',name:'冰冰小甜筒',element:'水',egg:'water',traits:'小屋首领挑战 · 雷系技能克制它'},
-    {id:'moneyCat',name:'金钱猫',element:'雷',egg:'thunder',traits:'梦想之翼 · 稀有精灵蛋 · 木系技能克制它'}
+    {id:'moneyCat',name:'金钱猫',element:'雷',egg:'thunder',traits:'梦想之翼 · 稀有精灵蛋 · 木系技能克制它'},
+    {id:'iceBeard',name:'冰胡子',element:'水',egg:'water',traits:'奥运争霸赛 · 冠军精灵蛋 · 雷系技能克制它'}
   ]);
   const ROSTER=Object.freeze([...STARTERS,...CLASSICS]);
   const IDS=new Set(ROSTER.map(row=>row.id));
@@ -972,6 +973,7 @@
   function eggImage(id,className){const type=ROSTER.find(row=>row.id===id);const wrap=make('div',className);if(type){const img=make('img','incubator-egg');img.src='UI/companions/egg-'+type.egg+'-v1.png';img.alt='';wrap.append(img,picture(id,type.name,'incubator-baby'));}return wrap;}
   function eggName(id){
     const type=ROSTER.find(row=>row.id===id);
+    if(id==='iceBeard')return '冠军蛋 · 冰胡子';
     if(id==='moneyCat')return '稀有蛋 · 金钱猫';
     if(classic(id))return '老精灵蛋 · '+type.name;
     return (type?.baby||sourceRow(id)?.name||type?.name||'精灵')+'的蛋';
@@ -1072,7 +1074,7 @@
       slot.disabled=busy||!row;slot.setAttribute('aria-pressed',String(row?.eggId===selectedEgg));
       if(row){
         slot.append(eggImage(row.id,'incubator-slot-egg'));
-        if(classic(row.id))slot.append(make('span','incubator-classic',row.id==='moneyCat'?'梦想蛋':'老精灵'));
+        if(classic(row.id))slot.append(make('span','incubator-classic',row.id==='moneyCat'?'梦想蛋':row.id==='iceBeard'?'冠军蛋':'老精灵'));
         if(entry.count){
           slot.append(make('span','incubator-stack',String(entry.count)));
           slot.setAttribute('aria-description','待孵化 '+entry.count+' 颗，每次孵化一颗');
@@ -1136,10 +1138,10 @@
     if(hasClassic)pages.classList.add('album-expanded');
     for(const row of entries){
       const found=seen.has(row.id),name=sourceRow(row.id)?.name||row.name;
-      const rare=row.id==='moneyCat';
-      const slot=button('album-slot',found?name:(rare?'梦想礼包 · ':classic(row.id)?'老精灵蛋 · ':'')+row.element+'系 · 尚未发现',()=>{albumId=row.id;albumStage=0;renderAlbum();});
+      const rare=row.id==='moneyCat',winner=row.id==='iceBeard';
+      const slot=button('album-slot',found?name:(winner?'冠军礼包 · ':rare?'梦想礼包 · ':classic(row.id)?'老精灵蛋 · ':'')+row.element+'系 · 尚未发现',()=>{albumId=row.id;albumStage=0;renderAlbum();});
       slot.disabled=!found;slot.setAttribute('aria-pressed',String(row.id===albumId));
-      slot.append(found?picture(row.id,name,'album-art'):make('span','album-secret','？'),make('strong','',found?name:(rare?'梦想 · ':classic(row.id)?'老精灵 · ':'')+row.element+'系'));
+      slot.append(found?picture(row.id,name,'album-art'):make('span','album-secret','？'),make('strong','',found?name:(winner?'冠军 · ':rare?'梦想 · ':classic(row.id)?'老精灵 · ':'')+row.element+'系'));
       if(evolved.has(row.id))slot.append(make('span','album-ribbon','进化'));
       pages.append(slot);
     }

@@ -395,9 +395,11 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const {homeMarket,...fleaStore}=createFleaStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   flea=fleaStore;
   const {season,...sports}=createSportsStore({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
+    starterNeeded:profile=>needsStarter(profile),
+    grantChampion:(profile,time)=>({eggId:grantSportsEgg(profile).eggId,copyId:grantSportsTheme(profile.account,time)}),
     credit:(...args)=>boxCrystals.creditSports(...args),readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  const {iceCreamStock,partyProduce,grantSignInSeeds,farmDeliveryAction:recordDelivery,...life}=createLifeStore({season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
+  const {iceCreamStock,partyProduce,grantSignInSeeds,grantSportsTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
   function farmDeliveryAction(account,body) {
     return transaction(()=>{
       const sale=recordDelivery(account,body),active=sale.missions?.active;
@@ -430,7 +432,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const privateChats=createPrivateChatStore({db,one,run,transaction,now,requireProfile});
   const {deliverRallyLetter,deliverRingLetter,...postal}=createPostalStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist});
-  const {grantDreamEgg,...spirits}=createSpiritStore({season,db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
+  const {grantDreamEgg,grantSportsEgg,needsStarter,...spirits}=createSpiritStore({season,db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
   const {cancelPoint24,...point24}=createPoint24Store({db,one,run,transaction,now,requireProfile,getLiveActor,persist,
     markMissionGame,settleReward,cleanup});
   const redRun=createRedRunStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});

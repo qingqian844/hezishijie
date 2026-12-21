@@ -314,3 +314,95 @@ test('领奖台 · 城东只导航、车站手动抽取、断线只核对原收�
     assert.equal(other.result.length,0);
   }
 });
+
+test('冠军礼 · 赛前入队全员有份，当周、落败、空榜和赛后报名不算，不能假报称号或用商城买蛋',t=>{
+  const {store,a,b,player,send,join,request,put,tick,tab,seed}=rewardGame(t);
+  const mate=player('队友','4'),late=player('新人','1');
+  for(const id of ['grantSportsTheme','grantSportsEgg','needsStarter'])assert.equal(store[id],undefined);
+  send(mate,join(mate));send(b,join(b,[3,2,1]));put();put(b,'craft',13);
+  assert.throws(()=>send(a,request('champion')),{code:'SPORTS_WINNER'});
+  assert.equal(tab().prizes.last.champion.eligible,false);
+  tick(SPORTS_WEEK);send(late,join(late));
+  for(const other of [b,late]){
+    assert.throws(()=>send(other,request('champion',other)),{code:'SPORTS_WINNER'});
+    assert.equal(tab(other).prizes.last.champion.eligible,false);
+  }
+  assert.equal(tab(mate).prizes.last.entered,false);
+  assert.equal(tab(mate).prizes.last.champion.eligible,true);
+  assert.equal(tab(mate).prizes.last.champion.needsStarter,true);
+  assert.throws(()=>send(mate,request('champion',mate)),{code:'SPORTS_CHOOSE_STARTER'});
+  assert.throws(()=>store.chooseStarterEgg(mate.account,'iceBeard'),{code:'INVALID_SPIRIT'});
+  store.chooseStarterEgg(mate.account,'dropBaby','manual');
+  assert.throws(()=>store.spiritAction(mate.account,{action:'buyEgg',id:'iceBeard'}),{code:'INVALID_SPIRIT'});
+  assert.equal(send(mate,request('champion',mate)).receipt.team,tab().team);
+  seed(b,p=>p.athlete={equipped:true});
+  assert.equal(store.wornTitle(b.profile()),null);
+  assert.throws(()=>store.setBackpackTitle(b.account,{id:'athlete',equipped:true}),{code:'TITLE_UNAVAILABLE'});
+});
+test('冠军礼 · 一次发齐，手动戴称号、孵蛋、挂墙与收回；不是购买，消费、钱包和原来所戴不变',async t=>{
+  const g=rewardGame(t),{a,b,store,tick,put,send,request,wallet,db,week}=g,id=a.account;
+  const api=await activityApi(t,g);
+  store.chooseStarterEgg(id,'numbMonkey','manual');put();tick(SPORTS_WEEK);
+  a.context=store.createSession(id);g.actors.get(id).sessionId=a.context.sessionId;
+  const body=request('champion'),before=a.profile(),money=wallet();
+  assert.throws(()=>send(a,{...body,coins:50000}),{code:'SPORTS_FORM'});
+  const won=await api(a,'sports/action',body),{receipt:r}=won;
+  assert.equal(won.status,200,won.message);assert.equal(won.replayed,false);
+  assert.equal(won.sports.prizes.last.champion.claimed,true);
+  assert.equal(a.profile().coins,before.coins+10000);assert.deepEqual(wallet(),money);
+  assert.equal(r.changed,true);assert.equal(r.species,'iceBeard');assert.equal(r.themeId,'local-ice');
+  assert.equal(store.wornTitle(a.profile()),null);
+  assert.equal(store.getBackpack(id).book.athlete.title,'奥运健将');
+  assert.equal(db.prepare('SELECT count(*) AS n FROM home_theme_purchases').get().n,0);
+  assert.throws(()=>store.setBackpackTitle(id,{id:'athlete',title:'xx',equipped:true}),{code:'INVALID_TITLE'});
+  const title=equipped=>store.setBackpackTitle(id,{id:'athlete',equipped}).profile;
+  assert.equal(store.wornTitle(title(true)),'奥运健将');assert.equal(store.wornTitle(title(false)),null);
+  title(true);const eggs=()=>store.getSpirits(id).spirits.eggs;
+  assert.equal(eggs().length,2);assert.equal(eggs()[1].eggId,r.eggId);assert.equal(eggs()[1].startedAt,null);
+  const act=action=>store.spiritAction(id,{action,eggId:r.eggId});
+  act('startHatch');tick(5000);act('hatch');assert.equal(eggs().length,1);
+  assert.ok(a.profile().inventory.spirits.some(row=>row.id==='iceBeard'));
+  const stock=()=>store.getHome(id).home,theme=stock().themeInventory[0];
+  assert.equal(theme.gift,'champion');assert.equal(theme.id,r.copyId);assert.equal(theme.room,null);
+  assert.equal(theme.expiresAt-r.createdAt,30*86400000);
+  const equip=(instanceId,room='mushroom1')=>({action:'equipTheme',instanceId,room});
+  assert.throws(()=>store.homeAction(b.account,equip(r.copyId)),{code:'HOME_THEME_NOT_OWNED'});
+  store.homeAction(id,equip(r.copyId));assert.equal(stock().activeThemes.mushroom1.id,r.copyId);
+  store.homeAction(id,{action:'buyTheme',itemId:'local-summer-starry',quantity:1});
+  const paid=stock().themeInventory.find(i=>i.id!==r.copyId);
+  store.homeAction(id,equip(paid.id));assert.equal(stock().activeThemes.mushroom1.id,paid.id);
+  store.homeAction(id,equip(r.copyId));assert.equal(stock().themeInventory.find(row=>row.id===paid.id).room,null);
+  store.homeAction(id,{action:'unequipTheme',room:'mushroom1'});assert.equal(stock().activeThemes.mushroom1,null);
+  const after=a.profile();assert.ok(send(a,body).replayed);assert.deepEqual(a.profile(),after);
+  assert.throws(()=>send(a,request('champion')),{code:'SPORTS_CLAIMED'});
+  put(a,'craft',12,week+SPORTS_WEEK);tick(SPORTS_WEEK);send(a,request('champion',a,week+SPORTS_WEEK));
+  assert.equal(store.wornTitle(a.profile()),'奥运健将');
+  assert.equal(stock().themeInventory.length,3);
+  assert.ok(send(a,body).replayed);assert.equal(eggs().length,2);
+  tick(30*86400000);assert.throws(()=>store.homeAction(id,equip(r.copyId)),{code:'HOME_THEME_EXPIRED'});
+});
+test('冠军礼 · 存款越界、仓满及结算写失败都不留半份礼；收据断线可重试，未核对不更新背包',async t=>{
+  const {a,read,put,tick,db,store,send,seed,request}=rewardGame(t),id=a.account;
+  store.chooseStarterEgg(id,'dropBaby','manual');put();tick(SPORTS_WEEK);
+  const check=()=>{
+    assert.equal(read(a).sports.prizes.last.champion.claimed,false);
+    assert.equal(a.profile().athlete,undefined);assert.equal(store.getSpirits(id).spirits.eggs.length,1);
+    assert.equal(store.getHome(id).home.themeInventory.some(row=>row.gift),false);
+  };
+  seed(a,p=>p.coins=1e9);
+  const body=request('champion');
+  assert.throws(()=>send(a,body),{code:'BALANCE_LIMIT'});check();
+  store.homeAction(id,{action:'buyTheme',itemId:'local-ocean',quantity:32});
+  assert.throws(()=>send(a,body),{code:'HOME_THEME_CAPACITY'});check();
+  db.prepare('UPDATE home_theme_inventory SET expires_at=purchased_at+1 WHERE account=?').run(id);tick(10);
+  db.exec("CREATE TRIGGER block_gift AFTER INSERT ON sports_claims BEGIN SELECT RAISE(ABORT,'pause'); END;");
+  assert.throws(()=>send(a,body),/pause/);check();db.exec('DROP TRIGGER block_gift');
+  const ui=counter('sports','1','#wheel',{},a.profile());
+  await ui.reply(read(a));ui.btn('冠军礼 · 可领').click();
+  const claim=ui.btn('领取冠军礼');claim.click();claim.click();assert.equal(ui.requests.length,2);
+  const cmd=ui.requests[1].body,ok=send(a,cmd);
+  await ui.reply({...ok,receipt:{...ok.receipt,coinsAfter:0}});assert.ok(ui.btn('核对收据'));
+  ui.btn('核对收据').click();assert.deepEqual(ui.requests[2].body,cmd);
+  await ui.reply(send(a,cmd));assert.match(ui.byId('hint').textContent,/未重复/);
+  ui.btn('去孵化箱').click();assert.equal(ui.messages.at(-1).destination,'sportsEgg');
+});

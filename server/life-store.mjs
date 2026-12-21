@@ -641,5 +641,5 @@ export function createLifeStore({season,getLiveActor,homeMarket,db,one,run,trans
     if(typeof id!=='string'||id.length>80)fail(400,'INVALID_GIFT','请选择有效的礼物');
     return transaction(()=>{requireProfile(account);const row=one('SELECT * FROM home_gifts WHERE id=? AND recipient=?',id,account);if(!row)fail(404,'GIFT_NOT_FOUND','礼物不存在');if(row.read_at===null)run('UPDATE home_gifts SET read_at=? WHERE id=? AND recipient=? AND read_at IS NULL',now(),id,account);return {gift:giftView(one('SELECT * FROM home_gifts WHERE id=?',id)),serverTime:now()};});
   }
-  return {iceCreamStock,partyProduce,grantSignInSeeds,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  return {iceCreamStock,partyProduce,grantSignInSeeds,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

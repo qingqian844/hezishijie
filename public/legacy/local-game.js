@@ -839,6 +839,21 @@
     if(rule==='sports'){
       const actor=journeyActor(target,true);
       if(!actor||![sportsUrl,sportsUrl+'#board',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes($('#game2 iframe')?.getAttribute('src')))return;
+      if(v==='sportsStarter'){
+        closeFrame();stop();return window.BoxCompanions?.openSpirits();
+      }
+      if(['sportsEgg','sportsWall','sportsTitle'].includes(v)){
+        if(!window.BoxAPI.getProfile()?.athlete)return;
+        closeFrame();stop();
+        if(v==='sportsEgg')return window.BoxCompanions?.openIncubator(true,'iceBeard');
+        if(v==='sportsWall'){
+          const denied=mapPermission('mushroom1');
+          if(denied)return modal('冠军礼',denied);
+          return window.BoxHome?.sportsVisit();
+        }
+        handbookAction('inventory');
+        return window.BoxBackpack?.showAthlete?.();
+      }
       if(v==='wheel'||v==='wheel-last'){
         closeFrame();stop();
         return topTrip('1',()=>openSports(v));
@@ -2290,7 +2305,7 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-311';
+  const sportsUrl='canvas/sports/index.html?v=video-312';
   function openSports(board=false){
     stop();return openYinweiFrame(sportsUrl+(board==='wheel'||board==='wheel-last'?'#'+board:board?'#board':''),'盒子奥运争霸赛',scene);
   }
@@ -2515,8 +2530,9 @@
     const oldHat=profile.outfit?.hat||profile.hat||'default',wasDriving=profile.inventory?.transports?.some(row=>Array.isArray(row)&&String(row[0])===oldHat);
     const before=[profile.name,profile.skin,profile.outfit?.hat||profile.hat,profile.spirit].join('|');
     if(!Object.hasOwn(value,'oath'))delete profile.oath;
+    if(!Object.hasOwn(value,'athlete'))delete profile.athlete;
     Object.assign(profile,value);updateMapLabel();$('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;const level=Number.isSafeInteger(profile.citizen?.level)?profile.citizen.level:1;$('#citizenLevel').textContent='Lv '+level;citizenButton.title='公民等级 '+level+' · 荣誉 '+(profile.citizen?.honor||0);
-    const title=profile.oath?.equipped===true?profile.oath.title:'',name=$('#move .name');
+    const title=profile.oath?.equipped===true?profile.oath.title:profile.athlete?.equipped===true?'奥运健将':'',name=$('#move .name');
     showMedal(name,value.medal);showMemorySun();
     if(name.dataset){if(title)name.dataset.displayTitle=title;else delete name.dataset.displayTitle;}
     $('#bpInfo .iTitle').textContent=title||'无';

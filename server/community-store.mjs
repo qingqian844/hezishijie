@@ -4,7 +4,7 @@ import {publicOutfit} from './transport-rules.mjs';
 import {playAge} from './growth-store.mjs';
 import {homeGrowth} from './home-growth.mjs';
 import {citizenState,CITIZEN_LEVEL_XP} from './mission-catalog.mjs';
-import {chooseOathTitle,ownedOathTitle,visibleTitle} from './backpack-title.mjs';
+import {chooseBackpackTitle,ownedAthleteTitle,ownedOathTitle,visibleTitle} from './backpack-title.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
 import {backpackStock} from './backpack-stock.mjs';
 import {GARAGE_STARTER,GARAGE_PAINTS,ICE_CREAM_CARS,GARAGE_RULES,garageBuildingLevel} from './garage-catalog.mjs';
@@ -83,7 +83,7 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     const floor=CITIZEN_LEVEL_XP[c.level-1];
     return {book:{account:p.account,server:p.server,revision:p.revision,
       age:playAge(one,p.account),
-      team:publicTeam(p.account),oath:ownedOathTitle(one,p),vehicle,
+      team:publicTeam(p.account),oath:ownedOathTitle(one,p),athlete:ownedAthleteTitle(one,p),vehicle,
       stock:backpackStock(one,p.account,farm,garage,garage?countGarageRaces(p.account):0),
       citizen:{level:c.level,xp:c.xp-floor,needed:c.nextLevelXp===null?null:c.nextLevelXp-floor,honor:c.honor},
       homeLevel:homeGrowth(p)?.level??null,
@@ -92,7 +92,7 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     }};
   }
   function setBackpackTitle(account,body) {
-    return transaction(()=>chooseOathTitle(one,persist,requireProfile(requireAccount(account)),body));
+    return transaction(()=>chooseBackpackTitle(one,persist,requireProfile(requireAccount(account)),body));
   }
   function wornTitle(profile) {
     return visibleTitle(one,profile);

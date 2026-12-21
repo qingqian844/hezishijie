@@ -1994,7 +1994,8 @@
     },120);
   }
   function selectOwned(item){
-    const matches=row=>row.id===item.id&&(row.kind!=='theme-instance'||row.status==='owned');
+    const matches=row=>row.id===item.id&&(row.kind!=='theme-instance'||row.status==='owned')&&
+      (!item.instanceId||item.instanceId===row.instanceId);
     let candidates=activeItems();
     if(!candidates.some(matches)){warehouseFilter='placed';candidates=activeItems();}
     const index=candidates.findIndex(matches);
@@ -2002,9 +2003,13 @@
   }
   function highlightItem(item){
     renderWarehouse();
-    const selected=panel.querySelector('[data-item-id="'+item.id+'"]');
+    const selected=item.instanceId?Array.from(panel.querySelectorAll('[data-instance-id]')).find(el=>el.dataset.instanceId===item.instanceId):
+      panel.querySelector('[data-item-id="'+item.id+'"]');
     selected?.classList.add('home-highlight');
     selected?.focus({preventScroll:true});
+  }
+  function sportsVisit(){
+    return visitRoom('warehouse',{itemId:'local-ice',champion:true});
   }
   function galaVisit(){
     const stock=root.BoxAPI?.getProfile?.()?.inventory?.furniture;
@@ -2034,8 +2039,15 @@
       const generation=sceneVersion,opened=showWarehouse(tab,!target||!alreadyHome),drawer=panel;
       if(!await opened||generation!==sceneVersion||!stillHere()||!drawer||drawer!==panel||!ownedByMe())return;
       if(tab==='warehouse'){
+        if(warehouseTab!=='warehouse'||warehouseFilter!=='all'||selectedItem||warehousePage||!target)return;
+        if(target.champion){
+          const copy=home.themeInventory?.find(row=>row.themeId===target.itemId&&row.gift==='champion'&&row.status==='owned');
+          if(!copy)return status('仓库里没有有效的冠军墙面。');
+          const wall={id:copy.themeId,instanceId:copy.id};
+          notice='冠军礼 · '+copy.name;selectOwned(wall);highlightItem(wall);return;
+        }
         const item=itemById(target.itemId);
-        if(warehouseTab!=='warehouse'||warehouseFilter!=='all'||selectedItem||warehousePage||!(item?.modelId||item?.souvenir))return;
+        if(!(item?.modelId||item?.souvenir))return;
         notice='';selectOwned(item);highlightItem(item);return;
       }
       if(tab==='wallpaperShop'){
@@ -2361,7 +2373,7 @@
       refresh().catch(error=>{if(version===sceneVersion&&isInside())announce(error.message,true);});
     }
   }
-  root.BoxHome={showWarehouse,musicVisit,workshopVisit,galaVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!root.BoxRoomFair?.visible||!!$('#homeFloor')||!!$('#homeAlbum');},get owner(){return ownerAccount;},
+  root.BoxHome={showWarehouse,musicVisit,workshopVisit,galaVisit,sportsVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!root.BoxRoomFair?.visible||!!$('#homeFloor')||!!$('#homeAlbum');},get owner(){return ownerAccount;},
     get growth(){
       if(!isInside()||!home?.owner?.account||home.owner.account!==(ownerAccount||root.BoxAPI?.getProfile?.()?.account))return null;
       return {account:home.owner.account,name:home.owner.name,growth:home.growth,room:scene,roomName:chosenName(scene)};

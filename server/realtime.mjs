@@ -121,7 +121,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     const followed=spirit&&followedInstance(profile),evolved=followed?.evolution===1;
     // Omit the private grant, membership and IDs. A full appearance
     // snapshot without a title also clears a previously equipped one.
-    const title=profile?.oath?.equipped===true?store.wornTitle?.(profile):null;
+    const title=(profile?.oath?.equipped===true||profile?.athlete?.equipped===true)?store.wornTitle?.(profile):null;
     const medal=wornMedal(profile);
     return {account,...(title?{title}:{}),...(medal?{medal}:{}),name:String(profile?.name||account).replace(/[\u0000-\u001f]/g,'').slice(0,24),skin:safeSkin(profile?.skin),hat,outfit:publicOutfit(profile,hat),spirit,...(evolved?{spiritStage:1}:{}),...(evolved&&followed.appearance===2?{spiritLook:2}:{}),movementSpeed:playerSpeed(profile,account)};
   }

@@ -23,8 +23,8 @@ function requestId(value) {
 }
 
 // Additive tables deliberately leave legacy profiles, homes.data, farm state,
-// permanent furniture and mission progress untouched. Only a committed purchase
-// can create an owned copy; there is no client-settable pending/owned flag.
+// permanent furniture and mission progress untouched. A prize is a separate
+// copy, never a zero-priced purchase. No client-settable grant or ownership.
 export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem}) {
   const schema=`CREATE TABLE IF NOT EXISTS home_theme_purchases(
     id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -61,7 +61,13 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
       }
       for(const table of [...tables].reverse())db.exec(`DROP TABLE ${table}_coins_v1`);
     }
-    db.exec(`CREATE TABLE IF NOT EXISTS home_theme_renewals(
+    db.exec(`CREATE TABLE IF NOT EXISTS home_theme_awards(
+      id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      theme_id TEXT NOT NULL CHECK(theme_id='local-ice'),purchased_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL CHECK(expires_at>purchased_at),room TEXT,
+      UNIQUE(account,room)
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS home_theme_renewals(
       id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
       request_id TEXT NOT NULL,instance_id TEXT NOT NULL,cost INTEGER NOT NULL CHECK(cost>0),
       renewed_at INTEGER NOT NULL,expires_at INTEGER NOT NULL CHECK(expires_at>renewed_at),
@@ -76,19 +82,24 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
       ) STRICT;
       INSERT INTO home_theme_first_use(account,theme_id)
         SELECT DISTINCT i.account,i.theme_id FROM home_theme_equipment e
-        JOIN home_theme_inventory i ON i.account=e.account AND i.id=e.instance_id;`);
+        JOIN home_theme_inventory i ON i.account=e.account AND i.id=e.instance_id
+        UNION SELECT account,theme_id FROM home_theme_awards WHERE room IS NOT NULL;`);
     }
   });
 
   function getHomeThemes(account,time=now()) {
-    const copies=db.prepare('SELECT * FROM home_theme_inventory WHERE account=? ORDER BY purchased_at DESC,rowid DESC').all(account);
+    const copies=db.prepare(`SELECT id,theme_id,purchased_at,expires_at,NULL AS prize_room,0 AS gift,rowid AS serial
+        FROM home_theme_inventory WHERE account=?
+      UNION ALL SELECT id,theme_id,purchased_at,expires_at,room,1,rowid FROM home_theme_awards WHERE account=?
+      ORDER BY purchased_at DESC,gift DESC,serial DESC`).all(account,account);
     const equipment=db.prepare('SELECT room,instance_id FROM home_theme_equipment WHERE account=?').all(account);
     const activeThemes=Object.fromEntries(RULES.rooms.map(room=>[room,null]));
     const themeInventory=copies.map(row=>{
       const item=byId(row.theme_id),expired=time>=row.expires_at;
       const selected=equipment.find(record=>record.instance_id===row.id&&RULES.rooms.includes(record.room));
-      const status=expired?'expired':item?'owned':'unavailable',room=status==='owned'?selected?.room??null:null;
+      const status=expired?'expired':item?'owned':'unavailable',room=status==='owned'?(row.gift?row.prize_room:selected?.room??null):null;
       const copy={id:row.id,themeId:row.theme_id,name:item?.name??'历史家装',purchasedAt:row.purchased_at,expiresAt:row.expires_at,status,remainingMs:Math.max(0,row.expires_at-time),room};
+      if(row.gift)copy.gift='champion';
       if(room)activeThemes[room]={...copy,sceneImage:item.sceneImage};
       return copy;
     });
@@ -98,8 +109,16 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
     return {id:row.id,requestId:row.request_id,themeId:row.theme_id,quantity:row.quantity,currency:row.currency,cost:row.cost,purchasedAt:row.purchased_at,expiresAt:row.expires_at};
   }
   function checkCapacity(account,time,amount) {
-    const count=one('SELECT COUNT(*) AS count FROM home_theme_inventory WHERE account=? AND expires_at>?',account,time).count;
+    const count=one(`SELECT (SELECT count(*) FROM home_theme_inventory WHERE account=? AND expires_at>?) +
+      (SELECT count(*) FROM home_theme_awards WHERE account=? AND expires_at>?) AS count`,account,time,account,time).count;
     if(count+amount>RULES.maxOwned)fail(409,'HOME_THEME_CAPACITY','有效家装仓库已满');
+  }
+  function grantSportsTheme(account,time) {
+    if(!db.isTransaction)throw Error('冠军家装必须随领奖事务发放');
+    checkCapacity(account,time,1);
+    const item=byId('local-ice'),id=randomUUID();
+    run('INSERT INTO home_theme_awards VALUES(?,?,?,?,?,NULL)',id,account,item.id,time,time+item.durationMs);
+    return id;
   }
   function renew(account,body,profile,time) {
     const key=requestId(body.requestId);
@@ -186,13 +205,21 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
         message=`购买了 ${amount} 份${item.name}，有效期 ${item.durationDays} 天`;
         return {profile,purchaseReceipt,receiptId:id,...(wallet?{boxCrystals:wallet}:{}),serverTime:time,message};
       } else if(action==='equipTheme') {
-        const copy=one('SELECT * FROM home_theme_inventory WHERE id=? AND account=?',body.instanceId,account);
+        const copy=one(`SELECT id,theme_id,expires_at,0 AS gift FROM home_theme_inventory WHERE id=? AND account=?
+          UNION ALL SELECT id,theme_id,expires_at,1 FROM home_theme_awards WHERE id=? AND account=?`,
+          body.instanceId,account,body.instanceId,account);
         if(!copy)fail(404,'HOME_THEME_NOT_OWNED','你还没有拥有这份家装');
         const theme=byId(copy.theme_id);
         if(!theme)fail(409,'HOME_THEME_UNAVAILABLE','这份家装暂不可用');
         if(time>=copy.expires_at)fail(409,'HOME_THEME_EXPIRED','这份家装已经到期，请重新购买');
-        run('DELETE FROM home_theme_equipment WHERE account=? AND instance_id=?',account,copy.id);
-        run('INSERT INTO home_theme_equipment VALUES(?,?,?,?) ON CONFLICT(account,room) DO UPDATE SET instance_id=excluded.instance_id,equipped_at=excluded.equipped_at',account,room,copy.id,time);
+        run('UPDATE home_theme_awards SET room=NULL WHERE account=? AND room=?',account,room);
+        run('DELETE FROM home_theme_equipment WHERE account=? AND room=?',account,room);
+        if(copy.gift){
+          run('UPDATE home_theme_awards SET room=? WHERE account=? AND id=?',room,account,copy.id);
+        }else{
+          run('DELETE FROM home_theme_equipment WHERE account=? AND instance_id=?',account,copy.id);
+          run('INSERT INTO home_theme_equipment VALUES(?,?,?,?)',account,room,copy.id,time);
+        }
         // 第三集 03:21 可见绿叶 +150。本地按款式而非副本计一次，
         // 记录与实际换墙同一事务，续期、换房间、重复回包都不再发放。
         const first=run('INSERT INTO home_theme_first_use(account,theme_id) VALUES(?,?) ON CONFLICT DO NOTHING',account,theme.id);
@@ -202,10 +229,11 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
         }
         persist(profile);message=`已使用${theme.name}`;
       } else {
+        run('UPDATE home_theme_awards SET room=NULL WHERE account=? AND room=?',account,room);
         run('DELETE FROM home_theme_equipment WHERE account=? AND room=?',account,room);persist(profile);message='已恢复默认房间装扮';
       }
       return {profile,serverTime:time,message,...(homeReward?{homeReward}:{})};
     });
   }
-  return {getHomeThemes,homeThemeAction};
+  return {getHomeThemes,homeThemeAction,grantSportsTheme};
 }

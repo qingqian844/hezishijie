@@ -23,7 +23,7 @@ export function createSpiritStore({season,db,one,run,transaction,now=Date.now,re
     CREATE TABLE IF NOT EXISTS spirit_trial_results(fight_id TEXT PRIMARY KEY REFERENCES spirit_trial_starts(fight_id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,rules_version TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;`);
   function species(id){const row=SPIRIT_BY_ID.get(id);if(!row)fail(400,'INVALID_SPIRIT','请选择有效的精灵');return row;}
   function starter(id){
-    if(species(id).classic)fail(400,'INVALID_SPIRIT',id==='moneyCat'?'金钱猫来自小家院子的梦想礼包。':'老精灵蛋要通过小屋首领挑战获得。');
+    if(species(id).classic)fail(400,'INVALID_SPIRIT',id==='iceBeard'?'冰胡子来自盒子奥运争霸赛。':id==='moneyCat'?'金钱猫来自小家院子的梦想礼包。':'老精灵蛋要通过小屋首领挑战获得。');
   }
   function enrich(row,cap=R.maxLevel){
     const source=species(row.id);let changed=false;
@@ -126,7 +126,7 @@ export function createSpiritStore({season,db,one,run,transaction,now=Date.now,re
     return {version:1,event,...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
-      canChooseStarter:!profile.inventory.spirits.length&&!data.eggs.length&&!one('SELECT claim FROM claims WHERE account=? AND claim=?',profile.account,'starter-spirit')};
+      canChooseStarter:needsStarter(profile,data)};
   }
   function response(profile,data,extra={}){return {profile,spirits:view(profile,data),serverTime:now(),...extra};}
   function getSpirits(account){return transaction(()=>{const profile=requireProfile(account),data=read(account),stale=expired(data),changed=migrate(profile,data);if(changed)persist(profile);if(stale)write(account,data);return response(profile,data,{catalog:spiritCatalog()});});}
@@ -150,17 +150,23 @@ export function createSpiritStore({season,db,one,run,transaction,now=Date.now,re
     const result={eggId:uuid(),id,startedAt,readyAt:startedAt===null?null:startedAt+R.hatchMs,starter,...(startedAt===null&&{manual:true})};
     data.eggs.push(result);return result;
   }
-  // Called only inside a garden exchange. Never accept species, capacity
+  // Called only inside an earned reward transaction. Never accept species, capacity
   // or a starter flag from the request. Don't lock a new player out of
   // their free first egg, even when they have already grown the vine.
-  function grantDreamEgg(profile){
+  function needsStarter(profile,data=read(profile.account)){
+    return !profile.inventory.spirits.length&&!data.eggs.length&&
+      !one('SELECT 1 FROM claims WHERE account=? AND claim=?',profile.account,'starter-spirit');
+  }
+  const grantDreamEgg=p=>rewardEgg(p,'moneyCat','DREAM_CHOOSE_STARTER');
+  const grantSportsEgg=p=>rewardEgg(p,'iceBeard','SPORTS_CHOOSE_STARTER');
+  function rewardEgg(profile,id,starterCode){
     const data=read(profile.account);
-    if(!profile.inventory.spirits.length&&!data.eggs.length&&
-        !one('SELECT 1 FROM claims WHERE account=? AND claim=?',profile.account,'starter-spirit'))
-      fail(409,'DREAM_CHOOSE_STARTER','请先到精灵小屋领取初始精灵蛋。');
+    if(needsStarter(profile,data))
+      fail(409,starterCode,'请先到精灵小屋领取初始精灵蛋。');
     expired(data);
-    egg(profile,data,'moneyCat',false,'manual');
+    const result=egg(profile,data,id,false,'manual');
     write(profile.account,data);
+    return result;
   }
   function myEgg(data,eggId){
     const row=data.eggs.find(egg=>egg.eggId===eggId);
@@ -407,5 +413,5 @@ export function createSpiritStore({season,db,one,run,transaction,now=Date.now,re
     expired(data);
     return {account,...mirrorIntel(data)};
   }
-  return {grantDreamEgg,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
+  return {grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
 }

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 126" role="img" aria-label="冰胡子">
+  <title>冰胡子</title>
+  <defs>
+    <linearGradient id="ice" x2=".19" y2="1"><stop stop-color="#eaffff"/><stop offset=".42" stop-color="#68efff"/><stop offset="1" stop-color="#2594db"/></linearGradient>
+    <linearGradient id="frost" x2=".24" y2="1"><stop stop-color="#fff"/><stop offset=".62" stop-color="#ebffff"/><stop offset="1" stop-color="#8bcfec"/></linearGradient>
+    <radialGradient id="ruby" cx=".32" cy=".2" r=".8"><stop stop-color="#ffe488"/><stop offset=".53" stop-color="#ff8858"/><stop offset="1" stop-color="#c44829"/></radialGradient>
+  </defs>
+  <ellipse cx="72" cy="115" rx="44" ry="6" fill="#2f5475" opacity=".21"/>
+  <g stroke="#183e6a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <g fill="url(#ice)">
+      <path d="M45 89q-30 11-19 21 6 6 26-1l6-16m41-4q30 11 19 21-6 6-26-1l-6-16"/>
+      <path d="M28 54Q21 42 15 48l-6-2-3 9q-3 11 14 20l12-4m83-2q11 6 20-7l5-14-7 1-3-7q-11 1-17 15"/>
+      <path d="M27 92Q19 79 22 42L38 24q29-6 67 0l16 17q6 36-3 50l-14 10H40Z"/>
+    </g>
+    <path fill="#ecffff" stroke="#609fba" stroke-width="2" d="m24 42 15-17 66 1 14 15-32-6-46 1Z"/>
+    <path fill="none" stroke="#efffff" stroke-width="6" d="m33 57 1-9 10-2"/>
+    <path fill="url(#ice)" d="M45 29 38 9l20 8L71 3l12 14 21-9-7 21q-17 12-52 0Z"/>
+    <path fill="#ffdc41" stroke="#a25a1a" d="m71 10 10 13-10 10-10-10Z"/>
+    <path fill="#efffff" stroke-width="2" d="M41 47q3-13 18-3l-3 5Zm59-1q-1-13-17-2l2 5Z"/>
+    <g fill="#1b3550" stroke="none"><ellipse cx="50" cy="59" rx="6" ry="9"/><ellipse cx="92" cy="59" rx="6" ry="9"/>
+      <g fill="white"><circle cx="48" cy="56" r="2.4"/><circle cx="90" cy="56" r="2.4"/></g>
+      <path stroke="#f8989b" stroke-width="6" d="M35 69h7m58 0h7"/>
+    </g>
+    <path fill="url(#frost)" d="M41 83q2 23 16 20l-1 9 10-4 6 13 8-13 9 4-1-10q13 3 16-19L74 71Z"/>
+    <path fill="#912c3e" stroke-width="2.4" d="M63 85q9 17 18 0Z"/>
+    <path fill="url(#frost)" d="M71 70Q54 64 42 77q-10 10-18 1 5 23 36 13l11-7q6 9 31 10 15-1 18-16-7 8-17 0Q88 64 71 70Z"/>
+    <ellipse cx="71" cy="70" rx="12" ry="9" fill="url(#ruby)" stroke="#7c412f"/>
+    <path stroke="#fffcdf" stroke-width="3.5" d="M66 68l3-2"/>
+  </g>
+</svg>

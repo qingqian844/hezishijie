@@ -72,7 +72,8 @@ export function createRoomFair({db,run,requireProfile,getLiveActor,transaction,n
   const home=db.prepare('SELECT data FROM homes WHERE account=?');
   const wall=db.prepare(`SELECT i.theme_id FROM home_theme_equipment e
     JOIN home_theme_inventory i ON i.account=e.account AND i.id=e.instance_id
-    WHERE e.account=? AND e.room=? AND i.expires_at>?`);
+    WHERE e.account=? AND e.room=? AND i.expires_at>?
+    UNION ALL SELECT theme_id FROM home_theme_awards WHERE account=? AND room=? AND expires_at>?`);
   const version=db.prepare('SELECT seq FROM room_fair_versions WHERE account=?');
   const own=db.prepare('SELECT id,server,card FROM room_fair_entries WHERE account=? AND season=?');
   const target=db.prepare('SELECT account FROM room_fair_entries WHERE id=? AND server=? AND season=?');
@@ -105,7 +106,7 @@ export function createRoomFair({db,run,requireProfile,getLiveActor,transaction,n
       fail('SCENE','请回到自己的格子屋，等房间连接后再试。');
     const season=startsAt(time),state=JSON.parse(home.get(account)?.data||'{"placements":[]}');
     const mine=own.get(account,season),locked=state.roomsLocked===true;
-    const preview=decor(p,state,wall.get(account,scene,time)?.theme_id);
+    const preview=decor(p,state,wall.get(account,scene,time,account,scene,time)?.theme_id);
     const chosen=vote.get(account,server,season)?.entry||null;
     const key=[account,sessionId,server,season,scene,locked,preview,mine?.id,chosen,version.get(account)?.seq||0];
     const ticket=createHash('sha256').update(JSON.stringify(key)).digest('hex').slice(0,32);

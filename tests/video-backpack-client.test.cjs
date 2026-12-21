@@ -164,3 +164,24 @@ test('背包跟随图随同种实例和成长改变，不再永远取第一只',
   assert.equal(get('.book-spirit').title,'酷酷猴');
   assert.equal(show('A'),'map/spirit/numbMonkey.png');assert.equal(get('.book-spirit').title,name);
 });
+
+test('冠军礼 · 从奖励进入活动类，佩戴时自动让出结义称号的位置，可再切回',async()=>{
+  const {api,e,ack,requests,get,tap}=openBook();
+  const athlete={id:'athlete',equipped:false,title:'奥运健将'},worn={...grant,equipped:true};
+  e.adopt({...e.profile,revision:2,athlete:{equipped:false},oath:worn});
+  api.showAthlete();await ack({athlete,oath:worn});
+  assert.equal(get('.book-picker-item').textContent,'奥运健将');
+  assert.equal(get('.iTitle').textContent,worn.title);
+  tap('.book-picker-item');
+  const write=requests.at(-1);
+  assert.deepEqual(JSON.parse(JSON.stringify(write.options.body)),{id:'athlete',equipped:true});
+  write.resolve({profile:{...e.profile,oath:grant,athlete:{equipped:true},revision:3}});await settle();
+  await ack({athlete:{...athlete,equipped:true}});
+  assert.equal(get('.iTitle').textContent,'奥运健将');
+  get('.book-picker').querySelectorAll('.book-picker-group')[2].click();
+  assert.equal(get('.book-picker-item').getAttribute('aria-pressed'),'false');
+  tap('.book-picker-item');const change=requests.at(-1);
+  assert.equal(change.options.body.groupId,grant.groupId);
+  change.resolve({profile:{...e.profile,oath:worn,athlete:{equipped:false},revision:4}});await settle();
+  assert.equal(get('.iTitle').textContent,worn.title);
+});
