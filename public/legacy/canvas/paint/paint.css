@@ -11,8 +11,12 @@ canvas{display:block;background:white;width:100%;height:auto}
 #strokeCircle{border-radius:50%}
 #grid canvas{aspect-ratio:4/3}
 
-#controls{top:108px;gap:9px}
-#tools{gap:7px}
+#controls{top:106px;gap:6px}
+#tools{gap:5px}
+#tools button{padding-block:4px}
+#tools #spring{color:#563423;letter-spacing:1px;background:linear-gradient(#fff9cf,#ffbcae);box-shadow:inset 0 -3px #d97959,0 2px 2px #75441933}
+#spring:before,#spring:after{content:"✿";font-size:18px;margin-inline:8px;color:#cb4952}
+#tools #spring[aria-expanded=true]{background:linear-gradient(#ffd8bf,#f98573)}
 #controls .extras button{padding-inline:3px}
 .colors{gap:5px 9px}
 .colors button{height:31px;width:32px}
@@ -29,3 +33,14 @@ canvas{display:block;background:white;width:100%;height:auto}
 #palette button{width:166px;padding:6px;font-size:16px;display:flex;flex-direction:column;gap:6px;align-items:center}
 #palette canvas{height:92px;width:auto;border-radius:6px;box-shadow:0 1px 3px #9b7237}
 #palette span{padding-bottom:2px}
+
+#palette.gallery{width:556px;gap:13px 10px}
+#palette.gallery button{width:131px;gap:5px}
+#palette.gallery canvas{height:85px}
+#palette.spring{width:440px}
+#palette.spring button{width:204px;background:linear-gradient(#fffbe9,#ffd8b1)}
+#palette.spring button[aria-pressed=true]{background:linear-gradient(#ecff93,#91d04d)}
+#palette.spring canvas{height:94px}
+#palette.spring span{padding:0}
+#kit:has(.spring):before{background:linear-gradient(#fff7d2,#f7e8ce 38%,#e0efb2)}
+#kit:has(.spring) h2{color:#a2372c}

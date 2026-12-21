@@ -84,16 +84,20 @@
     if(change({kind:'sheet',before:base,after:{...base,colors:{...base.colors,[i]:ink()}}}))studio.show('填好啦！换个颜色再点其他图案。');
   }
   function hideKit(){
-    panel='';$('kit').hidden=true;$('palette').replaceChildren();
+    panel='';$('spring').setAttribute('aria-expanded','false');$('kit').hidden=true;$('palette').replaceChildren();
   }
   function openKit(id){
     finish();if(studio.locked())return;
     if(panel===id){hideKit();return;}
     hideKit();panel=id;
-    const stamps=id==='stickers',frames=id==='frames';
-    $('kitTitle').textContent=stamps?'选个素材':frames?'给画加边框':'选一张填色稿';
-    $('kitHint').textContent=stamps?'贴纸跟随选色，选好再点画纸。':frames?'换框只更换边缘装饰，画稿仍在。':'点画稿里的图案填色。换稿会重置底色，保留画笔和贴纸，可撤销。';
-    const options=stamps?art.stamps:frames?{...art.frames,'':'去掉边框'}:{...art.sheets,'':'白纸'};
+    const stamps=id==='stickers',frames=id==='frames',spring=id==='spring';
+    $('spring').setAttribute('aria-expanded',String(spring));
+    $('palette').classList.toggle('spring',spring);
+    $('palette').classList.toggle('gallery',id==='fill');
+    $('kitTitle').textContent=stamps?'选个素材':frames?'给画加边框':spring?'我为春天上个色':'选一张填色稿';
+    $('kitHint').textContent=stamps?'贴纸跟随选色，选好再点画纸。':frames?'换框只更换边缘装饰，画稿仍在。':spring?'小样配色仅作参考，点进去自己上色吧！换稿保留画笔和贴纸，可撤销。':'点画稿里的图案填色。换稿会重置底色，保留画笔和贴纸，可撤销。';
+    const options=stamps?art.stamps:frames?{...art.frames,'':'去掉边框'}:
+      spring?{...Object.fromEntries(Object.entries(art.sheets).filter(([,s])=>s.spring)),'':'自己画春天'}:{...art.sheets,'':'白纸'};
     $('kit').hidden=false;
     for(const [key,row] of Object.entries(options)){
       const node=document.createElement('button'),label=document.createElement('span');
@@ -104,7 +108,9 @@
       if(stamps){
         c.width=c.height=100;
         render(g,art.stamp(key,50,50,ink()));
-      }else render(g,frames?art.frame(key,ink()):key?art.template(key):[]);
+      }else if(frames)render(g,art.frame(key,ink()));
+      else if(!key)render(g,[]);
+      else render(g,spring?art.sample(key):art.template(key));
       node.append(c,label);
       node.setAttribute('aria-pressed',String(key===(stamps?brush:frames?trim.key:base.sheet)));
       node.onclick=()=>{
@@ -115,7 +121,11 @@
           if(key||trim.key){
             if(change({kind:'frame',before:trim,after:{key,color:ink()}}))studio.show(key?'已经装上「'+row+'」边框。':'边框已取下。');
           }
-        }else sheet(key);
+        }else{
+          sheet(key);
+          if(spring&&!key&&!base.sheet)studio.show('自由创作吧！用画笔画下你眼中的春天。');
+          canvas.focus();
+        }
       };
       $('palette').append(node);
     }
@@ -197,11 +207,12 @@
     node.style.background=node.dataset.ink;
     node.onclick=()=>{$('color').value=node.dataset.ink;picked();};
   }
-  for(const id of ['stickers','frames','fill'])$(id).onclick=()=>openKit(id);
+  for(const id of ['stickers','frames','fill','spring'])$(id).onclick=()=>openKit(id);
   $('kitBack').onclick=()=>{const previous=panel;hideKit();$(previous)?.focus();};
   $('kit').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();$('kitBack').click();}});
   for(const id of ['all','own','submit'])$(id).addEventListener('click',()=>{finish();hideKit();},true);
   if(location.hash==='#stone')sheet('stone');
+  else if(location.hash==='#spring')openKit('spring');
   else if(location.hash==='#color')openKit('fill');
   repaint();
 })();

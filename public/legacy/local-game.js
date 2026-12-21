@@ -1219,7 +1219,7 @@
   window.addEventListener('message',e=>{const sender=$('#game2 iframe');if(!sender||e.origin!==location.origin||e.source!==sender.contentWindow)return;if(e.data?.type==='box-world:journey-go'){goJourney(e.data);return;}if(e.data?.type==='box-world:share-drawing'){
       const p=window.BoxAPI.getProfile(),{account,server,id}=e.data;
       if(scene!=='paintingRoom'||!p||p.account!==account||p.server!==server||p.scene!==scene||
-        !/^canvas\/paint\/index\.html\?v=video-218(?:#(?:stone|gallery|color))?$/.test(sender.getAttribute('src'))||
+        !['','#stone','#gallery','#color','#spring'].some(hash=>sender.getAttribute('src')===drawingUrl+hash)||
         typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))return;
       return openFrame('canvas/moodnote/index.html?v=video-218#drawing-'+id,'涂鸦推推');
     }
@@ -1530,8 +1530,9 @@
   window.addEventListener('message',e=>{
     if(e.origin===location.origin&&e.source&&e.source===feedbackSheet?.frame.contentWindow&&e.data?.type==='box-world:feedback-close')closeFeedback();
   });
+  const drawingUrl='canvas/paint/index.html?v=video-286';
   function drawingDesk(mode,label){
-    return openYinweiFrame('canvas/paint/index.html?v=video-218'+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
+    return openYinweiFrame(drawingUrl+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }
   const newsUrl='local-news.html?v=video-238';
   const newsQuizIssues=new Set('27 28 29 30 31 32 33 34 35 36 37 20100403 20100422 40 41 42 43 20100901 45 46'.split(' '));

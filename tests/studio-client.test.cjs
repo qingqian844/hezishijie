@@ -235,11 +235,11 @@ function chooseKit(e,tag,key){
  const choice=ids.palette.children.find(b=>b.id==='choice-'+tag+'-'+key);
  assert.ok(choice);choice.click();assert.equal(ids.kit.hidden,true);
 }
-test('六种素材、三种边框和四套填色稿展开为落点，并能原样通过展厅及管理员的笔迹校验',async()=>{
+test('六种素材、三种边框和七套填色稿展开为落点，并能原样通过展厅及管理员的笔迹校验',async()=>{
  const {checkDrawing}=await import('../server/studio-sketches.mjs');
  const art={};vm.runInNewContext(read('art-kit.js'),{window:art});
  const {sheets,template,stamps,frames,stamp,frame,hit}=art.BoxArtKit;
- assert.equal(Object.keys(stamps).length,6);assert.equal(Object.keys(sheets).length,4);assert.equal(Object.keys(frames).length,3);
+ assert.equal(Object.keys(stamps).length,6);assert.equal(Object.keys(sheets).length,7);assert.equal(Object.keys(frames).length,3);
  for(const [key,sheet] of Object.entries(sheets)){
    const color={};
    for(const [i,part] of sheet.parts.entries())if(part.xy&&!part.color)color[i]='#abcdef';
@@ -312,4 +312,45 @@ test('只有本人已展示的涂鸦可以配到推推，离开画纸先确认�
  ids.shareDrawing.click();assert.match(ids.checkNote.textContent,/未保存/);
  ids.no.click();assert.equal(calls.length,0);ids.shareDrawing.click();ids.yes.click();
  assert.deepEqual(JSON.parse(JSON.stringify(calls)),[{type:'box-world:share-drawing',account:owner.account,server:owner.server,id:'draw-1'}]);
+});
+
+test('春季画纸：三款小样的每个色块都能点到，示范色不会直接投稿',async()=>{
+  const root={};vm.runInNewContext(read('art-kit.js'),{window:root});
+  const {sheets,template,sample,hit}=root.BoxArtKit;
+  const {checkDrawing}=await import('../server/studio-sketches.mjs');
+  const names=Object.keys(sheets).filter(id=>sheets[id].spring);
+  assert.deepEqual(names,['kite','blossom','sprout']);
+  for(const k of names){
+    const sheet=sheets[k],fillable=sheet.parts.flatMap((p,i)=>p.xy&&!p.color?[i]:[]);
+    assert.equal(fillable.length,sheet.sample.length);
+    const reachable=new Set();
+    for(let x=5;x<720;x+=10)for(let y=5;y<540;y+=10)reachable.add(hit(k,x,y));
+    assert.deepEqual(Array.from(fillable).filter(i=>!reachable.has(i)),[],k);
+    const sketch=template(k),example=sample(k);checkDrawing(example);
+    assert.ok(example.some(l=>l[0]===sheet.sample[0]));assert.ok(sketch.every(l=>l[0]!==sheet.sample[0]));
+    const e=open('#spring'),{ids}=e;
+    assert.equal(ids.palette.children.length,4);assert.equal(ids.spring.attrs['aria-expanded'],'true');
+    ids.palette.children.find(x=>x.id==='choice-spring-'+k).click();
+    assert.equal(ids.spring.attrs['aria-expanded'],'false');assert.equal(ids.submit.disabled,true);
+    assert.equal(ids.fill.attrs['aria-pressed'],'true');
+    const [x,y]=k==='kite'?[419,155]:k==='blossom'?[279,177]:[225,393];
+    ids.color.value='#f5527e';e.point('pointerdown',55+x/2,80+y/2);
+    assert.equal(ids.submit.disabled,false);ids.undo.click();assert.equal(ids.submit.disabled,true);
+    ids.redo.click();ids.submit.click();assert.equal(e.requests.length,0);ids.yes.click();
+    const output=e.requests[0].body.content;
+    checkDrawing(output);
+    assert.equal(JSON.stringify(output),JSON.stringify(template(k,{[hit(k,x,y)]:'#f5527e'})));
+  }
+});
+test('春日工具箱：空白、换稿和撤销不丢笔迹和边框，新旧画纸入口互通',()=>{
+  const e=open('#color'),{ids}=e;
+  assert.equal(ids.palette.children.length,8);
+  ids.kitBack.click();chooseKit(e,'fill','blossom');chooseKit(e,'frames','flower');
+  ids.Line.click();ids.cavs.listeners.keydown({key:'Enter',preventDefault(){}});
+  const original=ids.count.textContent;
+  chooseKit(e,'spring','blank');assert.equal(ids.Line.attrs['aria-pressed'],'true');
+  assert.notEqual(ids.count.textContent,original);assert.equal(ids.submit.disabled,false);assert.equal(ids.frames.attrs['aria-pressed'],'true');
+  ids.undo.click();assert.equal(ids.count.textContent,original);
+  chooseKit(e,'spring','sprout');ids.undo.click();assert.equal(ids.count.textContent,original);
+  assert.equal(e.requests.length,0);
 });
