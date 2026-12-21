@@ -102,3 +102,29 @@ test('without VisualViewport the fixed stage still recovers idle root offsets an
 test('the mobile child style preserves a clipping fallback and no viewport action changes routes or fullscreen',()=>{
   const e=harness(),styles=e.first.doc.head.children.filter(node=>node.dataset.boxMobileChild==='1');assert.equal(styles.length,1);assert.match(styles[0].textContent,/overflow:clip!important/);assert.match(styles[0].textContent,/overflow:hidden!important/);assert.match(styles[0].textContent,/scroll-behavior:auto!important/);assert.equal(e.document.fullscreenElement,null);assert.equal(e.controller.frame,e.frame);assert.equal(e.frame.dataset.boxMobileFrame,'1');assert.equal(e.frame.style.width,'1024px');assert.equal(e.frame.style.height,'630px');
 });
+
+test('移动端 · 唛唛菜单聚焦使缩放层右移，下一帧恢复完整画布，好友列表保留滚动',()=>{
+  const e=harness(),menu=e.first.doc.createElement('button'),list=e.first.doc.createElement('div');
+  list.appendChild(menu);e.first.doc.body.appendChild(list);list.scrollTop=124;
+  e.document.activeElement=e.frame;menu.focus();
+  e.wrapper.scrollLeft=211;e.wrapper.scrollTop=17;
+  e.wrapper.emit('scroll');e.wrapper.emit('scroll');
+  assert.equal(e.pending(),1);e.flush();
+  assert.equal(e.wrapper.scrollLeft,0);assert.equal(e.wrapper.scrollTop,0);
+  assert.equal(list.scrollTop,124);assert.equal(e.first.doc.activeElement,menu);
+  assert.equal(e.scrolls.length+e.childScrolls.length,0);
+  assert.equal(e.pending(),0);completeCanvas(e);
+});
+
+test('移动端 · 键盘输入、手势缩放和切换文档时不强制移动游戏外框',()=>{
+  const e=harness(),edit=e.first.doc.createElement('textarea');
+  e.document.activeElement=e.frame;e.first.doc.body.appendChild(edit);edit.focus();
+  e.wrapper.scrollLeft=150;e.wrapper.emit('scroll');e.flush();assert.equal(e.wrapper.scrollLeft,150);
+  e.root.visualViewport.scale=1.6;e.first.doc.activeElement=e.first.doc.body;e.first.doc.emit('focusout');e.flush();
+  assert.equal(e.wrapper.scrollLeft,150);assert.equal(edit.blurCalls,0);
+  e.root.visualViewport.scale=1;e.root.visualViewport.emit('resize');e.flush();
+  assert.equal(e.wrapper.scrollLeft,0);assert.equal(e.wrapper.count('scroll'),1);
+  e.setChild(e.child({origin:'https://example.invalid'}));assert.equal(e.wrapper.count('scroll'),0);
+  e.wrapper.scrollTop=99;e.wrapper.emit('scroll');e.flush();assert.equal(e.wrapper.scrollTop,99);
+  e.setChild(e.child());assert.equal(e.wrapper.scrollTop,0);assert.equal(e.wrapper.count('scroll'),1);
+});

@@ -203,6 +203,11 @@
       // blur. Never fight an active editor, pinch pan or an uncertain scale.
       if(!current?.valid()||typing||root.visualViewport&&(!Number.isFinite(zoom)||Math.abs(zoom-1)>0.01))return;
       try{
+        // A focus jump to the right-hand friend menu can scroll the scaled
+        // iframe's wrapper even when both documents are still at (0, 0).
+        // Correct only this outer clip, without moving a list or an editor.
+        if(wrapper.scrollLeft)wrapper.scrollLeft=0;
+        if(wrapper.scrollTop)wrapper.scrollTop=0;
         // Safari can retain focus-induced layout scroll in the shell as well
         // as its transformed app iframe. Both owned roots need the same guard.
         // Nested documents and chat/log/list scrollers remain private to them.
@@ -245,7 +250,7 @@
           const changed=()=>{if(current.valid())schedule();};
           const listen=(target,type)=>{target.addEventListener(type,changed);current.remove.push(()=>target.removeEventListener(type,changed));};
           const style=childDocument.createElement('style');style.dataset.boxMobileChild='1';style.textContent='html,body{margin:0!important;padding:0!important;overflow:hidden!important;scroll-behavior:auto!important}@supports(overflow:clip){html,body{overflow:clip!important}}#loginContainer{margin:0!important;border:0!important}button,input[type=button],input[type=submit],[role=button],summary{touch-action:manipulation}input[type=text],input[type=number],input[type=password],textarea{font-size:16px!important}';childDocument.head.appendChild(style);
-          listen(childDocument,'focusin');listen(childDocument,'focusout');listen(childDocument,'scroll');listen(child,'scroll');listen(child,'pageshow');
+          listen(wrapper,'scroll');listen(childDocument,'focusin');listen(childDocument,'focusout');listen(childDocument,'scroll');listen(child,'scroll');listen(child,'pageshow');
         }
       }catch(_){/* This shell embeds same-origin application pages only. */}
       schedule();
