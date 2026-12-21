@@ -106,3 +106,66 @@ test('从正式 API 到运气榜：切榜、取消、确认、核对领奖和引
   ui.btn('探险副本').click();assert.equal(ui.messages[0].destination,'trail');
   assert.equal(ui.messages[0].target.scene,'boxSchool');
 });
+
+test('计分战按场给币而非按运气给币，跨周积攒；错误、重放、事务失败均不重复抽取',t=>{
+  const {a,tick,db}=fixture(t);
+  const spin=()=>({action:'spin',id:'capsule',ticket:a.board().ticket,requestId:randomUUID()});
+  a.enroll();a.fight(0);
+  const leave=a.start();a.act({action:'leaveExpedition',expeditionId:leave.id});
+  assert.equal(a.board().capsules.balance,0);
+  for(let i=0;i<2;i++)a.fight();
+  assert.throws(()=>a.claim(spin()),{code:'FORTUNE_COINS'});
+  const stale=spin();
+  a.fight();assert.throws(()=>a.claim(stale),{code:'FORTUNE_STALE'});
+  for(let i=0;i<4;i++)a.fight();
+  assert.equal(a.board().capsules.balance,6);assert.equal(a.board().total,12);
+  tick(day*7);a.visit('1',2);assert.equal(a.board().capsules.balance,6);
+  const req=spin(),prev=a.get(),original=a.board();
+  assert.throws(()=>a.claim({...req,gift:'wealth'}),{code:'FORTUNE_FIELDS'});
+  assert.throws(()=>a.claim({...req,vip:true}),{code:'FORTUNE_FIELDS'});
+  assert.throws(()=>a.claim({...req,action:'unwrap',id:'__proto__'}),{code:'FORTUNE_FIELDS'});
+  assert.throws(()=>a.claim({...req,action:'unwrap',id:'wealth'}),{code:'FORTUNE_PACK'});
+  db.exec("CREATE TRIGGER jam BEFORE INSERT ON kunta_actions BEGIN SELECT RAISE(ABORT,'stuck'); END;");
+  assert.throws(()=>a.claim(req),/stuck/);db.exec('DROP TRIGGER jam');
+  assert.deepEqual(a.board(),original);assert.deepEqual(a.get(),prev);
+  const first=a.claim(req),v=first.fortune,r=first.receipt;
+  assert.equal(r.spent,3);assert.equal(r.serial,1);assert.equal(v.total,12);
+  assert.equal(v.capsules.balance,3);assert.equal(v.capsules.draws,1);
+  if(r.gift==='nian')assert.equal(v.nian,original.nian+1);
+  else assert.equal(v.capsules[r.gift],1);
+  assert.deepEqual(a.claim(req).receipt,r);assert.deepEqual(a.board(),v);
+  assert.throws(()=>a.claim({...req,requestId:randomUUID()}),{code:'FORTUNE_STALE'});
+  assert.throws(()=>a.claim({...req,action:'unwrap',id:'blessing'}),{code:'FORTUNE_CONFLICT'});
+  assert.equal(a.claim(spin()).fortune.capsules.balance,0);assert.throws(()=>a.claim(spin()),{code:'FORTUNE_COINS'});
+});
+
+test('实走扭蛋机 API 和面板：先确认再花币，抽中/拆开红包各有独立收据',async t=>{
+  const x=fixture(t),{a,db}=x,call=await activityApi(t,x);a.enroll();
+  for(let i=0;i<6;i++)a.fight();
+  const ui=counter('fortune','boxSchool','',{},a.profile());
+  await ui.reply(await call(a,'fortune'));ui.btn('扭蛋机 · 6 币').click();
+  ui.btn('扭一次 · 3 枚').click();ui.btn('再想想').click();
+  assert.equal(ui.requests.length,1);
+  ui.btn('扭一次 · 3 枚').click();ui.btn('确定').click();
+  const result=await call(a,'fortune/action',ui.requests.at(-1).body);
+  assert.equal(result.status,200);assert.equal(result.receipt.balance,3);await ui.reply(result);
+  assert.match(ui.byId('hint').textContent,/第 1 次扭蛋/);
+  ui.btn('返回运气榜').click();assert.ok(ui.btn('扭蛋机 · 3 币'));
+  // Explicit fixture to exercise both packets independently of draw randomness.
+  db.prepare("UPDATE kunta_state SET data=json_set(data,'$.capsules',json(?)) WHERE account=?")
+    .run(JSON.stringify({draws:2,wealth:1,blessing:1}),a.account);
+  ui.btn('刷新').click();await ui.reply(await call(a,'fortune'));ui.btn('扭蛋机 · 0 币').click();
+  assert.ok(ui.btn('还差 3 枚').disabled);
+  for(const [name,bands,orders] of [['财神红包',2,4],['福神红包',6,1]]){
+    const before=a.get();
+    ui.btn('拆开'+name).click();ui.btn('确定').click();
+    const body=ui.requests.at(-1).body,r=await call(a,'fortune/action',body);
+    assert.equal(r.status,200);await ui.reply(r);
+    assert.ok(ui.btn('拆开'+name).disabled);
+    assert.match(ui.byId('hint').textContent,new RegExp('拆开'+name));
+    assert.equal(a.get().dojo.bands,before.dojo.bands+bands);
+    assert.equal(a.get().secretOrders,before.secretOrders+orders);
+    const state=a.get();assert.equal(a.claim(body).replayed,true);assert.deepEqual(a.get(),state);
+    assert.throws(()=>a.claim({...body,ticket:a.board().ticket,requestId:randomUUID()}),{code:'FORTUNE_PACK'});
+  }
+});

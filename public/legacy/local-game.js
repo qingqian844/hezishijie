@@ -1318,7 +1318,7 @@
       ['昆塔秘籍','复习六课，前往道场','UI/tower/book.svg',()=>openYinweiFrame(lessonPage,'昆塔秘籍')],
       ['使命之塔','前往选层大厅','UI/tower/bishop.svg',()=>topTrip('towerHall')],
       ['每日隐卫探险','去六个探险点找今日礼包','UI/gui/gift.png',openTrailGift],
-      ['隐卫运气榜','查战绩，领等级和上周礼包','UI/tower/general.svg',openFortune],
+      ['隐卫运气榜','领礼包、玩隐卫扭蛋机','UI/tower/general.svg',openFortune],
       ['大闹三国宝典','穿越图、体验任务、黄巾怪与华雄','UI/gui/scroll.png',()=>showTopShelf('saga')]
     ];
   }
@@ -2031,7 +2031,7 @@
     if(scene!=='meditationRoom')return;
     stop();return openYinweiFrame(bountyUrl,'怪物悬赏令',scene);
   }
-  const fortuneUrl='canvas/fortune/index.html?v=video-265';
+  const fortuneUrl='canvas/fortune/index.html?v=video-266';
   function openFortune(){
     stop();return openYinweiFrame(fortuneUrl,'隐卫运气榜',scene);
   }

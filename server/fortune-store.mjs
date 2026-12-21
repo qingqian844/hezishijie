@@ -1,3 +1,4 @@
+import {capsules,useCapsule,validCapsule} from './kunta-capsule.mjs';
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {awardDojoMaterials} from './kunta-dojo.mjs';
@@ -83,8 +84,9 @@ export function createFortune({db,one,all,run,read,write,now,transaction,actor,i
       const prize=rankPrize(rank,period-7);
       awards.push({...prize,eligible:true,claimed:claimed.has(prize.id)});
     }
-    const ticket=ticketFor('fortune:v1',account,session,server,scene,visitOwner,visitTeamId,day,state?.revision,total,today,awards);
-    const fortune={account,scene,server,day,period,ticket,level,total,weekly,today,dailyLimit,current,last,awards,nian:state?.nian?.tickets??0};
+    const coins=capsules(state,one('SELECT count(*) n FROM kunta_fortune_marks WHERE account=?',account).n);
+    const ticket=ticketFor('fortune:v2',account,session,server,scene,visitOwner,visitTeamId,day,state?.revision,total,today,awards,coins);
+    const fortune={account,scene,server,day,period,ticket,level,total,weekly,today,dailyLimit,current,last,awards,capsules:coins,nian:state?.nian?.tickets??0};
     return {profile,state,time,fortune};
   }
   function getFortune(account,ctx){
@@ -93,10 +95,11 @@ export function createFortune({db,one,all,run,read,write,now,transaction,actor,i
   }
   function fortuneAction(account,body,ctx){
     const {action,ticket,requestId,id}=body||{};
-    if(action!=='claim'||Array.isArray(body)||Object.keys(body).length!==4||
+    const machine=validCapsule(action,id);
+    if(Array.isArray(body)||Object.keys(body||{}).length!==4||
        typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
        typeof requestId!=='string'||!/^[-a-zA-Z0-9_]{12,80}$/.test(requestId)||
-       typeof id!=='string'||!/^(?:level|week):-?\d{1,8}$/.test(id))
+       !machine&&(action!=='claim'||typeof id!=='string'||!/^(?:level|week):-?\d{1,8}$/.test(id)))
       fail('FIELDS','请选择手册里的礼包。',400);
     return transaction(()=>{
       const {profile,state,time,fortune:v}=inspect(account,ctx);
@@ -108,15 +111,21 @@ export function createFortune({db,one,all,run,read,write,now,transaction,actor,i
       }
       if(v.ticket!==ticket)fail('STALE','日期、房间或战绩有变化，请刷新。');
       if(!state)fail('ENROLL','先去密道登记成为隐卫。');
-      const prize=v.awards.find(p=>p.id===id);
-      if(!prize?.eligible)fail('LOCKED','等级、运气点或上周名次还不符合条件。');
-      if(prize.claimed)fail('CLAIMED','这个礼包已经领取过了。');
       if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新。',503);
       idle(account);
-      const {bands,orders}=prize;
-      const receipt={action,requestId,ticket,scene,server,id,bands,orders,day:v.day};
-      if(!event(account,'fortune-prize',id,receipt,time))fail('CLAIMED','这个礼包已经领过了。');
-      awardDojoMaterials(state,time,{bands,orders});
+      const receipt={action,requestId,ticket,scene,server,id,day:v.day};
+      if(machine){
+        useCapsule(state,time,v,receipt);
+        if(!event(account,'fortune-capsule',ticket,receipt,time))fail('STALE','扭蛋记录已变化，请刷新。');
+      }else{
+        const prize=v.awards.find(p=>p.id===id);
+        if(!prize?.eligible)fail('LOCKED','等级、运气点或上周名次还不符合条件。');
+        if(prize.claimed)fail('CLAIMED','这个礼包已经领取过了。');
+        const {bands,orders}=prize;
+        Object.assign(receipt,{bands,orders});
+        if(!event(account,'fortune-prize',id,receipt,time))fail('CLAIMED','这个礼包已经领过了。');
+        awardDojoMaterials(state,time,{bands,orders});
+      }
       if(!Number.isSafeInteger(++state.revision))fail('VERSION','隐卫档案需要核对。');
       write(account,state);
       run('INSERT INTO kunta_actions VALUES(?,?,?,?,?)',account,requestId,fingerprint,JSON.stringify({receipt}),time);

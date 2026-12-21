@@ -396,7 +396,7 @@
   if(nian)panel.append(el('p','',r.nianPoints?'年兽退散！运气点 +'+r.nianPoints:'未能赶走年兽。欢迎下次再战！'));
   else panel.append(el('p','',r.first?(r.xpAdded?'经验 +'+r.xpAdded:'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
    won?r.maskResult||r.fortune?'已通关 · 本次不再增加经验':'本关已通关，不重复发奖。':r.fortune?'多试几次，找准格挡时机！':'本次没有获得奖励。'));
-  if(r.fortune)panel.append(el('b','',r.fortune.points?'昆塔 → 隐卫运气榜 · 运气点 +'+r.fortune.points:'今日运气点计分场次已满'));
+  if(r.fortune)panel.append(el('b','',r.fortune.points?'昆塔 → 隐卫运气榜 · 运气点 +'+r.fortune.points+'　扭蛋币 +1':'今日运气点计分场次已满'));
   if(won&&r.maskResult){
    const msg=r.mask?'获得'+r.mask.name+'！可在备战或隐卫背包的「面具」栏佩戴。':
     nian?(r.maskResult==='miss'?'本次未掉落年兽面具，继续加油！':'已拥有年兽面具，不重复发放。'):
