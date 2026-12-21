@@ -50,10 +50,15 @@ const evolvedPortraits=Object.freeze({
   seedBaby:'evolution/bloom',numbMonkey:'episode1/cool-monkey',
   dropBaby:'evolution/tide',thunderMice:'evolution/bolt'
 });
+// 2013-03-13 announcement: two portraits after evolution. Appearance is
+// cosmetic only, not a second combat stage. No arbitrary asset paths.
+const alternatePortraits=Object.freeze({seedBaby:'orchid',numbMonkey:'meteor',dropBaby:'aurora',thunderMice:'storm'});
 export function spiritPortrait(row){
   const base=SPIRIT_BY_ID.get(row?.id);
   if(!base)return null;
-  return row.evolution===1?'/legacy/UI/companions/'+evolvedPortraits[row.id]+'.svg':base.image;
+  if(row.evolution!==1)return base.image;
+  const file=row.appearance===2?'evolution/'+alternatePortraits[row.id]:evolvedPortraits[row.id];
+  return '/legacy/UI/companions/'+file+'.svg';
 }
 export function spiritForm(id,evolution){
   const base=SPIRIT_BY_ID.get(id);

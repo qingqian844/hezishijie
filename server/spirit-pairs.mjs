@@ -31,7 +31,7 @@ export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visit
     if(mode==='duel'&&(![level,hp,mp,maxHp,maxMp,attack,defense,speed].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=10000000)||
         !level||!hp||hp>maxHp||mp>maxMp))return null;
     const owner=String(profile.name||c.account).slice(0,24);
-    return {owner,id,name,level,evolutionStage,...(mode==='duel'?{hp,mp,maxHp,maxMp,attack,defense,speed,
+    return {owner,id,name,level,evolutionStage,...(pet.appearance===2?{appearance:2}:{}),...(mode==='duel'?{hp,mp,maxHp,maxMp,attack,defense,speed,
       skill:pet.skills.find(x=>x.id==='element')?.name||'属性技能'}:{})};
   }
   function readPair(p){

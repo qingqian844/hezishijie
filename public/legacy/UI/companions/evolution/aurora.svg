@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <title>水滴宝宝 · 极光</title>
+  <defs>
+    <radialGradient id="coat" cx="35%" cy="21%" r="84%"><stop stop-color="#ebfeff"/><stop offset=".59" stop-color="#35dbf4"/><stop offset="1" stop-color="#1673dd"/></radialGradient>
+    <linearGradient id="trim" x2="0" y2="1"><stop stop-color="#ffffc1"/><stop offset=".55" stop-color="#ffc535"/><stop offset="1" stop-color="#f27b1f"/></linearGradient>
+    <linearGradient id="silk" x2=".15" y2="1"><stop stop-color="#74fff9"/><stop offset="1" stop-color="#9b5cea"/></linearGradient>
+    <linearGradient id="iris" x2=".25" y2="1"><stop stop-color="#2b387c"/><stop offset=".54" stop-color="#2e1726"/><stop offset="1" stop-color="#31c7ff"/></linearGradient>
+    <g id="eye" stroke="none">
+      <ellipse cx="0" cy="0" rx="9" ry="13" fill="url(#iris)"/>
+      <ellipse cy="-3" ry="9" rx="7" fill="#27182b"/>
+      <ellipse cx="-3" cy="-6" rx="3.5" ry="4" fill="#fff"/>
+      <circle cx="4" cy="3" r="2" fill="#fff"/>
+    </g>
+    <path id="glint" fill="#ffffdc" stroke="none" d="M0-9 Q1-1 7 0 Q1 1 0 8 Q-1 1-7 0 Q-1-1 0-9Z"/>
+    <g id="fin">
+      <path fill="url(#silk)" d="M45 94Q7 70 7 41Q30 41 52 74L43 43Q75 51 55 109Z"/>
+      <path fill="none" stroke="#fff9fd" stroke-width="2" d="M20 57L42 84"/>
+    </g>
+    <g id="bubble"><circle r="8" stroke-width="1.6" fill="url(#coat)"/><circle cx="-2" cy="-3" r="3" fill="white" stroke="none"/></g>
+  </defs>
+  <g stroke="#2b387c" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+    <use href="#fin"/><use href="#fin" transform="translate(180) scale(-1 1)"/>
+    <path fill="url(#silk)" d="M101 128Q145 155 133 108Q153 87 174 99Q171 115 156 121Q177 131 174 148Q156 151 143 139Q126 174 94 148Z"/>
+    <path fill="url(#coat)" d="M88 20C87 47 24 53 31 113C34 149 68 156 98 151C158 146 162 93 132 63Q109 40 88 20Z"/>
+    <path fill="url(#silk)" d="M89 38C43 46 35 36 55 9Q60 31 80 14L99 3L116 24L138 8Q138 39 89 38Z"/>
+    <path fill="url(#trim)" stroke="#88401b" d="M57 31L76 34L91 22L105 34L129 31L121 45L94 44L85 53L75 44L61 46Z"/>
+    <path fill="#96eefe" d="M90 29L98 37L89 46L82 37Z"/>
+    <path fill="#cffcff" stroke="none" d="M48 95Q64 80 91 96Q120 77 135 99Q139 139 92 145Q45 138 48 95Z"/>
+    <use href="#eye" x="68" y="93"/><use href="#eye" x="114" y="93"/>
+    <ellipse cx="53" cy="107" rx="9" ry="4" stroke="none" fill="#f8a5cc"/><ellipse cx="128" cy="107" rx="9" ry="4" stroke="none" fill="#f8a5cc"/>
+    <path fill="none" d="M82 107Q91 119 100 107"/>
+    <path fill="url(#trim)" d="M23 107C-12 132 33 155 94 157Q147 158 163 134Q134 142 90 141Q11 140 23 107Z"/>
+    <path fill="url(#silk)" d="M91 130L97 140L111 142L100 151L103 164L91 157L79 164L82 151L71 142L84 140Z"/>
+    <ellipse cx="65" cy="64" rx="14" ry="6" transform="rotate(-30 65 64)" fill="white" stroke="none" opacity=".82"/>
+    <use href="#glint" x="90" y="145"/><use href="#glint" x="128" y="78"/>
+    <use href="#bubble" x="17" y="84"/><use href="#bubble" x="159" y="26"/><use href="#bubble" transform="translate(22 24) scale(.62)"/>
+  </g>
+</svg>

@@ -311,16 +311,18 @@ test('only the exact followed pet contributes its evolved look, not its id, stat
   await a.join();
   const entry=(await b.join()).players[0];
   assert.equal(entry.spirit,'numbMonkey');assert.equal(entry.spiritStage,undefined);
-  async function update(expected){
+  async function update(expected,look){
     const from=b.log.length;
     f.realtime.updateProfile(p);
     const row=(await b.wait('profile',msg=>msg.player.account===p.account,{from})).player;
-    assert.equal(row.spiritStage,expected);
+    assert.equal(row.spiritStage,expected);assert.equal(row.spiritLook,look);
     for(const key of ['spiritInstance','evolution','inventory','xp','nameOfPet','trait'])assert.ok(!Object.hasOwn(row,key));
     assert.doesNotMatch(JSON.stringify(row),/ordinary|evolved|private/);
   }
   p.spiritInstance=changed.instanceId;await update(1);
   assert.equal((await b.join()).players[0].spiritStage,1);
+  changed.appearance=2;await update(1,2);
+  changed.appearance='2';await update(1);changed.appearance=2;
   changed.location='storage';await update(undefined);
   changed.location='bag';changed.evolution='1';await update(undefined);
   changed.evolution=1;p.inventory.spirits.push({...changed});await update(undefined);

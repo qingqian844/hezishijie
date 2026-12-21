@@ -218,7 +218,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     if(f.enemy.hp===0)finishFight(profile,data,row,'won',before);else if(f.player.hp===0)finishFight(profile,data,row,'lost',before);return events;
   }
   function spiritAction(account,body,session={}){
-    const allow={buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],finishTraining:['action','instanceId'],rest:['action','instanceId'],evolve:['action','instanceId','expectedRevision'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action']};
+    const allow={buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],finishTraining:['action','instanceId'],rest:['action','instanceId'],evolve:['action','instanceId','expectedRevision'],changeLook:['action','instanceId','appearance','expectedRevision'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action']};
     if(typeof body?.action!=='string'||!Object.hasOwn(allow,body.action))fail(400,'SPIRIT_ACTION','请选择有效的精灵操作');fields(body,allow[body.action]);
     return transaction(()=>{const profile=requireProfile(account),data=read(account);expired(data);migrate(profile,data);let extra={},message='';
       if(body.action==='buyEgg'){
@@ -293,12 +293,23 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
         }
         else if(body.action==='finishTraining'){const index=data.training.findIndex(task=>task.instanceId===row.instanceId);if(index<0)fail(404,'TRAINING_NOT_FOUND','这只精灵没有培养任务');const task=data.training[index];if(now()<task.readyAt)fail(409,'TRAINING_NOT_READY','培养还没有完成');extra.training={xp:task.xp,levels:addXp(row,task.xp)};data.training.splice(index,1);message='培养完成，获得'+task.xp+'经验';}
         else if(body.action==='rest'){if(row.hp===row.stats.maxHp&&row.mp===row.stats.maxMp)fail(409,'SPIRIT_ALREADY_RESTED','精灵状态已经恢复');charge(profile,R.restPrice);row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;message='体力和魔法值已恢复';}
+        else if(body.action==='changeLook'){
+          if(row.evolution!==1)fail(409,'SPIRIT_EVOLUTION_REQUIRED','精灵进化后才可以更换形象。');
+          if(!safeInt(body.expectedRevision)||body.expectedRevision!==profile.revision)
+            fail(409,'SPIRIT_CHANGED','精灵资料已变化，请重新确认。');
+          if(![1,2].includes(body.appearance))fail(400,'SPIRIT_APPEARANCE','请选择已有的进化形象。');
+          if((row.appearance===2?2:1)===body.appearance)fail(409,'SPIRIT_CHANGED','已经是这个形象。');
+          if(profile.spiritInstance===row.instanceId&&getLiveActor(account,session)?.spiritInteraction)
+            fail(409,'SPIRIT_BUSY','请等好友互动结束后再更换形象。');
+          if(body.appearance===2)row.appearance=2;else delete row.appearance;
+          message='已为'+row.name+'换好形象。';
+        }
         else if(body.action==='evolve'){
           if(row.evolution)fail(409,'SPIRIT_ALREADY_EVOLVED','这只精灵已经完成成长进化');
           if(Object.hasOwn(body,'expectedRevision')&&(!safeInt(body.expectedRevision)||body.expectedRevision!==profile.revision))
             fail(409,'SPIRIT_CHANGED','精灵资料已变化，请重新确认');
           if(row.level<R.evolutionLevel)fail(409,'SPIRIT_LEVEL_REQUIRED','精灵需要达到'+R.evolutionLevel+'级');
-          charge(profile,R.evolutionPrice);row.evolution=1;enrich(row);row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;
+          charge(profile,R.evolutionPrice);row.evolution=1;delete row.appearance;enrich(row);row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;
           message=row.name+'进化完成，生命和魔法已恢复';
         }
         else if(body.action==='release'){if(data.released.length>=R.maxReleased)fail(409,'RELEASE_BOX_FULL','放生箱已满，请先接回精灵');profile.inventory.spirits=profile.inventory.spirits.filter(item=>item.instanceId!==row.instanceId);data.released.push({...row,releasedAt:now()});if(profile.spiritInstance===row.instanceId){profile.spirit=null;profile.spiritInstance=null;}message='精灵已移到放生箱，可接回';}

@@ -59,7 +59,7 @@
     if(visit&&(visit.account!==value.account||!matches(visit,value)))visit=null;
     const snapshot=visit,hostName=root.BoxSocial?.owner;
     const title=$('mapName');if(title)title.textContent=String(guest?(hostName?.account===host&&hostName.name||'好友'):(value.name||'小盒子')).replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)+'的精灵小屋';
-    const rows=guest?(snapshot?.rows||[]):owned(value),next=JSON.stringify([value.account,host,rows.map(row=>[row.id,row.instanceId,row.name,row.level,row.element,row.evolution])]);
+    const rows=guest?(snapshot?.rows||[]):owned(value),next=JSON.stringify([value.account,host,rows.map(row=>[row.id,row.instanceId,row.name,row.level,row.element,row.evolution,row.appearance])]);
     if(!force&&layer?.isConnected&&next===signature)return;
     const focused=document.activeElement?.dataset?.sceneSpirit;
     clear();signature=next;

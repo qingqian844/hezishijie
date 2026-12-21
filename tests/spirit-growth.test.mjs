@@ -420,3 +420,28 @@ test('逐只预览真实升级曲线，不替换性格、进化或满级经验�
   assert.equal('growth' in before.inventory.spirits[0],false);
   assert.deepEqual(e.state.spirits.growth,spirits.growth);assert.deepEqual(e.profile,before);
 });
+
+test('换装只切换本只已进化精灵：不扣费不回血，旧版本、重复、未进化与占用拒绝',()=>{
+  const e=setup({inventory:{spirits:[
+    {id:'seedBaby',instanceId:'one',evolution:1,xp:480,location:'bag',hp:20,mp:19},
+    {id:'seedBaby',instanceId:'other',evolution:0,xp:480,location:'bag'}
+  ]},spirit:'seedBaby',spiritInstance:'one'});
+  const before=e.state.profile,revision=before.revision;
+  const cmd={action:'changeLook',instanceId:'one',appearance:2,expectedRevision:revision};
+  for(const appearance of [3,0,'2',null])rejected(()=>e.action({...cmd,appearance}),'SPIRIT_APPEARANCE');
+  rejected(()=>e.action({...cmd,instanceId:'other'}),'SPIRIT_EVOLUTION_REQUIRED');
+  rejected(()=>e.action({...cmd,expectedRevision:undefined}),'SPIRIT_CHANGED');
+  assert.deepEqual(e.profile,before);
+  const after=e.action(cmd).profile;
+  assert.deepEqual(after,{...before,revision:revision+1,inventory:{...before.inventory,spirits:[{...before.inventory.spirits[0],appearance:2},before.inventory.spirits[1]]}});
+  rejected(()=>e.action(cmd),'SPIRIT_CHANGED');
+  rejected(()=>e.action({...cmd,expectedRevision:after.revision}),'SPIRIT_CHANGED');
+  assert.deepEqual(e.action({...cmd,expectedRevision:after.revision,appearance:1}).profile,{...before,revision:revision+2});
+  e.action({action:'train',instanceId:'one'});
+  rejected(()=>e.action({...cmd,expectedRevision:e.profile.revision}),'SPIRIT_BUSY');
+  e.advance(R.trainMs);e.action({action:'finishTraining',instanceId:'one'});
+  e.action({action:'store',instanceId:'one'});e.action({...cmd,expectedRevision:e.profile.revision});
+  e.action({action:'release',instanceId:'one'});
+  assert.equal(e.state.spirits.released[0].appearance,2);
+  assert.equal(e.action({action:'restore',instanceId:'one'}).spirits.owned.find(r=>r.instanceId==='one').appearance,2);
+});

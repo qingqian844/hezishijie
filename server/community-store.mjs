@@ -29,7 +29,7 @@ export function followingSpirit(profile) {
     return id&&name&&cost!==null?[{id,name,mp:cost}]:[];
   }):[];
   return {instanceId,id:source.id,name:spiritForm(source.id,row.evolution).name,element:source.element,
-    level:publicInt(row.level,1),xp:publicInt(row.xp),experienceToNextLevel:publicInt(row.experienceToNextLevel),evolutionStage:publicInt(row.evolution),
+    level:publicInt(row.level,1),xp:publicInt(row.xp),experienceToNextLevel:publicInt(row.experienceToNextLevel),evolutionStage:publicInt(row.evolution),...(row.evolution===1&&row.appearance===2?{appearance:2}:{}),
     temperament:publicText(row.temperament),stars:publicInt(row.stars),catalogueNumber:publicInt(row.catalogueNumber),
     height:publicNumber(row.height),weight:publicNumber(row.weight),hobby:publicText(row.hobby??source.hobby),description:publicText(row.description,1000),
     hp:hp!==null&&(maxHp===null||hp<=maxHp)?hp:null,maxHp,mp:mp!==null&&(maxMp===null||mp<=maxMp)?mp:null,maxMp,

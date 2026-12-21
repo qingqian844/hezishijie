@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <title>雷精灵 · 风暴</title>
+  <defs>
+    <radialGradient id="coat" cx="35%" cy="21%" r="84%"><stop stop-color="#bdf3ff"/><stop offset=".59" stop-color="#6468bd"/><stop offset="1" stop-color="#452372"/></radialGradient>
+    <linearGradient id="trim" x2="0" y2="1"><stop stop-color="#ffffc1"/><stop offset=".55" stop-color="#ffc535"/><stop offset="1" stop-color="#f27b1f"/></linearGradient>
+    <linearGradient id="silk" x2=".15" y2="1"><stop stop-color="#fffbdc"/><stop offset="1" stop-color="#ffd16b"/></linearGradient>
+    <linearGradient id="iris" x2=".25" y2="1"><stop stop-color="#302356"/><stop offset=".54" stop-color="#2e1726"/><stop offset="1" stop-color="#30dbfd"/></linearGradient>
+    <g id="eye" stroke="none">
+      <ellipse cx="0" cy="0" rx="9" ry="13" fill="url(#iris)"/>
+      <ellipse cy="-3" ry="9" rx="7" fill="#27182b"/>
+      <ellipse cx="-3" cy="-6" rx="3.5" ry="4" fill="#fff"/>
+      <circle cx="4" cy="3" r="2" fill="#fff"/>
+    </g>
+    <path id="glint" fill="#ffffdc" stroke="none" d="M0-9 Q1-1 7 0 Q1 1 0 8 Q-1 1-7 0 Q-1-1 0-9Z"/>
+    <g id="ear">
+      <path fill="url(#coat)" d="M63 74L13 38L29 39L17 7Q59 11 70 56Z"/>
+      <path fill="url(#trim)" d="M59 59L42 44L48 41L31 19L55 32Z"/>
+    </g>
+    <g id="claw">
+      <path fill="url(#coat)" d="M57 124Q40 121 45 142Q60 152 67 132L72 110Z"/>
+      <path fill="url(#trim)" d="M46 123L54 113L70 124L63 135Z"/>
+    </g>
+  </defs>
+  <g stroke="#302356" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="url(#trim)" d="M106 142L153 102L139 91L174 59L169 113L161 111L164 135L122 149Z"/>
+    <path fill="url(#silk)" d="M65 122Q28 91 13 89L24 115L8 113L26 138L11 143Q51 163 76 139Z"/>
+    <path fill="url(#coat)" d="M54 111C53 149 36 164 74 165L91 157Q136 178 129 146L123 103Z"/>
+    <path fill="url(#trim)" d="M64 120L66 145L86 137L87 156L110 136L115 113Z"/>
+    <use href="#claw"/><use href="#claw" transform="translate(180) scale(-1 1)"/>
+    <use href="#ear"/><use href="#ear" transform="translate(180) scale(-1 1)"/>
+    <path fill="url(#coat)" d="M39 67Q44 19 85 33L91 15L107 30L116 21L123 39Q158 49 143 79L154 100L131 98Q116 127 72 117L43 104L25 103Z"/>
+    <path fill="url(#silk)" d="M46 89Q37 54 83 77L90 85Q138 45 134 88L140 95L129 94Q119 113 88 113Q60 113 51 97L36 96Z"/>
+    <use href="#eye" x="67" y="85"/><use href="#eye" x="114" y="85"/>
+    <path fill="url(#trim)" d="M41 50L78 56L92 31L100 56L139 47L128 63L113 61L92 78L69 63L51 66Z"/>
+    <path fill="#58edff" d="M95 40L78 59L89 59L86 71L104 53L94 52Z"/>
+    <path fill="none" d="M82 100Q88 104 90 99Q98 105 101 99"/>
+    <path fill="url(#trim)" d="M60 116L89 122L119 113L104 130H80Z"/>
+    <circle cx="93" cy="127" r="10" fill="#54cafa"/><use href="#glint" x="91" y="125"/>
+    <path fill="#fff787" stroke-width="1.4" d="M16 52L5 72L13 70L12 83L27 61L18 63Z"/>
+  </g>
+</svg>

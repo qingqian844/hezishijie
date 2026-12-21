@@ -10,7 +10,7 @@ export function displaySpirits(profile){
   return rows.filter(row=>row?.location==='storage'&&SPIRIT_BY_ID.has(row.id)).slice(0,6).map(row=>{
     const evolution=row.evolution===1?1:0;
     const level=Number.isSafeInteger(row.level)&&row.level>0&&row.level<=SPIRIT_RULES.maxLevel?row.level:null;
-    return {id:row.id,name:spiritForm(row.id,evolution).name,element:SPIRIT_BY_ID.get(row.id).element,level,evolution};
+    return {id:row.id,name:spiritForm(row.id,evolution).name,element:SPIRIT_BY_ID.get(row.id).element,level,evolution,...(evolution===1&&row.appearance===2?{appearance:2}:{})};
   });
 }
 

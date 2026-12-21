@@ -298,5 +298,7 @@ test('舞台只给已进化的真实跟随附加形象阶段，不透露其余�
   const pet=actorFor(x.room(x.peer),x.owner).followingSpirit;
   assert.deepEqual(Object.keys(pet).sort(),['evolutionStage','id','instanceId','name']);
   assert.equal(pet.evolutionStage,1);
+  x.patch(x.owner,p=>{p.inventory.spirits[0].appearance=2;});
+  assert.deepEqual(actorFor(x.room(x.peer),x.owner).followingSpirit,{...pet,appearance:2});
   assert.equal(actorFor(x.room(x.owner),x.peer).followingSpirit.evolutionStage,undefined);
 });

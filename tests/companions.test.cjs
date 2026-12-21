@@ -675,3 +675,25 @@ test('成长资质按个体显示，可在仓库名片和背包切换目标，�
   assert.match(e.get('.spirit-card-detail-content').textContent,/LV34 已满级/);assert.equal(e.label('下一级'),undefined);
   assert.equal(JSON.stringify(e.saved),before);
 });
+
+test('四系第二形象：换装取消、确认、图鉴预览、回到原貌不收进化费',async()=>{
+  for(const [id,file,first] of [['seedBaby','orchid','bloom'],['dropBaby','aurora','tide'],['numbMonkey','meteor','cool-monkey'],['thunderMice','storm','bolt']]){
+    const e=await setup({inventory:{spirits:[{id,instanceId:'chosen',evolution:1,xp:400,location:'bag'}]}});
+    e.api.openSpirits('chosen');await settle();e.label('精灵背包').click();
+    const before=e.saved;
+    e.label('更换进化形象').click();assert.equal(e.get('.spirit-look-strip').querySelectorAll('img').length,2);
+    e.label('再想想').click();assert.deepEqual(e.saved,before);
+    e.label('更换进化形象').click();e.label('确认更换').click();await settle();
+    const src='UI/companions/evolution/'+file+'.svg';
+    assert.equal(e.get('.bag-spirit-picture').src,src);assert.ok(fs.existsSync(path.resolve(__dirname,'../public/legacy',src)));
+    assert.equal(e.api.formArt({id,evolutionStage:1,appearance:2}),src);
+    assert.equal(e.api.formArt({id,evolution:0,appearance:2}),'');
+    assert.ok(e.api.formArt({id,evolution:1,appearance:'2'}).endsWith('/'+first+'.svg'));
+    e.api.openAlbum(id);await settle();e.label('第二形象').click();assert.equal(e.get('.album-portrait').src,src);
+    e.get('.album-locate').click();await settle();assert.equal(e.get('.bag-spirit-picture').src,src);
+    e.label('培养精灵').click();await settle();assert.equal(e.get('.growth-picture').src,src);
+    e.label('更换进化形象').click();e.label('确认更换').click();await settle();
+    assert.ok(e.get('.growth-picture').src.endsWith('/'+first+'.svg'));assert.equal(e.saved.coins,before.coins);
+    assert.deepEqual(e.saved.inventory,before.inventory);
+  }
+});

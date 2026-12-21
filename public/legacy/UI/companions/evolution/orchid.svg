@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <title>种子娃娃 · 兰铃</title>
+  <defs>
+    <radialGradient id="coat" cx="35%" cy="21%" r="84%"><stop stop-color="#f5ffae"/><stop offset=".59" stop-color="#77e24a"/><stop offset="1" stop-color="#1f9273"/></radialGradient>
+    <linearGradient id="trim" x2="0" y2="1"><stop stop-color="#ffffc1"/><stop offset=".55" stop-color="#ffc535"/><stop offset="1" stop-color="#f27b1f"/></linearGradient>
+    <linearGradient id="silk" x2=".15" y2="1"><stop stop-color="#ffdbfd"/><stop offset="1" stop-color="#e752a7"/></linearGradient>
+    <linearGradient id="iris" x2=".25" y2="1"><stop stop-color="#3a522d"/><stop offset=".54" stop-color="#2e1726"/><stop offset="1" stop-color="#9fdf4a"/></linearGradient>
+    <g id="eye" stroke="none">
+      <ellipse cx="0" cy="0" rx="9" ry="13" fill="url(#iris)"/>
+      <ellipse cy="-3" ry="9" rx="7" fill="#27182b"/>
+      <ellipse cx="-3" cy="-6" rx="3.5" ry="4" fill="#fff"/>
+      <circle cx="4" cy="3" r="2" fill="#fff"/>
+    </g>
+    <path id="glint" fill="#ffffdc" stroke="none" d="M0-9 Q1-1 7 0 Q1 1 0 8 Q-1 1-7 0 Q-1-1 0-9Z"/>
+    <g id="wing">
+      <path fill="url(#coat)" d="M69 103Q45 76 9 82Q14 109 43 117L17 129Q39 147 68 126Z"/>
+      <path fill="none" stroke="#6b9e37" d="M57 112L20 90M52 119L30 129"/>
+    </g>
+    <path id="bell" fill="url(#silk)" stroke="#842952" d="M-9 0Q-12-25 0-24Q13-25 10 0L14 7L5 5L1 9L-7 5L-14 7Z"/>
+  </defs>
+  <g stroke="#3a522d" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+    <use href="#wing"/><use href="#wing" transform="translate(180) scale(-1 1)"/>
+    <path fill="url(#coat)" d="M77 99C49 129 66 181 88 158Q115 179 116 135L103 99Z"/>
+    <path fill="#faf4ad" d="M76 134Q90 119 104 134Q107 153 90 153Q73 153 76 134Z"/>
+    <path fill="url(#coat)" d="M37 79C33 6 149 10 144 81Q142 125 90 123Q33 123 37 79Z"/>
+    <path fill="#fff2ce" d="M44 83Q41 55 73 64L90 54L108 64Q138 51 137 89Q135 117 91 119Q43 119 44 83Z"/>
+    <path fill="url(#coat)" d="M92 53Q77 10 40 16Q41 44 74 57Q54 56 42 67Q75 70 92 53Z"/>
+    <path fill="url(#coat)" d="M94 44C89 13 117 1 145 7Q140 38 111 41L136 49Q112 60 94 44Z"/>
+    <path d="M59 29L84 47M102 36L129 17" stroke="#77ad45" fill="none"/>
+    <use href="#bell" transform="translate(90 43) rotate(-16)"/><use href="#bell" transform="translate(122 51) rotate(-34) scale(.83)"/>
+    <circle cx="91" cy="49" r="6" fill="url(#trim)"/><circle cx="125" cy="56" r="5" fill="url(#trim)"/>
+    <use href="#eye" x="68" y="87"/><use href="#eye" x="113" y="87"/>
+    <path fill="#fc977e" stroke="none" d="M51 97q7-6 14 0q-3 8-14 0M116 97q7-6 14 0q-3 8-14 0"/>
+    <path fill="#ff706c" d="M83 99Q91 102 98 99Q94 115 83 99Z"/>
+    <path fill="url(#silk)" stroke="#842952" d="M90 124Q55 101 59 132Q61 146 90 128Q115 148 121 131Q126 103 90 124Z"/>
+    <circle fill="url(#trim)" cx="90" cy="128" r="9"/><use href="#glint" x="88" y="125"/>
+    <use href="#glint" x="30" y="96"/><use href="#glint" x="142" y="96"/>
+  </g>
+</svg>

@@ -682,3 +682,16 @@
 .spirit-card-detail-content .aptitude-range b{font-size:14px}
 .spirit-card-detail-content .aptitude-range .aptitude-step{min-width:40px;padding:0 5px}
 .spirit-card-detail-content .aptitude-caption{font-size:12px;white-space:normal}
+
+.companion-panel button.spirit-look{width:61px;height:31px;border:2px solid #34487a;border-radius:19px;background:linear-gradient(#edfdff,#75e5fc);box-shadow:inset 0 1px 1px 2px #e9feff,0 2px #856039;color:#153e74;font-size:15px;font-weight:bold}
+.companion-panel .bag-look{top:165px;left:55px}
+.companion-panel .storage-look{top:130px;left:260px}
+.companion-panel .growth-look{top:145px;left:259px}
+.companion-panel .spirit-look:disabled{filter:grayscale(1);opacity:.7}
+.spirit-look-strip{display:flex;gap:12px;align-items:center}
+.spirit-look-card{width:135px;text-align:center;padding:7px;background:#fff9e1;border:3px solid #c6843d;border-radius:20px;line-height:1.7}
+.spirit-look-card:last-child{border-color:#499448;background:#f2ffce}
+.spirit-look-card .spirit-look-art{width:108px;height:117px;margin:auto}
+.spirit-look-strip strong{font-size:29px;color:#c95d11}
+.spirit-look-note{font-size:16px;color:#73451d}
+.album-detail .album-forms .album-form{flex:1;min-width:0;white-space:nowrap;font-size:14px}

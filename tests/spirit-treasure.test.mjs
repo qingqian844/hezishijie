@@ -138,4 +138,6 @@ test('寻宝跟随所选个体的进化形态，同种伙伴、已完成地图�
   store.spiritAction(a.account,{action:'store',instanceId:'pet-4'});
   assert.deepEqual(get().round,end.round);
   assert.ok(act(start(get(),'pet-3')).round.image.endsWith('bolt.svg'));
+  store.spiritAction(a.account,{action:'changeLook',instanceId:'pet-3',appearance:2,expectedRevision:store.getProfile(a.account).revision});
+  assert.ok(get().round.image.endsWith('storm.svg'));
 });

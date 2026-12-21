@@ -118,12 +118,12 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       (SPIRIT_BY_ID.has(profile?.spirit)&&profile?.inventory?.spirits?.some(item=>item?.id===profile.spirit)?profile.spirit:null);
     // Species is public already. Send only the extra visual flag, never
     // the instance key or the rest of this player's inventory.
-    const evolved=spirit&&followedInstance(profile)?.evolution===1;
+    const followed=spirit&&followedInstance(profile),evolved=followed?.evolution===1;
     // Omit the private grant, membership and IDs. A full appearance
     // snapshot without a title also clears a previously equipped one.
     const title=profile?.oath?.equipped===true?store.wornTitle?.(profile):null;
     const medal=wornMedal(profile);
-    return {account,...(title?{title}:{}),...(medal?{medal}:{}),name:String(profile?.name||account).replace(/[\u0000-\u001f]/g,'').slice(0,24),skin:safeSkin(profile?.skin),hat,outfit:publicOutfit(profile,hat),spirit,...(evolved?{spiritStage:1}:{}),movementSpeed:playerSpeed(profile,account)};
+    return {account,...(title?{title}:{}),...(medal?{medal}:{}),name:String(profile?.name||account).replace(/[\u0000-\u001f]/g,'').slice(0,24),skin:safeSkin(profile?.skin),hat,outfit:publicOutfit(profile,hat),spirit,...(evolved?{spiritStage:1}:{}),...(evolved&&followed.appearance===2?{spiritLook:2}:{}),movementSpeed:playerSpeed(profile,account)};
   }
   function pose(c){return c.pose?{...c.pose}:null;}
   function player(c,serverTime=Date.now()){return {...profileFields(c.profile,c.account),...scope(c),x:c.x,y:c.y,direction:c.direction,moving:!!c.moving,pose:pose(c),serverTime};}
@@ -209,7 +209,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       if(!session||typeof session.then==='function'||String(session.account)!==c.account||session.sessionId!==c.sessionId)return null;
       store.assertIpAllowed?.(c.ip);
     }catch{return null;}
-    return {server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',teamId:teamScene(c.scene)?c.teamId:null,moving:!!c.moving,pose:pose(c),...(c.scene==='spiritRoom'&&spiritPairs.busy(c)?{spiritInteraction:true}:{})};
+    return {server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',teamId:teamScene(c.scene)?c.teamId:null,moving:!!c.moving,pose:pose(c),...(spiritPairs.busy(c)?{spiritInteraction:true}:{})};
   }
   async function notifyYinweiDuels(values){
     for(const account of new Set(values||[])){const c=accounts.get(String(account));if(c&&!c.removed&&await authenticated(c))send(c,{type:'yinwei-duel-updated',account:c.account});}
