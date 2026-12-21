@@ -248,3 +248,10 @@
 #professionsLayer .prof-status-detail .prof-status-back{color:#692f02;border-color:#ad5c1e;background:linear-gradient(#fff7be,#ffa822);box-shadow:0 2px 0 #985319,inset 0 2px #fff9c6;text-shadow:0 1px #ffea6c}
 .prof-status-note{position:absolute;left:10px;right:10px;top:100%;text-align:center;background:#eaffe1;color:#285b23;padding:7px;border-radius:10px}
 .prof-status-note[data-error=true]{background:#fff5cd;color:#86270e}
+
+.prof-drill-cone,.prof-header-spot,.prof-tackle-track{position:absolute;display:block;pointer-events:none;z-index:1}
+.prof-drill-cone{width:34px;height:40px;margin:-41px 0 0 -16px;clip-path:polygon(43% 2%,58% 2%,88% 83%,100% 85%,100% 100%,0 100%,0 85%,12% 83%);background:linear-gradient(70deg,#60260e66,transparent 55%,#701f0466),linear-gradient(#f93 31%,#fff 31% 50%,#ff6311 50% 81%,#a6370c 81%)}
+.prof-tackle-track{width:106px;height:16px;left:193px;top:248px;transform:rotate(-9deg);border-radius:50%;background:repeating-linear-gradient(175deg,#512d0863 0 3px,transparent 4px 6px)}
+.prof-tackle-track[data-short=true]{left:223px;width:76px}
+.prof-header-spot{left:195px;top:241px;width:66px;height:17px;border-radius:50%;background:#23371659}
+.prof-football-stage:is([data-skill=shoot],[data-drill=glance]) .prof-drill-target{width:47px;height:47px;background:#ffb228ab}

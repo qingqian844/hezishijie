@@ -429,14 +429,34 @@
     far:[[24,141,257],[68,501,187,31]],
     lift:[[20,141,257],[38,227,230,103],[48,293,221,140],[56,352,207,134],[74,468,182,59]],
     curl:[[20,141,256],[34,217,268,15],[49,326,277,28],[63,429,246,34],[77,496,181,27]],
-    set:[[10,139,257],[34,235,221],[52,235,221],[76,436,183,38]]
+    set:[[10,139,257],[34,235,221],[52,235,221],[76,436,183,38]],
+    touch:[[9,109,253],[20,173,249],[28,184,247],[40,256,243],[47,265,243],[58,342,240],[64,352,239],[78,443,233],[85,461,231]],
+    weave:[[6,103,226],[22,184,177],[44,281,270],[65,391,177],[86,485,222]],
+    pause:[[9,112,257],[34,227,253],[57,227,253],[82,475,244]],
+    cut:[[8,112,258],[28,228,267],[43,289,270],[57,315,198],[82,461,151]],
+    burst:[[8,110,239],[24,172,239],[39,235,239],[50,273,239],[61,426,239],[84,492,239]],
+    read:[[9,496,232],[49,291,232],[83,141,178]],
+    angle:[[8,465,142],[49,291,232],[80,198,266]],
+    sweep:[[9,506,230],[49,291,232],[72,114,276]],
+    keep:[[10,488,189],[49,291,232],[66,327,239],[81,332,241]],
+    outlet:[[8,500,202],[49,291,232],[63,255,235],[85,107,168]],
+    float:[[10,99,245],[29,161,245,147],[43,211,245,158],[51,239,245,132],[68,356,245,145],[84,471,245]],
+    nod:[[10,96,245],[33,180,245,150],[51,239,245,132],[69,374,245],[76,423,245,34],[85,482,245]],
+    layoff:[[10,101,245],[32,179,245,166],[51,239,245,132],[69,363,245,152],[87,457,239]],
+    spring:[[8,95,245],[30,164,245,183],[43,211,245,187],[51,239,245,171],[70,353,245,180],[87,466,246]],
+    glance:[[8,93,245],[31,162,245,148],[51,239,245,132],[64,334,210,117],[76,429,189,102],[85,496,176,58]],
+    roll:[[10,76,271],[43,205,259],[76,372,185,2]],
+    cross:[[8,133,229],[24,199,251],[43,267,272],[77,495,183,7]],
+    chip:[[9,148,253],[39,205,249],[52,298,226,127],[63,363,204,142],[76,428,184,92],[86,458,179,38]],
+    volley:[[7,76,248],[22,135,248,111],[33,169,248,88],[43,205,254,33],[59,344,223,76],[79,493,181,50]],
+    follow:[[12,130,263],[36,398,202,22],[56,282,240],[68,282,240],[88,494,180,21]]
   };
   function drillStage(stage,row,lesson,index,elapsed){
     const skill=row.id.slice('football-'.length);
     const {drill}=lesson,path=drills[drill];
     if(!path)return;
     stage.dataset.skill=skill;stage.dataset.drill=drill;
-    const net=skill==='free-kick',wall=drill==='curl'||drill==='lift';
+    const net=skill==='free-kick'||skill==='shoot'||drill==='glance',wall=drill==='curl'||drill==='lift';
     if(net)stage.append(make('span','prof-drill-net'));
     const marker=make('span','prof-drill-target'),shadow=make('span','prof-drill-shadow');
     stage.append(marker,shadow,make('span','prof-drill-name',(index+1)+' / '+row.lessons.length+'　'+lesson.title));
@@ -469,7 +489,46 @@
       move(actor,steps.map(([t,u=0,v=0,r=0])=>({offset:t/100,transform:'translate('+u+'px,'+v+'px) rotate('+r+'deg)'})));
     };
     const kick=t=>[[t-8],[t-3,0,0,-9],[t,9,-1,7],[t+9]];
-    if(skill==='stop'){
+    // These later demonstrations use the same local cast, with movements
+    // timed to actual ball contacts (percent of a lesson, not wall time).
+    if(skill==='dribble'){
+      const cones={weave:[[184,225],[281,225],[391,225]],cut:[[295,224]],burst:[[280,180],[280,276]]};
+      for(const [x,y] of cones[drill]||[]){
+        const cone=make('i','prof-drill-cone');cone.style.left=x+'px';cone.style.top=y+'px';stage.append(cone);
+      }
+      const steps=path.map(([t,x,y],i)=>[t,x-48,y+16,i%2?6:-5]);
+      if(drill==='burst')steps[4][1]-=71;
+      if(drill==='pause')person('friend-left',330,140,94,[[17],[38,0,73],[55,0,147],[64,0,168]],true);
+      person('hero',0,0,116,steps);
+    }else if(skill==='tackle'){
+      const from=drill==='angle'?[155,297]:[166,270],keep=drill==='keep';
+      person('hero',from[0],from[1],119,[[20],[35,41,-4,13],[49,291-from[0]-18,248-from[1],68],
+        [58,290-from[0],248-from[1],69],[69,288-from[0],255-from[1],18],[79,281-from[0],256-from[1]]]);
+      const base=make('i','prof-tackle-track');stage.append(base);
+      if(keep)base.dataset.short='true';
+      if(drill==='outlet')person('friend-left',75,185,96,kick(85));
+    }else if(skill==='header'){
+      const rise=drill==='spring'?39:0;
+      person('friend-left',64,265,92,kick(10));
+      person('hero',223,256,131,[[28],[38,-8,3,-7],[46,0,-rise,1],[51,6,-rise,7],[57,11,-rise*.6,11],[67]]);
+      if(drill==='layoff')person('friend-right',499,255,108,kick(87));
+      if(drill==='glance')person('friend-right',394,204,89,[[36],[67,0,-10],[83,21,0,8]]);
+      const spot=make('i','prof-header-spot');stage.append(spot);
+    }else if(skill==='shoot'){
+      const steps={
+        roll:[[15,0,0],[38,48,-2,-9],[43,55,-4,6],[52,53]],
+        cross:[[9],[26,69,21,4],[41,127,44,-9],[46,138,34,7],[63,141,30]],
+        chip:[[10],[32,44,1,-9],[39,58,-3,10],[49,54]],
+        volley:[[22],[35,49,0,-8],[43,61,-19,8],[55,57]],
+        follow:[[6],[12,12,-3,8],[21,18],[55,144,-23],[63,146,-22,-9],[68,158,-25,10],[79,152,-23]]
+      };
+      person('hero',88,drill==='cross'?245:273,119,steps[drill]);
+      const keep=drill==='chip'?[[15],[38,-85,26],[55,-95,7],[72,-100,21]]
+        :drill==='follow'?[[20],[36,-25,0,-17],[51,-33,4,7],[88,-42]]
+        :[[29],[48,0,-6],[68,drill==='roll'?34:-33,-1,5],[79]];
+      person('friend-left',425,205,95,keep);
+      if(drill==='volley'||drill==='roll')person('friend-right',43,drill==='roll'?287:267,86,kick(9),true);
+    }else if(skill==='stop'){
       person('hero',142,274,160,drill==='turn'?[[39],[48,-7,0,-8],[61,-20,0,6],[90,-68,-21,-4]]:[[31],[47,10,0,7],[59,-7,0,-5],[72]]);
     }else{
       person('hero',91,277,128,drill==='wall'?[[7],[12,7,0,7],[25],[76,155,-75,-4],[86,155,-75,4],[95,155,-75]]:kick(drill==='return'?55:path[0][0]));
@@ -668,7 +727,7 @@
             make('p','prof-skill-fee',fee+'　首次学完：'+item.rewardCoins+' 盒币'));
         }else{
           const materials=item.materials.map(m=>m.name).join('、');
-          const note=item.lessons[0].choices?'选材练习 · ':'';
+          const note=item.source?.title==='announcement'?'本地演示 · ':item.lessons[0].choices?'选材练习 · ':'';
           body.append(make('p','prof-skill-copy',note+(done?'已经学会':'学完五课')+(materials?' · '+materials:'')),
             make('p','prof-skill-fee',fee+'　首次学完：'+item.rewardCoins+' 盒币'));
         }

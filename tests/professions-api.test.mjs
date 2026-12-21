@@ -57,13 +57,19 @@ test('HTTP stop and continue preserve real progress and free enrollment while fu
   const result=await x.action(a,{action:'stop',sessionId:session.id});assert.equal(result.body.professions.active,null);assert.equal(result.body.professions.continuous,true);const resume=await x.action(a,{action:'start',courseId:'football-juggle'});assert.equal(resume.body.profile.coins,3000);assert.equal(resume.body.session.lesson,0);assert.notEqual(resume.body.session.id,session.id);assert.equal((await x.action(a,{action:'finish',sessionId:session.id})).body.code,'LEARNING_CANCELLED');
 });
 
-test('足球进阶：停球→传球→任意球，跨请求的进度、奖励、重放与职业等级一致',async t=>{
+test('足球进阶：停球→传球→任意球→带球→铲球→头球→射门，跨请求的进度、奖励、重放与职业等级一致',async t=>{
   const x=await fixture(t),a=x.user(),b=x.user('普通访客');
   const rows=(await x.request(null,'/api/professions/catalog')).body.courses.filter(o=>o.professionId==='football');
-  const amounts=[6,5,5,5];
+  assert.deepEqual(rows.map(r=>r.title),['颠球','停球','传球','任意球','带球','铲球','头球','射门']);
+  const amounts=[6,5,5,5,5,5,5,5];
   assert.deepEqual(rows.map(o=>o.total),amounts);
   let balance=3000;
   for(const [i,row] of rows.entries()){
+    if(i>=4){
+      assert.equal(row.prerequisite,rows[i-1].id);assert.equal(row.source.title,'announcement');
+      assert.equal(row.source.video,null);assert.deepEqual(row.materials,[]);
+      assert.equal((await x.action(b,{action:'start',courseId:row.id})).status,409);
+    }
     for(let k=0;k<amounts[i];k++){
       const start=await x.action(a,{action:'start',courseId:row.id});
       assert.equal(start.status,200);
@@ -78,11 +84,14 @@ test('足球进阶：停球→传球→任意球，跨请求的进度、奖励�
       if(i>0)assert.deepEqual(actual.outcome.rewards.items,last?row.materials:[]);
       const level=i+1+Number(last);
       assert.equal(actual.professions.careers[0].level,level);
+      if(i===3&&last){assert.equal(actual.profile.coins,3243);assert.equal(level,5);}
+      if(i+1<rows.length)assert.equal(actual.professions.careers[0].courses[i+1].unlocked,last);
     }
   }
   const fresh=(await x.request(a,'/api/professions')).body;
-  assert.equal(fresh.profile.coins,3243);
-  assert.equal(fresh.professions.careers[0].level,5);
+  assert.equal(fresh.profile.coins,3351);
+  assert.equal(fresh.professions.careers[0].level,9);
+  assert.equal(x.store.getPublicPlayer(b.account,a.account).user.professions[0].level,9);
   assert.equal((await x.request(b,'/api/professions')).body.professions.careers[0].level,1);
 });
 

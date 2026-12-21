@@ -3,7 +3,8 @@ import {PRACTICE_COURSES} from './profession-practice.mjs';
 // Episode 1 17:36–18:28 and 19:30–20:31 show progress *and* receipts.
 // Durations, unfilmed lessons, repeated material drops and the sixth kick
 // are local choices. Rewatch never uses the reward endpoint.
-// Only the skill names and associated materials survive (itemList.xml:63–68).
+// First four skills: recording + itemList.xml:63–68. Other skill names:
+// 5068.com/webgame/hzsj/news/120763.html. The order after free kicks is local.
 // These are our own short coaching sequences, NOT the missing historic films.
 const footballPractice={
   '停球':[
@@ -26,6 +27,34 @@ const footballPractice={
     ['lift','越过人墙','越过人墙：看准空当，踢球的下部。球先升高，越过人墙后再落进球门。'],
     ['curl','绕开人墙','绕开人墙：让球带着旋转绕过人墙，朝球门一侧弯过去。'],
     ['set','短传配合','短传配合：一名队员把球拨向侧面，另一名队员跟上，把球送向球门。']
+  ],
+  '带球':[
+    ['touch','短步跟球','红鞋轻轻拨球，球每滚过一小段，小盒子就跟上去。看球和鞋之间的距离。'],
+    ['weave','绕过路标','三个路标排成一行。沿亮点从路标两侧交替通过，最后把球带回中路。'],
+    ['pause','走走停停','前面的伙伴正在通过，先把球停在脚边。等路线让开了，再沿原方向往前。'],
+    ['cut','带球变向','观察浅色的路线：小盒子先沿边路前进，到了标志筒旁突然向中间变向。'],
+    ['burst','空当加速','从两只标志筒之间穿过，前面有空当。看看球滚出的距离和追球的速度有什么变化。']
+  ],
+  '铲球':[
+    ['read','看准球路','在盒子球场看一次拦截。认准球滚向的空位，弹簧压低，红鞋伸出，皮球改变方向。'],
+    ['angle','斜线断球','皮球从斜前方滚来。小盒子沿另一条斜线靠近，在两条线交会的地方截住皮球。'],
+    ['sweep','拦出边线','这次对面的球滚得很快。小盒子拦到球后，球沿斜线滚向下方的边界。'],
+    ['keep','断球留下','看看这次的落点。小盒子只把皮球拨开一点，等弹簧弹回原位，球还在身边。'],
+    ['outlet','断球后出球','拦下右侧滚来的球，起身看看伙伴的位置。线路空了，把球转移到左边队友的脚下。']
+  ],
+  '头球':[
+    ['float','空中来球','观察盒子头顶和皮球相遇的时刻。影子沿着草地移动，空中的球却画出一道弧线。'],
+    ['nod','顶向地面','小盒子向前点头，皮球从空中落向地面，弹起一小段，又落在圆圈里。'],
+    ['layoff','头球摆渡','左边的队友送来高球。小盒子在半空中把球转给另一位队友，不让它在中途落地。'],
+    ['spring','弹簧争顶','这次的球更高了。底座下沉，弹簧一跳，皮球从额头上方弹过去。注意脚下的影子。'],
+    ['glance','头球破门','从边路传来的球飞到小盒子面前。方向一变，越过守门员，落进球门的远端。']
+  ],
+  '射门':[
+    ['roll','迎球推射','球从左边滚过来。小盒子迎上来，趁球还在滚动，把它推向空出来的近角。'],
+    ['cross','斜线射门','先往边路带几步，再从斜线把球送到远门柱。盯着圆圈，看看球最后落在哪里。'],
+    ['chip','巧妙挑射','守门员离开了球门。皮球先升起，在最高处越过守门员，又落进身后的球网。'],
+    ['volley','凌空射门','队友的传球从空中落下。小盒子等球降到红鞋旁边，趁它还没有落地就射向球门。'],
+    ['follow','跟进补射','第一脚射门被守门员挡回。小盒子追上反弹的皮球，换一个方向，第二次射进空当。']
   ]
 };
 const footballLessons=title=>footballPractice[title].map(([drill,name,caption])=>({
@@ -138,6 +167,9 @@ const rows=[
   {id:'football-stop',professionId:'football',title:'停球',sourceTitle:'itemList',prerequisite:'football-juggle',materials:[material('71000023','丝线'),material('71000024','布料'),material('71000025','喇叭'),material('71000026','联票')],lessons:footballLessons('停球')},
   {id:'football-pass',professionId:'football',title:'传球',sourceTitle:'itemList',prerequisite:'football-stop',materials:[material('71000026','联票')],lessons:footballLessons('传球')},
   {id:'football-free-kick',professionId:'football',title:'任意球',sourceTitle:'itemList',prerequisite:'football-pass',materials:[material('71000027','海报'),material('71000028','哨子')],lessons:footballLessons('任意球')},
+  ...[['dribble','带球','free-kick'],['tackle','铲球','dribble'],['header','头球','tackle'],['shoot','射门','header']]
+    .map(([key,title,prior])=>({id:'football-'+key,professionId:'football',title,sourceTitle:'announcement',
+      prerequisite:'football-'+prior,materials:[],lessons:footballLessons(title)})),
   {id:'chef-food',professionId:'chef',title:'为何要吃饭',sourceTitle:'video',prerequisite:null,
     materials:[material('71000030','面团')],lessons:foodLessons,
     video:'01 19:30–20:31: 5 lessons per star, 15 honor and 27 coins at each step',stars:2},

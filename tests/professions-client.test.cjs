@@ -601,3 +601,35 @@ test('从公民卡补充活力须明确确认、只扣一次；超时后核对�
   second.e.scene();second.e.ack(second.e.requests.at(-1),state,result);await settle();
   assert.equal(second.e.api.visible,false);assert.equal(second.pending,0);assert.equal(second.receipts.length,0);
 });
+
+test('足球后四步共二十课，轨迹和终点各异，带球过桩、拦截、争顶和补射均可整段重看',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs');
+  const catalog=professionCatalog(),names=new Set(),paths=new Set();
+  for(const skill of ['dribble','tackle','header','shoot']){
+    const e=setup(catalog),id='football-'+skill,row=catalog.courses.find(c=>c.id===id);
+    await e.load(changed(e.state,id,{completed:5,unlocked:true}));e.api.showCareer('football');
+    label(e,'重温'+row.title).click();label(e,'重新播放'+row.title).click();
+    for(const [i,lesson] of row.lessons.entries()){
+      const stage=e.get('.prof-football-stage');
+      assert.equal(stage.dataset.skill,skill);assert.equal(stage.dataset.drill,lesson.drill);
+      assert.equal(e.get('.prof-football-explanation').textContent,lesson.caption);
+      assert.equal(e.get('.prof-drill-name').textContent,(i+1)+' / 5　'+lesson.title);
+      assert.equal(!!e.get('.prof-drill-net'),skill==='shoot'||lesson.drill==='glance');
+      if(lesson.drill==='weave')assert.equal(stage.querySelectorAll('.prof-drill-cone').length,3);
+      assert.equal(!!e.get('.prof-tackle-track'),skill==='tackle');
+      assert.equal(!!e.get('.prof-header-spot'),skill==='header');
+      names.add(lesson.title);const frames=e.get('.prof-football-ball').animation.frames;
+      paths.add(JSON.stringify(frames));
+      for(const actor of [e.get('.prof-football-hero'),e.get('.prof-football-ball'),e.get('.prof-drill-shadow')]){
+        const {frames,options}=actor.animation;assert.equal(options.duration,8000);
+        assert.equal(frames[0].offset,0);assert.equal(frames.at(-1).offset,1);
+        for(const [k,f] of frames.entries()){
+          assert.ok(!k||f.offset>frames[k-1].offset);assert.doesNotMatch(f.transform,/NaN|undefined/);
+        }
+      }
+      e.tick(lesson.durationMs);await settle();
+    }
+    assert.equal(e.requests.length,2);assert.equal(e.get('.prof-football-stage').dataset.playing,'false');
+  }
+  assert.equal(names.size,20);assert.equal(paths.size,20);
+});

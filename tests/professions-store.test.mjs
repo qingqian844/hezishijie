@@ -29,7 +29,7 @@ function useOldTables(x){
 function learn(x,account,courseId='chef-food'){const r=x.store.professionAction(account,{action:'start',courseId});x.advance(8000);return x.store.professionAction(account,{action:'finish',sessionId:r.session.id});}
 
 test('profession catalog distinguishes sourced titles/materials from reconstructed timing, economics and identifiers',()=>{
-  const c=professionCatalog();assert.deepEqual(c.professions.map(row=>row.name),['足球小将','妙手小厨师','游戏达人','白衣小天使']);assert.equal(c.courses.filter(row=>!row.practice).length,13);assert.equal(c.courses.length,19);assert.equal(c.rules.reconstructed,true);assert.ok(c.courses.every(row=>row.source.courseIdRecovered===false&&row.reconstructed.economy&&row.total===row.stars*row.lessons.length));assert.equal(c.courses.find(row=>row.id==='chef-food').materials[0].id,'71000030');assert.deepEqual(c.professions.slice(2).map(row=>row.courses.length),[3,3]);
+  const c=professionCatalog();assert.deepEqual(c.professions.map(row=>row.name),['足球小将','妙手小厨师','游戏达人','白衣小天使']);assert.equal(c.courses.filter(row=>!row.practice).length,17);assert.equal(c.courses.length,23);assert.equal(c.rules.reconstructed,true);assert.ok(c.courses.every(row=>row.source.courseIdRecovered===false&&row.reconstructed.economy&&row.total===row.stars*row.lessons.length));assert.equal(c.courses.find(row=>row.id==='chef-food').materials[0].id,'71000030');assert.deepEqual(c.professions.slice(2).map(row=>row.courses.length),[3,3]);
 });
 
 test('free learning enrolls without a debit, duplicate start resumes the same server session and early completion cannot advance progress',t=>{
