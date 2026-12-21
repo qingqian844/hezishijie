@@ -48,6 +48,8 @@ export async function createGameServer(options={}){
     return customOnProfile?.(profile);
   },onHomeNotes(accounts){
     realtime.notifyHomeNotes(accounts);return options.apiOptions?.onHomeNotes?.(accounts);
+  },onSpiritRoomChanged(account){
+    realtime.notifySpiritRoomChanged(account);
   },onHomeChanged(account){
     realtime.notifyHomeChanged(account);return options.apiOptions?.onHomeChanged?.(account);
   },async onPostal(event){

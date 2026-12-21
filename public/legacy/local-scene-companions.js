@@ -12,6 +12,23 @@
   const $=id=>document.getElementById(id);
   function make(tag,className,text){const node=document.createElement(tag);node.className=className;if(text!==undefined)node.textContent=String(text);return node;}
   function profile(){const value=root.BoxAPI?.getProfile?.();return value?.account?value:null;}
+  let visit=null;
+  function owner(value){
+    return String(root.BoxSocial?.ownerForScene?.('spiritRoom')||value?.visitOwner||value?.account||'');
+  }
+  function matches(data,value){
+    const live=root.BoxOnline,room=live?.room;
+    return !!data&&!!value&&root.BoxScenes?.current==='spiritRoom'&&live?.ready&&room?.scene==='spiritRoom'&&
+      data.scene===room.scene&&data.server===room.server&&data.owner===room.owner&&data.owner!==value.account&&data.owner===owner(value);
+  }
+  function acceptVisit(packet){
+    const value=profile();
+    if(disposed||!matches(packet,value)||!Array.isArray(packet.displaySpirits))return false;
+    visit={scene:packet.scene,server:packet.server,owner:packet.owner,account:value.account,
+      rows:packet.displaySpirits.filter(row=>row&&IMAGE_IDS.has(row.id)).slice(0,PLINTHS.length)};
+    render(true);return true;
+  }
+  function clearVisit(){if(visit){visit=null;render(true);}}
   function owned(value){return (Array.isArray(value?.inventory?.spirits)?value.inventory.spirits:[]).filter(row=>row&&row.location!=='bag'&&IMAGE_IDS.has(row.id)).slice(0,PLINTHS.length);}
   function name(row){return String(row.name||STARTER_NAMES[row.id]||'精灵').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24);}
   function level(row){return Number.isSafeInteger(row.level)&&row.level>0?row.level:null;}
@@ -23,7 +40,7 @@
     event?.stopPropagation();hideTooltip();
     // Recheck current ownership when clicked; a removed record cannot open a
     // previous render's detail. This event only inspects and never equips.
-    if(root.BoxScenes?.current!=='spiritRoom'||!owned(profile()).some(item=>item.id===row.id&&item.instanceId===row.instanceId))return;
+    if(root.BoxScenes?.current!=='spiritRoom'||owner(profile())!==profile()?.account||!owned(profile()).some(item=>item.id===row.id&&item.instanceId===row.instanceId))return;
     root.dispatchEvent(new CustomEvent('box:spiritinspect',{detail:{id:row.id,...(row.instanceId&&{instanceId:row.instanceId})}}));
   }
   function showTooltip(row,point){
@@ -37,14 +54,17 @@
   function render(force=false){
     if(disposed)return;
     const value=profile(),container=$('mapContainer'),pic=$('mapPic');
-    if(root.BoxScenes?.current!=='spiritRoom'||!value||!container||!pic){clear();return;}
-    const title=$('mapName');if(title)title.textContent=String(value.name||'小盒子').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)+'的精灵小屋';
-    const rows=owned(value),next=JSON.stringify([value.account,rows.map(row=>[row.id,row.instanceId,row.name,row.level,row.element,row.evolution])]);
+    if(root.BoxScenes?.current!=='spiritRoom'||!value||!container||!pic){visit=null;clear();return;}
+    const host=owner(value),guest=host!==value.account;
+    if(visit&&(visit.account!==value.account||!matches(visit,value)))visit=null;
+    const snapshot=visit,hostName=root.BoxSocial?.owner;
+    const title=$('mapName');if(title)title.textContent=String(guest?(hostName?.account===host&&hostName.name||'好友'):(value.name||'小盒子')).replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)+'的精灵小屋';
+    const rows=guest?(snapshot?.rows||[]):owned(value),next=JSON.stringify([value.account,host,rows.map(row=>[row.id,row.instanceId,row.name,row.level,row.element,row.evolution])]);
     if(!force&&layer?.isConnected&&next===signature)return;
     const focused=document.activeElement?.dataset?.sceneSpirit;
     clear();signature=next;
     if(!rows.length)return;
-    layer=make('div','box-scene-companions');layer.id='sceneCompanions';layer.setAttribute('aria-label','我的精灵');
+    layer=make('div','box-scene-companions');layer.id='sceneCompanions';layer.setAttribute('aria-label',guest?'好友的精灵展台':'我的精灵');
     container.appendChild(layer);
     const frame=container.getBoundingClientRect(),image=pic.getBoundingClientRect();
     const parent=layer.offsetParent?.getBoundingClientRect?.()||{left:0,top:0};
@@ -65,7 +85,11 @@
       control.addEventListener('pointerenter',event=>showTooltip(row,{x:event.clientX-frame.left,y:event.clientY-frame.top}));
       control.addEventListener('pointerleave',hideTooltip);control.addEventListener('pointerdown',event=>{event.stopPropagation();hideTooltip();});
       control.addEventListener('focus',()=>showTooltip(row,{x:x+38,y:y-104}));control.addEventListener('blur',hideTooltip);
-      control.addEventListener('click',event=>inspect(row,event));
+      control.addEventListener('click',event=>{
+        if(!guest)return inspect(row,event);
+        event.stopPropagation();
+        if(control.isConnected&&snapshot===visit&&matches(snapshot,profile()))showTooltip(row,{x:x+38,y:y-104});
+      });
       control.addEventListener('keydown',event=>{if(event.key==='Escape')hideTooltip();if(['Enter',' ','Escape'].includes(event.key))event.stopPropagation();});
       layer.appendChild(control);
     });
@@ -74,8 +98,8 @@
   }
   function refresh(){render();}
   function layout(){render(true);}
-  function destroy(){disposed=true;clear();root.removeEventListener('box:profile',refresh);root.removeEventListener('box:scenechanged',layout);root.removeEventListener('resize',layout);root.removeEventListener('pagehide',destroy);$('mapPic')?.removeEventListener('load',layout);}
+  function destroy(){disposed=true;visit=null;clear();root.removeEventListener('box:profile',refresh);root.removeEventListener('box:scenechanged',layout);root.removeEventListener('resize',layout);root.removeEventListener('pagehide',destroy);$('mapPic')?.removeEventListener('load',layout);}
   root.addEventListener('box:profile',refresh);root.addEventListener('box:scenechanged',layout);root.addEventListener('resize',layout);root.addEventListener('pagehide',destroy);$('mapPic')?.addEventListener('load',layout);
-  root.BoxSceneCompanions={refresh,destroy,get visible(){return !!layer;},get count(){return layer?.querySelectorAll('.scene-owned-spirit').length||0;}};
+  root.BoxSceneCompanions={refresh,destroy,acceptVisit,clearVisit,get visible(){return !!layer;},get count(){return layer?.querySelectorAll('.scene-owned-spirit').length||0;}};
   refresh();
 })(window);

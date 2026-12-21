@@ -188,7 +188,7 @@
   function depth(el,y){const k=Math.max(0,Math.min(1,(y-90)/485));el.style.setProperty('--ds',(.86+.28*k).toFixed(3));el.style.zIndex=String(Math.round(100+79*k));}
   function stopPeer(p){clearLater(p.stepTimer);p.el.classList.remove('moving','walkani');}
   function removePeer(account){const p=peers.get(String(account));if(!p)return;root.BoxMagic?.clearAvatar(p.el);clearLater(p.stepTimer);clearLater(p.chatTimer);clearLater(p.actionTimer);clearLater(p.emojiTimer);root.BoxAvatarActions?.stop(p.el);root.BoxSocial?.forgetPeer?.(p.el,true);p.el.remove();p.spirit?.remove();peers.delete(String(account));}
-  function clearPeers(){magicSnapshot=null;root.BoxLiveGifts?.reset();root.BoxKnights?.reset?.();root.BoxSpiritPairs?.reset();root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
+  function clearPeers(){magicSnapshot=null;root.BoxSceneCompanions?.clearVisit?.();root.BoxLiveGifts?.reset();root.BoxKnights?.reset?.();root.BoxSpiritPairs?.reset();root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
   function turn(el,dir){
     const box=el.querySelector('.box');
     if(!root.BoxAvatarGeometry?.turn?.(box,dir,directions[dir]))box.innerHTML=directions[dir];
@@ -415,6 +415,11 @@
       const current=root.BoxAPI?.adopt?.(packet.profile)||root.BoxAPI?.getProfile?.()||packet.profile;
       profile=current;if(packet.positionHandoff===true&&current.scene==='volcano')root.dispatchEvent(new CustomEvent('box:world-battle-handoff',{detail:{profile:current}}));return;
     }
+    if(packet.type==='spirit-display'){
+      if(joined&&matchingRoom(packet)&&packet.scene==='spiritRoom'&&packet.owner&&packet.owner!==profile?.account)
+        root.BoxSceneCompanions?.acceptVisit?.(packet);
+      return;
+    }
     if(packet.type==='home-changed'){
       if(joined&&matchingRoom(packet)&&packet.owner&&packet.owner!==profile?.account)
         root.BoxHome?.onRoomUpdate?.(packet);
@@ -433,6 +438,8 @@
       const players=(packet.players||[]).filter(p=>matchingRoom(p)),present=new Set(players.map(p=>String(p.account)));
       for(const account of peers.keys())if(!present.has(account))removePeer(account);
       joined=true;retries=0;status(moderationNotice());root.BoxSocial?.acceptPresence?.(packet.self);selfPosition(packet.self,packet.serverTime);for(const p of players)ensurePeer(p,packet.serverTime);
+      if(packet.self.scene==='spiritRoom'&&packet.self.owner&&packet.self.owner!==profile?.account)
+        root.BoxSceneCompanions?.acceptVisit?.({...packet.self,displaySpirits:packet.displaySpirits});
       magicSnapshot=packet.magic||null;
       if(root.BoxMagic)root.BoxMagic.presence(magicSnapshot);
       else if(magicSnapshot)void loadMagic();

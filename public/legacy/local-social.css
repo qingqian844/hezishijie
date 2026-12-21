@@ -387,3 +387,6 @@
 .social-report button{border-color:#955320;color:#60300e;min-width:110px;box-shadow:0 2px #b57937}
 .social-report .social-report-submit{background:linear-gradient(#ffe580,#ffae39);color:#602900}
 .social-report button:disabled{filter:grayscale(.74);cursor:wait}
+
+.social-visit-banner.social-in-nursery{left:50%;transform:translateX(-50%);top:516px;white-space:nowrap;max-width:650px}
+.social-visit-banner.social-in-nursery .social-return{flex:none}

@@ -305,7 +305,17 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       try{store.resolveTeamRoom(c.account,c.owner,c.teamId,c.scene);return true;}catch{revokeVisit(c,c.scene==='hmos'?'已离开本堂或堂已解散，已回到自己的小家':'这个堂驻地已经关闭，已回到自己的小家');return false;}
     }
     if(!c.room||!PRIVATE.has(c.scene)||c.owner===c.account)return true;
-    try{if(typeof store.resolveVisit!=='function')throw Error('Private visits unavailable');store.resolveVisit(c.account,c.owner,c.scene);return true;}catch(error){revokeVisit(c,error?.code==='HOME_LOCKED'?'主人锁上了门，已回到自己的小家。':undefined);return false;}
+    try{if(typeof store.resolveVisit!=='function')throw Error('Private visits unavailable');store.resolveVisit(c.account,c.owner,c.scene);return true;}catch(error){revokeVisit(c,c.scene==='spiritRoom'?'此次拜访已结束，已回到自己的小家。':error?.code==='HOME_LOCKED'?'主人锁上了门，已回到自己的小家。':undefined);return false;}
+  }
+  function spiritDisplay(c){
+    if(c.scene!=='spiritRoom'||c.owner===c.account)return {};
+    return {displaySpirits:store.spiritDisplayFor?.(c.account,c.owner)||[]};
+  }
+  function notifySpiritRoomChanged(owner){
+    for(const c of clients.values()){
+      if(c.removed||!c.room||c.scene!=='spiritRoom'||c.owner!==owner||c.account===owner)continue;
+      if(visitAllowed(c))send(c,{type:'spirit-display',...scope(c),...spiritDisplay(c)});
+    }
   }
   function notifyHomeChanged(owner){
     // No inventory, wallet, client positions or profile data in the event.
@@ -601,12 +611,20 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         const serverTime=Date.now();broadcast(c.room,{type:'joined',player:player(c,serverTime),serverTime},c);
         if(!transferProfile){
           try{store.recordHomeVisit?.(c.account,c.owner,c.scene);}catch{}
-          await save(c,true);
+          const joinedRoom=c.room,saved=await save(c,true);
+          if(c.removed||c.room!==joinedRoom||accounts.get(c.account)!==c)return;
+          if(c.scene==='spiritRoom'&&c.account!==c.owner){
+            if(!saved||saved.scene!==c.scene||saved.server!==c.server||saved.visitOwner!==c.owner){
+              revokeVisit(c,'拜访未能保存，已回到自己的小家。');return;
+            }
+            if(!visitAllowed(c))return;
+            try{store.recordSpiritVisit?.(c.account,c.owner);}catch{revokeVisit(c);return;}
+          }
         }else c.saved=serverTime;
         observeOnline(c);duelPresenceChanged(c.account);activityPresenceChanged(c.account);syncMovementSpeed(c);
       }
       const serverTime=Date.now();
-      send(c,{type:'presence',gameTime:gameTime(),...magic.snapshot(c),self:player(c,serverTime),
+      send(c,{type:'presence',gameTime:gameTime(),...magic.snapshot(c),...spiritDisplay(c),self:player(c,serverTime),
         players:[...(rooms.get(c.room)||[])].filter(x=>x!==c).map(x=>player(x,serverTime)),serverTime,
         ...(transfer?{stationTransfer:{requestId:stationRequest,profile:transferProfile}}:{})});
       quayUpdate(c,gameTime());counts();notifyPresence(c.account);return;
@@ -719,7 +737,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   const invalidated=value=>{const id=typeof value==='string'?value:value?.sessionId;for(const c of clients.values())if(id&&c.sessionId===id)kick(c,4001,'Session expired');};
   if(typeof store.on==='function')store.on('sessionInvalidated',invalidated);
   const unsubscribe=store.subscribeSessionRevoked?.(invalidated);
-  return {getCounts,getOnlinePlayers,getReportEvidence,stationAudience,worldBattleAudience,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifyHomeNotes,notifySocial,notifyPrivateChat,notifyPostal,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
+  return {getCounts,getOnlinePlayers,getReportEvidence,stationAudience,worldBattleAudience,getPresence,getLiveActor,notifyModeration,notifySpiritRoomChanged,notifyHomeChanged,notifyHomeNotes,notifySocial,notifyPrivateChat,notifyPostal,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
     if(disposed)return;disposed=true;server.off('upgrade',upgrade);clearInterval(heartbeat);clearInterval(validate);clearInterval(quayClock);soccer.close();store.off?.('sessionInvalidated',invalidated);unsubscribe?.();
     for(const c of [...clients.values()]){remove(c);c.ws.terminate();}
     await new Promise(resolve=>wss.close(resolve));

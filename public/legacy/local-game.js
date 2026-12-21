@@ -212,6 +212,11 @@
       if(scene!==origin||!door.isConnected||!permit())return;
       if(scene==='divingroom'&&!window.BoxOnline?.ready){modal('系统提示','客栈正在重新连接，请稍后退房。');return;}
       if(window.BoxTheater?.handleHotspot(door.id))return;
+      const owner=window.BoxSocial?.ownerForScene?.(origin);
+      if(owner&&owner!==profile.account){
+        if(destination==='spiritRoom')return window.BoxSocial.visit(owner,'spiritRoom',{onError:message=>modal('精灵小屋',message)});
+        if(origin==='spiritRoom'&&['spriteTrial','trialCave'].includes(destination))return modal('精灵小屋','请先回到自己的精灵小屋再参加试炼。');
+      }
       window.BoxScenes?.load(destination);
     }});
   };
@@ -2188,7 +2193,11 @@
     if(id==='kitchenPantry'&&scene==='coffee2'||id==='kitchenCook'&&scene==='nongshe'||id==='kitchenInn'&&scene==='inn'){
       stop();return openYinweiFrame('canvas/kitchen/index.html',label,scene);
     }
-    if(id==='spiritTreasure'&&scene==='spiritRoom'){stop();return openYinweiFrame('canvas/treasure/index.html','精灵寻宝',scene);}
+    if(id==='spiritTreasure'&&scene==='spiritRoom'){
+      stop();const owner=window.BoxSocial?.ownerForScene?.(scene);
+      if(owner&&owner!==profile.account)return modal('精灵寻宝','请先回到自己的精灵小屋再寻宝。');
+      return openYinweiFrame('canvas/treasure/index.html','精灵寻宝',scene);
+    }
     if(scene==='coffee2'&&id==='drawAndGuess'){
       stop();return openYinweiFrame('canvas/drawAndGuess/index.html?v=video-150','一人画大家猜',scene);
     }

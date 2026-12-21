@@ -646,3 +646,21 @@
 .companion-growth .growth-rule-notice{color:#77512c;font-size:14px;text-align:center;left:53px;width:694px}
 .companion-growth .growth-countdown{top:257px;font-size:17px;line-height:25px}
 .companion-growth .spirit-tool:disabled{opacity:.72;filter:grayscale(.85)}
+
+/* 2015-02-07 spirit-room shortcuts; local owner-controlled visitor book. */
+.companion-nurseryVisits .companion-panel{width:834px;height:508px;background-image:url('UI/companions/tutorial/guide-shell-v1.png')}
+.companion-nurseryVisits .companion-close{top:36px;right:31px;z-index:3;background:url('UI/public/close.svg') center/contain no-repeat}
+.companion-nurseryVisits .guide-title{top:16px}
+.nursery-book{position:absolute;inset:86px 60px 55px;color:#6c391b;font:bold 17px/1.3 "Microsoft YaHei",sans-serif}
+.nursery-book-bar,.nursery-book-foot{display:flex;align-items:center;gap:9px}
+.nursery-book-bar strong{margin-left:auto}
+.nursery-book .nursery-book-button{position:relative;padding:4px 13px;min-height:34px;border:2px solid #9c531f;border-radius:16px;background:linear-gradient(#fff9ae,#ffca4e);box-shadow:inset 0 -3px #efa235,0 2px #9c531f33;color:#753913}
+.nursery-book .nursery-book-button[aria-pressed=true],.nursery-book-row .nursery-book-button{background:linear-gradient(#cbf06c,#8bd143);color:#234708;border-color:#507b1c;box-shadow:inset 0 -3px #77b53e}
+.nursery-book .nursery-book-button:disabled{filter:grayscale(.9);opacity:.69}
+.nursery-book-list{display:flex;flex-direction:column;gap:4px;height:259px;margin:10px 0 5px}
+.nursery-book-row{display:grid;grid-template-columns:minmax(0,1fr) 100px 232px 96px;align-items:center;padding:4px 12px;height:48px;border:2px solid #d79947;border-radius:15px;background:#fff6d5}
+.nursery-book-row strong,.nursery-book-foot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nursery-book-row span{font-weight:500;font-size:16px}
+.nursery-book-empty{margin:auto;font-size:20px}
+.nursery-book-foot{margin:0 64px}
+.nursery-book-foot span{flex:1;font-size:15px}

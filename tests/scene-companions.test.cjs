@@ -113,3 +113,21 @@ test('小屋同一站台成长刷新，旧个体和其他同种精灵不串图',
   e.adopt({...e.profile,inventory:{spirits:[{...pet,evolution:1},{...pet,instanceId:'2'}]}});
   assert.match(art(1),/numbMonkey\.png$/);
 });
+
+test('访客只显示当前房主的六个展台，无快照、离线或换房都不能拿自己的精灵补位',()=>{
+  const me={account:'1012121',name:'访客',inventory:{spirits:[{id:'seedBaby',instanceId:'mine',location:'storage'}]}};
+  const e=setup(me),old=e.slots()[0];
+  let host='2323232';e.context.BoxSocial={ownerForScene:()=>host,owner:{account:host,name:'天天'}};
+  e.context.BoxOnline={ready:true,room:{scene:'spiritRoom',server:1,owner:host}};
+  e.load('spiritRoom');assert.equal(e.api.visible,false);assert.equal(e.title.textContent,'天天的精灵小屋');
+  old.click();assert.equal(e.events.filter(v=>v.type==='box:spiritinspect').length,0);
+  const packet={...e.context.BoxOnline.room,displaySpirits:Array(8).fill({id:'dropBaby',name:'水滴宝宝',element:'water',level:12})};
+  assert.equal(e.api.acceptVisit({...packet,server:2}),false);assert.equal(e.api.visible,false);
+  assert.equal(e.api.acceptVisit(packet),true);assert.equal(e.api.count,6);
+  const item=e.slots()[0];item.click();assert.equal(e.tooltip().hidden,false);assert.match(e.tooltip().textContent,/水滴宝宝.*Lv12/);
+  assert.equal(e.events.filter(v=>v.type==='box:spiritinspect').length,0);
+  e.api.clearVisit();assert.equal(e.api.visible,false);e.api.acceptVisit(packet);assert.equal(e.api.count,6);
+  e.context.BoxOnline.ready=false;e.api.refresh();assert.equal(e.api.visible,false);
+  e.context.BoxOnline.ready=true;host='2323233';e.api.refresh();assert.equal(e.api.acceptVisit(packet),false);
+  host=me.account;e.api.refresh();assert.equal(e.slots()[0].dataset.sceneSpirit,'seedBaby');
+});

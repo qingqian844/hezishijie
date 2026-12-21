@@ -3,8 +3,8 @@
  */
 (function(root){
   'use strict';
-  const visitScenes=new Set(['home','homeEarly','farm','garage','mushroom1','garden1','bear1','strawberry1']);
-  const privateScenes=new Set([...visitScenes,'garage','spiritRoom','spriteTrial','trialFire','trialWater','trialWood','trialThunder','trialCave','story1act1']);
+  const visitScenes=new Set(['home','homeEarly','farm','garage','spiritRoom','mushroom1','garden1','bear1','strawberry1']);
+  const privateScenes=new Set([...visitScenes,'spriteTrial','trialFire','trialWater','trialWood','trialThunder','trialCave','story1act1']);
   const emptyList=()=>({friends:[],incoming:[],outgoing:[],blocks:[],teamChat:null,revision:-1,limit:500});
   let profile=null,host=null,initialized=false,state=emptyList();
   let version=0,readVersion=0,searchVersion=0,searchResults=null,writing=false,refreshTimer=0,menu=null,banner=null,statusNode=null;
@@ -904,9 +904,9 @@
   function showMenu(user,anchor){
     if(writing)return;closeMenu();menu=node('div','mm-menu social-menu');menu.setAttribute('role','dialog');menu.setAttribute('aria-label',user.name+' 的好友操作');
     menu.addEventListener('pointerdown',event=>event.stopPropagation());menu.addEventListener('click',event=>event.stopPropagation());
-    menu.append(node('b','social-menu-name',user.name+'（'+user.account+'）'),button('查看名片',()=>openCard(user.account),'social-menu-action'),button('发起聊天',()=>{closeMenu();root.BoxPrivateChat?.open?.(user.account);},'social-menu-action'),button('参观小家',()=>visit(user.account,'home'),'social-menu-action'),button('参观农场',()=>visit(user.account,'farm'),'social-menu-action'),button('参观车库',()=>visit(user.account,'garage'),'social-menu-action'),button('删除好友',()=>confirmChange(user,'remove'),'social-menu-action'),button('加入黑名单',()=>confirmChange(user,'block'),'social-menu-action'),button('取消',closeMenu,'social-menu-action'));
+    menu.append(node('b','social-menu-name',user.name+'（'+user.account+'）'),button('查看名片',()=>openCard(user.account),'social-menu-action'),button('发起聊天',()=>{closeMenu();root.BoxPrivateChat?.open?.(user.account);},'social-menu-action'),button('参观小家',()=>visit(user.account,'home'),'social-menu-action'),button('参观农场',()=>visit(user.account,'farm'),'social-menu-action'),button('参观车库',()=>visit(user.account,'garage'),'social-menu-action'),button('拜访精灵小屋',()=>visit(user.account,'spiritRoom'),'social-menu-action'),button('删除好友',()=>confirmChange(user,'remove'),'social-menu-action'),button('加入黑名单',()=>confirmChange(user,'block'),'social-menu-action'),button('取消',closeMenu,'social-menu-action'));
     const stage=$('#mapContainer')||document.body,rect=stage.getBoundingClientRect(),point=anchor.getBoundingClientRect(),scale=rect.width?1024/rect.width:1;
-    menu.style.left=Math.max(6,Math.min(816,(point.left-rect.left)*scale-80))+'px';menu.style.top=Math.max(64,Math.min(360,(point.bottom-rect.top)*scale))+'px';stage.append(menu);menu.querySelector('button')?.focus();
+    menu.style.left=Math.max(6,Math.min(816,(point.left-rect.left)*scale-80))+'px';menu.style.top=Math.max(64,Math.min(244,(point.bottom-rect.top)*scale))+'px';stage.append(menu);menu.querySelector('button')?.focus();
   }
   function confirmChange(user,action){
     if(!menu)return;menu.replaceChildren(node('p','social-confirm-text',action==='remove'?'要将 '+user.name+' 移出好友名单吗？':'要将 '+user.name+' 加入黑名单吗？'));
@@ -921,7 +921,10 @@
     const scene=currentScene(),visiting=visitScenes.has(scene)&&host&&host.account!==account();
     if(!banner){banner=node('div','social-visit-banner');banner.id='socialVisitBanner';banner.hidden=true;($('#mapContainer')||document.body).append(banner);banner.addEventListener('pointerdown',event=>event.stopPropagation());banner.addEventListener('click',event=>event.stopPropagation());}
     banner.hidden=!visiting;banner.replaceChildren();
-    if(visiting)banner.append(node('span','', '正在拜访 '+host.name+' 的'+(scene==='garage'?'车库':scene==='farm'?'农场':'小家')),button('回我的小家',goHome,'social-return'));
+    banner.classList.toggle('social-in-nursery',scene==='spiritRoom');
+    if(visiting&&scene==='spiritRoom'){
+      banner.append(node('span','','正在拜访 '+host.name+' 的精灵小屋'),button('回我的精灵小屋',()=>goHome({scene:'spiritRoom'}),'social-return'));
+    }else if(visiting)banner.append(node('span','', '正在拜访 '+host.name+' 的'+(scene==='garage'?'车库':scene==='farm'?'农场':'小家')),button('回我的小家',goHome,'social-return'));
     if(!visitScenes.has(scene))return;const owner=host||mine();if(!owner)return;
     for(const selector of ['#doorNoE','#doorNo','#farmData','#garageData']){const label=$(selector);if(label)label.textContent=owner.name;}
   }
@@ -938,11 +941,11 @@
     if(options.beforeCommit?.()===false)return false;
     const entered=scenes.load(scene)!==false;if(entered)options.onReady?.();return entered;
   }
-  async function visit(target,scene='home',{isCurrent,station:fixedServer}={}){
+  async function visit(target,scene='home',{isCurrent,station:fixedServer,onError}={}){
     // A cancelled dream/visitor picker must not move the player on late
     // friendship or station replies. Scene loading owns later cancellation.
     const cancelled=()=>typeof isCurrent==='function'&&!isCurrent();
-    if(cancelled()||!safeAccount(target)||!['home','farm','garage'].includes(scene))return false;
+    if(cancelled()||!safeAccount(target)||!['home','farm','garage','spiritRoom'].includes(scene))return false;
     const token=++version,who=account();++readVersion;closeMenu();report('正在前往…');
     try{
       const data=await request('/api/friends/visit?owner='+encodeURIComponent(target)+'&scene='+scene);
@@ -957,7 +960,14 @@
       }
       const station=currentServer();close();
       return await navigateScene(scene,{beforeCommit(){if(token!==version||who!==account()||station!==currentServer())return false;setHost(owner);return true;},onReady(){report('');paintHouse();}},true);
-    }catch(error){if(token===version&&who===account()&&!cancelled())report(error.message,true);return false;}
+    }catch(error){
+      if(token===version&&who===account()&&!cancelled()){
+        report(error.message,true);
+        if(onError)onError(error.message);
+        else if(scene==='spiritRoom'&&!$('#maimai')?.offsetWidth)root.swal?.({title:'精灵小屋',text:error.message,confirmButtonText:'知道了'});
+      }
+      return false;
+    }
   }
   function goHome(options={}){
     const token=++version,who=account(),station=currentServer(),scene=String(options.scene||'home');++readVersion;closeMenu();close();

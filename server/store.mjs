@@ -409,7 +409,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     });
   }
   const reports=createPlayerReports({db,one,run,transaction,now,requireProfile});
-  const social=createSocialStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,isHomeLocked:life.isHomeLocked});
+  const social=createSocialStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks,isHomeLocked:life.isHomeLocked});
   const camera=createCameraStore({db,requireProfile,getLiveActor,now,transaction,persist,isDeploymentDraining});
   const knights=createKnightStore({db,requireProfile,getLiveActor,now,transaction,persist});
   const driving=createDrivingStore({db,one,run,transaction,requireProfile,persist,getLiveActor});

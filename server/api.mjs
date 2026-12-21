@@ -23,7 +23,7 @@ async function readJson(req,maxBytes=16384) {
 }
 function only(body,keys) {if(Object.keys(body).some(key=>!keys.includes(key)))throw new ApiError(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');}
 
-export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailableCaptchaVerifier,publicOrigin,secureCookies=publicOrigin?.startsWith('https:')||false,trustProxy=false,trustedProxyCidrs=[],onProfile,onSocial,onHomeChanged,onHomeNotes,onPrivateChat,onPostal,onOath,onYinweiDuels,onKunta,onDojo,onGaragePk,onTheaterInvitations,onTeamRoomRevoked,onWorldBattles,onBhcatch,onTeamChat,getReportEvidence,getPresence=()=>null,getOnlinePlayers=()=>[],sceneNames={},isDeploymentDraining=()=>false,now=Date.now,rateLimits=true}={}) {
+export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailableCaptchaVerifier,publicOrigin,secureCookies=publicOrigin?.startsWith('https:')||false,trustProxy=false,trustedProxyCidrs=[],onProfile,onSocial,onHomeChanged,onSpiritRoomChanged,onHomeNotes,onPrivateChat,onPostal,onOath,onYinweiDuels,onKunta,onDojo,onGaragePk,onTheaterInvitations,onTeamRoomRevoked,onWorldBattles,onBhcatch,onTeamChat,getReportEvidence,getPresence=()=>null,getOnlinePlayers=()=>[],sceneNames={},isDeploymentDraining=()=>false,now=Date.now,rateLimits=true}={}) {
   if(!store)throw new TypeError('createApi requires store');
   const canonicalOrigin=publicOrigin?new URL(publicOrigin).origin:null;
   const limit=createRateLimiter({now});let pendingHashes=0;
@@ -169,6 +169,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
       Object.assign(routes,{'/api/flea/directory':['GET'],'/api/flea/grid':['GET'],'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
       Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/board':['GET'],'/api/knowledge/moon':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/citizen/birth/gift':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/buy':['POST'],'/api/craft/catalog':['GET']});
+      Object.assign(routes,{'/api/spirits/visits':['GET'],'/api/spirits/visits/door':['POST']});
       Object.assign(routes,{'/api/spirits':['GET'],'/api/spirits/action':['POST'],'/api/spirits/egg':['POST'],'/api/spirits/catalog':['GET']});
       Object.assign(routes,{'/api/camera':['GET'],'/api/camera/action':['POST']});
       Object.assign(routes,{'/api/knights':['GET'],'/api/knights/action':['POST']});
@@ -512,6 +513,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path==='/api/home/welcome'){json(res,200,store.getHomeWelcome(account,session.sessionId));return true;}
       if(path==='/api/session'){json(res,200,{profile:session.profile});return true;}
       if(path==='/api/missions'){json(res,200,store.getMissions(account));return true;}
+      if(path==='/api/spirits/visits'){
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','拜访簿不接受额外字段');
+        throttle('spirit-visits:'+account,{limit:60,windowMs:60000});
+        json(res,200,store.getSpiritVisits(account,{sessionId:session.sessionId}));return true;
+      }
       if(path==='/api/spirits'){json(res,200,store.getSpirits(account));return true;}
       if(path==='/api/professions'){json(res,200,store.getProfessions(account));return true;}
       if(path==='/api/dream/friends'){
@@ -615,7 +621,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/home/fair/action'||path==='/api/home/notes/action'||path==='/api/feedback/action'||path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/spirits/visits/door'||path==='/api/home/fair/action'||path==='/api/home/notes/action'||path==='/api/feedback/action'||path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -864,6 +870,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/library/read'){throttle(`library-read:${account}`,{limit:120,windowMs:60000});result=store.readLibraryBook(account,body);}
       else if(path==='/api/postal/send'){result=store.sendPostalLetter(account,body);}
       else if(path==='/api/postal/read'){throttle(`postal-read-write:${account}`,{limit:180,windowMs:60000});result=store.markPostalRead(account,body);}
+      else if(path==='/api/spirits/visits/door'){
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','开门设置不接受额外字段');
+        only(body,['enabled','revision']);throttle('spirit-door:'+account,{limit:24,windowMs:60000});
+        result=store.changeSpiritDoor(account,body,{sessionId:session.sessionId});
+      }
       else if(path==='/api/spirits/egg'){only(body,['id','incubation']);result=store.chooseStarterEgg(account,body.id,body.incubation);}
       else if(path==='/api/spirits/action'){throttle(`spirits:${account}`,{limit:120,windowMs:60000});result=store.spiritAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/hat-skills/action'){
@@ -1040,6 +1051,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(result.notifyAccounts){
         socialNotify(result.notifyAccounts,result.acceptedFriend);
         delete result.notifyAccounts;delete result.acceptedFriend;
+      }
+      if(onSpiritRoomChanged&&(path==='/api/spirits/visits/door'||
+        path==='/api/spirits/action'&&(['hatch','instantHatch','carry','store','release','restore','finishTraining','evolve'].includes(body.action)||
+          body.action==='fightTurn'&&result.spirits?.fight?.status==='won'))){
+        try{onSpiritRoomChanged(account);}catch(error){console.error('Spirit room update failed:',error.message);}
       }
       if(result.revokedRoom){onTeamRoomRevoked?.(result.revokedRoom);delete result.revokedRoom;}
       // Station loot changes only private inventory and task progress. Its HTTP

@@ -634,3 +634,31 @@ test('图鉴能定位放生箱第二页的进化精灵，不发出接回操作',
     assert.equal(e.requests.some(r=>r.opts?.method==='POST'),false);
   }finally{e.db.close();}
 });
+
+test('拜访簿：只有自己的小屋可开门，分页、回访、取消确认与离开后丢弃旧答复',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1});await e.born();
+  e.context.BoxOnline={room:{owner:e.state.account,scene:'spiritRoom',server:1},ready:true,sceneEpoch:7};
+  nursery(e);await settle();
+  const shortcut=label=>[...e.get('#mapContainer').querySelectorAll('button')].find(el=>el.getAttribute('aria-label')===label);
+  const friends=Array.from({length:7},(_,i)=>({account:String(2000000+i),name:'小伙伴'+i,enabled:i<6,visitedAt:i?Date.UTC(2026,0,1,i):null}));
+  let calls=[],enabled=false,revision=0,resolve,go=[];
+  const data=()=>({account:e.state.account,revision,enabled,friends});
+  e.context.BoxAPI.request=async (url,opts)=>{
+    calls.push({url,...opts});
+    if(opts.method==='POST'){enabled=opts.body.enabled;revision++;}
+    return data();
+  };
+  e.context.BoxSocial={visit:(target,scene,{isCurrent})=>{if(isCurrent())go.push([target,scene]);return false;}};
+  shortcut('精灵小屋足迹').click();await settle();
+  assert.equal(e.get('.nursery-book-row').querySelector('strong').textContent,'小伙伴6');
+  assert.ok(e.get('.nursery-book-row').textContent.includes('01-01 14:00'));
+  assert.equal(e.label('回访小伙伴6').disabled,true);e.label('回访小伙伴5').click();await settle();
+  assert.deepEqual(go,[['2000005','spiritRoom']]);
+  e.label('拜访好友').click();e.label('拜访簿下一页').click();assert.ok(e.label('拜访小伙伴5'));assert.ok(e.label('拜访簿下一页').disabled);
+  e.label('开放拜访').click();e.label('再想想').click();assert.equal(calls.length,1);
+  e.label('开放拜访').click();e.label('确定开放').click();await settle();assert.ok(e.label('关闭拜访'));
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[1])),{url:'/api/spirits/visits/door',method:'POST',body:{enabled:true,revision:0},adoptProfile:false});
+  e.context.BoxAPI.request=()=>new Promise(done=>{resolve=done;});e.label('刷新拜访簿').click();
+  e.context.BoxSocial.ownerForScene=()=>friends[1].account;e.listeners['box:scenechanged']({detail:{id:'spiritRoom'}});
+  resolve(data());await settle();assert.equal(e.get('#companionLayer'),null);assert.equal(e.get('.spirit-room-tools'),null);
+});

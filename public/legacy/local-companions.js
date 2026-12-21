@@ -117,7 +117,7 @@
   }
   function statusText(){const status=make('div','companion-status',errorText);status.setAttribute('role',errorText?'alert':'status');status.setAttribute('aria-live','polite');return status;}
   function close(){
-    decision=null;
+    visitBook=null;decision=null;
     fightBar=null;paintedFight='';
     if(trialContext){writeVersion++;busy=false;trialContext=null;trialReady=false;trialLoading=false;trialSelected='';trialQueued=false;}
     cardVersion++;cardContext=null;cardLoading=false;practice=null;
@@ -125,6 +125,7 @@
     if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;
   }
   function mount(mode,title){
+    if(mode!=='nurseryVisits')visitBook=null;
     decision=null;
     fightItems=false;medicineFocus='';fightMove='';battleEvents=[];fightOpening=false;
     fightBar=null;paintedFight='';
@@ -268,6 +269,8 @@
       ['礼包','每日报到领好礼','gui/gift.png',()=>root.BoxTimedEvents?.openOnline()],
       ['攻略','精灵攻略','spirit-learning/scroll-v1.png',()=>openGuide()],
       ['任务','好好学习','handbook/entry-1_up.png',()=>root.BoxSpiritLearning?.open()],
+      ['拜访','拜访精灵小屋','bb_button/maimai.png',()=>openVisits('friends')],
+      ['足迹','精灵小屋足迹','home-visitors/entry-v1.png',()=>openVisits('foot')],
       ['仓库','精灵仓库','bb_button/backpack.png',openHomeStorage],
       ['图鉴','精灵图鉴','companions/tutorial/kunta-elder-v1.png',()=>openAlbum()],
       ['试炼','精灵试炼','companions/tutorial/guide-battle-v1.png',()=>openTrial()],
@@ -277,11 +280,94 @@
     ];
     shortcuts.forEach(([text,title,art,click],i)=>{
       const el=control('spirit-room-link',title,click),icon=make('img','');
-      if(i<3){el.style.left='4px';el.style.right='auto';}
-      el.style.top=(88+(i<3?i:i-3)*69)+'px';icon.src='UI/'+art;
+      if(i<5){el.style.left='4px';el.style.right='auto';}
+      el.style.top=(88+(i<5?i:i-5)*69)+'px';icon.src='UI/'+art;
       icon.alt='';icon.draggable=false;el.append(icon,make('span','',text));
     });
     container.append(node);updateBasket();Promise.resolve().then(checkNursery);
+  }
+  let visitBook=null;
+  function visitHere(book){
+    const live=root.BoxOnline,seat=live?.room;
+    return visitBook===book&&kind==='nurseryVisits'&&inNursery()&&book.account===profile.account&&live?.ready&&
+      seat?.scene==='spiritRoom'&&seat.owner===book.account&&seat.server===book.server&&live.sceneEpoch===book.epoch;
+  }
+  function openVisits(tab){
+    if(!inNursery())return;
+    mount('nurseryVisits','精灵小屋拜访簿');
+    visitBook={tab,page:0,account:profile.account,server:profile.server,epoch:root.BoxOnline?.sceneEpoch,data:null,pending:'',message:''};
+    readVisits(visitBook);
+  }
+  async function readVisits(book,change){
+    if(!book||book!==visitBook||book.pending||decision)return;
+    const writing=!!change;
+    if(!writing){book.server=root.BoxOnline?.room?.server;book.epoch=root.BoxOnline?.sceneEpoch;}
+    if(!visitHere(book)){
+      book.data=null;book.message='请在自己的精灵小屋连线后刷新。';renderVisits();return;
+    }
+    book.pending=writing?'正在调整开门设置…':'正在翻开拜访簿…';book.message='';renderVisits();
+    try{
+      const data=await root.BoxAPI.request(writing?'/api/spirits/visits/door':'/api/spirits/visits',
+        {method:writing?'POST':'GET',...(writing?{body:change}:{}),adoptProfile:false});
+      if(!visitHere(book)||data?.account!==book.account||!Array.isArray(data.friends))throw Error('房间已变化，请刷新。');
+      book.data=data;
+      if(writing)book.message=data.enabled?'已开放，好友可以来看你的精灵啦！':'已关闭拜访，访客已离开。';
+    }catch(error){book.message=error.message||'拜访簿读取失败，请刷新。';book.data=null;}
+    finally{book.pending='';if(book===visitBook)renderVisits();}
+  }
+  async function visitFriend(book,friend){
+    if(!visitHere(book)||book.pending||!friend.enabled||decision)return;
+    book.pending='正在前往 '+friend.name+' 的精灵小屋…';book.message='';renderVisits();
+    try{
+      // Keep the current line when visiting an offline friend. The social
+      // navigator also validates friendship and the door at the actual join.
+      const entered=await root.BoxSocial?.visit?.(friend.account,'spiritRoom',{
+        isCurrent:()=>book===visitBook&&inNursery()&&book.account===profile.account,
+        onError:message=>{book.message=message;}
+      });
+      if(!entered&&!book.message)book.message='暂时无法进入，请刷新后再试。';
+    }catch(error){book.message=error.message;}
+    finally{book.pending='';if(book===visitBook)renderVisits();}
+  }
+  function renderVisits(){
+    const book=visitBook;if(kind!=='nurseryVisits'||!book)return;
+    const data=book.data,foot=book.tab==='foot',waiting=!!book.pending;
+    const link=(label,fn,off=false,text=label)=>{
+      const el=button('nursery-book-button',label,fn);el.disabled=off||waiting;el.textContent=text;return el;
+    };
+    panel.replaceChildren();closeControl();
+    const page=make('div','nursery-book'),bar=make('div','nursery-book-bar');
+    panel.append(make('h2','guide-title','精灵小屋拜访簿'),page);page.append(bar);
+    for(const [key,label] of [['friends','拜访好友'],['foot','来访足迹']]){
+      const tab=link(label,()=>{book.tab=key;book.page=0;book.message='';renderVisits();},!data);
+      tab.setAttribute('aria-pressed',String(book.tab===key));bar.append(tab);
+    }
+    const open=data?.enabled;
+    bar.append(make('strong','',data?'我的小屋：'+(open?'已开放':'未开放'):'我的小屋'));
+    if(data)bar.append(link(open?'关闭拜访':'开放拜访',()=>{
+      if(book!==visitBook||data!==book.data)return;
+      askSpirit(open?'关闭后，正在拜访的好友会回到自己的小家。确定关门吗？':'允许好友拜访吗？只展示仓库前六只精灵的外形、名字、等级和属性，不公开背包和孵化箱。',[
+        ['再想想'],[open?'确定关闭':'确定开放',()=>readVisits(book,{enabled:!open,revision:data.revision})]
+      ]);
+    }));
+    bar.append(link('刷新拜访簿',()=>readVisits(book),false,'刷新'));
+    const list=make('div','nursery-book-list'),friends=data?.friends||[];
+    const rows=foot?friends.filter(f=>Number.isSafeInteger(f.visitedAt)&&f.visitedAt>0).sort((a,b)=>b.visitedAt-a.visitedAt):friends;
+    const total=Math.max(1,Math.ceil(rows.length/5));book.page=Math.max(0,Math.min(book.page,total-1));
+    if(!rows.length)list.append(make('div','nursery-book-empty',data?(foot?'还没有好友来过。':'先去麦麦里添加好友吧！'):''));
+    for(const friend of rows.slice(book.page*5,book.page*5+5)){
+      const row=make('div','nursery-book-row');
+      const caption=foot?'最近来访：'+new Date(friend.visitedAt+28800000).toISOString().slice(5,16).replace('T',' '):
+        friend.enabled?'小屋已开放':'主人尚未开门';
+      row.append(make('strong','',friend.name),make('span','',friend.account),make('span','',caption),
+        link((foot?'回访':'拜访')+friend.name,()=>visitFriend(book,friend),!friend.enabled||!visitHere(book),!friend.enabled?'未开放':foot?'回访':'拜访'));
+      list.append(row);
+    }
+    const footer=make('div','nursery-book-foot'),hint=make('span','',book.pending||book.message||(foot?'只记好友最近一次到访（北京时间）。':'开启后只向好友展示仓库前六只精灵。'));
+    hint.setAttribute('role','status');footer.append(hint,
+      link('拜访簿上一页',()=>{book.page--;renderVisits();},!book.page,'上一页'),make('b','',(book.page+1)+' / '+total),
+      link('拜访簿下一页',()=>{book.page++;renderVisits();},book.page+1>=total,'下一页'));
+    page.append(list,footer);renderDecision();
   }
   async function checkNursery(){
     const slot=room,online=root.BoxOnline,view=revision;
@@ -1663,7 +1749,7 @@
     paint.title=paint.disabled?'请先乘坐选中的小车':'试色后再决定，随时可还原';panel.append(paint);
     if(selected&&!selected.energy){mountControl.disabled=true;mountControl.title='你的小车没电了！去火焰山充电吧。';}
   }
-  function refresh(){if(kind==='album')renderAlbum();else if(kind==='starter')renderStarter();else if(kind==='storage'){panel.classList.remove('spirit-five-bag');renderStorage();}else if(kind==='trial')renderTrial();else if(kind==='garage')renderGarage();else if(kind==='incubator')renderIncubator();else if(kind==='growth')renderGrowth();else if(kind==='fight')renderFight();else if(kind==='guide')renderGuide();else if(kind==='tutorial')renderTutorial();else if(kind==='card')renderCard();else if(kind==='practice')renderPractice();}
+  function refresh(){if(kind==='nurseryVisits')renderVisits();else if(kind==='album')renderAlbum();else if(kind==='starter')renderStarter();else if(kind==='storage'){panel.classList.remove('spirit-five-bag');renderStorage();}else if(kind==='trial')renderTrial();else if(kind==='garage')renderGarage();else if(kind==='incubator')renderIncubator();else if(kind==='growth')renderGrowth();else if(kind==='fight')renderFight();else if(kind==='guide')renderGuide();else if(kind==='tutorial')renderTutorial();else if(kind==='card')renderCard();else if(kind==='practice')renderPractice();}
   function onProfile(value){
     if(trialContext){if(!trialHere(trialContext)){writeVersion++;busy=false;spiritState=null;close();profile=value||{};return;}if(value?.account===trialContext.account&&knownNumber(value.revision)!==null&&value.revision!==trialProfileRevision&&!trialApplying){trialReady=false;trialProfileRevision=value.revision;queueTrialRead();}}
     if(!value?.account)return;if(value.account===profile.account&&Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;if(profile.account&&value.account!==profile.account)resetSession();profile=value;

@@ -1,5 +1,6 @@
 import {LIFE_RULES} from './life-catalog.mjs';
 import {ApiError, requireAccount} from './auth.mjs';
+import {createSpiritVisits} from './spirit-visits.mjs';
 
 export const VISITABLE_SCENES = Object.freeze(['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1','garage']);
 const visitable = new Set(VISITABLE_SCENES);
@@ -18,7 +19,7 @@ const id = value => {
  * resolveVisit deliberately does not begin a transaction: HTTP life reads and
  * realtime join can call it inside their existing transaction/session checks.
  */
-export function createSocialStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,isHomeLocked}) {
+export function createSocialStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,isHomeLocked,getLiveActor=()=>null}) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS friendships(account_low TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,account_high TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,created_at INTEGER NOT NULL,PRIMARY KEY(account_low,account_high),CHECK(account_low<account_high)) STRICT;
     CREATE INDEX IF NOT EXISTS friendships_high ON friendships(account_high,account_low);
@@ -31,6 +32,7 @@ export function createSocialStore({db,one,run,transaction,now=Date.now,requirePr
     CREATE TABLE IF NOT EXISTS social_versions(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,revision INTEGER NOT NULL DEFAULT 0) STRICT;
   `);
   const all = (sql,...args) => db.prepare(sql).all(...args);
+  const nursery=createSpiritVisits({db,one,run,all,now,transaction,requireProfile,getLiveActor,resolveVisit});
   function actor(value) { return identity(requireProfile(requireAccount(value))); }
   function targetFor(account,target) {
     const user=actor(target);
@@ -136,13 +138,14 @@ export function createSocialStore({db,one,run,transaction,now=Date.now,requirePr
   function removeFriend(account,target) { return transaction(()=>{
     actor(account);const other=targetFor(account,target).account,[low,high]=pair(account,other);
     const changed=Number(run('DELETE FROM friendships WHERE account_low=? AND account_high=?',low,high).changes)>0;
-    if (changed) bump([account,other]);
+    if (changed){nursery.forget(account,other);bump([account,other]);}
     return {message:'已从好友名单移除',notifyAccounts:changed?[account,other]:[]};
   }); }
   function blockFriend(account,target) { return transaction(()=>{
     actor(account);const other=targetFor(account,target).account,[low,high]=pair(account,other);
     const changed=Number(run('INSERT OR IGNORE INTO social_blocks(actor,target,created_at) VALUES(?,?,?)',account,other,now()).changes)>0;
     run('DELETE FROM friendships WHERE account_low=? AND account_high=?',low,high);
+    nursery.forget(account,other);
     run("UPDATE friend_requests SET state='cancelled',updated_at=? WHERE account_low=? AND account_high=? AND state='pending'",now(),low,high);
     if (changed) bump([account,other]);return {message:'已加入黑名单',notifyAccounts:changed?[account,other]:[]};
   }); }
@@ -152,10 +155,17 @@ export function createSocialStore({db,one,run,transaction,now=Date.now,requirePr
   }); }
   function resolveVisit(account,owner=account,scene='home') {
     const viewer=actor(account),host=actor(owner||account);
-    if (host.account!==viewer.account && (!visitable.has(scene) || blocked(account,host.account) || !connected(account,host.account))) throw new ApiError(403,'VISIT_FORBIDDEN','只有已同意的好友可以参观小家、农场和车库');
+    if(host.account!==viewer.account){
+      if((!visitable.has(scene)&&scene!=='spiritRoom')||blocked(account,host.account)||!connected(account,host.account))
+        throw new ApiError(403,'VISIT_FORBIDDEN','只有已同意的好友可以参观。');
+      // Not part of the general allowlist: every legacy room stays private
+      // until its owner explicitly opens the six display positions.
+      if(scene==='spiritRoom'&&!nursery.isOpen(host.account))
+        throw new ApiError(403,'VISIT_FORBIDDEN','主人尚未开放精灵小屋。');
+    }
     if(host.account!==viewer.account&&LIFE_RULES.homeRooms.includes(scene)&&isHomeLocked?.(host.account))
       throw new ApiError(403,'HOME_LOCKED','主人已经锁门，暂时不能进屋。');
     return {owner:host,ownerAccount:host.account,readOnly:host.account!==viewer.account};
   }
-  return {isSocialBlocked:blocked,currentFriendAcceptance,friendAccounts,getFriends,searchFriends,requestFriend,respondFriend,cancelFriend,removeFriend,blockFriend,unblockFriend,resolveVisit};
+  return {...nursery.methods,isSocialBlocked:blocked,currentFriendAcceptance,friendAccounts,getFriends,searchFriends,requestFriend,respondFriend,cancelFriend,removeFriend,blockFriend,unblockFriend,resolveVisit};
 }
