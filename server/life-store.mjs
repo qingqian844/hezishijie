@@ -21,7 +21,7 @@ import {createFarmFlipStore} from './farm-flip-store.mjs';
 import {createFarmSowStore,farmSowClock} from './farm-sow-store.mjs';
 import {futureFarmGrowthRules,farmBalanceForPlot,farmRecipeQuotes} from './farm-balance-catalog.mjs';
 import {createFarmSupplyStore,suppliesView,SUPPLY_ACTIONS} from './farm-supply-store.mjs';
-import {createFarmPollen,butterflyKind} from './farm-pollen-store.mjs';
+import {createFarmPollen,butterflyKind,pollenStock,FARM_POLLEN} from './farm-pollen-store.mjs';
 import {createFarmLessons} from './farm-lesson-store.mjs';
 
 const fail = (status,code,message) => {throw new ApiError(status,code,message);};
@@ -271,8 +271,8 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
     resolveVisit(account,target,'farm');return requireProfile(target);
   }
   function farmAction(account,body) {
-    const keys={...SUPPLY_ACTIONS,lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId'],collectBreed:['action','jobId'],summonButterfly:['action','kind'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
-    fields(body,['action','courseId','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','kind','owner','taskId','dropId','requestId','quoteHash','pricingVersion','supplyId','unitPrice','currency']);
+    const keys={...SUPPLY_ACTIONS,lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
+    fields(body,['action','courseId','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','kind','owner','taskId','dropId','requestId','quoteHash','pricingVersion','confirmPollen','supplyId','unitPrice','currency']);
     if(typeof body.action!=='string'||!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),time=now(),data=readFarm(account,time),level=levelFor(data.xp),receiptId=randomUUID();let detail={},message,otherProfile=null,otherData=null,crystalDelta=0,hook=null;
@@ -327,6 +327,9 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
           return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,receiptId:prior.id,requestId:body.requestId,breeding,replayed:true,message:'已返回原培育结果，没有再次扣费'};
         }
         const recipe=SEED_RECIPES.find(row=>row.id===body.recipeId);if(!recipe)fail(404,'RECIPE_NOT_FOUND','请选择种子培育配方');
+        // An older tab can fetch the new catalogue but cannot display pollen
+        // costs. Do not spend any pollen unless that client saw the ingredient.
+        if(recipe.pollen!==body.confirmPollen)fail(409,'POLLEN_CONFIRM_REQUIRED','请刷新研究所，确认花粉材料后再培育');
         const quote=farmRecipeQuotes([recipe],FARM_SEEDS)[0];
         if(body.pricingVersion!==quote.pricingVersion||body.quoteHash!==quote.quoteHash)fail(409,'FARM_BREED_QUOTE_CHANGED','培育报价已变化，请刷新后重新确认');
         if(level<recipe.level)fail(409,'RESEARCH_LEVEL_REQUIRED',`这个配方需要农场 ${recipe.level} 级`);
@@ -337,9 +340,17 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
         if(outputStock+recipe.resultQuantity>RULES.maxCropInventory)fail(409,'SEED_CAPACITY','目标种子仓库已满');
         if(!Number.isSafeInteger(profile.coins)||profile.coins<0)fail(409,'BALANCE_LIMIT','盒币余额暂时无法确认');
         if(profile.coins<quote.coinFee)fail(409,'INSUFFICIENT_FUNDS',`培育还需要 ${quote.coinFee} 盒币`);
+        const spent={};
+        if(recipe.pollen){
+          const stock=pollenStock(data),colour=FARM_POLLEN.colours.find(row=>row.id===recipe.pollen);
+          if(!colour||stock[recipe.pollen]<recipe.pollenQuantity)
+            fail(409,'POLLEN_REQUIRED',(colour?.name||'花粉')+'不足，请先去蝴蝶之家收取');
+          stock[recipe.pollen]-=recipe.pollenQuantity;data.pollen=stock;
+          spent.pollen=recipe.pollen;spent.pollenQuantity=recipe.pollenQuantity;
+        }
         crystals(-recipe.crystalCost);data.seeds[recipe.inputId]-=recipe.inputQuantity;profile.coins-=quote.coinFee;
         const jobId=randomUUID();run('INSERT INTO farm_breeding VALUES(?,?,?,?,?,?,?,?,?,?,NULL)',jobId,account,recipe.id,recipe.inputId,recipe.inputQuantity,recipe.resultId,recipe.resultQuantity,recipe.crystalCost,time,time+recipe.durationMs);
-        detail={requestId:body.requestId,breeding:{id:jobId,recipeId:recipe.id,readyAt:time+recipe.durationMs,resultId:recipe.resultId,resultQuantity:recipe.resultQuantity,coinFee:quote.coinFee,pricingVersion:quote.pricingVersion,quoteHash:quote.quoteHash,requestId:body.requestId}};message=`开始培育${cropById(recipe.resultId).name}种子，消耗 ${quote.coinFee} 盒币`;hook={action:'breed',cropId:recipe.resultId};
+        detail={requestId:body.requestId,breeding:{id:jobId,recipeId:recipe.id,...spent,readyAt:time+recipe.durationMs,resultId:recipe.resultId,resultQuantity:recipe.resultQuantity,coinFee:quote.coinFee,pricingVersion:quote.pricingVersion,quoteHash:quote.quoteHash,requestId:body.requestId}};message=`开始培育${cropById(recipe.resultId).name}种子，消耗 ${quote.coinFee} 盒币`;hook={action:'breed',cropId:recipe.resultId};
       }else if(body.action==='collectBreed'){
         if(typeof body.jobId!=='string'||body.jobId.length>80)fail(400,'INVALID_BREEDING','请选择自己的培育瓶');
         const job=one('SELECT * FROM farm_breeding WHERE id=? AND account=?',body.jobId,account);if(!job)fail(404,'BREEDING_NOT_FOUND','没有找到这次培育');if(job.collected_at!==null)fail(409,'BREEDING_COLLECTED','这瓶种子已经领取');if(time<job.ready_at)fail(409,'BREEDING_NOT_READY','种子还在培育中');

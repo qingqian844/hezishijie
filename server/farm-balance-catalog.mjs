@@ -53,6 +53,12 @@ export function farmRecipeQuotes(recipes,seeds){
     const quote={pricingVersion:1,recipeId:recipe.id,inputId:recipe.inputId,inputQuantity:recipe.inputQuantity,inputSeedPrice:input.seedPrice,
       resultId:recipe.resultId,resultQuantity:recipe.resultQuantity,resultSeedPrice:output.seedPrice,coinFee,
       crystalCost:recipe.crystalCost,durationMs:recipe.durationMs,level:recipe.level};
+    // Keep legacy quote hashes byte-for-byte stable; bind both new inputs.
+    if(recipe.pollen!==undefined||recipe.pollenQuantity!==undefined){
+      if(typeof recipe.pollen!=='string'||!recipe.pollen||!Number.isSafeInteger(recipe.pollenQuantity)||recipe.pollenQuantity<=0)
+        throw new TypeError('Invalid farm recipe pollen');
+      Object.assign(quote,{pollen:recipe.pollen,pollenQuantity:recipe.pollenQuantity});
+    }
     const quoteHash=createHash('sha256').update(JSON.stringify(quote)).digest('hex');
     return {...recipe,pricingVersion:1,coinFee,coinCurrency:'coins',quoteHash,feeReconstructed:true};
   });

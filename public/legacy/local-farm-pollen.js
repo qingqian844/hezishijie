@@ -78,12 +78,17 @@
     }
     function collection(panel,ledger){
       const box=make('section','farm-pollen-basket');
-      box.append(make('h3','','我的花粉'));
+      const heading=make('h3','','我的花粉');
+      if(ui.recipes.some(row=>row.pollen))heading.append(make('small','',' · 点击花粉查看培育配方'));
+      box.append(heading);
       const stock=make('div','farm-pollen-stock');
       for(const c of catalog.colours){
-        const cell=make('div','');cell.dataset.pollen=c.id;
+        const recipe=ui.recipes.find(row=>row.pollen===c.id);
+        const title=recipe?'用'+c.name+'培育'+ui.crop(recipe.resultId)?.name:c.name;
+        const cell=recipe?buttonIn(panel,'farm-pollen-recipe',title,()=>ui.study(recipe.id)):make('div','');
+        cell.dataset.pollen=c.id;cell.disabled=ui.busy;
         cell.append(make('i',''),make('span','',c.name.replace('花粉','')),make('strong','',ledger?.stock?.[c.id]??0));
-        cell.title=c.name;stock.append(cell);
+        cell.title=title;stock.append(cell);
       }
       box.append(stock);
       const rows=flights(),size=4,pages=Math.max(1,Math.ceil(rows.length/size));
@@ -181,6 +186,11 @@
       if(action==='slowButterfly'&&(!result.receiptId||result.slowed?.id!==body.butterflyId||!result.slowed.reduced))return false;
       return true;
     }
-    return {load,features,confirm,house,tick,verified,reset(){flightPage=0;ownedId='';selected='pearl';slowId='';}};
+    function goCollect(id){
+      const first=catalog?.kinds.find(k=>k.base===id);
+      if(first&&species(selected)?.base!==id)selected=first.id;
+      ui.open();
+    }
+    return {load,features,confirm,house,tick,verified,colour,goCollect,reset(){flightPage=0;ownedId='';selected='pearl';slowId='';}};
   };
 })(window);

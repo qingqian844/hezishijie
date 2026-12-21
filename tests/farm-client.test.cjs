@@ -432,3 +432,36 @@ test('只有农场主人可以点来访蝴蝶，减速先确认，失效窗口�
   assert.equal(e.get('.farm-arriving-butterfly').tagName,'div');label(e,'放养蝴蝶').click();
   assert.ok(label(e,'召唤一只蝴蝶').disabled);assert.equal(e.get('.farm-pollen-stock'),null);
 });
+
+test('点花粉查看配方与花费，缺货可去采粉，切页后不能用旧按钮开瓶',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),catalog=lifeCatalog(),e=setup({catalog});
+  const field={...makeFarm(),level:8,magicCrystals:3,seeds:{'22000002':1,'22000016':1},breeding:[],
+    pollen:{stock:{red:1,purple:0},flights:[],releasesLeft:5},visitors:[],butterflies:[]};
+  await e.load(field);e.api.showButterflies();e.requests[2].resolve({friends:[]});await settle();
+  const red=label(e,'用红色花粉培育果冻布丁');label(e,'用紫色花粉培育月半弯').click();red.click();
+  assert.equal(e.get('.farm-recipe-choice').value,'study-moon');
+  assert.match(e.get('.farm-recipe-detail').textContent,/点子草种子.*紫色花粉.*1 魔法水晶.*143 盒币.*月半弯种子/);
+  assert.equal(label(e,'开始培育种子').disabled,true);assert.match(e.get('.farm-study-pollen').textContent,/花粉不足/);
+  label(e,'去蝴蝶之家采集紫色花粉').click();
+  assert.equal(label(e,'选择环蝶').getAttribute('aria-pressed'),'true');
+  if(e.requests.length===4){e.requests[3].resolve({friends:[]});await settle();}
+  label(e,'用红色花粉培育果冻布丁').click();
+  const old=label(e,'开始培育种子'),count=e.requests.length;
+  assert.equal(old.disabled,false);e.api.showStudy('study-moon');old.click();assert.equal(e.requests.length,count);
+  e.api.showStudy('study-pudding');label(e,'开始培育种子').click();
+  const request=e.requests[count],quote=catalog.recipes.find(r=>r.id==='study-pudding');
+  assert.deepEqual({...request.options.body},{action:'breed',recipeId:quote.id,confirmPollen:'red',pricingVersion:1,quoteHash:quote.quoteHash,requestId:request.options.body.requestId});
+  assert.equal(field.pollen.stock.red,1);
+});
+
+test('培育瓶显示自己的果冻布丁和月半弯罐子，到零等服务器确认而非自行开放领取',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),catalog=lifeCatalog(),e=setup({catalog});
+  const ids=['22000033','22000034'];
+  const field={...makeFarm(),level:8,magicCrystals:9,seeds:{},pollen:{stock:{},flights:[]},
+    breeding:ids.map((id,i)=>({resultId:id,id:'jar'+i,resultQuantity:1,readyAt:101000+i*15000,ready:false}))};
+  await e.load(field);e.api.showStudy('study-pudding');
+  const buttons=e.get('.farm-study-jobs').querySelectorAll('.farm-study-slot');
+  ids.forEach((id,i)=>assert.equal(buttons[i].querySelector('.farm-seed-picture').style.backgroundImage,'url("'+catalog.seeds.find(r=>r.id===id).jarImage+'")'));
+  e.tick(2000);await settle();assert.equal(buttons[0].disabled,true);
+  assert.match(buttons[0].textContent,/正在确认/);assert.match(buttons[1].textContent,/剩余/);
+});

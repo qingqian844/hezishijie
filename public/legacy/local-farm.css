@@ -690,7 +690,7 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-flight-actions .farm-butterfly-inventory{margin:9px 0 5px}
 .farm-flight-actions select,.farm-flight-actions .farm-butterfly-target{width:94%;margin:5px auto;font-size:14px}
 .farm-flight-actions>.farm-confirm{margin-top:5px;width:170px}
-.farm-pollen-stock>div{background:#f4db91;border-radius:9px;flex:1;padding:4px 2px;display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:18px}
+.farm-pollen-stock>[data-pollen]{background:#f4db91;border-radius:9px;flex:1;padding:4px 2px;display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:18px}
 .farm-pollen-stock i{display:block;width:24px;height:24px;border:2px solid #9a631b;border-radius:50%;background:#f05e42;box-shadow:inset 2px 3px 0 #ffffff90,inset -3px -4px #7d381838,0 2px 3px #8c621c38;margin-bottom:3px}
 .farm-pollen-stock [data-pollen=purple] i{background:#b466f2}
 .farm-pollen-stock [data-pollen=three] i{background:linear-gradient(125deg,#eb622e 36%,#ffe352 36% 62%,#5aad4b 62%)}
@@ -708,3 +708,10 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-flight-notes,.farm-flight-more{margin:2px 0;font-size:14px;line-height:21px;color:#663b16}
 .farm-pollen-basket>p:not(.farm-flight-more){line-height:1.8;font-size:15px}
 @media(prefers-reduced-motion:reduce){.farm-arriving-butterfly.farm-flight-slow,.farm-arriving-butterfly.farm-flight-slow .farm-advanced-icon{animation:none}}
+
+.farm-pollen-basket h3 small{font-size:12px;font-weight:normal;color:#76511b}
+.farm-pollen-stock>.farm-pollen-recipe{border:none;font-family:inherit;color:#603c17;cursor:pointer}
+.farm-pollen-recipe:is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px #678926;background:#e0f1a4}
+.farm-study-pollen{display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px;margin:0 0 8px;line-height:24px}
+.farm-pollen-guide{cursor:pointer;border:1px solid #8d6025;border-radius:13px;background:#fff8cb;color:#684016;font-size:13px;padding:3px 12px}
+.farm-pollen-guide:is(:hover,:focus-visible){background:#ebf99a}

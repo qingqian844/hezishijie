@@ -74,7 +74,14 @@ export const SEED_RECIPES=Object.freeze([
   {id:'study-umbrella',inputId:'22000017',inputQuantity:2,resultId:'22000018',resultQuantity:2,crystalCost:6,durationMs:75000,level:4},
   {id:'study-bubble',inputId:'22000024',inputQuantity:2,resultId:'22000022',resultQuantity:2,crystalCost:8,durationMs:90000,level:5},
   {id:'study-car',inputId:'22000029',inputQuantity:2,resultId:'22000044',resultQuantity:2,crystalCost:10,durationMs:120000,level:6},
-  {id:'study-notes',inputId:'22000050',inputQuantity:2,resultId:'22000051',resultQuantity:2,crystalCost:10,durationMs:120000,level:6}
+  {id:'study-notes',inputId:'22000050',inputQuantity:2,resultId:'22000051',resultQuantity:2,crystalCost:10,durationMs:120000,level:6},
+  // Local optional recipes. They do not replace any shelf item, planting level
+  // or existing research quote. All inputs are ordinary, not multi-yield jars.
+  {id:'study-pudding',inputId:'22000002',inputQuantity:1,pollen:'red',pollenQuantity:1,resultId:'22000033',resultQuantity:1,crystalCost:1,durationMs:45000,level:1},
+  {id:'study-moon',inputId:'22000016',inputQuantity:1,pollen:'purple',pollenQuantity:1,resultId:'22000034',resultQuantity:1,crystalCost:1,durationMs:60000,level:3},
+  {id:'study-cat',inputId:'22000025',inputQuantity:1,pollen:'three',pollenQuantity:1,resultId:'22000035',resultQuantity:1,crystalCost:1,durationMs:75000,level:4},
+  {id:'study-lotus',inputId:'22000004',inputQuantity:1,pollen:'five',pollenQuantity:1,resultId:'22000036',resultQuantity:1,crystalCost:1,durationMs:90000,level:6},
+  {id:'study-rabbit',inputId:'22000001',inputQuantity:1,pollen:'seven',pollenQuantity:1,resultId:'22000037',resultQuantity:1,crystalCost:1,durationMs:120000,level:6}
 ].map(row=>Object.freeze({...row,reconstructed:true})));
 export const FURNITURE = Object.freeze([
   {id:'14017',key:'bed',name:'梦窝窝小床',price:800,width:180,height:145},

@@ -221,3 +221,45 @@ test('旧蝴蝶可放养，旧飞行不补发，花粉瓶满不吞记录，离�
   const ok=x.store.farmAction(a.account,cmd);assert.equal(ok.farm.pollen.stock.seven,9999);
   assert.equal(ok.farm.pollen.stock.red,2);
 });
+
+test('五种花粉对应五种可种植的旧作物，保留原八份报价；缺花粉或种子时不消耗其他材料',async t=>{
+  const x=await fixture(t),u=x.user('小布丁');atFarm(x,u);
+  const {recipes,seeds,pollen}=lifeCatalog(),extra=recipes.filter(r=>r.pollen);
+  assert.equal(recipes.length,13);
+  assert.deepEqual(recipes.slice(0,8).map(r=>r.quoteHash.slice(0,8)),['2744faa5','70e7b975','86751957','3d0ee662','81591e59','4e046361','aa5dfa1d','54b548c1']);
+  assert.deepEqual(extra.map(r=>r.pollen),pollen.colours.map(c=>c.id));
+  assert.deepEqual(extra.map(r=>seeds.find(c=>c.id===r.resultId).name),['果冻布丁','月半弯','萌萌猫','蓬蓬莲','兔耳草']);
+  const {farmRecipeQuotes}=await import('../server/farm-balance-catalog.mjs');
+  for(const row of extra){
+    assert.equal(row.reconstructed,true);
+    for(const change of [{pollen:'other'},{pollenQuantity:2}])
+      assert.notEqual(farmRecipeQuotes([{...row,...change}],seeds)[0].quoteHash,row.quoteHash);
+    const order={...breed(row.id),confirmPollen:row.pollen};
+    const input={[row.inputId]:1},dust={[row.pollen]:1};
+    x.patchFarm(u,{xp:1800,magicCrystals:1,seeds:input,pollen:{}});
+    for(const [patch,code] of [[{},'POLLEN_REQUIRED'],[{pollen:dust,magicCrystals:0},'CRYSTALS_REQUIRED'],
+      [{magicCrystals:1,seeds:{}},'SEED_REQUIRED'],[{seeds:{...input,[row.resultId]:9999}},'SEED_CAPACITY']]){
+      x.patchFarm(u,patch);const before=x.snapshot();
+      assert.equal((await x.request(u,order)).body.code,code);assert.equal(x.snapshot(),before);
+    }
+    x.patchFarm(u,{seeds:input});
+    const snapshot=x.snapshot();
+    for(const unconfirmed of [breed(row.id),{...order,confirmPollen:'wrong'}]){
+      assert.equal((await x.request(u,unconfirmed)).body.code,'POLLEN_CONFIRM_REQUIRED');
+      assert.equal(x.snapshot(),snapshot);
+    }
+    const before=x.store.getProfile(u.account).coins;
+    const r=await x.request(u,order);assert.equal(r.status,200,r.body.message);
+    const {breeding:job,farm,profile}=r.body;
+    assert.equal(farm.pollen.stock[row.pollen],0);assert.equal(farm.magicCrystals,0);
+    assert.equal(profile.coins,before-row.coinFee);assert.equal(farm.seeds[row.inputId]??0,0);
+    assert.equal(job.pollen,row.pollen);assert.equal(job.pollenQuantity,1);
+    const taken=x.snapshot(),again=await x.request(u,order);
+    assert.equal(again.body.replayed,true);assert.deepEqual(again.body.breeding,job);assert.equal(x.snapshot(),taken);
+    x.advance(row.durationMs);const collected=await x.request(u,{action:'collectBreed',jobId:job.id});
+    assert.equal(collected.body.farm.seeds[row.resultId],1);
+    const plant=await x.request(u,{action:'sow',plot:extra.indexOf(row)%4,cropId:row.resultId});
+    assert.equal(plant.status,200,plant.body.message);assert.equal(plant.body.farm.plots[extra.indexOf(row)%4].cropId,row.resultId);
+    x.advance(700000);assert.equal((await x.request(u,{action:'harvest',plot:extra.indexOf(row)%4})).status,200);
+  }
+});

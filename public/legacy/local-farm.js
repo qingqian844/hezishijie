@@ -67,6 +67,7 @@
   const pollen=root.createFarmPollen?.({
     make,button,act,own:ownFarm,time:sourceTime,duration:timeText,open:showButterflies,close:closeModal,
     get busy(){return busy;},get farm(){return farm;},get modal(){return modal;},get rules(){return rules;},
+    get recipes(){return recipes;},crop:knownCrop,study:showStudy,
     get friend(){return selectedFriend;},get friends(){return friendChoices;},choose(id){selectedFriend=id;},
     current:panel=>active&&!!farm&&!!modal&&modal===panel.parentNode&&viewOwner()===String(farm.owner.account),
     features:()=>layer?.querySelector('.farm-features'),paint:()=>renderAdvanced(true),
@@ -175,18 +176,30 @@
   function clearBreedTicket(body){const key=breedKey(body.recipeId);if(breedTickets.get(key)?.requestId===body.requestId){breedTickets.delete(key);saveBreedTickets();}}
   function breedReceiptValid(result,body){
     const ticket=breedTickets.get(breedKey(body.recipeId)),job=result.breeding;
-    return !!ticket&&typeof result.receiptId==='string'&&/^[a-f0-9-]{36}$/i.test(result.receiptId)&&result.requestId===ticket.requestId&&typeof result.replayed==='boolean'&&job?.requestId===ticket.requestId&&job.recipeId===ticket.recipeId&&job.pricingVersion===ticket.pricingVersion&&job.quoteHash===ticket.quoteHash&&job.coinFee===ticket.coinFee&&job.resultId===ticket.resultId&&job.resultQuantity===ticket.resultQuantity&&typeof job.id==='string'&&/^[a-f0-9-]{36}$/i.test(job.id)&&Number.isSafeInteger(job.readyAt)&&job.readyAt>=0;
+    return !!ticket&&typeof result.receiptId==='string'&&/^[a-f0-9-]{36}$/i.test(result.receiptId)&&result.requestId===ticket.requestId&&typeof result.replayed==='boolean'&&job?.requestId===ticket.requestId&&job.pollen===ticket.pollen&&job.pollenQuantity===ticket.pollenQuantity&&job.recipeId===ticket.recipeId&&job.pricingVersion===ticket.pricingVersion&&job.quoteHash===ticket.quoteHash&&job.coinFee===ticket.coinFee&&job.resultId===ticket.resultId&&job.resultQuantity===ticket.resultQuantity&&typeof job.id==='string'&&/^[a-f0-9-]{36}$/i.test(job.id)&&Number.isSafeInteger(job.readyAt)&&job.readyAt>=0;
+  }
+  function breedBlock(recipe){
+    if(!recipeQuoteValid(recipe))return '请刷新报价';
+    if(number(farm.level)<number(recipe.level))return '农场等级不足';
+    if((farm.breeding||[]).length>=number(rules.breedingSlots||3))return '请先腾出培育瓶';
+    if(number(rules.maxCropInventory)&&quantityOf('seeds',recipe.resultId)+recipe.resultQuantity>rules.maxCropInventory)return '目标种子仓库已满';
+    if(recipe.pollen&&(!pollen||!Number.isSafeInteger(recipe.pollenQuantity)||recipe.pollenQuantity<=0||
+       number(farm.pollen?.stock?.[recipe.pollen])<recipe.pollenQuantity))return '花粉不足';
+    if(quantityOf('seeds',recipe.inputId)<number(recipe.inputQuantity))return knownCrop(recipe.inputId)?.name+'种子不足';
+    if(number(farm.magicCrystals)<number(recipe.crystalCost))return '魔法水晶不足';
+    if(number(profile.coins)<recipe.coinFee)return '盒币不足';
+    return '';
   }
   function startBreed(recipe){
     if(!active||busy||!ownFarm())return false;
     const key=breedKey(recipe.id);let ticket=breedTickets.get(key);
     if(!ticket){
-      if(!recipeQuoteValid(recipe)||number(farm.level)<number(recipe.level)||quantityOf('seeds',recipe.inputId)<number(recipe.inputQuantity)||number(farm.magicCrystals)<number(recipe.crystalCost)||number(profile.coins)<recipe.coinFee||(farm.breeding||[]).length>=number(rules.breedingSlots||3))return false;
+      if(breedBlock(recipe))return false;
       if(breedTickets.size>=40){message('请先核对尚未确认的培育结果，再开始新的培育',true);return false;}
       const requestId=waterRequestId();if(!requestId){message('暂时无法确认培育，请重新打开页面',true);return false;}
-      ticket={actor:actorAccount(),recipeId:recipe.id,requestId,pricingVersion:recipe.pricingVersion,quoteHash:recipe.quoteHash,coinFee:recipe.coinFee,resultId:recipe.resultId,resultQuantity:recipe.resultQuantity};breedTickets.set(key,ticket);saveBreedTickets();
+      ticket={actor:actorAccount(),recipeId:recipe.id,requestId,pricingVersion:recipe.pricingVersion,quoteHash:recipe.quoteHash,coinFee:recipe.coinFee,resultId:recipe.resultId,resultQuantity:recipe.resultQuantity,...(recipe.pollen?{pollen:recipe.pollen,pollenQuantity:recipe.pollenQuantity}:{})};breedTickets.set(key,ticket);saveBreedTickets();
     }
-    return act('breed',{recipeId:ticket.recipeId,pricingVersion:ticket.pricingVersion,quoteHash:ticket.quoteHash,requestId:ticket.requestId});
+    return act('breed',{recipeId:ticket.recipeId,pricingVersion:ticket.pricingVersion,quoteHash:ticket.quoteHash,requestId:ticket.requestId,...(ticket.pollen?{confirmPollen:ticket.pollen}:{})});
   }
   function harvestReceiptValid(result,body,plot){
     const snapshot=plot?.growthRules,harvest=result.harvest;
@@ -405,7 +418,7 @@
         itemTickets.delete(saleKey());
         if(itemDialog&&modal===itemDialog.screen)itemDialog.error=error.message||'出售失败，请重试';
       }
-      if(action==='sellAll'&&[400,403,409].includes(error.status))saleTickets.delete(saleKey());if(action==='breed'&&[400,403,409].includes(error.status)){clearBreedTicket(body);if(String(error.code||'').includes('QUOTE')){crops=[];catalogTask=null;loadCatalog().then(()=>{if(active&&actor===actorAccount())renderAdvanced(true);}).catch(()=>{});}}message(checkingHarvest?'收获结果暂未确认，请刷新农场核对':error.message||'操作失败，请重试',true);reconcile=!!jar||!checkingHarvest&&(['claimTask','collectSun','boost','remove','harvest','sellAll','sell','openPlot','collectPollen','slowButterfly','butterfly','summonButterfly'].includes(action)||['WATER_CAPACITY','INSUFFICIENT_FUNDS','FARM_PLANT_CHANGED'].includes(error.code));}return false;}
+      if(action==='sellAll'&&[400,403,409].includes(error.status))saleTickets.delete(saleKey());if(action==='breed'&&[400,403,409].includes(error.status)){clearBreedTicket(body);if(String(error.code||'').includes('QUOTE')){crops=[];catalogTask=null;loadCatalog().then(()=>{if(active&&actor===actorAccount())renderAdvanced(true);}).catch(()=>{});}}message(checkingHarvest?'收获结果暂未确认，请刷新农场核对':error.message||'操作失败，请重试',true);reconcile=!!jar||!checkingHarvest&&(['claimTask','collectSun','boost','remove','harvest','sellAll','sell','openPlot','collectPollen','slowButterfly','butterfly','summonButterfly'].includes(action)||['WATER_CAPACITY','INSUFFICIENT_FUNDS','FARM_PLANT_CHANGED','POLLEN_REQUIRED'].includes(error.code));}return false;}
     finally{
       if(meter){
         if(planted){meter.dataset.done='true';setTimeout(()=>meter.remove(),820);}
@@ -635,6 +648,11 @@
     supplies?.paint();
     updateTimers();
   }
+  function studyTime(job){
+    if(job.ready)return '培育完成，点击领取';
+    const left=number(job.readyAt)-sourceTime();
+    return left>0?'剩余 '+timeText(left):'正在确认';
+  }
   function updateTimers(){
     if(!farm||!active)return;
     supplies?.landscape();
@@ -647,7 +665,7 @@
     if(farm.plots.some(plot=>plot.cropId&&!plot.ready&&remaining(plot)<=0)&&!busy)refresh();
     if(modal&&advancedMode==='butterfly')pollen?.tick(modal);
     if(modal&&advancedMode==='study'){
-      modal.querySelectorAll('[data-job]').forEach(control=>{const job=(farm.breeding||[]).find(row=>row.id===control.dataset.job);if(job){const timer=control.querySelector('.farm-study-time');if(timer)timer.textContent=job.ready?'培育完成，点击领取':'剩余 '+timeText(Math.max(0,number(job.readyAt)-sourceTime()));}});
+      modal.querySelectorAll('[data-job]').forEach(control=>{const job=(farm.breeding||[]).find(row=>row.id===control.dataset.job);if(job){const timer=control.querySelector('.farm-study-time');if(timer)timer.textContent=studyTime(job);}});
       if((farm.breeding||[]).some(job=>!job.ready&&sourceTime()>=number(job.readyAt))&&!busy)refresh();
     }
   }
@@ -1385,7 +1403,7 @@
     });
     if(farm.boostRules){const boost=button('farm-tool-choice','魔晶增产工具',guard(()=>{selectTool('boost');closeDrawer();}));boost.append(make('span','farm-advanced-icon farm-crystal-icon'),make('strong','','魔晶增产'),make('span','','水晶：'+number(farm.magicCrystals)));boost.disabled=busy||!ownFarm();group.append(boost);}
     const harvest=button('farm-tool-choice','查看成熟作物',guard(showHarvest));harvest.append(toolPicture(2),make('strong','','收获'),make('span','','点击成熟作物'));harvest.disabled=busy;group.append(harvest);
-    const study=button('farm-tool-choice','种子研究所',guard(showStudy));study.append(make('span','farm-advanced-icon farm-study-icon'),make('strong','','种子研究'),make('span','','种子与魔法水晶培育'));study.disabled=busy||!ownFarm();group.append(study);
+    const study=button('farm-tool-choice','种子研究所',guard(showStudy));study.append(make('span','farm-advanced-icon farm-study-icon'),make('strong','','种子研究'),make('span','','种子、花粉与魔法水晶'));study.disabled=busy||!ownFarm();group.append(study);
     const butterflies=button('farm-tool-choice','蝴蝶之家',guard(showButterflies));butterflies.append(make('span','farm-advanced-icon farm-butterfly-icon'),make('strong','','蝴蝶之家'),make('span','','放飞到好友农场'));butterflies.disabled=busy;group.append(butterflies);
     drawer.append(group,make('p','farm-resource-note','浇水和阳光各照料一次，可以缩短成长时间并增加产量。资源会随时间恢复。'));
   }
@@ -1424,17 +1442,33 @@
     const balance=make('p','farm-magic-balance');balance.append(make('span','farm-advanced-icon farm-crystal-icon'),make('b','','我的魔法水晶：'+number(resources.magicCrystals)));panel.append(balance);
     if(mode==='study'){
       const jobs=make('div','farm-study-jobs');for(let index=0;index<number(rules.breedingSlots||3);index++){
-        const job=(farm.breeding||[])[index],slot=button('farm-study-slot',job?'领取培育好的种子':'空培育瓶',()=>{if(job?.ready)act('collectBreed',{jobId:job.id});});slot.disabled=busy||!job?.ready;
-        if(job){slot.dataset.job=job.id;slot.append(seedPicture(knownCrop(job.resultId)),make('b','',knownCrop(job.resultId)?.name+' × '+job.resultQuantity),make('span','farm-study-time',job.ready?'培育完成，点击领取':'剩余 '+timeText(Math.max(0,number(job.readyAt)-sourceTime()))));}
+        const job=(farm.breeding||[])[index],slot=button('farm-study-slot',job?'领取培育好的种子':'空培育瓶',()=>{if(job?.ready&&modal===panel.parentNode)act('collectBreed',{jobId:job.id});});slot.disabled=busy||!job?.ready;
+        if(job){slot.dataset.job=job.id;slot.append(seedPicture(knownSeed(job.resultId)??knownCrop(job.resultId)),make('b','',knownCrop(job.resultId)?.name+' × '+job.resultQuantity),make('span','farm-study-time',studyTime(job)));}
         else slot.append(make('span','farm-advanced-icon farm-study-icon'),make('span','','空培育瓶'));
         supplies?.studySlot(job,slot);jobs.append(slot);
       }panel.append(jobs);
-      const choice=make('select','farm-recipe-choice');choice.setAttribute('aria-label','种子培育配方');for(const recipe of recipes){const option=make('option','',knownCrop(recipe.resultId)?.name+'种子');option.value=recipe.id;option.selected=recipe.id===selectedRecipe;choice.append(option);}choice.value=selectedRecipe;choice.disabled=busy;choice.addEventListener('change',()=>{selectedRecipe=choice.value;renderAdvanced(true);});panel.append(choice);
+      const choice=make('select','farm-recipe-choice');choice.setAttribute('aria-label','种子培育配方');for(const recipe of recipes){const option=make('option','',knownCrop(recipe.resultId)?.name+'种子'+(recipe.pollen?' · '+(pollen?.colour(recipe.pollen)||'花粉')+'培育':''));option.value=recipe.id;option.selected=recipe.id===selectedRecipe;choice.append(option);}choice.value=selectedRecipe;choice.disabled=busy;choice.addEventListener('change',()=>{selectedRecipe=choice.value;renderAdvanced(true);});panel.append(choice);
       const recipe=recipes.find(row=>row.id===selectedRecipe);if(recipe){
         const ticket=breedTickets.get(breedKey(recipe.id)),quoted=recipeQuoteValid(recipe);
-        panel.append(make('p','farm-recipe-detail',recipe.inputQuantity+' 颗'+knownCrop(recipe.inputId)?.name+'种子 + '+recipe.crystalCost+' 魔法水晶 + '+(quoted?recipe.coinFee+' 盒币':'报价待刷新')+' → '+recipe.resultQuantity+' 颗'+knownCrop(recipe.resultId)?.name+'种子'),make('p','farm-recipe-duration','培育 '+timeText(number(recipe.durationMs))+' · 配方 LV '+recipe.level+' · 结果种植 LV '+number(knownCrop(recipe.resultId)?.level)));
+        const flower=recipe.pollen?pollen?.colour(recipe.pollen):'';
+        const cost=[recipe.inputQuantity+' 颗'+knownCrop(recipe.inputId)?.name+'种子'];
+        if(recipe.pollen)cost.push(recipe.pollenQuantity+' 份'+flower);
+        cost.push(recipe.crystalCost+' 魔法水晶',quoted?recipe.coinFee+' 盒币':'报价待刷新');
+        const block=breedBlock(recipe);
+        panel.append(make('p','farm-recipe-detail',cost.join(' + ')+' → '+recipe.resultQuantity+' 颗'+knownCrop(recipe.resultId)?.name+'种子'),
+          make('p','farm-recipe-duration','培育 '+timeText(number(recipe.durationMs))+' · 配方 LV '+recipe.level+' · 结果种植 LV '+number(knownCrop(recipe.resultId)?.level)));
+        if(recipe.pollen){
+          const stock=number(farm.pollen?.stock?.[recipe.pollen]);
+          const note=make('p','farm-study-pollen','已有'+flower+' × '+stock+' · '+(ticket?'核对中':block||'材料齐全'));
+          const go=button('farm-pollen-guide','去蝴蝶之家采集'+flower,()=>{
+            if(!busy&&modal===panel.parentNode&&ownFarm())pollen.goCollect(recipe.pollen);
+          });
+          go.textContent='去采粉';go.disabled=busy;note.append(go);panel.append(note);
+        }
         if(ticket)panel.append(make('p','farm-recipe-pending','上次培育结果待核对，本次仍按原报价 '+ticket.coinFee+' 盒币确认，不会重复扣费。'));
-        const start=button('farm-confirm','开始培育种子',()=>startBreed(recipe));start.textContent=ticket?'核对此次培育':'开始培育';start.disabled=busy||!ownFarm()||(!ticket&&(!quoted||number(farm.level)<number(recipe.level)||quantityOf('seeds',recipe.inputId)<number(recipe.inputQuantity)||number(farm.magicCrystals)<number(recipe.crystalCost)||number(profile.coins)<recipe.coinFee||(farm.breeding||[]).length>=number(rules.breedingSlots||3)));panel.append(start);
+        const start=button('farm-confirm','开始培育种子',()=>{if(modal===panel.parentNode)startBreed(recipe);});
+        start.textContent=ticket?'核对此次培育':'开始培育';start.disabled=busy||!ownFarm()||(!ticket&&!!block);
+        if(!ticket&&block)start.title=block;panel.append(start);
       }else panel.append(make('p','farm-readonly','正在读取培育配方，请稍后重试'));
     }else{
       pollen?.house(panel,resources);
