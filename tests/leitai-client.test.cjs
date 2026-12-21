@@ -167,3 +167,32 @@ test('助威加场先说明再确认，取消不扣、重试不重复消耗',asy
   click('重新核对');const retried=await acknowledge();assert.equal(retried.replayed,true);
   assert.match(e.app.textContent,/已用助威加场/);assert.equal(view().rings[2].mine.attacks,1);
 });
+
+async function beltFixture(t){
+  const x=await fixture(t),{a,e,db,view,tick,click,acknowledge}=x,day=view().daily.current.day;
+  db.prepare('INSERT INTO ring_daily_scores VALUES(?,?,?,?,?)').run(1,day,a.account,5,day+50);
+  tick(86400000);click('刷新');await acknowledge();
+  const adopted=[];e.host.BoxAPI.adopt=p=>{adopted.push(p);e.update(p);};
+  click('腰带日榜');return {...x,adopted};
+}
+test('腰带日榜 · 先确认再领奖，丢包用原回执找回，定位背包不自动穿戴',async t=>{
+  const {e,click,view,resolve,last,acknowledge,adopted}=await beltFixture(t);
+  assert.match(e.app.textContent,/我赢了 5 场/);
+  click('领取腰带帽');click('取消');assert.equal(view().daily.award.status,'available');
+  click('领取腰带帽');assert.match(e.app.textContent,/擂台金腰带帽/);
+  click('确认领取').click();assert.equal(e.requests.length,3);
+  const cmd=last().options.body;resolve();last().reject(new TypeError('offline'));await settle();
+  assert.equal(adopted.length,0);click('重新核对');assert.deepEqual(last().options.body,cmd);
+  await acknowledge();assert.equal(adopted.length,1);assert.match(e.app.textContent,/已放入背包/);
+  assert.equal(e.button('领取腰带帽'),undefined);click('去背包查看');
+  assert.equal(e.messages.at(-1).data.destination,'10257');assert.equal(e.requests.length,4);
+});
+test('腰带日榜 · 错帽回执、错误名次和非本人背包不能采用',async t=>{
+  const {e,last,resolve,click,adopted,acknowledge}=await beltFixture(t);
+  click('领取腰带帽');click('确认领取');
+  for(const patch of [p=>p.receipt.hat.id='10256',p=>p.ring.daily.award.position=3,p=>p.profile.account='another']){
+    const response=resolve();patch(response);await acknowledge(last(),response);
+    assert.equal(adopted.length,0);assert.equal(e.button('去背包查看'),undefined);click('重新核对');
+  }
+  await acknowledge();assert.equal(adopted.length,1);assert.ok(e.button('去背包查看'));
+});

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {createStore} from '../server/store.mjs';
+import {fleaItemDescriptor} from '../server/flea-catalog.mjs';
 import counter from './helpers/scene-counter.cjs';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
 import {KUNTA_RULES} from '../server/kunta-catalog.mjs';
@@ -374,4 +375,90 @@ test('助威不跟随换主，挑战类奖项不触发加场；屏蔽、到期�
   assert.doesNotMatch(JSON.stringify(d.view()),/冬瓜|athlete/);
   const expires=single(d);roll(x);
   assert.equal(d.view().bonus,'');assert.throws(()=>d.act(expires),bad('STALE'));
+});
+
+const dailyBelt=({view})=>{
+  const award=view().daily.award;
+  return {action:'belt',key:award.id,ticket:award.ticket,requestId:randomUUID()};
+};
+
+test('擂台日榜 · 夺擂、离线守擂同榜，跨日不带周榜连胜，重试与投票不记胜',t=>{
+  const {a,b,c,store,tick,actors}=setup(t);
+  b.veteran();const cmd=b.form();b.act(cmd);b.act(cmd);
+  b.visit('midao');actors.delete(b.account);
+  const challenge=a.form(),fail=a.act(challenge);assert.equal(fail.receipt.fight.outcome,'lost');
+  a.act(challenge);c.act(c.form('support'));
+  assert.deepEqual(c.view().daily.current.rows,[{name:'冬瓜',wins:2,mine:false}]);
+  assert.equal(c.view().daily.award,null);assert.equal(a.view().daily.current.wins,0);
+  tick(13*3600000-1);b.visit('leitai');assert.equal(b.view().daily.current.wins,2);
+  tick(1);assert.equal(b.view().daily.current.wins,0);assert.equal(b.view().daily.previous.wins,2);
+  a.act(a.form());assert.equal(b.at().streak,3);assert.equal(b.view().daily.current.wins,1);
+  assert.equal(b.view().daily.award.id,'10257');
+  assert.doesNotMatch(JSON.stringify(c.view().daily),privateData);
+  store.blockFriend(b.account,a.account);assert.equal(a.view().daily.current.rows[0],null);
+  assert.equal(a.view().daily.previous.rows[0],null);assert.doesNotMatch(JSON.stringify(a.view()),/冬瓜/);
+});
+
+test('擂台日榜 · 本服三擂合计，同分先达；屏蔽不递补，日榜不占用周榜资格',t=>{
+  const {a,b,c,member,store,db,tick}=setup(t),d=member('杨梅'),e=member('核桃');
+  const today=a.view().daily.current.day;
+  const add=db.prepare('INSERT INTO ring_daily_scores VALUES(?,?,?,?,?)');
+  for(const [p,wins,order] of [[a,8,5],[b,5,2],[d,5,1],[e,2,9]])add.run(1,today,p.account,wins,today+order);
+  add.run(2,today,d.account,4,today+100);
+  tick(13*3600000);
+  assert.deepEqual(e.view().daily.previous.rows.map(row=>row.name),['青梅','杨梅','冬瓜']);
+  assert.equal(e.view().daily.previous.wins,2);assert.equal(e.view().daily.award,null);
+  assert.equal(d.view().daily.award.id,'10256');assert.equal(b.view().daily.award.id,'10255');
+  store.blockFriend(d.account,a.account);
+  assert.equal(d.view().daily.previous.rows[0],null);assert.equal(d.view().daily.award.position,2);
+  const cmd=dailyBelt(d);d.visit('leitai',2);
+  assert.equal(d.view().daily.award.id,'10257');assert.throws(()=>d.act(cmd),bad('STALE'));
+  const other=dailyBelt(d);
+  d.visit('leitai');assert.throws(()=>d.act({...cmd,key:'10257'}),bad('PRIZE'));
+  assert.throws(()=>c.act(cmd),bad('STALE'));
+  assert.throws(()=>d.act({...cmd,ticket:d.view().ticket}),bad('STALE'));
+  d.act(cmd);d.visit('leitai',2);
+  assert.equal(d.view().daily.award.status,'claimed');assert.throws(()=>d.act(other),bad('STALE'));
+  assert.deepEqual(d.profile().inventory.caps.filter(h=>/^1025[567]$/.test(h[0])).map(h=>h[0]),['10256']);
+  const belt=dailyBelt(b);b.act(belt);assert.equal(b.profile().inventory.caps.at(-1)[0],'10255');
+  const missed=dailyBelt(a);tick(86400000);assert.throws(()=>a.act(missed),bad('STALE'));
+  assert.throws(()=>b.act(belt),bad('STALE'));
+  assert.deepEqual(winners(store,a),[]);
+});
+
+test('擂台领奖 API · 仅昨天前三，首次通知、双击与换服不复制；永久帽可佩戴，不可寄售',async t=>{
+  const x=setup(t),{a,store,tick}=x,events=[];
+  const api=await activityApi(t,x,{onProfile:p=>events.push(p)});
+  a.veteran();a.act(a.form());tick(86400000);
+  const take=dailyBelt(a),post=body=>api(a,'leitai/action',body),before=a.profile();
+  for(const patch of [{age:3},{position:1},{day:1234},{key:'all'},{key:'10260'},{key:10257},{price:0}]){
+    assert.equal((await post({...take,...patch})).status,400);
+  }
+  a.visit('midao');assert.equal((await post(take)).status,409);a.visit('leitai');
+  const one=await post(take);assert.equal(one.status,200);
+  assert.equal(one.receipt.changed,true);assert.equal(one.receipt.hat.name,'擂台金腰带帽');
+  const after=one.profile;assert.deepEqual(after.inventory.caps.at(-1),['10257','擂台金腰带帽',0,'Infinity','ring-prize-v1']);
+  assert.equal(fleaItemDescriptor('caps',after.inventory.caps.at(-1)),null);
+  assert.equal(after.coins,before.coins);assert.deepEqual(after.outfit,before.outfit);
+  assert.equal(one.ring.remaining,8);assert.equal(one.ring.daily.award.status,'claimed');
+  const again=await post(take);assert.equal(again.replayed,true);assert.equal(again.profile.revision,after.revision);
+  assert.equal(events.length,1);assert.equal((await post({...take,requestId:randomUUID()})).status,409);
+  store.updateProfile(a.account,{outfit:{hat:'10257'}});tick(101*86400000);
+  assert.equal(a.profile().outfit.hat,'10257');
+});
+
+test('擂台领奖与记分同事务，写失败可以再试；已有同款不重复发',t=>{
+  const {b,db,tick}=setup(t);b.veteran();
+  const win=b.form();
+  db.exec("CREATE TRIGGER stopDaily AFTER INSERT ON ring_daily_scores BEGIN SELECT RAISE(ABORT,'failed-daily'); END");
+  assert.throws(()=>b.act(win),/failed-daily/);assert.equal(b.at().empty,true);assert.equal(b.view().remaining,8);
+  db.exec('DROP TRIGGER stopDaily');b.act(win);tick(86400000);
+  const cmd=dailyBelt(b),before=b.profile();
+  db.exec("CREATE TRIGGER stopReceipt BEFORE UPDATE ON ring_actions BEGIN SELECT RAISE(ABORT,'failed-receipt'); END");
+  assert.throws(()=>b.act(cmd),/failed-receipt/);assert.deepEqual(b.profile(),before);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ring_belts').get().n,0);
+  db.exec('DROP TRIGGER stopReceipt');b.act(cmd);
+  const day=b.view().daily.current.day;
+  db.prepare('INSERT INTO ring_daily_scores VALUES(?,?,?,?,?)').run(1,day,b.account,6,day+101);
+  tick(86400000);assert.equal(b.view().daily.award.status,'owned');assert.equal(b.view().daily.award.ticket,null);
 });

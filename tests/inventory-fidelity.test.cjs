@@ -664,3 +664,21 @@ test('剧情奖励 · 翻到魔法汤圆并聚焦，不能顺带使用或换装'
  assert.equal(e.prompts.length,0);assert.equal(e.requests.length,0);
  assert.equal(JSON.stringify(e.state),before);
 });
+
+test('擂台三色腰带帽 · 背包、场景八方向共用盒盖锚点，不套用正面图',async()=>{
+  const unique=new Set();
+  for(const id of ['10255','10256','10257']){
+    const e=setup({caps:[[id,'擂台腰带帽',0,'Infinity','ring-prize-v1']]},{hat:'default'},true);await settle();
+    assert.equal(e.api.locateHat([id]),true);
+    for(let d=0;d<8;d++){
+      const hat=e.api.describeHat(id,d),[x,y]=e.api.describeHat('10353',d).headAnchor.target;
+      assert.ok(hat.seatFit&&hat.showFoot&&hat.showBody);
+      assert.ok(Math.abs(hat.left+hat.width/2-x)<.01&&Math.abs(hat.top+hat.height*76/96-y)<.01);
+      assert.equal(hat.src,'UI/leitai/'+id+'-'+Math.min(d,8-d)+'.svg');assert.equal(hat.mirror,d>4);
+      const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
+      assert.match(svg,/viewBox="0 0 124 96"/);assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);
+      unique.add(svg.replace(/<title>.*?<\/title>/,''));
+    }
+  }
+  assert.equal(unique.size,15);
+});

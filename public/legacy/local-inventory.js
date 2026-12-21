@@ -253,6 +253,8 @@
   }
   // 本地活动帽均以 124 × 96 的 (62,76) 压住盒盖，转向跟随原版盒盖接触点。
   const eventHats={
+    '10255':{prefix:'UI/leitai/10255-',width:54},'10256':{prefix:'UI/leitai/10256-',width:54},
+    '10257':{prefix:'UI/leitai/10257-',width:54},
     '10260':{prefix:'UI/garage/heroes/10260-',width:56},'10261':{prefix:'UI/garage/heroes/10261-',width:56},
     '10267':{prefix:'canvas/ghost-party/witch-',width:62},springArtist:{prefix:'canvas/paint/artist-',width:52}};
   function eventHat(id,direction){

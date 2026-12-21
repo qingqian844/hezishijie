@@ -95,3 +95,24 @@
 .lt-record .lt-list{margin:0;line-height:22px}
 .lt-prizes{display:flex;justify-content:center;align-items:center;gap:21px;height:51px;color:#7b361b;font-size:16px}
 .lt-prizes button{min-height:34px}
+
+.lt-nav .lt-btn{white-space:nowrap;padding-inline:6px}
+.lt-daily{display:flex;flex-direction:column;gap:14px}
+.lt-summary{display:flex;justify-content:space-around;align-items:center;color:#73300b;
+ background:#f9d892;border-radius:14px;border:1px solid #ce8a39;padding:7px;font-weight:bold}
+.lt-platform{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.lt-place{display:flex;flex-direction:column;align-items:center;min-width:0;
+ background:linear-gradient(#ffe9a4,#fffdf4 57%,#ffecb9);height:263px;border-radius:18px;
+ border:3px solid #da9d37;box-shadow:inset 0 1px 0 white,0 4px #bc762c;padding:6px 10px}
+.lt-place:nth-child(2){background:linear-gradient(#cce3f8,#fff 57%,#d7e7f2);border-color:#90b1c0;box-shadow:0 4px #7694b4}
+.lt-place:nth-child(3){background:linear-gradient(#ffd7bb,#fffdf6 57%,#f7dbc2);border-color:#cf8553;box-shadow:0 4px #ab5836}
+.lt-place img{width:110px;height:85px;filter:drop-shadow(0 3px 2px #623b1f42)}
+#ring-app .lt-place h3{font:bold 21px/33px KaiTi,"Microsoft YaHei",sans-serif;color:#862900;margin-bottom:4px}
+.lt-entry{display:flex;align-items:center;gap:6px;text-align:center;padding:2px 0;width:100%;height:33px;
+ font-size:16px;border-top:1px dashed #cba375;white-space:nowrap}
+.lt-entry span{color:#7d502a}
+.lt-entry strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lt-self{background:#e7faa1;color:#0e6646;border-radius:7px}
+.lt-place .lt-btn,#ring-app .lt-place .lt-label{margin-top:12px;line-height:27px}
+#ring-app .lt-place .lt-label{padding-top:6px;color:#774e34;font-size:16px}
+#ring-app .lt-daily .lt-note{font-size:15px}

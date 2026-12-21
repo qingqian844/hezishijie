@@ -3,7 +3,7 @@
   'use strict';
   const app=document.getElementById('ring-app'),host=root.parent||root,api=host.BoxAPI||root.BoxAPI;
   const board=root.BoxBattleBoard,profile=()=>api.getProfile(),tabs={
-    match:'打擂台',leaders:'排行榜',record:'擂台战报',invite:'邀请好友',help:'打擂帮助'
+    match:'打擂台',leaders:'排行榜',podium:'腰带日榜',record:'擂台战报',invite:'邀请好友',help:'打擂帮助'
   };
   const ids=['mystery','battle','all'],conditions=['神秘隐卫 · 1–9 级','战斗隐卫 · 10–18 级','全体隐卫 · 不限级别'];
   const target=(root.location.hash||'').slice(1);
@@ -48,9 +48,34 @@
     if(root.crypto?.randomUUID)return root.crypto.randomUUID();
     return Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
   }
+  const belts=['10257','10256','10255'];
+  const beltNames=['擂台金腰带帽','擂台银腰带帽','擂台铜腰带帽'];
+  function validDaily(d,time){
+    if(!d||!Number.isSafeInteger(time))return false;
+    const {current,previous,award}=d;
+    const validDay=(book,t)=>book?.day===t&&Array.isArray(book.rows)&&book.rows.length<=3&&
+      Number.isSafeInteger(book.wins)&&book.wins>=0&&book.rows.every(row=>row===null||
+        typeof row?.name==='string'&&Number.isSafeInteger(row.wins)&&row.wins>0&&typeof row.mine==='boolean'&&
+        (!row.mine||book.wins===row.wins))&&book.rows.filter(r=>r?.mine).length<=1;
+    const day=Math.floor((time+28800000)/86400000)*86400000-28800000;
+    if(!validDay(current,day)||!validDay(previous,day-86400000))return false;
+    const place=previous.rows.findIndex(row=>row?.mine);
+    if(place<0)return award===null;
+    if(!award||award.id!==belts[place]||award.name!==beltNames[place]||award.position!==place+1)return false;
+    return award.status==='available'?typeof award.ticket==='string'&&/^[a-f0-9]{32}$/.test(award.ticket):
+      ['reserved','owned','claimed','closed'].includes(award.status)&&award.ticket===null;
+  }
+  function beltReceipt(data,cmd){
+    const {profile:p,ring:r,receipt,replayed}=data;
+    const hat=receipt.hat,{previous,award}=r.daily;
+    return typeof replayed==='boolean'&&receipt.changed===true&&p?.scene==='leitai'&&
+      p.server===server&&p.account===account&&award?.status==='claimed'&&award.id===cmd.key&&
+      hat?.day===previous.day&&hat.position===award.position&&hat.name===award.name&&hat.id===award.id&&
+      p.inventory?.caps?.some(row=>row[0]===cmd.key&&row[1]===hat.name&&row[3]==='Infinity'&&row[4]==='ring-prize-v1');
+  }
   function valid(r){
     return r&&String(r.account)===account&&r.scene==='leitai'&&r.server===server&&
-      /^[a-f0-9]{32}$/.test(r.ticket)&&Array.isArray(r.friends)&&r.rings?.length===3&&
+      validDaily(r.daily,r.serverTime)&&/^[a-f0-9]{32}$/.test(r.ticket)&&Array.isArray(r.friends)&&r.rings?.length===3&&
       ids.every((id,i)=>r.rings[i]?.id===id&&Array.isArray(r.rings[i].ranked));
   }
   function sameReceipt(r,b){
@@ -77,7 +102,9 @@
     try{
       data=await api.request('/api/leitai/action',{method:'POST',body:cmd,adoptProfile:false});
       if(!here())return stop();
-      if(!ready()||!valid(data.ring)||!sameReceipt(data.receipt,cmd))throw Error('未收到本次回执。');
+      if(!ready()||!valid(data.ring)||!sameReceipt(data.receipt,cmd)||
+         cmd.action==='belt'&&!beltReceipt(data,cmd))throw Error('未收到本次回执。');
+      if(cmd.action==='belt')api.adopt(data.profile);
     }catch(err){
       busy=false;draft=null;
       if(!here())return stop();
@@ -88,13 +115,18 @@
     }
     busy=false;draft=retry=null;state=data.ring;
     if(cmd.action==='fight')return replay(data.receipt.fight,data.replayed);
+    if(cmd.action==='belt'){
+      tip=data.receipt.hat.name+'已放入背包，当前穿戴没有改变。';
+      return paint();
+    }
     tip=cmd.action==='invite'?'邀请已寄给「'+data.receipt.name+'」。':'助威成功！本周这座擂台的票已经送出。';
     paint();
   }
   function confirm(action,key,name){
     let requestId;
     try{requestId=nonce();}catch{tip='无法生成本次操作编号，请用安全连接重新打开。';paint();return;}
-    const ticket=(action==='invite'?state.inviteTicket:ring().ticket)||state.ticket;
+    const ticket=action==='belt'?state.daily.award.ticket:
+      (action==='invite'?state.inviteTicket:ring().ticket)||state.ticket;
     tip='';draft={name,body:{action,key,ticket,requestId}};paint();
   }
   function select(mode){
@@ -159,6 +191,38 @@
     else box.append(node('p','lt-nobody','这周还没有可见的上榜记录。'));
     box.append(node('p','lt-note',(r.last?'上周擂主：'+r.last.name+'（'+r.last.best+' 连胜）':'暂无可见的上周擂主')+'　·　显示本周前十名，同分先达成者优先。'));
   }
+  function podium(box){
+    const {current,previous,award}=state.daily;
+    box.classList.add('lt-daily');
+    const date=t=>new Date(t+28800000).toISOString().slice(5,10).replace('-',' 月 ')+' 日';
+    const cap=node('div','lt-summary');
+    cap.append(node('span','','今天 · '+date(current.day)+'　我赢了 '+current.wins+' 场'),
+      node('span','','昨天 · '+date(previous.day)+'　我赢了 '+previous.wins+' 场'));
+    const grid=node('div','lt-platform');
+    for(const [i,id] of belts.entries()){
+      const card=node('article','lt-place'),img=node('img');
+      img.src='../../UI/leitai/'+id+'-0.svg';img.alt='';
+      card.append(img,node('h3','',beltNames[i]));
+      for(const [label,day] of [['今日',current],['昨日',previous]]){
+        const row=day.rows[i],line=node('div',row?.mine?'lt-entry lt-self':'lt-entry');
+        const who=node('strong','',row?.name||'—');who.title=row?.name||'暂无可见成绩';
+        line.append(node('span','',label),who,node('b','',row?row.wins+' 胜':''));
+        card.append(line);
+      }
+      if(award?.id===id){
+        if(award.status==='available')card.append(button('领取腰带帽',()=>confirm('belt',id,award.name),'primary'));
+        else if(award.status==='owned'||award.status==='claimed'&&profile().inventory?.caps?.some(h=>h[0]===id)){
+          card.append(button('去背包查看',()=>{
+            if(!ready()){tip='场景连接完成后再去背包。';paint();return;}
+            host.postMessage({type:'box-world:journey-go',rule:'leitai',destination:id,
+              target:{account,server,scene:'leitai'}},root.location.origin);
+          }));
+        }else card.append(node('p','lt-label',({claimed:'今日已领取',closed:'本席已结算',reserved:'请先取回托管帽子'})[award.status]));
+      }else card.append(node('p','lt-label','昨日第 '+(i+1)+' 名专属'));
+      grid.append(card);
+    }
+    box.append(cap,grid,node('p','lt-note','三擂合计挑战与守擂胜场，同分先达优先。北京时间零点结榜，次日限领一顶，同款不重复。'));
+  }
   function record(box){
     box.classList.add('lt-record');
     box.append(node('h2','lt-caption','本周 · 我的战绩'));
@@ -220,7 +284,7 @@
         const b=button(name,()=>select(k));b.setAttribute('aria-pressed',String(k===tab));nav.append(b);
       }
       box.append(nav,sheet);
-      ({match,leaders,record,invite,help})[tab](sheet);
+      ({match,leaders,podium,record,invite,help})[tab](sheet);
       if(draft||retry){
         title.inert=nav.inert=sheet.inert=true;
         const cancel=()=>{draft=null;tip='';paint();};
@@ -230,6 +294,7 @@
           const [label,prompt]=({
             fight:[extraOnly()?'确认加场':'确认挑战','在「'+ring().label+'」挑战「'+name+'」？'+
               (extraOnly()?'使用本周唯一的助威加场机会':'使用今天 1 次机会')+'，不扣盒币、盒晶或精力。'],
+            belt:['确认领取','领取昨日第 '+state.daily.award?.position+' 名的「'+name+'」？当天各服只能领一顶，永久保留，不自动戴上。'],
             support:['确认助威','把本周「'+ring().label+'」的助威票送给「'+name+'」？投出后不能更改。若对方成为该擂周冠军，下周可加场一次，不叠加。'],
             invite:['确认邀请','寄一封小纸条给「'+name+'」，邀请对方来 '+server+' 服的擂台观战？']
           })[action];
@@ -238,7 +303,9 @@
       }
     }
     if(!draft&&!retry){
-      const note=node('p','lt-tip',tip||'赛况以刷新时为准 · 每周五晚上八点换榜');
+      const fallback=tab==='podium'?'腰带帽与周榜勋章分开结算 · 点刷新查看最新赛况':
+        state?.daily?.award?.status==='available'?'昨天你登上了前三名！去「腰带日榜」领奖吧。':'赛况以刷新时为准 · 每周五晚上八点换榜';
+      const note=node('p','lt-tip',tip||fallback);
       note.setAttribute('role','status');box.append(note);
     }
   }

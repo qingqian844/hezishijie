@@ -553,7 +553,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   let moodBread;try{moodBread=createMoodBreadStore({db,one,run,transaction,now,requireProfile});}catch(error){if(db.isOpen)db.close();throw error;}
   const {ringAwards,...ring}=createRingStore({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,
     project:kunta.getPublicKunta,isBusy:account=>combatBusyOutside(account,'ring'),
-    blocked:social.isSocialBlocked,deliverRingLetter,recordRingTitle});
+    blocked:social.isSocialBlocked,deliverRingLetter,recordRingTitle,persist,
+    reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const {markRulesRead,...medals}=createMedalsStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor,ringAwards});
   const dart=createDartStore({db,one,run,requireProfile,transaction,now,getLiveActor});
   const retract=createModerationContent({db,now,getProfile,persist,retractTeamChat:job=>teams.retractTeamChat(job),retractMoodBread:job=>moodBread.retractMoodBread(job)});

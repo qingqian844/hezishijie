@@ -316,3 +316,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 夏日手册 `plank`：中央车站 bite → 盒子书屋 consult → 中央车站 inspect → 魔法树屋 reveal → 中央车站 rescue。后三步另外携带 `answer` 选项标记。按玩家进度显示车站的木板，不发道具、盒币，不消耗背包物品。
 
 - 夏日手册 `buzz`：BOX 乐园 snack → 花生星球 device → 牧场 deliver。后两步带 `answer`；在花生星球要持有并戴着太空头盔。仅记剧情，不发放装备，不改变巨蚊兽活动。
+
+### 擂台日榜与腰带帽
+
+- GET `/api/leitai` 的 `ring.daily.current/previous` 返回本服今天、昨天前三名和本人胜场，按北京时间零点换日，屏蔽的席位返回 null，不能递补领奖。统计三擂本人挑战胜利和快照守擂成功，同分先达到者优先，完全同刻按盒号字符串排序。仅从启用日榜后记胜，不从周榜连胜推算。
+- 昨日上榜者的 `daily.award` 标记 available/claimed/owned/reserved/closed。POST `/api/leitai/action` 的 `action=belt` 传 `key`（10257/10256/10255）、该奖的 `ticket` 和 `requestId`。当天可领昨天的一款，跨服共一次；永久保留，已有同款不重发，不自动佩戴，不上架，和周榜勋章互不占用。

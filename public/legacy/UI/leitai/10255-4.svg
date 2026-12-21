@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linecap="round" stroke-linejoin="round">
+ <title>擂台铜腰带帽 · 后</title>
+ <defs>
+  <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#ffe3a8"/><stop offset=".42" stop-color="#ee9352"/><stop offset="1" stop-color="#a44123"/></linearGradient>
+  <linearGradient id="silk" x2=".3" y2=".88"><stop stop-color="#338a69"/><stop offset="1" stop-color="#214344"/></linearGradient>
+ </defs>
+ <g stroke="#4d291c" stroke-width="3.6">
+  <path fill="url(#silk)" d="M14 59Q12 38 31 26L21 9 48 20 62 5 77 20 104 9 94 26Q115 37 110 59Z"/>
+  <path fill="url(#gold)" d="M21 10L47 24 62 5 77 24 104 10 96 31 28 31Z"/>
+  <path fill="#338a69" stroke-width="2" d="M55 22L62 13 69 22 62 29Z"/>
+  <path d="M10 44Q62 32 114 44L113 78Q60 91 11 78Z" fill="url(#gold)"/>
+  <path d="M13 50 Q59 37 111 50L110 72 Q58 84 14 72Z" fill="url(#silk)" stroke-width="2"/>
+  <path d="M16 50Q61 40 108 50" stroke="#ffe3a8" fill="none" stroke-width="2" stroke-dasharray="4 6"/>
+  <circle cx="22" cy="59" r="5" fill="url(#gold)" stroke-width="2"/><circle cx="102" cy="59" r="5" fill="url(#gold)" stroke-width="2"/>
+  <g transform="translate(62 57) scale(1 1)">
+   <rect x="-19" y="-15" width="38" height="29" rx="4" fill="url(#gold)"/>
+   <rect x="-12" y="-9" width="25" height="17" rx="3" fill="#214344"/>
+   <path d="M17 -1H0" stroke="#ffe3a8" stroke-width="5"/>
+  </g>
+  <path d="M19 74Q68 85 105 74" stroke="#ffd593" stroke-width="2" fill="none"/>
+ </g>
+</svg>

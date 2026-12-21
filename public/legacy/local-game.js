@@ -824,9 +824,17 @@
     }
     if(rule==='leitai'){
       const src=$('#game2 iframe')?.getAttribute('src')||'';
-      if(v!=='wall'||scene!=='leitai'||!journeyActor(target,true)||
-        !/^canvas\/yinwei\/leitai\.html\?v=video-241#(?:all|battle|mystery|leaders|record|invite|help)$/.test(src))return;
-      closeFrame();return openMedals('ring');
+      if(scene!=='leitai'||!journeyActor(target)||
+        !/^canvas\/yinwei\/leitai\.html\?v=video-304#(?:all|battle|mystery|leaders|record|invite|help)$/.test(src))return;
+      if(v==='wall'){closeFrame();return openMedals('ring');}
+      if(!['10255','10256','10257'].includes(v)||
+        !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
+      const here=npcSyncIdentity(),identity=npcIdentityEpoch;
+      closeFrame();stop();handbookAction('inventory');
+      return Promise.resolve().then(()=>{
+        if(!npcPageHidden&&identity===npcIdentityEpoch&&npcSameContext(here,npcSyncIdentity()))
+          window.BoxInventory?.locateHat?.([v]);
+      });
     }
     if(rule==='red-flag'){
       if(!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==flagUrl)return;
@@ -2215,7 +2223,7 @@
       const tabs={ringMystery:'mystery',ringBattle:'battle',ringAll:'all',ringLeaders:'leaders',
         ringHelp:'help',ringInvite:'invite',ringRecord:'record'};
       if(!Object.hasOwn(tabs,id))return;
-      stop();return openYinweiFrame('canvas/yinwei/leitai.html?v=video-241#'+tabs[id],'隐卫擂台赛',scene);
+      stop();return openYinweiFrame('canvas/yinwei/leitai.html?v=video-304#'+tabs[id],'隐卫擂台赛',scene);
     }
     if(['starLens','starChimes','starLetter','starGate'].includes(id)){
       if(scene!=='lightyear')return;

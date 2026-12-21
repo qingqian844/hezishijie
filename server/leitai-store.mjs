@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createRingPodium,isBelt} from './ring-podium.mjs';
 import {playSparring} from './kunta-sparring.mjs';
 
 // 密道 1016。每九级一段沿用 MyJobData 的顺序；当前等级上限不变。
@@ -23,8 +24,8 @@ const card=(p,k)=>({name:p.name,level:k.level,stamina:k.stamina,strength:k.stren
 function command(body){
   const {action,key,ticket,requestId}=body||{};
   if(!body||Array.isArray(body)||Object.keys(body).length!==4||
-    !['fight','support','invite'].includes(action)||typeof key!=='string'||
-    (action==='invite'?!/^[a-f0-9]{32}$/.test(key):!circuits.includes(key))||
+    !['fight','support','invite','belt'].includes(action)||typeof key!=='string'||
+    (action==='invite'?!/^[a-f0-9]{32}$/.test(key):action==='belt'?!isBelt(key):!circuits.includes(key))||
     typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
     typeof requestId!=='string'||!/^[-_a-zA-Z0-9]{12,80}$/.test(requestId))
     fail('FIELDS','请从擂台现场选择操作。',400);
@@ -32,7 +33,8 @@ function command(body){
 }
 
 export function createRingStore({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,
-  project,isBusy,blocked,deliverRingLetter,recordRingTitle}){
+  project,isBusy,blocked,deliverRingLetter,recordRingTitle,persist,reserved}){
+  const podium=createRingPodium({db,blocked,reserved,persist,fail});
   db.exec(`CREATE TABLE IF NOT EXISTS ring_holders(
     server INTEGER NOT NULL,season INTEGER NOT NULL,arena TEXT NOT NULL,
     owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -175,7 +177,7 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
     const ring={account,server,scene,ticket,inviteTicket:issue('invite'),bonus,seasonEnd:period+weekMs,serverTime:time,me,title:stage[tier]||'观众',
       remaining:Math.max(0,costs.matches-used),letters:Math.max(0,costs.letters-mailed.length),
       friends:peers.map(({name,key,sent})=>({name,key,sent})),rings,
-      lastAttacker:previous('attacks'),lastDefender:previous('defenses')};
+      daily:podium.read(p,today,issue),lastAttacker:previous('attacks'),lastDefender:previous('defenses')};
     return {ring,serial,used,today,period,peers,holders,last:record&&JSON.parse(record.last)};
   }
   function getRing(who,ctx){
@@ -191,16 +193,21 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
       const binding=seal(ctx.sessionId,server);
       if(last?.receipt.requestId===requestId){
         if(last.binding!==binding||last.receipt.ticket!==ticket||last.receipt.action!==action||last.receipt.key!==key||
-          last.peer&&blocked(who,last.peer))changed();
+          last.peer&&blocked(who,last.peer)||
+          action==='belt'&&last.receipt.hat?.day!==ring.daily.previous.day)changed();
         return {profile,ring,receipt:last.receipt,replayed:true};
       }
-      const selected=action==='invite'?ring.inviteTicket:ring.rings.find(r=>r.id===key).ticket;
+      const selected=action==='belt'?ring.daily.award?.ticket:
+        action==='invite'?ring.inviteTicket:ring.rings.find(r=>r.id===key).ticket;
       const extra=action==='fight'&&!ring.remaining&&ring.bonus==='ready';
-      if(ticket!==selected&&(ticket!==ring.ticket||extra))changed();
+      if(ticket!==selected&&(action==='belt'||ticket!==ring.ticket||extra))changed();
       if(isDeploymentDraining?.())fail('PAUSE','正在更新，请稍后再试。',503);
       const receipt={...cmd,changed:false};
       let delivery,peer;
-      if(action==='invite'){
+      if(action==='belt'){
+        receipt.hat=podium.claim(profile,ring.daily,key,time);
+        receipt.changed=true;
+      }else if(action==='invite'){
         const contact=peers.find(r=>r.key===key);
         if(!contact||contact.sent||!ring.letters)fail('MAIL','今天不能再寄给这位好友了，请刷新名单。');
         peer=contact.account;
@@ -225,6 +232,7 @@ export function createRingStore({db,transaction,now,requireProfile,getLiveActor,
           if(winner)replace.run(server,period,key,winner,streak,JSON.stringify(victory?ring.me:match.foe),id);
           score.run(server,period,key,who,1,0,victory?1:0,time);
           if(peer)score.run(server,period,key,peer,0,1,victory?0:streak,time);
+          podium.record(server,today,winner,time);
           if(winner)award.run(server,period,key,winner,streak,time);
           award.run(server,period,'attacks',who,totals.get(server,period,who).attacks,time);
           if(peer)award.run(server,period,'defenses',peer,totals.get(server,period,peer).defenses,time);
