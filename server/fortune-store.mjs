@@ -42,9 +42,17 @@ export function createFortune({db,one,all,run,read,write,now,transaction,actor,i
     if(total>=dailyLimit)return {points:0,reason:'full'};
     const points=outcome==='won'?2:1;
     run('INSERT INTO kunta_fortune_marks VALUES(?,?,?,?,?,?,?)',account,kind,source,day,opponent,points,time);
+    credit(account,points,day,time);
+    return {points};
+  }
+  function credit(account,points,day,time){
     run(`INSERT INTO kunta_fortune_weeks VALUES(?,?,?,?) ON CONFLICT(account,period) DO UPDATE SET
       points=points+excluded.points,updated=excluded.updated`,account,monday(day),points,time);
-    return {points};
+  }
+  // Bonus encounters don't consume a daily battle mark or trigger another roll.
+  function yearBonus(account,time){
+    credit(account,3,yardDay(time),time);
+    return 3;
   }
   const visible=(a,b)=>one(`SELECT json_extract(profile,'$.name') name FROM users WHERE account=?
     AND NOT EXISTS (SELECT 1 FROM social_blocks WHERE actor=? AND target=?)
@@ -76,7 +84,7 @@ export function createFortune({db,one,all,run,read,write,now,transaction,actor,i
       awards.push({...prize,eligible:true,claimed:claimed.has(prize.id)});
     }
     const ticket=ticketFor('fortune:v1',account,session,server,scene,visitOwner,visitTeamId,day,state?.revision,total,today,awards);
-    const fortune={account,scene,server,day,period,ticket,level,total,weekly,today,dailyLimit,current,last,awards};
+    const fortune={account,scene,server,day,period,ticket,level,total,weekly,today,dailyLimit,current,last,awards,nian:state?.nian?.tickets??0};
     return {profile,state,time,fortune};
   }
   function getFortune(account,ctx){
@@ -115,5 +123,5 @@ export function createFortune({db,one,all,run,read,write,now,transaction,actor,i
       return {...getFortune(account,ctx),receipt,replayed:false,kuntaUpdated:{revision:state.revision}};
     });
   }
-  return {getFortune,fortuneAction,record};
+  return {getFortune,fortuneAction,record,yearBonus};
 }

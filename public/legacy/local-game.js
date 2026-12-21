@@ -751,7 +751,14 @@
       return topTrip(to,()=>openYinweiFrame('canvas/yinwei/expedition.html?area='+v+'&depth=1','隐卫探险',to));
     }
     if(rule==='fortune'){
-      if(!journeyActor(target,true)||$('#game2 iframe')?.getAttribute('src')!==fortuneUrl)return;
+      if(!journeyActor(target,true))return;
+      const from=$('#game2 iframe')?.getAttribute('src');
+      if(v==='nian'&&(from===fortuneUrl||/^canvas\/yinwei\/expedition\.html\?area=\d{1,4}(?:&depth=[1-6])?$/.test(from))){
+        closeFrame();stop();
+        const fight=()=>openYinweiFrame('canvas/yinwei/expedition.html?view=nian','年兽来袭',scene);
+        return scene==='meditationRoom'||trailStops.includes(scene)?fight():topTrip('meditationRoom',fight);
+      }
+      if(from!==fortuneUrl)return;
       if(!['duels','sparring','trail','guard'].includes(v))return;
       closeFrame();stop();
       if(v==='trail')return openTrailGift();
@@ -2024,7 +2031,7 @@
     if(scene!=='meditationRoom')return;
     stop();return openYinweiFrame(bountyUrl,'怪物悬赏令',scene);
   }
-  const fortuneUrl='canvas/fortune/index.html?v=video-264';
+  const fortuneUrl='canvas/fortune/index.html?v=video-265';
   function openFortune(){
     stop();return openYinweiFrame(fortuneUrl,'隐卫运气榜',scene);
   }

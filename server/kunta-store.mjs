@@ -11,6 +11,7 @@ import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials,ma
 import {createSparring,SPARRING_FIELDS,validateSparring} from './kunta-sparring.mjs';
 import {createSaga,SAGA_FIELDS,validateSaga} from './kunta-saga.mjs';
 import {createHunt,HUNT_FIELDS,validateHunt} from './kunta-hunt.mjs';
+import {nianTarget,nianBonus,nianScenes} from './kunta-nian.mjs';
 import {expeditionTarget} from './expedition-catalog.mjs';
 import {createBounties,currentBounty} from './bounty-store.mjs';
 import {createFortune} from './fortune-store.mjs';
@@ -189,9 +190,9 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  function getSaga(a){return transaction(()=>saga.view(actor(a),read(a)));}
  const hunt=createHunt({event,grant,items,uuid,write,now,getLiveActor});
  const trailGifts=createTrailGifts({now,transaction,actor,read,write,items,grant,one,all,run,getLiveActor,event,idle,isDeploymentDraining});
- const {getFortune,fortuneAction,record:markFortune}=createFortune({db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining});
+ const {getFortune,fortuneAction,record:markFortune,yearBonus}=createFortune({db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining});
  const bounties=createBounties({actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining});
- const expeditions=createExpeditions({markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
+ const expeditions=createExpeditions({yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
  const journey=createJourney({db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
  function getJourney(account){return transaction(()=>journey.view(actor(account),read(account)));}
  function expireCombat(account,state){
@@ -235,6 +236,10 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     ...(towerGrowth?.prize?{prize:towerGrowth.prize,bandsAdded:towerGrowth.bandsAdded??0,ordersAdded:towerGrowth.ordersAdded??0,
       promotion:clone(towerGrowth.promotion??null)}:{}),rulesVersion:tower.rulesVersion}:null}:null;
    const bounty=currentBounty(state,now());if(bounty)dto.bounty=bounty;
+   if(state.nian){
+    const scene=actor(account).scene;
+    dto.nian={tickets:state.nian.tickets,target:nianTarget(scene),nearby:nianScenes.includes(scene),bonus:nianBonus(loadout)};
+   }
    if(state.expedition)dto.expedition=clone(state.expedition);
    if(state.hunt){
     dto.hunt=clone(state.hunt);
@@ -429,7 +434,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     }result.message='隐卫登记已保存';
    }else{
     if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫');deriveKuntaCombat(state,items(account));
-    if(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startHunt'].includes(body.action))idle(account);
+    if(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startNian','startHunt'].includes(body.action))idle(account);
     if(body.action==='sellMaterial'){
      idle(account);
      const receipt=sellDojoMaterial(state,profile,body.itemId,now());
@@ -463,7 +468,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
       body.action==='expeditionTurn'&&state.expedition?.status==='active'?state.expedition.target:null;
      const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
      const present=!!live&&profile.scene===live.scene&&profile.server===live.server&&!live.owner&&!live.teamId;
-     if(target?.maskPool){
+     if(target?.maskPool||target?.key==='event:nian'||body.action==='startNian'){
       if(!present)
        fail(409,'EXPEDITION_PRESENCE','请回到挑战所在的房间并连接后重试。');
      }

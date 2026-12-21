@@ -51,13 +51,14 @@
     list.append(book,prizes);
     note(r?(r.day===v.day?'已放入隐卫背包：':'历史收据：')+loot(r):
       !v.level?'先去密道找铁甲守卫，登记成为隐卫后再来吧！':
-      '好友对战、好友切磋或挑战副本：每天前 '+v.dailyLimit+' 场胜得 2 点，平或负得 1 点。\n同一好友每天只计一场，守卫练习和中途退出不计分。');
+      '好友对战、好友切磋或挑战副本：每天前 '+v.dailyLimit+' 场胜得 2 点，平或负得 1 点。\n同一好友每天只计一场，守卫和退出不计分。副本几率遇年兽，完成悬赏必遇！');
     const trip=key=>()=>go(key,'fortune',true);
     if(!v.level)button(nav,'前往密道',trip('guard'),'accept');
     else{
       button(nav,'好友对战',trip('duels'));
       button(nav,'道场切磋',trip('sparring'));
       button(nav,'探险副本',trip('trail'));
+      if(v.nian)button(nav,'年兽来袭 ×'+v.nian,trip('nian'),'accept');
       button(nav,'怪物悬赏令',()=>go('desk','bounty',true));
     }
     button(nav,'刷新',refresh,'quiet');button(nav,'关闭',()=>go(),'quiet');

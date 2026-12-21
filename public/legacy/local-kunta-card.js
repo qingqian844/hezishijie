@@ -4,7 +4,7 @@
   const keys=['stamina','strength','agility'];
   const renderings=new WeakMap();
   const masks=Object.freeze({'mask:guanhai':'mask-guanhai','mask:chengzhiyuan':'mask-chengzhiyuan','mask:zhangyan':'mask-zhangyan',
-    'mask:zhangxiu':'mask-zhangxiu','mask:xushu':'mask-xushu'});
+    'mask:zhangxiu':'mask-zhangxiu','mask:xushu':'mask-xushu','mask:nian':'mask-nian'});
   const art=Object.freeze({...masks,'local:wood':'wood','local:bamboo':'bamboo','local:training-seal':'training-seal','local:stamina-charm':'stamina-charm','local:agility-charm':'agility-charm','local:witch-broom':'reward-wood-preview','local:base-badge':'reward-badge-preview'});
   const relics=new Set(['relic:61020000','relic:61020001','relic:61020002','relic:61020003','relic:61020004','relic:61020007','relic:61020008','relic:61020009','relic:61020011','relic:61020012','relic:61020013','relic:61020016','relic:61020017','relic:61020019','relic:61020020','relic:61020021','relic:61020022','relic:61020023','relic:61020025','relic:61020026','relic:61020029','relic:61020030','relic:61020031','relic:61020032','relic:61020033','relic:61020035','relic:61020036','relic:61020037','relic:61020038','relic:61020041','relic:61020042','relic:61020043','relic:61020044','relic:61020047','relic:61020048','relic:61020058','relic:61020059','relic:61020060','relic:61020061','relic:61020062','relic:61020069','relic:61020070','relic:61020071','relic:61020072','relic:61020073']);
   const known=item=>item&&(Object.hasOwn(art,item.itemId)||relics.has(item.itemId));

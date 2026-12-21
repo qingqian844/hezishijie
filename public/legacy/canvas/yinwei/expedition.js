@@ -3,7 +3,7 @@
 (function(root){
  'use strict';
  const host=root.parent!==root?root.parent:root,app=document.getElementById('tower-app');
- const query=new URLSearchParams(root.location.search),fromBook=query.get('view')==='album';
+ const query=new URLSearchParams(root.location.search),fromBook=query.get('view')==='album',fromNian=query.get('view')==='nian';
  const targets=query.getAll('area'),listeners=[];
  const areaId=targets.length===1&&/^[1-9]\d{0,3}$/.test(targets[0])?Number(targets[0]):null;
  const profile=()=>host.BoxAPI.getProfile();
@@ -68,7 +68,8 @@
     throw Error('探险进度需要重新核对。');
   const b=value?.expedition;
   if(b){
-   const target=catalog.areas.find(v=>v.id===b.target?.id)?.stages.find(t=>t.depth===b.target?.depth);
+   const target=b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
+    catalog.areas.find(v=>v.id===b.target?.id)?.stages.find(t=>t.depth===b.target?.depth);
    if(!target||target.key!==b.target.key||b.target.scene!==b.scene||b.target.art!==target.art||
       !['active','won','lost','scope-left','expired','abandoned'].includes(b.status)||
       b.status==='active'&&(b.scene!==scene||b.server!==server||visit||team)||
@@ -126,7 +127,7 @@
    if(!live()||n!==serial)return;
    adopt(result,data);retry=null;board.dismiss();
    if(body.action==='leaveExpedition'&&k.expedition?.status!=='active'){view='route';if(!classmate)selectDepth();classmate=null;}
-   if(body.action==='startExpedition'&&k.expedition?.id){view='battle';auto=false;}
+   if(['startExpedition','startNian'].includes(body.action)&&k.expedition?.id){view='battle';auto=false;}
    if(!stale())animate(body,before,result);
   }catch(err){
    if(!live()||n!==serial)return;
@@ -141,7 +142,7 @@
  }
  function mutate(action,extra={}){
   if(blocked())return;
-  const needsRevision=['startExpedition','equip','unequip'].includes(action);
+  const needsRevision=['startExpedition','startNian','equip','unequip'].includes(action);
   if(needsRevision&&k.busy)return;
   try{
    const id=Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -350,6 +351,23 @@
   return {name:t.name,kind:'sentry',level:t.level,stamina:t.combat.maxHp,attribute:t.combat.attribute,
    strength:t.combat.strength,agility:t.combat.agility,art:art(t)};
  }
+ function prepareNian(){
+  const n=k.nian;
+  if(!n?.tickets||!n.nearby||n.target?.scene!==scene||visit||team){
+   const panel=el('section','ex-arrival');
+   panel.append(el('h1','','年兽来袭'),el('p','',n?.tickets?'请回隐卫道场迎战年兽。':'打赢计分副本有机会发现年兽，完成怪物悬赏必定遇见！'));
+   app.append(panel);return;
+  }
+  const effect=n.bonus?'　爆竹助威：攻击 +'+n.bonus:'';
+  board.prepare({own:{name:profile().name,kunta:k,avatar:k.avatar},rival:foe(n.target),label:'年兽来袭备战',
+   onFight:()=>{if(!blocked()&&!k.busy&&k.nian.tickets)mutate('startNian',{scene,server});},
+   policy:'开战消耗 1 次机会，不扣精力　获胜得 3 点运气，有机会获得年兽面具'+effect});
+  const actions=el('nav','ex-ready');
+  actions.append(button('稍后再战',close,'ex-mini',blocked()),
+   el('p','',k.busy?'请先完成其他战斗':'已发现 '+n.tickets+' 只年兽　·　武器伤害 '+Math.max(1,k.combat.attackDamage+n.bonus-n.target.combat.guard)+
+    (k.supplies?.active?'　'+k.supplies.active.label+' ×'+k.supplies.active.left:'')));
+  app.append(actions);
+ }
  function prepare(){
   const t=classmate||stage(),entry=classmate?0:gate,option=data.gates.find(o=>o.id===entry),cost=data.rules.energy;
   const label=(classmate?'校园切磋 · ':t.depth?titleOf(route(),roomOf(route(),t.depth))+' · 第 '+t.depth+' 关':'')+(t.depth?'':t.name);
@@ -374,15 +392,28 @@
   const r=b.receipt,won=b.status==='won',title={won:'挑战成功',lost:'再接再厉',expired:'探险超时','scope-left':'已离开场景',abandoned:'已退出探险'}[b.status];
   const panel=root.BoxBattleBoard.panel(title,'ex-result',parent),controls=el('nav');
   panel.append(image(b.target),el('b','',b.target.name+(b.target.depth?' · 第 '+b.target.depth+' 关':'')));
-  panel.append(el('p','',r.first?(r.xpAdded?'经验 +'+r.xpAdded:'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
+  const nian=r.key==='event:nian';
+  if(nian)panel.append(el('p','',r.nianPoints?'年兽退散！运气点 +'+r.nianPoints:'未能赶走年兽。欢迎下次再战！'));
+  else panel.append(el('p','',r.first?(r.xpAdded?'经验 +'+r.xpAdded:'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
    won?r.maskResult||r.fortune?'已通关 · 本次不再增加经验':'本关已通关，不重复发奖。':r.fortune?'多试几次，找准格挡时机！':'本次没有获得奖励。'));
   if(r.fortune)panel.append(el('b','',r.fortune.points?'昆塔 → 隐卫运气榜 · 运气点 +'+r.fortune.points:'今日运气点计分场次已满'));
   if(won&&r.maskResult){
    const msg=r.mask?'获得'+r.mask.name+'！可在备战或隐卫背包的「面具」栏佩戴。':
+    nian?(r.maskResult==='miss'?'本次未掉落年兽面具，继续加油！':'已拥有年兽面具，不重复发放。'):
     r.maskResult==='miss'?'本次未掉落 · '+maskProgress(b.target):'三款面具已集齐，不会重复发放。';
    const line=el('div','ex-mask-receipt');
    if(r.mask)line.append(root.BoxKuntaCard.icon(r.mask));
    line.append(el('b','',msg));panel.append(line);
+  }
+  if(r.nianFound){
+   panel.append(button('发现年兽 · 去迎战！',()=>host.postMessage({type:'box-world:journey-go',rule:'fortune',
+    destination:'nian',target:{account:owner,scene,server}},root.location.origin),'ex-mini ex-bounty-done',busy||!!retry));
+  }
+  if(nian){
+   if(fromNian&&k.nian?.tickets)controls.append(button('再战一只',()=>change('route'),'ex-mini'));
+   if(route())controls.append(button('返回副本',()=>change('route'),'ex-mini'));
+   controls.append(button('返回场景',close,'ex-mini'));
+   panel.append(controls);return;
   }
   controls.append(button(won&&route()?.id===b.target.id&&route().stages.length>b.target.depth&&b.target.depth?'下一关':'重新选择',()=>{
    if(!classmate)selectDepth();
@@ -400,7 +431,7 @@
   const b=k.expedition,t=b.target;
   if(!arena||arena.key!==b.id){
    dropArena();app.replaceChildren();
-   arena=root.BoxBattleBoard.arena({app,key:b.id,battleId:b.id,label:'隐卫探险 · '+t.area,art:t.arena,alt:data.habitats[t.scene],
+   arena=root.BoxBattleBoard.arena({app,key:b.id,battleId:b.id,label:'隐卫探险 · '+t.area,art:t.arena,alt:data.habitats[t.scene]||'隐卫道场',
     me:{name:profile().name,stamina:b.playerMaxHp,level:b.combat.level,avatar:k.avatar,loadout:b.ownedLoadout},
     enemy:foe(t)});
    // Always derive the active artwork from the saved battle, not the
@@ -428,7 +459,7 @@
   live.append(log,controls,el('span','ex-fight-label',t.area+(t.depth?' · 第 '+t.depth+' 关':'')+'　回合 '+(b.turn+1)+' / '+b.rules.maxTurns));
   if(confirm){
    const panel=root.BoxBattleBoard.panel('退出本场探险？','ex-confirm',live);
-   panel.append(el('p','','已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
+   panel.append(el('p','',t.key==='event:nian'?'这次年兽挑战机会不会返还。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
     button('确认退出',()=>{confirm=false;mutate('leaveExpedition',{expeditionId:b.id});},'ex-mini'));
    return;
   }
@@ -448,6 +479,7 @@
   const play=view==='battle'&&k?.expedition;
   if(!play){dropArena();app.replaceChildren();}
   if(play)combat();
+  else if(k&&fromNian)prepareNian();
   else if(!k||(!route()&&!fromBook)){
    const panel=el('section','ex-arrival');
    panel.append(el('h1','','隐卫探险'),el('p','',!data?(busy?'正在查找探险记录…':'探险记录暂时无法读取'):

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="228" height="212" viewBox="0 0 228 212">
+ <title>岁鼓年兽</title>
+ <defs>
+  <linearGradient id="fur" x2=".12" y2="1"><stop stop-color="#ff7646"/><stop offset=".51" stop-color="#e83326"/><stop offset="1" stop-color="#9f0b29"/></linearGradient>
+  <linearGradient id="brass" x2=".17" y2="1"><stop stop-color="#fff8a1"/><stop offset=".48" stop-color="#ffc32a"/><stop offset="1" stop-color="#e77514"/></linearGradient>
+  <linearGradient id="plume" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".58" stop-color="#fff0c9"/><stop offset="1" stop-color="#f7ad76"/></linearGradient>
+ </defs>
+ <g stroke="#4b1927" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+ <path fill="url(#fur)" d="M138 162Q182 172 192 130C203 90 153 108 189 52Q185 76 208 74C249 141 174 179 138 162Z"/>
+ <path d="M185 84Q203 61 216 86C221 112 188 116 195 89Q197 83 205 88" fill="url(#brass)"/>
+ <path fill="url(#fur)" d="M80 161Q78 101 150 111Q185 117 181 168L159 174L141 160Z"/>
+ <path fill="#238d96" d="M118 123Q133 154 161 130L149 111L132 108Z"/>
+ <path fill="url(#brass)" d="M123 111L164 116Q178 120 173 138L135 136Z"/>
+ <g fill="url(#fur)"><path d="M93 132L84 177L57 174L52 135Z"/><path d="M162 125L146 182L109 185L113 133Z"/></g>
+ <g fill="url(#brass)"><path d="M47 162L85 166L87 180L48 175Z"/><path d="M106 170L152 164L152 178L105 184Z"/></g>
+ <g fill="url(#plume)"><path d="M81 177Q44 161 38 185Q37 194 83 190Z"/><path d="M146 179Q94 174 100 197L146 196Z"/><path d="M170 162Q190 157 190 178L156 182Z"/></g>
+ <path d="M70 139Q101 162 125 139" fill="none" stroke="#cd621a" stroke-width="7"/>
+ <circle fill="url(#brass)" cx="94" cy="156" r="13"/><path d="M94 157V168M87 156H101"/>
+ <path fill="none" d="M51 183L50 191M65 184L65 190M114 188L113 197M129 187L129 196"/>
+ </g>
+ <g transform="translate(0 5) scale(.96 .91)"> <g stroke="#5c1820" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6">
+  <g><path fill="url(#brass)" d="M29 54Q18 34 31 10Q34 33 63 39L52 59Z"/>
+   <path fill="#f55937" d="M41 55Q18 40 6 54Q19 55 12 72Q10 83 30 84L43 66Z"/>
+   <path fill="#ffb335" d="M28 76Q28 65 18 57Q42 60 28 76"/>
+   <path fill="url(#fur)" d="M37 76Q12 82 18 98L25 92Q12 117 35 137L42 123Q49 145 70 146L66 118Z"/>
+   <path fill="#ffd846" d="M26 110Q32 119 46 112Q44 99 34 101Q27 105 36 109" stroke-width="2"/></g><g transform="translate(170) scale(-1 1)"><path fill="url(#brass)" d="M29 54Q18 34 31 10Q34 33 63 39L52 59Z"/>
+   <path fill="#f55937" d="M41 55Q18 40 6 54Q19 55 12 72Q10 83 30 84L43 66Z"/>
+   <path fill="#ffb335" d="M28 76Q28 65 18 57Q42 60 28 76"/>
+   <path fill="url(#fur)" d="M37 76Q12 82 18 98L25 92Q12 117 35 137L42 123Q49 145 70 146L66 118Z"/>
+   <path fill="#ffd846" d="M26 110Q32 119 46 112Q44 99 34 101Q27 105 36 109" stroke-width="2"/></g>
+  <path fill="url(#fur)" d="M20 83Q11 62 38 53Q45 34 62 42Q69 24 85 36Q97 24 109 42Q133 35 132 53Q160 57 150 83C154 114 115 137 85 138S16 116 20 83Z"/>
+  <path fill="url(#plume)" d="M60 126Q55 151 78 154L85 166L93 154Q114 150 110 126Z"/>
+  <path fill="#8f122b" d="M42 105H128C128 151 42 151 42 105Z"/>
+  <path fill="#ff6e72" d="M65 132C64 110 107 110 105 132Q85 145 65 132Z"/>
+  <g><path fill="url(#brass)" d="M49 108L49 130Q38 144 48 154L60 155L55 143Q70 130 66 114Z"/>
+   <path fill="#fff" d="M28 76Q23 61 43 57Q64 50 73 72C81 100 34 113 28 76Z"/>
+   <ellipse cx="52" cy="79" rx="16" ry="17" fill="#1e2336"/>
+   <circle cx="46" cy="73" r="6.4" stroke="none" fill="#fff"/>
+   <path fill="url(#plume)" d="M81 69Q74 39 57 46Q46 30 38 50Q17 43 23 65Q32 55 43 61C61 58 68 85 81 69Z"/>
+   <path d="M30 100Q47 89 61 100L54 107L43 105L38 116Z" fill="#27c4bb"/>
+   <path fill="#fff4d3" d="M46 120Q47 139 63 140L58 117Z"/></g><g transform="translate(170) scale(-1 1)"><path fill="url(#brass)" d="M49 108L49 130Q38 144 48 154L60 155L55 143Q70 130 66 114Z"/>
+   <path fill="#fff" d="M28 76Q23 61 43 57Q64 50 73 72C81 100 34 113 28 76Z"/>
+   <ellipse cx="52" cy="79" rx="16" ry="17" fill="#1e2336"/>
+   <circle cx="46" cy="73" r="6.4" stroke="none" fill="#fff"/>
+   <path fill="url(#plume)" d="M81 69Q74 39 57 46Q46 30 38 50Q17 43 23 65Q32 55 43 61C61 58 68 85 81 69Z"/>
+   <path d="M30 100Q47 89 61 100L54 107L43 105L38 116Z" fill="#27c4bb"/>
+   <path fill="#fff4d3" d="M46 120Q47 139 63 140L58 117Z"/></g>
+  <path fill="url(#brass)" d="M85 7Q83 23 69 41Q81 52 101 41Q92 19 85 7Z"/>
+  <circle fill="url(#brass)" cx="85" cy="49" r="15"/>
+  <path d="M85 39L93 49L85 59L77 49Z" fill="#30ede5"/>
+  <path fill="url(#plume)" d="M85 96Q70 83 58 100Q45 110 39 94Q31 116 51 121Q68 125 85 114Q115 132 130 112L131 94Q121 110 112 100Q98 85 85 96Z"/>
+  <path fill="#3f2438" d="M69 97Q61 84 85 84Q109 84 101 97Q85 114 69 97Z"/>
+  <path d="M76 91L85 90" stroke="#fff" stroke-width="4"/>
+ </g></g>
+</svg>

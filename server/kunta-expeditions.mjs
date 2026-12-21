@@ -1,8 +1,10 @@
+import {randomInt} from 'node:crypto';
+import {nianTarget,nianBonus,nianScenes,rollNian} from './kunta-nian.mjs';
 import {ApiError} from './auth.mjs';
 import {freezeCard,multiplier,settleCard} from './kunta-supplies.mjs';
 import {expeditionRules,expeditionTarget} from './expedition-catalog.mjs';
 import {bountyTarget,completeBounty,currentBounty} from './bounty-store.mjs';
-import {awardMask} from './kunta-masks.mjs';
+import {awardMask,nianMaskPool} from './kunta-masks.mjs';
 import {findMaterial} from './kunta-relics.mjs';
 import {spendEnergy} from './kunta-dojo.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
@@ -10,6 +12,7 @@ import {isRental} from './quay.mjs';
 
 const fail=(code,text,status=409)=>{throw new ApiError(status,'EXPEDITION_'+code,text);};
 export const EXPEDITION_FIELDS=Object.freeze({
+ startNian:['action','requestId','scene','server','expectedRevision'],
  startExpedition:['action','requestId','areaId','depth','gate','expectedRevision'],
  expeditionTurn:['action','requestId','expeditionId','turn','move'],
  leaveExpedition:['action','requestId','expeditionId']
@@ -24,7 +27,10 @@ export function expeditionHatNeeded(profile,time){
  return '';
 }
 export function validateExpedition(body,token){
- if(body.action==='startExpedition'){
+ if(body.action==='startNian'){
+  if(!nianScenes.includes(body.scene)||!Number.isSafeInteger(body.server)||body.server<1)
+   fail('SCENE','到隐卫道场或副本入口迎战年兽吧。',400);
+ }else if(body.action==='startExpedition'){
   if(!expeditionTarget(body.areaId,body.depth))fail('AREA','请选择有效的探险地点和关卡。',400);
   if(!expeditionRules(body.gate)||(!body.depth)!==(!body.gate))fail('GATE','请从四个入口选择一个。',400);
  }else{
@@ -39,7 +45,7 @@ function scoped(b,p){
 // Keep one bounded encounter and a first-clear index on the private Kunta
 // record. Do not mint tower proof, campaign progress or tradable inventory.
 // All writes share the owning Kunta transaction, event and request ledgers.
-export function createExpeditions({markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
+export function createExpeditions({yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
  function finish(account,state,status,time,present=false){
   const b=state.expedition;
   if(b.status!=='active')throw new Error('Expedition already closed');
@@ -47,7 +53,13 @@ export function createExpeditions({markFortune,event,grant,items,addXp,levelNoti
   const t=b.target,record={kind:'expedition',id:'expedition:'+b.id,outcome:status,
    key:t.key,areaId:t.id,depth:t.depth,scene:t.scene,xpAdded:0,itemId:null,first:false};
   const won=status==='won'&&b.enemyHp===0&&b.attacks>0;
-  if(won&&!Object.hasOwn(state.explored??{},t.key)){
+  const nian=t.key==='event:nian';
+  if(nian&&won){
+   if(!present)fail('PRESENCE','请在当前房间继续挑战。');
+   record.nianPoints=yearBonus(account,time);
+   awardMask(nianMaskPool,items(account),state.nian,record,id=>grant(account,state,id,record.id));
+  }
+  if(won&&!nian&&!Object.hasOwn(state.explored??{},t.key)){
    const log=state.explored??={};
    log[t.key]={at:time,itemId:t.itemId,receiptId:record.id};
    const material=findMaterial(t.key);
@@ -63,6 +75,7 @@ export function createExpeditions({markFortune,event,grant,items,addXp,levelNoti
   }
   if(t.depth>0&&b.attacks>0&&(won||status==='lost'))record.fortune=markFortune(account,'dungeon',b.id,status,time);
   if(present&&won&&b.bounty)completeBounty(state,b,record,time);
+  if(present&&won&&t.depth>0)rollNian(state,record,randomInt);
   settleCard(state,b,record);
   b.receipt=record;
   if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');
@@ -79,8 +92,11 @@ export function createExpeditions({markFortune,event,grant,items,addXp,levelNoti
  }
  function act(p,state,body,derive,present){
   const account=p.account,time=now();
-  if(body.action==='startExpedition'){
-   const target=expeditionTarget(body.areaId,body.depth),rules=expeditionRules(body.gate);
+  const nian=body.action==='startNian';
+  if(body.action==='startExpedition'||nian){
+   if(nian&&(body.scene!==p.scene||body.server!==p.server||!present))fail('SCENE','房间已切换，请重新打开年兽挑战。');
+   const target=nian?nianTarget(p.scene):expeditionTarget(body.areaId,body.depth);
+   const rules=expeditionRules(nian?0:body.gate);
    if(!Number.isSafeInteger(p.server)||p.server<1||p.scene!==target.scene||p.visitOwner||p.visitTeamId)
     fail('SCENE','请先回到这处探险入口所在的公共场景。');
    const hat=expeditionHatNeeded(p,time);
@@ -88,11 +104,16 @@ export function createExpeditions({markFortune,event,grant,items,addXp,levelNoti
    if(body.depth>1&&!Object.hasOwn(state.explored??{},expeditionTarget(body.areaId,body.depth-1).key))
     fail('LOCKED','先通过前一关，再向深处出发。');
    const {combat,privateLoadout}=derive();
-   spendEnergy(state,time,rules.energy);
+   if(nian){
+    if(!(state.nian?.tickets>0))fail('TICKET','暂未发现年兽，去副本或道场接悬赏吧。');
+    state.nian.tickets--;
+    combat.attackDamage+=nianBonus(privateLoadout);
+    rules.energy=0;
+   }else spendEnergy(state,time,rules.energy);
    if(body.gate===1)combat.attackDamage+=2;
    if(body.gate===2)combat.maxHp+=16;
    if(body.gate===3)rules.counterDamage=4;
-   state.expedition={id:uuid(),kind:'expedition',status:'active',server:p.server,scene:p.scene,gate:body.gate,
+   state.expedition={id:uuid(),kind:'expedition',status:'active',server:p.server,scene:p.scene,gate:nian?0:body.gate,
     target,rules,combat,ownedLoadout:privateLoadout,turn:0,playerHp:combat.maxHp,playerMaxHp:combat.maxHp,
     enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,attacks:0,defends:0,focusUsed:false,lastMove:null,
     startedAt:time,nextTurnAt:time,expiresAt:time+rules.expiryMs,endedAt:null,receipt:null,log:[]};

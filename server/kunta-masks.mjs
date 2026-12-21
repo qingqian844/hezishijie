@@ -1,7 +1,7 @@
 import {randomInt} from 'node:crypto';
 
 // Distinct events use independent, explicit pools. Attribute bonuses, IDs and
-// drop rules are local. Membership-only equipment is not in either pool.
+// drop rules are local. Membership-only equipment is not in these pools.
 function group(title,rows){
  return Object.freeze(rows.map(([id,name,bonuses,description])=>Object.freeze({
   itemId:'mask:'+id,name:name+'面具',type:'mask',levelReq:1,
@@ -18,7 +18,11 @@ const hunt=group('大战华雄',[
  ['zhangxiu','张绣',{agility:2},'敏捷 +2'],
  ['xushu','徐庶',{stamina:5,strength:1},'体力 +5、力量 +1']
 ]);
-export const masks=Object.freeze([...yellow,...hunt]);
+const nian=group('年兽来袭',[
+ ['nian','年兽',{strength:1,stamina:6},'力量 +1、体力 +6']
+]);
+export const nianMaskPool=Object.freeze(nian.map(m=>m.itemId));
+export const masks=Object.freeze([...yellow,...hunt,...nian]);
 export const yellowMaskPool=Object.freeze(yellow.map(m=>m.itemId));
 export const huntMaskPool=Object.freeze(hunt.map(m=>m.itemId));
 
