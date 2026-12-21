@@ -663,3 +663,48 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 #farmLayer .farm-default-landscape:disabled[aria-pressed=true]{opacity:1;filter:none}
 .farm-default-landscape .farm-seed-count{right:11px;bottom:7px;border-radius:8px;background:#3a2508bb;padding:0 8px}
 @media(prefers-reduced-motion:reduce){.farm-sow-meter{display:none}}
+
+/* Butterflies use their own control, not the plot behind them. */
+#farmLayer button.farm-arriving-butterfly{pointer-events:auto;border:0;padding:0;border-radius:50%;background:transparent}
+#farmLayer button.farm-arriving-butterfly:is(:hover,:focus-visible){animation-play-state:paused;box-shadow:0 0 8px 2px #fffd88}
+.farm-arriving-butterfly.farm-flight-slow{animation-duration:8s;opacity:.75}
+.farm-arriving-butterfly.farm-flight-slow .farm-advanced-icon{animation-duration:1s}
+.farm-butterfly-icon[data-kind=pearl]{filter:hue-rotate(144deg) saturate(1.25)}
+.farm-butterfly-icon[data-kind=ring]{filter:hue-rotate(70deg)}
+.farm-butterfly-icon[data-kind=tiger]{filter:hue-rotate(195deg) saturate(1.4)}
+.farm-pollen-open{position:absolute;top:57px;right:106px;z-index:588;pointer-events:auto;border:2px solid #744113;border-radius:19px;color:#683302;background:linear-gradient(#fffbc5,#ffcf59);box-shadow:inset 0 1px #fff,0 2px #944c1c;padding:0 10px 0 2px;display:flex;align-items:center;gap:3px;font-size:15px}
+.farm-pollen-open .farm-butterfly-icon{width:35px;height:35px}
+.farm-flight-dialog.farm-dialog{width:432px;min-height:286px;padding:25px;font-size:15px}
+.farm-flight-dialog p{margin:9px 0}
+.farm-flight-dialog .farm-confirm{margin:9px}
+.farm-flight-house.farm-dialog{width:744px;min-height:476px;padding:16px 19px 14px;border-width:4px}
+.farm-flight-house .farm-dialog-title{margin-bottom:0}
+.farm-flight-house .farm-magic-balance{margin:1px auto 8px}
+.farm-flight-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.farm-flight-cols section{min-width:0;background:linear-gradient(#fff9db,#ffedac);border:2px solid #d59f53;border-radius:17px;box-shadow:inset 0 0 0 3px #fff8cc;padding:10px}
+.farm-flight-cols h3{font:bold 17px/22px "Microsoft YaHei",sans-serif;margin:0 0 8px;color:#773a13}
+.farm-flight-kinds,.farm-pollen-stock{display:flex;justify-content:center;gap:5px}
+.farm-flight-kind{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0 5px;border:2px solid #d7b57b;border-radius:10px;background:#fffbdb;font-size:15px}
+.farm-flight-kind[aria-pressed=true]{background:#e4f5a7;border-color:#3e8120;box-shadow:inset 0 0 0 2px #fff6b9,0 2px #678f27}
+.farm-flight-kind small{font-size:12px}
+.farm-flight-actions .farm-butterfly-inventory{margin:9px 0 5px}
+.farm-flight-actions select,.farm-flight-actions .farm-butterfly-target{width:94%;margin:5px auto;font-size:14px}
+.farm-flight-actions>.farm-confirm{margin-top:5px;width:170px}
+.farm-pollen-stock>div{background:#f4db91;border-radius:9px;flex:1;padding:4px 2px;display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:18px}
+.farm-pollen-stock i{display:block;width:24px;height:24px;border:2px solid #9a631b;border-radius:50%;background:#f05e42;box-shadow:inset 2px 3px 0 #ffffff90,inset -3px -4px #7d381838,0 2px 3px #8c621c38;margin-bottom:3px}
+.farm-pollen-stock [data-pollen=purple] i{background:#b466f2}
+.farm-pollen-stock [data-pollen=three] i{background:linear-gradient(125deg,#eb622e 36%,#ffe352 36% 62%,#5aad4b 62%)}
+.farm-pollen-stock [data-pollen=five] i{background:linear-gradient(125deg,#eb622e 24%,#ffb326 24% 41%,#fff540 41% 56%,#54c75e 56% 75%,#38a7df 75%)}
+.farm-pollen-stock [data-pollen=seven] i{background:linear-gradient(125deg,#fa5758 20%,#ff9318 20% 32%,#ffdb00 32% 44%,#87cd3f 44% 56%,#57dfea 56% 68%,#3557ed 68% 80%,#c036f4 80%)}
+.farm-flight-header,.farm-flight-row{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
+.farm-flight-header{min-height:31px;margin:4px 0}
+.farm-flight-header b{margin-right:auto}
+.farm-flight-header .farm-confirm{padding:0;width:27px;min-width:0;height:25px;font-size:21px}
+.farm-flight-row{height:41px;border-top:1px dashed #c5a553}
+.farm-flight-row .farm-butterfly-icon{width:34px;height:34px}
+.farm-flight-row .farm-confirm{margin-left:auto;min-width:86px;font-size:14px;height:28px}
+#farmModal .farm-flight-row .farm-confirm:disabled{opacity:1;background:#fff7cc;box-shadow:none;border-color:#dfc180}
+.farm-flight-empty{margin:36px 30px;font-size:15px;line-height:1.7;color:#77551b}
+.farm-flight-notes,.farm-flight-more{margin:2px 0;font-size:14px;line-height:21px;color:#663b16}
+.farm-pollen-basket>p:not(.farm-flight-more){line-height:1.8;font-size:15px}
+@media(prefers-reduced-motion:reduce){.farm-arriving-butterfly.farm-flight-slow,.farm-arriving-butterfly.farm-flight-slow .farm-advanced-icon{animation:none}}

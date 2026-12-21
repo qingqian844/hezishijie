@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=['local-farm-art.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
+const source=['local-farm-art.js','local-farm-pollen.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const catalogue={crops:[
   {id:'22000002',key:'strawberry',name:'草莓',level:1,seedPrice:12,sellPrice:9,growthMs:45000,yield:2,xp:2},
@@ -396,4 +396,39 @@ test('a late sale response never forces a receipt over another window',async()=>
   label(e,'草莓，数量 2').click();label(e,'出售草莓').click();const request=e.requests[2];
   e.api.closeModal();ackItem(e,request,quoteProduce({...farm,produce:{'22000002':1}}),9);await settle();
   assert.equal(e.get('#farmModal'),null);assert.equal(e.profile.coins,3009);assert.equal(e.get('.farm-seed-count').textContent,'1');
+});
+
+test('蝴蝶之家按选中的种类召唤，倒计时不能领，成熟后只发一笔并检查回执',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});
+  const flight={id:'first',kind:'tiger',expiresAt:180000,ready:false,reduced:false};
+  const field={...makeFarm(),magicCrystals:9,butterflies:[],visitors:[],pollen:{flights:[flight],stock:{red:2},releasesLeft:4}};
+  await e.load(field);e.api.showButterflies();e.requests[2].resolve({friends:[]});await settle();
+  label(e,'选择闪蝶').click();
+  assert.equal(label(e,'选择闪蝶').getAttribute('aria-pressed'),'true');
+  assert.equal(label(e,'收取第 1 只斑蝶的花粉').disabled,true);
+  const summon=label(e,'召唤一只蝴蝶');summon.click();summon.click();
+  assert.equal(e.requests.length,4);assert.deepEqual({...e.requests[3].options.body},{action:'summonButterfly',kind:'morpho'});
+  const b={id:'new',kind:'morpho'},ready={...field,magicCrystals:6,butterflies:[b],pollen:{...field.pollen,flights:[{...flight,ready:true}]}};
+  e.ack(e.requests[3],ready,{butterfly:b,receiptId:'summoned'});await settle();
+  assert.equal(e.get('.farm-butterfly-choice').value,b.id);
+  const take=label(e,'收取第 1 只斑蝶的花粉');take.click();take.click();
+  assert.equal(e.requests.length,5);assert.deepEqual({...e.requests[4].options.body},{action:'collectPollen',butterflyId:'first'});
+  e.ack(e.requests[4],{...ready,pollen:{stock:{red:500},flights:[]}}, {receiptId:'wrong',pollenHarvest:{id:'other'},replayed:false});
+  await settle();assert.match(e.get('.farm-notice').textContent,/回执/);assert.equal(e.requests[5].url,'/api/farm');
+  e.ack(e.requests[5],{...ready,pollen:{stock:{red:4},flights:[]}});await settle();
+  assert.match(e.get('.farm-pollen-stock').textContent,/红色4/);assert.equal(label(e,'去收花粉'),undefined);
+});
+test('只有农场主人可以点来访蝴蝶，减速先确认，失效窗口不再发指令',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});
+  const trip={id:'f1',sender:{name:'好友'},kind:'ring',expiresAt:130000,reduced:false};
+  await e.load({...makeFarm(),visitors:[trip]});
+  e.get('.farm-arriving-butterfly').click();const old=label(e,'确认让环蝶减速');
+  label(e,'让它继续采粉').click();old.click();assert.equal(e.requests.length,2);
+  e.get('.farm-arriving-butterfly').click();label(e,'确认让环蝶减速').click();
+  assert.deepEqual({...e.requests[2].options.body},{action:'slowButterfly',butterflyId:'f1'});
+  e.ack(e.requests[2],{...makeFarm(),visitors:[{...trip,reduced:true}]},{receiptId:'slow1',slowed:{id:'f1',reduced:true}});await settle();
+  assert.equal(e.get('.farm-arriving-butterfly').tagName,'div');assert.equal(e.get('.farm-flight-dialog'),null);
+  e.api.setOwner('REAL-FRIEND');await settle();e.ack(e.requests[3],{...makeFarm(),owner:{account:'REAL-FRIEND',name:'主家'},visitors:[trip]},{readOnly:true});await settle();
+  assert.equal(e.get('.farm-arriving-butterfly').tagName,'div');label(e,'放养蝴蝶').click();
+  assert.ok(label(e,'召唤一只蝴蝶').disabled);assert.equal(e.get('.farm-pollen-stock'),null);
 });

@@ -37,7 +37,7 @@ async function fixture(t){
   }
   function patchFarm(user,patch){store.getFarm(user.account);const row=db.prepare('SELECT data FROM farms WHERE account=?').get(user.account),data=JSON.parse(row.data);Object.assign(data,patch);db.prepare('UPDATE farms SET data=? WHERE account=?').run(JSON.stringify(data),user.account);}
   function friends(a,b){const req=store.requestFriend(a.account,b.account).request;store.respondFriend(b.account,req.id,'accept');}
-  function snapshot(){return JSON.stringify(['users','farms','farm_breeding','farm_butterflies','farm_receipts','homes'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));}
+  function snapshot(){return JSON.stringify(['users','farms','farm_breeding','farm_butterflies','farm_pollen_trips','farm_receipts','homes'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));}
   t.after(async()=>{await new Promise(done=>server.close(done));db.close();for(const s of stores)s.close();const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
   return {store,db,filename,user,request,patchFarm,friends,snapshot,now:()=>time,advance:ms=>time+=ms,reopen:open};
 }
@@ -144,4 +144,80 @@ test('mission hook receipts use the same SQLite transaction as farming and furni
   assert.notEqual(farm.receiptId,home.receiptId);assert.equal(one('SELECT count(*) AS n FROM test_hook_receipts').n,2);assert.equal(x.store.getProfile(a.account).testHookCount,2);assert.equal(farm.breeding.coinFee,10);assert.equal(x.store.getProfile(a.account).coins,2790);assert.equal(x.store.getFarm(a.account).farm.seeds[strawberry],4);
   const payloads=db.prepare('SELECT kind,payload FROM test_hook_receipts ORDER BY rowid').all().map(row=>[row.kind,JSON.parse(row.payload)]);
   assert.equal(payloads[0][1].action,'breed');assert.equal(payloads[0][1].cropId,potato);assert.equal(payloads[1][1].itemId,stool);assert.equal(payloads[1][1].quantity,2);
+});
+
+function atFarm(x,u,host=u){
+  x.store.savePosition(u.account,{scene:'farm',x:459,y:382,visitOwner:u===host?'':host.account});
+}
+test('四种蝴蝶同一水晶价格，房主只能降低一次效率，访客不见库存，收粉重试只记一次',async t=>{
+  const x=await fixture(t),a=x.user('小闪'),b=x.user('小花'),c=x.user('第三家');
+  for(const u of [a,b,c])atFarm(x,u);
+  x.friends(a,b);x.friends(a,c);x.patchFarm(a,{magicCrystals:12});
+  const catalog=lifeCatalog().pollen;
+  assert.deepEqual(catalog.kinds.map(k=>k.name),['珍蝶','环蝶','斑蝶','闪蝶']);
+  assert.deepEqual(catalog.colours.map(c=>c.name),['红色花粉','紫色花粉','三色花粉','五色花粉','七色花粉']);
+  const before=x.snapshot();
+  for(const kind of ['unknown',null,{},'__proto__'])assert.equal((await x.request(a,{action:'summonButterfly',kind})).status,400);
+  assert.equal(x.snapshot(),before);
+  const ids=[];
+  for(const [i,k] of catalog.kinds.entries()){
+    const summon=(await x.request(a,{action:'summonButterfly',kind:k.id})).body;
+    assert.equal(summon.farm.magicCrystals,12-(i+1)*3);assert.equal(summon.butterfly.kind,k.id);
+    const id=summon.butterfly.id;ids.push(id);
+    const result=await x.request(a,{action:'butterfly',butterflyId:id,owner:b.account});
+    assert.equal(result.status,200);assert.equal(result.body.targetFarm.pollen,undefined);
+    assert.equal(result.body.farm.pollen.releasesLeft,4-i);
+    assert.equal(result.body.farm.pollen.flights.length,i+1);
+    const trip=result.body.farm.pollen.flights.find(v=>v.id===id);
+    assert.equal(trip.ready,false);assert.equal(trip.kind,k.id);
+    assert.equal(trip.bonus,undefined);assert.equal(trip.recipient,undefined);
+  }
+  const other=await x.request(b,undefined,'/api/farm?owner='+a.account);
+  assert.equal(other.body.farm.pollen,undefined);
+  const butterflyId=ids[0],slow={action:'slowButterfly',butterflyId},collect={action:'collectPollen',butterflyId};
+  assert.equal((await x.request(a,slow)).body.code,'BUTTERFLY_LEFT');
+  assert.equal((await x.request(c,slow)).body.code,'BUTTERFLY_LEFT');
+  assert.equal((await x.request(a,collect)).body.code,'POLLEN_PENDING');
+  assert.equal((await x.request(b,{...slow,owner:a.account})).body.code,'UNKNOWN_FIELD');
+  assert.equal((await x.request(b,slow)).body.slowed.reduced,true);
+  assert.equal((await x.request(b,slow)).body.code,'BUTTERFLY_SLOWED');
+  const db=x.db;
+  const fix=db.prepare('UPDATE farm_pollen_trips SET bonus=? WHERE id=?');
+  for(const [index,id] of ids.entries())fix.run([null,'three','five','seven'][index],id);
+  x.advance(LIFE_RULES.butterflyDurationMs);
+  assert.equal((await x.request(b,{action:'slowButterfly',butterflyId:ids[1]})).body.code,'BUTTERFLY_LEFT');
+  assert.equal((await x.request(b,collect)).body.code,'POLLEN_TRIP');
+  assert.equal((await x.request(a,{...collect,gains:{red:500}})).body.code,'UNKNOWN_FIELD');
+  assert.equal(x.store.getFarm(b.account).farm.visitors.length,0);
+  assert.equal(x.store.getFarm(a.account).farm.pollen.flights.every(v=>v.ready),true);
+  x.store.removeFriend(a.account,b.account);
+  const both=await Promise.all([x.request(a,collect),x.request(a,collect)]);
+  assert.ok(both.every(r=>r.status===200&&r.body.farm.pollen.stock.red===1));
+  assert.equal(both[0].body.receiptId,both[1].body.receiptId);
+  assert.deepEqual(both.map(r=>r.body.replayed).sort(),[false,true]);
+  const next=x.reopen();
+  for(const id of ids.slice(1))next.farmAction(a.account,{action:'collectPollen',butterflyId:id});
+  const completed=x.store.getFarm(a.account).farm.pollen;
+  assert.equal(completed.flights.length,0);
+  assert.deepEqual(completed.stock,{red:3,purple:4,three:1,five:1,seven:1});
+  assert.equal(next.farmAction(a.account,collect).receiptId,both[0].body.receiptId);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM farm_receipts WHERE action='collectPollen'").get().n,4);
+});
+test('旧蝴蝶可放养，旧飞行不补发，花粉瓶满不吞记录，离开自家不能收取或赶蝶',async t=>{
+  const x=await fixture(t),a=x.user('小叶'),b=x.user('小草');x.friends(a,b);
+  x.patchFarm(a,{butterflies:[{id:'old',createdAt:1}],pollen:{seven:9999}});
+  x.db.prepare('INSERT INTO farm_butterflies VALUES(?,?,?,?,?)').run('past',a.account,b.account,x.now(),x.now()+1000);
+  const r=x.store.farmAction(a.account,{action:'butterfly',owner:b.account,butterflyId:'old'});
+  assert.equal(r.visit.kind,'pearl');assert.equal(r.farm.pollen.flights.length,1);
+  assert.equal(r.targetFarm.visitors.length,2);
+  assert.throws(()=>x.store.farmAction(b.account,{action:'slowButterfly',butterflyId:'old'}),{code:'POLLEN_OWNER'});
+  x.db.prepare("UPDATE farm_pollen_trips SET bonus='seven' WHERE id='old'").run();
+  x.advance(300000);const cmd={action:'collectPollen',butterflyId:'old'};
+  assert.throws(()=>x.store.farmAction(a.account,cmd),{code:'POLLEN_OWNER'});
+  atFarm(x,a);const old=x.snapshot();
+  assert.throws(()=>x.store.farmAction(a.account,cmd),{code:'POLLEN_FULL'});assert.equal(x.snapshot(),old);
+  x.patchFarm(a,{pollen:{seven:9998}});
+  assert.throws(()=>x.store.farmAction(a.account,{...cmd,butterflyId:'past'}),{code:'POLLEN_TRIP'});
+  const ok=x.store.farmAction(a.account,cmd);assert.equal(ok.farm.pollen.stock.seven,9999);
+  assert.equal(ok.farm.pollen.stock.red,2);
 });
