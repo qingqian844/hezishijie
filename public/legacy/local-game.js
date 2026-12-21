@@ -735,6 +735,14 @@
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='fortune'){
+      if(!journeyActor(target,true)||$('#game2 iframe')?.getAttribute('src')!==fortuneUrl)return;
+      if(!['duels','sparring','trail','guard'].includes(v))return;
+      closeFrame();stop();
+      if(v==='trail')return openTrailGift();
+      const [to,path,title]=(v==='guard'?lessonTrips:sagaTrips)[v];
+      return topTrip(to,()=>v==='guard'?document.getElementById('ironGuard')?.click():openYinweiFrame('canvas/yinwei/'+path,title,to));
+    }
     if(rule==='trail-gift'){
       if(!journeyActor(target,true)||$('#game2 iframe')?.getAttribute('src')!==trailGiftUrl)return;
       if(v!=='midao'&&!trailStops.includes(v))return;
@@ -1288,6 +1296,7 @@
       ['昆塔秘籍','复习六课，前往道场','UI/tower/book.svg',()=>openYinweiFrame(lessonPage,'昆塔秘籍')],
       ['使命之塔','前往选层大厅','UI/tower/bishop.svg',()=>topTrip('towerHall')],
       ['每日隐卫探险','去六个探险点找今日礼包','UI/gui/gift.png',openTrailGift],
+      ['隐卫运气榜','查战绩，领等级和上周礼包','UI/tower/general.svg',openFortune],
       ['大闹三国宝典','穿越图、体验任务、黄巾怪与华雄','UI/gui/scroll.png',()=>showTopShelf('saga')]
     ];
   }
@@ -1995,6 +2004,10 @@
     stop();return openYinweiFrame('canvas/whisper/index.html?v=video-178','密语行动训练营',scene);
   }
   const trailStops=['boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest','blackHole'];
+  const fortuneUrl='canvas/fortune/index.html?v=video-263';
+  function openFortune(){
+    stop();return openYinweiFrame(fortuneUrl,'隐卫运气榜',scene);
+  }
   const trailGiftUrl='canvas/trail-gift/index.html?v=video-261';
   function openTrailGift(){
     stop();return openYinweiFrame(trailGiftUrl,'每日隐卫探险之旅',scene);

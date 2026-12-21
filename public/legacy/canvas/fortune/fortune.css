@@ -1,0 +1,28 @@
+body{--ink:#612918;--line:#963a22;--shadow:#75231c;--label:#ffe7ae;--head:#9c1e18}
+main{width:902px;height:568px;background:linear-gradient(125deg,#fff2bc,#fff9de 46%,#ffdf92);grid-template-rows:54px 1fr 57px 53px 28px}
+h1:before,h1:after{content:"";display:inline-block;width:16px;height:16px;background:#db3520;box-shadow:0 0 0 3px #ffdb6e,0 0 0 5px #a62417;border-radius:2px;transform:rotate(45deg);margin:0 26px 2px}
+#list{display:grid;grid-template-columns:320px 1fr;gap:14px;padding:2px 3px 5px}
+.folio{background:#fffcf1;border:2px solid #bf622c;border-radius:18px;box-shadow:0 3px #e9a237;overflow:hidden}
+.folio h2{margin:0;text-align:center;background:linear-gradient(#cc4220,#a12010);color:#fff3c3;line-height:42px;font-size:19px;letter-spacing:1px}
+.switch{display:flex;gap:12px;padding:12px 15px 9px}
+.switch button{flex:1;font-size:15px;padding:6px}
+.switch button[aria-pressed=true]{box-shadow:inset 0 2px 5px #65210c3d;border-color:#b75213;background:#ffca57}
+.entry,.award{display:grid;align-items:center;column-gap:8px;margin:0 12px;height:43px;border-bottom:1px dashed #dfb474}
+.entry{grid-template-columns:32px 1fr auto;padding:0 6px;height:42px}
+.entry b{color:#a8340c}
+.entry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entry i{display:grid;place-items:center;width:26px;height:26px;font-size:15px;line-height:1;font-style:normal;font-weight:bold;background:#ffe0aa;border-radius:50%;box-shadow:0 2px #daa056}
+.entry.lead i{background:#ffcc43;color:#8c3405;box-shadow:0 1px 0 1px #e9850c,inset 0 2px 0 #fff393}
+.entry.mine{background:#fff3ad;font-weight:bold}
+.award{grid-template-columns:1fr auto 86px;height:42px;gap:7px}
+.award span{font-size:15px}
+.award button{font-size:15px;line-height:24px;padding:0 7px;box-shadow:inset 0 1px white,0 2px #ac6c15}
+.award button.accept{box-shadow:inset 0 2px white,0 2px #386513}
+.award.week{background:#ffedb5;border-radius:6px;border-bottom:0;color:#9e270a}
+.award small{font-size:14px;font-weight:normal}
+.empty,.caption{margin:9px;text-align:center;font-size:14px;color:#86401c}
+.empty{height:192px;display:grid;place-items:center}
+#hint{font-size:16px;line-height:1.45;max-width:815px}
+#rules{max-width:820px;color:#793514}
+#nav{gap:10px}
+#nav button{padding:8px 16px}

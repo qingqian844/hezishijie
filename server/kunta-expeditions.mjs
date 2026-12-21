@@ -38,7 +38,7 @@ function scoped(b,p){
 // Keep one bounded encounter and a first-clear index on the private Kunta
 // record. Do not mint tower proof, campaign progress or tradable inventory.
 // All writes share the owning Kunta transaction, event and request ledgers.
-export function createExpeditions({event,grant,items,addXp,levelNotifications,uuid,write,now}){
+export function createExpeditions({markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
  function finish(account,state,status,time){
   const b=state.expedition;
   if(b.status!=='active')throw new Error('Expedition already closed');
@@ -60,6 +60,7 @@ export function createExpeditions({event,grant,items,addXp,levelNotifications,uu
   if(won&&t.maskPool){
    awardMask(t.maskPool,items(account),state.explored[t.key],record,id=>grant(account,state,id,record.id));
   }
+  if(t.depth>0&&b.attacks>0&&(won||status==='lost'))record.fortune=markFortune(account,'dungeon',b.id,status,time);
   settleCard(state,b,record);
   b.receipt=record;
   if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');

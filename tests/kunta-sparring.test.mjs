@@ -151,3 +151,13 @@ test('own dojo receives only active inscriptions, honors blocking immediately an
  assert.equal(own().students.length,1);x.advance(resetAt-x.now());
  assert.equal(own().holder,null);assert.equal(own().students.length,0);
 });
+
+test('运气点只计主动挑战好友的一方，招募和非好友切磋不计分',t=>{
+ const {x,a,b,c,prepare,act}=school(t);x.friends(a,b);
+ const body=prepare(),r=act(body);
+ assert.equal(r.growth.fortune.points,r.sparring.outcome==='won'?2:1);
+ assert.equal(act(body).replayed,true);
+ assert.equal(act(prepare('recruit')).growth.fortune,undefined);
+ assert.equal(act(prepare('challenge',c)).growth.fortune,undefined);
+ assert.equal(x.db.prepare('SELECT count(*) n FROM kunta_fortune_marks').get().n,1);
+});

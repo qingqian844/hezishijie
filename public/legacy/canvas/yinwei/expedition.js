@@ -23,7 +23,7 @@
  const earned=t=>!!(t&&Object.hasOwn(k?.explored??{},t.key));
  const open=(row,i)=>i===0||earned(row.stages[i-1]);
  function rewardText(t){
-  if(earned(t))return t.maskPool?'已通关 · '+maskProgress(t):'已通关 · 再次挑战不重复发奖';
+  if(earned(t))return t.maskPool?'已通关 · '+maskProgress(t):t.depth?'已通关 · 可再战攒运气点':'已通关 · 再次挑战不重复发奖';
   const item=t.itemId?'，点亮图鉴':'';
   const n=t.xp*(k.supplies?.active?.effect==='xp'?k.supplies.active.factor:1);
   const {maxLevel,xpBase,xpPerLevel}=data.growth??{};
@@ -374,7 +374,8 @@
   const panel=root.BoxBattleBoard.panel(title,'ex-result',parent),controls=el('nav');
   panel.append(image(b.target),el('b','',b.target.name+(b.target.depth?' · 第 '+b.target.depth+' 关':'')));
   panel.append(el('p','',r.first?(r.xpAdded?'经验 +'+r.xpAdded:'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
-   won?r.maskResult?'已通关 · 本次不再增加经验':'本关已通关，不重复发奖。':'本次没有获得奖励。'));
+   won?r.maskResult||r.fortune?'已通关 · 本次不再增加经验':'本关已通关，不重复发奖。':r.fortune?'多试几次，找准格挡时机！':'本次没有获得奖励。'));
+  if(r.fortune)panel.append(el('b','',r.fortune.points?'昆塔 → 隐卫运气榜 · 运气点 +'+r.fortune.points:'今日运气点计分场次已满'));
   if(won&&r.maskResult){
    const msg=r.mask?'获得'+r.mask.name+'！可在备战或隐卫背包的「面具」栏佩戴。':
     r.maskResult==='miss'?'本次未掉落 · '+maskProgress(b.target):'三款面具已集齐，不会重复发放。';

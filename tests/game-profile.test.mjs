@@ -1285,3 +1285,18 @@ test('顶栏 · 每日探险只带到当前会话的六站礼包手册，不自�
  open('tbTower');click('每日隐卫探险');
  await confirm('coffee2','trail-gift/index.html?v=video-261');assert.equal(e.requests.length,1);
 });
+
+test('顶栏 · 隐卫运气榜确认本人场景后再开；不能借其他窗口发起切磋或副本跳转',async()=>{
+ const {e,open,click,confirm}=toolbarGame('coffee2');
+ open('tbTower');click('隐卫运气榜');
+ await confirm('coffee2','fortune/index.html?v=video-263');assert.equal(e.requests.length,1);
+ for(const from of ['canvas/fortune/index.html?v=video-263','canvas/tetris/index.html']){
+   const {e,scope,send,frame}=sagaRoute(from,'1','fortune');
+   send('duels',{server:2});send('midao');assert.equal(scope.frame(),frame);
+   send('trail');
+   if(from.includes('tetris')){assert.equal(scope.frame(),frame);continue;}
+   assert.equal(e.requests[0].path,'/api/session');
+   e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
+   assert.equal(scope.frame()?.src,'canvas/trail-gift/index.html?v=video-261');
+ }
+});

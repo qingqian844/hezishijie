@@ -12,6 +12,7 @@ import {createSparring,SPARRING_FIELDS,validateSparring} from './kunta-sparring.
 import {createSaga,SAGA_FIELDS,validateSaga} from './kunta-saga.mjs';
 import {createHunt,HUNT_FIELDS,validateHunt} from './kunta-hunt.mjs';
 import {expeditionTarget} from './expedition-catalog.mjs';
+import {createFortune} from './fortune-store.mjs';
 import {createTrailGifts} from './trail-gift-store.mjs';
 import {createExpeditions,EXPEDITION_FIELDS,validateExpedition} from './kunta-expeditions.mjs';
 import {makeRelic,relicStock} from './kunta-relics.mjs';
@@ -187,7 +188,8 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  function getSaga(a){return transaction(()=>saga.view(actor(a),read(a)));}
  const hunt=createHunt({event,grant,items,uuid,write,now,getLiveActor});
  const trailGifts=createTrailGifts({now,transaction,actor,read,write,items,grant,one,all,run,getLiveActor,event,idle,isDeploymentDraining});
- const expeditions=createExpeditions({event,grant,items,addXp,levelNotifications,uuid,write,now});
+ const {getFortune,fortuneAction,record:markFortune}=createFortune({db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining});
+ const expeditions=createExpeditions({markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
  const journey=createJourney({db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
  function getJourney(account){return transaction(()=>journey.view(actor(account),read(account)));}
  function expireCombat(account,state){
@@ -464,7 +466,12 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
      result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account)));
     }else if(body.action==='spar'){
      result=sparring.settle(profile,state,body);
-     if(body.mode==='challenge')saga.duel(account,result.sparring.me.level,result.sparring.enemy.level);
+     if(body.mode==='challenge'){
+      const {id,enemy,me,outcome}=result.sparring;
+      saga.duel(account,me.level,enemy.level);
+      const bonus=markFortune(account,'spar',id,outcome,now(),enemy.account);
+      if(bonus)result.growth.fortune=bonus;
+     }
      state.revision++;write(account,state);
      Object.assign(result.growth,levelNotifications(account,state,result.growth.xpAdded));
     }else if(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)){
@@ -598,5 +605,9 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  function recordRingTitle(account,at){
    event(account,'leitai','first',{kind:'ringTitle',titleWon:true},at);
  }
- return {...trailGifts,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:saga.duel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ function completeDuel(account,self,other,event){
+  saga.duel(account,self,other);
+  return markFortune(account,'duel',event.duelId,event.outcome,event.completedAt,event.opponentAccount);
+ }
+ return {getFortune,fortuneAction,...trailGifts,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

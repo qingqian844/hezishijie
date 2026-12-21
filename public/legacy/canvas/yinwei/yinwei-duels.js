@@ -303,7 +303,9 @@
     const winner=validWinner?duel.fighters.find(fighter=>fighter.account===duel.winner):null,loser=validWinner?duel.fighters.find(fighter=>fighter.account===loserAccount):null,outcome=winner&&loser?.hp===0?(duel.winner===actor?'victory':'defeat'):'plain';
     result.classList.add('yd-result');result.dataset.duelId=battleId;result.dataset.duelOutcome=outcome;$('result-title').textContent=outcome==='victory'?'战斗胜利':outcome==='defeat'?'战斗失败':terminalText(duel);
     $('rs-me-name').textContent=own?.name||'我';$('rs-en-name').textContent=other?.name||'好友';$('rs-me-hp').textContent=own?.hp??0;$('rs-en-hp').textContent=other?.hp??0;
-    document.querySelector('.result-reward-hd').textContent='战斗获得：';rewards.replaceChildren(node('p','yd-result-contract','好友挑战不发放经验、物品或盒币。'));
+    document.querySelector('.result-reward-hd').textContent='战斗获得：';const fortune=duel.fortune;
+    rewards.replaceChildren(node('p','yd-result-contract',!fortune?'好友挑战不发放经验、物品或盒币。':
+      fortune.points?'隐卫运气榜 · 运气点 +'+fortune.points:fortune.reason==='repeat'?'今日与这位好友已计过运气点':'今日运气点计分场次已满'));
     document.querySelector('.episode2-result-note').textContent=duel.receipt?'挑战记录已保存':'本次挑战未计入任务';syncResultArt();result.classList.remove('hidden');
     listen(document,'keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation?.();close();}},true,resultListeners);listen($('result-ok'),'click',event=>{event.preventDefault();event.stopImmediatePropagation?.();if(duel?.status==='completed')returnToOwner();else close();},true,resultListeners);listen($('battle-close'),'click',event=>{event.preventDefault();event.stopImmediatePropagation?.();close();},true,resultListeners);
   }

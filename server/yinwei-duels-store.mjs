@@ -66,7 +66,11 @@ export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
     const inserted=run('INSERT OR IGNORE INTO yinwei_duel_completions VALUES(?,?,?,?,?,?)',row.id,account,opponent,receiptId,outcome,time);
     if(Number(inserted.changes)){
      const event=Object.freeze({kind:'friendChallenge',duelId:row.id,opponentAccount:opponent,receiptId,outcome,completed:true,server:row.server,scene:row.scene,completedAt:time,reward:null});
-     if(row.data.rulesVersion===2)onKuntaDuelCompleted?.(account,fighters[0].combat.level,fighters[1].combat.level);
+     if(row.data.rulesVersion===2){
+      const result=onKuntaDuelCompleted?.(account,fighters[0].combat.level,fighters[1].combat.level,event);
+      if(result?.then)throw new TypeError('Kunta completion hook must be synchronous');
+      if(result)(row.data.fortune??={})[account]=result;
+     }
      const result=onFriendChallenge(account,event);
      if(result&&typeof result.then==='function')throw new TypeError('Duel completion hook must be synchronous');
     }
@@ -173,6 +177,7 @@ export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
    challenger:{account:row.challenger,name:actor(row.challenger).name},recipient:{account:row.recipient,name:actor(row.recipient).name},
    server:row.server,scene:row.scene,arena:data.arena,createdAt:row.created_at,expiresAt:data.expiresAt,startsAt:data.startsAt,endedAt:data.endedAt,endReason:data.endReason,winner:data.winner,missionEligible:data.missionEligible===true,
    ...(data.rulesVersion===2?{combatMode:'kunta',rulesVersion:2}:{}),
+   ...(data.fortune?.[account]?{fortune:clone(data.fortune[account])}:{}),
     fighters:(data.fighters||[]).map(f=>({account:f.account,name:f.name,avatar:clone(f.avatar),x:f.x,y:f.y,velocityY:f.vy,onGround:f.onGround,facing:f.facing,hp:f.hp,maxHp:data.rulesVersion===2?f.combat.maxHp:R.maxHp,...(data.rulesVersion===2?{level:f.combat.level,combat:clone(f.combat),equipment:clone(f.combat.equipment),slots:combatSlots(f.combat),attribute:'普通'}:{}),attackReadyAt:f.attackReadyAt,skillReadyAt:{...f.skillReadyAt},lastInputSequence:f.account===account?f.sequence:undefined})),
    events:clone(data.events),simulationAt:data.simAt,pausedAt:data.pausedAt,receipt:one('SELECT receipt_id AS id,outcome,completed_at AS completedAt FROM yinwei_duel_completions WHERE duel_id=? AND account=?',row.id,account)||null,reward:null};
  }
