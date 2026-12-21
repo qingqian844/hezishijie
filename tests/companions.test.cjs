@@ -22,7 +22,7 @@ async function setup(initial={}){
   const body=new Element('body');body.isConnected=true;const document={body,activeElement:body,createElement:tag=>new Element(tag),querySelector:selector=>body.querySelector(selector)};
   class ClientDate extends Date{static now(){return time;}}
   const context={document,console,Date:ClientDate,Promise,setTimeout,clearTimeout,setInterval:fn=>{intervals.set(++intervalIndex,fn);return intervalIndex;},clearInterval:id=>intervals.delete(id),confirm:()=>true,BoxInventory:{describeHat(){return null;},applyHat(){}},addEventListener(name,fn){listeners[name]=fn;},BoxAPI:{getProfile:()=>state,adopt:value=>{state=value;context.BoxCompanions.onProfile(value);},request:(url,opts={})=>{
-    const row={url,opts};requests.push(row);const execute=()=>{try{let value;if(url==='/api/spirits')value=store.getSpirits(state.account);else if(url==='/api/spirits/egg')value=store.chooseStarterEgg(state.account,opts.body.id,opts.body.incubation);else if(url==='/api/spirits/action')value=store.spiritAction(state.account,opts.body);else throw Error('unexpected API');return Promise.resolve(value);}catch(error){return Promise.reject(error);}};
+    const row={url,opts};requests.push(row);const execute=()=>{try{let value;if(url==='/api/spirits')value=store.getSpirits(state.account);else if(url==='/api/spirits/egg')value=store.chooseStarterEgg(state.account,opts.body.id,opts.body.incubation);else if(url==='/api/spirits/action')value=store.spiritAction(state.account,opts.body,{sessionId:'fixture'});else throw Error('unexpected API');return Promise.resolve(value);}catch(error){return Promise.reject(error);}};
     if(opts.method&&deferWrites)return new Promise((resolve,reject)=>{row.resolve=()=>execute().then(resolve,reject);row.reject=reject;});return execute();}}};context.window=context;
   vm.runInNewContext(source,context);const api=context.BoxCompanions;api.init({profile:state,equipHat:id=>new Promise((resolve,reject)=>equipment.push({id,resolve,reject})),onError:e=>errors.push(e),stopMovement:()=>requests.push({stopped:true})});
   const get=s=>document.querySelector(s),label=text=>[...get('#companionLayer').querySelectorAll('button')].find(el=>el.getAttribute('aria-label')===text);
@@ -842,5 +842,31 @@ test(caption+'优先显示在孵化箱，不影响初始蛋',async()=>{
     e.label('孵化').click();e.label('确定').click();await settle();
     assert.equal(e.api.state.eggs[1].manual,true);assert.ok(e.api.state.eggs[1].startedAt);
     assert.equal(e.api.state.eggs[0].startedAt,1);
+  }finally{e.api.close();e.db.close();}
+});
+
+test('试炼场闯关 · 普通入口能进出，未确认出战不扣次数，旧按钮不能替玩家开始下一场',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1,visitOwner:'1000001'});
+  try{
+    await e.born('numbMonkey');e.context.BoxScenes={current:'spiritRoom'};
+    await e.api.openTrial();await settle();
+    const old=e.label('闯关拿指南针');
+    old.click();await settle();
+    assert.equal(e.api.state.course.entries,0);assert.equal(e.get('.spire-go').disabled,true);
+    e.label('选择闯关精灵 火精灵 LV1').click();
+    const start=e.label('挑战第 1 关');
+    start.click();start.click();await settle();
+    assert.equal(e.api.state.course.entries,1);assert.equal(e.api.state.fight.mode,'course');
+    e.api.close();await e.api.openCourse();e.label('继续已有战斗').click();await settle();
+    assert.match(e.get('.fight-double').textContent,/每日闯关.*第 1 关/);
+    for(let n=0;n<7&&e.api.state.fight.status==='active';n++){e.label('使用火焰冲击').click();await settle();}
+    assert.match(e.get('.fight-result').textContent,/指南针 \+1/);
+    e.label('返回每日闯关').click();await settle();
+    assert.equal(e.api.state.course.cleared,1);assert.equal(e.label('挑战第 2 关').disabled,false);
+    assert.match(e.get('.course-stock').textContent,/指南针 × 1/);
+    const requests=e.requests.length;old.click();start.click();await settle();
+    assert.equal(e.requests.length,requests);
+    e.label('普通试炼').click();await settle();
+    assert.ok(e.label('闯关拿指南针'));assert.ok(!e.get('.course-stock'));
   }finally{e.api.close();e.db.close();}
 });

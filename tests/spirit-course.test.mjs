@@ -1,0 +1,171 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
+import {createStore} from '../server/store.mjs';
+
+function course(t){
+ const g=sceneActivity(t),{store,player,actors}=g;
+ const a=player('闯关小将','spiritRoom');
+ function enter(scene='spiritRoom',server=1){
+  a.visit(scene,server);actors.get(a.account).owner=a.account;
+  store.savePosition(a.account,{scene,server,visitOwner:a.account});
+ }
+ enter();store.chooseStarterSpirit(a.account,'numbMonkey');
+ const read=()=>store.getSpirits(a.account).spirits;
+ const act=b=>store.spiritAction(a.account,b,a.context);
+ const instanceId=read().owned[0].instanceId;
+ const open=()=>{
+  const {day,entries,cleared}=read().course;
+  return {action:'startFight',mode:'course',stage:cleared+1,instanceId,day,entries};
+ };
+ const move=f=>({action:'fightTurn',fightId:f.fightId,expectedTurn:f.turn,move:'element'});
+ const finish=f=>{
+  while(f.status==='active')f=act(move(f)).spirits.fight;
+  assert.equal(f.status,'won');return f;
+ };
+ const play=()=>{
+  const p=read().owned[0];
+  if(p.hp<p.stats.maxHp||p.mp<p.stats.maxMp)act({action:'rest',instanceId});
+  return finish(act(open()).fight);
+ };
+ const pick=(fightId,choice='spring')=>({action:'openCourseChest',fightId,choice});
+ const drinks=()=>read().medicines.find(m=>m.id==='spring')?.count??0;
+ return {...g,a,enter,read,act,open,move,finish,play,pick,drinks};
+}
+
+test('每日闯关 · 真实五场、两次宝箱、升级、次日重置，普通试炼、任务和周塔各自独立',t=>{
+ const g=course(t),{a,act,open,read,play,pick,drinks,tick,db}=g;
+ a.mission('1014',1);
+ const {tower,event,course:c}=read();
+ assert.equal(c.limit,5);assert.equal(c.compass.count,0);
+ for(let n=1;n<=5;n++){
+   const f=play(),s=read();
+   assert.equal(f.reward.xp,8+2*n);
+   assert.deepEqual(f.reward.compass,{itemId:'16011',count:1,total:n,source:f.fightId});
+   assert.equal(s.course.entries,n);assert.equal(s.course.cleared,n);
+   assert.equal(s.course.compass.count,n);
+   assert.equal(f.reward.chest,n===3||n===5);
+   if(!f.reward.chest)continue;
+   assert.throws(()=>act(open()),{code:'SPIRIT_COURSE_CHEST'});
+   assert.throws(()=>act(pick('wrong')),{code:'SPIRIT_COURSE_CHANGED'});
+   const req=pick(f.fightId),v=act(req),rev=a.profile().revision;
+   assert.equal(v.replayed,false);assert.equal(v.opened.stage,n);
+   assert.equal(act(req).replayed,true);assert.equal(a.profile().revision,rev);
+   assert.throws(()=>act(pick(f.fightId,'lemon')),{code:'SPIRIT_COURSE_CHANGED'});
+   assert.equal(drinks(),n===3?1:2);assert.equal(read().course.chest,undefined);
+ }
+ assert.equal(read().owned[0].xp,70);
+ assert.equal(read().event.remaining,event.remaining);assert.deepEqual(read().tower,tower);
+ assert.equal(db.prepare('SELECT count(*) n FROM spirit_trial_results').get().n,0);
+ assert.equal(a.progress().step,2);assert.throws(()=>act(open()),{code:'SPIRIT_COURSE_DONE'});
+ const tomorrow=c.resetAt-g.now();
+ tick(tomorrow-1);assert.equal(read().course.cleared,5);tick(1);
+ assert.equal(read().course.cleared,0);assert.equal(read().course.entries,0);assert.equal(read().course.compass.count,5);
+});
+
+test('每日闯关 · 同请求并发不会重复扣次数、发指南针或领宝箱，未选择的宝箱跨日可取',async t=>{
+ const g=course(t),{a,read,play,open,move,pick,tick,now,drinks}=g;
+ const call=await activityApi(t,g),post=body=>call(a,'spirits/action',body);
+ const start=open();
+ for(const patch of [{entry:1},{xp:99},{won:true},{compass:900},{week:5},{cost:0}])
+  assert.equal((await post({...start,...patch})).status,400);
+ const pair=async body=>Promise.all([post(body),post(body)]);
+ const res=await pair(start);
+ assert.deepEqual(res.map(r=>r.status).sort(),[200,409]);assert.equal(read().course.entries,1);
+ let f=read().fight;
+ while(f.status==='active'){
+   const out=await pair(move(f));
+   assert.deepEqual(out.map(r=>r.status).sort(),[200,409]);f=read().fight;
+ }
+ assert.equal(read().course.compass.count,1);assert.equal((await post(start)).code,'SPIRIT_COURSE_CHANGED');
+ play();const third=play();
+ tick(read().course.resetAt-now());
+ assert.equal(read().course.chest.fightId,third.fightId);assert.equal(read().course.entries,0);
+ assert.equal((await post(open())).code,'SPIRIT_COURSE_CHEST');
+ assert.equal((await post(pick(third.fightId,'unknown'))).status,400);
+ const claims=await pair(pick(third.fightId));
+ assert.ok(claims.every(r=>r.status===200));assert.equal(claims.filter(r=>r.replayed).length,1);
+ assert.equal(drinks(),1);assert.equal(read().course.compass.count,3);
+ assert.equal((await post(open())).fight.course.stage,1);
+});
+
+test('每日闯关 · 进场核对当前会话、站台、私人房间和互动，离场与旧操作不能跳关',t=>{
+ const {a,store,actors,read,enter,open,act,move,finish}=course(t);
+ const live=actors.get(a.account),cmd=open();
+ assert.throws(()=>store.spiritAction(a.account,cmd),{code:'SPIRIT_COURSE_ROOM'});
+ for(const patch of [{scene:'1'},{server:2},{sessionId:'old'},{owner:'other'},{teamId:9},{spiritInteraction:true}]){
+  actors.set(a.account,{...live,...patch});assert.throws(()=>act(cmd),e=>e.status===409);
+ }
+ actors.set(a.account,live);
+ for(const patch of [{stage:2},{day:0},{entries:2},{stage:'1'}])
+  assert.throws(()=>act({...cmd,...patch}),{code:'SPIRIT_COURSE_CHANGED'});
+ assert.equal(read().course.entries,0);
+ enter('trialFire');assert.equal(read().course,undefined);
+ assert.throws(()=>act(cmd),{code:'SPIRIT_COURSE_ROOM'});
+ enter('spriteTrial');const f=act(cmd).fight;
+ for(const [scene,server] of [['spiritRoom',1],['spriteTrial',2],['trialFire',1]]){
+  enter(scene,server);assert.throws(()=>act(move(f)),{code:'SPIRIT_COURSE_ROOM'});
+ }
+ enter('spriteTrial');assert.equal(read().fight.turn,0);assert.equal(finish(f).reward.compass.count,1);
+});
+
+test('每日闯关 · 放弃、战败和超时扣本次机会，不给指南针，不影响普通试炼',t=>{
+ const {a,db,act,open,read,tick,move}=course(t);
+ const first=open(),f=act(first).fight;
+ act({action:'abandonFight',fightId:f.fightId});
+ assert.throws(()=>act(first),{code:'SPIRIT_COURSE_CHANGED'});
+ const retry=act(open()).fight;tick(retry.expiresAt-retry.startedAt);
+ assert.equal(read().fight.status,'abandoned');assert.equal(read().course.entries,2);
+ for(let i=0;i<2;i++)act({action:'abandonFight',fightId:act(open()).fight.fightId});
+ // Start the final entry with a wounded companion, then let the real
+ // enemy counterattack. No assumptions about random damage rolls.
+ const profile=a.profile();profile.inventory.spirits[0].hp=1;
+ db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(profile),a.account);
+ const last=act(move(act(open()).fight)).spirits.fight;
+ assert.equal(last.status,'lost');
+ assert.equal(read().course.cleared,0);assert.equal(read().course.compass.count,0);
+ act({action:'rest',instanceId:f.instanceId});
+ assert.throws(()=>act(open()),{code:'SPIRIT_COURSE_DONE'});
+ assert.equal(act({action:'startFight',mode:'trial',instanceId:f.instanceId}).fight.mode,'trial');
+});
+
+test('每日闯关 · 午夜前开战、重连后完成，存档失败不写指南针或额外扣入场',t=>{
+ const g=course(t),{a,db,now,tick,act,open,read,move,finish}=g;
+ tick(read().course.resetAt-now()-1);
+ const cmd=open();
+ const block=()=>db.exec("CREATE TRIGGER no_course BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'no course'); END;");
+ const unblock=()=>db.exec('DROP TRIGGER no_course');
+ block();assert.throws(()=>act(cmd),/no course/);unblock();assert.equal(read().course.entries,0);
+ const f=act(cmd).fight;tick(1);
+ block();assert.throws(()=>act(move(f)),/no course/);unblock();
+ assert.equal(read().fight.turn,0);assert.equal(read().course.compass.count,0);
+ const boot=createStore({filename:g.filename,now,getLiveActor:id=>g.actors.get(id)});
+ try{
+  const s=boot.getSpirits(a.account).spirits;
+  assert.equal(s.fight.fightId,f.fightId);assert.equal(s.course.entries,0);
+  finish(boot.spiritAction(a.account,move(f),a.context).spirits.fight);
+  assert.equal(boot.getSpirits(a.account).spirits.course.compass.count,1);
+ }finally{boot.close();}
+ assert.equal(read().course.cleared,0);assert.equal(read().course.entries,0);
+ assert.equal(act(open()).fight.course.stage,1);
+});
+
+test('每日闯关 · 最后一击和开宝箱遇到落盘失败，重试原操作只领取一份',t=>{
+ const {db,read,act,move,open,finish,play,pick,drinks}=course(t);
+ const failWhen=condition=>db.exec("CREATE TRIGGER stop_write BEFORE UPDATE ON spirit_state WHEN "+condition+" BEGIN SELECT RAISE(ABORT,'stop write'); END;");
+ const restore=()=>db.exec('DROP TRIGGER stop_write');
+ failWhen("json_extract(NEW.data,'$.compasses')=1");
+ act(open());
+ assert.throws(()=>finish(read().fight),/stop write/);
+ assert.equal(read().fight.status,'active');assert.equal(read().owned[0].xp,0);
+ assert.equal(read().course.cleared,0);assert.equal(read().course.compass.count,0);
+ restore();
+ const last=move(read().fight);
+ assert.equal(act(last).spirits.course.compass.count,1);
+ assert.throws(()=>act(last),{code:'FIGHT_FINISHED'});
+ play();const claim=pick(play().fightId);
+ failWhen("json_extract(NEW.data,'$.courseOpened') IS NOT NULL");
+ assert.throws(()=>act(claim),/stop write/);assert.equal(drinks(),0);
+ assert.ok(read().course.chest);restore();
+ act(claim);act(claim);assert.equal(drinks(),1);assert.equal(read().course.chest,undefined);
+});

@@ -779,3 +779,17 @@
 .practice-guide p:nth-last-child(-n+2){text-align:left}
 .companion-friendship .spire-target .spire-foe{display:block;object-fit:contain}
 .companion-friendship .companion-panel .companion-status{bottom:14px}
+
+/* Daily trial course. The ordinary trial and the weekly tower keep their own counters. */
+.companion-trial .companion-panel .course-link{top:12px;left:532px;width:150px;height:35px;font-size:16px;line-height:29px;border:2px solid #825010;border-radius:14px;color:#693200;background:linear-gradient(#fffaaf,#ffaf2e);box-shadow:0 2px #904515}
+.companion-course .spire-title{background:linear-gradient(#379970,#196455);border-color:#185f56;box-shadow:inset 0 3px #b0f7b2,0 4px #754721}
+.companion-course .course-map{background:linear-gradient(#267471,#0c4a55);border-color:#164b4b}
+.companion-course .spire-step{background:#154c5c;height:48px;margin:7px 0}
+.companion-course .spire-step[data-stage=current]{background:linear-gradient(#ffed88,#ffae38)}
+.companion-course .spire-step[data-stage=passed]{background:#268863}
+.companion-course .spire-foe{display:block;object-fit:contain}
+.companion-course .course-stock{display:block;line-height:35px;margin:9px 4px 0;border-radius:18px;color:#614020;background:#fff1ae;font-size:18px}
+.companion-course .companion-panel .course-back{left:auto;right:95px}
+.companion-course .companion-panel .course-chest{position:relative;display:flex;align-items:center;gap:11px;width:240px;height:82px;margin:15px auto;padding:4px 12px;border-radius:17px;color:#73360d;font-size:17px;font-weight:bold;background:linear-gradient(#fff9ba,#ffbe56);border:2px solid #a95c13;box-shadow:0 3px #793c16}
+.companion-course .course-chest img{width:65px;height:65px;object-fit:contain}
+.companion-course .companion-panel .course-chest:hover{filter:brightness(1.07)}
