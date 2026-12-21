@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 490 286" fill="none">
+ <defs>
+  <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#7dd1e3"/><stop offset="1" stop-color="#3aabc0"/></linearGradient>
+  <linearGradient id="land" x2="0" y2="1"><stop stop-color="#e6f790"/><stop offset="1" stop-color="#8fd348"/></linearGradient>
+  <pattern id="ripples" width="75" height="58" patternUnits="userSpaceOnUse">
+   <path d="M6 22q7 7 14 0 7 7 14 0M43 45h19" stroke="#ecfffd" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+  </pattern>
+  <path id="isle" d="M24 96Q8 65 40 58q-13-22 11-30T88 18q37-20 52 13 38-6 46 27 37 8 14 33-20 24-46 19-18 1-26 15-17 13-38-2-51 14-66-27Z"/>
+  <g id="island">
+   <use href="#isle" y="9" fill="#fcbb5c" stroke="#effff8" stroke-width="12"/>
+   <use href="#isle" y="9" fill="#ffdd81" stroke="#be7846" stroke-width="3"/>
+   <use href="#isle" stroke="#597e40" stroke-width="3" fill="url(#land)"/>
+  </g>
+  <g id="tree" stroke="#286047" stroke-linejoin="round" stroke-width="2.5">
+   <path d="M0 18V0" stroke="#714522" stroke-width="5"/><path d="M0-33 14-7H9l9 15h-36l10-15h-6Z" fill="#39a066"/>
+   <path d="m0-25-7 13" stroke="#b7ee65" stroke-width="3"/>
+  </g>
+  <g id="house" stroke-width="3" stroke-linejoin="round" stroke="#6e3741">
+   <path d="M-25-3H25V29H-25Z" fill="#fff2bc"/><path d="M-32 1 0-27 32 1Z" fill="#ed5848"/>
+   <path d="M-7 28V15a7 7 0 1 1 14 0v13Z" fill="#ae6534"/>
+   <path d="M-16 9v9m32-9v9" stroke="#5194ae" stroke-width="6"/>
+  </g>
+  <path id="trail" d="M87 190C115 158 151 242 225 203S145 108 214 72 280 144 329 101 381 109 412 106"/>
+  <g id="cloud" fill="#fffcf1" stroke="#94cadd" stroke-width="2">
+   <path d="M0 9Q-3-7 16-8q8-27 31-14 14 5 15 16 23-7 28 13Q88 19 62 17H18Q4 17 0 9Z"/>
+  </g>
+ </defs>
+ <path d="M0 0h490v286H0z" fill="url(#sea)"/>
+ <path d="M0 0h490v286H0z" fill="url(#ripples)"/>
+ <use href="#cloud" x="248" y="18"/><use href="#cloud" x="50" y="62"/><use href="#cloud" x="210" y="265"/>
+ <use href="#island" transform="translate(-20 119) scale(1.1)"/>
+ <use href="#tree" x="39" y="210"/><use href="#tree" x="57" y="221"/>
+ <use href="#house" x="80" y="157"/>
+ <use href="#tree" x="136" y="162"/>
+ <use href="#island" transform="translate(276 39) scale(1.1)"/>
+ <use href="#tree" x="327" y="77"/><use href="#tree" x="347" y="68"/>
+ <use href="#tree" x="439" y="151"/>
+ <use href="#island" transform="translate(175 82) scale(.46)"/>
+ <use href="#tree" x="235" y="104"/>
+ <g stroke-linecap="round">
+  <use href="#trail" stroke="#ffffed" stroke-width="9"/>
+  <use href="#trail" stroke="#b94030" stroke-width="5" stroke-dasharray="8 10"/>
+  <circle cx="87" cy="190" r="9" fill="#e54535" stroke="#ffefb0" stroke-width="5"/>
+  <path d="m397 91 27 29m3-30-33 32" stroke="#be2125" stroke-width="10"/>
+ </g>
+ <g transform="translate(403 226) rotate(-23)" stroke="#6b4832" stroke-width="2">
+  <circle r="38" fill="#fff4b7"/><circle r="32" fill="#fffced"/>
+  <path d="M0-45 9-9 39 0 9 9 0 45-9 9-39 0-9-9Z" fill="#f2b747"/><path d="M0-45 9-9 0 0-9-9Z" fill="#db463a"/>
+  <circle r="6" fill="#fffdaf"/>
+ </g>
+</svg>

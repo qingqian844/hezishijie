@@ -203,3 +203,29 @@ test('小车挑战赛：七个格子、详情带车、手动确认、断开续�
  assert.ok(e.button('挑战阿瓜'));assert.equal(e.intervals.size,0);
  all(e,'.garage-challenge-card')[0].click();assert.ok(e.button('挑战烦不怕'));assert.equal(writes(e).length,4);
 });
+
+test('梦境寻宝 · 仅展示与这场比赛对应的碎片，点回城只导航，过期按钮不再响应',async()=>{
+ for(const kind of ['ok','miss','old','invalid','legacy']){
+  const e=await setup({claimed:true}),w=e.context;
+  let visits=0;w.BoxGame={visitDreamMap(){visits++;}};
+  const request=w.BoxAPI.request;
+  w.BoxAPI.request=async(url,options)=>{
+   const response=await request(url,options);
+   if(options?.body?.action==='finishRace'&&kind!=='legacy'){
+    const r=response.garage.race;
+    r.mapDrop={source:'race',sourceId:kind==='old'?'old':r.raceId,attempt:kind==='miss'?4:1,
+     amount:kind==='miss'?0:kind==='invalid'?99:1,pieces:1,time:r.endedAt};
+   }
+   return response;
+  };
+  e.api.openChallenge();await settle();
+  e.button('挑战烦不怕').click();await settle();
+  e.advance(42000);e.button('查看比赛结果').click();await settle();
+  const link=e.get('.garage-map-link');
+  if(['ok','miss'].includes(kind)){
+   assert.match(link.textContent,kind==='miss'?/未掉落/:/藏宝图碎片 \+1/);
+   link.click();link.click();assert.equal(visits,1);
+  }else assert.ok(!link);
+  assert.equal(writes(e).length,2);e.api.close();e.db.close();
+ }
+});

@@ -787,3 +787,9 @@
  background:#0c477bee;color:#fff5bd;font:bold 17px/22px "Microsoft YaHei",sans-serif;
  box-shadow:0 3px #30220b55;pointer-events:none
 }
+
+#garageGrowthLayer [data-rally] .garage-map-link{
+ display:block;margin:14px auto 0;padding:6px 12px;min-height:36px;border:2px solid #733816;border-radius:18px;
+ background:linear-gradient(#fffbe2,#ffdb84);box-shadow:0 2px #6a370e;color:#743115;font:bold 17px/1.3 sans-serif;cursor:pointer}
+#garageGrowthLayer [data-rally] .garage-map-link:hover,#garageGrowthLayer [data-rally] .garage-map-link:focus-visible{
+ background:#fff9e6;outline:2px solid #ffcc2a;outline-offset:2px}

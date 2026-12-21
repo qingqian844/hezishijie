@@ -1560,3 +1560,23 @@ test('梦想爆爆 · 分榜导航到自家院子，拒绝代扎与来自旧页�
  assert.equal(scope.frame(),frame);assert.deepEqual(targets,[]);
  send('bubbles');assert.deepEqual(targets,['home']);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
 });
+
+test('城东羊皮卷只能到本人车库，不接受错站、旧页面、代开箱或来自分榜的其他指令',async()=>{
+ const url='canvas/dream-map/index.html?v=video-325';
+ for(const [source,here,ok] of [[url,'4',true],[url+'-old','4',false],[url,'1',false]]){
+  const {e,scope,frame,send}=sagaRoute(source,here,'dreamMap'),w=e.ctx;
+  let ready,opened=0;
+  w.BoxGarageGrowth={openChallenge:()=>opened++,close(){}};
+  w.BoxSocial={close(){},goHome:opt=>{ready=opt;}};
+  w.BoxOnline.ensureSceneProfile=async()=>{};
+  send('training');send('open');send('wheel');send('race',{server:2});send('race',{},{source:{}});
+  assert.equal(scope.frame(),frame);assert.equal(ready,undefined);
+  send('race');
+  if(ok){
+   assert.equal(scope.frame(),null);assert.equal(ready.scene,'garage');
+   w.BoxScenes.load('garage');w.BoxOnline.room.scene='garage';await ready.onReady();
+   assert.equal(opened,1);
+  }else{assert.equal(scope.frame(),frame);assert.equal(ready,undefined);}
+  assert.equal(e.requests.length,0);
+ }
+});

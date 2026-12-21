@@ -836,9 +836,12 @@
           window.BoxInventory?.locateHat?.([v]);
       });
     }
-    if(rule==='sports'){
-      const actor=journeyActor(target,true);
-      if(!actor||![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#spiritRoom',sportsUrl+'#garden',sportsUrl+'#diamonds',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes($('#game2 iframe')?.getAttribute('src')))return;
+    if(rule==='sports'||rule==='dreamMap'){
+      const actor=journeyActor(target,rule==='sports'),from=$('#game2 iframe')?.getAttribute('src');
+      if(!actor)return;
+      if(rule==='dreamMap'){
+        if(from!==dreamMapUrl||scene!=='4'||v!=='race')return;
+      }else if(![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#spiritRoom',sportsUrl+'#garden',sportsUrl+'#diamonds',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes(from))return;
       if(v==='sportsStarter'){
         closeFrame();stop();return window.BoxCompanions?.openSpirits();
       }
@@ -2337,6 +2340,13 @@
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
   const treasureUrl='canvas/treasure/index.html?v=video-323';
+  const dreamMapUrl='canvas/dream-map/index.html?v=video-325';
+  function openDreamMap(){stop();return openYinweiFrame(dreamMapUrl,'梦境寻宝','4');}
+  function visitDreamMap(){
+    const p=npcSyncIdentity();
+    if(scene!=='garage'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
+    return topTrip('4',openDreamMap);
+  }
   const sportsUrl='canvas/sports/index.html?v=video-324';
   function openSports(board=false){
     const unity=scene==='towerHall'||/^tower[1-9]F$/.test(scene);
@@ -2379,6 +2389,7 @@
     if(id==='frogPond'&&scene==='7')return openFrog('pond');
     if(id==='frogBriar'&&scene==='tribe')return openFrog('thorn');
     if(id==='frogTwine'&&scene==='blackHole')return openFrog('rope');
+    if(id==='dreamMapStand'&&scene==='4')return openDreamMap();
     if(id==='sportsStand'&&(scene==='1'||scene==='4'))return openSports();
     if(id==='sportsWheel'&&scene==='1')return openSports('wheel');
     if(id==='summerBoard'&&scene==='1')return openPlank('board');
@@ -2614,5 +2625,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openFrog,openPlank,openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openFrog,openPlank,openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

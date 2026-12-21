@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 148">
+ <defs>
+  <linearGradient id="wood" x2="0" y2="1">
+   <stop stop-color="#fe9769"/><stop offset=".25" stop-color="#f34e49"/><stop offset="1" stop-color="#9e1f32"/>
+  </linearGradient>
+  <linearGradient id="metal" x2=".21" y2="1">
+   <stop stop-color="#fff5a2"/><stop offset=".32" stop-color="#fffef1"/><stop offset=".35" stop-color="#ffc644"/><stop offset="1" stop-color="#fd861d"/>
+  </linearGradient>
+  <g id="coin" stroke="#a84d11" stroke-width="2">
+   <circle r="12" fill="#ff9321"/>
+   <circle r="11.5" cy="-3" fill="#ffe965"/>
+   <path d="M-8-5q4-9 14-4" stroke="#fffde4" stroke-width="3"/>
+   <path d="m0-9 2 4 5 2-5 2-2 4-2-4-5-2 5-2Z" stroke="none" fill="#db6816"/>
+  </g>
+  <path id="spark" d="M0-15 4-4 12 0 4 3 0 15-4 3-12 0-4-4Z" fill="white" stroke="#f29712" stroke-width="1.6"/>
+ </defs>
+ <ellipse cx="90" cy="133" rx="80" ry="10" fill="#46273d" opacity=".28"/>
+ <g stroke="#5b2631" stroke-width="4" stroke-linejoin="round">
+  <path d="M30 74 20 38Q18 22 33 22h108q15 0 14 17l-8 35Z" fill="url(#metal)"/>
+  <path d="m40 70-7-36h110l-6 36Z" fill="#79213a"/>
+  <path d="M35 69h110l13 18-14 16H36L20 87Z" fill="#53162a"/>
+  <use href="#coin" x="59" y="65"/><use href="#coin" x="114" y="60"/><use href="#coin" x="88" y="52"/>
+  <use href="#coin" x="42" y="81"/><use href="#coin" x="68" y="78"/>
+  <use href="#coin" x="90" y="71"/><use href="#coin" x="110" y="81"/><use href="#coin" x="133" y="76"/>
+  <path d="M25 91h130v40H25Z" fill="url(#wood)"/>
+  <g fill="url(#metal)" stroke-width="3">
+   <path d="M27 92h18v38H27Zm108 0h18v38h-18Z"/>
+   <rect x="19" y="85" width="142" height="12" rx="5"/>
+   <rect x="20" y="123" width="140" height="13" rx="5"/>
+   <path d="M73 82q17-9 34 0v23q0 8-17 12-17-4-17-12Z"/>
+  </g>
+  <path d="m86 104 2-9a6 6 0 1 1 4 0l2 9Z" fill="#45182f" stroke-width="2"/>
+ </g>
+ <use href="#coin" transform="translate(101 18) rotate(24)"/>
+ <use href="#coin" transform="translate(144 39) rotate(-18)"/>
+ <use href="#coin" transform="translate(27 46) rotate(-27)"/>
+ <use href="#spark" x="68" y="32"/><use href="#spark" x="16" y="74"/>
+ <use href="#spark" x="162" y="80"/><use href="#spark" x="126" y="118"/>
+</svg>

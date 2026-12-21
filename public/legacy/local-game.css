@@ -586,11 +586,12 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
  content:attr(aria-label);position:absolute;top:95%;left:50%;transform:translateX(-50%);white-space:nowrap;
  color:#491e1b;background:#fff6bd;border:1px solid #80512e;border-radius:12px;padding:0 6px;font:bold 14px/19px sans-serif}
 
+#mapContainer>#dreamMapStand{background-image:url('canvas/dream-map/stand.svg')}
 #mapContainer>#sportsStand{background-image:url('canvas/sports/stand.svg')}
 #mapContainer>#sportsWheel{background-image:url('canvas/sports/wheel.svg');border-radius:45%}
 #mapContainer>#sportsWheel:after{display:none}
 #mapContainer>#sportsWheel:hover,#mapContainer>#sportsWheel:focus-visible{filter:drop-shadow(0 0 6px #ffdf36)}
-#mapContainer>:is(#sportsStand,#sportsWheel):before{content:attr(aria-label);position:absolute;left:50%;top:90%;transform:translateX(-50%);
+#mapContainer>:is(#sportsStand,#sportsWheel,#dreamMapStand):before{content:attr(aria-label);position:absolute;left:50%;top:90%;transform:translateX(-50%);
  white-space:nowrap;background:#fff2a8;color:#652810;font:700 15px/20px sans-serif;border-radius:14px;padding:0 8px;
  border:2px solid #a3541a;box-shadow:0 2px #773304}
 

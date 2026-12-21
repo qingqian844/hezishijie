@@ -1,0 +1,133 @@
+// The August 2012 parchment uses five fragments of its own. A dinosaur
+// fragment, a spirit compass or a mission key must never pay for this map.
+import {createHash,randomUUID} from 'node:crypto';
+import {ApiError} from './auth.mjs';
+
+const fail=(code,message,status=409)=>{throw new ApiError(status,'DREAM_MAP_'+code,message);};
+const tiers=['bronze','silver','gold'];
+const prizes={bronze:30,silver:60,gold:120};
+const cost=5;
+const choices=[
+  {answers:['star','paw','carrot'],correct:'paw'},
+  {answers:['sun','moon','flower'],correct:'moon'},
+  {answers:['bridge','grove','bell'],correct:'bridge'}
+];
+const blank=()=>({revision:0,pieces:0,attempts:0,crafted:0,beanStep:0,keys:0,map:null,lastOpen:null,lastDrop:null});
+const signature=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
+const forms={bean:['step','choice'],sew:['replace'],seek:['mapId'],open:['mapId','method']};
+function check(body){
+  const {action,ticket,requestId}=body||{};
+  const allowed=typeof action==='string'&&Object.hasOwn(forms,action)&&['action','ticket','requestId',...forms[action]];
+  if(!allowed||Array.isArray(body)||typeof requestId!=='string'||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId)||
+     typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||Object.keys(body).length!==allowed.length||
+     !allowed.every(key=>Object.hasOwn(body,key)))fail('FORM','请重新读取羊皮卷。',400);
+  const id=v=>typeof v==='string'&&/^[0-9a-f-]{36}$/.test(v);
+  if(action==='bean'&&(!Number.isSafeInteger(body.step)||!choices[body.step]?.answers.includes(body.choice))||
+     action==='sew'&&body.replace!==null&&!id(body.replace)||
+     ['seek','open'].includes(action)&&!id(body.mapId)||
+     action==='open'&&!['key','free'].includes(body.method))fail('FORM','请选择图上的操作。',400);
+  return signature(...allowed.map(key=>body[key]));
+}
+
+export function createDreamMap({db,now,transaction,requireProfile,persist,getLiveActor,isDeploymentDraining}){
+  db.exec('CREATE TABLE IF NOT EXISTS dream_maps('+
+    'account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data))) STRICT;'+
+    'CREATE TABLE IF NOT EXISTS dream_map_drops('+
+    'account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,source TEXT NOT NULL,source_id TEXT NOT NULL,'+
+    'attempt INTEGER NOT NULL CHECK(attempt>0),detail TEXT NOT NULL CHECK(json_valid(detail)),'+
+    'PRIMARY KEY(account,source,source_id),UNIQUE(account,attempt)) STRICT;'+
+    'CREATE TABLE IF NOT EXISTS dream_map_actions('+
+    'account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,'+
+    'signature TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail)),PRIMARY KEY(account,request_id)) STRICT;');
+  const select=db.prepare('SELECT data FROM dream_maps WHERE account=?');
+  const read=account=>{const row=select.get(account);return row?JSON.parse(row.data):blank();};
+  const put=db.prepare('INSERT INTO dream_maps VALUES(?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data');
+  const findDrop=db.prepare('SELECT detail FROM dream_map_drops WHERE account=? AND source=? AND source_id=?');
+  const logDrop=db.prepare('INSERT INTO dream_map_drops VALUES(?,?,?,?,?)');
+  const findAction=db.prepare('SELECT * FROM dream_map_actions WHERE account=? AND request_id=?');
+  const logAction=db.prepare('INSERT INTO dream_map_actions VALUES(?,?,?,?)');
+  function save(account,state){
+    state.revision++;
+    if(![state.revision,state.pieces,state.attempts,state.crafted,state.beanStep,state.keys].every(v=>Number.isSafeInteger(v)&&v>=0)||
+       state.beanStep>choices.length||state.keys>1)fail('LIMIT','羊皮卷上的记录已满。');
+    put.run(account,JSON.stringify(state));
+  }
+  // Internal settlement hook. It shares the transaction with the race result.
+  // A miss is persisted too. Refreshing cannot reroll a finished event.
+  function dropMapPiece(account,source,sourceId,time){
+    if(!db.isTransaction||source!=='race'||!sourceId)throw Error('Invalid map settlement');
+    const old=findDrop.get(account,source,sourceId);
+    if(old)return JSON.parse(old.detail);
+    const s=read(account),attempt=++s.attempts,amount=attempt%4===0?0:1;
+    s.pieces+=amount;
+    const detail={source,sourceId,attempt,amount,pieces:s.pieces,time};
+    s.lastDrop=detail;
+    logDrop.run(account,source,sourceId,attempt,JSON.stringify(detail));save(account,s);
+    return detail;
+  }
+  function here(account,ctx){
+    const p=requireProfile(account),live=ctx?.sessionId&&getLiveActor(account,{sessionId:ctx.sessionId});
+    if(!live||p.scene!=='4'||live.scene!=='4'||live.server!==p.server||p.visitOwner||live.owner||
+      p.visitTeamId!=null||live.teamId!=null)fail('ROOM','请在巴拉布城东等场景连好，再打开羊皮卷。');
+    return p;
+  }
+  const ticket=(p,ctx,s)=>signature('dreamMap',p.account,p.server,p.scene,ctx.sessionId,s.revision);
+  function view(p,ctx,s,extra){
+    return {profile:p,dreamMap:{...s,account:p.account,scene:p.scene,server:p.server,ticket:ticket(p,ctx,s),
+      next:tiers[s.crafted%tiers.length],cost,prizes:{...prizes}},...extra};
+  }
+  function getDreamMap(account,context){
+    return view(here(account,context),context,read(account));
+  }
+  function dreamMapAction(account,body,context){
+    const digest=check(body),{requestId,action}=body;
+    return transaction(()=>{
+      const p=here(account,context),s=read(account),old=findAction.get(account,requestId);
+      if(old){
+        if(old.signature!==digest)fail('CONFLICT','这张收据对应另一次操作。');
+        return view(p,context,s,{receipt:JSON.parse(old.detail),replayed:true});
+      }
+      if(ticket(p,context,s)!==body.ticket)fail('STALE','羊皮卷已更新，请刷新后再试。');
+      if(isDeploymentDraining?.())fail('PAUSE','正在更新，请稍后再试。',503);
+      const receipt={action,requestId,ticket:body.ticket,changed:false,time:now(),revision:s.revision+1};
+      if(action==='bean'){
+        const step=s.beanStep;
+        if(step!==body.step||!choices[step])fail('STEP','米诺的线索已变化，请重新查看。');
+        const correct=choices[step].correct===body.choice;
+        if(correct)s.beanStep++;
+        const key=correct&&s.beanStep===choices.length?1:0;
+        s.keys+=key;
+        Object.assign(receipt,{step,choice:body.choice,correct,key});
+      }else if(action==='sew'){
+        if((s.map?.id??null)!==body.replace)fail('REPLACE','请确认要替换的旧图。');
+        if(s.pieces<cost)fail('PIECES','集齐 5 张碎片才能合成。');
+        s.pieces-=cost;
+        s.map={id:randomUUID(),tier:tiers[s.crafted++%tiers.length],found:false};
+        Object.assign(receipt,{mapId:s.map.id,tier:s.map.tier,replace:body.replace,spent:cost,pieces:s.pieces});
+      }else{
+        const map=s.map;
+        if(!map||map.id!==body.mapId)fail('MAP','请先查看最新的藏宝图。');
+        Object.assign(receipt,{mapId:map.id,tier:map.tier});
+        if(action==='seek'){
+          if(map.found)fail('FOUND','宝箱已找到。');
+          map.found=true;
+        }else{
+          if(!map.found)fail('HIDDEN','请先跟着图上的 GO 找到宝箱。');
+          const needsKey=map.tier==='gold';
+          if(body.method!==(needsKey?'key':'free'))fail('METHOD','请核对开箱方式。');
+          if(needsKey&&!s.keys)fail('KEY','请先完成迷糊豆任务，或另合一张图。');
+          const coins=prizes[map.tier],before=p.coins,after=before+coins;
+          if(!Number.isSafeInteger(after)||after>1000000000)fail('FULL','盒币余额已满，宝箱仍会保留。');
+          if(needsKey)s.keys--;
+          p.coins=after;persist(p);
+          Object.assign(receipt,{changed:true,method:body.method,keySpent:Number(needsKey),coins,before,after});
+          s.lastOpen={mapId:map.id,tier:map.tier,coins,time:receipt.time,method:body.method};
+          s.map=null;
+        }
+      }
+      save(account,s);logAction.run(account,requestId,digest,JSON.stringify(receipt));
+      return view(p,context,s,{receipt,replayed:false});
+    });
+  }
+  return {getDreamMap,dreamMapAction,dropMapPiece};
+}

@@ -374,6 +374,12 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `kind:"champion"`：上周总榜冠军（含并列）在结算前已入队的所有成员可领一次，个人没有成绩亦可。以 `prizes.last.champion` 的 eligible、claimed、needsStarter 提示领取；新手先选初始蛋。与其他奖项分开，冠军礼不动盒晶。奥运健将称号、冰冰凉世界墙面（沿用本地 30 天期限）、冰胡子蛋与 10000 盒币同事务入账。赠品不算商城消费；再次获奖不改变称号佩戴状态。仓满或余额越界不会消耗资格。
 - 金额、名次和转盘格只由服务端计算。同一事务写入钱包版本与唯一收据，旧请求只返回当时的收据和当前钱包，不产生兑换单、消费积分或盒币变化。页面刷新只读，不自动领奖。收据中的 `changed` 仅指公民资料是否变化，盒晶以 `boxCrystals.revision` 为准。
 
+### 巴拉布城东 · 梦境寻宝
+
+- 在城东实时公共房间调用 `GET /api/dream-map`，返回本人的 `dreamMap`。字段 `pieces,attempts,crafted,beanStep,keys,map,lastOpen,lastDrop` 对应剩余碎片、累计场次、合图次数、剧情进度、金钥匙、当前地图、上次开箱和上次掉落。票据绑定本人会话、站台、场景和记录版本。
+- `POST /api/dream-map/action` 传 `ticket,requestId,action`。剧情用 `bean(step,choice)`，答对最后一步送一把金钥匙。合图 `sew(replace)` 要求明确传入旧图编号或 null，扣 5 张碎片。寻路 `seek(mapId)` 后可用 `open(mapId,method)` 开箱，铜银用 free，金用 key。所有写入都在事务中保存当前状态和原始收据。重试给原收据和当前进度，改动同一请求的参数或误用旧图拒绝执行。
+- 碎片来源只接受服务端的实际完赛记录。小车挑战赛的 `finishRace` 核对本人车库、赛道和完赛时间，用 raceId 关联 `race.mapDrop`。普通比赛、教学、拉力赛没有碎片。访客看不到房主掉落。独立于原有经验、能量、每日赛车奖励和活力丝带。
+
 ### 小车挑战赛
 
 - 车主的 `GET /api/garage` 返回 `catalog.challenge.drivers` 和按对手保存的 `garage.challenge`（解锁、最好名次）；后者不出现在访客视图。原小车攻略演示仍不写入挑战赛成绩。

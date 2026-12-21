@@ -1487,6 +1487,16 @@
      (!r.challenge.passed?'前三名晋级':!next?'七站全部通过！':(r.challenge.advanced?'解锁':'下一站')+next.name)),
      button('garage-growth-race-start garage-challenge-link','选择对手',()=>openChallenge(r.instanceId)));
    }
+   const drop=r.mapDrop;
+   if(r.status==='finished'&&opponent&&!readOnly()&&drop?.source==='race'&&drop.sourceId===r.raceId&&
+      drop.time===r.endedAt&&Number.isSafeInteger(drop.attempt)&&drop.attempt>0&&
+      drop.amount===(drop.attempt%4===0?0:1)&&Number.isSafeInteger(drop.pieces)&&drop.pieces>=drop.amount){
+    const line=(drop.amount?'藏宝图碎片 +1':'本场未掉落碎片')+' · 当时共 '+drop.pieces+' 张';
+    const link=button('garage-map-link',line+'　去城东',()=>{
+      if(atOwnGarage()&&state.race?.raceId===r.raceId){close();root.BoxGame?.visitDreamMap?.();}
+    });
+    result.append(link);
+   }
    if(r.hero?.status){
     result.append(make('small','garage-hero-finish',r.hero.status==='closed'?'分服或赛周变化，本场不记榜':
       '英雄会 '+heroTime(r.hero.ms)+(r.hero.status==='best'?' · 刷新个人最佳！':' · 保留个人最佳')));

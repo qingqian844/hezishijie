@@ -917,6 +917,11 @@
         "id": "sportsStand",
         "type": 0,
         "label": "奥运争霸赛"
+      },
+      {
+        "id": "dreamMapStand",
+        "type": 0,
+        "label": "梦境寻宝"
       }
     ],
     "doors": [
