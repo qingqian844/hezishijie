@@ -9,7 +9,8 @@ export const events=Object.freeze([
   {id:'mirror',name:'精灵大作战',place:'镜像世界',days:'周一至周三',from:4,to:7}
 ].map(Object.freeze));
 const happyEvents=Object.freeze([
-  {id:'harvest',name:'勤劳农场主',place:'盒子农场',days:'周四、周五',from:0,to:2}
+  {id:'harvest',name:'勤劳农场主',place:'盒子农场',days:'周四、周五',from:0,to:2},
+  {id:'endurance',name:'我是耐力王',place:'隐卫道场',days:'周六、周日',from:2,to:4}
 ].map(Object.freeze));
 export function sportsClock(time,programme=events){
   const week=Math.floor((time+offset)/SPORTS_WEEK)*SPORTS_WEEK-offset;
@@ -74,7 +75,16 @@ function createHappySeason(db,teams,membership){
     points INTEGER NOT NULL CHECK(points>0), created_at INTEGER NOT NULL,
     PRIMARY KEY(kind,source)
   ) STRICT;
-  CREATE INDEX IF NOT EXISTS sports_hearts_week ON sports_hearts(week,kind,account,points);`);
+  CREATE INDEX IF NOT EXISTS sports_hearts_week ON sports_hearts(week,kind,account,points);
+  CREATE INDEX IF NOT EXISTS sports_hearts_member ON sports_hearts(account,week,kind,points);
+  CREATE TABLE IF NOT EXISTS sports_endurance(
+    account TEXT NOT NULL REFERENCES sports_members(account) ON DELETE CASCADE,
+    week INTEGER NOT NULL, streak INTEGER NOT NULL CHECK(streak>=0), PRIMARY KEY(account,week)
+  ) STRICT;`);
+  const readStreak=db.prepare('SELECT streak FROM sports_endurance WHERE account=? AND week=?');
+  const saveStreak=db.prepare(`INSERT INTO sports_endurance(account,week,streak) VALUES(?,?,?)
+    ON CONFLICT(account,week) DO UPDATE SET streak=excluded.streak`);
+  const streakFor=(account,week)=>readStreak.get(account,week)?.streak??0;
   const insert=db.prepare('INSERT INTO sports_hearts(account,week,kind,source,points,created_at) VALUES(?,?,?,?,?,?)');
   const mine=db.prepare(`SELECT kind,SUM(points) AS points,count(*) AS plays FROM sports_hearts
     WHERE account=? AND week=? GROUP BY kind`);
@@ -95,10 +105,33 @@ function createHappySeason(db,teams,membership){
     const {points:total,plays}=mine.all(account,week).find(row=>row.kind===kind);
     return {itemId:'60012',kind,week,source,amount,total,plays};
   }
-  function standings(account,time){
-    return {season:2,itemId:'60012',...scores.standings(account,time)};
+  // Called only for a new two-sided Kunta completion, inside its transaction.
+  // Lock both membership and levels when the invitation is accepted.
+  function endurance(account,{duelId,outcome,acceptedAt,completedAt,settledAt,level,rival}){
+    const kind='endurance',week=slot(account,kind,acceptedAt);
+    if(week===null||acceptedAt>completedAt||completedAt>settledAt||
+       slot(account,kind,completedAt)!==week||slot(account,kind,settledAt)!==week)return null;
+    if(outcome!=='won'){
+      saveStreak.run(account,week,0);
+      return null;
+    }
+    if(![level,rival].every(n=>Number.isSafeInteger(n)&&n>0))throw Error('Invalid duel levels');
+    const gap=level-rival;
+    // Local rule: a win over a lower level preserves the existing streak,
+    // but uses the base 10 points, without a streak multiplier.
+    const streak=streakFor(account,week)+(gap>0?0:1);
+    const amount=gap>0?Math.max(1,10-gap):10*streak;
+    saveStreak.run(account,week,streak);
+    return {...award(account,kind,duelId,completedAt,amount),streak};
   }
-  return {slot,award,standings};
+  function standings(account,time){
+    const result=scores.standings(account,time);
+    for(const week of [result.now,result.last]){
+      week.matches.find(m=>m.id==='endurance').me.streak=streakFor(account,week.week);
+    }
+    return {season:2,itemId:'60012',...result};
+  }
+  return {slot,award,standings,endurance};
 }
 
 function scoreboard(teams,programme,{mine,ahead,totals}){

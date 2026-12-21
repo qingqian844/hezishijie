@@ -230,3 +230,21 @@ test('embedded roster can open solo recommendations without sending an invitatio
   e.api.close();recommendations.click();
   assert.equal(sent.length,1);assert.equal(actions(e).length,0);
 });
+
+test('耐力王 · 凭本人胜场收据显示快乐之心，保留运气榜，不显示错场或错分',async()=>{
+  for(const mode of ['same','lower','foreign','amount','loser','receipt','missing']){
+    const e=setup(),winner=mode==='loser'?'7654321':'1234567';
+    const d=completedKO(winner,{missionEligible:true,rulesVersion:2,combatMode:'kunta',fortune:{points:2}});
+    for(const f of d.fighters)f.level=mode==='lower'&&f.account===winner?4:1;
+    d.receipt={id:'yinwei-duel:'+d.id+':'+winner,outcome:mode==='receipt'?'lost':'won'};
+    d.sports={kind:'endurance',itemId:'60012',source:mode==='foreign'?'other':d.id,
+      amount:mode==='amount'?30:mode==='lower'?7:20,streak:2,plays:4,total:80};
+    if(mode==='missing')delete d.sports;
+    await e.load(packet(active()));await update(e,packet(null,{revision:2,history:[d]}));
+    assert.match(e.get('.yd-result-contract').textContent,/运气点 \+2/);
+    if(mode==='same')assert.match(e.get('.yd-hearts').textContent,/快乐之心 \+20.*连胜 2/);
+    else if(mode==='lower')assert.match(e.get('.yd-hearts').textContent,/快乐之心 \+7.*不加连胜/);
+    else assert.equal(e.get('.yd-hearts'),null);
+    e.api.close();assert.equal(e.get('.yd-hearts'),null);
+  }
+});

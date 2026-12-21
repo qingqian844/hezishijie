@@ -13,7 +13,7 @@
   }
   const kinds=['craft','race','mirror'],nat=n=>Number.isSafeInteger(n)&&n>=0;
   const validRank=n=>n===null||nat(n)&&n>0;
-  const happyKinds=['harvest'];
+  const happyKinds=['harvest','endurance'];
   function complete(s,events=kinds){
     if(!s||!nat(s.time)||!nat(s.closes)||!(events.includes(s.current)||events===happyKinds&&s.current===null))return false;
     return [s.now,s.last].every((set,n)=>set&&nat(set.week)&&set.ends-set.week===604800000&&
@@ -23,7 +23,8 @@
         m.start>=set.week&&m.end<=set.ends&&m.start<m.end&&
         m.state===(s.time>=m.end?'closed':s.time>=m.start?'live':'waiting')&&m.rows.length===4&&
         ids.every(id=>m.rows.some(row=>row.id===id&&nat(row.points)&&validRank(row.rank)))&&
-        ['waiting','live','closed'].includes(m.state)&&nat(m.me?.points)&&nat(m.me.plays)&&validRank(m.me.rank))&&
+        ['waiting','live','closed'].includes(m.state)&&nat(m.me?.points)&&nat(m.me.plays)&&validRank(m.me.rank)&&
+        (m.id!=='endurance'||nat(m.me.streak)&&m.me.streak<=m.me.plays))&&
       set.board?.length===4&&ids.every(id=>set.board.some(row=>row.id===id&&nat(row.points)&&
         row.cups.length===3&&row.cups.every(nat)&&validRank(row.rank))));
   }
@@ -224,7 +225,7 @@
       const active=match?.state==='live',ready=!!v.team;
       const labels={live:'进行中',waiting:'未开始',closed:'已结束'};
       const title=match?match.days+' · '+match.place+'　'+labels[match.state]:'依次比较金杯、银杯和铜杯';
-      const personal=match?(ready?'我：'+match.me.points+unit+' · '+match.me.plays+' 次 · '+place(match.me.rank):'还没有入队'):
+      const personal=match?(ready?'我：'+match.me.points+unit+' · '+match.me.plays+(match.id==='endurance'?' 胜 · 连胜 '+match.me.streak:' 次')+' · '+place(match.me.rank):'还没有入队'):
        current.winners.length?'冠军：'+current.winners.map(nameOf).join('、'):last?'上周没有冠军':'本周结束后揭晓冠军';
       const summary=el('div',null,'summary');
       summary.append(el('b',title),el('strong',personal));content.append(summary);
@@ -246,13 +247,14 @@
       }
       list.append(content);
       note(match?({
+        endurance:'双方在同站道场用昆塔装备实战。胜同级或更高级连得 10、20、30… 分。低一级少 1 分，最低 1 分。\n本地规则：胜低级从 10 分扣，保持连胜。负或平清零，退赛、断线不计。',
         harvest:'在自家农场收获，实际入库每份得 10 分快乐之心，增产也计分，不设积分上限。',
         craft:'在自己的格子屋打造成品，家具越大，活力丝带越多。每款限做一件。',
         race:'参加正式小车挑战赛，第 1 至 5 名依次得 26、22、18、14、10 条活力丝带。',
         mirror:'打败镜像精灵获得等级 + 5 条丝带。每个光点每周计一次，复战不再发首胜奖。'
       })[match.id]:'每场前三名分获金杯、银杯、铜杯，单场并列会占用相应名次。');
       if(active&&ready){
-        const caption={harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
+        const caption={endurance:'去道场挑战好友',harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
         button(nav,caption[match.id],()=>go(match.id,'sports',true),'accept');
         if(match.id==='mirror')button(nav,'去精灵小屋',()=>go('nursery','sports',true),'quiet');
       }else if(!ready)button(nav,'我要加入',quiz,'accept');

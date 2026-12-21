@@ -27,7 +27,7 @@ function inputValue(value){
  */
 export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
  getPresence,areFriends,isAccountAllowed,onFriendChallenge,now=Date.now,uuid=randomUUID,
- getKuntaCombatSnapshot,onKuntaDuelCompleted,isKuntaBusy=()=>false,isMissionBusy=()=>false}={}){
+ getKuntaCombatSnapshot,onKuntaDuelCompleted,onEndurance,isKuntaBusy=()=>false,isMissionBusy=()=>false}={}){
  if(!db||![one,run,transaction,requireProfile,getPresence,areFriends,isAccountAllowed,onFriendChallenge].every(fn=>typeof fn==='function'))throw new TypeError('Duels require SQLite, profiles and trusted presence, friends, access and completion callbacks');
  if([getPresence,areFriends,isAccountAllowed,onFriendChallenge].some(fn=>fn.constructor.name==='AsyncFunction'))throw new TypeError('Duel callbacks must be synchronous');
  db.exec(`CREATE TABLE IF NOT EXISTS yinwei_duels(
@@ -59,6 +59,7 @@ export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
   if(status==='completed'){
    const fighters=row.data.fighters;
    row.data.winner=fighters[0].hp===fighters[1].hp?null:([...fighters].sort((a,b)=>b.hp-a.hp)[0].account);
+   const settledAt=now();
    if(row.data.missionEligible)for(const account of people(row)){
     const opponent=account===row.challenger?row.recipient:row.challenger;
     const outcome=row.data.winner===null?'draw':row.data.winner===account?'won':'lost';
@@ -67,7 +68,15 @@ export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
     if(Number(inserted.changes)){
      const event=Object.freeze({kind:'friendChallenge',duelId:row.id,opponentAccount:opponent,receiptId,outcome,completed:true,server:row.server,scene:row.scene,completedAt:time,reward:null});
      if(row.data.rulesVersion===2){
-      const result=onKuntaDuelCompleted?.(account,fighters[0].combat.level,fighters[1].combat.level,event);
+      const level=fighters.find(f=>f.account===account).combat.level;
+      const rival=fighters.find(f=>f.account===opponent).combat.level;
+      if(row.data.combatMode==='kunta'&&row.scene===R.scene&&fighters.every(f=>f.acted)){
+       const sports=onEndurance?.(account,{duelId:row.id,outcome,level,rival,
+        acceptedAt:row.data.startsAt-R.countdownMs,completedAt:time,settledAt});
+       if(sports?.then)throw new TypeError('Endurance hook must be synchronous');
+       if(sports)(row.data.sports??={})[account]=sports;
+      }
+      const result=onKuntaDuelCompleted?.(account,level,rival,event);
       if(result?.then)throw new TypeError('Kunta completion hook must be synchronous');
       if(result)(row.data.fortune??={})[account]=result;
      }
@@ -93,6 +102,8 @@ export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
   for(const fighter of data.fighters){
    const fresh=time>=fighter.inputAt&&time-fighter.inputAt<=R.inputHoldMs;
    if(fresh&&fighter.participatedAt===null)fighter.participatedAt=time;
+   // The client sends neutral keep-alive inputs even with no keys down.
+   if(fresh&&(fighter.input.horizontal||fighter.input.jump||fighter.input.attack||fighter.input.skill))fighter.acted=true;
    const horizontal=fresh?fighter.input.horizontal:0;
    if(horizontal)fighter.facing=horizontal;
    const speed=data.rulesVersion===2?fighter.combat.moveSpeed:R.moveSpeed;
@@ -177,6 +188,7 @@ export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
    challenger:{account:row.challenger,name:actor(row.challenger).name},recipient:{account:row.recipient,name:actor(row.recipient).name},
    server:row.server,scene:row.scene,arena:data.arena,createdAt:row.created_at,expiresAt:data.expiresAt,startsAt:data.startsAt,endedAt:data.endedAt,endReason:data.endReason,winner:data.winner,missionEligible:data.missionEligible===true,
    ...(data.rulesVersion===2?{combatMode:'kunta',rulesVersion:2}:{}),
+   ...(data.sports?.[account]?{sports:clone(data.sports[account])}:{}),
    ...(data.fortune?.[account]?{fortune:clone(data.fortune[account])}:{}),
     fighters:(data.fighters||[]).map(f=>({account:f.account,name:f.name,avatar:clone(f.avatar),x:f.x,y:f.y,velocityY:f.vy,onGround:f.onGround,facing:f.facing,hp:f.hp,maxHp:data.rulesVersion===2?f.combat.maxHp:R.maxHp,...(data.rulesVersion===2?{level:f.combat.level,combat:clone(f.combat),equipment:clone(f.combat.equipment),slots:combatSlots(f.combat),attribute:'普通'}:{}),attackReadyAt:f.attackReadyAt,skillReadyAt:{...f.skillReadyAt},lastInputSequence:f.account===account?f.sequence:undefined})),
    events:clone(data.events),simulationAt:data.simAt,pausedAt:data.pausedAt,receipt:one('SELECT receipt_id AS id,outcome,completed_at AS completedAt FROM yinwei_duel_completions WHERE duel_id=? AND account=?',row.id,account)||null,reward:null};

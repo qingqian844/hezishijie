@@ -345,6 +345,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/sports` 另返回 `sports.happy`，含 `season:2`、`itemId:"60012"`、服务器时间、当前项目和本周及上周的分榜、奖杯榜。两季同时按北京时间周四零点切周，队籍共用。第二季不参与第一季 `sports.prizes`，没有客户端报分或兑换接口。
 - 周四、周五的 `harvest` 使用原 `POST /api/farm/action`。已报名者在自家农场收获，按服务器实际入库数量每份计 10 分。以收获时刻判定，赛前播种也可参加。收获、经验、任务、积分和原收据同事务。计分时返回 `sports`，其 `source` 为本次 `receiptId`，`amount/total/plays` 为本次分数、本项目周累计分数与次数。两处收获按钮都带 `plot/cropId/plantedAt`，同一株已记分的请求重试只返回原收据和当前农场，标记 `replayed:true`。不带作物身份的旧客户端仍按地块操作，不能核对旧收据。
 
+- 周六、周日的 `endurance` 由隐卫道场正式好友挑战结算。`GET /api/yinwei/duels` 和原动作响应中的本人战报可带 `sports`，仅在本人胜利并计分时返回，`source` 为对战编号。使用 `combatMode:"kunta"`，接受邀请、判定胜负、最终结算须在同一周末。双方均有实际操作，纯空输入不计。以开局等级计算，胜同级或更高者得 10 × 新连胜数，胜低级者得 max(1, 10 − 等级差)，不改连胜。负或平连胜归零。分榜 `me.streak` 为个人该周连胜，`plays` 为计分胜场。对局、任务、积分、连胜与运气榜同事务。
+
 #### 第一季领奖台与奥运大转盘
 
 - `GET /api/sports` 的 `sports.prizes` 只列本人的本周和上周资格、转盘格和单场领奖状态，附权重（总和 100）。本周、上周以 `week` 起点毫秒值区分，不能只按“上周”字样领。

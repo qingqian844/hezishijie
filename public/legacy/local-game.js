@@ -858,6 +858,11 @@
         closeFrame();stop();
         return topTrip('1',()=>openSports(v));
       }
+      if(v==='endurance'){
+        const [to,path,title]=lessonTrips.friends;
+        closeFrame();stop();
+        return topTrip(to,()=>openYinweiFrame('canvas/yinwei/'+path,title,to));
+      }
       if(v==='harvest'){
         const denied=mapPermission('farm');
         closeFrame();stop();
@@ -2311,9 +2316,9 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-313';
+  const sportsUrl='canvas/sports/index.html?v=video-314';
   function openSports(board=false){
-    stop();return openYinweiFrame(sportsUrl+(board==='wheel'||board==='wheel-last'?'#'+board:board&&scene==='farm'?'#happy':board?'#board':''),'盒子奥运争霸赛',scene);
+    stop();return openYinweiFrame(sportsUrl+(board==='wheel'||board==='wheel-last'?'#'+board:board&&['farm','meditationRoom'].includes(scene)?'#happy':board?'#board':''),'盒子奥运争霸赛',scene);
   }
   function openPlank(entry='book'){
     if(!['book','board','bird','panda'].includes(entry))return;

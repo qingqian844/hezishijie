@@ -295,6 +295,17 @@
     else if(event.type==='attack'){holder.classList.add('duel-attack');later(()=>holder.classList.remove('duel-attack'),250);}
     if(event.hit===true&&Number.isFinite(event.damage)&&event.damage>0){const target=event.targetAccount===actor?'me':event.targetAccount===duel.fighters.find(fighter=>fighter.account!==actor)?.account?'en':null;if(!target)return;const other=$('bt-'+target);other.classList.add('struck');const damage=node('div','dmg-pop','-'+event.damage);$('bt-'+target+'-fx').append(damage);later(()=>{other.classList.remove('struck');damage.remove();},450);}
   }
+  function enduranceText(own,other){
+    const score=duel.sports;
+    if(!score||duel.combatMode!=='kunta'||duel.rulesVersion!==2||duel.winner!==actor||
+       !duel.missionEligible||duel.receipt?.outcome!=='won'||duel.receipt.id!=='yinwei-duel:'+duel.id+':'+actor||
+       score.kind!=='endurance'||score.itemId!=='60012'||score.source!==duel.id||
+       ![own.level,other.level,score.amount,score.total,score.plays].every(n=>Number.isSafeInteger(n)&&n>0)||
+       !Number.isSafeInteger(score.streak)||score.streak<0||score.streak>score.plays||score.amount>score.total)return '';
+    const gap=own.level-other.level;
+    if(score.amount!==(gap>0?Math.max(1,10-gap):10*score.streak))return '';
+    return '快乐之心 +'+score.amount+'　'+(gap>0?'本场不加连胜':'连胜 '+score.streak)+'　累计 '+score.total+' 分';
+  }
   function showResult(){
     if(resultShown)return;resultShown=true;stopLoop();renderBattle();const own=mine(duel),other=duel.fighters.find(fighter=>fighter.account!==actor),result=$('result-mask'),rewards=$('result-rewards');
     for(const id of ['result-title','rs-me-name','rs-en-name','rs-me-hp','rs-en-hp']){const value=$(id);savedUI.push({value,text:value.textContent});}
@@ -306,6 +317,8 @@
     document.querySelector('.result-reward-hd').textContent='战斗获得：';const fortune=duel.fortune;
     rewards.replaceChildren(node('p','yd-result-contract',!fortune?'好友挑战不发放经验、物品或盒币。':
       fortune.points?'隐卫运气榜 · 运气点 +'+fortune.points+'　扭蛋币 +1':fortune.reason==='repeat'?'今日与这位好友已计过运气点':'今日运气点计分场次已满'));
+    const hearts=outcome==='victory'&&enduranceText(own,other);
+    if(hearts)rewards.append(node('strong','yd-hearts',hearts));
     document.querySelector('.episode2-result-note').textContent=duel.receipt?'挑战记录已保存':'本次挑战未计入任务';syncResultArt();result.classList.remove('hidden');
     listen(document,'keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation?.();close();}},true,resultListeners);listen($('result-ok'),'click',event=>{event.preventDefault();event.stopImmediatePropagation?.();if(duel?.status==='completed')returnToOwner();else close();},true,resultListeners);listen($('battle-close'),'click',event=>{event.preventDefault();event.stopImmediatePropagation?.();close();},true,resultListeners);
   }

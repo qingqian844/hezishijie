@@ -234,3 +234,5 @@ html:has(.yd-source-preparation:not(.hidden)),body:has(.yd-source-preparation:no
 .yd-friend-page-label{position:absolute;right:137px;top:-26px;color:#fff5c4;text-shadow:0 1px 2px #3d260e;font:13px/20px Arial,sans-serif}
 .yd-source-preparation .yd-board-ready.yd-preparation-panel>.yd-preparation-back{position:absolute;right:25px;top:428px;margin:0;z-index:4}
 .yd-preparation-panel:not(.yd-board-ready)>.yd-preparation-back{display:block;margin:8px auto}
+
+#result-mask.yd-result .yd-hearts{display:block;color:#a8274c;font:bold 15px/23px "Microsoft YaHei",sans-serif}
