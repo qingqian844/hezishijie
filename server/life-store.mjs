@@ -155,7 +155,7 @@ export function createLifeStore({season,getLiveActor,homeMarket,db,one,run,trans
   const waterPurchases=createFarmWaterStore({db,one,run});
   const bulkSales=createFarmSaleStore({db,one,run,crops:CROPS,rules:RULES});
   const boosts=createFarmBoostStore({db,one,run,isUnlocked:(data,plot)=>plot.id<data.plotBeds.length,...(boostRandomIndex?{randomIndex:boostRandomIndex}:{})});
-  const deliveries=createFarmDeliveryStore({db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,missionHooks});
+  const deliveries=createFarmDeliveryStore({unity:season?.unity,requireFarmRoom,db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,missionHooks});
   const flips=createFarmFlipStore({db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,purchaseBoxCrystalItem,getBoxCrystals,...(flipRandomIndex?{randomIndex:flipRandomIndex}:{})});
 
   // Plot IDs key existing planting/boost histories. Ground positions are a
@@ -281,12 +281,12 @@ export function createLifeStore({season,getLiveActor,homeMarket,db,one,run,trans
   const previousHarvest=db.prepare(`SELECT id,detail FROM farm_receipts
     WHERE action='harvest' AND json_type(detail,'$.sports')='object' AND actor=?
       AND json_extract(detail,'$.sports.plot')=? AND json_extract(detail,'$.sports.plantedAt')=?`);
-  function requireFarmRoom(profile,context){
+  function requireFarmRoom(profile,context,action='收获'){
     const {account,server}=profile;
     const actor=context?.sessionId&&getLiveActor?.(account,{sessionId:context.sessionId});
     if(profile.scene!=='farm'||profile.visitOwner!==account||profile.visitTeamId!=null||
        actor?.scene!=='farm'||actor.server!==server||actor.owner!==account||actor.teamId!=null)
-      fail(409,'SPORTS_FARM_ROOM','请回到自己的农场，等场景同步后再收获。');
+      fail(409,'SPORTS_FARM_ROOM','请回到自己的农场，等场景同步后再'+action+'。');
   }
   function farmAction(account,body,context) {
     const keys={...SUPPLY_ACTIONS,lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};

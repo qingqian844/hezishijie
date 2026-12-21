@@ -94,3 +94,4 @@
 .fd-order[data-route=true] .fd-preview{background:#fffdf4;border-radius:42px;border:2px dashed #dfaa50;padding-top:4px}
 .fd-order[data-route=true] .fd-order-product{color:#543119;font-weight:bold}
 .fd-layer:has(.fd-order-choices) .fd-refresh,.fd-layer:has(.fd-order) .fd-refresh{visibility:hidden}
+.fd-order-status[data-delivered="true"]{color:#296331;font-weight:700}

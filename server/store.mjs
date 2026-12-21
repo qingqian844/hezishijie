@@ -400,9 +400,9 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     credit:(...args)=>boxCrystals.creditSports(...args),readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const {iceCreamStock,partyProduce,grantSignInSeeds,grantSportsTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
-  function farmDeliveryAction(account,body) {
+  function farmDeliveryAction(account,body,context) {
     return transaction(()=>{
-      const sale=recordDelivery(account,body),active=sale.missions?.active;
+      const sale=recordDelivery(account,body,context),active=sale.missions?.active;
       // Only the fresh delivery that actually finished the last step can auto-claim it.
       if(sale.replayed||active?.id!=='1006'||active.status!=='ready')return sale;
       // Reuse the ordinary claim, including its anti-replay and capacity checks.

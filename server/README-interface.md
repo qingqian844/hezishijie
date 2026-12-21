@@ -355,6 +355,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/sports` 返回 `sports.unity`，含 `season:3`、`itemId:"60013"` 和本周、上周赛事与队伍排名。按北京时间周四切周，队籍沿用原报名结果。每次有效结算在 `sports_rings` 按项目与来源单号唯一记账，不改变其他赛季或钱包。
 - 周四和周五的项目为 `friendship`。主人在自己精灵小屋读取 `spirits.practice`，通过 `POST /api/spirits/action` 的 `shareTraining` 提交 `instanceId,startedAt,week,door,enabled,previous`。仅允许分享当前展台上正在培养的精灵，首次分享的 previous 为 null，停止时传当前邀请标识。关闭拜访后旧邀请失效。
 - 已入队的好友到访后，可在获授权的展台读到随机 `challenge`。以 `startFight`、`mode:friendship`、`owner,challenge,instanceId` 开战。主人精灵的内部编号、个体属性与培养记录不外发。沿用单人 `fightTurn` 与 `abandonFight`，每次出招复核会话、站台、房间、好友、授权与赛段。胜利时 `spirits.fight.reward.sports` 返回以 fightId 为来源的 10 个圈圈，和终局一次写入。
+- 周六和周日为 `delivery`。沿用 `POST /api/farm/deliveries` 的 `orderId,batches,requestId`。报名后在赛段内送货需通过本人农场同步检查。成交时 `sale.sports` 的 source 等于 receiptId，amount 等于该单 sale.coins，排除任务奖金。原收据和积分在同一事务落盘。重试、GET 的 delivery.history 都返回成交时的积分，不会按当前时间重算。
 
 #### 第一季领奖台与奥运大转盘
 

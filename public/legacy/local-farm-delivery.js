@@ -234,16 +234,31 @@
       const result=await root.BoxAPI.request('/api/farm/deliveries',{method:'POST',body:{orderId:id,batches:count,requestId},adoptProfile:false});
       if(!live(epoch,who)||version!==readVersion)return true;
       if(!result.sale||String(result.sale.requestId)!==requestId||String(result.sale.orderId)!==id||integer(result.sale.batches)!==count||(result.receiptId!==undefined&&result.receiptId!==result.sale.id))throw Error('没有收到有效的收购回执，请重试');
+      const r=result.sale.sports;
+      if(r!==undefined&&(!r||r.kind!=='delivery'||r.itemId!=='60013'||!result.receiptId||r.source!==result.receiptId||
+        !Number.isSafeInteger(r.week)||!Number.isSafeInteger(result.sale.createdAt)||
+        result.sale.createdAt<r.week+2*86400000||result.sale.createdAt>=r.week+4*86400000||
+        !Number.isSafeInteger(r.amount)||r.amount<1||r.amount!==result.sale.coins||
+        !Number.isSafeInteger(r.total)||r.total<r.amount||!Number.isSafeInteger(r.plays)||r.plays<1||
+        typeof result.replayed!=='boolean'))throw Error('没有收到有效的团结圈圈回执，请重试');
       stale=!accept(result);tickets.delete(key);
       if(!stale){
         sold=result;
-        if(result.missionPending)report('已送货。'+result.missionPending+'。奖励可在任务书补领。',true);
-        else report(result.message||'出售成功，获得 '+number(result.sale.coins)+' 盒币，好感度增加 '+integer(result.sale.favorDelta));
+        const points=!r?'':result.replayed?' · 原单已记团结圈圈 '+r.amount+' 个':' · 团结圈圈 +'+r.amount;
+        if(result.missionPending)report('已送货'+points+'。'+result.missionPending+'。奖励可在任务书补领。',true);
+        else report((result.message||'出售成功，获得 '+number(result.sale.coins)+' 盒币，好感度增加 '+integer(result.sale.favorDelta))+points);
       }
       return true;
     }catch(error){if(live(epoch,who)&&version===readVersion){const message=error.message||'出售暂时没有收到回执，请重试';if(dialog)dialog.querySelector('.fd-order-status').textContent=message;report(message,true);if(['DELIVERY_PRODUCE_REQUIRED','DELIVERY_FAVOR_LIMIT','DELIVERY_MERCHANT_LOCKED'].includes(error.code))stale=true;}return false;
     }finally{
-      if(live(epoch,who)&&version===readVersion){busy=false;const text=dialog?.querySelector('.fd-order-status')?.textContent;renderMap();renderOrder();if(text&&dialog)dialog.querySelector('.fd-order-status').textContent=text;if(stale)await refresh();
+      if(live(epoch,who)&&version===readVersion){busy=false;const text=dialog?.querySelector('.fd-order-status')?.textContent;renderMap();renderOrder();
+        if(dialog&&sold){
+          const note=dialog.querySelector('.fd-order-status'),points=sold.sale.sports;
+          note.dataset.delivered='true';
+          note.textContent=(sold.replayed?'原单已送达':'已送达 '+sold.sale.batches+' 批')+
+            (points?' · 团结圈圈 '+(sold.replayed?'已记 ':'+')+points.amount:'');
+        }else if(text&&dialog)dialog.querySelector('.fd-order-status').textContent=text;
+        if(stale)await refresh();
         if(live(epoch,who)){root.BoxFarm?.refresh?.();schedulePoll();if(sold)showReceipt(sold);}
       }
     }

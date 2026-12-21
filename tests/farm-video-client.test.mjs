@@ -343,3 +343,33 @@ test('收购地图按服务端进度展示解锁和多订单，锁定商户只�
   e.select('mimi');assert.match(e.get('.fd-choices-legend').textContent,/还差 21 批/);
   e.scene('home');assert.equal(e.get('.fd-order-choices'),null);assert.equal(e.timers.size,0);
 });
+
+test('宅急送 · 首次送货和重试均凭本单回执显示团结圈圈，任务待领奖不遮掉计分',async()=>{
+  for(const mode of ['new','replay','pending']){
+    const e=await environment().open();e.select();
+    const req=e.submit(),data=e.sale(req);
+    data.sale.createdAt=2*86400000;
+    data.sale.sports={week:0,kind:'delivery',source:data.sale.id,itemId:'60013',amount:100,total:300,plays:3};
+    req.resolve({...data,receiptId:data.sale.id,replayed:mode==='replay',...(mode==='pending'&&{missionPending:'农产品仓库已满'})});
+    await settle();
+    const message=e.get('.fd-status').textContent;
+    if(mode==='replay'){assert.match(message,/原单已记团结圈圈 100 个/);assert.doesNotMatch(message,/圈圈 \+/);}
+    else assert.match(message,/团结圈圈 \+100/);
+    assert.match(e.get('.fd-order-status').textContent,mode==='replay'?/原单已送达 · 团结圈圈 已记 100/:/已送达 1 批 · 团结圈圈 \+100/);
+    if(mode==='pending')assert.match(message,/任务书补领/);
+    assert.equal(e.profile.coins,1100);
+  }
+});
+
+test('宅急送 · 积分与订单、赛季、货款或累计不符时保留原编号重读',async()=>{
+  for(const change of [{week:1},{itemId:'60011'},{kind:'harvest'},{source:'other'},{amount:101},{total:0},{plays:0}]){
+    const e=await environment().open();e.select();
+    const req=e.submit(),data=e.sale(req);
+    data.sale.createdAt=2*86400000;
+    data.sale.sports={week:0,kind:'delivery',source:data.sale.id,itemId:'60013',amount:100,total:300,plays:3,...change};
+    req.resolve({...data,receiptId:data.sale.id,replayed:false});await settle();
+    assert.equal(e.profile.coins,1000);
+    assert.match(e.get('.fd-order-status').textContent,/团结圈圈回执/);
+    assert.equal(e.submit().options.body.requestId,req.options.body.requestId);
+  }
+});

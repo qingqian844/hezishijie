@@ -22,7 +22,7 @@
     {rooms:['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1'],id:'visitors',title:'访客',files:['local-home-visitors.css?v=video-219']},
     {rooms:['book'],id:'library',title:'图书馆',files:['local-library.css?v=video-237']},
     {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-258']},
-    {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-296','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-131']},
+    {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-296','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-318']},
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-98']},
     {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone','hmos','mosNest',...Array.from({length:12},(_,i)=>'mos'+String(i+1).padStart(2,'0'))],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-243']},
     {rooms:['7','square','volcano','ditch','beach','blackHole','boxSchool','illusionSwamp','gravelDesert','deepSea','lightyear','midao','leitai','jurassicForest','6','pyramid','termitarium'],id:'expeditions',title:'隐卫探险',files:['local-expeditions.css?v=video-239']},
@@ -71,7 +71,7 @@
       ]).then(()=>loadActivity('local-farm.js?v=video-313','BoxFarm','农场','init'));
       const add=(src,key,title)=>Promise.all([loadActivity(src,key,title,'init'),core]).then(()=>initFarm(root[key]));
       jobs.push(add('local-farm-guide.js?v=video-36','BoxFarmGuide','农场攻略'),
-        add('local-farm-delivery.js?v=video-131','BoxFarmDelivery','农场送货'),
+        add('local-farm-delivery.js?v=video-318','BoxFarmDelivery','农场送货'),
         add('local-farm-flip.js?v=video-53','BoxFarmFlip','幸运格子'));
     }
     if(root.document.getElementById('homeNotesAnchor')&&groups.some(g=>g.id==='visitors'&&g.rooms.includes(scene)))

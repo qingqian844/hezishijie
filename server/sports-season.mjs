@@ -14,7 +14,8 @@ const happyEvents=Object.freeze([
   {id:'research',name:'能工巧匠',place:'好友车库',days:'周一至周三',from:4,to:7}
 ].map(Object.freeze));
 const unityEvents=Object.freeze([
-  {id:'friendship',name:'友谊PK赛',place:'好友精灵小屋',days:'周四、周五',from:0,to:2}
+  {id:'friendship',name:'友谊PK赛',place:'好友精灵小屋',days:'周四、周五',from:0,to:2},
+  {id:'delivery',name:'送货小行家',place:'农产宅急送',days:'周六、周日',from:2,to:4}
 ].map(Object.freeze));
 export function sportsClock(time,programme=events){
   const week=Math.floor((time+offset)/SPORTS_WEEK)*SPORTS_WEEK-offset;

@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
-  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section='';
-  let seasonIndex=location.hash==='#unity'?2:location.hash==='#happy'?1:0;
+  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity','#farm'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section='';
+  let seasonIndex=location.hash==='#farm'?null:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
   // Only a verified credit can update the shared backpack/shop wallet.
   const odds=[1,38,10,24,2,16,3,6],sectors=[100,1,5,2,20,3,10,8];
@@ -13,7 +13,7 @@
   }
   const kinds=['craft','race','mirror'],nat=n=>Number.isSafeInteger(n)&&n>=0;
   const validRank=n=>n===null||nat(n)&&n>0;
-  const unityKinds=['friendship'];
+  const unityKinds=['friendship','delivery'];
   const happyKinds=['harvest','endurance','research'];
   function complete(s,events=kinds){
     if(!s||!nat(s.time)||!nat(s.closes)||!(events.includes(s.current)||events===unityKinds&&s.current===null))return false;
@@ -84,6 +84,8 @@
   }
   function draw({$,source:{sports:v,profile:p,receipt,boxCrystals,replayed},body,list,nav,note,button,el,go,send,redisplay,refresh}){
     const img=(src,cls)=>{const item=el('img',null,cls);item.src=src+'.svg';item.alt='';return item;};
+    // The farm has two events. Pick the live season on first load only.
+    if(seasonIndex===null)seasonIndex=v.unity.current==='delivery'?2:1;
     const index=panel==='board'?seasonIndex:0,season=[v.season,v.happy,v.unity][index];
     const currency=['活力丝带','快乐之心','团结圈圈'][index];
     const nameOf=id=>v.teams.find(t=>t.id===id).name;
@@ -251,6 +253,7 @@
       list.append(content);
       note(match?({
         endurance:'双方在同站道场用昆塔装备实战。胜同级或更高级连得 10、20、30… 分。低一级少 1 分，最低 1 分。\n本地规则：胜低级从 10 分扣，保持连胜。负或平清零，退赛、断线不计。',
+        delivery:'在自家农场点送货小车，选商人和批数。每赚 1 盒币得 1 个团结圈圈，不设积分上限。\n只计算宅急送的货款，普通出售、魔法水晶和任务奖励不计分。',
         friendship:'从精灵小屋的拜访簿去好友家，点击标有「友谊PK」的精灵。每胜一场得 10 个团结圈圈。\n想当陪练？开放拜访，培养仓库前六只精灵中的一只，再点「开放陪练」。',
         research:'在唛唛中选好友，参观车库。点好友的苹果车，再点「研发」，选自己的车参加。\n本地规则：只消耗自己的材料，回自己车库收车。周四零点前收取并保持好友关系，每辆得 10 分。',
         harvest:'在自家农场收获，实际入库每份得 10 分快乐之心，增产也计分，不设积分上限。',
@@ -259,7 +262,7 @@
         mirror:'打败镜像精灵获得等级 + 5 条丝带。每个光点每周计一次，复战不再发首胜奖。'
       })[match.id]:'每场前三名分获金杯、银杯、铜杯，单场并列会占用相应名次。');
       if(active&&ready){
-        const caption={friendship:'去小屋拜访好友',research:'打开唛唛选好友',endurance:'去道场挑战好友',harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
+        const caption={delivery:'去农产宅急送',friendship:'去小屋拜访好友',research:'打开唛唛选好友',endurance:'去道场挑战好友',harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
         button(nav,caption[match.id],()=>go(match.id,'sports',true),'accept');
         if(match.id==='research')button(nav,'回车库收车',()=>go('collectResearch','sports',true),'quiet');
         if(match.id==='mirror')button(nav,'去精灵小屋',()=>go('nursery','sports',true),'quiet');

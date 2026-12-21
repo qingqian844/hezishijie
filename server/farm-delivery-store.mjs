@@ -27,7 +27,7 @@ const salesSchema=table=>`CREATE TABLE IF NOT EXISTS ${table}(
 
 // The caller supplies the existing farm readers/writers. There is one SQLite
 // transaction for inventory, wallet, favor, nonce, mission and profile version.
-export function createFarmDeliveryStore({db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,missionHooks}){
+export function createFarmDeliveryStore({unity,requireFarmRoom,db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,missionHooks}){
   db.exec(`CREATE TABLE IF NOT EXISTS farm_delivery_relations(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,merchant_id TEXT NOT NULL,
     favor INTEGER NOT NULL CHECK(favor BETWEEN 0 AND 1000000000),updated_at INTEGER NOT NULL CHECK(updated_at>=0),
@@ -50,8 +50,8 @@ export function createFarmDeliveryStore({db,one,run,transaction,now,requireProfi
     return {totalFavor,merchants};
   }
   // The original receipt, not today's catalogue, is authoritative for older orders.
-  const sales='SELECT s.*, r.crystal_delta FROM farm_delivery_sales s JOIN farm_receipts r ON r.id=s.id';
-  function saleView(row){return {id:row.id,requestId:row.request_id,orderId:row.order_id,merchantId:row.merchant_id,cropId:row.crop_id,batches:row.batches,quantity:row.quantity,unitPrice:row.unit_price,coins:row.coins,crystals:row.crystal_delta,favorDelta:row.favor_delta,favorBefore:row.favor_before,favorAfter:row.favor_after,createdAt:row.created_at};}
+  const sales="SELECT s.*, r.crystal_delta,json_extract(r.detail,'$.sale.sports') AS sports FROM farm_delivery_sales s JOIN farm_receipts r ON r.id=s.id";
+  function saleView(row){return {id:row.id,requestId:row.request_id,orderId:row.order_id,merchantId:row.merchant_id,cropId:row.crop_id,batches:row.batches,quantity:row.quantity,unitPrice:row.unit_price,coins:row.coins,crystals:row.crystal_delta,favorDelta:row.favor_delta,favorBefore:row.favor_before,favorAfter:row.favor_after,createdAt:row.created_at,...(row.sports&&{sports:JSON.parse(row.sports)})};}
   function view(profile,farm){
     const access=accessible(profile),{merchants,totalFavor}=standings(profile.account);
     const open=new Set(merchants.filter(m=>m.unlocked).map(m=>m.id));
@@ -64,7 +64,7 @@ export function createFarmDeliveryStore({db,one,run,transaction,now,requireProfi
     history:db.prepare(sales+' WHERE s.account=? ORDER BY s.created_at DESC,s.rowid DESC LIMIT 40').all(profile.account).map(saleView)};}
   function response(profile,farm,time,extra={}){return {profile,farm:farmView(profile,farm,time),delivery:view(profile,farm),serverTime:time,...extra};}
   function getFarmDeliveries(account){return transaction(()=>{const profile=requireProfile(account),time=now();return response(profile,readFarm(account,time),time);});}
-  function farmDeliveryAction(account,body){
+  function farmDeliveryAction(account,body,context){
     allowed(body);const order=ORDERS.find(item=>item.id===body.orderId);if(!order)fail(404,'DELIVERY_ORDER_NOT_FOUND','收购订单不存在');
     if(!Number.isSafeInteger(body.batches)||body.batches<1||body.batches>RULES.maxBatches)fail(400,'INVALID_DELIVERY_BATCHES','请选择 1 至 99 的整数批数');
     if(typeof body.requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(body.requestId))fail(400,'INVALID_REQUEST_ID','送货请求编号无效');
@@ -84,6 +84,12 @@ export function createFarmDeliveryStore({db,one,run,transaction,now,requireProfi
       if(farm.magicCrystals+crystals>LIFE_RULES.maxCrystals)fail(409,'CRYSTAL_CAPACITY','魔法水晶已达到上限，请先使用一些再送货');
       farm.produce[order.cropId]-=amount;profile.coins+=coins;farm.magicCrystals+=crystals;
       const sale={id,requestId:body.requestId,orderId:order.id,merchantId:order.merchantId,cropId:order.cropId,batches:body.batches,quantity:amount,unitPrice:order.unitPrice,coins,crystals,favorDelta,favorBefore:before,favorAfter:after,createdAt:time};
+      // Only this merchant's purchase counts. The mission may independently
+      // grant more coins after the sale and its receipt have been recorded.
+      if(unity?.slot(account,'delivery',time)!=null){
+        requireFarmRoom(profile,context,'送货');
+        sale.sports=unity.award(account,'delivery',id,time,coins);
+      }
       run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',id,account,account,'delivery',crystals,JSON.stringify({sale}),time);
       run('INSERT INTO farm_delivery_sales VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id,account,body.requestId,order.id,order.merchantId,order.cropId,body.batches,amount,order.unitPrice,coins,favorDelta,before,after,time);
       run('INSERT INTO farm_delivery_relations VALUES(?,?,?,?) ON CONFLICT(account,merchant_id) DO UPDATE SET favor=excluded.favor,updated_at=excluded.updated_at',account,order.merchantId,after,time);
