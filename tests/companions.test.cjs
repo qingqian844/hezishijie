@@ -491,3 +491,38 @@ test('弹珠糖果放进第七、第八格后，教学战斗翻页仍能实际�
   assert.equal(e.api.state.medicines.find(row=>row.id==='20003').count,1);
   assert.deepEqual(e.errors,[]);e.db.close();
 });
+
+test('2015 放生箱第二页存放后定位原件，精灵小屋不把随身格数算入仓库页码',async()=>{
+  const spirits=Array.from({length:30},(_,i)=>({id:'numbMonkey',instanceId:'pet'+i,xp:410+i,evolution:i%2,location:i<5?'bag':'storage'}));
+  const e=await setup({inventory:{spirits,transports:[]}});
+  e.context.BoxScenes={current:'spiritRoom'};
+  for(let i=18;i<30;i++)e.adopt(e.store.spiritAction(e.state.account,{action:'release',instanceId:'pet'+i}).profile);
+  e.api.openSpirits();await settle();e.label('放生箱').click();
+  assert.equal(e.get('.storage-count').textContent,'放生箱中共有12只精灵');
+  assert.equal(e.get('.storage-page').textContent,'1/2');
+  e.label('下一页').click();
+  const slots=()=>[...e.get('.storage-grid').querySelectorAll('.storage-slot')];
+  assert.equal(e.get('.storage-page').textContent,'2/2');assert.equal(slots().length,3);
+  slots()[2].click();assert.equal(e.label('接回精灵').textContent,'存放');
+  assert.equal(e.label('培养精灵'),undefined);
+  assert.equal(e.label('查看精灵资料'),undefined);
+  e.label('接回精灵').click();await settle();await settle();
+  assert.equal(e.get('.storage-count').textContent,'仓库中共有14只精灵');
+  assert.equal(e.get('.storage-page').textContent,'2/2');
+  assert.equal(slots().find(x=>x.getAttribute('aria-pressed')==='true').dataset.instance,'pet29');
+  assert.equal(e.api.state.released.length,11);
+  assert.equal(e.saved.coins,3000);
+  assert.equal(e.saved.inventory.spirits.at(-1).xp,439);
+  e.db.close();
+});
+test('只有放生记录时重新进入优先显示接回，关闭面板后回执不能将面板弹回',async()=>{
+  const e=await setup(),pet=await e.born();
+  e.adopt(e.store.spiritAction(e.state.account,{action:'release',instanceId:pet.instanceId}).profile);
+  e.api.openSpirits();await settle();assert.equal(e.api.mode,'storage');
+  assert.equal(e.label('接回精灵').disabled,false);
+  e.defer();e.label('接回精灵').click();const req=e.requests.at(-1);
+  assert.equal(e.label('接回精灵').disabled,true);
+  e.api.sceneChanged();req.resolve();await settle();
+  assert.equal(e.api.visible,false);assert.equal(e.state.inventory.spirits[0].instanceId,pet.instanceId);
+  e.db.close();
+});

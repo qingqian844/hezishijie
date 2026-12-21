@@ -203,7 +203,10 @@
       }
       if(pickFirst&&ownedSpirits().some(row=>row.location==='bag'&&row.instanceId===spiritState.preferred))selectedSpirit=spiritState.preferred;
       if(kind==='starter'&&spiritState.eggs?.length)openIncubator(false);
-      else if(kind==='starter'&&(ownedSpirits().length||spiritState.canChooseStarter===false))openStorage();
+      else if(kind==='starter'&&(ownedSpirits().length||spiritState.canChooseStarter===false)){
+        if(!ownedSpirits().length&&spiritState.released?.length){spiritTab='release';spiritPage=1;}
+        openStorage();
+      }
       else refresh();
       return result;
     }catch(error){
@@ -340,13 +343,16 @@
     const link=toolControl('个性精灵','crystal-link',()=>root.BoxGame.openCrystalBall());
     link.title='魔法树屋 · 水晶球与魔戒';
   }
+  function warehouseRows(rows){return inNursery()?rows.filter(item=>item.location!=='bag'):rows;}
   function openSpirits(id){
     const rows=ownedSpirits(),index=typeof id==='string'?rows.findIndex(row=>instance(row)===id||row.id===id):-1;
     if(index>=0){
-      const row=rows[index],stored=inNursery()?rows.filter(item=>item.location!=='bag'):rows;
+      const row=rows[index],stored=warehouseRows(rows);
       selectedSpirit=instance(row);spiritTab=stored.includes(row)?'storage':'bag';spiritPage=Math.floor(Math.max(0,stored.indexOf(row))/9)+1;
     }
-    if(!rows.length&&spiritState?.eggs?.length)openIncubator(false);
+    if(!rows.length&&spiritState?.released?.length&&!spiritState.eggs?.length){
+      spiritTab='release';spiritPage=1;openStorage();
+    }else if(!rows.length&&spiritState?.eggs?.length)openIncubator(false);
     else if(!rows.length&&spiritState?.canChooseStarter!==false)openStarter();
     else{
       if(!id&&inNursery()){
@@ -372,7 +378,8 @@
       return;
     }
     panel.classList.remove('spirit-five-bag');
-    const all=ownedSpirits(),rows=spiritTab==='release'?(spiritState?.released||[]):spiritTab==='bag'?all.filter(row=>row.id===followed()):inNursery()?all.filter(row=>row.location!=='bag'):all;
+    const all=ownedSpirits(),released=spiritState?.released||[],returning=spiritTab==='release';
+    const rows=returning?released:spiritTab==='bag'?all.filter(row=>row.id===followed()):warehouseRows(all);
     const pages=Math.max(1,Math.ceil(rows.length/9));spiritPage=Math.max(1,Math.min(spiritPage,pages));
     const page=rows.slice((spiritPage-1)*9,spiritPage*9);
     if(page.length&&!page.some(row=>instance(row)===selectedSpirit))selectedSpirit=instance(page[0]);
@@ -387,14 +394,35 @@
       badge.setAttribute('aria-label','属性：'+element);
       badge.append(elementArt(selected,selected.id==='dropBaby'?'storage-water-icon':'storage-element-icon'));
       panel.append(badge,make('div','storage-name',selected.name),rating(selected),bagPicture(selected,'storage-picture'));
-      const inspect=button('storage-inspect','查看精灵资料',()=>openCard({account:profile.account,instanceId:instance(selected)}));inspect.disabled=busy||spiritTab==='release';panel.append(inspect);
-      const carrying=selected.instanceId?selected.location==='bag':selected.id===followed(),carry=button('storage-carry',spiritTab==='release'?'接回精灵':carrying?'收回精灵':'带走精灵',()=>spiritTab==='release'?act({action:'restore',instanceId:instance(selected)}):selected.instanceId?carrySpirit(selected):mutate('/api/profile',{spirit:selected.id===followed()?null:selected.id}));
       const rules=spiritCatalog?.rules,bagCount=all.filter(item=>item.location==='bag').length;
-      actionContents(carry,spiritTab==='release'?'接回':carrying?'收回':'带走','UI/companions/episode2/spirit-tool-follow-r04.png');carry.disabled=busy||!!selected.instanceId&&(spiritTab==='release'?knownNumber(rules?.maxOwned)===null||all.length>=rules.maxOwned:spiritLocked(selected)||!carrying&&(knownNumber(rules?.bagSlots)===null||bagCount>=rules.bagSlots));carry.setAttribute('aria-description',spiritTab==='release'?'从放生箱接回':carrying?'精灵在随身背包中':'精灵在仓库中');panel.append(carry);
-      const cultivate=button('storage-cultivate','培养精灵',()=>openGrowth(instance(selected)));actionContents(cultivate,'培养','UI/bb_button/spirit.png');cultivate.disabled=busy||spiritTab==='release';panel.append(cultivate,details(selected),make('div','storage-info-note','— 表示暂无资料'));
-      if(spiritTab==='storage'){
-        const release=button('storage-release-action','放生精灵',()=>releaseSpirit(selected));actionContents(release,'放生','UI/companions/episode2/spirit-tool-recall-r04.png');release.disabled=busy||spiritLocked(selected)||!selected.instanceId||!spiritCatalog?.rules||((spiritState?.released||[]).length>=spiritCatalog.rules.maxReleased);panel.append(release);
+      const carrying=selected.instanceId?selected.location==='bag':selected.id===followed();
+      let note='— 表示暂无资料';
+      if(returning){
+        const full=knownNumber(rules?.maxOwned)!==null&&all.length>=rules.maxOwned;
+        const restore=button('storage-carry storage-restore','接回精灵',()=>restoreSpirit(selected));
+        actionContents(restore,'存放','UI/companions/episode2/spirit-tool-recall-r04.png');
+        restore.disabled=busy||full||!selected.instanceId||knownNumber(rules?.maxOwned)===null;
+        note=full?'精灵仓库已满，请先腾出位置':'存放：免费接回精灵仓库';
+        restore.title=note;restore.setAttribute('aria-description',note);panel.append(restore);
+      }else{
+        const inspect=button('storage-inspect','查看精灵资料',()=>openCard({account:profile.account,instanceId:instance(selected)}));
+        inspect.disabled=busy;panel.append(inspect);
+        const carry=button('storage-carry',carrying?'收回精灵':'带走精灵',()=>selected.instanceId?carrySpirit(selected):mutate('/api/profile',{spirit:selected.id===followed()?null:selected.id}));
+        actionContents(carry,carrying?'收回':'带走','UI/companions/episode2/spirit-tool-follow-r04.png');
+        carry.disabled=busy||!!selected.instanceId&&(spiritLocked(selected)||!carrying&&(knownNumber(rules?.bagSlots)===null||bagCount>=rules.bagSlots));
+        carry.setAttribute('aria-description',carrying?'精灵在随身背包中':'精灵在仓库中');panel.append(carry);
+        const cultivate=button('storage-cultivate','培养精灵',()=>openGrowth(instance(selected)));
+        actionContents(cultivate,'培养','UI/bb_button/spirit.png');cultivate.disabled=busy;panel.append(cultivate);
+        if(spiritTab==='storage'){
+          const full=knownNumber(rules?.maxReleased)!==null&&released.length>=rules.maxReleased;
+          const release=button('storage-release-action','放生精灵',()=>releaseSpirit(selected));
+          actionContents(release,'放生','UI/companions/episode2/spirit-tool-recall-r04.png');
+          release.disabled=busy||spiritLocked(selected)||!selected.instanceId||knownNumber(rules?.maxReleased)===null||full;
+          if(full)note='放生箱已满，请先接回一只精灵';
+          panel.append(release);
+        }
       }
+      panel.append(details(selected),make('div','storage-info-note',note));
     }else panel.append(make('div','storage-empty-bag',spiritTab==='release'?'放生箱是空的。':spiritTab==='bag'?'没有精灵正在跟随。':'仓库中暂无精灵。'));
     const grid=make('div','storage-grid');
     page.forEach(row=>{
@@ -447,6 +475,12 @@
     askSpirit('你已成功取回该精灵。',[['知道了',()=>{
       spiritTab='bag';selectedSpirit=row.instanceId;detailTab='information';renderStorage();
     }]]);
+  }
+  async function restoreSpirit(row){
+    const token=revision,id=row.instanceId;
+    if(busy||spiritTab!=='release'||!id)return;
+    const result=await act({action:'restore',instanceId:id});
+    if(result&&kind==='storage'&&revision===token&&spiritTab==='release')locateStored(row);
   }
   async function releaseSpirit(row){
     if(busy||!row?.instanceId||spiritLocked(row))return;
@@ -665,8 +699,10 @@
     selectedEgg='';hatchReceipt=null;
     mount('incubator','精灵孵化箱');renderIncubator();if(load)reloadSpirits();
   }
-  function returnHatched(row){
-    const index=ownedSpirits().findIndex(item=>instance(item)===instance(row));
+  function locateStored(row){
+    // A nursery warehouse omits the five bag slots: do not count them
+    // when locating the pet that just hatched or returned from release.
+    const index=warehouseRows(ownedSpirits()).findIndex(item=>instance(item)===instance(row));
     if(!row||index<0)return;
     selectedSpirit=instance(row);spiritTab='storage';spiritPage=Math.floor(index/9)+1;openStorage();
   }
@@ -676,7 +712,7 @@
     const row=ownedSpirits().find(item=>instance(item)===instance(result.hatched));
     if(!row)return;
     if(!egg.manual){
-      if(!instant)returnHatched(row);else{hatchReceipt=row;renderIncubator();}
+      if(!instant)locateStored(row);else{hatchReceipt=row;renderIncubator();}
       return;
     }
     selectedSpirit=instance(row);
@@ -698,7 +734,7 @@
     panel.dataset.manual=String(!!selected?.manual||!selected&&!hatchReceipt);
     if(hatchReceipt){
       panel.append(picture(hatchReceipt.id,hatchReceipt.name||'孵化完成的精灵','incubator-ready-picture'),make('div','incubator-name',hatchReceipt.name||sourceRow(hatchReceipt.id)?.name),make('p','incubator-complete','孵化完成！'));
-      toolControl('取回','incubator-hatch',()=>returnHatched(hatchReceipt));
+      toolControl('取回','incubator-hatch',()=>locateStored(hatchReceipt));
     }else if(selected){
       const name=sourceRow(selected.id)?.name||STARTERS.find(row=>row.id===selected.id)?.name;
       panel.append(ready?bagPicture({id:selected.id,name},'incubator-ready-picture'):eggImage(selected.id,'incubator-preview'),make('div','incubator-name',ready?name:eggName(selected.id)));

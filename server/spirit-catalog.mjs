@@ -2,7 +2,9 @@
  * art. Original external fight/train/evolution SWFs are unavailable. All
  * numeric growth, prices and combat formulas below are local rebuilt rules,
  * never statistics copied from the tutorial's sample seedBaby. */
-export const SPIRIT_RULES=Object.freeze({version:1,provenance:'local-rebuilt-v1',hatchMs:5000,incubatorSlots:9,bagSlots:5,maxOwned:45,maxReleased:9,eggPrice:150,instantHatchPrice:10,trainMs:10000,trainPrice:10,changeSkillPrice:500,trainXp:20,restPrice:5,evolutionLevel:5,evolutionPrice:100,maxLevel:21,maxDailyTrialRewards:20,fightExpiryMs:900000});
+// The 2015 release box shows twelve occupants across two 3x3 pages.
+// Two full pages, without discarding older pets, is our local capacity.
+export const SPIRIT_RULES=Object.freeze({version:1,provenance:'local-rebuilt-v1',hatchMs:5000,incubatorSlots:9,bagSlots:5,maxOwned:45,maxReleased:18,eggPrice:150,instantHatchPrice:10,trainMs:10000,trainPrice:10,changeSkillPrice:500,trainXp:20,restPrice:5,evolutionLevel:5,evolutionPrice:100,maxLevel:21,maxDailyTrialRewards:20,fightExpiryMs:900000});
 const rows=[
   ['seedBaby','种子娃娃','wood','木',110,70,16,13,12,'叶片飞舞','喜欢阳光'],
   ['numbMonkey','火精灵','fire','火',100,80,19,10,14,'火焰冲击',null],

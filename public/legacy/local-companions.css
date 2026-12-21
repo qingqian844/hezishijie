@@ -596,3 +596,6 @@
 .fight-medicines button.fight-medicine-arrow:hover:enabled{color:#155183}
 .fight-medicines button.fight-medicine-arrow:disabled{cursor:default;opacity:.42}
 .fight-medicines button.fight-medicine-arrow:focus-visible{outline:3px solid #155183}
+
+.companion-panel .storage-release-action:disabled,.companion-panel .storage-restore:disabled{filter:grayscale(1);opacity:.65}
+.companion-panel .storage-release[aria-selected=true]{color:#0884c8}

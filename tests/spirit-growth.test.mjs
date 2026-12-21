@@ -301,3 +301,21 @@ test('a short wallet cannot change a skill, and an active legacy fight without p
   assert.equal(turn.events[0].amount,Math.floor(row.stats.attack*1.65-f.enemy.stats.defense*.45));
   assert.equal(turn.spirits.fight.player.mp,row.mp-12);e.db.close();
 });
+
+test('两页放生箱按个体免费接回，满员不丢最早的精灵',()=>{
+  const spirits=Array.from({length:19},(_,i)=>({id:'numbMonkey',instanceId:'f'+i,location:'storage',xp:400+i,evolution:i%2}));
+  const e=setup({inventory:{spirits}});
+  for(const row of spirits.slice(0,18))e.action({action:'release',instanceId:row.instanceId});
+  const before=e.state.spirits.released;
+  assert.equal(before.length,18);
+  rejected(()=>e.action({action:'release',instanceId:'f18'}),'RELEASE_BOX_FULL');
+  assert.deepEqual(e.state.spirits.released,before);
+  assert.equal(e.profile.inventory.spirits[0].instanceId,'f18');
+  e.action({action:'restore',instanceId:'f11'});
+  rejected(()=>e.action({action:'restore',instanceId:'f11'}),'SPIRIT_NOT_RELEASED');
+  const restored=e.profile.inventory.spirits[1];
+  assert.deepEqual([restored.instanceId,restored.xp,restored.name,restored.location,restored.releasedAt],['f11',411,'酷酷猴','storage',undefined]);
+  e.action({action:'release',instanceId:'f18'});
+  assert.deepEqual(e.state.spirits.released.map(x=>x.instanceId),spirits.filter((_,i)=>i!==11).map(x=>x.instanceId));
+  assert.equal(e.profile.coins,3000);e.db.close();
+});
