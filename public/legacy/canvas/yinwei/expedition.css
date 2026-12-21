@@ -204,3 +204,6 @@
 .ex-mask-note{margin:0 auto;font-size:13px;color:#7a4b2f}
 .ex-mask-receipt{font-size:15px;color:#863f0e;background:#fff2b9;padding:6px 12px;margin:-8px auto 12px;border-radius:15px}
 .ex-mask-receipt .kunta-item-icon,.ex-mask-receipt img{display:block;width:51px;height:51px;flex-shrink:0;object-fit:contain}
+
+.ex-bounty-done{display:block;color:#9d310a;background:#fff0a7;border:2px solid #eeae3a;border-radius:13px;margin:9px auto;padding:5px}
+.ex-bounty-done + nav button{padding-inline:12px}

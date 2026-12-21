@@ -1,6 +1,7 @@
 import {ApiError} from './auth.mjs';
 import {freezeCard,multiplier,settleCard} from './kunta-supplies.mjs';
 import {expeditionRules,expeditionTarget} from './expedition-catalog.mjs';
+import {bountyTarget,completeBounty,currentBounty} from './bounty-store.mjs';
 import {awardMask} from './kunta-masks.mjs';
 import {findMaterial} from './kunta-relics.mjs';
 import {spendEnergy} from './kunta-dojo.mjs';
@@ -39,7 +40,7 @@ function scoped(b,p){
 // record. Do not mint tower proof, campaign progress or tradable inventory.
 // All writes share the owning Kunta transaction, event and request ledgers.
 export function createExpeditions({markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
- function finish(account,state,status,time){
+ function finish(account,state,status,time,present=false){
   const b=state.expedition;
   if(b.status!=='active')throw new Error('Expedition already closed');
   b.status=status;b.endedAt=time;
@@ -61,6 +62,7 @@ export function createExpeditions({markFortune,event,grant,items,addXp,levelNoti
    awardMask(t.maskPool,items(account),state.explored[t.key],record,id=>grant(account,state,id,record.id));
   }
   if(t.depth>0&&b.attacks>0&&(won||status==='lost'))record.fortune=markFortune(account,'dungeon',b.id,status,time);
+  if(present&&won&&b.bounty)completeBounty(state,b,record,time);
   settleCard(state,b,record);
   b.receipt=record;
   if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');
@@ -75,7 +77,7 @@ export function createExpeditions({markFortune,event,grant,items,addXp,levelNoti
   if(!scoped(b,profile))return finish(profile.account,state,'scope-left',time);
   return null;
  }
- function act(p,state,body,derive){
+ function act(p,state,body,derive,present){
   const account=p.account,time=now();
   if(body.action==='startExpedition'){
    const target=expeditionTarget(body.areaId,body.depth),rules=expeditionRules(body.gate);
@@ -94,6 +96,10 @@ export function createExpeditions({markFortune,event,grant,items,addXp,levelNoti
     target,rules,combat,ownedLoadout:privateLoadout,turn:0,playerHp:combat.maxHp,playerMaxHp:combat.maxHp,
     enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,attacks:0,defends:0,focusUsed:false,lastMove:null,
     startedAt:time,nextTurnAt:time,expiresAt:time+rules.expiryMs,endedAt:null,receipt:null,log:[]};
+   if(present&&bountyTarget(state,target,time)){
+    const {day,id}=currentBounty(state,time);
+    state.expedition.bounty={day,id};
+   }
    freezeCard(state,state.expedition);
    state.revision++;write(account,state);
    return {growth:null,message:'开始挑战'+target.name};
@@ -109,7 +115,7 @@ export function createExpeditions({markFortune,event,grant,items,addXp,levelNoti
   if(body.move==='defend'&&b.lastMove==='defend')fail('DEFEND','不能连续格挡。');
   const {line,outcome}=advanceTowerCombat(b,body.move,time);
   b.lastMove=body.move;
-  if(outcome)return {growth:finish(account,state,outcome,time),message:line};
+  if(outcome)return {growth:finish(account,state,outcome,time,present),message:line};
   state.revision++;write(account,state);return {growth:null,message:line};
  }
  return {expire,act};

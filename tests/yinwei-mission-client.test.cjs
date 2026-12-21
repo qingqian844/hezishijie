@@ -16,7 +16,7 @@ function fixture(){
  const window={BoxAPI,crypto:{randomUUID},addEventListener:(n,fn)=>(events[n]??=[]).push(fn)};vm.runInNewContext(source,{window,document,console,Uint8Array,Array,JSON,Date,setTimeout,clearTimeout});const api=window.BoxYinweiMissions;api.init({container:app,navigate:s=>nav.push(s),edit:()=>edits.push(true),renderAvatar(){}});
  const flat=(root=app)=>[root,...root.children.flatMap(n=>flat(n))];
  const shown=e=>!!e&&!e.hidden&&(!e.parentElement||shown(e.parentElement));
- const x={shown,api,app,calls,nav,saves,edits,events,get server(){return server;},set server(value){server=value;},reply:fn=>reply=fn,flat,button:text=>flat().find(e=>e.tagName==='button'&&e.textContent===text),click(text){const b=x.button(text);assert.ok(b,'missing button '+text);assert.equal(b.disabled,false,'button disabled '+text);assert.equal(shown(b),true,'button hidden '+text);return b.onclick();},account(a){profile={account:a,coins:3000};for(const fn of events['box:profile']||[])fn();},emit(n,e){for(const fn of events[n]||[])fn(e);},setMission(id){server.activeId=id;server.level=[1,2,3,4,6,8,9,10][id-1];server.missions.forEach(m=>m.status=m.id<id?'completed':m.id===id?'active':'locked');server.completed=server.missions.filter(m=>m.id<id).map(m=>({id:m.id}));server.progress={guard:false,wins:0,appearance:false};server.revision++;},activeBody(){return calls.at(-1).options.body;}};return x;
+ const x={shown,api,app,calls,nav,saves,edits,events,window,get server(){return server;},set server(value){server=value;},reply:fn=>reply=fn,flat,button:text=>flat().find(e=>e.tagName==='button'&&e.textContent===text),click(text){const b=x.button(text);assert.ok(b,'missing button '+text);assert.equal(b.disabled,false,'button disabled '+text);assert.equal(shown(b),true,'button hidden '+text);return b.onclick();},account(a){profile={account:a,coins:3000};for(const fn of events['box:profile']||[])fn();},emit(n,e){for(const fn of events[n]||[])fn(e);},setMission(id){server.activeId=id;server.level=[1,2,3,4,6,8,9,10][id-1];server.missions.forEach(m=>m.status=m.id<id?'completed':m.id===id?'active':'locked');server.completed=server.missions.filter(m=>m.id<id).map(m=>({id:m.id}));server.progress={guard:false,wins:0,appearance:false};server.revision++;},activeBody(){return calls.at(-1).options.body;}};return x;
 }
 test('opening reads all eight chapters and inspecting a lock never performs a task or reward',async()=>{const x=fixture();await x.api.open();assert.equal(x.calls.length,1);assert.equal(x.calls[0].path,'/api/yinwei/missions');assert.equal(x.flat().filter(e=>e.className.split(' ').includes('ym-chapter')).length,8);x.click('秘密基地');assert.ok(x.flat().some(e=>String(e.textContent).includes('完成前面的使命后开放')));assert.equal(x.calls.length,1);assert.equal(x.api.state.ready,false);});
 test('guard and true parent navigation are separate usable actions',async()=>{const x=fixture();await x.api.open();x.click('展开练习与说明');await x.click('和守卫交谈');assert.deepEqual(x.activeBody(),{action:'guard',missionId:1});x.click('收起练习');x.click('前往密道');assert.deepEqual(x.nav,['midao']);assert.equal(x.api.visible,false);assert.equal(x.calls.length,2);});
@@ -200,4 +200,18 @@ test('invalid directory cannot replace an active account; failed loads can retry
  const x=fixture();await x.api.open();x.reply(()=>({account:'7100002'}));await x.click('相关故事');
  assert.ok(!x.button('失踪的糖果'));x.reply(()=>trailData());await x.click('重新读取');assert.ok(x.button('失踪的糖果'));
  await x.click('回到第一章');assert.ok(x.button('勇闯使命之塔'));
+});
+
+test('怪物悬赏令保留两条完成路线；使命副本跳转带上对应的关卡深度',async()=>{
+ const x=fixture(),data=await trailData(),messages=[];
+ x.window.parent={postMessage:m=>messages.push(copy(m))};x.window.location={origin:'http://local'};
+ data.chapters.forEach(c=>c.lessons.forEach(l=>{l.status='active';}));
+ await x.api.open();x.reply(()=>data);await x.click('下一页');
+ x.click('怪物悬赏令');x.click('前往悬赏令');x.click('前往使命之塔 2 层');
+ assert.equal(messages[0].rule,'bounty');assert.equal(messages[0].target.account,data.account);
+ assert.equal(messages[1].target,1005);
+ for(let i=2;i<7;i++)x.click('下一页');
+ const l=data.chapters[5].lessons.find(l=>l.depth>0);
+ x.click(l.name);x.click('前往'+l.place);
+ assert.equal(messages.at(-1).target,l.target);assert.equal(messages.at(-1).depth,l.depth);
 });

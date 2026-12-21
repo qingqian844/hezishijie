@@ -1,0 +1,19 @@
+body{--ink:#562612;--line:#893515;--shadow:#51200c;--label:#ffe4a5;--head:#ffefaf}
+main{width:855px;height:544px;padding:12px 25px;border-color:#5f2711;border-radius:21px;background:linear-gradient(0deg,#703015 3%,#994b1e 18%,#7b3418 20%,#612814 87%,#9d4a22);box-shadow:0 0 0 3px #ffc060,0 5px 0 4px #59240f,0 12px 23px #180e0b66,inset 0 0 0 3px #d59038;grid-template-rows:58px 1fr 54px 55px 27px}
+h1{font-family:KaiTi,STKaiti,serif;font-size:36px;letter-spacing:6px;text-shadow:0 3px #330e06}
+#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px;padding:6px 3px 7px}
+.notice{position:relative;display:flex;flex-direction:column;align-items:center;padding:15px 6px 12px;border-radius:7px;background:linear-gradient(115deg,#ffdb94,#fff6ca 41%,#ffd980 93%);box-shadow:0 5px 0 1px #391905aa,inset 0 0 0 3px #ffedb3,inset 0 0 0 5px #be7632;text-align:center}
+.notice:before,.notice:after{content:"";position:absolute;top:12px;left:12px;width:9px;height:9px;border-radius:50%;box-shadow:0 2px 2px #68321c;background:radial-gradient(circle at 30% 20%,#fff6bb,#e99026 55%,#713315)}
+.notice:after{left:auto;right:12px}
+.notice small{font:bold 16px/28px "Microsoft YaHei",sans-serif;color:#8b4212}
+.notice img{width:140px;height:130px;object-fit:contain;margin:4px auto 0;filter:drop-shadow(0 4px 2px #6e391a55)}
+.notice h2{margin:0;font-size:24px;line-height:32px}
+.notice p{margin:0 0 10px;font-size:14px}
+.notice button{margin-top:auto;min-width:136px}
+.taken{background:linear-gradient(110deg,#ffdf91,#fff6bd 56%,#ffc161);box-shadow:0 0 0 3px #ffd75a,inset 0 0 0 4px #fff4b6,inset 0 0 0 6px #c15713}
+.idle{filter:saturate(.55) brightness(.89)}
+.seal{position:absolute;right:10px;top:132px;transform:rotate(-15deg);font:900 18px/24px KaiTi,serif;padding:2px 7px;border:4px double #ba2012;border-radius:5px;background:#fff2bcdf;color:#ad1f0a}
+#hint,#hint.error,#rules{max-width:775px;color:#ffebaf}
+#hint{font-size:17px}#hint.error{background:#790f0c;border-radius:8px;padding:6px 14px}
+#list>.check{min-width:426px}
+button:focus-visible{outline-color:#4db5ff}

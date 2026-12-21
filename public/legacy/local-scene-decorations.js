@@ -394,6 +394,10 @@
     root.appendChild(rail);
     root.id = 'dojoScene';
     container.classList.add('dojo-active');
+    const board = button('怪物悬赏令', 'dojo-bounty', root, () => {
+      hide();window.BoxGame?.openBounty?.();
+    });
+    board.textContent = '悬赏令';
     const drum = button('太极鼓 · 隐卫训练', 'dojo-drum', root, training);
     const banner = button('我的昆塔', 'dojo-sign', root, card);
     const wallet = button('隐卫精力与密令', 'dojo-supply', root, training);

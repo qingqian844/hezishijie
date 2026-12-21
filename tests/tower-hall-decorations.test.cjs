@@ -197,3 +197,12 @@ test('昆塔秘籍 · 隐卫道场问号牌可翻阅攻略，有师父时保留�
  assert.match(calls[1][0],/sparring\.html\?target=1234568/);assert.deepEqual(calls[2],calls[0]);
  e.load('towerHall');pass.click();assert.equal(calls.length,3);
 });
+
+test('隐卫道场墙面悬赏令点击打开，离开后旧按钮不生效',async()=>{
+ const e=setup(),calls=[],self={account:'1234567',name:'本人',server:1};
+ e.root.BoxAPI={getProfile:()=>self,request:async()=>({serverTime:700,kunta:null,dojoVisitors:{}})};
+ e.root.BoxGame={openBounty:()=>calls.push('open')};
+ e.load('meditationRoom');await new Promise(resolve=>setImmediate(resolve));
+ const board=e.container.querySelector('.dojo-bounty');assert.equal(board.getAttribute('aria-label'),'怪物悬赏令');
+ board.click();assert.deepEqual(calls,['open']);e.load('towerHall');board.click();assert.equal(calls.length,1);
+});

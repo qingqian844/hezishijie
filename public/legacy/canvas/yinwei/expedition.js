@@ -232,7 +232,8 @@
   }else bg.src=fallback;
   bg.alt=title;
   const heading=el('header','ex-map-name');
-  heading.append(el('small','',data.habitats[row.scene]+' · 探险'),el('h1','',title));
+  const wanted=k.bounty&&!k.bounty.done&&k.bounty.id===row.id&&k.bounty.day===Math.floor((time()+28800000)/86400000);
+  heading.append(el('small','',data.habitats[row.scene]+(wanted?' · 悬赏目标':' · 探险')),el('h1','',title));
   const track=el('nav','ex-track');
   track.setAttribute('aria-label','选择关卡');
   function jump(i){
@@ -388,6 +389,11 @@
    if(won&&route()?.id===b.target.id&&b.target.depth&&b.target.depth<route().stages.length)selected=b.target.depth;
    change('route');
   },'ex-mini',!route()),button('返回场景',close,'ex-mini'));
+  if(r.bounty){
+   panel.append(el('b','ex-bounty-done','悬赏已完成，回道场交令领奖！'));
+   controls.append(button('回去交令',()=>host.postMessage({type:'box-world:journey-go',rule:'bounty',
+    destination:'desk',target:{account:owner,scene,server}},root.location.origin),'ex-mini',busy||!!retry));
+  }
   panel.append(controls);
  }
  function combat(){

@@ -12,6 +12,7 @@ import {createSparring,SPARRING_FIELDS,validateSparring} from './kunta-sparring.
 import {createSaga,SAGA_FIELDS,validateSaga} from './kunta-saga.mjs';
 import {createHunt,HUNT_FIELDS,validateHunt} from './kunta-hunt.mjs';
 import {expeditionTarget} from './expedition-catalog.mjs';
+import {createBounties,currentBounty} from './bounty-store.mjs';
 import {createFortune} from './fortune-store.mjs';
 import {createTrailGifts} from './trail-gift-store.mjs';
 import {createExpeditions,EXPEDITION_FIELDS,validateExpedition} from './kunta-expeditions.mjs';
@@ -189,6 +190,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  const hunt=createHunt({event,grant,items,uuid,write,now,getLiveActor});
  const trailGifts=createTrailGifts({now,transaction,actor,read,write,items,grant,one,all,run,getLiveActor,event,idle,isDeploymentDraining});
  const {getFortune,fortuneAction,record:markFortune}=createFortune({db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining});
+ const bounties=createBounties({actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining});
  const expeditions=createExpeditions({markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
  const journey=createJourney({db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
  function getJourney(account){return transaction(()=>journey.view(actor(account),read(account)));}
@@ -232,6 +234,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     ...(towerGrowth?.cardUsed?{cardUsed:clone(towerGrowth.cardUsed)}:{}),
     ...(towerGrowth?.prize?{prize:towerGrowth.prize,bandsAdded:towerGrowth.bandsAdded??0,ordersAdded:towerGrowth.ordersAdded??0,
       promotion:clone(towerGrowth.promotion??null)}:{}),rulesVersion:tower.rulesVersion}:null}:null;
+   const bounty=currentBounty(state,now());if(bounty)dto.bounty=bounty;
    if(state.expedition)dto.expedition=clone(state.expedition);
    if(state.hunt){
     dto.hunt=clone(state.hunt);
@@ -458,12 +461,13 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     }else if(Object.hasOwn(EXPEDITION_FIELDS,body.action)){
      const target=body.action==='startExpedition'?expeditionTarget(body.areaId,body.depth):
       body.action==='expeditionTurn'&&state.expedition?.status==='active'?state.expedition.target:null;
+     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
+     const present=!!live&&profile.scene===live.scene&&profile.server===live.server&&!live.owner&&!live.teamId;
      if(target?.maskPool){
-      const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
-      if(!live||profile.scene!==live.scene||profile.server!==live.server)
+      if(!present)
        fail(409,'EXPEDITION_PRESENCE','请回到挑战所在的房间并连接后重试。');
      }
-     result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account)));
+     result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account)),present);
     }else if(body.action==='spar'){
      result=sparring.settle(profile,state,body);
      if(body.mode==='challenge'){
@@ -609,5 +613,5 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   saga.duel(account,self,other);
   return markFortune(account,'duel',event.duelId,event.outcome,event.completedAt,event.opponentAccount);
  }
- return {getFortune,fortuneAction,...trailGifts,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {getFortune,fortuneAction,...bounties,...trailGifts,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

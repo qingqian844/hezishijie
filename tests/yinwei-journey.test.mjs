@@ -161,3 +161,19 @@ test('fully completed pre-ledger lessons unlock chapter two, without minting pre
  set();assert.equal(read().chapters[0].open,true);assert.deepEqual(me(),k);assert.deepEqual(p.profile(),profile);
  old.completed[7].id=7;set();assert.equal(read().chapters[0].open,false);
 });
+
+test('第二章怪物悬赏令：完成并交令可替代齿轮怪，不提前发章节经验',t=>{
+ const {a,p,store,act,enroll,intro,lesson,train,claim,tick}=setup(t);
+ enroll();intro();train();claim(9);
+ const desk=()=>store.getBounty(a,p.context).bounty;
+ const row=desk().rows[0],take=action=>store.bountyAction(a,{action,id:row.id,requestId:randomUUID(),ticket:desk().ticket},p.context);
+ take('accept');assert.equal(lesson(10).status,'active');p.visit(row.scene);
+ let b=act('startExpedition',{areaId:row.id,depth:1,gate:1}).kunta.expedition;
+ while(b.status==='active'){
+  tick(501);b=act('expeditionTurn',{expeditionId:b.id,turn:b.turn,move:'attack'}).kunta.expedition;
+ }
+ assert.equal(lesson(10).status,'active');
+ p.visit('meditationRoom');take('collect');
+ assert.equal(lesson(10).status,'ready');assert.equal(claim(10).lessonReceipt.lesson,10);
+ assert.equal(lesson(11).status,'active');
+});

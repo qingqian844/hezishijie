@@ -77,7 +77,7 @@ function objective(id){
   if(tower[id]){
     const v=TOWER_TARGET_BY_ID.get(tower[id]);
     return {rule:'tower',target:v.targetId,destination:v.scene,place:'使命之塔 '+v.floor+' 层',
-      goal:'战胜 '+v.name+' Lv'+v.level+' 一次。必须在本层实际完成战斗，普通练习不算。'};
+      goal:id===10?'在隐卫道场完成一次悬赏并交令，或在使命之塔战胜'+v.name+'。':'战胜 '+v.name+' Lv'+v.level+' 一次。必须在本层实际完成战斗，普通练习不算。'};
   }
   if(special[id]){
     const [rule,goal,destination,place]=special[id];

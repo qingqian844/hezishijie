@@ -735,6 +735,21 @@
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='bounty'){
+      if(!journeyActor(target,true))return;
+      const from=$('#game2 iframe')?.getAttribute('src');
+      if(v==='desk'&&(from===fortuneUrl||from==='canvas/yinwei/index.html?view=missions'||/^canvas\/yinwei\/expedition\.html\?area=\d{1,4}(?:&depth=[1-6])?$/.test(from))){
+        closeFrame();stop();return topTrip('meditationRoom',openBounty);
+      }
+      if(scene!=='meditationRoom'||from!==bountyUrl)return;
+      if(v==='fortune'){closeFrame();return openFortune();}
+      if(v==='guard'){closeFrame();return topTrip('midao',()=>document.getElementById('ironGuard')?.click());}
+      if(!/^(?:[1-5]|7|11|12)$/.test(v))return;
+      const to=['1','5'].includes(v)?'boxSchool':['2','3','11'].includes(v)?'illusionSwamp':'gravelDesert';
+      if(!window.BoxScenes?.scenes[to]?.ops?.some(o=>o.expedition===Number(v)))return;
+      closeFrame();stop();
+      return topTrip(to,()=>openYinweiFrame('canvas/yinwei/expedition.html?area='+v+'&depth=1','隐卫探险',to));
+    }
     if(rule==='fortune'){
       if(!journeyActor(target,true)||$('#game2 iframe')?.getAttribute('src')!==fortuneUrl)return;
       if(!['duels','sparring','trail','guard'].includes(v))return;
@@ -2004,7 +2019,12 @@
     stop();return openYinweiFrame('canvas/whisper/index.html?v=video-178','密语行动训练营',scene);
   }
   const trailStops=['boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest','blackHole'];
-  const fortuneUrl='canvas/fortune/index.html?v=video-263';
+  const bountyUrl='canvas/bounty/index.html?v=video-264';
+  function openBounty(){
+    if(scene!=='meditationRoom')return;
+    stop();return openYinweiFrame(bountyUrl,'怪物悬赏令',scene);
+  }
+  const fortuneUrl='canvas/fortune/index.html?v=video-264';
   function openFortune(){
     stop();return openYinweiFrame(fortuneUrl,'隐卫运气榜',scene);
   }
@@ -2273,5 +2293,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openSprint,openReporters,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openBounty,openSprint,openReporters,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

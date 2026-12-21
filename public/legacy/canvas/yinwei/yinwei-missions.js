@@ -242,7 +242,7 @@
   if(!window.parent||window.parent===window){trailInfo='请从游戏里的使命册前往。';render();return false;}
   var d=l.destination,msg=['meditationRoom','pack','sparring','duels'].includes(d)?
     {type:'box-world:yinwei-mission-nav',scene:'meditationRoom',view:d==='meditationRoom'?'training':d}:
-    {type:'box-world:journey-go',destination:d,target:l.target,rule:l.rule};
+    {type:'box-world:journey-go',destination:d,target:l.target,rule:l.rule,...(l.depth?{depth:l.depth}:{})};
   window.parent.postMessage(msg,window.location.origin);return true;
  }
  function trailStatus(l){
@@ -292,6 +292,10 @@
     if(next)actions.appendChild(button('查看未完成的任务',()=>{focusId=next.id;trailInfo='';render();},busy));
     else if(story||trailPage<15)actions.appendChild(button(story?'回到主线':'查看下一章',()=>flip(story?trailPage:trailPage+1,false),busy));
    }else{
+    if(l.status!=='ready'&&l.id===10)actions.appendChild(button('前往悬赏令',()=>{
+     window.parent.postMessage({type:'box-world:journey-go',destination:'desk',rule:'bounty',
+      target:{account:trail.account,server:trail.server,scene:trail.scene}},window.location.origin);
+    },busy));
     if(l.status!=='ready')actions.appendChild(button('前往'+l.place,()=>leaveFor(l),busy));
     actions.appendChild(button('完成本节',()=>claimTrail(l),busy||l.status!=='ready','ym-complete'));
    }

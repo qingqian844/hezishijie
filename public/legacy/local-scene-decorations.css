@@ -187,3 +187,8 @@
 #dojoScene .dojo-lessons{left:709px;top:239px;z-index:3;width:88px;height:28px;border:2px solid #6a320d;border-radius:8px;color:#642806;background:linear-gradient(#fffac2,#fbc657);box-shadow:0 2px 0 #784820;text-shadow:0 1px #fff5c2;letter-spacing:3px}
 #dojoScene .dojo-lessons:not(.has-master)::before{content:"";position:absolute;left:0;bottom:100%;width:100%;height:107px;border-radius:8px}
 #dojoScene .dojo-lessons:is(:hover,:focus-visible){box-shadow:0 0 10px #fff587;background:#fff59a}
+
+/* 道场鼓上方的空墙，避开训练席、师父和出入口。 */
+#dojoScene .dojo-bounty{left:151px;top:151px;z-index:3;width:87px;height:151px;border:5px solid #693213;border-radius:7px 7px 15px 15px;background:linear-gradient(115deg,#ffe29a,#fff5ba 44%,#ffc96a 91%);box-shadow:0 4px 2px #39130077,0 0 0 3px #f5b531,inset 0 0 0 3px #ffeba1,inset 0 0 0 5px #c75e1c;writing-mode:vertical-rl;text-orientation:upright;color:#95200b;letter-spacing:4px;text-shadow:0 2px white;font:bold 29px/76px KaiTi,'Microsoft YaHei',serif;text-align:center}
+#dojoScene .dojo-bounty:before{content:"";position:absolute;left:7px;top:-16px;width:59px;height:14px;background:radial-gradient(circle,#ffda58 13%,#cc7318 32%,#703319 45%,transparent 50%) 0 0/31px 14px}
+#dojoScene .dojo-bounty:hover,#dojoScene .dojo-bounty:focus-visible{filter:brightness(1.18) drop-shadow(0 0 7px #ffd63e);transform:rotate(-3deg)}

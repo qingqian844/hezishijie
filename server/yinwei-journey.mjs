@@ -52,7 +52,8 @@ export function createJourney({db,one,all,run,now,getLiveActor,items,addXp,event
       tonic:won('dojo',"json_extract(payload,'$.kind')='useTonic' AND json_extract(payload,'$.itemId')='60040005'")>0,
       food:points.jiaozi>=1,foodPair:points.jiaozi>=2,ball:points.pinball>=1,marbles:points.pinball>=2
     };
-    return lesson=>lesson.rule==='explore'?Object.hasOwn(state.explored||{},lesson.key):
+    const bounty=!!one("SELECT 1 FROM kunta_events WHERE account=? AND source_kind='bounty-paid' LIMIT 1",a);
+    return lesson=>lesson.id===10&&bounty?true:lesson.rule==='explore'?Object.hasOwn(state.explored||{},lesson.key):
       lesson.rule==='tower'?towers.has(lesson.target):achieved[lesson.rule]===true;
   }
   function view(p,state){

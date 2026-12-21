@@ -1289,8 +1289,8 @@ test('顶栏 · 每日探险只带到当前会话的六站礼包手册，不自�
 test('顶栏 · 隐卫运气榜确认本人场景后再开；不能借其他窗口发起切磋或副本跳转',async()=>{
  const {e,open,click,confirm}=toolbarGame('coffee2');
  open('tbTower');click('隐卫运气榜');
- await confirm('coffee2','fortune/index.html?v=video-263');assert.equal(e.requests.length,1);
- for(const from of ['canvas/fortune/index.html?v=video-263','canvas/tetris/index.html']){
+ await confirm('coffee2','fortune/index.html?v=video-264');assert.equal(e.requests.length,1);
+ for(const from of ['canvas/fortune/index.html?v=video-264','canvas/tetris/index.html']){
    const {e,scope,send,frame}=sagaRoute(from,'1','fortune');
    send('duels',{server:2});send('midao');assert.equal(scope.frame(),frame);
    send('trail');
@@ -1298,5 +1298,26 @@ test('顶栏 · 隐卫运气榜确认本人场景后再开；不能借其他窗�
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
    assert.equal(scope.frame()?.src,'canvas/trail-gift/index.html?v=video-261');
+ }
+});
+
+test('悬赏牌和副本双向指路：验证房间、来源、入口和本人，进副本不自动开战',async()=>{
+ const desk='canvas/bounty/index.html?v=video-264',room='meditationRoom';
+ const {frame,send,e,scope}=sagaRoute(desk,room,'bounty');
+ e.ctx.BoxScenes.scenes.boxSchool={ops:[{expedition:1}]};
+ send('1',{server:2});send('5');send('9');send('1',{account:'wrong'});assert.equal(scope.frame(),frame);
+ send('1');assert.equal(e.ctx.BoxScenes.current,'boxSchool');assert.equal(scope.frame(),null);
+ e.ctx.BoxOnline.room.scene='boxSchool';scope.signal();
+ e.requests[0].resolve({profile:{...scope.saved(),scene:'boxSchool'}});await flush();
+ const path='canvas/yinwei/expedition.html?area=1&depth=1';
+ assert.equal(scope.frame().src,path);assert.equal(e.requests.length,1);
+ for(const from of [path,'canvas/fortune/index.html?v=video-264','canvas/yinwei/index.html?view=missions','canvas/tetris/index.html']){
+   const x=sagaRoute(from,from===path?'boxSchool':'1','bounty');
+   x.e.ctx.BoxScenes.scenes.meditationRoom={};x.send('desk');
+   if(from.includes('tetris')){assert.equal(x.scope.frame(),x.frame);continue;}
+   if(x.e.ctx.BoxTravel.active){await x.e.loadAssets();x.e.tick(8000);await flush();}
+   assert.equal(x.e.ctx.BoxScenes.current,room);x.e.ctx.BoxOnline.room.scene=room;x.scope.signal();
+   x.e.requests[0].resolve({profile:x.scope.saved()});await flush();
+   assert.equal(x.scope.frame().src,desk);
  }
 });

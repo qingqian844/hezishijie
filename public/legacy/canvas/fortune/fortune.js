@@ -58,6 +58,7 @@
       button(nav,'好友对战',trip('duels'));
       button(nav,'道场切磋',trip('sparring'));
       button(nav,'探险副本',trip('trail'));
+      button(nav,'怪物悬赏令',()=>go('desk','bounty',true));
     }
     button(nav,'刷新',refresh,'quiet');button(nav,'关闭',()=>go(),'quiet');
   }
