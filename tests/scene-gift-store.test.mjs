@@ -103,3 +103,57 @@ test('real HTTP scene gift routes enforce identities, closed fields, day and dup
   assert.equal(x.game.store.getGarage(account).garage.energy,500);
   assert.deepEqual(x.stored(x.b),b);
 });
+
+test('梦想礼包按实际用途落库，重开或重发只产生一次结果，不补签到、不占盒帽',t=>{
+  const x=calendar(t),{account:a,db}=x;
+  x.enter('home');x.store.dreamAction(a,{action:'plant',confirmed:true,text:'种一片花田'});
+  db.prepare("UPDATE dream_gardens SET data=json_set(data,'$.dreamValue',100) WHERE account=?").run(a);
+  const {packs}=x.store.dreamCatalog();assert.equal(packs.length,4);
+  const buy=(id,add={})=>x.store.dreamAction(a,{action:'exchange',itemId:id,cost:packs.find(p=>p.id===id).cost,requestId:'once-'+id,confirmed:true,...add});
+  const prev=x.store.getProfile(a),seeds=x.seeds();
+  const f=buy('dream-farm');
+  assert.equal(f.exchange.destination,'种子仓库');
+  for(const [id,qty] of Object.entries({'22000001':4,'22000002':4,'22000005':2}))
+    assert.equal(x.seeds()[id],(seeds[id]??0)+qty);
+  assert.equal(buy('dream-car').exchange.destination,'跑跑车库');
+  x.restart();
+  const guard=buy('dream-guard');assert.equal(guard.exchange.destination,'公民背包');
+  for(const id of ['dream-farm','dream-car','dream-guard']){
+    assert.equal(buy(id).replayed,true);
+    assert.throws(()=>buy(id,{requestId:'another-'+id}),{code:'DREAM_WING_OWNED'});
+  }
+  const profile=x.store.getProfile(a),garage=x.store.getGarage(a).garage;
+  assert.equal(garage.energy,500);assert.equal(garage.wrenches,5);
+  assert.equal(x.seeds()[cotton],(seeds[cotton]??0)+4);
+  assert.equal(x.get().streakDays,0);assert.equal(x.get('garage').streakDays,0);
+  assert.equal(x.store.getDream(a).dream.viewer.dreamValue,24);
+  assert.deepEqual(profile.inventory.items.slice(prev.inventory.items.length),[
+    ...Array(3).fill(['中瓶药水','60040001',3]),...Array(2).fill(['人参叶','60040005',3])
+  ]);
+  assert.equal(profile.coins,prev.coins);assert.deepEqual(profile.inventory.caps,prev.inventory.caps);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM dream_exchanges WHERE actor=?').get(a).n,3);
+});
+test('梦想礼包中第二项库存超限或回执失败，回滚第一项及梦想值，不改变好友家',t=>{
+  const x=calendar(t),{account:a,db}=x;
+  x.enter('home');x.store.dreamAction(a,{action:'plant',confirmed:true,text:'新的梦想'});
+  db.prepare("UPDATE dream_gardens SET data=json_set(data,'$.dreamValue',123) WHERE account=?").run(a);
+  const {packs}=x.store.dreamCatalog();
+  const buy=id=>x.store.dreamAction(a,{action:'exchange',itemId:id,cost:packs.find(p=>p.id===id).cost,requestId:'once-'+id,confirmed:true});
+  x.enter('home',x.other);assert.throws(()=>buy('dream-car'),{code:'DREAM_HOME_ONLY'});
+  x.enter();x.claim('seed-init');
+  db.prepare("UPDATE farms SET data=json_set(data,'$.seeds.22000002',9999) WHERE account=?").run(a);
+  x.enter('garage');x.claim('car-init','garage');
+  db.prepare("UPDATE garage_state SET data=json_set(data,'$.wrenches',1000000) WHERE account=?").run(a);
+  x.enter('home');
+  const before=x.seeds()[cotton];
+  assert.throws(()=>buy('dream-farm'),{code:'SEED_CAPACITY'});
+  assert.equal(x.seeds()[cotton],before);
+  assert.throws(()=>buy('dream-car'),{code:'GARAGE_RESOURCE_LIMIT'});
+  assert.equal(x.store.getGarage(a).garage.energy,500);
+  db.exec("CREATE TRIGGER no_guard BEFORE INSERT ON dream_exchanges BEGIN SELECT RAISE(ABORT,'reject gift'); END;");
+  const items=x.store.getProfile(a).inventory.items;
+  assert.throws(()=>buy('dream-guard'),/reject gift/);
+  assert.deepEqual(x.store.getProfile(a).inventory.items,items);
+  const {viewer}=x.store.getDream(a).dream;
+  assert.deepEqual(viewer.exchanged,[]);assert.equal(viewer.dreamValue,123);
+});

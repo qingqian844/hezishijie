@@ -25,7 +25,10 @@ export const DREAM_WINGS=Object.freeze([
 // The August preview names the dream packs. Their contents, point
 // costs and one-time deterministic delivery are local progression rules.
 export const DREAM_PACKS=Object.freeze([
-  {id:'dream-egg',name:'稀有精灵蛋',cost:48,description:'金钱猫精灵蛋 ×1，会放入孵化箱，等你亲自孵化。',destination:'孵化箱'}
+  {id:'dream-egg',name:'稀有精灵蛋',cost:48,description:'金钱猫精灵蛋 ×1，会放入孵化箱，等你亲自孵化。',destination:'孵化箱'},
+  {id:'dream-farm',name:'美丽新农场',cost:16,description:'棉花种子 ×4、草莓种子 ×4、苹果种子 ×2，送至农场。',destination:'种子仓库'},
+  {id:'dream-car',name:'小车变变变',cost:36,description:'能量 ×500、扳手 ×5，送至跑跑车库。',destination:'跑跑车库'},
+  {id:'dream-guard',name:'隐卫大丰收',cost:24,description:'中瓶药水 ×3、人参叶 ×2，放入背包，可在隐卫道场使用。',destination:'公民背包'}
 ].map(Object.freeze));
 export const DREAM_SOURCE=Object.freeze({
   title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，快点写下你的梦想，种下梦想的种子吧',

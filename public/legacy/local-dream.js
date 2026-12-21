@@ -258,7 +258,13 @@
     showList();
   }
   let packsOpen=false;
-  const packDestinations=new Map([['dream-egg','孵化箱']]);
+  const packRoutes=new Map([
+    ['dream-egg',{where:'孵化箱',img:'UI/companions/classic/moneyCat.svg',title:'前往孵化箱',hint:'雷系金钱猫 · 先领初始精灵，兑换后手动孵化。'}],
+    ['dream-farm',{where:'种子仓库',img:'life/episode2/seed-ordinary-cotton-v1.png',title:'去农场',scene:'farm',hint:'棉花、草莓和苹果种子，共 10 颗。'}],
+    ['dream-car',{where:'跑跑车库',img:'UI/garage/lessons/wrench.svg',title:'去车库',scene:'garage',hint:'500 能量和 5 把扳手，去车库研发小车。'}],
+    ['dream-guard',{where:'公民背包',img:'UI/item/medium-potion.svg',title:'去道场',scene:'meditationRoom',hint:'中瓶药水 3 瓶、人参叶 2 片，去道场行囊使用。'}]
+  ]);
+  const packDestinations=new Map(Array.from(packRoutes,([id,route])=>[id,route.where]));
   const wingIds=new Set(['10239','10015','10060','10284']);
   const wingTickets=new Map();
   const hasHat=(id,profile=root.BoxAPI.getProfile?.())=>profile?.inventory?.caps?.some(row=>String(row[0])===id);
@@ -303,26 +309,16 @@
     if(packsOpen){
       for(const item of packs){
         const claimed=dream.viewer.exchanged?.includes(item.id);
+        const route=packRoutes.get(item.id);
         const label=claimed?'已兑换':item.cost+' 梦想值';
         const gift=button('dream-gift dream-pack','',()=>confirmWing(item));
         gift.dataset.dreamFocus='gift-'+item.id;gift.dataset.gift=item.id;
         gift.setAttribute('aria-label',item.name+' · '+label);
         gift.title=item.description;
         gift.disabled=busy||!!claimed||!isMine()||!HOME.has(scene)||balance<item.cost;
-        const img=make('img','dream-pack-picture');img.src='UI/companions/classic/moneyCat.svg';img.alt='金钱猫';
-        gift.append(img,make('b','',item.name),make('span','dream-value-tag',label));info.append(gift);
-        if(item.id==='dream-egg'){
-          const detail=make('div','dream-pack-intro');
-          detail.append(make('b','','雷系 · 金钱猫'),make('p','',claimed?'已送至孵化箱，孵化后在仓库查看。':'兑换后去孵化箱手动孵化，每人限兑一次。'));
-          if(claimed&&isMine()&&typeof root.BoxCompanions?.openIncubator==='function'){
-            const openEgg=button('dream-button dream-egg-open','前往孵化箱',()=>{
-              if(!isMine()||busy||!HOME.has(scene)||confirmLayer)return;
-              close();root.BoxCompanions.openIncubator(true,'moneyCat');
-            });
-            openEgg.dataset.dreamFocus='go-egg';detail.append(openEgg);
-          }
-          info.append(detail);
-        }
+        const img=make('img','dream-pack-picture');img.src=route.img;img.alt='';
+        gift.append(img,make('b','',item.name),make('span','dream-value-tag',label));
+        info.append(gift);
       }
     }else for(const item of catalog?.wings||[]){
       if(!wingIds.has(item.id)||!Number.isSafeInteger(item.cost)||item.cost<=0)continue;
@@ -337,8 +333,32 @@
       gift.append(image,make('b','',item.name),make('span','dream-value-tag',label));info.append(gift);
     }
     const hint=make('p','dream-wing-info',!info.children.length?'重新打开查看兑换目录':!isMine()?
-      '回自己的小家院子，点击翅膀就能兑换。':packsOpen?'先领初始精灵，再用梦想值兑换礼包。':'扎梦想泡泡攒梦想值，点盒帽兑换。每种限兑一顶。');
+      '回自己的小家院子，点击翅膀就能兑换。':packsOpen?'点「详情」看内容，点礼包兑换，每种限兑一次。':'扎梦想泡泡攒梦想值，点盒帽兑换。每种限兑一顶。');
     const bar=make('div','dream-care-actions');
+    if(packsOpen){
+      const brief=make('div','dream-pack-links');
+      for(const item of packs){
+        const route=packRoutes.get(item.id),claimed=dream.viewer.exchanged?.includes(item.id);
+        const preview=button('dream-pack-detail','详情',()=>{
+          if(!busy&&!confirmLayer){hint.textContent=route.hint;notice='';setStatus('');}
+        });
+        preview.setAttribute('aria-label','查看'+item.name+'详情');
+        preview.dataset.dreamFocus='detail-'+item.id;
+        const nav=button('dream-button dream-open-pack'+(item.id==='dream-egg'?' dream-egg-open':''),route.title,()=>{
+          if(!isMine()||busy||!HOME.has(scene)||confirmLayer||account()!==dream.viewer.account||!claimed)return;
+          close();
+          if(item.id==='dream-egg')root.BoxCompanions.openIncubator(true,'moneyCat');
+          else if(route.scene==='meditationRoom')root.BoxScenes.load(route.scene);
+          else root.BoxSocial.goHome({scene:route.scene});
+        });
+        nav.disabled=busy||!isMine()||!HOME.has(scene)||(item.id==='dream-egg'?typeof root.BoxCompanions?.openIncubator!=='function':
+          route.scene==='meditationRoom'?typeof root.BoxScenes?.load!=='function':typeof root.BoxSocial?.goHome!=='function');
+        nav.dataset.dreamFocus='go-'+item.id;
+        const box=make('div','dream-pack-foot');
+        box.append(claimed&&isMine()?nav:preview);brief.append(box);
+      }
+      panel.append(prompt,info,hint,brief);return;
+    }
     const sign=button('dream-button','梦想之藤',()=>{close();open();});
     const visit=button('dream-button','去朋友家',()=>moreFriends('water'));
     bar.append(sign,visit);

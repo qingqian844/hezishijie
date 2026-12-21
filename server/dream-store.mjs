@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {DREAM_RULES as R,DREAM_WINGS,DREAM_PACKS,dreamCatalog,dreamStage} from './dream-catalog.mjs';
 
@@ -20,7 +21,7 @@ const empty=()=>({version:1,text:null,plantedAt:null,height:0,totalWater:0,total
  * POST /api/dream/action -> dreamAction(account, body)
  * Hooks run INSIDE this transaction. Never expose a client event/hook endpoint.
  */
-export function createDreamStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,grantDreamEgg,isItemReserved=()=>false}){
+export function createDreamStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,grantDreamEgg,grantSignInSeeds,grantGarageGift,isItemReserved=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS dream_gardens(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS dream_receipts(id TEXT PRIMARY KEY,actor TEXT NOT NULL REFERENCES users(account),owner TEXT NOT NULL REFERENCES users(account),kind TEXT NOT NULL,day INTEGER NOT NULL,bubble_id TEXT,created_at INTEGER NOT NULL) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS dream_water_once ON dream_receipts(actor,owner,day) WHERE kind='water';
@@ -111,7 +112,17 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
       data.dreamValue-=item.cost;
       if(!pack)caps.push([item.id,item.name,0,'Infinity']);
       else if(item.id==='dream-egg'&&grantDreamEgg)grantDreamEgg(profile);
-      else fail(409,'DREAM_PACK_UNAVAILABLE','这个礼包暂时不能领取，梦想值没有扣除。');
+      else if(item.id==='dream-farm'&&grantSignInSeeds){
+        for(const [id,quantity] of [['22000001',4],['22000002',4],['22000005',2]])
+          grantSignInSeeds(account,{id,quantity},time);
+      }else if(item.id==='dream-car'&&grantGarageGift){
+        grantGarageGift(account,[{id:'energy',quantity:500},{id:'wrenches',quantity:5}]);
+      }else if(item.id==='dream-guard'){
+        const bag=profile.inventory.items;
+        if(bag.length+5>ONLINE_GIFT_RULES.maxItems)fail(409,'BAG_FULL','请先给隐卫药品留出五个背包空位。');
+        for(const [name,id,count] of [['中瓶药水','60040001',3],['人参叶','60040005',2]])
+          for(let n=0;n<count;n++)bag.push([name,id,3]);
+      }else fail(409,'DREAM_PACK_UNAVAILABLE','这个礼包暂时不能领取，梦想值没有扣除。');
       run('INSERT INTO dream_receipts VALUES(?,?,?,?,?,?,?)',id,account,account,'wing',dayAt(time),null,time);
       run('INSERT INTO dream_exchanges VALUES(?,?,?,?,?,?)',id,account,body.requestId,item.id,item.cost,data.dreamValue);
       write(account,data,time);persist(profile);

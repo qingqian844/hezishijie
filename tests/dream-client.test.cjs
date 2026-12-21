@@ -292,3 +292,23 @@ test('好友院子和余额不足不能兑换稀有蛋，关闭重开不会带�
   assert.equal(x.get('.dream-pack').disabled,true);x.get('.dream-pack').click();
   assert.equal(x.deferred.length,0);x.api.destroy();
 });
+
+test('梦想之翼四个礼包分别查看内容，已兑换的按真实去向指路，不再发单',async()=>{
+  const {wings,packs}=(await import('../server/dream-catalog.mjs')).dreamCatalog();
+  for(const [index,dest] of [[1,'farm'],[2,'garage'],[3,'meditationRoom']]){
+    const x=setup(wings,packs),d=x.world.get(x.profile.account),visits=[];
+    d.viewer.dreamValue=0;
+    x.context.BoxSocial.goHome=({scene})=>visits.push(scene);
+    x.context.BoxScenes.load=scene=>visits.push(scene);
+    await x.init();await x.api.openWings();x.get('.dream-gift-turn').click();
+    const info=x.get('.dream-pack-links');
+    assert.equal(info.children.length,4);
+    info.children[index].querySelector('.dream-pack-detail').click();
+    assert.match(x.get('.dream-wing-info').textContent,[null,/种子/,/扳手/,/药水/][index]);
+    assert.equal(x.deferred.length,0);
+    x.api.close();d.viewer.exchanged=[packs[index].id];
+    await x.api.openWings();x.get('.dream-gift-turn').click();
+    x.get('.dream-open-pack').click();
+    assert.deepEqual(visits,[dest]);assert.equal(x.deferred.length,0);x.api.destroy();
+  }
+});

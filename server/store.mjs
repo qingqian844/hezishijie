@@ -456,9 +456,10 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const professions=createProfessionStore({db,one,run,transaction,now,requireProfile,persist,
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     hasLegacyGift:account=>!!one("SELECT 1 FROM claims WHERE account=? AND claim='police'",account)});
-  const dream=createDreamStore({grantDreamEgg,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   let garagePk,garageWorkshop;
   const {grantGarageGift,...garage}=createGarageStore({iceCreamStock,db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,sceneStepKey,resolveVisit:social.resolveVisit,partRuns:account=>garagePk?.partRuns(account)??[],countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:account=>garageWorkshop?.isGarageWorkshopBusy(account)||false});
+  const dream=createDreamStore({grantDreamEgg,grantSignInSeeds,grantGarageGift,db,one,run,transaction,now,requireProfile,
+    persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   garageWorkshop=createGarageWorkshopStore({db,one,run,transaction,now,requireProfile,persist,garage:garage.garageWorkshopBridge,missionHooks:missions.missionHooks});
   garagePk=createGaragePkStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getGarageCarSnapshot:garage.getGarageCarSnapshot,requireGaragePkIdle:(account,...args)=>{if(worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account))throw new ApiError(409,'GARAGE_PK_COMBAT_BUSY','请先结束当前战斗');return garage.requireGaragePkIdle(account,...args);},
     isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),
