@@ -21,7 +21,7 @@
   let hatchReceipt=null,tutorial=null,tutorialTimer=null;
   let medicineFocus='',fightItems=false,fightMove='',fightOpening=false;
   let paintedFight='',fightBar=null;
-  let room=null,explanation=-1,decision=null,albumId='';
+  let room=null,explanation=-1,decision=null,albumId='',albumStage=0;
   let cardContext=null,cardVersion=0,cardLoading=false,cardExpanded=false,cardTab='information',practice=null;
   let trialContext=null,trialSelected='',trialPage=1,trialLoading=false,trialReady=false,trialApplying=false,trialQueued=false,trialRender=0,trialProfileRevision=null;
   const watchedGuides=new Set();
@@ -369,7 +369,8 @@
     reloadSpirits({suggestFirst:!id});
   }
   function openStorage(){
-    const rows=ownedSpirits();if(!rows.some(row=>instance(row)===selectedSpirit))selectedSpirit=profile.spiritInstance||instance(rows[0])||'';
+    const rows=spiritTab==='release'?spiritState?.released||[]:ownedSpirits();
+    if(!rows.some(row=>instance(row)===selectedSpirit))selectedSpirit=spiritTab==='release'?'':profile.spiritInstance||instance(rows[0])||'';
     mount('storage','精灵仓库');renderStorage();
   }
   function renderStorage(){
@@ -882,31 +883,73 @@
     renderDecision();
   }
   function openAlbum(id){
-    albumId=IDS.has(id)?id:'';mount('album','精灵图鉴');renderAlbum();reloadSpirits();
+    albumId=IDS.has(id)?id:'';albumStage=0;mount('album','精灵图鉴');renderAlbum();reloadSpirits();
+  }
+  function locateAlbumPet(row,released){
+    if(!row||busy)return;
+    const id=instance(row);
+    if(!released){
+      const current=ownedSpirits().find(item=>instance(item)===id);
+      if(!current)return;
+      if(current.location==='bag'){
+        selectedSpirit=id;spiritTab='bag';detailTab='information';openStorage();reloadSpirits();
+      }else openSpirits(id);
+      return;
+    }
+    const index=spiritState?.released?.findIndex(item=>instance(item)===id)??-1;
+    if(index<0)return;
+    selectedSpirit=id;spiritPage=Math.floor(index/9)+1;spiritTab='release';openStorage();reloadSpirits();
   }
   function renderAlbum(){
     if(kind!=='album')return;
     panel.replaceChildren();closeControl();
-    const seen=new Set([...(spiritState?.discovered||[]),...ownedSpirits().map(item=>item.id)].filter(id=>IDS.has(id)));
-    if(!seen.has(albumId))albumId=STARTERS.find(row=>seen.has(row.id))?.id||'';
-    panel.append(make('h2','guide-title','精灵图鉴'),make('div','album-progress','已发现 '+seen.size+' / '+STARTERS.length));
+    const owned=ownedSpirits(),released=spiritState?.released||[],all=[...owned,...released];
+    const seen=new Set([...(spiritState?.discovered||[]),...all.map(item=>item.id)].filter(id=>IDS.has(id)));
+    const evolved=new Set(all.filter(item=>IDS.has(item.id)&&item.evolution===1).map(item=>item.id));
+    if(!seen.has(albumId)){albumId=STARTERS.find(row=>seen.has(row.id))?.id||'';albumStage=0;}
+    if(!evolved.has(albumId))albumStage=0;
+    panel.append(make('h2','guide-title','精灵图鉴'),make('div','album-progress','已发现 '+seen.size+' / '+STARTERS.length),
+      make('div','album-evolved','已进化 '+evolved.size+' / '+STARTERS.length));
     const book=make('div','album-book'),pages=make('div','album-pages');
     for(const row of STARTERS){
       const found=seen.has(row.id),name=sourceRow(row.id)?.name||row.name;
-      const slot=button('album-slot',found?name:row.element+'系 · 尚未发现',()=>{albumId=row.id;renderAlbum();});
+      const slot=button('album-slot',found?name:row.element+'系 · 尚未发现',()=>{albumId=row.id;albumStage=0;renderAlbum();});
       slot.disabled=!found;slot.setAttribute('aria-pressed',String(row.id===albumId));
-      slot.append(found?picture(row.id,name,'album-art'):make('span','album-secret','？'),make('strong','',found?name:row.element+'系'));pages.append(slot);
+      slot.append(found?picture(row.id,name,'album-art'):make('span','album-secret','？'),make('strong','',found?name:row.element+'系'));
+      if(evolved.has(row.id))slot.append(make('span','album-ribbon','进化'));
+      pages.append(slot);
     }
-    const page=make('div','album-detail'),row=STARTERS.find(item=>item.id===albumId),info=sourceRow(albumId);
+    const page=make('div','album-detail'),row=STARTERS.find(item=>item.id===albumId);
     if(row){
-      page.append(make('h3','',info?.name||row.name),make('strong','',row.element+'系 · '+row.traits));
+      const known=evolved.has(albumId),stage={id:row.id,evolution:albumStage},info=formRow(stage);
+      const name=info?.name||row.name,forms=make('div','album-forms');
+      for(const i of [0,1]){
+        const kind=i?'进化形态':'初始形态',locked=i&&!known;
+        const selector=button('album-form',kind,()=>{albumStage=i;renderAlbum();});
+        selector.disabled=!!locked;selector.setAttribute('aria-pressed',String(i===albumStage));
+        selector.textContent=locked?'进化后点亮':kind;
+        forms.append(selector);
+      }
+      const portrait=battlePortrait({...stage,name},'album-portrait');
+      const header=make('div','album-heading'),caption=make('div','album-caption');
+      caption.append(make('h3','',name),make('strong','',row.element+'系 · '+(albumStage?'进化形态':'初始形态')));
+      header.append(portrait,caption);
+      page.append(forms,header,make('p','album-traits',row.traits));
       if(info?.description)page.append(make('p','',info.description));
       if(info?.hobby)page.append(make('p','','爱好：'+info.hobby));
-      if(info?.skills?.length)page.append(make('p','','技能：'+info.skills.map(item=>item.name).join('、')));
+      if(info?.skills?.length)page.append(make('p','','基础技能：'+info.skills.map(item=>item.name).join('、')));
+      const match=item=>item.id===albumId&&(item.evolution===1?1:0)===albumStage;
+      const pet=owned.find(match)||released.find(match);
+      if(pet){
+        const stored=released.includes(pet),place=stored?'放生箱':pet.location==='bag'?'背包':'仓库';
+        const locate=button('album-locate','在'+place+'查看'+name,()=>locateAlbumPet(pet,stored));
+        locate.textContent='前往'+place+'查看 · LV'+levelText(pet)+'  ›';locate.disabled=busy;
+        page.append(locate);
+      }else page.append(make('span','album-memo',known?'已收录 · 可查看进化形态':'已收录 · 暂未饲养'));
     }else page.append(make('h3','','还没有发现精灵'),make('p','','去孵化箱取回精灵，就能点亮图鉴。'));
     book.append(pages,page);panel.append(book,statusText());
     toolControl('孵化箱','album-incubator',()=>openIncubator());
-    toolControl('精灵仓库','album-storage',()=>{spiritTab='storage';openStorage();});
+    toolControl('精灵仓库','album-storage',()=>{spiritTab='storage';spiritPage=1;openStorage();reloadSpirits();});
   }
   function openGrowth(id){if(id)selectedSpirit=id;mount('growth','培养精灵');renderGrowth();reloadSpirits();}
   function openTrial(){

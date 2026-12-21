@@ -395,15 +395,29 @@
 .spirit-decision .spirit-decision-btn{position:static;width:115px}
 .companion-album .companion-panel{width:795px;height:490px;background:url('UI/companions/tutorial/guide-shell-v1.png') center/100% 100% no-repeat}
 .companion-album .guide-title{top:19px}
-.album-progress{position:absolute;right:88px;top:57px;font-size:17px;color:#76431e;font-weight:bold}
+.album-progress,.album-evolved{position:absolute;top:51px;color:#76431e;font-size:17px;font-weight:bold}
+.album-progress{left:140px}.album-evolved{right:140px}
 .album-book{position:absolute;inset:95px 64px 85px;display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(90deg,#fff5ca 40%,#efd397 49%,#b17a3f 50%,#ffe6a8 51%,#fff3c2 62%);border-radius:23px 23px 45px 23px;border:3px solid #8b5822;box-shadow:0 4px 0 #b48044,0 6px 0 #684824,inset 0 2px 7px #bd955a}
 .album-pages{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;padding:19px 29px;gap:12px}
 .companion-panel .album-slot{position:relative;background:#e9cc91;box-shadow:inset 0 2px 6px #b5894d;border-radius:12px;font-size:16px}
 .companion-panel .album-slot[aria-pressed=true]{background:#ffdb4b;box-shadow:0 0 0 3px #d99411,inset 0 2px 8px #fff5a4}
 .album-art,.album-secret{display:block;width:79px;height:75px;margin:auto!important;line-height:75px;font-size:46px;color:#cca366}
-.album-detail{padding:34px 30px;color:#75491f;font-size:17px;line-height:1.5}
-.album-detail h3{margin:0 0 16px;font-size:26px;color:#913a0c}
-.album-detail strong{color:#267e70}.album-detail p{margin:10px 0}
+.album-art{object-fit:contain}
+.album-ribbon{position:absolute;right:3px;top:3px;padding:2px 5px;border-radius:8px;background:#028172;color:#fff;font:bold 12px/16px "Microsoft YaHei",sans-serif}
+.album-detail{position:relative;padding:13px 18px 0 24px;color:#75491f;font-size:15px;line-height:1.45}
+.album-forms{display:flex;gap:6px}
+.album-detail .album-form{position:relative;width:48%;padding:3px;border:1px solid #b57831;border-radius:12px;background:#f9e4af;font-size:15px;font-weight:bold}
+.album-form[aria-pressed=true],.album-detail .album-locate{background:linear-gradient(#249f91,#057465);color:white;border-color:#127156}
+.album-detail .album-form:disabled{opacity:.8;color:#725635}
+.album-heading{display:flex;height:91px;align-items:center;gap:12px;padding:3px 5px}
+.album-portrait{width:90px;height:88px;object-fit:contain;filter:drop-shadow(1px 3px 0 #b97d383b)}
+.album-detail h3{margin:0 0 4px;font-size:24px;color:#913a0c}
+.album-detail strong{color:#167266}
+.album-detail p{margin:3px 0}
+.album-traits{font-weight:bold}
+.album-detail .album-locate,.album-memo{position:absolute;bottom:12px;left:46px;right:39px;text-align:center;line-height:29px;border-radius:14px;font-weight:bold;font-size:15px}
+.album-locate:hover{filter:brightness(1.12)}
+.album-memo{color:#986035}
 .companion-panel .album-incubator,.companion-panel .album-storage{bottom:36px;left:283px;width:100px}
 .companion-panel .album-storage{left:410px}
 
@@ -428,7 +442,6 @@
 .spirit-five-bag .spirit-incubator-link,.spirit-five-bag .spirit-guide-link,.spirit-five-bag .spirit-fight-link,.spirit-five-bag .bag-aptitude-link,.spirit-five-bag .bag-tutorial-complete{color:#fff9ce;text-shadow:1px 1px #653201,-1px -1px #653201,1px -1px #653201,-1px 1px #653201;font-size:14px}
 .spirit-room-link img{border-radius:20px}
 .spirit-room-link span{color:#fff7cd;text-shadow:2px 1.5px #18549b,-1.5px -1.5px #18549b,1.5px -1.5px #18549b,-1.5px 1.5px #18549b}
-.album-progress{right:135px}
 .companion-welcome .companion-close,.companion-album .companion-close,.companion-starter .companion-close,.companion-guide .companion-close,.companion-incubator .companion-close{border-radius:50%;border:2px solid #8f4816;background:radial-gradient(circle at 45% 20%,#ff786f,#d5141c 65%,#8d1115);box-shadow:0 2px 2px #6c3323}
 .companion-welcome .companion-close:after,.companion-album .companion-close:after,.companion-starter .companion-close:after,.companion-guide .companion-close:after,.companion-incubator .companion-close:after{content:"×";display:block;color:#fff6cd;font:900 34px/28px Arial;transform:rotate(-6deg)}
 .companion-panel .guide-elder{left:-19px;top:-8px;width:163px;height:177px;overflow:visible}

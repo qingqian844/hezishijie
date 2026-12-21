@@ -44,6 +44,17 @@ export function followedInstance(profile){
   const matches=rows.filter(item=>item?.instanceId===key),row=matches[0];
   return matches.length===1&&row.id===profile.spirit&&row.location==='bag'?row:null;
 }
+// Only a local, whitelisted image may enter a treasure round. Keep this in
+// sync with the legacy client's formArt() for the same individual.
+const evolvedPortraits=Object.freeze({
+  seedBaby:'evolution/bloom',numbMonkey:'episode1/cool-monkey',
+  dropBaby:'evolution/tide',thunderMice:'evolution/bolt'
+});
+export function spiritPortrait(row){
+  const base=SPIRIT_BY_ID.get(row?.id);
+  if(!base)return null;
+  return row.evolution===1?'/legacy/UI/companions/'+evolvedPortraits[row.id]+'.svg':base.image;
+}
 export function spiritForm(id,evolution){
   const base=SPIRIT_BY_ID.get(id);
   return (evolution===1&&base?.evolutionForms?.[0])||base;

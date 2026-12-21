@@ -118,3 +118,24 @@ test('冒领、跨房、收回精灵、互动或对战、重复点击和旧回�
   assert.equal((await send(dig(fresh,5))).code,'TREASURE_PET');
   assert.equal(x.get().round.digs.length,0);
 });
+
+test('寻宝跟随所选个体的进化形态，同种伙伴、已完成地图和新地图各自取图',t=>{
+  const x=board(t),{a,store,db,act,get}=x;
+  const pets=['seedBaby','numbMonkey','dropBaby','thunderMice','numbMonkey'].map((id,i)=>({
+    id,xp:400,instanceId:'pet-'+i,evolution:i===4?0:1,location:'bag'
+  }));
+  db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.spirits',json(?)) WHERE account=?").run(JSON.stringify(pets),a.account);
+  const first=get(),files=['bloom.svg','cool-monkey.svg','tide.svg','bolt.svg','numbMonkey.png'];
+  assert.deepEqual(first.pets.map(p=>p.image.split('/').at(-1)),files);
+  const started=act(start(first,'pet-4'));
+  assert.ok(started.round.image.endsWith('numbMonkey.png'));
+  store.spiritAction(a.account,{action:'evolve',instanceId:'pet-4'});
+  const resumed=get();
+  assert.equal(resumed.round.name,'酷酷猴');assert.equal(resumed.round.id,started.round.id);
+  assert.ok(resumed.round.image.endsWith('cool-monkey.svg'));
+  const end=solve(x,resumed);
+  assert.equal(end.round.image,resumed.round.image);assert.equal(end.round.instanceId,'pet-4');
+  store.spiritAction(a.account,{action:'store',instanceId:'pet-4'});
+  assert.deepEqual(get().round,end.round);
+  assert.ok(act(start(get(),'pet-3')).round.image.endsWith('bolt.svg'));
+});

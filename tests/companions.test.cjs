@@ -599,3 +599,38 @@ test('孵化箱将同种待孵化蛋叠放，单次只取一颗，九槽占满�
     assert.equal(stack(),'2');assert.equal(e.saved.coins,5000-13*150);
   }finally{e.db.close();}
 });
+
+test('图鉴分开点亮物种和进化，按真实位置跳到同种的不同个体',async()=>{
+  const pets=[{id:'numbMonkey',instanceId:'infant',location:'bag',xp:40},
+    {id:'numbMonkey',instanceId:'evolved',location:'storage',evolution:1,xp:8400},
+    {id:'dropBaby',instanceId:'water',location:'bag',xp:0}];
+  const e=await setup({scene:'spiritRoom',inventory:{spirits:pets,transports:[]}});
+  try{
+    e.context.BoxScenes={current:'spiritRoom'};
+    e.api.openAlbum('numbMonkey');await settle();
+    assert.equal(e.get('.album-progress').textContent,'已发现 2 / 4');
+    assert.equal(e.get('.album-evolved').textContent,'已进化 1 / 4');
+    assert.equal(e.label('木系 · 尚未发现').disabled,true);
+    e.label('水滴宝宝').click();assert.equal(e.label('进化形态').disabled,true);
+    e.label('火精灵').click();assert.match(e.get('.album-portrait').src,/numbMonkey\.png$/);
+    e.label('进化形态').click();assert.match(e.get('.album-portrait').src,/cool-monkey\.svg$/);
+    assert.match(e.get('.album-detail').textContent,/酷酷猴.*爱好：发呆/);
+    e.label('在仓库查看酷酷猴').click();await settle();assert.equal(e.get('.storage-name').textContent,'酷酷猴');
+    e.api.openAlbum('numbMonkey');await settle();e.label('在背包查看火精灵').click();await settle();
+    assert.equal(e.get('.bag-spirit-name').textContent,'火精灵');
+    assert.equal(e.requests.some(r=>r.opts?.method==='POST'),false);
+  }finally{e.db.close();}
+});
+test('图鉴能定位放生箱第二页的进化精灵，不发出接回操作',async()=>{
+  const pets=Array.from({length:11},(_,i)=>({id:i===10?'numbMonkey':'seedBaby',instanceId:'pet'+i,location:'storage',xp:400,evolution:i===10?1:0}));
+  const e=await setup({inventory:{spirits:pets,transports:[]}});
+  try{
+    for(const p of pets)e.store.spiritAction(e.state.account,{action:'release',instanceId:p.instanceId});
+    e.api.openAlbum('numbMonkey');await settle();
+    e.label('进化形态').click();e.label('在放生箱查看酷酷猴').click();await settle();
+    assert.equal(e.get('.storage-page').textContent,'2/2');
+    assert.equal(e.get('.storage-name').textContent,'酷酷猴');
+    assert.equal(e.api.state.released.length,11);assert.ok(e.label('接回精灵'));
+    assert.equal(e.requests.some(r=>r.opts?.method==='POST'),false);
+  }finally{e.db.close();}
+});

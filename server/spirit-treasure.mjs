@@ -2,7 +2,7 @@
 // The compass, free digs and daily leaf are local rules, not a recovered SWF.
 import {randomInt,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
-import {SPIRIT_BY_ID} from './spirit-catalog.mjs';
+import {spiritPortrait} from './spirit-catalog.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {grantMedicines} from './spirit-medicines.mjs';
 
@@ -42,10 +42,11 @@ export function createSpiritTreasureStore({db,one,run,transaction,now,getLiveAct
       fail(409,'TREASURE_SCENE','请回到自己的精灵小屋，等房间连接好再寻宝。');
     // Use the normal migration for old starter pets without an instance id.
     const {profile,spirits:{owned,preferred}}=spirits.getSpirits(account);
-    const pets=owned.filter(row=>row.location==='bag').map(({id,instanceId,name,level,hp})=>({
-      id,instanceId,name,level,image:SPIRIT_BY_ID.get(id).image,first:instanceId===(preferred||profile.spiritInstance),
-      reason:hp<1?'需要恢复体力':live.spiritInteraction||!spirits.spiritAvailable(account,instanceId)?'正在互动、培养或战斗':''
-    }));
+    const pets=owned.filter(row=>row.location==='bag').map(pet=>{
+      const {id,instanceId,name,level,hp}=pet;
+      return {id,instanceId,name,level,image:spiritPortrait(pet),first:instanceId===(preferred||profile.spiritInstance),
+        reason:hp<1?'需要恢复体力':live.spiritInteraction||!spirits.spiritAvailable(account,instanceId)?'正在互动、培养或战斗':''};
+    });
     const row=one('SELECT data FROM spirit_treasure WHERE account=?',account);
     const data=row?JSON.parse(row.data):{revision:0,prizeDay:null,round:null};
     const task=sceneStepKey(profile,'spiritTreasure');
@@ -53,7 +54,10 @@ export function createSpiritTreasureStore({db,one,run,transaction,now,getLiveAct
   }
   function present({profile:p,data,pets,task},extra={}){
     const r=data.round;
-    const round=r&&{id:r.id,instanceId:r.instanceId,name:r.name,image:r.image,done:r.done,
+    // A pet can evolve while a map is paused. Refresh only the same
+    // instance; completed digs remain a snapshot, not a mutable replay.
+    const current=r&&!r.done&&pets.find(pet=>pet.instanceId===r.instanceId);
+    const round=r&&{id:r.id,instanceId:r.instanceId,name:current?.name||r.name,image:current?.image||r.image,done:r.done,
       digs:r.digs.map(cell=>digHint(cell,r.target)),award:!!r.award,advanced:!!r.advanced,
       restartForMission:!!(task&&!r.done&&r.task!==task)};
     return {account:p.account,scene:p.scene,server:p.server,revision:data.revision,cols,rows,
@@ -81,6 +85,7 @@ export function createSpiritTreasureStore({db,one,run,transaction,now,getLiveAct
           target:randomInt(tiles),digs:[],done:false};
       }else{
         if(r.digs.includes(body.cell))fail(409,'TREASURE_DUG','这里已经挖过啦。');
+        r.name=pet.name;r.image=pet.image;
         r.digs.push(body.cell);
         if(body.cell===r.target){
           r.done=true;
