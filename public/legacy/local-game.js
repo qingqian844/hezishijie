@@ -837,7 +837,33 @@
       });
     }
     if(rule==='sports'){
-      if(!journeyActor(target,true)||$('#game2 iframe')?.getAttribute('src')!==sportsUrl)return;
+      const actor=journeyActor(target,true);
+      if(!actor||![sportsUrl,sportsUrl+'#board'].includes($('#game2 iframe')?.getAttribute('src')))return;
+      if(['race','craft','mirror','nursery'].includes(v)){
+        const to=v==='race'?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
+        const denied=mapPermission(to);
+        closeFrame();stop();
+        if(denied)return modal('争霸赛',denied);
+        if(v==='mirror')return window.BoxWorldAtlas?.openIntel();
+        if(v==='nursery')return handbookAction('spirits');
+        const epoch=npcIdentityEpoch,current=()=>{
+          const p=npcSyncIdentity();
+          return !npcPageHidden&&epoch===npcIdentityEpoch&&p.account===actor.account&&p.server===actor.server&&
+            p.scene===to&&(!p.owner||p.owner===actor.account);
+        };
+        const onReady=async()=>{
+          const version=frameEpoch,generation=npcGeneration;
+          const active=()=>current()&&version===frameEpoch&&generation===npcGeneration&&!$('#game2 iframe');
+          if(!active())return;
+          try{
+            if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent:active});
+            if(!active())return;
+            if(v==='race')return window.BoxGarageGrowth?.openChallenge?.();
+            return window.BoxCraft?.open({furniture:true});
+          }catch(e){if(active())reportError(e);}
+        };
+        return current()?onReady():window.BoxSocial?.goHome({scene:to,onReady});
+      }
       if(!['10247','10248','10249','10250'].includes(v)||
         !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
       const here=npcSyncIdentity(),identity=npcIdentityEpoch;
@@ -1524,6 +1550,7 @@
   topButton('tbCollege','盒子学院',()=>showTopShelf('college'),true);
   topButton('tbMember','盒子MOOK',topMook);
   topButton('tbIntel','精灵情报',()=>window.BoxWorldAtlas?.openIntel());
+  topButton('tbSports','争霸赛分榜',()=>openSports(true));
   topButton('tbTower','昆塔 · 使命之塔',()=>showTopShelf('tower'),true);
   topButton('openMall','盒子商城',()=>openFrame('canvas/mall/mall.html','盒子商城'));
   $('#home').onclick=()=>window.BoxSocial?.goHome();
@@ -2259,9 +2286,9 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-308';
-  function openSports(){
-    stop();return openYinweiFrame(sportsUrl,'盒子奥运争霸赛',scene);
+  const sportsUrl='canvas/sports/index.html?v=video-310';
+  function openSports(board=false){
+    stop();return openYinweiFrame(sportsUrl+(board?'#board':''),'盒子奥运争霸赛',scene);
   }
   function openPlank(entry='book'){
     if(!['book','board','bird','panda'].includes(entry))return;

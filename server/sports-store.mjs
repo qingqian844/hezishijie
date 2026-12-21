@@ -1,3 +1,4 @@
+import {createSeason} from './sports-season.mjs';
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 
@@ -34,6 +35,7 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
   ) STRICT;
   CREATE INDEX IF NOT EXISTS sports_squads ON sports_members(team);`);
   const membership=db.prepare('SELECT team,joined,request_id,receipt FROM sports_members WHERE account=?');
+  const season=createSeason(db,SPORTS_TEAMS,membership);
   const counts=db.prepare('SELECT team,count(*) AS members FROM sports_members GROUP BY team');
   const enlist=db.prepare('INSERT INTO sports_members(account,team,joined,request_id,receipt) VALUES(?,?,?,?,?)');
   const makeTicket=(account,session,p,team)=>createHash('sha256').update(JSON.stringify(['sports-v1',account,
@@ -47,7 +49,7 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
     const ticket=makeTicket(account,session,profile,team);
     const totals=new Map(counts.all().map(r=>[r.team,r.members]));
     const teams=SPORTS_TEAMS.map(row=>({...row,count:totals.get(row.id)||0}));
-    return {profile,sports:{account,scene,server,teams,team,questions,ticket}};
+    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:season.standings(account,now())}};
   }
   function sportsAction(account,body,context){
     const {action,ticket,requestId,answers}=body||{};
@@ -79,5 +81,5 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
       return {...getSports(account,context),receipt,replayed:false};
     });
   }
-  return {getSports,sportsAction};
+  return {season,getSports,sportsAction};
 }

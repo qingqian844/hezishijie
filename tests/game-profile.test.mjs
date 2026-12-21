@@ -1446,7 +1446,7 @@ test('湿地手册 · 采集往返必须使用现有门，不允许从手册冒�
 });
 
 test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽不换装',async()=>{
-  const screen='canvas/sports/index.html?v=video-308';
+  const screen='canvas/sports/index.html?v=video-310';
   const {e,frame,scope}=sagaRoute(archiveSrc,'book','sports');
   const target={account:e.serverProfile.account,server:3,scene:'book'};
   const emit=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -1464,4 +1464,33 @@ test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽�
   assert.equal(view.scope.frame(),view.frame);
   view.send('10250');await flush();assert.equal(count,1);assert.equal(opened,1);assert.equal(view.scope.frame(),null);
   assert.equal(view.e.requests.length,0);
+});
+
+test('争霸赛分榜 · 只导航到本人比赛，不替玩家打造或开赛，旧页和未同步事件作废',async()=>{
+ const url='canvas/sports/index.html?v=video-310#board';
+ for(const [destination,to] of [['craft','mushroom1'],['race','garage']]){
+  for(const mode of ['ok','logout','overlay','visit']){
+   const {e,scope,send,frame}=sagaRoute(url,'1','sports'),w=e.ctx,opened=[];
+   let ready,release,waiting,owner='';
+   w.BoxCraft={open:x=>opened.push(x.furniture?'craft':'wrong'),close(){}};
+   w.BoxGarageGrowth={openChallenge:()=>opened.push('race'),close(){}};
+   w.BoxSocial={close(){},ownerForScene:()=>owner,goHome(opt){ready=opt;}};
+   w.BoxOnline.ensureSceneProfile=({isCurrent})=>{waiting=isCurrent;return new Promise(done=>{release=done;});};
+   send('finishRace');send('craftModel');send(destination,{account:'wrong'});send(destination,{},{source:{}});
+   assert.equal(scope.frame(),frame);assert.equal(ready,undefined);
+   send(destination);assert.equal(scope.frame(),null);assert.equal(ready.scene,to);
+   w.BoxScenes.load(to);w.BoxOnline.room.scene=to;owner=e.serverProfile.account;
+   ready.onReady();assert.equal(waiting(),true);assert.deepEqual(opened,[]);
+   if(mode==='logout')w.dispatchEvent(new w.CustomEvent('box:logout'));
+   if(mode==='overlay')w.BoxGame.openFrame('canvas/mall/mall.html','商城');
+   if(mode==='visit')owner='10002';
+   assert.equal(waiting(),mode==='ok');
+   release();await flush();
+   assert.deepEqual(opened,mode==='ok'?[destination]:[]);assert.equal(e.requests.length,0);
+  }
+ }
+ const x=sagaRoute(url+'-old','1','sports');x.send('mirror');assert.equal(x.scope.frame(),x.frame);
+ const intel=sagaRoute(url,'4','sports');let seen=0;
+ intel.e.ctx.BoxWorldAtlas={openIntel:()=>seen++};intel.send('mirror');
+ assert.equal(seen,1);assert.equal(intel.scope.frame(),null);assert.equal(intel.e.requests.length,0);
 });

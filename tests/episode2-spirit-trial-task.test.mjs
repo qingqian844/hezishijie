@@ -474,3 +474,38 @@ test('梦想礼包兑金钱猫：未领初始蛋、仓满和失败回滚，重�
   assert.equal(exchange().replayed,true);assert.equal(x.store.getSpirits(a).spirits.eggs.length,1);
   assert.equal(points(),item.cost);assert.equal(x.count('dream_exchanges'),1);
 });
+
+test('争霸赛 · 老玩家可复战，每周每点一次，不重发首胜经验和药；过期、放弃不计',t=>{
+ const {x,a,row,read}=nurseryBoss(t,12,0,21);
+ x.go(a,'mirrorWetland');
+ const fight=key=>x.action(a,{action:'startFight',mode:'mirror',point:key,instanceId:row.instanceId}).fight;
+ const beat=key=>{x.rest(a,row.instanceId);return x.finish(a,fight(key)).spirits.fight;};
+ const key=read().mirror.entries[0].key,first=beat(key);
+ assert.equal(first.reward.xp,12);assert.equal(first.reward.sports,undefined);
+ const ctx={sessionId:'fixture'};
+ const view=()=>x.store.getSports(a,ctx).sports;
+ assert.equal(view().season.current,'mirror');
+ x.store.sportsAction(a,{action:'join',answers:[1,0,2],ticket:view().ticket,requestId:'spirit_entry_2026'},ctx);
+ assert.equal(read().mirror.entries[0].rematch,true);
+ x.rest(a,row.instanceId);
+ const cancel=fight(key);
+ x.action(a,{action:'abandonFight',fightId:cancel.fightId});
+ const points=()=>view().season.now.matches[2].me.points;
+ assert.equal(points(),0);
+ const retry=beat(key);
+ assert.equal(retry.reward.sports.amount,retry.enemy.level+5);assert.equal(retry.reward.xp,0);
+ assert.equal(retry.reward.bottle,false);assert.equal(retry.reward.won,1);
+ x.rest(a,row.instanceId);x.reopen();
+ assert.equal(read().mirror.entries[0].rematch,false);
+ assert.equal(points(),retry.reward.sports.amount);
+ reject(()=>fight(key),'MIRROR_CLEARED');reject(()=>x.turn(a,retry),'FIGHT_FINISHED');
+ const next=beat(read().mirror.entries[1].key);assert.equal(next.reward.xp,12);assert.ok(next.reward.sports);
+ assert.equal(read().owned[0].xp,24);
+ x.advance(7*86400000);assert.equal(points(),0);assert.equal(read().mirror.entries[0].rematch,true);
+ x.advance(view().season.closes-view().season.time-500);x.rest(a,row.instanceId);
+ const old=fight(key);x.advance(500);
+ const last=x.finish(a,old).spirits.fight;
+ assert.equal(last.reward.sports,undefined);assert.equal(last.reward.xp,0);
+ assert.equal(read().mirror.won,2);assert.equal(view().season.last.matches[2].me.points,0);
+ reject(()=>fight(key),'MIRROR_CLEARED');
+});

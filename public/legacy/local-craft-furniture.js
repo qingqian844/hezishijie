@@ -105,6 +105,7 @@
         }
         tickets.delete(key);
         notice=piece.name+(data.replayed?'已在仓库。':'已放入家具仓库！');
+        if(data.receipt.sports)notice+=(data.replayed?'原收据 · ':'')+'活力丝带 +'+data.receipt.sports.amount;
       }catch(e){
         notice=e.message||'未收到回执，请重试。';error=true;
         reread=reread||['PATTERN_OWNED','PATTERN_MATERIAL_SHORT'].includes(e.code);
@@ -192,7 +193,8 @@
       }
       detail.append(actions);
       const wrap=make('div','forge-board');
-      wrap.append(library,detail,make('div','forge-rule','本地配方 · 两种材料各用 1 份，每款限做 1 件，不扣盒币或盒晶。'));
+      wrap.append(library,detail,make('div','forge-rule',!made&&Number.isSafeInteger(home.sportsForge?.[piece.id])?
+        '争霸赛 · 打造得 '+home.sportsForge[piece.id]+' 条活力丝带，每款限做 1 件，两种材料各 1 份。':'本地配方 · 两种材料各用 1 份，每款限做 1 件，不扣盒币或盒晶。'));
       const paging=make('div','craft-pages forge-pages');
       const prev=act('craft-prev','上一套家具',()=>change(sheet-1,0,'上一套家具'),'');
       const next=act('craft-next','下一套家具',()=>change(sheet+1,0,'下一套家具'),'');

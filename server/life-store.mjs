@@ -7,7 +7,8 @@ import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-sour
 import {homeGrowth,firstDecoration,recordHomeLevel} from './home-growth.mjs';
 import {galaFurniture} from './gala-furniture.mjs';
 import {sprintCup} from './sprint-cups.mjs';
-import {patternFurniture} from './home-model-catalog.mjs';
+import {patternFurniture,PATTERN_FURNITURE} from './home-model-catalog.mjs';
+import {craftRibbons} from './sports-season.mjs';
 import {createModelHouse,workshopView} from './home-model-store.mjs';
 import {createHomeCheckout,giftAddress} from './home-checkout.mjs';
 import {createHomeThemeStore} from './home-theme-store.mjs';
@@ -62,7 +63,7 @@ function growthRules(crop,legacy=false){
 }
 function levelFor(xp) {let level=1;for(let i=1;i<RULES.xpLevels.length;i++)if(xp>=RULES.xpLevels[i])level=i+1;return level;}
 
-export function createLifeStore({homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
+export function createLifeStore({season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
   const themes=createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem});
   db.exec(`CREATE TABLE IF NOT EXISTS farms(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS homes(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
@@ -501,6 +502,10 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
     const crafted=readOnly?[]:profile.inventory.furniture.map(row=>specialPiece(row?.[0])).filter(Boolean);
     return {owner:identity(profile),growth:homeGrowth(profile),roomsLocked:data.roomsLocked===true,roomNames:roomNames(data),
       ...(!readOnly?{workshop:workshopView(data,time)}:{}),
+      ...(!readOnly&&RULES.homeRooms.includes(profile.scene)&&(!profile.visitOwner||profile.visitOwner===profile.account)&&
+        season?.slot(profile.account,'craft',time)!=null?{
+          sportsForge:Object.fromEntries(PATTERN_FURNITURE.map(p=>[p.id,craftRibbons(p)]))
+        }:{}),
       ...(!readOnly&&homeMarket&&RULES.homeRooms.includes(profile.scene)&&(!profile.visitOwner||profile.visitOwner===profile.account)
         ?{market:homeMarket.view(profile.account)}:{}),
       inventory:[...FURNITURE,...crafted].map(item=>({itemId:item.id,owned:furnitureCount(profile,item.id),available:available(profile,data,item.id)})),
@@ -562,7 +567,7 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
   }
   const checkout=createHomeCheckout({db,one,run,transaction,now,requireProfile,persist,missionHooks,
     purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,readHome,homeView,giftView});
-  const models=createModelHouse({db,one,run,transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
+  const models=createModelHouse({season,getLiveActor,db,one,run,transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
     available,coordinates,furnitureById});
   function sellFurniture(account,body) {
     fields(body,['action','room','itemId','placementId','stallId','zone','unitPrice','requestId','expectedVersion']);
@@ -581,9 +586,9 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
       return {...result,profile,home:homeView(profile,data,time),message:'上架成功，售出后收到盒币。',serverTime:time};
     });
   }
-  function homeAction(account,body) {
+  function homeAction(account,body,context) {
     if(body?.action==='sellFurniture')return sellFurniture(account,body);
-    if(body?.action==='collectModel'||body?.action==='applyTour'||body?.action==='craftModel')return models(account,body);
+    if(body?.action==='collectModel'||body?.action==='applyTour'||body?.action==='craftModel')return models(account,body,context);
     if(body?.action==='labelRoom')return labelRoom(account,body);
     if(body?.action==='lockRooms')return lockRooms(account,body);
     if(body?.action==='checkout')return checkout(account,body);

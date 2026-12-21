@@ -1,3 +1,4 @@
+import {raceRibbons} from './sports-season.mjs';
 import {randomUUID,randomInt} from 'node:crypto';
 import {createGarageHeroes} from './garage-heroes.mjs';
 import {tuningPlans,quality} from './garage-tuning.mjs';
@@ -7,7 +8,7 @@ const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const initial=()=>({version:1,cars:[],selectedCarId:null,xp:0,energy:0,wrenches:0,toolboxes:0,eggCrystals:0,equipment:null,training:null,race:null,tutorial:{dialogueIndex:0,claimed:false,trained:false,raced:false,skipped:false},dailyRace:{day:0,count:0}});
 const fields=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))fail(400,'GARAGE_FIELDS','车库请求包含不允许修改的字段');};
 const initialTasks=()=>({version:1,activeId:GARAGE_TASKS[0].id,progress:0,claims:[]});
-export function createGarageStore({iceCreamStock,blocked,reserved,isDeploymentDraining,db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,partRuns=()=>[],countGarageRaces=()=>0,isGaragePkBusy=()=>false,isGarageWorkshopBusy=()=>false,getLiveActor,recordSceneStep,sceneStepKey,uuid=randomUUID,random=randomInt}={}){
+export function createGarageStore({season,iceCreamStock,blocked,reserved,isDeploymentDraining,db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,partRuns=()=>[],countGarageRaces=()=>0,isGaragePkBusy=()=>false,isGarageWorkshopBusy=()=>false,getLiveActor,recordSceneStep,sceneStepKey,uuid=randomUUID,random=randomInt}={}){
  db.exec('CREATE TABLE IF NOT EXISTS garage_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;');
  const heroes=createGarageHeroes({db,blocked,reserved,isDeploymentDraining});
  const read=account=>{const row=one('SELECT data FROM garage_state WHERE account=?',account),data=row?JSON.parse(row.data):initial();if(!data.tasks)data.tasks=initialTasks();return data;};
@@ -36,8 +37,8 @@ export function createGarageStore({iceCreamStock,blocked,reserved,isDeploymentDr
   const device=row=>row?{...row,ready:now()>=row.readyAt,remainingMs:Math.max(0,row.readyAt-now())}:null;
   const training=data.training?{...data.training,remainingMs:Math.max(0,data.training.readyAt-now()),ready:now()>=data.training.readyAt}:null;
   const race=data.race?{...data.race,ready:now()>=data.race.readyAt,remainingMs:Math.max(0,data.race.readyAt-now()),racers:data.race.racers.map(c=>({...c,progress:Math.max(0,Math.min(1,(now()-data.race.startedAt)/c.durationMs))}))}:null;
-  if(readOnly&&race)delete race.hero;
-  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,cars:data.cars.map(enrich),selectedCarId:data.selectedCarId,xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{challenge:standings(data),...(iceCreamStock?{iceCream:iceCreamStock(profile.account)}:{}),tuning:tuningPlans(data,partRuns(profile.account)),completedFriendRaces:countGarageRaces(profile.account),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
+  if(readOnly&&race){delete race.hero;delete race.sports;delete race.sportsWeek;}
+  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,cars:data.cars.map(enrich),selectedCarId:data.selectedCarId,xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{...(season?.slot(profile.account,'race',now())!=null&&{sportsRace:true}),challenge:standings(data),...(iceCreamStock?{iceCream:iceCreamStock(profile.account)}:{}),tuning:tuningPlans(data,partRuns(profile.account)),completedFriendRaces:countGarageRaces(profile.account),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
  }
  const response=(profile,data,extra={})=>({profile,garage:view(profile,data),readOnly:false,serverTime:now(),...extra});
  function getGarage(account,ownerAccount=account){return transaction(()=>{
@@ -94,7 +95,8 @@ export function createGarageStore({iceCreamStock,blocked,reserved,isDeploymentDr
     if(rank<0)fail(400,'GARAGE_CHALLENGE_DRIVER','请选择挑战对手');
     if(!standings(data)[rank].unlocked)fail(409,'GARAGE_CHALLENGE_LOCKED','请先在上一场挑战中进入前三名');
   }
-  const startedAt=now(),hero=challenge?null:heroes.register(profile,body,startedAt);
+  const startedAt=now(),sportsWeek=challenge?season?.slot(account,'race',startedAt):null;
+  const hero=challenge?null:heroes.register(profile,body,startedAt);
   const racers=['红轮车',challenge?C.drivers[rank].name:'蓝风车',car.name,'闪电车','小旋风'].map((name,i)=>{
     const player=i===2;
     const durationMs=player?R.raceMs+1000+random(0,challenge?1501:4001)-(level-1)*140-(car.tuneTier??0)*200:
@@ -107,7 +109,7 @@ export function createGarageStore({iceCreamStock,blocked,reserved,isDeploymentDr
   else data.rallyTask=sceneStepKey?.(profile,'carRally')||null;
   data.race={raceId:uuid(),instanceId:car.instanceId,mode:challenge?'challenge':'rally',status:'active',startedAt,
     readyAt:startedAt+Math.max(...racers.map(c=>c.durationMs)),expiresAt:startedAt+R.raceExpiryMs,
-    racers,reward:null,boosts:[],...(challenge?{rulesVersion:C.id,opponent:body.opponent}:{rulesVersion:B.id}),...(hero?{hero}:{})};
+    racers,reward:null,boosts:[],...(sportsWeek!=null?{sportsWeek}:{}),...(challenge?{rulesVersion:C.id,opponent:body.opponent}:{rulesVersion:B.id}),...(hero?{hero}:{})};
   return data.race;
  }
  function rallyBoost(profile,data,body,context){
@@ -141,7 +143,11 @@ export function createGarageStore({iceCreamStock,blocked,reserved,isDeploymentDr
   const limited=data.dailyRace.count>=R.maxDailyRaceRewards||(race.mode==='tutorial'&&data.tutorial.raced),coins=limited?0:[15,10,5,2,2][place-1],xp=limited?0:[20,15,10,5,5][place-1];
   if(!limited){data.dailyRace.count++;car.xp+=xp;data.xp+=R.trainGarageXp;profile.coins+=coins;}
   race.status='finished';race.endedAt=now();race.place=place;race.reward={coins,xp,garageXp:limited?0:R.trainGarageXp,limited};data.tutorial.raced=true;
-  if(race.mode==='challenge')finishChallenge(data,race);
+  if(race.mode==='challenge'){
+   finishChallenge(data,race);
+   const ribbons=season?.award(profile.account,'race',race.startedAt,race.endedAt,race.sportsWeek,raceRibbons(place));
+   if(ribbons)race.sports=ribbons;
+  }
   if(race.mode==='rally'){
    heroes.record(profile,race);
    race.advanced=!!data.rallyTask&&data.rallyTask===sceneStepKey?.(profile,'carRally')&&

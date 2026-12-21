@@ -110,3 +110,98 @@ test('报名 · 收据错配或切场后不展示队帽，不采用过时资料'
     assert.equal(ui.adopted.length,0);assert.equal(ui.btn('在背包查看队帽'),undefined);
   }
 });
+
+import {sportsClock,craftRibbons,raceRibbons,mirrorRibbons,SPORTS_WEEK} from '../server/sports-season.mjs';
+import {PATTERN_ROOMS} from '../server/home-model-catalog.mjs';
+
+test('争霸赛 · 周四零点起，2/2/3 北京赛段，五名成绩和按难度结算',()=>{
+  const t=Date.parse('2012-07-12T00:00:00+08:00'),day=86400000;
+  for(const [d,kind] of ['craft','craft','race','race','mirror','mirror','mirror'].entries()){
+    const label=sportsClock(t+day*d);
+    assert.equal(label.current,kind);assert.equal(label.week,t);
+    assert.equal(label.closes,t+day*({craft:2,race:4,mirror:7})[kind]);
+    assert.equal(sportsClock(t+day*(d+1)-1).current,kind);
+  }
+  assert.equal(sportsClock(t-1).week,t-SPORTS_WEEK);
+  assert.equal(sportsClock(t+SPORTS_WEEK).week,t+SPORTS_WEEK);
+  assert.deepEqual([1,2,3,4,5].map(raceRibbons),[26,22,18,14,10]);
+  assert.ok(mirrorRibbons(12)>mirrorRibbons(11));
+  assert.ok(PATTERN_ROOMS.flatMap(r=>r.pieces).every(p=>Number.isSafeInteger(craftRibbons(p))));
+  assert.ok(craftRibbons(PATTERN_ROOMS[0].pieces[0])>craftRibbons(PATTERN_ROOMS[0].pieces[2]));
+});
+
+test('争霸赛 · 真实家具事务及回执重放，访客、场外、错房与未加入不计，不影响普通打造',async t=>{
+  const g=setup(t),{store,player,actors,db,read,join,send}=g,api=await activityApi(t,g);
+  assert.equal(store.season,undefined);
+  const a=player('星夜','1');send(a,join(a));
+  const p=player('木工','1');
+  const enter=u=>{
+    u.visit('mushroom1');actors.get(u.account).owner=u.account;
+    store.savePosition(u.account,{scene:'mushroom1',server:1,visitOwner:u.account});
+    for(const pieceId of ['30010296','30010293']){
+      const command={action:'collectModel',pieceId,modelId:'32000027',room:'mushroom1',day:store.getHome(u.account).home.workshop.day};
+      store.homeAction(u.account,command,u.context);
+    }
+  };
+  const order=()=>({action:'craftModel',requestId:randomUUID(),modelId:'32000027',pieceId:'30010296',version:'local-pattern-v1'});
+  const me=u=>read(u).sports.season.now.matches[0].me;
+  enter(a);enter(p);
+  const r=order(),cost=store.getHome(a.account).home.sportsForge[r.pieceId];
+  assert.ok(cost>0);assert.equal(store.getHome(p.account).home.sportsForge,undefined);
+  assert.equal((await api(a,'home/action',{...r,amount:40})).status,400);
+  assert.equal(me(a).points,0);
+  db.exec("CREATE TRIGGER stop_sports AFTER INSERT ON sports_scores BEGIN SELECT RAISE(ABORT,'pause'); END;");
+  assert.throws(()=>store.homeAction(a.account,r,a.context),/pause/);db.exec('DROP TRIGGER stop_sports');
+  assert.equal(me(a).points,0);
+  const win=await api(a,'home/action',r);
+  assert.equal(win.status,200,win.message);
+  assert.equal(win.receipt.sports.amount,cost);
+  assert.equal((await api(a,'home/action',r)).replayed,true);
+  assert.deepEqual(me(a),{points:cost,plays:1,rank:1});
+  assert.equal(store.homeAction(p.account,order(),p.context).receipt.sports,undefined);
+  send(p,join(p));assert.equal(me(p).points,0);
+  assert.equal(read(p).sports.season.now.matches[0].rows[0].points,cost);
+  for(const scene of ['1','garage','mushroom1']){
+    const outsider=player('远行'+({1:'车站',garage:'车库',mushroom1:'客厅'})[scene],'1');send(outsider,join(outsider));enter(outsider);
+    outsider.visit(scene);actors.get(outsider.account).owner=p.account;
+    const out=store.homeAction(outsider.account,order(),outsider.context);
+    assert.equal(out.receipt.sports,undefined);
+  }
+  const visit=player('亲友','1');send(visit,join(visit));enter(visit);
+  store.savePosition(visit.account,{scene:'mushroom1',server:1,visitOwner:p.account});
+  assert.throws(()=>store.homeAction(visit.account,order(),visit.context),{code:'MODEL_OWNER_REQUIRED'});
+});
+
+test('争霸赛 · 三队并列、零分不发杯、结算后看上周；榜单按钮只发导航，不提交成绩',async t=>{
+  const {player,read,send,join,tick,db}=setup(t);
+  const players=[player('夜色','1'),player('琉璃','1'),player('烛火','1'),player('小陆','1')];
+  const a=players[0];
+  for(const [i,x] of players.entries())send(x,join(x,[[3,2,1],[2,3,0],[0,1,3],[1,0,2]][i]));
+  const board=()=>read(a).sports.season;
+  assert.equal(board().current,'craft');
+  const week=board().now.week;
+  const score=(i,k,n)=>db.prepare('INSERT INTO sports_scores VALUES(?,?,?,?,1)').run(players[i].account,week,k,n);
+  score(0,'craft',30);score(1,'craft',30);score(2,'craft',30);score(3,'craft',29);
+  assert.deepEqual(board().now.matches[0].rows.map(row=>row.rank),[1,1,1,4]);
+  assert.equal(board().now.board.every(row=>row.rank===null),true);
+  const advance=()=>tick(board().closes-board().time);
+  advance();assert.equal(board().current,'race');
+  assert.deepEqual(board().now.board.map(row=>row.rank),[1,1,1,null]);
+  score(0,'race',10);score(1,'race',14);score(2,'race',26);
+  advance();assert.equal(board().current,'mirror');
+  score(0,'mirror',10);score(2,'mirror',5);
+  advance();
+  const result=board().last;
+  assert.equal(result.week,week);assert.deepEqual(result.winners,['10249']);
+  assert.deepEqual(result.board.map(row=>row.cups),[[2,1,0],[2,0,1],[1,1,0],[0,0,0]]);
+  assert.equal(board().now.matches[0].me.points,0);
+  assert.ok(!JSON.stringify(result).includes(players[1].account));
+  const data=read(a),ui=counter('sports','1','#board',{},structuredClone(data.profile));
+  await ui.reply(data);
+  const click=name=>{assert.ok(ui.btn(name),name);ui.btn(name).click();};
+  click('看上周');click('奖杯总榜');
+  assert.ok(ui.elements.some(e=>e.isConnected&&e.textContent==='冠军：米诺队'));
+  click('查看当前比赛');click('去打造家具');
+  assert.equal(ui.requests.length,1);assert.equal(ui.messages.at(-1).destination,'craft');
+  assert.equal(ui.messages.at(-1).target.account,a.account);
+});

@@ -3,6 +3,7 @@ import {ApiError} from './auth.mjs';
 import {personalFollower} from './crystal-ball.mjs';
 import {SPIRIT_RULES as R,ALL_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritEvent,trialXp,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
 import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,saveMino} from './spirit-sanctuary.mjs';
+import {mirrorRibbons} from './sports-season.mjs';
 import {mirrorIntel,mirrorView,requireMirror,openMirror,winMirror} from './spirit-mirror.mjs';
 import {bossView,openBoss,winBoss,towerView,openTower,winTower,requireNursery} from './spirit-challenge.mjs';
 import {createSpiritState} from './spirit-state.mjs';
@@ -15,7 +16,7 @@ const TRIAL_RESULT_VERSION='local-spirit-trial-result-v1';
  * profile store helpers; never expose internal mission hooks as client events.
  * profile.spirit remains the source species id for multiplayer compatibility;
  * spiritInstance identifies the single followed owned instance. */
-export function createSpiritStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},getLiveActor=()=>null,uuid=randomUUID,random=randomInt}={}){
+export function createSpiritStore({season,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},getLiveActor=()=>null,uuid=randomUUID,random=randomInt}={}){
   const {read,write}=createSpiritState({db,one,run,now});
   db.exec(`
     CREATE TABLE IF NOT EXISTS spirit_trial_starts(fight_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;
@@ -115,6 +116,13 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     const time=now(),day=Math.floor(time/86400000),count=data.trialRewards?.day===day?data.trialRewards.count:0;
     const event={...spiritEvent(time,profile.scene),remaining:Math.max(0,R.maxDailyTrialRewards-count),resetAt:(day+1)*86400000};
     const mirror=mirrorView(data,profile.scene);
+    if(mirror){
+      const week=season?.slot(profile.account,'mirror',time);
+      if(week!=null){
+        mirror.sportsWeek=week;
+        for(const point of mirror.entries)point.rematch=point.won&&canRepeat(data,point.key,week);
+      }
+    }
     return {version:1,event,...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
@@ -180,6 +188,9 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     const detail={completion,context:end,missionContext,before,after:{coins:profile.coins,spirit:JSON.parse(JSON.stringify(row))},fight:JSON.parse(JSON.stringify(f))};
     run('INSERT INTO spirit_trial_results VALUES(?,?,?,?,?,?,?,?,?,?)',f.fightId,completion.receiptId,profile.account,row.instanceId,end.scene,end.server,f.startedAt,f.endedAt,TRIAL_RESULT_VERSION,JSON.stringify(detail));
   }
+  function canRepeat(data,key,week){
+    return week!=null&&(data.sportsMirror?.week!==week||!data.sportsMirror.keys.includes(key));
+  }
   function startFight(profile,data,row,body,session){
     const {mode}=body;
     if(!['tutorial','trial','boss','tower','mirror'].includes(mode))fail(400,'FIGHT_MODE','请选择有效的战斗方式');
@@ -195,7 +206,11 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     const startedAt=now();
     let challenge;
     if(special)requireNursery(profile,getLiveActor(profile.account,session),profile.server);
-    if(mode==='mirror')challenge=openMirror(profile,getLiveActor(profile.account,session),data,row,body.point);
+    if(mode==='mirror'){
+      const week=season?.slot(profile.account,'mirror',startedAt);
+      challenge=openMirror(profile,getLiveActor(profile.account,session),data,row,body.point,canRepeat(data,body.point,week));
+      if(week!=null)challenge.mirror.sportsWeek=week;
+    }
     if(mode==='tower')challenge=openTower(profile,data,row,startedAt,body);
     if(mode==='boss'){
       challenge=openBoss(profile,data,row,startedAt);
@@ -211,7 +226,19 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     return data.fight;
   }
   function finishFight(profile,data,row,result,before){const f=data.fight;f.status=result;f.endedAt=now();if(result!=='won')return;
-    if(f.mode==='mirror')return winMirror(data,f,xp=>addXp(row,xp));
+    if(f.mode==='mirror'){
+      winMirror(data,f,xp=>addXp(row,xp));
+      const {key,sportsWeek:week}=f.mirror;
+      if(canRepeat(data,key,week)){
+        const ribbons=season?.award(profile.account,'mirror',f.startedAt,f.endedAt,week,mirrorRibbons(f.enemy.level));
+        if(ribbons){
+          if(data.sportsMirror?.week!==week)data.sportsMirror={week,keys:[]};
+          data.sportsMirror.keys.push(key);
+          f.reward.sports=ribbons;
+        }
+      }
+      return;
+    }
     if(f.mode==='tower')return winTower(data,f,xp=>addXp(row,xp));
     if(f.mode==='boss')return winBoss(data,f,id=>egg(profile,data,id,false,'manual'));
     const day=Math.floor(f.endedAt/86400000);if(data.trialRewards?.day!==day)data.trialRewards={day,count:0};

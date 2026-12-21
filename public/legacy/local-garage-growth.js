@@ -1119,6 +1119,9 @@
   header('小车挑战赛');yardBackdrop();
   const board=make('section','garage-challenge-board');
   panel.append(make('div','garage-lesson-dim'),board,status());
+  if(state?.canClaimStarter){
+   board.append(make('h3','','跑跑为你准备了第一辆赛车！'),make('p','','请在车库领取赛车装备，再点自己的小车 → 挑战赛 → 挑战对手。'),button('garage-growth-race-start','前往车库',open));return;
+  }
   if(!catalog?.challenge||!state?.challenge){
    board.append(make('h3','','正在确认挑战对手…'),button('garage-growth-race-start','重新读取',reload));return;
   }
@@ -1149,7 +1152,7 @@
   const foot=make('footer',''),copy=make('div','');
   if(row)foot.append(carImage(row,'garage-challenge-car',row.name));
   copy.append(make('b','',active?'有一场未结束的比赛':reason||row.name+'  LV'+row.level+' · 消耗 '+cost+' 能量，现有 '+state.energy),
-   make('small','',active?'可继续原比赛，不重复扣能量':'本地赛制 · 途中点击闪电加速 · 15 分钟内查看结果'));
+   make('small','',active?'可继续原比赛，不重复扣能量':state.sportsRace?'争霸赛 · 本赛段内完赛得 10 至 26 条活力丝带':'本地赛制 · 途中点击闪电加速 · 15 分钟内查看结果'));
   const previousRaceId=state.race?.raceId??null;
   foot.append(copy,button('garage-growth-race-start','返回',openRaceGuide),
     button('garage-growth-race-start garage-challenge-join',active?'继续比赛':'挑战'+(rival?.name||'对手'),async()=>{
@@ -1361,7 +1364,8 @@
    const reward=r.reward,result=make('div','garage-growth-race-result');
    if(r.status==='finished'){
     result.append(make('strong','','第 '+r.place+' 名'),make('p','',reward.limited?'今天的赛车奖励次数已用完':'赛车经验 +'+reward.xp+' · 盒币 +'+reward.coins+' · 车库经验 +'+reward.garageXp),
-      make('small','',r.advanced?'参加拉力赛任务已完成，请回任务书领奖。':'本次加速 '+r.boosts.length+' 次'));
+      make('small','',r.advanced?'参加拉力赛任务已完成，请回任务书领奖。':
+       '本次加速 '+r.boosts.length+' 次'+(r.sports?' · 活力丝带 +'+r.sports.amount:r.sportsWeek!=null?' · 赛段已结束':'')));
    }else result.append(make('strong','','比赛已经结束'));
    if(opponent&&r.challenge){
     const next=catalog.challenge.drivers.find(d=>d.id===r.challenge.next);

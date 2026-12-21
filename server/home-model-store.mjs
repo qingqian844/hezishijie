@@ -1,3 +1,4 @@
+import {craftRibbons} from './sports-season.mjs';
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
@@ -45,7 +46,7 @@ function collectModel(data,body,time){
   return {materialId:material.id,message:'找到了'+material.name+' × 1，已放入材料仓库！'};
 }
 
-export function createModelHouse({db,one,run,transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
+export function createModelHouse({season,getLiveActor,db,one,run,transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
   available,coordinates,furnitureById}){
   db.exec(`CREATE TABLE IF NOT EXISTS home_pattern_receipts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, request_id TEXT NOT NULL,
@@ -54,7 +55,7 @@ export function createModelHouse({db,one,run,transaction,fields,now,requireProfi
 
   // The public crafting board may be used outside the home. In someone
   // else's home, never read their workshop or pretend to act as its owner.
-  function forge(account,body){
+  function forge(account,body,context){
     fields(body,['action','version','modelId','pieceId','requestId']);
     if(typeof body.requestId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(body.requestId))
       fail(400,'INVALID_REQUEST_ID','请重新确认家具打造');
@@ -92,6 +93,15 @@ export function createModelHouse({db,one,run,transaction,fields,now,requireProfi
       stock.push([piece.id,piece.name,0,'Infinity']);
       const receipt={id:randomUUID(),account,requestId,version,modelId:body.modelId,pieceId:piece.id,
         name:piece.name,materials,createdAt:time};
+      // The normal pattern desk is portable. Only a real owner in their
+      // grid house during the competition can also score for the team.
+      const week=season?.slot(account,'craft',time);
+      if(week!=null&&context?.sessionId&&LIFE_RULES.homeRooms.includes(profile.scene)){
+        const actor=getLiveActor?.(account,{sessionId:context.sessionId});
+        if(actor?.owner===account&&actor.server===profile.server&&actor.scene===profile.scene){
+          receipt.sports=season.award(account,'craft',time,time,week,craftRibbons(piece));
+        }
+      }
       run('INSERT INTO home_pattern_receipts VALUES(?,?,?,?)',account,requestId,piece.id,JSON.stringify(receipt));
       saveHome(account,data,time);
       persist(profile);
@@ -120,8 +130,8 @@ export function createModelHouse({db,one,run,transaction,fields,now,requireProfi
     data.placements.push(...additions);
     return {modelId:tour.id,placed:slots.length,message:'已摆好 '+slots.length+' 件已有家具，没有更换墙面或购买物品。'};
   }
-  return function modelAction(account,body){
-    if(body.action==='craftModel')return forge(account,body);
+  return function modelAction(account,body,context){
+    if(body.action==='craftModel')return forge(account,body,context);
     const touring=body.action==='applyTour';
     fields(body,['action','modelId','room',...(touring?['slots']:['pieceId','day'])]);
     return transaction(()=>{

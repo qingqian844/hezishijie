@@ -1233,7 +1233,7 @@
       el.dataset.stage=gate===e?'current':e.won?'passed':'future';
       el.setAttribute('aria-pressed',String(e===gate));el.disabled=!ready();
       el.append(make('strong','',e.number+' 号'),picture(e.id,e.name,''),
-        make('span','',e.name),make('small','',e.won?'已胜':'迎战'));
+        make('span','',e.name),make('small','',e.rematch?'再战':e.won?'已胜':'迎战'));
       left.append(el);
     }
     left.append(make('p','field-total','全部击败可得精灵活力瓶'));
@@ -1241,22 +1241,22 @@
     const element=type=>STARTERS.find(row=>row.egg===type)?.element||'';
     middle.append(make('h3','',gate.number+' 号 · '+gate.name),picture(gate.id,gate.name,'spire-foe'),
       make('p','',element(gate.element)+'系邪恶精灵 · '+element(gate.weak)+'系克制'),
-      make('p','',gate.won?'这处光点已经守住了':'战胜 +'+field.xp+' 经验'));
+      make('p','',gate.rematch?'争霸赛复战 · 只计丝带':gate.won?'这处光点已经守住了':'战胜 +'+field.xp+' 经验'));
     panel.append(left);
     const {rows,selected,locked}=challengeTeam(middle,ready,'镜像');
     if(active)toolControl('继续已有战斗','spire-go',()=>{if(ready())openBattle();},!ready());
-    else if(gate.won||!rows.length){
-      const other=field.entries.find(e=>!e.won);
+    else if((gate.won&&!gate.rematch)||!rows.length){
+      const other=field.entries.find(e=>!e.won||e.rematch);
       if(gate.won&&other)toolControl('下一处光点','spire-go',()=>{if(ready()){context.point=other.key;renderMirror();}},!ready());
       else toolControl(rows.length?'返回场景':'精灵指南','spire-go',()=>{if(ready()){close();if(!rows.length)openGuide();}},!ready());
     }else{
       const can=()=>ready()&&!!selected&&!locked&&selected.hp>0&&trialSelected===selected.instanceId;
-      toolControl('挑战邪恶精灵','spire-go',()=>{
+      toolControl(gate.rematch?'复战赢丝带':'挑战邪恶精灵','spire-go',()=>{
         if(can())startBattle(selected.instanceId,'mirror',{point:gate.key});
       },!can());
       challengeRest(selected,locked,ready,context,token);
     }
-    panel.append(make('p','spire-rule','星章表示已战胜，绿灯表示已点亮回声。两种进度分开保存。'),statusText());
+    panel.append(make('p','spire-rule',field.sportsWeek!=null?'争霸赛 · 胜利得敌方等级 + 5 条活力丝带，每个光点每周限计一次。':'星章表示已战胜，绿灯表示已点亮回声。两种进度分开保存。'),statusText());
     renderDecision();
   }
   function challengeTeam(middle,ready,label){
@@ -1662,7 +1662,9 @@
     }else{
       const text=fight.status==='won'?'战斗胜利':fight.status==='lost'?'战斗结束':'已离开战斗';
       const reward=fight.reward;
-      const detail=reward&&fight.mode==='mirror'?'\n光点 '+reward.won+'/'+reward.total+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':''):
+      const detail=reward&&fight.mode==='mirror'?
+        (reward.repeat?'\n争霸赛复战':'\n光点 '+reward.won+'/'+reward.total+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':''))+
+        (reward.sports?'\n活力丝带 +'+reward.sports.amount:reward.repeat?' · 赛段已结束':''):
         reward?.floor?'\n'+(reward.top?'登顶成功':'通过第 '+reward.floor+' 层')+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':''):reward?.eggId?'\n老精灵蛋 · '+reward.name:reward?'\n获得 '+reward.xp+' 经验 · '+reward.coins+' 盒币'+(reward.limited?'（今日奖励已达上限）':''):'';
       const seal=fight.shrine?.acquired;
       fightBar.append(make('div','fight-result',text+(reward?.xp===30&&fight.trialOrigin?.xpRate===2?' · 双倍经验':'')+detail+(seal?'\n获得「'+seal+'」印记':'')));

@@ -295,3 +295,25 @@ test('小车挑战赛｜差名次重试，不倒退，非首胜与封顶不妨�
  assert.deepEqual(run('hulu',3),{record:true,passed:true,next:null,advanced:true,best:3});
  assert.deepEqual(read().challenge.map(p=>p.best),[1,2,2,2,2,2,3]);
 });
+
+test('争霸赛 · 报名前开局、教学、单人、英雄会及跨段不记丝带；真实挑战只记一次',t=>{
+ const x=rallyFixture(t),{a,store,open,act,read,finish,instanceId}=x;
+ store.savePosition(a.account,{scene:'garage',server:1,visitOwner:a.account});
+ const grade=()=>store.getSports(a.account,a.context).sports;
+ x.tick(grade().season.closes-x.now());
+ const start=()=>act({...open(),action:'startChallenge',opponent:'fanbupa'}).race;
+ const early=start();
+ store.sportsAction(a.account,{action:'join',answers:[1,0,2],ticket:grade().ticket,requestId:'race_entry_2026'},a.context);
+ assert.equal(finish(early).race.sports,undefined);
+ for(const mode of ['tutorial','solo'])assert.equal(finish(act({action:'startRace',instanceId,mode}).race).race.sports,undefined);
+ const now=()=>grade().season.now.matches[1].me;
+ assert.equal(finish(act(open()).race).race.sports,undefined);
+ assert.deepEqual(now(),{points:0,rank:null,plays:0});
+ const live=start(),end=finish(live).race;
+ assert.equal(end.sports.amount,[26,22,18,14,10][end.place-1]);
+ assert.throws(()=>act({action:'finishRace',raceId:end.raceId}),{code:'GARAGE_RACE_FINISHED'});
+ assert.equal(now().plays,1);
+ x.tick(grade().season.closes-x.now()-1000);
+ const late=start();assert.equal(finish(late).race.sports,undefined);
+ assert.equal(read().race.status,'finished');assert.equal(now().points,end.sports.amount);
+});
