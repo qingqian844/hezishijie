@@ -6,13 +6,13 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>画室 · 涂鸦板</title>
   <link rel="stylesheet" href="studio.css?v=video-109">
-  <link rel="stylesheet" href="paint.css?v=video-287">
+  <link rel="stylesheet" href="paint.css?v=video-288">
   <script defer src="../../local-audio.js"></script>
   <script defer src="../../local-api.js"></script>
-  <script defer src="studio.js?v=video-287"></script>
+  <script defer src="studio.js?v=video-288"></script>
   <script defer src="art-kit.js?v=video-286"></script>
   <script defer src="strokes.js?v=video-218"></script>
-  <script defer src="doodle.js?v=video-287"></script>
+  <script defer src="doodle.js?v=video-288"></script>
 </head>
 <body>
   <div id="controls">
@@ -42,10 +42,15 @@
     </section>
     <section id="browse" hidden aria-label="画展分类">
       <div class="row"><button id="anyTopic">全部主题</button><button id="springTopic">春日画展</button></div>
-      <p id="showHint" hidden>我为春天上个色<br>画好后在投稿时勾选参展。<br>审核通过后才会公开。</p>
+      <p id="showHint" hidden>我为春天上个色<br>画好后在投稿时勾选参展。<br>审核通过后才会公开。<br>首次展出后，打开自己的作品领取小画家盒帽。</p>
     </section>
     <section id="after" hidden>
       <p id="caption"></p>
+      <div id="award" hidden>
+        <img src="artist-0.svg" width="62" height="48" alt="">
+        <span id="awardNote">春日参展纪念</span>
+        <button id="getHat" class="primary">领取小画家盒帽</button>
+      </div>
       <button id="return">返回列表</button>
       <button id="shareDrawing" class="primary" hidden>配到推推</button>
       <button id="withdraw">撤回作品</button>

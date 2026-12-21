@@ -1216,11 +1216,16 @@
     if(scene==='1'&&window.BoxTravel?.profiles?.[v])return travelTo(v,url?{onReady:arrive}:undefined);
     window.BoxScenes.load(v,{onReady:arrive});
   }
-  window.addEventListener('message',e=>{const sender=$('#game2 iframe');if(!sender||e.origin!==location.origin||e.source!==sender.contentWindow)return;if(e.data?.type==='box-world:journey-go'){goJourney(e.data);return;}if(e.data?.type==='box-world:share-drawing'){
+  window.addEventListener('message',e=>{const sender=$('#game2 iframe');if(!sender||e.origin!==location.origin||e.source!==sender.contentWindow)return;if(e.data?.type==='box-world:journey-go'){goJourney(e.data);return;}if(e.data?.type==='box-world:share-drawing'||e.data?.type==='box-world:artist-cap'){
       const p=window.BoxAPI.getProfile(),{account,server,id}=e.data;
       if(scene!=='paintingRoom'||!p||p.account!==account||p.server!==server||p.scene!==scene||
-        !['','#stone','#gallery','#color','#spring'].some(hash=>sender.getAttribute('src')===drawingUrl+hash)||
-        typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))return;
+        !['','#stone','#gallery','#color','#spring'].some(hash=>sender.getAttribute('src')===drawingUrl+hash))return;
+      if(e.data.type==='box-world:artist-cap'){
+        const gear={ids:['springArtist']};
+        if(!ownsGear(gear))return;
+        closeFrame();return showGear(gear,true);
+      }
+      if(typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))return;
       return openFrame('canvas/moodnote/index.html?v=video-218#drawing-'+id,'涂鸦推推');
     }
     if(e.data?.type==='box-world:treasure-exit'){
@@ -1530,7 +1535,7 @@
   window.addEventListener('message',e=>{
     if(e.origin===location.origin&&e.source&&e.source===feedbackSheet?.frame.contentWindow&&e.data?.type==='box-world:feedback-close')closeFeedback();
   });
-  const drawingUrl='canvas/paint/index.html?v=video-287';
+  const drawingUrl='canvas/paint/index.html?v=video-288';
   function drawingDesk(mode,label){
     return openYinweiFrame(drawingUrl+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }

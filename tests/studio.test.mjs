@@ -505,3 +505,46 @@ test('春日展只分页真实参展作品；已退回不出现在公共展览�
   assert.equal(new Set([...first.works,...last.works].map(w=>w.id)).size,7);
   assert.equal(a.act({...query,page:2,mine:true}).works.at(-1).state,'rejected');
 });
+
+test('小画家盒帽：本人已审核的参展作才可领，拒绝跨用户和已退回/撤回，不消耗投稿次数或换装',async t=>{
+  const {store,player,filename,actors}=studio(t),a=player(),b=player('别的同学'),c=player('投稿箱','book','story');
+  const entry=n=>a.act({...art(n),topic:'spring'}).work.id;
+  const id=entry(61),second=entry(62),normal=a.act(art(63)).work.id,before=a.profile();
+  const claim=id=>({action:'claimSpringHat',id});
+  assert.equal(a.view(id).work.springHat,undefined);
+  throws(()=>a.act(claim(id)),'STUDIO_SPRING');throws(()=>c.act(claim(id)),'STUDIO_FIELDS');
+  throws(()=>a.act(claim(a.read().works[0].id)),'STUDIO_SPRING');
+  throws(()=>a.act({...claim(id),topic:'spring'}),'STUDIO_FIELDS');
+  review(filename,'approve',normal);throws(()=>a.act(claim(normal)),'STUDIO_SPRING');
+  review(filename,'approve',id);review(filename,'approve',second);
+  assert.equal(b.view(id).work.springHat,undefined);throws(()=>b.act(claim(id)),'STUDIO_SPRING');
+  const rejected=entry(64);review(filename,'approve',rejected);assert.equal(a.view(rejected).work.springHat,'available');
+  review(filename,'reject',rejected);throws(()=>a.act(claim(rejected)),'STUDIO_SPRING');
+  const removed=entry(65);review(filename,'approve',removed);a.withdraw(removed);throws(()=>a.act(claim(removed)),'STUDIO_SPRING');
+  actors.delete(a.account);throws(()=>a.act(claim(id)),'STUDIO_SCENE');
+  a.visit('paintingRoom');const revision=a.profile().revision;
+  const result=a.act(claim(id)),profile=result.profile;
+  assert.equal(result.replayed,false);assert.equal(result.work.springHat,'owned');
+  assert.equal(profile.revision,revision+1);assert.equal(profile.coins,before.coins);
+  assert.deepEqual(profile.outfit,before.outfit);
+  const row=profile.inventory.caps.at(-1);
+  assert.deepEqual(row,['springArtist','小画家盒帽',0,'Infinity','festival-v1']);
+  const {fleaItemDescriptor}=await import('../server/flea-catalog.mjs');
+  assert.equal(fleaItemDescriptor('caps',row),null);
+  assert.equal(a.act(claim(id)).replayed,true);assert.equal(a.profile().revision,profile.revision);
+  a.visit('paintingRoom',2);assert.equal(a.view(second).work.springHat,'owned');
+  assert.equal(a.act(claim(second)).replayed,true);assert.equal(a.profile().inventory.caps.length,before.inventory.caps.length+1);
+  a.withdraw(id);assert.equal(a.profile().inventory.caps.at(-1)[0],'springArtist');
+  throws(()=>store.updateProfile(b.account,{outfit:{hat:'springArtist'}}),'ITEM_NOT_OWNED');
+  assert.equal(store.updateProfile(a.account,{outfit:{hat:'springArtist'}}).outfit.hat,'springArtist');
+});
+test('小画家盒帽：存档写入失败后仍可领，普通绘画及画室任务不代领',t=>{
+  const {player,db,filename}=studio(t),a=player();
+  const {id}=a.act({...art(),topic:'spring'}).work;
+  review(filename,'approve',id);
+  const before=a.profile(),grant=()=>a.act({action:'claimSpringHat',id});
+  db.exec("CREATE TRIGGER studioFail BEFORE UPDATE OF profile ON users BEGIN SELECT RAISE(ABORT,'isolated failure');END");
+  assert.throws(grant,/isolated failure/);db.exec('DROP TRIGGER studioFail');
+  assert.deepEqual(a.profile(),before);assert.equal(a.view(id).work.springHat,'available');
+  assert.equal(grant().replayed,false);assert.equal(a.mine()[0].springHat,'owned');
+});

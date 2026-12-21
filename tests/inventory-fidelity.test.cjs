@@ -616,3 +616,20 @@ test('万圣节糖果在普通背包，合并有效旧糖和新糖，不把隐�
   e.responses.push(true);slots[0].click();await settle();assert.equal(opened.length,1);
   assert.equal(JSON.stringify(e.state),snapshot);
 });
+
+test('春日小画家：八向佩戴压住盒盖，斜向镜像、转身看帽背，图标和普通待机共用正面',()=>{
+  const {api,nodes}=setup({caps:[['springArtist','小画家盒帽',0,'Infinity','festival-v1']]});
+  const assets=new Set();
+  for(let d=0;d<8;d++){
+    const hat=api.describeHat('springArtist',d),[x,y]=api.describeHat('10353',d).headAnchor.target;
+    assert.equal(hat.attachmentRole,'head');assert.ok(hat.showBody&&hat.showFoot&&hat.seatFit);
+    assert.ok(Math.abs(hat.left+hat.width/2-x)<.01);
+    assert.ok(Math.abs(hat.top+hat.height*76/96-y)<.01);
+    assert.ok(hat.top+hat.height>y+7&&hat.top+hat.height<y+10);
+    assert.equal(hat.src,'canvas/paint/artist-'+Math.min(d,8-d)+'.svg');assert.equal(hat.mirror,d>4);
+    const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
+    assert.match(svg,/viewBox="0 0 124 96"/);assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);assets.add(svg);
+  }
+  assert.equal(assets.size,5);
+  assert.match(nodes.get('#bpList').children[0].innerHTML||JSON.stringify(nodes.get('#bpList').children[0].children[0]),/artist-0\.svg/);
+});

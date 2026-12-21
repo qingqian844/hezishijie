@@ -251,21 +251,22 @@
       headAnchor:{space:'frame-pixels-before-mirror',source:[24,90],target:[x,y],sheetSource:[24,90],
         kind:'measured-image-contact',placementAlreadyApplied:true}};
   }
-  // Wide brim, unlike the flag: (62,76) is inside the lower rim, so its
-  // lower edge overlaps the turning box lid by 9 px instead of floating.
-  function witchHat(direction){
-    const dir=((Math.trunc(Number(direction)||0)%8)+8)%8;
+  // 两套本地活动帽均以 124 × 96 的 (62,76) 压住盒盖，转向跟随原版盒盖接触点。
+  const eventHats={'10267':{prefix:'canvas/ghost-party/witch-',width:62},springArtist:{prefix:'canvas/paint/artist-',width:52}};
+  function eventHat(id,direction){
+    const {prefix,width}=eventHats[id],unit=width/124;
+    const dir=Number.isFinite(Number(direction))?((Math.trunc(Number(direction))%8)+8)%8:0;
     const [, , , , , ,x,y]=HEAD_REGISTRATIONS['10353'].views[dir]||HEAD_REGISTRATIONS['10353'].views[0];
-    return {id:'10267',src:'canvas/ghost-party/witch-'+Math.min(dir,8-dir)+'.svg',
-      width:62,height:48,scale:1,mirror:dir>4,showFoot:true,showBody:true,
-      left:x-31,top:y-38,attachmentRole:'head',seatFit:true,seatStrategy:'surface',seatModel:'pixel-contact-native-frame-v3',
+    return {id,src:prefix+Math.min(dir,8-dir)+'.svg',
+      width,height:96*unit,scale:1,mirror:dir>4,showFoot:true,showBody:true,
+      left:x-width/2,top:y-76*unit,attachmentRole:'head',seatFit:true,seatStrategy:'surface',seatModel:'pixel-contact-native-frame-v3',
       headAttachment:{strategy:'surface',lidMode:'inside',fit:'rigid'},
       imageFrame:{sourceWidth:124,sourceHeight:96,width:124,height:96,view:'reconstructed-direction'},
       headAnchor:{space:'frame-pixels-before-mirror',source:[62,76],target:[x,y],sheetSource:[62,76],
         kind:'measured-image-contact',placementAlreadyApplied:true}};
   }
   function describeHat(id, direction = 0) {
-    if(String(id)==='10267')return witchHat(direction);
+    if(Object.hasOwn(eventHats,id))return eventHat(String(id),direction);
     if(String(id)==='10035')return stationFlag(direction);
     const original=String(id||'default'),video=window.BoxVideoWear;
     const view=video?.describe?.(original,direction);
@@ -439,7 +440,7 @@
       return null;
     }
     const changingHat = cfg.attachmentRole === 'head' && layer.dataset.localHat !== cfg.id &&
-      (ATTACHMENT_ROLES[layer.dataset.localHat] === 'head'||layer.dataset.localHat==='10028'||layer.dataset.localHat==='10035'||layer.dataset.localHat==='10267');
+      (ATTACHMENT_ROLES[layer.dataset.localHat] === 'head'||layer.dataset.localHat==='10028'||layer.dataset.localHat==='10035'||Object.hasOwn(eventHats,layer.dataset.localHat));
     layer.dataset.localHat = cfg.id;
     Object.assign(layer.style, {width:cfg.width + 'px', height:cfg.height ? cfg.height + 'px' : 'auto',
       marginTop:cfg.top + 'px', marginLeft:cfg.left + 'px', backgroundImage:'none',
@@ -708,7 +709,7 @@
     if (packId==='kucha') return ASSET+'wear/custom/kucha/sw.png';
     if (pack) return ASSET + 'wear/custom/' + packId + '/' + (pack.icon || pack.dirs?.[0]?.f || 's.png');
     if (row.id==='10028'||row.id==='scarfw') return ASSET+'wear/scarfw.png';
-    if (row.id==='10267') return 'canvas/ghost-party/witch-0.svg';
+    if (Object.hasOwn(eventHats,row.id)) return eventHats[row.id].prefix+'0.svg';
     if (row.id==='10035') return 'canvas/medals/10035.svg';
     if (alias==='guard') return ASSET+'wear/guard.png';
     if (alias==='bee') return 'life/yard/bee.png';

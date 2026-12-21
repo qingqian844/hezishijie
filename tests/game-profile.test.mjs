@@ -875,13 +875,13 @@ test('创意工厂画石头和两期盒报的画纸只在真正到达画室时�
    e.ctx.BoxOnline.room.scene='paintingRoom';scope.signal();
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'paintingRoom'}});await flush();
-   assert.equal(scope.frame().src,'canvas/paint/index.html?v=video-287#'+mode);assert.equal(e.requests.length,1);
+   assert.equal(scope.frame().src,'canvas/paint/index.html?v=video-288#'+mode);assert.equal(e.requests.length,1);
  }
 });
 
 test('涂鸦推推 · 只接本人当前画室窗口传来的作品编号，不带笔迹，不代发',()=>{
  const id='8e969ec2-12ed-4466-aaa3-1c52be8b1acc';
- for(const src of ['canvas/paint/index.html?v=video-287#color','canvas/paint/index.html?v=video-287#gallery','canvas/paint/index.html?v=video-287#spring','canvas/paint/story.html']){
+ for(const src of ['canvas/paint/index.html?v=video-288#color','canvas/paint/index.html?v=video-288#gallery','canvas/paint/index.html?v=video-288#spring','canvas/paint/story.html']){
   const {e,scope,frame}=sagaRoute(src,'paintingRoom','doodle');
   const data={account:e.serverProfile.account,server:3,type:'box-world:share-drawing',id};
   const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
@@ -1338,4 +1338,23 @@ test('我的跟随只用当前随身个体的进化图，收回和换同种个�
   assert.match(follow(null),/numbMonkey\.png/);
   assert.equal(follow('third',[]),'none');
   assert.equal(e.ctx.BoxCompanions.formArt({id:'../not-a-pet',evolution:1}),"");
+});
+
+test('春日画展 · 去背包须本人已有画家帽且来自画室，不能越权装备或打开别的物品',async()=>{
+ for(const src of ['canvas/paint/index.html?v=video-288#spring','canvas/paint/story.html','canvas/paint/index.html?v=video-288#bad']){
+   const {scope,e,frame}=sagaRoute(src,'paintingRoom','doodle');
+   const data={account:e.serverProfile.account,server:3,type:'box-world:artist-cap'};
+   const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
+   let found=null;
+   e.ctx.BoxInventory.locateHat=ids=>found=Array.from(ids);
+   e.node('#backpack').click=()=>e.node('#backpack').onclick();
+   send();await flush();assert.equal(scope.frame(),frame);
+   e.adopt({...e.serverProfile,revision:9,inventory:{...e.serverProfile.inventory,caps:[['springArtist','小画家盒帽']]}});
+   send({server:1});send({account:'other'});send({},{origin:'null'});send({},{source:{}});
+   assert.equal(scope.frame(),frame);assert.equal(found,null);
+   send({id:'not-an-equipment-parameter'});await flush();
+   assert.equal(scope.frame(),src.endsWith('#spring')?null:frame);
+   assert.deepEqual(found,src.endsWith('#spring')?['springArtist']:null);
+   assert.equal(e.requests.length,0);
+ }
 });

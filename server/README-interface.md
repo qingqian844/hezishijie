@@ -295,3 +295,5 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/paint` 读第一屏。以下动作走 `POST /api/paint/action`，都要求保存地点和本人实时连接同在本服的画室。投稿 `{action:"submit",requestId,forReview:true,content,topic?}`：可选专题只有 `"spring"`，由作者在确认弹窗勾选。作品仍是纯笔迹数组，详情的专题字段位于 `work.topic`，不是笔迹或故事正文的一部分。换栏目不能一稿多投；重复回执须连同栏目一起吻合。普通投稿和旧画稿都不自动参展。
 - `{action:"list",page,mine,topic?}` 每页 6 件。省略专题查全部；春日展只查实际参展投稿。访客仅见审阅通过且彼此未屏蔽的作品。本人可看待审核和退回。列表不记阅读，`{action:"view",id}` 才打开。作者 `{action:"withdraw",id}` 清除笔迹和专题登记，同步退出展出并使推推配图失效。
 - 本地 `node scripts/review-studio.mjs 数据库路径 list` 标出春日投稿，按已有 `preview 作品编号 站外新文件.svg`、`approve 作品编号` 或 `reject 作品编号` 审阅。预览放在网站目录之外，不上传到第三方。没有在线审稿或自动过审入口。
+
+- 仅本人已展示的参展作品有 `work.springHat`（`available` 或 `owned`）。投稿获准并非自动发奖；在画作详情确认后 `{action:"claimSpringHat",id}` 按本人、画室实时位置、作品归属、专题和当前审核状态重新校验。每个盒号一顶永久活动盒帽 `springArtist`，重复请求只回读，不自动换装。撤回未领奖作品后无法凭它领帽，已领的保留。这里是本地参展纪念规则，不是旧比赛抽取或排名。

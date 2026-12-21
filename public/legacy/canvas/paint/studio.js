@@ -61,12 +61,22 @@
       }catch(error){if(!closed)show(error.message,true);}
       finally{if(!closed)setBusy(false);}
     }
+    function award(work){
+      const owns=work.springHat==='owned';
+      $('award').hidden=!(work.mine&&work.state==='approved'&&work.topic==='spring'&&(owns||work.springHat==='available'));
+      $('getHat').hidden=owns&&!owner;
+      $('getHat').textContent=owns?'去背包查看':'领取小画家盒帽';
+      $('awardNote').textContent=owns?'小画家盒帽已领':'春日参展纪念';
+    }
     function view(work,submitted){
       go('view');entry=work;
       draw($('display'),work,true);
       $('caption').textContent=section(work)+work.title+' · '+states[work.state];
       $('withdraw').hidden=!work.mine;
-      if(channel==='paint')$('shareDrawing').hidden=!owner||!work.mine||work.state!=='approved';
+      if(painting){
+        award(work);
+        $('shareDrawing').hidden=!owner||!work.mine||work.state!=='approved';
+      }
       show(submitted?'投稿成功！可在「我的作品」查看审核结果。':work.state==='lesson'?(channel==='story'?'示范故事由书屋提供。':'示范作品由画室提供。'):'');
     }
     function list(isMine=false,index=1,category=filter){
@@ -136,6 +146,24 @@
       });
     };
     if(painting){
+      $('getHat').onclick=()=>{
+        if(!active()||pending||onConfirm||screen!=='view'||!entry?.mine||entry.topic!=='spring'||entry.state!=='approved')return;
+        const {id,springHat}=entry;
+        if(springHat==='owned'&&owner){
+          confirmAction('去背包会关闭画室，未保存的画稿会丢失。现在去看看小画家盒帽吗？','去背包',()=>{
+            if(active())host.postMessage({type:'box-world:artist-cap',account:owner.account,server:owner.server},location.origin);
+          });
+        }else if(springHat==='available'){
+          confirmAction('领取春日参展纪念「小画家盒帽」吗？每个盒号限一顶，永久保留，不会替你换装。','确认领取',()=>
+            perform({action:'claimSpringHat',id},r=>{
+              if(r.work?.id!==id||r.work.springHat!=='owned'||!r.profile?.inventory?.caps?.some(row=>row[0]==='springArtist')){
+                show('请重新打开作品，核对盒帽是否到账。',true);return;
+              }
+              view(r.work);
+              show(r.replayed?'小画家盒帽已经在你的背包里啦！':'小画家盒帽已放进公民背包！');
+            }));
+        }
+      };
       $('anyTopic').onclick=()=>list(mine,1,'');
       $('springTopic').onclick=()=>list(mine,1,'spring');
     }

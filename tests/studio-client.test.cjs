@@ -392,3 +392,31 @@ test('春日画纸直达参展作品，浏览/翻页不会上传画稿或丢掉�
   await reply({works:[],page:1,pages:1,mine:false,topic:'spring'});ids.back.click();
   assert.equal(ids.count.textContent,count);assert.equal(ids.submit.disabled,false);
 });
+
+test('春日画展 · 只从本人已展示作品确认领取，成功后确认离开画室才能定位背包',async()=>{
+ const e=open('#gallery'),{ids,requests,reply,owner,adopted,host}=e;
+ const messages=[];host.postMessage=x=>messages.push(x);
+ const row={id:'work',topic:'spring',title:'我的作品',content:[['#db2341',8,210,9]],mine:true,state:'approved',springHat:'available'};
+ await reply({works:[row],page:1,pages:1,mine:false});
+ ids.grid.children[0].click();await reply({work:row});
+ assert.equal(ids.award.hidden,false);assert.equal(ids.getHat.textContent,'领取小画家盒帽');
+ ids.getHat.click();ids.no.click();assert.equal(requests.length,2);
+ ids.getHat.click();ids.yes.click();ids.getHat.click();assert.equal(requests.length,3);
+ assert.deepEqual({...requests.at(-1).body},{action:'claimSpringHat',id:'work'});
+ await e.fail();assert.match(ids.notice.textContent,/断开/);
+ ids.getHat.click();ids.yes.click();
+ const profile={...owner,inventory:{caps:[['springArtist','小画家盒帽']]}};
+ await reply({work:{...row,springHat:'owned'},profile,replayed:true});
+ assert.deepEqual(adopted,[profile]);assert.equal(ids.getHat.textContent,'去背包查看');assert.match(ids.notice.textContent,/已经/);
+ ids.getHat.click();ids.no.click();assert.equal(messages.length,0);
+ ids.getHat.click();ids.yes.click();assert.deepEqual({...messages[0]},{type:'box-world:artist-cap',account:owner.account,server:owner.server});
+ assert.equal(requests.length,4);
+});
+test('春日画展 · 未过审、他人、非春日作品不显示领奖',async()=>{
+ for(const patch of [{state:'pending'},{state:'rejected'},{mine:false},{topic:undefined}]){
+   const {ids,requests,reply}=open('#gallery');
+   const work={id:'w',content:[],topic:'spring',springHat:'available',title:'涂鸦',state:'approved',mine:true,...patch};
+   await reply({works:[work],mine:false,page:1,pages:1});ids.grid.children[0].click();await reply({work});
+   assert.equal(ids.award.hidden,true);ids.getHat.click();assert.equal(requests.length,2);
+ }
+});

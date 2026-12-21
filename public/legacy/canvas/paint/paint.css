@@ -51,3 +51,8 @@ canvas{display:block;background:white;width:100%;height:auto}
 #springOpt{display:flex;align-items:center;justify-content:center;gap:8px;margin:-4px 0 18px;padding:9px;background:#fce1ba;border-radius:10px;cursor:pointer;color:#803721}
 #springOpt input{width:20px;height:20px;accent-color:#4b8028;cursor:pointer}
 #kit>.row{gap:12px}
+
+#award{display:grid;align-items:center;grid-template-columns:66px 1fr;gap:5px;padding:5px 10px 10px;background:#ffefbd;border:2px solid #8f4f1f;border-radius:17px}
+#awardNote{font-size:16px;color:#813220}
+#getHat{grid-column:1/-1}
+#caption{margin:10px 0 5px}

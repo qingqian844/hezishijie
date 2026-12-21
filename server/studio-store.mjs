@@ -12,13 +12,15 @@ const channels={
   paint:{scene:'paintingRoom',examples:STUDIO_EXAMPLES,validate:checkDrawing,submit:'paintingSubmitted',view:'paintingViewed'}
 };
 const pageSize=6,maxPage=1000;
+const artistHat='springArtist';
+const hasArtistHat=p=>p.inventory.caps.some(row=>row[0]===artistHat);
 const allowed={
-  list:['page','mine'],submit:['requestId','content','forReview'],view:['id'],withdraw:['id']
+  claimSpringHat:['id'],list:['page','mine'],submit:['requestId','content','forReview'],view:['id'],withdraw:['id']
 };
 function validate(body,channel){
   const spring=channel==='paint'&&(body?.action==='list'||body?.action==='submit')&&body.topic==='spring';
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||
-    !Object.hasOwn(allowed,body.action)||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
+    !Object.hasOwn(allowed,body.action)||body.action==='claimSpringHat'&&channel!=='paint'||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
       !(k==='topic'&&(spring||channel==='story'&&body.action==='list'))))
     fail(400,'STUDIO_FIELDS','作品操作无效。');
   if(body.action==='submit'){
@@ -53,7 +55,10 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     return p;
   }
   function show(row,p){
-    return {id:row.id,content:JSON.parse(row.content),...(row.spring?{topic:'spring'}:{}),mine:row.account===p.account,state:row.state,
+    const mine=row.account===p.account,spring=row.channel==='paint'&&row.spring;
+    const eligible=mine&&spring&&row.state==='approved';
+    return {id:row.id,content:JSON.parse(row.content),...(spring?{topic:'spring'}:{}),mine,state:row.state,
+      ...(eligible?{springHat:hasArtistHat(p)?'owned':'available'}:{}),
       title:row.channel==='story'?(row.account===p.account?'我':row.author||'小盒子'):
         row.account===p.account?'我的作品':(row.author||'小盒子')+'的作品',submittedAt:row.submitted_at};
   }
@@ -118,6 +123,18 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         if(channel==='paint'&&body.topic==='spring')run('INSERT INTO studio_spring(work_id) VALUES(?)',id);
         advance(rule.submit,id);
         return {...response,work:show(one(source+' WHERE w.id=?',id),p),replayed:false};
+      }
+      if(body.action==='claimSpringHat'){
+        const row=one(source+" WHERE w.id=? AND w.channel='paint' AND w.account=? AND w.state='approved' AND "+springEntry,body.id,account);
+        if(!row)fail(409,'STUDIO_SPRING','请从本人已展示的春日参展作品领取。');
+        // 盒帽是永久活动物，不可转卖或消耗。多张画、重试和换服共用一件。
+        const replayed=hasArtistHat(p);
+        if(!replayed){
+          if(p.inventory.caps.length>=10000)fail(409,'STUDIO_FULL','请先给小画家盒帽留出背包空位。');
+          p.inventory.caps.push([artistHat,'小画家盒帽',0,'Infinity','festival-v1']);
+          persist(p);
+        }
+        return {...response,profile:p,work:show(row,p),replayed};
       }
       if(body.action==='withdraw'){
         const row=one('SELECT state FROM studio_works WHERE id=? AND account=? AND channel=?',body.id,account,channel);
