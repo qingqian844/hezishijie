@@ -347,6 +347,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 周六、周日的 `endurance` 由隐卫道场正式好友挑战结算。`GET /api/yinwei/duels` 和原动作响应中的本人战报可带 `sports`，仅在本人胜利并计分时返回，`source` 为对战编号。使用 `combatMode:"kunta"`，接受邀请、判定胜负、最终结算须在同一周末。双方均有实际操作，纯空输入不计。以开局等级计算，胜同级或更高者得 10 × 新连胜数，胜低级者得 max(1, 10 − 等级差)，不改连胜。负或平连胜归零。分榜 `me.streak` 为个人该周连胜，`plays` 为计分胜场。对局、任务、积分、连胜与运气榜同事务。
 
+- 周一到周三的 `research` 只为已报名的访客在 `GET /api/garage?owner=好友号` 的只读车库里附带本人的 `garage.friendResearch` 报价，需好友有苹果车。原车库市场和普通研发仍限本人房间。`POST /api/garage/workshop/action` 的独立动作 `startFriendResearch` 需要 `requestId/expectedVersion/recipeId/week/server/owner/hostCarId/instanceId`，末两项分别为好友参照车与自己的参赛车实例。服务端核对同会话的场景、站台、房主、好友关系、双方实车、时间及本人材料，开工只写自己。响应以 `friendResearch.activeResearch` 回传自己的进度。
+- 在自己的实时车库沿用 `finishResearch` 收车。好友研发须在同一赛周收取并仍是好友，完成回执 `researchCompletion.sports` 按 `jobId` 唯一记入快乐之心。苹果车每辆 10 分为本地值。到期或失去好友关系分别返回 `noScore` 为 `closed` 或 `friendship`，保留新车。开工和收车各自支持原请求号重试，研发历史可重读。
+
 #### 第一季领奖台与奥运大转盘
 
 - `GET /api/sports` 的 `sports.prizes` 只列本人的本周和上周资格、转盘格和单场领奖状态，附权重（总和 100）。本周、上周以 `week` 起点毫秒值区分，不能只按“上周”字样领。

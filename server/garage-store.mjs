@@ -8,7 +8,7 @@ const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const initial=()=>({version:1,cars:[],selectedCarId:null,xp:0,energy:0,wrenches:0,toolboxes:0,eggCrystals:0,equipment:null,training:null,race:null,tutorial:{dialogueIndex:0,claimed:false,trained:false,raced:false,skipped:false},dailyRace:{day:0,count:0}});
 const fields=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))fail(400,'GARAGE_FIELDS','车库请求包含不允许修改的字段');};
 const initialTasks=()=>({version:1,activeId:GARAGE_TASKS[0].id,progress:0,claims:[]});
-export function createGarageStore({season,iceCreamStock,blocked,reserved,isDeploymentDraining,db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,partRuns=()=>[],countGarageRaces=()=>0,isGaragePkBusy=()=>false,isGarageWorkshopBusy=()=>false,getLiveActor,recordSceneStep,sceneStepKey,uuid=randomUUID,random=randomInt}={}){
+export function createGarageStore({season,iceCreamStock,blocked,reserved,isDeploymentDraining,db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,partRuns=()=>[],countGarageRaces=()=>0,isGaragePkBusy=()=>false,isGarageWorkshopBusy=()=>false,friendResearch,getLiveActor,recordSceneStep,sceneStepKey,uuid=randomUUID,random=randomInt}={}){
  db.exec('CREATE TABLE IF NOT EXISTS garage_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;');
  const heroes=createGarageHeroes({db,blocked,reserved,isDeploymentDraining});
  const read=account=>{const row=one('SELECT data FROM garage_state WHERE account=?',account),data=row?JSON.parse(row.data):initial();if(!data.tasks)data.tasks=initialTasks();return data;};
@@ -50,7 +50,11 @@ export function createGarageStore({season,iceCreamStock,blocked,reserved,isDeplo
   const readOnly=owner!==account,host=readOnly?requireProfile(owner):profile,data=read(owner);
   // A visitor may observe the saved timers, but never expires or creates host state.
   if(!readOnly&&expire(data))write(owner,data);
-  return {profile,garage:view(host,data,{readOnly}),readOnly,serverTime:now(),catalog:garageCatalog()};
+  const garage=view(host,data,{readOnly});
+  // Only the visitor's own options accompany the existing read-only car list.
+  const quote=readOnly&&friendResearch?.(profile,owner,data.cars);
+  if(quote)garage.friendResearch=quote;
+  return {profile,garage,readOnly,serverTime:now(),catalog:garageCatalog()};
  });}
  function completeTraining(data,trainingId,quick=false){
   const task=data.training;if(!task||task.trainingId!==trainingId)fail(404,'GARAGE_TRAINING_NOT_FOUND','这项训练不存在');

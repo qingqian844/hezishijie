@@ -13,9 +13,9 @@
   }
   const kinds=['craft','race','mirror'],nat=n=>Number.isSafeInteger(n)&&n>=0;
   const validRank=n=>n===null||nat(n)&&n>0;
-  const happyKinds=['harvest','endurance'];
+  const happyKinds=['harvest','endurance','research'];
   function complete(s,events=kinds){
-    if(!s||!nat(s.time)||!nat(s.closes)||!(events.includes(s.current)||events===happyKinds&&s.current===null))return false;
+    if(!s||!nat(s.time)||!nat(s.closes)||!events.includes(s.current))return false;
     return [s.now,s.last].every((set,n)=>set&&nat(set.week)&&set.ends-set.week===604800000&&
       set.finished===!!n&&(!n?set.week<=s.time&&s.time<set.ends:set.ends===s.now.week)&&
       set.matches?.length===events.length&&set.matches.every((m,i)=>m.id===events[i]&&
@@ -248,14 +248,16 @@
       list.append(content);
       note(match?({
         endurance:'双方在同站道场用昆塔装备实战。胜同级或更高级连得 10、20、30… 分。低一级少 1 分，最低 1 分。\n本地规则：胜低级从 10 分扣，保持连胜。负或平清零，退赛、断线不计。',
+        research:'在唛唛中选好友，参观车库。点好友的苹果车，再点「研发」，选自己的车参加。\n本地规则：只消耗自己的材料，回自己车库收车。周四零点前收取并保持好友关系，每辆得 10 分。',
         harvest:'在自家农场收获，实际入库每份得 10 分快乐之心，增产也计分，不设积分上限。',
         craft:'在自己的格子屋打造成品，家具越大，活力丝带越多。每款限做一件。',
         race:'参加正式小车挑战赛，第 1 至 5 名依次得 26、22、18、14、10 条活力丝带。',
         mirror:'打败镜像精灵获得等级 + 5 条丝带。每个光点每周计一次，复战不再发首胜奖。'
       })[match.id]:'每场前三名分获金杯、银杯、铜杯，单场并列会占用相应名次。');
       if(active&&ready){
-        const caption={endurance:'去道场挑战好友',harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
+        const caption={research:'打开唛唛选好友',endurance:'去道场挑战好友',harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
         button(nav,caption[match.id],()=>go(match.id,'sports',true),'accept');
+        if(match.id==='research')button(nav,'回车库收车',()=>go('collectResearch','sports',true),'quiet');
         if(match.id==='mirror')button(nav,'去精灵小屋',()=>go('nursery','sports',true),'quiet');
       }else if(!ready)button(nav,'我要加入',quiz,'accept');
       else if(season.current)button(nav,'查看当前比赛',board,'accept');

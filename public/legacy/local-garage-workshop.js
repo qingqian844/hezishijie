@@ -63,10 +63,14 @@
   if(output?.image)panel.append(image(output.image,'garage-workshop-research-car',output.name));
   const description=node('div','garage-workshop-research-description');description.append(node('h3','',output?.name||'苹果车'),node('p','garage-workshop-cost','耗材：'+(recipe?.cost.wrenches??'—')+' 扳手 / '+(recipe?.cost.energy??'—')+' 能量'),node('p','garage-workshop-duration','研发时间：'+(recipe?recipe.durationMs/1000:'—')+' 秒'),node('p','garage-workshop-output','完成后获得 1 辆赛车'));panel.append(description);
   const message=node('div','garage-workshop-research-message');
-  if(job){message.append(node('p','garage-workshop-countdown',''),node('p','garage-workshop-research-note','研发完成后，点击收取赛车'));
+  if(job){message.append(node('p','garage-workshop-countdown',''),node('p','garage-workshop-research-note',job.friend?'能工巧匠 · '+(serverTime()>=job.friend.closes?'本周已截止，仍可收车':'周四零点前收车'):'研发完成后，点击收取赛车'));
    const progress=node('div','garage-workshop-progress'),fill=node('span','garage-workshop-progress-fill');progress.append(fill);panel.append(progress);panel.append(button('garage-workshop-finish','收取赛车',()=>act('finishResearch',{jobId:job.jobId}),serverTime()<job.readyAt));frameTimer=setInterval(tick,200);
   }else{
-   if(finished){const result=node('p','garage-workshop-research-completed',finished.output?.name+'研发完成，已放入我的赛车');result.dataset.instanceId=finished.outputInstanceId;message.append(result);}
+   if(finished){const result=node('p','garage-workshop-research-completed',finished.output?.name+'研发完成，已放入我的赛车');result.dataset.instanceId=finished.outputInstanceId;message.append(result);
+    const score=finished.sports;
+    if(score?.kind==='research'&&score.source===finished.jobId&&score.itemId==='60012'&&Number.isSafeInteger(score.amount)&&score.amount>0){
+     result.textContent=finished.output.name+'已入库 · 快乐之心 +'+score.amount;
+    }else if(finished.noScore)result.textContent=finished.output.name+'已入库 · '+(finished.noScore==='closed'?'已过赛期':'好友关系已变')+'，未计分';}
    const insufficient=recipe&&(garage?.wrenches<recipe.cost.wrenches||garage?.energy<recipe.cost.energy),busy=!!garage?.training||garage?.race?.status==='active',capacity=garage?.cars.length>=catalog?.rules.maxCars;
    if(!garage?.cars.length)message.append(node('p','','请先领取车库装备'));else if(busy)message.append(node('p','','请先结束当前训练或比赛'));else if(capacity)message.append(node('p','','车库车辆已达到研发上限'));else if(insufficient)message.append(node('p','','研发耗材不足，可前往车库市场补充'));
    panel.append(button('garage-workshop-start','开始研发',()=>act('startResearch',{recipeId:'local-apple-car'}),!data||!recipe||!garage?.cars.length||insufficient||busy||capacity));

@@ -858,6 +858,12 @@
         closeFrame();stop();
         return topTrip('1',()=>openSports(v));
       }
+      if(v==='research'){
+        const denied=mapPermission('garage');
+        closeFrame();stop();
+        if(denied)return modal('争霸赛',denied);
+        return window.BoxSocial?.open();
+      }
       if(v==='endurance'){
         const [to,path,title]=lessonTrips.friends;
         closeFrame();stop();
@@ -869,8 +875,8 @@
         if(denied)return modal('争霸赛',denied);
         return window.BoxSocial?.goHome({scene:'farm'});
       }
-      if(['race','craft','mirror','nursery'].includes(v)){
-        const to=v==='race'?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
+      if(['race','craft','mirror','nursery','collectResearch'].includes(v)){
+        const to=v==='race'||v==='collectResearch'?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
         const denied=mapPermission(to);
         closeFrame();stop();
         if(denied)return modal('争霸赛',denied);
@@ -888,6 +894,7 @@
           try{
             if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent:active});
             if(!active())return;
+            if(v==='collectResearch')return window.BoxGarageWorkshop?.openResearch?.();
             if(v==='race')return window.BoxGarageGrowth?.openChallenge?.();
             return window.BoxCraft?.open({furniture:true});
           }catch(e){if(active())reportError(e);}
@@ -2316,7 +2323,7 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-314';
+  const sportsUrl='canvas/sports/index.html?v=video-315';
   function openSports(board=false){
     stop();return openYinweiFrame(sportsUrl+(board==='wheel'||board==='wheel-last'?'#'+board:board&&['farm','meditationRoom'].includes(scene)?'#happy':board?'#board':''),'盒子奥运争霸赛',scene);
   }

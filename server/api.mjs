@@ -915,7 +915,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       else if(path==='/api/dream/action'){throttle(`dream:${account}`,{limit:120,windowMs:60000});result=store.dreamAction(account,body);}
       else if(path==='/api/garage/action'){throttle(`garage:${account}`,{limit:120,windowMs:60000});result=store.garageAction(account,body,{sessionId:session.sessionId});}
-      else if(path==='/api/garage/workshop/action'){throttle(`garage-workshop:${account}`,{limit:120,windowMs:60000});result=store.garageWorkshopAction(account,body);}
+      else if(path==='/api/garage/workshop/action'){throttle(`garage-workshop:${account}`,{limit:120,windowMs:60000});result=store.garageWorkshopAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/flea/action'){throttle(`flea:${account}`,{limit:120,windowMs:60000});result=store.fleaAction(account,body);socialNotify(result.notifyAccounts);delete result.notifyAccounts;}
       else if(path==='/api/garage/pk/action'){
         throttle(`garage-pk-control:${account}`,{limit:60,windowMs:60000});result=store.garagePkAction(account,body);

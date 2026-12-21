@@ -10,7 +10,8 @@ export const events=Object.freeze([
 ].map(Object.freeze));
 const happyEvents=Object.freeze([
   {id:'harvest',name:'勤劳农场主',place:'盒子农场',days:'周四、周五',from:0,to:2},
-  {id:'endurance',name:'我是耐力王',place:'隐卫道场',days:'周六、周日',from:2,to:4}
+  {id:'endurance',name:'我是耐力王',place:'隐卫道场',days:'周六、周日',from:2,to:4},
+  {id:'research',name:'能工巧匠',place:'好友车库',days:'周一至周三',from:4,to:7}
 ].map(Object.freeze));
 export function sportsClock(time,programme=events){
   const week=Math.floor((time+offset)/SPORTS_WEEK)*SPORTS_WEEK-offset;
