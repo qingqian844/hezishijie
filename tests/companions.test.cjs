@@ -697,3 +697,14 @@ test('四系第二形象：换装取消、确认、图鉴预览、回到原貌�
     assert.deepEqual(e.saved.inventory,before.inventory);
   }
 });
+
+test('试炼奖励提示按服务器时间跨入活动，开战后保持加成，到点和关窗不再循环领取',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1});await e.born('numbMonkey');
+  e.context.BoxScenes={current:'spiritRoom'};
+  e.advance(5*3600000-105001);await e.api.openTrial();
+  assert.match(e.get('.trial-hours').textContent,/13:00–17:00/);
+  e.advance(1);assert.match(e.get('.trial-hours').textContent,/胜利 30 经验.*20 次/);
+  e.get('.storage-slot').click();e.label('开始精灵试炼').click();await settle();
+  assert.equal(e.api.state.fight.trialOrigin.xpRate,2);assert.equal(e.get('.fight-double').textContent,'胜利经验 × 2');
+  e.api.close();assert.equal(e.intervals.size,0);
+});

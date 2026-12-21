@@ -7,7 +7,7 @@ import {magicItem,magicCount} from './magic-catalog.mjs';
 import {FLEA_RULES} from './flea-catalog.mjs';
 import {CRAFT_RECIPES,CRAFT_MATERIALS,CRAFT_TASK_POLICY} from './craft-catalog.mjs';
 import {isTrainingRoom} from './spirit-sanctuary.mjs';
-import {SPIRIT_RULES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritStats} from './spirit-catalog.mjs';
+import {SPIRIT_RULES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,trialXp,spiritStats} from './spirit-catalog.mjs';
 import {LIBRARY_CONTENT_VERSION,LIBRARY_TASK_POLICY,libraryBook,libraryContentHash} from './library-catalog.mjs';
 import {POSTAL_VERSION,POSTAL_TASK_POLICY,postalContentHash} from './postal-catalog.mjs';
 import {STATION_INTERACTION_RULES as STATION_RULES,STATION_INTERACTION_TARGETS} from './station-interaction-store.mjs';
@@ -102,7 +102,7 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
       if(result&&state){
         const source=JSON.parse(start.detail),detail=JSON.parse(result.detail),f=detail.fight,c=detail.completion,input=detail.before,output=detail.after,origin=source.origin,initial=source.fight,recorded=one('SELECT 1 FROM mission_receipts WHERE account=? AND event_id=? AND kind=?',profile.account,receiptId,'spiritTrial');
         const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),owned=profile.inventory?.spirits?.find(row=>row.instanceId===instanceId),reward=f?.reward;
-        const cap=trialLevelCap(origin),level=cap&&input?.spirit&&reward?spiritLevel(input.spirit.xp+reward.xp,cap):0;
+        const expectedXp=trialXp(origin,start.started_at),cap=trialLevelCap(origin),level=cap&&input?.spirit&&reward?spiritLevel(input.spirit.xp+reward.xp,cap):0;
         const expectedStats=output?.spirit&&SPIRIT_BY_ID.has(output.spirit.id)?spiritStats(output.spirit.id,level,output.spirit.evolution,input?.spirit?.trait):null;
         const missionContext={activeId:data.activeId,step:data.step,dialogueIndex:data.dialogueIndex,acceptedAt:data.acceptedAt};
         const sameRoom=origin?.context?.scene===detail.context?.scene&&origin.context.server===detail.context.server&&(origin.context.visitOwner||origin.context.account)===(detail.context.visitOwner||detail.context.account);
@@ -115,7 +115,7 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
           &&c.receiptId===receiptId&&c.fightId===fightId&&c.instanceId===instanceId&&c.result==='won'&&c.completedAt===result.completed_at&&c.rulesVersion===result.rules_version&&same(c.reward,reward)&&same(f.trialCompletion,c)&&c.taskEligible===eligibleAtCompletion
           &&detail.context.account===profile.account&&detail.context.scene===result.scene&&detail.context.server===result.server&&typeof detail.context.visitOwner==='string'
           &&Number.isSafeInteger(input.revision)&&input.revision>=0&&Number.isSafeInteger(input.coins)&&input.coins>=0&&input.spirit.instanceId===instanceId&&input.spirit.id===initial.player.id&&SPIRIT_BY_ID.has(input.spirit.id)&&Number.isSafeInteger(input.spirit.xp)&&input.spirit.xp>=0&&input.spirit.level===spiritLevel(input.spirit.xp,cap)&&same(input.spirit.stats,initial.player.stats)
-          &&((reward.coins===5&&reward.xp===15&&reward.limited===false)||(reward.coins===0&&reward.xp===0&&reward.limited===true))&&reward.levels===level-input.spirit.level
+          &&expectedXp!==null&&((reward.coins===5&&reward.xp===expectedXp&&reward.limited===false)||(reward.coins===0&&reward.xp===0&&reward.limited===true))&&reward.levels===level-input.spirit.level
           &&output.coins===input.coins+reward.coins&&output.spirit.instanceId===instanceId&&output.spirit.id===input.spirit.id&&output.spirit.trait===input.spirit.trait&&output.spirit.evolution===input.spirit.evolution&&output.spirit.xp===input.spirit.xp+reward.xp&&output.spirit.level===level&&output.spirit.growthRules===SPIRIT_RULES.provenance&&same(output.spirit.stats,expectedStats)&&output.spirit.hp===(reward.levels>0?expectedStats.maxHp:f.player.hp)&&output.spirit.mp===(reward.levels>0?expectedStats.maxMp:f.player.mp);
         if(valid&&!recorded){
           const saved=JSON.parse(one('SELECT profile FROM users WHERE account=?',profile.account).profile),savedSpirit=saved.inventory?.spirits?.find(row=>row.instanceId===instanceId);

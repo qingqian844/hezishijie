@@ -38,7 +38,14 @@ function completion(data,row){
   assert.equal(fight.mode,'trial');assert.equal(fight.status,'won');assert.ok(receipt);
   assert.ok(receipt.receiptId);assert.equal(receipt.fightId,fight.fightId);assert.equal(receipt.instanceId,row.instanceId);
   assert.equal(receipt.result,'won');assert.equal(receipt.rulesVersion,'local-spirit-trial-result-v1');assert.deepEqual(receipt.reward,fight.reward);assert.ok(Number.isSafeInteger(receipt.completedAt));
-  assert.deepEqual(receipt.reward,{coins:5,xp:15,levels:0,limited:false});
+  const hour=new Date(fight.startedAt+8*3600000).getUTCHours();
+  const doubled=['spiritRoom','spriteTrial'].includes(fight.trialOrigin.context.scene)&&hour>=13&&hour<17;
+  assert.equal(fight.trialOrigin.xpRate,doubled?2:1);
+  // The second real win can now cross LV2, even across an event boundary.
+  const xp=doubled?30:15,total=row.xp+xp,level=total>=40?2:1;
+  const saved=data.profile.inventory.spirits.find(s=>s.instanceId===row.instanceId);
+  assert.equal(saved.xp,total);assert.equal(saved.level,level);
+  assert.deepEqual(receipt.reward,{coins:5,xp,levels:level-row.level,limited:false});
   return receipt;
 }
 function countTrialReceipts(snapshot){return snapshot.missionReceipts.filter(row=>row.kind==='spiritTrial').length;}
@@ -121,7 +128,7 @@ test('an off-scene real victory retains ordinary combat rewards but grants no 10
   await x.wa.join();const returning=x.snapshot(x.a);
   assert.deepEqual((await x.ok(x.a,'/api/spirits')).spirits.fight.trialCompletion,outsideReceipt);assert.equal((await x.ok(x.a,'/api/missions')).missions.active.step,2);assert.deepEqual(x.snapshot(x.a),returning);
   const replay=await x.action(x.a,pending.finalBody);assert.equal(replay.status,409);assert.equal(replay.data.code,'FIGHT_FINISHED');assert.deepEqual(x.snapshot(x.a),returning);
-  await x.act(x.a,{action:'rest',instanceId:row.instanceId});const beforeFresh=x.profile(x.a),fresh=await x.win(x.a,await x.startFight(x.a,row.instanceId)),receipt=completion(fresh.data,row);
+  await x.act(x.a,{action:'rest',instanceId:row.instanceId});const beforeFresh=x.profile(x.a),fresh=await x.win(x.a,await x.startFight(x.a,row.instanceId)),receipt=completion(fresh.data,beforeFresh.inventory.spirits.find(s=>s.instanceId===row.instanceId));
   assert.notEqual(receipt.receiptId,outsideReceipt.receiptId);assert.equal(receipt.taskEligible,true);assert.equal(fresh.data.profile.coins,beforeFresh.coins+receipt.reward.coins);assert.equal((await x.ok(x.a,'/api/missions')).missions.active.step,3);
   const completed=x.snapshot(x.a);assert.equal(completed.trialResults.length,2);assert.equal(countTrialReceipts(completed),1);assert.deepEqual(x.snapshot(x.b),other);
   record('leave-scene-and-return',{offSceneVictoryBusinessRetained:true,noOffSceneTaskPoint:true,returnGetCannotBackfill:true,freshOwnRoomTrialVerified:true});

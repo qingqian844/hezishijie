@@ -1,7 +1,7 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {personalFollower} from './crystal-ball.mjs';
-import {SPIRIT_RULES as R,SPIRIT_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
+import {SPIRIT_RULES as R,SPIRIT_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritEvent,trialXp,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
 import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,saveMino} from './spirit-sanctuary.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {medicineRows,grantMedicines,STARTER_KIT,useMedicine} from './spirit-medicines.mjs';
@@ -107,7 +107,9 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     // the starter's temperament), never write those values into the save.
     const evolutions=owned.filter(row=>!row.evolution&&row.level>=R.evolutionLevel&&!locked(data,row.instanceId))
       .map(row=>({instanceId:row.instanceId,level:row.level,name:spiritForm(row.id,1).name,stats:spiritStats(row.id,row.level,1,row.trait)}));
-    return {version:1,rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
+    const time=now(),day=Math.floor(time/86400000),count=data.trialRewards?.day===day?data.trialRewards.count:0;
+    const event={...spiritEvent(time,profile.scene),remaining:Math.max(0,R.maxDailyTrialRewards-count),resetAt:(day+1)*86400000};
+    return {version:1,event,rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
       canChooseStarter:!profile.inventory.spirits.length&&!data.eggs.length&&!one('SELECT claim FROM claims WHERE account=? AND claim=?',profile.account,'starter-spirit')};
@@ -172,15 +174,19 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     data.fight={fightId:uuid(),instanceId:row.instanceId,mode,status:'active',turn:0,player:{id:row.id,name:row.name,level:row.level,stats:{...row.stats},hp:row.hp,mp:row.mp,skills:soloSkills(row.id,quickIds(data).includes(row.instanceId))},enemy,log:[],startedAt,expiresAt:startedAt+R.fightExpiryMs,reward:null};
     if(shrine)data.fight.shrine={scene:profile.scene,server:profile.server,advantage:foe?.weak===row.id};
     if(mode==='trial'&&typeof profile.scene==='string'&&profile.scene&&Number.isSafeInteger(profile.server)&&profile.server>=1&&profile.server<=120){
-      data.fight.trialOrigin={rulesVersion:TRIAL_RESULT_VERSION,levelCap:R.maxLevel,context:context(profile)};
+      data.fight.trialOrigin={rulesVersion:TRIAL_RESULT_VERSION,levelCap:R.maxLevel,context:context(profile),xpRate:spiritEvent(startedAt,profile.scene).active?2:1};
       run('INSERT INTO spirit_trial_starts VALUES(?,?,?,?,?,?,?)',data.fight.fightId,profile.account,row.instanceId,profile.scene,profile.server,data.fight.startedAt,JSON.stringify({origin:data.fight.trialOrigin,fight:data.fight}));
     }
     return data.fight;
   }
   function finishFight(profile,data,row,result,before){const f=data.fight;f.status=result;f.endedAt=now();if(result!=='won')return;
-    const day=Math.floor(now()/86400000);if(data.trialRewards.day!==day)data.trialRewards={day,count:0};
+    const day=Math.floor(f.endedAt/86400000);if(data.trialRewards?.day!==day)data.trialRewards={day,count:0};
     let coins=0,xp=0;if(f.mode==='tutorial'){if(!data.tutorial.battle){xp=20;data.tutorial.battle=true;}}
-    else if(data.trialRewards.count<R.maxDailyTrialRewards){coins=5;xp=15;data.trialRewards.count++;}
+    else if(data.trialRewards.count<R.maxDailyTrialRewards){
+      coins=5;xp=trialXp(f.trialOrigin,f.startedAt);
+      if(xp===null)fail(409,'SPIRIT_TRIAL_EVIDENCE','本次试炼加成与开战时间不符。');
+      data.trialRewards.count++;
+    }
     const cap=f.trialOrigin?trialLevelCap(f.trialOrigin):R.maxLevel;
     const levels=addXp(row,xp,cap||R.maxLevel);profile.coins+=coins;f.reward={coins,xp,levels,limited:f.mode==='trial'&&coins===0};
     if(f.mode==='trial'){winSeal(data,f);trialResult(profile,data,row,before);}

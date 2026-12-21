@@ -695,3 +695,9 @@
 .spirit-look-strip strong{font-size:29px;color:#c95d11}
 .spirit-look-note{font-size:16px;color:#73451d}
 .album-detail .album-forms .album-form{flex:1;min-width:0;white-space:nowrap;font-size:14px}
+
+.trial-hours,.fight-double{position:absolute;box-sizing:border-box;white-space:nowrap;background:linear-gradient(#fff9dc,#ffe2a1);border:2px solid #af6226;box-shadow:0 2px #80472480;color:#6e3510;border-radius:16px;text-align:center;font:700 14px/27px 'Microsoft YaHei',sans-serif}
+.trial-hours[data-bonus=true],.fight-double{color:#fff8a9;background:linear-gradient(#e47024,#b93111);border-color:#97260e;text-shadow:1px 1px #78200d}
+.companion-trial .trial-hours{left:68px;top:506px;width:292px}
+.companion-growth .trial-hours{right:50px;top:17px;width:286px}
+.companion-fight .fight-double{left:432px;top:96px;width:160px;font-size:17px}

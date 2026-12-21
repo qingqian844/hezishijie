@@ -227,7 +227,28 @@
     }
   }
   const act=body=>mutate('/api/spirits/action',body);
-  function updateCountdowns(){if(!layer)return;const egg=kind==='incubator'?(spiritState?.eggs||[]).find(row=>row.eggId===selectedEgg):null;if(kind==='incubator'&&panel.dataset.readyKey!==(egg?egg.eggId+'/'+String(readyEgg(egg)):'')){renderIncubator();return;}for(const el of panel.querySelectorAll('[data-ready-at]')){const seconds=Math.max(0,Math.ceil((Number(el.dataset.readyAt)-Date.now()-clockOffset)/1000));el.textContent=seconds?seconds+'秒':'已完成';}for(const el of panel.querySelectorAll('[data-unlock-at]'))el.disabled=busy||!!decision||Date.now()+clockOffset<Number(el.dataset.unlockAt);}
+  function paintEvent(){
+    const slot=panel?.querySelector('.trial-hours'),event=spiritState?.event;
+    if(!slot||!event)return;
+    const t=Date.now()+clockOffset,day=86400000;
+    const elapsed=((t-event.start)%day+day)%day,bonus=event.normal&&elapsed<event.end-event.start;
+    const count=t<event.resetAt?event.remaining:null;
+    const current=spiritState?.fight?.status==='active'?spiritState.fight:null;
+    const live=current?.trialOrigin?.xpRate;
+    const text=current?(live===2?'本局按开战时双倍经验结算':'已有战斗，按开战时规则结算'):
+      count===0?'今日奖励已领完 · 08:00 重置':
+      !event.normal?'副本不享受双倍经验':
+      (bonus?'双倍经验 · 胜利 30 经验':'13:00–17:00 双倍经验')+(count===null?'':' · 余 '+count+' 次');
+    if(slot.textContent!==text)slot.textContent=text;
+    slot.dataset.bonus=String(current?live===2:bonus&&count!==0);
+  }
+  function eventHours(){
+    if(!spiritState?.event)return;
+    const badge=make('div','trial-hours');
+    badge.title='北京时间 13:00–17:00 开始的精灵小屋或试炼场普通试炼，胜利经验由 15 变为 30，盒币不翻倍。每日前 20 场胜利可得奖励，早 8 点重置。副本、教学和切磋不参加。';
+    panel.append(badge);paintEvent();
+  }
+  function updateCountdowns(){if(!layer)return;if(kind==='trial'||kind==='growth')paintEvent();const egg=kind==='incubator'?(spiritState?.eggs||[]).find(row=>row.eggId===selectedEgg):null;if(kind==='incubator'&&panel.dataset.readyKey!==(egg?egg.eggId+'/'+String(readyEgg(egg)):'')){renderIncubator();return;}for(const el of panel.querySelectorAll('[data-ready-at]')){const seconds=Math.max(0,Math.ceil((Number(el.dataset.readyAt)-Date.now()-clockOffset)/1000));el.textContent=seconds?seconds+'秒':'已完成';}for(const el of panel.querySelectorAll('[data-unlock-at]'))el.disabled=busy||!!decision||Date.now()+clockOffset<Number(el.dataset.unlockAt);}
   function countdown(){clearInterval(countdownTimer);countdownTimer=setInterval(updateCountdowns,250);updateCountdowns();}
   function closeControl(className='companion-close'){const control=button(className,'关闭',()=>close());panel.append(control);return control;}
   // E1 06:56. Only the owner sees the welcome lesson. Merely walking into
@@ -1141,7 +1162,7 @@
       if(usable())openBattle();
     },!trialReady||trialLoading);
     else toolControl('精灵背包','spirit-fight-link',()=>{if(usable()){spiritTab='bag';openStorage();}},!trialReady||trialLoading);
-    panel.append(statusText());
+    panel.append(statusText());if(trialReady&&spiritState?.event){eventHours();countdown();}
   }
   function renderLevelProgress(row){
     const level=knownNumber(row.level),xp=knownNumber(row.xp),levels=spiritCatalog?.levelThresholds;
@@ -1175,7 +1196,7 @@
     else toolControl('返回背包','growth-back',()=>{spiritTab='bag';openStorage();});
     const trainingInfo=task?'本次培养可领取 '+task.xp+' 经验。':row.level===rules?.maxLevel?'当前已满级，不再收取培养费。':rules?'培养获得 '+rules.trainXp+' 经验，需 '+Math.ceil(rules.trainMs/1000)+' 秒。':'正在读取培养条件。';
     panel.append(make('p','growth-rule-notice',trainingInfo+(rules&&!row.evolution?' 进化需要 LV'+rules.evolutionLevel+'。':'')),statusText());
-    if(task)countdown();else{clearInterval(countdownTimer);countdownTimer=null;}
+    eventHours();if(task||spiritState?.event)countdown();else{clearInterval(countdownTimer);countdownTimer=null;}
     renderDecision();
   }
   async function startBattle(id,mode){
@@ -1274,6 +1295,8 @@
     panel.dataset.counter=String(events.some(row=>row.target==='player'&&row.kind==='damage'));
     panel.dataset.element=sourceRow(player.id)?.element||saved?.element||'';
     panel.append(make('div','fight-vs','VS'));
+    if(fight.trialOrigin?.xpRate===2&&fight.status==='active'&&spiritState?.event?.remaining)
+      panel.append(make('strong','fight-double','胜利经验 × 2'));
     paintSide(player,'player',events);paintSide(fight.enemy,'enemy',events);
     if(events.length&&fightMove==='element')panel.append(make('span','solo-projectile'));
     if(fightOpening){fightOpening=false;versusRibbon(player,fight.enemy);}
@@ -1360,7 +1383,7 @@
       const reward=fight.reward;
       const detail=reward?'\n获得 '+reward.xp+' 经验 · '+reward.coins+' 盒币'+(reward.limited?'（今日奖励已达上限）':''):'';
       const seal=fight.shrine?.acquired;
-      fightBar.append(make('div','fight-result',text+detail+(seal?'\n获得「'+seal+'」印记':'')));
+      fightBar.append(make('div','fight-result',text+(reward?.xp===30&&fight.trialOrigin?.xpRate===2?' · 双倍经验':'')+detail+(seal?'\n获得「'+seal+'」印记':'')));
       const done=button('fight-action fight-action-done',fight.shrine&&trialContext?'返回试炼地图':'返回精灵背包',()=>returnFromFight(fight));
       done.textContent='返回';done.disabled=busy;controls.append(done);
     }

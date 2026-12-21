@@ -188,3 +188,40 @@ test('1014 新开试炼跨到 34 级，旧 21 级封顶战斗保持开场数值�
     assert.equal(x.snapshot(),after);
   });
 });
+
+test('开赛锁定北京时间 13:00–17:00，跨边界和重启后只翻倍试炼经验，不翻币或重复交 1014',t=>{
+  for(const [hour,ms,rate] of [[13,-1,1],[13,0,2],[17,-1,2],[17,0,1]]){
+    const x=fixture(t),a=x.user();x.prepare(a);const row=x.hatch(a);x.ready(a);
+    x.advance(Date.UTC(2033,4,18,hour-8)+ms-2000000000000-R.hatchMs);
+    const before=x.store.getSpirits(a),coins=before.profile.coins;
+    assert.equal(before.spirits.event.remaining,20);assert.equal(before.spirits.event.active,rate===2);
+    reject(()=>x.action(a,{action:'startFight',mode:'trial',instanceId:row.instanceId,xpRate:2}),'SPIRIT_FIELDS');
+    const start=x.start(a,row.instanceId);assert.equal(start.trialOrigin.xpRate,rate);
+    x.advance(1000);x.reopen();const result=x.finish(a,start),f=result.spirits.fight;
+    assert.equal(f.status,'won');assert.equal(f.reward.xp,rate*15);assert.equal(f.reward.coins,5);
+    assert.equal(result.profile.inventory.spirits[0].xp,rate*15);assert.equal(result.profile.coins,coins+5);
+    assert.equal(result.spirits.event.remaining,19);assert.equal(x.active(a).step,3);
+    assert.equal(x.count('mission_receipts'),1);
+    const stable=x.snapshot();reject(()=>x.turn(a,f),'FIGHT_FINISHED');x.reopen();
+    assert.equal(x.store.getSpirits(a).spirits.fight.reward.xp,rate*15);assert.equal(x.snapshot(),stable);
+  }
+});
+test('双倍时间：教学和神殿不翻倍，试炼场翻倍；旧开赛记录、额度与原来的每日刷新边界兼容',t=>{
+  const x=fixture(t),a=x.user();x.prepare(a);const row=x.hatch(a);
+  x.advance(3600000*2);x.ready(a);
+  const tutorial=x.finish(a,x.start(a,row.instanceId,'tutorial'));
+  assert.equal(tutorial.spirits.fight.reward.xp,20);assert.equal(tutorial.spirits.event.remaining,20);
+  x.rest(a,row.instanceId);x.go(a,'trialWood');
+  const palace=x.finish(a,x.start(a,row.instanceId));assert.equal(palace.spirits.event.normal,false);assert.equal(palace.spirits.fight.reward.xp,15);
+  x.rest(a,row.instanceId);x.go(a,'spriteTrial');
+  const normal=x.finish(a,x.start(a,row.instanceId));assert.equal(normal.spirits.fight.reward.xp,30);assert.equal(normal.spirits.fight.reward.levels,1);
+  assert.equal(x.active(a).step,3);
+  x.rest(a,row.instanceId);x.go(a,'spiritRoom');const old=x.start(a,row.instanceId);
+  x.run("UPDATE spirit_state SET data=json_remove(data,'$.fight.trialOrigin.xpRate') WHERE account=?",a);
+  x.run("UPDATE spirit_trial_starts SET detail=json_remove(detail,'$.origin.xpRate','$.fight.trialOrigin.xpRate') WHERE fight_id=?",old.fightId);
+  assert.equal(x.finish(a,old).spirits.fight.reward.xp,15);
+  x.rest(a,row.instanceId);x.run("UPDATE spirit_state SET data=json_set(data,'$.trialRewards.count',20) WHERE account=?",a);
+  const capped=x.finish(a,x.start(a,row.instanceId));
+  assert.equal(capped.spirits.event.remaining,0);assert.deepEqual(capped.spirits.fight.reward,{coins:0,xp:0,levels:0,limited:true});
+  x.advance(capped.spirits.event.resetAt-capped.serverTime);assert.equal(x.store.getSpirits(a).spirits.event.remaining,20);
+});
