@@ -497,11 +497,31 @@
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
     const header=make('div','mission-chapter-header');
-    header.append(make('h2','mission-chapter-name','剧情任务'),make('p','mission-chapter-progress','故事重温 · 随时接着玩'));
-    for(const [id,name,method,src,story,next,gift] of rows){
-      const choose=button('mission-entry',name,()=>{
-        if(nodeGuard(choose,guard)){taleKey=id;render();}
-      },busy||loading);
+    const size=8,index=Math.max(0,rows.findIndex(([id])=>id===taleKey));
+    const page=Math.floor(index/size),count=Math.ceil(rows.length/size);
+    taleKey=rows[index][0];list.className+=' tale-pages';
+    header.append(make('h2','mission-chapter-name','剧情任务'),
+      make('p','mission-chapter-progress','共 '+rows.length+' 个故事 · 第 '+(page+1)+' / '+count+' 页'));
+    const nav=make('nav','mission-chapter-navigation');
+    nav.setAttribute('aria-label','翻阅剧情任务');
+    function select(node,at){
+      if(!nodeGuard(node,guard)||!rows[at])return;
+      taleKey=rows[at][0];render();
+      panel?.querySelector('.tale-selected')?.focus({preventScroll:true});
+    }
+    const prev=button('mission-previous-chapter','上一页剧情',()=>select(prev,(page-1)*size),busy||loading||page===0);
+    const nextPage=button('mission-next-chapter','下一页剧情',()=>select(nextPage,(page+1)*size),busy||loading||page+1>=count);
+    nav.append(prev,make('span','mission-chapter-page',(page+1)+' / '+count),nextPage);
+    for(const [id,name,method,src,story,next,gift] of rows.slice(page*size,(page+1)*size)){
+      const at=page*size+list.children.length;
+      const choose=button('mission-entry'+(taleKey===id?' tale-selected':''),name,()=>select(choose,at),busy||loading);
+      choose.addEventListener('keydown',event=>{
+        if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+        const jump={ArrowUp:at-1,ArrowDown:at+1,Home:0,End:rows.length-1,
+          PageUp:page>0?(page-1)*size:-1,PageDown:(page+1)*size};
+        if(!Object.hasOwn(jump,event.key))return;
+        event.preventDefault();select(choose,jump[event.key]);
+      });
       choose.setAttribute('aria-pressed',String(taleKey===id));
       choose.append(make('span','mission-entry-state',next));list.append(choose);
       if(taleKey!==id)continue;
@@ -516,7 +536,7 @@
     const back=button('mission-story-back','返回公民任务',()=>{
       if(nodeGuard(back,guard)){tab='missions';render();}
     },busy||loading);
-    panel.append(header,pages,back);
+    panel.append(header,pages,nav,back);
   }
   function relatedTab(){
     const guard=captureUi(),item=button('mission-related-tab','相关\n故事',()=>{
