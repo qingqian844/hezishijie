@@ -192,3 +192,10 @@
 .prof-practice-status>span{position:absolute;right:16px;left:195px;top:0;bottom:0;display:flex;align-items:center;text-align:left;line-height:22px;font-weight:bold}
 .prof-practice-status>span[data-error=true]{color:#981f13}
 .prof-practice-status~.prof-course-actions .prof-start{background:linear-gradient(#bce847,#609c2e);border-color:#4d7e27}
+
+/* 20-point energy strip, separate from the playing film and its clock. */
+.prof-vitality{position:absolute;z-index:4;left:10px;top:3px;display:flex;align-items:center;justify-content:center;gap:6px;width:152px;height:30px;border:2px solid #b66825;border-radius:14px;background:linear-gradient(#fffde1,#ffd04b);color:#8f3611;box-shadow:inset 0 0 0 1px #fff7ba,0 2px #8b440d26;font-size:14px;line-height:14px;font-variant-numeric:tabular-nums}
+.prof-vitality small{font-size:12px;font-weight:bold;color:#665318}
+.prof-vitality[data-low=true]{color:#9d1d19;background:#fff1da;border-color:#d04628}
+.prof-course-panel .prof-vitality{left:6px;top:0;width:87px;height:31px;flex-direction:column;gap:0;font-size:13px;border-radius:9px}
+.prof-course-panel .prof-vitality small{font-size:11px;line-height:12px}

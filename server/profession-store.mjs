@@ -26,6 +26,10 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
       CREATE TABLE IF NOT EXISTS profession_hat_receipts(
         account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, hat_id TEXT NOT NULL,
         receipt_id TEXT NOT NULL UNIQUE, claimed_at INTEGER NOT NULL, PRIMARY KEY(account,hat_id)) STRICT;
+      CREATE TABLE IF NOT EXISTS profession_vitality(
+        account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+        value INTEGER NOT NULL CHECK(value BETWEEN 0 AND 20),
+        recovered_at INTEGER NOT NULL, changed_at INTEGER NOT NULL, revision INTEGER NOT NULL CHECK(revision>=1)) STRICT;
       CREATE TABLE IF NOT EXISTS profession_settings(
         account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE, continuous INTEGER NOT NULL CHECK(continuous IN(0,1))) STRICT;
       CREATE TABLE IF NOT EXISTS profession_sessions(
@@ -62,19 +66,53 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
     if(completed!==courseFor(hat.courseId).total)return 'locked';
     return isItemReserved(account,hat.id)?'reserved':'ready';
   }
+  // Public reads never start a timer or write to the save. Keep the fractional
+  // part of a recovery interval until full, even when several lessons start.
+  const {max,perLesson,recoveryMs,dayOffsetHours}=PROFESSION_RULES.vitality;
+  const dayMs=86400000,offset=dayOffsetHours*3600000;
+  function energy(account,time){
+    const dayStart=Math.floor((time+offset)/dayMs)*dayMs-offset;
+    const row=one('SELECT * FROM profession_vitality WHERE account=?',account);
+    const sameDay=row&&row.changed_at>=dayStart;
+    const steps=sameDay?Math.floor(Math.max(0,time-row.recovered_at)/recoveryMs):0;
+    const value=sameDay?Math.min(max,row.value+steps):max;
+    const anchor=value===max?time:row.recovered_at+steps*recoveryMs;
+    const resetAt=dayStart+dayMs;
+    const nextAt=value===max?null:Math.min(resetAt,anchor+recoveryMs);
+    // One stamp per unfinished lesson already exists in the session log.
+    // Cancelling, changing courses and returning today must not double-charge.
+    const started=new Map(db.prepare(`SELECT course_id,MAX(lesson_index) AS last FROM profession_sessions
+      WHERE account=? AND started_at>=? AND started_at<? GROUP BY course_id`).all(account,dayStart,resetAt)
+      .map(r=>[r.course_id,r.last]));
+    return {dayStart,anchor,changedAt:row?.changed_at,revision:row?.revision||0,started,
+      vitality:{value,max,perLesson,recoveryMs,nextAt,resetAt}};
+  }
+  function saveEnergy(account,time,current,value,anchor){
+    if(current.changedAt>time)fail(409,'VITALITY_CLOCK','服务器时钟正在校准，请稍后再试');
+    run(`INSERT INTO profession_vitality(account,value,recovered_at,changed_at,revision) VALUES(?,?,?,?,?)
+      ON CONFLICT(account) DO UPDATE SET value=excluded.value,recovered_at=excluded.recovered_at,
+      changed_at=excluded.changed_at,revision=excluded.revision`,account,value,anchor,time,current.revision+1);
+  }
+  function spend(account,time,id,index){
+    const current=energy(account,time);
+    if(current.started.get(id)===index)return;
+    const left=current.vitality.value-perLesson;
+    if(left<0)fail(409,'VITALITY_LOW','活力不足，等活力恢复后再学吧！');
+    saveEnergy(account,time,current,left,current.anchor);
+  }
   function view(profile,time){
-    const account=profile.account;
+    const account=profile.account,{vitality,started}=energy(account,time);
     const careers=PROFESSIONS.map(career=>{
       const courses=PROFESSION_COURSES.filter(course=>course.professionId===career.id).map(course=>{
         const row=progressFor(account,course.id),completed=row?.completed||0;
         return {id:course.id,completed,total:course.total,stars:Math.floor(completed/course.lessons.length),
-          enrolled:!!row,paid:false,finishedAt:row?.finished_at??null,unlocked:unlocked(account,course),
+          prepaid:started.get(course.id)===completed,enrolled:!!row,paid:false,finishedAt:row?.finished_at??null,unlocked:unlocked(account,course),
           ...(course.practice&&completed===course.total
             ?{review:course.lessons.map((_,index)=>practiceSolution(course.id,index))}:{})};
       });
       return {id:career.id,level:1+courses.filter(course=>course.completed===course.total).length,courses};
     });
-    return {owner:{account,name:profile.name},continuous:!!one('SELECT continuous FROM profession_settings WHERE account=?',account)?.continuous,
+    return {owner:{account,name:profile.name},vitality,continuous:!!one('SELECT continuous FROM profession_settings WHERE account=?',account)?.continuous,
       careers,hats:PROFESSION_HATS.map(hat=>{
         const career=careers.find(row=>row.id===courseFor(hat.courseId).professionId);
         return {id:hat.id,status:hatStatus(profile,hat,career.courses.find(c=>c.id===hat.courseId).completed)};
@@ -99,8 +137,8 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
     return response(profile,time,{hat,receiptId,message:hat.name+'已放入背包'});
   }
   function professionAction(account,body){
-    const fields={claimHat:['action','hatId'],start:['action','courseId','continuous'],finish:['action','sessionId','choice'],stop:['action','sessionId'],continuous:['action','enabled']};
-    only(body,['action','courseId','continuous','sessionId','enabled','hatId','choice']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
+    const fields={claimHat:['action','hatId'],start:['action','courseId','continuous','lesson'],finish:['action','sessionId','choice'],stop:['action','sessionId'],continuous:['action','enabled']};
+    only(body,['action','courseId','continuous','sessionId','enabled','hatId','choice','lesson']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),time=now();
       if(body.action==='claimHat')return claimHat(profile,body.hatId,time);
@@ -113,7 +151,10 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
         if(body.continuous!==undefined&&typeof body.continuous!=='boolean')fail(400,'INVALID_CONTINUOUS','连看设置必须是开或关');
         if(!unlocked(account,course))fail(409,'COURSE_LOCKED','请先学完前一项本领');
         if(progress?.completed>=course.total)fail(409,'COURSE_COMPLETED','这门课程已经学完了');
+        if(body.lesson!==undefined&&body.lesson!==(progress?.completed||0))
+          fail(409,'LESSON_CHANGED','学习进度已经变化，请确认后再开始');
         if(active){if(active.course_id!==course.id)fail(409,'LEARNING_BUSY','请先完成或停止正在学习的课程');return response(profile,time,{session:sessionView(active,time),replayed:true,message:'这一课已经开始学习'});}
+        spend(account,time,course.id,progress?.completed||0);
         // paid_at is an old schema name. Keep historical rows untouched; new
         // rows store the first enrollment time here without charging a fee.
         // The source's 18+9 line is a reward, never an entry-price contract.

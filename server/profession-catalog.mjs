@@ -172,6 +172,7 @@ export const PROFESSION_HATS=Object.freeze([
   {id:'10319',name:'小小厨师帽',courseId:'chef-menu'}
 ].map(Object.freeze));
 export const PROFESSION_RULES=Object.freeze({reconstructed:true,oneActiveLesson:true,maxMaterialItems:500,
+  vitality:Object.freeze({max:20,perLesson:1,recoveryMs:180000,dayOffsetHours:8}),
   hats:Object.freeze({reconstructed:true,explicitClaim:true,oncePerAccount:true,tradeable:false,free:true}),
   cancelKeepsCompletedLessons:true,entryFeeOncePerCourse:false,freeLearning:true,
   practice:Object.freeze({requiresChoice:true,autoFinish:false,firstMasteryOnly:true}),

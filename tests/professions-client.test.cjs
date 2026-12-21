@@ -529,3 +529,26 @@ test('五子连珠的棋子图形固定在对应格内，不被文字行高挤�
   assert.match(css,/\.prof-practice-grid \[data-cell=X\],\.prof-practice-grid \[data-cell=O\]\{position:relative;[^}]*line-height:0/);
   assert.match(css,/\[data-cell=X\]:after,\.prof-practice-grid \[data-cell=O\]:after\{[^}]*position:absolute;left:3px;top:3px/);
 });
+
+test('活力独立倒数，零点补满，片段不中断；连看耗尽后不偷偷续课',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog());
+  const vitality={value:1,max:20,perLesson:1,recoveryMs:180000,nextAt:280000,resetAt:360000};
+  const state=await e.load({...e.state,continuous:true,vitality});
+  assert.match(e.get('.prof-vitality').textContent,/活力 1\/20.*3:00/);
+  e.api.showCareer('football');assert.match(e.get('.prof-skill-fee').textContent,/活力 1/);
+  label(e,'学习颠球').click();const start=e.requests.at(-1);
+  assert.equal(start.options.body.lesson,0);
+  const inClass={...state,vitality:{...vitality,value:0},active:{courseId:'football-juggle',id:'juggle',lesson:0,startedAt:100000,readyAt:108000}};
+  e.ack(start,inClass);await settle();
+  const screen=e.get('.prof-lesson-screen');e.tick(3000);assert.equal(screen,e.get('.prof-lesson-screen'));
+  assert.match(e.get('.prof-vitality').textContent,/2:57/);e.tick(5000);await settle();
+  assert.equal(e.requests.at(-1).options.body.action,'finish');
+  e.ack(e.requests.at(-1),changed({...inClass,active:null},'football-juggle',{completed:1}));await settle();
+  assert.equal(e.requests.length,4);assert.match(e.get('.prof-notice').textContent,/连看已暂停/);
+  e.tick(172000);assert.match(e.get('.prof-vitality').textContent,/活力 1\/20.*1:20 补满/);
+  e.tick(80000);assert.match(e.get('.prof-vitality').textContent,/活力 20\/20.*已满/);
+  assert.equal(e.requests.length,4);
+  label(e,'开始学习本课').click();assert.equal(e.requests.at(-1).options.body.lesson,1);
+  e.requests.at(-1).reject(Object.assign(Error('进度变化'),{code:'LESSON_CHANGED'}));
+  await settle();assert.equal(e.requests.at(-1).url,'/api/professions');
+});

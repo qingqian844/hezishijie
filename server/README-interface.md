@@ -87,6 +87,8 @@ const handler = createApi({
 | `POST /api/shop/purchase` | 普通盒币装扮 `{itemId}`，盒晶装扮另带 `requestId,currency,price`。魔法道具须传 `{itemId,requestId,currency,price,quantity}`，新请求用 UUID；`coins` 买 1–99 件，`crystals` 买一包（quantity=1）。 | `{profile,item}`；盒币魔法附 `receipt.coinsSpent`；盒晶商品附 `boxCrystals,receipt`，标星商品有 `receipt.mallPointsAwarded`，魔法包另有 `receipt.units` 表示实际件数。原单重试返回当前资料和原回执，不重复发货。 |
 | `POST /api/bank` | `{action:"deposit"或"withdraw",amount:正整数}` | `{profile}` |
 | `POST /api/claims` | `{claim:"baozi"}` 等场景礼物；游戏服不再用 police 领取职业帽 | `{profile,item}` |
+| `GET /api/professions` | 本人职业进度和活力，服务器时间为毫秒 | `professions.vitality` 含 value、max、perLesson、recoveryMs、nextAt（满时为 null）、resetAt。每天北京时间 0 点补至 20，未满每 180 秒加 1。当前进度 prepaid 为真时，当天重开未学完的同一小节不再扣点。 |
+| `POST /api/professions/action` | `{action:"start",courseId}` 每节首次开课用 1 点活力，不扣盒币。 | 活力不足返回 409 VITALITY_LOW。继续、重放、重答和结算不额外扣，不能传入客户端活力或时间。 |
 | `POST /api/professions/action` | 本地实习：`{action:"start",courseId}` 后 `{action:"finish",sessionId,choice}`，仅目录中 practice=true 要求从 0 开始的整数选项 | 错答返回 practiceCorrect=false，原题可再试；答对返回 outcome.choice、why 和 receiptId。同一题同答案重试不重复发奖。当前账号学完一整步后私有课程进度才返回 review。 |
 | `POST /api/professions/action` | `{action:"claimHat",hatId:"10318"}` 等职业帽，编号、前置课程见 `GET /api/professions/catalog` 的 hats | `{profile,professions,hat,receiptId}`，重试同一回执返回 replayed；已有旧物只返回 alreadyOwned，不发新物 |
 | `GET /api/festival` | 当前会话已连接新春广场，存档位置与分服须一致 | `{profile,festival}`：chapters 各步选择、进度与 ticket；hats 各款解锁、拥有、托管和已领状态 |

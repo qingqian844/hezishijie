@@ -15,7 +15,7 @@ function fixture(t,{file=false,isItemReserved,hasLegacyGift}={}){
     store=createProfessionStore({db,one,run,now:()=>time,requireProfile,isItemReserved,hasLegacyGift,persist:profile=>{if(rejectPersist)throw Error('injected persist failure');if(!Number.isSafeInteger(profile.coins)||profile.coins<0||profile.coins>999999999)throw new ApiError(400,'BALANCE_LIMIT','余额超过上限');profile.revision=JSON.parse(one('SELECT profile FROM users WHERE account=?',profile.account).profile).revision+1;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(profile),profile.account);},transaction:fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(error){db.exec('ROLLBACK');throw error;}}});return store;
   }
   open();t.after(()=>{db.close();if(directory){const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});}});
-  return {get db(){return db;},get store(){return store;},user(name='学习盒子'){const p=defaultProfile(String(++serial),name);db.prepare('INSERT INTO users VALUES(?,?)').run(p.account,JSON.stringify(p));return p.account;},advance:ms=>time+=ms,restart(){db.close();return open();},reject(value){rejectPersist=value;},profile(account){return JSON.parse(db.prepare('SELECT profile FROM users WHERE account=?').get(account).profile);},patch(account,patch){const p=this.profile(account);Object.assign(p,patch);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),account);},snapshot(){return JSON.stringify(['users','profession_progress','profession_settings','profession_sessions','profession_hat_receipts'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));}};
+  return {get db(){return db;},get store(){return store;},user(name='学习盒子'){const p=defaultProfile(String(++serial),name);db.prepare('INSERT INTO users VALUES(?,?)').run(p.account,JSON.stringify(p));return p.account;},advance:ms=>time+=ms,restart(){db.close();return open();},reject(value){rejectPersist=value;},profile(account){return JSON.parse(db.prepare('SELECT profile FROM users WHERE account=?').get(account).profile);},patch(account,patch){const p=this.profile(account);Object.assign(p,patch);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),account);},snapshot(){return JSON.stringify(['users','profession_progress','profession_settings','profession_sessions','profession_hat_receipts','profession_vitality'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));}};
 }
 function useOldTables(x){
   // Rebuild the two empty test tables with the r28 bounds and original index definitions.
@@ -185,6 +185,7 @@ test('颠球后的十五课逐一解锁，各课有独立动作，学完停球�
       assert.equal(lesson.clip,undefined,'没有原片的技能不应索取录像');
       if(n<2)assert.throws(()=>x.store.professionAction(a,{action:'start',courseId:ids[n+1]}),{code:'COURSE_LOCKED'});
       if(n===1&&i===2)x.restart();
+      x.advance(180000);
       const r=learn(x,a,id),last=i===4;
       assert.equal(r.profile.coins,3000+(6+n+Number(last))*27);
       assert.equal(r.outcome.courseCompleted,last);
@@ -234,6 +235,7 @@ test('妙手小厨师：第 2–9 步顺次解锁，练习题可复习，原物�
       assert.equal(new Set(lesson.choices).size,3);
       assert.ok(lesson.choices.includes(lesson.answer));
       prompts.add(lesson.title);
+      x.advance(180000);
       const {outcome:{rewards:r},profile:p}=learn(x,a,row.id);
       assert.deepEqual(r.items.map(o=>o.name),k===4&&items[i]?[items[i]]:[]);
       assert.equal(r.coins,k===4?27:0);
@@ -407,4 +409,57 @@ test('推演棋局、推箱路线与四则运算，十五道游戏题各有唯�
       assert.deepEqual(keys,[practiceSolution(id,i).choice],id+':'+i);
     }
   }
+});
+
+test('职业活力：只在新课入账，暂停后同日回课、错答与重放不再扣，重启保留恢复零头',t=>{
+  const x=fixture(t,{file:true}),a=x.user(),b=x.user('同学');
+  const read=()=>x.store.getProfessions(a),v=()=>read().professions.vitality;
+  const act=body=>x.store.professionAction(a,body),start=courseId=>act({action:'start',courseId});
+  const before=x.snapshot(),now=read().serverTime;
+  assert.equal(v().value,20);assert.equal(v().nextAt,null);assert.equal(before,x.snapshot());
+  const lesson=start('football-juggle').session;
+  assert.equal(v().value,19);assert.equal(v().nextAt,now+180000);
+  assert.equal(start('football-juggle').replayed,true);
+  assert.equal(v().value,19);x.advance(44000);
+  act({action:'stop',sessionId:lesson.id});
+  const second=start('gamer-grid').session;
+  assert.equal(v().value,18);
+  x.advance(8000);
+  const incorrect=act({action:'finish',sessionId:second.id,choice:2});
+  assert.equal(incorrect.practiceCorrect,false);assert.equal(v().value,18);
+  act({action:'stop',sessionId:second.id});
+  x.restart();assert.equal(read().professions.careers[0].courses[0].prepaid,true);
+  x.advance(127999);assert.equal(v().value,18);learn(x,a,'football-juggle');
+  assert.equal(v().value,19);assert.equal(v().nextAt,now+360000);
+  assert.equal(read().professions.careers[0].courses[0].prepaid,false);
+  assert.equal(x.store.getProfessions(b).professions.vitality.value,20);
+  x.advance(172001);assert.equal(v().value,20);assert.equal(v().nextAt,null);
+  x.advance(111111);start('chef-food');assert.equal(v().nextAt,read().serverTime+180000);
+});
+test('连续学习消耗到零即停；回执、余额和课程不受拒绝影响，恢复 1 点可以接着学',t=>{
+  const x=fixture(t),a=x.user(),read=()=>x.store.getProfessions(a);
+  for(const [id,n] of [['chef-food',10],['football-juggle',6],['football-stop',4]])
+    for(let i=0;i<n;i++)learn(x,a,id);
+  const {vitality}=read().professions,snap=x.snapshot();
+  assert.equal(vitality.value,0);
+  const start=extras=>x.store.professionAction(a,{action:'start',courseId:'football-stop',...extras});
+  for(const extras of [{vitality:20},{prepaid:true},{resetAt:1}])assert.throws(()=>start(extras),{code:'UNKNOWN_FIELD'});
+  assert.throws(()=>start({continuous:true}),{code:'VITALITY_LOW'});
+  x.advance(19999);assert.throws(()=>start(),{code:'VITALITY_LOW'});assert.equal(snap,x.snapshot());
+  x.advance(1);assert.equal(read().professions.vitality.value,1);
+  assert.equal(start().professions.vitality.value,0);
+});
+test('活力在北京时间零点补满，离线和跨日续学不追扣，新开一天不能沿用昨日的取消记录',t=>{
+  const x=fixture(t),a=x.user(),read=()=>x.store.getProfessions(a);
+  const start=courseId=>x.store.professionAction(a,{action:'start',courseId});
+  x.advance(Date.parse('2033-05-21T23:59:43+08:00')-read().serverTime);
+  const {session}=start('chef-food');
+  x.store.professionAction(a,{action:'stop',sessionId:session.id});
+  const active=start('football-juggle').session;
+  const v=read().professions.vitality;
+  assert.equal(v.value,18);assert.equal(v.nextAt,v.resetAt);assert.equal(v.resetAt-read().serverTime,17000);
+  x.advance(16999);assert.equal(read().professions.vitality.value,18);
+  x.advance(1);assert.equal(start('football-juggle').replayed,true);assert.equal(read().professions.vitality.value,20);
+  x.store.professionAction(a,{action:'finish',sessionId:active.id});
+  assert.equal(start('chef-food').professions.vitality.value,19);
 });

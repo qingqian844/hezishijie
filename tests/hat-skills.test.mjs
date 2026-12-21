@@ -18,7 +18,7 @@ async function earn(x,user,ids){
   for(const c of data.courses){
     if(!ids.some(id=>!claimed.has(id)&&data.hats.find(h=>h.id===id)?.courseId.startsWith(c.professionId+'-')))continue;
     for(let k=0;k<c.total;k++){
-      const {session}=await act({action:'start',courseId:c.id});x.setTime(x.now()+8100);
+      const {session}=await act({action:'start',courseId:c.id});x.setTime(x.now()+180000);
       await act({action:'finish',sessionId:session.id});
     }
     for(const h of data.hats.filter(h=>ids.includes(h.id)&&h.courseId===c.id)){

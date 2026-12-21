@@ -67,7 +67,7 @@ test('足球进阶：停球→传球→任意球，跨请求的进度、奖励�
       const start=await x.action(a,{action:'start',courseId:row.id});
       assert.equal(start.status,200);
       const body={action:'finish',sessionId:start.body.session.id};
-      x.advance(8000);
+      x.advance(180000);
       const rs=await Promise.all([x.action(a,body),x.action(a,body)]);
       const actual=rs.find(r=>!r.body.replayed)?.body,again=rs.find(r=>r.body.replayed)?.body;
       assert.ok(actual&&again);assert.equal(actual.receiptId,again.receiptId);
@@ -92,7 +92,7 @@ test('小厨师进阶的五十段课程按本人的进度结算；其他人只�
   for(const [i,row] of rows.entries()){
     for(let k=0;k<row.total;k++){
       const start=await x.action(a,{action:'start',courseId:row.id});
-      assert.equal(start.status,200);x.advance(8000);
+      assert.equal(start.status,200);x.advance(180000);
       const body={action:'finish',sessionId:start.body.session.id};
       const [r,s]=await Promise.all([x.action(a,body),x.action(a,body)]);
       assert.equal(r.status,200);assert.equal(s.status,200);
@@ -122,7 +122,7 @@ test('职业帽须本人明确领取，游戏服不通过警察赠礼发厨师�
   const {practiceSolution}=await import('../server/profession-practice.mjs');
   for(const row of rows.courses){
     for(let k=0;k<row.total;k++){
-      const started=await x.action(a,{action:'start',courseId:row.id});x.advance(8000);
+      const started=await x.action(a,{action:'start',courseId:row.id});x.advance(180000);
       const response=await x.action(a,{action:'finish',sessionId:started.body.session.id,
         ...(row.practice?{choice:practiceSolution(row.id,k).choice}:{})});
       assert.equal(response.status,200);assert.equal(response.body.outcome.completed,k+1);
@@ -175,4 +175,18 @@ test('实习通过 HTTP 完成、并发结算和跨账号查看，非本人只�
   assert.equal(last.professions.careers[3].courses[0].review.length,5);
   assert.equal((await x.action(b,{action:'start',courseId:'angel-kit'})).status,409);
   assert.equal((await x.action(a,{action:'start',courseId:'angel-kit'})).status,200);
+});
+
+test('职业开课按小节校验，双端并发开课扣一次，过时的开始请求不能吃掉下一点',async t=>{
+  const x=await fixture(t),u=x.user(),v=x.user('小厨师'),start={action:'start',courseId:'chef-food',lesson:0};
+  const [a,b]=await Promise.all([x.action(u,start),x.action(u,start)]);
+  assert.equal(a.status,200);assert.equal(b.status,200);
+  assert.equal(a.body.session.id,b.body.session.id);
+  assert.equal(a.body.professions.vitality.value,19);assert.equal(b.body.professions.vitality.value,19);
+  x.advance(8000);assert.equal((await x.action(u,{action:'finish',sessionId:b.body.session.id})).status,200);
+  assert.equal((await x.action(u,start)).status,409);
+  assert.equal((await x.request(u,'/api/professions')).body.professions.vitality.value,19);
+  assert.equal((await x.request(v,'/api/professions')).body.professions.vitality.value,20);
+  const pub=await x.request(v,'/api/players/'+u.account+'/public');
+  assert.equal(pub.status,200);assert.doesNotMatch(JSON.stringify(pub.body),/vitality|prepaid|recoveryMs/);
 });
