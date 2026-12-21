@@ -1562,7 +1562,7 @@ test('梦想爆爆 · 分榜导航到自家院子，拒绝代扎与来自旧页�
 });
 
 test('城东羊皮卷只能到本人车库，不接受错站、旧页面、代开箱或来自分榜的其他指令',async()=>{
- const url='canvas/dream-map/index.html?v=video-326';
+ const url='canvas/dream-map/index.html?v=video-327';
  for(const [source,here,ok] of [[url,'4',true],[url+'-old','4',false],[url,'1',false]]){
   const {e,scope,frame,send}=sagaRoute(source,here,'dreamMap'),w=e.ctx;
   let ready,opened=0;
@@ -1582,7 +1582,7 @@ test('城东羊皮卷只能到本人车库，不接受错站、旧页面、代�
 });
 
 test('梦境寻宝 · 城东与昆塔好友对战双向导航，拒绝旧窗口、跨服、异地和错误的对战模式',async()=>{
- const map='canvas/dream-map/index.html?v=video-326',dojo='canvas/yinwei/index.html?view=duels&combatMode=kunta';
+ const map='canvas/dream-map/index.html?v=video-327',dojo='canvas/yinwei/index.html?view=duels&combatMode=kunta';
  for(const [src,room,to,destination,valid] of [
   [map,'4','meditationRoom','endurance',true],[dojo,'meditationRoom','4','parchment',true],
   [dojo+'&target=7654321','meditationRoom','4','parchment',true],

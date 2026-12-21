@@ -2344,7 +2344,7 @@
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
   const treasureUrl='canvas/treasure/index.html?v=video-323';
-  const dreamMapUrl='canvas/dream-map/index.html?v=video-326';
+  const dreamMapUrl='canvas/dream-map/index.html?v=video-327';
   function openDreamMap(){stop();return openYinweiFrame(dreamMapUrl,'梦境寻宝','4');}
   function visitDreamMap(){
     const p=npcSyncIdentity();

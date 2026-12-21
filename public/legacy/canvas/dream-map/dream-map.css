@@ -21,7 +21,7 @@ button.go{position:absolute;top:68px;right:44px;transform:rotate(-5deg);font:bol
 .silver{filter:grayscale(1) brightness(1.42) drop-shadow(0 3px 6px #33355799)}
 .gold{filter:sepia(1) saturate(3.6) hue-rotate(-6deg) brightness(1.17) drop-shadow(0 3px 6px #f78d14aa)}
 .chart.found{background:repeating-conic-gradient(from 0deg,#ffffff20 0 9deg,transparent 9deg 18deg),radial-gradient(#fffff6 5%,#ffe685 42%,#e7943a 90%)}
-.logbook,.story{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+.logbook,.story{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
  background:#fffcdf;border:3px solid #dc8f37;border-radius:23px;box-shadow:inset 0 0 0 3px white;padding:12px 14px;text-align:center}
 .pocket{display:flex;gap:6px;align-items:center;justify-content:center}
 .piece{display:grid;place-items:center;width:43px;height:49px;background:#eeddb0;color:#9d7856;border:2px dashed #b68d52;
@@ -44,8 +44,11 @@ small{font-weight:bold;color:#804421}#hint{font-size:17px;line-height:1.4;max-wi
  color:#9c3716;text-shadow:1px 2px #fff9bf}
 .choices button:nth-child(2){background:linear-gradient(#ecfafd,#89d4ea)}
 .choices button:nth-child(3){background:linear-gradient(#e9fea3,#91d88a)}
-.rules p{line-height:1.45}
+.rules{gap:8px}.rules p{line-height:1.45}
 .chest.open{background-image:url('open.svg')}
 .choices .bag:before{content:'';width:62px;height:60px;margin:auto;background:url('clues.svg') left center/300% 100% no-repeat}
 .choices .paw:before{background-position:center}
 .choices .carrot:before{background-position:right center}
+.bill .cost{font-size:23px;color:#982b14;background:#ffe5b0;border-radius:18px;padding:4px 21px}
+.bill-controls{display:flex;gap:28px;margin-top:8px}
+.bill-controls button{font-size:19px;min-width:182px}

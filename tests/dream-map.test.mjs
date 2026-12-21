@@ -222,3 +222,132 @@ test('羊皮卷 · 去道场只带路，不能发起对战或提交掉落',async
  assert.equal(ui.requests.length,1);assert.equal(ui.messages[0].rule,'dreamMap');
  assert.equal(ui.messages[0].destination,'endurance');assert.equal(ui.messages[0].target.account,a.account);
 });
+
+function gold(t){
+ const g=fixture(t),{a,db,run,get,store,form,quest,open,seek,sew}=g;
+ const balance=()=>store.getBoxCrystals(a.account).boxCrystals;
+ const exchange=quantity=>store.exchangeBoxCrystals(a.account,{requestId:randomUUID(),coinsPerCrystal:1000,quantity});
+ db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',100500) WHERE account=?").run(a.account);
+ const quote=()=>{
+  const {dreamMap:{map,goldPrice}}=get(),w=balance();
+  return form('unlock',{mapId:map.id,currency:'crystals',price:goldPrice,expectedBalance:w.balance,walletRevision:w.revision,confirmed:true});
+ };
+ const first=()=>{run(19);sew();sew();sew();seek();};
+ const key=()=>{quest(0,'paw');quest(1,'moon');quest(2,'bridge');};
+ const second=()=>{key();first();open('key');run(20);sew();sew();sew();seek();};
+ const snapshot=()=>[g.rows(),balance(),...['box_crystal_wallets','box_crystal_shop_receipts','mall_point_awards']
+   .map(n=>db.prepare('SELECT * FROM '+n+' ORDER BY rowid').all())];
+ return {...g,balance,exchange,quote,first,key,second,snapshot};
+}
+
+test('金箱 · 先用任务钥匙，普通箱、未寻宝和钥匙未用完都不收取盒晶',t=>{
+ const {act,first,key,get,open,snapshot,quote,exchange,run,sew,seek,balance}=gold(t);
+ exchange(80);first();
+ assert.equal(get().boxCrystals,undefined);
+ const locked=snapshot();
+ assert.throws(()=>act(quote()),{code:'DREAM_MAP_LOCK'});assert.deepEqual(snapshot(),locked);
+ key();assert.equal(get().dreamMap.keys,1);
+ assert.throws(()=>act(quote()),{code:'DREAM_MAP_LOCK'});
+ open('key');run(7);sew();
+ assert.throws(()=>act(quote()),{code:'DREAM_MAP_HIDDEN'});
+ seek();assert.throws(()=>act(quote()),{code:'DREAM_MAP_LOCK'});open();
+ assert.equal(balance().balance,80);
+});
+
+test('金箱 · 校验报价和余额版本，余额不足可换图，旧金箱的确认无法沿用',t=>{
+ const {a,act,balance,second,read,exchange,quote,open,snapshot,sew,run}=gold(t);
+ second();
+ const cmd=quote(),before=snapshot();
+ assert.throws(()=>open('key'),{code:'DREAM_MAP_KEY'});
+ assert.throws(()=>act(cmd),{code:'BOX_CRYSTAL_INSUFFICIENT'});
+ for(const change of [{price:78},{price:'79'},{currency:'coins'},{confirmed:false},{confirmed:1},
+  {requestId:'wrongrequestname'},{walletRevision:-1},{expectedBalance:1.2},{coins:900},{account:a.account}]){
+  assert.throws(()=>act({...cmd,...change}),e=>e.status===400);
+ }
+ assert.deepEqual(snapshot(),before);
+ exchange(78);
+ assert.throws(()=>act(cmd),{code:'DREAM_MAP_WALLET'});
+ assert.throws(()=>act(quote()),{code:'BOX_CRYSTAL_INSUFFICIENT'});
+ assert.throws(()=>act({...quote(),expectedBalance:79}),{code:'DREAM_MAP_WALLET'});
+ const old=quote();run(7);sew();
+ assert.throws(()=>act(old),{code:'DREAM_MAP_STALE'});
+ assert.equal(read().map.tier,'bronze');assert.equal(balance().balance,78);
+});
+
+test('金箱 · 79 盒晶与 120 盒币一并入账，并发和重开不重复扣费，旧单不覆盖最新余额',async t=>{
+ const g=gold(t),{db,a,get,store,act,exchange,second,snapshot,balance,quote,filename,now,actors}=g;
+ second();const exchangeId=exchange(80).receipt.requestId;
+ assert.deepEqual(get().boxCrystals,balance());
+ const coins=a.profile().coins,cmd=quote(),pending=snapshot();
+ assert.throws(()=>act({...cmd,requestId:exchangeId}),{code:'BOX_CRYSTAL_REQUEST_REUSED'});
+ for(const table of ['box_crystal_shop_receipts','dream_maps','dream_map_actions']){
+  db.exec("CREATE TRIGGER stop_payment BEFORE INSERT ON "+table+" BEGIN SELECT RAISE(ABORT,'no space'); END");
+  assert.throws(()=>act(cmd),/no space/);db.exec('DROP TRIGGER stop_payment');
+  assert.deepEqual(snapshot(),pending);
+ }
+ const request=await activityApi(t,g),send=()=>request(a,'dream-map/action',cmd);
+ const all=await Promise.all([send(),send(),send()]);
+ assert.ok(all.every(r=>r.status===200));assert.equal(all.filter(r=>r.replayed).length,2);
+ const {receipt:r}=all[0];
+ assert.ok(all.every(data=>data.receipt.payment.id===r.payment.id));
+ assert.equal(r.method,'crystals');assert.equal(r.keySpent,0);assert.equal(r.coins,120);
+ assert.equal(r.payment.requestId,cmd.requestId);assert.equal(r.payment.itemId,'dream-map:'+cmd.mapId);
+ assert.equal(r.payment.crystalsSpent,79);assert.equal(r.payment.balanceBefore,80);assert.equal(r.payment.balanceAfter,1);
+ assert.equal(get().dreamMap.map,null);assert.equal(a.profile().coins,coins+120);
+ assert.equal(balance().balance,1);assert.equal(balance().mallPoints,0);
+ assert.throws(()=>act({...cmd,requestId:randomUUID()}),{code:'DREAM_MAP_STALE'});
+ assert.throws(()=>act({...cmd,walletRevision:2}),{code:'DREAM_MAP_CONFLICT'});
+ exchange(1);const latest=balance();store.close();
+ const again=createStore({filename,now,getLiveActor:id=>actors.get(id)});
+ try{
+  const replay=again.dreamMapAction(a.account,cmd,a.context);
+  assert.equal(replay.replayed,true);assert.deepEqual(replay.receipt,r);assert.deepEqual(replay.boxCrystals,latest);
+  assert.equal(replay.boxCrystals.balance,2);assert.equal(replay.profile.coins,coins+120-1000);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM box_crystal_shop_receipts').get().n,1);
+ }finally{again.close();}
+});
+
+test('金箱 · 余额不足灰显，默认选中再想想，错误收据不动背包和钱包，重试只认原单',async t=>{
+ const {a,get,second,exchange,act,balance}=gold(t);
+ second();
+ const guest=counter('dream-map','4','',{},a.profile());
+ await guest.reply(get());assert.equal(guest.btn('79 盒晶开箱').disabled,true);
+ guest.btn('79 盒晶开箱').click();assert.equal(guest.requests.length,1);
+ exchange(80);
+ const accepted=[],scope={account:a.account},BoxCrystals={capture:()=>scope,accept:(data,key)=>{accepted.push({data,key});return true;}};
+ const ui=counter('dream-map','4','',{BoxCrystals},a.profile());
+ await ui.reply(get());
+ const click=label=>ui.btn(label).click();
+ click('79 盒晶开箱');assert.ok(ui.btn('再想想').focused);
+ assert.match(ui.byId('hint').textContent,/79,000 盒币/);
+ const cancel=ui.btn('再想想'),old=ui.btn('确认扣 79 盒晶');
+ cancel.click();old.click();assert.equal(ui.requests.length,1);
+ click('79 盒晶开箱');const yes=ui.btn('确认扣 79 盒晶');yes.click();yes.click();
+ assert.equal(ui.requests.length,2);const cmd=structuredClone(ui.requests.at(-1).body);
+ assert.equal(cmd.confirmed,true);assert.equal(cmd.expectedBalance,80);
+ const result=act(cmd),r=result.receipt;
+ for(const change of [{payment:null},{keySpent:1},{coins:1000},{payment:{...r.payment,crystalsSpent:78}},
+  {payment:{...r.payment,balanceAfter:0}},{payment:{...r.payment,requestId:randomUUID()}},
+  {payment:{...r.payment,itemId:'dream-map:'+randomUUID()}}]){
+  await ui.reply({...result,receipt:{...r,...change}});
+  assert.equal(accepted.length,0);assert.equal(ui.adopted.length,0);
+  assert.match(ui.byId('hint').textContent,/收据没有核对上/);
+  click('核对收据');assert.deepEqual(structuredClone(ui.requests.at(-1).body),cmd);
+ }
+ exchange(1);
+ await ui.reply(act(cmd));assert.match(ui.byId('hint').textContent,/原收据.*盒晶 −79.*盒币 \+120/);
+ assert.equal(accepted.length,1);assert.equal(accepted[0].key,scope);assert.deepEqual(accepted[0].data.boxCrystals,balance());
+ assert.equal(accepted[0].data.boxCrystals.balance,2);
+});
+
+test('金箱 · 兼容无 randomUUID 的浏览器，关页后不再把结果推给别的场景',async t=>{
+ const {a,get,second,exchange,act,balance}=gold(t);
+ second();exchange(79);
+ const accepted=[],extra={crypto:{getRandomValues:values=>values.fill(105)},BoxCrystals:{capture:()=>({}),accept:()=>accepted.push(1)}};
+ const ui=counter('dream-map','4','',extra,a.profile());
+ await ui.reply(get());ui.btn('79 盒晶开箱').click();ui.btn('确认扣 79 盒晶').click();
+ const cmd=structuredClone(ui.requests.at(-1).body);assert.equal(cmd.requestId.length,32);
+ const result=act(cmd);assert.equal(result.receipt.payment.requestId.replaceAll('-',''),cmd.requestId);
+ ui.owner.scene='1';ui.events['box:scenechanged']();await ui.reply(result);
+ assert.equal(accepted.length,0);assert.equal(ui.adopted.length,0);assert.equal(balance().balance,0);
+});

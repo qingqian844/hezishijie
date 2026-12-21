@@ -6,7 +6,10 @@ import {ApiError} from './auth.mjs';
 const fail=(code,message,status=409)=>{throw new ApiError(status,'DREAM_MAP_'+code,message);};
 const tiers=['bronze','silver','gold'];
 const prizes={bronze:30,silver:60,gold:120};
-const cost=5;
+const cost=5,goldPrice=79;
+const canPay=s=>s.map?.found&&s.map.tier==='gold'&&s.beanStep===3&&s.keys===0;
+// The shared counter also works on browsers without crypto.randomUUID().
+const walletId=id=>id.replace(/^([a-f0-9]{8})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{12})$/,'$1-$2-$3-$4-$5');
 const choices=[
   {answers:['star','paw','carrot'],correct:'paw'},
   {answers:['sun','moon','flower'],correct:'moon'},
@@ -14,22 +17,27 @@ const choices=[
 ];
 const blank=()=>({revision:0,pieces:0,attempts:0,crafted:0,beanStep:0,keys:0,map:null,lastOpen:null,lastDrop:null});
 const signature=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
-const forms={bean:['step','choice'],sew:['replace'],seek:['mapId'],open:['mapId','method']};
+const forms={bean:['step','choice'],sew:['replace'],seek:['mapId'],open:['mapId','method'],
+  unlock:['mapId','price','currency','walletRevision','expectedBalance','confirmed']};
 function check(body){
   const {action,ticket,requestId}=body||{};
   const allowed=typeof action==='string'&&Object.hasOwn(forms,action)&&['action','ticket','requestId',...forms[action]];
   if(!allowed||Array.isArray(body)||typeof requestId!=='string'||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId)||
      typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||Object.keys(body).length!==allowed.length||
      !allowed.every(key=>Object.hasOwn(body,key)))fail('FORM','请重新读取羊皮卷。',400);
-  const id=v=>typeof v==='string'&&/^[0-9a-f-]{36}$/.test(v);
+  const id=v=>typeof v==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(v);
   if(action==='bean'&&(!Number.isSafeInteger(body.step)||!choices[body.step]?.answers.includes(body.choice))||
      action==='sew'&&body.replace!==null&&!id(body.replace)||
-     ['seek','open'].includes(action)&&!id(body.mapId)||
+     ['seek','open','unlock'].includes(action)&&!id(body.mapId)||
      action==='open'&&!['key','free'].includes(body.method))fail('FORM','请选择图上的操作。',400);
+  if(action==='unlock'&&(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(walletId(requestId))||
+    body.price!==goldPrice||body.currency!=='crystals'||body.confirmed!==true||
+    ![body.walletRevision,body.expectedBalance].every(n=>Number.isSafeInteger(n)&&n>=0)))
+    fail('QUOTE','请确认本次要消耗 79 盒晶。',400);
   return signature(...allowed.map(key=>body[key]));
 }
 
-export function createDreamMap({db,now,transaction,requireProfile,persist,getLiveActor,isDeploymentDraining}){
+export function createDreamMap({db,now,transaction,requireProfile,persist,getLiveActor,isDeploymentDraining,readWallet,purchaseBoxCrystalItem}){
   db.exec('CREATE TABLE IF NOT EXISTS dream_maps('+
     'account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data))) STRICT;'+
     'CREATE TABLE IF NOT EXISTS dream_map_drops('+
@@ -74,10 +82,29 @@ export function createDreamMap({db,now,transaction,requireProfile,persist,getLiv
   const ticket=(p,ctx,s)=>signature('dreamMap',p.account,p.server,p.scene,ctx.sessionId,s.revision);
   function view(p,ctx,s,extra){
     return {profile:p,dreamMap:{...s,account:p.account,scene:p.scene,server:p.server,ticket:ticket(p,ctx,s),
-      next:tiers[s.crafted%tiers.length],cost,prizes:{...prizes}},...extra};
+      next:tiers[s.crafted%tiers.length],cost,goldPrice,prizes:{...prizes}},
+      ...(canPay(s)||extra?.receipt?.action==='unlock'?{boxCrystals:readWallet(p.account)}:{}),...extra};
   }
   function getDreamMap(account,context){
     return view(here(account,context),context,read(account));
+  }
+  function pay(account,s,body){
+    if(!canPay(s))fail('LOCK','只有用完迷糊豆任务的金钥匙，才可选择用盒晶开金箱。');
+    const wallet=readWallet(account);
+    if(body.walletRevision!==wallet.revision||body.expectedBalance!==wallet.balance)
+      fail('WALLET','盒晶余额已更新，请重新确认。');
+    const itemId='dream-map:'+s.map.id,requestId=walletId(body.requestId);
+    const payment=purchaseBoxCrystalItem(account,{itemId,requestId,currency:'crystals',price:goldPrice},{
+      resolveItem:()=>({id:itemId,name:'梦境寻宝金箱',currency:'crystals',price:goldPrice,purchasable:true}),
+      // The enclosing map transaction grants the coins and consumes this exact chest.
+      grantItem:()=>{}
+    });
+    const r=payment.receipt;
+    if(payment.replayed||r?.kind!=='shopPurchase'||r.itemId!==itemId||r.requestId!==requestId||
+      r.currency!=='crystals'||r.crystalsSpent!==goldPrice||r.balanceBefore!==wallet.balance||
+      r.balanceAfter!==wallet.balance-goldPrice||r.walletRevision!==wallet.revision+1)
+      fail('PAYMENT','盒晶收据没有核对上。');
+    return r;
   }
   function dreamMapAction(account,body,context){
     const digest=check(body),{requestId,action}=body;
@@ -113,15 +140,17 @@ export function createDreamMap({db,now,transaction,requireProfile,persist,getLiv
           map.found=true;
         }else{
           if(!map.found)fail('HIDDEN','请先跟着图上的 GO 找到宝箱。');
-          const needsKey=map.tier==='gold';
-          if(body.method!==(needsKey?'key':'free'))fail('METHOD','请核对开箱方式。');
+          const paid=action==='unlock',needsKey=!paid&&map.tier==='gold';
+          const method=paid?'crystals':body.method;
+          if(!paid&&method!==(needsKey?'key':'free'))fail('METHOD','请核对开箱方式。');
           if(needsKey&&!s.keys)fail('KEY','请先完成迷糊豆任务，或另合一张图。');
           const coins=prizes[map.tier],before=p.coins,after=before+coins;
           if(!Number.isSafeInteger(after)||after>1000000000)fail('FULL','盒币余额已满，宝箱仍会保留。');
+          if(paid)receipt.payment=pay(account,s,body);
           if(needsKey)s.keys--;
           p.coins=after;persist(p);
-          Object.assign(receipt,{changed:true,method:body.method,keySpent:Number(needsKey),coins,before,after});
-          s.lastOpen={mapId:map.id,tier:map.tier,coins,time:receipt.time,method:body.method};
+          Object.assign(receipt,{changed:true,method,keySpent:Number(needsKey),coins,before,after});
+          s.lastOpen={mapId:map.id,tier:map.tier,coins,time:receipt.time,method};
           s.map=null;
         }
       }

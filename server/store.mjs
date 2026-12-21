@@ -471,7 +471,9 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     hasLegacyGift:account=>!!one("SELECT 1 FROM claims WHERE account=? AND claim='police'",account)});
-  const {dropMapPiece,...dreamMap}=createDreamMap({db,now,transaction,requireProfile,persist,getLiveActor,isDeploymentDraining});
+  const {dropMapPiece,...dreamMap}=createDreamMap({db,now,transaction,requireProfile,persist,getLiveActor,isDeploymentDraining,
+    readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
+    purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args)});
   let garagePk,garageWorkshop;
   const {grantGarageGift,...garage}=createGarageStore({dropMapPiece,season,iceCreamStock,blocked:social.isSocialBlocked,isDeploymentDraining,
     reserved:(a,id)=>flea.isFleaReserved(a,'caps',id),db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,sceneStepKey,resolveVisit:social.resolveVisit,partRuns:account=>garagePk?.partRuns(account)??[],countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:account=>garageWorkshop?.isGarageWorkshopBusy(account)||false,friendResearch:(...args)=>garageWorkshop?.friendResearch(...args)});
