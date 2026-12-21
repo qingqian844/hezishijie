@@ -1386,7 +1386,7 @@ test('夏日手册 · 咖啡馆和工厂先走真实门，不绕过 NPC、弹窗
 });
 
 test('残缺的木板 · 追踪线索从书屋、湿地和车站真实入口走，不接受错页和跨步',()=>{
-  const file='canvas/casebook/index.html?v=video-302#plank-book';
+  const file='canvas/casebook/index.html?v=video-303#plank-book';
   for(const [step,room,key,spot] of [[0,'1','board','summerBoard'],[1,'4','bird','book'],[1,'book','bird','editorBird'],
       [3,'7','panda','treeHouse'],[3,'treeHouse','panda','pandaGod'],[4,'1','board','summerBoard']]){
     const {e,scope,frame,send}=sagaRoute(file,room,'plank');
@@ -1398,4 +1398,18 @@ test('残缺的木板 · 追踪线索从书屋、湿地和车站真实入口走�
     send(key);assert.equal(n,1);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
   }
   const old=sagaRoute(file+'old','1','plank');old.send('board');assert.equal(old.scope.frame(),old.frame);
+});
+
+test('夏日小发明 · 乐园、梦乡、妞妞小庄都从已有场景交互继续，未戴头盔不能直达花生星球',()=>{
+  const file='canvas/casebook/index.html?v=video-303#buzz-book';
+  for(const [step,room,key,spot] of [[0,'2','snack','parkSnack'],[1,'10','eight','planet'],[1,'peanutplanet','eight','inventor8p'],
+      [2,'5','calf','ranch'],[2,'ranch','calf','xiaoniu']]){
+    const {e,scope,frame,send}=sagaRoute(file,room,'buzz');
+    const base=e.ctx.BoxAPI.getProfile();e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{buzz:{step}}});
+    let n=0;const d=e.node('#'+spot);d.click=()=>{n++;};d.hidden=false;
+    send('board');send(key,{account:'another'});send(key,{server:1});send(key,{}, {source:{}});
+    assert.equal(n,0);assert.equal(scope.frame(),frame);
+    send(key);assert.equal(n,step===1?0:1);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  }
+  const old=sagaRoute(file+'old','2','buzz');old.send('snack');assert.equal(old.scope.frame(),old.frame);
 });

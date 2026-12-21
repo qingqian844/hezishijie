@@ -2463,6 +2463,11 @@
         "id": "peanutplanetO",
         "type": 1,
         "label": "梦乡"
+      },
+      {
+        "id": "inventor8p",
+        "type": 0,
+        "label": "8P"
       }
     ],
     "doors": [

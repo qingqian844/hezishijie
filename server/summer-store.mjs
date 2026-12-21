@@ -8,7 +8,8 @@ import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 const stories={
   rings:[['meet','coffee'],['ask','townHall'],['find','spaceStation'],
     ['borrow','termitarium'],['pail','factory'],['wipe','spaceStation']],
-  plank:[['bite','1'],['consult','book'],['inspect','1','tuft'],['reveal','treeHouse','rabbit'],['rescue','1','carrot']]
+  plank:[['bite','1'],['consult','book'],['inspect','1','tuft'],['reveal','treeHouse','rabbit'],['rescue','1','carrot']],
+  buzz:[['snack','2'],['device','peanutplanet','net'],['deliver','ranch','bell']]
 };
 const prize='16044';
 const fail=(id,text,status=409)=>{throw new ApiError(status,'SUMMER_'+id,text);};
@@ -61,7 +62,7 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       const current=route[book.step];
       if(!current||current[0]!==action||book.ticket!==ticket)fail('ORDER','线索有变化，请重新翻开手册。');
       if(current[1]!==p.scene||p.visitOwner||p.visitTeamId)fail('PLACE','请到线索标记的地点再试。');
-      if(p.scene==='spaceStation'&&!v.helmet)fail('HELMET','请先戴好太空头盔。');
+      if((p.scene==='spaceStation'||p.scene==='peanutplanet')&&!v.helmet)fail('HELMET','请先戴好太空头盔。');
       if(quiz&&answer!==current[2])fail('ANSWER','再仔细看看手册里的提示吧。');
       if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
       let {step,marks}=book;

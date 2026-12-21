@@ -769,6 +769,19 @@ test('木板案 · 啾啾和 Panda神只在相应步骤增加调查选项，保�
     const action=e.control('event'+n);assert.equal(action.textContent,'残缺的木板');action.click();action.onclick();
     assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
     e.ack(0,{profile:e.profile()});await flush();
-    assert.equal(frame(e)?.src,'canvas/casebook/index.html?v=video-302#plank-'+entry);
+    assert.equal(frame(e)?.src,'canvas/casebook/index.html?v=video-303#plank-'+entry);
+  }
+});
+
+test('夏日小发明 · 奶泡泡、8P、小妞保留旧入口和任务，只有对应进度才送图',async()=>{
+  for(const [scene,id,index,step,entry] of [['2','parkSnack',2,0,'snack'],['peanutplanet','inventor8p',0,1,'eight'],['ranch','xiaoniu',0,2,'calf']]){
+    const e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
+    e.adoptReal(savedProfile(e,{scene,visitOwner:'',summerStories:{buzz:{step}}}));
+    Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});
+    e.ctx.BoxSocial.owner=null;e.open(id,scenes[scene].dialogues[index]);
+    const action=e.control('event3');assert.equal(action.textContent,'防蚊小妙招');action.click();action.onclick();
+    assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+    e.ack(0,{profile:e.profile()});await flush();
+    assert.equal(frame(e)?.src,'canvas/casebook/index.html?v=video-303#buzz-'+entry);
   }
 });

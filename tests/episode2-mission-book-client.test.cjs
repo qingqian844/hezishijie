@@ -356,3 +356,12 @@ test('剧情任务 · 木板案打开独立调查手册，不改公民章节',as
   const book=e.button('查看手册');book.click();book.click();
   assert.deepEqual(opened,[1]);assert.equal(posts(e).length,writes);assert.deepEqual(clone(e.missions.state),initial);
 });
+
+test('剧情任务 · 防蚊小妙招打开独立调查手册，不改公民章节',async t=>{
+  const e=await fixture(t),opened=[];
+  e.context.BoxGame.openBuzz=()=>opened.push(1);
+  await e.open();const initial=clone(e.missions.state),writes=posts(e).length;
+  e.button('剧情任务').click();e.button('防蚊小妙招').click();
+  const book=e.button('查看手册');book.click();book.click();
+  assert.deepEqual(opened,[1]);assert.equal(posts(e).length,writes);assert.deepEqual(clone(e.missions.state),initial);
+});

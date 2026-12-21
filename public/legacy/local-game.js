@@ -864,10 +864,18 @@
       if(door)return door.click();
       return topTrip(area,()=>journeyDoor(area,place===area?v:place));
     }
+    if(rule==='buzz'){
+      if(!journeyActor(target,true))return;
+      const src=$('#game2 iframe')?.getAttribute('src');
+      if(!/^canvas\/casebook\/index\.html\?v=video-303#buzz-(?:book|snack|eight|calf)$/.test(src))return;
+      const step=window.BoxAPI.getProfile()?.summerStories?.buzz?.step??0;
+      return followClue([['snack','2','2','parkSnack','parkSnack'],['eight','10','peanutplanet','planet','inventor8p'],
+        ['calf','5','ranch','ranch','xiaoniu']][step],v);
+    }
     if(rule==='plank'){
       if(!journeyActor(target,true))return;
       const src=$('#game2 iframe')?.getAttribute('src');
-      if(!/^canvas\/casebook\/index\.html\?v=video-302#plank-(?:book|board|bird|panda)$/.test(src))return;
+      if(!/^canvas\/casebook\/index\.html\?v=video-303#plank-(?:book|board|bird|panda)$/.test(src))return;
       const step=window.BoxAPI.getProfile()?.summerStories?.plank?.step??0;
       const board=['board','1','1','summerBoard','summerBoard'];
       return followClue([board,['bird','4','book','book','editorBird'],board,
@@ -1789,6 +1797,12 @@
       scene==='treeHouse'&&id==='pandaGod'&&plankStep===3||
       scene==='book'&&id==='editorBird'&&plankStep===1)?choices.length:-1;
     if(plankIndex>=0)choices.push('残缺的木板');
+    const buzzStep=window.BoxAPI.getProfile()?.summerStories?.buzz?.step??0;
+    const buzzEntry=scene==='2'&&id==='parkSnack'?'snack':
+      scene==='peanutplanet'&&id==='inventor8p'&&buzzStep===1?'eight':
+      scene==='ranch'&&id==='xiaoniu'&&buzzStep===2?'calf':null;
+    const buzzIndex=step===0&&scene===context.scene&&buzzEntry?choices.length:-1;
+    if(buzzIndex>=0)choices.push('防蚊小妙招');
     choices.forEach((text,i)=>{
       const b=document.createElement('div');b.className='event'+(i+1);b.textContent=text;b.setAttribute('role','button');b.tabIndex=0;view.controls.push(b);
       b.onclick=async()=>{
@@ -1799,6 +1813,11 @@
           finishNpcTicket(ticket);
           if(i===reportIndex)return openReporters(id);
           return window.BoxBirth?.handleHotspot('kela');
+        }
+        if(i===buzzIndex){
+          const ticket=consumeNpcView(view,'buzz');
+          if(!ticket||!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);return openBuzz(buzzEntry);
         }
         if(i===plankIndex){
           const ticket=consumeNpcView(view,'plank');
@@ -1852,6 +1871,11 @@
         const pending=npcClaims.get(context.account);
         if(claim&&pending&&pending.server===context.server&&pending.identityEpoch===npcIdentityEpoch)return;
         const ticket=consumeNpcView(view,claim?'claim':'confirm');if(!ticket)return;
+        if(context.scene==='peanutplanet'&&id==='inventor8p'){
+          if(!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);stop();
+          return document.getElementById(i===0?'getno7Cap':'mine')?.click();
+        }
         if(context.scene==='9'&&id==='jinnang'){
           if(!npcTicketCurrent(ticket))return;
           finishNpcTicket(ticket);
@@ -2143,9 +2167,13 @@
     if(!['book','mayor','stationMaster','pandaGod','kela','qiDada','album'].includes(entry))return;
     stop();return openYinweiFrame('canvas/reporters/index.html?v=video-251#'+entry,'盒子通讯员',scene);
   }
+  function openBuzz(entry='book'){
+    if(!['book','snack','eight','calf'].includes(entry))return;
+    stop();return openYinweiFrame('canvas/casebook/index.html?v=video-303#buzz-'+entry,'防蚊小妙招',scene);
+  }
   function openPlank(entry='book'){
     if(!['book','board','bird','panda'].includes(entry))return;
-    stop();return openYinweiFrame('canvas/casebook/index.html?v=video-302#plank-'+entry,'残缺的木板',scene);
+    stop();return openYinweiFrame('canvas/casebook/index.html?v=video-303#plank-'+entry,'残缺的木板',scene);
   }
   function openSummer(entry='book'){
     if(!['book','spinach','mayor','rings','tao','pail'].includes(entry))return;
@@ -2406,5 +2434,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openPlank,openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openPlank,openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

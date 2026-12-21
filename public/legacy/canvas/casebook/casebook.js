@@ -2,6 +2,26 @@
   'use strict';
   const [story,entry]=location.hash.slice(1).split('-');
   const cases={
+    buzz:{
+      title:'防蚊小妙招',
+      steps:[
+        {action:'snack',room:'2',key:'snack',where:'BOX乐园',who:'奶泡泡',art:'snack',
+         hint:'去 BOX 乐园看看奶泡泡。和他说话时选「防蚊小妙招」，问问他今天怎么没精打采的。',
+         text:'嗡嗡嗡……昨晚我一闭眼就有蚊子来开演唱会。小妞也睡不着呢！听说花生星球的 8P 很会对付外星虫，能去帮我请教他吗？',
+         label:'收下奶泡泡的纸条'},
+        {action:'device',room:'peanutplanet',key:'eight',where:'花生星球',who:'8P',art:'eight',
+         hint:'戴上太空头盔，穿过梦乡到花生星球。找组装机旁的 8P，聊聊「防蚊小妙招」。',
+         text:'别急！我画了个装在床头的防护罩，既要透风，又不能让小虫钻进来。帮我挑一块材料吧！',
+         answers:[['glass','玻璃板','玻璃挡得住虫子，可它不透风呀。'],['racket','球拍网','网眼这么大，外星虫都能穿过去。'],['net','细网纱']]},
+        {action:'deliver',room:'ranch',key:'calf',where:'牧场',who:'小妞',art:'calf',
+         hint:'带上 8P 设计的细网罩，去妞妞小庄的牧场。和小妞聊聊「防蚊小妙招」，把图纸交给她。',
+         text:'哞～我照图搭好了细网罩，还剩个铃铛。图上说「谁来掀门帘，我就叮当响」。要把铃铛系在哪里呢？',
+         answers:[['roof','床顶','这里碰不到门帘。'],['bell','门帘下摆'],['grass','草堆','这里离门帘好远呀。']]}
+      ],
+      end:{art:'calf',who:'牧场的小妞',title:'叮当！网罩搭好啦！',
+        text:'小妞把铃铛系在门帘上，进出都记得放下细网。她又描了一张图纸，托星星捎给了奶泡泡。',
+        stamp:'夏日手册 · 牧场好梦',note:'小发明已经送到。你也可以去花生星球找 8P 检查银河七号零件。'}
+    },
     plank:{
       title:'残缺的木板',
       steps:[
@@ -35,13 +55,14 @@
   const book=Object.hasOwn(cases,story)&&cases[story];
   if(!book)return;
   const {steps,title,end}=book;
-  const art={duo:['../summer/spinach.svg','../../UI/spirit-learning/mino-v1.svg'],
+  const art={eight:['../../world-atlas/assets/characters/8p.png'],snack:['../../map/npc/restored/park-snack.svg'],
+    calf:['../../life/farm-merchants.png'],duo:['../summer/spinach.svg','../../UI/spirit-learning/mino-v1.svg'],
     bird:['../../world-atlas/assets/characters/jiujiu.png'],board:['board.svg'],mended:['mended.svg'],
     panda:['../../map/npc/panda.png'],oracle:['oracle.svg']};
-  const to={board:'查看车站木板',bird:'去书屋找啾啾',panda:'去树屋找 Panda神'};
+  const to={snack:'去乐园找奶泡泡',eight:'去花生星球找 8P',calf:'去牧场找小妞',board:'查看车站木板',bird:'去书屋找啾啾',panda:'去树屋找 Panda神'};
   function verify({profile:p,summer:v,receipt:r,replayed},body,same){
     const page=v?.books?.[story],saved=p.summerStories?.[story];
-    if(!same(v)||!page||typeof page.ticket!=='string'||!/^[a-f0-9]{32}$/.test(page.ticket)||
+    if(!same(v)||typeof v.helmet!=='boolean'||!page||typeof page.ticket!=='string'||!/^[a-f0-9]{32}$/.test(page.ticket)||
       !Number.isInteger(page.step)||page.step<0||page.step>steps.length||
       page.done!==(page.step===steps.length)||page.step!==(saved?.step??0)||
       page.marks!==0||page.marks!==(saved?.marks??0))return false;
@@ -67,7 +88,7 @@
       for(const src of art[key]){
         const img=el('img');img.src=src;img.alt='';pictures.append(img);
       }
-      piece.className='souvenir '+(key==='duo'?'duo':key==='oracle'?'mystery':'single');
+      piece.className='souvenir '+(key==='duo'||key==='calf'?key:key==='oracle'?'mystery':'single');
       piece.replaceChildren(pictures,el('strong',caption));
     }
     if(done){
@@ -76,7 +97,8 @@
       note(end.note);
     }else{
       const row=steps[step],{action,room,key,where,who,hint,text,label,answers,discover}=row;
-      const here=scene===room&&entry===key;
+      const needHelmet=room==='peanutplanet'&&!v.helmet;
+      const here=scene===room&&entry===key&&!needHelmet;
       const advance=answer=>send({story,action,ticket,...(answer?{answer}:{})});
       show(row.art,who);
       const copy=el('p',here?text:hint);
@@ -92,8 +114,9 @@
         memo.append(opts);note('根据线索选一项。找错了可以再试。');
       }
       if(!here){
-        note(where+'　→　'+({board:'残缺的木板',bird:'啾啾',panda:'Panda神'}[key]));
-        button(nav,to[key],()=>go(key,story,true),'accept');
+        note(needHelmet?'先去城西盒子商城左侧展台免费领头盔，戴好后从剧情任务继续。':
+          where+'　→　'+(key==='board'?title:who+'　→　'+title));
+        button(nav,needHelmet?'准备太空头盔':to[key],()=>go(key,story,true),'accept');
       }else if(discover){
         note('动手试一试，看看能不能找到线索。');
         button(nav,label,()=>{

@@ -460,6 +460,7 @@
   let taleKey='mariana';
   function renderTales(){
     const pos=liveProfile().marianaAlert||0,press=liveProfile().pressTrail||0;
+    const buzzStep=liveProfile().summerStories?.buzz?.step??0;
     const plankStep=liveProfile().summerStories?.plank?.step??0;
     const ringStep=liveProfile().summerStories?.rings?.step??0;
     const people=['烦不怕站长','Panda 神','克拉妈妈','七大大'];
@@ -487,7 +488,11 @@
       ['plank','残缺的木板','openPlank','canvas/casebook/board.svg',
         '是谁偷偷咬坏了看台？和菠菜、米诺一起，从木板上留下的两排牙印开始调查。',
         ['查看车站木板','去书屋找啾啾','重回现场调查','去魔法树屋','商量对策','已完成 · 看台修好啦'][plankStep],
-        '剧情重温 · 修复车站看台']
+        '剧情重温 · 修复车站看台'],
+      ['buzz','防蚊小妙招','openBuzz','map/npc/restored/park-snack.svg',
+        '奶泡泡的点心摊上多了个不请自来的客人！带上他的纸条，去花生星球问问发明家 8P。',
+        ['去乐园找奶泡泡','去花生星球找 8P','把妙招带给小妞','已完成 · 牧场好梦'][buzzStep],
+        '剧情重温 · 夏夜的小发明']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -628,7 +633,7 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
-    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openPlank){
+    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openPlank||root.BoxGame?.openBuzz){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();

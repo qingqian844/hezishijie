@@ -180,3 +180,29 @@ test('木板案 · 任务书只带路，水晶球显影后才可猜，错误线�
   await ending.reply(act(ending.requests.at(-1).body));assert.match(ending.byId('hint').textContent,/已修好/);
   assert.equal((await open('board')).btn('胡萝卜'),undefined);
 });
+
+test('防蚊小妙招 · 提示领取头盔、送图和选择零件；不改变其他活动和背包',async t=>{
+  const {p,read,open,move,act,hat,save}=summerCase(t,'buzz');
+  const coins=p.profile().coins;
+  p.visit('2');
+  let ui=await open('snack');ui.btn('收下奶泡泡的纸条').click();await ui.reply(act(ui.requests.at(-1).body));
+  ui.btn('准备太空头盔').click();assert.equal(ui.messages[0].destination,'eight');
+  p.visit('peanutplanet');
+  assert.throws(()=>act(move('device','net')),e=>e.code==='SUMMER_HELMET');
+  hat('10007');
+  const caps=p.profile().inventory.caps;
+  save(u=>{u.inventory.caps=caps.filter(row=>row[0]!=='10007');});
+  assert.throws(()=>act(move('device','net')),e=>e.code==='SUMMER_HELMET');
+  save(u=>{u.inventory.caps=caps;});
+  ui=await open('eight');ui.btn('玻璃板').click();assert.equal(ui.requests.length,1);
+  assert.throws(()=>act(move('device','glass')),e=>e.code==='SUMMER_ANSWER');
+  ui.btn('细网纱').click();await ui.reply(act(ui.requests.at(-1).body));
+  assert.ok(ui.btn('去牧场找小妞'));assert.throws(()=>act(move('deliver','bell')),e=>e.code==='SUMMER_PLACE');
+  p.visit('ranch');const inv=p.profile().inventory;ui=await open('calf');ui.btn('门帘下摆').click();
+  const last=ui.requests.at(-1).body;
+  await ui.reply(act(last));assert.equal(act(last).replayed,true);
+  assert.match(ui.byId('hint').textContent,/小发明/);
+  assert.deepEqual(p.profile().inventory,inv);assert.equal(p.profile().coins,coins);
+  const {plank,buzz,rings}=read().summer.books;
+  assert.deepEqual([plank.step,buzz.step,buzz.done,rings.step],[0,3,true,0]);
+});

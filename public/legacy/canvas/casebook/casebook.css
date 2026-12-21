@@ -12,3 +12,6 @@ article .souvenir{flex-shrink:0}
 .case-options button.checked{background:#eee2cc;color:#815c3f;border-style:dashed}
 .memo .case-caption{font-size:16px;color:#814517;background:#fff1ba;padding:3px 12px;
  display:inline-block;border-radius:14px;margin:14px 0 0}
+
+.souvenir.calf>div{width:148px;height:137px;overflow:hidden}
+.souvenir.calf img{display:block;width:296px;max-width:none;height:143px;object-fit:fill}

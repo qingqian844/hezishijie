@@ -569,3 +569,10 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
 #mapContainer>#summerBoard{background-image:url('canvas/casebook/board.svg')}
 #mapContainer>#summerBoard[data-done="yes"]{background-image:url('canvas/casebook/mended.svg')}
 #mapContainer>#summerBoard[data-done="yes"]:after{display:none}
+
+#mapContainer>#inventor8p{position:absolute;left:505px;top:133px;width:95px;height:98px;z-index:180;
+ cursor:pointer;touch-action:manipulation;background:url('world-atlas/assets/characters/8p.png') center bottom/contain no-repeat}
+#mapContainer>#inventor8p>.npcSceneName{position:absolute;left:50%;transform:translateX(-50%);top:98px;
+ color:#251478;font-weight:bold;text-shadow:0 1px white,1px 0 white,-1px 0 white,0 -1px white}
+#mapContainer>#inventor8p>.bubble{position:absolute;top:-32px;left:31px}
+#mapContainer>#inventor8p:focus-visible{outline:3px solid #ffe871;border-radius:12px}
