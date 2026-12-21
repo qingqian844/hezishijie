@@ -83,3 +83,30 @@ test('server refuses an old planting even if the new bed has exactly the same cr
   assert.deepEqual(store.getFarm(account).farm.plots[0],before);time+=181000;
   assert.equal(call('harvest',{cropId,plantedAt:before.plantedAt}).harvest.quantity,10);
 });
+
+test('勤劳农场主 · 只展示和这株作物、实际产量、当前会话及收据一致的快乐之心',async()=>{
+  for(const mode of ['valid','replayed','quantity','source','plot','server']){
+    const {e,farm}=await field('22000017',mature);
+    const profile={...e.profile,server:1,visitOwner:e.profile.account};
+    Object.assign(e.profile,profile);
+    e.get('.farm-quick-harvest').click();
+    const receiptId='harvest-receipt',sports={source:receiptId,kind:'harvest',itemId:'60012',amount:80,
+      total:170,plays:2,week:0,plot:0,plantedAt:50000};
+    if(mode==='quantity')sports.amount=81;
+    if(mode==='source')sports.source='other';
+    if(mode==='plot')sports.plot=1;
+    const after={...farm,xp:131,plots:makeFarm().plots,produce:{'22000017':8}};
+    e.ack(posts(e)[0],after,{receiptId,profile:{...profile,server:mode==='server'?2:1},
+      harvest:{cropId:'22000017',quantity:8,xp:14},sports,replayed:mode==='replayed'});
+    await settle();
+    if(mode==='valid')assert.equal(e.get('.farm-pick-burst').textContent,'书页花 +8农场经验 +14快乐之心 +80');
+    else{
+      assert.equal(e.get('.farm-pick-burst'),null);
+      if(mode==='replayed')assert.match(e.get('.farm-notice').textContent,/没有重复/);
+      else{
+        const check=e.requests.at(-1);assert.equal(check.url,'/api/farm');e.ack(check,after);await settle();
+        assert.match(e.get('.farm-notice').textContent,/核对/);
+      }
+    }
+  }
+});

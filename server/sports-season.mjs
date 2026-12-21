@@ -8,10 +8,13 @@ export const events=Object.freeze([
   {id:'race',name:'勇往直前',place:'跑跑车库',days:'周六、周日',from:2,to:4},
   {id:'mirror',name:'精灵大作战',place:'镜像世界',days:'周一至周三',from:4,to:7}
 ].map(Object.freeze));
-export function sportsClock(time){
+const happyEvents=Object.freeze([
+  {id:'harvest',name:'勤劳农场主',place:'盒子农场',days:'周四、周五',from:0,to:2}
+].map(Object.freeze));
+export function sportsClock(time,programme=events){
   const week=Math.floor((time+offset)/SPORTS_WEEK)*SPORTS_WEEK-offset;
-  const current=events.find(row=>time<week+day*row.to);
-  return {week,current:current.id,closes:week+day*current.to};
+  const current=programme.find(row=>time>=week+day*row.from&&time<week+day*row.to);
+  return {week,current:current?.id??null,closes:current?week+day*current.to:week+SPORTS_WEEK};
 }
 // No sale price exists in the source for pattern furnishings. Use the size of
 // the finished piece as a local value tier, never as a price or a sale offer.
@@ -41,10 +44,11 @@ export function createSeason(db,teams,membership){
   const save=db.prepare(`INSERT INTO sports_scores(account,week,kind,ribbons,plays) VALUES (?,?,?,?,1)
     ON CONFLICT(account,week,kind) DO UPDATE SET ribbons=ribbons+excluded.ribbons,plays=plays+1
     RETURNING ribbons,plays`);
-  const mine=db.prepare(`SELECT kind,ribbons,plays FROM sports_scores WHERE account=? AND week=?`);
+  const mine=db.prepare(`SELECT kind,ribbons AS points,plays FROM sports_scores WHERE account=? AND week=?`);
   const ahead=db.prepare('SELECT count(*) AS n FROM sports_scores WHERE week=? AND kind=? AND ribbons>?');
   const totals=db.prepare(`SELECT m.team,s.kind,SUM(s.ribbons) AS points FROM sports_scores s
     JOIN sports_members m ON m.account=s.account WHERE s.week=? GROUP BY m.team,s.kind`);
+  const happy=createHappySeason(db,teams,membership);
   function slot(account,kind,time){
     const {current,week}=sportsClock(time);
     if(kind!==current)return null;
@@ -58,10 +62,50 @@ export function createSeason(db,teams,membership){
     const {ribbons,plays}=save.get(account,week,kind,amount);
     return {itemId:'60011',kind,week,amount,total:ribbons,plays};
   }
+  return {slot,award,happy,...scoreboard(teams,events,{mine,ahead,totals})};
+}
+
+// One row per settled action. A business receipt, never a browser request,
+// identifies the source. No writes to the first season or its prize ledger.
+function createHappySeason(db,teams,membership){
+  db.exec(`CREATE TABLE IF NOT EXISTS sports_hearts(
+    account TEXT NOT NULL REFERENCES sports_members(account) ON DELETE CASCADE,
+    week INTEGER NOT NULL, kind TEXT NOT NULL, source TEXT NOT NULL,
+    points INTEGER NOT NULL CHECK(points>0), created_at INTEGER NOT NULL,
+    PRIMARY KEY(kind,source)
+  ) STRICT;
+  CREATE INDEX IF NOT EXISTS sports_hearts_week ON sports_hearts(week,kind,account,points);`);
+  const insert=db.prepare('INSERT INTO sports_hearts(account,week,kind,source,points,created_at) VALUES(?,?,?,?,?,?)');
+  const mine=db.prepare(`SELECT kind,SUM(points) AS points,count(*) AS plays FROM sports_hearts
+    WHERE account=? AND week=? GROUP BY kind`);
+  const ahead=db.prepare(`SELECT count(*) AS n FROM (SELECT account FROM sports_hearts
+    WHERE week=? AND kind=? GROUP BY account HAVING SUM(points)>?)`);
+  const totals=db.prepare(`SELECT m.team,s.kind,SUM(s.points) AS points FROM sports_hearts s
+    JOIN sports_members m ON m.account=s.account WHERE s.week=? GROUP BY m.team,s.kind`);
+  const scores=scoreboard(teams,happyEvents,{mine,ahead,totals});
+  function slot(account,kind,time){
+    const {current,week}=sportsClock(time,happyEvents);
+    return kind===current&&membership.get(account)?.joined<=time?week:null;
+  }
+  function award(account,kind,source,time,amount){
+    const week=slot(account,kind,time);
+    if(week===null)return null;
+    if(!Number.isSafeInteger(amount)||amount<1||!source)throw Error('Invalid sports result');
+    insert.run(account,week,kind,source,amount,time);
+    const {points:total,plays}=mine.all(account,week).find(row=>row.kind===kind);
+    return {itemId:'60012',kind,week,source,amount,total,plays};
+  }
+  function standings(account,time){
+    return {season:2,itemId:'60012',...scores.standings(account,time)};
+  }
+  return {slot,award,standings};
+}
+
+function scoreboard(teams,programme,{mine,ahead,totals}){
   function table(account,week,time){
     const sums=totals.all(week),personal=mine.all(account,week);
     const teamsById=new Map(teams.map(({id})=>[id,{id,cups:[0,0,0],points:0}]));
-    const matches=events.map(({id,name,days,place,from,to})=>{
+    const matches=programme.map(({id,name,days,place,from,to})=>{
       const start=week+from*day,end=week+to*day;
       const state=time>=end?'closed':time>=start?'live':'waiting';
       const rows=teams.map(({id:team})=>({id:team,points:sums.find(s=>s.team===team&&s.kind===id)?.points??0}));
@@ -72,7 +116,7 @@ export function createSeason(db,teams,membership){
         if(state==='closed'&&row.rank&&row.rank<=3)info.cups[row.rank-1]++;
       }
       const p=personal.find(r=>r.kind===id);
-      const me={points:p?.ribbons??0,plays:p?.plays??0,rank:p?1+ahead.get(week,id,p.ribbons).n:null};
+      const me={points:p?.points??0,plays:p?.plays??0,rank:p?1+ahead.get(week,id,p.points).n:null};
       return {id,name,days,place,start,end,state,rows,me};
     });
     const board=ranked([...teamsById.values()],podium);
@@ -82,8 +126,8 @@ export function createSeason(db,teams,membership){
       winners:finished?board.filter(r=>r.rank===1).map(r=>r.id):[]};
   }
   function standings(account,time){
-    const {week,current,closes}=sportsClock(time);
+    const {week,current,closes}=sportsClock(time,programme);
     return {time,current,closes,now:table(account,week,time),last:table(account,week-SPORTS_WEEK,time)};
   }
-  return {slot,award,standings,table};
+  return {standings,table};
 }

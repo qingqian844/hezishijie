@@ -1446,7 +1446,7 @@ test('湿地手册 · 采集往返必须使用现有门，不允许从手册冒�
 });
 
 test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽不换装',async()=>{
-  const screen='canvas/sports/index.html?v=video-312';
+  const screen='canvas/sports/index.html?v=video-313';
   const {e,frame,scope}=sagaRoute(archiveSrc,'book','sports');
   const target={account:e.serverProfile.account,server:3,scene:'book'};
   const emit=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -1467,7 +1467,7 @@ test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽�
 });
 
 test('争霸赛分榜 · 只导航到本人比赛，不替玩家打造或开赛，旧页和未同步事件作废',async()=>{
- const url='canvas/sports/index.html?v=video-312#board';
+ const url='canvas/sports/index.html?v=video-313#board';
  for(const [destination,to] of [['craft','mushroom1'],['race','garage']]){
   for(const mode of ['ok','logout','overlay','visit']){
    const {e,scope,send,frame}=sagaRoute(url,'1','sports'),w=e.ctx,opened=[];
@@ -1496,7 +1496,7 @@ test('争霸赛分榜 · 只导航到本人比赛，不替玩家打造或开赛�
 });
 
 test('领奖台 · 车站分榜可开上周转盘，异地仅导航，不自动领奖',async()=>{
- const url='canvas/sports/index.html?v=video-312';
+ const url='canvas/sports/index.html?v=video-313';
  for(const room of ['1','4']){
   const {scope,e,send,frame}=sagaRoute(url+'#board',room,'sports');
   send('wheel-last',{scene:'7'});send('wheel-x');assert.equal(scope.frame(),frame);
@@ -1506,4 +1506,16 @@ test('领奖台 · 车站分榜可开上周转盘，异地仅导航，不自动�
   e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
   assert.equal(scope.frame()?.src,url+'#wheel-last');
  }
+});
+
+test('快乐之心 · 分榜可导航到自己的农场，旧会话和不属于当前窗体的收获请求无效',()=>{
+  for(const hash of ['#board','#happy']){
+    const {scope,e,frame,send}=sagaRoute('canvas/sports/index.html?v=video-313'+hash,'1','sports');
+    const targets=[];
+    e.ctx.BoxSocial={close(){},goHome:options=>targets.push(options.scene)};
+    send('harvest',{server:2});send('harvest',{},{source:{}});send('harvestNow');
+    assert.equal(scope.frame(),frame);assert.deepEqual(targets,[]);
+    send('harvest');assert.deepEqual(targets,['farm']);assert.equal(scope.frame(),null);
+    assert.equal(e.requests.length,0);
+  }
 });

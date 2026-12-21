@@ -602,4 +602,4 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
 body:not(.box-farm-active) #mapContainer:not(.citizen-hud-home):not(.dojo-active)>.knowledge-entry{left:622px}
 #mapContainer.citizen-hud-home #topBar #tbSports,#mapContainer.dojo-active #topBar #tbSports{left:749px;top:51px}
 body.home-room #mapContainer #topBar #tbSports{left:625px;top:38px}
-.box-farm-active #tbSports{visibility:hidden}
+body.box-farm-active #mapContainer #topBar #tbSports{left:161px;top:52px}

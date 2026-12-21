@@ -205,9 +205,9 @@ test('all six ordinary sow controls consume only the existing ordinary key and r
 
 test('bamboo harvest and product warehouse remain bamboo material and a quoted single-item sale credits the product price',async t=>{
   const x=await fixture(t,{stock:true}),{e}=x,id='22000012',product=x.c.crops.find(row=>row.id===id),coins=x.stored().profile.coins;
-  await x.sow(id,0);x.advance(540000);e.api.refresh();await x.drain();e.get('[data-plot="0"]').click();
+  await x.sow(id,0);const plantedAt=x.stored().farm.plots[0].plantedAt;x.advance(540000);e.api.refresh();await x.drain();e.get('[data-plot="0"]').click();
   assert.equal(e.get('.farm-dialog-title').textContent,'斑竹');const harvest=label(e,'收获竹材');assert.ok(harvest);harvest.click();await x.drain();
-  const harvested=posts(e).at(-1);assert.equal(harvested.error,undefined);assert.deepEqual(plain(harvested.options.body),{action:'harvest',plot:0});
+  const harvested=posts(e).at(-1);assert.equal(harvested.error,undefined);assert.deepEqual(plain(harvested.options.body),{action:'harvest',plot:0,cropId:id,plantedAt});
   assert.equal(harvested.reply.harvest.cropId,id);assert.equal(harvested.reply.harvest.quantity,2);assert.equal(x.stored().farm.produce[id],2);assert.equal(x.stored().farm.seeds[id],2);
   e.api.close();e.api.showDrawer('produce',null,id);const slot=e.get('[data-crop="'+id+'"]');assert.ok(slot);
   assert.equal(slot.querySelector('.farm-seed-name').textContent,'竹材');assert.equal(slot.querySelector('.farm-seed-count').textContent,'2');

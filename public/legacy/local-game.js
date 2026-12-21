@@ -838,7 +838,7 @@
     }
     if(rule==='sports'){
       const actor=journeyActor(target,true);
-      if(!actor||![sportsUrl,sportsUrl+'#board',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes($('#game2 iframe')?.getAttribute('src')))return;
+      if(!actor||![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes($('#game2 iframe')?.getAttribute('src')))return;
       if(v==='sportsStarter'){
         closeFrame();stop();return window.BoxCompanions?.openSpirits();
       }
@@ -857,6 +857,12 @@
       if(v==='wheel'||v==='wheel-last'){
         closeFrame();stop();
         return topTrip('1',()=>openSports(v));
+      }
+      if(v==='harvest'){
+        const denied=mapPermission('farm');
+        closeFrame();stop();
+        if(denied)return modal('争霸赛',denied);
+        return window.BoxSocial?.goHome({scene:'farm'});
       }
       if(['race','craft','mirror','nursery'].includes(v)){
         const to=v==='race'?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
@@ -2305,9 +2311,9 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-312';
+  const sportsUrl='canvas/sports/index.html?v=video-313';
   function openSports(board=false){
-    stop();return openYinweiFrame(sportsUrl+(board==='wheel'||board==='wheel-last'?'#'+board:board?'#board':''),'盒子奥运争霸赛',scene);
+    stop();return openYinweiFrame(sportsUrl+(board==='wheel'||board==='wheel-last'?'#'+board:board&&scene==='farm'?'#happy':board?'#board':''),'盒子奥运争霸赛',scene);
   }
   function openPlank(entry='book'){
     if(!['book','board','bird','panda'].includes(entry))return;

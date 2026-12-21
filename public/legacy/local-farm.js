@@ -204,7 +204,13 @@
   function harvestReceiptValid(result,body,plot){
     const snapshot=plot?.growthRules,harvest=result.harvest;
     if(!snapshot)return false;
-    const quantity=harvestAmount(plot);
+    const quantity=harvestAmount(plot),score=result.sports;
+    if(score!==undefined&&(!score||score.itemId!=='60012'||score.kind!=='harvest'||
+       score.source!==result.receiptId||score.plot!==plot.id||score.plantedAt!==plot.plantedAt||
+       score.amount!==quantity*10||!Number.isSafeInteger(score.total)||score.total<score.amount||
+       !Number.isSafeInteger(score.plays)||score.plays<1||!Number.isSafeInteger(score.week)||
+       result.profile?.account!==actorAccount()||result.profile.scene!=='farm'||result.profile.visitOwner!==actorAccount()||
+       result.profile.server!==root.BoxAPI.getProfile()?.server||result.readOnly))return false;
     return typeof result.receiptId==='string'&&!!result.receiptId&&harvest?.cropId===plot.cropId&&harvest.seedId===plot.seedId&&harvest.quantity===quantity&&harvest.xp===snapshot.xp;
   }
   // Milestones have no effect on the live farm. Only the last reply carries
@@ -398,8 +404,13 @@
       }else if(action==='collectSun'&&landing&&!result.replayed){
         floatAt([landing.x,landing.y],['阳光 +1']);
       }else if(action==='harvest'){
-        const picked=result.harvest;
-        floatPlot(harvestPlot,[(knownCrop(picked.cropId)?.name||'作物')+' +'+picked.quantity,'农场经验 +'+picked.xp],true);
+        if(result.replayed)message('已核对原收据，没有重复入库或记分。');
+        else{
+          const picked=result.harvest;
+          const lines=[(knownCrop(picked.cropId)?.name||'作物')+' +'+picked.quantity,'农场经验 +'+picked.xp];
+          if(result.sports)lines.push('快乐之心 +'+result.sports.amount);
+          floatPlot(harvestPlot,lines,true);
+        }
       }else if((action==='sun'||action==='water')&&result.receiptId&&result.care?.kind===action&&
         result.care.plot===body.plot&&result.care.cropId===priorPlant?.cropId){
         const lines=[action==='sun'?'阳光 -1':'水 -1'];
@@ -533,7 +544,12 @@
         sprite.style.animationDelay=(.05*i)+'s';wave.append(sprite);
       }
     }
-    lines.forEach((line,i)=>{const label=make('b','farm-pick-number',line);label.style.top=(-60-i*25)+'px';wave.append(label);});
+    // Leave the toolbar clear above the top two beds when a third line appears.
+    const shift=lines.length>2&&pos[1]<215?Math.max(0,353-pos[0]):0;
+    lines.forEach((line,i)=>{
+      const label=make('b','farm-pick-number',line);
+      label.style.left=shift+'px';label.style.top=(-60-i*25)+'px';wave.append(label);
+    });
     layer.append(wave);setTimeout(()=>wave.remove(),1550);
   }
   function quickPlot(plot,action){
@@ -942,7 +958,7 @@
     if(farm.boostRules){body.append(make('p','farm-boost-summary','魔晶加产 +'+number(plot.boostBonus)+' · 已尝试 '+number(plot.boostAttempts)+' / '+number(plot.boostMaxAttempts??farm.boostRules.maxAttempts??5)+' 次'),make('p','farm-boost-hint','每次消耗1颗水晶，有几率增加产量；失败也会消耗。'));}
     panel.append(body);
     const actions=make('div','farm-plant-actions');
-    if(plot.ready){const harvest=button('farm-confirm','收获'+row.name,()=>act('harvest',{plot:number(plot.id)}));harvest.textContent='收获';harvest.disabled=busy||!ownFarm();actions.append(harvest);}
+    if(plot.ready){const harvest=button('farm-confirm','收获'+row.name,()=>act('harvest',{plot:number(plot.id),cropId:plot.cropId,plantedAt:plot.plantedAt}));harvest.textContent='收获';harvest.disabled=busy||!ownFarm();actions.append(harvest);}
     else{
       const water=button('farm-confirm','给'+row.name+'浇水',()=>act('water',{plot:number(plot.id)}));water.append(toolPicture(0),make('span','',plot.watered?'已浇水':'浇水'));water.disabled=busy||!ownFarm()||!!plot.watered||number(farm.water)<1;
       const sun=button('farm-confirm','给'+row.name+'播撒阳光',()=>act('sun',{plot:number(plot.id)}));sun.append(toolPicture(1),make('span','',plot.sunned?'已有阳光':'阳光'));sun.disabled=busy||!ownFarm()||!!plot.sunned||number(farm.sun)<1;actions.append(water,sun);

@@ -1,6 +1,7 @@
 (function(root){
   'use strict';
-  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':location.hash==='#board'?'board':'home',last=location.hash==='#wheel-last',section='';
+  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section='';
+  let second=location.hash==='#happy';
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
   // Only a verified credit can update the shared backpack/shop wallet.
   const odds=[1,38,10,24,2,16,3,6],sectors=[100,1,5,2,20,3,10,8];
@@ -12,11 +13,15 @@
   }
   const kinds=['craft','race','mirror'],nat=n=>Number.isSafeInteger(n)&&n>=0;
   const validRank=n=>n===null||nat(n)&&n>0;
-  function complete(s){
-    if(!s||!nat(s.time)||!kinds.includes(s.current)||!nat(s.closes))return false;
+  const happyKinds=['harvest'];
+  function complete(s,events=kinds){
+    if(!s||!nat(s.time)||!nat(s.closes)||!(events.includes(s.current)||events===happyKinds&&s.current===null))return false;
     return [s.now,s.last].every((set,n)=>set&&nat(set.week)&&set.ends-set.week===604800000&&
       set.finished===!!n&&(!n?set.week<=s.time&&s.time<set.ends:set.ends===s.now.week)&&
-      set.matches?.length===3&&set.matches.every((m,i)=>m.id===kinds[i]&&m.rows.length===4&&
+      set.matches?.length===events.length&&set.matches.every((m,i)=>m.id===events[i]&&
+        (n||((m.id===s.current)===(m.state==='live')))&&nat(m.start)&&nat(m.end)&&
+        m.start>=set.week&&m.end<=set.ends&&m.start<m.end&&
+        m.state===(s.time>=m.end?'closed':s.time>=m.start?'live':'waiting')&&m.rows.length===4&&
         ids.every(id=>m.rows.some(row=>row.id===id&&nat(row.points)&&validRank(row.rank)))&&
         ['waiting','live','closed'].includes(m.state)&&nat(m.me?.points)&&nat(m.me.plays)&&validRank(m.me.rank))&&
       set.board?.length===4&&ids.every(id=>set.board.some(row=>row.id===id&&nat(row.points)&&
@@ -61,7 +66,8 @@
       (r.week===v.prizes.last.week?gift.eligible&&gift.claimed:replayed&&r.week<v.prizes.last.week);
   }
   function verify({sports:v,profile:p,receipt:r,boxCrystals:w,replayed},body,same){
-    if(!same(v)||!complete(v.season)||!awardsOK(v)||!ticket(v.ticket)||v.team!==null&&!ids.includes(v.team)||
+    if(!same(v)||!complete(v.season)||!complete(v.happy,happyKinds)||v.happy.itemId!=='60012'||
+      v.happy.season!==2||v.happy.time!==v.season.time||v.happy.now.week!==v.season.now.week||!awardsOK(v)||!ticket(v.ticket)||v.team!==null&&!ids.includes(v.team)||
       v.teams.length!==4||!v.teams.every((row,i)=>row.id===ids[i]&&Number.isSafeInteger(row.count)&&row.count>=0&&
         typeof row.name==='string'&&typeof row.color==='string'&&typeof row.spirit==='string')||
       v.questions.length!==3||!v.questions.every(q=>typeof q.title==='string'&&q.choices.length===4&&
@@ -75,7 +81,7 @@
   }
   function draw({$,source:{sports:v,profile:p,receipt,boxCrystals,replayed},body,list,nav,note,button,el,go,send,redisplay,refresh}){
     const img=(src,cls)=>{const item=el('img',null,cls);item.src=src+'.svg';item.alt='';return item;};
-    const season=v.season;
+    const happy=panel==='board'&&second,season=happy?v.happy:v.season;
     const nameOf=id=>v.teams.find(t=>t.id===id).name;
     const date=ms=>{const d=new Date(ms+28800000);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';};
     const place=n=>n?'第 '+n+' 名':'—';
@@ -97,7 +103,8 @@
       panel='champion';last=true;redisplay();
     },grand.eligible&&!grand.claimed?'accept':'quiet');
     const prizes=()=>button(nav,'领奖台'+(count('now')+count('last')?' ('+(count('now')+count('last'))+')':''),wheel,'quiet');
-    $('title').textContent=panel==='board'?'争霸赛分榜':'盒子奥运争霸赛';
+    $('title').replaceChildren();
+    $('title').textContent=panel==='board'?(happy?'快乐之心分榜':'活力丝带分榜'):'盒子奥运争霸赛';
     $('rules').textContent=panel==='board'?'每周四零点开赛（北京时间） · 单项结束按丝带总数颁杯，同分并列，未得分不颁杯。':
      v.team?'已加入队伍 · 可在右上角的奖杯查看分榜及本周赛程。':'本地三题问答，三题各不相同时以最后一题为准。报名免费，每个盒号限选一队。';
     const renderRoster=(id,preview=false)=>{
@@ -147,7 +154,7 @@
       button(nav,'回到领奖台',wheel,'quiet');
     }else if(panel==='wheel'){
       $('title').textContent='奥运大转盘 · 领奖台';
-      $('rules').textContent='本地规则 · 取得成绩每周可免费转一次，可补领上周奖励。每格标明盒晶数和概率，不扣任何货币。';
+      $('rules').textContent='第一季 · 取得活力丝带每周可免费转一次，可补领上周奖励。每格标明盒晶数和概率，不扣任何货币。';
       const table=season[key],station=v.scene==='1',rolled=prize.slot!==null;
       const wrap=el('div',null,'podium'),dial=el('div',null,'dial'),disk=el('div',null,'disk');
       const form=el('article',null,'paydesk'),header=el('div',null,'period');
@@ -179,7 +186,7 @@
       if(accepted)showCredit();
       else note(!v.team?'先加入一支队伍，参加比赛赢取免费转盘机会。':rolled?
         (last?'上周':'本周')+'已转过，获得 '+sectors[prize.slot]+' 盒晶。':
-        !prize.entered?(last?'上周未取得成绩，不能补转。':'先在本周任意一场比赛中取得成绩，再来转一次吧！'):
+        !prize.entered?(last?'上周未取得成绩，不能补转。':'先在本周第一季比赛中取得活力丝带，再来转一次吧！'):
         station?'还有一次免费机会，最高可得 100 盒晶。':'带上本周或上周的参赛成绩，去中央车站免费转一次。');
       if(!v.team)button(nav,'我要加入',quiz,'accept');
       else if(prize.entered&&!rolled){
@@ -190,8 +197,20 @@
       champions();
       button(nav,'刷新领奖台',refresh,'quiet');
     }else if(panel==='board'){
+      const selector=el('span',null,'seasons');
+      selector.setAttribute('role','group');selector.setAttribute('aria-label','选择赛季');
+      for(const [i,label] of ['第一季','第二季'].entries()){
+        const tab=button(selector,label,()=>{
+          if(second===!!i)return;
+          second=!!i;section='';redisplay();
+        },'tab');
+        tab.setAttribute('aria-pressed',String(second===!!i));
+      }
+      $('title').append(selector);
+      if(happy)$('rules').textContent='北京时间周四零点开始新一周 · 快乐之心独立计分，不参加第一季转盘与领奖。';
+      const unit=happy?' 分':' 条';
       const current=last?season.last:season.now;
-      const match=current.matches.find(m=>m.id===(section||season.current));
+      const match=current.matches.find(m=>m.id===(section||season.current||current.matches[0].id));
       const tabs=el('div',null,'stages'),content=el('div',null,'scorecard');
       const range=el('strong',date(current.week)+' 至 '+date(current.ends-1));
       const switcher=button(tabs,last?'看本周':'看上周',()=>{last=!last;redisplay();},'quiet');
@@ -205,8 +224,8 @@
       const active=match?.state==='live',ready=!!v.team;
       const labels={live:'进行中',waiting:'未开始',closed:'已结束'};
       const title=match?match.days+' · '+match.place+'　'+labels[match.state]:'依次比较金杯、银杯和铜杯';
-      const personal=match?(ready?'我：'+match.me.points+' 条 · '+match.me.plays+' 次 · '+place(match.me.rank):'还没有入队'):
-       current.winners.length?'冠军：'+current.winners.map(nameOf).join('、'):last?'上周没有冠军':'三场结束后揭晓冠军';
+      const personal=match?(ready?'我：'+match.me.points+unit+' · '+match.me.plays+' 次 · '+place(match.me.rank):'还没有入队'):
+       current.winners.length?'冠军：'+current.winners.map(nameOf).join('、'):last?'上周没有冠军':'本周结束后揭晓冠军';
       const summary=el('div',null,'summary');
       summary.append(el('b',title),el('strong',personal));content.append(summary);
       const points=match?match.rows:current.board,max=match?.rows[0].points||1;
@@ -223,22 +242,23 @@
           row.cups.forEach((num,i)=>cups.append(el('span',['金','银','铜'][i]+'杯 '+num)));
           line.append(cups);
         }
-        line.append(el('strong',row.points+' 条'));content.append(line);
+        line.append(el('strong',row.points+unit));content.append(line);
       }
       list.append(content);
       note(match?({
+        harvest:'在自家农场收获，实际入库每份得 10 分快乐之心，增产也计分，不设积分上限。',
         craft:'在自己的格子屋打造成品，家具越大，活力丝带越多。每款限做一件。',
         race:'参加正式小车挑战赛，第 1 至 5 名依次得 26、22、18、14、10 条活力丝带。',
         mirror:'打败镜像精灵获得等级 + 5 条丝带。每个光点每周计一次，复战不再发首胜奖。'
       })[match.id]:'每场前三名分获金杯、银杯、铜杯，单场并列会占用相应名次。');
       if(active&&ready){
-        const caption={craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
+        const caption={harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
         button(nav,caption[match.id],()=>go(match.id,'sports',true),'accept');
         if(match.id==='mirror')button(nav,'去精灵小屋',()=>go('nursery','sports',true),'quiet');
       }else if(!ready)button(nav,'我要加入',quiz,'accept');
-      else if(!active)button(nav,'查看当前比赛',board,'accept');
-      if(ready)prizes();
-      if(!match)champions();
+      else if(season.current)button(nav,'查看当前比赛',board,'accept');
+      if(ready&&!happy)prizes();
+      if(!match&&!happy)champions();
       button(nav,'刷新分榜',refresh,'quiet');
       button(nav,'回到报名处',back,'quiet');
     }else if(v.team){

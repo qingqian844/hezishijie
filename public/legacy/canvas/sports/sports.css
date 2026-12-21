@@ -91,3 +91,11 @@ h1{letter-spacing:4px;text-shadow:1px 2px #fff,0 3px #ffc262}
  border-radius:50%;box-shadow:inset 0 0 0 5px #ffe18e,0 4px #873608;font:bold 48px/80px KaiTi,serif;color:#a04f16;text-shadow:0 2px #fffdd0}
 .champion article:first-child i{background:linear-gradient(135deg,#d92e30,#850d28);color:#fff499;text-shadow:0 3px #4c0c12}
 .champion article strong{font-size:21px}.champion small{font-size:15px}
+
+#title{position:relative}
+.seasons{position:absolute;right:3px;top:50%;transform:translateY(-50%);display:flex;gap:3px;
+ padding:4px;border-radius:24px;background:#f0ce91;box-shadow:inset 0 2px 4px #803f2155}
+.seasons button{font-size:16px;letter-spacing:1px;line-height:32px;padding:0 14px;border:none;border-radius:20px;
+ background:none;box-shadow:none;color:#764020}
+.seasons button[aria-pressed=true]{color:white;background:linear-gradient(#168e9b,#066174);box-shadow:0 2px 0 #06404d}
+.seasons button:last-child[aria-pressed=true]{background:linear-gradient(#d74b61,#a62443);box-shadow:0 2px 0 #851230}

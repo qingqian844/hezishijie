@@ -68,7 +68,7 @@
       const core=root.BoxFarm?Promise.resolve():Promise.all([
         loadActivity('local-farm-supplies.js?v=video-37','createFarmSupplies','农场工具',null),
         loadActivity('local-farm-pollen.js?v=video-295','createFarmPollen','蝴蝶之家',null)
-      ]).then(()=>loadActivity('local-farm.js?v=video-296','BoxFarm','农场','init'));
+      ]).then(()=>loadActivity('local-farm.js?v=video-313','BoxFarm','农场','init'));
       const add=(src,key,title)=>Promise.all([loadActivity(src,key,title,'init'),core]).then(()=>initFarm(root[key]));
       jobs.push(add('local-farm-guide.js?v=video-36','BoxFarmGuide','农场攻略'),
         add('local-farm-delivery.js?v=video-131','BoxFarmDelivery','农场送货'),

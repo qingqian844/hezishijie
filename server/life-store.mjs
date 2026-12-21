@@ -81,6 +81,9 @@ export function createLifeStore({season,getLiveActor,homeMarket,db,one,run,trans
     CREATE TABLE IF NOT EXISTS farm_receipts(id TEXT PRIMARY KEY,actor TEXT NOT NULL REFERENCES users(account),owner TEXT NOT NULL REFERENCES users(account),action TEXT NOT NULL,crystal_delta INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail)),created_at INTEGER NOT NULL) STRICT;
     CREATE INDEX IF NOT EXISTS farm_receipts_actor ON farm_receipts(actor,created_at);
     CREATE TABLE IF NOT EXISTS farm_data_migrations(id TEXT PRIMARY KEY,version INTEGER NOT NULL CHECK(version>0),applied_at INTEGER NOT NULL CHECK(applied_at>=0)) STRICT;
+    CREATE UNIQUE INDEX IF NOT EXISTS farm_scored_harvest ON farm_receipts(
+      actor,json_extract(detail,'$.sports.plot'),json_extract(detail,'$.sports.plantedAt'))
+      WHERE action='harvest' AND json_type(detail,'$.sports')='object';
     CREATE UNIQUE INDEX IF NOT EXISTS farm_breed_request_nonce ON farm_receipts(actor,json_extract(detail,'$.requestId'))
       WHERE action='breed' AND json_type(detail,'$.requestId')='text';`);
   // Backfill the pre-update plants once, under the same write lock as the
@@ -275,7 +278,17 @@ export function createLifeStore({season,getLiveActor,homeMarket,db,one,run,trans
     if(typeof resolveVisit!=='function')fail(403,'VISIT_FORBIDDEN','需要已接受的好友才能协助农场');
     resolveVisit(account,target,'farm');return requireProfile(target);
   }
-  function farmAction(account,body) {
+  const previousHarvest=db.prepare(`SELECT id,detail FROM farm_receipts
+    WHERE action='harvest' AND json_type(detail,'$.sports')='object' AND actor=?
+      AND json_extract(detail,'$.sports.plot')=? AND json_extract(detail,'$.sports.plantedAt')=?`);
+  function requireFarmRoom(profile,context){
+    const {account,server}=profile;
+    const actor=context?.sessionId&&getLiveActor?.(account,{sessionId:context.sessionId});
+    if(profile.scene!=='farm'||profile.visitOwner!==account||profile.visitTeamId!=null||
+       actor?.scene!=='farm'||actor.server!==server||actor.owner!==account||actor.teamId!=null)
+      fail(409,'SPORTS_FARM_ROOM','请回到自己的农场，等场景同步后再收获。');
+  }
+  function farmAction(account,body,context) {
     const keys={...SUPPLY_ACTIONS,lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
     fields(body,['action','courseId','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','kind','owner','day','taskId','dropId','requestId','quoteHash','pricingVersion','confirmPollen','supplyId','unitPrice','currency']);
     if(typeof body.action!=='string'||!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
@@ -457,6 +470,16 @@ export function createLifeStore({season,getLiveActor,homeMarket,db,one,run,trans
             if(typeof body.cropId!=='string'||!body.cropId.length||body.cropId.length>64||!Number.isSafeInteger(body.plantedAt)||body.plantedAt<0)fail(400,'INVALID_PLANT_IDENTITY','请携带确认时的作物和播种时间');
             // A confirmation is bound to this planting, even across tabs or
             // after a harvest/replant. Neither value can alter the stored crop.
+            if(body.action==='harvest'&&plot.plantedAt!==body.plantedAt){
+              const old=previousHarvest.get(account,body.plot,body.plantedAt);
+              if(old){
+                requireFarmRoom(profile,context);
+                const original=JSON.parse(old.detail);
+                if(original.harvest.cropId===body.cropId)return {profile,farm:farmView(profile,data,time),
+                  viewerResources:viewerResources(data),receiptId:old.id,serverTime:time,...original,
+                  replayed:true,message:'已核对收获记录，没有重复入库或记分。'};
+              }
+            }
             if(plot.cropId!==body.cropId||plot.plantedAt!==body.plantedAt)fail(409,'FARM_PLANT_CHANGED',body.action==='remove'?'这块田的作物已经变化，请重新确认铲除':'这块田的作物已经变化，请刷新后重试');
           }
           if(!plot.cropId)fail(409,'PLOT_EMPTY','这块田还没有作物');const crop=cropById(plot.cropId),ready=time>=plot.readyAt;
@@ -466,7 +489,23 @@ export function createLifeStore({season,getLiveActor,homeMarket,db,one,run,trans
             if(!ready)fail(409,'CROP_NOT_READY','作物还没有成熟');
             const amount=plot.growthRules.yield+(plot.watered?plot.growthRules.careWaterYieldBonus??plot.growthRules.careYieldBonus:0)+(plot.sunned?plot.growthRules.careSunYieldBonus??plot.growthRules.careYieldBonus:0)+plot.boostBonus+(plot.foodBonus??0);
             if((data.produce[crop.id]||0)+amount>RULES.maxCropInventory)fail(409,'PRODUCE_CAPACITY','作物仓库已满，请先出售');
-            const earnedXp=plot.growthRules.xp;data.produce[crop.id]=(data.produce[crop.id]||0)+amount;data.xp+=earnedXp;detail={harvest:{cropId:crop.id,...(plot.seedId?{seedId:plot.seedId}:{}),quantity:amount,xp:earnedXp,...(plot.foodBonus?{foodBonus:plot.foodBonus}:{}),...(plot.boostBonus?{boostBonus:plot.boostBonus}:{})}};hook={action:'harvest',plot:plot.id,cropId:crop.id,quantity:amount};Object.assign(plot,emptyPlot(plot.id));delete plot.seedId;delete plot.foodBonus;delete plot.butterflyReductionMs;message=`收获 ${amount} 份${crop.name}，获得 ${earnedXp} 点经验`;
+            const earnedXp=plot.growthRules.xp;
+            data.produce[crop.id]=(data.produce[crop.id]||0)+amount;
+            data.xp+=earnedXp;
+            detail.harvest={cropId:crop.id,...(plot.seedId?{seedId:plot.seedId}:{}),quantity:amount,xp:earnedXp,
+              ...(plot.foodBonus?{foodBonus:plot.foodBonus}:{}),...(plot.boostBonus?{boostBonus:plot.boostBonus}:{})};
+            hook={action:'harvest',plot:plot.id,cropId:crop.id,quantity:amount};
+            message=`收获 ${amount} 份${crop.name}，获得 ${earnedXp} 点经验`;
+            // Harvest time determines the event, even if the crop grew last week.
+            // Keep ordinary farming outside the event independent of sports.
+            if(profile.scene==='farm'&&season?.happy?.slot(account,'harvest',time)!=null){
+              requireFarmRoom(profile,context);
+              const points=season.happy.award(account,'harvest',receiptId,time,amount*10);
+              detail.sports={...points,plot:plot.id,plantedAt:plot.plantedAt};
+              message+='，快乐之心 +'+points.amount;
+            }
+            Object.assign(plot,emptyPlot(plot.id));
+            delete plot.seedId;delete plot.foodBonus;delete plot.butterflyReductionMs;
           } else {
             if(ready)fail(409,'CROP_ALREADY_READY','作物已经成熟，可以收获了');
             const resource=body.action,flag=resource==='water'?'watered':'sunned';if(plot[flag])fail(409,'CARE_ALREADY_DONE',resource==='water'?'这株作物已经浇过水了':'这株作物已经照料过阳光了');
