@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {createDreamSports} from './dream-sports.mjs';
 import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {DREAM_RULES as R,DREAM_WINGS,DREAM_PACKS,dreamCatalog,dreamStage} from './dream-catalog.mjs';
@@ -21,7 +22,7 @@ const empty=()=>({version:1,text:null,plantedAt:null,height:0,totalWater:0,total
  * POST /api/dream/action -> dreamAction(account, body)
  * Hooks run INSIDE this transaction. Never expose a client event/hook endpoint.
  */
-export function createDreamStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,grantDreamEgg,grantSignInSeeds,grantGarageGift,isItemReserved=()=>false}){
+export function createDreamStore({diamonds,getLiveActor,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,grantDreamEgg,grantSignInSeeds,grantGarageGift,isItemReserved=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS dream_gardens(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS dream_receipts(id TEXT PRIMARY KEY,actor TEXT NOT NULL REFERENCES users(account),owner TEXT NOT NULL REFERENCES users(account),kind TEXT NOT NULL,day INTEGER NOT NULL,bubble_id TEXT,created_at INTEGER NOT NULL) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS dream_water_once ON dream_receipts(actor,owner,day) WHERE kind='water';
@@ -31,6 +32,7 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
       item_id TEXT NOT NULL,cost INTEGER NOT NULL CHECK(cost>0),balance INTEGER NOT NULL CHECK(balance BETWEEN 0 AND 1000000),
       UNIQUE(actor,request_id),UNIQUE(actor,item_id)) STRICT;
     CREATE INDEX IF NOT EXISTS dream_owner_daily ON dream_receipts(owner,kind,day);`);
+  const race=createDreamSports({db,diamonds,getLiveActor});
   const read=account=>{const row=one('SELECT data FROM dream_gardens WHERE account=?',account);return row?JSON.parse(row.data):empty();};
   const write=(account,data,time)=>run('INSERT INTO dream_gardens VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);
   function hostFor(account,owner){
@@ -64,7 +66,11 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
         canPlant:isOwner&&!planted,canWater:growing&&!isOwner&&!watered,wateredToday:watered,canPop:!!bubble},
       rulesVersion:R.provenance};
   }
-  function response(profile,host,data,time,extra={}){return {profile,dream:view(profile.account,host,data,host.account===profile.account?data:read(profile.account),time),serverTime:time,...extra};}
+  function response(profile,host,data,time,extra={},context){
+    const dream=view(profile.account,host,data,host.account===profile.account?data:read(profile.account),time);
+    race?.show(dream,profile,context,time);
+    return {profile,dream,serverTime:time,...extra};
+  }
   // Only already-readable gardens of the session user's accepted friends.
   // Do not call getDream in a loop: that would also create bubbles and
   // generate stale profile snapshots just for opening the address book.
@@ -89,11 +95,11 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
     LIMIT ? OFFSET ?`).all(account,account,skip,account,account,perPage+1,(page-1)*perPage);
     return {friends:rows.slice(0,perPage),page,hasNext:rows.length>perPage};
   }
-  function getDream(account,owner){
-    return transaction(()=>{const profile=requireProfile(requireAccount(account)),host=hostFor(account,owner),data=read(host.account),time=now();if(prepareBubble(host.account,data,time))write(host.account,data,time);return response(profile,host,data,time);});
+  function getDream(account,owner,context){
+    return transaction(()=>{const profile=requireProfile(requireAccount(account)),host=hostFor(account,owner),data=read(host.account),time=now();if(prepareBubble(host.account,data,time))write(host.account,data,time);return response(profile,host,data,time,{},context);});
   }
   function notify(profile,action,id,targetAccount){missionHooks?.specialAction?.(profile,{action,receiptId:id,success:true,...(targetAccount?{targetAccount}:{})});}
-  function exchange(account,body){
+  function exchange(account,body,context){
     const pack=DREAM_PACKS.find(row=>row.id===body.itemId);
     const item=pack||DREAM_WINGS.find(row=>row.id===body.itemId);
     if(!item)fail(400,'DREAM_WING_ITEM','请选择梦想之翼中的礼物');
@@ -105,7 +111,7 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
       if(previous){
         if(previous.item_id!==item.id||previous.cost!==item.cost)fail(409,'DREAM_REQUEST_CONFLICT','这次确认已经用于其他礼物');
         return response(profile,profile,data,time,{receiptId:previous.id,replayed:true,
-          exchange:{itemId:previous.item_id,requestId:previous.request_id,cost:previous.cost,...(pack&&{destination:item.destination})},message:'这件礼物已兑换过了'});
+          exchange:{itemId:previous.item_id,requestId:previous.request_id,cost:previous.cost,...(pack&&{destination:item.destination})},message:'这件礼物已兑换过了'},context);
       }
       if(!['home','homeEarly'].includes(profile.scene)||profile.visitOwner&&profile.visitOwner!==account)
         fail(403,'DREAM_HOME_ONLY','请回自己小家的院子兑换');
@@ -136,13 +142,13 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
       write(account,data,time);persist(profile);
       return response(profile,profile,data,time,{receiptId:id,replayed:false,
         exchange:{itemId:item.id,requestId:body.requestId,cost:item.cost,...(pack&&{destination:item.destination})},
-        message:pack?item.name+'已送到'+item.destination+'。':item.name+'已放入公民背包，快去试戴吧！'});
+        message:pack?item.name+'已送到'+item.destination+'。':item.name+'已放入公民背包，快去试戴吧！'},context);
     });
   }
-  function dreamAction(account,body){
+  function dreamAction(account,body,context){
     if(body?.action==='exchange'){
       fields(body,['action','itemId','requestId','confirmed','cost']);
-      return exchange(account,body);
+      return exchange(account,body,context);
     }
     fields(body,['action','text','confirmed','owner','bubbleId']);
     const allowed={plant:['action','text','confirmed'],water:['action','owner'],pop:['action','owner','bubbleId'],inspect:['action']};
@@ -150,7 +156,7 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
     if(body.action==='plant'&&body.confirmed!==true)fail(400,'DREAM_CONFIRMATION','提交后不能修改，请先确认你的梦想');
     const submitted=body.action==='plant'?dreamText(body.text):null;
     return transaction(()=>{
-      const profile=requireProfile(requireAccount(account)),time=now(),host=hostFor(account,body.owner),data=read(host.account),day=dayAt(time),id=randomUUID();let message,earned=0;
+      const profile=requireProfile(requireAccount(account)),time=now(),host=hostFor(account,body.owner),data=read(host.account),day=dayAt(time),id=randomUUID();let message,earned=0,sports;
       if(body.action==='plant'){
         if(data.text)fail(409,'DREAM_ALREADY_PLANTED','梦想已经种下，提交后不能修改');
         Object.assign(data,{text:submitted,plantedAt:time,height:R.initialHeight,nextBubbleAt:time+R.bubbleIntervalMs});
@@ -163,7 +169,13 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
         notify(profile,'dreamSow','dream-inspect:'+account);message='每个人都有一个梦想';
       }else{
         if(!data.text)fail(409,'DREAM_NOT_PLANTED','这里还没有种下梦想之藤');
-        if(data.height>=R.maxHeight)fail(409,'DREAM_FULLY_GROWN','梦想之藤已达到当前成长上限');
+        const full=data.height>=R.maxHeight;
+        const event=body.action==='pop'&&race?.event(profile,host.account,context,time,true);
+        if(body.action==='pop'&&(typeof body.bubbleId!=='string'||body.bubbleId.length>80))fail(400,'INVALID_DREAM_BUBBLE','请选择正在飘起的梦想泡泡');
+        // An already awarded pop remains readable on a full vine after the event.
+        const prior=body.action==='pop'&&race?.replay(profile,host.account,context,body.bubbleId);
+        if(prior)return response(profile,host,data,time,prior,context);
+        if(full&&!event)fail(409,'DREAM_FULLY_GROWN','梦想之藤已达到当前成长上限');
         if(body.action==='water'){
           if(host.account===account)fail(400,'DREAM_WATER_OTHER','水壶可以帮助好友的梦想之藤成长');
           if(one("SELECT 1 FROM dream_receipts WHERE actor=? AND owner=? AND kind='water' AND day=?",account,host.account,day))fail(409,'DREAM_ALREADY_WATERED','今天已经帮这棵梦想之藤浇过水了');
@@ -171,21 +183,30 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
           data.height=Math.min(R.maxHeight,data.height+R.waterHeight);data.totalWater++;
           notify(profile,'dreamWater',id,host.account);message='浇水完成，梦想之藤长高了！';
         }else{
-          if(typeof body.bubbleId!=='string'||body.bubbleId.length>80)fail(400,'INVALID_DREAM_BUBBLE','请选择正在飘起的梦想泡泡');
-          if(!data.bubble||data.bubble.id!==body.bubbleId||time>=data.bubble.expiresAt)fail(409,'DREAM_BUBBLE_GONE','这个泡泡已经消失，稍后再来看看吧');
-          if(popCount(host.account,time)>=R.maxPopsPerOwnerPerUtcDay)fail(409,'DREAM_DAILY_LIMIT','今天的梦想泡泡已经收集好了');
-          run('INSERT INTO dream_receipts VALUES(?,?,?,?,?,?,?)',id,account,host.account,'pop',day,data.bubble.id,time);
-          data.bubble=null;data.nextBubbleAt=time+R.bubbleIntervalMs;data.height=Math.min(R.maxHeight,data.height+R.bubbleGrowth);data.totalPopped++;
+          const capped=popCount(host.account,time)>=R.maxPopsPerOwnerPerUtcDay;
+          const extra=!!event&&(full||capped);
+          if(extra)race.consume(host.account,event,time,body.bubbleId);
+          else{
+            if(!data.bubble||data.bubble.id!==body.bubbleId||time>=data.bubble.expiresAt)fail(409,'DREAM_BUBBLE_GONE','这个泡泡已经消失，稍后再来看看吧');
+            if(capped)fail(409,'DREAM_DAILY_LIMIT','今天的梦想泡泡已经收集好了');
+            race?.clear(host.account);
+            data.bubble=null;data.nextBubbleAt=time+R.bubbleIntervalMs;
+            data.height=Math.min(R.maxHeight,data.height+R.bubbleGrowth);data.totalPopped++;
+          }
+          run('INSERT INTO dream_receipts VALUES(?,?,?,?,?,?,?)',id,account,host.account,extra?'eventPop':'pop',day,body.bubbleId,time);
           const own=host.account===account,actorData=own?data:read(account);
-          const points=own?R.ownPopValues[(data.totalPopped-1)%R.ownPopValues.length]:R.friendBubbleDreamValue;
-          earned=Math.max(0,Math.min(1000000-actorData.dreamValue,points));
+          const index=extra?event.count:data.totalPopped-1;
+          const points=own?R.ownPopValues[index%R.ownPopValues.length]:R.friendBubbleDreamValue;
+          earned=event&&!event.wings?0:Math.max(0,Math.min(1000000-actorData.dreamValue,points));
+          if(event)sports=race.award(account,event,time,id,body.bubbleId,earned,extra);
           actorData.dreamValue+=earned;
           if(!own)write(account,actorData,time);
-          message='泡泡破啦，梦想之藤正在成长！';
+          message=extra?'赛时泡泡破啦！':'泡泡破啦，梦想之藤正在成长！';
         }
       }
       prepareBubble(host.account,data,time);write(host.account,data,time);persist(profile);
-      return response(profile,host,data,time,{receiptId:id,message,...(body.action==='pop'?{dreamValueEarned:earned}:{}),...(body.action==='water'?{notifyAccounts:[host.account]}:{})});
+      return response(profile,host,data,time,{receiptId:id,message,...(body.action==='pop'?{dreamValueEarned:earned}:{}),
+        ...(sports&&{sports,replayed:false}),...(body.action==='water'?{notifyAccounts:[host.account]}:{})},context);
     });
   }
   return {dreamCatalog,getDream,dreamFriends,dreamAction};

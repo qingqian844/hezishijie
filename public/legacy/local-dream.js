@@ -51,7 +51,7 @@
     if(seq!==readVersion||epoch!==generation||host!==targetOwner()||who!==account())return null;
     if(!data.dream||String(data.dream.owner?.account)!==host||data.dream.viewer?.account&&String(data.dream.viewer.account)!==who)
       throw Error('梦想资料没有完整载入，请重试');
-    const growthKey=d=>[d?.height,d?.bubble?.id,d?.nextBubbleAt,d?.popsRemaining,d?.viewer.dreamValue,d?.viewer.canPop].join('/');
+    const growthKey=d=>[d?.height,d?.bubble?.id,d?.nextBubbleAt,d?.popsRemaining,d?.viewer.bubbles?.day,d?.viewer.bubbles?.count,d?.viewer.dreamValue,d?.viewer.canPop].join('/');
     const changed=(view==='growth'&&growthKey(dream)!==growthKey(data.dream))||dream?.text!==data.dream.text||dream?.viewer.canWater!==data.dream.viewer.canWater||
       (view==='wing'&&(dream?.viewer.dreamValue!==data.dream.viewer.dreamValue||String(dream?.viewer.exchanged)!==String(data.dream.viewer.exchanged)));
     remember(data);if(data.profile)root.BoxAPI.adopt?.(data.profile);
@@ -62,11 +62,26 @@
   async function action(body,{dismiss=false}={}){
     if(busy||travelling)return false;
     const epoch=generation,host=targetOwner(),who=account(),presentation=presentationVersion,inspecting=body.action==='inspect';
-    const valid=()=>epoch===generation&&host===targetOwner()&&who===account();
+    const server=root.BoxAPI.getProfile?.()?.server;
+    const valid=()=>epoch===generation&&host===targetOwner()&&who===account()&&server===root.BoxAPI.getProfile?.()?.server;
     readVersion++;lock(true);if(!inspecting)setStatus('正在保存……');
     let afterPop=false;
     try{
       const data=await root.BoxAPI.request('/api/dream/action',{method:'POST',body,adoptProfile:false});
+      if(body.action==='pop'){
+        if(!valid())return false;
+        const s=data.sports;
+        if(s){
+          const n=s.ordinal,expected=n<=30?1:n<=60?2:n<=100?3:5;
+          if(!data.receiptId||s.itemId!=='60014'||s.kind!=='bubbles'||s.source!==data.receiptId||
+             s.bubbleId!==body.bubbleId||s.earned!==data.dreamValueEarned||!Number.isSafeInteger(s.earned)||
+             s.earned<0||n>100&&s.earned!==0||s.amount!==expected||!Number.isSafeInteger(n)||n<1||
+             !Number.isSafeInteger(s.total)||s.total<s.amount||!Number.isSafeInteger(s.plays)||s.plays<n||
+             data.profile?.account!==who||data.profile.server!==server||data.dream?.viewer?.account!==who||
+             data.dream.owner?.account!==host||data.dream.bubble?.id===body.bubbleId)
+            throw Error('未能核对扎泡泡收据，请重新打开成长说明。');
+        }
+      }
       if(body.action==='exchange'){
         if(!valid())return false;
         const {exchange,profile,dream:next}=data;
@@ -92,13 +107,13 @@
       if(celebrate)showPlantBurst();
       if(body.action==='pop'){
         afterPop=!isMine();
-        showCloudResult(data.dreamValueEarned);
+        showCloudResult(data.dreamValueEarned,data.sports,data.replayed);
       }else if(body.action==='exchange')notice=data.message||'礼物已兑换';
       else if(!inspecting)toast(data.message||'梦想之藤已更新');
       return true;
     }catch(error){
       if(valid()&&presentation===presentationVersion){
-        if(['DREAM_BUBBLE_GONE','DREAM_ALREADY_WATERED','DREAM_DAILY_LIMIT','DREAM_FULLY_GROWN'].includes(error?.code)||error?.code==='DREAM_WING_OWNED'||error?.code==='DREAM_POINTS_REQUIRED')refresh().catch(()=>{});
+        if(['DREAM_BUBBLE_GONE','DREAM_EVENT_ROOM','DREAM_ALREADY_WATERED','DREAM_DAILY_LIMIT','DREAM_FULLY_GROWN'].includes(error?.code)||error?.code==='DREAM_WING_OWNED'||error?.code==='DREAM_POINTS_REQUIRED')refresh().catch(()=>{});
         setStatus(errorMessage(error),true);
         if(!panel||confirmLayer)toast(errorMessage(error),true);
       }
@@ -229,12 +244,17 @@
     if(busy||travelling||!dream?.viewer.canPop||!dream.bubble)return;
     return action({action:'pop',owner:dream.owner.account,bubbleId:dream.bubble.id});
   }
-  function showCloudResult(points){
-    if(!stage()||!HOME.has(scene)||!Number.isSafeInteger(points)||points<=0)return;
+  function showCloudResult(points,sports,replayed){
+    if(!stage()||!HOME.has(scene)||!Number.isSafeInteger(points)||points<0||!points&&!sports)return;
     clearTimeout(rewardTimer);$('#dreamPrize')?.remove();
     const prize=make('div','dream-prize','+'+points);prize.id='dreamPrize';
     prize.setAttribute('role','status');prize.setAttribute('aria-label','梦想值增加 '+points);
-    stage().append(prize);rewardTimer=setTimeout(()=>prize.remove(),2400);
+    if(sports){
+      const text=(replayed?'原收据':'今日第 '+sports.ordinal+' 个')+'　友谊之钻 +'+sports.amount+
+        (points?'　梦想值 +'+points:'')+'　当周 '+sports.total+' 颗';
+      prize.className='dream-event-prize';prize.textContent=text;prize.setAttribute('aria-label',text);
+    }
+    stage().append(prize);rewardTimer=setTimeout(()=>prize.remove(),sports?3800:2400);
   }
   function resetPrize(){clearTimeout(rewardTimer);$('#dreamPrize')?.remove();}
   function moreFriends(mode='more'){
@@ -384,7 +404,9 @@
     const full=dream.height>=rules.maxHeight,next=stages.find(row=>row.height>dream.height);
     const title=mine?'我的藤':'朋友的藤';
     const sub=panel.querySelector('.dream-subtitle');
-    sub.textContent='本地成长规则 · 我的梦想值 '+viewer.dreamValue;
+    const race=viewer.bubbles;
+    sub.textContent=race?'梦想爆爆 · 今日已扎 '+race.count+' 个 · 梦想值 '+viewer.dreamValue:
+      '本地成长规则 · 我的梦想值 '+viewer.dreamValue;
     const progress=make('p','dream-growth-line',dream.planted?
       title+'  '+metres(dream)+'米 · '+(stage?.name||'成长中')+
         (full?'  已到顶':next?'  再长'+metresAt(next.height-dream.height)+'就到下一阶段':'  最高'+metresAt(rules.maxHeight)):
@@ -401,6 +423,12 @@
     body.append(trail,make('p','','每位好友每天可浇一次水，藤长高 '+metresAt(rules.waterHeight)+'。'),
       make('p','','种下或扎破后 '+rules.bubbleIntervalMs/60000+' 分钟冒泡，泡泡保留 '+rules.bubbleLifetimeMs/60000+' 分钟。'),
       make('p','','每棵每天共 '+rules.maxPopsPerOwnerPerUtcDay+' 个。扎泡得梦想值，藤长高 '+metresAt(rules.bubbleGrowth)+'。'));
+    if(race){
+      const line=race.wings?'每日前 100 个还能得梦想值。':'今天已满 100 个，继续扎泡只得钻。';
+      const progress=race.last?'上一颗 +'+race.last.amount+' 钻 · 本周共 '+race.last.total+' 颗':'自己家、好友家一起累计';
+      body.replaceChildren(trail,make('p','','每棵每天前 5 个泡泡促成长，之后仍可参赛。'),
+        make('p','',line),make('p','dream-event-next','下个 +'+race.next+' 钻　'+progress));
+    }
     const live=make('p','dream-growth-live');
     const tools=make('div','dream-growth-tools');
     const valid=()=>!busy&&view==='growth'&&panel?.querySelector('.dream-growth-tools')===tools&&String(dream.owner.account)===targetOwner();
@@ -410,7 +438,7 @@
     }
     if(!dream.planted&&mine){
       option('plant','种下梦想',()=>{view='vine';renderPanel();panel.querySelector('textarea')?.focus({preventScroll:true});});
-    }else if(dream.planted&&!full){
+    }else if(dream.planted&&(!full||race?.extra)){
       option('pop','扎梦想泡泡',pop,!viewer.canPop);
     }
     if(mine)option('more','去朋友家浇水',()=>moreFriends('water'));
@@ -423,8 +451,8 @@
       const left=dream.popsRemaining;
       let text;
       if(!dream.planted)text=mine?'首次免费种植，种下后从 0 米开始。':'等朋友种好后再来帮忙吧。';
-      else if(full)text='已经长到最高，不能再浇水或扎泡泡。';
-      else if(left===0)text='今天的泡泡已扎完，北京时间早上 8 点恢复次数。';
+      else if(full&&!race?.extra)text='已经长到最高，不能再浇水或扎泡泡。';
+      else if(left===0&&!race?.extra)text='今天的泡泡已扎完，北京时间早上 8 点恢复次数。';
       else{
         const delay=Math.ceil(((dream.bubble?.expiresAt||dream.nextBubbleAt)-Date.now()-clockDelta)/1000);
         if(delay<=0&&!requested&&!document.hidden){
@@ -434,12 +462,12 @@
         }
         const clock=delay>0?Math.floor(delay/60)+'分'+String(delay%60).padStart(2,'0')+'秒':'';
         const info=clock?(dream.bubble?'泡泡还剩 '+clock:clock+' 后可冒泡'):'正在等下一次刷新';
-        text='今日剩 '+left+' 个 · '+info;
+        text=(race?.extra?'赛时泡泡 · 不再长高':'今日剩 '+left+' 个')+' · '+info;
       }
       if(live.textContent!==text)live.textContent=text;
     }
     update();
-    if(dream.planted&&!full&&dream.popsRemaining>0)growthClock=setInterval(update,1000);
+    if(dream.planted&&(race?.extra||!full&&dream.popsRemaining>0))growthClock=setInterval(update,1000);
   }
   function renderPanel(){
     stopGrowth();

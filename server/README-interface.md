@@ -365,6 +365,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 周六和周日的 `treasure` 沿用 `GET /api/spirits/treasure` 与 `POST /api/spirits/treasure/action`。本人实时小屋、会话和随身精灵有效时可挖。`sportsTreasure` 提示已报名且赛段有效，实际发放每日青草露时才在 `round.sports` 保存 20 颗钻的结果，source 为地图 ID。任务完成、地图、药品与计分同一事务提交，重试最后一次操作只返回原单。
 - 精灵小屋和试炼场的 `GET /api/spirits` 包含 `spirits.course`。`POST /api/spirits/action` 以 `startFight`、`mode:course`、`instanceId,day,stage,entries` 开战，逐回合复核原场景与会话。`fight.reward.compass` 用 fightId 关联一次实得，`course.compass` 为库存。特殊关通过 `openCourseChest` 传 `fightId,choice` 选一件，已发放的最近一单可原样重读。
 - 同一藏宝图接口的 `wetland` 返回指南针、本次宝物、队伍、服务器剩余时间和上次收据。写入均带 `revision,requestId`。`depart(instanceIds)` 验证 1 至 4 个不同的随身个体，扣 2 个指南针后标记 `location:expedition`。`collect(tripId)` 要求同一站台、满 20 分钟，精灵回仓，按宝物类型入账。`wetland.receipt.sports` 按 tripId 唯一记分。`feedFruit(instanceId)` 只消耗自有经验果，满级、非随身或忙碌不扣。普通地图继续使用 `start,dig`。
+- 周一至周三的 `bubbles` 沿用 `GET /api/dream?owner=…` 与 `POST /api/dream/action`。报名者在本人或好友的实时院子可读取 `dream.viewer.bubbles` 的今日次数、下次分值、额外泡泡及上次收据。以 `pop` 提交 `owner,bubbleId`，由服务端确认场景与身份，`sports.source` 关联 `receiptId`。`dream_event_bubbles` 管理成长次数用尽后的共享泡泡，`dream_event_results` 按泡泡及个人日期序号去重，与藤、梦想值、分榜同时落盘。原人原院重读该泡泡返回原单与当前院子状态。
 
 #### 第一季领奖台与奥运大转盘
 

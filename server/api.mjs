@@ -537,7 +537,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         throttle(`dream-friends:${account}`,{limit:120,windowMs:60000});
         json(res,200,store.dreamFriends(account,Number(q.get('page')??1),q.get('skip')??''));return true;
       }
-      if(path==='/api/dream'){json(res,200,store.getDream(account,new URL(req.url,'http://local').searchParams.get('owner')||account));return true;}
+      if(path==='/api/dream'){json(res,200,store.getDream(account,new URL(req.url,'http://local').searchParams.get('owner')||account,{sessionId:session.sessionId}));return true;}
       if(path==='/api/garage/heroes'){
         if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','英雄会榜单不接受查询参数');
         throttle(`garage-heroes:${account}`,{limit:90,windowMs:60000});
@@ -913,7 +913,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         result=own;
         if(recipientProfile)notify(recipientProfile);
       }
-      else if(path==='/api/dream/action'){throttle(`dream:${account}`,{limit:120,windowMs:60000});result=store.dreamAction(account,body);}
+      else if(path==='/api/dream/action'){throttle(`dream:${account}`,{limit:120,windowMs:60000});result=store.dreamAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/garage/action'){throttle(`garage:${account}`,{limit:120,windowMs:60000});result=store.garageAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/garage/workshop/action'){throttle(`garage-workshop:${account}`,{limit:120,windowMs:60000});result=store.garageWorkshopAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/flea/action'){throttle(`flea:${account}`,{limit:120,windowMs:60000});result=store.fleaAction(account,body);socialNotify(result.notifyAccounts);delete result.notifyAccounts;}

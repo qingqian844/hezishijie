@@ -382,3 +382,33 @@ test('成长说明倒计时到点立即只读刷新一次，不自动扎泡或�
   assert.equal(x.get('.dream-growth-pop').disabled,false);assert.match(x.get('.dream-growth-live').textContent,/泡泡还剩/);
   x.api.destroy();clock.fn();assert.equal(x.requests.length,reads+1);
 });
+
+test('梦想爆爆 · 已封顶的藤可参加活动，第 101 个只显示友谊之钻，旧回包与错单不展示',async()=>{
+  for(const mode of ['ok','replayed','wrong','day','room','actor','late']){
+    const x=await dreamGrowth(),a=x.profile.account;
+    const info={day:0,count:100,extra:true,wings:false,next:5};
+    const state={...plantedState(x),height:1000,stage:{id:'bloom'},bubble:{id:'cloud',expiresAt:540000},popsRemaining:0,
+      viewer:{account:a,dreamValue:400,canPop:true,bubbles:info}};
+    x.world.set(a,state);
+    await x.init();x.get('.dream-growth-open').click();await settle();
+    assert.match(x.get('.dream-growth-live').textContent,/赛时泡泡.*泡泡还剩/);
+    assert.match(x.get('.dream-growth-tips').textContent,/满 100 个.*下个 \+5 钻/);
+    x.get('.dream-growth-pop').click();assert.equal(x.deferred.length,1);
+    const sports={itemId:'60014',kind:'bubbles',ordinal:101,earned:0,source:'only',bubbleId:'cloud',total:215,plays:101,amount:5};
+    const viewer={...state.viewer,canPop:false,bubbles:{...info,count:101,last:sports}};
+    if(mode==='wrong')sports.source='another';
+    if(mode==='day')sports.ordinal=100;
+    if(mode==='actor')viewer.account='1234562';
+    if(mode==='room')x.api.setOwner('1234562');
+    if(mode==='late')x.api.sceneChanged('farm');
+    const reply={...state,bubble:null,nextBubbleAt:61000,viewer};
+    x.ack(x.deferred[0],reply,{sports,receiptId:'only',dreamValueEarned:0,replayed:mode==='replayed'});await settle();
+    if(['ok','replayed'].includes(mode)){
+      const text=x.get('#dreamPrize').textContent;
+      assert.match(text,/友谊之钻 \+5.*当周 215 颗/);assert.doesNotMatch(text,/梦想值/);
+      assert.match(text,mode==='ok'?/今日第 101 个/:/原收据/);
+      assert.match(x.get('.dream-event-next').textContent,/本周共 215 颗/);
+    }else assert.equal(x.get('#dreamPrize'),null);
+    x.api.destroy();
+  }
+});

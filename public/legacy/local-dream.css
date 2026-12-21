@@ -176,3 +176,7 @@
 .dream-growth-tools .dream-button:disabled{background:#dfc595;border-color:#9e722e;color:#65452a;text-shadow:none;cursor:default}
 .dream-growth .dream-status{bottom:33px;left:74px;right:74px;border-radius:9px;background:#fff2bf;font:bold 14px/22px "Microsoft YaHei",sans-serif}
 @media(prefers-reduced-motion:reduce){.dream-bubble{animation:none}}
+
+/* Keep a visitor's score visible above the shortcut board after a pop. */
+.dream-event-prize{position:absolute;z-index:1160;left:50%;transform:translateX(-50%);top:64px;white-space:nowrap;pointer-events:none;box-sizing:border-box;border-radius:22px;padding:10px 25px;border:3px solid #8b4f10;box-shadow:inset 0 2px 0 #fffcdb,0 3px 5px #45270550;background:linear-gradient(#fff9dc,#ffe397);color:#64421d;font:bold 18px/24px "Microsoft YaHei",sans-serif}
+.dream-growth-tips p.dream-event-next{color:#07566d;font-weight:bold}
