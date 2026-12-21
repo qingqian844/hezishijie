@@ -2175,7 +2175,14 @@
     const island=window.BoxScenes?.scenes?.[scene]?.ops?.find(o=>o.id===id&&o.island)?.island;
     if(island)return openIsland(island,label);
     if(typeof id==='string'&&id.startsWith('glint')&&window.BoxScenes?.scenes?.[scene]?.ops?.some(o=>o.id===id&&o.glint)){
-      stop();return openYinweiFrame('canvas/echoes/index.html#'+id.slice(5),'精灵回声簿',scene);
+      stop();
+      const source=scene,showBook=key=>{
+        if(scene!==source||!window.BoxScenes?.scenes?.[scene]?.ops.some(o=>o.id==='glint'+key&&o.glint))return false;
+        return openYinweiFrame('canvas/echoes/index.html#'+key,'精灵回声簿',source);
+      };
+      if(/^glint1000\d\d$/.test(id)&&window.BoxCompanions?.openMirror)
+        return window.BoxCompanions.openMirror(id.slice(5),showBook);
+      return showBook(id.slice(5));
     }
     if(scene==='treeHouse'&&(id==='growthLab'||id==='pandaQuiz'))return openGrowth(id==='growthLab'?'lab':'quiz');
     if(scene==='townHall'&&id==='printCitizenId')return openGrowth('card');

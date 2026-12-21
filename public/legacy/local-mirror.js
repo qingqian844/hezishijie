@@ -4,25 +4,26 @@
   'use strict';
   let view=null;
   const events=['box:online-count','box:profile','box:scenechanged'];
-  function mark(profile,keys){
+  function mark(profile,keys,cleared){
     const live=root.BoxAPI?.getProfile?.(),v=view;
-    if(!v||!live||!Array.isArray(keys)||!profile||v.scene!==root.BoxScenes?.current||
+    if(!v||!live||(!Array.isArray(keys)&&!Array.isArray(cleared))||!profile||v.scene!==root.BoxScenes?.current||
       profile.scene!==v.scene||live.scene!==v.scene||live.account!==profile.account||
       live.server!==profile.server||v.account!==profile.account||v.server!==profile.server)return;
-    const lit=new Set(keys);
+    if(Array.isArray(keys)){v.lit=new Set(keys);v.done=true;}
+    // A slow entry read must not erase a battle won since that read started.
+    if(Array.isArray(cleared))for(const key of cleared)v.cleared.add(key);
     for(const op of root.BoxScenes.scenes[v.scene].ops){
       if(!op.glint)continue;
       const lamp=document.getElementById(op.id);
       if(!lamp)continue;
-      const done=lit.has(op.id.slice(5));
-      lamp.classList.toggle('heard',done);
-      lamp.setAttribute('aria-label',op.label+(done?' · 已点亮':''));
+      const key=op.id.slice(5),done=v.lit.has(key),won=v.cleared.has(key);
+      lamp.classList.toggle('heard',done);lamp.classList.toggle('purified',won);
+      lamp.setAttribute('aria-label',op.label+(done?' · 已点亮':'')+(won?' · 已战胜':''));
     }
-    v.done=true;
   }
   function mount(scene){
     const {account,server}=root.BoxAPI?.getProfile?.()||{};
-    const v=view={scene,account,server,life:new AbortController()};
+    const v=view={scene,account,server,lit:new Set(),cleared:new Set(),life:new AbortController()};
     async function read(){
       const p=root.BoxAPI?.getProfile?.();
       if(view!==v||!account||v.done||v.reading||root.BoxScenes?.current!==scene||p?.scene!==scene||
@@ -30,7 +31,7 @@
       v.reading=true;
       try{
         const r=await root.BoxAPI.request('/api/echoes',{adoptProfile:false,signal:v.life.signal});
-        if(view===v&&!v.done)mark(r.profile,r.echo?.list.find(row=>row.scene===scene)?.done);
+        if(view===v)mark(r.profile,v.done?null:r.echo?.list.find(row=>row.scene===scene)?.done,r.echo?.cleared);
       }catch{}finally{v.reading=false;}
     }
     events.forEach(e=>root.addEventListener(e,read));read();

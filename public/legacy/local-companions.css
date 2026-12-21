@@ -753,3 +753,17 @@
 .companion-panel .spire-go:not(:has(+ .spire-rest)){left:365px}
 .companion-panel .spire-rest{left:460px;width:113px}
 .companion-tower .companion-panel button:disabled{opacity:.66;filter:saturate(.35)}
+
+/* A violet rim distinguishes a mirror opponent from the player's own form. */
+.companion-field .spire-title{background:linear-gradient(#be77d7,#713c99);box-shadow:inset 0 3px #ffd3fc,0 4px #91629e;border-color:#663272}
+.companion-field .field-echo{top:16px;right:84px;width:124px;height:36px;font-size:16px;font-weight:700;background:linear-gradient(#b9fff5,#62d3de);border:2px solid #2b7886;color:#134f67;border-radius:17px;box-shadow:0 2px #226073}
+.companion-field .field-point{position:relative;width:100%;padding:2px 8px;font-size:15px}
+.companion-field .field-point[data-stage=future]{background:#57376d;color:#fff8da}
+.companion-field .field-point[data-stage=current]{background:linear-gradient(#ffec6f,#ffad32);color:#6d2a0e}
+.companion-field .field-point[data-stage=passed]{background:#167865;color:#fffde8}
+.companion-fight .fight-log .solo-away{color:#7d2b12;font-size:17px;line-height:25px;text-align:left;margin:18px 10px}
+.companion-field .field-point[data-stage=future] img{filter:none;opacity:1}
+.companion-field .field-point:focus-visible{outline:2px solid white}
+.companion-field .field-total{font-size:15px;margin:13px auto;color:#fff4b9}
+.companion-field .spire-target .spire-foe,.companion-fight [data-mirror=true] .fight-actor-enemy,.companion-fight [data-mirror=true] .fight-card-enemy .solo-avatar{filter:drop-shadow(0 0 3px #611162) drop-shadow(0 0 9px #be51d3)}
+.companion-fight [data-mirror=true] .fight-double{background:linear-gradient(#984499,#521d68);border-color:#542758}

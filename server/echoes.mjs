@@ -60,7 +60,9 @@ export function createEchoStore({db,one,run,transaction,now,requireProfile,getLi
     const list=mirrors.map(m=>({...m,done:m.keys.filter(k=>done.has(k)),lit:m.keys.every(k=>done.has(k))}));
     const round=p&&server===p.server&&scenes.get(scene).keys.includes(p.key)?
       {key:p.key,id:p.id,pattern:JSON.parse(p.pattern)}:null;
-    return {profile,echo:{account,scene,server,round,species,list,total:points.length,progress:done.size},
+    const wins=state.read(account).mirrorWins||[];
+    return {profile,echo:{account,scene,server,round,species,list,total:points.length,progress:done.size,
+      cleared:scenes.get(scene).keys.filter(k=>wins.includes(k))},
       ...(receipt?{receipt,replayed}:{})};
   }
   function echoAction(account,body,ctx){

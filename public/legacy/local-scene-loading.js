@@ -12,7 +12,7 @@
   const groups=[
     {rooms:fieldRooms,id:'field',title:'物件互动',files:['local-station-interactions.css?v=video-157']},
     {rooms:['spiritRoom',...shrines],id:'sanctuary',title:'精灵试炼',files:['local-sanctuary.css?v=video-140']},
-    {rooms:mirrorRooms,id:'mirror',title:'反转世界',files:['local-mirror.css?v=video-139']},
+    {rooms:mirrorRooms,id:'mirror',title:'反转世界',files:['local-mirror.css?v=video-282']},
     {rooms:['towerHall',...Array.from({length:8},(_,i)=>'tower'+(2+i)+'F')],id:'tower',title:'使命之塔',files:['local-tower.css?v=video-124']},
     {rooms:marketRooms,id:'flea',title:'跳蚤市场',files:['local-flea.css?v=video-229']},
     {rooms:marketRooms,id:'fleaMarket',title:'摊位',files:['local-flea-market.css?v=video-229']},
@@ -42,7 +42,7 @@
   // activity until applyScene commits the destination (which may be cancelled).
   const activities=new Map([
     ...shrines.map(id=>[id,['local-sanctuary.js?v=video-140','BoxSanctuary','精灵试炼']]),
-    ...mirrorRooms.map(id=>[id,['local-mirror.js?v=video-139','BoxMirror','精灵回声']]),
+    ...mirrorRooms.map(id=>[id,['local-mirror.js?v=video-282','BoxMirror','精灵回声']]),
     ['lightyear',['local-lightyear.js?v=video-225','BoxLightyear','星印册']],
     ['book',['local-library.js?v=video-237','BoxLibrary','图书角']],
     ['newYearPlaza',['local-plaza.js?v=video-105','BoxPlaza','烟火大会']]

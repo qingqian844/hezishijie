@@ -349,3 +349,71 @@ test('试炼之塔：周日晚开场跨周结算只入旧周，离开、失败�
   assert.equal(x.finish(a,start()).spirits.fight.status,'lost');assert.equal(read().tower.cleared,0);
   assert.equal(read().owned[0].xp,12);assert.equal(read().tower.record,1);
 });
+
+test('魔镜六地 33 个独立光点：逐回合战斗，整幅地图首胜送药，跨站刷新不重复',async t=>{
+  const {mirrors}=await import('../server/echoes.mjs');
+  const {x,a,row,read}=nurseryBoss(t);
+  assert.equal(read().mirror,undefined);
+  const start=point=>x.action(a,{action:'startFight',mode:'mirror',point,instanceId:row.instanceId}).fight;
+  let won=0,bottles=0;
+  for(const map of mirrors){
+    x.go(a,map.scene);
+    const {mirror}=read();
+    if(map.keys[0].startsWith('echo')){
+      assert.equal(mirror,undefined);reject(()=>start(map.keys[0]),'MIRROR_ROOM');continue;
+    }
+    assert.equal(mirror.won,won);assert.equal(mirror.total,33);
+    assert.deepEqual(mirror.entries.map(e=>e.key),map.keys);
+    for(const [i,key] of map.keys.entries()){
+      x.rest(a,row.instanceId);
+      const coins=x.profile(a).coins;
+      const f=start(key);
+      assert.equal(f.mirror.number,i+1);assert.equal(f.mirror.scene,map.scene);
+      assert.equal(f.trialOrigin,undefined);assert.equal(f.shrine,undefined);
+      assert.equal(f.enemy.id,mirror.entries[i].id);
+      if(!won){x.turn(a,f);x.reopen();assert.equal(read().fight.turn,1);}
+      const {spirits,profile}=x.finish(a,read().fight);
+      const end=spirits.fight;
+      assert.equal(end.status,'won',key);assert.equal(end.reward.xp,12);
+      assert.equal(end.reward.won,++won);assert.equal(end.reward.bottle,i===map.keys.length-1);
+      assert.equal(spirits.mirror.entries[i].won,true);
+      assert.equal(spirits.mirror.won,won);assert.equal(spirits.owned[0].xp,12*won);
+      assert.equal(spirits.event.remaining,20);assert.equal(profile.coins,coins);
+      const after=x.snapshot();reject(()=>x.turn(a,end),'FIGHT_FINISHED');
+      reject(()=>start(key),'MIRROR_CLEARED');assert.equal(x.snapshot(),after);
+    }
+    assert.equal(read().medicines.find(row=>row.id==='vitality').count,++bottles);
+    x.reopen();assert.equal(read().mirror.entries.every(e=>e.won),true);
+  }
+  assert.equal(won,33);assert.equal(bottles,6);assert.equal(x.active(a).step,2);
+  assert.equal(x.count('spirit_trial_starts'),0);assert.equal(x.count('mirror_finds'),0);
+  x.store.savePosition(a,{scene:'mirrorWetland',server:2});
+  x.live(a,{server:2});reject(()=>start('100001'),'MIRROR_CLEARED');
+  const second=x.user('另一个精灵');x.prepare(second);x.go(second,'mirrorWetland');
+  assert.equal(x.store.getSpirits(second).spirits.mirror.won,0);
+});
+
+test('镜像战绑定战场与站台，认输、过期、换场、重复回合不会点亮或改变回声簿',t=>{
+  const {x,a,row,read}=nurseryBoss(t);
+  const req={action:'startFight',mode:'mirror',point:'100001',instanceId:row.instanceId};
+  const start=extra=>x.action(a,{...req,...extra}).fight;
+  reject(()=>start(),'MIRROR_ROOM');x.go(a,'mirrorWetland');
+  for(const point of [null,100001,'100001 ','100007','echo1038',{},['100001']])
+    reject(()=>start({point}),'MIRROR_POINT');
+  for(const extra of [{mode:'trial'},{reward:1},{xp:99},{floor:1},{scene:'mirrorWetland'}])
+    reject(()=>start(extra),'SPIRIT_FIELDS');
+  for(const live of [null,{scene:'mirrorBeach'},{server:2}]){x.live(a,live);reject(()=>start(),'MIRROR_ROOM');}
+  x.live(a,{spiritInteraction:true});reject(()=>start(),'SPIRIT_BUSY');
+  x.live(a,{});
+  const first=start();assert.equal(first.mirror.advantage,true);
+  x.turn(a,first);reject(()=>x.turn(a,first),'FIGHT_TURN');
+  const pending=read().fight;
+  x.go(a,'mirrorBeach');const other=x.snapshot();
+  reject(()=>x.turn(a,pending),'MIRROR_ROOM');assert.equal(x.snapshot(),other);
+  x.go(a,'mirrorWetland');x.live(a,{server:2});reject(()=>x.turn(a,pending),'MIRROR_ROOM');
+  x.live(a,{});x.action(a,{action:'abandonFight',fightId:first.fightId});
+  assert.equal(read().mirror.won,0);
+  start();x.advance(R.fightExpiryMs);assert.equal(read().fight.status,'abandoned');assert.equal(read().mirror.won,0);
+  x.rest(a,row.instanceId);assert.equal(x.finish(a,start()).spirits.mirror.won,1);
+  assert.equal(x.count('mirror_receipts'),0);assert.equal(x.count('spirit_trial_results'),0);
+});

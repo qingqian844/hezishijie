@@ -17,3 +17,10 @@
 #mapContainer>.echo-glint:is(:hover,:focus-visible){outline:3px solid #ffdd56;outline-offset:3px}
 @keyframes echoTwinkle{50%{transform:scale(.72) rotate(27deg)}}
 @media(prefers-reduced-motion:reduce){#mapContainer>.echo-glint::before{animation:none}}
+
+/* Star (battle) and tick (echo) are independent, including on touch screens. */
+#mapContainer>.echo-glint.purified::after{
+  content:'★';position:absolute;left:-6px;bottom:-7px;width:22px;height:22px;
+  color:#fff689;background:#703893;border:2px solid #fff7d5;border-radius:50%;
+  font:700 17px/22px Arial;text-align:center;text-shadow:0 1px 1px #5c1a88
+}

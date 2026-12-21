@@ -763,3 +763,63 @@ test('从小屋进入试炼之塔：选将、挑战、读回、首胜、取消�
     e.listeners['box:scenechanged']();assert.equal(e.api.visible,false);
   }finally{e.api.close();e.db.close();}
 });
+
+test('镜像光点：按当前地点选将、续战，返回保留实例，回声簿只打开实际选中的编号',async()=>{
+  const e=await setup({scene:'mirrorWetland',server:1});
+  try{
+    await e.born('numbMonkey');
+    const scenes=JSON.parse(fs.readFileSync(path.join(__dirname,'../public/legacy/local-scenes.js'),'utf8').match(/const SCENES = (.*);/)[1]);
+    e.context.BoxScenes={current:'mirrorWetland',scenes};
+    const books=[],marks=[],open=key=>books.push(key);
+    e.context.BoxMirror={mark:(_,heard,keys)=>{if(!heard)marks.push([...keys]);}};
+    assert.equal(e.api.openMirror('echo1037',open),false);
+    assert.equal(e.api.openMirror('100008',open),false);
+    await e.api.openMirror('100001',open);
+    assert.equal(e.get('.spire-go').disabled,true);
+    e.label('选择镜像精灵 火精灵 LV1').click();
+    assert.match(e.get('.spire-target').textContent,/种子娃娃.*火系克制/);
+    const stale=e.label('挑战邪恶精灵');
+    e.label('光点 2 水滴宝宝').click();stale.click();await settle();
+    assert.ok(!e.api.state.fight);
+    e.label('光点 1 种子娃娃').click();e.label('挑战邪恶精灵').click();await settle();
+    assert.equal(e.api.state.fight.mirror.advantage,true);assert.equal(e.api.state.fight.mirror.key,'100001');
+    e.api.close();await e.api.openMirror('100004',open);e.label('继续已有战斗').click();await settle();
+    assert.match(e.get('.fight-double').textContent,/1 号光点/);
+    for(let i=0;i<9&&e.api.state.fight.status==='active';i++){e.label('使用火焰冲击').click();await settle();}
+    assert.equal(e.api.state.fight.status,'won');
+    assert.match(e.get('.fight-result').textContent,/1\/33.*12 经验/);
+    assert.deepEqual(marks.at(-1),['100001']);
+    e.label('返回镜像光点').click();await settle();
+    assert.match(e.get('.spire-target').textContent,/已经守住.*火精灵/);
+    e.label('下一处光点').click();e.label('精灵回声簿').click();
+    assert.deepEqual(books,['100002']);assert.equal(e.api.visible,false);
+    await e.api.openMirror('100001',open);const old=e.label('精灵回声簿');
+    e.context.BoxScenes.current='7';old.click();assert.deepEqual(books,['100002']);
+    e.listeners['box:scenechanged']();assert.equal(e.api.visible,false);
+  }finally{e.api.close();e.db.close();}
+});
+
+test('从其他镜面读回未结束的战斗，显示原地提示，禁止异地出招但允许逃跑',async()=>{
+  const e=await setup({scene:'mirrorWetland',server:1});
+  try{
+    const row=await e.born();
+    const scenes=JSON.parse(fs.readFileSync(path.join(__dirname,'../public/legacy/local-scenes.js'),'utf8').match(/const SCENES = (.*);/)[1]);
+    e.context.BoxScenes={current:'mirrorWetland',scenes};
+    await e.api.openMirror('100001',()=>{});
+    e.label('选择镜像精灵 水滴宝宝 LV1').click();e.label('挑战邪恶精灵').click();await settle();
+    e.api.close();
+    const moved={...e.saved,scene:'mirrorBeach'};
+    e.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(moved),moved.account);
+    e.context.BoxScenes.current='mirrorBeach';e.adopt(moved);
+    await e.api.openMirror('100025',()=>{});e.label('继续已有战斗').click();await settle();
+    assert.match(e.get('.solo-away').textContent,/1 号站台的反转湿地/);
+    assert.equal(e.label('普攻').disabled,true);assert.equal(e.label('离开战斗').disabled,false);
+    e.label('暂离战斗').click();
+    assert.equal(e.api.state.fight.status,'active');
+    await e.api.openMirror('100025',()=>{});e.label('继续已有战斗').click();await settle();
+    e.label('离开战斗').click();await settle();
+    assert.equal(e.api.state.fight.status,'abandoned');assert.equal(e.api.state.mirror.won,0);
+    assert.equal(e.api.state.fight.instanceId,row.instanceId);
+    assert.equal(e.api.mode,'trial');assert.equal(e.get('.spire-title').textContent,'反转海滩');
+  }finally{e.api.close();e.db.close();}
+});
