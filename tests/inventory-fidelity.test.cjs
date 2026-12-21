@@ -633,3 +633,24 @@ test('春日小画家：八向佩戴压住盒盖，斜向镜像、转身看帽�
   assert.equal(assets.size,5);
   assert.match(nodes.get('#bpList').children[0].innerHTML||JSON.stringify(nodes.get('#bpList').children[0].children[0]),/artist-0\.svg/);
 });
+
+test('英雄会双款赛车帽各有五幅图，八向贴合盒盖，限时装备先显示期限',async()=>{
+  const unique=new Set();
+  for(const id of ['10260','10261']){
+    const e=setup({caps:[[id,id==='10260'?'赛车帽':'金牌赛车帽',0,Date.now()+86400000,'garage-hero-v1']]},{hat:'default'},true);
+    await settle();
+    for(let d=0;d<8;d++){
+      const hat=e.api.describeHat(id,d),[x,y]=e.api.describeHat('10353',d).headAnchor.target;
+      assert.ok(hat.seatFit&&hat.showFoot&&hat.showBody);
+      assert.ok(Math.abs(hat.left+hat.width/2-x)<.01&&Math.abs(hat.top+hat.height*76/96-y)<.01);
+      assert.equal(hat.src,'UI/garage/heroes/'+id+'-'+Math.min(d,8-d)+'.svg');assert.equal(hat.mirror,d>4);
+      const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
+      assert.match(svg,/viewBox="0 0 124 96"/);assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);
+      unique.add(svg.replace(/<title>.*?<\/title>/,''));
+    }
+    e.nodes.get('#bpList').children[0].click();await settle();
+    assert.match(e.prompts.at(-1).content.children.at(-1).textContent,/赛车英雄会.*北京时间.*到期/);
+    assert.equal(e.requests.length,0);
+  }
+  assert.equal(unique.size,10);
+});

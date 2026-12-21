@@ -32,3 +32,23 @@ test('查榜过程中关闭、切换车库时，旧结果不重开榜单或发�
   const entry=e.button('确认参赛并上榜');e.api.setOwner('1000002');entry.click();await settle();
   assert.equal(writes(e).length,0);assert.equal(e.api.mode,'');
 });
+
+test('结榜后从上周榜领帽，再手动去背包，不自动换装或重复领取',async()=>{
+  const e=await setup({claimed:true}),calls=[];
+  e.context.BoxGame={handbookAction:x=>calls.push(x)};e.context.BoxInventory={locateHat:ids=>calls.push(ids.join())};
+  e.api.openRally();await settle();e.button('赛车英雄会').click();await settle();
+  e.button('确认参赛并上榜').click();await settle();
+  e.advance(38000);e.button('查看比赛结果').click();await settle();e.advance(7*86400000);
+  e.button('查看英雄会').click();await settle();assert.equal(e.get('.garage-heroes-tabs').dataset.prize,'true');
+  e.button('上周榜').click();const take=e.button('领取金牌赛车帽');assert.equal(take.disabled,false);
+  take.click();take.click();await settle();
+  assert.equal(writes(e).length,3);assert.equal(writes(e).at(-1).options.body.hat,'10261');
+  assert.equal(e.saved.inventory.caps.length,1);assert.equal(e.saved.outfit.hat,'f6');
+  assert.match(e.get('.garage-heroes-rules').textContent,/金牌赛车帽已放入背包/);
+  assert.equal(e.context.document.activeElement,e.button('查看金牌赛车帽'));
+  e.button('领取赛车帽').click();await settle();
+  assert.equal(e.saved.inventory.caps.length,2);
+  assert.equal(e.context.document.activeElement,e.button('查看赛车帽'));
+  e.button('查看金牌赛车帽').click();await settle();
+  assert.deepEqual(calls,['inventory','10261']);assert.equal(e.api.mode,'');assert.equal(writes(e).length,4);
+});

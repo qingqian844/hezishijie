@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {heroWeek} from '../server/garage-heroes.mjs';
+import {equipmentUntil} from '../server/equipment-expiry.mjs';
+import {fleaItemDescriptor} from '../server/flea-catalog.mjs';
+import {dropExpiredRentals} from '../server/quay.mjs';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
 
 const week=7*86400000;
@@ -91,4 +94,80 @@ test('记榜、普通结算与进度在同一事务；落盘失败后仍可取�
   assert.equal(a.book().current.personal,null);assert.equal(a.read().race.status,'active');assert.equal(a.profile().coins,wallet);
   x.db.exec('DROP TRIGGER fail_best');assert.equal(a.finish(race).race.hero.status,'best');
   assert.equal(a.book().current.personal.rank,1);assert.ok(a.profile().coins>wallet);
+});
+
+const take=(a,hat='10260')=>({action:'claimHeroHat',heroServer:a.profile().server,heroWeek:a.book().previous.week,hat});
+function lastWeek(x,a,server=1){
+  a.enter(server);a.finish(a.start());x.tick(a.book().endsAt-x.now());
+}
+test('本人主动领取英雄会两顶帽，跨账号、跨服、重放和过期，服装与余额不代改',async t=>{
+  const x=drivers(t),a=x.add('车库前十'),b=x.add('车库访客'),req=await activityApi(t,x);
+  const post=(p,body)=>req(p,'garage/action',body);
+  const before=a.book().current.week;
+  a.finish(a.start());
+  assert.deepEqual(a.book().prizes.map(r=>r.status),['locked','locked']);
+  assert.throws(()=>a.act({...take(a),heroWeek:before}),{code:'GARAGE_HERO_CHANGED'});
+  x.tick(a.book().endsAt-x.now());
+  assert.deepEqual(a.book().prizes.map(r=>r.status),['ready','ready']);
+  const body=take(a,'10261');
+  assert.equal((await post(b,body)).code,'GARAGE_HERO_RANK');
+  for(const patch of [{rank:1},{hat:'10181'},{hat:10261},{heroWeek:''},{expires:0},{account:a.account}]){
+    assert.equal((await post(a,{...body,...patch})).status,400);
+  }
+  a.enter(2);assert.equal((await post(a,body)).code,'GARAGE_HERO_CHANGED');a.enter(1);
+  const live=x.actors.get(a.account);live.owner=b.account;
+  assert.equal((await post(a,body)).code,'GARAGE_RALLY_ROOM');live.owner=a.account;
+  // Switching servers writes the position; count only the two simultaneous claims.
+  const initial=a.profile();
+  const results=await Promise.all([post(a,body),post(a,body)]);
+  assert.ok(results.every(r=>r.status===200));assert.equal(results.filter(r=>r.replayed).length,1);
+  const expiry=equipmentUntil(x.now(),3),after=a.profile();
+  assert.deepEqual(after.inventory.caps.at(-1),['10261','金牌赛车帽',0,expiry,'garage-hero-v1']);
+  assert.equal(after.revision,initial.revision+1);assert.deepEqual(after.outfit,initial.outfit);
+  assert.equal(after.coins,initial.coins);assert.equal(after.bankCoins,initial.bankCoins);
+  assert.equal(fleaItemDescriptor('caps',after.inventory.caps.at(-1)),null);
+  const normal=a.act(take(a));assert.equal(normal.hat.id,'10260');assert.equal(normal.hat.expires,expiry);
+  assert.deepEqual(normal.heroes.prizes.map(p=>p.status),['claimed','claimed']);
+  a.enter(2);assert.throws(()=>a.act(take(a,'10261')),{code:'GARAGE_HERO_CLAIMED'});a.enter(1);
+  const wear=()=>x.store.updateProfile(a.account,{outfit:{hat:'10261'}});wear();
+  x.tick(expiry-x.now()-1);assert.equal(a.profile().outfit.hat,'10261');
+  x.tick(1);assert.equal(a.profile().outfit.hat,'default');
+  assert.deepEqual(a.profile().inventory.caps,initial.inventory.caps);
+  assert.throws(wear,{code:'ITEM_NOT_OWNED'});assert.throws(()=>a.act(body),{code:'GARAGE_HERO_CHANGED'});
+});
+test('金牌只给上周前十；第十一名仍有普通赛车帽，刷新不累计时长或挤掉原帽',t=>{
+  const x=drivers(t),a=x.add('第十一名'),put=x.db.prepare('INSERT INTO garage_hero_best VALUES(?,?,?,?,?,?)');
+  const racers=Array.from({length:10},(_,n)=>x.add('前排'+String.fromCharCode(65+n)));
+  for(const [n,p] of racers.entries())put.run(1,heroWeek(x.now()),p.account,21000+n,0,x.now()+n);
+  lastWeek(x,a);
+  assert.equal(a.book().previous.personal.rank,11);
+  assert.equal(racers[9].book().previous.personal.rank,10);
+  assert.equal(racers[9].act(take(racers[9],'10261')).hat.id,'10261');
+  assert.deepEqual(a.book().prizes.map(p=>p.status),['ready','locked']);
+  assert.throws(()=>a.act(take(a,'10261')),{code:'GARAGE_HERO_RANK'});
+  const once=a.act(take(a));x.store.updateProfile(a.account,{outfit:{hat:'10260'}});
+  lastWeek(x,a);assert.equal(a.book().prizes[0].status,'renew');
+  const renewal=a.act(take(a));assert.equal(renewal.hat.expires,equipmentUntil(x.now(),3));
+  assert.ok(renewal.hat.expires>once.hat.expires);
+  assert.equal(a.profile().inventory.caps.filter(r=>r[0]==='10260').length,1);
+  assert.equal(a.profile().outfit.hat,'10260');
+  x.tick(3600000);const read=a.act(take(a));assert.ok(read.replayed);assert.equal(read.hat.expires,renewal.hat.expires);
+});
+test('发奖写入失败或已有永久帽不会损失资格，不覆盖旧物品',t=>{
+  const x=drivers(t),a=x.add('日期边界');lastWeek(x,a);
+  const put=x.db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.caps',json(?)) WHERE account=?");
+  const old=['10261','旧金帽',0,1];
+  put.run(JSON.stringify([old]),a.account);
+  assert.equal(a.book().prizes[1].status,'owned');assert.throws(()=>a.act(take(a,'10261')),{code:'GARAGE_HERO_OWNED'});
+  x.db.exec("CREATE TRIGGER fail_prize BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'disk full');END");
+  assert.throws(()=>a.act(take(a)),/disk full/);assert.equal(a.book().prizes[0].status,'ready');
+  x.db.exec('DROP TRIGGER fail_prize');a.act(take(a));
+  assert.deepEqual(a.profile().inventory.caps[0],old);
+  const p={inventory:{caps:[old,['10260','赛车帽',0,3,'garage-hero-v1'],['777','旧帽',0,3,'garage-hero-v1']]},outfit:{hat:'10260'}};
+  assert.equal(dropExpiredRentals(p,3),true);assert.equal(p.outfit.hat,'default');assert.equal(p.inventory.caps.length,2);
+});
+test('赛车帽按北京时间三个月计算，月末和闰日只向目标月份截断',()=>{
+  for(const [from,to] of [['2027-11-30','2028-02-29'],['2026-11-30','2027-02-28'],['2026-01-31','2026-04-30'],['2026-08-31','2026-11-30'],['2026-03-30','2026-06-30']]){
+    const time=d=>Date.parse(d+'T00:15:34.123+08:00');assert.equal(equipmentUntil(time(from),3),time(to));
+  }
 });

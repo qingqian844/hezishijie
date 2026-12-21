@@ -61,7 +61,7 @@
  }
  async function action(body){
   syncOwner();if(busy||readOnly())return null;busy=true;writeOwner=targetOwner();readVersion++;errorText='';render();const token=++writeVersion,account=profile.account,view=revision,ownerToken=ownerVersion,owner=writeOwner;
-  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account||!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
+  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account||!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
   catch(err){if(token===writeVersion&&account===profile.account&&ownerToken===ownerVersion&&owner===targetOwner())error(err);return null;}
   finally{if(token===writeVersion){busy=false;render();if(!layer)syncLot();if(queuedRead){queuedRead=false;if(layer)reload();}}}
  }
@@ -1136,12 +1136,42 @@
    mount('heroes','赛车英雄会');
   });
  }
+ function prizeButton(item,week){
+  const {id,name,inBag,status}=item;
+  const ready=status==='ready'||status==='renew';
+  const info=status==='renew'?'刷新'+name:ready?'领取'+name:
+    inBag?'查看'+name:status==='claimed'?'已领'+name:status==='reserved'?'托管中':id==='10260'?'完赛可领':'前十可领';
+  const control=button('garage-hero-prize','',async()=>{
+   if(!atOwnGarage()||viewBusy()||!heroPrevious||heroBook.previous.week!==week)return;
+   if(ready){
+    const view=revision;
+    const result=await action({action:'claimHeroHat',heroWeek:week,heroServer:heroBook.server,hat:id});
+    if(result&&layer&&view===revision&&atOwnGarage()){
+     const msg=panel.querySelector('.garage-heroes-rules');
+     if(msg)msg.textContent=name+(result.replayed?'已领取':'已放入背包')+' · 北京时间 '+heroDate(result.hat.expires)+' 到期 · 不自动佩戴';
+     const updated=[...panel.querySelectorAll('.garage-hero-prize')].find(btn=>btn.dataset.hat===id);
+     updated?.focus();
+    }
+   }else if(inBag&&root.BoxGame?.handbookAction){
+    const owner=profile.account,server=profile.server;
+    close();root.BoxGame.handbookAction('inventory');
+    Promise.resolve().then(()=>{
+     if(profile.account===owner&&profile.server===server&&atOwnGarage())root.BoxInventory?.locateHat?.([id]);
+    });
+   }
+  },!ready&&!inBag);
+  control.setAttribute('aria-label',info);control.dataset.offer=String(ready);control.dataset.hat=id;
+  control.title=name+' · '+(id==='10261'?'本服前十名':'本服完赛')+(item.expires?' · '+heroDate(item.expires)+' 到期':'');
+  control.append(image('UI/garage/heroes/'+id+'-0.svg','',name),make('span','',info));
+  return control;
+ }
  function heroes(){
   header('赛车英雄会');yardBackdrop();
   const board=garageBoard('赛车英雄会'),box=make('section','garage-heroes-inset');
   panel.append(make('div','garage-lesson-dim'),board,status());board.append(box);
   const stage=heroPrevious?heroBook.previous:heroBook.current;
   const tabs=make('div','garage-heroes-tabs');
+  if(!heroPrevious&&heroBook.prizes?.some(item=>item.status==='ready'||item.status==='renew'))tabs.dataset.prize='true';
   const toggle=(text,previous)=>{
    const tab=button('',text,()=>{heroPrevious=previous;render();panel.querySelector('.garage-hero-tab')?.focus();});
    if(previous===heroPrevious)tab.className='garage-hero-tab';
@@ -1178,7 +1208,12 @@
      if(result?.race?.hero)mount('race','赛车英雄会');
      else reload();
     },!!reason));
-  }else entry.append(make('span','','上周已结榜 · 返回本周榜报名'));
+  }else{
+   rules.setAttribute('role','status');
+   rules.textContent='上周已结榜 · 完赛得赛车帽，前十另得金牌帽。本周手动领，有效期 3 个月，刷新不叠加。';
+   if(heroBook.prizes?.length)for(const item of heroBook.prizes)entry.append(prizeButton(item,stage.week));
+   else entry.append(make('span','','上周已结榜 · 返回本周榜报名'));
+  }
   box.append(tabs,list,stats,rules,entry);
  }
  function rally(){

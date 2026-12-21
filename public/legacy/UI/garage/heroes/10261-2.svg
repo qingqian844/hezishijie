@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+ <title>金牌赛车帽 · 右侧</title>
+ <defs>
+  <linearGradient id="shell" x2=".22" y2="1"><stop stop-color="#ffffae"/><stop offset=".52" stop-color="#ffb21b"/><stop offset="1" stop-color="#b86210"/></linearGradient>
+  <linearGradient id="brim" x2="0" y2="1"><stop stop-color="#fffec7"/><stop offset=".6" stop-color="#ffa10a"/><stop offset="1" stop-color="#5b3331"/></linearGradient>
+  <pattern id="flag" patternUnits="userSpaceOnUse" width="20" height="20" patternTransform="translate(0 4) skewY(-3)">
+   <rect width="20" height="20" fill="#fffce6"/><path fill="#293447" d="M0 0h10v10H0zM10 10h10v10H10z"/>
+  </pattern>
+ </defs>
+ <g stroke="#522617" stroke-width="3.6">
+  <path d="M12 67Q61 52 112 67L109 82Q66 94 15 82Z" fill="#5b3331"/>
+  <path d="M9 65C7 22 32 6 63 6Q112 7 115 64L112 76Q67 90 12 77Z" fill="url(#shell)"/>
+  <path d="M66 8Q89 14 105 57L93 54Q89 27 56 7Z" fill="#ffeb6a" stroke-width="1.6"/>
+  <path d="M10 49Q57 61 113 49L114 66Q64 81 10 66Z" fill="url(#flag)" stroke-width="2"/>
+  <path d="M21 35Q29 16 50 13" fill="none" stroke="#fff" stroke-width="5.2" opacity=".72"/>
+  <path d="M82 58Q103 54 113 62L110 79 81 74Z" fill="#522617"/><path d="M80 58Q101 53 109 59L122 66Q112 76 82 73Z" fill="url(#brim)"/>
+  <path d="M92 61Q94 55 106 61" fill="none" stroke="#fffbe8" stroke-width="3"/>
+  <g transform="translate(31 66)"><circle r="14" fill="#5b3331"/><circle r="8" stroke-width="2" fill="#ffeb6a"/><path fill="none" d="m-3 4 6-8"/></g>
+
+  <g transform="translate(58 42) rotate(10)">
+   <circle r="15" fill="#5b3331" stroke="#ffeb6a" stroke-width="3"/>
+   <path d="M0-12 4-4 13-4 6 3 8 11 0 7-8 11-6 3-13-4-4-4Z" fill="#ffca17" stroke-width="1.6"/>
+  </g>
+ </g>
+</svg>

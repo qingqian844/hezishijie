@@ -1,3 +1,4 @@
+import {equipmentUntil} from './equipment-expiry.mjs';
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {phantomIds} from './transport-rules.mjs';
@@ -7,13 +8,7 @@ const fail=(code,message,status=409)=>{throw new ApiError(status,'PHANTOM_'+code
 // 第 46 期盒报与物品 10181：兑换起一个月。按中国日历同日同刻，
 // 下个月没有同日时取月末，不随服务器时区和夏令时变动。
 export function phantomUntil(start){
-  const offset=8*3600000,date=new Date(start+offset),day=date.getUTCDate();
-  date.setUTCDate(1);
-  date.setUTCMonth(date.getUTCMonth()+1);
-  const end=new Date(date);
-  end.setUTCMonth(end.getUTCMonth()+1,0);
-  date.setUTCDate(Math.min(day,end.getUTCDate()));
-  return date.getTime()-offset;
+  return equipmentUntil(start,1);
 }
 
 // No real-world scratch codes. A completed local journal is the only ticket.

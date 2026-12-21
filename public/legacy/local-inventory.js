@@ -251,8 +251,10 @@
       headAnchor:{space:'frame-pixels-before-mirror',source:[24,90],target:[x,y],sheetSource:[24,90],
         kind:'measured-image-contact',placementAlreadyApplied:true}};
   }
-  // 两套本地活动帽均以 124 × 96 的 (62,76) 压住盒盖，转向跟随原版盒盖接触点。
-  const eventHats={'10267':{prefix:'canvas/ghost-party/witch-',width:62},springArtist:{prefix:'canvas/paint/artist-',width:52}};
+  // 本地活动帽均以 124 × 96 的 (62,76) 压住盒盖，转向跟随原版盒盖接触点。
+  const eventHats={
+    '10260':{prefix:'UI/garage/heroes/10260-',width:56},'10261':{prefix:'UI/garage/heroes/10261-',width:56},
+    '10267':{prefix:'canvas/ghost-party/witch-',width:62},springArtist:{prefix:'canvas/paint/artist-',width:52}};
   function eventHat(id,direction){
     const {prefix,width}=eventHats[id],unit=width/124;
     const dir=Number.isFinite(Number(direction))?((Math.trunc(Number(direction))%8)+8)%8:0;
@@ -638,6 +640,9 @@
         item.phantom=true;item.description='召唤魅影后，可从地图直飞恐龙岛。';
         if(id==='10181'&&value[4]==='phantom-book-v1'&&Number.isSafeInteger(value[3]))item.rentedUntil=value[3];
       }
+      if(kind==='caps'&&/^1026[01]$/.test(id)&&value[4]==='garage-hero-v1'&&Number.isSafeInteger(value[3])){
+        item.rentedUntil=value[3];item.racer=true;
+      }
       if(kind==='caps'&&id==='10122'&&value[4]==='memory-loan-v1'&&Number.isSafeInteger(value[3])){
         item.rentedUntil=value[3];item.memory=true;
       }
@@ -873,7 +878,7 @@
     }
     const prop=row.kind==='items'&&window.BoxMagic?.get(row.id);
     description.textContent = row.rentedUntil
-      ? (row.phantom?'召唤后可从地图直飞恐龙岛 · ':row.memory?'捕捉记忆 · 荣誉墙可再次借戴 · ':row.whisper?'密语行动 · 训练营可换队 · ':row.knight?'赛车场 · 点击其他骑士出招 · ':'码头租借 · ')+new Date(row.rentedUntil).toLocaleString('zh-CN',row.phantom?{hour12:false,timeZone:'Asia/Shanghai'}:{hour12:false})+(row.phantom?'（北京时间）':'')+' 到期归还'
+      ? (row.racer?'赛车英雄会 · ':row.phantom?'召唤后可从地图直飞恐龙岛 · ':row.memory?'捕捉记忆 · 荣誉墙可再次借戴 · ':row.whisper?'密语行动 · 训练营可换队 · ':row.knight?'赛车场 · 点击其他骑士出招 · ':'码头租借 · ')+new Date(row.rentedUntil).toLocaleString('zh-CN',row.phantom||row.racer?{hour12:false,timeZone:'Asia/Shanghai'}:{hour12:false})+(row.phantom||row.racer?'（北京时间）':'')+(row.racer?' 到期':' 到期归还')
       : row.description || prop?.description || window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || window.BoxVideoWear?.description?.(row.id) || '';
     if (description.textContent) content.append(description);
     const ring=row.kind==='items'&&row.id==='12044'&&typeof window.BoxGame?.openCrystalBall==='function';
