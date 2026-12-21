@@ -1,0 +1,34 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {setup,settle}=require('./helpers/garage-client-harness.cjs');
+const writes=e=>e.requests.filter(row=>row.options.method==='POST');
+test('英雄会预览不报名，主动报名只扣一份能量，完赛可直接到榜单',async()=>{
+  const e=await setup({claimed:true});
+  e.api.openRally();await settle();
+  const ordinary=e.button('确认参赛');
+  e.button('赛车英雄会').click();await settle();
+  assert.equal(e.api.mode,'heroes');assert.equal(e.requests.at(-1).url,'/api/garage/heroes');
+  assert.equal(e.get('.garage-heroes-list').children.length,10);
+  assert.equal(writes(e).length,0);ordinary.click();assert.equal(writes(e).length,0);
+  e.button('上周榜').click();assert.equal(e.button('确认参赛并上榜'),undefined);
+  e.button('本周榜').click();const go=e.button('确认参赛并上榜');
+  go.click();go.click();await settle();
+  assert.equal(writes(e).length,1);assert.equal(writes(e)[0].options.body.heroServer,1);
+  assert.equal(e.api.mode,'race');assert.equal(e.api.state.energy,4800);
+  e.advance(37000);e.button('查看比赛结果').click();await settle();
+  assert.match(e.get('.garage-hero-finish').textContent,/刷新个人最佳/);
+  e.button('查看英雄会').click();await settle();
+  assert.match(e.get('.garage-heroes-mine').textContent,/第 1 名/);
+  assert.match(e.get('.garage-heroes-list').textContent,/车手/);
+  assert.equal(writes(e).length,2);
+  e.button('返回报名').click();await settle();assert.equal(e.api.mode,'rally');assert.equal(e.intervals.size,0);
+});
+test('查榜过程中关闭、切换车库时，旧结果不重开榜单或发起报名',async()=>{
+  const e=await setup({claimed:true});e.api.openRally();await settle();e.defer('all');
+  e.button('赛车英雄会').click();await settle();const old=e.requests.at(-1);
+  assert.equal(old.url,'/api/garage/heroes');
+  e.button('取消').click();old.resolve();await settle();
+  assert.equal(e.api.mode,'');assert.equal(writes(e).length,0);
+  e.defer(false);e.api.openRally();await settle();e.button('赛车英雄会').click();await settle();
+  const entry=e.button('确认参赛并上榜');e.api.setOwner('1000002');entry.click();await settle();
+  assert.equal(writes(e).length,0);assert.equal(e.api.mode,'');
+});

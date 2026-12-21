@@ -4,6 +4,7 @@
  'use strict';
  let settings={},profile={},state=null,catalog=null,layer=null,panel=null,mode='',selected='',busy=false,revision=0,readVersion=0,writeVersion=0,timer=0,clockOffset=0,focusBefore=null,errorText='',ready=false,queuedRead=false;
  let levelUp=null,taskReceipt=null;
+ let heroBook=null,heroPrevious=false;
  let viewOwner='',ownerVersion=0,writeOwner='';
  // Browsing is local UI state. It never selects a car on the server, grants a
  // recorded car, or treats the appearance previews as owned/upgraded items.
@@ -64,7 +65,7 @@
   catch(err){if(token===writeVersion&&account===profile.account&&ownerToken===ownerVersion&&owner===targetOwner())error(err);return null;}
   finally{if(token===writeVersion){busy=false;render();if(!layer)syncLot();if(queuedRead){queuedRead=false;if(layer)reload();}}}
  }
- function close(){counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
+ function close(){heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
  function mount(next,title){
   clearLot();production=null;
   if(next!=='exchange')counter=null;
@@ -1113,6 +1114,73 @@
    mount('rally','盒子拉力赛');reload();return true;
   });
  }
+ // The time trial is opt-in. Opening or refreshing the board never starts a
+ // race. A garage read may already be stale, so confirm the previous race id
+ // and the week/server in the same request that actually spends energy.
+ const heroTime=ms=>(ms/1000).toFixed(3)+' 秒';
+ const heroDate=ms=>new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',timeZone:'Asia/Shanghai'}).format(ms);
+ function openHeroes(previous=false){
+  if(!atOwnGarage()||viewBusy())return;
+  let offer;
+  waitForBook('正在读取英雄会',async current=>{
+   if(root.BoxOnline?.ensureSceneProfile)await root.BoxOnline.ensureSceneProfile({isCurrent:current});
+   if(!current()||!atOwnGarage())throw Error();
+   const result=await root.BoxAPI.request('/api/garage/heroes',{adoptProfile:false});
+   if(!current()||!atOwnGarage()||result?.server!==profile.server||
+      !Number.isSafeInteger(result?.current?.week)||!Array.isArray(result?.current?.rows)||
+      !Array.isArray(result?.previous?.rows))throw Error();
+   offer=result;
+  },()=>{
+   heroBook=offer;heroPrevious=previous;
+   clockOffset=offer.serverTime-Date.now();
+   mount('heroes','赛车英雄会');
+  });
+ }
+ function heroes(){
+  header('赛车英雄会');yardBackdrop();
+  const board=garageBoard('赛车英雄会'),box=make('section','garage-heroes-inset');
+  panel.append(make('div','garage-lesson-dim'),board,status());board.append(box);
+  const stage=heroPrevious?heroBook.previous:heroBook.current;
+  const tabs=make('div','garage-heroes-tabs');
+  const toggle=(text,previous)=>{
+   const tab=button('',text,()=>{heroPrevious=previous;render();panel.querySelector('.garage-hero-tab')?.focus();});
+   if(previous===heroPrevious)tab.className='garage-hero-tab';
+   tab.setAttribute('aria-pressed',String(previous===heroPrevious));return tab;
+  };
+  tabs.append(toggle('本周榜',false),toggle('上周榜',true),
+    make('span','',heroBook.server+' 服 · '+heroDate(stage.week)+' — '+heroDate(stage.week+7*86400000-1)),
+    button('','刷新榜单',()=>openHeroes(heroPrevious)));
+  const list=make('ol','garage-heroes-list');
+  for(let i=0;i<10;i++){
+   const row=stage.rows[i],entry=make('li','');
+   entry.dataset.place=String(i+1);
+   if(row?.mine)entry.dataset.mine='true';
+   entry.append(make('b','',i+1),make('span','',row?.hidden?'已隐藏':row?row.name:'等你上榜'),
+     make('strong','',row&&!row.hidden?heroTime(row.ms):'—'));
+   list.append(entry);
+  }
+  const mine=stage.personal;
+  const stats=make('div','garage-heroes-mine',mine?'我的最佳  '+heroTime(mine.ms)+'　·　第 '+mine.rank+' 名　·　加速 '+mine.boosts+' 次':
+    heroPrevious?'上周未参赛':'本周暂无成绩');
+  const row=detailCarId?detailCar():car(),active=state.race?.status==='active',cost=catalog.rules.raceEnergy;
+  const reason=active?'已有比赛进行中':state.training?'请先完成训练':!row?'请先选择赛车':state.energy<cost?'能量不足，请先补给':'';
+  const rules=make('p','garage-heroes-rules','本地计时赛 · 本服公开前十。取最快，平分先结算者优先。北京时间周一零点前请查看结果。');
+  const entry=make('div','garage-heroes-register');
+  entry.append(button('','返回报名',()=>openRally(detailCarId)));
+  if(!heroPrevious){
+   entry.append(make('span','',reason||row.name+' LV'+row.level+' · 消耗 '+cost+' 能量'),
+    button('garage-hero-start','确认参赛并上榜',async()=>{
+     if(!atOwnGarage()||reason||!row)return;
+     const view=revision;
+     const result=await action({action:'startRally',instanceId:row.instanceId,previousRaceId:state.race?.raceId??null,
+       heroServer:heroBook.server,heroWeek:stage.week});
+     if(view!==revision||!layer||!atOwnGarage())return;
+     if(result?.race?.hero)mount('race','赛车英雄会');
+     else reload();
+    },!!reason));
+  }else entry.append(make('span','','上周已结榜 · 返回本周榜报名'));
+  box.append(tabs,list,stats,rules,entry);
+ }
  function rally(){
   header('拉力赛报名');yardBackdrop();
   const board=garageBoard('盒子拉力赛'),box=make('div','garage-rally-info');
@@ -1144,7 +1212,8 @@
    if(result?.race?.mode==='rally')mount('race','盒子拉力赛');
    else reload();
   },!!reason&&!active);
-  buttons.append(button('garage-growth-race-start','返回车库',()=>mount('garage','我的赛车车库')),join);
+  buttons.append(button('garage-growth-race-start','返回车库',()=>mount('garage','我的赛车车库')),
+   button('garage-growth-race-start garage-hero-link','赛车英雄会',()=>openHeroes()),join);
   board.append(buttons);
  }
  function rallyTrack(r){
@@ -1195,11 +1264,16 @@
     result.append(make('strong','','第 '+r.place+' 名'),make('p','',reward.limited?'今天的赛车奖励次数已用完':'赛车经验 +'+reward.xp+' · 盒币 +'+reward.coins+' · 车库经验 +'+reward.garageXp),
       make('small','',r.advanced?'参加拉力赛任务已完成，请回任务书领奖。':'本次加速 '+r.boosts.length+' 次'));
    }else result.append(make('strong','','比赛已经结束'));
+   if(r.hero?.status){
+    result.append(make('small','garage-hero-finish',r.hero.status==='closed'?'分服或赛周变化，本场不记榜':
+      '英雄会 '+heroTime(r.hero.ms)+(r.hero.status==='best'?' · 刷新个人最佳！':' · 保留个人最佳')));
+    result.append(button('garage-growth-race-start garage-hero-link','查看英雄会',()=>{detailCarId=r.instanceId;openHeroes();}));
+   }
    result.append(button('garage-growth-race-start','返回车库',()=>mount('garage','我的赛车车库')));panel.append(result);
   }
   function drive(){
    const elapsed=Math.max(0,time()-r.startedAt),stageNo=Math.max(0,Math.floor((elapsed-rules.firstMs)/rules.intervalMs));
-   info.textContent='盒子拉力赛 · '+(r.status==='abandoned'?'比赛结束':elapsed>=player.durationMs?'已冲线':rules.stages[Math.min(2,stageNo)]);
+   info.textContent=(r.hero?'赛车英雄会':'盒子拉力赛')+' · '+(r.status==='abandoned'?'比赛结束':elapsed>=player.durationMs?'已冲线':rules.stages[Math.min(2,stageNo)]);
    clock.textContent=r.status==='abandoned'?'已过期':remaining(r)?'还剩 '+remaining(r)+' 秒':'完赛';
    stage.querySelectorAll('.garage-demo-racer').forEach(v=>{
     const i=Number(v.dataset.lane),t=Math.min(1,elapsed/r.racers[i].durationMs);
@@ -1228,7 +1302,7 @@
   panel.querySelectorAll('.garage-growth-race-car').forEach(el=>{el.style.left=(10+Math.min(1,Math.max(0,(time()-Number(el.dataset.started))/Number(el.dataset.duration)))*690)+'px';});
  }
  function startClock(){clearInterval(timer);timer=setInterval(tick,100);tick();}
- function render(){if(!panel||mode==='pending')return;clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,paint,tune,guide,intro,lesson:lessonView,modes,training,supply,equipment,tire,tasks,raceGuide,rally,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
+ function render(){if(!panel||mode==='pending')return;clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,paint,tune,guide,intro,lesson:lessonView,modes,training,supply,equipment,tire,tasks,raceGuide,rally,heroes,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
  function open(){syncOwner();mount('garage','我的赛车车库');reload();}
  function openCars(){
   syncOwner();if(viewBusy())return false;
@@ -1241,7 +1315,7 @@
  function openModes(){syncOwner();if(readOnly())return false;mount('modes','选择训练模式');reload();}
  function openRaceGuide(){syncOwner();if(readOnly())return false;mount('raceGuide','小车比赛');reload();}
  function openTasks(){syncOwner();if(readOnly())return false;mount('tasks','小车任务');reload();}
- function onProfile(value){if(!value?.account)return;if(profile.account&&value.account!==profile.account){writeVersion++;readVersion++;ownerVersion++;viewOwner=String(value.account);busy=false;queuedRead=false;state=null;catalog=null;selected='';errorText='';clockOffset=0;raceDemoDone=false;close();profile=value;return;}if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;if((counter||mode==='pending'||mode==='rally'||mode==='race'&&state?.race?.mode==='rally')&&value.server!==profile.server){writeVersion++;busy=false;close();}
+ function onProfile(value){if(!value?.account)return;if(profile.account&&value.account!==profile.account){writeVersion++;readVersion++;ownerVersion++;viewOwner=String(value.account);busy=false;queuedRead=false;state=null;catalog=null;selected='';errorText='';clockOffset=0;raceDemoDone=false;close();profile=value;return;}if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;if((counter||mode==='pending'||mode==='heroes'||mode==='rally'||mode==='race'&&state?.race?.mode==='rally')&&value.server!==profile.server){writeVersion++;busy=false;close();}
   const refresh=profile.coins!==value.coins||profile.name!==value.name;
   profile=value;
   // Presence packets can arrive several times per second. Preserve focus,

@@ -679,3 +679,30 @@
 #garageGrowthLayer .garage-growth-native-tip{z-index:2;text-align:center;font-size:14px;height:56px}
 #garageGrowthLayer .garage-growth-native-part .garage-part-label{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);border:2px solid #fff7c4;border-radius:16px;white-space:nowrap;padding:0 10px;background:linear-gradient(#167a9e,#114b75);box-shadow:0 2px 3px #17384780;color:#fff;line-height:23px;font-weight:700;font-size:14px;pointer-events:none}
 #garageGrowthLayer .garage-growth-native-part:enabled:is(:focus-visible,:hover) .garage-part-label{background:#075579;color:#ffef73}
+
+/* In the rally board, registration and publishing a time are separate choices. */
+#garageGrowthLayer .garage-growth-heroes .garage-lesson-board{width:804px;height:466px;left:104px;top:103px}
+#garageGrowthLayer .garage-growth-heroes .garage-growth-title{display:none}
+#garageGrowthLayer .garage-heroes-inset{position:absolute;inset:38px 47px 32px;display:flex;flex-direction:column;gap:7px;color:#fff;font:700 16px/1.4 "Microsoft YaHei",sans-serif;text-align:center}
+#garageGrowthLayer .garage-heroes-tabs,#garageGrowthLayer .garage-heroes-register{display:flex;align-items:center;justify-content:center;gap:12px}
+#garageGrowthLayer .garage-heroes-tabs span,#garageGrowthLayer .garage-heroes-register span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px}
+#garageGrowthLayer .garage-heroes-inset button,#garageGrowthLayer .garage-hero-link{padding:6px 16px;border-radius:14px;border:2px solid #103c5b;color:#fff;box-shadow:inset 0 2px #88e9ff,0 2px #1119;background:linear-gradient(#298fd5,#1760a1);text-shadow:0 1px 2px #172a45;font:bold 17px/1.5 "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-heroes-inset button:is(.garage-hero-tab,.garage-hero-start){background:linear-gradient(#fff5a3,#ffae21);border-color:#844907;box-shadow:inset 0 2px #fff9e2,0 2px #1119;color:#713613;text-shadow:0 1px #ffeb99}
+#garageGrowthLayer .garage-heroes-inset button:disabled{filter:grayscale(1)}
+#garageGrowthLayer .garage-heroes-inset button:not(:disabled):is(:focus-visible,:hover),#garageGrowthLayer .garage-hero-link:not(:disabled):is(:focus-visible,:hover){outline:3px solid #fff45f;outline-offset:1px;filter:brightness(1.1)}
+#garageGrowthLayer .garage-heroes-list{margin:0;padding:7px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr);grid-auto-flow:column;list-style:none;gap:4px 8px;background:#273646;border:2px solid #ffc667;border-radius:15px;flex:1;min-height:0}
+#garageGrowthLayer .garage-heroes-list li{display:grid;grid-template-columns:36px minmax(0,1fr) 102px;align-items:center;background:#fff3d4;color:#744023;border-radius:8px;padding:0 6px}
+#garageGrowthLayer .garage-heroes-list li[data-mine]{background:#bdffa9;color:#204521}
+#garageGrowthLayer .garage-heroes-list li b{width:27px;border-radius:7px;line-height:24px;background:#637992;color:white;box-shadow:0 2px #443321}
+#garageGrowthLayer .garage-heroes-list li[data-place="1"] b{background:#ffce28;color:#502e00}
+#garageGrowthLayer .garage-heroes-list li[data-place="2"] b{background:#cde2fe;color:#274068}
+#garageGrowthLayer .garage-heroes-list li[data-place="3"] b{background:#aa5023}
+#garageGrowthLayer .garage-heroes-list li span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:left}
+#garageGrowthLayer .garage-heroes-list li strong{color:#146284;text-align:right;font-variant-numeric:tabular-nums}
+#garageGrowthLayer .garage-heroes-mine{color:#ffec7f;font-size:19px;text-shadow:0 2px #402119}
+#garageGrowthLayer .garage-heroes-rules{font-size:15px;margin:0}
+#garageGrowthLayer .garage-growth-heroes .garage-growth-status:not(:empty){width:fit-content;margin:auto;background:#fff9cd;color:#881913;padding:5px 12px;border-radius:12px}
+#garageGrowthLayer [data-rally] .garage-hero-link{margin-right:12px}
+#garageGrowthLayer [data-rally] .garage-hero-finish{font-weight:bold;color:#166293}
+
+#garageGrowthLayer .garage-heroes-tabs span{color:#132a40;text-shadow:0 1px #d9e8f2}

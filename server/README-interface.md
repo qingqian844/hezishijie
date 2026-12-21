@@ -300,3 +300,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 本地 `node scripts/review-studio.mjs 数据库路径 list` 标出春日投稿，按已有 `preview 作品编号 站外新文件.svg`、`approve 作品编号` 或 `reject 作品编号` 审阅。预览放在网站目录之外，不上传到第三方。没有在线审稿或自动过审入口。
 
 - 仅本人已展示的参展作品有 `work.springHat`（`available` 或 `owned`）。投稿获准并非自动发奖；在画作详情确认后 `{action:"claimSpringHat",id}` 按本人、画室实时位置、作品归属、专题和当前审核状态重新校验。每个盒号一顶永久活动盒帽 `springArtist`，重复请求只回读，不自动换装。撤回未领奖作品后无法凭它领帽，已领的保留。这里是本地参展纪念规则，不是旧比赛抽取或排名。
+
+### 赛车英雄会（本地计时赛）
+
+- `GET /api/garage/heroes` 仅限已连入自己车库的角色，无查询参数。返回本服本周和上周的前十及本人最佳成绩（毫秒），按北京时间每周一 00:00 切换。没有其他盒号，双向屏蔽的名次保留空位。
+- `POST /api/garage/action` 的 `startRally` 自愿附带榜单的 `heroWeek`（current.week）和 `heroServer` 才报名；普通拉力赛不进榜。沿用原报名消耗；同一比赛的 `finishRace` 据服务器的实际时长和已命中的加速点记最佳成绩。跨服或赛周结束后才结算的比赛照常结算普通结果，不记入周榜。
