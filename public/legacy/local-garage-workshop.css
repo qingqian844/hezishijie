@@ -54,3 +54,14 @@
 #garageWorkshopLayer .garage-workshop-market .garage-workshop-retry {top:91.7%;right:8%}
 #garageWorkshopLayer .garage-workshop-market::after {content:'补给用盒币购买 · 解锁轮胎请点左上角的设备';position:absolute;left:7%;right:7%;top:92.5%;text-align:center;color:#bae5ff;font-size:14px;pointer-events:none}
 #garageWorkshopLayer .garage-workshop-market:has(.garage-workshop-status:not(:empty))::after {content:none}
+
+/* 合作研发沿用原车库框架右侧两枚蓝色页签。 */
+#garageWorkshopLayer .garage-partner-tab{position:absolute;left:85.5%;width:11.3%;height:7.1%;padding:0;border:0;border-radius:17px;background:transparent;color:#053555;font:bold 17px 'Microsoft YaHei',sans-serif;text-shadow:0 1px #d3faff}
+#garageWorkshopLayer .garage-partner-research{top:34.4%}
+#garageWorkshopLayer .garage-partner-energy{top:42.5%}
+#garageWorkshopLayer .garage-partner-tab[aria-pressed="true"]{background:linear-gradient(#fffa9a,#ffb321);box-shadow:inset 0 0 0 2px #a36a00;color:#65320a;text-shadow:0 1px #fff6bd}
+#garageWorkshopLayer .garage-partner-energy[data-pending]::after{content:attr(data-pending);position:absolute;top:-6px;right:-6px;background:#bd251b;color:white;border-radius:15px;font:bold 13px/19px Arial,sans-serif;min-width:19px;padding:0 2px;border:1px solid #fff1af;text-shadow:none}
+#garageWorkshopLayer .garage-partner-charge{position:absolute;left:13%;width:34%;top:24%;height:29%;display:flex;flex-direction:column;align-items:center;justify-content:center;font:bold 22px/28px 'Microsoft YaHei',sans-serif;color:#15507f}
+#garageWorkshopLayer .garage-partner-art{height:95px;max-width:140px;object-fit:contain}
+#garageWorkshopLayer .garage-partner-detail{left:52.4%;right:18.2%}
+#garageWorkshopLayer .garage-partner-note{left:12%;right:24%;top:57%;text-align:left;padding-left:20px}

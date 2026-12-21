@@ -391,3 +391,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/dream/catalog` 的 `flight` 描述 60020 梦想之翼，与奥运活动分数分开。本人查看自己院子时，`dream.viewer.flight` 返回北京时间当天起止毫秒 `day / nextDay` 和最近一张 `last`。不要将上次结算时的余额当成当前余额。
 - `POST /api/dream/action` 使用 `{action:"fly",id:"craftsman",cost:300,chance:90,day,confirmed:true,requestId}`。需持有足够梦想值，且本会话正在本人院子。账号和当日、账号和请求号分别唯一。仅在本机复原规则中，每天一次，成功才扣 300，未成功也记当天的结果。返回 `receiptId / replayed / flight` 与当前院子资料；`flight` 含原请求号、结算日、是否成功、扣除额、余额前后与三项材料的原始变动，未成功材料为空。旧单重查不再次随机、不重放发奖，切换日期用新确认。材料与图样打造同在 `home.workshop.quantities`，与梦想值和两份记录在同一个事务中更新。
+
+### 好友研发 · 伙伴的合作能量
+
+- 好友研发收车时，服务端从开工收据的实际能量费给仍为好友的屋主保留一份合作能量。普通研发、重复收车和解除好友不生成新份额。不改屋主的车辆、背包或分数。
+- 回到自己车库，`GET /api/garage/workshop` 可见自己的 `workshop.partnerEnergy`。有记录时返回待领数 `pending`、首份报价 `next` 和最近领取结果 `last`，均不含访客的盒号、车号和研发编号。报价用独立的 `shareId`，分母固定为 3，`amount` 为 `(fee + carry) / 3` 的整数部分，`remainder` 为余数。
+- `POST /api/garage/workshop/action` 提交 `{action:"claimPartnerEnergy",server,shareId,requestId,expectedVersion}`。校验本人车库的实时会话、站台、版本、首份报价及上限。领取后返回 `partnerReceipt` 和更新后的车库与研发记录。同单重试只返回原单，领取下一份需使用新的报价。额度不足时整笔待领。

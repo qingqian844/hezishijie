@@ -604,7 +604,7 @@
     if(!reason)feet.append(button('garage-joint-start','确认消耗并研发',()=>submitFriend(quote,choice.value)));
     if(reason)terms.append(make('strong','',reason));
    }
-   card.append(terms,make('p','garage-joint-help',job?'回自己的车库收取新车，好友的车辆与材料保持不变。':
+   card.append(terms,make('p','garage-joint-help',job?job.friend?'回库收车时仍是好友，对方可领研发能量的 1/3。':'回自己车库收车，好友的车辆与材料保持不变。':
     '只扣自己的材料，'+quote.durationMs/1000+' 秒后回自己车库收车。双方原车保留。'),
     make('p','garage-joint-rule',job&&!job.friend?'自家研发不计分，请先回车库收车。':'本地规则 · 周四零点前收车且仍为好友，快乐之心 +'+quote.points));
   }else{
