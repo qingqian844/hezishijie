@@ -34,9 +34,11 @@ async function environment(t,xp=160){
   return {...x,act,plant,store,read,open};
 }
 
-test('the actual game and preload both register supplies before the farm; local rack and overlay art is self-contained',()=>{
+test('backpack art loads at entry; the room and offline catalogue still register supplies before the farm; art is self-contained',()=>{
   const read=path=>readFileSync(new URL('../public/legacy/'+path,import.meta.url),'utf8');
-  for(const file of ['game.html','local-loading.js']){
+  const html=read('game.html');
+  assert.match(html,/src="local-farm-art\.js/);assert.doesNotMatch(html,/src="local-farm(?:-supplies)?\.js/);
+  for(const file of ['local-scene-loading.js','local-loading.js']){
     const src=read(file),first=src.indexOf('local-farm-supplies.js');
     assert.ok(first>=0&&first<src.indexOf('local-farm.js'),file);
   }

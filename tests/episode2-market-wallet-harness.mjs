@@ -12,7 +12,7 @@ export const plain=value=>value==null?value:JSON.parse(JSON.stringify(value));
 export const RULES=Object.freeze({initialBalance:0,coinsPerCrystal:1000,towerSkipCost:2,singlePlayerOnly:true});
 
 export async function createMarketWalletFixture({candidateRoot=BASE_CANDIDATE_ROOT,profile:initialProfile,serviceMode='actual',farmSnapshot=null,savedSession=[]}={}){
- const sources=Object.fromEntries(['local-farm-supplies.js','local-farm.js','local-box-crystals.js','local-game.js'].map(name=>[name,path.join(candidateRoot,'public/legacy',name)]));
+ const sources=Object.fromEntries(['local-farm-art.js','local-farm-supplies.js','local-farm.js','local-box-crystals.js','local-game.js'].map(name=>[name,path.join(candidateRoot,'public/legacy',name)]));
  const {lifeCatalog}=await import(pathToFileURL(path.join(candidateRoot,'server/life-catalog.mjs')).href);
  const catalog=plain(lifeCatalog()),requests=[],adoptions=[],hostEvents=[],errors=[],registrations=new WeakMap(),intervals=new Map(),timeouts=new Map(),storage=new Map(savedSession);
  let profile={account:'7121526',server:1,scene:'farm',visitOwner:null,visitTeamId:null,name:'市场测试甲',coins:12000,revision:1,...plain(initialProfile||{})},uuid=0,timer=0,now=1780000000000;
@@ -88,6 +88,7 @@ export async function createMarketWalletFixture({candidateRoot=BASE_CANDIDATE_RO
  // outer sandbox property leaves the context's window binding installed.
  if(serviceMode==='missing'){assert.equal(vm.runInContext('delete window.BoxCrystals',vmContext),true);assert.equal(vm.runInContext('typeof window.BoxCrystals',vmContext),'undefined');}
  else if(serviceMode==='legacy')context.BoxCrystals={capture(){return {};},open(){hostEvents.push({kind:'legacy-open'});},close(){hostEvents.push({kind:'legacy-close'});}};
+ vm.runInContext(fs.readFileSync(sources['local-farm-art.js'],'utf8'),vmContext,{filename:sources['local-farm-art.js']});
  vm.runInContext(fs.readFileSync(sources['local-farm-supplies.js'],'utf8'),vmContext,{filename:sources['local-farm-supplies.js']});
  vm.runInContext(fs.readFileSync(sources['local-farm.js'],'utf8'),vmContext,{filename:sources['local-farm.js']});
  // Execute the actual game callbacks. This preserves document closeAll before

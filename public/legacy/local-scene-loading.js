@@ -63,9 +63,14 @@
       jobs.push(loadActivity('local-station-interactions.js?v=video-157','BoxStationInteractions','物件互动','init'));
     }
     if(scene==='farm'&&root.document.getElementById('farmActivitiesAnchor')){
-      jobs.push(loadActivity('local-farm-guide.js?v=video-36','BoxFarmGuide','农场攻略','init').then(()=>initFarm(root.BoxFarmGuide)),
-        loadActivity('local-farm-delivery.js?v=video-131','BoxFarmDelivery','农场送货','init').then(()=>initFarm(root.BoxFarmDelivery)),
-        loadActivity('local-farm-flip.js?v=video-53','BoxFarmFlip','幸运格子','init').then(()=>initFarm(root.BoxFarmFlip)));
+      // The catalogue art is already available to the inventory. Do not
+      // install farm input/listeners or shop logic before the first visit.
+      const core=root.BoxFarm?Promise.resolve():loadActivity('local-farm-supplies.js?v=video-37','createFarmSupplies','农场工具',null)
+        .then(()=>loadActivity('local-farm.js?v=video-262','BoxFarm','农场','init'));
+      const add=(src,key,title)=>Promise.all([loadActivity(src,key,title,'init'),core]).then(()=>initFarm(root[key]));
+      jobs.push(add('local-farm-guide.js?v=video-36','BoxFarmGuide','农场攻略'),
+        add('local-farm-delivery.js?v=video-131','BoxFarmDelivery','农场送货'),
+        add('local-farm-flip.js?v=video-53','BoxFarmFlip','幸运格子'));
     }
     if(root.document.getElementById('homeNotesAnchor')&&groups.some(g=>g.id==='visitors'&&g.rooms.includes(scene)))
       jobs.push(loadActivity('local-home-notes.js?v=video-219','BoxHomeNotes','小家留言板','create'));
@@ -82,14 +87,15 @@
     return jobs;
   }
   function loadActivity(src,key,name,method='mount'){
-    if(typeof root[key]?.[method]==='function')return Promise.resolve();
+    const available=()=>method===null?typeof root[key]==='function':typeof root[key]?.[method]==='function';
+    if(available())return Promise.resolve();
     if(scripts.has(src))return scripts.get(src);
     const script=root.document.createElement('script');
     const ready=new Promise((resolve,reject)=>{
       const timer=root.setTimeout(()=>finish(false),20000);
       function finish(ok){
         root.clearTimeout(timer);script.onload=script.onerror=null;
-        if(ok&&typeof root[key]?.[method]==='function')return resolve();
+        if(ok&&available())return resolve();
         scripts.delete(src);script.remove();reject(new Error(name+'载入失败，请重试'));
       }
       script.onload=()=>finish(true);script.onerror=()=>finish(false);

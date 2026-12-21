@@ -879,3 +879,34 @@ test('牧场和小家按需预备各自脚本，重复到达、加载失败和�
   await Promise.all([retry,home,early]);await prepare('homeEarly');await prepare('ranch');
   assert.equal(tags.length,3);assert.deepEqual(listening,[]);assert.equal(h.context.BoxOath.initialized,false);
 });
+
+test('首次进农场才按顺序装入工具和田地；背包种子提前可见，好友农场恢复不先读自己的田',async()=>{
+  const h=harness(),w=h.context,doc=w.document,tags=[],owners=[];
+  const source=name=>fs.readFileSync(path.join(legacy,name),'utf8');
+  const ctx={};vm.runInNewContext(source('local-loading.js'),ctx);
+  const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+  assert.ok(gameEntry.some(p=>p.includes('/local-farm-art.js')));
+  assert.ok(!gameEntry.some(p=>/local-farm(?:-supplies)?\.js/.test(p)));
+  const run=tag=>{assert.ok(game.some(p=>p.endsWith('/'+tag.src)));
+    vm.runInContext(source(tag.src.split('?')[0]),w);tag.onload();};
+  const marker=doc.createElement('meta');marker.id='farmActivitiesAnchor';h.body.append(marker);
+  doc.head={appendChild(n){tags.push(n);}};
+  w.BoxAPI={getProfile:()=>({account:'101',server:1}),request:()=>assert.fail('no farm read until room commit')};
+  w.BoxSocial={ownerForScene:room=>room==='farm'?'202':'101'};w.BoxScenes={current:'coffee2'};
+  const panel={init(){},setOwner:owner=>owners.push(owner)};
+  w.BoxFarmGuide=panel;w.BoxFarmDelivery=panel;w.BoxFarmFlip=panel;
+  const load=w.BoxSceneLoading.prepareStyles;vm.runInContext(source('local-farm-art.js'),w);
+  assert.match(w.BoxFarmArt.backpackPicture({id:'22000001'},true).style.backgroundImage,/seed-ordinary-cotton/);
+  assert.match(w.BoxFarmArt.backpackPicture({id:'22000017'},false).style.backgroundImage,/produce-bookflower/);
+  await load('coffee2');assert.equal(tags.length,0);assert.equal(w.BoxFarm,undefined);
+  const p=load('farm'),q=load('farm');assert.equal(tags.length,1);assert.match(tags[0].src,/farm-supplies/);
+  tags[0].onerror();await Promise.all([assert.rejects(p,/农场工具/),assert.rejects(q,/农场工具/)]);
+  assert.equal(w.BoxFarm,undefined);assert.deepEqual(owners,[]);
+  const retry=load('farm');run(tags[1]);await tick();assert.equal(tags.length,3);
+  assert.match(tags[2].src,/local-farm\.js/);tags[2].onerror();await assert.rejects(retry,/农场/);
+  const last=load('farm');await tick();assert.equal(tags.length,4);assert.equal(tags[3].src,tags[2].src);
+  run(tags[3]);await last;assert.equal(w.BoxFarm.active,false);
+  assert.equal(w.BoxFarm.ownerAccount,'202');assert.deepEqual(owners,['202','202','202']);
+  w.BoxFarm.setOwner('');await load('farm');assert.equal(tags.length,4);
+  assert.deepEqual(owners.slice(-3),['','','']);
+});

@@ -746,7 +746,7 @@
   registerMaterials('UI/item/chef-materials.svg',2,['71000031','71000032','71000033']);
   function makePicture(row, className) {
     if(row.kind==='stock'&&(row.art||row.id==='butterflies')){
-      const picture=row.art?window.BoxFarm?.backpackPicture?.(row.art,row.page==='seeds'):document.createElement('span');
+      const picture=row.art?window.BoxFarmArt?.backpackPicture?.(row.art,row.page==='seeds'):document.createElement('span');
       if(picture){
         const el=document.createElement('span');el.className=className+' inventory-field-art';
         el.setAttribute('role','img');el.setAttribute('aria-label',row.name);
