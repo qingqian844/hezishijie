@@ -43,9 +43,9 @@
 /* 1001: keep the old treehouse untouched. The sign and tin do not
    overlap each other or block either of the outdoor performance venues. */
 #mapContainer[data-scene-id="home"] .dream-garden{left:151px;top:238px;width:177px;height:177px;z-index:4}
-#mapContainer[data-scene-id="home"] .dream-garden-sign{left:19px;top:91px;width:93px;height:33px;transform:none;background:#fffbdb;border:3px solid #9d5421;box-shadow:inset 0 0 0 1px #e4ca8c,0 2px #753919;line-height:24px;font-size:15px;padding:0;color:#64462c}
-#mapContainer[data-scene-id="home"] .dream-garden-sign::before{content:"?";position:absolute;left:-15px;top:1px;box-sizing:border-box;width:22px;height:25px;line-height:21px;background:linear-gradient(#da4615,#ad2407);color:#fee552;border:2px solid #723012;border-radius:46% 15% 15% 53%;font-size:19px}
-#mapContainer[data-scene-id="home"] .dream-garden-sign::after{left:41px;top:28px;height:36px;width:7px;background:linear-gradient(to right,#db9d56,#fff5bb);border-width:1px}
+#mapContainer[data-scene-id="home"] .dream-garden-sign{left:32px;top:91px;width:80px;height:33px;transform:none;background:#fffbdb;border:3px solid #9d5421;box-shadow:inset 0 0 0 1px #e4ca8c,0 2px #753919;line-height:24px;font-size:15px;padding:0;color:#64462c}
+#mapContainer[data-scene-id="home"] .dream-growth-open{left:11px;top:92px}
+#mapContainer[data-scene-id="home"] .dream-garden-sign::after{left:35px;top:28px;height:36px;width:7px;background:linear-gradient(to right,#db9d56,#fff5bb);border-width:1px}
 #mapContainer[data-scene-id="home"] .dream-watering-can{left:16px;top:122px;width:74px;height:55px;transform:none;background:url(life/yard/can.svg) center/contain no-repeat}
 #mapContainer[data-scene-id="home"] .dream-watering-can i{display:none}
 #mapContainer[data-scene-id="home"] .dream-vine{left:96px;bottom:3px}
@@ -153,3 +153,26 @@
 .dream-pack-detail:focus-visible,.dream-pack-foot .dream-open-pack:focus-visible{outline:3px solid #6e36aa;outline-offset:1px}
 .dream-pack-detail:hover,.dream-pack-foot .dream-open-pack:hover{filter:brightness(1.15)}
 .dream-wing-confirm .dream-confirm-text{line-height:20px}
+
+/* Recorded 1001.xml bubbleIntro: keep the red ? next to, not over, the sign. */
+.dream-growth-open{position:absolute;z-index:5;left:-14px;top:93px;width:31px;height:31px;padding:0 0 2px;border:2px solid #7b2916;border-radius:52%;background:radial-gradient(circle at 38% 15%,#ff9571,#ed2c17 50%,#a61507);color:#ffe675;font:900 24px/24px Arial,sans-serif;text-shadow:1px 2px #76200a;box-shadow:inset 0 1px 1px #ffda82,0 2px #62220a99;cursor:pointer}
+.dream-growth-open:hover{transform:scale(1.08)}
+.dream-growth{left:207px;top:57px;width:610px;height:506px}
+.dream-growth .dream-title{left:140px;top:62px;width:330px;height:45px;font-size:32px;line-height:43px}
+.dream-growth .dream-subtitle{left:151px;top:110px;width:308px;font-size:15px;line-height:22px;color:#275728}
+.dream-growth .dream-close{top:66px;right:54px;width:36px;height:36px}
+.dream-growth-line,.dream-growth-tips,.dream-growth-live,.dream-growth-tools{position:absolute;left:76px;right:76px;margin:0;text-align:center}
+.dream-growth-line{top:164px;color:#523319;font:bold 17px/42px "Microsoft YaHei",sans-serif}
+.dream-growth-tips{top:226px;color:#443519;font:15px/20px "Microsoft YaHei",sans-serif}
+.dream-growth-trail{display:flex;gap:5px;margin:0 0 4px;padding:0;list-style:none}
+.dream-growth-trail li{flex:1;border-radius:10px;padding:2px 0;background:#f8eb97;color:#78511f;box-shadow:inset 0 0 0 1px #ddbd65;font-size:14px}
+.dream-growth-trail b{display:block;white-space:nowrap}
+.dream-growth-trail .grown{background:#d8ee85;color:#235733;box-shadow:inset 0 0 0 1px #a0bf45}
+.dream-growth-trail [aria-current=step]{background:#267b4a;color:#fffad5;box-shadow:inset 0 0 0 2px #185434}
+.dream-growth-tips p{margin:0;line-height:25px;text-align:center;font-size:16px}
+.dream-growth-live{top:372px;left:84px;right:84px;font:bold 15px/27px "Microsoft YaHei",sans-serif;color:#753610;border-radius:16px;background:#fff3b8;font-variant-numeric:tabular-nums}
+.dream-growth-tools{top:407px;display:flex;gap:12px;justify-content:center}
+.dream-growth-tools .dream-button{height:37px;padding:0 14px;white-space:nowrap;font-size:16px}
+.dream-growth-tools .dream-button:disabled{background:#dfc595;border-color:#9e722e;color:#65452a;text-shadow:none;cursor:default}
+.dream-growth .dream-status{bottom:33px;left:74px;right:74px;border-radius:9px;background:#fff2bf;font:bold 14px/22px "Microsoft YaHei",sans-serif}
+@media(prefers-reduced-motion:reduce){.dream-bubble{animation:none}}

@@ -41,7 +41,12 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
   const dayAt=time=>Math.floor(time/86400000);
   const popCount=(owner,time)=>Number(one("SELECT count(*) AS count FROM dream_receipts WHERE owner=? AND kind='pop' AND day=?",owner,dayAt(time)).count);
   function prepareBubble(owner,data,time){
-    if(!data.text||data.height>=R.maxHeight)return false;
+    if(!data.text||data.height>=R.maxHeight){
+      // Water can finish a vine with a live bubble. Do not leave a dead
+      // button in the yard; this also repairs earlier full-height gardens.
+      if(!data.bubble&&data.nextBubbleAt==null)return false;
+      data.bubble=null;data.nextBubbleAt=null;return true;
+    }
     let changed=false;
     if(data.bubble&&time>=data.bubble.expiresAt){data.bubble=null;changed=true;}
     if(!data.bubble&&time>=data.nextBubbleAt&&popCount(owner,time)<R.maxPopsPerOwnerPerUtcDay){data.bubble={id:randomUUID(),createdAt:time,expiresAt:time+R.bubbleLifetimeMs};data.nextBubbleAt=time+R.bubbleIntervalMs;changed=true;}
@@ -49,11 +54,14 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
   }
   function view(account,host,data,viewer,time){
     const planted=!!data.text,isOwner=host.account===account,watered=!!one("SELECT 1 FROM dream_receipts WHERE actor=? AND owner=? AND kind='water' AND day=?",account,host.account,dayAt(time));
+    const growing=planted&&data.height<R.maxHeight,resetAt=(dayAt(time)+1)*86400000;
+    const remaining=growing?Math.max(0,R.maxPopsPerOwnerPerUtcDay-popCount(host.account,time)):0;
+    const bubble=growing&&remaining>0&&data.bubble&&data.bubble.expiresAt>time?{...data.bubble}:null;
     return {owner:identity(host),planted,text:data.text,plantedAt:data.plantedAt,height:data.height,heightMetres:data.height/R.stepsPerMetre,stage:dreamStage(data.height),totalWater:data.totalWater,totalPopped:data.totalPopped,
-      bubble:data.bubble?{...data.bubble}:null,nextBubbleAt:data.height<R.maxHeight?data.nextBubbleAt:null,popsRemaining:Math.max(0,R.maxPopsPerOwnerPerUtcDay-popCount(host.account,time)),
+      bubble,nextBubbleAt:growing&&!bubble?Math.max(data.nextBubbleAt||time,remaining?0:resetAt):null,popsRemaining:remaining,resetAt,
       viewer:{account,dreamValue:viewer.dreamValue,
         exchanged:db.prepare('SELECT item_id FROM dream_exchanges WHERE actor=? ORDER BY rowid').all(account).map(row=>row.item_id),
-        canPlant:isOwner&&!planted,canWater:planted&&!isOwner&&!watered&&data.height<R.maxHeight,wateredToday:watered,canPop:planted&&!!data.bubble&&data.height<R.maxHeight},
+        canPlant:isOwner&&!planted,canWater:growing&&!isOwner&&!watered,wateredToday:watered,canPop:!!bubble},
       rulesVersion:R.provenance};
   }
   function response(profile,host,data,time,extra={}){return {profile,dream:view(profile.account,host,data,host.account===profile.account?data:read(profile.account),time),serverTime:time,...extra};}

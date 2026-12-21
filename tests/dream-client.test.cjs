@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const source=readFileSync(join(__dirname,'../public/legacy/local-dream.js'),'utf8');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-function setup(wings=[],packs=[]){
+function setup(wings=[],packs=[],rules={maxTextLength:50}){
   let profile={account:'1234561',name:'梦想盒子',coins:3000,revision:0},host=profile.account,next=0,deferReads=false;
   const listeners={},timers=new Map(),requests=[],deferred=[],world=new Map();
   const blank=account=>({owner:{account,name:account===profile.account?profile.name:'好友'},planted:false,text:null,height:0,stage:{id:'seed'},bubble:null,viewer:{account:profile.account,canPlant:account===profile.account,canWater:false,canPop:false,dreamValue:0}});
@@ -26,7 +26,7 @@ function setup(wings=[],packs=[]){
   }
   const body=new Element('body');body.isConnected=true;const map=new Element('div');map.id='mapContainer';body.append(map);
   const document={body,hidden:false,activeElement:body,createElement:tag=>new Element(tag),querySelector:s=>body.querySelector(s)};
-  const catalog={wings,packs,source:{title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，写下梦想',confirmation:'梦想写好啦，就不能修改了，确定要提交吗？'},rules:{maxTextLength:50}};
+  const catalog={wings,packs,source:{title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，写下梦想',confirmation:'梦想写好啦，就不能修改了，确定要提交吗？'},rules};
   const context={document,console,crypto:require('node:crypto'),setInterval(fn){const id=++next;timers.set(id,{kind:'interval',fn});return id;},clearInterval(id){timers.delete(id);},setTimeout(fn,delay){const id=++next;timers.set(id,{kind:'timeout',fn,delay});return id;},clearTimeout(id){timers.delete(id);},addEventListener(name,fn){(listeners[name]??=[]).push(fn);},removeEventListener(name,fn){listeners[name]=(listeners[name]||[]).filter(x=>x!==fn);},BoxScenes:{current:'home'},BoxSocial:{ownerForScene:()=>host}};
   function adopt(p){if(p.revision>=profile.revision)profile=p;return profile;}
   context.BoxAPI={getProfile:()=>profile,adopt,request(url,options={}){
@@ -311,4 +311,74 @@ test('梦想之翼四个礼包分别查看内容，已兑换的按真实去向�
     x.get('.dream-open-pack').click();
     assert.deepEqual(visits,[dest]);assert.equal(x.deferred.length,0);x.api.destroy();
   }
+});
+
+async function dreamGrowth(){
+  const {rules,wings,packs}=(await import('../server/dream-catalog.mjs')).dreamCatalog();
+  return setup(wings,packs,rules);
+}
+test('门牌问号不冒充任务检查，成长说明显示真实阶段、扎泡泡结果、日限和本人的兑换值',async()=>{
+  const x=await dreamGrowth(),a=x.profile.account;
+  const state={...plantedState(x),height:14,stage:{id:'vine'},bubble:{id:'fresh',expiresAt:540000},popsRemaining:1};
+  state.viewer.canPop=true;state.viewer.dreamValue=6;x.world.set(a,state);
+  await x.init();x.get('.dream-growth-open').click();await settle();
+  assert.equal(x.get('.dream-panel').getAttribute('aria-label'),'梦想之藤成长说明');
+  assert.match(x.get('.dream-growth-line').textContent,/1.4米.*再长0.1米/);
+  assert.equal(x.get('.dream-growth-trail').querySelectorAll('li').length,5);
+  assert.match(x.get('.dream-growth-live').textContent,/剩 1 个.*泡泡还剩/);
+  assert.equal(x.deferred.length,0);assert.equal(x.timers.size,2);
+  const old=x.get('.dream-growth-pop');old.click();old.click();
+  assert.equal(x.deferred.length,1);assert.equal(x.deferred[0].options.body.bubbleId,'fresh');
+  const done={...state,height:15,stage:{id:'leafy'},viewer:{...state.viewer,canPop:false,dreamValue:10},popsRemaining:0,bubble:null};
+  x.ack(x.deferred[0],done,{dreamValueEarned:4});await settle();
+  assert.match(x.get('.dream-growth-line').textContent,/1.5米.*繁茂/);
+  assert.match(x.get('.dream-growth-live').textContent,/8 点恢复/);
+  assert.equal(x.get('.dream-growth-pop').disabled,true);
+  old.click();assert.equal(x.deferred.length,1);
+  x.get('.dream-growth-wing').click();assert.match(x.get('.dream-prompt').textContent,/梦想值：10/);
+  assert.equal(x.get('.dream-panel').getAttribute('aria-label'),'梦想之翼');
+  x.api.destroy();assert.equal(x.timers.size,0);
+});
+test('成长说明从空盆转到编辑不提交；朋友浇满后按钮消失，不打开过期入口',async()=>{
+  const x=await dreamGrowth(),host='1234562';await x.init();
+  assert.equal(x.api.handleHotspot('bubbleIntro_kijono.swf'),true);await settle();
+  x.get('.dream-growth-plant').click();assert.ok(x.get('textarea'));
+  assert.equal(x.deferred.length,0);assert.equal(x.get('.dream-panel').getAttribute('aria-label'),'梦想之藤');
+  const other={...x.world.get(host),planted:true,text:'朋友',height:999,stage:{id:'bloom'},popsRemaining:3,nextBubbleAt:60000};
+  other.viewer.canWater=true;x.world.set(host,other);
+  x.setHost(host);x.api.setOwner(host);await settle();x.get('.dream-growth-open').click();await settle();
+  assert.match(x.get('.dream-growth-live').textContent,/后可冒泡/);
+  const water=x.get('.dream-growth-water');water.click();
+  const req=x.deferred[0];assert.deepEqual({...req.options.body},{action:'water',owner:host});
+  const full={...other,height:1000,popsRemaining:0,viewer:{...other.viewer,canWater:false,wateredToday:true}};
+  x.ack(req,full);await settle();
+  assert.equal(x.get('.dream-growth-water'),null);assert.equal(x.get('.dream-growth-pop'),null);
+  assert.match(x.get('.dream-growth-line').textContent,/已到顶/);assert.equal(x.timers.size,2);
+  x.api.sceneChanged('coffee');assert.equal(x.api.handleHotspot('bubbleIntro'),false);
+  water.click();assert.equal(x.deferred.length,1);assert.equal(x.api.visible,false);
+});
+test('成长说明刷新时保留焦点，无新变化不重造按钮，离开后倒计时停止',async()=>{
+  const x=await dreamGrowth(),a=x.profile.account;
+  const state={...plantedState(x),height:1,stage:{id:'sprout'},popsRemaining:5,nextBubbleAt:61000};
+  x.world.set(a,state);await x.init();x.get('.dream-growth-open').click();await settle();
+  const wing=x.get('.dream-growth-wing');wing.focus();await x.api.refresh();
+  assert.equal(x.get('.dream-growth-wing'),wing);
+  state.bubble={id:'new',expiresAt:600000};state.viewer.canPop=true;await x.api.refresh();
+  assert.equal(x.document.activeElement,x.get('.dream-growth-wing'));assert.equal(x.get('.dream-growth-pop').disabled,false);
+  assert.equal(x.timers.size,2);x.api.close();assert.equal(x.timers.size,1);
+});
+
+test('成长说明倒计时到点立即只读刷新一次，不自动扎泡或重复请求',async()=>{
+  const x=await dreamGrowth(),a=x.profile.account;
+  const state={...plantedState(x),height:1,stage:{id:'sprout'},popsRemaining:5,nextBubbleAt:61000};
+  x.world.set(a,state);
+  let now=1000;x.context.Date={now:()=>now};
+  await x.init();x.get('.dream-growth-open').click();await settle();
+  assert.match(x.get('.dream-growth-live').textContent,/1分00秒/);
+  const reads=x.requests.length,clock=[...x.timers.values()].at(-1);
+  now+=60000;state.bubble={id:'new',expiresAt:661000};state.viewer.canPop=true;
+  clock.fn();clock.fn();await settle();
+  assert.equal(x.requests.length,reads+1);assert.equal(x.deferred.length,0);
+  assert.equal(x.get('.dream-growth-pop').disabled,false);assert.match(x.get('.dream-growth-live').textContent,/泡泡还剩/);
+  x.api.destroy();clock.fn();assert.equal(x.requests.length,reads+1);
 });

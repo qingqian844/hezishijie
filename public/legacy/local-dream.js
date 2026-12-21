@@ -34,7 +34,7 @@
     stage().append(plantBurst);plantBurstTimer=setTimeout(clearPlantBurst,2000);
   }
   function close(){
-    presentationVersion++;resetDirectory();view='vine';packsOpen=false;clearPlantBurst();closeConfirmation();
+    stopGrowth();presentationVersion++;resetDirectory();view='vine';packsOpen=false;clearPlantBurst();closeConfirmation();
     layer?.remove();layer=null;panel=null;notice='';
     if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;
   }
@@ -51,11 +51,12 @@
     if(seq!==readVersion||epoch!==generation||host!==targetOwner()||who!==account())return null;
     if(!data.dream||String(data.dream.owner?.account)!==host||data.dream.viewer?.account&&String(data.dream.viewer.account)!==who)
       throw Error('梦想资料没有完整载入，请重试');
-    const changed=dream?.text!==data.dream.text||dream?.viewer.canWater!==data.dream.viewer.canWater||
+    const growthKey=d=>[d?.height,d?.bubble?.id,d?.nextBubbleAt,d?.popsRemaining,d?.viewer.dreamValue,d?.viewer.canPop].join('/');
+    const changed=(view==='growth'&&growthKey(dream)!==growthKey(data.dream))||dream?.text!==data.dream.text||dream?.viewer.canWater!==data.dream.viewer.canWater||
       (view==='wing'&&(dream?.viewer.dreamValue!==data.dream.viewer.dreamValue||String(dream?.viewer.exchanged)!==String(data.dream.viewer.exchanged)));
-    dream=data.dream;if(data.profile)root.BoxAPI.adopt?.(data.profile);
+    remember(data);if(data.profile)root.BoxAPI.adopt?.(data.profile);
     paintGarden();
-    if(!silent&&changed&&panel&&!confirmLayer&&!busy&&((dream.planted&&view==='vine')||view==='wing'))renderPanel();
+    if(!silent&&changed&&panel&&!confirmLayer&&!busy&&((dream.planted&&view==='vine')||view==='wing'||view==='growth'))renderPanel();
     return dream;
   }
   async function action(body,{dismiss=false}={}){
@@ -83,7 +84,7 @@
       if(!valid())return true;
       readVersion++;
       if(!data.dream||String(data.dream.owner?.account)!==host)throw Error('梦想资料没有完整载入，请重试');
-      dream=data.dream;
+      remember(data);
       if(presentation!==presentationVersion)return true;
       notice='';
       const celebrate=body.action==='plant'&&dream?.planted&&isMine();
@@ -97,7 +98,7 @@
       return true;
     }catch(error){
       if(valid()&&presentation===presentationVersion){
-        if(error?.code==='DREAM_BUBBLE_GONE'||error?.code==='DREAM_WING_OWNED'||error?.code==='DREAM_POINTS_REQUIRED')refresh().catch(()=>{});
+        if(['DREAM_BUBBLE_GONE','DREAM_ALREADY_WATERED','DREAM_DAILY_LIMIT','DREAM_FULLY_GROWN'].includes(error?.code)||error?.code==='DREAM_WING_OWNED'||error?.code==='DREAM_POINTS_REQUIRED')refresh().catch(()=>{});
         setStatus(errorMessage(error),true);
         if(!panel||confirmLayer)toast(errorMessage(error),true);
       }
@@ -364,7 +365,84 @@
     bar.append(sign,visit);
     panel.append(prompt,info,hint,bar);
   }
+  // The yard's red question mark opens bubbleIntro, not the mission's
+  // separate "inspect" interaction. Use the same projections as the sign.
+  let clockDelta=0,growthClock=0;
+  function remember(data){
+    if(Number.isFinite(data.serverTime))clockDelta=data.serverTime-Date.now();
+    dream=data.dream;
+  }
+  function stopGrowth(){clearInterval(growthClock);growthClock=0;}
+  function showGrowth(){
+    panel.classList.toggle('dream-growth',true);
+    const rules=catalog.rules,mine=isMine(),viewer=dream.viewer;
+    const steps=rules.stepsPerMetre,stages=rules.stages;
+    if(!Number.isFinite(steps)||!steps||!Array.isArray(stages)||!stages.length){
+      panel.append(make('p','dream-loading','成长资料未载入，请重新进入院子。'));return;
+    }
+    const metresAt=h=>h/steps+'米',stage=stages.find(row=>row.id===dream.stage?.id);
+    const full=dream.height>=rules.maxHeight,next=stages.find(row=>row.height>dream.height);
+    const title=mine?'我的藤':'朋友的藤';
+    const sub=panel.querySelector('.dream-subtitle');
+    sub.textContent='本地成长规则 · 我的梦想值 '+viewer.dreamValue;
+    const progress=make('p','dream-growth-line',dream.planted?
+      title+'  '+metres(dream)+'米 · '+(stage?.name||'成长中')+
+        (full?'  已到顶':next?'  再长'+metresAt(next.height-dream.height)+'就到下一阶段':'  最高'+metresAt(rules.maxHeight)):
+      mine?'写下梦想，确认后就不能修改了。':'朋友还没种下梦想。');
+    const trail=make('ol','dream-growth-trail');trail.setAttribute('aria-label','梦想之藤的成长阶段');
+    for(const row of stages){
+      const cell=make('li','');
+      cell.classList.toggle('grown',dream.planted&&dream.height>=row.height);
+      if(dream.planted&&stage===row)cell.setAttribute('aria-current','step');
+      cell.append(make('b','',row.name),make('span','',metresAt(row.height)));
+      trail.append(cell);
+    }
+    const body=make('div','dream-growth-tips');
+    body.append(trail,make('p','','每位好友每天可浇一次水，藤长高 '+metresAt(rules.waterHeight)+'。'),
+      make('p','','种下或扎破后 '+rules.bubbleIntervalMs/60000+' 分钟冒泡，泡泡保留 '+rules.bubbleLifetimeMs/60000+' 分钟。'),
+      make('p','','每棵每天共 '+rules.maxPopsPerOwnerPerUtcDay+' 个。扎泡得梦想值，藤长高 '+metresAt(rules.bubbleGrowth)+'。'));
+    const live=make('p','dream-growth-live');
+    const tools=make('div','dream-growth-tools');
+    const valid=()=>!busy&&view==='growth'&&panel?.querySelector('.dream-growth-tools')===tools&&String(dream.owner.account)===targetOwner();
+    function option(id,label,fn,disabled=false){
+      const b=button('dream-button dream-growth-'+id,label,()=>{if(valid())fn();});
+      b.disabled=disabled;b.dataset.dreamFocus='guide-'+id;tools.append(b);return b;
+    }
+    if(!dream.planted&&mine){
+      option('plant','种下梦想',()=>{view='vine';renderPanel();panel.querySelector('textarea')?.focus({preventScroll:true});});
+    }else if(dream.planted&&!full){
+      option('pop','扎梦想泡泡',pop,!viewer.canPop);
+    }
+    if(mine)option('more','去朋友家浇水',()=>moreFriends('water'));
+    else if(dream.planted&&!full)option('water',viewer.wateredToday?'今天已浇水':'灌溉梦想',()=>action({action:'water',owner:dream.owner.account}),!viewer.canWater);
+    option('wing',mine?'梦想兑换':'查看梦想之翼',()=>{view='wing';packsOpen=false;notice='';renderPanel();panel.focus({preventScroll:true});});
+    panel.append(progress,body,live,tools);
+    let requested=false;
+    function update(){
+      if(!valid())return;
+      const left=dream.popsRemaining;
+      let text;
+      if(!dream.planted)text=mine?'首次免费种植，种下后从 0 米开始。':'等朋友种好后再来帮忙吧。';
+      else if(full)text='已经长到最高，不能再浇水或扎泡泡。';
+      else if(left===0)text='今天的泡泡已扎完，北京时间早上 8 点恢复次数。';
+      else{
+        const delay=Math.ceil(((dream.bubble?.expiresAt||dream.nextBubbleAt)-Date.now()-clockDelta)/1000);
+        if(delay<=0&&!requested&&!document.hidden){
+          requested=true;
+          const popButton=tools.querySelector('.dream-growth-pop');if(popButton)popButton.disabled=true;
+          refresh().catch(()=>{}); // the ordinary yard poll handles another try
+        }
+        const clock=delay>0?Math.floor(delay/60)+'分'+String(delay%60).padStart(2,'0')+'秒':'';
+        const info=clock?(dream.bubble?'泡泡还剩 '+clock:clock+' 后可冒泡'):'正在等下一次刷新';
+        text='今日剩 '+left+' 个 · '+info;
+      }
+      if(live.textContent!==text)live.textContent=text;
+    }
+    update();
+    if(dream.planted&&!full&&dream.popsRemaining>0)growthClock=setInterval(update,1000);
+  }
   function renderPanel(){
+    stopGrowth();
     if(!panel)return;
     const before=document.activeElement?.dataset?.dreamFocus;
     panel.className='dream-panel';
@@ -373,14 +451,17 @@
     if(view==='more'||view==='water'){
       visitBoard();panel.append(status);return;
     }
-    const wing=view==='wing';
-    const heading=make('h2','dream-title',wing?'梦想之翼':catalog?.source.title||'梦想之藤');
+    const wing=view==='wing',growth=view==='growth';
+    const title=growth?'梦想之藤成长说明':wing?'梦想之翼':'梦想之藤';
+    panel.setAttribute('aria-label',title);
+    const heading=make('h2','dream-title',title);
     const subtitle=make('p','dream-subtitle',catalog?.source.subtitle||'每个人都有一个梦想');
     const x=button('dream-close','×',close);
     x.dataset.dreamFocus='close';
-    x.setAttribute('aria-label',wing?'关闭梦想之翼':'关闭梦想之藤');panel.append(heading,subtitle,x);
+    x.setAttribute('aria-label','关闭'+title);panel.append(heading,subtitle,x);
     if(!dream){panel.append(make('p','dream-loading','正在打开梦想之藤……'),status);return;}
-    if(wing)wingBoard();
+    if(growth)showGrowth();
+    else if(wing)wingBoard();
     else if(!dream.planted&&isMine()){
       panel.append(make('p','dream-prompt',catalog?.source?.prompt||'小盒子，快点写下你的梦想，种下梦想的种子吧'));
       const label=make('label','dream-input-label','写下你的梦想'),input=make('textarea','dream-input');label.htmlFor='dreamText';input.id='dreamText';input.value=draft;input.setAttribute('aria-describedby','dreamRemaining');input.spellcheck=false;
@@ -397,7 +478,7 @@
       panel.append(prompt,make('div','dream-saved-text',dream.text||'这位小盒子还没有写下梦想。'));
       if(dream.planted){
         const care=make('div','dream-care-actions');
-        const water=button('dream-button',dream.viewer.wateredToday?'今天已灌溉':'灌溉梦想',()=>{
+        const water=button('dream-button',dream.height>=catalog?.rules.maxHeight?'已经长到顶':dream.viewer.wateredToday?'今天已灌溉':'灌溉梦想',()=>{
           if(!busy&&dream.viewer.canWater)action({action:'water',owner:dream.owner.account});
         });
         water.disabled=busy||!dream.viewer.canWater;
@@ -422,7 +503,7 @@
       if(e.key==='Tab'){const scope=confirmLayer||panel,items=[...scope.querySelectorAll('button,textarea')].filter(el=>!el.disabled);if(!items.length){e.preventDefault();return;}const index=items.indexOf(document.activeElement);if(e.shiftKey&&index<=0){e.preventDefault();items.at(-1).focus();}else if(!e.shiftKey&&index===items.length-1){e.preventDefault();items[0].focus();}}
     });
     panel=make('section','dream-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
-    panel.setAttribute('aria-label',view==='wing'?'梦想之翼':'梦想之藤');panel.tabIndex=-1;
+    panel.setAttribute('aria-label',view==='growth'?'梦想之藤成长说明':view==='wing'?'梦想之翼':'梦想之藤');panel.tabIndex=-1;
     layer.append(panel);stage()?.append(layer);
     if(view==='more'||view==='water'){renderPanel();panel.focus({preventScroll:true});return true;}
     panel.append(make('p','dream-loading','正在打开……'));panel.focus({preventScroll:true});
@@ -465,6 +546,9 @@
     const sign=button('dream-garden-sign',dream?.planted?metres(dream)+'米':'梦想之藤',read);
     sign.setAttribute('aria-label','打开梦想之藤');
     sign.append(make('span','dream-hotspot-tip','梦想之藤'));garden.append(sign);
+    const guide=button('dream-growth-open','?',()=>{if(current(guide))open(undefined,'growth');});
+    guide.setAttribute('aria-label','梦想之藤成长说明');
+    guide.append(make('span','dream-hotspot-tip','梦想之藤成长说明'));garden.append(guide);
     const seed=button('dream-seed','',read);seed.setAttribute('aria-label',dream?.planted?'查看梦想':'种下梦想');
     seed.append(make('span','dream-hotspot-tip',dream?.planted?'查看梦想':'种下梦想'));garden.append(seed);
     const water=button('dream-watering-can','',()=>{
@@ -476,7 +560,7 @@
     water.setAttribute('aria-label','灌溉梦想之藤');
     water.append(make('i','can-body'),make('i','can-handle'),make('i','can-spout'),make('span','dream-hotspot-tip','灌溉梦想之藤'));
     water.disabled=busy;garden.append(water);
-    if(dream?.bubble){
+    if(dream?.bubble&&dream.viewer.canPop){
       const bubble=button('dream-bubble','',()=>{if(current(bubble))pop();});
       bubble.setAttribute('aria-label','扎梦想泡泡');bubble.append(make('span','dream-hotspot-tip','扎梦想泡泡'));
       bubble.disabled=busy||!dream.viewer.canPop;garden.append(bubble);
@@ -492,7 +576,13 @@
     owner=root.BoxSocial?.ownerForScene?.(scene)||'';paintGarden();
     if(HOME.has(scene))refresh().catch(error=>{if(HOME.has(scene))toast(errorMessage(error),true);});
   }
-  function handleHotspot(id){if(['dreamSeed','dreamVine','dreamGarden'].includes(id)){open();return true;}if(id==='dreamWater'){if(dream?.viewer.canWater)action({action:'water',owner:dream.owner.account});else open();return true;}return false;}
+  function handleHotspot(id){
+    if(id==='bubbleIntro'||id==='bubbleIntro_kijono.swf'){
+      if(!HOME.has(scene))return false;
+      open(undefined,'growth');return true;
+    }
+    if(['dreamSeed','dreamVine','dreamGarden'].includes(id)){open();return true;}if(id==='dreamWater'){if(dream?.viewer.canWater)action({action:'water',owner:dream.owner.account});else open();return true;}return false;
+  }
   function onScene(e){sceneChanged(e.detail?.id||root.BoxScenes?.current||'');}
   function socialChanged(event){
     if(event.type==='box:social'&&event.detail?.type!=='social-changed')return;
