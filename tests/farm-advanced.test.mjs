@@ -263,3 +263,58 @@ test('五种花粉对应五种可种植的旧作物，保留原八份报价；�
     x.advance(700000);assert.equal((await x.request(u,{action:'harvest',plot:extra.indexOf(row)%4})).status,200);
   }
 });
+
+test('好友农场到场才有友谊礼包，刷新及重入不重领，不从房主扣水晶',async t=>{
+  const x=await fixture(t),a=x.user('来访'),b=x.user('房主'),c=x.user('同学');
+  const day=Math.floor(x.now()/86400000),gift={action:'friendGift',owner:b.account,day};
+  atFarm(x,a);atFarm(x,b);x.friends(a,b);x.friends(a,c);
+  const view=async()=> (await x.request(a,undefined,'/api/farm?owner='+b.account)).body;
+  x.patchFarm(a,{magicCrystals:4});x.patchFarm(b,{magicCrystals:10});
+  assert.equal((await view()).farm.friendGift,undefined);
+  assert.equal((await x.request(a,gift)).body.code,'FARM_VISIT_REQUIRED');
+  assert.equal((await x.request(a,{...gift,owner:a.account})).body.code,'FARM_VISIT_REQUIRED');
+  atFarm(x,a,b);const state=await view();
+  assert.equal(state.readOnly,true);assert.equal(state.farm.friendGift.available,true);
+  assert.equal(state.farm.friendGift.remaining,5);assert.equal(state.farm.friendGift.day,day);
+  assert.equal((await view()).viewerResources.magicCrystals,4);
+  const ownerRow=()=>x.db.prepare('SELECT * FROM farms WHERE account=?').get(b.account),before=ownerRow();
+  assert.equal((await x.request(a,{...gift,owner:c.account})).body.code,'FARM_VISIT_REQUIRED');
+  assert.equal((await x.request(a,{...gift,crystals:10})).status,400);
+  const both=await Promise.all([x.request(a,gift),x.request(a,gift)]);
+  assert.deepEqual(both.map(r=>r.status).sort(),[200,409]);
+  const paid=both.find(r=>r.status===200).body;
+  assert.equal(paid.targetFarm.friendGift.claimed,true);assert.equal(paid.targetFarm.friendGift.available,false);
+  assert.equal(paid.targetFarm.friendGift.remaining,4);assert.equal(paid.farm.magicCrystals,5);
+  assert.equal(paid.viewerResources.magicCrystals,5);assert.equal(paid.targetFarm.magicCrystals,10);
+  assert.deepEqual(ownerRow(),before);assert.equal(paid.farm.friendGift,undefined);
+  assert.equal(x.db.prepare("SELECT count(*) n FROM farm_receipts WHERE actor=? AND owner=? AND action='friendGift' AND crystal_delta=1").get(a.account,b.account).n,1);
+  atFarm(x,a);atFarm(x,a,b);const other=x.reopen();
+  assert.throws(()=>other.farmAction(a.account,gift),{code:'FARM_GIFT_CLAIMED'});
+  x.advance(state.farm.friendGift.resetAt-x.now());
+  assert.equal((await view()).farm.friendGift.available,true);
+  assert.equal((await x.request(a,gift)).body.code,'FARM_GIFT_DAY');
+  assert.equal((await x.request(a,{...gift,day:day+1})).body.viewerResources.magicCrystals,6);
+  x.store.removeFriend(a.account,b.account);
+  assert.equal((await x.request(a,{...gift,day:day+1})).body.code,'VISIT_FORBIDDEN');
+});
+test('友谊礼包一天只算五个不同好友；满仓或写入失败不吞次数',async t=>{
+  const x=await fixture(t),a=x.user('走街串巷'),day=Math.floor(x.now()/86400000);
+  const guests=Array.from({length:6},(_,i)=>x.user('好友'+'甲乙丙丁戊己'[i]));for(const who of guests)x.friends(a,who);
+  const visit=who=>({action:'friendGift',owner:who.account,day});
+  const who=guests[0];atFarm(x,a,who);
+  x.patchFarm(a,{magicCrystals:LIFE_RULES.maxCrystals});
+  const full=x.snapshot();assert.throws(()=>x.store.farmAction(a.account,visit(who)),{code:'CRYSTAL_CAPACITY'});
+  assert.equal(x.snapshot(),full);
+  x.patchFarm(a,{magicCrystals:0});
+  x.db.exec("CREATE TRIGGER stop_gift BEFORE UPDATE ON farms BEGIN SELECT RAISE(ABORT,'halt gift'); END");
+  const rollback=x.snapshot();assert.throws(()=>x.store.farmAction(a.account,visit(who)),/halt gift/);
+  assert.equal(rollback,x.snapshot());x.db.exec('DROP TRIGGER stop_gift');
+  for(const [i,host] of guests.entries()){
+    atFarm(x,a,host);
+    if(i===5){
+      assert.equal(x.store.getFarm(a.account,host.account).farm.friendGift.available,false);
+      assert.throws(()=>x.store.farmAction(a.account,visit(host)),{code:'FARM_GIFT_LIMIT'});
+    }else assert.equal(x.store.farmAction(a.account,visit(host)).targetFarm.friendGift.remaining,4-i);
+  }
+  assert.equal(x.store.getFarm(a.account).farm.magicCrystals,5);
+});

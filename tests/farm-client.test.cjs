@@ -465,3 +465,25 @@ test('培育瓶显示自己的果冻布丁和月半弯罐子，到零等服务�
   e.tick(2000);await settle();assert.equal(buttons[0].disabled,true);
   assert.match(buttons[0].textContent,/正在确认/);assert.match(buttons[1].textContent,/剩余/);
 });
+
+test('访客只能拆当前好友的礼包；回执不换田，过期按钮与旧回包无效',async()=>{
+  const e=setup(),farm={...makeFarm(),magicCrystals:8};
+  await e.load(farm);assert.equal(e.get('.farm-visit-gift'),null);
+  const host='REAL-FRIEND',friendGift={day:0,owner:host,crystals:1,limit:5,remaining:5,available:true,resetAt:86400000};
+  const visited={...farm,owner:{account:host,name:'小农夫'},friendGift};
+  const present='领取友谊礼包，魔法水晶 +1';
+  e.api.setOwner(host);await settle();
+  e.ack(e.requests[2],visited,{readOnly:true,viewerResources:{magicCrystals:3}});await settle();
+  const first=label(e,present);first.click();first.click();
+  assert.equal(e.requests.length,4);assert.deepEqual({...e.requests[3].options.body},{action:'friendGift',day:0,owner:host});
+  const paid={...visited,friendGift:{...friendGift,available:false,claimed:true,remaining:4}};
+  e.ack(e.requests[3],{...farm,magicCrystals:4},{targetFarm:paid,viewerResources:{magicCrystals:4},receiptId:'valid',friendGift:{owner:host,crystals:1,day:0}});
+  await settle();assert.ok(label(e,'友谊礼包 · 已领取').disabled);assert.equal(label(e,'种子研究所').disabled,true);
+  assert.equal(e.get('.farm-owner').textContent,'小农夫的农场');first.click();assert.equal(e.requests.length,4);
+  e.api.setOwner('NEXT');await settle();
+  const other={...visited,owner:{account:'NEXT',name:'新农夫'},friendGift:{...friendGift,owner:'NEXT'}};
+  e.ack(e.requests[4],other,{readOnly:true});await settle();first.click();assert.equal(e.requests.length,5);
+  label(e,present).click();e.api.setOwner('');await settle();
+  e.ack(e.requests[5],farm,{targetFarm:other});await settle();
+  e.ack(e.requests[6],farm);await settle();assert.equal(e.get('.farm-visit-gift'),null);assert.equal(label(e,'种子研究所').disabled,false);
+});

@@ -21,6 +21,7 @@ import {createFarmFlipStore} from './farm-flip-store.mjs';
 import {createFarmSowStore,farmSowClock} from './farm-sow-store.mjs';
 import {futureFarmGrowthRules,farmBalanceForPlot,farmRecipeQuotes} from './farm-balance-catalog.mjs';
 import {createFarmSupplyStore,suppliesView,SUPPLY_ACTIONS} from './farm-supply-store.mjs';
+import {createFarmFriendGifts} from './farm-friend-gifts.mjs';
 import {createFarmPollen,butterflyKind,pollenStock,FARM_POLLEN} from './farm-pollen-store.mjs';
 import {createFarmLessons} from './farm-lesson-store.mjs';
 
@@ -141,6 +142,7 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
   });
   const progress=createFarmProgressStore({db,one,run,transaction});
   const sowing=createFarmSowStore({db,run});
+  const friendGifts=createFarmFriendGifts({db,one,rules:RULES});
   const pollen=createFarmPollen({db,one,run,rules:RULES});
   const lessons=createFarmLessons({db,run,addSeeds});
   const changeSupply=createFarmSupplyStore({db,one,run,purchaseBoxCrystalItem,getBoxCrystals,trialLeft:lessons.trialLeft});
@@ -247,7 +249,7 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
     }
     return {scoops:valid?stock-spend:null,farmLevel:levelFor(farm?.xp??0),seedLevel:scoopSeed.marketLevel??scoopSeed.level};
   }
-  function farmView(profile,data,time,viewerAccount=profile.account) {
+  function farmView(profile,data,time,viewerAccount=profile.account,friendGift=null) {
     const level=levelFor(data.xp),sowStatus=sowing.view(profile.account,time);
     return {owner:identity(profile),level,xp:data.xp,levelStartXp:RULES.xpLevels[level-1],nextLevelXp:RULES.xpLevels[level]??null,water:data.water,sun:data.sun,resourceMax:RULES.resourceMax,sowing:sowStatus.sowing,
       resourceRegenMax:RULES.resourceRegenMax,
@@ -258,11 +260,12 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
       breeding:db.prepare('SELECT * FROM farm_breeding WHERE account=? AND collected_at IS NULL ORDER BY started_at,id').all(profile.account).map(row=>({id:row.id,recipeId:row.recipe_id,inputId:row.input_id,inputQuantity:row.input_quantity,resultId:row.result_id,resultQuantity:row.result_quantity,crystalCost:row.crystal_cost,startedAt:row.started_at,readyAt:row.ready_at,ready:time>=row.ready_at})),
       visitors:pollen.visitors(profile.account,time,actor=>identity(requireProfile(actor))),
       ...(viewerAccount===profile.account?{pollen:pollen.view(profile.account,data,time)}:{}),
+      ...(friendGift?{friendGift}:{}),
       nextPlot:viewerAccount===profile.account?nextPlot(data):null,
       plots:data.plots.map(plot=>{const ready=!!plot.cropId&&time>=plot.readyAt,sownToday=sowStatus.counts.get(plot.id)??0;const progress=plot.cropId?Math.max(0,Math.min(1,(time-plot.plantedAt)/Math.max(1,plot.readyAt-plot.plantedAt))):0;return {...plot,...boosts.plotView(profile,data,plot,viewerAccount),sownToday,sowRemaining:sowStatus.sowing.dailyLimit-sownToday,baseYield:plot.cropId?plot.growthRules.yield:null,expectedYield:plot.cropId?plot.growthRules.expectedYield??null:null,bed:data.plotBeds[plot.id]??null,unlocked:plot.id<data.plotBeds.length,unlockLevel:RULES.plotLevels[plot.id],ready,needsWater:!!plot.cropId&&!plot.watered&&!ready,needsSun:!!plot.cropId&&!plot.sunned&&!ready,stage:ready?2:progress>=.45?1:0,progress};})};
   }
   function getFarm(account,owner=account) {
-    return transaction(()=>{const profile=requireProfile(account),ownerProfile=owner===account?profile:requireProfile(requireAccount(owner)),time=now(),data=readFarm(ownerProfile.account,time),viewer=ownerProfile.account===account?data:readFarm(account,time);if(ownerProfile.account===account)sunlight.ensureDrop(profile,time);saveFarm(ownerProfile.account,data,time);return {farm:farmView(ownerProfile,data,time,profile.account),viewerResources:viewerResources(viewer),serverTime:time,profile,readOnly:ownerProfile.account!==account};});
+    return transaction(()=>{const profile=requireProfile(account),ownerProfile=owner===account?profile:requireProfile(requireAccount(owner)),time=now(),data=readFarm(ownerProfile.account,time),viewer=ownerProfile.account===account?data:readFarm(account,time);if(ownerProfile.account===account)sunlight.ensureDrop(profile,time);saveFarm(ownerProfile.account,data,time);return {farm:farmView(ownerProfile,data,time,profile.account,friendGifts.view(profile,ownerProfile.account,viewer,time)),viewerResources:viewerResources(viewer),serverTime:time,profile,readOnly:ownerProfile.account!==account};});
   }
   function viewerResources(data){return {magicCrystals:data.magicCrystals,butterflies:data.butterflies.map(item=>({...item}))};}
   function friendFarm(account,owner){
@@ -271,8 +274,8 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
     resolveVisit(account,target,'farm');return requireProfile(target);
   }
   function farmAction(account,body) {
-    const keys={...SUPPLY_ACTIONS,lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
-    fields(body,['action','courseId','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','kind','owner','taskId','dropId','requestId','quoteHash','pricingVersion','confirmPollen','supplyId','unitPrice','currency']);
+    const keys={...SUPPLY_ACTIONS,lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
+    fields(body,['action','courseId','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','kind','owner','day','taskId','dropId','requestId','quoteHash','pricingVersion','confirmPollen','supplyId','unitPrice','currency']);
     if(typeof body.action!=='string'||!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),time=now(),data=readFarm(account,time),level=levelFor(data.xp),receiptId=randomUUID();let detail={},message,otherProfile=null,otherData=null,crystalDelta=0,hook=null;
@@ -387,6 +390,13 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
         detail={visit:{id:butterfly.id,kind:kind.id,owner:identity(otherProfile),createdAt:time,expiresAt}};
         message=kind.name+'飞到了'+otherProfile.name+'的农场，采粉完成后回蝴蝶之家收取';
         hook={action:'butterfly',owner:otherProfile.account};
+      }else if(body.action==='friendGift'){
+        if(body.owner===account)fail(403,'FARM_VISIT_REQUIRED','请到好友农场领取友谊礼包');
+        otherProfile=friendFarm(account,body.owner);
+        const gift=friendGifts.check(profile,otherProfile.account,data,time,body.day);
+        crystals(gift.crystals);
+        otherData=readFarm(otherProfile.account,time);
+        detail={friendGift:gift};message='拆开友谊礼包，你的魔法水晶 +'+gift.crystals;
       }else if(body.action==='closeWater'){
         const target=body.owner===undefined?account:requireAccount(body.owner);
         if(target!==account){otherProfile=friendFarm(account,target);otherData=readFarm(target,time);}
@@ -469,8 +479,9 @@ export function createLifeStore({homeMarket,db,one,run,transaction,now,requirePr
       if(body.action==='harvest')progress.recordHarvest(profile,{cropId:detail.harvest.cropId,plot:body.plot,receiptId,time,xp:data.xp});
       if(['water','sun'].includes(body.action))progress.recordCare(profile,{action:body.action,cropId:detail.care.cropId,plot:body.plot,receiptId,time});
       if(hook)missionHooks?.farmAction?.(profile,{...hook,receiptId});
-      persist(profile);saveFarm(account,data,time);if(otherProfile)saveFarm(otherProfile.account,otherData,time);
-      return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),...(otherProfile?{targetFarm:farmView(otherProfile,otherData,time,profile.account)}:{}),receiptId,serverTime:time,message,...(body.action==='breed'||body.action==='sell'&&detail.requestId?{replayed:false}:{}),...detail};
+      persist(profile);saveFarm(account,data,time);
+      if(otherProfile&&body.action!=='friendGift')saveFarm(otherProfile.account,otherData,time);
+      return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),...(otherProfile?{targetFarm:farmView(otherProfile,otherData,time,profile.account,friendGifts.view(profile,otherProfile.account,data,time))}:{}),receiptId,serverTime:time,message,...(body.action==='breed'||body.action==='sell'&&detail.requestId?{replayed:false}:{}),...detail};
     });
   }
 
