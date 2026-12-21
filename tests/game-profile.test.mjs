@@ -1371,13 +1371,14 @@ test('荣誉墙的去学职业只接受当前页面的本人指令，不自动�
 });
 
 test('夏日手册 · 咖啡馆和工厂先走真实门，不绕过 NPC、弹窗来源和场景检查',()=>{
-  const file='canvas/summer/index.html?v=video-301#book';
+  const file='canvas/summer/index.html?v=video-305#book';
   for(const [step,room,key,spot] of [[0,'3','spinach','cafe'],[0,'coffee','spinach','summerSpinach'],
-      [1,'4','mayor','townHall'],[3,'termitarium','tao','antMarket'],[4,'3','pail','westSide'],[4,'factory','pail','summerPail']]){
+      [1,'4','mayor','townHall'],[3,'termitarium','tao','antMarket'],[4,'3','pail','westSide'],[4,'factory','pail','summerPail'],
+      [6,'4','yambean','square'],[6,'square','yambean','yambean']]){
     const {e,scope,frame,send}=sagaRoute(file,room,'summer');
     const base=e.ctx.BoxAPI.getProfile();e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{rings:{step}}});
     let n=0;const d=e.node('#'+spot);d.click=()=>{n++;};d.hidden=false;
-    send('constructor');send('rings');send('gift');send(key,{account:'another'});send(key,{server:1});
+    send('constructor');send('rings');if(step!==6)send('gift');send(key,{account:'another'});send(key,{server:1});
     send(key,{}, {source:{}});send(key,{}, {origin:'https://else.invalid'});
     assert.equal(n,0);assert.equal(scope.frame(),frame);
     send(key);assert.equal(n,1);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
@@ -1412,4 +1413,18 @@ test('夏日小发明 · 乐园、梦乡、妞妞小庄都从已有场景交互�
     send(key);assert.equal(n,step===1?0:1);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
   }
   const old=sagaRoute(file+'old','2','buzz');old.send('snack');assert.equal(old.scope.frame(),old.frame);
+});
+
+test('地瓜纪念套装 · 场景、来源与领取结果都一致才回本人小家',()=>{
+  for(const room of ['square','4']){
+    const {e,scope,frame,send}=sagaRoute('canvas/gala/index.html?v=video-305',room,'gala');
+    const base=e.ctx.BoxAPI.getProfile();
+    let count=0;e.ctx.BoxHome={galaVisit:()=>count++};
+    send('home');assert.equal(count,0);
+    e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{gala:{step:1}}});
+    send('shop');send('home',{account:'other'});send('home',{scene:'1'});send('home',{}, {source:{}});
+    assert.equal(scope.frame(),frame);assert.equal(count,0);
+    send('home');assert.equal(count,room==='square'?1:0);
+    assert.equal(e.requests.length,0);
+  }
 });

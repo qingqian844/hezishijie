@@ -266,6 +266,14 @@
         item?.award===true&&/^1431[789]$/.test(item.id)&&item.category==='decoration'&&
         item.image==='/legacy/life/showroom/sprint-'+(Number(item.id)-14316)+'.svg'&&
         !ART_IDS.includes(item.id)&&item.width===79&&item.height===92);
+      const gala=[['seating',132,95],['seating',83,69],['lights',91,150]];
+      for(const [i,[category,width,height]] of gala.entries()){
+        const id='3002000'+(i+1),image='/legacy/life/showroom/gala-'+(i+1)+'.svg';
+        const piece=Array.isArray(data.souvenirs)&&data.souvenirs.find(item=>item?.id===id);
+        if(piece?.souvenir===true&&piece.image===image&&piece.category===category&&
+            piece.width===width&&piece.height===height&&typeof piece.name==='string'&&!ART_IDS.includes(id))
+          prizes.push({id,image,category,width,height,souvenir:true,name:piece.name});
+      }
       for(const item of prizes){ART_IDS.push(item.id);showroomImages.set(item.id,item.image);}
       furnitureSignature=inventorySignature(root.BoxAPI?.getProfile?.());
       themes=(Array.isArray(data.themes)?data.themes:[]).filter(row=>themeCatalog.has(row.id)&&themeCatalog.get(row.id)===row.currency&&typeof row.image==='string'&&Number.isSafeInteger(row.price)&&row.price>=0&&row.durationDays>0).map(row=>({...row,kind:'theme'}));
@@ -413,6 +421,7 @@
   }
   function durationLabel(item){
     if(item.original)return '永不过期';
+    if(item.souvenir)return '纪念家具 · 永久';
     if(item.award)return '赛事奖杯 · 永久';
     if(item.modelId)return '打造 · 永久';
     if(item.previewDurationLabel)return item.previewDurationLabel;
@@ -767,7 +776,7 @@
     const count=ownership(item.id),place=control('home-item-action',isInside()?'摆放':'进入小屋',()=>{
       if(!isInside()){close();root.BoxScenes?.load('mushroom1');return;}placeItem(item);
     });place.disabled=busy||!ownedByMe()||count.available<1;
-    if(item.modelId||item.award){container.append(place);return;}
+    if(item.modelId||item.award||item.souvenir){container.append(place);return;}
     const gift=control('home-item-action','送礼物',()=>{selectedItem=item.id;openGift(item);});gift.dataset.giftOpen='true';gift.disabled=busy||!ownedByMe()||count.available<1;
     if(canList(item)){
       const sell=control('home-item-action','出售',()=>openFurnitureSale(item));
@@ -1997,6 +2006,10 @@
     selected?.classList.add('home-highlight');
     selected?.focus({preventScroll:true});
   }
+  function galaVisit(){
+    const stock=root.BoxAPI?.getProfile?.()?.inventory?.furniture;
+    if(stock?.some(row=>row?.[0]==='30020001'))return visitRoom('warehouse',{itemId:'30020001'});
+  }
   function workshopVisit(target){
     return visitRoom(target.itemId?'warehouse':'model',target);
   }
@@ -2022,7 +2035,7 @@
       if(!await opened||generation!==sceneVersion||!stillHere()||!drawer||drawer!==panel||!ownedByMe())return;
       if(tab==='warehouse'){
         const item=itemById(target.itemId);
-        if(warehouseTab!=='warehouse'||warehouseFilter!=='all'||selectedItem||warehousePage||!item?.modelId)return;
+        if(warehouseTab!=='warehouse'||warehouseFilter!=='all'||selectedItem||warehousePage||!(item?.modelId||item?.souvenir))return;
         notice='';selectOwned(item);highlightItem(item);return;
       }
       if(tab==='wallpaperShop'){
@@ -2348,7 +2361,7 @@
       refresh().catch(error=>{if(version===sceneVersion&&isInside())announce(error.message,true);});
     }
   }
-  root.BoxHome={showWarehouse,musicVisit,workshopVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!root.BoxRoomFair?.visible||!!$('#homeFloor')||!!$('#homeAlbum');},get owner(){return ownerAccount;},
+  root.BoxHome={showWarehouse,musicVisit,workshopVisit,galaVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!root.BoxRoomFair?.visible||!!$('#homeFloor')||!!$('#homeAlbum');},get owner(){return ownerAccount;},
     get growth(){
       if(!isInside()||!home?.owner?.account||home.owner.account!==(ownerAccount||root.BoxAPI?.getProfile?.()?.account))return null;
       return {account:home.owner.account,name:home.owner.name,growth:home.growth,room:scene,roomName:chosenName(scene)};

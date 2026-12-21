@@ -321,3 +321,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET `/api/leitai` 的 `ring.daily.current/previous` 返回本服今天、昨天前三名和本人胜场，按北京时间零点换日，屏蔽的席位返回 null，不能递补领奖。统计三擂本人挑战胜利和快照守擂成功，同分先达到者优先，完全同刻按盒号字符串排序。仅从启用日榜后记胜，不从周榜连胜推算。
 - 昨日上榜者的 `daily.award` 标记 available/claimed/owned/reserved/closed。POST `/api/leitai/action` 的 `action=belt` 传 `key`（10257/10256/10255）、该奖的 `ticket` 和 `requestId`。当天可领昨天的一款，跨服共一次；永久保留，已有同款不重发，不自动佩戴，不上架，和周榜勋章互不占用。
+
+### 盒子广场 · 地瓜的纪念家具
+
+- 使用 `/api/summer` 列出的 `books.gala`；`POST /api/summer/action` 只收 `story:gala`、`action:unpack`、`ticket`、`requestId`。仅本人在广场时领取一次，既有留存按件去重；容量不足整笔退回，可腾好位置再领。
+- 回执 `reward.furniture` 为本次实际补入的编号数组；不扣款、不上架、不自动摆放。家具目录 `souvenirs` 取本地 30020001–3，与竞速奖杯、样板间、商城分开。摆放、转向、收回、访客及参赛快照沿用小家规则。

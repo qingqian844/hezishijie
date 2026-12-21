@@ -62,6 +62,7 @@
       img.src=icons.gift;img.alt='';gift.prepend(img);memo.append(gift);
       note('当前背包：魔法汤圆 × '+v.dumplings+'　·　仅自己变身，使用时才消耗。');
       if(v.dumplings)button(nav,'去背包找汤圆',()=>travel('gift'),'accept');
+      button(nav,'找地瓜看纪念家具',()=>travel('yambean'));
     }else{
       const [action,area,room,key,where,who,hint,copy,label]=steps[step];
       const here=scene===room&&entry===key,needHelmet=room==='spaceStation'&&!v.helmet;

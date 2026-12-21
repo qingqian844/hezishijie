@@ -5,6 +5,7 @@
 // They are product IDs, not evidence of historical seed SKUs. Ordinary seed
 // stock preserves its old keys; newer variants have separate local identities.
 import {FARM_POLLEN} from './farm-pollen-store.mjs';
+import {GALA_SET} from './gala-furniture.mjs';
 import {SPRINT_CUPS} from './sprint-cups.mjs';
 import {PATTERN_FURNITURE} from './home-model-catalog.mjs';
 import {ROOM_FURNITURE,wallMinimum} from './room-furniture.mjs';
@@ -173,4 +174,4 @@ export const LIFE_RULES = Object.freeze({
   homeBounds:{minX:80,maxX:930,minY:260,maxY:540},
   farm:{maxWater:FARM_WATER_RULES.capacity,maxSun:FARM_SUNLIGHT_RULES.capacity,resourceRegenMax:12,regenMs:180000,levelXp:FARM_XP_LEVELS,maxCrystals:1000000,crystalRewards:{water:1,sun:1,sellPerItem:1,closeWater:1},breedingSlots:3,butterflyCost:3,maxButterflies:20,butterflyDurationMs:300000,maxActiveButterflies:12,butterflyCareReduction:0.05,butterflyDailyLimit:5,tapLeakIntervalMs:21600000}
 });
-export const lifeCatalog = () => ({pollen:FARM_POLLEN,crops:CROPS,seeds:FARM_SEEDS,farmMarketPages:FARM_MARKET_PAGES,farmSupplies:FARM_SUPPLIES,furniture:FURNITURE,patterns:PATTERN_FURNITURE,prizes:SPRINT_CUPS,showroomPreviews:SHOWROOM_PREVIEWS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,farmChallenges:FARM_CHALLENGES,rules:{...LIFE_RULES,farmSupplies:FARM_SUPPLY_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});
+export const lifeCatalog = () => ({pollen:FARM_POLLEN,crops:CROPS,seeds:FARM_SEEDS,farmMarketPages:FARM_MARKET_PAGES,farmSupplies:FARM_SUPPLIES,furniture:FURNITURE,patterns:PATTERN_FURNITURE,prizes:SPRINT_CUPS,souvenirs:GALA_SET,showroomPreviews:SHOWROOM_PREVIEWS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,farmChallenges:FARM_CHALLENGES,rules:{...LIFE_RULES,farmSupplies:FARM_SUPPLY_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});

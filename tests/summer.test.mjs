@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
 import {magicCount} from '../server/magic-catalog.mjs';
 import counter from './helpers/scene-counter.cjs';
+import {existsSync} from 'node:fs';
+import {lifeCatalog} from '../server/life-catalog.mjs';
+import {fleaItemDescriptor} from '../server/flea-catalog.mjs';
 
 const itinerary=[['coffee','meet'],['townHall','ask'],['spaceStation','find'],['termitarium','borrow'],['factory','pail']];
 function season(t,options){
@@ -205,4 +208,62 @@ test('防蚊小妙招 · 提示领取头盔、送图和选择零件；不改变�
   assert.deepEqual(p.profile().inventory,inv);assert.equal(p.profile().coins,coins);
   const {plank,buzz,rings}=read().summer.books;
   assert.deepEqual([plank.step,buzz.step,buzz.done,rings.step],[0,3,true,0]);
+});
+
+test('五彩环纪念套装 · 直接找地瓜，整套入仓一次，不影响剧情、货币或其他账号',async t=>{
+  const x=summerCase(t,'gala'),{p,store,save,act,read,move,db}=x;
+  const {souvenirs,rules,furniture}=lifeCatalog(),ids=souvenirs.map(s=>s.id);
+  const peer=x.player('喵喵小豆','square'),req=await activityApi(t,x);
+  const before=p.profile(),stock=()=>p.profile().inventory.furniture;
+  assert.deepEqual(ids,['30020001','30020002','30020003']);
+  assert.throws(()=>act(move('unpack')),{code:'SUMMER_PLACE'});
+  p.visit('square');const cmd=move('unpack');
+  assert.equal((await req(peer,'summer/action',cmd)).status,409);
+  assert.throws(()=>act({...cmd,furniture:ids}),{code:'SUMMER_FIELDS'});
+  save(u=>{u.inventory.furniture=Array.from({length:rules.maxFurniture-2},()=>['14254','普通家具',0,'Infinity']);});
+  assert.throws(()=>act(cmd),{code:'SUMMER_STOCK'});assert.equal(stock().length,rules.maxFurniture-2);
+  save(u=>{u.inventory.furniture=[];});
+  db.exec("CREATE TRIGGER wait_gala BEFORE INSERT ON summer_receipts BEGIN SELECT RAISE(ABORT,'later'); END;");
+  assert.throws(()=>act(cmd),/later/);db.exec('DROP TRIGGER wait_gala');
+  assert.deepEqual(stock(),[]);assert.equal(read().summer.books.gala.ticket,cmd.ticket);
+  const ui=counter('gala','square','',{},p.profile());await ui.reply(read());
+  const accept=ui.btn('免费领取一套');accept.click();accept.click();assert.equal(ui.requests.length,2);
+  const payload=ui.requests.at(-1).body,post=()=>req(p,'summer/action',payload);
+  const a=await post();assert.deepEqual(a.receipt.reward.furniture,ids);
+  assert.equal((await post()).replayed,true);
+  await ui.reply(a);assert.equal(ui.adopted.length,1);assert.ok(!ui.btn('免费领取一套'));
+  ui.btn('回小家摆放').click();
+  assert.equal(ui.messages.at(-1).destination,'home');assert.equal(ui.messages.at(-1).target.account,p.account);
+  assert.throws(()=>act(cmd),{code:'SUMMER_ORDER'});
+  assert.equal(read().summer.books.rings.step,0);
+  assert.equal(peer.profile().inventory.furniture.length,0);assert.equal(p.profile().coins,before.coins);
+  assert.deepEqual(stock(),souvenirs.map(s=>[s.id,s.name,0,'Infinity']));
+  p.visit('square',2);assert.throws(()=>act(move('unpack')),{code:'SUMMER_ORDER'});
+  p.visit('square');store.respondFriend(peer.account,store.requestFriend(p.account,peer.account).request.id,'accept');
+  const room='mushroom1',home=body=>store.homeAction(p.account,body);
+  store.savePosition(p.account,{server:1,scene:room,visitOwner:p.account});
+  for(const {id:itemId,name,image} of souvenirs){
+    assert.ok(existsSync('public'+image));assert.equal(furniture.some(item=>item.id===itemId),false);
+    assert.equal(fleaItemDescriptor('furniture',[itemId,name,0,'Infinity']),null);
+    assert.throws(()=>home({action:'buy',itemId}),{code:'FURNITURE_NOT_FOUND'});
+    assert.throws(()=>home({action:'sellFurniture',room,itemId}),{code:'FURNITURE_NOT_FOUND'});
+    assert.throws(()=>store.giftHome(p.account,{recipient:peer.account,itemId,quantity:1}),{code:'FURNITURE_NOT_FOUND'});
+    const place={action:'place',room,itemId,x:400,y:415},r=home(place),placementId=r.placement.id;
+    assert.throws(()=>home(place),{code:'FURNITURE_UNAVAILABLE'});
+    home({action:'move',placementId,x:435,y:420,rotation:180});
+    const guest=store.getHome(peer.account,p.account).home;
+    assert.equal(guest.placements.at(-1).itemId,itemId);assert.equal(guest.placements.at(-1).rotation,180);
+    assert.ok(!guest.inventory.some(i=>i.itemId===itemId));
+    assert.equal(home({action:'store',placementId}).home.inventory.find(v=>v.itemId===itemId).available,1);
+  }
+});
+test('五彩环单件已存在不重复送 · 面板不接纳错误回执',async t=>{
+  const x=summerCase(t,'gala'),{p,save,act,read}=x;
+  p.visit('square');save(u=>u.inventory.furniture.push(['30020002','五彩环软凳',0,'Infinity']));
+  const ui=counter('gala','square','',{},p.profile());await ui.reply(read());ui.btn('免费领取一套').click();
+  const a=act(ui.requests.at(-1).body);
+  assert.deepEqual(a.receipt.reward.furniture,['30020001','30020003']);
+  assert.equal(p.profile().inventory.furniture.length,3);
+  a.receipt.reward.furniture=['14317'];await ui.reply(a);
+  assert.equal(ui.adopted.length,0);assert.ok(ui.btn('刷新'));
 });

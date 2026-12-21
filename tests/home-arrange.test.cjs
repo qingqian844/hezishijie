@@ -533,3 +533,18 @@ test('格子屋改名：过期的房名重新读取，新房主与访客没有�
   const count=e.requests.length;old.click();assert.equal(e.requests.length,count);
   assert.equal(e.get('#homeFloor'),null);assert.equal(e.get('.home-tool-map'),null);
 });
+
+test('五彩环家具可以识图摆放和转向，不认外部图片或错误尺寸',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const {souvenirs}=lifeCatalog(),inventory=souvenirs.map(item=>({itemId:item.id,owned:1,available:1}));
+  const e=await room({souvenirs,inventory});
+  for(const item of souvenirs)assert.ok(shopCard(e,item.id));
+  shopCard(e,souvenirs[2].id).click();
+  e.get('.home-drop-ok').click();assert.equal(e.requests.at(-1).options.body.itemId,'30020003');
+  const bad=await room({inventory,souvenirs:[{...souvenirs[0],image:'/legacy/local-game.js'},{...souvenirs[1],width:3}]});
+  assert.ok(!shopCard(bad,'30020001')&&!shopCard(bad,'30020002'));
+  const row={id:'lamp',room:'mushroom1',itemId:'30020003',x:420,y:437,rotation:180};
+  const placed=await room({souvenirs,inventory:[{itemId:row.itemId,owned:1,available:0}],placements:[row]});
+  const lamp=placed.get('[data-placement-id="lamp"]');
+  assert.equal(lamp.querySelector('.home-furniture-image').style.transform,'scaleX(-1)');
+});

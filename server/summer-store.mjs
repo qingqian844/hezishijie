@@ -1,11 +1,14 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {GALA_SET} from './gala-furniture.mjs';
+import {LIFE_RULES} from './life-catalog.mjs';
 import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 
 // The 2012 walk-through gives the order and the reward, not a protocol.
 // Story progress is separate from the active citizen chapter. Bit i is a
 // cleaned facet, not an inventory item or a second copy of the reward.
 const stories={
+  gala:[['unpack','square']],
   rings:[['meet','coffee'],['ask','townHall'],['find','spaceStation'],
     ['borrow','termitarium'],['pail','factory'],['wipe','spaceStation']],
   plank:[['bite','1'],['consult','book'],['inspect','1','tuft'],['reveal','treeHouse','rabbit'],['rescue','1','carrot']],
@@ -73,6 +76,14 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       if(!clean||marks===31)step++;
       const done=step===route.length;
       let reward;
+      if(done&&story==='gala'){
+        const stock=p.inventory.furniture;
+        const missing=GALA_SET.filter(item=>!stock.some(row=>row?.[0]===item.id));
+        if(stock.length+missing.length>LIFE_RULES.maxFurniture)
+          fail('STOCK','家具仓库位置不够，请先腾出 '+missing.length+' 个空位。');
+        for(const item of missing)stock.push([item.id,item.name,0,'Infinity']);
+        reward={furniture:missing.map(item=>item.id)};
+      }
       if(done&&story==='rings'){
         addMagicStack(p.inventory.items,magicItem(prize),1,()=>fail('FULL','道具背包已满，整理后可以继续。'));
         reward={id:prize,count:1};

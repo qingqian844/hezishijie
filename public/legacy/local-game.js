@@ -889,6 +889,14 @@
       return followClue([board,['bird','4','book','book','editorBird'],board,
         ['panda','7','treeHouse','treeHouse','pandaGod'],board][step],v);
     }
+    if(rule==='gala'){
+      if(!journeyActor(target)||scene!=='square'||v!=='home'||
+         $('#game2 iframe')?.getAttribute('src')!=='canvas/gala/index.html?v=video-305'||
+         window.BoxAPI.getProfile()?.summerStories?.gala?.step!==1)return;
+      const denied=mapPermission('mushroom1');
+      if(denied)return modal('五彩环纪念家具',denied);
+      closeFrame();stop();return window.BoxHome?.galaVisit?.();
+    }
     if(rule==='summer'){
       if(!journeyActor(target,true))return;
       const from=$('#game2 iframe')?.getAttribute('src'),book=window.BoxAPI.getProfile()?.summerStories?.rings;
@@ -896,7 +904,8 @@
       if(scene==='termitarium'&&from==='canvas/island/index.html#shop'&&v==='tao'&&step===3){
         closeFrame();return openSummer('tao');
       }
-      if(!/^canvas\/summer\/index\.html\?v=video-301#(?:book|spinach|mayor|rings|tao|pail)$/.test(from))return;
+      if(!/^canvas\/summer\/index\.html\?v=video-305#(?:book|spinach|mayor|rings|tao|pail)$/.test(from))return;
+      if(v==='yambean'&&step===6)return followClue(['yambean','4','square','square','yambean'],v);
       if(v==='gift'&&step===6){
         const here=npcSyncIdentity(),identity=npcIdentityEpoch;
         closeFrame();stop();handbookAction('inventory');
@@ -1800,6 +1809,8 @@
     const summerIndex=step===0&&scene===context.scene&&scene==='townHall'&&id==='mayor'&&
       window.BoxAPI.getProfile()?.summerStories?.rings?.step===1?choices.length:-1;
     if(summerIndex>=0)choices.push('五彩环的秘密');
+    const galaIndex=step===0&&scene===context.scene&&scene==='square'&&id==='yambean'?choices.length:-1;
+    if(galaIndex>=0)choices.push('五彩环纪念家具');
     const plankStep=window.BoxAPI.getProfile()?.summerStories?.plank?.step;
     const plankIndex=step===0&&scene===context.scene&&(
       scene==='treeHouse'&&id==='pandaGod'&&plankStep===3||
@@ -1831,6 +1842,12 @@
           const ticket=consumeNpcView(view,'plank');
           if(!ticket||!npcTicketCurrent(ticket))return;
           finishNpcTicket(ticket);return openPlank(id==='editorBird'?'bird':'panda');
+        }
+        if(i===galaIndex){
+          const ticket=consumeNpcView(view,'gala');
+          if(!ticket||!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);stop();
+          return openYinweiFrame('canvas/gala/index.html?v=video-305','五彩环纪念家具',scene);
         }
         if(i===summerIndex){
           const ticket=consumeNpcView(view,'summer');
@@ -2185,7 +2202,7 @@
   }
   function openSummer(entry='book'){
     if(!['book','spinach','mayor','rings','tao','pail'].includes(entry))return;
-    stop();return openYinweiFrame('canvas/summer/index.html?v=video-301#'+entry,'五彩环的秘密',scene);
+    stop();return openYinweiFrame('canvas/summer/index.html?v=video-305#'+entry,'五彩环的秘密',scene);
   }
   function openMariana(entry='book'){
     if(entry==='book'&&!window.BoxAPI.getProfile()?.marianaAlert){

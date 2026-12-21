@@ -757,7 +757,7 @@ test('市长第六个选择只在寻找五彩环时出现，不占用原来五�
   const action=e.control('event6');assert.equal(action.textContent,'五彩环的秘密');action.click();action.onclick();
   assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
   e.ack(0,{profile:e.profile()});await flush();
-  assert.equal(frame(e)?.src,'canvas/summer/index.html?v=video-301#mayor');
+  assert.equal(frame(e)?.src,'canvas/summer/index.html?v=video-305#mayor');
 });
 
 test('木板案 · 啾啾和 Panda神只在相应步骤增加调查选项，保留原来的选择',async()=>{
@@ -784,4 +784,16 @@ test('夏日小发明 · 奶泡泡、8P、小妞保留旧入口和任务，只�
     e.ack(0,{profile:e.profile()});await flush();
     assert.equal(frame(e)?.src,'canvas/casebook/index.html?v=video-303#buzz-'+entry);
   }
+});
+
+test('地瓜第三项领纪念家具，保留新年送祝福；双击只进一次，不直接发奖',async()=>{
+  const e=environment();e.ctx.BoxScenes.scenes.square=scenes.square;e.ctx.BoxScenes.load('square');
+  e.adoptReal(savedProfile(e,{scene:'square',visitOwner:''}));
+  Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'square',server:e.profile().server}});
+  e.ctx.BoxSocial.owner=null;e.open('yambean',scenes.square.dialogues[0]);
+  assert.equal(e.control('event2').textContent,'新年送祝福');
+  const action=e.control('event3');assert.equal(action.textContent,'五彩环纪念家具');action.click();action.onclick();
+  assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+  e.ack(0,{profile:e.profile()});await flush();
+  assert.equal(frame(e)?.src,'canvas/gala/index.html?v=video-305');
 });
