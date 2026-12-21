@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>馋嘴食人花面具 · 普通</title>
+ <defs>
+  <radialGradient id="skin" cx=".38" cy=".23" r=".85"><stop stop-color="#a6d743"/><stop offset="1" stop-color="#228941"/></radialGradient>
+  <radialGradient id="rim" cx=".38" cy=".23" r=".85"><stop stop-color="#fffdb2"/><stop offset="1" stop-color="#d38413"/></radialGradient>
+  <radialGradient id="gem" cx=".38" cy=".23" r=".85"><stop stop-color="#ffe3a5"/><stop offset="1" stop-color="#cf7723"/></radialGradient>
+ </defs>
+ <g stroke="#322338" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1">
+  <path d="M21 62Q1 51 4 32Q37 33 52 65Z" stroke="#322338" stroke-width="3.1" fill="#b1e741"/><path d="M42 108Q8 107 7 144Q38 146 50 123Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M21 62Q1 51 4 32Q37 33 52 65Z" stroke="#322338" stroke-width="3.1" fill="#b1e741"/><path d="M42 108Q8 107 7 144Q38 146 50 123Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/></g>
+  <path d="M25 104Q14 40 85 34Q156 40 145 104L112 143H56Z" stroke="#322338" stroke-width="4" fill="url(#skin)"/>
+  <ellipse cx="38" cy="59" rx="9" ry="7" stroke-width="0" fill="#f4fd9c"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="38" cy="59" rx="9" ry="7" stroke-width="0" fill="#f4fd9c"/></g><ellipse cx="57" cy="75" rx="20" ry="19.2" stroke-width="3.1" fill="#fffef7"/><ellipse cx="61" cy="76" rx="12.4" ry="15.2" stroke-width="0" fill="#322338"/><ellipse cx="57" cy="69" rx="4.4" ry="4.4" stroke-width="0" fill="#fffef7"/><ellipse cx="66" cy="81" rx="2.4" ry="2.4" stroke-width="0" fill="#9cd7fa"/><path d="M33 59q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="57" cy="75" rx="20" ry="19.2" stroke-width="3.1" fill="#fffef7"/><ellipse cx="61" cy="76" rx="12.4" ry="15.2" stroke-width="0" fill="#322338"/><ellipse cx="57" cy="69" rx="4.4" ry="4.4" stroke-width="0" fill="#fffef7"/><ellipse cx="66" cy="81" rx="2.4" ry="2.4" stroke-width="0" fill="#9cd7fa"/><path d="M33 59q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/></g><path d="M15 106Q85 89 155 106Q147 151 85 151Q23 151 15 106Z" stroke="#322338" stroke-width="3.1" fill="#ff5b34"/><path d="M32 109Q85 118 138 109Q88 167 32 109Z" stroke="#322338" stroke-width="3.1" fill="#85213d"/><path d="M50 110l15 4 -12 15Z" stroke="#322338" stroke-width="2.4" fill="#fffef7"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M50 110l15 4 -12 15Z" stroke="#322338" stroke-width="2.4" fill="#fffef7"/></g><path d="M75 113L85 126L95 113Z" stroke="#322338" stroke-width="2.4" fill="#fffef7"/>
+  <ellipse cx="85" cy="45" rx="10" ry="10" stroke-width="3.1" fill="url(#gem)"/><ellipse cx="82" cy="39" rx="4" ry="3" stroke-width="0" fill="#fffef7"/>
+ </g>
+</svg>

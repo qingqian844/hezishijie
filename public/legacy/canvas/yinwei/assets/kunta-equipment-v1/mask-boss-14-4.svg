@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>装甲独角仙面具 · 稀有</title>
+ <defs>
+  <radialGradient id="skin" cx=".38" cy=".23" r=".85"><stop stop-color="#79bdda"/><stop offset="1" stop-color="#313656"/></radialGradient>
+  <radialGradient id="rim" cx=".38" cy=".23" r=".85"><stop stop-color="#fffdb2"/><stop offset="1" stop-color="#d38413"/></radialGradient>
+  <radialGradient id="gem" cx=".38" cy=".23" r=".85"><stop stop-color="#f3cbff"/><stop offset="1" stop-color="#8435c7"/></radialGradient>
+ </defs>
+ <g stroke="#322338" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1">
+  <path d="M32 77Q9 51 20 24L41 51L55 65Z" stroke="#322338" stroke-width="3.1" fill="#303344"/><path d="M23 84L6 129L42 112Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M32 77Q9 51 20 24L41 51L55 65Z" stroke="#322338" stroke-width="3.1" fill="#303344"/><path d="M23 84L6 129L42 112Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/></g>
+  <path d="M80 137L49 128L61 148L85 157L85 139Z" stroke="#322338" stroke-width="2.5" fill="url(#rim)"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M80 137L49 128L61 148L85 157L85 139Z" stroke="#322338" stroke-width="2.5" fill="url(#rim)"/></g>
+  <path d="M16 95L23 63Q85 7 147 63L154 95L135 127L85 145L35 127Z" stroke="#322338" stroke-width="4" fill="url(#skin)"/>
+  <path d="M29 81Q85 49 141 81L130 120L85 140L40 120Z" stroke="#322338" stroke-width="3.1" fill="#303047"/><ellipse cx="55" cy="91" rx="20" ry="19.2" stroke-width="3.1" fill="#fffef7"/><ellipse cx="59" cy="92" rx="12.4" ry="15.2" stroke-width="0" fill="#322338"/><ellipse cx="55" cy="85" rx="4.4" ry="4.4" stroke-width="0" fill="#fffef7"/><ellipse cx="64" cy="97" rx="2.4" ry="2.4" stroke-width="0" fill="#9cd7fa"/><path d="M31 75q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="55" cy="91" rx="20" ry="19.2" stroke-width="3.1" fill="#fffef7"/><ellipse cx="59" cy="92" rx="12.4" ry="15.2" stroke-width="0" fill="#322338"/><ellipse cx="55" cy="85" rx="4.4" ry="4.4" stroke-width="0" fill="#fffef7"/><ellipse cx="64" cy="97" rx="2.4" ry="2.4" stroke-width="0" fill="#9cd7fa"/><path d="M31 75q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/></g><path d="M68 87L75 55L66 21L85 32L103 21L95 55L102 87L85 98Z" stroke="#322338" stroke-width="3.1" fill="url(#rim)"/><path d="M45 114L61 112L75 139L49 127Z" stroke="#322338" stroke-width="3.1" fill="#ffefc2"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M45 114L61 112L75 139L49 127Z" stroke="#322338" stroke-width="3.1" fill="#ffefc2"/></g>
+  <path d="M75 36Q49 34 37 19L41 39L27 35L49 54L75 51Z" stroke="#322338" stroke-width="2.4" fill="url(#rim)"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M75 36Q49 34 37 19L41 39L27 35L49 54L75 51Z" stroke="#322338" stroke-width="2.4" fill="url(#rim)"/></g><path d="M85 18L93 34L108 38L97 48L99 61L85 54L71 61L73 48L62 38L77 34Z" stroke="#322338" stroke-width="3.1" fill="url(#gem)"/><ellipse cx="82" cy="39" rx="4" ry="3" stroke-width="0" fill="#fffef7"/>
+ </g>
+</svg>

@@ -33,6 +33,10 @@ test('draining blocks authenticated new match admission but preserves ongoing in
   async function request(path,action,{cookie='fixture=session',requestOrigin=origin}={}){
     return fetch(origin+path,{method:'POST',headers:{Origin:requestOrigin,'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({action})});
   }
+  for(const action of ['startExpedition','startNian']){
+    const response=await request('/api/kunta/action',action);
+    assert.equal(response.status,503);assert.equal((await response.json()).code,'DEPLOYMENT_DRAIN');
+  }
   for(const path of ['/api/yinwei/duels/action','/api/garage/pk/action']){
     for(const action of ['invite','accept']){
       const response=await request(path,action);assert.equal(response.status,503);assert.equal(response.headers.get('retry-after'),'30');

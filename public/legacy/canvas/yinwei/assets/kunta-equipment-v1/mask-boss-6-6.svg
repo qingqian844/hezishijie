@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>螃蟹将军面具 · 史诗</title>
+ <defs>
+  <radialGradient id="skin" cx=".38" cy=".23" r=".85"><stop stop-color="#fa5f30"/><stop offset="1" stop-color="#b32727"/></radialGradient>
+  <radialGradient id="rim" cx=".38" cy=".23" r=".85"><stop stop-color="#fffdb2"/><stop offset="1" stop-color="#d38413"/></radialGradient>
+  <radialGradient id="gem" cx=".38" cy=".23" r=".85"><stop stop-color="#ff9751"/><stop offset="1" stop-color="#c2155d"/></radialGradient>
+ </defs>
+ <g stroke="#322338" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1">
+  <path d="M21 83Q1 72 11 33L30 50L36 24Q60 66 33 80Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/><path d="M31 96L10 118L19 133M41 105L26 139L40 146" stroke="#a62b16" stroke-width="5" fill="none"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M21 83Q1 72 11 33L30 50L36 24Q60 66 33 80Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/><path d="M31 96L10 118L19 133M41 105L26 139L40 146" stroke="#a62b16" stroke-width="5" fill="none"/></g>
+  <path d="M80 137L49 128L61 148L85 157L85 139Z" stroke="#322338" stroke-width="2.5" fill="url(#rim)"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M80 137L49 128L61 148L85 157L85 139Z" stroke="#322338" stroke-width="2.5" fill="url(#rim)"/></g>
+  <path d="M15 96L30 67L69 50H101L140 67L155 96L139 130Q85 162 31 130Z" stroke="#322338" stroke-width="4" fill="url(#skin)"/>
+  <path d="M43 69L54 38Q85 23 116 38L127 69L85 86Z" stroke="#322338" stroke-width="3.1" fill="#d3c999"/><ellipse cx="52" cy="81" rx="21" ry="20.16" stroke-width="3.1" fill="#fffef7"/><ellipse cx="56" cy="82" rx="13.02" ry="15.96" stroke-width="0" fill="#322338"/><ellipse cx="52" cy="75" rx="4.62" ry="4.62" stroke-width="0" fill="#fffef7"/><ellipse cx="61" cy="87" rx="2.52" ry="2.52" stroke-width="0" fill="#9cd7fa"/><path d="M28 65q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="52" cy="81" rx="21" ry="20.16" stroke-width="3.1" fill="#fffef7"/><ellipse cx="56" cy="82" rx="13.02" ry="15.96" stroke-width="0" fill="#322338"/><ellipse cx="52" cy="75" rx="4.62" ry="4.62" stroke-width="0" fill="#fffef7"/><ellipse cx="61" cy="87" rx="2.52" ry="2.52" stroke-width="0" fill="#9cd7fa"/><path d="M28 65q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/></g><ellipse cx="85" cy="119" rx="36" ry="14" stroke-width="3.1" fill="#ffdf9e"/><path d="M65 111q20 15 40 0" stroke="#322338" stroke-width="4" fill="none"/>
+  <path d="M75 36Q49 34 37 19L41 39L27 35L49 54L75 51Z" stroke="#322338" stroke-width="2.4" fill="url(#rim)"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M75 36Q49 34 37 19L41 39L27 35L49 54L75 51Z" stroke="#322338" stroke-width="2.4" fill="url(#rim)"/></g><path d="M85 7L98 24L112 14L106 40L85 60L64 40L58 14L72 24Z" stroke="#322338" stroke-width="3.1" fill="url(#gem)"/><ellipse cx="82" cy="39" rx="4" ry="3" stroke-width="0" fill="#fffef7"/><path d="M32 114L13 123L5 152L24 141L31 164L45 130Z" stroke="#322338" stroke-width="2.3" fill="url(#rim)"/><path d="M23 107L44 104L40 125L20 133Z" stroke="#322338" stroke-width="2.2" fill="url(#gem)"/><path d="M19 128L13 141" stroke="#ffefc2" stroke-width="2.2" fill="none"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M32 114L13 123L5 152L24 141L31 164L45 130Z" stroke="#322338" stroke-width="2.3" fill="url(#rim)"/><path d="M23 107L44 104L40 125L20 133Z" stroke="#322338" stroke-width="2.2" fill="url(#gem)"/><path d="M19 128L13 141" stroke="#ffefc2" stroke-width="2.2" fill="none"/></g><path d="M16 11L20 21L30 25L20 29L16 40L11 29L2 25L12 21Z" stroke="#322338" stroke-width="2.4" fill="#fff5be"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M16 11L20 21L30 25L20 29L16 40L11 29L2 25L12 21Z" stroke="#322338" stroke-width="2.4" fill="#fff5be"/></g>
+ </g>
+</svg>

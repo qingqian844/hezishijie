@@ -207,3 +207,17 @@
 
 .ex-bounty-done{display:block;color:#9d310a;background:#fff0a7;border:2px solid #eeae3a;border-radius:13px;margin:9px auto;padding:5px}
 .ex-bounty-done + nav button{padding-inline:12px}
+
+.ex-switch-book{position:absolute;top:2px;left:31px;min-width:119px;padding:6px 12px}
+.ex-item{position:relative}
+.ex-item>.kunta-item-icon{height:72px}
+.ex-item>span:last-of-type{line-height:19px}
+.ex-nameplate>.kunta-item-icon{height:173px;width:173px;margin:0 auto 12px}
+.ex-worn{position:absolute;right:3px;top:3px;color:white;background:#a73913;border-radius:7px;padding:1px 5px}
+.ex-boss-receipt{margin:8px auto;padding:5px 8px;min-height:47px;text-wrap:balance;line-height:21px}
+.ex-boss-receipt b{white-space:pre-line}
+.ex-boss-receipt .kunta-item-icon,.ex-boss-receipt img{width:42px;height:42px;margin:0}
+.ex-result:has(.ex-boss-receipt){padding:14px 20px}
+.ex-result:has(.ex-boss-receipt)>img{height:99px}
+.ex-result:has(.ex-boss-receipt)>p{margin:6px 0 11px}
+.ex-result:has(.ex-boss-receipt)>h2{margin:8px 0}

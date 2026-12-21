@@ -147,3 +147,18 @@ test('武将面具只占自己的装备位，保留旧角色并清除复用画�
  assert.equal(e.holder.querySelectorAll('.kunta-main-mask').length,0);
  assert.deepEqual(e.draws[0].value,avatar);
 });
+
+test('84 款首领面具均可投影，使用本地受限编号，不按存档声明的路径拼接',async()=>{
+ const {bossMasks}=await import('../server/expedition-catalog.mjs'),e=projection();
+ const dto=await canonical();
+ for(const mask of bossMasks){
+  const item={...mask,artKey:'ignored'};
+  dto.loadout.mask=item;
+  assert.equal(e.api.validate(dto),dto);assert.equal(e.api.icon(item).querySelector('img').src,
+    '/legacy/canvas/yinwei/assets/kunta-equipment-v1/'+mask.artKey+'.svg');
+ }
+ for(const id of ['1-7','0-6','1-0','15-1','1-6/other']){
+  dto.loadout.mask={...bossMasks[0],itemId:'mask:boss-'+id};
+  assert.equal(e.api.validate(dto),null);
+ }
+});

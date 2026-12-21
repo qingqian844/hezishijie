@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>大嘴章鱼面具 · 普通</title>
+ <defs>
+  <radialGradient id="skin" cx=".38" cy=".23" r=".85"><stop stop-color="#ff98c0"/><stop offset="1" stop-color="#c2356d"/></radialGradient>
+  <radialGradient id="rim" cx=".38" cy=".23" r=".85"><stop stop-color="#fffdb2"/><stop offset="1" stop-color="#d38413"/></radialGradient>
+  <radialGradient id="gem" cx=".38" cy=".23" r=".85"><stop stop-color="#ffe3a5"/><stop offset="1" stop-color="#cf7723"/></radialGradient>
+ </defs>
+ <g stroke="#322338" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1">
+  <path d="M45 86Q32 124 9 91C-6 114 33 159 52 119L63 145Q24 158 26 126L31 105Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/><ellipse cx="17" cy="112" rx="4" ry="5" stroke-width="1.8" fill="#ffefc2"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M45 86Q32 124 9 91C-6 114 33 159 52 119L63 145Q24 158 26 126L31 105Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/><ellipse cx="17" cy="112" rx="4" ry="5" stroke-width="1.8" fill="#ffefc2"/></g>
+  <path d="M25 89Q13 36 85 31Q157 36 145 89L131 116Q130 160 107 138L85 147L63 138Q40 160 39 116Z" stroke="#322338" stroke-width="4" fill="url(#skin)"/>
+  <ellipse cx="46" cy="57" rx="7" ry="5" stroke-width="0" fill="#ffcee5"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="46" cy="57" rx="7" ry="5" stroke-width="0" fill="#ffcee5"/></g><ellipse cx="56" cy="79" rx="22" ry="21.119999999999997" stroke-width="3.1" fill="#fffef7"/><ellipse cx="60" cy="80" rx="13.64" ry="16.72" stroke-width="0" fill="#322338"/><ellipse cx="56" cy="73" rx="4.84" ry="4.84" stroke-width="0" fill="#fffef7"/><ellipse cx="65" cy="85" rx="2.6399999999999997" ry="2.6399999999999997" stroke-width="0" fill="#9cd7fa"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="56" cy="79" rx="22" ry="21.119999999999997" stroke-width="3.1" fill="#fffef7"/><ellipse cx="60" cy="80" rx="13.64" ry="16.72" stroke-width="0" fill="#322338"/><ellipse cx="56" cy="73" rx="4.84" ry="4.84" stroke-width="0" fill="#fffef7"/><ellipse cx="65" cy="85" rx="2.6399999999999997" ry="2.6399999999999997" stroke-width="0" fill="#9cd7fa"/></g><ellipse cx="85" cy="115" rx="32" ry="26" stroke-width="3.1" fill="#ffbb64"/><ellipse cx="85" cy="115" rx="18" ry="14" stroke-width="3.1" fill="#85213d"/>
+  <ellipse cx="85" cy="45" rx="10" ry="10" stroke-width="3.1" fill="url(#gem)"/><ellipse cx="82" cy="39" rx="4" ry="3" stroke-width="0" fill="#fffef7"/>
+ </g>
+</svg>

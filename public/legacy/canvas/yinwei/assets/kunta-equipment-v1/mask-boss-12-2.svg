@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>沙漠巨狼面具 · 优良</title>
+ <defs>
+  <radialGradient id="skin" cx=".38" cy=".23" r=".85"><stop stop-color="#e19951"/><stop offset="1" stop-color="#6d312e"/></radialGradient>
+  <radialGradient id="rim" cx=".38" cy=".23" r=".85"><stop stop-color="#fffdb2"/><stop offset="1" stop-color="#d38413"/></radialGradient>
+  <radialGradient id="gem" cx=".38" cy=".23" r=".85"><stop stop-color="#d0ff93"/><stop offset="1" stop-color="#38864f"/></radialGradient>
+ </defs>
+ <g stroke="#322338" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1">
+  <path d="M32 83L15 15L71 49Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/><path d="M37 62L26 32L53 51Z" stroke="#322338" stroke-width="3.1" fill="#ffc675"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M32 83L15 15L71 49Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/><path d="M37 62L26 32L53 51Z" stroke="#322338" stroke-width="3.1" fill="#ffc675"/></g>
+  <path d="M80 137L49 128L61 148L85 157L85 139Z" stroke="#322338" stroke-width="2.5" fill="url(#rim)"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M80 137L49 128L61 148L85 157L85 139Z" stroke="#322338" stroke-width="2.5" fill="url(#rim)"/></g>
+  <path d="M18 109L32 77L25 54L70 33L102 34L148 58L139 82L151 109L130 108L135 129L85 146L35 129L41 107Z" stroke="#322338" stroke-width="4" fill="url(#skin)"/>
+  <path d="M27 91L69 104L85 129L101 104L143 91L134 125L85 144L36 125Z" stroke="#322338" stroke-width="3.1" fill="#ffe5b9"/><ellipse cx="55" cy="79" rx="21" ry="20.16" stroke-width="3.1" fill="#fffef7"/><ellipse cx="59" cy="80" rx="13.02" ry="15.96" stroke-width="0" fill="#322338"/><ellipse cx="55" cy="73" rx="4.62" ry="4.62" stroke-width="0" fill="#fffef7"/><ellipse cx="64" cy="85" rx="2.52" ry="2.52" stroke-width="0" fill="#9cd7fa"/><path d="M31 63q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="55" cy="79" rx="21" ry="20.16" stroke-width="3.1" fill="#fffef7"/><ellipse cx="59" cy="80" rx="13.02" ry="15.96" stroke-width="0" fill="#322338"/><ellipse cx="55" cy="73" rx="4.62" ry="4.62" stroke-width="0" fill="#fffef7"/><ellipse cx="64" cy="85" rx="2.52" ry="2.52" stroke-width="0" fill="#9cd7fa"/><path d="M31 63q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/></g><ellipse cx="85" cy="115" rx="32" ry="20" stroke-width="3.1" fill="#ffefc2"/><path d="M73 101Q85 96 97 101Q96 111 85 115Q74 111 73 101Z" stroke="#322338" stroke-width="3.1" fill="#322338"/><path d="M85 114Q74 128 67 118M85 114Q96 128 103 118" stroke="#322338" stroke-width="3.1" fill="none"/>
+  <path d="M70 43L85 29L100 43L85 57Z" stroke="#322338" stroke-width="3.1" fill="url(#gem)"/><ellipse cx="82" cy="39" rx="4" ry="3" stroke-width="0" fill="#fffef7"/>
+ </g>
+</svg>

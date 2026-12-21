@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>部落酋长面具 · 史诗</title>
+ <defs>
+  <radialGradient id="skin" cx=".38" cy=".23" r=".85"><stop stop-color="#e7944d"/><stop offset="1" stop-color="#914418"/></radialGradient>
+  <radialGradient id="rim" cx=".38" cy=".23" r=".85"><stop stop-color="#fffdb2"/><stop offset="1" stop-color="#d38413"/></radialGradient>
+  <radialGradient id="gem" cx=".38" cy=".23" r=".85"><stop stop-color="#ff9751"/><stop offset="1" stop-color="#c2155d"/></radialGradient>
+ </defs>
+ <g stroke="#322338" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1">
+  <path d="M34 83L9 40L34 45L24 12L62 34L74 13L85 40L73 80Z" stroke="#322338" stroke-width="3.1" fill="#fb6927"/><ellipse cx="20" cy="89" rx="14" ry="21" stroke-width="3.1" fill="#e69545"/><ellipse cx="22" cy="115" rx="10" ry="15" stroke-width="3.1" fill="url(#rim)"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M34 83L9 40L34 45L24 12L62 34L74 13L85 40L73 80Z" stroke="#322338" stroke-width="3.1" fill="#fb6927"/><ellipse cx="20" cy="89" rx="14" ry="21" stroke-width="3.1" fill="#e69545"/><ellipse cx="22" cy="115" rx="10" ry="15" stroke-width="3.1" fill="url(#rim)"/></g>
+  <path d="M80 137L49 128L61 148L85 157L85 139Z" stroke="#322338" stroke-width="2.5" fill="url(#rim)"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M80 137L49 128L61 148L85 157L85 139Z" stroke="#322338" stroke-width="2.5" fill="url(#rim)"/></g>
+  <path d="M25 56L79 37L143 51L146 117L85 150L24 117Z" stroke="#322338" stroke-width="4" fill="url(#skin)"/>
+  <path d="M20 77L13 43L85 34L157 43L147 73L131 56L85 73L42 55Z" stroke="#322338" stroke-width="3.1" fill="#441a21"/><path d="M17 51L153 51L149 60L20 60Z" stroke="#322338" stroke-width="3.1" fill="url(#rim)"/><ellipse cx="56" cy="86" rx="20" ry="19.2" stroke-width="3.1" fill="#fffef7"/><ellipse cx="60" cy="87" rx="12.4" ry="15.2" stroke-width="0" fill="#322338"/><ellipse cx="56" cy="80" rx="4.4" ry="4.4" stroke-width="0" fill="#fffef7"/><ellipse cx="65" cy="92" rx="2.4" ry="2.4" stroke-width="0" fill="#9cd7fa"/><path d="M32 70q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="56" cy="86" rx="20" ry="19.2" stroke-width="3.1" fill="#fffef7"/><ellipse cx="60" cy="87" rx="12.4" ry="15.2" stroke-width="0" fill="#322338"/><ellipse cx="56" cy="80" rx="4.4" ry="4.4" stroke-width="0" fill="#fffef7"/><ellipse cx="65" cy="92" rx="2.4" ry="2.4" stroke-width="0" fill="#9cd7fa"/><path d="M32 70q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/></g><path d="M35 100L83 110L85 122L39 113Z" stroke="#322338" stroke-width="3.1" fill="#fff3d6"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M35 100L83 110L85 122L39 113Z" stroke="#322338" stroke-width="3.1" fill="#fff3d6"/></g><path d="M45 124Q85 90 125 124H104L85 150L65 124Z" stroke="#322338" stroke-width="3.1" fill="#ffefc2"/>
+  <path d="M75 36Q49 34 37 19L41 39L27 35L49 54L75 51Z" stroke="#322338" stroke-width="2.4" fill="url(#rim)"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M75 36Q49 34 37 19L41 39L27 35L49 54L75 51Z" stroke="#322338" stroke-width="2.4" fill="url(#rim)"/></g><path d="M85 7L98 24L112 14L106 40L85 60L64 40L58 14L72 24Z" stroke="#322338" stroke-width="3.1" fill="url(#gem)"/><ellipse cx="82" cy="39" rx="4" ry="3" stroke-width="0" fill="#fffef7"/><path d="M32 114L13 123L5 152L24 141L31 164L45 130Z" stroke="#322338" stroke-width="2.3" fill="url(#rim)"/><path d="M23 107L44 104L40 125L20 133Z" stroke="#322338" stroke-width="2.2" fill="url(#gem)"/><path d="M19 128L13 141" stroke="#ffefc2" stroke-width="2.2" fill="none"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M32 114L13 123L5 152L24 141L31 164L45 130Z" stroke="#322338" stroke-width="2.3" fill="url(#rim)"/><path d="M23 107L44 104L40 125L20 133Z" stroke="#322338" stroke-width="2.2" fill="url(#gem)"/><path d="M19 128L13 141" stroke="#ffefc2" stroke-width="2.2" fill="none"/></g><path d="M16 11L20 21L30 25L20 29L16 40L11 29L2 25L12 21Z" stroke="#322338" stroke-width="2.4" fill="#fff5be"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M16 11L20 21L30 25L20 29L16 40L11 29L2 25L12 21Z" stroke="#322338" stroke-width="2.4" fill="#fff5be"/></g>
+ </g>
+</svg>

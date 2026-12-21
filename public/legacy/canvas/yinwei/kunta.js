@@ -324,7 +324,7 @@
       const item=items[leaf*20+i];grid.append(item?bookItem(item):node('span','ak-pocket-cell empty'));
     }
     if(category==='mask'&&!items.length&&!memberOnly)
-      book.append(node('p','ak-mask-tip','挑战沙漠的张梁、金字塔的张角、白蚁窝的张宝，或去昆塔山洞大战华雄，都有机会获得面具。副本或怪物悬赏还能遇到年兽，在运气榜迎战！'));
+      book.append(node('p','ak-mask-tip','挑战沙漠的张梁、金字塔的张角、白蚁窝的张宝，或去昆塔山洞大战华雄，都有机会获得面具。各关首领另掉落 84 副面具，可在探险图鉴查看。年兽在运气榜迎战！'));
     const footer=node('div','ak-page-turn');
     footer.append(button('上一页',()=>{leaf--;render();},'ak-prev',leaf===0||locked()),node('b','',(leaf+1)+'/'+pages),
       button('下一页',()=>{leaf++;render();},'ak-next',leaf===pages-1||locked()));

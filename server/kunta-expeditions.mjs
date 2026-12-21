@@ -70,6 +70,11 @@ export function createExpeditions({yearBonus,markFortune,event,grant,items,addXp
    }
    record.first=true;record.itemId=t.itemId;record.xpAdded=addXp(state,t.xp*multiplier(b,'xp'));
   }
+  if(won&&b.bossTrial&&t.bossMask&&present){
+   const result={};
+   awardMask([t.bossMask],items(account),state.explored[t.key],result,id=>grant(account,state,id,record.id));
+   record.bossPrize=result;
+  }
   if(won&&t.maskPool){
    awardMask(t.maskPool,items(account),state.explored[t.key],record,id=>grant(account,state,id,record.id));
   }
@@ -117,6 +122,7 @@ export function createExpeditions({yearBonus,markFortune,event,grant,items,addXp
     target,rules,combat,ownedLoadout:privateLoadout,turn:0,playerHp:combat.maxHp,playerMaxHp:combat.maxHp,
     enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,attacks:0,defends:0,focusUsed:false,lastMove:null,
     startedAt:time,nextTurnAt:time,expiresAt:time+rules.expiryMs,endedAt:null,receipt:null,log:[]};
+   if(present&&target.bossMask)state.expedition.bossTrial=true;
    if(present&&bountyTarget(state,target,time)){
     const {day,id}=currentBounty(state,time);
     state.expedition.bounty={day,id};

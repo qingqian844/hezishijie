@@ -12,6 +12,7 @@
  const listen=(target,key,fn)=>{target.addEventListener(key,fn);listeners.push(()=>target.removeEventListener(key,fn));};
  let owner,scene,server,visit,team,closed=false,serial=0,view=fromBook?'album':'route',selected=0,gate=1;
  let data=null,k=null,busy=false,hint=-1,problem='',retry=null,fetchFailed=false,sentAt=0,tick=0;
+ let maskBook=false;
  let arena=null,motion=false,shown=null,wake=0,auto=false,confirm=false,page=0;
  const board=root.BoxBattleBoard.create({app,button,render,mutate,blocked});
  const live=()=>!closed&&owner&&profile()?.account===owner&&profile()?.server===server&&profile()?.scene===scene&&
@@ -22,7 +23,16 @@
  const stage=()=>route()?.stages[selected];
  const earned=t=>!!(t&&Object.hasOwn(k?.explored??{},t.key));
  const open=(row,i)=>i===0||earned(row.stages[i-1]);
+ const heldMask=t=>k.bag.find(i=>i.itemId===t.bossMask);
+ const maskFor=t=>data.masks.find(m=>m.itemId===t.bossMask);
+ function bossProgress(t){
+  const held=heldMask(t);
+  if(held)return held.equippedSlot==='mask'?'本关面具已佩戴':'本关面具已收集';
+  const left=3-(k.explored[t.key]?.misses||0);
+  return left===1?'再胜一次必得本关面具':'至多再胜 '+left+' 次可得本关面具';
+ }
  function rewardText(t){
+  if(t.bossMask&&earned(t))return '已通关 · '+bossProgress(t);
   if(earned(t))return t.maskPool?'已通关 · '+maskProgress(t):t.depth?'已通关 · 可再战攒运气点':'已通关 · 再次挑战不重复发奖';
   const item=t.itemId?'，点亮图鉴':'';
   const n=t.xp*(k.supplies?.active?.effect==='xp'?k.supplies.active.factor:1);
@@ -152,16 +162,21 @@
  function change(next){if(busy||retry)return;if(next!=='album')chosenFind='';if(next!=='prepare')classmate=null;board.dismiss();problem='';view=next;render();}
  function album(){
   const book=el('section','ex-book'),areas=data.areas.filter(v=>!v.field),stages=areas.flatMap(row=>row.stages);
-  const entries=stages.filter(earned),max=Math.ceil(areas.length/4);
-  book.append(el('h1','','探险图鉴'),el('p','ex-count','已收集 '+entries.length+' / '+stages.length));
+  const ready=stages.every(t=>t.bossMask&&maskFor(t));
+  const masks=ready&&maskBook,entries=stages.filter(masks?heldMask:earned),max=Math.ceil(areas.length/4);
+  book.append(el('h1','',masks?'面具图鉴':'探险图鉴'),el('p','ex-count','已收集 '+entries.length+' / '+stages.length));
+  if(ready)book.append(button(masks?'查看藏品':'面具图鉴',()=>{maskBook=!maskBook;render();},'ex-mini ex-switch-book'));
   const grid=el('div','ex-collection');
   for(const row of areas.slice(page*4,page*4+4)){
    const title=el('div','ex-dungeon');title.append(el('b','',row.name),el('small','',data.habitats[row.scene]));grid.append(title);
    for(const t of row.stages){
-    const own=earned(t),cell=button('',()=>{chosenFind=t.key;render();},'ex-item'+(own?' lit':''));
+    const own=masks?heldMask(t):earned(t),cell=button('',()=>{chosenFind=t.key;render();},'ex-item'+(own?' lit':''));
     cell.dataset.key=t.key;cell.dataset.rarity=t.depth;cell.title=t.name+' · '+t.grade+'　'+(own?'已收集':'通关第 '+t.depth+' 关获得');
+    if(masks)cell.title=maskFor(t).name+'　'+(own?'已收集':'挑战第 '+t.depth+' 关有机会获得');
     cell.setAttribute('aria-label',cell.title);
-    cell.append(image(t),el('span','',t.grade));grid.append(cell);
+    cell.append(masks?root.BoxKuntaCard.icon(maskFor(t)):image(t),el('span','',t.grade));
+    if(masks&&own?.equippedSlot==='mask')cell.append(el('b','ex-worn','佩戴中'));
+    grid.append(cell);
    }
   }
   const footer=el('nav','ex-pager');
@@ -177,13 +192,19 @@
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
   panel.setAttribute('aria-label',t.name+' · '+t.grade);
   panel.dataset.rarity=String(t.depth);
-  const found=earned(t),sheet=el('div','ex-nameplate');
-  sheet.append(image(t),el('b','',found?'已收集':'未收集'));
+  const mask=maskBook&&maskFor(t);
+  const found=mask?heldMask(t):earned(t),sheet=el('div','ex-nameplate');
+  sheet.append(mask?root.BoxKuntaCard.icon(mask):image(t),el('b','',found?'已收集':'未收集'));
+  if(mask)panel.setAttribute('aria-label',mask.name);
   const way=titleOf(row,roomOf(row,t.depth))+' · 第 '+t.depth+' 关';
   const detail=el('div','ex-find-copy'),here=row.id===areaId;
-  detail.append(el('h2','',t.name+' · '+t.grade),el('p','',row.observation),
+  if(mask)detail.append(el('h2','',mask.name),el('p','',mask.description),
    el('p','ex-origin',data.habitats[row.scene]+' › '+way),
-   el('small','',open(row,t.depth-1)?(found?'再次挑战不重复发奖。':'首次挑战成功后，图鉴里就会有它。'):'先通过第 '+(t.depth-1)+' 关，才能挑战这一关。'));
+   el('p','',found?bossProgress(t):'每次战胜本关首领有 1/3 机会获得，连续两胜未得，下次胜利必得。'),
+   el('small','',found?'到隐卫背包或备战页的面具栏穿戴。':open(row,t.depth-1)?bossProgress(t):'须先通关第 '+(t.depth-1)+' 关。'));
+  else detail.append(el('h2','',t.name+' · '+t.grade),el('p','',row.observation),
+   el('p','ex-origin',data.habitats[row.scene]+' › '+way),
+   el('small','',open(row,t.depth-1)?(found?'首通奖励不重复，仍可挑战收集面具。':'首次挑战成功后，图鉴里就会有它。'):'先通过第 '+(t.depth-1)+' 关，才能挑战这一关。'));
   const buttons=el('nav');
   function back(){
    chosenFind='';render();
@@ -191,7 +212,7 @@
   }
   const cancel=button('返回图鉴',back,'ex-mini');
   const go=button(here?'选择此关':'前往探险',()=>{
-   if(blocked()||!open(row,t.depth-1)||k.busy||visit||team)return;
+   if(chosenFind!==t.key||blocked()||!open(row,t.depth-1)||k.busy||visit||team)return;
    if(here){selected=t.depth-1;change('route');}
    else host.postMessage({type:'box-world:journey-go',rule:'explore',destination:row.scene,target:row.id,depth:t.depth},root.location.origin);
   },'ex-start',blocked()||!open(row,t.depth-1)||!!k.busy||!!visit||!!team);
@@ -379,7 +400,7 @@
   const actions=el('nav','ex-ready');
   actions.append(button('重选',()=>change('route'),'ex-mini',blocked()),
     el('p','','体力 '+own.stamina+'　武器伤害 '+Math.max(1,k.combat.attackDamage+(entry===1?2:0)-t.combat.guard)+
-     '　·　'+(k.busy?'请先完成其他战斗':t.maskPool?maskProgress(t):earned(t)?'已获得过本关奖励':classmate?'守卫切磋不推进教学楼关卡':'首次获胜可收录到探险记录')));
+     '　·　'+(k.busy?'请先完成其他战斗':t.bossMask?bossProgress(t):t.maskPool?maskProgress(t):earned(t)?'已获得过本关奖励':classmate?'守卫切磋不推进教学楼关卡':'首次获胜可收录到探险记录')));
   app.append(actions);
  }
  function beginTurn(move){
@@ -397,6 +418,14 @@
   else panel.append(el('p','',r.first?(r.xpAdded?'经验 +'+r.xpAdded:'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
    won?r.maskResult||r.fortune?'已通关 · 本次不再增加经验':'本关已通关，不重复发奖。':r.fortune?'多试几次，找准格挡时机！':'本次没有获得奖励。'));
   if(r.fortune)panel.append(el('b','',r.fortune.points?'昆塔 → 隐卫运气榜 · 运气点 +'+r.fortune.points+'　扭蛋币 +1':'今日运气点计分场次已满'));
+  if(won&&r.bossPrize){
+   const {mask,maskResult}=r.bossPrize,strip=el('div','ex-mask-receipt ex-boss-receipt');
+   const info=mask||maskFor(b.target);
+   if(info)strip.append(root.BoxKuntaCard.icon(info));
+   strip.append(el('b','',mask?'获得'+mask.name+'！\n到隐卫背包佩戴。':
+    maskResult==='miss'?'本次未掉落 · '+bossProgress(b.target):'本关面具已收集，不重复发放。'));
+   panel.append(strip);
+  }
   if(won&&r.maskResult){
    const msg=r.mask?'获得'+r.mask.name+'！可在备战或隐卫背包的「面具」栏佩戴。':
     nian?(r.maskResult==='miss'?'本次未掉落年兽面具，继续加油！':'已拥有年兽面具，不重复发放。'):

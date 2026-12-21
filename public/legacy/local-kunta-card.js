@@ -3,7 +3,11 @@
   'use strict';
   const keys=['stamina','strength','agility'];
   const renderings=new WeakMap();
-  const masks=Object.freeze({'mask:guanhai':'mask-guanhai','mask:chengzhiyuan':'mask-chengzhiyuan','mask:zhangyan':'mask-zhangyan',
+  const bossMasks={};
+  for(let area=1;area<=14;area++)for(let depth=1;depth<=6;depth++){
+    bossMasks['mask:boss-'+area+'-'+depth]='mask-boss-'+area+'-'+depth;
+  }
+  const masks=Object.freeze({...bossMasks,'mask:guanhai':'mask-guanhai','mask:chengzhiyuan':'mask-chengzhiyuan','mask:zhangyan':'mask-zhangyan',
     'mask:zhangxiu':'mask-zhangxiu','mask:xushu':'mask-xushu','mask:nian':'mask-nian'});
   const festival=Object.fromEntries(['cracker','ingot','wealth','door','kitchen','luck'].map(k=>['festival:'+k,'festival-'+k]));
   const art=Object.freeze({...masks,...festival,'local:wood':'wood','local:bamboo':'bamboo','local:training-seal':'training-seal','local:stamina-charm':'stamina-charm','local:agility-charm':'agility-charm','local:witch-broom':'reward-wood-preview','local:base-badge':'reward-badge-preview'});

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>仙人守卫面具 · 史诗</title>
+ <defs>
+  <radialGradient id="skin" cx=".38" cy=".23" r=".85"><stop stop-color="#98d752"/><stop offset="1" stop-color="#1a763a"/></radialGradient>
+  <radialGradient id="rim" cx=".38" cy=".23" r=".85"><stop stop-color="#fffdb2"/><stop offset="1" stop-color="#d38413"/></radialGradient>
+  <radialGradient id="gem" cx=".38" cy=".23" r=".85"><stop stop-color="#ff9751"/><stop offset="1" stop-color="#c2155d"/></radialGradient>
+ </defs>
+ <g stroke="#322338" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1">
+  <path d="M32 100Q26 68 13 68Q-3 72 8 110L40 120Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/><path d="M14 73l-6-10M14 78l13-14" stroke="#322338" stroke-width="3" fill="none"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M32 100Q26 68 13 68Q-3 72 8 110L40 120Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/><path d="M14 73l-6-10M14 78l13-14" stroke="#322338" stroke-width="3" fill="none"/></g>
+  <path d="M80 137L49 128L61 148L85 157L85 139Z" stroke="#322338" stroke-width="2.5" fill="url(#rim)"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M80 137L49 128L61 148L85 157L85 139Z" stroke="#322338" stroke-width="2.5" fill="url(#rim)"/></g>
+  <path d="M34 120Q21 34 85 33Q149 34 136 120Q82 164 34 120Z" stroke="#322338" stroke-width="4" fill="url(#skin)"/>
+  <path d="M65 43Q42 66 61 132" stroke="#347d2c" stroke-width="3.6" fill="none"/><path d="M24 71L30 55L43 69Z" stroke="#322338" stroke-width="2.1" fill="#ffefc2"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M65 43Q42 66 61 132" stroke="#347d2c" stroke-width="3.6" fill="none"/><path d="M24 71L30 55L43 69Z" stroke="#322338" stroke-width="2.1" fill="#ffefc2"/></g><ellipse cx="58" cy="85" rx="21" ry="20.16" stroke-width="3.1" fill="#fffef7"/><ellipse cx="62" cy="86" rx="13.02" ry="15.96" stroke-width="0" fill="#322338"/><ellipse cx="58" cy="79" rx="4.62" ry="4.62" stroke-width="0" fill="#fffef7"/><ellipse cx="67" cy="91" rx="2.52" ry="2.52" stroke-width="0" fill="#9cd7fa"/><path d="M34 69q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="58" cy="85" rx="21" ry="20.16" stroke-width="3.1" fill="#fffef7"/><ellipse cx="62" cy="86" rx="13.02" ry="15.96" stroke-width="0" fill="#322338"/><ellipse cx="58" cy="79" rx="4.62" ry="4.62" stroke-width="0" fill="#fffef7"/><ellipse cx="67" cy="91" rx="2.52" ry="2.52" stroke-width="0" fill="#9cd7fa"/><path d="M34 69q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/></g><ellipse cx="85" cy="115" rx="21" ry="9" stroke-width="3.1" fill="url(#rim)"/><path d="M76 115H94" stroke="#322338" stroke-width="5" fill="none"/>
+  <path d="M75 36Q49 34 37 19L41 39L27 35L49 54L75 51Z" stroke="#322338" stroke-width="2.4" fill="url(#rim)"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M75 36Q49 34 37 19L41 39L27 35L49 54L75 51Z" stroke="#322338" stroke-width="2.4" fill="url(#rim)"/></g><path d="M85 7L98 24L112 14L106 40L85 60L64 40L58 14L72 24Z" stroke="#322338" stroke-width="3.1" fill="url(#gem)"/><ellipse cx="82" cy="39" rx="4" ry="3" stroke-width="0" fill="#fffef7"/><path d="M32 114L13 123L5 152L24 141L31 164L45 130Z" stroke="#322338" stroke-width="2.3" fill="url(#rim)"/><path d="M23 107L44 104L40 125L20 133Z" stroke="#322338" stroke-width="2.2" fill="url(#gem)"/><path d="M19 128L13 141" stroke="#ffefc2" stroke-width="2.2" fill="none"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M32 114L13 123L5 152L24 141L31 164L45 130Z" stroke="#322338" stroke-width="2.3" fill="url(#rim)"/><path d="M23 107L44 104L40 125L20 133Z" stroke="#322338" stroke-width="2.2" fill="url(#gem)"/><path d="M19 128L13 141" stroke="#ffefc2" stroke-width="2.2" fill="none"/></g><path d="M16 11L20 21L30 25L20 29L16 40L11 29L2 25L12 21Z" stroke="#322338" stroke-width="2.4" fill="#fff5be"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M16 11L20 21L30 25L20 29L16 40L11 29L2 25L12 21Z" stroke="#322338" stroke-width="2.4" fill="#fff5be"/></g>
+ </g>
+</svg>

@@ -468,7 +468,8 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
       body.action==='expeditionTurn'&&state.expedition?.status==='active'?state.expedition.target:null;
      const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
      const present=!!live&&profile.scene===live.scene&&profile.server===live.server&&!live.owner&&!live.teamId;
-     if(target?.maskPool||target?.key==='event:nian'||body.action==='startNian'){
+     if(target?.maskPool||target?.key==='event:nian'||body.action==='startNian'||
+        body.action==='expeditionTurn'&&target?.bossMask&&state.expedition.bossTrial){
       if(!present)
        fail(409,'EXPEDITION_PRESENCE','请回到挑战所在的房间并连接后重试。');
      }

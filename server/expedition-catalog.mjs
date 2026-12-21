@@ -81,7 +81,7 @@ function target(row,depth){
  const guard=row.maskPool?Math.floor(row.level/4):field?0:Math.floor((depth-1)/2);
  return {id,scene,name:enemy,area:name,art,arena,depth,itemId,grade,
   key:field?'sentry:'+id:'item:'+itemId,xp:field?10:10+depth*5,
-  ...(row.maskPool?{maskPool:row.maskPool}:{}),
+  ...(row.maskPool?{maskPool:row.maskPool}:field?{}:{bossMask:'mask:boss-'+id+'-'+depth}),
   level:row.level??(field?(heavy?4:2):depth*2),combat:{maxHp,attackDamage,guard,strength:attackDamage,agility:6+depth,attribute:'普通'}};
 }
 export function expeditionTarget(id,depth){
@@ -102,3 +102,15 @@ export function expeditionRules(gate){
  return {...rules,defendDamage:gate===3?4:rules.defendDamage,defendedDamage:gate===3?0:rules.defendedDamage,
   focusHeal:gate===4?rules.focusHeal+24:rules.focusHeal};
 }
+
+// 14 × 6 is a local mapping of the event's 84 masks onto the existing
+// recorded finds, not a claim that the old server used these IDs or stats.
+export const bossMasks=Object.freeze(routes.flatMap(row=>row.items.map((_,index)=>{
+ const t=target(row,index+1);
+ const n=t.depth,stamina=2+2*Math.floor(n/2);
+ const strength=(row.id+n)%3===0?0:1,agility=n>=4||!strength?1:0;
+ const bonus=['体力 +'+stamina,strength?'力量 +1':'',agility?'敏捷 +1':''].filter(Boolean).join('、');
+ return Object.freeze({itemId:t.bossMask,name:t.name+'面具 · '+t.grade,type:'mask',levelReq:1,
+  bonuses:Object.freeze({stamina,strength,agility}),artKey:'mask-boss-'+t.id+'-'+n,
+  description:t.area+'第 '+n+' 关 · '+bonus+'。',provenance:'local-reconstruction',originalItemId:null});
+})));

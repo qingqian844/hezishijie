@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>幻彩蘑菇面具 · 普通</title>
+ <defs>
+  <radialGradient id="skin" cx=".38" cy=".23" r=".85"><stop stop-color="#fffbc6"/><stop offset="1" stop-color="#d2955c"/></radialGradient>
+  <radialGradient id="rim" cx=".38" cy=".23" r=".85"><stop stop-color="#fffdb2"/><stop offset="1" stop-color="#d38413"/></radialGradient>
+  <radialGradient id="gem" cx=".38" cy=".23" r=".85"><stop stop-color="#ffe3a5"/><stop offset="1" stop-color="#cf7723"/></radialGradient>
+ </defs>
+ <g stroke="#322338" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1">
+  <path d="M40 113L15 91L9 61L32 45Z" stroke="#322338" stroke-width="3.1" fill="#e73c43"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M40 113L15 91L9 61L32 45Z" stroke="#322338" stroke-width="3.1" fill="#e73c43"/></g>
+  <path d="M31 68Q85 45 139 68L145 116Q85 177 25 116Z" stroke="#322338" stroke-width="4" fill="url(#skin)"/>
+  <path d="M9 82Q25 23 85 25Q145 20 161 82Q83 65 9 82Z" stroke="#322338" stroke-width="3.1" fill="url(#gem)"/><ellipse cx="44" cy="55" rx="12" ry="9" stroke-width="2" fill="#fffef7"/><ellipse cx="59" cy="42" rx="5" ry="4" stroke-width="1" fill="#ffefc2"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="44" cy="55" rx="12" ry="9" stroke-width="2" fill="#fffef7"/><ellipse cx="59" cy="42" rx="5" ry="4" stroke-width="1" fill="#ffefc2"/></g><ellipse cx="57" cy="94" rx="18" ry="17.28" stroke-width="3.1" fill="#fffef7"/><ellipse cx="61" cy="95" rx="11.16" ry="13.68" stroke-width="0" fill="#322338"/><ellipse cx="57" cy="88" rx="3.96" ry="3.96" stroke-width="0" fill="#fffef7"/><ellipse cx="66" cy="100" rx="2.16" ry="2.16" stroke-width="0" fill="#9cd7fa"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="57" cy="94" rx="18" ry="17.28" stroke-width="3.1" fill="#fffef7"/><ellipse cx="61" cy="95" rx="11.16" ry="13.68" stroke-width="0" fill="#322338"/><ellipse cx="57" cy="88" rx="3.96" ry="3.96" stroke-width="0" fill="#fffef7"/><ellipse cx="66" cy="100" rx="2.16" ry="2.16" stroke-width="0" fill="#9cd7fa"/></g><ellipse cx="35" cy="112" rx="10" ry="5" stroke-width="0" fill="#ff7157"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="35" cy="112" rx="10" ry="5" stroke-width="0" fill="#ff7157"/></g><path d="M70 115Q85 121 100 115Q85 139 70 115Z" stroke="#322338" stroke-width="3.1" fill="#85213d"/>
+  <ellipse cx="85" cy="45" rx="10" ry="10" stroke-width="3.1" fill="url(#gem)"/><ellipse cx="82" cy="39" rx="4" ry="3" stroke-width="0" fill="#fffef7"/>
+ </g>
+</svg>

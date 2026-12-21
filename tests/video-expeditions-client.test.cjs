@@ -265,3 +265,18 @@ test('勇斗黄巾怪 · 密使奖励说明、挑战确认、掉落、面具栏�
  pick().click();press(e,'卸下');await accept();
  assert.equal(read().loadout.mask,null);assert.equal(e.saveAccess,0);
 });
+
+test('面具图鉴与首胜藏品分栏，翻页、选关及定位掉落不写存档',async t=>{
+ const {e}=await game(t);
+ press(e,'探险图鉴');press(e,'面具图鉴');
+ assert.match(e.app.textContent,/已收集 0 \/ 84/);
+ e.all('.ex-item')[0].click();
+ assert.match(e.get('.ex-specimen').textContent,/萤火虫面具 · 普通/);
+ assert.match(e.get('.ex-specimen').textContent,/至多再胜 3 次/);
+ assert.match(e.get('.ex-specimen').querySelector('img').src,/mask-boss-1-1\.svg$/);
+ press(e,'返回图鉴');press(e,'下一页');e.all('.ex-item')[1].click();
+ assert.ok(e.button('前往探险').disabled);press(e,'返回图鉴');press(e,'查看藏品');
+ press(e,'上一页');press(e,'面具图鉴');e.all('.ex-item')[6].click();
+ press(e,'前往探险');assert.deepEqual(e.messages[0].data,{type:'box-world:journey-go',destination:'boxSchool',rule:'explore',target:5,depth:1});
+ assert.equal(actions(e).length,0);
+});
