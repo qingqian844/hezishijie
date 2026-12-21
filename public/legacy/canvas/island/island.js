@@ -9,7 +9,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
   let page=location.hash.slice(1),lastRound='',moves=[];
   const sameBody=(body,receipt)=>!body||Object.keys(body).every(k=>JSON.stringify(body[k])===JSON.stringify(receipt?.[k]));
   root.BoxCounter({path:'/api/island',
-    watch:p=>[p.coins,p.inventory?.items,p.inventory?.gems,p.islandRescue],
+    watch:p=>[p.coins,p.inventory?.items,p.inventory?.gems,p.islandRescue,p.summerStories?.rings?.step],
     changes:(d,b)=>d.receipt.changed&&(!d.replayed||b.action==='resupply'||b.action.startsWith('rescue')),
     verify:(d,b,same)=>same(d.island)&&d.island.rule==='local-island-v1'&&
       ['games','items','supplies','tokens','camps'].every(k=>Array.isArray(d.island[k]))&&
@@ -146,6 +146,10 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         }
         note(!here?'这里只能查看。请到'+places[room]+'点击'+(shop?'蚂蚁商城，或在码头、海滩找路易88。':'龙牙土贝兑换。'):
           shop?'免费挑战不需要购买道具。道具局每局使用 1 件。':'每次最多兑换 99 枚。加入阵营前后获得的都可以换。');
+        if(shop&&here&&!stall&&p.summerStories?.rings?.step===3){
+          note('淘店长：要给五彩环除尘吗？清洁工具免费借，不必买道具。');
+          button(nav,'借清洁工具',()=>go('tao','summer',true),'accept');
+        }
         if(shop&&coast)tab('探险补给','supplies');
         bar();
       }

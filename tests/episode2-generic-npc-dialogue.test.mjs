@@ -747,3 +747,15 @@ test('克拉妈妈 · 普通点击仍直达出生证，采访环节并列两项�
   assert.equal(e.transport.length,1);e.ack(0,{profile:e.profile()});await flush();
   assert.equal(frame(e)?.src,'canvas/reporters/index.html?v=video-251#kela');
 });
+
+test('市长第六个选择只在寻找五彩环时出现，不占用原来五项',async()=>{
+  const e=environment();e.ctx.BoxScenes.scenes.townHall=scenes.townHall;e.ctx.BoxScenes.load('townHall');
+  e.adoptReal(savedProfile(e,{scene:'townHall',visitOwner:'',summerStories:{rings:{step:1}}}));
+  Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'townHall',server:e.profile().server}});
+  e.ctx.BoxSocial.owner=null;e.open('mayor',scenes.townHall.dialogues[0]);
+  assert.equal(e.control('event5').textContent,'盒子通讯员');
+  const action=e.control('event6');assert.equal(action.textContent,'五彩环的秘密');action.click();action.onclick();
+  assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+  e.ack(0,{profile:e.profile()});await flush();
+  assert.equal(frame(e)?.src,'canvas/summer/index.html?v=video-301#mayor');
+});

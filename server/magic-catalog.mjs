@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import {ALCHEMY_RULES} from './alchemy-catalog.mjs';
 
 // Keep the filmed first page and the next five legacy goods in place.
 // Six seasonal props follow config.xml 16044, 16050–54; self-only
@@ -20,6 +21,16 @@ export const propUnits=row=>row[3]===undefined?1:
 
 export function magicCount(rows,id){
   return rows.reduce((count,row)=>count+(Array.isArray(row)&&row[1]===id?propUnits(row):0),0);
+}
+
+// Share the actual non-battle magic stack between shop purchases and
+// story rewards. A reward must not trigger a purchase mission.
+export function addMagicStack(rows,item,quantity,full){
+  const stack=rows.find(row=>Array.isArray(row)&&row[1]===item.id);
+  if(magicCount(rows,item.id)>1_000_000-quantity||(stack?!propUnits(stack):rows.length>=ALCHEMY_RULES.maxItems))
+    return full();
+  if(stack)stack[3]=propUnits(stack)+quantity;
+  else rows.push([item.name,item.id,3,quantity]);
 }
 
 // config.xml scene.xy values are foot coordinates; web avatars use top left.

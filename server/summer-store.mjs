@@ -1,0 +1,87 @@
+import {createHash} from 'node:crypto';
+import {ApiError} from './auth.mjs';
+import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
+
+// The 2012 walk-through gives the order and the reward, not a protocol.
+// Story progress is separate from the active citizen chapter. Bit i is a
+// cleaned facet, not an inventory item or a second copy of the reward.
+const stories={
+  rings:[['meet','coffee'],['ask','townHall'],['find','spaceStation'],
+    ['borrow','termitarium'],['pail','factory'],['wipe','spaceStation']]
+};
+const prize='16044';
+const fail=(id,text,status=409)=>{throw new ApiError(status,'SUMMER_'+id,text);};
+const validHat=p=>['space','10007'].includes(String(p.outfit?.hat))&&
+  p.inventory.caps.some(row=>['space','10007'].includes(String(row?.[0])));
+
+export function createSummerStore({db,one,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist}){
+  db.exec(`CREATE TABLE IF NOT EXISTS summer_receipts(
+    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    request_id TEXT NOT NULL, receipt TEXT NOT NULL,PRIMARY KEY(account,request_id)
+  ) STRICT`);
+  function getSummer(account,context){
+    const profile=requireProfile(account),session=context?.sessionId;
+    const live=session&&getLiveActor(account,{sessionId:session});
+    const {scene,server}=profile;
+    if(!live||scene!==live.scene||server!==live.server||
+       (profile.visitOwner||'')!==(live.owner||'')||(profile.visitTeamId??null)!==(live.teamId??null))
+      fail('ROOM','请稍等，位置同步后再看手册。');
+    const books={};
+    for(const [key,route] of Object.entries(stories)){
+      const {step=0,marks=0}=profile.summerStories?.[key]||{};
+      const ticket=createHash('sha256').update(JSON.stringify(['summer-v1',account,session,server,
+        scene,live.owner||'',live.teamId??null,key,step,marks])).digest('hex').slice(0,32);
+      books[key]={step,marks,ticket,done:step===route.length};
+    }
+    return {profile,summer:{account,server,scene,books,helmet:validHat(profile),
+      dumplings:magicCount(profile.inventory.items,prize)}};
+  }
+  function summerAction(account,body,context){
+    const {story,action,ticket,requestId,facet}=body||{},clean=action==='wipe';
+    if(typeof story!=='string'||!Object.hasOwn(stories,story)||typeof action!=='string'||
+       !stories[story].some(([name])=>name===action)||
+       typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
+       typeof requestId!=='string'||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId)||
+       clean&&(!Number.isInteger(facet)||facet<0||facet>4)||
+       Array.isArray(body)||Object.keys(body).length!==(clean?5:4))
+      fail('FIELDS','请按手册提示操作。',400);
+    return transaction(()=>{
+      const before=getSummer(account,context),{profile:p,summer:v}=before;
+      const book=v.books[story],route=stories[story];
+      const row=one('SELECT receipt FROM summer_receipts WHERE account=? AND request_id=?',account,requestId);
+      if(row){
+        const receipt=JSON.parse(row.receipt);
+        if(receipt.story!==story||receipt.action!==action||receipt.facet!==facet||
+           receipt.ticket!==ticket||receipt.after!==book.ticket)
+          fail('CONFLICT','回执已变化，请从手册重新查看。');
+        return {...before,receipt,replayed:true};
+      }
+      const current=route[book.step];
+      if(!current||current[0]!==action||book.ticket!==ticket)fail('ORDER','线索有变化，请重新翻开手册。');
+      if(current[1]!==p.scene||p.visitOwner||p.visitTeamId)fail('PLACE','请到线索标记的地点再试。');
+      if(p.scene==='spaceStation'&&!v.helmet)fail('HELMET','请先戴好太空头盔。');
+      if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
+      let {step,marks}=book;
+      if(clean){
+        if(marks&(1<<facet))fail('CLEAN','这块已经擦干净了。');
+        marks|=1<<facet;
+      }
+      if(!clean||marks===31)step++;
+      const done=step===route.length;
+      let reward;
+      if(done&&story==='rings'){
+        addMagicStack(p.inventory.items,magicItem(prize),1,()=>fail('FULL','道具背包已满，整理后可以继续。'));
+        reward={id:prize,count:1};
+      }
+      p.summerStories??={};
+      p.summerStories[story]={step,marks};
+      persist(p);
+      const next=getSummer(account,context);
+      const receipt={story,action,ticket,requestId,...(clean?{facet}:{}),step,marks,
+        after:next.summer.books[story].ticket,changed:true,...(reward?{reward}:{})};
+      run('INSERT INTO summer_receipts(account,request_id,receipt) VALUES(?,?,?)',account,requestId,JSON.stringify(receipt));
+      return {...next,receipt,replayed:false};
+    });
+  }
+  return {getSummer,summerAction};
+}

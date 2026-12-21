@@ -1369,3 +1369,18 @@ test('荣誉墙的去学职业只接受当前页面的本人指令，不自动�
  send('career-racer');await new Promise(resolve=>setImmediate(resolve));
  assert.deepEqual(courses,['racer']);assert.equal(e.requests.length,0);
 });
+
+test('夏日手册 · 咖啡馆和工厂先走真实门，不绕过 NPC、弹窗来源和场景检查',()=>{
+  const file='canvas/summer/index.html?v=video-301#book';
+  for(const [step,room,key,spot] of [[0,'3','spinach','cafe'],[0,'coffee','spinach','summerSpinach'],
+      [1,'4','mayor','townHall'],[3,'termitarium','tao','antMarket'],[4,'3','pail','westSide'],[4,'factory','pail','summerPail']]){
+    const {e,scope,frame,send}=sagaRoute(file,room,'summer');
+    const base=e.ctx.BoxAPI.getProfile();e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{rings:{step}}});
+    let n=0;const d=e.node('#'+spot);d.click=()=>{n++;};d.hidden=false;
+    send('constructor');send('rings');send('gift');send(key,{account:'another'});send(key,{server:1});
+    send(key,{}, {source:{}});send(key,{}, {origin:'https://else.invalid'});
+    assert.equal(n,0);assert.equal(scope.frame(),frame);
+    send(key);assert.equal(n,1);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  }
+  const old=sagaRoute(file+'old','3','summer');old.send('spinach');assert.equal(old.scope.frame(),old.frame);
+});

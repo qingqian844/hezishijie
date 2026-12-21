@@ -672,6 +672,11 @@
         "id": "cafeDuty",
         "type": 0,
         "label": "轮值板"
+      },
+      {
+        "id": "summerSpinach",
+        "type": 0,
+        "label": "菠菜 · 五彩环的秘密"
       }
     ],
     "doors": [
@@ -806,6 +811,11 @@
         "id": "citizenCraft",
         "type": 0,
         "label": "公民打造"
+      },
+      {
+        "id": "summerPail",
+        "type": 0,
+        "label": "红色水桶"
       }
     ],
     "doors": [
@@ -2506,6 +2516,11 @@
         "id": "spaceStationO",
         "type": 1,
         "label": "梦乡"
+      },
+      {
+        "id": "summerRings",
+        "type": 0,
+        "label": "太空站的五彩环"
       }
     ],
     "doors": [

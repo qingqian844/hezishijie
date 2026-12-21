@@ -929,7 +929,7 @@
     // A wallet read or late hat artwork may refresh a just-opened grid.
     // Keep the marker only while the same player's slot still has focus.
     const active=document.activeElement;
-    const found=(category==='caps'||filter==='medicine')&&active?.parentNode===list&&inventoryVisible()&&
+    const found=(category==='caps'||category==='items'||filter==='medicine')&&active?.parentNode===list&&inventoryVisible()&&
       active.dataset?.inventoryOwner===String(profile().account)?active.dataset.inventoryFound:null;
     const items = rows(), pages = Math.max(1, Math.ceil(items.length / 20));
     page = Math.max(1, Math.min(page, pages));
@@ -1003,17 +1003,19 @@
     slot.focus({preventScroll:true});
   }
 
-  // Bring a hat into view without triggering the single-click wear action.
-  function locateHat(ids){
+  // Jump to a bag slot without wearing or consuming its contents.
+  function locateHat(ids){return locateCarried('caps',ids);}
+  function locateItem(id){return locateCarried('items',[id]);}
+  function locateCarried(group,ids){
     if(!initialized||!inventoryVisible()||!Array.isArray(ids))return false;
-    const index=Object.keys(pages).indexOf('caps');
-    chooseCategory('caps',document.querySelectorAll('#bpType li')[index]);
-    const hats=rows(),at=hats.findIndex(row=>ids.includes(row.id));
+    const index=Object.keys(pages).indexOf(group);
+    chooseCategory(group,document.querySelectorAll('#bpType li')[index]);
+    const choices=rows(),at=choices.findIndex(row=>ids.includes(row.id));
     if(at<0)return false;
     page=Math.floor(at/20)+1;refresh();
     const slot=$('#bpList').children[at%20];
     if(!slot)return false;
-    markFound(slot,hats[at].id);
+    markFound(slot,choices[at].id);
     return true;
   }
 
@@ -1133,6 +1135,6 @@
     return api;
   }
 
-  const api = {init, refresh, locateHat, locateMedicine, stockChanged, materialPicture:(id,name)=>makePicture({id,name,kind:'items'},'inventory-icon'), portraitScale, carPreview, vehiclePaint, paintFilter, describeHat, applyHat, coversBox, motionFor, usesSpring, ready, get category() { return category; }, get page() { return page; }};
+  const api = {init, refresh, locateHat, locateItem, locateMedicine, stockChanged, materialPicture:(id,name)=>makePicture({id,name,kind:'items'},'inventory-icon'), portraitScale, carPreview, vehiclePaint, paintFilter, describeHat, applyHat, coversBox, motionFor, usesSpring, ready, get category() { return category; }, get page() { return page; }};
   window.BoxInventory = api;
 })();

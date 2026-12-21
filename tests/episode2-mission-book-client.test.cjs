@@ -338,3 +338,12 @@ test('剧情任务 · 通讯员手册不占用已接公民任务',async t=>{
   assert.deepEqual(seen,['press']);assert.equal(posts(e).length,writes);
   assert.deepEqual(clone(e.missions.state),held);
 });
+
+test('剧情任务 · 五彩环使用自己的手册，不替换公民任务或重复触发',async t=>{
+  const e=await fixture(t),opened=[];
+  e.context.BoxGame.openSummer=()=>opened.push(1);
+  await e.open();const initial=clone(e.missions.state),writes=posts(e).length;
+  e.button('剧情任务').click();e.button('五彩环的秘密').click();
+  const book=e.button('查看手册');book.click();book.click();
+  assert.deepEqual(opened,[1]);assert.equal(posts(e).length,writes);assert.deepEqual(clone(e.missions.state),initial);
+});

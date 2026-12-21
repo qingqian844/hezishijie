@@ -539,7 +539,7 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
 
 #worldMap #Dot12.currentLoc{background-color:transparent;background-image:url(UI/currentLoc.png)}
 
-#dialog:not(.guard-talk) :is(.event3,.event4,.event5){margin-right:10px;
+#dialog:not(.guard-talk) :is(.event3,.event4,.event5,.event6){margin-right:10px;
   position:relative;top:-150px;left:200px;float:left;
   text-decoration:underline;color:#075278;font-weight:bold;cursor:pointer
 }
@@ -549,3 +549,19 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
   text-shadow:0 1px 2px #fff,1px 0 2px #fff;line-height:19px}
 
 #dialog[aria-label="咪咪美人鱼"]>.npcMsg{font-size:15px;line-height:19px;white-space:pre-line}
+
+/* Summer props live in the room, not in the fixed HUD. */
+#mapContainer>.summer-stop{position:absolute;z-index:182;cursor:pointer;background:transparent center/contain no-repeat;
+ filter:drop-shadow(0 3px 2px #42231366)}
+#mapContainer>.summer-stop[hidden]{display:none!important}
+#mapContainer>.summer-stop:after{content:'!';position:absolute;right:0;top:-9px;width:21px;height:21px;
+ border-radius:50%;border:2px solid white;background:#d74027;color:#fff9a3;text-align:center;font:bold 18px/21px Arial}
+#mapContainer>#summerSpinach{background-image:url("canvas/summer/spinach.svg")}
+#mapContainer>#summerSpinach:before{content:"菠菜";position:absolute;top:94%;left:11%;width:78%;text-align:center;
+ color:#391f00;background:#fff3b2;border:1px solid #78471d;border-radius:10px;font:bold 14px/19px sans-serif}
+#mapContainer>#summerRings{background-image:url("canvas/summer/rings.svg")}
+#mapContainer>#summerRings[data-dust="yes"]{filter:saturate(.24) sepia(.4)}
+#mapContainer>#summerRings[data-dust="no"]:after{display:none}
+#mapContainer>#summerPail{background-image:url("canvas/summer/pail.svg")}
+#mapContainer>.summer-stop:is(:hover,:focus-visible){outline:2px dashed #fff3a3;outline-offset:2px;
+ border-radius:16px;filter:drop-shadow(0 0 5px white)}

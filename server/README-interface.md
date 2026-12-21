@@ -307,3 +307,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/garage/action` 的 `startRally` 自愿附带榜单的 `heroWeek`（current.week）和 `heroServer` 才报名；普通拉力赛不进榜。沿用原报名消耗；同一比赛的 `finishRace` 据服务器的实际时长和已命中的加速点记最佳成绩。跨服或赛周结束后才结算的比赛照常结算普通结果，不记入周榜。
 
 - 英雄会 `prizes` 为上一赛周两顶纪念帽的本人状态。本人在本服完赛后下周可领 `10260`，前十另可领 `10261`。`POST /api/garage/action` 仅接受 `{action:"claimHeroHat",heroServer,heroWeek,hat}`，其中 `heroWeek` 必须是 `previous.week`。同盒号、同赛周、同款跨服只领一次。服务器重算上周本服名次；领取日起三个自然月（北京时间同日同刻、月末截断），再得同款只刷新有效期，不累计时长。不会自动佩戴、扣钱或更改普通比赛进度。
+
+### 夏日剧情手册
+
+- GET `/api/summer`：本人当前场景、各章进度与本次操作凭据。翻书不会接任务或修改已有公民任务。
+- POST `/api/summer/action`：`story`、`action`、`requestId`、`ticket`。五彩环 `rings` 从咖啡馆 meet、议事厅 ask、太空站 find、白蚁窝借工具 borrow、创意工厂 pail，到太空站 wipe。只有 wipe 需要 `facet`（0～4），已完成的颜色不重擦。太空站须持有并穿戴太空头盔。最后一色和 1 个魔法汤圆一起写入；最新回执可重试。

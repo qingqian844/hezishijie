@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 128" stroke="#703128" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round">
+<title>红水桶和抹布</title>
+<defs><linearGradient id="red"><stop stop-color="#f24529"/><stop offset=".28" stop-color="#ff7761"/><stop offset=".71" stop-color="#d11d19"/><stop offset="1" stop-color="#952321"/></linearGradient></defs>
+<ellipse cx="60" cy="117" rx="49" ry="8" opacity=".29" fill="#361f23" stroke="none"/>
+<path d="M18 58C11-7 94-13 102 50" fill="none" stroke-width="7"/><path d="M18 58C11-7 94-13 102 50" fill="none" stroke="#f7e4a2" stroke-width="3"/>
+<path d="M12 47h95l-12 61c-4 14-63 15-71 1Z" fill="url(#red)"/>
+<ellipse cx="59" cy="48" rx="49" ry="16" fill="#83261d" stroke="#7f251d" stroke-width="11"/>
+<ellipse cx="59" cy="51" rx="44" ry="10" fill="#89e7f9" stroke="none"/>
+<ellipse cx="59" cy="48" rx="49" ry="16" fill="none" stroke="#ff7250" stroke-width="5"/>
+<path d="M61 53q6-17 26-16 16 7 18 37l-24 13q-13-35-20-34Z" fill="#fff4c5"/>
+<path d="m83 72 16-8m-16 1 14-8" stroke="#f19833"/>
+<path d="M28 70l5 28M23 42l10-4" stroke="#ffd399" stroke-width="6"/>
+<path d="M49 72v17m-8-8h16" stroke="#ffcf5f" stroke-width="5"/>
+</svg>

@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
+import {magicCount} from '../server/magic-catalog.mjs';
+import counter from './helpers/scene-counter.cjs';
+
+const itinerary=[['coffee','meet'],['townHall','ask'],['spaceStation','find'],['termitarium','borrow'],['factory','pail']];
+function season(t,options){
+  const x=sceneActivity(t,options),{store,db,actors}=x,p=x.player('清凉一夏','coffee');
+  const read=()=>store.getSummer(p.account,p.context);
+  const act=body=>store.summerAction(p.account,body,p.context);
+  const save=fn=>{
+    const u=p.profile();fn(u);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(u),p.account);
+  };
+  const hat=(id='space')=>save(u=>{u.outfit.hat=id;u.inventory.caps.push([id,'太空头盔',0,'Infinity']);});
+  let serial=0;
+  const body=(action,facet)=>({story:'rings',action,requestId:'sum-test-pass-'+(++serial),ticket:read().summer.books.rings.ticket,
+    ...(facet!==undefined?{facet}:{})});
+  const through=()=>{hat();for(const [scene,key] of itinerary){p.visit(scene);act(body(key));}p.visit('spaceStation');};
+  const count=()=>magicCount(p.profile().inventory.items,'16044');
+  const open=async key=>{
+    const ui=counter('summer',p.profile().scene,'#'+key,{},p.profile());await ui.reply(read());return ui;
+  };
+  return {...x,p,actors,read,act,body,save,hat,open,count,through};
+}
+
+test('五彩环六站 · 真实场景、先后顺序、换服续玩、只给自己一份可使用的汤圆',async t=>{
+  const x=season(t),{p,store,actors,read,body,hat,count}=x,other=x.player('乘着星光','coffee');
+  p.mission('1001',0);const held=p.progress(),wallet=p.profile().coins,req=await activityApi(t,x);
+  const post=(data,who=p)=>req(who,'summer/action',data);
+  assert.equal((await req(null,'summer')).status,401);
+  assert.equal((await req(other,'summer?story=rings')).status,400);
+  const meet=body('meet');
+  assert.equal((await req(p,'summer')).summer.books.rings.ticket,meet.ticket);
+  assert.equal((await post(meet,other)).code,'SUMMER_ORDER');
+  for(const patch of [{facet:1},{award:true},{account:other.account},{story:'constructor'},{action:'foo'},{ticket:null},{requestId:'1'}]){
+    assert.equal((await post({...meet,...patch})).status,400);
+  }
+  assert.equal((await post(body('ask'))).code,'SUMMER_ORDER');
+  const asked=await post(meet);assert.equal(asked.profile.summerStories.rings.step,1);
+  assert.equal((await post(meet)).replayed,true);
+  assert.equal((await post(body('ask'))).code,'SUMMER_PLACE');
+  p.visit('townHall');const old=body('ask');p.visit('townHall',2);
+  assert.equal((await post(old)).code,'SUMMER_ORDER');
+  assert.equal((await post(body('ask'))).receipt.step,2);
+  p.visit('spaceStation');assert.equal((await post(body('find'))).code,'SUMMER_HELMET');
+  hat('10007');assert.equal((await post(body('find'))).receipt.step,3);
+  p.visit('mall');assert.equal((await post(body('borrow'))).code,'SUMMER_PLACE');
+  p.visit('termitarium');assert.equal((await post(body('borrow'))).receipt.step,4);
+  p.visit('factory');assert.equal((await post(body('pail'))).receipt.step,5);
+  p.visit('spaceStation');
+  for(const facet of [-1,2.5,5,null,undefined,'1',true])assert.equal((await post(body('wipe',facet))).status,400);
+  const first=body('wipe',4);
+  assert.equal((await post(first)).receipt.marks,16);
+  assert.equal((await post(body('wipe',4))).code,'SUMMER_CLEAN');
+  for(const i of [0,2,3])await post(body('wipe',i));
+  assert.equal(read().summer.books.rings.marks,29);assert.equal(count(),0);
+  const last=body('wipe',1),revision=p.profile().revision;
+  const results=await Promise.all([post(last),post(last)]);
+  assert.deepEqual(results.map(v=>v.status),[200,200]);
+  assert.equal(results.filter(v=>v.replayed).length,1);
+  assert.equal(p.profile().revision,revision+1);assert.equal(count(),1);
+  assert.equal(read().summer.books.rings.done,true);
+  assert.deepEqual(results[0].receipt.reward,{id:'16044',count:1});
+  assert.equal((await post(first)).code,'SUMMER_CONFLICT');
+  assert.equal((await post(body('wipe',0))).code,'SUMMER_ORDER');
+  assert.equal(store.getSummer(other.account,other.context).summer.books.rings.step,0);
+  assert.equal(p.profile().coins,wallet);assert.deepEqual(p.progress(),held);
+  const room={scene:'spaceStation',owner:'',server:1};actors.get(p.account).owner='';
+  store.castMagic(p.account,{sessionId:p.context.sessionId,room,itemId:'16044',target:p.account});
+  assert.equal(count(),0);
+  const replay=await post(last);
+  assert.equal(replay.replayed,true);assert.equal(replay.summer.dumplings,0);assert.equal(count(),0);
+  assert.throws(()=>store.updateProfile(p.account,{summerStories:{rings:{step:0}}}));
+});
+
+test('五彩环 · 看手册不改存档，全满与写入中断时保留前四色，恢复后只合并真实道具',t=>{
+  let draining=false;
+  const {db,p,actors,save,act,body,through,read,count}=season(t,{isDeploymentDraining:()=>draining});
+  const first=p.profile();read();assert.deepEqual(p.profile(),first);
+  const live=actors.get(p.account);
+  live.owner='elsewhere';assert.throws(read,{code:'SUMMER_ROOM'});delete live.owner;
+  through();for(const i of [0,1,2,3])act(body('wipe',i));
+  const last=body('wipe',4);draining=true;
+  assert.throws(()=>act(last),{code:'SUMMER_PAUSE'});draining=false;
+  save(u=>{u.inventory.items.push(['魔法汤圆','16044',3,1000000]);});
+  assert.throws(()=>act(last),{code:'SUMMER_FULL'});
+  assert.equal(read().summer.books.rings.marks,15);
+  save(u=>{u.inventory.items.at(-1)[3]=2;});
+  db.exec("CREATE TRIGGER no_receipt BEFORE INSERT ON summer_receipts BEGIN SELECT RAISE(ABORT,'storage full');END");
+  assert.throws(()=>act(last),/storage full/);assert.equal(count(),2);
+  assert.equal(read().summer.books.rings.marks,15);
+  db.exec('DROP TRIGGER no_receipt');act(last);
+  assert.equal(count(),3);assert.equal(p.profile().inventory.items.filter(r=>r[1]==='16044').length,1);
+});
+
+test('五彩环 · 只点提示不会代清洁，错过回复找回收据，已擦的颜色不能重交',async t=>{
+  const {through,act,body,open,read,count}=season(t);
+  const intro=await open('book');intro.btn('找菠菜').click();
+  assert.deepEqual([intro.messages[0].rule,intro.messages[0].destination],['summer','spinach']);
+  assert.equal(intro.requests.length,1);
+  through();for(const facet of [0,2,3,4])act(body('wipe',facet));
+  const ui=await open('rings');assert.ok(ui.btn('蓝环已擦亮').disabled);
+  const last=ui.btn('擦亮绿环');last.click();last.click();assert.equal(ui.requests.length,2);
+  const data=ui.requests.at(-1).body;
+  act(data);assert.equal(count(),1);ui.pending.shift().reject(new Error('offline'));
+  await new Promise(done=>setImmediate(done));ui.btn('核对收据').click();
+  assert.equal(ui.requests.at(-1).body.requestId,data.requestId);
+  await ui.reply(act(data));assert.equal(ui.adopted.length,1);assert.equal(ui.btn('擦亮绿环'),undefined);
+  assert.match(ui.byId('hint').textContent,/魔法汤圆 × 1/);
+  ui.btn('去背包找汤圆').click();assert.equal(ui.messages.at(-1).destination,'gift');
+  assert.equal(count(),1);assert.equal(read().summer.books.rings.done,true);
+});
+
+test('五彩环 · 脱离现场或返回的标记、奖励与存档不符时不认领成功',async t=>{
+  const {open,read,through,act,body}=season(t);
+  const a=await open('spinach'),button=a.btn('和菠菜出发');
+  a.owner.server=2;button.click();assert.equal(a.requests.length,1);
+  through();for(const i of [4,3,2,1])act(body('wipe',i));
+  const b=await open('rings');b.btn('擦亮蓝环').click();
+  const data=act(b.requests.at(-1).body);data.receipt.reward.count=20;
+  await b.reply(data);assert.equal(b.adopted.length,0);assert.ok(b.btn('刷新'));
+  assert.equal(read().summer.dumplings,1);
+});

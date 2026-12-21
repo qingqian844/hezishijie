@@ -460,6 +460,7 @@
   let taleKey='mariana';
   function renderTales(){
     const pos=liveProfile().marianaAlert||0,press=liveProfile().pressTrail||0;
+    const ringStep=liveProfile().summerStories?.rings?.step??0;
     const people=['烦不怕站长','Panda 神','克拉妈妈','七大大'];
     const lead=pos!==3?'先完成马里亚纳告急':!press?'向市长报名':press===10?'已交稿 · 看采访相册':
       press===9?'带四张照片回议事厅':(press%2?'采访':'留影 · ')+people[Math.floor((press-1)/2)];
@@ -477,7 +478,11 @@
       ['water','水龙神的传人','openWaterMirror','world-atlas/assets/characters/zuozuo.png',
         '跟着海底的线索去拜访小马枪枪、作作和 Panda 神，再试试解开石块上的谜题。','打开调查笔记','解开谜题，阅读结局'],
       ['bless','新年好之送祝福','openBlessings','map/npc/yambean.png',
-        '地瓜备了四张贺卡。去盒子广场找他，再把祝福送到海里的老朋友手中吧！','翻开送福手册','重温奖励 · 福袋 1 个']
+        '地瓜备了四张贺卡。去盒子广场找他，再把祝福送到海里的老朋友手中吧！','翻开送福手册','重温奖励 · 福袋 1 个'],
+      ['rings','五彩环的秘密','openSummer','canvas/summer/rings.svg',
+        '菠菜和米诺想办一场夏季争霸赛。跟着旧照片上的线索，找回太空站里蒙尘的五彩环吧！',
+        ['去咖啡馆找菠菜','问问巴拉布市长','在太空站找五彩环','去蚂蚁商城借工具','找到红色水桶','回太空站擦亮五色','已完成 · 找汤圆'][ringStep],
+        '魔法汤圆 × 1']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -618,7 +623,7 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
-    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters){
+    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();

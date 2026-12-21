@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 180" stroke="#703728" stroke-width="4" stroke-linejoin="round">
+<title>五色星轨仪 · 本地绘制</title>
+<defs><linearGradient id="base" x2="0" y2="1"><stop stop-color="#a6e6ee"/><stop offset="1" stop-color="#568aab"/></linearGradient>
+<radialGradient id="shine"><stop stop-color="#fffdc6" stop-opacity=".95"/><stop offset="1" stop-color="#bdffff" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="110" cy="160" rx="96" ry="13" fill="#062429" opacity=".5" stroke="none"/>
+<ellipse cx="110" cy="70" rx="109" ry="70" fill="url(#shine)" stroke="none"/>
+<path d="m49 127-7 21q69 30 136 0l-9-21" fill="url(#base)"/>
+<ellipse cx="109" cy="130" rx="63" ry="14" fill="#ffdb72"/><ellipse cx="109" cy="130" rx="51" ry="8" fill="#613937" stroke="none"/>
+<path d="M105 103h13l6 27h-23Z" fill="#eca455"/>
+<g fill="none" stroke="#502e29">
+ <g transform="rotate(0 112 74)"><ellipse cx="112" cy="46" rx="26" ry="36" stroke-width="20"/><ellipse cx="112" cy="46" rx="26" ry="36" stroke="#59cdff" stroke-width="13"/><path d="M91 25q5-10 13-11" stroke="#fff" stroke-linecap="round"/></g>
+ <g transform="rotate(72 112 74)"><ellipse cx="112" cy="46" rx="26" ry="36" stroke-width="20"/><ellipse cx="112" cy="46" rx="26" ry="36" stroke="#91db48" stroke-width="13"/><path d="M91 25q5-10 13-11" stroke="#fff" stroke-linecap="round"/></g>
+ <g transform="rotate(144 112 74)"><ellipse cx="112" cy="46" rx="26" ry="36" stroke-width="20"/><ellipse cx="112" cy="46" rx="26" ry="36" stroke="#ffe240" stroke-width="13"/><path d="M91 25q5-10 13-11" stroke="#fff" stroke-linecap="round"/></g>
+ <g transform="rotate(216 112 74)"><ellipse cx="112" cy="46" rx="26" ry="36" stroke-width="20"/><ellipse cx="112" cy="46" rx="26" ry="36" stroke="#ff7977" stroke-width="13"/><path d="M91 25q5-10 13-11" stroke="#fff" stroke-linecap="round"/></g>
+ <g transform="rotate(288 112 74)"><ellipse cx="112" cy="46" rx="26" ry="36" stroke-width="20"/><ellipse cx="112" cy="46" rx="26" ry="36" stroke="#cf90ff" stroke-width="13"/><path d="M91 25q5-10 13-11" stroke="#fff" stroke-linecap="round"/></g>
+</g>
+<circle cx="112" cy="74" r="20" fill="#ffab28"/><path fill="#fff6ae" stroke="none" d="m112 56 5 12 12 5-12 5-5 13-5-13-12-5 12-5Z"/>
+<path fill="#fff" stroke="none" d="m29 17 4 13 13 4-13 4-4 14-4-14-14-4 14-4Zm161 73 4 11 10 4-10 4-4 10-4-10-11-4 11-4Z"/>
+<path fill="#ffed8d" stroke-width="3" d="m189 11 4 10 11 4-11 4-4 12-4-12-11-4 11-4Z"/>
+<path d="M92 151h33" stroke-width="5" stroke="#ffe578" stroke-linecap="round"/></svg>

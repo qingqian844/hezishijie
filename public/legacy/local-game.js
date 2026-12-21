@@ -851,6 +851,40 @@
       if(door)return door.click();
       return topTrip(area,()=>journeyDoor(area,place===area?v:place));
     }
+    if(rule==='summer'){
+      if(!journeyActor(target,true))return;
+      const from=$('#game2 iframe')?.getAttribute('src'),book=window.BoxAPI.getProfile()?.summerStories?.rings;
+      const step=book?.step??0;
+      if(scene==='termitarium'&&from==='canvas/island/index.html#shop'&&v==='tao'&&step===3){
+        closeFrame();return openSummer('tao');
+      }
+      if(!/^canvas\/summer\/index\.html\?v=video-301#(?:book|spinach|mayor|rings|tao|pail)$/.test(from))return;
+      if(v==='gift'&&step===6){
+        const here=npcSyncIdentity(),identity=npcIdentityEpoch;
+        closeFrame();stop();handbookAction('inventory');
+        return Promise.resolve().then(()=>{
+          if(!npcPageHidden&&identity===npcIdentityEpoch&&npcSameContext(here,npcSyncIdentity()))
+            window.BoxInventory?.locateItem?.('16044');
+        });
+      }
+      const route=[
+        ['spinach','3','coffee','cafe','summerSpinach'],['mayor','4','townHall','townHall','mayor'],
+        ['rings','10','spaceStation','spaceStation','summerRings'],['tao','6','termitarium','termitarium','antMarket'],
+        ['pail','3','factory','westSide','summerPail']
+      ];
+      const row=route[step===5?2:step];
+      if(!row||v!==row[0])return;
+      const [,area,room,entry,spot]=row;
+      closeFrame();stop();
+      if(v==='rings'&&mapPermission('10'))return guideTravel('10',mapPermission('10'));
+      // Use the actual door: the café and factory do not use their scene ID.
+      if(scene===room||scene===area){
+        const door=document.getElementById(scene===room?spot:entry);
+        if(door&&!door.hidden)return door.click();
+        return modal('夏日手册','这里的线索变了，请从剧情任务重新查看。');
+      }
+      return topTrip(area,()=>journeyDoor(area,entry));
+    }
     if(rule==='mariana'){
       const from=$('#game2 iframe')?.getAttribute('src');
       if(!journeyActor(target)||
@@ -1736,6 +1770,9 @@
     const reportIndex=step===0&&scene===context.scene&&id&&
       ({townHall:'mayor',1:'stationMaster',treeHouse:'pandaGod',5:'kela',volcano:'qiDada'})[scene]===id?choices.length:-1;
     if(reportIndex>=0)choices.push('盒子通讯员');
+    const summerIndex=step===0&&scene===context.scene&&scene==='townHall'&&id==='mayor'&&
+      window.BoxAPI.getProfile()?.summerStories?.rings?.step===1?choices.length:-1;
+    if(summerIndex>=0)choices.push('五彩环的秘密');
     choices.forEach((text,i)=>{
       const b=document.createElement('div');b.className='event'+(i+1);b.textContent=text;b.setAttribute('role','button');b.tabIndex=0;view.controls.push(b);
       b.onclick=async()=>{
@@ -1746,6 +1783,11 @@
           finishNpcTicket(ticket);
           if(i===reportIndex)return openReporters(id);
           return window.BoxBirth?.handleHotspot('kela');
+        }
+        if(i===summerIndex){
+          const ticket=consumeNpcView(view,'summer');
+          if(!ticket||!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);return openSummer('mayor');
         }
         if(i===alertIndex){
           const ticket=consumeNpcView(view,'mariana');
@@ -2080,6 +2122,10 @@
     if(!['book','mayor','stationMaster','pandaGod','kela','qiDada','album'].includes(entry))return;
     stop();return openYinweiFrame('canvas/reporters/index.html?v=video-251#'+entry,'盒子通讯员',scene);
   }
+  function openSummer(entry='book'){
+    if(!['book','spinach','mayor','rings','tao','pail'].includes(entry))return;
+    stop();return openYinweiFrame('canvas/summer/index.html?v=video-301#'+entry,'五彩环的秘密',scene);
+  }
   function openMariana(entry='book'){
     if(entry==='book'&&!window.BoxAPI.getProfile()?.marianaAlert){
       stop();return topTrip('1',()=>document.getElementById('stationMaster')?.click());
@@ -2103,6 +2149,9 @@
       return npcDialogue({name:'克拉妈妈',portrait:'/legacy/map/npc/kela.png',
         text:'是来办出生证的吗？咦，你还带来了土鱼沟的消息？',buttons:['出生证']},id);
     }
+    if(id==='summerSpinach'&&scene==='coffee')return openSummer('spinach');
+    if(id==='summerRings'&&scene==='spaceStation')return openSummer('rings');
+    if(id==='summerPail'&&scene==='factory')return openSummer('pail');
     if(id==='alarmPrint'&&scene==='ditch')return openMariana(id);
     if(id==='mirrorStone'&&scene==='ditch')return openWaterMirror(id);
     if(id&&dutyDoors[scene]?.[0]===id){
@@ -2331,5 +2380,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

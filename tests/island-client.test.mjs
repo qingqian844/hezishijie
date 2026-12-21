@@ -155,3 +155,16 @@ test('求救信只带到码头；接取、按缺口分批确认、断线核对�
   assert.equal(h.btn('领取谢礼'),undefined);assert.match(h.byId('hint').textContent,/300.*10.*香蕉炸弹/);
   h.btn('海底漩涡').click();h.btn('支援填海石 1 份').click();h.btn('确定').click();assert.equal(h.payload().previous,3);
 });
+
+test('白蚁窝 · 五彩环借工具只在该步出现，不替玩家买货或完成任务',async()=>{
+  for(const step of [2,3,4]){
+    const h=app('termitarium','shop');h.data.profile.summerStories={rings:{step}};
+    await h.send();assert.equal(!!h.btn('借清洁工具'),step===3);
+    if(step===3){
+      h.btn('借清洁工具').click();
+      assert.equal(h.messages[0].rule,'summer');assert.equal(h.messages[0].destination,'tao');
+      assert.equal(h.messages[0].target.scene,'termitarium');
+    }
+    assert.equal(h.requests.length,1);
+  }
+});

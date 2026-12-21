@@ -3,8 +3,7 @@ import {ApiError} from './auth.mjs';
 import {trafficOfficer} from './medals-store.mjs';
 import {equippedKnight} from './knight-store.mjs';
 import {adjustWorldItems} from './world-ammo.mjs';
-import {ALCHEMY_RULES} from './alchemy-catalog.mjs';
-import {magicItem,magicCount,propUnits,featherEntrance} from './magic-catalog.mjs';
+import {magicItem,addMagicStack,propUnits,featherEntrance} from './magic-catalog.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const scopeMatches=(a,b)=>!!a&&a.server===b.server&&a.scene===b.scene&&a.owner===b.owner&&(a.teamId??null)===(b.teamId??null);
@@ -24,11 +23,7 @@ export function createMagicStore({db,one,run,transaction,requireProfile,persist,
     if(item.target==='battle'){
       p.inventory.items=adjustWorldItems(rows,item.id,quantity,()=>fail(409,'MAGIC_CAPACITY','道具背包已满，请先整理。'));
     }else{
-      const stack=rows.find(row=>Array.isArray(row)&&row[1]===item.id);
-      if(magicCount(rows,item.id)>1_000_000-quantity||(stack?!propUnits(stack):rows.length>=ALCHEMY_RULES.maxItems))
-        fail(409,'MAGIC_CAPACITY','背包已满，请先整理道具。');
-      if(stack)stack[3]=propUnits(stack)+quantity;
-      else rows.push([item.name,item.id,3,quantity]);
+      addMagicStack(rows,item,quantity,()=>fail(409,'MAGIC_CAPACITY','背包已满，请先整理道具。'));
     }
     missionHooks.shopPurchased(p,{itemId:item.id,receiptId});
     persist(p);

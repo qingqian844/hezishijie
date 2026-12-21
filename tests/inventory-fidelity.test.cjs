@@ -654,3 +654,13 @@ test('英雄会双款赛车帽各有五幅图，八向贴合盒盖，限时装�
   }
   assert.equal(unique.size,10);
 });
+
+test('剧情奖励 · 翻到魔法汤圆并聚焦，不能顺带使用或换装',async()=>{
+ const items=[['魔法汤圆','16044',3,2],...Array.from({length:23},(_,i)=>['其他'+i,'other'+i,3])];
+ const e=setup({items});await settle();const before=JSON.stringify(e.state);
+ assert.equal(e.api.locateItem('16044'),true);await settle();
+ const found=e.nodes.get('#bpList').children.find(n=>n.dataset.inventoryFound==='16044');
+ assert.ok(found?.focused);assert.ok(found.classes.has('inventory-found'));
+ assert.equal(e.prompts.length,0);assert.equal(e.requests.length,0);
+ assert.equal(JSON.stringify(e.state),before);
+});
