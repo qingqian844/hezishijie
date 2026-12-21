@@ -185,10 +185,10 @@ test('精灵试炼场、四宫殿、神秘山洞使用各自的私有房间，�
 test('荣誉墙 · 同场仅同步已拥有且佩戴的勋章，摘下或不属于本人时不发送',async t=>{
   const f=await fixture(t),a=await f.connect(),b=await f.connect('sid=b');
   const p=f.profiles.get('1001');
-  p.medal='50004';p.inventory={medals:['50005','50004','50000','50001','ring-all','ring-defenses','career-football','career-angel']};
+  p.medal='50004';p.inventory={medals:['50005','50004','50000','50001','ring-all','ring-defenses','career-football','career-angel','career-racer']};
   await a.join();const peer=(await b.join()).players[0];
   assert.equal(peer.medal,'50004');assert.equal(peer.inventory,undefined);assert.equal(peer.medals,undefined);
-  for(const id of ['50005','50006','50000','50001','50002','ring-all','ring-attacks','ring-defenses','ring-other','career-football','career-angel','career-chef','career-unknown','']){
+  for(const id of ['50005','50006','50000','50001','50002','ring-all','ring-attacks','ring-defenses','ring-other','career-football','career-angel','career-racer','career-chef','career-unknown','']){
     const from=b.log.length;
     p.medal=id;f.realtime.updateProfile({...p});
     const message=await b.wait('profile',()=>true,{from});

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="140" viewBox="0 0 128 140" stroke-linejoin="round" stroke-linecap="round">
+  <title>车库新星勋章</title>
+  <defs>
+    <linearGradient id="enamel" x2="0" y2="1">
+      <stop stop-color="#87e4ff"/><stop offset="1" stop-color="#1059ab"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0.3" y2="1">
+      <stop stop-color="#fff8c9"/><stop offset=".38" stop-color="#ffc93e"/><stop offset=".67" stop-color="#df7607"/><stop offset="1" stop-color="#ffea74"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#853c16" stroke-width="3">
+    <path d="M37 79 16 128l25-7 9 15 14-35 14 35 11-15 23 7-21-49Z" fill="url(#enamel)"/>
+    <path d="M64 5 81 14l19 3 12 18 10 19-9 20-6 19-23 7-20 12-20-12-23-7-6-19-9-20 10-19 12-18 19-3Z" fill="url(#gold)"/>
+    <circle cx="64" cy="56" r="45" fill="url(#enamel)"/>
+    <circle cx="64" cy="56" r="41" fill="none" stroke="#fff3a9" stroke-width="2"/>
+    <g stroke="#23344b" stroke-width="3">
+      <path d="M48 60 65 24" fill="none" stroke-width="5"/>
+      <g transform="translate(64 24) rotate(24)">
+        <rect width="32" height="24" fill="#fff"/>
+        <path fill="#1d2946" stroke="none" d="M0 0h8v8H0zM16 0h8v8h-8zM8 8h8v8H8zM24 8h8v8h-8zM0 16h8v8H0zM16 16h8v8h-8z"/>
+      </g>
+      <path d="M26 59h10m-7-8h10m-7 17h7" stroke="#fff081" fill="none" stroke-width="4"/>
+      <path d="M36 72V60l9-2 7-11q2-3 7-3h14q5 0 13 15l10 2q6 1 6 11l-6 3H40Z" fill="#ff4931"/>
+      <path d="M52 58l6-10h13l7 10Z" fill="#c4fafa"/>
+      <path d="M94 64h5" stroke="#fff187" stroke-width="4"/>
+      <circle cx="50" cy="73" r="9" fill="#1c253d"/>
+      <circle cx="86" cy="73" r="9" fill="#1c253d"/>
+      <path d="M50 73h.1M86 73h.1" stroke="#fff2c3" stroke-width="7"/>
+      <path d="M63 66h10" stroke="white" stroke-width="4"/>
+    </g>
+    <path d="M20 88q44 13 88 0l-6 17q-38 14-76 0Z" fill="url(#gold)"/>
+    <path d="M64 86 69 96l12 2-8 8 2 12-11-6-11 6 2-12-8-8 12-2Z" fill="#fff077"/>
+    <path d="M28 44q4-16 18-21" fill="none" stroke="white" stroke-width="5" opacity=".56"/>
+  </g>
+</svg>

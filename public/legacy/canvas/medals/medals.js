@@ -1,6 +1,6 @@
 (function(root){
   'use strict';
-  const ids=['50005','50004','50006','50008','50000','50001','50002','50003','red-flag','ring-mystery','ring-battle','ring-all','ring-attacks','50015','ring-defenses','career-football','career-chef','career-gamer','career-angel'];
+  const ids=['50005','50004','50006','50008','50000','50001','50002','50003','red-flag','ring-mystery','ring-battle','ring-all','ring-attacks','50015','ring-defenses','career-football','career-chef','career-gamer','career-angel','career-racer'];
   const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章',traffic:'小交警',career:'职业勋章'};
   let page=Object.keys(titles).find(id=>location.hash==='#'+id)||'town';
   const section=m=>m.id.startsWith('career-')?'career':m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
@@ -165,7 +165,7 @@
           send(body),equipped?'quiet':m.owned?'':'accept');
       }else if(jobs){
         const target=m.id.slice('career-'.length);
-        const title={football:'足球小将',chef:'妙手小厨师',gamer:'游戏达人',angel:'白衣小天使'}[target];
+        const title={football:'足球小将',chef:'妙手小厨师',gamer:'游戏达人',angel:'白衣小天使',racer:'小赛车手'}[target];
         button(card,'去学'+title,()=>go(m.id,'medals',true),'quiet');
       }else if(traffic){
         card.append(el('b','完成车站值班','requirement'));

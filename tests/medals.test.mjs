@@ -277,11 +277,11 @@ test('小交警报名页 · 答错重试、报名确认、佩戴与上岗入口�
   ui.btn('去指路台').click();assert.equal(ui.messages.at(-1).destination,'station-duty');
 });
 
-test('四枚职业勋章只认本人完整第一步，重连后能领取、佩戴和摘下，不改学习或盒帽',async t=>{
+test('五枚职业勋章只认本人完整第一步，重连后能领取、佩戴和摘下，不改学习或盒帽',async t=>{
   const {practiceSolution}=await import('../server/profession-practice.mjs');
   const {store,view,act,a,b,cmd,tick,card}=setup(t);
-  const first=store.professionCatalog().courses.filter(r=>!r.prerequisite&&r.professionId!=='racer');
-  assert.equal(first.length,4);
+  const first=store.professionCatalog().courses.filter(r=>!r.prerequisite);
+  assert.equal(first.length,5);
   for(const course of first){
     const id='career-'+course.professionId;
     const stale=cmd('claim',id);assert.throws(()=>act(stale),{code:'MEDAL_CLAIM'});
@@ -304,12 +304,14 @@ test('四枚职业勋章只认本人完整第一步，重连后能领取、佩�
     assert.deepEqual(saved.professions,after.professions);assert.equal(saved.profile.coins,after.profile.coins);
     assert.deepEqual(saved.profile.inventory.caps,after.profile.inventory.caps);
   }
-  assert.equal(store.getMissions(a.account).missions.medalCount,4);
+  assert.equal(store.getMissions(a.account).missions.medalCount,5);
   const ui=counter('medals','townHall','#career',{},a.profile());await ui.reply(view());
   ui.btn('佩戴追风少年勋章').click();await ui.reply(act(ui.requests.at(-1).body));
   assert.ok(ui.btn('摘下追风少年勋章'));assert.ok(ui.btn('佩戴智趣高手勋章'));
+  ui.btn('佩戴车库新星勋章').click();await ui.reply(act(ui.requests.at(-1).body));
+  assert.ok(ui.btn('摘下车库新星勋章'));assert.equal(view().wall.worn,'career-racer');
   const peer=counter('medals','townHall','',{},b.profile());
-  await peer.reply(view(b));peer.btn('职业勋章').click();peer.btn('去学妙手小厨师').click();
-  const msg=peer.messages.at(-1);assert.equal(msg.destination,'career-chef');
+  await peer.reply(view(b));peer.btn('职业勋章').click();assert.ok(peer.btn('去学妙手小厨师'));peer.btn('去学小赛车手').click();
+  const msg=peer.messages.at(-1);assert.equal(msg.destination,'career-racer');
   assert.equal(msg.target.account,b.account);assert.equal(msg.target.scene,'townHall');
 });

@@ -92,7 +92,7 @@
   function showMedal(name,value){
     if(!name?.dataset)return;
     const awards=profile.inventory?.medals;
-    if(typeof value==='string'&&/^(?:5000[01234568]|50015|red-flag|career-(?:football|chef|gamer|angel)|ring-(?:mystery|battle|all|attacks|defenses))$/.test(value)&&Array.isArray(awards)&&
+    if(typeof value==='string'&&/^(?:5000[01234568]|50015|red-flag|career-(?:football|chef|gamer|angel|racer)|ring-(?:mystery|battle|all|attacks|defenses))$/.test(value)&&Array.isArray(awards)&&
       awards.some(row=>String(Array.isArray(row)?row[0]:row)===value))name.dataset.medal=value;
     else delete name.dataset.medal;
   }
@@ -1081,14 +1081,14 @@
         closeFrame();return openMedals();
       }
       if(!src.startsWith('canvas/medals/index.html'))return;
-      if(v==='careers'||/^career-(?:football|chef|gamer|angel)$/.test(v)){
-        if(!journeyActor(target,true)||!/^canvas\/medals\/index\.html\?v=video-292(?:#(?:rally|ring|traffic|career))?$/.test(src))return;
+      if(v==='careers'||/^career-(?:football|chef|gamer|angel|racer)$/.test(v)){
+        if(!journeyActor(target,true)||!/^canvas\/medals\/index\.html\?v=video-298(?:#(?:rally|ring|traffic|career))?$/.test(src))return;
         closeFrame();return openCareer(false,v==='careers'?'':v.slice(7));
       }
       if(v==='traffic'||v==='station-duty'){
         const current=npcSyncIdentity(),room=window.BoxOnline?.room;
         if(npcPageHidden||window.BoxScenes?.loading||current.scene!==scene||!window.BoxOnline?.ready||
-          room?.scene!==scene||room.server!==current.server||!/^canvas\/medals\/index\.html\?v=video-292(?:#(?:rally|ring|traffic|career))?$/.test(src))return;
+          room?.scene!==scene||room.server!==current.server||!/^canvas\/medals\/index\.html\?v=video-298(?:#(?:rally|ring|traffic|career))?$/.test(src))return;
         if(v==='station-duty'&&scene!=='1')return;
         const denied=mapPermission('1');
         if(denied)return modal('小交警',denied);
@@ -1099,7 +1099,7 @@
         const current=npcSyncIdentity(),room=window.BoxOnline?.room;
         if(npcPageHidden||window.BoxScenes?.loading||current.scene!==scene||!window.BoxOnline?.ready||
           room?.scene!==scene||room.server!==current.server||
-          !/^canvas\/medals\/index\.html\?v=video-292(?:#(?:rally|ring|traffic|career))?$/.test(src))return;
+          !/^canvas\/medals\/index\.html\?v=video-298(?:#(?:rally|ring|traffic|career))?$/.test(src))return;
         if(scene==='leitai'){closeFrame();return window.onSceneHotspot('ringRecord');}
         const to=scene==='midao'?'midao':'1',denied=mapPermission(to);
         if(denied)return modal('擂台赛',denied);
@@ -2021,7 +2021,7 @@
     stop();return openYinweiFrame('canvas/rally/index.html?v=video-186#'+id,'龙争虎斗',scene);
   }
   function openMedals(page){
-    stop();return openYinweiFrame('canvas/medals/index.html?v=video-292'+(page==='rally'||page==='ring'||page==='traffic'||page==='career'?'#'+page:''),'荣誉墙',scene);
+    stop();return openYinweiFrame('canvas/medals/index.html?v=video-298'+(page==='rally'||page==='ring'||page==='traffic'||page==='career'?'#'+page:''),'荣誉墙',scene);
   }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';
