@@ -139,7 +139,7 @@
   }
   function endIntel(restore=false){
     if(!intel)return;
-    const {layer}=intel;
+    const {layer}=intel;intel.abort?.abort();
     intel=null;layer.remove();
     map.classList.remove('reading-intel');
     if(restore)document.getElementById('tbIntel')?.focus({preventScroll:true});
@@ -186,7 +186,19 @@
     const pins=add(layer,'div','intel-pins'),info=add(layer,'div','intel-info');
     info.setAttribute('aria-live','polite');
     const total=routes.reduce((sum,r)=>sum+r.dots.length,0);
-    add(layer,'p','intel-key',routes.length+' 面魔镜  ·  '+total+' 处精灵光点');
+    const key=add(layer,'p','intel-key',routes.length+' 面魔镜  ·  '+total+' 处精灵光点');
+    key.setAttribute('aria-live','polite');
+    let done,active;
+    function update(r){
+      if(!done)return;
+      const found=r.dots.filter(dot=>done.has(dot.id.slice(5))).length;
+      const pending=r.dots.findIndex(dot=>dot.id==='glint'+active?.key);
+      const text='已战胜 '+found+' / '+r.dots.length+' 处光点';
+      r.pin.classList.add(pending>=0?'intel-pending':found===r.dots.length?'intel-complete':'intel-open');
+      r.pin.setAttribute('aria-label',r.room.name+' · '+text+(pending>=0?' · 战斗中':''));
+      if(r.counter)r.counter.textContent=found+'/'+r.dots.length;
+      if(r.status)r.status.textContent=pending>=0?active.server+' 号站台 · '+(pending+1)+' 号战斗中':text;
+    }
     function select(r){
       if(!valid())return;
       current.choice=r;
@@ -197,7 +209,8 @@
       preview.alt=r.room.name;preview.src=scenes.assetFor(r.id);
       if(r.room.background?.reflected)preview.classList.add('reflect');
       add(info,'h3','',r.room.name);
-      add(info,'strong','',r.dots.length+' 处精灵光点');
+      r.status=add(info,'strong','',r.dots.length+' 处精灵光点');
+      update(r);
       add(info,'p','',r.path.map(id=>scenes.scenes[id].name).join(' → '));
       add(info,'small','',inside?'就在这里，点击场景中的编号光点。':here>=0?'已到'+scenes.name+'，按指引寻找下一处入口。':r.clue);
       const target=r.path[0];
@@ -207,7 +220,11 @@
         game.hide('worldMap');
         if(inside){
           const lamps=r.dots.map(o=>document.getElementById(o.id)).filter(Boolean);
-          (lamps.find(el=>!el.classList.contains('heard'))||lamps[0])?.focus({preventScroll:true});
+          const pending=lamps.find(el=>el.id==='glint'+active?.key);
+          const next=lamps.find(el=>!el.classList.contains('purified')&&
+            (done?!done.has(el.id.slice(5)):!el.classList.contains('heard')));
+          const lamp=pending||next||lamps.find(el=>!el.classList.contains('heard'))||lamps[0];
+          lamp?.focus({preventScroll:true});
         }else if(here>=0)point(origin,r.path.slice(here+1));
         else game.travelTo(target,{onReady:()=>{
           if(game.profile.account===user&&game.profile.server===station)point(target,r.path.slice(1));
@@ -222,6 +239,27 @@
     }
     const initial=routes.find(r=>r.path.includes(origin))||routes[0];
     select(initial);initial.pin.focus({preventScroll:true});
+    // Leave navigation and the focused button intact if this request is
+    // slow, fails, or returns for a previous map/account.
+    async function readIntel(){
+      if(!root.BoxAPI?.request)return;
+      current.abort=typeof AbortController!=='undefined'?new AbortController():null;
+      try{
+        const result=await root.BoxAPI.request('/api/spirits/intel',{adoptProfile:false,signal:current.abort?.signal});
+        if(!valid()||result.account!==user||result.total!==total||!Array.isArray(result.cleared))return;
+        const known=new Set(routes.flatMap(r=>r.dots.map(dot=>dot.id.slice(5))));
+        done=new Set(result.cleared.filter(k=>known.has(k)));
+        active=result.active;
+        key.textContent='战胜邪恶精灵  '+done.size+' / '+total+'   ·   '+(done.size===total?'全部完成':'每图完成得活力药');
+        for(const r of routes){
+          r.counter=add(r.pin,'span','intel-count');
+          update(r);
+        }
+      }catch{
+        if(valid())key.textContent='进度未读到，重开情报可重试，仍能指路。';
+      }
+    }
+    readIntel();
     return true;
   }
   function mount() {

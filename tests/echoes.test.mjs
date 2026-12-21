@@ -105,3 +105,17 @@ test('回声簿：选点、倒序、退格、查进度与换图停用旧按钮',
   ui.btn('看本地图').click();const paused=ui.btn('聆听 2 号');ui.owner.scene='3';ui.events['box:scenechanged']();
   paused.click();assert.equal(ui.requests.length,3);assert.equal(ui.messages.at(-1).type,'box-world-close-game');
 });
+
+test('精灵情报只查当前账号，在城市也能读，未解锁的点不冒充战绩',async t=>{
+  const x=fixture(t),{p}=x,other=x.player('小银铃','mirrorBeach');
+  const req=await activityApi(t,x),path='spirits/intel';
+  assert.equal((await req(null,path)).status,401);
+  assert.equal((await req(p,path+'?account='+other.account)).status,400);
+  assert.equal((await req(p,path,{})).status,405);
+  const answer=await req(p,'echoes/action',listen('100025'));
+  assert.equal((await req(p,'echoes/action',play(answer))).receipt.won,true);
+  p.visit('beach');
+  for(const player of [p,other])assert.deepEqual(await req(player,path),{
+    status:200,account:player.account,cleared:[],active:null,total:33
+  });
+});

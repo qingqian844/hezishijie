@@ -63,3 +63,9 @@
 #mapContainer>.intel-target{outline:4px solid #fff6ba!important;outline-offset:2px;box-shadow:0 0 22px 9px #c241f2,inset 0 0 13px 6px #cc6aff;animation:intelDoor 1s ease-in-out infinite alternate}
 @keyframes intelDoor{to{box-shadow:0 0 34px 12px #ad42f4,inset 0 0 21px 6px #cc6aff}}
 @media(prefers-reduced-motion:reduce){.intel-pin::before,#mapContainer>.intel-target{animation:none}}
+
+.intel-pin .intel-count{display:inline-block;margin-left:5px;font:bold 14px/1.2 Arial}
+.intel-pin.intel-complete:not([aria-pressed=true]):not(:hover){background:#167963;box-shadow:0 3px 0 #184950,0 0 15px 6px #65eedb}
+.intel-pin.intel-complete:not([aria-pressed=true])::before{content:'✓';animation:none;background:#168956;color:white;box-shadow:0 0 12px #80ffcb}
+.intel-pin.intel-pending::before,.intel-pin.intel-pending[aria-pressed=true]::before{content:'!';color:white;background:#c63a33;box-shadow:0 0 10px #f08619}
+#mapContainer>.echo-glint:focus{outline:4px solid #fff271;outline-offset:5px}

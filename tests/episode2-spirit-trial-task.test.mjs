@@ -385,6 +385,9 @@ test('魔镜六地 33 个独立光点：逐回合战斗，整幅地图首胜送�
     assert.equal(read().medicines.find(row=>row.id==='vitality').count,++bottles);
     x.reopen();assert.equal(read().mirror.entries.every(e=>e.won),true);
   }
+  const summary=x.store.getSpiritIntel(a);
+  assert.equal(summary.total,33);assert.equal(summary.active,null);
+  assert.deepEqual(summary.cleared,mirrors.flatMap(r=>r.keys.filter(k=>!k.startsWith('echo'))));
   assert.equal(won,33);assert.equal(bottles,6);assert.equal(x.active(a).step,2);
   assert.equal(x.count('spirit_trial_starts'),0);assert.equal(x.count('mirror_finds'),0);
   x.store.savePosition(a,{scene:'mirrorWetland',server:2});
@@ -406,6 +409,9 @@ test('镜像战绑定战场与站台，认输、过期、换场、重复回合�
   x.live(a,{spiritInteraction:true});reject(()=>start(),'SPIRIT_BUSY');
   x.live(a,{});
   const first=start();assert.equal(first.mirror.advantage,true);
+  const entry=x.snapshot();
+  assert.deepEqual(x.store.getSpiritIntel(a),{account:a,active:{key:'100001',server:first.mirror.server},cleared:[],total:33});
+  assert.equal(x.snapshot(),entry);
   x.turn(a,first);reject(()=>x.turn(a,first),'FIGHT_TURN');
   const pending=read().fight;
   x.go(a,'mirrorBeach');const other=x.snapshot();
@@ -413,7 +419,9 @@ test('镜像战绑定战场与站台，认输、过期、换场、重复回合�
   x.go(a,'mirrorWetland');x.live(a,{server:2});reject(()=>x.turn(a,pending),'MIRROR_ROOM');
   x.live(a,{});x.action(a,{action:'abandonFight',fightId:first.fightId});
   assert.equal(read().mirror.won,0);
-  start();x.advance(R.fightExpiryMs);assert.equal(read().fight.status,'abandoned');assert.equal(read().mirror.won,0);
+  start();x.advance(R.fightExpiryMs);
+  const timeout=x.snapshot();assert.equal(x.store.getSpiritIntel(a).active,null);assert.equal(x.snapshot(),timeout);
+  assert.equal(read().fight.status,'abandoned');assert.equal(read().mirror.won,0);
   x.rest(a,row.instanceId);assert.equal(x.finish(a,start()).spirits.mirror.won,1);
   assert.equal(x.count('mirror_receipts'),0);assert.equal(x.count('spirit_trial_results'),0);
 });

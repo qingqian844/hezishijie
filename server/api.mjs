@@ -170,7 +170,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/flea/directory':['GET'],'/api/flea/grid':['GET'],'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
       Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/board':['GET'],'/api/knowledge/moon':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/citizen/birth/gift':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/buy':['POST'],'/api/craft/catalog':['GET']});
       Object.assign(routes,{'/api/spirits/visits':['GET'],'/api/spirits/visits/door':['POST']});
-      Object.assign(routes,{'/api/spirits':['GET'],'/api/spirits/action':['POST'],'/api/spirits/egg':['POST'],'/api/spirits/catalog':['GET']});
+      Object.assign(routes,{'/api/spirits':['GET'],'/api/spirits/intel':['GET'],'/api/spirits/action':['POST'],'/api/spirits/egg':['POST'],'/api/spirits/catalog':['GET']});
       Object.assign(routes,{'/api/camera':['GET'],'/api/camera/action':['POST']});
       Object.assign(routes,{'/api/knights':['GET'],'/api/knights/action':['POST']});
       Object.assign(routes,{'/api/driving/cars':['GET'],'/api/driving/buy':['POST'],'/api/driving':['GET'],'/api/driving/action':['POST']});
@@ -517,6 +517,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','拜访簿不接受额外字段');
         throttle('spirit-visits:'+account,{limit:60,windowMs:60000});
         json(res,200,store.getSpiritVisits(account,{sessionId:session.sessionId}));return true;
+      }
+      if(path==='/api/spirits/intel'){
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','精灵情报只显示自己的进度。');
+        throttle('spirit-intel:'+account,{limit:60,windowMs:60000});
+        json(res,200,store.getSpiritIntel(account));return true;
       }
       if(path==='/api/spirits'){json(res,200,store.getSpirits(account));return true;}
       if(path==='/api/professions'){json(res,200,store.getProfessions(account));return true;}

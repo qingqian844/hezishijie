@@ -144,3 +144,40 @@ test('已在入口或镜内时只作定位；关闭、场景切换、重选或�
     assert.deepEqual(x.trips,[]);assert.equal(x.nodes.worldMap.children.length,3);
   }
 });
+
+test('精灵情报按本人的战斗记录显示六区进度，异步结果不抢焦点，未听过不等于未战胜',async()=>{
+  const e=intel('mirrorWetland');
+  for(const [id,v] of Object.entries(e.nodes))if(id.startsWith('glint'))v.id=id;
+  e.nodes.glint100002.classList.add('heard');
+  const read={account:'10',total:33,cleared:['100001','100001','extra','100031','100032','100033'],active:null};
+  let send;
+  e.window.BoxAPI={request:(path,opts)=>{assert.equal(path,'/api/spirits/intel');assert.equal(opts.adoptProfile,false);return new Promise(ok=>{send=ok;});}};
+  const m=e.launch();const original=m.card.children.at(-1);
+  send(read);await new Promise(setImmediate);
+  assert.equal(e.focus(),m.pins[0]);assert.equal(original,m.card.children.at(-1));
+  assert.match(m.key.textContent,/4 \/ 33/);assert.match(m.pins[0].attributes['aria-label'],/1 \/ 6/);
+  assert.equal(m.pins[5].classList.has('intel-complete'),true);
+  assert.match(m.card.children[2].textContent,/1 \/ 6/);
+  m.pins[5].emit('click');assert.match(m.card.children[2].textContent,/3 \/ 3/);
+  m.pins[0].emit('click');m.go();assert.equal(e.focus(),e.nodes.glint100002);
+  const n=e.launch();send({...read,active:{key:'100006',server:1}});await new Promise(setImmediate);
+  assert.match(n.card.children[2].textContent,/1 号站台 · 6 号战斗中/);
+  n.go();assert.equal(e.focus(),e.nodes.glint100006);
+  const o=e.launch();send({...read,cleared:['100001','100002','100003','100004','100005','100006']});
+  await new Promise(setImmediate);o.go();assert.equal(e.focus(),e.nodes.glint100001);
+});
+test('关闭、换号、重开精灵情报时不串进度；获取失败仍可找路',async()=>{
+  const e=intel(),pending=[];
+  e.window.BoxAPI={request:()=>new Promise((ok,fail)=>pending.push({ok,fail}))};
+  const read={account:'10',total:33,cleared:['100001'],active:null};
+  const a=e.launch(),b=e.launch();
+  b.pins[1].emit('click');pending[0].ok(read);await new Promise(setImmediate);
+  for(const m of [a,b])assert.match(m.key.textContent,/6 面魔镜/);
+  e.window.BoxGame.profile.account='20';pending[1].ok(read);await new Promise(setImmediate);
+  assert.match(b.key.textContent,/6 面魔镜/);
+  const c=e.launch();pending[2].ok(read);await new Promise(setImmediate);
+  assert.match(c.key.textContent,/6 面魔镜/);
+  const d=e.launch();pending[3].fail(new Error('测试离线'));await new Promise(setImmediate);
+  assert.match(d.key.textContent,/仍能指路/);
+  d.go();assert.deepEqual(e.trips,['7']);
+});

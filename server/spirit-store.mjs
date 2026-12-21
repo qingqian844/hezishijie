@@ -3,7 +3,7 @@ import {ApiError} from './auth.mjs';
 import {personalFollower} from './crystal-ball.mjs';
 import {SPIRIT_RULES as R,ALL_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritEvent,trialXp,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
 import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,saveMino} from './spirit-sanctuary.mjs';
-import {mirrorView,requireMirror,openMirror,winMirror} from './spirit-mirror.mjs';
+import {mirrorIntel,mirrorView,requireMirror,openMirror,winMirror} from './spirit-mirror.mjs';
 import {bossView,openBoss,winBoss,towerView,openTower,winTower,requireNursery} from './spirit-challenge.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {medicineRows,grantMedicines,STARTER_KIT,useMedicine} from './spirit-medicines.mjs';
@@ -363,5 +363,10 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     const data=read(account);expired(data);
     return !locked(data,instanceId);
   }
-  return {spiritCatalog,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
+  function getSpiritIntel(account){
+    const data=read(account);
+    expired(data);
+    return {account,...mirrorIntel(data)};
+  }
+  return {spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
 }

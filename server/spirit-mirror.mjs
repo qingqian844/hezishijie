@@ -29,6 +29,14 @@ for(const mirror of mirrors){
   fields.set(scene,{scene,name,entries});
 }
 function wins(data){return new Set((data.mirrorWins||[]).filter(key=>spots.has(key)));}
+// The map needs only the keys, not a second profile or a battle transcript.
+export function mirrorIntel(data){
+  const cleared=[...wins(data)];
+  const f=data.fight,gate=f?.status==='active'&&f.mode==='mirror'&&f.mirror;
+  const active=gate&&fields.get(gate.scene)?.entries.some(row=>row.key===gate.key)
+    ?{key:gate.key,server:gate.server}:null;
+  return {cleared,active,total:spots.size};
+}
 export function mirrorView(data,scene){
   const field=fields.get(scene);
   if(!field)return undefined;
