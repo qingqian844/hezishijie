@@ -838,7 +838,7 @@
     }
     if(rule==='sports'){
       const actor=journeyActor(target,true);
-      if(!actor||![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#diamonds',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes($('#game2 iframe')?.getAttribute('src')))return;
+      if(!actor||![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#spiritRoom',sportsUrl+'#diamonds',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes($('#game2 iframe')?.getAttribute('src')))return;
       if(v==='sportsStarter'){
         closeFrame();stop();return window.BoxCompanions?.openSpirits();
       }
@@ -879,7 +879,7 @@
         if(denied)return modal('争霸赛',denied);
         return window.BoxSocial?.goHome({scene:'farm'});
       }
-      if(['race','craft','mirror','nursery','collectResearch','friendship','delivery','training'].includes(v)){
+      if(['race','craft','mirror','nursery','collectResearch','friendship','delivery','training','treasure'].includes(v)){
         const to=v==='delivery'?'farm':['race','collectResearch','training'].includes(v)?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
         const denied=mapPermission(to);
         closeFrame();stop();
@@ -898,6 +898,7 @@
           try{
             if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent:active});
             if(!active())return;
+            if(v==='treasure')return window.onSceneHotspot('spiritTreasure','精灵寻宝');
             if(v==='training')return window.BoxGarageGrowth?.open?.();
             if(v==='delivery')return window.BoxFarmDelivery?.open?.();
             if(v==='friendship')return window.BoxCompanions?.openVisits?.('friends');
@@ -1424,9 +1425,10 @@
     }
     if(e.data?.type==='box-world:treasure-exit'){
       const p=window.BoxAPI.getProfile();
-      if(scene!=='spiritRoom'||sender.getAttribute('src')!=='canvas/treasure/index.html'||p.account!==e.data.account||p.server!==e.data.server||String(p.visitOwner||p.account)!==p.account)return;
+      if(scene!=='spiritRoom'||sender.getAttribute('src')!==treasureUrl||p.account!==e.data.account||p.server!==e.data.server||String(p.visitOwner||p.account)!==p.account)return;
       closeFrame();
-      if(e.data.next==='task')window.BoxMissions?.open('1014');
+      if(e.data.next==='sports')openSports(true);
+      else if(e.data.next==='task')window.BoxMissions?.open('1014');
       else if(e.data.next==='bag')window.BoxCompanions?.openSpirits();
       return;
     }
@@ -2330,11 +2332,12 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-320';
+  const treasureUrl='canvas/treasure/index.html?v=video-321';
+  const sportsUrl='canvas/sports/index.html?v=video-321';
   function openSports(board=false){
-    const unity=scene==='spiritRoom'||scene==='towerHall'||/^tower[1-9]F$/.test(scene);
+    const unity=scene==='towerHall'||/^tower[1-9]F$/.test(scene);
     const page=board==='wheel'||board==='wheel-last'?board:!board?'':unity?'unity':
-      ['garage','farm'].includes(scene)?scene:scene==='meditationRoom'?'happy':'board';
+      ['garage','farm','spiritRoom'].includes(scene)?scene:scene==='meditationRoom'?'happy':'board';
     stop();return openYinweiFrame(sportsUrl+(page?'#'+page:''),'盒子奥运争霸赛',scene);
   }
   function openPlank(entry='book'){
@@ -2492,7 +2495,7 @@
     if(id==='spiritTreasure'&&scene==='spiritRoom'){
       stop();const owner=window.BoxSocial?.ownerForScene?.(scene);
       if(owner&&owner!==profile.account)return modal('精灵寻宝','请先回到自己的精灵小屋再寻宝。');
-      return openYinweiFrame('canvas/treasure/index.html','精灵寻宝',scene);
+      return openYinweiFrame(treasureUrl,'精灵寻宝',scene);
     }
     if(scene==='coffee2'&&id==='drawAndGuess'){
       stop();return openYinweiFrame('canvas/drawAndGuess/index.html?v=video-150','一人画大家猜',scene);

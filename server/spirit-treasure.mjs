@@ -28,7 +28,7 @@ function validate(body){
   return JSON.stringify([body.action,body.revision,body[prop]]);
 }
 
-export function createSpiritTreasureStore({db,one,run,transaction,now,getLiveActor,requireProfile,persist,spirits,sceneStepKey,recordSceneStep}){
+export function createSpiritTreasureStore({diamonds,db,one,run,transaction,now,getLiveActor,requireProfile,persist,spirits,sceneStepKey,recordSceneStep}){
   // One recoverable board per player, not one row per dig. Keep the answer
   // private: spirit_state is also used by the spirit UI and lesson service.
   db.exec(`CREATE TABLE IF NOT EXISTS spirit_treasure(
@@ -38,7 +38,7 @@ export function createSpiritTreasureStore({db,one,run,transaction,now,getLiveAct
   function locate(account,context){
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId}),p=requireProfile(account);
     if(!live||live.server!==p.server||p.scene!=='spiritRoom'||live.scene!==p.scene||
-       live.owner!==account||(p.visitOwner||account)!==account)
+       live.owner!==account||live.teamId!=null||p.visitTeamId!=null||(p.visitOwner||account)!==account)
       fail(409,'TREASURE_SCENE','请回到自己的精灵小屋，等房间连接好再寻宝。');
     // Use the normal migration for old starter pets without an instance id.
     const {profile,spirits:{owned,preferred}}=spirits.getSpirits(account);
@@ -53,15 +53,18 @@ export function createSpiritTreasureStore({db,one,run,transaction,now,getLiveAct
     return {profile,data,pets,task};
   }
   function present({profile:p,data,pets,task},extra={}){
-    const r=data.round;
+    const r=data.round,time=now();
+    const offer=diamonds?.slot(p.account,'treasure',time)!=null;
     // A pet can evolve while a map is paused. Refresh only the same
     // instance; completed digs remain a snapshot, not a mutable replay.
     const current=r&&!r.done&&pets.find(pet=>pet.instanceId===r.instanceId);
     const round=r&&{id:r.id,instanceId:r.instanceId,name:current?.name||r.name,image:current?.image||r.image,done:r.done,
       digs:r.digs.map(cell=>digHint(cell,r.target)),award:!!r.award,advanced:!!r.advanced,
+      ...(r.sports&&{sports:r.sports}),
       restartForMission:!!(task&&!r.done&&r.task!==task)};
     return {account:p.account,scene:p.scene,server:p.server,revision:data.revision,cols,rows,
-      pets,round,mission:!!task,canEarn:data.prizeDay<day(now())||data.prizeDay===null,...extra};
+      pets,round,mission:!!task,canEarn:data.prizeDay<day(time)||data.prizeDay===null,
+      ...(offer&&{sportsTreasure:true}),...extra};
   }
   function getSpiritTreasure(account,context){
     return transaction(()=>present(locate(account,context)));
@@ -93,6 +96,10 @@ export function createSpiritTreasureStore({db,one,run,transaction,now,getLiveAct
             const backpack=stock.read(account);
             grantMedicines(backpack,[{id:'leaf',count:1}]);stock.write(account,backpack);
             data.prizeDay=day(time);r.award=true;
+            // The receipt is for a medicine actually put in this player's
+            // bag. Merely finishing a board (including lesson 1014) pays nothing.
+            const score=diamonds?.award(account,'treasure',r.id,time,20);
+            if(score)r.sports=score;
           }
           r.advanced=!!task&&r.task===task&&recordSceneStep(profile,'spiritTreasure',r.id,r.startedAt);
           if(r.advanced)ctx.task=sceneStepKey(profile,'spiritTreasure');

@@ -70,6 +70,7 @@
   function render(){
     const {round:r,pets,cols,rows}=state;
     $('prize').textContent=state.canEarn?'今日首次找到宝藏送青草露 × 1':'今日青草露已领 · 仍可完成任务';
+    if(state.sportsTreasure&&state.canEarn)$('prize').textContent+=' · 友谊之钻 +20';
     if(!r)return choose();
     content.replaceChildren();
     const grid=make('div',undefined,'slate');
@@ -92,9 +93,17 @@
     if(r.done){
       const p=article('找到宝藏了！',r.name+' 和你一起挖了 '+r.digs.length+' 次。\n'+
         (r.award?'青草露 × 1 已放入精灵背包。':'今天的青草露已经领过啦。'),r.award?herb:gift);
+      if(r.sports){
+        const s=r.sports;
+        if(!r.award||s.source!==r.id||s.itemId!=='60014'||s.kind!=='treasure'||s.amount!==20||
+           !Number.isSafeInteger(s.total)||s.total<s.amount||!Number.isSafeInteger(s.plays)||s.plays<1)
+          throw Error('寻宝收据有变化，请重新读取。');
+        p.append(make('strong','本局友谊之钻 +'+s.amount+' · 当周共 '+s.total+' 颗','receipt'));
+      }
       if(r.advanced&&host.BoxMissions?.open)
         p.append(button('去任务书',()=>exit('task')));
       p.append(button('再玩一局',choose));
+      if(state.sportsTreasure&&host!==root)p.append(button('分榜',()=>exit('sports')));
       status(r.advanced?'已记入「精灵历练」。可以回任务书查看进度。':state.mission?'请再玩一局完成精灵历练。':'明天还可以再来找青草露。');return;
     }
     const clue=last?'在刚挖的地方的'+names[last.arrow]+'方！\n还差 '+last.distance+' 格。':'宝藏在哪呢？\n点一块草地试试。';

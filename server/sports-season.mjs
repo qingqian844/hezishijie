@@ -19,7 +19,8 @@ const unityEvents=Object.freeze([
   {id:'tower',name:'隐卫的使命',place:'使命之塔',days:'周一至周三',from:4,to:7}
 ].map(Object.freeze));
 const diamondEvents=Object.freeze([
-  {id:'training',name:'勤学苦练',place:'跑跑车库',days:'周四、周五',from:0,to:2}
+  {id:'training',name:'勤学苦练',place:'跑跑车库',days:'周四、周五',from:0,to:2},
+  {id:'treasure',name:'寻宝之旅',place:'精灵小屋',days:'周六、周日',from:2,to:4}
 ].map(Object.freeze));
 export function sportsClock(time,programme=events){
   const week=Math.floor((time+offset)/SPORTS_WEEK)*SPORTS_WEEK-offset;

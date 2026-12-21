@@ -21,6 +21,9 @@ article img{width:104px;height:103px;object-fit:contain;filter:drop-shadow(0 6px
 h2{font-size:25px;color:#924409;margin-bottom:9px}
 article p{margin:8px auto;white-space:pre-line;line-height:1.58}
 article strong{color:#306520}
+.receipt{display:block;margin:8px 0 4px;color:#15536d;background:#d3f3ed;border:2px solid #58aaa0;border-radius:12px;padding:7px 2px;font-size:17px}
+article:has(.receipt) button{padding-inline:10px;margin-inline:4px}
+article:has(.receipt) img{height:80px}
 article button{margin:10px 6px 0}
 .pet{padding:13px 5px 10px;width:146px;display:inline-flex;flex-direction:column;align-items:center;gap:5px;vertical-align:top}
 .pet span{font-size:16px;min-height:24px}

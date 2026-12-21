@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
-  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity','#farm','#diamonds','#garage'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section='';
-  let seasonIndex=['#farm','#garage'].includes(location.hash)?null:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
+  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity','#farm','#diamonds','#garage','#spiritRoom'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section='';
+  let seasonIndex=['#farm','#garage','#spiritRoom'].includes(location.hash)?null:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
   // Only a verified credit can update the shared backpack/shop wallet.
   const odds=[1,38,10,24,2,16,3,6],sectors=[100,1,5,2,20,3,10,8];
@@ -13,7 +13,7 @@
   }
   const kinds=['craft','race','mirror'],nat=n=>Number.isSafeInteger(n)&&n>=0;
   const validRank=n=>n===null||nat(n)&&n>0;
-  const diamondKinds=['training'];
+  const diamondKinds=['training','treasure'];
   const unityKinds=['friendship','delivery','tower'];
   const happyKinds=['harvest','endurance','research'];
   function complete(s,events=kinds){
@@ -89,7 +89,8 @@
     // Use the server programme only for initial selection. A manual switch
     // stays selected across subsequent refreshes.
     if(seasonIndex===null){
-      if(location.hash==='#garage')seasonIndex=v.diamonds.current==='training'?3:v.happy.current==='research'?1:0;
+      if(location.hash==='#spiritRoom')seasonIndex=v.diamonds.current==='treasure'?3:2;
+      else if(location.hash==='#garage')seasonIndex=v.diamonds.current==='training'?3:v.happy.current==='research'?1:0;
       else seasonIndex=v.unity.current==='delivery'?2:1;
     }
     const index=panel==='board'?seasonIndex:0,season=[v.season,v.happy,v.unity,v.diamonds][index];
@@ -259,6 +260,7 @@
       list.append(content);
       note(match?({
         endurance:'双方在同站道场用昆塔装备实战。胜同级或更高级连得 10、20、30… 分。低一级少 1 分，最低 1 分。\n本地规则：胜低级从 10 分扣，保持连胜。负或平清零，退赛、断线不计。',
+        treasure:'在自家精灵小屋点藏宝图，带上随身精灵，按箭头找宝藏。\n每天首次找到的青草露可得 20 颗友谊之钻。再次完成地图可做任务，不会重复领奖。',
         training:'在自己的跑跑车库点「训练」，选模式，完成后返回车库领取经验。每得 1 点小车经验得 10 颗友谊之钻。\n车库升级经验和比赛经验不计分。没有小车？先领取赛车装备。',
         tower:'在使命之塔选层，打败怪物或守卫。隐卫等级高于对手得 10 个圈圈，同级 20 个。\n对手每高一级再加 20 个。按开战等级计分。还没成为隐卫？先到密道找铁甲守卫。',
         delivery:'在自家农场点送货小车，选商人和批数。每赚 1 盒币得 1 个团结圈圈，不设积分上限。\n只计算宅急送的货款，普通出售、魔法水晶和任务奖励不计分。',
@@ -270,7 +272,7 @@
         mirror:'打败镜像精灵获得等级 + 5 条丝带。每个光点每周计一次，复战不再发首胜奖。'
       })[match.id]:'每场前三名分获金杯、银杯、铜杯，单场并列会占用相应名次。');
       if(active&&ready){
-        const caption={training:'去车库训练',tower:'去使命之塔选层',delivery:'去农产宅急送',friendship:'去小屋拜访好友',research:'打开唛唛选好友',endurance:'去道场挑战好友',harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
+        const caption={treasure:'去精灵寻宝',training:'去车库训练',tower:'去使命之塔选层',delivery:'去农产宅急送',friendship:'去小屋拜访好友',research:'打开唛唛选好友',endurance:'去道场挑战好友',harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
         button(nav,caption[match.id],()=>go(match.id,'sports',true),'accept');
         if(match.id==='tower')button(nav,'去密道找守卫',()=>go('towerGuard','sports',true),'quiet');
         if(match.id==='research')button(nav,'回车库收车',()=>go('collectResearch','sports',true),'quiet');
