@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="name">
+ <title id="name">爱心</title>
+ <defs>
+  <linearGradient id="coat" x2=".23" y2="1"><stop stop-color="#ffb59c"/><stop offset=".5" stop-color="#ff4676"/><stop offset="1" stop-color="#b9104a"/></linearGradient>
+ </defs>
+ <g stroke="#472037" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="url(#coat)">
+  <path d="M48 87Q3 60 6 32Q8 12 27 12Q41 12 48 25Q55 12 69 12Q88 12 90 32Q93 60 48 87Z"/>
+  <path d="M17 36Q18 20 32 23" stroke="#fff" stroke-width="8" fill="none"/>
+  <path d="M16 47L19 51" stroke="#ffdedd"/>
+  <path d="M41 73Q73 59 82 34Q85 54 48 78Z" fill="#ffac91" stroke="none"/>
+ </g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="name">
+ <title id="name">蓝纹气球</title>
+ <defs>
+  <linearGradient id="coat" x2=".23" y2="1"><stop stop-color="#b8fffc"/><stop offset=".5" stop-color="#43aeff"/><stop offset="1" stop-color="#2046b9"/></linearGradient>
+ </defs>
+ <g stroke="#1b2a61" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="url(#coat)">
+  <path d="M48 63C29 75 66 76 44 93" fill="none"/>
+  <path d="M48 58L41 72H55Z"/>
+  <path d="M19 33A29 29 0 1 1 77 33Q74 56 48 65Q22 56 19 33Z"/>
+  <path d="M22 34Q39 24 72 21L74 30Q46 34 25 43ZM30 50Q49 41 73 38L67 49Q51 52 40 58Z" fill="#d1fffc" stroke="none"/>
+  <path d="M30 24Q31 16 43 13" fill="none" stroke="white" stroke-width="7"/>
+ </g>
+</svg>

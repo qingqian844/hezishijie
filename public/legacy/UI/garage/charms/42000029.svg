@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="name">
+ <title id="name">粉色星星</title>
+ <defs>
+  <linearGradient id="coat" x2=".23" y2="1"><stop stop-color="#ffdbe4"/><stop offset=".5" stop-color="#ff8dde"/><stop offset="1" stop-color="#d337b1"/></linearGradient>
+ </defs>
+ <g stroke="#472037" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="url(#coat)">
+  <path d="M44 11Q48 2 53 11L64 30L86 33Q96 34 88 43L72 59L76 81Q78 90 69 86L48 75L27 86Q18 90 20 80L24 59L8 43Q0 34 10 33L32 30Z"/>
+  <path d="M48 15L60 35L81 38L47 50L15 38L36 35Z" fill="#ffd2ef" stroke="none"/>
+  <path d="M39 32L47 20M28 43L34 42" stroke="#fff"/>
+  <path d="M48 49L68 57L71 79L48 66Z" fill="#ffb1e7" stroke="none"/>
+ </g>
+</svg>

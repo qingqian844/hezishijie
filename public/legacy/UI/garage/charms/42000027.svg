@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="name">
+ <title id="name">小水滴</title>
+ <defs>
+  <linearGradient id="coat" x2=".23" y2="1"><stop stop-color="#c5ffff"/><stop offset=".5" stop-color="#25d2ff"/><stop offset="1" stop-color="#3263ed"/></linearGradient>
+ </defs>
+ <g stroke="#243571" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="url(#coat)">
+  <path d="M50 4C46 25 15 32 15 58A33 33 0 0 0 81 58C81 40 61 24 50 4Z"/>
+  <path d="M26 62Q47 83 73 60Q67 82 48 82Q31 81 26 62Z" fill="#a7fff9" stroke="none"/>
+  <path d="M28 52Q29 44 40 36" fill="none" stroke="#fff" stroke-width="9"/>
+  <circle cx="62" cy="52" r="5" fill="#b2f4ff" stroke="none"/>
+  <path d="M14 12V25M8 19H20M82 23V31M78 27H86" stroke="#dbffff" stroke-width="4"/>
+ </g>
+</svg>

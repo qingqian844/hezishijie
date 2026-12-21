@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="name">
+ <title id="name">天使翅膀</title>
+ <defs>
+  <linearGradient id="coat" x2=".23" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#dcfcff"/><stop offset="1" stop-color="#7293fe"/></linearGradient>
+ </defs>
+ <g stroke="#263978" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="url(#coat)">
+  <path d="M47 75Q24 82 21 67Q8 69 12 54Q3 53 4 39L7 14Q14 25 31 30Q50 40 47 75ZM49 75Q72 82 75 67Q88 69 84 54Q93 53 92 39L89 14Q82 25 65 30Q46 40 49 75Z"/>
+  <path d="M10 38Q22 52 33 52M15 56L29 62M86 38Q74 52 63 52M81 56L67 62" fill="none" stroke="#668bd4" stroke-width="4"/>
+  <path d="M14 28L32 38M82 28L64 38" fill="none" stroke="#fff"/>
+  <path d="M48 43L55 55L67 60L56 68L48 83L40 68L29 60L41 55Z" fill="#ffce31" stroke="#693346"/>
+  <path d="M48 51L54 61L48 70L42 61Z" fill="#fffbd7" stroke="none"/>
+ </g>
+</svg>

@@ -26,13 +26,13 @@
   const live=session=>!!session&&session===view&&belongs(session,profile());
   // Ignore position/chat updates. A change of grant invalidates even a pending read.
   const signature=p=>JSON.stringify([p.oath,p.athlete,p.team,p.citizen?.xp,p.yardExperience,p.spirit,p.spiritInstance,root.BoxCompanions?.follower?.(p)?.evolution]);
-  function picture(slot,src,label,paint){
+  function picture(slot,src,label,paint,charmId){
     slot.replaceChildren();slot.title=label;
     if(!src)return;
     const img=el('img','book-buddy');
     img.src=src;img.alt='';img.draggable=false;
     if(paint)img.dataset.paint=paint;
-    slot.append(img);
+    slot.append(root.BoxGarageGrowth?.dressCar?.(img,charmId)||img);
   }
   function paint(session){
     const p=profile(),book=session.book,age=book?.age,v=book?.vehicle,c=book?.citizen;
@@ -54,7 +54,7 @@
       (root.BoxCompanions?.follower?.(p)||p.inventory?.spirits?.find(row=>row.id===p.spirit));
     picture(fields.spirit,companion?root.BoxCompanions?.formArt?.(companion)||'map/spirit/'+p.spirit+'.png':'',companion?.name||'精灵背包');
     const car=/^\/legacy\/UI\/garage\/(?:native-reference\/apple-car-v1\.png|icecream\/41000\d{3}-v1\.svg)$/.test(v?.image);
-    picture(fields.racer,car?v.image:'',car?v.name:'我的赛车',v?.paintId);
+    picture(fields.racer,car?v.image:'',car?v.name:'我的赛车',v?.paintId,v?.charmId);
   }
   function fold(focus=false){
     if(!popup)return;

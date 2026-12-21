@@ -242,3 +242,78 @@ test('同档训练完成获得图纸，普通训练不发剩余四件，收集�
  x.finish(x.start());
  assert.equal(tune().garage.tuning[0].parts.some(p=>p.source),false);
 });
+
+test('好友赛完赛才抽车饰，重读、重开、撤销和单人赛都不能另抽，访客只看得到装上的一件',t=>{
+ const x=fixture(t),{a,b,opponent:instanceId}=x,context={sessionId:'active'};
+ const read=()=>x.store.getGarage(b).garage;
+ const fit=(charmId,version=0,options=context,extra={})=>x.store.garageAction(b,{action:'fitCharm',instanceId,charmId,version,...extra},options);
+ const challenge=x.invite().pk;
+ x.action(a,{action:'cancel',pkId:challenge.pkId});
+ assert.deepEqual(read().charmCase,{owned:[],guaranteed:true});
+ rejected(()=>fit('42000024'),'GARAGE_CHARM_LOCKED');
+ const pk=x.start();
+ rejected(()=>fit('42000024'),'GARAGE_PK_BUSY');
+ x.finish(pk);
+ const receipt=x.store.getGaragePk(b).garagePk.history[0].receipt;
+ const id=receipt.charm.id;
+ assert.ok(x.store.getGarage(b).catalog.charms.some(c=>c.id===id&&c.name===receipt.charm.name));
+ const before=read();
+ assert.deepEqual(before.charmCase,{owned:[id],guaranteed:false});
+ const snapshot=x.snapshot();
+ x.reopen();x.store.sweepGaragePk();
+ assert.deepEqual(x.store.getGaragePk(b).garagePk.history[0].receipt,receipt);
+ assert.deepEqual(read().charmCase,before.charmCase);
+ assert.equal(x.snapshot(),snapshot);
+ rejected(()=>fit('42000032'),'GARAGE_CHARM_UNKNOWN');
+ rejected(()=>fit(id,0,{}),'GARAGE_CHARM_ROOM');
+ rejected(()=>fit(id,0,context,{instanceId:x.own}),'GARAGE_CAR_NOT_OWNED');
+ rejected(()=>fit(id,0,context,{owned:[id]}),'GARAGE_FIELDS');
+ rejected(()=>x.store.garageAction(a,{action:'fitCharm',instanceId:x.own,charmId:id,version:0},context),'GARAGE_CHARM_ROOM');
+ assert.equal(x.snapshot(),snapshot);
+ x.store.garageAction(b,{action:'paintCar',instanceId,paintId:'ocean',previousPaintId:''});
+ const result=fit(id);
+ assert.deepEqual(result.fitted,{instanceId,charmId:id,version:1,name:receipt.charm.name});
+ const visitor=x.store.getGarage(a,b).garage;
+ assert.equal(visitor.cars[0].charmId,id);assert.equal(visitor.charmCase,undefined);
+ assert.equal(visitor.cars[0].charmVersion,undefined);
+ const {vehicle,stock}=x.store.getBackpack(b).book;
+ assert.equal(vehicle.charmId,id);assert.equal(vehicle.paintId,'ocean');
+ assert.deepEqual(stock.paint.map(c=>c.id),['ocean',id]);
+ const second=x.start();
+ assert.equal(second.racers.find(r=>r.account===b).car.charmId,id);
+ x.action(a,{action:'cancel',pkId:second.pkId});
+ assert.deepEqual(read().charmCase,before.charmCase);
+ x.reopen();
+ assert.equal(read().cars[0].charmId,id);
+ const clear=fit('',1).garage;
+ assert.equal(clear.cars[0].charmId,undefined);assert.equal(clear.cars[0].paintId,'ocean');
+ for(const key of ['wrenches','energy','xp','selectedCarId'])assert.equal(clear[key],before[key]);
+ assert.deepEqual(clear.cars[0].stats,before.cars[0].stats);
+ rejected(()=>fit(id,0),'GARAGE_CHARM_CHANGED');
+ rejected(()=>fit('',2),'GARAGE_CHARM_SAME');
+ const solo=x.store.garageAction(b,{action:'startRace',instanceId,mode:'solo'}).race;
+ rejected(()=>fit(id,2),'GARAGE_RACE_ACTIVE');
+ x.advance(solo.readyAt-x.now());x.store.garageAction(b,{action:'finishRace',raceId:solo.raceId});
+ assert.deepEqual(read().charmCase,before.charmCase);
+});
+
+test('两位车手逐场核对私人回执，最迟十五场集齐且不重复，旧完赛回执只读兼容',t=>{
+ const x=fixture(t),accounts=[x.a,x.b];
+ const obtained=[[],[]],guaranteed=[true,true];
+ for(let n=1;n<=16;n++){
+  x.finish(x.start());
+  for(const [i,account] of accounts.entries()){
+   const prize=x.store.getGaragePk(account).garagePk.history[0].receipt.charm;
+   if(guaranteed[i]&&obtained[i].length<8)assert.ok(prize);
+   if(prize){assert.ok(!obtained[i].includes(prize.id));obtained[i].push(prize.id);}
+   guaranteed[i]=!prize&&obtained[i].length<8;
+   assert.deepEqual(x.store.getGarage(account).garage.charmCase,{owned:obtained[i],guaranteed:guaranteed[i]});
+   if(n>=15)assert.equal(obtained[i].length,8);
+  }
+ }
+ x.inspect(db=>db.prepare("UPDATE garage_pk_completions SET detail=json_remove(detail,'$.charm') WHERE account=?").run(x.a));
+ const before=x.snapshot();
+ const current=x.store.getGarage(x.a);
+ assert.deepEqual(current.garage.charmCase.owned,current.catalog.charms.map(c=>c.id));
+ assert.equal(x.snapshot(),before);
+});

@@ -24,11 +24,11 @@
 #backpackPic .book-transport{top:132px;height:61px}
 #backpackPic .book-spirit,#backpackPic .book-racer{left:317px;top:56px;width:59px;height:71px}
 #backpackPic .book-racer{top:130px;height:65px}
-#backpackPic .book-left img.book-buddy{
+#backpackPic .book-left .book-buddy{
   position:absolute;left:5px;top:1px;width:49px;height:49px;margin:0;
   object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 1px #85470065);
 }
-#backpackPic .book-left .book-racer img{left:1px;top:0;width:55px;height:46px}
+#backpackPic .book-left .book-racer .book-buddy{left:1px;top:0;width:55px;height:46px}
 #backpackPic .book-left button.book-pencil{
   left:342px;top:228px;height:35px;width:35px;border-radius:50%;
 }
@@ -155,3 +155,23 @@
 [data-medal="career-angel"]{--medal-icon:url("canvas/medals/career-angel.svg")}
 
 [data-medal="career-racer"]{--medal-icon:url("canvas/medals/career-racer.svg")}
+
+/* The same car is visible in the passport, even outside the garage scene. */
+.garage-dressed{display:inline-block;position:relative;pointer-events:none;vertical-align:middle}
+#garagePlayerLot .garage-floor-car.garage-dressed{width:100%;height:100%}
+:is(#garagePlayerLot,#garageGrowthLayer,#garagePKLayer,#backpackPic) .garage-dressed img.garage-painted-base{
+ position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;max-width:none;margin:0
+}
+:is(#garagePlayerLot,#garageGrowthLayer,#garagePKLayer,#backpackPic) .garage-dressed img.garage-car-charm{
+ position:absolute;left:36%;top:-4%;width:37%;height:37%;object-fit:contain;max-width:none;margin:0;
+ filter:drop-shadow(0 1px 1px #32132370)
+}
+:is(#garagePlayerLot,#garageGrowthLayer,#garagePKLayer,#backpackPic) .garage-dressed[data-charm="42000025"] img.garage-car-charm{
+ width:59%;height:59%;left:48%;top:12%;transform:rotate(-18deg)
+}
+:is(#garagePlayerLot,#garageGrowthLayer,#garagePKLayer,#backpackPic) .garage-dressed[data-charm="42000030"] img.garage-car-charm{
+ width:51%;height:51%;left:58%;top:-6%;transform:rotate(14deg)
+}
+#backpackPic img[data-paint=ocean]{filter:hue-rotate(136deg) saturate(1.3)}
+#backpackPic img[data-paint=berry]{filter:hue-rotate(-78deg) saturate(1.28)}
+#backpackPic img[data-paint=grape]{filter:hue-rotate(200deg) saturate(1.19)}

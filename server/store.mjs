@@ -476,7 +476,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args)});
   let garagePk,garageWorkshop;
   const {grantGarageGift,...garage}=createGarageStore({dropMapPiece,season,iceCreamStock,blocked:social.isSocialBlocked,isDeploymentDraining,
-    reserved:(a,id)=>flea.isFleaReserved(a,'caps',id),db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,sceneStepKey,resolveVisit:social.resolveVisit,partRuns:account=>garagePk?.partRuns(account)??[],countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:account=>garageWorkshop?.isGarageWorkshopBusy(account)||false,friendResearch:(...args)=>garageWorkshop?.friendResearch(...args)});
+    reserved:(a,id)=>flea.isFleaReserved(a,'caps',id),db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,sceneStepKey,resolveVisit:social.resolveVisit,partRuns:account=>garagePk?.partRuns(account)??[],friendCharmCase:account=>garagePk?.friendCharmCase(account),countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:account=>garageWorkshop?.isGarageWorkshopBusy(account)||false,friendResearch:(...args)=>garageWorkshop?.friendResearch(...args)});
   const dream=createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds:season.diamonds,getLiveActor,grantDreamEgg,grantSignInSeeds,grantGarageGift,db,one,run,transaction,now,requireProfile,
     persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   garageWorkshop=createGarageWorkshopStore({db,one,run,transaction,now,requireProfile,persist,garage:garage.garageWorkshopBridge,missionHooks:missions.missionHooks,
@@ -497,7 +497,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const pearls=createPearlStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const mining=createMiningStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const teams=createTeamStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getLiveActor,getBattleRecord:id=>teamCombat?.teamBattleRecord(id)});
-  const community=createCommunityStore({db,one,run,transaction,now,requireProfile,persist,resolveVisit:social.resolveVisit,countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,getPublicKunta:account=>kunta?.getPublicKunta(account)??null});
+  const community=createCommunityStore({db,one,run,transaction,now,requireProfile,persist,resolveVisit:social.resolveVisit,countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,friendCharmCase:account=>garagePk?.friendCharmCase(account),getPublicKunta:account=>kunta?.getPublicKunta(account)??null});
   const onlineGifts=createOnlineGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds});
   const {observeSceneEntry,...sceneGifts}=createSceneGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,grantGarageGift});
   const yinweiMissions=createYinweiMissionStore({db,one,run,transaction,now,requireProfile,setSave,

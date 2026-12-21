@@ -1,6 +1,7 @@
 import {CROPS,FARM_SEEDS} from './life-catalog.mjs';
 import {FARM_SUPPLIES} from './farm-supply-catalog.mjs';
 import {MODEL_MATERIALS} from './home-model-catalog.mjs';
+import {FRIEND_CHARMS} from './garage-charms.mjs';
 import {GARAGE_PAINTS} from './garage-catalog.mjs';
 import {ALL_SPECIES} from './spirit-catalog.mjs';
 import {medicineRows} from './spirit-medicines.mjs';
@@ -16,7 +17,7 @@ const garageTools=[
 // No domain actions here: opening a page must not create a farm, hatch eggs,
 // finish training or claim a reward. Never forward names, art or arbitrary
 // properties from a save, even to its owner.
-export function backpackStock(one,account,farm,garage,races){
+export function backpackStock(one,account,farm,garage,races,charms=[]){
   const stock={seeds:[],produce:[],tools:[],reagents:[],equipment:[],paint:[],eggs:[],home:[]};
   function put(page,id,name,count,description,visual){
     if(Number.isSafeInteger(count)&&count>0)stock[page].push({id,name,count,description,...visual});
@@ -44,6 +45,9 @@ export function backpackStock(one,account,farm,garage,races){
   }
   for(const row of GARAGE_PAINTS){
     if(garage&&races>=row.races)put('paint',row.id,row.name,1,'已解锁的赛车涂装，可以重复使用。',{image:'/legacy/UI/garage/native-reference/apple-car-v1.png'});
+  }
+  for(const row of FRIEND_CHARMS){
+    if(garage&&charms.includes(row.id))put('paint',row.id,row.name,1,'好友赛车 PK 获得的车饰。点我的赛车，在装饰里换上。',{image:'/legacy/UI/garage/charms/'+row.id+'.svg'});
   }
   const spirit=one('SELECT data FROM spirit_state WHERE account=?',account);
   const data=spirit&&JSON.parse(spirit.data),eggs=data?.eggs;
