@@ -914,7 +914,7 @@ test('轮值板定位只标出同一场景真实路牌，名片来源、错服�
    e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:scenechanged',{detail:{id:'1'}}));
    assert.equal(pin(),undefined);assert.equal(sign.getAttribute('data-duty-mark'),null);
  }
- const foreign=sagaRoute('canvas/medals/index.html?v=video-247','coffee','duty');
+ const foreign=sagaRoute('canvas/medals/index.html?v=video-292','coffee','duty');
  foreign.send('wall');assert.equal(foreign.scope.frame(),foreign.frame);
 });
 
@@ -1067,7 +1067,7 @@ test('三国体验 · 人工降雨要等湿地连接好；丛林捕鸟不直飞�
 
 test('市长来信只由盒报目录或荣誉墙进入，切换场景和伪造报期不打开',async()=>{
   for(const news of [true,false]){
-    const file=news?archiveSrc:'canvas/medals/index.html?v=video-247';
+    const file=news?archiveSrc:'canvas/medals/index.html?v=video-292';
     const {e,frame,scope,send}=sagaRoute(file,'book','medals');
     if(news){
       const data={type:'box-world:news-flag',target:{account:e.serverProfile.account,server:3,scene:'book'}};
@@ -1090,7 +1090,7 @@ test('红旗宝典只可前往八个游戏、车站、市长和荣誉墙；到�
     ['antguard','termitarium','antguard/index.html'],['tetris','gamehall','tetris/index.html'],
     ['catchbaozi','baozipu','catchbaozi/index.html'],['jiaozi','nongshe','jiaozi/index.html'],
     ['supperzzle','coffee2','supperzzle/index.html'],['mailhelper','mail','swf/index.html?game=mailhelper'],
-    ['station','1','red-flag/index.html?v=video-238'],['wall','coffee2','medals/index.html?v=video-247']
+    ['station','1','red-flag/index.html?v=video-238'],['wall','coffee2','medals/index.html?v=video-292']
   ]){
     const {e,scope,frame,send}=sagaRoute(url,'coffee2','red-flag');
     e.ctx.BoxScenes.scenes[room]={};
@@ -1125,7 +1125,7 @@ test('只从红旗宝典出发的本局退出后回到宝典，重复退出、�
       origin:e.ctx.location.origin,source:game.contentWindow,data:{type:'box-world-close-game'}}));
     if(mode==='disconnect')e.ctx.BoxOnline.ready=false;
     if(mode==='scene'){e.ctx.BoxScenes.load('1');e.ctx.BoxScenes.load('coffee2');}
-    if(mode==='replaced')e.ctx.BoxGame.openFrame('canvas/medals/index.html?v=video-247','荣誉墙');
+    if(mode==='replaced')e.ctx.BoxGame.openFrame('canvas/medals/index.html?v=video-292','荣誉墙');
     if(mode==='button'||mode==='replaced')e.node('#game2 .close').onclick();
     close();close();
     assert.equal(scope.frame(),null);
@@ -1173,7 +1173,7 @@ test('擂台入口等场景、站点和资料一致才开场；密道不能越�
 });
 
 test('擂台战报与荣誉墙只从对应页面互通，其他场景先指路到车站，不直接进入受限房间',async()=>{
- const board='canvas/yinwei/leitai.html?v=video-241#record',wall='canvas/medals/index.html?v=video-247#ring';
+ const board='canvas/yinwei/leitai.html?v=video-241#record',wall='canvas/medals/index.html?v=video-292#ring';
  for(const [url,rule,key,result] of [[board,'leitai','wall',wall],[wall,'medals','arena',board]]){
   const {e,scope,frame,send}=sagaRoute(url,'leitai',rule);
   send('other');send(key,{},{source:{}});send(key,{},{origin:'https://example.com'});
@@ -1357,4 +1357,15 @@ test('春日画展 · 去背包须本人已有画家帽且来自画室，不能�
    assert.deepEqual(found,src.endsWith('#spring')?['springArtist']:null);
    assert.equal(e.requests.length,0);
  }
+});
+
+test('荣誉墙的去学职业只接受当前页面的本人指令，不自动消耗活力',async()=>{
+ const file='canvas/medals/index.html?v=video-292#career',courses=[];
+ const {e,send}=sagaRoute(file,'1','medals');
+ e.ctx.BoxProfessions={open(key){courses.push(key);},close(){}};
+ send('career-football',{account:'other'});send('career-unknown');send('career-chef',{server:2});
+ e.ctx.BoxOnline.ready=false;send('career-angel');e.ctx.BoxOnline.ready=true;
+ await Promise.resolve();assert.deepEqual(courses,[]);
+ send('career-gamer');await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(courses,['gamer']);assert.equal(e.requests.length,0);
 });

@@ -1,9 +1,9 @@
 (function(root){
   'use strict';
-  const ids=['50005','50004','50006','50008','50000','50001','50002','50003','red-flag','ring-mystery','ring-battle','ring-all','ring-attacks','50015','ring-defenses'];
-  const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章',traffic:'小交警'};
+  const ids=['50005','50004','50006','50008','50000','50001','50002','50003','red-flag','ring-mystery','ring-battle','ring-all','ring-attacks','50015','ring-defenses','career-football','career-chef','career-gamer','career-angel'];
+  const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章',traffic:'小交警',career:'职业勋章'};
   let page=Object.keys(titles).find(id=>location.hash==='#'+id)||'town';
-  const section=m=>m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
+  const section=m=>m.id.startsWith('career-')?'career':m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
   const papers={'':'原木','56001':'满天繁星','56002':'黑色格调','56003':'粉色格调','56004':'蓝色星空'};
   const trims={'':'无挂饰','53001':'红点点','53002':'五角星','53003':'圣诞袜','53004':'雪花','53005':'小叮当'};
   const read=look=>({paper:look?.paper??'',trim:look?.trim??''});
@@ -141,8 +141,8 @@
     const rival=m=>!m.owned&&(camp.side===1&&m.id==='50001'||camp.side===2&&m.id==='50002');
     const available=wall.rows.filter(m=>!rival(m)).length;
     list.replaceChildren();nav.replaceChildren();
-    const traffic=page==='traffic';
-    list.className=teams?'teams':rings?'rings':traffic?'traffic':'';
+    const traffic=page==='traffic',jobs=page==='career';
+    list.className=teams?'teams':rings?'rings':traffic?'traffic':jobs?'careers':'';
     const look=read(wall.look);
     paint(list,look);
     paint($('title'),look);
@@ -163,6 +163,10 @@
         button(card,(trade?'兑换':labels[action])+m.name,()=>trade?
           check('用 1 张勋章兑换卡，换取记忆勋章吗？',body,'首次兑换后保留勋章，佩戴和摘下不消耗卡。'):
           send(body),equipped?'quiet':m.owned?'':'accept');
+      }else if(jobs){
+        const target=m.id.slice('career-'.length);
+        const title={football:'足球小将',chef:'妙手小厨师',gamer:'游戏达人',angel:'白衣小天使'}[target];
+        button(card,'去学'+title,()=>go(m.id,'medals',true),'quiet');
       }else if(traffic){
         card.append(el('b','完成车站值班','requirement'));
       }else if(rings){
@@ -193,16 +197,20 @@
       '中央车站双旗处报名。两队各有一枚专属勋章，选队后不能换队。';
     const guide=total===available?'勋章与盒帽、称号可以同时佩戴。':'交换礼物盒和授粉的玩法，见小家院子的「蜂巢储物柜」。';
     note(feedback+'我的收藏：'+total+(camp.side?' / '+available:' 枚')+'。'+(selected?'正在佩戴：'+selected.name+'。':'尚未佩戴。')+
-      '\n'+(traffic?'领取小交警勋章即可解锁「蓝色星空」墙纸。这是志愿服务，不授予管理权限。':rings?'每周五 20:00 分服结榜。同分先达到者优先，已获资格保留，可跨服领取。':teams?route:guide));
+      '\n'+(jobs?'本地重温 · 学完对应职业的第一步就可以领。领取不会自动换下正在佩戴的勋章。':traffic?'领取小交警勋章即可解锁「蓝色星空」墙纸。这是志愿服务，不授予管理权限。':rings?'每周五 20:00 分服结榜。同分先达到者优先，已获资格保留，可跨服领取。':teams?route:guide));
     button(nav,'关闭荣誉墙',()=>go(),'quiet');
     button(nav,'刷新进度',()=>refresh());
     button(nav,'装扮荣誉墙',()=>decorate(ctx,()=>draw(ctx,false)),'quiet');
     for(const [id,name] of Object.entries(titles))if(page!==id){
       const link=button(nav,name,()=>{page=id;draw(ctx,false);},'accept');
+      if(id==='career'&&wall.rows.some(m=>section(m)==='career'&&!m.owned&&m.eligible)){
+        link.className+=' pending';link.title='有职业勋章可以领取';
+      }
       if(id==='ring'&&waiting){link.className+=' pending';link.title='有 '+waiting+' 枚擂台勋章可以领取';}
     }
     if(teams)button(nav,'龙争虎斗',()=>go('rally','medals'));
     else if(rings)button(nav,wall.scene==='leitai'?'回擂台战报':wall.scene==='midao'?'找擂台入口':'去中央车站',()=>go('arena','medals'));
+    else if(jobs)button(nav,'盒子职业',()=>go('careers','medals',true));
     else if(!traffic)button(nav,'捕捉记忆',()=>go('suns','medals'));
     button(nav,'公民资料',()=>go('citizen','medals'));
     if(page==='town'&&entries.some(m=>m.source==='duty'&&(m.owned||m.eligible)))button(nav,'轮值板',()=>go('duty','medals'));

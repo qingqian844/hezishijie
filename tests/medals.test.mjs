@@ -276,3 +276,40 @@ test('小交警报名页 · 答错重试、报名确认、佩戴与上岗入口�
   assert.equal(ui.adopted.at(-1).outfit.hat,'10035');
   ui.btn('去指路台').click();assert.equal(ui.messages.at(-1).destination,'station-duty');
 });
+
+test('四枚职业勋章只认本人完整第一步，重连后能领取、佩戴和摘下，不改学习或盒帽',async t=>{
+  const {practiceSolution}=await import('../server/profession-practice.mjs');
+  const {store,view,act,a,b,cmd,tick,card}=setup(t);
+  const first=store.professionCatalog().courses.filter(r=>!r.prerequisite);
+  assert.equal(first.length,4);
+  for(const course of first){
+    const id='career-'+course.professionId;
+    const stale=cmd('claim',id);assert.throws(()=>act(stale),{code:'MEDAL_CLAIM'});
+    for(let i=0;i<course.total;i++){
+      const session=store.professionAction(a.account,{action:'start',courseId:course.id}).session;
+      assert.equal(row(view(),id).eligible,false);
+      tick(180000);
+      store.professionAction(a.account,{action:'finish',sessionId:session.id,
+        ...(course.practice?{choice:practiceSolution(course.id,i).choice}:{})});
+    }
+    assert.equal(row(view(),id).eligible,true);assert.throws(()=>act(stale),{code:'MEDAL_STALE'});
+    assert.throws(()=>act(cmd('claim',id,b),b),{code:'MEDAL_CLAIM'});
+    const saved=store.getProfessions(a.account),input=cmd('claim',id);
+    assert.equal(act(input).wall.worn,'');assert.equal(act(input).replayed,true);
+    assert.throws(()=>act(cmd('claim',id)),{code:'MEDAL_CLAIM'});
+    assert.equal(act(cmd('wear',id)).wall.worn,id);
+    assert.deepEqual(card().progress.medals.filter(m=>m.worn).map(m=>m.id),[id]);
+    assert.equal(act(cmd('remove',id)).wall.worn,'');
+    const after=store.getProfessions(a.account);
+    assert.deepEqual(saved.professions,after.professions);assert.equal(saved.profile.coins,after.profile.coins);
+    assert.deepEqual(saved.profile.inventory.caps,after.profile.inventory.caps);
+  }
+  assert.equal(store.getMissions(a.account).missions.medalCount,4);
+  const ui=counter('medals','townHall','#career',{},a.profile());await ui.reply(view());
+  ui.btn('佩戴追风少年勋章').click();await ui.reply(act(ui.requests.at(-1).body));
+  assert.ok(ui.btn('摘下追风少年勋章'));assert.ok(ui.btn('佩戴智趣高手勋章'));
+  const peer=counter('medals','townHall','',{},b.profile());
+  await peer.reply(view(b));peer.btn('职业勋章').click();peer.btn('去学妙手小厨师').click();
+  const msg=peer.messages.at(-1);assert.equal(msg.destination,'career-chef');
+  assert.equal(msg.target.account,b.account);assert.equal(msg.target.scene,'townHall');
+});

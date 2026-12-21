@@ -81,3 +81,11 @@ h2,p{margin:0}h2{font-size:20px;color:#832e09}
 .choices .swatches:has(button:nth-child(5)) .sample{font-size:13px}
 #nav:has(button:nth-child(9)){gap:5px}
 #nav:has(button:nth-child(9)) button{font-size:14px;padding-inline:7px}
+
+#list.careers{grid-template-columns:repeat(4,minmax(0,1fr))}
+#list.careers .medal img{height:120px}
+#list.careers .medal h2{font-size:19px}
+#list.careers .medal p{max-width:166px;line-height:1.5}
+#list.careers .medal button{min-width:146px;font-size:15px}
+#nav:has(button:nth-child(10)){gap:4px}
+#nav:has(button:nth-child(10)) button{padding-inline:6px;font-size:13px}

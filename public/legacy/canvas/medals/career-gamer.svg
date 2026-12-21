@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="140" viewBox="0 0 128 140" stroke-linejoin="round" stroke-linecap="round">
+  <title>智趣高手勋章</title>
+  <defs>
+    <linearGradient id="enamel" x2="0" y2="1">
+      <stop stop-color="#71cfff"/><stop offset="1" stop-color="#1e548d"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0.3" y2="1">
+      <stop stop-color="#fff8c9"/><stop offset=".38" stop-color="#ffc93e"/><stop offset=".67" stop-color="#df7607"/><stop offset="1" stop-color="#ffea74"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#853c16" stroke-width="3">
+    <path d="M37 79 16 128l25-7 9 15 14-35 14 35 11-15 23 7-21-49Z" fill="url(#enamel)"/>
+    <path d="M64 5 81 14l19 3 12 18 10 19-9 20-6 19-23 7-20 12-20-12-23-7-6-19-9-20 10-19 12-18 19-3Z" fill="url(#gold)"/>
+    <circle cx="64" cy="56" r="45" fill="url(#enamel)"/>
+    <circle cx="64" cy="56" r="41" fill="none" stroke="#fff3a9" stroke-width="2"/>
+    <g stroke="#1d3658" stroke-width="3.3">
+      <path d="M58 43Q47 36 58 29q13-8 13 4" fill="none" stroke="#fff799"/>
+      <path d="M46 42q17-3 36 0 13 3 16 27 2 20-9 17L76 73H52L39 86Q27 89 30 69q2-23 16-27Z" fill="#fffbe1"/>
+      <path d="M43 51h9v6h6v8h-6v6h-9v-6h-6v-8h6Z" fill="#255c7e"/>
+      <circle cx="77" cy="64" r="6" fill="#ff525b"/><circle cx="86" cy="53" r="5" fill="#99d43f"/>
+      <path d="M61 52h7" fill="none"/>
+    </g>
+    <path d="M20 88q44 13 88 0l-6 17q-38 14-76 0Z" fill="url(#gold)"/>
+    <path d="M64 86 69 96l12 2-8 8 2 12-11-6-11 6 2-12-8-8 12-2Z" fill="#fff077"/>
+    <path d="M28 44q4-16 18-21" fill="none" stroke="white" stroke-width="5" opacity=".56"/>
+  </g>
+</svg>

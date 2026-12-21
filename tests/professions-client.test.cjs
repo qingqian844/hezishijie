@@ -633,3 +633,13 @@ test('足球后四步共二十课，轨迹和终点各异，带球过桩、拦�
   }
   assert.equal(names.size,20);assert.equal(paths.size,20);
 });
+
+test('职业勋章往返，去学只选中课程不自动开课，旧入口不重复打开',async()=>{
+  const catalog=(await import('../server/profession-catalog.mjs')).professionCatalog();
+  const e=setup(catalog),calls=[];e.context.BoxGame={openMedals:page=>calls.push(page)};
+  const state=await e.load();const wall=label(e,'查看职业勋章');wall.click();wall.click();
+  assert.deepEqual(calls,['career']);assert.equal(e.api.visible,false);
+  const opened=e.api.open('chef');await settle();e.ack(e.requests.at(-1),state);await opened;
+  assert.equal(e.get('.prof-title-ribbon').textContent,'妙手小厨师Lv1');
+  assert.ok(e.requests.every(r=>!r.options.method));assert.ok(label(e,'学习为何要吃饭'));
+});

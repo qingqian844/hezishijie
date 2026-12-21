@@ -92,7 +92,7 @@
   function showMedal(name,value){
     if(!name?.dataset)return;
     const awards=profile.inventory?.medals;
-    if(typeof value==='string'&&/^(?:5000[01234568]|50015|red-flag|ring-(?:mystery|battle|all|attacks|defenses))$/.test(value)&&Array.isArray(awards)&&
+    if(typeof value==='string'&&/^(?:5000[01234568]|50015|red-flag|career-(?:football|chef|gamer|angel)|ring-(?:mystery|battle|all|attacks|defenses))$/.test(value)&&Array.isArray(awards)&&
       awards.some(row=>String(Array.isArray(row)?row[0]:row)===value))name.dataset.medal=value;
     else delete name.dataset.medal;
   }
@@ -1081,10 +1081,14 @@
         closeFrame();return openMedals();
       }
       if(!src.startsWith('canvas/medals/index.html'))return;
+      if(v==='careers'||/^career-(?:football|chef|gamer|angel)$/.test(v)){
+        if(!journeyActor(target,true)||!/^canvas\/medals\/index\.html\?v=video-292(?:#(?:rally|ring|traffic|career))?$/.test(src))return;
+        closeFrame();return openCareer(false,v==='careers'?'':v.slice(7));
+      }
       if(v==='traffic'||v==='station-duty'){
         const current=npcSyncIdentity(),room=window.BoxOnline?.room;
         if(npcPageHidden||window.BoxScenes?.loading||current.scene!==scene||!window.BoxOnline?.ready||
-          room?.scene!==scene||room.server!==current.server||!/^canvas\/medals\/index\.html\?v=video-247(?:#(?:rally|ring|traffic))?$/.test(src))return;
+          room?.scene!==scene||room.server!==current.server||!/^canvas\/medals\/index\.html\?v=video-292(?:#(?:rally|ring|traffic|career))?$/.test(src))return;
         if(v==='station-duty'&&scene!=='1')return;
         const denied=mapPermission('1');
         if(denied)return modal('小交警',denied);
@@ -1095,7 +1099,7 @@
         const current=npcSyncIdentity(),room=window.BoxOnline?.room;
         if(npcPageHidden||window.BoxScenes?.loading||current.scene!==scene||!window.BoxOnline?.ready||
           room?.scene!==scene||room.server!==current.server||
-          !/^canvas\/medals\/index\.html\?v=video-247(?:#(?:rally|ring|traffic))?$/.test(src))return;
+          !/^canvas\/medals\/index\.html\?v=video-292(?:#(?:rally|ring|traffic|career))?$/.test(src))return;
         if(scene==='leitai'){closeFrame();return window.onSceneHotspot('ringRecord');}
         const to=scene==='midao'?'midao':'1',denied=mapPermission(to);
         if(denied)return modal('擂台赛',denied);
@@ -1487,7 +1491,7 @@
     pendingCareer=null;entry.removeAttribute('aria-busy');tip.remove();
   }
   $('#professionBtn').onclick=()=>openCareer();
-  async function openCareer(status=false){
+  async function openCareer(status=false,careerId=''){
     if(pendingCareer)return;
     closeAll();stop();
     const entry=$('#professionBtn'),tip=document.createElement('span');
@@ -1502,7 +1506,7 @@
       if(!window.BoxProfessions?.open)throw Error('职业模块未载入');
       cancelCareer();
       if(status&&window.BoxProfessions.openStatus)window.BoxProfessions.openStatus();
-      else window.BoxProfessions.open();
+      else window.BoxProfessions.open(careerId);
     }catch{
       if(current())modal('系统提示','盒子职业暂时未能载入，请重试。');
     }finally{if(ticket===pendingCareer)cancelCareer();}
@@ -2017,7 +2021,7 @@
     stop();return openYinweiFrame('canvas/rally/index.html?v=video-186#'+id,'龙争虎斗',scene);
   }
   function openMedals(page){
-    stop();return openYinweiFrame('canvas/medals/index.html?v=video-247'+(page==='rally'||page==='ring'||page==='traffic'?'#'+page:''),'荣誉墙',scene);
+    stop();return openYinweiFrame('canvas/medals/index.html?v=video-292'+(page==='rally'||page==='ring'||page==='traffic'||page==='career'?'#'+page:''),'荣誉墙',scene);
   }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';

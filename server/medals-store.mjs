@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {memoryCards,spendMemoryCard} from './memory-store.mjs';
 import {here as dutyStation} from '../public/legacy/canvas/duty/stops.mjs';
 import {ApiError} from './auth.mjs';
+import {PROFESSION_COURSES} from './profession-catalog.mjs';
 
 // Only medals with a corresponding playable event have an unlock rule.
 // These are local thresholds, not the old server's award criteria.
@@ -20,7 +21,11 @@ const catalog=[
   {id:'ring-all',name:'群侠擂主勋章',rule:'结榜时，群侠擂台的本周最高连胜排第一。',source:'ring'},
   {id:'ring-attacks',name:'挑战先锋勋章',rule:'结榜时，本服三擂累计挑战次数排第一。',source:'ring'},
   {id:'50015',name:'小交警勋章',rule:'戴小红旗到中央车站上岗，帮一位朋友指路或认对三张路牌。',source:'traffic'},
-  {id:'ring-defenses',name:'迎战达人勋章',rule:'结榜时，本服三擂累计被挑战次数排第一。',source:'ring'}
+  {id:'ring-defenses',name:'迎战达人勋章',rule:'结榜时，本服三擂累计被挑战次数排第一。',source:'ring'},
+  {id:'career-football',name:'追风少年勋章',rule:'足球小将 · 学完「颠球」六节课。',source:'career',course:'football-juggle'},
+  {id:'career-chef',name:'爱吃饭勋章',rule:'妙手小厨师 · 学完「为何要吃饭」两颗星。',source:'career',course:'chef-food'},
+  {id:'career-gamer',name:'智趣高手勋章',rule:'游戏达人 · 完成「五子连珠」的五道实习题。',source:'career',course:'gamer-grid'},
+  {id:'career-angel',name:'爱心天使勋章',rule:'白衣小天使 · 完成「陪伴精灵」的五道实习题。',source:'career',course:'angel-care'}
 ];
 const fail=(code,message,status=409)=>{throw new ApiError(status,'MEDAL_'+code,message);};
 const seal=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
@@ -112,7 +117,14 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const progress={rules,traffic:hasTrafficCredit(account),flag:owns(p,'red-flag'),duty:hasDutyCredit(account),presents:garden?.presents>0,pollen:garden?.pollen>0,memory:memoryCards(p)>0,
       rally:camp.delivered>0||camp.given>0,dragon:camp.side===1&&contributed,tiger:camp.side===2&&contributed};
     const worn=wornMedal(p),victories=ringAwards(account,now());
-    const rows=catalog.map(({id,name,rule,source})=>({id,name,rule,source,owned:owns(p,id),eligible:source==='ring'?victories.has(id):progress[source]}));
+    const courses=new Map(db.prepare('SELECT course_id,completed FROM profession_progress WHERE account=?').all(account)
+      .map(row=>[row.course_id,row.completed]));
+    const rows=catalog.map(({id,name,rule,source,course})=>{
+      const required=course&&PROFESSION_COURSES.find(c=>c.id===course);
+      const eligible=source==='ring'?victories.has(id):source==='career'?
+        !!required&&courses.get(course)===required.total:progress[source];
+      return {id,name,rule,source,owned:owns(p,id),eligible};
+    });
     const scope=seal(account,server,scene,p.visitOwner||'',p.visitTeamId??null);
     const look=publicHonorWall(p);
     const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,hasFlag(p),p.outfit?.hat,rows.map(m=>[m.owned,m.eligible]),...(look?[look]:[]));

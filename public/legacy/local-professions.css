@@ -255,3 +255,6 @@
 .prof-tackle-track[data-short=true]{left:223px;width:76px}
 .prof-header-spot{left:195px;top:241px;width:66px;height:17px;border-radius:50%;background:#23371659}
 .prof-football-stage:is([data-skill=shoot],[data-drill=glance]) .prof-drill-target{width:47px;height:47px;background:#ffb228ab}
+
+#professionsLayer .prof-medals{position:absolute;top:2px;right:55px;height:31px;min-width:125px;background:linear-gradient(#fffadd,#ffdb73 47%,#ffb849 51%,#ffe066);color:#823b0b;box-shadow:inset 0 1px #ffffea,0 2px #b26f1f;border-radius:14px;border:2px solid #cb812d;padding:1px 12px 1px 32px;font:bold 15px/22px "Microsoft YaHei",sans-serif}
+.prof-medals:before{content:"";position:absolute;width:28px;height:32px;left:4px;top:-3px;background:url("canvas/medals/career-football.svg") center/contain no-repeat}

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="140" viewBox="0 0 128 140" stroke-linejoin="round" stroke-linecap="round">
+  <title>爱吃饭勋章</title>
+  <defs>
+    <linearGradient id="enamel" x2="0" y2="1">
+      <stop stop-color="#ff9c50"/><stop offset="1" stop-color="#cb304f"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0.3" y2="1">
+      <stop stop-color="#fff8c9"/><stop offset=".38" stop-color="#ffc93e"/><stop offset=".67" stop-color="#df7607"/><stop offset="1" stop-color="#ffea74"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#853c16" stroke-width="3">
+    <path d="M37 79 16 128l25-7 9 15 14-35 14 35 11-15 23 7-21-49Z" fill="url(#enamel)"/>
+    <path d="M64 5 81 14l19 3 12 18 10 19-9 20-6 19-23 7-20 12-20-12-23-7-6-19-9-20 10-19 12-18 19-3Z" fill="url(#gold)"/>
+    <circle cx="64" cy="56" r="45" fill="url(#enamel)"/>
+    <circle cx="64" cy="56" r="41" fill="none" stroke="#fff3a9" stroke-width="2"/>
+    <g stroke="#953015" stroke-width="3">
+      <path d="M56 36q-7-6 1-12m15 11q-6-6 1-12" fill="none" stroke="#ffecc2"/>
+      <path d="M37 59q-6-14 5-15 1-8 14-6 8-6 16 0 13-1 14 6 11 0 6 15Z" fill="#fffced"/>
+      <path d="M30 56q34-4 68 0-4 24-27 27v6H55v-6Q35 79 30 56Z" fill="#a1f1f2"/>
+      <path d="M32 63q32-4 64 0" fill="none" stroke="#2c799d"/>
+      <circle cx="63" cy="70" r="8" fill="#ffb52d" stroke="#c6620a"/>
+      <path d="M55 54q-1-8 6-7l3 3 3-3q7-1 6 7" fill="#ff464d"/>
+    </g>
+    <path d="M20 88q44 13 88 0l-6 17q-38 14-76 0Z" fill="url(#gold)"/>
+    <path d="M64 86 69 96l12 2-8 8 2 12-11-6-11 6 2-12-8-8 12-2Z" fill="#fff077"/>
+    <path d="M28 44q4-16 18-21" fill="none" stroke="white" stroke-width="5" opacity=".56"/>
+  </g>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="140" viewBox="0 0 128 140" stroke-linejoin="round" stroke-linecap="round">
+  <title>爱心天使勋章</title>
+  <defs>
+    <linearGradient id="enamel" x2="0" y2="1">
+      <stop stop-color="#76e2b2"/><stop offset="1" stop-color="#0d867a"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0.3" y2="1">
+      <stop stop-color="#fff8c9"/><stop offset=".38" stop-color="#ffc93e"/><stop offset=".67" stop-color="#df7607"/><stop offset="1" stop-color="#ffea74"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#853c16" stroke-width="3">
+    <path d="M37 79 16 128l25-7 9 15 14-35 14 35 11-15 23 7-21-49Z" fill="url(#enamel)"/>
+    <path d="M64 5 81 14l19 3 12 18 10 19-9 20-6 19-23 7-20 12-20-12-23-7-6-19-9-20 10-19 12-18 19-3Z" fill="url(#gold)"/>
+    <circle cx="64" cy="56" r="45" fill="url(#enamel)"/>
+    <circle cx="64" cy="56" r="41" fill="none" stroke="#fff3a9" stroke-width="2"/>
+    <g stroke-width="3" stroke="#2a6c75">
+      <path d="M56 53Q41 49 29 37q-9 13-1 20t10 16q7 4 17 2m17-22q15-4 27-16 9 13 1 20T90 73Q83 77 73 75" fill="#fffbe7"/>
+      <path d="M30 55l9 4m58-4-9 4" fill="none"/>
+      <ellipse cx="64" cy="31" rx="19" ry="6" stroke="#ffde36" stroke-width="6" fill="none"/>
+      <path d="M64 52C51 33 29 49 46 69L64 86 82 69C99 49 77 33 64 52Z" stroke="#b51847" fill="#fa4862"/>
+      <path d="M64 55v15m-7-7h14" fill="none" stroke="white" stroke-width="6"/>
+    </g>
+    <path d="M20 88q44 13 88 0l-6 17q-38 14-76 0Z" fill="url(#gold)"/>
+    <path d="M64 86 69 96l12 2-8 8 2 12-11-6-11 6 2-12-8-8 12-2Z" fill="#fff077"/>
+    <path d="M28 44q4-16 18-21" fill="none" stroke="white" stroke-width="5" opacity=".56"/>
+  </g>
+</svg>

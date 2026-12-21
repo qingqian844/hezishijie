@@ -363,7 +363,7 @@
     }
     showCareer(row.id);panel?.focus({preventScroll:true});
   }
-  async function show(status=false){
+  async function show(status=false,careerId=''){
     if(loading||open&&busy)return;
     resetStatus();statusFrom='';
     const hadState=!!state;
@@ -387,6 +387,9 @@
     if(active&&course(active.courseId)){
       selectedCourse=active.courseId;selectedCareer=course(selectedCourse).professionId;practicePage=practiceLast=null;
       mode='course';signature='';render();tick();
+    }else if(careerId&&mode==='overview'&&career(careerId)?.courses?.length){
+      const row=career(careerId),card=panel.querySelectorAll('.prof-card')[catalog.professions.indexOf(row)];
+      if(card&&!card.disabled)await openCareer(row,card);
     }
   }
   function footer(text,label,fn){const el=button('prof-gold-button',label||text,fn);el.textContent=text;return el;}
@@ -627,6 +630,15 @@
     return pin;
   }
   function renderOverview(){
+    if(root.BoxGame?.openMedals){
+      const wall=button('prof-medals','查看职业勋章',()=>{
+        if(!open||loading||mode!=='overview'||busy||!panel?.contains(wall))return;
+        hide();root.BoxGame.openMedals('career');
+      });
+      wall.textContent='职业勋章';wall.disabled=busy;
+      wall.title='到荣誉墙查看和领取职业勋章';
+      panel.append(wall);
+    }
     const grid=make('div','prof-card-grid');
     for(const row of catalog.professions){
       const available=!!row.courses?.length;
@@ -977,5 +989,5 @@
     }
     if(!initTask)initTask=refresh().catch(error=>{initTask=null;notify(error.message,true);return null;});return initTask;
   }
-  const api={init,open:()=>show(),openStatus:()=>show(true),close:quit,refresh,showCareer,showCourse,get visible(){return open;}};root.BoxProfessions=api;
+  const api={init,open:id=>show(false,id),openStatus:()=>show(true),close:quit,refresh,showCareer,showCourse,get visible(){return open;}};root.BoxProfessions=api;
 })(window);

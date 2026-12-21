@@ -205,7 +205,7 @@
     if(name?.dataset){
       if(typeof data.title==='string'&&data.title)name.dataset.displayTitle=data.title;
       else delete name.dataset.displayTitle;
-      if(typeof data.medal==='string'&&/^(?:5000[01234568]|50015|red-flag|ring-(?:mystery|battle|all|attacks|defenses))$/.test(data.medal))name.dataset.medal=data.medal;
+      if(typeof data.medal==='string'&&/^(?:5000[01234568]|50015|red-flag|career-(?:football|chef|gamer|angel)|ring-(?:mystery|battle|all|attacks|defenses))$/.test(data.medal))name.dataset.medal=data.medal;
       else delete name.dataset.medal;
     }
     root.BoxInventory?.applyHat(el,hat,(3-dir+8)%8,data.outfit?.paint||'factory');
