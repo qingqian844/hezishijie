@@ -1,3 +1,4 @@
+import {festivalBook,isFestival} from './kunta-festival.mjs';
 import {capsules,useCapsule,validCapsule} from './kunta-capsule.mjs';
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
@@ -16,7 +17,7 @@ const fail=(code,message,status=409)=>{throw new ApiError(status,'FORTUNE_'+code
 const ticketFor=(...fields)=>createHash('sha256').update(JSON.stringify(fields)).digest('hex').slice(0,32);
 const rankPrize=(rank,period)=>({id:'week:'+period,rank,bands:12-2*rank,orders:7-rank});
 
-export function createFortune({db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining}){
+export function createFortune({grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS kunta_fortune_marks(
     account TEXT NOT NULL REFERENCES kunta_state(account) ON DELETE CASCADE,
     kind TEXT NOT NULL,source TEXT NOT NULL,day INTEGER NOT NULL,opponent TEXT,
@@ -85,8 +86,9 @@ export function createFortune({db,one,all,run,read,write,now,transaction,actor,i
       awards.push({...prize,eligible:true,claimed:claimed.has(prize.id)});
     }
     const coins=capsules(state,one('SELECT count(*) n FROM kunta_fortune_marks WHERE account=?',account).n);
-    const ticket=ticketFor('fortune:v2',account,session,server,scene,visitOwner,visitTeamId,day,state?.revision,total,today,awards,coins);
-    const fortune={account,scene,server,day,period,ticket,level,total,weekly,today,dailyLimit,current,last,awards,capsules:coins,nian:state?.nian?.tickets??0};
+    const festival=festivalBook(all("SELECT item_id FROM kunta_items WHERE account=? AND item_id LIKE 'festival:%'",account),coins.draws);
+    const ticket=ticketFor('fortune:v3',account,session,server,scene,visitOwner,visitTeamId,day,state?.revision,total,today,awards,coins,festival.available);
+    const fortune={account,scene,server,day,period,ticket,level,total,weekly,today,dailyLimit,current,last,awards,festival,capsules:coins,nian:state?.nian?.tickets??0};
     return {profile,state,time,fortune};
   }
   function getFortune(account,ctx){
@@ -95,11 +97,11 @@ export function createFortune({db,one,all,run,read,write,now,transaction,actor,i
   }
   function fortuneAction(account,body,ctx){
     const {action,ticket,requestId,id}=body||{};
-    const machine=validCapsule(action,id);
+    const machine=validCapsule(action,id),souvenir=action==='souvenir'&&isFestival(id);
     if(Array.isArray(body)||Object.keys(body||{}).length!==4||
        typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
        typeof requestId!=='string'||!/^[-a-zA-Z0-9_]{12,80}$/.test(requestId)||
-       !machine&&(action!=='claim'||typeof id!=='string'||!/^(?:level|week):-?\d{1,8}$/.test(id)))
+       !machine&&!souvenir&&(action!=='claim'||typeof id!=='string'||!/^(?:level|week):-?\d{1,8}$/.test(id)))
       fail('FIELDS','请选择手册里的礼包。',400);
     return transaction(()=>{
       const {profile,state,time,fortune:v}=inspect(account,ctx);
@@ -114,7 +116,14 @@ export function createFortune({db,one,all,run,read,write,now,transaction,actor,i
       if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新。',503);
       idle(account);
       const receipt={action,requestId,ticket,scene,server,id,day:v.day};
-      if(machine){
+      if(souvenir){
+        const item=v.festival.items.find(i=>i.itemId===id);
+        if(item.owned)fail('CLAIMED','已经拥有这件新春法宝了。');
+        if(!v.festival.available)fail('LOCKED','每次扭蛋可选一件新春法宝，六款各限一件。');
+        receipt.name=item.name;
+        if(!event(account,'fortune-souvenir',id,receipt,time))fail('CLAIMED','新春法宝已经领取过了。');
+        grant(account,state,id,'fortune-souvenir:'+id);
+      }else if(machine){
         useCapsule(state,time,v,receipt);
         if(!event(account,'fortune-capsule',ticket,receipt,time))fail('STALE','扭蛋记录已变化，请刷新。');
       }else{

@@ -43,3 +43,11 @@ h1:before,h1:after{content:"";display:inline-block;width:16px;height:16px;backgr
  .turning:before{animation:spin-once .55s ease-in-out}
  @keyframes spin-once{20%,55%{transform:rotate(5deg)}35%,75%{transform:rotate(-4deg)}}
 }
+
+.festival-gear{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.gear-tile{background:linear-gradient(#fffeef,#fff4ce);border:2px solid #bf622c;border-radius:17px;box-shadow:0 3px #efb452;display:grid;grid-template-columns:83px 1fr 80px;grid-template-rows:60px 28px;align-items:center;padding:6px 13px}
+.gear-tile b{display:block;color:#a5330c;font-size:19px}
+.gear-tile span{font-size:15px;font-weight:bold}
+.gear-tile p{margin:4px 0 0;border-top:1px dashed #e4ac70;color:#823d1e;grid-column:1/-1;text-align:center;line-height:23px;font-size:15px}
+.gear-tile img{width:78px;height:62px;object-fit:contain;filter:drop-shadow(0 3px #ac613140)}
+.gear-tile button{padding:7px}

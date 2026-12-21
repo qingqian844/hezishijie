@@ -2031,7 +2031,7 @@
     if(scene!=='meditationRoom')return;
     stop();return openYinweiFrame(bountyUrl,'怪物悬赏令',scene);
   }
-  const fortuneUrl='canvas/fortune/index.html?v=video-266';
+  const fortuneUrl='canvas/fortune/index.html?v=video-267';
   function openFortune(){
     stop();return openYinweiFrame(fortuneUrl,'隐卫运气榜',scene);
   }

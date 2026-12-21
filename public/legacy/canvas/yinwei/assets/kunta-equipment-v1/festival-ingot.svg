@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>金元宝</title>
+ <defs>
+  <linearGradient id="gold" x2=".17" y2="1"><stop stop-color="#fff9a3"/><stop offset=".5" stop-color="#ffc82b"/><stop offset="1" stop-color="#f38508"/></linearGradient>
+  <linearGradient id="scarlet" x2=".07" y2="1"><stop stop-color="#ff803a"/><stop offset=".48" stop-color="#f53728"/><stop offset="1" stop-color="#a90023"/></linearGradient>
+ </defs>
+ <g stroke="#6f2916" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-12 85 93)">
+ <path fill="url(#gold)" d="M9 64Q85 95 161 64L132 113L32 117Z"/>
+ <ellipse fill="url(#gold)" cx="85" cy="86" rx="42" ry="46"/>
+ <path fill="url(#gold)" d="M9 64Q90 137 161 64Q137 105 128 136Q86 158 42 136Q33 99 9 64Z"/>
+ <path stroke-width="3" d="M39 85Q84 123 131 85M39 123Q85 144 131 123" fill="none"/>
+ <path fill="#fffad0" stroke="none" d="M49 82Q56 43 89 48Q70 50 62 80Z"/>
+ <path fill="#fff9d8" stroke="#d77107" stroke-width="3" d="M120 13L125 33L142 40L125 44L119 64L114 44L101 39L114 33Z"/></g>
+ </g>
+</svg>

@@ -97,3 +97,12 @@ test('第二集左右体力槽以各自最大值计算，数字、提示和变�
  assert.match(css,/\.tw-stats\.enemy \.tw-hp i\{left:auto;right:0\}/);
  assert.match(css,/\.tw-stats\.enemy \.tw-identity\{flex-direction:row-reverse/);
 });
+
+test('收到本回合新春法宝招式才展示，下一回合不重复上次字幕',async()=>{
+ const {e,b}=await open();
+ const first=await ackTurn(e,b,{enemyHp:12,playerHp:55,skill:{name:'财神驾到',key:'wealth',turn:b.turn+1,heal:1}});
+ assert.equal(e.get('.tw-skill-caption').textContent,'财神驾到');assert.ok(e.get('.tw-festival-flare'));
+ e.tick(2320);await settle();
+ await ackTurn(e,first,{enemyHp:8,playerHp:51});
+ assert.notEqual(e.get('.tw-skill-caption').textContent,'财神驾到');assert.equal(e.get('.tw-festival-flare'),null);
+});

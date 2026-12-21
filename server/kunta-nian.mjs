@@ -8,7 +8,7 @@ export function nianTarget(scene){
   combat:{maxHp:52,strength:8,attackDamage:8,agility:8,guard:1,attribute:'火'}};
 }
 export function nianBonus(gear){
- return gear.talisman?.itemId==='relic:61020002'?5:0;
+ return ['relic:61020002','festival:cracker'].includes(gear.talisman?.itemId)?5:0;
 }
 export function rememberNian(state){
  const book=state.nian??={tickets:0,dry:0,misses:0};

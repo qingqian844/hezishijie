@@ -141,7 +141,7 @@
       p.append(grid);
       const item=allowed.find(x=>x.instanceId===selectedItem),controls=node('div','tw-buttons');
       if(item){
-        p.append(node('p','',item.name+' · Lv'+item.levelReq+(item.type==='mask'&&item.description?'　'+item.description:'')));
+        p.append(node('p','',item.name+' · Lv'+item.levelReq+((item.type==='mask'||item.skill)&&item.description?'　'+item.description:'')));
         if(item.equippedSlot!=null)controls.append(button('卸下',()=>mutate('unequip',{slot:item.equippedSlot}),'tw-button',state.busy||blocked()));
         else{
           const slots=item.type==='auxiliary'?state.slots.filter(s=>s.unlocked).map(s=>s.index):[item.type];

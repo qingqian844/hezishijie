@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>新年爆竹</title>
+ <defs>
+  <linearGradient id="gold" x2=".17" y2="1"><stop stop-color="#fff9a3"/><stop offset=".5" stop-color="#ffc82b"/><stop offset="1" stop-color="#f38508"/></linearGradient>
+  <linearGradient id="scarlet" x2=".07" y2="1"><stop stop-color="#ff803a"/><stop offset=".48" stop-color="#f53728"/><stop offset="1" stop-color="#a90023"/></linearGradient>
+ </defs>
+ <g stroke="#6f2916" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(16 85 86)">
+ <path fill="none" stroke-width="6" d="M86 143V36Q86 14 100 21L109 26"/>
+ <path d="M111 15L116 30L129 27L121 39L134 48L115 43L109 59L104 42L90 37L105 31Z" fill="url(#gold)"/>
+ <g transform="translate(85 38) scale(1 1) rotate(-26)"><path d="M0 0L-8 9" fill="none"/><rect x="-54" y="-5" width="48" height="27" rx="6" fill="url(#scarlet)"/><rect x="-48" y="-5" width="7" height="27" fill="url(#gold)" stroke-width="2"/><circle fill="url(#gold)" cx="-26" cy="9" r="6" stroke-width="2"/></g><g transform="translate(85 60) scale(-1 1) rotate(-26)"><path d="M0 0L-8 9" fill="none"/><rect x="-54" y="-5" width="48" height="27" rx="6" fill="url(#scarlet)"/><rect x="-48" y="-5" width="7" height="27" fill="url(#gold)" stroke-width="2"/><circle fill="url(#gold)" cx="-26" cy="9" r="6" stroke-width="2"/></g><g transform="translate(85 82) scale(1 1) rotate(-26)"><path d="M0 0L-8 9" fill="none"/><rect x="-54" y="-5" width="48" height="27" rx="6" fill="url(#scarlet)"/><rect x="-48" y="-5" width="7" height="27" fill="url(#gold)" stroke-width="2"/><circle fill="url(#gold)" cx="-26" cy="9" r="6" stroke-width="2"/></g><g transform="translate(85 104) scale(-1 1) rotate(-26)"><path d="M0 0L-8 9" fill="none"/><rect x="-54" y="-5" width="48" height="27" rx="6" fill="url(#scarlet)"/><rect x="-48" y="-5" width="7" height="27" fill="url(#gold)" stroke-width="2"/><circle fill="url(#gold)" cx="-26" cy="9" r="6" stroke-width="2"/></g><g transform="translate(85 126) scale(1 1) rotate(-26)"><path d="M0 0L-8 9" fill="none"/><rect x="-54" y="-5" width="48" height="27" rx="6" fill="url(#scarlet)"/><rect x="-48" y="-5" width="7" height="27" fill="url(#gold)" stroke-width="2"/><circle fill="url(#gold)" cx="-26" cy="9" r="6" stroke-width="2"/></g>
+ </g>
+ </g>
+</svg>

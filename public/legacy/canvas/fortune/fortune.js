@@ -1,6 +1,6 @@
 (function(root){
   'use strict';
-  let last=false,machine=false;
+  let last=false,machine=false,bookOpen=false;
   const gifts={wealth:'财神红包',blessing:'福神红包',nian:'年兽来袭'};
   const packet={wealth:[2,4],blessing:[6,1]};
   const natural=n=>Number.isSafeInteger(n)&&n>=0;
@@ -16,8 +16,10 @@
         p.id==='week:'+(v.period-7)&&p.rank===v.last.find(x=>x.mine)?.rank&&p.eligible)))return false;
     const c=v.capsules;
     if(c?.price!==3||![v.nian,c.draws,c.balance,c.wealth,c.blessing].every(natural)||c.wealth+c.blessing>c.draws)return false;
+    if(!validBook(v.festival,c.draws))return false;
     if(!body)return !r;
     if(!r||r.ticket!==body.ticket||r.id!==body.id||r.server!==v.server||r.scene!==v.scene||!natural(r.day)||r.day>v.day)return false;
+    if(body.action==='souvenir')return v.festival.items.some(i=>i.owned&&i.itemId===body.id&&i.name===r.name);
     if(body.action==='spin')return r.id==='capsule'&&r.spent===3&&natural(r.serial)&&r.serial>0&&
       natural(r.balance)&&Object.hasOwn(gifts,r.gift)&&r.serial<=c.draws&&
       (replayed===true||r.serial===c.draws&&r.balance===c.balance&&(r.gift==='nian'?v.nian>0:c[r.gift]>0));
@@ -28,6 +30,40 @@
       (prize?prize.claimed&&r.bands===prize.bands&&r.orders===prize.orders:replayed===true&&r.day<v.period);
   }
   const loot=p=>'橡皮筋 ×'+p.bands+'　密令 ×'+p.orders;
+  const names={cracker:'新年爆竹',ingot:'金元宝',wealth:'财神符',door:'门神符',kitchen:'灶神符',luck:'福神符'};
+  function validBook(book,draws){
+    const rows=book?.items;
+    return Array.isArray(rows)&&rows.length===6&&Object.keys(names).every(key=>rows.some(i=>
+      i.itemId==='festival:'+key&&i.name===names[key]&&typeof i.description==='string'&&i.type==='talisman'&&
+      typeof i.owned==='boolean'&&['stamina','strength','agility'].every(k=>natural(i.bonuses?.[k]))))&&
+      book.available===Math.max(0,Math.min(6,draws)-rows.filter(i=>i.owned).length);
+  }
+  function drawBook({source:{fortune:v,receipt:r,replayed},list,nav,note,button,el,go,check,refresh,redisplay}){
+    const {items,available}=v.festival,grid=el('section','','festival-gear');
+    for(const item of items){
+      const slot=el('article','','gear-tile'),label=el('section'),icon=el('img');
+      icon.src='../yinwei/assets/kunta-equipment-v1/festival-'+item.itemId.split(':')[1]+'.svg';
+      icon.alt=item.name;
+      const {stamina,strength,agility}=item.bonuses;
+      const bonus=['体力 +'+stamina,'力量 +'+strength,'敏捷 +'+agility].filter(s=>!s.endsWith('+0')).join('、');
+      label.append(el('b',item.name),el('span',bonus));
+      const obtain=()=>check('选择「'+item.name+'」吗？\n'+bonus+'\n'+item.description,
+        {action:'souvenir',id:item.itemId,ticket:v.ticket},'用 1 次自选机会，法宝放到隐卫背包。');
+      const text=item.owned?'拥有':available?'选择':'待领';
+      slot.append(icon,label);
+      button(slot,text,obtain,!item.owned&&available?'accept':'quiet',item.owned||!available)
+        .setAttribute('aria-label',text+item.name);
+      slot.append(el('p',item.description));grid.append(slot);
+    }
+    list.append(grid);
+    const count=items.filter(i=>i.owned).length;
+    note((r?.action==='souvenir'?(replayed?'此前已领取':'已领取')+r.name+'，请到隐卫背包装备。':
+      count===6?'六件法宝全部集齐！':'每扭一次蛋就能自选一件，六种各限一件，旧次数也算。')+
+      '\n已收集 '+count+'/6　·　剩余自选 '+available+' 次　·　招式在探险或塔战的第一次武器攻击时发动。');
+    button(nav,'返回扭蛋机',()=>{bookOpen=false;redisplay();});
+    button(nav,'返回运气榜',()=>{machine=bookOpen=false;redisplay();});
+    button(nav,'刷新',refresh,'quiet');button(nav,'关闭',()=>go(),'quiet');
+  }
   function drawMachine({source:{fortune:v,receipt:r,replayed},list,nav,note,button,el,go,check,refresh,redisplay}){
     const c=v.capsules,result=r?.action==='spin',slot=el('section','',result?'capsule turning':'capsule');
     slot.append(el('strong','扭蛋币 ×'+c.balance));
@@ -35,7 +71,7 @@
       {action:'spin',id:'capsule',ticket:v.ticket},'只用扭蛋币，不消耗盒币、盒晶或运气点。');
     button(slot,c.balance<3?'还差 '+(3-c.balance)+' 枚':'扭一次 · 3 枚',roll,'crank',c.balance<3);
     const book=el('section','','folio packets');
-    book.append(el('h2','隐卫扭蛋机　·　累计 '+c.draws+' 次'));
+    book.append(el('h2','贺岁好礼　·　累计 '+c.draws+' 次'));
     for(const id of Object.keys(packet)){
       const row=el('div','','parcel '+id),details=el('section');
       const [bands,orders]=packet[id],name=gifts[id],contents=loot({bands,orders});
@@ -55,6 +91,7 @@
     note(result?history+'第 '+r.serial+' 次扭蛋 · '+(r.gift==='nian'?'遇到年兽！可立即迎战，也能留到以后。':'抽到了'+gifts[r.gift]+'！点右边的「拆开」查看。'):
       r?.action==='unwrap'?history+'拆开'+gifts[r.id]+'，获得 '+loot(r):
       '每场计分的副本或好友战获得 1 枚扭蛋币，每天最多 6 枚。\n扭蛋币和红包可以攒着用，换服、跨周不清零。');
+    button(nav,'新春法宝 · '+v.festival.available+' 次',()=>{bookOpen=true;redisplay();},'capsule-tab');
     button(nav,'返回运气榜',()=>{machine=false;redisplay();});
     button(nav,'探险副本',()=>go('trail','fortune',true));
     button(nav,'好友对战',()=>go('duels','fortune',true));
@@ -62,6 +99,10 @@
   }
   function draw(ui){
     const {source:{fortune:v,receipt:r},list,nav,note,button,el,go,check,refresh,redisplay}=ui;
+    ui.$('title').textContent=bookOpen?'新春法宝':machine?'隐卫扭蛋机':'隐卫运气榜';
+    ui.$('rules').textContent=bookOpen?'重温版 · 主法宝只可同时佩戴一件。卸下后仍在隐卫背包中。':
+      machine?'重温版 · 每 3 枚扭蛋币转一次，未拆红包可随时回来领取。':'重温版 · 每周一北京时间零点结榜，前五名下周领奖。同分先达到者在前。领礼包不扣运气点。';
+    if(bookOpen)return drawBook(ui);
     if(machine)return drawMachine(ui);
     const book=el('section','','folio'),prizes=el('section','','folio');
     const tabs=el('div','','switch'),rank=last?v.last:v.current;

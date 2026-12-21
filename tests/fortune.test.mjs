@@ -169,3 +169,68 @@ test('实走扭蛋机 API 和面板：先确认再花币，抽中/拆开红包�
     assert.throws(()=>a.claim({...body,ticket:a.board().ticket,requestId:randomUUID()}),{code:'FORTUNE_PACK'});
   }
 });
+
+test('每次扭蛋自选一件新春法宝，旧进度计入，不冒领、不重复，法宝招式只在第一击发动',t=>{
+  const {a,tick,db,store}=fixture(t);a.enroll();
+  const list=()=>a.board().festival;
+  const choose=id=>({action:'souvenir',id,ticket:a.board().ticket,requestId:randomUUID()});
+  const spin=()=>a.claim({action:'spin',id:'capsule',ticket:a.board().ticket,requestId:randomUUID()});
+  const gear=list().items;
+  assert.equal(gear.length,6);assert.equal(list().available,0);
+  assert.throws(()=>a.claim(choose(gear[0].itemId)),{code:'FORTUNE_LOCKED'});
+  assert.throws(()=>a.claim(choose('relic:61020002')),{code:'FORTUNE_FIELDS'});
+  for(let j=0;j<3;j++){
+    if(j)tick(day);
+    for(let i=0;i<6;i++)a.fight();
+    spin();spin();
+  }
+  assert.equal(list().available,6);
+  const bonuses=[4,6,4,0,0,3];
+  for(const [idx,item] of gear.entries()){
+    const req=choose(item.itemId),result=a.claim(req);
+    assert.deepEqual(a.claim(req).receipt,result.receipt);
+    assert.throws(()=>a.claim(choose(item.itemId)),{code:'FORTUNE_CLAIMED'});
+    const sel=a.get().bag.find(x=>x.itemId===item.itemId);
+    assert.equal(sel.name,item.name);
+    const dto=a.act({action:'equip',slot:'talisman',instanceId:sel.instanceId,expectedRevision:a.get().revision}).kunta;
+    assert.equal(dto.loadout.talisman.name,item.name);assert.equal(store.getPublicKunta(a.account).loadout.talisman.instanceId,undefined);
+    let b=a.start();
+    const step=move=>{
+      tick(500);
+      b=a.act({action:'expeditionTurn',expeditionId:b.id,turn:b.turn,move}).kunta.expedition;
+    };
+    step('defend');assert.equal(b.skill,undefined);
+    const hp=b.playerHp,enemy=b.enemyHp;
+    step('attack');
+    assert.equal(b.skill.turn,2);assert.equal(b.skill.name,item.skill);assert.ok(b.log.at(-1).includes(item.skill));
+    assert.equal(enemy-b.enemyHp,b.combat.attackDamage+bonuses[idx]);
+    assert.equal(b.skill.heal,[0,0,1,0,1,1][idx]);assert.equal(b.skill.blocked??0,idx===3?5:0);
+    assert.equal(b.playerHp,hp+b.skill.heal-(idx===3?0:5));
+    step('attack');assert.equal(b.skill.turn,2);assert.ok(!b.log.at(-1).includes(item.skill));
+    while(b.status==='active')step('attack');
+    assert.equal(list().available,5-idx);
+  }
+  assert.equal(db.prepare("SELECT count(*) n FROM kunta_items WHERE item_id LIKE 'festival:%'").get().n,6);
+  assert.equal(list().items.every(i=>i.owned),true);
+});
+test('真实扭蛋收据 → 选择新春法宝 → 装备新年爆竹 → 年兽额外加成',async t=>{
+  const x=fixture(t),{a}=x,call=await activityApi(t,x);
+  a.enroll();for(let i=0;i<3;i++)a.fight();
+  a.claim({action:'spin',id:'capsule',ticket:a.board().ticket,requestId:randomUUID()});
+  const ui=counter('fortune','boxSchool','',{},a.profile());
+  await ui.reply(await call(a,'fortune'));ui.btn('扭蛋机 · 0 币').click();ui.btn('新春法宝 · 1 次').click();
+  ui.btn('选择新年爆竹').click();ui.btn('再想想').click();
+  assert.equal(ui.requests.length,1);ui.btn('选择新年爆竹').click();ui.btn('确定').click();
+  const result=await call(a,'fortune/action',ui.requests.at(-1).body);
+  assert.equal(result.status,200);await ui.reply(result);
+  assert.equal(ui.btn('拥有新年爆竹').disabled,true);assert.equal(ui.btn('待领金元宝').disabled,true);
+  assert.match(ui.byId('hint').textContent,/已领取新年爆竹/);
+  const item=a.get().bag.find(i=>i.itemId==='festival:cracker');
+  const current=a.act({action:'equip',slot:'talisman',instanceId:item.instanceId,expectedRevision:a.get().revision}).kunta;
+  assert.equal(current.nian.bonus,5);
+  const b=a.act({action:'startNian',scene:'boxSchool',server:1,expectedRevision:current.revision}).kunta.expedition;
+  assert.equal(b.combat.attackDamage,current.combat.attackDamage+5);
+  const first=a.act({action:'expeditionTurn',expeditionId:b.id,turn:0,move:'attack'}).kunta.expedition;
+  assert.equal(first.skill.name,'新年快乐');
+  assert.equal(b.enemyHp-first.enemyHp,b.combat.attackDamage-1+4);
+});

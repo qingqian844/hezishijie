@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>财神符</title>
+ <defs>
+  <linearGradient id="gold" x2=".17" y2="1"><stop stop-color="#fff9a3"/><stop offset=".5" stop-color="#ffc82b"/><stop offset="1" stop-color="#f38508"/></linearGradient>
+  <linearGradient id="scarlet" x2=".07" y2="1"><stop stop-color="#ff803a"/><stop offset=".48" stop-color="#f53728"/><stop offset="1" stop-color="#a90023"/></linearGradient>
+ </defs>
+ <g stroke="#6f2916" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-11 85 91)">
+ <path d="M70 107L60 160L85 148L110 160L102 106" fill="url(#scarlet)"/>
+ <path d="M53 27L110 27L132 51L132 112L113 133H57L38 112V48Z" fill="url(#gold)"/>
+ <path d="M55 38H114L122 56V108L111 122H58L48 108V54Z" fill="#b62312" stroke-width="3"/>
+ <circle cx="85" cy="82" r="33" fill="#fff1b8" stroke="url(#gold)" stroke-width="5"/>
+ <path fill="url(#gold)" stroke-width="3" d="M55 40Q84 28 115 40Q90 65 55 40Z"/>
+ <text text-anchor="middle" x="85" y="98" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="42" font-weight="bold" fill="#b62312" stroke="none">财</text>
+ <path fill="url(#gold)" d="M86 5L99 18L86 32L72 18Z"/>
+ <circle cx="85" cy="123" r="6" fill="url(#gold)" stroke-width="2"/>
+ <path d="M66 146L68 140M103 146L102 140" stroke="#ffe278" stroke-width="4"/></g>
+ </g>
+</svg>
