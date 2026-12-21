@@ -176,7 +176,14 @@
   function renderCitizen(){
     const c=citizen(),row=make('div','mission-citizen');
     row.id='missionCitizen';row.hidden=!citizenExpanded;
-    row.append(make('strong','mission-level','公民 LV '+shown(c.level)));
+    const label='公民 LV '+shown(c.level);
+    if(root.BoxGame?.openCitizenStatus){
+      const card=button('mission-level mission-status-open',label,()=>{
+        if(!citizenExpanded||!nodeGuard(card,captured)||!root.BoxGame?.openCitizenStatus)return;
+        close(false);root.BoxGame.openCitizenStatus();
+      },busy||loading);
+      card.setAttribute('aria-label','查看公民活力和状态');card.title='查看公民活力和状态';row.append(card);
+    }else row.append(make('strong','mission-level',label));
     const experience=make('div','mission-experience');experience.append(make('span','mission-xp','经验 '+shown(c.xp)+(c.nextLevelXp===null?'':' / '+shown(c.nextLevelXp))));
     const track=make('div','mission-xp-track'),bar=make('span','mission-xp-fill');
     const base=catalog?.reconstructedRules?.levelThresholds?.[Math.max(0,(c.level||1)-1)]||0;

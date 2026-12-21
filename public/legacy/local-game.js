@@ -1486,7 +1486,8 @@
     const {entry,tip}=pendingCareer;
     pendingCareer=null;entry.removeAttribute('aria-busy');tip.remove();
   }
-  $('#professionBtn').onclick=async()=>{
+  $('#professionBtn').onclick=()=>openCareer();
+  async function openCareer(status=false){
     if(pendingCareer)return;
     closeAll();stop();
     const entry=$('#professionBtn'),tip=document.createElement('span');
@@ -1499,11 +1500,13 @@
       await window.BoxSceneLoading?.prepareProfessions?.();
       if(!current())return;
       if(!window.BoxProfessions?.open)throw Error('职业模块未载入');
-      cancelCareer();window.BoxProfessions.open();
+      cancelCareer();
+      if(status&&window.BoxProfessions.openStatus)window.BoxProfessions.openStatus();
+      else window.BoxProfessions.open();
     }catch{
       if(current())modal('系统提示','盒子职业暂时未能载入，请重试。');
     }finally{if(ticket===pendingCareer)cancelCareer();}
-  };
+  }
   $('#spiritBtn').onclick=()=>{closeAll();window.BoxCompanions?.openSpirits();};
   // A separate sheet keeps the original paper (including its current page)
   // or the help answers in place. Never send the letter to the paper frame.
@@ -2324,5 +2327,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openBounty,openSprint,openReporters,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

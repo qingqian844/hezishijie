@@ -454,6 +454,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const hatSkills=createHatSkillStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked:social.isSocialBlocked});
   const professions=createProfessionStore({db,one,run,transaction,now,requireProfile,persist,
+    purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     hasLegacyGift:account=>!!one("SELECT 1 FROM claims WHERE account=? AND claim='police'",account)});
   let garagePk,garageWorkshop;

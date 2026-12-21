@@ -40,7 +40,7 @@
     if(count.textContent!==left)count.textContent=left;
     if(time.textContent!==renew)time.textContent=renew;
     meter.dataset.low=String(v.value===0);
-    meter.title='每节新课消耗 1 点。当天重试不重复扣。每 3 分钟恢复 1 点，北京时间零点补满。';
+    meter.title=(meter.type==='button'?'查看公民状态 · ':'')+'每节新课消耗 1 点。当天重试不重复扣。每 3 分钟恢复 1 点，北京时间零点补满。';
   }
   function prepaid(data){return data?.prepaid&&serverTime()<state?.vitality?.resetAt;}
   async function beginLesson(row,auto=false){
@@ -50,6 +50,168 @@
       return null;
     }
     return action('start',{courseId:row.id,...(v?{lesson:data.completed}:{})});
+  }
+  let statusFrom='',statusPage='',statusQuote=null,readReset=0;
+  const refillIds=new Map();
+  function resetStatus(){
+    statusPage='';statusQuote=null;
+  }
+  function enterStatus(){
+    if(busy||!open||state?.active||replay||mode==='status')return;
+    clearReceipt();resetStatus();statusFrom=mode;mode='status';notice='';signature='';render();
+    panel?.querySelector('.prof-status-close')?.focus();
+    // Re-read before quoting when the card is opened from an idle class.
+    refresh();
+  }
+  function closeStatus(){
+    if(busy||!open||mode!=='status')return;
+    if(statusPage){
+      const focus=statusPage;resetStatus();notice='';signature='';render();
+      panel?.querySelector('.prof-status-'+focus)?.focus();return;
+    }
+    if(!statusFrom){hide();return;}
+    mode=statusFrom;statusFrom='';notice='';signature='';render();
+    panel?.querySelector('.prof-vitality')?.focus();
+  }
+  const tag=(cls,text)=>make('span','prof-status-'+cls,text);
+  function statusButton(cls,label,fn,text=label){
+    const el=button('prof-status-'+cls,label,()=>{
+      if(open&&mode==='status'&&!busy&&panel?.contains(el))fn();
+    });
+    el.textContent=text;el.disabled=busy;return el;
+  }
+  function statusHelp(kind){
+    resetStatus();statusPage=kind;notice='';signature='';render();
+    panel?.querySelector('.prof-status-back')?.focus();
+  }
+  function tickStatus(){
+    const v=vitalityNow();
+    if(!v||!panel||mode!=='status')return;
+    const count=panel.querySelector('.prof-status-count');
+    if(!count)return;
+    const left='活力： '+v.value+'/'+v.max;
+    if(count.textContent!==left)count.textContent=left;
+    const clock=panel.querySelector('.prof-status-clock');
+    const text='每三分钟恢复一点'+(v.seconds?' · '+vitalityText(v):'');
+    if(clock.textContent!==text)clock.textContent=text;
+    const buy=panel.querySelector('.prof-status-buy');
+    if(buy)buy.disabled=busy||v.value>=v.max||!!state?.active||!!statusPage;
+    const expired=statusQuote&&v.max-v.value!==statusQuote.quantity;
+    if(!busy&&(expired||serverTime()>=v.resetAt&&readReset!==v.resetAt)){
+      resetStatus();if(serverTime()>=v.resetAt)readReset=v.resetAt;
+      notice=expired?'活力已变化，请重新确认。':'';noticeError=!!expired;
+      // Update the daily gauges from the server without polling every tick.
+      signature='';render();refresh();
+    }
+  }
+  function renderStatus(){
+    panel.className='prof-panel prof-status';panel.setAttribute('aria-label','公民活力和状态');
+    const c=state.citizen;
+    const level=make('div','prof-status-band prof-status-level');
+    const track=make('span','prof-status-track');
+    const width=c.nextLevelXp===null?100:Math.max(0,Math.min(100,100*(c.xp-c.levelStartXp)/Math.max(1,c.nextLevelXp-c.levelStartXp)));
+    const fill=make('i');fill.style.width=width+'%';
+    track.append(fill,make('strong','',c.xp+(c.nextLevelXp===null?' · 满级':'/'+c.nextLevelXp)));
+    track.setAttribute('aria-label','当前等级经验 '+track.textContent);
+    level.append(tag('medal'),tag('name','公民： Lv'+c.level),track);
+    const energy=make('div','prof-status-band prof-status-energy');
+    energy.append(tag('spark'),tag('count'),tag('clock'),statusButton('buy','用盒晶补充活力',quoteRefill,'盒晶购买'),
+      statusButton('recovery','活力帮助',()=>statusHelp('recovery'),'帮助？'));
+    const mood=make('div','prof-status-band prof-status-mood'),score=c.daily.sport+c.daily.skill+c.daily.care;
+    const face=tag('face');face.dataset.mood=score===0?'idle':score<5?'up':'happy';
+    const label=score===0?'状态平平':score>=15?'活力四射':score>=5?'渐入佳境':'初露身手';
+    mood.append(face,tag('grade','状态： '+label),statusButton('gauges','状态帮助',()=>statusHelp('gauges'),'帮助？'));
+    const group=make('div','prof-status-groups');
+    for(const [kind,label] of [['sport','运动'],['skill','智趣'],['care','关爱']]){
+      const item=tag('mark'),icon=tag(kind),text=c.daily[kind]+'/5';
+      icon.append(make('i'));item.append(icon,make('b','',text));
+      item.title=label+' '+text;item.setAttribute('aria-label',item.title);group.append(item);
+    }
+    mood.append(group);panel.append(level,energy,mood);
+    if(statusPage){
+      for(const btn of panel.querySelectorAll('button'))btn.disabled=true;
+      const box=make('section','prof-status-detail');
+      if(statusPage==='buy'){
+        const q=statusQuote;
+        box.append(make('h3','','补满公民活力'),make('p','','现有 '+q.balance+' 盒晶 · 缺 '+q.quantity+' 点活力'),
+          make('p','',q.balance>=q.price?'本地规则：花 '+q.price+' 盒晶补到 '+state.vitality.max+' 点。':'盒晶不足。可去背包兑换，或等待自动恢复。'));
+        if(q.balance>=q.price)box.append(statusButton('confirm','确认花 '+q.price+' 盒晶',confirmRefill));
+      }else if(statusPage==='recovery'){
+        box.append(make('h3','','活力帮助'),make('p','','北京时间每天零点补满 20 点。未满时，每 3 分钟恢复 1 点，离线也算。'),
+          make('p','','职业学习每节用 1 点。当天重学同一节、错答和重温不重复扣。不会自动买活力。'));
+      }else{
+        box.append(make('h3','','今日状态 · 本地规则'),make('p','','运动看足球课，智趣看游戏实习，关爱看厨师和白衣小天使。'),
+          make('p','','每学完一节加一格，每项最多五格。北京时间零点重新计数，只作展示，不影响战斗。'));
+      }
+      box.append(statusButton('back',statusPage==='buy'?'取消购买':'知道了',closeStatus));
+      panel.append(box);
+    }
+    const close=statusButton('close',statusPage?'收起说明':'关闭公民状态',closeStatus,'');
+    panel.append(close);
+    if(!statusPage&&(notice||busy)){
+      const tip=make('p','prof-status-note',busy?'正在核对…':notice);
+      tip.setAttribute('role','status');tip.dataset.error=String(noticeError);panel.append(tip);
+    }
+    tickStatus();
+  }
+  async function quoteRefill(){
+    const wallet=root.BoxCrystals;
+    if(!wallet?.refresh){notify('盒晶钱包暂不可用。',true);return;}
+    const ticket=++version,account=ownIdentity(),scope=wallet.capture();
+    const current=()=>open&&mode==='status'&&version===ticket&&account===ownIdentity();
+    busy=true;notice='';signature='';render();
+    try{
+      const [data,w]=await Promise.all([root.BoxAPI.request('/api/professions',{adoptProfile:false}),wallet.refresh({isCurrent:current})]);
+      if(!current())return;
+      if(data.professions?.owner?.account!==account||!w||!wallet.state?.canTrade)
+        throw Error('盒晶钱包暂不可用，请稍后重试。');
+      accept(data);
+      const q=state.vitality.refill;
+      if(!q||state.active)throw Error(state.active?'请学完这一课再购买。':'活力已经补满。');
+      statusQuote={...q,balance:w.balance,scope};statusPage='buy';
+    }catch(e){
+      if(current()){notice=e.message||'暂时无法读取价格。';noticeError=true;}
+    }finally{
+      busy=false;
+      if(current()){signature='';render();panel?.querySelector('.prof-status-back')?.focus();}
+      else if(open)refresh();
+    }
+  }
+  async function confirmRefill(){
+    const wallet=root.BoxCrystals,q=statusQuote,account=ownIdentity();
+    if(!q||statusPage!=='buy'||busy||q.balance<q.price)return;
+    if(state.vitality.refill?.ticket!==q.ticket||vitalityNow().value!==state.vitality.max-q.quantity){
+      resetStatus();notify('活力已变化，请重新确认。',true);refresh();return;
+    }
+    const ticket=++version,current=()=>open&&mode==='status'&&ticket===version&&account===ownIdentity();
+    let release,read=false;
+    busy=true;resetStatus();notice='';signature='';render();
+    try{
+      const requestId=refillIds.get(account)?.ticket===q.ticket?refillIds.get(account).requestId:wallet.uuid();
+      release=wallet.reserveOperation(requestId,q.scope);
+      if(!release)throw Error('钱包状态已变化，请重新确认。');
+      const body={action:'refill',ticket:q.ticket,currency:'crystals',price:q.price,requestId};
+      refillIds.set(account,body);
+      const data=await root.BoxAPI.request('/api/professions/action',{method:'POST',body,adoptProfile:false});
+      if(!current())return;
+      const r=data.receipt;
+      if(data.professions?.owner?.account!==account||data.profile?.account!==account||r?.kind!=='shopPurchase'||
+        r.requestId!==requestId||r.itemId!=='profession:vitality:'+q.ticket||r.currency!=='crystals'||r.crystalsSpent!==q.price||
+        r.balanceAfter!==r.balanceBefore-q.price||!wallet.accept(data,q.scope))
+        throw Error('购买回执需重新核对。');
+      if(!current())return;
+      refillIds.delete(account);accept(data);notice=data.message;noticeError=false;
+    }catch(e){
+      if(!current())return;
+      if(e.status&&e.status<500)refillIds.delete(account);
+      notice=e.message||'购买结果不确定，请重新核对。';noticeError=true;read=true;
+    }finally{
+      release?.();busy=false;
+      if(current()){
+        signature='';render();panel?.querySelector('.prof-status-close')?.focus();
+        if(read){refresh();wallet.refresh({isCurrent:current}).catch(()=>{});}
+      }else if(open)refresh();
+    }
   }
   function adopt(value){if(!value||value.account!==ownIdentity())return;profile=root.BoxAPI?.adopt?.(value)||root.BoxAPI?.getProfile?.()||value;}
   function accept(data){if(data.profile)adopt(data.profile);if(data.professions?.owner?.account===ownIdentity()){state=data.professions;clockAt=Number(data.serverTime)||Date.now();clockTick=performance.now();if(open&&mode==='overview'&&state.active&&course(state.active.courseId)){selectedCourse=state.active.courseId;selectedCareer=course(selectedCourse).professionId;mode='course';}}render();}
@@ -155,10 +317,11 @@
   }
   function mount(){
     if(layer)return;returnFocus=document.activeElement;layer=make('div','professions-layer');layer.id='professionsLayer';layer.addEventListener('pointerdown',e=>e.stopPropagation());layer.addEventListener('click',e=>e.stopPropagation());
-    layer.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();quit();}else if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')],first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===panel)){event.preventDefault();first?.focus();}}});
+    layer.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(mode==='status'&&statusPage&&!loading)closeStatus();else quit();}else if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')],first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===panel)){event.preventDefault();first?.focus();}}});
     panel=make('section','prof-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.tabIndex=-1;layer.append(panel);document.body.append(layer);panel.focus();timer=setInterval(tick,500);
   }
   function hide(){
+    resetStatus();statusFrom='';readReset=0;
     loading?.cancel();loading=null;if(!state)initTask=null;
     closeFilm();clearReceipt();lastReceipt='';open=false;practicePage=practiceLast=null;replay=null;version++;clearInterval(timer);layer?.remove();layer=null;panel=null;signature='';if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   async function quit(){
@@ -200,10 +363,11 @@
     }
     showCareer(row.id);panel?.focus({preventScroll:true});
   }
-  async function show(){
-    if(loading)return;
+  async function show(status=false){
+    if(loading||open&&busy)return;
+    resetStatus();statusFrom='';
     const hadState=!!state;
-    open=true;mode='overview';notice='';noticeError=false;signature='';mount();render();
+    open=true;mode=status?'status':'overview';notice='';noticeError=false;signature='';mount();render();
     const opening=panel;
     // Join the existing catalog/profile read. Cancelling this cover must
     // never stop an active server lesson or start a second one.
@@ -218,7 +382,7 @@
       if(job!==loading)return;
       loading=null;if(!loaded)return;
     }else await ready;
-    if(!open||panel!==opening)return;
+    if(!open||panel!==opening||status)return;
     const active=state?.active;
     if(active&&course(active.courseId)){
       selectedCourse=active.courseId;selectedCareer=course(selectedCourse).professionId;practicePage=practiceLast=null;
@@ -364,12 +528,22 @@
     stage.dataset.shot=!playing||reduced?'front':phase<.18?'close':phase<.48?'group':phase<.82?'front':'side';stage.dataset.playing=String(playing&&!reduced);
   }
   function render(){
-    if(!open||!panel)return;const next=JSON.stringify([mode,selectedCareer,selectedCourse,state,busy,catalog?.courses?.length,profile.coins,notice,noticeError,replayPart()]);if(signature===next)return;signature=next;
+    if(!open||!panel)return;const next=JSON.stringify([mode,statusPage,selectedCareer,selectedCourse,state,busy,catalog?.courses?.length,profile.coins,notice,noticeError,replayPart()]);if(signature===next)return;signature=next;
     const oldFocus=document.activeElement?.getAttribute?.('aria-label');closeFilm();panel.replaceChildren();panel.className='prof-panel'+(mode==='course'?' prof-course-panel':'');
+    if(mode==='status'&&state&&catalog){
+      if(state.vitality&&state.citizen)renderStatus();
+      else panel.append(make('p','prof-loading','请更新职业资料。'),footer('关闭','关闭公民状态',closeStatus));
+      return;
+    }
     const title=mode==='overview'?'盒子职业':mode==='rack'?'职业帽':mode==='career'?(career(selectedCareer)?.name||'盒子职业')+'Lv'+(careerState(selectedCareer)?.level||1):(course(selectedCourse)?.title||'学习');panel.setAttribute('aria-label',title);
     panel.append(make('h2','prof-title-ribbon',title));const close=button('prof-close','关闭职业窗口',quit);close.disabled=busy;panel.append(close);
     if(state?.vitality){
-      const meter=make('div','prof-vitality');meter.append(make('b'),make('small'));panel.append(meter);
+      const enabled=state.citizen&&!state.active&&!replay;
+      const meter=enabled?button('prof-vitality','查看公民活力和状态',()=>{
+        if(panel?.contains(meter))enterStatus();
+      }):make('div','prof-vitality');
+      if(enabled)meter.disabled=busy;
+      meter.append(make('b'),make('small'));panel.append(meter);
     }
     if(!catalog||!state){panel.append(make('div','prof-loading','正在读取职业资料…'));const retry=footer('重新读取','重新读取职业资料',()=>refresh());retry.disabled=busy;panel.append(retry);}
     else if(mode==='overview')renderOverview();else if(mode==='career')renderCareer();else if(mode==='rack')renderRack();else renderCourse();
@@ -717,6 +891,7 @@
   }
   async function tick(){
     if(loading)return;
+    if(mode==='status'){tickStatus();return;}
     if(receipt&&performance.now()>=receiptUntil)clearReceipt();
     if(replay){if(replayPart()===null)replay=null;render();tickVisuals();tickVitality();return;}
     tickDisplay();if(!open||mode!=='course'||busy||autoTask)return;const active=state?.active;if(!active||active.courseId!==selectedCourse||course(selectedCourse)?.practice||serverTime()<active.readyAt||autoBlocked===active.id)return;
@@ -738,10 +913,10 @@
         profile=root.BoxAPI?.getProfile?.()||event.detail;if(open)render();
       });
       root.addEventListener('box:scenechanged',()=>{if(open)hide();});
-      root.addEventListener('box:logout',()=>{hide();state=null;initTask=null;profile={};});
+      root.addEventListener('box:logout',()=>{hide();refillIds.clear();state=null;initTask=null;profile={};});
       root.addEventListener('pagehide',hide);
     }
     if(!initTask)initTask=refresh().catch(error=>{initTask=null;notify(error.message,true);return null;});return initTask;
   }
-  const api={init,open:show,close:quit,refresh,showCareer,showCourse,get visible(){return open;}};root.BoxProfessions=api;
+  const api={init,open:()=>show(),openStatus:()=>show(true),close:quit,refresh,showCareer,showCourse,get visible(){return open;}};root.BoxProfessions=api;
 })(window);

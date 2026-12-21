@@ -1,13 +1,13 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {practiceSolution} from './profession-practice.mjs';
-import {citizenState} from './mission-catalog.mjs';
+import {CITIZEN_LEVEL_XP,citizenState} from './mission-catalog.mjs';
 import {PROFESSIONS,PROFESSION_COURSES,PROFESSION_HATS,PROFESSION_RULES,professionCatalog} from './profession-catalog.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const courseFor=id=>PROFESSION_COURSES.find(course=>course.id===id)||fail(404,'COURSE_NOT_FOUND','这门课程暂未开放');
 const only=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');};
-export function createProfessionStore({db,one,run,transaction,now=Date.now,requireProfile,persist,isItemReserved=()=>false,hasLegacyGift=()=>false}){
+export function createProfessionStore({db,one,run,transaction,now=Date.now,requireProfile,persist,purchaseBoxCrystalItem,isItemReserved=()=>false,hasLegacyGift=()=>false}){
   // The r28 CHECKs capped every course at 5. Keep old receipts and deadlines
   // byte-for-byte; completed enrollments stay mastered, without a back-payment.
   transaction(()=>{
@@ -16,6 +16,7 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
     if(migrate)db.exec(`
       DROP INDEX IF EXISTS profession_one_active;
       DROP INDEX IF EXISTS profession_session_owner;
+      DROP INDEX IF EXISTS profession_session_finished;
       ALTER TABLE profession_progress RENAME TO profession_progress_five;
       ALTER TABLE profession_sessions RENAME TO profession_sessions_five;`);
     db.exec(`
@@ -38,7 +39,8 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
         started_at INTEGER NOT NULL, ready_at INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN('learning','completed','cancelled')),
         ended_at INTEGER, receipt_id TEXT, reward TEXT CHECK(reward IS NULL OR json_valid(reward))) STRICT;
       CREATE UNIQUE INDEX IF NOT EXISTS profession_one_active ON profession_sessions(account) WHERE status='learning';
-      CREATE INDEX IF NOT EXISTS profession_session_owner ON profession_sessions(account,started_at);`);
+      CREATE INDEX IF NOT EXISTS profession_session_owner ON profession_sessions(account,started_at);
+      CREATE INDEX IF NOT EXISTS profession_session_finished ON profession_sessions(account,ended_at) WHERE status='completed';`);
     if(migrate){
       db.exec(`INSERT INTO profession_progress SELECT * FROM profession_progress_five ORDER BY rowid;
         INSERT INTO profession_sessions SELECT * FROM profession_sessions_five ORDER BY rowid;`);
@@ -68,7 +70,7 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
   }
   // Public reads never start a timer or write to the save. Keep the fractional
   // part of a recovery interval until full, even when several lessons start.
-  const {max,perLesson,recoveryMs,dayOffsetHours}=PROFESSION_RULES.vitality;
+  const {max,perLesson,recoveryMs,dayOffsetHours,localRefillPrice}=PROFESSION_RULES.vitality;
   const dayMs=86400000,offset=dayOffsetHours*3600000;
   function energy(account,time){
     const dayStart=Math.floor((time+offset)/dayMs)*dayMs-offset;
@@ -84,8 +86,11 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
     const started=new Map(db.prepare(`SELECT course_id,MAX(lesson_index) AS last FROM profession_sessions
       WHERE account=? AND started_at>=? AND started_at<? GROUP BY course_id`).all(account,dayStart,resetAt)
       .map(r=>[r.course_id,r.last]));
-    return {dayStart,anchor,changedAt:row?.changed_at,revision:row?.revision||0,started,
-      vitality:{value,max,perLesson,recoveryMs,nextAt,resetAt}};
+    const revision=row?.revision||0;
+    const refill=value===max?null:{price:localRefillPrice,quantity:max-value,
+      ticket:[account,resetAt,revision,value].join('-')};
+    return {dayStart,anchor,changedAt:row?.changed_at,revision,started,
+      vitality:{value,max,perLesson,recoveryMs,nextAt,resetAt,refill}};
   }
   function saveEnergy(account,time,current,value,anchor){
     if(current.changedAt>time)fail(409,'VITALITY_CLOCK','服务器时钟正在校准，请稍后再试');
@@ -100,8 +105,43 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
     if(left<0)fail(409,'VITALITY_LOW','活力不足，等活力恢复后再学吧！');
     saveEnergy(account,time,current,left,current.anchor);
   }
+  // The screenshot shows three five-step gauges, but not their rules. This
+  // local status is read-only: completed lessons today, never currency or buffs.
+  function citizenView(profile,dayStart){
+    const citizen=citizenState(profile.citizen),counts={sport:0,skill:0,care:0};
+    const types={football:'sport',chef:'care',angel:'care',gamer:'skill'};
+    for(const row of db.prepare(`SELECT course_id,COUNT(*) AS count FROM profession_sessions
+      WHERE account=? AND status='completed' AND ended_at>=? AND ended_at<? GROUP BY course_id`)
+      .all(profile.account,dayStart,dayStart+dayMs)){
+      const group=types[PROFESSION_COURSES.find(c=>c.id===row.course_id)?.professionId];
+      if(group)counts[group]=Math.min(5,counts[group]+row.count);
+    }
+    return {...citizen,levelStartXp:CITIZEN_LEVEL_XP[citizen.level-1],daily:counts};
+  }
+  function refill(profile,time,body){
+    if(!purchaseBoxCrystalItem)fail(503,'VITALITY_WALLET','盒晶钱包暂不可用');
+    if(typeof body.ticket!=='string'||!/^\d{7}-\d{1,16}-\d{1,16}-\d{1,2}$/.test(body.ticket)||
+      body.currency!=='crystals'||body.price!==localRefillPrice)
+      fail(400,'VITALITY_QUOTE','请确认活力数量和盒晶价格');
+    const {account}=profile,itemId='profession:vitality:'+body.ticket;
+    // A replay must still find the original receipt, including after midnight.
+    // Only a new debit enters grantItem, inside the same wallet transaction.
+    const result=purchaseBoxCrystalItem(account,{itemId,requestId:body.requestId,currency:'crystals',price:localRefillPrice},{
+      resolveItem:()=>({id:itemId,name:'补满公民活力',price:localRefillPrice,currency:'crystals',purchasable:true}),
+      grantItem:()=>{
+        const current=energy(account,time);
+        if(current.vitality.refill?.ticket!==body.ticket)
+          fail(409,'VITALITY_CHANGED','活力已变化，请重新确认补充数量');
+        if(activeFor(account))fail(409,'LEARNING_BUSY','正在上课，请学完后再购买');
+        saveEnergy(account,time,current,max,time);
+      }
+    });
+    const {boxCrystals,receipt,replayed}=result;
+    return response(result.profile,time,{boxCrystals,receipt,replayed:!!replayed,
+      message:replayed?'已核对原回执，没有重复扣费。':'活力已补满，消耗 '+receipt.crystalsSpent+' 盒晶。'});
+  }
   function view(profile,time){
-    const account=profile.account,{vitality,started}=energy(account,time);
+    const account=profile.account,{vitality,started,dayStart}=energy(account,time);
     const careers=PROFESSIONS.map(career=>{
       const courses=PROFESSION_COURSES.filter(course=>course.professionId===career.id).map(course=>{
         const row=progressFor(account,course.id),completed=row?.completed||0;
@@ -112,7 +152,7 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
       });
       return {id:career.id,level:1+courses.filter(course=>course.completed===course.total).length,courses};
     });
-    return {owner:{account,name:profile.name},vitality,continuous:!!one('SELECT continuous FROM profession_settings WHERE account=?',account)?.continuous,
+    return {owner:{account,name:profile.name},vitality,citizen:citizenView(profile,dayStart),continuous:!!one('SELECT continuous FROM profession_settings WHERE account=?',account)?.continuous,
       careers,hats:PROFESSION_HATS.map(hat=>{
         const career=careers.find(row=>row.id===courseFor(hat.courseId).professionId);
         return {id:hat.id,status:hatStatus(profile,hat,career.courses.find(c=>c.id===hat.courseId).completed)};
@@ -137,10 +177,11 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
     return response(profile,time,{hat,receiptId,message:hat.name+'已放入背包'});
   }
   function professionAction(account,body){
-    const fields={claimHat:['action','hatId'],start:['action','courseId','continuous','lesson'],finish:['action','sessionId','choice'],stop:['action','sessionId'],continuous:['action','enabled']};
-    only(body,['action','courseId','continuous','sessionId','enabled','hatId','choice','lesson']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
+    const fields={refill:['action','ticket','requestId','currency','price'],claimHat:['action','hatId'],start:['action','courseId','continuous','lesson'],finish:['action','sessionId','choice'],stop:['action','sessionId'],continuous:['action','enabled']};
+    only(body,['action','courseId','continuous','sessionId','enabled','hatId','choice','lesson','ticket','requestId','currency','price']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),time=now();
+      if(body.action==='refill')return refill(profile,time,body);
       if(body.action==='claimHat')return claimHat(profile,body.hatId,time);
       if(body.action==='continuous'){
         if(typeof body.enabled!=='boolean')fail(400,'INVALID_CONTINUOUS','连看设置必须是开或关');run('INSERT INTO profession_settings VALUES(?,?) ON CONFLICT(account) DO UPDATE SET continuous=excluded.continuous',account,Number(body.enabled));

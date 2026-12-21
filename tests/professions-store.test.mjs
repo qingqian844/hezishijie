@@ -463,3 +463,19 @@ test('活力在北京时间零点补满，离线和跨日续学不追扣，新�
   x.store.professionAction(a,{action:'finish',sessionId:active.id});
   assert.equal(start('chef-food').professions.vitality.value,19);
 });
+
+test('公民状态只按本人当天已完成的课程分项，每项最多五格，取消和重复回执不计入',t=>{
+  const x=fixture(t),a=x.user(),b=x.user('同学'),citizen=u=>x.store.getProfessions(u).professions.citizen;
+  const empty={sport:0,skill:0,care:0};
+  assert.deepEqual(citizen(a).daily,empty);
+  for(let i=0;i<6;i++)learn(x,a,'football-juggle');
+  learn(x,a,'chef-food');
+  const session=x.store.professionAction(a,{action:'start',courseId:'gamer-grid'}).session;
+  x.advance(8000);assert.deepEqual(citizen(a).daily,{sport:5,skill:0,care:1});
+  const finish={action:'finish',sessionId:session.id,choice:1};
+  assert.equal(x.store.professionAction(a,finish).outcome.completed,1);
+  assert.equal(x.store.professionAction(a,finish).replayed,true);
+  const s=citizen(a);assert.deepEqual(s.daily,{sport:5,skill:1,care:1});assert.equal(s.xp,58);
+  assert.deepEqual(citizen(b).daily,empty);x.advance(86400000);
+  assert.deepEqual(citizen(a).daily,empty);assert.equal(citizen(a).xp,58);
+});

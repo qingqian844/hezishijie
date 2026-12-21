@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {randomUUID} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -189,4 +190,40 @@ test('职业开课按小节校验，双端并发开课扣一次，过时的开�
   assert.equal((await x.request(v,'/api/professions')).body.professions.vitality.value,20);
   const pub=await x.request(v,'/api/players/'+u.account+'/public');
   assert.equal(pub.status,200);assert.doesNotMatch(JSON.stringify(pub.body),/vitality|prepaid|recoveryMs/);
+});
+
+test('公民活力购买只花指定盒晶，核对数量、账户、会话和时间；并发及断线重试不重复扣',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('第二用户');
+  const send=(body,u=a)=>x.action(u,body),balance=u=>x.store.getBoxCrystals(u.account).boxCrystals.balance;
+  const charge=u=>x.store.exchangeBoxCrystals(u.account,{requestId:randomUUID(),coinsPerCrystal:1000,quantity:3});
+  const read=()=>x.store.getProfessions(a.account).professions,quote=()=>read().vitality.refill;
+  const start=async()=>{const r=await send({action:'start',courseId:'chef-food'});assert.equal(r.status,200);return r.body.session.id;};
+  const finish=async sessionId=>{x.advance(8000);assert.equal((await send({action:'finish',sessionId})).status,200);};
+  const buy=()=>({action:'refill',ticket:quote().ticket,price:1,currency:'crystals',requestId:randomUUID()});
+  assert.equal(quote(),null);
+  const id=await start(),first=buy();
+  assert.equal((await send(first)).status,409);assert.equal(balance(a),0);
+  charge(a);charge(b);
+  assert.equal((await send(first)).status,409);assert.equal(balance(a),3);
+  await finish(id);await finish(await start());
+  assert.equal(quote().quantity,2);assert.equal((await send(first)).status,409);
+  const valid=buy();
+  for(const bad of [{price:0},{currency:'coins'},{requestId:'oops'},{quantity:20},{ticket:'wrong'},{account:b.account}]){
+    assert.equal((await send({...valid,...bad})).status,400);
+  }
+  assert.equal((await send(valid,b)).status,409);assert.equal(balance(b),3);
+  assert.equal(balance(a),3);assert.equal(read().vitality.value,18);
+  const [r,s]=await Promise.all([send(valid),send(valid)]);
+  assert.equal(r.status,200);assert.equal(s.status,200);assert.notEqual(r.body.replayed,s.body.replayed);
+  assert.equal(r.body.receipt.id,s.body.receipt.id);assert.equal(r.body.receipt.crystalsSpent,1);
+  assert.equal(r.body.boxCrystals.balance,2);assert.equal(r.body.boxCrystals.mallPoints,0);
+  assert.equal(r.body.profile.coins,54);assert.equal(r.body.professions.vitality.value,20);
+  assert.equal(quote(),null);assert.equal(balance(a),2);
+  assert.equal((await send({...valid,requestId:randomUUID()})).status,409);
+  await finish(await start());const next=buy();
+  assert.equal((await send({...next,requestId:valid.requestId})).status,409);
+  assert.equal((await send(valid)).body.professions.vitality.value,19);
+  x.advance(180000);assert.equal((await send(next)).status,409);
+  assert.equal(balance(a),2);assert.equal(read().vitality.value,20);
+  x.advance(86400000);assert.equal((await send(valid)).body.receipt.id,r.body.receipt.id);assert.equal(balance(a),2);
 });

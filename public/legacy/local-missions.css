@@ -195,3 +195,6 @@
 .tale-detail b{color:#025c80;font-size:18px}.tale-gift{color:#975113;font-weight:bold}
 .mission-panel :is(.tale-open,.mission-story-back){background:linear-gradient(#fff5ad,#ffd042);border:2px solid #bb7521;border-radius:18px;padding:8px 26px;box-shadow:0 2px #8e5921;color:#763e04;font-weight:bold;font-size:17px}
 .mission-panel .mission-story-back{position:absolute;top:578px;left:398px;height:32px;z-index:3;padding:4px 20px;font-size:14px}
+
+.mission-panel .mission-status-open{padding:3px 5px;line-height:20px;font-weight:bold;font-size:16px;text-align:center;border:1px solid #b26e28;border-radius:10px;background:linear-gradient(#fff7cf,#ffbe3d);box-shadow:inset 0 1px #fffcde,0 2px #b76824;color:#713403}
+.mission-panel .mission-status-open:after{content:"活力与状态 ›";display:block;font-size:13px;line-height:16px;color:#883218}

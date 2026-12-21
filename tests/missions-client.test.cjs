@@ -108,3 +108,12 @@ test('公民资料里的勋章数来自当前任务回执，仅主动点击能�
   b.click();b.click();assert.equal(opens.length,1);assert.equal(e.api.visible,false);
   assert.equal(e.requests.length,1);
 });
+
+test('公民资料的等级牌只在展开时进入本人状态，过期控件不能再开',async()=>{
+  const e=setup(),opens=[];e.context.BoxGame={openCitizenStatus:()=>opens.push(1)};
+  await e.open(state({medalCount:2}));
+  e.get('.mission-level').click();assert.equal(opens.length,0);
+  e.label('公民资料').click();const button=e.get('.mission-status-open');
+  assert.equal(button.textContent,'公民 LV 1');button.click();button.click();
+  assert.equal(opens.length,1);assert.equal(e.api.visible,false);
+});

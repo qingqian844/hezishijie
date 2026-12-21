@@ -199,3 +199,52 @@
 .prof-vitality[data-low=true]{color:#9d1d19;background:#fff1da;border-color:#d04628}
 .prof-course-panel .prof-vitality{left:6px;top:0;width:87px;height:31px;flex-direction:column;gap:0;font-size:13px;border-radius:9px}
 .prof-course-panel .prof-vitality small{font-size:11px;line-height:12px}
+
+/* The 2015 citizen card. Bands, ribbon, bolt and gauges are local CSS shapes. */
+#professionsLayer button.prof-vitality{padding:0;font:bold 14px/14px "Microsoft YaHei",sans-serif;color:#87320c}
+#professionsLayer button.prof-vitality:hover{text-decoration:underline}
+#professionsLayer .prof-course-panel button.prof-vitality{font-size:13px}
+.prof-status{width:418px;height:313px;margin:0;padding:23px 17px;border:3px solid #8f390d;border-radius:26px;background:linear-gradient(105deg,#f7ca73,#fff3b6 23%,#ffd471 75%,#f2b850);box-shadow:inset 0 0 0 4px #ffd87c,inset 0 -6px 0 3px #cb7627,inset 0 2px 0 6px #fff6c0,inset 0 0 9px 10px #efb65d,0 5px 12px #61210080}
+.prof-status-band{position:relative;width:100%;height:72px;margin-bottom:8px;border:2px solid #c17a34;border-radius:16px;background:linear-gradient(#ffeba1,#ffc876 62%,#e6a150);box-shadow:inset 0 2px #fff0c2,inset 0 -3px 5px #99441f61,0 1px #fff1bd;font:bold 18px/25px "Microsoft YaHei",sans-serif}
+.prof-status-band>span,.prof-status-band>button{position:absolute}
+.prof-status-name,.prof-status-count{top:24px;left:68px;background:#bc641628;border-radius:12px;padding:0 11px 0 6px;color:#1143b5;letter-spacing:.3px;text-shadow:1px 1px #fffce1,-1px -1px #fffce1}
+.prof-status-track{position:absolute;left:197px;top:27px;width:142px;height:21px;border:2px solid #a7531a;border-radius:12px;background:#d78b45;box-shadow:inset 0 2px 3px #7b3d2e6e;overflow:hidden}
+.prof-status-track i{display:block;height:100%;background:repeating-linear-gradient(104deg,#e32d14 0 2px,#ff8561 2px 3px);box-shadow:inset 0 1px 5px #a13313}
+.prof-status-track strong{position:absolute;inset:0;color:#fff;font:bold 14px/17px Arial;text-shadow:0 1px 2px #662605;text-align:center}
+.prof-status-medal{width:54px;height:50px;left:15px;top:11px;background:linear-gradient(#ff9804 20%,#b20509 80%);clip-path:polygon(6% 35%,50% 0,94% 35%,83% 74%,100% 73%,89% 85%,100% 96%,61% 93%,50% 100%,39% 93%,0 96%,10% 85%,0 73%,17% 74%)}
+.prof-status-medal:after{content:"";position:absolute;inset:5px 7px 7px;clip-path:polygon(50% 0,100% 34%,83% 88%,50% 100%,17% 88%,0 34%);background:conic-gradient(from 0deg,#ffdc4b 20%,#ffb01b 20% 40%,#e37408 40% 60%,#ff9815 60% 80%,#ffd42c 80%)}
+.prof-status-spark{top:13px;left:20px;width:45px;height:44px;border:2px solid #cf7b10;border-radius:10px;box-shadow:inset 0 0 0 2px #ffdc36,1px 2px 2px #955d1d7a;background:radial-gradient(circle at 24% 10%,white 3%,transparent 13%),radial-gradient(ellipse at center bottom,#ffff5c,#ffad08)}
+.prof-status-spark:before,.prof-status-spark:after{content:"";position:absolute;top:20px;left:5px;width:11px;height:13px;border-radius:50%;border-top:4px solid #d58401}
+.prof-status-spark:after{left:24px}
+.prof-status-count{top:15px;left:70px;width:153px;color:#ce3105;text-shadow:1px 1px #ffff42,-1px -1px #ffff42}
+.prof-status-clock{left:76px;top:42px;font:13px/18px "Microsoft YaHei",sans-serif;color:#673015}
+#professionsLayer .prof-status-buy,#professionsLayer .prof-status-detail button{padding:4px 12px 5px;left:240px;top:21px;border-radius:12px;color:white;border:2px solid #75266a;box-shadow:inset 0 2px #ffceff,0 2px 2px #73332370;background:linear-gradient(#ffbeff,#c074bd 49%,#833880 50%,#c881cd);text-shadow:0 1px 2px #5b114a;font:bold 14px/18px "Microsoft YaHei",sans-serif}
+.prof-status-buy:before{content:"";position:absolute;left:-10px;top:5px;width:13px;height:13px;background:conic-gradient(#ffeaff,#b143da,#5727a0,#e890ff,#bb72ff);transform:rotate(45deg);border:1px solid #7d2983}
+#professionsLayer .prof-status-recovery,#professionsLayer .prof-status-gauges{top:0;right:0;line-height:20px;padding:2px 2px 4px 6px;border:0;background:none;font-size:13px;color:#77400f}
+#professionsLayer .prof-status-gauges{color:#fff4e2}
+.prof-status-mood{height:96px;background:linear-gradient(#81522f 10%,#9c5b35 11% 70%,#b56f43 71%);border-color:#904119;box-shadow:inset 1px 0 6px 6px #754620,0 2px #ffdc90}
+.prof-status-grade{left:81px;top:15px;color:#ffdc47;text-shadow:1px 1px #a52c00,-1px -1px #ad3803}
+.prof-status-face{top:18px;left:14px;width:66px;height:68px;background:radial-gradient(ellipse at center,#fc4a12 30%,#9a2107 51%,transparent 55%) center bottom / 39px 16px no-repeat}
+.prof-status-face:after{content:"";position:absolute;left:23px;top:43px;width:13px;height:13px;border-bottom:2px solid #373137;transform:skewY(-14deg);background:repeating-linear-gradient(#27252e 0 2px,#b9c0c5 2px 4px)}
+.prof-status-face:before{content:"";position:absolute;inset:0 0 17px;background:url("UI/emoji/emoji3.svg") center/contain no-repeat;z-index:1}
+.prof-status-face[data-mood=up]:before{background-image:url("UI/emoji/emoji2.svg")}
+.prof-status-face[data-mood=happy]:before{background-image:url("UI/emoji/emoji1.svg")}
+.prof-status-groups{position:absolute;left:90px;right:24px;bottom:4px;display:flex;justify-content:space-between}
+.prof-status-mark{height:35px;display:flex;align-items:center;gap:8px;font:bold 15px/20px Arial;color:#fff36d;text-shadow:0 1px #84310e}
+.prof-status-sport,.prof-status-care,.prof-status-skill{position:relative;width:34px;height:33px;display:block}
+.prof-status-sport{width:29px;background:radial-gradient(ellipse at 35% 19%,#ffb47e 0 6%,#f13b15 18%,#a00c04 62%,#ff6939);border:3px solid #8b230e;height:20px;margin-top:-11px;border-radius:52% 58% 47% 47%;box-shadow:inset 0 -3px 0 #c71e04;transform:rotate(9deg)}
+.prof-status-sport:after{content:"";position:absolute;left:4px;top:13px;width:12px;height:11px;border-radius:1px 2px 7px 7px;border:2px solid #872108;background:repeating-linear-gradient(160deg,#df260c 0 4px,#ff8048 5px 7px)}
+.prof-status-sport i{position:absolute;left:11px;top:5px;width:13px;height:9px;border-radius:8px;background:#ff6239;border:2px solid #a5260d;transform:rotate(-21deg)}
+.prof-status-skill,.prof-status-skill i{clip-path:polygon(50% 0,68% 28%,100% 36%,78% 62%,81% 98%,50% 82%,19% 98%,23% 62%,0 36%,32% 28%);background:#1265bf}
+.prof-status-care,.prof-status-care i{clip-path:polygon(7% 4%,93% 4%,100% 58%,88% 78%,50% 100%,12% 78%,0 58%);background:#214d1d}
+.prof-status-skill i,.prof-status-care i{display:block;position:absolute;inset:4px;background:radial-gradient(ellipse at 40% 28%,#e1ffff,#46ddff 59%,#4192d4)}
+.prof-status-mark .prof-status-care i{background:radial-gradient(#fff36e 43%,#6bab2d 54%,#9fce5a)}
+.prof-status-care:after{content:"";position:absolute;inset:6px 10px;background:#286326;clip-path:polygon(20% 0,100% 0,70% 39%,95% 39%,24% 100%,37% 60%,0 60%)}
+#professionsLayer .prof-status-close{position:absolute;right:-9px;top:-9px;background:url("canvas/yinwei/assets/mission-close-v2.png") center/contain no-repeat;width:44px;height:44px;border:none;z-index:5}
+.prof-status-detail{position:absolute;z-index:2;inset:33px 20px 26px;padding:14px 22px;text-align:center;border:3px solid #cc7522;border-radius:17px;background:linear-gradient(#fffbed,#ffe99e);box-shadow:0 4px 10px #59290773,0 0 0 18px #6b300852}
+.prof-status-detail h3{margin:3px auto 14px;color:#8b3e0d;font-size:22px}
+.prof-status-detail p{margin:8px auto 11px;text-align:left;font-size:15px;line-height:23px;color:#633d12}
+#professionsLayer .prof-status-detail button{left:auto;top:auto;position:relative;margin:7px;padding:7px 14px}
+#professionsLayer .prof-status-detail .prof-status-back{color:#692f02;border-color:#ad5c1e;background:linear-gradient(#fff7be,#ffa822);box-shadow:0 2px 0 #985319,inset 0 2px #fff9c6;text-shadow:0 1px #ffea6c}
+.prof-status-note{position:absolute;left:10px;right:10px;top:100%;text-align:center;background:#eaffe1;color:#285b23;padding:7px;border-radius:10px}
+.prof-status-note[data-error=true]{background:#fff5cd;color:#86270e}

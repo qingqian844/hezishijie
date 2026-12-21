@@ -552,3 +552,52 @@ test('活力独立倒数，零点补满，片段不中断；连看耗尽后不�
   e.requests.at(-1).reject(Object.assign(Error('进度变化'),{code:'LESSON_CHANGED'}));
   await settle();assert.equal(e.requests.at(-1).url,'/api/professions');
 });
+
+async function cardFixture(){
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog()),orders=[],receipts=[];
+  const id='6ef6c6e3-abfc-408a-b332-b8ee5c14cd9f',ticket='1500000-370000-2-18',balance={balance:3};
+  const validity={value:18,max:20,perLesson:1,recoveryMs:180000,nextAt:280000,resetAt:370000,refill:{ticket,price:1,quantity:2}};
+  const state={...e.state,vitality:validity,citizen:{level:3,xp:475,levelStartXp:400,nextLevelXp:800,daily:{sport:2,skill:0,care:0}}};
+  let pending=0,counter=0;
+  e.context.BoxCrystals={capture:()=>({account:'REAL-1'}),state:{canTrade:true},refresh:async()=>balance,
+    uuid(){counter++;return id;},reserveOperation(key){orders.push(key);pending++;return ()=>pending--;},
+    accept(data){receipts.push(data.receipt);return true;}};
+  const opened=e.api.openStatus();await settle();e.requests[0].resolve(professionCatalog());await settle();
+  e.ack(e.requests[1],state);await opened;
+  async function quote(){e.get('.prof-status-buy').click();assert.equal(e.requests.at(-1).url,'/api/professions');e.ack(e.requests.at(-1),state);await settle();}
+  return {e,id,ticket,balance,state,quote,orders,receipts,get pending(){return pending;},get counter(){return counter;}};
+}
+test('公民卡显示实际等级、进度和今日状态。帮助与取消不发购买请求，恢复后旧报价作废',async()=>{
+  const {e,quote,state,balance,orders}=await cardFixture();
+  assert.match(e.get('.prof-status-name').textContent,/Lv3/);
+  assert.equal(e.get('.prof-status-track').textContent,'475/800');assert.equal(e.get('.prof-status-track').children[0].style.width,'18.75%');
+  assert.match(e.get('.prof-status-grade').textContent,/初露身手/);
+  assert.match(e.get('.prof-status-count').textContent,/18\/20/);
+  label(e,'活力帮助').click();assert.match(e.get('.prof-status-detail').textContent,/不重复扣/);label(e,'知道了').click();
+  label(e,'状态帮助').click();assert.match(e.get('.prof-status-detail').textContent,/本地规则/);label(e,'知道了').click();
+  assert.equal(e.requests.length,2);balance.balance=0;await quote();
+  assert.match(e.get('.prof-status-detail').textContent,/盒晶不足/);assert.equal(e.get('.prof-status-confirm'),null);
+  label(e,'取消购买').click();balance.balance=2;await quote();const prior=e.get('.prof-status-confirm');
+  e.tick(180000);prior.click();assert.equal(e.requests.at(-1).url,'/api/professions');assert.equal(e.get('.prof-status-confirm'),null);
+  e.ack(e.requests.at(-1),{...state,vitality:{...state.vitality,value:19,nextAt:370000,refill:null}});await settle();
+  assert.match(e.get('.prof-status-count').textContent,/19\/20/);
+  assert.equal(orders.length,0);assert.equal(e.requests.filter(r=>r.options.method==='POST').length,0);
+});
+test('从公民卡补充活力须明确确认、只扣一次；超时后核对同一请求，不接受过期身份的回包',async()=>{
+  const x=await cardFixture(),{e,quote,state,orders,ticket,id,receipts}=x;
+  await quote();const click=e.get('.prof-status-confirm');click.click();click.click();
+  assert.equal(x.pending,1);assert.equal(orders.length,1);
+  const request=e.requests.at(-1);
+  assert.deepEqual({...request.options.body},{action:'refill',ticket,currency:'crystals',price:1,requestId:id});
+  request.reject(Error('暂时无法连接'));await settle();assert.equal(x.pending,0);
+  assert.equal(e.requests.at(-1).url,'/api/professions');e.ack(e.requests.at(-1),state);await settle();
+  await quote();label(e,'确认花 1 盒晶').click();assert.equal(x.counter,1);
+  const result={message:'活力已补满',boxCrystals:{balance:2},receipt:{kind:'shopPurchase',requestId:id,itemId:'profession:vitality:'+ticket,currency:'crystals',crystalsSpent:1,balanceBefore:3,balanceAfter:2}};
+  e.ack(e.requests.at(-1),{...state,vitality:{...state.vitality,value:20,nextAt:null,refill:null}},result);await settle();
+  assert.equal(receipts.length,1);assert.equal(x.pending,0);assert.equal(e.get('.prof-status-buy').disabled,true);
+  assert.match(e.get('.prof-status-count').textContent,/20\/20/);
+  label(e,'关闭公民状态').click();assert.equal(e.api.visible,false);
+  const second=await cardFixture();await second.quote();second.e.get('.prof-status-confirm').click();
+  second.e.scene();second.e.ack(second.e.requests.at(-1),state,result);await settle();
+  assert.equal(second.e.api.visible,false);assert.equal(second.pending,0);assert.equal(second.receipts.length,0);
+});

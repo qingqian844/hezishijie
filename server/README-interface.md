@@ -89,6 +89,7 @@ const handler = createApi({
 | `POST /api/claims` | `{claim:"baozi"}` 等场景礼物；游戏服不再用 police 领取职业帽 | `{profile,item}` |
 | `GET /api/professions` | 本人职业进度和活力，服务器时间为毫秒 | `professions.vitality` 含 value、max、perLesson、recoveryMs、nextAt（满时为 null）、resetAt。每天北京时间 0 点补至 20，未满每 180 秒加 1。当前进度 prepaid 为真时，当天重开未学完的同一小节不再扣点。 |
 | `POST /api/professions/action` | `{action:"start",courseId}` 每节首次开课用 1 点活力，不扣盒币。 | 活力不足返回 409 VITALITY_LOW。继续、重放、重答和结算不额外扣，不能传入客户端活力或时间。 |
+| `POST /api/professions/action` | 本人主动确认 `{action:"refill",ticket,currency:"crystals",price:1,requestId}`，ticket、price 和缺少的点数见 `professions.vitality.refill`（满时 null）。 | 本地补满价 1 盒晶；随活力变化报价失效，学习中不可买。重复请求使用同一 UUID，返回原 receipt 和最新 boxCrystals，不给商城积分。只读 `professions.citizen.daily` 为今日结课运动、智趣、关爱三项（本地展示口径，各封顶 5）。 |
 | `POST /api/professions/action` | 本地实习：`{action:"start",courseId}` 后 `{action:"finish",sessionId,choice}`，仅目录中 practice=true 要求从 0 开始的整数选项 | 错答返回 practiceCorrect=false，原题可再试；答对返回 outcome.choice、why 和 receiptId。同一题同答案重试不重复发奖。当前账号学完一整步后私有课程进度才返回 review。 |
 | `POST /api/professions/action` | `{action:"claimHat",hatId:"10318"}` 等职业帽，编号、前置课程见 `GET /api/professions/catalog` 的 hats | `{profile,professions,hat,receiptId}`，重试同一回执返回 replayed；已有旧物只返回 alreadyOwned，不发新物 |
 | `GET /api/festival` | 当前会话已连接新春广场，存档位置与分服须一致 | `{profile,festival}`：chapters 各步选择、进度与 ticket；hats 各款解锁、拥有、托管和已领状态 |
