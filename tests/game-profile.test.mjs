@@ -1428,3 +1428,19 @@ test('地瓜纪念套装 · 场景、来源与领取结果都一致才回本人�
     assert.equal(e.requests.length,0);
   }
 });
+
+test('湿地手册 · 采集往返必须使用现有门，不允许从手册冒充上岛或替玩家入队',()=>{
+  const source='canvas/pond/index.html?v=video-307#book';
+  for(const [step,room,key,door] of [[0,'7','agua','frogJump'],[1,'3','west','frogPrincess'],
+      [2,'dinosaur','thorn','tribe'],[2,'beach','thorn','dinosaur'],[2,'tribe','thorn','frogBriar'],
+      [2,'tribe','exit','tribeO'],[2,'4','thorn','quay'],[5,'blackHole','exit','blackHoleO'],
+      [6,'7','pond','frogPond'],[7,'6','tiger','mineField'],[9,'boomzone','tiger','leiTiger']]){
+    const {e,scope,frame,send}=sagaRoute(source,room,'pond');
+    const base=e.ctx.BoxAPI.getProfile();e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{frog:{step}}});
+    let n=0;const d=e.node('#'+door);d.click=()=>{n++;};d.hidden=false;
+    send('constructor');send('wand');send('play');send(key,{account:'other'});send(key,{}, {source:{}});
+    assert.equal(scope.frame(),frame);assert.equal(n,0);
+    send(key);assert.equal(n,1,door);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  }
+  const old=sagaRoute(source+'-old','7','pond');old.send('agua');assert.equal(old.scope.frame(),old.frame);
+});

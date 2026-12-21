@@ -83,7 +83,7 @@
     if(root.document.getElementById('sceneCountersAnchor')){
       if(scene==='5')jobs.push(loadActivity('local-birth-certificate.js?v=video-212','BoxBirth','出生证','init'));
       if(scene==='10'||scene==='peanutplanet')jobs.push(loadActivity('local-galaxy-parts.js?v=video-212','BoxGalaxyParts','银河七号','init'));
-      if(['bank','peanutmine','10'].includes(scene))jobs.push(loadActivity('local-mining.js?v=video-212','BoxMining','矿场','init'));
+      if(['bank','peanutmine','10'].includes(scene))jobs.push(loadActivity('local-mining.js?v=video-307','BoxMining','矿场','init'));
     }
     if(activities.has(scene))jobs.push(loadActivity(...activities.get(scene)));
     return jobs;

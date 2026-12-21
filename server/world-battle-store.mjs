@@ -1,6 +1,7 @@
 import {createHash,randomUUID,randomInt} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
 import {WORLD_BATTLE_RULES as R,worldBattlePhase,worldBattleEats,ditchWindow,denRooms,inDen} from './world-battle-catalog.mjs';
+import {frogRound} from './frog-story.mjs';
 import {receiveMaterial} from './island-inventory.mjs';
 import {initAmmoClaims,adjustWorldItems,itemCount,mapPickups,pickAmmo} from './world-ammo.mjs';
 
@@ -78,7 +79,8 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
   // 每一条有效胜场只结算一次。材料与每日盒币上限独立，也不占用巨石阵的取石资格。
   const stone=!!boss&&receiveMaterial(p,'12125');
   if(boss)boss.stones[account]=stone;
-  if(grant||stone){p.coins+=grant;persist(p);}return grant;
+  const spark=kind==='saolei'&&frogRound(p);
+  if(grant||stone||spark){p.coins+=grant;persist(p);}return grant;
  }
  function campHat(p){
   const known=R.camps.find(x=>x.id===camp(p.account).camp);
@@ -156,7 +158,7 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
   // victory/quantity is accepted, and later duplicate ticks cannot clone it.
   const used=Number(one('SELECT drops FROM world_battle_fruit_drops WHERE account=? AND day=?',victim.account,day(t))?.drops||0);
   if(used<R.saolei.fruitDropDailyLimit){s.drops.push({id:randomUUID(),fruit,suit:victim.suit,nx:0.42+(randomInt(26)/100),ny:0.35+randomInt(24)/100,createdAt:t});s.drops=s.drops.slice(-32);run('INSERT INTO world_battle_fruit_drops VALUES(?,?,?) ON CONFLICT(account,day) DO UPDATE SET drops=excluded.drops',victim.account,day(t),used+1);}
-  const p=profile(victim.account);if(p.server===server&&p.scene==='boomzone'){p.scene='volcano';p.x=512;p.y=400;delete p.visitOwner;delete p.visitTeamId;persist(p);}
+  const p=profile(victim.account);if(p.server===server&&p.scene==='boomzone'){frogRound(p);p.scene='volcano';p.x=512;p.y=400;delete p.visitOwner;delete p.visitTeamId;persist(p);}
   event(s,{kind:'boom',account:victim.account,name:victim.name,suit:victim.suit,to:'volcano',why,at:t});
   if(new Set(s.members.map(x=>x.suit)).size<2){finishSl(s,server,t,'elimination');return;}
   s.holder=s.members[randomInt(s.members.length)].account;s.fuseAt=t+randomInt(7000,13001);s.lastPassAt=t;

@@ -576,3 +576,12 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
  color:#251478;font-weight:bold;text-shadow:0 1px white,1px 0 white,-1px 0 white,0 -1px white}
 #mapContainer>#inventor8p>.bubble{position:absolute;top:-32px;left:31px}
 #mapContainer>#inventor8p:focus-visible{outline:3px solid #ffe871;border-radius:12px}
+
+#mapContainer>:is(#frogPrincess,#frogPond){background-image:url("canvas/pond/nini.svg")}
+#mapContainer>#frogPond[data-freed=yes]{background-image:url("canvas/pond/crown.svg")}
+#mapContainer>#frogPond[data-freed=yes]:after{display:none}
+#mapContainer>#frogBriar{background-image:url("canvas/pond/briar.svg")}
+#mapContainer>#frogTwine{background-image:url("canvas/pond/twine.svg")}
+#mapContainer>:is(#frogPrincess,#frogPond,#frogBriar,#frogTwine):before{
+ content:attr(aria-label);position:absolute;top:95%;left:50%;transform:translateX(-50%);white-space:nowrap;
+ color:#491e1b;background:#fff6bd;border:1px solid #80512e;border-radius:12px;padding:0 6px;font:bold 14px/19px sans-serif}

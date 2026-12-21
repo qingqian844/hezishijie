@@ -797,3 +797,17 @@ test('地瓜第三项领纪念家具，保留新年送祝福；双击只进一�
   e.ack(0,{profile:e.profile()});await flush();
   assert.equal(frame(e)?.src,'canvas/gala/index.html?v=video-305');
 });
+
+test('阿瓜的号召及雷老虎的传雷约定不覆盖原场景操作',async()=>{
+  for(const [scene,id,label,stop] of [['7','frogJump','蛤蟆跳绳','agua'],['boomzone','leiTiger','我知道了','tiger']]){
+    const e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
+    e.adoptReal(savedProfile(e,{scene,visitOwner:''}));
+    Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});
+    e.ctx.BoxSocial.owner=null;e.open(id,scenes[scene].dialogues[0]);
+    assert.equal(e.control('event1').textContent,label);
+    const action=e.control('event2');assert.equal(action.textContent,'青蛙公主');action.click();action.onclick();
+    assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+    e.ack(0,{profile:e.profile()});await flush();
+    assert.equal(frame(e)?.src,'canvas/pond/index.html?v=video-307#'+stop);
+  }
+});

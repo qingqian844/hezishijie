@@ -23,6 +23,9 @@
     if(!current?.account||current.outfit?.hat==null||!Array.isArray(current.inventory?.caps)||typeof root.swal!=='function')return;
     const visit=String(current.account)+'|'+String(current.server??'');
     if(dreamVisit===visit)return;dreamVisit=visit;
+    // The black-hole errand requires ten return trips in a space helmet.
+    // The mining reminder would cover the exit every time on that route.
+    if(current.summerStories?.frog?.step===5)return;
     const aliases=['no7','10020'];
     if(aliases.includes(String(current.outfit.hat))&&current.inventory.caps.some(row=>Array.isArray(row)&&aliases.includes(String(row[0]))))return;
     root.swal({title:'系统提示',text:'需要穿上银河七号才可以挖矿哦。如果你还没有七号，就去问问矿场门口的组装机吧！',buttons:'确定',closeOnClickOutside:true,closeOnEsc:true});

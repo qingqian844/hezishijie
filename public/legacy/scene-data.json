@@ -589,6 +589,11 @@
         "id": "mirrorWestIn",
         "type": 1,
         "label": "进入反转城西"
+      },
+      {
+        "id": "frogPrincess",
+        "type": 0,
+        "label": "青蛙公主"
       }
     ],
     "doors": [
@@ -1557,6 +1562,11 @@
         "id": "tribeTrade",
         "type": 0,
         "label": "小土著"
+      },
+      {
+        "id": "frogBriar",
+        "type": 0,
+        "label": "荆棘草"
       }
     ],
     "doors": [
@@ -2104,6 +2114,11 @@
         "id": "trailToillusionSwamp",
         "type": 1,
         "label": "迷幻沼泽"
+      },
+      {
+        "id": "frogPond",
+        "type": 0,
+        "label": "青蛙公主"
       }
     ],
     "doors": [
@@ -2573,6 +2588,11 @@
         "id": "trailGift",
         "type": 0,
         "label": "探险礼包"
+      },
+      {
+        "id": "frogTwine",
+        "type": 0,
+        "label": "卷卷麻绳"
       }
     ],
     "doors": [

@@ -136,3 +136,15 @@ test('confirm, Escape and outside dismissal never navigate, write assets or open
     assert.equal(e.enter('peanutplanet'), true); assert.equal(e.enter('peanutmine'), true); assert.deepEqual(e.navigations, ['peanutplanet', 'peanutmine']); assert.equal(e.dialogs.length, 1, 'the reminder is not an entry gate');
   }
 });
+
+test('黑洞收绳十次往返不弹采矿提示，收齐后下次到梦乡恢复原来的提醒',async()=>{
+  const e=await setup({scene:'10',hat:'space',caps:[['space']],initial:{summerStories:{frog:{step:5,marks:10}}}});
+  for(let i=1;i<=10;i++){
+    assert.equal(e.dialogs.length,0);
+    e.enter('blackHole');
+    e.change({summerStories:{frog:{step:i===10?6:5,marks:10+i}}});
+    e.enter('10');
+  }
+  (await assertNotice(e)).click();
+  assert.equal(e.dialogs.length,1);
+});

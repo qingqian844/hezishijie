@@ -374,8 +374,11 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   e.button('剧情任务').click();
   const first=rows(e)[0],last=rows(e).at(-1);
   assert.equal(rows(e).length,8);assert.equal(e.button('上一页剧情').disabled,true);
-  assert.equal(e.button('下一页剧情').disabled,true);
+  const more=e.button('下一页剧情');assert.equal(more.disabled,false);
   first.emit('keydown',{key:'End'});
+  assert.equal(e.context.document.activeElement,e.button('青蛙公主'));
+  assert.equal(rows(e).length,1);assert.equal(e.button('下一页剧情').disabled,true);
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});more.click();
   assert.equal(e.context.document.activeElement,e.button('防蚊小妙招'));
   assert.equal(e.get('.tale-selected').getAttribute('aria-pressed'),'true');
   last.click();first.emit('keydown',{key:'Home'});
@@ -388,4 +391,17 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   e.button('剧情任务').click();assert.equal(e.get('.tale-selected'),e.button('防蚊小妙招'));
   assert.deepEqual(chosen,[]);assert.equal(e.calls.length,writes);
   e.button('查看手册').click();assert.deepEqual(chosen,['buzz']);
+});
+
+test('青蛙公主 · 翻第二页进湿地，旧页按钮不会开错故事',async t=>{
+  const e=await fixture(t),events=[];
+  e.context.BoxGame.openFrog=()=>events.push('frog');
+  await e.open();e.button('剧情任务').click();
+  const count=e.calls.length;e.button('下一页剧情').click();
+  const stale=e.button('查看手册');
+  e.button('上一页剧情').click();stale.click();
+  assert.deepEqual(events,[]);e.button('马里亚纳告急').emit('keydown',{key:'PageDown'});
+  assert.equal(e.get('.tale-selected'),e.button('青蛙公主'));
+  e.button('查看手册').click();assert.deepEqual(events,['frog']);
+  assert.equal(e.calls.length,count);
 });

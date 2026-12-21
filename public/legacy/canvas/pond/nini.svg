@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 132">
+<defs>
+ <linearGradient id="gold" x2=".4" y2="1"><stop stop-color="#fff3a1"/><stop offset=".58" stop-color="#ffce44"/><stop offset=".99" stop-color="#e87b19"/></linearGradient>
+ <linearGradient id="leaf" x2=".27" y2="1"><stop stop-color="#e4ff76"/><stop offset=".58" stop-color="#8ddd54"/><stop offset=".99" stop-color="#37ab54"/></linearGradient>
+ <linearGradient id="pink" x2="0" y2="1"><stop stop-color="#ffc7dd"/><stop offset=".47" stop-color="#ff779e"/><stop offset="1" stop-color="#d63866"/></linearGradient>
+
+</defs>
+<ellipse cx="60" cy="122" rx="43" ry="7" fill="#321a10" opacity=".25"/>
+<g stroke="#563021" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M48 98l-8 16-12 4c-7 4 9 9 24 3l6-20m14-3 8 16 12 4c7 4-9 9-24 3l-6-20" fill="url(#gold)"/>
+ <path fill="url(#pink)" d="M39 74h42q-5 17 16 30c-8 15-71 15-74 0q21-15 16-30Z"/>
+ <path d="M32 96q32 16 56 0" fill="none" stroke="#ffe6a5" stroke-width="5"/>
+ <path fill="#4fdde1" d="M60 87l7 9-7 8-7-8z"/>
+ <path d="M35 70Q16 72 16 86l5 6 7-7q-4 15 11 6l7-15m38-6q10 16 19 7l3-9 4 8q10 2-6 14-9 7-25-2" fill="url(#leaf)"/>
+ <path fill="url(#leaf)" d="M19 51V39c-1-16 20-21 30-10q11-4 22 0c15-13 32-6 31 13v11q21 36-42 36T19 51Z"/>
+ <path d="M25 75q35-30 72 1C90 92 35 95 25 75" stroke="none" fill="#fff2ab"/>
+ <ellipse cx="37" cy="46" rx="13" ry="16" fill="white"/>
+ <ellipse cx="84" cy="46" rx="13" ry="16" fill="white"/>
+ <path d="M19 34l5 5m-2-12 6 7m72-2-4 6m1-11-5 7" stroke="#442129" fill="none"/>
+ <g stroke="none" fill="#492634">
+  <ellipse cx="41" cy="47" rx="7" ry="10"/><ellipse cx="82" cy="47" rx="7" ry="10"/>
+  <circle cx="44" cy="42" r="3" fill="white"/><circle cx="85" cy="42" r="3" fill="white"/>
+  <circle cx="56" cy="60" r="1.5"/><circle cx="64" cy="60" r="1.5"/>
+  <ellipse cx="29" cy="67" rx="9" ry="4" fill="#ff9085"/><ellipse cx="92" cy="67" rx="9" ry="4" fill="#ff9085"/>
+ </g>
+ <path d="M50 70q10 6 21-1-11 18-21 1Z" fill="#f65173" stroke-width="2"/>
+ <path fill="url(#gold)" d="M39 12l13 6L60 4l8 14 13-6-5 20H44z"/>
+ <path fill="#4bdbed" d="M60 14l6 7-6 7-6-7z"/>
+ <path fill="#fed956" d="M41 29Q60 26 79 29l1 7Q60 33 40 36z"/>
+</g></svg>

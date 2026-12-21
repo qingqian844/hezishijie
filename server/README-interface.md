@@ -326,3 +326,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 使用 `/api/summer` 列出的 `books.gala`；`POST /api/summer/action` 只收 `story:gala`、`action:unpack`、`ticket`、`requestId`。仅本人在广场时领取一次，既有留存按件去重；容量不足整笔退回，可腾好位置再领。
 - 回执 `reward.furniture` 为本次实际补入的编号数组；不扣款、不上架、不自动摆放。家具目录 `souvenirs` 取本地 30020001–3，与竞速奖杯、样板间、商城分开。摆放、转向、收回、访客及参赛快照沿用小家规则。
+
+### 青蛙公主 · 两章共用一个故事进度
+
+- `GET /api/summer` 的 `books.frog` 增加 `spent`（本次进图已采），`marks` 表示累计采得的件数，0–10 为荆棘草，11–20 为麻绳。物料只记在任务册，不上架、不影响背包容量。采完从原场景走出去再进来才有下一份，同图移动、重连和刷新不重置。
+- `POST /api/summer/action` 走既有回执，`story:frog`。依次为湿地 call、城西 meet、部落 thorn ×10、城西 bundle、湿地 identify（答题）、黑洞 twine ×10（已装备持有的太空头盔）、湿地 plait、雷区 promise、实际传雷后 spark、湿地 wish（答题）。第 8 步不接受客户端战果，由同场扫雷结算推进，正常爆炸出局或留下获胜都算，断线、提前脱服、超时不算。先参加后问老虎不能补记。
+- 第一章将约定写在任务册。终章本地纪念礼：使用现有道具 `princessWand`，满包时不推进。原物奖品尚未确认。

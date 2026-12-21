@@ -35,6 +35,7 @@ import {createRingStore} from './leitai-store.mjs';
 import {createRallyMailStore} from './rally-mail.mjs';
 import {createAuctionStore} from './auction-store.mjs';
 import {createBlessingsStore} from './blessings-store.mjs';
+import {frogDeparture} from './frog-story.mjs';
 import {createSummerStore} from './summer-store.mjs';
 import {createMarianaStore} from './mariana-store.mjs';
 import {createReportersStore} from './reporters-store.mjs';
@@ -241,7 +242,10 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       if(p.scene!=='tang'&&p.scene!=='hmos')delete p.visitTeamId;
       for(const key of ['x','y'])if(key in position){if(!Number.isFinite(position[key]))throw new ApiError(400,'INVALID_POSITION','位置无效');p[key]=Math.round(Math.max(key==='x'?-25:-65,Math.min(key==='x'?1000:620,position[key]))*100)/100;}
       if('direction'in position){if(!Number.isInteger(position.direction)||position.direction<0||position.direction>7)throw new ApiError(400,'INVALID_DIRECTION','方向无效');p.direction=position.direction;}
-      if('scene'in position)observeSceneEntry(p);
+      if('scene'in position){
+        frogDeparture(p,before.scene);
+        observeSceneEntry(p);
+      }
       if('scene'in position)missions.missionHooks.sceneJoined(p,{scene:p.scene,fromScene:before.scene});
       if('x'in position||'y'in position)missions.missionHooks.positionMoved(p,{scene:p.scene,from:{x:before.x,y:before.y},to:{x:p.x,y:p.y}});
     }).profile;
@@ -438,7 +442,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const rallyMail=createRallyMailStore({db,one,run,requireProfile,transaction,now,getLiveActor,deliverRallyLetter});
   const gratitude=createGratitudeStore({db,run,requireProfile,transaction,getLiveActor,blocked:social.isSocialBlocked,isDeploymentDraining});
   const blessings=createBlessingsStore({db,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});
-  const summer=createSummerStore({db,one,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});
+  const summer=createSummerStore({db,one,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
+    inBattle:account=>worldBattles?.isWorldBattleBusy(account)});
   const mariana=createMarianaStore({db,one,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});
   const reporters=createReportersStore({db,one,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});
   const waterMirror=createWaterMirrorStore({db,run,transaction,requireProfile,getLiveActor,isDeploymentDraining});

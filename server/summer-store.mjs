@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {FROG_ROUTE,frogCollect,gatherFrogItem} from './frog-story.mjs';
 import {GALA_SET} from './gala-furniture.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
 import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
@@ -8,6 +9,7 @@ import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 // Story progress is separate from the active citizen chapter. Bit i is a
 // cleaned facet, not an inventory item or a second copy of the reward.
 const stories={
+  frog:FROG_ROUTE,
   gala:[['unpack','square']],
   rings:[['meet','coffee'],['ask','townHall'],['find','spaceStation'],
     ['borrow','termitarium'],['pail','factory'],['wipe','spaceStation']],
@@ -19,7 +21,7 @@ const fail=(id,text,status=409)=>{throw new ApiError(status,'SUMMER_'+id,text);}
 const validHat=p=>['space','10007'].includes(String(p.outfit?.hat))&&
   p.inventory.caps.some(row=>['space','10007'].includes(String(row?.[0])));
 
-export function createSummerStore({db,one,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist}){
+export function createSummerStore({db,one,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,inBattle}){
   db.exec(`CREATE TABLE IF NOT EXISTS summer_receipts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL, receipt TEXT NOT NULL,PRIMARY KEY(account,request_id)
@@ -34,16 +36,17 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
     const books={};
     for(const [key,route] of Object.entries(stories)){
       const {step=0,marks=0}=profile.summerStories?.[key]||{};
+      const spent=key==='frog'&&profile.summerStories?.frog?.spent===true;
       const ticket=createHash('sha256').update(JSON.stringify(['summer-v1',account,session,server,
-        scene,live.owner||'',live.teamId??null,key,step,marks])).digest('hex').slice(0,32);
-      books[key]={step,marks,ticket,done:step===route.length};
+        scene,live.owner||'',live.teamId??null,key,step,marks,...(spent?['spent']:[])])).digest('hex').slice(0,32);
+      books[key]={step,marks,ticket,done:step===route.length,...(key==='frog'?{spent}:{})};
     }
     return {profile,summer:{account,server,scene,books,helmet:validHat(profile),
       dumplings:magicCount(profile.inventory.items,prize)}};
   }
   function summerAction(account,body,context){
     const {story,action,ticket,requestId,facet,answer}=body||{},clean=action==='wipe';
-    const task=typeof story==='string'&&Object.hasOwn(stories,story)&&stories[story].find(([name])=>name===action);
+    const task=typeof action==='string'&&typeof story==='string'&&Object.hasOwn(stories,story)&&stories[story].find(([name])=>name===action);
     const quiz=!!task?.[2];
     if(!task||quiz&&(typeof answer!=='string'||!/^[a-z]{1,16}$/.test(answer))||
        typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
@@ -65,15 +68,21 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       const current=route[book.step];
       if(!current||current[0]!==action||book.ticket!==ticket)fail('ORDER','线索有变化，请重新翻开手册。');
       if(current[1]!==p.scene||p.visitOwner||p.visitTeamId)fail('PLACE','请到线索标记的地点再试。');
-      if((p.scene==='spaceStation'||p.scene==='peanutplanet')&&!v.helmet)fail('HELMET','请先戴好太空头盔。');
+      if(['spaceStation','peanutplanet','blackHole'].includes(p.scene)&&!v.helmet)fail('HELMET','请先戴好太空头盔。');
       if(quiz&&answer!==current[2])fail('ANSWER','再仔细看看手册里的提示吧。');
       if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
-      let {step,marks}=book;
-      if(clean){
+      let {step,marks}=book,spent=false;
+      if(story==='frog'&&frogCollect(action)){
+        ({step,marks,spent}=gatherFrogItem(book,fail));
+      }else if(clean){
         if(marks&(1<<facet))fail('CLEAN','这块已经擦干净了。');
         marks|=1<<facet;
+        if(marks===31)step++;
+      }else{
+        if(story==='frog'&&p.scene==='boomzone'&&inBattle?.(account))
+          fail('BATTLE','正在传雷，等这一局结束再找雷老虎。');
+        step++;
       }
-      if(!clean||marks===31)step++;
       const done=step===route.length;
       let reward;
       if(done&&story==='gala'){
@@ -84,12 +93,13 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
         for(const item of missing)stock.push([item.id,item.name,0,'Infinity']);
         reward={furniture:missing.map(item=>item.id)};
       }
-      if(done&&story==='rings'){
-        addMagicStack(p.inventory.items,magicItem(prize),1,()=>fail('FULL','道具背包已满，整理后可以继续。'));
-        reward={id:prize,count:1};
+      if(done&&(story==='rings'||story==='frog')){
+        const id=story==='rings'?prize:'princessWand';
+        addMagicStack(p.inventory.items,magicItem(id),1,()=>fail('FULL','道具背包已满，整理后可以继续。'));
+        reward={id,count:1};
       }
       p.summerStories??={};
-      p.summerStories[story]={step,marks};
+      p.summerStories[story]={step,marks,...(spent?{spent}:{})};
       persist(p);
       const next=getSummer(account,context);
       const receipt={story,action,ticket,requestId,...(clean?{facet}:quiz?{answer}:{}),step,marks,
