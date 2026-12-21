@@ -367,3 +367,39 @@ test('旧等级上限后积累的经验不截断，接回和重新读取不重�
   const restored=e.action({action:'restore',instanceId:'old'}).profile.inventory.spirits[0];
   assert.deepEqual(restored,{...next,location:'storage'});e.db.close();
 });
+
+test('unstarted eggs stack beyond nine; each timer and collection still uses a separate nest',()=>{
+  const e=setup({coins:10000});
+  try{
+    const eggs=[e.store.chooseStarterEgg(e.account,'dropBaby','manual').egg];
+    for(let i=0;i<10;i++)eggs.push(e.action({action:'buyEgg',id:'dropBaby',incubation:'manual'}).egg);
+    assert.equal(new Set(eggs.map(row=>row.eggId)).size,11);
+    const start=i=>e.action({action:'startHatch',eggId:eggs[i].eggId});
+    for(let i=0;i<9;i++)start(i);
+    rejected(()=>start(8),'EGG_IN_PROGRESS');
+    rejected(()=>start(9),'INCUBATOR_FULL');
+    e.advance(R.hatchMs);rejected(()=>start(9),'INCUBATOR_FULL');
+    assert.equal(e.state.spirits.eggs[9].startedAt,null);
+    const first=e.action({action:'hatch',eggId:eggs[0].eggId});
+    assert.equal(first.firstDiscovery,true);assert.equal(first.hatched.location,'storage');
+    start(9);rejected(()=>start(10),'INCUBATOR_FULL');
+    assert.equal(e.state.spirits.eggs[8].remainingMs,R.hatchMs);
+    assert.equal(e.profile.coins,10000-10*R.eggPrice);
+  }finally{e.db.close();}
+});
+test('stock reserves eventual warehouse space against both purchases and restoration',()=>{
+  const e=setup({coins:20000});
+  try{
+    const egg=e.store.chooseStarterEgg(e.account,'seedBaby').egg;e.advance(R.hatchMs);
+    const {instanceId}=e.action({action:'hatch',eggId:egg.eggId}).hatched;
+    e.action({action:'release',instanceId});
+    const buy=()=>e.action({action:'buyEgg',id:'seedBaby',incubation:'manual'});
+    for(let i=0;i<R.maxOwned;i++)buy();
+    rejected(buy,'SPIRIT_CAPACITY');rejected(()=>e.action({action:'restore',instanceId}),'SPIRIT_CAPACITY');
+    assert.equal(e.profile.coins,20000-R.maxOwned*R.eggPrice);
+    assert.equal(e.state.spirits.released[0].instanceId,instanceId);
+    const {eggId}=e.state.spirits.eggs[0];e.action({action:'startHatch',eggId});e.advance(R.hatchMs);
+    e.action({action:'hatch',eggId});assert.equal(e.profile.inventory.spirits.length,1);
+    assert.equal(e.state.spirits.eggs.length,R.maxOwned-1);
+  }finally{e.db.close();}
+});

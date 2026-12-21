@@ -574,3 +574,28 @@ test('在自己的小屋从背包进入培养，同一只领取后跨到 34 级�
   e.label('返回背包').click();await settle();
   assert.equal(e.label('水滴宝宝 LV34').getAttribute('aria-pressed'),'true');e.db.close();
 });
+
+test('孵化箱将同种待孵化蛋叠放，单次只取一颗，九槽占满仍能翻页取回',async()=>{
+  const e=await setup({coins:5000});
+  try{
+    const order=(id)=>e.store.spiritAction(e.state.account,{action:'buyEgg',id,incubation:'manual'}).egg;
+    const eggs=Array.from({length:11},()=>order('dropBaby'));
+    order('seedBaby');order('numbMonkey');
+    for(const egg of eggs.slice(0,8))e.store.spiritAction(e.state.account,{action:'startHatch',eggId:egg.eggId});
+    e.api.openIncubator();await settle();
+    const stack=()=>e.label('选择水滴宝宝的蛋').querySelector('.incubator-stack').textContent;
+    assert.equal(stack(),'3');assert.equal(e.get('.incubator-page').textContent,'1/2');
+    e.label('选择水滴宝宝的蛋').click();e.label('孵化').click();e.label('确定').click();await settle();
+    assert.equal(stack(),'2');assert.equal(e.get('.incubator-capacity').textContent,'孵化槽 9/9');
+    assert.equal(e.api.state.eggs[9].startedAt,null);assert.equal(e.label('水精灵的蛋').disabled,false);
+    e.label('选择水滴宝宝的蛋').click();assert.equal(e.label('孵化').disabled,true);
+    assert.match(e.get('.incubator-full').textContent,/取回/);
+    e.label('下一页精灵蛋').click();assert.equal(e.get('.incubator-page').textContent,'2/2');
+    assert.equal(e.label('下一页精灵蛋').disabled,true);e.advance(5000);
+    e.label('选择水滴宝宝的蛋（孵化槽9）').click();e.label('取回').click();await settle();
+    assert.equal(e.api.state.eggs.some(row=>row.eggId===eggs[8].eggId),false);
+    e.label('知道了').click();e.label('知道了').click();e.label('上一页精灵蛋').click();
+    e.label('选择水滴宝宝的蛋').click();assert.equal(e.label('孵化').disabled,false);
+    assert.equal(stack(),'2');assert.equal(e.saved.coins,5000-13*150);
+  }finally{e.db.close();}
+});

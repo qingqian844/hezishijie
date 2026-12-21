@@ -137,3 +137,13 @@ test('E1 authenticated nursery uses the stored egg, not client time, species or 
   assert.equal(snapshot.profile.spirit,null);
   assert.deepEqual((await f.request('/api/spirits',null,b.cookie)).body.spirits.discovered,[]);
 });
+
+test('legacy instant starter cannot consume a position reserved for incubator stock',()=>{
+  const s=createStore({filename:':memory:'});try{
+    const {account}=user(s);
+    const {egg}=s.spiritAction(account,{action:'buyEgg',id:'dropBaby',incubation:'manual'});
+    errorStatus(()=>s.chooseStarterSpirit(account,'seedBaby'),409);
+    assert.equal(s.getSpirits(account).spirits.eggs[0].eggId,egg.eggId);
+    assert.equal(s.getProfile(account).inventory.spirits.length,0);
+  }finally{s.close();}
+});

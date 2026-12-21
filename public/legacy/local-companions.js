@@ -16,7 +16,7 @@
   const STAR_ICON='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon"><path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z" clip-rule="evenodd"/></svg>';
   let settings={},profile={},layer=null,panel=null,kind='',busy=false,revision=0;
   let selectedSpirit='',spiritPage=1,spiritTab='storage',garageIndex=0;
-  let spiritState=null,spiritCatalog=null,readVersion=0,writeVersion=0,countdownTimer=null,clockOffset=0,detailTab='information',battleEvents=[],selectedEgg='',refreshQueued=false;
+  let spiritState=null,spiritCatalog=null,readVersion=0,writeVersion=0,countdownTimer=null,clockOffset=0,detailTab='information',battleEvents=[],selectedEgg='',eggPage=1,refreshQueued=false;
   let returnFocus=null,errorText='',initialized=false;
   let hatchReceipt=null,tutorial=null,tutorialTimer=null;
   let medicineFocus='',fightItems=false,fightMove='',fightOpening=false;
@@ -403,11 +403,11 @@
       const carrying=selected.instanceId?selected.location==='bag':selected.id===followed();
       let note='— 表示暂无资料';
       if(returning){
-        const full=knownNumber(rules?.maxOwned)!==null&&all.length>=rules.maxOwned;
+        const full=knownNumber(rules?.maxOwned)!==null&&all.length+(spiritState?.eggs?.length||0)>=rules.maxOwned;
         const restore=button('storage-carry storage-restore','接回精灵',()=>restoreSpirit(selected));
         actionContents(restore,'存放','UI/companions/episode2/spirit-tool-recall-r04.png');
         restore.disabled=busy||full||!selected.instanceId||knownNumber(rules?.maxOwned)===null;
-        note=full?'精灵仓库已满，请先腾出位置':'存放：免费接回精灵仓库';
+        note=full?(spiritState?.eggs?.length?'仓库已满（含孵化箱预留位置）':'精灵仓库已满，请先腾出位置'):'存放：免费接回精灵仓库';
         restore.title=note;restore.setAttribute('aria-description',note);panel.append(restore);
       }else{
         const inspect=button('storage-inspect','查看精灵资料',()=>openCard({account:profile.account,instanceId:instance(selected)}));
@@ -759,7 +759,7 @@
   function waitingEgg(row){return !!row?.manual&&row.startedAt===null;}
   function readyEgg(row){return !!row&&!waitingEgg(row)&&Number.isSafeInteger(row.readyAt)&&Date.now()+clockOffset>=row.readyAt;}
   function openIncubator(load=true){
-    selectedEgg='';hatchReceipt=null;
+    selectedEgg='';eggPage=1;hatchReceipt=null;
     mount('incubator','精灵孵化箱');renderIncubator();if(load)reloadSpirits();
   }
   function locateStored(row){
@@ -786,11 +786,27 @@
   function startEgg(egg){
     askSpirit('孵化开始后，不能取消，\n是否确认孵化？',[['确定',()=>act({action:'startHatch',eggId:egg.eggId})],['再想想']]);
   }
+  function eggTray(eggs,selected){
+    const stacks=new Map(),active=[];
+    let nest=0;
+    for(const row of eggs){
+      if(!waitingEgg(row)){
+        nest++;
+        if(row!==selected||!row.manual)active.push({row,nest});
+        continue;
+      }
+      if(!stacks.has(row.id))stacks.set(row.id,{row,count:0});
+      stacks.get(row.id).count++;
+    }
+    return [...stacks.values(),...active];
+  }
   function renderIncubator(){
     if(kind!=='incubator')return;
     clearInterval(countdownTimer);countdownTimer=null;
     panel.replaceChildren();closeControl();panel.append(make('h2','incubator-title','孵化箱'));
-    const eggs=spiritState?.eggs||[];
+    const eggs=spiritState?.eggs||[],rules=spiritCatalog?.rules;
+    const occupied=eggs.filter(row=>!waitingEgg(row)).length,nests=knownNumber(rules?.incubatorSlots);
+    const full=nests===null||occupied>=nests;
     if(!eggs.some(row=>row.eggId===selectedEgg))selectedEgg=eggs.find(row=>!waitingEgg(row))?.eggId||'';
     const selected=eggs.find(row=>row.eggId===selectedEgg),ready=readyEgg(selected);
     panel.dataset.readyKey=selected?selected.eggId+'/'+String(ready):'';
@@ -801,7 +817,10 @@
     }else if(selected){
       const name=sourceRow(selected.id)?.name||STARTERS.find(row=>row.id===selected.id)?.name;
       panel.append(ready?bagPicture({id:selected.id,name},'incubator-ready-picture'):eggImage(selected.id,'incubator-preview'),make('div','incubator-name',ready?name:eggName(selected.id)));
-      if(waitingEgg(selected))toolControl('孵化','incubator-hatch',()=>startEgg(selected));
+      if(waitingEgg(selected)){
+        toolControl('孵化','incubator-hatch',()=>startEgg(selected),full);
+        if(nests!==null&&full)panel.append(make('div','incubator-complete incubator-full','槽位已满，请先取回精灵'));
+      }
       else{
         if(ready)panel.append(make('div','incubator-complete','孵化完毕'));
         else{
@@ -821,30 +840,42 @@
     }else toolControl('孵化','incubator-hatch',()=>{},true);
     // The active egg is on the left, not a duplicate in the tray. Return it
     // to the tray when selecting another egg so parallel timers stay reachable.
-    const tray=eggs.filter(item=>hatchReceipt||item!==selected||!item.manual||waitingEgg(item));
+    const tray=eggTray(eggs,hatchReceipt?null:selected),size=9,pages=Math.max(1,Math.ceil(tray.length/size));
+    eggPage=Math.max(1,Math.min(eggPage,pages));
     const grid=make('div','incubator-grid');
-    for(let index=0;index<9;index++){
-      const row=tray[index],slot=button('incubator-slot',row?'选择'+eggName(row.id):'空孵化槽'+(index+1),()=>{
+    for(let index=0;index<size;index++){
+      const entry=tray[(eggPage-1)*size+index],row=entry?.row;
+      const label=row?'选择'+eggName(row.id)+(entry.count?'':'（孵化槽'+entry.nest+'）'):'空孵化槽'+(index+1);
+      const slot=button('incubator-slot',label,()=>{
         if(row&&!busy){hatchReceipt=null;selectedEgg=row.eggId;renderIncubator();}
       });
       slot.disabled=busy||!row;slot.setAttribute('aria-pressed',String(row?.eggId===selectedEgg));
       if(row){
         slot.append(eggImage(row.id,'incubator-slot-egg'));
-        if(row.manual&&!waitingEgg(row)){
+        if(entry.count){
+          slot.append(make('span','incubator-stack',String(entry.count)));
+          slot.setAttribute('aria-description','待孵化 '+entry.count+' 颗，每次孵化一颗');
+        }else{
           const time=make('span','incubator-tray-time');time.dataset.readyAt=String(row.readyAt);slot.append(time);
         }
       }
       grid.append(slot);
     }
-    panel.append(grid,make('div','incubator-page','1/1'),statusText());crystalLink();
-    const price=knownNumber(spiritCatalog?.rules?.eggPrice),choices=make('div','incubator-buy');
+    const prev=button('incubator-arrow incubator-prev','上一页精灵蛋',()=>{eggPage--;renderIncubator();});
+    const next=button('incubator-arrow incubator-next','下一页精灵蛋',()=>{eggPage++;renderIncubator();});
+    prev.disabled=busy||eggPage<=1;next.disabled=busy||eggPage>=pages;
+    panel.append(grid,prev,next,make('div','incubator-page',eggPage+'/'+pages),statusText());crystalLink();
+    const capacity=knownNumber(rules?.maxOwned),used=(profile.inventory?.spirits?.length||0)+eggs.length;
+    const price=knownNumber(rules?.eggPrice),choices=make('div','incubator-buy');
+    const reason=capacity!==null&&used>=capacity?'仓库已满':price!==null&&!spiritCanPay(price)?'盒币不足':'';
+    panel.append(make('div','incubator-capacity','孵化槽 '+occupied+'/'+(nests??'—')));
     for(const row of STARTERS){
       const el=button('incubator-buy-egg',row.name+'的蛋',()=>{
         askSpirit('花费 '+price+' 盒币购买一颗\n'+eggName(row.id)+'？',[['确定',()=>act({action:'buyEgg',id:row.id,incubation:'manual'})],['再想想']]);
       });
-      el.disabled=busy||price===null||eggs.length>=9;el.append(eggImage(row.id,'incubator-buy-picture'),make('span','',row.name));choices.append(el);
+      el.disabled=busy||price===null||capacity===null||!!reason;el.title=reason||'购买一颗'+eggName(row.id);el.append(eggImage(row.id,'incubator-buy-picture'),make('span','',row.name));choices.append(el);
     }
-    panel.append(choices,make('div','incubator-price','精灵蛋 '+(price??'—')+' 盒币'));
+    panel.append(choices,make('div','incubator-price',(reason?reason+' · ':'精灵蛋 ')+(price??'—')+' 盒币'));
     toolControl('精灵背包','incubator-bag',()=>{spiritTab='bag';openStorage();});
     if(!decision&&eggs.some(row=>!waitingEgg(row)&&!readyEgg(row)))countdown();
     else updateCountdowns();

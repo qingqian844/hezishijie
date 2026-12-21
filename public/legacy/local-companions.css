@@ -206,7 +206,15 @@
 .incubator-buy{position:absolute;left:323px;top:478px;display:flex;gap:7px;width:395px}
 .companion-panel .incubator-buy-egg{position:relative;width:90px;height:60px;border:1px solid #bb985f;border-radius:7px;background:#f4e7b9;font-size:12px;padding-left:35px}
 .incubator-buy-picture{position:absolute;left:3px;top:2px;width:34px;height:49px}
-.incubator-price{position:absolute;left:380px;top:458px;font-size:12px;color:#8c6632}
+.incubator-price{position:absolute;left:574px;top:462px;width:150px;text-align:center;font-size:12px;color:#754220}
+.incubator-capacity{position:absolute;left:596px;top:437px;width:115px;text-align:center;color:#744114;font-size:16px;font-weight:bold}
+.incubator-stack{position:absolute;bottom:9px;right:12px;color:white;font:bold 20px/1 Arial,sans-serif;-webkit-text-stroke:3px #583411;paint-order:stroke fill;text-shadow:0 1px 3px #442005}
+.companion-panel .incubator-arrow{top:433px;width:30px;height:30px;border:2px solid #766142;box-shadow:inset 0 1px 2px #fff,0 2px 1px #b29458;border-radius:50%;background:linear-gradient(#ffef99,#eaa43a)}
+.incubator-prev{left:449px}.incubator-next{left:565px}
+.incubator-arrow::after{content:'';display:block;margin:auto;width:0;height:0;border:8px solid transparent;border-left:0;border-right:11px solid #704919}
+.incubator-next::after{transform:rotate(180deg)}
+.incubator-arrow:disabled{filter:grayscale(1)}
+.companion-panel .incubator-full{font-size:16px;color:#963723}
 .companion-panel .incubator-bag{left:104px;top:489px;width:124px}
 .growth-title{position:absolute;left:55px;top:7px;margin:0;font-size:28px;color:#fff3b8;text-shadow:2px 2px #7a401a}
 .growth-picture{position:absolute;left:105px;top:150px;width:159px;height:170px}
@@ -587,7 +595,7 @@
 /* Original crystal-ball companions share a single, separate follower slot. */
 .companion-panel .crystal-link{bottom:12px;left:321px;padding-left:29px;background:url("UI/item/12044.svg") 4px center/23px 23px no-repeat,linear-gradient(#fff6cf,#f3c575)}
 .companion-starter .crystal-link{left:auto;right:98px;bottom:44px}
-.companion-incubator .crystal-link{left:344px;top:435px;height:29px}
+.companion-incubator .crystal-link{left:324px;top:433px;height:29px}
 .spirit-five-bag .crystal-link{left:360px;bottom:5px;height:25px;padding-top:0;padding-bottom:0;font-size:13px}
 
 .fight-medicines button.fight-medicine-arrow{

@@ -246,7 +246,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   }
   function chooseStarterSpirit(account,id) {
     const item=STARTER_SPIRITS.find(item=>item.id===id);if(!item)throw new ApiError(400,'INVALID_SPIRIT','请在四只初始精灵中选择一只');
-    return mutate(account,p=>{if(p.inventory.spirits.length||one('SELECT claim FROM claims WHERE account=? AND claim=?',account,'starter-spirit'))throw new ApiError(409,'STARTER_ALREADY_CHOSEN','你已经选择过初始精灵');
+    return mutate(account,p=>{if(p.inventory.spirits.length||one("SELECT 1 FROM spirit_state WHERE account=? AND json_array_length(data,'$.eggs')>0",account)||one('SELECT claim FROM claims WHERE account=? AND claim=?',account,'starter-spirit'))throw new ApiError(409,'STARTER_ALREADY_CHOSEN','你已经选择过初始精灵');
       run('INSERT INTO claims VALUES(?,?,?)',account,'starter-spirit',now());const owned={id:item.id,name:item.name,element:item.element,level:1};p.inventory.spirits.push(owned);p.spirit=item.id;return {spirit:owned};});
   }
   function changeSkin(account,{mode,color}={}) {

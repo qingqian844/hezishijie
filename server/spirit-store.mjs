@@ -105,11 +105,19 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
   function getSpirits(account){return transaction(()=>{const profile=requireProfile(account),data=read(account),stale=expired(data),changed=migrate(profile,data);if(changed)persist(profile);if(stale)write(account,data);return response(profile,data,{catalog:spiritCatalog()});});}
   // Old clients start the timer at purchase. E1 09:17–09:28 keeps the
   // claimed egg in the tray until the player explicitly starts incubation.
+  // A tray stack holds unstarted eggs only. Running and completed eggs
+  // occupy individual nests until collection (including pre-manual clients).
+  function requireNest(data){
+    if(data.eggs.filter(row=>!row.manual||row.startedAt!==null).length>=R.incubatorSlots)fail(409,'INCUBATOR_FULL','九个孵化槽已经满了，请先取回已孵化的精灵');
+  }
+  function reserveSpace(profile,data){
+    if(profile.inventory.spirits.length+data.eggs.length>=R.maxOwned)fail(409,'SPIRIT_CAPACITY','精灵仓库已满（含孵化箱预留位置）');
+  }
   function egg(profile,data,id,starter,incubation){
     species(id);
     if(incubation!==undefined&&incubation!=='manual')fail(400,'INVALID_INCUBATION','请使用有效的孵化方式');
-    if(data.eggs.length>=R.incubatorSlots)fail(409,'INCUBATOR_FULL','九个孵化槽已经满了');
-    if(profile.inventory.spirits.length+data.eggs.length>=R.maxOwned)fail(409,'SPIRIT_CAPACITY','精灵仓库已满');
+    if(incubation!=='manual')requireNest(data);
+    reserveSpace(profile,data);
     const startedAt=incubation==='manual'?null:now();
     const result={eggId:uuid(),id,startedAt,readyAt:startedAt===null?null:startedAt+R.hatchMs,starter,...(startedAt===null&&{manual:true})};
     data.eggs.push(result);return result;
@@ -207,6 +215,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
       }else if(body.action==='startHatch'){
         const source=myEgg(data,body.eggId);
         if(!source.manual||source.startedAt!==null)fail(409,'EGG_IN_PROGRESS','这颗蛋已经开始孵化');
+        requireNest(data);
         source.startedAt=now();source.readyAt=source.startedAt+R.hatchMs;
         extra.egg=eggView(source);message='开始孵化';
       }else if(['hatch','instantHatch'].includes(body.action)){
@@ -242,7 +251,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
         if(shrine&&data.fight.status==='active')requireShrine(profile,getLiveActor(account,session),shrine.scene,shrine.server);
         extra.events=turn(profile,data,body);message=data.fight.status==='active'?'第'+data.fight.turn+'回合':data.fight.status==='won'?'战斗胜利':'战斗结束';}
       else if(body.action==='abandonFight'){if(data.fight?.fightId!==body.fightId)fail(404,'FIGHT_NOT_FOUND','战斗不存在');if(data.fight.status!=='active')fail(409,'FIGHT_FINISHED','战斗已经结束');data.fight.status='abandoned';data.fight.endedAt=now();message='已离开战斗';}
-      else if(body.action==='restore'){const index=data.released.findIndex(row=>row.instanceId===body.instanceId);if(index<0)fail(404,'SPIRIT_NOT_RELEASED','放生箱里没有这只精灵');if(profile.inventory.spirits.length>=R.maxOwned)fail(409,'SPIRIT_CAPACITY','精灵仓库已满');const row=data.released.splice(index,1)[0];row.location='storage';delete row.releasedAt;enrich(row);profile.inventory.spirits.push(row);message='精灵已返回仓库';}
+      else if(body.action==='restore'){const index=data.released.findIndex(row=>row.instanceId===body.instanceId);if(index<0)fail(404,'SPIRIT_NOT_RELEASED','放生箱里没有这只精灵');reserveSpace(profile,data);const row=data.released.splice(index,1)[0];row.location='storage';delete row.releasedAt;enrich(row);profile.inventory.spirits.push(row);message='精灵已返回仓库';}
       else {
         const row=owned(profile,body.instanceId);if(body.action!=='finishTraining'&&locked(data,row.instanceId))fail(409,'SPIRIT_BUSY','这只精灵正在培养或战斗');
         if(['useMedicine','prefer','changeSkill'].includes(body.action)){
