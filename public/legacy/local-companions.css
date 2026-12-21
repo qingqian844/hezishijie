@@ -793,3 +793,4 @@
 .companion-course .companion-panel .course-chest{position:relative;display:flex;align-items:center;gap:11px;width:240px;height:82px;margin:15px auto;padding:4px 12px;border-radius:17px;color:#73360d;font-size:17px;font-weight:bold;background:linear-gradient(#fff9ba,#ffbe56);border:2px solid #a95c13;box-shadow:0 3px #793c16}
 .companion-course .course-chest img{width:65px;height:65px;object-fit:contain}
 .companion-course .companion-panel .course-chest:hover{filter:brightness(1.07)}
+.companion-course .companion-panel .course-trip{left:165px;width:96px;background:linear-gradient(#dbfdf4,#70cfc3);color:#134b50;border-color:#236861;box-shadow:0 3px #27585c}

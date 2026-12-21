@@ -26,14 +26,15 @@
         (p.visitOwner||p.account)===s.account&&host.BoxScenes?.current===s.scene);
   }
   function close(){
-    closed=true;lifetime.abort();root.removeEventListener('keydown',keys);
+    closed=true;wetland.stop();lifetime.abort();root.removeEventListener('keydown',keys);
   }
   function exit(next){
     if(closed)return;
     const here=state&&valid(state);
     close();
     if(host!==root){
-      if(here&&next)host.postMessage({type:'box-world:treasure-exit',next,account:state.account,server:state.server},location.origin);
+      if(here&&next)host.postMessage({type:'box-world:treasure-exit',next,account:state.account,server:state.server,
+        ...(next==='warehouse'&&{focus:state.wetland?.receipt?.members[0]?.instanceId})},location.origin);
       else host.postMessage({type:'box-world-close-game'},location.origin);
     }
   }
@@ -50,6 +51,7 @@
     content.append(panel);return panel;
   }
   function status(text,css=''){hint.className=css;hint.textContent=text;}
+  const wetland=root.createWetland({content,make,icon,button,status,read,send,exit,showBoard:render});
   function choose(){
     content.replaceChildren();
     const active=state.round&&!state.round.done;
@@ -68,6 +70,7 @@
     status(active?'选定新伙伴会替换这张地图；不扣体力和盒币。':state.mission?'精灵历练：找到宝藏后别忘了回任务书领奖！':'本地玩法 · 挖错不扣体力和盒币，离开后可以接着挖。');
   }
   function render(){
+    $('destination').textContent='湿地寻宝';
     const {round:r,pets,cols,rows}=state;
     $('prize').textContent=state.canEarn?'今日首次找到宝藏送青草露 × 1':'今日青草露已领 · 仍可完成任务';
     if(state.sportsTreasure&&state.canEarn)$('prize').textContent+=' · 友谊之钻 +20';
@@ -117,16 +120,18 @@
   async function read(body){
     if(closed||pending)return;
     if(state&&!valid(state))return exit();
-    pending=true;content.setAttribute('aria-busy','true');
+    wetland.stop();pending=true;content.setAttribute('aria-busy','true');
     try{
       const next=await api.request('/api/spirits/treasure'+(body?'/action':''),{method:body?'POST':'GET',body,adoptProfile:false,signal:lifetime.signal});
       if(closed)return;
       if(!valid(next))throw Error('房间已经变化，请回到自己的精灵小屋。');
+      wetland.verify(next,body);
       state=next;
       if(next.profile)api.adopt(next.profile);
-      render();
+      if(!wetland.update(next,body))render();
     }catch(e){
       if(closed)return;
+      $('destination').hidden=true;
       content.replaceChildren();
       const retry=body&&!e.status;
       const p=article('稍等一下',e.message||'暂时无法连接小屋。',gift);

@@ -520,6 +520,15 @@
     }
     reloadSpirits({suggestFirst:!id});
   }
+  function openTreasuryStorage(focus){
+    if(!inNursery()||busy)return;
+    const current=root.BoxAPI?.getProfile?.();
+    if(current&&current.account===profile.account&&current.server===profile.server)profile=current;
+    const rows=warehouseRows(ownedSpirits());
+    const index=Math.max(0,rows.findIndex(row=>row.instanceId===focus));
+    selectedSpirit=rows[index]?.instanceId||'';spiritTab='storage';spiritPage=Math.floor(index/9)+1;
+    openStorage();reloadSpirits();
+  }
   function openStorage(){
     const rows=spiritTab==='release'?spiritState?.released||[]:ownedSpirits();
     if(!rows.some(row=>instance(row)===selectedSpirit))selectedSpirit=spiritTab==='release'?'':profile.spiritInstance||instance(rows[0])||'';
@@ -570,7 +579,7 @@
         carry.disabled=busy||!!selected.instanceId&&(spiritLocked(selected)||!carrying&&(knownNumber(rules?.bagSlots)===null||bagCount>=rules.bagSlots));
         carry.setAttribute('aria-description',carrying?'精灵在随身背包中':'精灵在仓库中');panel.append(carry);
         const cultivate=button('storage-cultivate','培养精灵',()=>openGrowth(instance(selected)));
-        actionContents(cultivate,'培养','UI/bb_button/spirit.png');cultivate.disabled=busy;panel.append(cultivate);
+        actionContents(cultivate,'培养','UI/bb_button/spirit.png');cultivate.disabled=busy||selected.location==='expedition';panel.append(cultivate);
         if(spiritTab==='storage'){
           const full=knownNumber(rules?.maxReleased)!==null&&released.length>=rules.maxReleased;
           const release=button('storage-release-action','放生精灵',()=>releaseSpirit(selected));
@@ -580,6 +589,7 @@
           panel.append(release);
         }
       }
+      if(selected.location==='expedition')note='湿地寻宝中 · 请回藏宝图领取';
       panel.append(details(selected),make('div','storage-info-note',note));
       if(!returning&&selected.instanceId){
         const preview=button('storage-aptitude','查看成长资质',()=>openCard({account:profile.account,instanceId:selected.instanceId,aptitude:true}));
@@ -596,7 +606,7 @@
   }
   function toolControl(label,className,fn,disabled=false){const el=button('spirit-tool '+className,label,fn);el.textContent=label;el.disabled=busy||disabled;panel.append(el);return el;}
   function utilityControls(){crystalLink();toolControl('孵化箱','spirit-incubator-link',()=>openIncubator());toolControl('精灵攻略','spirit-guide-link',()=>openGuide());if(spiritState?.fight?.status==='active')toolControl('继续战斗','spirit-fight-link',()=>openBattle());}
-  function spiritLocked(row){return !!spiritState?.training?.some(task=>task.instanceId===row?.instanceId)||spiritState?.fight?.status==='active'&&spiritState.fight.instanceId===row?.instanceId;}
+  function spiritLocked(row){return row?.location==='expedition'||!!spiritState?.training?.some(task=>task.instanceId===row?.instanceId)||spiritState?.fight?.status==='active'&&spiritState.fight.instanceId===row?.instanceId;}
   function spiritCanPay(price){const coins=knownNumber(profile.coins),cost=knownNumber(price);return coins!==null&&cost!==null&&coins>=cost;}
   function spiritCanRest(row){return knownNumber(row?.hp)!==null&&knownNumber(row?.mp)!==null&&knownNumber(row?.stats?.maxHp)!==null&&knownNumber(row?.stats?.maxMp)!==null&&(row.hp<row.stats.maxHp||row.mp<row.stats.maxMp);}
   function spiritCanEvolve(row){const threshold=knownNumber(spiritCatalog?.rules?.evolutionLevel),level=knownNumber(row?.level);return !classic(row?.id)&&knownNumber(row?.evolution)===0&&threshold!==null&&level!==null&&level>=threshold&&spiritCanPay(spiritCatalog?.rules?.evolutionPrice);}
@@ -1380,6 +1390,11 @@
     }
     chart.append(make('strong','course-stock','指南针 × '+compass.count));
     panel.append(chart);
+    if(context.scene==='spiritRoom'&&root.BoxGame?.openActivity)
+      toolControl('去藏宝图','spire-reload course-trip',()=>{
+        if(!ready())return;
+        close();root.BoxGame.openActivity('spiritTreasure','精灵寻宝',{wetland:true});
+      },!ready()||!!active);
     const middle=make('div','spire-target'),target=gate||stages.at(-1);
     const left=limit-entries;
     if(chest){
@@ -1511,7 +1526,7 @@
     const active=spiritState?.fight?.status==='active'?spiritState.fight:null;
     const rows=ownedSpirits().filter(row=>typeof row.instanceId==='string'&&row.instanceId),pages=Math.max(1,Math.ceil(rows.length/9));trialPage=Math.max(1,Math.min(trialPage,pages));if(!rows.some(row=>row.instanceId===trialSelected))trialSelected='';const selected=rows.find(row=>row.instanceId===trialSelected),usable=()=>context===trialContext&&view===revision&&renderGuard===trialRender&&kind==='trial'&&trialHere(context)&&!busy&&!trialLoading&&trialReady;
     panel.append(make('div','storage-count','本人共有 '+rows.length+' 只精灵'));
-    if(selected){panel.append(make('div','storage-name',selected.name),bagPicture(selected,'storage-picture'),rating(selected),details(selected));const start=button('storage-cultivate','开始精灵试炼',()=>{if(usable()&&trialSelected===selected.instanceId&&ownedSpirits().some(row=>row.instanceId===selected.instanceId)&&!spiritState?.training?.some(row=>row.instanceId===selected.instanceId)&&spiritState?.fight?.status!=='active'&&knownNumber(selected.hp)>0)startBattle(selected.instanceId,'trial');});actionContents(start,'试炼','UI/bb_button/spirit.png');start.disabled=!usable()||spiritState?.training?.some(row=>row.instanceId===selected.instanceId)||spiritState?.fight?.status==='active'||!(knownNumber(selected.hp)>0);panel.append(start);}else panel.append(make('p','storage-empty-bag',active?'有未完成的战斗，请点击上方的继续按钮。':rows.length?'请选择一只本人精灵，再开始试炼。':'还没有精灵，请先在精灵小屋孵化。'));
+    if(selected){panel.append(make('div','storage-name',selected.name),bagPicture(selected,'storage-picture'),rating(selected),details(selected));const start=button('storage-cultivate','开始精灵试炼',()=>{if(usable()&&trialSelected===selected.instanceId&&ownedSpirits().some(row=>row.instanceId===selected.instanceId)&&!spiritLocked(selected)&&spiritState?.fight?.status!=='active'&&knownNumber(selected.hp)>0)startBattle(selected.instanceId,'trial');});actionContents(start,'试炼','UI/bb_button/spirit.png');start.disabled=!usable()||spiritLocked(selected)||spiritState?.fight?.status==='active'||!(knownNumber(selected.hp)>0);panel.append(start);}else panel.append(make('p','storage-empty-bag',active?'有未完成的战斗，请点击上方的继续按钮。':rows.length?'请选择一只本人精灵，再开始试炼。':'还没有精灵，请先在精灵小屋孵化。'));
     const grid=make('div','storage-grid');for(const row of rows.slice((trialPage-1)*9,trialPage*9)){const pick=button('storage-slot','选择试炼精灵 '+row.name+' LV'+levelText(row),()=>{if(usable()&&ownedSpirits().some(item=>item.instanceId===row.instanceId)){trialSelected=row.instanceId;errorText='';renderTrial();}});pick.disabled=!usable();pick.dataset.instance=row.instanceId;pick.setAttribute('aria-pressed',String(trialSelected===row.instanceId));pick.append(battlePortrait(row,'storage-slot-picture'));markPreferred(pick,row);grid.append(pick);}panel.append(grid);
     const previous=button('storage-previous','上一页试炼精灵',()=>{if(usable()){trialPage--;renderTrial();}}),next=button('storage-next','下一页试炼精灵',()=>{if(usable()){trialPage++;renderTrial();}});previous.disabled=!usable()||trialPage<=1;next.disabled=!usable()||trialPage>=pages;panel.append(previous,next,make('div','storage-page',trialPage+'/'+pages));
     const canStart=()=>usable()&&!!selected&&selected.instanceId===trialSelected&&knownNumber(selected.hp)>0&&!spiritLocked(selected)&&!active;
@@ -1578,9 +1593,9 @@
     toolControl('恢复 '+(knownNumber(rules?.restPrice)??'—')+'币','growth-rest',()=>act({action:'rest',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanRest(row)||!spiritCanPay(rules?.restPrice));
     toolControl(classic(row.id)?'无进化':row.evolution===1?'已进化':'进化 '+(knownNumber(rules?.evolutionPrice)??'—')+'币','growth-evolve',()=>confirmEvolution(row),!evolutionOffer(row));
     const fighting=spiritState?.fight?.status==='active';
-    toolControl('教学战斗','growth-tutorial',()=>startBattle(row.instanceId,'tutorial'),fighting||!row.instanceId||!rules||!!task||row.hp<1);
+    toolControl('教学战斗','growth-tutorial',()=>startBattle(row.instanceId,'tutorial'),fighting||!row.instanceId||!rules||!!task||row.location==='expedition'||row.hp<1);
     if(fighting)toolControl('继续战斗','growth-resume',()=>openBattle());
-    else toolControl('精灵试炼','growth-trial',()=>startBattle(row.instanceId,'trial'),!row.instanceId||!rules||!!task||row.hp<1);
+    else toolControl('精灵试炼','growth-trial',()=>startBattle(row.instanceId,'trial'),!row.instanceId||!rules||!!task||row.location==='expedition'||row.hp<1);
     if(row.location==='storage')toolControl('返回仓库','growth-back',()=>locateStored(row));
     else toolControl('返回背包','growth-back',()=>{spiritTab='bag';openStorage();});
     practiceControl(row,task);
@@ -2311,7 +2326,7 @@
     }
     enterNursery();return api;
   }
-  const api={init,isPersonalSpirit,isFighter,formArt,follower,openSpirits,openMedicines,openIncubator,openAlbum,openGrowth,openTrial,openCourse,openTower,openMirror,openFriendPractice,openVisits,openGuide,startTutorial,openBattle,openGarage,openCard,onProfile,sceneChanged,close,refresh:()=>kind==='card'?loadCard():reloadSpirits(),get visible(){return !!layer;},get busy(){return busy;},get mode(){return kind;},get state(){return spiritState;}};
+  const api={init,isPersonalSpirit,isFighter,formArt,follower,openSpirits,openMedicines,openIncubator,openAlbum,openGrowth,openTrial,openCourse,openTreasuryStorage,openTower,openMirror,openFriendPractice,openVisits,openGuide,startTutorial,openBattle,openGarage,openCard,onProfile,sceneChanged,close,refresh:()=>kind==='card'?loadCard():reloadSpirits(),get visible(){return !!layer;},get busy(){return busy;},get mode(){return kind;},get state(){return spiritState;}};
   root.BoxCompanions=api;
 })(window);
 

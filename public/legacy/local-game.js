@@ -1425,9 +1425,12 @@
     }
     if(e.data?.type==='box-world:treasure-exit'){
       const p=window.BoxAPI.getProfile();
-      if(scene!=='spiritRoom'||sender.getAttribute('src')!==treasureUrl||p.account!==e.data.account||p.server!==e.data.server||String(p.visitOwner||p.account)!==p.account)return;
+      if(scene!=='spiritRoom'||![treasureUrl,treasureUrl+'#wetland'].includes(sender.getAttribute('src'))||p.account!==e.data.account||p.server!==e.data.server||String(p.visitOwner||p.account)!==p.account)return;
       closeFrame();
-      if(e.data.next==='sports')openSports(true);
+      if(e.data.next==='course')window.BoxCompanions?.openCourse?.();
+      else if(e.data.next==='warehouse')window.BoxCompanions?.openTreasuryStorage?.(e.data.focus);
+      else if(e.data.next==='incubator')window.BoxCompanions?.openIncubator(true,'seedBaby');
+      else if(e.data.next==='sports')openSports(true);
       else if(e.data.next==='task')window.BoxMissions?.open('1014');
       else if(e.data.next==='bag')window.BoxCompanions?.openSpirits();
       return;
@@ -2332,8 +2335,8 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
-  const treasureUrl='canvas/treasure/index.html?v=video-321';
-  const sportsUrl='canvas/sports/index.html?v=video-321';
+  const treasureUrl='canvas/treasure/index.html?v=video-323';
+  const sportsUrl='canvas/sports/index.html?v=video-323';
   function openSports(board=false){
     const unity=scene==='towerHall'||/^tower[1-9]F$/.test(scene);
     const page=board==='wheel'||board==='wheel-last'?board:!board?'':unity?'unity':
@@ -2495,7 +2498,7 @@
     if(id==='spiritTreasure'&&scene==='spiritRoom'){
       stop();const owner=window.BoxSocial?.ownerForScene?.(scene);
       if(owner&&owner!==profile.account)return modal('精灵寻宝','请先回到自己的精灵小屋再寻宝。');
-      return openYinweiFrame(treasureUrl,'精灵寻宝',scene);
+      return openYinweiFrame(treasureUrl+(details?.wetland?'#wetland':''),'精灵寻宝',scene);
     }
     if(scene==='coffee2'&&id==='drawAndGuess'){
       stop();return openYinweiFrame('canvas/drawAndGuess/index.html?v=video-150','一人画大家猜',scene);

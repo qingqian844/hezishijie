@@ -217,7 +217,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     return mutate(account,p=>{
       if('name' in patch)p.name=requireName(patch.name);
       if('sound' in patch){if(typeof patch.sound!=='boolean')throw new ApiError(400,'INVALID_SOUND','声音设置必须是布尔值');p.sound=patch.sound;}
-      if('spirit' in patch){if(patch.spirit!==null&&(typeof patch.spirit!=='string'||!SPIRIT_BY_ID.has(patch.spirit)))throw new ApiError(400,'INVALID_SPIRIT','请选择支持的精灵');const owned=patch.spirit===null?null:p.inventory.spirits.find(item=>item.id===patch.spirit&&item.instanceId===p.spiritInstance&&item.location!=='storage')||p.inventory.spirits.find(item=>item.id===patch.spirit&&item.location!=='storage');if(patch.spirit!==null&&!owned)throw new ApiError(403,'SPIRIT_NOT_OWNED','请先将这只精灵放入随身背包');p.spirit=patch.spirit;p.spiritInstance=owned?.instanceId||null;}
+      if('spirit' in patch){if(patch.spirit!==null&&(typeof patch.spirit!=='string'||!SPIRIT_BY_ID.has(patch.spirit)))throw new ApiError(400,'INVALID_SPIRIT','请选择支持的精灵');const owned=patch.spirit===null?null:p.inventory.spirits.find(item=>item.id===patch.spirit&&item.instanceId===p.spiritInstance&&item.location!=='storage'&&item.location!=='expedition')||p.inventory.spirits.find(item=>item.id===patch.spirit&&item.location!=='storage'&&item.location!=='expedition');if(patch.spirit!==null&&!owned)throw new ApiError(403,'SPIRIT_NOT_OWNED','请先将这只精灵放入随身背包');p.spirit=patch.spirit;p.spiritInstance=owned?.instanceId||null;}
       if('outfit' in patch){const outfit=patch.outfit;if(!outfit||typeof outfit!=='object'||Array.isArray(outfit)||Object.keys(outfit).some(k=>k!=='hat')||typeof outfit.hat!=='string')throw new ApiError(400,'INVALID_OUTFIT','装扮格式无效');
         if(outfit.hat!=='default' && ![...p.inventory.caps,...p.inventory.transports].some(row=>row[0]===outfit.hat))throw new ApiError(403,'ITEM_NOT_OWNED','你还没有获得这件装扮');
         if(transportRule(outfit.hat,p)&&!hasDrivingLicense(p))throw new ApiError(403,'DRIVING_LICENSE_REQUIRED','你还没有驾照，不能驾驶交通工具。请先到赛车场参加驾照考试。');
@@ -432,7 +432,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const privateChats=createPrivateChatStore({db,one,run,transaction,now,requireProfile});
   const {deliverRallyLetter,deliverRingLetter,...postal}=createPostalStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist});
-  const {grantDreamEgg,grantSportsEgg,needsStarter,...spirits}=createSpiritStore({season,visits:social,db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
+  const {wetlandTools,grantDreamEgg,grantSportsEgg,needsStarter,...spirits}=createSpiritStore({season,visits:social,db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
   const {cancelPoint24,...point24}=createPoint24Store({db,one,run,transaction,now,requireProfile,getLiveActor,persist,
     markMissionGame,settleReward,cleanup});
   const redRun=createRedRunStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});
@@ -591,7 +591,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     });
   }
   const topic=createTopicStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep});
-  const treasure=createSpiritTreasureStore({diamonds:season.diamonds,db,one,run,transaction,now,getLiveActor,requireProfile,persist,spirits,sceneStepKey,recordSceneStep});
+  const treasure=createSpiritTreasureStore({wetlandTools,diamonds:season.diamonds,db,one,run,transaction,now,getLiveActor,requireProfile,persist,spirits,sceneStepKey,recordSceneStep});
   const readers=createReaderStore({markRulesRead,requireProfile,persist,getLiveActor,recordSceneStep,transaction});
   // Import the preserved legacy saves only after their durable moderation
   // outbox exists, synchronously before the store can reach a worker/server.

@@ -6,6 +6,7 @@ import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,
 import {mirrorRibbons} from './sports-season.mjs';
 import {mirrorIntel,mirrorView,requireMirror,openMirror,winMirror} from './spirit-mirror.mjs';
 import {bossView,openBoss,winBoss,towerView,openTower,winTower,requireNursery} from './spirit-challenge.mjs';
+import {holdsEgg,isAway} from './spirit-wetland.mjs';
 import {courseView,requireCourse,openCourse,winCourse,openCourseChest} from './spirit-course.mjs';
 import {createFriendPractice} from './spirit-practice.mjs';
 import {createSpiritState} from './spirit-state.mjs';
@@ -39,7 +40,7 @@ export function createSpiritStore({season,visits,db,one,run,transaction,now=Date
     const level=spiritLevel(row.xp,cap),stats=spiritStats(row.id,level,row.evolution,row.trait);set('level',level);set('stats',stats);
     if(!safeInt(row.hp))set('hp',stats.maxHp);else if(row.hp>stats.maxHp)set('hp',stats.maxHp);
     if(!safeInt(row.mp))set('mp',stats.maxMp);else if(row.mp>stats.maxMp)set('mp',stats.maxMp);
-    if(!['bag','storage'].includes(row.location))set('location','storage');
+    if(!['bag','storage','expedition'].includes(row.location))set('location','storage');
     const form=spiritForm(row.id,row.evolution);
     if(source.classic||form!==source||(row.id==='dropBaby'&&row.trait===WATER_STARTER)){
       for(const key of ['height','weight','hobby','description']){
@@ -55,6 +56,7 @@ export function createSpiritStore({season,visits,db,one,run,transaction,now=Date
       // Keep the start record valid while an old trial is in progress.
       const cap=f?.status==='active'&&f.trialOrigin&&f.instanceId===row.instanceId?trialLevelCap(f.trialOrigin):R.maxLevel;
       changed=enrich(row,cap||R.maxLevel)||changed;
+      if(row.location==='expedition'&&!isAway(data,row.instanceId)){row.location='storage';changed=true;}
     }
     let slots=0;for(const row of profile.inventory.spirits){if(row.location==='bag'&&++slots>R.bagSlots){row.location='storage';changed=true;}}
     // A crystal-ball follower is not a fighting instance. Opening the
@@ -63,13 +65,14 @@ export function createSpiritStore({season,visits,db,one,run,transaction,now=Date
       if(profile.spiritInstance){profile.spiritInstance=null;changed=true;}
       return changed;
     }
-    const current=profile.inventory.spirits.find(row=>row.instanceId===profile.spiritInstance&&row.id===profile.spirit)||profile.inventory.spirits.find(row=>row.id===profile.spirit);
+    const here=profile.inventory.spirits.filter(row=>row.location!=='expedition');
+    const current=here.find(row=>row.instanceId===profile.spiritInstance&&row.id===profile.spirit)||here.find(row=>row.id===profile.spirit);
     if(current){if(current.location!=='bag'&&profile.inventory.spirits.filter(row=>row.location==='bag').length<R.bagSlots){current.location='bag';changed=true;}if(current.location==='bag'){if(profile.spiritInstance!==current.instanceId){profile.spiritInstance=current.instanceId;changed=true;}}else{profile.spirit=null;profile.spiritInstance=null;changed=true;}}
     else if(profile.spiritInstance||profile.spirit){profile.spirit=null;profile.spiritInstance=null;changed=true;}
     return changed;
   }
   function owned(profile,id){if(typeof id!=='string')fail(400,'INVALID_SPIRIT_INSTANCE','请选择自己拥有的一只精灵');const row=profile.inventory.spirits.find(row=>row.instanceId===id&&SPIRIT_BY_ID.has(row.id));if(!row)fail(404,'SPIRIT_NOT_OWNED','你没有这只精灵');return row;}
-  function locked(data,id){return data.training.some(row=>row.instanceId===id)||(data.fight?.status==='active'&&data.fight.instanceId===id);}
+  function locked(data,id){return isAway(data,id)||data.training.some(row=>row.instanceId===id)||(data.fight?.status==='active'&&data.fight.instanceId===id);}
   function charge(profile,amount){if(profile.coins<amount)fail(409,'INSUFFICIENT_FUNDS','盒币不足');profile.coins-=amount;}
   function addXp(row,amount,cap=R.maxLevel){const before=row.level;row.xp+=amount;enrich(row,cap);if(row.level>before){row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;}return row.level-before;}
   function expired(data){if(data.fight?.status==='active'&&now()>=data.fight.expiresAt){data.fight.status='abandoned';data.fight.endedAt=now();return true;}return false;}
@@ -141,7 +144,7 @@ export function createSpiritStore({season,visits,db,one,run,transaction,now=Date
     if(data.eggs.filter(row=>!row.manual||row.startedAt!==null).length>=R.incubatorSlots)fail(409,'INCUBATOR_FULL','九个孵化槽已经满了，请先取回已孵化的精灵');
   }
   function reserveSpace(profile,data){
-    if(profile.inventory.spirits.length+data.eggs.length+
+    if(profile.inventory.spirits.length+data.eggs.length+Number(holdsEgg(data))+
       Number(data.fight?.status==='active'&&data.fight.mode==='boss')>=R.maxOwned)fail(409,'SPIRIT_CAPACITY','精灵仓库已满（含孵化箱预留位置）');
   }
   function egg(profile,data,id,starter,incubation){
@@ -367,7 +370,9 @@ export function createSpiritStore({season,visits,db,one,run,transaction,now=Date
       else if(body.action==='abandonFight'){if(data.fight?.fightId!==body.fightId)fail(404,'FIGHT_NOT_FOUND','战斗不存在');if(data.fight.status!=='active')fail(409,'FIGHT_FINISHED','战斗已经结束');data.fight.status='abandoned';data.fight.endedAt=now();message='已离开战斗';}
       else if(body.action==='restore'){const index=data.released.findIndex(row=>row.instanceId===body.instanceId);if(index<0)fail(404,'SPIRIT_NOT_RELEASED','放生箱里没有这只精灵');reserveSpace(profile,data);const row=data.released.splice(index,1)[0];row.location='storage';delete row.releasedAt;enrich(row);profile.inventory.spirits.push(row);message='精灵已返回仓库';}
       else {
-        const row=owned(profile,body.instanceId);if(body.action!=='finishTraining'&&locked(data,row.instanceId))fail(409,'SPIRIT_BUSY','这只精灵正在培养或战斗');
+        const row=owned(profile,body.instanceId);
+        if(isAway(data,row.instanceId))fail(409,'SPIRIT_AWAY','这只精灵正在湿地寻宝，请先回藏宝图领取宝藏。');
+        if(body.action!=='finishTraining'&&locked(data,row.instanceId))fail(409,'SPIRIT_BUSY','这只精灵正在培养或战斗');
         if(['useMedicine','prefer','changeSkill'].includes(body.action)){
           if(row.location!=='bag')fail(409,'SPIRIT_NOT_IN_BAG','请先把精灵放入随身背包');
           if(!safeInt(body.expectedRevision)||body.expectedRevision!==profile.revision)
@@ -436,5 +441,5 @@ export function createSpiritStore({season,visits,db,one,run,transaction,now=Date
     expired(data);
     return {account,...mirrorIntel(data)};
   }
-  return {grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
+  return {wetlandTools:{egg,addXp,reserveSpace,uuid},grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
 }
