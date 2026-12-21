@@ -223,7 +223,7 @@
     }
   }
   const act=body=>mutate('/api/spirits/action',body);
-  function updateCountdowns(){if(!layer)return;const egg=kind==='incubator'?(spiritState?.eggs||[]).find(row=>row.eggId===selectedEgg):null;if(kind==='incubator'&&panel.dataset.readyKey!==(egg?egg.eggId+'/'+String(readyEgg(egg)):'')){renderIncubator();return;}for(const el of panel.querySelectorAll('[data-ready-at]')){const seconds=Math.max(0,Math.ceil((Number(el.dataset.readyAt)-Date.now()-clockOffset)/1000));el.textContent=seconds?seconds+'秒':'已完成';}for(const el of panel.querySelectorAll('[data-unlock-at]'))el.disabled=busy||Date.now()+clockOffset<Number(el.dataset.unlockAt);}
+  function updateCountdowns(){if(!layer)return;const egg=kind==='incubator'?(spiritState?.eggs||[]).find(row=>row.eggId===selectedEgg):null;if(kind==='incubator'&&panel.dataset.readyKey!==(egg?egg.eggId+'/'+String(readyEgg(egg)):'')){renderIncubator();return;}for(const el of panel.querySelectorAll('[data-ready-at]')){const seconds=Math.max(0,Math.ceil((Number(el.dataset.readyAt)-Date.now()-clockOffset)/1000));el.textContent=seconds?seconds+'秒':'已完成';}for(const el of panel.querySelectorAll('[data-unlock-at]'))el.disabled=busy||!!decision||Date.now()+clockOffset<Number(el.dataset.unlockAt);}
   function countdown(){clearInterval(countdownTimer);countdownTimer=setInterval(updateCountdowns,250);updateCountdowns();}
   function closeControl(className='companion-close'){const control=button(className,'关闭',()=>close());panel.append(control);return control;}
   // E1 06:56. Only the owner sees the welcome lesson. Merely walking into
@@ -711,6 +711,11 @@
       bagTool('寄养','bag-store','store',()=>act({action:'store',instanceId:row.instanceId}),!ready||locked,'免费存入精灵仓库，同时解除这只精灵的跟随和首选');
       bagTool(following?'收回跟随':'跟随','bag-follow',following?'recall':'follow',()=>act({action:'follow',instanceId:row.instanceId}),!ready||locked,'免费'+(following?'收回跟随':'跟随'));
       preferTool(row,!ready||locked);
+      const training=spiritState?.training?.find(task=>task.instanceId===row.instanceId);
+      const label=training?'查看培养':'培养精灵';
+      const growth=button('bag-growth',label,()=>openGrowth(row.instanceId));
+      growth.textContent=training?'培养中':'培养';growth.disabled=busy||!ready;growth.title=label;
+      if(training)growth.dataset.task='true';panel.append(growth);
       bagTabs(false);
       const aptitude=toolControl('资质资料','bag-aptitude-link',()=>{detailTab='aptitude';renderStorage();});aptitude.setAttribute('aria-description','查看当前可用的资质资料');
       const info=make('div','bag-details');const type=formRow(row);
@@ -902,20 +907,40 @@
     else toolControl('精灵背包','spirit-fight-link',()=>{if(usable()){spiritTab='bag';openStorage();}},!trialReady||trialLoading);
     panel.append(statusText());
   }
+  function renderLevelProgress(row){
+    const level=knownNumber(row.level),xp=knownNumber(row.xp),levels=spiritCatalog?.levelThresholds;
+    if(!level||xp===null||!Array.isArray(levels)||levels.length!==spiritCatalog.rules?.maxLevel)return;
+    const base=knownNumber(levels[level-1]),next=knownNumber(levels[level]);
+    if(base===null||xp<base||next!==null&&next<=base)return;
+    const bar=make('div','growth-level-meter'),fill=make('span','');
+    const done=next===null,value=done?1:Math.min(1,(xp-base)/(next-base));
+    const caption=done?'LV'+level+' · 已满级':'LV'+level+'   '+(xp-base)+' / '+(next-base)+'   →   LV'+(level+1);
+    fill.style.width=(100*value)+'%';
+    bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','本级经验');
+    bar.setAttribute('aria-valuenow',String(Math.floor(value*100)));bar.setAttribute('aria-valuetext',caption);
+    bar.append(fill,make('strong','',caption));panel.append(bar);
+  }
   function renderGrowth(){
     if(kind!=='growth')return;panel.replaceChildren();closeControl();panel.append(make('h2','growth-title','精灵培养'));const row=chosen();if(!row){panel.append(make('div','bag-empty','请先孵化一只精灵'),statusText());return;}
     selectedSpirit=instance(row);
     panel.append(battlePortrait(row,'growth-picture'),make('div','growth-name',row.name+' LV'+levelText(row)));const rules=spiritCatalog?.rules,task=spiritState?.training?.find(item=>item.instanceId===row.instanceId),body=make('div','growth-details');
     [['经验',knownNumber(row.xp)],['升级还需',knownNumber(row.experienceToNextLevel)],['成长阶段',knownNumber(row.evolution)],['HP',knownNumber(row.hp)],['MP',knownNumber(row.mp)]].forEach(([label,value])=>body.append(stat(label,value,'growth-value')));panel.append(body);
+    renderLevelProgress(row);
     if(task){const remaining=make('p','growth-countdown');remaining.dataset.readyAt=String(task.readyAt);panel.append(remaining);const complete=toolControl('领取培养经验','growth-train',()=>act({action:'finishTraining',instanceId:row.instanceId}));complete.dataset.unlockAt=String(task.readyAt);}
     else if(rules?.maxLevel&&row.level>=rules.maxLevel)toolControl('已满级','growth-train',()=>{},true);
     else toolControl('培养 '+(knownNumber(rules?.trainPrice)??'—')+'币','growth-train',()=>act({action:'train',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanPay(rules?.trainPrice));
     toolControl('恢复 '+(knownNumber(rules?.restPrice)??'—')+'币','growth-rest',()=>act({action:'rest',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanRest(row)||!spiritCanPay(rules?.restPrice));
     toolControl(row.evolution===1?'已进化':'进化 '+(knownNumber(rules?.evolutionPrice)??'—')+'币','growth-evolve',()=>confirmEvolution(row),!evolutionOffer(row));
-    toolControl('教学战斗','growth-tutorial',()=>startBattle(row.instanceId,'tutorial'),!row.instanceId||!rules||!!task);
-    toolControl('精灵试炼','growth-trial',()=>startBattle(row.instanceId,'trial'),!row.instanceId||!rules||!!task);
-    if(spiritState?.fight?.status==='active')toolControl('继续战斗','growth-resume',()=>openBattle());
-    toolControl('返回背包','growth-back',()=>{spiritTab='bag';openStorage();});panel.append(make('p','growth-rule-notice',rules?'培养获得 '+rules.trainXp+' 经验，需 '+Math.ceil(rules.trainMs/1000)+' 秒；成长进化需要 LV'+rules.evolutionLevel+'。':'请稍候，正在读取培养条件。'),statusText());countdown();renderDecision();
+    const fighting=spiritState?.fight?.status==='active';
+    toolControl('教学战斗','growth-tutorial',()=>startBattle(row.instanceId,'tutorial'),fighting||!row.instanceId||!rules||!!task||row.hp<1);
+    if(fighting)toolControl('继续战斗','growth-resume',()=>openBattle());
+    else toolControl('精灵试炼','growth-trial',()=>startBattle(row.instanceId,'trial'),!row.instanceId||!rules||!!task||row.hp<1);
+    if(row.location==='storage')toolControl('返回仓库','growth-back',()=>locateStored(row));
+    else toolControl('返回背包','growth-back',()=>{spiritTab='bag';openStorage();});
+    const trainingInfo=task?'本次培养可领取 '+task.xp+' 经验。':row.level===rules?.maxLevel?'当前已满级，不再收取培养费。':rules?'培养获得 '+rules.trainXp+' 经验，需 '+Math.ceil(rules.trainMs/1000)+' 秒。':'正在读取培养条件。';
+    panel.append(make('p','growth-rule-notice',trainingInfo+(rules&&!row.evolution?' 进化需要 LV'+rules.evolutionLevel+'。':'')),statusText());
+    if(task)countdown();else{clearInterval(countdownTimer);countdownTimer=null;}
+    renderDecision();
   }
   async function startBattle(id,mode){
     const token=revision,result=await act({action:'startFight',instanceId:id,mode});

@@ -557,3 +557,20 @@ test('培养页和背包共用进化预览；按个体显示四种外观，旧�
     e.db.close();
   }
 });
+
+test('在自己的小屋从背包进入培养，同一只领取后跨到 34 级并返回原槽',async()=>{
+  const pets=[{id:'dropBaby',instanceId:'a',xp:0,location:'bag'},{id:'dropBaby',instanceId:'b',xp:22420,location:'bag'}];
+  const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:pets,transports:[]}});
+  nursery(e);await settle();e.api.openSpirits('b');await settle();
+  e.label('培养精灵').click();await settle();
+  assert.equal(e.get('.growth-level-meter').getAttribute('aria-valuenow'),'98');
+  assert.match(e.get('.growth-level-meter').textContent,/LV33.*1300 \/ 1320.*LV34/);
+  e.label('培养 10币').click();await settle();e.label('返回背包').click();await settle();
+  assert.equal(e.label('查看培养').textContent,'培养中');
+  e.advance(10000);e.label('查看培养').click();await settle();e.label('领取培养经验').click();await settle();
+  assert.equal(e.get('.growth-level-meter').textContent,'LV34 · 已满级');
+  assert.equal(e.label('已满级').disabled,true);assert.equal(e.state.coins,2990);
+  assert.equal(e.state.inventory.spirits[0].xp,0);assert.equal(e.state.inventory.spirits[1].xp,22440);
+  e.label('返回背包').click();await settle();
+  assert.equal(e.label('水滴宝宝 LV34').getAttribute('aria-pressed'),'true');e.db.close();
+});

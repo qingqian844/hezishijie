@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join,dirname,resolve} from 'node:path';
 import {createStore} from '../server/store.mjs';
 import {MISSIONS,CITIZEN_LEVEL_XP,citizenState} from '../server/mission-catalog.mjs';
-import {SPIRIT_RULES as R} from '../server/spirit-catalog.mjs';
+import {SPIRIT_RULES as R,xpForLevel} from '../server/spirit-catalog.mjs';
 
 const reject=(fn,code)=>assert.throws(fn,error=>error.code===code);
 function fixture(t){
@@ -160,4 +160,31 @@ test('营救米诺：四印记跨重启保留，领奖和印记写入同一事�
   const saved=x.snapshot();assert.equal(save().medicinesGranted,undefined);assert.equal(x.snapshot(),saved);
   x.reopen();assert.equal(x.store.getSpirits(a).spirits.medicines.find(row=>row.id==='vitality').count,1);
   assert.equal(x.store.getSpirits(b).spirits.rescue.saved,false);
+});
+
+test('1014 新开试炼跨到 34 级，旧 21 级封顶战斗保持开场数值并可正常核验回执',async t=>{
+  for(const legacy of [false,true])await t.test(legacy?'旧上限':'新上限',sub=>{
+    const x=fixture(sub),a=x.user();x.prepare(a);x.ready(a);const row=x.hatch(a),p=x.profile(a);
+    p.inventory.spirits[0].xp=legacy?xpForLevel(21):xpForLevel(34)-15;
+    x.run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),a);
+    x.action(a,{action:'evolve',instanceId:row.instanceId});
+    const first=x.start(a,row.instanceId);
+    if(legacy){
+      const q=x.profile(a),state=JSON.parse(x.sql('SELECT data FROM spirit_state WHERE account=?',a).data);
+      const source=JSON.parse(x.sql('SELECT detail FROM spirit_trial_starts WHERE fight_id=?',first.fightId).detail);
+      q.inventory.spirits[0].xp=xpForLevel(23);q.inventory.spirits[0].experienceToNextLevel=0;
+      for(const origin of [state.fight.trialOrigin,source.origin,source.fight.trialOrigin])delete origin.levelCap;
+      x.run('UPDATE spirit_trial_starts SET detail=? WHERE fight_id=?',JSON.stringify(source),first.fightId);
+      x.run('UPDATE spirit_state SET data=? WHERE account=?',JSON.stringify(state),a);
+      x.run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(q),a);
+      x.reopen();assert.equal(x.store.getSpirits(a).profile.inventory.spirits[0].level,21);
+    }
+    const result=x.finish(a,first),f=result.spirits.fight;
+    assert.equal(f.status,'won');assert.equal(f.reward.levels,legacy?0:1);assert.equal(x.active(a).step,3);
+    assert.equal(x.count('mission_receipts'),1);
+    assert.equal(x.store.getSpirits(a).profile.inventory.spirits[0].level,legacy?23:34);
+    const after=x.snapshot();
+    assert.equal(x.store.recordTrustedAction(a,'spiritTrial',x.proof(f)).changed,false);
+    assert.equal(x.snapshot(),after);
+  });
 });

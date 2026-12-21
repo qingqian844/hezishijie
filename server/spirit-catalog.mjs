@@ -4,7 +4,7 @@
  * never statistics copied from the tutorial's sample seedBaby. */
 // The 2015 release box shows twelve occupants across two 3x3 pages.
 // Two full pages, without discarding older pets, is our local capacity.
-export const SPIRIT_RULES=Object.freeze({version:1,provenance:'local-rebuilt-v1',hatchMs:5000,incubatorSlots:9,bagSlots:5,maxOwned:45,maxReleased:18,eggPrice:150,instantHatchPrice:10,trainMs:10000,trainPrice:10,changeSkillPrice:500,trainXp:20,restPrice:5,evolutionLevel:5,evolutionPrice:100,maxLevel:21,maxDailyTrialRewards:20,fightExpiryMs:900000});
+export const SPIRIT_RULES=Object.freeze({version:1,provenance:'local-rebuilt-v1',hatchMs:5000,incubatorSlots:9,bagSlots:5,maxOwned:45,maxReleased:18,eggPrice:150,instantHatchPrice:10,trainMs:10000,trainPrice:10,changeSkillPrice:500,trainXp:20,restPrice:5,evolutionLevel:5,evolutionPrice:100,maxLevel:34,maxDailyTrialRewards:20,fightExpiryMs:900000});
 const rows=[
   ['seedBaby','种子娃娃','wood','木',110,70,16,13,12,'叶片飞舞','喜欢阳光'],
   ['numbMonkey','火精灵','fire','火',100,80,19,10,14,'火焰冲击',null],
@@ -49,7 +49,14 @@ export function spiritForm(id,evolution){
   return (evolution===1&&base?.evolutionForms?.[0])||base;
 }
 export const xpForLevel=level=>20*(level-1)*level;
-export function spiritLevel(xp){let level=1;while(level<SPIRIT_RULES.maxLevel&&xp>=xpForLevel(level+1))level++;return level;}
+// The 2015-02-07 five-slot bag has levels 30 and 34. Extend the local
+// curve only; a single screenshot cannot establish the official curve.
+const levelThresholds=Object.freeze(Array.from({length:SPIRIT_RULES.maxLevel},(_,i)=>xpForLevel(i+1)));
+export function trialLevelCap(origin){
+  // Receipts written by the level-21 release lack the cap field.
+  return origin?.levelCap===undefined?21:origin.levelCap===SPIRIT_RULES.maxLevel?SPIRIT_RULES.maxLevel:null;
+}
+export function spiritLevel(xp,cap=SPIRIT_RULES.maxLevel){let level=1;while(level<cap&&xp>=xpForLevel(level+1))level++;return level;}
 // E1 09:47, E2 00:56. This is the observed starter's disposition,
 // not a blanket change to all water species or to pre-existing saves.
 export const WATER_STARTER='water-starter-e1';
@@ -59,4 +66,4 @@ export function spiritStats(species,level,evolution=0,trait=null){const base=SPI
   }
   return stats;
 }
-export function spiritCatalog(){return {version:1,species:SPIRIT_SPECIES,soloBooks,rules:SPIRIT_RULES,ruleNotice:'成长、培养费用和战斗数值使用本地重建规则；原版完整公式尚未恢复。'};}
+export function spiritCatalog(){return {version:1,species:SPIRIT_SPECIES,soloBooks,levelThresholds,rules:SPIRIT_RULES,ruleNotice:'成长、培养费用和战斗数值使用本地重建规则；原版完整公式尚未恢复。'};}

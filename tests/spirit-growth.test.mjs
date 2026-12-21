@@ -150,7 +150,7 @@ test('trial expiry is anchored to the same instant as the persisted trial start'
   assert.equal(fight.expiresAt-record.started_at,R.fightExpiryMs);
 });
 
-test('the filmed level 21 can be earned; paid training stops without a debit at the new cap',t=>{
+test('第一集二十一级仍可达到，并能继续培养至背包截图中的三十四级',t=>{
   const e=setup();t.after(()=>e.db.close());
   const {instanceId}=e.hatch('numbMonkey').hatched;
   const profile=e.profile;
@@ -162,10 +162,25 @@ test('the filmed level 21 can be earned; paid training stops without a debit at 
   e.advance(R.trainMs);
   e.action({action:'finishTraining',instanceId});
   const result=e.profile,pet=result.inventory.spirits[0];
-  assert.equal(pet.level,21);assert.equal(pet.experienceToNextLevel,0);
+  assert.equal(pet.level,21);assert.equal(pet.experienceToNextLevel,840);
   assert.equal(pet.name,'酷酷猴');assert.equal(pet.id,'numbMonkey');
+  assert.equal(e.state.catalog.levelThresholds.length,34);
+  assert.equal(e.state.catalog.levelThresholds[20],8400);
+  for(const level of [22,30,34]){
+    const saved=e.profile,coins=saved.coins;
+    saved.inventory.spirits[0].xp=xpForLevel(level)-R.trainXp;
+    e.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(saved),e.account);
+    e.action({action:'train',instanceId});e.advance(R.trainMs);
+    const win=e.action({action:'finishTraining',instanceId});
+    assert.deepEqual(win.training,{xp:20,levels:1});assert.equal(win.profile.coins,coins-R.trainPrice);
+    const next=win.profile.inventory.spirits[0];
+    assert.equal(next.level,level);assert.equal(next.name,'酷酷猴');
+    assert.equal(next.hp,next.stats.maxHp);assert.equal(next.mp,next.stats.maxMp);
+    assert.equal(next.experienceToNextLevel,level===34?0:level*40);
+  }
+  const full=e.profile;
   rejected(()=>e.action({action:'train',instanceId}),'SPIRIT_MAX_LEVEL');
-  assert.deepEqual(e.profile,result);
+  assert.deepEqual(e.profile,full);
 });
 
 test('E1 medicines stay in private stock, reject waste and replays, and spend one combat turn',t=>{
@@ -337,4 +352,18 @@ test('进化预测含初始水系性格，确认后属性与预览完全相同�
   const actual=ack.profile.inventory.spirits[0];
   assert.deepEqual(actual.stats,preview[0].stats);assert.equal(actual.hp,201);assert.equal(actual.mp,124);
   e.db.close();
+});
+
+test('旧等级上限后积累的经验不截断，接回和重新读取不重置进度',()=>{
+  const row={id:'dropBaby',instanceId:'old',xp:xpForLevel(30)+165,hp:52,mp:40,location:'bag',level:21};
+  const e=setup({inventory:{spirits:[row]}});
+  const next=e.state.profile.inventory.spirits[0];
+  assert.deepEqual([next.level,next.xp,next.experienceToNextLevel,next.hp,next.mp],[30,17565,1035,52,40]);
+  const revision=e.profile.revision;e.state;assert.equal(e.profile.revision,revision);
+  e.action({action:'release',instanceId:'old'});
+  const saved=JSON.parse(e.db.prepare('SELECT data FROM spirit_state').get().data);
+  Object.assign(saved.released[0],{level:21,experienceToNextLevel:0});
+  e.db.prepare('UPDATE spirit_state SET data=?').run(JSON.stringify(saved));
+  const restored=e.action({action:'restore',instanceId:'old'}).profile.inventory.spirits[0];
+  assert.deepEqual(restored,{...next,location:'storage'});e.db.close();
 });
