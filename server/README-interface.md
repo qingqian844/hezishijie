@@ -943,3 +943,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 车站、城东体验领取成功时，沿用 `receipt.changed` 通知外观变化。开重温窗口和重放不广播。既有领取凭据照常使用，重连按服务器实际体验时段核定。
 - 同房间 `presence.self`、`presence.players`、`joined.player` 和 `profile.player` 在有效时仅添加 `redName:true`，完整外观中省略时清掉旧颜色。走动包不改状态。连线内部保留到期时间，已有会话检查会核对续领或到期，重进重新计算。没有向他人公开到期时间、领奖凭据或积分。
+
+### 商城密使专属盒帽（第 448 批）
+
+- 登录后读 `GET /api/envoy` 的 `envoy.shop`。公开商品表仍供预览。购买走 `POST /api/envoy/action`，提交 `action: "buyHat"` 及 itemId、price、ticket、week、confirmed、requestId，保留当前会话和站台校验。
+- 有效体验、当前周和领取凭据、六款标价、余额、背包容量、旧编号及托管状态由服务端检查。泡泡豚用目录编号 paopaotun，与 10197 视为同一顶。扣盒币、加永久帽、商城任务和 envoy_hat_sales 凭据一起落库。同一账号的同单可在过期后查回，换凭据或改商品不复用。客户端核对原单、金额和背包后才显示完成。

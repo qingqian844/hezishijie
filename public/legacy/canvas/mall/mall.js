@@ -295,7 +295,8 @@ function mallRowsForPage(rows,page){
     }
     return rows.slice((page-1)*9,page*9);
 }
-function mallCanPurchase(row){return !!row&&row.purchasable!==false&&(!row.currency||row.currency==='coins'||row.currency==='crystals')&&Number.isSafeInteger(row.price)&&row.price>=0;}
+function mallCanPurchase(row){return !!row&&(row.previewReason==='membership-unavailable'?
+    !!window.BoxMallStore?.eligible?.(row):row.purchasable!==false)&&(!row.currency||row.currency==='coins'||row.currency==='crystals')&&Number.isSafeInteger(row.price)&&row.price>=0;}
 function mallPreviewLabel(row){return row.previewReason==='sold-out'?'已售完':row.previewReason==='membership-unavailable'?'密使专属':'仅预览';}
 function mallCropElement(row,maxWidth,maxHeight,view){
     var video=view||window.BoxVideoWear?.icon(row.id),f=video?.frame;
@@ -346,11 +347,11 @@ function pvShow(row){
     var wall=document.querySelector('#pvWall');
     if(wall)wall.setAttribute('d','');
     $('#pvWear').css('z-index','4');
-    if(iconOnly&&!iconOnly.frame){
+    if(iconOnly&&!iconOnly.frame&&!(fitted&&row.previewReason==='membership-unavailable')){
         var icon=document.createElement('img');icon.src='/legacy/'+iconOnly.src;icon.alt=row.name;icon.className='mall-flat-preview';
         $('#pvAvatar').hide();$('#pvItem').empty().append(icon).show();return;
     }
-    if(!fitted&&Object.hasOwn(EPISODE2_PREVIEWS,row.id)){
+    if((!fitted||row.previewReason==='sold-out')&&Object.hasOwn(EPISODE2_PREVIEWS,row.id)){
         $('#pvAvatar').hide();$('#pvItem').empty().append(mallCropElement(row,140,120)).show();return;
     }
     if(row.type===3){
@@ -463,7 +464,8 @@ function mallPurchaseConfirmation(row){
         larger.addEventListener('click',function(){setQuantity(quantity+1);});
         stepper.append(smaller,amount,larger);product.append(stepper);setQuantity(1);
     }
-    var question=document.createElement('p');question.textContent='确定要购买该物品吗？';
+    var question=document.createElement('p');question.textContent=row.previewReason==='membership-unavailable'?
+      '体验期间可购买，期满保留。确定购买吗？':'确定要购买该物品吗？';
     content.append(product,question);
     return swal({className:'mall-purchase-confirm',title:'购买',content:content,buttons:['取消','购买']})
       .then(function(yes){return yes?quantity:0;});

@@ -30,7 +30,40 @@
   function usableWallet(){const w=wallet()?.snapshot;return typeof wallet()?.setOperationPending==='function'&&wallet()?.state?.canTrade===true&&wallet()?.status==='ready'&&w&&safe(w.balance)&&w.balance<=1e9&&safe(w.revision)&&validRules(w.rules)?w:null;}
   function pending(){const p=work();return p?{itemId:p.body.itemId,name:p.name,inflight:p.inflight}:null;}
   function state(){return {ready:!closed&&!!catalog&&loadedContext===context(profile()),pending:pending(),notice:wallet()?.state?.requiresReload?'主游戏已更新，请刷新游戏后打开商城。':notice,scope:capture(),wallet:wallet()?.state||{status:'unavailable',boxCrystals:null}};}
-  function canBuy(row){return !!row&&state().ready&&!wallet()?.state?.requiresReload&&!coinFlight&&!work()&&!owns(row)&&row.purchasable!==false&&safe(row.price)&&row.price<=1e9&&(!row.currency||row.currency==='coins'||row.currency==='crystals'&&!!usableWallet()&&wallet()?.state?.pending!==true);}
+  // The public catalog always marks these hats as preview-only. Attach
+  // the personal quote only to this room; ordinary purchases never use it.
+  const memberHat=row=>row?.previewReason==='membership-unavailable';
+  const clock=()=>root.performance?.now?.()??Date.now();
+  let offer=null,expires=null;
+  function stopOffer(){
+    if(expires!=null)root.clearTimeout?.(expires);
+    offer=null;expires=null;
+  }
+  function eligible(row){
+    return !!offer&&memberHat(row)&&matches(offer.scope)&&clock()<offer.end&&
+      row.currency==='coins'&&row.category==='caps'&&row.purchasable===false&&
+      offer.items.some(x=>x?.id===row.id&&x.price===row.price&&x.name===row.name);
+  }
+  async function readOffer(scope){
+    if(!host.BoxOnline?.ready)return;
+    const start=clock();
+    try{
+      const data=await api().request('/api/envoy',{adoptProfile:false});
+      const d=data?.envoy,p=profile();
+      if(!matches(scope)||!validProfile(data?.profile,scope)||!d||d.account!==p.account||
+        d.server!==p.server||d.scene!==p.scene||!safe(data.serverTime)||!safe(d.expiresAt)||
+        !safe(d.week)||d.week>data.serverTime||d.resetAt!==d.week+604800000||
+        !/^[0-9a-f]{32}$/.test(d.ticket)||!Array.isArray(d.shop))return;
+      const end=start+Math.min(d.expiresAt,d.resetAt)-data.serverTime;
+      if(end<=clock())return;
+      offer={scope,items:d.shop,week:d.week,ticket:d.ticket,end};
+      expires=root.setTimeout?.(()=>{
+        stopOffer();
+        if(matches(scope)){notice='密使体验或本周已结束，重新打开商城可核对购买资格。';emit();}
+      },Math.ceil(end-clock()));
+    }catch{} // A missing pass read never blocks the regular shop.
+  }
+  function canBuy(row){return !!row&&state().ready&&!wallet()?.state?.requiresReload&&!coinFlight&&!work()&&!owns(row)&&(memberHat(row)?eligible(row):row.purchasable!==false)&&safe(row.price)&&row.price<=1e9&&(!row.currency||row.currency==='coins'||row.currency==='crystals'&&!!usableWallet()&&wallet()?.state?.pending!==true);}
   function paint(){
     const p=profile(),w=usableWallet();root.document.querySelectorAll('#coin,.coin').forEach(el=>{el.textContent=safe(p?.coins)?String(p.coins):'—';});
     const balance=root.document.querySelector('#mallCrystalBalance');if(balance){balance.textContent=w?String(w.balance):'—';balance.title=w?'当前盒晶：'+w.balance:wallet()?.status==='loading'?'正在读取盒晶余额':'盒晶余额暂不可用，请重新读取';}
@@ -73,12 +106,26 @@
       receipt.itemId===body.itemId&&receipt.requestId===body.requestId&&receipt.price===body.price&&
       receipt.quantity===body.quantity&&receipt.coinsSpent===body.price*body.quantity&&typeof receipt.id==='string'&&!!receipt.id;
   }
-  async function buyProps(operation,scope,key){
+  function validHatReceipt(data,operation){
+    const {row,body}=operation,r=data?.receipt,p=data?.profile;
+    const owned=p?.inventory?.caps;
+    return r&&r.account===p.account&&typeof r.id==='string'&&!!r.id&&r.name===row.name&&
+      r.currency==='coins'&&r.changed===true&&typeof data.replayed==='boolean'&&
+      Object.keys(body).every(k=>r[k]===body[k])&&safe(r.before)&&safe(r.after)&&
+      r.before-r.after===row.price&&(data.replayed||p.coins===r.after)&&
+      safe(r.claimedAt)&&r.claimedAt>=body.week&&r.claimedAt<body.week+604800000&&
+      Array.isArray(owned)&&owned.filter(x=>x[0]===row.id&&x[1]===row.name&&x[4]==='envoy-shop-v1').length===1;
+  }
+  async function buyWithCoins(operation,scope,key){
+    const hat=operation.body.action==='buyHat';
     operation.inflight=true;notice='正在确认购买…';emit();signal();
     try{
-      const data=await api().request('/api/shop/purchase',{method:'POST',body:{...operation.body},adoptProfile:false});
-      if(!matches(scope)||!validProfile(data?.profile,scope)||!validPropReceipt(data,operation.body))
+      const data=await api().request(hat?'/api/envoy/action':'/api/shop/purchase',{method:'POST',body:{...operation.body},adoptProfile:false});
+      if(!matches(scope)||!validProfile(data?.profile,scope)||
+         !(hat?validHatReceipt(data,operation):validPropReceipt(data,operation.body)))
         throw Error('购买回执无法核对，请重试刚才购买。');
+      if(hat&&profile().revision>data.profile.revision&&!owns(operation.row))
+        throw Error('还没核对到背包里的这顶帽子。');
       // Replaying a receipt can legitimately return a smaller stack after use.
       if(profile().revision<=data.profile.revision)adopt(data.profile,scope);
       queue.delete(key);notice='';
@@ -87,6 +134,7 @@
     }catch(error){
       if(error.status&&error.status<500&&matches(scope)){
         queue.delete(key);notice=error.message||'购买未完成。';
+        if(hat&&['ENVOY_CHANGED','ENVOY_WEEK','ENVOY_EXPIRED'].includes(error.code))stopOffer();
       }else{notice='结果待确认，请重试刚才购买。';error.pending=true;}
       throw error;
     }finally{operation.inflight=false;emit();signal();}
@@ -101,7 +149,12 @@
         if(owns(row))throw Object.assign(Error('已经拥有此物品。'),{code:'OWNED_LOCALLY'});
         throw Error('当前商品暂不能购买，请重新读取余额或目录。');
       }
-      if(row.magic&&row.currency==='coins'){
+      if(memberHat(row)){
+        if(!eligible(row)||quantity!==1)throw Error('请重新核对密使体验后再购买。');
+        operation={body:{action:'buyHat',itemId:row.id,price:row.price,requestId:uuid(),week:offer.week,
+          ticket:offer.ticket,confirmed:true},name:row.name,row:{...row},inflight:false};
+        queue.set(key,operation);
+      }else if(row.magic&&row.currency==='coins'){
         if(!Number.isSafeInteger(quantity)||quantity<1||quantity>99)throw Error('请选择 1 至 99 件道具。');
         if(profile().coins<row.price*quantity)throw Error('盒币不足。');
         operation={body:{itemId:row.id,requestId:uuid(),currency:'coins',price:row.price,quantity},name:row.name,row:{...row},inflight:false};
@@ -112,7 +165,7 @@
         operation={body:{itemId:String(row.id),requestId:uuid(),currency:'crystals',price:row.price,...(row.magic?{quantity:1}:{})},name:row.name,row:{...row},inflight:false};queue.set(key,operation);
       }
     }
-    if(operation?.row.magic&&operation.body.currency==='coins')return buyProps(operation,scope,key);
+    if(operation?.body.action==='buyHat'||operation?.row.magic&&operation.body.currency==='coins')return buyWithCoins(operation,scope,key);
     if(operation){
       const walletScope=wallet()?.capture();if(!wallet()?.setOperationPending?.(operation.body.requestId,walletScope,true))throw Error('盒晶账号资料已变化，请重新打开商城后确认原购买。');
       operation.inflight=true;notice='正在确认购买…';signal();
@@ -147,9 +200,9 @@
     try{const data=await api().request('/api/shop/purchase',{method:'POST',body:{itemId:String(row.id)},adoptProfile:false});if(!matches(scope)||!validProfile(data?.profile,scope))throw Error('购买账号或场景资料无法核对。');adopt(data.profile,scope);return data;}
     finally{coinFlight=false;emit();}
   }
-  function invalidate(){const next=context(profile());if(next!==contextKey){contextKey=next;generation++;catalog=null;loadedContext='';notice='账号或场景已变化，请重新打开商城。';emit();}}
-  function close(){if(closed)return;closed=true;generation++;walletOff?.();walletOff=null;wallet()?.close?.();offs.splice(0).forEach(off=>off());listeners.clear();}
-  listen(host,'box:profile',invalidate);listen(host,'box:scenechanged',invalidate);listen(host,'box:logout',()=>{generation++;catalog=null;loadedContext='';notice='请重新登录并打开商城。';emit();});listen(host,'box:mall-purchase',emit);listen(root,'pagehide',close);
+  function invalidate(){const next=context(profile());if(next!==contextKey){stopOffer();contextKey=next;generation++;catalog=null;loadedContext='';notice='账号或场景已变化，请重新打开商城。';emit();}}
+  function close(){if(closed)return;stopOffer();closed=true;generation++;walletOff?.();walletOff=null;wallet()?.close?.();offs.splice(0).forEach(off=>off());listeners.clear();}
+  listen(host,'box:profile',invalidate);listen(host,'box:scenechanged',invalidate);listen(host,'box:logout',()=>{stopOffer();generation++;catalog=null;loadedContext='';notice='请重新登录并打开商城。';emit();});listen(host,'box:mall-purchase',emit);listen(root,'pagehide',close);
   const fields={bpCapList:'caps',bpTransList:'transports',bpItemList:'items'};
   root.mallStorage={getItem(k){const p=profile();if(k==='coin')return safe(p?.coins)?String(p.coins):null;if(k==='skin')return p?.skin||'lightblue';return fields[k]?JSON.stringify(p?.inventory?.[fields[k]]||[]):null;},setItem(){throw Error('背包与余额只能由服务器交易更新。');}};
   const ready=Promise.resolve().then(loadSession).then(async()=>{
@@ -158,9 +211,12 @@
     const props=Array.isArray(data.magicItems)?data.magicItems.filter(row=>row?.magic===true&&row.type===3&&safe(row.price)&&row.price>0&&
       (row.currency==='coins'&&!row.packSize||row.currency==='crystals'&&safe(row.packSize)&&row.packSize>1&&row.packSize<=99)):[];
     catalog={...data,items:data.items.filter(row=>!row.claim).concat(props)};
-    loadedContext=context(profile());notice='';await refreshWallet();return catalog;
+    const pass=readOffer(scope);
+    notice='';await refreshWallet();await pass;
+    if(!matches(scope))throw Error('商城登录资料已变化，请重新打开商城。');
+    loadedContext=context(profile());return catalog;
   });
-  root.BoxMallStore={read,notify,adopt,ready,purchase,retry(){const p=work();if(!p)throw Error('没有待确认购买。');return purchase(p.body.itemId,true);},refresh,refreshWallet,reconcileOwned,openExchange,capture,isCurrent:matches,owns,canBuy,get state(){return state();},subscribe(listener){listeners.add(listener);listener(state());return()=>listeners.delete(listener);}};
+  root.BoxMallStore={read,notify,adopt,ready,purchase,retry(){const p=work();if(!p)throw Error('没有待确认购买。');return purchase(p.body.itemId,true);},refresh,refreshWallet,reconcileOwned,openExchange,capture,isCurrent:matches,owns,canBuy,eligible,get state(){return state();},subscribe(listener){listeners.add(listener);listener(state());return()=>listeners.delete(listener);}};
   root.heziCoin={paint, sync:refresh,msg(error,action){return(action||'购买')+'未完成：'+(error?.pending?'结果待确认，请重试刚才购买。':error?.code==='BOX_CRYSTAL_INSUFFICIENT'?'盒晶不足，可点击左侧兑换。':error?.message||'服务器未确认，请重新读取。');}};
   walletOff=wallet()?.subscribe?.(()=>emit());
   ready.then(()=>emit()).catch(error=>{if(!closed){notice=error.message||'商城暂时无法连接，购买未开放。';emit();}});

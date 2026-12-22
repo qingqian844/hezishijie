@@ -81,7 +81,7 @@ test('25 preserved crop thumbnails stay clipped; previews share the wearable fra
   if(row.communityPage===3)assert.equal(image.src,'assets/wear/community/preview-page03-source-v1.jpg');
   card.querySelector('dt').click();assert.equal(e.get('#pvName').textContent,row.name);
   const actual=e.context.BoxInventory.describeHat(row.id);
-  if(row.purchasable){
+  if(row.purchasable||row.previewReason==='membership-unavailable'){
    assert.ok(actual?.seatFit);assert.equal(e.get('#pvAvatar').style.display,'block');
    assert.equal(e.get('#pvWear').querySelector('img').src,'/legacy/'+actual.src);
    assert.equal(e.get('#pvWear').style.width,actual.width+'px');

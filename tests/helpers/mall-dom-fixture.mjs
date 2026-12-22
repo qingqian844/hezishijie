@@ -6,7 +6,7 @@ const source=fs.readFileSync(new URL('../../public/legacy/canvas/mall/mall.js',i
 const storeSource=fs.readFileSync(new URL('../../public/legacy/canvas/mall/local-mall-store.js',import.meta.url),'utf8');
 const htmlSource=fs.readFileSync(new URL('../../public/legacy/canvas/mall/mall.html',import.meta.url),'utf8');
 export const settle=()=>new Promise(resolve=>setImmediate(resolve));
-export async function createMallFixture({catalogReady,hash='',gearParent}={}){
+export async function createMallFixture({catalogReady,hash='',gearParent,envoy}={}){
  const delegates=[],purchases=[],dialogs=[];let profile={account:'100001',server:1,scene:'1',revision:1,coins:200000,skin:'lightblue',inventory:{caps:[],transports:[],items:[]}};
  const descendants=node=>node.children.flatMap(child=>[child,...descendants(child)]);
  const simple=(node,selector)=>selector.startsWith('#')?node.id===selector.slice(1):selector.startsWith('.')?node.className.split(/\s+/).includes(selector.slice(1)):node.tagName===selector;
@@ -74,6 +74,13 @@ export async function createMallFixture({catalogReady,hash='',gearParent}={}){
  const purchase=context.BoxMallStore.purchase,errorMessage=context.heziCoin.msg;
  context.BoxAPI={getProfile:()=>profile,requireSession:async()=>profile,adopt:value=>{profile=value;},refresh:async()=>profile,
   request(path,options){if(path==='/api/session')return Promise.resolve({profile});if(path==='/api/catalog')return catalogReady||Promise.resolve({items:JSON.parse(JSON.stringify(CATALOG))});if(path==='/api/shop/purchase')return purchase(options.body.itemId);throw Error('Unexpected mall request '+path);}};
+ if(envoy){
+  profile=envoy.profile;
+  const request=context.BoxAPI.request;
+  context.BoxAPI.request=(path,options)=>path.startsWith('/api/envoy')?envoy.request(path,options):request(path,options);
+  context.BoxOnline={ready:true};context.crypto=envoy.crypto;
+  context.performance=envoy.performance;context.setTimeout=envoy.setTimeout;
+ }
  vm.runInNewContext(storeSource,context,{filename:'local-mall-store.js'});
  // Keep the existing fixture's deterministic error text for receipt tests.
  context.heziCoin.msg=errorMessage;
