@@ -190,7 +190,7 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
       const purchase=one('SELECT * FROM garage_market_purchases WHERE receipt_id=? AND account=?',receiptId,profile.account),open=purchase&&one('SELECT * FROM garage_market_opens WHERE receipt_id=? AND account=?',purchase.open_receipt_id,profile.account),owned=open&&one('SELECT data FROM garage_state WHERE account=?',profile.account);
       if(purchase&&open&&owned){
         const detail=JSON.parse(purchase.detail),opening=JSON.parse(open.detail),offer=machineOffer(purchase.offer_id)??[...WORKSHOP_OFFERS,...SHOWCASE].find(offer=>offer.id===purchase.offer_id),start=one('SELECT result FROM garage_workshop_actions WHERE account=? AND request_id=?',profile.account,opening.requestId),startResult=start&&JSON.parse(start.result),data=JSON.parse(owned.data),savedProfile=JSON.parse(one('SELECT profile FROM users WHERE account=?',profile.account).profile);
-        const paid=offer?.currency==='energy'?validMachinePayment(data,detail,offer):offer?.currency==='crystals'?validShowcasePayment(one,profile.account,detail,offer):
+        const paid=offer?.currency==='energy'?validMachinePayment(data,detail,offer):offer?.currency==='crystals'?validShowcasePayment(one,profile.account,detail,offer,data):
           detail.currency==='coins'&&Number.isSafeInteger(detail.coinsBefore)&&detail.coinsBefore>=detail.totalPrice&&
           detail.coinsAfter===detail.coinsBefore-detail.totalPrice&&profile.coins===detail.coinsAfter&&
           [detail.coinsBefore,detail.coinsAfter].includes(savedProfile.coins);

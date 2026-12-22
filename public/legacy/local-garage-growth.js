@@ -159,7 +159,7 @@
   const guest=readOnly(),bar=make('nav','garage-growth-toolbar');bar.append(button('garage-growth-tool','小车攻略',openGuide,guest),button('garage-growth-tool','小车任务',openTasks,guest),button('garage-growth-tool','训练',openModes,guest||!car()||!!state?.training||state?.race?.status==='active'),button('garage-growth-tool','比赛',()=>openRaceGuide(),guest||!car()||!!state?.training||state?.race?.status==='active'),button('garage-growth-tool','设备',()=>mount('equipment','车库设备'),guest),button('garage-growth-tool','补给',()=>mount('supply','车库补给'),guest),button('garage-growth-tool garage-growth-workshop-market','车库市场',()=>root.BoxGarageWorkshop?.openMarket?.(),guest||!root.BoxGarageWorkshop?.openMarket),button('garage-growth-tool','礼包',()=>{close();root.BoxTimedEvents?.openGarageGifts?.();},guest||!root.BoxTimedEvents?.openGarageGifts),button('garage-growth-tool','交通工具',()=>{close();settings.onOpenTransport?.();},!settings.onOpenTransport));if(guest)bar.append(button('garage-growth-tool','查看赛车',openCars));panel.append(bar);
  }
  function canCustomize(row){
-  return !!row&&(['appleCar','41000001'].includes(row.id)||!!catalog?.iceCream?.offers?.some(offer=>offer.id===row.id));
+  return !!row&&(['appleCar','41000001'].includes(row.id)||!!catalog?.classicCars?.some(offer=>offer.id===row.id)||!!catalog?.iceCream?.offers?.some(offer=>offer.id===row.id));
  }
  function nativeGarage(){
   // The original pieces (131) show a tool arm, console, paint booth, red
@@ -688,21 +688,26 @@
   const flavors=catalog?.iceCream?.offers,icy=flavors?.some(item=>item.id===row.id);
   // Keep the recorded fields on the original card. On the local ice cream
   // cars show the actual training stats, not invented power or medal counts.
-  const stats=icy?[['速度',row.stats?.speed],['加速',row.stats?.acceleration],['操控',row.stats?.handling]]:
+  const classic=catalog?.classicCars?.some(c=>c.id===row.id);
+  const stats=icy||classic?[['速度',row.stats?.speed],['加速',row.stats?.acceleration],['操控',row.stats?.handling]]:
    [['功率',row.power],['品质',row.quality],['奖牌',row.medals]];
   for(const [label,value] of [['系列',row.series],['等级',row.level],...stats]){
    const field=make('div','garage-car-detail-field');field.append(make('dt','',label),make('dd','',originalField(value)));fields.append(field);
   }
   const previews=make('div','garage-car-growth-previews'),apple=['appleCar','41000001'].includes(row.id);previews.setAttribute('aria-label','成长外观预览，解锁条件未知');
   if(icy)previews.setAttribute('aria-label','冰淇淋系列车型展示');
+  if(classic)previews.setAttribute('aria-label','车饰搭配预览');
   for(let index=1;index<=5;index++){
    const tile=make('div','garage-car-growth-preview');tile.dataset.preview=String(index);
    if(apple)tile.append(image(CAR_BROWSER_ART+'growth-preview-'+index+'-source.png','garage-car-preview-image','录像苹果车成长外观 '+index));
    else if(icy){const offer=flavors[index-1];tile.append(carImage(offer,'garage-car-preview-image',offer.name));tile.title=offer.name;}
-   else tile.append(make('span','garage-car-preview-unknown','未知'));
+   else if(classic&&catalog.charms?.[index-1]){
+    const trim=catalog.charms[index-1];
+    tile.append(carImage({...row,charmId:trim.id},'garage-car-preview-image',row.name+trim.name));tile.title=trim.name;
+   }else tile.append(make('span','garage-car-preview-unknown','未知'));
    previews.append(tile);
   }
-  const note=make('p','garage-car-preview-note',apple?'成长外观预览 · 条件未知':icy?'冰淇淋系列 · 五款独立赛车':'成长外观原图未知');
+  const note=make('p','garage-car-preview-note',apple?'成长外观预览 · 条件未知':icy?'冰淇淋系列 · 五款独立赛车':classic?'车饰搭配预览 · 佩戴需先获得车饰':'成长外观原图未知');
   const idle=!readOnly()&&!state.training&&state.race?.status!=='active';
   const train=button('garage-car-detail-train','训练',()=>{const current=detailCar();if(!current)return;selected=current.instanceId;openModes();},!idle);
   train.title=idle?'打开现有训练模式':'请先结束当前训练或比赛';

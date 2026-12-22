@@ -923,3 +923,5 @@
 #garageGrowthLayer .garage-station-track.verge{clip-path:polygon(0 56%,0 100%,56% 100%);mask-image:linear-gradient(26deg,black 12%,transparent 26%)}
 
 #garageGrowthLayer .garage-machine-tasks.garage-machine-catalog{right:auto;left:418px;min-width:180px;color:#123e63;border-color:#127a9b;background:linear-gradient(#e5ffff,#58d8fd)}
+
+#garageGrowthLayer .garage-car-preview-image.garage-dressed{position:relative;display:block}

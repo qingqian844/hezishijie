@@ -121,3 +121,13 @@
 #garageWorkshopLayer .garage-device-confirm button{font-weight:bold;font-size:18px;min-width:128px}
 #garageWorkshopLayer .garage-workshop-machines .garage-workshop-status{z-index:6;top:103%;left:10%;right:10%;text-align:center;font-size:17px;background:#123554}
 #garageWorkshopLayer .garage-workshop-machines .garage-workshop-retry{top:103%;z-index:7}
+
+#garageWorkshopLayer .garage-workshop-offers[data-vehicles]{top:25%;left:5.4%;width:89.3%;height:31%;padding:2px 5px 40px;box-sizing:border-box;grid-template-columns:repeat(4,1fr);gap:10px;background:#029ab8;border-radius:12px}
+#garageWorkshopLayer [data-vehicles] .garage-workshop-offer{background:linear-gradient(120deg,#fff,#cceaff);border:3px solid #b4d7eb;box-shadow:0 3px #12547e;min-width:0;padding:1px 3px}
+#garageWorkshopLayer [data-vehicles] .garage-workshop-offer:hover{filter:brightness(1.05)}
+#garageWorkshopLayer [data-vehicles] .garage-workshop-offer.selected{background:linear-gradient(#ffffef,#fff2c2);border:3px solid #ffd736;box-shadow:0 0 0 2px #a4591a,0 3px #12547e}
+#garageWorkshopLayer [data-vehicles] .garage-workshop-offer img{width:67px;height:55px}
+#garageWorkshopLayer [data-vehicles] .garage-workshop-offer-name{font-size:18px;padding-top:1px}
+#garageWorkshopLayer [data-vehicles] .garage-workshop-offer-amount{font-size:14px}
+#garageWorkshopLayer [data-vehicles] .garage-workshop-offer-price{top:109%;padding:3px;border:2px solid #134772;border-radius:9px;line-height:20px;font-size:16px;background:linear-gradient(#4a7794,#18446d)}
+#garageWorkshopLayer .garage-workshop-market[data-market-tab=cars]::after{content:'点卡片可预览 · 车库门槛、插图和盒晶价格为本地设定'}

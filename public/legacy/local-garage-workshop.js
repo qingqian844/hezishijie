@@ -6,7 +6,7 @@
  let config={},initialized=false,actorProfile={},bound=null,ownerOverride='',leaving=false,opened=false,mode='',layer=null,panel=null,focusBefore=null;
  let scopeGeneration=0,viewGeneration=0,renderGeneration=0,readSerial=0,acceptedSerial=0,versionFloor=-1,floorActor='',acceptedTime=-1;
  let readController=null,writeController=null,readTask=null,writeBusy=false,frameTimer=0,data=null,garage=null,catalog=null,clockAt=0,clockTick=0;
- let partnerOpen=false,marketTab='tools',exchanging=false;
+ let partnerOpen=false,marketTab='tools',exchanging=false,showcaseId='42000032';
  const exchangeOwner={};
  let notice='',failed=false,selectedOffer='',quantity='1',confirmation=null,marketOpened=false,completion=null,purchase=null;
  const profile=()=>root.BoxAPI?.getProfile?.()||actorProfile;
@@ -23,7 +23,7 @@
  function abortRead(){readSerial++;readController?.abort();readController=null;readTask=null;}
  function close(){
   const pending=exchanging;
-  exchanging=false;marketTab='tools';partnerOpen=false;viewGeneration++;renderGeneration++;opened=false;stopClock();abortRead();writeController?.abort();writeController=null;writeBusy=false;layer?.remove();layer=null;panel=null;data=null;garage=null;catalog=null;mode='';confirmation=null;marketOpened=false;completion=null;purchase=null;notice='';failed=false;if(pending)root.BoxCrystals?.close?.({owner:exchangeOwner});if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;}
+  exchanging=false;marketTab='tools';showcaseId='42000032';partnerOpen=false;viewGeneration++;renderGeneration++;opened=false;stopClock();abortRead();writeController?.abort();writeController=null;writeBusy=false;layer?.remove();layer=null;panel=null;data=null;garage=null;catalog=null;mode='';confirmation=null;marketOpened=false;completion=null;purchase=null;notice='';failed=false;if(pending)root.BoxCrystals?.close?.({owner:exchangeOwner});if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;}
  function reconcile(){const next=scope();if(equal(bound,next)&&!leaving)return;if(next.actor!==floorActor){versionFloor=-1;acceptedTime=-1;acceptedSerial=0;floorActor=next.actor;}close();scopeGeneration++;bound=next;}
  function setOwner(value){ownerOverride=String(value||profile()?.account||'');reconcile();}
  function checkedCatalog(value){return value?.rulesVersion===RULES&&Array.isArray(value.recipes)&&value.recipes.length===1&&value.recipes[0].id==='local-apple-car'&&Number.isFinite(value.recipes[0].durationMs)&&value.recipes[0].durationMs>0&&Number.isSafeInteger(value.recipes[0].cost?.wrenches)&&Number.isSafeInteger(value.recipes[0].cost?.energy)&&Array.isArray(value.offers)&&value.offers.length===3&&value.offers.every(offer=>['local-wrench','local-energy','local-egg-crystal'].includes(offer.id)&&offer.currency==='coins'&&Number.isSafeInteger(offer.price)&&offer.price>0&&Number.isSafeInteger(offer.amount)&&offer.amount>0)&&new Set(value.offers.map(o=>o.id)).size===3;}
@@ -149,12 +149,14 @@
  function updateQuote(){if(!panel)return;const selected=offer(),amount=count(),quote=panel.querySelector('.garage-workshop-quote'),buy=panel.querySelector('.garage-workshop-buy');if(quote)quote.textContent=selected&&amount?'共 '+selected.price*amount+' 盒币，获得 '+selected.amount*amount+' '+selected.name:'数量请输入1至100的整数';if(buy)buy.disabled=writeBusy||!!confirmation||!marketOpened||!data?.marketOpenReceiptId||!selected||!amount||selected.price*amount>(profile()?.coins??0);}
  function quotePurchase(){const selected=offer(),amount=count();if(!selected||!amount||!marketOpened||!data?.marketOpenReceiptId)return;confirmation={offerId:selected.id,name:selected.name,quantity:amount,amount:selected.amount*amount,unitPrice:selected.price,totalPrice:selected.price*amount,marketReceiptId:data.marketOpenReceiptId,version:data.version};render();}
  function showcaseValid(item){
-  return item?.id==='42000032'&&item.resource==='dreamWings'&&item.currency==='crystals'&&
+  return (item?.id==='42000032'&&item.resource==='dreamWings'||
+   item?.id==='41000005'&&item.resource==='flyingPigCar'&&item.level===2&&
+   item.image==='/legacy/UI/garage/classic/41000005-v1.svg')&&item.currency==='crystals'&&
    item.purchasable===true&&item.amount===1&&Number.isSafeInteger(item.price)&&item.price>0;
  }
  function savedShowcase(value,row){
   const offer=value.showcase?.find(o=>o.id===row.offerId);
-  return showcaseValid(offer)&&row.quantity===1&&row.unitPrice===offer.price&&row.totalPrice===offer.price&&
+  return showcaseValid(offer)&&(offer.id!=='41000005'||typeof row.instanceId==='string'&&!!row.instanceId)&&row.quantity===1&&row.unitPrice===offer.price&&row.totalPrice===offer.price&&
    row.amount===1&&row.unitAmount===1&&row.resource===offer.resource&&row.resourceBefore===0&&row.resourceAfter===1&&
    Number.isSafeInteger(row.balanceBefore)&&row.balanceBefore>=offer.price&&row.balanceAfter===row.balanceBefore-offer.price&&
    Number.isSafeInteger(row.walletRevision)&&row.walletRevision>0&&row.reward===null;
@@ -165,9 +167,11 @@
      row.offerId!==body.offerId||row.requestId!==body.requestId||row.totalPrice!==body.price||
      row.marketReceiptId!==body.marketReceiptId||row.walletRevision!==body.walletRevision+1||
      result.boxCrystals?.revision!==row.walletRevision||result.boxCrystals.balance!==row.balanceAfter||
-     result.workshop.version!==body.expectedVersion+1||!result.garage?.charmCase?.owned?.includes(row.offerId)||
-     !['receiptId','requestId','marketReceiptId','offerId','walletRevision','balanceAfter'].every(k=>last[k]===row[k]))
-   throw Error('未能核对车饰和盒晶扣款，请重新读取');
+     result.workshop.version!==body.expectedVersion+1||
+     !(row.offerId==='41000005'?result.garage?.cars?.some(c=>c.id===row.offerId&&c.instanceId===row.instanceId):
+        result.garage?.charmCase?.owned?.includes(row.offerId))||
+     !['receiptId','requestId','marketReceiptId','offerId','walletRevision','balanceAfter','instanceId'].every(k=>last[k]===row[k]))
+   throw Error('未能核对商品和盒晶扣款，请重新读取');
  }
  function exchangeCrystals(){
   const token=scopeGeneration,view=viewGeneration;
@@ -176,7 +180,7 @@
   const done=()=>{if(valid(token,view)){exchanging=false;panel.focus();render();refresh();}};
   if(!root.BoxCrystals.open({owner:exchangeOwner,onClose:done}))done();
  }
- async function payForWings(quote){
+ async function payShowcase(quote){
   const wallet=root.BoxCrystals,scope=wallet?.capture?.(),view=viewGeneration;
   if(!scope||scope.account!==bound.actor||scope.scene!=='garage'||scope.server!==bound.server||
      !wallet.state?.canTrade||wallet.state.boxCrystals?.revision!==quote.walletRevision){
@@ -192,8 +196,10 @@
    if(!result&&view===viewGeneration){
     confirmation=null;const reason=notice;await refresh();
     if(view===viewGeneration){
-     notice=garage?.charmCase?.owned?.includes(quote.offerId)?'已查到梦想翅膀，未重复扣款':reason||'请重新查看收藏和余额';
-     failed=!garage?.charmCase?.owned?.includes(quote.offerId);render();
+     const isCar=quote.offerId==='41000005';
+     const found=isCar?garage?.cars?.some(c=>c.id===quote.offerId):garage?.charmCase?.owned?.includes(quote.offerId);
+     notice=found?'已查到'+(isCar?'飞天小猪车':'梦想翅膀')+'，未重复扣款':reason||'请重新查看商品和余额';
+     failed=!found;render();
     }
    }
   }catch(err){if(view===viewGeneration){confirmation=null;fail(err);}}
@@ -213,47 +219,62 @@
   },writeBusy||!!confirmation||exchanging));
  }
  function carShowcase(){
-  const offer=catalog.showcase[0],owned=garage.charmCase?.owned?.includes(offer.id);
+  const wings=catalog.showcase.find(row=>row.id==='42000032'),pig=catalog.showcase.find(row=>row.id==='41000005');
+  const offer=showcaseId===pig?.id?pig:wings,isCar=!!pig&&offer===pig;
+  const purchasedCar=garage.cars.find(car=>car.id===pig?.id);
+  const hasWings=garage.charmCase?.owned?.includes(wings?.id),owned=isCar?!!purchasedCar:hasWings;
   const waiting=!!confirmation||exchanging,grid=node('div','garage-workshop-offers');
-  const card=(name,src,sub,price,fn)=>{
-   const el=fn?button('garage-workshop-offer','',fn,waiting):node('div','garage-workshop-offer selected');
-   el.append(image(src,'garage-workshop-icon',''),node('strong','garage-workshop-offer-name',name),node('span','garage-workshop-offer-amount',sub),node('span','garage-workshop-offer-price',price));
-   if(fn)el.setAttribute('aria-label',name);
+  const card=(name,src,sub,price,fn,selected=false)=>{
+   const el=button('garage-workshop-offer'+(selected?' selected':''),'',fn,waiting);
+   el.append(image(src,'garage-workshop-icon',''),node('strong','garage-workshop-offer-name',name),
+    node('span','garage-workshop-offer-amount',sub),node('span','garage-workshop-offer-price',price));
+   el.setAttribute('aria-label',name);el.setAttribute('aria-pressed',String(selected));
    grid.append(el);
   };
-  if(!showcaseValid(offer)){panel.append(node('p','garage-workshop-quote','请重新打开车车商城'));return;}
-  card('梦想翅膀','UI/garage/charms/42000032.svg','车饰 · 限购一次',owned?'已收藏':offer.price+' 盒晶');
+  if(!showcaseValid(offer)||!showcaseValid(wings)){panel.append(node('p','garage-workshop-quote','请重新打开车车商城'));return;}
+  const select=id=>{showcaseId=id;notice='';failed=false;render();};
+  card('梦想翅膀','UI/garage/charms/42000032.svg','车饰 · 限购一次',hasWings?'已收藏':wings.price+' 盒晶',()=>select(wings.id),!isCar);
+  if(showcaseValid(pig)){
+   grid.dataset.vehicles='true';
+   card(pig.name,pig.image,'车库 LV'+pig.level+' 起',purchasedCar?'已拥有':pig.price+' 盒晶',()=>select(pig.id),isCar);
+  }
   card('冰淇淋车','UI/garage/icecream/41000099-v1.svg','五种口味','前往兑换',()=>{close();root.BoxGarageGrowth.openExchange();});
   card('苹果车','UI/garage/native-reference/apple-car-v1.png','赛车研发','查看配方',openResearch);
   const order=node('div','garage-workshop-order garage-market-order');
-  const car=garage.cars.find(c=>c.instanceId===garage.selectedCarId)||garage.cars[0];
-  const base=image(car?.image||'UI/garage/native-reference/apple-car-v1.png','garage-market-preview','梦想翅膀试戴效果');
+  const car=isCar?purchasedCar:garage.cars.find(c=>c.instanceId===garage.selectedCarId)||garage.cars[0];
+  const base=image(isCar?pig.image:car?.image||'UI/garage/native-reference/apple-car-v1.png','garage-market-preview',isCar?pig.name:'梦想翅膀试戴效果');
   if(car?.paintId)base.dataset.paint=car.paintId;
-  order.append(root.BoxGarageGrowth?.dressCar?.(base,offer.id)||base);
+  order.append(root.BoxGarageGrowth?.dressCar?.(base,isCar?car?.charmId:offer.id)||base);
   const w=root.BoxCrystals?.state,funds=w?.canTrade&&w.scope?.account===bound.actor&&w.scope.scene==='garage'?w.boxCrystals:null;
   const copy=node('div','garage-market-copy'),controls=node('div','garage-market-buttons');
   const receipt=data.marketPurchases.find(r=>r.offerId===offer.id);
-  copy.append(node('strong','','梦想翅膀 · '+(owned?'已加入车饰收藏':'仅装饰，不加速')),
-   node('span','garage-market-balance','我的盒晶 '+(funds?.balance??'—')+'　'+(owned?'可在多辆车上使用':'售价 '+offer.price+' 盒晶')));
-  if(owned)controls.append(button('garage-market-equip',car?'去装饰':'我的赛车',()=>{
+  const reason=isCar&&(garage.canClaimStarter?'请先领取赛车':garage.level<pig.level?'需要车库 LV'+pig.level:
+   garage.training||garage.race?.status==='active'||data.activeResearch?'请先完成当前活动':
+   garage.cars.length>=catalog.rules.maxCars?'车库已满':'');
+  copy.append(node('strong','',isCar?pig.name+' · '+(owned?'已在车库':reason||'动物系列 LV1'):
+   '梦想翅膀 · '+(owned?'已加入车饰收藏':'仅装饰，不加速')),
+   node('span','garage-market-balance','我的盒晶 '+(funds?.balance??'—')+'　'+
+    (owned?(isCar?'去车库选择使用':'可在多辆车上使用'):'售价 '+offer.price+' 盒晶')));
+  if(owned)controls.append(button('garage-market-equip',isCar?'查看小猪车':car?'去装饰':'我的赛车',()=>{
    close();if(car)root.BoxGarageGrowth.openCarDetails(car.instanceId,'cars');else root.BoxGarageGrowth.openCars();
   },waiting));
+  else if(reason)controls.append(button('garage-market-buy','购买赛车',()=>{},true));
   else if(!funds)controls.append(button('garage-market-reload','读取余额',refresh,waiting));
   else if(funds.balance<offer.price)controls.append(button('garage-market-exchange','兑换盒晶',exchangeCrystals,waiting));
-  else controls.append(button('garage-market-buy','购买车饰',()=>{
+  else controls.append(button('garage-market-buy',isCar?'购买赛车':'购买车饰',()=>{
    confirmation={offerId:offer.id,price:offer.price,marketReceiptId:data.marketOpenReceiptId,
     balance:funds.balance,walletRevision:funds.revision,version:data.version};
    render();
   },waiting||!marketOpened||!data.marketOpenReceiptId));
   controls.append(button('garage-workshop-back','返回我的赛车',back,waiting));
   copy.append(controls);order.append(copy);panel.append(grid,order);
-  if(receipt)panel.append(node('p','garage-workshop-purchase-completed','梦想翅膀已入库 · 支付 '+receipt.totalPrice+' 盒晶 · 当时余额 '+receipt.balanceAfter));
+  if(receipt)panel.append(node('p','garage-workshop-purchase-completed',offer.name+'已入库 · 支付 '+receipt.totalPrice+' 盒晶 · 当时余额 '+receipt.balanceAfter));
   if(confirmation){
    const quote=confirmation,sheet=node('section','garage-workshop-confirmation');
-   sheet.setAttribute('aria-label','确认车饰购买');
-   sheet.append(node('h3','','购买梦想翅膀'),node('p','garage-workshop-confirm-copy',
-    '车饰一件 · 可重复佩戴\n支付 '+quote.price+' 盒晶\n余额 '+quote.balance+' → '+(quote.balance-quote.price)+' 盒晶'),
-    button('garage-workshop-confirm-buy','确认购买',()=>payForWings(quote)),
+   sheet.setAttribute('aria-label',isCar?'确认赛车购买':'确认车饰购买');
+   sheet.append(node('h3','','购买'+offer.name),node('p','garage-workshop-confirm-copy',
+    (isCar?'限购一辆 · 保留当前出赛车辆':'车饰一件 · 可重复佩戴')+'\n支付 '+quote.price+' 盒晶\n余额 '+quote.balance+' → '+(quote.balance-quote.price)+' 盒晶'),
+    button('garage-workshop-confirm-buy','确认购买',()=>payShowcase(quote)),
     button('garage-workshop-confirm-cancel','取消',()=>{confirmation=null;render();}));
    panel.append(sheet);
   }

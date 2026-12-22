@@ -224,3 +224,27 @@ test('升级前余额变化重新报价，错误订单仅复读一次，确认�
  assert.equal(e.api.garage.energy,5706);assert.equal(e.api.garage.xp,1);
  assert.ok(e.button('收取产出').disabled);
 });
+
+test('飞天小猪车 · 低等级可预览，二级后可买，取消和重复操作不再扣费，正确应用车饰与赛车两类独立订单',async t=>{
+ const f=await showcase(t),e=f.e;
+ const pig=()=>e.context.document.body.querySelectorAll('.garage-workshop-offer').find(c=>c.getAttribute('aria-label')==='飞天小猪车');
+ pig().click();assert.ok(e.button('购买赛车').disabled);assert.match(e.get('.garage-market-copy').textContent,/需要车库 LV2/);
+ e.api.close();
+ const act=(action,body={})=>f.store.garageAction(f.a,{action,...body});
+ act('installToolbox');f.advance(60000);act('collectEnergy');act('claimTask',{taskId:'garage-first-output'});
+ await f.marketEntry();e.button('小车').click();pig().click();
+ e.button('购买赛车').click();assert.ok(pig().disabled);
+ e.button('取消').click();assert.equal(f.store.getBoxCrystals(f.a).boxCrystals.balance,1);
+ e.button('购买赛车').click();
+ const pay=e.button('确认购买');pay.click();pay.click();await settle();
+ assert.equal(e.api.garage.cars.length,2);assert.equal(e.api.garage.selectedCarId,f.own);
+ assert.equal(e.context.BoxCrystals.state.boxCrystals.balance,0);
+ assert.equal(f.writes().filter(row=>row.options.body.action==='buyShowcase').length,1);
+ assert.match(e.get('.garage-workshop-purchase-completed').textContent,/飞天小猪车/);
+ e.button('查看小猪车').click();await settle();
+ assert.equal(e.garage.mode,'carDetails');assert.match(e.get('.garage-car-detail-image').src,/41000005/);
+ assert.equal(e.button('装饰').disabled,false);
+ e.button('换成这辆').click();await settle();assert.match(e.get('.garage-floor-car').src,/41000005/);
+ await f.marketEntry();e.button('小车').click();assert.ok(!e.get('.garage-workshop-purchase-completed'));
+ pig().click();assert.ok(e.button('查看小猪车'));
+});

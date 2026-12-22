@@ -1,5 +1,6 @@
 import {ALL_CHARMS,charmCollection,readCharmCase} from './garage-charms.mjs';
 import {recoverWrenches,saveWrenchClock,wrenchClock} from './garage-wrenches.mjs';
+import {classicCar} from './garage-models.mjs';
 import {machineView,collectMachine} from './garage-machines.mjs';
 import {stationBook,enterStation,recordStation} from './garage-stations.mjs';
 import {roadItems,collectRoadItem,payRoadItems} from './garage-road.mjs';
@@ -42,11 +43,12 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
  };
  const claim=account=>!!one('SELECT claim FROM claims WHERE account=? AND claim=?',account,'garage-starter');
  const icy=id=>ICE_CREAM_CARS.find(c=>c.id===id);
+ const model=id=>classicCar(id)??icy(id);
  const enrich=({diagramTier,...car})=>({
   // Series and quality are legible at 12:39. Do not derive a power
   // measurement or a medal counter from unrelated racing stats.
   ...(['appleCar','41000001'].includes(car.id)&&garageLevel(car.xp)===1?{series:'水果系列',quality:'入门级',medals:0}:{}),
-  ...car,...(quality(car.tuneTier)?{quality:quality(car.tuneTier)}:{}),level:garageLevel(car.xp),experienceToNextLevel:garageLevel(car.xp)===R.maxLevel?0:garageXpForLevel(garageLevel(car.xp)+1)-car.xp,stats:garageCarStats(garageLevel(car.xp),car.tuneTier),...(icy(car.id)?{image:icy(car.id).image,series:icy(car.id).series}:{image:S.car.image}),growthRules:R.provenance});
+  ...car,...(quality(car.tuneTier)?{quality:quality(car.tuneTier)}:{}),level:garageLevel(car.xp),experienceToNextLevel:garageLevel(car.xp)===R.maxLevel?0:garageXpForLevel(garageLevel(car.xp)+1)-car.xp,stats:garageCarStats(garageLevel(car.xp),car.tuneTier),...(model(car.id)?{image:model(car.id).image,series:model(car.id).series}:{image:S.car.image}),growthRules:R.provenance});
  const owner=(data,id)=>{const car=data.cars.find(c=>c.instanceId===id);if(!car)fail(404,'GARAGE_CAR_NOT_OWNED','你没有这辆赛车');return car;};
  function charge(profile,amount){if(profile.coins<amount)fail(409,'INSUFFICIENT_FUNDS','盒币不足');profile.coins-=amount;}
  function addResource(data,key,amount){if(data[key]+amount>R.maxResource)fail(409,'GARAGE_RESOURCE_LIMIT','车库资源已达到上限');data[key]+=amount;}
@@ -312,7 +314,7 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
    fail(409,'GARAGE_CHARM_ROOM','请回到自己的车库，等房间连接好再装饰');
   const car=owner(data,body.instanceId);
   requireIdle(data,account);
-  if(!icy(car.id)&&![S.car.id,'41000001'].includes(car.id))fail(400,'GARAGE_CHARM_CAR','这款车暂不支持车饰');
+  if(!model(car.id)&&![S.car.id,'41000001'].includes(car.id))fail(400,'GARAGE_CHARM_CAR','这款车暂不支持车饰');
   if(!Number.isSafeInteger(body.version)||body.version!==(car.charmVersion??0))
    fail(409,'GARAGE_CHARM_CHANGED','车饰已变化，请重新打开小车装饰');
   const item=ALL_CHARMS.find(c=>c.id===body.charmId);
@@ -330,7 +332,7 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
   if(profile.scene!=='garage'||(profile.visitOwner&&profile.visitOwner!==account))fail(403,'GARAGE_PAINT_SCENE','请回到自己的车库装饰赛车');
   const car=owner(data,body.instanceId);
   requireIdle(data,account);
-  if(!icy(car.id)&&![S.car.id,'41000001'].includes(car.id))fail(400,'GARAGE_PAINT_CAR','这款车暂不支持装饰');
+  if(!model(car.id)&&![S.car.id,'41000001'].includes(car.id))fail(400,'GARAGE_PAINT_CAR','这款车暂不支持装饰');
   if(body.previousPaintId!==(car.paintId||''))fail(409,'GARAGE_PAINT_CHANGED','装饰已变化，请重新打开小车装饰');
   const paint=GARAGE_PAINTS.find(p=>p.id===body.paintId);
   if(!paint&&body.paintId!=='')fail(400,'GARAGE_PAINT_UNKNOWN','请选择已有的涂装');

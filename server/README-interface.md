@@ -432,3 +432,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/garage/workshop` 的 `catalog.machines` 为十类设备的档位和报价，`garage.machines` 为本人已装设备。原工具箱、轮胎仍保存在各自的旧位，第一档沿用 `installToolbox / unlockTire`。其他档位用 `buyMachine`，除市场请求编号及版本外，提交 `server, marketReceiptId, offerId, previousId, expectedEnergy`。无前一档填 `null`。交易核对等级、实物、余额和时间，订单 `currency=energy`，`resourceBefore/After` 为前后档数，`energyBefore/After` 为实扣前后余额。
 - `collectMachine` 传 `deviceId, readyAt`。从市场操作还需 `server, requestId, expectedVersion`，从基础设备或地面收取升级后的两种设备走普通车库动作。按当次产出到期时间结算，旧时刻不能领到下一份。收取回执包含 `energy, garageXp, wrenches, previousReadyAt, readyAt`。
+
+### 商城赛车
+
+`catalog.showcase` 增加飞天小猪车 41000005。复用带市场开窗编号和钱包版本的 `buyShowcase`。服务端核对等级、容量、实物和空闲状态。购车成功的 `purchase.instanceId` 必须在本人的 `garage.cars` 中指向同一车型，商城记录与盒晶订单共用一张收据。车库完整目录由 `GET /api/garage` 的 `catalog.classicCars` 提供。

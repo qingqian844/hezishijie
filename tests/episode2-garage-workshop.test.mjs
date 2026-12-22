@@ -366,3 +366,79 @@ test('设备到点收取、无扳手及满仓保留产出，重开和丢失回�
  rejected(()=>own(old),'GARAGE_MACHINE_CHANGED');
  assert.equal(read().xp,101);
 });
+
+function unlockPig(x){
+ const garage=(action,fields={})=>x.store.garageAction(x.a,{action,...fields},{sessionId:'shop'});
+ garage('installToolbox');x.advance(60000);garage('collectEnergy');
+ garage('claimTask',{taskId:'garage-first-output'});
+ return garage;
+}
+const pigOrder=(x,open,extra={})=>showcaseOrder(x,open,{offerId:'41000005',...extra});
+
+test('飞天小猪车 · 从收工具箱升二级到独立购车，实扣一盒晶，选车、车饰、改装和拉力赛使用同一实例',t=>{
+ const x=fixture(t),starter=x.starter();
+ crystals(x,2);const open=x.market();
+ rejected(()=>payWings(x,pigOrder(x,open)),'GARAGE_SHOWCASE_LEVEL');
+ const garage=unlockPig(x),order=pigOrder(x,open);
+ const before=x.current(),result=payWings(x,order),id=result.purchase.instanceId;
+ assert.equal(result.purchase.offerId,'41000005');
+ assert.equal(result.boxCrystals.balance,1);assert.equal(result.profile.coins,before.profile.coins);
+ assert.equal(result.garage.energy,before.garage.energy);
+ assert.equal(result.garage.selectedCarId,starter);
+ const pig=result.garage.cars.find(c=>c.instanceId===id);
+ assert.equal(pig.name,'飞天小猪车');assert.equal(pig.level,1);assert.equal(pig.series,'动物系列');
+ assert.match(pig.image,/classic\/41000005-v1.svg$/);
+ assert.ok(result.garage.tuning.some(row=>row.instanceId===id));
+ assert.equal(result.garage.charmCase.owned.length,0);
+ assert.equal(x.rows('box_crystal_shop_receipts')[0].id,result.purchase.receiptId);
+ x.reopen();assert.ok(payWings(x,order).replayed);
+ rejected(()=>payWings(x,pigOrder(x,open)),'GARAGE_SHOWCASE_OWNED');
+ rejected(()=>garage('exchangeCar',{carId:'41000005',scoops:0,energy:0}),'GARAGE_EXCHANGE_TERMS');
+ assert.equal(x.current().garage.cars.length,2);
+ payWings(x,showcaseOrder(x,open));
+ garage('selectCar',{instanceId:id});
+ garage('fitCharm',{instanceId:id,charmId:'42000032',version:0});
+ const book=x.store.getBackpack(x.a).book.vehicle;
+ assert.equal(book.charmId,'42000032');assert.equal(book.name,pig.name);assert.equal(book.image,pig.image);
+ const race=garage('startStation',{instanceId:id,stop:1,previousRaceId:null}).race;
+ assert.equal(race.racers[2].name,pig.name);x.advance(40000);
+ const done=garage('finishRace',{raceId:race.raceId});
+ assert.equal(done.garage.cars[0].xp,0);assert.equal(done.garage.cars[1].xp,done.race.reward.xp);
+ assert.equal(x.current().boxCrystals.balance,0);assert.equal(x.rows('box_crystal_shop_receipts').length,2);
+});
+
+test('购车 · 必须实际入库才推进 1010，支付后记录失败不会丢盒晶或留下幽灵车辆',t=>{
+ const x=fixture(t);x.pkToResearch();x.start();x.finish();unlockPig(x);crystals(x);
+ const order=pigOrder(x,x.market()),before=x.snapshot();
+ x.inspect(db=>db.exec("CREATE TRIGGER stop_car_insert BEFORE INSERT ON garage_market_purchases BEGIN SELECT RAISE(ABORT,'car order failed'); END"));
+ assert.throws(()=>payWings(x,order),/car order failed/);
+ x.inspect(db=>db.exec('DROP TRIGGER stop_car_insert'));
+ assert.equal(x.snapshot(),before);assert.equal(x.current().boxCrystals.balance,1);
+ assert.equal(x.rows('box_crystal_shop_receipts').length,0);
+ assert.equal(x.current().garage.cars.some(c=>c.id==='41000005'),false);
+ assert.equal(x.store.getMissions(x.a).missions.active.step,4);
+ const paid=payWings(x,order);
+ assert.equal(x.store.getMissions(x.a).missions.active.status,'ready');
+ assert.equal(x.rows('mission_receipts').filter(r=>r.kind==='carMarket').length,1);
+ assert.equal(paid.garage.cars.filter(c=>c.instanceId===paid.purchase.instanceId).length,1);
+ assert.equal(x.current().boxCrystals.balance,0);
+});
+
+test('购车 · 满车库、训练中、空钱包、无礼包、过期报价或伪造车型均不能生成车辆',t=>{
+ const {x,edit,read}=machines(t);
+ const open=x.market();
+ rejected(()=>payWings(x,pigOrder(x,open)),'GARAGE_GIFT_REQUIRED');
+ const id=x.starter(),garage=unlockPig(x);
+ rejected(()=>payWings(x,pigOrder(x,open)),'BOX_CRYSTAL_INSUFFICIENT');
+ const stale=pigOrder(x,open);crystals(x);
+ rejected(()=>payWings(x,stale),'GARAGE_SHOWCASE_BALANCE');
+ rejected(()=>payWings(x,pigOrder(x,open,{offerId:'41000001'})),'GARAGE_SHOWCASE_FIELDS');
+ rejected(()=>payWings(x,pigOrder(x,open,{price:0})),'GARAGE_SHOWCASE_PRICE');
+ garage('train',{instanceId:id,mode:'basic'});
+ rejected(()=>payWings(x,pigOrder(x,open)),'GARAGE_TRAINING_ACTIVE');
+ x.advance(60000);garage('finishTraining',{trainingId:read().training.trainingId});
+ edit(d=>{d.cars=Array.from({length:60},(_,i)=>({...d.cars[0],instanceId:'in-'+i}));d.selectedCarId=d.cars[0].instanceId;});
+ rejected(()=>payWings(x,pigOrder(x,open)),'GARAGE_CAR_LIMIT');
+ assert.equal(read().cars.length,60);assert.equal(x.current().boxCrystals.balance,1);
+ assert.equal(x.rows('garage_market_purchases').length,0);
+});

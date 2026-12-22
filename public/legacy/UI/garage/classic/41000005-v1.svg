@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-labelledby="pig-name">
+<title id="pig-name">飞天小猪车</title>
+<defs>
+ <radialGradient id="shell" cx=".64" cy=".2" r=".76">
+  <stop stop-color="#fff8df"/><stop offset=".24" stop-color="#ffbfd4"/><stop offset=".65" stop-color="#ff7797"/><stop offset="1" stop-color="#cd355f"/>
+ </radialGradient>
+ <linearGradient id="wind" x2=".15" y2="1">
+  <stop stop-color="#3868a9"/><stop offset=".55" stop-color="#68cfed"/><stop offset="1" stop-color="#cefcff"/>
+ </linearGradient>
+ <linearGradient id="chrome" x2="0" y2="1">
+  <stop stop-color="white"/><stop offset=".45" stop-color="#bfdeeb"/><stop offset=".6" stop-color="#6a7b9d"/><stop offset="1" stop-color="#d7e9fd"/>
+ </linearGradient>
+ <linearGradient id="wing" x2=".2" y2="1">
+  <stop stop-color="white"/><stop offset=".62" stop-color="#effaff"/><stop offset="1" stop-color="#92c2ee"/>
+ </linearGradient>
+ <linearGradient id="rubber" x2=".8" y2=".6">
+  <stop stop-color="#5b5265"/><stop offset="1" stop-color="#27233b"/>
+ </linearGradient>
+ <g id="wheel" stroke="#2b2434" stroke-width="3.5">
+  <path d="M-15-24Q-2-29 8-25L10 25Q-23 35-26 6Q-28-19-15-24" fill="url(#rubber)"/>
+  <ellipse cx="6" rx="19" ry="26" fill="#4b4056"/>
+  <ellipse cx="7" rx="12.5" ry="18" fill="url(#chrome)"/>
+  <ellipse cx="7" rx="6.5" ry="10" fill="#ffbc22" stroke="#a14918" stroke-width="2.5"/>
+  <path d="M-9-12Q-4-25 6-22" fill="none" stroke="white" stroke-width="2" opacity=".5"/>
+ </g>
+</defs>
+<ellipse cx="126" cy="197" rx="91" ry="21" fill="#281738" opacity=".22"/>
+<g stroke="#51283d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M166 111Q188 72 218 55Q239 48 219 87Q240 80 228 103Q219 118 212 119Q223 122 210 138Q197 150 168 143Z" stroke="#40618d" fill="url(#wing)"/>
+ <path d="M217 86L195 105M212 119L192 125" stroke="#79a8d7" stroke-width="3"/>
+ <use href="#wheel" transform="translate(181 177) scale(.94)"/>
+ <path d="M42 131Q9 130 19 108Q33 91 38 110Q38 122 24 119Q7 114 13 98" fill="none" stroke-width="9"/>
+ <path d="M42 131Q9 130 19 108Q33 91 38 110Q38 122 24 119Q7 114 13 98" fill="none" stroke="#ffb1bd" stroke-width="4"/>
+ <path d="M124 57Q147 17 181 33Q189 38 183 67L165 92Z" fill="url(#shell)"/>
+ <path d="M147 58Q160 37 175 41L170 65Z" stroke-width="2" fill="#c14661"/>
+ <path d="M34 144Q28 122 42 103Q65 75 74 61Q95 38 135 45Q174 51 183 86L189 115Q215 129 215 158Q215 195 147 200Q103 202 67 184Q43 175 34 144Z" fill="url(#shell)"/>
+ <path d="M66 78Q31 48 53 29Q61 24 79 35Q93 44 97 57Z" fill="url(#shell)"/>
+ <path d="M71 65Q58 56 55 39Q72 38 82 54" stroke-width="2.5" fill="#bf3f68"/>
+ <path d="M103 66Q140 53 168 72Q178 84 180 110Q149 122 91 110Q92 82 103 66Z" fill="url(#wind)"/>
+ <path d="M112 78Q122 70 132 71L115 105 100 102Z" fill="#fff" opacity=".57" stroke="none"/>
+ <path d="M144 75L151 76 135 107H129Z" fill="#fff" opacity=".53" stroke="none"/>
+ <path d="M80 66Q59 78 53 102Q60 106 78 108L90 67Z" fill="url(#wind)"/>
+ <path d="M112 55Q139 48 153 60" fill="none" stroke="#fff" stroke-width="5" opacity=".85"/>
+ <path d="M38 144Q54 137 70 113L93 118Q114 121 124 154L116 174 44 160Z" fill="#a6294d" stroke="none"/>
+ <path d="M113 190Q158 202 198 181L207 181Q190 204 127 204L110 201Z" fill="url(#chrome)"/>
+ <use href="#wheel" transform="translate(55 160) scale(.91)"/>
+ <use href="#wheel" transform="translate(113 185) scale(1.06)"/>
+ <path d="M85 177Q82 141 113 148Q137 153 140 184L130 185Q121 151 101 159Q94 163 94 177Z" fill="url(#shell)"/>
+ <path d="M89 119Q51 119 19 75Q4 68 8 92Q10 104 24 117Q8 114 17 130Q23 140 39 143Q32 148 47 155Q74 166 95 137Z" fill="url(#wing)" stroke="#40618d"/>
+ <path d="M24 117Q38 128 56 130M39 143L61 144" fill="none" stroke="#80afd9" stroke-width="3"/>
+ <ellipse cx="89" cy="125" rx="16" ry="17" fill="#ffaf0a" stroke="#914416"/>
+ <path d="M89 113L92 121 101 122 94 128 97 137 89 132 82 137 84 128 78 122 86 121Z" fill="#fff9a3" stroke="none"/>
+ <ellipse cx="142" cy="135" rx="6" ry="10" fill="#412037" stroke="none"/>
+ <ellipse cx="192" cy="131" rx="5" ry="9" fill="#412037" stroke="none"/>
+ <path d="M141 130V132M192 127V129" stroke="white" stroke-width="4"/>
+ <path d="M122 132L130 137M116 135L124 140M204 129L200 134" stroke="#e24866" stroke-width="3"/>
+ <ellipse cx="137" cy="161" rx="9" ry="11" fill="#fff58a" stroke="#bd5828"/>
+ <ellipse cx="207" cy="153" rx="6" ry="10" fill="#fff58a" stroke="#bd5828"/>
+ <g transform="rotate(-6 173 160)">
+  <rect x="148" y="143" width="52" height="34" rx="16" fill="#ffb6c3" stroke="#8a2c47"/>
+  <path d="M156 151Q168 145 184 148" fill="none" stroke="white" stroke-width="3"/>
+  <ellipse cx="164" cy="161" rx="4" ry="7" fill="#8b3153" stroke="none"/>
+  <ellipse cx="184" cy="161" rx="4" ry="7" fill="#8b3153" stroke="none"/>
+ </g>
+ <path d="M164 181Q175 187 186 179" stroke-width="3" fill="none"/>
+</g>
+</svg>

@@ -1,3 +1,4 @@
+import {classicCar} from './garage-models.mjs';
 import {GARAGE_STARTER,ICE_CREAM_CARS,garageCarStats,garageLevel} from './garage-catalog.mjs';
 
 // itemList 43000051..70 supplies grades, component order and sources, not
@@ -11,7 +12,7 @@ export function tuningPlans(data,receipts){
  const starter=data.cars.find(car=>apple(car)&&!car.researchJobId);
  const plans=[];
  for(const car of data.cars){
-  if(!apple(car)&&!ICE_CREAM_CARS.some(c=>c.id===car.id))continue;
+  if(!apple(car)&&!classicCar(car.id)&&!ICE_CREAM_CARS.some(c=>c.id===car.id))continue;
   const tier=car.tuneTier??0,instanceId=car.instanceId;
   if(!Number.isInteger(tier)||tier<0||tier>=grades.length)continue;
   const plan={instanceId,tier,current:grades[tier],next:grades[tier+1]??null,parts:[],ready:false};

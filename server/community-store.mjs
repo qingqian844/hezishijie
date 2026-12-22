@@ -9,6 +9,7 @@ import {LIFE_RULES} from './life-catalog.mjs';
 import {backpackStock} from './backpack-stock.mjs';
 import {recoverWrenches} from './garage-wrenches.mjs';
 import {ALL_CHARMS,charmCollection} from './garage-charms.mjs';
+import {classicCar} from './garage-models.mjs';
 import {GARAGE_STARTER,GARAGE_PAINTS,ICE_CREAM_CARS,GARAGE_RULES,garageBuildingLevel} from './garage-catalog.mjs';
 import {PROFESSIONS,PROFESSION_COURSES} from './profession-catalog.mjs';
 import {SPIRIT_BY_ID,spiritForm,followedInstance} from './spirit-catalog.mjs';
@@ -78,7 +79,7 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     const stored=one('SELECT data,updated_at FROM garage_state WHERE account=?',p.account);
     const garage=stored?recoverWrenches(JSON.parse(stored.data),now(),stored.updated_at):null;
     const car=Array.isArray(garage?.cars)?garage.cars.find(row=>row?.instanceId&&row.instanceId===garage.selectedCarId):null;
-    const model=['41000001','appleCar'].includes(car?.id)?GARAGE_STARTER.car:ICE_CREAM_CARS.find(row=>row.id===car?.id);
+    const model=['41000001','appleCar'].includes(car?.id)?GARAGE_STARTER.car:classicCar(car?.id)??ICE_CREAM_CARS.find(row=>row.id===car?.id);
     const vehicle=model?{name:model.name,image:model.image,paintId:GARAGE_PAINTS.find(row=>row.id===car.paintId)?.id??null,...(ALL_CHARMS.some(c=>c.id===car.charmId)&&{charmId:car.charmId})}:null;
     // 0 (还差9小时升级) and 12 (还差1小时升级) are visible in E1.
     // Reuse confirmed connected play from the daily ledger, never client uptime.
