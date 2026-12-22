@@ -13,6 +13,12 @@ const rivals={
   mirrorBeach:['seedBaby','numbMonkey','dropBaby','iceCone','thunderMice','luckyCat'],
   reverseBlackHole:['teddyBear','iceCone','luckyCat']
 };
+// The June 5 combat guide says XP varies by enemy. Its table has not
+// survived as text. These local amounts apply to new first wins only.
+const experience=Object.freeze({
+  seedBaby:12,dropBaby:14,numbMonkey:16,thunderMice:18,teddyBear:20,iceCone:22,luckyCat:24
+});
+const previousXp=12;
 const defeat={wood:'fire',fire:'water',water:'thunder',thunder:'wood'};
 const fields=new Map();
 const spots=new Map();
@@ -22,7 +28,8 @@ for(const mirror of mirrors){
   if(ids.length!==keys.length)throw Error('Mirror roster does not match '+scene);
   const entries=keys.map((key,i)=>{
     const {id,name,element}=SPIRIT_BY_ID.get(ids[i]);
-    const entry=Object.freeze({key,id,name,element,weak:defeat[element],number:i+1});
+    if(!Number.isSafeInteger(experience[id]))throw Error('Missing mirror XP');
+    const entry=Object.freeze({key,id,name,element,weak:defeat[element],number:i+1,firstXp:experience[id]});
     if(spots.has(key))throw Error('Duplicate mirror point');
     spots.set(key,entry);return entry;
   });
@@ -41,8 +48,15 @@ export function mirrorView(data,scene){
   const field=fields.get(scene);
   if(!field)return undefined;
   const done=wins(data);
-  const entries=field.entries.map(row=>({...row,won:done.has(row.key)}));
-  return {scene,name:field.name,total:spots.size,won:done.size,xp:12,entries};
+  const f=data.fight,active=f?.status==='active'&&f.mode==='mirror'&&f.mirror?.scene===scene?f.mirror:null;
+  const entries=field.entries.map(row=>{
+    const won=done.has(row.key);
+    const earnedXp=won?(data.mirrorRewards?.[row.key]?.xp??previousXp):0;
+    const xp=won?0:active?.key===row.key?(active.xp??previousXp):row.firstXp;
+    return {...row,won,xp,earnedXp};
+  });
+  const earnedXp=entries.reduce((n,e)=>n+e.earnedXp,0),remainingXp=entries.reduce((n,e)=>n+e.xp,0);
+  return {scene,name:field.name,total:spots.size,won:done.size,earnedXp,remainingXp,entries};
 }
 export function requireMirror(profile,live,where){
   const scene=where?.scene;
@@ -62,7 +76,7 @@ export function openMirror(profile,live,data,row,key,allowRepeat=false){
   stats.maxHp=Math.round(stats.maxHp*(.87+.035*number));
   stats.attack=Math.round(stats.attack*(.76+.04*number));
   return {
-    mirror:{scene,server,key,number,...(repeat?{repeat:true}:{}),advantage:SPIRIT_BY_ID.get(row.id).element===weak},
+    mirror:{scene,server,key,number,xp:repeat?0:gate.firstXp,...(repeat?{repeat:true}:{}),advantage:SPIRIT_BY_ID.get(row.id).element===weak},
     enemy:{id,name,level:row.level,stats,hp:stats.maxHp,mp:stats.maxMp}
   };
 }
@@ -75,10 +89,17 @@ export function winMirror(data,f,earn){
     f.reward={xp:0,levels:0,bottle:false,repeat:true,won:view.won,total:view.total};
     return;
   }
+  // Older in-flight fights have no frozen quote. Their 12 XP remain
+  // intact even if the same species earns a different amount today.
+  const xp=f.mirror.xp??previousXp;
+  if(f.mirror.xp!==undefined&&xp!==point.firstXp)
+    throw new ApiError(409,'MIRROR_REWARD','光点经验与开战信息不符。');
   const done=wins(data);
   done.add(key);
   const bottle=view.entries.every(entry=>done.has(entry.key));
   if(bottle)grantMedicines(data,TASK_KIT);
   data.mirrorWins=[...done];
-  f.reward={xp:view.xp,levels:earn(view.xp),bottle,won:done.size,total:view.total};
+  data.mirrorRewards??={};
+  data.mirrorRewards[key]={xp};
+  f.reward={xp,levels:earn(xp),bottle,won:done.size,total:view.total};
 }

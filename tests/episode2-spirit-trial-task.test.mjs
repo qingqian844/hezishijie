@@ -355,7 +355,9 @@ test('魔镜六地 33 个独立光点：逐回合战斗，整幅地图首胜送�
   const {x,a,row,read}=nurseryBoss(t);
   assert.equal(read().mirror,undefined);
   const start=point=>x.action(a,{action:'startFight',mode:'mirror',point,instanceId:row.instanceId}).fight;
-  let won=0,bottles=0;
+  let won=0,bottles=0,earned=0;
+  const amounts={seedBaby:12,dropBaby:14,numbMonkey:16,thunderMice:18,teddyBear:20,iceCone:22,luckyCat:24};
+  const seen=new Set();
   for(const map of mirrors){
     x.go(a,map.scene);
     const {mirror}=read();
@@ -364,6 +366,9 @@ test('魔镜六地 33 个独立光点：逐回合战斗，整幅地图首胜送�
     }
     assert.equal(mirror.won,won);assert.equal(mirror.total,33);
     assert.deepEqual(mirror.entries.map(e=>e.key),map.keys);
+    let subtotal=0;
+    const total=mirror.entries.reduce((s,e)=>s+amounts[e.id],0);
+    assert.equal(mirror.earnedXp,0);assert.equal(mirror.remainingXp,total);
     for(const [i,key] of map.keys.entries()){
       x.rest(a,row.instanceId);
       const coins=x.profile(a).coins;
@@ -374,10 +379,16 @@ test('魔镜六地 33 个独立光点：逐回合战斗，整幅地图首胜送�
       if(!won){x.turn(a,f);x.reopen();assert.equal(read().fight.turn,1);}
       const {spirits,profile}=x.finish(a,read().fight);
       const end=spirits.fight;
-      assert.equal(end.status,'won',key);assert.equal(end.reward.xp,12);
+      const amount=amounts[f.enemy.id];seen.add(f.enemy.id);
+      assert.equal(mirror.entries[i].xp,amount);assert.equal(f.mirror.xp,amount);
+      assert.equal(end.status,'won',key);assert.equal(end.reward.xp,amount);
+      earned+=amount;subtotal+=amount;
+      assert.equal(spirits.mirror.entries[i].xp,0);
+      assert.equal(spirits.mirror.entries[i].earnedXp,amount);
+      assert.equal(spirits.mirror.earnedXp,subtotal);assert.equal(spirits.mirror.remainingXp,total-subtotal);
       assert.equal(end.reward.won,++won);assert.equal(end.reward.bottle,i===map.keys.length-1);
       assert.equal(spirits.mirror.entries[i].won,true);
-      assert.equal(spirits.mirror.won,won);assert.equal(spirits.owned[0].xp,12*won);
+      assert.equal(spirits.mirror.won,won);assert.equal(spirits.owned[0].xp,earned);
       assert.equal(spirits.event.remaining,20);assert.equal(profile.coins,coins);
       const after=x.snapshot();reject(()=>x.turn(a,end),'FIGHT_FINISHED');
       reject(()=>start(key),'MIRROR_CLEARED');assert.equal(x.snapshot(),after);
@@ -388,7 +399,7 @@ test('魔镜六地 33 个独立光点：逐回合战斗，整幅地图首胜送�
   const summary=x.store.getSpiritIntel(a);
   assert.equal(summary.total,33);assert.equal(summary.active,null);
   assert.deepEqual(summary.cleared,mirrors.flatMap(r=>r.keys.filter(k=>!k.startsWith('echo'))));
-  assert.equal(won,33);assert.equal(bottles,6);assert.equal(x.active(a).step,2);
+  assert.equal(seen.size,7);assert.equal(won,33);assert.equal(bottles,6);assert.equal(x.active(a).step,2);
   assert.equal(x.count('spirit_trial_starts'),0);assert.equal(x.count('mirror_finds'),0);
   x.store.savePosition(a,{scene:'mirrorWetland',server:2});
   x.live(a,{server:2});reject(()=>start('100001'),'MIRROR_CLEARED');
@@ -499,8 +510,9 @@ test('争霸赛 · 老玩家可复战，每周每点一次，不重发首胜经�
  assert.equal(read().mirror.entries[0].rematch,false);
  assert.equal(points(),retry.reward.sports.amount);
  reject(()=>fight(key),'MIRROR_CLEARED');reject(()=>x.turn(a,retry),'FIGHT_FINISHED');
- const next=beat(read().mirror.entries[1].key);assert.equal(next.reward.xp,12);assert.ok(next.reward.sports);
- assert.equal(read().owned[0].xp,24);
+ const next=beat(read().mirror.entries[1].key);assert.equal(next.reward.xp,14);assert.ok(next.reward.sports);
+ assert.equal(read().owned[0].xp,26);
+ assert.equal(read().mirror.earnedXp,26);
  x.advance(7*86400000);assert.equal(points(),0);assert.equal(read().mirror.entries[0].rematch,true);
  x.advance(view().season.closes-view().season.time-500);x.rest(a,row.instanceId);
  const old=fight(key);x.advance(500);
@@ -508,4 +520,25 @@ test('争霸赛 · 老玩家可复战，每周每点一次，不重发首胜经�
  assert.equal(last.reward.sports,undefined);assert.equal(last.reward.xp,0);
  assert.equal(read().mirror.won,2);assert.equal(view().season.last.matches[2].me.points,0);
  reject(()=>fight(key),'MIRROR_CLEARED');
+});
+
+
+test('镜像旧战斗和星章保留原来的 12 经验，更新后的预告、结算与重读采用各自数值',t=>{
+ const {x,a,row,read}=nurseryBoss(t);
+ x.go(a,'mirrorWetland');
+ const start=point=>x.action(a,{action:'startFight',mode:'mirror',point,instanceId:row.instanceId}).fight;
+ assert.equal(start('100003').mirror.xp,16);
+ x.run("UPDATE spirit_state SET data=json_remove(data,'$.fight.mirror.xp') WHERE account=?",a);
+ x.reopen();
+ const before=read();assert.equal(before.mirror.entries[2].xp,12);assert.equal(before.mirror.remainingXp,88);
+ const end=x.finish(a,before.fight).spirits.fight;
+ assert.equal(end.reward.xp,12);
+ x.run("UPDATE spirit_state SET data=json_remove(data,'$.mirrorRewards') WHERE account=?",a);
+ x.reopen();assert.equal(read().mirror.earnedXp,12);assert.equal(read().mirror.remainingXp,76);
+ x.rest(a,row.instanceId);
+ assert.equal(x.finish(a,start('100005')).spirits.fight.reward.xp,18);
+ x.reopen();
+ const view=read();assert.equal(view.mirror.earnedXp,30);assert.equal(view.mirror.remainingXp,58);
+ assert.equal(view.owned[0].xp,30);
+ reject(()=>start('100003'),'MIRROR_CLEARED');
 });

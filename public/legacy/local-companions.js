@@ -1310,15 +1310,16 @@
       el.dataset.stage=gate===e?'current':e.won?'passed':'future';
       el.setAttribute('aria-pressed',String(e===gate));el.disabled=!ready();
       el.append(make('strong','',e.number+' 号'),picture(e.id,e.name,''),
-        make('span','',e.name),make('small','',e.rematch?'再战':e.won?'已胜':'迎战'));
+        make('span','',e.name),make('small','',e.rematch?'再战':e.won?'已胜':'+'+e.xp));
       left.append(el);
     }
-    left.append(make('p','field-total','全部击败可得精灵活力瓶'));
+    left.append(make('p','field-tally','本图经验　已得 '+field.earnedXp+'　剩 '+field.remainingXp),
+      make('p','field-total',field.entries.every(e=>e.won)?'本图已领精灵活力瓶':'全部击败可得精灵活力瓶'));
     const middle=make('div','spire-target');
     const element=type=>STARTERS.find(row=>row.egg===type)?.element||'';
     middle.append(make('h3','',gate.number+' 号 · '+gate.name),picture(gate.id,gate.name,'spire-foe'),
       make('p','',element(gate.element)+'系邪恶精灵 · '+element(gate.weak)+'系克制'),
-      make('p','',gate.rematch?'争霸赛复战 · 只计丝带':gate.won?'这处光点已经守住了':'战胜 +'+field.xp+' 经验'));
+      make('p','',gate.rematch?'争霸赛复战 · 只计丝带':gate.won?'已经守住 · 首胜 +'+gate.earnedXp+' 经验':'首胜 +'+gate.xp+' 经验（本地）'));
     panel.append(left);
     const {rows,selected,locked}=challengeTeam(middle,ready,'镜像');
     if(active)toolControl('继续已有战斗','spire-go',()=>{if(ready())openBattle();},!ready());

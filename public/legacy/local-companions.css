@@ -764,7 +764,9 @@
 .companion-fight .fight-log .solo-away{color:#7d2b12;font-size:17px;line-height:25px;text-align:left;margin:18px 10px}
 .companion-field .field-point[data-stage=future] img{filter:none;opacity:1}
 .companion-field .field-point:focus-visible{outline:2px solid white}
-.companion-field .field-total{font-size:15px;margin:13px auto;color:#fff4b9}
+.companion-field .field-point small{font-size:14px;font-weight:700;white-space:nowrap}
+.companion-field .field-tally{font-size:14px;line-height:22px;margin:8px auto 0;border-radius:12px;background:#412966;color:#e5f8ff}
+.companion-field .field-total{font-size:14px;line-height:19px;margin:4px auto;color:#fff4b9}
 .companion-field .spire-target .spire-foe,.companion-fight [data-mirror=true] .fight-actor-enemy,.companion-fight [data-mirror=true] .fight-card-enemy .solo-avatar{filter:drop-shadow(0 0 3px #611162) drop-shadow(0 0 9px #be51d3)}
 .companion-fight [data-mirror=true] .fight-double{background:linear-gradient(#984499,#521d68);border-color:#542758}
 

@@ -594,3 +594,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/spirits/sundaes` 返回本人两件道具的恢复量、实时数量、领取状态与原收据。`POST /api/spirits/sundaes/action` 只收 claim、version 1、server、id（mousse 或 kaleidoscope）、confirmed true 和 requestId。
 - 限本人在原站台公开场景 2。每人每种唯一，背包增量和收据同事务提交。相同编号同参数只读原单和实时库存。消耗走 useMedicine 或单人战斗现有 medicine 回合。
+
+### 镜像经验（第 372 批）
+
+- 精灵状态 mirror 的 entries 按点返回首次挑战的 firstXp、本次可得 xp 和已经入账的 earnedXp，地图汇总 earnedXp、remainingXp。去掉此前统一的地图 xp。
+- 开战只需原有的精灵实例和光点。服务端将经验记录在 fight.mirror.xp，首次获胜按光点写入 mirrorRewards，战报 reward.xp 为实际所得。旧胜场和旧战斗缺少数值时保留 12，重赛为 0。

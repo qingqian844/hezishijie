@@ -783,7 +783,10 @@ test('镜像光点：按当前地点选将、续战，返回保留实例，回�
     e.label('选择镜像精灵 火精灵 LV1').click();
     assert.match(e.get('.spire-target').textContent,/种子娃娃.*火系克制/);
     const stale=e.label('挑战邪恶精灵');
+    assert.match(e.get('.spire-target').textContent,/首胜 \+12 经验（本地）/);
+    assert.match(e.get('.field-tally').textContent,/已得 0.*剩 92/);
     e.label('光点 2 水滴宝宝').click();stale.click();await settle();
+    assert.match(e.get('.spire-target').textContent,/首胜 \+14 经验/);
     assert.ok(!e.api.state.fight);
     e.label('光点 1 种子娃娃').click();e.label('挑战邪恶精灵').click();await settle();
     assert.equal(e.api.state.fight.mirror.advantage,true);assert.equal(e.api.state.fight.mirror.key,'100001');
@@ -794,7 +797,8 @@ test('镜像光点：按当前地点选将、续战，返回保留实例，回�
     assert.match(e.get('.fight-result').textContent,/1\/33.*12 经验/);
     assert.deepEqual(marks.at(-1),['100001']);
     e.label('返回镜像光点').click();await settle();
-    assert.match(e.get('.spire-target').textContent,/已经守住.*火精灵/);
+    assert.match(e.get('.spire-target').textContent,/已经守住.*首胜 \+12 经验.*火精灵/);
+    assert.match(e.get('.field-tally').textContent,/已得 12.*剩 80/);
     e.label('下一处光点').click();e.label('精灵回声簿').click();
     assert.deepEqual(books,['100002']);assert.equal(e.api.visible,false);
     await e.api.openMirror('100001',open);const old=e.label('精灵回声簿');
