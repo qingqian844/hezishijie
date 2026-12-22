@@ -560,10 +560,10 @@ test('十月首领 · 太空头盔入场、跳踢提示、格挡、刷新和回�
  }
 });
 
-test('通关宝箱 · 实验楼、神殿、星球与遗迹的收据都能查对应面具，选关和返回不自动开战',async t=>{
+test('通关宝箱 · 实验楼、沙丘、地洞、神殿、星球与遗迹的收据都能查对应面具，选关和返回不自动开战',async t=>{
  const {catalog}=require('./helpers/tower-client-fixture.cjs');
  const book=await catalog();
- for(const id of [5,6,9,10]){
+ for(const id of [5,6,7,8,9,10]){
   const spec=book.expeditions.raids.find(r=>r.id===id),opt={scene:spec.scene,search:'?area='+id};
   const {read}=await game(t,opt),mask=book.items.find(i=>i.itemId===spec.mask);
   for(const result of ['miss','won','complete']){
@@ -713,4 +713,19 @@ test('六月实验楼 · 换活动时段保留确认弹窗，不替玩家确认'
  assert.match(e.get('.ex-hours').textContent,/副本经验 ×2.*18:00/);
  assert.equal(actions(e).length,0);
  press(e,'再想想');assert.equal(actions(e).length,0);
+});
+
+test('龙骨沙丘 · 地图、备战与确认均写明免费，返回六关或取消后无入场请求',async t=>{
+ const opts={scene:'gravelDesert',search:'?area=7'};
+ const {read}=await game(t,opts),packet=read(),e=ui(packet.kunta.account,opts);
+ packet.kunta.secretOrders=0;
+ await e.boot(packet);
+ assert.equal(e.button('突袭火焰山'),undefined);
+ press(e,'勇闯龙骨沙丘');
+ assert.match(e.app.textContent,/45–50.*沙羽秃鹫.*赤领秃鹫.*大嘴秃鹫.*钻石砂.*大嘴秃鹫面具.*沙丘不扣密令和精力/);
+ press(e,'返回六关地图');press(e,'勇闯龙骨沙丘');press(e,'备战沙羽秃鹫');
+ press(e,'战斗');assert.match(e.app.textContent,/免费进入沙丘/);press(e,'再想想');
+ assert.equal(actions(e).length,0);press(e,'战斗');press(e,'确认入场');
+ const {body}=posted(e).options;assert.equal(body.areaId,7);assert.equal(body.depth,1);
+ assert.equal(body.orders,0);assert.equal(body.energy,0);assert.equal(body.scene,'gravelDesert');
 });

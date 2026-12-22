@@ -44,6 +44,12 @@ const routes=[
   boss:{stars:4,range:'55–60',maskName:'大嘴章鱼面具'},
   enemies:[['大嘴章鱼','octopus',{level:11,xp:40,
    combat:{maxHp:101,attackDamage:11,guard:1,strength:11,agility:10,attribute:'水'}}]]},
+ // 5068 115591 gives the flock, recommended level and mask. The three
+ // encounters, order and materials are local, separate from the six grades.
+ {id:7,name:'勇闯龙骨沙丘',scene:'gravelDesert',arena:'temple',requires:null,orders:0,energy:0,
+  reward:{itemId:'64000007',name:'钻石砂',quantity:3},mask:'mask:boss-7-1',
+  dune:{range:'45–50',maskName:'大嘴秃鹫面具'},
+  enemies:[['沙羽秃鹫','sandwing'],['赤领秃鹫','redruff'],['大嘴秃鹫','vulture']]},
  // 5068 115592: chief first, then four named spiders and a chance at the
  // chief mask. Progress on the later six grades cannot replace the sentry.
  {id:8,name:'勇闯远古地洞',scene:'jurassicForest',arena:'temple',requires:1277,orders:0,energy:0,

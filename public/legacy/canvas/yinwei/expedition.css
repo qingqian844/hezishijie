@@ -370,6 +370,10 @@
 .ex-raid-nav .ex-see-mask{color:#fff6b6;background:linear-gradient(#1c9699,#10586e);white-space:nowrap}
 .ex-raid-nav:has(.ex-see-mask) small{max-width:290px;text-align:center}
 
+.ex-dune .ex-raid-road{border-color:#72341d;background:linear-gradient(#bf692e,#784022);box-shadow:inset 0 0 0 2px #fbc062}
+.ex-dune .ex-raid-road li:not(.beaten):not([aria-current]){color:#743c19;border-color:#824525;
+ background:linear-gradient(156deg,transparent 71%,#f5ae5459 71%),linear-gradient(205deg,transparent 65%,#eea64760 65%),linear-gradient(#fffceb,#ffd786)}
+.ex-dune .ex-raid-road img{width:145px;filter:drop-shadow(0 4px 1px #9032183d)}
 .ex-cave .ex-raid-road{border-color:#45304b;background:linear-gradient(#512c54,#301939);box-shadow:inset 0 0 0 2px #d997ed}
 .ex-cave .ex-raid-road li:not(.beaten):not([aria-current]){background:linear-gradient(#f9eeff,#cdacd7);border-color:#53365c;color:#50294c}
 .ex-cave .ex-raid-road li:not(.beaten):not([aria-current]) img{filter:drop-shadow(0 3px 1px #57293b40) saturate(.72)}

@@ -673,3 +673,41 @@ test('六月副本 · 实验楼与六关执行同一时段，午间过场不变�
  assert.equal(read().totalXp,420);assert.equal(read().secretOrders,0);
  assert.equal(send(chest()).chest.quantity,3);assert.equal(read().totalXp,420);
 });
+
+test('龙骨沙丘 · 同在砂砾荒漠，热刺迷城的胜绩、普通六关和宝箱均分开',t=>{
+ const {spec,seed,send,read,start,begin,finish,progress,stock,chest,count,request}=setup(t,7);
+ seed(50,90,1740);
+ assert.equal(spec.dune.range,'45–50');
+ assert.equal(spec.mask,'mask:boss-7-1');
+ assert.deepEqual(spec.stages.map(s=>s.art),['sandwing','redruff','vulture']);
+ const cactus=send(start({areaId:4,orders:50,energy:30})).kunta.expedition;
+ finish(cactus);
+ const regular=send(request('startExpedition',{areaId:7,depth:1,gate:1,expectedRevision:read().revision})).kunta.expedition;
+ finish(regular);
+ const old=read();assert.equal(old.raids[4].wins.length,1);assert.equal(stock(),3);
+ assert.equal(old.secretOrders,0);assert.equal(progress(),undefined);
+ assert.throws(()=>begin({depth:2}),{code:'EXPEDITION_RAID_DEPTH'});
+ assert.throws(()=>begin({orders:50,energy:30}),{code:'EXPEDITION_RAID_TERMS'});
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_INCOMPLETE'});
+ const first=begin();assert.deepEqual(first.entry,{orders:0,energy:0});
+ send(request('leaveExpedition',{expeditionId:first.id}));
+ assert.equal(progress().wins.length,0);
+ for(const [i,enemy] of spec.stages.entries()){
+  const b=begin({gate:4});assert.equal(b.target.key,'raid:7:'+(i+1));assert.equal(b.target.name,enemy.name);
+  const {b:end,last}=finish(b);
+  assert.equal(end.receipt.xpAdded,15+5*i);assert.equal(send(last).replayed,true);
+  assert.equal(progress().wins.length,i+1);
+  if(i<2)assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_INCOMPLETE'});
+ }
+ const open=chest(),reward=send(open).chest;
+ assert.equal(reward.name,'钻石砂');assert.equal(stock(),6);
+ assert.ok(['won','miss','complete'].includes(reward.maskResult));
+ assert.equal(read().bag.some(m=>m.itemId===spec.mask),reward.maskResult!=='miss');
+ assert.equal(read().totalXp,old.totalXp+60);assert.deepEqual(read().explored,old.explored);
+ assert.deepEqual(read().raids[4],old.raids[4]);assert.equal(read().secretOrders,0);
+ assert.equal(read().dojo.energy,old.dojo.energy);
+ assert.deepEqual(send(open).chest,reward);assert.equal(count('raidChest'),1);
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_TAKEN'});
+ assert.throws(()=>begin({depth:1}),{code:'EXPEDITION_RAID_COMPLETE'});
+ assert.equal(stock(),6);
+});

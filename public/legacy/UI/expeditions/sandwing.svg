@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>沙羽秃鹫</title>
+ <defs>
+  <linearGradient id="wing" x2="0" y2="1"><stop stop-color="#ffc85c"/><stop offset=".54" stop-color="#b16929"/><stop offset="1" stop-color="#75362a"/></linearGradient>
+  <radialGradient id="head" cx=".38" cy=".22" r=".85"><stop stop-color="#ffefca"/><stop offset=".59" stop-color="#f4b486"/><stop offset="1" stop-color="#c97858"/></radialGradient>
+  <linearGradient id="beak" x2=".23" y2="1"><stop stop-color="#fff690"/><stop offset=".62" stop-color="#ffa215"/><stop offset="1" stop-color="#d14a1f"/></linearGradient>
+  <g id="arm">
+   <path fill="url(#wing)" d="M55 61Q33 57 23 45L6 18Q-1 42 12 58L5 55Q6 74 23 84l-8 1q6 11 20 15l-5 3q14 10 27 7z"/>
+   <path fill="#f9c260" d="M7 20q9 46 42 57l-5-9q-8-14-18-21z" stroke="none"/>
+   <path fill="none" d="M12 58q7 9 15 12m-4 14 10 4"/>
+   <path fill="#4d3332" d="M15 45q5 7 10 10l-1 6q-7-7-9-16zm11 22 11 6-1 5z" stroke="none"/>
+  </g>
+ </defs>
+ <g stroke="#4d2c26" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7">
+  <path fill="#763420" d="m55 104-9 22 17-4-2 10 18-8 9 8 5-9 18 1-9-21z"/>
+  <use href="#arm"/><use href="#arm" transform="translate(160) scale(-1 1)"/>
+  <path fill="url(#wing)" d="M41 73q-12 44 37 45 48 0 40-44z"/>
+  <path fill="#fca425" d="M50 107q-12 2-14 14l10-4-1 9 9-7 4 6 10-14m40-5q12 2 14 14l-10-4 1 9-9-7-4 6-10-14"/>
+  <path fill="#fff6d6" d="M44 51q-14 10-13 26l10-4q-6 13 3 23l9-6 8 11 9-4 9 10 10-9 10 2 5-9 11 4-1-12 11-3-7-12 4-11-24-2z"/>
+  <path fill="url(#head)" d="M46 68Q29 30 66 23l-6-11 16 4 6-11 4 15 15-9-5 15q23 9 13 41L85 80 58 75z"/>
+  <path fill="#fffdef" d="M47 40q-2 30 24 21l3-9zm63 0q0 30-22 21l-4-9z"/>
+  <path fill="#402329" stroke="none" d="M61 48q-6 9 3 12 11-2 5-9zm34-1q7 10-2 13-9-2-6-9z"/>
+  <path fill="url(#beak)" d="M65 62q-17 1-24 23l14-4 13 5 20-4 8 9q11-22-7-29-13-7-24 0z"/>
+  <path d="m74 65-5 4m13-3 2 3" fill="none"/>
+  <path d="M51 72q5-6 12-6" fill="none" stroke="#fff5b1" stroke-width="3"/>
+ </g>
+</svg>

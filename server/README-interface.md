@@ -774,3 +774,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 仅活动日返回 kunta.dungeonHours 的两组北京时间起止毫秒。开战时服务端为有效首胜目标记录 expedition.dungeonSession，结束按 startedAt 复核。适用且确有经验时，战报及副本胜绩返回 dungeonXp 2，xpAdded 仍为封顶后的实际值。旧战斗没有标记时不追补。
 - 经验卡只在实际经验高于免费加倍部分时消耗。活动不改变材料、面具、入场费及勇气之翼。
+
+### 勇闯龙骨沙丘（第 412 批）
+
+- 砂砾荒漠的 startRaid 使用 areaId 7，依序 1–3 战，首次确认 orders 和 energy 均为 0。与同场 areaId 4 及普通六关分开保存。副本说明的 dune 含原建议等级和面具名。
+- openRaidChest 只认三条连续胜绩。一次给 3 份钻石砂，面具共用 mask:boss-7-1。未抽中可以回普通第一关挑战，打开记录不再抽取。
