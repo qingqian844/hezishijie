@@ -17,12 +17,14 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
   const sameBody=(body,receipt)=>!body||Object.keys(body).every(k=>JSON.stringify(body[k])===JSON.stringify(receipt?.[k]));
   root.BoxCounter({path:'/api/island',
     watch:p=>[p.coins,p.inventory?.items,p.inventory?.gems,p.islandRescue,p.summerStories?.rings?.step],
-    changes:(d,b)=>d.receipt.changed&&(!d.replayed||b.action==='revive'||b.action==='resupply'||b.action.startsWith('rescue')),
+    changes:(d,b)=>d.receipt.changed&&(!d.replayed||b.action==='spoils'||b.action==='revive'||b.action==='resupply'||b.action.startsWith('rescue')),
     verify:(d,b,same)=>same(d.island)&&d.island.rule==='local-island-v1'&&
       ['games','items','supplies','tokens','camps'].every(k=>Array.isArray(d.island[k]))&&
       ['posts','trips','fossils'].every(k=>Array.isArray(d.island.journal?.[k]))&&
       sameBody(b,d.receipt)&&(!b||typeof d.receipt.changed==='boolean')&&
       taskMatches(d,b)&&
+      (b?.action!=='spoils'||d.receipt.changed&&d.island.scene==='stonehenge'&&d.island.server===b.server&&
+        Array.isArray(d.receipt.rewards)&&d.receipt.rewards.length===1&&d.receipt.rewards[0]===b.item)&&
       (b?.action!=='revive'||Boolean(b.task)===Boolean(d.receipt.finished)&&d.receipt.changed&&d.island.scene==='stonehenge'&&
         Array.isArray(d.receipt.rewards)&&d.receipt.rewards.length===1&&d.receipt.rewards[0]===b.piece&&
         d.island.journal.fossils.some(f=>f.piece===b.piece&&f.awakened&&
@@ -316,26 +318,47 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         if(v.camp)tab('阵营任务','tasks');
         tab('复活图鉴','revive');tab('海滩宝箱','chest');button(nav,'返回场景',()=>go(),'quiet');
       }
+      function spoils(q){
+        const here=scene===q.room,legacy=j.victory&&!j.spoils;
+        const gift=item(j.spoils?.item),preview=item(v.camp==='tuzhu'?'12111':'12110');
+        $('title').textContent='巨石阵 · 巨蚊兽战利品';
+        $('rules').textContent='按击败时的任务发放。残骸保留一分钟，错过可回来补领。时限、补领和每次一件为本地规则。';
+        const row=el('div',null,'intro');
+        const prize=gift?gift.name+' × 1':'巨蚊石、古虾石各一枚';
+        row.append(image((gift||preview).icon),el('h2',j.victory?(legacy?'旧胜场补领':'本场战利品')+' · '+prize:'先接复活任务，再击败巨蚊兽'),
+          el('p','剑龙任务得巨蚊石，欧巴宾海蝎任务得古虾石。没有对应任务得土贝。'),
+          el('p','土贝 × '+item('12079').quantity+'　巨蚊石 × '+item('12110').quantity+'　古虾石 × '+item('12111').quantity));
+        if(here&&j.victory){
+          const body=legacy?{action:'trade',post:'stones'}:{action:'spoils',item:gift.id,server:v.server,eventId:j.spoils.eventId};
+          button(row,legacy?'领取双石':'领取'+gift.name,()=>check('领取 '+prize+'？',body,'和场内的残骸共用一次领取记录。'),'accept');
+        }
+        tab('剑龙','12090',row);tab('欧巴宾海蝎','12091',row);
+        list.append(row);
+        note(j.victory?(here?'每场仅领一次。战斗盒币、填海石按原胜场结算。':'请到巨石阵补领。'):
+          '戴阵营帽去土鱼沟、火焰山或恐龙岛。胜利后点残骸拾取。');
+        if(v.camp)tab('阵营任务','tasks');tab('复活图鉴','revive');tab('行囊','bag');
+        button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
+      }
       function exchange(q){
+        if(q.key==='stones')return spoils(q);
         const here=scene===q.room,cost=item(q.cost),gift=item(q.reward);
         $('title').textContent=places[q.room]+' · '+q.name;
         $('rules').textContent='本地重建规则 · 每次只换一份。仙菇每十分钟的前五分钟出现一次，不可交易。';
         const wait=j.mushroom.seconds;
         const label=cost?'交出 1 件'+cost.name+'，得到'+gift.name+'。':
-          q.key==='stones'?'每场巨蚊兽胜利可以带走巨蚊石、古虾石各一枚。':
           j.mushroom.ready?'仙菇冒出头啦！本轮可采一次，约 '+wait+' 秒后消失。':'下一轮仙菇约 '+wait+' 秒后出现，请到时刷新。';
-        const can=cost?cost.quantity>0:q.key==='fungus'?j.mushroom.ready:j.victory;
+        const can=cost?cost.quantity>0:j.mushroom.ready;
         const guide=cost?cost.name+' × '+cost.quantity+'　去蚂蚁商城或码头、海滩的路易88处购买。':
-          q.key==='fungus'?'魅影说，复活梁龙和雕齿兽都需要仙菇。看见它冒出头就摘下来吧！':'去巨石阵选阵营戴好阵营帽，再到落水沟、火焰山或恐龙岛参战。';
+          '魅影说，复活梁龙和雕齿兽都需要仙菇。看见它冒出头就摘下来吧！';
         const row=el('div',null,'intro');
-        row.append(image(gift.icon),el('h2',label),el('p',guide),el('p',gift.name+' × '+gift.quantity+(q.key==='stones'?'　古虾石 × '+item('12111').quantity:'')));
+        row.append(image(gift.icon),el('h2',label),el('p',guide),el('p',gift.name+' × '+gift.quantity));
         if(cost)tab('蚂蚁商城','shop',row);
         if(here){
           const sendTrade=()=>check(label+' 确定吗？',{action:'trade',post:q.key},cost?'确认后才会扣除道具。':'本次不扣盒币。');
-          button(row,cost?'交换':q.key==='fungus'?'采仙菇':'领取双石',sendTrade,'accept',!can);
+          button(row,cost?'交换':'采仙菇',sendTrade,'accept',!can);
           if(!cost)button(row,'刷新',refresh,'quiet');
         }
-        list.append(row);note(!here?'请前往'+places[q.room]+'。':can?'准备好后点击确认。':cost?'缺少'+cost.name+'。':q.key==='stones'?'还没有未领取的胜场。':'这一轮没有可采的仙菇。');bar();
+        list.append(row);note(!here?'请前往'+places[q.room]+'。':can?'准备好后点击确认。':cost?'缺少'+cost.name+'。':'这一轮没有可采的仙菇。');bar();
       }
       function field(trip){
         const tide=trip.key==='tide',here=scene===trip.room,prize=trip.rewards.map(id=>item(id).name).join('、');
@@ -430,6 +453,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       if(body?.action==='fossil-accept'||body?.action==='fossil-cancel')page=body.piece;
       if(body?.action==='open'||body?.action==='seaChest')page='chest';
       show(page||scenePages[scene]||'guide');
+      if(body?.action==='spoils')note((source.replayed?'已核对原收据，未重复发放。':'已拾取战利品！')+item(body.item).name+' × 1');
       if(body?.action==='potion'||body?.action==='trade')note('已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+(r.coins?'　盒币 '+r.coins:''));
       if(body?.action==='rescueStart')note('已接受任务！可以分次投入，收集进度会保留。');
       if(body?.action==='rescueDrop')note((source.replayed?'已核对上次投料：':'已投入 ')+item(r.item).name+' × '+r.quantity+'。'+

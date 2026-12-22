@@ -256,3 +256,23 @@ test('非本阵营、异场与未知归属只能看线索，已接任务换阵�
   assert.ok(h.btn('复活雕齿兽').disabled);assert.match(h.byId('hint').textContent,/换回土著阵营/);
   assert.ok(!h.btn('放下任务'));
 });
+
+test('巨石阵按胜场显示一份战利品，点击确认才领取，保留旧双石并拒绝错配收据',async()=>{
+  for(const [id,caption] of [['12110','巨蚊石'],['12111','古虾石'],['12079','土贝']]){
+    const h=boardForSide('stonehenge','stones');
+    h.island.journal.victory=true;h.island.journal.spoils={eventId:'one-fight',item:id};await h.send();
+    assert.ok(!h.btn('领取双石'));
+    h.btn('领取'+caption).click();h.btn('再想想').click();assert.equal(h.requests.length,1);
+    h.btn('领取'+caption).click();h.btn('确定').click();
+    const body=h.payload();assert.deepEqual(body,{action:'spoils',item:id,server:1,eventId:'one-fight',requestId:body.requestId});
+    h.island.journal.victory=false;h.island.journal.spoils=null;
+    await h.submit(true,{rewards:[id]});
+    assert.equal(h.adopted.length,1);assert.match(h.byId('hint').textContent,/已拾取/);assert.ok(!h.btn('领取'+caption));
+  }
+  const old=app('stonehenge','stones');old.island.journal.victory=true;await old.send();
+  old.btn('领取双石').click();old.btn('确定').click();assert.equal(old.payload().post,'stones');
+  const stale=app('stonehenge','stones');stale.island.journal.victory=true;
+  stale.island.journal.spoils={eventId:'same-fight',item:'12079'};await stale.send();
+  stale.btn('领取土贝').click();stale.btn('确定').click();await stale.submit(true,{rewards:['12110']});
+  assert.equal(stale.adopted.length,0);assert.match(stale.byId('hint').textContent,/没有核对上/);
+});

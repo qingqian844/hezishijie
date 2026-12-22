@@ -2,6 +2,7 @@ import {createHash,randomUUID,randomInt} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
 import {WORLD_BATTLE_RULES as R,worldBattlePhase,worldBattleEats,ditchWindow,denRooms,inDen} from './world-battle-catalog.mjs';
 import {frogRound} from './frog-story.mjs';
+import {initSpoils,recordSpoil,outstanding,claimSpoil} from './island-spoils.mjs';
 import {receiveMaterial} from './island-inventory.mjs';
 import {initAmmoClaims,adjustWorldItems,itemCount,mapPickups,pickAmmo} from './world-ammo.mjs';
 
@@ -11,6 +12,7 @@ const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[8
 const day=t=>new Date(t).toISOString().slice(0,10);
 const actions={
  'camp-choose':['camp'],'camp-equip':[],'boss-start':['den','station','teamId'],'boss-hit':['bossId','weapon','den','station','teamId'],'boss-supply':['weapon','den','station','teamId'],
+ 'boss-loot':['bossId','server','scene','item','den','station','teamId'],
  'basket-claim':['scene','server','weapon'],'ammo-pick':['scene','server','weapon','bucket','spot'],
  'saolei-join':['suit'],'saolei-leave':[],'saolei-pass':['roundId','target'],'saolei-pick':['dropId'],'saolei-fruit':['fruit','target']
 };
@@ -32,6 +34,7 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
  CREATE TABLE IF NOT EXISTS world_battle_fruit_drops(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,day TEXT NOT NULL,drops INTEGER NOT NULL,PRIMARY KEY(account,day)) STRICT;`);
  initAmmoClaims(db);
  const clock=()=>{const t=now();if(!Number.isSafeInteger(t)||t<0)throw new TypeError('Invalid world battle clock');return t;};
+ initSpoils(db);
  const camp=account=>one('SELECT * FROM world_battle_camps WHERE account=?',account)||{camp:'',next_at:0};
  function profile(account){requireAccount(account);if(!isAccountAllowed(account))fail(403,'ACCOUNT_RESTRICTED','这个账号暂时不能参加世界玩法');return requireProfile(account);}
  // 1019 的蚊子洞和公开编号洞不是一张房间表项。同一站台也要按当前堂号分隔，
@@ -78,7 +81,10 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
   run('INSERT INTO world_battle_awards VALUES(?,?,?,?,?)',account,eventId,kind,day(t),grant);
   // 每一条有效胜场只结算一次。材料与每日盒币上限独立，也不占用巨石阵的取石资格。
   const stone=!!boss&&receiveMaterial(p,'12125');
-  if(boss)boss.stones[account]=stone;
+  if(boss){
+    boss.stones[account]=stone;
+    recordSpoil(one,run,account,eventId,camp(account).camp,t);
+  }
   const spark=kind==='saolei'&&frogRound(p);
   if(grant||stone||spark){p.coins+=grant;persist(p);}return grant;
  }
@@ -133,7 +139,8 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
   // Damage and per-player settlement maps stay inside the transaction.
   const {damage,lastHits,awards,stones,...common}=b;
   return {...common,phase:worldBattlePhase(b,t),myDamage:damage?.[account]||0,
-    myReward:awards?.[account]??null,myStone:stones?.[account]??null};
+    myReward:awards?.[account]??null,myStone:stones?.[account]??null,
+    ...(b.state==='defeated'&&awards?.[account]!=null?{myLoot:outstanding(one,account,b.id)?.item??null}:{})};
  }
  function slNew(){return {id:null,phase:'waiting',members:[],holder:null,fuseAt:0,restAt:0,startedAt:0,lastPassAt:0,drops:[],fx:[],events:[],revision:0};}
  function event(s,value){s.events.push({id:randomUUID(),...value});s.events=s.events.slice(-20);s.revision++;}
@@ -295,8 +302,18 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
      requireScope(p,R.boss.maps);
      if('den' in body||'station' in body)fail(409,'SCOPE','请先回到原来的巨蚊洞。');
     }
-    bossCamp(p);let b=read(p.server,'boss',bossRoom(p));
-    if(body.action==='boss-supply'){
+    if(body.action!=='boss-loot')bossCamp(p);
+    let b=read(p.server,'boss',bossRoom(p));
+    if(body.action==='boss-loot'){
+     if(!currentActor(p,context)||body.server!==p.server||body.scene!==p.scene)
+       fail(409,'SCOPE','请在原站台击败巨蚊兽的地方领取。');
+     if(!b||b.state!=='defeated'||!uuid(body.bossId)||b.id!==body.bossId||
+        b.awards?.[account]==null||!Number.isSafeInteger(b.finishedAt)||t<b.finishedAt||t-b.finishedAt>=60000)
+       fail(409,'LOOT','残骸已经消失或没有参与这场战斗，可以回巨石阵查看战利品。');
+     const item=claimSpoil(one,run,p,b.id,body.item);
+     Object.assign(detail,{requestId:body.requestId,bossId:b.id,server:p.server,scene:p.scene,item,quantity:1,cost:0});
+     persist(p);
+    }else if(body.action==='boss-supply'){
      if(!['fireball','icebomb'].includes(body.weapon))fail(400,'WEAPON','请选择火球或冰弹');const packs=Number(one('SELECT packs FROM world_battle_supply WHERE account=? AND day=?',account,day(t))?.packs||0);if(packs>=R.boss.supplyDailyLimit)fail(429,'SUPPLY_LIMIT','今天的弹药补给已用完');if(count(p,body.weapon)+R.boss.supplyQty>R.boss.maxAmmo)fail(409,'AMMO_LIMIT','这类弹药已足够');if(p.coins<R.boss.supplyPrice)fail(409,'COINS','盒币不足');p.coins-=R.boss.supplyPrice;add(p,body.weapon,R.boss.supplyQty);persist(p);run('INSERT INTO world_battle_supply VALUES(?,?,?) ON CONFLICT(account,day) DO UPDATE SET packs=excluded.packs',account,day(t),packs+1);detail.weapon=body.weapon;detail.quantity=R.boss.supplyQty;detail.cost=R.boss.supplyPrice;
     }else if(body.action==='boss-start'){
      if(draining(context))throw new ApiError(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后加入新对战');

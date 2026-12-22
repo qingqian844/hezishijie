@@ -981,3 +981,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/island` 的 `journal.fossils` 为个人返回所属阵营 `camp`、当前任务 `ticket`、接取和上次完成时间以及完成次数 `times`。它们和永久唤醒历史 `awakened`、可转让的碎片分开保存。
 - `POST /api/island/action` 的 `fossil-accept` 与 `fossil-cancel` 需要请求号、本人阵营、站台和碎片号。接取成功以请求号作为任务凭据，放下时须带同一 `ticket`。服务器核实当前场景、阵营及任务归属，换阵营后旧任务暂存。两种操作只修改任务和收据。
 - 已接取的 `revive` 随确认配方传 `task`，值是本轮任务凭据。扣料、完成计数、唤醒、发碎片与收据一并提交。放下或重接后原先的确认无法完成新任务。没有接任务的旧存档仍可按配方复活，不自动增加任务计数。
+
+### 巨蚊兽战利品（第 456 批）
+
+- 胜场在原结算事务内按人记入 `island_spoils`，保留原 `world_battle_awards`。只向本人提供本场未领取的 `boss.myLoot`。不公开参战者的任务或掉落清单。旧胜场无分类记录，保留原双石。
+- `POST /api/world-battles/action` 的 `boss-loot` 需要原场次 `bossId`、站台、场景、物品和请求号。洞内仍需原洞与站台，堂内加本堂标识。本人在原房间且击败未满 60 秒才可领取。
+- 巨石阵从 `journal.spoils` 读取待领场次和物品。向 `POST /api/island/action` 发送 `spoils`、`eventId`、`item`、`server` 和请求号。旧双石沿用 `trade` 的 `stones`。现场与补领都按本人和胜场查 `island_stones`，与入包和回执同事务，失败后仍可领取。

@@ -176,3 +176,24 @@
  color:#fffbdb;text-shadow:0 1px 2px #0f1427,0 0 4px #071025
 }
 #mapContainer:is([data-scene-id^="mos"],[data-scene-id="hmos"])>.remote-avatar .moveBottom>.name{color:#aff4ff}
+
+/* Only a player with uncollected spoils sees this button. */
+#localWorldBattles .wbLayer .lwb-remains{
+ position:absolute;pointer-events:auto;z-index:3;width:188px;height:126px;border:0;border-radius:50%;
+ background:radial-gradient(ellipse,#fff2a7c9 0%,#ffb43170 41%,transparent 69%);
+ padding:0;box-shadow:none;cursor:pointer
+}
+#localWorldBattles .lwb-remains .lwb-fallen{
+ position:absolute;display:block;left:10px;top:2px;width:157px;height:95px;transform:rotate(143deg);
+ background:url('/legacy/map/mosquito.png') center/contain no-repeat;filter:sepia(.45) drop-shadow(0 2px 3px #6e3914);
+}
+#localWorldBattles .lwb-remains img{
+ position:absolute;width:51px;height:51px;top:32px;right:23px;filter:drop-shadow(0 0 5px #fff8d1)
+}
+#localWorldBattles .lwb-remains b{
+ display:block;position:absolute;bottom:1px;left:50%;transform:translateX(-50%);white-space:nowrap;
+ background:linear-gradient(#fff9cd,#ffc451);border:2px solid #633014;border-radius:17px;
+ color:#582d13;box-shadow:0 2px #702f13;text-shadow:0 1px #fff;font:bold 17px/29px "Microsoft YaHei",sans-serif;
+ padding:1px 18px
+}
+#localWorldBattles .lwb-remains:is(:focus-visible,:hover){outline:3px solid white;filter:brightness(1.1)}

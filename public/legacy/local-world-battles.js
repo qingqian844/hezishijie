@@ -46,15 +46,23 @@
   panel.append(node('p','',message),ok);box.append(panel);
   layer.classList.add('lwb-modal');layer.append(box);paintDisabled();ok.focus({preventScroll:true});
  }
+ const lootNames={'12079':'土贝','12110':'巨蚊石','12111':'古虾石'};
  function pickup(req){
-  return req?.action==='basket-claim'||req?.action==='ammo-pick';
+  return req?.action==='basket-claim'||req?.action==='ammo-pick'||req?.action==='boss-loot';
  }
  function validReceipt(r,q){
+  if(q.action==='boss-loot')return !!r?.id&&r.action===q.action&&r.requestId===q.requestId&&
+    r.bossId===q.bossId&&r.item===q.item&&Object.hasOwn(lootNames,r.item)&&
+    r.server===q.server&&r.scene===q.scene&&r.cost===0&&r.quantity===1;
   return !!r?.id&&r.action===q.action&&r.server===q.server&&r.scene===q.scene&&r.requestId===q.requestId&&
    r.weapon===q.weapon&&r.cost===0&&(q.action==='basket-claim'?r.quantity===200:
     r.quantity===1&&r.spot===q.spot&&r.bucket===q.bucket);
  }
  function collected(r,replayed){
+  if(r.action==='boss-loot'){
+   brief((replayed?'已核对上次战利品，未重复领取。':'已收入行囊！')+lootNames[r.item]+' × 1');
+   return;
+  }
   const name=r.weapon==='icebomb'?'冰弹':'火球';
   if(r.action==='basket-claim'){
    const text='获得'+name+'200'+(r.weapon==='icebomb'?'个':'枚')+'，已放入背包中。';
@@ -385,7 +393,7 @@
    stage=node('div','wbLayer');stage.id='wbLayer';layer.append(stage);controls.set('boss-stage',stage);
   }
   if(!b){stage.replaceChildren();delete stage.dataset.state;return;}
-  const p=PERCH[c.scene],key=b.id+':'+b.state;
+  const p=PERCH[c.scene],key=b.id+':'+b.state+(b.myLoot?':'+b.myLoot:'');
   if(stage.dataset.state!==key){stage.dataset.state=key;stage.replaceChildren();}
   if(b.state==='warning'){
    let warning=stage.querySelector('.lwb-boss-warning');
@@ -402,12 +410,28 @@
    return;
   }
   if(b.state!=='live'){
-   if(snapshot.now-(b.finishedAt??b.endsAt)>6000){stage.replaceChildren();return;}
+   const elapsed=snapshot.now-(b.finishedAt??b.endsAt);
+   const loot=b.state==='defeated'&&b.myReward!=null&&Object.hasOwn(lootNames,b.myLoot);
+   if(elapsed>=(loot?60000:6000)){stage.replaceChildren();return;}
    if(!stage.children.length){
     const title=b.state==='defeated'?'巨蚊兽被击败了！':'巨蚊兽已经离开';
     const reward=b.myReward==null?'':b.myReward?' 获得 '+b.myReward+' 盒币。':' 今日盒币已达上限。';
     const stone=b.myStone?' 填海石 +1':b.myStone===false?' 背包满，未获填海石。':'';
     stage.append(node('div','lwb-boss-result',title+reward+stone));
+    if(loot){
+     const text='拾取'+lootNames[b.myLoot];
+     const drop=button('lwb-remains','',()=>{
+      if(snapshot?.boss?.id!==b.id||snapshot.boss.myLoot!==b.myLoot||!same(c,context()))return;
+      act({action:'boss-loot',bossId:b.id,item:b.myLoot,scene:c.scene,server:c.server});
+     });
+     drop.dataset.worldAction='loot';
+     drop.setAttribute('aria-label','巨蚊兽残骸，'+text);
+     drop.title='点残骸拾取，错过可回巨石阵补领。';
+     drop.style.left=(p.left+56)+'px';drop.style.top=(p.top+50)+'px';
+     const token=node('img');token.src='/legacy/UI/item/'+b.myLoot+'.svg';token.alt='';
+     drop.append(node('i','lwb-fallen'),token,node('b','',text));
+     stage.append(drop);
+    }
    }
    return;
   }

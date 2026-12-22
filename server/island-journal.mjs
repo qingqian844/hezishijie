@@ -1,16 +1,22 @@
+import {outstanding,claimSpoil} from './island-spoils.mjs';
 import {fossilActions,checkFossil,createFossilTasks} from './island-fossil-tasks.mjs';
 import {fossils,fieldTrips,tradePosts,relicHat,islandItem} from './island-catalog.mjs';
 import {mineralFor,MINING_RULES} from './mining-catalog.mjs';
 import {count,take,give,receiveMaterial,fail,invalid} from './island-inventory.mjs';
 
 export const journalFields=new Map([
-  ...fossilActions,
+  ...fossilActions,['spoils',['server','eventId','item']],
   ['trade',['post']],['revive',['piece']],['potion',['item']],['open',[]],['seaChest',['departure','server']]
 ]);
 const pop=id=>fossils.find(a=>a.piece===id);
 const kiosk=key=>tradePosts.find(a=>a.key===key);
 export function journalRoom(body){
   const {action,piece,item,post,departure,server}=body;
+  if(action==='spoils'){
+    if(!Number.isSafeInteger(server)||server<1||typeof body.eventId!=='string'||
+       !/^[0-9a-f-]{36}$/.test(body.eventId)||!['12079','12110','12111'].includes(item))invalid();
+    return 'stonehenge';
+  }
   if(fossilActions.has(action)){checkFossil(body);return 'stonehenge';}
   if(action==='seaChest'){
     if(!Number.isSafeInteger(departure)||departure<=0||!Number.isSafeInteger(server)||server<=0)invalid();
@@ -28,9 +34,6 @@ export function islandJournal({db,one,run,now,transaction,getLiveActor,requirePr
     CREATE TABLE IF NOT EXISTS island_awakening(
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, piece TEXT NOT NULL,
       awakened_at INTEGER NOT NULL, PRIMARY KEY(account,piece)) STRICT;
-    CREATE TABLE IF NOT EXISTS island_stones(
-      account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, event_id TEXT NOT NULL,
-      PRIMARY KEY(account,event_id)) STRICT;
     CREATE TABLE IF NOT EXISTS island_mushrooms(
       account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE, period INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS island_dada(
@@ -43,14 +46,6 @@ export function islandJournal({db,one,run,now,transaction,getLiveActor,requirePr
   const tasks=createFossilTasks(db,one);
   const own=p=>p.inventory.caps.some(r=>String(r?.[0])===relicHat.id);
   const opened=p=>own(p)||!!one('SELECT 1 FROM island_treasure WHERE account=?',p.account);
-  function nextVictory(account){
-    // The battle module already records every eligible participant, including
-    // wins after the daily coin cap. Redemption never replays its settlement.
-    return one(`SELECT w.event_id FROM world_battle_awards w
-      WHERE w.account=? AND w.kind='boss' AND NOT EXISTS (
-        SELECT 1 FROM island_stones s WHERE s.account=w.account AND s.event_id=w.event_id)
-      ORDER BY w.day,w.event_id LIMIT 1`,account);
-  }
   function harvest(account){
     const t=now(),period=Math.floor(t/600000),picked=one('SELECT period FROM island_mushrooms WHERE account=?',account)?.period;
     const ready=t%600000<300000&&!(picked>=period);
@@ -79,19 +74,25 @@ export function islandJournal({db,one,run,now,transaction,getLiveActor,requirePr
   }
   const chest=account=>one('SELECT departure,server,potion FROM island_dada WHERE account=? AND opened=0 ORDER BY departure,server LIMIT 1',account);
   function info(p,open){
+    const pending=outstanding(one,p.account);
     const seen=db.prepare('SELECT piece FROM island_awakening WHERE account=?').all(p.account).map(r=>r.piece);
     const trips=fieldTrips.map(a=>{
       const r=open.find(t=>t.game===a.key);
       return {...a,saved:r?{id:r.round,board:JSON.parse(r.board)}:null};
     });
-    return {trips,seaChest:chest(p.account)||null,posts:tradePosts,hat:relicHat,opened:opened(p),victory:!!nextVictory(p.account),
+    return {trips,seaChest:chest(p.account)||null,posts:tradePosts,hat:relicHat,opened:opened(p),victory:!!pending,
+      spoils:pending?.item?pending:null,
       mushroom:harvest(p.account),fossils:tasks.describe(p.account,fossils).map(f=>({...f,awakened:seen.includes(f.piece)}))};
   }
   function perform(p,receipt){
     const {account}=p,bag=p.inventory.items;
     const {action,post,piece,item,at}=receipt;
     if(fossilActions.has(action))return tasks.act(p,receipt);
-    if(action==='potion'){
+    if(action==='spoils'){
+      if(receipt.server!==p.server||p.visitOwner||p.visitTeamId)fail('ROOM','请回到原站台的巨石阵。');
+      receipt.rewards=[claimSpoil(one,run,p,receipt.eventId,item)];
+      receipt.changed=true;return;
+    }else if(action==='potion'){
       const price=islandItem(item).price;
       if(p.coins<price)fail('COINS','随身盒币不够，请先到银行取款。');
       p.coins-=price;receipt.coins=-price;
@@ -101,9 +102,10 @@ export function islandJournal({db,one,run,now,transaction,getLiveActor,requirePr
       if(row.cost)take(bag,row.cost);
       receipt.rewards=[row.reward];
       if(post==='stones'){
-        const event=nextVictory(account);
+        const event=outstanding(one,account);
         if(!event)fail('VICTORY','还没有可领取的巨蚊兽胜场。');
-        run('INSERT INTO island_stones VALUES(?,?)',account,event.event_id);
+        if(event.item)fail('SPOIL','请刷新图鉴，确认本场战利品后再领。');
+        run('INSERT INTO island_stones VALUES(?,?)',account,event.eventId);
         receipt.rewards.push('12111');
       }else if(post==='fungus'){
         const h=harvest(account);

@@ -268,3 +268,39 @@ test('圆盘等待读取阵营时切走，不跟到下一间房',async t=>{
   const old=x.pending();x.api.openCamp(true);x.change({scene:'beach'});await x.reply(old);
   assert.ok(!x.get('#stonehengeCampPanel'));
 });
+
+async function finishMosquito(t){
+ const x=fixture(t,{scene:'dinosaur'});await x.reply(x.pending());
+ x.get('.lwb-sign').click();
+ for(let i=0;i<2;i++){x.get('.lwb-supply-fire').click();await x.reply(x.pending('POST'));}
+ x.get('.lwb-summon').click();await x.reply(x.pending('POST'));
+ x.advance(5000);x.store.sweepWorldBattles();void x.api.refresh();await x.reply(x.pending());
+ for(let i=0;i<12;i++){
+  if(i)x.advance(601);
+  x.get('.wbBoss').click();await x.reply(x.pending('POST'));
+ }
+ return x;
+}
+test('点击巨蚊兽残骸，回执中断后沿用原场次和请求号，重发只拾取一次',async t=>{
+ const x=await finishMosquito(t);
+ const target=x.get('.lwb-remains');assert.match(target.getAttribute('aria-label'),/土贝/);
+ void x.api.refresh();await x.reply(x.pending());assert.equal(x.get('.lwb-remains'),target);
+ target.click();const first=x.pending('POST'),sent=first.options.body;
+ assert.equal(sent.action,'boss-loot');assert.equal(sent.item,'12079');assert.equal(sent.scene,'dinosaur');
+ const answer=x.execute(first);
+ assert.equal(answer.receipt.bossId,sent.bossId);assert.equal(answer.worldBattles.boss.myLoot,null);
+ await x.reject(first);assert.ok(x.get('.lwb-retry'));
+ x.get('.lwb-retry').click();const second=x.pending('POST');assert.deepEqual(second.options.body,sent);
+ await x.reply(second);assert.equal(x.get('.lwb-remains'),null);
+ assert.equal(x.profile.inventory.items.find(row=>row[1]==='12079')[3],1);
+ assert.match(x.get('.lwb-notice').textContent,/未重复领取/);
+});
+test('残骸有一分钟拾取期，错误的战利品回执不会被当成成功',async t=>{
+ const x=await finishMosquito(t);
+ x.advance(59999);void x.api.refresh();await x.reply(x.pending());assert.ok(x.get('.lwb-remains'));
+ x.advance(1);void x.api.refresh();await x.reply(x.pending());assert.equal(x.get('.lwb-remains'),null);
+ const y=await finishMosquito(t);
+ y.get('.lwb-remains').click();const first=y.pending('POST'),bad=y.execute(first);bad.receipt.item='12110';
+ await y.reply(first,bad);assert.ok(y.get('.lwb-retry'));
+ assert.ok(!y.profile.inventory.items.some(row=>row[1]==='12079'));
+});

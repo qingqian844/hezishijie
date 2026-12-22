@@ -16,13 +16,16 @@ export function checkFossil(body){
      !Number.isSafeInteger(body.server)||body.server<1||
      body.action==='fossil-cancel'&&!ticketValid(body.ticket))invalid();
 }
-export function createFossilTasks(db,one){
+export function initFossilTasks(db){
   db.exec(`CREATE TABLE IF NOT EXISTS island_fossil_tasks(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     piece TEXT NOT NULL, ticket TEXT, accepted_at INTEGER, finished_at INTEGER,
     times INTEGER NOT NULL DEFAULT 0 CHECK(times>=0),
     PRIMARY KEY(account,piece),CHECK((ticket IS NULL)=(accepted_at IS NULL))
   ) STRICT;`);
+}
+export function createFossilTasks(db,one){
+  initFossilTasks(db);
   const rows=db.prepare('SELECT piece,ticket,accepted_at,finished_at,times FROM island_fossil_tasks WHERE account=?');
   const current=db.prepare('SELECT ticket FROM island_fossil_tasks WHERE account=? AND piece=?');
   const accept=db.prepare(`INSERT INTO island_fossil_tasks(account,piece,ticket,accepted_at)
