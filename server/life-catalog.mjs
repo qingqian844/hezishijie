@@ -9,7 +9,7 @@ import {GALA_SET} from './gala-furniture.mjs';
 import {SPRINT_CUPS} from './sprint-cups.mjs';
 import {PATTERN_FURNITURE} from './home-model-catalog.mjs';
 import {ROOM_FURNITURE,wallMinimum} from './room-furniture.mjs';
-import {VIDEO_FURNITURE,SHOWROOM_PREVIEWS} from './video-furniture.mjs';
+import {VIDEO_FURNITURE,SHOWROOM_PREVIEWS,ENVOY_DECORATIONS} from './video-furniture.mjs';
 import {HOME_THEMES,HOME_THEME_RULES} from './home-theme-catalog.mjs';
 import {farmDeliveryCatalog} from './farm-delivery-catalog.mjs';
 import {FARM_TASKS,FARM_CHALLENGES} from './farm-progress-store.mjs';
@@ -178,4 +178,9 @@ export const LIFE_RULES = Object.freeze({
 // and size belong to this local replay, outside the trading catalogue.
 export const PRINCE_SOFA=Object.freeze({id:'30030001',name:'南瓜车沙发',category:'seating',width:164,height:132,
   souvenir:true,reconstructed:true,image:'/legacy/life/showroom/pumpkin-coach.svg'});
-export const lifeCatalog = () => ({pollen:FARM_POLLEN,crops:CROPS,seeds:FARM_SEEDS,farmMarketPages:FARM_MARKET_PAGES,farmSupplies:FARM_SUPPLIES,furniture:FURNITURE,patterns:PATTERN_FURNITURE,prizes:SPRINT_CUPS,souvenirs:GALA_SET,princeFurniture:PRINCE_SOFA,showroomPreviews:SHOWROOM_PREVIEWS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,farmChallenges:FARM_CHALLENGES,rules:{...LIFE_RULES,farmSupplies:FARM_SUPPLY_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});
+// A piece can be placed and shown at the fair without being ordinary shop stock.
+const placeable=new Map([...FURNITURE,...PATTERN_FURNITURE,...SPRINT_CUPS,...GALA_SET,
+  PRINCE_SOFA,...SHOWROOM_PREVIEWS,...ENVOY_DECORATIONS].map(item=>[item.id,item]));
+export const placeableFurniture=id=>placeable.get(id);
+
+export const lifeCatalog = () => ({pollen:FARM_POLLEN,crops:CROPS,seeds:FARM_SEEDS,farmMarketPages:FARM_MARKET_PAGES,farmSupplies:FARM_SUPPLIES,furniture:FURNITURE,patterns:PATTERN_FURNITURE,prizes:SPRINT_CUPS,souvenirs:GALA_SET,princeFurniture:PRINCE_SOFA,showroomPreviews:SHOWROOM_PREVIEWS,envoyDecorations:ENVOY_DECORATIONS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,farmChallenges:FARM_CHALLENGES,rules:{...LIFE_RULES,farmSupplies:FARM_SUPPLY_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});

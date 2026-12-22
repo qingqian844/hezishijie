@@ -3,10 +3,7 @@
 // the browser. A card is an opt-in still life, not permission to visit a home.
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
-import {LIFE_RULES as rules,FURNITURE} from './life-catalog.mjs';
-import {galaFurniture} from './gala-furniture.mjs';
-import {sprintCup} from './sprint-cups.mjs';
-import {patternFurniture} from './home-model-catalog.mjs';
+import {LIFE_RULES as rules,placeableFurniture} from './life-catalog.mjs';
 import {HOME_THEMES} from './home-theme-catalog.mjs';
 
 const day=86400000,week=7*day,firstMonday=4*day-8*3600000;
@@ -15,7 +12,6 @@ const fail=(code,msg,status=409)=>{throw new ApiError(status,'ROOM_FAIR_'+code,m
 const pageSize=4;
 const paging=(p,order)=>Number.isInteger(p)&&p>=1&&p<=99999999&&['stars','latest'].includes(order);
 const validId=id=>typeof id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
-const items=new Map(FURNITURE.map(i=>[i.id,i]));
 function validate(body){
   const a=body?.action;
   if(!body||typeof body!=='object'||Array.isArray(body)||!paging(body.page,body.order)||
@@ -31,7 +27,7 @@ function decor(profile,home,wall){
   }
   for(const row of home.placements){
     if(row.room!==room)continue;
-    const {itemId,x,y,rotation}=row,item=items.get(itemId)||patternFurniture(itemId)||sprintCup(itemId)||galaFurniture(itemId);
+    const {itemId,x,y,rotation}=row,item=placeableFurniture(itemId);
     const {minX,maxX,maxY,minY}=rules.homeBounds;
     if(!item||!(owned.get(itemId)>0)||pieces.length>=rules.maxRoomPlacements||
         !Number.isFinite(x)||x<minX||x>maxX||!Number.isFinite(y)||y>maxY||

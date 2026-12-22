@@ -948,3 +948,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 登录后读 `GET /api/envoy` 的 `envoy.shop`。公开商品表仍供预览。购买走 `POST /api/envoy/action`，提交 `action: "buyHat"` 及 itemId、price、ticket、week、confirmed、requestId，保留当前会话和站台校验。
 - 有效体验、当前周和领取凭据、六款标价、余额、背包容量、旧编号及托管状态由服务端检查。泡泡豚用目录编号 paopaotun，与 10197 视为同一顶。扣盒币、加永久帽、商城任务和 envoy_hat_sales 凭据一起落库。同一账号的同单可在过期后查回，换凭据或改商品不复用。客户端核对原单、金额和背包后才显示完成。
+
+### 家居店密使红标（第 449 批）
+
+- 商品来自 `/api/life/catalog` 的 showroomPreviews 和 envoyDecorations。旧客户端保留预览。本人 `GET /api/home` 在体验有效时返回 home.envoyUntil，参观他人时不返回其体验期限。
+- 本人的 `POST /api/home/action` 沿用 checkout，七款红标另带 room 和 envoyUntil。新单核对自己的小家、当前连接及站台、体验到期值、数量、货币、标价、余额和容量。旧 buy、checkoutGift、仓库赠送和跳蚤市场不能转让。购买意图含房间和体验期限，与普通订单共用 home_furniture_orders，同一单到期后也能查询。
+- 客户端同时核对回执的订单、购买人、商品、价格、数量、房间、时间、个人库存和仓库总数。红标家具和装扮赛奖品沿用摆放目录，参加装扮赛只分享确认时的布置。

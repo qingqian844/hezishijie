@@ -72,7 +72,13 @@
   let hasModels=false,wallY={},modelCatalog=null,loadingModels=null,modelError='';
   let layoutIntent=null,planAsk=null,roomPreview=null,previewSlot=0,readySlots=null,shopReturn=null,recipeTarget=null;
   let workshopReset=0,workshopTimer=0;
-  let checkoutEnabled=false,shopGift=false,showroomPreviews=[];
+  let checkoutEnabled=false,shopGift=false,showroomPreviews=[],envoyDeadline=0;
+  const redDecorations=new Set(['14375','14374','14343','14333']);
+  const redShowroom=new Set(['14353','14307','14309']);
+  function redOffer(){
+    if(!checkoutEnabled||!ownedByMe()||!Number.isSafeInteger(home.envoyUntil)||Date.now()>=envoyDeadline)return null;
+    return {envoyUntil:home.envoyUntil,room:scene};
+  }
   let applyingHomeProfile=false,profileRefreshQueued=false,inventoryChangedWhileBusy=false;
   function inventorySignature(profile){
     if(!profile?.account)return null;
@@ -256,6 +262,19 @@
         .map(row=>({...row,kind:'furniture',previewReason:'这件会员商品暂未上架，可以先看看。'}));
       for(const row of showroomPreviews)showroomImages.set(row.id,row.image);
       catalog=rows.filter(row=>!row.vip&&ART_IDS.includes(String(row.id))).map(row=>({...row,id:String(row.id)}));
+      // Old catalogs have three preview cards and no confirmed red decorations.
+      if(checkoutEnabled&&Array.isArray(data.envoyDecorations)){
+        for(const row of [...showroomPreviews,...data.envoyDecorations]){
+          if(!row?.vip||row.currency!=='coins'||ART_IDS.includes(row.id)||
+             !Number.isSafeInteger(row.width)||!Number.isSafeInteger(row.height)||row.width<1||row.height<1)continue;
+          const source=SOURCE_BY_ID.get(row.id);
+          if(redDecorations.has(row.id)){
+            if(!source||row.category!=='decoration'||row.price!==source.price||row.name!==source.name)continue;
+          }else if(!redShowroom.has(row.id)||!validArt(row))continue;
+          ART_IDS.push(row.id);catalog.push({...row,kind:'furniture',previewReason:''});
+        }
+        showroomPreviews=showroomPreviews.filter(row=>!ART_IDS.includes(row.id));
+      }
       // Model-house creations are never candidates for a shop checkout.
       patterns=hasModels&&Array.isArray(data.patterns)?data.patterns.filter(item=>
         /^3001\d{4}$/.test(item?.id)&&/^32\d{6}$/.test(item.modelId)&&!ART_IDS.includes(item.id)&&
@@ -312,12 +331,13 @@
     setBusy(true);status(quiet?'':'正在保存……');
     const pending=$('#homeTour')?.querySelector('.home-tour-result');if(pending)pending.textContent=notice;
     try{
-      const data=await root.BoxAPI.request('/api/home/action',{method:'POST',body});
+      const data=await root.BoxAPI.request('/api/home/action',{method:'POST',body,...(body.envoyUntil?{adoptProfile:false}:{})});
       if(body.action==='labelRoom'&&(!data.home?.roomNames||data.home.owner?.account!==home?.owner?.account||
         (data.home.roomNames[body.room]||'')!==body.label))throw Object.assign(Error('没有确认这次房间改名。'),{code:'ROOM_NAME_CHANGED'});
       if(body.action==='sellFurniture')checkHomeListing(body,data);
       if(body.action==='collectModel'||body.action==='applyTour'||body.action==='useModel'||body.action==='applyModel')checkModelReceipt(body,data);
       if(body.action==='checkout'||(checkoutEnabled&&body.action==='buyTheme'))confirmReceipt(body,data);
+      if(body.envoyUntil)root.BoxAPI.adopt?.(data.profile);
       if(data.boxCrystals)wallet?.accept?.(data,scope);
       refreshVersion++;
       if(actionOwner!==ownerAccount||actionScene!==sceneVersion){
@@ -335,6 +355,7 @@
       if(actionOwner===ownerAccount&&actionScene===sceneVersion){
         const saved=home?.placements?.find(row=>String(row.id)===selectedPlacement);draft=saved?{...saved}:null;
         const refreshSale=body.action==='sellFurniture'&&['FLEA_STALE','FLEA_STALL_NOT_FOUND','FLEA_NOT_OWNER','FLEA_ITEM_UNAVAILABLE','PLACEMENT_NOT_FOUND'].includes(error.code);
+        if(error.code==='HOME_ENVOY_CHANGED')envoyDeadline=0;
         if(refreshSale)closePurchase();
         if(refreshSale||['ROOM_NAME_CHANGED','MODEL_PLAN_CHANGED','MODEL_DAY_CHANGED','TOUR_NO_STOCK','TOUR_STOCK_CHANGED','TOUR_ROOM_OCCUPIED','MODEL_PLAN_ROOM'].includes(error.code)){
           layoutIntent=null;readySlots=null;try{await refresh();}catch{}
@@ -426,6 +447,7 @@
   }
   function durationLabel(item){
     if(item.original)return '永不过期';
+    if(item.vip&&!item.previewReason)return '密使自用 · 永久';
     if(item.souvenir)return '纪念家具 · 永久';
     if(item.award)return '赛事奖杯 · 永久';
     if(item.modelId)return '打造 · 永久';
@@ -454,9 +476,9 @@
     else if(tab==='warehouse')panel.querySelector('.home-warehouse-tab')?.focus({preventScroll:true});
   }
   function pageControl(className,label,fn){const button=control(className,'',fn);button.setAttribute('aria-label',label);button.title=label;return button;}
-  function orderFor(item,quantity,delivery){
+  function orderFor(item,quantity,delivery,offer){
     const action=delivery?'checkoutGift':'checkout',currency=item.currency||'coins',price=item.price;
-    const payload={action,itemId:item.id,quantity,currency,price,...delivery};
+    const payload={action,itemId:item.id,quantity,currency,price,...delivery,...offer};
     return withTicket(payload);
   }
   function withTicket(payload){
@@ -475,14 +497,24 @@
         (isTheme?receipt.themeId:receipt.itemId)!==body.itemId||receipt.quantity!==body.quantity||
         receipt.currency!==expected.currency||receipt.cost!==expected.price*body.quantity||
         (expected.currency==='crystals'&&!data.boxCrystals)||
+        (body.envoyUntil&&!validRedReceipt(body,data))||
         (gift&&(!receipt.giftId||receipt.giftId!==data.gift?.id||receipt.recipient!==body.recipient)))
       throw Error('订单回执未确认，请用相同内容重试。');
   }
-  async function buyFurniture(item,quantity){
+  function validRedReceipt(body,{profile,home:result,purchaseReceipt:r}){
+    const account=root.BoxAPI.getProfile()?.account;
+    if(!account||r.account!==account||profile?.account!==account||result?.owner?.account!==account||
+       r.room!==body.room||r.envoyUntil!==body.envoyUntil||r.price!==body.price||r.giftId||
+       !Number.isSafeInteger(r.purchasedAt)||r.purchasedAt>=r.envoyUntil)return false;
+    const n=result.inventory?.find(row=>row.itemId===body.itemId)?.owned;
+    return Number.isSafeInteger(n)&&n>=body.quantity&&Array.isArray(profile.inventory?.furniture)&&
+      profile.inventory.furniture.filter(row=>row?.[0]===body.itemId).length===n;
+  }
+  async function buyFurniture(item,quantity,offer){
     const message='买到了 '+item.name+'，已放入家具仓库。';
     if(!checkoutEnabled)return homeAction({action:'buy',itemId:item.id,quantity:1},message);
     let order;
-    try{order=orderFor(item,quantity);}catch(error){status(error.message,'error');return false;}
+    try{order=orderFor(item,quantity,null,offer);}catch(error){status(error.message,'error');return false;}
     const success=await homeAction(order.body,message);
     if(success)orderTickets.delete(order.key);
     return success;
@@ -516,7 +548,7 @@
     purchaseLayer=make('section','home-purchase-layer');purchaseLayer.id='homePurchaseLayer';purchaseLayer.addEventListener('click',stopEvent);purchaseLayer.addEventListener('pointerdown',stopEvent);
   }
   function canList(item){
-    return !item.award&&hasModels&&isInside()&&home?.market&&/^14\d{3}$/.test(item.id);
+    return !item.vip&&!item.award&&hasModels&&isInside()&&home?.market&&/^14\d{3}$/.test(item.id);
   }
   function checkHomeListing(body,result){
     const line=result?.homeListing;
@@ -617,11 +649,11 @@
     if(item.currency==='crystals')purchasePanel.classList.add('home-purchase-off-preview');
     if(renewing)purchasePanel.append(pageControl('home-renew-close','关闭续期',()=>{if(!busy)closePurchase();}));
     const currentPanel=purchasePanel;
-    const reason=purchaseReason(item);
+    const reason=purchaseReason(item),offer=item.vip?redOffer():null;
     let amount=1;
     purchasePanel.addEventListener('submit',async event=>{
       event.preventDefault();if(busy||reason||!ownedByMe()||purchasePanel!==currentPanel)return;
-      const success=renewing||item.kind==='theme'?await buyTheme(item,amount):await buyFurniture(item,amount);
+      const success=renewing||item.kind==='theme'?await buyTheme(item,amount):await buyFurniture(item,amount,offer);
       if(purchasePanel!==currentPanel)return;
       if(success){
         if(checkoutEnabled&&!renewing)purchaseComplete(item,amount);
@@ -651,7 +683,7 @@
       minus.setAttribute('aria-label','减少购买数量');plus.setAttribute('aria-label','增加购买数量');
       label.setAttribute('aria-live','polite');total.setAttribute('aria-live','polite');
       purchasePanel.classList.add('home-checkout');purchasePanel.append(minus,plus);change(0);
-      if(item.kind==='furniture')purchasePanel.append(control('home-purchase-gift','赠送',()=>{
+      if(item.kind==='furniture'&&!item.vip)purchasePanel.append(control('home-purchase-gift','赠送',()=>{
         if(busy||!ownedByMe()||purchasePanel!==currentPanel)return;
         closePurchase();openGift(item,amount);
       }));
@@ -663,6 +695,7 @@
   function priceLabel(item){return number(item.price)+' '+(item.currency==='crystals'?'盒晶':'盒币');}
   function purchaseReason(item){
     if(item.previewReason)return item.previewReason;
+    if(item.vip&&!redOffer())return '密使专属，可在城东领取免费体验。';
     if(item.kind==='theme'||item.kind==='theme-instance'){
       if(item.kind==='theme-instance'&&!(item.renewPrice>0))return '这份家装暂不支持续期。';
       if(item.currency==='crystals'&&!root.BoxCrystals)return '盒晶钱包暂时不可用。';
@@ -676,7 +709,10 @@
   }
   function shopItems(filter=shopFilter){
     const music=themes.find(row=>row.id==='local-paradise');
-    const sourceItems=SHOP_SOURCE.filter(item=>!music||item.id!=='preview-off-keyboard').map(item=>({...item}));
+    const sourceItems=SHOP_SOURCE.filter(item=>!music||item.id!=='preview-off-keyboard').map(item=>{
+      const red=redDecorations.has(item.id)&&itemById(item.id);
+      return red?.vip?{...item,...red}:{...item};
+    });
     if(music&&filter==='sale')return [music,...sourceItems.filter(item=>item.category==='sale')];
     if(music&&filter==='wallpaper')return wallOrder.map(id=>themes.find(row=>row.id===id)).filter(Boolean);
     const existing=catalog.filter(item=>!SOURCE_BY_ID.has(item.id)).map(item=>({...item,kind:'furniture',currency:item.currency||'coins',category:item.category||BASE_CATEGORIES[item.id]||'other'}));
@@ -713,7 +749,7 @@
       const item=page[index],holder=make('article','home-item-card home-shop-item');
       holder.style.left=([200,342,488,634,782][index%5])+'px';holder.style.top=(index<5?172:344)+'px';
       if(item){
-        const reason=purchaseReason(item),memberBadge=item.vip||['14343','14333','14374','14375'].includes(item.id),card=control('home-furniture-card home-shop-card','',()=>openPurchase(item));
+        const reason=purchaseReason(item),memberBadge=item.vip||redDecorations.has(item.id),card=control('home-furniture-card home-shop-card','',()=>openPurchase(item));
         card.dataset.itemId=item.id;card.disabled=busy||!ownedByMe();card.title=reason||item.name;
         if(selectedItem===item.id)card.classList.add('home-highlight');
         card.setAttribute('aria-label',item.name+(memberBadge?'，会员商品':'')+(item.discountLabel?'，'+item.discountLabel+'，'+durationLabel(item):'')+'，'+priceLabel(item)+(reason?'，仅预览':''));
@@ -781,7 +817,7 @@
     const count=ownership(item.id),place=control('home-item-action',isInside()?'摆放':'进入小屋',()=>{
       if(!isInside()){close();root.BoxScenes?.load('mushroom1');return;}placeItem(item);
     });place.disabled=busy||!ownedByMe()||count.available<1;
-    if(item.modelId||item.award||item.souvenir){container.append(place);return;}
+    if(item.vip||item.modelId||item.award||item.souvenir){container.append(place);return;}
     const gift=control('home-item-action','送礼物',()=>{selectedItem=item.id;openGift(item);});gift.dataset.giftOpen='true';gift.disabled=busy||!ownedByMe()||count.available<1;
     if(canList(item)){
       const sell=control('home-item-action','出售',()=>openFurnitureSale(item));
@@ -1015,6 +1051,8 @@
   // Only request the rooms and sprite sheets when their tabs are opened.
   // Ordinary movement, farm reads, guests and old servers never need them.
   function setWorkshopClock(data){
+    envoyDeadline=Number.isSafeInteger(data.home?.envoyUntil)&&Number.isSafeInteger(data.serverTime)
+      ?Date.now()+Math.max(0,data.home.envoyUntil-data.serverTime):0;
     if(!data.home?.workshop||!Number.isFinite(data.serverTime))return;
     // Use the remaining server day, not the player's time zone or clock.
     const remaining=86400000-((data.serverTime+8*3600000)%86400000);
@@ -1669,6 +1707,7 @@
     if(!giftFriendsLoaded&&!giftFriendsLoading)loadGiftFriends();else giftStatus(giftAccount?'请在结果中选择一个好友。':'请选择一个好友。');
   }
   function openGift(item,shopQuantity=0){
+    if(item?.vip)return;
     if(busy||!item||!ownedByMe())return;
     if(shopQuantity?(!checkoutEnabled||purchaseReason(item)):ownership(item.id).available<1)return;
     dismissNotice();
@@ -1890,7 +1929,7 @@
   }
   // A wall decoration hangs above the skirting board. Furniture rests on the
   // floor by default; existing positions and explicit moves stay untouched.
-  const HANGING=new Set(['14341','14347','14387','14386','14385','14384','14383','14378','14377','14363','14362','14361','14398','14379']);
+  const HANGING=new Set(['14375','14374','14343','14341','14347','14387','14386','14385','14384','14383','14378','14377','14363','14362','14361','14398','14379']);
   // Suggestions only, not a snapping rule. Moving a piece by hand still lets
   // the player put a cup on a table or combine pieces from a model room.
   function suggestedPlaces(item){

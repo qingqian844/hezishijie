@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {CROPS,FARM_SEEDS,priorPlantingSeed,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,PRINCE_SOFA,lifeCatalog} from './life-catalog.mjs';
+import {CROPS,FARM_SEEDS,priorPlantingSeed,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,PRINCE_SOFA,placeableFurniture,lifeCatalog} from './life-catalog.mjs';
 import {FARM_SEED_RULES} from './farm-seed-catalog.mjs';
 import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
 import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
@@ -9,6 +9,7 @@ import {galaFurniture} from './gala-furniture.mjs';
 import {sprintCup} from './sprint-cups.mjs';
 import {patternFurniture,PATTERN_FURNITURE} from './home-model-catalog.mjs';
 import {craftRibbons} from './sports-season.mjs';
+import {envoyFurniture} from './video-furniture.mjs';
 import {createModelHouse,workshopView} from './home-model-store.mjs';
 import {createModelSet} from './home-model-set.mjs';
 import {createHomeCheckout,giftAddress} from './home-checkout.mjs';
@@ -46,7 +47,7 @@ function selectedSeed(body){
 }
 const furnitureById = id => FURNITURE.find(item=>item.id===id) || fail(404,'FURNITURE_NOT_FOUND','家具不存在');
 const specialPiece=id=>patternFurniture(id)||sprintCup(id)||galaFurniture(id)||(id===PRINCE_SOFA.id?PRINCE_SOFA:undefined);
-const placeableById=id=>specialPiece(id)||furnitureById(id);
+const placeableById=id=>placeableFurniture(id)||fail(404,'FURNITURE_NOT_FOUND','家具不存在');
 function fields(body,allowed) {
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');
 }
@@ -618,8 +619,11 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
   }
   function homeView(profile,data,time=now(),readOnly=false) {
     const crafted=readOnly?[]:profile.inventory.furniture.map(row=>specialPiece(row?.[0])).filter(Boolean);
+    const redItems=new Set(profile.inventory.furniture.map(row=>envoyFurniture(row?.[0])).filter(Boolean));
+    const envoyUntil=!readOnly?activeTrial?.(profile.account,time)?.expiresAt:null;
     return {owner:identity(profile),growth:homeGrowth(profile),roomsLocked:data.roomsLocked===true,roomNames:roomNames(data),
       ...(!readOnly?{workshop:workshopView(data,time)}:{}),
+      ...(envoyUntil>time?{envoyUntil}:{}),
       ...(!readOnly&&data.modelPlans?{modelPlans:structuredClone(data.modelPlans)}:{}),
       ...(!readOnly&&RULES.homeRooms.includes(profile.scene)&&(!profile.visitOwner||profile.visitOwner===profile.account)&&
         season?.slot(profile.account,'craft',time)!=null?{
@@ -627,7 +631,7 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
         }:{}),
       ...(!readOnly&&homeMarket&&RULES.homeRooms.includes(profile.scene)&&(!profile.visitOwner||profile.visitOwner===profile.account)
         ?{market:homeMarket.view(profile.account)}:{}),
-      inventory:[...FURNITURE,...crafted].map(item=>({itemId:item.id,owned:furnitureCount(profile,item.id),available:available(profile,data,item.id)})),
+      inventory:[...FURNITURE,...crafted,...redItems].map(item=>({itemId:item.id,owned:furnitureCount(profile,item.id),available:available(profile,data,item.id)})),
       placements:data.placements.map(row=>({...row})),...themes.getHomeThemes(profile.account,time)};
   }
   // One front-door lock protects the connected rooms, not the yard, farm,
@@ -684,7 +688,7 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
     const rotation=body.rotation??0,room=body.room??defaultRoom;if(![0,180].includes(rotation))fail(400,'INVALID_HOME_ROTATION','请选择支持的家具朝向');if(!RULES.homeRooms.includes(room))fail(400,'INVALID_HOME_ROOM','只能在自己的房间里装修');
     return {x:Math.round(body.x*100)/100,y:Math.round(body.y*100)/100,rotation,room};
   }
-  const checkout=createHomeCheckout({db,one,run,transaction,now,requireProfile,persist,missionHooks,
+  const checkout=createHomeCheckout({activeTrial,getLiveActor,db,one,run,transaction,now,requireProfile,persist,missionHooks,
     purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,readHome,homeView,giftView});
   const modelSet=createModelSet({one,run,now,transaction,fields,requireProfile,getLiveActor,readFarm,saveFarm,
     readHome,saveHome,homeView,persist,season});
@@ -713,7 +717,7 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
     if(body?.action==='collectModel'||body?.action==='applyTour'||body?.action==='craftModel'||body?.action==='useModel'||body?.action==='applyModel')return models(account,body,context);
     if(body?.action==='labelRoom')return labelRoom(account,body);
     if(body?.action==='lockRooms')return lockRooms(account,body);
-    if(body?.action==='checkout')return checkout(account,body);
+    if(body?.action==='checkout')return checkout(account,body,context);
     if(['buyTheme','equipTheme','unequipTheme','renewTheme'].includes(body?.action)) {const result=themes.homeThemeAction(account,body);return {...result,home:homeView(result.profile,readHome(account),result.serverTime)};}
     fields(body,['action','itemId','quantity','placementId','x','y','rotation','room']);
     if(!['buy','place','move','store'].includes(body.action))fail(400,'INVALID_HOME_ACTION','请选择家具操作');

@@ -7,6 +7,7 @@ import {isRental} from './quay.mjs';
 import {CATALOG} from './catalog.mjs';
 import {DREAM_WINGS} from './dream-catalog.mjs';
 import {CRAFT_RECIPES} from './craft-catalog.mjs';
+import {envoyFurniture} from './video-furniture.mjs';
 import {FURNITURE} from './life-catalog.mjs';
 import {MINERALS,mineralFor} from './mining-catalog.mjs';
 import {existsSync} from 'node:fs';
@@ -23,6 +24,7 @@ export function fleaItemDescriptor(category,row){
  if(!FLEA_RULES.localCategories.includes(category)||!Array.isArray(row)||row.length<2||row.length>8||row.some(value=>value!==null&&!['string','number','boolean'].includes(typeof value)))return null;
  const storedId=category==='items'?row[1]:row[0],rawId=typeof storedId==='string'?storedId:Number.isSafeInteger(storedId)&&storedId>=0?String(storedId):null,name=category==='items'?row[0]:row[1];if(!rawId||!/^[A-Za-z0-9_-]{1,80}$/.test(rawId)||!safeText(name))return null;
  const itemId=fleaItemIdentity(category,rawId),mineral=category==='gems'?mineralFor(rawId):null;if(category==='gems'&&!mineral)return null;
+ if(category==='furniture'&&envoyFurniture(itemId))return null;
  const furniture=category==='furniture'?FURNITURE.find(item=>item.id===itemId):null;if(category==='furniture'&&!/^14\d{3}$/.test(itemId))return null;
  if(category==='items'&&itemId==='12139')return {category,itemId,name:'蜂蜜',icon:'/legacy/life/yard/honey.svg'};
  if(category==='items'&&itemId==='12108')return {category,itemId,name:'果实',icon:'/legacy/life/yard/fruit.svg'};

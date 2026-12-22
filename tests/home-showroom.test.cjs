@@ -121,3 +121,66 @@ test('new stock defaults to the floor; hangings do not sink to ground level',asy
     assert.equal(body.action,'place');assert.equal(body.itemId,itemId);assert.equal(body.y,y);
   }
 });
+
+async function redShop(expiresAt){
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const e=setup({initialScene:'mushroom1'}),loading=e.api.showWarehouse('shop');
+  e.ack(e.requests.find(r=>r.url==='/api/life/catalog'),lifeCatalog());
+  e.ack(e.requests.at(-1),{home:{...e.state,envoyUntil:expiresAt},serverTime:9000});
+  await loading;
+  return e;
+}
+test('家居店红标 · 七个原位和会员图章，未开通只看，开通后只能自己买',async()=>{
+  for(const active of [false,true]){
+    const e=await redShop(active?99000:9000),before=e.requests.length;
+    for(const [category,page,items] of [
+      ['床',1,['14353','14307']],['其他',1,['14309']],
+      ['装饰',2,['14375','14374']],['装饰',3,['14343','14333']]
+    ]){
+      button(e,category).click();
+      for(let n=1;n<page;n++)e.get('.home-drawer-next').click();
+      for(const id of items){
+        const card=shopCard(e,id);
+        assert.ok(card.querySelector('.home-shop-member-badge'));
+        card.click();
+        assert.equal(e.get('.home-purchase-buy').disabled,!active);
+        assert.equal(e.get('.home-purchase-gift'),null);
+        if(!active){
+          assert.match(e.get('.home-purchase-status').textContent,/密使/);
+          e.get('.home-purchase-panel').fire('submit');
+        }
+        e.get('.home-purchase-cancel').click();
+      }
+    }
+    assert.equal(e.requests.length,before);
+  }
+});
+
+test('红标家具错单或断线不宣称已入库，同一笔重查还要对上购买人、房间、截止时间和仓库',async()=>{
+  const e=await redShop(99000);
+  button(e,'床').click();shopCard(e,'14307').click();e.get('.home-purchase-plus').click();
+  const send=()=>{e.get('.home-purchase-panel').fire('submit');return e.requests.at(-1);};
+  const first=send(),{account}=e.profile;
+  const order={...first.options.body};
+  assert.deepEqual(order,{action:'checkout',itemId:'14307',price:600,currency:'coins',quantity:2,room:'mushroom1',envoyUntil:99000,requestId:order.requestId});
+  assert.ok(order.requestId);assert.equal(first.options.adoptProfile,false);
+  first.reject(Error('断线'));await settle();
+  const items=[['14307'],['14307']];
+  const matched={account,purchasedAt:9699,envoyUntil:99000,room:'mushroom1'};
+  const home={...e.state,inventory:[{itemId:'14307',owned:2,available:2}]};
+  const profile={...e.profile,revision:2,coins:1800,inventory:{furniture:items}};
+  for(const change of [{account:'另一个人'},{room:'home'},{envoyUntil:99001},{price:100},{purchasedAt:99000},{itemId:'14353'},null]){
+    const req=send();assert.equal(req.options.body.requestId,order.requestId);
+    e.ack(req,{...receipt(req,{...matched,...change}),serverTime:11200,home,profile:change?profile:{...profile,inventory:{furniture:[]}}});
+    await settle();assert.equal(e.get('.home-shop-success'),null);assert.equal(e.profile.coins,3000);
+    assert.match(e.get('.home-purchase-status').textContent,/回执/);
+  }
+  const req=send();assert.equal(req.options.body.requestId,order.requestId);
+  e.ack(req,{...receipt(req,matched),replayed:true,serverTime:100000,home:{...home,envoyUntil:undefined},profile});
+  await settle();
+  assert.match(e.get('.home-shop-success').textContent,/茸茸床.*2.*仓库/);
+  e.get('.home-success-ok').click();
+  assert.equal(e.profile.coins,1800);
+  shopCard(e,'14353').click();
+  assert.equal(e.get('.home-purchase-buy').disabled,true);
+});

@@ -62,7 +62,21 @@ const confirmed = [
     artReconstructed:true,placementSizeReconstructed:true})
 }));
 
-// Separating previews from FURNITURE also keeps them out of every legacy
-// inventory mutation, even for older clients that don't know the VIP badge.
+// Keep red badges out of FURNITURE. Older clients only know previews.
+// Only a confirmed home checkout can grant these items.
 export const SHOWROOM_PREVIEWS=Object.freeze(pages.filter(item=>item.vip));
 export const VIDEO_FURNITURE=Object.freeze([...pages.filter(item=>!item.vip),...confirmed]);
+
+export const ENVOY_DECORATIONS=Object.freeze([
+  ['14375','圣诞祝福窗帘',210,156,'02 17:56',1,242],
+  ['14374','圣诞挂钟',180,120,'02 17:56',2,204],
+  ['14343','五道杠窗帘',280,156,'02 18:01',4,216],
+  ['14333','粉红楼梯',200,180,'02 18:01',9,0]
+].map(([id,name,price,width,video,cell,wallMinY])=>Object.freeze({
+  id,name,price,width,height:width,category:'decoration',currency:'coins',vip:true,
+  ...(wallMinY?{wallMinY}:{}),
+  source:Object.freeze({video,sourceVideoCell:cell,pricePriority:'video',
+    originalIdRecovered:true,placementSizeReconstructed:true})
+})));
+const envoyItems=new Map([...SHOWROOM_PREVIEWS,...ENVOY_DECORATIONS].map(item=>[item.id,item]));
+export const envoyFurniture=id=>envoyItems.get(id);
