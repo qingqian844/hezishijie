@@ -24,13 +24,14 @@ async function fixture(t){
   const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});
   const directory=mkdtempSync(join(root,'farm-advanced-')),filename=join(directory,'world.sqlite');
   let time=2000000000000,number=2300000;
-  const stores=new Set(),open=()=>{const s=createStore({filename,now:()=>time,accountNumber:()=>String(++number)});stores.add(s);return s;};
+  const live=new Map(),getLiveActor=(account,{sessionId})=>live.get(account)?.sessionId===sessionId?live.get(account):null;
+  const stores=new Set(),open=()=>{const s=createStore({filename,now:()=>time,accountNumber:()=>String(++number),getLiveActor});stores.add(s);return s;};
   const store=open(),db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');
   const api=createApi({store,now:()=>time,rateLimits:false});
   const server=createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end();}}));
   server.listen(0,'127.0.0.1');await once(server,'listening');const origin=`http://127.0.0.1:${server.address().port}`;
   passwordHash??=await hashPassword('local-Farm-Advanced-12345');
-  function user(name='农场盒子'){const p=store.createUser({name,passwordHash}),s=store.createSession(p.account);return {account:p.account,cookie:'box_session='+s.token};}
+  function user(name='农场盒子'){const p=store.createUser({name,passwordHash}),s=store.createSession(p.account);return {account:p.account,cookie:'box_session='+s.token,context:{sessionId:s.sessionId}};}
   async function request(user,body,path='/api/farm/action'){
     const response=await fetch(origin+path,{method:body===undefined?'GET':'POST',headers:{Cookie:user.cookie,...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});
     return {status:response.status,body:await response.json()};
@@ -39,7 +40,7 @@ async function fixture(t){
   function friends(a,b){const req=store.requestFriend(a.account,b.account).request;store.respondFriend(b.account,req.id,'accept');}
   function snapshot(){return JSON.stringify(['users','farms','farm_breeding','farm_butterflies','farm_pollen_trips','farm_receipts','homes'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));}
   t.after(async()=>{await new Promise(done=>server.close(done));db.close();for(const s of stores)s.close();const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
-  return {store,db,filename,user,request,patchFarm,friends,snapshot,now:()=>time,advance:ms=>time+=ms,reopen:open};
+  return {store,db,filename,user,request,patchFarm,friends,snapshot,live,now:()=>time,advance:ms=>time+=ms,reopen:open};
 }
 
 test('all 43 recovered farm products retain source order metadata and reconstructed economy is explicit',()=>{
@@ -148,6 +149,7 @@ test('mission hook receipts use the same SQLite transaction as farming and furni
 
 function atFarm(x,u,host=u){
   x.store.savePosition(u.account,{scene:'farm',x:459,y:382,visitOwner:u===host?'':host.account});
+  x.live.set(u.account,{...u.context,owner:host.account,scene:'farm',server:x.store.getProfile(u.account).server});
 }
 test('四种蝴蝶同一水晶价格，房主只能降低一次效率，访客不见库存，收粉重试只记一次',async t=>{
   const x=await fixture(t),a=x.user('小闪'),b=x.user('小花'),c=x.user('第三家');
@@ -275,7 +277,7 @@ test('好友农场到场才有友谊礼包，刷新及重入不重领，不从�
   assert.equal((await x.request(a,{...gift,owner:a.account})).body.code,'FARM_VISIT_REQUIRED');
   atFarm(x,a,b);const state=await view();
   assert.equal(state.readOnly,true);assert.equal(state.farm.friendGift.available,true);
-  assert.equal(state.farm.friendGift.remaining,5);assert.equal(state.farm.friendGift.day,day);
+  assert.equal(state.farm.friendGift.remaining,10);assert.equal(state.farm.friendGift.day,day);
   assert.equal((await view()).viewerResources.magicCrystals,4);
   const ownerRow=()=>x.db.prepare('SELECT * FROM farms WHERE account=?').get(b.account),before=ownerRow();
   assert.equal((await x.request(a,{...gift,owner:c.account})).body.code,'FARM_VISIT_REQUIRED');
@@ -284,37 +286,74 @@ test('好友农场到场才有友谊礼包，刷新及重入不重领，不从�
   assert.deepEqual(both.map(r=>r.status).sort(),[200,409]);
   const paid=both.find(r=>r.status===200).body;
   assert.equal(paid.targetFarm.friendGift.claimed,true);assert.equal(paid.targetFarm.friendGift.available,false);
-  assert.equal(paid.targetFarm.friendGift.remaining,4);assert.equal(paid.farm.magicCrystals,5);
-  assert.equal(paid.viewerResources.magicCrystals,5);assert.equal(paid.targetFarm.magicCrystals,10);
+  assert.equal(paid.targetFarm.friendGift.remaining,9);assert.equal(paid.farm.magicCrystals,4);
+  const items={'free-speed':1,'free-food':1};
+  assert.equal(paid.farm.xp,10);assert.equal(paid.farm.level,2);
+  assert.deepEqual(paid.farm.supplies.stock,items);
+  assert.deepEqual(paid.friendGift,{owner:b.account,day,xp:10,before:0,after:10,stock:items,items});
+  assert.equal(paid.targetFarm.supplies.stock,undefined);
+  assert.equal(paid.viewerResources.magicCrystals,4);assert.equal(paid.targetFarm.magicCrystals,10);
   assert.deepEqual(ownerRow(),before);assert.equal(paid.farm.friendGift,undefined);
-  assert.equal(x.db.prepare("SELECT count(*) n FROM farm_receipts WHERE actor=? AND owner=? AND action='friendGift' AND crystal_delta=1").get(a.account,b.account).n,1);
+  assert.equal(x.db.prepare("SELECT count(*) n FROM farm_receipts WHERE actor=? AND owner=? AND action='friendGift' AND crystal_delta=0").get(a.account,b.account).n,1);
   atFarm(x,a);atFarm(x,a,b);const other=x.reopen();
-  assert.throws(()=>other.farmAction(a.account,gift),{code:'FARM_GIFT_CLAIMED'});
+  assert.throws(()=>other.farmAction(a.account,gift,a.context),{code:'FARM_GIFT_CLAIMED'});
   x.advance(state.farm.friendGift.resetAt-x.now());
   assert.equal((await view()).farm.friendGift.available,true);
   assert.equal((await x.request(a,gift)).body.code,'FARM_GIFT_DAY');
-  assert.equal((await x.request(a,{...gift,day:day+1})).body.viewerResources.magicCrystals,6);
+  const next=(await x.request(a,{...gift,day:day+1})).body;
+  assert.equal(next.viewerResources.magicCrystals,4);assert.equal(next.farm.xp,20);
+  assert.deepEqual(next.farm.supplies.stock,{'free-speed':2,'free-food':2});
   x.store.removeFriend(a.account,b.account);
   assert.equal((await x.request(a,{...gift,day:day+1})).body.code,'VISIT_FORBIDDEN');
 });
-test('友谊礼包一天只算五个不同好友；满仓或写入失败不吞次数',async t=>{
+test('友谊礼包每日最多十位好友，农具任一满仓或写入失败不吞次数',async t=>{
   const x=await fixture(t),a=x.user('走街串巷'),day=Math.floor(x.now()/86400000);
-  const guests=Array.from({length:6},(_,i)=>x.user('好友'+'甲乙丙丁戊己'[i]));for(const who of guests)x.friends(a,who);
+  const guests=Array.from({length:11},(_,i)=>x.user('好友'+'甲乙丙丁戊己庚辛壬癸子'[i]));for(const who of guests)x.friends(a,who);
   const visit=who=>({action:'friendGift',owner:who.account,day});
   const who=guests[0];atFarm(x,a,who);
-  x.patchFarm(a,{magicCrystals:LIFE_RULES.maxCrystals});
-  const full=x.snapshot();assert.throws(()=>x.store.farmAction(a.account,visit(who)),{code:'CRYSTAL_CAPACITY'});
-  assert.equal(x.snapshot(),full);
-  x.patchFarm(a,{magicCrystals:0});
+  const claim=host=>x.store.farmAction(a.account,visit(host),a.context);
+  for(const id of ['free-food','free-speed']){
+    x.patchFarm(a,{supplies:{stock:{[id]:9999},leases:{},selected:null,claimed:false}});
+    assert.equal(x.store.getFarm(a.account,who.account).farm.friendGift.full,true);
+    const full=x.snapshot();assert.throws(()=>claim(who),{code:'FARM_SUPPLY_CAPACITY'});
+    assert.equal(x.snapshot(),full);
+  }
+  x.patchFarm(a,{supplies:{stock:{},leases:{},selected:null,claimed:true},magicCrystals:LIFE_RULES.maxCrystals,xp:999999991});
+  const cap=x.snapshot();assert.throws(()=>claim(who),{code:'FARM_XP_LIMIT'});assert.equal(x.snapshot(),cap);
+  x.patchFarm(a,{xp:0});
   x.db.exec("CREATE TRIGGER stop_gift BEFORE UPDATE ON farms BEGIN SELECT RAISE(ABORT,'halt gift'); END");
-  const rollback=x.snapshot();assert.throws(()=>x.store.farmAction(a.account,visit(who)),/halt gift/);
+  const rollback=x.snapshot();assert.throws(()=>claim(who),/halt gift/);
   assert.equal(rollback,x.snapshot());x.db.exec('DROP TRIGGER stop_gift');
   for(const [i,host] of guests.entries()){
     atFarm(x,a,host);
-    if(i===5){
+    if(i===10){
       assert.equal(x.store.getFarm(a.account,host.account).farm.friendGift.available,false);
-      assert.throws(()=>x.store.farmAction(a.account,visit(host)),{code:'FARM_GIFT_LIMIT'});
-    }else assert.equal(x.store.farmAction(a.account,visit(host)).targetFarm.friendGift.remaining,4-i);
+      assert.throws(()=>claim(host),{code:'FARM_GIFT_LIMIT'});
+    }else assert.equal(claim(host).targetFarm.friendGift.remaining,9-i);
   }
-  assert.equal(x.store.getFarm(a.account).farm.magicCrystals,5);
+  const paid=x.store.getFarm(a.account).farm;
+  assert.equal(paid.magicCrystals,LIFE_RULES.maxCrystals);assert.equal(paid.xp,100);
+  assert.deepEqual(paid.supplies.stock,{'free-speed':10,'free-food':10});assert.equal(paid.supplies.claimed,true);
+});
+
+test('预读、不同站台、会话或访问房间不领礼包；旧回执当日占用同一名额',async t=>{
+  const x=await fixture(t),a=x.user('小农夫'),b=x.user('草莓园'),c=x.user('花园');
+  x.friends(a,b);x.friends(a,c);atFarm(x,a,b);
+  const day=Math.floor(x.now()/86400000),gift={action:'friendGift',owner:b.account,day},live=x.live.get(a.account);
+  for(const change of [{server:2},{sessionId:'wrong'},{scene:'home'},{owner:c.account},{teamId:2},null]){
+    x.live.set(a.account,change&&{...live,...change});
+    const before=x.snapshot();assert.equal((await x.request(a,gift)).body.code,'FARM_VISIT_ROOM');assert.equal(x.snapshot(),before);
+  }
+  x.live.set(a.account,live);
+  for(const extra of [{xp:100},{items:{'free-food':20}},{stock:{}},{server:1}]){
+    assert.equal((await x.request(a,{...gift,...extra})).status,400);
+  }
+  x.patchFarm(a,{magicCrystals:1});
+  x.db.prepare('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)').run(randomUUID(),a.account,b.account,'friendGift',1,
+    JSON.stringify({friendGift:{owner:b.account,day,crystals:1}}),x.now());
+  assert.equal((await x.request(a,gift)).body.code,'FARM_GIFT_CLAIMED');
+  atFarm(x,a,c);const view=x.store.getFarm(a.account,c.account);
+  assert.equal(view.farm.friendGift.remaining,9);assert.equal(x.store.getFarm(a.account).farm.xp,0);
+  const paid=(await x.request(a,{...gift,owner:c.account})).body;
+  assert.equal(paid.targetFarm.friendGift.remaining,8);assert.equal(paid.farm.xp,10);assert.equal(paid.farm.magicCrystals,1);
 });

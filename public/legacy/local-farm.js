@@ -292,7 +292,7 @@
         if(!contextValid(token,actor,owner))return null;
         const query=owner&&owner!==actor?'?owner='+encodeURIComponent(owner):'';
         const data=await root.BoxAPI.request('/api/farm'+query,{adoptProfile:false});
-        if(contextValid(token,actor,owner)){if(!responseMatches(data,actor,owner))throw Error('农场归属已变化，请重新打开');accept(data,true);if(options.feedback)message('农场已更新');}
+        if(contextValid(token,actor,owner)){if(!responseMatches(data,actor,owner))throw Error('农场归属已变化，请重新打开');accept(data,true);if(options.feedback)message('农场已更新');tryVisitGift();}
         return data;
       }catch(error){if(contextValid(token,actor,owner)){message(error.message||'农场读取失败，请重试',true);render();}return null;}
       finally{if(refreshTask===task)refreshTask=null;}
@@ -352,10 +352,13 @@
       const response=result.targetFarm&&String(result.targetFarm.owner?.account)===currentOwner?{...result,farm:result.targetFarm,readOnly:true}:result;
       if(!response.farm||!responseMatches(response,actor,owner))throw Error('操作回执与当前农场不符，请刷新确认');
       if(action==='friendGift'){
-        const got=result.friendGift,state=response.farm.friendGift;
+        const got=result.friendGift,state=response.farm.friendGift,home=result.farm;
         if(!result.receiptId||!response.readOnly||!got||got.day!==body.day||got.owner!==body.owner||
-            got.crystals!==farm.friendGift?.crystals||!state?.claimed||state.owner!==body.owner||state.day!==body.day||
-            !Number.isSafeInteger(result.viewerResources?.magicCrystals)||result.viewerResources.magicCrystals!==result.farm?.magicCrystals)
+            !state?.claimed||state.owner!==body.owner||state.day!==body.day||state.available||
+            String(home?.owner?.account)!==actor||got.xp!==10||got.xp!==farm.friendGift?.xp||
+            !Number.isSafeInteger(got.before)||got.before<0||got.after!==got.before+got.xp||home.xp!==got.after||
+            !['free-speed','free-food'].every(id=>got.items?.[id]===1&&farm.friendGift.items?.[id]===1&&
+              Number.isSafeInteger(got.stock?.[id])&&got.stock[id]>0&&got.stock[id]===home.supplies?.stock?.[id]))
           throw Error('友谊礼包回执未核实，请刷新确认');
       }
       if(pollen&&!pollen.verified(action,result,body))throw Error('蝴蝶之家回执未核实，请刷新查看');
@@ -401,6 +404,8 @@
       if(action==='claimTask'){
         if(modal?.dataset.mode==='tasks'&&selectedTaskId===body.taskId)closeModal();
         if(!result.replayed)showPayout(result.reward);
+      }else if(action==='friendGift'){
+        showVisitReward(result.friendGift);
       }else if(action==='collectSun'&&landing&&!result.replayed){
         floatAt([landing.x,landing.y],['阳光 +1']);
       }else if(action==='harvest'){
@@ -1439,21 +1444,58 @@
     const butterflies=button('farm-tool-choice','蝴蝶之家',guard(showButterflies));butterflies.append(make('span','farm-advanced-icon farm-butterfly-icon'),make('strong','','蝴蝶之家'),make('span','','放飞到好友农场'));butterflies.disabled=busy;group.append(butterflies);
     drawer.append(group,make('p','farm-resource-note','浇水和阳光各照料一次，可以缩短成长时间并增加产量。资源会随时间恢复。'));
   }
+  let visitAttempt='';
+  function clearVisitGift(){
+    visitAttempt='';layer?.querySelector('.farm-visit-receipt')?.remove();
+  }
+  function showVisitReward(gift){
+    layer.querySelector('.farm-visit-receipt')?.remove();
+    const note=make('section','farm-visit-receipt');note.setAttribute('role','status');
+    note.append(make('b','','友谊礼包 · 农场经验 +'+gift.xp));
+    for(const [id,label] of [['free-speed','免费生长剂'],['free-food','免费营养剂']]){
+      const line=make('span',''),img=make('img','');
+      img.src='life/supplies/'+id+'.svg';img.alt='';
+      line.append(img,make('strong','',label+' × '+gift.items[id]));note.append(line);
+    }
+    note.append(make('small','','已放入你的农场仓库 · 农具'));
+    layer.append(note);setTimeout(()=>note.remove(),6500);
+  }
+  function visitKey(gift){return [actorAccount(),profile.server,gift.owner,gift.day].join(':');}
+  // The first confirmed arrival opens the gift. A failed attempt can be
+  // retried explicitly, never on every periodic farm refresh.
+  function tryVisitGift(){
+    const gift=farm?.friendGift,online=root.BoxOnline,room=online?.room;
+    if(!active||busy||modal||drawer||ownFarm()||!gift?.available||!online?.ready||
+        gift.owner!==viewOwner()||room?.scene!=='farm'||room.owner!==gift.owner||room.server!==profile.server||
+        sourceTime()>=gift.resetAt||visitAttempt===visitKey(gift))return;
+    visitAttempt=visitKey(gift);act('friendGift',{owner:gift.owner,day:gift.day});
+  }
   function visitGift(features){
     const gift=farm.friendGift;
     if(ownFarm()||!gift||gift.owner!==viewOwner()||!Number.isSafeInteger(gift.day))return;
-    const caption=gift.claimed?'已领取':!gift.remaining?'今日已领完':gift.full?'水晶已满':'友谊礼包';
-    const hint='本地规则 · 每个好友农场每天 1 次，最多 '+gift.limit+' 份，早上 8 点更新。';
-    const pick=button('farm-visit-gift',gift.available?'领取友谊礼包，魔法水晶 +'+gift.crystals:'友谊礼包 · '+caption,()=>{
+    const caption=gift.claimed?'已领取':!gift.remaining?'今日已领完':gift.full?'农具仓已满':'友谊礼包';
+    const hint='每位好友每天 1 次，最多 '+gift.limit+' 份，早上 8 点更新。每份含 10 点农场经验和两种免费药剂各 1 件。';
+    const pick=button('farm-visit-gift',gift.available?'领取友谊礼包，农场经验 +10 和两种免费药剂':'友谊礼包 · '+caption,()=>{
       if(!active||busy||ownFarm()||modal||features!==layer?.querySelector('.farm-features')||
          !gift.available||gift.owner!==viewOwner()||gift.day!==farm?.friendGift?.day)return;
       if(sourceTime()>=gift.resetAt){message('礼包正在换新，请稍候');refresh();return;}
-      act('friendGift',{owner:gift.owner,day:gift.day});
+      visitAttempt=visitKey(gift);act('friendGift',{owner:gift.owner,day:gift.day});
     });
     const icon=make('img');icon.src='UI/gui/gift.png';icon.alt='';icon.draggable=false;
     const body=make('span','');
-    body.append(make('b','',caption),make('small','',gift.available?'水晶 +'+gift.crystals+' · 剩 '+gift.remaining:'今日剩 '+gift.remaining+' 份'));
+    body.append(make('b','',caption),make('small','',gift.available?'经验 +10 · 药剂 ×2':'今日剩 '+gift.remaining+' 份'));
     pick.disabled=busy||!gift.available;pick.title=hint;pick.append(icon,body);features.append(pick);
+    if((gift.claimed||gift.full)&&root.BoxSocial?.goHome){
+      const actor=actorAccount(),server=profile.server;
+      const tools=button('farm-visit-return','回农场看农具',()=>{
+        if(!active||busy||modal||features!==layer?.querySelector('.farm-features')||
+            actor!==actorAccount()||server!==profile.server||gift.owner!==viewOwner())return;
+        root.BoxSocial.goHome({scene:'farm',onReady(){
+          if(active&&viewOwner()===actor&&actorAccount()===actor&&profile.server===server)showDrawer('tools');
+        }});
+      });
+      tools.disabled=busy;tools.textContent='回农场看农具 ›';features.append(tools);
+    }
   }
   function renderFeatures(){
     if(!layer||!farm)return;const signature=JSON.stringify([farm.tap,farm.visitors,farm.pollen?.flights,farm.friendGift,busy,ownFarm()]);if(signature===featureSignature)return;featureSignature=signature;
@@ -1549,7 +1591,7 @@
     displayTimer=setInterval(updateTimers,1000);pollTimer=setInterval(()=>{if(!busy)refresh();},5000);render();
   }
   function leave(){
-    pollen?.reset();friendsTask=null;friendChoices=[];selectedFriend='';
+    clearVisitGift();pollen?.reset();friendsTask=null;friendChoices=[];selectedFriend='';
     active=false;requestRevision++;busy=false;cancelSunWalk();clearInterval(displayTimer);clearInterval(pollTimer);clearTimeout(toastTimer);closeModal();closeDrawer();
     layer?.remove();layer=null;taskBadges=[];activeSunId='';challengeBoard=false;header=null;field=null;tip=null;farm=null;marketPlot=null;selectedTool='';headerSignature='';plotSignature='';drawerSignature='';featureSignature='';sunSignature='';document.body.classList.remove('box-farm-active');
   }
@@ -1571,7 +1613,7 @@
     if(['farmWater','farmBuyWater','buyWater'].includes(String(id))){showWater();return true;}
     return false;
   }
-  function setOwner(account){const next=String(account||'');if(next===ownerAccount)return;ownerAccount=next;friendsTask=null;pollen?.reset();requestRevision++;cancelSunWalk();closeModal();closeDrawer();layer?.querySelector('.farm-task-payout')?.remove();farm=null;viewerResources={};featureSignature='';sunSignature='';layer?.querySelector('.farm-features')?.remove();if(active){render();refresh();}}
+  function setOwner(account){const next=String(account||'');if(next===ownerAccount)return;clearVisitGift();ownerAccount=next;friendsTask=null;pollen?.reset();requestRevision++;cancelSunWalk();closeModal();closeDrawer();layer?.querySelector('.farm-task-payout')?.remove();farm=null;viewerResources={};featureSignature='';sunSignature='';layer?.querySelector('.farm-features')?.remove();if(active){render();refresh();}}
   function init(){
     if(initialized)return api;initialized=true;profile=root.BoxAPI?.getProfile?.()||{};restoreBreedTickets();
     // Social can restore a friend's house before this deferred script runs.
@@ -1579,7 +1621,12 @@
     const owner=root.BoxSocial?.ownerForScene?.('farm');
     if(owner&&String(owner)!==actorAccount())ownerAccount=String(owner);
     root.addEventListener('box:scenechanged',event=>sceneChanged(event.detail?.id));
-    root.addEventListener('box:profile',event=>{if(!event.detail?.account)return;const switched=String(profile.account||'')!==String(event.detail.account)||String(profile.server??'')!==String(event.detail.server??'');profile=event.detail;if(switched){requestRevision++;busy=false;cancelSunWalk();closeModal();closeDrawer();waterTickets.clear();boostTickets.clear();saleTickets.clear();itemTickets.clear();layer?.querySelector('.farm-task-payout')?.remove();farm=null;ownerAccount='';viewerResources={};pollen?.reset();friendChoices=[];friendsTask=null;selectedFriend='';selectedTaskId='';featureSignature='';sunSignature='';if(active){render();refresh();}}else{if(active){renderHeader();if(progressMode)renderProgress();if(['plant','market','purchase','saleAll','saleItem','expand','study'].includes(modal?.dataset.mode))render();}if(drawer)renderDrawer();}});
+    root.addEventListener('box:room-ready',event=>{
+      if(active&&event.detail?.scene==='farm'&&viewOwner()!==actorAccount()){
+        if(farm?.friendGift)tryVisitGift();else refresh();
+      }
+    });
+    root.addEventListener('box:profile',event=>{if(!event.detail?.account)return;const switched=String(profile.account||'')!==String(event.detail.account)||String(profile.server??'')!==String(event.detail.server??'');profile=event.detail;if(switched){clearVisitGift();requestRevision++;busy=false;cancelSunWalk();closeModal();closeDrawer();waterTickets.clear();boostTickets.clear();saleTickets.clear();itemTickets.clear();layer?.querySelector('.farm-task-payout')?.remove();farm=null;ownerAccount='';viewerResources={};pollen?.reset();friendChoices=[];friendsTask=null;selectedFriend='';selectedTaskId='';featureSignature='';sunSignature='';if(active){render();refresh();}}else{if(active){renderHeader();if(progressMode)renderProgress();if(['plant','market','purchase','saleAll','saleItem','expand','study'].includes(modal?.dataset.mode))render();}if(drawer)renderDrawer();}});
     root.addEventListener('pointermove',moveSeedPointer);
     root.addEventListener('pointerdown',cancelSeedForExternal,true);
     root.addEventListener('click',cancelSeedForExternal,true);

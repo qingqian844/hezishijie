@@ -148,7 +148,7 @@ export function createLifeStore({activeTrial,season,getLiveActor,homeMarket,db,o
   });
   const progress=createFarmProgressStore({db,one,run,transaction});
   const sowing=createFarmSowStore({db,run});
-  const friendGifts=createFarmFriendGifts({db,one,rules:RULES});
+  const friendGifts=createFarmFriendGifts({db,one,getLiveActor});
   const pollen=createFarmPollen({db,one,run,rules:RULES});
   const lessons=createFarmLessons({db,run,addSeeds});
   const changeSupply=createFarmSupplyStore({db,one,run,thaw:sowing.thaw,purchaseBoxCrystalItem,getBoxCrystals,trialLeft:lessons.trialLeft});
@@ -409,10 +409,9 @@ export function createLifeStore({activeTrial,season,getLiveActor,homeMarket,db,o
       }else if(body.action==='friendGift'){
         if(body.owner===account)fail(403,'FARM_VISIT_REQUIRED','请到好友农场领取友谊礼包');
         otherProfile=friendFarm(account,body.owner);
-        const gift=friendGifts.check(profile,otherProfile.account,data,time,body.day);
-        crystals(gift.crystals);
+        const gift=friendGifts.grant(profile,otherProfile.account,data,time,body.day,context);
         otherData=readFarm(otherProfile.account,time);
-        detail={friendGift:gift};message='拆开友谊礼包，你的魔法水晶 +'+gift.crystals;
+        detail={friendGift:gift};message='友谊礼包 · 农场经验 +'+gift.xp+'，免费生长剂和免费营养剂各 1 件已放入仓库';
       }else if(body.action==='closeWater'){
         const target=body.owner===undefined?account:requireAccount(body.owner);
         if(target!==account){otherProfile=friendFarm(account,target);otherData=readFarm(target,time);}

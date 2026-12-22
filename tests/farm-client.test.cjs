@@ -469,21 +469,54 @@ test('培育瓶显示自己的果冻布丁和月半弯罐子，到零等服务�
 test('访客只能拆当前好友的礼包；回执不换田，过期按钮与旧回包无效',async()=>{
   const e=setup(),farm={...makeFarm(),magicCrystals:8};
   await e.load(farm);assert.equal(e.get('.farm-visit-gift'),null);
-  const host='REAL-FRIEND',friendGift={day:0,owner:host,crystals:1,limit:5,remaining:5,available:true,resetAt:86400000};
+  const host='REAL-FRIEND',items={'free-speed':1,'free-food':1},friendGift={day:0,owner:host,xp:10,items,limit:10,remaining:10,available:true,resetAt:86400000};
   const visited={...farm,owner:{account:host,name:'小农夫'},friendGift};
-  const present='领取友谊礼包，魔法水晶 +1';
+  const returned=[];e.context.BoxSocial={goHome:options=>returned.push(options)};
+  const present='领取友谊礼包，农场经验 +10 和两种免费药剂';
   e.api.setOwner(host);await settle();
   e.ack(e.requests[2],visited,{readOnly:true,viewerResources:{magicCrystals:3}});await settle();
   const first=label(e,present);first.click();first.click();
   assert.equal(e.requests.length,4);assert.deepEqual({...e.requests[3].options.body},{action:'friendGift',day:0,owner:host});
-  const paid={...visited,friendGift:{...friendGift,available:false,claimed:true,remaining:4}};
-  e.ack(e.requests[3],{...farm,magicCrystals:4},{targetFarm:paid,viewerResources:{magicCrystals:4},receiptId:'valid',friendGift:{owner:host,crystals:1,day:0}});
+  const paid={...visited,friendGift:{...friendGift,available:false,claimed:true,remaining:9}};
+  e.ack(e.requests[3],{...farm,magicCrystals:3,xp:10,supplies:{stock:items}},{targetFarm:paid,viewerResources:{magicCrystals:3},receiptId:'valid',
+    friendGift:{owner:host,xp:10,before:0,after:10,items,stock:items,day:0}});
   await settle();assert.ok(label(e,'友谊礼包 · 已领取').disabled);assert.equal(label(e,'种子研究所').disabled,true);
+  const back=label(e,'回农场看农具');back.click();assert.equal(returned[0].scene,'farm');
+  assert.match(e.get('.farm-visit-receipt').textContent,/农场经验 \+10.*免费生长剂 × 1.*免费营养剂 × 1/);
   assert.equal(e.get('.farm-owner').textContent,'小农夫的农场');first.click();assert.equal(e.requests.length,4);
   e.api.setOwner('NEXT');await settle();
+  assert.equal(e.get('.farm-visit-receipt'),null);back.click();returned[0].onReady();
+  assert.equal(returned.length,1);assert.equal(e.get('.farm-drawer'),null);
   const other={...visited,owner:{account:'NEXT',name:'新农夫'},friendGift:{...friendGift,owner:'NEXT'}};
   e.ack(e.requests[4],other,{readOnly:true});await settle();first.click();assert.equal(e.requests.length,5);
   label(e,present).click();e.api.setOwner('');await settle();
   e.ack(e.requests[5],farm,{targetFarm:other});await settle();
   e.ack(e.requests[6],farm);await settle();assert.equal(e.get('.farm-visit-gift'),null);assert.equal(label(e,'种子研究所').disabled,false);
+});
+
+test('只有当前访客匹配到好友农场才自动领一次，回执错位不能显示，轮询不反复提交',async()=>{
+  for(const changes of [{xp:50},{after:5},{stock:{'free-speed':2,'free-food':1}},{items:{'free-food':1}},{day:1}]){
+    const e=setup(),mine=makeFarm(),host='OWNER',items={'free-speed':1,'free-food':1};
+    const gift={day:0,owner:host,xp:10,items,limit:10,remaining:10,available:true,resetAt:86400000};
+    const other={...mine,owner:{account:host,name:'好友'},friendGift:gift};
+    const room={scene:'farm',server:1,owner:'WRONG'};
+    e.context.BoxOnline={room,ready:true};
+    e.profile.server=1;await e.load(mine);
+    e.api.setOwner(host);await settle();e.ack(e.requests.at(-1),other,{readOnly:true});await settle();
+    const posts=()=>e.requests.filter(r=>r.options?.method==='POST');
+    assert.equal(posts().length,0);
+    room.owner=host;e.context.BoxOnline.ready=false;
+    e.tick(5100);await settle();e.ack(e.requests.at(-1),other,{readOnly:true});await settle();
+    assert.equal(posts().length,0);
+    e.context.BoxOnline.ready=true;
+    e.tick(5100);await settle();e.ack(e.requests.at(-1),other,{readOnly:true});await settle();
+    assert.equal(posts().length,1);
+    e.ack(posts()[0],{...mine,xp:10,supplies:{stock:items}},{receiptId:'gift-1',
+      friendGift:{owner:host,xp:10,items,stock:items,before:0,after:10,day:0,...changes},
+      targetFarm:{...other,friendGift:{...gift,claimed:true,available:false,remaining:9}}});
+    await settle();assert.equal(e.get('.farm-visit-receipt'),null);assert.match(e.get('.farm-notice').textContent,/未核实/);
+    e.ack(e.requests.at(-1),other,{readOnly:true});await settle();
+    assert.equal(posts().length,1);e.get('.farm-visit-gift').click();assert.equal(posts().length,2);
+    e.scene('1');
+  }
 });

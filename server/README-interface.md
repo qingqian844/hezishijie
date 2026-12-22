@@ -670,3 +670,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - farmSupplies 中 free-speed 为 grow，minutes 为 3。free-food 为 thaw，使用时提交 applySupply、原有 requestId 与 supplyId，外加 plot、day（farm.sowing.day）及 sownToday。服务端在原事务核验种植盆、日期、已播数、库存与冻结状态。成功回执含 plot、day、sownToday、sowRemaining 为 1 和道具余额 remaining。
 - farm_sow_thaws 按账号、日期和种植盆记录核发与已使用次数，最多保有一次。sownToday 包括实际消耗的解冻次数，可能大于 10。使用 sowRemaining 判断能否继续种。重试按原回执号核对，当前库存、作物和剩余次数以返回的新快照为准。
+
+### 农场友谊礼包（第 388 批）
+
+- 好友农场的 friendGift 增加 xp 和 items，限额 10，full 表示任一免费药剂没有库存空间。读取不领奖。已进入好友农场时，客户端自动提交一次 friendGift，参数只有 owner 与 day。服务端核对当前会话登记的站台、房间、房主和好友关系。
+- 成功后 friendGift 带 before、after（农场经验）、xp、items 与 stock（本次两种药剂各自的最新库存）。farm 是访客自己的最新状态，targetFarm 仍是房主的访客视图，不给出房主农具库存。原友谊礼包回执和唯一索引沿用，新增礼包不改变魔法水晶余额。

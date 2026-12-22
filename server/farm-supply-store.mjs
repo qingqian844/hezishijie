@@ -43,6 +43,18 @@ function add(state,id,count){
   if(!whole(next,rules.maxStock))fail(409,'FARM_SUPPLY_CAPACITY','农具仓库放不下了，请先使用一些');
   state.stock[id]=next;return next;
 }
+// The visit bundle is separate from the lesson/trial allowance.
+export const VISIT_TOOLS=Object.freeze({'free-speed':1,'free-food':1});
+export function visitToolsFull(data){
+  const {stock}=inventory(data);
+  return Object.keys(VISIT_TOOLS).some(id=>(stock[id]||0)>=rules.maxStock);
+}
+export function grantVisitTools(data){
+  const state=inventory(data),stock={};
+  for(const [id,count]of Object.entries(VISIT_TOOLS))stock[id]=add(state,id,count);
+  data.supplies=state;
+  return stock;
+}
 // Called only by the server's fixed lesson table, never with client-provided items.
 export function addLessonSupply(data,id,count){
   const state=inventory(data);
