@@ -246,3 +246,123 @@ test('九月探险 · 同一隐卫能保留两条付费路线，不能跨图冒�
  p.visit('illusionSwamp');assert.equal(begin().target.name,'巨蝎守卫');
  assert.deepEqual(read().raids[4],desert);
 });
+
+function diving(t){
+ const g=setup(t,6),{start,spec,request,p,store,a,send}=g;
+ const rent=()=>{
+  p.visit('matou');store.rentQuayGear(a,{item:'shark',days:1,requestId:randomUUID()},p.context);
+  p.visit('deepSea');
+ };
+ const dive=(extra={})=>start({airMs:spec.oxygen.initialMs,...extra});
+ const begin=()=>send(dive()).kunta.expedition;
+ const air=(b,window=1,extra={})=>request('takeOxygen',{expeditionId:b.id,window,scene:spec.scene,server:1,...extra});
+ return {...g,rent,dive,begin,air};
+}
+
+test('诺亚遗迹 · 鲨鱼帽、免费氧气、切换站台与其他路线严格分开，不给普通战斗额外加时',t=>{
+ const {rent,dive,read,progress,send,begin,spec,p,tick,air}=diving(t);
+ assert.deepEqual(spec.stages.map(t=>t.name),['蟹将','深海虾兵']);
+ assert.throws(()=>send(dive()),{code:'EXPEDITION_GEAR'});
+ assert.equal(progress(),undefined);
+ rent();const before=read();
+ for(const extra of [{airMs:0},{airMs:36001},{airMs:undefined},{airMs:'36000'},{orders:50},{energy:30}]){
+  assert.throws(()=>send(dive(extra)),{status:400});
+ }
+ assert.deepEqual(read(),before);
+ const b=begin();assert.equal(b.expiresAt-b.startedAt,36000);
+ assert.deepEqual(b.entry,{orders:0,energy:0});assert.equal(b.target.name,'蟹将');
+ const snapshot=read();
+ assert.equal(snapshot.dojo.energy,before.dojo.energy);assert.equal(snapshot.secretOrders,before.secretOrders);
+ tick(5000);
+ assert.throws(()=>send(air(b,1,{server:2})),{code:'EXPEDITION_PRESENCE'});
+ assert.throws(()=>send(air(b,1,{scene:'illusionSwamp'})),{code:'EXPEDITION_AIR_REQUEST'});
+ assert.throws(()=>send(air(b,1,{expeditionId:randomUUID()})),{code:'EXPEDITION_NOT_FOUND'});
+ assert.throws(()=>send(air(b),{}),{code:'EXPEDITION_PRESENCE'});
+ p.visit('deepSea',2);assert.equal(read().expedition.status,'scope-left');
+ assert.throws(()=>send(air(b)),{code:'EXPEDITION_PRESENCE'});assert.equal(progress().wins.length,0);
+ p.visit('deepSea');tick(86400000);assert.throws(()=>begin(),{code:'EXPEDITION_GEAR'});
+ const other=setup(t,4);other.seed();
+ assert.throws(()=>other.begin({airMs:36000}),{code:'EXPEDITION_RAID_AIR'});
+ const normal=diving(t);normal.rent();
+ const regular=normal.send(normal.request('startExpedition',{areaId:6,gate:1,depth:1,expectedRevision:normal.read().revision})).kunta.expedition;
+ assert.equal(regular.oxygen,undefined);normal.tick(5100);
+ assert.throws(()=>normal.send(normal.air(regular)),{code:'EXPEDITION_NO_AIR'});
+});
+
+test('海蚌 · 七秒开放窗口由战斗时钟决定，同窗并发、旧单重试、关闭边界和写入回滚',async t=>{
+ const g=diving(t),{rent,begin,air,read,send,tick,count,now,p,db,turn}=g;
+ rent();const call=await activityApi(t,g),post=body=>call(p,'kunta/action',body);
+ const b=begin(),first=air(b);
+ for(const changes of [{window:0},{window:1.5},{window:'1'},{expiresAt:b.expiresAt+1000},{airMs:999999},{turn:0},{oxygen:{count:1}}])
+  assert.equal((await post({...first,...changes})).status,400);
+ assert.throws(()=>send(first),{code:'EXPEDITION_CLAM_CLOSED'});
+ tick(4999);assert.throws(()=>send(first),{code:'EXPEDITION_CLAM_CLOSED'});
+ tick(1);const before=read();
+ db.exec("CREATE TRIGGER stop_air BEFORE INSERT ON kunta_events WHEN NEW.source_kind='raidAir' BEGIN SELECT RAISE(ABORT,'air test');END");
+ assert.throws(()=>send(first),/air test/);assert.deepEqual(read(),before);
+ db.exec('DROP TRIGGER stop_air');
+ const results=await Promise.all([post(first),post(first),post(air(b))]);
+ const ok=results.filter(r=>r.status===200&&!r.replayed);
+ assert.equal(ok.length,1);assert.equal(count('raidAir'),1);
+ const state=read();
+ assert.equal(state.expedition.turn,0);assert.equal(state.expedition.enemyHp,b.enemyHp);
+ assert.equal(state.expedition.expiresAt,b.expiresAt+12000);assert.equal(state.expedition.oxygen.count,1);
+ assert.equal(state.revision,before.revision+1);
+ assert.throws(()=>send(air(b)),{code:'EXPEDITION_AIR_TAKEN'});
+ tick(7000);assert.equal(now()-b.startedAt,12000);
+ assert.throws(()=>send(air(b)),{code:'EXPEDITION_CLAM_CLOSED'});
+ assert.throws(()=>send(air(b,2)),{code:'EXPEDITION_CLAM_CLOSED'});
+ const played=send(turn(b)).kunta.expedition;assert.equal(played.turn,1);
+ tick(23999-(now()-b.startedAt));
+ const second=air(b,2);
+ const result=send(second);
+ assert.deepEqual(result.air,{expeditionId:b.id,window:2,count:2,bonusMs:12000,expiresAt:b.expiresAt+24000});
+ tick(1);assert.throws(()=>send(air(b,2)),{code:'EXPEDITION_CLAM_CLOSED'});
+ tick(5000);send(air(b,3));tick(12000);
+ assert.throws(()=>send(air(b,4)),{code:'EXPEDITION_AIR_TAKEN'});
+ assert.equal(count('raidAir'),3);const after=read();assert.equal(after.expedition.expiresAt,b.startedAt+72000);
+ const retry=send(second);assert.equal(retry.replayed,true);assert.deepEqual(retry.air,result.air);assert.deepEqual(retry.kunta,after);
+});
+
+test('诺亚遗迹 · 离线耗尽氧气即撤退，只重打当前关，宝箱只结算一次，面具和玻璃珠在同一事务入账',t=>{
+ const g=diving(t),{rent,begin,air,read,send,tick,now,finish,turn,progress,count,spec,chest,stock,db}=g;
+ rent();const before=read(),first=begin();
+ assert.equal(finish(first).b.status,'won');const original=read(),b=begin();assert.equal(b.target.name,'深海虾兵');
+ tick(5010);const packet=air(b);
+ send(packet);const played=send(turn(b)).kunta.expedition;
+ const last=turn(played);tick(played.expiresAt-now()-1);
+ assert.equal(read().expedition.status,'active');
+ tick(1);
+ assert.throws(()=>send(last),{code:'EXPEDITION_OVER'});
+ const failed=read();assert.equal(failed.expedition.status,'expired');assert.equal(failed.expedition.receipt.reason,'oxygen');
+ assert.equal(failed.expedition.receipt.xpAdded,0);assert.equal(failed.totalXp,original.totalXp);
+ assert.equal(send(packet).kunta.expedition.status,'expired');
+ assert.equal(count('expedition'),2);assert.equal(progress().wins.length,1);assert.equal(stock(),0);
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_INCOMPLETE'});
+ const next=begin();assert.equal(next.target.name,'深海虾兵');assert.equal(next.oxygen.count,0);assert.equal(next.expiresAt-next.startedAt,36000);
+ assert.equal(finish(next).b.status,'won');const cmd=chest(),prior=read();
+ assert.equal(prior.totalXp,before.totalXp+35);
+ db.exec("CREATE TRIGGER stop_treasure BEFORE INSERT ON kunta_events WHEN NEW.source_kind='raidChest' BEGIN SELECT RAISE(ABORT,'seal');END");
+ assert.throws(()=>send(cmd),/seal/);assert.deepEqual(read(),prior);db.exec('DROP TRIGGER stop_treasure');
+ const out=send(cmd),paid=read(),r=out.chest;
+ assert.ok(['won','miss'].includes(r.maskResult));
+ assert.equal(paid.bag.filter(i=>i.itemId===spec.mask).length,r.maskResult==='won'?1:0);
+ assert.equal(r.mask?.itemId,r.maskResult==='won'?spec.mask:undefined);
+ assert.equal(stock(),3);assert.equal(r.name,'玻璃珠');assert.deepEqual(paid.explored,before.explored);
+ assert.deepEqual(send(cmd).chest,r);assert.equal(send(cmd).replayed,true);
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_TAKEN'});assert.equal(count('raidChest'),1);
+ assert.deepEqual(read(),paid);
+});
+
+test('诺亚遗迹 · 如果在六关收藏时已获得螃蟹将军面具，开箱不重复发放',t=>{
+ const {rent,seed,read,send,request,finish,begin,spec,chest,stock}=diving(t);
+ rent();seed(50,100,1700);
+ for(let i=0;i<3&&!read().bag.some(m=>m.itemId===spec.mask);i++){
+  const b=send(request('startExpedition',{areaId:6,gate:1,depth:1,expectedRevision:read().revision})).kunta.expedition;
+  assert.equal(finish(b).b.status,'won');
+ }
+ const original=read();assert.equal(original.bag.filter(i=>i.itemId===spec.mask).length,1);
+ finish(begin());finish(begin());
+ assert.equal(send(chest()).chest.maskResult,'complete');assert.equal(stock(),6);
+ assert.deepEqual(read().bag,original.bag);
+});

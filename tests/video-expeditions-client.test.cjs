@@ -466,3 +466,67 @@ test('突袭火焰山 · 地图检查精力、备战确认、独立核对热刺�
   assert.equal(actions(paid).length,0);
  }
 });
+
+test('海底探险 · 手动带上氧气，开蚌取包不提交攻击或秒数，错单重试，隐藏再回到前台按服务端时钟撤退',async t=>{
+ const {sceneActivity}=await import('./helpers/scene-activity.mjs');
+ const g=sceneActivity(t),p=g.player('海底旅人','midao'),a=p.account;
+ const read=()=>g.store.getKunta(a);
+ const act=body=>g.store.kuntaAction(a,clone(body),p.context);
+ g.store.yinweiMissionAction(a,{action:'guard',missionId:1});
+ act({action:'enroll',expectedRevision:0,requestId:'dive-client-enroll'});
+ p.visit('matou');g.store.rentQuayGear(a,{item:'shark',days:1,requestId:'dive-client-rent'},p.context);
+ p.visit('deepSea');
+ const boot=async(packet=read())=>{const e=ui(a,{scene:'deepSea',search:'?area=6'});await e.boot(packet);return e;};
+ const e=await boot();
+ const step=ms=>{g.tick(ms);e.tick(ms);};
+ press(e,'夺回诺亚遗迹');assert.match(e.app.textContent,/蟹将.*深海虾兵.*每战自带 36 秒氧气/);
+ press(e,'备战蟹将');press(e,'战斗');press(e,'再想想');assert.equal(actions(e).length,0);
+ press(e,'战斗');press(e,'带上氧气出发');const first=posted(e);
+ assert.equal(first.options.body.airMs,36000);assert.equal(first.options.body.orders,0);assert.equal(first.options.body.energy,0);
+ e.ack(first,act(first.options.body));await settle();
+ assert.match(e.get('.ex-air').textContent,/氧气剩余 36 秒/);
+ assert.ok(e.get('.ex-air-pack').disabled);
+ const bad=read();bad.kunta.expedition.expiresAt+=60000;
+ const blocked=await boot(bad);assert.ok(blocked.button('重新读取'));assert.equal(blocked.get('.ex-air'),null);
+ step(4999);assert.equal(e.button('取氧气包'),undefined);
+ step(1);const take=press(e,'取氧气包');take.click();
+ assert.equal(actions(e).length,2);
+ const req=posted(e),body=clone(req.options.body);
+ assert.deepEqual(body,{action:'takeOxygen',expeditionId:read().kunta.expedition.id,scene:'deepSea',server:1,window:1,requestId:body.requestId});
+ const taken=act(body);taken.air.window=3;e.ack(req,taken);await settle();
+ assert.ok(e.button('重试原操作'));step(8000);
+ press(e,'重试原操作');assert.deepEqual(clone(posted(e).options.body),body);
+ e.ack(posted(e),act(body));await settle();
+ assert.match(e.get('.ex-air').textContent,/氧气剩余 35 秒.*已补给 1/);
+ assert.equal(read().kunta.expedition.turn,0);
+ const attack=e.button('武器攻击');
+ step(4050);assert.ok(e.button('取氧气包'));assert.equal(e.button('武器攻击'),attack);
+ e.document.hidden=true;e.document.emit('visibilitychange');step(36000);
+ assert.equal(actions(e).length,3);
+ e.document.hidden=false;e.document.emit('visibilitychange');e.ack(e.requests.at(-1),read());await settle();
+ assert.match(e.get('.ex-result').textContent,/氧气耗尽，已撤退.*使用氧气包 1 个/);
+ assert.equal(e.get('.ex-air'),null);
+ press(e,'返回探险');press(e,'备战蟹将');press(e,'战斗');assert.ok(e.button('带上氧气出发'));
+ assert.equal(actions(e).length,3);
+});
+
+test('诺亚遗迹宝箱 · 核对面具持有信息。未抽到时说明常规入口，之后收集也可回看',async t=>{
+ const opt={scene:'deepSea',search:'?area=6'};
+ const {read}=await game(t,opt);
+ const {catalog}=require('./helpers/tower-client-fixture.cjs');
+ const book=await catalog(),spec=book.expeditions.raids.find(r=>r.id===6);
+ const mask=book.items.find(i=>i.itemId===spec.mask),prize={itemId:mask.itemId,name:mask.name};
+ const packet=read(),dto=packet.kunta;
+ const chest={...spec.reward,claimedAt:20,maskResult:'won',mask:prize};
+ dto.raids={6:{orders:0,energy:0,enteredAt:1,wins:spec.stages.map(t=>({key:t.key,xpAdded:t.xp})),chest}};
+ dto.relicStock[spec.reward.itemId]=3;
+ const boot=async()=>{const e=ui(dto.account,opt);await e.boot(packet);return e;};
+ assert.ok((await boot()).button('重新读取'));
+ dto.bag.push({...mask,instanceId:'diving-mask'});
+ const e=await boot();press(e,'宝箱记录');assert.match(e.app.textContent,/获得 螃蟹将军面具/);
+ delete chest.mask;chest.maskResult='complete';
+ const seen=await boot();press(seen,'宝箱记录');assert.match(seen.app.textContent,/已收藏螃蟹将军面具/);
+ chest.maskResult='miss';
+ const later=await boot();press(later,'宝箱记录');assert.match(later.app.textContent,/未抽到面具.*六关地图/);
+ assert.equal(actions(later).length,0);
+});

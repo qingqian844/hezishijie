@@ -324,3 +324,26 @@
 .ex-raid-nav .ex-start:disabled{opacity:1;background:#816c5c;border-color:#503c27;box-shadow:none}
 .ex-result .ex-raid-paid{margin:2px auto 12px;font-size:15px}
 #tower-app[data-page=raidPrepare]{background:#fff5db}
+
+/* The clam can open independently of the combat turn or animation. */
+.ex-dive .ex-raid-road{border-color:#156285;background:linear-gradient(#046585,#0d4b66);box-shadow:inset 0 0 0 2px #37b1c7}
+.ex-dive .ex-raid-road li{background:linear-gradient(#ecffff,#82dbef);border-color:#164866;color:#124f69}
+.ex-dive .ex-raid-road li[aria-current]{background:linear-gradient(#fffde2,#ffd44e);color:#813e1d}
+.ex-dive .ex-raid-road li.beaten{background:linear-gradient(#ebfff5,#98e0b9)}
+.ex-air{position:absolute;right:30px;top:161px;width:209px;padding:8px 10px 11px;
+ border:3px solid #88f1ff;border-radius:22px;box-shadow:0 2px 0 2px #104666,inset 0 2px 2px #ffffff66;
+ text-align:center;background:linear-gradient(#075578ed,#0c3557ed);color:#f3ffff;font-weight:bold;font-variant-numeric:tabular-nums}
+.ex-air strong{display:block;font-size:20px;line-height:26px}
+.ex-air small{font-size:13px;display:block;margin-bottom:3px;line-height:20px}
+.ex-air-scale{height:13px;background:#082f46;border:1px solid #81c6da;border-radius:9px;overflow:hidden;margin:4px 1px}
+.ex-air-scale i{display:block;height:100%;border-radius:9px;background:linear-gradient(#e7fffd,#75f5eb 42%,#09c0dc)}
+.ex-air.low .ex-air-scale i{background:linear-gradient(#fff2ad,#ff6922)}
+.ex-air.low strong{color:#ffda79}
+.ex-air-pack{display:flex;width:100%;align-items:center;flex-direction:column;margin:0;padding:2px 3px 5px;
+ background:#092d49;color:#daf7ff;border:1px solid #67bccc;border-radius:14px;font-size:15px;line-height:21px;font-weight:bold;opacity:1}
+.ex-air-pack:disabled{cursor:default;opacity:1;filter:none}
+.ex-air-pack.open{background:linear-gradient(#fff6ba,#ffb225);border-color:#fff6b3;color:#693412;box-shadow:0 0 9px #fff27a;font-size:19px}
+.ex-air-pack.open:enabled:hover{filter:brightness(1.12)}
+.ex-air-pack.open:focus-visible{outline:3px solid white;outline-offset:3px}
+.ex-shellfish{display:block;width:90px;height:87px;background:url("/legacy/UI/expeditions/clam.svg") left center/200% 100% no-repeat}
+.ex-air-pack.open .ex-shellfish{background-position:right center}

@@ -1,6 +1,7 @@
 // 2012-09-13 5068 113136 (entry), 7k7k 532286 (roster) and 528968
 // (chests). 7k7k 528982 names the desert route, its foes and fees.
-// Order, combat values, chest contents and durable entry are local.
+// 5068 114351 describes the two underwater enemies, air, clam and mask.
+// Order, combat values, air timing, chest contents and durable entry are local.
 // Keep this progression separate from the six XML collectible grades.
 import {ApiError} from './auth.mjs';
 
@@ -10,7 +11,11 @@ const routes=[
   enemies:[['白蝎子','ivory'],['巨蝎守卫','sentinel'],['红蝎子','ember'],['黑尾蝎子','onyx'],['彩虹毒蝎','prism']]},
  {id:4,name:'突袭火焰山',scene:'gravelDesert',arena:'fortress',requires:null,orders:50,energy:30,
   reward:{itemId:'64000007',name:'钻石砂',quantity:3},
-  enemies:[['仙人球','ball'],['秃仙人掌','bald'],['倒刺仙人掌','barbed'],['钢盔仙人掌','helmet'],['机甲仙人掌','mecha']]}
+  enemies:[['仙人球','ball'],['秃仙人掌','bald'],['倒刺仙人掌','barbed'],['钢盔仙人掌','helmet'],['机甲仙人掌','mecha']]},
+ {id:6,name:'夺回诺亚遗迹',scene:'deepSea',arena:'underwater',requires:null,orders:0,energy:0,
+  oxygen:{initialMs:36000,periodMs:12000,openMs:7000,bonusMs:12000,limit:3},
+  reward:{itemId:'64000009',name:'玻璃珠',quantity:3},
+  mask:'mask:boss-6-1',enemies:[['蟹将','crab'],['深海虾兵','shrimp']]}
 ];
 const raids=routes.map(({id,name,scene,arena,enemies,...terms})=>({
  id,name,scene,...terms,stages:enemies.map(([enemy,art],i)=>{
@@ -28,6 +33,8 @@ export function validateRaid(body){
  if(!spec||body.scene!==spec.scene||!Number.isSafeInteger(body.server)||body.server<1||
     !Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0||body.confirmed!==true)
   fail('RAID_CONFIRM','请先核对副本、站台和操作。',400);
+ if(body.action==='startRaid'&&(spec.oxygen?body.airMs!==spec.oxygen.initialMs:Object.hasOwn(body,'airMs')))
+  fail('RAID_AIR','请重新确认随身氧气。',400);
  if(body.action==='startRaid'&&(!Number.isSafeInteger(body.depth)||body.depth<1||body.depth>spec.stages.length||
    ![1,2,3,4].includes(body.gate)||![0,spec.orders].includes(body.orders)||![0,spec.energy].includes(body.energy)))
   fail('RAID_TERMS','请核对入口、对手和入场消耗。',400);
@@ -45,8 +52,8 @@ export function enterRaid(state,body,time,prerequisite,spendEnergy){
  if(!progress){
   if(!Number.isSafeInteger(state.secretOrders??0)||(state.secretOrders??0)<orders)
    fail('RAID_ORDERS','密令不足，可到道场挑战其他隐卫收集。');
-  spendEnergy(state,time,energy);
-  state.secretOrders-=orders;
+  if(energy)spendEnergy(state,time,energy);
+  if(orders)state.secretOrders-=orders;
   (state.raids??={})[spec.id]={enteredAt:time,orders,energy,wins:[],chest:null};
  }
  return {orders,energy,target:structuredClone(spec.stages[index])};
@@ -58,11 +65,30 @@ export function winRaidStage(state,target,record,time){
  progress.wins.push({key:target.key,at:time,receiptId:record.id,xpAdded:record.xpAdded});
  record.raid={depth:target.depth,total:spec.stages.length,complete:progress.wins.length===spec.stages.length};
 }
-export function openRaidChest(state,id,time){
+export function openRaidChest(state,id,time,drawMask){
  const progress=state.raids?.[id],spec=raidFor(id);
  if(!progress||progress.wins.length!==spec.stages.length||!spec.stages.every((s,i)=>progress.wins[i]?.key===s.key))
   fail('RAID_INCOMPLETE','先击败副本中的全部对手。');
  if(progress.chest)fail('RAID_TAKEN','宝箱已经打开，奖励可在法宝合成里查看。');
  progress.chest={...spec.reward,claimedAt:time};
+ if(spec.mask)drawMask(spec.mask,progress.chest);
  return {areaId:id,...progress.chest};
+}
+
+export function bringOxygen(b,rules){
+ b.oxygen={...rules,count:0,lastWindow:0};
+ b.expiresAt=b.startedAt+rules.initialMs;
+}
+// Windows are numbered from 1, measured from this battle's start. Issuing
+// an oxygen pack neither advances a combat turn nor reopens a spent window.
+export function takeOxygen(b,window,time){
+ const o=b.oxygen;
+ if(!o||!b.target.raid||!raidFor(b.target.id)?.oxygen)fail('NO_AIR','这里没有氧气包。');
+ const elapsed=time-b.startedAt;
+ if(elapsed<0||time>=b.expiresAt||window!==1+Math.floor(elapsed/o.periodMs)||elapsed%o.periodMs<o.periodMs-o.openMs)
+  fail('CLAM_CLOSED','蚌壳已合上，请等下一次张开。');
+ if(window<=o.lastWindow||o.count>=o.limit)fail('AIR_TAKEN','这份氧气已取过。');
+ o.count++;o.lastWindow=window;
+ b.expiresAt+=o.bonusMs;
+ return {expeditionId:b.id,window,count:o.count,bonusMs:o.bonusMs,expiresAt:b.expiresAt};
 }

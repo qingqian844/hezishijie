@@ -430,6 +430,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    journeyLesson:['action','lesson','requestId','expectedRevision','scene','server'],
    ...DOJO_ACTION_FIELDS,...SAGA_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,sparCollect:COLLECT_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
    startTower:['action','requestId','expectedRevision','targetId'],towerTurn:['action','requestId','battleId','targetId','turn','move'],abandonTower:['action','requestId','battleId','targetId'],skipTower:['action','requestId','battleId','targetId','turn','expectedRevision']};
+  if(body?.action==='startRaid'&&Object.hasOwn(body,'airMs'))allowed.startRaid=[...allowed.startRaid,'airMs'];
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
   if('expectedRevision'in body&&(!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0))fail(400,'KUNTA_REVISION','昆塔状态版本无效');
   const amber=body.action==='sellAmber';
@@ -476,7 +477,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    if(inSaga)saga.check(profile,body,context);
    if(body.action==='journeyLesson')journey.check(profile,context,body);
    const raidAction=body.action==='startRaid'||body.action==='openRaidChest';
-   if(raidAction){
+   if(raidAction||body.action==='takeOxygen'){
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
     if(!live||live.scene!==profile.scene||live.server!==profile.server||live.owner||live.teamId!=null||
        profile.scene!==body.scene||profile.server!==body.server||profile.visitOwner||profile.visitTeamId)

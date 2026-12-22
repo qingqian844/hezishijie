@@ -2,7 +2,7 @@ import {randomInt} from 'node:crypto';
 import {nianTarget,nianBonus,nianScenes,rollNian} from './kunta-nian.mjs';
 import {ApiError} from './auth.mjs';
 import {freezeCard,multiplier,settleCard} from './kunta-supplies.mjs';
-import {enterRaid,openRaidChest,raidFor,validateRaid,winRaidStage} from './expedition-raids.mjs';
+import {bringOxygen,takeOxygen,enterRaid,openRaidChest,raidFor,validateRaid,winRaidStage} from './expedition-raids.mjs';
 import {expeditionRules,expeditionTarget,expeditionStages} from './expedition-catalog.mjs';
 import {bountyTarget,completeBounty,currentBounty} from './bounty-store.mjs';
 import {awardMask,nianMaskPool,envoyMask} from './kunta-masks.mjs';
@@ -14,6 +14,7 @@ import {isRental} from './quay.mjs';
 const fail=(code,text,status=409)=>{throw new ApiError(status,'EXPEDITION_'+code,text);};
 export const EXPEDITION_FIELDS=Object.freeze({
  startRaid:['action','requestId','areaId','depth','gate','scene','server','orders','energy','confirmed','expectedRevision'],
+ takeOxygen:['action','requestId','expeditionId','scene','server','window'],
  openRaidChest:['action','requestId','areaId','scene','server','confirmed','expectedRevision'],
  startNian:['action','requestId','scene','server','expectedRevision'],
  startExpedition:['action','requestId','areaId','depth','gate','expectedRevision'],
@@ -39,6 +40,8 @@ export function validateExpedition(body,token){
   if(!expeditionRules(body.gate)||(!body.depth)!==(!body.gate))fail('GATE','请从四个入口选择一个。',400);
  }else{
   token(body.expeditionId);
+  if(body.action==='takeOxygen'&&(body.scene!=='deepSea'||!Number.isSafeInteger(body.server)||body.server<1||
+   !Number.isSafeInteger(body.window)||body.window<1))fail('AIR_REQUEST','请点击打开的蚌壳。',400);
   if(body.action==='expeditionTurn'&&(!Number.isSafeInteger(body.turn)||body.turn<0||!['attack','defend','focus'].includes(body.move)))
    fail('TURN','请选择有效的探险行动。',400);
  }
@@ -56,6 +59,7 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
   b.status=status;b.endedAt=time;
   const t=b.target,record={kind:'expedition',id:'expedition:'+b.id,outcome:status,
    key:t.key,areaId:t.id,depth:t.depth,scene:t.scene,xpAdded:0,itemId:null,first:false};
+  if(b.oxygen&&status==='expired')record.reason='oxygen';
   const won=status==='won'&&b.enemyHp===0&&b.attacks>0;
   const nian=t.key==='event:nian';
   if(nian&&won){
@@ -116,7 +120,11 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
   const account=p.account,time=now();
   const nian=body.action==='startNian';
   if(body.action==='openRaidChest'){
-   const chest=openRaidChest(state,body.areaId,time);
+   const hat=expeditionHatNeeded(p,time);
+   if(hat)fail('GEAR','请戴好'+hat+'再来开箱。');
+   const chest=openRaidChest(state,body.areaId,time,(mask,prize)=>{
+    awardMask([mask],items(account),{},prize,id=>grant(account,state,id,'raidChest:'+body.areaId));
+   });
    if(!event(account,'raidChest',String(body.areaId),chest,time))throw Error('Chest receipt collision');
    state.revision++;write(account,state);
    return {chest,message:'已领取'+chest.name+' ×'+chest.quantity};
@@ -149,6 +157,7 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
     enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,attacks:0,defends:0,focusUsed:false,lastMove:null,
     startedAt:time,nextTurnAt:time,expiresAt:time+rules.expiryMs,endedAt:null,receipt:null,log:[]};
    if(entry){
+    if(raid.oxygen)bringOxygen(state.expedition,raid.oxygen);
     state.expedition.entry={orders:entry.orders,energy:entry.energy};
     if(!event(account,'raidStart',state.expedition.id,{key:target.key,...state.expedition.entry},time))
      throw Error('Raid entry collision');
@@ -171,6 +180,17 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
   if(b.status!=='active'||time>=b.expiresAt||!scoped(b,p))fail('OVER','探险已结束，请重新打开。');
   if(body.action==='leaveExpedition')
    return {growth:finish(account,state,'abandoned',time),message:'已退出探险。'};
+  if(b.oxygen){
+   const hat=expeditionHatNeeded(p,time);
+   if(hat)fail('GEAR','请重新戴好'+hat+'。');
+  }
+  if(body.action==='takeOxygen'){
+   if(!present||body.scene!==b.scene||body.server!==b.server)fail('PRESENCE','请在原房间补充氧气。');
+   const air=takeOxygen(b,body.window,time);
+   if(!event(account,'raidAir',b.id+':'+body.window,air,time))throw Error('Oxygen receipt collision');
+   state.revision++;write(account,state);
+   return {air,message:'已补充 '+air.bonusMs/1000+' 秒氧气'};
+  }
   if(body.turn!==b.turn)fail('TURN','回合变化，请刷新。');
   if(time<b.nextTurnAt)fail('FAST','请等待本回合结束。',429);
   if(body.move==='focus'&&b.focusUsed)fail('FOCUS','每场只能凝神一次。');

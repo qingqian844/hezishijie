@@ -634,3 +634,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 突袭火焰山（第 380 批）
 
 - 4 号热刺迷城在 gravelDesert。startRaid 首场核对 orders=50、energy=30、depth=1，后续消耗均为 0。五场进度与 3 号毒蝎巢穴分别核对，openRaidChest 只发当前副本的材料。
+
+### 诺亚遗迹供氧（第 381 批）
+
+- deepSea 的 6 号九月探险沿用 startRaid，每战另传目录中的 airMs=36000，orders 和 energy 均为 0。其他副本不传 airMs。水下每战各有 oxygen（时长、周期、开放区间、补给上限、已取 count、上次取包 lastWindow）。所有时钟从 startedAt 算起，以服务器更新的 expiresAt 为截止时间。
+- takeOxygen 传 requestId、expeditionId、scene、server、window。window 从 1 开始，开放区间为每周期的 [5000,12000) 毫秒。原单重放返回 air 收据和当前状态，不推进战斗回合。过期按 expired 结算，原因 reason=oxygen。
+- openRaidChest 额外返回 maskResult（won、miss 或 complete）及中奖时的 mask，材料、面具、进度、收据同时提交。已有面具不会再领。

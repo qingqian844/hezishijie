@@ -13,7 +13,7 @@
  let owner,scene,server,visit,team,closed=false,serial=0,view=fromBook?'album':'route',selected=0,gate=1;
  let data=null,k=null,busy=false,hint=-1,problem='',retry=null,fetchFailed=false,sentAt=0,tick=0;
  let maskBook=false;
- let arena=null,motion=false,shown=null,wake=0,auto=false,confirm=false,page=0;
+ let arena=null,motion=false,shown=null,wake=0,airWake=0,auto=false,confirm=false,page=0;
  const board=root.BoxBattleBoard.create({app,button,render,mutate,blocked});
  const live=()=>!closed&&owner&&profile()?.account===owner&&profile()?.server===server&&profile()?.scene===scene&&
   profile()?.visitOwner===visit&&profile()?.visitTeamId===team;
@@ -52,7 +52,7 @@
  }
  function image(record){const img=el('img');img.src=art(record);img.alt=record.name;img.draggable=false;return img;}
  function stopMotion(){arena?.motion?.cancel();motion=false;shown=null;}
- function dropArena(){stopMotion();arena?.motion?.destroy();arena=null;auto=false;confirm=false;}
+ function dropArena(){clearTimeout(airWake);stopMotion();arena?.motion?.destroy();arena=null;auto=false;confirm=false;}
  function stop(){
   if(closed)return;
   closed=true;serial++;clearTimeout(wake);dropArena();listeners.splice(0).forEach(off=>off());
@@ -70,6 +70,20 @@
   selected=firstUncleared(row);
   gate=row.field?0:1;
  }
+ function validOxygen(b,rules){
+  const o=b.oxygen;
+  if(!rules)return o===undefined;
+  return !!o&&Object.keys(rules).every(key=>o[key]===rules[key])&&
+   Number.isSafeInteger(b.startedAt)&&Number.isSafeInteger(o.count)&&o.count>=0&&o.count<=rules.limit&&
+   Number.isSafeInteger(o.lastWindow)&&(o.count?o.lastWindow>=o.count:o.lastWindow===0)&&
+   b.expiresAt===b.startedAt+rules.initialMs+o.count*rules.bonusMs;
+ }
+ function validRaidMask(spec,prize,bag){
+  if(!spec.mask)return !prize.mask&&!prize.maskResult;
+  const held=bag.find(m=>m.itemId===spec.mask&&m.type==='mask');
+  if(prize.maskResult==='won')return !!held&&prize.mask?.itemId===spec.mask&&prize.mask.name===held.name;
+  return !prize.mask&&(prize.maskResult==='miss'||(prize.maskResult==='complete'&&!!held));
+ }
  function validRaids(value,catalog){
   return Object.entries(value?.raids??{}).every(([id,r])=>{
    const spec=catalog.raids?.find(item=>String(item.id)===id);
@@ -79,7 +93,7 @@
    const c=r.chest;
    return c===null||r.wins.length===spec.stages.length&&c?.itemId===spec.reward.itemId&&
      c.quantity===spec.reward.quantity&&c.name===spec.reward.name&&Number.isSafeInteger(c.claimedAt)&&
-     Number.isSafeInteger(value.relicStock?.[c.itemId]);
+     Number.isSafeInteger(value.relicStock?.[c.itemId])&&value.relicStock[c.itemId]>=0&&validRaidMask(spec,c,value.bag);
   });
  }
  function validEnvoy(b,target,bag){
@@ -104,6 +118,8 @@
    const target=b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
     (b.target?.raid?catalog.raids:catalog.areas)?.find(v=>v.id===b.target?.id)?.stages.find(t=>t.depth===b.target?.depth);
    if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
+   const spec=b.target?.raid&&catalog.raids?.find(r=>r.id===b.target.id);
+   if(!validOxygen(b,spec?.oxygen))throw Error('随身氧气记录需要重新核对。');
    if(!target||!validEnvoy(b,target,value.bag)||target.key!==b.target.key||b.target.scene!==b.scene||b.target.art!==target.art||
       !['active','won','lost','scope-left','expired','abandoned'].includes(b.status)||
       b.status==='active'&&(b.scene!==scene||b.server!==server||visit||team)||
@@ -161,8 +177,16 @@
    if(!live()||n!==serial)return;
    if(body.action==='openRaidChest'){
     const record=result.kunta?.raids?.[body.areaId]?.chest,r=result.chest;
-    if(!record||r?.areaId!==body.areaId||r.itemId!==record.itemId||r.quantity!==record.quantity||r.claimedAt!==record.claimedAt)
+    if(!record||r?.areaId!==body.areaId||r.itemId!==record.itemId||r.quantity!==record.quantity||r.claimedAt!==record.claimedAt||
+      r.maskResult!==record.maskResult||r.mask?.itemId!==record.mask?.itemId)
      throw Error('宝箱记录未能核对，请重试。');
+   }
+   if(body.action==='takeOxygen'){
+    const air=result.air,b=result.kunta?.expedition;
+    if(!air||air.expeditionId!==body.expeditionId||air.window!==body.window||
+       !result.replayed&&(b?.id!==body.expeditionId||air.bonusMs!==before?.oxygen?.bonusMs||
+       b?.oxygen?.lastWindow!==air.window||air.count!==b.oxygen.count||air.expiresAt!==b.expiresAt))
+     throw Error('氧气包记录未能核对，请重试。');
    }
    if(body.action==='startRaid'&&!result.replayed&&
      (result.kunta?.expedition?.target?.key!==raidSpec()?.stages[body.depth-1]?.key||
@@ -503,7 +527,7 @@
  }
  function raidOverview(){
   const spec=raidSpec(),{progress,index,t,need,missing,reason}=raidInfo(spec),chest=progress?.chest;
-  const panel=el('section','ex-book ex-raid'),row=route();
+  const panel=el('section','ex-book ex-raid'+(spec.oxygen?' ex-dive':'')),row=route();
   panel.setAttribute('aria-label',spec.name);
   const meta=el('div','ex-raid-meta');
   meta.append(el('b','',data.habitats[row.scene]+'　/　'+row.name),
@@ -522,7 +546,16 @@
   card.append(box,el('b','',chest?'宝箱已打开':'通关宝箱'),el('span','',prize.name+' ×'+prize.quantity),
    el('small','',chest?'当前持有 '+k.relicStock[prize.itemId]+' 份':'每人可领一次'));
   const cost=spec.orders+' 密令、'+spec.energy+' 精力';
-  info.append(el('h2','',chest?'奖励已存入法宝材料':!t?'全部击败，宝箱可以打开了！':
+  if(spec.oxygen){
+   const o=spec.oxygen;
+   info.append(el('h2','',chest?'玻璃珠已存入法宝材料':!t?'夺回遗迹，打开宝箱吧！':'每战自带 '+o.initialMs/1000+' 秒氧气'),
+    el('p','',reason||(chest?chest.mask?('获得 '+chest.mask.name):chest.maskResult==='complete'?
+     '已收藏螃蟹将军面具，保留原来的面具。':'本次未抽到面具，也能去六关地图挑战螃蟹将军。':
+     !t?'有机会获得螃蟹将军面具。已持有时不重复发放。':
+     '蚌壳张开时点氧气包，每包增加 '+o.bonusMs/1000+' 秒，每战最多取 '+o.limit+' 包。')),
+    el('small','',chest?'面具在隐卫背包查看。材料可用于法宝合成。':
+     '戴好鲨鱼帽。氧气耗尽会撤退，已击败的对手不用重打。'));
+  }else info.append(el('h2','',chest?'奖励已存入法宝材料':!t?'全部击败，宝箱可以打开了！':
    progress?'已入场 · 继续挑战不再收费':'首次入场消耗 '+cost),
    el('p','',reason||(chest?'可在隐卫背包的法宝合成里查看或使用。':
     !t?'打开宝箱领取 '+prize.name+'，不扣密令和精力。':
@@ -532,7 +565,8 @@
   footer.append(card,info);
   const nav=el('nav','ex-raid-nav');
   nav.append(button('返回六关地图',()=>change('map'),'ex-mini',blocked()),
-   el('small','','本地规则 · 入场费只收一次，宝箱材料和数量为本地设定。'));
+   el('small','',spec.oxygen?'本地规则 · 免费入场，供氧时长和宝箱掉落为本地设定。':
+    '本地规则 · 入场费只收一次，宝箱材料和数量为本地设定。'));
   if(missing)nav.append(button('去'+need.name,()=>{
    if(!blocked()&&!visit&&!team&&!k.busy)host.postMessage({type:'box-world:journey-go',rule:'explore',
     destination:need.scene,target:need.id,depth:firstUncleared(need)+1},root.location.origin);
@@ -547,16 +581,19 @@
   if(!t||reason){view='raid';raidOverview();return;}
   const option=data.gates.find(o=>o.id===gate);
   const own={...k,stamina:k.stamina+(gate===2?16:0)};
-  const start=()=>mutate('startRaid',{areaId:spec.id,depth:t.depth,scene,server,gate,orders,energy,confirmed:true});
+  const air=spec.oxygen,seconds=air?.initialMs/1000;
+  const start=()=>mutate('startRaid',{areaId:spec.id,depth:t.depth,scene,server,gate,orders,energy,confirmed:true,
+   ...air?{airMs:air.initialMs}:{} });
   const fee=orders+' 密令、'+energy+' 精力';
   const fight=()=>{
    if(blocked()||view!=='raidPrepare'||app.querySelector('.ex-raid-confirm'))return;
-   if(progress){start();return;}
+   if(progress&&!air){start();return;}
    for(const child of app.children)child.inert=true;
-   const ask=root.BoxBattleBoard.panel('确认进入'+t.area+'？','ex-confirm ex-raid-confirm',app);
+   const ask=root.BoxBattleBoard.panel(air?'带上氧气再下潜':'确认进入'+t.area+'？','ex-confirm ex-raid-confirm',app);
    const cancel=()=>{render();app.querySelector('.tw-start')?.focus?.({preventScroll:true});};
-   const no=button('再想想',cancel,'ex-mini'),yes=button('确认入场',start,'ex-start');
-   ask.append(el('p','','首次入场扣 '+fee+'，保留挑战进度。'),no,yes);
+   const no=button('再想想',cancel,'ex-mini'),yes=button(air?'带上氧气出发':'确认入场',start,'ex-start');
+   ask.append(el('p','',air?'免费带上 '+seconds+' 秒氧气。看到蚌壳张开就点氧气包，氧气耗尽或离场需重打本关。':
+    '首次入场扣 '+fee+'，保留挑战进度。'),no,yes);
    no.focus?.({preventScroll:true});
    ask.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&!blocked()){e.preventDefault();cancel();}
@@ -564,7 +601,7 @@
    });
   };
   board.prepare({own:{name:profile().name,kunta:own,avatar:k.avatar},rival:foe(t),label:t.area+' · 第 '+t.depth+' 战',
-   onFight:fight,policy:t.area+'　'+option.name+' · '+option.hint+'　'+(progress?'已入场，本战免费':'首次入场 '+fee)});
+   onFight:fight,policy:t.area+'　'+option.name+' · '+option.hint+'　'+(air?'随身氧气 '+seconds+' 秒':progress?'已入场，本战免费':'首次入场 '+fee)});
   const nav=el('nav','ex-ready');
   nav.append(button('返回探险',()=>change('raid'),'ex-mini',blocked()),
    el('p','','第 '+t.depth+' 战　·　'+t.name+'　·　获胜后保留进度，击败全部对手可开宝箱'));
@@ -573,10 +610,11 @@
  function raidResult(b,panel,controls){
   const t=b.target,r=b.receipt,progress=k.raids[t.id],done=r.raid?.complete;
   const line=r.raid?'经验 +'+r.xpAdded+'　已击败 '+r.raid.depth+' / '+r.raid.total:
-    '已入场，重试不再扣密令或精力。';
+    b.oxygen?'已保留通关记录，带上氧气再来挑战吧。':'已入场，重试不再扣密令或精力。';
   panel.append(el('p','',line));
   if(b.card?.effect==='xp')showXpCard(b,panel);
-  panel.append(el('p','ex-raid-paid','入场已扣 '+progress.orders+' 密令、'+progress.energy+' 精力。'));
+  panel.append(el('p','ex-raid-paid',b.oxygen?'使用氧气包 '+b.oxygen.count+' 个，共补充 '+b.oxygen.count*b.oxygen.bonusMs/1000+' 秒。':
+   '入场已扣 '+progress.orders+' 密令、'+progress.energy+' 精力。'));
   if(done)panel.append(el('b','',progress.chest?'宝箱已领取':'宝箱可以打开了！'));
   if(raidSpec()?.id===t.id&&!fromNian)controls.append(button(done?'查看宝箱':r.raid?'下一位对手':'返回探险',()=>change('raid'),'ex-mini'));
   controls.append(button('返回场景',close,'ex-mini'));panel.append(controls);
@@ -623,7 +661,7 @@
   mutate('expeditionTurn',{expeditionId:b.id,turn:b.turn,move});
  }
  function outcome(b,parent){
-  const r=b.receipt,won=b.status==='won',title={won:'挑战成功',lost:'再接再厉',expired:'探险超时','scope-left':'已离开场景',abandoned:'已退出探险'}[b.status];
+  const r=b.receipt,won=b.status==='won',title={won:'挑战成功',lost:'再接再厉',expired:r.reason==='oxygen'?'氧气耗尽，已撤退':'探险超时','scope-left':'已离开场景',abandoned:'已退出探险'}[b.status];
   const panel=root.BoxBattleBoard.panel(title,'ex-result',parent),controls=el('nav');
   panel.append(image(b.target),el('b','',b.target.name+(b.target.depth?' · 第 '+b.target.depth+' 关':'')));
   if(b.target.raid)return raidResult(b,panel,controls);
@@ -679,6 +717,39 @@
   }
   panel.append(controls);
  }
+ // Update only the display. Never reschedule auto attacks or replace
+ // a focused combat button on each tick of the oxygen clock.
+ function showOxygen(b,parent){
+  const o=b.oxygen,card=el('section','ex-air'),clock=el('strong',''),track=el('div','ex-air-scale');
+  const fill=el('i',''),status=el('small',''),icon=el('span','ex-shellfish'),label=el('span','');
+  let activeWindow=0;
+  const shell=button('',()=>{
+   if(blocked()||confirm||!activeWindow||k.expedition!==b||time()>=b.expiresAt)return;
+   mutate('takeOxygen',{scene,server,expeditionId:b.id,window:activeWindow});
+  },'ex-air-pack',true);
+  icon.setAttribute('aria-hidden','true');shell.append(icon,label);track.append(fill);
+  card.setAttribute('aria-label','水下供氧');card.append(clock,track,status,shell);parent.append(card);
+  function paint(){
+   if(!live()||b!==k.expedition||document.hidden||!app.contains(card))return;
+   const now=time(),remaining=Math.max(0,b.expiresAt-now),elapsed=Math.max(0,now-b.startedAt);
+   const round=Math.floor(elapsed/o.periodMs)+1,within=elapsed%o.periodMs;
+   const opens=o.periodMs-o.openMs,available=within>=opens&&round>o.lastWindow;
+   const limit=o.count>=o.limit,until=opens-within+(within>=opens?o.periodMs:0);
+   activeWindow=remaining>0&&available&&!limit?round:0;
+   const left=Math.ceil(remaining/1000);
+   clock.textContent='氧气剩余 '+left+' 秒';
+   fill.style.width=Math.min(100,remaining/o.initialMs*100)+'%';
+   card.className='ex-air'+(left<=10?' low':'');
+   status.textContent='已补给 '+o.count+' / '+o.limit+'　每包 +'+o.bonusMs/1000+' 秒';
+   shell.className='ex-air-pack'+(activeWindow?' open':'');
+   label.textContent=limit?'补给已用完':activeWindow?'取氧气包':'蚌壳将在 '+Math.ceil(until/1000)+' 秒后张开';
+   shell.setAttribute('aria-label',label.textContent);
+   shell.disabled=!activeWindow||blocked()||confirm;
+   if(remaining>0)airWake=setTimeout(paint,Math.min(250,remaining+8));
+   else if(!blocked()){auto=false;confirm=false;refresh();}
+  }
+  paint();
+ }
  function combat(){
   const b=k.expedition,t=b.target;
   if(!arena||arena.key!==b.id){
@@ -709,6 +780,7 @@
    button('武器攻击',act('attack'),'tw-button',disabled),button('格挡',act('defend'),'tw-button',disabled||b.lastMove==='defend'),
    button('凝神',act('focus'),'tw-button',disabled||b.focusUsed));
   live.append(log,controls,el('span','ex-fight-label',t.area+(t.depth?' · 第 '+t.depth+' 关':'')+'　回合 '+(b.turn+1)+' / '+b.rules.maxTurns));
+  if(b.oxygen)showOxygen(b,live);
   if(confirm){
    const panel=root.BoxBattleBoard.panel('退出本场探险？','ex-confirm',live);
    panel.append(el('p','',t.key==='event:nian'?'这次年兽挑战机会不会返还。':t.raid?'保留已通关进度，下次从当前对手重新挑战。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
@@ -724,7 +796,7 @@
   },Math.max(10,Math.min(remaining+10,delay)));
  }
  function render(){
-  clearTimeout(wake);wake=0;
+  clearTimeout(wake);wake=0;clearTimeout(airWake);airWake=0;
   if(!live())return;
   app.dataset.page=view;
   app.querySelector('.ex-shell')?.remove();
