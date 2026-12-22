@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>力量面具 · 本地绘制</title>
+ <defs>
+  <linearGradient id="gold" x2=".23" y2="1"><stop offset="0" stop-color="#fffde1"/><stop offset=".25" stop-color="#ffee75"/><stop offset=".54" stop-color="#ea9420"/><stop offset=".7" stop-color="#ffc94a"/><stop offset="1" stop-color="#c45321"/></linearGradient>
+  <linearGradient id="ivory" x2=".23" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#fffffe"/><stop offset=".54" stop-color="#fff1d3"/><stop offset=".7" stop-color="#ffe4b7"/><stop offset="1" stop-color="#e88962"/></linearGradient>
+  <linearGradient id="pelt" x2=".23" y2="1"><stop offset="0" stop-color="#ffed77"/><stop offset=".25" stop-color="#ffaf31"/><stop offset=".54" stop-color="#f37017"/><stop offset=".7" stop-color="#ff9326"/><stop offset="1" stop-color="#c03426"/></linearGradient>
+ </defs>
+ <g stroke="#33213f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+  <g id="ear">
+   <circle cx="33" cy="51" r="28" fill="url(#pelt)"/>
+   <circle cx="33" cy="51" r="16" fill="#bc4351"/>
+   <path d="M26 36L14 27M38 36L45 26" fill="none"/>
+  </g>
+  <use href="#ear" transform="translate(170) scale(-1 1)"/>
+  <path d="M85 20Q143 20 153 86L163 124L145 119L144 140L105 148L85 164L65 148L26 140L25 119L7 124L17 86Q27 20 85 20Z" fill="url(#pelt)"/>
+  <path d="M56 51L114 51M65 36L105 36M85 21V70" stroke-width="9" fill="none"/>
+  <g id="stripe">
+   <path d="M18 76L36 79L23 65ZM14 98L32 101L17 89ZM38 52L52 65L47 46Z" fill="#392336"/>
+   <path d="M65 123L60 145L76 137Z" fill="white"/>
+   <ellipse cx="70" cy="125" rx="15" ry="12" fill="url(#ivory)" stroke-width="3"/>
+  </g>
+  <use href="#stripe" transform="translate(170) scale(-1 1)"/>
+  <path d="M71 115Q85 108 99 115L85 126Z" fill="#442337"/>
+  <g id="eyes">
+   <path d="M37 87Q50 93 77 96Q49 127 37 87Z" fill="#fff"/>
+   <ellipse cx="59" cy="99" rx="8" ry="11" fill="#281732" stroke="none"/>
+   <circle cx="61" cy="94" r="3" fill="white" stroke="none"/>
+   <path d="M31 81L73 92" stroke-width="6"/>
+   <ellipse cx="42" cy="119" rx="9" ry="5" fill="#ff946a" stroke="none"/>
+  </g>
+  <use href="#eyes" transform="translate(170) scale(-1 1)"/>
+  <circle cx="85" cy="54" r="21" fill="url(#gold)"/>
+  <circle cx="85" cy="54" r="15.5" stroke-width="2" fill="#fff"/>
+  <path fill="#33213f" stroke="none" d="M85 39A15 15 0 0 0 85 69A7.5 7.5 0 1 0 85 54A7.5 7.5 0 1 1 85 39Z"/>
+  <circle cx="85" cy="46.5" r="2.7" stroke="none" fill="#33213f"/>
+  <circle cx="85" cy="61.5" r="2.7" stroke="none" fill="#fff"/>
+ </g>
+</svg>

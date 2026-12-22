@@ -31,11 +31,18 @@ const school=group('守卫教学楼',[
  ['pulse','脑电波怪',{stamina:4,agility:1},'体力 +4、敏捷 +1'],
  ['cicada','知了了',{strength:1,agility:1},'力量 +1、敏捷 +1']
 ]);
+// Local practice masks. Keep each drill separate from historic keeper,
+// festival, raid and envoy rewards.
+export const campMasks=group('隐卫训练营 · 本地练习款',[
+ ['camp-stamina','体力',{stamina:6},'体力 +6'],
+ ['camp-strength','力量',{strength:1},'力量 +1'],
+ ['camp-agility','敏捷',{agility:2},'敏捷 +2']
+]);
 const nian=group('年兽来袭',[
  ['nian','年兽',{strength:1,stamina:6},'力量 +1、体力 +6']
 ]);
 export const nianMaskPool=Object.freeze(nian.map(m=>m.itemId));
-export const masks=Object.freeze([...yellow,...hunt,...nian,envoyMask,...school]);
+export const masks=Object.freeze([...yellow,...hunt,...nian,envoyMask,...school,...campMasks]);
 export const yellowMaskPool=Object.freeze(yellow.map(m=>m.itemId));
 export const huntMaskPool=Object.freeze(hunt.map(m=>m.itemId));
 

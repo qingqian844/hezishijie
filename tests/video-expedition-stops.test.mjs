@@ -796,3 +796,15 @@ test('土鱼沟巢穴的十二个洞门可点击或按键到达，逐洞返回�
  }
  get('mosBank').click();assert.equal(exits.at(-1)[0],'ditch');load('ditch');
 });
+
+test('昆塔山洞原有训练营牌子能用键盘或指针打开，切场停用并保留其余入口',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});load('9');
+ const ad=get('yinweiTrainingCampAd');
+ assert.equal(ad.getAttribute('aria-label'),'隐卫训练营');assert.equal(ad.getAttribute('role'),'button');
+ for(const go of [()=>ad.click(),()=>ad.emit('keydown',{key:'Enter'}),()=>ad.emit('keydown',{key:' '})]){
+  const n=h.calls.length;go();assert.equal(h.calls.length,n+1);
+  assert.match(h.calls.at(-1)[1],/^canvas\/yinwei\/camp\.html/);
+ }
+ for(const id of ['tangList','jinnang','kungFuPost','huntPoster'])assert.ok(get(id).isConnected);
+ load('6');const n=h.calls.length;ad.click();ad.emit('keydown',{key:' '});assert.equal(h.calls.length,n);
+});

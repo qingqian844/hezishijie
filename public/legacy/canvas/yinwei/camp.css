@@ -1,0 +1,75 @@
+/* 昆塔山洞的训练册。沿用其余隐卫对战的 1024 × 630 场地和信息条。 */
+#tower-app {
+ display:grid;place-items:center;isolation:isolate;
+ background:linear-gradient(#3a102941,#3414178c),url('assets/episode2/arena-temple-v1.png') center/cover;
+ font:17px/1.45 "Microsoft YaHei","PingFang SC",sans-serif;color:#663411;
+}
+#tower-app :is(h1,h2,p){margin:0}
+.camp-book,.camp-panel{
+ position:relative;text-align:center;border:5px solid #693114;
+ border-radius:24px;box-shadow:0 0 0 3px #ffd063,0 0 0 7px #4d230f,inset 0 0 0 4px #ffbf56,inset 0 0 0 7px #e88a2e,0 16px 20px #1b0c0b8c;
+ background:radial-gradient(ellipse at 50% 45%,#fffbd4,#ffe8ac 72%,#eba84c);
+}
+.camp-book{width:862px;padding:18px 29px 21px}
+.camp-book header,.camp-panel h1{
+ display:flex;align-items:center;justify-content:center;gap:24px;
+ background:linear-gradient(#ea5a20,#af2415);border:3px solid #652612;
+ box-shadow:inset 0 0 0 2px #fc9b36,0 4px #e6993a;border-radius:21px;
+ padding:6px 23px;color:#fff6a8;text-shadow:1px 2px 1px #762106;
+}
+.camp-book header::before,.camp-book header::after,.camp-panel h1::before,.camp-panel h1::after{
+ content:'';height:14px;width:14px;border-radius:50%;border:2px solid #642c12;
+ background:radial-gradient(at 30% 23%,#fff5c5,#fcc218 45%,#d25910 78%);
+}
+#tower-app h1{font:bold 32px/42px KaiTi,"Kaiti SC",serif;letter-spacing:3px}
+.camp-hours{font-weight:bold;color:#ffefa9}
+#tower-app .camp-overview{margin:16px auto 10px;font-weight:bold;font-size:20px}
+.camp-lineup{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.camp-card{
+ position:relative;background:linear-gradient(#fffdeb 0 41%,#ffeabb);
+ border:3px solid #b26626;border-radius:19px;padding:9px;
+ box-shadow:inset 0 0 0 2px #fff9cb,0 4px #cb7928;overflow:hidden;
+}
+.camp-card.stamina{--ink:#096e61;--disc:#b9ecae}
+.camp-card.strength{--ink:#b63816;--disc:#ffd095}
+.camp-card.agility{--ink:#165996;--disc:#aae6ff}
+.camp-card::before{
+ content:"";width:135px;height:135px;position:absolute;top:6px;left:50%;transform:translateX(-50%);
+ border-radius:50%;background:repeating-conic-gradient(from 10deg,var(--disc) 0deg 10deg,#fff1 10deg 20deg);
+}
+.camp-face{position:relative;display:block;width:119px;height:123px;margin:0 auto 3px;filter:drop-shadow(0 5px 1px #81432038)}
+.camp-card .camp-flag{
+ position:absolute;left:0;top:14px;padding:3px 10px 3px 6px;background:var(--ink);border-radius:0 20px 20px 0;
+ font-size:14px;color:white;font-weight:bold;z-index:1;
+}
+#tower-app .camp-card h2{font-size:23px;color:var(--ink);line-height:32px}
+.camp-bonus{margin:0 auto 6px;width:105px;color:#fff;font-size:16px;font-weight:bold;background:var(--ink);border-radius:18px}
+#tower-app .camp-local{font-size:16px;margin:16px 0 8px}
+.camp-actions{display:flex;align-items:center;justify-content:center;gap:14px}
+.camp-btn{
+ padding:0 22px;height:43px;border:2px solid #743418;border-radius:15px;color:#612b06;
+ box-shadow:inset 0 2px 1px #fff5ba,0 3px #83360c,0 5px #b7762644;
+ font:bold 18px/25px "Microsoft YaHei","PingFang SC",sans-serif;
+ background:linear-gradient(#fff997,#ffbf36 58%,#fa9614);
+}
+.camp-btn:is(.major,.attack){background:linear-gradient(#abef4c,#4ca619 55%,#27822a);color:#fff;text-shadow:1px 2px #206118;border-color:#265d21;box-shadow:inset 0 2px #e0ff97,0 3px #1e5312}
+.camp-card button{min-width:174px;margin:8px auto 5px}
+.camp-btn:enabled:hover{filter:brightness(1.1)}
+.camp-btn:focus-visible{outline:4px solid #18adfd;outline-offset:2px}
+.camp-btn:enabled:active{transform:translateY(2px)}
+.camp-panel{width:593px;padding:24px 29px 30px}
+#tower-app .camp-panel h1{margin-bottom:15px}
+#tower-app .camp-panel p{margin-top:10px}
+.camp-panel .camp-actions{margin-top:19px}
+#tower-app .camp-instruction{border-radius:18px;padding:10px;background:#ffd374;font-weight:bold}
+.camp-sub{font-size:15px}
+.camp-notice{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);max-width:880px;z-index:12;border-radius:12px;background:#351729ef;color:#fff8a5;padding:5px 22px;text-align:center;pointer-events:none}
+.camp-bar{position:absolute;bottom:19px;left:125px;right:125px;text-align:center;pointer-events:auto;z-index:8}
+.camp-round,.camp-log{width:max-content;max-width:770px;margin:0 auto;background:#153649ed;border:2px solid #a8f8ea;border-radius:12px;color:white;font-weight:bold;font-size:18px;line-height:32px;padding:0 26px}
+.camp-round.heavy{color:#fff7ab;background:#9a2714;border-color:#ffc956}
+#tower-app .camp-log{color:white;background:#291322d6;border:0;font-size:16px;font-weight:normal;margin:6px auto}
+.camp-bar .camp-actions{border:3px solid #633412;border-radius:20px;background:#feda87;box-shadow:inset 0 0 0 4px #fff0ac;padding:10px 12px 13px}
+.camp-btn.strike{height:59px;width:176px;padding:0;font-size:21px}
+.camp-btn small{display:block;font:bold 14px/19px "Microsoft YaHei",sans-serif}
+.camp-btn.defend{color:#073d60;background:linear-gradient(#a4f4ff,#76dcf9 49%,#16a9ef);border-color:#0a4f77;box-shadow:inset 0 2px #e9ffff,0 3px #0a4f77}
+.camp-btn.focus{color:#56265e;background:linear-gradient(#ffedff,#f3c6ff 50%,#de92ea);border-color:#661864;box-shadow:inset 0 2px #fff,0 3px #661864}

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>体力面具 · 本地绘制</title>
+ <defs>
+  <linearGradient id="gold" x2=".23" y2="1"><stop offset="0" stop-color="#fffde1"/><stop offset=".25" stop-color="#ffee75"/><stop offset=".54" stop-color="#ea9420"/><stop offset=".7" stop-color="#ffc94a"/><stop offset="1" stop-color="#c45321"/></linearGradient>
+  <linearGradient id="ivory" x2=".23" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#fffffe"/><stop offset=".54" stop-color="#fff1d3"/><stop offset=".7" stop-color="#ffe4b7"/><stop offset="1" stop-color="#e88962"/></linearGradient>
+  <linearGradient id="jade" x2=".23" y2="1"><stop offset="0" stop-color="#c9ffc6"/><stop offset=".25" stop-color="#6efab7"/><stop offset=".54" stop-color="#14bc9a"/><stop offset=".7" stop-color="#3fdb94"/><stop offset="1" stop-color="#126574"/></linearGradient>
+ </defs>
+ <g stroke="#33213f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M81 10L136 25L166 82L148 133L85 169L22 133L4 82L34 25Z" fill="url(#jade)"/>
+  <path d="M85 81L34 25M85 81L136 25M4 82L166 82M85 81L148 133M85 81L22 133" fill="none"/>
+  <path d="M85 24Q135 29 145 87Q148 144 85 157Q22 144 25 87Q35 29 85 24Z" fill="url(#ivory)"/>
+  <path d="M12 88L35 41L85 18L135 41L158 88L85 61Z" fill="url(#gold)"/>
+  <path d="M25 79L43 49L85 28L127 49L145 79L85 50Z" fill="url(#jade)" stroke-width="2"/>
+  <path d="M76 121L77 119M93 121L94 119M63 132Q85 148 107 132" fill="none"/>
+  <g id="eyes">
+   <path d="M37 87Q50 93 77 96Q49 127 37 87Z" fill="#fff"/>
+   <ellipse cx="59" cy="99" rx="8" ry="11" fill="#281732" stroke="none"/>
+   <circle cx="61" cy="94" r="3" fill="white" stroke="none"/>
+   <path d="M31 81L73 92" stroke-width="6"/>
+   <ellipse cx="42" cy="119" rx="9" ry="5" fill="#ff946a" stroke="none"/>
+  </g>
+  <use href="#eyes" transform="translate(170) scale(-1 1)"/>
+  <circle cx="85" cy="54" r="21" fill="url(#gold)"/>
+  <circle cx="85" cy="54" r="15.5" stroke-width="2" fill="#fff"/>
+  <path fill="#33213f" stroke="none" d="M85 39A15 15 0 0 0 85 69A7.5 7.5 0 1 0 85 54A7.5 7.5 0 1 1 85 39Z"/>
+  <circle cx="85" cy="46.5" r="2.7" stroke="none" fill="#33213f"/>
+  <circle cx="85" cy="61.5" r="2.7" stroke="none" fill="#fff"/>
+ </g>
+</svg>

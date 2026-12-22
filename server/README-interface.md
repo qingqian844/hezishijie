@@ -880,3 +880,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 目标 1029、1034、1039、1044 的 `towerMask` 新增本地藏品 `mask:tower-clown`、`mask:tower-general`、`mask:tower-knight`、`mask:tower-fox`。首胜与武器独立判定，沿用同一回合事务和各自的未获计数。已开战但快照未含面具的旧记录仍按当时的藏品结算，不回填旧首胜、不吞未获计数。
 - `guide-179530-mask-local-stats` 标注名称有记录而数值为本地配置。本人背包的 `instanceId` 由服务端签发，公开卡片只带装备外观与属性。
+
+### 昆塔山洞训练营（第 433 批）
+
+- 已登记隐卫在本人所在的公共山洞 `9` 调用 `GET /api/kunta`，返回附带 `camp`。含北京时间日期号、开放起止时间、开放标志、当日已得面具、三项陪练和最近一场记录。公开名片不带训练、收据和装备实例号。
+- `POST /api/kunta/action` 沿用 `requestId`、`expectedRevision` 和当前 `server`。开局传 `action=startCamp`、`day`、`drill=stamina|strength|agility`、`mode=challenge|practice`、`confirmed=true`。服务端按当天开放时间、领取记录和持有装备重算模式，已变化时要求重新确认。
+- 回合传 `action=campTurn`、`campId`、`turn` 和 `move=attack|defend|focus`。收招用 `action=leaveCamp`、`campId`、`turn` 与 `confirmed=true`。本人同会话同站台，战斗中锁装备，离场或超时解锁。实际战果、最后一击、面具实例、每日记录、请求收据共同提交。重试不再入袋。

@@ -2465,6 +2465,11 @@
         "id": "huntPoster",
         "type": 0,
         "label": "招募勇士"
+      },
+      {
+        "id": "yinweiTrainingCampAd",
+        "type": 0,
+        "label": "隐卫训练营"
       }
     ],
     "doors": []
