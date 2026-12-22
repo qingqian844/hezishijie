@@ -209,3 +209,50 @@ test('采仙菇后的返程与龙嘴、恐龙岛、海滩的实际出口一致',
   assert.equal(data.mouth.doors.dragonMouthO,'dinosaur');assert.equal(data.dinosaur.doors.dinosaurO,'beach');
   assert.equal(data.beach.doors.stonehenge,'stonehenge');
 });
+
+function boardForSide(scene,key,camp='konglong'){
+  const h=app(scene,key,{camp});
+  h.island.journal.fossils=fossils.map((f,i)=>({...f,camp:i<8?(i%2?'tuzhu':'konglong'):'',
+    ticket:null,times:0,awakened:false}));
+  return h;
+}
+test('阵营圆盘四张化石卡，任务与直接复活分开，接取、撤回和完成核对各自回执',async()=>{
+  for(const [side,name,piece] of [['konglong','梁龙','12088'],['tuzhu','雕齿兽','12089']]){
+    const h=boardForSide('stonehenge','tasks',side);await h.send();
+    assert.equal(h.byId('list').children.length,4);
+    assert.ok(!h.btn('陆行鲸复活任务'));assert.ok(!h.btn((name==='梁龙'?'雕齿兽':'梁龙')+'复活任务'));
+    h.btn(name+'复活任务').click();h.btn('接任务').click();h.btn('再想想').click();
+    assert.equal(h.requests.length,1);
+    h.btn('接任务').click();h.btn('确定').click();
+    const a=h.payload();
+    assert.deepEqual(a,{action:'fossil-accept',piece,camp:side,server:1,requestId:a.requestId});
+    const f=h.island.journal.fossils.find(row=>row.piece===piece);
+    f.ticket=a.requestId;await h.submit(false);assert.match(h.byId('hint').textContent,/已接取/);
+    assert.equal(h.adopted.length,0);h.btn('放下任务').click();h.btn('确定').click();
+    assert.equal(h.payload().ticket,a.requestId);f.ticket=null;await h.submit(false);
+    assert.ok(h.btn('接任务'));h.btn('接任务').click();h.btn('确定').click();
+    f.ticket=h.payload().requestId;await h.submit(false);h.btn('复活'+name).click();h.btn('确定').click();
+    assert.equal(h.payload().task,f.ticket);
+    f.ticket=null;f.times=1;f.awakened=true;await h.submit(true,{finished:true,rewards:[piece]});
+    assert.match(h.byId('hint').textContent,/任务完成/);assert.match(h.byId('title').textContent,/1 \/ 4/);
+    assert.equal(h.adopted.length,1);
+  }
+});
+test('没有任务收据不展示成功，重试只核对旧单，收到已取消的最新状态不重开',async()=>{
+  const h=boardForSide('stonehenge','12088');await h.send();h.btn('接任务').click();h.btn('确定').click();
+  await h.submit(false);assert.match(h.byId('hint').textContent,/没有核对上/);
+  const s=boardForSide('stonehenge','12088');await s.send();s.btn('接任务').click();s.btn('确定').click();
+  const order=s.payload();
+  s.pending.shift().reject(Error('中断'));await new Promise(r=>setImmediate(r));
+  s.btn('核对收据').click();assert.deepEqual(s.payload(),order);
+  await s.send({...order,changed:false},{replayed:true});assert.match(s.byId('hint').textContent,/没有进行中的任务/);
+  assert.ok(s.btn('接任务'));assert.ok(!s.btn('放下任务'));
+});
+test('非本阵营、异场与未知归属只能看线索，已接任务换阵营后暂时保留',async()=>{
+  for(const [scene,key] of [['mouth','12088'],['stonehenge','12089'],['stonehenge','12092']]){
+    const h=boardForSide(scene,key);await h.send();assert.ok(!h.btn('接任务'));
+  }
+  const h=boardForSide('stonehenge','12089');h.island.journal.fossils[5].ticket='ongoing-order';await h.send();
+  assert.ok(h.btn('复活雕齿兽').disabled);assert.match(h.byId('hint').textContent,/换回土著阵营/);
+  assert.ok(!h.btn('放下任务'));
+});

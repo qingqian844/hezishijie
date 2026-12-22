@@ -2650,6 +2650,9 @@
     if(id==='digPoster'&&scene==='spiritRoom')id='spiritTreasure';
     if(window.BoxScenes?.scenes?.[scene]?.sanctuary&&window.BoxSanctuary?.activate(id))return;
     const island=window.BoxScenes?.scenes?.[scene]?.ops?.find(o=>o.id===id&&o.island)?.island;
+    if(id==='isleJournal'&&scene==='stonehenge'){
+      closeAll();stop();window.LocalWorldBattles?.openCamp(true);return;
+    }
     if(island)return openIsland(island,label);
     if(typeof id==='string'&&id.startsWith('glint')&&window.BoxScenes?.scenes?.[scene]?.ops?.some(o=>o.id===id&&o.glint)){
       stop();

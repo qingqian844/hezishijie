@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="624" height="224" viewBox="0 0 624 224">
+ <title>巨石阵八项复活任务 · 本地绘制</title>
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="#44a8ae"/><stop offset="1" stop-color="#e4eda2"/>
+  </linearGradient>
+  <linearGradient id="stone" x2="0" y2="1">
+   <stop stop-color="#ffedba"/><stop offset="1" stop-color="#f8be5d"/>
+  </linearGradient>
+  <linearGradient id="sea" x2="0" y2="1">
+   <stop stop-color="#99e4d8"/><stop offset="1" stop-color="#30869c"/>
+  </linearGradient>
+  <g id="hill">
+   <rect width="156" height="112" fill="url(#sky)"/>
+   <circle cx="114" cy="31" r="23" fill="#fff5a1"/>
+   <path fill="#fffde4" opacity=".8" d="M0 27h54q-8-10-16-7-11-17-21-2-9-4-17 4zM103 43h53V32q-14-12-23 3-7-6-14 1-10 0-16 7z"/>
+   <path fill="#6cad85" d="M0 87V50l20-11 21 31 21-13 18 22 39-27 13 11 24-28v55z"/>
+   <path fill="#3d8169" d="M0 92V68l11 8-5-18q19 13 22 24l4-14 11 15 71 4q8-13 25-21l-9 13 26-20v38z"/>
+   <path fill="url(#stone)" d="M0 84q81-13 156 2v26H0z"/>
+   <ellipse cx="80" cy="94" rx="52" ry="6" fill="#b67335" opacity=".5"/>
+   <path fill="#a3612c" opacity=".48" d="M7 95l7-2 4 3-6 1zm128 8 6-2 5 2-6 2zm-102 1 5 2 5-2-5-1z"/>
+  </g>
+  <g id="eye" stroke="none">
+   <ellipse rx="5.4" ry="6.6" fill="#fffbdf"/>
+   <ellipse cx="1" cy=".4" rx="3.4" ry="5.1" fill="#412b28"/>
+   <circle cx="2.1" cy="-1.8" r="1.6" fill="white"/>
+  </g>
+  <g id="tusk" fill="#fff1ce"><path d="M97 61Q133 78 141 38Q146 87 98 74Z"/></g>
+ </defs>
+ <g stroke="#502c24" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <g id="f12084" aria-label="翼龙">
+   <use href="#hill" stroke="none"/>
+   <path fill="#ee895d" d="M74 53Q97 14 147 8Q119 25 133 47Q99 35 89 68Z"/>
+   <path fill="#faaf67" d="M107 35L125 22Q117 33 123 39ZM35 79L18 88l24-4 6-13-4-9-5 14z"/>
+   <path fill="#cf5338" d="M90 37L70 13q-6-8 3-5l33 11z"/>
+   <path fill="#f77b43" d="M36 70q12-22 35-21 11 1 14-16 1-17 22-13l11 13 17 21-30-8Q91 89 45 79l-9 6-10-2 9-5z"/>
+   <path fill="#ffdb83" d="M55 79Q79 74 99 40l13 3Q93 83 55 79Z"/>
+   <path fill="#ffcf67" d="M111 34l34 12-16 2 12 10-40-17zM94 38l-6-3" />
+   <use href="#eye" x="105" y="31"/>
+   <path fill="#f38550" d="M70 58Q54 15 8 14q28 14 8 47 23-7 29 11l13 1"/>
+   <path d="M21 22l28 21-29 13M49 43l1 23" stroke="#9a422f" fill="none" stroke-width="2"/>
+   <path d="M23 20q23 6 34 24" fill="none" stroke="#ffca83" stroke-width="4"/>
+  </g>
+  <g id="f12085" transform="translate(156 0)" aria-label="渡渡鸟">
+   <use href="#hill" stroke="none"/>
+   <path fill="#ffaf42" d="M55 72l-2 17-7 5 14 1 5-4-5-3 6-15M81 72l2 20-4 4h18l-7-7-1-17"/>
+   <path fill="#fff6cf" d="M45 58Q9 57 18 39l11 3q-7-20 10-9 2-12 11-2l11 21"/>
+   <path fill="#8a83bb" d="M43 77C20 50 47 39 68 40Q85 44 85 27C85 8 113 7 116 26l-13 21C94 86 67 96 43 77Z"/>
+   <path fill="#f7dbaa" d="M55 81q29 14 45-28l2-14-15 10q-1 27-32 32z" stroke="none"/>
+   <path fill="#6964a1" d="M65 50Q39 44 34 67l11-3-1 6q29-1 25-17"/>
+   <path fill="#fcaf42" d="M111 21q33 3 27 24l-6 6-5-8q-14 8-23-6z"/>
+   <path d="M123 24q2 10-6 15l10 4 4 9q16-16-8-28z" fill="#573a35"/>
+   <use href="#eye" x="101" y="26"/>
+   <path d="M94 33l-4 2m8 3-4 1M51 53l8 2" fill="none" stroke="#f5c797" stroke-width="3"/>
+  </g>
+  <g id="f12086" transform="translate(312 0)" aria-label="霸王龙">
+   <use href="#hill" stroke="none"/>
+   <path fill="#ad4029" d="M60 60q7 22 21 23l5 8h19l-4-7-8-3-4-28"/>
+   <path fill="#ef6843" d="M10 35Q16 73 50 47q20-13 32-10-5-23 16-26l32 3q14 2 13 22l-11 6-22-2 5 9h22q-3 16-31 8l-16-2Q77 86 45 72 11 65 10 35Z"/>
+   <path fill="#ffce77" d="M22 57Q62 80 86 49l14 8Q55 94 22 57Z" stroke="none"/>
+   <path d="M109 38l8 13 19-2 2-11z" fill="#923135"/>
+   <path d="M113 39l6 7 4-6 5 6 4-7m-9 12 5-6 3 5" fill="#fffadf" stroke-width="1.3"/>
+   <path d="M52 57q-10 14 6 24l-11 8 2 7h25l-4-8-8-2 10-13q6-17-10-18M85 57l12 12 9-4-4 10-10 1-10-7" fill="#ee6648"/>
+   <path d="M47 53l7 2 2-7m6-3 5 4 3-6m9-2 5 1 4-3" fill="#b23628" stroke="#b23628"/>
+   <use href="#eye" x="100" y="28"/>
+   <path d="M92 20l13 4m26 5 1 1M65 96l-3-4m8 4-3-4"/>
+  </g>
+  <g id="f12087" transform="translate(468 0)" aria-label="猛犸象">
+   <use href="#hill" stroke="none"/>
+   <path fill="#78412f" d="M44 64v25h17l6-19 9 19h17l3-32"/>
+   <path fill="#a05535" d="M28 57q-5-29 28-33l21-1q15-15 35-4 14 8 9 22l-1 35q9 8 12-5l8 2q1 22-18 21-16-1-16-19l-2-12-8 19-1 13H77l-4-20-10 3-9-4-5 3-6 1-1 17H24l6-32-10 8-5-6z"/>
+   <path d="M29 57l-3 10 7-3 5 9 6-8 6 6 5-6 8 6 7-6 5 8 6-10" fill="none" stroke="#6e3527" stroke-width="2"/>
+   <path fill="#c37a46" d="M88 34Q57 6 62 47q3 19 16 15l10-11"/>
+   <path fill="#7b3a30" d="M79 42q-16-14-10 5l5 7z" stroke-width="1.4"/>
+   <path fill="#c77b45" d="M78 24l7-13 8 4 9-5 3 5 12-1 4 17-11-4-3 6-8-6-7 6Z"/>
+   <use href="#eye" x="104" y="42"/>
+   <use href="#tusk" transform="translate(1 -2)"/>
+   <path d="M94 60Q125 79 144 48Q136 92 89 70Z" fill="#fff6da"/>
+   <path d="M111 53h6m-5 5h5M29 90h9m43 0h9" stroke="#713a30" stroke-width="2.2"/>
+  </g>
+  <g id="f12088" transform="translate(0 112)" aria-label="梁龙">
+   <use href="#hill" stroke="none"/>
+   <path fill="#477d63" d="M44 65l-2 25h13l7-16 13 14h14l-4-31"/>
+   <path fill="#70b55f" d="M9 35q0 30 31 17 13-10 32-5 16 5 21-10l7-17q8-13 23-9l17 9q6 9-6 13l-21-1-8 32q-2 13-17 16l3 13H75l-8-12-12 1-6 13H33l5-18q-33-6-29-42Z"/>
+   <path d="M108 29q-9 12-11 24-3 21-34 19l-17 2 8 5q42 3 47-13l10-35 17 1 10-4z" stroke="none" fill="#e5e689"/>
+   <path d="M39 92h7m34-1h6m-23-30q10 2 7 13M119 26q7 4 20 0m-8-7h2" fill="none"/>
+   <use href="#eye" x="115" y="20"/>
+   <g fill="#387d50" stroke="none"><circle cx="49" cy="58" r="5"/><circle cx="63" cy="53" r="4"/><circle cx="38" cy="61" r="3"/><circle cx="90" cy="52" r="3"/><circle cx="96" cy="41" r="3"/></g>
+  </g>
+  <g id="f12089" transform="translate(156 112)" aria-label="雕齿兽">
+   <use href="#hill" stroke="none"/>
+   <path fill="#7e6144" d="M31 66q-10 12-22 7 2-8 20-15m7 3-4 23 13 5 12-20 14 17 22 2 11-28Z"/>
+   <path fill="#c69156" d="M26 65l5 23q3 10 22 7l2-15 19 1 3 12 20 1 3-12q11 9 24 0l12-1q13-7 2-16l-12-12q-16-8-30 2Z"/>
+   <path fill="#78aa63" d="M17 65Q19 31 52 21q26-9 49 9 13 10 14 38Q64 88 17 65Z"/>
+   <path d="M19 55Q63 70 112 55M25 42q36 13 82 0M40 27q23 11 54-1M36 69l-5-11 8-11-4-15M60 76l-7-13 10-15-7-15 7-14m20 54-7-11 8-15-6-13 7-12m17 47-5-11 6-12-8-15" stroke="#3e643c" stroke-width="2.4" fill="none"/>
+   <path d="M29 44q10-15 24-18" stroke="#cadf84" stroke-width="4" fill="none"/>
+   <use href="#eye" x="121" y="64"/>
+   <path d="M139 68l-1 1m-12 7 12-2M41 93l1-4m6 5 1-4m35 2 1-4m6 4 1-4" fill="none"/>
+  </g>
+  <g id="f12090" transform="translate(312 112)" aria-label="剑龙">
+   <use href="#hill" stroke="none"/>
+   <path fill="#eb643a" d="M32 57L13 35l13 5-7-15 20 19 1-14 13-10 15 13 9-24 17 9-1 16 13-10 9 13-4 13 11-3 3 17-63 5z"/>
+   <path fill="#f7a54a" d="M48 38l-2-9 7-4 9 10m13 0 4-19 10 5-2 12m13 9 7-10 4 6-6 9" stroke="none"/>
+   <path fill="#437269" d="M52 63l-6 22h14l10-13 20 16h12l-2-30"/>
+   <path fill="#4fb29c" d="M8 35Q25 65 44 45q40-35 70 9 18-1 30 16l-2 9q-12 9-31-2l-8 3 1 14H88l-4-15-22-2-7 18H38l5-24Q12 66 8 35Z"/>
+   <path fill="#efdc8f" stroke="none" d="M53 69q23 2 43-8l25 12 21 1q-4 13-29 1h-13l-8-5q-25 10-39-1z"/>
+   <use href="#eye" x="124" y="66"/>
+   <path d="M132 74l9-1m-4-6h2M48 92l1-4m47 4v-4M41 73q5-21 18-13M90 77l4-11" fill="none"/>
+   <path d="M49 48l5 3 3-10 6 6 6-10 5 8 9-7" stroke="#236960" fill="none"/>
+  </g>
+  <g id="f12091" transform="translate(468 112)" aria-label="欧巴宾海蝎">
+   <rect width="156" height="112" fill="url(#sea)" stroke="none"/>
+   <path d="M0 96l8-20 9 11 2-34q17 19 10 39 30-8 101-3 9-25 26-28v51H0Z" fill="#276e74" stroke="none"/>
+   <g stroke="#d1fff3" fill="none" stroke-width="2" opacity=".8">
+    <circle cx="19" cy="17" r="6"/><circle cx="27" cy="32" r="3"/><circle cx="121" cy="84" r="4"/><circle cx="136" cy="18" r="5"/><circle cx="86" cy="12" r="3"/>
+   </g>
+   <path fill="#db653c" d="M46 72Q22 97 11 89l13-11-16-5 18-5-11-13 27 5zM107 50q31-5 19 17l-11-4-6 10 19 4q19-9 12-24-4-16-28-12z"/>
+   <path fill="#f5a446" d="M25 57Q71 66 76 40q20-18 44-5l-2 19q-13 12-28 7-13 24-60 12z"/>
+   <path d="M42 61l-7 20 10-3 5-15-4 21 12-4 2-17-2 21 12-6-1-19 5 20 10-8-7-16 11 15 8-6-9-14" fill="#ec7845" stroke-width="2"/>
+   <path d="M81 44l25 7M84 34l-8-10m14 11-2-17m8 16 4-16m2 20 11-13m-3 17 13-6" stroke-width="4.6"/>
+   <g stroke="#512d16" fill="#fff8d0" stroke-width="1.5">
+    <circle cx="76" cy="24" r="6"/><circle cx="88" cy="18" r="6"/><circle cx="101" cy="18" r="6"/><circle cx="113" cy="25" r="6"/><circle cx="123" cy="36" r="6"/>
+   </g>
+   <g fill="#412b28" stroke="none">
+    <circle cx="78" cy="24" r="3"/><circle cx="90" cy="18" r="3"/><circle cx="103" cy="18" r="3"/><circle cx="115" cy="25" r="3"/><circle cx="125" cy="36" r="3"/>
+   </g>
+  </g>
+ </g>
+</svg>

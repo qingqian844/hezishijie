@@ -217,9 +217,23 @@
  function control(key,cls,label,fn){let el=controls.get(key);if(!el?.isConnected){el=button(cls,label,fn);el.dataset.worldAction=key;layer.append(el);controls.set(key,el);}el.disabled=busy;return el;}
  function discard(prefix){for(const [key,el] of controls)if(key.startsWith(prefix)){el.remove();controls.delete(key);}}
  function labelText(){return context().scene==='boomzone'?'扫雷幸存奖励10盒币，每天最多30盒币':'击败奖励 15 盒币 · 每天最多 30 盒币';}
- function openCamp(){if(context().scene!=='stonehenge')return;makeLayer();if(!snapshot){say('正在读取阵营账本');refresh().then(()=>{if(snapshot)openCamp();});return;}returnFocus=document.activeElement;if(!campPanel){campPanel=node('section','lwb-camp');campPanel.id='stonehengeCampPanel';campPanel.setAttribute('role','dialog');campPanel.setAttribute('aria-label','巨石阵秘密阵营');campPanel.append(button('lwb-close','关闭',closeCamp),node('h2','','巨石阵的秘密'),node('p','lwb-rule','选择阵营，戴上本阵营帽参加巨蚊兽战斗。'),node('div','lwb-camp-choices'));layer.append(campPanel);}paintCamp();campPanel.querySelector('button')?.focus();}
+ function openCamp(dial=false){
+  const c=context();
+  if(c.scene!=='stonehenge')return;
+  makeLayer();
+  if(!snapshot||!same(snapshot.scope,c)){
+   say('正在读取阵营账本');
+   refresh().then(()=>{
+    if(snapshot&&same(c,context())&&same(snapshot.scope,c))openCamp(dial);
+   });
+   return;
+  }
+  if(dial===true&&snapshot.camp.id&&root.BoxGame?.openIsland){
+   closeCamp();root.BoxGame.openIsland('tasks','阵营复活任务');return;
+  }
+  returnFocus=document.activeElement;if(!campPanel){campPanel=node('section','lwb-camp');campPanel.id='stonehengeCampPanel';campPanel.setAttribute('role','dialog');campPanel.setAttribute('aria-label','巨石阵秘密阵营');campPanel.append(button('lwb-close','关闭',closeCamp),node('h2','','巨石阵的秘密'),node('p','lwb-rule','选择阵营，戴上本阵营帽参加巨蚊兽战斗。'),node('div','lwb-camp-choices'));layer.append(campPanel);}paintCamp();campPanel.querySelector('button')?.focus();}
  function closeCamp(){campPanel?.remove();campPanel=null;returnFocus?.focus?.();returnFocus=null;}
- function paintCamp(){if(!campPanel||!snapshot)return;const box=campPanel.querySelector('.lwb-camp-choices');box.replaceChildren();for(const c of snapshot.rules.camps){const b=button('lwb-camp-choice '+c.id,c.name,()=>act({action:'camp-choose',camp:c.id}));b.setAttribute('aria-label','选择'+c.name);b.dataset.worldAction='camp-'+c.id;b.disabled=busy;box.append(b);}let text=campPanel.querySelector('.lwb-camp-status');if(!text){text=node('p','lwb-camp-status');campPanel.append(text);}const c=snapshot.rules.camps.find(c=>c.id===snapshot.camp.id),left=Math.max(0,snapshot.camp.nextAt-snapshot.now);text.textContent=(c?'你属于'+c.name:'你还没有阵营')+(left?'；更换阵营还需 '+Math.ceil(left/3600000)+' 小时':'；现在可以选择阵营')+'。';let equip=campPanel.querySelector('.lwb-camp-equip');if(c&&!equip){equip=button('lwb-camp-equip','戴回本阵营帽',()=>act({action:'camp-equip'}));equip.dataset.worldAction='camp-equip';campPanel.append(equip);}if(equip)equip.disabled=busy;}
+ function paintCamp(){if(!campPanel||!snapshot)return;const box=campPanel.querySelector('.lwb-camp-choices');box.replaceChildren();for(const c of snapshot.rules.camps){const b=button('lwb-camp-choice '+c.id,c.name,()=>act({action:'camp-choose',camp:c.id}));b.setAttribute('aria-label','选择'+c.name);b.dataset.worldAction='camp-'+c.id;b.disabled=busy;box.append(b);}let text=campPanel.querySelector('.lwb-camp-status');if(!text){text=node('p','lwb-camp-status');campPanel.append(text);}const c=snapshot.rules.camps.find(c=>c.id===snapshot.camp.id),left=Math.max(0,snapshot.camp.nextAt-snapshot.now);text.textContent=c?c.name+' · '+(left?Math.ceil(left/3600000)+'小时后可换':'可换阵营'):'点恐龙或土著选择阵营';let equip=campPanel.querySelector('.lwb-camp-equip');if(c&&!equip){equip=button('lwb-camp-equip','戴回本阵营帽',()=>act({action:'camp-equip'}));equip.dataset.worldAction='camp-equip';campPanel.append(equip);}if(equip)equip.disabled=busy;}
  function paintDens(){
   for(const id of DENS){
    const gate=document.getElementById('gate'+id),caption=gate?.querySelector('small');

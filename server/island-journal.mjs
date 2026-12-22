@@ -1,13 +1,17 @@
+import {fossilActions,checkFossil,createFossilTasks} from './island-fossil-tasks.mjs';
 import {fossils,fieldTrips,tradePosts,relicHat,islandItem} from './island-catalog.mjs';
 import {mineralFor,MINING_RULES} from './mining-catalog.mjs';
 import {count,take,give,receiveMaterial,fail,invalid} from './island-inventory.mjs';
 
 export const journalFields=new Map([
+  ...fossilActions,
   ['trade',['post']],['revive',['piece']],['potion',['item']],['open',[]],['seaChest',['departure','server']]
 ]);
 const pop=id=>fossils.find(a=>a.piece===id);
 const kiosk=key=>tradePosts.find(a=>a.key===key);
-export function journalRoom({action,piece,item,post,departure,server}){
+export function journalRoom(body){
+  const {action,piece,item,post,departure,server}=body;
+  if(fossilActions.has(action)){checkFossil(body);return 'stonehenge';}
   if(action==='seaChest'){
     if(!Number.isSafeInteger(departure)||departure<=0||!Number.isSafeInteger(server)||server<=0)invalid();
     return 'beach';
@@ -36,6 +40,7 @@ export function islandJournal({db,one,run,now,transaction,getLiveActor,requirePr
     CREATE INDEX IF NOT EXISTS island_unopened ON island_dada(account,departure) WHERE opened=0;
     CREATE TABLE IF NOT EXISTS island_treasure(
       account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE, opened_at INTEGER NOT NULL) STRICT;`);
+  const tasks=createFossilTasks(db,one);
   const own=p=>p.inventory.caps.some(r=>String(r?.[0])===relicHat.id);
   const opened=p=>own(p)||!!one('SELECT 1 FROM island_treasure WHERE account=?',p.account);
   function nextVictory(account){
@@ -80,11 +85,12 @@ export function islandJournal({db,one,run,now,transaction,getLiveActor,requirePr
       return {...a,saved:r?{id:r.round,board:JSON.parse(r.board)}:null};
     });
     return {trips,seaChest:chest(p.account)||null,posts:tradePosts,hat:relicHat,opened:opened(p),victory:!!nextVictory(p.account),
-      mushroom:harvest(p.account),fossils:fossils.map(f=>({...f,awakened:seen.includes(f.piece)}))};
+      mushroom:harvest(p.account),fossils:tasks.describe(p.account,fossils).map(f=>({...f,awakened:seen.includes(f.piece)}))};
   }
   function perform(p,receipt){
     const {account}=p,bag=p.inventory.items;
     const {action,post,piece,item,at}=receipt;
+    if(fossilActions.has(action))return tasks.act(p,receipt);
     if(action==='potion'){
       const price=islandItem(item).price;
       if(p.coins<price)fail('COINS','随身盒币不够，请先到银行取款。');
@@ -106,7 +112,7 @@ export function islandJournal({db,one,run,now,transaction,getLiveActor,requirePr
           DO UPDATE SET period=excluded.period`,account,h.period);
       }
     }else if(action==='revive'){
-      if(!one('SELECT camp FROM world_battle_camps WHERE account=?',account))fail('CAMP','请先点巨石阵左下的头骨选择阵营。');
+      tasks.awaken(p,receipt);
       const f=pop(piece);
       // Do not spend an extra mushroom on a confirmation from an old client.
       // Original orders have already been looked up by request id.

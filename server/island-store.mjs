@@ -14,10 +14,13 @@ const requestFields=new Map([
 ]);
 function validate(body){
   const {action,requestId,item,quantity,game,boost,round,moves}=body||{};
-  const fields=action==='revive'&&Object.hasOwn(body,'needs')?['piece','needs']:requestFields.get(action);
+  const fields=action==='revive'&&Object.hasOwn(body,'needs')?
+    (Object.hasOwn(body,'task')?['piece','needs','task']:['piece','needs']):requestFields.get(action);
   if(!fields||Array.isArray(body)||typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(requestId)||
     Object.keys(body).length!==fields.length+2||!fields.every(key=>Object.hasOwn(body,key)))invalid();
   if(aidFields.has(action)){checkAid(body);return fields;}
+  if(action==='revive'&&Object.hasOwn(body,'task')&&
+     (typeof body.task!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(body.task)))invalid();
   if(action==='revive'&&Object.hasOwn(body,'needs')&&
      (!Array.isArray(body.needs)||body.needs.length>2||!body.needs.every(id=>typeof id==='string'&&/^[0-9]{5}$/.test(id))))invalid();
   if(journalFields.has(action))return fields;
@@ -85,7 +88,8 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
       const prior=one('SELECT receipt FROM island_receipts WHERE account=? AND request_id=?',account,requestId);
       if(prior){
         const saved=JSON.parse(prior.receipt);
-        if(saved.action!==action||action==='revive'&&Object.hasOwn(saved,'needs')!==Object.hasOwn(body,'needs')||
+        if(saved.action!==action||action==='revive'&&
+           ['needs','task'].some(k=>Object.hasOwn(saved,k)!==Object.hasOwn(body,k))||
            fields.some(k=>JSON.stringify(body[k])!==JSON.stringify(saved[k])))
           fail('CONFLICT','这张收据不是同一次操作。');
         return view(p,{receipt:saved,replayed:true});

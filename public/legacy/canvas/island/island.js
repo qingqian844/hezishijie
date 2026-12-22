@@ -7,6 +7,13 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
   const scenePages={termitarium:'shop',bank:'bank',dinosaur:'glue',tribe:'fruit',stonehenge:'score'};
   const rules='本地重建规则 · 每场胜利得一枚龙牙或土贝 · 选择阵营后胜利还为本服阵营加 1 分';
   let page=location.hash.slice(1),lastRound='',moves=[];
+  const taskMatches=(d,b)=>{
+    if(b?.action!=='fossil-accept'&&b?.action!=='fossil-cancel')return true;
+    const f=d.island.journal.fossils.find(f=>f.piece===b.piece);
+    if(!f||f.camp!==b.camp||d.island.server!==b.server||d.island.scene!=='stonehenge'||d.receipt.changed)return false;
+    return d.replayed||d.island.camp===b.camp&&
+      (b.action==='fossil-accept'?f.ticket===b.requestId:f.ticket===null);
+  };
   const sameBody=(body,receipt)=>!body||Object.keys(body).every(k=>JSON.stringify(body[k])===JSON.stringify(receipt?.[k]));
   root.BoxCounter({path:'/api/island',
     watch:p=>[p.coins,p.inventory?.items,p.inventory?.gems,p.islandRescue,p.summerStories?.rings?.step],
@@ -15,9 +22,11 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       ['games','items','supplies','tokens','camps'].every(k=>Array.isArray(d.island[k]))&&
       ['posts','trips','fossils'].every(k=>Array.isArray(d.island.journal?.[k]))&&
       sameBody(b,d.receipt)&&(!b||typeof d.receipt.changed==='boolean')&&
-      (b?.action!=='revive'||d.receipt.changed&&d.island.scene==='stonehenge'&&
+      taskMatches(d,b)&&
+      (b?.action!=='revive'||Boolean(b.task)===Boolean(d.receipt.finished)&&d.receipt.changed&&d.island.scene==='stonehenge'&&
         Array.isArray(d.receipt.rewards)&&d.receipt.rewards.length===1&&d.receipt.rewards[0]===b.piece&&
-        d.island.journal.fossils.some(f=>f.piece===b.piece&&f.awakened))&&
+        d.island.journal.fossils.some(f=>f.piece===b.piece&&f.awakened&&
+          (!b.task||f.times>0&&(d.replayed||!f.ticket))))&&
       (b?.action!=='resupply'||d.receipt.changed&&d.receipt.coins===-b.unitPrice&&
         d.island.scene===b.scene&&d.island.server===b.server&&d.island.supplies.includes(b.item)&&
         d.island.items.some(row=>row.id===b.item&&row.price===b.unitPrice)),
@@ -49,6 +58,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         $('rules').textContent=rules;
         list.className='';list.scrollTop=0;
         if(v.rescue&&['rescueLetter','rescue','vortex'].includes(next))return rescue();
+        if(next==='tasks')return missions();
         if(next==='chest'||next==='revive')return chart();
         if(task(next))return revive(task(next));
         if(post(next))return exchange(post(next));
@@ -81,7 +91,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         }
         note(({beach:'海滩向上到巨石阵选阵营，右上角进入恐龙岛。',dinosaur:'西边回海滩，中间的西瓜船去土著部落，右上通往恐龙丛林。',
           tribe:'部落的果摊可以搬运果实。下方西瓜船返回恐龙岛。',forest:'点击树枝捕鸟、鸟巢下的牌子救蛋。想去龙嘴？试试左下角的大花。',
-          mouth:'从龙嘴直接回恐龙岛，再经海滩去巨石阵复活。',stonehenge:'点击左下方「巨石阵的秘密」加入阵营，原来的阵营帽仍可使用。',
+          mouth:'从龙嘴直接回恐龙岛，再经海滩去巨石阵复活。',stonehenge:'点中央圆盘选阵营，再点圆盘查看任务。左下头骨也能领帽。',
           termitarium:'蚂蚁商城供应四种帮手；没有道具也能参加全部挑战。',bank:'在这里可以用龙牙、土贝兑换随身盒币。'})[scene]||
           '去码头乘哒哒号到海滩。由海滩到巨石阵选阵营，或去恐龙岛探险。');
         bar();
@@ -205,6 +215,32 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         if(!letter)tab('探险罗盘','guide');
         button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
       }
+      function missions(){
+        const roster=j.fossils.filter(f=>f.camp&&f.camp===v.camp);
+        if(!roster.length){page='revive';return chart();}
+        const done=roster.filter(f=>f.times>0).length;
+        $('title').textContent=camp(v.camp)+' · 复活任务　'+done+' / '+roster.length;
+        $('rules').textContent='分组据当年攻略。动物为本地绘制，可同时接取、放下或重做。';
+        list.className='mission-grid '+(v.camp==='tuzhu'?'native':'dino');
+        for(const f of roster){
+          const ready=f.needs.every(id=>item(id).quantity);
+          const b=button(list,'',()=>show(f.piece),f.ticket?'underway':'quiet');
+          b.setAttribute('aria-label',f.name+'复活任务');
+          const portrait=el('span',null,'fossil-picture f'+f.piece);
+          portrait.setAttribute('aria-hidden','true');
+          const materials=el('span',null,'materials');
+          for(const id of f.needs){
+            const i=item(id);
+            const mat=el('span',null,i.quantity?'collected':'waiting');
+            mat.append(image(i.icon),el('span',i.name));materials.append(mat);
+          }
+          const status=f.ticket?(ready?'可以复活':'收集中'):f.times?'已完成 '+f.times+' 次':'查看任务';
+          b.append(portrait,el('strong',f.name),materials,el('b',status));
+        }
+        note('点击化石查看条件。已接 '+roster.filter(f=>f.ticket).length+' 项，复活后获得相应的藏宝图碎片。');
+        tab('复活图鉴','revive');tab('行囊','bag');tab('参战取石','stones');
+        button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
+      }
       function chart(){
         const held=j.fossils.filter(f=>item(f.piece).quantity>0).length;
         const progress=j.fossils.filter(f=>f.awakened).length;
@@ -231,8 +267,9 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           if(!j.opened)button(nav,'开启宝箱',()=>check('消耗十种藏宝图碎片各 1 件，打开宝箱？',{action:'open'},'龙骨神王为永久盒帽，每个盒号限领一次。'),'accept',!ready);
           tab('复活图鉴','revive');
         }else{
-          note(!v.camp?'在巨石阵左下角点头骨选择阵营。点击任一图标查看线索。':
+          note(!v.camp?'在巨石阵点中央圆盘选阵营，再点圆盘或四周的化石接任务。':
             '已加入'+camp(v.camp)+' · 行囊中的碎片 '+held+' / 10。点图标看材料，到巨石阵复活。');
+          if(v.camp)tab('阵营任务','tasks');
           tab('海滩宝箱','chest');
           tab('参战取石','stones');
         }
@@ -257,11 +294,26 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         const nameList=f.needs.map(id=>item(id).name+' × 1').join('、');
         const enough=f.needs.every(id=>item(id).quantity);
         const box=el('section',null,'clue');
-        box.append(el('b',f.awakened?'这块化石已唤醒过':'复活线索'),el('p',f.hint));
+        const mine=f.camp&&f.camp===v.camp;
+        const tier=!f.camp?'':camp(f.camp)+(f.ticket?(mine?' · 已接取':' · 换回原阵营继续'):'')+
+          (f.times?' · 完成 '+f.times+' 次':'')+'　';
+        box.append(el('b',tier+(f.awakened?'这块化石已唤醒过':'复活线索')),el('p',f.hint));
         list.append(box);
-        note(!here?'带齐材料回巨石阵，点击对应化石。':!v.camp?'请先在巨石阵左下的头骨选择阵营。':!enough?'还缺材料，请查看复活线索。':'使用 '+nameList+' 可复活'+f.name+'。');
+        if(here&&mine){
+          const base={piece:f.piece,server:v.server,camp:f.camp};
+          if(!f.ticket)button(nav,'接任务',()=>check('接下复活'+f.name+'的任务？',
+            {...base,action:'fossil-accept'},'接取不扣材料。复活时才会使用 '+nameList+'。'),'accept');
+          else button(nav,'放下任务',()=>check('放下复活'+f.name+'的任务？',
+            {...base,action:'fossil-cancel',ticket:f.ticket},'保留已收集的材料、完成次数和碎片，以后还能再接。'),'quiet');
+        }
+        note(!here?'带齐材料回巨石阵，点击对应化石。':!v.camp?'请先在巨石阵点中央圆盘选择阵营。':
+          f.ticket&&!mine?'任务暂时保留，换回'+camp(f.camp)+'后可完成。':
+          f.camp&&!f.ticket?(mine?'点「接任务」开始记录。':'仅'+camp(f.camp)+'可接任务。')+'直接复活也有碎片，不计任务。':
+          !enough?'还缺材料，请查看复活线索。':'使用 '+nameList+' 可复活'+f.name+'。');
         button(nav,'复活'+f.name,()=>check('用 '+nameList+' 复活'+f.name+'，获得'+item(f.piece).name+'？',
-          {action:'revive',piece:f.piece,needs:f.needs.slice()}),'accept',!here||!v.camp||!enough);
+          {action:'revive',piece:f.piece,needs:f.needs.slice(),...(f.ticket?{task:f.ticket}:{})}),'accept',
+          !here||!v.camp||!enough||!!f.ticket&&!mine);
+        if(v.camp)tab('阵营任务','tasks');
         tab('复活图鉴','revive');tab('海滩宝箱','chest');button(nav,'返回场景',()=>go(),'quiet');
       }
       function exchange(q){
@@ -374,7 +426,8 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       if(item(page)&&!task(page))page=v.rescue?.donations.some(d=>d.id===page)?'rescue':'bag';
       if(body?.action==='rescueDrop')page='vortex';
       if(body?.action==='rescueClaim'||body?.action==='rescueStart')page='rescue';
-      if(body?.action==='revive')page='revive';
+      if(body?.action==='revive')page=r.finished?'tasks':'revive';
+      if(body?.action==='fossil-accept'||body?.action==='fossil-cancel')page=body.piece;
       if(body?.action==='open'||body?.action==='seaChest')page='chest';
       show(page||scenePages[scene]||'guide');
       if(body?.action==='potion'||body?.action==='trade')note('已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+(r.coins?'　盒币 '+r.coins:''));
@@ -382,7 +435,12 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       if(body?.action==='rescueDrop')note((source.replayed?'已核对上次投料：':'已投入 ')+item(r.item).name+' × '+r.quantity+'。'+
         (v.rescue.status==='ready'?'三种材料都齐啦，找闪电又又领奖！':v.rescue.status==='claimed'?'谢谢支援，谢礼已领过。':'继续收集吧！'));
       if(body?.action==='rescueClaim')note('谢礼已入包：'+r.reward.coins+' 盒币、'+r.reward.honor+' 荣誉值、香蕉炸弹 × '+r.reward.bombs+'。打开魔法盒就能放烟花！');
-      if(body?.action==='revive')note(source.replayed?'原收据已核对，'+task(body.piece).name+'已复活过，本次没有再扣材料。':'复活成功！'+task(body.piece).name+'醒来了，你得到了'+item(body.piece).name+'！');
+      if(body?.action==='fossil-accept'||body?.action==='fossil-cancel'){
+        const f=task(body.piece);
+        note((source.replayed?'原收据已核对。':'')+(f.ticket?'已接取复活'+f.name+'的任务，收齐材料后回来吧！':
+          f.name+'当前没有进行中的任务。材料和碎片仍在行囊里。'));
+      }
+      if(body?.action==='revive')note(source.replayed?'原收据已核对，'+task(body.piece).name+'已复活过，本次没有再扣材料。':(r.finished?'任务完成！':'复活成功！')+task(body.piece).name+'醒来了，你得到了'+item(body.piece).name+'！');
       if(body?.action==='seaChest')note('海上宝藏已入包：'+r.gems.join('、')+(r.rewards?'、黄药水':'')+'。'+(j.seaChest?'还有下一份可以领取。':''));
       if(body?.action==='open')note('宝箱开启！龙骨神王已放进公民背包的盒帽栏。');
       if(body?.action==='finish')note((r.won?'挑战成功！已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+'。':'本局已结束，可以再次挑战！')+(r.sagaStage===8?' 「败走麦城」可回中央车站找烦不怕领奖。':''));

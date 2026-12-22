@@ -71,3 +71,26 @@ h1:before{content:'';display:inline-block;width:36px;height:36px;background:url(
 .isle-aid .ticket.done{border-color:#80bc70;background:#f3ffd7}
 .isle-aid .ticket b{font-size:17px}
 .isle-aid .ticket small,.isle-card small{line-height:1.44}
+
+/* Original vector icons for the eight documented tasks. */
+.mission-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:center;gap:12px;--trail:#9d4725}
+.mission-grid.native{--trail:#23665e}
+#list.mission-grid button{
+ display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 5px;white-space:normal;
+ color:#4c2b17;background:linear-gradient(#ffe6ac,#fff8df 60%);border:2px solid #a36c30;border-radius:19px;
+ box-shadow:0 4px #ad6332,inset 0 0 0 4px #fff4c7;font-size:17px;line-height:1.25
+}
+#list.mission-grid button.underway{border-color:var(--trail);box-shadow:0 4px var(--trail),inset 0 0 0 3px #ffc94f}
+#list.mission-grid button:is(:hover,:focus-visible){outline:3px solid var(--trail);outline-offset:2px;filter:brightness(1.06)}
+.mission-grid strong{font-size:22px;color:var(--trail)}
+.fossil-picture{height:112px;width:156px;border-radius:14px;box-shadow:0 0 0 2px #934c21,inset 0 0 7px #421900b0;
+ background:url('fossil-cards.svg?v=video-455') no-repeat}
+.f12084{background-position:0 0}.f12085{background-position:-156px 0}
+.f12086{background-position:-312px 0}.f12087{background-position:-468px 0}
+.f12088{background-position:0 -112px}.f12089{background-position:-156px -112px}
+.f12090{background-position:-312px -112px}.f12091{background-position:-468px -112px}
+.materials{height:60px;display:flex;align-items:flex-start;justify-content:center;gap:12px}
+.materials>span{display:grid;justify-items:center;gap:3px;font-size:15px}
+.materials .icon{width:36px;height:36px}
+.materials .collected{color:#156239}.materials .waiting .icon{opacity:.67;filter:grayscale(.65)}
+.mission-grid b{min-width:128px;border-radius:20px;padding:5px;color:#fff8d4;background:var(--trail)}

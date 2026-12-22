@@ -1022,8 +1022,20 @@
  background:url("/legacy/canvas/island/compass.svg") center/contain no-repeat
 }
 
+/* The dial in the middle doubles as the camp chooser. Keep its stone
+   markings visible and the older compass and bone controls accessible. */
+#mapContainer[data-scene-id="stonehenge"]>#isleJournal{
+ display:grid;place-items:center;width:232px;height:75px;padding:0 0 6px;
+ border-radius:50%;border:2px solid #ffe1a563;background:radial-gradient(ellipse,#432509e3 18%,#60301100 71%);
+ box-shadow:inset 0 1px 5px #ffdb8e80;color:#fff8cb;text-shadow:0 2px 1px #341606,1px 0 2px #441b00;
+ font-size:18px;letter-spacing:2px
+}
+#mapContainer[data-scene-id="stonehenge"]>#isleJournal:is(:hover,:focus-visible){
+ border-color:#fff3b2;box-shadow:0 0 12px #ffc753,inset 0 0 15px #ffefb3ab;outline:none
+}
+
 /* Keep original fossils and lighthouse visible: the image is the target.
-   Caption appears only while inspecting a rock; the centre opens all ten. */
+   Caption appears only while inspecting a rock; the centre opens the active camp. */
 #mapContainer>.island-spot.island-art{
  display:flex;justify-content:center;align-items:end;padding:0 0 2px;background:none;
  color:transparent;border:0;box-shadow:none;text-shadow:none;font-size:14px
