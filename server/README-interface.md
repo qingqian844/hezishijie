@@ -796,3 +796,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 自己的 `farm.supplies.parkGift` 返回有效体验到期时间 `trialUntil` 和历史领取记录 `claim`，没有时各为 `null`。访客不返回赠礼或背景仓库。
 - `POST /api/farm/action`，`action=claimPark`，提交 `supplyId=park`、`confirmed=true`、`requestId`、`trialUntil` 和原有效期 `leaseUntil`（没有生效期限时传 `null`）。只接受本人同站在场操作。体验或续期起点改变须重新确认。与购买共用 360 天上限和过期选中项清理。
 - 收据包含 `cost=0`、`claimedAt`、`from` 和 `expiresAt`。赠送单、背景与领取标记同事务提交，每人最多一次。重试原编号查原单，旧单不恢复已过期背景。
+
+### 六关版面具推荐等级（第 416 批）
+
+- `GET /api/kunta/catalog` 的 `expeditions.areas[]` 在有同期资料的十个六关副本上提供 `recommendedLevel`。缺资料的四地和野怪省略该字段。关卡 `level` 与装备 `levelReq` 沿用本地数值，独立副本 `raids` 不取此推荐值。排序查缺不写存档，仍按实际通关记录开关。

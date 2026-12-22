@@ -94,10 +94,14 @@ export function expeditionStages(id){
  const row=directory.get(id);
  return row.items.length?row.items.map((_,i)=>target(row,i+1)):[target(row,0)];
 }
+// 7k7k 561377 (2013-01-31). Advice for the six-stage map only.
+// The other four areas are unlisted. Never gate fights or gear on this value.
+const maskAdvice={1:21,5:21,2:23,11:23,3:23,7:25,12:25,10:27,9:29,14:29};
 export function expeditionCatalog(){
  const areas=[...directory.values()].map(row=>{
   const {id,scene,name,sourceId,art,items}=row;
   return {id,scene,name,sourceId:sourceId??null,art,field:!items.length,...(row.maskPool?{maskPool:row.maskPool}:{}),...(items.length?{observation:observations[items[0]]}:{}),
+   ...(maskAdvice[id]?{recommendedLevel:maskAdvice[id]}:{}),
    stages:expeditionStages(id)};
  });
  return structuredClone({rules,gates,habitats,areas,raids:raidCatalog()});

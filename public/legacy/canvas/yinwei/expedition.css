@@ -91,6 +91,16 @@
 .ex-collection{display:grid;grid-template-columns:140px repeat(6,1fr);grid-auto-rows:101px;gap:6px}
 .ex-dungeon{border-radius:16px;background:linear-gradient(145deg,#deb86f,#eac587);display:flex;flex-direction:column;justify-content:center}
 .ex-dungeon b{font-size:19px}.ex-dungeon small{font-size:14px}
+.ex-sort-level{position:absolute;top:2px;left:162px;padding:6px 14px}
+.ex-hunt{padding:4px 5px;color:#663811;line-height:1.26;align-items:center;gap:1px;
+ border:2px solid #b37934;background:linear-gradient(#ffe2a1,#f5c76e);box-shadow:inset 0 2px 1px #fff3c7,0 2px 0 #a1662e}
+.ex-hunt b{font-size:18px}
+.ex-hunt:hover{filter:brightness(1.065)}
+.ex-hunt:active{transform:translateY(1px)}
+.ex-hunt .ex-advice{color:#863720;font-weight:bold}
+.ex-hunt span{margin-top:2px;line-height:22px;color:#fff9df;background:#34714c;border-radius:15px;font-size:14px;font-weight:bold;width:100%}
+.ex-recommended{margin-top:12px;border-left:4px solid #32725d;color:#26543c;padding:5px 10px;background:#fff6cd;border-radius:4px 10px 10px 4px}
+.ex-prereq{margin-top:8px;font-weight:bold;color:#81401a}
 .ex-item{margin:0;border-radius:14px;box-shadow:inset 2px 2px 5px #9b622e6e;background:#e5d4aa;
  color:#885625;font-size:13px;font-weight:bold;padding-top:5px}
 .ex-item img{display:block;height:72px;width:100%;margin:0 auto;filter:grayscale(.9) contrast(.48);opacity:.62}

@@ -12,7 +12,7 @@
  const listen=(target,key,fn)=>{target.addEventListener(key,fn);listeners.push(()=>target.removeEventListener(key,fn));};
  let owner,scene,server,visit,team,closed=false,serial=0,view=fromBook?'album':'route',selected=0,gate=1;
  let data=null,k=null,busy=false,hint=-1,problem='',retry=null,fetchFailed=false,sentAt=0,tick=0;
- let maskBook=false,fromChest=false;
+ let maskBook=false,fromChest=false,sortByLevel=false,fromRow=0;
  let arena=null,motion=false,shown=null,wake=0,airWake=0,auto=false,confirm=false,page=0;
  const board=root.BoxBattleBoard.create({app,button,render,mutate,blocked});
  const live=()=>!closed&&owner&&profile()?.account===owner&&profile()?.server===server&&profile()?.scene===scene&&
@@ -283,16 +283,53 @@
    return submit({action,...extra,...needsRevision?{expectedRevision:k.revision}:{},requestId:id});
   }catch{problem='无法生成请求编号，请刷新重试。';render();}
  }
- function change(next){if(busy||retry)return;if(next!=='album'){chosenFind='';fromChest=false;}if(next!=='prepare')classmate=null;board.dismiss();problem='';view=next;render();}
+ function change(next){if(busy||retry)return;if(next!=='album'){chosenFind='';fromChest=false;sortByLevel=false;fromRow=0;}if(next!=='prepare')classmate=null;board.dismiss();problem='';view=next;render();}
+ // A previous chest may have given a mask without opening the next
+ // ordinary stage. Offer the earliest playable gap, then its prerequisite.
+ function maskRoute(row){
+  const missing=row.stages.filter(t=>!heldMask(t)),count=row.stages.length-missing.length;
+  const next=missing.find(t=>open(row,t.depth-1));
+  if(next)return {target:next,label:'找第 '+next.depth+' 关',count};
+  if(missing.length){
+   const target=row.stages.find(t=>!earned(t));
+   return {target,label:'先过第 '+target.depth+' 关',count};
+  }
+  return {target:row.stages.find(t=>heldMask(t)?.equippedSlot==='mask')||row.stages[0],label:'已集齐',count};
+ }
+ function maskRow(row){
+  const {target,count,label}=maskRoute(row);
+  const title=button('',()=>{fromRow=row.id;chosenFind=target.key;render();},'ex-dungeon ex-hunt');
+  const habitat=data.habitats[row.scene],advice=row.recommendedLevel?'推荐 '+row.recommendedLevel+' 级以上':'';
+  title.dataset.area=row.id;
+  title.setAttribute('aria-label',[row.name,habitat,advice,'已收集 '+count+' / '+row.stages.length,label].filter(Boolean).join('，'));
+  title.append(el('b','',row.name),el('small','',habitat));
+  if(advice)title.append(el('small','ex-advice',advice));
+  title.append(el('span','',count+'/'+row.stages.length+' · '+label+' ›'));
+  return title;
+ }
  function album(){
   const book=el('section','ex-book'),areas=data.areas.filter(v=>!v.field),stages=areas.flatMap(row=>row.stages);
   const ready=stages.every(t=>t.bossMask&&maskFor(t));
   const masks=ready&&maskBook,entries=stages.filter(masks?heldMask:earned),max=Math.ceil(areas.length/4);
   book.append(el('h1','',masks?'面具图鉴':'探险图鉴'),el('p','ex-count','已收集 '+entries.length+' / '+stages.length));
-  if(ready)book.append(button(masks?'查看藏品':'面具图鉴',()=>{maskBook=!maskBook;render();},'ex-mini ex-switch-book'));
+  if(ready)book.append(button(masks?'查看藏品':'面具图鉴',()=>{
+   if(sortByLevel)page=0;
+   maskBook=!maskBook;sortByLevel=false;render();
+   app.querySelector('.ex-switch-book')?.focus?.({preventScroll:true});
+  },'ex-mini ex-switch-book'));
+  if(masks&&areas.some(row=>row.recommendedLevel)){
+   if(sortByLevel)areas.sort((a,b)=>(a.recommendedLevel??Infinity)-(b.recommendedLevel??Infinity));
+   book.append(button(sortByLevel?'按地图排':'按等级排',()=>{
+    sortByLevel=!sortByLevel;page=0;render();
+    app.querySelector('.ex-sort-level')?.focus?.({preventScroll:true});
+   },'ex-mini ex-sort-level'));
+  }
   const grid=el('div','ex-collection');
   for(const row of areas.slice(page*4,page*4+4)){
-   const title=el('div','ex-dungeon');title.append(el('b','',row.name),el('small','',data.habitats[row.scene]));grid.append(title);
+   if(masks)grid.append(maskRow(row));
+   else{
+    const title=el('div','ex-dungeon');title.append(el('b','',row.name),el('small','',data.habitats[row.scene]));grid.append(title);
+   }
    for(const t of row.stages){
     const own=masks?heldMask(t):earned(t),cell=button('',()=>{chosenFind=t.key;render();},'ex-item'+(own?' lit':''));
     cell.dataset.key=t.key;cell.dataset.rarity=t.depth;cell.title=t.name+' · '+t.grade+'　'+(own?'已收集':'通关第 '+t.depth+' 关获得');
@@ -329,12 +366,25 @@
   else detail.append(el('h2','',t.name+' · '+t.grade),el('p','',row.observation),
    el('p','ex-origin',data.habitats[row.scene]+' › '+way),
    el('small','',open(row,t.depth-1)?(found?'首通奖励不重复，仍可挑战收集面具。':'首次挑战成功后，图鉴里就会有它。'):'先通过第 '+(t.depth-1)+' 关，才能挑战这一关。'));
+  if(mask&&row.recommendedLevel){
+   const advice=el('div','ex-recommended');
+   advice.append(el('b','','2013 年六关版 · 推荐 '+row.recommendedLevel+' 级以上'),
+    el('small','','建议仅供参考。'+(mask.levelReq?'本地 '+mask.levelReq+' 级可佩戴。':'')));
+   detail.append(advice);
+  }
+  if(fromRow&&found&&row.stages.some(stage=>!heldMask(stage)))
+   detail.append(el('small','ex-prereq','这枚已入手。先过本关，再去找下一枚。'));
   const buttons=el('nav');
   function back(){
    if(fromChest){
     change('raid');app.querySelector('.ex-see-mask')?.focus?.({preventScroll:true});return;
    }
-   chosenFind='';render();
+   chosenFind='';
+   if(fromRow){
+    const id=fromRow;fromRow=0;render();
+    Array.from(app.querySelectorAll('.ex-hunt')).find(b=>Number(b.dataset.area)===id)?.focus?.({preventScroll:true});return;
+   }
+   render();
    app.querySelectorAll('.ex-item')[Array.from(book.querySelectorAll('.ex-item')).findIndex(b=>b.dataset.key===t.key)]?.focus?.();
   }
   const cancel=button(fromChest?'返回宝箱':'返回图鉴',back,'ex-mini');

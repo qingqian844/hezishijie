@@ -729,3 +729,76 @@ test('龙骨沙丘 · 地图、备战与确认均写明免费，返回六关或�
  const {body}=posted(e).options;assert.equal(body.areaId,7);assert.equal(body.depth,1);
  assert.equal(body.orders,0);assert.equal(body.energy,0);assert.equal(body.scene,'gravelDesert');
 });
+
+test('2013 年六关版只列出十地推荐等级，其他四地、野怪和旧远征不借用推荐值',async()=>{
+ const {expeditionCatalog,expeditionTarget,bossMasks}=await import('../server/expedition-catalog.mjs');
+ const {areas,raids}=expeditionCatalog(),stages=areas.filter(a=>!a.field);
+ const advice=Object.fromEntries(areas.filter(a=>Object.hasOwn(a,'recommendedLevel')).map(a=>[a.name,a.recommendedLevel]));
+ assert.deepEqual(advice,{教学楼:21,实验楼:21,蘑菇沼泽:23,野蛮花园:23,毒蝎巢穴:23,龙骨沙丘:25,荒芜之地:25,海底神殿:27,发条星球:29,荆棘虫谷:29});
+ assert.deepEqual(stages.filter(a=>!a.recommendedLevel).map(a=>a.name),['热刺迷城','诺亚遗迹','迷失隧道','远古地洞']);
+ assert.ok(raids.every(r=>!Object.hasOwn(r,'recommendedLevel')));
+ assert.equal(bossMasks.length,84);assert.ok(bossMasks.every(m=>m.levelReq===1));
+ for(const row of stages){
+  assert.equal(row.stages.length,6);
+  for(const stage of row.stages){
+   assert.equal(stage.level,stage.depth*2);
+   assert.deepEqual(stage,expeditionTarget(row.id,stage.depth));
+  }
+ }
+ stages[0].recommendedLevel=100;assert.equal(expeditionCatalog().areas[0].recommendedLevel,21);
+});
+
+test('按推荐等级找面具保留 84 格，返回原地图与藏品不串页，跳转使用真实副本和关卡',async t=>{
+ const {boot}=await game(t),e=await boot({search:'?view=album'});
+ assert.equal(e.get('.ex-hunt'),null);press(e,'面具图鉴');press(e,'按等级排');
+ const first=e.get('.ex-hunt'),ids=[],levels=[],keys=[];
+ for(let page=0;page<4;page++){
+  ids.push(...e.all('.ex-hunt').map(b=>Number(b.dataset.area)));
+  levels.push(...e.all('.ex-advice').map(b=>b.textContent));
+  keys.push(...e.all('.ex-item').map(b=>b.dataset.key));
+  if(page<3)press(e,'下一页');
+ }
+ assert.deepEqual(ids,[1,5,2,3,11,7,12,10,14,9,4,6,13,8]);
+ assert.deepEqual(levels,[21,21,23,23,23,25,25,27,29,29].map(n=>'推荐 '+n+' 级以上'));
+ assert.equal(keys.length,84);assert.equal(new Set(keys).size,84);
+ first.click();assert.equal(e.get('.ex-specimen'),null);
+ e.all('.ex-hunt')[1].click();assert.doesNotMatch(e.get('.ex-specimen').textContent,/推荐/);
+ press(e,'返回图鉴');press(e,'按地图排');assert.match(e.app.textContent,/1 \/ 4/);
+ press(e,'下一页');assert.equal(Number(e.all('.ex-hunt')[1].dataset.area),4);
+ press(e,'按等级排');press(e,'下一页');e.all('.ex-hunt')[1].click();
+ assert.match(e.get('.ex-specimen').textContent,/大嘴秃鹫面具.*推荐 25 级以上.*1 级可佩戴/);
+ press(e,'返回图鉴');assert.match(e.app.textContent,/2 \/ 4/);
+ press(e,'查看藏品');assert.equal(e.get('.ex-sort-level'),null);assert.equal(e.get('.ex-hunt'),null);
+ assert.match(e.app.textContent,/1 \/ 4/);press(e,'面具图鉴');press(e,'下一页');
+ e.all('.ex-hunt')[2].click();press(e,'前往探险');
+ assert.deepEqual(e.messages[0].data,{type:'box-world:journey-go',destination:'gravelDesert',rule:'explore',target:7,depth:1});
+ assert.equal(actions(e).length,0);
+});
+
+test('补齐面具按持有和通关分别导航。宝箱先给普通、首胜没抽到、已集齐都能回到正确关卡',async t=>{
+ const {a,read}=await game(t);
+ const {catalog}=require('./helpers/tower-client-fixture.cjs');
+ const cat=await catalog(),row=cat.expeditions.areas.find(r=>r.id===1);
+ async function book(held,cleared){
+  const e=ui(a),packet=read();
+  for(const d of held)packet.kunta.bag.push({itemId:row.stages[d-1].bossMask,equippedSlot:d===3?'mask':null});
+  packet.kunta.explored=Object.fromEntries(row.stages.slice(0,cleared).map(s=>[s.key,{misses:2}]));
+  await e.boot(packet);press(e,'探险图鉴');press(e,'面具图鉴');
+  e.get('.ex-hunt').click();assert.equal(actions(e).length,0);return e;
+ }
+ const chest=await book([1],0);
+ assert.match(chest.get('.ex-specimen').textContent,/普通.*这枚已入手/);
+ assert.match(chest.get('.ex-hunt').textContent,/1\/6 · 先过第 1 关/);
+ press(chest,'返回图鉴');chest.all('.ex-item')[1].click();
+ assert.ok(chest.button('选择此关').disabled);assert.doesNotMatch(chest.get('.ex-specimen').textContent,/这枚已入手/);
+ const second=await book([1,3],3);
+ assert.match(second.get('.ex-specimen').textContent,/优良.*再胜一次必得/);
+ assert.match(second.get('.ex-hunt').textContent,/2\/6 · 找第 2 关/);
+ press(second,'选择此关');assert.equal(second.app.dataset.page,'route');
+ assert.equal(second.button('第 2 关 · 优良 · 已收集').getAttribute('aria-pressed'),'true');
+ assert.equal(actions(second).length,0);
+ const full=await book([1,2,3,4,5,6],6);
+ assert.match(full.get('.ex-hunt').textContent,/6\/6 · 已集齐/);
+ assert.match(full.get('.ex-specimen').textContent,/精致.*本关面具已佩戴/);
+ assert.doesNotMatch(full.get('.ex-specimen').textContent,/这枚已入手/);
+});
