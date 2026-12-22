@@ -143,3 +143,26 @@ test('好友赛车 · 两车不同速，先过线的赛车先收起表情，取�
  assert.equal(f.e.get('.garage-pk-expression'),null);assert.equal(f.r.get('.garage-pk-expression'),null);
  assert.equal(f.e.api.pk.receipt,null);
 });
+
+test('声望赛 · 规则预览不发邀请，双方确认后只接收本人的能量和声望',async t=>{
+ const f=await fixture(t);await settle();await f.choose();
+ f.e.button('声望赛 · 查看规则').click();
+ assert.match(f.e.get('.garage-contest-terms').textContent,/你消耗 2 把扳手/);
+ f.e.button('返回选车').click();await settle();assert.equal(f.writes().length,0);
+ f.e.button('声望赛 · 查看规则').click();f.e.button('确认发起声望赛').click();await settle();
+ await f.r.api.refresh();f.r.get('#garagePKNotification').click();await settle();
+ assert.match(f.r.get('.garage-pk-free').textContent,/受邀者免费/);
+ assert.equal(f.r.button('接受邀请'),undefined);f.r.button('接受声望赛').click();await settle();
+ await f.e.api.refresh();assert.ok(f.writes().every(w=>w.options.body.contest===true));
+ const pk=f.e.api.pk;f.advance(pk.readyAt-f.now());
+ const damage=v=>{
+  const row=v.garagePk.history[0];row.receipt.account=f.b;return v;
+ };
+ f.transform(damage);await f.e.api.refresh();
+ assert.equal(f.e.get('.garage-contest-totals'),null);
+ f.transform(null);await f.e.api.refresh();await f.r.api.refresh();
+ assert.match(f.e.get('.garage-pk-participated').textContent,/能量 \+15 · 声望 \+2 · 扳手 −2/);
+ assert.match(f.e.get('.garage-contest-totals').textContent,/声望 2 · 能量 5015 · 扳手 28/);
+ assert.match(f.r.get('.garage-contest-totals').textContent,/声望 2 · 能量 5015 · 扳手 30/);
+ assert.equal(f.writes().length,2);
+});

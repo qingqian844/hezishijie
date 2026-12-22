@@ -891,3 +891,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 本人车库的 `POST /api/garage/action` 可选 `{action:"train",instanceId,mode,incident:true}`，与 `lesson` 互斥。模式与五种倍率见 `catalog.modes` 和 `catalog.incidents`。未结算时只显示基础 `xp` 和 `incident:true`，依旧通过 `finishTraining` 或 `quickFinish` 领取。
 - 结算后的 `training.incident` 提供 `id、name、tenths、baseXp`。`training.xp` 为实际小车经验，`tenths` 以十分之一倍为单位。本人 `garage.lastIncident` 保留最近一份事件收据。使用原方式和同一训练号重试返回 `replayed:true`，非积分时段的事件单在 `garage_training_results` 使用周标记 -1，仅用于恢复，不进入第四季分榜。
+
+### 好友赛车声望赛（第 437 批）
+
+- `GET /api/garage/pk` 中的 `garagePk.contest` 提供赛事版本、费用、物品编号和三档本地奖励。`POST /api/garage/pk/action` 的 `invite` 和 `accept` 均显式增加 `contest:true` 才表示声望赛，仍要提交原有选车、邀请号、操作号和版本。旧按钮不可代为同意新赛制。拒绝和取消沿用原接口。
+- 只在服务端确认双方完赛后扣发起方 2 扳手，自动结算。各自 `pk.receipt.fee.wrenches` 和 `pk.receipt.reward` 给出实扣、实增、结算后余额与声望编号 60023。不同赛制共用单场双人完成记录、车饰抽取和任务证据。本人车库 `garage.racingReputation` 从 0 开始累积，访客不返回该字段。

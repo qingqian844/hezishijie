@@ -318,3 +318,95 @@ test('两位车手逐场核对私人回执，最迟十五场集齐且不重复�
  assert.deepEqual(current.garage.charmCase.owned,current.catalog.charms.map(c=>c.id));
  assert.equal(x.snapshot(),before);
 });
+
+function startContest(x){
+ const {pk}=x.invite({contest:true});
+ return x.action(x.b,{action:'accept',pkId:pk.pkId,contest:true}).pk;
+}
+const balances=(x,account)=>{
+ const {garage:g}=x.store.getGarage(account);
+ return [g.wrenches,g.energy,g.racingReputation];
+};
+test('声望赛 · 平局双方领奖，发起者只扣两把，原任务同时前进，重读和重启不会重发',t=>{
+ const x=fixture(t);
+ for(const user of [x.a,x.b]){x.prepareMission(user);x.talk(user);}
+ const old=x.rows('garage_state'),pk=startContest(x);
+ assert.equal(pk.contest,true);assert.deepEqual(x.rows('garage_state'),old);
+ assert.equal(pk.reward,null);
+ const done=x.finish(pk);
+ assert.equal(done.receipt.outcome,'draw');assert.equal(done.rulesVersion,'local-friend-contest-v1');
+ assert.deepEqual(done.fee,{coins:0,energy:0,wrenches:2});
+ assert.deepEqual(done.reward,{energy:15,reputation:2,reputationId:'60023',wrenchesLeft:28,energyTotal:5015,reputationTotal:2});
+ const peer=x.store.getGaragePk(x.b).garagePk.history[0];
+ assert.equal(peer.fee.wrenches,0);assert.equal(peer.reward.wrenchesLeft,30);
+ assert.equal(peer.receipt.account,x.b);assert.equal(peer.reward.reputationTotal,2);
+ assert.equal(x.store.getGarage(x.a,x.b).garage.racingReputation,undefined);
+ assert.equal(x.rows('mission_receipts').filter(r=>r.kind==='carPk').length,2);
+ const after=x.snapshot();
+ for(const user of [x.a,x.b]){
+  assert.equal(x.store.getMissions(user).missions.active.step,3);
+  assert.equal(x.store.getGaragePk(user).garagePk.history[0].reward.energy,15);
+ }
+ assert.deepEqual(x.snapshot(),after);
+ const other=createStore({filename:x.filename,now:x.now,getPresence:id=>x.presence.get(id)});
+ try{
+  assert.deepEqual(other.getGaragePk(x.a).garagePk.history[0].receipt,done.receipt);
+  assert.equal(other.getGarage(x.a).garage.racingReputation,2);assert.deepEqual(x.snapshot(),after);
+ }finally{other.close();}
+});
+
+test('声望赛 · 训练变快后胜负双方获得各自数额，随后免费比赛不扣费、不重复加声望',t=>{
+ for(const lead of ['a','b']){
+  const x=fixture(t),who=x[lead];
+  for(let n=0;n<5;n++){
+   x.store.garageAction(who,{action:'buySupply',kind:'wrenches',quantity:15});
+   const {training}=x.store.garageAction(who,{action:'train',instanceId:who===x.a?x.own:x.opponent,mode:'basic'});x.advance(60000);
+   x.store.garageAction(who,{action:'finishTraining',trainingId:training.trainingId});
+  }
+  const done=x.finish(startContest(x));
+  assert.equal(done.result.winner,who);
+  assert.deepEqual(balances(x,x.a),who===x.a?[28,5020,3]:[28,5010,1]);
+  assert.deepEqual(balances(x,x.b),who===x.b?[30,5020,3]:[30,5010,1]);
+  const old=x.rows('garage_state');assert.equal(x.finish(x.start()).reward,null);
+  assert.deepEqual(x.rows('garage_state'),old);
+ }
+});
+
+test('声望赛 · 拒绝、撤回、掉线、换服和扳手不足不扣费，旧版接受键不能同意新赛制',t=>{
+ for(const kind of ['reject','cancel','offline','server','expired']){
+  const x=fixture(t),old=x.rows('garage_state'),{pk}=x.invite({contest:true});
+  const answer={pkId:pk.pkId,action:'accept'};
+  rejected(()=>x.action(x.b,answer),'GARAGE_PK_TERMS');
+  if(kind==='reject')x.action(x.b,{...answer,action:'reject'});
+  else if(kind==='expired')x.advance(61000);
+  else{
+   x.action(x.b,{...answer,contest:true});
+   if(kind==='cancel')x.action(x.a,{...answer,action:'cancel'});
+   if(kind==='offline')x.presence.delete(x.b);
+   if(kind==='server')x.room(x.a,x.b,'garage',2);
+  }
+  x.store.sweepGaragePk();
+  assert.deepEqual(x.rows('garage_state'),old);assert.equal(x.rows('garage_pk_completions').length,0);
+  assert.equal(x.rows('garage_pk_locks').length,0);
+ }
+ const x=fixture(t);
+ x.inspect(db=>db.prepare("UPDATE garage_state SET data=json_set(data,'$.wrenches',1) WHERE account=?").run(x.a));
+ rejected(()=>x.invite({contest:true}),'GARAGE_PK_WRENCHES');
+ const {pk}=x.invite();
+ rejected(()=>x.action(x.b,{action:'accept',pkId:pk.pkId,contest:true}),'GARAGE_PK_TERMS');
+ assert.equal(x.store.getGaragePk(x.a).garagePk.current.status,'pending');
+});
+
+test('声望赛 · 第二个车库写入失败撤销整场，资源上限只加余额空间',t=>{
+ const x=fixture(t);
+ for(const user of [x.a,x.b]){x.prepareMission(user);x.talk(user);}
+ x.inspect(db=>db.prepare("UPDATE garage_state SET data=json_set(data,'$.energy',999999,'$.racingReputation',1000000) WHERE account=?").run(x.b));
+ const pk=startContest(x);x.advance(pk.readyAt-x.now());
+ x.inspect(db=>db.exec(`CREATE TRIGGER fail_peer BEFORE UPDATE ON garage_state WHEN OLD.account='${x.b}' BEGIN SELECT RAISE(ABORT,'fail race'); END`));
+ const old=x.snapshot();assert.throws(()=>x.store.sweepGaragePk(),/fail race/);assert.equal(x.snapshot(),old);
+ x.inspect(db=>db.exec('DROP TRIGGER fail_peer'));x.store.sweepGaragePk();
+ const peer=x.store.getGaragePk(x.b).garagePk.history[0].reward;
+ assert.equal(peer.energy,1);assert.equal(peer.reputation,0);assert.equal(peer.energyTotal,1000000);
+ assert.deepEqual(balances(x,x.a),[28,5015,2]);
+ assert.equal(x.rows('mission_receipts').filter(r=>r.kind==='carPk').length,2);
+});

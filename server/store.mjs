@@ -496,7 +496,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     pay:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     happy:season.happy,getLiveActor,resolveVisit:social.resolveVisit,isFriend:(a,b)=>social.friendAccounts(a).some(row=>row.account===b)&&!social.isSocialBlocked(a,b)});
-  garagePk=createGaragePkStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getGarageCarSnapshot:garage.getGarageCarSnapshot,requireGaragePkIdle:(account,...args)=>{if(worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account))throw new ApiError(409,'GARAGE_PK_COMBAT_BUSY','请先结束当前战斗');return garage.requireGaragePkIdle(account,...args);},
+  garagePk=createGaragePkStore({garage:garage.garagePkBridge,db,one,run,transaction,now,requireProfile,persist,getPresence,getGarageCarSnapshot:garage.getGarageCarSnapshot,requireGaragePkIdle:(account,...args)=>{if(worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account))throw new ApiError(409,'GARAGE_PK_COMBAT_BUSY','请先结束当前战斗');return garage.requireGaragePkIdle(account,...args);},
     isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),
     areFriends:(a,b)=>{const [low,high]=[a,b].sort();return a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);},
     onCarPk:missions.missionHooks.carPk,onCommitted:onGaragePkCommitted});

@@ -69,3 +69,34 @@
 /* The lower racer crosses the old timer and progress tags near the finish. */
 #garagePKLayer .garage-pk-racer:first-child .garage-pk-racer-name{bottom:auto;top:66px;left:-174px;right:146px}
 #garagePKLayer .garage-pk-racer:nth-child(2) .garage-pk-racer-name{bottom:auto;top:-33px}
+
+#garagePKLayer .garage-contest-choice .garage-pk-invite{left:292px;min-width:192px}
+#garagePKLayer .garage-contest-choice .garage-pk-free,
+#garagePKLayer .garage-pk-panel:has(.garage-contest-preview) .garage-pk-free,
+#garagePKLayer .garage-contest-preview{
+ background:#103b63eb;border:2px solid #b5e9ff;border-radius:20px;color:#fff5aa;font-size:17px;
+ font-weight:bold;padding:6px 14px;text-align:center;margin:5px auto
+}
+#garagePKLayer .garage-contest-preview{position:absolute;left:122px;right:122px;top:206px}
+#garagePKLayer :is(.garage-contest-enter,.garage-contest-confirm,.garage-contest-return){
+ font:bold 18px/24px 'Microsoft YaHei',sans-serif;padding:8px 17px;cursor:pointer;
+ border:3px solid #fff7d6;border-radius:16px;background:linear-gradient(#ffec86,#ffab2b);
+ color:#6a3209;box-shadow:0 3px #9b5320,0 5px 8px #183a5355
+}
+#garagePKLayer .garage-contest-enter{position:absolute;left:526px;bottom:67px;min-width:202px}
+#garagePKLayer .garage-contest-terms{
+ position:absolute;left:163px;right:163px;top:110px;box-sizing:border-box;
+ text-align:center;background:linear-gradient(#226ca6,#0a405c);border:5px solid #cff5ff;
+ border-radius:30px;color:#fff;padding:26px 14px;box-shadow:0 5px #123f66,0 8px 12px #132e5266
+}
+#garagePKLayer .garage-contest-terms h3{margin:0 auto 20px;color:#ffef9d;font-size:25px}
+#garagePKLayer .garage-contest-terms strong{font-size:20px}
+#garagePKLayer .garage-contest-terms p{font-size:17px;margin:16px auto}
+#garagePKLayer .garage-contest-values{padding:13px 5px;background:#e5fad4;color:#155440;border-radius:14px;font-weight:bold}
+#garagePKLayer .garage-contest-actions{display:flex;justify-content:center;gap:36px;margin:26px auto 8px}
+#garagePKLayer .garage-contest-return{background:linear-gradient(#b7f5ff,#70c5e9);color:#154a78;box-shadow:0 3px #106089}
+#garagePKLayer .garage-contest-totals{
+ position:absolute;left:18px;right:6px;bottom:-32px;background:#114c72f5;
+ padding:8px 6px;color:#fff5ba;border:3px solid #b6e4fa;border-radius:19px;
+ font-size:17px;line-height:22px;margin:0;font-weight:bold
+}

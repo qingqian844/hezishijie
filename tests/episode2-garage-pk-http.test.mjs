@@ -137,3 +137,38 @@ test('held real old-owner GET is discarded when scope returns to the same owner;
 test('held completed response cannot replace a newer real invitation or resurrect its old result',async t=>{
  const f=await fixture(t);await f.ready();const a=f.client(f.a),b=f.client(f.b),first=await clientStart(f,a,b);f.finish(first);a.hold();const read=a.e.api.refresh(),old=a.requests.at(-1);await old.ready;assert.equal(old.result.data.garagePk.history[0].status,'completed');a.e.api.close();a.hold(false);await a.e.api.refresh();await a.drain();await choose(f,a);a.e.button('发起赛车PK').click();await a.drain();const second=a.e.api.pk;assert.notEqual(second.pkId,first.pkId);assert.equal(second.status,'pending');await old.deliver();await read;assert.equal(a.e.api.pk.pkId,second.pkId);assert.equal(a.e.api.pk.status,'pending');assert.equal(a.e.get('.garage-pk-result'),null);assert.equal(f.counts(first.pkId).completions.length,2);assert.equal(f.counts(second.pkId).completions.length,0);
 });
+
+test('声望赛 · 双账号确认与完赛并发重读，挑战人付费一次，访客不见他人声望',async t=>{
+ const f=await fixture(t,{third:true});await f.ready();
+ const get=async user=>(await f.ok(user,'/api/garage')).garage;
+ const body={...await f.inviteBody(),contest:true};
+ const prior=await get(f.a);
+ for(const patch of [{contest:1},{contest:false},{wrenches:0},{reward:30},{energy:150},{reputation:1}])
+  failed(await f.action(f.a,{...body,...patch}),400,'GARAGE_PK_FIELDS');
+ const invitation=await f.action(f.a,body),pk=invitation.data.pk;
+ assert.equal(invitation.status,200);assert.equal(pk.contest,true);
+ assert.equal((await f.action(f.a,body)).data.replayed,true);
+ const {contest,...free}=body;
+ failed(await f.action(f.a,free),409,'GARAGE_PK_REQUEST_CONFLICT');
+ const accept=await f.command(f.b,'accept',pk.pkId);
+ failed(await f.action(f.b,accept),409,'GARAGE_PK_TERMS');
+ failed(await f.action(f.c,{...await f.command(f.c,'accept',pk.pkId),contest:true}),404,'GARAGE_PK_NOT_FOUND');
+ accept.contest=true;
+ const both=await Promise.all([f.action(f.b,accept),f.action(f.b,accept)]);
+ assert.ok(both.every(r=>r.status===200));assert.equal(both.filter(r=>r.data.replayed).length,1);
+ assert.equal((await get(f.a)).wrenches,prior.wrenches);
+ f.finish(both[0].data.pk);
+ const snapshots=await Promise.all([f.state(f.a),f.state(f.b),f.state(f.a),f.state(f.b)]);
+ for(const [i,v] of snapshots.entries()){
+  const row=v.garagePk.history[0],own=i%2?f.b:f.a;
+  assert.equal(row.receipt.account,own.account);assert.equal(row.receipt.reward.reputation,2);
+  assert.equal(row.fee.wrenches,i%2?0:2);
+  assert.equal(row.reward.wrenchesLeft,i%2?30:28);assert.equal(row.reward.energyTotal,5015);
+ }
+ const old=await f.action(f.a,body);
+ assert.equal(old.data.pk.status,'completed');assert.equal(old.data.replayed,true);
+ assert.equal((await get(f.a)).racingReputation,2);
+ assert.equal((await get(f.b)).wrenches,30);assert.equal((await get(f.a)).wrenches,28);
+ const visit=await f.ok(f.a,'/api/garage?owner='+f.b.account);assert.equal(visit.garage.racingReputation,undefined);
+ assert.equal(f.counts(pk.pkId).completions.length,2);await progressed(f);
+});

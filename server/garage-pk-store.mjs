@@ -1,3 +1,4 @@
+import {CONTEST,canContest,settleContest} from './garage-pk-contest.mjs';
 import {drawFriendCharm,readCharmCase,FRIEND_CHARMS} from './garage-charms.mjs';
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
@@ -12,7 +13,7 @@ const fields=(body,keys)=>{if(!body||typeof body!=='object'||Array.isArray(body)
  * transaction. No client result/finish input exists. Public methods notify only
  * after COMMIT; onCommitted must never mutate this database transaction.
  */
-export function createGaragePkStore({db,one,run,transaction,requireProfile,persist,getPresence,areFriends,isAccountAllowed,getGarageCarSnapshot,requireGaragePkIdle,onCarPk,onCommitted,now=Date.now,uuid=randomUUID}={}){
+export function createGaragePkStore({garage,db,one,run,transaction,requireProfile,persist,getPresence,areFriends,isAccountAllowed,getGarageCarSnapshot,requireGaragePkIdle,onCarPk,onCommitted,now=Date.now,uuid=randomUUID}={}){
  const callbacks=[one,run,transaction,requireProfile,persist,getPresence,areFriends,isAccountAllowed,getGarageCarSnapshot,requireGaragePkIdle,onCarPk];
  if(!db||!callbacks.every(fn=>typeof fn==='function')||callbacks.some(fn=>fn.constructor.name==='AsyncFunction'))throw new TypeError('Garage PK requires synchronous trusted SQLite, presence, car and completion callbacks');
  db.exec(`CREATE TABLE IF NOT EXISTS garage_pk_sessions(pk_id TEXT PRIMARY KEY,challenger TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,recipient TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,garage_owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,server INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN('pending','active','completed','rejected','cancelled','expired','disconnected')),data TEXT NOT NULL CHECK(json_valid(data)),created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,CHECK(challenger<>recipient),CHECK(garage_owner=recipient)) STRICT;
@@ -47,6 +48,8 @@ export function createGaragePkStore({db,one,run,transaction,requireProfile,persi
   for(const account of people(row)){
    const own=racers.find(r=>r.account===account),opponent=racers.find(r=>r.account!==account),outcome=row.data.result.placements.find(p=>p.account===account).outcome;
    const receipt={id:'garage-pk:'+row.pk_id+':'+account,pkId:row.pk_id,account,opponent:opponent.account,garageOwner:row.garage_owner,ownCarInstanceId:own.car.instanceId,ownTier:own.car.tuneTier??0,opponentCarInstanceId:opponent.car.instanceId,rulesVersion:row.data.rulesVersion,sourceKind:'friend-pk',acceptedAt:row.data.acceptedAt,startedAt:row.data.startsAt,participatedAt:own.participatedAt,completedAt:time,outcome,endReason:row.data.endReason,fee:{...R.fee},reward:null};
+   if(row.data.rulesVersion===CONTEST.version)
+    Object.assign(receipt,settleContest(garage,account,row.challenger,outcome));
    // The private draw is committed atomically with both racers' receipts.
    receipt.charm=drawFriendCharm(friendCharmCase(account));
    run('INSERT INTO garage_pk_completions VALUES(?,?,?,?,?,?)',row.pk_id,account,opponent.account,receipt.id,JSON.stringify(receipt),time);
@@ -68,20 +71,31 @@ export function createGaragePkStore({db,one,run,transaction,requireProfile,persi
   if(!sameRoom(...scopes,row.garage_owner,row.server)){terminal(row,'cancelled','scope-left',time);return true;}
   try{getGarageCarSnapshot(row.challenger,row.data.cars.challengerInstanceId);getGarageCarSnapshot(row.recipient,row.data.cars.recipientInstanceId);}catch(error){if(error instanceof ApiError&&error.code==='GARAGE_CAR_NOT_OWNED'){terminal(row,'cancelled','car-unavailable',time);return true;}throw error;}
   if(row.status==='pending'&&time>=row.data.expiresAt){terminal(row,'expired','invite-timeout',time);return true;}
-  if(row.status==='active'&&time>=row.data.readyAt){complete(row);return true;}
+  if(row.status==='active'&&time>=row.data.readyAt){
+   // Pending and live race locks already prevent training and racing.
+   // A cancellation, a lost presence or missing stock never spends a wrench.
+   if(row.data.rulesVersion===CONTEST.version&&!canContest(garage,row.challenger))
+    terminal(row,'cancelled','supplies-changed',time);
+   else complete(row);
+   return true;
+  }
   return false;
  }
  function publicPk(row,account){
   if(!has(row,account))return null;
   const d=row.data,receipt=one('SELECT detail FROM garage_pk_completions WHERE pk_id=? AND account=?',row.pk_id,account);
-  return {pkId:row.pk_id,version:d.version,status:row.status,phase:row.status==='active'?(now()<d.startsAt?'countdown':'racing'):row.status,challenger:{account:row.challenger,name:actor(row.challenger).name},recipient:{account:row.recipient,name:actor(row.recipient).name},garageOwner:row.garage_owner,server:row.server,scene:R.scene,createdAt:row.created_at,expiresAt:d.expiresAt,acceptedAt:d.acceptedAt,startsAt:d.startsAt,readyAt:d.readyAt,endedAt:d.endedAt,endReason:d.endReason,rulesVersion:d.rulesVersion,sourceKind:'friend-pk',cars:{...d.cars},racers:d.racers.map(r=>({...structuredClone(r),progress:row.status==='completed'?1:Math.max(0,Math.min(1,(now()-d.startsAt)/r.durationMs))})),result:structuredClone(d.result),receipt:receipt?JSON.parse(receipt.detail):null,fee:{...R.fee},reward:null};
+  const contest=d.rulesVersion===CONTEST.version;
+  const detail=receipt?JSON.parse(receipt.detail):null;
+  return {...(contest&&{contest:true}),pkId:row.pk_id,version:d.version,status:row.status,phase:row.status==='active'?(now()<d.startsAt?'countdown':'racing'):row.status,challenger:{account:row.challenger,name:actor(row.challenger).name},recipient:{account:row.recipient,name:actor(row.recipient).name},garageOwner:row.garage_owner,server:row.server,scene:R.scene,createdAt:row.created_at,expiresAt:d.expiresAt,acceptedAt:d.acceptedAt,startsAt:d.startsAt,readyAt:d.readyAt,endedAt:d.endedAt,endReason:d.endReason,rulesVersion:d.rulesVersion,sourceKind:'friend-pk',cars:{...d.cars},racers:d.racers.map(r=>({...structuredClone(r),progress:row.status==='completed'?1:Math.max(0,Math.min(1,(now()-d.startsAt)/r.durationMs))})),result:structuredClone(d.result),receipt:detail,fee:detail?.fee??{...R.fee},reward:detail?.reward??null};
  }
- function view(account,{pkId,replayed=false,notifyAccounts=[]}={}){const rows=all('SELECT pk_id FROM garage_pk_sessions WHERE challenger=? OR recipient=? ORDER BY created_at DESC,rowid DESC LIMIT ?',account,account,R.historyLimit);return {profile:actor(account),garagePk:{account,version:version(account),current:publicPk(current(account),account),history:rows.map(r=>publicPk(read(r.pk_id),account)),rules:{...R,fee:{...R.fee}},fee:{...R.fee},reward:null},...(pkId?{pk:publicPk(read(pkId),account)}:{}),replayed,serverTime:now(),notifyAccounts:[...new Set(notifyAccounts)]};}
+ function view(account,{pkId,replayed=false,notifyAccounts=[]}={}){const rows=all('SELECT pk_id FROM garage_pk_sessions WHERE challenger=? OR recipient=? ORDER BY created_at DESC,rowid DESC LIMIT ?',account,account,R.historyLimit);return {profile:actor(account),garagePk:{account,version:version(account),...(garage&&{contest:CONTEST}),current:publicPk(current(account),account),history:rows.map(r=>publicPk(read(r.pk_id),account)),rules:{...R,fee:{...R.fee}},fee:{...R.fee},reward:null},...(pkId?{pk:publicPk(read(pkId),account)}:{}),replayed,serverTime:now(),notifyAccounts:[...new Set(notifyAccounts)]};}
  function notify(accounts){if(!accounts.length||!onCommitted)return;try{const result=onCommitted([...new Set(accounts)]);if(result?.catch)result.catch(error=>console.error('Garage PK notification failed:',error.message));}catch(error){console.error('Garage PK notification failed:',error.message);}}
  function sweepAccounts(accounts,time){const changed=[];for(const account of new Set(accounts)){const row=current(account);if(advance(row,time))changed.push(...people(row));}return [...new Set(changed)];}
  function getGaragePk(account){const value=transaction(()=>{actor(account);const changed=sweepAccounts([account],now());return view(account,{notifyAccounts:changed});});notify(value.notifyAccounts);return value;}
  function garagePkAction(account,body){
   const allowed={invite:['action','garageOwner','ownCarInstanceId','opponentCarInstanceId','requestId','expectedVersion'],accept:['action','pkId','requestId','expectedVersion'],reject:['action','pkId','requestId','expectedVersion'],cancel:['action','pkId','requestId','expectedVersion']};
+  if(body?.contest===true&&(body.action==='invite'||body.action==='accept'))
+   allowed[body.action].push('contest');
   if(!Object.hasOwn(allowed,body?.action))fail(400,'GARAGE_PK_ACTION','请选择有效的赛车PK操作');fields(body,allowed[body.action]);token(body.requestId);
   if(!Number.isSafeInteger(body.expectedVersion)||body.expectedVersion<0)fail(400,'GARAGE_PK_VERSION','赛车PK版本无效');
   if(body.action==='invite'){requireAccount(body.garageOwner);token(body.ownCarInstanceId);token(body.opponentCarInstanceId);}else token(body.pkId);
@@ -100,7 +114,8 @@ export function createGaragePkStore({db,one,run,transaction,requireProfile,persi
     if(!sameRoom(a,b,target,a.profile.server))fail(409,'GARAGE_PK_SCOPE','请在同一服务器的好友车库赛车PK');
     if(current(account)||current(target))fail(409,'GARAGE_PK_BUSY','自己或好友正在处理另一场赛车PK');
     getGarageCarSnapshot(account,body.ownCarInstanceId);getGarageCarSnapshot(target,body.opponentCarInstanceId);requireGaragePkIdle(account);requireGaragePkIdle(target);
-    const id=token(uuid()),data={version:0,rulesVersion:R.version,cars:{challengerInstanceId:body.ownCarInstanceId,recipientInstanceId:body.opponentCarInstanceId},expiresAt:time+R.inviteMs,acceptedAt:null,startsAt:null,readyAt:null,endedAt:null,endReason:null,racers:[],result:null};
+    if(body.contest&&!canContest(garage,account))fail(409,'GARAGE_PK_WRENCHES','发起声望赛需要 2 把扳手');
+    const id=token(uuid()),data={version:0,rulesVersion:body.contest?CONTEST.version:R.version,cars:{challengerInstanceId:body.ownCarInstanceId,recipientInstanceId:body.opponentCarInstanceId},expiresAt:time+R.inviteMs,acceptedAt:null,startsAt:null,readyAt:null,endedAt:null,endReason:null,racers:[],result:null};
     run("INSERT INTO garage_pk_sessions VALUES(?,?,?,?,?,'pending',?,?,?)",id,account,target,target,a.profile.server,JSON.stringify(data),time,time);
     for(const who of [account,target])run('INSERT INTO garage_pk_locks VALUES(?,?)',who,id);
     row=read(id);bump(row);write(row,time);
@@ -113,6 +128,9 @@ export function createGaragePkStore({db,one,run,transaction,requireProfile,persi
      else{
       const [a,b]=people(row).map(scope);if(!permission(row))fail(403,'GARAGE_PK_FRIEND_REQUIRED','好友关系已经变化');if(!sameRoom(a,b,row.garage_owner,row.server))fail(409,'GARAGE_PK_SCOPE','双方必须同时在同服好友车库');
       requireGaragePkIdle(row.challenger,{pkId:row.pk_id});requireGaragePkIdle(row.recipient,{pkId:row.pk_id});
+      const contest=row.data.rulesVersion===CONTEST.version;
+      if(contest!==!!body.contest)fail(409,'GARAGE_PK_TERMS','请核对比赛规则后再应战');
+      if(contest&&!canContest(garage,row.challenger))fail(409,'GARAGE_PK_WRENCHES','发起方扳手不足');
       row.data.racers=people(row).map((who,index)=>{const car=getGarageCarSnapshot(who,index?row.data.cars.recipientInstanceId:row.data.cars.challengerInstanceId);return {account:who,name:actor(who).name,car,durationMs:garagePkDuration(car.stats),participatedAt:null};});
       row.status='active';row.data.acceptedAt=time;row.data.startsAt=time+R.countdownMs;row.data.readyAt=row.data.startsAt+Math.max(...row.data.racers.map(r=>r.durationMs));row.data.expiresAt=row.data.readyAt;bump(row);write(row,time);
      }
