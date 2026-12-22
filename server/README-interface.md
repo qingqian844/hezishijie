@@ -563,3 +563,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET `/api/spirits/brewing` 只供在线本人农场或精灵小屋，返回 profile、serverTime、brewing（版本 1、场景、站台、盒币、融合剂、四行配方与现存作物、药品、最近一笔记录）。POST `/api/spirits/brewing/action` 仅接收 action（农场 mix 或小屋 brew）、recipeId（berry、leaf、spring、vitality）、requestId（UUID）、server、version、expectedCount（现存配方张数）、expectedFee（合成时为 0）、confirmed:true。
 - 服务端按当前库存、配方与持有盒币重新核算。作物与融合剂从实际农场仓库扣除，药品共用 spirit_state。用一个事务记录配方库存、角色版本、收据及实际变动。同账号相同编号和意图重试返回原 receipt、replayed:true 和实时库存。换目标、改价、跨场景、余额不足均不结算。
+
+### 普通精灵试炼轮换（第 366 批）
+
+- POST `/api/spirits/action` 的 startFight 仅 mode=trial 可选 team。数组第一项必须是 instanceId，其余为本人背包其余可出战实例，按背包顺序，合计 2～5 只。省略 team 保持单只。服务端核对在线房间、站台、队员状态。fight.instanceId 始终指开局首发，fight.party.activeId 指当前出战者，members 保存开局能力、技能、实时血蓝和实际伤害。
+- fightTurn 的 move=switch 必填 nextId，沿用 fightId、expectedTurn 防止重放。体力为零且仍有队友时只接受换将或 abandonFight。每回合核对队伍状态，获胜按 reward.shares 各自加经验。首发、成员前后快照、实际扣血、奖励、任务凭据与存档在同一事务内核对并保存。旧试炼不补队伍。

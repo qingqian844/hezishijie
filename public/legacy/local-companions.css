@@ -805,3 +805,50 @@
 .companion-course .companion-panel .course-purchase{left:307px;width:158px;font-size:17px}
 .companion-course .companion-panel .course-exchange{left:472px;width:101px}
 .companion-course .companion-panel .course-paid-start{font-size:16px}
+
+/* Ordinary trial: alternate between the existing ability tray and the bag. */
+.companion-trial .companion-panel .trial-party-link{left:640px;top:500px;width:135px;height:39px;
+ border:2px solid #54341b;border-radius:18px;box-shadow:inset 0 0 0 2px #fff3a1,0 2px 0 #874219;
+ background:linear-gradient(#45d5b0,#047573);color:white;font:bold 16px/1.2 "Microsoft YaHei",sans-serif;text-shadow:0 2px #005563}
+.companion-trial .companion-panel .trial-party-link:disabled{background:#986f53;text-shadow:none}
+.spirit-decision .party-preview{display:flex;gap:7px;justify-content:center}
+.spirit-decision .party-preview>div{width:104px;padding:5px 0;background:#ffdb88;border:2px solid #ce7932;border-radius:14px;
+ font-size:16px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#793700}
+.spirit-decision .party-preview>div:first-child{background:#b6f3cd;border-color:#058171}
+.spirit-decision .party-preview .party-icon{width:69px;height:65px;object-fit:contain}
+.spirit-decision .party-choice .party-preview small{font-weight:bold;font-size:13px}
+.spirit-decision .party-choice{width:628px;min-height:268px;box-sizing:border-box;padding:22px 16px;gap:12px}
+.spirit-decision .party-choice p{font-size:21px;line-height:1.5}
+.spirit-decision .party-choice small{font-size:14px;text-align:center;color:#84501f}
+.spirit-decision .party-choice .spirit-decision-actions{gap:14px}
+.spirit-decision .party-choice .spirit-decision-btn{font-size:18px}
+.spirit-decision .party-choice .spirit-decision-btn:first-child{background:linear-gradient(#fff4cc,#e9b561);color:#734321;text-shadow:none}
+.spirit-decision .party-choice .spirit-decision-btn:last-child{background:linear-gradient(#61dabb,#088886);border-color:#0b625c}
+.companion-fight .party-toggle{position:absolute;z-index:4;right:18px;bottom:147px;width:176px;height:45px;color:#fff;
+ border:3px solid #74421e;border-radius:24px;box-shadow:inset 0 0 0 2px #ffed9b,0 3px 0 #754429;
+ background:linear-gradient(#27c6a4,#057872);font:900 19px/1.1 "Microsoft YaHei",sans-serif;text-shadow:0 2px #004e51;cursor:pointer}
+.companion-fight .party-toggle[aria-expanded=true]{background:linear-gradient(#f99c49,#cc501e);text-shadow:0 2px #85351b}
+.companion-fight .party-toggle:disabled{cursor:default;font-size:17px}
+.companion-fight .party-tray{display:flex;justify-content:center;padding:8px;gap:8px;overflow:visible}
+.companion-fight .party-tile{position:relative;width:148px;min-width:0;height:108px;flex:0 1 148px;padding:5px;
+ background:linear-gradient(#fff8cf,#ffd063);border:3px solid #9a531c;box-shadow:inset 0 0 0 2px #fffadd,0 2px 1px #824119;
+ border-radius:16px;display:grid;align-items:center;grid-template-columns:52px 1fr;grid-template-rows:36px 26px 27px;
+ color:#70350f;font:700 15px/1.12 "Microsoft YaHei",sans-serif;cursor:pointer}
+.companion-fight .party-tile:not(:disabled):is(:hover,:focus-visible){transform:translateY(-4px);outline:3px solid white}
+.companion-fight .party-tile:disabled{cursor:default}
+.companion-fight .party-tile[data-state=current]{background:linear-gradient(#e6ffd1,#63d7bc);border-color:#0c826d;color:#0d6257}
+.companion-fight .party-tile[data-state=down]{filter:grayscale(1);opacity:.86}
+.companion-fight .party-tile .party-icon{width:51px;height:54px;object-fit:contain;grid-row:1/3}
+.companion-fight .party-tile b{font-size:15px;line-height:17px}
+.companion-fight .party-tile span{font-size:13px}
+.companion-fight .party-tile small{grid-column:1/-1;font-size:13px;white-space:nowrap}
+.companion-fight .party-result{position:absolute;z-index:8;top:121px;left:265px;width:494px;background:linear-gradient(#fff7cf,#ffd584);
+ border:5px solid #914922;box-shadow:inset 0 0 0 3px #fff2ae,0 5px 0 #522d1e8c;box-sizing:border-box;
+ padding:13px 19px;border-radius:21px;color:#743b15;text-align:center;font-weight:bold}
+.companion-fight .party-result h3{margin:0 0 8px;color:#a12c0b;font-size:24px;line-height:30px}
+.companion-fight .party-result-row{display:grid;grid-template-columns:172px 76px 100px 84px;align-items:center;min-height:38px;
+ font-size:17px;background:#fff8da;border-bottom:1px dashed #dca154}
+.companion-fight .party-result-row:nth-child(2){min-height:27px;background:#108781;color:white;border:0;border-radius:12px 12px 0 0;font-size:15px}
+.companion-fight .party-result-row strong{display:flex;gap:9px;align-items:center;padding-left:16px}
+.companion-fight .party-result .party-small{width:36px;height:36px;object-fit:contain}
+.companion-fight .party-result p{margin:9px 0 0;font-size:16px;line-height:20px}

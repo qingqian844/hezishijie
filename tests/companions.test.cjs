@@ -968,3 +968,59 @@ test('试炼加次 · 回执错单或丢失只重读当前机会，不重复下�
     }finally{e.api.close();e.db.close();}
   }
 });
+
+test('轮换试炼独立于单独试炼，确认后按手选顺序开场，等待换将时旧按钮只提交一次',async t=>{
+  const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:[
+    {id:'dropBaby',instanceId:'water1',location:'bag'},{id:'dropBaby',instanceId:'water2',location:'bag'},
+    {id:'numbMonkey',instanceId:'fire',location:'storage'}
+  ]}});
+  t.after(()=>e.db.close());e.context.BoxScenes={current:'spiritRoom'};
+  await e.api.openTrial();const slots=[...e.get('.storage-grid').querySelectorAll('button')];
+  slots[1].click();e.label('轮换试炼').click();
+  assert.equal(e.get('.party-preview').children.length,2);e.label('再想想').click();assert.equal(e.api.state.fight,null);
+  e.label('轮换试炼').click();e.label('轮换出战').click();await settle();
+  assert.equal(e.api.state.fight.party.activeId,'water2');
+  e.label('更换精灵').click();assert.ok(e.get('.party-tray'));
+  assert.equal(e.label('换上第 1 只精灵 水滴宝宝').disabled,true);
+  e.defer();const next=e.label('换上第 2 只精灵 水滴宝宝');
+  next.click();next.click();const writes=e.requests.filter(r=>r.opts?.body?.move==='switch');
+  assert.equal(writes.length,1);assert.equal(writes[0].opts.body.nextId,'water1');
+  assert.equal(e.api.state.fight.party.activeId,'water2');e.defer(false);writes[0].resolve();await settle();
+  assert.equal(e.api.state.fight.party.activeId,'water1');assert.equal(e.api.state.fight.turn,1);
+  assert.ok(e.get('.solo-tray'));e.label('离开战斗').click();await settle();
+  assert.equal(e.get('.bag-spirit-name').textContent,'水滴宝宝');
+});
+test('轮换中倒下仅可换将或离场，重进后继续，结算逐只列出伤害及经验',async t=>{
+  const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:[
+    {id:'dropBaby',instanceId:'first',hp:1,location:'bag'},{id:'numbMonkey',instanceId:'other',location:'bag'}
+  ]}});
+  t.after(()=>e.db.close());e.context.BoxScenes={current:'spiritRoom'};
+  await e.api.openTrial();e.label('轮换试炼').click();e.label('轮换出战').click();await settle();
+  e.label('普攻').click();await settle();
+  for(const label of ['技能','普攻','道具','请选择接替精灵','换上第 1 只精灵 水滴宝宝'])assert.equal(e.label(label).disabled,true);
+  e.api.close();await e.api.openTrial();e.label('继续已有试炼').click();await settle();
+  assert.ok(e.get('.party-tray'));e.label('换上第 2 只精灵 火精灵').click();await settle();
+  for(let i=0;i<7&&e.api.state.fight.status==='active';i++){
+    e.get('.fight-action-element').click();await settle();
+  }
+  assert.equal(e.api.state.fight.status,'won');
+  assert.match(e.get('.party-result').textContent,/水滴宝宝.*倒下.*火精灵.*实际经验/);
+  assert.equal(e.saved.inventory.spirits[0].xp,0);assert.ok(e.saved.inventory.spirits[1].xp>0);
+});
+test('换将回执与选中实例不一致只重读，不重复换将',async t=>{
+  const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:[
+    {id:'thunderMice',instanceId:'one',location:'bag'},{id:'numbMonkey',instanceId:'two',location:'bag'}
+  ]}});
+  t.after(()=>e.db.close());e.context.BoxScenes={current:'spiritRoom'};
+  await e.api.openTrial();e.label('轮换试炼').click();e.label('轮换出战').click();await settle();
+  const api=e.context.BoxAPI,request=api.request,reads=e.requests.length;
+  api.request=async(url,opts)=>{
+    const r=await request(url,opts);
+    if(opts?.body?.move==='switch')r.spirits.fight.party.activeId='one';
+    return r;
+  };
+  e.label('更换精灵').click();e.label('换上第 2 只精灵 火精灵').click();await settle();
+  assert.ok(e.errors.some(err=>err.message.includes('换将回执')));
+  assert.equal(e.requests.slice(reads).filter(r=>r.opts?.body?.move==='switch').length,1);
+  assert.equal(e.requests.at(-1).url,'/api/spirits');assert.equal(e.api.state.fight.party.activeId,'two');
+});

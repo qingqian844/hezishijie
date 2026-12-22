@@ -11,6 +11,7 @@ import {magicItem,magicCount} from './magic-catalog.mjs';
 import {FLEA_RULES} from './flea-catalog.mjs';
 import {CRAFT_RECIPES,CRAFT_MATERIALS,CRAFT_TASK_POLICY} from './craft-catalog.mjs';
 import {isTrainingRoom} from './spirit-sanctuary.mjs';
+import {verifyPartyResult} from './spirit-party.mjs';
 import {SPIRIT_RULES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,trialXp,spiritStats} from './spirit-catalog.mjs';
 import {LIBRARY_CONTENT_VERSION,LIBRARY_TASK_POLICY,libraryBook,libraryContentHash} from './library-catalog.mjs';
 import {POSTAL_VERSION,POSTAL_TASK_POLICY,postalContentHash} from './postal-catalog.mjs';
@@ -114,13 +115,20 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
         valid=cap!==null&&receiptId==='spirit-trial:'+fightId&&result.rules_version==='local-spirit-trial-result-v1'&&origin?.rulesVersion===result.rules_version&&origin.context?.account===profile.account&&origin.context.scene===start.scene&&origin.context.server===start.server&&typeof origin.context.visitOwner==='string'
           &&start.started_at===result.started_at&&Number.isSafeInteger(start.started_at)&&start.started_at>=0&&result.completed_at>=start.started_at&&result.completed_at<=now()&&result.completed_at<initial.expiresAt&&initial.expiresAt===initial.startedAt+SPIRIT_RULES.fightExpiryMs&&initial.startedAt===start.started_at
           &&initial.fightId===fightId&&initial.instanceId===instanceId&&initial.mode==='trial'&&initial.status==='active'&&initial.turn===0&&initial.reward===null&&initial.player.hp>0&&initial.enemy.hp>0&&same(initial.trialOrigin,origin)
-          &&f.fightId===fightId&&f.instanceId===instanceId&&f.mode==='trial'&&f.status==='won'&&f.startedAt===start.started_at&&f.endedAt===result.completed_at&&f.expiresAt===initial.expiresAt&&f.enemy.hp===0&&f.player.hp>0&&positive(f.turn)&&same(f.trialOrigin,origin)&&same(f.player.stats,initial.player.stats)&&f.player.id===initial.player.id&&f.enemy.id===initial.enemy.id&&same(f.enemy.stats,initial.enemy.stats)
+          &&f.fightId===fightId&&f.instanceId===instanceId&&f.mode==='trial'&&f.status==='won'&&f.startedAt===start.started_at&&f.endedAt===result.completed_at&&f.expiresAt===initial.expiresAt&&f.enemy.hp===0&&f.player.hp>0&&positive(f.turn)&&same(f.trialOrigin,origin)&&f.enemy.id===initial.enemy.id&&same(f.enemy.stats,initial.enemy.stats)
           &&Array.isArray(f.log)&&f.log.some(event=>event.turn===f.turn&&event.target==='enemy'&&event.kind==='damage'&&positive(event.amount))
           &&c.receiptId===receiptId&&c.fightId===fightId&&c.instanceId===instanceId&&c.result==='won'&&c.completedAt===result.completed_at&&c.rulesVersion===result.rules_version&&same(c.reward,reward)&&same(f.trialCompletion,c)&&c.taskEligible===eligibleAtCompletion
           &&detail.context.account===profile.account&&detail.context.scene===result.scene&&detail.context.server===result.server&&typeof detail.context.visitOwner==='string'
-          &&Number.isSafeInteger(input.revision)&&input.revision>=0&&Number.isSafeInteger(input.coins)&&input.coins>=0&&input.spirit.instanceId===instanceId&&input.spirit.id===initial.player.id&&SPIRIT_BY_ID.has(input.spirit.id)&&Number.isSafeInteger(input.spirit.xp)&&input.spirit.xp>=0&&input.spirit.level===spiritLevel(input.spirit.xp,cap)&&same(input.spirit.stats,initial.player.stats)
+          &&Number.isSafeInteger(input.revision)&&input.revision>=0&&Number.isSafeInteger(input.coins)&&input.coins>=0&&input.spirit.instanceId===instanceId&&output.coins===input.coins+reward.coins;
+        const team=!!(origin?.party||initial.party||f.party);
+        if(valid&&team){
+          const saved=recorded?null:JSON.parse(one('SELECT profile FROM users WHERE account=?',profile.account).profile);
+          valid=verifyPartyResult({initial,f,input,output,cap,expectedXp,saved,profile});
+        }else if(valid){
+          valid=same(f.player.stats,initial.player.stats)&&f.player.id===initial.player.id&&input.spirit.id===initial.player.id&&SPIRIT_BY_ID.has(input.spirit.id)&&Number.isSafeInteger(input.spirit.xp)&&input.spirit.xp>=0&&input.spirit.level===spiritLevel(input.spirit.xp,cap)&&same(input.spirit.stats,initial.player.stats)
           &&expectedXp!==null&&((reward.coins===5&&reward.xp===expectedXp&&reward.limited===false)||(reward.coins===0&&reward.xp===0&&reward.limited===true))&&reward.levels===level-input.spirit.level
-          &&output.coins===input.coins+reward.coins&&output.spirit.instanceId===instanceId&&output.spirit.id===input.spirit.id&&output.spirit.trait===input.spirit.trait&&output.spirit.evolution===input.spirit.evolution&&output.spirit.xp===input.spirit.xp+reward.xp&&output.spirit.level===level&&output.spirit.growthRules===SPIRIT_RULES.provenance&&same(output.spirit.stats,expectedStats)&&output.spirit.hp===(reward.levels>0?expectedStats.maxHp:f.player.hp)&&output.spirit.mp===(reward.levels>0?expectedStats.maxMp:f.player.mp);
+          &&output.spirit.instanceId===instanceId&&output.spirit.id===input.spirit.id&&output.spirit.trait===input.spirit.trait&&output.spirit.evolution===input.spirit.evolution&&output.spirit.xp===input.spirit.xp+reward.xp&&output.spirit.level===level&&output.spirit.growthRules===SPIRIT_RULES.provenance&&same(output.spirit.stats,expectedStats)&&output.spirit.hp===(reward.levels>0?expectedStats.maxHp:f.player.hp)&&output.spirit.mp===(reward.levels>0?expectedStats.maxMp:f.player.mp);
+        }
         if(valid&&!recorded){
           const saved=JSON.parse(one('SELECT profile FROM users WHERE account=?',profile.account).profile),savedSpirit=saved.inventory?.spirits?.find(row=>row.instanceId===instanceId);
           valid=same(JSON.parse(state.data).fight,f)&&saved.revision===input.revision&&profile.revision===input.revision&&saved.coins===input.coins&&same(savedSpirit,input.spirit)&&same(owned,output.spirit)&&profile.coins===output.coins&&profile.scene===detail.context.scene&&profile.server===detail.context.server&&(profile.visitOwner||'')===detail.context.visitOwner;
