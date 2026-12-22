@@ -42,6 +42,7 @@ test('密使灵哨 · 手动领用，续用只延长一支，日期与体验一�
  assert.throws(()=>take(early),{code:'ENVOY_EXPIRED'});
  trial();trial(b);
  assert.throws(()=>take(early),{code:'ENVOY_CHANGED'});
+ a.visit('mouth');b.visit('mouth');
  const first=order(),before=a.profile(),end=now()+day;
  assert.throws(()=>take(first,b),{code:'ENVOY_CHANGED'});
  const paid=take(first);
@@ -82,7 +83,7 @@ test('密使灵哨 · 手动领用，续用只延长一支，日期与体验一�
 
 test('密使灵哨 · 不用刮刮码，不覆盖不死光年兑换的一个月魅影，两种到期分别清理',t=>{
  const {a,trial,store,db,take,wear,now,tick}=setup(t);
- trial();take();wear();a.visit('bank');
+ trial();a.visit('mouth');take();wear();a.visit('bank');
  for(const [i,chapter] of ['chimes','letter','lens','gate'].entries())
   db.prepare('INSERT INTO lightyear_pages(account,chapter,place) VALUES(?,?,?)').run(a.account,chapter,i+1);
  const read=()=>store.getPhantom(a.account,a.context);
@@ -103,12 +104,12 @@ test('密使灵哨 · 不用刮刮码，不覆盖不死光年兑换的一个月�
 test('密使灵哨 · 不能自填期限、改编号、忽略确认、跨会话领取，收据和库存同进退',async t=>{
  const g=setup(t),{a,b,order,take,trial,db,store,count}=g;
  const request=await activityApi(t,g),post=(p,cmd)=>request(p,'envoy/action',cmd);
- trial();const body=order();
+ trial();a.visit('mouth');const body=order();
  assert.equal((await post(null,body)).status,401);
  for(const change of [{confirmed:false},{price:0},{itemId:'10181'},{owner:b.account},{expiresAt:9},{purchase:true}])
   assert.equal((await post(a,{...body,...change})).code,'ENVOY_FORM');
  assert.throws(()=>store.envoyAction(a.account,body,b.context),{code:'ENVOY_ROOM'});
- a.visit('4',2);assert.throws(()=>take(body),{code:'ENVOY_CHANGED'});a.visit('4');
+ a.visit('mouth',2);assert.throws(()=>take(body),{code:'ENVOY_CHANGED'});a.visit('mouth');
  const before=a.profile();
  db.exec("CREATE TRIGGER reject_write BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'stop'); END;");
  assert.throws(()=>take(body),/stop/);assert.equal(count(),0);assert.deepEqual(a.profile(),before);
@@ -121,8 +122,8 @@ test('密使灵哨 · 不能自填期限、改编号、忽略确认、跨会话�
 
 test('密使灵哨 · 取消不领，错单、错人、缺背包或过期回执不宣称新领成功，核对后只定位本人盒帽',async t=>{
  const {a,trial,read,take,count}=setup(t);
- trial();
- const ui=counter('envoy','4','',{},a.profile());
+ trial();a.visit('mouth');
+ const ui=counter('envoy','mouth','',{},a.profile());
  await ui.reply(read());ui.btn('密使灵哨').click();ui.btn('免费领用').click();ui.btn('再想想').click();
  assert.equal(ui.requests.length,1);
  ui.btn('免费领用').click();ui.btn('确定').click();
@@ -138,4 +139,46 @@ test('密使灵哨 · 取消不领，错单、错人、缺背包或过期回执�
  assert.equal(ui.owner.inventory.caps[0][0],hat);
  ui.btn('去背包召唤').click();assert.equal(ui.messages.at(-1).destination,hat);
  assert.equal(ui.messages.at(-1).rule,'envoy');
+});
+
+test('龙嘴灵哨 · 首领核对本人实景，不能从丛林领或带票离场，已领的收据可异地重查',t=>{
+ const {a,trial,read,take,order,count,extend}=setup(t);
+ trial();
+ for(const scene of ['4','matou','dada','beach','dinosaur','forest','bank']){
+  a.visit(scene);
+  assert.equal(read().envoy.whistle.available,false);
+  assert.throws(()=>take(),{code:'ENVOY_MOUTH'});
+ }
+ a.visit('mouth');
+ const body=order();
+ assert.equal(read().envoy.whistle.available,true);
+ a.visit('forest');assert.throws(()=>take(body),{code:'ENVOY_CHANGED'});
+ assert.equal(count(),0);
+ a.visit('mouth');const {receipt}=take();
+ a.visit('1');assert.equal(take({action:'whistle',confirmed:true,requestId:receipt.requestId,
+   ticket:receipt.ticket,week:receipt.week}).replayed,true);
+ assert.equal(count(),1);
+ extend();assert.equal(read().envoy.whistle.available,true);
+ assert.equal(take().receipt.previous,receipt.expiresAt);
+ assert.equal(a.profile().inventory.caps.length,1);
+});
+
+test('龙嘴灵哨 · 引路只走当前一段，船上不引路，龙嘴对话才显示确认领取',async t=>{
+ const {a,trial,read,count}=setup(t);
+ trial();
+ for(const [scene,button] of [['1','去城东码头'],['4','去城东码头'],['matou','查看哒哒号'],
+   ['dada',null],['beach','进入恐龙岛'],['dinosaur','去沉睡器'],['forest','登上龙嘴'],['mouth','免费领用']]){
+  a.visit(scene);
+  const ui=counter('envoy',scene,'#whistle',{},a.profile());
+  await ui.reply(read());
+  assert.equal(!!ui.btn('免费领用'),scene==='mouth',scene);
+  if(scene==='mouth')continue;
+  if(button){
+   ui.btn(button).click();
+   assert.equal(ui.messages.at(-1).destination,'island');
+   assert.equal(ui.messages.at(-1).rule,'envoy');
+  }else assert.equal(ui.btn('去城东码头'),undefined);
+  assert.equal(ui.requests.length,1);
+ }
+ assert.equal(count(),0);
 });

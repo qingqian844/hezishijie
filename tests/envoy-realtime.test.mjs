@@ -115,6 +115,10 @@ test('密使灵哨 · 同场能看到佩戴和到期收回，收据和租期只�
   const {receipt}=await a.request('station-trial/action',{
     action:'claim',ticket:station.ticket,windowStart:station.windowStart,confirmed:true,requestId:randomUUID()
   });
+  for(const u of [a,b]){
+    u.send({type:'join',server:1,scene:'mouth'});
+    await u.wait('presence',p=>p.self.scene==='mouth');
+  }
   const {envoy:{ticket,week}}=await a.request('envoy');
   await a.request('envoy/action',{action:'whistle',ticket,week,confirmed:true,requestId:randomUUID()});
   await a.request('profile',{outfit:{hat:'10190'}});

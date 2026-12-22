@@ -839,3 +839,21 @@ test('端午 · 奶奶和啾啾的活动对话保留饺子会、故事和木板�
     assert.equal(frame(e)?.src,'canvas/duanwu/index.html?v=video-398#'+entry);
   }
 });
+
+test('龙嘴的魅影 · 第三项密使灵哨只在本人仍在龙嘴时开页，不领物也不动原有两项',async()=>{
+ for(const leave of [true,false]){
+  const e=environment(),entry=scenes.mouth.dialogues[1];
+  assert.deepEqual(entry.buttons,['寻找仙菇','复活图鉴','密使灵哨']);
+  e.ctx.BoxScenes.scenes.mouth=scenes.mouth;e.ctx.BoxScenes.load('mouth');
+  e.adoptReal(savedProfile(e,{scene:'mouth',visitOwner:''}));
+  Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'mouth',server:e.profile().server}});
+  e.open('meiYing',entry);const b=e.control('event3');
+  if(leave)e.ctx.BoxScenes.load('1');
+  b.onclick();b.onclick();
+  if(leave){assert.equal(e.transport.length,0);continue;}
+  assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+  e.ack(0,{profile:e.profile()});await flush();
+  assert.match(frame(e)?.src,/^canvas\/envoy\/index\.html\?v=video-\d+#whistle$/);
+  assert.equal(e.transport.length,1);
+ }
+});

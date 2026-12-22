@@ -21,7 +21,10 @@ export function createEnvoyWhistle({db,reserved,persist}){
     const row=caps.find(whistle);
     const heldUntil=row?.[4]===marker&&Number.isSafeInteger(row[3])?row[3]:null;
     const blocked=!!reserved?.(account,itemId)||!!row&&!heldUntil;
-    const available=!!expiresAt&&!blocked&&(!heldUntil||heldUntil<expiresAt)&&!loan.get(account,expiresAt);
+    // A contemporary player account places the whistle at the top of
+    // Dragon Mouth. A still-valid loan can be renewed wherever it is worn.
+    const available=!!expiresAt&&!blocked&&(heldUntil?heldUntil<expiresAt:profile.scene==='mouth')&&
+      !loan.get(account,expiresAt);
     return {itemId,heldUntil,blocked,available};
   }
   function replay(response,body){
@@ -36,6 +39,7 @@ export function createEnvoyWhistle({db,reserved,persist}){
     const {profile,serverTime,envoy}=response;
     const {account,inventory:{caps}}=profile,{expiresAt,whistle:w}=envoy;
     if(body.ticket!==envoy.ticket)fail('CHANGED','体验期限或场景有变化，请重新确认。');
+    if(!w.heldUntil&&profile.scene!=='mouth')fail('MOUTH','请先登上龙嘴，找魅影领用灵哨。');
     if(w.blocked)fail('TRADE','请先整理背包或收回托管中的灵哨。');
     if(!w.available)fail('TAKEN','这期体验的灵哨已经领用过了。');
     if(!w.heldUntil&&caps.length>=10000)fail('LIMIT','请先为灵哨腾出一个盒帽位置。');

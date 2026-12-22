@@ -858,7 +858,7 @@
     if(rule==='stationBasket'||rule==='envoy'&&['10254','10190'].includes(v)){
       const envoy=rule==='envoy';
       if(!envoy&&(v!=='10044'||scene!=='1')||!journeyActor(target,envoy)||
-         $('#game2 iframe')?.getAttribute('src')!==(envoy?envoyUrl:stationBasketUrl)||
+         !(envoy?onEnvoyPage():$('#game2 iframe')?.getAttribute('src')===stationBasketUrl)||
          !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
       const here=npcSyncIdentity(),identity=npcIdentityEpoch;
       closeFrame();stop();handbookAction('inventory');
@@ -872,11 +872,20 @@
       closeFrame();return openEnvoy();
     }
     if(rule==='envoy'){
-      if(!['stationTrial','calendar','tower','guard','dojo','envoyCard'].includes(v)||!journeyActor(target,true)||
-         $('#game2 iframe')?.getAttribute('src')!==envoyUrl)return;
+      if(!['stationTrial','calendar','tower','guard','dojo','envoyCard','island'].includes(v)||!journeyActor(target,true)||
+         !onEnvoyPage())return;
       closeFrame();stop();
       if(v==='stationTrial')return topTrip('1',()=>openYinweiFrame(stationTrialUrl,'车站密使体验','1'));
       if(v==='calendar')return topTrip('4',openDreamTrial);
+      if(v==='island'){
+        if(['dada','divingroom','mouth'].includes(scene))return;
+        const door={4:'quay',beach:'dinosaur',stonehenge:'stonehengeO',tribe:'tribeO',
+          dinosaur:['zztest','10110'].includes(window.BoxAPI.getProfile()?.outfit?.hat)?'forest':'avatarMachine',
+          forest:'dragonMouth'}[scene];
+        if(door)return journeyDoor(scene,door);
+        if(scene==='matou')return document.getElementById('dada')?.focus();
+        return topTrip('4',()=>journeyDoor('4','quay'));
+      }
       if(v==='envoyCard')return openYinweiFrame('canvas/yinwei/kunta.html?view=bag#envoy-card','密使经验卡');
       if(v==='dojo')return topTrip('meditationRoom');
       return v==='tower'?topTrip('towerHall'):topTrip('midao',()=>document.getElementById('ironGuard')?.click());
@@ -2171,6 +2180,7 @@
         if(context.scene==='mouth'&&(id==='meiYing'||id==='zyn')){
           if(!npcTicketCurrent(ticket))return;
           finishNpcTicket(ticket);
+          if(id==='meiYing'&&i===2)return openEnvoy('whistle');
           return openIsland(id==='meiYing'?(i===0?'fungus':'revive'):(i===0?'light':'tide'));
         }
         if(id==='pandaGod'&&context.scene==='treeHouse'){
@@ -2467,8 +2477,15 @@
   const treasureUrl='canvas/treasure/index.html?v=video-323';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-413';
-  const envoyUrl='canvas/envoy/index.html?v=video-451';
-  function openEnvoy(){stop();return openYinweiFrame(envoyUrl,'密使超能力',scene);}
+  const envoyUrl='canvas/envoy/index.html?v=video-452';
+  function onEnvoyPage(){
+    const url=$('#game2 iframe')?.getAttribute('src');
+    return url===envoyUrl||scene==='mouth'&&url===envoyUrl+'#whistle';
+  }
+  function openEnvoy(entry){
+    stop();
+    return openYinweiFrame(envoyUrl+(entry==='whistle'&&scene==='mouth'?'#whistle':''),'密使超能力',scene);
+  }
   const dreamTrialUrl='canvas/dream-trial/index.html?v=video-413';
   function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
   function visitDreamTrial(){

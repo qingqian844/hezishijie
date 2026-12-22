@@ -6,7 +6,7 @@
   const valid=n=>Number.isSafeInteger(n)&&n>=0;
   const ticket=t=>typeof t==='string'&&/^[a-f0-9]{32}$/.test(t);
   const dayMs=86400000;
-  let pointsOpen=false,whistleOpen=false;
+  let pointsOpen=false,whistleOpen=location.hash==='#whistle';
   function validGrowth(g,t,end){
     if(!g||![g.days,g.activeLogins,g.expiredLogins,g.total].every(valid)||
       g.total!==g.days*3+g.activeLogins*2+g.expiredLogins||
@@ -48,7 +48,7 @@
     const loans=p.inventory.caps.filter(row=>row?.[0]==='10190'&&row[4]==='envoy-whistle-v1');
     if(w.heldUntil===null?loans.length!==0:
        loans.length!==1||loans[0][3]!==w.heldUntil||!valid(w.heldUntil)||w.heldUntil<=t)return false;
-    return !w.available||!w.blocked&&d.expiresAt!==null&&(!w.heldUntil||w.heldUntil<d.expiresAt);
+    return !w.available||!w.blocked&&d.expiresAt!==null&&(w.heldUntil?w.heldUntil<d.expiresAt:p.scene==='mouth');
   }
   function verify({profile:p,serverTime:t,envoy:d,receipt:r,replayed},body){
     if(!d||!valid(t)||!valid(p.coins)||p.account!==d.account||p.server!==d.server||p.scene!==d.scene||
@@ -113,16 +113,22 @@
   function ride({source,el,list,nav,note,button,check,go,refresh,redisplay}){
     const {envoy:d,receipt:r,profile:p,replayed,serverTime}=source;
     const w=d.whistle,held=!!w.heldUntil,worn=held&&p.outfit?.hat===w.itemId;
+    const approach=!held&&p.scene!=='mouth';
+    const stepName=({beach:'进入恐龙岛',dinosaur:['zztest','10110'].includes(p.outfit?.hat)?'前往恐龙丛林':'去沉睡器',
+      forest:'登上龙嘴',stonehenge:'返回海滩',tribe:'返回恐龙岛',matou:'查看哒哒号',dada:'',divingroom:''})[p.scene]??'去城东码头';
     const card=el('section',null,'mount'),guide=el('section',null,'flight');
     card.append(el('h2','密使专属 · 灵哨'),el('div',null,'mount-art'),
-      el('strong',worn?'已召唤魅影':held?'灵哨已放入背包':d.expiresAt?'等你来召唤':'体验期间可领用'),
+      el('strong',worn?'已召唤魅影':held?'灵哨已放入背包':d.expiresAt?(approach?'我在龙嘴等你':'等你来召唤'):'体验期间可领用'),
       el('p',held?'有效至 '+stamp(w.heldUntil):d.expiresAt?'可用至 '+stamp(d.expiresAt):'在车站或城东领取体验'));
-    guide.append(el('h2','骑着魅影去恐龙岛'));
-    for(const [i,line] of ['领用灵哨，打开公民背包。','在盒帽栏点灵哨，确认召唤魅影。','打开地图，选择恐龙岛直飞。'].entries()){
+    guide.append(el('h2',approach?'去龙嘴找魅影':'骑着魅影去恐龙岛'));
+    const steps=approach?['城东码头乘哒哒号，海滩上岛。','在沉睡器变身，进入恐龙丛林。','挑战登上龙嘴，点魅影领灵哨。']:
+      ['领用灵哨，打开公民背包。','在盒帽栏点灵哨，确认召唤魅影。','打开地图，选择恐龙岛直飞。'];
+    for(const [i,line] of steps.entries()){
       const step=el('p');step.append(el('b',i+1),el('span',line));guide.append(step);
     }
-    guide.append(el('small','在背包里再次点击灵哨即可收起。乘船时请先下船。'));
+    guide.append(el('small',approach?'首次要在龙嘴领用，续用未到期的灵哨可以在原地办理。':'在背包里再次点击灵哨即可收起。乘船时请先下船。'));
     list.append(card,guide);
+    if(d.expiresAt&&approach&&stepName&&!w.blocked)button(nav,stepName,()=>go('island','envoy',true),'accept');
     if(w.available)button(nav,held?'续用灵哨':'免费领用',()=>check(
       (held?'续用':'领用')+'密使灵哨至 '+stamp(d.expiresAt)+'，确认吗？',
       {action:'whistle',week:d.week,ticket:d.ticket,confirmed:true},
