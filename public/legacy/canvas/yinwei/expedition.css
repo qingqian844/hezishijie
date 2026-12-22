@@ -385,3 +385,7 @@
 .ex-campus .ex-drop{font-size:14px;font-weight:bold;color:#6a3d17}
 .ex-campus .ex-raid-road li.beaten .ex-drop{color:#254c31}
 .ex-campus .ex-yard li::after{display:none}
+
+.ex-result nav:has(.ex-school-door){display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.ex-result .ex-school-door,.ex-raid-nav .ex-school-door{background:linear-gradient(#268e98,#0e5d68);color:#fffdea;white-space:nowrap}
+.ex-raid-nav:has(.ex-school-door) small{max-width:273px;text-align:center}

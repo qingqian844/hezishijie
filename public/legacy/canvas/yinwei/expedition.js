@@ -539,16 +539,22 @@
  function nextGuard(spec){
   return playground(spec).find(a=>!earned(a.stages[0]));
  }
- function goToGuard(a){
+ function goToSchoolArea(a){
   if(blocked()||visit||team||k.busy||!a||a.scene!==scene)return;
   host.postMessage({type:'box-world:journey-go',rule:'explore',destination:scene,target:a.id},root.location.origin);
+ }
+ function schoolDoor(nav,spec,available){
+  const area=data.areas.find(a=>a.id===spec.id&&a.scene===scene);
+  if(!area)return;
+  nav.append(button('去'+area.name,()=>{if(available())goToSchoolArea(area);},
+   'ex-mini ex-school-door',blocked()||k.busy||!!visit||!!team));
  }
  function guardCards(list,spec){
   playground(spec).forEach(a=>{
    const t=a.stages[0],done=earned(t);
    const cell=el('li',done?'beaten':'');
    if(a===nextGuard(spec))cell.setAttribute('aria-current','step');
-   const go=button('',()=>{if(view==='raid'&&raidSpec()===spec&&!earned(t))goToGuard(a);},
+   const go=button('',()=>{if(view==='raid'&&raidSpec()===spec&&!earned(t))goToSchoolArea(a);},
     'ex-guard',done||blocked()||k.busy||!!visit||!!team);
    go.append(el('b','',a.name),image(t),el('span','',done?'守卫已胜':'挑战守卫'));
    go.setAttribute('aria-label',a.name+(done?'已击败':'，挑战守卫'));cell.append(go);list.append(cell);
@@ -577,7 +583,7 @@
   const count=guards?guards.filter(a=>earned(a.stages[0])).length:index;
   const meta=el('div','ex-raid-meta');
   meta.append(el('b','',data.habitats[row.scene]+'　/　'+row.name),
-   el('span','',spec.campus?'校园探险　·　原建议 '+spec.campus.range+' 级':spec.cave?'2012 年十月　·　原建议 '+spec.cave.range+' 级':spec.boss?'2012 年十月　·　'+'★'.repeat(spec.boss.stars)+'　原建议 '+spec.boss.range+' 级':'九月探险　·　2012 年活动回看'),el('b','',(guards?'操场守卫 ':'已击败 ')+count+' / '+(guards||spec.stages).length));
+   el('span','',spec.campus?'校园第 '+spec.campus.round+' 关　·　原建议 '+spec.campus.range+' 级':spec.cave?'2012 年十月　·　原建议 '+spec.cave.range+' 级':spec.boss?'2012 年十月　·　'+'★'.repeat(spec.boss.stars)+'　原建议 '+spec.boss.range+' 级':'九月探险　·　2012 年活动回看'),el('b','',(guards?'操场守卫 ':'已击败 ')+count+' / '+(guards||spec.stages).length));
   const list=el('ol','ex-raid-road');
   if(guards){list.className+=' ex-yard';guardCards(list,spec);}
   else spec.stages.forEach((item,i)=>{
@@ -607,6 +613,16 @@
   if(guards){
    info.append(el('h2','','第一关 · 操场'),el('p','',reason),
     el('small','',row.name+'首次入场需要 '+cost+'。对手为'+spec.stages.map(s=>s.name).join('、')+'。'));
+  }else if(spec.campus?.maskName){
+   const name=spec.campus.maskName;
+   info.append(el('h2','',chest?'实验楼已夺回 · 礼包已领取':!t?'夺回实验楼，打开通关礼包吧！':
+    progress?'第 '+(index+1)+' 战 · '+t.name:'首次入场消耗 '+cost),
+    el('p','',reason||(chest?chest.mask?'获得 '+chest.mask.name:chest.maskResult==='complete'?
+     '已收藏'+name+'，保留原来的面具。':'这次没有抽到面具，普通第一关仍有机会获得。':
+     '通关礼包有机会获得'+name+'，已有时不重复发放。')),
+    el('small','',chest?'积木块已存入法宝材料。面具可在隐卫背包中佩戴。':progress?
+     '入场已扣 '+cost+'。战败、撤离或重连不会再扣。':
+     '当前有 '+k.secretOrders+' 密令、'+k.dojo.energy+' 精力。教学楼与实验楼分别收费。'));
   }else if(spec.boss||spec.cave){
    const name=(spec.boss||spec.cave).maskName;
    info.append(el('h2','',chest?prize.name+'已存入法宝材料':!t?'全部击败，可以打开宝箱了！':spec.cave?'第 '+(index+1)+' 战 · '+t.name:'挑战首领 · 本地 Lv.'+t.level),
@@ -635,6 +651,10 @@
   nav.append(button('返回六关地图',()=>change('map'),'ex-mini',blocked()),
    el('small','',spec.cave?'本地规则 · 挑战顺序、数值和宝箱内容为本地设定。':spec.boss?'本地规则 · 免费入场，技能数值与宝箱内容为本地设定。':spec.oxygen?'本地规则 · 免费入场，供氧时长和宝箱掉落为本地设定。':
     '本地规则 · 入场费只收一次，宝箱材料和数量为本地设定。'));
+  if(spec.campus&&!t){
+   const next=data.raids.find(s=>s.campus?.round===spec.campus.round+1&&s.scene===scene);
+   if(next)schoolDoor(nav,next,()=>view==='raid'&&raidSpec()===spec);
+  }
   const target=spec.mask&&row.stages.find(t=>t.bossMask===spec.mask);
   if(chest&&target&&maskFor(target)){
    const name=heldMask(target)?'查看面具':'面具去处';
@@ -646,7 +666,7 @@
    },'ex-mini ex-see-mask',blocked()));
   }
   if(missing)nav.append(button((need.field?'去挑战':'去')+need.name,()=>{
-   if(spec.campus){if(view==='raid'&&raidSpec()===spec)goToGuard(need);return;}
+   if(spec.campus){if(view==='raid'&&raidSpec()===spec)goToSchoolArea(need);return;}
    if(!blocked()&&!visit&&!team&&!k.busy)host.postMessage({type:'box-world:journey-go',rule:'explore',
     destination:need.scene,target:need.id,...need.field?{}:{depth:firstUncleared(need)+1}},root.location.origin);
   },'ex-start',blocked()||k.busy||!!visit||!!team));
@@ -804,10 +824,11 @@
   if(won&&b.target.depth===0){
    const school=data.raids?.find(s=>s.scene===scene&&s.campus?.guards.includes(b.target.id));
    if(school){
-    const target=nextGuard(school)??data.areas.find(a=>a.id===school.id);
-    controls.append(button((target.field?'去挑战':'去')+target.name,()=>{
-     if(k.expedition?.id===b.id&&view==='battle')goToGuard(target);
+    const target=nextGuard(school),current=()=>k.expedition?.id===b.id&&view==='battle';
+    if(target)controls.append(button('去挑战'+target.name,()=>{
+     if(current())goToSchoolArea(target);
     },'ex-mini',blocked()||k.busy||!!visit||!!team));
+    else for(const spec of data.raids)if(spec.scene===scene&&spec.campus)schoolDoor(controls,spec,current);
    }
    const next=data.raids?.find(spec=>spec.requires===b.target.id&&spec.scene===scene);
    const gate=next&&data.areas.find(a=>a.id===next.id&&a.scene===scene);

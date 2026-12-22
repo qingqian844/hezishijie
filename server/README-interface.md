@@ -757,3 +757,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 校园的 `startRaid` 区域 1 由服务端逐个查验 `campus.guards` 对应的场地胜利，缺任意一人返回 `EXPEDITION_RAID_LOCKED`。首次确认 25 密令、15 精力，已有入场记录的后续战为 0、0。
 - 各战按目标的 `prizeMask` 独立结算，`receipt.drop` 与对应的 `raids[1].wins[i].drop` 保存同一结果。仅 `won` 附带面具，`miss` 未得，`complete` 已有。面具和经验随胜利写入，材料仍需 `openRaidChest`。
+
+### 夺回实验楼（第 408 批）
+
+- `startRaid` 区域 5 与区域 1 共用 `campus.guards`，各自收取 25 密令、15 精力。`campus.round` 为校园攻略中的顺序，不作额外付费或开箱前置条件。区域 5 的面具只在通关礼包结算，记录在 `raids[5].chest`，不占教学楼三次掉落。

@@ -612,3 +612,48 @@ test('守卫教学楼 · 三战独立结算对应面具，首战撤退不重收�
  assert.deepEqual(read().bag,beforeChest.bag);assert.deepEqual(read().explored,old.explored);
  assert.equal(read().secretOrders,25);assert.equal(read().dojo.energy,65);
 });
+
+test('夺回实验楼 · 必须打败四个守卫，教学楼入场、进度和收据不抵扣实验楼费用',t=>{
+ const g=setup(t,5),{spec,read,send,seed,begin,progress,finish,request,chest,stock,count}=g;
+ assert.deepEqual(spec.stages.map(t=>t.name),['二氧化碳','硫化氢','笑气','小偷']);
+ assert.equal(spec.campus.range,'25–30');assert.equal(spec.mask,'mask:boss-5-1');
+ seed(50,100,220);playground(g,[1072,1513,1073]);
+ assert.throws(()=>begin(),/先击败外语老师/);assert.equal(progress(),undefined);
+ playground(g,[1512]);
+ const enter=(action,more)=>request(action,{areaId:1,scene:'boxSchool',server:1,expectedRevision:read().revision,confirmed:true,...more});
+ for(const depth of [1,2,3]){
+  const b=send(enter('startRaid',{depth,orders:depth===1?25:0,energy:depth===1?15:0,gate:1})).kunta.expedition;
+  assert.equal(finish(b).b.status,'won');
+ }
+ send(enter('openRaidChest'));
+ const old=read();assert.equal(old.secretOrders,25);assert.equal(old.dojo.energy,65);
+ assert.throws(()=>begin({orders:0,energy:0}),{code:'EXPEDITION_RAID_PRICE'});
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_INCOMPLETE'});
+ assert.deepEqual(old,read());
+ const first=begin();assert.deepEqual(first.entry,{orders:25,energy:15});
+ send(request('leaveExpedition',{expeditionId:first.id}));
+ assert.equal(progress().wins.length,0);
+ for(const stage of spec.stages){
+  const b=begin();assert.equal(b.target.name,stage.name);
+  assert.deepEqual(b.entry,{orders:0,energy:0});
+  const {b:end,last}=finish(b);
+  assert.equal(end.status,'won');assert.equal(end.receipt.drop,undefined);
+  assert.equal(send(last).replayed,true);assert.equal(progress().wins.length,stage.depth);
+ }
+ assert.equal(stock(),0);assert.equal(read().secretOrders,0);assert.equal(read().dojo.energy,50);
+ assert.equal(read().totalXp,old.totalXp+90);
+ const cmd=chest(),prize=send(cmd).chest;
+ assert.equal(prize.name,'积木块');assert.equal(stock(),3);
+ assert.equal(read().bag.some(m=>m.itemId===spec.mask),prize.maskResult==='won');
+ assert.deepEqual(send(cmd).chest,prize);
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_TAKEN'});
+ assert.equal(read().relicStock['64000003'],3);assert.deepEqual(read().raids[1],old.raids[1]);
+ assert.deepEqual(read().explored,old.explored);assert.equal(count('raidChest'),2);
+});
+
+test('夺回实验楼 · 已有操场记录可直接选择实验楼，不依赖教学楼开箱，也不改六关',t=>{
+ const g=setup(t,5);g.seed();playground(g);
+ assert.equal(g.read().raids,undefined);assert.equal(g.begin().target.name,'二氧化碳');
+ assert.equal(g.read().secretOrders,0);assert.equal(g.read().dojo.energy,65);
+ assert.equal(g.read().raids[1],undefined);assert.equal(Object.keys(g.read().explored).length,4);
+});

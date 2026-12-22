@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>二氧化碳</title>
+ <defs>
+  <radialGradient id="a" cx=".38" cy=".15" r=".88"><stop offset="0" stop-color="#928aba"/><stop offset="0.5" stop-color="#494468"/><stop offset="1" stop-color="#241939"/></radialGradient>
+  <radialGradient id="b" cx=".38" cy=".15" r=".88"><stop offset="0" stop-color="#ffffcd"/><stop offset="0.5" stop-color="#ff7760"/><stop offset="1" stop-color="#ae2143"/></radialGradient>
+  <radialGradient id="c" cx=".38" cy=".15" r=".88"><stop offset="0" stop-color="#fafafc"/><stop offset="0.5" stop-color="#9dccd3"/><stop offset="1" stop-color="#4a5685"/></radialGradient>
+ </defs>
+ <g stroke="#34223a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="80" cy="132" rx="50" ry="7" fill="#34223a" opacity=".17" stroke="none"/>
+  <path d="M64 99l-3 16q-23-2-23 11c-1 6 21 8 29 4l6-6-1-19" fill="url(#c)"/>
+  <g transform="translate(160 0) scale(-1 1)"><path d="M64 99l-3 16q-23-2-23 11c-1 6 21 8 29 4l6-6-1-19" fill="url(#c)"/></g>
+  <path d="M22 67L60 69" fill="none" stroke-width="19"/>
+  <path d="M22 67L60 69" fill="none" stroke="#c7e0ee" stroke-width="13"/>
+  <circle cx="22" cy="65" r="20" fill="url(#b)"/>
+  <path d="M9 62q2-9 12-10" fill="none" stroke="#fff9e6" stroke-width="4"/>
+  <circle cx="32" cy="28" r="7" fill="url(#c)"/>
+  <circle cx="19" cy="17" r="4" fill="white" stroke-width="2"/>
+  <g transform="translate(160 0) scale(-1 1)"><path d="M22 67L60 69" fill="none" stroke-width="19"/>
+  <path d="M22 67L60 69" fill="none" stroke="#c7e0ee" stroke-width="13"/>
+  <circle cx="22" cy="65" r="20" fill="url(#b)"/>
+  <path d="M9 62q2-9 12-10" fill="none" stroke="#fff9e6" stroke-width="4"/>
+  <circle cx="32" cy="28" r="7" fill="url(#c)"/>
+  <circle cx="19" cy="17" r="4" fill="white" stroke-width="2"/></g>
+  <path fill="url(#a)" d="M40 64q0-30 21-36L51 17q17 0 27 9Q80 14 98 6l-5 18q7-9 23-8l-10 15q19 9 15 45t-42 39q-47-2-39-51Z"/>
+  <path d="M55 45q8-12 21-10" stroke="#dbccfd" stroke-width="5" fill="none"/>
+  <g transform="translate(61 69) rotate(10)">
+   <ellipse rx="16" ry="18" fill="#fffdf3"/>
+   <ellipse cx="3" rx="9.5" ry="14" stroke="none" fill="#2c2034"/>
+   <circle cx="0" cy="-6" r="4" fill="white" stroke="none"/>
+   <circle cx="7" cy="6" r="2.3" fill="#d69654" stroke="none"/>
+  </g>
+  <path d="M44 49l31 11" stroke-width="6" fill="none"/>
+  <path d="M46 88l12 4" stroke="#f47b87" stroke-width="4"/>
+  <g transform="translate(160 0) scale(-1 1)"><g transform="translate(61 69) rotate(10)">
+   <ellipse rx="16" ry="18" fill="#fffdf3"/>
+   <ellipse cx="3" rx="9.5" ry="14" stroke="none" fill="#2c2034"/>
+   <circle cx="0" cy="-6" r="4" fill="white" stroke="none"/>
+   <circle cx="7" cy="6" r="2.3" fill="#d69654" stroke="none"/>
+  </g>
+  <path d="M44 49l31 11" stroke-width="6" fill="none"/>
+  <path d="M46 88l12 4" stroke="#f47b87" stroke-width="4"/></g>
+  <path fill="white" d="M69 100Q79 83 91 100Z"/>
+ </g>
+</svg>

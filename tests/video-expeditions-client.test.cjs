@@ -560,10 +560,10 @@ test('十月首领 · 太空头盔入场、跳踢提示、格挡、刷新和回�
  }
 });
 
-test('通关宝箱 · 神殿、星球与遗迹的收据都能查对应面具，选关和返回不自动开战',async t=>{
+test('通关宝箱 · 实验楼、神殿、星球与遗迹的收据都能查对应面具，选关和返回不自动开战',async t=>{
  const {catalog}=require('./helpers/tower-client-fixture.cjs');
  const book=await catalog();
- for(const id of [6,9,10]){
+ for(const id of [5,6,9,10]){
   const spec=book.expeditions.raids.find(r=>r.id===id),opt={scene:spec.scene,search:'?area='+id};
   const {read}=await game(t,opt),mask=book.items.find(i=>i.itemId===spec.mask);
   for(const result of ['miss','won','complete']){
@@ -572,7 +572,7 @@ test('通关宝箱 · 神殿、星球与遗迹的收据都能查对应面具，�
    const chest={...spec.reward,claimedAt:50,maskResult:result};
    if(held)dto.bag.push({...mask,instanceId:'from-chest'});
    if(result==='won')chest.mask={itemId:mask.itemId,name:mask.name};
-   dto.raids={[id]:{orders:0,energy:0,enteredAt:1,wins:spec.stages.map(t=>({key:t.key,xpAdded:t.xp})),chest}};
+   dto.raids={[id]:{orders:spec.orders,energy:spec.energy,enteredAt:1,wins:spec.stages.map(t=>({key:t.key,xpAdded:t.xp})),chest}};
    dto.relicStock[spec.reward.itemId]=3;
    const e=ui(dto.account,opt);await e.boot(packet);press(e,'宝箱记录');
    const old=press(e,button);
@@ -642,4 +642,27 @@ test('守卫教学楼 · 操场显示四位守卫，自选或按提示前往，�
   }
  }
  assert.equal(read().kunta.dojo.energy,80);assert.equal(read().kunta.raids,undefined);
+});
+
+test('实验楼 · 守卫齐了可以直达，也能从教学楼收据切换，取消不扣费',async t=>{
+ const {catalog}=require('./helpers/tower-client-fixture.cjs');
+ const {read,a}=await game(t),book=await catalog();
+ const school=book.expeditions.raids.find(r=>r.id===1),lab=book.expeditions.raids.find(r=>r.id===5);
+ const packet=read(),dto=packet.kunta;
+ dto.secretOrders=25;dto.explored=Object.fromEntries(school.campus.guards.map(id=>['sentry:'+id,{at:1}]));
+ dto.raids={1:{enteredAt:1,orders:25,energy:15,wins:school.stages.map(t=>({key:t.key,xpAdded:t.xp,drop:{maskResult:'miss'}})),
+  chest:{...school.reward,claimedAt:100}}};dto.relicStock[school.reward.itemId]=3;
+ const e=ui(a);await e.boot(packet);press(e,'宝箱记录');press(e,'去实验楼');
+ assert.deepEqual(e.messages.at(-1).data,{type:'box-world:journey-go',rule:'explore',destination:'boxSchool',target:5});
+ assert.equal(actions(e).length,0);
+ const labPage=ui(a,{search:'?area=5'});await labPage.boot(packet);press(labPage,lab.name);
+ assert.match(labPage.app.textContent,/第 3 关.*25–30.*氟利昂面具/);
+ press(labPage,'备战二氧化碳');press(labPage,'战斗');press(labPage,'再想想');
+ assert.equal(actions(labPage).length,0);
+ press(labPage,'战斗');press(labPage,'确认入场');
+ const req=posted(labPage).options.body;
+ assert.deepEqual([req.areaId,req.depth,req.orders,req.energy,req.confirmed],[5,1,25,15,true]);
+ dto.raids[1].wins[0].drop={maskResult:'won',mask:{itemId:'mask:cicada',name:'知了了面具'}};
+ const wrong=ui(a);await wrong.boot(packet);
+ assert.equal(wrong.button('宝箱记录'),undefined);assert.equal(actions(wrong).length,0);
 });

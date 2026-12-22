@@ -13,10 +13,16 @@ import {ApiError} from './auth.mjs';
 const schoolGuards=[1073,1512,1513,1072];
 const routes=[
  {id:1,name:'守卫教学楼',scene:'boxSchool',arena:'classroom',orders:25,energy:15,
-  campus:{guards:schoolGuards,range:'20–25'},
+  campus:{guards:schoolGuards,round:2,range:'20–25'},
   reward:{itemId:'64000003',name:'糖果纸',quantity:3},
   enemies:[['脑电波怪','pulse',{prizeMask:'mask:pulse'}],['知了了','cicada',{prizeMask:'mask:cicada'}],
    ['萤火虫','firefly',{prizeMask:'mask:boss-1-1'}]]},
+ // 7k7k 530061: four listed opponents, parcel and Freon mask. The
+ // playground wins apply to both buildings, not to their individual fees.
+ {id:5,name:'夺回实验楼',scene:'boxSchool',arena:'classroom',orders:25,energy:15,
+  campus:{guards:schoolGuards,round:3,range:'25–30',maskName:'氟利昂面具'},
+  reward:{itemId:'64000008',name:'积木块',quantity:3},mask:'mask:boss-5-1',
+  enemies:[['二氧化碳','carbon'],['硫化氢','sulfur'],['笑气','giggle'],['小偷','thief']]},
  {id:3,name:'勇闯毒蝎巢穴',scene:'illusionSwamp',arena:'fortress',requires:2,orders:50,energy:50,
   reward:{itemId:'64000006',name:'五色叶',quantity:3},
   enemies:[['白蝎子','ivory'],['巨蝎守卫','sentinel'],['红蝎子','ember'],['黑尾蝎子','onyx'],['彩虹毒蝎','prism']]},

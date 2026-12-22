@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>硫化氢</title>
+ <defs>
+  <radialGradient id="a" cx=".38" cy=".15" r=".88"><stop offset="0" stop-color="#fffdb5"/><stop offset="0.5" stop-color="#ffcb3d"/><stop offset="1" stop-color="#d56a12"/></radialGradient>
+  <radialGradient id="b" cx=".38" cy=".15" r=".88"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#cfefff"/><stop offset="1" stop-color="#6db3d7"/></radialGradient>
+  <radialGradient id="c" cx=".38" cy=".15" r=".88"><stop offset="0" stop-color="#dcf6ab"/><stop offset="0.5" stop-color="#53be75"/><stop offset="1" stop-color="#167673"/></radialGradient>
+ </defs>
+ <g stroke="#34223a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="80" cy="132" rx="50" ry="7" fill="#34223a" opacity=".17" stroke="none"/>
+  <path d="M64 99l-3 16q-23-2-23 11c-1 6 21 8 29 4l6-6-1-19" fill="url(#c)"/>
+  <g transform="translate(160 0) scale(-1 1)"><path d="M64 99l-3 16q-23-2-23 11c-1 6 21 8 29 4l6-6-1-19" fill="url(#c)"/></g>
+  <path d="M67 101Q34 128 31 92C-3 76 8 47 29 47L26 32l18 9Q39 26 59 21Q83 1 100 27Q122 14 127 40Q158 38 147 75Q155 98 130 96Q125 118 101 111Z" fill="url(#c)"/>
+  <path d="M35 76Q31 45 61 37l15-22 5 18 22-18-4 25q28 10 24 38t-45 35Q36 110 35 76Z" fill="url(#a)"/>
+  <path d="M39 87L18 105M39 87L18 105" stroke-width="11"/>
+  <path d="M39 87L18 105" stroke="#ffdd61" stroke-width="5"/>
+  <circle cx="18" cy="105" r="14" fill="url(#b)"/>
+  <path d="M9 103q1-5 7-7" stroke="white" stroke-width="3" fill="none"/>
+  <path d="M57 48q6 5 14-1" fill="none"/><g transform="translate(60 70) rotate(-10)">
+   <ellipse rx="16" ry="18" fill="#fffdf3"/>
+   <ellipse cx="6" rx="9.5" ry="14" stroke="none" fill="#2c2034"/>
+   <circle cx="3" cy="-6" r="4" fill="white" stroke="none"/>
+   <circle cx="10" cy="6" r="2.3" fill="#d69654" stroke="none"/>
+  </g>
+  <path d="M42 72q17-1 34 7l-3 10-31-6Z" fill="url(#a)" stroke="none"/>
+  <path d="M43 72q17-1 32 7" fill="none"/>
+  <g transform="translate(160 0) scale(-1 1)"><path d="M39 87L18 105M39 87L18 105" stroke-width="11"/>
+  <path d="M39 87L18 105" stroke="#ffdd61" stroke-width="5"/>
+  <circle cx="18" cy="105" r="14" fill="url(#b)"/>
+  <path d="M9 103q1-5 7-7" stroke="white" stroke-width="3" fill="none"/>
+  <path d="M57 48q6 5 14-1" fill="none"/><g transform="translate(60 70) rotate(-10)">
+   <ellipse rx="16" ry="18" fill="#fffdf3"/>
+   <ellipse cx="6" rx="9.5" ry="14" stroke="none" fill="#2c2034"/>
+   <circle cx="3" cy="-6" r="4" fill="white" stroke="none"/>
+   <circle cx="10" cy="6" r="2.3" fill="#d69654" stroke="none"/>
+  </g>
+  <path d="M42 72q17-1 34 7l-3 10-31-6Z" fill="url(#a)" stroke="none"/>
+  <path d="M43 72q17-1 32 7" fill="none"/></g>
+  <path d="M70 96q2-10 11-6 10 2 5 10-5 4-16-4Z" fill="#763336"/>
+  <circle cx="129" cy="19" r="6" fill="url(#c)"/><circle cx="18" cy="19" r="9" fill="url(#c)"/>
+ </g>
+</svg>
