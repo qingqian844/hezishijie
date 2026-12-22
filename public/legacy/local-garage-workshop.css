@@ -138,3 +138,10 @@
 #garageWorkshopLayer .garage-workshop-pair-prize{flex-direction:column;gap:0;font-size:15px;top:24%;height:33%;color:white;font-weight:bold}
 #garageWorkshopLayer .garage-workshop-pair-prize img{width:165px;height:129px;object-fit:contain}
 #garageWorkshopLayer .garage-workshop-pair-prize span{background:#124771;border-radius:15px;padding:2px 16px}
+
+#garageWorkshopLayer .garage-pair-rush{position:absolute;left:64%;top:61%;width:18%;height:12%;box-sizing:border-box;white-space:pre-line;padding:0 2px;font:bold 15px/1.35 "Microsoft YaHei",sans-serif;color:#713d0b;border:2px solid #a66523;border-radius:16px;background:linear-gradient(#fff49b,#ffbe42);box-shadow:inset 0 2px white,0 3px #814412}
+#garageWorkshopLayer .garage-pair-quote{width:66%;left:17%;top:27%;border:4px solid #4287ad;border-radius:22px;box-shadow:0 0 0 700px #00142e8a,0 7px #185176;z-index:7}
+#garageWorkshopLayer .garage-pair-quote .garage-workshop-confirm-copy{font-size:16px;margin:11px 0}
+#garageWorkshopLayer .garage-pair-amount{display:block;font-size:20px;color:#974512;padding:6px;border-radius:14px;background:#fffcde}
+#garageWorkshopLayer .garage-rush-note{font-size:16px;margin:11px 0 14px}
+#garageWorkshopLayer .garage-pair-quote button{height:42px;font-size:17px;font-weight:bold;border-radius:21px}

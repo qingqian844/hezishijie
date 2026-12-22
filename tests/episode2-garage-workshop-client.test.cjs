@@ -279,3 +279,60 @@ test('双车 · 伪造倒计时不能替换服务器进度',async t=>{
  assert.equal(e.button('收取赛车'),undefined);assert.equal(f.writes().length,0);
  assert.match(e.get('.garage-workshop-status').textContent,/记录无效/);
 });
+
+async function quickClient(t,left=51000){
+ const f=await showcase(t),{a,b,own,opponent,e,store,room}=f;e.api.close();
+ room(a,b);
+ store.garageWorkshopAction(a,{action:'startPair',owner:b,server:1,recipeId:'garage-pair-v1',
+  requestId:'pair-client-start',expectedVersion:f.writes()[0].result.workshop.version,instanceId:own,hostCarId:opponent},{sessionId:'client'});
+ room(a);e.adopt(store.getProfile(a));f.advance(1200000-left);await e.api.openResearch();
+ e.get('.garage-pair-rush').click();return f;
+}
+
+test('快速完成双车 · 分钟变化自动收起旧报价，免费等待到时不给钱包发请求',async t=>{
+ const f=await quickClient(t,60500),{e}=f;
+ assert.match(e.get('.garage-pair-amount').textContent,/需 2 盒晶/);
+ assert.ok(e.button('兑换盒晶'));
+ e.advance(500);assert.equal(e.get('.garage-pair-quote'),null);
+ assert.match(e.get('.garage-workshop-status').textContent,/已按剩余时间/);
+ e.get('.garage-pair-rush').click();assert.ok(e.button('确认扣款并收车'));
+ e.button('免费等待').click();
+ e.get('.garage-pair-rush').click();e.advance(60000);
+ assert.equal(e.get('.garage-pair-quote'),null);assert.ok(e.get('.garage-pair-rush').hidden);
+ assert.equal(e.button('收取赛车').disabled,false);e.button('收取赛车').click();await settle();
+ assert.ok(e.get('.garage-workshop-pair-prize'));
+ assert.equal(e.context.BoxCrystals.state.boxCrystals.balance,1);
+ assert.deepEqual(f.writes().map(c=>c.options.body.action),['openMarket','finishResearch']);
+});
+
+test('快速完成双车 · 仅确认后付款、连点不重复扣、核对回执后展示新车与剩余盒晶',async t=>{
+ const f=await quickClient(t),{e}=f;
+ e.button('免费等待').click();
+ assert.equal(f.writes().length,1);e.get('.garage-pair-rush').click();f.hold('POST');
+ const confirm=e.button('确认扣款并收车');confirm.click();confirm.click();
+ assert.equal(e.context.BoxCrystals.state.canTrade,false);assert.equal(f.writes().length,2);
+ f.hold('');await f.writes().at(-1).deliver();
+ assert.equal(e.context.BoxCrystals.state.canTrade,true);
+ assert.equal(e.context.BoxCrystals.state.boxCrystals.balance,0);
+ assert.match(e.get('.garage-workshop-duration').textContent,/快速完成 · 1 盒晶/);
+ assert.match(e.get('.garage-workshop-research-description').textContent,/剩余 0 盒晶/);
+ assert.ok(e.button('查看新车'));
+ e.api.close();await e.api.openResearch();assert.ok(e.button('查看新车'));
+});
+
+test('快速完成双车 · 收据错位只读复核，迟到的回执不打开旧窗口',async t=>{
+ for(const late of [false,true]){
+  const f=await quickClient(t),{e}=f;
+  if(late)f.hold('POST');else f.transform(value=>{value.researchCompletion.rush.requestId='bad';return value;});
+  e.button('确认扣款并收车').click();await settle();
+  if(late){
+   e.api.close();f.hold('');await f.writes().at(-1).deliver();
+   assert.equal(e.api.visible,false);await e.api.openResearch();
+  }else{
+   await settle();assert.match(e.errors.at(-1).message,/未能核对/);
+   assert.match(e.get('.garage-workshop-status').textContent,/未再次扣款/);
+  }
+  assert.ok(e.button('查看新车'));assert.equal(f.writes().length,2);
+  assert.equal(e.context.BoxCrystals.state.boxCrystals.balance,0);assert.equal(e.context.BoxCrystals.state.canTrade,true);
+ }
+});

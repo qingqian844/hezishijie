@@ -442,3 +442,81 @@ test('购车 · 满车库、训练中、空钱包、无礼包、过期报价或�
  assert.equal(read().cars.length,60);assert.equal(x.current().boxCrystals.balance,1);
  assert.equal(x.rows('garage_market_purchases').length,0);
 });
+
+function startDuo(x){
+ x.pkToResearch();
+ const own=x.current().garage.cars[0],host=x.current(x.b).garage.cars[0];
+ const pair=x.body({action:'startPair',recipeId:'garage-pair-v1',server:1,owner:x.b,hostCarId:host.instanceId,instanceId:own.instanceId});
+ x.room(x.a,x.b);const job=payWings(x,pair).pairResearch.activeResearch;x.room();
+ return job;
+}
+function rushOrder(x,job,overrides={}){
+ return x.body({action:'rushPair',jobId:job.jobId,requestId:randomUUID(),server:1,currency:'crystals',
+  price:Math.ceil((job.readyAt-x.now())/60000),walletRevision:x.current().boxCrystals.revision,...overrides});
+}
+
+test('快速完成双车 · 原定结果不变，真实任务 1010 只推进研发，收据与合作能量只结一次',t=>{
+ const x=fixture(t),job=startDuo(x),output=JSON.parse(x.rows('garage_workshop_jobs')[0].detail).output;
+ x.advance(18*60000);crystals(x,2);
+ const body=rushOrder(x,job),before=x.current(),done=payWings(x,body),bill=done.researchCompletion.rush;
+ assert.equal(bill.price,2);assert.equal(bill.balanceBefore,2);assert.equal(bill.balanceAfter,0);
+ assert.equal(bill.originalReadyAt,job.readyAt);assert.equal(bill.requestId,body.requestId);
+ assert.equal(bill.receiptId,x.rows('box_crystal_shop_receipts')[0].id);
+ assert.equal(done.boxCrystals.balance,0);assert.equal(done.profile.coins,before.profile.coins);
+ assert.equal(done.garage.energy,before.garage.energy);
+ assert.equal(done.garage.cars[1].id,output.id);assert.equal(done.garage.cars[1].xp,output.xp);
+ assert.equal(done.workshop.researchHistory[0].readyAt,x.now());assert.equal(done.workshop.activeResearch,null);
+ assert.equal(x.store.getMissions(x.a).missions.active.step,4);
+ assert.equal(x.rows('garage_partner_energy').length,1);assert.equal(x.rows('garage_market_purchases').length,0);
+ assert.equal(x.rows('mall_point_awards').length,0);
+ x.reopen();x.room();
+ assert.deepEqual(x.current().workshop.researchHistory[0].researchCompletion.rush,bill);
+ assert.equal(payWings(x,body).replayed,true);
+ rejected(()=>payWings(x,rushOrder(x,job)),'GARAGE_WORKSHOP_COMPLETED');
+ assert.equal(x.rows('box_crystal_shop_receipts').length,1);assert.equal(x.current().garage.cars.length,2);
+});
+
+test('快速完成双车 · 19 分钟报价、整数边界、余额变动和免费到时，拒绝错价后不代扣',t=>{
+ const x=fixture(t),job=startDuo(x);x.advance(60000);
+ const at19=rushOrder(x,job);assert.equal(at19.price,19);
+ rejected(()=>payWings(x,at19),'BOX_CRYSTAL_INSUFFICIENT');
+ rejected(()=>payWings(x,{...at19,price:18}),'GARAGE_RUSH_PRICE');
+ x.advance(17*60000+59999);
+ const last=rushOrder(x,job);assert.equal(last.price,2);crystals(x,2);
+ rejected(()=>payWings(x,last),'GARAGE_RUSH_CHANGED');
+ const order=rushOrder(x,job);x.advance(1);
+ rejected(()=>payWings(x,order),'GARAGE_RUSH_PRICE');
+ const one=rushOrder(x,job);assert.equal(one.price,1);
+ x.advance(60000);rejected(()=>payWings(x,one),'GARAGE_RUSH_READY');
+ assert.equal(x.current().boxCrystals.balance,2);assert.equal(x.rows('box_crystal_shop_receipts').length,0);
+ const done=payWings(x,x.body({action:'finishResearch',jobId:job.jobId}));
+ assert.equal(done.researchCompletion.rush,undefined);assert.equal(done.garage.cars.length,2);
+});
+
+test('快速完成双车 · 错站、访客、过期版本、伪造参数、非双车均不扣盒晶',t=>{
+ const x=fixture(t),job=startDuo(x);x.advance(1199999);crystals(x);
+ const order=rushOrder(x,job),before=x.snapshot();
+ for(const [fields,code] of [[{price:0},'GARAGE_RUSH_QUOTE'],[{walletRevision:-1},'GARAGE_RUSH_QUOTE'],
+  [{currency:'coins'},'GARAGE_RUSH_QUOTE'],[{amount:0},'GARAGE_WORKSHOP_FIELDS'],
+  [{requestId:'invalid-uuid'},'BOX_CRYSTAL_REQUEST_ID'],[{server:2},'GARAGE_FRIEND_ROOM'],
+  [{jobId:'wrong'},'GARAGE_WORKSHOP_NOT_FOUND'],[{expectedVersion:0},'GARAGE_WORKSHOP_STALE']])
+  rejected(()=>payWings(x,{...order,...fields}),code);
+ rejected(()=>x.store.garageWorkshopAction(x.a,order),'GARAGE_FRIEND_ROOM');
+ assert.equal(x.snapshot(),before);
+ x.room(x.a,x.b);rejected(()=>payWings(x,order),'GARAGE_WORKSHOP_READ_ONLY');x.room();
+ assert.equal(payWings(x,order).researchCompletion.rush.price,1);
+ const y=fixture(t);y.starter();crystals(y);const other=y.start().workshop.activeResearch;y.advance(1);
+ rejected(()=>payWings(y,rushOrder(y,other)),'GARAGE_RUSH_UNAVAILABLE');
+ assert.equal(y.current().boxCrystals.balance,1);
+});
+
+test('快速完成双车 · 扣款后写车或回执失败时整批回滚，允许同单安全重试',t=>{
+ const x=fixture(t),job=startDuo(x);x.advance(1195000);crystals(x);
+ const order=rushOrder(x,job),before=x.snapshot();
+ x.inspect(db=>db.exec("CREATE TRIGGER rush_fail BEFORE INSERT ON garage_workshop_completions BEGIN SELECT RAISE(ABORT,'rush fail'); END"));
+ assert.throws(()=>payWings(x,order),/rush fail/);
+ assert.equal(x.snapshot(),before);assert.equal(x.current().boxCrystals.balance,1);
+ assert.equal(x.rows('box_crystal_shop_receipts').length,0);assert.equal(x.rows('garage_partner_energy').length,0);
+ x.inspect(db=>db.exec("DROP TRIGGER rush_fail"));
+ assert.equal(payWings(x,order).boxCrystals.balance,0);
+});

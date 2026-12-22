@@ -47,7 +47,7 @@ export function validPairBuild({account,job,completion,detail,receipt,cars,start
  const boot=startResult?.workshop?.activeResearch;
  const [car,...duplicates]=cars.filter(c=>c.instanceId===completion.output_instance_id);
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- return job.recipe_id===PAIR.id&&job.ready_at===job.started_at+PAIR.durationMs&&
+ return job.recipe_id===PAIR.id&&
   job.completed_at===completion.created_at&&job.completed_at>=job.ready_at&&job.completed_at<=now&&
   detail.startedAt===job.started_at&&detail.readyAt===job.ready_at&&detail.account===account&&
   detail.recipeId===PAIR.id&&detail.jobId===jobId&&detail.rulesVersion===version&&detail.reward===null&&
