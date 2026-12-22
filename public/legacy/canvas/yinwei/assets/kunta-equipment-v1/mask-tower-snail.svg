@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>钢甲螺蛳面具 · 本地绘制</title>
+ <defs>
+  <radialGradient id="steel" cx=".37" cy=".18" r=".83"><stop stop-color="#dbffff"/><stop offset=".44" stop-color="#5fc2c9"/><stop offset=".76" stop-color="#366182"/><stop offset="1" stop-color="#232640"/></radialGradient>
+  <linearGradient id="pearl" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#fff7ba"/><stop offset="1" stop-color="#c28f71"/></linearGradient>
+  <linearGradient id="gold" x2=".1" y2="1"><stop stop-color="#fffdd4"/><stop offset=".37" stop-color="#ffb83f"/><stop offset=".61" stop-color="#ffe082"/><stop offset="1" stop-color="#ca6326"/></linearGradient>
+  <g id="fin">
+   <path d="M51 62Q43 35 24 22L17 34Q38 56 34 81Z" fill="url(#gold)"/>
+   <circle cx="21" cy="24" r="14" fill="url(#steel)"/>
+   <ellipse cx="17" cy="19" rx="6" ry="4" fill="white" stroke="none"/>
+   <path d="M24 85L6 80L10 108L22 121L10 124Q21 154 52 143L57 123Z" fill="url(#gold)"/>
+   <path d="M16 92L22 104M25 130L34 133" stroke="#fff5bc" stroke-width="4"/>
+  </g>
+  <g id="eye">
+   <path d="M36 100L77 112Q71 137 47 125Q35 119 36 100Z" fill="#fff" stroke-width="3"/>
+   <ellipse cx="61" cy="117" rx="7" ry="9" fill="#133455" stroke-width="2"/>
+   <circle cx="59" cy="114" r="3" fill="white" stroke="none"/>
+  </g>
+ </defs>
+ <g stroke="#242439" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+  <use href="#fin"/><use href="#fin" transform="translate(170) scale(-1 1)"/>
+  <path d="M24 75Q86 36 146 75L144 121Q138 145 85 171Q37 150 26 128Z" fill="url(#steel)"/>
+  <path d="M32 83Q83 57 138 83L131 121L123 128L106 124L86 143L62 125L47 129L37 120Z" fill="url(#pearl)"/>
+  <use href="#eye"/><use href="#eye" transform="translate(170) scale(-1 1)"/>
+  <path d="M23 89C12 38 55 9 85 9S158 33 147 89L124 95L85 117L47 96Z" fill="url(#steel)"/>
+  <path d="M40 73C27 25 99 3 123 39C151 83 72 111 63 68C58 40 103 37 104 57Q104 71 88 69" fill="none" stroke="#1d405c" stroke-width="10"/>
+  <path d="M39 62C38 32 78 19 104 28M70 69Q63 50 84 48" stroke="#dbffff" fill="none" stroke-width="4"/>
+  <path d="M17 69Q57 73 85 101Q116 74 153 69L151 94Q123 92 85 119Q47 92 19 94Z" fill="url(#gold)"/>
+  <path d="M85 84L99 104L85 127L71 104Z" fill="url(#steel)" stroke-width="3.5"/>
+  <path d="M57 136L84 145L112 135L101 153L86 162L70 153Z" fill="url(#gold)" stroke-width="3"/>
+  <path d="M81 102L86 94" stroke="#e8fffd" stroke-width="3"/>
+ </g>
+</svg>

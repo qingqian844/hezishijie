@@ -176,3 +176,12 @@
 .tw-keeper-sheet .tw-envoy-xp:has(+.tw-rings){left:27px;transform:none}
 .tw-keeper-sheet .tw-envoy-xp+.tw-rings{left:auto;right:27px;transform:none}
 #tower-app>.tw-prepare~.tw-mask{z-index:18}
+
+.tw-treasure.keeper-mask{border-color:#247795;background:linear-gradient(#f1fffa,#a7edfa);box-shadow:inset 0 0 0 2px #f1ffff,0 2px #20558566;color:#134264}
+.tw-treasure.keeper-mask strong{color:#005280}
+.tw-treasure.preview.keeper-mask{top:296px}
+.tw-keeper-pair .found{width:155px;right:auto;padding:2px 4px;gap:4px;white-space:nowrap}
+.tw-keeper-pair .found.keeper-mask{left:auto;right:27px}
+.tw-keeper-pair .found .kunta-item-icon,.tw-keeper-pair .found img{width:37px;height:37px}
+.tw-keeper-pair .found strong{font-size:16px}
+.tw-keeper-pair .found div span{font-size:13px;font-weight:700}

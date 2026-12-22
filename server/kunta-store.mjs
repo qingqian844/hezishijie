@@ -5,7 +5,7 @@ import {HONEY_AMBER,mineralFor} from './mining-catalog.mjs';
 import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_TEMPER,KUNTA_WIN_ITEMS,kuntaCatalog,kuntaLessonReward} from './kunta-catalog.mjs';
 import {deriveKuntaCombat,kuntaGrowth,kuntaItemProjection} from './kunta-combat.mjs';
 import {readPublicYinweiAppearance,projectYinweiAppearance} from './yinwei-public-appearance.mjs';
-import {awardTowerWeapon} from './tower-gear.mjs';
+import {awardTowerGear} from './tower-gear.mjs';
 import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
 import {towerRings} from './sports-season.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
@@ -188,7 +188,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
   p.coins+=terms.coins;persist(p);
   Object.assign(growth,{prize:'awarded',day:day(b.endedAt),xpAdded,bandsAdded,ordersAdded:terms.orders,
    worldCoins:terms.coins,economicReward:{coins:terms.coins}});
-  awardTowerWeapon(state,gear,b,growth,id=>grant(account,state,id,b.receiptId));
+  awardTowerGear(state,gear,b,growth,id=>grant(account,state,id,b.receiptId));
   const after=deriveKuntaCombat(state,gear).combat;
   if(after.level>before.level)growth.promotion={from:{level:before.level,...before.stats.total},to:{level:after.level,...after.stats.total}};
  }
@@ -273,7 +273,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
  }
  function projection(account,state,{privateFields=false}={}){
   if(!state)return null;const rows=items(account),derived=deriveKuntaCombat(state,rows),loadout=privateFields?derived.privateLoadout:derived.publicLoadout;
-  const dto={account,schemaVersion:state.schemaVersion,rulesVersion:state.rulesVersion,revision:state.revision,...derived.growth,attribute:'普通',
+  const dto={account,schemaVersion:state.schemaVersion,rulesVersion:state.rulesVersion,revision:state.revision,...derived.growth,attribute:derived.privateLoadout.mask?.attribute??'普通',
    stamina:derived.combat.stats.total.stamina,strength:derived.combat.stats.total.strength,agility:derived.combat.stats.total.agility,stats:clone(derived.combat.stats),
    loadout,slots:derived.slots.map(value=>({...value,item:privateFields?loadout.auxiliary[value.index]:value.item})),chapterCount:state.chapterCount,completedLessons:state.chapterCount,avatar:readPublicYinweiAppearance(one,account)||projectYinweiAppearance({data:JSON.stringify({avatar:state.avatar})},null)||defaultMissionAvatar()};
   if(privateFields){const equipped=new Map([['weapon',state.loadout.weapon],['talisman',state.loadout.talisman],['mask',state.loadout.mask??null],...state.loadout.auxiliary.map((id,index)=>[index,id])].filter(([,id])=>id!==null).map(([slot,id])=>[id,slot]));
@@ -294,6 +294,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    dto.tower=tower?{...Object.fromEntries(Object.entries(clone(tower)).filter(([key])=>key!=='missionScope'&&key!=='sportsWeek')),growth:towerGrowth,receipt:tower.receiptId?{id:tower.receiptId,kind:'kuntaTower',battleId:tower.id,targetId:tower.target.targetId,floor:tower.target.floor,returnScene:tower.returnScene,outcome:tower.status,qualified:tower.qualified,
     xpAdded:towerGrowth?.xpAdded??0,itemsGranted:clone(towerGrowth?.itemsGranted??[]),worldCoins:towerGrowth?.worldCoins??0,economicReward:clone(towerGrowth?.economicReward??null),
     ...(towerGrowth?.treasure?{treasure:towerGrowth.treasure}:{}),
+    ...(towerGrowth?.towerMask?{towerMask:towerGrowth.towerMask}:{}),
     ...(towerGrowth?.sports?{sports:clone(towerGrowth.sports)}:{}),
     ...(towerGrowth?.envoyXp?{envoyXp:towerGrowth.envoyXp}:{}),
     ...(towerGrowth?.cardUsed?{cardUsed:clone(towerGrowth.cardUsed)}:{}),

@@ -126,7 +126,8 @@ test('武将面具只占自己的装备位，保留旧角色并清除复用画�
  const {masks}=await import('../server/kunta-masks.mjs');
  delete old.loadout.mask;
  assert.ok(e.api.validate(old));
- for(const mask of masks){
+ const {towerMasks}=await import('../server/tower-gear.mjs');
+ for(const mask of [...masks,...towerMasks]){
   dto.loadout.mask=clone(mask);dto.loadout.mask.artKey='unlisted';
   e.api.render(e.holder,dto,avatar,{onSlot:slot=>selected.push(slot)});
   const b=e.holder.querySelector('.kunta-main-mask'),c=e.holder.querySelector('canvas');

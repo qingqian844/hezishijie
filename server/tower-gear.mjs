@@ -19,26 +19,43 @@ export const towerWeapons=Object.freeze(rows.map(([key,name,stamina,strength,agi
  description:'使命之塔第 '+(i+1)+' 层首领的珍藏。每日首次获胜有机会获得。'
 })));
 
+// The first two floors, level requirements and elements come from
+// 5068 guides 103707 and 103708. Bonuses and odds are local.
+export const towerMasks=Object.freeze([
+ ['goggles','护目金刚面具',10,'木',6,1,2],
+ ['snail','钢甲螺蛳面具',20,'水',10,2,2]
+].map(([key,name,levelReq,attribute,stamina,strength,agility],i)=>Object.freeze({
+ itemId:'mask:tower-'+key,name,type:'mask',levelReq,attribute,artKey:'mask-tower-'+key,originalItemId:null,
+ bonuses:Object.freeze({stamina,strength,agility}),provenance:'guide-'+(103707+i)+'-mask-local-bonuses',
+ description:attribute+'属性 · 体力 +'+stamina+'　力量 +'+strength+'　敏捷 +'+agility
+})));
+
 export function towerTreasure(floor,targetId){
- return targetId===999+5*floor?{treasure:towerWeapons[floor-1]}:{};
+ const treasure=towerWeapons[floor-1],towerMask=towerMasks[floor-1];
+ if(!treasure||targetId!==999+5*floor)return {};
+ return {treasure,...towerMask&&{towerMask}};
 }
 
-// A daily keeper victory offers one roll. Replays, card bonuses, an already
-// owned instance and battles started before this rule do not roll again.
-export function awardTowerWeapon(state,owned,b,growth,give,roll=randomInt){
- if(growth.prize!=='awarded'||!b.qualified||b.status!=='won'||!b.target.treasure)return;
- const prize=towerTreasure(b.floor,b.target.targetId).treasure;
- if(!prize||prize.itemId!==b.target.treasure.itemId)throw Error('Invalid keeper treasure');
- if(owned.some(row=>row.item_id===prize.itemId)){
-  growth.treasure='owned';return;
+// Each prize in the frozen encounter gets its own roll on the first
+// qualifying victory. Older encounters may contain just a weapon or neither.
+export function awardTowerGear(state,owned,b,growth,give,roll=randomInt){
+ if(growth.prize!=='awarded'||!b.qualified||b.status!=='won')return;
+ const catalog=towerTreasure(b.floor,b.target.targetId);
+ for(const key of ['treasure','towerMask']){
+  if(!b.target[key])continue;
+  const prize=catalog[key];
+  if(!prize||prize.itemId!==b.target[key].itemId)throw Error('Invalid keeper treasure');
+  if(owned.some(row=>row.item_id===prize.itemId)){
+   growth[key]='owned';continue;
+  }
+  const record=state.towerMisses??={},n=record[prize.itemId]??0;
+  if(!Number.isSafeInteger(n)||n<0||n>2)throw Error('Invalid keeper prize count');
+  if(n<2&&roll(3)!==0){
+   record[prize.itemId]=n+1;growth[key]='miss';continue;
+  }
+  const {itemId,instanceId,name}=give(prize.itemId);
+  growth.itemsGranted.push({itemId,instanceId,name});
+  delete record[prize.itemId];
+  growth[key]='won';
  }
- const record=state.towerMisses??={},n=record[prize.itemId]??0;
- if(!Number.isSafeInteger(n)||n<0||n>2)throw Error('Invalid keeper prize count');
- if(n<2&&roll(3)!==0){
-  record[prize.itemId]=n+1;growth.treasure='miss';return;
- }
- const {itemId,instanceId,name}=give(prize.itemId);
- growth.itemsGranted.push({itemId,instanceId,name});
- delete record[prize.itemId];
- growth.treasure='won';
 }

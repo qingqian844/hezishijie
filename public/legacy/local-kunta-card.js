@@ -7,7 +7,9 @@
   for(let area=1;area<=14;area++)for(let depth=1;depth<=6;depth++){
     bossMasks['mask:boss-'+area+'-'+depth]='mask-boss-'+area+'-'+depth;
   }
-  const masks=Object.freeze({...bossMasks,'mask:guanhai':'mask-guanhai','mask:chengzhiyuan':'mask-chengzhiyuan','mask:zhangyan':'mask-zhangyan',
+  const masks=Object.freeze({...bossMasks,
+    'mask:tower-goggles':'mask-tower-goggles','mask:tower-snail':'mask-tower-snail',
+    'mask:guanhai':'mask-guanhai','mask:chengzhiyuan':'mask-chengzhiyuan','mask:zhangyan':'mask-zhangyan',
     'mask:zhangxiu':'mask-zhangxiu','mask:xushu':'mask-xushu','mask:nian':'mask-nian'});
   const festival=Object.fromEntries(['cracker','ingot','wealth','door','kitchen','luck'].map(k=>['festival:'+k,'festival-'+k]));
   const tower=Object.fromEntries(['pillow','mace','pear','willow','blade','erhu','bells','drum','lyre'].map(k=>['tower:'+k,'tower-'+k]));

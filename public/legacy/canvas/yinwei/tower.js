@@ -71,19 +71,29 @@
   }
   function validTreasure(b,r,g,owned){
     const list=r.itemsGranted,ledger=g?.itemsGranted;
-    if(!Array.isArray(list)||(g&&!Array.isArray(ledger))||r.treasure!==g?.treasure)return false;
-    const prize=b.target.treasure;
-    if(!prize||r.prize!=='awarded'||b.status!=='won'||!b.qualified)
-      return r.treasure===undefined&&!list.length&&(!g||!ledger.length);
-    const known=catalog?.targets.find(t=>t.targetId===b.target.targetId)?.treasure;
-    if(!known||prize.itemId!==known.itemId||prize.name!==known.name||b.target.targetId!==999+5*b.floor)return false;
-    const have=owned.bag.find(item=>item.itemId===known.itemId&&item.type==='weapon');
-    if(r.treasure==='miss'||r.treasure==='owned')
-      return !list.length&&!ledger.length&&(r.treasure==='owned')===!!have;
-    if(r.treasure!=='won'||list.length!==1||ledger.length!==1||!have)return false;
-    const item=list[0],event=ledger[0];
-    return !!item&&!!event&&item.itemId===known.itemId&&item.name===known.name&&item.instanceId===have.instanceId&&
-      item.instanceId===event.instanceId&&item.name===event.name&&item.itemId===event.itemId;
+    if(!Array.isArray(list)||(g&&!Array.isArray(ledger)))return false;
+    const win=r.prize==='awarded'&&b.status==='won'&&b.qualified;
+    const row=catalog?.targets.find(t=>t.targetId===b.target.targetId);
+    let n=0;
+    for(const field of ['treasure','towerMask']){
+      const prize=b.target[field],kind=r[field],known=row?.[field];
+      if(kind!==g?.[field])return false;
+      if(!win||!prize){
+        if(kind!==undefined)return false;
+        continue;
+      }
+      if(!known||b.target.targetId!==999+5*b.floor||['itemId','name','type','levelReq','attribute'].some(k=>prize[k]!==known[k]))return false;
+      const have=owned.bag.find(item=>item.itemId===known.itemId&&item.type===known.type);
+      if(kind==='miss'||kind==='owned'){
+        if((kind==='owned')!==!!have)return false;
+        continue;
+      }
+      const item=list[n],event=ledger?.[n];
+      if(kind!=='won'||!have||!item||!event||item.itemId!==known.itemId||item.name!==known.name||
+        item.instanceId!==have.instanceId||item.instanceId!==event.instanceId||item.name!==event.name||item.itemId!==event.itemId)return false;
+      n++;
+    }
+    return list.length===n&&(!g||ledger.length===n);
   }
   function validReceipt(b,owned){
     const r=b.receipt,g=b.growth,empty=items=>Array.isArray(items)&&!items.length;
@@ -226,7 +236,7 @@
   }
   function treasureText(item,kind,claimed){
     const held=state.bag.some(row=>row.itemId===item.itemId);
-    if(kind==='won')return '已放入隐卫背包 · 武器';
+    if(kind==='won')return '已放入隐卫背包 · '+(item.type==='mask'?'面具':'武器');
     if(held)return '已收藏，背包中可装备';
     const misses=state.towerMisses?.[item.itemId]??0;
     const next=misses===2?'下次必得':misses===1?'已尝试一次':'三次内必得';
@@ -236,8 +246,14 @@
   function treasurePanel(parent,item,kind,claimed){
     const box=node('div',kind?'tw-treasure found':'tw-treasure preview');
     const caption=node('div');
-    caption.append(node('strong','',(kind==='won'?'获得武器 · ':'首领珍藏 · ')+item.name),
-      node('span','',treasureText(item,kind,claimed)));
+    const mask=item.type==='mask',level=mask?'Lv'+item.levelReq+' · '+item.attribute:'';
+    if(mask)box.classList.add('keeper-mask');
+    const status=treasureText(item,kind,claimed);
+    const paired=kind&&parent.classList.contains('tw-keeper-pair');
+    const prefix=kind==='won'?(mask?'获得面具 · ':'获得武器 · '):'首领珍藏 · ';
+    const brief=kind==='won'?'已获得'+(mask?' '+level:''):kind==='owned'?'已收藏':status.replace('今日已试，','');
+    caption.append(node('strong','',paired?item.name:prefix+item.name+(mask?'　'+level:'')),
+      node('span','',paired?brief:status));
     const detail='本地按每日首次有效获胜有 1/3 机会计算，连续两次未得，第三次必得。每种限一件。';
     box.title=detail;box.setAttribute('aria-label',caption.textContent+'。'+detail);
     box.append(root.BoxKuntaCard.icon(item),caption);parent.append(box);
@@ -259,6 +275,7 @@
       rival:opponent(target()),onFight:start,label:'指定怪物备战',
       policy:charge+'　·　至少攻击一次，每只塔怪每日胜、负各可领奖一次。'+note+(active?active.label+" ×"+active.left:"")});
     if(target().treasure)treasurePanel(app.querySelector('.tw-prepare'),target().treasure,null,today.includes('胜'));
+    if(target().towerMask)treasurePanel(app.querySelector('.tw-prepare'),target().towerMask,null,today.includes('胜'));
     if(needsSupplies())app.querySelector('.tw-start').disabled=true;
     const remaining=state.towerEnvoyUntil-time();
     if(remaining>0&&state.level<31&&!state.towerPrizes?.some(v=>v.targetId===targetId&&v.outcome==='won')){
@@ -300,7 +317,9 @@
       const sheet=board.prizes(p,r,leave,{disabled:!!retryBody});
       if(r.treasure){
         sheet.classList.add('tw-keeper-sheet');
+        if(r.towerMask)sheet.classList.add('tw-keeper-pair');
         treasurePanel(sheet,b.target.treasure,r.treasure,true);
+        if(r.towerMask)treasurePanel(sheet,b.target.towerMask,r.towerMask,true);
       }
       if(r.envoyXp)sheet.append(node('p','tw-envoy-xp','密使经验 ×2'+(b.card?.effect==='xp'?' · 经验卡保留':'')));
       if(r.sports)sheet.append(node('p','tw-rings','团结圈圈 +'+r.sports.amount));

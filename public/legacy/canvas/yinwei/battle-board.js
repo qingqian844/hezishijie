@@ -145,7 +145,10 @@
           [['stamina','体力'],['strength','力量'],['agility','敏捷']].filter(([k])=>item.bonuses[k]>0)
             .map(([k,text])=>text+' +'+item.bonuses[k]).join('　'):'';
         const detail=(item.type==='mask'||item.skill)&&item.description?item.description:stats;
-        p.append(node('p','',item.name+' · Lv'+item.levelReq+(detail?'　'+detail:'')));
+        const minimum=state.level<item.levelReq?'（当前 Lv'+state.level+'，等级不足）':'';
+        const info=node('p','',item.name+' · Lv'+item.levelReq+minimum);
+        if(detail)info.append(item.attribute?node('br'):node('span','','　'),node('span','',detail));
+        p.append(info);
         if(item.equippedSlot!=null)controls.append(button('卸下',()=>mutate('unequip',{slot:item.equippedSlot}),'tw-button',state.busy||blocked()));
         else{
           const slots=item.type==='auxiliary'?state.slots.filter(s=>s.unlocked).map(s=>s.index):[item.type];

@@ -414,6 +414,7 @@ test('守层首胜的武器必须同时出现在个人回执、战斗记录与�
  const prize=(await catalog()).tower.targets[4].treasure;
  const owned={...prize,instanceId:'weapon-in-this-bag',equippedSlot:null};
  const b=await battle(hero,1004,{status:'won',attacks:6,turn:6,enemyHp:0,qualified:true});
+ delete b.target.towerMask; // A weapon-only snapshot from batch 354.
  b.receipt=receipt(b,{prize:'awarded',treasure:'won',itemsGranted:[{itemId:owned.itemId,name:owned.name,instanceId:owned.instanceId}],
   worldCoins:200,ordersAdded:15,bandsAdded:6,economicReward:{coins:200}});
  b.receiptId=b.receipt.id;
@@ -442,4 +443,34 @@ test('守层首胜的武器必须同时出现在个人回执、战斗记录与�
   for(const r of [row.receipt,row.growth]){r.treasure='miss';r.itemsGranted=[];}
  });
  miss.button('查看上次结果').click();assert.match(miss.get('.found').textContent,/明天再来/);
+});
+
+test('双份奖励逐件核对背包、回执及战斗记录，面具等级和属性取开战时的资料',async()=>{
+ const hero=await canonical({totalXp:13875});
+ const b=await battle(hero,1004,{status:'won',attacks:6,turn:6,enemyHp:0,qualified:true});
+ const bag=[b.target.treasure,b.target.towerMask].map((item,i)=>({...item,instanceId:'bag-'+i,equippedSlot:null}));
+ const itemsGranted=bag.map(({itemId,name,instanceId})=>({itemId,name,instanceId}));
+ b.receipt=receipt(b,{prize:'awarded',treasure:'won',towerMask:'won',itemsGranted,worldCoins:200,ordersAdded:15,bandsAdded:6,economicReward:{coins:200}});
+ b.receiptId=b.receipt.id;
+ b.growth={...clone(b.receipt),kind:'kuntaTowerSettlement',receiptId:b.receiptId};
+ const read=async(patch=()=>{})=>{
+  const e=setup({search:'?target=1004'}),dto=clone({...hero,bag:hero.bag.concat(bag),tower:b});patch(dto.tower,dto.bag);
+  await e.boot(packet(dto));return e;
+ };
+ const e=await read();
+ assert.equal(e.all('.preview').length,2);
+ assert.match(e.get('.keeper-mask').textContent,/护目金刚面具.*Lv10.*木/);
+ e.button('查看上次结果').click();
+ assert.equal(e.all('.found').length,2);
+ assert.match(e.get('.keeper-mask').textContent,/护目金刚面具.*已获得/);
+ for(const invalid of [
+  (row,items)=>items.pop(),row=>row.target.towerMask.levelReq=1,row=>row.target.towerMask.attribute='水',
+  row=>row.receipt.itemsGranted[1].instanceId='bag-0',row=>row.growth.itemsGranted[1].name='其他',
+  row=>delete row.growth.towerMask,row=>row.receipt.itemsGranted.reverse(),row=>row.receipt.towerMask='miss'
+ ])assert.equal((await read(invalid)).api.state,null);
+ const single=await read((row,items)=>{
+  items.splice(-2,1);
+  for(const r of [row.receipt,row.growth]){r.itemsGranted.shift();r.treasure='miss';}
+ });
+ single.button('查看上次结果').click();assert.match(single.get('.found').textContent,/明天再来/);
 });
