@@ -1237,6 +1237,10 @@
   function renderDrawerEmpty(text){
     const grid=make('div','farm-seed-grid');for(let index=0;index<6;index++){const slot=make('div','farm-seed-slot farm-slot-empty');slot.setAttribute('aria-label','空库存位置'+(index+1));grid.append(slot);}drawer.append(grid,make('p','farm-inventory-empty',text));
   }
+  function openReagents(){
+    if(!showMarket())return false;
+    marketTab='reagents';renderMarket();return true;
+  }
   function showMarket(cropId){
     if(!active||busy)return false;if(!ownFarm()){message('请回自己的农场购买物品');return false;}
     marketPlot=selectedPlot;preparePanel();closeDrawer();closeModal();marketTab='seeds';
@@ -1523,6 +1527,10 @@
     header=make('div','farm-status-header');field=make('div','farm-field');tip=make('div','farm-plot-tip');tip.setAttribute('role','tooltip');tip.hidden=true;layer.append(field,header,tip);
     layer.append(sideControl('农场好礼送不停','UI/gui/gift.png','left',0,()=>{preparePanel();closeModal();closeDrawer();root.BoxTimedEvents?.openFarmGifts?.();},'礼包'),sideControl('种子','UI/gui/gift.png','left',4,()=>showDrawer('seeds')),sideControl('仓库','UI/bb_button/backpack.png','left',1,()=>showDrawer('produce')),sideControl('工具','UI/bb_button/magic.png','left',5,()=>showDrawer('tools')));
     layer.append(sideControl('市场','UI/gui/store.svg','right',0,showMarket),sideControl('出售','UI/bb_button/backpack.png','right',1,()=>showDrawer('produce')),sideControl('小家','UI/bb_button/home.png','right',2,()=>root.BoxScenes?.load('home')));
+    if(root.BoxBrewing)layer.append(sideControl('合成精灵配方','life/supplies/fusion.svg','left',6,()=>{
+      if(busy||!ownFarm()){if(!ownFarm())message('请回自己的农场合成配方。');return;}
+      preparePanel();closeModal();closeDrawer();root.BoxBrewing.open();
+    },'合成'));
     layer.append(sideControl('幸运格子','UI/gui/gift.png','right',3,showLuckyFarm));
     taskBadges=['任务','进阶农场任务'].map((label,index)=>{
       const badge=sideControl(label,ART+'field/task-badge.svg','left',2+index,()=>{
@@ -1575,7 +1583,7 @@
     root.addEventListener('box:logout',()=>{noticedTasks.clear();itemTickets.clear();leave();});
     root.addEventListener('pagehide',()=>{waterTickets.clear();boostTickets.clear();saleTickets.clear();itemTickets.clear();leave();});sceneChanged(root.BoxScenes?.current);return api;
   }
-  const api={init,backpackPicture,submitLesson,lessonStatus,handleHotspot,handleStageClick,handleKeydown,close:closePanels,closeModal,showDrawer,closeDrawer,showMarket,showStudy,showButterflies,showHarvest,showTasks,showWater,cancelSunWalk,refresh,setOwner,sceneChanged,get active(){return active;},get visible(){return !!(drawer||modal);},get ownerAccount(){return ownerAccount;},get trialClaimed(){return !!farm?.supplies?.claimed;}};
+  const api={init,openReagents,backpackPicture,submitLesson,lessonStatus,handleHotspot,handleStageClick,handleKeydown,close:closePanels,closeModal,showDrawer,closeDrawer,showMarket,showStudy,showButterflies,showHarvest,showTasks,showWater,cancelSunWalk,refresh,setOwner,sceneChanged,get active(){return active;},get visible(){return !!(drawer||modal);},get ownerAccount(){return ownerAccount;},get trialClaimed(){return !!farm?.supplies?.claimed;}};
   root.BoxFarm=api;
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window);

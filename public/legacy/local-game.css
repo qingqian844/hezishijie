@@ -614,7 +614,10 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
 body:not(.box-farm-active) #mapContainer:not(.citizen-hud-home):not(.dojo-active)>.knowledge-entry{left:622px}
 #mapContainer.citizen-hud-home #topBar #tbSports,#mapContainer.dojo-active #topBar #tbSports{left:749px;top:51px}
 body.home-room #mapContainer #topBar #tbSports{left:625px;top:38px}
-body.box-farm-active #mapContainer #topBar #tbSports{left:161px;top:52px}
+/* Leave the first three beds' harvest and care marks clear. */
+body.box-farm-active #mapContainer #topBar #tbSports{left:477px;top:51px}
+body.box-farm-active #mapContainer #topBar #tbIntel{left:534px;top:51px}
+body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
 
 #topBar #tbEnvoy{left:326px;top:1px;width:52px;height:46px;padding:0;border:none;
   background:url("canvas/dream-trial/stand.svg") center top/41px 37px no-repeat}
@@ -622,5 +625,5 @@ body.box-farm-active #mapContainer #topBar #tbSports{left:161px;top:52px}
   font:900 12px/15px "Microsoft YaHei",sans-serif;text-align:center;white-space:nowrap;color:#fff;
   background:linear-gradient(#9763db,#632599);box-shadow:0 1px #fffacf}
 #topBar #tbEnvoy:hover,#topBar #tbEnvoy:focus-visible{transform:translateY(2px) scale(1.06)}
-#mapContainer:is(.citizen-hud-home,.dojo-active) #topBar #tbEnvoy,body.box-farm-active #topBar #tbEnvoy{left:282px;top:51px}
+#mapContainer:is(.citizen-hud-home,.dojo-active) #topBar #tbEnvoy{left:282px;top:51px}
 #mapContainer.dojo-active #topBar #tbIntel{left:220px;top:51px}

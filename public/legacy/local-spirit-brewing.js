@@ -1,0 +1,242 @@
+/* Two stops for one supply chain. Prices, inputs and effects are local rules. */
+(function(root){
+ 'use strict';
+ const api='/api/spirits/brewing';
+ const plans={
+  berry:['草莓味胶囊','berry-v1.svg',40,0,10,[['22000002',3]]],
+  leaf:['青草露','leaf-v1.svg',20,0,10,[['22000003',2]]],
+  spring:['蓝泉水','spring-v1.svg',0,15,15,[['22000005',2]]],
+  vitality:['精灵活力瓶','pink-bottle-native-v1.png',40,20,20,[['22000002',3],['22000003',2],['22000005',1]]]
+ };
+ const crops={'22000002':['草莓','strawberry',1],'22000003':['土豆','crop22000003',2],'22000005':['苹果','apple',4]};
+ const isId=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(s);
+ const count=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
+ const profile=()=>root.BoxAPI.getProfile();
+ const owns=(p,scene)=>p&&String(root.BoxSocial?.ownerForScene?.(scene)||p.visitOwner||p.account)===p.account;
+ let current=null;
+ function here(t){
+  const p=profile();
+  return current===t&&p?.account===t.account&&p.server===t.server&&root.BoxScenes?.current===t.scene&&owns(p,t.scene);
+ }
+ function same(t,p){return p?.account===t.account&&p.scene===t.scene&&p.server===t.server;}
+ function goodRow(row){
+  if(!row||typeof row.id!=='string'||!Object.hasOwn(plans,row.id))return false;
+  const [name,,hp,mp,fee,inputs]=plans[row.id];
+  return row.name===name&&row.hp===hp&&row.mp===mp&&row.fee===fee&&count(row.count,99)&&count(row.medicine)&&
+    Array.isArray(row.inputs)&&row.inputs.length===inputs.length&&inputs.every(([id,n],i)=>{
+     const entry=row.inputs[i];
+     return entry?.cropId===id&&entry.quantity===n&&entry.name===crops[id][0]&&count(entry.have);
+    });
+ }
+ function receipt(r){
+  if(!r||!isId(r.id)||!isId(r.requestId)||typeof r.recipeId!=='string'||!Object.hasOwn(plans,r.recipeId)||r.version!==1||!count(r.at)||
+     !count(r.server)||!r.server||!count(r.coinsAfter)||!count(r.before,99)||!count(r.after,99))return false;
+  const [,,,,price,ingredients]=plans[r.recipeId];
+  if(r.action==='brew')return r.before===r.after+1&&r.fee===price&&
+    count(r.medicineBefore)&&count(r.medicineAfter)&&r.medicineAfter===r.medicineBefore+1;
+  return r.action==='mix'&&r.before+1===r.after&&r.fee===0&&count(r.fusionAfter)&&
+    Array.isArray(r.consumed)&&r.consumed.length===ingredients.length&&ingredients.every(([id,n],i)=>{
+     const g=r.consumed[i];return g?.cropId===id&&count(g.before)&&count(g.after)&&g.before-g.after===n;
+    });
+ }
+ function matches(a,b){
+  return a&&['id','action','recipeId','requestId','at','version','before','after','server','fee','coinsAfter',
+   'medicineBefore','medicineAfter','fusionAfter'].every(key=>a[key]===b[key])&&
+    (b.action!=='mix'||b.consumed.every((e,i)=>e.after===a.consumed[i].after));
+ }
+ function verified(t,result,body){
+  const m=result?.brewing,p=result?.profile,r=result?.receipt;
+  if(!same(t,m)||!same(t,p)||p.visitOwner!==t.account||!count(p.revision)||!count(p.coins)||p.coins!==m.coins||
+     !count(result.serverTime)||m.version!==1||m.limit!==99||!count(m.fusion)||!Array.isArray(m.rows)||
+     m.rows.length!==4||!m.rows.every(goodRow)||new Set(m.rows.map(row=>row.id)).size!==4||
+     m.last!==null&&(!receipt(m.last)||m.last.at>result.serverTime))return false;
+  if(!body)return true;
+  if(!receipt(r)||r.action!==body.action||r.recipeId!==body.recipeId||r.server!==t.server||
+     r.requestId!==body.requestId||r.at>result.serverTime||r.before!==body.expectedCount||r.fee!==body.expectedFee)return false;
+  if(result.replayed===true)return true;
+  const row=m.rows.find(e=>e.id===body.recipeId);
+  return result.replayed===false&&matches(m.last,r)&&m.coins===r.coinsAfter&&r.after===row.count&&
+    (t.mix?r.fusionAfter===m.fusion&&row.inputs.every((f,i)=>r.consumed[i].after===f.have):r.medicineAfter===row.medicine);
+ }
+ function node(tag,cls,text){
+  const e=document.createElement(tag);
+  if(cls)e.className=cls;
+  if(text!==undefined)e.textContent=text;
+  return e;
+ }
+ function button(t,label,cls,fn,disabled=false){
+  const b=node('button',cls,label);b.type='button';b.disabled=disabled;
+  b.addEventListener('click',()=>{if(here(t)&&!b.disabled&&b.isConnected)fn();});
+  return b;
+ }
+ const image=(src,cls='')=>{const e=node('img',cls);e.src=src;e.alt='';e.draggable=false;return e;};
+ const bottle=row=>image('UI/spirit-learning/'+plans[row.id][1],'brew-bottle');
+ const effects=row=>[row.hp?'HP +'+row.hp:'',row.mp?'MP +'+row.mp:''].filter(Boolean).join('　');
+ const chosen=t=>t.data?.rows.find(row=>row.id===t.id);
+ function lack(t,row){
+  if(!t.mix)return !row.count?'还没有配方，请先去农场合成。':t.data.coins<row.fee?'盒币不足，配方会留在仓库。':'';
+  if(row.count>=t.data.limit)return '这种配方已存满，请先去精灵小屋使用。';
+  const missing=row.inputs.filter(item=>item.quantity>item.have).map(item=>item.name+' ×'+(item.quantity-item.have));
+  if(t.data.fusion<1)missing.push('元素融合剂 ×1');
+  return missing.length?'还缺 '+missing.join('、'):'';
+ }
+ function close(t=current){
+  if(!t||current!==t)return;
+  current=null;t.life.abort();t.layer.remove();
+  if(t.restore?.isConnected)t.restore.focus?.({preventScroll:true});
+ }
+ function handoff(t){
+  if(!here(t)||t.busy||t.pending)return;
+  const scene=t.mix?'spiritRoom':'farm',id=t.id;
+  close(t);
+  root.BoxSocial.goHome({scene,onReady:()=>{
+   const p=profile();
+   if(!current&&root.BoxScenes?.current===scene&&p?.account===t.account&&p.server===t.server&&owns(p,scene))open(id);
+  }});
+ }
+ function report(r){
+  const name=plans[r.recipeId][0];
+  return r.action==='mix'?name+'配方 +1，现存 '+r.after+' 张。':name+' +1，盒币 −'+r.fee+'，药品已入包。';
+ }
+ async function request(t,body){
+  if(!here(t)||t.busy)return;
+  t.busy=true;t.notice='';t.error=false;draw(t);
+  try{
+   if(!body&&root.BoxOnline?.ensureSceneProfile)await root.BoxOnline.ensureSceneProfile({isCurrent:()=>here(t),timeoutMs:5000});
+   if(!here(t))return;
+   const result=await root.BoxAPI.request(api+(body?'/action':''),{
+    method:body?'POST':'GET',body,adoptProfile:false,signal:t.life.signal
+   });
+   if(!here(t))return;
+   if(!verified(t,result,body))throw Error('这张配方或回执无法核实');
+   if(result.profile.revision<profile().revision)throw Error('背包已更新，请重新读取');
+   t.data=result.brewing;t.pending=null;t.ask=false;
+   if(!body&&!t.id)t.id=t.data.last?.recipeId||'berry';
+   if(body){
+    t.notice=(result.replayed?'已查到原回执。':'')+report(result.receipt);
+    if(t.mix)root.BoxFarm?.refresh?.();
+   }
+   root.BoxAPI.adopt(result.profile);
+  }catch(error){
+   if(!here(t))return;
+   t.error=true;
+   if(body&&(!error.status||error.status>=500||[408,429].includes(error.status))){
+    t.notice='未核实结果，点「查收回执」重查同一笔。';
+   }else{
+    t.data=null;t.ask=false;t.pending=null;t.notice=error.message||'读取失败，请刷新。';
+   }
+  }finally{t.busy=false;if(here(t))draw(t);}
+ }
+ function confirm(t){
+  const row=chosen(t);
+  if(!row||t.busy||!t.ask||lack(t,row))return;
+  t.pending??={action:t.mix?'mix':'brew',recipeId:row.id,requestId:root.crypto.randomUUID(),
+   confirmed:true,server:t.server,expectedCount:row.count,expectedFee:t.mix?0:row.fee,version:1};
+  request(t,t.pending);
+ }
+ function material(icon,name,have,need){
+  const cell=node('span','brew-material'+(have<need?' short':''));
+  cell.append(icon,node('span','',name),node('b','',have+' / '+need));return cell;
+ }
+ function details(t,row,panel){
+  const list=node('div','brew-recipes');
+  for(const r of t.data.rows){
+   const pick=button(t,'','brew-select',()=>{
+    t.id=r.id;t.ask=false;t.error=false;t.notice='';draw(t);
+   },t.busy||!!t.pending);
+   const copy=node('span');copy.append(node('strong','',r.name),node('small','','配方 '+r.count+' 张　药品 '+r.medicine+' 份'));
+   pick.setAttribute('aria-label',r.name);pick.setAttribute('aria-pressed',String(r===row));
+   pick.append(bottle(r),copy);list.append(pick);
+  }
+  panel.append(list);
+  const card=node('div','brew-card');
+  const heading=node('div','brew-heading');
+  heading.append(bottle(row),node('h3','',row.name+(t.mix?'配方':'')),node('span','',effects(row)));card.append(heading);
+  const need=node('div','brew-mats');
+  if(t.mix){
+   for(const entry of row.inputs){
+    const [name,key,artIndex]=crops[entry.cropId];
+    need.append(material(root.BoxFarmArt.backpackPicture({id:entry.cropId,name,key,artIndex},false),name,entry.have,entry.quantity));
+   }
+   need.append(material(image('life/supplies/fusion.svg'),'元素融合剂',t.data.fusion,1));
+  }else{
+   need.append(material(image('UI/spirit-learning/scroll-v1.png'),'本品配方',row.count,1),
+     material(image('UI/spirit-learning/coins-v1.png'),'盒币',t.data.coins,row.fee));
+  }
+  card.append(node('p','brew-label',t.mix?'仓库数量 / 所需数量':'持有数量 / 所需数量'),need);
+  const miss=lack(t,row);
+  const question=t.mix?'消耗上方作物和 1 瓶融合剂，合成 1 张配方？':'消耗配方 1 张和 '+row.fee+' 盒币，制作 1 份药品？';
+  const msg=t.busy?'正在核对…':t.notice||(t.ask?question:miss||
+   (t.mix?'每次合成 1 张。制药时另付 '+row.fee+' 盒币。':'制好后可在精灵背包或战斗中使用。'));
+  const note=node('p','brew-message'+(t.error||!t.notice&&miss?' bad':''),msg);note.setAttribute('role','status');
+  const actions=node('div','brew-actions');
+  if(t.ask){
+   if(!t.pending)actions.append(button(t,'再想想','brew-secondary',()=>{t.ask=false;draw(t);},t.busy));
+   actions.append(button(t,t.pending?'查收回执':t.mix?'确认合成':'确认制药','brew-primary',()=>confirm(t),t.busy));
+  }else{
+   if(t.mix)actions.append(button(t,'去买合成剂','brew-secondary',()=>{close(t);root.BoxFarm.openReagents();},t.busy));
+   else actions.append(button(t,'查看药品','brew-secondary',()=>{
+    close(t);root.BoxCompanions.openMedicines(row.id);
+   },t.busy||!profile()?.inventory?.spirits?.some(item=>item.location==='bag')));
+   actions.append(button(t,t.mix?'合成配方':'制作药品','brew-primary',()=>{
+    t.notice='';t.ask=true;draw(t);t.layer.querySelector('.brew-primary')?.focus();
+   },t.busy||!!miss));
+  }
+  card.append(note,actions);panel.append(card);
+  const go=button(t,t.mix?'去小屋制药 ›':'去农场合成 ›','brew-go',()=>handoff(t),t.busy||!!t.pending||t.ask);
+  panel.append(go);
+ }
+ function record(r){
+  if(!r)return '收获作物后，带上元素融合剂来合成吧。';
+  const name=plans[r.recipeId][0];
+  return '上笔记录　'+name+(r.action==='mix'?'配方 '+r.before+' → '+r.after+' 张　融合剂余 '+r.fusionAfter+' 瓶':
+    ' '+r.medicineBefore+' → '+r.medicineAfter+' 份　余 '+r.coinsAfter+' 盒币');
+ }
+ function draw(t){
+  const active=document.activeElement,inside=t.layer.contains(active);
+  const box=node('section','brew-window'+(t.mix?'':' brew-pharmacy'));
+  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',t.mix?'合成精灵配方':'合成精灵药品');
+  const exit=button(t,'×','brew-close',()=>close(t));exit.setAttribute('aria-label','关闭合成');
+  box.append(node('h2','',t.mix?'农场 · 精灵配方':'精灵小屋 · 制药'),exit);
+  const path=node('div','brew-path');
+  path.append(node('span',t.mix?'selected':'','① 农场合成配方'),node('i','','➜'),node('span',!t.mix?'selected':'','② 小屋制作药品'));
+  box.append(path);
+  const row=chosen(t);
+  if(row)details(t,row,box);
+  else{
+   const empty=node('p','brew-wait',t.busy?'正在核对仓库…':t.notice);empty.setAttribute('role','status');box.append(empty);
+  }
+  box.append(button(t,'刷新','brew-reload',()=>{t.ask=false;request(t);},t.busy||!!t.pending));
+  const last=t.data?.last;
+  box.append(node('p','brew-last',record(last)),
+    node('small','brew-local','复原版 · 配方、费用和药效为本地规则'));
+  t.layer.replaceChildren(box);
+  if(inside){
+   const target=active.className==='brew-select'?Array.from(box.querySelectorAll('.brew-select')).find(b=>b.getAttribute('aria-pressed')==='true'):
+     box.querySelector('.'+active.className);
+   (target&&!target.disabled?target:exit).focus?.({preventScroll:true});
+  }
+ }
+ function open(id){
+  const p=profile(),scene=root.BoxScenes?.current;
+  if(!p?.account||!['farm','spiritRoom'].includes(scene)||!owns(p,scene))return false;
+  if(current&&here(current))return false;
+  close();root.BoxGame?.stop?.();root.BoxFarm?.close?.();root.BoxCompanions?.close?.();root.BoxTimedEvents?.close?.();
+  const t=current={account:p.account,server:p.server,scene,mix:scene==='farm',layer:node('div','brew-overlay'),
+    id:Object.hasOwn(plans,id)?id:null,life:new AbortController(),restore:document.activeElement};
+  t.layer.id='spiritBrewing';document.body.append(t.layer);
+  for(const event of ['pointerdown','click','touchstart'])t.layer.addEventListener(event,e=>e.stopPropagation());
+  t.layer.addEventListener('keydown',e=>{
+   e.stopPropagation();
+   if(e.key==='Escape'){e.preventDefault();if(t.ask&&!t.busy&&!t.pending){t.ask=false;draw(t);}else close(t);}
+   if(e.key==='Tab'){
+    const controls=Array.from(t.layer.querySelectorAll('button:not(:disabled)')),index=controls.indexOf(document.activeElement);
+    e.preventDefault();controls[(index+(e.shiftKey?-1:1)+controls.length)%controls.length]?.focus();
+   }
+  });
+  request(t);t.layer.querySelector('.brew-close')?.focus();return true;
+ }
+ for(const type of ['box:logout','box:scenechanged','pagehide'])root.addEventListener(type,()=>close());
+ root.addEventListener('box:profile',()=>{if(current&&!here(current))close();});
+ root.BoxBrewing={open,close:()=>close(),get visible(){return !!current;}};
+})(window);

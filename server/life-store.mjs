@@ -22,6 +22,7 @@ import {FARM_BOOST_RULES} from './farm-boost-catalog.mjs';
 import {createFarmFlipStore} from './farm-flip-store.mjs';
 import {createFarmSowStore,farmSowClock} from './farm-sow-store.mjs';
 import {futureFarmGrowthRules,farmBalanceForPlot,farmRecipeQuotes} from './farm-balance-catalog.mjs';
+import {createSpiritBrewing} from './spirit-brewing.mjs';
 import {createFarmSupplyStore,suppliesView,SUPPLY_ACTIONS} from './farm-supply-store.mjs';
 import {createFarmFriendGifts} from './farm-friend-gifts.mjs';
 import {createFarmPollen,butterflyKind,pollenStock,FARM_POLLEN} from './farm-pollen-store.mjs';
@@ -695,5 +696,7 @@ export function createLifeStore({activeTrial,season,getLiveActor,homeMarket,db,o
     if(typeof id!=='string'||id.length>80)fail(400,'INVALID_GIFT','请选择有效的礼物');
     return transaction(()=>{requireProfile(account);const row=one('SELECT * FROM home_gifts WHERE id=? AND recipient=?',id,account);if(!row)fail(404,'GIFT_NOT_FOUND','礼物不存在');if(row.read_at===null)run('UPDATE home_gifts SET read_at=? WHERE id=? AND recipient=? AND read_at IS NULL',now(),id,account);return {gift:giftView(one('SELECT * FROM home_gifts WHERE id=?',id)),serverTime:now()};});
   }
-  return {iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  const brewing=createSpiritBrewing({db,one,run,now,requireProfile,getLiveActor,transaction,persist,
+    readFarm,saveFarm,cropById,maxProduce:RULES.maxCropInventory});
+  return {...brewing,iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

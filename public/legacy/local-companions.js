@@ -372,6 +372,11 @@
       el.style.top=(88+(i<5?i:i-5)*69)+'px';icon.src='UI/'+art;
       icon.alt='';icon.draggable=false;el.append(icon,make('span','',text));
     });
+    if(root.BoxBrewing){
+      const el=control('spirit-room-link','合成精灵药品',()=>root.BoxBrewing.open()),icon=make('img','');
+      el.style.left='4px';el.style.right='auto';el.style.top='433px';icon.src='UI/spirit-learning/pink-bottle-native-v1.png';
+      icon.alt='';icon.draggable=false;el.append(icon,make('span','','合成'));
+    }
     container.append(node);updateBasket();Promise.resolve().then(checkNursery);
   }
   let visitBook=null;

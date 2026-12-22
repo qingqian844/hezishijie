@@ -1,0 +1,60 @@
+/* Fixed game stage. The reagent and all four supplies use the existing bag artwork. */
+#spiritBrewing{position:absolute;inset:0;width:1024px;height:630px;z-index:974;display:grid;place-items:center;pointer-events:auto;background:#2b241c66;color:#683812;font:700 16px/1.35 "Microsoft YaHei",sans-serif}
+#spiritBrewing *{box-sizing:border-box}
+#spiritBrewing :is(h2,h3,p,img){margin:0}
+#spiritBrewing img{pointer-events:none;object-fit:contain;max-width:none;user-select:none}
+#spiritBrewing button{font:inherit;color:#673014;padding:0;border:0;cursor:pointer}
+#spiritBrewing button:disabled{cursor:default}
+#spiritBrewing button:enabled:hover{filter:brightness(1.08)}
+#spiritBrewing button:enabled:active{transform:translateY(1px)}
+#spiritBrewing button:focus-visible{outline:3px solid #0398ba;outline-offset:2px}
+#spiritBrewing .brew-window{
+ --dark:#36551c;--ink:#435b24;--tint:#ecf8bb;--leaf:#98c445;--deep:#618e16;--highlight:#e6ffa3;
+ position:relative;width:788px;height:484px;border:9px solid #964c1b;border-radius:31px;
+ background:linear-gradient(#ffefa6 0,#ffde88 19%,#ffefbe 20%,#ffe7a6);
+ box-shadow:0 0 0 3px #4f2c16,0 6px 0 3px #582e14,0 20px 22px #38240a70,inset 0 0 0 3px #ffbb56,inset 0 0 0 6px #fff6ca
+}
+#spiritBrewing .brew-pharmacy{--dark:#114d49;--ink:#126060;--tint:#ccf5dc;--leaf:#49c4af;--deep:#107d73;--highlight:#bcffec}
+#spiritBrewing h2{
+ position:absolute;top:-27px;left:50%;transform:translateX(-50%);padding:2px 40px;white-space:nowrap;
+ border:3px solid var(--dark);border-radius:18px;background:linear-gradient(var(--leaf),var(--deep));box-shadow:inset 0 3px var(--highlight),0 3px #884418;
+ font:900 29px/44px "Microsoft YaHei",sans-serif;color:white;letter-spacing:2px;text-shadow:0 2px var(--dark)
+}
+#spiritBrewing h2::before,#spiritBrewing h2::after{
+ position:absolute;content:"";width:15px;height:15px;top:16px;left:11px;background:radial-gradient(circle at 35% 30%,white,#ffdc44 40%,#fa7e0b 69%);border:2px solid #76431e;border-radius:50%
+}
+#spiritBrewing h2::after{left:auto;right:11px}
+#spiritBrewing .brew-close{position:absolute;right:11px;top:10px;width:38px;height:38px;border:3px solid #af4819;border-radius:50%;background:linear-gradient(#ff9840,#eb4112);color:#fff7cf;box-shadow:inset 0 3px #ffd197,0 2px #8f481c;font:900 32px/25px Arial}
+#spiritBrewing .brew-path{position:absolute;left:0;right:0;top:44px;display:flex;gap:16px;justify-content:center;align-items:center;font-size:18px;color:#945831}
+#spiritBrewing .brew-path .selected{color:white;background:var(--deep);border:2px solid var(--dark);border-radius:24px;padding:3px 18px;text-shadow:1px 1px var(--dark);box-shadow:inset 0 2px var(--leaf)}
+#spiritBrewing .brew-path i{color:#c57923;font-style:normal}
+#spiritBrewing .brew-recipes{position:absolute;left:20px;top:97px;width:214px;height:302px;display:grid;gap:6px;grid-template-rows:repeat(4,1fr)}
+#spiritBrewing .brew-select{display:flex;align-items:center;gap:9px;padding:3px 8px;font-size:18px;text-align:left;background:#fff4cf;box-shadow:inset 0 -4px #ffd88c,0 2px #c58238;border:2px solid #c6843a;border-radius:15px}
+#spiritBrewing .brew-select[aria-pressed="true"]{border-color:var(--deep);box-shadow:inset 0 -4px var(--highlight),0 2px var(--dark);color:var(--ink);background:var(--tint)}
+#spiritBrewing .brew-select small{display:block;font-size:13px;line-height:24px;color:#7b4922}
+#spiritBrewing .brew-bottle{width:50px;height:50px;padding:2px;background:#fffdf2;border:1px solid #d7ad62;border-radius:12px}
+#spiritBrewing .brew-card{
+ position:absolute;top:97px;left:246px;right:20px;height:304px;padding:6px 14px 10px;
+ border:2px solid #bf7430;border-radius:18px;background:#fffae2;box-shadow:inset 0 2px 3px #ca9a4e70
+}
+#spiritBrewing .brew-heading{display:flex;align-items:center;height:57px;gap:10px;border-bottom:2px dashed #d8aa60}
+#spiritBrewing h3{font-size:20px;line-height:28px}
+#spiritBrewing .brew-heading span{margin-left:auto;background:var(--tint);color:var(--ink);border-radius:15px;padding:4px 11px}
+#spiritBrewing .brew-heading img{height:47px;width:47px;border:0;background:none}
+#spiritBrewing .brew-label{text-align:center;color:#98602a;line-height:25px;font-size:14px}
+#spiritBrewing .brew-mats{display:flex;justify-content:center;gap:10px}
+#spiritBrewing .brew-material{display:flex;flex-direction:column;align-items:center;justify-content:center;width:108px;height:106px;font-size:15px;line-height:20px;background:#fff3cd;border:1px solid #e7c288;border-radius:13px}
+#spiritBrewing .brew-material b{color:#287322;line-height:22px;font-family:Arial,sans-serif}
+#spiritBrewing .brew-material.short b,#spiritBrewing .bad{color:#ac3313}
+#spiritBrewing .brew-material img,#spiritBrewing .brew-material .farm-seed-picture{position:static;width:55px;height:55px;margin:0 auto;display:block;background-repeat:no-repeat;background-size:400% 300%;filter:drop-shadow(0 2px 1px #ac784733)}
+#spiritBrewing .brew-message{display:grid;place-items:center;min-height:42px;line-height:20px;text-align:center;font-size:15px}
+#spiritBrewing .brew-message:not(.bad){color:var(--ink)}
+#spiritBrewing .brew-actions{display:flex;gap:16px;align-items:center;justify-content:center}
+#spiritBrewing :is(.brew-secondary,.brew-reload,.brew-go,.brew-primary){height:43px;min-width:140px;border-radius:21px;border:2px solid #b36627;background:linear-gradient(#fffdf3,#ffe2a0);box-shadow:inset 0 2px #fff,0 2px #984c1b;font-size:18px}
+#spiritBrewing .brew-primary{background:linear-gradient(#ffde5d,#fda526 48%,#f68611 52%,#fc9c17);color:white;border-color:#be5b0d;text-shadow:0 2px #af5114;box-shadow:inset 0 2px #fff49f,0 2px #9d470e}
+#spiritBrewing .brew-go{position:absolute;bottom:17px;right:24px;min-width:154px;height:37px;font-size:16px;color:white;border-color:var(--dark);background:linear-gradient(var(--leaf),var(--deep));box-shadow:inset 0 2px var(--highlight),0 2px var(--dark);text-shadow:0 1px var(--dark)}
+#spiritBrewing .brew-reload{position:absolute;top:19px;left:24px;height:36px;min-width:76px;font-size:16px}
+#spiritBrewing :is(.brew-actions,.brew-window)>button:disabled:not(.brew-select){background:#e2d7b9;border-color:#bbab88;box-shadow:inset 0 2px #fff3dd;color:#826949;text-shadow:none}
+#spiritBrewing .brew-last{position:absolute;left:27px;bottom:33px;max-width:545px;font-size:15px;white-space:nowrap}
+#spiritBrewing .brew-local{position:absolute;left:27px;bottom:12px;font-size:13px;color:#815328}
+#spiritBrewing .brew-wait{position:absolute;inset:95px 24px 64px;display:grid;place-items:center;font-size:18px}

@@ -1,0 +1,113 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {randomUUID} from 'node:crypto';
+import fixture from './helpers/tower-client-fixture.cjs';
+import {sceneActivity} from './helpers/scene-activity.mjs';
+
+const {dom,settle}=fixture;
+const code=readFileSync(new URL('../public/legacy/local-spirit-brewing.js',import.meta.url),'utf8');
+function ui(t){
+ const {store,actors,player,tick}=sceneActivity(t),{account,context,profile}=player('南莓','home');
+ function enter(scene){
+  actors.set(account,{account,scene,server:1,owner:account,sessionId:context.sessionId});
+  store.savePosition(account,{server:1,scene,visitOwner:account});
+ }
+ enter('farm');
+ const farm=body=>store.farmAction(account,body,context);
+ const cropId='22000002';
+ farm({action:'buy',cropId,quantity:1});farm({action:'sow',cropId,plot:0});tick(540000);farm({action:'harvest',plot:0});
+ farm({action:'buySupply',supplyId:'fusion',quantity:2,requestId:randomUUID(),currency:'coins',unitPrice:50});
+ const {document,Element,Events}=dom(),root=new Events(),calls=[],updates=[],rooms=[];
+ Object.defineProperty(Element.prototype,'isConnected',{get(){return document.body.contains(this);}});
+ Element.prototype.focus=function(){document.activeElement=this;};
+ const anchor=document.createElement('button');document.body.append(anchor);anchor.focus();
+ let local=profile(),owner=account,refresh=0;
+ Object.assign(root,{window:root,document,crypto:{randomUUID},AbortController,BoxScenes:{current:'farm'},
+  BoxSocial:{ownerForScene:()=>owner,goHome:opts=>rooms.push(opts)},
+  BoxAPI:{getProfile:()=>local,adopt:p=>{local=p;updates.push(p);},
+   request:(url,options)=>new Promise((resolve,reject)=>calls.push({url,options,resolve,reject}))},
+  BoxFarmArt:{backpackPicture:()=>document.createElement('img')},BoxFarm:{refresh:()=>refresh++}});
+ runInNewContext(code,root);
+ const select=s=>document.querySelector(s);
+ const click=s=>{const b=select(s);assert.ok(b&&!b.disabled,s);b.focus();b.click();return b;};
+ const read=()=>store.getSpiritBrewing(account,context);
+ const result=()=>store.spiritBrewingAction(account,calls.at(-1).options.body,context);
+ const show=async ()=>{
+  assert.equal(root.BoxBrewing.open(),true);calls.at(-1).resolve(read());await settle();
+ };
+ return {root,calls,updates,rooms,anchor,document,select,click,read,result,show,refresh:()=>refresh,
+  owner:v=>owner=v,enter:scene=>{enter(scene);root.BoxScenes.current=scene;local=profile();}};
+}
+
+test('合成要二次确认，丢响应只查原笔，立即重复点与失效按钮不另扣',async t=>{
+ const e=ui(t),{show,root,click,select,calls,updates,document}=e;
+ await show();
+ assert.equal(calls[0].url,'/api/spirits/brewing');assert.equal(calls[0].options.adoptProfile,false);
+ assert.equal(document.activeElement,select('.brew-close'));
+ const detached=click('.brew-primary');click('.brew-secondary');detached.click();
+ assert.equal(calls.length,1);assert.equal(select('.brew-primary').textContent,'合成配方');
+ click('.brew-primary');const yes=click('.brew-primary');yes.click();
+ assert.equal(calls.length,2);assert.equal(updates.length,1);assert.equal(select('.brew-go').disabled,true);
+ const {options,url}=calls[1],original=e.result();
+ assert.equal(url,'/api/spirits/brewing/action');assert.equal(options.body.expectedCount,0);
+ calls[1].reject(Error('lost'));await settle();
+ assert.equal(e.refresh(),0);assert.equal(select('.brew-primary').textContent,'查收回执');
+ assert.equal(select('.brew-reload').disabled,true);assert.equal(select('.brew-select').disabled,true);
+ click('.brew-primary');assert.deepEqual(calls[2].options.body,options.body);
+ const second=e.result();assert.equal(second.receipt.id,original.receipt.id);assert.equal(second.replayed,true);
+ calls[2].resolve(second);await settle();
+ assert.match(select('.brew-message').textContent,/原回执.*配方 \+1/);
+ assert.equal(e.refresh(),1);assert.equal(e.read().brewing.fusion,1);
+ select('#spiritBrewing').emit('keydown',{key:'Escape'});
+ assert.equal(root.BoxBrewing.visible,false);assert.equal(document.activeElement,e.anchor);
+});
+
+test('两地带回当前配方，制药不预扣，回执与实际入包一致',async t=>{
+ const e=ui(t);await e.show();const {click,select,calls,rooms,updates}=e;
+ click('.brew-primary');click('.brew-primary');calls.at(-1).resolve(e.result());await settle();
+ click('.brew-go');assert.equal(rooms[0].scene,'spiritRoom');
+ e.enter('spiritRoom');rooms[0].onReady();calls.at(-1).resolve(e.read());await settle();
+ assert.ok(select('.brew-pharmacy'));assert.match(select('.brew-heading').textContent,/草莓味/);
+ const before=updates.at(-1).coins;
+ click('.brew-primary');assert.match(select('.brew-message').textContent,/10 盒币/);
+ click('.brew-primary');assert.equal(calls.at(-1).options.body.action,'brew');
+ const paid=e.result();assert.equal(updates.at(-1).coins,before);
+ const wrong=structuredClone(paid);wrong.brewing.last.coinsAfter=1;
+ calls.at(-1).resolve(wrong);await settle();
+ assert.equal(updates.at(-1).coins,before);assert.match(select('.brew-message').textContent,/未核实/);
+ click('.brew-primary');calls.at(-1).resolve(e.result());await settle();
+ assert.equal(updates.at(-1).coins,before-10);assert.equal(select('.brew-primary').disabled,true);
+ assert.match(select('.brew-last').textContent,/0 → 1 份/);
+ click('.brew-go');assert.equal(rooms[1].scene,'farm');
+});
+
+test('作物数量、费用、药效或站台不符拒绝渲染，换主人和离场后不接收旧响应',async t=>{
+ const e=ui(t),{root,click,calls,select,updates}=e;
+ e.owner('other');assert.equal(root.BoxBrewing.open(),false);e.owner(e.read().profile.account);
+ root.BoxBrewing.open();
+ for(const patch of [m=>m.rows[0].inputs[0].quantity=1,m=>m.rows[0].fee=0,m=>m.rows[2].mp=50,
+   m=>m.rows[0].id=['berry'],m=>m.rows.pop(),m=>m.server=2]){
+  const reply=e.read();patch(reply.brewing);calls.at(-1).resolve(reply);await settle();
+  assert.equal(select('.brew-card'),null);assert.equal(updates.length,0);click('.brew-reload');
+ }
+ const late=calls.at(-1),data=e.read();
+ root.emit('box:scenechanged');assert.equal(late.options.signal.aborted,true);
+ late.resolve(data);await settle();assert.equal(root.BoxBrewing.visible,false);assert.equal(updates.length,0);
+ await e.show();click('.brew-primary');click('.brew-primary');const paid=e.result();
+ e.owner('other');root.emit('box:profile');calls.at(-1).resolve(paid);await settle();
+ assert.equal(select('#spiritBrewing'),null);assert.equal(updates.length,1);
+});
+
+test('旧版本响应或明确的库存冲突均不能更新本地余额',async t=>{
+ const {show,click,select,calls,updates,read}=ui(t);
+ await show();click('.brew-reload');
+ const stale=read();stale.profile.revision--;calls.at(-1).resolve(stale);await settle();
+ assert.equal(updates.length,1);assert.equal(select('.brew-card'),null);
+ click('.brew-reload');calls.at(-1).resolve(read());await settle();
+ click('.brew-primary');click('.brew-primary');
+ calls.at(-1).reject(Object.assign(new Error('库存已变'),{status:409}));await settle();
+ assert.match(select('.brew-wait').textContent,/库存已变/);assert.equal(select('.brew-primary'),null);
+ click('.brew-reload');assert.equal(calls.at(-1).options.method,'GET');
+});

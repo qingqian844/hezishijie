@@ -558,3 +558,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/spirits/gifts` 返回 `sceneGifts.scene=spiritRoom`。按本人小屋进入记录独立计算 `streakDays`，普通和密使分别显示可领状态、今日和明日的药品及数量。
 - `POST /api/spirits/gifts/claim` 两档均传 `requestId, day, server`，密使档加 `tier="envoy"`。仅本人当前站台和小屋，战斗、药品、收据与存档共用事务，发药不推进战斗。重复领取旧单可查询收据，不能补回已经消耗的药。
+
+### 精灵配方与制药（第 365 批）
+
+- GET `/api/spirits/brewing` 只供在线本人农场或精灵小屋，返回 profile、serverTime、brewing（版本 1、场景、站台、盒币、融合剂、四行配方与现存作物、药品、最近一笔记录）。POST `/api/spirits/brewing/action` 仅接收 action（农场 mix 或小屋 brew）、recipeId（berry、leaf、spring、vitality）、requestId（UUID）、server、version、expectedCount（现存配方张数）、expectedFee（合成时为 0）、confirmed:true。
+- 服务端按当前库存、配方与持有盒币重新核算。作物与融合剂从实际农场仓库扣除，药品共用 spirit_state。用一个事务记录配方库存、角色版本、收据及实际变动。同账号相同编号和意图重试返回原 receipt、replayed:true 和实时库存。换目标、改价、跨场景、余额不足均不结算。
