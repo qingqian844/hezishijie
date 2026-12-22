@@ -13,6 +13,7 @@ import {createFriendPractice} from './spirit-practice.mjs';
 import {createSundaes} from './spirit-sundaes.mjs';
 import {createClassroom,enrolled} from './spirit-classroom.mjs';
 import {createSpiritShop} from './spirit-shop.mjs';
+import {createSpiritMeet} from './spirit-meet.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {medicineRows,grantMedicines,STARTER_KIT,useMedicine} from './spirit-medicines.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -617,8 +618,9 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     expired(data);
     return {account,...mirrorIntel(data)};
   }
+  const meet=createSpiritMeet({db,one,run,transaction,now,requireProfile,persist,getLiveActor,visits,spiritAvailable,enrich});
   const sundaes=createSundaes({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
   const shop=createSpiritShop({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
   const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp,hasEggSpace,egg,random});
-  return {...sundaes,...classroom,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
+  return {...meet,...sundaes,...classroom,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
 }

@@ -58,6 +58,7 @@ export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visit
       reply(c,{id:p.id,mode:p.mode,phase:p.phase,self,serverTime,expiresAt:p.expiresAt,
         fighters:p.fighters,turn:p.turn,actor:p.actor,log:p.log,winner:p.winner,message:p.message,
         ...(self===p.winner&&p.reward?{reward:p.reward}:{}),
+        ...(p.offer?{meetXp:p.offer.xp,...(p.shared?{reward:p.shared[self]}:{})}:{}),
         ...(p.mode==='meet'?{choice:p.choices[self],choices:p.phase==='finished'?p.choices:undefined}:{})});
     });
   }
@@ -78,6 +79,12 @@ export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visit
       finish(p,'场景或精灵状态有变化，本次互动已结束。');
       return false;
     }
+    if(p.mode==='meet'&&p.offer){
+      const current=store.spiritMeetOffer(p.users[0].account,p.users[1].account);
+      if(!current||current.day!==p.offer.day||current.xp!==p.offer.xp){
+        finish(p,'好友关系或联谊日期有变化，请重新邀请。');return false;
+      }
+    }
     p.nextCheck=time+5000;return true;
   }
   function invite(c,m){
@@ -91,6 +98,7 @@ export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visit
       actor:null,turn:0,log:[],choices:[null,null],nextCheck:time+5000,expiresAt:time+inviteMs};
     const fighters=readPair(pair);
     if(!fighters)return reject(c,unavailable);
+    if(pair.mode==='meet')pair.offer=store.spiritMeetOffer?.(c.account,b.account);
     pair.id=uuid();pair.fighters=fighters;pair.original=JSON.stringify(fighters);
     active.set(c,pair);active.set(b,pair);
     emit(pair);
@@ -100,7 +108,18 @@ export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visit
     if(p.mode==='meet'){
       if(!greetings.has(m.move)||p.choices[self])return reject(c,'请选择一种招呼。');
       p.choices[self]=m.move;
-      if(p.choices.every(Boolean))return finish(p,p.choices[0]===p.choices[1]?'好有默契！':'认识你很高兴！','finished');
+      if(p.choices.every(Boolean)){
+        let results;
+        if(p.offer?.xp){
+          const seats=p.users.map(({account,sessionId},i)=>({account,sessionId,instanceId:p.ids[i],level:p.fighters[i].level}));
+          try{results=store.settleSpiritMeet(p.id,seats,p.offer.day);}
+          catch{return finish(p,'本次联谊未能结算，请重新邀请。');}
+          p.shared=results.map(row=>row.reward);
+        }
+        finish(p,p.choices[0]===p.choices[1]?'好有默契！':'认识你很高兴！','finished');
+        if(results)for(const {profile} of results)updateProfile(profile);
+        return;
+      }
       // Do not reveal the first choice until both have committed.
       emit(p);return;
     }

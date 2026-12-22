@@ -59,6 +59,8 @@
     const wasPlaying=layer?.className.includes('spair-playing');
     layer?.remove();
     const mine=p.self,other=1-mine,duel=p.mode==='duel',request=p.phase==='request',ended=p.phase==='finished';
+    const meetTip=p.meetXp===10?'本地规则 · 每对好友每日首次联谊，各得 10 经验。':
+      p.meetXp===0?'今天已一起领过经验，仍可打招呼。':'和好友联谊可一起得经验，这次只打招呼。';
     const name=duel?'精灵切磋':'精灵联谊',peer=p.fighters[other];
     layer=create('div',request?'spair-invite':'spair-playing');
     const panel=create('section','spair-panel');
@@ -95,7 +97,7 @@
       const inviteText=mine===1?peer.owner+' 带着 '+peer.name+' 邀请你'+(duel?'切磋！':'联谊！'):'正在等 '+peer.owner+' 回应…';
       const line=create('div','spair-summary');line.append(portrait(peer),create('strong','',inviteText));
       line.setAttribute('role','status');
-      panel.append(line,create('p','spair-tip',duel?'胜方精灵得 50 经验，生命和魔法不扣。':'一起选个招呼，不消耗道具。'));
+      panel.append(line,create('p','spair-tip',duel?'胜方精灵得 50 经验，生命和魔法不扣。':meetTip));
       if(mine===1)button('接受',()=>send({op:'accept',id:p.id}));
       button(mine===1?'婉拒':'撤回邀请',leave,'spair-soft');
     }else{
@@ -149,14 +151,16 @@
       }
       if(!ended)button('退出',leave,'spair-soft');
       const r=p.reward;
-      if(ended&&duel&&p.winner===mine&&r?.xp===50&&r.fromLevel===p.fighters[mine].level&&
+      const greeting=!duel&&p.winner==null&&p.meetXp===10&&r?.xp===10&&p.choices?.length===2&&
+        p.choices.every(key=>Object.hasOwn(greetings,key))&&p.choices[mine]===p.choice;
+      if(ended&&(greeting||(duel&&p.winner===mine&&r?.xp===50))&&r.fromLevel===p.fighters[mine].level&&
           Number.isSafeInteger(r.level)&&r.level>=r.fromLevel&&r.level<=r.fromLevel+1){
-        const earned=create('p','spair-earned',p.fighters[mine].name+'  经验 +'+r.xp);
+        const earned=create('p','spair-earned',greeting?'两只精灵各得 '+r.xp+' 经验':p.fighters[mine].name+'  经验 +'+r.xp);
         if(r.level>r.fromLevel)earned.append(create('strong','','升到 Lv'+r.level+' 啦！'));
         earned.setAttribute('role','status');panel.append(earned);
       }else{
         const tip=ended?'本场消耗的生命和魔法不会扣除。':'胜方精灵得 50 经验，平局或退出无奖励。';
-        panel.append(create('p','spair-tip',duel?tip:'只和眼前这只精灵打招呼，不消耗道具。'));
+        panel.append(create('p','spair-tip',duel?tip:ended&&p.meetXp===10?'请在精灵背包核对本次联谊。':meetTip));
       }
     }
     panel.append(buttons);

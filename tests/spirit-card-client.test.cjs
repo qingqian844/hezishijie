@@ -154,3 +154,18 @@ test('精灵切磋邀请说明经验，胜方只显示本局有效收据，平�
     f.find('知道了').click();assert.equal(e.intervals.size,0);
   }
 });
+
+test('联谊双方只认自己的同场回执，第一次、领过、非好友与不完整结算分开显示',()=>{
+ const reward={xp:10,fromLevel:3,level:4};
+ for(const [patch,ok] of [[{},true],[{meetXp:0}],[{choice:'spin'}],[{choices:['hug']}],[{winner:1}],
+    [{reward:{...reward,xp:50}}],[{reward:undefined}],[{reward:{...reward,level:6}}]]){
+  const e=setup(),f=useOnline(e),common={mode:'meet',meetXp:10,winner:null};
+  f.receive(common);assert.match(e.get('.spair-tip').textContent,/每对好友每日首次/);
+  f.receive({...common,phase:'play',turn:1,choice:'clap'});
+  f.receive({...common,phase:'finished',turn:1,choice:'clap',choices:['clap','spin'],reward,...patch});
+  const badge=e.get('.spair-earned');assert.equal(!!badge,!!ok);
+  if(ok)assert.match(badge.textContent,/两只精灵各得 10 经验.*升到 Lv4/);
+  if(patch.meetXp===0)assert.match(e.get('.spair-tip').textContent,/今天已一起/);
+  f.find('知道了').click();f.receive({mode:'meet'});assert.match(e.get('.spair-tip').textContent,/这次只打招呼/);
+ }
+});

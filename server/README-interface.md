@@ -816,3 +816,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `POST /api/home/action` 使用 `action: "applyModel"`。带当前图纸的 modelId、room、server、planVersion、新的 UUID requestId 和升序 slots（从 0 开始）。仅当前会话在本人房间时有效。只接收现有可用家具完整清单，实际坐标、朝向、可用份数和空房由服务端核对。不会改动墙面、活动分和库存总量。
 - 写入后返回 modelId、placed、room、home 与个人资料。图纸版本加 1，layout 记录槽位 slot 和摆放 id。原单重试逐项检查实际摆放，已收回、移动、换套、库存变化时重读，不自动修改已布置的房间。成功后只通知同屋访客重新读摆放。预览、换图、停用、重放不通知。
+
+### 朋友的精灵联谊（第 420 批）
+
+- 现有 WebSocket 的 `spirit-pair`、`mode: "meet"`。好友邀请时有 meetXp，10 表示本对今天尚未领奖，0 表示已领。非好友不下发该项。客户端只选动作，不传经验。房间核对两人到最后一招，跨北京时间零点须重新邀请。
+- finished 包同时揭晓 choices。首次完成时每端各收自己的 reward（xp、fromLevel、level），不下发对方存档。服务端将双方跟随个体经验、个人资料版本与 spirit_meet_results 一起写入。互动编号唯一，按自然日和排好序的一对账户去重。重新登录、调换邀请顺序和更换跟随精灵不能再领。

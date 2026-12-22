@@ -148,3 +148,43 @@ test('双端实时对战只给胜方所带的精灵一次 50 经验，升级不�
   assert.deepEqual(loser.snapshot(),before[lose]);
   assert.ok(!observer.out.some(p=>p.type==='spirit-pair'||p.reward||p.profile?.account===winner.account));
 });
+
+test('联谊 · 真实连接的不同动作同样得经验，先出招保密，反向邀请只有问候',async t=>{
+ const {store,a,b,connect}=await fixture(t),guest=await connect('松鼠','numbMonkey');
+ store.respondFriend(b.account,store.requestFriend(a.account,b.account).request.id,'accept');
+ const before=[a.snapshot(),b.snapshot()];
+ a.invite(b,'meet');const {id,meetXp}=await b.pair('request');assert.equal(meetXp,10);
+ b.act('accept',id);await a.pair('play');
+ const from=b.out.length;
+ a.act('play',id,{turn:1,move:'hug'});
+ const next=await b.pair('play',from);
+ assert.equal(next.choices,undefined);assert.doesNotMatch(JSON.stringify(next),/hug/);
+ assert.deepEqual([a.snapshot(),b.snapshot()],before);
+ b.act('play',id,{turn:1,move:'spin'});
+ for(const c of [a,b]){
+  const end=await c.pair('finished');
+  assert.deepEqual(end.choices,['hug','spin']);assert.deepEqual(end.reward,{xp:10,fromLevel:1,level:1});
+  assert.equal(end.winner,null);
+  assert.doesNotMatch(JSON.stringify(end),/instanceId|instance_id|sessionId|inventory|coins/);
+  assert.equal(c.snapshot().spirits[0].xp,10);
+ }
+ const na=a.out.length,nb=b.out.length;
+ b.invite(a,'meet');const follow=await a.pair('request',na);assert.equal(follow.meetXp,0);
+ a.act('accept',follow.id);await b.pair('play',nb);
+ for(const c of [a,b])c.act('play',follow.id,{turn:1,move:'clap'});
+ for(const [c,index] of [[a,na],[b,nb]]){
+  const next=await c.pair('finished',index);assert.equal(next.reward,undefined);assert.equal(c.snapshot().spirits[0].xp,10);
+ }
+ assert.ok(!guest.out.some(p=>p.type==='spirit-pair'||p.reward));
+});
+
+test('联谊 · 好友已选动作后解除关系，第二人提交不结算',async t=>{
+ const {store,a,b}=await fixture(t);
+ store.respondFriend(b.account,store.requestFriend(a.account,b.account).request.id,'accept');
+ a.invite(b,'meet');const {id}=await b.pair('request');b.act('accept',id);await b.pair('play');
+ const before=[a.snapshot(),b.snapshot()],index=a.out.length;
+ a.act('play',id,{turn:1,move:'clap'});await a.wait(p=>p.choice==='clap',index);
+ store.removeFriend(a.account,b.account);b.act('play',id,{turn:1,move:'hug'});
+ for(const c of [a,b])assert.equal((await c.pair('cancelled')).reward,undefined);
+ assert.deepEqual([a.snapshot(),b.snapshot()],before);
+});
