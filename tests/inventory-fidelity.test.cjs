@@ -764,3 +764,16 @@ test('密使商城 · 五款补画盒帽均可快速佩戴，正面试戴与八�
  }
  assert.equal(unique.size,25);
 });
+
+test('背包分类 · 体验灵哨归密使，刮刮机的魅影仍在普通盒帽',async()=>{
+ const end=Date.now()+86400000;
+ const e=setup({caps:[['10190','灵哨',0,end,'envoy-whistle-v1'],['10181','魅影',0,end]]},{hat:'default'},true);
+ await settle();
+ const list=e.nodes.get('#bpList');
+ for(const [tab,expected] of [[1,'灵哨'],[2,'魅影']]){
+  e.tabs[tab].click();await settle();
+  assert.equal(list.children.length,1);
+  assert.equal(list.children[0].title,expected);
+ }
+ e.tabs[0].click();await settle();assert.equal(list.children.length,2);
+});

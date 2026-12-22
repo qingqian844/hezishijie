@@ -4,13 +4,13 @@
   const ASSET = 'canvas/mall/assets/';
   const PACK_IDS = new Set(["10022","10318","10084","10114","10162","10182","aquarius","baozi","cattle","n95","snailcar","tiger","zztest","aomamabanma","beegift","blackmj","bohemao","caomei","cpkj","cpky","diaochan","falalabaozi","happy_game","konglong","kucha","liubei","meiying_b","MJ","paopaohu","paopaotun","share","shituotuo","shunv","simayi","snail_hat","sunbottle","sunflower","tent","tieniuiniu","touzi","tuzhu","xiahouyuan","xigua","zhangfeii","zhenji","zhentan007","zhihuihuapen","zhoutai","zhugeliang","10045","10106","10120","10180","10365","40006","40007","40008"]);
   // Canonical inventory IDs share source packages; no duplicate shop products.
-  const PACK_ALIASES = Object.freeze({"10181":"meiying_b","10111":"meiying_b","10026":"kucha","10045":"snail_hat","10106":"zhihuihuapen","10120":"sunflower","10180":"baozi","10365":"aquarius","40000":"snailcar","40001":"aomamabanma","40002":"falalabaozi","40006":"zhentan007","40007":"paopaohu","40008":"tieniuiniu"});
+  const PACK_ALIASES = Object.freeze({"10190":"meiying_b","10181":"meiying_b","10111":"meiying_b","10026":"kucha","10045":"snail_hat","10106":"zhihuihuapen","10120":"sunflower","10180":"baozi","10365":"aquarius","40000":"snailcar","40001":"aomamabanma","40002":"falalabaozi","40006":"zhentan007","40007":"paopaohu","40008":"tieniuiniu"});
   // Locomotion belongs to the equipped item, not its speed or whether its
   // art happens to include the box. Numeric catalog IDs and preserved source
   // aliases must agree for both the owner and every remote avatar.
-  const MEMBER_IDS=new Set(['zztest','10110','10075','10224','paopaotun','10197','10196','10191','10192']);
+  const MEMBER_IDS=new Set(['zztest','10110','10190','10075','10224','paopaotun','10197','10196','10191','10192']);
   const TRANSPORT_IDS = new Set(['snailcar','40000','40001','40002','40004','f6','40005','40006','zhentan007','40007','paopaohu','40008','tieniuiniu','40009','40028','40029','40030','40031','40032','40033','40034','teacup','aomamabanma','falalabaozi']);
-  const FLOAT_IDS = new Set(['10181','10111','meiying_b','swim','10040','shark','10033','space','10007','no7','10020','bee','10112','ghost','soul','ice','10159','airballon','10119','smile','cloud','change','mooncake']);
+  const FLOAT_IDS = new Set(['10181','10111','meiying_b','10190','swim','10040','shark','10033','space','10007','no7','10020','bee','10112','ghost','soul','ice','10159','airballon','10119','smile','cloud','change','mooncake']);
   function motionFor(id) {
     id = String(id || 'default');
     if (TRANSPORT_IDS.has(id)) return 'ride';
@@ -395,7 +395,7 @@
     layer.style.filter=cfg?.attachmentRole==='vehicle'?paintFilter(paint):'';
     if(cfg?.attachmentRole){sprite.dataset.attachmentRole=cfg.attachmentRole;layer.dataset.attachmentRole=cfg.attachmentRole;}
     else{delete sprite.dataset.attachmentRole;delete layer.dataset.attachmentRole;}
-    if(cfg?.attachmentRole==='effect'&&['10181','10111','meiying_b'].includes(cfg.id))sprite.dataset.phantom='1';
+    if(cfg?.attachmentRole==='effect'&&['10181','10111','meiying_b','10190'].includes(cfg.id))sprite.dataset.phantom='1';
     else delete sprite.dataset.phantom;
     sprite.dataset.locomotion = motionFor(id);
     if(cfg?.vehicleDirection)layer.dataset.vehicleDirection=cfg.vehicleDirection;else delete layer.dataset.vehicleDirection;
@@ -645,9 +645,13 @@
         item.name='小帮工';
         item.description=window.BoxVideoWear?.description?.(id)||'厨房里的小帮工，还要加油啊。';
       }
-      if(kind==='caps'&&['10181','10111','meiying_b'].includes(id)){
+      if(kind==='caps'&&['10181','10111','meiying_b','10190'].includes(id)){
         item.phantom=true;item.description='召唤魅影后，可从地图直飞恐龙岛。';
         if(id==='10181'&&value[4]==='phantom-book-v1'&&Number.isSafeInteger(value[3]))item.rentedUntil=value[3];
+        if(id==='10190'&&value[4]==='envoy-whistle-v1'&&Number.isSafeInteger(value[3])){
+          item.rentedUntil=value[3];item.envoyRide=true;
+          item.description='密使专属，召唤魅影后可直飞恐龙岛。';
+        }
       }
       if(kind==='caps'&&/^1026[01]$/.test(id)&&value[4]==='garage-hero-v1'&&Number.isSafeInteger(value[3])){
         item.rentedUntil=value[3];item.racer=true;
@@ -887,7 +891,7 @@
     }
     const prop=row.kind==='items'&&window.BoxMagic?.get(row.id);
     description.textContent = row.rentedUntil
-      ? (row.racer?'赛车英雄会 · ':row.phantom?'召唤后可从地图直飞恐龙岛 · ':row.memory?'捕捉记忆 · 荣誉墙可再次借戴 · ':row.whisper?'密语行动 · 训练营可换队 · ':row.knight?'赛车场 · 点击其他骑士出招 · ':'码头租借 · ')+new Date(row.rentedUntil).toLocaleString('zh-CN',row.phantom||row.racer?{hour12:false,timeZone:'Asia/Shanghai'}:{hour12:false})+(row.phantom||row.racer?'（北京时间）':'')+(row.racer?' 到期':' 到期归还')
+      ? (row.racer?'赛车英雄会 · ':row.envoyRide?'密使灵哨 · 可直飞恐龙岛 · ':row.phantom?'召唤后可从地图直飞恐龙岛 · ':row.memory?'捕捉记忆 · 荣誉墙可再次借戴 · ':row.whisper?'密语行动 · 训练营可换队 · ':row.knight?'赛车场 · 点击其他骑士出招 · ':'码头租借 · ')+new Date(row.rentedUntil).toLocaleString('zh-CN',row.phantom||row.racer?{hour12:false,timeZone:'Asia/Shanghai'}:{hour12:false})+(row.phantom||row.racer?'（北京时间）':'')+(row.racer?' 到期':' 到期归还')
       : row.description || prop?.description || window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || window.BoxVideoWear?.description?.(row.id) || '';
     if (description.textContent) content.append(description);
     const ring=row.kind==='items'&&row.id==='12044'&&typeof window.BoxGame?.openCrystalBall==='function';

@@ -60,3 +60,21 @@ main{position:relative}
 .week .today span{background:#cdf39d;color:#285718}
 .week .today b{background:#247451}
 .book p{font-weight:700;font-size:15px;line-height:28px}
+
+.open-whistle{position:absolute;top:19px;right:40px;min-width:157px;font-size:17px;padding:7px 14px;
+ color:#143f67;border-color:#245985;background:linear-gradient(#fff,#b8ffff 52%,#6bdbff 53%,#a9edf8)}
+.open-whistle::before{content:"";display:inline-block;vertical-align:-5px;width:42px;height:25px;margin-right:6px;
+ background:url(../mall/assets/wear/custom/meiying_b/se.png) center/contain no-repeat}
+#list .mount{padding:13px 16px;color:#fffbd4;border-color:#392076;
+ background:radial-gradient(ellipse at 49% 48%,#b0f7ff 0,#75bdfb 20%,#3153b5 56%,#2c1862 95%);
+ text-shadow:0 2px #1c2677}
+.mount-art{height:140px;background:url(../mall/assets/wear/custom/meiying_b/se.png) center/210px auto no-repeat;
+ filter:drop-shadow(0 6px 6px #16214c66)}
+.mount strong{display:block;font-size:22px;color:#fff583;line-height:32px}
+.mount p{font-size:17px;font-weight:700;line-height:32px}
+#list:has(.mount){grid-template-columns:1fr 1.2fr}
+#list .flight{padding:12px 19px;background:#fff9dd;color:#69351e}
+.flight h2{color:#69316e}
+.flight p{display:flex;align-items:center;gap:11px;font-size:18px;font-weight:bold;line-height:47px}
+.flight b{width:29px;line-height:29px;border-radius:50%;color:white;background:#377bad;box-shadow:0 2px #225072}
+.flight small{display:block;margin-top:12px;font-size:15px;line-height:23px}

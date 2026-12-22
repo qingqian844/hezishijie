@@ -44,11 +44,12 @@ export function effectiveHat(profile){
   return canDrive(profile,id)&&owned&&remainingPower(vehicleRow(profile,id))>0?id:'default';
 }
 
-// The whistle and the book mount use the same legacy sprite, not a car.
+// This list only covers permanent legacy aliases and scratch-card mounts.
 // The common profile reader already strips expired rental rows.
 export const phantomIds=Object.freeze(['10181','10111','meiying_b']);
 export function wornPhantom(profile){
   const id=profile?.outfit?.hat;
+  if(id==='10190')return profile.inventory?.caps?.some(row=>row[0]===id&&row[4]==='envoy-whistle-v1')===true;
   return phantomIds.includes(id)&&profile.inventory?.caps?.some(row=>row[0]===id)===true;
 }
 

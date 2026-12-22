@@ -6,7 +6,7 @@
   const valid=n=>Number.isSafeInteger(n)&&n>=0;
   const ticket=t=>typeof t==='string'&&/^[a-f0-9]{32}$/.test(t);
   const dayMs=86400000;
-  let pointsOpen=false;
+  let pointsOpen=false,whistleOpen=false;
   function validGrowth(g,t,end){
     if(!g||![g.days,g.activeLogins,g.expiredLogins,g.total].every(valid)||
       g.total!==g.days*3+g.activeLogins*2+g.expiredLogins||
@@ -42,6 +42,14 @@
       ticket(r.ticket)&&r.itemId==='10254'&&r.name==='超人勇士帽'&&r.changed===true&&
       valid(r.claimedAt)&&r.claimedAt<=t&&r.week===monday(r.claimedAt);
   }
+  function checkWhistle(d,p,t){
+    const w=d.whistle;
+    if(!w||w.itemId!=='10190'||typeof w.available!=='boolean'||typeof w.blocked!=='boolean')return false;
+    const loans=p.inventory.caps.filter(row=>row?.[0]==='10190'&&row[4]==='envoy-whistle-v1');
+    if(w.heldUntil===null?loans.length!==0:
+       loans.length!==1||loans[0][3]!==w.heldUntil||!valid(w.heldUntil)||w.heldUntil<=t)return false;
+    return !w.available||!w.blocked&&d.expiresAt!==null&&(!w.heldUntil||w.heldUntil<d.expiresAt);
+  }
   function verify({profile:p,serverTime:t,envoy:d,receipt:r,replayed},body){
     if(!d||!valid(t)||!valid(p.coins)||p.account!==d.account||p.server!==d.server||p.scene!==d.scene||
        typeof d.enrolled!=='boolean'||!validGrowth(d.growth,t,d.expiresAt)||!ticket(d.ticket)||d.week!==monday(t)||d.resetAt!==d.week+weekMs||d.amount!==5000||
@@ -53,7 +61,17 @@
        c.owned!==p.inventory.caps.some(v=>String(v?.[0])==='10254')||
        c.claim!==null&&(!warrior(c.claim,t)||!c.owned)||
        c.available!==(d.expiresAt!==null&&!c.owned&&!c.claim&&!c.listed))return false;
+    if(!checkWhistle(d,p,t))return false;
     if(!body)return !r;
+    if(body.action==='whistle'){
+      if(!r||r.action!=='whistle'||r.itemId!=='10190'||r.name!=='灵哨'||r.account!==p.account||
+         typeof replayed!=='boolean'||!r.id||r.ticket!==body.ticket||r.week!==body.week||
+         !valid(r.claimedAt)||r.claimedAt>t||r.week!==monday(r.claimedAt)||
+         !valid(r.expiresAt)||r.expiresAt<=r.claimedAt||
+         r.previous!==null&&(!valid(r.previous)||r.previous<=r.claimedAt||r.previous>=r.expiresAt))return false;
+      if(replayed)return r.expiresAt<=t||d.whistle.heldUntil>=r.expiresAt;
+      return r.claimedAt===t&&d.ticket===body.ticket&&d.expiresAt===r.expiresAt&&d.whistle.heldUntil===r.expiresAt;
+    }
     if(body.action==='warrior'){
       return typeof replayed==='boolean'&&warrior(r,t)&&r.ticket===body.ticket&&r.week===body.week&&c.claim&&
         ['id','requestId','week','ticket','claimedAt'].every(k=>c.claim[k]===r[k])&&
@@ -92,7 +110,36 @@
     button(nav,'刷新积分',()=>refresh(),'quiet');
     button(nav,'返回场景',()=>go(),'quiet');
   }
+  function ride({source,el,list,nav,note,button,check,go,refresh,redisplay}){
+    const {envoy:d,receipt:r,profile:p,replayed,serverTime}=source;
+    const w=d.whistle,held=!!w.heldUntil,worn=held&&p.outfit?.hat===w.itemId;
+    const card=el('section',null,'mount'),guide=el('section',null,'flight');
+    card.append(el('h2','密使专属 · 灵哨'),el('div',null,'mount-art'),
+      el('strong',worn?'已召唤魅影':held?'灵哨已放入背包':d.expiresAt?'等你来召唤':'体验期间可领用'),
+      el('p',held?'有效至 '+stamp(w.heldUntil):d.expiresAt?'可用至 '+stamp(d.expiresAt):'在车站或城东领取体验'));
+    guide.append(el('h2','骑着魅影去恐龙岛'));
+    for(const [i,line] of ['领用灵哨，打开公民背包。','在盒帽栏点灵哨，确认召唤魅影。','打开地图，选择恐龙岛直飞。'].entries()){
+      const step=el('p');step.append(el('b',i+1),el('span',line));guide.append(step);
+    }
+    guide.append(el('small','在背包里再次点击灵哨即可收起。乘船时请先下船。'));
+    list.append(card,guide);
+    if(w.available)button(nav,held?'续用灵哨':'免费领用',()=>check(
+      (held?'续用':'领用')+'密使灵哨至 '+stamp(d.expiresAt)+'，确认吗？',
+      {action:'whistle',week:d.week,ticket:d.ticket,confirmed:true},
+      '免费自用，到期自动收回。保留当前装扮和刮刮机兑换的魅影。'),'accept');
+    if(held)button(nav,worn?'去背包收起':'去背包召唤',()=>go('10190','envoy',true),'accept');
+    if(!d.expiresAt)button(nav,'去城东看海报',()=>go('calendar','envoy',true),'calendar');
+    button(nav,'密使最新礼包',()=>{whistleOpen=false;redisplay();},'quiet');
+    button(nav,'刷新灵哨',refresh,'quiet');
+    button(nav,'返回场景',()=>go(),'quiet');
+    note(r?.action==='whistle'?(r.expiresAt<=serverTime?'原收据已核对，这次领用已到期。':
+      replayed?'已核对原收据，灵哨在背包里。':r.previous?'续用成功，原来的灵哨已延长。':'领用成功，去背包召唤魅影吧！'):
+      w.blocked?'请先检查背包或跳蚤市场中的灵哨。':
+      held&&w.available?'体验时间已延长，可以免费续用同一支灵哨。':
+      '本地体验期间免费使用，按北京时间到期。刮刮机兑换的魅影单独计时。');
+  }
   function draw(ui){
+    if(whistleOpen)return ride(ui);
     if(pointsOpen)return points(ui);
     const {source,el,list,nav,note,button,check,go,refresh,redisplay}=ui;
     const {envoy:d,receipt,profile:p,replayed}=source;
@@ -117,8 +164,9 @@
     list.append(card,pay,cap);
     const open=button(nav,'密使积分　'+d.growth.total,()=>{pointsOpen=true;redisplay();},'open-score');
     open.setAttribute('aria-label','密使积分');
+    button(nav,'密使灵哨',()=>{whistleOpen=true;redisplay();},'open-whistle');
     note(receipt?.action==='warrior'?(replayed?'已查到原收据。':'超人勇士帽已放进背包。')+'点「去背包试戴」可以换装。':
-      receipt?(replayed?'原收据':'周薪已到账')+'　·　盒币 '+receipt.before+' → '+receipt.after:
+      receipt?.action==='wage'?(replayed?'原收据':'周薪已到账')+'　·　盒币 '+receipt.before+' → '+receipt.after:
       d.wage?'本周已领取 5000 盒币。下次换周 '+stamp(d.resetAt)+'。':
       !d.expiresAt?'领取免费体验后，记得回来领本周的盒币。':
       p.coins>1e9-5000?'余额即将超出上限，先整理一下盒币吧。':'本周还没有领取，体验有效期内别错过啦！');

@@ -3,6 +3,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {envoyHats,createEnvoyHats} from './envoy-hats.mjs';
+import {createEnvoyWhistle} from './envoy-whistle.mjs';
 import {createEnvoyGrowth} from './envoy-growth.mjs';
 
 const weekMs=7*86400000,zone=8*3600000,amount=5000;
@@ -25,6 +26,7 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
     request_id TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))
   ) STRICT;`);
   const hats=createEnvoyHats({db,reserved,persist,shopPurchased});
+  const whistle=createEnvoyWhistle({db,reserved,persist});
   const growth=createEnvoyGrowth(db,trialPeriods);
   const one=db.prepare('SELECT detail FROM envoy_wages WHERE account=? AND week=?');
   const prior=db.prepare('SELECT detail FROM envoy_wages WHERE account=? AND request_id=?');
@@ -52,11 +54,11 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
     )).digest('hex').slice(0,32);
     const cap=capView(profile,ticket,expiresAt);
     return {profile,serverTime,envoy:{account,scene,server,week,resetAt:week+weekMs,expiresAt,cap,
-      amount,wage,ticket,shop:expiresAt?envoyHats:[],growth:growth(account,serverTime),enrolled:hasKunta(account),available:expiresAt!==null&&!wage}};
+      whistle:whistle.view(profile,expiresAt),amount,wage,ticket,shop:expiresAt?envoyHats:[],growth:growth(account,serverTime),enrolled:hasKunta(account),available:expiresAt!==null&&!wage}};
   }
   function envoyAction(account,body,ctx){
     const sale=body?.action==='buyHat';
-    if(!body||Array.isArray(body)||!['wage','warrior','buyHat'].includes(body.action)||
+    if(!body||Array.isArray(body)||!['wage','warrior','buyHat','whistle'].includes(body.action)||
        sale&&(typeof body.itemId!=='string'||!Number.isSafeInteger(body.price)||body.price<1)||body.confirmed!==true||!Number.isSafeInteger(body.week)||
        typeof body.ticket!=='string'||!/^[a-f0-9]{32}$/.test(body.ticket)||
        typeof body.requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(body.requestId)||
@@ -74,11 +76,12 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
         if(action!=='wage'||receipt.week!==week||receipt.ticket!==ticket)fail('CONFLICT','这张收据属于另一次确认。');
         return {...response,receipt,replayed:true};
       }
-      const savedSale=hats.replay(response,body);
+      const savedSale=whistle.replay(response,body)||hats.replay(response,body);
       if(savedSale)return savedSale;
       if(isDeploymentDraining?.())fail('PAUSE','正在更新，请稍后领取。',503);
       if(week!==envoy.week)fail('WEEK','已经换周，请重新查看礼包。');
       if(!envoy.expiresAt)fail('EXPIRED','请先到中央车站或巴拉布城东领取密使体验。');
+      if(action==='whistle')return whistle.borrow(response,body);
       if(sale)return hats.buy(response,body);
       if(action==='warrior'){
         if(cap.claim||cap.owned)fail('TAKEN','已经领过或持有超人勇士帽。');

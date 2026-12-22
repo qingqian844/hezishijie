@@ -17,7 +17,7 @@ async function fixture(t){
     const cookie='box_session='+store.createSession(account).token;
     store.savePosition(account,{scene,server:1,visitOwner:''});
     async function request(path,body){
-      const r=await fetch(origin+'/api/'+path,{method:body?'POST':'GET',
+      const r=await fetch(origin+'/api/'+path,{method:path==='profile'?'PATCH':body?'POST':'GET',
         headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json'},
         ...(body?{body:JSON.stringify(body)}:{})});
       assert.equal(r.status,200);return r.json();
@@ -106,4 +106,23 @@ test('密使红名 · 城东续领延长外观，第一次到期时不回黑，�
   setTime(two.expiresAt);
   appearance((await a.wait('profile',p=>p.player.account===a.account&&!p.player.redName)).player,false);
   assert.equal(b.log.slice(away).some(p=>p.type==='profile'&&p.player.account===a.account),false);
+});
+
+test('密使灵哨 · 同场能看到佩戴和到期收回，收据和租期只给本人',async t=>{
+  const {actor,setTime}=await fixture(t);
+  const a=await actor('灵哨骑手','1'),b=await actor('白纸船','1');
+  const {station}=await a.request('station-trial');
+  const {receipt}=await a.request('station-trial/action',{
+    action:'claim',ticket:station.ticket,windowStart:station.windowStart,confirmed:true,requestId:randomUUID()
+  });
+  const {envoy:{ticket,week}}=await a.request('envoy');
+  await a.request('envoy/action',{action:'whistle',ticket,week,confirmed:true,requestId:randomUUID()});
+  await a.request('profile',{outfit:{hat:'10190'}});
+  const mine=p=>p.player?.account===a.account;
+  const {player}=await b.wait('profile',p=>mine(p)&&p.player.hat==='10190');
+  appearance(player,true);
+  for(const field of ['receipt','whistle','heldUntil'])assert.equal(Object.hasOwn(player,field),false);
+  const mark=b.log.length;
+  setTime(receipt.expiresAt);
+  appearance((await b.wait('profile',p=>mine(p)&&p.player.hat==='default',mark)).player,false);
 });

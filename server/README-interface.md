@@ -954,3 +954,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 商品来自 `/api/life/catalog` 的 showroomPreviews 和 envoyDecorations。旧客户端保留预览。本人 `GET /api/home` 在体验有效时返回 home.envoyUntil，参观他人时不返回其体验期限。
 - 本人的 `POST /api/home/action` 沿用 checkout，七款红标另带 room 和 envoyUntil。新单核对自己的小家、当前连接及站台、体验到期值、数量、货币、标价、余额和容量。旧 buy、checkoutGift、仓库赠送和跳蚤市场不能转让。购买意图含房间和体验期限，与普通订单共用 home_furniture_orders，同一单到期后也能查询。
 - 客户端同时核对回执的订单、购买人、商品、价格、数量、房间、时间、个人库存和仓库总数。红标家具和装扮赛奖品沿用摆放目录，参加装扮赛只分享确认时的布置。
+
+### 密使灵哨（第 451 批）
+
+- `GET /api/envoy` 新增本人可见的 `envoy.whistle`，含 10190、持有终点、是否可领用与背包冲突状态。原确认接口新增 `action=whistle`，沿用周次、场景与体验票据、请求号、明确确认。账号与本次体验截止时间唯一。重试先核对原收据，再判断新请求的体验、背包、托管和容量。
+- 领用写入限期盒帽记录和 `envoy_whistle_loans`。延长只改带专属来源的同一件。未佩戴不改变外观或移动速度，过期走现有清理与同场同步。其他玩家只见穿戴和红名，不发放领用收据或体验期限。10181 等原骑乘来源独立保留。

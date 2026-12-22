@@ -234,10 +234,10 @@
   }
   // 10007 is a gift at the physical display, not a product. The quay
   // has its own rental form. Navigation may focus either stand, never click it.
-  const phantomGear={room:'bank',spot:'phantomKiosk',ids:['10181','10111','meiying_b'],name:'魅影'};
+  const phantomGear={room:'bank',spot:'phantomKiosk',ids:['10181','10111','meiying_b','10190'],name:'魅影'};
   function onPhantom(){
     const id=profile.outfit?.hat;
-    return phantomGear.ids.includes(id)&&profile.inventory?.caps?.some(row=>row[0]===id)===true;
+    return phantomGear.ids.includes(id)&&profile.inventory?.caps?.some(row=>row[0]===id&&(id!=='10190'||row[4]==='envoy-whistle-v1'))===true;
   }
   const travelGear={
     space:{room:'mall',spot:'getSpaceCap',ids:['space','10007'],name:'太空头盔',place:'巴拉布城西 · 盒子商城左侧的圆展台'},
@@ -296,7 +296,7 @@
     if(scene==='dada')return '船上危险！不能使用地图！';
     const hat=String(profile.outfit?.hat||profile.hat||'default');
     if((id==='10'||id==='blackHole')&&!['space','10007'].includes(hat))return '戴上太空头盔才能去'+(id==='10'?'梦乡':'黑洞')+'哦，请去城西盒子商城左侧展台领取！';
-    if(id==='dinosaur'&&!onPhantom())return '去城东码头乘哒哒号前往恐龙岛，或在城东银行兑换魅影，召唤后就能直飞！';
+    if(id==='dinosaur'&&!onPhantom())return '去城东码头乘哒哒号，或用密使灵哨、城东银行兑换的魅影直飞恐龙岛！';
     if(id==='jurassicForest'&&!['beach','dinosaur','stonehenge','forest','tribe','mouth'].includes(scene))return '请从码头乘哒哒号到恐龙岛，再从海滩进入侏罗森林。';
     if((id==='8'||id==='deepSea')&&!['shark','10033'].includes(hat))return '鲨鱼出没，危险！请戴上码头租借的“鲨鱼帽”进入！';
     return '';
@@ -855,7 +855,7 @@
          !['canvas/yinwei/kunta.html','canvas/yinwei/kunta.html?view=bag'].includes(from))return;
       closeFrame();stop();return topTrip(v,()=>openYinweiFrame('canvas/yinwei/kunta.html?view=bag#pillow','七月隐卫赠礼',v));
     }
-    if(rule==='stationBasket'||rule==='envoy'&&v==='10254'){
+    if(rule==='stationBasket'||rule==='envoy'&&['10254','10190'].includes(v)){
       const envoy=rule==='envoy';
       if(!envoy&&(v!=='10044'||scene!=='1')||!journeyActor(target,envoy)||
          $('#game2 iframe')?.getAttribute('src')!==(envoy?envoyUrl:stationBasketUrl)||
@@ -2467,7 +2467,7 @@
   const treasureUrl='canvas/treasure/index.html?v=video-323';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-413';
-  const envoyUrl='canvas/envoy/index.html?v=video-446';
+  const envoyUrl='canvas/envoy/index.html?v=video-451';
   function openEnvoy(){stop();return openYinweiFrame(envoyUrl,'密使超能力',scene);}
   const dreamTrialUrl='canvas/dream-trial/index.html?v=video-413';
   function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}

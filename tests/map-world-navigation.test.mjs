@@ -462,11 +462,16 @@ test('已有旧编号或原名的帽子只定位，取消、失效、换场不�
 });
 
 test('地图直飞只认背包中正在召唤的魅影；抵达前到期或换装则取消',async()=>{
- for(const id of ['10181','meiying_b','10111']){
+ for(const id of ['10181','meiying_b','10111','10190']){
   for(const cancel of [false,true]){
    const e=environment({scene:'bank',hat:id});
    assert.ok(e.ctx.BoxGame.mapPermission('dinosaur'));
-   e.profile().inventory.caps.push([id,'魅影',0,'Infinity']);
+   const bag=e.profile().inventory.caps;
+   if(id==='10190'){
+    bag.push([id,'灵哨',0,Date.now()+86400000]);
+    assert.match(e.ctx.BoxGame.mapPermission('dinosaur'),/密使灵哨/);
+    bag.at(-1).push('envoy-whistle-v1');
+   }else bag.push([id,'魅影',0,'Infinity']);
    assert.equal(e.ctx.BoxGame.mapPermission('dinosaur'),'');
    e.open();e.clickDot('Dot8');
    assert.equal(e.trips.at(-1).target,'dinosaur');
