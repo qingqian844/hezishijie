@@ -56,6 +56,9 @@ button.sv-seat:is(:hover,:focus-visible){border-color:#ffe263;box-shadow:0 0 0 3
 .sv-dialog .tw-panel-close{top:4px;right:2px;width:32px;height:32px}
 .sv-dialog .tw-button{margin:19px 7px 0;background:linear-gradient(#ffdf64,#ffb720);border-color:#c17c0f;color:#5f360c;font:bold 18px/23px "Microsoft YaHei";border-radius:12px}
 .sv-fight{left:50%;top:auto;bottom:14px;transform:translateX(-50%);width:116px;height:41px;font-size:22px;background:linear-gradient(#ffdba7,#fdb260,#d37326);border-color:#9d4514}
+.sv-dialog.ask{width:372px;padding:32px 30px 19px}
+.sv-dialog.ask .sv-fight{position:static;transform:none;margin-top:15px}
+.sv-dialog.ask .sv-reminder{margin:0}
 .sv-dialog .sv-reminder{color:#42516b;font-size:15px;line-height:22px}
 .sv-dialog.list{width:413px;padding:14px 23px}
 .sv-dialog.list h2{padding:0 26px;margin-bottom:6px}

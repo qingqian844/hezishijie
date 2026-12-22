@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {kuntaFixture} from './helpers/kunta-fixture.mjs';
+
+function family(t){
+ const x=kuntaFixture(t);
+ const level=(a,xp)=>x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(xp,a);
+ function enroll(name,xp=0){
+  const a=x.user(name);x.enroll(a);x.scene(a,'meditationRoom');if(xp)level(a,xp);return a;
+ }
+ const a=enroll('青松',13875),b=enroll('竹叶'),c=enroll('朝露');
+ const home=id=>x.world.getKunta(id).dojoVisitors;
+ const visit=(id,target)=>x.world.getSparring(id,{target}).visit;
+ function request(id,target){
+  const {day,venue}=visit(id,target),other=venue.holder||venue;
+  return {action:'spar',day,server:1,mode:'recruit',target,opponent:other.account,seat:venue.school.seat,
+   opponentRevision:other.kunta.revision,expectedRevision:x.revision(id),requestId:x.id()};
+ }
+ const snapshot=id=>[x.world.getProfile(id),x.world.getKunta(id).kunta];
+ function win(master,pupil){
+  // Use the real sparring rolls, including defensive moves and critical hits.
+  for(let i=0;i<6;i++){
+   const body=request(master,pupil),r=x.act(master,body);
+   if(r.sparring.titleWon)return {body,r};
+   assert.deepEqual(r.sparring.school,{seat:body.seat});
+   x.advance(86400000);
+  }
+  assert.fail('未战胜陪练');
+ }
+ return {x,a,b,c,home,visit,request,level,snapshot,enroll,win};
+}
+test('道场师徒 · 明确收徒后跨零点和重启保留，普通挑战与旧版留名不自动入门',t=>{
+ const {x,a,b,c,home,visit,request,win,snapshot}=family(t);
+ const legacy=request(a,b);
+ delete legacy.seat;
+ x.act(a,legacy);
+ assert.equal(home(b).holder?.apprenticeship,undefined);
+ x.advance(86400000);
+ assert.equal(home(b).holder,null);
+ const duel=request(a,c);delete duel.seat;
+ x.act(a,{...duel,mode:'challenge'});
+ assert.equal(home(c).holder,null);
+ const before=snapshot(b),{r,body}=win(a,b);
+ assert.deepEqual(r.sparring.school,{seat:'open',master:a,pupil:b,used:1,limit:4});
+ assert.equal(r.sparring.enemy.account,b);assert.equal(r.growth.sports,undefined);
+ assert.equal(r.sparring.drops,undefined);assert.equal(r.growth.fortune,undefined);
+ assert.equal(home(a).students[0].apprenticeship,true);
+ assert.equal(home(b).holder.account,a);assert.equal(home(b).holder.apprenticeship,true);
+ assert.deepEqual(snapshot(b),before);
+ assert.equal(visit(a,b).venue.canRecruit,false);
+ assert.doesNotMatch(JSON.stringify(visit(c,b).venue),/start_xp|joined_at|password|inventory|requestId/);
+ const paid=snapshot(a);
+ x.advance(86400000);x.reopen();
+ assert.equal(home(b).holder.account,a);assert.equal(visit(a,b).history.length,0);
+ const replay=x.act(a,body);assert.ok(replay.replayed);assert.deepEqual(replay.sparring,r.sparring);
+ assert.equal(snapshot(a)[0].coins,paid[0].coins);
+ assert.throws(()=>x.act(a,{...body,seat:'held-'+r.sparring.id}),{code:'KUNTA_REQUEST_CONFLICT'});
+});
+test('道场师徒 · 四个席位封顶，旧窗口第五人不能结算，任一方屏蔽会释放席位',t=>{
+ const {x,a,b,c,home,visit,request,win,enroll,snapshot}=family(t);
+ const fifth=request(a,c);
+ for(const p of [b,...['一','二','三'].map(n=>enroll('盒子'+n))])win(a,p);
+ assert.equal(home(a).students.length,4);
+ assert.deepEqual(visit(a,c).venue.school,{limit:4,used:4,reason:'full'});
+ const old=snapshot(a);
+ assert.throws(()=>x.act(a,{...fifth,day:visit(a,c).day,expectedRevision:x.revision(a)}),{code:'KUNTA_VISIT_FULL'});
+ assert.deepEqual(snapshot(a),old);assert.equal(home(c).holder,null);
+ x.world.blockFriend(b,a);
+ assert.equal(home(b).holder,null);assert.equal(home(a).students.length,3);
+ x.world.unblockFriend(b,a);assert.equal(home(b).holder,null);
+ assert.equal(visit(a,c).venue.canRecruit,true);
+ win(a,c);assert.equal(home(a).students.length,4);
+ x.world.blockFriend(a,c);assert.equal(home(c).holder,null);assert.equal(home(a).students.length,3);
+});
+test('道场师徒 · 抢徒必须战胜原师父，禁止用旧回执恢复原师门或绕过屏蔽',t=>{
+ const {x,a,b,c,home,visit,request,level,win,snapshot}=family(t);
+ const stale=request(a,b);
+ level(a,1320);level(c,13875);
+ const prior=win(a,b);
+ const challenge=request(c,b);assert.equal(challenge.opponent,a);
+ const before=snapshot(c);
+ assert.throws(()=>x.act(c,{...challenge,seat:stale.seat}),{code:'KUNTA_VISIT_CHANGED'});
+ assert.throws(()=>x.act(c,{...challenge,opponent:b,opponentRevision:x.revision(b)}),{code:'KUNTA_VISIT_CHANGED'});
+ const legacy={...challenge};delete legacy.seat;
+ assert.throws(()=>x.act(c,legacy),{code:'KUNTA_VISIT_CHANGED'});
+ x.world.blockFriend(a,c);
+ assert.equal(visit(c,b).venue.holder,null);assert.equal(visit(c,b).venue.canRecruit,false);
+ assert.throws(()=>x.act(c,challenge),{code:'KUNTA_VISIT_CHANGED'});x.world.unblockFriend(a,c);
+ assert.deepEqual(snapshot(c),before);
+ const old=snapshot(a),other=snapshot(b);
+ const {r}=win(c,b);assert.equal(r.sparring.enemy.account,a);
+ assert.equal(home(b).holder.account,c);assert.equal(home(a).students.length,0);
+ assert.deepEqual(home(c).students.map(s=>s.account),[b]);
+ assert.equal(snapshot(a)[0].coins,old[0].coins);assert.equal(snapshot(b)[1].totalXp,other[1].totalXp);
+ assert.ok(x.act(a,prior.body).replayed);
+ assert.equal(home(b).holder.account,c);
+});
+test('道场师徒 · 师门禁止成环，识别过期的空位和越权、错误模式',t=>{
+ const {x,a,b,c,home,visit,request,level,win,snapshot}=family(t);
+ const open=request(a,b);
+ win(a,b);x.world.blockFriend(a,b);x.world.unblockFriend(a,b);
+ x.advance(86400000);
+ assert.throws(()=>x.act(a,{...open,day:visit(a,b).day,expectedRevision:x.revision(a)}),{code:'KUNTA_VISIT_CHANGED'});
+ win(a,b);level(b,13875);win(b,c);
+ assert.equal(visit(c,a).venue.school.reason,'cycle');assert.equal(visit(c,b).venue.school.reason,'cycle');
+ const old=snapshot(c),forged={...request(c,a),seat:'open'};
+ assert.throws(()=>x.act(c,forged),{code:'KUNTA_VISIT_CYCLE'});
+ for(const more of [{seat:1},{seat:''},{seat:'invalid'},{mode:'challenge'}]){
+  assert.throws(()=>x.act(c,{...forged,...more}),{code:'KUNTA_VISIT_FIELDS'});
+ }
+ assert.deepEqual(snapshot(c),old);assert.equal(home(a).holder,null);
+});
+test('道场师徒 · 对战输掉不认师，领取记录写入失败整笔回滚',t=>{
+ const {x,a,b,c,home,visit,request,win,snapshot}=family(t);
+ const lost=x.act(b,request(b,a));
+ assert.equal(lost.sparring.outcome,'lost');assert.deepEqual(lost.sparring.school,{seat:'open'});
+ assert.equal(home(a).holder,null);
+ const before=snapshot(a),body=request(a,c);
+ x.db.exec("CREATE TRIGGER stop_mentor BEFORE INSERT ON kunta_actions BEGIN SELECT RAISE(ABORT,'stop'); END");
+ assert.throws(()=>x.act(a,body),/stop/);
+ assert.deepEqual(snapshot(a),before);assert.equal(home(c).holder,null);
+ assert.deepEqual(visit(a,c).history,[]);
+ x.db.exec('DROP TRIGGER stop_mentor');win(a,c);assert.equal(home(c).holder.account,a);
+});

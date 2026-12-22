@@ -117,7 +117,7 @@
 /* The inscription is a daily server result, not a social relationship. */
 #dojoScene.dojo-visiting{visibility:hidden}
 #dojoScene button[hidden]{display:none}
-#dojoScene .dojo-master{display:flex;align-items:center;flex-direction:column;left:712px;top:150px;width:81px;height:91px;border-radius:6px;background:#efd7b1;color:#4c2008;font-size:15px}
+#dojoScene .dojo-master{z-index:2;display:flex;align-items:center;flex-direction:column;left:712px;top:150px;width:81px;height:91px;border-radius:6px;background:#efd7b1;color:#4c2008;font-size:15px}
 #dojoScene .dojo-master:hover{box-shadow:0 0 10px #fff58f}
 #dojoScene .dojo-master canvas{width:61px;height:68px}
 #dojoScene .dojo-master span{width:95px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px #ffeac6}
@@ -185,7 +185,7 @@
   97%,100%{opacity:0;transform:translateY(64px) scale(.34) rotate(390deg)}
 }
 
-/* Use the question-mark plaque when empty. Keep the daily master's portrait clickable. */
+/* Use the question-mark plaque when empty. Keep the master's portrait clickable. */
 #dojoScene .dojo-lessons{left:709px;top:239px;z-index:3;width:88px;height:28px;border:2px solid #6a320d;border-radius:8px;color:#642806;background:linear-gradient(#fffac2,#fbc657);box-shadow:0 2px 0 #784820;text-shadow:0 1px #fff5c2;letter-spacing:3px}
 #dojoScene .dojo-lessons:not(.has-master)::before{content:"";position:absolute;left:0;bottom:100%;width:100%;height:107px;border-radius:8px}
 #dojoScene .dojo-lessons:is(:hover,:focus-visible){box-shadow:0 0 10px #fff587;background:#fff59a}

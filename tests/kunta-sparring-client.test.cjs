@@ -369,3 +369,26 @@ test('道场拾取 · 16 点单独撤下密令牌，收徒和过期的掉落计�
   assert.equal(e.get('.sv-drop'),null);
  }
 });
+
+test('师徒 · 备战确认显示剩余席位，校验转交师门的回执并以原请求核对',async t=>{
+ const {x,a,b,e,visit,pick,ack,last,view,response}=await fixture(t);
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',13875) WHERE account=?").run(a);
+ await visit();pick('收徒弟');assert.match(e.get('.sv-reminder').textContent,/0 \/ 4.*跨天保留/);
+ e.get('.sv-fight').click();pick('战斗');
+ const {body}=last().options;
+ assert.equal(body.seat,'open');
+ const tamper=response();tamper.sparring.school.pupil=a;
+ await ack(tamper);assert.notEqual(view(),'movie');
+ pick('重试原操作');assert.deepEqual(last().options.body,body);
+ await ack();assert.equal(view(),'result');pick('知道了');await ack();
+ assert.equal(e.get('.sv-recruit').textContent,'我的徒弟');assert.ok(e.get('.sv-recruit').disabled);
+ assert.equal(x.world.getKunta(a).dojoVisitors.students[0].account,b);
+});
+test('师徒 · 同人重新拜师后不接着上一代关系备战',async t=>{
+ const {e,visit,pick,ack,view,response}=await fixture(t);
+ await visit();pick('收徒弟');e.get('.sv-fight').click();
+ e.document.emit('visibilitychange');const changed=response();
+ changed.visit.venue.school.seat='left-11111111-aaaa-bbbb-cccc-123456789123';
+ await ack(changed);
+ assert.equal(view(),'visit');assert.match(e.app.textContent,/对手已变化/);
+});

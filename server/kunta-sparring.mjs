@@ -1,3 +1,4 @@
+import {createMentors} from './kunta-mentors.mjs';
 import {summerBattle,doubleOrdersUntil} from './battle-hours.mjs';
 import {randomInt} from 'node:crypto';
 import {readKuntaRecords} from './kunta-records.mjs';
@@ -67,14 +68,16 @@ export function validateCollection(body,token){
 }
 export const SPARRING_FIELDS=['action','requestId','expectedRevision','server','day','mode','target','opponent','opponentRevision'];
 export function validateSparring(body){
+ if(Object.hasOwn(body,'seat')&&(body.mode!=='recruit'||typeof body.seat!=='string'||
+    !/^(open|(?:held|left)-[a-f0-9-]{36})$/.test(body.seat)))invalid();
  if(!validId(body.target)||!validId(body.opponent)||!modes.includes(body.mode)||
     !Number.isSafeInteger(body.day)||!Number.isSafeInteger(body.server)||
     !Number.isSafeInteger(body.opponentRevision)||body.opponentRevision<0)invalid();
 }
 
 export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,persist,addXp,event}){
- // A daily inscription is just a game result, not an accepted friendship,
- // invitation or permanent master/student relationship. Latest win takes it.
+ // Daily inscriptions remain readable for old saves and outstanding
+ // challenges. Only the explicit new recruitment confirmation creates a bond.
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_dojo_titles(
   dojo TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
   champion TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -82,6 +85,7 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
  ) STRICT;
  CREATE INDEX IF NOT EXISTS kunta_spar_recent ON kunta_events(account,created_at) WHERE source_kind='sparring';
  CREATE INDEX IF NOT EXISTS kunta_dojo_supporters ON kunta_dojo_titles(champion,earned_day,earned_at);`);
+ const mentors=createMentors({db,one,all,run,read});
  const blocked=(a,b)=>!!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);
  const played=(account,today)=>{
   const start=startOf(today);
@@ -99,11 +103,23 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   return {...display(p,k),avatar:k.avatar};
  }
  function lineage(viewer,id,today){
-  const champion=master(id,today);
-  const holder=champion?card(viewer,champion):null;
-  const students=all('SELECT dojo FROM kunta_dojo_titles WHERE champion=? AND earned_day=? ORDER BY earned_at DESC,dojo LIMIT ?',id,today,limit)
-   .filter(r=>!blocked(id,r.dojo)).map(r=>card(viewer,r.dojo)).filter(Boolean);
-  return {students,holder,canRecruit:viewer!==id&&viewer!==champion&&(!champion||!!holder)};
+  const link=mentors.row(id),champion=link?.master||master(id,today);
+  const holder=champion&&!blocked(id,champion)?card(viewer,champion):null;
+  if(holder&&link?.master)holder.apprenticeship=true;
+  const students=[];
+  for(const {pupil} of mentors.pupils(id)){
+   const student=!blocked(id,pupil)&&card(viewer,pupil);
+   if(student)students.push({...student,apprenticeship:true});
+  }
+  for(const {dojo} of all(`SELECT dojo FROM kunta_dojo_titles t WHERE champion=? AND earned_day=?
+   AND NOT EXISTS(SELECT 1 FROM kunta_mentors m WHERE m.pupil=t.dojo AND m.master IS NOT NULL)
+   ORDER BY earned_at DESC,dojo LIMIT ?`,id,today,limit-students.length)){
+   const student=!blocked(id,dojo)&&card(viewer,dojo);
+   if(student)students.push(student);
+  }
+  const available=viewer!==id&&viewer!==champion&&(!champion||!!holder);
+  const school=mentors.offer(viewer,id,link,available);
+  return {students,holder,school,canRecruit:!school.reason};
  }
  function ownTitles(account){
   const today=day(now());
@@ -113,9 +129,9 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
  function owner(viewer,id,today){
   const k=project(id);
   if(!k||blocked(viewer,id))fail('UNAVAILABLE','这间道场暂时无法访问，请换一家吧。');
-  const p=actor(id),{holder,students,canRecruit}=lineage(viewer,id,today);
+  const p=actor(id),{holder,students,school,canRecruit}=lineage(viewer,id,today);
   const popularity=read(id)?.dojo?.popularity;
-  return {...display(p,k),kunta:k,popularity:Number.isSafeInteger(popularity)?popularity:0,students,
+  return {...display(p,k),kunta:k,popularity:Number.isSafeInteger(popularity)?popularity:0,students,school,
    holder:holder?{...holder,kunta:project(holder.account)}:null,canRecruit};
  }
  function list(viewer,tab,page,xp,history){
@@ -154,7 +170,11 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   const history=played(account,today);
   if(history.length>=limit)fail('LIMIT','今天已经切磋了六次，明天再来吧！');
   const venue=owner(account,target,today),recruit=body.mode==='recruit';
-  if(recruit&&!venue.canRecruit)changed();
+  if(recruit){
+   if(venue.school.reason==='full')fail('FULL','已收满四名徒弟。');
+   if(venue.school.reason==='cycle')fail('CYCLE','不能收自己师门中的长辈为徒。');
+   if(!venue.canRecruit||(body.seat?body.seat!==venue.school.seat:venue.holder?.apprenticeship))changed();
+  }
   const rival=recruit&&venue.holder?venue.holder:venue;
   if(rival.account!==body.opponent||rival.kunta.revision!==body.opponentRevision)changed();
   if(history.some(r=>r.mode===body.mode&&(r.target===target||r.opponent===rival.account)))
@@ -168,7 +188,8 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   awardDojoMaterials(state,time,{bands:0,orders:result.orders});
   profile.coins+=result.coins;persist(profile);
   const titleWon=recruit&&outcome==='won';
-  if(titleWon)run(`INSERT INTO kunta_dojo_titles VALUES(?,?,?,?) ON CONFLICT(dojo) DO UPDATE SET
+  const school=body.seat?{seat:body.seat,...(titleWon&&mentors.recruit(account,target,time))}:null;
+  if(titleWon&&!school)run(`INSERT INTO kunta_dojo_titles VALUES(?,?,?,?) ON CONFLICT(dojo) DO UPDATE SET
    champion=excluded.champion,earned_day=excluded.earned_day,earned_at=excluded.earned_at`,target,account,today,time);
   const growth={prize:'awarded',outcome,xpAdded,ordersAdded:result.orders,worldCoins:result.coins,day:today};
   if(summer&&xpAdded>0)growth.summerXp=2;
@@ -179,10 +200,10 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   // result and the separate recruitment reward are not field drops.
   const ordersEnd=!recruit&&doubleOrdersUntil(time);
   if(ordersEnd)plan.ordersEnd=ordersEnd;
-  if(!event(account,'sparring',today+':'+body.mode+':'+target,{...growth,target,opponent:rival.account,mode:body.mode,id,titleWon,server:profile.server,...plan},time))
+  if(!event(account,'sparring',today+':'+body.mode+':'+target,{...growth,target,opponent:rival.account,mode:body.mode,id,titleWon,...(school&&{school}),server:profile.server,...plan},time))
    fail('PLAYED','今天已经来过这家道场了。');
   return {message:outcome==='won'?'战斗胜利':'战斗失败',growth,
-   sparring:{id,day:today,mode:body.mode,target,titleWon,me,enemy,outcome,rounds,...(summer&&{summer}),...plan,arena:history.length%2?'underwater':'temple'}};
+   sparring:{id,day:today,mode:body.mode,target,titleWon,...(school&&{school}),me,enemy,outcome,rounds,...(summer&&{summer}),...plan,arena:history.length%2?'underwater':'temple'}};
  }
  function checkCollection(profile,body){
   requireHere(profile);

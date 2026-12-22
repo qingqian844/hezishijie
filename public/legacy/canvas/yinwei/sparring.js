@@ -91,10 +91,16 @@
  function validPerson(p){
   return idOK(p?.account)&&typeof p.name==='string'&&Number.isSafeInteger(p.level)&&p.level>0&&p.level<=31;
  }
+ function validSchool(v){
+  const s=v?.school;
+  return s&&s.limit===4&&Number.isSafeInteger(s.used)&&s.used>=0&&s.used<=4&&
+   (v.canRecruit===true?s.used<4&&!s.reason&&typeof s.seat==='string'&&/^(open|(?:held|left)-[a-f0-9-]{36})$/.test(s.seat):
+    v.canRecruit===false&&['full','cycle','unavailable'].includes(s.reason)&&s.seat===undefined);
+ }
  function canonical(data,target){
   const v=data.visit,venue=v?.venue,r=v?.roster;
   if(!own(data.kunta)||!Number.isFinite(data.serverTime)||!Number.isFinite(v?.resetAt)||!Number.isSafeInteger(v?.day)||!Number.isSafeInteger(v.limit)||v.cost!==5||
-    !validPerson(venue)||venue.account!==target||venue.kunta?.account!==target||
+    !validPerson(venue)||!validSchool(venue)||venue.account!==target||venue.kunta?.account!==target||
     venue.holder&&(!validPerson(venue.holder)||venue.holder.kunta?.account!==venue.holder.account)||
     !Array.isArray(venue.students)||!venue.students.every(validPerson)||!Array.isArray(v.history)||
     !Array.isArray(r?.members)||r.members.length>6||!r.members.every(validPerson)||
@@ -113,6 +119,12 @@
    !s.id||g?.outcome!==s.outcome||g.prize!=='awarded'||g.day!==s.day||
    ![g.worldCoins,g.ordersAdded,g.xpAdded].every(n=>Number.isSafeInteger(n)&&n>=0)||
    !Array.isArray(s.rounds)||s.rounds.length<1||s.rounds.length>120)return false;
+  if(body.seat){
+   const m=s.school,won=s.outcome==='won';
+   if(body.mode!=='recruit'||m?.seat!==body.seat||s.titleWon!==won||
+    (won?m.master!==actor||m.pupil!==s.target||m.limit!==4||!Number.isSafeInteger(m.used)||m.used<1||m.used>4:
+     Object.keys(m).length!==1))return false;
+  }else if(s.school!==undefined)return false;
   if(s.summer!==undefined){
    const at=s.summer?.at;
    if(!Number.isSafeInteger(at)||Math.floor((at+28800000)/86400000)!==s.day||
@@ -155,6 +167,7 @@
   if(!here()||busy()||retry||arena)return;
   if(['error','enroll','limit','student'].includes(screen))screen=target===actor?'roster':'visit';
   const t=++epoch;reading=true;failed=false;tip='';selected=null;
+  const seat=visit?.venue.school.seat;
   const destTab=options.tab||tab,destPage=options.page||page;
   const path='/api/kunta/sparring?tab='+destTab+'&page='+destPage+'&target='+target;
   try{
@@ -166,7 +179,7 @@
     ready=true;view=screen;tip=options.message||'';
     if(!['prepare','ask'].includes(view))board.dismiss();
     if(['prepare','ask'].includes(view)&&options.opponent&&
-      (opponent()?.account!==options.opponent||mode==='recruit'&&!visit.venue.canRecruit)){
+      (opponent()?.account!==options.opponent||mode==='recruit'&&(!visit.venue.canRecruit||seat!==visit.venue.school.seat))){
      view='visit';tip='对手已变化，请重新发起挑战。';board.dismiss();
     }
     if(view==='alternatives'&&target===actor)view='roster';
@@ -200,7 +213,7 @@
  function fight(){
   if(blocked()||view!=='prepare'||board.showingBag)return;
   const other=opponent();
-  mutate('spar',{mode,target:visit.venue.account,opponent:other.account,opponentRevision:other.kunta.revision,server,day:visit.day});
+  mutate('spar',{mode,...(mode==='recruit'&&{seat:visit.venue.school.seat}),target:visit.venue.account,opponent:other.account,opponentRevision:other.kunta.revision,server,day:visit.day});
  }
  async function submit(body){
   if(!here()||busy())return;
@@ -306,14 +319,16 @@
   if(v.holder){
    picture(v.holder,holder);
    const owner=node('span','',v.holder.name);
-   holder.append(owner);holder.title='今日师父：'+v.holder.name;
+   holder.append(owner);holder.title=(v.holder.apprenticeship?'师父 ':'今日师父 ')+v.holder.name;
   }else holder.classList.add('vacant');
   section.append(title,holder);
   if(v.holder?.account!==actor){
-   const label=v.holder?'抢徒弟':'收徒弟';
+   const label=v.school.reason==='full'?'已收满':v.school.reason==='cycle'?'同师门':v.holder?'抢徒弟':'收徒弟';
    const b=button(label,()=>choose('recruit'),'sv-recruit',!v.canRecruit);
-   b.title='挑战'+(v.holder?.name||v.name)+'，胜方留名至今日结束';section.append(b);
-  }
+   b.title=v.canRecruit?'战胜'+(v.holder?.name||v.name)+'后收徒，已有 '+v.school.used+' / 4 名徒弟':
+    v.school.reason==='full'?'已收满四名徒弟':v.school.reason==='cycle'?'不能收自己的长辈为徒':'暂时不能收徒';
+   section.append(b);
+  }else if(v.holder.apprenticeship)section.append(button('我的徒弟',()=>{},'sv-recruit',true));
   const rail=node('nav','dojo-rail');
   const open=file=>{if(here()&&!retry&&!sending)host.BoxGame?.openYinweiFrame?.('canvas/yinwei/'+file,'隐卫道场','meditationRoom');};
   for(const [title,index,fn] of [
@@ -395,7 +410,7 @@
    if(view==='ask'){
     const text=visit.venue.holder?'大胆，竟敢抢我的徒弟！':'想做我的师父？先看看你的本事如何！';
     const p=modal(text,'ask');
-    p.append(node('p','sv-reminder','切磋获胜可留名至今日结束'),button('挑战',()=>{view='prepare';render();},'sv-fight'));
+    p.append(node('p','sv-reminder','徒弟 '+visit.venue.school.used+' / 4 · 战胜'+(visit.venue.holder?'师父':'对方')+'即可收徒，跨天保留。'),button('挑战',()=>{view='prepare';render();},'sv-fight'));
    }else if(view==='limit')modal(tip,'warning').append(button('确定',back));
    else if(view==='alternatives')alter();
    else if(view==='student'&&selected){
@@ -497,7 +512,7 @@
   }
   if(note)sheet.append(node('p','sv-picked',note));
   if(retry)sheet.append(button('核对拾取',()=>collect(retry),'sv-verify'));
-  if(r.titleWon||r.replayed)sheet.append(node('p','sv-caption',r.replayed?'上次结算 · 不重复发奖':'收徒成功！今天可在这里看到你的头像。'));
+  if(r.titleWon||r.replayed)sheet.append(node('p','sv-caption',r.replayed?'上次结算 · 不重复发奖':r.school?'收徒成功！徒弟 '+r.school.used+' / 4 · 跨天保留':'今天可在这里看到你的头像。'));
  }
  function dismissResult(){
   if(retry){close();return;}

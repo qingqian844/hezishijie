@@ -573,7 +573,7 @@
       if (master) {
         portrait(plaque,master);
         plaque.appendChild(span(master.name));
-        plaque.title = '今日师父 '+master.name+' · 前去拜访';
+        plaque.title = (master.apprenticeship?'师父 ':'今日师父 ')+master.name+' · 前去拜访';
         plaque.setAttribute('aria-label',plaque.title);
       }
       pupils.forEach((el,index)=>{

@@ -851,3 +851,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/envoy` 的 `envoy.cap` 返回赠帽资格、已有/寄售情况和本人的收据。`POST /api/envoy/action` 以 `action=warrior`、`week`、赠帽专用 `ticket`、`confirmed=true` 和 `requestId` 确认。周薪使用独立票据。
 - 服务端在事务内复核体验期、背包容量、同款和寄售情况，按同一服务端时刻写入 10254 和领取记录。重试原请求可重读收据，不重复发帽。
+
+### 师徒关系与收徒确认（第 427 批）
+
+- `GET /api/kunta/sparring` 的 `visit.venue.school` 给出本人已用名额、上限 4、不可收徒原因或当前关系标记 `seat`。师父和徒弟名片中的 `apprenticeship=true` 表示跨日保留。旧版道场留名沿用原过期时间。
+- `POST /api/kunta/action` 的 `action=spar, mode=recruit` 增带该标记，服务器在同一事务核准目标、师父、公开战力版本、名额及师门关系。战斗成功时将徒弟归入胜者名下，回执 `sparring.school` 记录原标记、师徒双方、已收人数和上限。失败仅原样返回标记。旧请求不带标记时只兼容当日留名，不能动已成立的关系。
