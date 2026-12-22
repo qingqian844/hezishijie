@@ -1,7 +1,7 @@
 // Six rooms contain real type=11 keys; the three later city echoes are
 // puzzle-only. Opponent assignments, scaling and first-clear rewards are local.
 import {mirrors} from './echoes.mjs';
-import {SPIRIT_BY_ID,spiritStats} from './spirit-catalog.mjs';
+import {SPIRIT_BY_ID,spiritStats,spiritDoubleWindow} from './spirit-catalog.mjs';
 import {grantMedicines,medicineName,TASK_KIT} from './spirit-medicines.mjs';
 import {ApiError} from './auth.mjs';
 
@@ -71,24 +71,27 @@ export function mirrorIntel(data){
     ?{key:gate.key,server:gate.server}:null;
   return {cleared,active,total:spots.size};
 }
-export function mirrorView(data,scene){
+export function mirrorView(data,scene,time){
   const field=fields.get(scene);
   if(!field)return undefined;
-  const done=wins(data);
+  const done=wins(data),window=spiritDoubleWindow(time);
+  const refreshAt=time<window.start?window.start:window.active?window.end:window.start+86400000;
   const f=data.fight,active=f?.status==='active'&&f.mode==='mirror'&&f.mirror?.scene===scene?f.mirror:null;
   const entries=field.entries.map(row=>{
     const won=done.has(row.key);
     const earnedXp=won?(data.mirrorRewards?.[row.key]?.xp??previousXp):0;
-    const xp=won?0:active?.key===row.key?(active.xp??previousXp):row.firstXp;
     const record=won?data.mirrorRewards?.[row.key]:undefined;
+    const playing=active?.key===row.key;
+    const xpRate=won?record?.xpRate??1:playing?active.xpRate??1:window.active?2:1;
+    const xp=won?0:playing?(active.xp??previousXp):row.firstXp*xpRate;
     const {drop,hunt}=record||{};
     const canHunt=won&&!earnedEgg(record);
     const eligible=!won&&(active?.key!==row.key||!!active.bonus);
-    return {...row,won,xp,earnedXp,eligible,medicine:medicineName(medicines[row.element]),
+    return {...row,won,xp,xpRate,earnedXp,eligible,medicine:medicineName(medicines[row.element]),
       canHunt,...(hunt&&{hunt}),...(drop!==undefined&&{drop})};
   });
   const earnedXp=entries.reduce((n,e)=>n+e.earnedXp,0),remainingXp=entries.reduce((n,e)=>n+e.xp,0);
-  return {scene,name:field.name,chances,total:spots.size,won:done.size,earnedXp,remainingXp,entries};
+  return {scene,name:field.name,chances,double:window.active,refreshAt,total:spots.size,won:done.size,earnedXp,remainingXp,entries};
 }
 export function requireMirror(profile,live,where){
   const scene=where?.scene;
@@ -97,7 +100,7 @@ export function requireMirror(profile,live,where){
     throw new ApiError(409,'MIRROR_ROOM','请回到原站台的镜像场景，等房间连接好再挑战。');
   if(live.spiritInteraction)throw new ApiError(409,'SPIRIT_BUSY','请先结束精灵互动。');
 }
-export function openMirror(profile,live,data,row,key,allowRepeat=false,hunt=false){
+export function openMirror(profile,live,data,row,key,startedAt,allowRepeat=false,hunt=false){
   const {server,scene}=profile;
   requireMirror(profile,live,profile);
   const gate=fields.get(scene).entries.find(e=>e.key===key);
@@ -107,10 +110,11 @@ export function openMirror(profile,live,data,row,key,allowRepeat=false,hunt=fals
     throw new ApiError(409,'MIRROR_HUNT','只有已经战胜、还没获得精灵蛋的光点可以寻蛋。');
   if(repeat&&!allowRepeat&&!hunt)throw new ApiError(409,'MIRROR_CLEARED','这里的邪恶精灵已被打败。');
   const {id,name,number,weak}=gate,stats=spiritStats(id,row.level);
+  const xpRate=spiritDoubleWindow(startedAt).active?2:1;
   stats.maxHp=Math.round(stats.maxHp*(.87+.035*number));
   stats.attack=Math.round(stats.attack*(.76+.04*number));
   return {
-    mirror:{scene,server,key,number,xp:repeat?0:gate.firstXp,...(repeat&&{repeat:true}),
+    mirror:{scene,server,key,number,...(repeat?{xp:0,repeat:true}:{xp:gate.firstXp*xpRate,xpRate}),
       ...(hunt&&{hunt:true}),...((!repeat||hunt)&&{bonus:bonus(id,row.level,hunt)}),
       advantage:SPIRIT_BY_ID.get(row.id).element===weak},
     enemy:{id,name,level:row.level,stats,hp:stats.maxHp,mp:stats.maxMp}
@@ -118,7 +122,7 @@ export function openMirror(profile,live,data,row,key,allowRepeat=false,hunt=fals
 }
 export function winMirror(data,f,earn,random,deposit){
   const {scene,key}=f.mirror;
-  const view=mirrorView(data,scene),point=view?.entries.find(g=>g.key===key);
+  const view=mirrorView(data,scene,f.endedAt),point=view?.entries.find(g=>g.key===key);
   if(!point||point.won!==!!f.mirror.repeat||point.id!==f.enemy.id||f.status!=='won')
     throw new ApiError(409,'MIRROR_RESULT','镜像战斗进度已改变，请刷新。');
   if(f.mirror.hunt){
@@ -139,8 +143,12 @@ export function winMirror(data,f,earn,random,deposit){
   }
   // Older in-flight fights have no frozen quote. Their 12 XP remain
   // intact even if the same species earns a different amount today.
-  const xp=f.mirror.xp??previousXp;
-  if(f.mirror.xp!==undefined&&xp!==point.firstXp)
+  const {xp=previousXp,xpRate}=f.mirror;
+  // Untimed species quotes predate the August event. A restored battle
+  // keeps that quote even when its timestamp falls inside today's window.
+  const timed=xpRate!==undefined,rate=spiritDoubleWindow(f.startedAt).active?2:1;
+  if(timed?(!Number.isSafeInteger(f.startedAt)||xpRate!==rate||f.mirror.xp!==point.firstXp*rate):
+     f.mirror.xp!==undefined&&xp!==point.firstXp)
     throw new ApiError(409,'MIRROR_REWARD','光点经验与开战信息不符。');
   const done=wins(data);
   done.add(key);
@@ -149,8 +157,9 @@ export function winMirror(data,f,earn,random,deposit){
   data.mirrorWins=[...done];
   data.mirrorRewards??={};
   const extra=draw(data,f,random,deposit);
-  data.mirrorRewards[key]={xp,...extra};
-  f.reward={xp,levels:earn(xp),bottle,won:done.size,total:view.total,...extra};
+  const receipt={xp,...(timed&&{xpRate}),...extra};
+  data.mirrorRewards[key]=receipt;
+  f.reward={...receipt,levels:earn(xp),bottle,won:done.size,total:view.total};
 }
 // An egg reserved at a full warehouse belongs to this point until delivery.
 // The receipt outlives the egg, even after incubation or release.

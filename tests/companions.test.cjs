@@ -846,7 +846,7 @@ test('从其他镜面读回未结束的战斗，显示原地提示，禁止异�
     e.label('离开战斗').click();await settle();
     assert.equal(e.api.state.fight.status,'abandoned');assert.equal(e.api.state.mirror.won,0);
     assert.equal(e.api.state.fight.instanceId,row.instanceId);
-    assert.equal(e.api.mode,'trial');assert.equal(e.get('.spire-title').textContent,'反转海滩');
+    assert.equal(e.api.mode,'trial');assert.equal(e.get('.spire-title').textContent,'反转海滩13:00–17:00 · 首胜双倍经验');
   }finally{e.api.close();e.db.close();}
 });
 
@@ -1186,4 +1186,34 @@ test('勇闯试炼场 · 第一次可领初始蛋，老玩家能从通关回执�
    assert.equal(e.get('#companionLayer'),null);assert.equal(e.errors.length,0);
   }finally{e.api.close();e.db.close();}
  }
+});
+
+test('镜像整点刷新 · 已选精灵保留，开战倍率和已得经验不会被五点后的新报价覆盖',async()=>{
+ const e=await setup({scene:'mirrorWetland',server:1});
+ try{
+  await e.born('numbMonkey');
+  const scenes=JSON.parse(fs.readFileSync(path.join(__dirname,'../public/legacy/local-scenes.js'),'utf8').match(/const SCENES = (.*);/)[1]);
+  e.context.BoxScenes={current:'mirrorWetland',scenes};
+  const at=t=>e.advance(t-e.context.Date.now());
+  at(5*3600000-1);await e.api.openMirror('100001',()=>{});
+  e.label('选择镜像精灵 火精灵 LV1').click();const count=e.requests.length;
+  assert.match(e.get('.field-tally').textContent,/剩 92/);
+  at(5*3600000);await settle();await settle();
+  assert.equal(e.requests.length,count+1);assert.match(e.get('.field-tally').textContent,/剩 184/);
+  assert.match(e.get('.field-hours').textContent,/首胜双倍进行中/);
+  assert.match(e.get('.mirror-double').textContent,/首胜 \+24 经验/);
+  const go=e.label('挑战邪恶精灵');assert.equal(go.disabled,false);
+  at(9*3600000-10);go.click();await settle();
+  assert.match(e.get('.fight-double').textContent,/双倍/);
+  e.api.close();at(9*3600000);
+  await e.api.openMirror('100001',()=>{});assert.match(e.get('.field-tally').textContent,/剩 104/);
+  assert.match(e.get('.field-hours').textContent,/按开战时双倍/);
+  e.label('继续已有战斗').click();await settle();
+  for(let i=0;i<9&&e.api.state.fight.status==='active';i++){e.label('使用火焰冲击').click();await settle();}
+  assert.match(e.get('.fight-result').textContent,/双倍经验[\s\S]*24 经验/);
+  e.label('返回镜像光点').click();await settle();
+  assert.match(e.get('.field-tally').textContent,/已得 24.*剩 80/);
+  e.label('光点 2 水滴宝宝').click();assert.match(e.get('.spire-target').textContent,/首胜 \+14 经验/);
+  e.api.close();assert.equal(e.intervals.size,0);
+ }finally{e.api.close();e.db.close();}
 });

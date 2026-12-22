@@ -903,3 +903,8 @@
 .companion-course .course-season small{display:block;color:#fff8de;text-shadow:1px 1px #0f5244;font-size:16px;line-height:22px;padding-bottom:2px}
 .companion-fight .fight-result .fight-wings{position:static;display:block;margin:8px auto 1px;padding:2px 18px;color:#7d3407;font:bold 19px/32px 'Microsoft YaHei',sans-serif;background:linear-gradient(#fff9dc,#ffce63);border:2px solid #b9571d;border-radius:20px;box-shadow:0 2px #a0521d,inset 0 2px white}
 .companion-fight .fight-result .fight-wings:focus-visible{outline:3px solid #185f72}
+
+.companion-field .spire-title.field-hours{font-size:24px;line-height:32px}
+.companion-field .field-hours small{display:block;font-size:15px;line-height:23px;color:white;text-shadow:1px 1px #54225c;padding-bottom:2px}
+.companion-field .field-hours[data-bonus=true]{background:linear-gradient(#eb7f28,#bd3b1e);border-color:#983018;box-shadow:inset 0 3px #ffcb78,0 4px #bf7a3d}
+.companion-field .spire-target .mirror-double{background:#ffde87;color:#962909;border-radius:14px;margin-inline:10px}

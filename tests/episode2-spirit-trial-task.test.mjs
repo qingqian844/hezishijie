@@ -350,9 +350,9 @@ test('试炼之塔：周日晚开场跨周结算只入旧周，离开、失败�
   assert.equal(read().owned[0].xp,12);assert.equal(read().tower.record,1);
 });
 
-test('魔镜六地 33 个独立光点：逐回合战斗，整幅地图首胜送药，跨站刷新不重复',async t=>{
+for(const rate of [1,2])test('魔镜六地 33 个独立光点，经验 ×'+rate+' · 整图首胜送药，跨站刷新不重复',async t=>{
   const {mirrors}=await import('../server/echoes.mjs');
-  const {x,a,row,read}=nurseryBoss(t);
+  const {x,a,row,read}=nurseryBoss(t,rate===2?14:12);
   assert.equal(read().mirror,undefined);
   const start=point=>x.action(a,{action:'startFight',mode:'mirror',point,instanceId:row.instanceId}).fight;
   let won=0,bottles=0,earned=0;
@@ -367,7 +367,8 @@ test('魔镜六地 33 个独立光点：逐回合战斗，整幅地图首胜送�
     assert.equal(mirror.won,won);assert.equal(mirror.total,33);
     assert.deepEqual(mirror.entries.map(e=>e.key),map.keys);
     let subtotal=0;
-    const total=mirror.entries.reduce((s,e)=>s+amounts[e.id],0);
+    assert.equal(mirror.double,rate===2);
+    const total=mirror.entries.reduce((s,e)=>s+amounts[e.id]*rate,0);
     assert.equal(mirror.earnedXp,0);assert.equal(mirror.remainingXp,total);
     for(const [i,key] of map.keys.entries()){
       x.rest(a,row.instanceId);
@@ -379,7 +380,9 @@ test('魔镜六地 33 个独立光点：逐回合战斗，整幅地图首胜送�
       if(!won){x.turn(a,f);x.reopen();assert.equal(read().fight.turn,1);}
       const {spirits,profile}=x.finish(a,read().fight);
       const end=spirits.fight;
-      const amount=amounts[f.enemy.id];seen.add(f.enemy.id);
+      const amount=amounts[f.enemy.id]*rate;seen.add(f.enemy.id);
+      assert.equal(f.mirror.xpRate,rate);assert.equal(end.reward.xpRate,rate);
+      assert.equal(spirits.mirror.entries[i].xpRate,rate);
       assert.equal(mirror.entries[i].xp,amount);assert.equal(f.mirror.xp,amount);
       assert.equal(end.status,'won',key);assert.equal(end.reward.xp,amount);
       assert.equal(f.mirror.bonus.egg.id,f.enemy.id);
@@ -531,11 +534,11 @@ test('争霸赛 · 老玩家可复战，每周每点一次，不重发首胜经�
 
 
 test('镜像旧战斗和星章保留原来的 12 经验，更新后的预告、结算与重读采用各自数值',t=>{
- const {x,a,row,read}=nurseryBoss(t);
+ const {x,a,row,read}=nurseryBoss(t,12);
  x.go(a,'mirrorWetland');
  const start=point=>x.action(a,{action:'startFight',mode:'mirror',point,instanceId:row.instanceId}).fight;
  assert.equal(start('100003').mirror.xp,16);
- x.run("UPDATE spirit_state SET data=json_remove(data,'$.fight.mirror.xp','$.fight.mirror.bonus') WHERE account=?",a);
+ x.run("UPDATE spirit_state SET data=json_remove(data,'$.fight.mirror.xp','$.fight.mirror.xpRate','$.fight.mirror.bonus') WHERE account=?",a);
  x.reopen();
  const before=read();assert.equal(before.mirror.entries[2].eligible,false);assert.equal(before.mirror.entries[2].xp,12);assert.equal(before.mirror.remainingXp,88);
  const end=x.finish(a,before.fight).spirits.fight;

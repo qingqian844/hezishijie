@@ -650,3 +650,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - sports.wings.current 增加 course。本人报名、处于周日或周一时，精灵小屋和试炼场的 spirits.course.wingWeek 表示参赛周。对照 entries 与 limit，只有普通入场生效。startFight 沿用 mode=course 及已有字段，不接受客户端上送赛周和分数。
 - 服务端将开战周存入 fight.course.wingWeek。通过该关时连同指南针、经验和宝箱资格写入原事务。fight.reward.sports.kind 为 course，source 为 course:战斗号，amount 为关卡 × 20，total 和 plays 是本周此单项个人累计。重复出招、买入场券、开宝箱、普通试炼和友谊赛均不发本项积分。
+
+### 镜像双倍经验（第 384 批）
+
+- spirits.mirror.double 表示未开战的新首胜是否处于双倍时段，refreshAt 为下一次时段变化的服务器时间。entries 的 firstXp 是基础值，xp 按当前或该场锁定的 xpRate 计算，已胜为 0。earnedXp 反映历史实际记录。remainingXp 合计各未胜光点的 xp。
+- 新首胜开战时由服务端在 fight.mirror 保存 xpRate 和 xp，过关前重新核对时间、对手与数值。fight.reward 及镜像记录保存原倍率。不收客户端倍率。仅有经验预告的旧战局按原值，更早的无预告存档仍为 12。寻蛋、复战零经验。

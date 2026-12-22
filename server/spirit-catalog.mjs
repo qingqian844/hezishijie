@@ -106,10 +106,14 @@ export function spiritCatalog(){return {version:1,species:ALL_SPECIES,soloBooks,
 
 // The August update lists a 13:00–17:00 spirit battle event (except
 // dungeons). The local daily loop and locking the bonus at start are ours.
-export function spiritEvent(time,scene){
+export function spiritDoubleWindow(time){
   const hour=3600000,day=24*hour,start=Math.floor((time+8*hour)/day)*day+5*hour,end=start+4*hour;
+  return {active:time>=start&&time<end,start,end};
+}
+export function spiritEvent(time,scene){
   const normal=scene==='spiritRoom'||scene==='spriteTrial';
-  return {normal,active:normal&&time>=start&&time<end,start,end};
+  const {start,end,active}=spiritDoubleWindow(time);
+  return {normal,active:normal&&active,start,end};
 }
 export function trialXp(origin,startedAt){
   // Pre-event starts (including saved LV21 trials) never change rates.

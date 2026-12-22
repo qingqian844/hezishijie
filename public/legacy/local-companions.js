@@ -297,6 +297,14 @@
   }
   const act=body=>mutate('/api/spirits/action',body);
   function paintEvent(){
+    if(kind==='trial'&&trialContext?.point){
+      const due=spiritState?.mirror?.refreshAt;
+      if(!busy&&!decision&&trialReady&&!trialLoading&&Number.isSafeInteger(due)&&
+         Date.now()+clockOffset>=due&&trialContext.refreshed!==due&&trialHere()){
+        trialContext.refreshed=due;queueTrialRead();
+      }
+      return;
+    }
     if(kind==='trial')paintBoss();
     const slot=panel?.querySelector('.trial-hours'),event=spiritState?.event;
     if(!slot||!event)return;
@@ -1497,7 +1505,8 @@
     const field=spiritState?.mirror,gate=field?.entries?.find(e=>e.key===context.point);
     const active=spiritState?.fight?.status==='active'?spiritState.fight:null;
     panel.replaceChildren();closeControl();
-    panel.append(make('h2','spire-title',field?.name||'镜像精灵'));
+    const heading=make('h2','spire-title',field?.name||'镜像精灵');
+    panel.append(heading);
     toolControl('刷新进度','spire-reload',()=>{if(live())reloadTrial();},trialLoading);
     toolControl('精灵回声簿','field-echo',()=>{
       if(!live()||typeof context.showBook!=='function')return;
@@ -1506,6 +1515,14 @@
     if(!gate||field.scene!==context.scene){
       panel.append(make('p','spire-notice',trialLoading?'正在寻找邪恶精灵…':'请等待场景连好，再刷新进度。'),statusText());return;
     }
+    const current=active?.mirror?.key===gate.key&&!gate.won;
+    const doubled=gate.xpRate===2;
+    if(!context.loot){
+      const caption=current?'本场首胜按开战时'+(doubled?'双倍':'原值')+'结算':field.double?'13:00–17:00 · 首胜双倍进行中':'13:00–17:00 · 首胜双倍经验';
+      heading.classList.add('field-hours');heading.dataset.bonus=String(current?doubled:field.double);
+      heading.append(make('small','',caption));
+    }
+    if(trialReady&&!trialLoading)countdown();
     const pending=field.entries.filter(e=>mirrorEgg(e)?.pending).length;
     toolControl(context.loot?'返回光点':pending?'待领蛋 '+pending:'本图收获','spire-reload field-switch',()=>{
       if(ready()){
@@ -1535,7 +1552,7 @@
     const element=type=>STARTERS.find(row=>row.egg===type)?.element||'';
     middle.append(make('h3','',gate.number+' 号 · '+gate.name),picture(gate.id,gate.name,'spire-foe'),
       make('p','',element(gate.element)+'系邪恶精灵 · '+element(gate.weak)+'系克制'),
-      make('p','',seek?'寻蛋战 · 已胜 '+(gate.hunt?.wins||0)+' 次':gate.rematch?'争霸赛复战 · 只计丝带':gate.won?'已经守住 · 首胜 +'+gate.earnedXp+' 经验':'首胜 +'+gate.xp+' 经验（本地）'));
+      make('p',!seek&&doubled&&!gate.rematch?'mirror-double':'',seek?'寻蛋战 · 已胜 '+(gate.hunt?.wins||0)+' 次':gate.rematch?'争霸赛复战 · 只计丝带':gate.won?'已经守住 · 首胜 +'+gate.earnedXp+' 经验'+(doubled?'（双倍）':''):'首胜 +'+gate.xp+' 经验'+(doubled?'（双倍）':'（本地）')));
     panel.append(left);
     const toggle=gate.canHunt&&!active;
     const find=toggle?button('field-find field-seek',seek?'返回普通光点':'再战寻蛋',()=>{
@@ -2208,7 +2225,7 @@
     panel.append(make('div','fight-vs','VS'));
     panel.dataset.mirror=String(!!fight.mirror);
     if(fight.mirror&&fight.status==='active')
-      panel.append(make('strong','fight-double',(fight.mirror.hunt?'寻蛋 · ':'镜像 · ')+fight.mirror.number+' 号光点'));
+      panel.append(make('strong','fight-double',(fight.mirror.hunt?'寻蛋 · ':fight.mirror.xpRate===2?'双倍 · ':'镜像 · ')+fight.mirror.number+' 号光点'));
     if(fight.mode==='course'&&fight.status==='active')
       panel.append(make('strong','fight-double',(Number.isSafeInteger(fight.course.wingWeek)?'勇闯试炼场':'每日闯关')+' · 第 '+fight.course.stage+' 关'));
     if(fight.mode==='tower'&&fight.status==='active')
@@ -2334,7 +2351,7 @@
         reward?.floor?'\n'+(reward.top?'登顶成功':'通过第 '+reward.floor+' 层')+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':''):reward?.eggId?'\n老精灵蛋 · '+reward.name:reward?'\n获得 '+reward.xp+' 经验 · '+reward.coins+' 盒币'+(reward.limited?'（今日奖励已达上限）':''):'';
       const seal=fight.shrine?.acquired;
       if(fight.party&&['lost','won'].includes(fight.status))partySummary(fight,text);
-      else fightBar.append(make('div','fight-result',text+(reward?.xp===30&&fight.trialOrigin?.xpRate===2?' · 双倍经验':'')+detail+(seal?'\n获得「'+seal+'」印记':'')));
+      else fightBar.append(make('div','fight-result',text+((reward?.xp===30&&fight.trialOrigin?.xpRate===2)||(fight.mirror?.xpRate===2&&reward?.xpRate===2&&reward.xp>0)?' · 双倍经验':'')+detail+(seal?'\n获得「'+seal+'」印记':'')));
       const score=courseScore(fight);
       if(score){
         const context=trialContext??trialScope();

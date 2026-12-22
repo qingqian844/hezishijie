@@ -186,7 +186,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
       const week=season?.wings?.slot(profile.account,'course',time);
       if(week!=null)course.wingWeek=week;
     }
-    const mirror=mirrorView(data,profile.scene);
+    const mirror=mirrorView(data,profile.scene,time);
     if(mirror){
       const week=season?.slot(profile.account,'mirror',time);
       if(week!=null){
@@ -317,7 +317,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     if(mode==='mirror'){
       const hunt=body.hunt===true;
       const week=hunt?null:season?.slot(profile.account,'mirror',startedAt);
-      challenge=openMirror(profile,getLiveActor(profile.account,session),data,row,body.point,canRepeat(data,body.point,week),hunt);
+      challenge=openMirror(profile,getLiveActor(profile.account,session),data,row,body.point,startedAt,canRepeat(data,body.point,week),hunt);
       if(week!=null)challenge.mirror.sportsWeek=week;
     }
     if(mode==='tower')challenge=openTower(profile,data,row,startedAt,body);

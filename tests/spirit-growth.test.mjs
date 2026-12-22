@@ -603,3 +603,63 @@ test('镜像寻蛋 · 已有首胜蛋不可再取，满仓寻到的蛋也只能�
     assert.equal(g.canHunt,false);assert.equal(s.owned.length+s.eggs.length,R.maxOwned);
   }
 });
+
+test('镜像首胜双倍 · 北京时间两端开战，活动开始或结束均保留开战时的经验，其他光点按新时段预告',t=>{
+ const hour=3600000;
+ for(const [moment,rate,next] of [[5*hour-1,1,2],[5*hour,2,2],[9*hour-1,2,1],[9*hour,1,1]]){
+  const {e,start,win,rolls}=mirrorPlayer(t,{roll:50});e.advance(moment-100000);
+  const board=()=>e.state.spirits.mirror;
+  const first=board();assert.equal(first.double,rate===2);assert.equal(first.remainingXp,92*rate);
+  assert.equal(first.refreshAt,moment<5*hour?5*hour:moment<9*hour?9*hour:29*hour);
+  for(const patch of [{xp:900},{xpRate:2},{double:true},{refreshAt:moment}]){
+   rejected(()=>e.action({action:'startFight',mode:'mirror',instanceId:'player-0',point:'100001',...patch}),'SPIRIT_FIELDS');
+  }
+  const f=start();assert.equal(f.mirror.xpRate,rate);assert.equal(f.mirror.xp,12*rate);
+  e.advance(1);
+  assert.equal(board().double,next===2);assert.equal(board().remainingXp,12*rate+80*next);
+  assert.equal(board().entries[0].xpRate,rate);assert.equal(board().entries[1].xpRate,next);
+  const r=win(f);assert.equal(r.xp,12*rate);assert.equal(r.xpRate,rate);
+  assert.equal(board().remainingXp,80*next);assert.equal(board().earnedXp,12*rate);
+  assert.equal(board().entries[0].xp,0);assert.equal(board().entries[0].xpRate,rate);
+  assert.equal(e.profile.coins,3000);assert.equal(e.state.spirits.event.remaining,20);
+  assert.deepEqual(rolls,[[0,100]]);
+  e.advance(24*hour);assert.equal(board().earnedXp,12*rate);
+ }
+});
+
+test('镜像经验 · 加成开放前的两种存档仍按原开局，伪造倍率、丢失经验或修改时刻不会多领',t=>{
+ for(const mode of ['noQuote','base','amount','rate','start','missing']){
+  const {e,start,win,rolls}=mirrorPlayer(t,{roll:80});
+  e.advance(5*3600000);
+  const f=start('100003');assert.equal(f.mirror.xp,32);
+  const m=f.mirror;
+  if(mode==='noQuote'){delete m.xp;delete m.xpRate;delete m.bonus;}
+  if(mode==='base'){m.xp=16;delete m.xpRate;}
+  if(mode==='amount')m.xp=16;
+  if(mode==='rate'){m.xpRate=1;m.xp=16;}
+  if(mode==='start')f.startedAt=5*3600000-10;
+  if(mode==='missing')delete m.xp;
+  e.db.prepare("UPDATE spirit_state SET data=json_set(data,'$.fight',json(?))").run(JSON.stringify(f));
+  if(mode==='noQuote'||mode==='base'){
+   const original=mode==='base'?16:12;
+   assert.equal(e.state.spirits.mirror.entries[2].xp,original);
+   const r=win(f);assert.equal(r.xp,original);assert.equal(r.xpRate,undefined);
+   assert.equal(e.state.spirits.mirror.earnedXp,original);
+  }else{
+   rejected(()=>win(f),'MIRROR_REWARD');assert.deepEqual(rolls,[]);
+   assert.equal(e.state.spirits.mirror.won,0);assert.equal(e.state.spirits.owned[0].xp,0);
+  }
+ }
+});
+
+test('双倍时段 · 寻蛋胜利不再记首胜或翻倍，原有星章和已得经验不变',t=>{
+ const {e,start,win,rolls}=mirrorPlayer(t,{roll:[85,0]});e.advance(6*3600000);
+ assert.equal(win(start()).xp,24);
+ e.action({action:'rest',instanceId:'player-0'});
+ const next=e.action({action:'startFight',point:'100001',instanceId:'player-0',mode:'mirror',hunt:true}).fight;
+ assert.equal(next.mirror.xp,0);assert.equal(next.mirror.xpRate,undefined);
+ const r=win(next);assert.equal(r.xp,0);assert.equal(r.xpRate,undefined);assert.equal(r.drop.kind,'egg');
+ assert.equal(e.state.spirits.mirror.earnedXp,24);assert.equal(e.state.spirits.owned[0].xp,24);
+ assert.equal(e.state.spirits.mirror.won,1);assert.equal(e.state.spirits.mirror.entries[0].xpRate,2);
+ assert.deepEqual(rolls,[[0,100],[0,100]]);
+});
