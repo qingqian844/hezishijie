@@ -366,10 +366,18 @@
       ['孵化','精灵孵化箱','companions/tutorial/guide-hatch-v1.png',()=>openIncubator()],
       ['寻宝','精灵寻宝','scene-gifts/ordinary-gift-today-v2.png',()=>root.BoxGame?.openActivity('spiritTreasure','精灵寻宝')]
     ];
+    const market=!!root.BoxBrewing?.openShop;
+    if(market){
+      // E1 09:42 and the 2012-06-05 shop note: keep the top-right slot.
+      shortcuts.push(shortcuts[5]);
+      shortcuts[5]=['商城','精灵商城','gui/store.svg',()=>root.BoxBrewing.openShop()];
+    }
     shortcuts.forEach(([text,title,art,click],i)=>{
       const el=control('spirit-room-link',title,click),icon=make('img','');
       if(i<5){el.style.left='4px';el.style.right='auto';}
-      el.style.top=(88+(i<5?i:i-5)*69)+'px';icon.src='UI/'+art;
+      if(market&&i>=5){el.style.top=(86+(i-5)*63)+'px';el.style.height='62px';}
+      else el.style.top=(88+(i<5?i:i-5)*69)+'px';
+      icon.src='UI/'+art;
       icon.alt='';icon.draggable=false;el.append(icon,make('span','',text));
     });
     if(root.BoxBrewing){

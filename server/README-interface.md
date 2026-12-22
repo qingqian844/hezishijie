@@ -568,3 +568,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - POST `/api/spirits/action` 的 startFight 仅 mode=trial 可选 team。数组第一项必须是 instanceId，其余为本人背包其余可出战实例，按背包顺序，合计 2～5 只。省略 team 保持单只。服务端核对在线房间、站台、队员状态。fight.instanceId 始终指开局首发，fight.party.activeId 指当前出战者，members 保存开局能力、技能、实时血蓝和实际伤害。
 - fightTurn 的 move=switch 必填 nextId，沿用 fightId、expectedTurn 防止重放。体力为零且仍有队友时只接受换将或 abandonFight。每回合核对队伍状态，获胜按 reward.shares 各自加经验。首发、成员前后快照、实际扣血、奖励、任务凭据与存档在同一事务内核对并保存。旧试炼不补队伍。
+
+### 精灵商城（第 367 批）
+
+- GET `/api/spirits/shop` 在线本人精灵小屋返回 profile、serverTime、shop（场景、站台、余额、单笔上限、三项药品报价及现存份数、最近订单）。POST `/api/spirits/shop/action` 仅接受 action=buy、medicineId、quantity、unitPrice、currency=coins、expectedCoins、expectedStock、version=1、server、confirmed=true、requestId（UUID）。
+- 按服务端单价和数量结算，余额或持有量变更时要求重新确认。共用精灵药品库存，扣费、发货与订单同事务保存。相同请求重试时返回该笔 receipt、replayed=true 及实时库存，即使用过药也不补发。

@@ -37,7 +37,9 @@ function ui(t){
  const show=async ()=>{
   assert.equal(root.BoxBrewing.open(),true);calls.at(-1).resolve(read());await settle();
  };
- return {root,calls,updates,rooms,anchor,document,select,click,read,result,show,refresh:()=>refresh,
+ const shop=()=>store.getSpiritShop(account,context);
+ const order=()=>store.spiritShopAction(account,calls.at(-1).options.body,context);
+ return {root,calls,updates,shop,order,rooms,anchor,document,select,click,read,result,show,refresh:()=>refresh,
   owner:v=>owner=v,enter:scene=>{enter(scene);root.BoxScenes.current=scene;local=profile();}};
 }
 
@@ -110,4 +112,51 @@ test('旧版本响应或明确的库存冲突均不能更新本地余额',async 
  calls.at(-1).reject(Object.assign(new Error('库存已变'),{status:409}));await settle();
  assert.match(select('.brew-wait').textContent,/库存已变/);assert.equal(select('.brew-primary'),null);
  click('.brew-reload');assert.equal(calls.at(-1).options.method,'GET');
+});
+
+test('精灵商城只在本人小屋开启，取消、数量输入、重复确认和遗失回执各自核对',async t=>{
+ const {root,select,click,calls,enter,shop,order,updates,document}=ui(t);
+ assert.equal(root.BoxBrewing.openShop(),false);enter('spiritRoom');
+ assert.equal(root.BoxBrewing.openShop('spring'),true);
+ assert.equal(calls[0].url,'/api/spirits/shop');calls[0].resolve(shop());await settle();
+ assert.match(select('.brew-heading').textContent,/蓝泉水/);
+ const input=select('.shop-count');
+ for(const value of ['-1','01','0','100','2.3','3e1',' ','99']){
+  input.value=value;input.emit('input');assert.equal(select('.brew-primary').disabled,true);
+ }
+ input.value='1';input.emit('input');click('.shop-plus');
+ assert.match(select('.shop-sum').textContent,/360 盒币/);
+ const old=click('.brew-primary');assert.equal(select('.shop-count').disabled,true);
+ assert.equal(document.activeElement,select('.brew-secondary'));click('.brew-secondary');old.click();
+ assert.equal(calls.length,1);click('.brew-primary');const yes=click('.brew-primary');yes.click();
+ assert.equal(calls.length,2);assert.equal(calls[1].url,'/api/spirits/shop/action');
+ const paid=order();assert.equal(paid.receipt.quantity,2);const before=updates.at(-1).coins;
+ assert.equal(paid.profile.coins,before-360);
+ calls[1].reject(Error('lost'));await settle();
+ assert.equal(updates.at(-1).coins,before);assert.equal(select('.brew-reload').disabled,true);
+ assert.equal(select('.brew-primary').textContent,'查收回执');assert.equal(select('.brew-select').disabled,true);
+ click('.brew-primary');assert.deepEqual(calls.at(-1).options.body,calls[1].options.body);
+ const checked=order();assert.equal(checked.replayed,true);calls.at(-1).resolve(checked);await settle();
+ assert.equal(updates.at(-1).coins,before-360);
+ assert.match(select('.shop-paid').textContent,/0 → 2/);assert.equal(select('.shop-count'),null);
+ assert.equal(select('.brew-primary').textContent,'继续选购');click('.brew-primary');
+ assert.equal(select('.shop-count').value,'1');assert.equal(calls.length,3);
+ click('.brew-go');assert.equal(calls.at(-1).url,'/api/spirits/brewing');
+});
+
+test('商城拒收错价、错药、错数量和旧站台的回执，关闭后不复活窗口',async t=>{
+ const {root,select,click,calls,enter,shop,order,updates}=ui(t);
+ enter('spiritRoom');root.BoxBrewing.openShop();const stale=shop();
+ stale.shop.rows[0].unitPrice=1;calls.at(-1).resolve(stale);await settle();
+ assert.equal(select('.brew-select'),null);assert.equal(updates.length,0);
+ click('.brew-reload');calls.at(-1).resolve(shop());await settle();
+ click('.brew-primary');click('.brew-primary');const good=order();
+ for(const patch of [r=>r.receipt.medicineId='berry',r=>r.receipt.quantity=7,r=>r.shop.rows[0].stock++,
+   r=>r.receipt.requestId=randomUUID(),r=>r.shop.server++,r=>r.profile.coins++]){
+  const bad=structuredClone(good);patch(bad);calls.at(-1).resolve(bad);await settle();
+  assert.match(select('.brew-message').textContent,/未核实/);assert.equal(updates.length,1);
+  click('.brew-primary');
+ }
+ const last=calls.at(-1);root.emit('box:scenechanged');assert.equal(last.options.signal.aborted,true);
+ last.resolve(order());await settle();assert.equal(updates.length,1);assert.equal(select('.brew-shop'),null);
 });

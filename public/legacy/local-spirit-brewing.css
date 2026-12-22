@@ -58,3 +58,25 @@
 #spiritBrewing .brew-last{position:absolute;left:27px;bottom:33px;max-width:545px;font-size:15px;white-space:nowrap}
 #spiritBrewing .brew-local{position:absolute;left:27px;bottom:12px;font-size:13px;color:#815328}
 #spiritBrewing .brew-wait{position:absolute;inset:95px 24px 64px;display:grid;place-items:center;font-size:18px}
+
+/* Shared medicine window, separate stock and receipts for the shop. */
+#spiritBrewing .brew-shop{--dark:#2a3878;--ink:#263d79;--tint:#e0eeff;--leaf:#60b7ed;--deep:#395697;--highlight:#b5ffff}
+#spiritBrewing .brew-shop .brew-path{top:45px;color:#793608;gap:10px;font-size:20px}
+#spiritBrewing .brew-shop .brew-path img{width:43px;height:37px}
+#spiritBrewing .brew-shop .brew-path .selected{margin-left:12px;font-size:17px}
+#spiritBrewing .brew-shop .brew-recipes{grid-template-rows:repeat(3,1fr);gap:8px}
+#spiritBrewing .brew-shop .brew-select{gap:13px;padding:7px 9px}
+#spiritBrewing .brew-shop .brew-select img{height:65px;width:65px;border-radius:20px}
+#spiritBrewing .brew-shop .brew-select small{font-size:15px;line-height:22px}
+#spiritBrewing .brew-shop .brew-select small:first-of-type{color:#216844}
+#spiritBrewing .shop-prices{display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 18px;color:var(--ink);font-size:18px}
+#spiritBrewing .shop-quantity{display:flex;justify-content:center;align-items:center;gap:10px;height:58px;background:#ffe6a6;border:1px solid #dcaa5f;border-radius:16px}
+#spiritBrewing .shop-quantity.shop-paid{background:#dff7ca;color:#236724;border-color:#8caf53;font-size:22px}
+#spiritBrewing .shop-quantity b{margin-right:8px;font-size:17px}
+#spiritBrewing .shop-quantity button{width:48px;height:41px;font:bold 24px/31px Arial,sans-serif;color:#fff;border:2px solid #303b7b;
+ border-radius:12px;background:linear-gradient(#70c6f9,#4d7cd1 49%,#3a64ae 51%,#4297cd);box-shadow:inset 0 2px #baf0fb,0 2px #2f488d;text-shadow:1px 1px #274e91}
+#spiritBrewing .shop-quantity button:disabled{background:#d3b377;box-shadow:none;text-shadow:none;color:#f9ebcd;border-color:#a3844a}
+#spiritBrewing .shop-count{width:88px;height:42px;text-align:center;color:#793607;font:bold 24px Arial,sans-serif;background:#fffef0;border:2px solid #bb7a33;border-radius:10px;box-shadow:inset 0 3px #edd59f}
+#spiritBrewing .shop-count:focus{outline:3px solid #0398ba;outline-offset:2px}
+#spiritBrewing .shop-sum{font-size:18px;color:#8f4406;line-height:37px;text-align:center}
+#spiritBrewing .brew-shop .brew-message{min-height:34px;margin-bottom:5px}

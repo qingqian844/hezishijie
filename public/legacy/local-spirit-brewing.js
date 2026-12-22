@@ -19,6 +19,116 @@
   return current===t&&p?.account===t.account&&p.server===t.server&&root.BoxScenes?.current===t.scene&&owns(p,t.scene);
  }
  function same(t,p){return p?.account===t.account&&p.scene===t.scene&&p.server===t.server;}
+ const prices=Object.freeze({leaf:110,spring:180,berry:140});
+ const sold=id=>typeof id==='string'&&Object.hasOwn(prices,id);
+ function purchase(r){
+  return r&&isId(r.requestId)&&sold(r.medicineId)&&r.version===1&&r.currency==='coins'&&
+   count(r.server)&&r.server>0&&count(r.at)&&count(r.quantity,99)&&r.quantity>0&&
+   r.unitPrice===prices[r.medicineId]&&r.total===r.quantity*r.unitPrice&&
+   count(r.coinsBefore)&&count(r.coinsAfter)&&r.coinsAfter===r.coinsBefore-r.total&&
+   count(r.before)&&count(r.after)&&r.after===r.before+r.quantity;
+ }
+ function shopVerified(t,result,body){
+  const m=result?.shop,p=result?.profile,r=result?.receipt;
+  if(!same(t,m)||!same(t,p)||p.visitOwner!==t.account||m.scene!=='spiritRoom'||!count(p.revision)||!count(p.coins)||
+     m.coins!==p.coins||!count(result.serverTime)||m.version!==1||m.limit!==99||m.currency!=='coins'||
+     m.last!==null&&(!purchase(m.last)||m.last.at>result.serverTime)||!Array.isArray(m.rows)||
+     m.rows.length!==3||m.rows.some(row=>!row||!sold(row.id)||row.name!==plans[row.id][0]||
+      row.hp!==plans[row.id][2]||row.mp!==plans[row.id][3]||row.unitPrice!==prices[row.id]||!count(row.stock))||
+     new Set(m.rows.map(row=>row.id)).size!==3)return false;
+  if(!body)return true;
+  if(!purchase(r)||r.requestId!==body.requestId||r.server!==body.server||r.medicineId!==body.medicineId||
+     r.quantity!==body.quantity||r.before!==body.expectedStock||r.coinsBefore!==body.expectedCoins||r.at>result.serverTime)return false;
+  if(result.replayed===true)return true;
+  return result.replayed===false&&m.coins===r.coinsAfter&&m.rows.find(row=>row.id===r.medicineId).stock===r.after&&
+    m.last&&Object.keys(r).every(key=>m.last[key]===r[key]);
+ }
+ function bought(r){
+  return plans[r.medicineId][0]+' ×'+r.quantity+' 已入包，扣除 '+r.total+' 盒币。';
+ }
+ function lastPurchase(r){
+  if(!r)return '购买后在精灵背包「道具」里查看，也能在单人战斗中使用。';
+  return '上笔购买　'+plans[r.medicineId][0]+' ×'+r.quantity+'　共 '+r.total+' 盒币　当时余 '+r.coinsAfter+' 盒币';
+ }
+ function shopDetails(t,row,panel){
+  const list=node('div','brew-recipes'),locked=t.busy||!!t.pending||t.ask;
+  for(const r of t.data.rows){
+   const pick=button(t,'','brew-select',()=>{
+    t.id=r.id;t.quantity=1;t.paid=null;t.error=false;t.notice='';draw(t);
+   },locked);
+   const copy=node('span');
+   copy.append(node('strong','',r.name),node('small','',effects(r)),node('small','',r.unitPrice+' 盒币 / 份'));
+   pick.setAttribute('aria-label',r.name);pick.setAttribute('aria-pressed',String(row===r));
+   pick.append(bottle(r),copy);list.append(pick);
+  }
+  const card=node('div','brew-card'),heading=node('div','brew-heading');
+  heading.append(bottle(row),node('h3','',row.name),node('span','','已持有 '+row.stock+' 份'));
+  const cost=node('div','shop-prices');
+  cost.append(node('span','','单价 '+row.unitPrice+' 盒币'),node('span','',effects(row)));
+  const controls=node('div','shop-quantity'),input=node('input','shop-count');
+  input.type='text';input.inputMode='numeric';input.autocomplete='off';input.value=String(t.quantity??'');
+  input.disabled=locked;input.setAttribute('aria-label','购买数量');input.setAttribute('maxlength','10');
+  const change=by=>{
+   t.quantity=Math.min(99,Math.max(1,(t.quantity||0)+by));
+   input.value=String(t.quantity);update(true);
+  };
+  const minus=button(t,'−','shop-minus',()=>change(-1)),plus=button(t,'＋','shop-plus',()=>change(1));
+  minus.setAttribute('aria-label','减少一份');plus.setAttribute('aria-label','增加一份');
+  const five=button(t,'+5','shop-five',()=>change(5));
+  five.setAttribute('aria-label','增加五份');
+  controls.append(node('b','','购买数量'),minus,input,plus,five);
+  const sum=node('p','shop-sum'),note=node('p','brew-message'),actions=node('div','brew-actions');
+  note.setAttribute('role','status');
+  const valid=()=>count(t.quantity,99)&&t.quantity>0&&t.quantity*row.unitPrice<=t.data.coins&&count(row.stock+t.quantity);
+  const order=button(t,t.paid?'继续选购':t.pending?'查收回执':t.ask?'确认购买':'购买','brew-primary',()=>{
+   if(t.paid){t.paid=null;t.notice='';draw(t);return;}
+   if(!valid()||t.busy||chosen(t)!==row)return;
+   if(!t.ask){
+    t.ask=true;t.notice='';t.error=false;draw(t);t.layer.querySelector('.brew-secondary')?.focus();return;
+   }
+   t.pending??={action:'buy',version:t.data.version,server:t.server,requestId:root.crypto.randomUUID(),
+    currency:'coins',medicineId:row.id,unitPrice:row.unitPrice,quantity:t.quantity,
+    expectedCoins:t.data.coins,expectedStock:row.stock,confirmed:true};
+   request(t,t.pending);
+  });
+  if(t.ask){
+   if(!t.pending)actions.append(button(t,'再想想','brew-secondary',()=>{t.ask=false;draw(t);},t.busy));
+  }else{
+   const hasBag=profile()?.inventory?.spirits?.some(s=>s.location==='bag');
+   actions.append(button(t,hasBag?'查看药品':'去精灵仓库','brew-secondary',()=>{
+    close(t);
+    if(hasBag)root.BoxCompanions.openMedicines(row.id);
+    else root.BoxCompanions.openTreasuryStorage();
+   },t.busy));
+  }
+  function update(dirty=false){
+   if(dirty){t.notice='';t.error=false;}
+   const n=t.quantity,price=n*row.unitPrice,coins=t.data.coins;
+   minus.disabled=locked||!n||n<=1;
+   plus.disabled=five.disabled=locked||n>=99;
+   order.disabled=t.busy||!t.paid&&!valid();
+   if(t.paid){
+    const r=t.paid;
+    controls.classList.add('shop-paid');
+    controls.replaceChildren(node('strong','','药品 '+r.before+' → '+r.after+' 份'));
+    sum.textContent='本笔盒币　'+r.coinsBefore+' → '+r.coinsAfter;
+    note.textContent=t.busy?'正在核对订单…':t.notice;
+    return;
+   }
+   sum.textContent=n?'共 '+price+' 盒币　'+(price<=coins?'购买后余 '+(coins-price)+' 盒币':'还差 '+(price-coins)+' 盒币'):'每次可买 1 至 99 份';
+   note.className='brew-message'+(t.error||!t.notice&&!valid()?' bad':'');
+   note.textContent=t.busy?'正在核对订单…':t.notice||(!n?'请输入 1 至 99 的整数。':
+    price>coins?'盒币不足，请减少数量。':!count(row.stock+n)?'背包数量已达上限。':
+    t.ask?'花 '+price+' 盒币购买 '+n+' 份'+row.name+'？':'也可以用农场配方在小屋制药。');
+  }
+  input.addEventListener('input',()=>{
+   if(!here(t)||locked||!input.isConnected)return;
+   t.quantity=/^[1-9][0-9]?$/.test(input.value)?Number(input.value):null;update(true);
+  });
+  update();actions.append(order);card.append(heading,cost,controls,sum,note,actions);
+  const go=button(t,'去小屋制药 ›','brew-go',()=>{close(t);open(row.id);},locked);
+  panel.append(list,card,go);
+ }
  function goodRow(row){
   if(!row||typeof row.id!=='string'||!Object.hasOwn(plans,row.id))return false;
   const [name,,hp,mp,fee,inputs]=plans[row.id];
@@ -104,16 +214,17 @@
   try{
    if(!body&&root.BoxOnline?.ensureSceneProfile)await root.BoxOnline.ensureSceneProfile({isCurrent:()=>here(t),timeoutMs:5000});
    if(!here(t))return;
-   const result=await root.BoxAPI.request(api+(body?'/action':''),{
+   const result=await root.BoxAPI.request((t.shop?'/api/spirits/shop':api)+(body?'/action':''),{
     method:body?'POST':'GET',body,adoptProfile:false,signal:t.life.signal
    });
    if(!here(t))return;
-   if(!verified(t,result,body))throw Error('这张配方或回执无法核实');
+   if(!(t.shop?shopVerified:verified)(t,result,body))throw Error(t.shop?'药品或订单无法核实':'这张配方或回执无法核实');
    if(result.profile.revision<profile().revision)throw Error('背包已更新，请重新读取');
-   t.data=result.brewing;t.pending=null;t.ask=false;
-   if(!body&&!t.id)t.id=t.data.last?.recipeId||'berry';
+   t.data=t.shop?result.shop:result.brewing;t.pending=null;t.ask=false;
+   if(!body&&!t.id)t.id=t.shop?t.data.last?.medicineId||'leaf':t.data.last?.recipeId||'berry';
+   if(t.shop){t.quantity=1;t.paid=body?result.receipt:null;}
    if(body){
-    t.notice=(result.replayed?'已查到原回执。':'')+report(result.receipt);
+    t.notice=(result.replayed?'已查到原回执。':'')+(t.shop?bought:report)(result.receipt);
     if(t.mix)root.BoxFarm?.refresh?.();
    }
    root.BoxAPI.adopt(result.profile);
@@ -194,22 +305,25 @@
  }
  function draw(t){
   const active=document.activeElement,inside=t.layer.contains(active);
-  const box=node('section','brew-window'+(t.mix?'':' brew-pharmacy'));
-  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',t.mix?'合成精灵配方':'合成精灵药品');
-  const exit=button(t,'×','brew-close',()=>close(t));exit.setAttribute('aria-label','关闭合成');
-  box.append(node('h2','',t.mix?'农场 · 精灵配方':'精灵小屋 · 制药'),exit);
+  const box=node('section','brew-window'+(t.shop?' brew-shop':t.mix?'':' brew-pharmacy'));
+  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',t.shop?'精灵商城':t.mix?'合成精灵配方':'合成精灵药品');
+  const exit=button(t,'×','brew-close',()=>close(t));exit.setAttribute('aria-label',t.shop?'关闭精灵商城':'关闭合成');
+  box.append(node('h2','',t.shop?'精灵商城':t.mix?'农场 · 精灵配方':'精灵小屋 · 制药'),exit);
   const path=node('div','brew-path');
-  path.append(node('span',t.mix?'selected':'','① 农场合成配方'),node('i','','➜'),node('span',!t.mix?'selected':'','② 小屋制作药品'));
+  if(t.shop){
+   path.append(image('UI/spirit-learning/coins-v1.png'),node('strong','',t.data?'持有 '+t.data.coins+' 盒币':'正在核对余额'),
+     node('span','selected','药品柜台'));
+  }else path.append(node('span',t.mix?'selected':'','① 农场合成配方'),node('i','','➜'),node('span',!t.mix?'selected':'','② 小屋制作药品'));
   box.append(path);
   const row=chosen(t);
-  if(row)details(t,row,box);
+  if(row)(t.shop?shopDetails:details)(t,row,box);
   else{
    const empty=node('p','brew-wait',t.busy?'正在核对仓库…':t.notice);empty.setAttribute('role','status');box.append(empty);
   }
   box.append(button(t,'刷新','brew-reload',()=>{t.ask=false;request(t);},t.busy||!!t.pending));
   const last=t.data?.last;
-  box.append(node('p','brew-last',record(last)),
-    node('small','brew-local','复原版 · 配方、费用和药效为本地规则'));
+  box.append(node('p','brew-last',t.shop?lastPurchase(last):record(last)),
+    node('small','brew-local',t.shop?'复原版 · 售价、单笔上限与药效为本地规则':'复原版 · 配方、费用和药效为本地规则'));
   t.layer.replaceChildren(box);
   if(inside){
    const target=active.className==='brew-select'?Array.from(box.querySelectorAll('.brew-select')).find(b=>b.getAttribute('aria-pressed')==='true'):
@@ -217,20 +331,20 @@
    (target&&!target.disabled?target:exit).focus?.({preventScroll:true});
   }
  }
- function open(id){
+ function open(id,shop=false){
   const p=profile(),scene=root.BoxScenes?.current;
-  if(!p?.account||!['farm','spiritRoom'].includes(scene)||!owns(p,scene))return false;
+  if(!p?.account||shop&&scene!=='spiritRoom'||!['farm','spiritRoom'].includes(scene)||!owns(p,scene))return false;
   if(current&&here(current))return false;
   close();root.BoxGame?.stop?.();root.BoxFarm?.close?.();root.BoxCompanions?.close?.();root.BoxTimedEvents?.close?.();
-  const t=current={account:p.account,server:p.server,scene,mix:scene==='farm',layer:node('div','brew-overlay'),
-    id:Object.hasOwn(plans,id)?id:null,life:new AbortController(),restore:document.activeElement};
+  const t=current={account:p.account,server:p.server,scene,shop,mix:scene==='farm',layer:node('div','brew-overlay'),
+    id:(shop?sold(id):Object.hasOwn(plans,id))?id:null,life:new AbortController(),restore:document.activeElement};
   t.layer.id='spiritBrewing';document.body.append(t.layer);
   for(const event of ['pointerdown','click','touchstart'])t.layer.addEventListener(event,e=>e.stopPropagation());
   t.layer.addEventListener('keydown',e=>{
    e.stopPropagation();
    if(e.key==='Escape'){e.preventDefault();if(t.ask&&!t.busy&&!t.pending){t.ask=false;draw(t);}else close(t);}
    if(e.key==='Tab'){
-    const controls=Array.from(t.layer.querySelectorAll('button:not(:disabled)')),index=controls.indexOf(document.activeElement);
+    const controls=Array.from(t.layer.querySelectorAll('button:not(:disabled),input:not(:disabled)')),index=controls.indexOf(document.activeElement);
     e.preventDefault();controls[(index+(e.shiftKey?-1:1)+controls.length)%controls.length]?.focus();
    }
   });
@@ -238,5 +352,5 @@
  }
  for(const type of ['box:logout','box:scenechanged','pagehide'])root.addEventListener(type,()=>close());
  root.addEventListener('box:profile',()=>{if(current&&!here(current))close();});
- root.BoxBrewing={open,close:()=>close(),get visible(){return !!current;}};
+ root.BoxBrewing={open:id=>open(id),openShop:id=>open(id,true),close:()=>close(),get visible(){return !!current;}};
 })(window);

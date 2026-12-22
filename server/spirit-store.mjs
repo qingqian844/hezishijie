@@ -10,6 +10,7 @@ import {bossView,openBoss,winBoss,towerView,openTower,winTower,requireNursery} f
 import {holdsEgg,isAway} from './spirit-wetland.mjs';
 import {courseView,requireCourse,openCourse,winCourse,createCourseChests,createCourseEntries} from './spirit-course.mjs';
 import {createFriendPractice} from './spirit-practice.mjs';
+import {createSpiritShop} from './spirit-shop.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {medicineRows,grantMedicines,STARTER_KIT,useMedicine} from './spirit-medicines.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -485,5 +486,6 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     expired(data);
     return {account,...mirrorIntel(data)};
   }
-  return {wetlandTools:{egg,addXp,reserveSpace,uuid},grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
+  const shop=createSpiritShop({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
+  return {...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
 }
