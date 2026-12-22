@@ -4,7 +4,7 @@
  'use strict';
  let settings={},profile={},state=null,catalog=null,layer=null,panel=null,mode='',selected='',busy=false,revision=0,readVersion=0,writeVersion=0,timer=0,clockOffset=0,focusBefore=null,errorText='',ready=false,queuedRead=false;
  let levelUp=null,taskReceipt=null;
- let heroBook=null,heroPrevious=false;
+ let heroBook=null,heroPrevious=false,rankBook=null,askingRanks=false;
  let viewOwner='',ownerVersion=0,writeOwner='';
  // Browsing is local UI state. It never selects a car on the server, grants a
  // recorded car, or treats the appearance previews as owned/upgraded items.
@@ -119,11 +119,11 @@
  }
  async function action(body){
   syncOwner();if(busy||readOnly())return null;busy=true;writeOwner=targetOwner();readVersion++;errorText='';render();const token=++writeVersion,account=profile.account,view=revision,ownerToken=ownerVersion,owner=writeOwner;
-  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkStation(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
+  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkRanks(result,body);checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkStation(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(body.action==='rankVisibility'&&mode==='ranks'){rankBook=result.ranks;askingRanks=false;}if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
   catch(err){if(token===writeVersion&&account===profile.account&&ownerToken===ownerVersion&&owner===targetOwner())error(err);return null;}
   finally{if(token===writeVersion){busy=false;render();if(!layer)syncLot();if(queuedRead){queuedRead=false;if(layer)reload();}}}
  }
- function close(){coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
+ function close(){rankBook=null;askingRanks=false;coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
  function mount(next,title){
   clearLot();production=null;
   if(next!=='exchange')counter=null;
@@ -248,6 +248,8 @@
    const fleet=pin('garage-floor-fleet',guest?'好友赛车':'我的赛车',openCars);fleet.append(make('b','',guest?'好友赛车':'我的赛车'));
   }
   if(!guest){
+   const ranking=pin('garage-floor-ranks','小车神排行榜',openRanks);
+   ranking.append(prop('flags'),make('b','','排行'));
    const task=state.tasks?.active;
    if(task){
     const entry=pin('garage-floor-task','小车任务：'+task.name,openTasks);
@@ -1854,6 +1856,73 @@
  // The time trial is opt-in. Opening or refreshing the board never starts a
  // race. A garage read may already be stale, so confirm the previous race id
  // and the week/server in the same request that actually spends energy.
+ function validRanks(book){
+  const count=n=>Number.isSafeInteger(n)&&n>=0;
+  const p=book?.personal;
+  if(!p||book.viewer!==profile.account||book.server!==profile.server||!count(book.version)||
+     typeof book.visible!=='boolean'||!Array.isArray(book.rows)||book.rows.length>10||
+     ![p.points,p.wins,p.draws,p.losses].every(count))return false;
+  if(book.visible?(!count(p.rank)||!p.rank||!p.points):p.rank!==null)return false;
+  if(book.visible&&p.rank<=10&&!book.rows[p.rank-1]?.mine)return false;
+  return book.rows.every((row,i)=>row?.rank===i+1&&(row.hidden===true?!row.mine:
+    typeof row.name==='string'&&count(row.points)&&count(row.wins)&&typeof row.mine==='boolean'&&
+    (!row.mine||row.rank===p.rank&&row.points===p.points&&row.wins===p.wins)));
+ }
+ function checkRanks(result,body){
+  if(body.action!=='rankVisibility')return;
+  const book=result?.ranks;
+  if(!validRanks(book)||book.visible!==body.visible||book.version!==body.version+1||
+     body.rankServer!==book.server||typeof result.replayed!=='boolean')
+   throw Error('没有核对到本次上榜设置，请刷新排行榜。');
+ }
+ function openRanks(){
+  if(readOnly()||viewBusy()||!atOwnGarage())return;
+  let offer;
+  waitForBook('正在读取小车神榜',async current=>{
+   if(root.BoxOnline?.ensureSceneProfile)await root.BoxOnline.ensureSceneProfile({isCurrent:current});
+   if(!current()||!atOwnGarage())throw Error();
+   const book=await root.BoxAPI.request('/api/garage/ranks',{adoptProfile:false});
+   if(!current()||!atOwnGarage()||!validRanks(book))throw Error();
+   offer=book;
+  },()=>{rankBook=offer;askingRanks=false;mount('ranks','小车神排行榜');});
+ }
+ function ranks(){
+  header('跑跑车库 · 小车神');
+  const book=rankBook,p=book.personal,board=make('section','garage-rank-board');
+  const list=make('ol','garage-rank-list');
+  board.append(make('h3','',book.server+' 服 · 声望赛排行榜'));
+  const row=(rank,name,points,wins)=>{
+   const item=make('li','');
+   item.append(make('b','',rank),make('span','',name),make('strong','',points),make('span','',wins));return item;
+  };
+  list.append(row('名次','车手','声望','胜场'));
+  for(let i=1;i<=10;i++){
+   const s=book.rows[i-1],empty=!s||s.hidden;
+   const item=row(i,!s?'虚位以待':s.hidden?'不显示':s.name,empty?'—':s.points,empty?'—':s.wins);
+   if(s?.mine)item.dataset.mine='true';list.append(item);
+  }
+  const mine=make('aside','garage-rank-me'),place=book.visible?'第 '+p.rank+' 名':'未公开上榜';
+  const results=make('div','garage-rank-score');
+  results.setAttribute('role','status');
+  results.append(make('h4','','我的本服成绩'),make('strong','',p.points+' 声望 · '+place),
+   make('p','',p.wins+' 胜　'+p.draws+' 平　'+p.losses+' 负'));
+  mine.append(results);
+  if(askingRanks){
+   const confirm=make('div','garage-rank-confirm');
+   confirm.append(make('p','',book.visible?'退出后不再展示你的名次和成绩。个人记录仍然保留。':'本服将显示昵称、累计声望和胜场。可随时退出。'),
+    button('garage-rank-toggle',book.visible?'确认退出':'确认公开',()=>{
+     if(!askingRanks||book!==rankBook||!atOwnGarage())return;
+     action({action:'rankVisibility',rankServer:book.server,version:book.version,visible:!book.visible});
+    }),button('garage-rank-reload','取消',()=>{askingRanks=false;errorText='';render();}));
+   mine.append(confirm);
+  }else{
+   mine.append(make('p','garage-rank-note','本地规则 · 按本服累计声望排行，同分看胜场，再看达成时间。'),
+    button('garage-rank-toggle',book.visible?'退出排行榜':p.points?'申请上榜':'暂无成绩',()=>{askingRanks=true;render();},!book.visible&&!p.points),
+    button('garage-rank-reload','刷新榜单',openRanks),
+    make('p','garage-rank-tip','去好友车库，点车选择赛车 PK 和声望赛。双方完赛都有声望。'));
+  }
+  board.append(list,mine);panel.append(board,button('garage-growth-back','返回车库',close),status());
+ }
  const heroTime=ms=>(ms/1000).toFixed(3)+' 秒';
  const heroDate=ms=>new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',timeZone:'Asia/Shanghai'}).format(ms);
  function openHeroes(previous=false){
@@ -2272,7 +2341,7 @@
   panel.querySelectorAll('.garage-growth-race-car').forEach(el=>{el.style.left=(10+Math.min(1,Math.max(0,(time()-Number(el.dataset.started))/Number(el.dataset.duration)))*690)+'px';});
  }
  function startClock(){clearInterval(timer);timer=setInterval(tick,100);tick();}
- function render(){if(!panel||mode==='pending')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint','pair'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,joint,pair,paint,tune,guide,coachView,intro,lesson:lessonView,modes,incidents:incidentModes,incidentResult,training,supply,equipment,tire,tasks,raceGuide,rally,stations:stationBoard,challenge,heroes,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
+ function render(){if(!panel||mode==='pending')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint','pair'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,joint,pair,paint,tune,guide,coachView,intro,lesson:lessonView,modes,incidents:incidentModes,incidentResult,training,supply,equipment,tire,tasks,raceGuide,rally,stations:stationBoard,challenge,heroes,ranks,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
  function open(){syncOwner();mount('garage','我的赛车车库');reload();}
  function openCars(){
   syncOwner();if(viewBusy())return false;

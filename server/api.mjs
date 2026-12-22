@@ -218,7 +218,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/festival':['GET'],'/api/festival/action':['POST']});
       Object.assign(routes,{'/api/hat-skills/action':['POST'],'/api/professions':['GET'],'/api/professions/action':['POST'],'/api/professions/catalog':['GET'],'/api/dream':['GET'],'/api/dream/friends':['GET'],'/api/dream/action':['POST'],'/api/dream/catalog':['GET']});
       Object.assign(routes,{'/api/teams/growth':['GET'],'/api/teams/growth/action':['POST'],'/api/teams/chat':['GET'],'/api/teams/chat/send':['POST'],'/api/teams/chat/read':['POST'],'/api/teams/combat':['GET'],'/api/teams/combat/action':['POST']});
-      Object.assign(routes,{'/api/garage':['GET'],'/api/garage/heroes':['GET'],'/api/garage/action':['POST'],'/api/garage/catalog':['GET'],'/api/mining':['GET'],'/api/mining/action':['POST'],'/api/mining/recycle':['POST'],'/api/mining/catalog':['GET'],'/api/teams':['GET'],'/api/teams/action':['POST'],'/api/teams/room':['GET'],'/api/teams/catalog':['GET']});
+      Object.assign(routes,{'/api/garage':['GET'],'/api/garage/ranks':['GET'],'/api/garage/heroes':['GET'],'/api/garage/action':['POST'],'/api/garage/catalog':['GET'],'/api/mining':['GET'],'/api/mining/action':['POST'],'/api/mining/recycle':['POST'],'/api/mining/catalog':['GET'],'/api/teams':['GET'],'/api/teams/action':['POST'],'/api/teams/room':['GET'],'/api/teams/catalog':['GET']});
       routes['/api/players/report']=['POST'];
       routes['/api/feedback/action']=['POST'];
       const publicPlayerMatch=path.match(/^\/api\/players\/([1-9]\d{6})\/public$/);
@@ -567,6 +567,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         json(res,200,store.dreamFriends(account,Number(q.get('page')??1),q.get('skip')??''));return true;
       }
       if(path==='/api/dream'){json(res,200,store.getDream(account,new URL(req.url,'http://local').searchParams.get('owner')||account,{sessionId:session.sessionId}));return true;}
+      if(path==='/api/garage/ranks'){
+        if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','小车神榜不接受查询参数');
+        throttle(`garage-ranks:${account}`,{limit:90,windowMs:60000});
+        json(res,200,store.getGarageRanks(account,{sessionId:session.sessionId}));return true;
+      }
       if(path==='/api/garage/heroes'){
         if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','英雄会榜单不接受查询参数');
         throttle(`garage-heroes:${account}`,{limit:90,windowMs:60000});

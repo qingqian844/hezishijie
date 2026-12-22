@@ -311,7 +311,7 @@
 }
 #garagePlayerLot .garage-floor-task,#garagePlayerLot .garage-floor-market {right:5px;top:87px;width:70px;height:65px}
 #garagePlayerLot .garage-floor-market {top:270px}
-#garagePlayerLot .garage-floor-task b,#garagePlayerLot .garage-floor-market b,
+#garagePlayerLot .garage-floor-ranks b,#garagePlayerLot .garage-floor-task b,#garagePlayerLot .garage-floor-market b,
 #garagePlayerLot .garage-floor-tag,#garageGrowthLayer .garage-floor-tag {
  position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:9px;
  color:#fff599;font:bold 17px "Microsoft YaHei",sans-serif;background:#ce5008;padding:1px 7px;
@@ -1038,3 +1038,53 @@
 #garageGrowthLayer .garage-incident-result strong{font-size:27px;color:#ffef86}
 #garageGrowthLayer .garage-incident-result p{margin:0;font-size:18px}
 #garageGrowthLayer .garage-incident-result b{color:#b9f9ff;font-size:19px}
+
+#garagePlayerLot .garage-floor-ranks{right:5px;top:177px;width:70px;height:65px}
+#garagePlayerLot .garage-floor-ranks img{width:68px;height:56px;object-fit:contain}
+#garageGrowthLayer .garage-rank-board{
+ display:grid;grid-template-columns:440px 288px;grid-template-rows:53px 1fr;column-gap:20px;
+ position:absolute;left:106px;top:77px;box-sizing:border-box;width:802px;height:461px;
+ padding:7px 22px 17px;border:5px solid #ddf8ff;border-radius:28px;color:#ecfcff;
+ background:linear-gradient(140deg,#2476a6,#124373 55%,#133557);
+ box-shadow:inset 0 0 0 4px #0e9bbe,0 6px #113852,0 12px 20px #18344b88
+}
+#garageGrowthLayer .garage-rank-board h3{
+ grid-column:1/-1;margin:0;text-align:center;line-height:48px;font-size:26px;
+ color:#ffe987;letter-spacing:2px;text-shadow:0 2px #6b3a21
+}
+#garageGrowthLayer .garage-rank-list{margin:0;padding:0;list-style:none;display:grid;gap:3px}
+#garageGrowthLayer .garage-rank-list li{
+ display:grid;grid-template-columns:64px 1fr 94px 68px;align-items:center;
+ border-radius:8px;background:#e3f5ff;color:#164564;font-size:16px;text-align:center;
+ font-variant-numeric:tabular-nums;font-weight:bold
+}
+#garageGrowthLayer .garage-rank-list li:first-child{background:#0d3355;color:white}
+#garageGrowthLayer .garage-rank-list li:nth-child(2n){background:#c8e8f6}
+#garageGrowthLayer .garage-rank-list li[data-mine]{background:#ffec93;color:#723801}
+#garageGrowthLayer .garage-rank-list li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#garageGrowthLayer .garage-rank-list li span:first-of-type{text-align:left}
+#garageGrowthLayer .garage-rank-list li:not(:first-child) b{
+ width:31px;line-height:24px;color:white;border-radius:12px;background:#2b7498;justify-self:center
+}
+#garageGrowthLayer .garage-rank-list li:nth-child(2) b{background:#ffca28;color:#593300}
+#garageGrowthLayer .garage-rank-list li:nth-child(3) b{background:#9cbace;color:#0a3252}
+#garageGrowthLayer .garage-rank-list li:nth-child(4) b{background:#af5727}
+#garageGrowthLayer .garage-rank-me{box-sizing:border-box;text-align:center;font-size:17px;margin:0}
+#garageGrowthLayer .garage-rank-score{
+ border:3px solid #9cdbe8;background:#0f4363;border-radius:18px;padding:12px 0 11px;
+ box-shadow:inset 0 0 12px #00193e66
+}
+#garageGrowthLayer .garage-rank-score h4{font-size:20px;margin:0 0 7px}
+#garageGrowthLayer .garage-rank-score strong{color:#ffe489;font-size:19px}
+#garageGrowthLayer .garage-rank-score p{font-size:16px;margin:9px 0 0}
+#garageGrowthLayer .garage-rank-me>p,#garageGrowthLayer .garage-rank-confirm p{
+ text-align:left;margin:13px 6px;line-height:1.5;font-weight:bold
+}
+#garageGrowthLayer .garage-rank-me .garage-rank-tip{color:#caf3ff}
+#garageGrowthLayer .garage-rank-me button{
+ background:linear-gradient(#ffe480,#ffae34);border:3px solid white;box-shadow:0 3px #07375f;
+ border-radius:17px;min-width:116px;margin:6px;cursor:pointer;color:#63370a;
+ font:bold 18px/26px "Microsoft YaHei",sans-serif;padding:6px 11px
+}
+#garageGrowthLayer .garage-rank-me .garage-rank-reload{color:#104565;background:linear-gradient(#e2f8ff,#88c9ef)}
+#garageGrowthLayer .garage-rank-confirm p{margin-top:17px;font-size:17px;color:#fff0b2}

@@ -896,3 +896,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/garage/pk` 中的 `garagePk.contest` 提供赛事版本、费用、物品编号和三档本地奖励。`POST /api/garage/pk/action` 的 `invite` 和 `accept` 均显式增加 `contest:true` 才表示声望赛，仍要提交原有选车、邀请号、操作号和版本。旧按钮不可代为同意新赛制。拒绝和取消沿用原接口。
 - 只在服务端确认双方完赛后扣发起方 2 扳手，自动结算。各自 `pk.receipt.fee.wrenches` 和 `pk.receipt.reward` 给出实扣、实增、结算后余额与声望编号 60023。不同赛制共用单场双人完成记录、车饰抽取和任务证据。本人车库 `garage.racingReputation` 从 0 开始累积，访客不返回该字段。
+
+### 小车神排行榜（第 438 批）
+
+- 本人车库读取 `GET /api/garage/ranks`，返回 `server`、`visible`、`version`、`personal` 和 `rows`。从同一站台的已完成声望赛及双方个人收据统计，普通场、未完成和重复读取不计入。未公开时个人名次为 `null`。他人不返回账号，屏蔽位仅保留名次和隐藏标志。
+- `POST /api/garage/action` 使用 `{action:"rankVisibility",rankServer,visible,version}`，服务端按本人和当前站台读取，公开至少需要一次有效声望赛。成功后版本加一，原请求立即重送只回显当前设置，拒绝过期设置，不改赛车和余额。
