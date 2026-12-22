@@ -548,3 +548,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 本人武器和面具增加 `maxDurability`、`durability`，不公开。缺失损耗行视为满耐久。塔战开局冻结数值，结算时 `growth.wear` 与 `receipt.wear` 逐件记下 `slot, instanceId, itemId, before, after, removed`。旧开局和无消耗结果不带此字段。耐久耗尽的装备禁止穿戴。
 - `GET /api/kunta/trainer` 返回 `coins` 和逐件 `repair` 报价，满耐久返回 `null`。`POST /api/kunta/action` 使用 `action=repair` 及 `instanceId, requestId, expectedRevision, scene, server, confirmed=true, expectedDurability, expectedCoins, expectedOrders`。仅本人在线塔层、空闲状态、装备归属及服务端现价一致时结算。状态冲突或体验到期需重新报价。成功返回 `repair, profile, trainer`，相同请求重放返回原收据与最新存档。
+
+### 农场密使档（第 363 批）
+
+- `GET /api/farm/gifts` 在 `sceneGifts` 下增加 `envoy`，含 `expiresAt, claimed, claimId, canClaim, today, tomorrow`。普通档的字段与请求保持不变。
+- `POST /api/farm/gifts/claim` 的密使档传 `day, requestId, tier="envoy", server`。必须有本人当前站台、自家农场房间与当日进入记录，结算时检验体验。两档分开限领，请求号跨档冲突，重发返回原收据。种子入库与收据同一事务。

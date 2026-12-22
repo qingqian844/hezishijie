@@ -172,3 +172,10 @@
 #timedEventsLayer .timed-all-gifts{position:absolute;left:2%;top:32%;background:#fff9d2 url('UI/gui/gift.png') no-repeat 3px center/26px auto;padding:1px 10px 1px 32px;border:2px solid #183b63;border-radius:17px;box-shadow:0 2px 0 #183b63;color:#27516f;font:700 16px/28px SimSun,serif;}
 #timedEventsLayer .timed-farm-gifts .timed-all-gifts{left:9%;top:26%;border-color:#6d3f0e;color:#783e0b;box-shadow:0 2px 0 #986033;}
 #timedEventsLayer .timed-all-gifts:disabled{opacity:.6;}
+
+#timedEventsLayer .timed-farm-gifts .timed-envoy-stamp{left:53.8%}
+#timedEventsLayer .timed-farm-gifts .timed-envoy-claim[data-tier="1"]{top:71.5%;height:10.6%;left:25.8%;width:49.7%;border-radius:24px}
+#timedEventsLayer .timed-farm-gifts .timed-envoy-claim:disabled{color:white;border:2px solid #68452c;background:linear-gradient(#e1dfdf,#ababab 47%,#929092 58%,#888);text-shadow:0 1px #555;box-shadow:inset 0 2px #eee,0 2px #603814}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="1"]:enabled{border:2px solid #6d3919;border-radius:24px;box-shadow:inset 0 2px 0 #fff9bb,0 2px 0 #83602e;background:linear-gradient(#fff298,#ffc452 46%,#f79c18 55%,#f87f0b);color:#58240d;text-shadow:0 1px #ffedaa}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="1"]:enabled:hover{filter:brightness(1.1)}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="1"]:enabled:active{transform:translateY(1px)}

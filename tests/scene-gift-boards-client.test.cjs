@@ -185,3 +185,46 @@ test('快速切进农场先等场景对齐，离开则不启动旧房间的读�
     }
   }
 });
+
+function farmGift(e,{claimed=false,extra=false,day=1}={}){
+ const data=board(e,'farm',{claimed,days:day});
+ data.sceneGifts.envoy={claimed:extra,canClaim:!extra,claimId:extra?'star':null,expiresAt:TIME+3600000,
+  today:[{id:'22000022',quantity:day}],tomorrow:[{id:'22000022',quantity:day+1}]};
+ return data;
+}
+async function openFarmGift(e){
+ e.setProfile({...e.profile,server:1,scene:'farm'});e.scene('farm');e.api.init({profile:e.profile});
+ const show=e.api.openFarmGifts();e.requests.at(-1).resolve(farmGift(e));await show;
+}
+test('密使礼包单独预览与确认，亚毫秒浏览器时钟不阻止领取，两档重发不串单',async()=>{
+ const e=setup();await openFarmGift(e);
+ const list=()=>e.get('#timedEventsLayer').querySelectorAll('.timed-scene-gift-claim');
+ assert.equal(e.get('#timedEventsLayer').querySelectorAll('.timed-board-peek').length,4);
+ e.tick(15.625);list()[1].click();const first=e.lastPost();assert.ok(first);
+ assert.deepEqual({...first.options.body},{day:DAY,tier:'envoy',server:1,requestId:first.options.body.requestId});
+ first.reject(Error('offline'));await settle();
+ list()[0].click();const second=e.lastPost();assert.notEqual(second.options.body.requestId,first.options.body.requestId);
+ assert.equal(second.options.body.tier,undefined);
+ const result=ackBoard(e,second);result.sceneGifts.envoy=farmGift(e).sceneGifts.envoy;
+ second.resolve(result);await settle();
+ assert.ok(list()[0].disabled&&!list()[1].disabled);assert.equal(list()[1].textContent,'核对领取');
+ list()[1].click();assert.equal(e.lastPost().options.body.requestId,first.options.body.requestId);
+ const paid=farmGift(e,{claimed:true,extra:true});
+ paid.receipt={id:'star',day:DAY,tier:'envoy',server:1,scene:'farm',requestId:first.options.body.requestId,
+  items:paid.sceneGifts.envoy.today,claimedAt:TIME};
+ e.lastPost().resolve(paid);await settle();
+ assert.equal(e.get('#timedEventsLayer').querySelectorAll('.timed-board-stamp').length,2);
+ assert.ok(list().every(el=>el.disabled));
+});
+test('密使到期暂停领取，跨站回执、普通档回执和虚报种子均不能盖章',async()=>{
+ const expired=setup();await openFarmGift(expired);expired.tick(3600000);
+ assert.equal(expired.get('.timed-envoy-claim').disabled,true);assert.equal(expired.lastPost(),undefined);
+ for(const patch of [{tier:undefined},{server:2},{items:[{id:'22000022',quantity:5}]},{id:'receipt'}]){
+  const e=setup();await openFarmGift(e);
+  e.get('.timed-envoy-claim').click();const req=e.lastPost(),data=farmGift(e,{extra:true});
+  data.receipt={id:'star',day:DAY,tier:'envoy',server:1,scene:'farm',requestId:req.options.body.requestId,
+   items:data.sceneGifts.envoy.today,claimedAt:TIME,...patch};
+  req.resolve(data);await settle();assert.equal(e.get('.timed-board-stamp'),null);
+  assert.equal(e.get('.timed-envoy-claim').textContent,'核对领取');
+ }
+});

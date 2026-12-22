@@ -976,7 +976,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/mining/recycle'){throttle(`mining-recycle:${account}`,{limit:60,windowMs:60000});result=store.recycleMinerals(account,body);}
       else if(path==='/api/galaxy/pick'){only(body,['partId','requestId']);throttle(`galaxy-pick:${account}`,{limit:60,windowMs:60000});result=store.pickGalaxyPart(account,body);}
       else if(path==='/api/online-gifts/claim'){only(body,['tierId','requestId','day']);throttle(`online-gift-claim:${account}`,{limit:60,windowMs:60000});result=store.claimOnlineGift(account,body);}
-      else if(sceneGiftPath){only(body,['requestId','day']);throttle(`scene-gift-claim:${account}`,{limit:60,windowMs:60000});result=store.claimSceneGift(account,sceneGiftPath[1],body);}
+      else if(sceneGiftPath){only(body,['requestId','day','tier','server']);throttle(`scene-gift-claim:${account}`,{limit:60,windowMs:60000});result=store.claimSceneGift(account,sceneGiftPath[1],body,{sessionId:session.sessionId});}
       else if(path==='/api/timed-events/claim'){only(body,['eventId','requestId']);throttle(`timed-event-claim:${account}`,{limit:60,windowMs:60000});result=store.claimTimedEvent(account,body);}
       else if(path==='/api/oaths/action'){throttle(`oath-action:${account}`,{limit:90,windowMs:60000});result=store.oathAction(account,body);}
       else if(path==='/api/parties/action'){

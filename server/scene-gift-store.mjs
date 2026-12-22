@@ -7,7 +7,7 @@ const own=(p,scene)=>p.scene===scene&&(!p.visitOwner||p.visitOwner===p.account);
 const isBoard=scene=>scene==='farm'||scene==='garage';
 
 // Ordinary gifts visible in EP1 31:32, 35:15 and EP2 21:59. Repeat the
-// last observed tier after that; no invented VIP or escalating entitlement.
+// last observed ordinary tier after that.
 function rewards(scene,days){
   if(scene==='garage')return [{id:'energy',quantity:500},{id:'wrenches',quantity:1}];
   const seeds=[{id:'22000001',quantity:2}];
@@ -15,7 +15,12 @@ function rewards(scene,days){
   return seeds;
 }
 
-export function createSceneGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,grantGarageGift}){
+// The 2012-06-07 guide confirms a separate envoy gift, but no quantities.
+// Start with a familiar farm seed. The three-day scale is local.
+const hasEnvoy=scene=>scene==='farm';
+const envoyRewards=(_scene,days)=>[{id:'22000022',quantity:Math.max(1,Math.min(3,days))}];
+export function createSceneGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,grantGarageGift,
+ getLiveActor,activeTrial}){
   db.exec(`CREATE TABLE IF NOT EXISTS scene_gift_days(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     scene TEXT NOT NULL CHECK(scene IN ('farm','garage')),
@@ -24,6 +29,12 @@ export function createSceneGiftStore({db,one,run,transaction,now,requireProfile,
     CHECK((request_id IS NULL)=(receipt IS NULL)),
     PRIMARY KEY(account,scene,day), UNIQUE(account,request_id)
   ) STRICT;`);
+  db.exec(`CREATE TABLE IF NOT EXISTS scene_envoy_gifts(
+    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,scene TEXT NOT NULL,
+    day TEXT NOT NULL,request_id TEXT NOT NULL,receipt TEXT NOT NULL CHECK(json_valid(receipt)),
+    PRIMARY KEY(account,scene,day),UNIQUE(account,request_id)
+  ) STRICT;`);
+  const extra=(account,scene,day)=>one('SELECT * FROM scene_envoy_gifts WHERE account=? AND scene=? AND day=?',account,scene,day);
   const record=(account,scene,day)=>one('SELECT * FROM scene_gift_days WHERE account=? AND scene=? AND day=?',account,scene,day);
   // Called inside savePosition. Reading a board, visiting a friend, signing
   // in or claiming a different gift must not add scene-entry days.
@@ -38,7 +49,15 @@ export function createSceneGiftStore({db,one,run,transaction,now,requireProfile,
     if(!isBoard(scene))fail(400,'SCENE_GIFT_INVALID','没有这个礼包');
     const day=onlineGiftDay(time),row=record(p.account,scene,day),inScene=own(p,scene);
     const claimed=!!row?.receipt,streakDays=row?.streak??0;
+    let envoy;
+    if(hasEnvoy(scene)){
+      const expiresAt=activeTrial(p.account,time)?.expiresAt??null,gift=extra(p.account,scene,day);
+      envoy={expiresAt,claimed:!!gift,claimId:gift?JSON.parse(gift.receipt).id:null,
+       canClaim:!!row&&inScene&&expiresAt!==null&&!gift,
+       today:envoyRewards(scene,streakDays),tomorrow:envoyRewards(scene,streakDays+1)};
+    }
     return {profile:p,serverTime:time,sceneGifts:{
+      ...(envoy?{envoy}:{}),
       scene,day,timezone:'Asia/Shanghai',revision:claimed?2:row?1:0,streakDays,inScene,
       claimed,canClaim:!!row&&inScene&&!claimed,claimId:claimed?JSON.parse(row.receipt).id:null,
       today:rewards(scene,streakDays),tomorrow:rewards(scene,streakDays+1)
@@ -46,28 +65,44 @@ export function createSceneGiftStore({db,one,run,transaction,now,requireProfile,
   }
   const getSceneGifts=(account,scene)=>view(requireProfile(account),scene,now());
 
-  function claimSceneGift(account,scene,body){
+  function claimSceneGift(account,scene,body,context){
     if(!isBoard(scene))fail(400,'SCENE_GIFT_INVALID','没有这个礼包');
-    if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>k!=='requestId'&&k!=='day'))
+    const premium=body?.tier==='envoy'&&hasEnvoy(scene);
+    const allowed=premium?['requestId','day','tier','server']:['requestId','day'];
+    if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k))||
+       premium&&(!Number.isSafeInteger(body.server)||body.server<1))
       fail(400,'UNKNOWN_FIELD','礼包请求包含不允许修改的字段');
     const {requestId,day}=body;
     if(typeof requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(requestId)||typeof day!=='string'||!/^\d{4}-\d\d-\d\d$/.test(day))
       fail(400,'SCENE_GIFT_REQUEST','请重新打开礼包面板');
     return transaction(()=>{
-      const p=requireProfile(account),time=now(),prior=one('SELECT scene,day,receipt FROM scene_gift_days WHERE account=? AND request_id=?',p.account,requestId);
+      const p=requireProfile(account),time=now();
+      if(premium){
+        const live=context?.sessionId&&getLiveActor(account,context);
+        if(!own(p,scene)||!live||live.scene!==scene||p.server!==body.server||live.server!==p.server||
+          live.owner&&live.owner!==account||p.visitTeamId||live.teamId)
+          fail(409,'SCENE_GIFT_ENTRY','请先回到自己的农场并等候场景连接。');
+      }
+      const prior=one(`SELECT scene,day,receipt,0 AS envoy FROM scene_gift_days WHERE account=? AND request_id=?
+        UNION ALL SELECT scene,day,receipt,1 AS envoy FROM scene_envoy_gifts WHERE account=? AND request_id=?`,
+        p.account,requestId,p.account,requestId);
       if(prior){
-        if(prior.scene!==scene||prior.day!==day)fail(409,'SCENE_GIFT_CONFLICT','操作编号已用于另一份礼包');
+        if(prior.scene!==scene||prior.day!==day||!!prior.envoy!==premium||
+           premium&&JSON.parse(prior.receipt).server!==body.server)fail(409,'SCENE_GIFT_CONFLICT','操作编号已用于另一份礼包');
         return {...view(p,scene,time),receipt:JSON.parse(prior.receipt),replayed:true};
       }
       if(day!==onlineGiftDay(time))fail(409,'SCENE_GIFT_NEW_DAY','已跨天，请重新进入场景');
       const row=record(p.account,scene,day);
       if(!own(p,scene)||!row)fail(409,'SCENE_GIFT_ENTRY','请先进入自己的'+(scene==='farm'?'农场':'车库'));
-      if(row.receipt)fail(409,'SCENE_GIFT_CLAIMED','这份礼包今天已领取');
-      const items=rewards(scene,row.streak),receipt={id:randomUUID(),requestId,scene,day,claimedAt:time,items};
+      if(premium?extra(p.account,scene,day):row.receipt)fail(409,'SCENE_GIFT_CLAIMED','这份礼包今天已领取');
+      if(premium&&!activeTrial(p.account,time))fail(409,'SCENE_GIFT_ENVOY','当前没有生效的密使体验。');
+      const items=(premium?envoyRewards:rewards)(scene,row.streak);
+      const receipt={id:randomUUID(),requestId,scene,day,claimedAt:time,items,...(premium?{tier:'envoy',server:p.server}:{})};
       if(scene==='farm')for(const item of items)grantSignInSeeds(p.account,item,time);
       else grantGarageGift(p.account,items);
       persist(p);
-      run('UPDATE scene_gift_days SET request_id=?,receipt=? WHERE account=? AND scene=? AND day=?',requestId,JSON.stringify(receipt),p.account,scene,day);
+      if(premium)run('INSERT INTO scene_envoy_gifts VALUES(?,?,?,?,?)',p.account,scene,day,requestId,JSON.stringify(receipt));
+      else run('UPDATE scene_gift_days SET request_id=?,receipt=? WHERE account=? AND scene=? AND day=?',requestId,JSON.stringify(receipt),p.account,scene,day);
       return {...view(p,scene,time),receipt,replayed:false};
     });
   }

@@ -62,12 +62,15 @@
   const prizes={
     '22000001':['棉花种子','life/episode2/seed-ordinary-cotton-v1.png'],
     '22000005':['苹果种子','life/market/ordinary-apple.svg'],
+    '22000022':['爱心泡泡种子','life/episode2/seed-ordinary-heartbubble-v1.png'],
     energy:['能量','UI/garage/lessons/energy.svg'],wrenches:['扳手','UI/garage/lessons/wrench.svg']
   };
   const sceneOwner=()=>String(root.BoxSocial?.ownerForScene?.(currentScene())||account);
   const ownScene=()=>sceneOwner()===account;
   const sceneUrl=()=>'/api/'+sceneGift().scene+'/gifts';
-  function validPrize(items,room,days){
+  function validPrize(items,room,days,premium=false){
+    if(premium)return room==='farm'&&Array.isArray(items)&&items.length===1&&
+      items[0]?.id==='22000022'&&items[0].quantity===Math.max(1,Math.min(3,days));
     const plan=room==='garage'?[['energy',500],['wrenches',1]]:days>=2?[['22000001',2],['22000005',2]]:[['22000001',2]];
     return Array.isArray(items)&&items.length===plan.length&&plan.every(([id,n],i)=>items[i]?.id===id&&items[i]?.quantity===n);
   }
@@ -80,23 +83,36 @@
        revision!==(claimed?2:days?1:0)||canClaim!==!!(days&&inScene&&!claimed)||
        !validPrize(next.today,room,days)||!validPrize(next.tomorrow,room,days+1))
       throw Error('请重新读取场景礼包');
+    const gift=next.envoy;
+    if(gift===undefined)return; // Older ordinary boards may have no second tier.
+    if(!gift||gift.expiresAt!==null&&(!Number.isSafeInteger(gift.expiresAt)||gift.expiresAt<=data.serverTime)||
+       gift.claimId!==null&&(!gift.claimId||typeof gift.claimId!=='string'||gift.claimId===claimId)||
+       gift.claimed!==!!gift.claimId||gift.claimed&&!days||
+       gift.canClaim!==!!(days&&inScene&&gift.expiresAt!==null&&!gift.claimed)||
+       !validPrize(gift.today,room,days,true)||!validPrize(gift.tomorrow,room,days+1,true))
+      throw Error('请重新读取密使礼包');
   }
-  function sceneAck(data,nonce,day,room,days){
-    const r=data?.receipt,g=data?.sceneGifts;
+  function sceneAck(data,nonce,day,room,days,premium){
+    const r=data?.receipt,g=data?.sceneGifts,row=premium?g?.envoy:g;
     return !!r?.id&&r.requestId===nonce&&r.day===day&&r.scene===room&&dayAt(r.claimedAt)===day&&
-      r.claimedAt<=data.serverTime&&validPrize(r.items,room,days)&&
-      (g?.day===day?g.streakDays===days&&g.claimId===r.id&&g.claimed===true:g?.day>day&&data.replayed===true);
+      (premium?r.tier==='envoy'&&r.server===currentProfile()?.server:r.tier===undefined)&&
+      r.claimedAt<=data.serverTime&&validPrize(r.items,room,days,premium)&&
+      (g?.day===day?g.streakDays===days&&row?.claimId===r.id&&row.claimed===true:g?.day>day&&data.replayed===true);
   }
-  async function claimBoard(){
-    if(!sceneGift()||busy||readError||!layer||!inContext()||!ownScene()||!state?.canClaim)return false;
-    const key=ticketKey(mode),day=state.day,days=state.streakDays;
+  const sceneKey=premium=>ticketKey(premium?mode+'-envoy':mode);
+  async function claimBoard(premium=false){
+    const row=premium?state?.envoy:state;
+    if(!sceneGift()||busy||readError||!layer||!inContext()||!ownScene()||!row?.canClaim)return false;
+    if(dayAt(Math.floor(serverNow()))!==state.day||premium&&serverNow()>=row.expiresAt)return refresh();
+    const key=sceneKey(premium),day=state.day,days=state.streakDays;
     const nonce=tickets.get(key)||root.crypto.randomUUID();tickets.set(key,nonce);
     const epoch=generation,who=account,room=currentScene(),version=++readVersion;
     busy=true;render();report('正在核对礼包…');let reread=false,fly=null;
     try{
-      const data=await root.BoxAPI.request(sceneUrl()+'/claim',{method:'POST',body:{day,requestId:nonce},adoptProfile:false});
+      const body={day,requestId:nonce,...(premium?{tier:'envoy',server:currentProfile().server}:{})};
+      const data=await root.BoxAPI.request(sceneUrl()+'/claim',{method:'POST',body,adoptProfile:false});
       if(!live(epoch,who,room)||version!==readVersion||!ownScene())return false;
-      if(!sceneAck(data,nonce,day,room,days))throw Error('还没核对到这份礼包，请重试');
+      if(!sceneAck(data,nonce,day,room,days,premium))throw Error('还没核对到这份礼包，请重试');
       const adopted=accept(data);tickets.delete(key);
       if(room==='farm')root.BoxFarm?.refresh?.();else root.BoxGarageGrowth?.refresh?.();
       if(!adopted){reread=true;report('正在核对领取结果…');}
@@ -105,7 +121,7 @@
       return true;
     }catch(error){
       if(live(epoch,who,room)&&version===readVersion){
-        if(error.code){tickets.delete(key);reread=['SCENE_GIFT_ENTRY','SCENE_GIFT_NEW_DAY','SCENE_GIFT_CLAIMED','SCENE_GIFT_CONFLICT'].includes(error.code);}
+        if(error.code){tickets.delete(key);reread=['SCENE_GIFT_ENTRY','SCENE_GIFT_NEW_DAY','SCENE_GIFT_CLAIMED','SCENE_GIFT_CONFLICT','SCENE_GIFT_ENVOY'].includes(error.code);}
         report(error.message||'还没核对到这份礼包，请重试',true);
       }
       return false;
@@ -127,11 +143,13 @@
     burst.addEventListener('animationend',e=>{if(e.target===burst.lastElementChild)burst.remove();});panel.append(burst);
   }
   function prizePeek(pictures,index,picture){
-    const items=index?state.tomorrow:state.today,days=Math.max(1,state.streakDays+index);
+    const row=index>=2?state.envoy:state,next=index%2===1;
+    const items=next?row.tomorrow:row.today,days=Math.max(1,state.streakDays+index%2);
     const peek=button('','timed-board-peek timed-scene-gift-picture-'+index,()=>{peek.focus();});
-    peek.setAttribute('aria-label',(index?'明日':'今日')+'礼包：'+items.map(p=>prizes[p.id][0]+'×'+p.quantity).join('，'));
+    peek.dataset.focusKey='gift-preview-'+index;
+    peek.setAttribute('aria-label',(index>=2?'密使':'')+(next?'明日':'今日')+'礼包：'+items.map(p=>prizes[p.id][0]+'×'+p.quantity).join('，'));
     const tip=node('span','timed-board-tip');
-    tip.append(node('b','','连续进入'+sceneGift().place+' '+days+' 天可领取'));
+    tip.append(node('b','',index>=2?'密使 · 连进'+sceneGift().place+'第 '+days+' 天':'连续进入'+sceneGift().place+' '+days+' 天可领取'));
     for(const item of items){
       const label=node('span','timed-board-prize');label.append(prizeIcon(item),node('span','',prizes[item.id][0]+' ×'+item.quantity));tip.append(label);
     }
@@ -144,12 +162,16 @@
     if(Number.isInteger(latest?.revision)&&Number.isInteger(data.profile.revision)&&data.profile.revision<latest.revision)return false;
     if(mode!=='ice'&&state?.day===next.day&&Number.isInteger(state.revision)&&Number.isInteger(next.revision)&&next.revision<state.revision)return false;
     if(lastDay&&next.day<lastDay)return false;
+    if(sceneGift()&&state?.day===next.day&&(data.serverTime<clockServer||
+       state.claimId&&state.claimId!==next.claimId||state.envoy&&(!next.envoy||
+       state.envoy.claimId&&state.envoy.claimId!==next.envoy.claimId)))return false;
     // Do not replace a button between touch-down and click just because
     // the next server tick changed the timer. A real state change redraws.
     const keepControls=readsOnline()&&!busy&&state?.day===next.day&&state.streakDays===next.streakDays&&
       [...TIER_IDS,DAILY].every(id=>giftRow(state,id).status===giftRow(next,id).status);
     state=next;lastDay=next.day;clockServer=data.serverTime;clockLocal=clock();lastInventory=bagSignature(data.profile);
-    if(sceneGift()&&state.claimed)tickets.delete(ticketKey(mode));
+    if(sceneGift()&&state.claimed)tickets.delete(sceneKey(false));
+    if(sceneGift()&&state.envoy?.claimed)tickets.delete(sceneKey(true));
     profile=root.BoxAPI.adopt?.(data.profile)||currentProfile()||data.profile;
     if(keepControls&&panel){
       panel.querySelector('.timed-online-minutes').textContent=Math.floor(next.onlineMs/60000);
@@ -380,13 +402,14 @@
     const config=sceneGift();panel.className='timed-panel timed-scene-gift-panel timed-'+mode;
     panel.style.backgroundImage="url('/legacy/UI/scene-gifts/"+config.art+"')";
     panel.append(closeControl(),node('h2','timed-scene-gift-title',config.title));
-    const note=node('p','timed-scene-gift-note',mode==='garage-gifts'?'连续进入车库，每天都来领一下小车礼包吧！':'每天进入盒子农场，点击下方的礼包，连续进入还能领到更多种子。');panel.append(note);
+    const envoy=state?.envoy;
+    const note=node('p','timed-scene-gift-note',envoy?'普通礼包和密使礼包可各领一份，点礼盒看内容。密使奖励为本地规则。':mode==='garage-gifts'?'连续进入车库，每天都来领一下小车礼包吧！':'每天进入盒子农场，点击下方的礼包，连续进入还能领到更多种子。');panel.append(note);
     const streak=node('p','timed-scene-gift-streak');streak.append(node('span','','你已连续进入'+config.place+' '),node('strong','timed-scene-gift-days',state?state.streakDays:'未知'),node('span','',' 天'));panel.append(streak);
     const pictures=node('div','timed-scene-gift-pictures');
     for(let index=0;index<4;index++){
       const picture=node('img','timed-scene-gift-picture timed-scene-gift-picture-'+index);picture.src='/legacy/UI/scene-gifts/'+(['ordinary-gift-today-v2.png','ordinary-gift-tomorrow-v2.png','star-gift-today-v1.png','star-gift-tomorrow-v1.png'][index]);picture.alt=(index<2?'普通':'另一档')+(index%2?'明日':'今日')+'礼包图示，奖励内容未知';pictures.append(picture);
-      if(index<2&&state&&!readError)prizePeek(pictures,index,picture);
-      if(index>=2){const badge=node('img','timed-scene-gift-badge timed-scene-gift-badge-'+index);badge.src='/legacy/UI/scene-gifts/qualification-badge-native.png';badge.alt='录像另一档徽记，当前资格未知';pictures.append(badge);}
+      if((index<2||envoy)&&state&&!readError)prizePeek(pictures,index,picture);
+      if(index>=2){const badge=node('img','timed-scene-gift-badge timed-scene-gift-badge-'+index);badge.src='/legacy/UI/scene-gifts/qualification-badge-native.png';badge.alt=envoy?'密使礼包':'录像另一档徽记，当前资格未知';pictures.append(badge);}
     }
     panel.append(pictures);
     const groups=node('div','timed-scene-gift-groups');
@@ -394,18 +417,29 @@
     const locked=!state?'领取状态：未知':!ownScene()||!state.inScene||!state.streakDays?'请先回到自己的'+config.place:state.claimed?'今日礼包已领取':'领取今日礼包';
     for(let group=0;group<2;group++){
       const card=node('section','timed-scene-gift-group');card.dataset.tier=String(group);
-      card.setAttribute('aria-label',group?'另一档礼包，资格未知':'普通礼包');
+      card.setAttribute('aria-label',group?envoy?'密使礼包':'另一档礼包，资格未知':'普通礼包');
       const labels=node('div','timed-scene-gift-labels');labels.append(node('span','','今日礼包'),node('span','','明日礼包'));card.append(labels);
-      const retry=state&&tickets.has(ticketKey(mode))&&!busy&&!state.claimed;
-      const claim=button(group?'领取':busy?'核对中':retry?'核对领取':'领取','timed-scene-gift-claim',claimBoard);
-      claim.disabled=!!group||!ready;claim.dataset.tier=String(group);
-      claim.title=group?'另一档礼包暂未开放':locked;claim.setAttribute('aria-label',claim.title);
-      card.append(claim,node('p','timed-scene-gift-claim-state',group?'领取状态：未知':locked));groups.append(card);
+      const row=group?envoy:state,retry=row&&tickets.has(sceneKey(group))&&!busy&&!row.claimed;
+      const guide=group&&envoy&&!envoy.claimed&&!envoy.expiresAt&&ownScene()&&state.inScene&&$('#tbEnvoy');
+      const caption=group&&envoy?(guide?'查看密使体验':envoy.claimed?'密使礼包已领取':envoy.canClaim?'领取密使礼包':
+        !state.inScene||!state.streakDays?locked:'需要密使体验'):group?'领取状态：未知':locked;
+      const text=busy?'核对中':retry?'核对领取':guide?'密使体验':group&&envoy?envoy.claimed?'已领取':'密使领取':'领取';
+      const claim=button(text,'timed-scene-gift-claim',()=>{
+        if(guide){close();guide.click();return;}
+        claimBoard(!!group);
+      });
+      claim.disabled=group?(!guide&&!envoy?.canClaim)||!ownScene()||busy||!!readError:!ready;
+      if(group&&envoy)claim.className+=' timed-envoy-claim';
+      claim.dataset.tier=String(group);claim.dataset.focusKey='claim-'+group;
+      claim.title=group&&!envoy?'另一档礼包暂未开放':caption;claim.setAttribute('aria-label',claim.title);
+      card.append(claim,node('p','timed-scene-gift-claim-state',caption));groups.append(card);
     }
-    panel.append(groups,node('p','timed-scene-gift-qualification','另一档资格：未知'));
+    panel.append(groups,node('p','timed-scene-gift-qualification',envoy?
+      (envoy.expiresAt?'密使体验中':'暂无密使体验'):'另一档资格：未知'));
     const more=button('在线礼包','timed-all-gifts',()=>open('online'));
     more.disabled=busy;panel.append(more);
     if(state?.claimed)panel.append(node('span','timed-board-stamp','已领取'));
+    if(envoy?.claimed)panel.append(node('span','timed-board-stamp timed-envoy-stamp','已领取'));
     if(state&&!state.claimed&&(!state.canClaim||!ownScene())&&!readError)panel.append(node('p','timed-scene-gift-boundary',locked+'后再来领取。'));
     const date=node('p','timed-scene-gift-date',state?'当前日期：'+state.day:'正在核对当前账号…');panel.append(date);
     if(readError){const retry=button('重新读取','timed-scene-gift-retry',()=>refresh());panel.append(retry);}
@@ -440,7 +474,15 @@
   }
   function reportSnapshot(){return {text:statusNode?.textContent||'',error:statusNode?.dataset.error==='true'};}
   function updateClock(){
-    if(!layer||!state||sceneGift())return;
+    if(!layer||!state)return;
+    if(sceneGift()){
+      const button=panel.querySelector('.timed-envoy-claim');
+      if(state.envoy?.canClaim&&!busy&&button&&serverNow()>=state.envoy.expiresAt){
+        button.disabled=true;button.textContent='体验到期';button.title='密使体验已到期';
+        button.setAttribute('aria-label',button.title);
+      }
+      return;
+    }
     if(mode==='online'){
       // Smooth only the *display* of an active leg, for one poll interval.
       // Browser time never starts the next leg or makes a button claimable.
