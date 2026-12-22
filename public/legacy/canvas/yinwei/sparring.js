@@ -357,11 +357,13 @@
   board.prepare({own:{name:profile().name,avatar:k.avatar,kunta:k},
     rival:{...peer,name:rival.name,kunta:peer},onFight:fight,label:'道场切磋备战',
     policy:'每场精力 −'+visit.cost+'　·　'+reason+'　·　今日 '+visit.history.length+'/'+visit.limit});
-  if(!board.showingBag&&k.level<31&&k.battleHours){
-   const now=clockAt+Math.max(0,performance.now()-clockTick),hours=k.battleHours;
-   root.BoxBattleBoard.summerBadge(app.querySelector('.tw-prepare'),hours,now,null);
-   const edge=now<hours.start?hours.start:hours.end;
-   if(edge>now)bonusTimer=setTimeout(()=>{if(view==='prepare'&&!sending&&here())render();},Math.ceil(edge-now));
+  if(!board.showingBag&&k.battleHours){
+   const now=clockAt+Math.max(0,performance.now()-clockTick),hours=k.battleHours,prep=app.querySelector('.tw-prepare');
+   const canPick=mode==='challenge'&&now<hours.ordersEnd;
+   if(k.level<31)root.BoxBattleBoard.summerBadge(prep,hours,now,null);
+   if(canPick)root.BoxBattleBoard.orderBadge(prep,hours,now);
+   const edge=now<hours.start?hours.start:canPick?hours.ordersEnd:hours.end;
+   if((canPick||k.level<31)&&edge>now)bonusTimer=setTimeout(()=>{if(view==='prepare'&&!sending&&here())render();},Math.ceil(edge-now));
   }
   if(low){const start=app.querySelector('.tw-start');if(start)start.disabled=true;}
   if(!board.showingBag){
@@ -457,7 +459,7 @@
   try{
    const data=await api.request('/api/kunta/action',{method:'POST',body,adoptProfile:false});
    if(!here()||t!==epoch)return;
-   if(!own(data.kunta)||!root.BoxSparDrops.validate(data,body,actor,receipt?.drops))
+   if(!own(data.kunta)||!root.BoxSparDrops.validate(data,body,actor,receipt))
     throw Error('拾取回执暂时无法核对。');
    pending(null);
    if(data.kunta.revision>=(k?.revision??-1))k=data.kunta;

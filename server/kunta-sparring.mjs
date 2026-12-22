@@ -1,4 +1,4 @@
-import {summerBattle} from './battle-hours.mjs';
+import {summerBattle,doubleOrdersUntil} from './battle-hours.mjs';
 import {randomInt} from 'node:crypto';
 import {readKuntaRecords} from './kunta-records.mjs';
 import {ApiError} from './auth.mjs';
@@ -175,6 +175,10 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   const sports=!recruit&&xpAdded>0&&scoreChallenge?.(id,time,xpAdded);
   if(sports)growth.sports=sports;
   const plan=recruit?{}:{drops:planFor(rounds)};
+  // Only the order drops that the player picks up are doubled. The fixed
+  // result and the separate recruitment reward are not field drops.
+  const ordersEnd=!recruit&&doubleOrdersUntil(time);
+  if(ordersEnd)plan.ordersEnd=ordersEnd;
   if(!event(account,'sparring',today+':'+body.mode+':'+target,{...growth,target,opponent:rival.account,mode:body.mode,id,titleWon,server:profile.server,...plan},time))
    fail('PLAYED','今天已经来过这家道场了。');
   return {message:outcome==='won'?'战斗胜利':'战斗失败',growth,
@@ -201,9 +205,14 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   // Allow for frame scheduling without accepting future hits at t=0.
   if(time-row.created_at<last*200)fail('DROPS_EARLY','请等物品掉落后再拾取。');
   const pickup={battleId,server,hits:[...hits],worldCoins:0,ordersAdded:0};
+  if(fight.ordersEnd!==undefined){
+   if(fight.ordersEnd!==doubleOrdersUntil(row.created_at))
+    fail('DROPS_CLOSED','密令活动记录需要重新核对。');
+   pickup.orderFactor=2;
+  }
   for(const n of hits){
    if(fight.drops[n-1]==='coin')pickup.worldCoins++;
-   else if(fight.drops[n-1]==='order')pickup.ordersAdded++;
+   else if(fight.drops[n-1]==='order')pickup.ordersAdded+=pickup.orderFactor??1;
    else invalid();
   }
   if(!event(account,'sparCollect',battleId,pickup,time))

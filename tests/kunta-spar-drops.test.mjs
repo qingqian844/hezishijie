@@ -100,3 +100,49 @@ test('道场拾取 · 最后一步写入出错则盒币、密令和凭证一并�
  const paid=f.act(a,body);assert.equal(paid.replayed,false);
  assert.equal(paid.kunta.secretOrders,before[1]+1);assert.equal(paid.profile.coins,before[0]+1);
 });
+
+test('限时密令 · 开战决定拾取单价，跨界重进保持原价，只翻地上的密令',t=>{
+ for(const [date,factor] of [
+  ['2012-07-25T13:00:00',1],['2012-07-26T12:59:59.999',1],['2012-07-26T13:00:00',2],
+  ['2012-08-10T15:59:59.999',2],['2012-08-10T16:00:00',1],
+  ['2012-08-15T15:59:59.999',2],['2012-08-16T13:00:00',1]
+ ]){
+  const {a,b,f,fight,post,saved,records}=setup(t);f.advance(Date.parse(date+'+08:00')-f.now());
+  const before=saved(b),r=fight(),{drops,ordersEnd}=r.sparring;
+  assert.equal(!!ordersEnd,factor===2,date);assert.equal(r.growth.ordersAdded,r.sparring.outcome==='won'?10:3);
+  const hits=drops.map((d,i)=>d==='order'||i===0?i+1:null).filter(Boolean);
+  const body=post(r,hits),extra=(hits.length-1)*factor;
+  assert.ok(extra>0);f.advance(45000);f.reopen();
+  const balance=saved(),res=f.act(a,body);
+  assert.equal(res.pickup.orderFactor,factor===2?2:undefined);
+  assert.equal(res.pickup.ordersAdded,extra);assert.equal(res.pickup.worldCoins,1);
+  assert.equal(saved()[0]-balance[0],1);assert.equal(saved()[1]-balance[1],extra);
+  assert.equal(saved()[2],balance[2]);assert.deepEqual(saved(b),before);
+  assert.equal(records(a).rows[0].rewards.orders,r.growth.ordersAdded+extra);
+  assert.equal(records(a).rows[0].rewards.xp,r.growth.xpAdded);
+  const paid=saved();assert.equal(f.act(a,body).replayed,true);assert.deepEqual(saved(),paid);
+ }
+});
+
+test('限时密令 · 空拾、只拿盒币、旧战局、时间异常与收徒不额外增加密令',t=>{
+ for(const mode of ['none','coins','old','bad','recruit']){
+  const {a,b,f,fight,post,saved}=setup(t);f.advance(Date.parse('2012-08-11T14:00:00+08:00')-f.now());
+  const r=fight(b,mode==='recruit'?'recruit':'challenge');
+  const before=saved(),hits=mode==='none'?[]:mode==='coins'?[1]:[2],req=post(r,hits);
+  f.advance(5000);
+  if(mode==='recruit'){
+   assert.equal(r.sparring.ordersEnd,undefined);assert.equal(r.sparring.drops,undefined);
+   assert.throws(()=>f.act(a,req),{code:'KUNTA_VISIT_DROPS_CLOSED'});assert.deepEqual(saved(),before);
+   continue;
+  }
+  assert.throws(()=>f.act(a,{...req,orderFactor:6}));assert.deepEqual(saved(),before);
+  if(mode==='old')f.db.prepare("UPDATE kunta_events SET payload=json_remove(payload,'$.ordersEnd') WHERE source_kind='sparring' AND account=?").run(a);
+  if(mode==='bad'){
+   f.db.prepare("UPDATE kunta_events SET payload=json_set(payload,'$.ordersEnd',?) WHERE source_kind='sparring' AND account=?").run(r.sparring.summer.end,a);
+   assert.throws(()=>f.act(a,req),{code:'KUNTA_VISIT_DROPS_CLOSED'});assert.deepEqual(saved(),before);
+   continue;
+  }
+  const {pickup:p}=f.act(a,req);assert.equal(p.ordersAdded,mode==='old'?1:0);
+  assert.equal(saved()[1],before[1]+p.ordersAdded);assert.equal(p.worldCoins,mode==='coins'?1:0);
+ }
+});

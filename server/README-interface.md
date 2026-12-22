@@ -765,3 +765,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 夏日塔战密令（第 409 批）
 
 - 私有 `battleHours.ordersEnd` 只在对应日期返回，预览区间左闭右开。开始塔战时若命中，保存 `tower.summer.ordersEnd`，结算按开战时刻复核。已领奖、未完成和无掉落不显示翻倍，实际翻倍时 `tower.growth.summerOrders` 和 `receipt.summerOrders` 为 2，`ordersAdded` 已包含加成。无标记的旧战斗不追补，跳过和重试沿用同一战局。
+
+### 道场掉落数量（第 410 批）
+
+- 有资格的 `sparring` 回执和事件存 `ordersEnd`。客户端仍只回交原有拾取序号列表。`sparCollect` 按原对战和受理时间核对，活动中返回 `pickup.orderFactor=2`，`ordersAdded` 为实收，与 `growth.ordersAdded` 分列。无标记时每枚仍为一份，收徒不生成掉落计划。

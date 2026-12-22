@@ -334,3 +334,38 @@ test('道场夏日经验 · 整点更换提示，受理后只按服务器出战�
   assert.equal(e.timerCount,0);
  }
 });
+
+test('道场拾取双倍密令 · 只传接触序号，重试核对倍率、实收数与拾取种类',async t=>{
+ const {e,x,visit,pick,ack,response,last,view}=await fixture(t);
+ x.advance(Date.parse('2012-08-10T15:59:59.999+08:00')-x.now());
+ await visit();pick('挑战');assert.match(e.get('.tw-order-hours').textContent,/密令 ×2/);
+ pick('战斗');const r=await ack();assert.ok(r.sparring.ordersEnd);
+ e.tick(4840);x.advance(4840);
+ const coin=e.get('.sv-pile-0'),order=e.get('.sv-pile-1');
+ assert.equal(coin.title,'拾取盒币 ×1');assert.equal(order.title,'拾取密令 ×2');
+ order.click();coin.click();order.click();assert.match(e.get('.sv-tally').textContent,/盒币 1.*密令 2/);
+ pick('跳过');const body=clone(last().options.body);
+ assert.deepEqual(body.hits,[1,2]);assert.equal(body.orderFactor,undefined);
+ for(const patch of [p=>{delete p.orderFactor;p.ordersAdded=1;},p=>p.ordersAdded=1,p=>p.worldCoins=0,p=>p.orderFactor=4]){
+  const bad=response();patch(bad.pickup);await ack(bad);assert.ok(e.button('核对拾取'));
+  pick('核对拾取');assert.deepEqual(clone(last().options.body),body);
+ }
+ const res=await ack();assert.equal(view(),'result');assert.equal(res.replayed,true);
+ assert.equal(res.kunta.secretOrders,r.kunta.secretOrders+2);
+ assert.match(e.get('.sv-picked').textContent,/盒币 \+1.*密令 \+2.*已翻倍/);
+});
+
+test('道场拾取 · 16 点单独撤下密令牌，收徒和过期的掉落计划不展示双倍',async t=>{
+ const at=Date.parse('2012-08-11T16:00:00+08:00');
+ for(const mode of ['收徒弟','挑战']){
+  const {e,x,visit,pick,ack,response}=await fixture(t);
+  x.advance(at-x.now()-10);await visit();pick(mode);
+  if(mode==='收徒弟')e.get('.sv-fight').click();
+  assert.equal(!!e.get('.tw-order-hours'),mode==='挑战');
+  x.advance(10);e.tick(10);
+  assert.equal(e.get('.tw-order-hours'),null);assert.ok(e.get('.tw-summer'));
+  pick('战斗');const r=response();assert.equal(r.sparring.ordersEnd,undefined);
+  r.sparring.ordersEnd=at;await ack(r);assert.ok(e.button('重试原操作'));
+  assert.equal(e.get('.sv-drop'),null);
+ }
+});
