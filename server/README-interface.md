@@ -306,7 +306,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/garage/heroes` 仅限已连入自己车库的角色，无查询参数。返回本服本周和上周的前十及本人最佳成绩（毫秒），按北京时间每周一 00:00 切换。没有其他盒号，双向屏蔽的名次保留空位。
 - `POST /api/garage/action` 的 `startRally` 自愿附带榜单的 `heroWeek`（current.week）和 `heroServer` 才报名；普通拉力赛不进榜。沿用原报名消耗；同一比赛的 `finishRace` 据服务器的实际时长和已命中的加速点记最佳成绩。跨服或赛周结束后才结算的比赛照常结算普通结果，不记入周榜。
 
-- 英雄会 `prizes` 为上一赛周两顶纪念帽的本人状态。本人在本服完赛后下周可领 `10260`，前十另可领 `10261`。`POST /api/garage/action` 仅接受 `{action:"claimHeroHat",heroServer,heroWeek,hat}`，其中 `heroWeek` 必须是 `previous.week`。同盒号、同赛周、同款跨服只领一次。服务器重算上周本服名次；领取日起三个自然月（北京时间同日同刻、月末截断），再得同款只刷新有效期，不累计时长。不会自动佩戴、扣钱或更改普通比赛进度。
+- 英雄会 `prizes` 为上一赛周两顶纪念帽的本人状态。本人在本服上周前 100 名可领蓝色赛车帽 `10260`，前 10 名另可领金牌赛车帽 `10261`。每件的 `top` 为包含边界的名次上限。旧版已领取记录和期限保留。`POST /api/garage/action` 仅接受 `{action:"claimHeroHat",heroServer,heroWeek,hat}`，其中 `heroWeek` 必须是 `previous.week`。同盒号、同赛周、同款跨服只领一次。服务器重算上周本服名次；领取日起三个自然月（北京时间同日同刻、月末截断），再得同款只刷新有效期，不累计时长。不会自动佩戴、扣钱或更改普通比赛进度。
 
 ### 夏日剧情手册
 

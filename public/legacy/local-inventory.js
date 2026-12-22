@@ -258,13 +258,13 @@
     '10249':{prefix:'canvas/sports/10249-',width:55},'10250':{prefix:'canvas/sports/10250-',width:55},
     '10255':{prefix:'UI/leitai/10255-',width:54},'10256':{prefix:'UI/leitai/10256-',width:54},
     '10257':{prefix:'UI/leitai/10257-',width:54},
-    '10260':{prefix:'UI/garage/heroes/10260-',width:56},'10261':{prefix:'UI/garage/heroes/10261-',width:56},
+    '10260':{prefix:'UI/garage/heroes/10260-',width:56,version:'?v=video-434'},'10261':{prefix:'UI/garage/heroes/10261-',width:56},
     '10267':{prefix:'canvas/ghost-party/witch-',width:62},springArtist:{prefix:'canvas/paint/artist-',width:52}};
   function eventHat(id,direction){
     const {prefix,width}=eventHats[id],unit=width/124;
     const dir=Number.isFinite(Number(direction))?((Math.trunc(Number(direction))%8)+8)%8:0;
     const [, , , , , ,x,y]=HEAD_REGISTRATIONS['10353'].views[dir]||HEAD_REGISTRATIONS['10353'].views[0];
-    return {id,src:prefix+Math.min(dir,8-dir)+'.svg',
+    return {id,src:prefix+Math.min(dir,8-dir)+'.svg'+(eventHats[id].version||''),
       width,height:96*unit,scale:1,mirror:dir>4,showFoot:true,showBody:true,
       left:x-width/2,top:y-76*unit,attachmentRole:'head',seatFit:true,seatStrategy:'surface',seatModel:'pixel-contact-native-frame-v3',
       headAttachment:{strategy:'surface',lidMode:'inside',fit:'rigid'},
@@ -719,7 +719,7 @@
     if (packId==='kucha') return ASSET+'wear/custom/kucha/sw.png';
     if (pack) return ASSET + 'wear/custom/' + packId + '/' + (pack.icon || pack.dirs?.[0]?.f || 's.png');
     if (row.id==='10028'||row.id==='scarfw') return ASSET+'wear/scarfw.png';
-    if (Object.hasOwn(eventHats,row.id)) return eventHats[row.id].prefix+'0.svg';
+    if (Object.hasOwn(eventHats,row.id)) return eventHats[row.id].prefix+'0.svg'+(eventHats[row.id].version||'');
     if (row.id==='10035') return 'canvas/medals/10035.svg';
     if (alias==='guard') return ASSET+'wear/guard.png';
     if (alias==='bee') return 'life/yard/bee.png';

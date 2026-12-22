@@ -10,6 +10,9 @@ test('英雄会预览不报名，主动报名只扣一份能量，完赛可直�
   assert.equal(e.get('.garage-heroes-list').children.length,10);
   assert.equal(writes(e).length,0);ordinary.click();assert.equal(writes(e).length,0);
   e.button('上周榜').click();assert.equal(e.button('确认参赛并上榜'),undefined);
+  assert.match(e.get('.garage-heroes-rules').textContent,/前 100 名得蓝色赛车帽.*前 10 名/);
+  const blue=e.button('前百可领');assert.ok(blue.disabled);assert.match(blue.title,/蓝色.*前一百名/);
+  assert.ok(e.button('前十可领').disabled);blue.click();assert.equal(writes(e).length,0);
   e.button('本周榜').click();const go=e.button('确认参赛并上榜');
   go.click();go.click();await settle();
   assert.equal(writes(e).length,1);assert.equal(writes(e)[0].options.body.heroServer,1);
@@ -40,6 +43,8 @@ test('结榜后从上周榜领帽，再手动去背包，不自动换装或重�
   e.button('确认参赛并上榜').click();await settle();
   e.advance(38000);e.button('查看比赛结果').click();await settle();e.advance(7*86400000);
   e.button('查看英雄会').click();await settle();assert.equal(e.get('.garage-heroes-tabs').dataset.prize,'true');
+  assert.equal(e.button('上周榜').getAttribute('aria-label'),'上周榜');
+  assert.match(e.button('上周榜').getAttribute('aria-description'),/可领取/);
   e.button('上周榜').click();const take=e.button('领取金牌赛车帽');assert.equal(take.disabled,false);
   take.click();take.click();await settle();
   assert.equal(writes(e).length,3);assert.equal(writes(e).at(-1).options.body.hat,'10261');

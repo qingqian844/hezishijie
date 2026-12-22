@@ -1794,7 +1794,7 @@
   const {id,name,inBag,status}=item;
   const ready=status==='ready'||status==='renew';
   const info=status==='renew'?'刷新'+name:ready?'领取'+name:
-    inBag?'查看'+name:status==='claimed'?'已领'+name:status==='reserved'?'托管中':id==='10260'?'完赛可领':'前十可领';
+    inBag?'查看'+name:status==='claimed'?'已领'+name:status==='reserved'?'托管中':id==='10260'?'前百可领':'前十可领';
   const control=button('garage-hero-prize','',async()=>{
    if(!atOwnGarage()||viewBusy()||!heroPrevious||heroBook.previous.week!==week)return;
    if(ready){
@@ -1815,8 +1815,8 @@
    }
   },!ready&&!inBag);
   control.setAttribute('aria-label',info);control.dataset.offer=String(ready);control.dataset.hat=id;
-  control.title=name+' · '+(id==='10261'?'本服前十名':'本服完赛')+(item.expires?' · '+heroDate(item.expires)+' 到期':'');
-  control.append(image('UI/garage/heroes/'+id+'-0.svg','',name),make('span','',info));
+  control.title=name+' · '+(id==='10261'?'本服前十名':'蓝色 · 本服前一百名')+(item.expires?' · '+heroDate(item.expires)+' 到期':'');
+  control.append(image('UI/garage/heroes/'+id+'-0.svg'+(id==='10260'?'?v=video-434':''),'',name),make('span','',info));
   return control;
  }
  function heroes(){
@@ -1828,6 +1828,9 @@
   if(!heroPrevious&&heroBook.prizes?.some(item=>item.status==='ready'||item.status==='renew'))tabs.dataset.prize='true';
   const toggle=(text,previous)=>{
    const tab=button('',text,()=>{heroPrevious=previous;render();panel.querySelector('.garage-hero-tab')?.focus();});
+   // The decorative 奖 badge must not change the tab's accessible name.
+   tab.setAttribute('aria-label',text);
+   if(previous&&tabs.dataset.prize)tab.setAttribute('aria-description','有可领取的英雄会赛车帽');
    if(previous===heroPrevious)tab.className='garage-hero-tab';
    tab.setAttribute('aria-pressed',String(previous===heroPrevious));return tab;
   };
@@ -1848,7 +1851,7 @@
     heroPrevious?'上周未参赛':'本周暂无成绩');
   const row=detailCarId?detailCar():car(),active=state.race?.status==='active',cost=catalog.rules.raceEnergy;
   const reason=active?'已有比赛进行中':state.training?'请先完成训练':!row?'请先选择赛车':state.energy<cost?'能量不足，请先补给':'';
-  const rules=make('p','garage-heroes-rules','本地计时赛 · 本服公开前十。取最快，平分先结算者优先。北京时间周一零点前请查看结果。');
+  const rules=make('p','garage-heroes-rules','本服计时 · 同成绩先结算者优先。周一零点前完赛，前百得蓝帽，前十另得金帽。');
   const entry=make('div','garage-heroes-register');
   entry.append(button('','返回报名',()=>openRally(detailCarId)));
   if(!heroPrevious){
@@ -1864,7 +1867,7 @@
     },!!reason));
   }else{
    rules.setAttribute('role','status');
-   rules.textContent='上周已结榜 · 完赛得赛车帽，前十另得金牌帽。本周手动领，有效期 3 个月，刷新不叠加。';
+   rules.textContent='上周已结榜 · 前 100 名得蓝色赛车帽，前 10 名另得金帽。本周领取，有效期 3 个月。';
    if(heroBook.prizes?.length)for(const item of heroBook.prizes)entry.append(prizeButton(item,stage.week));
    else entry.append(make('span','','上周已结榜 · 返回本周榜报名'));
   }

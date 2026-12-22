@@ -1,5 +1,5 @@
-// The item catalogue mentions 英雄会, participants and a top-ten prize, not
-// the original scoring protocol. This opt-in time trial uses the local rally.
+// 7k7k 519308 gives both prize cutoffs. XML 10260 and 10261 identify
+// the two three-month hats. Weekly opt-in heats and timing are local.
 import {equipmentUntil} from './equipment-expiry.mjs';
 import {ApiError} from './auth.mjs';
 import {GARAGE_RALLY} from './garage-catalog.mjs';
@@ -7,7 +7,7 @@ import {GARAGE_RALLY} from './garage-catalog.mjs';
 const weekMs=7*86400000,monday=Date.UTC(1970,0,4,16);
 export const heroWeek=time=>monday+Math.floor((time-monday)/weekMs)*weekMs;
 const stale=()=>{throw new ApiError(409,'GARAGE_HERO_CHANGED','赛周或分服已变化，请重新打开英雄会。');};
-const caps=[{id:'10260',name:'赛车帽'},{id:'10261',name:'金牌赛车帽'}];
+const caps=[{id:'10260',name:'赛车帽',top:100},{id:'10261',name:'金牌赛车帽',top:10}];
 export function createGarageHeroes({db,blocked=()=>false,reserved=()=>false,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS garage_hero_best(
     server INTEGER NOT NULL,week INTEGER NOT NULL,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -63,13 +63,13 @@ export function createGarageHeroes({db,blocked=()=>false,reserved=()=>false,isDe
   }
   function prizes(profile,previous){
     const {account,inventory}=profile;
-    return caps.map(({name,id})=>{
+    return caps.map(({name,id,top})=>{
       const row=inventory.caps.find(r=>String(r[0])===id),receipt=paid.get(account,previous.week,id);
       const permanent=row&&row[4]!=='garage-hero-v1';
       const status=permanent?'owned':receipt?'claimed':
-        !previous.personal||id==='10261'&&previous.personal.rank>10?'locked':
+        !previous.personal||previous.personal.rank>top?'locked':
         reserved(account,id)?'reserved':row?'renew':'ready';
-      return {name,id,status,expires:row&&!permanent?row[3]:null,inBag:!!row};
+      return {name,id,top,status,expires:row&&!permanent?row[3]:null,inBag:!!row};
     });
   }
   function claim(profile,body,time){
@@ -85,8 +85,9 @@ export function createGarageHeroes({db,blocked=()=>false,reserved=()=>false,isDe
       return {hat:{id,name,expires:previous.expires},replayed:true};
     }
     const best=own.get(server,week,account);
-    if(!best||id==='10261'&&best.rank>10)
-      throw new ApiError(409,'GARAGE_HERO_RANK',id==='10261'?'上周本服前十名才能领取。':'上周没有本服参赛成绩。');
+    if(!best||best.rank>item.top)
+      throw new ApiError(409,'GARAGE_HERO_RANK',!best?'上周没有本服参赛成绩。':
+        id==='10261'?'上周本服前十名才能领取。':'上周本服前一百名才能领取蓝色赛车帽。');
     if(isDeploymentDraining?.())throw new ApiError(503,'GARAGE_HERO_PAUSE','正在更新，请稍后再领。');
     if(reserved(account,id))throw new ApiError(409,'GARAGE_HERO_RESERVED','请先从跳蚤市场取回同款盒帽。');
     const rows=bag.filter(r=>String(r[0])===id),row=rows[0];

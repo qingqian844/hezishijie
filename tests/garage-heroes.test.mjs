@@ -171,3 +171,38 @@ test('赛车帽按北京时间三个月计算，月末和闰日只向目标月�
     const time=d=>Date.parse(d+'T00:15:34.123+08:00');assert.equal(equipmentUntil(time(from),3),time(to));
   }
 });
+
+test('英雄会 · 同榜第 100 名领蓝帽，第 101 名无新奖，不能用客户端名次或另服成绩代领',async t=>{
+ const x=drivers(t),blue=x.add('蓝风车'),below=x.add('绿风车'),req=await activityApi(t,x);
+ const at=heroWeek(x.now()),put=x.db.prepare('INSERT INTO garage_hero_best VALUES(?,?,?,?,?,?)');
+ for(let n=0;n<99;n++){
+  const person=x.store.createUser({name:'车手'+String.fromCharCode(65+Math.floor(n/26),65+n%26),passwordHash:'scrypt$isolated-rank'});
+  put.run(1,at,person.account,21000+n,1,x.now());
+ }
+ put.run(2,at,below.account,19000,3,x.now());
+ blue.finish(blue.start());x.tick(1);
+ // Same time, settled a millisecond later. Let the ordering decide the cutoff.
+ put.run(1,at,below.account,blue.book().current.personal.ms,0,x.now());
+ x.tick(blue.book().endsAt-x.now());
+ assert.equal(blue.book().previous.personal.rank,100);assert.equal(below.book().previous.personal.rank,101);
+ assert.equal(blue.book().previous.rows.length,10);assert.equal(below.book().previous.rows.length,10);
+ assert.deepEqual(blue.book().prizes.map(p=>[p.id,p.top,p.status]),[['10260',100,'ready'],['10261',10,'locked']]);
+ assert.deepEqual(below.book().prizes.map(p=>p.status),['locked','locked']);
+ const saved=below.profile();
+ for(const fields of [{top:101},{rank:100},{color:'blue'}]){
+  assert.equal((await req(below,'garage/action',{...take(below),...fields})).status,400);
+ }
+ assert.equal((await req(below,'garage/action',take(below))).code,'GARAGE_HERO_RANK');
+ assert.equal((await req(blue,'garage/action',take(blue,'10261'))).code,'GARAGE_HERO_RANK');
+ assert.deepEqual(below.profile(),saved);
+ const a=blue.act(take(blue));assert.equal(a.hat.id,'10260');assert.equal(blue.act(take(blue)).replayed,true);
+ assert.equal(x.db.prepare('SELECT position FROM garage_hero_hats WHERE account=?').get(blue.account).position,100);
+ assert.equal(blue.profile().inventory.caps.filter(row=>row[0]==='10260').length,1);
+ // Existing receipts above the new cutoff are immutable. This fixture is
+ // an already issued hat from a pre-434 season, independent of new claims.
+ const expires=equipmentUntil(x.now(),3);
+ x.db.prepare('INSERT INTO garage_hero_hats VALUES(?,?,?,?,?,?,?)').run(below.account,at,'10260',1,101,x.now(),expires);
+ assert.equal(below.book().prizes[0].status,'claimed');
+ const replay=below.act(take(below));assert.equal(replay.replayed,true);assert.equal(replay.hat.expires,expires);
+ assert.deepEqual(below.profile(),saved);
+});

@@ -72,7 +72,7 @@
     if((scene==='farm'||scene==='spiritRoom')&&root.document.getElementById('brewingStylesAnchor'))
       jobs.push(loadActivity('local-spirit-brewing.js?v=video-424','BoxBrewing','精灵配方','open'));
     if((scene==='garage'||scene==='garageInventory')&&root.document.getElementById('garageActivitiesAnchor')){
-      jobs.push(loadActivity('local-garage-growth.js?v=video-397','BoxGarageGrowth','我的赛车','init'));
+      jobs.push(loadActivity('local-garage-growth.js?v=video-434','BoxGarageGrowth','我的赛车','init'));
       if(scene==='garage')jobs.push(
         loadActivity('local-garage-pk.js?v=video-331','BoxGaragePK','赛车对战','init'),
         loadActivity('local-garage-workshop.js?v=video-343','BoxGarageWorkshop','车库市场','init')

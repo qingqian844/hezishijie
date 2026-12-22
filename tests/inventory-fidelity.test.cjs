@@ -643,8 +643,10 @@ test('英雄会双款赛车帽各有五幅图，八向贴合盒盖，限时装�
       const hat=e.api.describeHat(id,d),[x,y]=e.api.describeHat('10353',d).headAnchor.target;
       assert.ok(hat.seatFit&&hat.showFoot&&hat.showBody);
       assert.ok(Math.abs(hat.left+hat.width/2-x)<.01&&Math.abs(hat.top+hat.height*76/96-y)<.01);
-      assert.equal(hat.src,'UI/garage/heroes/'+id+'-'+Math.min(d,8-d)+'.svg');assert.equal(hat.mirror,d>4);
-      const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
+      const suffix=id==='10260'?'?v=video-434':'';
+      assert.equal(hat.src,'UI/garage/heroes/'+id+'-'+Math.min(d,8-d)+'.svg'+suffix);assert.equal(hat.mirror,d>4);
+      const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src.split('?')[0]),'utf8');
+      if(id==='10260'){assert.match(svg,/蓝色赛车帽/);assert.match(svg,/#2078e5/);assert.doesNotMatch(svg,/#da293e/);}
       assert.match(svg,/viewBox="0 0 124 96"/);assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);
       unique.add(svg.replace(/<title>.*?<\/title>/,''));
     }

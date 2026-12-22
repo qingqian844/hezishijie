@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
- <title>赛车帽 · 右侧</title>
+ <title>蓝色赛车帽 · 右侧</title>
  <defs>
-  <linearGradient id="shell" x2=".22" y2="1"><stop stop-color="#ff9163"/><stop offset=".52" stop-color="#da293e"/><stop offset="1" stop-color="#851732"/></linearGradient>
+  <linearGradient id="shell" x2=".22" y2="1"><stop stop-color="#82eaff"/><stop offset=".52" stop-color="#2078e5"/><stop offset="1" stop-color="#132986"/></linearGradient>
   <linearGradient id="brim" x2="0" y2="1"><stop stop-color="#65d9ff"/><stop offset=".6" stop-color="#2372b3"/><stop offset="1" stop-color="#143d71"/></linearGradient>
   <pattern id="flag" patternUnits="userSpaceOnUse" width="20" height="20" patternTransform="translate(0 4) skewY(-3)">
    <rect width="20" height="20" fill="#fffce6"/><path fill="#293447" d="M0 0h10v10H0zM10 10h10v10H10z"/>
