@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {DatabaseSync}=require('node:sqlite');
-const source=fs.readFileSync(path.join(__dirname,'../public/legacy/local-garage-growth.js'),'utf8'),settle=()=>new Promise(resolve=>setImmediate(resolve));
+const source=['entry','growth'].map(part=>fs.readFileSync(path.join(__dirname,'../public/legacy/local-garage-'+part+'.js'),'utf8')).join('\n'),settle=()=>new Promise(resolve=>setImmediate(resolve));
 async function setup({coins=3000,claimed=false}={}){
  const {createGarageStore}=await import('../server/garage-store.mjs'),db=new DatabaseSync(':memory:');db.exec('CREATE TABLE users(account TEXT PRIMARY KEY,profile TEXT NOT NULL);CREATE TABLE claims(account TEXT,claim TEXT,claimed_at INTEGER,PRIMARY KEY(account,claim));');
  let profile={account:'1000001',revision:0,coins,inventory:{transports:[['f6','交通工具']]},outfit:{hat:'f6'}},time=100000,serial=0,deferred=false;const requests=[],intervals=new Map(),events={},errors=[];let intervalId=0,transportCalls=0,stops=0;

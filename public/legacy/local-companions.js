@@ -2826,7 +2826,8 @@
     charge.textContent='小车充电 · '+cards+' 张卡';
     charge.disabled=busy||typeof root.BoxGame?.openCharge!=='function';
     panel.append(energy,charge,statusText());
-    const cars=button('garage-cars','我的赛车',()=>{close();root.BoxGarageGrowth?.openCars();});cars.textContent='我的赛车';cars.disabled=typeof root.BoxGarageGrowth?.openCars!=='function'||busy;panel.append(cars);
+    const book=root.BoxGarageEntry||root.BoxGarageGrowth;
+    const cars=button('garage-cars','我的赛车',()=>{close();book?.openCars();});cars.textContent='我的赛车';cars.disabled=typeof book?.openCars!=='function'||busy;panel.append(cars);
     const paint=button('garage-paint','小车美容器',()=>root.BoxGame.openCarPaint(selected.id));
     paint.textContent='小车美容器';
     paint.disabled=busy||!selected?.energy||worn()!==selected.id||typeof root.BoxGame?.openCarPaint!=='function'||

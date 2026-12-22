@@ -825,3 +825,17 @@ test('奶泡泡给雪糕铺留第四项，不占电影院和任务，不自动�
  const old=talk();e.ctx.BoxScenes.load('4');old.onclick();
  assert.equal(opens,1);assert.equal(e.transport.length,0);
 });
+
+test('端午 · 奶奶和啾啾的活动对话保留饺子会、故事和木板案入口，双击只开一次',async()=>{
+  for(const [scene,id,step,entry] of [['nongshe','gourmand',0,'granny'],['book','editorBird',3,'bird']]){
+    const e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
+    e.adoptReal(savedProfile(e,{scene,visitOwner:'',summerStories:{plank:{step:1},duanwu:{step}}}));
+    Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});
+    e.ctx.BoxSocial.owner=null;e.open(id,scenes[scene].dialogues[0]);
+    assert.equal(e.control('event3').textContent,step===0?'幽灵派对':'残缺的木板');
+    const action=e.control('event4');assert.equal(action.textContent,'快乐过端午');action.click();action.onclick();
+    assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+    e.ack(0,{profile:e.profile()});await flush();
+    assert.equal(frame(e)?.src,'canvas/duanwu/index.html?v=video-397#'+entry);
+  }
+});

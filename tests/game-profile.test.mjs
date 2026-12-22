@@ -1633,3 +1633,20 @@ test('勇闯试炼场 · 分榜先去自己的精灵小屋，房间就绪后只�
   await door.onReady();assert.equal(opens,1);assert.equal(e.requests.length,0);
  }
 });
+
+test('快乐过端午 · 手记只可走向当前任务的门或未采的香草，换站、过期页面和旧指引不移动',()=>{
+  const file='canvas/duanwu/index.html?v=video-397#book';
+  for(const [step,marks,room,key,spot] of [
+    [0,0,'5','granny','nongshe'],[1,2,'5','mugwort','duanwuMugwort'],[1,1,'7','calamus','duanwuCalamus'],
+    [2,3,'nongshe','granny','gourmand'],[3,3,'4','bird','book'],[3,3,'book','bird','editorBird'],
+    [5,3,'5','granny','nongshe']]){
+    const {e,scope,frame,send}=sagaRoute(file,room,'duanwu');
+    const base=e.ctx.BoxAPI.getProfile();e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{duanwu:{step,marks}}});
+    let n=0;const door=e.node('#'+spot);door.click=()=>{n++;};door.hidden=false;
+    send('frog');send('constructor');send(key,{account:'other'});send(key,{server:2});send(key,{scene:'1'});
+    send(key,{}, {source:{}});send(key,{}, {origin:'https://else.invalid'});
+    send(key==='calamus'?'mugwort':'calamus');assert.equal(scope.frame(),frame);assert.equal(n,0);
+    send(key);assert.equal(n,1);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  }
+  const old=sagaRoute(file+'old','5','duanwu');old.send('granny');assert.equal(old.scope.frame(),old.frame);
+});

@@ -104,7 +104,7 @@
   function toggle(id){const el=$('#'+id);if(visible(el))hide(id);else show(id)}
   let feedbackSheet=null;
   const panels=['worldMap','backpackPic','actionPanel','magicPanel','maimai','chatRecord','dialog','news'];
-  function closeAll(){window.BoxSundaes?.close?.();closeFeedback();window.BoxStationGuide?.close();closeQuick();cancelCareer();window.BoxKnights?.closeShop?.();window.BoxParty?.close();window.BoxYard?.close();window.BoxMusicWeek?.close();window.BoxTeamCombat?.close();window.LocalWorldBattles?.close();window.BoxStationInteractions?.close();invalidateNpcPresentation();window.BoxFleaMarket?.close();window.BoxGaragePK?.close();window.BoxGarageWorkshop?.close();window.BoxSpiritChat?.close({restoreFocus:false});window.BoxBirth?.close();window.BoxCraft?.close();window.BoxHomeVisitors?.close();window.BoxCinema?.close();window.BoxSpiritLearning?.close();window.BoxFarmFlip?.close();window.BoxTimedEvents?.close();window.BoxKnowledge?.close();window.BoxOath?.close();window.BoxLibrary?.close();window.BoxPost?.close();window.BoxHandbook?.close();window.BoxTheater?.close();window.BoxHomeWelcome?.close();panels.forEach(hide);window.BoxMissions?.close();window.BoxSocial?.close();window.BoxCompanions?.close();window.BoxAppearance?.close();window.BoxHome?.close();window.BoxFarm?.close();window.BoxFarmGuide?.close();window.BoxFarmDelivery?.close();window.BoxProfessions?.close();window.BoxDream?.close();window.BoxGarageGrowth?.close();window.BoxMining?.close();window.BoxTeams?.close();if($('.swal-overlay--show-modal'))swal.close();}
+  function closeAll(){window.BoxSundaes?.close?.();closeFeedback();window.BoxStationGuide?.close();closeQuick();cancelCareer();window.BoxKnights?.closeShop?.();window.BoxParty?.close();window.BoxYard?.close();window.BoxMusicWeek?.close();window.BoxTeamCombat?.close();window.LocalWorldBattles?.close();window.BoxStationInteractions?.close();invalidateNpcPresentation();window.BoxFleaMarket?.close();window.BoxGaragePK?.close();window.BoxGarageWorkshop?.close();window.BoxSpiritChat?.close({restoreFocus:false});window.BoxBirth?.close();window.BoxCraft?.close();window.BoxHomeVisitors?.close();window.BoxCinema?.close();window.BoxSpiritLearning?.close();window.BoxFarmFlip?.close();window.BoxTimedEvents?.close();window.BoxKnowledge?.close();window.BoxOath?.close();window.BoxLibrary?.close();window.BoxPost?.close();window.BoxHandbook?.close();window.BoxTheater?.close();window.BoxHomeWelcome?.close();panels.forEach(hide);window.BoxMissions?.close();window.BoxSocial?.close();window.BoxCompanions?.close();window.BoxAppearance?.close();window.BoxHome?.close();window.BoxFarm?.close();window.BoxFarmGuide?.close();window.BoxFarmDelivery?.close();window.BoxProfessions?.close();window.BoxDream?.close();window.BoxGarageEntry?.close();window.BoxGarageGrowth?.close();window.BoxMining?.close();window.BoxTeams?.close();if($('.swal-overlay--show-modal'))swal.close();}
   function modal(title,text,buttons='确定'){return swal({title,text,buttons,closeOnClickOutside:true,closeOnEsc:true});}
   function reportError(error){if(error?.status===401){if(!window.BoxMobile?.navigate('/legacy/login.html'))window.top.location.replace('/legacy/login.html');return;}modal('系统提示',error?.message||'连接服务器失败，请稍后重试');}
   function face(dir){
@@ -995,6 +995,19 @@
       if(door)return door.click();
       return topTrip(area,()=>journeyDoor(area,place===area?v:place));
     }
+    if(rule==='duanwu'){
+      const src=$('#game2 iframe')?.getAttribute('src');
+      if(!journeyActor(target,true)||!/^canvas\/duanwu\/index\.html\?v=video-397#(?:book|granny|mugwort|calamus|bird)$/.test(src))return;
+      const {step=0,marks=0}=window.BoxAPI.getProfile()?.summerStories?.duanwu||{};
+      if(step===1){
+        if(!(marks&1)&&v==='mugwort')return followClue(['mugwort','5','5','duanwuMugwort','duanwuMugwort'],v);
+        if(!(marks&2)&&v==='calamus')return followClue(['calamus','7','7','duanwuCalamus','duanwuCalamus'],v);
+        return;
+      }
+      if(step===3)return followClue(['bird','4','book','book','editorBird'],v);
+      if([0,2,4,5,6].includes(step))return followClue(['granny','5','nongshe','nongshe','gourmand'],v);
+      return;
+    }
     if(rule==='buzz'){
       if(!journeyActor(target,true))return;
       const src=$('#game2 iframe')?.getAttribute('src');
@@ -1480,7 +1493,7 @@
   $('#disabledItem').onclick=()=>{stop();return openYinweiFrame('canvas/yinwei/kunta.html?view=bag','隐卫背包');};
   $('#tangBtn').onclick=()=>{if(scene==='dada'){modal('系统提示','船上危险！不能乱走！');return;}closeAll();stop();window.BoxTeams?.open();};
   function handbookAction(id){
-    const required={room:()=>window.BoxSocial?.goHome&&window.BoxScenes?.load,farm:()=>window.BoxSocial?.goHome&&window.BoxScenes?.load,appearance:()=>window.BoxAppearance?.open,spirits:()=>window.BoxCompanions?.openGuide&&window.BoxSocial?.goHome&&window.BoxScenes?.load,garage:()=>window.BoxGarageGrowth?.openGuide&&window.BoxSocial?.goHome&&window.BoxScenes?.load};
+    const required={room:()=>window.BoxSocial?.goHome&&window.BoxScenes?.load,farm:()=>window.BoxSocial?.goHome&&window.BoxScenes?.load,appearance:()=>window.BoxAppearance?.open,spirits:()=>window.BoxCompanions?.openGuide&&window.BoxSocial?.goHome&&window.BoxScenes?.load,garage:()=>(window.BoxGarageEntry?.init||window.BoxGarageGrowth?.openGuide)&&window.BoxSocial?.goHome&&window.BoxScenes?.load};
     if(required[id]&&!required[id]())return false;
     closeAll();stop();
     if(id==='map')return openWorldMap();
@@ -1988,6 +2001,10 @@
       scene==='treeHouse'&&id==='pandaGod'&&plankStep===3||
       scene==='book'&&id==='editorBird'&&plankStep===1)?choices.length:-1;
     if(plankIndex>=0)choices.push('残缺的木板');
+    const duanwuEntry=scene==='nongshe'&&id==='gourmand'?'granny':
+      scene==='book'&&id==='editorBird'&&window.BoxAPI.getProfile()?.summerStories?.duanwu?.step===3?'bird':'';
+    const duanwuIndex=step===0&&scene===context.scene&&duanwuEntry?choices.length:-1;
+    if(duanwuIndex>=0)choices.push('快乐过端午');
     const buzzStep=window.BoxAPI.getProfile()?.summerStories?.buzz?.step??0;
     const buzzEntry=scene==='2'&&id==='parkSnack'?'snack':
       scene==='peanutplanet'&&id==='inventor8p'&&buzzStep===1?'eight':
@@ -2006,6 +2023,11 @@
           finishNpcTicket(ticket);
           if(i===reportIndex)return openReporters(id);
           return window.BoxBirth?.handleHotspot('kela');
+        }
+        if(i===duanwuIndex){
+          const ticket=consumeNpcView(view,'duanwu');
+          if(!ticket||!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);return openDuanwu(duanwuEntry);
         }
         if(i===sundaeIndex){
           const ticket=consumeNpcView(view,'sundaes');
@@ -2376,6 +2398,10 @@
     if(!['book','mayor','stationMaster','pandaGod','kela','qiDada','album'].includes(entry))return;
     stop();return openYinweiFrame('canvas/reporters/index.html?v=video-251#'+entry,'盒子通讯员',scene);
   }
+  function openDuanwu(entry='book'){
+    if(!['book','granny','mugwort','calamus','bird'].includes(entry))return;
+    stop();return openYinweiFrame('canvas/duanwu/index.html?v=video-397#'+entry,'快乐过端午',scene);
+  }
   function openBuzz(entry='book'){
     if(!['book','snack','eight','calf'].includes(entry))return;
     stop();return openYinweiFrame('canvas/casebook/index.html?v=video-303#buzz-'+entry,'防蚊小妙招',scene);
@@ -2439,6 +2465,8 @@
       return npcDialogue({name:'克拉妈妈',portrait:'/legacy/map/npc/kela.png',
         text:'是来办出生证的吗？咦，你还带来了土鱼沟的消息？',buttons:['出生证']},id);
     }
+    if(id==='duanwuMugwort'&&scene==='5')return openDuanwu('mugwort');
+    if(id==='duanwuCalamus'&&scene==='7')return openDuanwu('calamus');
     if(id==='frogPrincess'&&scene==='3')return openFrog('west');
     if(id==='frogPond'&&scene==='7')return openFrog('pond');
     if(id==='frogBriar'&&scene==='tribe')return openFrog('thorn');
@@ -2680,5 +2708,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openWingBoard:()=>openSports('wings'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openFrog,openPlank,openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openWingBoard:()=>openSports('wings'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

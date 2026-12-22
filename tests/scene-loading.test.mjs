@@ -912,3 +912,56 @@ test('首次进农场才按顺序装入工具和田地；背包种子提前可�
   w.BoxFarm.setOwner('');await load('farm');assert.equal(tags.length,6);
   assert.deepEqual(owners.slice(-3),['','','']);
 });
+
+test('车库脚本按需加载 · 背包只取赛车手册，切场合并请求，失败可重试，预取不自动读车',async()=>{
+  const h=harness(),w=h.context,doc=w.document,tags=[],context={};
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8'),prepare=w.BoxSceneLoading.prepareStyles;
+  assert.match(html,/id="garageActivitiesAnchor" src="local-garage-entry\.js/);
+  assert.doesNotMatch(html,/src="local-garage-(growth|pk|workshop)\.js/);
+  vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),context);
+  const {gameEntry,game}=context.BoxLoading.assetGroups;
+  const marker=doc.createElement('script');marker.id='garageActivitiesAnchor';h.body.append(marker);
+  doc.head={appendChild(node){
+    assert.ok(!gameEntry.includes('/legacy/'+node.src)&&game.includes('/legacy/'+node.src));
+    assert.ok(fs.existsSync(path.join(legacy,node.src.split('?')[0])));
+    tags.push(node);node.remove=()=>{};
+  }};
+  await prepare('1');await prepare('farm');assert.equal(tags.length,0);
+  const collection=prepare('garageInventory');assert.equal(tags.length,1);
+  const a=prepare('garage'),b=prepare('garage');
+  assert.deepEqual(tags.map(t=>t.src.split('?')[0]),['local-garage-growth.js','local-garage-pk.js','local-garage-workshop.js']);
+  let calls=0;
+  w.BoxGarageGrowth={init(){calls++;}};tags[0].onload();await collection;
+  w.BoxGaragePK={init(){calls++;}};tags[1].onload();tags[2].onerror();
+  await assert.rejects(a,/车库市场/);await assert.rejects(b,/车库市场/);
+  const retry=prepare('garage');assert.equal(tags.length,4);assert.equal(tags[2].src,tags[3].src);
+  w.BoxGarageWorkshop={init(){calls++;}};tags[3].onload();await retry;
+  await prepare('garage');assert.equal(calls,0);assert.equal(tags.length,4);
+});
+
+test('赛车手册首次读取和车饰预览 · 只在同一账号、站台、主人和场景打开，关窗后不追弹',async()=>{
+  const h=harness(),w=h.context,doc=w.document,jobs=[];
+  const element=doc.createElement;
+  doc.createElement=tag=>{
+    const el=element(tag);el.focus=()=>{};
+    Object.defineProperty(el,'isConnected',{get:()=>h.body.contains(el)});
+    return el;
+  };
+  let owner=h.profile.account,opens=0,started=0;
+  w.BoxScenes={current:'1'};w.BoxSocial={ownerForScene:()=>owner};
+  w.BoxSceneLoading={prepareStyles(room){assert.equal(room,'garageInventory');const job=deferred();jobs.push(job);return job.promise;}};
+  vm.runInContext(fs.readFileSync(path.join(legacy,'local-garage-entry.js'),'utf8'),w);
+  const entry=w.BoxGarageEntry,img=doc.createElement('img');img.className='book-buddy';
+  assert.equal(entry.dressCar(img,'outside'),img);
+  assert.equal(entry.dressCar(img,'42000024').children[1].src,'/legacy/UI/garage/charms/42000024.svg');
+  w.BoxGarageGrowth={init({profile}){assert.equal(profile,h.profile);started++;return this;},openCars(){opens++;}};
+  for(const change of [()=>owner='friend',()=>h.profile.server++,()=>w.BoxScenes.current='4',
+    ()=>h.profile.account='alex',()=>entry.close(),()=>w.dispatchEvent({type:'box:scenechange'})]){
+    assert.equal(entry.openCars(),true);assert.equal(entry.openCars(),false);change();jobs.at(-1).resolve();
+    await tick();assert.equal(started,0);assert.equal(doc.getElementById('garageEntryWait'),null);
+  }
+  entry.openCars();jobs.at(-1).reject(Error('offline'));await tick();
+  const button=doc.getElementById('garageEntryWait').querySelectorAll('button')[0];assert.equal(button.textContent,'重试');
+  button.click();button.click();assert.equal(jobs.length,8);jobs.at(-1).resolve();await tick();
+  assert.equal(started,1);assert.equal(opens,1);assert.equal(doc.getElementById('garageEntryWait'),null);
+});

@@ -1728,6 +1728,11 @@
         "id": "villageDuty",
         "type": 0,
         "label": "轮值板"
+      },
+      {
+        "id": "duanwuMugwort",
+        "type": 0,
+        "label": "艾草"
       }
     ],
     "doors": [
@@ -2144,6 +2149,11 @@
         "id": "frogPond",
         "type": 0,
         "label": "青蛙公主"
+      },
+      {
+        "id": "duanwuCalamus",
+        "type": 0,
+        "label": "菖蒲"
       }
     ],
     "doors": [

@@ -1,0 +1,30 @@
+<svg viewBox="0 0 540 160" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <defs>
+  <linearGradient id="a" x2=".35" y2="1"><stop stop-color="#e3f579"/><stop offset=".5" stop-color="#87ca3b"/><stop offset="1" stop-color="#25704c"/></linearGradient>
+  <linearGradient id="b" x2=".55" y2="1"><stop stop-color="#ffffef"/><stop offset="1" stop-color="#e2bd82"/></linearGradient>
+  <g id="leaf" stroke-linejoin="round" stroke-linecap="round">
+   <path d="M13 116Q20 53 154 28Q121 117 13 116Z" stroke="#184424" stroke-width="4" fill="url(#a)"/>
+   <path d="M8 120L149 32" stroke="#3c702f" stroke-width="4"/>
+   <path d="M15 115Q56 72 133 41M153 33Q122 74 28 111" fill="none" stroke="#d6f68c" stroke-width="3"/>
+  </g>
+  <g id="cone" stroke-linejoin="round" stroke="#194329" stroke-width="4">
+   <path d="M31 65Q66 6 161 13Q148 72 114 102L78 125Z" fill="url(#a)"/>
+   <path d="M27 61Q90 8 144 53L103 142Q91 155 77 142Z" fill="#44842d"/>
+   <path d="M27 61Q81 80 144 53L103 142Q91 155 77 142Z" fill="url(#a)"/>
+   <path d="M27 61Q63 98 119 107L103 142Q91 155 77 142Z" fill="url(#a)"/>
+   <path d="M58 89L108 110M75 73L131 66" fill="none" stroke="#e6fe90" stroke-width="3"/>
+  </g>
+ </defs>
+ <g opacity=".18" fill="#73390d">
+  <ellipse cx="90" cy="131" rx="77" ry="10"/><ellipse cx="272" cy="146" rx="50" ry="8"/><ellipse cx="452" cy="146" rx="50" ry="8"/>
+ </g>
+ <use xlink:href="#leaf" transform="rotate(29 90 94) translate(3 10)"/>
+ <use xlink:href="#leaf"/>
+ <use xlink:href="#cone" x="180"/>
+ <use xlink:href="#cone" x="360"/>
+ <g transform="translate(360)">
+  <path d="M30 59Q28 47 43 46Q42 32 57 36Q56 24 72 27Q83 15 96 25Q107 20 112 33Q124 30 129 40Q141 37 141 51Q82 79 30 59Z" fill="url(#b)" stroke="#875127" stroke-width="3.5"/>
+  <path d="M53 49L58 48M68 37L71 41M77 55L82 55M98 41L104 40M112 51L118 50M83 32L88 31" stroke="#ce984f" stroke-width="4" stroke-linecap="round"/>
+  <path d="M60 39L64 36M87 46L94 44M101 31L104 33" stroke="white" stroke-width="5" stroke-linecap="round"/>
+ </g>
+</svg>

@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {DatabaseSync}=require('node:sqlite');
-const source=fs.readFileSync(path.join(__dirname,'../../public/legacy/local-garage-growth.js'),'utf8'),settle=()=>new Promise(resolve=>setImmediate(resolve));
+const source=['entry','growth'].map(part=>fs.readFileSync(path.join(__dirname,'../../public/legacy/local-garage-'+part+'.js'),'utf8')).join('\n'),settle=()=>new Promise(resolve=>setImmediate(resolve));
 
 // The adapter supplies actual request results. This factory adds only the
 // DOM/clock harness and can run the same client against a Cookie-authenticated

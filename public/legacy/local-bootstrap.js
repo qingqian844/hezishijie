@@ -5,7 +5,7 @@
     return new Promise(function(resolve,reject){
       var script=document.createElement('script'),timer=setTimeout(function(){finish(new Error('游戏程序载入超时'));},60000);
       function finish(error){clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();reject(error);}else resolve();}
-      script.src='local-game.js?v=video-383';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
+      script.src='local-game.js?v=video-397';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
       script.onerror=function(){finish(new Error('游戏程序载入失败'));};document.body.appendChild(script);
     });
   }
@@ -80,9 +80,6 @@
     }
     window.addEventListener('box:scenechanged',enterField);
     enterField();
-    window.BoxGarageGrowth?.init({profile:profile,applyProfile:p=>BoxAPI.adopt(p),onOpenTransport:()=>window.BoxCompanions.openGarage(),stopMovement:()=>window.BoxGame.stop()});
-    window.BoxGaragePK?.init({profile:profile});
-    window.BoxGarageWorkshop?.init({profile:profile});
     function enterMarket(){
       if(!/^shichang(?:0[1-9]|[1-4]\d|50)?$/.test(window.BoxScenes?.current||profile.scene))return;
       window.BoxFleaMarket?.init({profile:window.BoxAPI?.getProfile?.()||profile,closePanels:()=>window.BoxGame.closePanels(),stopMovement:()=>window.BoxGame.stop()});
@@ -103,6 +100,9 @@
       window.addEventListener('box:scenechanged',enter);
       enter();
     }
+    firstVisit(['garage'],'BoxGaragePK');
+    firstVisit(['garage'],'BoxGarageWorkshop');
+    firstVisit(['garage'],'BoxGarageEntry');
     firstVisit(['home','homeEarly'],'BoxDream');
     firstVisit(['ranch'],'BoxOath');
     firstVisit(['5'],'BoxBirth',{getRecord:()=>BoxAPI.request('/api/citizen/birth',{method:'GET',adoptProfile:false}),closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});

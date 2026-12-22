@@ -1,0 +1,20 @@
+<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <defs>
+  <linearGradient id="g" x2=".5" y2="1"><stop stop-color="#dbfa66"/><stop offset=".5" stop-color="#8dd643"/><stop offset="1" stop-color="#238764"/></linearGradient>
+  <g id="leaf" stroke="#15502d" stroke-linejoin="round" stroke-linecap="round">
+   <path d="M0 0Q-7-12-20-15L-13-19Q-26-24-24-39Q-14-37-9-30Q-16-57-10-62L-5-57Q-7-70 0-79Q10-71 8-54L15-58Q19-46 10-29Q17-37 26-35Q24-24 13-18L21-14Q8-11 0 0Z" fill="url(#g)" stroke-width="3.5"/>
+   <path d="M0 3V-58M0-18L-14-29M0-29L11-43" fill="none" opacity=".6" stroke-width="2.5"/>
+   <path d="M-8-54L-7-44M3-66L4-60" fill="none" stroke="#fffec9" stroke-width="3"/>
+  </g>
+ </defs>
+ <ellipse fill="#234832" opacity=".34" cx="81" cy="137" rx="61" ry="14"/>
+ <g stroke="#165a36" stroke-width="8" stroke-linecap="round">
+  <path d="M75 141Q75 101 39 72M85 139Q76 102 119 78M80 138V48" fill="none"/>
+ </g>
+ <use xlink:href="#leaf" transform="translate(65 98) rotate(-35) scale(.9)"/>
+ <use xlink:href="#leaf" transform="translate(96 108) rotate(34)"/>
+ <use xlink:href="#leaf" transform="translate(80 89)"/>
+ <use xlink:href="#leaf" transform="translate(78 132) rotate(-62)"/>
+ <use xlink:href="#leaf" transform="translate(86 132) rotate(61) scale(.94)"/>
+ <use xlink:href="#leaf" transform="translate(83 138) rotate(-9) scale(.78)"/>
+</svg>

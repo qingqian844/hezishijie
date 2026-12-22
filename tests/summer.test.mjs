@@ -267,3 +267,68 @@ test('五彩环单件已存在不重复送 · 面板不接纳错误回执',async
   a.receipt.reward.furniture=['14317'];await ui.reply(a);
   assert.equal(ui.adopted.length,0);assert.ok(ui.btn('刷新'));
 });
+
+test('端午 · 小庄和湿地可任选顺序，重复、异场、断线、改站、答错不推进，公民任务照旧',async t=>{
+  const x=summerCase(t,'duanwu'),{p,act,read,actors,move}=x,call=await activityApi(t,x);
+  const other=x.player('竹影','nongshe');
+  const post=(body,user=p)=>call(user,'summer/action',body);
+  p.mission('1001',0);const progress=p.progress(),inventory=p.profile().inventory;
+  assert.throws(()=>act(move('basket')),{code:'SUMMER_PLACE'});
+  p.visit('nongshe');
+  const first=move('basket');
+  assert.equal((await post(first,other)).status,409);assert.equal((await post({...first,marks:3})).status,400);
+  const actor=actors.get(p.account);actors.delete(p.account);
+  assert.equal((await post(first)).code,'SUMMER_ROOM');actors.set(p.account,{...actor,server:2});
+  assert.equal((await post(first)).code,'SUMMER_ROOM');actors.set(p.account,actor);
+  const both=await Promise.all([post(first),post(first)]);
+  assert.equal(both.filter(r=>r.replayed===false).length,1);assert.equal(both.filter(r=>r.replayed===true).length,1);
+  const notHere=move('pick','mugwort');
+  assert.throws(()=>act(notHere),{code:'SUMMER_PLACE'});p.visit('5');
+  assert.throws(()=>act(notHere),{code:'SUMMER_ORDER'});assert.throws(()=>act(move('pick','calamus')),{code:'SUMMER_ANSWER'});
+  const pick=move('pick','mugwort');assert.equal(act(pick).receipt.marks,1);assert.equal(act(pick).replayed,true);
+  assert.throws(()=>act(move('pick','mugwort')),{code:'SUMMER_PICKED'});
+  p.visit('nongshe');assert.throws(()=>act(move('hang')),{code:'SUMMER_ORDER'});p.visit('7');
+  assert.equal(act(move('pick','calamus')).receipt.step,2);p.visit('nongshe');act(move('hang'));
+  assert.throws(()=>act(move('rice','rice')),{code:'SUMMER_ORDER'});p.visit('book');
+  assert.throws(()=>act(move('tale','libai')),{code:'SUMMER_ANSWER'});
+  act(move('tale','quyuan'));p.visit('nongshe');act(move('cone','leaf'));act(move('rice','rice'));
+  const end=move('knot','cord');
+  x.db.exec("CREATE TRIGGER fail_date BEFORE INSERT ON summer_receipts BEGIN SELECT RAISE(ABORT,'date fail'); END");
+  assert.throws(()=>act(end),/date fail/);assert.equal(read().summer.books.duanwu.dates,0);
+  assert.equal(read().summer.books.duanwu.step,6);x.db.exec('DROP TRIGGER fail_date');
+  const atEnd=await Promise.all([post(end),post(end)]);
+  assert.deepEqual(atEnd.map(a=>a.status),[200,200]);
+  assert.equal(atEnd.filter(a=>a.replayed).length,1);assert.deepEqual(atEnd[0].receipt.reward,{id:'duanwuDate',count:1});
+  assert.throws(()=>act(move('knot','cord')),{code:'SUMMER_ORDER'});
+  assert.equal(read().summer.books.duanwu.dates,1);
+  assert.equal(read().summer.books.frog.step,0);assert.deepEqual(p.progress(),progress);assert.deepEqual(p.profile().inventory,inventory);
+  assert.equal(other.profile().summerStories?.duanwu,undefined);
+});
+
+test('端午手记 · 湿地优先，点错可重选，重开接着包。蜜枣回执不符时不采纳',async t=>{
+  const {p,read,act}=summerCase(t,'duanwu');
+  async function open(room,key){
+    p.visit(room);const ui=counter('duanwu',room,'#'+key,{},p.profile());await ui.reply(read());return ui;
+  }
+  async function choose(label){
+    const control=ui.btn(label);assert.ok(control,label);
+    const n=ui.requests.length;control.click();control.click();assert.equal(ui.requests.length,n+1);
+    await ui.reply(act(ui.requests.at(-1).body));
+  }
+  let ui=await open('nongshe','granny');await choose('接过竹篮');ui.btn('去干巴巴湿地').click();
+  assert.equal(ui.messages[0].destination,'calamus');
+  ui=await open('7','calamus');await choose('采一束菖蒲');
+  assert.equal(read().summer.books.duanwu.marks,2);assert.equal(ui.btn('去干巴巴湿地'),undefined);
+  ui=await open('5','mugwort');await choose('采一束艾草');
+  assert.equal(read().summer.books.duanwu.marks,3);
+  ui=await open('nongshe','granny');await choose('挂上艾草和菖蒲');
+  ui=await open('book','bird');ui.btn('杜甫').click();assert.equal(ui.requests.length,1);await choose('屈原');
+  ui=await open('nongshe','granny');ui.btn('糯米').click();assert.equal(ui.requests.length,1);await choose('粽叶');
+  ui=await open('nongshe','granny');await choose('糯米');
+  ui=await open('nongshe','granny');ui.btn('棉绳').click();
+  const body=ui.requests.at(-1).body,paid=act(body);
+  await ui.reply({...paid,receipt:{...paid.receipt,reward:{id:'duanwuDate',count:2}}});
+  assert.equal(ui.adopted.length,0);assert.ok(ui.btn('核对收据'));ui.btn('核对收据').click();
+  const same=ui.requests.at(-1).body;assert.equal(same.requestId,body.requestId);
+  await ui.reply(act(same));assert.equal(ui.adopted.length,1);assert.match(ui.byId('hint').textContent,/蜜枣/);
+});

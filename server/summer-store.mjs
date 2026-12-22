@@ -9,6 +9,10 @@ import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 // Story progress is separate from the active citizen chapter. Bit i is a
 // cleaned facet, not an inventory item or a second copy of the reward.
 const stories={
+  // 7k7k 178295 names the two plants and the two speakers. The locations
+  // for picking, recipe puzzle and date at the end are local replay rules.
+  duanwu:[['basket','nongshe'],['pick','5','mugwort'],['hang','nongshe'],
+    ['tale','book','quyuan'],['cone','nongshe','leaf'],['rice','nongshe','rice'],['knot','nongshe','cord']],
   frog:FROG_ROUTE,
   gala:[['unpack','square']],
   rings:[['meet','coffee'],['ask','townHall'],['find','spaceStation'],
@@ -37,9 +41,10 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
     for(const [key,route] of Object.entries(stories)){
       const {step=0,marks=0}=profile.summerStories?.[key]||{};
       const spent=key==='frog'&&profile.summerStories?.frog?.spent===true;
+      const dates=key==='duanwu'&&profile.summerStories?.duanwu?.dates===1?1:0;
       const ticket=createHash('sha256').update(JSON.stringify(['summer-v1',account,session,server,
-        scene,live.owner||'',live.teamId??null,key,step,marks,...(spent?['spent']:[])])).digest('hex').slice(0,32);
-      books[key]={step,marks,ticket,done:step===route.length,...(key==='frog'?{spent}:{})};
+        scene,live.owner||'',live.teamId??null,key,step,marks,...(spent?['spent']:[]),...(dates?['date']:[])])).digest('hex').slice(0,32);
+      books[key]={step,marks,ticket,done:step===route.length,...(key==='frog'?{spent}:key==='duanwu'?{dates}:{})};
     }
     return {profile,summer:{account,server,scene,books,helmet:validHat(profile),
       dumplings:magicCount(profile.inventory.items,prize)}};
@@ -65,14 +70,20 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
           fail('CONFLICT','回执已变化，请从手册重新查看。');
         return {...before,receipt,replayed:true};
       }
-      const current=route[book.step];
+      const picking=story==='duanwu'&&action==='pick';
+      const current=picking&&book.step===1&&p.scene==='7'?['pick','7','calamus']:route[book.step];
       if(!current||current[0]!==action||book.ticket!==ticket)fail('ORDER','线索有变化，请重新翻开手册。');
       if(current[1]!==p.scene||p.visitOwner||p.visitTeamId)fail('PLACE','请到线索标记的地点再试。');
       if(['spaceStation','peanutplanet','blackHole'].includes(p.scene)&&!v.helmet)fail('HELMET','请先戴好太空头盔。');
       if(quiz&&answer!==current[2])fail('ANSWER','再仔细看看手册里的提示吧。');
       if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
       let {step,marks}=book,spent=false;
-      if(story==='frog'&&frogCollect(action)){
+      if(picking){
+        const bit=answer==='mugwort'?1:2;
+        if(marks&bit)fail('PICKED','这束已经放进竹篮了。');
+        marks|=bit;
+        if(marks===3)step++;
+      }else if(story==='frog'&&frogCollect(action)){
         ({step,marks,spent}=gatherFrogItem(book,fail));
       }else if(clean){
         if(marks&(1<<facet))fail('CLEAN','这块已经擦干净了。');
@@ -98,8 +109,12 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
         addMagicStack(p.inventory.items,magicItem(id),1,()=>fail('FULL','道具背包已满，整理后可以继续。'));
         reward={id,count:1};
       }
+      // Kept in the story basket only. It is neither a tradable item nor
+      // an old XML SKU. The farm can later spend the single date.
+      const dates=done&&story==='duanwu'?1:0;
+      if(dates)reward={id:'duanwuDate',count:1};
       p.summerStories??={};
-      p.summerStories[story]={step,marks,...(spent?{spent}:{})};
+      p.summerStories[story]={step,marks,...(spent?{spent}:{}),...(dates?{dates}:{})};
       persist(p);
       const next=getSummer(account,context);
       const receipt={story,action,ticket,requestId,...(clean?{facet}:quiz?{answer}:{}),step,marks,

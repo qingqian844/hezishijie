@@ -27,16 +27,7 @@
  function syncOwner(){setOwner(targetOwner());}
  const actual=n=>Number.isFinite(n)?n:'—',car=()=>state?.cars?.find(c=>c.instanceId===selected)||state?.cars?.find(c=>c.instanceId===state.selectedCarId)||state?.cars?.[0];
  const image=(src,cls,alt='')=>{const el=make('img',cls);el.src=src;el.alt=alt;el.draggable=false;el.addEventListener('error',()=>{el.hidden=true;});return el;};
- const charmSrc=id=>typeof id==='string'&&/^420000(?:2[4-9]|3[012])$/.test(id)?'/legacy/UI/garage/charms/'+id+'.svg':'';
- function dressCar(base,id){
-  const src=charmSrc(id);
-  if(!src)return base;
-  const frame=make('span',base.className+' garage-dressed'),piece=image(src,'garage-car-charm');
-  frame.dataset.charm=id;
-  base.className='garage-painted-base';
-  frame.append(base,piece);
-  return frame;
- }
+ const {charmSrc,dressCar}=root.BoxGarageEntry;
  function carImage(row,cls,alt=''){
   const el=image(row?.image||APPLE,cls,alt);
   if(row?.paintId)el.dataset.paint=row.paintId;
@@ -2220,5 +2211,5 @@
   // reward animations and lap timers when only position or revision changed.
   if(refresh)render();}
  function init(options={}){settings=options;const incoming=options.profile||root.BoxAPI?.getProfile?.()||{};if(profile.account&&incoming.account!==profile.account)onProfile(incoming);else profile=incoming;if(!ready){ready=true;root.addEventListener('pagehide',()=>{writeVersion++;busy=false;close();clearLot();});root.addEventListener('box:profile',e=>onProfile(e.detail?.profile||e.detail));root.addEventListener('box:scenechange',()=>{close();clearLot();});root.addEventListener('box:scenechanged',garageArrival);if(root.BoxScenes?.current==='garage'&&!layer)garageArrival({detail:{id:'garage'}});}return api;}
- const api={init,dressCar,open,openExchange,openCars,openCarDetails,openGuide,openIntro,openModes,openRaceGuide,openRally,openChallenge,openRaceTutorial,openTasks,openEquipment,setOwner,onProfile,onWorkshopUpdate,sceneChanged:close,close,refresh:reload,get visible(){return!!layer;},get mode(){return mode;},get state(){return state;},get raceDemo(){return raceDemo?{phase:raceDemo.phase,completed:raceDemoDone}:null;}};root.BoxGarageGrowth=api;
+ const api={init,get initialized(){return ready;},dressCar,open,openExchange,openCars,openCarDetails,openGuide,openIntro,openModes,openRaceGuide,openRally,openChallenge,openRaceTutorial,openTasks,openEquipment,setOwner,onProfile,onWorkshopUpdate,sceneChanged:close,close,refresh:reload,get visible(){return!!layer;},get mode(){return mode;},get state(){return state;},get raceDemo(){return raceDemo?{phase:raceDemo.phase,completed:raceDemoDone}:null;}};root.BoxGarageGrowth=api;
 })(window);

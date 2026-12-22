@@ -1,0 +1,16 @@
+<svg viewBox="0 0 180 160" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="a" x2=".65" y2="1"><stop stop-color="#f9f993"/><stop offset=".45" stop-color="#9cdf52"/><stop offset="1" stop-color="#31935a"/></linearGradient>
+  <linearGradient id="b" x2=".25" y2="1"><stop stop-color="#a7e64b"/><stop offset="1" stop-color="#25734c"/></linearGradient>
+ </defs>
+ <ellipse cx="92" cy="137" rx="77" ry="13" fill="#77421a" opacity=".23"/>
+ <g stroke="#21492f" stroke-linejoin="round" stroke-width="4">
+  <path d="M14 106Q30 69 67 24Q79 10 95 21Q143 53 166 110Q167 121 157 126Q88 155 24 127Q8 121 14 106Z" fill="url(#a)"/>
+  <path d="M16 102Q43 88 69 60Q100 30 95 21Q143 53 166 110Q169 120 157 126Q96 153 24 127Q9 122 16 102Z" fill="url(#b)"/>
+  <path d="M24 88Q61 118 164 103Q171 120 157 126Q81 155 24 127Q1 119 24 88Z" fill="url(#a)"/>
+ </g>
+ <path d="M33 79L65 39M131 67L104 94M35 111Q82 131 149 115" stroke="#efffa2" stroke-width="4" fill="none" opacity=".65" stroke-linecap="round"/>
+ <path d="M17 99Q80 117 160 93M49 48Q75 57 90 106L93 139M92 104Q94 81 126 48M90 105C65 75 36 88 55 102Q66 110 90 105C127 107 144 82 118 86Q100 88 90 105ZM90 105Q74 109 65 123M91 105L117 125" stroke="#862e10" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <path d="M17 99Q80 117 160 93M49 48Q75 57 90 106L93 139M92 104Q94 81 126 48M90 105C65 75 36 88 55 102Q66 110 90 105C127 107 144 82 118 86Q100 88 90 105ZM90 105Q74 109 65 123M91 105L117 125" stroke="#ff7445" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <circle cx="91" cy="103" r="7" stroke="#862e10" stroke-width="3" fill="#ffc24c"/>
+</svg>

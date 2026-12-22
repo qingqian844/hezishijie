@@ -43,7 +43,7 @@ function createGaragePKHarness({profile:initialProfile,request,now=Date.now,adva
    if(hold==='all'||hold===(options.method||'GET'))return new Promise((resolve,reject)=>{row.resolve=()=>execute().then(resolve,reject);row.reject=reject;});return execute();
   }}
  };context.window=context;
- for(const file of ['local-garage-growth.js','local-garage-pk.js'])vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../public/legacy',file),'utf8'),context,{filename:file});
+ for(const file of ['local-garage-entry.js','local-garage-growth.js','local-garage-pk.js'])vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../public/legacy',file),'utf8'),context,{filename:file});
  const garage=context.BoxGarageGrowth,api=context.BoxGaragePK;garage.init({profile,applyProfile:value=>context.BoxAPI.adopt(value)});api.init({profile,request:context.BoxAPI.request,onError:error=>errors.push(error)});
  const get=selector=>document.querySelector(selector),button=label=>body.querySelectorAll('button').find(node=>node.textContent===label);
  return{api,garage,context,get,button,requests,intervals,timeouts,events,errors,opener,get profile(){return profile;},get owner(){return owner;},get currentScene(){return scene;},defer:value=>hold=value,

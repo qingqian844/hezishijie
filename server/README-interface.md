@@ -712,3 +712,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 王子的精灵蛋（第 396 批）
 
 - 仅主人农场返回 prince.egg。材料清单 materials、可选种类 choices、needsStarter、space、claimed 和 inTray 由服务端读取。用 princeEgg、speciesId、offerVersion 1 与 confirmed true 确认，需本人当前农场连接。服务器事务内检查收获品和预留仓位，扣料、放蛋、记回执。成功返回 princeEgg、receiptId、replayed 和最新状态，同一选择可查回执，不同选择不重复发奖。
+
+### 快乐过端午（第 397 批）
+
+- 复用 /api/summer 及 /api/summer/action，故事名 duanwu。books.duanwu 含 step、marks、dates、done、ticket，采集时用 marks 的低两位区分艾草和菖蒲。提交 basket、pick、hang、tale、cone、rice、knot，采集与问答还需对应的 answer。采集要在本人当前站台和场景，两个采集点互相独立。完成时竹篮得 1 颗本地蜜枣 duanwuDate，独立于红枣和大旺红枣。使用相同请求号核对上次回执，步骤已变、答案不同或票据失效时重新读取。

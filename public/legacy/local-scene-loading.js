@@ -71,6 +71,13 @@
       jobs.push(loadActivity('local-spirit-classroom.js?v=video-369','BoxClassroom','精灵教室','open'));
     if((scene==='farm'||scene==='spiritRoom')&&root.document.getElementById('brewingStylesAnchor'))
       jobs.push(loadActivity('local-spirit-brewing.js?v=video-367','BoxBrewing','精灵配方','open'));
+    if((scene==='garage'||scene==='garageInventory')&&root.document.getElementById('garageActivitiesAnchor')){
+      jobs.push(loadActivity('local-garage-growth.js?v=video-397','BoxGarageGrowth','我的赛车','init'));
+      if(scene==='garage')jobs.push(
+        loadActivity('local-garage-pk.js?v=video-331','BoxGaragePK','赛车对战','init'),
+        loadActivity('local-garage-workshop.js?v=video-343','BoxGarageWorkshop','车库市场','init')
+      );
+    }
     if(scene==='farm'&&root.document.getElementById('farmActivitiesAnchor')){
       // The catalogue art is already available to the inventory. Do not
       // install farm input/listeners or shop logic before the first visit.

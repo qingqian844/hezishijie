@@ -464,6 +464,8 @@
     const frogHint=['湿地 · 阿瓜的号召','去城西找公主','部落 · 荆棘草 '+frog.marks+'/10','把草送回城西',
       '陪公主去见阿瓜','黑洞 · 麻绳 '+(frog.marks-10)+'/10','带麻绳回湿地','雷区 · 找雷老虎',
       '传一局 TT 雷','找雷老虎取蓝舌火','回湿地解除魔法','已完成 · 妮妮的谢礼'];
+    const festival=liveProfile().summerStories?.duanwu||{step:0,marks:0};
+    const gathering=festival.marks===1?'去湿地采菖蒲':festival.marks===2?'去小庄采艾草':'采艾草和菖蒲';
     const buzzStep=liveProfile().summerStories?.buzz?.step??0;
     const plankStep=liveProfile().summerStories?.plank?.step??0;
     const ringStep=liveProfile().summerStories?.rings?.step??0;
@@ -499,7 +501,11 @@
         '剧情重温 · 夏夜的小发明'],
       ['frog','青蛙公主','openFrog','canvas/pond/nini.svg',
         '阿瓜在城西看见了失散的阿花！那顶小皇冠下面，是他的老朋友，还是一位迷了路的公主？',
-        frogHint[frog.step],'两章故事 · 纪念礼为公主魔法棒 × 1']
+        frogHint[frog.step],'两章故事 · 纪念礼为公主魔法棒 × 1'],
+      ['duanwu','快乐过端午','openDuanwu','canvas/duanwu/zongzi.svg',
+        '食神奶奶想在农舍门边挂两束香草。提着小竹篮出发，再去问问啾啾，端午为什么要吃粽子呢？',
+        ['去农舍找食神奶奶',gathering,'把香草挂上门','去书屋找啾啾','回农舍折粽叶','装入糯米','系紧棉绳','已完成 · 粽香满屋'][festival.step],
+        '本地重温 · 竹篮里的蜜枣 × 1']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -660,7 +666,7 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
-    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openPlank||root.BoxGame?.openBuzz||root.BoxGame?.openFrog){
+    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openPlank||root.BoxGame?.openBuzz||root.BoxGame?.openFrog||root.BoxGame?.openDuanwu){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();

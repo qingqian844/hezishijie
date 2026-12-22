@@ -104,7 +104,9 @@ test('client installation preserves source-led shells and existing modules, with
  assert.match(css,/car-browser\/cars-shell-v1\.png/);assert.match(css,/car-browser\/detail-shell-v1\.png/);assert.match(css,/#garageWorkshopLayer\{[^}]*z-index:770/);assert.match(html,/id="garageWorkshopStylesAnchor"/);
  const loader=fs.readFileSync(path.join(__dirname,'../public/legacy/local-scene-loading.js'),'utf8');
  assert.match(loader,/rooms:\['garage'\],id:'garageWorkshop'[^}]*'local-garage-workshop\.css[?']/);
- assert.match(html,/local-garage-workshop\.js/);assert.match(bootstrap,/BoxGarageWorkshop\?\.init/);assert.doesNotMatch(source,/innerHTML|specialAction|carMake_1|app_carMarket_|originalTemplateId\s*:/);assert.match(source,/adoptProfile:false/);assert.match(html,/local-garage-pk\.js/);
+ assert.match(html,/id="garageActivitiesAnchor"/);assert.doesNotMatch(html,/src="local-garage-(growth|workshop|pk)\.js/);
+ assert.match(loader,/loadActivity\('local-garage-workshop\.js/);
+ assert.match(bootstrap,/firstVisit\(\['garage'\],'BoxGarageWorkshop'\)/);assert.doesNotMatch(source,/innerHTML|specialAction|carMake_1|app_carMarket_|originalTemplateId\s*:/);assert.match(source,/adoptProfile:false/);assert.match(loader,/loadActivity\('local-garage-pk\.js/);
 });
 
 test('market purchase keeps the live lot current; equipment tab quotes and spends only on explicit confirmation',async t=>{

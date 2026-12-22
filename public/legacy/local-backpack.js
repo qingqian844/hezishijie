@@ -32,7 +32,7 @@
     const img=el('img','book-buddy');
     img.src=src;img.alt='';img.draggable=false;
     if(paint)img.dataset.paint=paint;
-    slot.append(root.BoxGarageGrowth?.dressCar?.(img,charmId)||img);
+    slot.append((root.BoxGarageEntry||root.BoxGarageGrowth)?.dressCar?.(img,charmId)||img);
   }
   function paint(session){
     const p=profile(),book=session.book,age=book?.age,v=book?.vehicle,c=book?.citizen;
@@ -206,7 +206,7 @@
   function racer(session){
     const garage=()=>root.BoxSocial.ownerForScene('garage');
     root.BoxGame.closePanels();
-    if(garage()===session.account){root.BoxGarageGrowth.openCars();return;}
+    if(garage()===session.account){(root.BoxGarageEntry||root.BoxGarageGrowth).openCars();return;}
     // A visit can persist through the garden and house. Never show the host's
     // collection from our own bag or apply a delayed visit after a switch.
     root.BoxSocial.goHome({scene:'garage',onReady(){
