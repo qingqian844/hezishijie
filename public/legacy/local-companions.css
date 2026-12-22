@@ -915,3 +915,9 @@
 .companion-field .field-hours small{display:block;font-size:15px;line-height:23px;color:white;text-shadow:1px 1px #54225c;padding-bottom:2px}
 .companion-field .field-hours[data-bonus=true]{background:linear-gradient(#eb7f28,#bd3b1e);border-color:#983018;box-shadow:inset 0 3px #ffcb78,0 4px #bf7a3d}
 .companion-field .spire-target .mirror-double{background:#ffde87;color:#962909;border-radius:14px;margin-inline:10px}
+
+.companion-trial .companion-panel .mino-rest{
+  top:12px;left:532px;width:150px;height:35px;line-height:29px;font-size:16px;
+  border:2px solid #693f17;border-radius:16px;color:#46280a;background:linear-gradient(#fffbca,#ffc959)
+}
+.companion-trial .companion-panel .mino-rest:disabled{opacity:.65;filter:grayscale(.6)}

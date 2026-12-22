@@ -21,11 +21,12 @@ export function requireShrine(p,live,scene,server){
 }
 export function rescueView(data){
   const marks=data.rescue?.marks||{};
-  return {cleared:ids.filter(key=>marks[key]?.fightId),saved:!!data.rescue?.receiptId};
+  return {cleared:ids.filter(key=>marks[key]?.fightId),saved:!!data.rescue?.receiptId||!!data.mino?.rescues};
 }
 export function winSeal(data,f){
   const scene=f.shrine?.scene,guardian=trialGuardian(scene);
   if(!guardian||f.enemy.id!==guardian.id||f.status!=='won'||f.mode!=='trial')return;
+  if(f.shrine?.mino&&!f.shrine.mino.leader)return;
   const book=data.rescue??={marks:{}};
   if(!book.marks[scene]){
     book.marks[scene]={fightId:f.fightId,at:f.endedAt};
@@ -34,7 +35,8 @@ export function winSeal(data,f){
 }
 export function saveMino(data,now){
   const state=rescueView(data);
-  if(state.saved)return {message:'米诺已经获救，谢谢你回来！',items:[]};
+  if(data.rescue?.receiptId)return {message:'米诺已经获救，谢谢你回来！',items:[]};
+  if(data.mino&&!data.mino.priorReward)throw new ApiError(409,'MINO_ACTIVE','请在营救手册里继续，打败四位头领后再开宝箱。');
   const missing=ids.filter(id=>!state.cleared.includes(id));
   if(missing.length)throw new ApiError(409,'SHRINE_SEALS','还要去'+missing.map(k=>halls[k].label).join('、')+'赢得印记。');
   const items=grantMedicines(data,TASK_KIT);

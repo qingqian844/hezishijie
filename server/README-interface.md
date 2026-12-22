@@ -1040,3 +1040,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/summer-sale` 只读本人已连接的商城，返回服务器时间、站台、轮次、到点时间、五场商品、持有与寄售状态及本人购买记录。其他买家的信息不随场次下发。
 - `POST /api/summer-sale/buy` 接收 `{server,item,slot,confirmed:true,requestId}`。场次按服务端时间匹配，数量、价格均固定为一。扣盒币、写入盒帽、记录购买单同事务提交。账号与款号、站台与场次、账号与请求号三组唯一约束。旧号 10159 对应 ice，寄售中也视为保留。跨场原单重查带回原收据和最新状态。跳到背包前再查本人当前场景、窗口与实物。
+
+### 营救米诺（第 468 批）
+
+- 在营救洞与四宫，`GET /api/spirits` 的 `spirits.mino` 给出当日次数、下次重置时间、进度、四宫下一名对手和宝箱回执。沿用精灵存档，不要求旧档已有营救记录。
+- `POST /api/spirits/action` 的 `startMino` 核对 `{day,used,previous,server,confirmed:true}`、当前洞口会话和可用精灵。previous 取上一条 id，首次用 null。北京时间每天三次，跨日恢复次数，进行中的营救保留。相同出发请求重试不会二次扣减。
+- 进对应宫室后以 `startFight`、`mode:'trial'`、出战精灵和 `mino:gates[i].next.ticket` 发起当前战斗。由服务端按实战结果在 active、paused 和 chest 之间转换。只有头领可留本宫印记，沿用四宫奖励上限，与墙上试炼、勇气之翼分开。
+- 回洞分别用 `openMinoChest` 和 `escortMino`，都传 `{id,server,confirmed:true}`。开箱后为 escort，送回后为 home。只发一次精灵活力瓶，旧版营救前已经集齐四印的存档可另领原有回执。

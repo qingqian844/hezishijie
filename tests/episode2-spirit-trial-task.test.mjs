@@ -604,3 +604,138 @@ test('七月时段结束后 · 旧普通试炼任务凭证与旧镜像不按新�
   else assert.equal(result.spirits.mirror.earnedXp,expected);
  }
 });
+
+
+function expedition(t){
+  const x=fixture(t),a=x.user();x.prepare(a);x.go(a,'trialCave');
+  const read=()=>x.store.getSpirits(a).spirits.mino;
+  const act=body=>x.action(a,body);
+  const order=(r=read())=>({action:'startMino',day:r.day,used:r.used,previous:r.id,server:1,confirmed:true});
+  const proceed=(action,id=read().id)=>act({action,id,server:1,confirmed:true});
+  const challenge=(hall,row)=>{
+    x.go(a,hall);x.rest(a,row.instanceId);
+    const gate=read().gates.find(g=>g.scene===hall);
+    return {action:'startFight',instanceId:row.instanceId,mode:'trial',mino:gate.next.ticket};
+  };
+  return Object.assign(x,{a,read,act,order,proceed,challenge});
+}
+
+test('营救米诺 · 预览与取消不耗次数，逃跑和超时保留进度，每日三次按北京时间重置',t=>{
+  const x=expedition(t),{a,read,act,order,proceed}=x;
+  assert.equal(read().remaining,3);
+  const before=x.snapshot();reject(()=>act(order()),'MINO_SPIRIT');assert.equal(x.snapshot(),before);
+  const row=x.hatch(a);
+  const first=order();
+  reject(()=>act({...first,server:2}),'MINO_CONFIRM');
+  reject(()=>act({...first,confirmed:false}),'MINO_CONFIRM');
+  reject(()=>act({...first,used:1}),'MINO_STALE');
+  reject(()=>act({...first,marks:{}}),'SPIRIT_FIELDS');
+  for(const patch of [null,{scene:'trialFire'},{owner:'9567231'},{server:2}]){
+    x.live(a,patch);reject(()=>act(first),'SHRINE_LOCATION');
+  }
+  x.go(a,'trialCave');act(first);const started=x.snapshot();
+  assert.equal(read().state,'active');assert.equal(read().used,1);
+  assert.equal(act(first).replayed,true);assert.equal(x.snapshot(),started);
+  reject(()=>act(order()),'MINO_BUSY');
+  reject(()=>proceed('openMinoChest'),'MINO_LOCKED');
+  reject(()=>proceed('escortMino'),'MINO_CHEST');
+  reject(()=>act({action:'rescueMino'}),'MINO_ACTIVE');
+  const body=x.challenge('trialFire',row);
+  reject(()=>act({...body,mino:'made-up'}),'MINO_ORDER');
+  reject(()=>x.start(a,row.instanceId),'MINO_ORDER');
+  const firstFight=act(body).fight;
+  assert.equal(firstFight.enemy.name,'炎王的小喽喽甲');assert.equal(firstFight.shrine.mino.index,0);
+  const result=x.finish(a,firstFight);
+  assert.deepEqual(result.spirits.rescue.cleared,[]);
+  assert.equal(result.spirits.mino.gates[0].count,1);
+  reject(()=>act(body),'MINO_ORDER');
+  const fight=act(x.challenge('trialFire',row)).fight;
+  act({action:'abandonFight',fightId:fight.fightId});
+  assert.equal(read().state,'paused');x.go(a,'trialCave');
+  act(order());assert.equal(read().remaining,1);
+  const next=act(x.challenge('trialFire',row)).fight;
+  assert.equal(next.enemy.name,'炎王的小喽喽乙');
+  x.advance(R.fightExpiryMs);x.reopen();
+  assert.equal(read().state,'paused');assert.equal(read().gates[0].count,1);
+  x.go(a,'trialCave');act(order());
+  const last=act(x.challenge('trialThunder',row)).fight;
+  act({action:'abandonFight',fightId:last.fightId});
+  x.go(a,'trialCave');const stale=order();
+  assert.equal(read().remaining,0);reject(()=>act(stale),'MINO_LIMIT');
+  x.advance(read().resetAt-last.startedAt-1);
+  assert.equal(read().remaining,0);x.advance(1);
+  assert.equal(read().remaining,3);reject(()=>act(stale),'MINO_STALE');
+  const resumed=act(order());assert.equal(resumed.spirits.mino.gates[0].count,1);
+});
+
+test('营救米诺 · 自选宫殿、十二次实战、宝箱与护送各写一次，四印不重复领奖',t=>{
+  const x=expedition(t),{a,read,act,order,proceed}=x;
+  const row=x.hatch(a);x.go(a,'spiritRoom');x.ready(a);x.go(a,'trialCave');act(order());
+  const id=read().id;
+  for(const [n,hall] of ['trialWood','trialWater','trialThunder','trialFire'].entries()){
+    for(let i=0;i<3;i++){
+      const body=x.challenge(hall,row);
+      const fight=act(body).fight;
+      assert.equal(fight.shrine.mino.index,i);assert.equal(fight.shrine.mino.leader,i===2);
+      assert.equal(fight.shrine.advantage,hall==='trialWood');
+      if(i===1)x.reopen();
+      const result=x.finish(a,fight);
+      assert.equal(result.spirits.fight.status,'won');assert.equal(result.spirits.fight.trialCompletion.taskEligible,false);
+      const {mino,rescue}=result.spirits,gate=mino.gates.find(g=>g.scene===hall);
+      assert.equal(mino.id,id);assert.equal(mino.cleared,n+(i===2?1:0));
+      assert.equal(gate.count,i+1);assert.equal(rescue.cleared.includes(hall),i===2);
+      assert.equal(result.spirits.fight.reward.sports,undefined);
+      assert.equal(result.spirits.fight.enemy.name,i===2?gate.name:gate.name+'的小喽喽'+'甲乙'[i]);
+      reject(()=>act(body),'MINO_ORDER');
+    }
+    assert.equal(x.active(a).step,2);
+  }
+  assert.equal(read().state,'chest');reject(()=>proceed('openMinoChest'),'SHRINE_LOCATION');
+  x.go(a,'trialCave');reject(()=>proceed('openMinoChest','other'),'MINO_STALE');
+  reject(()=>act({action:'rescueMino'}),'MINO_ACTIVE');
+  const snapshot=x.snapshot();
+  x.db.exec("CREATE TRIGGER deny_chest BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'宝箱失败'); END");
+  assert.throws(()=>proceed('openMinoChest'),/宝箱失败/);
+  x.db.exec('DROP TRIGGER deny_chest');assert.equal(x.snapshot(),snapshot);
+  const open=proceed('openMinoChest');assert.equal(open.medicinesGranted[0].id,'vitality');
+  assert.equal(open.spirits.mino.state,'escort');x.reopen();
+  assert.equal(proceed('openMinoChest').replayed,true);
+  const back=proceed('escortMino');assert.equal(back.spirits.mino.state,'home');
+  assert.equal(back.spirits.rescue.saved,true);assert.equal(back.spirits.mino.saved,1);
+  const home=x.snapshot();assert.equal(proceed('escortMino').replayed,true);
+  assert.equal(act({action:'rescueMino'}).medicinesGranted,undefined);assert.equal(x.snapshot(),home);
+  assert.equal(x.store.getSpirits(a).spirits.medicines.find(r=>r.id==='vitality').count,1);
+  act(order());assert.equal(read().cleared,0);assert.equal(read().remaining,1);
+  assert.equal(x.store.getSpirits(a).spirits.rescue.cleared.length,4);
+  reject(()=>proceed('openMinoChest',id),'MINO_STALE');
+  reject(()=>proceed('escortMino',id),'MINO_STALE');
+});
+
+test('营救米诺 · 已有四枚练习印记的旧档先出发再领旧礼，旧印不能绕过新战斗',t=>{
+  const x=expedition(t),{a,read,order,act,proceed}=x;
+  const row=x.hatch(a);
+  for(const scene of ['trialWater','trialThunder','trialWood','trialFire']){
+    x.go(a,scene);x.rest(a,row.instanceId);x.finish(a,x.start(a,row.instanceId));
+  }
+  x.go(a,'trialCave');assert.equal(read().priorReward,true);
+  act(order());x.reopen();
+  assert.equal(read().priorReward,true);assert.equal(read().cleared,0);
+  const claim={action:'rescueMino'};
+  assert.equal(act(claim).medicinesGranted[0].count,1);assert.equal(read().priorReward,false);
+  assert.equal(act(claim).medicinesGranted,undefined);assert.equal(read().state,'active');
+  reject(()=>proceed('openMinoChest'),'MINO_LOCKED');
+  assert.equal(read().used,1);
+});
+
+test('营救米诺 · 战败不发印记，重新出发需要能出战的精灵',t=>{
+  const x=expedition(t),{a,read,act,order}=x;
+  const row=x.hatch(a);act(order());
+  const body=x.challenge('trialFire',row),p=x.profile(a);
+  p.inventory.spirits[0].hp=1;
+  x.run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),a);
+  const r=x.turn(a,act(body).fight,'attack');
+  assert.equal(r.spirits.fight.status,'lost');assert.equal(read().state,'paused');
+  assert.equal(read().gates[0].count,0);assert.equal(read().used,1);
+  x.go(a,'trialCave');reject(()=>act(order()),'MINO_SPIRIT');
+  x.rest(a,row.instanceId);act(order());assert.equal(read().used,2);
+});

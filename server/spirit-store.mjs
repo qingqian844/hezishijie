@@ -3,6 +3,7 @@ import {inParty,requirePartyRoom,openParty,partyRows,canReplace,replaceFighter,u
 import {ApiError} from './auth.mjs';
 import {personalFollower} from './crystal-ball.mjs';
 import {SPIRIT_RULES as R,ALL_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritEvent,trialXp,spiritForm,spiritStats,WATER_STARTER,followedInstance,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
+import {minoView,minoAction,minoEnemy,settleMino} from './spirit-mino.mjs';
 import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,saveMino} from './spirit-sanctuary.mjs';
 import {mirrorRibbons} from './sports-season.mjs';
 import {mirrorIntel,mirrorView,requireMirror,openMirror,winMirror,collectMirrorEgg} from './spirit-mirror.mjs';
@@ -87,7 +88,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
   function locked(data,id){return enrolled(data,id)||isAway(data,id)||data.training.some(row=>row.instanceId===id)||(data.fight?.status==='active'&&(data.fight.instanceId===id||inParty(data.fight,id)));}
   function charge(profile,amount){if(profile.coins<amount)fail(409,'INSUFFICIENT_FUNDS','盒币不足');profile.coins-=amount;}
   function addXp(row,amount,cap=R.maxLevel){const before=row.level;row.xp+=amount;enrich(row,cap);if(row.level>before){row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;}return row.level-before;}
-  function expired(data){if(data.fight?.status==='active'&&now()>=data.fight.expiresAt){data.fight.status='abandoned';data.fight.endedAt=now();return true;}return false;}
+  function expired(data){if(data.fight?.status==='active'&&now()>=data.fight.expiresAt){data.fight.status='abandoned';data.fight.endedAt=now();settleMino(data,data.fight);return true;}return false;}
   // Discovery is per species, not per copy. Older saves can also contain
   // authenticated creatures in storage or in the reversible release box.
   function discoveries(profile,data){
@@ -200,7 +201,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
         for(const point of mirror.entries)point.rematch=point.won&&canRepeat(data,point.key,week);
       }
     }
-    return {version:1,event,...(gift&&{levelGift:gift}),restOffer:restOffer(profile.account,time),...(course&&{course}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
+    return {version:1,event,...(gift&&{levelGift:gift}),restOffer:restOffer(profile.account,time),...(course&&{course}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),mino:minoView(data,profile.scene,time),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       ...(data.classroom?.active&&{classmate:data.classroom.active.instanceId}),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
@@ -317,8 +318,9 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     if(shrine)requireShrine(profile,getLiveActor(profile.account,session),profile.scene,profile.server);
     const special=mode==='tower'||mode==='boss',course=mode==='course';
     const foe=shrine&&trialGuardian(profile.scene),id=foe?.id||'seedBaby';
-    const factor=mode==='tutorial'?.55:1,base=(special||course||mode==='mirror'||mode==='friendship')?null:spiritStats(id,row.level,0);
-    const enemy=base&&{id,name:mode==='tutorial'?'教学种子娃娃':foe?.name||'试炼种子娃娃',level:row.level,stats:{...base,maxHp:Math.floor(base.maxHp*factor),attack:Math.max(1,Math.floor(base.attack*factor)),defense:Math.floor(base.defense*factor)},hp:Math.floor(base.maxHp*factor),mp:base.maxMp};
+    const mission=mode==='trial'&&minoEnemy(data,profile.scene,body.mino);
+    const factor=mode==='tutorial'?.55:mission?.scale??1,base=(special||course||mode==='mirror'||mode==='friendship')?null:spiritStats(id,row.level,0);
+    const enemy=base&&{id,name:mode==='tutorial'?'教学种子娃娃':mission?.name||foe?.name||'试炼种子娃娃',level:row.level,stats:{...base,maxHp:Math.floor(base.maxHp*factor),attack:Math.max(1,Math.floor(base.attack*factor)),defense:Math.floor(base.defense*factor)},hp:Math.floor(base.maxHp*factor),mp:base.maxMp};
     // The persisted trial receipt validates this interval exactly, even if
     // a clock tick lands between constructing the two properties.
     const startedAt=now();
@@ -347,6 +349,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     }
     data.fight={fightId:uuid(),instanceId:row.instanceId,mode,status:'active',turn:0,player:{id:row.id,name:row.name,level:row.level,stats:{...row.stats},hp:row.hp,mp:row.mp,skills:soloSkills(row.id,quickIds(data).includes(row.instanceId))},enemy,...challenge,log:[],startedAt,expiresAt:startedAt+R.fightExpiryMs,reward:null};
     if(shrine)data.fight.shrine={scene:profile.scene,server:profile.server,advantage:foe?.weak===row.id};
+    if(mission)data.fight.shrine.mino=mission.encounter;
     if(mode==='trial'&&typeof profile.scene==='string'&&profile.scene&&Number.isSafeInteger(profile.server)&&profile.server>=1&&profile.server<=120){
       if(party)data.fight.party=party;
       const hours=spiritEvent(startedAt,profile.scene);
@@ -355,7 +358,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     }
     return data.fight;
   }
-  function finishFight(profile,data,row,result,before){const f=data.fight;f.status=result;f.endedAt=now();if(result!=='won')return;
+  function finishFight(profile,data,row,result,before){const f=data.fight;f.status=result;f.endedAt=now();settleMino(data,f);if(result!=='won')return;
     if(f.mode==='friendship')return practice.win(profile.account,f,xp=>addXp(row,xp));
     if(f.mode==='mirror'){
       winMirror(data,f,xp=>addXp(row,xp),random,drop=>depositMirrorEgg(profile,data,drop));
@@ -442,9 +445,11 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
   }
   function spiritAction(account,body,session={}){
     const allow={claimLevelEgg:['action','id','server','confirmed','expectedRevision'],collectMirrorEgg:['action','point'],buyCourseEntry:['action','requestId','day','stage','entries','confirmed','price','currency','walletRevision'],
-      openCourseChest:['action','fightId','choice'],buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],shareTraining:['action','instanceId','startedAt','week','door','enabled','previous','audience'],finishTraining:['action','instanceId'],rest:['action','instanceId','confirmed','expectedRevision','price','trialUntil'],evolve:['action','instanceId','expectedRevision'],changeLook:['action','instanceId','appearance','expectedRevision'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action']};
+      openCourseChest:['action','fightId','choice'],buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],shareTraining:['action','instanceId','startedAt','week','door','enabled','previous','audience'],finishTraining:['action','instanceId'],rest:['action','instanceId','confirmed','expectedRevision','price','trialUntil'],evolve:['action','instanceId','expectedRevision'],changeLook:['action','instanceId','appearance','expectedRevision'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action'],
+      startMino:['action','previous','day','used','server','confirmed'],
+      openMinoChest:['action','id','server','confirmed'],escortMino:['action','id','server','confirmed']};
     if(typeof body?.action!=='string'||!Object.hasOwn(allow,body.action))fail(400,'SPIRIT_ACTION','请选择有效的精灵操作');const accepted=allow[body.action];
-    if(body.action==='startFight'&&body.mode==='trial')accepted.push('team');
+    if(body.action==='startFight'&&body.mode==='trial')accepted.push('team','mino');
     if(body.action==='fightTurn'&&body.move==='switch'){
       if(Object.hasOwn(body,'medicineId'))fail(400,'SPIRIT_FIELDS','换将时不能用药。');
       accepted.push('nextId');
@@ -497,6 +502,13 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
           message+='，获得柠檬味和草莓味胶囊各1粒';
         }
       }else if(body.action==='tutorialBag'){if(!profile.inventory.spirits.some(row=>row.location==='bag'))fail(409,'SPIRIT_BAG_EMPTY','请先将精灵放入背包');data.tutorial.bag=true;message='精灵背包教学已完成';}
+      else if(['startMino','openMinoChest','escortMino'].includes(body.action)){
+        const report=minoAction(profile,data,body,getLiveActor(account,session),now(),uuid,
+          row=>row.hp>0&&!locked(data,row.instanceId));
+        if(report.replayed)return response(profile,data,report);
+        message=report.message;
+        if(report.medicinesGranted)extra.medicinesGranted=report.medicinesGranted;
+      }
       else if(body.action==='rescueMino'){
         requireShrine(profile,getLiveActor(account,session),'trialCave',profile.server);
         const rescued=saveMino(data,now);
@@ -528,7 +540,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
         const shrine=data.fight?.shrine;
         if(shrine&&data.fight.status==='active')requireShrine(profile,getLiveActor(account,session),shrine.scene,shrine.server);
         extra.events=turn(profile,data,body);message=data.fight.status==='active'?'第'+data.fight.turn+'回合':data.fight.status==='won'?'战斗胜利':'战斗结束';}
-      else if(body.action==='abandonFight'){if(data.fight?.fightId!==body.fightId)fail(404,'FIGHT_NOT_FOUND','战斗不存在');if(data.fight.status!=='active')fail(409,'FIGHT_FINISHED','战斗已经结束');data.fight.status='abandoned';data.fight.endedAt=now();message='已离开战斗';}
+      else if(body.action==='abandonFight'){if(data.fight?.fightId!==body.fightId)fail(404,'FIGHT_NOT_FOUND','战斗不存在');if(data.fight.status!=='active')fail(409,'FIGHT_FINISHED','战斗已经结束');data.fight.status='abandoned';data.fight.endedAt=now();settleMino(data,data.fight);message='已离开战斗';}
       else if(body.action==='restore'){const index=data.released.findIndex(row=>row.instanceId===body.instanceId);if(index<0)fail(404,'SPIRIT_NOT_RELEASED','放生箱里没有这只精灵');reserveSpace(profile,data);const row=data.released.splice(index,1)[0];row.location='storage';delete row.releasedAt;enrich(row);profile.inventory.spirits.push(row);message='精灵已返回仓库';}
       else {
         const row=owned(profile,body.instanceId);
