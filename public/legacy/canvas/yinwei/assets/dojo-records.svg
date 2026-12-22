@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72">
+ <title>隐卫战绩</title>
+ <defs>
+  <linearGradient id="gold" x2=".12" y2="1">
+   <stop stop-color="#fffad4"/><stop offset=".33" stop-color="#ffec62"/><stop offset=".6" stop-color="#ffb42e"/><stop offset="1" stop-color="#ee6321"/>
+  </linearGradient>
+  <linearGradient id="blue" x2="0" y2="1">
+   <stop stop-color="#7cf6ff"/><stop offset=".45" stop-color="#237ed4"/><stop offset="1" stop-color="#191966"/>
+  </linearGradient>
+  <g id="ribbon">
+   <path d="M28 39L12 57L22 56L25 63L37 44Z" fill="#c52519"/>
+   <path d="M29 42L19 54L22 53L30 43Z" stroke="none" fill="#ffb21d"/>
+   <path d="M22 43Q7 43 5 34L13 35Q4 31 3 23L11 25Q4 21 4 11Q22 21 27 21Z" fill="url(#gold)"/>
+   <path d="M10 22L19 27M13 31L18 34" stroke-width="1.7" fill="none"/>
+  </g>
+ </defs>
+ <g stroke="#fff4ac" stroke-width="6" stroke-linejoin="round">
+  <path d="M35 4L48 17L68 11L62 34L50 46L59 57L47 57L35 52L24 60L12 56L21 43L7 38L4 12L20 17Z"/>
+ </g>
+ <g stroke="#732509" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+  <use href="#ribbon"/><use href="#ribbon" transform="translate(72) scale(-1 1)"/>
+  <circle cx="36" cy="28" r="23" fill="url(#gold)"/>
+  <circle cx="36" cy="28" r="18" fill="url(#blue)"/>
+  <path d="M36 12L41 23L52 24L43 32L46 43L36 37L26 43L29 32L20 24L31 23Z" fill="url(#gold)" stroke-width="2"/>
+  <path d="M36 16L36 28L25 25L33 25Z" fill="white" stroke="none"/>
+  <path d="M21 15Q29 6 40 9" stroke="#fffadb" stroke-width="2" fill="none"/>
+ </g>
+</svg>

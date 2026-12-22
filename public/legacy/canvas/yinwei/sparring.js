@@ -32,6 +32,12 @@
  }
  function close(){
   if(sending||closed)return;
+  const back=params.get('records'),index=params.get('page'),dir=params.get('direction');
+  if(here()&&['history','levels','wins'].includes(back)&&/^[1-9]\d{0,5}$/.test(index)&&
+      ['all','sent','received'].includes(dir)){
+   stop();root.location.replace('records.html?tab='+back+'&page='+index+'&direction='+dir);
+   return;
+  }
   host.postMessage({type:'box-world-close-game'},root.location.origin);stop();
  }
  function go(view,scene='meditationRoom'){

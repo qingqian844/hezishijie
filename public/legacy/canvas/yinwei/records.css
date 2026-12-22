@@ -1,0 +1,75 @@
+*{box-sizing:border-box}
+html,body{width:1024px;height:630px;margin:0;overflow:hidden}
+body{background:#431e113b;display:grid;place-items:center;font:16px/1.32 "Microsoft YaHei","PingFang SC",sans-serif;color:#603515;user-select:none}
+button{font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation;color:inherit;border:0;padding:0}
+button:disabled{cursor:default;opacity:.52;filter:grayscale(.65)}
+button:not(:disabled):is(:hover,:focus-visible){filter:brightness(1.1) saturate(1.12)}
+button:focus-visible{outline:3px solid #177cbe;outline-offset:2px}
+button:not(:disabled):active{transform:translateY(1px)}
+main{width:884px;height:538px;padding:67px 20px 12px;position:relative;
+ border-radius:31px;border:5px solid #683314;
+ box-shadow:inset 0 0 0 3px #ffdf82,inset 0 0 0 8px #b85f25,inset 0 0 0 10px #85411a,
+  inset 0 0 0 14px #fff8bc,inset 0 0 50px #dc9b38,0 7px 0 #5b2e13,0 15px 28px #35150d85;
+ background:linear-gradient(#9d431a 0,#6d2a13 61px,#d68a3a 62px,#ffefb6 63px,#fff7cc 76%,#f5ce7c)}
+header{position:absolute;top:-13px;left:17px;right:17px;height:77px;display:flex;align-items:flex-end;gap:8px}
+h1{display:flex;align-items:center;height:74px;font:900 30px "Microsoft YaHei",sans-serif;color:#fff485;letter-spacing:2px;
+ text-shadow:0 3px #74220b,2px 1px #79210f,-2px -1px #79210f;margin:0 14px 0 0;white-space:nowrap}
+h1:before{content:"";width:76px;height:76px;margin:0 5px 0 -7px;background:url(assets/dojo-records.svg) no-repeat center/contain;filter:drop-shadow(0 3px 1px #3d160f)}
+.tab{width:155px;height:47px;letter-spacing:2px;border-radius:19px 19px 0 0;background:linear-gradient(#facc74,#e78a2a);
+ color:#702f0c;border:2px solid #763209;border-bottom:0;box-shadow:inset 0 3px #ffe8ab;font-size:19px;text-shadow:0 1px #ffe097}
+.tab[aria-pressed=true]{height:53px;background:linear-gradient(#fffbd8,#ffefb6);box-shadow:inset 0 3px #fffbe7;color:#b73713;font-size:21px}
+.dismiss{position:absolute;right:-22px;top:3px;width:49px;height:49px;background:url(assets/mission-close-v2.png) center/contain no-repeat;font-size:0}
+.tools,footer{display:flex;align-items:center;gap:9px;justify-content:center;height:50px}
+.tools{padding:0 9px 2px;font-size:16px}
+.tools>strong{font-size:18px;color:#a2360f}
+.summary{margin-left:auto;color:#814619;font-weight:700}
+.small,.visit,.page,.primary{border-radius:18px;min-height:32px;min-width:75px;padding:2px 14px;border:2px solid #b56b26;
+ background:linear-gradient(#fffce8,#ffde92);box-shadow:inset 0 2px #fff8d6,0 2px #d29845;font-weight:700}
+.small[aria-pressed=true],.primary{color:white;text-shadow:0 1px #6f1800;background:linear-gradient(#f97e23,#d84211);
+ border-color:#9f360d;box-shadow:inset 0 2px #ffb847,0 2px #ab510e}
+.visit{color:#fff;text-shadow:0 1px #195a6f;background:linear-gradient(#53d3e3,#0087bb);border-color:#077293;
+ min-width:86px;box-shadow:inset 0 2px #b7ffff,0 2px #145678}
+.list{height:315px;display:grid;gap:5px;padding:6px;background:#e4b565;border-radius:16px;
+ box-shadow:inset 0 2px 5px #88431c91,0 1px 1px #fffeed;border:2px solid #c28131}
+.history{grid-template-rows:repeat(5,1fr)}
+article{display:flex;gap:12px;padding:2px 11px;align-items:center;min-width:0;border-radius:11px;background:#fff8d5;
+ border:1px solid #eab651;box-shadow:inset 0 2px 1px white,0 1px #b8762e}
+article:nth-child(even){background:#fff1be}
+.stamp{width:45px;height:44px;display:grid;place-items:center;flex:none;border-radius:50%;color:#c32a16;font:900 24px "Kaiti SC",KaiTi,serif;
+ border:4px double currentColor;transform:rotate(-11deg);background:#fff5d8}
+.stamp.lost{color:#526789;transform:rotate(9deg)}
+.stamp.draw{color:#7b6740}
+.who{width:243px;min-width:0;display:grid;grid-template-columns:1fr auto;column-gap:6px;align-items:center}
+.who b,.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:17px}
+small{font-size:14px;color:#86501f}
+time{grid-column:1/-1;font-size:14px;color:#86501f;font-variant-numeric:tabular-nums}
+.reward{flex:1;line-height:21px;font-size:15px;display:flex;flex-wrap:wrap;align-content:center;column-gap:10px;border-left:1px dashed #be8c54;
+ min-height:38px;padding-left:13px;color:#83420b;font-weight:700}
+.reward span{white-space:nowrap}
+.reward .xp,.reward .hearts{color:#aa2e18}
+.reward .orders,.reward .pieces{color:#116132}
+.reward .luck,.reward .capsules{color:#675295}
+.reward .none{color:#8a5a2c;font-weight:400}
+.leaders{grid-template:repeat(4,1fr)/1fr 1fr;grid-auto-flow:column;gap:6px 10px}
+.leaders article{gap:10px}
+.leaders .name{flex:1;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;max-height:46px}
+.who .long{font-size:14px;letter-spacing:-.5px}
+.who .long~small{font-size:12px}
+.history{background:repeating-linear-gradient(to bottom,#efc679 0 58px,#dca756 58px 60px)}
+.leaders .mine{background:linear-gradient(90deg,#ffe66f,#fff8ca);outline:2px solid #d77513;outline-offset:-2px}
+.mine .visit{display:grid;place-items:center;color:#925011;box-shadow:none;background:#ffefb0;border-color:#dc9242;font-weight:700}
+.place{display:grid;place-items:center;flex:none;min-width:47px;height:41px;border-radius:12px;background:#d8aa63;color:white;
+ font:900 20px/1 Arial;text-shadow:0 2px #98591c;border:2px solid #b77934;box-shadow:inset 0 2px #ffe9be}
+.first,.second,.third{border-radius:50%;box-shadow:inset 0 2px #fffce2,inset 0 -3px 2px #ae621d77,0 2px #a15c27}
+.first{background:linear-gradient(120deg,#fff28a,#ffae17 54%,#fcdb4a);border-color:#d68412;font-size:25px}
+.second{background:linear-gradient(120deg,#f1fcff,#9bb6ce 54%,#bed1e5);border-color:#80969c}
+.third{background:linear-gradient(120deg,#ffcd95,#ce7439 54%,#ed9865)}
+.score{color:#963616;font-weight:700;white-space:nowrap}
+footer{height:48px;padding:2px 6px 0}
+.page{min-width:85px;font-size:16px;min-height:30px}
+.page-number{min-width:92px;text-align:center;font-weight:bold;font-variant-numeric:tabular-nums}
+.hint{margin:0;text-align:center;font-size:14px;line-height:22px;color:#703214}
+.message{height:355px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;font-size:19px}
+.message:before{content:"";display:block;background:url(assets/dojo-records.svg) no-repeat center/contain;width:100px;height:95px}
+.message .primary{height:42px;padding:3px 25px}
+.message.small-empty{height:315px}

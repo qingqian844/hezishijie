@@ -209,3 +209,32 @@ test('大战华雄 · HTTP 需要在昆塔山洞实际上线，换图结算离�
  await u.channel.join('midao');const k=(await x.read(u)).data.kunta;
  assert.equal(k.hunt.status,'scope-left');assert.equal(k.busy,false);assert.equal(k.bag.length,2);
 });
+
+test('隐卫战绩 HTTP 只接受本人只读查询，回访切磋不替对方写入奖励',async t=>{
+ const x=await fixture(t),a=await x.user('明月'),b=await x.user('青山'),path='/api/kunta/records';
+ await x.connect(a);await x.connect(b);await x.enroll(a);await x.enroll(b);
+ const read=(who,suffix='')=>x.api(path+suffix,{cookie:who.cookie});
+ assert.equal((await x.api(path)).status,401);
+ assert.equal((await read(a)).status,409);
+ await a.channel.join('meditationRoom');await b.channel.join('meditationRoom');
+ for(const query of ['?account='+b.account,'?target='+b.account,'?tab=wins&tab=levels','?tab=all','?direction=wrong','?page=0','?page=01','?page=1000000','?tab=wins&direction=all'])
+  assert.equal((await read(a,query)).status,400,query);
+ assert.equal((await x.api(path,{cookie:a.cookie,method:'POST',body:{}})).status,405);
+ const view=await x.api('/api/kunta/sparring?target='+b.account,{cookie:a.cookie});
+ const {visit,kunta}=view.data;
+ const cmd={action:'spar',mode:'challenge',expectedRevision:kunta.revision,requestId:x.id(),server:1,
+  day:visit.day,target:b.account,opponent:b.account,opponentRevision:visit.venue.kunta.revision};
+ const result=await x.action(a,cmd);assert.equal(result.status,200);
+ assert.equal((await x.action(a,cmd)).data.replayed,true);
+ const sent=await read(a,'?tab=history&direction=sent&page=1'),back=await read(b,'?direction=received');
+ assert.equal(sent.status,200);assert.equal(back.status,200);
+ assert.deepEqual(Object.keys(sent.data).sort(),['records','serverTime']);
+ const rec=sent.data.records.rows[0],arrived=back.data.records.rows[0];
+ assert.equal(sent.data.records.total,1);assert.equal(back.data.records.total,1);
+ assert.equal(rec.account,b.account);assert.equal(rec.rewards.coins,result.data.growth.worldCoins);
+ assert.equal(arrived.account,a.account);assert.equal(arrived.rewards.coins,0);
+ assert.notEqual(rec.outcome,arrived.outcome);
+ assert.equal((await read(b,'?tab=levels')).status,200);
+ assert.equal((await read(b,'?tab=wins')).data.records.rows.reduce((n,r)=>n+r.wins,0),1);
+ await a.channel.join('midao');assert.equal((await read(a)).status,409);
+});

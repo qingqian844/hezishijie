@@ -241,3 +241,15 @@ test('大厅服务器读取失败可以重试，未登记只带路去铁甲守�
  pass.click();await settle();assert.match(pass.textContent,/成为隐卫/);
  pass.click();assert.deepEqual(e.exits.map(d=>d.target),['midao']);
 });
+
+test('道场右侧的战绩按钮直达本人记录，离场立即失效',async()=>{
+ const e=setup(),calls=[],self={account:'1234567',name:'本人',server:1};
+ e.root.BoxAPI={getProfile:()=>self,request:async()=>({serverTime:700,kunta:null,dojoVisitors:{}})};
+ e.root.BoxGame={openYinweiFrame:(...args)=>calls.push(args)};
+ e.load('meditationRoom');await new Promise(resolve=>setImmediate(resolve));
+ const button=e.container.querySelector('.n6');
+ assert.equal(button.getAttribute('aria-label'),'战绩');
+ assert.equal(e.container.querySelectorAll('.dojo-nav').length,7);
+ button.click();assert.deepEqual(calls,[['canvas/yinwei/records.html','隐卫战绩','meditationRoom']]);
+ e.load('towerHall');button.click();assert.equal(calls.length,1);
+});

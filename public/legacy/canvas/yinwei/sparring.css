@@ -8,7 +8,8 @@
 .sv-venue::before{content:"";position:absolute;left:265px;top:0;width:404px;height:90px;background:url('/map/restored/meditation-room-clean-v1.png') -265px 0/1024px 645px no-repeat}
 .sv-title{position:absolute;left:281px;top:-2px;width:400px;height:44px;border-radius:0 0 14px 14px;border:3px solid #956033;background:linear-gradient(#eadac1,#c49b71);display:flex;align-items:center;justify-content:space-evenly;box-shadow:0 3px 4px #3b1e1370;font-weight:bold}
 .sv-title b{width:221px;background:linear-gradient(#582011,#87331b);color:#ffebac;border:2px solid #c1874a;border-radius:7px;padding:2px 9px;text-align:center;text-shadow:0 1px #54240e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sv-fire{background:url(assets/dojo-flame.svg) center left/29px 29px no-repeat;padding-left:31px}
+.sv-venue .dojo-rail button.dojo-nav{background-image:url("assets/dojo-menu.svg?v=video-358")}
+.sv-fire{background:url(assets/dojo-flame.svg?v=video-358) center left/29px 29px no-repeat;padding-left:31px}
 .sv-holder{position:absolute;left:712px;top:151px;width:82px;height:90px;padding-top:1px;display:flex;align-items:center;flex-direction:column;background:#efd7b1;box-shadow:0 0 4px #efd7b1 inset;border-radius:5px}
 .sv-holder.vacant{background:none;box-shadow:none}
 .sv-holder canvas{width:61px;height:68px}.sv-holder span{width:92px;text-align:center;color:#4c2008;text-shadow:0 1px #ffeac6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:bold 15px/20px 'Microsoft YaHei'}

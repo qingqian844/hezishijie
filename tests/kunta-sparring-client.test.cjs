@@ -206,3 +206,16 @@ test('切磋只比较本次升级前后的总属性，不把后续变化算进�
   assert.equal(x.world.getSparring(a).visit.history.length,1);
  }
 });
+
+test('只有固定战绩入口的道场回访保留原页码和筛选，不接受任意返回链接',async t=>{
+ for(const [query,dest] of [
+  ['?records=history&page=3&direction=received','records.html?tab=history&page=3&direction=received'],
+  ['?records=levels&page=12&direction=all','records.html?tab=levels&page=12&direction=all'],
+  ['?records=//other.invalid/&page=1&direction=all',null],
+  ['?records=history&page=0&direction=all',null]
+ ]){
+  const {e,visit,pick}=await fixture(t,{search:query});await visit();pick('返回');
+  if(dest){assert.deepEqual(e.replacements,[dest]);assert.equal(e.messages.length,0);}
+  else{assert.equal(e.replacements.length,0);assert.equal(e.messages[0].data.type,'box-world-close-game');}
+ }
+});

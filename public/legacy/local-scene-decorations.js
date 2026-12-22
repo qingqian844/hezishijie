@@ -494,7 +494,8 @@
     for (const [label, key, handler] of [
       ['商城',0,()=>window.BoxGame?.openFrame('canvas/mall/mall.html','盒子商城')],
       ['使命',1,()=>open('index.html?view=missions','隐卫使命')],
-      ['好友',2,()=>visit()],['形象',3,()=>open('index.html?view=appearance','隐卫形象')],
+      ['好友',2,()=>visit()],['战绩',6,()=>open('records.html','隐卫战绩')],
+      ['形象',3,()=>open('index.html?view=appearance','隐卫形象')],
       ['背包',4,()=>open('kunta.html?view=bag','隐卫背包')],
       ['联机',5,challenge]
     ]) {

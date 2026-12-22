@@ -333,6 +333,9 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
   });
  }
  const sparring=createSparring({db,one,run,all,actor,read,project:getPublicKunta,day,now,uuid,persist,addXp,event});
+ function getKuntaRecords(account,options){
+  return transaction(()=>({records:sparring.records(actor(account),options),serverTime:now()}));
+ }
  function getSparring(account,options){
   return transaction(()=>{
    const visit=sparring.get(actor(account),options);
@@ -697,5 +700,5 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
   saga.duel(account,self,other);
   return markFortune(account,'duel',event.duelId,event.outcome,event.completedAt,event.opponentAccount);
  }
- return {getFortune,fortuneAction,...bounties,...trailGifts,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {getFortune,fortuneAction,...bounties,...trailGifts,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

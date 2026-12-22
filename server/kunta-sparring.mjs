@@ -1,4 +1,5 @@
 import {randomInt} from 'node:crypto';
+import {readKuntaRecords} from './kunta-records.mjs';
 import {ApiError} from './auth.mjs';
 import {KUNTA_RULES} from './kunta-catalog.mjs';
 import {awardDojoMaterials,spendEnergy} from './kunta-dojo.mjs';
@@ -155,5 +156,10 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   return {message:outcome==='won'?'战斗胜利':'战斗失败',growth,
    sparring:{id,day:today,mode:body.mode,target,titleWon,me,enemy,outcome,rounds,arena:history.length%2?'underwater':'temple'}};
  }
- return {get,settle,ownTitles};
+ function records(profile,options){
+  requireHere(profile);
+  if(!read(profile.account))fail('ENROLL','先在密道登记成为隐卫吧！');
+  return readKuntaRecords({all,one},profile,options);
+ }
+ return {get,settle,ownTitles,records};
 }

@@ -163,7 +163,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/gomoku':['GET'],'/api/gomoku/action':['POST'],'/api/game-ai/decision':['POST'],'/api/gomoku/rooms':['GET'],'/api/gomoku/rooms/action':['POST']});
       Object.assign(routes,{'/api/drawguess/rooms':['GET'],'/api/drawguess/state':['GET'],'/api/drawguess/action':['POST']});
       Object.assign(routes,{'/api/yinwei/duels':['GET'],'/api/yinwei/duels/action':['POST'],'/api/yinwei/duels/catalog':['GET']});
-      Object.assign(routes,{'/api/kunta':['GET'],'/api/kunta/merchant':['GET'],'/api/kunta/journey':['GET'],'/api/kunta/saga':['GET'],'/api/kunta/trainer':['GET'],'/api/kunta/sparring':['GET'],'/api/kunta/catalog':['GET'],'/api/kunta/action':['POST']});
+      Object.assign(routes,{'/api/kunta':['GET'],'/api/kunta/merchant':['GET'],'/api/kunta/journey':['GET'],'/api/kunta/saga':['GET'],'/api/kunta/trainer':['GET'],'/api/kunta/sparring':['GET'],'/api/kunta/records':['GET'],'/api/kunta/catalog':['GET'],'/api/kunta/action':['POST']});
       Object.assign(routes,{'/api/box-crystals':['GET'],'/api/box-crystals/exchange':['POST']});
       Object.assign(routes,{'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
       Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
@@ -324,6 +324,16 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','盒晶请求不接受查询字段');
         throttle(`box-crystals:${account}`,{limit:60,windowMs:60000});
         if(path==='/api/box-crystals'){json(res,200,store.getBoxCrystals(account));return true;}
+      }
+      if(path==='/api/kunta/records'){
+        throttle('kunta-records:'+account,{limit:60,windowMs:60000});
+        const options={};
+        for(const [key,value] of new URL(req.url,'http://local').searchParams){
+          if(!['tab','page','direction'].includes(key)||Object.hasOwn(options,key)||key==='page'&&!/^[1-9]\d{0,5}$/.test(value))
+            throw new ApiError(400,'KUNTA_RECORD_FIELDS','战绩页参数无效');
+          options[key]=key==='page'?Number(value):value;
+        }
+        json(res,200,store.getKuntaRecords(account,options));return true;
       }
       if(path==='/api/kunta/sparring'){
         throttle('kunta-visit:'+account,{limit:60,windowMs:60000});

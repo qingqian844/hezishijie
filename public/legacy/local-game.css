@@ -28,6 +28,16 @@ body{position:relative}
 #game2{left:0;top:0;z-index:720}
 #game2 iframe{display:block;border:0;width:1024px;height:630px;background:transparent}
 #game2 iframe.lesson-menu-open~.close{visibility:hidden}
+/* Leave the last record and the visitor's lower right Return control usable
+   when a friend signs in or a level notice arrives during a visit. */
+body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"])) #mapContainer .social-online-toast{
+  left:50%;right:auto;top:auto;bottom:4px;transform:translateX(-50%);display:flex;flex-direction:row;align-items:center;
+  width:max-content;max-width:830px;min-height:32px;padding:3px;gap:9px;border-radius:10px;overflow:visible}
+body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"])) .social-online-toast :is(.social-toast-head,.social-toast-foot,.social-toast-text){
+  margin:0;padding:2px 6px;gap:10px;min-height:22px;border-radius:7px;line-height:20px}
+body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"])) .social-online-toast .social-toast-settings{
+  position:absolute;right:0;bottom:100%;padding:10px;background:#fffad2;border:2px solid #d39d55;border-radius:8px}
+body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"])) .social-online-toast:after{display:none}
 #game2 .close{position:absolute;left:975px;top:5px;bottom:auto;z-index:721}
 #backpackPic .close:hover{box-shadow:0 0 4px 2px #fff5a6}
 #backpackPic #bpType{cursor:pointer}
