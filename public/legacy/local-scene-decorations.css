@@ -187,6 +187,8 @@
 
 /* Use the question-mark plaque when empty. Keep the master's portrait clickable. */
 #dojoScene .dojo-lessons{left:709px;top:239px;z-index:3;width:88px;height:28px;border:2px solid #6a320d;border-radius:8px;color:#642806;background:linear-gradient(#fffac2,#fbc657);box-shadow:0 2px 0 #784820;text-shadow:0 1px #fff5c2;letter-spacing:3px}
+#dojoScene .dojo-family{left:709px;top:273px;z-index:3;width:88px;height:34px;border:2px solid #87380e;border-radius:12px;color:#ffe87a;background:linear-gradient(#ff855a,#ee4007 45%,#c5230d 55%,#ed5205);box-shadow:0 2px 0 #693212,inset 0 1px 1px #ffe9a5;text-shadow:0 1px 2px #6a1a07;letter-spacing:3px;font-size:17px}
+#dojoScene .dojo-family:is(:hover,:focus-visible){color:white;filter:brightness(1.15)}
 #dojoScene .dojo-lessons:not(.has-master)::before{content:"";position:absolute;left:0;bottom:100%;width:100%;height:107px;border-radius:8px}
 #dojoScene .dojo-lessons:is(:hover,:focus-visible){box-shadow:0 0 10px #fff587;background:#fff59a}
 

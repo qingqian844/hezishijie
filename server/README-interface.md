@@ -856,3 +856,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/kunta/sparring` 的 `visit.venue.school` 给出本人已用名额、上限 4、不可收徒原因或当前关系标记 `seat`。师父和徒弟名片中的 `apprenticeship=true` 表示跨日保留。旧版道场留名沿用原过期时间。
 - `POST /api/kunta/action` 的 `action=spar, mode=recruit` 增带该标记，服务器在同一事务核准目标、师父、公开战力版本、名额及师门关系。战斗成功时将徒弟归入胜者名下，回执 `sparring.school` 记录原标记、师徒双方、已收人数和上限。失败仅原样返回标记。旧请求不带标记时只兼容当日留名，不能动已成立的关系。
+
+### 师门管理和考验（第 428 批）
+
+- 本人道场 `GET /api/kunta/sparring` 返回自己的师父与徒弟名片及关系标记。管理时 `POST /api/kunta/action` 提交 `action=dismissPupil`、`target`、`seat`、`confirmed=true`、`day`、`server`、`expectedRevision`、`requestId`。只有当前师父可操作，返回 `dismissal` 核对双方与原关系。
+- 出师用 `action=spar, mode=graduate`，带本人所见师父的标记，目标与对手都为原师父。`sparring.school.graduated` 以实际胜负为准。成功逐出或出师时双方收到原有的道场变更通知，仅重新读取各自资料。

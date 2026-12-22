@@ -40,5 +40,15 @@ export function createMentors({db,one,all,run,read}){
   run('DELETE FROM kunta_dojo_titles WHERE dojo=?',pupil);
   return {pupil,master,used:pupils(master).length,limit:seats};
  }
- return {row,pupils,offer,recruit};
+ function held(master,pupil){
+  const link=row(pupil);
+  return link?.master===master?'held-'+link.bond:null;
+ }
+ function leave(master,pupil,seat){
+  if(held(master,pupil)!==seat)return false;
+  const result=run('UPDATE kunta_mentors SET master=NULL WHERE pupil=? AND master=? AND bond=?',
+   pupil,master,seat.slice(5));
+  return Number(result.changes)===1;
+ }
+ return {row,pupils,offer,recruit,held,leave};
 }

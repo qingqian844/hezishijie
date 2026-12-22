@@ -13,7 +13,7 @@ import {towerRings} from './sports-season.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials,materialOffers,sellDojoMaterial} from './kunta-dojo.mjs';
 import {createDurability,repairFields,repairPrice,validateRepair} from './kunta-durability.mjs';
-import {createSparring,SPARRING_FIELDS,validateSparring,COLLECT_FIELDS,validateCollection} from './kunta-sparring.mjs';
+import {createSparring,SPARRING_FIELDS,validateSparring,DISMISS_FIELDS,validateDismissal,COLLECT_FIELDS,validateCollection} from './kunta-sparring.mjs';
 import {createSaga,SAGA_FIELDS,validateSaga} from './kunta-saga.mjs';
 import {createHunt,HUNT_FIELDS,validateHunt} from './kunta-hunt.mjs';
 import {nianTarget,nianBonus,nianScenes} from './kunta-nian.mjs';
@@ -461,7 +461,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    switchCard:['action','itemId','requestId','expectedRevision','scene','server'],
    craftRelic:['action','itemId','requestId','expectedRevision','scene','server'],
    journeyLesson:['action','lesson','requestId','expectedRevision','scene','server'],
-   ...DOJO_ACTION_FIELDS,...SAGA_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,sparCollect:COLLECT_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
+   ...DOJO_ACTION_FIELDS,...SAGA_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,dismissPupil:DISMISS_FIELDS,sparCollect:COLLECT_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
    startTower:['action','requestId','expectedRevision','targetId'],towerTurn:['action','requestId','battleId','targetId','turn','move'],abandonTower:['action','requestId','battleId','targetId'],skipTower:['action','requestId','battleId','targetId','turn','expectedRevision']};
   if(body?.action==='spar'&&Object.hasOwn(body,'seat'))allowed.spar=[...allowed.spar,'seat'];
   if(body?.action==='startRaid'&&Object.hasOwn(body,'airMs'))allowed.startRaid=[...allowed.startRaid,'airMs'];
@@ -487,6 +487,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
      !Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||body.scene.length>64))
     fail(400,'KUNTA_FIELDS','请选择使命册中的章节和任务');
   if(body.action==='spar')validateSparring(body);
+  if(body.action==='dismissPupil')validateDismissal(body);
   if(body.action==='sparCollect')validateCollection(body,token);
   if(body.action==='repair')validateRepair(body);
   const inSaga=Object.hasOwn(SAGA_FIELDS,body.action);
@@ -511,7 +512,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    const profile=actor(account),replay=one('SELECT fingerprint,result FROM kunta_actions WHERE account=? AND request_id=?',account,body.requestId);
    if(amber||body.action==='sellMaterial')atMerchant(profile,context,body);
    if(['temper','repair'].includes(body.action))atTrainer(profile,context,body);
-   if(body.action==='sparCollect')sparring.checkCollection(profile,body);
+   if(['sparCollect','dismissPupil'].includes(body.action)||body.action==='spar'&&body.mode==='graduate')sparring.checkCollection(profile,body);
    if(inSaga)saga.check(profile,body,context);
    if(body.action==='journeyLesson')journey.check(profile,context,body);
    const raidAction=body.action==='startRaid'||body.action==='openRaidChest';
@@ -626,6 +627,10 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
      idle(account);
      const gear=trainingBench(profile,state).gear.find(g=>g.instanceId===body.instanceId);
      result=upkeep.repair(profile,state,body,gear);
+    }else if(body.action==='dismissPupil'){
+     idle(account);
+     result=sparring.dismiss(profile,body);
+     state.revision++;write(account,state);
     }else if(body.action==='sparCollect'){
      idle(account);
      result=sparring.collect(profile,state,body);

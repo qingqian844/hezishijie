@@ -392,3 +392,50 @@ test('师徒 · 同人重新拜师后不接着上一代关系备战',async t=>{
  await ack(changed);
  assert.equal(view(),'visit');assert.match(e.app.textContent,/对手已变化/);
 });
+
+function startSchool(x,master,pupil){
+ x.scene(master,'meditationRoom');x.scene(pupil,'meditationRoom');
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',13875) WHERE account=?").run(master);
+ const {visit:{venue,day}}=x.world.getSparring(master,{target:pupil});
+ const r=x.act(master,{action:'spar',mode:'recruit',target:pupil,opponent:pupil,seat:venue.school.seat,day,server:1,
+  expectedRevision:x.revision(master),opponentRevision:venue.kunta.revision});
+ assert.equal(r.sparring.titleWon,true);
+}
+test('我的师门 · 逐出前二次确认，错收据不能更新师门，按原请求重试后刷新四席',async t=>{
+ const {e,x,a,b,ack,pick,view,last,response}=await fixture(t,{search:'?school=1'});
+ startSchool(x,a,b);await ack();
+ assert.equal(view(),'family');assert.equal(e.all('.family-tile').length,4);
+ const calls=e.requests.length;
+ pick('逐出 竹影');assert.equal(view(),'dismiss');pick('取消');
+ assert.equal(e.requests.length,calls);assert.equal(view(),'family');
+ pick('逐出 竹影');pick('确定逐出');
+ const original=last().options.body;
+ assert.equal(original.action,'dismissPupil');assert.equal(original.confirmed,true);
+ const broken=response();broken.dismissal.pupil=a;
+ await ack(broken);pick('重试原操作');assert.deepEqual(last().options.body,original);
+ await ack();await ack();assert.equal(view(),'family');
+ assert.match(e.get('.family-note').textContent,/已核对/);
+ assert.equal(e.all('.family-empty').length,4);assert.equal(x.world.getKunta(b).dojoVisitors.holder,null);
+});
+test('我的师门 · 出师失败后返回师门，日内仍可拜访，另一次确认不能代替挑战',async t=>{
+ const {e,x,a,b,ack,pick,view,last,response}=await fixture(t,{search:'?school=1'});
+ startSchool(x,b,a);await ack();
+ pick('退出师门');pick('取消');assert.equal(view(),'family');
+ pick('退出师门');pick('接受考验');assert.equal(view(),'prepare');
+ pick('取消备战');assert.equal(view(),'family');
+ pick('退出师门');pick('接受考验');pick('战斗');
+ assert.equal(last().options.body.mode,'graduate');assert.equal(last().options.body.target,b);
+ const broken=response();broken.sparring.school.graduated=true;
+ await ack(broken);pick('重试原操作');await ack();pick('知道了');await ack();
+ assert.equal(view(),'family');assert.ok(e.button('今日已试').disabled);assert.equal(e.button('拜访师父').disabled,false);
+ assert.equal(x.world.getKunta(a).dojoVisitors.holder.account,b);
+});
+test('我的师门 · 师父在备战时逐出徒弟，同步后退回当前师门，不再发送旧考验',async t=>{
+ const {e,x,a,b,ack,pick,view}=await fixture(t,{search:'?school=1'});
+ startSchool(x,b,a);await ack();
+ pick('退出师门');pick('接受考验');
+ const {visit:{venue,day}}=x.world.getSparring(b);
+ x.act(b,{action:'dismissPupil',target:a,seat:venue.students[0].seat,day,server:1,expectedRevision:x.revision(b),confirmed:true});
+ e.host.emit('box:dojo-changed',{detail:{account:a}});await ack();
+ assert.equal(view(),'family');assert.equal(e.button('战斗'),undefined);assert.match(e.get('.family-master').textContent,/暂无师父/);
+});

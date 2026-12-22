@@ -195,7 +195,9 @@ test('昆塔秘籍 · 隐卫道场问号牌可翻阅攻略，有师父时保留�
  holder={account:'1234568',name:'热心师父'};e.root.emit('box:dojo-changed',{detail:{account:self.account}});
  await new Promise(resolve=>setImmediate(resolve));assert.equal(master.hidden,false);master.click();pass.click();
  assert.match(calls[1][0],/sparring\.html\?target=1234568/);assert.deepEqual(calls[2],calls[0]);
- e.load('towerHall');pass.click();assert.equal(calls.length,3);
+ const family=e.container.querySelector('.dojo-family');family.click();
+ assert.deepEqual(calls[3],['canvas/yinwei/sparring.html?school=1','我的师门','meditationRoom']);
+ e.load('towerHall');pass.click();family.click();assert.equal(calls.length,4);
 });
 
 test('隐卫道场墙面悬赏令点击打开，离开后旧按钮不生效',async()=>{

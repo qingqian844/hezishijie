@@ -122,3 +122,86 @@ test('道场师徒 · 对战输掉不认师，领取记录写入失败整笔回�
  assert.deepEqual(visit(a,c).history,[]);
  x.db.exec('DROP TRIGGER stop_mentor');win(a,c);assert.equal(home(c).holder.account,a);
 });
+
+function paper(family){
+ const {x,visit}=family;
+ function dismiss(master,pupil){
+  const {venue,day}=visit(master,master);
+  const seat=venue.students.find(p=>p.account===pupil).seat;
+  return {action:'dismissPupil',target:pupil,seat,day,server:1,confirmed:true,expectedRevision:x.revision(master),requestId:x.id()};
+ }
+ function exam(pupil){
+  const {day,venue:{holder}}=visit(pupil,pupil);
+  return {action:'spar',mode:'graduate',seat:holder.seat,target:holder.account,opponent:holder.account,
+   opponentRevision:holder.kunta.revision,day,server:1,expectedRevision:x.revision(pupil),requestId:x.id()};
+ }
+ return {...family,dismiss,exam};
+}
+test('逐出师门 · 只许师父在本人的道场确认，检查原关系、站台与场景，重试不能逐出新收的同一人',t=>{
+ const {x,a,b,c,win,dismiss,exam,visit,home,snapshot}=paper(family(t));
+ win(a,b);
+ const body=dismiss(a,b),other=snapshot(b),oldExam=exam(b);
+ assert.equal(body.seat,oldExam.seat);
+ assert.equal(visit(c,a).venue.students[0].seat,undefined);
+ assert.equal(visit(c,b).venue.holder.seat,undefined);
+ assert.throws(()=>x.act(a,{...body,confirmed:false}),{code:'KUNTA_VISIT_FIELDS'});
+ assert.throws(()=>x.act(a,{...body,target:c}),{code:'KUNTA_VISIT_CHANGED'});
+ assert.throws(()=>x.act(a,{...body,server:2}),{code:'KUNTA_VISIT_CHANGED'});
+ assert.throws(()=>x.act(a,{...body,day:body.day-1}),{code:'KUNTA_VISIT_CHANGED'});
+ for(const id of [b,c])assert.throws(()=>x.act(id,{...body,expectedRevision:x.revision(id)}),{code:'KUNTA_VISIT_CHANGED'});
+ x.scene(a,'midao');assert.throws(()=>x.act(a,body),{code:'KUNTA_VISIT_SCENE'});
+ x.scene(a,'meditationRoom');
+ const me=snapshot(a),d=x.act(a,body);
+ assert.deepEqual(d.dismissal,{master:a,pupil:b,day:body.day,seat:body.seat});
+ assert.equal(d.kunta.dojo.energy,me[1].dojo.energy);assert.equal(d.kunta.totalXp,me[1].totalXp);
+ assert.deepEqual(snapshot(a)[0],me[0]);assert.deepEqual(snapshot(b),other);
+ assert.equal(home(b).holder,null);assert.equal(home(a).students.length,0);
+ assert.throws(()=>x.act(b,oldExam),{code:'KUNTA_VISIT_CHANGED'});
+ x.advance(86400000);win(a,b);
+ assert.notEqual(dismiss(a,b).seat,body.seat);
+ x.reopen();
+ assert.ok(x.act(a,body).replayed);
+ assert.throws(()=>x.act(a,{...dismiss(a,b),seat:body.seat}),{code:'KUNTA_VISIT_CHANGED'});
+ assert.throws(()=>x.act(b,{...exam(b),seat:oldExam.seat}),{code:'KUNTA_VISIT_CHANGED'});
+ assert.equal(home(b).holder.account,a);
+});
+test('退出师门 · 战败留在师门，考验每日一次，胜出解除关系并保留战斗回执，不结算活动或拾取',t=>{
+ const {x,a,b,win,exam,visit,level,home,snapshot}=paper(family(t));
+ win(a,b);const old=snapshot(a),body=exam(b);
+ assert.throws(()=>x.act(b,{...body,seat:'open'}),{code:'KUNTA_VISIT_FIELDS'});
+ assert.throws(()=>x.act(b,{...body,mode:'challenge'}),{code:'KUNTA_VISIT_FIELDS'});
+ const fail=x.act(b,body);
+ assert.equal(fail.sparring.school.graduated,false);assert.equal(fail.sparring.outcome,'lost');
+ assert.equal(home(b).holder.account,a);assert.equal(fail.kunta.dojo.energy,95);
+ assert.throws(()=>x.act(b,exam(b)),{code:'KUNTA_VISIT_PLAYED'});
+ assert.deepEqual(snapshot(a),old);
+ x.advance(86400000);
+ level(a,0);level(b,13875);
+ const pass=exam(b),r=x.act(b,pass);
+ assert.equal(r.sparring.school.graduated,true);assert.equal(r.sparring.outcome,'won');
+ assert.equal(r.sparring.drops,undefined);assert.equal(r.sparring.titleWon,false);
+ assert.equal(r.growth.sports,undefined);assert.equal(r.growth.fortune,undefined);
+ const after=snapshot(b);
+ assert.equal(home(b).holder,null);assert.equal(home(a).students.length,0);
+ assert.deepEqual(visit(b,b).history.map(v=>({...v})),[{mode:'graduate',target:a,opponent:a}]);
+ x.reopen();assert.equal(home(b).holder,null);
+ assert.deepEqual(x.act(b,pass).sparring,r.sparring);
+ assert.deepEqual(snapshot(b),after);
+});
+test('逐出与出师 · 失败回滚席位、精力和钱包。师父换人后旧考验作废',t=>{
+ const {x,a,b,c,level,win,exam,dismiss,snapshot,home}=paper(family(t));
+ level(a,1320);win(a,b);
+ const first=exam(b);
+ level(c,13875);win(c,b);
+ const before=snapshot(b);
+ assert.throws(()=>x.act(b,first),{code:'KUNTA_VISIT_CHANGED'});
+ assert.deepEqual(snapshot(b),before);assert.equal(home(b).holder.account,c);
+ level(c,0);level(b,13875);const prepared=exam(b),other=dismiss(c,b);
+ const current=snapshot(b);
+ x.db.exec("CREATE TRIGGER deny_leave BEFORE INSERT ON kunta_actions BEGIN SELECT RAISE(ABORT,'stop'); END");
+ assert.throws(()=>x.act(b,prepared),/stop/);assert.throws(()=>x.act(c,other),/stop/);
+ assert.deepEqual(snapshot(b),current);assert.equal(home(b).holder.account,c);
+ assert.equal(home(c).students[0].account,b);
+ x.db.exec('DROP TRIGGER deny_leave');x.act(c,other);
+ assert.throws(()=>x.act(b,prepared),{code:'KUNTA_VISIT_CHANGED'});
+});

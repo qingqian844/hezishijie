@@ -115,3 +115,27 @@ button.sv-seat:is(:hover,:focus-visible){border-color:#ffe263;box-shadow:0 0 0 3
 .sv-picked{margin:10px 0 0;color:#164866;font:700 16px/24px 'Microsoft YaHei',sans-serif;text-align:center}
 .sv-collecting{position:absolute;left:300px;top:505px;width:424px;border-radius:19px;line-height:39px;background:#fff3cc;color:#704019;text-align:center;font-weight:bold}
 .sv-verify{display:block;margin:5px auto;border-radius:16px;padding:3px 16px;line-height:24px;font-size:16px;background:#fff1af;color:#85481e;border:2px solid #ad6321;cursor:pointer}
+
+/* 我的师门。四个位置固定，每次确认都对应重新核验的师徒关系。 */
+.sv-dialog.sv-family{width:684px;padding:17px 21px 20px;background:linear-gradient(#fff5d8,#ffdda1);border-color:#da8a34;box-shadow:0 0 0 3px #723812,0 0 0 6px #ffd46d,inset 0 0 20px #fbc765;color:#642f0d}
+.sv-dialog.sv-family h2{color:#873908;font-size:25px;text-shadow:0 2px white;margin:0 auto 12px}
+.family-master,.family-actions,.family-strip,.family-pupils,.family-face{display:flex;align-items:center;justify-content:center;gap:10px}
+.family-master,.family-tile{border:2px solid #e7a65a;background:#fff7dd;box-shadow:inset 0 -4px 0 #ffeab5,0 2px 0 #fff3c0;border-radius:16px}
+.family-master{height:82px;padding:0 14px}
+.family-master strong,.family-strip strong{font-size:19px;color:#743407}
+.family-master b,.family-master span{flex:1;text-align:left;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.family-master span{text-align:center}
+.family-strip{justify-content:space-between;margin:13px 2px 8px}
+.family-face{height:73px;width:72px;flex:none}
+.family-face canvas{width:62px;height:73px}
+.family-tile{width:151px;min-height:186px;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:4px;gap:3px}
+.family-tile b{font-size:16px;max-width:140px;line-height:23px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.family-tile small{color:#865220;font:bold 15px/21px Arial}
+.family-empty{color:#9a6535;font-weight:bold;border:2px dashed #e6b16a;border-radius:50%;width:78px;height:78px;line-height:74px}
+.family-action{font:700 16px/24px 'Microsoft YaHei';padding:4px 13px;min-height:35px;border:2px solid #a05513;border-radius:14px;color:#6f3305;cursor:pointer;background:linear-gradient(#fffbab,#ffb523);box-shadow:inset 0 1px white,0 2px #d48227}
+.family-action.release{background:linear-gradient(#fff,#f5dbb6);color:#84330e}
+.family-action:hover:enabled{filter:brightness(1.09)}
+.family-action:disabled{filter:grayscale(.75);cursor:default}
+.family-tile .family-actions{gap:7px;margin-top:4px}
+.family-tile .family-action{padding:3px 10px;font-size:15px}
+.family-note{margin:14px 0 10px;font-size:16px;line-height:24px;color:#643406}

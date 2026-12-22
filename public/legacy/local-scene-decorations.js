@@ -533,6 +533,8 @@
     const lessons = () => open('index.html?view=lessons', '昆塔秘籍');
     const guide = button('昆塔秘籍','dojo-lessons',root,lessons);
     guide.textContent = '秘籍';
+    const family = button('我的师门','dojo-family',root,()=>open('sparring.html?school=1','我的师门'));
+    family.textContent = '师门';
     const plaque = button('今日师父','dojo-master',root,()=>{ if (master) visit(master.account); });
     let master = null, students = [];
     plaque.hidden = true;

@@ -1153,6 +1153,9 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         // Refresh the title in the pupil's dojo and the outgoing master's
         // row of pupils. No opponent/visitor information goes on the socket.
         activityNotify(onDojo,[result.sparring.target,result.sparring.enemy.account]);
+      }else if(path==='/api/kunta/action'&&!result.replayed&&(result.dismissal||result.sparring?.school?.graduated)){
+        const {pupil,master}=result.dismissal||result.sparring.school;
+        activityNotify(onDojo,[pupil,master]);
       }
       delete result.kuntaUpdated;
       if(result.notifyAccounts){

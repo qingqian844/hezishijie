@@ -14,7 +14,7 @@ const terms={
  won:{xp:119,coins:56,orders:10},
  lost:{xp:56,coins:38,orders:3}
 };
-const modes=['challenge','recruit'];
+const modes=['challenge','recruit','graduate'];
 const invalid=()=>{throw new ApiError(400,'KUNTA_VISIT_FIELDS','道场访问参数无效');};
 const fail=(suffix,message)=>{throw new ApiError(409,'KUNTA_VISIT_'+suffix,message);};
 const changed=()=>fail('CHANGED','道场资料已变化，请重新选择对手。');
@@ -66,9 +66,17 @@ export function validateCollection(body,token){
   prior=n;
  }
 }
+export const DISMISS_FIELDS=['action','requestId','expectedRevision','day','server','target','seat','confirmed'];
+const held=seat=>typeof seat==='string'&&/^held-[a-f0-9-]{36}$/.test(seat);
+export function validateDismissal(body){
+ if(!validId(body.target)||!held(body.seat)||body.confirmed!==true||
+   !Number.isSafeInteger(body.server)||body.server<1||!Number.isSafeInteger(body.day))invalid();
+}
 export const SPARRING_FIELDS=['action','requestId','expectedRevision','server','day','mode','target','opponent','opponentRevision'];
 export function validateSparring(body){
- if(Object.hasOwn(body,'seat')&&(body.mode!=='recruit'||typeof body.seat!=='string'||
+ if(body.mode==='graduate'){
+  if(!held(body.seat)||body.opponent!==body.target)invalid();
+ }else if(Object.hasOwn(body,'seat')&&(body.mode!=='recruit'||typeof body.seat!=='string'||
     !/^(open|(?:held|left)-[a-f0-9-]{36})$/.test(body.seat)))invalid();
  if(!validId(body.target)||!validId(body.opponent)||!modes.includes(body.mode)||
     !Number.isSafeInteger(body.day)||!Number.isSafeInteger(body.server)||
@@ -130,6 +138,10 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   const k=project(id);
   if(!k||blocked(viewer,id))fail('UNAVAILABLE','这间道场暂时无法访问，请换一家吧。');
   const p=actor(id),{holder,students,school,canRecruit}=lineage(viewer,id,today);
+  if(viewer===id){
+   if(holder?.apprenticeship)holder.seat=mentors.held(holder.account,id);
+   for(const pupil of students)if(pupil.apprenticeship)pupil.seat=mentors.held(id,pupil.account);
+  }
   const popularity=read(id)?.dojo?.popularity;
   return {...display(p,k),kunta:k,popularity:Number.isSafeInteger(popularity)?popularity:0,students,school,
    holder:holder?{...holder,kunta:project(holder.account)}:null,canRecruit};
@@ -163,6 +175,13 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   return {day:today,resetAt:startOf(today+1),limit,history,cost:KUNTA_RULES.combatEnergy,
    venue:owner(viewer,target,today),roster:list(viewer,tab,page,self.totalXp,history)};
  }
+ function dismiss(profile,body){
+  requireHere(profile);
+  const {account:master}=profile,{target:pupil,seat}=body;
+  if(body.server!==profile.server||body.day!==day(now())||pupil===master||blocked(master,pupil)||
+     !mentors.leave(master,pupil,seat))changed();
+  return {dismissal:{master,pupil,seat,day:body.day},message:'已将徒弟逐出师门。'};
+ }
  function settle(profile,state,body,scoreChallenge){
   requireHere(profile);
   const account=profile.account,time=now(),today=day(time),target=body.target;
@@ -170,6 +189,8 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   const history=played(account,today);
   if(history.length>=limit)fail('LIMIT','今天已经切磋了六次，明天再来吧！');
   const venue=owner(account,target,today),recruit=body.mode==='recruit';
+  const graduate=body.mode==='graduate',challenge=body.mode==='challenge';
+  if(graduate&&mentors.held(target,account)!==body.seat)changed();
   if(recruit){
    if(venue.school.reason==='full')fail('FULL','已收满四名徒弟。');
    if(venue.school.reason==='cycle')fail('CYCLE','不能收自己师门中的长辈为徒。');
@@ -178,7 +199,7 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   const rival=recruit&&venue.holder?venue.holder:venue;
   if(rival.account!==body.opponent||rival.kunta.revision!==body.opponentRevision)changed();
   if(history.some(r=>r.mode===body.mode&&(r.target===target||r.opponent===rival.account)))
-   fail('PLAYED',recruit?'你今天已经收过他了，明天再来吧！':'哈哈，今天已经挑战过他啦，去其它道场看看吧！');
+   fail('PLAYED',graduate?'今天已经向这位师父请教过了。':recruit?'你今天已经收过他了，明天再来吧！':'哈哈，今天已经挑战过他啦，去其它道场看看吧！');
   const me=fighter(profile,project(account)),enemy=fighter(rival,rival.kunta);
   spendEnergy(state,time,KUNTA_RULES.combatEnergy);
   const {rounds,outcome}=playSparring(me,enemy);
@@ -188,17 +209,20 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   awardDojoMaterials(state,time,{bands:0,orders:result.orders});
   profile.coins+=result.coins;persist(profile);
   const titleWon=recruit&&outcome==='won';
-  const school=body.seat?{seat:body.seat,...(titleWon&&mentors.recruit(account,target,time))}:null;
+  const graduated=graduate&&outcome==='won';
+  if(graduated&&!mentors.leave(target,account,body.seat))changed();
+  const school=graduate?{seat:body.seat,master:target,pupil:account,graduated}:
+   body.seat?{seat:body.seat,...(titleWon&&mentors.recruit(account,target,time))}:null;
   if(titleWon&&!school)run(`INSERT INTO kunta_dojo_titles VALUES(?,?,?,?) ON CONFLICT(dojo) DO UPDATE SET
    champion=excluded.champion,earned_day=excluded.earned_day,earned_at=excluded.earned_at`,target,account,today,time);
   const growth={prize:'awarded',outcome,xpAdded,ordersAdded:result.orders,worldCoins:result.coins,day:today};
   if(summer&&xpAdded>0)growth.summerXp=2;
-  const sports=!recruit&&xpAdded>0&&scoreChallenge?.(id,time,xpAdded);
+  const sports=challenge&&xpAdded>0&&scoreChallenge?.(id,time,xpAdded);
   if(sports)growth.sports=sports;
-  const plan=recruit?{}:{drops:planFor(rounds)};
+  const plan=challenge?{drops:planFor(rounds)}:{};
   // Only the order drops that the player picks up are doubled. The fixed
   // result and the separate recruitment reward are not field drops.
-  const ordersEnd=!recruit&&doubleOrdersUntil(time);
+  const ordersEnd=challenge&&doubleOrdersUntil(time);
   if(ordersEnd)plan.ordersEnd=ordersEnd;
   if(!event(account,'sparring',today+':'+body.mode+':'+target,{...growth,target,opponent:rival.account,mode:body.mode,id,titleWon,...(school&&{school}),server:profile.server,...plan},time))
    fail('PLAYED','今天已经来过这家道场了。');
@@ -247,5 +271,5 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   if(!read(profile.account))fail('ENROLL','先在密道登记成为隐卫吧！');
   return readKuntaRecords({all,one},profile,options);
  }
- return {get,settle,ownTitles,records,checkCollection,collect};
+ return {get,settle,dismiss,ownTitles,records,checkCollection,collect};
 }
