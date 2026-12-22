@@ -169,6 +169,7 @@
 #localWorldBattles.mos-den :is(.lwb-boss-warning,.lwb-boss-result){top:221px;white-space:nowrap}
 #localWorldBattles.mos-den .lwb-notice{top:93px;left:auto;right:30px;bottom:auto;max-width:260px;font-weight:bold}
 #localWorldBattles.mos-den .lwb-boss-hp{top:78px!important}
+#localWorldBattles.mos-den .wbLayer:has(.lwb-remains) .lwb-boss-result{top:322px}
 #localWorldBattles.mos-den #wbHud .wbPill{top:96px}
 #localWorldBattles.mos-den #wbHud :is(.lwb-supply-fire,.lwb-supply-ice){top:131px}
 
@@ -224,3 +225,13 @@
 #mosLava>span{background:linear-gradient(#924723,#531e0a);border-color:#ffc771}
 #mosPeak::before{content:"→";transform:rotate(4deg)}
 #localWorldBattles.mos-volcano #wbHud{right:auto;left:13px}
+
+.door[data-trail=mosArch]>.lwb-den-size{
+ order:-1;font:bold 14px/21px "Microsoft YaHei",sans-serif;letter-spacing:.5px;
+ margin-bottom:2px;color:#9dfcd9;text-shadow:0 1px 3px #030c1b
+}
+#localWorldBattles.mos-den .lwb-den-tip{
+ display:block;color:#9dfcd9;font:bold 14px/24px "Microsoft YaHei",sans-serif
+}
+.door[data-trail=mosArch][data-size=medium]>.lwb-den-size,#localWorldBattles.mos-den .lwb-den-tip[data-size=medium]{color:#ffd483}
+.door[data-trail=mosArch][data-size=large]>.lwb-den-size,#localWorldBattles.mos-den .lwb-den-tip[data-size=large]{color:#ffab9c}

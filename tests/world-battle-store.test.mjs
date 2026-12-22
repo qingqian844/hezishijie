@@ -254,3 +254,51 @@ test('火焰山与沙漠、土著共用十枚火球的当日额度，换站和�
  x.move(a,'snowMount');assert.equal(see().remaining,10);
  x.advance(86400000);x.move(a,'volcano');assert.equal(see().remaining,10);
 });
+
+test('编号洞按八小、三中、一大分配生命，落地起十分钟，野外仍三分钟',t=>{
+ const x=fixture(t),a=x.user('1000001');
+ fighter(x,a,'volcano');
+ const outdoor=x.action(a,{action:'boss-start'}).worldBattles.boss;
+ assert.equal(outdoor.maxHp,180);assert.equal(outdoor.endsAt-outdoor.liveAt,180000);
+ for(let i=1;i<=12;i++){
+  const den='mos'+String(i).padStart(2,'0'),scope={den,station:1};
+  x.move(a,den);
+  denied(()=>x.action(a,{action:'boss-start',...scope,hp:0}),'FIELDS');
+  denied(()=>x.action(a,{action:'boss-start',...scope,liveMs:1}),'FIELDS');
+  const request={action:'boss-start',...scope,requestId:x.id()};
+  const {boss,rules}=x.action(a,request).worldBattles;
+  const group=rules.boss.den.groups.find(g=>g.rooms.includes(den));
+  const hp=i<=8?180:i<=11?360:540;
+  assert.equal(boss.hp,hp);assert.equal(boss.maxHp,hp);
+  assert.equal(group.players,hp/18);assert.equal(boss.endsAt-boss.liveAt,600000);
+  assert.equal(x.action(a,request).worldBattles.boss.id,boss.id);
+ }
+ const scope={station:1,den:'mos12'};
+ const get=()=>x.store.getWorldBattles(a).worldBattles;
+ const saved=get().boss;x.advance(saved.liveAt+180001-x.now());x.reopen();
+ x.store.sweepWorldBattles();assert.equal(get().boss.state,'live');
+ const hit=()=>x.action(a,{action:'boss-hit',...scope,bossId:saved.id,
+    weapon:get().boss.phase==='fire'?'icebomb':'fireball'});
+ assert.equal(hit().worldBattles.boss.hp,525);
+ x.advance(saved.endsAt-x.now()-1);assert.equal(hit().worldBattles.boss.hp,510);
+ const before=x.p(a);x.advance(1);x.store.sweepWorldBattles();
+ assert.equal(get().boss.state,'escaped');assert.equal(get().boss.myReward,null);
+ denied(hit,'BOSS_NOT_LIVE');assert.deepEqual(x.p(a),before);
+ x.move(a,'mosNest');assert.equal(get().dens[11].state,'rest');
+ x.advance(saved.restUntil-x.now());assert.equal(get().dens[11].state,'open');
+});
+test('旧存档进行中的大型洞保留原场次结束时刻和生命，下一场再采用十分钟',t=>{
+ const x=fixture(t),a=x.user('1000001'),den='mos12';
+ x.action(a,{action:'camp-choose',camp:'konglong'});x.move(a,den);
+ const start=()=>x.action(a,{action:'boss-start',station:1,den}).worldBattles.boss;
+ const b=start(),end=b.liveAt+180000;
+ x.db.prepare(`UPDATE world_battle_rooms
+     SET data=json_set(data,'$.endsAt',?,'$.restUntil',?,'$.hp',165,'$.maxHp',180)
+     WHERE kind='boss' AND scene='mos12'`).run(end,end+300000);
+ x.reopen();
+ const get=()=>x.store.getWorldBattles(a).worldBattles.boss;
+ assert.equal(get().id,b.id);assert.equal(get().endsAt,end);assert.equal(get().hp,165);
+ x.advance(end-x.now());x.store.sweepWorldBattles();assert.equal(get().state,'escaped');
+ x.advance(300000);const next=start();assert.notEqual(next.id,b.id);assert.equal(next.hp,540);
+ assert.equal(next.endsAt-next.liveAt,600000);
+});

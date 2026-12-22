@@ -251,6 +251,9 @@
   returnFocus=document.activeElement;if(!campPanel){campPanel=node('section','lwb-camp');campPanel.id='stonehengeCampPanel';campPanel.setAttribute('role','dialog');campPanel.setAttribute('aria-label','巨石阵秘密阵营');campPanel.append(button('lwb-close','关闭',closeCamp),node('h2','','巨石阵的秘密'),node('p','lwb-rule','选择阵营，戴上本阵营帽参加巨蚊兽战斗。'),node('div','lwb-camp-choices'));layer.append(campPanel);}paintCamp();campPanel.querySelector('button')?.focus();}
  function closeCamp(){campPanel?.remove();campPanel=null;returnFocus?.focus?.();returnFocus=null;}
  function paintCamp(){if(!campPanel||!snapshot)return;const box=campPanel.querySelector('.lwb-camp-choices');box.replaceChildren();for(const c of snapshot.rules.camps){const b=button('lwb-camp-choice '+c.id,c.name,()=>act({action:'camp-choose',camp:c.id}));b.setAttribute('aria-label','选择'+c.name);b.dataset.worldAction='camp-'+c.id;b.disabled=busy;box.append(b);}let text=campPanel.querySelector('.lwb-camp-status');if(!text){text=node('p','lwb-camp-status');campPanel.append(text);}const c=snapshot.rules.camps.find(c=>c.id===snapshot.camp.id),left=Math.max(0,snapshot.camp.nextAt-snapshot.now);text.textContent=c?c.name+' · '+(left?Math.ceil(left/3600000)+'小时后可换':'可换阵营'):'点恐龙或土著选择阵营';let equip=campPanel.querySelector('.lwb-camp-equip');if(c&&!equip){equip=button('lwb-camp-equip','戴回本阵营帽',()=>act({action:'camp-equip'}));equip.dataset.worldAction='camp-equip';campPanel.append(equip);}if(equip)equip.disabled=busy;}
+ function denGroup(scene){
+  return snapshot.rules.boss.den?.groups.find(group=>group.rooms.includes(scene));
+ }
  function paintDens(){
   for(const id of DENS){
    const gate=document.getElementById('gate'+id),caption=gate?.querySelector('small');
@@ -261,7 +264,14 @@
     rest:'休息 '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')})[info?.state]||'连接中';
    if(caption.textContent!==text)caption.textContent=text;
    gate.dataset.status=info?.state||'wait';
-   gate.setAttribute('aria-label',Number(id.slice(3))+'号巨蚊洞，'+text);
+   const group=denGroup(id);
+   const infoText=group?group.label+'，攻略建议'+group.players+'人，本机也可单人，':'';
+   if(group&&!gate.querySelector('.lwb-den-size')){
+    const size=node('b','lwb-den-size',group.label+' · '+group.players+'人');
+    gate.dataset.size=group.size;gate.appendChild(size);
+    gate.title=infoText+'限时'+snapshot.rules.boss.den.liveMs/60000+'分钟';
+   }
+   gate.setAttribute('aria-label',Number(id.slice(3))+'号巨蚊洞，'+infoText+text);
   }
  }
  function showHud(){
@@ -361,10 +371,19 @@
   if(aim&&(b?.id!==aim.id||b.state!=='live'))aim=null;
   const status=campStatus(),badge=controls.get('rule');
   const remaining=Math.max(0,Math.ceil(((b?.restUntil||0)-snapshot.now)/1000));
-  const counter=fight?(b.state==='warning'?'即将落地':'还剩 '+Math.max(0,Math.ceil((b.endsAt-snapshot.now)/1000))+' 秒'):
+  const group=denGroup(c.scene);
+  const seconds=fight?Math.max(0,Math.ceil((b.endsAt-snapshot.now)/1000)):0;
+  const timeText=group?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):seconds+' 秒';
+  const counter=fight?(b.state==='warning'?'即将落地':'还剩 '+timeText):
      remaining?'休息中 '+remaining+' 秒':'召集巨蚊兽';
   if(badge){
    badge.replaceChildren(node('strong','',labelText()));
+   if(group){
+    const minutes=(fight?b.endsAt-b.liveAt:r.den.liveMs)/60000;
+    const scale=fight&&b.maxHp!==group.hp?'原存档':group.label+' · 建议'+group.players+'人';
+    const tag=node('span','lwb-den-tip',scale+' · '+minutes+'分钟 · 可单人');
+    tag.dataset.size=group.size;badge.append(tag);
+   }
    const tip=fight&&status.ready?
      (b.state==='warning'?'等巨蚊兽落地后再出招。':aimTip(b)):status.text;
    badge.append(node('span','',tip));

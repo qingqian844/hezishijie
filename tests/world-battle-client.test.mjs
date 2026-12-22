@@ -374,3 +374,22 @@ test('火焰山可同时拾取火球和召集巨蚊兽，回执丢失按原号�
  assert.match(x.get('.lwb-hp-label').textContent,/165\/180/);
  assert.equal(x.getAll('.lwb-loose').length,n-1);
 });
+
+test('大中小洞的建议人数、单人提示和计时按服务端快照显示，不改变实际伤害',async t=>{
+ for(const [scene,size,players,hp] of [['mos08','小型',10,180],['mos09','中型',20,360],['mos12','大型',30,540]]){
+  const x=fixture(t,{scene});await x.reply(x.pending());
+  const info=x.get('.lwb-den-tip');
+  assert.match(info.textContent,new RegExp(size+'.*'+players+'人.*10分钟.*可单人'));
+  x.get('.lwb-supply-fire').click();await x.reply(x.pending('POST'));
+  x.get('.lwb-summon').click();await x.reply(x.pending('POST'));
+  x.advance(5000);x.store.sweepWorldBattles();x.api.refresh();await x.reply(x.pending());
+  assert.match(x.get('.lwb-time').textContent,/10:00/);
+  x.get('.wbBoss').click();await x.reply(x.pending('POST'));
+  assert.match(x.get('.lwb-hp-label').textContent,new RegExp((hp-15)+'/'+hp));
+  x.advance(181000);x.api.refresh();await x.reply(x.pending());
+  assert.match(x.get('.lwb-time').textContent,/6:59/);
+  x.advance(419000);x.store.sweepWorldBattles();x.api.refresh();await x.reply(x.pending());
+  assert.equal(x.get('.wbBoss'),null);
+  assert.match(x.get('.lwb-summon').textContent,/休息/);
+ }
+});

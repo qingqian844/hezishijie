@@ -100,8 +100,9 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
   if(!hat.equipped)fail(403,'CAMP_HAT','打巨蚊兽必须戴上本阵营帽');
  }
  function newBoss(scene,t,arrival){
-  const r=R.boss,liveAt=t+r.warnMs,endsAt=liveAt+r.liveMs;
-  return {id:randomUUID(),map:scene,state:'warning',hp:r.hp,maxHp:r.hp,liveAt,endsAt,
+  const r=R.boss,group=r.den.groups.find(g=>g.rooms.includes(scene));
+  const hp=group?.hp??r.hp,liveAt=t+r.warnMs,endsAt=liveAt+(group?r.den.liveMs:r.liveMs);
+  return {id:randomUUID(),map:scene,state:'warning',hp,maxHp:hp,liveAt,endsAt,
     restUntil:endsAt+r.restMs,damage:{},lastHits:{},revision:1,...(arrival?{arrival}:{})};
  }
  function encounter(t,b){
