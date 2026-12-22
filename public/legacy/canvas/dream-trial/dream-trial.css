@@ -7,8 +7,9 @@ main{
 h1{position:relative;font-size:34px;letter-spacing:3px;color:#622977}
 h1:before,h1:after{content:"";position:absolute;top:-13px;left:46px;width:89px;height:80px;background:url(stand.svg) center/contain no-repeat;transform:rotate(-9deg)}
 h1:after{left:auto;right:46px;transform:rotate(9deg)}
-#list{padding:0 12px;overflow:visible}
-.ribbon{margin:2px auto 12px;width:490px;text-align:center;border-radius:28px;font:bold 18px/36px sans-serif;color:white;background:linear-gradient(#7460bc,#503398);box-shadow:0 3px #311c59}
+#list{position:relative;padding:0 12px;overflow:visible}
+#list .gifts{position:absolute;right:15px;top:1px;padding:7px 8px;font-size:15px;color:#7a321c;background:linear-gradient(#fffbd2,#ffc544)}
+.ribbon{margin:2px 0 12px 15px;width:486px;text-align:center;border-radius:28px;font:bold 18px/36px sans-serif;color:white;background:linear-gradient(#7460bc,#503398);box-shadow:0 3px #311c59}
 .calendar{display:flex;justify-content:center;gap:20px}
 .date{width:191px;height:211px;border:3px solid #984b27;border-radius:20px;text-align:center;box-shadow:inset 0 0 0 3px #fff,0 4px #ce8841;background:#fff9d7}
 .date h2{margin:0 0 6px;border-radius:16px 16px 0 0;font:bold 21px/41px sans-serif;background:linear-gradient(#fea733,#e2661a);color:white;text-shadow:0 2px #ae491f}

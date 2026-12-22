@@ -605,3 +605,12 @@ body:not(.box-farm-active) #mapContainer:not(.citizen-hud-home):not(.dojo-active
 #mapContainer.citizen-hud-home #topBar #tbSports,#mapContainer.dojo-active #topBar #tbSports{left:749px;top:51px}
 body.home-room #mapContainer #topBar #tbSports{left:625px;top:38px}
 body.box-farm-active #mapContainer #topBar #tbSports{left:161px;top:52px}
+
+#topBar #tbEnvoy{left:326px;top:1px;width:52px;height:46px;padding:0;border:none;
+  background:url("canvas/dream-trial/stand.svg") center top/41px 37px no-repeat}
+#topBar #tbEnvoy span{display:block;position:absolute;bottom:1px;left:-6px;right:-6px;border:1px solid #774184;border-radius:10px;
+  font:900 12px/15px "Microsoft YaHei",sans-serif;text-align:center;white-space:nowrap;color:#fff;
+  background:linear-gradient(#9763db,#632599);box-shadow:0 1px #fffacf}
+#topBar #tbEnvoy:hover,#topBar #tbEnvoy:focus-visible{transform:translateY(2px) scale(1.06)}
+#mapContainer:is(.citizen-hud-home,.dojo-active) #topBar #tbEnvoy,body.box-farm-active #topBar #tbEnvoy{left:282px;top:51px}
+#mapContainer.dojo-active #topBar #tbIntel{left:220px;top:51px}

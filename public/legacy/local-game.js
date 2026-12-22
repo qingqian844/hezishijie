@@ -836,11 +836,17 @@
           window.BoxInventory?.locateHat?.([v]);
       });
     }
+    if(rule==='envoy'){
+      if(v!=='calendar'||!journeyActor(target,true)||$('#game2 iframe')?.getAttribute('src')!==envoyUrl)return;
+      closeFrame();stop();return topTrip('4',openDreamTrial);
+    }
     if(rule==='sports'||rule==='dreamMap'||rule==='dreamTrial'){
       const actor=journeyActor(target,rule==='sports'),from=$('#game2 iframe')?.getAttribute('src');
       if(!actor)return;
       if(rule==='dreamTrial'){
-        if(from!==dreamTrialUrl||scene!=='4'||!['bubbles','luckyFarm','course'].includes(v))return;
+        if(from!==dreamTrialUrl||scene!=='4')return;
+        if(v==='envoy'){closeFrame();return openEnvoy();}
+        if(!['bubbles','luckyFarm','course'].includes(v))return;
       }else if(rule==='dreamMap'){
         if(v==='parchment'){
           if(scene!=='meditationRoom'||!/^canvas\/yinwei\/index\.html\?view=duels&combatMode=kunta(?:&target=[1-9]\d{0,8})?$/.test(from))return;
@@ -1611,6 +1617,7 @@
   topButton('tbCollege','盒子学院',()=>showTopShelf('college'),true);
   topButton('tbMember','盒子MOOK',topMook);
   topButton('tbIntel','精灵情报',()=>window.BoxWorldAtlas?.openIntel());
+  topButton('tbEnvoy','密使超能力',openEnvoy);
   topButton('tbSports','争霸赛分榜',()=>openSports(true));
   topButton('tbTower','昆塔 · 使命之塔',()=>showTopShelf('tower'),true);
   topButton('openMall','盒子商城',()=>openFrame('canvas/mall/mall.html','盒子商城'));
@@ -2348,7 +2355,9 @@
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
   const treasureUrl='canvas/treasure/index.html?v=video-323';
-  const dreamTrialUrl='canvas/dream-trial/index.html?v=video-347';
+  const envoyUrl='canvas/envoy/index.html?v=video-349';
+  function openEnvoy(){stop();return openYinweiFrame(envoyUrl,'密使超能力',scene);}
+  const dreamTrialUrl='canvas/dream-trial/index.html?v=video-349';
   function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
   function visitDreamTrial(){
     const p=npcSyncIdentity();

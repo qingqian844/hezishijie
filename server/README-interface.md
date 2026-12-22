@@ -478,3 +478,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `spirits.course.limit` 是每日免费次数，`entries` 是当天实际进入总次数，免费剩余最低为 0。`offer` 有报价时同时返回独立钱包 `boxCrystals`。未用的机会由 `chanceId` 表示，不抵消次日免费次数。
 - `POST /api/spirits/action` 的 `buyCourseEntry` 提交 `day,entries,stage,requestId,confirmed:true,currency:"crystals",price:79,walletRevision`。按账号和请求编号保存原 `purchase`，同日同进入进度只能购买一次。房间、资格、价格、钱包和收据由服务器检查。读档不购买。
 - 免费次数用完后，原 `startFight` 的 `course` 模式须多传当前 `chanceId`。只有本次开战成功才核销，交战和通关仍沿用原流程。
+
+### 密使最新礼包（第 349 批）
+
+- `GET /api/envoy` 核对登录账号、站台、场景和主客房间。`envoy` 含当前有效期、周起点与换周时刻、固定金额、可领状态、本周记录和确认票。读取不发放。时间为毫秒。
+- `POST /api/envoy/action` 仅接受 `action:"wage",week,ticket,requestId,confirmed:true`。本周未领且体验有效时，发 5000 盒币到本人余额。保存按账号和周次唯一的收据，原请求可跨周查单，返回旧收据及当前周状态，不重复增加角色版本。

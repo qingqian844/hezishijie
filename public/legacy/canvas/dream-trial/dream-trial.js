@@ -32,6 +32,7 @@
     const banner=el('p',d.active?'密使体验中　·　有效至 '+until(d.expiresAt):d.expiresAt?'本次体验已到期':'连领三天，一共体验七天！','ribbon');
     const cards=el('div',null,'calendar');
     list.append(banner,cards);
+    button(list,'密使最新礼包',()=>go('envoy','dreamTrial',true),'gifts');
     for(const [i,n] of days.entries()){
       const taken=d.claims.some(c=>c.slot===i),available=d.available&&i===d.slot;
       const card=el('section',null,'date'+(available?' available':taken?' taken':''));

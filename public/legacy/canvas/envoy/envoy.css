@@ -1,0 +1,25 @@
+body{--ink:#422254;--line:#693576;--shadow:#3c1d50;--paper:#ffedb1;--head:#5f2373}
+main{width:724px;height:498px;grid-template-rows:57px minmax(0,1fr) 44px 52px 26px;
+  background:radial-gradient(ellipse at 50% 25%,#fffbd4,#ffeda4 70%,#ffbd5a)}
+h1{letter-spacing:5px;font-size:34px}
+#list{display:grid;grid-template-columns:255px 1fr;gap:14px;padding:5px 7px 9px;overflow:visible}
+#list section{border:3px solid #ac5625;border-radius:24px;box-shadow:inset 0 0 0 4px #fff9dd,0 4px #ce8341;text-align:center}
+h2{margin:8px auto 0;font-size:22px;line-height:38px}
+p{margin:0}
+.pass{color:#fffbe7;border-color:#452471!important;background:radial-gradient(ellipse at 50% 44%,#e9b4ff,#8640b7 53%,#402b80);
+  text-shadow:0 2px #502054}
+.emblem{height:120px;background:url(../dream-trial/stand.svg) center/134px 120px no-repeat}
+.pass p{font-weight:bold;font-size:15px;line-height:33px}
+.calendar{color:#673515;border-color:#863c21;background:linear-gradient(#fff899,#ffcf4f 50%,#ffab26 51%,#ffd34b)}
+.salary{background:#fff9d9;color:#78361a}
+.salary h2{color:white;background:linear-gradient(#27afa7,#097b82);text-shadow:0 2px #156157;border-radius:17px;width:94%}
+.period{font-weight:700;font-size:15px;margin:6px 0}
+.amount{display:flex;justify-content:center;align-items:center;gap:12px;font-size:27px;color:#b44211;text-shadow:1px 2px white}
+.amount:before{content:"";width:79px;height:72px;background:url(../../UI/spirit-learning/coins-v1.png) center/contain no-repeat}
+.balance{font-size:17px;font-weight:bold;line-height:32px;margin:0 auto 8px;border-radius:20px;width:82%;background:#ffe6a7}
+.paid{display:inline-block;color:#af3628;border:4px double;border-radius:10px;transform:rotate(-4deg);padding:5px 14px;font-size:18px}
+.salary button{width:172px;font-size:19px;padding:8px 12px}
+#list .check{width:100%;background:#fff9d8;padding:53px 30px;border:2px solid #ad6022;border-radius:22px;font-size:20px}
+#list .check button{margin:30px 10px 0}
+#rules{color:#67381c;font-size:14px}
+#hint{font-size:17px}
