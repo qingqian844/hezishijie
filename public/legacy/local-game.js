@@ -894,7 +894,7 @@
           closeFrame();stop();return topTrip('4',openDreamMap);
         }
         if(from!==dreamMapUrl||scene!=='4'||!['race','endurance'].includes(v))return;
-      }else if(![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#spiritRoom',sportsUrl+'#garden',sportsUrl+'#diamonds',sportsUrl+'#wings',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes(from))return;
+      }else if(![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#spiritRoom',sportsUrl+'#garden',sportsUrl+'#diamonds',sportsUrl+'#wings',sportsUrl+'#wings-rush',sportsUrl+'#wings-course',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes(from))return;
       if(v==='sportsStarter'){
         closeFrame();stop();return window.BoxCompanions?.openSpirits();
       }
@@ -1840,7 +1840,7 @@
   function drawingDesk(mode,label){
     return openYinweiFrame(drawingUrl+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }
-  const newsUrl='local-news.html?v=video-308';
+  const newsUrl='local-news.html?v=video-443';
   const newsQuizIssues=new Set('27 28 29 30 31 32 33 34 35 36 37 20100403 20100422 40 41 42 43 20100901 45 46'.split(' '));
   const newsPrompts={moon:'45',holiday:'46',dream:'46',school:'20100901'};
   function openNewsArchive(){
@@ -1852,17 +1852,18 @@
   // Only the live, outer directory may invite a player to a named activity.
   // The digitised paper inside it stays offline. Never carry user-written text.
   window.addEventListener('message',e=>{
-    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing','box-world:news-moon','box-world:news-auction','box-world:news-lightyear','box-world:news-gratitude','box-world:news-flag','box-world:news-sports'].includes(e.data?.type))return;
+    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing','box-world:news-moon','box-world:news-auction','box-world:news-lightyear','box-world:news-gratitude','box-world:news-flag','box-world:news-sports','box-world:news-wings'].includes(e.data?.type))return;
     const {topic,issue,target}=e.data,actor=npcSyncIdentity(),quiz=e.data.type==='box-world:news-quiz',letter=e.data.type==='box-world:news-letter';
     const drawing=e.data.type==='box-world:news-drawing',moon=e.data.type==='box-world:news-moon';
     const bidding=e.data.type==='box-world:news-auction',starlight=e.data.type==='box-world:news-lightyear';
     const thanks=e.data.type==='box-world:news-gratitude',flag=e.data.type==='box-world:news-flag';
-    const sports=e.data.type==='box-world:news-sports';
+    const sports=e.data.type==='box-world:news-sports',wings=e.data.type==='box-world:news-wings';
+    if(wings?!['rush','course'].includes(e.data.match):e.data.match!==undefined)return;
     if(thanks&&!['28','29'].includes(issue))return;
     if(starlight&&issue!=='46')return;
     if((moon||bidding)&&issue!=='45')return;
     if(drawing&&(!['28','46'].includes(issue)||topic!==undefined))return;
-    if(flag||sports){
+    if(flag||sports||wings){
       if(issue!==undefined||topic!==undefined)return;
     }else if(quiz||letter||drawing||moon||bidding||starlight||thanks){
       if(!newsQuizIssues.has(issue)||topic!==undefined)return;
@@ -1872,8 +1873,9 @@
     const outside=$('#news iframe'),inside=$('#game2 iframe');
     const frame=e.source===inside?.contentWindow?inside:e.source===outside?.contentWindow&&visible($('#news'))&&!inside?outside:null;
     if(!frame||frame.getAttribute('src')!==newsUrl)return;
-    if(flag||sports){
+    if(flag||sports||wings){
       if(frame===inside)closeFrame();else hide('news');
+      if(wings)return openSports('wings-'+e.data.match);
       return sports?openSports():openFlag();
     }
     if(letter)return openFeedback(issue,frame===inside?$('#game2'):$('#news'));
@@ -2472,10 +2474,10 @@
     if(scene!=='garage'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamMap);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-383';
+  const sportsUrl='canvas/sports/index.html?v=video-443';
   function openSports(board=false){
     const unity=scene==='towerHall'||/^tower[1-9]F$/.test(scene);
-    const page=board==='wheel'||board==='wheel-last'||board==='wings'?board:!board?'':unity?'unity':
+    const page=['wheel','wheel-last','wings','wings-rush','wings-course'].includes(board)?board:!board?'':unity?'unity':
       ['home','homeEarly'].includes(scene)?'garden':['garage','farm','spiritRoom'].includes(scene)?scene:scene==='meditationRoom'?'happy':'board';
     stop();return openYinweiFrame(sportsUrl+(page?'#'+page:''),'盒子奥运争霸赛',scene);
   }

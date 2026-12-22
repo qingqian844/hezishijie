@@ -195,6 +195,17 @@ test('五个旧刊头日期直达对应原报，三个征文报期专属按钮�
   links[0].click({preventDefault(){}});sports.click();assert.equal(sent.length,10);
   element('historyReaderClose').click();sports.click();assert.equal(sent.length,11);
   assert.deepEqual({...sent.at(-1).data,target:{...sent.at(-1).data.target}},{type:'box-world:news-sports',target:owner});
+  const banner=element('newsWings');
+  assert.equal(banner.hidden,false);
+  for(const [id,match] of [['newsCourse','course'],['newsRush','rush']]){
+    const n=sent.length,item=element(id);
+    links[0].click({preventDefault(){}});item.click();
+    element('historyReaderClose').click();banner.hidden=true;item.click();assert.equal(sent.length,n);
+    banner.hidden=false;item.click();assert.equal(sent.length,n+1);
+    const {data,origin}=sent.at(-1);
+    assert.deepEqual({...data,target:{...data.target}},{type:'box-world:news-wings',match,target:owner});
+    assert.equal(origin,location.origin);
+  }
 });
 
 test('画石头、填色仅在第 28 和 46 期提供，不把笔迹交给报纸',async()=>{

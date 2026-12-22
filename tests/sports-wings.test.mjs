@@ -266,3 +266,21 @@ test('同一周的两项勇气之翼 · 个人单项独立，队伍总分和奖�
  await view.reply(store.getSports(account,context));view.btn('奖杯总榜').click();
  assert.ok(view.elements.some(e=>e.isConnected&&e.textContent?.startsWith?.('30.4')));
 });
+
+test('第五季公告 · 保留选中的比赛，非赛日只练习，读榜不自动报名或开打',async t=>{
+ const {a,account,store,context,at,week,read,raw}=fixture(t,{offset:0});
+ for(const [dayIndex,event,label,action] of [[1,'course','去试炼场闯关','course'],[3,'rush','去使命之塔','tower']]){
+  at(week+dayIndex*day);
+  const view=counter('sports','tower1F','#wings-'+event,{},a.profile());
+  await view.reply(store.getSports(account,context));
+  assert.match(view.byId('title').textContent,/勇气之翼分榜/);
+  assert.match(view.byId('hint').textContent,/不计分/);
+  assert.equal(view.messages.length,0);
+  assert.equal(view.requests.length,1);
+  view.btn(label).click();
+  assert.equal(view.messages.at(-1).destination,action);
+  assert.equal(view.requests.length,1);
+  assert.equal(read().wings.now.matches.find(m=>m.id===event).me.plays,0);
+ }
+ assert.equal(raw().length,0);
+});

@@ -30,6 +30,15 @@
       if(reader.hidden&&!sports.hidden)host.postMessage({type:'box-world:news-sports',target},location.origin);
     });
   }
+  const wings=document.getElementById('newsWings');
+  if(wings&&target){
+    wings.hidden=false;
+    for(const [id,match] of [['newsRush','rush'],['newsCourse','course']]){
+      document.getElementById(id)?.addEventListener('click',()=>{
+        if(reader.hidden&&!wings.hidden)host.postMessage({type:'box-world:news-wings',match,target},location.origin);
+      });
+    }
+  }
   const flag=document.getElementById('newsFlag');
   if(flag&&target){
     flag.hidden=false;

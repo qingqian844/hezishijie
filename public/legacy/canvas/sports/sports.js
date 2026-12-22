@@ -1,7 +1,8 @@
 (function(root){
   'use strict';
-  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity','#farm','#diamonds','#wings','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section='';
-  let seasonIndex=['#farm','#garage','#spiritRoom','#garden'].includes(location.hash)?null:location.hash==='#wings'?4:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
+  const notice=location.hash==='#wings-rush'?'rush':location.hash==='#wings-course'?'course':'';
+  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity','#farm','#diamonds','#wings','#wings-rush','#wings-course','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section=notice;
+  let seasonIndex=['#farm','#garage','#spiritRoom','#garden'].includes(location.hash)?null:notice||location.hash==='#wings'?4:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
   // Only a verified credit can update the shared backpack/shop wallet.
   const odds=[1,38,10,24,2,16,3,6],sectors=[100,1,5,2,20,3,10,8];
@@ -102,7 +103,11 @@
     const nameOf=id=>v.teams.find(t=>t.id===id).name;
     const date=ms=>{const d=new Date(ms+28800000);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';};
     const place=n=>n?'第 '+n+' 名':'—';
-    const board=()=>{panel='board';section='';last=false;redisplay();};
+    const board=()=>{
+      // Keep the event the player chose in the notice across signing up.
+      if(panel==='board'||!notice||seasonIndex!==4)section='';
+      panel='board';last=false;redisplay();
+    };
     const wheel=()=>{panel='wheel';redisplay();};
     const accepted=body?.action==='claim'&&body.kind!=='champion';
     if(accepted){
