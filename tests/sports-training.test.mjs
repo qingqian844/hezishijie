@@ -394,3 +394,141 @@ test('突发事件 · 预览可退出，损坏倍率或断线从服务器找回�
   assert.equal(score().plays,1);e.api.close();
  }
 });
+
+function paidTraining(t,quantity=3){
+ const g=multiple(t),{a,store,state,db}=g;
+ const exchange=n=>store.exchangeBoxCrystals(a.account,{quantity:n,coinsPerCrystal:1000,requestId:randomUUID()});
+ if(quantity)exchange(quantity);
+ store.respondFriend(a.account,store.requestFriend(g.b.account,a.account).request.id,'accept');
+ const funds=()=>store.getBoxCrystals(a.account).boxCrystals.balance;
+ const bill=(task,price=1)=>({action:'crystalFinish',trainingId:task.trainingId,requestId:randomUUID(),
+  confirmed:true,currency:'crystals',walletRevision:state().trainingWallet.revision,price});
+ const snapshot=()=>['users','garage_state','garage_training_results','sports_diamonds','box_crystal_wallets','box_crystal_shop_receipts']
+  .map(table=>db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all());
+ return {...g,funds,exchange,bill,snapshot};
+}
+
+test('训练场 · 三分钟三盒晶，重复确认只付一次，教学蛋晶和周榜分开核对',async t=>{
+ const g=paidTraining(t),{a,b,begin,bill,send,tick,state,funds,score,enter,snapshot,db,finish}=g;
+ const req=await activityApi(t,g),post=body=>req(a,'garage/action',body);
+ const task=begin('speed'),order=bill(task,3),before=snapshot();
+ assert.deepEqual(state().trainingWallet,{revision:1,balance:3});
+ for(const patch of [{confirmed:false},{price:'3'},{price:0},{requestId:''},{walletRevision:null},
+     {currency:'eggs'},{xp:80},{account:b.account},{readyAt:1},{incident:true},{free:true}])
+  assert.equal((await post({...order,...patch})).status,400);
+ assert.equal((await post({...order,price:1})).code,'GARAGE_TRAINING_PRICE');
+ assert.equal((await post({...order,walletRevision:0})).code,'GARAGE_TRAINING_WALLET');
+ assert.deepEqual(snapshot(),before);tick(59999);
+ const all=await Promise.all([post(order),post(order),post(order)]);
+ assert.ok(all.every(r=>r.status===200));assert.equal(all.filter(r=>!r.replayed).length,1);
+ const {training,garage}=all[0],{payment}=training;
+ assert.equal(training.crystalsUsed,0);assert.equal(training.quick,true);
+ assert.equal(training.xp,70);assert.equal(training.sports.amount,700);
+ assert.equal(payment.balanceBefore,3);assert.equal(payment.price,3);
+ assert.equal(payment.balanceAfter,0);assert.equal(payment.walletRevision,2);
+ assert.equal(payment.requestId,order.requestId);assert.equal(payment.readyAt-payment.paidAt,120001);
+ assert.equal(garage.eggCrystals,0);assert.equal(garage.training,null);
+ assert.deepEqual(garage.lastPaidTraining,training);assert.deepEqual(garage.trainingResult,training);
+ assert.equal(garage.trainingWallet,undefined);assert.equal(funds(),0);
+ const sales=db.prepare('SELECT item_id,crystals_spent FROM box_crystal_shop_receipts').all();
+ assert.equal(sales.length,1);assert.equal(sales[0].item_id,'garage-training:'+task.trainingId);assert.equal(sales[0].crystals_spent,3);
+ for(const patch of [{requestId:randomUUID()},{price:2},{walletRevision:2}])
+  assert.equal((await post({...order,...patch})).code,'GARAGE_TRAINING_CONFLICT');
+ for(const quick of [true,false])assert.equal((await post(finish(task,quick))).code,'GARAGE_TRAINING_CONFLICT');
+ assert.deepEqual(score(),{points:700,rank:1,plays:1});const after=snapshot();
+ tick(7*86400000);
+ assert.equal(state().trainingResult,undefined);assert.deepEqual(state().lastPaidTraining,training);
+ assert.deepEqual(send(order).training,training);assert.deepEqual(snapshot(),after);
+ enter(b,a);assert.equal(state(b,a).lastPaidTraining,undefined);assert.equal(state(b,a).trainingWallet,undefined);
+ assert.throws(()=>send(order,b),{code:'GARAGE_TRAINING_ROOM'});
+});
+
+test('训练场 · 降价重报，余额变更、过期、跨车和换房间的确认不扣款',t=>{
+ const {a,b,begin,train,bill,tick,send,funds,enter,exchange,state,snapshot,finish}=paidTraining(t,1);
+ const first=begin('speed'),quote=bill(first,3);
+ assert.throws(()=>send(quote),{code:'BOX_CRYSTAL_INSUFFICIENT'});
+ exchange(2);assert.throws(()=>send(quote),{code:'GARAGE_TRAINING_WALLET'});
+ const fresh=bill(first,3);tick(60000);assert.throws(()=>send(fresh),{code:'GARAGE_TRAINING_PRICE'});
+ const cheaper=bill(first,2);
+ enter(a,b);assert.throws(()=>send(cheaper),{code:'GARAGE_TRAINING_ROOM'});enter(a);
+ enter(b,a);assert.equal(state(b,a).trainingWallet,undefined);
+ assert.equal(send(cheaper).training.payment.price,2);assert.equal(funds(),1);
+ tick(6000000);
+ const second=train('pear-1'),next=bill(second),before=snapshot();
+ assert.throws(()=>send({...next,requestId:cheaper.requestId}),{code:'BOX_CRYSTAL_REQUEST_REUSED'});
+ tick(60000);assert.throws(()=>send(next),{code:'GARAGE_TRAINING_READY'});
+ assert.deepEqual(snapshot(),before);
+ assert.equal(send(finish(second)).training.xp,20);assert.equal(funds(),1);
+ assert.equal(state().lastPaidTraining.instanceId,first.instanceId);
+ assert.throws(()=>send(next),{code:'GARAGE_TRAINING_CONFLICT'});
+});
+
+test('训练场 · 首圈和旧存档保留原领取方式，双车加速按各车结算，写入失败整单回滚',t=>{
+ const {a,begin,bill,train,send,tick,state,score,db,finish,snapshot,funds}=paidTraining(t,2);
+ const lesson=begin('basic',a,{lesson:true});
+ assert.equal(state().trainingWallet,undefined);
+ const other=train('pear-1'),cmd=bill(other);
+ assert.throws(()=>send({...cmd,trainingId:lesson.trainingId}),{code:'GARAGE_TRAINING_INELIGIBLE'});
+ for(const [op,table] of [['INSERT','garage_training_results'],['UPDATE','garage_state'],['INSERT','sports_diamonds']]){
+  db.exec("CREATE TRIGGER reject_payment BEFORE "+op+" ON "+table+" BEGIN SELECT RAISE(ABORT,'reject test order'); END");
+  const before=snapshot();assert.throws(()=>send(cmd),/reject test order/);assert.deepEqual(snapshot(),before);
+  db.exec('DROP TRIGGER reject_payment');
+ }
+ assert.equal(send(cmd).training.instanceId,other.instanceId);
+ assert.equal(state().training.trainingId,lesson.trainingId);
+ tick(60000);send(finish(lesson));assert.equal(score().points,400);
+ const old=begin();db.prepare("UPDATE garage_state SET data=json_remove(data,'$.training.crystalSpeed') WHERE account=?").run(a.account);
+ assert.throws(()=>send({...cmd,trainingId:old.trainingId,requestId:randomUUID(),walletRevision:2}),{code:'GARAGE_TRAINING_INELIGIBLE'});
+ tick(60000);assert.equal(send(finish(old)).training.xp,20);assert.equal(funds(),1);
+});
+
+test('训练场 · 余额不足不可确认，报价到时不能继续扣款，重读后可按新价支付或免费领',async t=>{
+ for(const quantity of [0,3]){
+  const {a,store,begin,send,now,tick,funds,score}=paidTraining(t,quantity);
+  begin('speed');
+  const e=garageClient.createGarageHarness({profile:a.profile(),now,advance:tick,request:(_,options)=>
+   options.method?send(options.body):store.getGarage(a.account)});
+  e.api.open();await garageClient.settle();
+  e.api.openModes();await garageClient.settle();e.button('盒晶加速 · 3 盒晶').click();
+  if(!quantity)assert.equal(e.button('盒晶不足').disabled,true);
+  else assert.equal(e.button('确认使用 3 盒晶').disabled,false);
+  e.advance(60000);assert.equal(e.button('费用已变，请重读').disabled,true);
+  e.button('重读进度').click();await garageClient.settle();e.button('盒晶加速 · 2 盒晶').click();
+  if(quantity){
+   e.button('确认使用 2 盒晶').click();await garageClient.settle();
+   assert.match(e.get('.garage-training-bill-receipt').textContent,/结算时余额 3 → 1 盒晶/);
+  }else{
+   e.advance(120000);assert.equal(e.button('现在可免费领取').disabled,true);
+   e.button('返回训练').click();e.button('训练完成，返回车库').click();await garageClient.settle();
+  }
+  assert.equal(funds(),quantity?1:0);assert.equal(score().points,700);
+  assert.deepEqual(e.errors,[]);e.api.close();
+ }
+});
+
+test('训练场 · 丢失或错配的付款回执重读原单，保留事件和本周积分',async t=>{
+ for(const problem of ['offline','payment','receipt','instance','amount']){
+  const {a,store,begin,send,now,tick,funds,score,state}=paidTraining(t,2);
+  begin('basic',a,{incident:true});
+  const e=garageClient.createGarageHarness({profile:a.profile(),now,advance:tick,request:(_,options)=>{
+   if(!options.method)return store.getGarage(a.account);
+   const result=send(options.body);
+   if(problem==='offline')throw Error('付款回复丢失');
+   if(problem==='payment')result.training.payment.requestId=randomUUID();
+   if(problem==='receipt')delete result.garage.lastPaidTraining;
+   if(problem==='instance')result.training.instanceId='pear-1';
+   if(problem==='amount')result.training.payment.balanceAfter=0;
+   return result;
+  }});
+  e.api.open();await garageClient.settle();
+  e.api.openModes();await garageClient.settle();e.button('盒晶加速 · 1 盒晶').click();
+  e.button('返回训练').click();assert.equal(funds(),2);
+  e.button('盒晶加速 · 1 盒晶').click();e.button('确认使用 1 盒晶').click();await garageClient.settle();
+  assert.equal(e.get('.garage-training-bill-receipt'),null);assert.equal(e.errors.length,1);
+  e.button('重读进度').click();await garageClient.settle();
+  const text=e.get('.garage-training-bill-receipt').textContent;
+  assert.ok(text.includes(state().lastIncident.incident.name));
+  assert.ok(text.includes('友谊之钻 +'+score().points));assert.equal(funds(),1);assert.equal(score().plays,1);
+  e.api.close();
+ }
+});

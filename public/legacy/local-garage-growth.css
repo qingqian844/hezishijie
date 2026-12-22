@@ -1088,3 +1088,21 @@
 }
 #garageGrowthLayer .garage-rank-me .garage-rank-reload{color:#104565;background:linear-gradient(#e2f8ff,#88c9ef)}
 #garageGrowthLayer .garage-rank-confirm p{margin-top:17px;font-size:17px;color:#fff0b2}
+
+#garageGrowthLayer .garage-training-bill{
+ position:absolute;left:357px;top:428px;display:flex;align-items:center;gap:18px;
+ padding:10px 14px 10px 24px;border:4px solid #c1f6ff;border-radius:21px;
+ background:linear-gradient(#29678c,#144460);box-shadow:0 4px 0 #0b3250;
+ color:#e0f9ff;font:bold 20px "Microsoft YaHei",sans-serif
+}
+#garageGrowthLayer :is(.garage-training-check,.garage-training-refresh,.garage-training-pay){
+ font:900 20px/28px "Microsoft YaHei",sans-serif;padding:8px 18px;border-radius:15px;border:3px solid #774115;
+ background:linear-gradient(#fff9ba,#ffcd56 49%,#ffb534 50%,#ffd77f);color:#573006;cursor:pointer
+}
+#garageGrowthLayer .garage-training-bill-actions{margin-top:19px;display:flex;gap:16px}
+#garageGrowthLayer .garage-training-refresh{background:linear-gradient(#d2f8fe,#67defc);color:#123d57;border-color:#1b4e69}
+#garageGrowthLayer .garage-training-pay:disabled{background:#afc6cd;color:#355364;border-color:#5a8193;opacity:1}
+#garageGrowthLayer .garage-training-bill-receipt{gap:17px}
+#garageGrowthLayer .garage-training-history{color:#114a55;background:linear-gradient(#dbffc1,#7adbcb);text-shadow:none}
+#garageGrowthLayer .garage-growth-training:has(.garage-incident-pending) .garage-training-team{top:344px}
+#garageGrowthLayer .garage-growth-training:has(.garage-incident-pending) .garage-training-list{max-height:93px}

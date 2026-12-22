@@ -901,3 +901,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 本人车库读取 `GET /api/garage/ranks`，返回 `server`、`visible`、`version`、`personal` 和 `rows`。从同一站台的已完成声望赛及双方个人收据统计，普通场、未完成和重复读取不计入。未公开时个人名次为 `null`。他人不返回账号，屏蔽位仅保留名次和隐藏标志。
 - `POST /api/garage/action` 使用 `{action:"rankVisibility",rankServer,visible,version}`，服务端按本人和当前站台读取，公开至少需要一次有效声望赛。成功后版本加一，原请求立即重送只回显当前设置，拒绝过期设置，不改赛车和余额。
+
+### 训练场盒晶快速完成（第 439 批）
+
+- 本人新开非教学训练标记 `crystalSpeed`，有适用任务才附 `trainingWallet`。`POST /api/garage/action` 使用 `{action:"crystalFinish",trainingId,requestId,confirmed:true,currency:"crystals",price,walletRevision}`。校验本人实时车库、未到时的训练项目、服务端剩余分钟数向上取整和钱包版本。
+- 钱包消费 `garage-training:<训练编号>`、小车经验、事件、周榜和训练收据共享事务。`training.payment` 含消费单号、盒晶金额、结算前后余额、版本、项目、原结束时刻和支付时刻。`crystalsUsed` 只统计蛋晶。本人 `lastPaidTraining` 跨周保留，按训练编号重送同一确认回原单，金额、版本、操作号或结算方式改变时拒绝。
