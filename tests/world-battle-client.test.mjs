@@ -347,3 +347,30 @@ test('错误回血回执不展示结果，补查复用原请求，切场景后�
  x.change({scene:'beach'});x.change({scene:'ditch'});await x.reply(x.requests.at(-1));
  assert.equal(x.get('.s-fire').getAttribute('aria-pressed'),'false');
 });
+
+test('火焰山可同时拾取火球和召集巨蚊兽，回执丢失按原号核对，实战只消耗一发',async t=>{
+ const x=fixture(t,{scene:'volcano'}),get=()=>x.get('.lwb-loose');
+ for(let i=0;i<12;i++){
+  if(i)x.api.refresh();
+  await x.reply(x.pending());
+  if(get())break;
+  x.advance(600000);
+ }
+ assert.equal(get().getAttribute('aria-label'),'拾取火球一枚');
+ const n=x.getAll('.lwb-loose').length;
+ x.get('.lwb-sign').click();assert.equal(x.get('#wbHud').hidden,false);
+ get().click();const r=x.pending('POST');assert.equal(r.options.body.scene,'volcano');
+ assert.equal(r.options.body.weapon,'fireball');
+ x.execute(r);await x.reject(r);
+ x.get('.lwb-retry').click();const again=x.pending('POST');
+ assert.deepEqual(again.options.body,r.options.body);await x.reply(again);
+ assert.equal(x.getAll('.lwb-loose').length,n-1);
+ assert.equal(x.profile.coins,3000);
+ assert.match(x.get('.lwb-notice').textContent,/火球/);
+ x.get('.lwb-summon').click();await x.reply(x.pending('POST'));
+ x.advance(5000);x.store.sweepWorldBattles();x.api.refresh();await x.reply(x.pending());
+ x.get('.wbBoss').click();const hit=x.pending('POST');assert.equal(hit.options.body.weapon,'fireball');
+ const reply=x.execute(hit);assert.equal(reply.worldBattles.ammo.fireball,0);await x.reply(hit,reply);
+ assert.match(x.get('.lwb-hp-label').textContent,/165\/180/);
+ assert.equal(x.getAll('.lwb-loose').length,n-1);
+});

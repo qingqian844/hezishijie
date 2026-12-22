@@ -58,6 +58,16 @@ export function initAmmoClaims(db){
        OR (quantity=1 AND spot BETWEEN 0 AND 3 AND bucket=CAST(claimed_at/600000 AS INTEGER) AND
              ((scene IN ('snowMount','beach') AND weapon='icebomb') OR (scene IN ('6','tribe') AND weapon='fireball')))),
     PRIMARY KEY(account,day,weapon,scene,bucket,spot)) STRICT;
+    -- Older world_ammo_claims tables have a fixed CHECK on the four scenes.
+    -- Keep them intact and count the new fireballs against the same budget.
+    CREATE TABLE IF NOT EXISTS world_volcano_fireballs(
+      account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      day TEXT NOT NULL CHECK(length(day)=10 AND date(day) IS NOT NULL AND date(day)=day),
+      spot INTEGER NOT NULL CHECK(spot BETWEEN 0 AND 3),
+      bucket INTEGER NOT NULL CHECK(bucket=CAST(claimed_at/600000 AS INTEGER)),
+      claimed_at INTEGER NOT NULL CHECK(claimed_at>=0 AND date(claimed_at/1000,'unixepoch','+8 hours')=day),
+      PRIMARY KEY(account,day,bucket,spot)
+    ) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS world_ammo_basket_once ON world_ammo_claims(account,day,weapon) WHERE quantity=200;`);
 }
 export const basketClaim=(one,account,day,weapon)=>
@@ -66,7 +76,7 @@ export const basketClaim=(one,account,day,weapon)=>
 const {startHour,endHour,item}=TIMED_EVENTS[0];
 const {dayMs,utcOffsetMs}=TIMED_EVENT_RULES;
 export const baskets=Object.freeze(['8','beach']);
-const loose=new Map([['snowMount','icebomb'],['beach','icebomb'],['6','fireball'],['tribe','fireball']]);
+const loose=new Map([['snowMount','icebomb'],['beach','icebomb'],['6','fireball'],['volcano','fireball'],['tribe','fireball']]);
 export function mapPickups(one,p,t){
   const scene=p.scene,hasBaskets=baskets.includes(scene),weapon=loose.get(scene);
   if(!hasBaskets&&!weapon)return null;
@@ -83,7 +93,11 @@ export function mapPickups(one,p,t){
     // rule. Rerolling on reconnect, station change or GET would enable farming.
     const bucket=Math.floor(t/600000);
     const {used,mask}=one(`SELECT COUNT(*) used,COALESCE(SUM(CASE WHEN scene=? AND bucket=? THEN 1 << spot ELSE 0 END),0) mask
-       FROM world_ammo_claims WHERE account=? AND day=? AND weapon=? AND quantity=1`,scene,bucket,p.account,day,weapon);
+       FROM (
+         SELECT scene,bucket,spot FROM world_ammo_claims WHERE account=? AND day=? AND weapon=? AND quantity=1
+         UNION ALL
+         SELECT 'volcano',bucket,spot FROM world_volcano_fireballs WHERE account=? AND day=? AND ?='fireball'
+       )`,scene,bucket,p.account,day,weapon,p.account,day,weapon);
     const remaining=Math.max(0,10-used),spots=[];
     for(let spot=0;spot<4&&spots.length<remaining;spot++){
       const roll=createHash('sha256').update([p.account,scene,bucket,spot].join(':')).digest().readUInt32BE()%100;
@@ -106,7 +120,7 @@ export function pickAmmo({one,run,fail,add},p,body,t){
         fail(403,'SHARK','请先戴好鲨鱼帽，再去马里亚纳领取。');
     }
     const name=weapon==='icebomb'?'冰弹':'火球';
-    const hint=weapon==='icebomb'?'还可以去冰激凌雪山和海滩拾取哦！':'还可以去吐哈拉沙漠和土著部落拾取哦！';
+    const hint=weapon==='icebomb'?'还可以去冰激凌雪山和海滩拾取哦！':'还可以去吐哈拉沙漠、火焰山和土著部落拾取哦！';
     if(state.baskets[weapon])fail(409,'ALREADY_CLAIMED','今天已经领过'+name+'了，明天再来吧！'+hint);
     if(!state.baskets.active)fail(409,'BASKET_CLOSED','每天的15:00—16:00才可以领取哦！'+hint);
     quantity=state.baskets.quantity;
@@ -116,7 +130,10 @@ export function pickAmmo({one,run,fail,add},p,body,t){
     ({bucket,spot}=body);quantity=1;
   }
   add(p,weapon,quantity);
-  run('INSERT INTO world_ammo_claims(account,day,weapon,scene,spot,bucket,quantity,claimed_at) VALUES (?,?,?,?,?,?,?,?)',
+  if(scene==='volcano'){
+    run('INSERT INTO world_volcano_fireballs(account,day,spot,bucket,claimed_at) VALUES (?,?,?,?,?)',
+      p.account,state.day,spot,bucket,t);
+  }else run('INSERT INTO world_ammo_claims(account,day,weapon,scene,spot,bucket,quantity,claimed_at) VALUES (?,?,?,?,?,?,?,?)',
     p.account,state.day,weapon,scene,spot,bucket,quantity,t);
   return {weapon,day:state.day,quantity,cost:0,scene,spot,bucket};
 }

@@ -12,6 +12,7 @@
   beach:[[159,347],[377,431],[458,341],[665,395]],
   snowMount:[[219,412],[510,410],[610,247],[818,486]],
   '6':[[177,453],[342,349],[598,431],[736,361]],
+  volcano:[[151,405],[239,476],[353,369],[505,318]],
   tribe:[[236,300],[459,254],[606,343],[711,267]]
  };
  let aim=null;
@@ -566,7 +567,7 @@
   if(lastHolder&&s.holder&&lastHolder!==s.holder)flyBubble(lastHolder,s.holder);lastHolder=s.holder||'';paintPlayers(s);
   for(const e of s.events){if(events.has(e.id))continue;events.add(e.id);if(snapshot.now-e.at>15000)continue;if(e.kind==='boom'){boom(e);say(e.name+' 的雷泡泡炸了，被送到火焰山');}if(heroes&&e.kind==='end'&&e.reason==='elimination')loadHeroes();if(e.kind==='reward'&&String(e.account)===c.account)say('本场幸存奖励 '+e.coins+' 盒币，已由服务器入账');}if(events.size>200)events=new Set([...events].slice(-100));
  }
- function paint(){if(!snapshot||!layer||!same(snapshot.scope,context()))return;if(context().scene==='mosNest'){paintDens();return;}if(SUPPLY_ROOMS.has(context().scene)){paintPickups(context());paintDisabled();return;}let note=controls.get('rule');if(!note?.isConnected){note=node('div','lwb-rule-badge',labelText());layer.append(note);controls.set('rule',note);}paintCamp();paintBoss();paintSaolei();paintDisabled();}
+ function paint(){if(!snapshot||!layer||!same(snapshot.scope,context()))return;if(context().scene==='mosNest'){paintDens();return;}if(SUPPLY_ROOMS.has(context().scene)){paintPickups(context());paintDisabled();return;}if(context().scene==='volcano')paintPickups(context());let note=controls.get('rule');if(!note?.isConnected){note=node('div','lwb-rule-badge',labelText());layer.append(note);controls.set('rule',note);}paintCamp();paintBoss();paintSaolei();paintDisabled();}
  function sceneChanged(){const c=context();if(signature(c)!==lastSignature){clear();lastSignature=signature(c);}refresh();}
  function speedOf(account){if(context().scene!=='boomzone'||!snapshot)return 1;const a=account==='move'?context().account:String(account),fx=snapshot.saolei.fx.find(f=>f.account===a&&f.ms>Date.now()-snapshotAt);return fx?(snapshot.rules.saolei.fxSpeed[fx.kind]||1):1;}
  // Public saolei.js WALLS, measured against its 2026-10-19 1024x645 map.

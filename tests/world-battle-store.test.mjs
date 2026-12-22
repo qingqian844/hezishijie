@@ -210,3 +210,47 @@ test('蓝黄交界的延迟瞄准不扣弹，客户端不能指定恢复量或�
  const shot=x.action(a,{...request,weapon:'icebomb',aimPhase:'fire'});
  assert.equal(shot.worldBattles.boss.hp,150);assert.equal(shot.receipt.damage,15);
 });
+
+test('火焰山与沙漠、土著共用十枚火球的当日额度，换站和重开也不再出现',t=>{
+ const x=fixture(t),a=x.user('1000001');
+ x.advance(Date.parse('2033-05-19T09:00:00+08:00')-x.now());
+ const see=()=>x.store.getWorldBattles(a).worldBattles.pickups.loose;
+ let total=0,volcano=0;
+ for(let i=0;i<32&&total<10;i++){
+  const scene=['6','volcano','tribe','volcano'][i%4];
+  x.move(a,scene);
+  const s=see();assert.equal(s.weapon,'fireball');assert.equal(s.remaining,10-total);
+  for(const spot of s.spots){
+   const req={action:'ammo-pick',scene,server:1,weapon:s.weapon,spot,bucket:s.bucket,requestId:x.id()};
+   if(scene==='volcano'){
+    denied(()=>x.action(a,{...req,weapon:'icebomb'}),'NO_PICKUP');
+    denied(()=>x.action(a,{...req,action:'basket-claim',bucket:undefined,spot:undefined}),'FIELDS');
+    denied(()=>x.action(a,{action:'basket-claim',scene,server:1,weapon:s.weapon}),'SCOPE');
+    denied(()=>x.action(a,{...req,server:2}),'SCOPE');
+    denied(()=>x.action(a,{...req,scene:'6'}),'SCOPE');
+    if(!volcano){
+     x.failPersist(true);assert.throws(()=>x.action(a,req));x.failPersist(false);
+     assert.ok(see().spots.includes(spot));
+    }
+    volcano++;
+   }
+   const r=x.action(a,req);assert.equal(r.worldBattles.ammo.fireball,++total);
+   assert.equal(r.receipt.scene,scene);assert.equal(r.receipt.cost,0);
+   if(scene==='volcano'){
+    x.reopen();assert.ok(x.action(a,req).replayed);assert.ok(!see().spots.includes(spot));
+    x.move(a,scene,2);assert.ok(!see().spots.includes(spot));x.move(a,scene);
+    denied(()=>x.action(a,{...req,requestId:x.id()}),'NO_PICKUP');
+   }
+  }
+  x.advance(600000);
+ }
+ assert.equal(total,10);assert.ok(volcano>0&&volcano<10);
+ for(const scene of ['6','tribe','volcano']){
+  x.move(a,scene);assert.equal(see().remaining,0);assert.deepEqual(see().spots,[]);
+ }
+ assert.equal(x.one('SELECT COUNT(*) n FROM world_volcano_fireballs').n,volcano);
+ assert.equal(x.one('SELECT COUNT(*) n FROM world_ammo_claims').n,10-volcano);
+ assert.equal(x.p(a).coins,3000);
+ x.move(a,'snowMount');assert.equal(see().remaining,10);
+ x.advance(86400000);x.move(a,'volcano');assert.equal(see().remaining,10);
+});

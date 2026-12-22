@@ -281,7 +281,7 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
    // recovery, cleanup and already-committed receipts must remain available.
    if(['boss-start','boss-hit','saolei-join'].includes(body.action)&&isOtherCombatBusy(account))fail(409,'BUSY','请先结束当前战斗，再参加世界对战');
    if(pickup){
-    requireScope(p,['8','beach','snowMount','tribe','6']);
+    requireScope(p,['8','beach','snowMount','tribe','6','volcano']);
     if(p.scene!==body.scene||p.server!==body.server)fail(409,'SCOPE','场景已变化，请重新拾取。');
     Object.assign(detail,pickAmmo({one,run,fail,add},p,body,t),{server:p.server,requestId:body.requestId});
     persist(p);
