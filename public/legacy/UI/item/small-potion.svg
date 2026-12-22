@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 94" width="92" height="94" stroke-linejoin="round" stroke-linecap="round">
+ <title>隐卫小瓶药水</title>
+ <defs>
+  <linearGradient id="red" x2=".56" y2="1"><stop stop-color="#ffbb55"/><stop offset=".5" stop-color="#ff4b22"/><stop offset="1" stop-color="#b11d27"/></linearGradient>
+  <linearGradient id="rim" x2=".33" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#82c8de"/></linearGradient>
+ </defs>
+ <ellipse cx="45" cy="84" rx="33" ry="6" fill="#652417" opacity=".2"/>
+ <g stroke="#773117" stroke-width="4">
+  <path d="M30 21V34C-1 51 14 84 38 84H55C82 83 90 48 62 34V21Z" fill="url(#rim)"/>
+  <path d="M24 49Q31 45 44 49Q61 54 69 47C79 68 60 79 53 79H37C28 79 15 65 24 49Z" fill="url(#red)" stroke="none"/>
+  <rect x="31" y="7" width="30" height="17" rx="5" fill="#cf894a"/>
+  <rect x="23" y="17" width="46" height="12" rx="6" fill="#ffd146"/>
+  <path d="M42 9V13M53 9V12" stroke-width="3"/>
+  <path d="M31 46L26 55" stroke="white" stroke-width="6"/>
+  <path d="M40 47H50V55H59V65H50V74H40V65H32V55H40Z" fill="#fff2b3" stroke="#bb3122" stroke-width="2.6"/>
+ </g>
+</svg>

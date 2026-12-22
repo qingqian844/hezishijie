@@ -230,3 +230,40 @@
 #timedEventsLayer .timed-spirit-gifts .timed-nursery-bag{left:auto;right:23%;background:#fff7d4 url('UI/bb_button/spirit.png') no-repeat 11px center/26px auto}
 #timedEventsLayer .timed-spirit-gifts .timed-status{top:104%}
 #timedEventsLayer .timed-spirit-gifts .timed-scene-gift-retry{top:104%}
+
+/* August 1 login rewards. The progress row shows actual dates, independent
+   of the uninterrupted-login level shown on each reward card. */
+#timedEventsLayer button.august-entry{position:absolute;right:188px;top:312px;padding:3px 19px;border:2px solid #8b4019;border-radius:20px;
+ color:#fff7b5;font:bold 16px/23px "Microsoft YaHei",sans-serif;letter-spacing:1px;text-shadow:0 2px #8b2110;
+ background:linear-gradient(#ff9357,#ec4415 48%,#c8260a 52%,#f14d1a);box-shadow:inset 0 0 0 2px #ffd872,0 2px #91401b}
+#timedEventsLayer .august-panel{left:97px;top:45px;width:830px;height:518px;display:flex;flex-direction:column;align-items:center;
+ padding:13px 21px;border-radius:36px;border:5px solid #7d391b;color:#733b1a;font:16px/1.5 "Microsoft YaHei",sans-serif;
+ background:radial-gradient(ellipse at 50% 46%,#fffde1,#fff0bc 63%,#ffc45f);
+ box-shadow:0 0 0 4px #ffdd78,0 6px 0 5px #763114,0 15px 26px #381e07b0,inset 0 0 0 4px #fffcda}
+#timedEventsLayer .august-panel .timed-close{top:15px;right:17px}
+#timedEventsLayer .august-panel h2{font-size:30px;line-height:43px;font-weight:900;letter-spacing:4px;color:#ab2c0d;text-shadow:0 2px white}
+#timedEventsLayer .august-dates{font-size:17px;font-weight:700;line-height:27px}
+#timedEventsLayer .august-track,#timedEventsLayer .august-records{display:grid;grid-template-columns:repeat(7,1fr);width:100%;gap:7px}
+#timedEventsLayer .august-track{margin:11px 0 5px}
+#timedEventsLayer .august-day{display:flex;height:165px;flex-direction:column;align-items:center;border:2px solid #b57330;
+ border-radius:16px;background:linear-gradient(#ffe5a7,#fffef2);overflow:hidden;box-shadow:inset 0 -4px #ffda8a}
+#timedEventsLayer .august-day b{width:100%;text-align:center;color:#fffde1;background:#a55728;line-height:28px;font-size:15px}
+#timedEventsLayer .august-day img{width:66px;height:63px;object-fit:contain;pointer-events:none;margin:3px auto}
+#timedEventsLayer .august-day strong{font-size:15px;line-height:18px;max-width:86px;min-height:36px;display:flex;align-items:center;text-align:center;text-wrap:balance}
+#timedEventsLayer .august-day small{font-size:13px;color:#765434;line-height:21px}
+#timedEventsLayer .august-day[data-today=true]{border-color:#c72f15;box-shadow:0 0 0 2px #ff9820,inset 0 0 0 3px #ffc537;background:#fffcab}
+#timedEventsLayer .august-day[data-today=true] b{background:#d53713;color:white}
+#timedEventsLayer .august-records>div{text-align:center;color:#88512d;font-size:14px;line-height:21px;padding:2px 0;border-radius:12px}
+#timedEventsLayer .august-records span{display:block;font-weight:bold}
+#timedEventsLayer .august-records .received{color:#316326;background:#d7f390}
+#timedEventsLayer .august-records .current{background:#ffc168;color:#8b2a12}
+#timedEventsLayer .august-card{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:63px}
+#timedEventsLayer .august-card strong{font-size:21px;color:#9c2e11}
+#timedEventsLayer .august-card span{font-size:16px}
+#timedEventsLayer .august-actions{display:flex;gap:19px;margin:3px auto 11px}
+#timedEventsLayer .august-actions button{height:43px;min-width:155px;font-weight:bold;font-size:18px;padding:2px 17px;border:2px solid #904619;
+ border-radius:23px;background:linear-gradient(#fffdf0,#ffe3a1);color:#70401b;box-shadow:inset 0 2px white,0 3px #79310e}
+#timedEventsLayer .august-actions .august-go{color:#28540e;background:linear-gradient(#d9ff75,#97dc35);border-color:#4e791d;box-shadow:inset 0 2px white,0 3px #3d6b0d}
+#timedEventsLayer .august-actions button:disabled{opacity:.6}
+#timedEventsLayer .august-panel .august-rule{font-size:14px;line-height:22px}
+#timedEventsLayer .august-source{font-size:13px;line-height:20px;color:#77451c}

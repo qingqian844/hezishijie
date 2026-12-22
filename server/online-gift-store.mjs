@@ -1,3 +1,4 @@
+import {createAugustLogin} from './august-login.mjs';
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
 import {ONLINE_GIFT_RULES as R,ONLINE_GIFT_TIERS,DAILY_SIGN_IN,onlineGiftCatalog,onlineGiftDay} from './online-gift-catalog.mjs';
@@ -7,7 +8,7 @@ const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
  * never from a HTTP payload or client clock. One account has one verified lease.
  * Persisted totals survive a restart; a fresh boot epoch discards an old lease.
  */
-export function createOnlineGiftStore({db,one,run,transaction,now=Date.now,requireProfile,persist,grantSignInSeeds}){
+export function createOnlineGiftStore({db,one,run,transaction,now=Date.now,requireProfile,persist,grantSignInSeeds,getLiveActor,grantGrowth,grantNutrition,isDeploymentDraining}){
   const bootEpoch=randomUUID();let closed=false;
   db.exec(`CREATE TABLE IF NOT EXISTS online_gift_days(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -24,6 +25,7 @@ export function createOnlineGiftStore({db,one,run,transaction,now=Date.now,requi
     id TEXT PRIMARY KEY,account TEXT NOT NULL,day TEXT NOT NULL,tier_id TEXT NOT NULL,request_id TEXT NOT NULL,
     receipt TEXT NOT NULL CHECK(json_valid(receipt)),UNIQUE(account,day,tier_id),UNIQUE(account,request_id),
     FOREIGN KEY(account,day) REFERENCES online_gift_days(account,day) ON DELETE CASCADE) STRICT;`);
+  const {board,augustLoginAction}=createAugustLogin({db,transaction,now,requireProfile,getLiveActor,persist,grantGrowth,grantNutrition,isDeploymentDraining,view});
   function clock(){const time=now();try{onlineGiftDay(time);}catch{fail(409,'ONLINE_GIFT_TIME_INVALID','服务器时间无效');}return time;}
   const profile=account=>requireProfile(requireAccount(account));
   function touchDay(account,time,credit=0,firstTime=time){
@@ -76,7 +78,7 @@ export function createOnlineGiftStore({db,one,run,transaction,now=Date.now,requi
         canClaim:reached&&!claimed,status:claimed?'claimed':reached?'available':'waiting',claimId:claims.get(tier.id)??null};
     }
     return {profile:p,serverTime:time,onlineGifts:{day,timezone:R.timezone,revision:row?.revision??0,onlineMs,streakDays:streak(p.account,day),rules:R,
-      tiers:ONLINE_GIFT_TIERS.map(progress),daily:progress(DAILY_SIGN_IN)}};
+      tiers:ONLINE_GIFT_TIERS.map(progress),daily:progress(DAILY_SIGN_IN),august:board(p.account,time)}};
   }
   const getOnlineGifts=account=>transaction(()=>view(profile(account),clock()));
   function claimOnlineGift(account,body){
@@ -114,5 +116,5 @@ export function createOnlineGiftStore({db,one,run,transaction,now=Date.now,requi
     if(closed)return;
     transaction(()=>run('UPDATE online_gift_leases SET online=0 WHERE boot_epoch=?',bootEpoch));closed=true;
   }
-  return {onlineGiftCatalog,getOnlineGifts,claimOnlineGift,recordOnlinePresence,closeOnlinePresence};
+  return {augustLoginAction,onlineGiftCatalog,getOnlineGifts,claimOnlineGift,recordOnlinePresence,closeOnlinePresence};
 }

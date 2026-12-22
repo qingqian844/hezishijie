@@ -258,3 +258,52 @@ test('另一站台的旧列表不能覆盖已连接玩家的资料',async()=>{
   assert.equal(e.adoptions.length,saves);assert.equal(e.profile.server,1);assert.equal(e.get('.timed-day-claim').disabled,true);
   await e.refresh(online());assert.equal(e.get('.timed-day-claim').disabled,false);
 });
+
+function augustFixture(e){
+ const start=Date.parse(DAY+'T00:00:00+08:00');
+ const rewards=Array.from({length:7},(_,i)=>{
+  const [kind,id,name,value]=i<2?['guard','60040002','小瓶药水',19]:i<5?['farm','speed-1h','快速菠菠生长剂',29]:
+    ['spirit','summerNutrition','小型营养药剂',79];
+  return {kind,id,name,value,quantity:1};
+ });
+ return {day:DAY,account:e.profile.account,mode:'replay',slot:1,start,end:start+7*86400000,streak:1,
+   present:true,claimed:false,records:[],rewards};
+}
+test('八一赠礼 · 取消和过期按钮不发送，重试同一笔，当前活动的收据必须对应正确日历',async()=>{
+ const e=setup();e.setProfile({...e.profile,server:1});
+ const august=augustFixture(e);
+ await e.open('online',online({august}));
+ e.button('八一登录好礼').click();const first=e.button('免费领取');first.click();
+ e.button('再想想').click();first.click();assert.equal(e.lastPost(),undefined);
+ e.button('免费领取').click();const submit=e.button('确认领取');submit.click();submit.click();
+ let req=e.lastPost();assert.equal(req.url,'/api/online-gifts/august');const {body}=req.options;
+ assert.deepEqual({...body},{day:DAY,requestId:body.requestId,action:'claim',server:1,start:august.start,streak:1,confirmed:true});
+ req.reject(Error('网络中断'));await settle();e.button('核对原单').click();
+ req=e.lastPost();assert.deepEqual(req.options.body,body);
+ const receipt={id:'hat-day',requestId:body.requestId,day:DAY,account:e.profile.account,server:1,at:TIME,action:'claim',streak:1,
+   start:august.start,prize:august.rewards[0],stock:1};
+ const profile={...e.profile,revision:2,inventory:{items:[...e.profile.inventory.items,['小瓶药水','60040002',3]]}};
+ const reply=()=>({...e.data(online({august:{...august,records:[receipt],claimed:true}}),profile),replayed:true,receipt:structuredClone(receipt)});
+ for(const mutate of [d=>d.receipt.stock++,d=>d.receipt.prize.name='大瓶药水',d=>d.onlineGifts.august.records[0].day='2026-10-05',
+  d=>d.receipt.requestId='another',d=>d.onlineGifts.august.streak=7]){
+  const data=reply();mutate(data);req.resolve(data);await settle();
+  assert.equal(e.profile.revision,1);assert.ok(e.button('核对原单'));
+  e.button('核对原单').click();req=e.lastPost();assert.deepEqual(req.options.body,body);
+ }
+ req.resolve(reply());await settle();assert.equal(e.profile.revision,2);
+ assert.match(e.get('.august-card').textContent,/已领到小瓶药水/);assert.equal(e.button('免费领取'),undefined);
+ e.button('返回每日礼包').click();assert.ok(e.get('.timed-day-claim'));assert.ok(e.get('.timed-tier-claim'));
+});
+
+test('八一赠礼 · 周期外先确认，跨零点更新不能沿用原来的确认键',async()=>{
+ const e=setup();e.setProfile({...e.profile,server:1});
+ const august={...augustFixture(e),mode:'ready',start:null,end:null,slot:0,streak:0};
+ await e.open('online',online({august}));e.button('八一登录好礼').click();e.button('开始七天重温').click();
+ const old=e.button('确定开始');assert.equal(e.lastPost(),undefined);
+ const day='2026-10-07',time=TIME+86400000;
+ await e.refresh(online({day,streakDays:2,august:{...august,day}}),e.profile,time);
+ old.click();assert.equal(e.lastPost(),undefined);assert.ok(e.button('开始七天重温'));
+ e.button('开始七天重温').click();e.button('确定开始').click();
+ const body=e.lastPost().options.body;assert.equal(body.day,day);assert.equal(body.start,null);assert.equal(body.streak,0);
+ e.scene('5');e.lastPost().reject(Error('断线'));await settle();assert.equal(e.get('.august-panel'),null);
+});

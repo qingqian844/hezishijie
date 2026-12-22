@@ -30,7 +30,7 @@
   function node(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=String(text);return el;}
   function button(text,className,fn){const el=node('button',className,text);el.type='button';el.dataset.focusKey=className+'|'+text;el.addEventListener('click',event=>{event.stopPropagation();if(!el.disabled&&el.isConnected)fn();});return el;}
   function report(text,error=false){if(!statusNode)return;statusNode.textContent=String(text||'');statusNode.hidden=!text;statusNode.dataset.error=String(error);}
-  function close(){guide=null;generation++;readVersion++;clearTimeout(pollTimer);clearTimeout(refreshTimer);clearInterval(clockTimer);pollTimer=refreshTimer=clockTimer=0;layer?.remove();layer=panel=statusNode=null;state=null;busy=false;changedWhileBusy=false;successReceipt=null;readError='';lastDay='';const focus=focusBefore;focusBefore=null;if(focus?.isConnected)focus.focus({preventScroll:true});}
+  function close(){augustOpen=false;augustAsk=null;guide=null;generation++;readVersion++;clearTimeout(pollTimer);clearTimeout(refreshTimer);clearInterval(clockTimer);pollTimer=refreshTimer=clockTimer=0;layer?.remove();layer=panel=statusNode=null;state=null;busy=false;changedWhileBusy=false;successReceipt=null;readError='';lastDay='';const focus=focusBefore;focusBefore=null;if(focus?.isConnected)focus.focus({preventScroll:true});}
   function timeText(ms){if(ms===null||ms===undefined||!Number.isFinite(ms))return '--:--';const seconds=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
   function iceEvent(){return state?.events?.find(row=>row.id===ICE)||null;}
   function canClaim(){const event=iceEvent();return mode==='ice'&&!!event&&event.canClaim===true&&event.claimed===false&&event.active===true&&event.inScene===true&&currentScene()===ICE_SCENE&&serverNow()<event.windowEnd&&serverNow()>=event.windowStart;}
@@ -168,7 +168,10 @@
   function accept(data){
     const next=sceneGift()?data?.sceneGifts:readsOnline()?data?.onlineGifts:data?.timedEvents,latest=currentProfile();
     if(!next||!data.profile||String(data.profile.account)!==account||data.profile.server!==latest?.server||!Number.isFinite(data.serverTime)||!validDay(next.day)||next.timezone!=='Asia/Shanghai')throw Error('当前账号的领取状态暂时无法读取');
-    if(sceneGift())checkBoard(next,data);else if(readsOnline())checkOnline(next);else checkIce(next);
+    if(sceneGift())checkBoard(next,data);else if(readsOnline()){
+      checkOnline(next);
+      if((next.august||augustOpen)&&!augustBoard(next.august,next,data.serverTime))throw Error('八一登录日历暂时无法核对。');
+    }else checkIce(next);
     if(Number.isInteger(latest?.revision)&&Number.isInteger(data.profile.revision)&&data.profile.revision<latest.revision)return false;
     if(mode!=='ice'&&state?.day===next.day&&Number.isInteger(state.revision)&&Number.isInteger(next.revision)&&next.revision<state.revision)return false;
     if(lastDay&&next.day<lastDay)return false;
@@ -177,14 +180,16 @@
        state.envoy.claimId&&state.envoy.claimId!==next.envoy.claimId)))return false;
     // Do not replace a button between touch-down and click just because
     // the next server tick changed the timer. A real state change redraws.
-    const keepControls=readsOnline()&&!busy&&state?.day===next.day&&state.streakDays===next.streakDays&&
+    const sameAugust=JSON.stringify(state?.august)===JSON.stringify(next.august);
+    if(augustOpen&&!sameAugust)augustAsk=null;
+    const keepControls=readsOnline()&&sameAugust&&!busy&&state?.day===next.day&&state.streakDays===next.streakDays&&
       [...TIER_IDS,DAILY].every(id=>giftRow(state,id).status===giftRow(next,id).status);
     state=next;lastDay=next.day;clockServer=data.serverTime;clockLocal=clock();lastInventory=bagSignature(data.profile);
     if(sceneGift()&&state.claimed)tickets.delete(sceneKey(false));
     if(sceneGift()&&state.envoy?.claimed)tickets.delete(sceneKey(true));
     profile=root.BoxAPI.adopt?.(data.profile)||currentProfile()||data.profile;
     if(keepControls&&panel){
-      panel.querySelector('.timed-online-minutes').textContent=Math.floor(next.onlineMs/60000);
+      if(!augustOpen)panel.querySelector('.timed-online-minutes').textContent=Math.floor(next.onlineMs/60000);
       updateClock();
     }else render();
     return true;
@@ -375,7 +380,7 @@
   }
   function onKey(event){
     if(event.key==='Escape'){
-      event.preventDefault();event.stopPropagation();if(guide)hideGuide();else close();return;
+      event.preventDefault();event.stopPropagation();if(guide)hideGuide();else if(augustOpen&&augustAsk){augustAsk=null;render();}else if(augustOpen)augustBack();else close();return;
     }
     if(event.key!=='Tab')return;
     const scope=guide?.overlay||panel.querySelector('.timed-gift-popup')||panel;
@@ -386,7 +391,139 @@
       event.preventDefault();(event.shiftKey?buttons.at(-1):buttons[0]).focus({preventScroll:true});
     }
   }
+  let augustOpen=false,augustAsk=null;
+  const augustPrizes=[
+    ['guard','60040002','小瓶药水',19,'UI/item/small-potion.svg','隐卫行囊 · 恢复 3 点精力'],
+    ['farm','speed-1h','快速菠菠生长剂',29,'life/supplies/speed-1h.svg','农具仓库 · 对应快速超级生长剂，缩短 1 小时'],
+    ['spirit','summerNutrition','小型营养药剂',79,'UI/spirit-learning/summerNutrition.svg','精灵背包 · 恢复 30 HP 和 15 MP']
+  ];
+  const augustPrize=n=>augustPrizes[n<3?0:n<6?1:2];
+  const isPrize=(p,n)=>{
+    const [kind,id,name,value]=augustPrize(n);
+    return p?.id===id&&p.kind===kind&&p.name===name&&p.value===value&&p.quantity===1;
+  };
+  function augustClaim(r,g,time){
+    return r&&r.action==='claim'&&r.account===account&&r.start===g.start&&Number.isSafeInteger(r.at)&&
+      r.at>=g.start&&r.at<g.end&&r.at<=time&&dayAt(r.at)===r.day&&Number.isInteger(r.streak)&&
+      r.streak>=1&&r.streak<=1+Math.floor((r.at-r.start)/86400000)&&isPrize(r.prize,r.streak)&&
+      typeof r.id==='string'&&r.id&&typeof r.requestId==='string'&&r.requestId&&Number.isSafeInteger(r.stock)&&r.stock>0;
+  }
+  function augustBoard(g,next,time){
+    const day=86400000,bj=8*3600000,today=Math.floor((time+bj)/day)*day-bj;
+    if(!g||g.day!==next.day||g.day!==dayAt(time)||g.account!==account||g.present!==(next.streakDays>0)||
+       !Array.isArray(g.rewards)||g.rewards.length!==7||g.rewards.some((p,i)=>!isPrize(p,i+1))||
+       !Array.isArray(g.records)||g.records.length>7||new Set(g.records.map(r=>r?.day)).size!==g.records.length)return false;
+    if(g.mode==='ready')return g.start===null&&g.end===null&&g.slot===0&&g.streak===0&&!g.claimed&&!g.records.length;
+    if(!Number.isSafeInteger(g.start)||g.start<0||(g.start+bj)%day!==0||g.end!==g.start+7*day||
+       g.records.some(r=>!augustClaim(r,g,time)))return false;
+    const todayClaim=g.records.find(r=>r.day===next.day);
+    if(g.claimed!==!!todayClaim||todayClaim&&todayClaim.streak!==g.streak)return false;
+    if(g.mode==='closed')return today>=g.end&&g.slot===0&&g.streak===0;
+    return (g.mode==='replay'||g.mode==='original'&&dayAt(g.start).endsWith('-07-26'))&&
+      g.slot===1+(today-g.start)/day&&g.slot>=1&&g.slot<=7&&g.streak===Math.min(g.slot,next.streakDays);
+  }
+  function augustVerified(data,body){
+    const {receipt:r,onlineGifts:next,serverTime:time,replayed}=data||{},g=next?.august;
+    if(!r||!augustBoard(g,next,time)||typeof replayed!=='boolean'||r.account!==account||r.server!==body.server||
+       r.action!==body.action||r.requestId!==body.requestId||r.day!==body.day||r.streak!==body.streak||
+       !r.id||r.start!==g.start||r.at>time||dayAt(r.at)!==r.day)return false;
+    if(r.action==='start')return dayAt(r.start)===r.day&&!r.prize;
+    const saved=g.records.find(v=>v.id===r.id);
+    return saved&&r.start===body.start&&augustClaim(r,g,time)&&
+      ['requestId','day','server','streak','at','stock'].every(k=>r[k]===saved[k]);
+  }
+  function augustBack(){
+    if(busy)return;
+    augustAsk=null;augustOpen=false;report('');render();
+    panel.querySelector('.august-entry')?.focus();
+  }
+  async function augustSubmit(body){
+    if(!layer||!augustOpen||busy||!readsOnline()||!state||!inContext()||readError)return;
+    const epoch=generation,who=account,room=currentScene(),version=++readVersion;
+    const key=ticketKey('august');
+    tickets.set(key,body);busy=true;augustAsk=null;render();report('正在核对八一日历…');
+    let reread=false;
+    try{
+      const data=await root.BoxAPI.request('/api/online-gifts/august',{method:'POST',body,adoptProfile:false});
+      if(!live(epoch,who,room)||version!==readVersion)return;
+      if(!augustVerified(data,body))throw Error('还没核对到记录，请重试。');
+      const adopted=accept(data);tickets.delete(key);report('');
+      if(!adopted)reread=true;
+    }catch(e){
+      if(live(epoch,who,room)&&version===readVersion){
+        if(e.code&&e.status&&e.status<500&&![408,429].includes(e.status)){tickets.delete(key);reread=true;}
+        report(e.message||'请重新核对原来的领取记录。',true);
+      }
+    }finally{
+      if(live(epoch,who,room)&&version===readVersion){
+        busy=false;render();
+        if(reread||changedWhileBusy){changedWhileBusy=false;await refresh();}
+        schedulePoll();
+      }
+    }
+  }
+  function augustPanel(){
+    const g=state.august,ready=g.mode==='ready',ended=g.mode==='closed',key=ticketKey('august');
+    const short=t=>dayAt(t).slice(5).replace('-',' 月 ')+' 日';
+    const pending=tickets.get(key),today=g.records.find(r=>r.day===g.day);
+    const item=augustPrize(g.streak),ask=augustAsk;
+    panel.className='timed-panel august-panel';
+    panel.append(closeControl(),node('h2','','八一登录好礼'),
+      node('p','august-dates',ready?'7 月 26 日至 8 月 1 日 · 连续登录七天，每天领一件':
+        (ended?'本场已结束':g.mode==='original'?'八一活动':'个人重温')+'　'+short(g.start)+' 至 '+short(g.end-1)));
+    const track=node('div','august-track');
+    g.rewards.forEach((row,i)=>{
+      const tile=node('div','august-day'),img=node('img');
+      tile.dataset.today=String(i+1===g.streak);img.src=augustPrize(i+1)[4];img.alt='';img.draggable=false;
+      tile.append(node('b','','连登 '+(i+1)+' 天'),img,node('strong','',row.name),node('small','',row.value+' 盒晶'));
+      track.append(tile);
+    });
+    const history=node('div','august-records');
+    history.setAttribute('aria-label','本次活动的七天领取记录');
+    for(let n=0;n<7;n++){
+      const t=g.start===null?null:g.start+n*86400000;
+      const claimed=t!==null&&g.records.find(r=>r.day===dayAt(t));
+      const slot=node('div',claimed?'received':n+1===g.slot?'current':'');
+      slot.append(node('b','',t===null?'第 '+(n+1)+' 日':dayAt(t).slice(5).replace('-','/')),
+        node('span','',claimed?['药水','生长剂','营养剂'][augustPrizes.indexOf(augustPrize(claimed.streak))]:
+          n+1===g.slot?'今日':ended||n+1<g.slot?'未领取':'—'));
+      if(claimed)slot.title=claimed.prize.name+' × 1';
+      history.append(slot);
+    }
+    const card=node('div','august-card'),actions=node('div','august-actions');
+    const act=(text,fn,alt=false)=>{
+      const b=button(text,alt?'august-quiet':'august-go',fn);b.disabled=busy;actions.append(b);return b;
+    };
+    const status=(heading,hint)=>card.append(node('strong','',heading),node('span','',hint));
+    if(readError){
+      status('日历尚未核对','请刷新后再领取。');act('重新读取',()=>refresh());
+    }else if(pending){
+      status('正在核对原记录','重试会沿用上次单号。');act('核对原单',()=>augustSubmit(pending));
+    }else if(ask){
+      status(ready?'从今天起重温七天？':'确认领取'+item[2]+' × 1？',ready?'每人可参加一场，按北京时间零点换日。':item[5]);
+      act('再想想',()=>{augustAsk=null;render();},true);
+      act(ready?'确定开始':'确认领取',()=>augustSubmit(ask));
+    }else if(ended){
+      status('这场活动共领了 '+g.records.length+' 份','已领取的道具会保留在各自的背包和仓库里。');
+    }else if(!g.present){
+      status('等待站台连接','进入游戏并连上站台后，在这里核对今天的登录。');act('刷新登录',()=>refresh());
+    }else if(today){
+      status('今天已领到'+today.prize.name+' × 1',item[5]);
+    }else{
+      status(ready?'重温七天登录活动':'已连续登录 '+g.streak+' 天 · '+item[2]+' × 1',
+        ready?'确认后才开始。每天回来登录，记得手动领礼物。':item[5]);
+      act(ready?'开始七天重温':'免费领取',()=>{
+        augustAsk={action:ready?'start':'claim',requestId:root.crypto.randomUUID(),day:g.day,
+          start:g.start,streak:g.streak,server:currentProfile().server,confirmed:true};
+        render();
+      });
+    }
+    if(!ask)act('返回每日礼包',augustBack,true);
+    panel.append(track,history,card,actions,node('p','august-rule','标价仅供参考，领取免费 · 本地重温按连续登录计，漏领不影响天数，缺席后从一天重算'),
+      node('small','august-source','一小时生长剂对应、药效及重温安排为本地规则'));
+  }
   function onlinePanel(){
+    if(augustOpen&&state?.august){augustPanel();return;}
     panel.className='timed-panel timed-online-panel';panel.append(closeControl(),node('h2','timed-online-title','每日报到领好礼'));
     const online=node('p','timed-online-note');online.append(node('span','','你今日已在线 '),node('strong','timed-online-minutes',state?Math.floor(state.onlineMs/60000):'—'),node('span','',' 分钟'));panel.append(online);
     const cards=node('div','timed-online-tiers');
@@ -403,7 +540,13 @@
     const courier=node('div','timed-daily-card');courier.append(icon(4,'timed-daily-present'),node('span','timed-daily-label','密使领取'));courier.title='密使额外奖励暂未开放';
     const arrow=node('span','timed-daily-arrow','➜');arrow.setAttribute('aria-hidden','true');daily.append(today,arrow,courier);panel.append(daily);
     const dayClaim=giftButton(state?.daily,DAILY,'今日登录礼包','timed-day-claim');dayClaim.title=today.title='爱心泡泡种子 × 2 和中瓶药水 × 1';panel.append(dayClaim);
-    panel.append(node('span','timed-streak-tip','每天报到，记得领好礼'));
+    if(state?.august){
+      const entry=button('八一登录好礼','august-entry',()=>{
+        if(guide||busy||successReceipt||readError||!readsOnline()||!state?.august)return;
+        augustOpen=true;report('');render();panel.querySelector('.august-go')?.focus();
+      });
+      entry.disabled=!!(busy||successReceipt||readError);panel.append(entry);
+    }else panel.append(node('span','timed-streak-tip','每天报到，记得领好礼'));
     sideShelves();
     if(readError)panel.append(button('重新读取','timed-online-retry',()=>refresh()));
     if(successReceipt)giftPopup();

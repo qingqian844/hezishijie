@@ -408,7 +408,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const {activeTrial,trialPeriods,...trial}=createDreamTrial({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining});
   const envoy=createEnvoy({db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,isDeploymentDraining,
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account)});
-  const {iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({activeTrial,season,getLiveActor,
+  const {iceCreamStock,partyProduce,grantGrowth,grantSignInSeeds,grantDreamMaterials,grantSportsTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({activeTrial,season,getLiveActor,
     grantPrinceEgg:(...args)=>grantPrinceEgg(...args),princeEggStatus:(...args)=>princeEggStatus(...args),homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
   function farmDeliveryAction(account,body,context) {
     return transaction(()=>{
@@ -442,7 +442,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const privateChats=createPrivateChatStore({db,one,run,transaction,now,requireProfile});
   const {deliverRallyLetter,deliverRingLetter,...postal}=createPostalStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist});
-  const {wetlandTools,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,needsStarter,...spirits}=createSpiritStore({
+  const {wetlandTools,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,...spirits}=createSpiritStore({
     purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),
     activeTrial,season,visits:social,db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
@@ -512,7 +512,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const mining=createMiningStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const teams=createTeamStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getLiveActor,getBattleRecord:id=>teamCombat?.teamBattleRecord(id)});
   const community=createCommunityStore({db,one,run,transaction,now,requireProfile,persist,resolveVisit:social.resolveVisit,countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,friendCharmCase:account=>garagePk?.friendCharmCase(account),getPublicKunta:account=>kunta?.getPublicKunta(account)??null});
-  const onlineGifts=createOnlineGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds});
+  const onlineGifts=createOnlineGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,getLiveActor,grantGrowth,grantNutrition,isDeploymentDraining});
   const {observeSceneEntry,...sceneGifts}=createSceneGiftStore({
     db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,grantGarageGift,getLiveActor,activeTrial});
   const yinweiMissions=createYinweiMissionStore({db,one,run,transaction,now,requireProfile,setSave,

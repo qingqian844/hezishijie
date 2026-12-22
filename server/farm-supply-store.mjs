@@ -59,6 +59,11 @@ export function grantVisitTools(data){
   data.supplies=state;
   return stock;
 }
+// August sign-in gives one hour of growth, independent of tutorial supplies.
+export function grantAugustGrowth(data){
+  const state=inventory(data),count=add(state,'speed-1h',1);
+  data.supplies=state;return count;
+}
 // Called only by the server's fixed lesson table, never with client-provided items.
 export function addLessonSupply(data,id,count){
   const state=inventory(data);

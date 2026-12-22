@@ -841,3 +841,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET `/api/spirits/shop` 在 `shop.summer` 返回本人的体验截止、四项库存与领取记录。POST `/api/spirits/shop/action` 新增 `summerKit`，传 version 1、server、until、confirmed true、requestId。仅当前在线会话、原站台的本人精灵小屋可领，按提交时服务器体验截止核对。
 - `spirit_summer_kits` 每人一份，药品、角色版本与收据同事务，商城上次购买单独保留。重查返回当时的清单和当前库存。用完不补发，和商城购买不能共用单号。
+
+### 八一登录日历（第 425 批）
+
+- GET `/api/online-gifts` 返回 `onlineGifts.august`，含活动时间、日历序号、活动内的连续天数、七档内容和个人领取记录。只读取已有登录记录，打开不启动个人重温。POST `/api/online-gifts/august` 提交 action（start 或 claim）、requestId、confirmed true、day、server、start 和 streak，开场时 start 为 null、streak 为 0。
+- 只接受当前在线的本人会话。实际日期和奖励由服务端确定，首次写入固定本场时间。独立表 `august_login_events` 绑定已记录的登录日，按人和日限制一次领取。个人背包、农具仓库或精灵背包的写入与收据同事务，跨日重试同一笔不重发，不改变三档在线礼包或普通登录奖励。
