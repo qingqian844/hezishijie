@@ -704,3 +704,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - farm.pollen.house 的 fastSlot 是已提前开到的位置，未买时为 1。price 为每次所需盒晶。农场 openButterflySlot 传 slot、unitPrice、currency（crystals）和 UUID requestId。仅能买 capacity 的下一格。
 - 回传 slotUnlock、receiptId、requestId、boxCrystals、replayed 及当前农场，slotUnlock.walletReceipt 为同笔游戏钱包回执。原请求重发返回原成交记录与最新余额。若已达到免费等级，拒绝新的购买。
+
+### 端午种子（第 395 批）
+
+- 农场主人可见 prince，包含北京时间日号 day、weekend、items、数量、已领日数 count、limit、claimed、canClaim 及 nextAt。提交 princeSeeds 和当前 day，必须身处自己的农场。服务端按账号和日号去重，返回 seedGift、receiptId 与最新农场。过期的领取请求不能消耗新一天的名额。

@@ -593,3 +593,78 @@ test('提前开位须本人在场，拒绝跳格、越权、伪价、过期会�
   assert.equal((await x.request(u,cmd)).status,200);assert.equal(wallet().balance,1);
   assert.equal(x.store.getFarm(b.account,u.account).farm.pollen,undefined);
 });
+
+const princeDay=86400000;
+function princeFarm(x,u){
+  atFarm(x,u);x.store.savePosition(u.account,{scene:'farm',server:1,visitOwner:u.account});x.live.get(u.account).server=1;
+  x.store.getFarm(u.account);
+  const view=()=>x.store.getFarm(u.account).farm;
+  return {view,command:()=>({action:'princeSeeds',day:view().prince.day})};
+}
+
+test('王子的使命 · 北京时间周五与周六只差一毫秒，斑竹和糯米同发，周日双倍，周一恢复',async t=>{
+  const x=await fixture(t),a=x.user('粽香'),b=x.user('青竹'),{view,command}=princeFarm(x,a);
+  x.friends(a,b);
+  x.advance(Date.parse('2012-06-22T15:59:59.999Z')-x.now());
+  const body=command(),first=(await x.request(a,body)).body;
+  assert.equal(first.seedGift.weekend,false);assert.equal(first.farm.prince.nextAt,x.now()+1);
+  assert.deepEqual(first.farm.seeds,{22000025:1,22000012:1});assert.deepEqual(first.farm.produce,{});
+  assert.equal(first.profile.coins,3000);assert.equal(first.farm.magicCrystals,0);
+  assert.equal(x.store.getFarm(b.account,a.account).farm.prince,undefined);
+  x.advance(1);const before=x.snapshot();
+  assert.equal((await x.request(a,body)).body.code,'PRINCE_DAY');assert.equal(x.snapshot(),before);
+  const sat=command(),parallel=await Promise.all([x.request(a,sat),x.request(a,sat),x.request(a,sat)]);
+  assert.equal(parallel.filter(r=>!r.body.replayed).length,1);
+  assert.equal(new Set(parallel.map(r=>r.body.receiptId)).size,1);
+  assert.deepEqual(view().seeds,{22000025:3,22000012:3});assert.equal(view().prince.weekend,true);
+  const db=x.reopen();
+  const plant=db.farmAction(a.account,{action:'sow',plot:0,cropId:'22000025'},a.context);
+  assert.equal(plant.farm.seeds[22000025],2);
+  const saved=db.farmAction(a.account,sat,a.context);assert.equal(saved.replayed,true);assert.equal(saved.farm.seeds[22000025],2);
+  x.advance(princeDay);assert.equal((await x.request(a,command())).body.farm.seeds[22000025],4);
+  x.advance(princeDay);const monday=(await x.request(a,command())).body;
+  assert.equal(monday.seedGift.weekend,false);assert.deepEqual(monday.farm.seeds,{22000025:5,22000012:6});
+});
+
+test('王子赠种 · 领取日可间断，满 14 日后不再赠送，其他账号独立',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('隔壁农田'),{command,view}=princeFarm(x,a);
+  const other=princeFarm(x,b);
+  function reconnect(user){
+    const session=x.store.createSession(user.account);
+    user.cookie='box_session='+session.token;user.context.sessionId=session.sessionId;
+    x.live.get(user.account).sessionId=session.sessionId;
+  }
+  let n=0,last;
+  for(let i=1;i<=14;i++){
+    if(i===4){
+      x.advance(10*princeDay);
+      assert.equal((await x.request(a,command())).status,401);
+    }
+    if(i===4||i===10)reconnect(a);
+    const current=view().prince;assert.equal(current.canClaim,true);n+=current.quantity;last=command();
+    const r=await x.request(a,last);
+    assert.equal(r.body.seedGift.number,i);assert.equal(r.body.farm.prince.canClaim,false);
+    assert.deepEqual(r.body.farm.seeds,{22000025:n,22000012:n});
+    if(i<14)x.advance(princeDay);
+  }
+  assert.equal(x.reopen().farmAction(a.account,last,a.context).replayed,true);
+  x.advance(princeDay);
+  const full=command();assert.equal(view().prince.canClaim,false);
+  const snap=x.snapshot();assert.equal((await x.request(a,full)).body.code,'PRINCE_FINISHED');assert.equal(x.snapshot(),snap);
+  reconnect(b);assert.equal(other.view().prince.count,0);assert.equal((await x.request(b,other.command())).body.seedGift.number,1);
+});
+
+test('王子赠种 · 第二样满仓、写入失败或非本人农场不发第一样，不消耗名额',async t=>{
+  const x=await fixture(t),a=x.user('小团子'),b=x.user('小粽子'),{command}=princeFarm(x,a);
+  x.patchFarm(a,{seeds:{22000012:LIFE_RULES.maxCropInventory}});
+  const cmd=command(),before=x.snapshot();
+  for(const extra of [{quantity:99},{owner:b.account},{seedId:'22000001'}])assert.equal((await x.request(a,{...cmd,...extra})).status,400);
+  assert.equal((await x.request(a,cmd)).body.code,'SEED_CAPACITY');assert.equal(before,x.snapshot());
+  x.patchFarm(a,{seeds:{}});const saved=x.snapshot();
+  assert.throws(()=>x.store.farmAction(a.account,cmd),{code:'PRINCE_ROOM'});
+  x.db.exec("CREATE TRIGGER full_prince BEFORE UPDATE ON farms BEGIN SELECT RAISE(ABORT,'disk full'); END");
+  assert.throws(()=>x.store.farmAction(a.account,cmd,a.context),/disk full/);assert.equal(x.snapshot(),saved);
+  x.db.exec('DROP TRIGGER full_prince');atFarm(x,a,b);
+  assert.equal((await x.request(a,cmd)).body.code,'PRINCE_ROOM');
+  princeFarm(x,a);assert.equal((await x.request(a,cmd)).body.farm.prince.count,1);
+});

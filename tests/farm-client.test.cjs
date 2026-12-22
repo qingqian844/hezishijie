@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=['local-farm-art.js','local-farm-pollen.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
+const source=['local-farm-art.js','local-farm-pollen.js','local-farm-prince.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const catalogue={crops:[
   {id:'22000002',key:'strawberry',name:'草莓',level:1,seedPrice:12,sellPrice:9,growthMs:45000,yield:2,xp:2},
@@ -598,4 +598,29 @@ test('提前开位先给出免费等级和盒晶余额，取消与旧按钮不�
   assert.ok(label(e,'确认提前开启第 2 个蝶位').disabled);
   label(e,'返回蝶位').click();assert.equal(listeners.size,0);
   assert.match(e.get('.farm-flight-actions').textContent,/已开 2/);
+});
+
+test('王子的使命领取前显示种植等级，过期页面、双击和不符的种子回执不能重复发奖',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});
+  const items=['22000025','22000012'].map(id=>({id,quantity:2}));
+  const prince={day:55,nextAt:110000,canClaim:true,count:0,limit:14,claimed:false,weekend:true,quantity:2,items};
+  const field={...makeFarm(),prince,magicCrystals:0};
+  await e.load(field);label(e,'王子的使命').click();
+  const take=label(e,'领取今日端午种子');
+  assert.match(e.get('.farm-prince-gifts').textContent,/糯米种子.*LV 1.*斑竹种子.*LV 3.*竹材/);
+  assert.match(e.get('.farm-prince-dialog').textContent,/周末双倍/);
+  assert.equal(label(e,'去仓库播种斑竹').disabled,true);
+  take.click();take.click();assert.equal(e.requests.length,3);
+  assert.deepEqual({...e.requests[2].options.body},{action:'princeSeeds',day:55});
+  const paid={...field,seeds:{22000012:2,22000025:2},prince:{...prince,count:1,claimed:true,canClaim:false}};
+  e.ack(e.requests[2],paid,{seedGift:{number:1,day:55,weekend:true,items:items.slice(0,1)},receiptId:'gift',replayed:false});
+  await settle();assert.match(e.get('.farm-notice').textContent,/回执/);assert.equal(e.requests[3].url,'/api/farm');
+  e.ack(e.requests[3],paid);await settle();
+  assert.equal(label(e,'领取今日端午种子').disabled,true);
+  assert.equal(label(e,'去仓库播种糯米').disabled,false);
+  e.tick(10001);await settle();assert.equal(e.requests[4].url,'/api/farm');
+  e.ack(e.requests[4],{...paid,prince:{...prince,day:56,nextAt:200000,count:1}});await settle();
+  take.click();assert.equal(e.requests.length,5);
+  assert.equal(label(e,'领取今日端午种子').disabled,false);
+  label(e,'去仓库播种糯米').click();assert.equal(label(e,'播种糯米').disabled,false);
 });

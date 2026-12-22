@@ -800,3 +800,26 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-perch-card b{display:inline-block;margin:7px auto;font-size:18px;color:#673384}
 .farm-perch-wallet{font-size:16px;font-weight:bold;margin:14px auto}
 .farm-perch-actions{display:flex;justify-content:center;gap:15px;margin-bottom:14px}
+
+.farm-prince-hat{display:block;width:74px;height:65px;background:url('assets/wear/video/10245.svg') 0 center/500% 100% no-repeat;filter:drop-shadow(0 2px 1px #60381480)}
+.farm-prince-entry{display:flex;flex-direction:column;align-items:center;justify-content:center;left:88px;top:69px;width:104px;height:80px;color:#fff9c8;font-weight:bold}
+.farm-prince-entry .farm-prince-hat{width:62px;height:55px}
+.farm-prince-entry span{color:#fffbd1;text-shadow:0 1px #682d07;font-size:15px;line-height:21px;border-radius:11px;background:linear-gradient(#89813f,#6d4519);border:2px solid #fff4bf;box-shadow:0 2px 2px #452b1b70;padding:0 7px;margin-top:-5px}
+.farm-prince-entry b{position:absolute;right:1px;top:3px;color:white;font-size:13px;line-height:19px;border-radius:14px;background:#c43710;border:2px solid #fff1b1;padding:0 4px}
+.farm-prince-entry:hover,.farm-prince-entry:focus-visible{filter:drop-shadow(0 0 3px #fff781)}
+.farm-prince-dialog.farm-dialog{padding:15px 23px 13px;width:590px}
+.farm-prince-dialog .farm-dialog-title{margin-bottom:8px}
+.farm-prince-intro{display:flex;align-items:center;text-align:left;gap:13px;background:#fff8ce;border:2px solid #dda955;border-radius:17px;padding:7px 19px}
+.farm-prince-intro i{flex:none}
+.farm-prince-intro b{font-size:17px;color:#824119}
+.farm-prince-intro p{font-size:15px;line-height:21px;margin:4px 0 1px}
+.farm-prince-today{display:flex;justify-content:space-between;margin:12px 3px 8px;color:#763e13;font-size:16px;font-weight:bold}
+.farm-prince-today span{font-size:14px;border-radius:10px;background:#ffdf83;padding:2px 9px}
+.farm-prince-gifts{display:flex;gap:12px;margin-bottom:15px}
+.farm-prince-gifts section{flex:1;display:flex;gap:10px;align-items:center;justify-content:center;border:2px solid #c59545;border-radius:14px;padding:9px 4px;background:linear-gradient(#ffffed,#ffedaa)}
+.farm-prince-gifts .farm-seed-picture{position:static;width:83px;height:85px;filter:drop-shadow(0 2px 1px #5a310c55)}
+.farm-prince-gifts section div{display:flex;gap:5px;flex-direction:column;align-items:flex-start}
+.farm-prince-gifts small{font-size:13px}
+.farm-prince-gifts .farm-pollen-guide{margin:0}
+.farm-prince-rule{font-size:13px;margin:14px 0 4px;color:#72451b}
+.box-farm-active:has(#farmModal[data-mode=prince]) .farm-notice{top:13px;pointer-events:none}
