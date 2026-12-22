@@ -2030,6 +2030,11 @@
         "id": "chargeCar",
         "type": 0,
         "label": "电霸充电机"
+      },
+      {
+        "id": "mosLava",
+        "type": 1,
+        "label": "巨蚊兽巢穴"
       }
     ],
     "doors": [
@@ -2044,6 +2049,10 @@
       {
         "id": "mirrorVolcanoIn",
         "to": "mirrorVolcano"
+      },
+      {
+        "id": "mosLava",
+        "to": "mosNest"
       }
     ]
   },
@@ -2976,6 +2985,11 @@
         "id": "gatemos12",
         "type": 1,
         "label": "12号巨蚊洞"
+      },
+      {
+        "id": "mosPeak",
+        "type": 1,
+        "label": "回火焰山"
       }
     ],
     "doors": [
@@ -3030,6 +3044,10 @@
       {
         "id": "gatemos12",
         "to": "mos12"
+      },
+      {
+        "id": "mosPeak",
+        "to": "volcano"
       }
     ]
   },

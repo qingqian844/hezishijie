@@ -295,8 +295,8 @@
     return modal('系统提示',denied);
   }
   function mapPermission(id){
-    if(id==='mosNest'&&scene!=='ditch'&&!/^mos(?:0[1-9]|1[0-2])$/.test(scene))return '请从土鱼沟的巢穴路牌进入。';
-    if(/^mos(?:0[1-9]|1[0-2])$/.test(id)&&scene!=='mosNest')return '请先从土鱼沟进巢穴，再选洞号。';
+    if(id==='mosNest'&&scene!=='ditch'&&scene!=='volcano'&&!/^mos(?:0[1-9]|1[0-2])$/.test(scene))return '请从火焰山或土鱼沟的巢穴路牌进入。';
+    if(/^mos(?:0[1-9]|1[0-2])$/.test(id)&&scene!=='mosNest')return '请先从火焰山或土鱼沟进巢穴，再选洞号。';
     if(id==='leitai'&&scene!=='midao'&&scene!=='meditationRoom')return '请从密道红旗或隐卫道场右下角进入擂台。';
     if(id==='dragonTent'||id==='tigerTent')return '请从盒子广场进入龙虎帐篷！';
     if(scene==='divingroom')return '想要离开，得先点右侧的舱门退房哦！';

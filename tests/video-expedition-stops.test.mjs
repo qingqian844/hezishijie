@@ -305,7 +305,8 @@ test('巡检运行时地图、资源、游戏表、任务地点与旧索引',()=
   assert.deepEqual(via('divingroom').slice(-2),['inn','divingroom']);
   for(let i=1;i<=12;i++){
     const name='mos'+String(i).padStart(2,'0');
-    assert.deepEqual(via(name).slice(-3),['ditch','mosNest',name]);
+    assert.ok(['volcano','ditch'].includes(via(name).at(-3)));
+    assert.deepEqual(via(name).slice(-2),['mosNest',name]);
   }
   assert.deepEqual(via('hmos').slice(-3),['9','tang','hmos']);
   assert.deepEqual(via('leitai').slice(-2),['midao','leitai']);
@@ -777,6 +778,22 @@ test('密道的擂台旗只向前走，擂台七块牌各有落点；退场按�
  get('ringOut').emit('keydown',{key:'Enter'});assert.deepEqual(exits.at(-1),['midao',156,378,'ringOut']);
  load('midao');assert.deepEqual(moves.at(-1),[830,390,true]);
  sign.click();assert.equal(opened.length,1);
+});
+
+test('从火焰山进巢穴再原路返回，保留沙漠与土鱼沟两侧旧出口',()=>{
+ const {api,load,get,exits,moves}=world();
+ load('volcano');const door=get('mosLava');
+ assert.ok(door?.isConnected);assert.equal(door.querySelector('span').textContent,'巨蚊兽巢穴');
+ assert.equal(api.scenes.volcano.doors.volcanoO,'6');
+ door.emit('keydown',{key:'Enter'});
+ assert.deepEqual(exits.at(-1),['mosNest',727,277,'mosLava']);
+ load('mosNest');assert.deepEqual(moves.at(-1).slice(0,2),[683,501]);
+ assert.equal(api.scenes.mosNest.doors.mosBank,'ditch');
+ const [x,y,width,height]=api.scenes.mosNest.ops.find(o=>o.id==='mosPeak').path.rect;
+ assert.ok(x+width<=1024&&y>=420&&y+height<520,'与洞门和右下角音量按钮错开');
+ get('mosPeak').click();
+ assert.deepEqual(exits.at(-1),['volcano',864,507,'mosPeak']);
+ load('volcano');assert.deepEqual(moves.at(-1).slice(0,2),[676,272]);
 });
 
 test('土鱼沟巢穴的十二个洞门可点击或按键到达，逐洞返回正确门口',()=>{

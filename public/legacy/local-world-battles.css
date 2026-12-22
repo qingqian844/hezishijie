@@ -130,8 +130,8 @@
  background:url('map/mosquito.png') center/84px auto no-repeat,linear-gradient(#b5edcf,#448668);border:5px solid #634222;
  box-shadow:inset 0 0 0 3px #ffe091,0 2px 3px #153533;z-index:-1
 }
-#mosGate,#mosBank{isolation:isolate}
-#mosBank::before{
+#mosGate,#mosBank,#mosLava,#mosPeak{isolation:isolate}
+#mosBank::before,#mosPeak::before{
  position:static;content:"←";font:bold 48px/42px sans-serif;color:#c2ff77;background:#294749;border:3px solid #8caea1;
  width:65px;height:43px;border-radius:20px 12px;transform:rotate(-4deg)
 }
@@ -214,3 +214,13 @@
 #localWorldBattles .lwb-hit-count.lwb-heal{color:#ddff79;text-shadow:-2px -2px #1a5938,2px 2px #1a5938,2px -2px #1a5938,-2px 2px #1a5938}
 #localWorldBattles .wbBoss.wb-ice .lwb-gas{filter:hue-rotate(-96deg)}
 #localWorldBattles .wbBoss.wb-fire .lwb-gas{filter:hue-rotate(65deg)}
+
+/* 火焰山岩壁上的蓝色洞口；补给与瞄准在左侧，洞门在战斗中也能用。 */
+#mosLava::before{
+ content:"";position:absolute;inset:14px 13px 44px;
+ background:url('map/mosquito.png') center/86px auto no-repeat;
+ filter:drop-shadow(0 2px 2px #102035) drop-shadow(0 0 6px #aff)
+}
+#mosLava>span{background:linear-gradient(#924723,#531e0a);border-color:#ffc771}
+#mosPeak::before{content:"→";transform:rotate(4deg)}
+#localWorldBattles.mos-volcano #wbHud{right:auto;left:13px}

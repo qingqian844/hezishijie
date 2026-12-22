@@ -348,6 +348,7 @@
   const c=context(),b=snapshot.boss,r=snapshot.rules.boss;
   if(!combatDens.includes(c.scene)){
    if(!r.maps.includes(c.scene)){discard('boss');return;}
+   if(c.scene==='volcano')layer.classList.add('mos-volcano');
    bossSign(c);
   }else layer.classList.add('mos-den');
   let ctl=controls.get('boss-controls');

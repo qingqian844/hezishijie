@@ -158,7 +158,7 @@ async function resumeCave(x,a,scene){
   return x.connect(a,scene);
 }
 
-test('巢穴需从土鱼沟进入，编号洞只接受当站选洞；抢跑与跨站不改位置',async t=>{
+test('巢穴需从火焰山或土鱼沟进入，编号洞只接受当站选洞；抢跑与跨站不改位置',async t=>{
   const x=await fixture(t),a=await x.user('巨蚊探路员');let ws=await x.connect(a,'1',1);
   const denied=async(scene,server=1)=>{
     const from=ws.packets.length,at=x.profile(a).scene;
@@ -176,10 +176,25 @@ test('巢穴需从土鱼沟进入，编号洞只接受当站选洞；抢跑与�
   assert.equal(count(x),0);
 });
 
+test('火焰山可进出同站巢穴，不可直接进编号洞或跨站进入',async t=>{
+  const x=await fixture(t),a=await x.user('山脚探路员');
+  const ws=await x.connect(a,'volcano',1);
+  for(const [scene,server] of [['mos12',1],['mosNest',2]]){
+    const from=ws.packets.length;
+    ws.send({type:'join',scene,server});
+    const e=await ws.wait('error',p=>p.code==='den',from);
+    assert.deepEqual(e.requested,{scene,server});assert.equal(x.profile(a).scene,'volcano');
+  }
+  await ws.join('mosNest');assert.equal(x.profile(a).scene,'mosNest');
+  await ws.join('volcano');assert.equal(x.profile(a).scene,'volcano');
+  assert.equal(count(x),0);
+});
+
 test('十二洞按站台独立开战，目录不披露身份，合击只结算一次且不改野外播报',async t=>{
   const x=await fixture(t),a=await player(x,'洞内火球甲'),b=await player(x,'洞内火球乙');
   const c=await player(x,'洞口等候者'),d=await player(x,'远方等候者',2);
   const wild=await report(x,true);
+  await a.channel.join('volcano');
   for(const u of [a,b,c,d])await u.channel.join('mosNest',u===d?2:1);
   assert.equal(new Set([a,b,c].map(u=>x.profile(u).x)).size,3);
   const initial=get(x,c).dens;

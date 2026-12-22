@@ -997,3 +997,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `volcano` 的世界战斗快照同时提供 `pickups.loose` 和战斗状态。沿用 `ammo-pick`，核实会话所在站台、场景、弹种、刷新时段和拾取点。按当前点位发一枚火球，无需阵营帽，进入战斗仍须戴帽。
 - 兼容旧 `world_ammo_claims` 表中的场景约束。增量表 `world_volcano_fireballs` 只保存山上的散落领取记录，按盒号、北京时间日期、刷新时段和位置去重。火球当日剩余数合并两表单枚记录，不含每日篮子。
+
+### 巨蚊兽巢穴两条来路（第 459 批）
+
+- 同站台从 `volcano`、`ditch` 或本组编号洞都可加入 `mosNest`。重新连接可回原场景。由 `mosNest` 再选 `mos01` 到 `mos12`，不能从山上直跳编号洞。两侧共用同一站台目录和战斗，未新增战斗房间或掉落。

@@ -577,9 +577,9 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       }
       if(m.scene==='mosNest'||inDen(m.scene)){
         const ok=origin?.server===m.server&&(origin.scene===m.scene||
-          (m.scene==='mosNest'?(origin.scene==='ditch'||inDen(origin.scene)):origin.scene==='mosNest'));
+          (m.scene==='mosNest'?(origin.scene==='ditch'||origin.scene==='volcano'||inDen(origin.scene)):origin.scene==='mosNest'));
         if(!ok){
-          error(c,'den','请从土鱼沟的巢穴路牌选洞进入。',{requested:{scene:m.scene,server:m.server},resume:'ditch'});
+          error(c,'den','请从火焰山或土鱼沟的巢穴路牌选洞进入。',{requested:{scene:m.scene,server:m.server},resume:'ditch'});
           return;
         }
       }
