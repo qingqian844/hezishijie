@@ -4,6 +4,7 @@
   const ICE='local-desert-ice-daily',ICE_SCENE='6';
   const TIER_IDS=['local-online-gift-1','local-online-gift-2','local-online-gift-3'];
   const SCENE_GIFTS={
+    'spirit-gifts':{scene:'spiritRoom',place:'精灵小屋',title:'精灵小屋每日礼包'},
     'garage-gifts':{scene:'garage',place:'车库',title:'小车礼包来蛋蛋',art:'garage-gifts-board-v1.png'},
     'farm-gifts':{scene:'farm',place:'农场',title:'农场好礼送不停',art:'farm-gifts-board-v1.png'}
   };
@@ -63,12 +64,19 @@
     '22000001':['棉花种子','life/episode2/seed-ordinary-cotton-v1.png'],
     '22000005':['苹果种子','life/market/ordinary-apple.svg'],
     '22000022':['爱心泡泡种子','life/episode2/seed-ordinary-heartbubble-v1.png'],
+    spring:['蓝泉水','UI/spirit-learning/spring-v1.svg'],leaf:['青草露','UI/spirit-learning/leaf-v1.svg'],
+    berry:['草莓味胶囊','UI/spirit-learning/berry-v1.svg'],vitality:['精灵活力瓶','UI/spirit-learning/pink-bottle-native-v1.png'],
     energy:['能量','UI/garage/lessons/energy.svg'],wrenches:['扳手','UI/garage/lessons/wrench.svg']
   };
   const sceneOwner=()=>String(root.BoxSocial?.ownerForScene?.(currentScene())||account);
   const ownScene=()=>sceneOwner()===account;
-  const sceneUrl=()=>'/api/'+sceneGift().scene+'/gifts';
+  const sceneUrl=()=>'/api/'+(sceneGift().scene==='spiritRoom'?'spirits':sceneGift().scene)+'/gifts';
   function validPrize(items,room,days,premium=false){
+    if(room==='spiritRoom'){
+      const plan=premium?[['berry',1],...(days>=2?[['vitality',1]]:[])]:
+        [['spring',days>=3?2:1],...(days>=2?[['leaf',1]]:[])];
+      return Array.isArray(items)&&items.length===plan.length&&plan.every(([id,n],i)=>items[i]?.id===id&&items[i].quantity===n);
+    }
     if(premium)return room==='farm'&&Array.isArray(items)&&items.length===1&&
       items[0]?.id==='22000022'&&items[0].quantity===Math.max(1,Math.min(3,days));
     const plan=room==='garage'?[['energy',500],['wrenches',1]]:days>=2?[['22000001',2],['22000005',2]]:[['22000001',2]];
@@ -78,13 +86,13 @@
   function checkBoard(next,data){
     const {scene:room,streakDays:days,claimed,claimId,inScene,canClaim,revision}=next,p=data.profile;
     if(room!==sceneGift().scene||dayAt(data.serverTime)!==next.day||!Number.isSafeInteger(days)||days<0||
-       inScene!==(p.scene===room&&(!p.visitOwner||p.visitOwner===p.account))||
+       inScene!==(p.scene===room&&(p.visitOwner===p.account||room!=='spiritRoom'&&!p.visitOwner))||
        (claimId!==null&&(typeof claimId!=='string'||!claimId))||claimed!==!!claimId||(claimed&&!days)||
        revision!==(claimed?2:days?1:0)||canClaim!==!!(days&&inScene&&!claimed)||
        !validPrize(next.today,room,days)||!validPrize(next.tomorrow,room,days+1))
       throw Error('请重新读取场景礼包');
     const gift=next.envoy;
-    if(gift===undefined)return; // Older ordinary boards may have no second tier.
+    if(gift===undefined&&room!=='spiritRoom')return; // Older ordinary boards may have no second tier.
     if(!gift||gift.expiresAt!==null&&(!Number.isSafeInteger(gift.expiresAt)||gift.expiresAt<=data.serverTime)||
        gift.claimId!==null&&(!gift.claimId||typeof gift.claimId!=='string'||gift.claimId===claimId)||
        gift.claimed!==!!gift.claimId||gift.claimed&&!days||
@@ -95,7 +103,8 @@
   function sceneAck(data,nonce,day,room,days,premium){
     const r=data?.receipt,g=data?.sceneGifts,row=premium?g?.envoy:g;
     return !!r?.id&&r.requestId===nonce&&r.day===day&&r.scene===room&&dayAt(r.claimedAt)===day&&
-      (premium?r.tier==='envoy'&&r.server===currentProfile()?.server:r.tier===undefined)&&
+      r.tier===(premium?'envoy':undefined)&&
+      (!(premium||room==='spiritRoom')||r.server===currentProfile()?.server)&&
       r.claimedAt<=data.serverTime&&validPrize(r.items,room,days,premium)&&
       (g?.day===day?g.streakDays===days&&row?.claimId===r.id&&row.claimed===true:g?.day>day&&data.replayed===true);
   }
@@ -109,12 +118,13 @@
     const epoch=generation,who=account,room=currentScene(),version=++readVersion;
     busy=true;render();report('正在核对礼包…');let reread=false,fly=null;
     try{
-      const body={day,requestId:nonce,...(premium?{tier:'envoy',server:currentProfile().server}:{})};
+      const body={day,requestId:nonce,...(premium?{tier:'envoy'}:{}),
+        ...(premium||room==='spiritRoom'?{server:currentProfile().server}:{})};
       const data=await root.BoxAPI.request(sceneUrl()+'/claim',{method:'POST',body,adoptProfile:false});
       if(!live(epoch,who,room)||version!==readVersion||!ownScene())return false;
       if(!sceneAck(data,nonce,day,room,days,premium))throw Error('还没核对到这份礼包，请重试');
       const adopted=accept(data);tickets.delete(key);
-      if(room==='farm')root.BoxFarm?.refresh?.();else root.BoxGarageGrowth?.refresh?.();
+      if(room==='farm')root.BoxFarm?.refresh?.();else if(room==='garage')root.BoxGarageGrowth?.refresh?.();
       if(!adopted){reread=true;report('正在核对领取结果…');}
       else if(day===state.day){report('');fly=data.receipt.items;}
       else report(day+' 的礼包已经到账');
@@ -400,10 +410,17 @@
   }
   function sceneGiftPanel(){
     const config=sceneGift();panel.className='timed-panel timed-scene-gift-panel timed-'+mode;
-    panel.style.backgroundImage="url('/legacy/UI/scene-gifts/"+config.art+"')";
+    const nursery=mode==='spirit-gifts';
+    if(config.art)panel.style.backgroundImage="url('/legacy/UI/scene-gifts/"+config.art+"')";
+    if(nursery){
+      const shelf=node('div','timed-nursery-shelf');
+      for(const name of ['普通礼包','密使礼包'])shelf.append(node('h3','',name));
+      panel.append(shelf);
+    }
     panel.append(closeControl(),node('h2','timed-scene-gift-title',config.title));
     const envoy=state?.envoy;
-    const note=node('p','timed-scene-gift-note',envoy?'普通礼包和密使礼包可各领一份，点礼盒看内容。密使奖励为本地规则。':mode==='garage-gifts'?'连续进入车库，每天都来领一下小车礼包吧！':'每天进入盒子农场，点击下方的礼包，连续进入还能领到更多种子。');panel.append(note);
+    const note=node('p','timed-scene-gift-note',nursery?
+      '点礼盒预览，领到的药品放入精灵背包。两档可分别领，药品与份数为本地规则。':envoy?'普通礼包和密使礼包可各领一份，点礼盒看内容。密使奖励为本地规则。':mode==='garage-gifts'?'连续进入车库，每天都来领一下小车礼包吧！':'每天进入盒子农场，点击下方的礼包，连续进入还能领到更多种子。');panel.append(note);
     const streak=node('p','timed-scene-gift-streak');streak.append(node('span','','你已连续进入'+config.place+' '),node('strong','timed-scene-gift-days',state?state.streakDays:'未知'),node('span','',' 天'));panel.append(streak);
     const pictures=node('div','timed-scene-gift-pictures');
     for(let index=0;index<4;index++){
@@ -423,7 +440,8 @@
       const guide=group&&envoy&&!envoy.claimed&&!envoy.expiresAt&&ownScene()&&state.inScene&&$('#tbEnvoy');
       const caption=group&&envoy?(guide?'查看密使体验':envoy.claimed?'密使礼包已领取':envoy.canClaim?'领取密使礼包':
         !state.inScene||!state.streakDays?locked:'需要密使体验'):group?'领取状态：未知':locked;
-      const text=busy?'核对中':retry?'核对领取':guide?'密使体验':group&&envoy?envoy.claimed?'已领取':'密使领取':'领取';
+      const text=busy?'核对中':retry?'核对领取':guide?'密使体验':
+        row?.claimed&&(group||nursery)?'已领取':group&&envoy?'密使领取':'领取';
       const claim=button(text,'timed-scene-gift-claim',()=>{
         if(guide){close();guide.click();return;}
         claimBoard(!!group);
@@ -438,6 +456,17 @@
       (envoy.expiresAt?'密使体验中':'暂无密使体验'):'另一档资格：未知'));
     const more=button('在线礼包','timed-all-gifts',()=>open('online'));
     more.disabled=busy;panel.append(more);
+    if(nursery){
+      const ready=currentProfile()?.inventory?.spirits?.some(row=>row.location==='bag');
+      const medicine=button(ready?'查看药品':'精灵背包','timed-nursery-bag',()=>{
+        if(busy||!inContext()||!ownScene())return;
+        const focus=state?.claimed?'spring':envoy?.claimed?'berry':undefined;
+        close();
+        if(ready)root.BoxCompanions?.openMedicines(focus);
+        else root.BoxCompanions?.openSpirits();
+      });
+      medicine.disabled=busy||!ownScene()||!state?.inScene;panel.append(medicine);
+    }
     if(state?.claimed)panel.append(node('span','timed-board-stamp','已领取'));
     if(envoy?.claimed)panel.append(node('span','timed-board-stamp timed-envoy-stamp','已领取'));
     if(state&&!state.claimed&&(!state.canClaim||!ownScene())&&!readError)panel.append(node('p','timed-scene-gift-boundary',locked+'后再来领取。'));
@@ -464,7 +493,7 @@
     const key=focusInPanel&&document.activeElement?.dataset?.focusKey;
     panel.replaceChildren();panel.dataset.mode=mode;
     if(sceneGift())sceneGiftPanel();else if(mode==='online')onlinePanel();else icePanel();
-    statusNode=node('p','timed-status');statusNode.id='timedStatus';statusNode.setAttribute('role','status');panel.append(statusNode);
+    statusNode=node('p','timed-status');statusNode.hidden=true;statusNode.id='timedStatus';statusNode.setAttribute('role','status');panel.append(statusNode);
     if(readError)report(readError,true);else if(old.text)report(old.text,old.error);
     updateClock();
     if(focusInPanel&&!successReceipt){
@@ -512,5 +541,5 @@
   root.addEventListener('box:scenechanged',event=>sceneChanged(event.detail?.id));
   root.addEventListener('box:timed-event-changed',()=>scheduleRefresh());
   root.addEventListener('pagehide',()=>{handoff=null;close();tickets.clear();initialized=false;});
-  root.BoxTimedEvents={init,open,openOnline:()=>open('online'),openIce:()=>open('ice'),openGarageGifts:()=>open('garage-gifts'),openFarmGifts:()=>open('farm-gifts'),close,refresh,sceneChanged,handleHotspot,get visible(){return !!layer;},get mode(){return mode;},get initialized(){return initialized;}};
+  root.BoxTimedEvents={init,open,openOnline:()=>open('online'),openIce:()=>open('ice'),openGarageGifts:()=>open('garage-gifts'),openFarmGifts:()=>open('farm-gifts'),openSpiritGifts:()=>open('spirit-gifts'),close,refresh,sceneChanged,handleHotspot,get visible(){return !!layer;},get mode(){return mode;},get initialized(){return initialized;}};
 })(window);

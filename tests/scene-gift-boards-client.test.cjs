@@ -228,3 +228,43 @@ test('密使到期暂停领取，跨站回执、普通档回执和虚报种子�
   assert.equal(e.get('.timed-envoy-claim').textContent,'核对领取');
  }
 });
+
+function nurseryBoard(e,{extra=false,claimed=false}={}){
+ const data=board(e,'spiritRoom',{claimed}),g=data.sceneGifts;
+ g.today=[{id:'spring',quantity:1}];g.tomorrow=[...g.today,{id:'leaf',quantity:1}];
+ g.envoy={claimed:extra,canClaim:!extra,expiresAt:TIME+1000,claimId:extra?'envoy':null,
+  today:[{id:'berry',quantity:1}],tomorrow:[{id:'berry',quantity:1},{id:'vitality',quantity:1}]};
+ return data;
+}
+async function openNursery(e,change=()=>{}){
+ e.setProfile({...e.profile,server:1,scene:'spiritRoom',inventory:{spirits:[{location:'bag'}]}});
+ e.scene('spiritRoom');e.api.init({profile:e.profile});
+ const show=e.api.openSpiritGifts(),data=nurseryBoard(e);change(data.sceneGifts);
+ assert.equal(e.requests.at(-1).url,'/api/spirits/gifts');
+ e.requests.at(-1).resolve(data);await show;
+}
+test('精灵小屋预览药品、当日回执与药品背包互通，不打开车库或使用旧按钮',async()=>{
+ const e=setup(),opened=[];let garage=0;
+ e.context.BoxGarageGrowth={refresh(){garage++;}};
+ e.context.BoxCompanions={openMedicines:id=>opened.push(id)};
+ await openNursery(e);
+ assert.match(e.get('.timed-scene-gift-title').textContent,/精灵小屋/);
+ assert.match(e.get('.timed-board-tip').textContent,/蓝泉水/);
+ const take=e.aria('领取今日礼包');
+ take.click();const req=e.lastPost();assert.equal(req.url,'/api/spirits/gifts/claim');
+ const body=req.options.body;assert.deepEqual({...body},{requestId:body.requestId,day:DAY,server:1});
+ const data=nurseryBoard(e,{claimed:true});
+ data.receipt={...body,id:'receipt',scene:'spiritRoom',items:data.sceneGifts.today,claimedAt:TIME};req.resolve(data);await settle();
+ assert.equal(garage,0);assert.equal(e.get('.timed-status').hidden,true);
+ take.fire('click');assert.equal(e.lastPost(),req);assert.equal(e.get('.timed-board-stamp').textContent,'已领取');
+ e.button('查看药品').click();assert.deepEqual(opened,['spring']);assert.equal(e.api.visible,false);
+});
+test('药品礼包缺密使档、混进种子、数量不符或回传站台不一致时不显示成功',async()=>{
+ for(const corrupt of [g=>delete g.envoy,g=>g.today[0].id='22000022',g=>g.envoy.today[0].quantity=3]){
+  const e=setup();await openNursery(e,corrupt);assert.equal(e.get('.timed-scene-gift-days').textContent,'未知');
+  assert.equal(e.get('.timed-board-stamp'),null);assert.equal(e.get('.timed-scene-gift-claim').disabled,true);
+ }
+ const e=setup();await openNursery(e);e.aria('领取今日礼包').click();const req=e.lastPost(),data=nurseryBoard(e,{claimed:true});
+ data.receipt={...req.options.body,id:'receipt',scene:'spiritRoom',items:data.sceneGifts.today,claimedAt:TIME,server:2};
+ req.resolve(data);await settle();assert.equal(e.get('.timed-board-stamp'),null);
+});

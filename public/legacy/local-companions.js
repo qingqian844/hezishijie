@@ -354,7 +354,7 @@
       el.style.left=(538+i*14)+'px';el.style.top=(278+i*106)+'px';el.title='精灵仓库';
     });
     const shortcuts=[
-      ['礼包','每日报到领好礼','gui/gift.png',()=>root.BoxTimedEvents?.openOnline()],
+      ['礼包','精灵小屋每日礼包','gui/gift.png',()=>root.BoxTimedEvents?.openSpiritGifts()],
       ['攻略','精灵攻略','spirit-learning/scroll-v1.png',()=>openGuide()],
       ['任务','好好学习','handbook/entry-1_up.png',()=>root.BoxSpiritLearning?.open()],
       ['拜访','拜访精灵小屋','bb_button/maimai.png',()=>openVisits('friends')],

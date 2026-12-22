@@ -179,3 +179,54 @@
 #timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="1"]:enabled{border:2px solid #6d3919;border-radius:24px;box-shadow:inset 0 2px 0 #fff9bb,0 2px 0 #83602e;background:linear-gradient(#fff298,#ffc452 46%,#f79c18 55%,#f87f0b);color:#58240d;text-shadow:0 1px #ffedaa}
 #timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="1"]:enabled:hover{filter:brightness(1.1)}
 #timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="1"]:enabled:active{transform:translateY(1px)}
+
+/* Local frame for the nursery. Reuse both pairs of scene gift boxes. */
+#timedEventsLayer .timed-spirit-gifts{
+  left:162px;top:80px;width:700px;height:470px;border:9px solid #a15929;border-radius:33px;
+  background:radial-gradient(ellipse at top,#fff6cd,#ffdf94 83%);color:#633315;
+  box-shadow:0 0 0 3px #633319,inset 0 0 0 3px #ffe783,inset 0 0 0 5px #e7944e,0 6px 0 3px #6a351d,0 14px 16px #45251566
+}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-title{
+  inset:-23px auto auto 50%;clip-path:none;transform:translateX(-50%);width:auto;height:auto;overflow:visible;
+  color:#fff8be;background:linear-gradient(#50bbad,#118e84 52%,#0a776b 54%,#158876);
+  border:3px solid #174f49;box-shadow:inset 0 3px #c6f598,0 3px #bd7636;border-radius:26px;
+  text-shadow:0 2px #0c5742,1px 0 #0c5742;font:900 29px/46px "Microsoft YaHei",sans-serif;letter-spacing:2px;padding:1px 37px
+}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-title::before,
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-title::after{
+  content:"";position:absolute;top:-15px;width:74px;height:74px;background:no-repeat center/contain;filter:drop-shadow(0 3px 1px #693f1a47)
+}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-title::before{left:-46px;background-image:url('UI/companions/egg-wood-v1.png');transform:rotate(-15deg)}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-title::after{right:-46px;background-image:url('UI/companions/egg-water-v1.png');transform:rotate(15deg)}
+#timedEventsLayer .timed-spirit-gifts .timed-close{left:auto;right:9px;top:9px;width:39px;height:39px;font:900 32px/28px sans-serif;border:3px solid #aa4215;border-radius:50%;color:#fff9d4;background:linear-gradient(#ff9d3c,#ed491b);box-shadow:inset 0 2px #ffeac2,0 2px #843e20}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-streak{top:43px;color:#13665b}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-days{background:#1c887f;color:white;line-height:28px;min-width:32px;text-align:center;border-radius:12px}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-note{top:81px;font-size:14px;color:#8b5025}
+#timedEventsLayer .timed-nursery-shelf{position:absolute;display:flex;gap:14px;inset:118px 18px 68px}
+#timedEventsLayer .timed-nursery-shelf h3{flex:1;text-align:center;border-radius:22px;font:900 20px/38px "Microsoft YaHei",sans-serif;color:#fff;background:linear-gradient(#49b2a1,#248b7a 38px,#fff5d6 39px);box-shadow:0 0 0 2px #267563,0 3px #166250,inset 0 2px #7bdfc3}
+#timedEventsLayer .timed-nursery-shelf h3+h3{background:linear-gradient(#f28b56,#d45c30 38px,#fff0ce 39px);box-shadow:0 0 0 2px #ae4e1b,0 3px #8e3f1b,inset 0 2px #ffce89}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-picture,
+#timedEventsLayer .timed-spirit-gifts .timed-board-peek{width:15%;top:39%;height:23%}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-picture-0{left:6.8%}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-picture-1{left:30.1%}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-picture-2{left:55.1%}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-picture-3{left:78.4%}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-badge{top:27.1%;height:7%;left:62.5%}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-badge-3{display:none}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-group{left:2.6%;width:46.5%}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-group[data-tier="1"]{left:51%}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-labels{top:62%;font-size:16px}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-claim[data-tier]{
+  left:23%;width:54%;top:70%;height:11%;font:900 21px/1 "Microsoft YaHei",sans-serif;
+  color:white;background:linear-gradient(#a3dc65,#6fba37 50%,#58a826 52%,#66b732);
+  border:2px solid #42821b;box-shadow:inset 0 2px #d6f997,0 2px #346718;border-radius:24px;text-shadow:0 2px #42811b
+}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-claim[data-tier="1"]:enabled{background:linear-gradient(#ffdf66,#ffa92c 50%,#ef8c10 52%,#fb9915);border-color:#b35614;box-shadow:inset 0 2px #fffbd3,0 2px #9b4617;text-shadow:0 2px #b35c11}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-claim[data-tier]:disabled{background:#ddd7b5;border-color:#b2a680;color:#817660;box-shadow:none;text-shadow:none}
+#timedEventsLayer .timed-spirit-gifts .timed-board-stamp{top:45%;left:5.3%}
+#timedEventsLayer .timed-spirit-gifts .timed-envoy-stamp{left:53.6%}
+#timedEventsLayer .timed-spirit-gifts .timed-all-gifts,
+#timedEventsLayer .timed-spirit-gifts .timed-nursery-bag{position:absolute;top:398px;height:39px;left:23%;background-color:#fff7d4;border:2px solid #aa6931;box-shadow:0 2px #945326;color:#6d371c;border-radius:21px;font:700 16px/30px "Microsoft YaHei",sans-serif;padding:0 24px 0 45px;background-position:11px center}
+#timedEventsLayer .timed-spirit-gifts .timed-nursery-bag{left:auto;right:23%;background:#fff7d4 url('UI/bb_button/spirit.png') no-repeat 11px center/26px auto}
+#timedEventsLayer .timed-spirit-gifts .timed-status{top:104%}
+#timedEventsLayer .timed-spirit-gifts .timed-scene-gift-retry{top:104%}

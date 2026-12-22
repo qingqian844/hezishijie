@@ -553,3 +553,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/farm/gifts` 在 `sceneGifts` 下增加 `envoy`，含 `expiresAt, claimed, claimId, canClaim, today, tomorrow`。普通档的字段与请求保持不变。
 - `POST /api/farm/gifts/claim` 的密使档传 `day, requestId, tier="envoy", server`。必须有本人当前站台、自家农场房间与当日进入记录，结算时检验体验。两档分开限领，请求号跨档冲突，重发返回原收据。种子入库与收据同一事务。
+
+### 精灵小屋每日礼包（第 364 批）
+
+- `GET /api/spirits/gifts` 返回 `sceneGifts.scene=spiritRoom`。按本人小屋进入记录独立计算 `streakDays`，普通和密使分别显示可领状态、今日和明日的药品及数量。
+- `POST /api/spirits/gifts/claim` 两档均传 `requestId, day, server`，密使档加 `tier="envoy"`。仅本人当前站台和小屋，战斗、药品、收据与存档共用事务，发药不推进战斗。重复领取旧单可查询收据，不能补回已经消耗的药。

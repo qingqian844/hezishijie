@@ -142,7 +142,8 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/galaxy':['GET'],'/api/galaxy/pick':['POST'],'/api/galaxy/catalog':['GET']});
       Object.assign(routes,{'/api/yinwei/missions':['GET'],'/api/yinwei/missions/action':['POST'],'/api/spirits/learning':['GET'],'/api/spirits/learning/action':['POST'],'/api/farm/flip':['GET'],'/api/farm/flip/reveal':['POST'],'/api/farm/flip/chance':['POST'],'/api/farm/deliveries':['GET','POST'],'/api/oaths':['GET'],'/api/oaths/action':['POST']});
       Object.assign(routes,{'/api/online-gifts':['GET'],'/api/online-gifts/claim':['POST'],'/api/timed-events':['GET'],'/api/timed-events/claim':['POST']});
-      Object.assign(routes,{'/api/farm/gifts':['GET'],'/api/farm/gifts/claim':['POST'],'/api/garage/gifts':['GET'],'/api/garage/gifts/claim':['POST']});
+      Object.assign(routes,{'/api/farm/gifts':['GET'],'/api/farm/gifts/claim':['POST'],'/api/garage/gifts':['GET'],'/api/garage/gifts/claim':['POST'],
+        '/api/spirits/gifts':['GET'],'/api/spirits/gifts/claim':['POST']});
       Object.assign(routes,{'/api/missions':['GET'],'/api/missions/action':['POST'],'/api/missions/catalog':['GET']});
       Object.assign(routes,{'/api/station/interactions':['GET','POST']});
       Object.assign(routes,{'/api/paint':['GET'],'/api/paint/action':['POST']});
@@ -583,12 +584,13 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       if(path==='/api/mining'){json(res,200,store.getMining(account));return true;}
       if(path==='/api/galaxy'){json(res,200,store.getGalaxyParts(account));return true;}
-      const sceneGiftPath=/^\/api\/(farm|garage)\/gifts(?:\/claim)?$/.exec(path);
-      if(sceneGiftPath){
+      const giftRoute=/^\/api\/(farm|garage|spirits)\/gifts(?:\/claim)?$/.exec(path)?.[1];
+      const giftScene=giftRoute==='spirits'?'spiritRoom':giftRoute;
+      if(giftScene){
         if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','场景礼包请求包含不允许的字段');
         if(method==='GET'){
           throttle(`scene-gift-read:${account}`,{limit:120,windowMs:60000});
-          json(res,200,store.getSceneGifts(account,sceneGiftPath[1]));return true;
+          json(res,200,store.getSceneGifts(account,giftScene));return true;
         }
       }
       if(path==='/api/online-gifts'||path==='/api/timed-events'){
@@ -651,7 +653,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/spirits/visits/door'||path==='/api/home/fair/action'||path==='/api/home/notes/action'||path==='/api/feedback/action'||path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/spirits/visits/door'||path==='/api/home/fair/action'||path==='/api/home/notes/action'||path==='/api/feedback/action'||path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||giftScene||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -976,7 +978,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/mining/recycle'){throttle(`mining-recycle:${account}`,{limit:60,windowMs:60000});result=store.recycleMinerals(account,body);}
       else if(path==='/api/galaxy/pick'){only(body,['partId','requestId']);throttle(`galaxy-pick:${account}`,{limit:60,windowMs:60000});result=store.pickGalaxyPart(account,body);}
       else if(path==='/api/online-gifts/claim'){only(body,['tierId','requestId','day']);throttle(`online-gift-claim:${account}`,{limit:60,windowMs:60000});result=store.claimOnlineGift(account,body);}
-      else if(sceneGiftPath){only(body,['requestId','day','tier','server']);throttle(`scene-gift-claim:${account}`,{limit:60,windowMs:60000});result=store.claimSceneGift(account,sceneGiftPath[1],body,{sessionId:session.sessionId});}
+      else if(giftScene){only(body,['requestId','day','tier','server']);throttle(`scene-gift-claim:${account}`,{limit:60,windowMs:60000});result=store.claimSceneGift(account,giftScene,body,{sessionId:session.sessionId});}
       else if(path==='/api/timed-events/claim'){only(body,['eventId','requestId']);throttle(`timed-event-claim:${account}`,{limit:60,windowMs:60000});result=store.claimTimedEvent(account,body);}
       else if(path==='/api/oaths/action'){throttle(`oath-action:${account}`,{limit:90,windowMs:60000});result=store.oathAction(account,body);}
       else if(path==='/api/parties/action'){
