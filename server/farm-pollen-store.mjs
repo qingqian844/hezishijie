@@ -18,7 +18,14 @@ const colours=Object.freeze([
   {id:'white',name:'白色花粉'},{id:'red',name:'红色花粉'},{id:'purple',name:'紫色花粉'},
   {id:'three',name:'三色花粉',chance:18},{id:'five',name:'五色花粉',chance:9},{id:'seven',name:'七色花粉',chance:3}
 ].map(Object.freeze));
-export const FARM_POLLEN=Object.freeze({kinds,colours,reconstructed:true,capacity:9999,normal:2,reduced:1,driveXp:1});
+// The July 19 guide shows one initial berth and three level unlocks.
+// The precise level thresholds are local. Keep overflow in the old array.
+const slotLevels=Object.freeze([1,3,5,7]);
+export function butterflyHouse(data,level){
+  const capacity=slotLevels.filter(n=>level>=n).length;
+  return {capacity,levels:slotLevels,overflow:Math.max(0,data.butterflies.length-capacity)};
+}
+export const FARM_POLLEN=Object.freeze({kinds,colours,slotLevels,reconstructed:true,capacity:9999,normal:2,reduced:1,driveXp:1});
 const fail=(code,message)=>{throw new ApiError(409,code,message);};
 export function butterflyKind(id){
   const kind=kinds.find(row=>row.id===id);
@@ -42,7 +49,7 @@ function bonus(){
   }
   return null;
 }
-function checkHome(profile){
+export function checkHome(profile){
   if(profile.scene!=='farm'||profile.visitOwner&&profile.visitOwner!==profile.account)
     throw new ApiError(403,'POLLEN_OWNER','请回自己的农场操作');
 }
@@ -57,6 +64,8 @@ export function createFarmPollen({db,one,run,rules}){
       id TEXT PRIMARY KEY REFERENCES farm_butterflies(id) ON DELETE CASCADE,
       kind TEXT NOT NULL,bonus TEXT,reduced_at INTEGER,collected_at INTEGER,
       receipt TEXT UNIQUE, CHECK((collected_at IS NULL)=(receipt IS NULL))) STRICT;`);
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS farm_summon_requests
+    ON farm_receipts(actor,json_extract(detail,'$.requestId')) WHERE action='summonButterfly'`);
   const sentToday=(actor,time)=>one('SELECT count(*) AS n FROM farm_butterflies WHERE sender=? AND created_at>=?',actor,Math.floor(time/86400000)*86400000).n;
   const left=(actor,time)=>Math.max(0,rules.butterflyDailyLimit-sentToday(actor,time));
   function depart(butterfly){
@@ -64,13 +73,13 @@ export function createFarmPollen({db,one,run,rules}){
     run('INSERT INTO farm_pollen_trips(id,kind,bonus) VALUES(?,?,?)',butterfly.id,kind.id,bonus());
     return kind;
   }
-  function view(account,data,time){
+  function view(account,data,time,level){
     // Do not return the destination's identity or the bonus roll. Always
     // include the oldest unclaimed flights first so nothing times out.
     const rows=db.prepare(`SELECT v.id,v.expires_at,p.kind,p.reduced_at
       FROM farm_butterflies v JOIN farm_pollen_trips p ON p.id=v.id
       WHERE v.sender=? AND p.collected_at IS NULL ORDER BY v.created_at,v.id LIMIT 11`).all(account);
-    return {stock:pollenStock(data),releasesLeft:left(account,time),more:rows.length>10,
+    return {house:butterflyHouse(data,level),stock:pollenStock(data),releasesLeft:left(account,time),more:rows.length>10,
       flights:rows.slice(0,10).map(row=>({id:row.id,kind:row.kind,reduced:row.reduced_at!==null,
         expiresAt:row.expires_at,ready:time>=row.expires_at}))};
   }

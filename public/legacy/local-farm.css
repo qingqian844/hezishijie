@@ -687,20 +687,20 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 /* Leave the pollen controls and the crystal balance visible. */
 .box-farm-active:has(#farmModal[data-mode=butterfly]) #mapContainer .social-friend-notice{visibility:hidden}
 .box-farm-active:has(#farmModal[data-mode=butterfly]) .farm-notice{top:3px;pointer-events:none}
-.farm-flight-house.farm-dialog{width:790px;min-height:476px;padding:12px 19px 10px;border-width:4px}
+.farm-flight-house.farm-dialog{width:844px;min-height:476px;padding:10px 17px 10px;border-width:4px}
 .farm-flight-house .farm-dialog-title{margin-bottom:0}
 .farm-flight-house .farm-magic-balance{margin:1px auto 8px}
-.farm-flight-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
-.farm-flight-cols section{min-width:0;background:linear-gradient(#fff9db,#ffedac);border:2px solid #d59f53;border-radius:17px;box-shadow:inset 0 0 0 3px #fff8cc;padding:10px}
-.farm-flight-cols h3{font:bold 17px/22px "Microsoft YaHei",sans-serif;margin:0 0 8px;color:#773a13}
+.farm-flight-cols{display:grid;grid-template-columns:.94fr 1.06fr;gap:12px;margin-bottom:8px}
+.farm-flight-cols section,.farm-flight-house .farm-pollen-basket{min-width:0;background:linear-gradient(#fff9db,#ffedac);border:2px solid #d59f53;border-radius:17px;box-shadow:inset 0 0 0 3px #fff8cc;padding:10px}
+.farm-flight-cols h3,.farm-pollen-basket h3{font:bold 17px/22px "Microsoft YaHei",sans-serif;margin:0 0 8px;color:#773a13}
 .farm-flight-kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.farm-flight-kinds .farm-butterfly-icon{width:42px;height:42px}
+.farm-flight-kinds .farm-butterfly-icon{width:38px;height:38px}
 .farm-pollen-stock{display:flex;justify-content:center;gap:5px}
 .farm-pollen-stock [data-pollen=white] i{background:#fffefa}
 .farm-flight-kind{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0 5px;border:2px solid #d7b57b;border-radius:10px;background:#fffbdb;font-size:15px}
 .farm-flight-kind[aria-pressed=true]{background:#e4f5a7;border-color:#3e8120;box-shadow:inset 0 0 0 2px #fff6b9,0 2px #678f27}
 .farm-flight-kind small{font-size:12px}
-.farm-flight-actions .farm-butterfly-inventory{margin:9px 0 5px}
+.farm-flight-select .farm-butterfly-inventory{margin:8px 0 0}
 .farm-flight-actions select,.farm-flight-actions .farm-butterfly-target{width:94%;margin:5px auto;font-size:14px}
 .farm-flight-actions>.farm-confirm{margin-top:5px;width:170px}
 .farm-pollen-stock>[data-pollen]{background:#f4db91;border-radius:9px;flex:1;padding:4px 2px;display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:18px}
@@ -765,3 +765,25 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 
 .farm-star .farm-star-market{display:block;margin:0 auto 8px;padding:6px 21px;font-size:15px;font-weight:bold;background:#e2f4a8;color:#384d12;border-color:#7d9638}
 .farm-star .farm-star-market:is(:focus-visible,:hover){background:#f8ffc7}
+
+.farm-roost{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px auto 12px}
+.farm-perch{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;height:92px;cursor:pointer;
+  font-size:14px;line-height:19px;color:#684016;background:#fff5bf;border:2px solid #cd9c43;border-radius:12px}
+.farm-perch .farm-butterfly-icon{width:48px;height:48px}
+#farmModal .farm-perch:disabled{cursor:default;opacity:1;filter:none;color:#836232}
+.farm-perch[aria-pressed=true]{border-color:#628913;background:#eeffa6;box-shadow:inset 0 0 0 2px #fcfff2}
+.farm-perch[data-state=open]{background:#fffce6;border-style:dashed}
+.farm-perch[data-state=open] i{font:35px/42px sans-serif;color:#c99040}
+.farm-perch[data-state=locked]{background:#f6d991;border-color:#e4b35b}
+.farm-perch[data-state=locked] i{display:block;position:relative;width:28px;height:21px;margin:15px 0 5px;background:radial-gradient(circle,#83501d 2.5px,#ffcc56 3px);border:2px solid #90551c;border-radius:6px}
+.farm-perch[data-state=locked] i:before{content:"";position:absolute;left:4px;bottom:100%;width:12px;height:12px;border:4px solid #90551c;border-bottom:none;border-radius:11px 11px 0 0}
+.farm-roost-extra{margin:-8px 0 0;font-size:13px}
+.farm-flight-house .farm-pollen-log{display:grid;grid-template-columns:308px 1fr;gap:0 13px;align-items:start;padding:5px 12px;margin-bottom:6px}
+.farm-pollen-log h3{margin:4px 0 2px}
+.farm-pollen-log .farm-pollen-stock{grid-column:1;gap:4px}
+.farm-pollen-trips{grid-area:1 / 2 / 3 / 3;min-height:114px}
+.farm-pollen-trips .farm-flight-header{margin:0}
+.farm-pollen-list{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+.farm-pollen-list .farm-flight-row{font-size:13px;gap:4px}
+.farm-pollen-trips .farm-flight-empty{grid-column:span 2;margin:20px 0;font-size:14px}
+.farm-pollen-trips .farm-flight-more{font-size:12px;margin:0}

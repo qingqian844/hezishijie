@@ -694,3 +694,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 城郊收购新增满天星（第 392 批）
 
 - 送货目录的 suburb 新增 panda，订单 guide-panda-26 对应 22000026，只扣持有的满天星收获物。仍使用 farm/deliveries 的 orderId、requestId 与 batches。账表由约束版本 4 升到 5 时不发放旧版资格。
+
+### 四个蝶位与召唤回执（第 393 批）
+
+- 自家 farm.pollen.house 给出已开数量 capacity、四格等级 levels 及旧库存超额数量 overflow。已放飞或待取粉的蝴蝶不占在家位置。
+- 新版 summonButterfly 传 kind 与 UUID requestId，返回 requestId、cost、butterfly、receiptId 和 replayed。核对本人农场和在线会话，同号不同种类拒绝。同一笔再次送达返回最初的蝶和最新库存。旧客户端无请求号时仍按主人、库存和魔法水晶校验。

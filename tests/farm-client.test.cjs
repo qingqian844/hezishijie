@@ -413,9 +413,10 @@ test('蝴蝶之家按选中的种类召唤，倒计时不能领，成熟后只�
   assert.equal(label(e,'选择闪蝶').getAttribute('aria-pressed'),'true');
   assert.equal(label(e,'收取第 1 只斑蝶的花粉').disabled,true);
   const summon=label(e,'召唤一只蝴蝶');summon.click();summon.click();
-  assert.equal(e.requests.length,4);assert.deepEqual({...e.requests[3].options.body},{action:'summonButterfly',kind:'morpho'});
+  assert.equal(e.requests.length,4);const {requestId}=e.requests[3].options.body;assert.match(requestId,/^[0-9a-f-]{36}$/);
+  assert.deepEqual({...e.requests[3].options.body},{action:'summonButterfly',kind:'morpho',requestId});
   const b={id:'new',kind:'morpho'},ready={...field,magicCrystals:6,butterflies:[b],pollen:{...field.pollen,flights:[{...flight,ready:true}]}};
-  e.ack(e.requests[3],ready,{butterfly:b,receiptId:'summoned'});await settle();
+  e.ack(e.requests[3],ready,{butterfly:b,receiptId:'summoned',requestId,cost:3,replayed:false});await settle();
   assert.equal(e.get('.farm-butterfly-choice').value,b.id);
   const take=label(e,'收取第 1 只斑蝶的花粉');take.click();take.click();
   assert.equal(e.requests.length,5);assert.deepEqual({...e.requests[4].options.body},{action:'collectPollen',butterflyId:'first'});

@@ -88,7 +88,7 @@ test('research failures leave crystals, seeds and jobs intact; researched car se
 });
 
 test('only an owned summoned butterfly can visit an accepted friend and its real effects survive restart',async t=>{
-  const x=await fixture(t),a=x.user('放飞者'),b=x.user('真实好友'),c=x.user('陌生盒子');x.patchFarm(a,{magicCrystals:9});
+  const x=await fixture(t),a=x.user('放飞者'),b=x.user('真实好友'),c=x.user('陌生盒子');atFarm(x,a);x.patchFarm(a,{magicCrystals:9});
   const first=(await x.request(a,{action:'summonButterfly'})).body,butterfly=first.butterfly.id;
   assert.equal(first.farm.magicCrystals,6);assert.equal(first.farm.butterflies[0].id,butterfly);
   await x.request(b,{action:'buy',cropId:strawberry});const planted=(await x.request(b,{action:'sow',plot:0,cropId:strawberry})).body.farm.plots[0];
@@ -107,9 +107,13 @@ test('only an owned summoned butterfly can visit an accepted friend and its real
 });
 
 test('summoning and daily butterfly release limits do not consume materials on rejection',async t=>{
-  const x=await fixture(t),a=x.user(),b=x.user('蝴蝶好友');x.friends(a,b);x.patchFarm(a,{magicCrystals:30});
-  const owned=[];for(let i=0;i<6;i++)owned.push((await x.request(a,{action:'summonButterfly'})).body.butterfly.id);
-  for(let i=0;i<5;i++)assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:owned[i]})).status,200);
+  const x=await fixture(t),a=x.user(),b=x.user('蝴蝶好友');atFarm(x,a);x.friends(a,b);x.patchFarm(a,{magicCrystals:30});
+  const owned=[];
+  for(let i=0;i<6;i++){
+    owned.push((await x.request(a,{action:'summonButterfly'})).body.butterfly.id);
+    if(i<5)assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:owned[i]})).status,200);
+  }
+
   let snap=x.snapshot();assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:owned[5]})).body.code,'BUTTERFLY_DAILY_LIMIT');assert.equal(x.snapshot(),snap);
   x.advance(86400000);assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:owned[5]})).status,200);
   x.patchFarm(a,{magicCrystals:2});snap=x.snapshot();assert.equal((await x.request(a,{action:'summonButterfly'})).body.code,'CRYSTALS_REQUIRED');assert.equal(x.snapshot(),snap);
@@ -475,4 +479,54 @@ test('满天星不收点子草种子，缺料、报价不符、满仓和落盘�
   await fail(claim,'SEED_CAPACITY');await fail({...claim,round:-1});await fail({...claim,seeds:70});
   x.patchFarm(a,{seeds:{22000026:LIFE_RULES.maxCropInventory-6}});
   rollback(claim);assert.equal((await x.request(a,claim)).body.farm.seeds[22000026],LIFE_RULES.maxCropInventory);
+});
+
+test('蝶位按农场等级逐个开放，满位拒绝召唤，重发已放飞的召唤单不生成第二只',async t=>{
+  const x=await fixture(t),a=x.user('小彩蝶'),b=x.user('花田');x.friends(a,b);starFarm(x,a);
+  x.patchFarm(a,{xp:0,magicCrystals:30});
+  const ask=(kind='ring')=>({action:'summonButterfly',kind,requestId:randomUUID()});
+  const cmd=ask();
+  const check=(xp,n)=>{
+    x.patchFarm(a,{xp});
+    const h=x.store.getFarm(a.account).farm.pollen.house;
+    assert.equal(h.capacity,n);assert.deepEqual(h.levels,[1,3,5,7]);assert.equal(h.overflow,0);
+  };
+  check(0,1);
+  const replies=await Promise.all([x.request(a,cmd),x.request(a,cmd)]);
+  assert.deepEqual(replies.map(r=>r.body.replayed).sort(),[false,true]);
+  const first=replies[0].body;assert.equal(first.butterfly.id,replies[1].body.butterfly.id);
+  assert.equal(first.cost,3);assert.equal(first.farm.magicCrystals,27);
+  const snap=x.snapshot();
+  assert.equal((await x.request(a,ask())).body.code,'BUTTERFLY_CAPACITY');
+  assert.equal((await x.request(a,{...cmd,kind:'tiger'})).body.code,'BUTTERFLY_CONFLICT');
+  assert.equal((await x.request(a,{...cmd,requestId:'x'})).status,400);
+  assert.equal((await x.request(a,{...cmd,capacity:20})).status,400);
+  assert.throws(()=>x.store.farmAction(a.account,ask(),{sessionId:'old'}),{code:'BUTTERFLY_ROOM'});
+  assert.equal(x.snapshot(),snap);
+  for(const [i,xp] of [30,100,240].entries()){
+    check(xp-1,i+1);check(xp,i+2);
+    const row=(await x.request(a,ask('apollo'))).body;
+    assert.equal(row.farm.butterflies.length,i+2);assert.equal((await x.request(a,ask())).body.code,'BUTTERFLY_CAPACITY');
+  }
+  const db=x.reopen();
+  db.farmAction(a.account,{action:'butterfly',owner:b.account,butterflyId:first.butterfly.id});
+  const retry=db.farmAction(a.account,cmd,a.context);
+  assert.equal(retry.replayed,true);assert.equal(retry.receiptId,first.receiptId);
+  assert.equal(retry.farm.butterflies.length,3);assert.equal(retry.farm.magicCrystals,18);
+  const next=db.farmAction(a.account,ask('blue'),a.context);
+  assert.equal(next.farm.pollen.releasesLeft,4);assert.equal(next.farm.butterflies.length,4);
+  assert.equal(db.getFarm(b.account,a.account).farm.pollen,undefined);
+  atFarm(x,a,b);assert.equal((await x.request(a,ask())).body.code,'POLLEN_OWNER');
+});
+
+test('旧存档二十只超额蝴蝶不截断，未标种类的蝶可逐只放飞，返回重读只减少已放飞的一只',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('旧花园');atFarm(x,a);x.friends(a,b);
+  const old=Array.from({length:20},(_,i)=>({id:'legacy-'+i,createdAt:x.now()}));
+  x.patchFarm(a,{xp:0,butterflies:old,magicCrystals:24});
+  const db=x.reopen(),view=()=>db.getFarm(a.account).farm;
+  assert.equal(view().pollen.house.overflow,19);assert.equal(view().butterflies.length,20);
+  assert.throws(()=>db.farmAction(a.account,{action:'summonButterfly'}),{code:'BUTTERFLY_CAPACITY'});
+  const r=db.farmAction(a.account,{action:'butterfly',butterflyId:old[19].id,owner:b.account});
+  assert.equal(r.visit.kind,'pearl');assert.equal(r.farm.magicCrystals,24);
+  assert.equal(r.farm.pollen.house.overflow,18);assert.deepEqual(x.store.getFarm(a.account).farm.butterflies,old.slice(0,19));
 });

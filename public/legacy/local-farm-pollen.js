@@ -102,26 +102,62 @@
         back.disabled=ui.busy||!flightPage;next.disabled=ui.busy||flightPage+1>=pages;
         head.append(back,make('span','',(flightPage+1)+'/'+pages),next);
       }
-      box.append(head);
+      box.classList.add('farm-pollen-log');
+      const trips=make('div','farm-pollen-trips'),list=make('div','farm-pollen-list');
+      trips.append(head,list);box.append(trips);
       const show=rows.slice(flightPage*size,(flightPage+1)*size);
-      if(!show.length)box.append(make('p','farm-flight-empty','还没有蝴蝶在外采粉。放飞后再来这里收取吧！'));
+      if(!show.length)list.append(make('p','farm-flight-empty','还没有蝴蝶在外采粉。放飞后再来这里收取吧！'));
       show.forEach((v,i)=>{
         const item=make('div','farm-flight-row'),kind=species(v.kind);
         item.append(icon(v.kind),make('b','',kind?.name||'蝴蝶'),make('span','',v.reduced?'已减速':''));
         const take=actionButton(panel,'收取第 '+(flightPage*size+i+1)+' 只'+(kind?.name||'蝴蝶')+'的花粉',v.ready?'收花粉':ui.duration(v.expiresAt-ui.time()),
           ()=>{if(v.ready)act('collectPollen',{butterflyId:v.id});});
         if(!v.ready){take.dataset.waiting=v.id;take.disabled=true;}
-        item.append(take);box.append(item);
+        item.append(take);list.append(item);
       });
-      if(ledger?.more)box.append(make('p','farm-flight-more','收取后会显示下一批记录。'));
+      if(ledger?.more)trips.append(make('p','farm-flight-more','收取后会显示下一批记录。'));
       return box;
+    }
+    function roost(panel,left,house,items){
+      const slots=make('div','farm-roost');
+      for(const [i,level] of house.levels.entries()){
+        const row=items[i],open=i<house.capacity,kind=row&&species(row.kind??'pearl');
+        const caption=row?kind?.name||'蝴蝶':open?'空位':'LV '+level;
+        const label='第 '+(i+1)+' 个蝶位，'+caption;
+        const cell=buttonIn(panel,'farm-perch',label,()=>{if(row){ownedId=row.id;ui.paint();}});
+        cell.dataset.state=row?'occupied':open?'open':'locked';
+        cell.setAttribute('aria-pressed',String(!!row&&row.id===ownedId));
+        cell.disabled=ui.busy||!row;
+        cell.append(row?icon(kind?.id):make('i','',open?'＋':''),make('b','',caption));
+        slots.append(cell);
+      }
+      left.append(slots);
     }
     function house(panel,resources){
       if(!catalog){panel.append(make('p','farm-readonly','请刷新，重新载入蝴蝶图鉴。'));return;}
       const own=ui.own(),items=resources.butterflies||[],rules=ui.rules;
+      const slots=ui.farm.pollen?.house,limit=slots?.capacity??rules.maxButterflies??4;
       panel.classList.add('farm-flight-house');
       const columns=make('div','farm-flight-cols'),left=make('section','farm-flight-actions');
-      left.append(make('h3','',own?'选一只蝴蝶':'我的蝴蝶'));
+      const right=make('section','farm-flight-select');
+      if(!items.some(row=>row.id===ownedId))ownedId=items[0]?.id||'';
+      const chosen=items.find(row=>row.id===ownedId);
+      left.append(make('h3','',own&&slots?'我的蝶位 · 已开 '+limit+' / '+slots.levels.length:'我的蝴蝶'));
+      if(own&&slots)roost(panel,left,slots,items);
+      if(slots?.overflow)left.append(make('p','farm-roost-extra','旧库存多出 '+slots.overflow+' 只，可从列表选择放飞。'));
+      const options=items.map((row,i)=>[row.id,(i+1)+' · '+(species(row.kind??'pearl')?.name||'蝴蝶')]);
+      left.append(selector(panel,'farm-butterfly-choice','选择自己的蝴蝶',options,ownedId,id=>{ownedId=id;}));
+      let target=String(ui.farm.owner.account);
+      if(own){
+        target=ui.friend;
+        left.append(selector(panel,'farm-friend-choice','选择已同意的好友农场',ui.friends.map(f=>[f.account,f.name+'（'+f.account+'）']),target,ui.choose));
+      }else left.append(make('p','farm-butterfly-target','放飞到 '+ui.farm.owner.name+' 的农场'));
+      const release=actionButton(panel,'放飞蝴蝶到好友农场','放飞'+(chosen?species(chosen.kind??'pearl')?.name||'蝴蝶':'蝴蝶'),()=>{
+        if(chosen&&target)act('butterfly',{owner:target,butterflyId:chosen.id});
+      });
+      release.disabled=ui.busy||!target||!chosen||ui.farm.pollen?.releasesLeft===0;
+      left.append(release);columns.append(left);
+      right.append(make('h3','',own?'选一只蝴蝶':'蝴蝶图鉴'));
       const kinds=make('div','farm-flight-kinds');
       for(const kind of catalog.kinds){
         const btn=buttonIn(panel,'farm-flight-kind','选择'+kind.name,()=>{selected=kind.id;ui.paint();});
@@ -129,37 +165,27 @@
         btn.setAttribute('aria-pressed',String(selected===kind.id));
         btn.disabled=ui.busy||!own;kinds.append(btn);
       }
-      left.append(kinds);
-      const cost=rules.butterflyCost??3;
+      right.append(kinds);
+      const cost=rules.butterflyCost??3,full=own&&items.length>=limit;
       const inventory=make('div','farm-butterfly-inventory');
       inventory.append(make('b','','我的蝴蝶：'+items.length));
-      const summon=actionButton(panel,'召唤一只蝴蝶','召唤 · '+cost+' 水晶',()=>{if(own)act('summonButterfly',{kind:selected});});
-      summon.title='召唤'+species(selected).name;
-      summon.disabled=ui.busy||!own||!(resources.magicCrystals>=cost)||items.length>=(rules.maxButterflies??20);
-      inventory.append(summon);left.append(inventory);
-      if(!items.some(row=>row.id===ownedId))ownedId=items[0]?.id||'';
-      const chosen=items.find(row=>row.id===ownedId);
-      const options=items.map((row,i)=>[row.id,(i+1)+' · '+(species(row.kind)?.name||'蝴蝶')]);
-      left.append(selector(panel,'farm-butterfly-choice','选择自己的蝴蝶',options,ownedId,id=>{ownedId=id;}));
-      let target=String(ui.farm.owner.account);
-      if(own){
-        target=ui.friend;
-        left.append(selector(panel,'farm-friend-choice','选择已同意的好友农场',ui.friends.map(f=>[f.account,f.name+'（'+f.account+'）']),target,ui.choose));
-      }else left.append(make('p','farm-butterfly-target','放飞到 '+ui.farm.owner.name+' 的农场'));
-      const release=actionButton(panel,'放飞蝴蝶到好友农场','放飞'+(species(chosen?.kind)?.name||'蝴蝶'),()=>{
-        if(chosen&&target)act('butterfly',{owner:target,butterflyId:chosen.id});
+      const summon=actionButton(panel,'召唤一只蝴蝶',full?'蝶位已满':'召唤 · '+cost+' 水晶',()=>{
+        if(!own||full)return;
+        const requestId=ui.uuid();
+        if(!requestId){ui.message('请重新打开农场核对本次召唤',true);return;}
+        act('summonButterfly',{kind:selected,requestId});
       });
-      release.disabled=ui.busy||!target||!chosen||ui.farm.pollen?.releasesLeft===0;
-      left.append(release);columns.append(left);
-      if(own)columns.append(collection(panel,ui.farm.pollen));
+      summon.title=full?'放飞一只或开启新的蝶位':'召唤'+species(selected).name;
+      summon.disabled=ui.busy||!own||!(resources.magicCrystals>=cost)||full;
+      inventory.append(summon);right.append(inventory);columns.append(right);
+      panel.append(columns);
+      if(own)panel.append(collection(panel,ui.farm.pollen));
       else{
         const help=make('section','farm-pollen-basket');
-        help.append(make('h3','','去朋友家采花粉'),icon(chosen?.kind),make('p','','这里只能放飞自己的蝴蝶。'),
-          make('p','','去自己的蝴蝶之家召唤和收取花粉。'),
+        help.append(make('h3','','去朋友家采花粉'),make('p','','这里只能放飞自己的蝴蝶。去自己的蝴蝶之家召唤和收取花粉。'),
           make('p','','水晶不足？照料作物、卖出农产品都可以赚到。'));
-        columns.append(help);
+        panel.append(help);
       }
-      panel.append(columns);
       const odds=catalog.colours.filter(c=>c.chance).map(c=>c.name.slice(0,2)+' '+c.chance+'%').join('、');
       panel.append(make('p','farm-flight-notes','本地规则 · 早期四种暂采白色花粉。放飞后为作物加速，'+ui.duration(rules.butterflyDurationMs).replace(/分0秒$/,'分')+' 后带回 '+catalog.normal+' 份花粉。主人点蝴蝶可减至 '+catalog.reduced+' 份。'),
         make('p','farm-flight-notes','所有蝴蝶均有机会额外带回多色花粉（'+odds+'）。每日早上 8 点刷新次数。'));
@@ -238,8 +264,10 @@
       if(action==='startStarStudy'||action==='exchangeStarSeeds')return verifiedStar(action,result,body);
       if(action==='summonButterfly'){
         const v=result.butterfly;
-        if(!result.receiptId||!v?.id||v.kind!==body.kind||!result.farm?.butterflies?.some(b=>b.id===v.id&&b.kind===body.kind))return false;
-        ownedId=v.id;
+        const here=result.farm?.butterflies?.some(b=>b.id===v?.id&&b.kind===body.kind);
+        if(!result.receiptId||!v?.id||v.kind!==body.kind||result.requestId!==body.requestId||
+           typeof result.replayed!=='boolean'||result.cost!==(ui.rules.butterflyCost??3)||(!result.replayed&&!here))return false;
+        if(here)ownedId=v.id;
       }
       if(action==='collectPollen'){
         const h=result.pollenHarvest,ledger=result.farm?.pollen;
