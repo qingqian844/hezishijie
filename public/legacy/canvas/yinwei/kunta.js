@@ -34,9 +34,15 @@
   }
   async function action(body){
     if(!same()||busy)return false;const token=generation,order=++serial;busy=true;notice='';render();
-    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(body.action==='craftRelic'&&(!data.crafted||data.crafted.itemId!==body.itemId||!data.kunta?.bag?.some(i=>i.instanceId===data.crafted.instanceId&&i.itemId===body.itemId)))throw Error('没有收到法宝回执，请重试');if(['exchangeSupply','switchCard'].includes(body.action)){
+    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(body.action==='craftRelic'&&(!data.crafted||data.crafted.itemId!==body.itemId||!data.kunta?.bag?.some(i=>i.instanceId===data.crafted.instanceId&&i.itemId===body.itemId)))throw Error('没有收到法宝回执，请重试');if(['exchangeSupply','switchCard','claimEnvoyCard'].includes(body.action)){
       const r=data.supply;
       if(!r||r.action!==body.action||r.itemId!==body.itemId||!data.kunta?.supplies)throw Error('没有收到补给回执，请重试');
+      if(body.action==='claimEnvoyCard'){
+        const record=data.kunta.envoyCard?.claimed;
+        if(!record||record.itemId!==body.itemId||record.claimedAt!==r.claimedAt||!Number.isSafeInteger(r.claimedAt)||
+           r.spent!==0||r.left!==record.left||!Number.isSafeInteger(r.left)||r.left<1||r.left>100)
+          throw Error('没有收到密使经验卡记录，请重试');
+      }
       redeem='';
     }
     const updated=adopt(data);
@@ -90,6 +96,7 @@
     const to=lessonPanel;
     lessonPanel='';
     if(to==='#forge'&&bookView)startForge();
+    if(to==='#envoy-card'&&bookView)openSupply(4);
     if(to==='#practice'&&!bookView&&scene==='meditationRoom'){
       dialog='practice';render();
     }
@@ -221,10 +228,10 @@
     panel.append(details);
   }
   let supplyPage=0,supplyId='',redeem='';
-  function openSupply(){
+  function openSupply(tab=0){
     if(locked())return;
     if(!catalog?.supplies||!state.supplies){notice='未能读到补给目录，请重新打开隐卫背包。';failed=true;render();return;}
-    supplyPage=0;supplyId=state.supplies.active?.itemId||'';dialog='supplies';notice=redeem='';render();
+    supplyPage=tab===4&&state.envoyCard?4:0;supplyId=state.supplies.active?.itemId||'';dialog='supplies';notice=redeem='';render();
   }
   const symbols={xp:'经',drop:'宝',first:'先',crit:'暴',evade:'闪'};
   function supplyIcon(o){
@@ -236,6 +243,34 @@
     if(o.factor>1)seal.append(node('b','','×'+o.factor));
     seal.setAttribute('aria-hidden','true');return seal;
   }
+  function envoySupply(body,info,gift,item){
+    const record=gift.claimed,left=state.supplies.stock[item.itemId]||0,blocked=locked()||state.busy;
+    const on=state.supplies.active?.itemId===item.itemId;
+    const help=node('section','ak-envoy-card');
+    help.append(node('h3','','密使的隐卫礼物'),
+      node('p','','免费体验期间，每个账号能领一张。领取后记得启用，换卡会保留剩余次数。'),
+      node('p','','去盒子校园参加探险，有经验入账时翻倍。密使闯塔已经享受双倍经验，会保留这张卡。'));
+    const line=record?'领取时共有 '+record.left+' 次，当前剩 '+left+' 次':
+      !gift.available?'从「密使超能力」去城东领免费体验。':
+      left>=catalog.supplies.limit?'这张卡满了，先用掉一次再来领。':
+      state.busy?'战斗中，请先结束当前对战。':
+      redeem==='gift'?'确认领取吗？不会替换已启用的卡。':'本次免费，体验结束后也能用。';
+    const controls=node('div','ak-make');
+    info.append(supplyIcon(item),node('h3','',item.name),node('b','',record?'已领取':'免费领取 · 0 密令'),node('p','',line));
+    if(record){
+      if(left)controls.append(button(on?'暂停使用':'启用此卡',()=>mutate('switchCard',{
+        itemId:item.itemId,scene,server,expectedRevision:state.revision}),'ak-button primary',blocked));
+      controls.append(button('查看持卡',()=>{supplyPage=0;supplyId=item.itemId;notice=redeem='';render();},'ak-button',locked()));
+    }else if(redeem==='gift'&&gift.available&&left<catalog.supplies.limit){
+      controls.append(button('再想想',()=>{redeem='';render();},'ak-button',locked()),
+        button('确定领取',()=>mutate('claimEnvoyCard',{itemId:item.itemId,scene,server,confirmed:true,expectedRevision:state.revision}),
+        'ak-button primary',blocked));
+    }else{
+      controls.append(button('免费领卡',()=>{notice='';redeem='gift';render();},'ak-button primary',
+        blocked||!gift.available||left>=catalog.supplies.limit));
+    }
+    info.append(controls);body.append(help,info);
+  }
   function supplyBook(){
     const data=catalog.supplies,own=state.supplies,active=own.active;
     const panel=dialogBox('隐卫补给站'),nav=node('nav','ak-supply-tabs'),body=node('div','ak-supply-body'),list=node('div','ak-supply-list'),info=node('section','ak-supply-info');
@@ -244,11 +279,17 @@
     const all=data.cards.concat(data.drinks);
     const rows=supplyPage===0?all.filter(o=>held(o)>0):supplyPage===1?data.cards.slice(0,12):supplyPage===2?data.cards.slice(12):data.drinks;
     if(!rows.some(o=>o.itemId===supplyId))supplyId=rows[0]?.itemId||'';
-    ['我持有的','经验与掉落','对战加成','精力补给'].forEach((title,i)=>{
+    const tabs=['我持有的','经验与掉落','对战加成','精力补给'];
+    const gift=state.envoyCard,free=data.cards.find(o=>o.itemId===gift?.itemId);
+    if(free)tabs.push('密使领卡');
+    tabs.forEach((title,i)=>{
       const b=button(title,()=>{supplyId=notice=redeem='';supplyPage=i;render();},'ak-shelf',locked());
       b.setAttribute('aria-pressed',String(supplyPage===i));nav.append(b);
     });
     nav.append(node('strong','','密令 '+state.secretOrders));
+    panel.append(nav,body,node('p','ak-supply-active',active?'已启用：'+active.label+' · 剩余 '+active.left+' 次，换卡保留次数。':'尚未启用战斗卡 · 领取或兑换后需手动启用。'),
+      node('p','ak-relic-tip','本地规则 · 每次只能开一张，仅限闯塔和探险。效果触发才扣一次，已触发后退出也扣。'));
+    if(supplyPage===4&&free)return envoySupply(body,info,gift,free);
     const choose=(o)=>{supplyId=o.itemId;redeem=notice='';render();};
     for(const o of rows){
       const b=button('',()=>choose(o),'ak-supply-row',locked()),worn=o.itemId===active?.itemId;
@@ -278,8 +319,7 @@
       info.append(controls);
     }
     body.append(list,info);
-    panel.append(nav,body,node('p','ak-supply-active',active?'已启用：'+active.label+' · 剩余 '+active.left+' 次，换卡保留次数。':'尚未启用战斗卡 · 兑换后需手动启用。'),
-      node('p','ak-relic-tip','本地兑换规则 · 每次只能开一张，仅限闯塔和探险。效果触发才扣一次，已触发后退出也扣。'));
+
   }
   function inventoryBook(){
     const book=node('section','ak-inventory'),card=characterCard(),combat=card.querySelector('.social-card-combat');

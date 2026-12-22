@@ -91,6 +91,8 @@
 .ex-result h2,.ex-confirm h2{font-size:26px;color:#194569}
 .ex-result p,.ex-confirm p{font-size:16px;margin:14px 0 20px;font-weight:bold}
 .ex-result nav{justify-content:space-evenly}
+.ex-result .ex-card-used{margin:0 auto 7px;color:#165134;font:bold 15px/1.4 'Microsoft YaHei',sans-serif}
+.ex-result:has(.ex-card-used)>p{margin-bottom:5px}
 .ex-confirm button{margin:0 7px}
 @media(prefers-reduced-motion:reduce){.ex-grade:hover:enabled,.ex-door:hover:enabled,.ex-mini:hover:enabled,.ex-start:hover:enabled{transform:none}}
 

@@ -101,6 +101,10 @@ test('密使最新礼包 · 未体验只能看海报，取消不提交，错单�
   const {a,claim,read,take}=gifts(t);
   const panel=()=>counter('envoy','4','',{},a.profile());
   const first=panel();await first.reply(read());assert.equal(first.btn('领取周薪').disabled,true);
+  assert.equal(first.btn('隐卫经验卡'),undefined);
+  const enrolled=panel(),preview=read();
+  preview.envoy.enrolled=true;await enrolled.reply(preview);enrolled.btn('隐卫经验卡').click();
+  assert.equal(enrolled.messages[0].destination,'envoyCard');assert.equal(enrolled.messages[0].rule,'envoy');
   first.btn('去城东看海报').click();assert.equal(first.messages[0].rule,'envoy');
   claim();
   const ui=panel();await ui.reply(read());

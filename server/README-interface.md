@@ -619,3 +619,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 本人精灵小屋的 spirits.levelGift 返回 threshold、highest、eligible、space 和 claimed。eligible 表示等级足够且尚未领取，空间另看 space。claimed 初始为 null，成功后保留 id、eggId、领取时最高等级 level 和时间 claimedAt。
 - POST /api/spirits/action 的 claimLevelEgg 提交 id、server、confirmed=true 和 expectedRevision。服务端校验本人小屋、在场站台、存档版本、等级和总容量。同种重复请求返回原收据和 replayed=true，另选报 LEVEL_EGG_TAKEN。入箱后按已有流程手动孵化。
+
+### 隐卫密使经验卡（第 377 批）
+
+- GET /api/kunta 私有 kunta.envoyCard 含 itemId、available、claimed。claimed 初始为 null，领取后保留 itemId、claimedAt、当时总次数 left。当前剩余次数仍在 supplies.stock，个人名片不返回领取信息。
+- POST /api/kunta/action 的 claimEnvoyCard 需要 itemId=60000001、confirmed=true、expectedRevision、scene、server、requestId。核对在场、战斗、密使资格和 100 次上限，写入与兑换共用的持卡数和 supply 收据，spent=0。同一请求重试返回原单，新单已领报 KUNTA_SUPPLY_TAKEN。启用仍用 switchCard。

@@ -341,3 +341,34 @@ test('隐卫背包密使分类只显示已实际获得的专属装备，保留�
  assert.ok(e.button('戴上面具'));e.button('×').click();e.button('全部').click();
  assert.equal(e.all('.occupied').length,2);assert.equal(actions(e).length,0);
 });
+
+test('隐卫补给站 · 从密使礼包直达，领卡需要确认，断线和错单只重试同一请求，领取后亲自启用',async()=>{
+ const {kuntaCatalog}=await import('../server/kunta-catalog.mjs'),catalog=kuntaCatalog(),dto=await canonical();
+ const e=setup({scene:'4',search:'?view=bag',hash:'#envoy-card'}),itemId='60000001';
+ dto.secretOrders=0;dto.dojo={energy:100,tonics:[]};dto.supplies={stock:{},active:null};
+ dto.envoyCard={itemId,claimed:null,available:true};
+ await e.boot(packet(dto),{catalog});
+ assert.match(e.get('.ak-dialog').textContent,/密使的隐卫礼物/);
+ e.button('免费领卡').click();e.button('再想想').click();assert.equal(actions(e).length,0);
+ e.button('免费领卡').click();const yes=e.button('确定领取');yes.click();yes.click();
+ assert.equal(actions(e).length,1);
+ const req=actions(e)[0],body=clone(req.options.body);
+ assert.deepEqual(body,{action:'claimEnvoyCard',itemId,scene:'4',server:1,confirmed:true,expectedRevision:3,requestId:body.requestId});
+ req.reject(Error('中断'));await settle();e.button('重试刚才的操作').click();
+ assert.deepEqual(clone(actions(e)[1].options.body),body);
+ const claimed={itemId,left:1,claimedAt:1000},next=clone(dto);next.revision++;next.supplies.stock[itemId]=1;
+ next.envoyCard={itemId,claimed,available:false};
+ const supply={...claimed,action:body.action,spent:0};
+ e.ack(actions(e)[1],packet(next,{supply:{...supply,spent:5}}));await settle();
+ assert.equal(e.button('启用此卡'),undefined);
+ e.button('重试刚才的操作').click();assert.deepEqual(clone(actions(e)[2].options.body),body);
+ e.ack(actions(e)[2],packet(next,{supply,replayed:true}));await settle();
+ assert.match(e.get('.ak-dialog').textContent,/已领取.*当前剩 1 次/);
+ assert.equal(actions(e).length,3);e.button('启用此卡').click();
+ assert.equal(actions(e)[3].options.body.action,'switchCard');
+ next.revision++;next.supplies.active={...catalog.supplies.cards[0],left:1};
+ e.ack(actions(e)[3],packet(next,{supply:{action:'switchCard',itemId}}));await settle();
+ e.button('查看持卡').click();assert.equal(e.all('.ak-supply-row').length,1);
+ assert.match(e.app.textContent,/已启用：双倍经验卡/);
+ e.button('密使领卡').click();assert.ok(e.button('暂停使用'));assert.equal(e.saveAccess,0);
+});

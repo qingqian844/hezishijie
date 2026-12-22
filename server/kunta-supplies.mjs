@@ -38,6 +38,20 @@ export function supplyView(state){
  const c=active(state);
  return {active:c?{...c,left:state.cardStock[c.itemId]}:null,stock:{...state.cardStock}};
 }
+// itemList.xml 60000001 · 1 次双倍经验卡。体验只赠一份，和普通兑换共用次数。
+export const ENVOY_CARD='60000001';
+function stockCard(state,item){
+ const bag=state.cardStock??={},n=bag[item.itemId]??0;
+ if(!Number.isSafeInteger(n)||n<0||n+item.uses>100)error('LIMIT','这种战斗卡最多累计 100 次');
+ return bag[item.itemId]=n+item.uses;
+}
+export function claimEnvoyCard(state,body,trial,time){
+ if(state.envoyCard)error('TAKEN','已领取过密使经验卡，请查看原记录');
+ if(!trial||time>=trial.expiresAt)error('ENVOY','需要有效的密使体验，请先去城东看海报。');
+ const item=card(ENVOY_CARD),left=stockCard(state,item);
+ state.envoyCard={itemId:item.itemId,claimedAt:time,left};
+ return {supply:{action:body.action,...state.envoyCard,spent:0},message:'密使经验卡已入背包，不扣密令。'};
+}
 export function provision(state,profile,body,persist){
  const {action,itemId}=body,item=offers.find(row=>row.itemId===itemId);
  if(!item)error('ITEM','没有这种补给',400);
@@ -52,9 +66,7 @@ export function provision(state,profile,body,persist){
  }
  if(!Number.isSafeInteger(state.secretOrders)||state.secretOrders<item.cost)error('ORDERS','密令不足，可在训练和闯塔时收集');
  if(item.uses){
-  const bag=state.cardStock??={},n=bag[itemId]??0;
-  if(!Number.isSafeInteger(n)||n<0||n+item.uses>100)error('LIMIT','这种战斗卡最多累计 100 次');
-  receipt.left=bag[itemId]=n+item.uses;
+  receipt.left=stockCard(state,item);
  }else{
   const bag=profile.inventory.items;
   if(bag.length>=ONLINE_GIFT_RULES.maxItems)error('FULL','请先给精力补给留出背包空位');

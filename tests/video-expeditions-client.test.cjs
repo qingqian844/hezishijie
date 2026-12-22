@@ -311,3 +311,20 @@ test('密使黄巾奖励以开战时刻为准。到期后保留回执和装备�
   assert.match(bad.app.textContent,/需要重新核对/);assert.equal(actions(bad).length,0);
  }
 });
+
+test('探险经验卡 · 战前按卡预告经验，战后只显示战报中的实际消耗和剩余次数',async t=>{
+ const {x,a,boot,advance,accept,read}=await game(t);
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.activeCard','60000001','$.cardStock',json(?)) WHERE account=?")
+  .run(JSON.stringify({'60000001':1}),a);
+ const e=await boot();
+ assert.match(e.app.textContent,/首次获胜：经验 \+30/);
+ press(e,'前往备战');assert.match(e.app.textContent,/双倍经验卡 ×1/);
+ press(e,'战斗');await accept(e);
+ let steps=0;
+ while(read().kunta.expedition.status==='active'){
+  assert.ok(++steps<65);advance(e);press(e,'武器攻击');await accept(e);
+ }
+ assert.equal(read().kunta.expedition.receipt.xpAdded,30);
+ assert.match(e.get('.ex-card-used').textContent,/双倍经验卡 · 已用 1 次，剩 0 次/);
+ assert.equal(read().kunta.supplies.active,null);
+});

@@ -842,10 +842,11 @@
       });
     }
     if(rule==='envoy'){
-      if(!['calendar','tower','guard','dojo'].includes(v)||!journeyActor(target,true)||
+      if(!['calendar','tower','guard','dojo','envoyCard'].includes(v)||!journeyActor(target,true)||
          $('#game2 iframe')?.getAttribute('src')!==envoyUrl)return;
       closeFrame();stop();
       if(v==='calendar')return topTrip('4',openDreamTrial);
+      if(v==='envoyCard')return openYinweiFrame('canvas/yinwei/kunta.html?view=bag#envoy-card','密使经验卡');
       if(v==='dojo')return topTrip('meditationRoom');
       return v==='tower'?topTrip('towerHall'):topTrip('midao',()=>document.getElementById('ironGuard')?.click());
     }
@@ -2371,7 +2372,7 @@
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
   const treasureUrl='canvas/treasure/index.html?v=video-323';
-  const envoyUrl='canvas/envoy/index.html?v=video-351';
+  const envoyUrl='canvas/envoy/index.html?v=video-377';
   function openEnvoy(){stop();return openYinweiFrame(envoyUrl,'密使超能力',scene);}
   const dreamTrialUrl='canvas/dream-trial/index.html?v=video-349';
   function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}

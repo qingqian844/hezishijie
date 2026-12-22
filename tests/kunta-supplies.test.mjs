@@ -179,3 +179,78 @@ test('密使塔战 · 战败不加经验，掉落卡独立；高层首胜按各�
  assert.equal(win.receipt.xpAdded,2*terms.xp);assert.equal(win.receipt.bandsAdded,terms.bands*2);
  assert.equal(win.receipt.worldCoins,terms.coins);assert.equal(k().supplies.active.left,3);
 });
+
+
+function envoyGift(g,options={}){
+ return {...g.exchange('60000001'),action:'claimEnvoyCard',confirmed:true,...options};
+}
+
+test('密使经验卡 · 本人确认，服务器发放一次，双端同领与过期重试只拿到原收据',async t=>{
+ const g=setup(t),{store,a,p,k,now,tick,setOrders}=g,api=await activityApi(t,g),post=body=>api(p,'kunta/action',body);
+ setOrders(0);
+ assert.deepEqual(k().envoyCard,{itemId:'60000001',claimed:null,available:false});
+ assert.equal((await post(envoyGift(g))).code,'KUNTA_SUPPLY_ENVOY');
+ const end=startTrial(g),order=envoyGift(g),before=p.profile();
+ assert.equal(k().envoyCard.available,true);
+ for(const bad of [{confirmed:false},{confirmed:undefined},{itemId:'60000004'},{itemId:'60040002'},{expectedRevision:undefined},{spent:0},{uses:5}])
+  assert.equal((await post({...order,...bad})).status,400);
+ for(const bad of [{scene:'towerHall'},{server:2},{expectedRevision:0}])assert.equal((await post({...order,...bad})).status,409);
+ assert.throws(()=>store.kuntaAction(a,order),{code:'KUNTA_SUPPLY_LOCATION'});
+ const orders=[order,order,envoyGift(g)];
+ const results=await Promise.all(orders.map(post));
+ const ok=results.filter(r=>r.status===200&&!r.replayed);
+ assert.equal(ok.length,1);assert.equal(results.filter(r=>r.status===409||r.replayed).length,2);
+ const receipt=ok[0].supply;
+ assert.deepEqual(receipt,{itemId:'60000001',action:'claimEnvoyCard',spent:0,left:1,claimedAt:now()});
+ assert.deepEqual(k().envoyCard.claimed,{itemId:'60000001',left:1,claimedAt:now()});
+ assert.equal(k().secretOrders,0);assert.deepEqual(p.profile(),before);
+ assert.equal(k().supplies.active,null);assert.equal(k().supplies.stock['60000001'],1);
+ assert.equal((await post(envoyGift(g))).code,'KUNTA_SUPPLY_TAKEN');
+ assert.ok(!('envoyCard' in store.getPublicKunta(a)));
+ tick(end-now());
+ assert.equal(k().envoyCard.available,false);
+ const winner=orders[results.indexOf(ok[0])];
+ const retry=await post(winner);assert.equal(retry.replayed,true);assert.deepEqual(retry.supply,receipt);
+ assert.equal((await post({...winner,action:'switchCard',confirmed:undefined})).code,'KUNTA_REQUEST_CONFLICT');
+});
+
+test('密使经验卡 · 不替换已选卡，塔内已有双倍不扣次数，过期后探险获得两倍经验',t=>{
+ const g=setup(t),{k,send,activate,change,now,tick,finish,start,adventure,p}=g;
+ activate(8);
+ const until=startTrial(g),before=k(),order=envoyGift(g);
+ const receipt=send(order).supply;assert.deepEqual(k().supplies.active,before.supplies.active);
+ assert.equal(k().secretOrders,before.secretOrders);
+ change('60000001');
+ const tower=finish(start());assert.equal(tower.receipt.xpAdded,208);assert.equal(tower.receipt.envoyXp,2);
+ assert.equal(k().supplies.active.left,1);
+ tick(until-now());
+ const first=adventure();assert.equal(first.receipt.xpAdded,30);assert.equal(first.receipt.cardUsed.itemId,'60000001');
+ assert.equal(k().supplies.active,null);assert.equal(k().supplies.stock['60000001'],undefined);
+ p.visit('4');
+ const again=send(order);
+ assert.equal(again.replayed,true);assert.deepEqual(again.supply,receipt);
+ assert.equal(k().envoyCard.claimed.left,1);assert.equal(k().supplies.stock['60000001'],undefined);
+ assert.throws(()=>send(envoyGift(g)),{code:'KUNTA_SUPPLY_TAKEN'});
+});
+
+test('密使经验卡 · 满额、战斗中、收据中断和体验到期不占资格',t=>{
+ const g=setup(t),{k,db,a,p,send,act,now,tick}=g,end=startTrial(g);
+ p.visit('meditationRoom');
+ const b=act('startPractice').kunta.practice;
+ assert.throws(()=>send(envoyGift(g)),{code:'KUNTA_BUSY'});
+ send({action:'abandon',requestId:randomUUID(),battleId:b.id});
+ const set=n=>db.prepare("UPDATE kunta_state SET data=json_set(data,'$.cardStock',json(?)) WHERE account=?").run(JSON.stringify({'60000001':n}),a);
+ set(100);
+ const order=envoyGift(g);
+ assert.throws(()=>send(order),{code:'KUNTA_SUPPLY_LIMIT'});assert.equal(k().envoyCard.available,true);
+ set(99);
+ db.exec("CREATE TRIGGER block_gift BEFORE INSERT ON kunta_events WHEN NEW.source_kind='supply' BEGIN SELECT RAISE(ABORT,'supply interrupted');END");
+ assert.throws(()=>send(order),/supply interrupted/);
+ assert.equal(k().supplies.stock['60000001'],99);assert.equal(k().envoyCard.claimed,null);
+ db.exec('DROP TRIGGER block_gift');
+ tick(end-now());
+ assert.throws(()=>send(order),{code:'KUNTA_SUPPLY_ENVOY'});
+ startTrial(g);p.visit('meditationRoom');
+ assert.equal(send(order).supply.left,100);
+ assert.equal(k().envoyCard.available,false);
+});

@@ -137,6 +137,10 @@
 .ak-inventory .ak-supply-link.active{background:linear-gradient(#c5f599,#86d773);color:#225c29}
 .ak-dialog.ak-exchange{padding:11px 16px 12px;width:799px;max-height:489px;background:linear-gradient(#d9f4ff,#8cd3f0);box-shadow:0 2px 0 3px #914e14,0 8px 17px #39210870}
 .ak-exchange h2{margin-bottom:8px}
+.ak-envoy-card{align-self:center;color:#653c14;line-height:1.6;padding:10px 22px;text-align:left}
+.ak-envoy-card h3{color:#8e3619;margin:0 0 15px;font:bold 22px/30px 'Microsoft YaHei',sans-serif}
+.ak-envoy-card p{margin:12px 0;font:17px/1.6 'Microsoft YaHei',sans-serif}
+.ak-exchange .ak-shelf:focus-visible{outline:3px solid #325fa0;outline-offset:-3px}
 .ak-supply-tabs{display:flex;gap:4px;align-items:center;margin:0 6px}
 .ak-supply-tabs strong{margin-left:auto;color:#6e3909;font:bold 17px SimSun,serif}
 .ak-supply-body{display:grid;grid-template-columns:420px 1fr;gap:12px;border:2px solid #af6933;border-radius:8px;background:#fff7ce;padding:10px;height:302px}

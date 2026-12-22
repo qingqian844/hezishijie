@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
+import {ENVOY_CARD,claimEnvoyCard,provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {HONEY_AMBER,mineralFor} from './mining-catalog.mjs';
 import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_TEMPER,KUNTA_STARS,KUNTA_WIN_ITEMS,kuntaCatalog,kuntaLessonReward} from './kunta-catalog.mjs';
@@ -296,6 +296,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    const tower=currentTower(account,state),towerEffect=tower?.receiptId?one("SELECT payload FROM kunta_events WHERE account=? AND source_kind='tower' AND source_id=? AND effect_version=?",account,tower.id,R.version):null,towerGrowth=towerEffect?JSON.parse(towerEffect.payload):null;
    const trial=activeTrial(account,now());
    if(trial)dto.towerEnvoyUntil=trial.expiresAt;
+   dto.envoyCard={itemId:ENVOY_CARD,claimed:state.envoyCard??null,available:!!trial&&!state.envoyCard};
    dto.towerProgress=towerProgress(account);
    dto.towerMisses={...state.towerMisses};
    dto.towerPrizes=paidTowerResults(account,now()).map(({targetId,outcome})=>({targetId,outcome}));
@@ -422,6 +423,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    repair:repairFields,
    temper:['action','instanceId','scene','server','requestId','expectedRevision'],
    exchangeSupply:['action','itemId','requestId','expectedRevision','scene','server'],
+   claimEnvoyCard:['action','itemId','requestId','expectedRevision','scene','server','confirmed'],
    switchCard:['action','itemId','requestId','expectedRevision','scene','server'],
    craftRelic:['action','itemId','requestId','expectedRevision','scene','server'],
    journeyLesson:['action','lesson','requestId','expectedRevision','scene','server'],
@@ -433,7 +435,10 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
   if(amber&&(body.itemId!==HONEY_AMBER.id||!Number.isSafeInteger(body.expectedCount)||body.expectedCount<1||
     typeof body.scene!=='string'||!Number.isSafeInteger(body.server)||body.server<=0))
    fail(400,'MERCHANT_AMBER','请选择要出售的老蜜琥珀');
-  const supply=['exchangeSupply','switchCard'].includes(body.action);
+  const freeCard=body.action==='claimEnvoyCard';
+  if(freeCard&&(body.confirmed!==true||body.itemId!==ENVOY_CARD||!Number.isSafeInteger(body.expectedRevision)))
+   fail(400,'KUNTA_SUPPLY_CONFIRM','请确认领取一张单次双倍经验卡');
+  const supply=freeCard||['exchangeSupply','switchCard'].includes(body.action);
   if(supply&&(!Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||body.scene.length>64||
      typeof body.itemId!=='string'||body.itemId.length!==8))fail(400,'KUNTA_FIELDS','请选择有效的隐卫补给');
   if(body.action==='craftRelic'&&(!Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||body.scene.length>64||
@@ -529,7 +534,10 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
      result={sale:receipt,advanced};
     }else if(supply){
      idle(account);
-     result=provision(state,profile,body,persist);
+     if(freeCard){
+      const time=now();
+      result=claimEnvoyCard(state,body,activeTrial(account,time),time);
+     }else result=provision(state,profile,body,persist);
      if(!event(account,'supply',body.requestId,result.supply))throw Error('Supply receipt collision');
      state.revision++;write(account,state);
     }else if(body.action==='craftRelic'){
