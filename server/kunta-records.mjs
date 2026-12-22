@@ -58,6 +58,8 @@ function history({all,one},viewer,direction,asked){
     json_extract(v.detail,'$.worldCoins')+coalesce(json_extract(p.payload,'$.worldCoins'),0) END AS coins,
    CASE WHEN v.kind='duel' THEN json_extract(v.detail,'$.sports."'||v.viewer||'".amount') END AS hearts,
    CASE WHEN v.kind='duel' THEN json_extract(v.detail,'$.mapDrops."'||v.viewer||'".amount') END AS pieces,
+   EXISTS (SELECT 1 FROM kunta_fortune_envoy e WHERE e.account=v.viewer AND e.source=v.source AND
+     e.kind=CASE WHEN v.kind='dojo' THEN 'spar' ELSE 'duel' END) AS doubled,
    (SELECT points FROM kunta_fortune_marks f WHERE f.account=v.viewer AND f.source=v.source AND
      f.kind=CASE WHEN v.kind='dojo' THEN 'spar' ELSE 'duel' END) AS luck
    ${from}
@@ -67,7 +69,7 @@ function history({all,one},viewer,direction,asked){
   kind:r.kind,at:r.at,sent:!!r.sent,account:r.peer,name:r.name,level:kuntaGrowth(r.xp).level,
   outcome:r.winner===null?'draw':r.winner===viewer?'won':'lost',
   rewards:{xp:positive(r.experience),orders:positive(r.orders),coins:positive(r.coins),luck:positive(r.luck),
-   capsules:positive(r.luck)?1:0,hearts:positive(r.hearts),pieces:positive(r.pieces)}
+   capsules:positive(r.luck)?1+r.doubled:0,hearts:positive(r.hearts),pieces:positive(r.pieces)}
  }));
  return {direction,total,page,pages,rows};
 }

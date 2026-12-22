@@ -335,7 +335,7 @@
     $('rs-me-name').textContent=own?.name||'我';$('rs-en-name').textContent=other?.name||'好友';$('rs-me-hp').textContent=own?.hp??0;$('rs-en-hp').textContent=other?.hp??0;
     document.querySelector('.result-reward-hd').textContent='战斗获得：';const fortune=duel.fortune;
     rewards.replaceChildren(node('p','yd-result-contract',!fortune?'好友挑战不发放经验、物品或盒币。':
-      fortune.points?'隐卫运气榜 · 运气点 +'+fortune.points+'　扭蛋币 +1':fortune.reason==='repeat'?'今日与这位好友已计过运气点':'今日运气点计分场次已满'));
+      fortune.points?(fortune.capsules===2?'运气点 +'+fortune.points+'　扭蛋币 +2（密使双倍）':'隐卫运气榜 · 运气点 +'+fortune.points+'　扭蛋币 +1'):fortune.reason==='repeat'?'今日与这位好友已计过运气点':'今日运气点计分场次已满'));
     const hearts=outcome==='victory'&&enduranceText(own,other);
     if(hearts)rewards.append(node('strong','yd-hearts',hearts));
     addMapDrop(rewards);

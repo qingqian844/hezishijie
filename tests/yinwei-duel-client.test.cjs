@@ -274,3 +274,13 @@ test('梦境寻宝 · 从自己实战的结算页回城，只读本场掉落，�
   }
  }
 });
+
+test('联机挑战 · 仅按本人结算显示扭蛋币，刚好失利仍按一份运气点',async()=>{
+  for(const doubled of [false,true]){
+    const e=setup(),fortune=doubled?{points:1,capsules:2}:{points:1};
+    const d=completedKO('7654321',{missionEligible:true,rulesVersion:2,combatMode:'kunta',fortune});
+    await e.load(packet(active()));await update(e,packet(null,{revision:2,history:[d]}));
+    assert.match(e.get('.yd-result-contract').textContent,doubled?/运气点 \+1.*扭蛋币 \+2（密使双倍）/:/运气点 \+1.*扭蛋币 \+1/);
+    e.api.close();
+  }
+});

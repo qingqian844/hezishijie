@@ -69,6 +69,9 @@ test('昆塔联机挑战按一对完成回执只计一场，个人奖励互不�
   assert.fail('Duel did not finish');
  }
  const standard=finish('standard');assert.equal(standard.status,'completed');assert.equal(read().total,0);
+ // 仅接战方有体验，时间覆盖实际对战。标准局和未完成局没有生成任何扭蛋币。
+ const from=x.now()-1;
+ x.db.prepare('INSERT INTO dream_trials VALUES(?,?,?,?)').run(b,0,x.id(),JSON.stringify({claimedAt:from,from,expiresAt:from+90000}));
  const done=finish('kunta');assert.equal(done.winner,a);
  for(const who of [a,b]){
   const summary=read(who),row=summary.rows[0];
@@ -76,6 +79,8 @@ test('昆塔联机挑战按一对完成回执只计一场，个人奖励互不�
   assert.equal(row.kind,'duel');assert.equal(row.sent,who===a);
   assert.equal(row.outcome,who===a?'won':'lost');assert.equal(row.rewards.luck,who===a?2:1);
   const duel=x.world.getYinweiDuels(who).yinweiDuels.history.find(d=>d.id===done.id);
+  assert.equal(row.rewards.capsules,who===a?1:2);
+  assert.equal(row.rewards.capsules,duel.fortune.capsules??1);
   assert.equal(row.rewards.pieces,duel.mapDrop?.amount??0);
   assert.equal(row.rewards.hearts,duel.sports?.amount??0);
   assert.equal(row.rewards.xp,0);assert.equal(row.rewards.coins,0);

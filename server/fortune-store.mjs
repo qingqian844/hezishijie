@@ -17,7 +17,7 @@ const fail=(code,message,status=409)=>{throw new ApiError(status,'FORTUNE_'+code
 const ticketFor=(...fields)=>createHash('sha256').update(JSON.stringify(fields)).digest('hex').slice(0,32);
 const rankPrize=(rank,period)=>({id:'week:'+period,rank,bands:12-2*rank,orders:7-rank});
 
-export function createFortune({grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining}){
+export function createFortune({trialPeriods,grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS kunta_fortune_marks(
     account TEXT NOT NULL REFERENCES kunta_state(account) ON DELETE CASCADE,
     kind TEXT NOT NULL,source TEXT NOT NULL,day INTEGER NOT NULL,opponent TEXT,
@@ -25,6 +25,11 @@ export function createFortune({grant,db,one,all,run,read,write,now,transaction,a
     PRIMARY KEY(account,kind,source),UNIQUE(account,day,opponent)
   ) STRICT;
   CREATE INDEX IF NOT EXISTS fortune_day ON kunta_fortune_marks(account,day);
+  CREATE TABLE IF NOT EXISTS kunta_fortune_envoy(
+    account TEXT NOT NULL,kind TEXT NOT NULL,source TEXT NOT NULL,
+    PRIMARY KEY(account,kind,source),
+    FOREIGN KEY(account,kind,source) REFERENCES kunta_fortune_marks(account,kind,source) ON DELETE CASCADE
+  ) STRICT;
   CREATE TABLE IF NOT EXISTS kunta_fortune_weeks(
     account TEXT NOT NULL REFERENCES kunta_state(account) ON DELETE CASCADE,
     period INTEGER NOT NULL,points INTEGER NOT NULL,updated INTEGER NOT NULL,
@@ -45,7 +50,11 @@ export function createFortune({grant,db,one,all,run,read,write,now,transaction,a
     const points=outcome==='won'?2:1;
     run('INSERT INTO kunta_fortune_marks VALUES(?,?,?,?,?,?,?)',account,kind,source,day,opponent,points,time);
     credit(account,points,day,time);
-    return {points};
+    // Count an additional coin only for a newly scored battle. Test the
+    // actual completion time, even if a later session finalizes a duel.
+    const double=trialPeriods?.(account).some(p=>p.from<=time&&time<p.expiresAt);
+    if(double)run('INSERT INTO kunta_fortune_envoy VALUES(?,?,?)',account,kind,source);
+    return double?{points,capsules:2}:{points};
   }
   function credit(account,points,day,time){
     run(`INSERT INTO kunta_fortune_weeks VALUES(?,?,?,?) ON CONFLICT(account,period) DO UPDATE SET
@@ -85,7 +94,14 @@ export function createFortune({grant,db,one,all,run,read,write,now,transaction,a
       const prize=rankPrize(rank,period-7);
       awards.push({...prize,eligible:true,claimed:claimed.has(prize.id)});
     }
-    const coins=capsules(state,one('SELECT count(*) n FROM kunta_fortune_marks WHERE account=?',account).n);
+    // All older marks keep their original one coin. Only a linked bonus
+    // can add a second one, never a player's current trial or outfit.
+    const {earned,extra}=one(`SELECT
+      (SELECT count(*) FROM kunta_fortune_marks WHERE account=?) AS earned,
+      (SELECT count(*) FROM kunta_fortune_envoy WHERE account=?) AS extra`,account,account);
+    const {n:envoyToday}=one(`SELECT count(*) n FROM kunta_fortune_marks m
+      JOIN kunta_fortune_envoy b USING(account,kind,source) WHERE m.account=? AND m.day=?`,account,day);
+    const coins={...capsules(state,earned+extra),envoyToday,earnedToday:today+envoyToday};
     const festival=festivalBook(all("SELECT item_id FROM kunta_items WHERE account=? AND item_id LIKE 'festival:%'",account),coins.draws);
     const ticket=ticketFor('fortune:v3',account,session,server,scene,visitOwner,visitTeamId,day,state?.revision,total,today,awards,coins,festival.available);
     const fortune={account,scene,server,day,period,ticket,level,total,weekly,today,dailyLimit,current,last,awards,festival,capsules:coins,nian:state?.nian?.tickets??0};

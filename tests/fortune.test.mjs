@@ -234,3 +234,88 @@ test('真实扭蛋收据 → 选择新春法宝 → 装备新年爆竹 → 年�
   assert.equal(first.skill.name,'新年快乐');
   assert.equal(b.enemyHp-first.enemyHp,b.combat.attackDamage-1+4);
 });
+
+
+function becomeEnvoy(x,a=x.a){
+  a.visit('4');
+  const {day,slot,ticket}=x.store.getDreamTrial(a.account,a.context).trial;
+  const {receipt}=x.store.dreamTrialAction(a.account,{day,slot,ticket,action:'claim',confirmed:true,requestId:randomUUID()},a.context);
+  a.visit('boxSchool');
+  return receipt;
+}
+test('密使扭蛋币 · 普通一枚加体验两枚，旧胜场不补发，三枚抽一次，跨周仍按原流水',t=>{
+  const x=fixture(t),{a,b,tick}=x;a.enroll();b.enroll();
+  const first=a.fight();assert.equal(first.receipt.fortune.capsules,undefined);
+  becomeEnvoy(x);
+  assert.equal(a.board().capsules.balance,1);assert.equal(a.board().capsules.envoyToday,0);
+  const before=a.board(),second=a.fight(),now=a.board();
+  assert.deepEqual(second.receipt.fortune,{points:2,capsules:2});
+  assert.equal(now.capsules.balance,3);assert.equal(now.capsules.envoyToday,1);assert.equal(now.capsules.earnedToday,3);
+  assert.equal(now.total-before.total,2);assert.equal(now.today,2);
+  assert.equal(a.act(second.body).replayed,true);assert.equal(a.board().capsules.balance,3);
+  assert.equal(a.act(first.body).replayed,true);assert.equal(a.board().capsules.balance,3);
+  const pay={action:'spin',id:'capsule',ticket:now.ticket,requestId:randomUUID()};
+  const used=a.claim(pay);assert.equal(used.receipt.spent,3);assert.equal(used.receipt.balance,0);
+  assert.equal(used.fortune.capsules.earnedToday,3);assert.equal(used.fortune.capsules.draws,1);
+  assert.equal(a.claim(pay).replayed,true);assert.equal(a.board().capsules.balance,0);
+  assert.equal(b.fight().receipt.fortune.points,2);assert.equal(b.board().capsules.balance,1);
+  tick(7*day);a.visit('boxSchool',2);
+  assert.equal(a.board().capsules.earnedToday,0);assert.equal(a.board().capsules.draws,1);
+  a.fight();assert.equal(a.board().capsules.balance,1);assert.equal(a.board().capsules.envoyToday,0);
+});
+
+test('密使扭蛋币 · 第七场不加赠，仍只算六场运气和一份副本首通，界面逐笔核对',async t=>{
+  const x=fixture(t),{a}=x;a.enroll();becomeEnvoy(x);
+  for(let i=0;i<6;i++){
+    const r=a.fight().receipt;
+    assert.equal(r.fortune.capsules,2);if(i>0)assert.equal(r.xpAdded,0);
+  }
+  assert.deepEqual(a.fight().receipt.fortune,{points:0,reason:'full'});
+  const v=a.board();
+  assert.equal(v.today,6);assert.equal(v.total,12);
+  assert.equal(v.capsules.balance,12);assert.equal(v.capsules.envoyToday,6);
+  const ui=counter('fortune','boxSchool','',{},a.profile());
+  const call=await activityApi(t,x);await ui.reply(await call(a,'fortune'));
+  ui.btn('扭蛋机 · 12 币').click();assert.match(ui.byId('hint').textContent,/今天获得 12 枚（含密使加赠 6 枚）/);
+});
+
+test('密使扭蛋币 · 道场好友挑战只给发起人，在有效期的最后一毫秒生效，期满不加赠',t=>{
+  const x=fixture(t),{a,b,store,now,tick}=x;a.enroll();b.enroll();
+  const receipt=becomeEnvoy(x);
+  store.respondFriend(b.account,store.requestFriend(a.account,b.account).request.id,'accept');
+  const c=x.player('三月天','midao');
+  store.yinweiMissionAction(c.account,{action:'guard',missionId:1});
+  store.kuntaAction(c.account,{action:'enroll',requestId:randomUUID(),expectedRevision:0},c.context);
+  store.respondFriend(c.account,store.requestFriend(a.account,c.account).request.id,'accept');
+  a.visit('meditationRoom');b.visit('meditationRoom');
+  const spar=target=>{
+    const {day,venue}=store.getSparring(a.account,{target}).visit;
+    return a.act({action:'spar',mode:'challenge',server:1,day,target,opponent:target,
+      expectedRevision:a.get().revision,opponentRevision:venue.kunta.revision});
+  };
+  tick(receipt.expiresAt-now()-1);
+  const early=spar(b.account);assert.equal(early.growth.fortune.capsules,2);
+  assert.equal(b.board().capsules.balance,0);assert.equal(a.board().capsules.balance,2);
+  tick(1);
+  const late=spar(c.account);assert.equal(late.growth.fortune.capsules,undefined);assert.equal(a.board().capsules.balance,3);
+  assert.deepEqual(store.getKuntaRecords(a.account).records.rows.map(r=>r.rewards.capsules),[1,2]);
+  assert.equal(store.getKuntaRecords(b.account).records.rows[0].rewards.capsules,0);
+});
+
+test('密使扭蛋币 · 加赠写入中断回滚到末回合，恢复后只入账一次，不能伪传额外数量',t=>{
+  const x=fixture(t),{a,db,tick}=x;a.enroll();becomeEnvoy(x);
+  let b=a.start(),turn;
+  db.exec("CREATE TRIGGER stop_bonus BEFORE INSERT ON kunta_fortune_envoy BEGIN SELECT RAISE(ABORT,'bonus-rollback'); END");
+  assert.throws(()=>{
+    while(b.status==='active'){
+      assert.ok(b.turn<60);tick(501);
+      turn={action:'expeditionTurn',requestId:randomUUID(),turn:b.turn,move:'attack',expeditionId:b.id};
+      b=a.act(turn).kunta.expedition;
+    }
+  },/bonus-rollback/);
+  assert.equal(a.get().expedition.status,'active');assert.equal(a.board().capsules.balance,0);assert.equal(a.board().weekly,0);
+  db.exec('DROP TRIGGER stop_bonus');
+  assert.throws(()=>a.act({...turn,capsules:2}),{code:'KUNTA_FIELDS'});
+  assert.equal(a.act(turn).kunta.expedition.receipt.fortune.capsules,2);assert.equal(a.act(turn).replayed,true);
+  assert.equal(a.board().capsules.balance,2);
+});

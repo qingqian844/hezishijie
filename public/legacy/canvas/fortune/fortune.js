@@ -16,6 +16,8 @@
         p.id==='week:'+(v.period-7)&&p.rank===v.last.find(x=>x.mine)?.rank&&p.eligible)))return false;
     const c=v.capsules;
     if(c?.price!==3||![v.nian,c.draws,c.balance,c.wealth,c.blessing].every(natural)||c.wealth+c.blessing>c.draws)return false;
+    if(!natural(c.envoyToday)||c.envoyToday>v.today||c.earnedToday!==v.today+c.envoyToday||
+       c.earnedToday>c.balance+c.draws*c.price)return false;
     if(!validBook(v.festival,c.draws))return false;
     if(!body)return !r;
     if(!r||r.ticket!==body.ticket||r.id!==body.id||r.server!==v.server||r.scene!==v.scene||!natural(r.day)||r.day>v.day)return false;
@@ -90,7 +92,7 @@
     const history=replayed||r?.day<v.day?'上次收据：':'';
     note(result?history+'第 '+r.serial+' 次扭蛋 · '+(r.gift==='nian'?'遇到年兽！可立即迎战，也能留到以后。':'抽到了'+gifts[r.gift]+'！点右边的「拆开」查看。'):
       r?.action==='unwrap'?history+'拆开'+gifts[r.id]+'，获得 '+loot(r):
-      '每场计分的副本或好友战获得 1 枚扭蛋币，每天最多 6 枚。\n扭蛋币和红包可以攒着用，换服、跨周不清零。');
+      '副本、好友战每日计前 6 场，普通每场 1 枚，密使 2 枚。\n今天获得 '+c.earnedToday+' 枚（含密使加赠 '+c.envoyToday+' 枚），跨周保留。');
     button(nav,'新春法宝 · '+v.festival.available+' 次',()=>{bookOpen=true;redisplay();},'capsule-tab');
     button(nav,'返回运气榜',()=>{machine=false;redisplay();});
     button(nav,'探险副本',()=>go('trail','fortune',true));

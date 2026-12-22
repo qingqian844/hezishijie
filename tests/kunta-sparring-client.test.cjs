@@ -285,3 +285,14 @@ test('战斗掉落 · 异常种类、缺少反击、遥远旧场不能发出拾�
  assert.ok(e.get('.tw-result'));assert.equal(e.all('.sv-drop').length,0);
  assert.equal(last().options.body.requestId,original.options.body.requestId);
 });
+
+test('好友挑战 · 密使扭蛋币按结算时加赠，运气点保持原值，跳过回放不影响',async t=>{
+ const {x,e,a,visit,pick,ack}=await fixture(t);
+ const from=x.now();
+ x.db.prepare('INSERT INTO dream_trials VALUES(?,?,?,?)').run(a,0,x.id(),JSON.stringify({claimedAt:from,from,expiresAt:from+1000}));
+ await visit();pick('挑战');pick('战斗');
+ const r=await ack();assert.equal(r.growth.fortune.capsules,2);
+ x.advance(2000);pick('跳过');await ack();
+ assert.ok(e.app.textContent.includes('运气点 +'+r.growth.fortune.points+'　扭蛋币 +2（密使双倍）'));
+ assert.equal(x.world.getKuntaRecords(a).records.rows[0].rewards.capsules,2);
+});

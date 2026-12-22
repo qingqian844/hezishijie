@@ -184,7 +184,7 @@
         const cell=node('span','tw-prize');cell.title=label+' +'+r[key];
         cell.append(prizeIcon(label,src),node('b','','+'+r[key]));rewards.append(cell);
       }
-      if(sparring&&r.fortune)sheet.append(node('p','',r.fortune.points?'隐卫运气榜 · 运气点 +'+r.fortune.points+'　扭蛋币 +1':
+      if(sparring&&r.fortune)sheet.append(node('p','',r.fortune.points?(r.fortune.capsules===2?'运气点 +'+r.fortune.points+'　扭蛋币 +2（密使双倍）':'隐卫运气榜 · 运气点 +'+r.fortune.points+'　扭蛋币 +1'):
         r.fortune.reason==='repeat'?'今日与这位好友已计过运气点':'今日运气点计分场次已满'));
       sheet.append(button('知道了',leave,'tw-ok',disabled));p.append(sheet);
       if(r.promotion){

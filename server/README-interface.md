@@ -533,3 +533,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 新挑战的 `sparring.drops` 按实际攻击、反击依次列出 coin 或 order。向 `/api/kunta/action` 提交 `sparCollect`、requestId、battleId、server、hits。序号从 1 开始，严格升序，空数组表示不拾取。一次提交封账，按同一请求编号复查可返回原 pickup 和当前状态。
 - 本人当前站台自己的道场、最近一场挑战、双方未屏蔽、五分钟内、已到允许拾取的最早时刻才可收取。掉落计划随原对局保存，额外收益、战绩和请求收据在同一事务生效。按每次接触最少 200 毫秒检查进度下限，无法从服务端证明实际鼠标动作。旧档、收徒、实时对战和守方不能补领。
+
+### 隐卫扭蛋币加赠（第 360 批）
+
+- 每条有效的 kunta_fortune_marks 保留原一枚。在本人体验时段内结束的新计分战追加一条 kunta_fortune_envoy，按 account、kind、source 外键关联，战斗、加赠和计分一起提交。跨期或重试只认原记录。
+- 加赠时个人战报的 fortune.capsules 为 2。无加赠的原有正积分战报沿用一枚，零积分无币。运气榜 capsules.earnedToday 为今日累计获得数，包含 envoyToday 枚加赠。余额为计分场次加上加赠场次，再扣每次扭蛋三枚。
