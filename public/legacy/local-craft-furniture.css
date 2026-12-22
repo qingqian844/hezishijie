@@ -47,3 +47,41 @@
 .forge-grid[data-count="3"] .forge-tile:last-child{grid-column:1/3}
 #craftLayer .forge-pages .craft-prev::before,#craftLayer .forge-pages .craft-next::before{inset:0 3px}
 #craftLayer .forge-pages button{background:#ffac27;filter:drop-shadow(0 2px 1px #95500d)}
+
+/* The empty sixth space beside the five bathroom pieces opens the 2013 bill. */
+#craftLayer .forge-open-set{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+ border:2px solid #177987;border-radius:14px;background:linear-gradient(#c7ffed,#78ddd6);color:#154c50;
+ box-shadow:inset 0 0 0 3px #e7fff6,0 2px #11606c}
+#craftLayer .forge-open-set:hover{background:linear-gradient(#e6fff7,#83eee3)}
+.forge-set-sign{width:75px;height:75px;display:block;background-repeat:no-repeat;filter:drop-shadow(0 3px 1px #17303330)}
+.forge-open-set b{font-size:18px}.forge-open-set small{font-size:14px}
+.forge-set{height:100%;padding:10px 14px;display:grid;grid-template-rows:39px 78px 193px 53px;
+ gap:7px;box-shadow:inset 0 0 0 2px #daa13e,inset 0 0 0 5px #fff7c7;border-radius:inherit;background:linear-gradient(#fff6ce,#ffe492)}
+.forge-set-head,.forge-set-foot,.forge-set-label,.forge-set-goods,.forge-set-bill{display:flex;align-items:center;justify-content:space-between}
+.forge-set-head{padding:0 6px}
+.forge-set-head b{font-size:23px;color:#79401a}
+.forge-set-head span{font-size:14px;font-weight:bold;color:#815323}
+.forge-set-goods{gap:7px}
+.forge-set-goods>div{position:relative;display:grid;justify-items:center;align-content:center;flex:1;height:100%;border-radius:14px;
+ background:#fffae7;border:2px solid #edbd6b;color:#713f1c;font-size:14px}
+.forge-set-goods .in-stock{background:#ecffcd;border-color:#91be4b}
+.forge-set-goods .in-stock span{position:absolute;right:5px;top:3px;color:#fff;background:#48882d;font:bold 14px/19px Arial;width:19px;border-radius:50%;text-align:center}
+.forge-set-thumb{width:55px;height:55px;display:block;background-repeat:no-repeat}
+.forge-set-bill{gap:10px;align-items:stretch}
+.forge-set-list{border:2px solid #d89c4b;border-radius:12px;background:#fffbec;flex:1;padding:0 7px;color:#5a3518;min-width:0}
+.forge-set-label{height:29px;background:#216568;color:#fffbea;margin:0 -7px 3px;padding:0 11px;border-radius:9px 9px 0 0;font-size:14px}
+.forge-set-list+.forge-set-list .forge-set-label{background:#894426}
+#craftLayer .forge-set-row{display:grid;align-items:center;grid-template-columns:29px 1fr 71px 99px;gap:4px;
+ padding:0 4px;height:31px;width:100%;background:none;text-align:left;color:inherit;border:none;border-radius:6px;font-size:15px}
+#craftLayer .forge-set-row:nth-child(odd){background-color:#ffefce}
+#craftLayer button.forge-set-row:hover{background-color:#ffde81}
+.forge-set-row small{font-size:14px;text-align:right;color:#235979}
+.forge-set-row strong{text-align:right;color:#28603a;white-space:nowrap;font-variant-numeric:tabular-nums}
+.forge-set-row.short strong{color:#b43317}
+.forge-set-help{display:block;text-align:center;font-size:13px;color:#895225;line-height:29px}
+.forge-set-icon{display:block;width:28px;height:28px;background-size:contain;background-position:center;background-repeat:no-repeat}
+.forge-set-foot{padding:0 6px;gap:9px;text-align:left}
+.forge-set-summary{font-size:16px;line-height:22px;font-weight:bold;overflow-wrap:anywhere;max-height:52px;overflow:auto}
+.forge-set-summary small{display:block;font-size:13px;color:#845022;font-weight:normal}
+.forge-set-foot .forge-actions{margin:0 1px 0 0;flex-shrink:0}
+.forge-set .forge-reading{grid-row:2/-1}

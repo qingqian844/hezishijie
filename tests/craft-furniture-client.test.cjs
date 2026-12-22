@@ -49,7 +49,10 @@ test('furniture tab lazy-loads only on demand, covers 27 collections and 126 sel
   assert.equal(e.get('.craft-row'),null);
   let total=0;
   for(const room of e.catalog.rooms.filter(r=>!r.video)){
-    const list=e.get('.forge-grid');assert.equal(list.children.length,room.pieces.length);
+    const list=e.get('.forge-grid'),extra=room.id==='32000011'?1:0;
+    assert.equal(list.children.length,room.pieces.length+extra);
+    assert.equal(list.querySelectorAll('.forge-tile').length,room.pieces.length);
+    assert.equal(list.querySelectorAll('.forge-open-set').length,extra);
     for(const piece of room.pieces){
       click(e,'选择'+piece.name+'配方');total++;
       assert.equal(e.get('.forge-name').textContent,piece.name);
@@ -113,4 +116,89 @@ test('lazy load failure retries, late result never covers the hat page or a clos
   e.context.BoxSceneLoading.prepareFurniture=prepare;
   click(e,'重新载入家具配方');await settle();e.api.close();await e.ack();
   assert.equal(e.get('.craft-workshop'),null);assert.equal(e.api.visible,false);
+});
+
+async function openSet({held=30,known=false}={}){
+  const e=await setupBook(),modelId='32000011',room=e.catalog.rooms.find(r=>r.id===modelId);
+  e.context.BoxAPI.adopt({...e.profile,scene:'mushroom1',server:1,visitOwner:e.profile.account});
+  const opened=e.api.open({pieceId:room.pieces[0].id});await e.ack();await opened;
+  const costs=[[22000016,'点子草',50],[22000018,'蘑菇伞',150],[22000012,'竹材',120],[22000014,'松木',50],[22000013,'桂木',50],
+    [31000004,'棉布',13,'卫生'],[31000008,'小铁锤',4,'柜架'],[31000006,'小木刷',4,'柜架'],[31000001,'纸板',7,'卫生']]
+    .map(([id,name,quantity,group='农场'],i)=>({id:String(id),name,quantity,group,held,artIndex:i}));
+  const version='mushroom-bath-20130424-v1';
+  const plan={version,modelId,where:'mushroom1',space:42,week:null,ribbons:0,costs,known:known?[room.pieces[0].id]:[],order:null};
+  e.plan=plan;
+  e.preview=()=>({...e.data(0),plan});
+  e.receive=body=>{
+    const data=e.data(0,e.profile.revision+1),id=randomUUID();
+    data.home.inventory=room.pieces.map(p=>({itemId:p.id,owned:1,available:1}));
+    data.profile.inventory.furniture=room.pieces.map(p=>[p.id,p.name,0,'Infinity']);
+    return {...data,receiptId:id,replayed:false,receipt:{id,version,modelId,kind:'craftSet',room:body.room,
+      server:1,requestId:body.requestId,account:e.profile.account,week:null,createdAt:2316,
+      pieces:room.pieces.map(p=>p.id),costs:costs.map(({id,quantity})=>({id,quantity}))}};
+  };
+  click(e,'蘑菇洗手间整套配方');
+  assert.equal(e.requests.at(-1).url,'/api/home/model-set');
+  e.requests.at(-1).resolve(e.preview());await settle();
+  return e;
+}
+
+test('整套入口显示九种材料，库存不够或已有单件时不能全套扣料。按来源去互动，保留单件打造',async()=>{
+ const e=await openSet();
+ assert.equal(e.get('.forge-set').querySelectorAll('.forge-set-row').length,9);
+ assert.equal(e.get('.forge-set').querySelectorAll('.short').length,5);
+ assert.ok(e.button('整套打造').disabled);
+ assert.match(e.get('.forge-set').textContent,/还有 5 种/);
+ click(e,'小铁锤 30 / 4，柜架类');
+ assert.deepEqual(e.visits,[{group:'柜架',pieceId:'30010123'}]);assert.equal(e.requests.length,3);
+ const partial=await openSet({held:150,known:true});
+ assert.equal(partial.button('整套打造'),undefined);
+ click(partial,'逐件补齐');
+ const slider=await openSet();
+ click(slider,'下一套家具');assert.equal(slider.get('.forge-set'),null);
+ click(slider,'上一套家具');assert.ok(slider.button('蘑菇洗手间整套配方'));
+ assert.ok(partial.button('打造成品'));assert.ok(partial.button('蘑菇洗手间整套配方'));
+});
+
+test('整套二次确认可退。丢单后先核对，原单重试不更换编号，核对五件入库后才可摆放',async()=>{
+ const e=await openSet({held:151});
+ click(e,'整套打造');assert.match(e.get('.forge-set-bill').textContent,/使用后剩余.*扣 150/);
+ assert.ok(e.button('下一套家具').disabled&&e.button('上一套家具').disabled);
+ const stale=e.button('确认打造五件');
+ click(e,'取消整套打造');stale.click();assert.equal(e.requests.length,3);
+ click(e,'整套打造');const buy=e.button('确认打造五件');buy.click();buy.click();
+ assert.equal(e.requests.length,4);
+ const req=e.requests.at(-1),body={...req.options.body};
+ assert.equal(req.url,'/api/home/action');assert.deepEqual(body,{action:'craftSet',room:'mushroom1',server:1,week:null,
+   modelId:'32000011',version:'mushroom-bath-20130424-v1',confirmed:true,requestId:body.requestId});
+ req.reject(Error('模拟连接中断'));await settle();click(e,'核对整套记录');
+ e.requests.at(-1).resolve(e.preview());await settle();click(e,'整套打造');click(e,'确认打造五件');
+ assert.deepEqual({...e.requests.at(-1).options.body},body);
+ e.requests.at(-1).resolve(e.receive(body));await settle();
+ assert.match(e.get('.forge-set').textContent,/五件已入库/);
+ assert.equal(e.profile.inventory.furniture.length,5);
+ assert.equal(e.button('下一套家具').disabled,false);
+ click(e,'去摆放');assert.deepEqual(e.visits,[{itemId:'30010123'}]);
+});
+
+test('整套收据缺项、改价、错号、串账号、错误分榜、缺库存和换场的旧回包不能显示成功',async()=>{
+ for(const tamper of [v=>v.receipt.pieces.pop(),v=>v.receipt.costs[1].quantity=1,v=>v.receipt.requestId=randomUUID(),
+   v=>v.receipt.account='1234590',v=>v.receipt.sports={itemId:'60015'},v=>v.home.inventory.pop(),v=>v.profile.scene='1']){
+  const e=await openSet({held:151});click(e,'整套打造');click(e,'确认打造五件');
+  const req=e.requests.at(-1),good=e.receive(req.options.body),bad=structuredClone(good);
+  tamper(bad);req.resolve(bad);await settle();
+  assert.equal(e.button('去摆放'),undefined);assert.equal(e.profile.inventory.furniture.length,0);
+  click(e,'核对整套记录');e.requests.at(-1).resolve({...good,plan:{...e.plan,order:good.receipt,known:good.receipt.pieces}});await settle();
+  assert.ok(e.button('去摆放'));assert.equal(e.button('整套打造'),undefined);
+ }
+});
+
+test('过期的整套材料表不能扣掉另一处新收到的库存，重新核对后才可确认',async()=>{
+ const e=await openSet({held:150});
+ click(e,'整套打造');const stale=e.button('确认打造五件');
+ e.context.BoxAPI.adopt({...e.profile,revision:e.profile.revision+1});
+ stale.click();await settle();
+ const last=e.requests.at(-1);assert.equal(last.url,'/api/home/model-set');
+ const data=e.preview();data.plan.costs[1].held=149;last.resolve(data);await settle();
+ assert.ok(e.button('整套打造').disabled);assert.equal(e.requests.filter(r=>r.url==='/api/home/action').length,0);
 });

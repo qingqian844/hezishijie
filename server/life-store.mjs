@@ -10,6 +10,7 @@ import {sprintCup} from './sprint-cups.mjs';
 import {patternFurniture,PATTERN_FURNITURE} from './home-model-catalog.mjs';
 import {craftRibbons} from './sports-season.mjs';
 import {createModelHouse,workshopView} from './home-model-store.mjs';
+import {createModelSet} from './home-model-set.mjs';
 import {createHomeCheckout,giftAddress} from './home-checkout.mjs';
 import {createHomeThemeStore} from './home-theme-store.mjs';
 import {createFarmDeliveryStore} from './farm-delivery-store.mjs';
@@ -680,6 +681,8 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
   }
   const checkout=createHomeCheckout({db,one,run,transaction,now,requireProfile,persist,missionHooks,
     purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,readHome,homeView,giftView});
+  const modelSet=createModelSet({one,run,now,transaction,fields,requireProfile,getLiveActor,readFarm,saveFarm,
+    readHome,saveHome,homeView,persist,season});
   const models=createModelHouse({season,getLiveActor,db,one,run,transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
     available,coordinates,furnitureById});
   function sellFurniture(account,body) {
@@ -700,6 +703,7 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
     });
   }
   function homeAction(account,body,context) {
+    if(body?.action==='craftSet')return modelSet.craft(account,body,context);
     if(body?.action==='sellFurniture')return sellFurniture(account,body);
     if(body?.action==='collectModel'||body?.action==='applyTour'||body?.action==='craftModel')return models(account,body,context);
     if(body?.action==='labelRoom')return labelRoom(account,body);
@@ -756,5 +760,5 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
   }
   const brewing=createSpiritBrewing({db,one,run,now,requireProfile,getLiveActor,transaction,persist,
     readFarm,saveFarm,cropById,maxProduce:RULES.maxCropInventory});
-  return {...brewing,iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,...neighbors,getFarmActivity:activity.getFarmActivity,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  return {...brewing,getModelSet:modelSet.preview,iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,...neighbors,getFarmActivity:activity.getFarmActivity,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

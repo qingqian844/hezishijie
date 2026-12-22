@@ -134,7 +134,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       const routes={'/api/moderation/status':['GET'],'/api/session':['GET'],'/api/profile':['PATCH'],'/api/appearance/color':['POST'],'/api/spirits/starter':['POST'],'/api/station':['POST'],'/api/claims':['POST'],'/api/handbook/map':['POST'],'/api/handbook/practice':['POST'],'/api/quay/rent':['POST'],'/api/shop/purchase':['POST'],'/api/bank':['POST'],'/api/rewards/start':['POST'],'/api/rewards/claim':['POST'],'/api/register':['POST'],'/api/login':['POST'],'/api/logout':['POST'],'/api/catalog':['GET'],'/api/life/catalog':['GET'],'/api/life/users':['GET'],'/api/farm':['GET'],'/api/farm/activity':['GET'],'/api/farm/neighbors':['GET','POST'],'/api/farm/action':['POST'],'/api/home':['GET'],'/api/home/action':['POST'],'/api/home/gift':['POST'],'/api/home/inbox':['GET'],'/api/home/inbox/read':['POST']};
       Object.assign(routes,{'/api/yard':['GET'],'/api/yard/hive':['GET'],'/api/yard/action':['POST']});
       Object.assign(routes,{'/api/home/fair':['GET'],'/api/home/fair/action':['POST']});
-      Object.assign(routes,{'/api/home/models':['GET'],'/api/home/visitors':['GET'],'/api/home/notes':['GET'],'/api/home/notes/action':['POST'],'/api/home/welcome':['GET'],'/api/home/welcome/acknowledge':['POST'],'/api/friends':['GET'],'/api/friends/search':['GET'],'/api/friends/visit':['GET'],'/api/friends/request':['POST'],'/api/friends/respond':['POST'],'/api/friends/cancel':['POST'],'/api/friends/remove':['POST'],'/api/friends/block':['POST'],'/api/friends/unblock':['POST']});
+      Object.assign(routes,{'/api/home/models':['GET'],'/api/home/model-set':['GET'],'/api/home/visitors':['GET'],'/api/home/notes':['GET'],'/api/home/notes/action':['POST'],'/api/home/welcome':['GET'],'/api/home/welcome/acknowledge':['POST'],'/api/friends':['GET'],'/api/friends/search':['GET'],'/api/friends/visit':['GET'],'/api/friends/request':['POST'],'/api/friends/respond':['POST'],'/api/friends/cancel':['POST'],'/api/friends/remove':['POST'],'/api/friends/block':['POST'],'/api/friends/unblock':['POST']});
       Object.assign(routes,{'/api/private-chats':['GET'],'/api/private-chats/thread':['GET'],'/api/private-chats/send':['POST'],'/api/private-chats/read':['POST']});
       Object.assign(routes,{'/api/mood-bread':['GET'],'/api/mood-bread/drawings':['GET'],'/api/mood-bread/drawing':['GET'],'/api/mood-bread/action':['POST']});
       Object.assign(routes,{'/api/backpack':['GET'],'/api/backpack/title':['PATCH']});
@@ -649,6 +649,10 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path==='/api/friends/visit'){const query=new URL(req.url,'http://local').searchParams;const result=store.resolveVisit(account,query.get('owner')||account,query.get('scene')||'home');json(res,200,{...result,presence:getPresence(result.ownerAccount)});return true;}
       if(path==='/api/farm'||path==='/api/home'){const owner=new URL(req.url,'http://local').searchParams.get('owner')||account;if(path==='/api/farm')store.resolveVisit(account,owner,'farm');json(res,200,path==='/api/farm'?store.getFarm(account,owner):store.getHome(account,owner));return true;}
       if(path==='/api/life/users'){throttle(`life-lookup:${account}`,{limit:60,windowMs:60000});const user=new URL(req.url,'http://local').searchParams.get('account');json(res,200,store.lookupLifeUser(user));return true;}
+      if(path==='/api/home/model-set'){
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','整套配方只读取本人的材料');
+        json(res,200,store.getModelSet(account,{sessionId:session.sessionId}));return true;
+      }
       if(path==='/api/home/models'){
         if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','样板房目录无需参数');
         json(res,200,HOME_MODELS);return true;

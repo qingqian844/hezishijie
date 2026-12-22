@@ -800,3 +800,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 六关版面具推荐等级（第 416 批）
 
 - `GET /api/kunta/catalog` 的 `expeditions.areas[]` 在有同期资料的十个六关副本上提供 `recommendedLevel`。缺资料的四地和野怪省略该字段。关卡 `level` 与装备 `levelReq` 沿用本地数值，独立副本 `raids` 不取此推荐值。排序查缺不写存档，仍按实际通关记录开关。
+
+### 样板房整套打造（第 417 批）
+
+- `GET /api/home/model-set` 无参数，只返回本人 `profile`、`home`、`serverTime` 和蘑菇洗手间 `plan`。九行 `costs` 含数量、现有库存和来源。`known` 是已做过或已有的设计，`space` 是空余容量，`where` 是允许确认的自家房间，`week` 和 `ribbons` 是当前第一季资格，`order` 为原整套收据。
+- `POST /api/home/action` 传 `action=craftSet`、`modelId=32000011`、`version=mushroom-bath-20130424-v1`、`requestId`、`confirmed=true`、`room`、`server` 和 `week`（无第一季计分资格时为 `null`）。以当前账号同站、同屋、同会话重新校验。农场收成、家具材料、五件家具、第一季分数与整套记录同事务保存。第一季使用已有单件算法累计五件。没有其他赛季分。
+- `home_pattern_receipts` 的 `piece_id=set:32000011` 保留整套记录，和单件共享请求编号及限额。原请求重放回原单，不重扣。单件已打造或持有时整套不再可用，整套完成后也不再发放其中任意单件。

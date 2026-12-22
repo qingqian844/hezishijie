@@ -70,7 +70,7 @@ export function createModelHouse({season,getLiveActor,db,one,run,transaction,fie
       const previous=one('SELECT receipt FROM home_pattern_receipts WHERE account=? AND request_id=?',account,requestId);
       if(previous){
         const saved=JSON.parse(previous.receipt);
-        if(body.pieceId!==saved.pieceId||body.modelId!==saved.modelId||body.version!==saved.version)
+        if(saved.kind==='craftSet'||body.pieceId!==saved.pieceId||body.modelId!==saved.modelId||body.version!==saved.version)
           fail(409,'PATTERN_REQUEST_CONFLICT','本次确认已用于其他配方，请重新选择。');
         return reply(saved,true);
       }
@@ -79,7 +79,7 @@ export function createModelHouse({season,getLiveActor,db,one,run,transaction,fie
       const piece=modelPiece(body);
       const stock=profile.inventory.furniture;
       if(stock.some(row=>row?.[0]===piece.id)||
-          one('SELECT 1 FROM home_pattern_receipts WHERE account=? AND piece_id=?',account,piece.id))
+          one('SELECT 1 FROM home_pattern_receipts WHERE account=? AND piece_id IN (?,?)',account,piece.id,'set:'+body.modelId))
         fail(409,'PATTERN_OWNED','这件家具已经打造过了，请到家具仓库查看。');
       if(stock.length>=LIFE_RULES.maxFurniture)fail(409,'FURNITURE_CAPACITY','家具仓库已满，请先整理仓库。');
       const state=workshopView(data,time),materials=costs[piece.group];
