@@ -436,3 +436,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 商城赛车
 
 `catalog.showcase` 增加飞天小猪车 41000005。复用带市场开窗编号和钱包版本的 `buyShowcase`。服务端核对等级、容量、实物和空闲状态。购车成功的 `purchase.instanceId` 必须在本人的 `garage.cars` 中指向同一车型，商城记录与盒晶订单共用一张收据。车库完整目录由 `GET /api/garage` 的 `catalog.classicCars` 提供。
+
+### 双车研发
+
+参观已同意的好友车库时，`garage.pairResearch` 提供自己的可用实车及费用。`POST /api/garage/workshop/action` 新增 `startPair`，在 `requestId、expectedVersion` 外传 `recipeId=garage-pair-v1、owner、server、hostCarId、instanceId`。校验当前房间、好友、两辆车、空闲、容量和能量。开工只回传自己的报价和未揭晓进度。与 `startResearch` 和 `startFriendResearch` 共用同一活动槽。回自己车库通过原 `finishResearch` 收取。`researchCompletion` 对应唯一入库实例，任务 1010 根据开工前后快照、源车、车型、等级、时间与入库收据校验。`sports` 仅随符合条件的真实结算产生。

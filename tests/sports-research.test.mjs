@@ -213,3 +213,162 @@ test('能工巧匠 · 好友落地展示车辆，点击详情不扣费，丢失�
     assert.deepEqual(snapshot(b),host);api.close();
   }
 });
+
+import {pairDraw,PAIR,pairOptions,validPairDraw,pairPoints} from '../server/garage-pair.mjs';
+import {CLASSIC_CARS} from '../server/garage-models.mjs';
+import {GARAGE_STARTER,garageXpForLevel,ICE_CREAM_CARS} from '../server/garage-catalog.mjs';
+import {existsSync} from 'node:fs';
+
+function pairSetup(t,opts){
+ const g=setup(t,opts),{start:{week,...body},a,b,store}=g;
+ return {...g,pair:{...body,action:'startPair',recipeId:PAIR.id},
+  peek:()=>store.getGarage(a.account,b.account).garage.pairResearch};
+}
+
+test('双车 · 旧攻略 14 款独立车型，同款 50%，异款本地 45/45/10，产车不高于自己的车',()=>{
+ const list=[GARAGE_STARTER.car,...CLASSIC_CARS];
+ assert.equal(list.length,14);
+ assert.equal(new Set(list.map(c=>c.id)).size,14);
+ assert.equal(new Set(list.map(c=>c.name)).size,14);
+ assert.equal(pairOptions([...list,...ICE_CREAM_CARS,{id:'missing'}]).length,14+ICE_CREAM_CARS.length);
+ for(const row of list)assert.ok(existsSync(new URL('../public'+row.image,import.meta.url)),row.name);
+ const own={id:'appleCar',xp:garageXpForLevel(9)+2};
+ for(const host of [{id:'41000001'},...CLASSIC_CARS,...ICE_CREAM_CARS]){
+  const counts={own:0,theirs:0,other:0};
+  for(let i=0;i<100;i++){
+   let roll=i;
+   const pick=pairDraw(own,host,(min,max)=>max===100?roll:max-1);
+   assert.equal(pick.level,9);
+   assert.ok(validPairDraw(pick,own,host));
+   counts[pick.id===own.id?'own':pick.id===host.id?'theirs':'other']++;
+   assert.equal(validPairDraw({...pick,level:10,xp:garageXpForLevel(10)},own,host),false);
+   assert.equal(validPairDraw({...pick,image:''},own,host),false);
+  }
+  assert.deepEqual(counts,host.id==='41000001'?{own:50,theirs:0,other:50}:{own:45,theirs:45,other:10});
+ }
+ for(const row of CLASSIC_CARS.concat(ICE_CREAM_CARS)){
+  const pick=pairDraw({...row,xp:0},own,min=>min);
+  assert.equal(pick.level,1);assert.equal(pick.id,row.id);assert.equal(pick.xp,0);
+ }
+});
+
+test('双车 · 非赛期好友选车，真实 HTTP 重试、重启和最后 1 毫秒，车主可单独领取合作能量',async t=>{
+ const g=pairSetup(t,{joined:false}),{a,b,peek,pair,send,room,store,tick,snapshot,finish}=g;
+ const host=snapshot(b),post=await activityApi(t,g),path='garage/workshop/action';
+ assert.equal(peek().week,null);assert.equal(peek().durationMs,1200000);assert.equal(g.quote(),undefined);
+ const batch=await Promise.all([post(a,path,pair),post(a,path,pair)]);
+ assert.ok(batch.every(r=>r.status===200),batch[0].message);
+ assert.equal(batch.filter(r=>r.replayed).length,1);
+ const r=batch[0],job=r.pairResearch.activeResearch;
+ assert.ok(!r.garage&&!r.workshop&&!r.friendResearch);
+ assert.equal(r.pairResearch.energy,4500);
+ assert.deepEqual(job.output,{name:'待揭晓的新车'});assert.equal(job.pair.owner,b.account);
+ assert.equal(job.readyAt-job.startedAt,1200000);
+ assert.deepEqual(job,peek().activeResearch);
+ assert.throws(()=>send({...pair,requestId:randomUUID(),expectedVersion:1}),{code:'GARAGE_WORKSHOP_BUSY'});
+ const done=finish(job.jobId);
+ assert.throws(()=>send(done),{code:'GARAGE_WORKSHOP_READ_ONLY'});
+ room(a);tick(1199999);
+ assert.throws(()=>send(done),{code:'GARAGE_WORKSHOP_NOT_READY'});
+ tick();
+ assert.deepEqual(store.getGarageWorkshop(a.account).workshop.activeResearch.output,job.output);
+ const restart=createStore({filename:g.filename,now:g.now});
+ try{assert.equal(restart.getGarageWorkshop(a.account).workshop.activeResearch.status,'ready');}finally{restart.close();}
+ const value=send(done),out=value.researchCompletion;
+ assert.equal(out.sports,undefined);assert.equal(out.noScore,undefined);
+ assert.equal(value.garage.wrenches,30);assert.equal(value.garage.cars.length,2);
+ assert.equal(value.garage.cars[1].level,1);assert.equal(value.garage.cars[1].image,out.output.image);
+ assert.equal(out.outputInstanceId,value.garage.cars[1].instanceId);
+ assert.deepEqual(send(done).researchCompletion,out);
+ assert.deepEqual(snapshot(b),host);
+ const share=store.getGarageWorkshop(b.account).workshop.partnerEnergy;
+ assert.equal(share.pending,1);assert.equal(share.next.amount,166);
+ assert.equal(store.getGarageWorkshop(a.account).workshop.researchHistory[0].researchCompletion.output.id,out.output.id);
+});
+
+test('双车 · 仅本人好友实车，未领取、能量不足、错误站台和断交不能开工',t=>{
+ const empty=pairSetup(t,{starter:false});
+ assert.throws(()=>empty.send(empty.pair),{code:'GARAGE_WORKSHOP_STARTER_REQUIRED'});
+ const {pair,send,store,db,a,b,snapshot}=pairSetup(t),before=snapshot(a),other=snapshot(b);
+ for(const extra of [{week:0},{output:{}},{level:23},{energy:0},{recipeId:'local-apple-car'},{owner:{}},{instanceId:''}])
+  assert.throws(()=>send({...pair,...extra}),{status:400});
+ for(const [extra,code] of [[{owner:a.account},'GARAGE_FRIEND_ROOM'],[{server:2},'GARAGE_FRIEND_ROOM'],
+  [{instanceId:pair.hostCarId},'GARAGE_WORKSHOP_CAR_REQUIRED'],[{hostCarId:pair.instanceId},'GARAGE_FRIEND_CAR']])
+  assert.throws(()=>send({...pair,...extra}),{code});
+ assert.throws(()=>send(pair,store.createSession(a.account)),{code:'GARAGE_FRIEND_ROOM'});
+ assert.deepEqual(snapshot(a),before);assert.deepEqual(snapshot(b),other);
+ db.prepare("UPDATE garage_state SET data=json_set(data,'$.energy',499) WHERE account=?").run(a.account);
+ assert.throws(()=>send(pair),{code:'GARAGE_ENERGY_REQUIRED'});
+ store.blockFriend(b.account,a.account);
+ assert.throws(()=>send(pair),{code:'VISIT_FORBIDDEN'});
+ assert.equal(snapshot(a).jobs.length,0);
+});
+
+test('双车 · 不同车型按揭晓结果计一次快乐之心，跨周或解除好友仍能领车',t=>{
+ for(const mode of ['on','closed','friendship']){
+  const {pair,send,store,db,a,b,room,tick,finish,points,peek}=pairSetup(t);
+  const save=db.prepare("UPDATE garage_state SET data=json_set(data,'$.cars[0].id',?,'$.cars[0].name',?,'$.cars[0].xp',?) WHERE account=?");
+  save.run('41000004','鸭梨车',garageXpForLevel(6),a.account);
+  save.run('41000023','猫咪车',garageXpForLevel(12),b.account);
+  assert.equal(peek().cars[0].name,'鸭梨车');
+  const job=send(pair).pairResearch.activeResearch;
+  assert.equal(job.pair.hostId,'41000023');assert.equal(job.pair.ownId,'41000004');
+  room(a);
+  if(mode==='friendship')store.blockFriend(b.account,a.account);
+  tick(mode==='closed'?SPORTS_WEEK:PAIR.durationMs);
+  const body=finish(job.jobId),result=send(body),r=result.researchCompletion;
+  assert.ok(result.garage.cars[1].level<=6);
+  assert.equal(result.garage.cars[1].sourceCarId,'41000004');
+  assert.equal(send(body).replayed,true);
+  if(mode==='on'){
+   assert.equal(r.sports.amount,pairPoints(r.output.id));
+   assert.equal(points().plays,1);assert.equal(points().points,r.sports.amount);
+  }else{assert.equal(r.noScore,mode);assert.ok(!r.sports);}
+  assert.equal(!!store.getGarageWorkshop(b.account).workshop.partnerEnergy,mode!=='friendship');
+ }
+});
+
+test('双车 · 无效研发凭证回滚整单，不提前放车、分能量或加分',t=>{
+ const {send,pair,db,room,a,b,tick,finish,store,snapshot,points}=pairSetup(t);
+ const {jobId}=send(pair).pairResearch.activeResearch;
+ room(a);tick(1200000);
+ const body=finish(jobId),before=snapshot(a);
+ for(const [path,value] of [['$.pair.hostId','abc'],['$.afterCost.energy',1],['$.output.level',8],['$.output.name','假赛车']]){
+  db.prepare('UPDATE garage_workshop_jobs SET detail=json_set(detail,?,?) WHERE job_id=?').run(path,value,jobId);
+  assert.throws(()=>send(body),{code:'MISSION_EVIDENCE'});
+  assert.deepEqual(snapshot(a).garage,before.garage);
+  assert.equal(store.getGarageWorkshop(b.account).workshop.partnerEnergy,undefined);assert.equal(points().plays,0);
+  db.prepare('UPDATE garage_workshop_jobs SET detail=? WHERE job_id=?').run(before.jobs[0].detail,jobId);
+ }
+ assert.equal(send(body).garage.cars.length,2);
+});
+
+test('双车 · 访客切换第二辆车，图鉴和左右翻车均不消耗，开工丢包重读',async t=>{
+ const {a,b,db,store,start,send,now}=pairSetup(t,{joined:false});
+ const second={id:'41000004',instanceId:'car-pear',name:'鸭梨车',xp:100};
+ db.prepare("UPDATE garage_state SET data=json_insert(data,'$.cars[#]',json(?)) WHERE account=?").run(JSON.stringify(second),a.account);
+ const owner=b.account,posts=[];
+ const ui=garageClient.createGarageHarness({profile:a.profile(),now,request(url,{body}){
+  if(!body)return store.getGarage(a.account,owner);
+  posts.push(body);send(body);throw Error('未收到开工回执');
+ }});
+ const {context,events,get}=ui;
+ context.BoxScenes={current:'garage'};
+ context.BoxGarageWorkshop={openResearch(){}};
+ context.BoxSocial={owner:{account:owner},ownerForScene:()=>owner,goHome(){}};
+ await events['box:scenechanged']({detail:{id:'garage'}});
+ get('.garage-floor-apple').click();
+ assert.equal(get('.garage-car-detail-research').disabled,true);
+ get('.garage-car-detail-pair').click();get('.garage-pair-book').click();
+ assert.equal(get('.garage-pair-grid').children.length,14);
+ get('.garage-pair-hide').click();get('.garage-pair-arrow').click();
+ assert.match(get('.garage-pair-own').textContent,/鸭梨车/);
+ assert.match(get('.garage-pair-odds').textContent,/45%/);
+ assert.equal(posts.length,0);
+ get('.garage-pair-start').click();await garageClient.settle();
+ assert.equal(posts.length,1);assert.equal(posts[0].instanceId,second.instanceId);
+ assert.equal(posts[0].hostCarId,start.hostCarId);assert.equal(posts[0].action,'startPair');
+ assert.equal(get('.garage-pair-start'),null);get('.garage-pair-refresh').click();await garageClient.settle();
+ assert.match(get('.garage-pair-card').textContent,/双车研发已开工/);
+ assert.equal(ui.api.state.pairResearch.energy,4500);assert.equal(ui.api.state.energy,5000);
+});

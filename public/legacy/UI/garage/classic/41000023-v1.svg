@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-labelledby="model">
+<title id="model">猫咪车</title>
+<defs>
+ <radialGradient id="paint" cx=".56" cy=".18" r=".86">
+  <stop stop-color="#fff3cb"/><stop offset=".45" stop-color="#ffb650"/><stop offset="1" stop-color="#ce6234"/>
+ </radialGradient>
+ <linearGradient id="sky" x1="0" y1="0" x2=".35" y2="1">
+  <stop stop-color="#336baa"/><stop offset=".48" stop-color="#5ab5e4"/><stop offset=".94" stop-color="#a5f7f3"/>
+ </linearGradient>
+ <linearGradient id="rim" x2=".1" y2="1">
+  <stop stop-color="white"/><stop offset=".4" stop-color="#deeff8"/><stop offset=".64" stop-color="#8499bc"/><stop offset="1" stop-color="#d7faff"/>
+ </linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="119" cy="209" rx="103" ry="12" fill="#1b1647" opacity=".21"/>
+<rect x="31" y="151" width="172" height="37" rx="16" fill="#3e4371" stroke="#35315b" stroke-width="5"/>
+<g transform="translate(191 175) scale(0.8)"><ellipse cx="5" cy="-3" rx="29" ry="33" fill="#151833" stroke="#35315b" stroke-width="5"/>
+<ellipse cx="0" cy="0" rx="29" ry="32" fill="#57577a" stroke="#201e42" stroke-width="5"/>
+<path d="M-22 -10Q-16 -29 1 -27" fill="none" stroke="#9a98b9" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="19" ry="21" fill="url(#rim)" stroke="#2a2650" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="9" ry="10" fill="url(#paint)" stroke="#282549" stroke-width="3"/>
+<ellipse cx="-2" cy="-3" rx="3" ry="3" fill="white" stroke="none" stroke-width="5"/>
+</g>
+<path d="M23 136 47 36Q52 23 106 62L148 59Q178 19 189 36L199 94Q232 135 203 164Q146 191 36 167Z" fill="url(#paint)" stroke="#35315b" stroke-width="5"/>
+<path d="M55 78 58 48 89 70ZM164 65 180 46 184 80Z" fill="#ff96a3" stroke="#35315b" stroke-width="3"/>
+<path d="M36 126Q41 83 89 79L91 117Q61 129 36 126Z" fill="url(#sky)" stroke="#35315b" stroke-width="4"/>
+<path d="M70 91 54 111" fill="none" stroke="#ccfafa" stroke-width="6"/>
+<path d="M121 58 130 82 138 60M102 60 110 77 116 57M146 59 149 81 157 59" fill="#97462a" stroke="none" stroke-width="5"/>
+<ellipse cx="129" cy="106" rx="8" ry="12" fill="#35315b" stroke="none" stroke-width="5"/>
+<ellipse cx="131" cy="101" rx="3.5" ry="4" fill="white" stroke="none" stroke-width="5"/>
+<ellipse cx="187" cy="104" rx="8" ry="12" fill="#35315b" stroke="none" stroke-width="5"/>
+<ellipse cx="189" cy="99" rx="3.5" ry="4" fill="white" stroke="none" stroke-width="5"/>
+<ellipse cx="111" cy="126" rx="9" ry="4" fill="#ff8c92" stroke="none" stroke-width="5"/>
+<ellipse cx="202" cy="122" rx="9" ry="4" fill="#ff8c92" stroke="none" stroke-width="5"/>
+<path d="M149 118Q159 114 168 118L158 127Z" fill="#f66e82" stroke="#35315b" stroke-width="3"/>
+<path d="M140 130Q149 139 158 127Q166 139 177 130M121 127 97 121M119 134 94 137M190 125 218 117M192 132 219 136" fill="none" stroke="#35315b" stroke-width="3"/>
+<path d="M95 164Q110 169 127 163" fill="none" stroke="#fffdec" stroke-width="4"/>
+<g transform="translate(59 177) scale(1)"><ellipse cx="5" cy="-3" rx="29" ry="33" fill="#151833" stroke="#35315b" stroke-width="5"/>
+<ellipse cx="0" cy="0" rx="29" ry="32" fill="#57577a" stroke="#201e42" stroke-width="5"/>
+<path d="M-22 -10Q-16 -29 1 -27" fill="none" stroke="#9a98b9" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="19" ry="21" fill="url(#rim)" stroke="#2a2650" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="9" ry="10" fill="url(#paint)" stroke="#282549" stroke-width="3"/>
+<ellipse cx="-2" cy="-3" rx="3" ry="3" fill="white" stroke="none" stroke-width="5"/>
+</g>
+<g transform="translate(159 181) scale(1)"><ellipse cx="5" cy="-3" rx="29" ry="33" fill="#151833" stroke="#35315b" stroke-width="5"/>
+<ellipse cx="0" cy="0" rx="29" ry="32" fill="#57577a" stroke="#201e42" stroke-width="5"/>
+<path d="M-22 -10Q-16 -29 1 -27" fill="none" stroke="#9a98b9" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="19" ry="21" fill="url(#rim)" stroke="#2a2650" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="9" ry="10" fill="url(#paint)" stroke="#282549" stroke-width="3"/>
+<ellipse cx="-2" cy="-3" rx="3" ry="3" fill="white" stroke="none" stroke-width="5"/>
+</g>
+</g>
+</svg>

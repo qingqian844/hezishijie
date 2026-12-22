@@ -15,7 +15,7 @@ const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const initial=()=>({version:1,cars:[],selectedCarId:null,xp:0,energy:0,wrenches:0,toolboxes:0,eggCrystals:0,equipment:null,training:null,race:null,tutorial:{dialogueIndex:0,claimed:false,trained:false,raced:false,skipped:false},dailyRace:{day:0,count:0}});
 const fields=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))fail(400,'GARAGE_FIELDS','车库请求包含不允许修改的字段');};
 const initialTasks=()=>({version:1,activeId:GARAGE_TASKS[0].id,progress:0,claims:[]});
-export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,reserved,isDeploymentDraining,db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,partRuns=()=>[],friendCharmCase=()=>readCharmCase([]),countGarageRaces=()=>0,isGaragePkBusy=()=>false,isGarageWorkshopBusy=()=>false,friendResearch,getLiveActor,recordSceneStep,sceneStepKey,uuid=randomUUID,random=randomInt}={}){
+export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,reserved,isDeploymentDraining,db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,partRuns=()=>[],friendCharmCase=()=>readCharmCase([]),countGarageRaces=()=>0,isGaragePkBusy=()=>false,isGarageWorkshopBusy=()=>false,friendResearch,pairResearch,getLiveActor,recordSceneStep,sceneStepKey,uuid=randomUUID,random=randomInt}={}){
  db.exec('CREATE TABLE IF NOT EXISTS garage_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;');
  const diamonds=season?.diamonds;
  if(diamonds)db.exec(`CREATE TABLE IF NOT EXISTS garage_training_results(
@@ -88,6 +88,8 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
   // Only the visitor's own options accompany the existing read-only car list.
   const quote=readOnly&&friendResearch?.(profile,owner,data.cars);
   if(quote)garage.friendResearch=quote;
+  const pair=readOnly&&pairResearch?.(profile,owner,data.cars);
+  if(pair)garage.pairResearch=pair;
   return {profile,garage,readOnly,serverTime:now(),catalog:garageCatalog()};
  });}
  function completeTraining(data,trainingId,quick,time){

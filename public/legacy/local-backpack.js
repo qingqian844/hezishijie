@@ -53,7 +53,7 @@
       (['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(p.spirit)||root.BoxCompanions?.isFighter?.(p.spirit))&&
       (root.BoxCompanions?.follower?.(p)||p.inventory?.spirits?.find(row=>row.id===p.spirit));
     picture(fields.spirit,companion?root.BoxCompanions?.formArt?.(companion)||'map/spirit/'+p.spirit+'.png':'',companion?.name||'精灵背包');
-    const car=/^\/legacy\/UI\/garage\/(?:native-reference\/apple-car-v1\.png|(?:icecream\/41000\d{3}|classic\/41000005)-v1\.svg)$/.test(v?.image);
+    const car=/^\/legacy\/UI\/garage\/(?:native-reference\/apple-car-v1\.png|(?:icecream\/41000\d{3}|classic\/(?:410000(?:0[34568]|1[0258]|2[237])|local-cake))-v1\.svg)$/.test(v?.image);
     picture(fields.racer,car?v.image:'',car?v.name:'我的赛车',v?.paintId,v?.charmId);
   }
   function fold(focus=false){

@@ -925,3 +925,25 @@
 #garageGrowthLayer .garage-machine-tasks.garage-machine-catalog{right:auto;left:418px;min-width:180px;color:#123e63;border-color:#127a9b;background:linear-gradient(#e5ffff,#58d8fd)}
 
 #garageGrowthLayer .garage-car-preview-image.garage-dressed{position:relative;display:block}
+
+/* Double-car workshop. Keep both source cards visible before spending. */
+#garageGrowthLayer .garage-growth-pair{background-image:linear-gradient(#0e334bbb,#17334866),url('UI/garage/growth/garage-stage-v1.png')}
+#garageGrowthLayer .garage-growth-pair .garage-growth-title{left:0;width:100%;top:13px;color:#fff186;font-size:25px}
+#garageGrowthLayer .garage-growth-pair .garage-growth-owner{top:52px;margin:0}
+#garageGrowthLayer .garage-pair-card{left:133px;top:96px;width:748px;height:466px}
+#garageGrowthLayer .garage-pair-stand{height:191px;display:flex;align-items:center;justify-content:center;gap:13px;margin:8px auto 0}
+#garageGrowthLayer .garage-pair-seat{position:relative;display:flex;flex-direction:column;width:285px;height:179px;align-items:center;justify-content:center;background:linear-gradient(#f5fdff,#d5f6fa);border:2px solid #74bfd3;border-radius:21px;box-shadow:inset 0 -4px #b3e3ec;font-weight:bold}
+#garageGrowthLayer .garage-pair-seat strong{font-size:16px;color:#307090}
+#garageGrowthLayer .garage-pair-seat .garage-pair-car{width:144px;height:120px;object-fit:contain;filter:drop-shadow(0 5px 4px #24668638)}
+#garageGrowthLayer .garage-pair-plus{font-size:38px;color:#ef9213;text-shadow:1px 2px #905121}
+#garageGrowthLayer .garage-pair-arrow{position:absolute;left:10px;top:61px;width:44px;height:51px;border:2px solid #2a81a5;border-radius:16px;color:white;background:linear-gradient(#75daee,#2589bc);font:bold 38px/35px Arial;padding:0 0 6px;box-shadow:inset 0 2px #b9fcff,0 3px #28648d;cursor:pointer}
+#garageGrowthLayer .garage-pair-arrow:last-child{left:auto;right:10px}
+#garageGrowthLayer .garage-pair-arrow:disabled{opacity:.4;cursor:default}
+#garageGrowthLayer .garage-pair-info{margin:10px 0 3px;font-size:20px;line-height:1.4;color:#964314;font-weight:bold}
+#garageGrowthLayer :is(.garage-pair-level,.garage-pair-odds){margin:0;font-size:17px;line-height:1.52}
+#garageGrowthLayer .garage-pair-card .garage-joint-actions{top:353px;gap:13px}
+#garageGrowthLayer .garage-pair-card .garage-joint-actions button{padding:0 17px}
+#garageGrowthLayer .garage-pair-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px 6px;margin:12px 16px}
+#garageGrowthLayer .garage-pair-model{display:flex;flex-direction:column;align-items:center;background:white;box-shadow:0 3px #a7d8e6;border:1px solid #aad5e6;border-radius:14px;font-size:15px;font-weight:bold;margin:0;padding:0 0 6px}
+#garageGrowthLayer .garage-pair-model img{width:90px;height:90px;object-fit:contain}
+#garageGrowthLayer .garage-pair-caption{font-size:15px;color:#296689;margin:8px 0 0}

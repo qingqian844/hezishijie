@@ -131,3 +131,10 @@
 #garageWorkshopLayer [data-vehicles] .garage-workshop-offer-amount{font-size:14px}
 #garageWorkshopLayer [data-vehicles] .garage-workshop-offer-price{top:109%;padding:3px;border:2px solid #134772;border-radius:9px;line-height:20px;font-size:16px;background:linear-gradient(#4a7794,#18446d)}
 #garageWorkshopLayer .garage-workshop-market[data-market-tab=cars]::after{content:'点卡片可预览 · 车库门槛、插图和盒晶价格为本地设定'}
+
+#garageWorkshopLayer .garage-workshop-pair,#garageWorkshopLayer .garage-workshop-pair-prize{position:absolute;left:13%;width:34%;top:26%;height:29%;display:flex;justify-content:center;align-items:center;gap:7px;font-size:24px;color:#fffac6}
+#garageWorkshopLayer .garage-workshop-pair img{width:104px;height:108px;object-fit:contain}
+#garageWorkshopLayer .garage-workshop-pair span{border-radius:50%;width:65px;line-height:65px;text-align:center;font-size:37px;color:#673b14;background:linear-gradient(#fff5a7,#ffac2f);box-shadow:inset 0 3px white,0 3px 0 3px #954918;font-weight:bold}
+#garageWorkshopLayer .garage-workshop-pair-prize{flex-direction:column;gap:0;font-size:15px;top:24%;height:33%;color:white;font-weight:bold}
+#garageWorkshopLayer .garage-workshop-pair-prize img{width:165px;height:129px;object-fit:contain}
+#garageWorkshopLayer .garage-workshop-pair-prize span{background:#124771;border-radius:15px;padding:2px 16px}

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-labelledby="model">
+<title id="model">小鸡车</title>
+<defs>
+ <radialGradient id="paint" cx=".56" cy=".18" r=".86">
+  <stop stop-color="#fffcd0"/><stop offset=".45" stop-color="#ffe650"/><stop offset="1" stop-color="#ec9014"/>
+ </radialGradient>
+ <linearGradient id="sky" x1="0" y1="0" x2=".35" y2="1">
+  <stop stop-color="#336baa"/><stop offset=".48" stop-color="#5ab5e4"/><stop offset=".94" stop-color="#a5f7f3"/>
+ </linearGradient>
+ <linearGradient id="rim" x2=".1" y2="1">
+  <stop stop-color="white"/><stop offset=".4" stop-color="#deeff8"/><stop offset=".64" stop-color="#8499bc"/><stop offset="1" stop-color="#d7faff"/>
+ </linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="119" cy="209" rx="103" ry="12" fill="#1b1647" opacity=".21"/>
+<rect x="31" y="151" width="172" height="37" rx="16" fill="#3e4371" stroke="#35315b" stroke-width="5"/>
+<g transform="translate(191 175) scale(0.8)"><ellipse cx="5" cy="-3" rx="29" ry="33" fill="#151833" stroke="#35315b" stroke-width="5"/>
+<ellipse cx="0" cy="0" rx="29" ry="32" fill="#57577a" stroke="#201e42" stroke-width="5"/>
+<path d="M-22 -10Q-16 -29 1 -27" fill="none" stroke="#9a98b9" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="19" ry="21" fill="url(#rim)" stroke="#2a2650" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="9" ry="10" fill="url(#paint)" stroke="#282549" stroke-width="3"/>
+<ellipse cx="-2" cy="-3" rx="3" ry="3" fill="white" stroke="none" stroke-width="5"/>
+</g>
+<path d="M94 70Q66 56 78 41Q87 35 97 41Q98 14 118 20Q130 24 128 38Q159 19 157 47L130 67Z" fill="#ff5d39" stroke="#35315b" stroke-width="5"/>
+<path d="M34 164C4 128 36 62 97 58Q151 40 187 87Q229 109 213 158Q201 184 34 164Z" fill="url(#paint)" stroke="#35315b" stroke-width="5"/>
+<ellipse cx="129" cy="106" rx="8" ry="12" fill="#35315b" stroke="none" stroke-width="5"/>
+<ellipse cx="131" cy="101" rx="3.5" ry="4" fill="white" stroke="none" stroke-width="5"/>
+<ellipse cx="187" cy="104" rx="8" ry="12" fill="#35315b" stroke="none" stroke-width="5"/>
+<ellipse cx="189" cy="99" rx="3.5" ry="4" fill="white" stroke="none" stroke-width="5"/>
+<ellipse cx="111" cy="126" rx="9" ry="4" fill="#ff8c92" stroke="none" stroke-width="5"/>
+<ellipse cx="202" cy="122" rx="9" ry="4" fill="#ff8c92" stroke="none" stroke-width="5"/>
+<path d="M144 125Q161 105 196 123Q175 151 144 125Z" fill="#ff8d28" stroke="#6c391b" stroke-width="4"/>
+<path d="M147 126 191 124" fill="none" stroke="#9a351a" stroke-width="3"/>
+<path d="M97 110Q88 74 27 101Q23 115 39 121Q33 136 60 137Q73 148 97 121Z" fill="#fff286" stroke="#35315b" stroke-width="4"/>
+<path d="M49 106 70 101" fill="none" stroke="#fffdec" stroke-width="5"/>
+<path d="M95 164Q110 169 127 163" fill="none" stroke="#fffdec" stroke-width="4"/>
+<g transform="translate(59 177) scale(1)"><ellipse cx="5" cy="-3" rx="29" ry="33" fill="#151833" stroke="#35315b" stroke-width="5"/>
+<ellipse cx="0" cy="0" rx="29" ry="32" fill="#57577a" stroke="#201e42" stroke-width="5"/>
+<path d="M-22 -10Q-16 -29 1 -27" fill="none" stroke="#9a98b9" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="19" ry="21" fill="url(#rim)" stroke="#2a2650" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="9" ry="10" fill="url(#paint)" stroke="#282549" stroke-width="3"/>
+<ellipse cx="-2" cy="-3" rx="3" ry="3" fill="white" stroke="none" stroke-width="5"/>
+</g>
+<g transform="translate(159 181) scale(1)"><ellipse cx="5" cy="-3" rx="29" ry="33" fill="#151833" stroke="#35315b" stroke-width="5"/>
+<ellipse cx="0" cy="0" rx="29" ry="32" fill="#57577a" stroke="#201e42" stroke-width="5"/>
+<path d="M-22 -10Q-16 -29 1 -27" fill="none" stroke="#9a98b9" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="19" ry="21" fill="url(#rim)" stroke="#2a2650" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="9" ry="10" fill="url(#paint)" stroke="#282549" stroke-width="3"/>
+<ellipse cx="-2" cy="-3" rx="3" ry="3" fill="white" stroke="none" stroke-width="5"/>
+</g>
+</g>
+</svg>

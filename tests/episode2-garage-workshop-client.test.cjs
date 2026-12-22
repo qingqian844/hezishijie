@@ -248,3 +248,34 @@ test('飞天小猪车 · 低等级可预览，二级后可买，取消和重复�
  await f.marketEntry();e.button('小车').click();assert.ok(!e.get('.garage-workshop-purchase-completed'));
  pig().click();assert.ok(e.button('查看小猪车'));
 });
+
+test('双车 · 好友选车回库等待，完成时明确本次成本，继续研发恢复苹果配方',async t=>{
+ const f=await fixture(t),{a,b,own,opponent,e,store,room}=f;
+ room(a,b);
+ const order=store.garageWorkshopAction(a,{action:'startPair',owner:b,server:1,recipeId:'garage-pair-v1',
+  requestId:'pair-client-start',expectedVersion:0,instanceId:own,hostCarId:opponent},{sessionId:'client'});
+ assert.equal(order.pairResearch.energy,4500);room(a);
+ e.adopt(store.getProfile(a));await f.researchEntry();
+ assert.ok(e.get('.garage-workshop-pair'));
+ assert.match(e.get('.garage-workshop-countdown').textContent,/20 分 00 秒/);
+ assert.equal(e.button('收取赛车').disabled,true);e.advance(1200000);
+ assert.equal(e.button('收取赛车').disabled,false);e.button('收取赛车').click();await settle();
+ assert.ok(e.get('.garage-workshop-pair-prize'));
+ assert.equal(e.get('.garage-workshop-research-car'),null);
+ assert.equal(e.get('.garage-workshop-cost').textContent,'已用 500 点能量');
+ assert.equal(e.button('开始研发'),undefined);
+ e.button('继续研发').click();await settle();
+ assert.ok(e.get('.garage-workshop-research-car'));assert.ok(e.button('开始研发'));
+ assert.equal(f.writes().length,1);assert.equal(store.getGarage(a).garage.cars.length,2);
+});
+
+test('双车 · 伪造倒计时不能替换服务器进度',async t=>{
+ const f=await fixture(t),{a,b,own,opponent,e,store,room}=f;room(a,b);
+ store.garageWorkshopAction(a,{action:'startPair',owner:b,server:1,recipeId:'garage-pair-v1',
+  requestId:'invalid-client',expectedVersion:0,instanceId:own,hostCarId:opponent},{sessionId:'client'});
+ room(a);e.adopt(store.getProfile(a));
+ f.transform(result=>{result.workshop.activeResearch.readyAt-=1000000;return result;});
+ await e.api.openResearch();await settle();
+ assert.equal(e.button('收取赛车'),undefined);assert.equal(f.writes().length,0);
+ assert.match(e.get('.garage-workshop-status').textContent,/记录无效/);
+});

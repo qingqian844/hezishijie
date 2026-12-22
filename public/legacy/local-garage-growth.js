@@ -612,27 +612,100 @@
    }catch(err){if(current())settings.onError?.(err);}
   }});
  }
- async function submitFriend(quote,instanceId){
-  if(busy||!validQuote(quote)||quote!==state.friendResearch||quote.activeResearch||!quote.cars.some(c=>c.instanceId===instanceId))return;
+ let pairSelection='',showModels=false;
+ function validPair(q=state?.pairResearch){
+  return readOnly()&&root.BoxScenes?.current==='garage'&&q?.owner===targetOwner()&&q.owner!==profile.account&&
+   q.account===profile.account&&q.server===profile.server&&q.recipeId==='garage-pair-v1'&&
+   [q.energy,q.version].every(n=>Number.isSafeInteger(n)&&n>=0)&&q.cost?.energy===500&&q.cost.wrenches===0&&
+   q.durationMs===1200000&&Array.isArray(q.cars)&&q.cars.every(c=>typeof c?.instanceId==='string'&&c.instanceId&&
+    typeof c.name==='string'&&Number.isSafeInteger(c.level)&&c.level>0);
+ }
+ function openPair(){
+  pairSelection=state?.pairResearch?.selectedCarId||'';
+  showModels=false;mount('pair','双车研发');
+ }
+ function modelShelf(card,feet){
+  const grid=make('div','garage-pair-grid');
+  const models=[...catalog.classicCars];
+  models.splice(4,0,catalog.starter.car);
+  for(const car of models){
+   const item=make('figure','garage-pair-model');
+   item.append(carImage(car,'',car.name),make('figcaption','',car.name));grid.append(item);
+  }
+  card.append(make('h3','','跑跑赛车 · 十四款车型'),grid,
+   make('p','garage-pair-caption','车型名称据旧攻略整理，缺少原图的车型使用本地绘图。'));
+  feet.append(button('garage-pair-hide','返回选车',()=>{showModels=false;render();}));
+ }
+ function pair(){
+  header('双车研发');
+  const row=detailCar(),q=state?.pairResearch;
+  const card=make('div','garage-joint-card garage-pair-card'),feet=make('div','garage-joint-actions');
+  const valid=!!row&&validPair(q),job=valid&&q.activeResearch;
+  const book=valid&&showModels&&catalog?.classicCars?.length===13&&catalog?.starter?.car;
+  if(book)modelShelf(card,feet);
+  else if(!valid){
+   card.append(make('h3','','核对车库'),make('p','garage-pair-info','请重新读取好友、赛车和开工记录。'));
+   feet.append(button('garage-pair-refresh','重新读取',()=>{errorText='';reload();}));
+  }else{
+   const index=Math.max(0,q.cars.findIndex(c=>c.instanceId===(job?.pair?.instanceId||pairSelection)));
+   const mine=q.cars[index],friend=job?.pair?ownedCars().find(c=>c.instanceId===job.pair.hostCarId):row;
+   const move=step=>{pairSelection=q.cars[(index+step+q.cars.length)%q.cars.length].instanceId;render();};
+   const reason=!q.starter||!mine?'请先回车库领取赛车':q.full?'自己的车库已满':q.energy<q.cost.energy?'能量不足，请先回车库补给':'';
+   card.append(make('h3','',job?job.pair?'双车研发已开工':'已有其他研发进行中':'挑选我的赛车 · 双方原车保留'));
+   const stand=make('div','garage-pair-stand');
+   function place(car,side,which){
+    const cell=make('div','garage-pair-seat '+which);
+    cell.append(make('strong','',side));
+    if(car)cell.append(carImage(car,'garage-pair-car',car.name),make('span','',car.name+' · '+car.level+' 级'));
+    else cell.append(make('span','','暂无可用赛车'));
+    stand.append(cell);return cell;
+   }
+   const left=place(mine,'我的赛车'+(mine?'  '+(index+1)+'/'+q.cars.length:''),'garage-pair-own');
+   if(!job)for(const [n,arrow,label] of [[-1,'‹','上一辆'],[1,'›','下一辆']]){
+    const step=button('garage-pair-arrow',arrow,()=>move(n),q.cars.length<2);
+    step.setAttribute('aria-label',label);left.append(step);
+   }
+   stand.append(make('b','garage-pair-plus','＋'));place(friend,'好友的赛车','garage-pair-host');
+   if(job&&!job.pair)stand.replaceChildren(make('strong','',job.output.name+' · 请先回车库收车'));
+   card.append(stand);
+   const same=mine&&friend&&mine.id===(friend.id==='41000001'?'appleCar':friend.id);
+   const fee=q.cost.energy+' 能量 · 现有 '+q.energy;
+   card.append(make('p','garage-pair-info',job?'剩余 '+q.energy+' 能量 · 回车库查看进度并收车':reason||'等候 20 分钟 · 本地消耗 '+fee),
+    make('p','garage-pair-odds',job?'完成后仍是好友，车主可领消耗能量的 1/3。':!mine?'':same?'同款车有 50% 机会获得原车型，其余为其他车型。':'本地概率 · 双方车型各 45%，其他车型 10%。'),
+    make('p','garage-pair-level',job?job.pair?.week!=null?'能工巧匠 · 周四零点前收车且仍为好友，按新车型计分':'':'新车等级不超过自己的赛车，最高 30 级。'));
+   if(!job){
+    if(!reason)feet.append(button('garage-joint-start garage-pair-start','确认消耗并研发',()=>submitFriend(q,mine.instanceId,true)));
+    if(catalog?.classicCars?.length===13&&catalog?.starter?.car)
+     feet.append(button('garage-pair-book','车型图鉴',()=>{showModels=true;render();}));
+   }
+  }
+  if(!book)feet.append(button('garage-joint-return','回我的车库',backToWorkshop),button('garage-joint-back','返回赛车',()=>openCarDetails(detailCarId,detailReturn)));
+  card.append(feet,status());panel.append(card);
+ }
+ async function submitFriend(quote,instanceId,dual=false){
+  const check=dual?validPair:validQuote,key=dual?'pairResearch':'friendResearch';
+  if(busy||!check(quote)||quote!==state[key]||quote.activeResearch||!quote.cars.some(c=>c.instanceId===instanceId))return;
   const {account,owner,server,week,recipeId,version:expectedVersion}=quote,hostCarId=detailCarId;
   const token=++writeVersion,view=revision,hostToken=ownerVersion;
-  const current=()=>token===writeVersion&&view===revision&&hostToken===ownerVersion&&mode==='joint'&&
-   validQuote(quote)&&owner===targetOwner()&&account===profile.account&&server===profile.server;
+  const current=()=>token===writeVersion&&view===revision&&hostToken===ownerVersion&&mode===(dual?'pair':'joint')&&
+   check(quote)&&owner===targetOwner()&&account===profile.account&&server===profile.server;
   busy=true;writeOwner=owner;readVersion++;errorText='';render();
   try{
    await root.BoxOnline?.ensureSceneProfile?.({isCurrent:current});
    if(!current())return;
    const requestId=root.crypto?.randomUUID?.()||('joint-'+Date.now()+'-'+Math.random().toString(36).slice(2));
-   const body={action:'startFriendResearch',requestId,expectedVersion,recipeId,week,owner,server,instanceId,hostCarId};
+   const body={action:dual?'startPair':'startFriendResearch',requestId,expectedVersion,recipeId,...(!dual&&{week}),owner,server,instanceId,hostCarId};
    const result=await root.BoxAPI.request('/api/garage/workshop/action',{method:'POST',body,adoptProfile:false});
    if(!current())return;
-   const next=result.friendResearch,source=next?.activeResearch?.friend;
-   if(!validQuote(next)||next.version!==expectedVersion+1||source?.owner!==owner||source.week!==week||
+   const next=result[key],source=next?.activeResearch?.[dual?'pair':'friend'];
+   if(!check(next)||next.version!==expectedVersion+1||source?.owner!==owner||!dual&&source.week!==week||
       source.hostCarId!==hostCarId||source.instanceId!==instanceId||!adoptProfile(result))throw Error('请重新读取研发记录');
-   state.friendResearch=next;
+   state[key]=next;
+   const alternate=dual?'friendResearch':'pairResearch';
+   if(state[alternate])state[alternate]={...state[alternate],energy:next.energy,version:next.version,activeResearch:next.activeResearch};
    clockOffset=result.serverTime-Date.now();
   }catch(err){
-   if(current()){errorText=err.message||'未收到开工回执';state.friendResearch=null;}
+   if(current()){errorText=err.message||'未收到开工回执';state[key]=null;}
   }finally{
    if(token===writeVersion){busy=false;if(queuedRead){queuedRead=false;await reload();}else if(layer)render();else syncLot();}
   }
@@ -735,7 +808,13 @@
   upgrade.title=readOnly()?'不能改装好友的赛车':!canCustomize(row)?'该车暂不支持改装':idle?'查看本车改装零件':'请先结束当前训练或比赛';
   const rallyEntry=button('garage-car-detail-rally','拉力赛',()=>openRally(row.instanceId),!idle);
   rallyEntry.title=idle?'查看盒子拉力赛报名条件':readOnly()?'请回到自己的车库参赛':'请先结束当前训练或比赛';
-  panel.append(upgrade,rallyEntry);
+  const pairAllowed=validPair()&&canCustomize(row)&&!!root.BoxSocial?.goHome&&!!root.BoxGarageWorkshop?.openResearch;
+  if(pairAllowed){
+   const entry=button('garage-car-detail-rally garage-car-detail-pair','双车研发',openPair);
+   entry.title='选择自己的赛车，20 分钟后回自己车库收车';
+   if(canVisit){research.textContent='活动研发';research.title='能工巧匠 · 苹果车 60 秒研发';}
+   panel.append(upgrade,entry);
+  }else panel.append(upgrade,rallyEntry);
  }
  // E1 12:45. The tray is initially empty. Unlocks are based solely on
  // completed friend races; neither browsing nor previewing spends resources.
@@ -1894,7 +1973,7 @@
   panel.querySelectorAll('.garage-growth-race-car').forEach(el=>{el.style.left=(10+Math.min(1,Math.max(0,(time()-Number(el.dataset.started))/Number(el.dataset.duration)))*690)+'px';});
  }
  function startClock(){clearInterval(timer);timer=setInterval(tick,100);tick();}
- function render(){if(!panel||mode==='pending')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,joint,paint,tune,guide,intro,lesson:lessonView,modes,training,supply,equipment,tire,tasks,raceGuide,rally,stations:stationBoard,challenge,heroes,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
+ function render(){if(!panel||mode==='pending')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint','pair'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,joint,pair,paint,tune,guide,intro,lesson:lessonView,modes,training,supply,equipment,tire,tasks,raceGuide,rally,stations:stationBoard,challenge,heroes,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
  function open(){syncOwner();mount('garage','我的赛车车库');reload();}
  function openCars(){
   syncOwner();if(viewBusy())return false;
