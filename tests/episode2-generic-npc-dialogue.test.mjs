@@ -888,3 +888,18 @@ test('淘店长 · 保留淘宝贝和蜃景，最后一项才打开一盒币专�
   assert.equal(frame(e)?.src,'canvas/summer-sale/index.html?v=video-467');
  }
 });
+
+test('小黑妞米诺 · 保留小妞、咪咪、小马枪枪的其他选项，按当前一步打开手记',async()=>{
+ for(const [scene,id,step] of [['ranch','xiaoniu',2],['ranch','xiaoniu',3],['ballRoom','mimi',1],['inn','xiaoma',4]]){
+  const e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
+  e.adoptReal(savedProfile(e,{scene,visitOwner:'',summerStories:{buzz:{step:2},captain:{step}}}));
+  Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});
+  e.ctx.BoxSocial.owner=null;e.open(id,scenes[scene].dialogues[0]||{name:'咪咪美人鱼',text:'唱歌吧',buttons:[]});
+  const buttons=[1,2,3,4,5,6,7].map(i=>e.control('event'+i)).filter(Boolean);
+  const action=buttons.find(b=>b.textContent==='小黑妞米诺');
+  assert.ok(action,scene);assert.ok(buttons.some(b=>b.textContent===({ranch:'防蚊小妙招',inn:'我要住店',ballRoom:'新年送祝福'})[scene]));
+  action.click();action.onclick();assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+  e.ack(0,{profile:e.profile()});await flush();
+  assert.equal(frame(e)?.src,'canvas/captain/index.html?v=video-469#'+id);
+ }
+});

@@ -442,3 +442,126 @@ test('蜃景手记 · 导航只报目的地，扣石先确认，收据不符核�
  assert.match(end.byId('hint').textContent,/探险结束/);assert.equal(end.btn('海市蜃楼'),undefined);
  end.btn('返回场景').click();assert.equal(end.messages[0].type,'box-world-close-game');
 });
+
+function captainCase(t){
+  const base=summerCase(t,'captain');
+  const {store,player,p,actors,now,read,move,act,save}=base;
+  const book=()=>read().summer.books.captain;
+  const kitchen=()=>store.getKitchen(p.account,p.context).kitchen;
+  const hat=(id='10033')=>save(u=>{u.inventory.caps.push([id,'鲨鱼帽',0,'Infinity']);u.outfit.hat=id;});
+  const start=()=>{
+    p.visit('nongshe');act(move('visit'));hat();p.visit('ballRoom');act(move('ask'));
+    p.visit('ranch');act(move('request'));
+  };
+  const weed=(name,amount=6)=>{
+    const host=player(name,'home'),owner=host.account,a=p.account,server=1,scene='home';
+    store.respondFriend(owner,store.requestFriend(a,owner).request.id,'accept');
+    store.savePosition(a,{server,scene,visitOwner:owner});
+    actors.set(a,{server,scene,owner,sessionId:p.context.sessionId});
+    const yard=store.getYard(a,owner).yard,day=Math.floor((now()+8*3600000)/86400000);
+    for(const [cell,kind] of yard.weeds.cells.entries())if(kind!==3&&amount-->0)
+      store.yardAction(a,{owner,day,action:'weed',cell},p.context);
+    return host;
+  };
+  return {...base,book,kitchen,hat,start,weed};
+}
+
+test('米诺队长 · 两家实锄十二棵，同柜换九棵，跨站交还两件剧情物品，不碰公民进度或奥运分',async t=>{
+  const all=captainCase(t),{p,start,weed,book,move,store,kitchen,tick}=all;
+  const request=await activityApi(t,all),post=b=>request(p,'summer/action',b);
+  assert.equal(store.captainHerbs,undefined);
+  p.mission('1001',0);const citizen=p.progress(),wallet=p.profile().coins;
+  start();
+  assert.equal((await post(move('trade','herbs'))).code,'CAPTAIN_HERBS');
+  const one=weed('草叶上的朋友');
+  assert.equal((await post(move('trade','herbs'))).code,'SUMMER_PLACE');
+  assert.deepEqual(book().herbs.map(h=>h.n),[2,2,2]);
+  assert.equal(store.getSummer(one.account,one.context).summer.books.captain.step,0);
+  p.visit('ranch');const stale=move('trade','herbs');
+  weed('花朵旁的朋友');p.visit('ranch');
+  assert.equal((await post(stale)).code,'SUMMER_ORDER');
+  assert.deepEqual(book().herbs.map(h=>h.n),[4,4,4]);
+  assert.equal((await post(move('trade','skip'))).code,'SUMMER_ANSWER');
+  assert.equal((await post(move('trade'))).status,400);
+  assert.equal((await post({...move('trade','herbs'),count:1})).status,400);
+  const order=move('trade','herbs');
+  const results=await Promise.all([post(order),post(order)]);
+  assert.deepEqual(results.map(r=>r.status),[200,200]);
+  assert.equal(results.filter(r=>r.replayed).length,1);
+  assert.deepEqual(results[0].receipt.exchange,[12064,12065,12066].map(id=>({id:String(id),count:3,left:1})));
+  assert.equal(book().milk,true);assert.equal(book().pearl,false);
+  assert.equal((await post(move('trade','herbs'))).code,'SUMMER_ORDER');
+  p.visit('nongshe');
+  assert.deepEqual(kitchen().ingredients.slice(5).map(h=>h.n),[1,1,1]);
+  assert.equal(kitchen().revision,13);
+  const cook={action:'cook',id:'12069',expectedRevision:12,scene:'nongshe',server:1,requestId:'kitchen-orders-12'};
+  assert.throws(()=>store.kitchenAction(p.account,cook,p.context),{code:'KITCHEN_CHANGED'});
+  tick(86400000);
+  assert.equal((await post(move('return'))).code,'SUMMER_ORDER');
+  p.visit('inn',2);assert.equal((await post(move('collect'))).status,200);
+  assert.equal(book().milk,true);assert.equal(book().pearl,true);
+  p.visit('nongshe',2);
+  const last=move('return'),result=await post(last);
+  assert.equal(result.summer.books.captain.done,true);
+  assert.equal(book().milk,false);assert.equal(book().pearl,false);
+  assert.equal(result.receipt.reward,undefined);assert.equal((await post(last)).replayed,true);
+  assert.equal(p.profile().coins,wallet);assert.deepEqual(p.progress(),citizen);
+  assert.deepEqual(kitchen().ingredients.slice(5).map(h=>h.n),[1,1,1]);
+  assert.equal((await post(move('visit'))).code,'SUMMER_ORDER');
+});
+
+test('米诺队长 · 同站在场戴鲨鱼帽，旧步骤、异地和跨站票均无效',t=>{
+  const {p,actors,move,act,hat,book}=captainCase(t);
+  assert.throws(()=>act(move('visit')),{code:'SUMMER_PLACE'});
+  p.visit('nongshe');act(move('visit'));
+  p.visit('ballRoom');const step=move('ask');
+  assert.throws(()=>act(step),{code:'SUMMER_SHARK'});
+  hat('shark');p.visit('ballRoom',2);
+  assert.throws(()=>act(step),{code:'SUMMER_ORDER'});
+  const second=move('ask');
+  actors.get(p.account).sessionId='another';
+  assert.throws(()=>act(second),{code:'SUMMER_ROOM'});
+  p.visit('ballRoom',2);act(second);assert.equal(book().step,2);
+});
+
+test('米诺队长 · 差一棵和收据写入失败都保留食材柜，其他存货不受影响',t=>{
+  const {p,start,weed,move,act,db,book,kitchen}=captainCase(t);
+  start();weed('田园之一');weed('田园之二',2);p.visit('ranch');
+  const before=book();assert.ok(before.herbs.some(h=>h.n===2));
+  assert.throws(()=>act(move('trade','herbs')),{code:'CAPTAIN_HERBS'});
+  assert.deepEqual(before,book());weed('田园之三');
+  p.visit('nongshe');const stock=kitchen();p.visit('ranch');
+  const order=move('trade','herbs');
+  db.exec("CREATE TRIGGER captain_stop BEFORE INSERT ON summer_receipts BEGIN SELECT RAISE(ABORT,'lost receipt');END");
+  assert.throws(()=>act(order),/lost receipt/);
+  assert.equal(book().step,3);p.visit('nongshe');assert.deepEqual(kitchen(),stock);
+  db.exec('DROP TRIGGER captain_stop');p.visit('ranch');act(order);p.visit('nongshe');
+  assert.deepEqual(kitchen().ingredients.slice(5).map(h=>h.n),stock.ingredients.slice(5).map(h=>h.n-3));
+  assert.deepEqual(kitchen().ingredients.slice(0,5),stock.ingredients.slice(0,5));
+});
+
+test('队长手记 · 先到好友小家，九棵草交换需确认并检查三行回执，网络重试使用原单',async t=>{
+  const {p,start,read,act,weed}=captainCase(t);
+  const panel=async key=>{
+    const ui=counter('captain',p.profile().scene,'#'+key,{},p.profile());await ui.reply(read());return ui;
+  };
+  const startBook=await panel('book');startBook.btn('去农舍找米诺').click();
+  assert.equal(startBook.messages[0].rule,'captain');assert.equal(startBook.messages[0].target.scene,'coffee');
+  start();const empty=await panel('xiaoniu');
+  assert.equal(empty.btn('用九棵草换牛奶'),undefined);empty.btn('打开好友名单').click();
+  assert.equal(empty.messages[0].destination,'friends');assert.equal(empty.requests.length,1);
+  weed('小花之家');weed('田野之家');p.visit('ranch');
+  const book=await panel('book');assert.equal(book.btn('用九棵草换牛奶'),undefined);
+  const swap=await panel('xiaoniu');
+  swap.btn('用九棵草换牛奶').click();swap.btn('再想想').click();assert.equal(swap.requests.length,1);
+  swap.btn('用九棵草换牛奶').click();const yes=swap.btn('确定');yes.click();yes.click();assert.equal(swap.requests.length,2);
+  const body=swap.requests.at(-1).body,response=act(body);
+  for(const alter of [r=>r.receipt.exchange[2].id='12064',r=>r.receipt.exchange.pop(),r=>r.receipt.exchange[0].count=4,
+      r=>r.receipt.exchange[1].left=-1,r=>r.summer.books.captain.milk=false,r=>r.receipt.ticket='another']){
+    const bad=structuredClone(response);alter(bad);
+    await swap.reply(bad);assert.equal(swap.adopted.length,0);swap.btn('核对收据').click();
+    assert.deepEqual(swap.requests.at(-1).body,body);
+  }
+  await swap.reply(act(body));assert.equal(swap.adopted.length,1);assert.match(swap.byId('hint').textContent,/没有重复扣除/);
+  swap.btn('找小马枪枪').click();assert.equal(swap.messages[0].destination,'xiaoma');
+});

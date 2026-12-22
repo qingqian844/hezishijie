@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 86" stroke="#653351" stroke-linejoin="round" stroke-width="3">
+  <title>小马枪枪的珍珠粉</title>
+  <ellipse fill="#542541" opacity=".15" cx="40" cy="78" rx="31" ry="6" stroke="none"/>
+  <path d="M22 33h36l9 24v11q0 10-27 10T13 68V57z" fill="#ffb9c7"/>
+  <path d="M13 55q27 12 54 0v10q-27 12-54 0z" fill="#fff1d4"/>
+  <path d="M39 47Q7 34 11 21q1-5 7-4 0-11 11-7 10-13 21 0 11-4 12 7 10-1 7 10-3 10-30 20Z" fill="#ffa271"/>
+  <path d="m18 18 15 17m-4-25 8 22m13-22-7 22m19-14L48 35" fill="none" stroke="#d66c57" stroke-linecap="round"/>
+  <circle cx="40" cy="37" r="12" fill="#fff7ec"/>
+  <path d="M33 39q5 10 13 1" fill="none" stroke="#f2bdd6" stroke-width="4" stroke-linecap="round"/>
+  <path d="m39 48 4 8 8 3-8 3-4 8-3-8-8-3 8-3z" fill="#fff17c" stroke-width="2"/>
+</svg>

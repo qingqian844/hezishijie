@@ -145,5 +145,17 @@ export function createKitchenStore({db,one,run,transaction,now,requireProfile,pe
     state.revision++;delete state.last;save(p,state);
     return quantity;
   }
-  return {getKitchen,kitchenAction,grantHerb};
+  // Only used inside the story transaction. Cooking and weeding share this
+  // stock. The milk is a story marker, never a new item on the kitchen board.
+  function captainHerbs(p,exchange=false){
+    const state=read(p,now());
+    const herbs=food.slice(5).map(({id,name},i)=>({id,name,n:state.stock[i+5]}));
+    if(exchange){
+      if(herbs.some(h=>h.n<3))fail(409,'CAPTAIN_HERBS','幸运草、忘忧草和快乐草各要 3 棵。');
+      herbs.forEach((_,i)=>{state.stock[i+5]-=3;});
+      state.revision++;delete state.last;save(p,state);
+    }
+    return {revision:state.revision,herbs};
+  }
+  return {getKitchen,kitchenAction,grantHerb,captainHerbs};
 }

@@ -1132,6 +1132,21 @@
       if(denied)return modal('五彩环纪念家具',denied);
       closeFrame();stop();return window.BoxHome?.galaVisit?.();
     }
+    if(rule==='captain'){
+      const src=$('#game2 iframe')?.getAttribute('src');
+      if(!journeyActor(target,true)||!/^canvas\/captain\/index\.html\?v=video-469#(?:book|mino|mimi|xiaoniu|xiaoma)$/.test(src))return;
+      const step=window.BoxAPI.getProfile()?.summerStories?.captain?.step??0;
+      if(step===3&&v==='friends'){
+        closeFrame();stop();return window.BoxSocial?.toggle();
+      }
+      const mino=['mino','5','nongshe','nongshe','captainMino'],cow=['xiaoniu','5','ranch','ranch','xiaoniu'];
+      const clue=[mino,['mimi','8','ballRoom','ballRoom','mimi'],cow,cow,['xiaoma','8','inn','inn','xiaoma'],mino][step];
+      if(!clue||clue[0]!==v)return;
+      if(clue[1]==='8'&&mapPermission('8')){
+        closeFrame();stop();return guideTravel('8',mapPermission('8'));
+      }
+      return followClue(clue,v);
+    }
     if(rule==='mirage'){
       const from=$('#game2 iframe')?.getAttribute('src');
       if(!journeyActor(target,true)||!/^canvas\/mirage\/index\.html\?v=video-466#(?:book|cave|tao|lens|bird)$/.test(from))return;
@@ -2118,6 +2133,12 @@
     if(mirageIndex>=0)choices.push('恐龙岛的蜃景');
     const saleIndex=step===0&&scene==='mall'&&scene===context.scene&&id==='shopkeeper'?choices.length:-1;
     if(saleIndex>=0)choices.push('1 盒币秒杀');
+    const captainStep=window.BoxAPI.getProfile()?.summerStories?.captain?.step;
+    const captainIndex=step===0&&scene===context.scene&&(
+      scene==='ballRoom'&&id==='mimi'&&captainStep===1||
+      scene==='ranch'&&id==='xiaoniu'&&[2,3].includes(captainStep)||
+      scene==='inn'&&id==='xiaoma'&&captainStep===4)?choices.length:-1;
+    if(captainIndex>=0)choices.push('小黑妞米诺');
     const buzzStep=window.BoxAPI.getProfile()?.summerStories?.buzz?.step??0;
     const buzzEntry=scene==='2'&&id==='parkSnack'?'snack':
       scene==='peanutplanet'&&id==='inventor8p'&&buzzStep===1?'eight':
@@ -2142,6 +2163,11 @@
           if(!ticket||!npcTicketCurrent(ticket))return;
           finishNpcTicket(ticket);stop();
           return openYinweiFrame(summerSaleUrl,'1 盒币秒杀','mall');
+        }
+        if(i===captainIndex){
+          const ticket=consumeNpcView(view,'captain');
+          if(!ticket||!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);return openCaptain(id);
         }
         if(i===mirageIndex){
           const ticket=consumeNpcView(view,'mirage');
@@ -2573,6 +2599,10 @@
     if(!['book','board','bird','panda'].includes(entry))return;
     stop();return openYinweiFrame('canvas/casebook/index.html?v=video-303#plank-'+entry,'残缺的木板',scene);
   }
+  function openCaptain(entry='book'){
+    if(!['book','mino','mimi','xiaoniu','xiaoma'].includes(entry))return;
+    stop();return openYinweiFrame('canvas/captain/index.html?v=video-469#'+entry,'小黑妞米诺',scene);
+  }
   function openMirage(entry='book'){
     if(!['book','cave','tao','lens','bird'].includes(entry))return;
     stop();return openYinweiFrame('canvas/mirage/index.html?v=video-466#'+entry,'恐龙岛的蜃景',scene);
@@ -2615,6 +2645,7 @@
     if(id==='sportsStand'&&(scene==='1'||scene==='4'))return openSports();
     if(id==='sportsWheel'&&scene==='1')return openSports('wheel');
     if(id==='summerBoard'&&scene==='1')return openPlank('board');
+    if(id==='captainMino'&&scene==='nongshe')return openCaptain('mino');
     if(id==='mirageSpinach'&&scene==='9')return openMirage('cave');
     if(id==='mirageLook'&&scene==='mouth')return openMirage('lens');
     if(id==='summerSpinach'&&scene==='coffee')return openSummer('spinach');
@@ -2856,5 +2887,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openWingBoard:()=>openSports('wings'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openWingBoard:()=>openSports('wings'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

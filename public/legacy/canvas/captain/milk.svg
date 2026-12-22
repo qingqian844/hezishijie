@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 86" stroke="#684422" stroke-linejoin="round" stroke-width="3">
+  <title>小妞的牛奶</title>
+  <ellipse fill="#583118" opacity=".15" cx="41" cy="79" rx="28" ry="5" stroke="none"/>
+  <path d="M28 15h24v12c0 6 11 12 11 21v22q0 9-10 9H27q-10 0-10-9V48c0-9 11-15 11-21z" fill="#dcf8fd"/>
+  <path fill="#fffdf2" stroke="none" d="M30 34q10 4 20 0q10 9 10 16v20q0 6-7 6H27q-7 0-7-6V50q0-7 10-16"/>
+  <path d="M17 47q23-4 46 0v19q-23 4-46 0z" fill="#4cadd0"/>
+  <rect fill="#fc7946" x="24" y="7" width="32" height="12" rx="5"/>
+  <path d="M36 25v4M32 10h8" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M40 43c3 6 10 10 10 16a10 10 0 0 1-20 0c0-6 7-10 10-16" fill="#fff" stroke="#225886" stroke-width="2"/>
+</svg>

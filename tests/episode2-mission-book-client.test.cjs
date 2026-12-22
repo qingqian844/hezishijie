@@ -376,8 +376,10 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(rows(e).length,8);assert.equal(e.button('上一页剧情').disabled,true);
   const more=e.button('下一页剧情');assert.equal(more.disabled,false);
   first.emit('keydown',{key:'End'});
+  assert.equal(e.context.document.activeElement,e.button('小黑妞米诺'));
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('恐龙岛的蜃景'));
-  assert.equal(rows(e).length,3);assert.equal(e.button('下一页剧情').disabled,true);
+  assert.equal(rows(e).length,4);assert.equal(e.button('下一页剧情').disabled,true);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('快乐过端午'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
@@ -418,4 +420,13 @@ test('剧情目录 · 蜃景在第二页，续读不提交公民任务，不消�
  assert.equal(e.get('.tale-picture').src,'canvas/mirage/lens.svg');
  e.button('查看手册').click();assert.deepEqual(shown,['mirage']);
  assert.equal(posts(e).length,writes);assert.deepEqual(clone(e.missions.state),held);
+});
+
+test('队长手记 · 从剧情任务查看，面板不代扣食材',async t=>{
+ const e=await fixture(t,{profile:{summerStories:{captain:{step:3,marks:0}}}}),shown=[];
+ e.context.BoxGame.openCaptain=()=>shown.push('captain');
+ await e.open();const initial=clone(e.missions.state);
+ e.button('剧情任务').click();e.button('下一页剧情').click();e.button('小黑妞米诺').click();
+ assert.equal(e.get('.tale-picture').src,'UI/spirit-learning/mino-v1.svg');
+ e.button('查看手册').click();assert.deepEqual(shown,['captain']);assert.deepEqual(clone(e.missions.state),initial);
 });

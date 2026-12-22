@@ -1815,6 +1815,11 @@
         "id": "ghostCottage",
         "type": 0,
         "label": "幽灵派对"
+      },
+      {
+        "id": "captainMino",
+        "type": 0,
+        "label": "米诺队长 · 小黑妞米诺"
       }
     ],
     "doors": [

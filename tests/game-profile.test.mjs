@@ -1715,3 +1715,20 @@ test('一盒币秒杀 · 只从当前站台的商城打开自己持有的当期�
   assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
  }
 });
+
+test('米诺导航 · 只找当前一步的场景和 NPC，过期面板与跨站消息不收',()=>{
+ const file='canvas/captain/index.html?v=video-469#book';
+ for(const [step,scene,key,spot] of [[0,'5','mino','nongshe'],[1,'ballRoom','mimi','mimi'],[2,'5','xiaoniu','ranch'],
+    [3,'ranch','xiaoniu','xiaoniu'],[4,'inn','xiaoma','xiaoma'],[5,'nongshe','mino','captainMino']]){
+  const {e,scope,frame,send}=sagaRoute(file,scene,'captain');
+  const base=e.ctx.BoxAPI.getProfile();e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{captain:{step}}});
+  e.ctx.BoxGame.profile.outfit=base.outfit={hat:'shark'};
+  let n=0;const node=e.node('#'+spot);node.hidden=false;node.click=()=>n++;
+  for(const wrong of [{server:2},{scene:'coffee'},{account:'other'}])send(key,wrong);
+  send('trade');send('report');send('exchange');send('wrong');
+  send(key,{}, {source:{}});send(key,{}, {origin:'https://else.invalid'});
+  assert.equal(n,0);assert.equal(scope.frame(),frame);
+  send(key);send(key);assert.equal(n,1,scene);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
+ const old=sagaRoute(file+'old','5','captain');old.send('mino');assert.equal(old.scope.frame(),old.frame);
+});

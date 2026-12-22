@@ -651,3 +651,13 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
 #mapContainer>#mirageLook:before{content:'观察蜃景';background:#08495a}
 #mapContainer>#mirageSpinach[data-returning="yes"]:before{content:'告诉长老'}
 #mapContainer>#mirageSpinach[data-done="yes"]:after{content:'✓';background:#13705c;color:white}
+
+#mapContainer>#captainMino{background-image:url("UI/spirit-learning/mino-v1.svg")}
+#mapContainer>#captainMino:before{
+ position:absolute;top:96%;left:50%;transform:translateX(-50%);box-shadow:0 2px 2px #63351680;
+ border:2px solid #ffe291;border-radius:14px;padding:2px 13px;background:#784017;color:#fff9cd;
+ font:bold 16px/19px 'Microsoft YaHei',sans-serif;white-space:nowrap;content:'米诺队长'
+}
+#mapContainer>#captainMino:not([data-step="0"]):not([data-step="5"]):after{display:none}
+#mapContainer>#captainMino[data-step="5"]:after{content:'?';background:#138352;color:white}
+#mapContainer>#captainMino[data-step="6"]:before{content:'米诺 ✓';background:#356438}

@@ -11,6 +11,9 @@ import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 // cleaned facet, not an inventory item or a second copy of the reward.
 const rainbow=row=>Array.isArray(row)&&mineralFor(row[0])?.id==='12027';
 const stories={
+  // 7k7k 500545. Keep the two gifts in the task book, with no sale price.
+  captain:[['visit','nongshe'],['ask','ballRoom'],['request','ranch'],
+    ['trade','ranch','herbs'],['collect','inn'],['return','nongshe']],
   // 2012-08-02 的恐龙岛路线。探险装备记在手册，未找到原道具编号和通关奖励。
   mirage:[['listen','9'],['prepare','mall'],['exchange','mall','crystal'],
     ['observe','mouth'],['explain','book'],['report','9','mirage']],
@@ -30,7 +33,7 @@ const fail=(id,text,status=409)=>{throw new ApiError(status,'SUMMER_'+id,text);}
 const validHat=p=>['space','10007'].includes(String(p.outfit?.hat))&&
   p.inventory.caps.some(row=>['space','10007'].includes(String(row?.[0])));
 
-export function createSummerStore({db,one,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,inBattle}){
+export function createSummerStore({db,one,run,transaction,herbs,requireProfile,getLiveActor,isDeploymentDraining,persist,inBattle}){
   db.exec(`CREATE TABLE IF NOT EXISTS summer_receipts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL, receipt TEXT NOT NULL,PRIMARY KEY(account,request_id)
@@ -47,9 +50,11 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       const {step=0,marks=0}=profile.summerStories?.[key]||{};
       const spent=key==='frog'&&profile.summerStories?.frog?.spent===true;
       const dates=key==='duanwu'&&profile.summerStories?.duanwu?.dates===1?1:0;
+      const stock=key==='captain'&&step===3?herbs(profile):null;
       const ticket=createHash('sha256').update(JSON.stringify(['summer-v1',account,session,server,
-        scene,live.owner||'',live.teamId??null,key,step,marks,...(spent?['spent']:[]),...(dates?['date']:[])])).digest('hex').slice(0,32);
-      books[key]={step,marks,ticket,done:step===route.length,...(key==='mirage'?
+        scene,live.owner||'',live.teamId??null,key,step,marks,...(spent?['spent']:[]),...(dates?['date']:[]),...(stock?[stock.revision]:[])])).digest('hex').slice(0,32);
+      books[key]={step,marks,ticket,done:step===route.length,...(key==='captain'?
+        {milk:step===4||step===5,pearl:step===5,...(stock?{herbs:stock.herbs}:{})}:key==='mirage'?
         {rainbowStones:profile.inventory.gems.filter(rainbow).length,equipped:step>=3}:
         key==='frog'?{spent}:key==='duanwu'?{dates}:{})};
     }
@@ -82,10 +87,19 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       if(!current||current[0]!==action||book.ticket!==ticket)fail('ORDER','线索有变化，请重新翻开手册。');
       if(current[1]!==p.scene||p.visitOwner||p.visitTeamId)fail('PLACE','请到线索标记的地点再试。');
       if(['spaceStation','peanutplanet','blackHole'].includes(p.scene)&&!v.helmet)fail('HELMET','请先戴好太空头盔。');
+      if(story==='captain'&&['ballRoom','inn'].includes(p.scene)&&
+        (!['shark','10033'].includes(String(p.outfit?.hat))||
+         !p.inventory.caps.some(row=>['shark','10033'].includes(String(row?.[0])))))
+        fail('SHARK','请先戴好码头的鲨鱼帽。');
       if(quiz&&answer!==current[2])fail('ANSWER','再仔细看看手册里的提示吧。');
       if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
       let {step,marks}=book,spent=false;
-      if(story==='mirage'&&action==='exchange'){
+      let exchange;
+      if(story==='captain'&&action==='trade'){
+        const before=herbs(p,true).herbs;
+        exchange=before.map(({id,n})=>({id,count:3,left:n-3}));
+        step++;
+      }else if(story==='mirage'&&action==='exchange'){
         // 只有明确确认交换才能扣一颗。原单重发已在上方处理。
         const index=p.inventory.gems.findIndex(rainbow);
         if(index<0)fail('CRYSTAL','还缺一颗炫彩石，到花生矿场找找吧。');
@@ -132,6 +146,7 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       const next=getSummer(account,context);
       const receipt={story,action,ticket,requestId,...(clean?{facet}:quiz?{answer}:{}),step,marks,
         ...(story==='mirage'&&action==='exchange'?{cost:{id:'12027',count:1},equipment:true}:{}),
+        ...(exchange?{exchange}:{}),
         after:next.summer.books[story].ticket,changed:true,...(reward?{reward}:{})};
       run('INSERT INTO summer_receipts(account,request_id,receipt) VALUES(?,?,?)',account,requestId,JSON.stringify(receipt));
       return {...next,receipt,replayed:false};

@@ -1047,3 +1047,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/spirits/action` 的 `startMino` 核对 `{day,used,previous,server,confirmed:true}`、当前洞口会话和可用精灵。previous 取上一条 id，首次用 null。北京时间每天三次，跨日恢复次数，进行中的营救保留。相同出发请求重试不会二次扣减。
 - 进对应宫室后以 `startFight`、`mode:'trial'`、出战精灵和 `mino:gates[i].next.ticket` 发起当前战斗。由服务端按实战结果在 active、paused 和 chest 之间转换。只有头领可留本宫印记，沿用四宫奖励上限，与墙上试炼、勇气之翼分开。
 - 回洞分别用 `openMinoChest` 和 `escortMino`，都传 `{id,server,confirmed:true}`。开箱后为 escort，送回后为 home。只发一次精灵活力瓶，旧版营救前已经集齐四印的存档可另领原有回执。
+
+### 米诺队长的手记（第 469 批）
+
+- `GET /api/summer` 在 `summer.books.captain` 返回当前进度、票据、剧情牛奶 milk、珍珠粉 pearl。等候换牛奶时另给食材柜三种草的编号、名称和数量，此时票据还绑定柜子的版本。
+- `POST /api/summer/action` 传 `story: "captain"`、ticket、requestId 和 action，顺序为 visit、ask、request、trade、collect、return。每步要求本人在对应公共场景，歌舞城和潜水客栈要求已持有并戴好鲨鱼帽。导航不代替现场交互。
+- 只有 trade 需另传 `answer: "herbs"`。在同一事务中各扣 3 棵、更新柜子版本、保存手记和 exchange 回执。三行含 id、count、left。数量不够、旧票、写入失败均不扣，重复确认只取回原单。交还物品后两个剧情标记清零。

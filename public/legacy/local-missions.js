@@ -509,7 +509,11 @@
       ['mirage','恐龙岛的蜃景','openMirage','canvas/mirage/lens.svg',
         '菠菜听长老说，龙嘴的海面上有时会浮起一座城。准备好探险装备，登上龙嘴去看个究竟。',
         ['昆塔山洞听故事','去城西找淘店长','用炫彩石换装备','登上龙嘴看海面','去书屋问啾啾','回昆塔山洞','已完成 · 翻看手记'][liveProfile().summerStories?.mirage?.step??0],
-        '探险手记 · 换装备需一颗炫彩石']
+        '探险手记 · 换装备需一颗炫彩石'],
+      ['captain','小黑妞米诺','openCaptain','UI/spirit-learning/mino-v1.svg',
+        '奥运争霸赛开始了，米诺队长怎么还没来？去妞妞小庄的农舍看看，再帮她找两样东西吧！',
+        ['去农舍找米诺','请教咪咪美人鱼','去牧场找小妞','收集三种草换牛奶','找小马枪枪拿珍珠粉','回农舍交给米诺','已完成 · 队长归队'][liveProfile().summerStories?.captain?.step??0],
+        '队长手记 · 在好友小家锄草，各需三棵']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -670,7 +674,7 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
-    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openMirage||root.BoxGame?.openPlank||root.BoxGame?.openBuzz||root.BoxGame?.openFrog||root.BoxGame?.openDuanwu){
+    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openMirage||root.BoxGame?.openCaptain||root.BoxGame?.openPlank||root.BoxGame?.openBuzz||root.BoxGame?.openFrog||root.BoxGame?.openDuanwu){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();
