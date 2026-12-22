@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {CROPS,LIFE_RULES} from './life-catalog.mjs';
 import {MODEL_MATERIALS,PATTERN_ROOMS} from './home-model-catalog.mjs';
+import {modelRoom} from './home-model-store.mjs';
 import {craftRibbons} from './sports-season.mjs';
 
 // 7k7k 575969 (2013-04-24) specifies ONE total for the bathroom.
@@ -18,14 +19,9 @@ const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 export function createModelSet({one,run,now,transaction,fields,requireProfile,getLiveActor,readFarm,saveFarm,
  readHome,saveHome,homeView,persist,season}){
  const entry=(account,key)=>one('SELECT receipt FROM home_pattern_receipts WHERE account=? AND piece_id=?',account,key);
- function currentRoom(p,context){
-  if(!LIFE_RULES.homeRooms.includes(p.scene)||p.visitOwner!==p.account||p.visitTeamId!=null||!context?.sessionId)return null;
-  const a=getLiveActor?.(p.account,{sessionId:context.sessionId});
-  return a?.scene===p.scene&&a.owner===p.account&&a.server===p.server&&a.teamId==null?p.scene:null;
- }
  function read(account,context){
   const profile=requireProfile(account),time=now(),home=readHome(account),farm=readFarm(account,time);
-  const view=homeView(profile,home,time),where=currentRoom(profile,context);
+  const view=homeView(profile,home,time),where=modelRoom(profile,context,getLiveActor);
   const week=where?season?.slot(account,'craft',time)??null:null;
   const costs=bill.map(({id,quantity})=>{
    const crop=CROPS.find(v=>v.id===id),item=crop||MODEL_MATERIALS.find(v=>v.id===id);

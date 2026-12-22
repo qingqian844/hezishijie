@@ -7,6 +7,13 @@ import {MODEL_MATERIALS,PATTERN_ROOMS,ROOM_TOURS,PATTERN_FORGING} from './home-m
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const dayKey=time=>new Date(time+8*3600000).toISOString().slice(0,10);
 const pieces=PATTERN_ROOMS.flatMap(model=>model.pieces);
+// Only personal grid rooms support building plans and paid-in-materials sets.
+export function modelRoom(profile,context,getLiveActor){
+  if(!LIFE_RULES.homeRooms.includes(profile.scene)||profile.visitOwner!==profile.account||profile.visitTeamId!=null||!context?.sessionId)return null;
+  const a=getLiveActor?.(profile.account,{sessionId:context.sessionId});
+  return a?.scene===profile.scene&&a.owner===profile.account&&a.server===profile.server&&a.teamId==null?profile.scene:null;
+}
+
 const materialById=new Map(MODEL_MATERIALS.map(item=>[item.id,item]));
 
 // Compact owner-only data in the existing homes row. Never carry forward
@@ -109,6 +116,35 @@ export function createModelHouse({season,getLiveActor,db,one,run,transaction,fie
     });
   }
 
+  // 7k7k 595280: use the preview, then open toolboxes to make the furniture.
+  // A plan is private. Changing it never grants items or modifies placements.
+  function plan(account,body,context){
+    fields(body,['action','room','server','modelId','planVersion','requestId']);
+    const {modelId,room,requestId,planVersion}=body;
+    if((modelId!==null&&!PATTERN_ROOMS.some(r=>r.id===modelId))||
+       !Number.isSafeInteger(planVersion)||planVersion<0||!Number.isSafeInteger(planVersion+1)||
+       typeof requestId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(requestId))
+      fail(400,'MODEL_PLAN_INPUT','请重新选择样板房。');
+    return transaction(()=>{
+      const profile=requireProfile(account),time=now();
+      if(!room||room!==modelRoom(profile,context,getLiveActor)||profile.server!==body.server)
+        fail(403,'MODEL_PLAN_ROOM','请回到自己的格子屋再使用样板房。');
+      const data=readHome(account),prior=data.modelPlans?.[room];
+      const replayed=prior?.requestId===requestId;
+      if(replayed?(prior.version!==planVersion+1||prior.modelId!==modelId):
+          ((prior?.version??0)!==planVersion||(prior?.modelId??null)===modelId))
+        fail(409,'MODEL_PLAN_CHANGED','样板房已更改，请查看当前图纸。');
+      if(!replayed){
+        // Retain the last version after clearing, so an old tab cannot restore an abandoned project.
+        data.modelPlans??={};
+        data.modelPlans[room]={modelId,version:planVersion+1,requestId};
+        saveHome(account,data,time);persist(profile);
+      }
+      return {profile,home:homeView(profile,data,time),room,serverTime:time,replayed,
+        message:modelId?'已使用样板房。点工具箱查看配方。':'已停用样板房，家具和摆放都保留。'};
+    });
+  }
+
   function applyTour(profile,data,body){
     const tour=ROOM_TOURS.find(r=>r.id===body.modelId);
     if(!tour)fail(404,'TOUR_NOT_FOUND','请选择可布置的房间');
@@ -131,6 +167,7 @@ export function createModelHouse({season,getLiveActor,db,one,run,transaction,fie
     return {modelId:tour.id,placed:slots.length,message:'已摆好 '+slots.length+' 件已有家具，没有更换墙面或购买物品。'};
   }
   return function modelAction(account,body,context){
+    if(body.action==='useModel')return plan(account,body,context);
     if(body.action==='craftModel')return forge(account,body,context);
     const touring=body.action==='applyTour';
     fields(body,['action','modelId','room',...(touring?['slots']:['pieceId','day'])]);

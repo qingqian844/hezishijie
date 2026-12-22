@@ -414,3 +414,41 @@ test('图鉴的实景布置进店、返回同一件后还可以回到实景分�
   e.api.close();await e.open('models');press(e,'参观音乐客厅');press(e,'返回样板房列表');
   assert.ok(e.get('.home-model-grid'));assert.equal(e.get('#homeAlbum'),null);
 });
+
+test('格子屋样板房 · 确认前可退出，旧按钮和重复点击无效，重开直达工具箱',async()=>{
+ const e=await open(),room='mushroom1',modelId='32000027',books=[];
+ e.adopt({...e.profile,server:1,revision:2});e.state.roomsLocked=false;
+ e.context.BoxCraft={open:p=>books.push(p.pieceId)};
+ press(e,'参观音乐客厅');const count=e.requests.length;
+ press(e,'使用');const obsolete=button(e,'确认使用');
+ assert.equal(button(e,'互动找材料').disabled,true);
+ e.key(e.get('#homeTour'),'Escape');obsolete.click();assert.equal(e.requests.length,count);
+ press(e,'使用');press(e,'取消');assert.equal(e.requests.length,count);
+ press(e,'使用');press(e,'确认使用');const req=e.requests.at(-1),{requestId}=body(e);
+ assert.deepEqual(body(e),{action:'useModel',server:1,room,modelId,planVersion:0,requestId});
+ assert.match(requestId,/^[a-f0-9-]{36}$/);
+ const modelPlans={[room]:{requestId,modelId,version:1}};
+ e.ack(req,{home:{...e.state,modelPlans},room});await settle();
+ assert.equal(e.get('#homeTour').querySelectorAll('.home-plan-box').length,4);
+ const box=button(e,'打开多彩架子鼓工具箱');assert.ok(box);
+ press(e,'停用');box.click();assert.deepEqual(books,[]);press(e,'取消');
+ e.api.close();e.get('.home-tool-model').click();e.ack(e.requests.at(-1),{home:e.state});await settle();
+ press(e,'打开多彩架子鼓工具箱');assert.equal(e.get('#homeTour'),null);
+ assert.deepEqual(books,[e.catalog.rooms.find(r=>r.id===modelId).pieces[1].id]);
+ e.api.setOwner('1012122');assert.equal(e.get('.home-tool-model'),null);
+});
+
+test('格子屋样板房 · 另一张图纸的回执不能点亮工具箱，重读当前图纸再换用',async()=>{
+ const e=await open(),room='mushroom1';
+ e.adopt({...e.profile,server:1,revision:2});
+ e.context.BoxCraft={open:()=>assert.fail('旧图纸')};
+ press(e,'参观音乐客厅');press(e,'使用');press(e,'确认使用');
+ const req=e.requests.at(-1),modelPlans={[room]:{requestId:body(e).requestId,modelId:'32000011',version:1}};
+ e.ack(req,{home:{...e.state,modelPlans},room});await settle();
+ assert.match(e.requests.at(-1).url,/^\/api\/home/);assert.notEqual(e.requests.at(-1),req);
+ e.ack(e.requests.at(-1),{home:e.state});await settle();
+ assert.equal(e.get('#homeTour').querySelectorAll('.home-plan-box').length,0);
+ assert.match(e.get('.home-tour-result').textContent,/核对最新/);
+ press(e,'使用');assert.match(e.get('.home-tour-result').textContent,/换用/);
+ press(e,'确认使用');assert.equal(body(e).planVersion,1);
+});

@@ -21,7 +21,7 @@
     {rooms:['home','homeEarly'],id:'welcome',title:'欢迎回家',files:['local-home-welcome.css?v=video-59']},
     {rooms:['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1'],id:'visitors',title:'访客',files:['local-home-visitors.css?v=video-219']},
     {rooms:['book'],id:'library',title:'图书馆',files:['local-library.css?v=video-237']},
-    {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-258']},
+    {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-418']},
     {rooms:['2'],id:'sundaes',title:'精灵雪糕铺',files:['local-spirit-sundaes.css?v=video-371']},
     {rooms:['spiritRoom'],id:'classroom',title:'精灵教室',files:['local-spirit-classroom.css?v=video-369']},
     {rooms:['farm','spiritRoom'],id:'brewing',title:'精灵配方',files:['local-spirit-brewing.css?v=video-367']},

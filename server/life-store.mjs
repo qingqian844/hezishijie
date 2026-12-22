@@ -616,6 +616,7 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
     const crafted=readOnly?[]:profile.inventory.furniture.map(row=>specialPiece(row?.[0])).filter(Boolean);
     return {owner:identity(profile),growth:homeGrowth(profile),roomsLocked:data.roomsLocked===true,roomNames:roomNames(data),
       ...(!readOnly?{workshop:workshopView(data,time)}:{}),
+      ...(!readOnly&&data.modelPlans?{modelPlans:structuredClone(data.modelPlans)}:{}),
       ...(!readOnly&&RULES.homeRooms.includes(profile.scene)&&(!profile.visitOwner||profile.visitOwner===profile.account)&&
         season?.slot(profile.account,'craft',time)!=null?{
           sportsForge:Object.fromEntries(PATTERN_FURNITURE.map(p=>[p.id,craftRibbons(p)]))
@@ -705,7 +706,7 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
   function homeAction(account,body,context) {
     if(body?.action==='craftSet')return modelSet.craft(account,body,context);
     if(body?.action==='sellFurniture')return sellFurniture(account,body);
-    if(body?.action==='collectModel'||body?.action==='applyTour'||body?.action==='craftModel')return models(account,body,context);
+    if(body?.action==='collectModel'||body?.action==='applyTour'||body?.action==='craftModel'||body?.action==='useModel')return models(account,body,context);
     if(body?.action==='labelRoom')return labelRoom(account,body);
     if(body?.action==='lockRooms')return lockRooms(account,body);
     if(body?.action==='checkout')return checkout(account,body);

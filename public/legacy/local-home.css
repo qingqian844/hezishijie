@@ -284,6 +284,10 @@ body.home-room #homeDecoration{visibility:hidden;pointer-events:none}
 /* 夏日星空原图为 16:9，和四个默认房间统一画布高度，防止露出灰底及门洞错位。 */
 body.home-room #mapContainer>#mapPic{width:1024px;height:645px;object-fit:fill}
 #homeRoomTools{display:flex;position:absolute;left:959px;top:81px;width:64px;flex-direction:column;gap:4px;z-index:608;align-items:center}
+#homeRoomTools[data-plans]{top:74px;gap:2px}
+#homeRoomTools[data-plans] .home-tool{height:53px}
+#homeRoomTools[data-plans] .home-tool-icon{height:39px}
+.home-tool-model .home-tool-icon{background:url('life/room-plan.svg') center/contain no-repeat}
 #homeRoomTools .home-tool{position:relative;display:block;width:62px;height:60px;background:transparent;border:0;padding:0;cursor:pointer;filter:drop-shadow(0 2px 1px #3b210888)}
 .home-tool .home-tool-icon{position:absolute;top:0;left:6px;width:51px;height:45px;pointer-events:none;background:url('life/room-tools.svg') 0 0/500% 100% no-repeat}
 #homeRoomTools .home-tool:hover .home-tool-icon{transform:translateY(-2px) rotate(-6deg);filter:brightness(1.1)}
@@ -402,6 +406,9 @@ body.home-arranging .remote-avatar,body.home-arranging .remote-avatar *{visibili
 #homeTour .home-tour-small .home-furniture-image{width:45px;height:45px}
 .home-tour-footer{position:absolute;left:30px;right:34px;bottom:17px;display:flex;align-items:center;justify-content:space-between;gap:9px;height:45px}
 .home-tour-result{flex:1;line-height:36px;border-radius:12px;background:#fff8d5;color:#663c17;font-weight:700;font-size:16px}
+.home-plan-missing>.home-furniture-image{opacity:.52}
+.home-plan-box{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:68px;height:62px;pointer-events:none;background:url('life/model-toolbox.svg') center/contain no-repeat;filter:drop-shadow(0 3px 2px #6924097f)}
+#homeTour .home-tour-actions .home-plan-use{background:linear-gradient(#cded39,#75bc10 54%,#599c08);border-color:#4b7414;box-shadow:inset 0 2px #f9ffa6,0 2px #456913;text-shadow:0 1px 3px #355e03}
 .home-tour-result.found{color:#3a7019;background:#f3ffc9}
 .home-tour-actions{display:flex;gap:11px}
 @media(prefers-reduced-motion:no-preference){

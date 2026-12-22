@@ -806,3 +806,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/home/model-set` 无参数，只返回本人 `profile`、`home`、`serverTime` 和蘑菇洗手间 `plan`。九行 `costs` 含数量、现有库存和来源。`known` 是已做过或已有的设计，`space` 是空余容量，`where` 是允许确认的自家房间，`week` 和 `ribbons` 是当前第一季资格，`order` 为原整套收据。
 - `POST /api/home/action` 传 `action=craftSet`、`modelId=32000011`、`version=mushroom-bath-20130424-v1`、`requestId`、`confirmed=true`、`room`、`server` 和 `week`（无第一季计分资格时为 `null`）。以当前账号同站、同屋、同会话重新校验。农场收成、家具材料、五件家具、第一季分数与整套记录同事务保存。第一季使用已有单件算法累计五件。没有其他赛季分。
 - `home_pattern_receipts` 的 `piece_id=set:32000011` 保留整套记录，和单件共享请求编号及限额。原请求重放回原单，不重扣。单件已打造或持有时整套不再可用，整套完成后也不再发放其中任意单件。
+
+### 样板房图纸（第 418 批）
+
+- `POST /api/home/action`，`action: "useModel"`，传 room、server、modelId、planVersion 和 UUID requestId。校验当前会话、本人格子屋、站台和设计目录。首次版本 0，换图或停用（modelId 传 null）后各增 1。重复同一笔回最新状态，旧版本、相同设计重复使用、同号异参均 409 MODEL_PLAN_CHANGED，客户端重读。
+- 自己的 home.modelPlans 按房间返回 modelId、version、requestId。停用保留最后的版本。旧档没有此字段，访客不返回。使用图纸与个人修订号一起写入，不触发商品、材料、积分或家具摆放结算。
