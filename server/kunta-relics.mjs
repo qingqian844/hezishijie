@@ -89,6 +89,10 @@ const recipes=rows.map(([no,,,a,b],i)=>({
 export function relicCatalog(){return structuredClone({materials,groups,recipes});}
 export function relicStock(state){
  const balance={...(state.journeyStock??{})};
+ // Read each permanent chest once. Crafting debits the shared relicUsed ledger.
+ for(const {chest} of Object.values(state.raids??{})){
+  if(chest)balance[chest.itemId]=(balance[chest.itemId]??0)+chest.quantity;
+ }
  for(const [key,id] of finds)if(Object.hasOwn(state.explored??{},key))balance[id]=(balance[id]??0)+materialYield*(state.explored[key]?.dropFactor??1);
  balance[material(1)]=state.dojo?.bands??0;balance[material(2)]=state.dojo?.mud??0;
  for(const mat of materials){

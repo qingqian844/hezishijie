@@ -315,6 +315,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
     const scene=actor(account).scene;
     dto.nian={tickets:state.nian.tickets,target:nianTarget(scene),nearby:nianScenes.includes(scene),bonus:nianBonus(loadout)};
    }
+   if(state.raids)dto.raids=clone(state.raids);
    if(state.expedition)dto.expedition=clone(state.expedition);
    if(state.hunt){
     dto.hunt=clone(state.hunt);
@@ -474,6 +475,13 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    if(body.action==='sparCollect')sparring.checkCollection(profile,body);
    if(inSaga)saga.check(profile,body,context);
    if(body.action==='journeyLesson')journey.check(profile,context,body);
+   const raidAction=body.action==='startRaid'||body.action==='openRaidChest';
+   if(raidAction){
+    const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
+    if(!live||live.scene!==profile.scene||live.server!==profile.server||live.owner||live.teamId!=null||
+       profile.scene!==body.scene||profile.server!==body.server||profile.visitOwner||profile.visitTeamId)
+     fail(409,'EXPEDITION_PRESENCE','请回到副本所在的公共场景并连接后重试。');
+   }
    if(supply||body.action==='craftRelic'){
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
     if(!live||profile.scene!==live.scene||profile.server!==live.server||body.scene!==profile.scene||body.server!==profile.server||
@@ -524,7 +532,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
     }result.message='隐卫登记已保存';
    }else{
     if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫');deriveKuntaCombat(state,items(account));
-    if(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startNian','startHunt'].includes(body.action))idle(account);
+    if(raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startNian','startHunt'].includes(body.action))idle(account);
     if(body.action==='sellMaterial'){
      idle(account);
      const receipt=sellDojoMaterial(state,profile,body.itemId,now());
@@ -561,7 +569,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
       body.action==='expeditionTurn'&&state.expedition?.status==='active'?state.expedition.target:null;
      const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
      const present=!!live&&profile.scene===live.scene&&profile.server===live.server&&!live.owner&&!live.teamId;
-     if(target?.maskPool||target?.key==='event:nian'||body.action==='startNian'||
+     if(target?.raid||target?.maskPool||target?.key==='event:nian'||body.action==='startNian'||
         body.action==='expeditionTurn'&&target?.bossMask&&state.expedition.bossTrial){
       if(!present)
        fail(409,'EXPEDITION_PRESENCE','请回到挑战所在的房间并连接后重试。');

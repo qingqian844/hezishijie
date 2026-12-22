@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>黑尾蝎子</title>
+ <defs>
+  <linearGradient id="shell" x2=".2" y2="1"><stop stop-color="#bda0ee"/><stop offset=".56" stop-color="#70539e"/><stop offset="1" stop-color="#382758"/></linearGradient>
+  <linearGradient id="tail" x2=".2" y2="1"><stop stop-color="#675683"/><stop offset=".5" stop-color="#2f294b"/><stop offset="1" stop-color="#241c3f"/></linearGradient>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffab0"/><stop offset=".48" stop-color="#ffca48"/><stop offset="1" stop-color="#ad520a"/></linearGradient>
+  <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#b4d9fc"/><stop offset=".6" stop-color="#6a73a4"/><stop offset="1" stop-color="#3a3e62"/></linearGradient>
+  <linearGradient id="rain" x1=".1" y1="0" x2=".9" y2=".4"><stop stop-color="#ff6188"/><stop offset=".32" stop-color="#ffc451"/><stop offset=".53" stop-color="#aeeb53"/><stop offset=".72" stop-color="#38d9f7"/><stop offset="1" stop-color="#c656ef"/></linearGradient>
+  <radialGradient id="jewel" cx=".36" cy=".18" r=".91"><stop stop-color="#fff"/><stop offset=".47" stop-color="#63f6d5"/><stop offset="1" stop-color="#2f294b"/></radialGradient>
+ </defs>
+ <ellipse cx="80" cy="130" rx="56" ry="8" fill="#2e1a46" opacity=".2"/>
+ <g stroke="#382439" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(5 0)"><path d="M53 95Q5 79 24 41 42 5 77 22" fill="none" stroke="#36223b" stroke-width="13"/><g transform="translate(33 78) rotate(41)"><path d="M-13-8Q-5-17 9-11l4 13-9 10-13-2Z" fill="url(#tail)"/><path d="M-8-6Q-1-11 7-8" stroke="#675683" fill="none" stroke-width="2.6"/></g><g transform="translate(22 59) rotate(82)"><path d="M-13-8Q-5-17 9-11l4 13-9 10-13-2Z" fill="url(#tail)"/><path d="M-8-6Q-1-11 7-8" stroke="#675683" fill="none" stroke-width="2.6"/></g><g transform="translate(29 39) rotate(120)"><path d="M-13-8Q-5-17 9-11l4 13-9 10-13-2Z" fill="url(#tail)"/><path d="M-8-6Q-1-11 7-8" stroke="#675683" fill="none" stroke-width="2.6"/></g><g transform="translate(47 24) rotate(151)"><path d="M-13-8Q-5-17 9-11l4 13-9 10-13-2Z" fill="url(#tail)"/><path d="M-8-6Q-1-11 7-8" stroke="#675683" fill="none" stroke-width="2.6"/></g><g transform="translate(67 20) rotate(178)"><path d="M-13-8Q-5-17 9-11l4 13-9 10-13-2Z" fill="url(#tail)"/><path d="M-8-6Q-1-11 7-8" stroke="#675683" fill="none" stroke-width="2.6"/></g><path fill="url(#jewel)" d="M70 11Q111-5 121 31L96 22 80 34Z"/><path d="M78 13q7-5 22-1" fill="none" stroke="#fff0b6" stroke-width="3"/></g>
+  <g><path d="m52 87-24 3-15 20 22-5-12 24 26-14-5 19 23-15-2-29Z" fill="#382758"/><path d="M31 115 47 99m8 17 5-10" stroke="#70539e" stroke-width="4"/></g><g transform="translate(160) scale(-1 1)"><path d="m52 87-24 3-15 20 22-5-12 24 26-14-5 19 23-15-2-29Z" fill="#382758"/><path d="M31 115 47 99m8 17 5-10" stroke="#70539e" stroke-width="4"/></g>
+  <path d="m38 68 40-22 44 22-7 47-35 13-37-13Z" fill="url(#shell)"/>
+  <path d="m38 68 42 9 42-9-44-22Z" fill="#bda0ee" stroke-width="1.8"/>
+  <path d="m42 74 5 36 32 11-26-15-4-30Z" fill="#bda0ee" opacity=".5" stroke="none"/>
+  <path d="m37 67-4-23 19 14 14-6 13 7 21-10 7 3 22-12-7 29-42 10Z" fill="url(#tail)"/><path d="m55 56 14 7 11 12 14-15 11-6-25 7Z" fill="#82f8c1"/><path d="m80 46 10 12-10 11-11-11Z" fill="url(#jewel)"/>
+  <path d="m45 80 29 7q-1 13-15 11-8-2-14-18zm70 0-29 7q1 13 15 11 8-2 14-18z" fill="#94ffda"/>
+  <path d="m68 103 6 12 5-9h4l5 9 5-12Z" fill="#ffffdb" stroke-width="2.2"/>
+  <g stroke="none" fill="#33223a"><ellipse cx="66" cy="91" rx="4.5" ry="6"/><ellipse cx="94" cy="91" rx="4.5" ry="6"/></g>
+  <g><g transform="rotate(13 28 96)"><path d="M53 110 29 95l-8 9 22 15Z" fill="#382758"/><path d="M39 103Q7 114 4 77l17 8-8-20q22-1 30 20l-8 4 12 2Z" fill="url(#tail)"/><path d="M22 71q7 1 12 9M10 85l5 6" stroke="#675683" stroke-width="3.4" fill="none"/><path d="m31 84 4 7-5 6-5-7Z" fill="#63f6d5" stroke-width="1.5"/></g></g><g transform="translate(160 0) scale(-1 1)"><g transform="rotate(-11 28 96)"><path d="M53 110 29 95l-8 9 22 15Z" fill="#382758"/><path d="M39 103Q7 114 4 77l17 8-8-20q22-1 30 20l-8 4 12 2Z" fill="url(#tail)"/><path d="M22 71q7 1 12 9M10 85l5 6" stroke="#675683" stroke-width="3.4" fill="none"/><path d="m31 84 4 7-5 6-5-7Z" fill="#63f6d5" stroke-width="1.5"/></g></g>
+ </g>
+</svg>

@@ -379,3 +379,64 @@ test('毒蝎巢穴地图 · 通关后回读当前点，选已打过的关卡再�
  press(back,'前往第 2 关');assert.equal(back.all('.ex-grade')[1].getAttribute('aria-pressed'),'true');
  assert.deepEqual(read().kunta,saved);assert.equal(actions(back).length,0);
 });
+
+test('毒蝎巢穴 · 未过蘑菇沼泽时提供带路，足额才可确认，错单不误报，退场可续战',async t=>{
+ const {sceneActivity}=await import('./helpers/scene-activity.mjs');
+ const g=sceneActivity(t),p=g.player('苜蓿','midao'),a=p.account;
+ const read=()=>g.store.getKunta(a);
+ const act=body=>g.store.kuntaAction(a,clone(body),p.context);
+ g.store.yinweiMissionAction(a,{action:'guard',missionId:1});
+ act({action:'enroll',expectedRevision:0,requestId:'raid-client-enroll'});p.visit('illusionSwamp');
+ const boot=async()=>{const e=ui(a,{scene:'illusionSwamp',search:'?area=3'});await e.boot(read());return e;};
+ const first=await boot();press(first,'打开探险地图');press(first,'勇闯毒蝎巢穴');
+ assert.match(first.app.textContent,/先通关蘑菇沼泽/);press(first,'去蘑菇沼泽');
+ assert.deepEqual(first.messages[0].data,{type:'box-world:journey-go',rule:'explore',destination:'illusionSwamp',target:2,depth:1});
+ const {expeditionStages}=await import('../server/expedition-catalog.mjs');
+ const cleared=Object.fromEntries(expeditionStages(2).map(t=>[t.key,{itemId:t.itemId,at:g.now()}]));
+ g.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.explored',json(?),'$.secretOrders',49) WHERE account=?")
+  .run(JSON.stringify(cleared),a);
+ const short=await boot();press(short,'勇闯毒蝎巢穴');assert.match(short.app.textContent,/还差 1 密令/);
+ assert.ok(short.button('备战白蝎子').disabled);assert.equal(actions(short).length,0);
+ g.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',50) WHERE account=?").run(a);
+ const e=await boot();
+ press(e,'坚韧');press(e,'勇闯毒蝎巢穴');press(e,'备战白蝎子');press(e,'战斗');press(e,'再想想');
+ assert.equal(actions(e).length,0);press(e,'战斗');const yes=press(e,'确认入场');yes.click();
+ assert.equal(actions(e).length,1);const req=posted(e),body=clone(req.options.body);
+ assert.deepEqual(body,{action:'startRaid',requestId:body.requestId,areaId:3,depth:1,gate:2,scene:'illusionSwamp',server:1,
+  orders:50,energy:50,confirmed:true,expectedRevision:1});
+ const start=act(body);start.kunta.expedition.entry.orders=60;e.ack(req,start);await settle();
+ assert.ok(e.button('重试原操作'));assert.equal(e.get('.tw-arena'),null);
+ press(e,'重试原操作');assert.deepEqual(clone(posted(e).options.body),body);
+ e.ack(posted(e),act(body));await settle();assert.equal(read().kunta.secretOrders,0);
+ const resumed=await boot();assert.match(resumed.app.textContent,/白蝎子/);
+ press(resumed,'退出探险');press(resumed,'确认退出');
+ const quit=posted(resumed);resumed.ack(quit,act(quit.options.body));await settle();
+ assert.match(resumed.app.textContent,/已入场.*继续挑战不再收费/);
+ press(resumed,'备战白蝎子');press(resumed,'战斗');assert.equal(actions(resumed).length,2);
+ assert.equal(posted(resumed).options.body.orders,0);assert.equal(posted(resumed).options.body.energy,0);
+});
+
+test('通关宝箱 · 只提交本场编号，收到完整记录后才可查看配方，重试不另发一份',async t=>{
+ const {read,boot}=await game(t,{scene:'illusionSwamp',search:'?area=3'});
+ const {catalog}=require('./helpers/tower-client-fixture.cjs');
+ const spec=(await catalog()).expeditions.raids.find(r=>r.id===3);
+ const make=()=>{
+  const data=read();
+  data.kunta.raids={3:{orders:50,energy:50,enteredAt:1,wins:spec.stages.map(t=>({key:t.key,xpAdded:t.xp})),chest:null}};
+  return data;
+ };
+ const broken=make();broken.kunta.raids[3].wins[0].key='raid:3:5';
+ const fresh=async data=>{const e=ui(data.kunta.account,{scene:'illusionSwamp',search:'?area=3'});await e.boot(data);return e;};
+ const bad=await fresh(broken);assert.ok(bad.button('重新读取'));assert.equal(bad.button('领取宝箱'),undefined);
+ const e=await fresh(make());press(e,'领取宝箱');press(e,'打开宝箱');
+ const req=posted(e),body=clone(req.options.body);
+ assert.deepEqual(body,{action:'openRaidChest',areaId:3,scene:'illusionSwamp',server:1,confirmed:true,expectedRevision:1,requestId:body.requestId});
+ const paid=make(),reward={...spec.reward,claimedAt:400};
+ paid.kunta.revision++;paid.kunta.raids[3].chest=reward;paid.kunta.relicStock[reward.itemId]=3;
+ e.ack(req,{...paid,chest:{...reward,areaId:4}});await settle();assert.equal(e.button('查看法宝合成'),undefined);
+ press(e,'重试原操作');assert.deepEqual(clone(posted(e).options.body),body);
+ e.ack(posted(e),{...paid,chest:{...reward,areaId:3},replayed:true});await settle();
+ assert.match(e.app.textContent,/宝箱已打开.*五色叶.*当前持有 3 份/);
+ assert.equal(e.button('打开宝箱'),undefined);press(e,'查看法宝合成');
+ assert.deepEqual(e.replacements,['kunta.html?view=bag#forge-64000006']);
+});

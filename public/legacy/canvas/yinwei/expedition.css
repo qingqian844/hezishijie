@@ -107,7 +107,7 @@
 .ex-shell button,.ex-warning{pointer-events:auto}
 .ex-close{position:absolute;right:115px;top:62px;width:45px;height:45px;text-indent:-999px;overflow:hidden;border:none;background:transparent url("/legacy/UI/public/close.svg") center/contain no-repeat}
 [data-page=album] .ex-close{right:70px;top:30px}
-[data-page=prepare] .ex-close{right:10px;top:9px;width:34px;height:34px}
+:is([data-page=prepare],[data-page=raidPrepare]) .ex-close{right:10px;top:9px;width:34px;height:34px}
 .ex-arrival~.ex-shell .ex-close{right:278px;top:184px}
 .ex-close:hover{filter:brightness(1.16)}
 .ex-warning{position:absolute;top:469px;left:50%;width:max-content;max-width:93%;transform:translateX(-50%);background:#fff4ca;color:#9a2a12;border:2px solid #c0742f;padding:8px 15px;border-radius:15px;box-shadow:0 4px 0 #63340a99;display:flex;align-items:center;gap:12px}
@@ -274,3 +274,53 @@
 .ex-result:has(.ex-boss-receipt)>img{height:99px}
 .ex-result:has(.ex-boss-receipt)>p{margin:6px 0 11px}
 .ex-result:has(.ex-boss-receipt)>h2{margin:8px 0}
+
+/* September expedition. The XML collection and the five opponents use
+   different receipts, so keep their headings and paths visually distinct. */
+.ex-raid-door,.ex-raid-link{padding:7px 15px;color:#fffbee;background:linear-gradient(#2ebdbb,#168a88 48%,#0c767b 50%,#16646b);
+ border:2px solid #164649;box-shadow:inset 0 0 0 2px #90e2d5,0 3px #303750;text-shadow:0 1px #05353c}
+.ex-raid-door{position:absolute;top:105px;left:23px;min-width:192px;letter-spacing:1px}
+.ex-raid-door::before,.ex-raid-link::before{content:'';display:inline-block;width:10px;height:10px;margin-right:10px;
+ transform:rotate(45deg);border:2px solid #794515;background:linear-gradient(135deg,#fff4ce 40%,#f5b539 42%);box-shadow:0 0 0 1px #fff29b}
+.ex-book.ex-raid{inset:54px 66px auto;padding:45px 33px 24px}
+.ex-raid~.ex-shell .ex-close{top:65px;right:80px}
+.ex-raid h1{white-space:nowrap}
+.ex-raid-meta,.ex-raid-nav,.ex-raid-footer{display:flex;align-items:center;justify-content:space-between}
+.ex-raid-meta{margin:1px 48px 14px 0;color:#85421e;font-size:17px}
+.ex-raid-meta span{color:#865535;font-size:15px}
+.ex-raid-road{list-style:none;display:flex;padding:13px;margin:0;gap:12px;border:3px solid #9c5829;
+ background:linear-gradient(#5b3827,#835333);border-radius:21px;box-shadow:inset 0 0 0 2px #e3994e,0 3px #fff4c4}
+.ex-raid-road li{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;
+ height:175px;padding:5px 0;background:linear-gradient(#fbefc8,#edc98e);border:2px solid #512f28;border-radius:13px;color:#684026}
+.ex-raid-road li[aria-current]{background:linear-gradient(#fffde2,#ffd44e);outline:3px solid #ffcf40;outline-offset:2px}
+.ex-raid-road li.beaten{background:linear-gradient(#edffcc,#b8db8b)}
+.ex-raid-road li b{font-size:18px;line-height:25px}
+.ex-raid-road li span{font-weight:bold;font-size:14px;color:#694622}
+.ex-raid-road li[aria-current] span,.ex-raid-road li.beaten span{color:white;border-radius:14px;padding:1px 11px;background:#bd471a}
+.ex-raid-road li.beaten span{background:#44772b}
+.ex-raid-road li:not(:last-child)::after{content:'';position:absolute;right:-20px;top:74px;width:21px;height:25px;
+ clip-path:polygon(0 0,100% 50%,0 100%,25% 50%);background:#ffef96;z-index:1}
+.ex-raid-road img{height:103px;width:120px;object-fit:contain;filter:drop-shadow(0 3px 1px #57293b33)}
+.ex-raid-footer{margin:15px 0 18px;gap:21px;background:#fff6d3;border:2px solid #daa04f;border-radius:17px;padding:10px 17px;min-height:146px}
+.ex-raid-chest{display:grid;width:215px;grid-template-columns:86px 1fr;align-items:center;text-align:center;gap:3px;
+ border-right:2px dashed #d6aa5b;color:#834416;padding:8px 17px 8px 0}
+.ex-raid-chest span{font-size:17px;color:#9a421c;font-weight:bold}
+.ex-coffer{position:relative;grid-row:span 3;width:77px;height:51px;margin-top:9px;background:linear-gradient(90deg,#f2bb37 10%,#92411e 10% 90%,#f2bb37 90%);
+ border-radius:20px 20px 10px 10px;border:3px solid #673313;box-shadow:inset 0 -5px #e79021,0 5px #75371437}
+.ex-coffer::before,.ex-coffer::after{content:'';position:absolute;border:3px solid #713514;background:linear-gradient(#ffed88,#f9b935);border-radius:5px}
+.ex-coffer::before{left:-4px;top:-5px;width:73px;height:20px;border-radius:16px 16px 3px 3px;
+ background:linear-gradient(90deg,#fff0a6 12%,#bb5420 12% 88%,#fff0a6 88%);box-shadow:inset 0 -5px #eea52a,inset 0 3px #ffdb70}
+.ex-coffer::after{left:25px;top:10px;width:15px;height:18px;background:radial-gradient(circle,#753719 3px,#ffe060 4px)}
+.ex-coffer.open{box-shadow:inset 0 14px #592512,inset 0 22px #ffd039,inset 0 -6px #e79021,0 -11px 18px #ffcc3c}
+.ex-coffer.open::before{transform:translate(-4px,-17px) rotate(-8deg)}
+.ex-raid-summary{flex:1;text-align:left}
+.ex-raid-summary h2{margin:0 0 7px;color:#85390f;font-size:20px}
+.ex-raid-summary p{font-size:17px;margin:0 0 5px;font-weight:bold;color:#205759}
+.ex-raid-summary small,.ex-raid-nav small,.ex-raid-chest small{font-size:14px;color:#81502c}
+.ex-raid-nav{margin-top:16px;gap:10px}
+.ex-raid-nav .ex-start{min-width:175px}
+.ex-raid-confirm{width:466px}
+.ex-raid-confirm p{line-height:1.68}
+.ex-raid-nav .ex-start:disabled{opacity:1;background:#816c5c;border-color:#503c27;box-shadow:none}
+.ex-result .ex-raid-paid{margin:2px auto 12px;font-size:15px}
+#tower-app[data-page=raidPrepare]{background:#fff5db}

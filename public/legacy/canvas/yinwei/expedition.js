@@ -70,6 +70,18 @@
   selected=firstUncleared(row);
   gate=row.field?0:1;
  }
+ function validRaids(value,catalog){
+  return Object.entries(value?.raids??{}).every(([id,r])=>{
+   const spec=catalog.raids?.find(item=>String(item.id)===id);
+   if(!spec||!r||!Number.isSafeInteger(r.enteredAt)||r.orders!==spec.orders||r.energy!==spec.energy||
+     !Array.isArray(r.wins)||r.wins.length>spec.stages.length||
+     !r.wins.every((w,i)=>w.key===spec.stages[i].key&&Number.isSafeInteger(w.xpAdded)&&w.xpAdded>=0))return false;
+   const c=r.chest;
+   return c===null||r.wins.length===spec.stages.length&&c?.itemId===spec.reward.itemId&&
+     c.quantity===spec.reward.quantity&&c.name===spec.reward.name&&Number.isSafeInteger(c.claimedAt)&&
+     Number.isSafeInteger(value.relicStock?.[c.itemId]);
+  });
+ }
  function validEnvoy(b,target,bag){
   const prize=b.receipt?.envoyPrize;
   if(b.envoyUntil===undefined)return prize===undefined;
@@ -86,10 +98,12 @@
     !catalog.habitats||!catalog.rules||value!==null&&(!value||value.account!==owner||!Number.isSafeInteger(value.revision)||
     value.revision<(k?.revision??0)||!value.dojo||!value.explored||!Array.isArray(value.bag)||!value.loadout||!Array.isArray(value.slots)))
     throw Error('探险进度需要重新核对。');
+  if(!validRaids(value,catalog))throw Error('九月探险记录需要重新核对。');
   const b=value?.expedition;
   if(b){
    const target=b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
-    catalog.areas.find(v=>v.id===b.target?.id)?.stages.find(t=>t.depth===b.target?.depth);
+    (b.target?.raid?catalog.raids:catalog.areas)?.find(v=>v.id===b.target?.id)?.stages.find(t=>t.depth===b.target?.depth);
+   if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
    if(!target||!validEnvoy(b,target,value.bag)||target.key!==b.target.key||b.target.scene!==b.scene||b.target.art!==target.art||
       !['active','won','lost','scope-left','expired','abandoned'].includes(b.status)||
       b.status==='active'&&(b.scene!==scene||b.server!==server||visit||team)||
@@ -145,9 +159,24 @@
   try{
    const result=await request('/action',body);
    if(!live()||n!==serial)return;
+   if(body.action==='openRaidChest'){
+    const record=result.kunta?.raids?.[body.areaId]?.chest,r=result.chest;
+    if(!record||r?.areaId!==body.areaId||r.itemId!==record.itemId||r.quantity!==record.quantity||r.claimedAt!==record.claimedAt)
+     throw Error('宝箱记录未能核对，请重试。');
+   }
+   if(body.action==='startRaid'&&!result.replayed&&
+     (result.kunta?.expedition?.target?.key!==raidSpec()?.stages[body.depth-1]?.key||
+      result.kunta?.expedition?.entry?.orders!==body.orders||result.kunta?.expedition?.entry?.energy!==body.energy))
+    throw Error('副本入场记录未能核对，请重试。');
    adopt(result,data);retry=null;board.dismiss();
-   if(body.action==='leaveExpedition'&&k.expedition?.status!=='active'){view='route';if(!classmate)selectDepth();classmate=null;}
+   if(body.action==='leaveExpedition'&&k.expedition?.status!=='active'){
+    view=before?.target.raid&&raidSpec()?.id===before.target.id?'raid':'route';if(!classmate)selectDepth();classmate=null;
+   }
    if(['startExpedition','startNian'].includes(body.action)&&k.expedition?.id){view='battle';auto=false;}
+   if(body.action==='startRaid'){
+    view=k.expedition?.status==='active'||k.expedition?.target?.raid&&k.expedition.target.id===body.areaId?'battle':'raid';
+    auto=false;
+   }
    if(!stale())animate(body,before,result);
   }catch(err){
    if(!live()||n!==serial)return;
@@ -162,7 +191,7 @@
  }
  function mutate(action,extra={}){
   if(blocked())return;
-  const needsRevision=['startExpedition','startNian','equip','unequip'].includes(action);
+  const needsRevision=['startExpedition','startRaid','openRaidChest','startNian','equip','unequip'].includes(action);
   if(needsRevision&&k.busy)return;
   try{
    const id=Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -292,6 +321,7 @@
   const nav=el('nav','ex-atlas-nav');
   const backButton=button('收起地图',()=>back(),'ex-mini',blocked());nav.append(backButton);
   const others=data.areas.filter(a=>!a.field&&a.scene===row.scene&&a.id!==row.id);
+  raidDoor(nav,'ex-mini ex-raid-link');
   if(others.length){
    nav.append(el('b','','同一地图'));
    for(const a of others)nav.append(button('去'+a.name,()=>{
@@ -342,6 +372,7 @@
    page=Math.max(0,Math.floor(data.areas.filter(v=>!v.field).indexOf(row)/4));change('album');
   },'ex-mini ex-view-book');
   scene.append(bg,heading,track,book);
+  raidDoor(scene,'ex-mini ex-raid-door');
   const doors=el('nav','ex-portals');
   doors.setAttribute('aria-label','选择入口');
   for(const option of data.gates){
@@ -449,6 +480,111 @@
   return {name:t.name,kind:'sentry',level:t.level,stamina:t.combat.maxHp,attribute:t.combat.attribute,
    strength:t.combat.strength,agility:t.combat.agility,art:art(t)};
  }
+ function raidSpec(id=areaId){
+  return data?.raids?.find(r=>r.id===id&&r.scene===scene);
+ }
+ function raidDoor(parent,cls){
+  const spec=raidSpec();if(!spec)return;
+  const progress=k.raids?.[spec.id],count=progress?.wins.length??0;
+  const text=progress?.chest?'宝箱记录':count===spec.stages.length?'领取宝箱':progress?'继续探险 '+count+'/'+spec.stages.length:spec.name;
+  const link=button(text,()=>{if(!blocked())change('raid');},cls,blocked()||!!visit||!!team);
+  link.title='九月探险 · '+spec.name;parent.append(link);
+ }
+ function raidInfo(spec){
+  const progress=k.raids?.[spec.id],index=progress?.wins.length??0,t=spec.stages[index];
+  const need=spec.requires?data.areas.find(a=>a.id===spec.requires):null;
+  const missing=!progress&&need&&need.stages.some(s=>!earned(s));
+  const orders=progress?0:spec.orders,energy=progress?0:spec.energy;
+  const reason=visit||team?'请先回到自己的公共场景。':k.busy?'请先结束当前战斗。':
+   missing?'先通关'+need.name+'六关，再回来挑战。':
+   k.secretOrders<orders?'还差 '+(orders-k.secretOrders)+' 密令，可到隐卫道场切磋。':
+   k.dojo.energy<energy?'还差 '+(energy-k.dojo.energy)+' 精力，可去道场补给或等待恢复。':'';
+  return {progress,index,t,need,missing,orders,energy,reason};
+ }
+ function raidOverview(){
+  const spec=raidSpec(),{progress,index,t,need,missing,reason}=raidInfo(spec),chest=progress?.chest;
+  const panel=el('section','ex-book ex-raid'),row=route();
+  panel.setAttribute('aria-label',spec.name);
+  const meta=el('div','ex-raid-meta');
+  meta.append(el('b','',data.habitats[row.scene]+'　/　'+row.name),
+   el('span','','九月探险　·　2012 年活动回看'),el('b','','已击败 '+index+' / '+spec.stages.length));
+  const list=el('ol','ex-raid-road');
+  spec.stages.forEach((item,i)=>{
+   const cell=el('li',''),win=progress?.wins[i];
+   if(i===index)cell.setAttribute('aria-current','step');
+   if(win)cell.className='beaten';
+   cell.append(el('b','',item.name),image(item),el('span','',win?'已胜 · 经验 +'+win.xpAdded:i===index?'当前对手':'第 '+(i+1)+' 战'));
+   list.append(cell);
+  });
+  const footer=el('div','ex-raid-footer'),card=el('section','ex-raid-chest'),info=el('section','ex-raid-summary');
+  const prize=chest??spec.reward,box=el('div','ex-coffer');
+  box.setAttribute('aria-hidden','true');if(chest)box.className+=' open';
+  card.append(box,el('b','',chest?'宝箱已打开':'通关宝箱'),el('span','',prize.name+' ×'+prize.quantity),
+   el('small','',chest?'当前持有 '+k.relicStock[prize.itemId]+' 份':'每人可领一次'));
+  const cost=spec.orders+' 密令、'+spec.energy+' 精力';
+  info.append(el('h2','',chest?'奖励已存入法宝材料':!t?'全部击败，宝箱可以打开了！':
+   progress?'已入场 · 继续挑战不再收费':'首次入场消耗 '+cost),
+   el('p','',reason||(chest?'可在隐卫背包的法宝合成里查看或使用。':
+    !t?'打开宝箱领取 '+prize.name+'，不扣密令和精力。':
+    '当前有 '+k.secretOrders+' 密令、'+k.dojo.energy+' 精力。'+(progress?'已击败的对手无需重打。':'备战时可以先检查装备。'))),
+   el('small','',progress?'入场已扣 '+cost+'。战败、离开或重连都能从原进度继续。':
+   '可返回选关处更换入口，按下战斗并确认后才扣费。'));
+  footer.append(card,info);
+  const nav=el('nav','ex-raid-nav');
+  nav.append(button('返回六关地图',()=>change('map'),'ex-mini',blocked()),
+   el('small','','本地规则 · 入场费只收一次，宝箱奖励为本地配方。'));
+  if(missing)nav.append(button('去'+need.name,()=>{
+   if(!blocked()&&!visit&&!team&&!k.busy)host.postMessage({type:'box-world:journey-go',rule:'explore',
+    destination:need.scene,target:need.id,depth:firstUncleared(need)+1},root.location.origin);
+  },'ex-start',blocked()||k.busy||!!visit||!!team));
+  else if(chest)nav.append(button('查看法宝合成',()=>{if(!blocked())root.location.replace('kunta.html?view=bag#forge-'+chest.itemId);},'ex-start',blocked()));
+  else if(t)nav.append(button('备战'+t.name,()=>change('raidPrepare'),'ex-start',blocked()||!!reason));
+  else nav.append(button('打开宝箱',()=>mutate('openRaidChest',{areaId:spec.id,scene,server,confirmed:true}),'ex-start',blocked()||!!reason));
+  panel.append(el('h1','',spec.name),meta,list,footer,nav);app.append(panel);
+ }
+ function raidPrepare(){
+  const spec=raidSpec(),{progress,t,orders,energy,reason}=raidInfo(spec);
+  if(!t||reason){view='raid';raidOverview();return;}
+  const option=data.gates.find(o=>o.id===gate);
+  const own={...k,stamina:k.stamina+(gate===2?16:0)};
+  const start=()=>mutate('startRaid',{areaId:spec.id,depth:t.depth,scene,server,gate,orders,energy,confirmed:true});
+  const fee=orders+' 密令、'+energy+' 精力';
+  const fight=()=>{
+   if(blocked()||view!=='raidPrepare'||app.querySelector('.ex-raid-confirm'))return;
+   if(progress){start();return;}
+   for(const child of app.children)child.inert=true;
+   const ask=root.BoxBattleBoard.panel('确认进入'+t.area+'？','ex-confirm ex-raid-confirm',app);
+   const cancel=()=>{render();app.querySelector('.tw-start')?.focus?.({preventScroll:true});};
+   const no=button('再想想',cancel,'ex-mini'),yes=button('确认入场',start,'ex-start');
+   ask.append(el('p','','首次入场扣 '+fee+'，保留挑战进度。'),no,yes);
+   no.focus?.({preventScroll:true});
+   ask.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!blocked()){e.preventDefault();cancel();}
+    if(e.key==='Tab'){e.preventDefault();(e.target===no?yes:no).focus?.();}
+   });
+  };
+  board.prepare({own:{name:profile().name,kunta:own,avatar:k.avatar},rival:foe(t),label:t.area+' · 第 '+t.depth+' 战',
+   onFight:fight,policy:t.area+'　'+option.name+' · '+option.hint+'　'+(progress?'已入场，本战免费':'首次入场 '+fee)});
+  const nav=el('nav','ex-ready');
+  nav.append(button('返回探险',()=>change('raid'),'ex-mini',blocked()),
+   el('p','','第 '+t.depth+' 战　·　'+t.name+'　·　获胜后保留进度，击败全部对手可开宝箱'));
+  app.append(nav);
+ }
+ function raidResult(b,panel,controls){
+  const t=b.target,r=b.receipt,progress=k.raids[t.id],done=r.raid?.complete;
+  const line=r.raid?'经验 +'+r.xpAdded+'　已击败 '+r.raid.depth+' / '+r.raid.total:
+    '已入场，重试不再扣密令或精力。';
+  panel.append(el('p','',line));
+  if(b.card?.effect==='xp')showXpCard(b,panel);
+  panel.append(el('p','ex-raid-paid','入场已扣 '+progress.orders+' 密令、'+progress.energy+' 精力。'));
+  if(done)panel.append(el('b','',progress.chest?'宝箱已领取':'宝箱可以打开了！'));
+  if(raidSpec()?.id===t.id&&!fromNian)controls.append(button(done?'查看宝箱':r.raid?'下一位对手':'返回探险',()=>change('raid'),'ex-mini'));
+  controls.append(button('返回场景',close,'ex-mini'));panel.append(controls);
+ }
+ function showXpCard(b,panel){
+  const r=b.receipt,used=r.cardUsed?.itemId===b.card.itemId;
+  panel.append(el('div','ex-card-used',b.card.label+(used?' · 已用 1 次，剩 '+r.cardUsed.left+' 次':' · 本场未消耗')));
+ }
  function prepareNian(){
   const n=k.nian;
   if(!n?.tickets||!n.nearby||n.target?.scene!==scene||visit||team){
@@ -490,14 +626,12 @@
   const r=b.receipt,won=b.status==='won',title={won:'挑战成功',lost:'再接再厉',expired:'探险超时','scope-left':'已离开场景',abandoned:'已退出探险'}[b.status];
   const panel=root.BoxBattleBoard.panel(title,'ex-result',parent),controls=el('nav');
   panel.append(image(b.target),el('b','',b.target.name+(b.target.depth?' · 第 '+b.target.depth+' 关':'')));
+  if(b.target.raid)return raidResult(b,panel,controls);
   const nian=r.key==='event:nian';
   if(nian)panel.append(el('p','',r.nianPoints?'年兽退散！运气点 +'+r.nianPoints:'未能赶走年兽。欢迎下次再战！'));
   else panel.append(el('p','',r.first?(r.xpAdded?'经验 +'+r.xpAdded:'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
    won?r.maskResult||r.fortune?'已通关 · 本次不再增加经验':'本关已通关，不重复发奖。':r.fortune?'多试几次，找准格挡时机！':'本次没有获得奖励。'));
-  if(b.card?.effect==='xp'){
-   const used=r.cardUsed?.itemId===b.card.itemId;
-   panel.append(el('div','ex-card-used',b.card.label+(used?' · 已用 1 次，剩 '+r.cardUsed.left+' 次':' · 本场未消耗')));
-  }
+  if(b.card?.effect==='xp')showXpCard(b,panel);
   if(r.fortune)panel.append(el('b','',r.fortune.points?(r.fortune.capsules===2?'运气点 +'+r.fortune.points+'　扭蛋币 +2（密使双倍）':'昆塔 → 隐卫运气榜 · 运气点 +'+r.fortune.points+'　扭蛋币 +1'):'今日运气点计分场次已满'));
   if(won&&r.bossPrize){
    const {mask,maskResult}=r.bossPrize,strip=el('div','ex-mask-receipt ex-boss-receipt');
@@ -577,7 +711,7 @@
   live.append(log,controls,el('span','ex-fight-label',t.area+(t.depth?' · 第 '+t.depth+' 关':'')+'　回合 '+(b.turn+1)+' / '+b.rules.maxTurns));
   if(confirm){
    const panel=root.BoxBattleBoard.panel('退出本场探险？','ex-confirm',live);
-   panel.append(el('p','',t.key==='event:nian'?'这次年兽挑战机会不会返还。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
+   panel.append(el('p','',t.key==='event:nian'?'这次年兽挑战机会不会返还。':t.raid?'保留已通关进度，下次从当前对手重新挑战。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
     button('确认退出',()=>{confirm=false;mutate('leaveExpedition',{expeditionId:b.id});},'ex-mini'));
    return;
   }
@@ -605,6 +739,8 @@
    if(data&&!k&&!visit&&!team&&scene!=='dada')panel.append(button('前往密道',()=>nav('midao','kunta'),'ex-start'));
    app.append(panel);
   }else if(view==='album')album();
+  else if(view==='raid'&&raidSpec())raidOverview();
+  else if(view==='raidPrepare'&&raidSpec())raidPrepare();
   else if(view==='map'&&!route()?.field)routeMap();
   else if(view==='prepare')prepare();
   else choose();

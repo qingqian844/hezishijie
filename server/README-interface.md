@@ -624,3 +624,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/kunta 私有 kunta.envoyCard 含 itemId、available、claimed。claimed 初始为 null，领取后保留 itemId、claimedAt、当时总次数 left。当前剩余次数仍在 supplies.stock，个人名片不返回领取信息。
 - POST /api/kunta/action 的 claimEnvoyCard 需要 itemId=60000001、confirmed=true、expectedRevision、scene、server、requestId。核对在场、战斗、密使资格和 100 次上限，写入与兑换共用的持卡数和 supply 收据，spent=0。同一请求重试返回原单，新单已领报 KUNTA_SUPPLY_TAKEN。启用仍用 switchCard。
+
+### 九月探险（第 379 批）
+
+- 隐卫目录 expeditions.raids 和个人存档 kunta.raids 分离，按副本编号保存入场时间、实付密令和精力、逐战胜利记录及一次宝箱。3 号毒蝎巢穴需要先过蘑菇沼泽。
+- 在 /api/kunta/action 提交 startRaid 或 openRaidChest 均需 areaId、scene、server、requestId、expectedRevision 和 confirmed=true。开战另传 gate、depth、orders、energy，首次按目录确认消耗，续战两项均传 0，费用、对手和解锁进度以服务器核验结果为准。复用 expeditionTurn 和 leaveExpedition。维护期间禁止新开战。
+- 通关后单独确认开箱。宝箱按副本存一份奖励凭据，材料持有量由已开箱奖励和其他来源汇总后扣除已用量。独立路线不改常规探险关卡进度。

@@ -86,6 +86,8 @@ test('real Cookie Kunta admission drain preserves persisted NPC turns and abando
   const beforeBlocked=snapshot(),body={action:'startPractice',expectedRevision:started.data.kunta.revision,requestId:x.id()};
   const blocked=await request('/api/kunta/action',body,{cookie});
   assert.equal(blocked.status,503);assert.equal(blocked.data.code,'DEPLOYMENT_DRAIN');assert.equal(blocked.retryAfter,'30');
+  const raid=await request('/api/kunta/action',{...body,action:'startRaid'},{cookie});
+  assert.equal(raid.status,503);assert.equal(raid.data.code,'DEPLOYMENT_DRAIN');
   const unauthenticated=await request('/api/kunta/action',body);
   assert.equal(unauthenticated.status,401);assert.equal(unauthenticated.data.code,'AUTH_REQUIRED');
   for(const requestOrigin of ['https://foreign.invalid',null]){

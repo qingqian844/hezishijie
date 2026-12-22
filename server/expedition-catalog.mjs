@@ -2,6 +2,7 @@
 // links a public hub to a fubenType, not directly to the mission tower.
 // The forest's item descriptions say 侏罗森林; its actual gate is 远古地洞.
 // Combat costs, gate effects and XP are local, not recovered server values.
+import {raidCatalog} from './expedition-raids.mjs';
 import {yellowMaskPool,envoyMask} from './kunta-masks.mjs';
 const grades=['普通','优良','精致','稀有','传说','史诗'];
 const gates=[
@@ -89,13 +90,17 @@ export function expeditionTarget(id,depth){
  if(!row||!Number.isInteger(depth)||depth<(row.items.length?1:0)||depth>row.items.length)return null;
  return target(row,depth);
 }
+export function expeditionStages(id){
+ const row=directory.get(id);
+ return row.items.length?row.items.map((_,i)=>target(row,i+1)):[target(row,0)];
+}
 export function expeditionCatalog(){
  const areas=[...directory.values()].map(row=>{
   const {id,scene,name,sourceId,art,items}=row;
   return {id,scene,name,sourceId:sourceId??null,art,field:!items.length,...(row.maskPool?{maskPool:row.maskPool}:{}),...(items.length?{observation:observations[items[0]]}:{}),
-   stages:items.length?items.map((_,i)=>target(row,i+1)):[target(row,0)]};
+   stages:expeditionStages(id)};
  });
- return structuredClone({rules,gates,habitats,areas});
+ return structuredClone({rules,gates,habitats,areas,raids:raidCatalog()});
 }
 export function expeditionRules(gate){
  if(!Number.isInteger(gate)||gate<0||gate>gates.length)return null;

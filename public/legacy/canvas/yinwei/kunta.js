@@ -96,6 +96,8 @@
     const to=lessonPanel;
     lessonPanel='';
     if(to==='#forge'&&bookView)startForge();
+    const material=/^#forge-(640000(?:0[3-9]|10))$/.exec(to);
+    if(material&&bookView&&relicStock(material[1])>0)startForge(material[1]);
     if(to==='#envoy-card'&&bookView)openSupply(4);
     if(to==='#practice'&&!bookView&&scene==='meditationRoom'){
       dialog='practice';render();
@@ -116,7 +118,11 @@
     const book=catalog?.relics;
     if(locked())return;
     if(!book?.recipes?.length||!state.relicStock){notice='配方还未读到，请重新打开隐卫背包。';failed=true;render();return;}
-    const next=id&&book.recipes.find(r=>r.costs.some(([key])=>key===id)&&!state.bag.some(i=>i.itemId===r.itemId));
+    const candidates=id?book.recipes.filter(r=>r.costs.some(([key])=>key===id)):[];
+    const missing=candidates.filter(r=>!state.bag.some(i=>i.itemId===r.itemId));
+    const lowEnough=r=>catalog.items.find(i=>i.itemId===r.itemId)?.levelReq<=state.level;
+    const next=missing.find(r=>lowEnough(r)&&r.costs.every(([key,n])=>relicStock(key)>=n))||
+      missing.find(lowEnough)||missing[0]||candidates[0];
     shelf=next?book.groups.indexOf(next.group):0;
     formula=next?.itemId||null;dialog='forge';notice='';confirmRelic='';render();
   }

@@ -372,3 +372,18 @@ test('隐卫补给站 · 从密使礼包直达，领卡需要确认，断线和�
  assert.match(e.app.textContent,/已启用：双倍经验卡/);
  e.button('密使领卡').click();assert.ok(e.button('暂停使用'));assert.equal(e.saveAccess,0);
 });
+
+test('宝箱材料 · 按当前持有材料和昆塔等级查找可合成配方，不自动合成',async()=>{
+ const {kuntaCatalog}=await import('../server/kunta-catalog.mjs'),catalog=kuntaCatalog();
+ const dto=await canonical({totalXp:697});dto.relicStock={'64000006':3,'64000003':3};
+ dto.dojo={energy:24,bands:2,mud:1};
+ const panel=async hash=>{
+  const e=setup({scene:'illusionSwamp',search:'?view=bag',hash});await e.boot(packet(dto),{catalog});return e;
+ };
+ const e=await panel('#forge-64000006');
+ assert.match(e.get('.ak-recipe').textContent,/幽灵糖果.*五色叶/);assert.ok(e.button('合成法宝'));
+ assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);
+ for(const hash of ['#forge-64000008','#forge-64000006junk','#forge-61020000']){
+  const other=await panel(hash);assert.equal(other.get('.ak-recipe'),null);
+ }
+});

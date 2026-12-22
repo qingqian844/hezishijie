@@ -2,7 +2,8 @@ import {randomInt} from 'node:crypto';
 import {nianTarget,nianBonus,nianScenes,rollNian} from './kunta-nian.mjs';
 import {ApiError} from './auth.mjs';
 import {freezeCard,multiplier,settleCard} from './kunta-supplies.mjs';
-import {expeditionRules,expeditionTarget} from './expedition-catalog.mjs';
+import {enterRaid,openRaidChest,raidFor,validateRaid,winRaidStage} from './expedition-raids.mjs';
+import {expeditionRules,expeditionTarget,expeditionStages} from './expedition-catalog.mjs';
 import {bountyTarget,completeBounty,currentBounty} from './bounty-store.mjs';
 import {awardMask,nianMaskPool,envoyMask} from './kunta-masks.mjs';
 import {findMaterial} from './kunta-relics.mjs';
@@ -12,6 +13,8 @@ import {isRental} from './quay.mjs';
 
 const fail=(code,text,status=409)=>{throw new ApiError(status,'EXPEDITION_'+code,text);};
 export const EXPEDITION_FIELDS=Object.freeze({
+ startRaid:['action','requestId','areaId','depth','gate','scene','server','orders','energy','confirmed','expectedRevision'],
+ openRaidChest:['action','requestId','areaId','scene','server','confirmed','expectedRevision'],
  startNian:['action','requestId','scene','server','expectedRevision'],
  startExpedition:['action','requestId','areaId','depth','gate','expectedRevision'],
  expeditionTurn:['action','requestId','expeditionId','turn','move'],
@@ -27,6 +30,7 @@ export function expeditionHatNeeded(profile,time){
  return '';
 }
 export function validateExpedition(body,token){
+ if(body.action==='startRaid'||body.action==='openRaidChest')return validateRaid(body);
  if(body.action==='startNian'){
   if(!nianScenes.includes(body.scene)||!Number.isSafeInteger(body.server)||body.server<1)
    fail('SCENE','到隐卫道场或副本入口迎战年兽吧。',400);
@@ -59,7 +63,14 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
    record.nianPoints=yearBonus(account,time);
    awardMask(nianMaskPool,items(account),state.nian,record,id=>grant(account,state,id,record.id));
   }
-  if(won&&!nian&&!Object.hasOwn(state.explored??{},t.key)){
+  if(t.raid){
+   record.entry=b.entry;
+   if(won){
+    if(!present)fail('PRESENCE','请在原房间继续探险。');
+    record.xpAdded=addXp(state,t.xp*multiplier(b,'xp'));
+    winRaidStage(state,t,record,time);
+   }
+  }else if(won&&!nian&&!Object.hasOwn(state.explored??{},t.key)){
    const log=state.explored??={};
    log[t.key]={at:time,itemId:t.itemId,receiptId:record.id};
    const material=findMaterial(t.key);
@@ -84,9 +95,9 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
     awardMask([envoyMask.itemId],items(account),progress,record.envoyPrize,give);
    }
   }
-  if(t.depth>0&&b.attacks>0&&(won||status==='lost'))record.fortune=markFortune(account,'dungeon',b.id,status,time);
+  if(!t.raid&&t.depth>0&&b.attacks>0&&(won||status==='lost'))record.fortune=markFortune(account,'dungeon',b.id,status,time);
   if(present&&won&&b.bounty)completeBounty(state,b,record,time);
-  if(present&&won&&t.depth>0)rollNian(state,record,randomInt);
+  if(!t.raid&&present&&won&&t.depth>0)rollNian(state,record,randomInt);
   settleCard(state,b,record);
   b.receipt=record;
   if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');
@@ -104,15 +115,23 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
  function act(p,state,body,derive,present){
   const account=p.account,time=now();
   const nian=body.action==='startNian';
-  if(body.action==='startExpedition'||nian){
+  if(body.action==='openRaidChest'){
+   const chest=openRaidChest(state,body.areaId,time);
+   if(!event(account,'raidChest',String(body.areaId),chest,time))throw Error('Chest receipt collision');
+   state.revision++;write(account,state);
+   return {chest,message:'已领取'+chest.name+' ×'+chest.quantity};
+  }
+  const raid=body.action==='startRaid'?raidFor(body.areaId):null;
+  if(body.action==='startExpedition'||nian||raid){
    if(nian&&(body.scene!==p.scene||body.server!==p.server||!present))fail('SCENE','房间已切换，请重新打开年兽挑战。');
-   const target=nian?nianTarget(p.scene):expeditionTarget(body.areaId,body.depth);
+   const entry=raid?enterRaid(state,body,time,raid.requires?expeditionStages(raid.requires):null,spendEnergy):null;
+   const target=entry?entry.target:nian?nianTarget(p.scene):expeditionTarget(body.areaId,body.depth);
    const rules=expeditionRules(nian?0:body.gate);
    if(!Number.isSafeInteger(p.server)||p.server<1||p.scene!==target.scene||p.visitOwner||p.visitTeamId)
     fail('SCENE','请先回到这处探险入口所在的公共场景。');
    const hat=expeditionHatNeeded(p,time);
    if(hat)fail('GEAR','请戴好'+hat+'再来探险。');
-   if(body.depth>1&&!Object.hasOwn(state.explored??{},expeditionTarget(body.areaId,body.depth-1).key))
+   if(!raid&&body.depth>1&&!Object.hasOwn(state.explored??{},expeditionTarget(body.areaId,body.depth-1).key))
     fail('LOCKED','先通过前一关，再向深处出发。');
    const {combat,privateLoadout}=derive();
    if(nian){
@@ -120,7 +139,8 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
     state.nian.tickets--;
     combat.attackDamage+=nianBonus(privateLoadout);
     rules.energy=0;
-   }else spendEnergy(state,time,rules.energy);
+   }else if(entry)rules.energy=entry.energy;
+   else spendEnergy(state,time,rules.energy);
    if(body.gate===1)combat.attackDamage+=2;
    if(body.gate===2)combat.maxHp+=16;
    if(body.gate===3)rules.counterDamage=4;
@@ -128,12 +148,17 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
     target,rules,combat,ownedLoadout:privateLoadout,turn:0,playerHp:combat.maxHp,playerMaxHp:combat.maxHp,
     enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,attacks:0,defends:0,focusUsed:false,lastMove:null,
     startedAt:time,nextTurnAt:time,expiresAt:time+rules.expiryMs,endedAt:null,receipt:null,log:[]};
+   if(entry){
+    state.expedition.entry={orders:entry.orders,energy:entry.energy};
+    if(!event(account,'raidStart',state.expedition.id,{key:target.key,...state.expedition.entry},time))
+     throw Error('Raid entry collision');
+   }
    if(present&&target.envoyMask){
     const trial=activeTrial(account,time);
     if(trial)state.expedition.envoyUntil=trial.expiresAt;
    }
    if(present&&target.bossMask)state.expedition.bossTrial=true;
-   if(present&&bountyTarget(state,target,time)){
+   if(present&&!entry&&bountyTarget(state,target,time)){
     const {day,id}=currentBounty(state,time);
     state.expedition.bounty={day,id};
    }
