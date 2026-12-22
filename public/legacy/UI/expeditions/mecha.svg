@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>机甲仙人掌</title>
+ <defs>
+  <radialGradient id="body" cx=".35" cy=".2" r=".85"><stop stop-color="#94fff7"/><stop offset=".6" stop-color="#38d1be"/><stop offset="1" stop-color="#18627e"/></radialGradient>
+  <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#fffbd5"/><stop offset=".48" stop-color="#ffdc60"/><stop offset="1" stop-color="#ee7611"/></linearGradient>
+  <linearGradient id="steel" x2=".13" y2="1"><stop stop-color="#f1f8ff"/><stop offset=".32" stop-color="#a5bde2"/><stop offset=".64" stop-color="#7c92bc"/><stop offset="1" stop-color="#485478"/></linearGradient>
+  <linearGradient id="red" x2=".34" y2="1"><stop stop-color="#ffdf6e"/><stop offset=".53" stop-color="#ff6944"/><stop offset="1" stop-color="#ae2146"/></linearGradient>
+ </defs>
+ <g stroke="#31233b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8">
+  <path fill="url(#steel)" d="M69 115q10 24-26 19-19-8 5-22Zm21 0q-11 24 27 19 19-8-6-22Z"/>
+  <path d="M43 46 21 12m97 31 20-31" stroke-width="6"/><g fill="url(#red)"><circle cx="20" cy="12" r="7"/><circle cx="139" cy="12" r="7"/></g>
+  <path d="M39 79 25 54 9 61l-1 33 13 15 19-5Z" fill="url(#steel)"/><circle fill="url(#red)" cx="22" cy="87" r="11"/><circle fill="#ffda66" cx="21" cy="86" r="5"/>
+  <g transform="translate(160 0) scale(-1 1)"><path d="M39 79 25 54 9 61l-1 33 13 15 19-5Z" fill="url(#steel)"/><circle fill="url(#red)" cx="22" cy="87" r="11"/><circle fill="#ffda66" cx="21" cy="86" r="5"/></g>
+  <path fill="url(#body)" d="M39 68q0-44 41-44t41 44v30q-1 27-41 27-40 0-41-27Z"/>
+  <path d="M67 32Q41 67 62 119M94 30q23 24 5 89" fill="none" stroke="#18627e" opacity=".64"/>
+  <path fill="#65fff7" d="m43 98 9 3m57 1 7-3m-43 13 3 2m10 1 3-2" stroke="#65fff7" stroke-width="4"/>
+  <path fill="url(#steel)" d="M30 72 26 34l25 7 17-26h23l18 25 25-6-5 44-17 26-10-27-45-1-13 28Z"/><path fill="url(#gold)" d="m50 43 17 4 13 14 14-14 19-4 20-24-9 35-27 7-17 11-19-10-25-6-9-37Z"/><path fill="#273248" d="m36 63 26 4 18 9 18-9 25-4-11 31-33 9-34-9Z"/><path fill="url(#red)" d="m80 17 9 18-9 13-10-13Z"/><path fill="url(#steel)" d="m57 97 22 6 26-7-7 25-19 6-18-8Z"/>
+  <path fill="#71fff5" stroke="#38c7e2" d="M46 73 74 82l-5 7-16-3Z"/>
+  <g transform="translate(160 0) scale(-1 1)"><path fill="#71fff5" stroke="#38c7e2" d="M46 73 74 82l-5 7-16-3Z"/></g>
+  <path d="M70 107v8m9-6v9m9-11v8" fill="none" stroke-width="3.6"/>
+ </g>
+</svg>

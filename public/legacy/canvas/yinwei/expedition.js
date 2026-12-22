@@ -532,12 +532,12 @@
   footer.append(card,info);
   const nav=el('nav','ex-raid-nav');
   nav.append(button('返回六关地图',()=>change('map'),'ex-mini',blocked()),
-   el('small','','本地规则 · 入场费只收一次，宝箱奖励为本地配方。'));
+   el('small','','本地规则 · 入场费只收一次，宝箱材料和数量为本地设定。'));
   if(missing)nav.append(button('去'+need.name,()=>{
    if(!blocked()&&!visit&&!team&&!k.busy)host.postMessage({type:'box-world:journey-go',rule:'explore',
     destination:need.scene,target:need.id,depth:firstUncleared(need)+1},root.location.origin);
   },'ex-start',blocked()||k.busy||!!visit||!!team));
-  else if(chest)nav.append(button('查看法宝合成',()=>{if(!blocked())root.location.replace('kunta.html?view=bag#forge-'+chest.itemId);},'ex-start',blocked()));
+  else if(chest)nav.append(button('查看法宝合成',()=>{if(!blocked())root.location.replace('kunta.html?view=bag#forge'+(k.relicStock[chest.itemId]>0?'-'+chest.itemId:''));},'ex-start',blocked()));
   else if(t)nav.append(button('备战'+t.name,()=>change('raidPrepare'),'ex-start',blocked()||!!reason));
   else nav.append(button('打开宝箱',()=>mutate('openRaidChest',{areaId:spec.id,scene,server,confirmed:true}),'ex-start',blocked()||!!reason));
   panel.append(el('h1','',spec.name),meta,list,footer,nav);app.append(panel);

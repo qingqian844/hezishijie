@@ -196,3 +196,53 @@ test('毒蝎巢穴 · 挑战失利后从当前对手开始，未用掉的经验�
  assert.equal(finish(again).b.receipt.xpAdded,70);assert.equal(read().supplies.active,null);
  assert.equal(progress().wins.length,5);
 });
+
+test('突袭火焰山 · 热刺迷城无蘑菇前置，首战需 50 密令和 30 精力，撤离、重试和开箱都不再扣',t=>{
+ const {spec,seed,begin,read,start,chest,send,finish,stock,request,progress,count}=setup(t,4);
+ assert.equal(spec.scene,'gravelDesert');assert.equal(spec.requires,null);
+ assert.deepEqual(spec.stages.map(m=>m.name),['仙人球','秃仙人掌','倒刺仙人掌','钢盔仙人掌','机甲仙人掌']);
+ assert.deepEqual(expeditionStages(4).map(m=>m.name),Array(6).fill('仙人守卫'));
+ seed(50,29,1800);
+ const order=start();assert.equal(order.energy,30);assert.equal(order.orders,50);
+ assert.throws(()=>send(order),{code:'KUNTA_ENERGY'});
+ assert.throws(()=>begin({energy:50}),{code:'EXPEDITION_RAID_TERMS'});
+ seed(49,30,1800);assert.throws(()=>send(order),{code:'EXPEDITION_RAID_ORDERS'});
+ seed(50,30,1800);const before=read();
+ const first=send(order).kunta.expedition;
+ assert.equal(first.rules.energy,30);assert.equal(read().secretOrders,0);assert.equal(read().dojo.energy,0);
+ assert.equal(send(order).replayed,true);
+ send(request('leaveExpedition',{expeditionId:first.id}));
+ for(const [i,target] of spec.stages.entries()){
+  const battle=begin();
+  assert.deepEqual(battle.entry,{orders:0,energy:0});
+  assert.equal(battle.target.name,target.name);assert.equal(battle.target.key,'raid:4:'+(i+1));
+  const win=finish(battle).b;
+  assert.equal(win.status,'won');assert.equal(win.receipt.raid.depth,i+1);
+  assert.equal(stock(),0);assert.equal(read().secretOrders,0);assert.equal(read().dojo.energy,0);
+ }
+ const cmd=chest(),out=send(cmd);
+ assert.deepEqual(out.chest,{areaId:4,itemId:'64000007',quantity:3,name:'钻石砂',claimedAt:progress().chest.claimedAt});
+ assert.equal(send(cmd).replayed,true);assert.equal(stock(),3);
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_TAKEN'});
+ assert.equal(count('raidChest'),1);assert.equal(read().totalXp,before.totalXp+125);
+ assert.deepEqual(read().explored,before.explored);
+});
+
+test('九月探险 · 同一隐卫能保留两条付费路线，不能跨图冒领或拿巢穴的入场记录抵扣迷城',t=>{
+ const {seed,mushroom,read,begin,finish,p,request,send}=setup(t);
+ mushroom();seed(100,80,2500);finish(begin());
+ const scorpion=read().raids[3];
+ assert.equal(scorpion.wins.length,1);
+ const start=(extra={})=>request('startRaid',{gate:1,areaId:4,depth:1,scene:'gravelDesert',server:1,
+  energy:30,orders:50,expectedRevision:read().revision,confirmed:true,...extra});
+ assert.throws(()=>send(start()),{code:'EXPEDITION_PRESENCE'});
+ p.visit('gravelDesert');
+ assert.throws(()=>send(start({orders:0,energy:0})),{code:'EXPEDITION_RAID_PRICE'});
+ assert.throws(()=>send(start({depth:2})),{code:'EXPEDITION_RAID_DEPTH'});
+ const b=send(start()).kunta.expedition;
+ finish(b);assert.equal(read().secretOrders,0);assert.equal(read().dojo.energy,0);
+ const desert=read().raids[4];assert.equal(desert.wins[0].key,'raid:4:1');
+ assert.deepEqual(read().raids[3],scorpion);
+ p.visit('illusionSwamp');assert.equal(begin().target.name,'巨蝎守卫');
+ assert.deepEqual(read().raids[4],desert);
+});

@@ -630,3 +630,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 隐卫目录 expeditions.raids 和个人存档 kunta.raids 分离，按副本编号保存入场时间、实付密令和精力、逐战胜利记录及一次宝箱。3 号毒蝎巢穴需要先过蘑菇沼泽。
 - 在 /api/kunta/action 提交 startRaid 或 openRaidChest 均需 areaId、scene、server、requestId、expectedRevision 和 confirmed=true。开战另传 gate、depth、orders、energy，首次按目录确认消耗，续战两项均传 0，费用、对手和解锁进度以服务器核验结果为准。复用 expeditionTurn 和 leaveExpedition。维护期间禁止新开战。
 - 通关后单独确认开箱。宝箱按副本存一份奖励凭据，材料持有量由已开箱奖励和其他来源汇总后扣除已用量。独立路线不改常规探险关卡进度。
+
+### 突袭火焰山（第 380 批）
+
+- 4 号热刺迷城在 gravelDesert。startRaid 首场核对 orders=50、energy=30、depth=1，后续消耗均为 0。五场进度与 3 号毒蝎巢穴分别核对，openRaidChest 只发当前副本的材料。

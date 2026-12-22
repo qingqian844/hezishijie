@@ -1,12 +1,16 @@
 // 2012-09-13 5068 113136 (entry), 7k7k 532286 (roster) and 528968
-// (chest). Order, combat values, chest contents and durable entry are local.
+// (chests). 7k7k 528982 names the desert route, its foes and fees.
+// Order, combat values, chest contents and durable entry are local.
 // Keep this progression separate from the six XML collectible grades.
 import {ApiError} from './auth.mjs';
 
 const routes=[
  {id:3,name:'勇闯毒蝎巢穴',scene:'illusionSwamp',arena:'fortress',requires:2,orders:50,energy:50,
   reward:{itemId:'64000006',name:'五色叶',quantity:3},
-  enemies:[['白蝎子','ivory'],['巨蝎守卫','sentinel'],['红蝎子','ember'],['黑尾蝎子','onyx'],['彩虹毒蝎','prism']]}
+  enemies:[['白蝎子','ivory'],['巨蝎守卫','sentinel'],['红蝎子','ember'],['黑尾蝎子','onyx'],['彩虹毒蝎','prism']]},
+ {id:4,name:'突袭火焰山',scene:'gravelDesert',arena:'fortress',requires:null,orders:50,energy:30,
+  reward:{itemId:'64000007',name:'钻石砂',quantity:3},
+  enemies:[['仙人球','ball'],['秃仙人掌','bald'],['倒刺仙人掌','barbed'],['钢盔仙人掌','helmet'],['机甲仙人掌','mecha']]}
 ];
 const raids=routes.map(({id,name,scene,arena,enemies,...terms})=>({
  id,name,scene,...terms,stages:enemies.map(([enemy,art],i)=>{

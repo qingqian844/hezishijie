@@ -440,3 +440,29 @@ test('通关宝箱 · 只提交本场编号，收到完整记录后才可查看�
  assert.equal(e.button('打开宝箱'),undefined);press(e,'查看法宝合成');
  assert.deepEqual(e.replacements,['kunta.html?view=bag#forge-64000006']);
 });
+
+test('突袭火焰山 · 地图检查精力、备战确认、独立核对热刺迷城与钻石砂用完后的合成入口',async t=>{
+ const opts={scene:'gravelDesert',search:'?area=4'};
+ const {read}=await game(t,opts);
+ const {catalog}=require('./helpers/tower-client-fixture.cjs');
+ const spec=(await catalog()).expeditions.raids.find(r=>r.id===4);
+ const packet=read(),dto=packet.kunta;dto.secretOrders=50;dto.dojo.energy=29;
+ const boot=async()=>{const e=ui(dto.account,opts);await e.boot(packet);return e;};
+ const low=await boot();press(low,'打开探险地图');press(low,'突袭火焰山');
+ assert.match(low.app.textContent,/仙人球.*秃仙人掌.*倒刺仙人掌.*钢盔仙人掌.*机甲仙人掌.*还差 1 精力/);
+ assert.ok(low.button('备战仙人球').disabled);assert.equal(actions(low).length,0);
+ dto.dojo.energy=30;
+ const e=await boot();press(e,'突袭火焰山');press(e,'备战仙人球');press(e,'战斗');
+ assert.match(e.app.textContent,/50 密令.*30 精力/);press(e,'确认入场');
+ const {body}=posted(e).options;assert.equal(body.areaId,4);assert.equal(body.energy,30);assert.equal(body.orders,50);
+ dto.raids={4:{orders:50,energy:30,enteredAt:5,wins:spec.stages.map(t=>({key:t.key,xpAdded:t.xp})),
+  chest:{...spec.reward,claimedAt:150}}};
+ for(const n of [3,0]){
+  dto.relicStock[spec.reward.itemId]=n;
+  const paid=await boot();press(paid,'宝箱记录');
+  assert.match(paid.app.textContent,/钻石砂 ×3/);
+  press(paid,'查看法宝合成');
+  assert.deepEqual(paid.replacements,['kunta.html?view=bag#forge'+(n?'-64000007':'')]);
+  assert.equal(actions(paid).length,0);
+ }
+});

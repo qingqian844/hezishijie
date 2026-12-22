@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>钢盔仙人掌</title>
+ <defs>
+  <radialGradient id="body" cx=".35" cy=".2" r=".85"><stop stop-color="#e6ec7c"/><stop offset=".6" stop-color="#8faf3c"/><stop offset="1" stop-color="#4e7430"/></radialGradient>
+  <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#fffbd5"/><stop offset=".48" stop-color="#ffdc60"/><stop offset="1" stop-color="#ee7611"/></linearGradient>
+  <linearGradient id="steel" x2=".13" y2="1"><stop stop-color="#f1f8ff"/><stop offset=".32" stop-color="#a5bde2"/><stop offset=".64" stop-color="#7c92bc"/><stop offset="1" stop-color="#485478"/></linearGradient>
+  <linearGradient id="red" x2=".34" y2="1"><stop stop-color="#ffdf6e"/><stop offset=".53" stop-color="#ff6944"/><stop offset="1" stop-color="#ae2146"/></linearGradient>
+ </defs>
+ <g stroke="#31233b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8">
+  <path fill="url(#gold)" d="M69 115q10 24-26 19-19-8 5-22Zm21 0q-11 24 27 19 19-8-6-22Z"/>
+  <path fill="url(#steel)" d="M47 90H24l6 14 23 2m61-18 21-3-6 17-19 6"/><path fill="url(#gold)" d="M59 36 54 9l17 18m25 4 10-19-2 30"/>
+  <path d="M51 98Q10 104 10 70c0-29 24-31 25-5q-1 13 17 9Z" fill="url(#body)"/><path d="M19 63q-3 16 13 25" fill="none" stroke="#e6ec7c"/><path fill="url(#gold)" d="M18 48 9 35l17 10m-14 38L4 76l5 14 10 6"/><path fill="url(#steel)" d="M7 73 5 57l30-6 2 14Zm6-23 4-16 9 14Z"/>
+  <g transform="translate(160 0) scale(-1 1)"><path d="M51 98Q10 104 10 70c0-29 24-31 25-5q-1 13 17 9Z" fill="url(#body)"/><path d="M19 63q-3 16 13 25" fill="none" stroke="#e6ec7c"/><path fill="url(#gold)" d="M18 48 9 35l17 10m-14 38L4 76l5 14 10 6"/><path fill="url(#steel)" d="M7 73 5 57l30-6 2 14Zm6-23 4-16 9 14Z"/></g>
+  <path fill="url(#body)" d="M39 68q0-44 41-44t41 44v30q-1 27-41 27-40 0-41-27Z"/>
+  <path d="M67 32Q41 67 62 119M94 30q23 24 5 89" fill="none" stroke="#4e7430" opacity=".64"/>
+  <path fill="#fff9a3" d="m43 98 9 3m57 1 7-3m-43 13 3 2m10 1 3-2" stroke="#fff9a3" stroke-width="4"/>
+  <path fill="url(#steel)" d="M33 58q-1-43 46-43 49-1 48 46l-10 32-9-12-56-1-9 13Z"/><path fill="#4c5a80" d="m70 14 20-1 5 39H65Z"/><path fill="url(#steel)" d="M27 55q55-16 105 1l-2 13q-48-12-100-1Z"/><path fill="url(#gold)" d="m80 26 6 10 11 3-9 9 1 13-10-5-11 5 2-14-9-8 13-4Z"/><path d="M41 44q5-14 18-16" fill="none" stroke="#fcfffe" stroke-width="5"/>
+  <path fill="#fffbea" d="M47 67 76 78Q56 99 47 67Z"/><ellipse cx="65" cy="79" rx="4.6" ry="6" fill="#33223a"/><circle cx="64" cy="77" r="2.4" fill="white" stroke="none"/>
+  <g transform="translate(160 0) scale(-1 1)"><path fill="#fffbea" d="M47 67 76 78Q56 99 47 67Z"/><ellipse cx="65" cy="79" rx="4.6" ry="6" fill="#33223a"/><circle cx="64" cy="77" r="2.4" fill="white" stroke="none"/></g>
+  <path d="M66 101q16-8 28 0" fill="none" stroke-width="3.6"/>
+ </g>
+</svg>
