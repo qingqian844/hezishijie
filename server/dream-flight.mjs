@@ -11,6 +11,9 @@ export const FLIGHT=Object.freeze({
     return Object.freeze({id,name,image,quantity:10});
   }))
 });
+// 5068 110786 gives a twofold chance for 密使. Apply it to the
+// local base chance, with a 100% ceiling. Never double the material pack.
+const odds=trial=>trial?Math.min(100,FLIGHT.chance*2):FLIGHT.chance;
 const dayMs=86400000,offset=8*3600000;
 const today=t=>Math.floor((t+offset)/dayMs)*dayMs-offset;
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -27,16 +30,16 @@ export function createDreamFlight({db,getLiveActor,grantDreamMaterials,drawDream
   const existing=db.prepare('SELECT detail FROM dream_flights WHERE actor=? AND request_id=?');
   const log=db.prepare("INSERT INTO dream_receipts VALUES(?,?,?,'flight',?,NULL,?)");
   const save=db.prepare('INSERT INTO dream_flights VALUES(?,?,?,?,?)');
-  function state(account,time){
+  function state(account,time,trial){
     const day=today(time),row=latest.get(account);
-    return {day,nextDay:day+dayMs,...(row&&{last:JSON.parse(row.detail)})};
+    return {day,nextDay:day+dayMs,chance:odds(trial),...(row&&{last:JSON.parse(row.detail)})};
   }
   // Called only inside the dream transaction. A retry looks up the receipt
   // before checking today's balance, capacity or the daily allowance.
-  function take(profile,data,body,context,time){
+  function take(profile,data,body,context,time,trial){
     const {account}=profile;
     if(body.id!==FLIGHT.id||body.confirmed!==true||body.cost!==FLIGHT.cost||
-        body.chance!==FLIGHT.chance||!Number.isSafeInteger(body.day))
+        ![odds(false),odds(true)].includes(body.chance)||!Number.isSafeInteger(body.day))
       fail(409,'DREAM_FLIGHT_QUOTE','放飞条件有变化，请重新核对。');
     if(typeof body.requestId!=='string'||!/^[a-zA-Z0-9_-]{8,80}$/.test(body.requestId))
       fail(400,'INVALID_REQUEST_ID','请重新确认放飞梦想。');
@@ -48,21 +51,23 @@ export function createDreamFlight({db,getLiveActor,grantDreamMaterials,drawDream
     const row=existing.get(account,body.requestId);
     if(row){
       const flight=JSON.parse(row.detail);
-      if(flight.day!==body.day)fail(409,'DREAM_FLIGHT_CONFLICT','这次确认已经用过，请重新查看。');
+      if(flight.day!==body.day||(flight.chance??FLIGHT.chance)!==body.chance)fail(409,'DREAM_FLIGHT_CONFLICT','这次确认已经用过，请重新查看。');
       return {flight,replayed:true,receiptId:flight.receiptId};
     }
-    const {day,last}=state(account,time);
+    const {day,last,chance}=state(account,time,trial);
+    if(chance!==body.chance)fail(409,'DREAM_FLIGHT_QUOTE','密使状态已变化，请查看新的成功率再确认。');
     if(body.day!==day)fail(409,'DREAM_FLIGHT_DAY','已过零点，请重新查看今天的梦想。');
     if(last?.day===day)fail(409,'DREAM_FLIGHT_DONE','今天已经放飞过了，请查看结果。');
     if(!Number.isSafeInteger(data.dreamValue)||data.dreamValue<FLIGHT.cost||data.dreamValue>1000000)
       fail(409,'DREAM_POINTS_REQUIRED','还没有攒够 300 梦想值，去扎梦想泡泡吧。');
     const draw=drawDreamFlight();
     if(!Number.isInteger(draw)||draw<0||draw>=100)throw new Error('Invalid dream draw');
-    const won=draw<FLIGHT.chance,spent=won?FLIGHT.cost:0;
+    const won=draw<chance,spent=won?FLIGHT.cost:0;
     const materials=won?grantDreamMaterials(account,FLIGHT.materials,time):[];
     const receiptId=randomUUID(),before=data.dreamValue;
     data.dreamValue-=spent;
-    const flight={receiptId,requestId:body.requestId,id:FLIGHT.id,day,won,spent,materials,before,balance:data.dreamValue};
+    const flight={receiptId,requestId:body.requestId,id:FLIGHT.id,day,chance,
+      ...(trial?{trialUntil:trial.expiresAt,usedAt:time}:{}),won,spent,materials,before,balance:data.dreamValue};
     log.run(receiptId,account,account,Math.floor(time/dayMs),time);
     save.run(receiptId,account,day,body.requestId,JSON.stringify(flight));
     return {flight,replayed:false,receiptId};

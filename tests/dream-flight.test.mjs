@@ -123,3 +123,62 @@ test('家具打造师 · 材料数量无效或溢出时不扣点，也不消耗�
     const cmd=order(),old=state();assert.throws(()=>send(cmd),{code:'DREAM_MATERIAL_LIMIT'});assert.deepEqual(state(),old);
   }
 });
+
+function empower(g){
+  const {a,store}=g;
+  a.visit('4');
+  const {ticket,day,slot}=store.getDreamTrial(a.account,a.context).trial;
+  const {receipt}=store.dreamTrialAction(a.account,{action:'claim',ticket,day,slot,confirmed:true,requestId:randomUUID()},a.context);
+  g.enter(a);return receipt;
+}
+
+test('密使放飞 · 从城东领取，原九成确认失效，同日仅发一份，重开过期仍能读到原单',async t=>{
+  const g=garden(t,99),{store,a,b,read,send,order,stock,state,tick,draws,now}=g;
+  const basic=order();assert.equal(read().flight.chance,90);
+  const first=empower(g);
+  assert.equal(read().flight.chance,100);assert.equal(read(b).flight.chance,90);
+  store.respondFriend(a.account,store.requestFriend(b.account,a.account).request.id,'accept');
+  g.enter(b,a);assert.equal(read(b,a).flight,undefined);
+  const before=state();
+  assert.throws(()=>send(basic),{code:'DREAM_FLIGHT_QUOTE'});
+  assert.throws(()=>send({...basic,chance:180}),{code:'DREAM_FLIGHT_QUOTE'});
+  assert.throws(()=>send({...basic,chance:100,trialUntil:first.expiresAt}),{code:'UNKNOWN_FIELD'});
+  assert.deepEqual(state(),before);assert.equal(draws(),0);
+  const cmd={...basic,chance:100},request=await activityApi(t,g);
+  const [x,y]=await Promise.all([request(a,'dream/action',cmd),request(a,'dream/action',cmd)]);
+  assert.equal(x.status,200);assert.equal(y.status,200);
+  assert.equal(x.replayed,!y.replayed);assert.deepEqual(x.flight,y.flight);
+  assert.deepEqual([x.flight.won,x.flight.chance,x.flight.trialUntil,x.flight.usedAt],[true,100,first.expiresAt,now()]);
+  assert.equal(read().dreamValue,20);assert.deepEqual(ids.map(id=>stock()[id]),[10,10,10]);assert.equal(draws(),1);
+  assert.throws(()=>send(basic),{code:'DREAM_FLIGHT_CONFLICT'});
+  tick(first.expiresAt-now());assert.equal(read().flight.chance,90);
+  const after=createStore({filename:g.filename,now,getLiveActor:id=>g.actors.get(id),drawDreamFlight:()=>assert.fail('过期重复抽取')});
+  try{
+    const old=after.dreamAction(a.account,cmd,a.context);
+    assert.equal(old.replayed,true);assert.deepEqual(old.flight,x.flight);assert.equal(old.dream.viewer.flight.chance,90);
+    assert.deepEqual(after.getHome(a.account).home.workshop.quantities,stock());
+  }finally{after.close();}
+  assert.equal(store.getProfile(a.account).coins,3000);
+});
+
+test('密使放飞 · 过期前一毫秒仍封顶，到点撤回旧确认，不会按九成代扣',t=>{
+  const g=garden(t,99),trial=empower(g),{now,tick,read,send,order,state,draws}=g;
+  tick(trial.expiresAt-now()-1);
+  assert.equal(read().flight.chance,100);const cmd={...order(),chance:100};
+  tick(1);assert.equal(read().flight.chance,90);
+  const held=state();
+  assert.throws(()=>send(cmd),{code:'DREAM_FLIGHT_QUOTE'});
+  assert.deepEqual(held,state());assert.equal(draws(),0);
+  const normal=send(order());assert.equal(normal.flight.chance,90);assert.equal(normal.flight.won,false);
+  assert.equal(normal.flight.trialUntil,undefined);assert.equal(read().dreamValue,320);assert.equal(draws(),1);
+});
+
+test('密使放飞 · 升级前九成回执不改写，领体验后不补发、不把旧单解释成翻倍结果',t=>{
+  const g=garden(t,99),{db,send,order,read,draws}=g;
+  const cmd=order(),old=send(cmd).flight;
+  delete old.chance;
+  db.prepare('UPDATE dream_flights SET detail=? WHERE receipt=?').run(JSON.stringify(old),old.receiptId);
+  empower(g);assert.equal(read().flight.chance,100);
+  assert.deepEqual(send(cmd).flight,old);assert.equal(read().dreamValue,320);assert.equal(draws(),1);
+  assert.throws(()=>send({...order(),chance:100}),{code:'DREAM_FLIGHT_DONE'});
+});

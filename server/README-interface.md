@@ -389,8 +389,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 ### 院子 · 家具打造师
 
-- `GET /api/dream/catalog` 的 `flight` 描述 60020 梦想之翼，与奥运活动分数分开。本人查看自己院子时，`dream.viewer.flight` 返回北京时间当天起止毫秒 `day / nextDay` 和最近一张 `last`。不要将上次结算时的余额当成当前余额。
-- `POST /api/dream/action` 使用 `{action:"fly",id:"craftsman",cost:300,chance:90,day,confirmed:true,requestId}`。需持有足够梦想值，且本会话正在本人院子。账号和当日、账号和请求号分别唯一。仅在本机复原规则中，每天一次，成功才扣 300，未成功也记当天的结果。返回 `receiptId / replayed / flight` 与当前院子资料；`flight` 含原请求号、结算日、是否成功、扣除额、余额前后与三项材料的原始变动，未成功材料为空。旧单重查不再次随机、不重放发奖，切换日期用新确认。材料与图样打造同在 `home.workshop.quantities`，与梦想值和两份记录在同一个事务中更新。
+- `GET /api/dream/catalog` 的 `flight` 描述 60020 梦想之翼，与奥运活动分数分开。本人查看自己院子时，`dream.viewer.flight` 返回北京时间当天起止毫秒 `day / nextDay`、当前成功率 `chance` 和最近一张 `last`。不要将上次结算时的余额当成当前余额。
+- `POST /api/dream/action` 使用 `{action:"fly",id:"craftsman",cost:300,chance,day,confirmed:true,requestId}`。从当前院子的报价回传 chance，普通为 90，密使有效期间为 100。需持有足够梦想值，且本会话正在本人院子。账号和当日、账号和请求号分别唯一。仅在本机复原规则中，每天一次，成功才扣 300，未成功也记当天的结果。返回 `receiptId / replayed / flight` 与当前院子资料；`flight` 含原请求号、结算日、是否成功、扣除额、余额前后与三项材料的原始变动，未成功材料为空。旧单重查不再次随机、不重放发奖，切换日期用新确认。材料与图样打造同在 `home.workshop.quantities`，与梦想值和两份记录在同一个事务中更新。
 
 ### 好友研发 · 伙伴的合作能量
 
@@ -1053,3 +1053,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/summer` 在 `summer.books.captain` 返回当前进度、票据、剧情牛奶 milk、珍珠粉 pearl。等候换牛奶时另给食材柜三种草的编号、名称和数量，此时票据还绑定柜子的版本。
 - `POST /api/summer/action` 传 `story: "captain"`、ticket、requestId 和 action，顺序为 visit、ask、request、trade、collect、return。每步要求本人在对应公共场景，歌舞城和潜水客栈要求已持有并戴好鲨鱼帽。导航不代替现场交互。
 - 只有 trade 需另传 `answer: "herbs"`。在同一事务中各扣 3 棵、更新柜子版本、保存手记和 exchange 回执。三行含 id、count、left。数量不够、旧票、写入失败均不扣，重复确认只取回原单。交还物品后两个剧情标记清零。
+
+### 放飞梦想的密使加成和旧单（第 470 批）
+
+- 目录中的 `flight.chance` 是本地基础值。本人院子的 `dream.viewer.flight.chance` 由服务端根据当前密使体验计算，两倍后上限为 100。确认时如状态变化造成报价不符，返回 `DREAM_FLIGHT_QUOTE`，不抽取、不扣除且不占次数。
+- 新收据保存当次 chance，密使另存 usedAt、trialUntil。旧单无 chance 时按 90 核对。查原单时先按原日和原概率核对，再返回当前院子情况，当前有效期可以与原收据不同。

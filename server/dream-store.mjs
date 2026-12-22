@@ -71,8 +71,8 @@ export function createDreamStore({activeTrial=()=>null,grantDreamMaterials,drawD
   }
   function response(profile,host,data,time,extra={},context){
     const dream=view(profile.account,host,data,host.account===profile.account?data:read(profile.account),time);
-    if(flights&&profile.account===host.account)dream.viewer.flight=flights.state(profile.account,time);
     const trial=activeTrial(profile.account,time);
+    if(flights&&profile.account===host.account)dream.viewer.flight=flights.state(profile.account,time,trial);
     if(trial)dream.viewer.trial=trial;
     const mature=flowering(data);
     race?.show(dream,profile,context,time,mature);
@@ -171,7 +171,7 @@ export function createDreamStore({activeTrial=()=>null,grantDreamMaterials,drawD
       fields(body,['action','id','requestId','confirmed','cost','chance','day']);
       return transaction(()=>{
         const profile=requireProfile(requireAccount(account)),time=now(),data=read(account);
-        const result=flights.take(profile,data,body,context,time);
+        const result=flights.take(profile,data,body,context,time,activeTrial(account,time));
         if(!result.replayed&&result.flight.spent){write(account,data,time);persist(profile);}
         return response(profile,profile,data,time,result,context);
       });

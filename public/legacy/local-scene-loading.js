@@ -98,7 +98,7 @@
       jobs.push(loadActivity('local-home-notes.js?v=video-219','BoxHomeNotes','小家留言板','create'));
     if(root.document.getElementById('lifeActivitiesAnchor')){
       if(scene==='ranch')jobs.push(loadActivity('local-oath.js?v=video-238','BoxOath','桃园结义','init'));
-      if(scene==='home'||scene==='homeEarly')jobs.push(loadActivity('local-dream.js?v=video-345','BoxDream','梦想之藤','init'));
+      if(scene==='home'||scene==='homeEarly')jobs.push(loadActivity('local-dream.js?v=video-470','BoxDream','梦想之藤','init'));
     }
     if(root.document.getElementById('sceneCountersAnchor')){
       if(scene==='5')jobs.push(loadActivity('local-birth-certificate.js?v=video-212','BoxBirth','出生证','init'));

@@ -540,3 +540,49 @@ test('密使体验 · 加成须与本人期限、果泡同一收据一致，失�
     x.api.destroy();
   }
 });
+
+test('密使放飞 · 撤下状态已变的确认，展示封顶，不接受错概率、过期或不一致的材料回包',async()=>{
+  const {flight}=(await import('../server/dream-catalog.mjs')).dreamCatalog();
+  const x=setup([],[],{},flight),d=x.world.get(x.profile.account),day=1780070400000;
+  d.viewer.dreamValue=321;d.viewer.flight={day,chance:90};
+  await x.init();await x.api.openWings();
+  const btn=s=>x.get('.dream-flight-'+s);
+  btn('open').click();btn('start').click();const detached=btn('yes');
+  d.viewer.trial={expiresAt:day+3600000,min:5,max:10};d.viewer.flight.chance=100;
+  await x.api.refresh();assert.equal(btn('yes'),null);
+  assert.match(btn('rules').textContent,/密使.*100%/);
+  btn('start').click();assert.match(btn('confirm').textContent,/密使.*100%/);
+  detached.click();assert.equal(x.deferred.length,0);
+  btn('yes').click();const req=x.deferred.at(-1),body=req.options.body;
+  assert.equal(body.chance,100);assert.equal(body.cost,300);req.reject(Error('断线'));await settle();
+  const f={requestId:body.requestId,id:'craftsman',receiptId:'boost-one',day,chance:100,trialUntil:d.viewer.trial.expiresAt,
+    usedAt:day+1000,won:true,before:321,balance:21,spent:300,
+    materials:flight.materials.map(({id,quantity})=>({id,quantity,before:1,after:11}))};
+  const next=structuredClone(d);next.viewer.flight.last=f;next.viewer.dreamValue=21;
+  const reply={receiptId:f.receiptId,flight:f,replayed:true};
+  for(const patch of [{chance:90},{chance:undefined},{trialUntil:f.usedAt},{usedAt:day-1},{usedAt:f.trialUntil},
+    {won:false,spent:0,balance:321,materials:[]},{trialUntil:f.trialUntil+1}]){
+    btn('start').click();btn('yes').click();const retry=x.deferred.at(-1);
+    assert.equal(retry.options.body.requestId,body.requestId);
+    x.ack(retry,next,{...reply,flight:{...f,...patch}});await settle();
+    assert.match(x.get('.dream-status').textContent,/核对放飞/);assert.equal(x.api.state.viewer.dreamValue,321);
+  }
+  btn('start').click();btn('yes').click();
+  delete next.viewer.trial;next.viewer.flight.chance=90;
+  x.ack(x.deferred.at(-1),next,reply);await settle();
+  assert.equal(x.api.state.viewer.dreamValue,21);assert.equal(btn('start'),null);
+  assert.match(btn('rules').textContent,/密使 100%/);x.api.destroy();
+});
+
+test('密使放飞 · 体验到时自动关闭旧确认，重按后才发送普通报价',async()=>{
+  const {flight}=(await import('../server/dream-catalog.mjs')).dreamCatalog();
+  const x=setup([],[],{},flight),d=x.world.get(x.profile.account),day=1780070400000;
+  d.viewer.dreamValue=321;d.viewer.flight={day,chance:100};d.viewer.trial={expiresAt:day+5000,min:5,max:10};
+  await x.init();await x.api.openWings();
+  const btn=s=>x.get('.dream-flight-'+s);
+  btn('open').click();btn('start').click();const old=btn('yes');
+  delete d.viewer.trial;d.viewer.flight.chance=90;await x.api.refresh();
+  assert.equal(btn('yes'),null);assert.match(btn('rules').textContent,/90%/);old.click();assert.equal(x.deferred.length,0);
+  btn('start').click();btn('yes').click();assert.equal(x.deferred.at(-1).options.body.chance,90);
+  x.deferred.at(-1).reject(Error('断线'));await settle();x.api.destroy();
+});
