@@ -405,3 +405,14 @@ test('跑跑攻略 · 错账号或旧回包不进入当前教程，切到好友�
  f.hold('');e.setOwner(a);await f.show('设备购买');assert.ok(e.get('.garage-coach-progress'));
  e.setOwner(b);assert.equal(e.garage.visible,false);assert.equal(f.visits(),0);
 });
+
+test('车位卡 · 未到等级可查看两种卡，再从道具返回原来的能量补给',async t=>{
+ const f=await fixture(t);await f.marketEntry();
+ f.e.button('车位卡').click();
+ assert.equal(f.e.button('需要 20 级').disabled,true);
+ assert.equal(f.e.button('需要 30 级').disabled,true);
+ f.e.button('返回道具').click();
+ f.choose('local-energy');f.e.setQuantity(2);
+ assert.match(f.e.get('.garage-workshop-quote').textContent,/40 盒币.*2000 能量包/);
+ assert.deepEqual(f.writes().map(r=>r.options.body.action),['openMarket']);
+});

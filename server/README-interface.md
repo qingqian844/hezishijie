@@ -917,3 +917,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 有藏车时 `garage.parking.spaces` 按六个位置返回 `id,level,open,instanceId` 和适用的 `card`。空位使用空字符串。只有自己有 `parking.version`。旧档读取不写入，当前赛车在 1 号位，其余停放位置按实例编号保存在 `garage_state` 内。
 - `POST /api/garage/action` 使用 `{action:"parkCar",space,instanceId,previousId,version,requestId}`。只允许本人实时车库、空闲、已开放的 2 至 6 号位。空字符串为收回。服务端按原位置判断交换，核对版本和原车，紧接着重送同一确认返回原收据。选车或开始训练换入已停的车时，原来的 1 号车补到它空出的位置。
+
+### 车位卡（第 442 批）
+
+- `GET /api/garage/workshop` 的 `catalog.parkingCards` 提供两档卡片。价格来源为 `local-parking-v1`，未指定原价。仅本人在自己车库开市场后可 `POST /api/garage/workshop/action`，传 `action: buyParkingCard`、`requestId`、`expectedVersion`、`server`、`marketReceiptId`、`offerId`、`price`、`currency: energy`、`confirmed: true`、`parkingVersion`、`expectedEnergy`。
+- 同事务校验装备、车库等级、空闲状态、车位、市场凭据和余额，扣能量并记下开位凭据，增加车位及工坊版本，写市场购买记录后复核任务。返回 `purchase` 含 `space/card/energyBefore/energyAfter/parkingVersion` 等。请求重送不重复扣款，重读市场核对当前状态。访客没有代购入口。

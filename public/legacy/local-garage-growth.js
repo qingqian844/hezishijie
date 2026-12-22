@@ -296,10 +296,14 @@
    vehicle.dataset.space=String(slot.id);
    vehicle.append(carImage(parked,'garage-parked-img'),make('b','garage-parked-tag',label||String(slot.id)));
   }
-  if(!guest)pin('garage-floor-parking','安排车位',()=>{
-   bayNumber=spaces.find(s=>s.id>1&&s.open&&!s.instanceId)?.id||2;
-   bayPage=0;bayNotice='';bayOrder=null;mount('parking','安排车位');reload();
-  }).append(make('b','','车位'));
+  if(!guest)pin('garage-floor-parking','安排车位',()=>openParking()).append(make('b','','车位'));
+ }
+ function openParking(target){
+  syncOwner();
+  if(!parallelRoom()||viewBusy())return false;
+  const spaces=state?.parking?.spaces||[];
+  bayNumber=spaces.find(s=>s.id===target&&s.id>1)?.id||spaces.find(s=>s.id>1&&s.open&&!s.instanceId)?.id||2;
+  bayPage=0;bayNotice='';bayOrder=null;mount('parking','安排车位');reload();return true;
  }
  const atBay=id=>ownedCars().find(c=>c.instanceId===id);
  function bayName(id){
@@ -362,6 +366,11 @@
    const cardName=slot.card==='green'?'绿色车位卡':slot.card==='red'?'红色车位卡':'';
    card.append(make('h3','',bayNumber+' 号车位'),make('strong','',cardName||'等级车位'),
     make('p','','车库达到 '+slot.level+' 级'+(cardName?'后还需使用车位卡。':'自动开放。')));
+   if(cardName&&root.BoxGarageWorkshop?.openParkingCards){
+    const actions=make('div','garage-bay-buttons');
+    actions.append(button('garage-bay-go','去市场看车位卡',()=>root.BoxGarageWorkshop.openParkingCards()));
+    card.append(actions);
+   }
    return;
   }
   const choices=ownedCars().filter(c=>c.instanceId!==p.spaces[0].instanceId);
@@ -2615,5 +2624,5 @@
   // reward animations and lap timers when only position or revision changed.
   if(refresh)render();}
  function init(options={}){settings=options;const incoming=options.profile||root.BoxAPI?.getProfile?.()||{};if(profile.account&&incoming.account!==profile.account)onProfile(incoming);else profile=incoming;if(!ready){ready=true;root.addEventListener('pagehide',()=>{writeVersion++;busy=false;close();clearLot();});root.addEventListener('box:profile',e=>onProfile(e.detail?.profile||e.detail));root.addEventListener('box:scenechange',()=>{close();clearLot();});root.addEventListener('box:scenechanged',garageArrival);if(root.BoxScenes?.current==='garage'&&!layer)garageArrival({detail:{id:'garage'}});}return api;}
- const api={init,get initialized(){return ready;},dressCar,open,openExchange,openCars,openCarDetails,openGuide,openIntro,openModes,openRaceGuide,openRally,openChallenge,openRaceTutorial,openTasks,openEquipment,setOwner,onProfile,onWorkshopUpdate,sceneChanged:close,close,refresh:reload,get visible(){return!!layer;},get mode(){return mode;},get state(){return state;},get raceDemo(){return raceDemo?{phase:raceDemo.phase,completed:raceDemoDone}:null;}};root.BoxGarageGrowth=api;
+ const api={init,get initialized(){return ready;},dressCar,open,openExchange,openParking,openCars,openCarDetails,openGuide,openIntro,openModes,openRaceGuide,openRally,openChallenge,openRaceTutorial,openTasks,openEquipment,setOwner,onProfile,onWorkshopUpdate,sceneChanged:close,close,refresh:reload,get visible(){return!!layer;},get mode(){return mode;},get state(){return state;},get raceDemo(){return raceDemo?{phase:raceDemo.phase,completed:raceDemoDone}:null;}};root.BoxGarageGrowth=api;
 })(window);

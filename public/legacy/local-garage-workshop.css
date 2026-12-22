@@ -145,3 +145,45 @@
 #garageWorkshopLayer .garage-pair-amount{display:block;font-size:20px;color:#974512;padding:6px;border-radius:14px;background:#fffcde}
 #garageWorkshopLayer .garage-rush-note{font-size:16px;margin:11px 0 14px}
 #garageWorkshopLayer .garage-pair-quote button{height:42px;font-size:17px;font-weight:bold;border-radius:21px}
+
+#garageWorkshopLayer .garage-shop-open-cards,#garageWorkshopLayer .garage-shop-spaces button{
+ font:900 18px/26px "Microsoft YaHei",sans-serif;cursor:pointer;white-space:nowrap;
+ color:#103653;background:linear-gradient(#fff,#a7eafa);padding:7px 17px;border-radius:12px;
+ border:2px solid #1f608a;box-shadow:0 3px #134b78
+}
+#garageWorkshopLayer .garage-shop-open-cards{
+ position:absolute;left:10%;top:66%;z-index:2;background:linear-gradient(#fff5b7,#ffc659);
+ color:#6b3510;box-shadow:0 3px #995316;border-color:#9c5816
+}
+#garageWorkshopLayer .garage-shop-spaces{
+ box-sizing:border-box;position:absolute;left:6%;right:6%;top:24.5%;height:63%;z-index:2;
+ padding:12px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;
+ grid-template-rows:minmax(0,1fr) 44px;background:linear-gradient(#c2f3ff,#91d4ee);
+ border:3px solid #0789bf;box-shadow:0 4px #0d4c7e;border-radius:13px;color:#173656
+}
+#garageWorkshopLayer .garage-shop-card{
+ background:linear-gradient(#fff,#e0f3ff);border-radius:13px;border:2px solid #4499bd;
+ display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:3px;
+ font:bold 16px/21px "Microsoft YaHei",sans-serif
+}
+#garageWorkshopLayer .garage-card-ticket{
+ width:90%;height:75px;display:flex;align-items:center;justify-content:center;gap:13px;position:relative;overflow:hidden;
+ background:linear-gradient(125deg,#158151,#34ba74);color:white;border-radius:11px;border:3px solid #086442;
+ font:900 21px/30px "Microsoft YaHei",sans-serif;text-shadow:0 2px #0007;box-shadow:inset 0 0 0 3px #fff8,0 3px #14608b26
+}
+#garageWorkshopLayer .garage-shop-card[data-color=red] .garage-card-ticket{background:linear-gradient(125deg,#a12229,#fa5540);border-color:#902227}
+#garageWorkshopLayer .garage-card-ticket b{
+ padding-right:12px;border-right:2px dashed #fff9;font:900 37px/46px Arial;color:#ffefa0
+}
+#garageWorkshopLayer .garage-shop-spaces .garage-card-buy{background:linear-gradient(#f3ff9b,#9ee85b);color:#22440b;border-color:#44701c;box-shadow:0 3px #416319}
+#garageWorkshopLayer .garage-card-buttons{display:flex;justify-content:center;align-items:center;gap:15px;grid-column:1/-1}
+#garageWorkshopLayer .garage-card-order{
+ display:flex;grid-column:1/-1;grid-row:1/-1;align-items:center;justify-content:center;flex-direction:column;gap:13px;
+ background:linear-gradient(#fff7d7,#ffe9b3);border-radius:18px;border:3px solid #e5a83e
+}
+#garageWorkshopLayer .garage-card-order h3{margin:0;font-size:25px;color:#693310}
+#garageWorkshopLayer .garage-card-order strong{font-size:24px;color:#0a5582}
+#garageWorkshopLayer .garage-card-order p{margin:0;font-size:17px;font-weight:bold}
+#garageWorkshopLayer .garage-card-order .garage-card-buttons{margin-top:12px}
+#garageWorkshopLayer .garage-shop-spaces button:disabled{opacity:.7;filter:grayscale(.8);cursor:default}
+#garageWorkshopLayer [data-market-tab=parking]:not(:has(.garage-workshop-status:not(:empty)))::after{content:'重温版 · 能量定价和购买后自动开位为本地规则'}

@@ -494,7 +494,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     reserved:(a,id)=>flea.isFleaReserved(a,'caps',id),db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,sceneStepKey,resolveVisit:social.resolveVisit,partRuns:account=>garagePk?.partRuns(account)??[],friendCharmCase:account=>garagePk?.friendCharmCase(account),countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:account=>garageWorkshop?.isGarageWorkshopBusy(account)||false,friendResearch:(...args)=>garageWorkshop?.friendResearch(...args),pairResearch:(...args)=>garageWorkshop?.pairResearch(...args)});
   const dream=createDreamStore({activeTrial,grantDreamMaterials,drawDreamFlight,diamonds:season.diamonds,getLiveActor,grantDreamEgg,grantSignInSeeds,grantGarageGift,db,one,run,transaction,now,requireProfile,
     persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  garageWorkshop=createGarageWorkshopStore({db,one,run,transaction,now,requireProfile,persist,garage:garage.garageWorkshopBridge,missionHooks:missions.missionHooks,
+  garageWorkshop=createGarageWorkshopStore({db,one,run,transaction,now,isDeploymentDraining,requireProfile,persist,garage:garage.garageWorkshopBridge,missionHooks:missions.missionHooks,
     readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     pay:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     happy:season.happy,getLiveActor,resolveVisit:social.resolveVisit,isFriend:(a,b)=>social.friendAccounts(a).some(row=>row.account===b)&&!social.isSocialBlocked(a,b)});

@@ -26,7 +26,7 @@
   exchanging=false;marketTab='tools';showcaseId='42000032';partnerOpen=false;viewGeneration++;renderGeneration++;opened=false;stopClock();abortRead();writeController?.abort();writeController=null;writeBusy=false;layer?.remove();layer=null;panel=null;data=null;garage=null;catalog=null;mode='';confirmation=null;marketOpened=false;completion=null;purchase=null;notice='';failed=false;if(pending)root.BoxCrystals?.close?.({owner:exchangeOwner});if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;}
  function reconcile(){const next=scope();if(equal(bound,next)&&!leaving)return;if(next.actor!==floorActor){versionFloor=-1;acceptedTime=-1;acceptedSerial=0;floorActor=next.actor;}close();scopeGeneration++;bound=next;}
  function setOwner(value){ownerOverride=String(value||profile()?.account||'');reconcile();}
- function checkedCatalog(value){return value?.rulesVersion===RULES&&Array.isArray(value.recipes)&&value.recipes.length===1&&value.recipes[0].id==='local-apple-car'&&Number.isFinite(value.recipes[0].durationMs)&&value.recipes[0].durationMs>0&&Number.isSafeInteger(value.recipes[0].cost?.wrenches)&&Number.isSafeInteger(value.recipes[0].cost?.energy)&&Array.isArray(value.offers)&&value.offers.length===3&&value.offers.every(offer=>['local-wrench','local-energy','local-egg-crystal'].includes(offer.id)&&offer.currency==='coins'&&Number.isSafeInteger(offer.price)&&offer.price>0&&Number.isSafeInteger(offer.amount)&&offer.amount>0)&&new Set(value.offers.map(o=>o.id)).size===3;}
+ function checkedCatalog(value){return validParkingOffers(value)&&value?.rulesVersion===RULES&&Array.isArray(value.recipes)&&value.recipes.length===1&&value.recipes[0].id==='local-apple-car'&&Number.isFinite(value.recipes[0].durationMs)&&value.recipes[0].durationMs>0&&Number.isSafeInteger(value.recipes[0].cost?.wrenches)&&Number.isSafeInteger(value.recipes[0].cost?.energy)&&Array.isArray(value.offers)&&value.offers.length===3&&value.offers.every(offer=>['local-wrench','local-energy','local-egg-crystal'].includes(offer.id)&&offer.currency==='coins'&&Number.isSafeInteger(offer.price)&&offer.price>0&&Number.isSafeInteger(offer.amount)&&offer.amount>0)&&new Set(value.offers.map(o=>o.id)).size===3;}
  function validShare(q){
   return typeof q?.shareId==='string'&&q.shareId.length>0&&Number.isSafeInteger(q.fee)&&q.fee>=3&&q.fee<=1000000&&
     [0,1,2].includes(q.carry)&&q.amount===Math.floor((q.fee+q.carry)/3)&&q.remainder===(q.fee+q.carry)%3;
@@ -166,6 +166,7 @@
   try{const result=await request(PATH+'/action',{method:'POST',body},controller);if(controller.signal.aborted||!valid(token,view))return null;
    if(action==='rushPair')checkRush(body,result);
    if(action==='claimPartnerEnergy')checkPartnerReceipt(body,result);
+   if(action==='buyParkingCard')checkSpaceOrder(body,result);
    if(action==='buyShowcase')checkShowcaseReceipt(body,result);
    if(action==='buyMachine'||action==='collectMachine')checkMachine(body,result);
    if(!consume(result,serial)){fail(Error('车库状态已变化，请重新读取'));return null;}if(action==='openMarket'){if(typeof result.workshop.marketOpenReceiptId!=='string')throw Error('市场开窗记录无效，请重新打开');marketOpened=true;}confirmation=null;render();return result;}
@@ -173,9 +174,9 @@
   finally{if(writeController===controller){writeController=null;writeBusy=false;if(valid(token,view))render();}}
  }
  function mount(){root.BoxGame?.stop?.();focusBefore=document.activeElement;layer=node('div','garage-workshop-layer');layer.id='garageWorkshopLayer';panel=node('section','garage-workshop-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.tabIndex=-1;layer.append(panel);(document.querySelector('#mapContainer')||document.body).append(layer);layer.onpointerdown=layer.onmousedown=layer.onclick=event=>event.stopPropagation();layer.onkeydown=event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();if(confirmation?.jobId){confirmation=null;render();}else close();}else if(event.key==='Tab'){const controls=[...(panel.querySelector('.garage-pair-quote')||panel).querySelectorAll('button,input')].filter(el=>!el.disabled&&!el.hidden);if(!controls.length){event.preventDefault();panel.focus();}else if(event.shiftKey&&(document.activeElement===controls[0]||document.activeElement===panel)){event.preventDefault();controls.at(-1).focus();}else if(!event.shiftKey&&(document.activeElement===controls.at(-1)||document.activeElement===panel)){event.preventDefault();controls[0].focus();}}};panel.focus();}
- async function open(next){reconcile();const current=scope();if(leaving||!current.actor||current.scene!=='garage'||current.owner!==current.actor)return false;root.BoxGarageGrowth?.close?.();root.BoxGaragePK?.close?.();close();bound=current;opened=true;mode=next;quantity='1';selectedOffer='';viewGeneration++;mount();render();const token=scopeGeneration,view=viewGeneration;const result=await refresh();if((next==='market'||next==='machines')&&result&&valid(token,view)&&data)await act('openMarket');return true;}
- const openResearch=()=>open('research'),openMarket=()=>open('market');
- function catalogOfferValid(value,row){if(row.currency==='energy')return savedMachine(value,row);if(row.currency==='crystals')return savedShowcase(value,row);const offer=value.offers.find(offer=>offer.id===row.offerId);return offer&&Number.isSafeInteger(row.quantity)&&row.quantity>=1&&row.quantity<=100&&row.currency==='coins'&&row.unitPrice===offer.price&&row.totalPrice===offer.price*row.quantity&&row.unitAmount===offer.amount&&row.amount===offer.amount*row.quantity&&row.resource===offer.resource&&row.reward===null;}
+ async function open(next,tab='tools'){reconcile();const current=scope();if(leaving||!current.actor||current.scene!=='garage'||current.owner!==current.actor)return false;root.BoxGarageGrowth?.close?.();root.BoxGaragePK?.close?.();close();bound=current;opened=true;mode=next;marketTab=tab;quantity='1';selectedOffer='';viewGeneration++;mount();render();const token=scopeGeneration,view=viewGeneration;const result=await refresh();if((next==='market'||next==='machines')&&result&&valid(token,view)&&data)await act('openMarket');return true;}
+ const openResearch=()=>open('research'),openMarket=()=>open('market'),openParkingCards=()=>open('market','parking');
+ function catalogOfferValid(value,row){if(row.card)return savedParking(value,row);if(row.currency==='energy')return savedMachine(value,row);if(row.currency==='crystals')return savedShowcase(value,row);const offer=value.offers.find(offer=>offer.id===row.offerId);return offer&&Number.isSafeInteger(row.quantity)&&row.quantity>=1&&row.quantity<=100&&row.currency==='coins'&&row.unitPrice===offer.price&&row.totalPrice===offer.price*row.quantity&&row.unitAmount===offer.amount&&row.amount===offer.amount*row.quantity&&row.resource===offer.resource&&row.reward===null;}
  function back(){close();root.BoxGarageGrowth?.openCars?.();}
  function header(title){panel.setAttribute('aria-label',title);panel.append(node('h2','garage-workshop-title',title),button('garage-workshop-close','关闭',close));}
  function status(){const text=node('p','garage-workshop-status',notice||(writeBusy?'请稍候…':!data?'正在读取车库资料……':''));text.setAttribute('role',failed?'alert':'status');text.setAttribute('aria-live','polite');panel.append(text);if(failed)panel.append(button('garage-workshop-retry','重新读取',async()=>{const result=await refresh();if(result&&(mode==='market'||mode==='machines')&&!marketOpened)await act('openMarket');}));}
@@ -329,7 +330,7 @@
   nav.setAttribute('aria-label','车车商城');
   for(const [id,title] of [['tools','道具'],['cars','小车']]){
    const tab=button('garage-market-tab',title,()=>{marketTab=id;notice='';failed=false;render();},!!confirmation||exchanging||!marketOpened);
-   tab.setAttribute('aria-pressed',String(marketTab===id));nav.append(tab);
+   tab.setAttribute('aria-pressed',String(marketTab===id||marketTab==='parking'&&id==='tools'));nav.append(tab);
   }
   panel.append(nav);
   if(root.BoxGarageGrowth?.openEquipment)panel.append(button('garage-workshop-devices','设备',()=>{
@@ -532,10 +533,96 @@
    panel.append(sheet);
   }
  }
+ function validParkingOffers(value){
+  if(value?.parkingCards===undefined)return true;
+  return Array.isArray(value.parkingCards)&&value.parkingCards.length===2&&value.parkingCards.every((s,i)=>
+    s?.card===(i?'red':'green')&&s.id==='parking-'+s.card&&s.level===(i?30:20)&&s.space===i+5&&
+    s.currency==='energy'&&Number.isSafeInteger(s.price)&&s.price>0&&s.amount===1&&s.resource==='space-'+s.space&&
+    s.name===(i?'红色':'绿色')+'车位卡');
+ }
+ function savedParking(value,r){
+  const item=value.parkingCards?.find(s=>s.id===r.offerId);
+  return !!item&&r.currency==='energy'&&r.unitPrice===item.price&&r.totalPrice===item.price&&
+   r.resource===item.resource&&r.card===item.card&&r.space===item.space&&r.quantity===1&&
+   r.resourceBefore===0&&r.resourceAfter===1&&r.amount===1&&r.unitAmount===1&&r.reward===null&&
+   Number.isSafeInteger(r.parkingVersion)&&r.parkingVersion>0&&Number.isSafeInteger(r.energyBefore)&&
+   r.energyBefore>=item.price&&r.energyAfter===r.energyBefore-item.price;
+ }
+ function checkSpaceOrder(body,result){
+  const r=result?.purchase,p=result?.garage?.parking,s=p?.spaces?.[r?.space-1];
+  const proof=result?.workshop?.marketPurchases?.[0];
+  if(!r||r.account!==bound.actor||r.offerId!==body.offerId||r.requestId!==body.requestId||
+     !savedParking(catalog,r)||r.totalPrice!==body.price||r.marketReceiptId!==body.marketReceiptId||
+     result.workshop?.version!==body.expectedVersion+1||r.energyBefore!==body.expectedEnergy||
+     r.parkingVersion!==body.parkingVersion+1||p?.version!==r.parkingVersion||result.garage.energy!==r.energyAfter||
+     !s?.open||s.id!==r.space||s.card!==r.card||proof?.receiptId!==r.receiptId||
+     proof?.requestId!==body.requestId||proof?.energyAfter!==r.energyAfter||proof?.offerId!==r.offerId)
+   throw Error('未核对到购买的车位卡，请重新查看市场。');
+ }
+ async function purchaseSpace(order){
+  if(order!==confirmation||writeBusy||!valid()||!marketOpened)return;
+  const view=viewGeneration;
+  const result=await act('buyParkingCard',order.fields,order.version);
+  if(view!==viewGeneration||!valid())return;
+  if(result)return;
+  const reason=notice||'请重读车位卡';
+  confirmation=null;await refresh();
+  if(view!==viewGeneration||!valid())return;
+  notice=reason;failed=true;render();
+ }
+ function parkingCards(){
+  const board=node('section','garage-shop-spaces');
+  if(!data||!catalog?.parkingCards){board.append(node('h3','','正在读取车位卡…'));panel.append(board);return;}
+  const order=confirmation,book=garage.parking;
+  if(order){
+   const {price,expectedEnergy}=order.fields;
+   const sheet=node('div','garage-card-order');
+   sheet.append(node('h3','','确认使用'+order.name),node('strong','','能量 '+expectedEnergy+' → '+(expectedEnergy-price)),
+    node('p','','消耗 '+price+' 赛车能量，立即开放 '+order.space+' 号车位。'),
+    node('p','','不改变已有车辆，每种卡只能购买一次。'));
+   const actions=node('div','garage-card-buttons');
+   actions.append(button('','再想想',()=>{confirmation=null;render();}),
+    button('garage-card-buy','确认购买并使用',()=>purchaseSpace(order)));
+   sheet.append(actions);board.append(sheet);panel.append(board);return;
+  }
+  for(const offer of catalog.parkingCards){
+   const slot=book?.spaces.find(s=>s.id===offer.space&&s.card===offer.card);
+   const open=slot?.open,locked=garage.level<offer.level;
+   const busy=!!garage.training||garage.race?.status==='active'||!!data.activeResearch;
+   const disabled=!marketOpened||!slot||locked||open||busy||garage.energy<offer.price;
+   const card=node('article','garage-shop-card');card.dataset.color=offer.card;
+   const ticket=node('div','garage-card-ticket');
+   ticket.append(node('b','',offer.space),node('strong','',offer.name));
+   const balance=data.marketPurchases.find(r=>r.offerId===offer.id);
+   const fee=node('span','',open?(balance?'购买时能量 '+balance.energyBefore+' → '+balance.energyAfter:'车位已开放'):
+    '车库 '+offer.level+' 级 · '+offer.price+' 能量');
+   const label=open?'已开放':!slot?'先领装备':locked?'需要 '+offer.level+' 级':busy?'车库忙碌中':garage.energy<offer.price?'能量不足':'购买'+offer.name;
+   card.append(ticket,fee,button('garage-card-buy',label,()=>{
+    confirmation={version:data.version,name:offer.name,space:offer.space,
+     fields:{offerId:offer.id,price:offer.price,currency:'energy',expectedEnergy:garage.energy,confirmed:true,
+      server:bound.server,parkingVersion:book.version,marketReceiptId:data.marketOpenReceiptId}};
+    notice='';failed=false;render();
+   },disabled));
+   board.append(card);
+  }
+  const actions=node('div','garage-card-buttons');
+  actions.append(button('','返回道具',()=>{marketTab='tools';notice='';failed=false;render();}),
+   button('garage-card-park','安排车位',()=>{
+    const latest=data.marketPurchases.find(r=>r.card);
+    close();root.BoxGarageGrowth?.openParking?.(latest?.space);
+   },!book||!root.BoxGarageGrowth?.openParking));
+  board.append(actions);panel.append(board);
+ }
  function market(){
   header('车车商城');resources();marketTabs();
   panel.dataset.marketTab=marketTab;
+  if(marketTab==='parking')return parkingCards();
   if(marketTab==='cars'&&data&&catalog?.showcase)return carShowcase();
+  if(marketTab==='tools'&&catalog?.parkingCards){
+   panel.append(button('garage-shop-open-cards','车位卡',()=>{
+    marketTab='parking';notice='';failed=false;render();
+   },!marketOpened||!!confirmation));
+  }
   const grid=node('div','garage-workshop-offers');
   for(const row of catalog?.offers||[]){const tile=button('garage-workshop-offer'+(selectedOffer===row.id?' selected':''),'',()=>{selectedOffer=row.id;confirmation=null;render();},!!confirmation);tile.dataset.offerId=row.id;tile.setAttribute('aria-label','选择'+row.name);tile.setAttribute('aria-pressed',String(selectedOffer===row.id));const asset={'local-energy':'energy','local-wrench':'wrench','local-egg-crystal':'egg'}[row.id];
    tile.append(image('UI/garage/lessons/'+asset+'.svg','garage-workshop-icon',''),node('strong','garage-workshop-offer-name',row.name),node('span','garage-workshop-offer-amount','每份 '+row.amount),node('span','garage-workshop-offer-price',row.price+' 盒币'));grid.append(tile);}panel.append(grid);
@@ -547,5 +634,5 @@
  function render(){if(!panel||!valid())return;stopClock();renderGeneration++;panel.replaceChildren();panel.className='garage-workshop-panel garage-workshop-'+mode;panel.dataset.version=String(data?.version??'');if(mode==='research')research();else if(mode==='machines')machines();else market();status();}
  function onProfile(value){if(!value?.account)return;if(value.account===actorProfile.account&&Number.isSafeInteger(actorProfile.revision)&&(!Number.isSafeInteger(value.revision)||value.revision<actorProfile.revision))return;actorProfile=value;reconcile();if(opened)render();}
  function init(options={}){config={...config,...options};actorProfile=options.profile||profile()||{};if(!initialized){initialized=true;root.addEventListener('box:profile',event=>onProfile(event.detail?.profile||event.detail));root.addEventListener('box:scenechange',()=>{leaving=true;close();scopeGeneration++;bound=null;});root.addEventListener('box:scenechanged',()=>{leaving=false;reconcile();});root.addEventListener('box:social',reconcile);root.addEventListener('box:logout',()=>{leaving=true;close();scopeGeneration++;bound=null;});root.addEventListener('pagehide',()=>{leaving=true;close();scopeGeneration++;bound=null;});}reconcile();return api;}
- const api={init,openResearch,openMarket,openMachines,refresh,setOwner,onProfile,close,sceneChanged:close,get visible(){return opened;},get mode(){return mode;},get state(){return data;},get garage(){return garage;}};root.BoxGarageWorkshop=api;
+ const api={init,openResearch,openMarket,openParkingCards,openMachines,refresh,setOwner,onProfile,close,sceneChanged:close,get visible(){return opened;},get mode(){return mode;},get state(){return data;},get garage(){return garage;}};root.BoxGarageWorkshop=api;
 })(window);

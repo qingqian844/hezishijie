@@ -520,3 +520,23 @@ test('快速完成双车 · 扣款后写车或回执失败时整批回滚，允�
  x.inspect(db=>db.exec("DROP TRIGGER rush_fail"));
  assert.equal(payWings(x,order).boxCrystals.balance,0);
 });
+
+test('车位卡 · 任务 1010 只以真实开窗、能量扣款及已开放车位为据',async t=>{
+ const x=fixture(t);x.pkToResearch();x.start();x.finish();
+ const {garageXpForLevel}=await import('../server/garage-catalog.mjs');
+ const active=()=>x.store.getMissions(x.a).missions.active;
+ x.inspect(db=>db.prepare("UPDATE garage_state SET data=json_set(data,'$.xp',?,'$.energy',5000) WHERE account=?")
+   .run(garageXpForLevel(20),x.a));
+ const open=x.market(),body=x.body({action:'buyParkingCard',marketReceiptId:open,offerId:'parking-green',server:1,
+  confirmed:true,price:2000,currency:'energy',parkingVersion:0,expectedEnergy:5000});
+ assert.equal(active().step,4);
+ x.inspect(db=>db.exec(`CREATE TRIGGER ignore_space BEFORE INSERT ON garage_market_purchases
+  BEGIN UPDATE garage_state SET data=json_remove(data,'$.parkingCards.green') WHERE account=NEW.account; END`));
+ const before=x.snapshot();
+ rejected(()=>payWings(x,body),'MISSION_EVIDENCE');assert.equal(x.snapshot(),before);
+ x.inspect(db=>db.exec('DROP TRIGGER ignore_space'));
+ const result=payWings(x,body);
+ assert.equal(result.purchase.space,5);assert.equal(result.garage.energy,3000);
+ assert.equal(active().status,'ready');assert.equal(payWings(x,body).replayed,true);
+ assert.equal(x.current().garage.energy,3000);assert.equal(x.rows('garage_market_purchases').length,1);
+});

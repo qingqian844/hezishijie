@@ -1,5 +1,5 @@
 import {ApiError} from './auth.mjs';
-import {garageBuildingLevel} from './garage-catalog.mjs';
+import {garageBuildingLevel,GARAGE_RULES as R} from './garage-catalog.mjs';
 
 // June guides: two initial spaces, six in all, green/red cards at 20/30.
 // Assigning them to 5/6 and unlocking 3/4 at 6/12 is local. The collection
@@ -59,4 +59,40 @@ export function arrangeGarageCar(data,body,idle){
  parking.occupants[space]=instanceId;
  parking.last={requestId,space,instanceId,previousId,version:parking.version,...(prior&&{prior})};
  return {replayed:false,parked:parking.last,message:instanceId?'已停到 '+space+' 号车位。':'已将小车收回车库。'};
+}
+
+// Historical level gates only. Price and automatic use are local; a card
+// unlocks its own space once without changing the cars already on display.
+export const PARKING_CARDS=Object.freeze([5,6].map(space=>{
+ const card=cards[space];
+ return Object.freeze({id:'parking-'+card,name:space===5?'绿色车位卡':'红色车位卡',space,card,
+  level:levels[space-1],price:space===5?2000:3000,currency:'energy',amount:1,resource:'space-'+space,
+  priceProvenance:'local-parking-v1',originalPrice:null});
+}));
+export const parkingOffer=id=>PARKING_CARDS.find(row=>row.id===id);
+export function buyParkingCard({profile,body,data,time,receiptId,rulesVersion}){
+ const offer=parkingOffer(body.offerId),before=parkingView(data);
+ if(!offer||body.price!==offer.price||body.currency!==offer.currency)fail('PRICE','请核对车位卡的能量价格。');
+ if(garageBuildingLevel(data)<offer.level)fail('LEVEL','需要车库达到 '+offer.level+' 级。');
+ if(data.parkingCards?.[offer.card])fail('OWNED','这个车位已开放，请回去停车。');
+ if(body.parkingVersion!==before.version||body.expectedEnergy!==data.energy)
+  fail('QUOTE','车位或能量已有变化，请重读市场。');
+ if(data.energy<offer.price)fail('ENERGY','赛车能量不足，请先收取设备产出。');
+ const energyBefore=data.energy;
+ data.energy-=offer.price;
+ (data.parkingCards??={})[offer.card]={receiptId,openedAt:time};
+ const version=next(data).version;
+ return {receiptId,account:profile.account,requestId:body.requestId,marketReceiptId:body.marketReceiptId,
+  offerId:offer.id,quantity:1,currency:offer.currency,unitPrice:offer.price,totalPrice:offer.price,
+  energyBefore,energyAfter:data.energy,resource:offer.resource,unitAmount:1,amount:1,resourceBefore:0,resourceAfter:1,
+  parkingVersion:version,card:offer.card,space:offer.space,createdAt:time,rulesVersion,
+  priceProvenance:offer.priceProvenance,missionMode:'purchase',reward:null};
+}
+export function validParkingPayment(data,detail,offer){
+ const card=data.parkingCards?.[offer.card];
+ return detail.currency==='energy'&&detail.quantity===1&&detail.resourceBefore===0&&detail.resourceAfter===1&&
+  detail.card===offer.card&&detail.space===offer.space&&Number.isSafeInteger(detail.energyBefore)&&
+  detail.energyBefore>=offer.price&&detail.energyBefore<=R.maxResource&&detail.energyAfter===detail.energyBefore-offer.price&&
+  data.energy===detail.energyAfter&&data.parking?.version===detail.parkingVersion&&card?.receiptId===detail.receiptId&&
+  card.openedAt===detail.createdAt&&parkingView(data).spaces[offer.space-1].open;
 }

@@ -119,3 +119,108 @@ test('车位 · 同款按编号分辨，取消不写入，错配或中断后重�
   e.api.close();
  }
 });
+
+test('车位卡 · 两档等级、本人实时市场、能量与版本核对，购入即用且重发不重复扣款',async t=>{
+ const g=setup(t,19,8),{a,b,state,store,db,send,request,read,save}=g;
+ const call=await activityApi(t,g),post=(body,p=a)=>call(p,'garage/workshop/action',body);
+ const market=()=>store.getGarageWorkshop(a.account);
+ const opened=await post({action:'openMarket',requestId:randomUUID(),expectedVersion:0});
+ const offer=opened.catalog.parkingCards;
+ assert.deepEqual(offer.map(c=>[c.name,c.level,c.price,c.originalPrice]),[['绿色车位卡',20,2000,null],['红色车位卡',30,3000,null]]);
+ const order=item=>{
+  const {garage,workshop}=market();
+  return {action:'buyParkingCard',requestId:randomUUID(),expectedVersion:workshop.version,server:1,
+    offerId:item.id,price:item.price,confirmed:true,currency:'energy',expectedEnergy:garage.energy,
+    parkingVersion:garage.parking.version,marketReceiptId:workshop.marketOpenReceiptId};
+ };
+ const start=order(offer[0]),before=read();
+ for(const patch of [{confirmed:false},{space:3},{card:'red'},{parkingVersion:-1},{currency:'coins'},{account:b.account},{price:'2000'}])
+  assert.equal((await post({...start,...patch})).status,400);
+ assert.equal((await post(start,b)).status,403);
+ assert.equal((await post({...start,server:2})).code,'GARAGE_FRIEND_ROOM');
+ assert.equal((await post({...start,price:1})).code,'GARAGE_PARK_PRICE');
+ assert.equal((await post(start)).code,'GARAGE_PARK_LEVEL');
+ assert.deepEqual(read(),before);assert.equal(market().workshop.marketPurchases.length,0);
+ save({...read(),xp:garageXpForLevel(20)});
+ assert.equal((await post(order(offer[1]))).code,'GARAGE_PARK_LEVEL');
+ send(request(2,'pear-1'));assert.equal((await post(start)).code,'GARAGE_PARK_QUOTE');
+ const green=order(offer[0]),old=read();
+ assert.equal((await post({...green,expectedEnergy:1000})).code,'GARAGE_PARK_QUOTE');
+ db.exec("CREATE TRIGGER no_card_receipt BEFORE INSERT ON garage_market_purchases BEGIN SELECT RAISE(ABORT,'cancel test card'); END");
+ assert.throws(()=>store.garageWorkshopAction(a.account,green,a.context),/cancel test card/);
+ assert.deepEqual(read(),old);db.exec('DROP TRIGGER no_card_receipt');
+ const all=await Promise.all([post(green),post(green),post(green)]);
+ assert.ok(all.every(r=>r.status===200));
+ assert.equal(all.filter(r=>!r.replayed).length,1);
+ const {purchase,garage}=all[0];
+ assert.equal(purchase.space,5);assert.equal(purchase.energyBefore,5000);assert.equal(purchase.energyAfter,3000);
+ assert.equal(garage.parking.spaces[4].open,true);assert.equal(garage.parking.spaces[5].open,false);
+ assert.equal((await post(order(offer[0]))).code,'GARAGE_PARK_OWNED');
+ assert.equal((await post({...green,price:9})).code,'GARAGE_WORKSHOP_REQUEST_CONFLICT');
+ send(request(5,'pear-4'));assert.equal(state(b).parking.spaces[4].instanceId,'pear-4');
+ save({...read(),xp:garageXpForLevel(30),energy:2999});
+ assert.equal((await post(order(offer[1]))).code,'GARAGE_PARK_ENERGY');
+ save({...read(),energy:3000});
+ const red=order(offer[1]);const r=await post(red);
+ assert.equal(r.purchase.energyAfter,0);assert.equal(r.purchase.space,6);
+ assert.equal((await post(red)).replayed,true);assert.equal(state().energy,0);
+ assert.equal(state().parking.spaces.every(s=>s.open),true);
+ assert.equal(state().parking.spaces[4].instanceId,'pear-4');
+ assert.equal(market().workshop.marketPurchases.length,2);
+ assert.equal(a.profile().coins,3000);assert.equal(state().wrenches,30);
+});
+
+test('车位卡 · 红卡可独立购买，不能借用旧市场凭证或在训练中调整',t=>{
+ const {store,a,b,send,state,tick,first}=setup(t,30);
+ const open=()=>store.garageWorkshopAction(a.account,{action:'openMarket',requestId:randomUUID(),
+  expectedVersion:store.getGarageWorkshop(a.account).workshop.version},a.context).workshop;
+ const old=open(),latest=open();
+ const body={action:'buyParkingCard',offerId:'parking-red',price:3000,currency:'energy',confirmed:true,
+  expectedVersion:latest.version,marketReceiptId:latest.marketOpenReceiptId,parkingVersion:0,
+  requestId:randomUUID(),expectedEnergy:5000,server:1};
+ const buy=(order=body,ctx=a.context)=>store.garageWorkshopAction(a.account,order,ctx);
+ assert.throws(()=>buy({...body,marketReceiptId:old.marketOpenReceiptId}),{code:'GARAGE_MARKET_OPEN_REQUIRED'});
+ assert.throws(()=>buy(body,b.context),{code:'GARAGE_FRIEND_ROOM'});
+ const lesson=send({action:'train',mode:'basic',instanceId:first}).training;
+ assert.throws(()=>buy(),/训练/);assert.equal(state().energy,5000);
+ tick(60000);send({action:'finishTraining',trainingId:lesson.trainingId});buy();
+ const [green,red]=state().parking.spaces.slice(4);
+ assert.equal(green.open,false);assert.equal(red.open,true);assert.equal(state().energy,2000);
+});
+
+test('车位卡 · 取消、重复点击、购买回执丢失或错位后按真实车位重读',async t=>{
+ const {default:client}=await import('./helpers/garage-workshop-client-harness.cjs');
+ for(const kind of ['ok','stale','lost']){
+  const {store,a,now,tick,state}=setup(t,20,4);
+  const writes=[];
+  const e=client.createGarageWorkshopHarness({profile:a.profile(),owner:a.account,now,advance:tick,
+   request:(url,options)=>{
+    if(url.startsWith('/api/garage/workshop/action')){
+     writes.push(options.body.action);
+     const result=store.garageWorkshopAction(a.account,structuredClone(options.body),a.context);
+     if(options.body.action==='buyParkingCard'){
+      if(kind==='lost')throw Error('未接到购买结果');
+      if(kind==='stale')result.purchase.space=6;
+     }
+     return result;
+    }
+    return url.startsWith('/api/garage/workshop')?store.getGarageWorkshop(a.account):store.getGarage(a.account);
+   }});
+  await e.api.openMarket();await client.settle();
+  e.button('车位卡').click();
+  assert.equal(e.button('需要 30 级').disabled,true);
+  e.button('购买绿色车位卡').click();e.button('再想想').click();
+  assert.deepEqual(writes,['openMarket']);assert.equal(state().energy,5000);
+  e.button('购买绿色车位卡').click();
+  const submit=e.button('确认购买并使用');
+  submit.click();submit.click();await client.settle();
+  assert.equal(state().energy,3000);assert.equal(state().parking.spaces[4].open,true);
+  assert.deepEqual(writes,['openMarket','buyParkingCard']);
+  assert.equal(e.button('已开放').disabled,true);
+  assert.equal(e.get('.garage-workshop-status').getAttribute('role'),kind==='ok'?'status':'alert');
+  e.get('.garage-card-park').click();await client.settle();
+  assert.equal(e.garage.mode,'parking');
+  assert.equal(e.api.visible,false);
+  e.garage.close();e.dispatch('pagehide');
+ }
+});
