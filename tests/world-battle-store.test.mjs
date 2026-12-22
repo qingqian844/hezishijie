@@ -302,3 +302,41 @@ test('旧存档进行中的大型洞保留原场次结束时刻和生命，下�
  x.advance(300000);const next=start();assert.notEqual(next.id,b.id);assert.equal(next.hp,540);
  assert.equal(next.endsAt-next.liveAt,600000);
 });
+
+test('自动选弹只在收到明确请求时按命中时的属性换弹，两种模式互斥，原单重试不二次扣弹',t=>{
+ const x=fixture(t),a=x.user('1000001');fighter(x,a);
+ const bossId=x.action(a,{action:'boss-start'}).worldBattles.boss.id;
+ x.advance(5000+9000);
+ const fire={action:'boss-hit',weapon:'icebomb',auto:true,bossId,requestId:x.id()};
+ const before=x.p(a);
+ for(const auto of [1,'true',null,false,{}])denied(()=>x.action(a,{...fire,auto}),'AIM');
+ denied(()=>x.action(a,{...fire,aimPhase:'ice'}),'AIM');
+ denied(()=>x.action(a,{...fire,phase:'norm'}),'FIELDS');
+ denied(()=>x.action(a,{action:'boss-hit',weapon:'icebomb',bossId}),'ELEMENT');
+ assert.deepEqual(x.p(a),before);
+ const hit=x.action(a,fire);assert.equal(hit.receipt.phase,'ice');assert.equal(hit.receipt.weapon,'fireball');
+ assert.equal(hit.receipt.auto,true);assert.equal(hit.receipt.requestId,fire.requestId);
+ assert.equal(hit.receipt.damage,15);assert.equal(hit.worldBattles.boss.hp,165);
+ assert.deepEqual(hit.worldBattles.ammo,{icebomb:10,fireball:9});
+ x.advance(9000);
+ const ice=x.action(a,{action:'boss-hit',weapon:'fireball',auto:true,bossId});
+ assert.equal(ice.receipt.phase,'fire');assert.equal(ice.receipt.weapon,'icebomb');
+ assert.deepEqual(ice.worldBattles.ammo,{icebomb:9,fireball:9});
+ const replay=x.action(a,fire);assert.ok(replay.replayed);assert.deepEqual(replay.receipt,hit.receipt);
+ assert.deepEqual(replay.worldBattles.ammo,ice.worldBattles.ammo);
+ denied(()=>x.action(a,{...fire,weapon:'fireball'}),'REQUEST_CONFLICT');
+ x.advance(600);
+ const manual=x.action(a,{action:'boss-hit',weapon:'fireball',aimPhase:'fire',bossId});
+ assert.equal(manual.receipt.healed,15);assert.equal(manual.receipt.weapon,'fireball');
+ assert.deepEqual(manual.worldBattles.ammo,{icebomb:9,fireball:8});
+});
+test('自动选弹遇到缺弹不能退回同属性射击，库存和战果保持不变',t=>{
+ const x=fixture(t),a=x.user('1000001');
+ x.action(a,{action:'camp-choose',camp:'konglong'});x.move(a,'volcano');
+ x.action(a,{action:'boss-supply',weapon:'fireball'});
+ const bossId=x.action(a,{action:'boss-start'}).worldBattles.boss.id;
+ x.advance(5000+18000);
+ const before=x.p(a);
+ denied(()=>x.action(a,{action:'boss-hit',weapon:'fireball',auto:true,bossId}),'AMMO');
+ assert.deepEqual(x.p(a),before);assert.equal(x.store.getWorldBattles(a).worldBattles.boss.myDamage,0);
+});

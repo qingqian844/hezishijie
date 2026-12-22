@@ -235,3 +235,17 @@
 }
 .door[data-trail=mosArch][data-size=medium]>.lwb-den-size,#localWorldBattles.mos-den .lwb-den-tip[data-size=medium]{color:#ffd483}
 .door[data-trail=mosArch][data-size=large]>.lwb-den-size,#localWorldBattles.mos-den .lwb-den-tip[data-size=large]{color:#ffab9c}
+
+#localWorldBattles .lwb-element-call{
+ --call:#dcffbe;position:absolute;white-space:nowrap;pointer-events:none;z-index:3;
+ padding:6px 10px;border:2px solid #383124;border-radius:18px 18px 18px 6px;
+ color:#163828;background:var(--call);box-shadow:0 2px 2px #13233b99,inset 0 2px #fff9;
+ font:bold 15px/21px "Microsoft YaHei",sans-serif
+}
+.lwb-element-call::after{
+ content:"";position:absolute;left:9px;bottom:-7px;width:11px;height:10px;
+ transform:skewX(-26deg) rotate(36deg);background:var(--call);
+ border:solid #383124;border-width:0 2px 2px 0
+}
+#localWorldBattles .lwb-element-call[data-phase=ice]{--call:#bdf7ff;color:#073e61}
+#localWorldBattles .lwb-element-call[data-phase=fire]{--call:#ffe28e;color:#752900}

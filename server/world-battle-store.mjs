@@ -11,7 +11,7 @@ const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x);
 const day=t=>new Date(t).toISOString().slice(0,10);
 const actions={
- 'camp-choose':['camp'],'camp-equip':[],'boss-start':['den','station','teamId'],'boss-hit':['bossId','weapon','aimPhase','den','station','teamId'],'boss-supply':['weapon','den','station','teamId'],
+ 'camp-choose':['camp'],'camp-equip':[],'boss-start':['den','station','teamId'],'boss-hit':['bossId','weapon','aimPhase','auto','den','station','teamId'],'boss-supply':['weapon','den','station','teamId'],
  'boss-loot':['bossId','server','scene','item','den','station','teamId'],
  'basket-claim':['scene','server','weapon'],'ammo-pick':['scene','server','weapon','bucket','spot'],
  'saolei-join':['suit'],'saolei-leave':[],'saolei-pass':['roundId','target'],'saolei-pick':['dropId'],'saolei-fruit':['fruit','target']
@@ -328,16 +328,22 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
      // A delayed request at the phase boundary must not spend ammunition.
      const phase=worldBattlePhase(b,t),aimed=Object.hasOwn(body,'aimPhase');
      if(aimed&&body.aimPhase!==phase)fail(409,'PHASE','巨蚊兽变色了，重新瞄准吧。这一发没有扣除。');
-     const hit=worldBattleEats(phase,body.weapon);
+     // 手选、旧客户端和自动选弹各自计费。只有选了自动的请求才能改用另一种。
+     const automatic=Object.hasOwn(body,'auto');
+     if(automatic&&(body.auto!==true||aimed))fail(400,'AIM','请选择一种瞄准方式。');
+     const weapon=automatic&&!worldBattleEats(phase,body.weapon)?
+       (phase==='fire'?'icebomb':'fireball'):body.weapon;
+     const hit=worldBattleEats(phase,weapon);
      if(!aimed&&!hit)fail(409,'ELEMENT','属性不对，这一发没有扣除');
      if(t-(b.lastHits[account]??-Infinity)<R.boss.hitMs)fail(429,'HAND','射击太快，这一发没有扣除');
-     add(p,body.weapon,-1);persist(p);
+     add(p,weapon,-1);persist(p);
      const damage=hit?Math.min(R.boss.damage,b.hp):0;
      const healed=hit?0:Math.min(R.boss.heal,b.maxHp-b.hp);
      b.hp+=healed-damage;
      if(damage)b.damage[account]=(b.damage[account]||0)+damage;
      b.lastHits[account]=t;b.revision++;
-     Object.assign(detail,{damage,bossId:b.id,weapon:body.weapon});
+     Object.assign(detail,{damage,bossId:b.id,weapon});
+     if(automatic)Object.assign(detail,{requestId:body.requestId,auto:true,phase});
      if(aimed)Object.assign(detail,{requestId:body.requestId,aimPhase:phase,healed});
      if(damage>0)sagaRound?.(account,'mosquito',p.server,p.scene,b.id);
      if(b.hp===0){

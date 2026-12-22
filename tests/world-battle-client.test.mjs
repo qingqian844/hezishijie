@@ -393,3 +393,26 @@ test('大中小洞的建议人数、单人提示和计时按服务端快照显�
   assert.match(x.get('.lwb-summon').textContent,/休息/);
  }
 });
+
+test('随变色播报口令，自动射击跨过变色由服务端换弹，只采纳核对过的实扣回执',async t=>{
+ const x=await armBoss(t),boss=x.get('.wbBoss'),call=x.get('.lwb-element-call');
+ assert.equal(call.getAttribute('role'),'status');assert.match(call.textContent,/两种/);
+ x.advance(9000);x.api.refresh();await x.reply(x.pending());
+ assert.match(call.textContent,/冰.*火球/);assert.equal(x.get('.lwb-element-call'),call);
+ boss.click();const pending=x.pending('POST'),q=pending.options.body;
+ assert.equal(q.auto,true);assert.equal(q.weapon,'fireball');assert.equal(q.aimPhase,undefined);
+ x.advance(9000);const data=x.execute(pending);
+ assert.equal(data.receipt.weapon,'icebomb');assert.equal(data.receipt.phase,'fire');
+ const malformed=copy(data);malformed.receipt.weapon='fireball';await x.reply(pending,malformed);
+ assert.ok(x.get('.lwb-retry'));assert.match(x.get('.lwb-hp-label').textContent,/180\/180/);
+ x.get('.lwb-retry').click();const again=x.pending('POST');assert.deepEqual(again.options.body,q);
+ await x.reply(again);
+ assert.match(x.get('.lwb-notice').textContent,/原射击.*冰弹命中/);
+ assert.match(call.textContent,/火.*冰弹/);assert.match(x.get('.lwb-hp-label').textContent,/165\/180/);
+ assert.equal(x.get('.s-ice').getAttribute('aria-label'),'2 冰弹，剩余9发');
+ assert.equal(x.get('.s-fire').getAttribute('aria-label'),'1 火球，剩余10发');
+ assert.equal(x.get('.lwb-hit-cloud'),null);
+ x.advance(600);x.get('.s-fire').click();boss.click();const manual=x.pending('POST');
+ assert.equal(manual.options.body.aimPhase,'fire');assert.equal(manual.options.body.auto,undefined);
+ await x.reply(manual);assert.match(x.get('.lwb-notice').textContent,/回血/);
+});
