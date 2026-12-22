@@ -1695,6 +1695,11 @@
         "id": "mouthHerb",
         "type": 0,
         "label": "采仙菇"
+      },
+      {
+        "id": "mirageLook",
+        "type": 0,
+        "label": "用探险装备观察海面"
       }
     ],
     "doors": [
@@ -2479,6 +2484,11 @@
         "id": "yinweiTrainingCampAd",
         "type": 0,
         "label": "隐卫训练营"
+      },
+      {
+        "id": "mirageSpinach",
+        "type": 0,
+        "label": "菠菜 · 恐龙岛的蜃景"
       }
     ],
     "doors": []

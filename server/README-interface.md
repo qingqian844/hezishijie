@@ -1030,3 +1030,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 休息期内有资格的玩家从 `boss.myStanding` 读取自己的 `place`、结算人数 `players` 和 `leaders`。各档只列 `rank`、有效伤害 `damage` 和同档人数 `count`。只读已完成结算，同一分数共享名次，其后按高于本人者总数加一。
 - 沿用本场伤害和实收记录，不改历史奖励、每日上限、残骸归属或战斗状态。离场、旁观和已休息完毕返回空值。
+
+### 恐龙岛的蜃景（第 466 批）
+
+- 沿用 `GET /api/summer` 和 `POST /api/summer/action`。读取 `books.mirage` 的 `step`、`ticket`、`rainbowStones`、`equipped` 与 `done`。按本人实时站台和场景依次执行 `listen@9`、`prepare@mall`、`exchange@mall`、`observe@mouth`、`explain@book`、`report@9`。
+- 交换需传 `answer: "crystal"`，按现有矿石目录归一化，只扣一颗。收据含 `cost: {id:"12027",count:1}` 和 `equipment:true`。回答需传 `answer:"mirage"`。进度、库存和收据同一事务写入，原单重试读原收据，过步、缺货、错答或断线不能结算。不改公民主线进度。

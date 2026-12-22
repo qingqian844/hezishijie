@@ -857,3 +857,19 @@ test('龙嘴的魅影 · 第三项密使灵哨只在本人仍在龙嘴时开页�
   assert.equal(e.transport.length,1);
  }
 });
+
+test('恐龙岛的蜃景 · 延续淘店长和啾啾原按钮，追加任务，只开一次当前地点手册',async()=>{
+ for(const [scene,id,step,key,n] of [['mall','shopkeeper',1,'tao',2],['mall','shopkeeper',2,'tao',2],['book','editorBird',4,'bird',5]]){
+  const e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
+  e.adoptReal(savedProfile(e,{scene,visitOwner:'',summerStories:{plank:{step:1},duanwu:{step:3},mirage:{step}}}));
+  Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});
+  e.ctx.BoxSocial.owner=null;e.open(id,scenes[scene].dialogues[0]);
+  if(scene==='book'){
+   assert.equal(e.control('event3').textContent,'残缺的木板');assert.equal(e.control('event4').textContent,'快乐过端午');
+  }else assert.equal(e.control('event1').textContent,'淘宝贝');
+  const action=e.control('event'+n);assert.equal(action.textContent,'恐龙岛的蜃景');action.click();action.onclick();
+  assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+  e.ack(0,{profile:e.profile()});await flush();
+  assert.equal(frame(e)?.src,'canvas/mirage/index.html?v=video-466#'+key);
+ }
+});

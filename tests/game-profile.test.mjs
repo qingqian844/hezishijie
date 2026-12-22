@@ -1683,3 +1683,19 @@ test('快乐过端午 · 手记只可走向当前任务的门或未采的香草�
   }
   const old=sagaRoute(file+'old','5','duanwu');old.send('granny');assert.equal(old.scope.frame(),old.frame);
 });
+
+test('恐龙岛的蜃景 · 定位当前入口，不自动交换、答题或把玩家直接送到龙嘴',()=>{
+ const file='canvas/mirage/index.html?v=video-466#book';
+ for(const [step,scene,key,spot] of [[0,'9','cave','mirageSpinach'],[1,'3','tao','boxMall'],[2,'mall','tao','shopkeeper'],
+    [3,'mouth','lens','mirageLook'],[4,'4','bird','book'],[4,'book','bird','editorBird'],[5,'9','cave','mirageSpinach']]){
+  const {e,scope,frame,send}=sagaRoute(file,scene,'mirage');
+  const base=e.ctx.BoxAPI.getProfile();e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{mirage:{step}}});
+  let n=0;const node=e.node('#'+spot);node.hidden=false;node.click=()=>n++;
+  for(const wrong of [{server:2},{scene:'ranch'},{account:'other'}])send(key,wrong);
+  send('mouth');send('report');send('exchange');send('observe');send('wrong');
+  send(key,{}, {source:{}});send(key,{}, {origin:'https://else.invalid'});
+  assert.equal(n,0);assert.equal(scope.frame(),frame);
+  send(key);send(key);assert.equal(n,1);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
+ const old=sagaRoute(file+'old','9','mirage');old.send('cave');assert.equal(old.scope.frame(),old.frame);
+});

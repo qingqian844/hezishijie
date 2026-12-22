@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 246 176">
+ <defs>
+  <linearGradient id="sea" x2="0" y2="1">
+   <stop stop-color="#227fa8"/><stop offset=".5" stop-color="#a8f5fa"/>
+   <stop offset=".64" stop-color="#ffecaa"/><stop offset=".66" stop-color="#17b5c5"/><stop offset="1" stop-color="#005682"/>
+  </linearGradient>
+  <linearGradient id="brass" x2=".24" y2="1">
+   <stop stop-color="#fff8aa"/><stop offset=".44" stop-color="#e89e2e"/><stop offset=".8" stop-color="#a94e18"/><stop offset=".92" stop-color="#ffc94c"/>
+  </linearGradient>
+  <linearGradient id="mist" x2="0" y2="1">
+   <stop stop-color="#683b96"/><stop offset=".5" stop-color="#5584b3"/><stop offset="1" stop-color="#87d5d6" stop-opacity=".2"/>
+  </linearGradient>
+  <clipPath id="glass"><circle cx="119" cy="89" r="71"/></clipPath>
+ </defs>
+ <g stroke="#582e1c" stroke-width="4" stroke-linejoin="round">
+  <path fill="url(#brass)" d="M158 126l13-15 58 32q9 6 0 18t-17 6l-54-41Z"/>
+  <circle fill="url(#brass)" cx="119" cy="89" r="83"/>
+  <circle fill="#173e50" stroke="#feefa3" stroke-width="3" cx="119" cy="89" r="75"/>
+ </g>
+ <g clip-path="url(#glass)">
+  <path fill="url(#sea)" d="M47 16h146v146H47z"/>
+  <circle cx="141" cy="89" r="25" fill="#fffcd4"/>
+  <path fill="url(#mist)" d="M51 109l32-21h10V58l-4-4 11-19 11 19-5 4v15h9v-8l12-16 11 16v16h10V61l7-12 7 12v23h10l25 20-55-4-22 7-34-4Z"/>
+  <path fill="none" stroke="#fffedf" stroke-width="3" stroke-linecap="round" d="M52 94h69m-38 6h58m-5-12h50M73 123h25m10 6h58m-45 8h23"/>
+  <path fill="#19596e" d="M38 119l33-15 15 4 25 11zm120 0 20-13 24 3 8 10z"/>
+  <path fill="none" stroke="#fff" opacity=".72" stroke-width="9" stroke-linecap="round" d="M65 67q10-25 33-31"/>
+  <path fill="none" stroke="#084459" stroke-width="2" d="M119 18v18m0 105v18M48 89h20m102 0h20"/>
+ </g>
+ <path fill="#fffede" stroke="#db9a24" stroke-width="2" d="m49 11 5 20 20 6-20 5-5 21-6-21-20-5 20-6Zm145 31 4 12 12 3-12 4-4 12-3-12-12-4 12-3Z"/>
+</svg>

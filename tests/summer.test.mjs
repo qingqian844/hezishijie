@@ -332,3 +332,113 @@ test('端午手记 · 湿地优先，点错可重选，重开接着包。蜜枣�
   const same=ui.requests.at(-1).body;assert.equal(same.requestId,body.requestId);
   await ui.reply(act(same));assert.equal(ui.adopted.length,1);assert.match(ui.byId('hint').textContent,/蜜枣/);
 });
+
+test('蜃景 · 六处线索必须按序到场，旧编号 12 可用，缺石、错题、重复交换均不多扣',async t=>{
+ const x=summerCase(t,'mirage'),{p,read,move,save,actors}=x;
+ p.mission('1001',0);
+ const initial=p.profile(),active=p.progress(),api=await activityApi(t,x);
+ const post=body=>api(p,'summer/action',body);
+ assert.equal((await post(move('listen'))).code,'SUMMER_PLACE');
+ p.visit('9');const first=move('listen');
+ for(const bad of [{equipment:true},{cost:0},{scene:'9'},{answer:'yes'}])
+   assert.equal((await post({...first,...bad})).code,'SUMMER_FIELDS');
+ assert.equal((await post(move('prepare'))).code,'SUMMER_ORDER');
+ assert.equal((await post(first)).summer.books.mirage.step,1);
+ assert.equal((await post(first)).replayed,true);
+ assert.equal((await post(move('prepare'))).code,'SUMMER_PLACE');
+ p.visit('mall');assert.equal((await post(move('prepare'))).summer.books.mirage.step,2);
+ save(q=>q.inventory.gems.push(['12036','琥珀']));
+ const bill=move('exchange','crystal');
+ assert.equal((await post(move('exchange'))).code,'SUMMER_FIELDS');
+ assert.equal((await post(move('exchange','amber'))).code,'SUMMER_ANSWER');
+ assert.equal((await post(bill)).code,'SUMMER_CRYSTAL');
+ assert.deepEqual(p.profile().inventory.gems,[['12036','琥珀']]);
+ save(q=>q.inventory.gems.push([12,'炫彩石'],['12027','炫彩石']));
+ assert.equal(read().summer.books.mirage.rainbowStones,2);
+ const actor=actors.get(p.account);actors.delete(p.account);
+ assert.equal((await post(bill)).code,'SUMMER_ROOM');actors.set(p.account,actor);
+ p.visit('mall',2);assert.equal((await post(bill)).code,'SUMMER_ORDER');p.visit('mall');
+ const pair=await Promise.all([post(bill),post(bill)]);
+ assert.equal(pair.filter(r=>r.replayed).length,1);
+ for(const {receipt,summer} of pair){
+  assert.equal(receipt.equipment,true);assert.deepEqual(receipt.cost,{id:'12027',count:1});
+  assert.equal(summer.books.mirage.equipped,true);assert.equal(summer.books.mirage.rainbowStones,1);
+ }
+ assert.deepEqual(p.profile().inventory.gems,[['12036','琥珀'],['12027','炫彩石']]);
+ assert.equal((await post({...bill,answer:'wrong'})).code,'SUMMER_CONFLICT');
+ assert.equal((await post(move('exchange','crystal'))).code,'SUMMER_ORDER');
+ for(const scene of ['dinosaur','forest','beach']){
+  p.visit(scene);assert.equal((await post(move('observe'))).code,'SUMMER_PLACE');
+ }
+ p.visit('mouth');assert.equal((await post(move('observe'))).summer.books.mirage.step,4);
+ p.visit('book');assert.equal((await post(move('explain'))).summer.books.mirage.step,5);
+ p.visit('9');assert.equal((await post(move('report','fog'))).code,'SUMMER_ANSWER');
+ const last=move('report','mirage'),result=await post(last);
+ assert.equal(result.summer.books.mirage.done,true);assert.equal(result.receipt.reward,undefined);
+ assert.equal((await post(last)).replayed,true);
+ assert.equal((await post(move('report','mirage'))).code,'SUMMER_ORDER');
+ assert.equal(p.profile().coins,initial.coins);assert.deepEqual(p.profile().inventory.items,initial.inventory.items);
+ assert.deepEqual(p.progress(),active);assert.equal(read().summer.books.rings.step,0);
+});
+
+test('蜃景 · 交换时收据落库失败要退还炫彩石，修复后能用原单完成',t=>{
+ const {p,move,act,read,db,save}=summerCase(t,'mirage');
+ p.visit('9');act(move('listen'));p.visit('mall');act(move('prepare'));
+ save(q=>q.inventory.gems.push(['12027','炫彩石']));
+ const order=move('exchange','crystal'),before=p.profile();
+ db.exec("CREATE TRIGGER mirage_stop BEFORE INSERT ON summer_receipts BEGIN SELECT RAISE(ABORT,'mirage failure'); END");
+ assert.throws(()=>act(order),/mirage failure/);assert.deepEqual(p.profile(),before);
+ assert.equal(read().summer.books.mirage.equipped,false);
+ db.exec('DROP TRIGGER mirage_stop');
+ assert.equal(act(order).replayed,false);assert.equal(act(order).replayed,true);
+ assert.equal(read().summer.books.mirage.rainbowStones,0);
+});
+
+test('蜃景手记 · 导航只报目的地，扣石先确认，收据不符核对原单，错画面不能交装备',async t=>{
+ const {p,read,act,move,save}=summerCase(t,'mirage');
+ const open=async entry=>{
+  const ui=counter('mirage',p.profile().scene,'#'+entry,{},p.profile());await ui.reply(read());return ui;
+ };
+ const book=await open('book');book.btn('去找菠菜').click();
+ assert.equal(book.messages[0].destination,'cave');assert.equal(book.messages[0].rule,'mirage');
+ assert.equal(book.messages[0].target.scene,'coffee');assert.equal(book.requests.length,1);
+ p.visit('9');const cave=await open('cave');cave.btn('听长老讲故事').click();
+ await cave.reply(act(cave.requests.at(-1).body));cave.btn('找淘店长').click();
+ assert.equal(cave.messages[0].destination,'tao');
+ p.visit('mall');act(move('prepare'));
+ const absent=await open('tao');assert.equal(absent.btn('用 1 颗炫彩石交换'),undefined);
+ absent.btn('去梦乡找矿石').click();assert.equal(absent.messages[0].destination,'mine');
+ save(q=>q.inventory.gems.push(['12027','炫彩石']));
+ const guide=await open('book');assert.equal(guide.btn('用 1 颗炫彩石交换'),undefined);
+ const sale=await open('tao');
+ sale.btn('用 1 颗炫彩石交换').click();sale.btn('再想想').click();
+ assert.equal(sale.requests.length,1);assert.equal(p.profile().inventory.gems.length,1);
+ sale.btn('用 1 颗炫彩石交换').click();const yes=sale.btn('确定');yes.click();yes.click();
+ assert.equal(sale.requests.length,2);
+ const request=sale.requests.at(-1).body,answer=act(request);
+ assert.equal(request.answer,'crystal');
+ for(const type of ['item','count','equipped','remaining','replay']){
+   const bad=structuredClone(answer);
+   if(type==='item')bad.receipt.cost.id='12036';
+   if(type==='count')bad.receipt.cost.count=2;
+   if(type==='equipped')bad.summer.books.mirage.equipped=false;
+   if(type==='remaining')bad.summer.books.mirage.rainbowStones=1;
+   if(type==='replay')bad.receipt.after=request.ticket;
+   await sale.reply(bad);assert.equal(sale.adopted.length,0);
+   sale.btn('核对收据').click();assert.deepEqual(sale.requests.at(-1).body,request);
+ }
+ await sale.reply(act(request));assert.match(sale.byId('hint').textContent,/未重复扣除/);
+ sale.btn('去城东码头').click();assert.equal(sale.messages[0].destination,'island');
+ assert.equal(p.profile().inventory.gems.length,0);
+ p.visit('forest');assert.equal((await open('lens')).btn('转动镜圈调焦'),undefined);
+ p.visit('mouth');const lens=await open('lens');
+ assert.equal(lens.btn('记下看到的景象'),undefined);lens.btn('转动镜圈调焦').click();
+ assert.equal(lens.requests.length,1);lens.btn('记下看到的景象').click();
+ await lens.reply(act(lens.requests.at(-1).body));lens.btn('去找啾啾').click();
+ assert.equal(lens.messages[0].destination,'bird');
+ p.visit('book');act(move('explain'));p.visit('9');
+ const end=await open('cave');end.btn('涨潮').click();end.btn('海雾').click();
+ assert.equal(end.requests.length,1);end.btn('海市蜃楼').click();await end.reply(act(end.requests.at(-1).body));
+ assert.match(end.byId('hint').textContent,/探险结束/);assert.equal(end.btn('海市蜃楼'),undefined);
+ end.btn('返回场景').click();assert.equal(end.messages[0].type,'box-world-close-game');
+});

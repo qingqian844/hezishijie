@@ -640,3 +640,14 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
 #garageEntryWait section{text-align:center;min-width:286px;padding:17px 29px 20px;background:#fff6ce;border:4px solid #774817;border-radius:18px;box-shadow:0 4px 0 #fc3,0 9px 14px #3a190760}
 #garageEntryWait p{color:#744520;font-size:17px;font-weight:bold;margin:2px 0 16px}
 #garageEntryWait button{font:bold 16px/32px sans-serif;background:linear-gradient(#fff598,#ffbe3e);border:2px solid #894215;border-radius:16px;color:#6a3e14;margin:0 6px;padding:0 21px;cursor:pointer}
+
+#mapContainer>#mirageSpinach{background-image:url("canvas/summer/spinach.svg")}
+#mapContainer>#mirageLook{background-image:url("canvas/mirage/lens.svg");filter:drop-shadow(0 3px 7px #234d69)}
+#mapContainer>:is(#mirageSpinach,#mirageLook):before{
+ position:absolute;top:96%;left:50%;transform:translateX(-50%);box-shadow:0 2px 2px #46241999;
+ border:2px solid #ffdc86;border-radius:14px;padding:3px 14px;background:#603112;color:#fff4c3;
+ font:bold 16px/19px 'Microsoft YaHei',sans-serif;white-space:nowrap;content:'菠菜'
+}
+#mapContainer>#mirageLook:before{content:'观察蜃景';background:#08495a}
+#mapContainer>#mirageSpinach[data-returning="yes"]:before{content:'告诉长老'}
+#mapContainer>#mirageSpinach[data-done="yes"]:after{content:'✓';background:#13705c;color:white}

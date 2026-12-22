@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {mineralFor} from './mining-catalog.mjs';
 import {ApiError} from './auth.mjs';
 import {FROG_ROUTE,frogCollect,gatherFrogItem} from './frog-story.mjs';
 import {GALA_SET} from './gala-furniture.mjs';
@@ -8,7 +9,11 @@ import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 // The 2012 walk-through gives the order and the reward, not a protocol.
 // Story progress is separate from the active citizen chapter. Bit i is a
 // cleaned facet, not an inventory item or a second copy of the reward.
+const rainbow=row=>Array.isArray(row)&&mineralFor(row[0])?.id==='12027';
 const stories={
+  // 2012-08-02 的恐龙岛路线。探险装备记在手册，未找到原道具编号和通关奖励。
+  mirage:[['listen','9'],['prepare','mall'],['exchange','mall','crystal'],
+    ['observe','mouth'],['explain','book'],['report','9','mirage']],
   // 7k7k 178295 names the two plants and the two speakers. The locations
   // for picking, recipe puzzle and date at the end are local replay rules.
   duanwu:[['basket','nongshe'],['pick','5','mugwort'],['hang','nongshe'],
@@ -44,7 +49,9 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       const dates=key==='duanwu'&&profile.summerStories?.duanwu?.dates===1?1:0;
       const ticket=createHash('sha256').update(JSON.stringify(['summer-v1',account,session,server,
         scene,live.owner||'',live.teamId??null,key,step,marks,...(spent?['spent']:[]),...(dates?['date']:[])])).digest('hex').slice(0,32);
-      books[key]={step,marks,ticket,done:step===route.length,...(key==='frog'?{spent}:key==='duanwu'?{dates}:{})};
+      books[key]={step,marks,ticket,done:step===route.length,...(key==='mirage'?
+        {rainbowStones:profile.inventory.gems.filter(rainbow).length,equipped:step>=3}:
+        key==='frog'?{spent}:key==='duanwu'?{dates}:{})};
     }
     return {profile,summer:{account,server,scene,books,helmet:validHat(profile),
       dumplings:magicCount(profile.inventory.items,prize)}};
@@ -78,7 +85,13 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       if(quiz&&answer!==current[2])fail('ANSWER','再仔细看看手册里的提示吧。');
       if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
       let {step,marks}=book,spent=false;
-      if(picking){
+      if(story==='mirage'&&action==='exchange'){
+        // 只有明确确认交换才能扣一颗。原单重发已在上方处理。
+        const index=p.inventory.gems.findIndex(rainbow);
+        if(index<0)fail('CRYSTAL','还缺一颗炫彩石，到花生矿场找找吧。');
+        p.inventory.gems.splice(index,1);
+        step++;
+      }else if(picking){
         const bit=answer==='mugwort'?1:2;
         if(marks&bit)fail('PICKED','这束已经放进竹篮了。');
         marks|=bit;
@@ -118,6 +131,7 @@ export function createSummerStore({db,one,run,transaction,requireProfile,getLive
       persist(p);
       const next=getSummer(account,context);
       const receipt={story,action,ticket,requestId,...(clean?{facet}:quiz?{answer}:{}),step,marks,
+        ...(story==='mirage'&&action==='exchange'?{cost:{id:'12027',count:1},equipment:true}:{}),
         after:next.summer.books[story].ticket,changed:true,...(reward?{reward}:{})};
       run('INSERT INTO summer_receipts(account,request_id,receipt) VALUES(?,?,?)',account,requestId,JSON.stringify(receipt));
       return {...next,receipt,replayed:false};

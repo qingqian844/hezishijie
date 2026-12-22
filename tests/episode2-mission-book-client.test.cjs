@@ -376,8 +376,10 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(rows(e).length,8);assert.equal(e.button('上一页剧情').disabled,true);
   const more=e.button('下一页剧情');assert.equal(more.disabled,false);
   first.emit('keydown',{key:'End'});
+  assert.equal(e.context.document.activeElement,e.button('恐龙岛的蜃景'));
+  assert.equal(rows(e).length,3);assert.equal(e.button('下一页剧情').disabled,true);
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('快乐过端午'));
-  assert.equal(rows(e).length,2);assert.equal(e.button('下一页剧情').disabled,true);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('青蛙公主'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});more.click();
@@ -406,4 +408,14 @@ test('青蛙公主 · 翻第二页进湿地，旧页按钮不会开错故事',as
   assert.equal(e.get('.tale-selected'),e.button('青蛙公主'));
   e.button('查看手册').click();assert.deepEqual(events,['frog']);
   assert.equal(e.calls.length,count);
+});
+
+test('剧情目录 · 蜃景在第二页，续读不提交公民任务，不消费炫彩石',async t=>{
+ const e=await fixture(t,{profile:{summerStories:{mirage:{step:3,marks:0}}}}),shown=[];
+ e.context.BoxGame.openMirage=()=>shown.push('mirage');
+ await e.open();const held=clone(e.missions.state),writes=posts(e).length;
+ e.button('剧情任务').click();e.button('下一页剧情').click();e.button('恐龙岛的蜃景').click();
+ assert.equal(e.get('.tale-picture').src,'canvas/mirage/lens.svg');
+ e.button('查看手册').click();assert.deepEqual(shown,['mirage']);
+ assert.equal(posts(e).length,writes);assert.deepEqual(clone(e.missions.state),held);
 });
