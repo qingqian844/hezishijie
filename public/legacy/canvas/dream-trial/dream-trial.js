@@ -11,13 +11,24 @@
        !Array.isArray(d.days)||d.days.length!==3||!days.every((n,i)=>n===d.days[i])||
        !Array.isArray(d.claims)||d.claims.length>3||d.start!==(d.claims[0]?.day??null)||
        d.slot!==(d.start===null?0:Math.min(3,(d.day-d.start)/span)))return false;
-    let previous=-1,end=null;
+    let previous=-1,previousEnd=0,end=null;
     for(const c of d.claims){
       if(!c||c.action!=='claim'||!ticket(c.ticket)||!stamp(c.slot)||c.slot>=3||c.slot<=previous||
          previous<0&&c.slot!==0||typeof c.id!=='string'||!c.id||typeof c.requestId!=='string'||!c.requestId||
          !stamp(c.claimedAt)||c.claimedAt>t||day(c.claimedAt)!==c.day||c.day!==d.start+c.slot*span||
-         c.days!==days[c.slot]||c.from!==Math.max(end??0,c.claimedAt)||c.expiresAt!==c.from+c.days*span)return false;
-      previous=c.slot;end=c.expiresAt;
+         c.days!==days[c.slot]||!stamp(c.from)||c.expiresAt!==c.from+c.days*span)return false;
+      if(c.from<previousEnd)return false;
+      previous=c.slot;previousEnd=c.expiresAt;
+    }
+    const slices=d.claims.slice();
+    if(d.station!==undefined){
+      const s=d.station;
+      if(!s||!stamp(s.claimedAt)||s.claimedAt>t||!stamp(s.from)||s.expiresAt!==s.from+3*span)return false;
+      slices.push(s);
+    }
+    for(const c of slices.sort((a,b)=>a.from-b.from)){
+      if(c.from!==Math.max(end??0,c.claimedAt))return false;
+      end=c.expiresAt;
     }
     if(d.expiresAt!==end||d.active!==(end!==null&&t<end)||
        d.available!==(d.slot<3&&previous<d.slot))return false;

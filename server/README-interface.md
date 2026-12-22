@@ -779,3 +779,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 砂砾荒漠的 startRaid 使用 areaId 7，依序 1–3 战，首次确认 orders 和 energy 均为 0。与同场 areaId 4 及普通六关分开保存。副本说明的 dune 含原建议等级和面具名。
 - openRaidChest 只认三条连续胜绩。一次给 3 份钻石砂，面具共用 mask:boss-7-1。未抽中可以回普通第一关挑战，打开记录不再抽取。
+
+### 车站密使体验（第 413 批）
+
+- GET /api/station-trial 只认本人在中央车站的当前会话，返回 station。mode 分 original、replay、ready、closed 和 claimed，前两者含 windowStart、windowEnd，closed 有 retryAt。仅领取后含有效收据。时刻以服务端毫秒计。
+- POST /api/station-trial/action 只收 action、requestId、ticket、windowStart 和 confirmed。start 须传空时段并单独确认，claim 核对时段和到期时间。开始与领取均写独立流水，重放只读原单。七月领取不会消费 dream_trials 的三个格子。
+- 有车站体验的玩家到城东查看日历时，trial.station 仅带 claimedAt、from、expiresAt。两份日历按时间顺延，精力按连续区间计算，过期的空档不补时间。

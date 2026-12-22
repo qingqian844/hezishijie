@@ -47,7 +47,7 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
       }
       if(isDeploymentDraining?.())fail('PAUSE','正在更新，请稍后领取。',503);
       if(week!==envoy.week)fail('WEEK','已经换周，请重新查看周薪。');
-      if(!envoy.expiresAt)fail('EXPIRED','请先在巴拉布城东领取密使体验。');
+      if(!envoy.expiresAt)fail('EXPIRED','请先到中央车站或巴拉布城东领取密使体验。');
       if(ticket!==envoy.ticket)fail('CHANGED','场景或体验时间已变化，请重新确认。');
       if(!envoy.available)fail('TAKEN','这周的周薪已经领过了。');
       const before=profile.coins;

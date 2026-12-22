@@ -1,0 +1,23 @@
+body{--ink:#533362;--line:#743b6c;--paper:#ffe2a5;--label:#ffeec4;--shadow:#3e2855;--head:#6d3174}
+main{width:760px;height:478px;grid-template-rows:52px minmax(0,1fr) 41px 53px 21px;
+ background:radial-gradient(ellipse at 50% 25%,#fffcd9,#ffe6a6 67%,#efb753)}
+#list{display:grid;grid-template-columns:218px 1fr;overflow:visible;padding:5px 8px 14px}
+.stub,.ticket{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;
+ border:3px solid #7b3768;border-radius:19px;box-shadow:0 4px #ac6042,inset 0 0 0 5px #fff7e4}
+.stub{border-right:0;border-radius:19px 0 0 19px;color:white;text-shadow:0 2px #63265c;
+ background:radial-gradient(ellipse at 50% 45%,#d08bec,#7f359b 64%,#542581)}
+.stub b{font-size:22px;letter-spacing:4px}
+.emblem{width:150px;height:115px;background:url(../dream-trial/stand.svg) center/contain no-repeat}
+.stub strong{font-size:28px;color:#fff295}
+.stub small{font:bold 18px/1.6 monospace}
+.ticket{border-left-style:dashed;border-radius:0 19px 19px 0;background:#fffbed;color:#683829}
+h2{font-size:24px;color:#74235d;margin:0 0 10px}
+.ticket p{margin:0;font-size:17px;line-height:30px;font-weight:700}
+.ticket button{font-size:20px;margin-top:12px;width:222px}
+.digits,.expired{font:bold 36px/52px monospace;color:#aa391c;letter-spacing:2px;background:#ffe7ae;border-radius:16px;padding:0 23px}
+.expired{font-family:inherit;font-size:28px;line-height:54px}
+.paid{font-size:25px;margin:0 0 15px;padding:3px 17px;border-radius:12px;border:5px double;transform:rotate(-4deg);color:#b32d23}
+#hint{font-size:16px}
+#rules{font-size:14px;color:#6b3218}
+.check{background:#fffbed;font-size:21px;padding:40px 10px}
+#nav button{min-width:135px}

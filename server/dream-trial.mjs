@@ -1,4 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
+import {createStationTrial} from './station-trial.mjs';
 import {ApiError} from './auth.mjs';
 
 // 7k7k, 2012-08-02 (506879): the three dated buttons gave 1, 2, 4
@@ -18,23 +19,26 @@ export function createDreamTrial({db,now,transaction,requireProfile,getLiveActor
   const list=db.prepare('SELECT detail FROM dream_trials WHERE account=? ORDER BY slot');
   const last=db.prepare('SELECT detail FROM dream_trials WHERE account=? ORDER BY slot DESC LIMIT 1');
   const insert=db.prepare('INSERT INTO dream_trials VALUES(?,?,?,?)');
-  // There are at most three slices. Merge extensions so renewing early
-  // never restarts the recovery clock or applies two boosts at once.
+  const {stationClaim,...station}=createStationTrial({
+    db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,
+    lastAugust:account=>{const row=last.get(account);return row?JSON.parse(row.detail):null;}
+  });
+  // Both posters extend a single pass. Use the origin of each slice rather
+  // than its claim time. Two clicks can have identical millisecond stamps.
   function trialPeriods(account){
+    const slices=list.all(account).map(row=>JSON.parse(row.detail)),july=stationClaim(account);
+    if(july)slices.push(july);
     const spans=[];
-    for(const row of list.all(account)){
-      const {from,expiresAt}=JSON.parse(row.detail);
+    for(const {from,expiresAt} of slices.sort((a,b)=>a.from-b.from)){
       const prev=spans.at(-1);
-      if(prev?.expiresAt===from)prev.expiresAt=expiresAt;
+      if(prev&&prev.expiresAt>=from)prev.expiresAt=Math.max(prev.expiresAt,expiresAt);
       else spans.push({from,expiresAt});
     }
     return spans;
   }
   function activeTrial(account,time){
-    const row=last.get(account);
-    if(!row)return null;
-    const {claimedAt,expiresAt}=JSON.parse(row.detail);
-    return time>=claimedAt&&time<expiresAt?{expiresAt,min:5,max:10}:null;
+    const span=trialPeriods(account).find(r=>time>=r.from&&time<r.expiresAt);
+    return span?{expiresAt:span.expiresAt,min:5,max:10}:null;
   }
   function here(account,ctx){
     const p=requireProfile(account),live=ctx?.sessionId&&getLiveActor(account,{sessionId:ctx.sessionId});
@@ -46,10 +50,12 @@ export function createDreamTrial({db,now,transaction,requireProfile,getLiveActor
     const {account,scene,server}=p,day=today(time);
     const claims=list.all(account).map(row=>JSON.parse(row.detail));
     const start=claims[0]?.day??null,slot=start===null?0:Math.min(3,(day-start)/dayMs);
-    const expiresAt=claims.at(-1)?.expiresAt??null;
-    const ticket=createHash('sha256').update(JSON.stringify(['trial',account,server,ctx.sessionId,day,slot])).digest('hex').slice(0,32);
+    const july=stationClaim(account);
+    const expiresAt=Math.max(claims.at(-1)?.expiresAt??0,july?.expiresAt??0)||null;
+    const ticket=createHash('sha256').update(JSON.stringify(['trial',account,server,ctx.sessionId,day,slot,july?.expiresAt])).digest('hex').slice(0,32);
     return {account,scene,server,day,start,slot,days,expiresAt,claims,ticket,
-      active:!!expiresAt&&time>=claims.at(-1).claimedAt&&time<expiresAt,
+      ...(july?{station:{claimedAt:july.claimedAt,from:july.from,expiresAt:july.expiresAt}}:{}),
+      active:!!expiresAt&&time<expiresAt,
       available:slot>=0&&slot<3&&!claims.some(r=>r.slot===slot)};
   }
   function getDreamTrial(account,ctx){
@@ -81,5 +87,5 @@ export function createDreamTrial({db,now,transaction,requireProfile,getLiveActor
       return {profile,serverTime,trial:state(profile,serverTime,ctx),receipt,replayed:false};
     });
   }
-  return {activeTrial,trialPeriods,getDreamTrial,dreamTrialAction};
+  return {activeTrial,trialPeriods,getDreamTrial,dreamTrialAction,...station};
 }

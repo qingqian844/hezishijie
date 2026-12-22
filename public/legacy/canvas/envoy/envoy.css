@@ -8,7 +8,9 @@ h2{margin:8px auto 0;font-size:22px;line-height:38px}
 p{margin:0}
 .pass{color:#fffbe7;border-color:#452471!important;background:radial-gradient(ellipse at 50% 44%,#e9b4ff,#8640b7 53%,#402b80);
   text-shadow:0 2px #502054}
-.emblem{height:120px;background:url(../dream-trial/stand.svg) center/134px 120px no-repeat}
+.emblem{height:68px;background:url(../dream-trial/stand.svg) center/84px 68px no-repeat}
+.pass button{display:block;width:175px;margin:0 auto 9px;font-size:17px}
+.station{color:#123855;border-color:#163955;background:linear-gradient(#d8ffff,#75e8fb 50%,#40c6ed 51%,#59e5f8)}
 .pass p{font-weight:bold;font-size:15px;line-height:33px}
 .calendar{color:#673515;border-color:#863c21;background:linear-gradient(#fff899,#ffcf4f 50%,#ffab26 51%,#ffd34b)}
 .salary{background:#fff9d9;color:#78361a}

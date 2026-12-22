@@ -24,8 +24,9 @@
   function draw({source,el,list,nav,note,button,check,go,refresh}){
     const {envoy:d,receipt,profile:p,replayed}=source;
     const card=el('section',null,'pass'),pay=el('section',null,'salary');
-    card.append(el('h2',d.expiresAt?'密使体验中':'八月免费体验'),el('div',null,'emblem'),
-      el('p',d.expiresAt?'有效至 '+stamp(d.expiresAt):'到巴拉布城东找体验海报'));
+    card.append(el('h2',d.expiresAt?'密使体验中':'免费密使体验'),el('div',null,'emblem'),
+      el('p',d.expiresAt?'有效至 '+stamp(d.expiresAt):'七月车站 · 八月城东'));
+    button(card,d.expiresAt?'查看车站体验券':'车站领三天',()=>go('stationTrial','envoy',true),'station');
     button(card,d.expiresAt?'查看体验日历':'去城东看海报',()=>go('calendar','envoy',true),'calendar');
     pay.append(el('h2','密使最新礼包'),el('p',stamp(d.week).slice(0,5)+' 至 '+stamp(d.resetAt-1).slice(0,5)+'　·　每周一次','period'),
       el('strong','周薪 5000 盒币','amount'),el('p','我的余额　'+p.coins+' 盒币','balance'));
