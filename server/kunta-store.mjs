@@ -1,4 +1,4 @@
-import {battleHours,summerBattle,doubleOrdersUntil} from './battle-hours.mjs';
+import {battleHours,summerBattle,doubleOrdersUntil,dungeonHours} from './battle-hours.mjs';
 import {randomUUID} from 'node:crypto';
 import {ENVOY_CARD,claimEnvoyCard,provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
@@ -307,7 +307,10 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    loadout,slots:derived.slots.map(value=>({...value,item:privateFields?loadout.auxiliary[value.index]:value.item})),chapterCount:state.chapterCount,completedLessons:state.chapterCount,avatar:readPublicYinweiAppearance(one,account)||projectYinweiAppearance({data:JSON.stringify({avatar:state.avatar})},null)||defaultMissionAvatar()};
   if(privateFields){const equipped=new Map([['weapon',state.loadout.weapon],['talisman',state.loadout.talisman],['mask',state.loadout.mask??null],...state.loadout.auxiliary.map((id,index)=>[index,id])].filter(([,id])=>id!==null).map(([slot,id])=>[id,slot]));
    dto.secretOrders=state.secretOrders??0;
-   dto.battleHours=battleHours(now());
+   const clock=now();
+   dto.battleHours=battleHours(clock);
+   const sessions=dungeonHours(clock);
+   if(sessions.length)dto.dungeonHours=sessions;
    const ordersEnd=doubleOrdersUntil(dto.battleHours.start);
    if(ordersEnd)dto.battleHours.ordersEnd=ordersEnd;
    dto.relicStock=relicStock(state);

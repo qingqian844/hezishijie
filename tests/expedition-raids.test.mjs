@@ -657,3 +657,19 @@ test('夺回实验楼 · 已有操场记录可直接选择实验楼，不依赖�
  assert.equal(g.read().secretOrders,0);assert.equal(g.read().dojo.energy,65);
  assert.equal(g.read().raids[1],undefined);assert.equal(Object.keys(g.read().explored).length,4);
 });
+
+test('六月副本 · 实验楼与六关执行同一时段，午间过场不变价，开箱不多给经验',t=>{
+ const g=setup(t,5),{seed,now,tick,read,begin,finish,send,progress,chest}=g;
+ tick(Date.parse('2013-06-19T15:55:00+08:00')-now());
+ seed(25,100,220);playground(g);
+ assert.equal(read().totalXp,260);assert.equal(read().expedition.receipt.dungeonXp,undefined);
+ for(const [clock,reward] of [['15:59:59.999',30],['16:03:00',20],['18:00:00',50],['19:59:59.999',60]]){
+  tick(Date.parse('2013-06-19T'+clock+'+08:00')-now());
+  const {b,last}=finish(begin());
+  assert.equal(b.receipt.xpAdded,reward);assert.equal(b.receipt.dungeonXp,reward===20?undefined:2);
+  assert.equal(progress().wins.at(-1).dungeonXp,b.receipt.dungeonXp);
+  assert.equal(send(last).replayed,true);
+ }
+ assert.equal(read().totalXp,420);assert.equal(read().secretOrders,0);
+ assert.equal(send(chest()).chest.quantity,3);assert.equal(read().totalXp,420);
+});

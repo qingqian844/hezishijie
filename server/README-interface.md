@@ -769,3 +769,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 道场掉落数量（第 410 批）
 
 - 有资格的 `sparring` 回执和事件存 `ordersEnd`。客户端仍只回交原有拾取序号列表。`sparCollect` 按原对战和受理时间核对，活动中返回 `pickup.orderFactor=2`，`ordersAdded` 为实收，与 `growth.ordersAdded` 分列。无标记时每枚仍为一份，收徒不生成掉落计划。
+
+### 六月副本双倍经验（第 411 批）
+
+- 仅活动日返回 kunta.dungeonHours 的两组北京时间起止毫秒。开战时服务端为有效首胜目标记录 expedition.dungeonSession，结束按 startedAt 复核。适用且确有经验时，战报及副本胜绩返回 dungeonXp 2，xpAdded 仍为封顶后的实际值。旧战斗没有标记时不追补。
+- 经验卡只在实际经验高于免费加倍部分时消耗。活动不改变材料、面具、入场费及勇气之翼。

@@ -98,6 +98,7 @@ export function winRaidStage(state,target,record,time){
   fail('RAID_DEPTH','这场探险的进度已变化，请重新打开地图。');
  const win={key:target.key,at:time,receiptId:record.id,xpAdded:record.xpAdded};
  if(record.drop)win.drop=record.drop;
+ if(record.dungeonXp)win.dungeonXp=record.dungeonXp;
  progress.wins.push(win);
  record.raid={depth:target.depth,total:spec.stages.length,complete:progress.wins.length===spec.stages.length};
 }

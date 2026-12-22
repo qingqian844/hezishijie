@@ -31,3 +31,15 @@ export function summerBattle(time){
  const {start,end,active}=battleHours(time);
  return active?{start,end,at:time}:undefined;
 }
+
+// 7k7k 585318 and 585676. Revisit the two June dungeon sessions on
+// the original calendar dates, independent of the summer tower schedule.
+export function dungeonHours(time){
+ const d=new Date(time+8*hour);
+ if(d.getUTCMonth()!==5||d.getUTCDate()<6||d.getUTCDate()>19)return [];
+ const start=Math.floor((time+8*hour)/day)*day-8*hour;
+ return [[13,16],[18,20]].map(([a,b])=>({start:start+a*hour,end:start+b*hour}));
+}
+export function dungeonSession(time){
+ return dungeonHours(time).find(w=>w.start<=time&&time<w.end);
+}

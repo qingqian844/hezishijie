@@ -1,4 +1,5 @@
 import {randomInt} from 'node:crypto';
+import {dungeonSession} from './battle-hours.mjs';
 import {nianTarget,nianBonus,nianScenes,rollNian} from './kunta-nian.mjs';
 import {ApiError} from './auth.mjs';
 import {freezeCard,multiplier,settleCard} from './kunta-supplies.mjs';
@@ -62,6 +63,17 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
   if(b.oxygen&&status==='expired')record.reason='oxygen';
   const won=status==='won'&&b.enemyHp===0&&b.attacks>0;
   const nian=t.key==='event:nian';
+  // No extra reward for a replayed collection grade. A raid win is
+  // already unique. A pre-event battle has no session, even during June.
+  function rewardXp(){
+   const offer=b.dungeonSession&&dungeonSession(b.startedAt);
+   if(b.dungeonSession!==undefined&&(!offer||nian||!t.depth||
+     offer.start!==b.dungeonSession.start||offer.end!==b.dungeonSession.end))
+    fail('HOURS','活动时间与副本开战记录不符，请重新读取战报。');
+   const xp=addXp(state,t.xp*(offer?2:1)*multiplier(b,'xp'));
+   if(offer&&xp>0)record.dungeonXp=2;
+   return xp;
+  }
   if(nian&&won){
    if(!present)fail('PRESENCE','请在当前房间继续挑战。');
    record.nianPoints=yearBonus(account,time);
@@ -71,7 +83,7 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
    record.entry=b.entry;
    if(won){
     if(!present)fail('PRESENCE','请在原房间继续探险。');
-    record.xpAdded=addXp(state,t.xp*multiplier(b,'xp'));
+    record.xpAdded=rewardXp();
     if(t.prizeMask){
      record.drop={};
      awardMask([t.prizeMask],items(account),{},record.drop,id=>grant(account,state,id,record.id));
@@ -87,7 +99,7 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
     if(factor>1)log[t.key].dropFactor=factor;
     record.material={...material,quantity:material.quantity*factor};
    }
-   record.first=true;record.itemId=t.itemId;record.xpAdded=addXp(state,t.xp*multiplier(b,'xp'));
+   record.first=true;record.itemId=t.itemId;record.xpAdded=rewardXp();
   }
   if(won&&b.bossTrial&&t.bossMask&&present){
    const result={};
@@ -106,7 +118,7 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
   if(!t.raid&&t.depth>0&&b.attacks>0&&(won||status==='lost'))record.fortune=markFortune(account,'dungeon',b.id,status,time);
   if(present&&won&&b.bounty)completeBounty(state,b,record,time);
   if(!t.raid&&present&&won&&t.depth>0)rollNian(state,record,randomInt);
-  settleCard(state,b,record);
+  settleCard(state,b,record,record.dungeonXp?t.xp*2:0);
   b.receipt=record;
   if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');
   state.revision++;write(account,state);
@@ -175,6 +187,10 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
    if(present&&!entry&&bountyTarget(state,target,time)){
     const {day,id}=currentBounty(state,time);
     state.expedition.bounty={day,id};
+   }
+   if(!nian&&target.depth>0&&(raid||!Object.hasOwn(state.explored??{},target.key))){
+    const session=dungeonSession(time);
+    if(session)state.expedition.dungeonSession=session;
    }
    freezeCard(state,state.expedition);
    state.revision++;write(account,state);

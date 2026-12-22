@@ -31,15 +31,57 @@
   const left=3-(k.explored[t.key]?.misses||0);
   return left===1?'再胜一次必得本关面具':'至多再胜 '+left+' 次可得本关面具';
  }
+ function validSession(w){
+  if(!Number.isSafeInteger(w?.start)||!Number.isSafeInteger(w?.end))return false;
+  const date=new Date(w.start+28800000),hour=w.start%86400000/3600000;
+  return date.getUTCMonth()===5&&date.getUTCDate()>=6&&date.getUTCDate()<=19&&
+   (hour===5&&w.end===w.start+10800000||hour===10&&w.end===w.start+7200000);
+ }
+ function validExperience(b,t){
+  const w=b.dungeonSession,r=b.receipt;
+  if(w===undefined)return r?.dungeonXp===undefined;
+  if(!validSession(w)||!Number.isSafeInteger(b.startedAt)||b.startedAt<w.start||b.startedAt>=w.end||
+     !t?.depth||t.key==='event:nian')return false;
+  if(!r)return true;
+  if(r.dungeonXp!==(r.xpAdded>0?2:undefined))return false;
+  if(!r.xpAdded)return !r.cardUsed||b.card?.effect!=='xp';
+  const used=b.card?.effect==='xp'&&r.xpAdded>t.xp*2;
+  if(b.card?.effect==='xp'&&(b.card.used!==used||used!==(r.cardUsed?.itemId===b.card.itemId)))return false;
+  return b.status==='won'&&(r.first||r.raid)&&Number.isSafeInteger(r.xpAdded)&&r.xpAdded>0&&
+   r.xpAdded<=t.xp*2*(used?b.card.factor:1);
+ }
+ function dungeonPreview(t){
+  const now=time(),eligible=t?.depth>0&&t.key!=='event:nian'&&(t.raid||!earned(t));
+  const w=eligible&&k.dungeonHours?.find(s=>s.end>now),active=w&&w.start<=now;
+  const factor=(active?2:1)*(k.supplies?.active?.effect==='xp'?k.supplies.active.factor:1);
+  const {maxLevel,xpBase,xpPerLevel}=data.growth??{};
+  const steps=maxLevel-1,limit=steps*(xpBase+xpPerLevel*(steps-1)/2);
+  const left=Number.isSafeInteger(limit)?limit-k.totalXp:t.xp*factor;
+  const xp=k.nextLevelXp===null?0:Math.max(0,Math.min(left,t.xp*factor));
+  return {w,active,xp,rate:active&&xp<=t.xp*2?2:factor};
+ }
+ function dungeonBadge(t){
+  const prep=app.querySelector('.tw-prepare');
+  if(!prep)return;
+  prep.querySelector('.ex-hours')?.remove();
+  const {w,active,xp,rate}=dungeonPreview(t);
+  if(!w||!xp)return;
+  const tag=el('div','tw-envoy ex-hours'+(active?' live':''));
+  tag.append(el('strong','',active?'副本经验 ×'+rate:'下场双倍'),
+   el('span','',w.end-w.start===10800000?'13:00–16:00':'18:00–20:00'),el('b','','现在首胜 +'+xp));
+  tag.title='按开战时刻结算。活动经验可与经验卡叠加，达到上限时仅扣有效卡次。';
+  prep.append(tag);
+ }
+ function experience(b){
+  const r=b.receipt,rate=r.dungeonXp===2&&b.card?.effect==='xp'&&r.cardUsed?2*b.card.factor:2;
+  return (r.dungeonXp?'副本 ×'+rate+' · ':'')+'经验 +'+r.xpAdded;
+ }
  function rewardText(t){
   if(t.bossMask&&earned(t))return '已通关 · '+bossProgress(t);
   if(earned(t))return t.maskPool?'已通关 · '+maskProgress(t):t.depth?'已通关 · 可再战攒运气点':'已通关 · 再次挑战不重复发奖';
   const item=t.itemId?'，点亮图鉴':'';
-  const n=t.xp*(k.supplies?.active?.effect==='xp'?k.supplies.active.factor:1);
-  const {maxLevel,xpBase,xpPerLevel}=data.growth??{};
-  const steps=maxLevel-1,limit=steps*(xpBase+xpPerLevel*(steps-1)/2);
-  const left=Number.isSafeInteger(limit)?limit-k.totalXp:n;
-  return '首次获胜：'+(k.nextLevelXp===null||left<=0?'昆塔已满级':'经验 +'+Math.min(left,n))+item;
+  const {active,rate,xp}=dungeonPreview(t);
+  return (active&&xp?'首胜 ×'+rate+' · ':'首次获胜：')+(xp?'经验 +'+xp:'昆塔已满级')+item;
  }
  function blocked(){return !live()||!k||busy||motion||!!retry||fetchFailed||stale();}
  function button(text,fn,cls='tw-button',disabled=false){
@@ -128,6 +170,9 @@
     !catalog.habitats||!catalog.rules||value!==null&&(!value||value.account!==owner||!Number.isSafeInteger(value.revision)||
     value.revision<(k?.revision??0)||!value.dojo||!value.explored||!Array.isArray(value.bag)||!value.loadout||!Array.isArray(value.slots)))
     throw Error('探险进度需要重新核对。');
+  if(value?.dungeonHours!==undefined&&(!Array.isArray(value.dungeonHours)||value.dungeonHours.length!==2||
+   !value.dungeonHours.every(validSession)||value.dungeonHours[1].start-value.dungeonHours[0].end!==7200000))
+   throw Error('活动时间需要重新核对。');
   if(!validRaids(value,catalog))throw Error('副本探险记录需要重新核对。');
   const b=value?.expedition;
   if(b){
@@ -136,7 +181,7 @@
    if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
    const spec=b.target?.raid&&catalog.raids?.find(r=>r.id===b.target.id);
    if(!validOxygen(b,spec?.oxygen))throw Error('随身氧气记录需要重新核对。');
-   if(!target||!validCounter(b,target)||!root.BoxBattleBoard.validSummerCase(b)||!validEnvoy(b,target,value.bag)||target.key!==b.target.key||b.target.scene!==b.scene||b.target.art!==target.art||
+   if(!target||!validExperience(b,target)||!validCounter(b,target)||!root.BoxBattleBoard.validSummerCase(b)||!validEnvoy(b,target,value.bag)||target.key!==b.target.key||b.target.scene!==b.scene||b.target.art!==target.art||
       !['active','won','lost','scope-left','expired','abandoned'].includes(b.status)||
       b.status==='active'&&(b.scene!==scene||b.server!==server||visit||team)||
       b.status!=='active'&&b.receipt?.outcome!==b.status||
@@ -701,6 +746,7 @@
   };
   board.prepare({own:{name:profile().name,kunta:own,avatar:k.avatar},rival:foe(t),label:t.area+' · 第 '+t.depth+' 战',
    onFight:fight,policy:t.area+'　'+option.name+' · '+option.hint+'　'+(spec.boss||spec.cave?'免费挑战':air?'随身氧气 '+seconds+' 秒':progress?'已入场，本战免费':'首次入场 '+fee)});
+  dungeonBadge(t);
   const nav=el('nav','ex-ready');
   nav.append(button('返回探险',()=>change('raid'),'ex-mini',blocked()),
    el('p','',t.counterSkill?t.name+'　·　每 '+t.counterSkill.period+' 回合一次'+t.counterSkill.name+'，格挡可免去额外伤害。':'第 '+t.depth+' 战　·　'+t.name+'　·　获胜后保留进度，击败全部对手可开宝箱'));
@@ -708,7 +754,7 @@
  }
  function raidResult(b,panel,controls){
   const t=b.target,r=b.receipt,progress=k.raids[t.id],done=r.raid?.complete;
-  const line=r.raid?'经验 +'+r.xpAdded+'　已击败 '+r.raid.depth+' / '+r.raid.total:
+  const line=r.raid?experience(b)+'　已击败 '+r.raid.depth+' / '+r.raid.total:
     b.oxygen?'已保留通关记录，带上氧气再来挑战吧。':'已入场，重试不再扣密令或精力。';
   panel.append(el('p','',line));
   if(b.card?.effect==='xp')showXpCard(b,panel);
@@ -758,6 +804,7 @@
   board.prepare({own:{name:profile().name,kunta:own,avatar:k.avatar},rival:foe(t),label:label+'备战',
    onFight:()=>{if(ready())mutate('startExpedition',{areaId:t.id,depth:t.depth,gate:entry});},
    policy:label+'　'+(t.envoyMask?envoyStatus(t)+'　':'')+(option?option.name+'：'+option.hint+'　':'')+'精力 −'+cost+(k.supplies?.active?'　'+k.supplies.active.label+' ×'+k.supplies.active.left:'')});
+  dungeonBadge(t);
   const actions=el('nav','ex-ready');
   actions.append(button('重选',()=>change('route'),'ex-mini',blocked()),
     el('p','','体力 '+own.stamina+'　武器伤害 '+Math.max(1,k.combat.attackDamage+(entry===1?2:0)-t.combat.guard)+
@@ -778,7 +825,7 @@
   if(b.target.raid)return raidResult(b,panel,controls);
   const nian=r.key==='event:nian';
   if(nian)panel.append(el('p','',r.nianPoints?'年兽退散！运气点 +'+r.nianPoints:'未能赶走年兽。欢迎下次再战！'));
-  else panel.append(el('p','',r.first?(r.xpAdded?'经验 +'+r.xpAdded:'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
+  else panel.append(el('p','',r.first?(r.xpAdded?experience(b):'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
    won?r.maskResult||r.fortune?'已通关 · 本次不再增加经验':'本关已通关，不重复发奖。':r.fortune?'多试几次，找准格挡时机！':'本次没有获得奖励。'));
   if(b.card?.effect==='xp')showXpCard(b,panel);
   if(r.fortune)panel.append(el('b','',r.fortune.points?(r.fortune.capsules===2?'运气点 +'+r.fortune.points+'　扭蛋币 +2（密使双倍）':'昆塔 → 隐卫运气榜 · 运气点 +'+r.fortune.points+'　扭蛋币 +1'):'今日运气点计分场次已满'));
@@ -929,6 +976,19 @@
    if(time()>=b.expiresAt)refresh();else if(auto)beginTurn('attack');else render();
   },Math.max(10,Math.min(remaining+10,delay)));
  }
+ function watchDungeonHours(){
+  const now=time(),w=k.dungeonHours.find(s=>s.end>now);
+  if(!w)return;
+  const edge=now<w.start?w.start:w.end;
+  wake=setTimeout(()=>{
+   if(!live()||busy)return;
+   if(!app.querySelector('.ex-raid-confirm')){render();return;}
+   // Leave a focused fee confirmation alone while the preview changes.
+   const t=raidInfo(raidSpec()).t;
+   if(t)dungeonBadge(t);
+   watchDungeonHours();
+  },Math.ceil(edge-now));
+ }
  function render(){
   clearTimeout(wake);wake=0;clearTimeout(airWake);airWake=0;
   if(!live())return;
@@ -953,6 +1013,7 @@
   if(!play&&route()?.maskPool&&k?.dojo?.envoyUntil>time()){
    wake=setTimeout(()=>{if(live()&&!busy)render();},k.dojo.envoyUntil-time()+1);
   }
+  if(!play&&!fromNian&&route()&&!route().field&&k?.dungeonHours&&view!=='album')watchDungeonHours();
   const shell=el('div','ex-shell');
   if(!play&&!board.showingBag&&!(view==='album'&&chosenFind))shell.append(button(fromBook?'返回背包':'关闭',close,'ex-close'));
   if(problem||fetchFailed||retry){

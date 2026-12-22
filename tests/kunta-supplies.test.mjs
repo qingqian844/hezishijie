@@ -374,3 +374,64 @@ test('密令按本场实际掉落翻倍 · 败场和胜场独立，三倍掉落�
  assert.equal(win.ordersAdded,6);assert.equal(win.bandsAdded,3);assert.equal(win.worldCoins,15);
  assert.equal(k().secretOrders,before+6);assert.equal(k().supplies.active,null);
 });
+
+test('六月副本 · 6日至19日午场晚场独立，按开战瞬间冻结，场地切磋和重打不多领',t=>{
+ for(const [date,bonus] of [
+  ['2013-06-05T13:00:00',false],['2013-06-06T12:59:59.999',false],
+  ['2013-06-06T13:00:00',true],['2013-06-06T15:59:59.999',true],['2013-06-06T16:00:00',false],
+  ['2013-06-15T17:59:59.999',false],['2013-06-15T18:00:00',true],
+  ['2013-06-19T19:59:59.999',true],['2013-06-19T20:00:00',false],['2013-06-20T18:00:00',false],
+  ['2027-06-10T18:20:00',true]
+ ]){
+  const {p,tick,now,act,k,adventure}=setup(t);
+  tick(Date.parse(date+'+08:00')-now());
+  const b=adventure(),r=b.receipt;
+  assert.equal(!!b.dungeonSession,bonus,date);assert.equal(r.dungeonXp,bonus?2:undefined);
+  assert.equal(r.xpAdded,bonus?30:15);assert.equal(r.material.quantity,3);
+  const again=adventure();
+  assert.equal(again.dungeonSession,undefined);assert.equal(again.receipt.xpAdded,0);
+  assert.equal(k().relicStock['64000003'],3);
+  p.visit('boxSchool');
+  const guard=act('startExpedition',{areaId:1073,depth:0,gate:0}).kunta.expedition;
+  assert.equal(guard.dungeonSession,undefined);assert.equal(k().totalXp,r.xpAdded);
+ }
+});
+
+test('六月副本 · 两张卡可到四倍、六倍，满级与自然双倍已经足够时不耗卡',t=>{
+ for(const [id,factor] of [[2,4],[5,6]])for(const left of [500,31,30,12,0]){
+  const {db,a,activate,tick,now,adventure,k}=setup(t);
+  tick(Date.parse('2013-06-12T18:15:00+08:00')-now());activate(id);
+  db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(13875-left,a);
+  const b=adventure(),r=b.receipt;
+  assert.equal(r.xpAdded,Math.min(left,15*factor));assert.equal(r.dungeonXp,left?2:undefined);
+  assert.equal(b.card.used,left>30);assert.equal(k().supplies.active.left,left>30?4:5);
+  assert.equal(r.cardUsed?.left,left>30?4:undefined);
+  assert.equal(adventure().receipt.xpAdded,0);assert.equal(k().supplies.active.left,left>30?4:5);
+ }
+});
+
+test('六月副本 · 旧战局不追补，撤退不扣卡，异常时段不能入账，末回合重放只给一次',t=>{
+ for(const mode of ['old','bad','normal']){
+  const {p,a,tick,now,db,activate,act,send,command,k}=setup(t);
+  tick(Date.parse('2013-06-07T13:50:00+08:00')-now());activate(2);p.visit('boxSchool');
+  const enter=()=>act('startExpedition',{areaId:1,depth:1,gate:1}).kunta.expedition;
+  const first=enter();act('leaveExpedition',{expeditionId:first.id});
+  assert.equal(k().supplies.active.left,5);assert.equal(k().totalXp,0);
+  let b=enter();
+  if(mode==='old')db.prepare("UPDATE kunta_state SET data=json_remove(data,'$.expedition.dungeonSession') WHERE account=?").run(a);
+  if(mode==='bad')db.prepare("UPDATE kunta_state SET data=json_set(data,'$.expedition.dungeonSession.end',?) WHERE account=?").run(b.dungeonSession.end+1,a);
+  let last;
+  while(b.status==='active'){
+   tick(401);last=command('expeditionTurn',{expeditionId:b.id,turn:b.turn,move:'attack'});
+   if(mode==='bad'&&b.enemyHp<=b.combat.attackDamage){
+    assert.throws(()=>send(last),{code:'EXPEDITION_HOURS'});assert.equal(k().totalXp,0);
+    assert.equal(k().supplies.active.left,5);assert.equal(k().relicStock['64000003'],0);break;
+   }
+   b=send(last).kunta.expedition;
+  }
+  if(mode==='bad')continue;
+  assert.equal(b.receipt.xpAdded,mode==='old'?30:60);
+  assert.equal(k().supplies.active.left,4);const paid=k();
+  assert.equal(send(last).replayed,true);assert.deepEqual(k(),paid);
+ }
+});

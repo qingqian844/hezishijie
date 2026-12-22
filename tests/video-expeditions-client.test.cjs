@@ -666,3 +666,51 @@ test('实验楼 · 守卫齐了可以直达，也能从教学楼收据切换，�
  const wrong=ui(a);await wrong.boot(packet);
  assert.equal(wrong.button('宝箱记录'),undefined);assert.equal(actions(wrong).length,0);
 });
+
+test('六月两场 · 从首胜预估到备战依次切换四个整点，刷新提示不自动开战',async t=>{
+ const {x,boot}=await game(t);
+ x.advance(Date.parse('2013-06-06T12:59:59+08:00')-x.now());
+ const e=await boot();assert.match(e.get('.ex-pass').textContent,/经验 \+15/);
+ press(e,'前往备战');assert.match(e.get('.ex-hours').textContent,/下场双倍.*13:00.*\+15/);
+ e.tick(1000);assert.match(e.get('.ex-hours').textContent,/副本经验 ×2.*13:00.*\+30/);
+ e.tick(10800000);assert.match(e.get('.ex-hours').textContent,/下场双倍.*18:00.*\+15/);
+ e.tick(7200000);assert.match(e.get('.ex-hours').textContent,/副本经验 ×2.*18:00.*\+30/);
+ e.tick(7200000);assert.equal(e.get('.ex-hours'),null);
+ assert.equal(actions(e).length,0);assert.equal(e.timerCount,0);
+});
+
+test('六月副本 · 备战后跨界按开战时段结算，获胜记录和次数必须与时段一致',async t=>{
+ const {x,boot,advance,accept,read,a}=await game(t);
+ x.advance(Date.parse('2013-06-19T19:59:59.999+08:00')-x.now());
+ const e=await boot();assert.match(e.get('.ex-pass').textContent,/首胜 ×2.*经验 \+30/);
+ press(e,'前往备战');press(e,'战斗');await accept(e);
+ while(read().kunta.expedition.status==='active'){
+  advance(e);press(e,'武器攻击');await accept(e);
+ }
+ advance(e);
+ assert.match(e.get('.ex-result').textContent,/副本 ×2.*经验 \+30/);
+ for(const modify of [v=>v.dungeonHours[0].end++,v=>v.expedition.startedAt++,
+  v=>delete v.expedition.receipt.dungeonXp,v=>v.expedition.receipt.xpAdded++,
+  v=>delete v.expedition.dungeonSession]){
+  const packet=read(),bad=ui(a);modify(packet.kunta);await bad.boot(packet);
+  assert.ok(bad.get('.ex-warning'));assert.equal(bad.button('前往备战'),undefined);
+ }
+ press(e,'下一关');press(e,'第 1 关 · 普通 · 已收集');
+ press(e,'前往备战');assert.equal(e.get('.ex-hours'),null);
+});
+
+test('六月实验楼 · 换活动时段保留确认弹窗，不替玩家确认',async t=>{
+ const {x,read,a}=await game(t);x.advance(Date.parse('2013-06-07T15:59:59+08:00')-x.now());
+ const packet=read(),dto=packet.kunta;
+ dto.secretOrders=25;dto.explored=Object.fromEntries([1072,1073,1512,1513].map(id=>['sentry:'+id,{at:1}]));
+ const e=ui(a,{search:'?area=5'});await e.boot(packet);
+ press(e,'夺回实验楼');press(e,'备战二氧化碳');press(e,'战斗');
+ const yes=e.button('确认入场');assert.ok(yes);
+ assert.match(e.get('.ex-hours').textContent,/副本经验 ×2/);
+ e.tick(1000);assert.equal(e.button('确认入场'),yes);
+ assert.match(e.get('.ex-hours').textContent,/下场双倍/);
+ e.tick(7200000);assert.equal(e.button('确认入场'),yes);
+ assert.match(e.get('.ex-hours').textContent,/副本经验 ×2.*18:00/);
+ assert.equal(actions(e).length,0);
+ press(e,'再想想');assert.equal(actions(e).length,0);
+});

@@ -389,3 +389,7 @@
 .ex-result nav:has(.ex-school-door){display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
 .ex-result .ex-school-door,.ex-raid-nav .ex-school-door{background:linear-gradient(#268e98,#0e5d68);color:#fffdea;white-space:nowrap}
 .ex-raid-nav:has(.ex-school-door) small{max-width:273px;text-align:center}
+
+.tw-prepare .ex-hours{top:23px;background:linear-gradient(#4b738a,#264a74);border-color:#22365c;line-height:20px}
+.tw-prepare .ex-hours.live{border-color:#895114;background:linear-gradient(#db720e,#ab3f0c);box-shadow:inset 0 2px #ffdf9e,0 2px #763913}
+.tw-prepare .ex-hours b{display:block;color:white;font-size:14px}
