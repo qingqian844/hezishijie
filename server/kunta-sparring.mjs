@@ -1,3 +1,4 @@
+import {summerBattle} from './battle-hours.mjs';
 import {randomInt} from 'node:crypto';
 import {readKuntaRecords} from './kunta-records.mjs';
 import {ApiError} from './auth.mjs';
@@ -162,20 +163,22 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   spendEnergy(state,time,KUNTA_RULES.combatEnergy);
   const {rounds,outcome}=playSparring(me,enemy);
   const result=terms[outcome],id=uuid();
-  const xpAdded=addXp(state,result.xp);
+  const summer=summerBattle(time);
+  const xpAdded=addXp(state,result.xp*(summer?2:1));
   awardDojoMaterials(state,time,{bands:0,orders:result.orders});
   profile.coins+=result.coins;persist(profile);
   const titleWon=recruit&&outcome==='won';
   if(titleWon)run(`INSERT INTO kunta_dojo_titles VALUES(?,?,?,?) ON CONFLICT(dojo) DO UPDATE SET
    champion=excluded.champion,earned_day=excluded.earned_day,earned_at=excluded.earned_at`,target,account,today,time);
   const growth={prize:'awarded',outcome,xpAdded,ordersAdded:result.orders,worldCoins:result.coins,day:today};
+  if(summer&&xpAdded>0)growth.summerXp=2;
   const sports=!recruit&&xpAdded>0&&scoreChallenge?.(id,time,xpAdded);
   if(sports)growth.sports=sports;
   const plan=recruit?{}:{drops:planFor(rounds)};
   if(!event(account,'sparring',today+':'+body.mode+':'+target,{...growth,target,opponent:rival.account,mode:body.mode,id,titleWon,server:profile.server,...plan},time))
    fail('PLAYED','今天已经来过这家道场了。');
   return {message:outcome==='won'?'战斗胜利':'战斗失败',growth,
-   sparring:{id,day:today,mode:body.mode,target,titleWon,me,enemy,outcome,rounds,...plan,arena:history.length%2?'underwater':'temple'}};
+   sparring:{id,day:today,mode:body.mode,target,titleWon,me,enemy,outcome,rounds,...(summer&&{summer}),...plan,arena:history.length%2?'underwater':'temple'}};
  }
  function checkCollection(profile,body){
   requireHere(profile);

@@ -315,3 +315,22 @@ test('勇气之翼 · 道场挑战实得经验回执可返回分榜，拒绝错�
   assert.equal(msg.target.account,a);assert.equal(msg.target.scene,'meditationRoom');
  }
 });
+
+test('道场夏日经验 · 整点更换提示，受理后只按服务器出战记录显示，重复回包不得领取两次',async t=>{
+ for(const change of [null,r=>r.sparring.summer.at=r.sparring.summer.end,r=>r.growth.xpAdded++,r=>r.growth.summerXp=4]){
+  const {e,x,ack,pick,view,visit,response}=await fixture(t);
+  x.advance(Date.parse('2033-05-18T13:00:00+08:00')-x.now()-2);
+  await visit();pick('挑战');assert.equal(e.get('.tw-summer'),null);
+  e.tick(2);x.advance(2);assert.match(e.get('.tw-summer').textContent,/夏日经验 ×2/);
+  pick('战斗');const r=response();
+  if(change){
+   change(r);
+   await ack(r);assert.equal(e.get('.tw-combat-stage'),null);pick('重试原操作');
+   const replay=await ack();assert.equal(replay.replayed,true);
+  }else{
+   await ack(r);e.tick(160000);assert.equal(view(),'collect');await ack();
+  }
+  assert.equal(view(),'result');assert.equal(e.get('.tw-summer-xp').textContent,'夏日经验 ×2');
+  assert.equal(e.timerCount,0);
+ }
+});

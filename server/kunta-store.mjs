@@ -1,3 +1,4 @@
+import {battleHours,summerBattle} from './battle-hours.mjs';
 import {randomUUID} from 'node:crypto';
 import {ENVOY_CARD,claimEnvoyCard,provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
@@ -186,8 +187,15 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
   // use the higher rate, preserving an XP card if it adds nothing.
   const cardRate=multiplier(b,'xp');
   const freeRate=b.qualified&&b.envoyUntil>b.startedAt?2:1;
-  const xpAdded=addXp(state,terms.xp*Math.max(freeRate,cardRate)),bandsAdded=terms.bands*multiplier(b,'drop');
-  if(freeRate===2&&xpAdded>0&&xpAdded<=terms.xp*2)growth.envoyXp=2;
+  // Active combat stacks the summer bonus with an XP card (4×/6×).
+  // Envoy and summer are both free and never stack with each other.
+  const offer=b.summer&&summerBattle(b.startedAt);
+  if(b.summer&&(!offer||offer.at!==b.summer.at||offer.start!==b.summer.start||offer.end!==b.summer.end))
+   fail(409,'KUNTA_TOWER_HOURS','活动时间与开战记录不符，请重新读取战报。');
+  const rate=offer?2*cardRate:Math.max(freeRate,cardRate);
+  const xpAdded=addXp(state,terms.xp*rate),bandsAdded=terms.bands*multiplier(b,'drop');
+  if(offer&&xpAdded>0)growth.summerXp=2;
+  else if(freeRate===2&&xpAdded>0&&xpAdded<=terms.xp*2)growth.envoyXp=2;
   awardDojoMaterials(state,b.endedAt,{bands:bandsAdded,orders:terms.orders});
   p.coins+=terms.coins;persist(p);
   Object.assign(growth,{prize:'awarded',day:day(b.endedAt),xpAdded,bandsAdded,ordersAdded:terms.orders,
@@ -211,7 +219,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    const score=wings?.rush(account,'tower:'+b.id,b.startedAt,b.endedAt,b.wingWeek,growth.xpAdded);
    if(score)growth.sports=score;
   }
-  settleCard(state,b,growth);
+  settleCard(state,b,growth,growth.summerXp?b.target.prizes[status].xp*2:0);
   if((growth.prize==='awarded'||growth.prize==='daily-claimed')&&b.attacks>0){
    const effects=upkeep.wear(account,state,b.ownedLoadout);
    if(effects.length)growth.wear=effects;
@@ -290,6 +298,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    loadout,slots:derived.slots.map(value=>({...value,item:privateFields?loadout.auxiliary[value.index]:value.item})),chapterCount:state.chapterCount,completedLessons:state.chapterCount,avatar:readPublicYinweiAppearance(one,account)||projectYinweiAppearance({data:JSON.stringify({avatar:state.avatar})},null)||defaultMissionAvatar()};
   if(privateFields){const equipped=new Map([['weapon',state.loadout.weapon],['talisman',state.loadout.talisman],['mask',state.loadout.mask??null],...state.loadout.auxiliary.map((id,index)=>[index,id])].filter(([,id])=>id!==null).map(([slot,id])=>[id,slot]));
    dto.secretOrders=state.secretOrders??0;
+   dto.battleHours=battleHours(now());
    dto.relicStock=relicStock(state);
    dto.supplies=supplyView(state);
    dto.bag=rows.map(row=>kuntaItemProjection(row,{privateFields:true,equippedSlot:equipped.get(row.instance_id)??null}));
@@ -310,6 +319,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
     ...(towerGrowth?.treasure?{treasure:towerGrowth.treasure}:{}),
     ...(towerGrowth?.towerMask?{towerMask:towerGrowth.towerMask}:{}),
     ...(towerGrowth?.sports?{sports:clone(towerGrowth.sports)}:{}),
+    ...(towerGrowth?.summerXp?{summerXp:towerGrowth.summerXp}:{}),
     ...(towerGrowth?.envoyXp?{envoyXp:towerGrowth.envoyXp}:{}),
     ...(towerGrowth?.cardUsed?{cardUsed:clone(towerGrowth.cardUsed)}:{}),
     ...(towerGrowth?.prize?{prize:towerGrowth.prize,bandsAdded:towerGrowth.bandsAdded??0,ordersAdded:towerGrowth.ordersAdded??0,
@@ -646,6 +656,8 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
       rules:{...clone(T),floor:target.floor,scene:target.scene},log:[target.name+' Lv'+target.level+'：正式塔战开始，数值为本地规则。']};
      const trial=activeTrial(account,b.startedAt);
      if(trial)b.envoyUntil=trial.expiresAt;
+     const summer=summerBattle(startedAt);
+     if(summer)b.summer=summer;
      freezeCard(state,b);
      const week=unity?.slot(account,'tower',b.startedAt);
      if(week!=null){requireContestFloor(account,b,context);b.sportsWeek=week;}

@@ -1,3 +1,4 @@
+import {battleHours,recordedRate} from './battle-hours.mjs';
 /** Species ids/art come from the original SpriteManager and existing public
  * art. Original external fight/train/evolution SWFs are unavailable. All
  * numeric growth, prices and combat formulas below are local rebuilt rules,
@@ -106,18 +107,16 @@ export function spiritCatalog(){return {version:1,species:ALL_SPECIES,soloBooks,
 
 // The August update lists a 13:00–17:00 spirit battle event (except
 // dungeons). The local daily loop and locking the bonus at start are ours.
-export function spiritDoubleWindow(time){
-  const hour=3600000,day=24*hour,start=Math.floor((time+8*hour)/day)*day+5*hour,end=start+4*hour;
-  return {active:time>=start&&time<end,start,end};
-}
 export function spiritEvent(time,scene){
   const normal=scene==='spiritRoom'||scene==='spriteTrial';
-  const {start,end,active}=spiritDoubleWindow(time);
+  const {start,end,active}=battleHours(time);
   return {normal,active:normal&&active,start,end};
 }
 export function trialXp(origin,startedAt){
   // Pre-event starts (including saved LV21 trials) never change rates.
-  if(origin?.xpRate===undefined)return 15;
-  const rate=spiritEvent(startedAt,origin.context?.scene).active?2:1;
+  if(origin?.xpRate===undefined)return origin?.xpEndsAt===undefined?15:null;
+  const activeRate=recordedRate(startedAt,origin.xpEndsAt);
+  if(!activeRate)return null;
+  const rate=spiritEvent(startedAt,origin.context?.scene).normal?activeRate:1;
   return origin.xpRate===rate?15*rate:null;
 }

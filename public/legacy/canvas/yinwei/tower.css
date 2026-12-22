@@ -204,3 +204,7 @@
  border:2px solid #b55713;box-shadow:0 2px 0 #874508;white-space:nowrap}
 .tw-result button.tw-wings:enabled:hover{filter:brightness(1.12)}
 .tw-result button.tw-wings:focus-visible{outline:3px solid #144b83;outline-offset:2px}
+
+.tw-prepare .tw-summer{border-color:#a6410b;background:linear-gradient(#f38923,#c5370c);box-shadow:inset 0 2px #ffdc80,0 2px #72260e;text-shadow:1px 1px #8d3008}
+.tw-prize-page .tw-summer-xp{position:absolute;top:23px;right:23px;padding:2px 11px;border:2px solid #af4f0b;
+  color:#832902;font:bold 16px/24px "Microsoft YaHei",sans-serif;border-radius:17px;background:linear-gradient(#fffbd6,#ffbf49);box-shadow:inset 0 2px #fff}

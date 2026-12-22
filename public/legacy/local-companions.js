@@ -296,6 +296,10 @@
     }
   }
   const act=body=>mutate('/api/spirits/action',body);
+  function battleHoursText(){
+    const event=spiritState?.event;
+    return event&&event.end-event.start===10800000?'13:00–16:00':'13:00–17:00';
+  }
   function paintEvent(){
     if(kind==='trial'&&trialContext?.point){
       const due=spiritState?.mirror?.refreshAt;
@@ -316,14 +320,14 @@
     const text=current?(live===2?'本局按开战时双倍经验结算':'已有战斗，按开战时规则结算'):
       count===0?'今日奖励已领完 · 08:00 重置':
       !event.normal?'副本不享受双倍经验':
-      (bonus?'双倍经验 · 胜利 30 经验':'13:00–17:00 双倍经验')+(count===null?'':' · 余 '+count+' 次');
+      (bonus?'双倍经验 · 胜利 30 经验':battleHoursText()+' 双倍经验')+(count===null?'':' · 余 '+count+' 次');
     if(slot.textContent!==text)slot.textContent=text;
     slot.dataset.bonus=String(current?live===2:bonus&&count!==0);
   }
   function eventHours(){
     if(!spiritState?.event)return;
     const badge=make('div','trial-hours');
-    badge.title='北京时间 13:00–17:00 开始的精灵小屋或试炼场普通试炼，胜利经验由 15 变为 30，盒币不翻倍。每日前 20 场胜利可得奖励，早 8 点重置。副本、教学和切磋不参加。';
+    badge.title='北京时间 '+battleHoursText()+' 开始的精灵小屋或试炼场普通试炼，胜利经验由 15 变为 30，盒币不翻倍。每日前 20 场胜利可得奖励，早 8 点重置。副本、教学和切磋不参加。';
     panel.append(badge);paintEvent();
   }
   function updateCountdowns(){if(!layer)return;if(kind==='trial'||kind==='growth')paintEvent();const egg=kind==='incubator'?(spiritState?.eggs||[]).find(row=>row.eggId===selectedEgg):null;if(kind==='incubator'&&panel.dataset.readyKey!==(egg?egg.eggId+'/'+String(readyEgg(egg)):'')){renderIncubator();return;}for(const el of panel.querySelectorAll('[data-ready-at]')){const seconds=Math.max(0,Math.ceil((Number(el.dataset.readyAt)-Date.now()-clockOffset)/1000));el.textContent=seconds>=60?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):seconds?seconds+'秒':'已完成';}for(const el of panel.querySelectorAll('[data-unlock-at]'))el.disabled=busy||!!decision||Date.now()+clockOffset<Number(el.dataset.unlockAt);}
@@ -1518,7 +1522,7 @@
     const current=active?.mirror?.key===gate.key&&!gate.won;
     const doubled=gate.xpRate===2;
     if(!context.loot){
-      const caption=current?'本场首胜按开战时'+(doubled?'双倍':'原值')+'结算':field.double?'13:00–17:00 · 首胜双倍进行中':'13:00–17:00 · 首胜双倍经验';
+      const caption=current?'本场首胜按开战时'+(doubled?'双倍':'原值')+'结算':battleHoursText()+(field.double?' · 首胜双倍进行中':' · 首胜双倍经验');
       heading.classList.add('field-hours');heading.dataset.bonus=String(current?doubled:field.double);
       heading.append(make('small','',caption));
     }

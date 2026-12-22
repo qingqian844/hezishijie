@@ -655,3 +655,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - spirits.mirror.double 表示未开战的新首胜是否处于双倍时段，refreshAt 为下一次时段变化的服务器时间。entries 的 firstXp 是基础值，xp 按当前或该场锁定的 xpRate 计算，已胜为 0。earnedXp 反映历史实际记录。remainingXp 合计各未胜光点的 xp。
 - 新首胜开战时由服务端在 fight.mirror 保存 xpRate 和 xp，过关前重新核对时间、对手与数值。fight.reward 及镜像记录保存原倍率。不收客户端倍率。仅有经验预告的旧战局按原值，更早的无预告存档仍为 12。寻蛋、复战零经验。
+
+### 夏日战斗经验（第 385 批）
+
+- kunta.battleHours 由服务端给出当日 start、end、active，时段含开始不含结束。tower.summer 和 sparring.summer 仅在加成局记录 at、start、end。结算校验开战时刻，保留旧局原价。实际获得活动经验时 growth.summerXp 为 2，塔战收据同时记录 summerXp。经验卡单独记倍率、消耗和剩余次数。
+- 新精灵普通试炼及镜像首胜在 trialOrigin 或 mirror 留存 xpEndsAt，与历史使用的 xpRate 一同核验。只有倍率的旧局沿用 17 点截止，未记录倍率的旧局按旧规则。客户端不能指定时段或倍率。

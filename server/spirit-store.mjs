@@ -330,7 +330,8 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     if(shrine)data.fight.shrine={scene:profile.scene,server:profile.server,advantage:foe?.weak===row.id};
     if(mode==='trial'&&typeof profile.scene==='string'&&profile.scene&&Number.isSafeInteger(profile.server)&&profile.server>=1&&profile.server<=120){
       if(party)data.fight.party=party;
-      data.fight.trialOrigin={rulesVersion:TRIAL_RESULT_VERSION,...(party&&{party:1}),levelCap:R.maxLevel,context:context(profile),xpRate:spiritEvent(startedAt,profile.scene).active?2:1};
+      const hours=spiritEvent(startedAt,profile.scene);
+      data.fight.trialOrigin={rulesVersion:TRIAL_RESULT_VERSION,...(party&&{party:1}),levelCap:R.maxLevel,context:context(profile),xpRate:hours.active?2:1,xpEndsAt:hours.end};
       run('INSERT INTO spirit_trial_starts VALUES(?,?,?,?,?,?,?)',data.fight.fightId,profile.account,row.instanceId,profile.scene,profile.server,data.fight.startedAt,JSON.stringify({origin:data.fight.trialOrigin,fight:data.fight}));
     }
     return data.fight;

@@ -1,7 +1,8 @@
 // Six rooms contain real type=11 keys; the three later city echoes are
 // puzzle-only. Opponent assignments, scaling and first-clear rewards are local.
 import {mirrors} from './echoes.mjs';
-import {SPIRIT_BY_ID,spiritStats,spiritDoubleWindow} from './spirit-catalog.mjs';
+import {battleHours,recordedRate} from './battle-hours.mjs';
+import {SPIRIT_BY_ID,spiritStats} from './spirit-catalog.mjs';
 import {grantMedicines,medicineName,TASK_KIT} from './spirit-medicines.mjs';
 import {ApiError} from './auth.mjs';
 
@@ -74,7 +75,7 @@ export function mirrorIntel(data){
 export function mirrorView(data,scene,time){
   const field=fields.get(scene);
   if(!field)return undefined;
-  const done=wins(data),window=spiritDoubleWindow(time);
+  const done=wins(data),window=battleHours(time);
   const refreshAt=time<window.start?window.start:window.active?window.end:window.start+86400000;
   const f=data.fight,active=f?.status==='active'&&f.mode==='mirror'&&f.mirror?.scene===scene?f.mirror:null;
   const entries=field.entries.map(row=>{
@@ -110,11 +111,11 @@ export function openMirror(profile,live,data,row,key,startedAt,allowRepeat=false
     throw new ApiError(409,'MIRROR_HUNT','只有已经战胜、还没获得精灵蛋的光点可以寻蛋。');
   if(repeat&&!allowRepeat&&!hunt)throw new ApiError(409,'MIRROR_CLEARED','这里的邪恶精灵已被打败。');
   const {id,name,number,weak}=gate,stats=spiritStats(id,row.level);
-  const xpRate=spiritDoubleWindow(startedAt).active?2:1;
+  const hours=battleHours(startedAt),xpRate=hours.active?2:1;
   stats.maxHp=Math.round(stats.maxHp*(.87+.035*number));
   stats.attack=Math.round(stats.attack*(.76+.04*number));
   return {
-    mirror:{scene,server,key,number,...(repeat?{xp:0,repeat:true}:{xp:gate.firstXp*xpRate,xpRate}),
+    mirror:{scene,server,key,number,...(repeat?{xp:0,repeat:true}:{xp:gate.firstXp*xpRate,xpRate,xpEndsAt:hours.end}),
       ...(hunt&&{hunt:true}),...((!repeat||hunt)&&{bonus:bonus(id,row.level,hunt)}),
       advantage:SPIRIT_BY_ID.get(row.id).element===weak},
     enemy:{id,name,level:row.level,stats,hp:stats.maxHp,mp:stats.maxMp}
@@ -146,9 +147,9 @@ export function winMirror(data,f,earn,random,deposit){
   const {xp=previousXp,xpRate}=f.mirror;
   // Untimed species quotes predate the August event. A restored battle
   // keeps that quote even when its timestamp falls inside today's window.
-  const timed=xpRate!==undefined,rate=spiritDoubleWindow(f.startedAt).active?2:1;
-  if(timed?(!Number.isSafeInteger(f.startedAt)||xpRate!==rate||f.mirror.xp!==point.firstXp*rate):
-     f.mirror.xp!==undefined&&xp!==point.firstXp)
+  const timed=xpRate!==undefined,rate=recordedRate(f.startedAt,f.mirror.xpEndsAt);
+  if(timed?(!rate||xpRate!==rate||f.mirror.xp!==point.firstXp*rate):
+     f.mirror.xpEndsAt!==undefined||f.mirror.xp!==undefined&&xp!==point.firstXp)
     throw new ApiError(409,'MIRROR_REWARD','光点经验与开战信息不符。');
   const done=wins(data);
   done.add(key);

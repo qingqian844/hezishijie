@@ -519,3 +519,33 @@ test('勇气之翼 · 使命之塔战报核对本局实际经验、赛段与来�
   assert.equal(actions(e).length,0);
  }
 });
+
+test('夏日塔战 · 备战时读取七月三小时或八月四小时，按服务器时钟更新，不主动开战',async()=>{
+ for(const duration of [3,4]){
+  const e=setup(),dto=await canonical(),start=5*3600000,end=start+duration*3600000;
+  dto.battleHours={start,end,active:false};
+  dto.supplies={active:{effect:'xp',factor:3,left:4,label:'三倍经验卡'}};
+  await e.boot(packet(dto,{serverTime:start-30}));assert.equal(e.get('.tw-summer'),null);
+  e.tick(30);assert.equal(e.get('.tw-summer').textContent,'夏日经验 ×613:00–'+(13+duration)+':00');
+  e.tick(duration*3600000);assert.equal(e.get('.tw-summer'),null);assert.equal(actions(e).length,0);
+  e.api.close();assert.equal(e.timerCount,0);
+ }
+});
+
+test('双倍与三倍经验卡叠加 · 收据的开战时刻、实际经验、卡次及活动标记均需对应',async()=>{
+ for(const change of [null,b=>b.summer.at++,b=>b.summer.end+=5,b=>delete b.summer,
+  b=>delete b.receipt.summerXp,b=>b.growth.summerXp=3,b=>{b.receipt.xpAdded=b.growth.xpAdded=208;}]){
+  const e=setup(),b=finishWithPrize(await battle(await canonical()));
+  b.startedAt=5*3600000;b.endedAt=b.startedAt+1700;
+  b.summer={start:b.startedAt,end:9*3600000,at:b.startedAt};
+  b.card={itemId:'60000004',effect:'xp',factor:3,label:'三倍经验卡',used:true};
+  for(const row of [b.receipt,b.growth]){
+   row.cardUsed={itemId:b.card.itemId,left:0};row.summerXp=2;row.xpAdded=624;
+  }
+  change?.(b);
+  await e.boot(packet(await canonical({totalXp:624,tower:b}),{serverTime:b.endedAt}));
+  if(change){assert.equal(e.api.state,null);continue;}
+  e.button('查看上次结果').click();
+  assert.equal(e.get('.tw-summer-xp').textContent,'夏日经验 ×6');assert.equal(actions(e).length,0);
+ }
+});

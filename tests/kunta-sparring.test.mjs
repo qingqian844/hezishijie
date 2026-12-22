@@ -161,3 +161,18 @@ test('运气点只计主动挑战好友的一方，招募和非好友切磋不�
  assert.equal(act(prepare('challenge',c)).growth.fortune,undefined);
  assert.equal(x.db.prepare('SELECT count(*) n FROM kunta_fortune_marks').get().n,1);
 });
+
+test('夏日道场 · 主动出战按受理时间翻倍，被挑战者不加经验，切磋不使用闯塔卡',t=>{
+ for(const [mode,offset,rate] of [['challenge',-1,1],['challenge',0,2],['recruit',0,2],['challenge',4*3600000,1]]){
+  const {x,a,b,prepare,act,saved}=school(t);
+  x.advance(Date.parse('2033-05-18T13:00:00+08:00')-x.now()+offset);
+  x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.cardStock',json(?),'$.activeCard','60000004') WHERE account=?").run('{"60000004":1}',a);
+  const before=saved(b),cmd=prepare(mode),r=act(cmd),win=r.sparring.outcome==='won';
+  assert.equal(r.growth.xpAdded,(win?119:56)*rate);
+  assert.equal(r.growth.summerXp,rate===2?2:undefined);assert.equal(r.sparring.summer?.at,rate===2?x.now():undefined);
+  assert.equal(r.growth.ordersAdded,win?10:3);assert.equal(r.growth.worldCoins,win?56:38);
+  assert.equal(r.kunta.supplies.active.left,1);assert.deepEqual(saved(b),before);
+  x.advance(1);assert.deepEqual(act(cmd).growth,r.growth);
+  assert.equal(saved(a).k.totalXp,r.growth.xpAdded);
+ }
+});

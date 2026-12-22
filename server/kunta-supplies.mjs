@@ -87,12 +87,12 @@ export function freezeCard(state,b){
 export function multiplier(b,effect){
  return b.card?.effect===effect?b.card.factor:1;
 }
-export function settleCard(state,b,result){
+export function settleCard(state,b,result,freeXp=0){
  if(!b.card)return;
  const c=active(state);
  if(!c||c.itemId!==b.card.itemId||c.effect!==b.card.effect||c.factor!==b.card.factor)
   error('CHANGED','战斗卡与开局记录不符');
- if(c.effect==='xp'&&result.xpAdded>0&&!result.envoyXp||c.effect==='drop'&&(result.bandsAdded>0||result.material?.quantity>0))
+ if(c.effect==='xp'&&result.xpAdded>freeXp&&!result.envoyXp||c.effect==='drop'&&(result.bandsAdded>0||result.material?.quantity>0))
   b.card.used=true;
  if(!b.card.used)return;
  const left=--state.cardStock[c.itemId];

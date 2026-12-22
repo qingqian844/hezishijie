@@ -217,8 +217,8 @@ test('双倍时间：教学和神殿不翻倍，试炼场翻倍；旧开赛记�
   const normal=x.finish(a,x.start(a,row.instanceId));assert.equal(normal.spirits.fight.reward.xp,30);assert.equal(normal.spirits.fight.reward.levels,1);
   assert.equal(x.active(a).step,3);
   x.rest(a,row.instanceId);x.go(a,'spiritRoom');const old=x.start(a,row.instanceId);
-  x.run("UPDATE spirit_state SET data=json_remove(data,'$.fight.trialOrigin.xpRate') WHERE account=?",a);
-  x.run("UPDATE spirit_trial_starts SET detail=json_remove(detail,'$.origin.xpRate','$.fight.trialOrigin.xpRate') WHERE fight_id=?",old.fightId);
+  x.run("UPDATE spirit_state SET data=json_remove(data,'$.fight.trialOrigin.xpRate','$.fight.trialOrigin.xpEndsAt') WHERE account=?",a);
+  x.run("UPDATE spirit_trial_starts SET detail=json_remove(detail,'$.origin.xpRate','$.fight.trialOrigin.xpRate','$.origin.xpEndsAt','$.fight.trialOrigin.xpEndsAt') WHERE fight_id=?",old.fightId);
   assert.equal(x.finish(a,old).spirits.fight.reward.xp,15);
   x.rest(a,row.instanceId);x.run("UPDATE spirit_state SET data=json_set(data,'$.trialRewards.count',20) WHERE account=?",a);
   const capped=x.finish(a,x.start(a,row.instanceId));
@@ -538,7 +538,7 @@ test('镜像旧战斗和星章保留原来的 12 经验，更新后的预告、�
  x.go(a,'mirrorWetland');
  const start=point=>x.action(a,{action:'startFight',mode:'mirror',point,instanceId:row.instanceId}).fight;
  assert.equal(start('100003').mirror.xp,16);
- x.run("UPDATE spirit_state SET data=json_remove(data,'$.fight.mirror.xp','$.fight.mirror.xpRate','$.fight.mirror.bonus') WHERE account=?",a);
+ x.run("UPDATE spirit_state SET data=json_remove(data,'$.fight.mirror.xp','$.fight.mirror.xpRate','$.fight.mirror.xpEndsAt','$.fight.mirror.bonus') WHERE account=?",a);
  x.reopen();
  const before=read();assert.equal(before.mirror.entries[2].eligible,false);assert.equal(before.mirror.entries[2].xp,12);assert.equal(before.mirror.remainingXp,88);
  const end=x.finish(a,before.fight).spirits.fight;
@@ -577,4 +577,30 @@ test('旧镜像星章可寻蛋，改站和断线读回均保留开战条件，�
   assert.equal(win.reward.repeat,true);assert.equal(win.reward.hunt,undefined);
   assert.equal(points(),win.enemy.level+5);assert.equal(p().rematch,false);
   assert.deepEqual(p().hunt,hunt);assert.equal(p().earnedXp,12);assert.equal(read().mirror.won,1);
+});
+
+test('七月时段结束后 · 旧普通试炼任务凭证与旧镜像不按新时段重算，新的战斗使用 16 点截止时间',t=>{
+ for(const mode of ['trial','mirror'])for(const legacy of [false,true]){
+  const x=fixture(t),a=x.user();x.prepare(a);const row=x.hatch(a);x.ready(a);
+  x.advance(Date.parse('2033-07-25T16:30:00+08:00')-2000000000000-R.hatchMs);
+  if(mode==='mirror')x.go(a,'mirrorWetland');
+  const f=mode==='trial'?x.start(a,row.instanceId):
+    x.action(a,{action:'startFight',mode,instanceId:row.instanceId,point:'100001'}).fight;
+  const origin=f.mirror??f.trialOrigin;
+  assert.equal(origin.xpRate,1);assert.equal(origin.xpEndsAt,Date.parse('2033-07-25T16:00:00+08:00'));
+  if(legacy){
+   delete origin.xpEndsAt;origin.xpRate=2;
+   if(mode==='trial'){
+    x.run("UPDATE spirit_trial_starts SET detail=json_set(detail,'$.origin',json(?),'$.fight',json(?)) WHERE fight_id=?",
+     JSON.stringify(origin),JSON.stringify(f),f.fightId);
+   }else origin.xp=24;
+   x.run("UPDATE spirit_state SET data=json_set(data,'$.fight',json(?)) WHERE account=?",JSON.stringify(f),a);
+  }
+  x.reopen();const result=x.finish(a,x.store.getSpirits(a).spirits.fight);
+  const expected=(mode==='trial'?15:12)*(legacy?2:1);
+  assert.equal(result.spirits.fight.reward.xp,expected);
+  assert.equal(result.spirits.owned[0].xp,expected);
+  if(mode==='trial'){assert.equal(x.active(a).step,3);assert.equal(x.count('mission_receipts'),1);}
+  else assert.equal(result.spirits.mirror.earnedXp,expected);
+ }
 });

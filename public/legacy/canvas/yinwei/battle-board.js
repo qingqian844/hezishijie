@@ -3,6 +3,18 @@
 (function(root){
   'use strict';
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
+  function summerActive(w,time){
+    return Number.isSafeInteger(w?.start)&&w.start%86400000===5*3600000&&
+      [3,4].includes((w.end-w.start)/3600000)&&w.start<=time&&time<w.end;
+  }
+  function summerBadge(prepare,w,time,card){
+    if(!prepare||!summerActive(w,time))return;
+    const tag=node('div','tw-envoy tw-summer'),factor=card?.effect==='xp'?card.factor:1;
+    tag.append(node('strong','','夏日经验 ×'+factor*2),node('span','','13:00–'+(13+(w.end-w.start)/3600000)+':00'));
+    tag.title='按开战时间计，'+(factor>1?'活动双倍与经验卡叠加。':'活动经验翻倍。')+
+      (card===null?'道场切磋不用卡。':'与密使胜利双倍不叠加。');
+    prepare.append(tag);
+  }
   function icon(item){return item?root.BoxKuntaCard.icon(item):node('span');}
   const drops={
     xpAdded:['经验','assets/reward-exp-v2.png'],bandsAdded:['橡皮筋','assets/dojo-bands.svg'],
@@ -181,6 +193,13 @@
       title.append(art);
       const sheet=node('div','tw-prize-page'),rewards=node('div','tw-prizes');
       sheet.append(node('h3','','战斗获得：'),rewards);
+      if(r.summerXp===2){
+        const factor=r.cardUsed&&Number(r.cardUsed.itemId)>=60000001&&Number(r.cardUsed.itemId)<=60000006?
+          Number(r.cardUsed.itemId)<60000004?2:3:1;
+        const label=node('strong','tw-summer-xp','夏日经验 ×'+factor*2);
+        label.title=factor>1?'活动双倍 × '+factor+' 倍经验卡':'按开战时的夏日双倍结算';
+        sheet.append(label);
+      }
       const order=sparring?['xpAdded','ordersAdded','worldCoins']:Object.keys(drops);
       for(const key of order){
         if(!r[key])continue;
@@ -271,5 +290,5 @@
     }
     turn(0);
   }
-  root.BoxBattleBoard=Object.freeze({create,arena,panel,animateRounds,figure});
+  root.BoxBattleBoard=Object.freeze({create,arena,panel,animateRounds,figure,summerActive,summerBadge});
 })(window);

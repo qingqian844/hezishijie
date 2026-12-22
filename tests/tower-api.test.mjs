@@ -9,8 +9,8 @@ import {tmpdir} from 'node:os';
 import {join,resolve,dirname,basename} from 'node:path';
 import {createGameServer} from '../server/index.mjs';
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function fixture(t){
- const folder=mkdtempSync(join(tmpdir(),'box-tower-http-')),dataFile=join(folder,'isolated.sqlite');let time=Date.now(),nonce=0;
+async function fixture(t,hour=11){
+ const folder=mkdtempSync(join(tmpdir(),'box-tower-http-')),dataFile=join(folder,'isolated.sqlite');let time=Date.UTC(2026,11,10,hour-8),nonce=0;
  const challenge=fixtureChallenge();
  const game=await createGameServer({captchaVerifier:challenge,dataFile,now:()=>time,apiOptions:{rateLimits:false}}),address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port,sockets=[];
  const db=new DatabaseSync(dataFile),id=()=>`tower-http-${++nonce}`;
@@ -28,8 +28,8 @@ async function fixture(t){
  return {game,db,api,user,connect,read,action,enroll,id,snapshot,folder,advance:ms=>time+=ms};
 }
 
-test('real Cookie/WS target start, frozen gear, exact-target turns and private tower hints award the real wallet once without auto-claiming the mission',async t=>{
- const x=await fixture(t),a=await x.user('塔战接口甲'),b=await x.user('塔战接口乙');await x.connect(a);await x.connect(b);await x.enroll(a);await x.enroll(b);
+for(const rate of [1,2])test('real Cookie/WS target, gear, private hints and wallet paid once without auto-claiming the mission, XP ×'+rate,async t=>{
+ const x=await fixture(t,rate===2?14:11),a=await x.user('塔战接口甲'),b=await x.user('塔战接口乙');await x.connect(a);await x.connect(b);await x.enroll(a);await x.enroll(b);
  assert.equal((await x.api('/api/kunta')).status,401);assert.equal((await x.api('/api/kunta/catalog')).status,401);assert.equal((await x.api('/api/kunta?account='+b.account,{cookie:a.cookie})).status,400);
  const revision=(await x.read(a)).data.kunta.revision;assert.equal((await x.action(a,{action:'startTower',targetId:1000,expectedRevision:revision})).data.code,'KUNTA_TOWER_SCENE');
  await a.channel.join('tower1F');const beforeProfile=x.game.store.getProfile(a.account),beforeMission=x.game.store.getYinweiMissions(a.account).yinweiMissions;
@@ -42,7 +42,7 @@ test('real Cookie/WS target start, frozen gear, exact-target turns and private t
  const wrong=await x.action(a,{action:'towerTurn',battleId:initial.id,targetId:1001,turn:0,move:'attack'});assert.equal(wrong.status,409);assert.equal(wrong.data.code,'KUNTA_TOWER_TARGET_CONFLICT');
  assert.equal((await x.action(b,{action:'abandonTower',battleId:initial.id,targetId:1000})).status,404);
  let result=r;while(result.data.kunta.tower.status==='active'){const battle=result.data.kunta.tower;x.advance(401);result=await x.action(a,{action:'towerTurn',battleId:battle.id,targetId:1000,turn:battle.turn,move:'attack'});assert.equal(result.status,200);}
- const final=result.data.kunta.tower;assert.equal(final.status,'won');assert.equal(final.receipt.kind,'kuntaTower');assert.equal(final.receipt.targetId,1000);assert.equal(final.receipt.qualified,true);assert.equal(final.receipt.worldCoins,15);assert.equal(final.receipt.xpAdded,104);assert.deepEqual(final.receipt.itemsGranted,[]);
+ const final=result.data.kunta.tower;assert.equal(final.status,'won');assert.equal(final.receipt.kind,'kuntaTower');assert.equal(final.receipt.targetId,1000);assert.equal(final.receipt.qualified,true);assert.equal(final.receipt.worldCoins,15);assert.equal(final.receipt.xpAdded,104*rate);assert.equal(final.receipt.summerXp,rate===2?2:undefined);assert.deepEqual(final.receipt.itemsGranted,[]);
  assert.deepEqual(final.ownedLoadout,initial.ownedLoadout);assert.deepEqual(final.combat,initial.combat);assert.deepEqual((await x.read(a)).data.kunta.tower,final);
  assert.equal(x.game.store.getProfile(a.account).coins,beforeProfile.coins+15);assert.equal(x.game.store.getProfile(a.account).bankCoins,beforeProfile.bankCoins);assert.deepEqual(x.game.store.getProfile(a.account).inventory,beforeProfile.inventory);assert.deepEqual(x.game.store.getYinweiMissions(a.account).yinweiMissions,beforeMission);
  const publicCard=await x.api('/api/players/'+a.account+'/public',{cookie:b.cookie});assert.equal(publicCard.status,200);assert.equal(publicCard.data.user.kunta.tower,undefined);assert.equal(JSON.stringify(publicCard.data.user.kunta).includes('instanceId'),false);assert.equal(publicCard.data.user.kunta.towerPrizes,undefined);assert.equal(publicCard.data.user.kunta.dojo,undefined);

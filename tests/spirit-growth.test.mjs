@@ -633,6 +633,7 @@ test('镜像经验 · 加成开放前的两种存档仍按原开局，伪造倍�
   e.advance(5*3600000);
   const f=start('100003');assert.equal(f.mirror.xp,32);
   const m=f.mirror;
+  if(mode==='noQuote'||mode==='base')delete m.xpEndsAt;
   if(mode==='noQuote'){delete m.xp;delete m.xpRate;delete m.bonus;}
   if(mode==='base'){m.xp=16;delete m.xpRate;}
   if(mode==='amount')m.xp=16;

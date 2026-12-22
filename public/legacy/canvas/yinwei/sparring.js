@@ -12,7 +12,7 @@
  const params=new URLSearchParams(root.location.search);
  let actor,server,k=null,visit=null,closed=false,reading=false,sending=false,retry=null,hint=-1;
  let view='roster',mode='challenge',tab=params.get('tab')==='friends'?'friends':'recommended',page=1;
- let loading=null,piles=null;
+ let loading=null,piles=null,clockAt=0,clockTick=0,bonusTimer=0;
  let tip='',ready=false,failed=false,epoch=0,arena=null,timer=0,receipt=null,selected=null;
  const here=()=>!closed&&actor&&String(profile()?.account)===actor&&profile()?.server===server&&
   profile()?.scene==='meditationRoom'&&(!host.BoxScenes?.current||host.BoxScenes.current==='meditationRoom');
@@ -26,7 +26,7 @@
  function stopAnimation(){clearTimeout(timer);piles?.finish();piles=null;arena?.motion?.destroy();arena=null;}
  const underlying=()=>host.document?.getElementById('dojoScene');
  function stop(){
-  if(closed)return;closed=true;epoch++;loading?.close();loading=null;stopAnimation();events.splice(0).forEach(remove=>remove());
+  if(closed)return;clearTimeout(bonusTimer);closed=true;epoch++;loading?.close();loading=null;stopAnimation();events.splice(0).forEach(remove=>remove());
   underlying()?.classList.remove('dojo-visiting');
   app.replaceChildren();k=visit=receipt=null;
  }
@@ -101,6 +101,7 @@
     !Number.isSafeInteger(r.page)||!Number.isSafeInteger(r.pages)||!['friends','recommended'].includes(r.tab))
    throw Error('道场资料不完整，请重新读取');
   if(data.kunta.revision<floor())return false;
+  clockAt=data.serverTime;clockTick=performance.now();
   k=data.kunta;visit=v;page=r.page;tab=r.tab;return true;
  }
  function checkReceipt(data,body){
@@ -112,6 +113,14 @@
    !s.id||g?.outcome!==s.outcome||g.prize!=='awarded'||g.day!==s.day||
    ![g.worldCoins,g.ordersAdded,g.xpAdded].every(n=>Number.isSafeInteger(n)&&n>=0)||
    !Array.isArray(s.rounds)||s.rounds.length<1||s.rounds.length>120)return false;
+  if(s.summer!==undefined){
+   const at=s.summer?.at;
+   if(!Number.isSafeInteger(at)||Math.floor((at+28800000)/86400000)!==s.day||
+      !root.BoxBattleBoard.summerActive(s.summer,at))return false;
+   const xp=s.outcome==='won'?238:112;
+   if(g.xpAdded>xp||g.xpAdded<xp&&data.kunta.level!==31)return false;
+  }
+  if(g.summerXp!==(s.summer&&g.xpAdded>0?2:undefined))return false;
   if(g.sports!==undefined){
    const w=g.sports,start=s.day*86400000-28800000;
    if(!w||w.kind!=='rush'||w.itemId!=='60015'||s.mode!=='challenge'||w.source!=='spar:'+s.id||
@@ -348,6 +357,12 @@
   board.prepare({own:{name:profile().name,avatar:k.avatar,kunta:k},
     rival:{...peer,name:rival.name,kunta:peer},onFight:fight,label:'道场切磋备战',
     policy:'每场精力 −'+visit.cost+'　·　'+reason+'　·　今日 '+visit.history.length+'/'+visit.limit});
+  if(!board.showingBag&&k.level<31&&k.battleHours){
+   const now=clockAt+Math.max(0,performance.now()-clockTick),hours=k.battleHours;
+   root.BoxBattleBoard.summerBadge(app.querySelector('.tw-prepare'),hours,now,null);
+   const edge=now<hours.start?hours.start:hours.end;
+   if(edge>now)bonusTimer=setTimeout(()=>{if(view==='prepare'&&!sending&&here())render();},Math.ceil(edge-now));
+  }
   if(low){const start=app.querySelector('.tw-start');if(start)start.disabled=true;}
   if(!board.showingBag){
    app.append(cross('取消备战',back));
@@ -355,6 +370,7 @@
   }
  }
  function render(){
+  clearTimeout(bonusTimer);bonusTimer=0;
   if(!here()||arena)return;
   underlying()?.classList.toggle('dojo-visiting',!!visit&&visit.venue.account!==actor);
   app.replaceChildren();app.dataset.view=view;
@@ -388,6 +404,7 @@
   if(tip&&view!=='limit'){const n=node('p','sv-tip',tip);n.setAttribute('role','status');app.append(n);}
  }
  function startMovie(){
+  clearTimeout(bonusTimer);bonusTimer=0;
   const r=receipt;
   app.replaceChildren();view='movie';app.dataset.view=view;
   arena=root.BoxBattleBoard.arena({app,key:r.id,battleId:r.id,label:'道场切磋',

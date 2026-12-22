@@ -254,3 +254,65 @@ test('密使经验卡 · 满额、战斗中、收据中断和体验到期不占�
  assert.equal(send(order).supply.left,100);
  assert.equal(k().envoyCard.available,false);
 });
+
+test('夏日双倍 · 七月和八月各自按公告的开战时刻，两张经验卡结算 4 倍与 6 倍，退出和重试不耗卡',t=>{
+ for(const [id,factor] of [[2,4],[5,6]])for(const [date,active] of [
+   ['2012-07-19T12:59:59.999',false],['2012-07-19T13:00:00',true],
+   ['2012-08-01T15:59:59.999',true],['2012-08-01T16:00:00',false],
+   ['2012-08-10T13:00:00',true],['2012-08-11T16:59:59.999',true],['2012-08-11T17:00:00',false]
+ ]){
+  const {tick,now,start,k,activate,finish,act}=setup(t);
+  const at=Date.parse(date+'+08:00');tick(at-now());activate(id);
+  assert.equal(k().battleHours.active,active);
+  const stop=start();act('abandonTower',{battleId:stop.id,targetId:1000});assert.equal(k().supplies.active.left,5);
+  const b=start();assert.equal(b.summer?.at,active?at:undefined);
+  const done=finish(b),r=done.receipt;
+  assert.equal(r.summerXp,active?2:undefined);
+  assert.equal(r.xpAdded,104*(active?factor:factor/2));
+  assert.equal(done.growth.xpAdded,r.xpAdded);assert.equal(done.growth.summerXp,r.summerXp);
+  assert.deepEqual([r.bandsAdded,r.ordersAdded,r.worldCoins],[1,3,15]);
+  assert.equal(r.cardUsed.left,4);
+  const again=finish(start());assert.equal(again.receipt.prize,'daily-claimed');
+  assert.equal(again.receipt.summerXp,undefined);assert.equal(k().supplies.active.left,4);
+ }
+});
+
+test('活动与密使均翻倍 · 免费倍率不相乘，达到上限时只有卡能多给经验才扣次数',t=>{
+ for(const left of [700,250,209,208,1,0]){
+  const g=setup(t),{tick,db,a,k,activate,finish,start}=g;
+  tick(3*3600000);activate(5);startTrial(g);
+  db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(13875-left,a);
+  const b=finish(start()),r=b.receipt;
+  assert.equal(r.xpAdded,Math.min(624,left));assert.equal(k().totalXp,13875-Math.max(0,left-624));
+  assert.equal(r.envoyXp,undefined);assert.equal(r.summerXp,left?2:undefined);
+  assert.equal(b.card.used,left>208);assert.equal(k().supplies.active.left,left>208?4:5);
+  assert.equal(r.cardUsed?.left,left>208?4:undefined);
+ }
+ for(const card of [0,8]){
+  const g=setup(t);g.tick(3*3600000);if(card)g.activate(card);startTrial(g);
+  const result=g.finish(g.start()).receipt;
+  assert.equal(result.xpAdded,208);assert.equal(result.summerXp,2);assert.equal(result.envoyXp,undefined);
+  assert.equal(result.bandsAdded,card?2:1);assert.equal(result.worldCoins,15);
+ }
+});
+
+test('夏日经验 · 付费跳过沿用开局倍率，原单重放、旧战局和异常时间标记',t=>{
+ for(const mode of ['new','legacy','invalid']){
+  const g=setup(t),{db,a,k,tick,activate,start,store,send,command}=g;
+  store.exchangeBoxCrystals(a,{quantity:2,coinsPerCrystal:1000,requestId:randomUUID()});
+  tick(6*3600000-1);activate(2);
+  const b=start(),cmd=command('skipTower',{battleId:b.id,targetId:1000,turn:b.turn});
+  if(mode==='legacy')db.prepare("UPDATE kunta_tower_battles SET data=json_remove(data,'$.summer') WHERE id=?").run(b.id);
+  if(mode==='invalid')db.prepare("UPDATE kunta_tower_battles SET data=json_set(data,'$.summer.end',?) WHERE id=?").run(b.startedAt,b.id);
+  tick(10);
+  if(mode==='invalid'){
+   assert.throws(()=>send(cmd),{code:'KUNTA_TOWER_HOURS'});
+   assert.equal(k().totalXp,0);assert.equal(k().supplies.active.left,5);
+   assert.equal(store.getBoxCrystals(a).boxCrystals.balance,2);continue;
+  }
+  const result=send(cmd);
+  assert.equal(result.growth.xpAdded,mode==='new'?416:208);assert.equal(result.growth.cardUsed.left,4);
+  assert.deepEqual(send(cmd).growth,result.growth);assert.equal(k().supplies.active.left,4);
+  assert.equal(store.getBoxCrystals(a).boxCrystals.balance,0);
+ }
+});

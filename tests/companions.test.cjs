@@ -1217,3 +1217,23 @@ test('镜像整点刷新 · 已选精灵保留，开战倍率和已得经验不�
   e.api.close();assert.equal(e.intervals.size,0);
  }finally{e.api.close();e.db.close();}
 });
+
+test('七月暑期时段 · 普通试炼和镜像都在下午 4 点结束，八月下旬则为 5 点',async()=>{
+ const e=await setup({scene:'spiritRoom',server:1,visitOwner:'1000001'});
+ try{
+  await e.born('numbMonkey');e.context.BoxScenes={current:'spiritRoom'};
+  const at=t=>e.advance(Date.parse(t+'+08:00')-e.context.Date.now());
+  at('2012-07-19T12:59:59');await e.api.openTrial();
+  assert.match(e.get('.trial-hours').textContent,/13:00–16:00/);
+  at('2012-07-19T13:00:00');assert.match(e.get('.trial-hours').textContent,/胜利 30 经验/);
+  at('2012-07-19T16:00:00');assert.match(e.get('.trial-hours').textContent,/13:00–16:00/);
+  e.api.close();
+  const moved={...e.saved,scene:'mirrorWetland',visitOwner:''};
+  e.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(moved),moved.account);
+  e.context.BoxScenes={current:'mirrorWetland',scenes:JSON.parse(fs.readFileSync(path.join(__dirname,'../public/legacy/local-scenes.js'),'utf8').match(/const SCENES = (.*);/)[1])};
+  e.adopt(moved);at('2012-08-01T16:00:00');await e.api.openMirror('100001',()=>{});
+  assert.match(e.get('.field-hours').textContent,/13:00–16:00/);assert.match(e.get('.field-tally').textContent,/剩 92/);
+  e.api.close();at('2012-08-22T16:00:00');await e.api.openMirror('100001',()=>{});
+  assert.match(e.get('.field-hours').textContent,/13:00–17:00/);assert.match(e.get('.field-tally').textContent,/剩 184/);
+ }finally{e.api.close();e.db.close();}
+});
