@@ -1,4 +1,4 @@
-import {battleHours,summerBattle} from './battle-hours.mjs';
+import {battleHours,summerBattle,doubleOrdersUntil} from './battle-hours.mjs';
 import {randomUUID} from 'node:crypto';
 import {ENVOY_CARD,claimEnvoyCard,provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
@@ -193,13 +193,19 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
   const offer=b.summer&&summerBattle(b.startedAt);
   if(b.summer&&(!offer||offer.at!==b.summer.at||offer.start!==b.summer.start||offer.end!==b.summer.end))
    fail(409,'KUNTA_TOWER_HOURS','活动时间与开战记录不符，请重新读取战报。');
+  // A battle without this marker keeps its original order payout.
+  const ordersEnd=b.summer?.ordersEnd;
+  if(ordersEnd!==undefined&&ordersEnd!==doubleOrdersUntil(b.startedAt))
+   fail(409,'KUNTA_TOWER_HOURS','密令活动与开战记录不符，请重新读取战报。');
+  const ordersAdded=terms.orders*(ordersEnd?2:1);
+  if(ordersEnd&&ordersAdded>0)growth.summerOrders=2;
   const rate=offer?2*cardRate:Math.max(freeRate,cardRate);
   const xpAdded=addXp(state,terms.xp*rate),bandsAdded=terms.bands*multiplier(b,'drop');
   if(offer&&xpAdded>0)growth.summerXp=2;
   else if(freeRate===2&&xpAdded>0&&xpAdded<=terms.xp*2)growth.envoyXp=2;
-  awardDojoMaterials(state,b.endedAt,{bands:bandsAdded,orders:terms.orders});
+  awardDojoMaterials(state,b.endedAt,{bands:bandsAdded,orders:ordersAdded});
   p.coins+=terms.coins;persist(p);
-  Object.assign(growth,{prize:'awarded',day:day(b.endedAt),xpAdded,bandsAdded,ordersAdded:terms.orders,
+  Object.assign(growth,{prize:'awarded',day:day(b.endedAt),xpAdded,bandsAdded,ordersAdded,
    worldCoins:terms.coins,economicReward:{coins:terms.coins}});
   const give=id=>grant(account,state,id,b.receiptId);
   awardTowerGear(state,gear,b,growth,give);
@@ -302,6 +308,8 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
   if(privateFields){const equipped=new Map([['weapon',state.loadout.weapon],['talisman',state.loadout.talisman],['mask',state.loadout.mask??null],...state.loadout.auxiliary.map((id,index)=>[index,id])].filter(([,id])=>id!==null).map(([slot,id])=>[id,slot]));
    dto.secretOrders=state.secretOrders??0;
    dto.battleHours=battleHours(now());
+   const ordersEnd=doubleOrdersUntil(dto.battleHours.start);
+   if(ordersEnd)dto.battleHours.ordersEnd=ordersEnd;
    dto.relicStock=relicStock(state);
    dto.supplies=supplyView(state);
    dto.bag=rows.map(row=>kuntaItemProjection(row,{privateFields:true,equippedSlot:equipped.get(row.instance_id)??null}));
@@ -324,6 +332,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
     ...(towerGrowth?.treasure?{treasure:towerGrowth.treasure}:{}),
     ...(towerGrowth?.towerMask?{towerMask:towerGrowth.towerMask}:{}),
     ...(towerGrowth?.sports?{sports:clone(towerGrowth.sports)}:{}),
+    ...(towerGrowth?.summerOrders?{summerOrders:towerGrowth.summerOrders}:{}),
     ...(towerGrowth?.summerXp?{summerXp:towerGrowth.summerXp}:{}),
     ...(towerGrowth?.envoyXp?{envoyXp:towerGrowth.envoyXp}:{}),
     ...(towerGrowth?.cardUsed?{cardUsed:clone(towerGrowth.cardUsed)}:{}),
@@ -664,6 +673,8 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
      const summer=summerBattle(startedAt);
      if(summer){
       b.summer=summer;
+      const ordersEnd=doubleOrdersUntil(startedAt);
+      if(ordersEnd)b.summer.ordersEnd=ordersEnd;
       const progress=caseProgress(state,gear);
       if(!progress.owned)b.summer.caseStart=progress.wins;
      }

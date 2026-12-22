@@ -7,6 +7,17 @@
     return Number.isSafeInteger(w?.start)&&w.start%86400000===5*3600000&&
       [3,4].includes((w.end-w.start)/3600000)&&w.start<=time&&time<w.end;
   }
+  function doubleOrders(w,time){
+    if(!summerActive(w,time)||w.ordersEnd!==w.start+3*3600000||time>=w.ordersEnd)return false;
+    const date=new Date(time+8*3600000),md=(date.getUTCMonth()+1)*100+date.getUTCDate();
+    return md>=726&&md<=815;
+  }
+  function orderBadge(prepare,w,time){
+    if(!prepare||!doubleOrders(w,time))return;
+    const tag=node('div','tw-order-hours');
+    tag.append(node('strong','','密令 ×2'),node('span','','13:00–16:00'));
+    prepare.append(tag);
+  }
   function summerBadge(prepare,w,time,card){
     if(!prepare||!summerActive(w,time))return;
     const tag=node('div','tw-envoy tw-summer'),factor=card?.effect==='xp'?card.factor:1;
@@ -205,7 +216,13 @@
         if(!r[key])continue;
         const [label,src]=drops[key];
         const cell=node('span','tw-prize');cell.title=label+' +'+r[key];
-        cell.append(prizeIcon(label,src),node('b','','+'+r[key]));rewards.append(cell);
+        cell.append(prizeIcon(label,src),node('b','','+'+r[key]));
+        if(key==='ordersAdded'&&r.summerOrders===2){
+          cell.className+=' tw-double-orders';
+          cell.append(node('strong','tw-order-rate','密令 ×2'));
+          cell.title+='（含活动双倍）';
+        }
+        rewards.append(cell);
       }
       if(sparring&&r.fortune)sheet.append(node('p','',r.fortune.points?(r.fortune.capsules===2?'运气点 +'+r.fortune.points+'　扭蛋币 +2（密使双倍）':'隐卫运气榜 · 运气点 +'+r.fortune.points+'　扭蛋币 +1'):
         r.fortune.reason==='repeat'?'今日与这位好友已计过运气点':'今日运气点计分场次已满'));
@@ -310,5 +327,5 @@
     box.append(node('b','','夏日惊喜'),node('strong','','首击伤害 +'+s.damage),node('small','','第 '+s.turn+' 回合触发'));
     parent.append(box);
   }
-  root.BoxBattleBoard=Object.freeze({create,arena,panel,animateRounds,figure,summerActive,summerBadge,validSummerCase,caseResult});
+  root.BoxBattleBoard=Object.freeze({create,arena,panel,animateRounds,figure,summerActive,summerBadge,doubleOrders,orderBadge,validSummerCase,caseResult});
 })(window);

@@ -578,3 +578,40 @@ test('夏日惊喜 · 备战查看当期累计，第三次首胜须与背包、�
   const body=actions(e)[0].options.body;assert.equal(body.slot,'talisman');assert.equal(body.instanceId,item.instanceId);
  }
 });
+
+test('密令加倍 · 备战双时段各自刷新，满级可看密令，已领完不显示',async()=>{
+ const start=Date.parse('2012-08-10T13:00:00+08:00'),end=start+14400000,ordersEnd=start+10800000;
+ for(const mode of ['new','max','claimed']){
+  const e=setup(),dto=await canonical({totalXp:mode==='max'?13875:0});
+  if(mode==='claimed')dto.towerPrizes=['lost','won'].map(outcome=>({targetId:1000,outcome}));
+  dto.battleHours={start,end,ordersEnd,active:false};
+  await e.boot(packet(dto,{serverTime:start-40}));assert.equal(e.get('.tw-order-hours'),null);
+  e.tick(40);assert.equal(!!e.get('.tw-summer'),mode==='new');
+  assert.equal(!!e.get('.tw-order-hours'),mode!=='claimed');
+  if(mode!=='claimed')assert.match(e.get('.tw-order-hours').textContent,/密令 ×2.*16:00/);
+  e.tick(10800000);assert.equal(e.get('.tw-order-hours'),null);
+  assert.equal(!!e.get('.tw-summer'),mode==='new');assert.equal(actions(e).length,0);
+  e.tick(3600000);assert.equal(e.get('.tw-summer'),null);
+  e.api.close();assert.equal(e.timerCount,0);
+ }
+});
+
+test('密令加倍 · 战报逐项核对双倍掉落，旧局无此标记不追补',async()=>{
+ for(const change of [null,b=>b.summer.ordersEnd=b.summer.end,b=>delete b.summer.ordersEnd,
+   b=>delete b.receipt.summerOrders,b=>b.growth.summerOrders=3,
+   b=>{b.growth.ordersAdded=b.receipt.ordersAdded=3;},b=>{b.summer.at=b.startedAt=b.summer.ordersEnd;}]){
+  const e=setup(),b=finishWithPrize(await battle(await canonical()));
+  const start=Date.parse('2012-08-10T13:00:00+08:00'),ordersEnd=start+10800000;
+  b.startedAt=ordersEnd-1;b.endedAt=ordersEnd+1600;
+  b.summer={start,end:start+14400000,ordersEnd,at:b.startedAt};
+  for(const row of [b.receipt,b.growth]){
+   row.summerXp=2;row.xpAdded=208;row.summerOrders=2;row.ordersAdded=6;
+  }
+  change?.(b);
+  await e.boot(packet(await canonical({totalXp:208,tower:b}),{serverTime:b.endedAt}));
+  if(change){assert.equal(e.api.state,null);continue;}
+  e.button('查看上次结果').click();
+  assert.equal(e.get('.tw-order-rate').textContent,'密令 ×2');
+  assert.match(e.get('.tw-double-orders').title,/密令 \+6/);assert.equal(actions(e).length,0);
+ }
+});

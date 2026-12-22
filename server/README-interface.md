@@ -761,3 +761,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 夺回实验楼（第 408 批）
 
 - `startRaid` 区域 5 与区域 1 共用 `campus.guards`，各自收取 25 密令、15 精力。`campus.round` 为校园攻略中的顺序，不作额外付费或开箱前置条件。区域 5 的面具只在通关礼包结算，记录在 `raids[5].chest`，不占教学楼三次掉落。
+
+### 夏日塔战密令（第 409 批）
+
+- 私有 `battleHours.ordersEnd` 只在对应日期返回，预览区间左闭右开。开始塔战时若命中，保存 `tower.summer.ordersEnd`，结算按开战时刻复核。已领奖、未完成和无掉落不显示翻倍，实际翻倍时 `tower.growth.summerOrders` 和 `receipt.summerOrders` 为 2，`ordersAdded` 已包含加成。无标记的旧战斗不追补，跳过和重试沿用同一战局。

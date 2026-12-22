@@ -270,7 +270,8 @@ test('夏日双倍 · 七月和八月各自按公告的开战时刻，两张经�
   assert.equal(r.summerXp,active?2:undefined);
   assert.equal(r.xpAdded,104*(active?factor:factor/2));
   assert.equal(done.growth.xpAdded,r.xpAdded);assert.equal(done.growth.summerXp,r.summerXp);
-  assert.deepEqual([r.bandsAdded,r.ordersAdded,r.worldCoins],[1,3,15]);
+  const boosted=date.startsWith('2012-08-01T15:')||date.startsWith('2012-08-10T13:');
+  assert.deepEqual([r.bandsAdded,r.ordersAdded,r.worldCoins],[1,boosted?6:3,15]);
   assert.equal(r.cardUsed.left,4);
   const again=finish(start());assert.equal(again.receipt.prize,'daily-claimed');
   assert.equal(again.receipt.summerXp,undefined);assert.equal(k().supplies.active.left,4);
@@ -315,4 +316,61 @@ test('夏日经验 · 付费跳过沿用开局倍率，原单重放、旧战局�
   assert.deepEqual(send(cmd).growth,result.growth);assert.equal(k().supplies.active.left,4);
   assert.equal(store.getBoxCrystals(a).boxCrystals.balance,0);
  }
+});
+
+test('使命之塔密令翻倍 · 端点按北京时间开战锁定，八月经验最后一小时不再加倍密令',t=>{
+ for(const [date,orders,xp] of [
+  ['2012-07-25T13:00:00',3,208],['2012-07-26T12:59:59.999',3,104],
+  ['2012-07-26T13:00:00',6,208],['2012-08-01T15:59:59.999',6,208],
+  ['2012-08-02T16:00:00',3,208],['2012-08-10T15:59:59.999',6,208],
+  ['2012-08-15T13:00:00',6,208],['2012-08-15T16:00:00',3,208],
+  ['2012-08-16T13:00:00',3,208],['2026-08-11T15:43:00',6,208]
+ ]){
+  const {start,finish,k,now,tick}=setup(t);
+  tick(Date.parse(date+'+08:00')-now());
+  const old=k(),battle=start(),bonus=orders===6?2:undefined;
+  assert.equal(battle.summer?.ordersEnd,bonus?old.battleHours.start+10800000:undefined,date);
+  const {growth,receipt:r}=finish(battle);
+  assert.equal(r.summerOrders,bonus,date);assert.equal(growth.summerOrders,bonus);
+  assert.equal(k().secretOrders-old.secretOrders,orders);
+  assert.deepEqual([r.ordersAdded,growth.ordersAdded,r.bandsAdded,r.worldCoins,r.xpAdded],[orders,orders,1,15,xp]);
+  const again=finish(start());
+  assert.equal(again.receipt.prize,'daily-claimed');assert.equal(again.receipt.summerOrders,undefined);
+  assert.equal(k().secretOrders,old.secretOrders+orders);
+ }
+});
+
+test('使命之塔密令翻倍 · 满级仍可得，无开战标记按旧额，错误时间回滚跳过费用和奖品',t=>{
+ for(const mode of ['new','legacy','invalid']){
+  const {store,a,k,tick,now,start,db,send,command}=setup(t);
+  tick(Date.parse('2012-08-11T15:59:59.999+08:00')-now());
+  store.exchangeBoxCrystals(a,{quantity:2,coinsPerCrystal:1000,requestId:randomUUID()});
+  db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',13875) WHERE account=?").run(a);
+  const b=start(),cmd=command('skipTower',{battleId:b.id,targetId:1000,turn:b.turn});
+  if(mode==='legacy')db.prepare("UPDATE kunta_tower_battles SET data=json_remove(data,'$.summer.ordersEnd') WHERE id=?").run(b.id);
+  if(mode==='invalid')db.prepare("UPDATE kunta_tower_battles SET data=json_set(data,'$.summer.ordersEnd',?) WHERE id=?").run(b.summer.end,b.id);
+  tick(10);
+  if(mode==='invalid'){
+   assert.throws(()=>send(cmd),{code:'KUNTA_TOWER_HOURS'});
+   assert.equal(k().secretOrders,3000);assert.equal(store.getBoxCrystals(a).boxCrystals.balance,2);continue;
+  }
+  const {growth:g}=send(cmd),amount=mode==='new'?6:3;
+  assert.equal(g.xpAdded,0);assert.equal(g.summerXp,undefined);
+  assert.equal(g.ordersAdded,amount);assert.equal(g.summerOrders,mode==='new'?2:undefined);
+  assert.deepEqual(send(cmd).growth,g);assert.equal(k().secretOrders,3000+amount);
+  assert.equal(store.getBoxCrystals(a).boxCrystals.balance,0);
+ }
+});
+
+test('密令按本场实际掉落翻倍 · 败场和胜场独立，三倍掉落卡只管橡皮筋',t=>{
+ const {tick,now,start,finish,k,activate}=setup(t);
+ tick(Date.parse('2012-08-10T13:05:00+08:00')-now());
+ const loss=finish(start(1003));
+ assert.equal(loss.status,'lost');assert.equal(loss.receipt.ordersAdded,10);
+ assert.equal(loss.receipt.summerOrders,2);assert.equal(loss.receipt.xpAdded,0);
+ assert.equal(finish(start(1003)).receipt.prize,'daily-claimed');
+ activate(10);const before=k().secretOrders;
+ const win=finish(start(1000)).receipt;
+ assert.equal(win.ordersAdded,6);assert.equal(win.bandsAdded,3);assert.equal(win.worldCoins,15);
+ assert.equal(k().secretOrders,before+6);assert.equal(k().supplies.active,null);
 });

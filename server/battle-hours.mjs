@@ -10,6 +10,14 @@ export function battleHours(time){
  return {start,end,active:time>=start&&time<end};
 }
 
+// 7k7k 504504. The shorter order drop event overlaps the XP event,
+// but ends at 16:00 even when the August XP hour lasts until 17:00.
+export function doubleOrdersUntil(time){
+ const {start}=battleHours(time);
+ const date=new Date(start+8*hour),md=(date.getUTCMonth()+1)*100+date.getUTCDate();
+ if(md>=726&&md<=815&&time>=start&&time<start+3*hour)return start+3*hour;
+}
+
 // The first version recorded only xpRate and used 17:00 all year.
 // Do not reprice those persisted trials or mirror battles.
 export function recordedRate(time,xpEndsAt){

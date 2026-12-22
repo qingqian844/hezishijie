@@ -142,12 +142,15 @@
     if(b.envoyUntil!==undefined&&(!Number.isSafeInteger(b.envoyUntil)||!Number.isSafeInteger(b.startedAt)||
        b.envoyUntil<=b.startedAt))return false;
     if(b.summer!==undefined&&(!root.BoxBattleBoard.summerActive(b.summer,b.startedAt)||b.summer.at!==b.startedAt))return false;
+    if(b.summer?.ordersEnd!==undefined&&!root.BoxBattleBoard.doubleOrders(b.summer,b.startedAt))return false;
     if(b.status==='active')return !r&&!g;
     if(!r||r.id!=='kunta-tower:'+b.id||r.battleId!==b.id||r.kind!=='kuntaTower'||r.floor!==b.floor||r.returnScene!==b.scene||
       r.targetId!==b.target.targetId||r.outcome!==b.status||r.qualified!==b.qualified||r.rulesVersion!==b.rulesVersion||!validTreasure(b,r,g,owned))return false;
     if(!validWear(b,r,g)||!checkCardUsage(b,r,g)||!validSports(b,r,g))return false;
     const summer=b.summer&&r.prize==='awarded'&&r.xpAdded>0?2:undefined;
     if(r.summerXp!==summer||g?.summerXp!==summer)return false;
+    const ordersRate=b.summer?.ordersEnd&&r.prize==='awarded'&&b.target.prizes?.[b.status]?.orders>0?2:undefined;
+    if(r.summerOrders!==ordersRate||g?.summerOrders!==ordersRate)return false;
     if(summer&&b.card?.effect==='xp'&&b.card.used!==(r.xpAdded>b.target.prizes?.[b.status]?.xp*2))return false;
     const free=!summer&&b.envoyUntil!==undefined&&b.qualified&&b.status==='won'&&r.prize==='awarded'&&r.xpAdded>0;
     const rate=free&&r.xpAdded<=b.target.prizes?.won?.xp*2?2:undefined;
@@ -167,7 +170,7 @@
       ['xp','coins','orders','bands'].some(k=>!Number.isSafeInteger(terms[k])||terms[k]<0||terms[k]!==offer[k])||
       !Number.isSafeInteger(r.xpAdded)||r.xpAdded<0||r.xpAdded>xp||r.xpAdded<xp&&owned.level!==31||
       r.worldCoins!==terms.coins||r.worldCoins!==r.economicReward?.coins||r.worldCoins!==g.economicReward?.coins||
-      r.bandsAdded!==bands||r.ordersAdded!==terms.orders)return false;
+      r.bandsAdded!==bands||r.ordersAdded!==terms.orders*(ordersRate??1))return false;
     const p=r.promotion;
     if(!p)return !g.promotion;
     const {from,to}=p;
@@ -326,7 +329,9 @@
     if(target().towerMask)treasurePanel(app.querySelector('.tw-prepare'),target().towerMask,null,today.includes('胜'));
     if(needsSupplies())app.querySelector('.tw-start').disabled=true;
     const now=time(),hours=state.battleHours,remaining=state.towerEnvoyUntil-now;
-    const available=state.level<31&&!state.towerPrizes?.some(v=>v.targetId===targetId&&v.outcome==='won');
+    const available=state.level<31&&!today.includes('胜');
+    const canDrop=['won','lost'].some((outcome,i)=>!today.includes(i?'负':'胜')&&target().prizes?.[outcome]?.orders>0);
+    if(canDrop)root.BoxBattleBoard.orderBadge(app.querySelector('.tw-prepare'),hours,now);
     const next=now<hours?.start?hours.start-now:now<hours?.end?hours.end-now:Infinity;
     if(available&&root.BoxBattleBoard.summerActive(hours,now)){
       root.BoxBattleBoard.summerBadge(app.querySelector('.tw-prepare'),hours,now,active||undefined);
@@ -338,8 +343,9 @@
       tag.title='按开战时资格结算，塔战胜利经验取较高倍率，不叠加。';
       app.querySelector('.tw-prepare')?.append(tag);
     }
-    const refresh=Math.min(next,remaining>0?remaining:Infinity);
-    if(available&&Number.isFinite(refresh))wake=setTimeout(render,Math.ceil(refresh));
+    const dropChange=canDrop&&now<hours?.ordersEnd?(now<hours.start?hours.start:hours.ordersEnd)-now:Infinity;
+    const refresh=Math.min(available?next:Infinity,available&&remaining>0?remaining:Infinity,dropChange);
+    if(Number.isFinite(refresh))wake=setTimeout(render,Math.ceil(refresh));
     const other=state.tower;if(other?.status==='active'&&other.target.targetId!==targetId){notice='正在与 '+other.target.name+' Lv'+other.target.level+' 战斗，结束后再挑战新目标';const footer=node('div','tw-footer');footer.append(button('继续当前战斗',()=>{targetId=other.target.targetId;view='battle';auto=false;board.dismiss();render();},'tw-button primary',!!retryBody||stale()));app.append(footer);}else if(battle()&&battle().status!=='active'){const footer=node('div','tw-footer');footer.append(button('查看上次结果',()=>{view='battle';render();},'tw-button',!!retryBody));app.append(footer);}
   }
   function ensureArena(b){
