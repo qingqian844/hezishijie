@@ -10,6 +10,8 @@
   const masks=Object.freeze({...bossMasks,
     'mask:tower-goggles':'mask-tower-goggles','mask:tower-snail':'mask-tower-snail',
     'mask:tower-flame':'mask-tower-flame','mask:tower-bear':'mask-tower-bear','mask:tower-eagle':'mask-tower-eagle',
+    'mask:tower-clown':'mask-tower-clown','mask:tower-general':'mask-tower-general',
+    'mask:tower-knight':'mask-tower-knight','mask:tower-fox':'mask-tower-fox',
     'mask:pulse':'mask-pulse','mask:cicada':'mask-cicada',
     'mask:zhangfei':'zhangfeii','mask:guanhai':'mask-guanhai','mask:chengzhiyuan':'mask-chengzhiyuan','mask:zhangyan':'mask-zhangyan',
     'mask:zhangxiu':'mask-zhangxiu','mask:xushu':'mask-xushu','mask:nian':'mask-nian'});

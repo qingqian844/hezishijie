@@ -315,7 +315,7 @@
   function treasurePanel(parent,item,kind,claimed){
     const box=node('div',kind?'tw-treasure found':'tw-treasure preview');
     const caption=node('div');
-    const localMask=item.provenance==='guide-528968-mask-local-stats';
+    const localMask=['guide-528968-mask-local-stats','guide-179530-mask-local-stats'].includes(item.provenance);
     const mask=item.type==='mask',level=mask?'Lv'+item.levelReq+' · '+item.attribute:'';
     if(mask)box.classList.add('keeper-mask');
     const status=treasureText(item,kind,claimed);

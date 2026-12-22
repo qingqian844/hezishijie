@@ -875,3 +875,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 道场与擂台（第 431 批）
 
 - WebSocket 加入 `leitai` 的前置场景可为同站台的 `meditationRoom`、`midao` 或重连时的 `leitai`。拒绝无前置场景和跨站直入。道场门 `dojoRing` 与擂台回程 `ringDojo` 不涉及挑战结算。
+
+### 九层首领面具（第 432 批）
+
+- 目标 1029、1034、1039、1044 的 `towerMask` 新增本地藏品 `mask:tower-clown`、`mask:tower-general`、`mask:tower-knight`、`mask:tower-fox`。首胜与武器独立判定，沿用同一回合事务和各自的未获计数。已开战但快照未含面具的旧记录仍按当时的藏品结算，不回填旧首胜、不吞未获计数。
+- `guide-179530-mask-local-stats` 标注名称有记录而数值为本地配置。本人背包的 `instanceId` 由服务端签发，公开卡片只带装备外观与属性。

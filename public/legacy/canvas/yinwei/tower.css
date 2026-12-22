@@ -89,7 +89,8 @@
 .tw-bag .tw-bag-item small,.tw-material b{position:absolute;right:3px;bottom:0;color:white;text-shadow:1px 1px 2px #063e4f;font:bold 15px/19px Arial}
 .tw-bag .tw-bag-item small{background:#478803;border-radius:50%;width:19px;top:3px;bottom:auto}
 .tw-category:hover,.tw-main-slot:not(:disabled):hover,.tw-slot:not(:disabled):hover,.tw-bag .tw-bag-item:not(:disabled):hover{box-shadow:inset 0 0 0 2px #fff49c;border-radius:8px}
-.tw-panel .tw-bag-items{flex-wrap:wrap;max-height:190px;overflow:auto}
+/* Three complete rows of four cards. The nine keepers fit without clipping. */
+.tw-panel .tw-bag-items{flex-wrap:wrap;max-height:234px;overflow:auto;overscroll-behavior:contain}
 .tw-panel .tw-bag-item[aria-pressed=true]{background:#fff3be;border-color:#f1ab2e}
 .tw-close{top:11px;right:14px;left:auto;width:32px;height:32px;padding:0;border:0;background:url('../../UI/public/close.svg') center/contain no-repeat;font-size:0}
 .tw-close:hover{background-image:url('../../UI/public/close_hover.svg')}

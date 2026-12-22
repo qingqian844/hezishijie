@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>白面赤狐面具 · 本地绘制</title>
+ <defs>
+  <linearGradient id="gold" x2=".23" y2="1"><stop offset="0" stop-color="#fffde1"/><stop offset=".25" stop-color="#ffee75"/><stop offset=".54" stop-color="#ea9420"/><stop offset=".7" stop-color="#ffc94a"/><stop offset="1" stop-color="#c45321"/></linearGradient>
+  <linearGradient id="ivory" x2=".23" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#fffffe"/><stop offset=".54" stop-color="#fff1d3"/><stop offset=".7" stop-color="#ffe4b7"/><stop offset="1" stop-color="#e88962"/></linearGradient>
+  <linearGradient id="fur" x2=".23" y2="1"><stop offset="0" stop-color="#ffce75"/><stop offset=".25" stop-color="#ff8725"/><stop offset=".54" stop-color="#ef4322"/><stop offset=".7" stop-color="#ff6941"/><stop offset="1" stop-color="#b81437"/></linearGradient>
+  <linearGradient id="jade" x2=".23" y2="1"><stop offset="0" stop-color="#fff8c2"/><stop offset=".25" stop-color="#ffdc44"/><stop offset=".54" stop-color="#f46a1d"/><stop offset=".7" stop-color="#ffba18"/><stop offset="1" stop-color="#b93729"/></linearGradient>
+ </defs>
+ <g stroke="#33213f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+  <g id="ear">
+   <path d="M27 93Q3 61 12 6Q62 26 75 61Z" fill="url(#fur)"/>
+   <path d="M32 76Q16 45 21 24L56 56Z" fill="#772252" stroke-width="3.5"/>
+   <path d="M29 59L34 40L44 54Z" fill="#ffa2a2" stroke="none"/>
+  </g>
+  <use href="#ear" transform="translate(170) scale(-1 1)"/>
+  <path fill="url(#ivory)" d="M85 32Q129 29 146 78L165 67L154 102L164 103L138 124L149 128L85 169L21 128L32 124L6 103L16 102L5 67L24 78Q41 29 85 32Z"/>
+  <g id="eye">
+   <path d="M85 31Q41 30 24 79L11 73L35 98L34 79Q60 53 85 76Z" stroke="none" fill="url(#fur)"/>
+   <path d="M26 127L49 119L57 128L43 135ZM10 103L34 102L43 112L25 114Z" fill="#fa4b30" stroke="none"/>
+   <path d="M38 81Q47 96 76 100Q59 122 38 81Z" fill="url(#jade)" stroke-width="4"/>
+   <path d="M53 94L61 105L64 97Z" fill="#392037" stroke-width="2"/>
+   <path d="M50 81L64 83" stroke="#a52e3a" stroke-width="5"/>
+   <path d="M57 126Q74 125 80 139M68 148Q80 148 85 139" fill="none" stroke-width="3.5"/>
+  </g>
+  <use href="#eye" transform="translate(170) scale(-1 1)"/>
+  <path d="M85 22L104 46L85 82L66 46Z" fill="url(#gold)"/>
+  <path d="M85 32L95 47L85 68L75 47Z" fill="url(#fur)" stroke-width="3"/>
+  <path d="M73 131Q85 124 97 131Q85 150 73 131Z" fill="#3a1e36" stroke-width="3"/>
+  <path d="M80 131H85" stroke="white" stroke-width="2.5"/>
+ </g>
+</svg>
