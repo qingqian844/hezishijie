@@ -106,3 +106,26 @@ test('收到本回合新春法宝招式才展示，下一回合不重复上次�
  await ackTurn(e,first,{enemyHp:8,playerHp:51});
  assert.notEqual(e.get('.tw-skill-caption').textContent,'财神驾到');assert.equal(e.get('.tw-festival-flare'),null);
 });
+
+test('夏日惊喜在实际触发回合标明伤害，动画按敌人剩余体力扣血，旧字幕不重复',async()=>{
+ const load={totalXp:3200,rows:['local:wood','relic:61020023'].map((item_id,i)=>({instance_id:ids[i],item_id}))};
+ const dto=await canonical({...load,revision:4});
+ const b=await battle(dto,1004,{nextTurnAt:100000});
+ // Open the preparation/arena for the keeper rather than a different target.
+ const x=setup({motion:true,search:'?target=1004'});await x.boot(packet({...dto,tower:b,busy:true}));
+ const skill={key:'summer-case',name:'夏日惊喜',damage:15,turn:1,heal:0};
+ const attack=async (turn,damage)=>{
+  x.button('武器攻击').click();const next={...b,skill,turn,attacks:turn,enemyHp:b.enemyMaxHp-damage,playerHp:b.playerMaxHp-turn,nextTurnAt:x.now};
+  x.ack(writes(x).at(-1),packet(await canonical({...load,revision:4+turn,tower:next,busy:true}),{serverTime:x.now}));await settle();
+ };
+ await attack(1,25);assert.equal(x.get('.tw-skill-caption').textContent,'夏日惊喜 +15');
+ x.tick(580);assert.equal(x.get('.tw-damage').textContent,'−25');x.tick(2020);await settle();
+ await attack(2,35);assert.notEqual(x.get('.tw-skill-caption').textContent,'夏日惊喜 +15');
+ const data={...b,skill,turn:2,attacks:2};
+ const board=x.context.BoxBattleBoard;
+ assert.ok(board.validSummerCase(data));
+ for(const patch of [{turn:2},{damage:301},{damage:14},{damage:15.5},{name:'不符'}])
+  assert.equal(board.validSummerCase({...data,skill:{...skill,...patch}}),false);
+ const aside=x.document.createElement('div');
+ board.caseResult(aside,data);assert.match(aside.textContent,/首击伤害 \+15/);
+});

@@ -1,3 +1,4 @@
+import {invokeSummerCase} from './kunta-summer-case.mjs';
 import {invokeFestival} from './kunta-festival.mjs';
 // One authoritative normal tower turn. Both the paced action and paid visual
 // skip consume the frozen battle's actual stats; this never grants a victory.
@@ -10,7 +11,7 @@ export function advanceTowerCombat(b,move,time){
   const critical=b.card?.effect==='crit'&&!b.card.used;
   first=b.card?.effect==='first'&&!b.card.used;
   if(first||critical)b.card.used=true;
-  skill=invokeFestival(b);
+  skill=invokeSummerCase(b)??invokeFestival(b);
   const damage=Math.max(1,b.combat.attackDamage-guard)*(critical?2:1)+(skill?.damage??0);
   b.attacks++;b.enemyHp=Math.max(0,b.enemyHp-damage);line=(critical?'暴击！':first?'抢先出手！':'')+'武器攻击造成'+damage+'点伤害。';
   if(skill)line=skill.skill+'！'+line+(b.skill.heal?'恢复'+b.skill.heal+'体力。':'');

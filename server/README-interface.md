@@ -729,3 +729,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/farm/neighbors 返回 serverTime、own 和 neighbors。own.sign 是本次操作的木牌编号，own.until 为 0 时尚未挂牌。POST 同路径提交 action 和 sign。post 主动挂牌 5 分钟，重复提交不延长。remove 撤牌并更换编号。card 另带 peer，可在双方仍有效时取公开名片地址。两种请求都不收查询参数。
 - 仅限自己的农场与本次登录。列表只含临时牌号、昵称、农场等级与到期时间，排除现有好友、双方任一屏蔽、不同站台、访客房间和离线者。操作不创建好友申请、不改农场数据或社交权限。
+
+### 夏日惊喜首击（第 401 批）
+
+- 新开的塔战和探险沿用 ownedLoadout.talisman 中的 relic:61020023，summerCaseVersion 为 1。第一次武器攻击时服务端保存 skill，其中 key 为 summer-case，turn 是从 1 开始的触发回合，damage 为 15 到 300 的额外点数。防守和凝神不触发。跳过动画使用同一回合算法，重发保留原值。

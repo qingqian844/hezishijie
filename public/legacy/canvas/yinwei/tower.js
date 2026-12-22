@@ -163,7 +163,7 @@
     for(const key of ['turn','playerHp','playerMaxHp','enemyHp','enemyMaxHp','nextTurnAt','expiresAt'])if(!Number.isSafeInteger(b[key])||b[key]<0)return false;
     if(b.playerMaxHp<=0||b.enemyMaxHp!==b.target.combat.maxHp||b.playerHp>b.playerMaxHp||b.enemyHp>b.enemyMaxHp)return false;
     if(!b.combat||b.combat.maxHp!==b.playerMaxHp||!Number.isSafeInteger(b.combat.level)||b.combat.level<1||b.combat.level>31||!b.combat.stats||!['stamina','strength','agility'].every(key=>Number.isSafeInteger(b.combat.stats.total?.[key])&&b.combat.stats.total[key]>=0)||!validLoadout(b.ownedLoadout,owned.bag))return false;
-    return validReceipt(b,owned);
+    return root.BoxBattleBoard.validSummerCase(b)&&validReceipt(b,owned);
   }
   function adopt(data){if(!same()||!data||!Number.isFinite(data.serverTime))throw Error('场景或服务器资料无法核对');const next=data.kunta;if(next!==null&&(!root.BoxKuntaCard.validate(next)||String(next.account)!==actor||!validOwn(next)||!validBattle(next.tower,next)))throw Error('塔战资料不属于当前账号或目标');if((next?.revision??-1)<hintedRevision||state&&(!next||next.revision<state.revision))return false;state=next;clockAt=data.serverTime;clockTick=performance.now();syncSkipQuote();return true;}
   const target=()=>catalog?.targets.find(t=>t.targetId===targetId)||null;
@@ -346,6 +346,7 @@
   function outcome(stage,b){
     const r=b.receipt,awarded=r.prize==='awarded',won=b.status==='won';
     const p=root.BoxBattleBoard.panel(won?'战斗胜利':b.status==='lost'?'战斗失败':'本场战斗已结束','tw-result '+b.status+(awarded?' prize-board':''),stage.live);
+    root.BoxBattleBoard.caseResult(p.parentNode,b);
     if(r.wear?.length){
       const box=node('aside','tw-wear-result');
       box.append(node('strong','','装备耐久'));

@@ -1,6 +1,7 @@
 // IDs, names and material purpose: itemList.xml type_61/type_64.
 // The source gives no usable recipes or stats. Local recipes are permanent,
 // once per item and account; they never consume an expedition album entry.
+import {summerCaseId,summerCaseInfo} from './kunta-summer-case.mjs';
 import {ApiError} from './auth.mjs';
 import {expeditionCatalog} from './expedition-catalog.mjs';
 
@@ -80,7 +81,8 @@ const rows=[
 export const relicItems=rows.map(([no,name,description,a,b,slot,levelReq,stamina,strength,agility])=>{
  const id=String(61020000+no);
  return Object.freeze({itemId:'relic:'+id,name,description,type:slot==='a'?'auxiliary':'talisman',levelReq,
-  bonuses:Object.freeze({stamina,strength,agility}),artKey:'relic-'+id,provenance:'source-index-local-effects',originalItemId:id});
+  bonuses:Object.freeze({stamina,strength,agility}),artKey:'relic-'+id,provenance:'source-index-local-effects',originalItemId:id,
+  ...('relic:'+id===summerCaseId?summerCaseInfo:{})});
 });
 const recipes=rows.map(([no,,,a,b],i)=>({
  itemId:relicItems[i].itemId,group:groups[Math.floor(i/9)],

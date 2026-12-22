@@ -290,5 +290,20 @@
     }
     turn(0);
   }
-  root.BoxBattleBoard=Object.freeze({create,arena,panel,animateRounds,figure,summerActive,summerBadge});
+  function validSummerCase(b){
+    const s=b?.skill,item=b?.ownedLoadout?.talisman;
+    const armed=item?.itemId==='relic:61020023'&&item.summerCaseVersion===1;
+    if(!armed||b.attacks===0)return s?.key!=='summer-case';
+    return Number.isSafeInteger(b.attacks)&&b.attacks>0&&b.attacks<=b.turn&&
+      s?.key==='summer-case'&&s.name==='夏日惊喜'&&s.heal===0&&Number.isSafeInteger(s.turn)&&
+      s.turn>=1&&s.turn<=b.turn-b.attacks+1&&Number.isSafeInteger(s.damage)&&s.damage>=15&&s.damage<=300;
+  }
+  function caseResult(parent,b){
+    const s=b?.skill;
+    if(s?.key!=='summer-case'||!validSummerCase(b))return;
+    const box=node('aside','tw-case-result');
+    box.append(node('b','','夏日惊喜'),node('strong','','首击伤害 +'+s.damage),node('small','','第 '+s.turn+' 回合触发'));
+    parent.append(box);
+  }
+  root.BoxBattleBoard=Object.freeze({create,arena,panel,animateRounds,figure,summerActive,summerBadge,validSummerCase,caseResult});
 })(window);

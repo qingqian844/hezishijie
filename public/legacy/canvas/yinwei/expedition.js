@@ -120,7 +120,7 @@
    if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
    const spec=b.target?.raid&&catalog.raids?.find(r=>r.id===b.target.id);
    if(!validOxygen(b,spec?.oxygen))throw Error('随身氧气记录需要重新核对。');
-   if(!target||!validEnvoy(b,target,value.bag)||target.key!==b.target.key||b.target.scene!==b.scene||b.target.art!==target.art||
+   if(!target||!root.BoxBattleBoard.validSummerCase(b)||!validEnvoy(b,target,value.bag)||target.key!==b.target.key||b.target.scene!==b.scene||b.target.art!==target.art||
       !['active','won','lost','scope-left','expired','abandoned'].includes(b.status)||
       b.status==='active'&&(b.scene!==scene||b.server!==server||visit||team)||
       b.status!=='active'&&b.receipt?.outcome!==b.status||
@@ -664,6 +664,7 @@
   const r=b.receipt,won=b.status==='won',title={won:'挑战成功',lost:'再接再厉',expired:r.reason==='oxygen'?'氧气耗尽，已撤退':'探险超时','scope-left':'已离开场景',abandoned:'已退出探险'}[b.status];
   const panel=root.BoxBattleBoard.panel(title,'ex-result',parent),controls=el('nav');
   panel.append(image(b.target),el('b','',b.target.name+(b.target.depth?' · 第 '+b.target.depth+' 关':'')));
+  root.BoxBattleBoard.caseResult(panel.parentNode,b);
   if(b.target.raid)return raidResult(b,panel,controls);
   const nian=r.key==='event:nian';
   if(nian)panel.append(el('p','',r.nianPoints?'年兽退散！运气点 +'+r.nianPoints:'未能赶走年兽。欢迎下次再战！'));

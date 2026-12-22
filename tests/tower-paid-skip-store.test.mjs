@@ -175,3 +175,16 @@ test('a real keeper on floor nine uses normal turns for paid resolution, with no
  assert.equal(p.kunta.tower.receipt.floor,9);assert.equal(fast.count('yinwei_upper_tower_completions'),2);assert.equal(fast.count('yinwei_tower_completions'),0);
  assert.equal(fast.act(body).replayed,true);assert.equal(fast.debitCalls(),1);assert.equal(fast.wallet.getBoxCrystals(A).boxCrystals.balance,0);
 });
+
+test('跳过塔战动画也按本场法宝触发夏日惊喜，伤害和扣款经重试与重启保持一致',t=>{
+ const x=fixture(t),instanceId=randomUUID();
+ x.db.prepare('INSERT INTO kunta_items VALUES(?,?,?,?)').run(A,instanceId,'relic:61020023','prior-relic');
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',3200,'$.loadout.talisman',?) WHERE account=?").run(instanceId,A);
+ const r=x.start(1000),body=x.skipBody(r);
+ const result=x.act(body),battle=result.kunta.tower;
+ assert.equal(battle.status,'won');assert.equal(battle.skill.turn,1);
+ assert.ok(battle.skill.damage>=15&&battle.skill.damage<=300);assert.equal(result.skipPayment.turnsSimulated,1);
+ assert.equal(x.debitCalls(),1);x.reopen();
+ assert.deepEqual(x.get().kunta.tower.skill,battle.skill);
+ assert.deepEqual(x.act(body).kunta.tower.skill,battle.skill);assert.equal(x.debitCalls(),1);
+});

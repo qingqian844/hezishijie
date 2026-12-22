@@ -99,3 +99,58 @@ test('active combat blocks crafting; failed event rolls back materials and insta
  assert.throws(()=>send(make),/test interruption/);assert.deepEqual(k(),initial);
  db.exec('DROP TRIGGER block_relic');send(make);assert.equal(k().dojo.mud,0);
 });
+
+test('夏日惊喜 · 旧配方同一件装备，塔战和探险首次普攻才开箱，重发和旧战斗不改伤害',async t=>{
+ const {a,p,act,k,tick,patch,body,send,db}=setup(t);
+ const itemId='relic:61020023';
+ patch({totalXp:3200,journeyStock:{64000009:2,64000008:1}});
+ const {crafted}=send(body(itemId));
+ act('equip',{instanceId:crafted.instanceId,slot:'talisman'});
+ assert.equal(k().loadout.talisman.originalItemId,'61020023');assert.equal(k().relicStock['64000009'],0);
+ p.visit('tower1F');
+ const start=()=>act('startTower',{targetId:1000}).kunta.tower;
+ const next=(b,move='attack')=>({action:'towerTurn',battleId:b.id,targetId:1000,requestId:randomUUID(),turn:b.turn,move});
+ let b=start();tick(401);
+ b=send(next(b,'focus')).kunta.tower;assert.equal(b.skill,undefined);tick(401);
+ const turn=next(b);
+ assert.throws(()=>send({...turn,damage:300}));
+ const result=send(turn).kunta.tower;
+ assert.equal(result.status,'won');assert.equal(result.skill.turn,2);
+ assert.ok(result.skill.damage>=15&&result.skill.damage<=300);assert.equal(result.skill.key,'summer-case');
+ assert.ok(result.log.some(line=>line.includes('夏日惊喜 +'+result.skill.damage)));
+ assert.deepEqual(send(turn).kunta.tower.skill,result.skill);assert.deepEqual(k().tower.skill,result.skill);
+ b=start();
+ db.prepare("UPDATE kunta_tower_battles SET data=json_remove(data,'$.ownedLoadout.talisman.summerCaseVersion') WHERE account=? AND id=?").run(a,b.id);
+ tick(401);const prior=send(next(b)).kunta.tower;
+ assert.equal(prior.skill,undefined);assert.equal(prior.enemyHp,Math.max(0,b.enemyHp-Math.max(1,b.combat.attackDamage-b.target.combat.guard)));
+ if(prior.status==='active'){tick(401);assert.equal(send(next(prior)).kunta.tower.status,'won');}
+ p.visit('boxSchool');b=act('startExpedition',{areaId:1,depth:1,gate:1}).kunta.expedition;tick(401);
+ const ex={action:'expeditionTurn',expeditionId:b.id,requestId:randomUUID(),turn:0,move:'attack'};
+ const done=send(ex).kunta.expedition;
+ assert.equal(done.skill.key,'summer-case');assert.equal(done.skill.turn,1);
+ assert.deepEqual(send(ex).kunta.expedition.skill,done.skill);
+ assert.throws(()=>send(body(itemId)),{code:'KUNTA_RELIC_OWNED'});
+ assert.equal(k().bag.filter(item=>item.itemId===itemId).length,1);
+});
+
+test('夏日惊喜 · 伤害上下界、首击限一次，暴击卡只翻倍原攻击，防守与普通法宝不触发',async()=>{
+ const {invokeSummerCase,summerCaseId,summerCaseInfo}=await import('../server/kunta-summer-case.mjs');
+ const {advanceTowerCombat}=await import('../server/tower-combat-step.mjs');
+ const item={itemId:summerCaseId,...summerCaseInfo};
+ const sample=()=>({attacks:0,turn:0,ownedLoadout:{talisman:item},status:'active',playerHp:50,enemyHp:900,defends:0,
+  target:{name:'守卫',combat:{attackDamage:2,guard:3}},combat:{attackDamage:13},card:{effect:'crit',used:false},log:[],
+  rules:{maxTurns:8,defendedDamage:1,defendDamage:1,minTurnMs:400}});
+ for(const v of [15,300]){
+  const b=sample(),result=invokeSummerCase(b,(min,max)=>{assert.equal(min,15);assert.equal(max,301);return v;});
+  assert.equal(result.damage,v);assert.equal(b.skill.damage,v);
+ }
+ assert.throws(()=>invokeSummerCase(sample(),()=>301));
+ const b=sample();
+ advanceTowerCombat(b,'defend',1);assert.equal(b.skill,undefined);assert.equal(b.card.used,false);
+ advanceTowerCombat(b,'attack',402);const one=structuredClone(b.skill),remaining=b.enemyHp;
+ assert.equal(one.turn,2);assert.equal(remaining,900-1-20-one.damage);assert.equal(b.card.used,true);
+ advanceTowerCombat(b,'attack',803);assert.equal(b.enemyHp,remaining-10);assert.deepEqual(b.skill,one);
+ for(const talisman of [null,{itemId:summerCaseId},{...item,itemId:'festival:ingot'}]){
+  const b=sample();b.ownedLoadout={talisman};assert.equal(invokeSummerCase(b),null);
+ }
+});

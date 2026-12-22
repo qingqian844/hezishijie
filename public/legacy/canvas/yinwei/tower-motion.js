@@ -18,7 +18,10 @@
     function caption(side,kind,skill){
       if(skill){
         const n=effect('tw-skill-caption tw-festival '+side,side,1100);
-        n.textContent=skill.name;n.title='新春法宝 · '+skill.name;
+        if(skill.key==='summer-case'){
+          n.className='tw-skill-caption tw-summer-case '+side;
+          n.textContent='夏日惊喜 +'+skill.damage;n.title='夏日惊喜 · 首击额外伤害';
+        }else{n.textContent=skill.name;n.title='新春法宝 · '+skill.name;}
         if(!reduced())effect('tw-festival-flare',side,680);return;
       }
       const n=effect('tw-skill-caption '+side,side,1100);n.textContent=moves[kind]||kind;n.title='原片动作造型；服务器回执未提供技能名称';n.setAttribute('aria-label','动作造型：'+n.textContent);}
