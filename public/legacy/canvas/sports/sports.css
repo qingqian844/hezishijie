@@ -104,3 +104,9 @@ h1{letter-spacing:4px;text-shadow:1px 2px #fff,0 3px #ffc262}
 
 #title:has(.seasons){padding-right:245px}
 .seasons button:nth-child(5)[aria-pressed=true]{color:#fffbea;background:linear-gradient(#e86e20,#b02d0e);box-shadow:0 2px 0 #7c270e}
+
+#title .same-venue{position:absolute;left:0;top:50%;transform:translateY(-50%);box-sizing:border-box;
+ max-width:158px;white-space:nowrap;font:bold 15px/33px "Microsoft YaHei",sans-serif;letter-spacing:0;
+ padding:0 10px;border-radius:15px;border:2px solid #96531a;color:#653005;
+ background:linear-gradient(#fffbdc,#ffe19b);box-shadow:0 2px #944e18,inset 0 2px #fff}
+#title .same-venue:hover,#title .same-venue:focus-visible{background:#fffced;outline:3px solid #217580}

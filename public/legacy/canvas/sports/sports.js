@@ -2,7 +2,7 @@
   'use strict';
   const notice=location.hash==='#wings-rush'?'rush':location.hash==='#wings-course'?'course':'';
   let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity','#farm','#diamonds','#wings','#wings-rush','#wings-course','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section=notice;
-  let seasonIndex=['#farm','#garage','#spiritRoom','#garden'].includes(location.hash)?null:notice||location.hash==='#wings'?4:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
+  let seasonIndex=['#board','#farm','#garage','#spiritRoom','#garden'].includes(location.hash)?null:notice||location.hash==='#wings'?4:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
   // Only a verified credit can update the shared backpack/shop wallet.
   const odds=[1,38,10,24,2,16,3,6],sectors=[100,1,5,2,20,3,10,8];
@@ -92,11 +92,16 @@
     const img=(src,cls)=>{const item=el('img',null,cls);item.src=src+'.svg';item.alt='';return item;};
     // Use the server programme only for initial selection. A manual switch
     // stays selected across subsequent refreshes.
+    const tower=v.scene==='towerHall'||/^tower[1-9]F$/.test(v.scene);
+    const dojo=v.scene==='meditationRoom',hut=v.scene==='spiritRoom';
+    const rush=(tower||dojo)&&v.wings.current==='rush';
+    const course=hut&&p.visitOwner===v.account&&v.wings.current==='course';
     if(seasonIndex===null){
       if(location.hash==='#garden')seasonIndex=v.diamonds.current==='bubbles'?3:0;
-      else if(location.hash==='#spiritRoom')seasonIndex=v.diamonds.current==='treasure'?3:2;
+      else if(location.hash==='#spiritRoom')seasonIndex=course?4:v.diamonds.current==='treasure'?3:2;
       else if(location.hash==='#garage')seasonIndex=v.diamonds.current==='training'?3:v.happy.current==='research'?1:0;
-      else seasonIndex=v.unity.current==='delivery'?2:1;
+      else if(location.hash==='#farm')seasonIndex=v.unity.current==='delivery'?2:1;
+      else seasonIndex=rush?4:tower?2:dojo?1:0;
     }
     const index=panel==='board'?seasonIndex:0,season=[v.season,v.happy,v.unity,v.diamonds,v.wings][index];
     const currency=['活力丝带','快乐之心','团结圈圈','友谊之钻','勇气之翼'][index];
@@ -125,6 +130,7 @@
       panel='champion';last=true;redisplay();
     },grand.eligible&&!grand.claimed?'accept':'quiet');
     const prizes=()=>button(nav,'领奖台'+(count('now')+count('last')?' ('+(count('now')+count('last'))+')':''),wheel,'quiet');
+    $('title').replaceChildren();
     $('title').replaceChildren();
     $('title').textContent=panel==='board'?currency+'分榜':'盒子奥运争霸赛';
     $('rules').textContent=panel==='board'?'每周四零点开赛（北京时间） · 单项结束按丝带总数颁杯，同分并列，未得分不颁杯。':
@@ -229,6 +235,18 @@
         tab.setAttribute('aria-pressed',String(seasonIndex===i));
       }
       $('title').append(selector);
+      // The local replay calendar puts two seasons in the same venue on
+      // Saturday and Sunday. This is a view switch, never a trip or a signup.
+      const parallel=dojo&&rush&&v.happy.current==='endurance'?[1,v.happy]:
+        course&&v.diamonds.current==='treasure'?[3,v.diamonds]:null;
+      if(!last&&parallel&&(index===4||index===parallel[0])){
+        const [target,other]=index===4?parallel:[4,v.wings];
+        const event=other.now.matches.find(m=>m.id===other.current);
+        const shortcut=button($('title'),'同场 · '+event.name,()=>{
+          seasonIndex=target;section='';redisplay();
+        },'same-venue');
+        shortcut.title='查看'+event.name+'分榜';
+      }
       if(index)$('rules').textContent='北京时间周四零点开始新一周 · '+currency+'独立计分，不参加第一季转盘与领奖。';
       if(index===4)$('rules').textContent='第五季 · 北京时间周四换周，按原活动星期重温。独立计分，不参加第一季转盘和领奖。';
       const unit=[' 条',' 分',' 个',' 颗',' 个'][index];

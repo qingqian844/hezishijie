@@ -284,3 +284,83 @@ test('第五季公告 · 保留选中的比赛，非赛日只练习，读榜不�
  }
  assert.equal(raw().length,0);
 });
+
+test('第五季奖杯 · 道场和塔内按开赛时刻选分榜，赛外保留各自入口，专门的旧赛季链接不被覆盖',async t=>{
+ const {a,account,context,store,week,at,raw}=fixture(t,{offset:0,joined:false});
+ const open=async(scene,time,hash='#board')=>{
+  a.visit(scene);at(time);
+  const ui=counter('sports',scene,hash,{},a.profile());
+  await ui.reply(store.getSports(account,context));
+  assert.equal(ui.messages.length,0);assert.equal(ui.requests.length,1);
+  return ui;
+ };
+ for(const scene of ['meditationRoom','towerHall','tower1F','tower9F']){
+  const fallback=scene==='meditationRoom'?'快乐之心':'团结圈圈';
+  for(const [time,title] of [[day-1,fallback],[day,'勇气之翼'],[3*day-1,'勇气之翼'],[3*day,fallback]]){
+   const ui=await open(scene,week+time);
+   assert.ok(ui.byId('title').textContent.includes(title+'分榜'),scene+' '+time);
+   assert.ok(ui.btn('我要加入'));
+   assert.equal(!!ui.btn('同场 · 我是耐力王'),scene==='meditationRoom'&&time===3*day-1);
+  }
+  const pinned=await open(scene,week+2*day,scene==='meditationRoom'?'#happy':'#unity');
+  assert.ok(pinned.byId('title').textContent.includes(fallback+'分榜'));
+ }
+ for(const scene of ['1','4','midao']){
+  const view=await open(scene,week+day);
+  assert.match(view.byId('title').textContent,/活力丝带分榜/);
+ }
+ assert.equal(store.getSports(account,context).sports.team,null);
+ assert.equal(raw().length,0);
+});
+
+test('第五季奖杯 · 同场两项可来回切换，刷新保留手选，往周不混入本周的比赛入口',async t=>{
+ const {a,account,context,actors,store,week,at,raw}=fixture(t);
+ for(const [scene,offset,other,name,title,shortcut] of [
+  ['meditationRoom',2,'我是耐力王','隐卫冲冲冲','快乐之心','去道场切磋'],
+  ['spiritRoom',3,'寻宝之旅','勇闯试炼场','友谊之钻','去试炼场闯关']
+ ]){
+  a.visit(scene);at(week+day*offset);
+  if(scene==='spiritRoom'){
+   actors.get(account).owner=account;
+   store.savePosition(account,{scene,server:1,visitOwner:account});
+  }
+  const ui=counter('sports',scene,scene==='spiritRoom'?'#spiritRoom':'#board',{},a.profile());
+  const read=()=>ui.reply(store.getSports(account,context));
+  const tap=label=>{assert.ok(ui.btn(label),label);ui.btn(label).click();};
+  await read();
+  assert.match(ui.byId('title').textContent,/勇气之翼分榜/);assert.ok(ui.btn(shortcut));
+  const stale=ui.btn('同场 · '+other);stale.click();
+  assert.ok(ui.byId('title').textContent.includes(title+'分榜'));
+  tap('刷新分榜');await read();
+  assert.ok(ui.byId('title').textContent.includes(title+'分榜'));
+  tap('同场 · '+name);stale.click();
+  assert.match(ui.byId('title').textContent,/勇气之翼分榜/);
+  tap('看上周');assert.equal(ui.btn('同场 · '+other),undefined);
+  tap('看本周');assert.ok(ui.btn('同场 · '+other));
+  tap('第一季');tap('刷新分榜');await read();
+  assert.match(ui.byId('title').textContent,/活力丝带分榜/);
+  assert.equal(ui.requests.length,3);assert.equal(ui.messages.length,0);
+ }
+ assert.equal(raw().length,0);
+});
+
+test('第五季奖杯 · 只在自己的精灵小屋直达试炼，赛前和结束后回到原来赛程',async t=>{
+ const {a,actors,account,context,store,player,at,week}=fixture(t);
+ const peer=player('火轮','1');
+ store.respondFriend(peer.account,store.requestFriend(account,peer.account).request.id,'accept');
+ a.visit('spiritRoom');
+ for(const [time,owner,title] of [
+  [day*3-1,account,'友谊之钻'],[day*3,account,'勇气之翼'],
+  [day*3,peer.account,'友谊之钻'],[day*4,peer.account,'团结圈圈'],
+  [day*5-1,account,'勇气之翼'],[day*5,account,'团结圈圈']
+ ]){
+  at(week+time);
+  actors.get(account).owner=owner;
+  store.savePosition(account,{scene:'spiritRoom',server:1,visitOwner:owner});
+  const ui=counter('sports','spiritRoom','#spiritRoom',{},a.profile());
+  await ui.reply(store.getSports(account,context));
+  assert.ok(ui.byId('title').textContent.includes(title+'分榜'));
+  assert.equal(!!ui.btn('去试炼场闯关'),title==='勇气之翼');
+  assert.equal(ui.messages.length,0);assert.equal(ui.requests.length,1);
+ }
+});

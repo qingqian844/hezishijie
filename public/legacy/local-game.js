@@ -2483,11 +2483,11 @@
     if(scene!=='garage'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamMap);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-443';
+  const sportsUrl='canvas/sports/index.html?v=video-450';
   function openSports(board=false){
-    const unity=scene==='towerHall'||/^tower[1-9]F$/.test(scene);
-    const page=['wheel','wheel-last','wings','wings-rush','wings-course'].includes(board)?board:!board?'':unity?'unity':
-      ['home','homeEarly'].includes(scene)?'garden':['garage','farm','spiritRoom'].includes(scene)?scene:scene==='meditationRoom'?'happy':'board';
+    // The board picks the active event only after the server has supplied its calendar.
+    const page=['wheel','wheel-last','wings','wings-rush','wings-course'].includes(board)?board:!board?'':
+      ['home','homeEarly'].includes(scene)?'garden':['garage','farm','spiritRoom'].includes(scene)?scene:'board';
     stop();return openYinweiFrame(sportsUrl+(page?'#'+page:''),'盒子奥运争霸赛',scene);
   }
   function openPlank(entry='book'){
