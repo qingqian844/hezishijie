@@ -108,6 +108,11 @@ export function islandJournal({db,one,run,now,transaction,getLiveActor,requirePr
     }else if(action==='revive'){
       if(!one('SELECT camp FROM world_battle_camps WHERE account=?',account))fail('CAMP','请先点巨石阵左下的头骨选择阵营。');
       const f=pop(piece);
+      // Do not spend an extra mushroom on a confirmation from an old client.
+      // Original orders have already been looked up by request id.
+      if((receipt.needs!==undefined||piece==='12088'||piece==='12089')&&
+          JSON.stringify(receipt.needs)!==JSON.stringify(f.needs))
+        fail('RECIPE','复活材料已变化，请重新打开图鉴，核对后再确认。');
       for(const id of f.needs)take(bag,id);
       run('INSERT OR IGNORE INTO island_awakening VALUES(?,?,?)',account,piece,at);
       receipt.rewards=[piece];

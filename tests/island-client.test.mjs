@@ -71,7 +71,9 @@ test('巨石阵查看线索，缺阵营或缺材料不扣，已加入则核对�
   const h=app('stonehenge','12084');await h.send();assert.ok(h.btn('复活翼龙').disabled);
   const s=app('stonehenge','12084',{camp:'tuzhu'});await s.send();
   s.btn('复活翼龙').click();assert.equal(s.requests.length,1);s.btn('确定').click();
-  assert.equal(s.payload().piece,'12084');await s.submit(true,{rewards:['12084']});
+  assert.equal(s.payload().piece,'12084');
+  s.island.journal.fossils=fossils.map(f=>({...f,awakened:f.piece==='12084'}));
+  await s.submit(true,{rewards:['12084']});
   assert.match(s.byId('hint').textContent,/翼龙醒来了/);
   s.btn('海滩宝箱').click();assert.ok(s.btn('开启宝箱').disabled);
   const k=app('beach','chest');await k.send();
@@ -167,4 +169,43 @@ test('白蚁窝 · 五彩环借工具只在该步出现，不替玩家买货或�
     }
     assert.equal(h.requests.length,1);
   }
+});
+
+test('行囊一朵仙菇可查三种配方和采摘，复活弹窗写明两种材料，断线后核对原收据',async()=>{
+  for(const [name,piece,other,first] of [['梁龙','12088','麻瓜','12106'],['雕齿兽','12089','食人花果','12105']]){
+    const h=app('stonehenge','12107',{camp:first==='12106'?'konglong':'tuzhu'});await h.send();
+    for(const label of ['梁龙','雕齿兽','陆行鲸','采摘'])assert.ok(h.btn(label));
+    h.btn(name).click();h.btn('复活'+name).click();
+    assert.ok(h.byId('list').children[0].textContent.includes(other+' × 1、仙菇 × 1'));
+    h.btn('再想想').click();assert.equal(h.requests.length,1);
+    h.btn('复活'+name).click();h.btn('确定').click();
+    const body=h.payload();
+    assert.deepEqual(body.needs,[first,'12107']);assert.equal(body.piece,piece);
+    h.pending.shift().reject(Error('确认中断'));await new Promise(r=>setImmediate(r));
+    h.btn('核对收据').click();assert.deepEqual(h.payload(),body);
+    h.island.journal.fossils=fossils.map(f=>({...f,awakened:f.piece===piece}));
+    await h.send({...body,changed:true,rewards:[piece]},{replayed:true});
+    assert.equal(h.adopted.length,1);assert.match(h.byId('hint').textContent,/本次没有再扣材料/);
+  }
+});
+test('仙菇不足不能继续，未唤醒或碎片不符不能显示成功',async()=>{
+  const missing=app('stonehenge','12088',{camp:'konglong'});
+  missing.island.items.find(i=>i.id==='12107').quantity=0;await missing.send();
+  assert.ok(missing.btn('复活梁龙').disabled);assert.ok(missing.btn('魅影与仙菇'));
+  for(const rewards of [['12088'],['12089'],['12088','12089']]){
+    const h=app('stonehenge','12088',{camp:'konglong'});await h.send();
+    h.btn('复活梁龙').click();h.btn('确定').click();
+    if(rewards.length!==1||rewards[0]!=='12088')h.island.journal.fossils=fossils.map(f=>({...f,awakened:f.piece==='12088'}));
+    await h.submit(true,{rewards});assert.equal(h.adopted.length,0);assert.match(h.byId('hint').textContent,/没有核对上/);
+  }
+});
+
+test('采仙菇后的返程与龙嘴、恐龙岛、海滩的实际出口一致',async()=>{
+  const h=app('mouth','fungus');await h.send();
+  assert.ok(h.btn('采仙菇'));h.btn('探险罗盘').click();
+  assert.match(h.byId('hint').textContent,/从龙嘴直接回恐龙岛，再经海滩去巨石阵/);
+  const raw=(await import('node:fs')).readFileSync('public/legacy/local-scenes.js','utf8');
+  const data=JSON.parse(raw.match(/const SCENES = (\{.*\});/)[1]);
+  assert.equal(data.mouth.doors.dragonMouthO,'dinosaur');assert.equal(data.dinosaur.doors.dinosaurO,'beach');
+  assert.equal(data.beach.doors.stonehenge,'stonehenge');
 });

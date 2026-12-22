@@ -211,6 +211,8 @@ test('孤岛实线：入阵营、护蛋、捕鸟、赶海、灯塔、换材料�
   for(const key of ['bird','nest'])act(packet(start(act,key)));
   p.visit('mouth');trade('fungus');assert.equal(quantity('12107'),1);
   assert.throws(()=>trade('fungus'),{code:'ISLAND_MUSHROOM'});
+  for(let i=0;i<2;i++){x.tick(600000);trade('fungus');}
+  assert.equal(quantity('12107'),3);
   p.visit('beach');
   for(const game of ['light','tide','tide']){
     assert.throws(()=>act({action:'start',game,boost:true}),{code:'ISLAND_INPUT'});
@@ -231,11 +233,12 @@ test('孤岛实线：入阵营、护蛋、捕鸟、赶海、灯塔、换材料�
   assert.throws(()=>trade('stones'),{code:'ISLAND_VICTORY'});
   const {fossils}=read().journal;assert.equal(fossils.length,10);
   for(const f of fossils){
-    const body={action:'revive',requestId:id(),piece:f.piece};
+    const body={action:'revive',requestId:id(),piece:f.piece,needs:f.needs};
     const got=act(body);assert.deepEqual(got.receipt.rewards,[f.piece]);
     assert.equal(quantity(f.piece),1);
     assert.ok(act(body).replayed);
   }
+  assert.equal(quantity('12107'),0);
   assert.equal(read().journal.fossils.filter(f=>f.awakened).length,10);
   const key={action:'open',requestId:id()};
   assert.throws(()=>act(key),{code:'ISLAND_ROOM'});
@@ -293,4 +296,68 @@ test('路易88补给 · 两岸六件货与蚂蚁商城共价共库存，重发�
   p.visit('forest');assert.equal((await buy(order())).code,'ISLAND_ROOM');
   assert.equal(quantity('12074'),2);start(act,'bird',true);assert.equal(quantity('12074'),1);
   p.visit('termitarium');assert.equal(quantity('12103'),1);assert.equal(quantity('12104'),1);
+});
+
+test('梁龙和雕齿兽各需要一朵不可转让的仙菇，旧页面、缺料或错误配方均不扣物品',t=>{
+  const {x,p,set,act,read,quantity}=serve(t,'stonehenge');
+  const choose=camp=>x.store.worldBattleAction(p.account,{requestId:id(),action:'camp-choose',camp});
+  choose('konglong');
+  set(profile=>profile.inventory.items.push(['麻瓜','12106',3,2],['食人花果','12105',3,1]));
+  const order={action:'revive',requestId:id(),piece:'12088',needs:['12106','12107']};
+  const second={action:'revive',requestId:id(),piece:'12089',needs:['12105','12107']};
+  const old={action:order.action,requestId:order.requestId,piece:order.piece};
+  const before=p.profile();
+  for(const b of [order,second]){
+    assert.deepEqual(read().journal.fossils.find(f=>f.piece===b.piece).needs,b.needs);
+    assert.throws(()=>act(b),{code:'ISLAND_LACK',message:/仙菇/});
+    for(const needs of [[b.needs[0]],b.needs.slice().reverse(),['12107','12107'],[]])
+      assert.throws(()=>act({...b,needs}),{code:'ISLAND_RECIPE'});
+    for(const needs of [null,'12107',[12107],['12105','12106','12107']])
+      assert.throws(()=>act({...b,needs}),{code:'ISLAND_INPUT'});
+    assert.throws(()=>act({...old,piece:b.piece}),{code:'ISLAND_RECIPE'});
+  }
+  assert.deepEqual(p.profile(),before);
+  assert.equal(read().journal.fossils.some(f=>f.awakened),false);
+  p.visit('mouth');act({action:'trade',post:'fungus'});
+  assert.throws(()=>act(order),{code:'ISLAND_ROOM'});
+  p.visit('stonehenge');
+  assert.throws(()=>act(old),{code:'ISLAND_RECIPE'});
+  const first=act(order);
+  assert.deepEqual(first.receipt.rewards,['12088']);
+  assert.deepEqual(first.receipt.needs,order.needs);
+  assert.equal(act(order).replayed,true);
+  for(const b of [old,{...second,requestId:order.requestId},{...order,needs:second.needs}])
+    assert.throws(()=>act(b),{code:'ISLAND_CONFLICT'});
+  assert.throws(()=>act(second),{code:'ISLAND_LACK'});
+  assert.equal(quantity('12106'),1);assert.equal(quantity('12088'),1);
+  assert.equal(quantity('12105'),1);assert.equal(quantity('12107'),0);
+  x.tick(86400000);choose('tuzhu');
+  p.visit('mouth');act({action:'trade',post:'fungus'});p.visit('stonehenge');
+  assert.equal(act(order).replayed,true);assert.equal(quantity('12107'),1);
+  assert.deepEqual(act(second).receipt.rewards,['12089']);assert.equal(act(second).replayed,true);
+  assert.equal(quantity('12105'),0);assert.equal(quantity('12107'),0);
+  assert.deepEqual(read().journal.fossils.filter(f=>f.awakened).map(f=>f.piece),['12088','12089']);
+});
+test('复活旧单只重读，旧唤醒记录和已转走的碎片都不会重算',t=>{
+  const {x,p,act,read,quantity}=serve(t,'stonehenge');
+  const old={action:'revive',requestId:id(),piece:'12089'};
+  const receipt={...old,at:1460000000000,changed:true,rewards:['12089']};
+  x.db.prepare('INSERT INTO island_receipts VALUES (?,?,?)').run(p.account,old.requestId,JSON.stringify(receipt));
+  x.db.prepare('INSERT INTO island_awakening VALUES (?,?,?)').run(p.account,old.piece,receipt.at);
+  assert.deepEqual(act(old).receipt,receipt);assert.ok(act(old).replayed);
+  assert.equal(read().journal.fossils.find(f=>f.piece===old.piece).awakened,true);
+  assert.throws(()=>act({...old,needs:['12105','12107']}),{code:'ISLAND_CONFLICT'});
+  assert.equal(quantity('12089'),0);assert.equal(quantity('12107'),0);
+});
+test('复活落库中断，材料、唤醒、碎片与回执一并回滚，可重试原确认',t=>{
+  const {x,p,set,act,read}=serve(t,'stonehenge');
+  x.store.worldBattleAction(p.account,{requestId:id(),action:'camp-choose',camp:'tuzhu'});
+  set(profile=>profile.inventory.items.push(['食人花果','12105',3,1],['仙菇','12107',3,1]));
+  const body={action:'revive',requestId:id(),piece:'12089',needs:['12105','12107']};
+  const before=p.profile();
+  x.db.exec("CREATE TRIGGER stop_revive BEFORE INSERT ON island_receipts BEGIN SELECT RAISE(ABORT,'receipt stopped'); END");
+  assert.throws(()=>act(body),/receipt stopped/);
+  assert.deepEqual(p.profile(),before);assert.ok(!read().journal.fossils.some(f=>f.awakened));
+  x.db.exec('DROP TRIGGER stop_revive');
+  assert.equal(act(body).replayed,false);assert.equal(act(body).replayed,true);
 });
