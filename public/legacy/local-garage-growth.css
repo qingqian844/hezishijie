@@ -888,3 +888,36 @@
 #garageGrowthLayer .garage-road-skip[hidden],#garageGrowthLayer .garage-road-pick[hidden]{display:none!important}
 #garageGrowthLayer [data-rally] .garage-growth-race-result[data-road]{top:128px}
 #garageGrowthLayer [data-rally] .garage-road-result{color:#19613e}
+
+#garageGrowthLayer .garage-rally-choices:has(.garage-station-link){gap:12px}
+#garageGrowthLayer .garage-rally-choices .garage-station-link{background:linear-gradient(#b5eeff,#51c8ed 48%,#26afd3 50%,#73dffe);border-color:#126086;color:#073f5c}
+#garageGrowthLayer .garage-growth-stations .garage-growth-title{display:none}
+#garageGrowthLayer .garage-stations{top:52px;bottom:43px;display:grid;grid-template-columns:257px 1fr;grid-template-rows:60px 1fr 77px;gap:8px 18px}
+#garageGrowthLayer .garage-stations header,#garageGrowthLayer .garage-stations footer{grid-column:1 / -1}
+#garageGrowthLayer .garage-stations header{gap:10px}
+#garageGrowthLayer .garage-stations header>b{margin-left:auto;white-space:nowrap;color:#7a3b0d}
+#garageGrowthLayer .garage-station-tab,#garageGrowthLayer .garage-station-card{cursor:pointer;color:#5b3410;background:linear-gradient(#fffbe7,#ffdf86);box-shadow:0 3px #a2621e,inset 0 1px 2px white;border:2px solid #bd772d;border-radius:14px;font:bold 18px "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-station-tab{padding:8px 11px;min-width:101px}
+#garageGrowthLayer .garage-station-tab[aria-pressed=true],#garageGrowthLayer .garage-station-card[aria-pressed=true]{background:linear-gradient(#2da5c9,#15628a);color:white;box-shadow:0 3px #163e6b,inset 0 1px 2px #a4f1ff;border-color:#12567b}
+#garageGrowthLayer .garage-station-list{display:grid;grid-template-rows:repeat(5,1fr);gap:10px}
+#garageGrowthLayer .garage-station-card{display:flex;align-items:center;gap:9px;padding:3px 10px}
+#garageGrowthLayer .garage-station-card>b{font:bold 19px/34px Arial;width:34px;border-radius:50%;background:#803907;color:#fffbcf}
+#garageGrowthLayer .garage-station-card[aria-pressed=true]>b{background:#fff2a2;color:#713b0b}
+#garageGrowthLayer .garage-station-card small{margin-left:auto;padding:3px 8px;border-radius:15px;font-size:14px;background:#325b16;color:white}
+#garageGrowthLayer .garage-station-card[data-gate=locked] small{background:#664b39}
+#garageGrowthLayer .garage-station-card[data-gate=gold] small{background:#ffd044;color:#63370e;box-shadow:0 0 0 2px #ba7622}
+#garageGrowthLayer .garage-station-card:hover,#garageGrowthLayer .garage-station-tab:hover{filter:brightness(1.08)}
+#garageGrowthLayer .garage-station-detail{border-radius:18px;background:#fff7d6;overflow:hidden;border:3px solid #ab6b27;box-shadow:0 3px #874719;text-align:center}
+#garageGrowthLayer .garage-station-scene{height:166px;position:relative;overflow:hidden;background:#146381;border-bottom:3px solid #bc7f33}
+#garageGrowthLayer .garage-station-landscape{width:100%;height:100%;object-fit:cover;object-position:50% 43%;display:block}
+#garageGrowthLayer .garage-station-scene strong{position:absolute;top:12px;left:12px;background:#10374ae8;color:#fff;padding:4px 15px;border:2px solid #e9feff;border-radius:15px;font-size:22px}
+#garageGrowthLayer .garage-station-vehicle{position:absolute;bottom:0;right:32px;width:162px;height:137px;object-fit:contain;filter:drop-shadow(0 4px 2px #46260380)}
+#garageGrowthLayer .garage-station-stats,#garageGrowthLayer .garage-station-prize{display:flex;justify-content:center;align-items:center;gap:14px;margin:11px 0 8px}
+#garageGrowthLayer .garage-station-stats span{color:#265307;background:#e5f7ac;padding:4px 12px;border-radius:12px}
+#garageGrowthLayer .garage-station-stats [data-low]{color:#992111;background:#ffdcbc}
+#garageGrowthLayer .garage-station-prize{margin:0;color:#963d06;font-size:20px}
+#garageGrowthLayer .garage-station-detail>small{display:block;margin:8px 3px;font-size:14px;color:#623a25}
+#garageGrowthLayer .garage-stations footer{margin:0;height:73px}
+#garageGrowthLayer .garage-station-track{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;filter:saturate(.85) brightness(.9)}
+#garageGrowthLayer .garage-station-track.sky{clip-path:polygon(31% 0,100% 0,100% 54%);mask-image:linear-gradient(205deg,black 20%,transparent 37%)}
+#garageGrowthLayer .garage-station-track.verge{clip-path:polygon(0 56%,0 100%,56% 100%);mask-image:linear-gradient(26deg,black 12%,transparent 26%)}

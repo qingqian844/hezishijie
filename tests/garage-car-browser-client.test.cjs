@@ -279,3 +279,35 @@ test('拾取与加速互不占用，跳过需要二次确认，取消及刷新�
  assert.ok(e.api.state.race.reward.pickupEnergy>=5);
  e.api.close();e.db.close();
 });
+
+test('拉力赛分站只预览不扣费，换页查看等级和奖额，恢复同一车辆并回到参赛站点',async()=>{
+ const e=await setup({claimed:true});replaceCars(e,2);
+ e.api.openCars();await settle();all(e,'.garage-cars-owned')[1].click();
+ e.button('拉力赛').click();await settle();e.button('分站赛').click();await settle();
+ const tabs=()=>all(e,'.garage-station-tab'),cards=()=>all(e,'.garage-station-card');
+ assert.equal(tabs().length,4);assert.equal(cards().length,5);
+ for(let i=0;i<4;i++){
+  tabs()[i].click();
+  cards().forEach((item,n)=>{
+   all(e,'.garage-station-card')[n].click();
+   assert.match(e.get('.garage-station-scene').textContent,new RegExp('第 '+(i*5+n+1)+' 站'));
+  });
+ }
+ assert.ok(e.button('参加分站').disabled);assert.equal(writes(e).length,0);
+ tabs()[0].click();cards()[1].click();
+ assert.match(e.get('.garage-station-prize').textContent,/能量 \+85/);
+ const join=e.button('参加分站');join.click();join.click();await settle();
+ assert.equal(e.api.state.race.station.stop,2);assert.equal(e.api.state.race.instanceId,'owned-1');
+ assert.equal(e.api.state.wrenches,25);assert.equal(e.api.state.energy,5000);
+ e.api.close();e.api.openRally();await settle();e.button('继续比赛').click();
+ assert.equal(writes(e).length,1);assert.match(e.get('.garage-rally-lap').textContent,/BOX乐园/);
+ for(const wait of [3000,7800,7800]){e.advance(wait);e.get('.garage-rally-bubble').click();await settle();}
+ e.advance(24000);e.button('查看比赛结果').click();await settle();
+ assert.match(e.get('.garage-station-best').textContent,/首次夺冠/);
+ assert.equal(e.api.state.energy,5085);assert.equal(e.api.state.cars[0].xp,0);
+ e.button('回到分站').click();await settle();
+ assert.equal(cards()[1].getAttribute('aria-pressed'),'true');assert.match(cards()[1].textContent,/已夺冠/);
+ e.button('返回报名').click();await settle();
+ assert.match(e.get('.garage-rally-info').textContent,/真实赛车 2.*200 能量/s);
+ e.api.close();e.db.close();
+});

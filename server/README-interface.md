@@ -423,3 +423,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 新的 `startCourse` 在 `garage.race.road.slots` 返回 `slot`、相对于开局的毫秒区间 `[opens,closes)`、`kind`、`amount` 和 `caught`。访客不返回 `road`。`collectTrackItem` 只收 `raceId, slot`，须在本人车库且在服务器时间窗内。重复拾取返回原状态，取回中的奖励不提前入库。
 - `skipTrack` 只收 `raceId`，当前可跳过的比赛在终点前根据已保存的用时立即结算。`road.skipped` 标明跳过，重试当前已跳过的场次不再发奖。`reward.energy` 为名次奖，另列 `pickupEnergy, pickupWrenches` 的实际入库数，跳过、超限均为零。旧存档无 `road` 的比赛仍按原方式完赛。
+
+### 拉力赛分站
+
+`catalog.stations` 提供 20 个本地场景、双等级要求和冠军奖预览，`garage.stations` 为本人的 `best` 数组和 `cups`。`startStation` 只收 `instanceId,previousRaceId,stop`，`stop` 为 1–20 的整数。本人、同站台、己方车库、空闲、等级与扳手都通过才收 5 把。`race.station` 保存本站报名快照，完赛返回 `first,best,cups`。沿用 `rallyBoost,collectTrackItem,skipTrack,finishRace`。分站不能带英雄会报名信息，不写周榜，不扣普通赛的 200 能量。访客不返回分站成绩、赛道机会及补给明细。
