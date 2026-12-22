@@ -373,3 +373,45 @@ test('复活落库中断，材料、唤醒、碎片与回执一并回滚，可�
   x.db.exec('DROP TRIGGER stop_revive');
   assert.equal(act(body).replayed,false);assert.equal(act(body).replayed,true);
 });
+
+test('蚂蚁商城 · 五盒币一发，合并原编号，同单并发只扣一次，满包、错价、异站拒绝',async t=>{
+ const {x,p,set,read,act}=serve(t,'termitarium'),http=await activityApi(t,x);
+ set(q=>{q.coins=60;q.inventory.items=[['火球','12112',3,2],['冰弹',12113,3,1],['火球','fireball',3,4]];});
+ assert.deepEqual(read().ammo.map(r=>[r.id,r.quantity,r.unitPrice]),[['12112',6,5],['12113',1,5]]);
+ const buy=fields=>({action:'ant-ammo',item:'12112',unitPrice:5,scene:'termitarium',server:1,quantity:10,requestId:id(),...fields});
+ for(const fields of [{item:'fireball'},{item:'12080'},{unitPrice:0},{unitPrice:'5'},{quantity:0},{quantity:-1},
+   {quantity:11},{quantity:'1'},{scene:'beach'},{coins:0},{cost:0},{item:12113}]){
+  assert.throws(()=>act(buy(fields)),{code:'ISLAND_INPUT'});
+ }
+ assert.throws(()=>act(buy({server:2})),{code:'ISLAND_ROOM'});
+ const send=body=>http(p,'island/action',body),order=buy();
+ const both=await Promise.all([send(order),send(order)]);
+ assert.equal(both.filter(v=>v.replayed).length,1);
+ for(const r of both){assert.equal(r.receipt.coins,-50);assert.equal(r.receipt.weapon,'fireball');}
+ assert.equal(p.profile().coins,10);assert.equal(read().ammo[0].quantity,16);
+ assert.throws(()=>act({...order,item:'12113'}),{code:'ISLAND_CONFLICT'});
+ const ice=act(buy({item:'12113',quantity:1}));
+ assert.equal(ice.profile.coins,5);assert.equal(ice.receipt.coins,-5);assert.equal(ice.island.ammo[1].quantity,2);
+ assert.deepEqual(x.store.getWorldBattles(p.account,p.context).worldBattles.ammo,{fireball:16,icebomb:2});
+ assert.throws(()=>act(buy()),{code:'ISLAND_COINS'});assert.equal(p.profile().coins,5);
+ set(q=>{q.inventory.items.push(['火球','12112',3,9984]);});
+ assert.throws(()=>act(buy({quantity:1})),{code:'ISLAND_FULL'});assert.equal(p.profile().coins,5);
+ for(const scene of ['matou','beach','volcano']){
+  p.visit(scene);assert.equal(read().ammo,undefined);
+  assert.equal((await send(order)).code,'ISLAND_ROOM');
+ }
+});
+
+test('蚂蚁商城 · 收据写入中断时同时撤销扣款和旧弹药合堆，原单可核对',t=>{
+ const {x,p,act,set,read}=serve(t,'termitarium');
+ set(q=>{q.coins=50;q.inventory.items=[['冰弹',12113,3,4],['冰弹','icebomb',3,7]];});
+ const before=p.profile(),order={action:'ant-ammo',requestId:id(),item:'12113',quantity:10,unitPrice:5,scene:'termitarium',server:1};
+ x.db.exec("CREATE TRIGGER stop_ant BEFORE INSERT ON island_receipts BEGIN SELECT RAISE(ABORT,'receipt stopped'); END");
+ assert.throws(()=>act(order),/receipt stopped/);assert.deepEqual(p.profile(),before);
+ assert.equal(read().ammo[1].quantity,11);
+ x.db.exec('DROP TRIGGER stop_ant');
+ const next=act(order);
+ assert.equal(next.replayed,false);assert.equal(next.profile.coins,0);
+ assert.deepEqual(next.profile.inventory.items,[['冰弹','icebomb',3,21]]);
+ assert.equal(act(order).replayed,true);assert.equal(read().ammo[1].quantity,21);
+});

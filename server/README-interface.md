@@ -1016,3 +1016,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 编号洞战况仅带本人的 `boss.myGas`，无预警或已过期为 `null`。状态 `warning`、`dodged`、`caught` 附服务端截止时间、圆心和半径。判定只用当前站台、本洞实时连接的脚底。完整标记表留在服务端，战斗结束或停火期满后移除。
 - 停火期间新发的 `boss-hit` 拒绝且不扣弹。重放既有收据仍回原结果。野外和堂巨蚊洞维持原有战斗。
+
+### 蚂蚁商城弹药（第 463 批）
+
+- 仅在白蚁窝返回 `island.ammo`。确认后向 `/api/island/action` 提交 `ant-ammo`，带原编号字符串 `item`、`unitPrice:5`、`quantity` 1 或 10、`scene:termitarium`、站台 `server` 与唯一 `requestId`。校验真实场景、站台、商品和总量上限，扣款、合堆、写收据同事务。
+- 收据给出实际武器和盒币差额。重发相同确认回原单并附当前库存。核对收据时仍须回原站白蚁窝。

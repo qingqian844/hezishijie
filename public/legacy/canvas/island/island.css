@@ -94,3 +94,11 @@ h1:before{content:'';display:inline-block;width:36px;height:36px;background:url(
 .materials .icon{width:36px;height:36px}
 .materials .collected{color:#156239}.materials .waiting .icon{opacity:.67;filter:grayscale(.65)}
 .mission-grid b{min-width:128px;border-radius:20px;padding:5px;color:#fff8d4;background:var(--trail)}
+
+#list.armory{padding:10px 16px;align-content:center;gap:16px}
+.packs.armory .ticket{min-height:114px;padding:10px 22px;border-color:#bb833f}
+.packs.armory .ticket:last-child{background:linear-gradient(#fff,#d9f4ff);border-color:#5c9daf}
+.packs.armory .ticket img{width:69px;height:69px}
+.packs.armory .ticket b{font-size:21px}
+.packs.armory .ticket small{margin-top:6px;font-size:15px}
+.packs.armory .ticket button{min-width:92px;padding:10px 13px}

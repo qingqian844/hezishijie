@@ -276,3 +276,25 @@ test('巨石阵按胜场显示一份战利品，点击确认才领取，保留�
   stale.btn('领取土贝').click();stale.btn('确定').click();await stale.submit(true,{rewards:['12110']});
   assert.equal(stale.adopted.length,0);assert.match(stale.byId('hint').textContent,/没有核对上/);
 });
+
+test('蚂蚁商城 · 弹药单列，先确认再扣，重发不换单，拒绝不匹配的实收',async()=>{
+ const ammo=[{id:'12112',name:'火球',unitPrice:5,quantity:1,weapon:'fireball'},
+  {id:'12113',name:'冰弹',unitPrice:5,quantity:0,weapon:'icebomb'}];
+ const h=app('termitarium','shop',{ammo});await h.send();
+ h.btn('巨蚊兽弹药').click();h.btn('买 10 发').click();h.btn('再想想').click();assert.equal(h.requests.length,1);
+ h.btn('买 10 发').click();const ok=h.btn('确定');ok.click();ok.click();assert.equal(h.requests.length,2);
+ const body=h.payload();
+ assert.deepEqual(body,{action:'ant-ammo',item:'12112',quantity:10,scene:'termitarium',
+  unitPrice:5,server:h.owner.server,requestId:body.requestId});
+ await h.submit(true,{weapon:'icebomb',coins:-50});
+ assert.ok(h.btn('核对收据'));h.btn('核对收据').click();assert.deepEqual(h.payload(),body);
+ await h.submit(true,{weapon:'fireball',coins:-5});h.btn('核对收据').click();assert.deepEqual(h.payload(),body);
+ h.data.profile.coins=650;ammo[0].quantity=11;
+ await h.send({...body,changed:true,weapon:'fireball',coins:-50},{replayed:true});
+ assert.match(h.byId('hint').textContent,/未重复购买.*火球.*10.*650/);
+ h.btn('返回蚂蚁商城').click();assert.ok(h.btn('买 1'));
+ const other=app('beach','supplies',{ammo});await other.send();
+ assert.equal(other.btn('巨蚊兽弹药'),undefined);assert.equal(other.btn('买 10 发'),undefined);
+ const poor=app('termitarium','ammo',{ammo});poor.data.profile.coins=4;await poor.send();
+ assert.ok(poor.btn('买 1 发').disabled);assert.ok(poor.btn('买 10 发').disabled);
+});

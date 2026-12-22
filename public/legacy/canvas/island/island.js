@@ -17,7 +17,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
   const sameBody=(body,receipt)=>!body||Object.keys(body).every(k=>JSON.stringify(body[k])===JSON.stringify(receipt?.[k]));
   root.BoxCounter({path:'/api/island',
     watch:p=>[p.coins,p.inventory?.items,p.inventory?.gems,p.islandRescue,p.summerStories?.rings?.step],
-    changes:(d,b)=>d.receipt.changed&&(!d.replayed||b.action==='spoils'||b.action==='revive'||b.action==='resupply'||b.action.startsWith('rescue')),
+    changes:(d,b)=>d.receipt.changed&&(!d.replayed||b.action==='spoils'||b.action==='revive'||b.action==='ant-ammo'||b.action==='resupply'||b.action.startsWith('rescue')),
     verify:(d,b,same)=>same(d.island)&&d.island.rule==='local-island-v1'&&
       ['games','items','supplies','tokens','camps'].every(k=>Array.isArray(d.island[k]))&&
       ['posts','trips','fossils'].every(k=>Array.isArray(d.island.journal?.[k]))&&
@@ -29,6 +29,9 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         Array.isArray(d.receipt.rewards)&&d.receipt.rewards.length===1&&d.receipt.rewards[0]===b.piece&&
         d.island.journal.fossils.some(f=>f.piece===b.piece&&f.awakened&&
           (!b.task||f.times>0&&(d.replayed||!f.ticket))))&&
+      (b?.action!=='ant-ammo'||d.receipt.changed&&d.receipt.coins===-b.unitPrice*b.quantity&&
+        b.scene==='termitarium'&&d.island.scene===b.scene&&d.island.server===b.server&&
+        d.island.ammo?.some(row=>row.id===b.item&&row.unitPrice===b.unitPrice&&row.weapon===d.receipt.weapon))&&
       (b?.action!=='resupply'||d.receipt.changed&&d.receipt.coins===-b.unitPrice&&
         d.island.scene===b.scene&&d.island.server===b.server&&d.island.supplies.includes(b.item)&&
         d.island.items.some(row=>row.id===b.item&&row.price===b.unitPrice)),
@@ -66,6 +69,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         if(post(next))return exchange(post(next));
         if(trip(next))return field(trip(next));
         if(next==='score')return scores();
+        if(next==='ammo'&&scene==='termitarium'&&v.ammo?.length)return ammunition();
         if(next==='supplies'&&coast)return counter(true,true);
         if(next==='shop'||next==='bank')return counter(next==='shop');
         if(next==='bag')return bag();
@@ -132,6 +136,26 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         note('在公民背包里点击岛上物品，也能随时打开罗盘。');
         bar();
       }
+      function ammunition(){
+        $('title').textContent='蚂蚁商城 · 巨蚊兽弹药 · '+p.coins+' 盒币';
+        list.className='packs armory';
+        for(const good of v.ammo){
+          const fire=good.weapon==='fireball';
+          const row=card('../../UI/item/'+good.weapon+'.png',good.name+' × '+good.quantity,
+            (fire?'对付蓝色的冰属性':'对付橙黄色的火属性')+'巨蚊兽。每发 '+good.unitPrice+' 盒币。');
+          for(const n of [1,10]){
+            const cost=n*good.unitPrice;
+            button(row,'买 '+n+' 发',()=>check('花 '+cost+' 盒币买 '+n+' 发'+good.name+'？',
+              {action:'ant-ammo',item:good.id,quantity:n,unitPrice:good.unitPrice,scene,server:v.server},
+              '收入道具背包，在巨蚊兽战斗栏里使用。'),'',p.coins<cost);
+          }
+        }
+        note(p.coins<v.ammo[0].unitPrice?'随身盒币不足。也可以去火焰山捡火球、雪山捡冰弹。':
+          '绿色巨蚊兽两种都能打。按 1 选火球、按 2 选冰弹，或直接点弹药图标。');
+        $('rules').textContent='蚂蚁商城按件出售。战场另有本地补给，每包 10 发收 10 盒币，每天限 10 包。';
+        tab('返回蚂蚁商城','shop');button(nav,'刷新',refresh,'quiet');
+        button(nav,'返回场景',()=>go(),'quiet');
+      }
       function counter(shop,stall=false){
         const room=shop?'termitarium':'bank',here=stall||scene===room;
         $('title').textContent=(stall?'路易88 · 探险补给':shop?'蚂蚁商城':'龙牙土贝兑换')+' · '+p.coins+' 盒币';
@@ -167,6 +191,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           button(nav,'借清洁工具',()=>go('tao','summer',true),'accept');
         }
         if(shop&&coast)tab('探险补给','supplies');
+        if(shop&&here&&v.ammo?.length)tab('巨蚊兽弹药','ammo');
         bar();
       }
       function rescue(){
@@ -468,6 +493,10 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       if(body?.action==='seaChest')note('海上宝藏已入包：'+r.gems.join('、')+(r.rewards?'、黄药水':'')+'。'+(j.seaChest?'还有下一份可以领取。':''));
       if(body?.action==='open')note('宝箱开启！龙骨神王已放进公民背包的盒帽栏。');
       if(body?.action==='finish')note((r.won?'挑战成功！已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+'。':'本局已结束，可以再次挑战！')+(r.sagaStage===8?' 「败走麦城」可回中央车站找烦不怕领奖。':''));
+      if(body?.action==='ant-ammo'){
+        const name=v.ammo.find(a=>a.id===body.item).name;
+        note((source.replayed?'已核对原收据，未重复购买。':'已放入背包。')+name+' +'+body.quantity+'　盒币 '+r.coins+'　随身 '+p.coins+' 盒币');
+      }
       if(['exchange','buy','resupply'].includes(body?.action))note((source.replayed?'已查到收据：':'')+item(body.item).name+(body.action==='exchange'?' −':' +')+body.quantity+'　盒币 '+(r.coins>0?'+':'')+r.coins+'　随身 '+p.coins+' 盒币');
     }
   });

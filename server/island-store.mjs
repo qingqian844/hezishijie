@@ -2,13 +2,18 @@ import {randomInt,randomUUID} from 'node:crypto';
 import {islandRescue,aidFields,checkAid} from './island-rescue.mjs';
 import {islandJournal,journalRoom,journalFields} from './island-journal.mjs';
 import {issue,play,outing,replayOuting} from '../public/legacy/canvas/island/board.mjs';
-import {WORLD_BATTLE_RULES} from './world-battle-catalog.mjs';
+import {WORLD_BATTLE_RULES,WORLD_BATTLE_ITEMS} from './world-battle-catalog.mjs';
+import {adjustWorldItems,itemCount} from './world-ammo.mjs';
 import {activities,fieldTrips,islandItems,islandItem,supplies,tokens} from './island-catalog.mjs';
 import {count,take,give,fail,invalid} from './island-inventory.mjs';
 
+// config.xml 12112、12113。蚂蚁商城按件出售，路易88原有六件货不变。
+const ammoShelf=new Map([['12112','fireball'],['12113','icebomb']]);
+const ammoPrice=5;
 const requestFields=new Map([
   ...journalFields,...aidFields,
   ['resupply',['item','quantity','unitPrice','scene','server']],
+  ['ant-ammo',['item','quantity','unitPrice','scene','server']],
   ['buy',['item','quantity']],['exchange',['item','quantity']],
   ['start',['game','boost']],['finish',['game','round','moves']]
 ]);
@@ -24,7 +29,10 @@ function validate(body){
   if(action==='revive'&&Object.hasOwn(body,'needs')&&
      (!Array.isArray(body.needs)||body.needs.length>2||!body.needs.every(id=>typeof id==='string'&&/^[0-9]{5}$/.test(id))))invalid();
   if(journalFields.has(action))return fields;
-  if(action==='resupply'){
+  if(action==='ant-ammo'){
+    if(body.scene!=='termitarium'||!Number.isSafeInteger(body.server)||body.server<=0||
+      !ammoShelf.has(item)||![1,10].includes(quantity)||body.unitPrice!==ammoPrice)invalid();
+  }else if(action==='resupply'){
     if(!['matou','beach'].includes(body.scene)||!Number.isSafeInteger(body.server)||body.server<=0||
       !supplies.includes(item)||quantity!==1||body.unitPrice!==islandItem(item).price)invalid();
   }else if(action==='buy'||action==='exchange'){
@@ -66,12 +74,15 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
     const personal=db.prepare('SELECT game,SUM(wins) AS n FROM island_points WHERE server=? AND account=? GROUP BY game').all(server,account);
     const camps=WORLD_BATTLE_RULES.camps.map(({id,name})=>({id,name,points:totals.find(c=>c.camp===id)?.n||0}));
     const items=islandItems.map(item=>({...item,quantity:count(bag,item.id)}));
+    const ammo=scene==='termitarium'?[...ammoShelf].map(([id,weapon])=>({
+      id,weapon,name:WORLD_BATTLE_ITEMS[weapon].name,unitPrice:ammoPrice,quantity:itemCount(bag,weapon)
+    })):undefined;
     const games=activities.map(a=>{
       const r=open.find(row=>row.game===a.key);
       return {...a,wins:personal.find(row=>row.game===a.key)?.n||0,
         saved:r?{id:r.round,board:JSON.parse(r.board),camp:r.camp,server:r.server}:null};
     });
-    return {profile:p,island:{account,server,scene,camp,camps,items,games,supplies,tokens,rescue:aid.read(p),journal:journal.info(p,open),rule:'local-island-v1'},...extra};
+    return {profile:p,island:{account,server,scene,camp,camps,items,games,supplies,tokens,...(ammo?{ammo}:{}),rescue:aid.read(p),journal:journal.info(p,open),rule:'local-island-v1'},...extra};
   }
   function islandAction(account,body,ctx){
     const fields=validate(body);
@@ -79,11 +90,12 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
     const activity=activities.find(a=>a.key===game);
     const trip=fieldTrips.find(a=>a.key===game);
     const event=journalFields.has(action),rescue=aidFields.has(action);
-    const stall=action==='resupply';
-    const room=rescue?'beach':stall?body.scene:event?journalRoom(body):trip?.room||activity?.room||(action==='buy'?'termitarium':'bank');
+    const ammo=action==='ant-ammo',stall=action==='resupply';
+    const room=rescue?'beach':stall||ammo?body.scene:event?journalRoom(body):trip?.room||activity?.room||(action==='buy'?'termitarium':'bank');
     return transaction(()=>{
       const p=current(account,ctx,room),bag=p.inventory.items;
       if(rescue&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到本线海滩。');
+      if(ammo&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到原站台的蚂蚁商城。');
       if(stall&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到刚才的路易88补给摊。');
       const prior=one('SELECT receipt FROM island_receipts WHERE account=? AND request_id=?',account,requestId);
       if(prior){
@@ -97,7 +109,14 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
       const receipt={...body,at:now(),changed:false};
       if(rescue)aid.act(p,receipt);
       else if(event)journal.perform(p,receipt);
-      else if(stall||action==='buy'||action==='exchange'){
+      else if(ammo){
+        const cost=ammoPrice*quantity;
+        if(p.coins<cost)fail('COINS','随身盒币不够，请先到银行取款。');
+        const weapon=ammoShelf.get(item);
+        p.inventory.items=adjustWorldItems(bag,weapon,quantity,()=>fail('FULL','道具背包已满，请先整理。'));
+        p.coins-=cost;
+        Object.assign(receipt,{changed:true,coins:-cost,weapon});
+      }else if(stall||action==='buy'||action==='exchange'){
         const cost=islandItem(item).price*quantity;
         if(stall||action==='buy'){
           if(p.coins<cost)fail('COINS','随身盒币不够，请先到银行取款。');
