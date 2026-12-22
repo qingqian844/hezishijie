@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
 import {createStore} from '../server/store.mjs';
@@ -262,4 +263,120 @@ test('旧档未开宝箱仍可任选一份，旧回执不补发',t=>{
  assert.equal(read().course.chest.choices.length,2);
  assert.equal(act(pick('old-final')).opened.remaining,0);assert.equal(drinks(),1);
  assert.equal(read().course.chest,undefined);
+});
+
+
+function spendTurns(g,count=5){
+ for(let n=0;n<count;n++){
+  const f=g.act(g.open()).fight;
+  g.act({action:'abandonFight',fightId:f.fightId});
+ }
+}
+function buyEntry(g){
+ const {day,entries,cleared}=g.read().course;
+ return {action:'buyCourseEntry',requestId:randomUUID(),day,entries,stage:cleared+1,
+   price:79,currency:'crystals',confirmed:true,walletRevision:g.store.getBoxCrystals(g.a.account).boxCrystals.revision};
+}
+function exchange({store,a,db},quantity=79){
+ const p=a.profile();p.coins+=quantity*1000;
+ db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a.account);
+ return store.exchangeBoxCrystals(a.account,{requestId:randomUUID(),quantity,coinsPerCrystal:1000}).boxCrystals;
+}
+
+test('试炼加次 · 五次用完才报价，重复确认只扣一次 79 盒晶，额外一场也要实打',async t=>{
+ const g=course(t),{a,act,open,read,finish,db}=g;
+ const call=await activityApi(t,g),post=body=>call(a,'spirits/action',body);
+ spendTurns(g,4);assert.equal(read().course.offer,undefined);
+ assert.equal((await post(buyEntry(g))).code,'SPIRIT_COURSE_CHANGED');
+ const f=act(open()).fight;
+ assert.equal(read().course.offer,undefined);
+ assert.equal((await post(buyEntry(g))).code,'SPIRIT_COURSE_CHANGED');
+ act({action:'abandonFight',fightId:f.fightId});
+ assert.deepEqual(read().course.offer,{price:79,currency:'crystals'});
+ const poor=buyEntry(g),coins=a.profile().coins;
+ assert.equal((await post(poor)).code,'BOX_CRYSTAL_INSUFFICIENT');assert.equal(a.profile().coins,coins);
+ exchange(g,158);assert.equal((await post(poor)).code,'SPIRIT_COURSE_WALLET');
+ const order=buyEntry(g);
+ for(const patch of [{confirmed:false},{amount:1},{account:a.account},{requestId:'x'},{price:1},{currency:'coins'},{day:0},{stage:2},{entries:8}]){
+   assert.notEqual((await post({...order,...patch})).status,200);
+ }
+ const out=await Promise.all([post(order),post(order)]);
+ assert.deepEqual(out.map(v=>v.replayed).sort(),[false,true]);
+ const paid=out[0].purchase;
+ assert.deepEqual(out[1].purchase,paid);assert.equal(paid.crystalsSpent,79);
+ assert.equal(paid.balanceAfter,79);assert.equal(out[0].boxCrystals.mallPoints,0);
+ assert.equal(a.profile().coins,coins);assert.equal(read().course.entries,5);
+ assert.equal(read().course.chanceId,paid.id);assert.equal(read().course.offer,undefined);
+ assert.equal((await post(buyEntry(g))).code,'SPIRIT_COURSE_CHANGED');
+ assert.equal((await post({...order,stage:2})).code,'SPIRIT_COURSE_CONFLICT');
+ assert.equal((await post(open())).code,'SPIRIT_COURSE_CHANGED');
+ assert.equal((await post({...open(),chanceId:randomUUID()})).code,'SPIRIT_COURSE_CHANGED');
+ const cmd={...open(),chanceId:paid.id},two=await Promise.all([post(cmd),post(cmd)]);
+ assert.deepEqual(two.map(row=>row.status).sort(),[200,409]);
+ assert.equal(read().course.chanceId,undefined);
+ assert.equal(read().course.offer,undefined);assert.equal(read().course.entries,6);
+ assert.equal(read().fight.course.chanceId,paid.id);
+ assert.equal(finish(read().fight).reward.compass.total,1);
+ assert.equal(read().course.cleared,1);assert.equal(read().course.offer.price,79);
+ const other=act(buyEntry(g));
+ assert.equal(other.boxCrystals.balance,0);
+ const again=act(order);
+ assert.deepEqual(again.purchase,paid);assert.equal(again.spirits.course.chanceId,other.purchase.id);
+ assert.equal(again.boxCrystals.balance,0);assert.equal(db.prepare('SELECT count(*) n FROM spirit_course_entries').get().n,2);
+});
+
+test('试炼加次 · 旧站台、访客、跨天或领取中不能扣款，通关后关闭报价',t=>{
+ const g=course(t),{actors,a,act,read,pick,play,now,tick}=g;
+ exchange(g);spendTurns(g,2);play();play();
+ const third=play();
+ assert.equal(read().course.offer,undefined);
+ assert.throws(()=>act(buyEntry(g)),{code:'SPIRIT_COURSE_CHANGED'});
+ act(pick(third.fightId));
+ const cmd=buyEntry(g),live=actors.get(a.account);
+ for(const patch of [{sessionId:'other'},{scene:'1'},{owner:'other'},{teamId:2},{server:2},{spiritInteraction:true}]){
+  actors.set(a.account,{...live,...patch});assert.throws(()=>act(cmd),e=>e.status===409);
+ }
+ actors.set(a.account,live);
+ tick(read().course.resetAt-now());
+ assert.throws(()=>act(cmd),{code:'SPIRIT_COURSE_CHANGED'});
+ play();play();act(pick(play().fightId));play();act(pick(play().fightId));
+ assert.equal(read().course.offer,undefined);
+ assert.throws(()=>act(buyEntry(g)),{code:'SPIRIT_COURSE_CHANGED'});
+ assert.equal(g.store.getBoxCrystals(a.account).boxCrystals.balance,79);
+});
+
+test('试炼加次 · 跨日先走免费次数，再用旧机会，重启可查原付款，不接受旧出战按钮',t=>{
+ const g=course(t),{a,now,tick,act,read,open}=g;
+ exchange(g);spendTurns(g);
+ const order=buyEntry(g),{purchase}=act(order);
+ const chanceId=purchase.id,old={...open(),chanceId};
+ tick(read().course.resetAt-now());
+ assert.equal(read().course.entries,0);assert.equal(read().course.chanceId,chanceId);
+ assert.throws(()=>act(old),{code:'SPIRIT_COURSE_CHANGED'});
+ assert.throws(()=>act({...open(),chanceId}),{code:'SPIRIT_COURSE_CHANGED'});
+ spendTurns(g);
+ const boot=createStore({filename:g.filename,now,getLiveActor:id=>g.actors.get(id)});
+ try{
+  const send=body=>boot.spiritAction(a.account,body,a.context);
+  assert.deepEqual(send(order).purchase,purchase);
+  assert.equal(send({...open(),chanceId}).fight.course.entry,6);
+  const current=send(order);assert.equal(current.replayed,true);
+  assert.equal(current.spirits.course.chanceId,undefined);
+  assert.equal(current.boxCrystals.balance,0);
+ }finally{boot.close();}
+});
+
+test('试炼加次 · 扣款后写盘故障一起回滚，开战落盘失败保留额外机会',t=>{
+ const g=course(t),{store,db,a,act,read,open}=g;
+ const w=exchange(g);spendTurns(g);const order=buyEntry(g);
+ const block=()=>db.exec("CREATE TRIGGER stop_entry BEFORE UPDATE ON spirit_state BEGIN SELECT RAISE(ABORT,'stop entry'); END;");
+ const unblock=()=>db.exec('DROP TRIGGER stop_entry');
+ block();assert.throws(()=>act(order),/stop entry/);unblock();
+ assert.deepEqual(store.getBoxCrystals(a.account).boxCrystals,w);
+ for(const table of ['spirit_course_entries','box_crystal_shop_receipts'])
+   assert.equal(db.prepare('SELECT count(*) n FROM '+table).get().n,0);
+ const {purchase}=act(order),cmd={...open(),chanceId:purchase.id};
+ block();assert.throws(()=>act(cmd),/stop entry/);unblock();
+ assert.equal(read().course.chanceId,purchase.id);assert.equal(read().course.entries,5);
+ assert.equal(act(cmd).fight.course.chanceId,purchase.id);
 });

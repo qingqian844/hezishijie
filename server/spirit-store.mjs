@@ -7,7 +7,7 @@ import {mirrorRibbons} from './sports-season.mjs';
 import {mirrorIntel,mirrorView,requireMirror,openMirror,winMirror} from './spirit-mirror.mjs';
 import {bossView,openBoss,winBoss,towerView,openTower,winTower,requireNursery} from './spirit-challenge.mjs';
 import {holdsEgg,isAway} from './spirit-wetland.mjs';
-import {courseView,requireCourse,openCourse,winCourse,createCourseChests} from './spirit-course.mjs';
+import {courseView,requireCourse,openCourse,winCourse,createCourseChests,createCourseEntries} from './spirit-course.mjs';
 import {createFriendPractice} from './spirit-practice.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {medicineRows,grantMedicines,STARTER_KIT,useMedicine} from './spirit-medicines.mjs';
@@ -19,9 +19,10 @@ const TRIAL_RESULT_VERSION='local-spirit-trial-result-v1';
  * profile store helpers; never expose internal mission hooks as client events.
  * profile.spirit remains the source species id for multiplayer compatibility;
  * spiritInstance identifies the single followed owned instance. */
-export function createSpiritStore({activeTrial=()=>null,season,visits,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},getLiveActor=()=>null,uuid=randomUUID,random=randomInt}={}){
+export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeTrial=()=>null,season,visits,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},getLiveActor=()=>null,uuid=randomUUID,random=randomInt}={}){
   const {read,write}=createSpiritState({db,one,run,now});
   const openCourseChest=createCourseChests(db);
+  const courseEntries=createCourseEntries({db,purchaseBoxCrystalItem,getBoxCrystals});
   const practice=createFriendPractice({unity:season?.unity,visits,uuid,getLiveActor,now});
   db.exec(`
     CREATE TABLE IF NOT EXISTS spirit_trial_starts(fight_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;
@@ -135,7 +136,11 @@ export function createSpiritStore({activeTrial=()=>null,season,visits,db,one,run
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
       canChooseStarter:needsStarter(profile,data)};
   }
-  function response(profile,data,extra={}){return {profile,spirits:view(profile,data),serverTime:now(),...extra};}
+  function response(profile,data,extra={}){
+    const spirits=view(profile,data);
+    const wallet=courseEntries.quote(profile.account,spirits.course,data);
+    return {profile,spirits,serverTime:now(),...wallet,...extra};
+  }
   function getSpirits(account){return transaction(()=>{const profile=requireProfile(account),data=read(account),stale=expired(data),changed=migrate(profile,data);if(changed)persist(profile);if(stale)write(account,data);return response(profile,data,{catalog:spiritCatalog()});});}
   // Old clients start the timer at purchase. E1 09:17–09:28 keeps the
   // claimed egg in the tray until the player explicitly starts incubation.
@@ -305,9 +310,10 @@ export function createSpiritStore({activeTrial=()=>null,season,visits,db,one,run
     if(f.enemy.hp===0)finishFight(profile,data,row,'won',before);else if(f.player.hp===0)finishFight(profile,data,row,'lost',before);return events;
   }
   function spiritAction(account,body,session={}){
-    const allow={openCourseChest:['action','fightId','choice'],buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],shareTraining:['action','instanceId','startedAt','week','door','enabled','previous'],finishTraining:['action','instanceId'],rest:['action','instanceId'],evolve:['action','instanceId','expectedRevision'],changeLook:['action','instanceId','appearance','expectedRevision'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action']};
+    const allow={buyCourseEntry:['action','requestId','day','stage','entries','confirmed','price','currency','walletRevision'],
+      openCourseChest:['action','fightId','choice'],buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],shareTraining:['action','instanceId','startedAt','week','door','enabled','previous'],finishTraining:['action','instanceId'],rest:['action','instanceId'],evolve:['action','instanceId','expectedRevision'],changeLook:['action','instanceId','appearance','expectedRevision'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action']};
     if(typeof body?.action!=='string'||!Object.hasOwn(allow,body.action))fail(400,'SPIRIT_ACTION','请选择有效的精灵操作');const accepted=allow[body.action];
-    if(body.action==='startFight'&&body.mode==='course')accepted.push('day','stage','entries');
+    if(body.action==='startFight'&&body.mode==='course')accepted.push('day','stage','entries','chanceId');
     if(body.action==='startFight'&&body.mode==='tower')accepted.push('week','floor');
     if(body.action==='startFight'&&body.mode==='mirror')accepted.push('point');
     if(body.action==='startFight'&&body.mode==='friendship')accepted.push('owner','challenge');
@@ -349,6 +355,11 @@ export function createSpiritStore({activeTrial=()=>null,season,visits,db,one,run
         const rescued=saveMino(data,now);
         if(!rescued.items.length)return response(profile,data,{message:rescued.message});
         message=rescued.message;extra.medicinesGranted=rescued.items;
+      }else if(body.action==='buyCourseEntry'){
+        requireCourse(profile,session?.sessionId&&getLiveActor(account,session));
+        extra=courseEntries.buy(account,data,now(),body);
+        if(extra.replayed)return response(profile,data,{message:'已查到原购买收据',...extra});
+        message='已用 79 盒晶增加一次闯关机会';
       }else if(body.action==='openCourseChest'){
         requireCourse(profile,session?.sessionId&&getLiveActor(account,session));
         extra=openCourseChest(account,data,body);

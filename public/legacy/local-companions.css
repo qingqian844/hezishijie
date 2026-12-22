@@ -800,3 +800,8 @@
   color:#246038;border:2px dashed #76ac40;border-radius:17px;background:#f3f7c5
 }
 .companion-course .course-received img{width:46px;height:53px;object-fit:contain}
+
+.companion-course .spire-target .course-funds{margin:6px 8px;color:#713918;background:#fff9dc;border-radius:14px;line-height:28px}
+.companion-course .companion-panel .course-purchase{left:307px;width:158px;font-size:17px}
+.companion-course .companion-panel .course-exchange{left:472px;width:101px}
+.companion-course .companion-panel .course-paid-start{font-size:16px}

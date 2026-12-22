@@ -133,10 +133,12 @@
   function statusText(){const status=make('div','companion-status',errorText);status.setAttribute('role',errorText?'alert':'status');status.setAttribute('aria-live','polite');return status;}
   function close(){
     visitBook=null;decision=null;
+    const courseOpen=trialContext?.course;
     fightBar=null;paintedFight='';
     if(trialContext){writeVersion++;busy=false;trialContext=null;trialReady=false;trialLoading=false;trialSelected='';trialQueued=false;}
     cardVersion++;cardContext=null;cardLoading=false;practice=null;
     revision++;readVersion++;clearInterval(countdownTimer);countdownTimer=null;clearInterval(tutorialTimer);tutorialTimer=null;tutorial=null;hatchReceipt=null;layer?.remove();layer=null;panel=null;kind='';errorText='';
+    if(courseOpen)root.BoxCrystals?.close?.({owner:courseWalletOwner});
     if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;
   }
   function mount(mode,title){
@@ -224,7 +226,9 @@
   }
   async function mutate(path,body){
     const context=trialContext,view=revision;if(busy||context&&(!trialHere(context)||!trialReady||trialLoading))return null;busy=true;readVersion++;errorText='';refresh();const token=++writeVersion,account=profile.account;
-    try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)||body.action==='openCourseChest'&&!courseChestFits(result,body)){trialReady=false;refreshQueued=true;throw Error('试炼回执还未确认，请重新读取');}if(body.action==='startFight'&&(result.spirits.fight?.mode!==body.mode||result.spirits.fight.instanceId!==body.instanceId||result.spirits.fight.status!=='active'||body.mode==='friendship'&&(result.spirits.fight.friendship?.owner!==body.owner||result.spirits.fight.friendship?.challenge!==body.challenge)||body.mode==='mirror'&&(result.spirits.fight.mirror?.key!==body.point||result.spirits.fight.mirror?.scene!==context.scene)))throw Error('试炼战斗还未确认，请重试');trialApplying=true;}try{if(!adoptResult(result)){if(context)trialReady=false;refreshQueued=true;return null;}}finally{trialApplying=false;}if(context){
+    try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)||
+        body.action==='openCourseChest'&&!courseChestFits(result,body)||
+        body.action==='buyCourseEntry'&&!paymentFits(result,body)){trialReady=false;refreshQueued=true;throw Error('试炼回执还未确认，请重新读取');}if(body.action==='startFight'&&(result.spirits.fight?.mode!==body.mode||result.spirits.fight.instanceId!==body.instanceId||result.spirits.fight.status!=='active'||body.mode==='friendship'&&(result.spirits.fight.friendship?.owner!==body.owner||result.spirits.fight.friendship?.challenge!==body.challenge)||body.mode==='mirror'&&(result.spirits.fight.mirror?.key!==body.point||result.spirits.fight.mirror?.scene!==context.scene)))throw Error('试炼战斗还未确认，请重试');trialApplying=true;}try{if(!adoptResult(result)){if(context)trialReady=false;refreshQueued=true;return null;}}finally{trialApplying=false;}if(context){
         // The profile event can win the race against its own action receipt.
         // Only drop the queued picker read once the revision AND roster match.
         trialProfileRevision=profile.revision;
@@ -237,6 +241,8 @@
     if(result?.profile&&result.profile.account!==profile.account)return false;
     const latest=root.BoxAPI?.getProfile?.(),floor=Math.max(knownNumber(latest?.revision)??0,knownNumber(profile.revision)??0);if(result?.profile&&Number.isSafeInteger(result.profile.revision)&&result.profile.revision<floor)return false;
     if(result?.spirits){
+      if(result.boxCrystals&&result.spirits.course&&trialContext?.course)
+        root.BoxCrystals?.accept?.({boxCrystals:result.boxCrystals});
       spiritState=result.spirits;updateBasket();root.BoxSanctuary?.update(result);
       if(spiritState.mirror)root.BoxMirror?.mark?.(result.profile,null,spiritState.mirror.entries.filter(e=>e.won).map(e=>e.key));
     }
@@ -1380,6 +1386,62 @@
     mount('trial','精灵试炼场闯关');layer.classList.add('companion-tower','companion-course');
     renderTrial();return reloadTrial();
   }
+  const courseWalletOwner={};
+  function courseFunds(context){
+    const w=root.BoxCrystals?.state;
+    if(!w?.canTrade||w.scope?.account!==context.account||String(w.scope?.server)!==context.server||
+       w.scope?.scene!==context.scene)return null;
+    return w.boxCrystals;
+  }
+  function paymentFits(result,body){
+    const r=result?.purchase,w=result?.boxCrystals,book=result?.spirits?.course;
+    if(!r||!w||!book||!r.id||r.requestId!==body.requestId||typeof result.replayed!=='boolean'||
+       r.day!==body.day||r.stage!==body.stage||r.entries!==body.entries||r.kind!=='shopPurchase'||
+       r.itemId!=='spirit-course:'+body.day+':'+body.entries||r.currency!=='crystals'||r.crystalsSpent!==79||
+       r.walletRevision!==body.walletRevision+1||r.balanceBefore-79!==r.balanceAfter||
+       !Number.isSafeInteger(r.balanceAfter)||r.balanceAfter<0)return false;
+    if(result.replayed)return w.revision>=r.walletRevision;
+    const before=root.BoxCrystals?.snapshot;
+    return before?.balance===r.balanceBefore&&before.revision===body.walletRevision&&
+      w.balance===r.balanceAfter&&w.revision===r.walletRevision&&book.chanceId===r.id&&!book.offer;
+  }
+  function askCourseEntry(context,book,token){
+    const wallet=root.BoxCrystals,before=courseFunds(context);
+    if(!before||before.balance<79||book.offer?.price!==79||book.offer.currency!=='crystals')return;
+    const {day,entries,cleared,resetAt}=book;
+    askSpirit('花 79 盒晶增加 1 次闯关机会？\n余额 '+before.balance+' → '+(before.balance-79)+' 盒晶\n不会自动开战，没用可留到明天。',[
+      ['再想想'],['确认加次',async()=>{
+        if(token!==revision||context!==trialContext||!trialHere(context)||busy||!layer)return;
+        const current=courseFunds(context);
+        if(!trialReady||trialLoading||spiritState?.course!==book||Date.now()+clockOffset>=resetAt||
+           before.balance!==current?.balance||before.revision!==current.revision)return reloadTrial();
+        let requestId;
+        try{requestId=wallet.uuid();}catch(error){fail(error);return;}
+        const release=wallet.reserveOperation?.(requestId,wallet.capture());
+        if(!release)return reloadTrial();
+        try{
+          const result=await act({action:'buyCourseEntry',day,stage:cleared+1,entries,requestId,
+            confirmed:true,price:79,currency:'crystals',walletRevision:before.revision});
+          if(!result&&token===revision&&context===trialContext&&trialHere(context))await reloadTrial();
+        }finally{
+          release();
+          if(token===revision&&context===trialContext&&layer)refresh();
+        }
+      }]
+    ]);
+  }
+  function courseOffer(book,context,token,ready){
+    const funds=courseFunds(context);
+    toolControl('加 1 次 · 79 盒晶','spire-go course-purchase',()=>{
+      if(ready())askCourseEntry(context,book,token);
+    },!ready()||!funds||funds.balance<79);
+    toolControl('兑换盒晶','spire-rest course-exchange',()=>{
+      if(!ready())return;
+      root.BoxCrystals?.open?.({owner:courseWalletOwner,onClose:()=>{
+        if(token===revision&&context===trialContext&&layer&&trialHere(context))reloadTrial();
+      }});
+    },!ready()||!root.BoxCrystals?.open);
+  }
   function renderCourse(){
     const context=trialContext,token=revision,id=++trialRender;
     const live=()=>context===trialContext&&trialHere(context)&&token===revision&&id===trialRender&&kind==='trial'&&!busy;
@@ -1395,7 +1457,9 @@
     const {day,stages,cleared,limit,entries,compass,chest,resetAt,opened}=book,gate=stages[cleared];
     const active=spiritState.fight?.status==='active';
     const chart=make('div','spire-chart course-map');
-    chart.append(make('b','','今日剩余 '+(limit-entries)+' / '+limit+' 次'));
+    const free=Math.max(0,limit-entries),pass=book.chanceId;
+    const left=free+(pass?1:0),pay=!active&&gate&&!left&&!chest&&book.offer?.price===79&&book.offer.currency==='crystals';
+    chart.append(make('b','',pass?'免费 '+free+' 次 · 额外 1 次':'今日剩余 '+free+' / '+limit+' 次'));
     for(const row of stages){
       const line=make('div','spire-step'),passed=row.stage<=cleared;
       line.dataset.stage=passed?'passed':gate===row?'current':'future';
@@ -1412,7 +1476,6 @@
         close();root.BoxGame.openActivity('spiritTreasure','精灵寻宝',{wetland:true});
       },!ready()||!!active);
     const middle=make('div','spire-target'),target=gate||stages.at(-1);
-    const left=limit-entries;
     if(chest){
       middle.append(make('h3','','第 '+chest.stage+' 关 · 通关宝箱'),
         make('p','',chest.limit===2?'密使双宝箱 · 还可开 '+chest.remaining+' 个':'挑一个宝箱，奖励直接入包。'));
@@ -1429,8 +1492,13 @@
         bottle.src='UI/spirit-learning/'+opened.id+'-v1.svg';bottle.alt='';
         received.append(bottle,make('span','',opened.name+' 已领取'));middle.append(received);
       }
+    }else if(pay){
+      const w=courseFunds(context);
+      middle.append(make('h3','','今天的免费次数已用完'),picture(target.id,target.name,'spire-foe'),
+        make('p','','第 '+gate.stage+' 关 · '+target.name),
+        make('p','course-funds',w?'余额 '+w.balance+' 盒晶'+(w.balance<79?' · 还差 '+(79-w.balance):''):'刷新进度查看盒晶'));
     }else{
-      const done=!gate||!left;
+      const done=!gate||!left&&!active;
       middle.append(make('h3','',done?(gate?'今天次数用完啦':'五关全部通过！'):'第 '+gate.stage+' 关 · '+gate.name),
         picture(target.id,target.name,'spire-foe'));
       const element=type=>STARTERS.find(row=>row.egg===type)?.element||'';
@@ -1441,20 +1509,25 @@
     if(active)toolControl('继续已有战斗','spire-go',()=>{if(ready())openBattle();},!ready());
     else if(!chest){
       if(Date.now()+clockOffset>=resetAt)toolControl('新一天 · 刷新','spire-go',()=>{if(live())reloadTrial();},trialLoading);
+      else if(pay)courseOffer(book,context,token,ready);
       else if(!gate||!left)toolControl('返回场景','spire-go',close,busy);
       else{
         const can=()=>ready()&&!!selected&&!locked&&selected.hp>0&&trialSelected===selected.instanceId;
-        toolControl('挑战第 '+gate.stage+' 关','spire-go',()=>{
+        const paid=!free&&pass;
+        toolControl((paid?'额外挑战第 ':'挑战第 ')+gate.stage+' 关',paid?'spire-go course-paid-start':'spire-go',()=>{
           if(!can())return;
           if(Date.now()+clockOffset>=resetAt)return reloadTrial();
-          startBattle(selected.instanceId,'course',{day,stage:gate.stage,entries});
+          startBattle(selected.instanceId,'course',{day,stage:gate.stage,entries,...(paid&&{chanceId:pass})});
         },!can());
         challengeRest(selected,locked,ready,context,token);
       }
     }
     const hint=opened&&!chest?(opened.limit===2?'双宝箱已领完。':'上次开箱 · '+opened.name+' 已入包。'):
       (chest?chest.limit===2:book.trialUntil)?'第 3、5 关 · 密使双宝箱。':'第 3、5 关可选一个宝箱。';
-    panel.append(make('p','spire-rule',errorText?'':hint+' 开战用 1 次，离开或战败不退。北京时间零点重置，不占普通试炼次数。'),statusText());
+    const rule=pay?'明天免费 5 次。也可以用 79 盒晶加 1 次，未用会保留。兑换与加次需分别确认。':
+      pass?'已购机会 ×1 · 先用当天免费次数。额外挑战开战时用掉 1 次，离开或战败不退。':
+      hint+' 开战用 1 次，离开或战败不退。北京时间零点重置，不占普通试炼次数。';
+    panel.append(make('p','spire-rule',errorText?'':rule),statusText());
     renderDecision();
   }
   function renderTower(){

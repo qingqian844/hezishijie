@@ -472,3 +472,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/spirits` 的 `spirits.course.trialUntil` 仅在本地体验有效时提供。特殊关胜利时在 `fight.reward.chestCount` 记录 1 或 2，待领的 `course.chest` 包含 `limit`、`remaining` 和剩余 `choices`。旧档无上限字段时按 1 处理。
 - `POST /api/spirits/action` 的 `openCourseChest` 只提交 `fightId` 和 `choice`。从当前账号自己的房间领，每箱按账号、战斗、选择及次序去重。`opened` 返回本次物品、次序和当时剩余数，重送原操作可查到原收据，最新待领状态取 `spirits.course`。发药、登记和写档同一事务。
+
+### 试炼场增加进入次数（第 348 批）
+
+- `spirits.course.limit` 是每日免费次数，`entries` 是当天实际进入总次数，免费剩余最低为 0。`offer` 有报价时同时返回独立钱包 `boxCrystals`。未用的机会由 `chanceId` 表示，不抵消次日免费次数。
+- `POST /api/spirits/action` 的 `buyCourseEntry` 提交 `day,entries,stage,requestId,confirmed:true,currency:"crystals",price:79,walletRevision`。按账号和请求编号保存原 `purchase`，同日同进入进度只能购买一次。房间、资格、价格、钱包和收据由服务器检查。读档不购买。
+- 免费次数用完后，原 `startFight` 的 `course` 模式须多传当前 `chanceId`。只有本次开战成功才核销，交战和通关仍沿用原流程。

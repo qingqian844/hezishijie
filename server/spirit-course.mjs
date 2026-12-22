@@ -26,12 +26,13 @@ function pending(chest){
 }
 
 export function courseView(data,time,trial){
-  const day=Math.floor((time+zone)/dayMs);
+  const day=dayOf(time);
   const book=data.course?.day===day?data.course:{entries:0,cleared:0};
   const {entries,cleared}=book;
   return {day,resetAt:(day+1)*dayMs-zone,limit,entries,cleared,stages,
     compass:{itemId:'16011',count:balance(data)},
     ...(trial&&{trialUntil:trial.expiresAt}),
+    ...(data.coursePass&&{chanceId:data.coursePass.id}),
     ...(data.courseChest&&{chest:pending(data.courseChest)}),
     ...(data.courseOpened&&{opened:data.courseOpened})};
 }
@@ -45,15 +46,19 @@ export function requireCourse(profile,live,site=profile){
 export function openCourse(profile,data,row,time,body){
   const {day,entries,cleared,chest}=courseView(data,time),gate=stages[cleared];
   if(chest)fail('CHEST','请先选择一个通关宝箱。');
-  if(!gate||entries>=limit)fail('DONE','今天的闯关已结束，明天再来吧！');
+  const extra=entries>=limit;
+  if(!gate||extra&&!data.coursePass)fail('DONE','今天的闯关次数已用完，请刷新查看。');
+  if(extra ? !isId(body.chanceId)||body.chanceId!==data.coursePass.id : body.chanceId!==undefined)
+    fail('CHANGED','额外机会已变化，请核对剩余次数。');
   if(body.day!==day||body.entries!==entries||body.stage!==gate.stage)
     fail('CHANGED','试炼场进度已变化，请刷新后再出战。');
   const stats=spiritStats(gate.id,row.level);
   stats.maxHp=Math.round(stats.maxHp*(.8+.06*cleared));
   stats.attack=Math.round(stats.attack*(.75+.06*cleared));
+  if(extra)delete data.coursePass;
   data.course={day,entries:entries+1,cleared};
   return {
-    course:{day,stage:gate.stage,entry:entries+1,server:profile.server,scene:profile.scene,
+    course:{day,stage:gate.stage,entry:entries+1,...(extra&&{chanceId:body.chanceId}),server:profile.server,scene:profile.scene,
       advantage:SPIRIT_BY_ID.get(row.id).element===gate.weak},
     enemy:{id:gate.id,name:gate.name,level:row.level,stats,hp:stats.maxHp,mp:stats.maxMp}
   };
@@ -104,4 +109,63 @@ export function createCourseChests(db){
     data.courseOpened=opened;
     return {opened,replayed:false};
   };
+}
+
+
+// 2012-07-27, 7k7k 504449. An extra entry costs 79 after the five
+// daily turns. Saving one unused pass across resets is a local rule.
+const fee=Object.freeze({currency:'crystals',price:79});
+const isId=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
+const dayOf=t=>Math.floor((t+zone)/dayMs);
+function canBuy(data,entries,cleared){
+  return entries>=limit&&!!stages[cleared]&&!data.courseChest&&!data.coursePass&&data.fight?.status!=='active';
+}
+
+export function createCourseEntries({db,purchaseBoxCrystalItem,getBoxCrystals}){
+  db.exec(`CREATE TABLE IF NOT EXISTS spirit_course_entries(
+    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    request_id TEXT NOT NULL,day INTEGER NOT NULL,entries INTEGER NOT NULL,
+    detail TEXT NOT NULL CHECK(json_valid(detail)),PRIMARY KEY(account,request_id),
+    UNIQUE(account,day,entries)
+  ) STRICT;`);
+  const receipt=db.prepare('SELECT detail FROM spirit_course_entries WHERE account=? AND request_id=?');
+  const insert=db.prepare('INSERT INTO spirit_course_entries VALUES(?,?,?,?,?)');
+  function quote(account,course,data){
+    if(!course||!getBoxCrystals||!purchaseBoxCrystalItem)return {};
+    if(canBuy(data,course.entries,course.cleared))course.offer=fee;
+    if(!course.offer&&!course.chanceId)return {};
+    return {boxCrystals:getBoxCrystals(account).boxCrystals};
+  }
+  function buy(account,data,time,body){
+    const {requestId,day,entries,stage,price,currency,walletRevision}=body;
+    if(!isId(requestId)||body.confirmed!==true||![day,entries,stage,walletRevision].every(Number.isSafeInteger))
+      throw new ApiError(400,'SPIRIT_COURSE_CONFIRM','请先确认要增加一次闯关机会。');
+    if(price!==fee.price||currency!==fee.currency)fail('PRICE','闯关价格已变化，请刷新后再确认。');
+    const original=receipt.get(account,requestId);
+    if(original){
+      const purchase=JSON.parse(original.detail);
+      if(purchase.day!==day||purchase.entries!==entries||purchase.stage!==stage||purchase.walletRevision!==walletRevision+1)
+        fail('CONFLICT','这张收据属于另一次确认，请刷新。');
+      return {purchase,replayed:true,boxCrystals:getBoxCrystals(account).boxCrystals};
+    }
+    const book=courseView(data,time);
+    if(!purchaseBoxCrystalItem||!getBoxCrystals||book.day!==day||book.entries!==entries||
+       book.cleared+1!==stage||!canBuy(data,entries,book.cleared))
+      fail('CHANGED','请先用完现有机会，领完宝箱并核对今天的进度。');
+    const before=getBoxCrystals(account).boxCrystals;
+    if(before.revision!==walletRevision)fail('WALLET','盒晶余额已更新，请重新确认。');
+    const itemId='spirit-course:'+day+':'+entries;
+    const result=purchaseBoxCrystalItem(account,{itemId,requestId,...fee},{
+      resolveItem:()=>({id:itemId,name:'精灵试炼场额外机会',...fee,purchasable:true}),grantItem:()=>{}
+    });
+    const r=result.receipt;
+    if(result.replayed||r?.itemId!==itemId||!isId(r.id)||r.requestId!==requestId||r.crystalsSpent!==price||
+       r.walletRevision!==walletRevision+1||r.balanceBefore!==before.balance||r.balanceAfter!==before.balance-price||
+       dayOf(r.createdAt)!==day)fail('CHANGED','购买资料已更新，请重新读取。');
+    const purchase={...r,day,entries,stage};
+    insert.run(account,requestId,day,entries,JSON.stringify(purchase));
+    data.coursePass={id:r.id,createdAt:r.createdAt};
+    return {purchase,replayed:false,boxCrystals:result.boxCrystals};
+  }
+  return {quote,buy};
 }

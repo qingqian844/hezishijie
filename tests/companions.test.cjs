@@ -2,12 +2,12 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {DatabaseSync}=require('node:sqlite');
 const source=fs.readFileSync(path.join(__dirname,'../public/legacy/local-companions.js'),'utf8');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-async function setup(initial={}){
+async function setup(initial={},services={}){
   const {createSpiritStore}=await import('../server/spirit-store.mjs');const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE users(account TEXT PRIMARY KEY,profile TEXT NOT NULL);CREATE TABLE claims(account TEXT,claim TEXT,claimed_at INTEGER,PRIMARY KEY(account,claim));');
   let state={account:'1000001',revision:0,coins:3000,inventory:{spirits:[],transports:[]},outfit:{hat:'default'},spirit:null,...initial},time=100000,serial=0;
   db.prepare('INSERT INTO users VALUES(?,?)').run(state.account,JSON.stringify(state));
   const one=(s,...a)=>db.prepare(s).get(...a),run=(s,...a)=>db.prepare(s).run(...a),requireProfile=account=>JSON.parse(one('SELECT profile FROM users WHERE account=?',account).profile),transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const out=fn();db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}},persist=p=>{p.revision=requireProfile(p.account).revision+1;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),p.account);};
-  const store=createSpiritStore({db,one,run,transaction,requireProfile,persist,getLiveActor:account=>({owner:account,scene:state.scene,server:state.server}),now:()=>time,uuid:()=>`instance-${++serial}`,random:()=>0});
+  const store=createSpiritStore({...services,db,one,run,transaction,requireProfile,persist,getLiveActor:account=>({owner:account,scene:state.scene,server:state.server}),now:()=>time,uuid:()=>`instance-${++serial}`,random:()=>0});
   const listeners={},requests=[],equipment=[],errors=[],intervals=new Map();let intervalIndex=0,deferWrites=false;
   function descendants(node){return node.children.flatMap(child=>[child,...descendants(child)]);}
   function matches(node,selector){if(selector.startsWith('.'))return node.className.split(/\s+/).includes(selector.slice(1));if(selector.startsWith('#'))return node.id===selector.slice(1);if(selector==='button:not(:disabled)')return node.tagName==='button'&&!node.disabled;if(selector==='[tabindex="0"]')return node.tabIndex===0;if(selector==='[id]')return !!node.id;if(selector==='[data-ready-at]')return node.dataset.readyAt!==undefined;if(selector==='[data-unlock-at]')return node.dataset.unlockAt!==undefined;return node.tagName===selector;}
@@ -891,4 +891,80 @@ test('密使双宝箱 · 开一箱后显示已领取，重进只可点另一箱'
     assert.equal(e.api.state.course.chest,undefined);assert.equal(e.api.state.course.opened.ordinal,2);
     assert.equal(e.get('.course-received'),null);assert.equal(e.errors.length,0);
   }finally{e.api.close();e.db.close();}
+});
+
+
+async function trialOffer(balance=79){
+  let service={balance,revision:1},held=false,shown=service;
+  const scope={account:'1000001',scene:'spiritRoom',server:1};
+  const e=await setup({...scope,visitOwner:scope.account},{
+    getBoxCrystals:()=>({boxCrystals:service}),
+    purchaseBoxCrystalItem:(_,b)=>{
+      const receipt={id:'f0ca31d5-c264-40d8-b621-2dda3a42fa50',requestId:b.requestId,
+        itemId:b.itemId,kind:'shopPurchase',currency:'crystals',crystalsSpent:79,createdAt:105000,
+        walletRevision:2,balanceBefore:balance,balanceAfter:balance-79};
+      service={balance:receipt.balanceAfter,revision:2};
+      return {receipt,boxCrystals:service};
+    }
+  });
+  e.context.BoxScenes={current:'spiritRoom'};
+  e.context.BoxCrystals={
+    get state(){return {canTrade:!held,boxCrystals:shown,scope};},
+    get snapshot(){return shown;},
+    capture:()=>scope,uuid:()=> '4f289fce-1b47-4780-843c-d9f6f07dfcbb',
+    reserveOperation(){if(held)return null;held=true;return ()=>{held=false;};},
+    accept(data){shown=data.boxCrystals;return true;}
+  };
+  await e.born('numbMonkey');
+  e.db.prepare("UPDATE spirit_state SET data=json_set(data,'$.course',json(?))").run(JSON.stringify({day:0,entries:5,cleared:0}));
+  await e.api.openCourse();
+  return e;
+}
+
+test('试炼加次 · 余额不足不能买，取消不扣，旧按钮与双击不重复写入，使用时带上原机会',async()=>{
+  const poor=await trialOffer(78);
+  try{
+    assert.equal(poor.get('.course-purchase').disabled,true);assert.match(poor.get('.course-funds').textContent,/还差 1/);
+  }finally{poor.api.close();poor.db.close();}
+  const e=await trialOffer();
+  try{
+    const payments=()=>e.requests.filter(r=>r.opts?.body?.action==='buyCourseEntry');
+    const old=e.get('.course-purchase');
+    old.click();assert.match(e.get('.spirit-decision-box').textContent,/79 → 0/);
+    const cancel=e.label('确认加次');
+    e.label('再想想').click();cancel.click();old.click();await settle();assert.equal(payments().length,0);
+    e.get('.course-purchase').click();e.defer();const confirm=e.label('确认加次');
+    confirm.click();confirm.click();await settle();
+    assert.equal(payments().length,1);assert.equal(e.context.BoxCrystals.state.canTrade,false);
+    e.defer(false);payments()[0].resolve();await settle();
+    assert.equal(e.context.BoxCrystals.state.canTrade,true);
+    assert.equal(e.context.BoxCrystals.snapshot.balance,0);assert.equal(e.get('.course-purchase'),null);
+    assert.match(e.get('.spire-rule').textContent,/已购机会/);
+    const pass=e.api.state.course.chanceId;
+    e.label('选择闯关精灵 火精灵 LV1').click();e.label('额外挑战第 1 关').click();await settle();
+    assert.ok(pass);assert.equal(e.api.state.fight.course.chanceId,pass);
+    assert.equal(e.api.state.course.entries,6);assert.equal(e.api.state.course.chanceId,undefined);
+  }finally{e.api.close();e.db.close();}
+});
+
+test('试炼加次 · 回执错单或丢失只重读当前机会，不重复下单或沿用错误余额',async()=>{
+  for(const missing of [false,true]){
+    const e=await trialOffer();
+    try{
+      const send=e.context.BoxAPI.request;
+      e.context.BoxAPI.request=async(url,opts)=>{
+        const result=await send(url,opts);
+        if(opts?.body?.action==='buyCourseEntry'){
+          if(missing)throw Error('回执超时');
+          result.purchase.requestId='another-payment';result.boxCrystals={balance:999,revision:2};
+        }
+        return result;
+      };
+      e.get('.course-purchase').click();e.label('确认加次').click();await settle();await settle();
+      assert.equal(e.errors.length,1);assert.equal(e.context.BoxCrystals.snapshot.balance,0);
+      assert.equal(e.context.BoxCrystals.state.canTrade,true);assert.ok(e.api.state.course.chanceId);
+      assert.equal(e.requests.filter(r=>r.opts?.body?.action==='buyCourseEntry').length,1);
+      assert.equal(e.get('.course-purchase'),null);
+    }finally{e.api.close();e.db.close();}
+  }
 });
