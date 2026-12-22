@@ -306,3 +306,83 @@ test('师父驾到 · 领取和塔战写入整体回滚，跳过仍按同一场�
  assert.equal(result.kunta.tower.status,'won');assert.equal(result.boxCrystals.balance,0);
  assert.equal(x.act(b,paid).replayed,true);assert.equal(x.world.getBoxCrystals(b).boxCrystals.balance,0);
 });
+
+function growth(t){
+ const f=paper(family(t)),{x,a,b,visit,win,level}=f;
+ level(b,43);win(a,b);
+ const ledger=(id=a)=>visit(id,id).venue.rewards;
+ const pay=(id=a)=>{
+  const {day,venue:{rewards:s}}=visit(id,id);
+  return {action:'claimMasterReward',expectedXp:s.xp,expectedPaid:s.paid,day,server:1,confirmed:true,
+   expectedRevision:x.revision(id),requestId:x.id()};
+ };
+ function challenge(id,target){
+  const {day,venue}=visit(id,target);
+  return x.act(id,{action:'spar',mode:'challenge',target,opponent:target,opponentRevision:venue.kunta.revision,
+   expectedRevision:x.revision(id),day,server:1});
+ }
+ return {...f,pay,ledger,challenge};
+}
+test('师父奖励 · 入门前经验不计，真实对战的增量归本人师父，领取后余数保留，重开重试不重复发钱',t=>{
+ const {x,a,b,c,ledger,pay,visit,snapshot,challenge}=growth(t);
+ assert.deepEqual(ledger(),{unit:10,xp:0,past:0,paid:0,available:0});
+ assert.throws(()=>x.act(a,pay()),{code:'KUNTA_MENTOR_REWARD'});
+ const before=snapshot(a),win=challenge(b,c),xp=win.growth.xpAdded,other=snapshot(b);
+ assert.ok(xp>0);assert.equal(ledger().xp,xp);assert.equal(visit(a,a).venue.students[0].growthXp,xp);
+ assert.equal(visit(c,a).venue.students[0].growthXp,undefined);assert.equal(visit(b,a).venue.rewards,undefined);
+ assert.equal(ledger(c).available,0);
+ const body=pay(),r=x.act(a,body);
+ const coins=Math.floor(xp/10);
+ assert.equal(r.mentorReward.coins,coins);assert.equal(r.profile.coins,before[0].coins+coins);
+ assert.equal(snapshot(a)[1].totalXp,before[1].totalXp);assert.deepEqual(snapshot(b),other);
+ assert.equal(ledger().paid,coins);assert.equal(ledger().available,0);
+ x.reopen();assert.equal(x.act(a,body).replayed,true);assert.equal(snapshot(a)[0].coins,r.profile.coins);
+ x.advance(86400000);const again=challenge(b,c).growth.xpAdded;
+ assert.equal(ledger().xp,xp+again);assert.equal(ledger().available,Math.floor((xp+again)/10)-coins);
+});
+test('师父奖励 · 四席累加，旧确认不能领取新增长，逐出、屏蔽和换师后封存，不再跟踪原徒弟',t=>{
+ const {x,a,b,c,enroll,level,dismiss,win,ledger,pay,visit}=growth(t);
+ const d=enroll('三三'),e=enroll('四四');
+ for(const member of [c,d,e])win(a,member);
+ level(b,52);level(c,8);level(d,37);level(e,44);
+ assert.equal(ledger().xp,98);assert.equal(ledger().available,9);
+ const body=pay();level(b,54);
+ assert.throws(()=>x.act(a,body),{code:'KUNTA_MENTOR_REWARD'});
+ x.act(a,dismiss(a,b));level(b,500);assert.equal(ledger().past,11);
+ x.world.blockFriend(a,c);level(c,100);assert.equal(ledger().past,19);
+ x.world.unblockFriend(a,c);assert.equal(ledger().past,19);
+ const another=enroll('杏花',13875);level(a,300);
+ win(another,d);assert.equal(ledger().past,56);assert.equal(ledger(another).xp,0);
+ level(d,123);assert.equal(ledger().xp,100);assert.equal(ledger(another).xp,86);
+ const r=x.act(a,pay());assert.equal(r.mentorReward.coins,10);
+ x.act(a,dismiss(a,e));assert.equal(ledger().past,100);assert.equal(ledger().available,0);
+ assert.deepEqual(visit(a,a).venue.students,[]);
+ x.reopen();assert.equal(ledger().xp,100);assert.equal(ledger().paid,10);
+});
+test('师父奖励 · 不能伪报金额、替别人领取、跨场景跨站台领取或突破钱包上限',t=>{
+ const {x,a,b,c,pay,ledger,level,snapshot}=growth(t);
+ level(b,251);const body=pay(),initial=snapshot(a);
+ assert.throws(()=>x.act(a,{...body,coins:20}),{code:'KUNTA_FIELDS'});
+ assert.throws(()=>x.act(a,{...body,confirmed:false}),{code:'KUNTA_MENTOR_FIELDS'});
+ for(const more of [{expectedXp:209},{expectedPaid:1},{server:2},{day:body.day-1}]){
+  assert.throws(()=>x.act(a,{...body,...more}),{code:more.server===2?'KUNTA_VISIT_CHANGED':'KUNTA_MENTOR_REWARD'});
+ }
+ assert.throws(()=>x.act(c,{...body,expectedRevision:x.revision(c)}),{code:'KUNTA_MENTOR_REWARD'});
+ assert.deepEqual(snapshot(a),initial);
+ x.scene(a,'tower1F');assert.throws(()=>x.act(a,body),{code:'KUNTA_VISIT_SCENE'});x.scene(a,'meditationRoom');
+ x.db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',999999981) WHERE account=?").run(a);
+ assert.throws(()=>x.act(a,body),{code:'KUNTA_MENTOR_REWARD'});
+ assert.equal(ledger().available,20);assert.equal(snapshot(a)[0].coins,999999981);
+ x.db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',999999980) WHERE account=?").run(a);
+ assert.equal(x.act(a,body).profile.coins,1e9);
+});
+test('师父奖励 · 钱包、师门账本、战斗和收据在同一个事务中回滚',t=>{
+ const {x,a,b,pay,level,ledger,snapshot,dismiss}=growth(t);
+ level(b,251);const body=pay(),before=snapshot(a);
+ x.db.exec("CREATE TRIGGER stop_reward BEFORE INSERT ON kunta_actions BEGIN SELECT RAISE(ABORT,'stop'); END");
+ assert.throws(()=>x.act(a,body),/stop/);assert.deepEqual(snapshot(a),before);assert.equal(ledger().available,20);
+ assert.throws(()=>x.act(a,dismiss(a,b)),/stop/);assert.equal(ledger().past,0);
+ x.db.exec('DROP TRIGGER stop_reward');
+ const r=x.act(a,body);assert.equal(r.mentorReward.coins,20);
+ assert.equal(ledger().paid,20);assert.equal(ledger().available,0);
+});

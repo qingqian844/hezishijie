@@ -454,3 +454,20 @@ test('师父驾到 · 领取须再次确认，错回执保持原请求，返回�
  assert.ok(e.button('已领取').disabled);
  assert.ok(e.get('.family-aid').textContent.includes('首击 +'+power));
 });
+
+test('我的师门 · 明细展示师徒经验，失联后按原收据核对，不能改余额或重复发放',async t=>{
+ const {e,x,a,b,ack,pick,view,last,response}=await fixture(t,{search:'?school=1'});
+ startSchool(x,a,b);await ack();
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',208) WHERE account=?").run(b);
+ pick('师父奖励');await ack();assert.equal(view(),'reward');
+ assert.match(e.get('.family-entry').textContent,/竹影.*208/);assert.match(e.get('.family-totals').textContent,/可领 20/);
+ const before=e.profile.coins;
+ pick('确认领取');const req=last(),fake=response();
+ fake.mentorReward.after++;await ack(fake);
+ assert.equal(e.profile.coins,before);pick('重试原操作');assert.deepEqual(last().options.body,req.options.body);
+ await ack();await ack();assert.equal(view(),'reward');
+ assert.ok(e.button('确认领取').disabled);assert.equal(e.profile.coins,x.world.getProfile(a).coins);
+ assert.match(e.get('.family-note').textContent,/上次领取.*20.*不重复/);
+ pick('刷新明细');await ack();assert.match(e.get('.family-note').textContent,/余下 8/);
+ pick('返回师门');assert.equal(view(),'family');
+});

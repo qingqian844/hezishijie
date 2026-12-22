@@ -144,3 +144,14 @@ button.sv-seat:is(:hover,:focus-visible){border-color:#ffe263;box-shadow:0 0 0 3
 .family-aid strong{font-size:19px;color:#074f54}
 .family-aid span{flex:1;text-align:left;font-weight:600}
 .family-aid .family-action:disabled{background:#dcedd5;color:#27634c;border-color:#579377;filter:none;box-shadow:none;opacity:1}
+
+.family-rule,.family-previous{font-size:16px;line-height:25px;margin:10px auto}
+.family-lines{display:grid;gap:8px}
+.family-entry,.family-empty-bill{margin:0;display:flex;justify-content:center;align-items:center;gap:17px;padding:2px 22px;background:#fff6e0;box-shadow:0 2px #fff5cf;border-radius:14px;border:2px solid #e7a65a;min-height:60px}
+.family-empty-bill{min-height:100px}
+.family-entry .family-face,.family-entry canvas{width:44px;height:48px}
+.family-entry b{flex:1;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;text-align:left;font-size:18px}
+.family-entry strong{font-size:18px;color:#166946}
+.family-totals{display:flex;justify-content:space-between;padding:10px 18px;border-radius:12px;background:#77370c;color:#fff;font:bold 18px/25px "Microsoft YaHei",sans-serif}
+.family-totals strong{color:#fff197}
+.family-bill .family-note{min-height:27px}

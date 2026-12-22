@@ -13,6 +13,7 @@ import {towerRings} from './sports-season.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials,materialOffers,sellDojoMaterial} from './kunta-dojo.mjs';
 import {createDurability,repairFields,repairPrice,validateRepair} from './kunta-durability.mjs';
+import {PAY_FIELDS,validateMentorReward} from './kunta-mentor-rewards.mjs';
 import {AID_FIELDS,validateAid,validAidId} from './kunta-mentor-aid.mjs';
 import {createSparring,SPARRING_FIELDS,validateSparring,DISMISS_FIELDS,validateDismissal,COLLECT_FIELDS,validateCollection} from './kunta-sparring.mjs';
 import {createSaga,SAGA_FIELDS,validateSaga} from './kunta-saga.mjs';
@@ -464,7 +465,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    switchCard:['action','itemId','requestId','expectedRevision','scene','server'],
    craftRelic:['action','itemId','requestId','expectedRevision','scene','server'],
    journeyLesson:['action','lesson','requestId','expectedRevision','scene','server'],
-   ...DOJO_ACTION_FIELDS,...SAGA_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,dismissPupil:DISMISS_FIELDS,claimMentor:AID_FIELDS,sparCollect:COLLECT_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
+   ...DOJO_ACTION_FIELDS,...SAGA_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,dismissPupil:DISMISS_FIELDS,claimMentor:AID_FIELDS,claimMasterReward:PAY_FIELDS,sparCollect:COLLECT_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
    startTower:['action','requestId','expectedRevision','targetId'],towerTurn:['action','requestId','battleId','targetId','turn','move'],abandonTower:['action','requestId','battleId','targetId'],skipTower:['action','requestId','battleId','targetId','turn','expectedRevision']};
   if(body?.action==='startTower'&&Object.hasOwn(body,'mentorAidId')){
    if(!validAidId(body.mentorAidId))fail(400,'KUNTA_MENTOR_FIELDS','请重新选择本场助战。');
@@ -496,6 +497,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
   if(body.action==='spar')validateSparring(body);
   if(body.action==='dismissPupil')validateDismissal(body);
   if(body.action==='claimMentor')validateAid(body);
+  if(body.action==='claimMasterReward')validateMentorReward(body);
   if(body.action==='sparCollect')validateCollection(body,token);
   if(body.action==='repair')validateRepair(body);
   const inSaga=Object.hasOwn(SAGA_FIELDS,body.action);
@@ -520,7 +522,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    const profile=actor(account),replay=one('SELECT fingerprint,result FROM kunta_actions WHERE account=? AND request_id=?',account,body.requestId);
    if(amber||body.action==='sellMaterial')atMerchant(profile,context,body);
    if(['temper','repair'].includes(body.action))atTrainer(profile,context,body);
-   if(['sparCollect','dismissPupil','claimMentor'].includes(body.action)||body.action==='spar'&&body.mode==='graduate')sparring.checkCollection(profile,body);
+   if(['sparCollect','dismissPupil','claimMentor','claimMasterReward'].includes(body.action)||body.action==='spar'&&body.mode==='graduate')sparring.checkCollection(profile,body);
    if(inSaga)saga.check(profile,body,context);
    if(body.action==='journeyLesson')journey.check(profile,context,body);
    const raidAction=body.action==='startRaid'||body.action==='openRaidChest';
@@ -555,7 +557,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
     if(inSaga)return {replayed:true,...prior,saga:saga.view(profile,state),...(prior.sagaReceipt?{profile}:{})};
     if(body.action==='journeyLesson')return {replayed:true,...prior,journey:journey.view(profile,state),
       ...(prior.lessonReceipt?.bonus?.id==='60040005'?{profile}:{})};
-    return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||prior.pickup||prior.supply?.tonic||prior.growth?.prize==='awarded'?{profile:actor(account)}:{}),...prior});
+    return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||prior.pickup||prior.mentorReward||prior.supply?.tonic||prior.growth?.prize==='awarded'?{profile:actor(account)}:{}),...prior});
    }
    let state=read(account),result={message:'',growth:null};
    if(body.action==='skipTower'){
@@ -635,6 +637,10 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
      idle(account);
      const gear=trainingBench(profile,state).gear.find(g=>g.instanceId===body.instanceId);
      result=upkeep.repair(profile,state,body,gear);
+    }else if(body.action==='claimMasterReward'){
+     idle(account);
+     result=sparring.rewards.claim(profile,body);
+     state.revision++;write(account,state);
     }else if(body.action==='claimMentor'){
      idle(account);
      result=sparring.aid.claim(profile,body);
@@ -788,7 +794,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    if(amber)return {replayed:false,merchant:merchantView(profile,state),profile:actor(account),...result};
    if(body.action==='sellMaterial')return {replayed:false,merchant:merchantView(profile,state),profile:actor(account),...result,
     kuntaUpdated:{revision:state.revision}};
-   const changed=Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||result.pickup||result.supply?.tonic||result.growth?.prize==='awarded';
+   const changed=Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||result.pickup||result.mentorReward||result.supply?.tonic||result.growth?.prize==='awarded';
    return view(account,{replayed:false,...(changed?{profile:actor(account)}:{}),...result,...(notifyOathMembers?{notifyOathMembers}:{})});
   });
  }

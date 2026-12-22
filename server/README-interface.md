@@ -866,3 +866,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 当前徒弟查自己的道场，`visit.venue.holder.aid` 表示可领、可用、用过或师门已变。`POST /api/kunta/action` 用 `action=claimMentor`、`target`、`seat`、`masterRevision`、`confirmed=true`、`day`、`server`、`expectedRevision`、`requestId` 确认。领取人按日唯一，回执为 `aidClaim`。只有本人私有 `kunta.mentorAid` 返回有效可用的助战。
 - `startTower` 可选带 `mentorAidId`。开战时核对当日未用状态及当前师徒关系，在同一事务绑定塔战。威力只读服务器领取快照，`tower.mentorAid` 标出触发与回合。未选择时使用原有请求和结果。
+
+### 师父奖励（第 430 批）
+
+- 仅在 `GET /api/kunta/sparring` 本人道场的 `visit.venue` 中提供 `rewards` 与当前徒弟的 `growthXp`。其中 `xp` 含离开时封存的 `past`，`paid` 和 `available` 分别为累计实领和当前可领盒币。旧师门只保留合计数。
+- `POST /api/kunta/action` 提交 `action=claimMasterReward`、`day`、`server`、`expectedXp`、`expectedPaid`、`confirmed=true`、`expectedRevision` 和 `requestId`。经验或已领数变化时刷新明细，服务端按实际增量定价，同时保存账本、钱包及 `mentorReward`。重试返回原收据和当前资料。

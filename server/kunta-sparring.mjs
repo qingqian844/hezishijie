@@ -1,3 +1,4 @@
+import {createMentorRewards} from './kunta-mentor-rewards.mjs';
 import {createMentorAid} from './kunta-mentor-aid.mjs';
 import {createMentors} from './kunta-mentors.mjs';
 import {summerBattle,doubleOrdersUntil} from './battle-hours.mjs';
@@ -96,6 +97,7 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
  CREATE INDEX IF NOT EXISTS kunta_dojo_supporters ON kunta_dojo_titles(champion,earned_day,earned_at);`);
  const mentors=createMentors({db,one,all,run,read});
  const blocked=(a,b)=>!!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);
+ const rewards=createMentorRewards({db,one,all,run,day,now,requireHere,persist});
  const aid=createMentorAid({db,one,run,now,day,project,requireHere,mentors,blocked});
  const played=(account,today)=>{
   const start=startOf(today);
@@ -148,7 +150,7 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
    for(const pupil of students)if(pupil.apprenticeship)pupil.seat=mentors.held(id,pupil.account);
   }
   const popularity=read(id)?.dojo?.popularity;
-  return {...display(p,k),kunta:k,popularity:Number.isSafeInteger(popularity)?popularity:0,students,school,
+  return {...display(p,k),kunta:k,...(viewer===id&&{rewards:rewards.tally(id,students)}),popularity:Number.isSafeInteger(popularity)?popularity:0,students,school,
    holder:holder?{...holder,kunta:project(holder.account)}:null,canRecruit};
  }
  function list(viewer,tab,page,xp,history){
@@ -276,5 +278,5 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   if(!read(profile.account))fail('ENROLL','先在密道登记成为隐卫吧！');
   return readKuntaRecords({all,one},profile,options);
  }
- return {get,settle,dismiss,aid,ownTitles,records,checkCollection,collect};
+ return {get,settle,dismiss,aid,rewards,ownTitles,records,checkCollection,collect};
 }

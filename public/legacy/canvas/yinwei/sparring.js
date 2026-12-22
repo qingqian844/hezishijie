@@ -81,7 +81,7 @@
    const b=JSON.parse(root.sessionStorage.getItem(key()));
    if(b?.action==='sparCollect'&&b.server===server&&typeof b.battleId==='string'&&typeof b.requestId==='string'&&
      Array.isArray(b.hits)&&b.hits.length<=240&&b.hits.every((n,i)=>Number.isSafeInteger(n)&&n>(b.hits[i-1]??0)&&n<=240))retry=b;
-   else if(b&&['spar','equip','unequip','dismissPupil','claimMentor'].includes(b.action)&&typeof b.requestId==='string'&&Number.isSafeInteger(b.expectedRevision))retry=b;
+   else if(b&&['spar','equip','unequip','dismissPupil','claimMentor','claimMasterReward'].includes(b.action)&&typeof b.requestId==='string'&&Number.isSafeInteger(b.expectedRevision))retry=b;
   }catch{}
  }
  function own(next){
@@ -108,6 +108,12 @@
    (v.canRecruit===true?s.used<4&&!s.reason&&typeof s.seat==='string'&&/^(open|(?:held|left)-[a-f0-9-]{36})$/.test(s.seat):
     v.canRecruit===false&&['full','cycle','unavailable'].includes(s.reason)&&s.seat===undefined);
  }
+ const count=n=>Number.isSafeInteger(n)&&n>=0;
+ function validRewards(s,pupils){
+  return !!s&&s.unit===10&&[s.xp,s.past,s.paid,s.available].every(count)&&
+   pupils.every(p=>count(p.growthXp))&&s.xp===pupils.reduce((sum,p)=>sum+p.growthXp,s.past)&&
+   s.available+s.paid===Math.floor(s.xp/s.unit);
+ }
  function canonical(data,target){
   const v=data.visit,venue=v?.venue,r=v?.roster;
   if(!own(data.kunta)||!Number.isFinite(data.serverTime)||!Number.isFinite(v?.resetAt)||!Number.isSafeInteger(v?.day)||!Number.isSafeInteger(v.limit)||v.cost!==5||
@@ -119,7 +125,7 @@
    throw Error('道场资料不完整，请重新读取');
   if(venue.account===actor){
    const pupils=venue.students.filter(p=>p.apprenticeship);
-   if(pupils.length>4||!pupils.every(bound)||new Set(pupils.map(p=>p.account)).size!==pupils.length||
+   if(!validRewards(venue.rewards,pupils)||pupils.length>4||!pupils.every(bound)||new Set(pupils.map(p=>p.account)).size!==pupils.length||
       venue.holder?.apprenticeship&&(!bound(venue.holder)||!validAid(venue.holder)))throw Error('师门名单需要重新核对');
   }
   if(data.kunta.revision<floor())return false;
@@ -253,6 +259,18 @@
    const data=await api.request('/api/kunta/action',{method:'POST',body,adoptProfile:false});
    if(!here()||t!==epoch)return;
    if(!own(data.kunta)||body.action==='spar'&&!checkReceipt(data,body))throw Error('回执暂时无法核对。');
+   if(body.action==='claimMasterReward'){
+    const d=data.mentorReward,p=data.profile;
+    if(p?.account!==actor||p.server!==server||p.scene!=='meditationRoom'||!count(p.revision)||!count(p.coins)||
+       d?.master!==actor||d.requestId!==body.requestId||d.xp!==body.expectedXp||d.paid!==body.expectedPaid||
+       d.unit!==10||![d.before,d.after,d.coins].every(count)||!d.coins||d.coins+d.paid!==Math.floor(d.xp/d.unit)||
+       d.after!==d.before+d.coins||!data.replayed&&p.coins!==d.after)throw Error('师父奖励的回执需要重新核对。');
+    pending(null);api.adopt?.(p);
+    if(!here()||t!==epoch)return;
+    sending=false;ready=false;
+    const message=(data.replayed?'上次领取':'师父奖励')+' +'+d.coins+' 盒币 · '+d.before+' → '+d.after+(data.replayed?'（不重复发放）':'');
+    await read(actor,'reward',{message});return;
+   }
    if(body.action==='claimMentor'){
     const d=data.aidClaim,aid=data.kunta.mentorAid;
     if(!validPower(d)||d.seat!==body.seat||d.pupil!==actor||d.master!==body.target||d.day!==body.day||
@@ -290,6 +308,9 @@
    else if(!e.status||e.status>=500)tip=e.message||'连接中断';
    else{
     pending(null);board.dismiss();
+    if(body.action==='claimMasterReward'){
+     await read(actor,'reward',{message:e.message});return;
+    }
     if(['dismissPupil','claimMentor'].includes(body.action)||body.mode==='graduate'){
      await read(actor,'family',{message:e.message});return;
     }
@@ -313,7 +334,7 @@
   if(view==='movie'){finishMovie();return;}
   if(view==='result'){dismissResult();return;}
   if(board.showingBag){board.dismiss();render();return;}
-  if(['dismiss','leaveAsk','claimAid'].includes(view)||view==='prepare'&&mode==='graduate'){
+  if(['dismiss','leaveAsk','claimAid','reward'].includes(view)||view==='prepare'&&mode==='graduate'){
    board.dismiss();mode='challenge';view='family';selected=null;tip='';render();return;
   }
   if(view==='family'||(view==='roster'&&actor===visit.venue.account)||view==='visit'){close();return;}
@@ -398,7 +419,31 @@
   const layer=node('div','sv-shade tw-mask');layer.append(p);app.append(layer);return p;
  }
  function family(){
+  const portrait=person=>{const face=node('div','family-face');picture(person,face);return face;};
   const v=visit.venue,teacher=bound(v.holder)?v.holder:null,pupils=v.students.filter(bound);
+  if(view==='reward'){
+   const {rewards:s}=v,p=modal('师父奖励','sv-family family-bill');
+   const details=node('div','family-lines');
+   for(const member of pupils){
+    const row=node('div','family-entry'),name=displayName(member,pupils);
+    const caption=node('b','',name);caption.title=name;
+    row.append(portrait(member),caption,node('strong','','+'+member.growthXp+' 经验'));
+    details.append(row);
+   }
+   if(!pupils.length)details.append(node('p','family-empty-bill','当前没有徒弟，已积累的经验仍会保留。'));
+   const past=node('p','family-previous','已离开师门的徒弟合计贡献 '+s.past+' 经验');
+   const totals=node('div','family-totals');
+   totals.append(node('span','','累计 '+s.xp+' 经验'),node('span','','已领 '+s.paid+' 盒币'),
+    node('strong','','可领 '+s.available+' 盒币'));
+   const info=node('p','family-note',tip||'本地规则 · 入门后每新增 10 经验可领 1 盒币，余下 '+s.xp%s.unit+' 经验继续累计。');
+   info.setAttribute('role','status');
+   const actions=node('div','family-actions');
+   actions.append(button('刷新明细',()=>read(actor,'reward'),'family-action'),
+    button('确认领取',()=>mutate('claimMasterReward',{expectedXp:s.xp,expectedPaid:s.paid,server,day:visit.day,confirmed:true}),
+     'family-action',!s.available||k.busy),button('返回师门',back,'family-action'));
+   p.append(node('p','family-rule','按徒弟入门后实际增加的隐卫经验计算，不扣徒弟的经验或盒币。'),details,past,totals,info,actions);
+   return;
+  }
   if(view==='dismiss'&&selected){
    const pupil=selected;
    const p=modal('确定将 '+displayName(pupil,pupils)+' 逐出师门吗？','warning');
@@ -419,7 +464,6 @@
     button('接受考验',()=>{mode='graduate';view='prepare';render();}),button('取消',back));return;
   }
   const p=modal('我的师门','sv-family');
-  const portrait=person=>{const face=node('div','family-face');picture(person,face);return face;};
   const line=node('div','family-master');
   line.append(node('strong','','师父'));
   if(teacher){
@@ -445,7 +489,9 @@
    row.append(tile);
   }
   const strip=node('div','family-strip');
-  strip.append(node('strong','','徒弟 '+pupils.length+' / 4'),button('去收徒',openList,'family-action'));
+  const pay=button('师父奖励'+(v.rewards.available?' · '+v.rewards.available+' 盒币':''),()=>read(actor,'reward'),'family-action');
+  pay.setAttribute('aria-label','师父奖励');
+  strip.append(node('strong','','徒弟 '+pupils.length+' / 4'),pay,button('去收徒',openList,'family-action'));
   const info=node('p','family-note',tip||'师父可以逐出徒弟，徒弟战胜师父即可退出师门。');
   info.setAttribute('role','status');
   const actions=node('div','family-actions');
@@ -515,7 +561,7 @@
   }
   if(view==='prepare')prepare();
   else{
-   if(['family','dismiss','leaveAsk','claimAid'].includes(view)){family();return;}
+   if(['family','dismiss','leaveAsk','claimAid','reward'].includes(view)){family();return;}
    if(view!=='roster')venue();
    if(view==='roster')roster();
    if(view==='ask'){
