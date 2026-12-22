@@ -113,6 +113,9 @@
  function adoptGarage(result,owner,ownerToken){
   if(ownerToken!==ownerVersion||owner!==targetOwner())return false;
   if(result.garage?.owner?.account!==owner||result.garage.readOnly!==(owner!==profile.account)||result.readOnly!==result.garage.readOnly)throw Error('车库房主资料无效，请重新读取');
+  const clock=result.garage.newCar;
+  if(clock!==undefined&&(result.readOnly||!Number.isSafeInteger(clock?.startedAt)||!Number.isSafeInteger(clock.readyAt)||
+     ![60000,1200000].includes(clock.readyAt-clock.startedAt)))throw Error('新车时间无效，请重新读取车库。');
   if(!validParking(result.garage))throw Error('车位安排有变化，请重新读取车库。');
   if(result.garage.trainingResult!==undefined&&(result.readOnly||!validTrainingReceipt(result.garage.trainingResult)))
    throw Error('训练积分记录无效，请重新读取车库。');
@@ -298,12 +301,27 @@
   }
   if(!guest)pin('garage-floor-parking','安排车位',()=>openParking()).append(make('b','','车位'));
  }
- function openParking(target){
+ function openParking(target,proposal){
   syncOwner();
   if(!parallelRoom()||viewBusy())return false;
   const spaces=state?.parking?.spaces||[];
   bayNumber=spaces.find(s=>s.id===target&&s.id>1)?.id||spaces.find(s=>s.id>1&&s.open&&!s.instanceId)?.id||2;
-  bayPage=0;bayNotice='';bayOrder=null;mount('parking','安排车位');reload();return true;
+  bayPage=0;bayNotice='';bayOrder=null;mount('parking','安排车位');
+  const view=revision,owner=ownerVersion;
+  reload().then(result=>{
+   if(!proposal||view!==revision||owner!==ownerVersion||mode!=='parking'||!parallelRoom()||
+      bayNumber!==target||bayOrder||viewBusy()||!result||result.garage!==state)return;
+   const p=state.parking,space=p?.spaces[target-1],id=proposal.instanceId;
+   // Never turn a request to use a free space into a swap.
+   if(!space?.open||space.instanceId||p.version!==proposal.version||!atBay(id)||
+      proposal.jobId!==atBay(id).researchJobId||
+      p.spaces.some(s=>s.instanceId===id)||state.training||state.newCar||state.race?.status==='active'){
+    bayNotice='车位或车辆状态已变，请重新选择。';render();return;
+   }
+   bayPage=Math.floor(ownedCars().filter(c=>c.instanceId!==p.spaces[0].instanceId).findIndex(c=>c.instanceId===id)/3);
+   changeBay(id);
+  });
+  return true;
  }
  const atBay=id=>ownedCars().find(c=>c.instanceId===id);
  function bayName(id){
@@ -344,7 +362,7 @@
   }),status());
   if(!p||!parallelRoom())return;
   const board=make('div','garage-bays-board'),rack=make('section','garage-bay-spaces'),card=make('section','garage-bay-cars');
-  const slot=p.spaces[bayNumber-1],occupied=!!state.training||state.race?.status==='active';
+  const slot=p.spaces[bayNumber-1],occupied=!!state.training||!!state.newCar||state.race?.status==='active';
   for(const s of p.spaces){
    const row=atBay(s.instanceId),locked=!s.open;
    const tile=button('garage-bay-slot','',()=>{
@@ -392,11 +410,14 @@
    make('span','',(bayPage+1)+'/'+pages),
    button('','下一页',()=>{bayPage++;render();},bayPage+1===pages),
    button('garage-bay-take','收回',()=>changeBay(''),occupied||!slot.instanceId));
-  const tip=make('p','garage-bay-notice',bayNotice||(occupied?'训练或比赛结束后可调整。':'收回车库会保留经验和装饰。'));
+  const tip=make('p','garage-bay-notice',bayNotice||(state.newCar?'请先在右下角「新车」收车。':occupied?'训练或比赛结束后可调整。':'收回车库会保留经验和装饰。'));
   tip.setAttribute('role','status');card.append(tools,tip);
  }
  let production=null,lot=null,lotTimer=0;
+ let carClock=0;
  function clearLot(){
+  if(carClock)root.clearTimeout?.(carClock);
+  carClock=0;
   stopWrenchClock();
   if(lotTimer)root.clearTimeout?.(lotTimer);
   lotTimer=0;lot?.remove();lot=null;
@@ -440,6 +461,22 @@
     const market=pin('garage-floor-market','车库市场',()=>root.BoxGarageWorkshop.openMarket());
     market.append(prop('shop'),make('b','','市场'));
    }
+  }
+  if(!guest&&state.newCar&&root.BoxGarageWorkshop?.openResearch){
+   const newCar=pin('garage-floor-new','新车',()=>root.BoxGarageWorkshop.openResearch());
+   const counter=make('span','garage-new-count');
+   newCar.append(prop('gears'),make('b','','新车'),counter);
+   const goal=state.newCar.readyAt;
+   const update=()=>{
+    if(area!==lot||token!==ownerVersion||goal!==state?.newCar?.readyAt)return;
+    const left=Math.max(0,Math.ceil((goal-time())/1000));
+    newCar.dataset.ready=String(!left);
+    counter.textContent=left?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'可收车';
+    newCar.title='新车 · '+counter.textContent;
+    if(left&&root.setTimeout)carClock=root.setTimeout(update,Math.max(5,goal-time()-(left-1)*1000+1));
+    else carClock=0;
+   };
+   update();
   }
   let earliest=Infinity;
   if(visibleTask){

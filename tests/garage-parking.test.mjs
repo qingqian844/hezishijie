@@ -224,3 +224,47 @@ test('车位卡 · 取消、重复点击、购买回执丢失或错位后按真�
   e.garage.close();e.dispatch('pagehide');
  }
 });
+
+test('新车 · 计时只供车主查看，等满一分钟仍需亲自收车，读取访客资料不增加车辆',async t=>{
+ const g=setup(t,1,2),{a,b,store,state,tick,now,request,send}=g;
+ const call=await activityApi(t,g),route=(body)=>call(a,'garage/workshop/action',body);
+ const time=now(),before=state();
+ assert.equal(before.newCar,undefined);
+ const work=await route({action:'startResearch',recipeId:'local-apple-car',requestId:randomUUID(),expectedVersion:0});
+ assert.equal(work.status,200);
+ assert.deepEqual(work.garage.newCar,{startedAt:time,readyAt:time+60000});
+ assert.equal(state(b).newCar,undefined);
+ const finish={action:'finishResearch',expectedVersion:1,requestId:randomUUID(),jobId:work.workshop.activeResearch.jobId};
+ tick(59999);assert.equal((await route(finish)).status,409);
+ assert.deepEqual(state().newCar,work.garage.newCar);tick(1);
+ assert.deepEqual(state().cars,before.cars);
+ assert.throws(()=>send(request(2,'pear-1')),{code:'GARAGE_WORKSHOP_BUSY'});
+ const r=await route(finish);
+ assert.equal(r.status,200);assert.equal(r.garage.newCar,undefined);
+ const id=r.researchCompletion.outputInstanceId;
+ assert.equal(state().parking.spaces[1].instanceId,'');
+ assert.equal(state().cars.find(c=>c.instanceId===id).researchJobId,finish.jobId);
+ send(request(2,id));assert.equal(state().parking.spaces[1].instanceId,id);
+ assert.equal(state().selectedCarId,before.selectedCarId);assert.equal(state().cars.length,3);
+ assert.equal(state().energy,before.energy-500);
+ assert.equal(store.getGarageWorkshop(a.account).workshop.researchHistory.length,1);
+});
+
+test('新车 · 从工坊建议空车位前重读，另一窗口先停的车不会被换下',async t=>{
+ const {a,send,request,state,store,positions,now}=setup(t,1,6);
+ let count=0;
+ const e=garageClient.createGarageHarness({profile:a.profile(),now,request:(_,options)=>{
+  if(options.method)return send(options.body);
+  if(++count===2)send(request(2,'pear-1'));
+  return store.getGarage(a.account);
+ }});
+ e.context.BoxScenes={current:'garage'};
+ await e.events['box:scenechanged']({detail:{id:'garage'}});await garageClient.settle();
+ const version=state().parking.version;
+ e.api.openParking(2,{version,instanceId:'pear-5'});await garageClient.settle();
+ assert.equal(e.get('.garage-bay-go'),null);
+ assert.match(e.get('.garage-bay-notice').textContent,/状态已变/);
+ assert.equal(positions()[1],'pear-1');assert.equal(state().parking.version,version+1);
+ assert.equal(e.requests.filter(row=>row.options.body?.action==='parkCar').length,0);
+ e.api.close();
+});

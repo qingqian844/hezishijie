@@ -9,7 +9,7 @@ async function fixture(t,{starter=true}={}){
  const friend=store.requestFriend(a,b).request;store.respondFriend(b,friend.id,'accept');const own=starter?store.garageAction(a,{action:'claimStarter'}).garage.cars[0].instanceId:null,opponent=store.garageAction(b,{action:'claimStarter'}).garage.cars[0].instanceId;
  function room(account,owner=account,scene='garage',server=1){store.savePosition(account,{scene,server,visitOwner:owner});presence.set(account,{online:true,authenticated:true,owner,scene,server});}room(a);room(b);
  function request(url,options,account){
-  const row={url,options:copy({...options,signal:undefined}),account};calls.push(row);try{if(rejectNext&&url.startsWith('/api/garage/workshop')){rejectNext=false;throw Error('本次连接失败');}const parsed=new URL(url,'http://fixture');row.result=copy(parsed.pathname==='/api/garage'?store.getGarage(account,parsed.searchParams.get('owner')||account):parsed.pathname==='/api/garage/pk'?store.getGaragePk(account):parsed.pathname==='/api/garage/action'?store.garageAction(account,copy(options.body)):parsed.pathname==='/api/garage/workshop'?store.getGarageWorkshop(account):parsed.pathname==='/api/garage/workshop/catalog'?store.garageWorkshopCatalog():store.garageWorkshopAction(account,copy(options.body),{sessionId:'client'}));if(transform&&url.startsWith('/api/garage/workshop')){row.result=transform(row.result);transform=null;}}catch(error){row.error=error;}
+  const row={url,options:copy({...options,signal:undefined}),account};calls.push(row);try{if(rejectNext&&url.startsWith('/api/garage/workshop')){rejectNext=false;throw Error('本次连接失败');}const parsed=new URL(url,'http://fixture');row.result=copy(parsed.pathname==='/api/garage'?store.getGarage(account,parsed.searchParams.get('owner')||account):parsed.pathname==='/api/garage/pk'?store.getGaragePk(account):parsed.pathname==='/api/garage/action'?store.garageAction(account,copy(options.body),{sessionId:'client'}):parsed.pathname==='/api/garage/workshop'?store.getGarageWorkshop(account):parsed.pathname==='/api/garage/workshop/catalog'?store.garageWorkshopCatalog():store.garageWorkshopAction(account,copy(options.body),{sessionId:'client'}));if(transform&&url.startsWith('/api/garage/workshop')){row.result=transform(row.result);transform=null;}}catch(error){row.error=error;}
   if(url.startsWith('/api/garage/workshop')&&(hold==='all'||hold===(options.method||'GET')))return new Promise((resolve,reject)=>{row.deliver=async()=>{row.error?reject(row.error):resolve(row.result);await settle();};});return row.error?Promise.reject(row.error):Promise.resolve(row.result);
  }
  const e=createGarageWorkshopHarness({profile:store.getProfile(a),request,owner:a,now:()=>time+drift,advance:ms=>time+=ms});harnesses.push(e);
@@ -415,4 +415,40 @@ test('车位卡 · 未到等级可查看两种卡，再从道具返回原来的�
  f.choose('local-energy');f.e.setQuantity(2);
  assert.match(f.e.get('.garage-workshop-quote').textContent,/40 盒币.*2000 能量包/);
  assert.deepEqual(f.writes().map(r=>r.options.body.action),['openMarket']);
+});
+
+test('新车 · 收到的是同款的另一辆，点放入车位需再次确认，取消和重读不换当前赛车',async t=>{
+ const f=await fixture(t),{e,a,own,store}=f;
+ const job=await f.start();
+ assert.equal(e.garage.state.newCar.readyAt,job.readyAt);
+ e.api.close();
+ assert.ok(e.get('.garage-floor-new'));
+ e.get('.garage-floor-new').click();await settle();e.advance(60000);
+ e.button('收取赛车').click();await settle();
+ assert.equal(e.garage.state.newCar,undefined);
+ e.button('放入车位').click();await settle();
+ assert.match(e.get('.garage-bay-cars').textContent,/#02/);
+ e.button('再想想').click();e.button('返回车库').click();
+ assert.equal(store.getGarage(a).garage.parking.version,0);
+ assert.equal(e.get('.garage-floor-new'),null);
+ await f.researchEntry();e.button('放入车位').click();await settle();
+ const ok=e.button('确认停放');ok.click();ok.click();await settle();
+ const {garage:g,workshop:w}=store.getGarageWorkshop(a);
+ assert.equal(g.selectedCarId,own);
+ assert.equal(g.parking.spaces[1].instanceId,w.researchHistory[0].researchCompletion.outputInstanceId);
+ assert.equal(g.parking.version,1);
+ e.button('返回车库').click();await f.researchEntry();
+ assert.equal(e.button('已停 2 号位').disabled,true);
+ assert.equal(f.writes().length,2);
+});
+test('新车 · 不采纳错配的收车结果，读档恢复上次真实车型',async t=>{
+ const f=await fixture(t),{e,a,store}=f;
+ await f.start();e.advance(60000);
+ f.transform(r=>{r.researchCompletion.outputInstanceId=f.own;return r;});
+ e.button('收取赛车').click();await settle();
+ assert.equal(e.get('.garage-new-parking'),null);
+ assert.match(e.get('.garage-workshop-status').textContent,/收据/);
+ await e.api.refresh();
+ assert.equal(e.button('放入车位').disabled,false);
+ assert.equal(store.getGarage(a).garage.cars.length,2);assert.equal(f.writes().length,2);
 });

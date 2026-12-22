@@ -922,3 +922,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/garage/workshop` 的 `catalog.parkingCards` 提供两档卡片。价格来源为 `local-parking-v1`，未指定原价。仅本人在自己车库开市场后可 `POST /api/garage/workshop/action`，传 `action: buyParkingCard`、`requestId`、`expectedVersion`、`server`、`marketReceiptId`、`offerId`、`price`、`currency: energy`、`confirmed: true`、`parkingVersion`、`expectedEnergy`。
 - 同事务校验装备、车库等级、空闲状态、车位、市场凭据和余额，扣能量并记下开位凭据，增加车位及工坊版本，写市场购买记录后复核任务。返回 `purchase` 含 `space/card/energyBefore/energyAfter/parkingVersion` 等。请求重送不重复扣款，重读市场核对当前状态。访客没有代购入口。
+
+### 研发进度与停车（第 444 批）
+
+- 本人车库视图在有活动中的研发时附加 `garage.newCar`，只含 `startedAt` 与 `readyAt`。按服务器时间展示，访客视图无此字段，计时结束不自动入库。开工、完成及快速完成仍用现有工坊接口。
+- 收车时比对工坊回执的 `receiptId/jobId/outputInstanceId` 与新车的 `researchJobId`。点放入车位先重读车库，核对版本、实例、研发批号和空位，确认后单独提交 `parkCar`。车位变化时不替玩家换车。

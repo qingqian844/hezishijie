@@ -187,3 +187,13 @@
 #garageWorkshopLayer .garage-card-order .garage-card-buttons{margin-top:12px}
 #garageWorkshopLayer .garage-shop-spaces button:disabled{opacity:.7;filter:grayscale(.8);cursor:default}
 #garageWorkshopLayer [data-market-tab=parking]:not(:has(.garage-workshop-status:not(:empty)))::after{content:'重温版 · 能量定价和购买后自动开位为本地规则'}
+
+#garageWorkshopLayer .garage-new-parking {
+ position:absolute;left:62.5%;top:64%;width:20%;height:11%;
+ font:900 18px "Microsoft YaHei",sans-serif;line-height:1;
+ border:2px solid #07496d;border-radius:21px;background:linear-gradient(#fff8b5,#ffb536);
+ color:#613610;box-shadow:inset 0 2px #fff,0 2px #174e73;cursor:pointer;
+}
+#garageWorkshopLayer .garage-new-parking:is(:hover,:focus-visible):enabled{outline:3px solid #fff4a4}
+#garageWorkshopLayer .garage-new-parking~.garage-workshop-research-message {right:38%;left:12%;line-height:1.4}
+#garageWorkshopLayer .garage-new-parking:disabled{cursor:default;background:#b3d6e4;color:#244558;font-size:16px}

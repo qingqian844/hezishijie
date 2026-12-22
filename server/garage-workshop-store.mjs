@@ -212,5 +212,11 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
   else if(visit)result.friendResearch=friendResearch(profile,body.owner,garage.read(body.owner).cars);
   run('INSERT INTO garage_workshop_actions VALUES(?,?,?,?,?)',account,body.requestId,hash,JSON.stringify(result),time);return publicResult(result);
  });}
- return {friendResearch,pairResearch,garageWorkshopCatalog,getGarageWorkshop,garageWorkshopAction,isGarageWorkshopBusy:account=>!!active(account)};
+ // Only the two times are needed by the owner's floor. Opening a car or
+ // starting a job still requires the complete, authenticated workshop view.
+ function newCarClock(account){
+  const row=active(account);
+  return row?{startedAt:row.started_at,readyAt:row.ready_at}:null;
+ }
+ return {newCarClock,friendResearch,pairResearch,garageWorkshopCatalog,getGarageWorkshop,garageWorkshopAction,isGarageWorkshopBusy:account=>!!active(account)};
 }
