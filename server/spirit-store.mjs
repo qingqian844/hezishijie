@@ -2,7 +2,7 @@ import {randomUUID,randomInt} from 'node:crypto';
 import {inParty,requirePartyRoom,openParty,partyRows,canReplace,replaceFighter,updateParty,partyReward} from './spirit-party.mjs';
 import {ApiError} from './auth.mjs';
 import {personalFollower} from './crystal-ball.mjs';
-import {SPIRIT_RULES as R,ALL_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritEvent,trialXp,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
+import {SPIRIT_RULES as R,ALL_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritEvent,trialXp,spiritForm,spiritStats,WATER_STARTER,followedInstance,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
 import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,saveMino} from './spirit-sanctuary.mjs';
 import {mirrorRibbons} from './sports-season.mjs';
 import {mirrorIntel,mirrorView,requireMirror,openMirror,winMirror,collectMirrorEgg} from './spirit-mirror.mjs';
@@ -29,6 +29,11 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
   const courseEntries=createCourseEntries({db,purchaseBoxCrystalItem,getBoxCrystals});
   const practice=createFriendPractice({unity:season?.unity,visits,uuid,getLiveActor,now});
   db.exec(`
+    CREATE TABLE IF NOT EXISTS spirit_duel_results(
+      pair_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      instance_id TEXT NOT NULL,completed_at INTEGER NOT NULL,xp INTEGER NOT NULL CHECK(xp=50),
+      from_level INTEGER NOT NULL,level INTEGER NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS spirit_trial_starts(fight_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;
     CREATE TABLE IF NOT EXISTS spirit_trial_results(fight_id TEXT PRIMARY KEY REFERENCES spirit_trial_starts(fight_id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,rules_version TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;`);
   function species(id){const row=SPIRIT_BY_ID.get(id);if(!row)fail(400,'INVALID_SPIRIT','请选择有效的精灵');return row;}
@@ -582,6 +587,23 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     const data=read(account);expired(data);
     return !locked(data,instanceId);
   }
+  // Only the live room's final, legal knockout can call this. The duel's
+  // working HP/MP never enter the profile, even when the 50 XP levels it up.
+  function settleSpiritDuel(account,instanceId,pairId){
+    return transaction(()=>{
+      const profile=requireProfile(account),row=followedInstance(profile),xp=50;
+      if(!row||row.instanceId!==instanceId||!row.hp||!spiritAvailable(account,instanceId)||
+          !safeInt(row.xp)||!safeInt(row.xp+xp)||!safeInt(row.level)||row.level!==spiritLevel(row.xp))
+        fail(409,'SPIRIT_CHANGED','跟随精灵已发生变化');
+      const fromLevel=row.level;
+      row.xp+=xp;enrich(row);
+      const result=run(`INSERT INTO spirit_duel_results(pair_id,account,instance_id,completed_at,xp,from_level,level)
+        VALUES(?,?,?,?,?,?,?) ON CONFLICT(pair_id) DO NOTHING`,pairId,account,instanceId,now(),xp,fromLevel,row.level);
+      if(result.changes!==1)fail(409,'DUEL_ALREADY_SETTLED','这场切磋已结算');
+      persist(profile);
+      return {profile,reward:{xp,fromLevel,level:row.level}};
+    });
+  }
   function getSpiritIntel(account){
     const data=read(account);
     expired(data);
@@ -590,5 +612,5 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
   const sundaes=createSundaes({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
   const shop=createSpiritShop({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
   const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp,hasEggSpace,egg,random});
-  return {...sundaes,...classroom,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
+  return {...sundaes,...classroom,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
 }

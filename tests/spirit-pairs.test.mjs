@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSpiritPairs} from '../server/spirit-pairs.mjs';
 
-function match(){
+function match({writeFails=false}={}){
   let time=1234,serial=0,blocked=false,locked=false,visits=true,limited=false;
   const accounts=new Map(),profiles=new Map(),sessions=new Map(),rooms=new Map([['park',new Set()]]);
   const [a,b,c]=['1000001','1000002','1000003'].map((account,i)=>{
@@ -14,9 +14,16 @@ function match(){
     profiles.set(account,{account,name:'玩家'+i,coins:138,server:1,scene:'2',spirit:pet.id,spiritInstance:pet.instanceId,inventory:{spirits:[pet]}});
     accounts.set(account,user);rooms.get(user.room).add(user);return user;
   });
-  const store={getProfile:key=>profiles.get(key),readSessionValidity:key=>sessions.get(key),
+  const payouts=[],updates=[];
+  const store={settleSpiritDuel(account,instanceId,pairId){
+    if(writeFails)throw Error('storage unavailable');
+    payouts.push({account,instanceId,pairId});
+    const profile=profiles.get(account),row=profile.inventory.spirits[0];
+    row.xp=(row.xp||0)+50;
+    return {profile,reward:{xp:50,fromLevel:row.level,level:row.level}};
+  },getProfile:key=>profiles.get(key),readSessionValidity:key=>sessions.get(key),
     spiritAvailable:()=>!locked,isSocialBlocked:()=>blocked};
-  const api=createSpiritPairs({store,rooms,accounts,scope:c=>({scene:c.scene,server:c.server,owner:''}),
+  const api=createSpiritPairs({store,rooms,accounts,updateProfile:p=>{updates.push(p.account);api.changed(b);},scope:c=>({scene:c.scene,server:c.server,owner:''}),
     send:(c,data)=>c.out.push(structuredClone(data)),allowed:()=>!limited,visitAllowed:()=>visits,now:()=>time,uuid:()=>String(++serial)});
   const prof=c=>profiles.get(c.account),last=c=>c.out.at(-1);
   function send(c,op,extra={}){api.receive(c,{type:'spirit-pair',op,id:'1',...extra});return last(c);}
@@ -25,12 +32,12 @@ function match(){
       targetInstance:prof(b).spiritInstance,...extra});
     return last(sender);
   }
-  return {api,a,b,c,profiles,accounts,rooms,sessions,prof,send,last,request,tick:ms=>{time+=ms;api.tick();},
+  return {api,a,b,c,payouts,updates,profiles,accounts,rooms,sessions,prof,send,last,request,tick:ms=>{time+=ms;api.tick();},
     lock:()=>locked=true,block:()=>blocked=true,revoke:()=>visits=false,limit:()=>limited=true};
 }
 
-test('consent, exact instances, actor and turn are mandatory; sparring cannot write real HP, MP or rewards',()=>{
-  const {a,b,c,send,request,profiles,last}=match(),before=structuredClone(profiles);
+test('consent, exact instances, actor and turn are mandatory; only the victor gets 50 XP, HP and MP stay unchanged',()=>{
+  const {a,b,c,send,request,profiles,last,payouts,updates}=match(),before=structuredClone(profiles);
   for(const extra of [{target:a.account},{targetInstance:'other'},{senderInstance:'stale'},{account:c.account},{winner:0}]){
     assert.equal(request('duel',extra).phase,'error');
   }
@@ -59,6 +66,11 @@ test('consent, exact instances, actor and turn are mandatory; sparring cannot wr
   assert.equal(send(a,'play',{move:'heal',turn:6}).phase,'error');
   assert.ok(c.out.every(x=>x.phase==='error'));
   assert.doesNotMatch(JSON.stringify([...a.out,...b.out]),/not public|session-|coins|creature-|inventory/);
+  assert.deepEqual(end.reward,{xp:50,fromLevel:6,level:6});
+  assert.equal(last(a).reward,undefined);
+  assert.deepEqual(payouts,[{account:b.account,instanceId:'creature-1',pairId:'1'}]);
+  assert.deepEqual(updates,[b.account]);
+  before.get(b.account).inventory.spirits[0].xp=50;
   assert.deepEqual(profiles,before);
 });
 
@@ -88,11 +100,11 @@ test('declines cool down the sender; expired requests, timed out choices and aba
 });
 
 test('thirty non-lethal turns yield a draw rather than an open-ended lock',()=>{
-  const {a,b,prof,send,request,last}=match();
+  const {a,b,prof,send,request,last,payouts}=match();
   for(const c of [a,b])prof(c).inventory.spirits[0].stats.attack=1;
   request();send(b,'accept');
   for(let turn=1;turn<=30;turn++)send(turn%2?b:a,'play',{move:'attack',turn});
-  assert.equal(last(a).phase,'finished');assert.equal(last(b).winner,null);
+  assert.equal(last(a).phase,'finished');assert.equal(last(b).winner,null);assert.deepEqual(payouts,[]);
   assert.equal(request().phase,'request');
 });
 
@@ -114,3 +126,17 @@ for(const [name,change]of Object.entries({
     assert.equal(f.send(f.a,'play',{move:'attack',turn:1}).phase,'error');
   });
 }
+
+test('切磋落库失败不向任何一方宣布胜利或奖励，双方可重新邀请',()=>{
+  const {a,b,prof,send,request,last,payouts,updates}=match({writeFails:true});
+  prof(a).inventory.spirits[0].hp=1;
+  request();send(b,'accept');
+  assert.equal(send(b,'play',{move:'attack',turn:1,reward:50}).phase,'error');
+  send(b,'play',{move:'attack',turn:1});
+  for(const c of [a,b]){
+    assert.equal(last(c).phase,'cancelled');assert.match(last(c).message,/未能结算/);
+    assert.equal(last(c).reward,undefined);assert.equal(last(c).winner,undefined);
+  }
+  assert.deepEqual(payouts,[]);assert.deepEqual(updates,[]);
+  assert.equal(request().phase,'request');
+});

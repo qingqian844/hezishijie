@@ -8,9 +8,9 @@ const only=(packet,keys)=>Object.keys(packet).every(k=>k==='type'||k==='op'||key
 const textId=id=>typeof id==='string'&&id.length>0&&id.length<=80;
 const unavailable='暂时无法邀请，请确认你们在同一场景、带着精灵且都空闲。';
 
-// E1 23:13 confirms the two controls, not a payout formula. These consensual
-// encounters are room-local and never enter the trial/XP or wallet paths.
-export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visitAllowed,otherBusy=()=>false,now=Date.now,uuid=randomUUID}){
+// E1 23:13 shows the two controls. 5068 guide 109843 specifies 50 XP for
+// the winner of a follower duel. Greetings, draws and exits give nothing.
+export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visitAllowed,updateProfile=()=>{},otherBusy=()=>false,now=Date.now,uuid=randomUUID}){
   const active=new Map(),cooldown=new WeakMap();
   function connected(c){
     if(!c||c.removed||!c.room||accounts.get(c.account)!==c||!rooms.get(c.room)?.has(c)||c.ws.readyState!==1)return false;
@@ -57,6 +57,7 @@ export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visit
       }
       reply(c,{id:p.id,mode:p.mode,phase:p.phase,self,serverTime,expiresAt:p.expiresAt,
         fighters:p.fighters,turn:p.turn,actor:p.actor,log:p.log,winner:p.winner,message:p.message,
+        ...(self===p.winner&&p.reward?{reward:p.reward}:{}),
         ...(p.mode==='meet'?{choice:p.choices[self],choices:p.phase==='finished'?p.choices:undefined}:{})});
     });
   }
@@ -118,7 +119,17 @@ export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visit
     }
     f.mp-=cost;
     p.log.push({actor:self,move:m.move,note});p.log=p.log.slice(-3);
-    if(!other.hp)return finish(p,'切磋结束','finished',self);
+    if(!other.hp){
+      let result;
+      try{result=store.settleSpiritDuel(c.account,p.ids[self],p.id);}
+      catch{return finish(p,'这场切磋未能结算，请查看精灵背包后再试。');}
+      p.reward=result.reward;
+      // Remove both active seats before publishing the new level. Profile
+      // notifications also check for changes to pending invitations.
+      finish(p,'切磋结束','finished',self);
+      updateProfile(result.profile);
+      return;
+    }
     if(p.turn>=maxTurns)return finish(p,'三十回合未分胜负，平局！','finished');
     p.turn++;p.actor=1-self;p.expiresAt=now()+turnMs;
     emit(p);

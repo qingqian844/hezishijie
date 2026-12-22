@@ -660,3 +660,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - kunta.battleHours 由服务端给出当日 start、end、active，时段含开始不含结束。tower.summer 和 sparring.summer 仅在加成局记录 at、start、end。结算校验开战时刻，保留旧局原价。实际获得活动经验时 growth.summerXp 为 2，塔战收据同时记录 summerXp。经验卡单独记倍率、消耗和剩余次数。
 - 新精灵普通试炼及镜像首胜在 trialOrigin 或 mirror 留存 xpEndsAt，与历史使用的 xpRate 一同核验。只有倍率的旧局沿用 17 点截止，未记录倍率的旧局按旧规则。客户端不能指定时段或倍率。
+
+### 跟随精灵切磋（第 386 批）
+
+- WebSocket spirit-pair 的 duel 仍只接收邀请、接受、取消及带回合号的出招。胜方的 finished 报文附 reward（xp 固定为 50，fromLevel、level 为结算前后等级），其后由 account-profile 下发本人新档。对手只见公开战报和胜方序号，场景其他人不收对局报文。
+- 服务端在有效击倒时把 spirit_duel_results 的 pair_id 与个体、经验、前后等级一并写入，重复场次不能再次增加经验。没有另设可领奖的 HTTP 接口。

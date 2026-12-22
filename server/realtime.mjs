@@ -57,7 +57,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   const soccer=createSoccerRooms({accounts,store,scope,send,allowed});
   const magic=createMagicRoom({store,accounts,rooms,scope,send,broadcast,allowed,now:gameTime});
   const music=createMusicStage({store,send,broadcast,scope,allowed,updateProfile,now:gameTime});
-  const spiritPairs=createSpiritPairs({store,accounts,rooms,scope,send,allowed,visitAllowed,now:gameTime,
+  const spiritPairs=createSpiritPairs({store,accounts,rooms,scope,send,allowed,visitAllowed,updateProfile,now:gameTime,
     otherBusy:c=>knights.busy(c)||gifts.busy(c)});
   const knights=createKnightRoom({store,accounts,rooms,send,scope,now:gameTime,allowed,visitAllowed,spirits:spiritPairs});
   const gifts=createLiveGifts({store,accounts,send,scope,now:gameTime,allowed,visitAllowed,

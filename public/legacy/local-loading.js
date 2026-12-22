@@ -10,9 +10,9 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=video-383','local-bootstrap.js?v=video-385','local-audio.js','local-mobile.js?v=video-316','local-loading.js?v=video-385','script/lib/sweetalert.js',
+    'game.html','local-game.js?v=video-383','local-bootstrap.js?v=video-385','local-audio.js','local-mobile.js?v=video-316','local-loading.js?v=video-386','script/lib/sweetalert.js',
     'local-scene-loading.js?v=video-371','local-scenes.js?v=video-353','local-quay.js','local-voyage.js?v=video-244','local-inventory.js?v=video-308','local-backpack.js?v=video-339','local-navigation.js','local-api.js',
-    'local-avatar-geometry.js?v=video-172','local-avatar-actions.js?v=video-49','local-online.js?v=video-353','local-companions.js?v=video-385','local-spirit-pairs.js?v=video-279','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-279',
+    'local-avatar-geometry.js?v=video-172','local-avatar-actions.js?v=video-49','local-online.js?v=video-353','local-companions.js?v=video-385','local-spirit-pairs.js?v=video-386','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-279',
     'local-scene-companions.js?v=video-317','local-appearance.js?v=video-148','local-scene-decorations.js?v=video-358','local-travel.js','local-travel-routes.js?v=video-247','local-farm-art.js?v=video-262',
     'local-home.js?v=video-312','local-missions.js?v=video-307','local-kunta-appearance.js?v=video-61','local-kunta-card.js?v=video-370','local-kunta-card.css?v=video-224',
     'local-social.js?v=video-298','local-private-chat.js?v=video-42','local-garage-growth.js?v=video-343','local-garage-pk.js?v=video-331',
@@ -25,7 +25,7 @@
     'canvas/medals/wall.css?v=video-247','local-social.css?v=video-275','local-missions.css?v=video-306','local-citizen-hud.css?v=video-14','local-avatar-geometry.css',
     'local-theater.css?v=video-101','local-theater-avatar.css?v=video-11','local-handbook.css?v=video-216',
     'local-teams.css?v=video-243','local-citizen.css','css/swal-heziify.css?v=video-174','local-game.css?v=video-365','local-inventory.css?v=video-227','local-backpack.css?v=video-332','local-online.css',
-    'local-companions.css?v=video-384','local-spirit-pairs.css?v=video-58','local-spirit-learning.css?v=video-67','local-spirit-chat.css?v=video-11','local-scene-companions.css','local-appearance.css','local-scene-decorations.css?v=video-358',
+    'local-companions.css?v=video-384','local-spirit-pairs.css?v=video-386','local-spirit-learning.css?v=video-67','local-spirit-chat.css?v=video-11','local-scene-companions.css','local-appearance.css','local-scene-decorations.css?v=video-358',
     'local-travel.css?v=video-227','local-native-action.css','local-updated-scenes.css?v=video-153','local-world-atlas.css?v=video-283','local-box-crystals.css',
     'local-crystal-wearables.js?v=video-184','local-hat-directions.js?v=video-172','local-box-crystals.js','local-world-battles.js?v=video-244','local-world-atlas.js?v=video-283','local-audio-controls.js','local-music-week.css?v=video-155',
     'local-music-week.js?v=video-249'

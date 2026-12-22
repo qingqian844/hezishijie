@@ -95,7 +95,7 @@
       const inviteText=mine===1?peer.owner+' 带着 '+peer.name+' 邀请你'+(duel?'切磋！':'联谊！'):'正在等 '+peer.owner+' 回应…';
       const line=create('div','spair-summary');line.append(portrait(peer),create('strong','',inviteText));
       line.setAttribute('role','status');
-      panel.append(line,create('p','spair-tip',duel?'不扣生命和魔法，不计胜负奖励。':'一起选个招呼，不消耗道具。'));
+      panel.append(line,create('p','spair-tip',duel?'胜方精灵得 50 经验，生命和魔法不扣。':'一起选个招呼，不消耗道具。'));
       if(mine===1)button('接受',()=>send({op:'accept',id:p.id}));
       button(mine===1?'婉拒':'撤回邀请',leave,'spair-soft');
     }else{
@@ -148,7 +148,16 @@
         for(const [move,label]of Object.entries(greetings))button(label,()=>play(move));
       }
       if(!ended)button('退出',leave,'spair-soft');
-      panel.append(create('p','spair-tip',duel?'仅本场互动，不扣存档生命、魔法，不发奖励。':'只和眼前这只精灵打招呼，不消耗道具。'));
+      const r=p.reward;
+      if(ended&&duel&&p.winner===mine&&r?.xp===50&&r.fromLevel===p.fighters[mine].level&&
+          Number.isSafeInteger(r.level)&&r.level>=r.fromLevel&&r.level<=r.fromLevel+1){
+        const earned=create('p','spair-earned',p.fighters[mine].name+'  经验 +'+r.xp);
+        if(r.level>r.fromLevel)earned.append(create('strong','','升到 Lv'+r.level+' 啦！'));
+        earned.setAttribute('role','status');panel.append(earned);
+      }else{
+        const tip=ended?'本场消耗的生命和魔法不会扣除。':'胜方精灵得 50 经验，平局或退出无奖励。';
+        panel.append(create('p','spair-tip',duel?tip:'只和眼前这只精灵打招呼，不消耗道具。'));
+      }
     }
     panel.append(buttons);
     document.body.append(layer);

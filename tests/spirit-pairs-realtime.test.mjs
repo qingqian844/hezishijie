@@ -108,3 +108,43 @@ test('同场景个性精灵只同步跟随图；未选中的伙伴、信物和�
   realtime.updateProfile(store.getProfile(a.account));
   assert.doesNotMatch(JSON.stringify((await received('dropBaby',next)).player),/llk/);
 });
+
+test('双端实时对战只给胜方所带的精灵一次 50 经验，升级不回满，旁观者无收据',async t=>{
+  const {a,b,connect,store}=await fixture(t),observer=await connect('旁观','numbMonkey');
+  const players=[a,b],before=players.map(p=>p.snapshot()),revisions=players.map(p=>store.getProfile(p.account).revision);
+  a.invite(b);const {id}=await b.pair('request');b.act('accept',id);
+  let move=await a.pair('play'),last;
+  while(move.phase==='play'){
+    const {turn,actor,fighters}=move,from=a.out.length;
+    last={move:fighters[actor].mp>=12?'element':'attack',turn};
+    // Stay within the same rate limits as two browser clients.
+    await new Promise(r=>setTimeout(r,190));
+    players[actor].act('play',id,last);
+    move=await a.wait(p=>p.type==='spirit-pair',from);
+    assert.ok(['play','finished'].includes(move.phase),JSON.stringify(move));
+  }
+  assert.ok([0,1].includes(move.winner));
+  const win=move.winner,lose=1-win,winner=players[win],loser=players[lose];
+  const receipt=await winner.pair('finished'),other=await loser.pair('finished');
+  assert.deepEqual(receipt.reward,{xp:50,fromLevel:1,level:2});
+  assert.equal(other.reward,undefined);assert.equal(receipt.fighters[lose].hp,0);
+  assert.doesNotMatch(JSON.stringify([receipt,other]),/instanceId|inventory|coins/);
+  const {profile}=await winner.wait(p=>p.type==='account-profile'&&p.profile.revision>revisions[win]);
+  assert.equal(profile.revision,revisions[win]+1);
+  assert.equal(profile.spiritInstance,winner.instanceId);
+  const old=before[win].spirits[0],row=profile.inventory.spirits[0];
+  assert.equal(row.xp,old.xp+50);assert.equal(row.level,2);
+  assert.equal(row.hp,old.hp);assert.equal(row.mp,old.mp);assert.ok(row.hp<row.stats.maxHp);
+  assert.equal(profile.coins,before[win].coins);assert.deepEqual(loser.snapshot(),before[lose]);
+  assert.equal(store.getProfile(loser.account).revision,revisions[lose]);
+  const start=winner.out.length;
+  await new Promise(r=>setTimeout(r,350));
+  winner.act('play',id,last);await winner.pair('error',start);
+  assert.throws(()=>store.settleSpiritDuel(winner.account,winner.instanceId,id),{code:'DUEL_ALREADY_SETTLED'});
+  assert.throws(()=>store.settleSpiritDuel(loser.account,loser.instanceId,id),{code:'DUEL_ALREADY_SETTLED'});
+  assert.throws(()=>store.settleSpiritDuel(winner.account,loser.instanceId,'wrong-instance'),{code:'SPIRIT_CHANGED'});
+  assert.deepEqual(store.getSpirits(winner.account).profile.inventory.spirits[0],row);
+  assert.equal(store.getProfile(winner.account).revision,revisions[win]+1);
+  assert.deepEqual(loser.snapshot(),before[lose]);
+  assert.ok(!observer.out.some(p=>p.type==='spirit-pair'||p.reward||p.profile?.account===winner.account));
+});

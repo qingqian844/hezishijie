@@ -136,3 +136,21 @@ test('本地演练的两边都沿用所选个体的形象',async()=>{
   assert.match(e.get('.fight-actor-enemy').src,/cool-monkey\.svg$/);
   assert.match(e.get('.fight-actor-player').src,/dropBaby\.png$/);
 });
+
+test('精灵切磋邀请说明经验，胜方只显示本局有效收据，平局或旧包不冒领',()=>{
+  for(const [winner,reward,ok] of [[0,{xp:50,fromLevel:3,level:4},true],[0,{xp:50,fromLevel:3,level:3},true],
+      [1,{xp:50,fromLevel:3,level:4}],[null,undefined],[0,undefined],[0,{xp:500,fromLevel:3,level:4}],
+      [0,{xp:50,fromLevel:2,level:3}],[0,{xp:50,fromLevel:3,level:9}]]){
+    const e=setup(),f=useOnline(e);
+    f.receive();assert.match(e.get('.spair-tip').textContent,/胜方精灵得 50 经验/);
+    f.receive({phase:'play',actor:0,turn:1});assert.match(e.get('.spair-tip').textContent,/平局或退出/);
+    f.receive({phase:'finished',turn:1,winner,reward,message:'平局'});
+    const badge=e.get('.spair-earned');
+    assert.equal(!!badge,!!ok);
+    if(ok){
+      assert.match(badge.textContent,/精灵0.*经验 \+50/);
+      assert.equal(badge.textContent.includes('升到 Lv4'),reward.level===4);
+    }
+    f.find('知道了').click();assert.equal(e.intervals.size,0);
+  }
+});

@@ -17,6 +17,8 @@
 .spair-button:not(:disabled):hover{filter:brightness(1.1)}
 .spair-button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
 .spair-button:focus-visible{outline:3px solid #1979bd;outline-offset:2px}
+.spair-earned{margin:6px auto 9px;font-size:16px;font-weight:900;color:#165823}
+.spair-earned strong{display:inline-block;margin-left:10px;border-radius:14px;padding:1px 10px;background:#ffdb66;color:#8a3205;box-shadow:0 2px #d98e28,inset 0 1px #fff5ca}
 .spair-tip{font-size:13px;margin:6px 0 9px;color:#754221}
 .spair-notice{z-index:955;left:50%;transform:translateX(-50%);top:75px;border:2px solid #936022;border-radius:12px;background:#fff9df;padding:9px 15px;margin:0;text-align:center;pointer-events:none}
 .spair-arena{position:relative;display:flex;justify-content:space-around;background:radial-gradient(ellipse at 50% 125%,#9acb46 33%,#b9e55a 49%,#fefbbc 50%,transparent 53%),linear-gradient(#81d3ec,#fffcd8 76%);border:2px solid #c68233;border-radius:16px;box-shadow:inset 0 2px 3px #7a481b3b;overflow:hidden;padding:6px 0 10px}
