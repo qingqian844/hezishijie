@@ -12,7 +12,7 @@
  const params=new URLSearchParams(root.location.search);
  let actor,server,k=null,visit=null,closed=false,reading=false,sending=false,retry=null,hint=-1;
  let view='roster',mode='challenge',tab=params.get('tab')==='friends'?'friends':'recommended',page=1;
- let loading=null;
+ let loading=null,piles=null;
  let tip='',ready=false,failed=false,epoch=0,arena=null,timer=0,receipt=null,selected=null;
  const here=()=>!closed&&actor&&String(profile()?.account)===actor&&profile()?.server===server&&
   profile()?.scene==='meditationRoom'&&(!host.BoxScenes?.current||host.BoxScenes.current==='meditationRoom');
@@ -23,7 +23,7 @@
  function listen(target,type,fn){
   target.addEventListener(type,fn);events.push(()=>target.removeEventListener(type,fn));
  }
- function stopAnimation(){clearTimeout(timer);arena?.motion?.destroy();arena=null;}
+ function stopAnimation(){clearTimeout(timer);piles?.finish();piles=null;arena?.motion?.destroy();arena=null;}
  const underlying=()=>host.document?.getElementById('dojoScene');
  function stop(){
   if(closed)return;closed=true;epoch++;loading?.close();loading=null;stopAnimation();events.splice(0).forEach(remove=>remove());
@@ -79,7 +79,9 @@
  function restore(){
   try{
    const b=JSON.parse(root.sessionStorage.getItem(key()));
-   if(b&&['spar','equip','unequip'].includes(b.action)&&typeof b.requestId==='string'&&Number.isSafeInteger(b.expectedRevision))retry=b;
+   if(b?.action==='sparCollect'&&b.server===server&&typeof b.battleId==='string'&&typeof b.requestId==='string'&&
+     Array.isArray(b.hits)&&b.hits.length<=240&&b.hits.every((n,i)=>Number.isSafeInteger(n)&&n>(b.hits[i-1]??0)&&n<=240))retry=b;
+   else if(b&&['spar','equip','unequip'].includes(b.action)&&typeof b.requestId==='string'&&Number.isSafeInteger(b.expectedRevision))retry=b;
   }catch{}
  }
  function own(next){
@@ -118,7 +120,7 @@
    a-=row.reply?.damage??0;
    if(a<0||b<0||a!==row.playerHp||b!==row.enemyHp)return false;
   }
-  return s.outcome==='won'?a>0&&b===0:b>0&&a===0;
+  return root.BoxSparDrops.validPlan(s)&&(s.outcome==='won'?a>0&&b===0:b>0&&a===0);
  }
  // 只比较同一笔新结算的战前与战后总属性。重放回执可能带回更晚的本人状态。
  function sparRewards({sparring,growth,kunta,replayed},body){
@@ -186,6 +188,7 @@
  }
  async function submit(body){
   if(!here()||busy())return;
+  if(body.action==='sparCollect')return collect(body);
   const t=++epoch;sending=true;tip='';pending(body);
   const meter=body.action==='spar'?root.BoxBattleLoading?.arena():null;
   if(meter){
@@ -384,6 +387,10 @@
    art:r.arena,alt:r.arena==='temple'?'宫殿':'海底',me:r.me,enemy:r.enemy});
   const hp={me:r.me.stamina,enemy:r.enemy.stamina},meter=node('output','tw-countdown',3);
   const skip=button('跳过',finishMovie,'tw-skip-entry');skip.title='跳过已结算的切磋回放，不花盒晶';
+  if(r.drops&&!r.replayed){
+   piles=root.BoxSparDrops.create(arena.live,r,()=>here()&&view==='movie'&&receipt===r);
+   skip.title='跳过余下回放，只保留已经拾取的物品';
+  }
   arena.update(hp);
   if(!arena.motion||r.replayed||document.hidden){finishMovie();return;}
   arena.live.append(meter,skip);arena.motion.enter();
@@ -391,7 +398,10 @@
    if(!here()||view!=='movie')return;
    if(!n){
     meter.remove();
-    root.BoxBattleBoard.animateRounds(arena,r,hp,()=>here()&&view==='movie'&&receipt===r,finishMovie);
+    root.BoxBattleBoard.animateRounds(arena,r,hp,()=>here()&&view==='movie'&&receipt===r,()=>{
+     if(!piles?.pause()){finishMovie();return;}
+     timer=setTimeout(finishMovie,root.matchMedia?.('(prefers-reduced-motion: reduce)').matches?6500:3000);
+    },piles?.impact);
     return;
    }
    meter.textContent=String(n);
@@ -401,15 +411,64 @@
  }
  function finishMovie(){
   if(!here()||view!=='movie'||!arena)return;
-  view='result';app.dataset.view=view;clearTimeout(timer);
+  clearTimeout(timer);
   const r=receipt,final=r.rounds[r.rounds.length-1];
   arena.motion?.project({...final,status:r.outcome});
   arena.update({me:final.playerHp,enemy:final.enemyHp});arena.live.replaceChildren();
+  if(!piles){showResult();return;}
+  const hits=piles.finish();piles=null;
+  let requestId;
+  try{requestId=nonce();}catch{showResult('无法保存拾取，基础奖励已入账。');return;}
+  void collect({action:'sparCollect',requestId,battleId:r.id,server,hits});
+ }
+ async function collect(body){
+  if(!here()||busy())return;
+  const t=++epoch;
+  sending=true;pending(body);
+  if(arena){
+   view='collect';app.dataset.view=view;
+   arena.live.replaceChildren(node('output','sv-collecting','正在核对拾取物品…'));
+  }else render();
+  let note='';
+  try{
+   const data=await api.request('/api/kunta/action',{method:'POST',body,adoptProfile:false});
+   if(!here()||t!==epoch)return;
+   if(!own(data.kunta)||!root.BoxSparDrops.validate(data,body,actor,receipt?.drops))
+    throw Error('拾取回执暂时无法核对。');
+   pending(null);
+   if(data.kunta.revision>=(k?.revision??-1))k=data.kunta;
+   api.adopt?.(data.profile);
+   if(!here()||t!==epoch)return;
+   if(receipt)receipt.pickup=data.pickup;
+   note=root.BoxSparDrops.summary(data.pickup);
+  }catch(e){
+   if(!here()||t!==epoch)return;
+   if(e.status>=400&&e.status<500&&![408,429].includes(e.status)){
+    pending(null);note=e.message||'拾取未入账，基础奖励保留。';
+   }else note='基础奖励已入账，拾取待核对。';
+  }
+  sending=false;
+  if(arena){showResult(note);return;}
+  if(retry){tip=note;render();return;}
+  await read(actor,'roster',{message:note});
+ }
+ function showResult(note=''){
+  arena.live.replaceChildren();
+  view='result';app.dataset.view=view;
+  const r=receipt;
   const p=root.BoxBattleBoard.panel(r.outcome==='won'?'战斗胜利':'战斗失败','tw-result '+r.outcome+' prize-board',arena.live);
-  const sheet=board.prizes(p,r.growth,dismissResult,{sparring:true});
+  const total={...r.growth};
+  if(r.pickup){
+   total.worldCoins+=r.pickup.worldCoins;
+   total.ordersAdded+=r.pickup.ordersAdded;
+  }
+  const sheet=board.prizes(p,total,dismissResult,{sparring:true});
+  if(note)sheet.append(node('p','sv-picked',note));
+  if(retry)sheet.append(button('核对拾取',()=>collect(retry),'sv-verify'));
   if(r.titleWon||r.replayed)sheet.append(node('p','sv-caption',r.replayed?'上次结算 · 不重复发奖':'收徒成功！今天可在这里看到你的头像。'));
  }
  function dismissResult(){
+  if(retry){close();return;}
   const id=receipt.target;stopAnimation();receipt=null;
   view='visit';ready=false;
   void read(id,'visit');

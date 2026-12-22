@@ -90,3 +90,25 @@ button.sv-seat:is(:hover,:focus-visible){border-color:#ffe263;box-shadow:0 0 0 3
 #sparring .tw-prepare{background-color:#84d5fb;border-radius:18px}
 #sparring .tw-bag{background-color:#209ad4}
 #sparring .tw-button.tw-start{background-color:#ffac28}
+
+/* Interactive contact drops share the two existing prize-board images. */
+.sv-collect{position:absolute;inset:0;pointer-events:none;z-index:12}
+.sv-tally{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:linear-gradient(#fffcd8,#ffe3a7);color:#633616;white-space:nowrap;font:700 17px/31px 'Microsoft YaHei',sans-serif;padding:0 19px;border:2px solid #b9732e;border-radius:18px;box-shadow:0 2px 3px #4a1b0c88}
+.sv-drop{position:absolute;top:482px;padding:0;box-sizing:border-box;width:79px;height:79px;border:3px solid #fff9be;border-radius:50%;background:radial-gradient(#ffffe8 13%,#ffe67e 55%,#ec8925 71%);cursor:pointer;touch-action:manipulation;box-shadow:inset 0 1px 3px #fff,0 4px 1px #8b4709,0 1px 9px #ffdf52}
+.sv-drop.order{background:radial-gradient(#fff 12%,#b6ef6d 56%,#58a934 73%);box-shadow:inset 0 1px 3px white,0 4px 1px #386714,0 1px 10px #ccfa4c}
+.sv-drop img{position:absolute;left:8px;top:8px;width:57px;height:53px;object-fit:contain;pointer-events:none}
+.sv-drop b{position:absolute;bottom:-3px;right:-7px;color:white;border:2px solid #ffe498;border-radius:14px;background:#9d4a17;font:bold 18px/23px Arial;padding:0 7px}
+.sv-drop.order b{background:#316c13}
+#sparring .sv-drop:focus-visible{outline:5px solid white;outline-offset:4px}
+.sv-pile-0{left:695px}.sv-pile-1{left:249px}.sv-pile-2{left:583px}.sv-pile-3{left:361px}.sv-pile-4{left:473px}
+.sv-drop[data-from=me]{--dx:-87px}
+.sv-drop[data-from=enemy]{--dx:87px}
+@media(prefers-reduced-motion:no-preference){
+ .sv-drop[data-pulse="1"] img{animation:sv-loot .4s ease-out}
+ .sv-drop[data-pulse="0"] img{animation:sv-restock .4s ease-out}
+}
+@keyframes sv-loot{0%{transform:translate(var(--dx),-100px) scale(.4) rotate(-45deg)}70%{transform:translateY(9px) scale(1.12)}}
+@keyframes sv-restock{0%{transform:translate(var(--dx),-106px) scale(.45) rotate(45deg)}70%{transform:translateY(7px) scale(1.1)}}
+.sv-picked{margin:10px 0 0;color:#164866;font:700 16px/24px 'Microsoft YaHei',sans-serif;text-align:center}
+.sv-collecting{position:absolute;left:300px;top:505px;width:424px;border-radius:19px;line-height:39px;background:#fff3cc;color:#704019;text-align:center;font-weight:bold}
+.sv-verify{display:block;margin:5px auto;border-radius:16px;padding:3px 16px;line-height:24px;font-size:16px;background:#fff1af;color:#85481e;border:2px solid #ad6321;cursor:pointer}

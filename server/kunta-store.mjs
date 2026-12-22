@@ -10,7 +10,7 @@ import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
 import {towerRings} from './sports-season.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials,materialOffers,sellDojoMaterial} from './kunta-dojo.mjs';
-import {createSparring,SPARRING_FIELDS,validateSparring} from './kunta-sparring.mjs';
+import {createSparring,SPARRING_FIELDS,validateSparring,COLLECT_FIELDS,validateCollection} from './kunta-sparring.mjs';
 import {createSaga,SAGA_FIELDS,validateSaga} from './kunta-saga.mjs';
 import {createHunt,HUNT_FIELDS,validateHunt} from './kunta-hunt.mjs';
 import {nianTarget,nianBonus,nianScenes} from './kunta-nian.mjs';
@@ -412,7 +412,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    switchCard:['action','itemId','requestId','expectedRevision','scene','server'],
    craftRelic:['action','itemId','requestId','expectedRevision','scene','server'],
    journeyLesson:['action','lesson','requestId','expectedRevision','scene','server'],
-   ...DOJO_ACTION_FIELDS,...SAGA_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
+   ...DOJO_ACTION_FIELDS,...SAGA_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,sparCollect:COLLECT_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
    startTower:['action','requestId','expectedRevision','targetId'],towerTurn:['action','requestId','battleId','targetId','turn','move'],abandonTower:['action','requestId','battleId','targetId'],skipTower:['action','requestId','battleId','targetId','turn','expectedRevision']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
   if('expectedRevision'in body&&(!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0))fail(400,'KUNTA_REVISION','昆塔状态版本无效');
@@ -429,6 +429,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
      !Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||body.scene.length>64))
     fail(400,'KUNTA_FIELDS','请选择使命册中的章节和任务');
   if(body.action==='spar')validateSparring(body);
+  if(body.action==='sparCollect')validateCollection(body,token);
   const inSaga=Object.hasOwn(SAGA_FIELDS,body.action);
   if(inSaga)validateSaga(body);
   if(Object.hasOwn(HUNT_FIELDS,body.action))validateHunt(body,token);
@@ -451,6 +452,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    const profile=actor(account),replay=one('SELECT fingerprint,result FROM kunta_actions WHERE account=? AND request_id=?',account,body.requestId);
    if(amber||body.action==='sellMaterial')atMerchant(profile,context,body);
    if(body.action==='temper')atTrainer(profile,context,body);
+   if(body.action==='sparCollect')sparring.checkCollection(profile,body);
    if(inSaga)saga.check(profile,body,context);
    if(body.action==='journeyLesson')journey.check(profile,context,body);
    if(supply||body.action==='craftRelic'){
@@ -470,7 +472,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
     if(inSaga)return {replayed:true,...prior,saga:saga.view(profile,state),...(prior.sagaReceipt?{profile}:{})};
     if(body.action==='journeyLesson')return {replayed:true,...prior,journey:journey.view(profile,state),
       ...(prior.lessonReceipt?.bonus?.id==='60040005'?{profile}:{})};
-    return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||prior.supply?.tonic||prior.growth?.prize==='awarded'?{profile:actor(account)}:{}),...prior});
+    return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||prior.pickup||prior.supply?.tonic||prior.growth?.prize==='awarded'?{profile:actor(account)}:{}),...prior});
    }
    let state=read(account),result={message:'',growth:null};
    if(body.action==='skipTower'){
@@ -542,6 +544,10 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
        fail(409,'EXPEDITION_PRESENCE','请回到挑战所在的房间并连接后重试。');
      }
      result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account)),present);
+    }else if(body.action==='sparCollect'){
+     idle(account);
+     result=sparring.collect(profile,state,body);
+     if(result.pickup.ordersAdded){state.revision++;write(account,state);}
     }else if(body.action==='spar'){
      result=sparring.settle(profile,state,body);
      if(body.mode==='challenge'){
@@ -660,7 +666,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    if(amber)return {replayed:false,merchant:merchantView(profile,state),profile:actor(account),...result};
    if(body.action==='sellMaterial')return {replayed:false,merchant:merchantView(profile,state),profile:actor(account),...result,
     kuntaUpdated:{revision:state.revision}};
-   const changed=Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||result.supply?.tonic||result.growth?.prize==='awarded';
+   const changed=Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||result.pickup||result.supply?.tonic||result.growth?.prize==='awarded';
    return view(account,{replayed:false,...(changed?{profile:actor(account)}:{}),...result,...(notifyOathMembers?{notifyOathMembers}:{})});
   });
  }

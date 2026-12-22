@@ -249,7 +249,7 @@
     return {key,stage,live,...actors,stats,portrait,entered:false,motion,update};
   }
   // 道场、擂台都只播放已结算的回合。开始倒数、跳过和离场由各窗口处理。
-  function animateRounds(stage,receipt,hp,active,finish){
+  function animateRounds(stage,receipt,hp,active,finish,impact){
     function turn(index){
       if(!active())return;
       const row=receipt.rounds[index],last=index===receipt.rounds.length-1;
@@ -259,7 +259,7 @@
         playerMove:row.attack.move,enemyMove:row.reply?.move};
       stage.motion.playTurn(plan,{onImpact(side){
         if(!active())return;
-        hp[side]=side==='me'?row.playerHp:row.enemyHp;stage.update(hp);
+        hp[side]=side==='me'?row.playerHp:row.enemyHp;stage.update(hp);impact?.(index,side);
       },onDone(){
         if(!active())return;
         if(last)finish();else turn(index+1);

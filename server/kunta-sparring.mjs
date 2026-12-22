@@ -47,6 +47,23 @@ export function playSparring(me,rival){
  }
  return {rounds,outcome:enemyHp===0?'won':'lost'};
 }
+// A contact has exactly one prize, including retaliation and the last
+// blow. Its type and quantity are local rules. Store the plan with the
+// settlement so a balance change never re-prices an earlier film.
+function planFor(rounds){
+ const count=rounds.reduce((n,r)=>n+(r.reply?2:1),0);
+ return Array.from({length:count},(_,i)=>i%5===1?'order':'coin');
+}
+export const COLLECT_FIELDS=['action','requestId','battleId','server','hits'];
+export function validateCollection(body,token){
+ token(body.battleId);
+ if(!Number.isSafeInteger(body.server)||body.server<=0||!Array.isArray(body.hits)||body.hits.length>240)invalid();
+ let prior=0;
+ for(const n of body.hits){
+  if(!Number.isSafeInteger(n)||n<=prior||n>240)invalid();
+  prior=n;
+ }
+}
 export const SPARRING_FIELDS=['action','requestId','expectedRevision','server','day','mode','target','opponent','opponentRevision'];
 export function validateSparring(body){
  if(!validId(body.target)||!validId(body.opponent)||!modes.includes(body.mode)||
@@ -62,6 +79,7 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   champion TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
   earned_day INTEGER NOT NULL, earned_at INTEGER NOT NULL,CHECK(dojo<>champion)
  ) STRICT;
+ CREATE INDEX IF NOT EXISTS kunta_spar_recent ON kunta_events(account,created_at) WHERE source_kind='sparring';
  CREATE INDEX IF NOT EXISTS kunta_dojo_supporters ON kunta_dojo_titles(champion,earned_day,earned_at);`);
  const blocked=(a,b)=>!!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);
  const played=(account,today)=>{
@@ -151,15 +169,48 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   if(titleWon)run(`INSERT INTO kunta_dojo_titles VALUES(?,?,?,?) ON CONFLICT(dojo) DO UPDATE SET
    champion=excluded.champion,earned_day=excluded.earned_day,earned_at=excluded.earned_at`,target,account,today,time);
   const growth={prize:'awarded',outcome,xpAdded,ordersAdded:result.orders,worldCoins:result.coins,day:today};
-  if(!event(account,'sparring',today+':'+body.mode+':'+target,{...growth,target,opponent:rival.account,mode:body.mode,id,titleWon},time))
+  const plan=recruit?{}:{drops:planFor(rounds)};
+  if(!event(account,'sparring',today+':'+body.mode+':'+target,{...growth,target,opponent:rival.account,mode:body.mode,id,titleWon,server:profile.server,...plan},time))
    fail('PLAYED','今天已经来过这家道场了。');
   return {message:outcome==='won'?'战斗胜利':'战斗失败',growth,
-   sparring:{id,day:today,mode:body.mode,target,titleWon,me,enemy,outcome,rounds,arena:history.length%2?'underwater':'temple'}};
+   sparring:{id,day:today,mode:body.mode,target,titleWon,me,enemy,outcome,rounds,...plan,arena:history.length%2?'underwater':'temple'}};
+ }
+ function checkCollection(profile,body){
+  requireHere(profile);
+  if(body.server!==profile.server)changed();
+ }
+ function collect(profile,state,body){
+  const {account}=profile,time=now(),{battleId,hits,server}=body;
+  // Only the latest film can be open, including when a recruit supersedes
+  // it in the same millisecond. Pre-restoration receipts have no plan.
+  const row=one(`SELECT payload,created_at FROM kunta_events
+    WHERE account=? AND source_kind='sparring' ORDER BY created_at DESC,rowid DESC LIMIT 1`,account);
+  const fight=row&&JSON.parse(row.payload);
+  if(!fight||fight.id!==battleId||fight.mode!=='challenge'||fight.server!==server||fight.prize!=='awarded'||
+     !Array.isArray(fight.drops)||time-row.created_at>=300000)
+   fail('DROPS_CLOSED','这场拾取已结束，原有战斗奖励仍保留。');
+  if(blocked(account,fight.opponent))changed();
+  const last=hits.at(-1)??0;
+  if(last>fight.drops.length)invalid();
+  // The shortest reduced-motion animation takes 260 ms per contact.
+  // Allow for frame scheduling without accepting future hits at t=0.
+  if(time-row.created_at<last*200)fail('DROPS_EARLY','请等物品掉落后再拾取。');
+  const pickup={battleId,server,hits:[...hits],worldCoins:0,ordersAdded:0};
+  for(const n of hits){
+   if(fight.drops[n-1]==='coin')pickup.worldCoins++;
+   else if(fight.drops[n-1]==='order')pickup.ordersAdded++;
+   else invalid();
+  }
+  if(!event(account,'sparCollect',battleId,pickup,time))
+   fail('DROPS_TAKEN','这场拾取已经结算，请到战绩查看。');
+  if(pickup.ordersAdded)awardDojoMaterials(state,time,{bands:0,orders:pickup.ordersAdded});
+  if(pickup.worldCoins){profile.coins+=pickup.worldCoins;persist(profile);}
+  return {pickup,message:hits.length?'战斗拾取已入账':'没有拾取物品'};
  }
  function records(profile,options){
   requireHere(profile);
   if(!read(profile.account))fail('ENROLL','先在密道登记成为隐卫吧！');
   return readKuntaRecords({all,one},profile,options);
  }
- return {get,settle,ownTitles,records};
+ return {get,settle,ownTitles,records,checkCollection,collect};
 }

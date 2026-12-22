@@ -528,3 +528,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 在密道登记后，回自己的隐卫道场可读 `GET /api/kunta/records?tab=history&page=1&direction=all`。方向另可传 `sent`、`received`。榜单用 `tab=levels` 或 `wins`，不得传方向。默认 history 第一页，每页 5 场，榜单每页 8 人。页数缩减自动回末页。
 - 仅按当前身份关联旧战报、双方已结算的装备战及本人的好运气记录，不修改账本。单人挑战看本人经验、密令、盒币和实际好运气、扭蛋币。装备战另按个人结算返回快乐之心和碎片。榜外 rank 为 null，屏蔽占位仅有 rank 和 hidden。禁止代查账号、重复参数和站台或场景过期后进入。
+
+### 道场战斗拾取（第 359 批）
+
+- 新挑战的 `sparring.drops` 按实际攻击、反击依次列出 coin 或 order。向 `/api/kunta/action` 提交 `sparCollect`、requestId、battleId、server、hits。序号从 1 开始，严格升序，空数组表示不拾取。一次提交封账，按同一请求编号复查可返回原 pickup 和当前状态。
+- 本人当前站台自己的道场、最近一场挑战、双方未屏蔽、五分钟内、已到允许拾取的最早时刻才可收取。掉落计划随原对局保存，额外收益、战绩和请求收据在同一事务生效。按每次接触最少 200 毫秒检查进度下限，无法从服务端证明实际鼠标动作。旧档、收徒、实时对战和守方不能补领。

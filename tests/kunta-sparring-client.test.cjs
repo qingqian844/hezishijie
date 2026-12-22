@@ -71,7 +71,9 @@ test('challenge shows both loadouts; real unequip then one settlement, full movi
  const r=await ack();
  assert.equal(view(),'movie');assert.equal(e.profile.coins,r.profile.coins);
  assert.equal(e.get('.tw-countdown').textContent,'3');
- e.tick(160000);assert.equal(view(),'result');assert.equal(e.timerCount,0);
+ e.tick(160000);assert.equal(view(),'collect');assert.equal(e.timerCount,0);
+ assert.equal(last().options.body.action,'sparCollect');assert.deepEqual(clone(last().options.body.hits),[]);
+ await ack();assert.equal(view(),'result');assert.match(e.app.textContent,/本场未拾取/);
  assert.ok(e.get('.tw-result').classList.contains(r.sparring.outcome));
  assert.deepEqual(e.all('.tw-prize').map(n=>n.title),['经验 +'+r.growth.xpAdded,'密令 +'+r.growth.ordersAdded,'盒币 +'+r.growth.worldCoins]);
  assert.match(e.app.textContent,new RegExp('\\+'+r.growth.worldCoins));
@@ -150,7 +152,8 @@ test('blocks, not enrolled, stale reads and low energy show safe recovery paths'
 test('visibility, logout and nonce availability stop animation and prevent unconfirmed writes',async t=>{
  const {e,visit,pick,ack,view}=await fixture(t);
  await visit();pick('挑战');pick('战斗');await ack();assert.equal(view(),'movie');
- e.document.hidden=true;e.document.emit('visibilitychange');assert.equal(view(),'result');
+ e.document.hidden=true;e.document.emit('visibilitychange');assert.equal(view(),'collect');
+ assert.equal((await ack()).pickup.hits.length,0);assert.equal(view(),'result');
  assert.equal(e.timerCount,0);
  e.emit('box:logout');e.tick(100000);assert.equal(e.app.children.length,0);
  const y=await fixture(t,{nonceUnavailable:true});
@@ -199,7 +202,8 @@ test('切磋只比较本次升级前后的总属性，不把后续变化算进�
   const r=response();
   assert.equal(r.sparring.me.level,1);assert.equal(r.kunta.level,2);
   if(newer)r.kunta.revision++;
-  await ack(r);pick('跳过');assert.equal(view(),'result');
+  await ack(r);pick('跳过');assert.equal(view(),'collect');
+  await ack();assert.equal(view(),'result');
   assert.deepEqual(e.all('.tw-prize').map(n=>n.title),['经验 +'+r.growth.xpAdded,'密令 +'+r.growth.ordersAdded,'盒币 +'+r.growth.worldCoins]);
   if(!newer)assert.equal(e.get('.tw-promoted').textContent,'升级了：等级：Lv1➜Lv2体力：60➜64力量：6➜6敏捷：10➜10');
   else assert.equal(e.get('.tw-promoted'),null);
@@ -218,4 +222,66 @@ test('只有固定战绩入口的道场回访保留原页码和筛选，不接�
   if(dest){assert.deepEqual(e.replacements,[dest]);assert.equal(e.messages.length,0);}
   else{assert.equal(e.replacements.length,0);assert.equal(e.messages[0].data.type,'box-world-close-game');}
  }
+});
+
+
+test('攻击、受击 · 鼠标和触屏各拾一次，跳过不补发，被截断的收据和断线只有原笔核对',async t=>{
+ const {x,a,e,visit,pick,ack,view,last,response,reject}=await fixture(t);
+ await visit();pick('挑战');pick('战斗');
+ const start=await ack();e.tick(4840);x.advance(4840);
+ const first=e.get('.sv-pile-0'),second=e.get('.sv-pile-1');
+ assert.ok(first&&second);assert.equal(e.get('.sv-pile-2'),null);
+ first.emit('pointerenter',{pointerType:'mouse'});assert.ok(e.get('.sv-pile-0'));
+ first.emit('pointermove',{pointerType:'mouse'});assert.equal(e.get('.sv-pile-0'),null);first.click();
+ assert.equal(e.get('.sv-pile-0'),null);
+ second.emit('pointermove',{pointerType:'touch'});assert.ok(e.get('.sv-pile-1'));
+ second.click();second.click();assert.match(e.app.textContent,/盒币 1.*密令 1/);
+ pick('跳过');const req=last(),body=clone(req.options.body);
+ assert.deepEqual(body.hits,[1,2]);assert.equal(view(),'collect');
+ assert.equal(e.all('.sv-drop').length,0);assert.equal(e.timerCount,0);
+ const paid=response();await reject(503,'LOST');
+ assert.equal(view(),'result');assert.ok(e.button('核对拾取'));assert.match(e.app.textContent,/待核对/);
+ assert.equal(e.profile.coins,start.profile.coins);
+ pick('核对拾取');assert.deepEqual(clone(last().options.body),body);
+ const corrupt=response();corrupt.pickup.hits.pop();await ack(corrupt);assert.ok(e.button('核对拾取'));
+ assert.equal(e.profile.coins,start.profile.coins);
+ pick('核对拾取');assert.deepEqual(clone(last().options.body),body);
+ const replay=await ack();assert.equal(replay.replayed,true);
+ assert.deepEqual(replay.pickup,paid.pickup);assert.equal(e.get('.sv-verify'),null);assert.equal(e.get('.sv-collecting'),null);assert.equal(e.all('.tw-result').length,1);
+ assert.equal(e.profile.coins,start.profile.coins+1);assert.equal(x.world.getProfile(a).coins,e.profile.coins);
+ assert.equal(replay.kunta.secretOrders,start.kunta.secretOrders+1);
+ assert.match(e.get('.sv-picked').textContent,/含拾取.*盒币 \+1.*密令 \+1/);
+ assert.deepEqual(e.all('.tw-prize').map(n=>n.title),['经验 +'+start.growth.xpAdded,'密令 +'+(start.growth.ordersAdded+1),'盒币 +'+(start.growth.worldCoins+1)]);
+ pick('知道了');await ack();assert.equal(view(),'visit');
+});
+
+test('战斗掉落 · 未拾的物品留在原位堆叠，离场和登出后的回执不再改画面',async t=>{
+ const {x,a,e,visit,pick,ack,view,last}=await fixture(t);
+ await visit();pick('挑战');pick('战斗');const r=await ack();
+ const count=r.sparring.drops.length;
+ const delay=2580+1160*count+1500;
+ e.tick(delay);x.advance(delay);
+ assert.match(e.get('.sv-tally').textContent,/还可拾取/);
+ const piles=e.all('.sv-drop');assert.equal(piles.length,5);
+ assert.equal(piles.reduce((n,b)=>n+Number(b.textContent.slice(1)),0),count);
+ for(const b of piles)b.click();
+ e.tick(3500);
+ assert.equal(view(),'collect');
+ const req=last();
+ assert.deepEqual(clone(req.options.body.hits),Array.from({length:count},(_,i)=>i+1));
+ e.emit('box:logout');await ack();
+ assert.equal(e.app.children.length,0);assert.equal(e.timerCount,0);assert.equal(e.profile.coins,r.profile.coins);
+ assert.equal(x.world.getKuntaRecords(a).records.total,1);
+});
+
+test('战斗掉落 · 异常种类、缺少反击、遥远旧场不能发出拾取请求',async t=>{
+ const {e,visit,pick,ack,response,last}=await fixture(t);
+ await visit();pick('挑战');pick('战斗');
+ const original=last(),r=response();r.sparring.drops[0]='weapon';await ack(r);
+ assert.equal(e.get('.tw-combat-stage'),null);pick('重试原操作');
+ const short=response();short.sparring.drops.pop();await ack(short);
+ assert.equal(e.get('.tw-combat-stage'),null);pick('重试原操作');
+ const valid=response();await ack(valid);e.tick(80000);
+ assert.ok(e.get('.tw-result'));assert.equal(e.all('.sv-drop').length,0);
+ assert.equal(last().options.body.requestId,original.options.body.requestId);
 });

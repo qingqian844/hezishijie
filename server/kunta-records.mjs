@@ -40,6 +40,8 @@ function history({all,one},viewer,direction,asked){
  `;
  const from=` FROM visible v JOIN kunta_state k ON k.account=v.peer
    JOIN users u ON u.account=v.peer
+   LEFT JOIN kunta_events p ON v.kind='dojo' AND v.sender=v.viewer AND
+     p.account=v.viewer AND p.source_kind='sparCollect' AND p.source_id=v.source AND p.effect_version=1
    WHERE v.peer<>v.viewer AND NOT EXISTS(
      SELECT 1 FROM social_blocks WHERE (actor=v.viewer AND target=v.peer) OR (target=v.viewer AND actor=v.peer)
    )`;
@@ -50,13 +52,16 @@ function history({all,one},viewer,direction,asked){
  const list=all(scope+`SELECT v.kind,v.at,v.sender=v.viewer AS sent,v.peer,v.winner,
    json_extract(u.profile,'$.name') AS name,json_extract(k.data,'$.totalXp') AS xp,
    CASE WHEN v.sender=v.viewer AND v.kind='dojo' THEN json_extract(v.detail,'$.xpAdded') END AS experience,
-   CASE WHEN v.sender=v.viewer AND v.kind='dojo' THEN json_extract(v.detail,'$.ordersAdded') END AS orders,
-   CASE WHEN v.sender=v.viewer AND v.kind='dojo' THEN json_extract(v.detail,'$.worldCoins') END AS coins,
+   CASE WHEN v.sender=v.viewer AND v.kind='dojo' THEN
+    json_extract(v.detail,'$.ordersAdded')+coalesce(json_extract(p.payload,'$.ordersAdded'),0) END AS orders,
+   CASE WHEN v.sender=v.viewer AND v.kind='dojo' THEN
+    json_extract(v.detail,'$.worldCoins')+coalesce(json_extract(p.payload,'$.worldCoins'),0) END AS coins,
    CASE WHEN v.kind='duel' THEN json_extract(v.detail,'$.sports."'||v.viewer||'".amount') END AS hearts,
    CASE WHEN v.kind='duel' THEN json_extract(v.detail,'$.mapDrops."'||v.viewer||'".amount') END AS pieces,
    (SELECT points FROM kunta_fortune_marks f WHERE f.account=v.viewer AND f.source=v.source AND
      f.kind=CASE WHEN v.kind='dojo' THEN 'spar' ELSE 'duel' END) AS luck
-   ${from} ORDER BY v.at DESC,v.kind,v.source DESC LIMIT ? OFFSET ?`,
+   ${from}
+   ORDER BY v.at DESC,v.kind,v.source DESC LIMIT ? OFFSET ?`,
    viewer,direction,historySize,(page-1)*historySize);
  const rows=list.map(r=>({
   kind:r.kind,at:r.at,sent:!!r.sent,account:r.peer,name:r.name,level:kuntaGrowth(r.xp).level,
