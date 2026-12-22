@@ -452,3 +452,49 @@ test('格子屋样板房 · 另一张图纸的回执不能点亮工具箱，重�
  press(e,'使用');assert.match(e.get('.home-tour-result').textContent,/换用/);
  press(e,'确认使用');assert.equal(body(e).planVersion,1);
 });
+
+async function musicPlan(){
+ const e=await open(),modelId='32000027',room='mushroom1',pieces=e.catalog.rooms.find(r=>r.id===modelId).pieces;
+ e.adopt({...e.profile,server:1,revision:2});e.context.BoxCraft={open:()=>assert.fail('布置不应打造')};
+ e.state.modelPlans={[room]:{modelId,version:2,requestId:'old'}};
+ e.state.inventory=pieces.slice(1).map((p,i)=>({itemId:p.id,owned:1,available:i===1?0:1}));
+ press(e,'参观音乐客厅');press(e,'摆放已有的 2 件');
+ const ack=(bad=false)=>{
+  const {requestId}=body(e),layout=[{slot:1,id:'a'},{slot:3,id:'b'}];
+  const placements=layout.map(({slot,id})=>{
+   const {id:itemId,x,y,rotation}=pieces[slot];return {id,itemId,x,y,rotation,room};
+  });
+  if(bad)placements[0].x++;
+  const home={...e.state,modelPlans:{[room]:{modelId,version:3,requestId,layout}},placements};
+  e.ack(e.requests.at(-1),{room,home,placed:2,modelId,message:'已摆好 2 件。'});
+ };
+ return {e,ack,modelId,room};
+}
+
+test('使用中的图纸 · 只预览可用家具，取消、旧按钮、确认和仓库返回',async()=>{
+ const {e,ack,modelId,room}=await musicPlan();
+ const stale=button(e,'确认摆放 2 件'),count=e.requests.length;
+ assert.equal(e.get('#homeTour').querySelectorAll('.home-model-object').length,2);
+ assert.equal(e.get('#homeTour').querySelectorAll('.home-plan-box').length,0);
+ assert.ok(button(e,'互动找材料').disabled);assert.ok(!button(e,'停用'));
+ press(e,'取消');assert.equal(e.get('#homeTour').querySelectorAll('.home-plan-box').length,1);
+ press(e,'摆放已有的 2 件');stale.click();assert.equal(e.requests.length,count);
+ const yes=button(e,'确认摆放 2 件');yes.click();yes.click();assert.equal(e.requests.length,count+1);
+ const {requestId}=body(e);
+ assert.deepEqual(body(e),{action:'applyModel',modelId,room,requestId,slots:[1,3],server:1,planVersion:2});
+ assert.match(requestId,/^[0-9a-f-]{36}$/);
+ ack();await settle();assert.equal(e.get('#homeTour'),null);
+ assert.equal(e.get('#homeFurniture').querySelectorAll('.home-furniture').length,2);
+ e.get('.home-drawer-toggle').click();press(e,'样板房');press(e,'参观音乐客厅');
+ assert.equal(button(e,'仅可布置空房间').disabled,true);
+});
+
+test('使用中的图纸 · 收据坐标不符时重新读房间，不提前提示成功',async()=>{
+ const {e,ack}=await musicPlan(),unchanged=e.state;
+ press(e,'确认摆放 2 件');ack(true);await settle();
+ assert.equal(e.requests.at(-1).url,'/api/home');
+ e.ack(e.requests.at(-1),{home:unchanged});await settle();
+ assert.match(e.get('.home-tour-result').textContent,/重新核对/);
+ assert.ok(button(e,'摆放已有的 2 件'));
+ assert.equal(e.get('#homeFurniture').querySelectorAll('.home-furniture').length,0);
+});

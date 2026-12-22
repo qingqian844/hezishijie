@@ -54,7 +54,7 @@ function collectModel(data,body,time){
 }
 
 export function createModelHouse({season,getLiveActor,db,one,run,transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
-  available,coordinates,furnitureById}){
+  available,coordinates,placeableById}){
   db.exec(`CREATE TABLE IF NOT EXISTS home_pattern_receipts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, request_id TEXT NOT NULL,
     piece_id TEXT NOT NULL, receipt TEXT NOT NULL CHECK(json_valid(receipt)),
@@ -119,9 +119,12 @@ export function createModelHouse({season,getLiveActor,db,one,run,transaction,fie
   // 7k7k 595280: use the preview, then open toolboxes to make the furniture.
   // A plan is private. Changing it never grants items or modifies placements.
   function plan(account,body,context){
-    fields(body,['action','room','server','modelId','planVersion','requestId']);
-    const {modelId,room,requestId,planVersion}=body;
-    if((modelId!==null&&!PATTERN_ROOMS.some(r=>r.id===modelId))||
+    const placing=body.action==='applyModel';
+    fields(body,['action','room','server','modelId','planVersion','requestId',...(placing?['slots']:[])]);
+    const {modelId,room,requestId,planVersion}=body,design=PATTERN_ROOMS.find(r=>r.id===modelId);
+    if(((placing||modelId!==null)&&!design)||
+       (placing&&(!Array.isArray(body.slots)||!body.slots.length||body.slots.length>design.pieces.length||
+        body.slots.some((n,i)=>!Number.isInteger(n)||!design.pieces[n]||(i>0&&body.slots[i-1]>=n))))||
        !Number.isSafeInteger(planVersion)||planVersion<0||!Number.isSafeInteger(planVersion+1)||
        typeof requestId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(requestId))
       fail(400,'MODEL_PLAN_INPUT','请重新选择样板房。');
@@ -131,28 +134,41 @@ export function createModelHouse({season,getLiveActor,db,one,run,transaction,fie
         fail(403,'MODEL_PLAN_ROOM','请回到自己的格子屋再使用样板房。');
       const data=readHome(account),prior=data.modelPlans?.[room];
       const replayed=prior?.requestId===requestId;
-      if(replayed?(prior.version!==planVersion+1||prior.modelId!==modelId):
-          ((prior?.version??0)!==planVersion||(prior?.modelId??null)===modelId))
+      const selected=(prior?.modelId??null)===modelId;
+      if(replayed?(prior.version!==planVersion+1||!selected||!!prior.layout!==placing):
+          ((prior?.version??0)!==planVersion||(placing?!selected:selected)))
         fail(409,'MODEL_PLAN_CHANGED','样板房已更改，请查看当前图纸。');
+      if(placing&&replayed){
+        // Never re-place from a delayed request after a piece has been moved or put away.
+        const nowPlaced=data.placements.filter(p=>p.room===room);
+        if(prior.layout.length!==body.slots.length||nowPlaced.length!==prior.layout.length||prior.layout.some(({slot,id},i)=>{
+          const piece=design.pieces[slot],row=nowPlaced[i];
+          return slot!==body.slots[i]||id!==row.id||row.itemId!==piece.id||row.x!==piece.x||row.y!==piece.y||row.rotation!==piece.rotation;
+        }))fail(409,'TOUR_STOCK_CHANGED','房间布置有变化，请重新查看。');
+      }
       if(!replayed){
-        // Retain the last version after clearing, so an old tab cannot restore an abandoned project.
+        const next={modelId,version:planVersion+1,requestId};
+        if(placing){
+          const rows=arrange(profile,data,body,design);
+          next.layout=rows.map(({id},i)=>({id,slot:body.slots[i]}));
+        }
+        // A clear or placement consumes this version even after the room becomes empty.
         data.modelPlans??={};
-        data.modelPlans[room]={modelId,version:planVersion+1,requestId};
+        data.modelPlans[room]=next;
         saveHome(account,data,time);persist(profile);
       }
       return {profile,home:homeView(profile,data,time),room,serverTime:time,replayed,
-        message:modelId?'已使用样板房。点工具箱查看配方。':'已停用样板房，家具和摆放都保留。'};
+        ...(placing?placedDesign(design,body.slots.length):{
+          message:modelId?'已使用样板房。点工具箱查看配方。':'已停用样板房，家具和摆放都保留。'})};
     });
   }
 
-  function applyTour(profile,data,body){
-    const tour=ROOM_TOURS.find(r=>r.id===body.modelId);
-    if(!tour)fail(404,'TOUR_NOT_FOUND','请选择可布置的房间');
+  function arrange(profile,data,body,tour){
     if(data.placements.some(row=>row.room===body.room))
       fail(409,'TOUR_ROOM_OCCUPIED','请先收回房间里的家具，原有布置不会被覆盖。');
     const additions=[],slots=[],remaining=new Map();
     for(const [index,piece] of tour.pieces.entries()){
-      const item=furnitureById(piece.itemId);
+      const item=placeableById(tour.video?piece.itemId:piece.id);
       const left=remaining.get(item.id)??available(profile,data,item.id);
       if(left<1)continue;
       remaining.set(item.id,left-1);
@@ -164,10 +180,18 @@ export function createModelHouse({season,getLiveActor,db,one,run,transaction,fie
       fail(409,'TOUR_STOCK_CHANGED','仓库有变化，请再确认一次可用的家具。');
     if(slots.length>LIFE_RULES.maxRoomPlacements)fail(409,'ROOM_CAPACITY','这个房间放不下这么多家具');
     data.placements.push(...additions);
-    return {modelId:tour.id,placed:slots.length,message:'已摆好 '+slots.length+' 件已有家具，没有更换墙面或购买物品。'};
+    return additions;
+  }
+  function placedDesign(tour,placed){
+    return {modelId:tour.id,placed,message:'已摆好 '+placed+' 件已有家具，没有更换墙面或购买物品。'};
+  }
+  function applyTour(profile,data,body){
+    const tour=ROOM_TOURS.find(r=>r.id===body.modelId);
+    if(!tour)fail(404,'TOUR_NOT_FOUND','请选择可布置的房间');
+    return placedDesign(tour,arrange(profile,data,body,tour).length);
   }
   return function modelAction(account,body,context){
-    if(body.action==='useModel')return plan(account,body,context);
+    if(body.action==='useModel'||body.action==='applyModel')return plan(account,body,context);
     if(body.action==='craftModel')return forge(account,body,context);
     const touring=body.action==='applyTour';
     fields(body,['action','modelId','room',...(touring?['slots']:['pieceId','day'])]);

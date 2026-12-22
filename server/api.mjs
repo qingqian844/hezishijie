@@ -1077,7 +1077,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/farm/deliveries'){only(body,['orderId','batches','requestId']);throttle(`farm-delivery:${account}`,{limit:60,windowMs:60000});result=store.farmDeliveryAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/home/welcome/acknowledge'){only(body,[]);result=store.acknowledgeHomeWelcome(account,session.sessionId);}
       else if(path==='/api/home/action'){throttle(`home:${account}`,{limit:120,windowMs:60000});result=store.homeAction(account,body,{sessionId:session.sessionId});
-        if(onHomeChanged&&!result.replayed&&((body.action==='sellFurniture'&&body.placementId)||['labelRoom','lockRooms','place','store','move','applyTour','equipTheme','unequipTheme','renewTheme'].includes(body.action)))
+        if(onHomeChanged&&!result.replayed&&((body.action==='sellFurniture'&&body.placementId)||['labelRoom','lockRooms','place','store','move','applyTour','applyModel','equipTheme','unequipTheme','renewTheme'].includes(body.action)))
           Promise.resolve().then(()=>onHomeChanged(account)).catch(error=>console.error('Home update failed:',error.message));
       }
       else if(path==='/api/home/gift'){throttle(`home-gift:${account}`,{limit:30,windowMs:60000});result=store.giftHome(account,body);if(result.recipientProfile)notify(result.recipientProfile);delete result.recipientProfile;}

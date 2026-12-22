@@ -811,3 +811,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `POST /api/home/action`，`action: "useModel"`，传 room、server、modelId、planVersion 和 UUID requestId。校验当前会话、本人格子屋、站台和设计目录。首次版本 0，换图或停用（modelId 传 null）后各增 1。重复同一笔回最新状态，旧版本、相同设计重复使用、同号异参均 409 MODEL_PLAN_CHANGED，客户端重读。
 - 自己的 home.modelPlans 按房间返回 modelId、version、requestId。停用保留最后的版本。旧档没有此字段，访客不返回。使用图纸与个人修订号一起写入，不触发商品、材料、积分或家具摆放结算。
+
+### 已用图纸布置空房（第 419 批）
+
+- `POST /api/home/action` 使用 `action: "applyModel"`。带当前图纸的 modelId、room、server、planVersion、新的 UUID requestId 和升序 slots（从 0 开始）。仅当前会话在本人房间时有效。只接收现有可用家具完整清单，实际坐标、朝向、可用份数和空房由服务端核对。不会改动墙面、活动分和库存总量。
+- 写入后返回 modelId、placed、room、home 与个人资料。图纸版本加 1，layout 记录槽位 slot 和摆放 id。原单重试逐项检查实际摆放，已收回、移动、换套、库存变化时重读，不自动修改已布置的房间。成功后只通知同屋访客重新读摆放。预览、换图、停用、重放不通知。

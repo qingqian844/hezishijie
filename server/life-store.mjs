@@ -685,7 +685,7 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
   const modelSet=createModelSet({one,run,now,transaction,fields,requireProfile,getLiveActor,readFarm,saveFarm,
     readHome,saveHome,homeView,persist,season});
   const models=createModelHouse({season,getLiveActor,db,one,run,transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
-    available,coordinates,furnitureById});
+    available,coordinates,placeableById});
   function sellFurniture(account,body) {
     fields(body,['action','room','itemId','placementId','stallId','zone','unitPrice','requestId','expectedVersion']);
     return transaction(()=>{
@@ -706,7 +706,7 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
   function homeAction(account,body,context) {
     if(body?.action==='craftSet')return modelSet.craft(account,body,context);
     if(body?.action==='sellFurniture')return sellFurniture(account,body);
-    if(body?.action==='collectModel'||body?.action==='applyTour'||body?.action==='craftModel'||body?.action==='useModel')return models(account,body,context);
+    if(body?.action==='collectModel'||body?.action==='applyTour'||body?.action==='craftModel'||body?.action==='useModel'||body?.action==='applyModel')return models(account,body,context);
     if(body?.action==='labelRoom')return labelRoom(account,body);
     if(body?.action==='lockRooms')return lockRooms(account,body);
     if(body?.action==='checkout')return checkout(account,body);
