@@ -62,6 +62,7 @@ test('deployment drain covers new tower start while authenticated turns and aban
 
 test('live room join and authenticated API share all nine floor ids, close an abandoned challenge and keep the next room playable',async t=>{
  const x=await fixture(t),a=await x.user('塔楼游历');await x.connect(a);await x.enroll(a);
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',540) WHERE account=?").run(a.account);
  const directory=await x.api('/api/kunta/catalog',{cookie:a.cookie});assert.equal(directory.data.tower.targets.length,45);
  for(let floor=1;floor<=9;floor++){
   // Walk at a human pace after the initial joins; keep the real WS join limiter enabled.
@@ -70,7 +71,10 @@ test('live room join and authenticated API share all nine floor ids, close an ab
   const k=(await x.read(a)).data.kunta;if(floor>1)assert.equal(k.tower.status,'scope-left');
   const start=targetId=>x.action(a,{action:'startTower',expectedRevision:k.revision,targetId});
   assert.equal((await start(floor===1?1005:1000)).data.code,'KUNTA_TOWER_SCENE');
-  const b=(await start(id)).data.kunta.tower;assert.equal(b.scene,scene);assert.equal(b.target.targetId,id);
+  const reply=await start(id);assert.equal(reply.status,200);
+  assert.equal(reply.data.kunta.secretOrders,k.secretOrders-10*(floor+1));
+  assert.equal(reply.data.kunta.dojo.energy,k.dojo.energy-10);
+  const b=reply.data.kunta.tower;assert.equal(b.scene,scene);assert.equal(b.target.targetId,id);
  }
  await a.channel.join('towerHall');assert.equal((await x.read(a)).data.kunta.tower.status,'scope-left');
 });

@@ -87,6 +87,7 @@ test('Lv4 win, defend-only Lv2 win and actual Lv10 loss remain zero third progre
  const {x,a}=third(t);guard(x,a);
  const lv4=finish(x,a,start(x,a,1001));assert.equal(lv4.kunta.tower.status,'won');assert.equal(lv4.kunta.tower.receipt.qualified,true);assert.equal(mission(x,a).progress.towerWins,0);
  const defend=finish(x,a,start(x,a),'defend');assert.equal(defend.kunta.tower.status,'won');assert.equal(defend.kunta.tower.receipt.qualified,false);assert.equal(mission(x,a).progress.towerWins,0);
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?) WHERE account=?").run(20,a);
  const loss=finish(x,a,start(x,a,1004));assert.equal(loss.kunta.tower.status,'lost');assert.equal(mission(x,a).ready,false);assert.equal(count(x,'yinwei_mission_tower_receipts'),0);
 });
 

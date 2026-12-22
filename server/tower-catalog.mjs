@@ -7,12 +7,20 @@ export const TOWER_RULES=Object.freeze({version:1,provenance:'local-authoritativ
  fightType:0,yinweiBagType:2,minTurnMs:400,maxTurns:60,expiryMs:1200000,defendDamage:4,defendedDamage:1,focusHeal:14,
  growth:Object.freeze({policy:'daily-first-per-target-outcome',version:1,requiresAttack:true,dayOffsetMinutes:480}),
  missionPolicy:'local-mission3-guard-bound-target1000-typed-victory'});
+// 7k7k 179311 (8 for mobs, no combat under 5), 179713 (keepers).
+// For the two recorded Episode 2 encounters use the observed net costs
+// 86 -> 83 -> 80. This does not change the documented entry minimum.
+function admission(id,floor){
+ const keeper=id%5===4;
+ const energy=keeper?10:id<=1001?3:8;
+ return Object.freeze({energy,minimum:Math.max(5,energy),orders:keeper?10*(floor+1):0});
+}
 const target=(targetId,elementId,name,level,arena,hp,damage,artKey,prizes,stats=null)=>Object.freeze({
- targetId,receiverId:targetId,elementId,name,level,floor:1,scene:'tower1F',arena,artKey,prizes,
+ targetId,receiverId:targetId,elementId,name,level,floor:1,scene:'tower1F',arena,artKey,prizes,fee:admission(targetId,1),
  fightType:0,yinweiBagType:2,source:'original-scene-1007-target-directory',
  combat:Object.freeze({maxHp:hp,attackDamage:damage,...stats,provenance:'local-authoritative-tower-rules'})});
 // XML 1008–1015: four regular encounters and one keeper on each floor.
-// Only 1019 lacks a written level. 40 continues the two-level step pattern.
+// 1019 lacks an XML level. The floor guide (7k7k 179713) confirms Lv40.
 // Opponents' listed levels do not raise the playable level cap of 31.
 const upper=[
  [2,1005,'齿轮怪','钢甲螺蛳','cog','snail','金','citygate'],
@@ -29,7 +37,7 @@ const upper=[
  const guard=1+Math.floor(k/2)+(boss?1:0);
  const gains=loot(68+k*8+i*4+(boss?30:0),boss?3:1,45+k*10+i*5+(boss?40:0),boss?5:2);
  return Object.freeze({targetId,receiverId:targetId,elementId:'towerMob'+targetId,name:boss?keeper:regular,
-  level,levelSource:targetId===1019?'inferred-local':'scene',floor,scene:'tower'+floor+'F',arena,artKey:boss?bossArt:art,
+  level,levelSource:targetId===1019?'guide-179713':'scene',floor,fee:admission(targetId,floor),scene:'tower'+floor+'F',arena,artKey:boss?bossArt:art,
   fightType:0,yinweiBagType:2,source:'original-scene-'+(1006+floor)+'-target-directory',
   prizes:prize(gains,loot(0,0,3,0)),combat:Object.freeze({maxHp,attackDamage,guard,attribute,strength:attackDamage-4,
    agility:9+k+i,provenance:'local-authoritative-tower-rules'})});

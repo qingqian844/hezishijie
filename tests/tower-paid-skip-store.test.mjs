@@ -52,7 +52,9 @@ function fixture(t,{callbacks=true,balance=2}={}){
 const comparable=b=>{const x=structuredClone(b);delete x.skipPayment;delete x.endedAt;delete x.nextTurnAt;return x;};
 
 for(const [targetId,outcome] of [[1000,'won'],[1004,'lost']])test(`paid skip uses the same actual normal attack kernel: target${targetId} ${outcome}, no guaranteed victory`,t=>{
- const normal=fixture(t),paid=fixture(t);const n0=normal.start(targetId),p0=paid.start(targetId);assert.deepEqual(n0.kunta.tower,p0.kunta.tower);
+ const normal=fixture(t),paid=fixture(t);
+ if(targetId===1004)for(const x of [normal,paid])x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?) WHERE account=?").run(20,A);
+ const n0=normal.start(targetId),p0=paid.start(targetId);assert.deepEqual(n0.kunta.tower,p0.kunta.tower);
  const at=paid.now(),n=normal.normal(n0),p=paid.act(paid.skipBody(p0));
  assert.equal(p.kunta.tower.status,outcome);assert.deepEqual(comparable(p.kunta.tower),comparable(n.kunta.tower));assert.equal(p.kunta.revision,n.kunta.revision);assert.deepEqual(p.growth,n.growth);
  assert.equal(paid.now(),at);assert.equal(p.kunta.tower.endedAt,at);assert.equal(p.skipPayment.strategy,'attack');assert.equal(p.skipPayment.turnsSimulated,p.kunta.tower.turn);
@@ -160,7 +162,10 @@ test('skip UUID case normalizes before wallet and permanent nonce fingerprint; m
 
 test('a real keeper on floor nine uses normal turns for paid resolution, with no cross-floor debit or first-floor proof',t=>{
  const manual=fixture(t),fast=fixture(t);
- for(const x of [manual,fast])x.position(A,{scene:'tower9F'});
+ for(const x of [manual,fast]){
+  x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?) WHERE account=?").run(100,A);
+  x.position(A,{scene:'tower9F'});
+ }
  const n=manual.normal(manual.start(1044)),body=fast.skipBody(fast.start(1044));
  fast.position(A,{scene:'tower8F'});reject(()=>fast.act(body),'KUNTA_TOWER_SCENE');assert.equal(fast.debitCalls(),0);
  fast.position(A,{scene:'tower9F'});const p=fast.act(body);

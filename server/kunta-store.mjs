@@ -543,11 +543,16 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
      const target=clone(TOWER_TARGET_BY_ID.get(body.targetId));
      if(profile.scene!==target.scene||profile.visitOwner||profile.visitTeamId)fail(409,'KUNTA_TOWER_SCENE','请在目标所在的公共塔层发起挑战');
      const derived=deriveKuntaCombat(state,items(account)),id=uuid();
-     spendEnergy(state,now(),R.combatEnergy);
+     const {energy,orders,minimum}=target.fee;
+     if(orders&&(!Number.isSafeInteger(state.secretOrders)||state.secretOrders<orders))
+      fail(409,'KUNTA_TOWER_ORDERS','挑战'+target.name+'需要 '+orders+' 个密令，可先挑战小怪或去道场训练。');
+     const startedAt=now();
+     spendEnergy(state,startedAt,energy,minimum);
+     if(orders)state.secretOrders-=orders;
      const b={id,mode:'tower',kind:'kuntaTower',rulesVersion:T.version,status:'active',server:profile.server,scene:target.scene,returnScene:target.scene,floor:target.floor,target,combat:clone(derived.combat),ownedLoadout:clone(derived.privateLoadout),
       missionScope:target.floor===1?getTowerMissionScope(account):null,
       turn:0,playerHp:derived.combat.maxHp,playerMaxHp:derived.combat.maxHp,enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,enemyName:target.name,
-      focusUsed:false,attacks:0,defends:0,startedAt:now(),nextTurnAt:now(),expiresAt:now()+T.expiryMs,endedAt:null,qualified:false,receiptId:null,
+      focusUsed:false,attacks:0,defends:0,startedAt,nextTurnAt:startedAt,expiresAt:startedAt+T.expiryMs,endedAt:null,qualified:false,receiptId:null,
       rules:{...clone(T),floor:target.floor,scene:target.scene},log:[target.name+' Lv'+target.level+'：正式塔战开始，数值为本地规则。']};
      const trial=activeTrial(account,b.startedAt);
      if(trial)b.envoyUntil=trial.expiresAt;

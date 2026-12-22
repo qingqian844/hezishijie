@@ -88,9 +88,9 @@ export function awardDojoMaterials(state,now,{bands,orders}){
  state.secretOrders=counter(counter(state.secretOrders??0)+counter(orders));
  state.dojo=dojo;
 }
-export function spendEnergy(state,now,amount){
+export function spendEnergy(state,now,amount,minimum=amount){
  const dojo=materialState(state,now);
- if(dojo.energy<amount)fail('ENERGY','精力不足，请休息一会儿，或到道场用药水补充精力。');
+ if(dojo.energy<Math.max(minimum,amount))fail('ENERGY','精力不足，至少要有 '+Math.max(minimum,amount)+' 点精力。可到道场用药水补充。');
  dojo.energy-=amount;state.dojo=dojo;
 }
 function restore(dojo,amount,time,maxEnergy){

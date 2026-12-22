@@ -389,3 +389,22 @@ test('密使塔战 · 开局与结算两处的加成一致才显示双倍经验�
   assert.equal(x.api.state,null);assert.equal(x.button('查看上次结果'),undefined);
  }
 });
+
+test('preparation shows the same cost and missing supplies for recorded encounters, regular mobs and keepers',async()=>{
+ for(const [targetId,energy,secretOrders,charge,warning] of [
+  [1000,4,0,'精力 −3（至少 5 点）','还差 1 点'],[1001,5,0,'精力 −3',''],
+  [1003,7,0,'精力 −8','还差 1 点'],[1004,10,16,'精力 −10、密令 −20','还差 4 个'],
+  [1044,9,100,'精力 −10、密令 −100','还差 1 点'],[1044,10,100,'精力 −10、密令 −100','']
+ ]){
+  const scene=targetId===1044?'tower9F':'tower1F',e=setup({scene,search:'?target='+targetId});
+  await e.boot(packet({...await canonical(),dojo:{energy},secretOrders}));
+  assert.ok(e.get('.tw-policy').textContent.includes(charge),charge);
+  assert.equal(e.get('.tw-start').disabled,!!warning);
+  if(warning){
+   assert.ok(e.get('.tw-status').textContent.includes(warning));
+   assert.ok(findButton(e,/重新读取/));start(e);assert.equal(actions(e).length,0);
+  }else{
+   start(e);assert.deepEqual(Object.keys(actions(e)[0].options.body).sort(),['action','expectedRevision','requestId','targetId']);
+  }
+ }
+});

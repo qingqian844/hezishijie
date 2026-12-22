@@ -184,7 +184,7 @@
   }
   function mutate(name,extra={}){if(!same()||busy||retryBody||stale())return Promise.resolve(false);try{return action({action:name,...extra,...(['startTower','equip','unequip'].includes(name)?{expectedRevision:state?.revision||0}:{}),requestId:uuid()});}catch(error){auto=false;notice=error.message;failed=true;render();return Promise.resolve(false);}}
   function blocked(){return !catalog||!target()||!state||busy||!!retryBody||stale()||failed||!!skipQuote;}
-  async function start(){if(blocked()||state.busy)return;auto=false;const ok=await mutate('startTower',{targetId});if(!ok||!same()){view='prepare';render();return;}view='battle';if(battle()?.status==='active'&&!document.hidden){auto=true;countdown=3;}render();}
+  async function start(){if(blocked()||state.busy||needsSupplies())return;auto=false;const ok=await mutate('startTower',{targetId});if(!ok||!same()){view='prepare';render();return;}view='battle';if(battle()?.status==='active'&&!document.hidden){auto=true;countdown=3;}render();}
   function turn(move){const b=battle();if(!b||b.status!=='active'||b.nextTurnAt>time()||blocked()||motionBusy)return Promise.resolve(false);return mutate('towerTurn',{battleId:b.id,targetId:b.target.targetId,turn:b.turn,move});}
   async function leave(){
     closeSkipQuote();if(busy||retryBody||closing)return;
@@ -208,13 +208,23 @@
       strength:t.combat.strength,agility:t.combat.agility,kind:t.targetId===1004?'humu':t.floor===1?'tree':'keeper',
       art:t.floor>1?'/legacy/UI/tower/'+ids.get(t.targetId).art+'.svg':t.targetId===1004?'/legacy/map/npc/humu.png':'assets/episode2-battle-actors/tree-opponent-v1.png'};
   }
+  function needsSupplies(){
+    if(view==='battle'||!state||!target()||state.busy)return '';
+    const {orders,minimum}=target().fee;
+    if(orders>state.secretOrders)return '挑战'+target().name+'需要 '+orders+' 个密令，还差 '+(orders-state.secretOrders)+' 个。可先挑战小怪或去道场训练。';
+    if(state.dojo?.energy<minimum)return '开战至少需要 '+minimum+' 点精力，还差 '+(minimum-state.dojo.energy)+' 点。休息后可重新读取。';
+    return '';
+  }
   function prepare(){
     const today=state.towerPrizes?.filter(v=>v.targetId===targetId).map(v=>v.outcome==='won'?'胜':'负')||[];
     const note=today.length?'今日已领：'+today.join('、')+'。':'';
-    const active=state.supplies?.active;
+    const active=state.supplies?.active,fee=target().fee;
+    const charge='精力 −'+fee.energy+(fee.minimum>fee.energy?'（至少 '+fee.minimum+' 点）':'')+
+      (fee.orders?'、密令 −'+fee.orders:'');
     board.prepare({own:{name:person?.name||profile()?.name||'我的昆塔',kunta:state,avatar:state.avatar||person?.kuntaAppearance},
       rival:opponent(target()),onFight:start,label:'指定怪物备战',
-      policy:(target().floor>1?'本地重建 · ':'')+'精力 −5　·　至少攻击一次，每只塔怪每日胜、负各可领奖一次。'+note+(active?active.label+" ×"+active.left:"")});
+      policy:charge+'　·　至少攻击一次，每只塔怪每日胜、负各可领奖一次。'+note+(active?active.label+" ×"+active.left:"")});
+    if(needsSupplies())app.querySelector('.tw-start').disabled=true;
     const remaining=state.towerEnvoyUntil-time();
     if(remaining>0&&state.level<31&&!state.towerPrizes?.some(v=>v.targetId===targetId&&v.outcome==='won')){
       const card=active?.effect==='xp';
@@ -281,11 +291,13 @@
   function render(){
     clearTimeout(wake);wake=0;syncSkipQuote();if(!same())return;app.querySelector('.tw-shell')?.remove();if(view!=='battle'||!state||!target()){destroyArena();app.replaceChildren();}if(state&&target()){if(view==='battle')combat();else prepare();}else {const empty=node('section','tw-empty');empty.append(node('h2','','使命之塔'),node('p','',!targetId?'没有选择有效的塔怪':state===null&&catalog?'请先成为隐卫并登记昆塔，再挑战塔怪':'正在读取备战资料'));app.append(empty);}
     const shell=node('div','tw-shell');app.append(shell);if(view!=='battle'){const heading=node('h1','tw-title','备战');heading.setAttribute('aria-label','使命之塔'+'〇一二三四五六七八九'[Number(scene.charAt(5))]+'层 · '+(target()?target().name+' Lv'+target().level+' 备战':''));shell.append(heading);}
-    if(view!=='battle'||!battle()||battle().status==='active'||!resultReady)shell.append(button('返回塔层',leave,'tw-close',!!retryBody));const status=node('p','tw-status',view==='battle'&&!failed?'':notice);status.setAttribute('role','status');shell.append(status);
-    if(retryBody){const footer=node('div','tw-footer');footer.append(button('重试刚才的操作',async()=>{const body=retryBody,ok=await action(body);if(ok&&same()&&body.action==='startTower'){view='battle';auto=false;render();}},'tw-button primary'));shell.append(footer);}else if(failed){const footer=node('div','tw-footer');footer.append(button('重新读取',refresh,'tw-button'));shell.append(footer);}
+    if(view!=='battle'||!battle()||battle().status==='active'||!resultReady)shell.append(button('返回塔层',leave,'tw-close',!!retryBody));const shortage=needsSupplies();const status=node('p','tw-status',view==='battle'&&!failed?'':failed?notice:shortage||notice);status.setAttribute('role','status');shell.append(status);
+    if(retryBody){const footer=node('div','tw-footer');footer.append(button('重试刚才的操作',async()=>{const body=retryBody,ok=await action(body);if(ok&&same()&&body.action==='startTower'){view='battle';auto=false;render();}},'tw-button primary'));shell.append(footer);}else if(failed||shortage){const footer=node('div','tw-footer');footer.append(button('重新读取',refresh,'tw-button'));shell.append(footer);}
   }
   async function boot(){
-    try{if(!profile()?.account)await root.BoxAPI.requireSession();const p=profile();actor=String(p.account);server=p.server;scene=p.scene;if(targetId&&roomOf(targetId)!==scene)targetId=null;if(!same()){notice='请在使命之塔内选择怪物';failed=true;app.append(node('p','tw-empty',notice));return;}render();if(!targetId)return;const token=generation,results=await Promise.allSettled([request('/api/players/'+encodeURIComponent(actor)+'/public'),request('/api/kunta/catalog')]);if(token!==generation||!same())return;if(results[0].status==='fulfilled'&&String(results[0].value.user?.account)===actor)person=results[0].value.user;const c=results[1].status==='fulfilled'?results[1].value.tower:null;if(!c||!Array.isArray(c.targets)||c.targets.length!==ids.size||new Set(c.targets.map(t=>t.targetId)).size!==ids.size||c.targets.some(t=>!validTarget(t)))throw Error('塔怪资料暂时无法核对，请返回塔层重试');catalog=c;await refresh();if(same()&&battle()?.status==='active'){view='battle';auto=false;render();}}
+    try{if(!profile()?.account)await root.BoxAPI.requireSession();const p=profile();actor=String(p.account);server=p.server;scene=p.scene;if(targetId&&roomOf(targetId)!==scene)targetId=null;if(!same()){notice='请在使命之塔内选择怪物';failed=true;app.append(node('p','tw-empty',notice));return;}render();if(!targetId)return;const token=generation,results=await Promise.allSettled([request('/api/players/'+encodeURIComponent(actor)+'/public'),request('/api/kunta/catalog')]);if(token!==generation||!same())return;if(results[0].status==='fulfilled'&&String(results[0].value.user?.account)===actor)person=results[0].value.user;const c=results[1].status==='fulfilled'?results[1].value.tower:null;if(!c||!Array.isArray(c.targets)||c.targets.length!==ids.size||new Set(c.targets.map(t=>t.targetId)).size!==ids.size||c.targets.some(t=>!validTarget(t)||
+      !Number.isSafeInteger(t.fee?.energy)||t.fee.energy<1||!Number.isSafeInteger(t.fee.minimum)||t.fee.minimum<t.fee.energy||
+      !Number.isSafeInteger(t.fee.orders)||t.fee.orders<0))throw Error('塔怪资料暂时无法核对，请返回塔层重试');catalog=c;await refresh();if(same()&&battle()?.status==='active'){view='battle';auto=false;render();}}
     catch(error){notice=error.message||'塔战暂时无法打开';failed=true;auto=false;if(actor&&same())render();else app.append(node('p','tw-empty',notice));}
   }
   for(const name of ['box:logout','pagehide'])listen(host,name,stop);if(host!==root)listen(root,'pagehide',stop);listen(host,'box:profile',()=>{if(actor&&!same())stop();});listen(host,'box:scenechanged',e=>{const next=e.detail?.id||e.detail?.scene;if(actor&&(!same()||next&&next!==scene))stop();});

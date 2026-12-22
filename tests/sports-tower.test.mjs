@@ -8,7 +8,7 @@ import {SPORTS_WEEK} from '../server/sports-season.mjs';
 import counter from './helpers/scene-counter.cjs';
 
 const day=86400000;
-function setup(t,{joined=true,days=4}={}){
+function setup(t,{joined=true,days=4,orders=0}={}){
   const g=sceneActivity(t),{store,actors,player,tick,db}=g;
   const a=player('松叶隐卫','1'),{account,context}=a;
   const read=()=>store.getSports(account,context).sports;
@@ -19,6 +19,7 @@ function setup(t,{joined=true,days=4}={}){
   a.visit('midao');
   store.yinweiMissionAction(account,{action:'guard',missionId:1});
   send({action:'enroll',expectedRevision:0,requestId:randomUUID()});
+  if(orders)db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?) WHERE account=?").run(orders,account);
   a.visit('tower1F');tick(days*day);
   const start=(targetId=1000)=>({action:'startTower',targetId,requestId:randomUUID(),expectedRevision:state().revision});
   const step=(b,action='towerTurn')=>({action,targetId:b.target.targetId,battleId:b.id,requestId:randomUUID(),
@@ -76,12 +77,12 @@ test('隐卫的使命 · 按开战等级越级取胜，复战不重发日奖，�
 });
 
 test('隐卫的使命 · 九层 45 个怪物和守卫均以服务器目标等级计分，塔外经验不参与',t=>{
-  const {a,db,account,tick,state,play,send,start,score}=setup(t);
+  const {a,db,account,tick,state,play,send,start,score}=setup(t,{orders:540});
   db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',13875) WHERE account=?").run(account);
   assert.equal(state().level,31);
   let sum=0;
   for(const row of TOWER_TARGETS){
-    tick(900000);a.visit(row.scene);
+    tick(row.fee.energy*180000);a.visit(row.scene);
     const {b}=play(send(start(row.targetId)).kunta.tower);
     assert.equal(b.status,'won',row.name);
     const amount=row.level<31?10:20*(1+row.level-31);
@@ -94,7 +95,7 @@ test('隐卫的使命 · 九层 45 个怪物和守卫均以服务器目标等级
 
 test('隐卫的使命 · 只有真胜才给分，普通败北、放弃、超时和离层不发圈圈',t=>{
   for(const reason of ['lost','abandoned','expired','scope-left']){
-    const {a,send,start,step,play,state,tick,score,db}=setup(t);
+    const {a,send,start,step,play,state,tick,score,db}=setup(t,{orders:20});
     const opened=send(start(1004)).kunta.tower;
     if(reason==='lost')play(opened);
     if(reason==='abandoned')send(step(opened,'abandonTower'));
@@ -109,7 +110,7 @@ test('隐卫的使命 · 只有真胜才给分，普通败北、放弃、超时�
 
 test('隐卫的使命 · 付费跳过仍按普通战果结算，输掉无分、获胜无加成、重试不重扣',t=>{
   for(const targetId of [1000,1004]){
-    const {account,store,score,state,send,start,step}=setup(t);
+    const {account,store,score,state,send,start,step}=setup(t,{orders:20});
     store.exchangeBoxCrystals(account,{requestId:randomUUID(),quantity:2,coinsPerCrystal:1000});
     const b=send(start(targetId)).kunta.tower,cmd=step(b,'skipTower'),r=send(cmd);
     assert.equal(r.skipPayment.receipt.amount,2);

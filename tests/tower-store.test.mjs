@@ -46,7 +46,9 @@ test('battle freezes owned gear and enemy; active tower blocks equipment, privat
 });
 
 test('all five defend-only wins stay unrewarded; a real win and knockout settle independently',t=>{
- const x=kuntaFixture(t),a=x.user();x.enroll(a);x.scene(a,'tower1F');const before=economy(x,a),mission=x.world.getYinweiMissions(a).yinweiMissions;
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);x.scene(a,'tower1F');
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?) WHERE account=?").run(40,a);
+ const before=economy(x,a),mission=x.world.getYinweiMissions(a).yinweiMissions;
  for(const target of TOWER_TARGETS.slice(0,5)){const r=fight(x,a,target.targetId,'defend'),b=r.kunta.tower,receipt=b.receipt;
   assert.equal(b.status,'won');assert.equal(receipt.kind,'kuntaTower');assert.equal(receipt.targetId,target.targetId);assert.equal(receipt.floor,1);assert.equal(receipt.returnScene,'tower1F');assert.equal(receipt.qualified,false,'only attacking wins are qualified');
   assert.equal(receipt.xpAdded,0);assert.deepEqual(receipt.itemsGranted,[]);assert.equal(receipt.worldCoins,0);assert.equal(receipt.economicReward,null);
@@ -154,6 +156,7 @@ test('an old in-progress tower retains its original HP, damage and no-reward con
 
 test('upper tower directory, separate receipts and all forty encounters are playable with a legal capped loadout',t=>{
  const x=kuntaFixture(t),a=x.user();x.enroll(a);
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?) WHERE account=?").run(620,a);
  const upper=TOWER_TARGETS.slice(5);assert.equal(upper.length,40);
  const names=[["齿轮怪","钢甲螺蛳"],["浮石小怪","炽焰罗刹"],["大眼小鬼","大烟呆熊"],["闪电怪","黄金鹰眼"],["利齿书怪","百变小丑"],["圣棋怪","利刃将军"],["猫头客","黑龙骑士"],["兔子怪怪","白面赤狐"]];
  x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(13875,a);
@@ -162,7 +165,7 @@ test('upper tower directory, separate receipts and all forty encounters are play
   const floor=2+Math.floor(ix/5),scene='tower'+floor+'F';
   assert.equal(target.name,names[floor-2][ix%5===4?1:0]);assert.equal(target.targetId,1005+ix);
   assert.equal(target.level,12+ix*2);assert.equal(target.floor,floor);assert.equal(target.scene,scene);
-  x.scene(a,scene);x.advance(5*180000);
+  x.scene(a,scene);x.advance(target.fee.energy*180000);
   const before=economy(x,a),r=fight(x,a,target.targetId),b=r.kunta.tower;
   assert.equal(b.status,'won',target.name);assert.equal(b.turn<=60,true);
   assert.equal(b.rules.scene,scene);assert.equal(b.rules.floor,floor);
@@ -176,12 +179,59 @@ test('upper tower directory, separate receipts and all forty encounters are play
 });
 test('changing floors closes only the old tower and cannot spend energy for a target in another floor',t=>{
  const x=kuntaFixture(t),a=x.user();x.enroll(a);x.scene(a,'tower2F');
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?) WHERE account=?").run(40,a);
  for(const id of [1000,1010,1044])reject(()=>start(x,a,id),'KUNTA_TOWER_SCENE');
  assert.equal(x.world.getKunta(a).kunta.dojo.energy,100);
  const b=start(x,a,1005).kunta.tower;x.reopen();assert.equal(x.world.getKunta(a).kunta.tower.status,'active');
  x.scene(a,'tower3F');assert.equal(x.world.getKunta(a).kunta.tower.receipt.outcome,'scope-left');
- assert.equal(x.world.getKunta(a).kunta.dojo.energy,95);
+ assert.equal(x.world.getKunta(a).kunta.dojo.energy,92);
  reject(()=>x.act(a,{action:'towerTurn',battleId:b.id,targetId:1005,turn:0,move:'attack'}),'KUNTA_BATTLE_FINISHED');
  const r=fight(x,a,1014);assert.equal(r.kunta.tower.status,'lost');assert.equal(r.kunta.tower.receipt.worldCoins,3);
  assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_upper_tower_completions').get().n,2);
+});
+
+test('the two filmed opening fights retain their net costs and the documented five-point entry minimum',t=>{
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);x.scene(a,'tower1F');
+ const energy=n=>x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.dojo',json(?)) WHERE account=?")
+  .run(JSON.stringify({energy:n,energyAt:x.now()}),a);
+ energy(86);
+ assert.equal(fight(x,a,1000).kunta.dojo.energy,83);assert.equal(fight(x,a,1001).kunta.dojo.energy,80);
+ energy(4);reject(()=>start(x,a,1001),'KUNTA_ENERGY');
+ energy(5);assert.equal(fight(x,a,1001).kunta.dojo.energy,2);
+ energy(7);reject(()=>start(x,a,1002),'KUNTA_ENERGY');
+ energy(8);assert.equal(start(x,a,1002).kunta.dojo.energy,0);
+});
+test('all tower prices are server-owned, consistent across the directory, and shown before the fight',t=>{
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);
+ const {targets}=x.world.kuntaCatalog().tower;
+ assert.equal(targets.length,45);
+ for(const [i,row] of targets.entries()){
+  const boss=i%5===4,energy=i<2?3:boss?10:8;
+  assert.deepEqual(row.fee,{orders:boss?20+10*Math.floor(i/5):0,energy,minimum:Math.max(energy,5)});
+ }
+ assert.equal(targets[19].level,40);assert.equal(targets[19].levelSource,'guide-179713');
+ x.scene(a,'tower1F');
+ for(const extra of [{fee:targets[0].fee},{orders:0},{energy:3},{minimum:0}]){
+  const before=snapshot(x);
+  assert.throws(()=>x.act(a,{action:'startTower',targetId:1004,expectedRevision:x.revision(a),...extra}),{status:400});
+  assert.deepEqual(snapshot(x),before);
+ }
+});
+test('keeper costs roll back on either shortage or write failure and stay spent once after leave, reopen and replay',t=>{
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);x.scene(a,'tower1F');
+ const seed=(orders,energy)=>x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?,'$.dojo',json(?)) WHERE account=?")
+  .run(orders,JSON.stringify({energy,energyAt:x.now()}),a);
+ const cmd={action:'startTower',targetId:1004,requestId:x.id(),expectedRevision:x.revision(a)};
+ const open=()=>x.world.kuntaAction(a,cmd);
+ for(const [orders,energy,code] of [[19,10,'KUNTA_TOWER_ORDERS'],[20,9,'KUNTA_ENERGY']]){
+  seed(orders,energy);const before=snapshot(x);reject(open,code);assert.deepEqual(snapshot(x),before);
+ }
+ seed(20,10);const before=snapshot(x);
+ x.db.exec("CREATE TRIGGER fee_abort BEFORE INSERT ON kunta_actions BEGIN SELECT RAISE(ABORT,'rollback admission'); END");
+ assert.throws(open,/rollback admission/);assert.deepEqual(snapshot(x),before);x.db.exec('DROP TRIGGER fee_abort');
+ const result=open().kunta;assert.equal(result.secretOrders,0);assert.equal(result.dojo.energy,0);
+ assert.deepEqual(result.tower.target.fee,{orders:20,energy:10,minimum:10});
+ assert.equal(open().replayed,true);
+ x.scene(a,'towerHall');x.reopen();const final=x.world.getKunta(a).kunta;
+ assert.equal(final.tower.status,'scope-left');assert.equal(final.secretOrders,0);assert.equal(final.dojo.energy,0);
 });

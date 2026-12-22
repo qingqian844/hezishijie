@@ -89,7 +89,8 @@ test('food & pinball branches need valid local positive settlements; changing ro
 test('every entry is attainable: finish all fifteen chapters, spend a leaf, collect all main and optional rewards',t=>{
  const {read,lesson,act,claim,enroll,intro,me,train,play,now,tick,player,p,db,a,store}=setup(t);
  const target=player('隐卫同门','midao');enroll(target);enroll();intro();
- db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',13875,'$.secretOrders',20) WHERE account=?").run(a);
+ // Existing weapon budget plus admission for keepers on floors 1–8.
+ db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',13875,'$.secretOrders',?) WHERE account=?").run(20+20+30+40+50+60+70+80+90,a);
  const equip=db.prepare('INSERT INTO kunta_items VALUES(?,?,?,?)');
  for(const [slot,code] of ['local:stamina-charm','local:agility-charm'].entries()){
   const instanceId=randomUUID();equip.run(a,instanceId,code,randomUUID());act('equip',{instanceId,slot});

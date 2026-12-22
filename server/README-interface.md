@@ -493,3 +493,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 私人 `kunta.dojo` 提供 `energy / maxEnergy / energyPerTick / nextEnergyAt` 和有效期内的 `envoyUntil`。上限只限制恢复，允许已取得的精力暂时超过当前恢复上限。每次操作在同一事务中按当时的上限重新结算。
 - 读取历史体验区间时合并连续生效的记录。未保存计时的旧档从首段体验和隐卫加入两者中较晚者开始，读操作不落库。历史区间不进入公开卡片、存档或接口回包。
+
+### 使命之塔入场消耗（第 352 批）
+
+- 塔怪目录 `tower.targets[].fee` 和新开战的目标快照含 `energy` 实扣、`minimum` 起战所需精力、`orders` 密令消耗。旧战斗仍按原快照完成。发起方只提交原有目标、版本与请求编号，消耗由服务端计算。
+- `KUNTA_ENERGY` 与 `KUNTA_TOWER_ORDERS` 均不消耗资源。精力、密令、开战记录与请求去重在同一事务内，胜负奖励另计。

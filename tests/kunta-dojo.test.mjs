@@ -100,14 +100,14 @@ test('energy follows server ticks across restarts, charges once on start, never 
  x.advance(720000);assert.equal(me().dojo.energy,100);assert.equal(me().dojo.nextEnergyAt,null);
  const task=act('startTraining',{courseId:1}).kunta.dojo.active;
  x.advance(hour);x.scene(a,'tower1F');
- const fight=act('startTower',{targetId:1000});assert.equal(fight.kunta.dojo.energy,95);
+ const fight=act('startTower',{targetId:1000});assert.equal(fight.kunta.dojo.energy,97);
  x.scene(a,'meditationRoom');
  const result=act('claimTraining',{trainingId:task.id});
- assert.equal(result.trainingReceipt.energyAdded,3);assert.equal(me().dojo.energy,98);
+ assert.equal(result.trainingReceipt.energyAdded,3);assert.equal(me().dojo.energy,100);
  x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.dojo.energy',4) WHERE account=?").run(a);
  assert.throws(()=>act('startPractice'),{code:'KUNTA_ENERGY'});x.scene(a,'tower1F');
  assert.throws(()=>act('startTower',{targetId:1000}),{code:'KUNTA_ENERGY'});
- x.advance(180000);assert.equal(act('startTower',{targetId:1000}).kunta.dojo.energy,0);
+ x.advance(180000);assert.equal(act('startTower',{targetId:1000}).kunta.dojo.energy,2);
 });
 
 test('only owned energy items are debited, never on overflow or replay',t=>{
