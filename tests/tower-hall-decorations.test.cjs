@@ -206,3 +206,38 @@ test('隐卫道场墙面悬赏令点击打开，离开后旧按钮不生效',asy
  const board=e.container.querySelector('.dojo-bounty');assert.equal(board.getAttribute('aria-label'),'怪物悬赏令');
  board.click();assert.deepEqual(calls,['open']);e.load('towerHall');board.click();assert.equal(calls.length,1);
 });
+
+test('选层大厅按本人进度展示九块石头，旧战绩回包和迟到的确认都不能改场景',async()=>{
+ const e=setup(),p={account:'7890001',server:1},requests=[],modals=[],opened=[];
+ e.root.BoxAPI={getProfile:()=>p,request:url=>new Promise(resolve=>requests.push({resolve,url}))};
+ e.root.swal=opts=>new Promise(resolve=>modals.push({opts,resolve}));
+ const settle=()=>new Promise(resolve=>setImmediate(resolve));
+ const answer=(i,revision,floor)=>requests[i].resolve({kunta:{account:p.account,revision,towerProgress:{
+  floor,complete:false,keeper:{targetId:999+5*floor,name:floor===1?'护目战神':'钢甲螺蛳',level:10*floor,fee:{energy:10,orders:10+10*floor}}}}});
+ e.load('towerHall');e.fullyLoaded();
+ assert.equal(requests.length,1);assert.equal(requests[0].url,'/api/kunta');
+ const enter=floor=>e.root.BoxSceneDecorations.enterTower(floor,()=>opened.push(floor));
+ const early=enter(1);
+ e.root.emit('box:kunta-updated',{detail:{account:p.account,revision:3}});
+ answer(0,1,1);await settle();assert.equal(requests.length,2);assert.deepEqual(opened,[]);
+ answer(1,3,2);await early;
+ assert.deepEqual(opened,[1]);assert.match(e.document.getElementById('towerPass').textContent,/钢甲螺蛳/);
+ assert.equal(e.document.getElementById('tower2F').dataset.towerState,'可挑战');
+ assert.equal(e.document.getElementById('tower3F').dataset.towerState,'未开启');
+ const refused=enter(3);await settle();assert.match(modals[0].opts.text,/钢甲螺蛳.*30 个密令/);
+ modals[0].resolve(false);await refused;assert.deepEqual(opened,[1]);
+ const delayed=enter(9);await settle();e.load('midao');modals[1].resolve(true);await delayed;
+ assert.equal(e.exits.length,0);assert.ok(!e.document.getElementById('towerPass'));
+ e.load('towerHall');const waiting=enter(1);p.account='7800002';e.root.emit('box:profile');answer(2,7,2);
+ await waiting;assert.deepEqual(opened,[1]);assert.equal(e.exits.length,0);assert.ok(!e.document.getElementById('towerPass'));
+});
+test('大厅服务器读取失败可以重试，未登记只带路去铁甲守卫',async()=>{
+ const e=setup(),p={account:'7330001',server:1};
+ let calls=0;
+ e.root.BoxAPI={getProfile:()=>p,request:async()=>{if(!calls++)throw Error('offline');return {kunta:null};}};
+ const settle=()=>new Promise(resolve=>setImmediate(resolve));
+ e.load('towerHall');await settle();
+ const pass=e.document.getElementById('towerPass');assert.match(pass.textContent,/重新读取/);
+ pass.click();await settle();assert.match(pass.textContent,/成为隐卫/);
+ pass.click();assert.deepEqual(e.exits.map(d=>d.target),['midao']);
+});

@@ -1,3 +1,4 @@
+import {historicalTowerWin} from './helpers/tower-history.mjs';
 import test from 'node:test';
 import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import assert from 'node:assert/strict';
@@ -63,6 +64,7 @@ test('deployment drain covers new tower start while authenticated turns and aban
 test('live room join and authenticated API share all nine floor ids, close an abandoned challenge and keep the next room playable',async t=>{
  const x=await fixture(t),a=await x.user('塔楼游历');await x.connect(a);await x.enroll(a);
  x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',540) WHERE account=?").run(a.account);
+ historicalTowerWin(x.db,a.account,8);
  const directory=await x.api('/api/kunta/catalog',{cookie:a.cookie});assert.equal(directory.data.tower.targets.length,45);
  for(let floor=1;floor<=9;floor++){
   // Walk at a human pace after the initial joins; keep the real WS join limiter enabled.
@@ -77,4 +79,30 @@ test('live room join and authenticated API share all nine floor ids, close an ab
   const b=reply.data.kunta.tower;assert.equal(b.scene,scene);assert.equal(b.target.targetId,id);
  }
  await a.channel.join('towerHall');assert.equal((await x.read(a)).data.kunta.tower.status,'scope-left');
+});
+
+test('a locked tower join preserves the previous room and wallet; a normal keeper win admits only the next floor',async t=>{
+ const x=await fixture(t),a=await x.user('入塔检验');
+ await x.connect(a);
+ const failJoin=async scene=>{
+  const {wait,socket,packets}=a.channel,from=packets.length;
+  const prior=x.game.store.getProfile(a.account);
+  socket.send(JSON.stringify({type:'join',server:1,scene}));
+  const denied=await wait('error',p=>p.code==='tower',from);
+  assert.deepEqual(denied.requested,{server:1,scene});assert.equal(denied.resume,'towerHall');
+  const after=x.game.store.getProfile(a.account);
+  assert.equal(after.scene,prior.scene);assert.equal(after.coins,prior.coins);return denied.message;
+ };
+ assert.match(await failJoin('tower1F'),/铁甲守卫/);await x.enroll(a);
+ assert.match(await failJoin('tower2F'),/护目战神/);
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',13875,'$.secretOrders',20) WHERE account=?").run(a.account);
+ await a.channel.join('tower1F');const me=(await x.read(a)).data.kunta;
+ let b=(await x.action(a,{action:'startTower',targetId:1004,expectedRevision:me.revision})).data.kunta.tower;
+ while(b.status==='active'){
+  x.advance(401);
+  b=(await x.action(a,{action:'towerTurn',battleId:b.id,targetId:1004,turn:b.turn,move:'attack'})).data.kunta.tower;
+ }
+ assert.equal(b.status,'won');await new Promise(resolve=>setTimeout(resolve,1100));
+ await a.channel.join('tower2F');assert.match(await failJoin('tower3F'),/钢甲螺蛳/);
+ assert.equal(x.game.store.getProfile(a.account).scene,'tower2F');
 });

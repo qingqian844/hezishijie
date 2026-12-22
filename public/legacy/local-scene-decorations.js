@@ -33,6 +33,7 @@
   let paopao = null;
   let wetlandElder = null;
   let towerHall = null;
+  let towerGuide = null;
   let towerHallMotion = null;
   let towerStoneAtlas = null;
   let towerHallStyle = null;
@@ -59,6 +60,8 @@
     wetlandElder = null;
     paopao?.remove();
     paopao = null;
+    towerGuide?.destroy();
+    towerGuide = null;
     towerHall?.remove();
     towerHall = null;
     towerHallMotion?.remove();
@@ -99,6 +102,110 @@
       node.classList.add('scene-decoration-tree');
       node.appendChild(image);
     }
+  }
+
+  function prepareTowerGuide(container) {
+    const api = window.BoxAPI, account = String(api?.getProfile?.()?.account || '');
+    const server = api?.getProfile?.()?.server;
+    if (!account || !api?.request) return null;
+    const sign = document.createElement('button');
+    sign.type = 'button';
+    sign.id = 'towerPass';
+    sign.className = 'scene-decoration tower-pass';
+    const name = document.createElement('strong'), detail = document.createElement('span');
+    sign.appendChild(name);
+    sign.appendChild(detail);
+    container.appendChild(sign);
+    let closed = false, pending, route = null, revision = -1, hint = -1;
+    const current = () => !closed && !destroyed && sign.isConnected && getSceneId() === 'towerHall' &&
+      String(api.getProfile()?.account) === account && api.getProfile()?.server === server;
+    const destination = () => route.floor ? 'tower' + route.floor + 'F' : 'towerHallO';
+    const badge = floor => floor > route.floor ? '未开启' : floor === route.floor && !route.complete ? '可挑战' : '可进入';
+    function paint() {
+      if (!route || !current()) return;
+      const {floor, keeper, complete} = route;
+      for (const stone of TOWER_STONES) {
+        const n = Number(stone.digit), door = document.getElementById('tower' + n + 'F');
+        if (door) {
+          door.dataset.towerState = badge(n);
+          door.setAttribute('aria-label', '使命之塔第 ' + n + ' 层 · ' + badge(n));
+        }
+        const cell = towerHallMotion?.querySelector('[data-floor="' + n + '"]');
+        if (cell) cell.dataset.towerState = badge(n);
+      }
+      name.textContent = complete ? '九层已通关' : floor ? '第 ' + floor + ' 层 · ' + keeper.name : '成为隐卫';
+      detail.textContent = complete ? '九层全部开放，再去塔顶' : floor ?
+        '精力 ' + keeper.fee.energy + '　密令 ' + keeper.fee.orders + '　›' : '去密道找铁甲守卫　›';
+      sign.title = !floor ? '前往密道' : '进入第 ' + floor + ' 层';
+      sign.disabled = false;
+    }
+    function read() {
+      if (!current() || pending) return pending;
+      sign.disabled = true;
+      name.textContent = '使命之塔';
+      detail.textContent = '正在查阅战绩…';
+      pending = (async () => {
+        try {
+          for (let tries = 0; tries < 2; tries++) {
+            const packet = await api.request('/api/kunta', {adoptProfile:false});
+            if (!current()) return;
+            const k = packet.kunta, next = k === null ? {floor:0} : k?.towerProgress;
+            if (!next || (k && (String(k.account) !== account || !Number.isSafeInteger(k.revision) ||
+                !Number.isSafeInteger(next.floor) || next.floor < 1 || next.floor > 9 ||
+                next.keeper?.targetId !== 999 + next.floor * 5 || !next.keeper.fee))) break;
+            if ((k?.revision ?? 0) < Math.max(revision, hint)) continue;
+            route = next;
+            revision = k?.revision ?? 0;
+            paint();
+            return;
+          }
+        } catch {}
+        if (!current()) return;
+        route = null;
+        name.textContent = '战绩暂未读到';
+        detail.textContent = '点这里重新读取';
+        sign.disabled = false;
+      })().finally(() => { pending = null; });
+      return pending;
+    }
+    function changed(event) {
+      const data = event.detail;
+      if (!current() || String(data?.account) !== account || !Number.isSafeInteger(data.revision) ||
+          data.revision <= Math.max(revision, hint)) return;
+      hint = data.revision;
+      read();
+    }
+    function checkOwner() { if (!current()) destroy(); }
+    function destroy() {
+      if (closed) return;
+      closed = true;
+      sign.remove();
+      window.removeEventListener('box:kunta-updated', changed);
+      window.removeEventListener('box:profile', checkOwner);
+      window.removeEventListener('box:logout', destroy);
+    }
+    sign.addEventListener('click', event => {
+      event.stopPropagation();
+      if (!current()) return;
+      if (!route) return read();
+      document.getElementById(destination())?.click();
+    });
+    window.addEventListener('box:kunta-updated', changed);
+    window.addEventListener('box:profile', checkOwner);
+    window.addEventListener('box:logout', destroy);
+    read();
+    return {paint, destroy, async enter(floor, proceed) {
+      if (pending || !route) await read();
+      if (!current()) return;
+      if (!route) return window.swal?.('使命之塔', '战绩暂未读到，请点右上方的牌子重试。');
+      if (floor <= route.floor) return proceed();
+      const pass = route, needed = pass.keeper;
+      const ok = await window.swal?.({title:'第 ' + floor + ' 层尚未开启',
+        text:!needed ? '先到中央车站密道，找铁甲守卫登记成为隐卫。' :
+          '先战胜第 ' + pass.floor + ' 层的' + needed.name + ' Lv' + needed.level + '，就能打开第 ' + (pass.floor + 1) + ' 层。每次挑战消耗 ' + needed.fee.energy + ' 点精力和 ' + needed.fee.orders + ' 个密令。',
+        buttons:['留在大厅', !needed ? '去密道' : '去第 ' + pass.floor + ' 层']});
+      if (ok && current() && route === pass) document.getElementById(destination())?.click();
+    }};
   }
 
   function decorateTowerHall(container) {
@@ -228,6 +335,7 @@
           width: stone.width + 'px', height: height * scale + 'px', overflow: 'visible',
           '--tower-stone-period': (4.2 + index % 4 * .65) + 's', '--tower-stone-phase': (-index * .63) + 's'
         });
+        cell.dataset.floor = stone.digit;
         cell.dataset.sourceVisual = String(index + 1);
         cell.dataset.atlasFrame = String(stone.frame);
         const crop = displayPart('tower-hall-stone-crop', {inset: '0', overflow: 'hidden'});
@@ -251,6 +359,7 @@
         layer.appendChild(cell);
         if (sprite.complete && sprite.naturalWidth > 0) spriteReady();
       });
+      towerGuide?.paint();
       revealTowerHallMotion();
     };
     atlas.addEventListener('load', ready, {once: true});
@@ -580,7 +689,10 @@
     if (id === '7') decorateWetland(container);
     if (id === 'tower1F') decorateTrees(container);
     if (id === 'garage') decorateGarage(container);
-    if (id === 'towerHall') decorateTowerHall(container);
+    if (id === 'towerHall') {
+      decorateTowerHall(container);
+      towerGuide ??= prepareTowerGuide(container);
+    }
     if (id === 'meditationRoom' && !dojo) dojo = decorateDojo(container);
   }
 
@@ -610,7 +722,10 @@
     document.removeEventListener('visibilitychange', pauseTowerHallMotion);
   }
 
-  window.BoxSceneDecorations = {refresh, destroy};
+  window.BoxSceneDecorations = {refresh, destroy, enterTower(floor, proceed) {
+    if (towerGuide) return towerGuide.enter(floor, proceed);
+    if (!destroyed && getSceneId() === 'towerHall') return proceed();
+  }};
   window.addEventListener('box:scenechanged', onSceneChanged);
   window.addEventListener('blur', hideTooltip);
   document.addEventListener('visibilitychange', pauseTowerHallMotion);

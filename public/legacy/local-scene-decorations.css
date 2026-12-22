@@ -192,3 +192,21 @@
 #dojoScene .dojo-bounty{left:151px;top:151px;z-index:3;width:87px;height:151px;border:5px solid #693213;border-radius:7px 7px 15px 15px;background:linear-gradient(115deg,#ffe29a,#fff5ba 44%,#ffc96a 91%);box-shadow:0 4px 2px #39130077,0 0 0 3px #f5b531,inset 0 0 0 3px #ffeba1,inset 0 0 0 5px #c75e1c;writing-mode:vertical-rl;text-orientation:upright;color:#95200b;letter-spacing:4px;text-shadow:0 2px white;font:bold 29px/76px KaiTi,'Microsoft YaHei',serif;text-align:center}
 #dojoScene .dojo-bounty:before{content:"";position:absolute;left:7px;top:-16px;width:59px;height:14px;background:radial-gradient(circle,#ffda58 13%,#cc7318 32%,#703319 45%,transparent 50%) 0 0/31px 14px}
 #dojoScene .dojo-bounty:hover,#dojoScene .dojo-bounty:focus-visible{filter:brightness(1.18) drop-shadow(0 0 7px #ffd63e);transform:rotate(-3deg)}
+
+/* The original stone images continue to float above their own walking exits. */
+.tower-hall-stone[data-tower-state="未开启"] .tower-hall-stone-crop{filter:grayscale(.8) brightness(.74)}
+.tower-hall-stone[data-tower-state="未开启"] .tower-hall-stone-digit{color:#d7e4ee!important}
+.tower-hall-stone[data-tower-state="未开启"]::after{content:"";position:absolute;right:-3px;bottom:1px;width:14px;height:12px;
+  background:radial-gradient(ellipse at center,#502b14 0 18%,transparent 21%),linear-gradient(#ffe99a,#ed8c1a);
+  border:1px solid #653716;border-radius:3px;box-shadow:0 1px 1px #482313}
+.tower-hall-stone[data-tower-state="未开启"]::before{content:"";position:absolute;z-index:1;right:0;bottom:13px;width:6px;height:6px;
+  border:2px solid #ffeeac;border-bottom:0;border-radius:6px 6px 0 0;filter:drop-shadow(0 1px 1px #381b0d)}
+.tower-hall-stone[data-tower-state="可挑战"]{filter:drop-shadow(0 0 6px #fff578) drop-shadow(0 0 13px #4ef)}
+#mapContainer .tower-pass{position:absolute;z-index:110;left:760px;top:82px;width:204px;min-height:64px;
+  padding:5px 6px;pointer-events:auto;cursor:pointer;color:#fff5c9;text-align:center;font:14px/22px SimSun,sans-serif;
+  border:2px solid #684329;border-radius:13px;background:linear-gradient(#996331,#68381b 50%,#582c17 51%,#774726);
+  box-shadow:inset 0 0 0 2px #d7a455,0 3px 0 #39220f,0 4px 7px #170e0877;text-shadow:0 1px #321b08}
+.tower-pass strong,.tower-pass span{display:block}
+.tower-pass strong{font-size:16px;color:#ffec84}
+.tower-pass:enabled:hover,.tower-pass:focus-visible{filter:brightness(1.19);outline:2px solid #ffdb68;outline-offset:1px}
+.tower-pass:enabled:active{transform:translateY(2px)}

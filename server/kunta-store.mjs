@@ -213,6 +213,31 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
  function expire(account,state){const b=currentPractice(account,state);if(b?.status!=='active')return;
   const p=actor(account);if(now()>=b.expiresAt)finishPractice(account,state,b,'expired');else if(p.server!==b.server||p.scene!==b.scene)finishPractice(account,state,b,'scope-left');
  }
+ // Previous versions allowed free floor selection. Preserve a proven upper
+ // win on its own floor and a keeper win through the following floor.
+ // Never infer progress from the saved position, avatar level or an invite.
+ function towerProgress(account){
+  const row=one(`SELECT max(floor+(target_id=999+5*floor)) AS reached FROM (
+    SELECT floor,target_id FROM yinwei_tower_completions WHERE account=? AND outcome='won' AND qualified=1
+    UNION ALL
+    SELECT floor,target_id FROM yinwei_upper_tower_completions WHERE account=? AND outcome='won' AND qualified=1
+  )`,account,account);
+  const reached=row?.reached??1,floor=Math.min(9,reached);
+  const {name,level,targetId,scene,fee}=TOWER_TARGET_BY_ID.get(999+5*floor);
+  return {floor,complete:reached>9,keeper:{name,level,targetId,scene,fee:{...fee}}};
+ }
+ function towerDoorMessage(account,scene){
+  if(!/^tower[1-9]F$/.test(scene))return '';
+  const state=read(account);
+  if(!state)return '请先到中央车站密道找铁甲守卫，登记成为隐卫。';
+  const {floor,keeper}=towerProgress(account);
+  if(Number(scene[5])<=floor)return '';
+  // Allow an in-progress legacy fight to reconnect. Opening another fight
+  // still requires the normal floor check once this one ends.
+  const b=currentTower(account,state);
+  if(b?.scene===scene&&activeTower(account,b))return '';
+  return '请先战胜第 '+floor+' 层的'+keeper.name+' Lv'+keeper.level+'，才能进入下一层。';
+ }
  function expireTower(account,state){const b=currentTower(account,state);if(b?.status!=='active')return;const p=actor(account);
   if(now()>=b.expiresAt)finishTower(account,state,b,'expired');else if(!towerInScope(p,b))finishTower(account,state,b,'scope-left');
  }
@@ -223,7 +248,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
  const {getFortune,fortuneAction,record:markFortune,yearBonus}=createFortune({grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining});
  const bounties=createBounties({actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining});
  const expeditions=createExpeditions({yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
- const journey=createJourney({db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
+ const journey=createJourney({towerProgress,db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
  function getJourney(account){return transaction(()=>journey.view(actor(account),read(account)));}
  function expireCombat(account,state){
   expire(account,state);expireTower(account,state);
@@ -261,6 +286,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    const tower=currentTower(account,state),towerEffect=tower?.receiptId?one("SELECT payload FROM kunta_events WHERE account=? AND source_kind='tower' AND source_id=? AND effect_version=?",account,tower.id,R.version):null,towerGrowth=towerEffect?JSON.parse(towerEffect.payload):null;
    const trial=activeTrial(account,now());
    if(trial)dto.towerEnvoyUntil=trial.expiresAt;
+   dto.towerProgress=towerProgress(account);
    dto.towerPrizes=paidTowerResults(account,now()).map(({targetId,outcome})=>({targetId,outcome}));
    dto.tower=tower?{...Object.fromEntries(Object.entries(clone(tower)).filter(([key])=>key!=='missionScope'&&key!=='sportsWeek')),growth:towerGrowth,receipt:tower.receiptId?{id:tower.receiptId,kind:'kuntaTower',battleId:tower.id,targetId:tower.target.targetId,floor:tower.target.floor,returnScene:tower.returnScene,outcome:tower.status,qualified:tower.qualified,
     xpAdded:towerGrowth?.xpAdded??0,itemsGranted:[],worldCoins:towerGrowth?.worldCoins??0,economicReward:clone(towerGrowth?.economicReward??null),
@@ -543,6 +569,8 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
      const target=clone(TOWER_TARGET_BY_ID.get(body.targetId));
      if(profile.scene!==target.scene||profile.visitOwner||profile.visitTeamId)fail(409,'KUNTA_TOWER_SCENE','请在目标所在的公共塔层发起挑战');
      const derived=deriveKuntaCombat(state,items(account)),id=uuid();
+     const locked=towerDoorMessage(account,target.scene);
+     if(locked)fail(409,'KUNTA_TOWER_LOCKED',locked);
      const {energy,orders,minimum}=target.fee;
      if(orders&&(!Number.isSafeInteger(state.secretOrders)||state.secretOrders<orders))
       fail(409,'KUNTA_TOWER_ORDERS','挑战'+target.name+'需要 '+orders+' 个密令，可先挑战小怪或去道场训练。');
@@ -664,5 +692,5 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
   saga.duel(account,self,other);
   return markFortune(account,'duel',event.duelId,event.outcome,event.completedAt,event.opponentAccount);
  }
- return {getFortune,fortuneAction,...bounties,...trailGifts,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {getFortune,fortuneAction,...bounties,...trailGifts,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

@@ -215,3 +215,15 @@ test('怪物悬赏令保留两条完成路线；使命副本跳转带上对应�
  x.click(l.name);x.click('前往'+l.place);
  assert.equal(messages.at(-1).target,l.target);assert.equal(messages.at(-1).depth,l.depth);
 });
+
+test('使命书只改带路目标，未开层时先挑战当前守层首领，悬赏入口可照常使用',async()=>{
+ const x=fixture(),data=await trailData(),messages=[];
+ x.window.parent={postMessage:m=>messages.push(copy(m))};x.window.location={origin:'http://local'};
+ Object.assign(data.chapters[0].lessons.find(l=>l.id===10),{status:'active',
+  via:{floor:1,destination:'tower1F',target:1004,name:'护目战神'}});
+ await x.api.open();x.reply(()=>data);await x.click('下一页');x.click('怪物悬赏令');
+ assert.ok(!x.button('前往使命之塔 2 层'));assert.equal(x.button('完成本节').disabled,true);
+ x.click('挑战护目战神');x.click('前往悬赏令');
+ assert.deepEqual(messages[0],{type:'box-world:journey-go',destination:'tower1F',target:1004,rule:'tower'});
+ assert.equal(messages[1].rule,'bounty');assert.equal(data.chapters[0].lessons.find(l=>l.id===10).target,1005);
+});

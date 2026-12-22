@@ -9,7 +9,7 @@ import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
 
 const fail=(code,message)=>{throw new ApiError(409,'JOURNEY_'+code,message);};
 const games={pinball:'gamehall',jiaozi:'nongshe'};
-export function createJourney({db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle}){
+export function createJourney({towerProgress,db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle}){
   db.exec(`CREATE TABLE IF NOT EXISTS journey_game_starts(
     ticket TEXT PRIMARY KEY REFERENCES reward_tickets(token_hash) ON DELETE CASCADE,
     scene TEXT NOT NULL,server INTEGER NOT NULL) STRICT;
@@ -67,6 +67,7 @@ export function createJourney({db,one,all,run,now,getLiveActor,items,addXp,event
     const intro=prior?.index===8&&Array.isArray(prior.completed)&&prior.completed.length===8&&
       prior.completed.every((r,i)=>r?.id===i+1&&typeof r.receiptId==='string'&&r.receiptId.length>=8&&Number.isSafeInteger(r.completedAt))?8:rows;
     const proof=state?proofs(p,state):()=>false;
+    const route=state?towerProgress(p.account):null;
     let enabled=!!state&&intro===8;
     const chapters=journey.map(ch=>{
       const open=enabled;
@@ -75,7 +76,11 @@ export function createJourney({db,one,all,run,now,getLiveActor,items,addXp,event
         const can=open&&(l.branch||enabled);
         const status=receipt?'completed':!can?'locked':proof(l)?'ready':'active';
         if(!receipt&&!l.branch)enabled=false;
-        return {...l,status,...(receipt?{receipt}:{})};
+        // Keep the original lesson and proof. Only its navigation detours
+        // to the next keeper until the intended destination is playable.
+        const via=status==='active'&&l.rule==='tower'&&route&&Number(l.destination[5])>route.floor?
+          {floor:route.floor,target:route.keeper.targetId,destination:route.keeper.scene,name:route.keeper.name}:null;
+        return {...l,status,...(receipt?{receipt}:{}),...(via?{via}:{})};
       });
       return {chapter:ch.chapter,name:ch.name,bonus:{...ch.bonus},open,paid:enabled,lessons};
     });

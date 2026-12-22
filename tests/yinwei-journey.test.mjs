@@ -107,6 +107,17 @@ test('every entry is attainable: finish all fifteen chapters, spend a leaf, coll
  for(let i=0;i<2;i++)act('temper',{instanceId:me().loadout.weapon.instanceId,scene:'tower1F',server:1});
  p.visit('nongshe');play('jiaozi');play('jiaozi');p.visit('gamehall');play('pinball');play('pinball');
  function win(l){
+  if(l.rule==='tower'){
+   const via=l.id&&lesson(l.id).via;
+   if(via){
+    assert.equal(via.floor,me().towerProgress.floor);
+    assert.equal(via.target,999+5*via.floor);
+    assert.ok(via.floor<Number(l.destination[5]));
+    win({...via,rule:'tower'});
+    assert.equal(me().towerProgress.floor,via.floor+1);
+    return win(l);
+   }
+  }
   const targetId=l.target,areaId=l.target;
   p.visit(l.destination);tick(5400000);
   if(l.rule==='tower'){

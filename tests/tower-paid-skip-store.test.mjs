@@ -1,3 +1,4 @@
+import {historicalTowerWin} from './helpers/tower-history.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -164,12 +165,13 @@ test('a real keeper on floor nine uses normal turns for paid resolution, with no
  const manual=fixture(t),fast=fixture(t);
  for(const x of [manual,fast]){
   x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?) WHERE account=?").run(100,A);
+  historicalTowerWin(x.db,A,8);
   x.position(A,{scene:'tower9F'});
  }
  const n=manual.normal(manual.start(1044)),body=fast.skipBody(fast.start(1044));
  fast.position(A,{scene:'tower8F'});reject(()=>fast.act(body),'KUNTA_TOWER_SCENE');assert.equal(fast.debitCalls(),0);
  fast.position(A,{scene:'tower9F'});const p=fast.act(body);
  assert.deepEqual(comparable(p.kunta.tower),comparable(n.kunta.tower));assert.equal(p.kunta.tower.status,'lost');
- assert.equal(p.kunta.tower.receipt.floor,9);assert.equal(fast.count('yinwei_upper_tower_completions'),1);assert.equal(fast.count('yinwei_tower_completions'),0);
+ assert.equal(p.kunta.tower.receipt.floor,9);assert.equal(fast.count('yinwei_upper_tower_completions'),2);assert.equal(fast.count('yinwei_tower_completions'),0);
  assert.equal(fast.act(body).replayed,true);assert.equal(fast.debitCalls(),1);assert.equal(fast.wallet.getBoxCrystals(A).boxCrystals.balance,0);
 });

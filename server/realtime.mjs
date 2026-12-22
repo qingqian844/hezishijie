@@ -556,6 +556,13 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
           return;
         }
       }
+      if(/^tower[1-9]F$/.test(m.scene)){
+        const reason=store.towerDoorMessage(c.account,m.scene);
+        if(reason){
+          error(c,'tower',reason,{requested:{scene:m.scene,server:m.server},resume:'towerHall'});
+          return;
+        }
+      }
       if(m.scene==='leitai'&&(!origin||origin.server!==m.server||!['midao','leitai'].includes(origin.scene))){
         error(c,'ring','请先从中央车站走进密道，再到擂台。',{requested:{scene:m.scene,server:m.server},resume:'midao'});
         return;

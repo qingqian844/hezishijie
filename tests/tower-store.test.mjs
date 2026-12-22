@@ -1,3 +1,4 @@
+import {historicalTowerWin} from './helpers/tower-history.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {kuntaFixture} from './helpers/kunta-fixture.mjs';
@@ -157,6 +158,7 @@ test('an old in-progress tower retains its original HP, damage and no-reward con
 test('upper tower directory, separate receipts and all forty encounters are playable with a legal capped loadout',t=>{
  const x=kuntaFixture(t),a=x.user();x.enroll(a);
  x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?) WHERE account=?").run(620,a);
+ historicalTowerWin(x.db,a,1);
  const upper=TOWER_TARGETS.slice(5);assert.equal(upper.length,40);
  const names=[["齿轮怪","钢甲螺蛳"],["浮石小怪","炽焰罗刹"],["大眼小鬼","大烟呆熊"],["闪电怪","黄金鹰眼"],["利齿书怪","百变小丑"],["圣棋怪","利刃将军"],["猫头客","黑龙骑士"],["兔子怪怪","白面赤狐"]];
  x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(13875,a);
@@ -174,11 +176,11 @@ test('upper tower directory, separate receipts and all forty encounters are play
   const record=x.db.prepare('SELECT * FROM yinwei_upper_tower_completions WHERE account=? AND battle_id=?').get(a,b.id);
   assert.equal(record.target_id,target.targetId);assert.equal(record.floor,floor);assert.equal(record.receipt_id,b.receipt.id);
  }
- assert.deepEqual(x.world.getYinweiMissions(a).yinweiMissions,initial);assert.equal(x.db.prepare('SELECT count(*) AS n FROM yinwei_tower_completions').get().n,0);
+ assert.deepEqual(x.world.getYinweiMissions(a).yinweiMissions,initial);assert.equal(x.db.prepare('SELECT count(*) AS n FROM yinwei_tower_completions').get().n,1);
  x.reopen();const previous=economy(x,a);assert.equal(fight(x,a,1044).kunta.tower.receipt.prize,'daily-claimed');assert.deepEqual(economy(x,a),previous);
 });
 test('changing floors closes only the old tower and cannot spend energy for a target in another floor',t=>{
- const x=kuntaFixture(t),a=x.user();x.enroll(a);x.scene(a,'tower2F');
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);historicalTowerWin(x.db,a,2);x.scene(a,'tower2F');
  x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?) WHERE account=?").run(40,a);
  for(const id of [1000,1010,1044])reject(()=>start(x,a,id),'KUNTA_TOWER_SCENE');
  assert.equal(x.world.getKunta(a).kunta.dojo.energy,100);
@@ -187,7 +189,7 @@ test('changing floors closes only the old tower and cannot spend energy for a ta
  assert.equal(x.world.getKunta(a).kunta.dojo.energy,92);
  reject(()=>x.act(a,{action:'towerTurn',battleId:b.id,targetId:1005,turn:0,move:'attack'}),'KUNTA_BATTLE_FINISHED');
  const r=fight(x,a,1014);assert.equal(r.kunta.tower.status,'lost');assert.equal(r.kunta.tower.receipt.worldCoins,3);
- assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_upper_tower_completions').get().n,2);
+ assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_upper_tower_completions').get().n,3);
 });
 
 test('the two filmed opening fights retain their net costs and the documented five-point entry minimum',t=>{
@@ -234,4 +236,46 @@ test('keeper costs roll back on either shortage or write failure and stay spent 
  assert.equal(open().replayed,true);
  x.scene(a,'towerHall');x.reopen();const final=x.world.getKunta(a).kunta;
  assert.equal(final.tower.status,'scope-left');assert.equal(final.secretOrders,0);assert.equal(final.dojo.energy,0);
+});
+
+test('tower progression requires a genuine keeper knockout, survives reopen, and is private',t=>{
+ const x=kuntaFixture(t),a=x.user(),other=x.user();x.enroll(a);x.enroll(other);
+ const path=()=>x.world.getKunta(a).kunta.towerProgress;
+ x.scene(a,'tower2F');
+ const prior=snapshot(x);reject(()=>start(x,a,1005),'KUNTA_TOWER_LOCKED');assert.deepEqual(snapshot(x),prior);
+ assert.equal(path().floor,1);assert.equal(path().keeper.targetId,1004);
+ assert.equal(x.world.getPublicKunta(a).towerProgress,undefined);
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',100) WHERE account=?").run(a);
+ x.scene(a,'tower1F');assert.equal(fight(x,a,1004).kunta.tower.status,'lost');assert.equal(path().floor,1);
+ const defend=fight(x,a,1004,'defend').kunta.tower;
+ assert.equal(defend.status,'won');assert.equal(defend.qualified,false);assert.equal(path().floor,1);
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',13875) WHERE account=?").run(a);
+ assert.equal(fight(x,a,1003).kunta.tower.status,'won');assert.equal(path().floor,1);
+ const won=fight(x,a,1004).kunta;
+ assert.equal(won.towerProgress.floor,2);assert.equal(won.towerProgress.keeper.targetId,1009);
+ x.reopen();assert.deepEqual(path(),won.towerProgress);
+ assert.equal(x.world.getKunta(other).kunta.towerProgress.floor,1);
+ assert.match(x.world.towerDoorMessage(a,'tower8F'),/钢甲螺蛳/);
+ assert.equal(x.world.towerDoorMessage(a,'tower2F'),'');
+});
+test('pre-gate qualified wins preserve the highest playable floor, scope changes never invent a win',t=>{
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);
+ const path=()=>x.world.getKunta(a).kunta.towerProgress;
+ historicalTowerWin(x.db,a,9,{qualified:false});assert.equal(path().floor,1);
+ historicalTowerWin(x.db,a,5,{keeper:false});assert.equal(path().floor,5);
+ historicalTowerWin(x.db,a,7);assert.equal(path().floor,8);
+ historicalTowerWin(x.db,a,8);assert.equal(path().floor,9);assert.equal(path().complete,false);
+ historicalTowerWin(x.db,a,9);assert.equal(path().complete,true);assert.equal(path().floor,9);
+ const before=snapshot(x);x.reopen();assert.equal(path().complete,true);assert.deepEqual(snapshot(x),before);
+});
+test('a pre-gate active challenge may resume on its original floor without unlocking later starts',t=>{
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);
+ historicalTowerWin(x.db,a,1);x.scene(a,'tower2F');
+ const b=start(x,a,1005).kunta.tower;
+ x.db.prepare("DELETE FROM yinwei_tower_completions WHERE account=?").run(a);
+ x.reopen();assert.equal(x.world.towerDoorMessage(a,'tower2F'),'');
+ assert.match(x.world.towerDoorMessage(a,'tower3F'),/护目战神/);
+ x.act(a,{action:'abandonTower',battleId:b.id,targetId:1005});
+ assert.match(x.world.towerDoorMessage(a,'tower2F'),/护目战神/);
+ reject(()=>start(x,a,1005),'KUNTA_TOWER_LOCKED');
 });

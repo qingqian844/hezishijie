@@ -279,7 +279,8 @@
    panel.appendChild(node('strong','ym-condition ym-condition-'+l.status,trailStatus(l)));
    panel.appendChild(node('p','ym-trail-goal',l.goal));
    var lock=!trail.enrolled?'先在密道找铁甲守卫，登记成为隐卫。':trail.intro<8?'请先完成第一章（'+trail.intro+'/8）。':ch.open?'完成本章前一节主线后解锁。':'完成上一章主线后解锁。';
-   panel.appendChild(node('p','ym-trail-note',l.status==='locked'?lock:l.receipt?
+   panel.appendChild(node('p','ym-trail-note',l.status==='locked'?lock:l.via?
+    '先战胜第 '+l.via.floor+' 层的'+l.via.name+'，开放下一层。原任务进度保留。':l.receipt?
     '本节已领取：'+(l.receipt.xpAdded?'经验 ×'+l.receipt.xpAdded:'满级不再增加经验')+(l.receipt.bonus?'，'+bonus.name+' ×'+bonus.quantity:'')+'。':
     '本地复原目标 · 已有记录也算。每节经验 +50，满级不再增加。'));
    var actions=node('div','ym-trail-actions');
@@ -296,7 +297,8 @@
      window.parent.postMessage({type:'box-world:journey-go',destination:'desk',rule:'bounty',
       target:{account:trail.account,server:trail.server,scene:trail.scene}},window.location.origin);
     },busy));
-    if(l.status!=='ready')actions.appendChild(button('前往'+l.place,()=>leaveFor(l),busy));
+    if(l.via)actions.appendChild(button('挑战'+l.via.name,()=>leaveFor({...l,...l.via}),busy));
+    else if(l.status!=='ready')actions.appendChild(button('前往'+l.place,()=>leaveFor(l),busy));
     actions.appendChild(button('完成本节',()=>claimTrail(l),busy||l.status!=='ready','ym-complete'));
    }
    panel.appendChild(actions);panel.appendChild(node('div','ym-trail-info',trailInfo||(story?'故事为可选支线，不影响主线奖励。':'本章主线全部完成时自动领取章节奖励。')));

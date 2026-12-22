@@ -385,3 +385,14 @@ test('轮值板只接收当前房间和本人事件，发包固定本服本场�
   s.receive({type:'presence',self:{account:'1001',scene:'1',server:1,x:440,y:300,direction:1},players:[]});
   assert.equal(post(),false);s.receive({...event,scene:'1'});assert.equal(notices().length,1);
 });
+
+test('塔层未开启只让当前进房退回选层大厅，不响应过期回包和外部指定的去处',()=>{
+ const {context,socket,handlers}=stationClient(),loads=[],notices=[];
+ context.BoxScenes.load=id=>loads.push(id);context.swal=(title,msg)=>notices.push(msg);
+ const go=id=>{context.BoxScenes.current=id;handlers.get('box:scenechanged')();};
+ const denied=(scene,resume='towerHall',server=1)=>socket.receive({type:'error',code:'tower',
+  requested:{scene,server},resume,message:'先挑战护目战神'});
+ go('tower3F');denied('tower2F');denied('tower3F','home');denied('tower3F','towerHall',2);
+ assert.deepEqual(loads,[]);denied('tower3F');assert.deepEqual(loads,['towerHall']);
+ assert.deepEqual(notices,['先挑战护目战神']);go('1');denied('1');assert.deepEqual(loads,['towerHall']);
+});

@@ -498,3 +498,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 塔怪目录 `tower.targets[].fee` 和新开战的目标快照含 `energy` 实扣、`minimum` 起战所需精力、`orders` 密令消耗。旧战斗仍按原快照完成。发起方只提交原有目标、版本与请求编号，消耗由服务端计算。
 - `KUNTA_ENERGY` 与 `KUNTA_TOWER_ORDERS` 均不消耗资源。精力、密令、开战记录与请求去重在同一事务内，胜负奖励另计。
+
+### 使命之塔升层（第 353 批）
+
+- 私人 `kunta.towerProgress` 的 `floor` 为已开放的最高楼层，`keeper` 给出该层首领和消耗，`complete` 表示已战胜第九层首领。只读取本人已有塔战结算，按 `outcome=won` 及 `qualified=1` 判断，不写入虚拟通关记录。
+- 进房时检查未开放楼层，保留原房间并通过 `tower` 错误提示回大厅。开战独立校验，未开放返回 `KUNTA_TOWER_LOCKED`，不消耗密令或精力。使命书中可接却暂不可达的塔层任务附带 `via`，只用于导航。

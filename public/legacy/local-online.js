@@ -462,6 +462,11 @@
         if(joined||packet.requested?.scene!=='leitai'||!matchingRoom(packet.requested)||packet.resume!=='midao')return;
         root.BoxScenes?.load('midao');root.swal?.('系统提示',packet.message);return;
       }
+      if(packet.code==='tower'){
+        if(!packet.requested||!matchingRoom(packet.requested)||joined||packet.resume!=='towerHall'||
+           !/^tower[1-9]F$/.test(packet.requested.scene))return;
+        root.BoxScenes?.load('towerHall');root.swal?.('使命之塔',packet.message);return;
+      }
       if(packet.code==='camp'){
         if(!packet.requested||!matchingRoom(packet.requested)||joined||packet.resume!=='square')return;
         root.BoxScenes?.load('square');root.swal?.('系统提示',packet.message);return;

@@ -399,7 +399,7 @@
         const towerLabel=id==='tower1F'?({treeM1:'小树怪 Lv2',treeM2:'小树怪 Lv4',treeM3:'小树怪 Lv6',treeM4:'小树怪 Lv8',towerBoss1:'护目战神 Lv10'})[op.id]:op.battle?op.label:null;
         const tooltipLabel=towerLabel || op.label || (destination ? sceneName(destination) : '');
         el.className=(op.type===1||op.type===2?'door':'flag')+(op.type>1?' game-cursor':'');
-        const hint=()=>op.path?.kind?.startsWith('mos')?'':(counter||op.id==='frogPond')?el.getAttribute('aria-label'):tooltipLabel;
+        const hint=()=>op.floorDial&&el.dataset.towerState?el.getAttribute('aria-label'):op.path?.kind?.startsWith('mos')?'':(counter||op.id==='frogPond')?el.getAttribute('aria-label'):tooltipLabel;
         if(op.towerRect||op.floorDial)towerPiece(el,op);
         if(op.hall){
           Object.assign(el.style,bounds(op.hall));el.classList.add('hall-spot');

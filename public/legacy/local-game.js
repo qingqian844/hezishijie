@@ -211,6 +211,11 @@
     moveTo(event.clientX-25,event.pageY-65,false,{exit:true,doorId:door.id,onArrival:()=>{
       if(scene!==origin||!door.isConnected||!permit())return;
       if(scene==='divingroom'&&!window.BoxOnline?.ready){modal('系统提示','客栈正在重新连接，请稍后退房。');return;}
+      if(origin==='towerHall'&&/^tower[1-9]F$/.test(destination)&&window.BoxSceneDecorations?.enterTower){
+        return window.BoxSceneDecorations.enterTower(Number(destination[5]),()=>{
+          if(scene===origin&&door.isConnected)window.BoxScenes?.load(destination);
+        });
+      }
       if(window.BoxTheater?.handleHotspot(door.id))return;
       const owner=window.BoxSocial?.ownerForScene?.(origin);
       if(owner&&owner!==profile.account){

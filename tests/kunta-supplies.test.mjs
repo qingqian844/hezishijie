@@ -1,3 +1,4 @@
+import {historicalTowerWin} from './helpers/tower-history.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -172,6 +173,7 @@ test('密使塔战 · 战败不加经验，掉落卡独立；高层首胜按各�
  assert.equal(lost.status,'lost');assert.equal(lost.receipt.envoyXp,undefined);
  assert.equal(lost.receipt.xpAdded,0);assert.equal(lost.receipt.bandsAdded,4);assert.equal(lost.receipt.cardUsed.left,4);
  db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(11700,a);
+ historicalTowerWin(db,a,1);
  const win=finish(start(1005)),terms=win.target.prizes.won;
  assert.equal(win.status,'won');assert.equal(win.receipt.envoyXp,2);
  assert.equal(win.receipt.xpAdded,2*terms.xp);assert.equal(win.receipt.bandsAdded,terms.bands*2);
