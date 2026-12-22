@@ -47,6 +47,11 @@ header h1{font-size:35px;letter-spacing:1px}
 .hp,.clock{font-weight:bold;background:#692b17;padding:5px 22px;border:2px solid #ba7029;border-radius:20px;color:#fff3ba}
 .clock{font-variant-numeric:tabular-nums;padding:4px 10px}
 .heart{color:#c72918;letter-spacing:3px;font-size:35px;text-shadow:0 2px #fff}
+.heart.envoy{display:inline-flex;align-items:center;gap:7px;font-size:32px;white-space:nowrap}
+.heart.envoy::before,.hunt-benefit{font:700 15px/22px "Microsoft YaHei",sans-serif;letter-spacing:1px;text-shadow:none;
+ background:#765198;color:#fff7c9;border:2px solid #ffe8ad;border-radius:14px;padding:1px 8px}
+.heart.envoy::before{content:"密使"}
+.hunt-benefit{display:block;width:max-content;margin:0 auto 8px}
 .minor{font-size:16px;padding:6px 14px}
 .range{position:relative;isolation:isolate;overflow:hidden;border-radius:10px;background:linear-gradient(#e36937,#ffc16d 37%,#ffe29b 55%,#d38a40 56%,#f1bb6a 69%,#cf8936);outline:4px solid #823515}
 .range i,.self,.range img{position:absolute;pointer-events:none}

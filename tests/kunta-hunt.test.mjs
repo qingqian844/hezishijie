@@ -92,3 +92,58 @@ test('大战华雄 · 张绣、徐庶独立收集，发放失败回滚，能戴�
  assert.throws(()=>answer(shot),/event blocked/);assert.deepEqual(read(),before);
  db.exec('DROP TRIGGER freeze_hunt');answer(shot);assert.equal(bow().status,'won');
 });
+
+function claim({store,a,p}){
+ p.visit('4');
+ const {day,slot,ticket}=store.getDreamTrial(a,p.context).trial;
+ const {trial}=store.dreamTrialAction(a,{action:'claim',day,slot,ticket,requestId:randomUUID(),confirmed:true},p.context);
+ p.visit('9');return trial.expiresAt;
+}
+test('大战华雄 · 普通三颗心，密使四颗心，站在箭雨里仍会失败，退场不再补心',t=>{
+ const g=fixture(t),{send,open,answer,turn,read,bow,leave}=g;
+ const same=()=>answer(turn({lane:2}));
+ for(const bad of [{hearts:4},{envoyUntil:1},{envoyHeart:1},{memberOnly:true}])
+  assert.throws(()=>send({...open(),...bad}),{code:'KUNTA_FIELDS'});
+ const initial=read().dojo.energy;
+ send(open());assert.equal(bow().hearts,3);assert.equal(bow().envoyUntil,undefined);
+ for(let i=0;i<3;i++)same();
+ assert.equal(bow().status,'lost');assert.equal(bow().receipt.envoyHeart,undefined);
+ const expires=claim(g),start=open();
+ send(start);assert.equal(bow().envoyUntil,expires);assert.equal(bow().hearts,4);
+ assert.equal(send(start).replayed,true);assert.equal(read().dojo.energy,initial-10);
+ for(let n=0;n<3;n++)same();
+ assert.equal(bow().status,'active');assert.equal(bow().hearts,1);
+ const last=turn({lane:2});answer(last);assert.equal(bow().hearts,0);assert.equal(bow().status,'lost');
+ const prior=read();assert.equal(bow().receipt.envoyHeart,1);
+ assert.equal(send(last).replayed,true);assert.deepEqual(read(),prior);
+ assert.equal(bow().receipt.maskResult,undefined);assert.equal(read().bag.length,2);
+ send(open());send(leave());assert.equal(bow().status,'abandoned');assert.equal(read().dojo.energy,initial-15);
+});
+test('大战华雄 · 开战后体验到期，重读保留余心，躲三箭以六发获胜，下一局恢复普通规则',t=>{
+ const g=fixture(t),{x,db,send,open,answer,turn,read,bow,p,a,store}=g;
+ const expires=claim(g);x.tick(expires-x.now()-1);
+ db.prepare("UPDATE kunta_state SET data=json_set(data,'$.huntProgress',json(?)) WHERE account=?").run('{"misses":2}',a);
+ send(open());assert.equal(bow().hearts,4);
+ for(let n=0;n<3;n++)answer(turn({lane:2}));
+ assert.equal(bow().status,'active');assert.equal(bow().hearts,1);assert.equal(read().dojo.envoyUntil,undefined);
+ assert.equal(bow().envoyUntil,expires);
+ for(let i=0;i<3;i++)answer(turn());
+ const done=bow();
+ assert.equal(done.status,'won');assert.equal(done.hearts,1);assert.equal(done.receipt.shots,6);
+ assert.equal(done.receipt.envoyHeart,1);assert.equal(done.receipt.maskResult,'won');
+ assert.equal(read().bag.length,3);assert.equal(read().totalXp,0);assert.equal(p.profile().coins,3000);
+ const pub=store.getPublicKunta(a);
+ assert.equal(pub.hunt,undefined);assert.equal(pub.envoyUntil,undefined);
+ send(open());assert.equal(bow().hearts,3);assert.equal(bow().envoyUntil,undefined);
+ assert.equal(read().dojo.energy,190);
+});
+test('额外一颗心不增加箭数，不延长挑战时限，另一位玩家体验不生效',t=>{
+ const g=fixture(t),{x,store,send,open,answer,turn,bow,leave,read}=g;
+ const other=x.player('别处的密使','4');claim({store,p:other,a:other.account});
+ send(open());assert.equal(bow().hearts,3);send(leave());
+ claim(g);send(open());assert.equal(bow().hearts,4);
+ for(let i=0;i<10;i++)answer(turn({x:1,y:1}));
+ assert.equal(bow().turn,10);assert.equal(bow().status,'lost');assert.equal(bow().hearts,4);
+ send(open());x.tick(600000);assert.equal(bow().status,'expired');
+ assert.equal(bow().receipt.envoyHeart,1);assert.equal(read().bag.length,2);
+});

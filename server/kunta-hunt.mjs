@@ -20,12 +20,13 @@ export function validateHunt(body,token){
     !inside(body.y,R.height)||!inside(body.lane,5)))fail('FIELDS','请在战场内移动并瞄准。',400);
 }
 
-export function createHunt({now,uuid,write,event,grant,items,getLiveActor}){
+export function createHunt({activeTrial,now,uuid,write,event,grant,items,getLiveActor}){
  function finish(account,state,status,time){
   const b=state.hunt;
   if(b.status!=='active')throw Error('Hunt already settled');
   b.endedAt=time;b.status=status;
   const receipt={id:'hunt:'+b.id,kind:'hunt',outcome:status,hits:R.hp-b.hp,shots:b.turn};
+  if(b.envoyUntil>b.startedAt)receipt.envoyHeart=R.envoyHearts-R.hearts;
   if(status==='won'&&b.hp===0&&b.hearts>0&&b.turn>=R.hp){
    const log=state.huntProgress??={};
    awardMask(huntMaskPool,items(account),log,receipt,id=>grant(account,state,id,receipt.id));
@@ -49,10 +50,13 @@ export function createHunt({now,uuid,write,event,grant,items,getLiveActor}){
   if(!inCave(p)||!actor||actor.scene!==p.scene||actor.server!==p.server)
    fail('ROOM','请在昆塔山洞连接成功后再试。');
   if(body.action==='startHunt'){
+   // Juxia 13054 mentions a better chance of winning. The extra
+   // heart is local and only depends on the actor at the start of play.
+   const trial=activeTrial(account,time);
    spendEnergy(state,time,R.energy);
    state.hunt={id:uuid(),status:'active',server:p.server,scene:p.scene,startedAt:time,
     expiresAt:time+R.expiry,nextAt:time,hp:R.hp,turn:0,lane:2,target:randomInt(5),
-    hearts:R.hearts,last:null,receipt:null};
+    ...(trial&&{envoyUntil:trial.expiresAt}),hearts:trial?R.envoyHearts:R.hearts,last:null,receipt:null};
   }else{
    if(b?.status!=='active'||b.id!==body.huntId||!inCave(p,b)||time>=b.expiresAt)fail('ENDED','这一场已经结束。');
    if(body.action==='leaveHunt'){

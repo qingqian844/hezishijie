@@ -1,4 +1,4 @@
-import {huntRules,archer,aim,threat} from './hunt-field.mjs?v=video-202';
+import {huntRules,archer,aim,threat} from './hunt-field.mjs?v=video-357';
 
 // Only movement and animation are local. An arrow, hit, result and prize all
 // come back together in one authoritative Kunta response.
@@ -34,6 +34,14 @@ import {huntRules,archer,aim,threat} from './hunt-field.mjs?v=video-202';
   for(const remove of listeners.splice(0))remove();
   app.replaceChildren();
  }
+ function heartLimit(b){return b.envoyUntil===undefined?R.hearts:R.envoyHearts;}
+ function validHearts(b){
+  const max=heartLimit(b);
+  if(b.envoyUntil!==undefined&&(!Number.isSafeInteger(b.envoyUntil)||!Number.isSafeInteger(b.startedAt)||b.envoyUntil<=b.startedAt))return false;
+  if(!Number.isSafeInteger(b.hearts)||b.hearts<0||b.hearts>max||max-b.hearts>b.turn||R.hp-b.hp>b.turn)return false;
+  if(b.status==='active')return !b.receipt;
+  return b.receipt?.envoyHeart===(max===R.hearts?undefined:max-R.hearts);
+ }
  function validReceipt(b){
   const r=b.receipt;
   if(!r||r.kind!=='hunt'||r.outcome!==b.status||r.id!=='hunt:'+b.id||
@@ -49,7 +57,7 @@ import {huntRules,archer,aim,threat} from './hunt-field.mjs?v=video-202';
   if(!Number.isSafeInteger(result?.serverTime)||v===null&&(k||body)||
      v!==null&&(!v||v.account!==owner||!Number.isSafeInteger(v.revision)||v.revision<(k?.revision??0)||
      !v.dojo||!Array.isArray(v.bag))||body&&!b||b&&(!b.id||b.scene!=='9'||
-     !range(b.turn,R.arrows)||!range(b.lane,4)||!range(b.target,4)||!range(b.hp,R.hp)||!range(b.hearts,R.hearts)||
+     !range(b.turn,R.arrows)||!range(b.lane,4)||!range(b.target,4)||!range(b.hp,R.hp)||!validHearts(b)||
      !Number.isSafeInteger(b.nextAt)||!Number.isSafeInteger(b.expiresAt)||
      !['active','won','lost','abandoned','expired','scope-left'].includes(b.status)||
      (b.status==='active'?(b.server!==server||!b.hp||!b.hearts||b.turn>=R.arrows||b.expiresAt<=result.serverTime):
@@ -123,13 +131,13 @@ import {huntRules,archer,aim,threat} from './hunt-field.mjs?v=video-202';
  function stand(){
   const panel=el('section','notice'),copy=el('article','copy'),strip=el('div','masks'),actions=el('footer');
   panel.append(el('div','medallion','讨'),pic('hunt/huaxiong','华雄','portrait'),copy);
-  const guide=view==='guide';
-  copy.append(el('span','seal',guide?'弓 手 兵 法':'巴拉布市长 · 英雄帖'),el('h1','',guide?'大战华雄':'招募勇士'));
+  const guide=view==='guide',envoy=k?.dojo?.envoyUntil>time();
+  copy.append(el('span','seal',guide?(envoy?'密使助阵 · 多一颗心':'弓 手 兵 法'):'巴拉布市长 · 英雄帖'),el('h1','',guide?'大战华雄':'招募勇士'));
   if(!k){
    copy.append(el('p','','华雄来袭，昆塔堂广招隐卫！先到密道找铁甲守卫，创建自己的昆塔，再来应战吧。'));
   }else if(guide){
    copy.append(el('p','rules','① 用 ← → 或点脚下的路牌，每箭可左右挪一步。避开红色的箭雨，否则失去一颗心。'),
-    el('p','rules','② 点华雄射箭，或按空格瞄准射击。'+R.arrows+' 箭内命中 '+R.hp+' 次即胜。三颗心耗尽或超时则败。'));
+    el('p','rules','② 点华雄射箭，或按空格瞄准射击。'+R.arrows+' 箭内命中 '+R.hp+' 次即胜。'+(envoy?'本场四颗心':'三颗心，密使多一颗')+'，用完或超时则败。'));
   }else{
    copy.append(el('p','','华雄正向盒子世界逼近！各路隐卫，带上你的弓箭，来昆塔山洞应战吧！'));
   }
@@ -153,8 +161,10 @@ import {huntRules,archer,aim,threat} from './hunt-field.mjs?v=video-202';
  }
  function arena(b){
   const panel=el('section','battle'),top=el('header'),stage=el('div','range'),status=el('footer','controls'),q=aim(b),danger=threat(b);
+  const max=heartLimit(b),hearts=el('span',max>R.hearts?'heart envoy':'heart','♥'.repeat(b.hearts)+'♡'.repeat(max-b.hearts));
+  hearts.setAttribute('aria-label',(max>R.hearts?'密使加成，':'')+'剩余 '+b.hearts+' / '+max+' 颗心');
   top.append(el('h1','','大战华雄'),el('strong','hp','华雄  '+b.hp+' / '+R.hp),
-   el('span','heart','♥'.repeat(b.hearts)+'♡'.repeat(R.hearts-b.hearts)),el('strong','','余箭 '+(R.arrows-b.turn)),
+   hearts,el('strong','','余箭 '+(R.arrows-b.turn)),
    el('span','clock',clockText(b)),button('退出挑战',()=>{if(!blocked()){confirm=true;render();}},'minor',blocked()||confirm));
   stage.style.width=R.width+'px';stage.style.height=R.height+'px';
   for(const which of ['far','near','sun','flag one','flag two'])stage.append(el('i',which));
@@ -211,6 +221,7 @@ import {huntRules,archer,aim,threat} from './hunt-field.mjs?v=video-202';
    won?'两副面具都已收集。':'重新挑战需消耗 '+R.energy+' 精力。';
   p.append(el('h1','',{won:'击败华雄！',lost:'惜败华雄',expired:'挑战超时',abandoned:'已退出挑战','scope-left':'已离开山洞'}[b.status]),
    el('p','','射出 '+r.shots+' 箭　·　命中 '+r.hits+' 次'));
+  if(r.envoyHeart)p.append(el('small','hunt-benefit','密使多一颗心　·　本场剩余 '+b.hearts+' / '+R.envoyHearts));
   const mask=prizes.find(([id])=>'mask:'+id===r.mask?.itemId);
   p.append(mask?pic('kunta-equipment-v1/mask-'+mask[0],r.mask.name,'trophy'):pic('hunt/huaxiong','华雄','trophy'),el('p','',note));
   const actions=el('footer');
@@ -234,6 +245,8 @@ import {huntRules,archer,aim,threat} from './hunt-field.mjs?v=video-202';
   }
   if(error)app.append(el('p','problem',error));
   if(b)schedule(b);
+  else if(view==='guide'&&k?.dojo?.envoyUntil>time())
+   wake=root.setTimeout(()=>{if(!blocked())render();},k.dojo.envoyUntil-time()+1);
  }
  async function boot(){
   try{

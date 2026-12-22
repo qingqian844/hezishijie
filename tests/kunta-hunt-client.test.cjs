@@ -10,6 +10,12 @@ async function fixture(t,options={}){
  if(!options.novice){
   store.yinweiMissionAction(account,{action:'guard',missionId:1});play({action:'enroll',expectedRevision:0,requestId:randomUUID()});
  }
+ if(options.envoy){
+  p.visit('4');
+  const {day,slot,ticket}=store.getDreamTrial(account,p.context).trial;
+  const {trial}=store.dreamTrialAction(account,{action:'claim',day,slot,ticket,requestId:randomUUID(),confirmed:true},p.context);
+  x.tick(trial.expiresAt-x.now()-1000);
+ }
  p.visit('9');
  const read=()=>store.getKunta(account);
  const e=setup({account,scene:'9',huntField,script:'canvas/yinwei/hunt.js',secureRandomOnly:true,reducedMotion:true,...options});
@@ -110,4 +116,35 @@ test('冷却解除时保留正在按下的路牌；不完整的终局回执不�
  key(' ');const packet=read();Object.assign(packet.kunta.hunt,{status:'won',receipt:{outcome:'won',maskResult:'won'}});
  e.ack(latest(),packet);await settle();
  assert.match(e.app.textContent,/战况尚未核对/);assert.equal(e.get('.result'),null);
+});
+
+test('招募帖显示密使加心，过期后新局恢复三颗，旧局余心和战报仍按开战资格',async t=>{
+ const {e,click,read,ack,hunt,tick,body,dodge}=await fixture(t,{envoy:true});
+ click('马上擒贼');assert.match(e.app.textContent,/多一颗心.*四颗心/);
+ click('开始挑战');assert.deepEqual(Object.keys(body()).sort(),['action','expectedRevision','requestId']);await ack();
+ assert.equal(e.get('.heart').textContent,'♥♥♥♥');
+ assert.match(e.get('.heart').getAttribute('aria-label'),/密使加成.*4 \/ 4/);
+ for(let i=0;i<6;i++){
+  if(i>=3)dodge();
+  click('瞄准华雄射箭');await ack();tick();
+  if(i===2)assert.equal(e.get('.heart').textContent,'♥♡♡♡');
+ }
+ assert.equal(hunt().status,'won');assert.match(e.app.textContent,/密使多一颗心.*剩余 1 \/ 4/);
+ assert.equal(read().kunta.dojo.envoyUntil,undefined);
+ click('再来一局');assert.match(e.app.textContent,/三颗心/);
+ click('开始挑战');await ack();assert.equal(e.get('.heart').textContent,'♥♥♥');
+});
+test('只看操作指南经过到期时间，更新开战条件但不自动开战',async t=>{
+ const {e,click,tick,read}=await fixture(t,{envoy:true});
+ click('马上擒贼');assert.match(e.app.textContent,/四颗心/);
+ tick(1010);assert.match(e.app.textContent,/三颗心/);
+ assert.equal(e.requests.length,1);assert.equal(read().kunta.hunt,undefined);
+});
+test('当轮的心数、有效期或结算标志矛盾时要求复核，不展示虚假胜利',async t=>{
+ for(const patch of [b=>b.hearts=5,b=>b.envoyUntil=b.startedAt,b=>b.hearts=1,b=>b.receipt={envoyHeart:1}]){
+  const {e,latest,begin,key,play,body}=await fixture(t,{envoy:true});
+  await begin();key(' ');const value=play(body());patch(value.kunta.hunt);
+  e.ack(latest(),value);await settle();
+  assert.match(e.app.textContent,/战况尚未核对/);assert.equal(e.get('.result'),null);
+ }
 });

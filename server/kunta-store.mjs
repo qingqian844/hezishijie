@@ -245,7 +245,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
  }
  const saga=createSaga({db,one,run,all,now,getLiveActor,addXp,idle,persist,event,write});
  function getSaga(a){return transaction(()=>saga.view(actor(a),read(a)));}
- const hunt=createHunt({event,grant,items,uuid,write,now,getLiveActor});
+ const hunt=createHunt({activeTrial,event,grant,items,uuid,write,now,getLiveActor});
  const trailGifts=createTrailGifts({now,transaction,actor,read,write,items,grant,one,all,run,getLiveActor,event,idle,isDeploymentDraining});
  const {getFortune,fortuneAction,record:markFortune,yearBonus}=createFortune({grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining});
  const bounties=createBounties({actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining});

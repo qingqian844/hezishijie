@@ -518,3 +518,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 守卫目标 `envoyMask` 指向独立装备 `mask:zhangfei`。本人在场且开战时有体验，才固化 `expedition.envoyUntil`。有效胜利的 `receipt.envoyPrize` 记录 `maskResult` 和实得 `mask`，普通池仍用原字段。旧战斗、未获资格、退出、超时和离场不补抽。
 - 每个守卫的 `explored[key].envoy.misses` 独立计数，随战斗及入袋一起提交。重试沿用同一回执，第二件入袋失败回滚整轮。背包的 `memberOnly` 标识装备获得途径，公开卡片不含持有人的体验期限或实例号。
+
+### 华雄战密使加成（第 357 批）
+
+- `startHunt` 仅从本人开战时的体验确定额外一颗心，私有战况固化 `envoyUntil` 和实际 `hearts`，终局回执 `envoyHeart` 为 1。普通及旧战况不带此项。续战保留余心，退出、重复请求和过期不补心。
+- 命中、受伤、剩余箭数、时限和面具发放仍由原战斗统一裁定。读取时核对心数与已射箭数的关系、开战资格期限及加成回执。
