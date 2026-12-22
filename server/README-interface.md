@@ -708,3 +708,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 端午种子（第 395 批）
 
 - 农场主人可见 prince，包含北京时间日号 day、weekend、items、数量、已领日数 count、limit、claimed、canClaim 及 nextAt。提交 princeSeeds 和当前 day，必须身处自己的农场。服务端按账号和日号去重，返回 seedGift、receiptId 与最新农场。过期的领取请求不能消耗新一天的名额。
+
+### 王子的精灵蛋（第 396 批）
+
+- 仅主人农场返回 prince.egg。材料清单 materials、可选种类 choices、needsStarter、space、claimed 和 inTray 由服务端读取。用 princeEgg、speciesId、offerVersion 1 与 confirmed true 确认，需本人当前农场连接。服务器事务内检查收获品和预留仓位，扣料、放蛋、记回执。成功返回 princeEgg、receiptId、replayed 和最新状态，同一选择可查回执，不同选择不重复发奖。

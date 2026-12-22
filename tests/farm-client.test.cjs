@@ -624,3 +624,31 @@ test('王子的使命领取前显示种植等级，过期页面、双击和不�
   assert.equal(label(e,'领取今日端午种子').disabled,false);
   label(e,'去仓库播种糯米').click();assert.equal(label(e,'播种糯米').disabled,false);
 });
+
+test('王子换蛋 · 缺料不交、选蛋可返回、失效按钮与回执不符时重读，按蛋编号去孵化箱',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});
+  const items=['22000025','22000012'].map(id=>({id,quantity:2}));
+  const egg={choices:[{id:'seedBaby',element:'wood',name:'种子娃娃'},{id:'dropBaby',element:'water',name:'水滴宝宝'}],
+    needsStarter:false,space:true,claimed:null,version:1,materials:items};
+  const prince={day:55,nextAt:110000,canClaim:true,count:0,limit:14,claimed:false,weekend:true,quantity:2,items,egg};
+  const field={...makeFarm(),prince,produce:{22000012:2,22000025:1}};
+  await e.load(field);label(e,'王子的使命').click();label(e,'交材料换精灵蛋').click();
+  label(e,'选择种子娃娃的蛋').click();assert.equal(label(e,'兑换精灵蛋').disabled,true);
+  assert.match(e.get('.farm-prince-stock').textContent,/糯米.*1 \/ 2.*竹材.*2 \/ 2/);
+  e.tick(10001);await settle();const ready={...field,produce:{22000012:2,22000025:2},prince:{...prince,nextAt:180000}};
+  e.ack(e.requests[2],ready);await settle();
+  label(e,'兑换精灵蛋').click();const old=label(e,'确定兑换');
+  label(e,'再选选').click();old.click();assert.equal(e.requests.length,3);
+  label(e,'选择水滴宝宝的蛋').click();label(e,'兑换精灵蛋').click();
+  const yes=label(e,'确定兑换');yes.click();yes.click();assert.equal(e.requests.length,4);
+  assert.deepEqual({...e.requests[3].options.body},{action:'princeEgg',speciesId:'dropBaby',offerVersion:1,confirmed:true});
+  const claimed={id:'dropBaby',eggId:'mine',claimedAt:110001,version:1,materials:items};
+  const paid={...ready,produce:{22000012:0,22000025:0},prince:{...ready.prince,egg:{...egg,claimed,inTray:true}}};
+  e.ack(e.requests[3],paid,{princeEgg:{...claimed,eggId:'other'},receiptId:'new',replayed:false});
+  await settle();assert.equal(e.requests[4].url,'/api/farm');assert.match(e.get('.farm-notice').textContent,/回执/);
+  e.ack(e.requests[4],paid);await settle();
+  let received;
+  e.context.BoxCompanions={openIncubator:(read,target)=>{received=read&&target.eggId;}};
+  e.context.BoxSocial={goHome:({scene,onReady})=>{assert.equal(scene,'spiritRoom');onReady();}};
+  label(e,'查看孵化箱').click();assert.equal(received,'mine');assert.equal(e.requests.length,5);
+});

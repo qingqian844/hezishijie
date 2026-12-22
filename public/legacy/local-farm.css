@@ -823,3 +823,21 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-prince-gifts .farm-pollen-guide{margin:0}
 .farm-prince-rule{font-size:13px;margin:14px 0 4px;color:#72451b}
 .box-farm-active:has(#farmModal[data-mode=prince]) .farm-notice{top:13px;pointer-events:none}
+
+.farm-prince-tabs,.farm-prince-eggs,.farm-prince-actions,.farm-prince-stock{display:flex;align-items:center;justify-content:center;gap:10px}
+.farm-prince-tabs{margin:0 auto 11px}
+.farm-prince-tabs button{font-size:15px;font-weight:bold;min-height:31px;min-width:124px}
+.farm-prince-tabs button[aria-pressed=true]{background:linear-gradient(#a5cb64,#61922d);color:#fff;border-color:#4f772c;text-shadow:0 1px #47672c;box-shadow:inset 0 1px #c6ec7a}
+.farm-prince-lead{margin:7px 0 11px;font-size:17px;color:#723f14}
+.farm-prince-egg{position:relative;flex:1;display:grid;place-items:center;gap:4px;cursor:pointer;border:2px solid #dda85c;background:linear-gradient(#fffdf3,#ffeab4);border-radius:17px;padding:7px 0;font-size:15px;color:#673211}
+.farm-prince-egg img{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 3px 2px #6d2f0e42)}
+.farm-prince-egg:is(:hover,:focus-visible):enabled{border-color:#ce6800;background:#ffef97}
+#farmModal .farm-prince-egg[aria-pressed=true]{background:linear-gradient(#fffde1,#cced78);border-color:#718c20;box-shadow:inset 0 0 0 2px #fbffe8;opacity:1}
+.farm-prince-egg[aria-pressed=true]::after{content:'✓';position:absolute;top:-6px;right:-3px;background:#688613;border-radius:50%;width:24px;height:24px;font:bold 18px/24px sans-serif;color:#fff}
+.farm-prince-stock{margin-top:10px;background:#fff8d4;border-radius:14px;gap:38px}
+.farm-prince-stock span{display:flex;align-items:center;gap:7px;color:#47662b;font-size:16px}
+.farm-prince-stock [data-ready=false]{color:#aa441a}
+.farm-prince-stock .farm-seed-picture{position:static;width:44px;height:44px}
+.farm-prince-hint{margin:10px 0;color:#803d13;font-size:15px}
+.farm-prince-actions{margin-bottom:9px}
+.farm-prince-actions .farm-confirm{margin:0}

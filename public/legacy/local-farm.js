@@ -65,8 +65,9 @@
   });
 
   const prince=root.createFarmPrince?.({
-    make,button,act,own:ownFarm,time:sourceTime,refresh,open:showPrince,art:seedPicture,seed:knownSeed,crop:knownCrop,
-    get busy(){return busy;},get farm(){return farm;},bag:id=>showDrawer('seeds',null,id),
+    make,button,act,own:ownFarm,time:sourceTime,refresh,open:showPrince,art:seedPicture,
+    harvestArt:id=>cropPicture(knownCrop(id),2,'farm-seed-picture'),seed:knownSeed,crop:knownCrop,
+    get busy(){return busy;},get farm(){return farm;},paint:()=>renderAdvanced(true),close:closeModal,bag:id=>showDrawer('seeds',null,id),
     current:panel=>active&&!!farm&&!!modal&&modal===panel.parentNode&&viewOwner()===String(farm.owner.account),
     area:()=>layer?.querySelector('.farm-features')
   });
@@ -375,6 +376,7 @@
               Number.isSafeInteger(got.stock?.[id])&&got.stock[id]>0&&got.stock[id]===home.supplies?.stock?.[id]))
           throw Error('友谊礼包回执未核实，请刷新确认');
       }
+      if(action==='princeEgg'&&!prince?.verifiedEgg(result,body))throw Error('兑换回执未确认，正在核对仓库');
       if(action==='princeSeeds'&&!prince?.verified(result,body))throw Error('种子回执未确认，正在核对仓库');
       if(pollen&&!pollen.verified(action,result,body))throw Error(['startStarStudy','exchangeStarSeeds'].includes(action)?'满天星回执未核实，正在更新农场':'蝴蝶之家回执未核实，请刷新查看');
       if(action==='buy'&&!seedPurchaseValid(response,body))throw Error('种子购买回执暂时无法确认，请核对仓库');
@@ -456,7 +458,7 @@
         itemTickets.delete(saleKey());
         if(itemDialog&&modal===itemDialog.screen)itemDialog.error=error.message||'出售失败，请重试';
       }
-      if(action==='sellAll'&&[400,403,409].includes(error.status))saleTickets.delete(saleKey());if(action==='breed'&&[400,403,409].includes(error.status)){clearBreedTicket(body);if(String(error.code||'').includes('QUOTE')){crops=[];catalogTask=null;loadCatalog().then(()=>{if(active&&actor===actorAccount())renderAdvanced(true);}).catch(()=>{});}}message(checkingHarvest?'收获结果暂未确认，请刷新农场核对':error.message||'操作失败，请重试',true);reconcile=!!jar||!checkingHarvest&&(['claimTask','collectSun','boost','remove','harvest','sellAll','sell','openPlot','collectPollen','slowButterfly','butterfly','summonButterfly','openButterflySlot','princeSeeds','startStarStudy','exchangeStarSeeds','friendGift'].includes(action)||['WATER_CAPACITY','INSUFFICIENT_FUNDS','FARM_PLANT_CHANGED','POLLEN_REQUIRED'].includes(error.code));}return false;}
+      if(action==='sellAll'&&[400,403,409].includes(error.status))saleTickets.delete(saleKey());if(action==='breed'&&[400,403,409].includes(error.status)){clearBreedTicket(body);if(String(error.code||'').includes('QUOTE')){crops=[];catalogTask=null;loadCatalog().then(()=>{if(active&&actor===actorAccount())renderAdvanced(true);}).catch(()=>{});}}message(checkingHarvest?'收获结果暂未确认，请刷新农场核对':error.message||'操作失败，请重试',true);reconcile=!!jar||!checkingHarvest&&(['claimTask','collectSun','boost','remove','harvest','sellAll','sell','openPlot','collectPollen','slowButterfly','butterfly','summonButterfly','openButterflySlot','princeSeeds','princeEgg','startStarStudy','exchangeStarSeeds','friendGift'].includes(action)||['WATER_CAPACITY','INSUFFICIENT_FUNDS','FARM_PLANT_CHANGED','POLLEN_REQUIRED'].includes(error.code));}return false;}
     finally{
       if(meter){
         if(planted){meter.dataset.done='true';setTimeout(()=>meter.remove(),820);}
@@ -1535,7 +1537,7 @@
   }
   function showPrince(){
     if(!active||busy||!ownFarm()||!farm?.prince||!prince)return false;
-    preparePanel();closeDrawer();progressMode='';hideTip();advancedMode='prince';renderAdvanced(true);return true;
+    preparePanel();closeDrawer();progressMode='';hideTip();prince.reset();advancedMode='prince';renderAdvanced(true);return true;
   }
   function showStarStudy(){
     if(!active||busy||!ownFarm()||!farm?.starStudy)return false;

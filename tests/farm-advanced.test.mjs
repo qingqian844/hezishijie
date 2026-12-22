@@ -668,3 +668,60 @@ test('王子赠种 · 第二样满仓、写入失败或非本人农场不发第�
   assert.equal((await x.request(a,cmd)).body.code,'PRINCE_ROOM');
   princeFarm(x,a);assert.equal((await x.request(a,cmd)).body.farm.prince.count,1);
 });
+
+const princeEgg={action:'princeEgg',speciesId:'dropBaby',offerVersion:1,confirmed:true};
+test('王子换蛋 · 保留初始蛋，四种选择独立，并发、重开和孵化后都只交一次材料',async t=>{
+  const x=await fixture(t);
+  for(const id of ['dropBaby','numbMonkey','thunderMice','seedBaby']){
+    const a=x.user(id),{view}=princeFarm(x,a);
+    const cmd={...princeEgg,speciesId:id};
+    x.patchFarm(a,{produce:{22000025:4,22000012:2},seeds:{22000012:1}});
+    assert.equal(view().prince.egg.needsStarter,true);
+    assert.equal((await x.request(a,cmd)).body.code,'PRINCE_CHOOSE_STARTER');
+    const initial=x.store.chooseStarterEgg(a.account,'numbMonkey','manual').egg;
+    assert.equal(view().prince.egg.needsStarter,false);
+    const both=await Promise.all([x.request(a,cmd),x.request(a,cmd)]);
+    assert.deepEqual(both.map(r=>r.status),[200,200]);assert.equal(both.filter(r=>r.body.replayed).length,1);
+    const result=both[0].body,{eggId}=result.princeEgg;
+    assert.equal(both[1].body.receiptId,result.receiptId);
+    assert.notEqual(eggId,initial.eggId);assert.equal(result.princeEgg.id,id);
+    assert.deepEqual(result.farm.prince.egg.claimed,result.princeEgg);assert.ok(result.farm.prince.egg.inTray);
+    assert.deepEqual(result.farm.produce,{22000025:2,22000012:0});assert.equal(result.profile.coins,3000);
+    assert.equal(result.farm.prince.count,0);assert.deepEqual(result.farm.seeds,{22000012:1});
+    assert.equal((await x.request(a,{...cmd,speciesId:id==='dropBaby'?'seedBaby':'dropBaby'})).body.code,'PRINCE_EGG_CLAIMED');
+    const db=x.reopen();
+    assert.deepEqual(db.getSpirits(a.account).spirits.eggs.map(e=>[e.eggId,e.startedAt]),[[initial.eggId,null],[eggId,null]]);
+    db.spiritAction(a.account,{action:'startHatch',eggId});x.advance(5001);
+    db.spiritAction(a.account,{action:'hatch',eggId});const saved=db.farmAction(a.account,cmd,a.context);
+    assert.ok(saved.replayed);assert.equal(saved.receiptId,result.receiptId);assert.equal(saved.farm.prince.egg.inTray,false);
+    const {spirits}=db.getSpirits(a.account);
+    assert.deepEqual(spirits.eggs.map(e=>e.eggId),[initial.eggId]);assert.deepEqual(spirits.owned.map(e=>e.id),[id]);
+  }
+});
+
+test('王子换蛋 · 场景、材料、确认、精灵容量与写入失败均不扣料也不发蛋',async t=>{
+  const x=await fixture(t),a=x.user('竹海'),b=x.user('海风'),{view}=princeFarm(x,a);
+  x.store.chooseStarterEgg(a.account,'seedBaby','manual');
+  const state=()=>x.db.prepare('SELECT data FROM spirit_state WHERE account=?').get(a.account).data;
+  const snapshot=()=>[x.snapshot(),state()];
+  x.patchFarm(a,{produce:{22000025:1,22000012:4},seeds:{22000025:200}});
+  const cmd=princeEgg,first=snapshot();
+  for(const patch of [{confirmed:1},{speciesId:'moneyCat'},{offerVersion:'1'},{eggId:'me'},{owner:b.account},{materials:[]},{confirmed:false}]){
+    assert.equal((await x.request(a,{...cmd,...patch})).status,400);
+  }
+  assert.equal((await x.request(a,cmd)).body.code,'PRINCE_MATERIALS');assert.deepEqual(first,snapshot());
+  x.patchFarm(a,{produce:{22000025:2,22000012:2}});
+  atFarm(x,a,b);assert.equal((await x.request(a,cmd)).body.code,'PRINCE_ROOM');
+  princeFarm(x,a);assert.throws(()=>x.store.farmAction(a.account,cmd),{code:'PRINCE_ROOM'});
+  const before=snapshot();
+  for(const target of ["UPDATE ON spirit_state","INSERT ON farm_receipts","UPDATE ON farms"]){
+    x.db.exec("CREATE TRIGGER block_prince BEFORE "+target+" BEGIN SELECT RAISE(ABORT,'prince fail'); END");
+    assert.throws(()=>x.store.farmAction(a.account,cmd,a.context),/prince fail/);
+    assert.deepEqual(snapshot(),before);x.db.exec('DROP TRIGGER block_prince');
+  }
+  const full=JSON.parse(state()),{SPIRIT_RULES}=await import('../server/spirit-catalog.mjs');
+  while(full.eggs.length<SPIRIT_RULES.maxOwned)full.eggs.push({...full.eggs[0],eggId:randomUUID(),starter:false});
+  x.db.prepare('UPDATE spirit_state SET data=? WHERE account=?').run(JSON.stringify(full),a.account);
+  assert.equal(view().prince.egg.space,false);const capped=snapshot();
+  assert.equal((await x.request(a,cmd)).body.code,'SPIRIT_CAPACITY');assert.deepEqual(snapshot(),capped);
+});

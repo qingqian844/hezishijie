@@ -248,6 +248,14 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     return !profile.inventory.spirits.length&&!data.eggs.length&&
       !one('SELECT 1 FROM claims WHERE account=? AND claim=?',profile.account,'starter-spirit');
   }
+  function princeEggStatus(profile,eggId){
+    const data=read(profile.account);
+    return {needsStarter:needsStarter(profile,data),space:hasEggSpace(profile,data),
+      inTray:!!eggId&&data.eggs.some(egg=>egg.eggId===eggId)};
+  }
+  function grantPrinceEgg(profile,id){
+    starter(id);return rewardEgg(profile,id,'PRINCE_CHOOSE_STARTER');
+  }
   const grantDreamEgg=p=>rewardEgg(p,'moneyCat','DREAM_CHOOSE_STARTER');
   const grantSportsEgg=p=>rewardEgg(p,'iceBeard','SPORTS_CHOOSE_STARTER');
   function rewardEgg(profile,id,starterCode){
@@ -612,5 +620,5 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
   const sundaes=createSundaes({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
   const shop=createSpiritShop({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
   const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp,hasEggSpace,egg,random});
-  return {...sundaes,...classroom,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
+  return {...sundaes,...classroom,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
 }
