@@ -237,3 +237,70 @@ test('码头能收货但不能把城西轶事做完；转场后旧交易不能�
   a.visit('3');assert.equal((await send(req)).status,409);
   assert.equal((await send(sale())).advanced,true);
 });
+
+
+test('小强训练师 · 面具升星只改变选中的实例，保留五行、穿戴门槛与三项属性，开战后不再改动',async t=>{
+ const {store,a,send,req,guard,db}=await merchant(t);a.visit('tower1F');
+ const insert=db.prepare('INSERT INTO kunta_items VALUES(?,?,?,?)');
+ insert.run(a.account,'goggles-held','mask:tower-goggles','test-goggles');
+ insert.run(a.account,'snail-held','mask:tower-snail','test-snail');
+ const gear=()=>req(a,'kunta/trainer');
+ const command=(id,fields={})=>({action:'temper',instanceId:id,server:1,scene:'tower1F',requestId:randomUUID(),expectedRevision:guard().revision,...fields});
+ const before=await gear();
+ assert.equal(before.gear.length,3);
+ const goggles=before.gear.find(i=>i.itemId==='mask:tower-goggles');
+ assert.deepEqual(goggles.next,{level:10,orders:2,bands:3});
+ assert.equal(goggles.stamina,6);assert.equal(goggles.increase,2);assert.equal(goggles.equipped,false);
+ assert.equal((await send(command('goggles-held'))).code,'KUNTA_ITEM_LEVEL');
+ db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',5850,'$.dojo.bands',21,'$.secretOrders',17) WHERE account=?").run(a.account);
+ const start=guard(),coins=a.profile().coins;
+ assert.equal((await send(command('snail-held'))).code,'KUNTA_ITEM_LEVEL');
+ assert.equal((await send(command('goggles-held',{increase:9}))).code,'KUNTA_FIELDS');
+ const receipt=command('goggles-held');
+ const first=await send(receipt);
+ assert.equal(first.status,200);assert.equal(first.upgrade.rank,1);
+ assert.equal(guard().stamina,start.stamina);assert.equal(guard().strength,start.strength);
+ const held=guard().bag.find(g=>g.instanceId==='goggles-held');
+ assert.equal(held.bonuses.stamina,8);assert.equal(held.bonuses.strength,1);
+ assert.equal(held.bonuses.agility,2);assert.match(held.description,/另加 2 点体力/);
+ assert.equal((await send({action:'equip',instanceId:goggles.instanceId,slot:'mask',requestId:randomUUID(),expectedRevision:guard().revision})).status,200);
+ assert.equal(guard().stamina,start.stamina+8);assert.equal(guard().attribute,'木');
+ for(const rank of [2,3]){
+  const r=await send(command('goggles-held'));
+  assert.equal(r.status,200);assert.equal(r.upgrade.rank,rank);
+  const view=r.trainer.gear.find(g=>g.instanceId===goggles.instanceId);
+  assert.equal(view.equipped,true);assert.equal(view.stamina,6+2*rank);
+  assert.equal(view.next===null,rank===3);
+ }
+ assert.equal(guard().stamina,start.stamina+12);assert.equal(guard().secretOrders,0);assert.equal(guard().dojo.bands,0);
+ assert.equal(a.profile().coins,coins);
+ const other=guard().bag.find(g=>g.instanceId==='snail-held');
+ assert.equal(other.rank,undefined);assert.equal(other.bonuses.stamina,10);
+ assert.equal((await send(command('goggles-held'))).code,'KUNTA_RANK_MAX');
+ const replay=await send(receipt);
+ assert.equal(replay.replayed,true);assert.equal(replay.upgrade.rank,1);
+ assert.equal(replay.trainer.gear.find(g=>g.instanceId===goggles.instanceId).rank,3);
+ const pub=store.getPublicKunta(a.account);
+ assert.equal(pub.stamina,guard().stamina);assert.equal(pub.loadout.mask.name,'护目金刚面具 +3');
+ assert.equal(pub.loadout.mask.instanceId,undefined);
+ const battle=await send({action:'startTower',targetId:1000,requestId:randomUUID(),expectedRevision:guard().revision});
+ assert.equal(battle.kunta.tower.playerMaxHp,start.stamina+12);
+ assert.equal((await send(command('goggles-held'))).code,'KUNTA_BUSY');
+});
+
+test('小强训练师 · 面具材料不足与事务回滚均不动原装备，可核对重试',async t=>{
+ const {a,send,guard,db,store}=await merchant(t);a.visit('tower1F');
+ db.prepare('INSERT INTO kunta_items VALUES(?,?,?,?)').run(a.account,'red-mask','mask:zhangfei','test-red');
+ const command=()=>({action:'temper',instanceId:'red-mask',scene:'tower1F',server:1,expectedRevision:guard().revision,requestId:randomUUID()});
+ const original=guard();
+ const body=command();
+ db.exec("CREATE TRIGGER rollback_mask_star BEFORE INSERT ON kunta_actions BEGIN SELECT RAISE(ABORT,'mask-star-rollback'); END");
+ assert.throws(()=>store.kuntaAction(a.account,body,a.context),/mask-star-rollback/);
+ db.exec('DROP TRIGGER rollback_mask_star');
+ assert.deepEqual(guard(),original);assert.equal(db.prepare('SELECT count(*) n FROM kunta_item_ranks').get().n,0);
+ const paid=await send(body);assert.equal(paid.status,200);assert.equal(paid.upgrade.rank,1);
+ assert.equal((await send(body)).replayed,true);
+ db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',5850) WHERE account=?").run(a.account);
+ const old=guard();
+ assert.equal((await send(command())).code,'KUNTA_RANK_SUPPLIES');assert.deepEqual(guard(),old);
+});

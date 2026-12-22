@@ -1,5 +1,5 @@
 import {ApiError} from './auth.mjs';
-import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_TEMPER} from './kunta-catalog.mjs';
+import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_TEMPER,KUNTA_STARS} from './kunta-catalog.mjs';
 const invalid=()=>{throw new ApiError(409,'KUNTA_STATE_INVALID','昆塔装备记录需要修复，请稍后重试');};
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 export function kuntaGrowth(totalXp){
@@ -11,9 +11,13 @@ export function kuntaGrowth(totalXp){
 export function kuntaItemProjection(row,{privateFields=false,equippedSlot=null}={}){
  const template=KUNTA_ITEM_BY_ID.get(row?.item_id??row?.itemId);if(!template)invalid();
  const rank=row.rank??0;
- if(!Number.isSafeInteger(rank)||rank<0||rank>KUNTA_TEMPER.length||rank&&template.type!=='weapon')invalid();
+ if(!Number.isSafeInteger(rank)||rank<0||rank>KUNTA_TEMPER.length||rank&&!Object.hasOwn(KUNTA_STARS,template.type))invalid();
  const item=structuredClone(template);
- if(rank){item.rank=rank;item.name+=' +'+rank;item.bonuses.strength+=rank;}
+ if(rank){
+  const {stat,amount}=KUNTA_STARS[item.type];
+  item.rank=rank;item.name+=' +'+rank;item.bonuses[stat]+=rank*amount;
+  if(item.type==='mask')item.description='基础效果 · '+item.description+'　升星另加 '+rank*amount+' 点体力。';
+ }
  return {...item,...(privateFields?{instanceId:row.instance_id??row.instanceId,equippedSlot}:{})};
 }
 // Pure: validate authority ownership once, count each instance once, and use

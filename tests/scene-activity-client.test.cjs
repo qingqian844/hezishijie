@@ -15,7 +15,7 @@ function panel(folder,name,p,extras={}){
   for(const m of read('canvas/'+folder+'/'+name+'.html').matchAll(/id="([^"]+)"/g))ids[m[1]]=new Node();
   const host={BoxAPI:{getProfile:()=>p,adopt:v=>adopted.push(v)},BoxScenes:{current:p.scene},
     addEventListener:(type,fn)=>listeners[type]=fn,removeEventListener:type=>delete listeners[type]};
-  const root={parent:host,addEventListener:(type,fn)=>events[type]=fn,BoxAPI:{request:(url,opts)=>
+  const root={parent:host,location:extras.location,addEventListener:(type,fn)=>events[type]=fn,BoxAPI:{request:(url,opts)=>
     new Promise((resolve,reject)=>{calls.push({url,...opts});replies.push({resolve,reject});})}};
   vm.runInNewContext(read('canvas/'+folder+'/'+name+'.js'),{window:root,AbortController,
     crypto:require('node:crypto').webcrypto,document:{getElementById:id=>ids[id],createElement:tag=>new Node(tag)},...extras});
@@ -84,7 +84,7 @@ test('原片只去掉引用不存在的 btn_reg 的监听，重开、原计分�
 function trainer(){
  const p={account:'7602332',server:1,scene:'tower4F'},e=panel('yinwei','trainer',p);
  const model=rank=>({...p,busy:false,orders:5-2*rank,bands:7-3*rank,enrolled:true,limit:3,level:6,revision:5+rank,
-   gear:[{instanceId:'owned-wood',itemId:'local:wood',name:'修炼木剑',rank,strength:rank,equipped:true,next:{level:1,orders:2,bands:3}}]});
+   gear:[{instanceId:'owned-wood',itemId:'local:wood',type:'weapon',increase:1,name:'修炼木剑',rank,strength:rank,equipped:true,next:{level:1,orders:2,bands:3}}]});
  const result={upgrade:{instanceId:'owned-wood',itemId:'local:wood',rank:1,bands:3,orders:2},trainer:model(1)};
  const pick=()=>e.ids.goods.children[0].children.at(-1);
  return {...e,pick,result,model};
@@ -188,5 +188,44 @@ test('路易88 · 两岸可往返探险补给；寄售箱确认出售时不允�
   e.ids.cancel.click();e.ids.provisions.click();e.ids.yeast.click();
   assert.deepEqual(opened,scene==='3'?['stall']:['supplies','stall']);
   e.host.BoxScenes.current='inn';e.ids.provisions.onclick();assert.equal(opened.at(-1),'stall');
+ }
+});
+
+
+test('训练师面具按三件翻页，翻页或换栏不保留上次选中项，属性回执与实例都要一致',async()=>{
+ const {ids,model,calls,ok}=trainer(),m=model(0);
+ for(let i=0;i<7;i++)m.gear.push({instanceId:'mask-'+i,itemId:'mask:boss-1-'+i,type:'mask',increase:2,
+  name:'隐卫面具'+i,rank:0,stamina:6,strength:1,equipped:i===4,next:{level:1,orders:2,bands:3}});
+ await ok(m);assert.equal(ids.goods.children.length,1);assert.equal(ids.masks.textContent,'面具 7');
+ ids.masks.click();assert.equal(ids.goods.children.length,3);assert.equal(ids.page.textContent,'1 / 3');
+ const pick=()=>ids.goods.children[0].children.at(-1),old=pick();
+ old.click();assert.match(ids.status.textContent,/隐卫面具0/);
+ ids.next.click();old.click();assert.equal(ids.forge.hidden,true);
+ assert.equal(ids.page.textContent,'2 / 3');assert.equal(calls.length,1);
+ ids.next.click();assert.equal(ids.next.disabled,true);assert.equal(ids.goods.children.length,1);
+ pick().click();ids.weapons.click();assert.equal(ids.forge.hidden,true);
+ ids.masks.click();ids.next.click();pick().click();ids.forge.click();
+ const body=calls[1].body;assert.equal(body.instanceId,'mask-3');
+ assert.equal(ids.next.disabled,true);assert.equal(ids.weapons.disabled,true);
+ const after=structuredClone(m);after.revision++;after.gear[4].rank=1;
+ const upgrade={rank:1,instanceId:'mask-3',itemId:'mask:boss-1-3',orders:2,bands:3};
+ await ok({trainer:after,upgrade});assert.equal(ids.forge.textContent,'查收回执');
+ ids.forge.click();assert.equal(calls[2].body,body);
+ after.gear[4].stamina=8;
+ await ok({trainer:after,upgrade,replayed:true});assert.equal(ids.forge.hidden,true);
+ assert.equal(ids.page.textContent,'2 / 3');assert.match(ids.status.textContent,/已查到回执/);
+});
+
+test('小强训练师 · 一层直达面具时没有藏品也能切回武器，越界查询回到武器',async()=>{
+ const p={account:'7602332',server:1,scene:'tower4F'};
+ const {model}=trainer();
+ for(const [search,direct] of [['?tab=mask',true],['?tab=mask&page=99',false]]){
+  const {ids,ok}=panel('yinwei','trainer',p,{location:{search}});
+  await ok(model(0));
+  assert.equal(ids.weapons.attrs['aria-pressed'],String(!direct));
+  assert.equal(ids.goods.children.length,1);
+  ids.masks.click();assert.match(ids.goods.children[0].textContent,/还没有面具/);
+  assert.equal(ids.next.disabled,true);ids.weapons.click();
+  assert.equal(ids.masks.attrs['aria-pressed'],'false');
  }
 });

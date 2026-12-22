@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {HONEY_AMBER,mineralFor} from './mining-catalog.mjs';
-import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_TEMPER,KUNTA_WIN_ITEMS,kuntaCatalog,kuntaLessonReward} from './kunta-catalog.mjs';
+import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_TEMPER,KUNTA_STARS,KUNTA_WIN_ITEMS,kuntaCatalog,kuntaLessonReward} from './kunta-catalog.mjs';
 import {deriveKuntaCombat,kuntaGrowth,kuntaItemProjection} from './kunta-combat.mjs';
 import {readPublicYinweiAppearance,projectYinweiAppearance} from './yinwei-public-appearance.mjs';
 import {awardTowerGear} from './tower-gear.mjs';
@@ -373,10 +373,12 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
  function trainingBench(p,state){
   const account=p.account,k=projection(account,state,{privateFields:true}),gear=[];
   for(const item of k?.bag??[]){
-   if(item.type!=='weapon')continue;
-   const rank=item.rank??0;
-   gear.push({instanceId:item.instanceId,itemId:item.itemId,name:item.name,rank,equipped:item.equippedSlot==='weapon',
-    strength:item.bonuses.strength,next:rank<KUNTA_TEMPER.length?{...KUNTA_TEMPER[rank]}:null});
+   if(!Object.hasOwn(KUNTA_STARS,item.type))continue;
+   const rank=item.rank??0,cost=KUNTA_TEMPER[rank],star=KUNTA_STARS[item.type];
+   const next=cost?{...cost,level:Math.max(cost.level,item.levelReq)}:null;
+   gear.push({instanceId:item.instanceId,itemId:item.itemId,name:item.name,type:item.type,rank,
+    equipped:item.equippedSlot===item.type,strength:item.bonuses.strength,stamina:item.bonuses.stamina,
+    increase:star.amount,next});
   }
   return {account,server:p.server,scene:p.scene,revision:k?.revision??0,enrolled:!!k,busy:k?.busy??false,
    orders:k?.secretOrders??0,bands:k?.dojo?.bands??0,level:k?.level??0,limit:KUNTA_TEMPER.length,gear};
@@ -391,7 +393,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
  function temper(account,p,state,body){
   idle(account);
   const bench=trainingBench(p,state),gear=bench.gear.find(g=>g.instanceId===body.instanceId);
-  if(!gear)fail(403,'KUNTA_ITEM_NOT_OWNED','请从自己的武器中选择');
+  if(!gear)fail(403,'KUNTA_ITEM_NOT_OWNED','请从自己的武器或面具中选择');
   if(!gear.next)fail(409,'KUNTA_RANK_MAX','这件装备已经升到最高星了');
   const {level,bands,orders}=gear.next;
   if(bench.level<level)fail(409,'KUNTA_ITEM_LEVEL','需要昆塔等级 Lv'+level);

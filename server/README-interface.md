@@ -538,3 +538,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 每条有效的 kunta_fortune_marks 保留原一枚。在本人体验时段内结束的新计分战追加一条 kunta_fortune_envoy，按 account、kind、source 外键关联，战斗、加赠和计分一起提交。跨期或重试只认原记录。
 - 加赠时个人战报的 fortune.capsules 为 2。无加赠的原有正积分战报沿用一枚，零积分无币。运气榜 capsules.earnedToday 为今日累计获得数，包含 envoyToday 枚加赠。余额为计分场次加上加赠场次，再扣每次扭蛋三枚。
+
+### 面具升星（第 361 批）
+
+- `GET /api/kunta/trainer` 的 gear 增加 mask，与 weapon 分栏。type、stamina、strength、increase、rank 和 next 由服务端给出，next.level 取穿戴与本星所需等级中的较高值。武器每星力量 +1，面具每星体力 +2。
+- 沿用本人塔层的 temper 和原装备实例星级表。战斗中不能升星，重复请求按原凭证查询，重新读取时以最新星级为准。不公开实例编号，背包、公开属性与开战使用同一份属性计算。

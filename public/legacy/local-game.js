@@ -1945,7 +1945,7 @@
     const portrait=document.createElement('div');portrait.className='npcPhoto';portrait.style.backgroundImage=`url('${d.portrait}')`;
     const name=document.createElement('div');name.className='npcName';name.textContent=d.name;
     const msg=document.createElement('div');msg.className='npcMsg';msg.textContent=story?story[0]:d.text.replace(/<br\s*\/?>/g,'\n');dialog.append(close,portrait,name,msg);
-    const actions=story?(step===0?[story[1],'隐卫使命']:[story[1]]):id==='ironGuard'?['隐卫使命','我知道了']:id==='trainer'&&context.scene==='tower1F'?['升级武器','隐卫背包']:(d.buttons.length?d.buttons:['我知道了']);
+    const actions=story?(step===0?[story[1],'隐卫使命']:[story[1]]):id==='ironGuard'?['隐卫使命','我知道了']:id==='trainer'&&context.scene==='tower1F'?['升级武器','隐卫背包','升级面具']:(d.buttons.length?d.buttons:['我知道了']);
     const routes={'包一笼':'dumplings','伊妹妹':'mailhelper','食神奶奶':'jiaozihui','阿瓜':'frogJump2'};
     const sagaIndex=step===0&&scene===context.scene&&sagaNpcs[scene]===id?actions.length:-1;
     const choices=sagaIndex<0?[...actions]:[...actions,id==='momoOasis'?'巧借东风':'三国体验任务'];
@@ -2090,7 +2090,7 @@
         if(id==='trainer'&&context.scene==='tower1F'){
           if(!npcTicketCurrent(ticket))return;
           finishNpcTicket(ticket);stop();
-          return openYinweiFrame(i===0?'canvas/yinwei/trainer.html':'canvas/yinwei/kunta.html?view=bag',text,context.scene);
+          return openYinweiFrame(i===0?'canvas/yinwei/trainer.html':i===2?'canvas/yinwei/trainer.html?tab=mask':'canvas/yinwei/kunta.html?view=bag',text,context.scene);
         }
         if(id==='npc-sesame'&&context.scene==='4'||context.scene==='townHall2'&&['npc-cattle','npc-tiger'].includes(id)||
             id==='shopkeeper'&&context.scene==='mall'){
@@ -2532,7 +2532,7 @@
     if(/^tower[2-9]F$/.test(scene)){
       const battle=window.BoxScenes.scenes[scene]?.ops.find(op=>op.id===id)?.battle;
       if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
-      if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级武器',scene);}
+      if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级装备',scene);}
     }
     if(id==='trailGift'&&trailStops.includes(scene))return openTrailGift();
     if(id==='ghostEast'&&scene==='4'||id==='ghostCottage'&&scene==='nongshe'){
