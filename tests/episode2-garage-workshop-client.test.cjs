@@ -336,3 +336,70 @@ test('快速完成双车 · 收据错位只读复核，迟到的回执不打开�
   assert.equal(e.context.BoxCrystals.state.boxCrystals.balance,0);assert.equal(e.context.BoxCrystals.state.canTrade,true);
  }
 });
+
+async function lessonClient(t){
+ const f=await fixture(t),{e}=f;let visits=0;
+ e.context.BoxSocial.open=()=>{visits++;};
+ const show=async label=>{e.garage.openGuide();await settle();e.button(label).click();await settle();};
+ return {...f,show,visits:()=>visits};
+}
+
+test('跑跑攻略 · 保留录像两张奖励卡，翻页不提交，唛唛只在明确操作后打开',async t=>{
+ const f=await lessonClient(t),{e,store,a}=f;
+ const state=store.getGarage(a).garage;
+ await f.show('小车研发');
+ const tabs=()=>e.context.document.body.querySelectorAll('.garage-coach-tab');
+ assert.equal(tabs().length,3);assert.match(e.get('.garage-coach-body').textContent,/唛唛/);
+ e.button('下一步').click();assert.match(e.get('.garage-coach-body').textContent,/双车研发/);
+ e.button('上一步').click();tabs()[2].click();assert.match(e.get('.garage-coach-progress').textContent,/500 能量/);
+ assert.equal(f.visits(),0);e.button('返回攻略').click();await settle();
+ assert.equal(e.context.document.body.querySelectorAll('.garage-lesson-tooltip').length,2);
+ assert.equal(e.context.document.body.querySelectorAll('.garage-growth-guide-empty').length,6);
+ e.button('小车研发').click();await settle();tabs()[2].click();e.button('打开唛唛').click();
+ assert.equal(f.visits(),1);assert.equal(e.garage.visible,false);assert.equal(f.writes().length,0);
+ assert.deepEqual(store.getGarage(a).garage,state);
+});
+
+test('跑跑攻略 · 真实研发开工、到期和收取后重读，能回到进度和对应的实车',async t=>{
+ const f=await lessonClient(t),{e,a,b,own,opponent,store,room}=f;room(a,b);
+ const job=store.garageWorkshopAction(a,{action:'startPair',owner:b,server:1,recipeId:'garage-pair-v1',
+  requestId:'coach-client-pair',expectedVersion:0,instanceId:own,hostCarId:opponent},{sessionId:'client'}).pairResearch.activeResearch;
+ room(a);e.adopt(store.getProfile(a));
+ await f.show('小车研发');assert.match(e.get('.garage-coach-progress').textContent,/双车研发 · 还需 20 分/);
+ e.advance(1200000);assert.match(e.get('.garage-coach-progress').textContent,/可以收车/);
+ assert.equal(f.writes().length,0);assert.equal(store.getGarage(a).garage.cars.length,1);
+ e.button('去看研发').click();await settle();e.button('收取赛车').click();await settle();
+ const done=e.api.state.researchHistory[0].researchCompletion;
+ assert.equal(done.jobId,job.jobId);e.api.close();await f.show('小车研发');
+ assert.match(e.get('.garage-coach-progress').textContent,/已完成双车研发/);
+ e.button('查看新车').click();assert.equal(e.garage.mode,'carDetails');
+ assert.equal(e.get('.garage-car-detail-image').src,done.output.image);
+ assert.equal(f.writes().length,1);assert.equal(f.visits(),0);
+});
+
+test('跑跑攻略 · 设备页自动定位已有购买，浏览不扣能量，到时只提示未代领',async t=>{
+ const f=await lessonClient(t),{e,a,store}=f;
+ await f.show('设备购买');assert.match(e.get('.garage-coach-progress').textContent,/简易灭火器.*300/);
+ e.button('下一步').click();e.button('下一步').click();
+ assert.equal(f.writes().length,0);e.button('去选设备').click();await settle();
+ assert.equal(e.api.mode,'machines');assert.equal(store.getGarage(a).garage.energy,5000);
+ e.button('购买设备').click();e.button('确认安装').click();await settle();e.api.close();
+ await f.show('设备购买');assert.match(e.get('.garage-coach-progress').textContent,/已购买 简易灭火器/);
+ e.advance(60000);assert.match(e.get('.garage-coach-progress').textContent,/可以收取/);
+ assert.equal(store.getGarage(a).garage.energy,4700);assert.equal(f.writes().length,2);
+ e.button('去看设备').click();await settle();e.button('收取产出').click();await settle();
+ assert.equal(store.getGarage(a).garage.energy,4706);
+ assert.deepEqual(f.writes().map(r=>r.options.body.action),['openMarket','buyMachine','openMarket','collectMachine']);
+});
+
+test('跑跑攻略 · 错账号或旧回包不进入当前教程，切到好友后清空计时',async t=>{
+ const f=await lessonClient(t),{a,b,e}=f;
+ f.transform(v=>({...v,workshop:{...v.workshop,account:b}}));
+ await f.show('小车研发');assert.ok(e.button('重新读取'));assert.equal(e.get('.garage-coach-progress'),null);
+ f.hold('GET');e.button('重新读取').click();await settle();
+ const late=f.calls.at(-1);e.setOwner(b);await late.deliver();
+ assert.equal(e.garage.visible,false);assert.equal(e.get('.garage-coach-progress'),null);
+ assert.equal(f.writes().length,0);
+ f.hold('');e.setOwner(a);await f.show('设备购买');assert.ok(e.get('.garage-coach-progress'));
+ e.setOwner(b);assert.equal(e.garage.visible,false);assert.equal(f.visits(),0);
+});

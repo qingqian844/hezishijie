@@ -399,7 +399,7 @@
   }
  }
  let machineKind='fire',machineNotice='',machineNoticeUntil=0;
- const openMachines=()=>{machineKind='fire';machineNotice='';return open('machines');};
+ const openMachines=kind=>{machineKind=typeof kind==='string'?kind:'fire';machineNotice='';return open('machines');};
  function installedOffer(value,id){
   return value?.machines?.flatMap(g=>g.tiers).find(t=>t.id===id&&!t.legacy);
  }

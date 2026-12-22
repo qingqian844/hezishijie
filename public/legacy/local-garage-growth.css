@@ -987,3 +987,21 @@
 #garageGrowthLayer .garage-car-experience-hint:after{content:"";position:absolute;right:46px;top:100%;border-width:9px 8px 0;border-color:#103858 transparent transparent;border-style:solid}
 #garageGrowthLayer .garage-car-experience:is(:focus-visible,[aria-expanded=true]) .garage-car-experience-hint{display:block}
 @media(hover:hover){#garageGrowthLayer .garage-car-experience:hover .garage-car-experience-hint{display:block}}
+
+/* Two guided routes below the recorded guide tiles. */
+#garageGrowthLayer .garage-coach-links{position:absolute;left:90px;right:90px;bottom:28px;display:flex;justify-content:center;gap:18px}
+#garageGrowthLayer .garage-coach-links button,#garageGrowthLayer .garage-coach-actions button,#garageGrowthLayer .garage-coach-retry,#garageGrowthLayer .garage-coach-inside>.garage-coach-back{min-width:124px;padding:4px 14px;height:36px;background:linear-gradient(#fff5a0,#ffb32d);border:2px solid #693913;box-shadow:0 2px #653822,inset 0 2px #fff9d5;border-radius:20px;font:bold 17px "Microsoft YaHei",sans-serif;color:#66370b;cursor:pointer}
+#garageGrowthLayer .garage-coach-links button{min-width:149px}
+#garageGrowthLayer .garage-coach-inside{position:absolute;inset:57px 48px 43px;box-sizing:border-box;border-radius:23px;background:linear-gradient(#e1faff,#fffcde);border:4px solid #184d65;text-align:center;box-shadow:0 4px #843816;padding:12px 18px;color:#214558}
+#garageGrowthLayer .garage-coach-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#garageGrowthLayer .garage-coach-tab{cursor:pointer;border-radius:13px;border:2px solid #70afc0;height:42px;box-shadow:inset 0 2px #fcffff;background:linear-gradient(#f7fcff,#c6eef6);font:bold 18px "Microsoft YaHei",sans-serif;color:#226485}
+#garageGrowthLayer .garage-coach-tab[aria-pressed=true]{border-color:#155e86;background:linear-gradient(#30b2dc,#1979ad);color:white;box-shadow:inset 0 2px #70dcec,0 2px #0c4b73}
+#garageGrowthLayer .garage-coach-body{display:flex;align-items:center;gap:16px;margin:4px auto;height:128px;text-align:left;padding:0 15px}
+#garageGrowthLayer .garage-coach-picture{flex:none;width:118px;height:112px;object-fit:contain;filter:drop-shadow(0 6px 3px #15365733)}
+#garageGrowthLayer .garage-coach-body p{font-size:19px;line-height:1.55;margin:0;font-weight:bold}
+#garageGrowthLayer .garage-coach-progress{padding:8px 6px;margin:0 0 16px;border-radius:15px;background:#fff0bc;border:2px dashed #db9e43;font-size:17px;font-weight:bold;color:#834309}
+#garageGrowthLayer .garage-coach-actions{display:flex;justify-content:center;gap:8px}
+#garageGrowthLayer .garage-coach-actions button{min-width:113px;padding:0 11px;height:41px}
+#garageGrowthLayer .garage-coach-actions :is(.garage-coach-back,.garage-coach-prev),#garageGrowthLayer .garage-coach-inside>.garage-coach-back{background:linear-gradient(#f6fdff,#89d1ee);color:#21516a;border-color:#327393;box-shadow:0 2px #1d6785,inset 0 2px white}
+#garageGrowthLayer .garage-coach-loading{padding-top:65px;margin:0 0 34px;font-size:20px}
+#garageGrowthLayer .garage-coach-retry{margin-left:20px}
