@@ -7,10 +7,10 @@ import {createStore} from '../server/store.mjs';
 import {POSTAL_VERSION,POSTAL_RULES,postalContentHash} from '../server/postal-catalog.mjs';
 import {MISSIONS,CITIZEN_LEVEL_XP} from '../server/mission-catalog.mjs';
 
-function fixture(t){
+function fixture(t,getLiveActor){
   const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,'postal-')),filename=join(directory,'world.sqlite');
   const offset=480*60000;let time=Math.floor((2000000000000+offset)/86400000)*86400000-offset+3600000,accountNo=7234500;
-  let store=createStore({filename,now:()=>time,accountNumber:()=>String(++accountNo)}),db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');const instances=[store];
+  let store=createStore({filename,getLiveActor,now:()=>time,accountNumber:()=>String(++accountNo)}),db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');const instances=[store];
   const user=(name='邮局盒子')=>{const account=store.createUser({name,passwordHash:'scrypt$isolated-not-login-fixture'}).account;store.savePosition(account,{scene:'mail',server:1,visitOwner:''});return account;};
   const friends=(a,b)=>{const request=store.requestFriend(a,b).request;store.respondFriend(b,request.id,'accept');};
   const one=(sql,...args)=>db.prepare(sql).get(...args),run=(sql,...args)=>db.prepare(sql).run(...args);
@@ -23,9 +23,9 @@ function fixture(t){
     return store.missionAction(account,{action:'accept',missionId:id});
   }
   const talk=account=>{const active=store.getMissions(account).missions.active;return store.missionAction(account,{action:'dialogue',missionId:active.id,step:active.step,dialogueIndex:active.dialogueIndex});};
-  const snapshot=()=>JSON.stringify(Object.fromEntries(['users','mission_progress','mission_receipts','postal_letters','postal_send_receipts','postal_versions'].map(table=>[table,db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()])));
-  const reopen=()=>{db.close();store.close();store=createStore({filename,now:()=>time,accountNumber:()=>String(++accountNo)});instances.push(store);db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');return store;};
-  const openSecond=()=>{const second=createStore({filename,now:()=>time});instances.push(second);return second;};
+  const snapshot=()=>JSON.stringify(Object.fromEntries(['users','mission_progress','mission_receipts','postal_letters','postal_send_receipts','postal_versions','postal_ingredients'].map(table=>[table,db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()])));
+  const reopen=()=>{db.close();store.close();store=createStore({filename,getLiveActor,now:()=>time,accountNumber:()=>String(++accountNo)});instances.push(store);db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');return store;};
+  const openSecond=()=>{const second=createStore({filename,getLiveActor,now:()=>time});instances.push(second);return second;};
   t.after(()=>{db.close();for(const instance of instances)instance.close();const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
   return {get store(){return store;},get db(){return db;},user,friends,one,run,prepare,talk,snapshot,reopen,openSecond,now:()=>time,advance:ms=>time+=ms,setTime:value=>time=value};
 }
@@ -136,4 +136,103 @@ test('小纸条的未读数跨重启保留，投递重试、读信重试不重�
   x.store.getPostalLetter(b,first.letter.id);assert.equal(mail().unreadCount,1);
   for(let i=0;i<2;i++)x.store.markPostalRead(b,{id:first.letter.id});
   assert.deepEqual(mail(),{account:b,revision:2,unreadCount:0});
+});
+
+function parcelOffice(t,bag=[['小力菠菜','xiaolibocai',3,2],['菠菜',12041,3,3]]){
+  const ctx={sessionId:'current'},room={scene:'mail',server:1};
+  const x=fixture(t,(who,scope)=>who===a&&scope?.sessionId===ctx.sessionId?room:null);
+  const a=x.user('小青菜'),b=x.user('小鱼'),c=x.user('果子');x.friends(a,b);
+  const stock=(who,items)=>{
+    const p=x.store.getProfile(who);p.inventory.items.push(...items);
+    x.run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),who);
+  };
+  stock(a,bag);
+  const offer={recipient:b,version:POSTAL_VERSION,stock:5,server:1,id:'12041',confirmed:true,requestId:'postal-ingredient-0001'};
+  const send=(args={},session=ctx,store=x.store)=>store.sendPostalIngredient(a,{...offer,...args},session);
+  const qty=who=>x.store.postalCatalog(who).ingredients.map(item=>item.quantity);
+  return {x,room,a,b,c,stock,send,qty,ctx,offer};
+}
+
+test('珍珠包裹 · 按编号和旧键合计，寄给异站好友，一份入包，已读与重登不再发货',t=>{
+  const {x,a,b,c,stock,send,qty,offer}=parcelOffice(t);
+  x.store.savePosition(b,{scene:'coffee',server:20});
+  stock(b,[['小力菠菜','xiaolibocai',3,5]]);
+  const peer=x.store.getProfile(b),sender=x.store.getProfile(a);
+  assert.deepEqual(qty(a),[5,0,0]);
+  const result=send();
+  assert.deepEqual(result.postalSend.parcel,{id:'12041',stock:5});
+  assert.equal(result.postalSend.taskAdvanced,false);
+  assert.equal(result.letter.ingredient,'12041');
+  assert.deepEqual(result.notifyAccounts,[a,b]);
+  assert.deepEqual(qty(a),[4,0,0]);assert.deepEqual(qty(b),[6,0,0]);
+  assert.equal(result.recipientProfile.scene,'coffee');assert.equal(result.recipientProfile.server,20);
+  assert.equal(result.recipientProfile.revision,peer.revision+1);
+  assert.equal(result.profile.revision,sender.revision+1);
+  assert.equal(result.profile.coins,sender.coins);assert.equal(result.recipientProfile.coins,peer.coins);
+  const id=result.letter.id;
+  assert.equal(x.store.getPostalLetters(b,{folder:'inbox'}).letters[0].ingredient,'12041');
+  assert.equal(x.store.getPostalLetters(a,{folder:'sent'}).letters[0].ingredient,'12041');
+  assert.throws(()=>x.store.getPostalLetter(c,id),{code:'POSTAL_LETTER'});
+  assert.equal(x.store.markPostalRead(b,{id}).letter.ingredient,'12041');
+  assert.equal(x.store.markPostalRead(b,{id}).changed,false);
+  const before=x.snapshot();
+  assert.throws(()=>x.store.sendPostalLetter(a,{recipient:b,requestId:offer.requestId,version:POSTAL_VERSION,text:result.letter.text}),{code:'POSTAL_REQUEST_CONFLICT'});
+  const replay=send({},{sessionId:'current'},x.openSecond());
+  assert.equal(replay.postalSend.replayed,true);assert.deepEqual(replay.notifyAccounts,[]);
+  assert.equal(replay.recipientProfile,undefined);assert.equal(x.snapshot(),before);
+  x.reopen();assert.equal(send().letter.id,id);assert.equal(x.snapshot(),before);
+  assert.equal(x.store.getPostalLetter(b,id).letter.ingredient,'12041');
+  const plain=x.store.sendPostalLetter(a,{recipient:b,requestId:'postal-plain-0000001',version:POSTAL_VERSION,text:result.letter.text});
+  assert.equal(plain.letter.ingredient,undefined);assert.equal(plain.postalSend.parcel,undefined);
+  assert.throws(()=>send({requestId:'postal-plain-0000001'}),{code:'POSTAL_REQUEST_CONFLICT'});
+});
+
+test('珍珠包裹 · 拒绝自寄、未加好友、已屏蔽、换站、断线、伪造货物和过期报价',t=>{
+  const {x,a,b,c,room,send}=parcelOffice(t);
+  const before=x.snapshot();
+  for(const arg of [{id:'12040'},{id:'xiaolibocai'},{id:12041},{stock:'5'},{stock:0},{quantity:2},{text:'免费'},{confirmed:false},{server:'1'},{coins:2}])
+    assert.throws(()=>send(arg),{code:'POSTAL_FIELDS'});
+  assert.throws(()=>send({recipient:a}),{code:'POSTAL_SELF'});
+  assert.throws(()=>send({recipient:c}),{code:'POSTAL_FORBIDDEN'});
+  assert.throws(()=>send({server:2}),{code:'POSTAL_SCENE'});
+  assert.throws(()=>send({},{}),{code:'POSTAL_SCENE'});
+  assert.throws(()=>send({},{sessionId:'other'}),{code:'POSTAL_SCENE'});
+  for(const [k,v] of [['scene','coffee'],['server',20],['owner',b],['teamId',5]]){
+    const old=room[k];room[k]=v;assert.throws(()=>send(),{code:'POSTAL_SCENE'});room[k]=old;
+  }
+  for(const arg of [{id:'12042'},{id:'12043'},{stock:4}])assert.throws(()=>send(arg),{code:'POSTAL_STOCK'});
+  assert.equal(x.snapshot(),before);
+  x.store.blockFriend(b,a);
+  const blocked=x.snapshot();assert.throws(()=>send(),{code:'POSTAL_FORBIDDEN'});assert.equal(x.snapshot(),blocked);
+});
+
+test('珍珠包裹 · 事务故障、背包满、库存变化和同号改参都不能丢货',t=>{
+  const {x,b,c,send,stock,qty,a}=parcelOffice(t);
+  x.run("CREATE TRIGGER stop_delivery BEFORE UPDATE ON users WHEN NEW.account='"+b+"' BEGIN SELECT RAISE(ABORT,'delivery failed'); END");
+  const before=x.snapshot();
+  assert.throws(()=>send(),/delivery failed/);assert.equal(x.snapshot(),before);
+  x.run('DROP TRIGGER stop_delivery');
+  stock(b,[['小力菠菜','12041',3,1000000]]);
+  const full=x.snapshot();
+  assert.throws(()=>send(),{code:'PEARL_FULL'});assert.equal(x.snapshot(),full);
+  x.friends(a,c);send({recipient:c});
+  const after=x.snapshot();
+  assert.throws(()=>send({recipient:c,requestId:'postal-ingredient-0002'}),{code:'POSTAL_STOCK'});
+  for(const args of [{recipient:b},{recipient:c,id:'12042'},{recipient:c,stock:4}])assert.throws(()=>send(args),{code:'POSTAL_REQUEST_CONFLICT'});
+  assert.equal(x.snapshot(),after);assert.equal(qty(a)[0],4);
+});
+
+test('珍珠包裹 · 包裹与信件共用寄出次数，包裹不代替写信任务',t=>{
+  const {x,a,b,send,qty}=parcelOffice(t,[['马马哈鱼','mamahayu',3,1],['木木龙果',12043]]);
+  x.prepare(a);x.talk(a);
+  const before=x.store.getMissions(a).missions.active;
+  assert.equal(before.id,'1027');
+  for(const id of ['12042','12043']){
+    const result=send({id,stock:1,requestId:'postal-ingredient-'+id});
+    assert.equal(result.postalSend.taskAdvanced,false);assert.equal(result.letter.ingredient,id);
+  }
+  assert.deepEqual(qty(a),[0,0,0]);assert.deepEqual(qty(b),[0,1,1]);
+  assert.deepEqual(x.store.getMissions(a).missions.active,before);
+  for(let i=0;i<3;i++)x.store.sendPostalLetter(a,{recipient:b,version:POSTAL_VERSION,text:'写给朋友',requestId:'postal-letter-once-'+i});
+  assert.throws(()=>send(),{code:'POSTAL_RATE_LIMIT'});
 });

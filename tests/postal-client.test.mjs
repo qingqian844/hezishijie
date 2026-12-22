@@ -238,3 +238,60 @@ test('写好草稿再去邮局：重核好友、等待已保存位置、失败�
     assert.ok(e.requests.every(r=>r.options.method==='GET'));assert.equal(e.refreshes,0);
   }
 });
+
+const dishes=[['12041','小力菠菜',3],['12042','马马哈鱼',0],['12043','木木龙果',4]].map(([id,name,quantity])=>({id,name,quantity}));
+async function office(){
+  const e=setup();e.api.open('parcel');await settle();
+  e.requests.at(-1).resolve(e.catalog({ingredients:dishes}));await settle();
+  const select=e.get('#parcelFriend');assert.ok(select);
+  assert.equal(e.button('寄小力菠菜').disabled,true);
+  select.value='7654321';select.emit('change');
+  assert.equal(e.button('寄小力菠菜').disabled,false);assert.equal(e.button('寄马马哈鱼').disabled,true);
+  return e;
+}
+function parcelResult(e,r){
+  const value=e.sent(r);
+  value.letter.ingredient='12041';value.letter.text='寄来小力菠菜';
+  value.postalSend.parcel={id:'12041',stock:3};value.postalSend.taskAdvanced=false;
+  return value;
+}
+
+test('邮局 · 选朋友和食材，取消不会投递。连点确认、丢回包与重试核对同一包裹',async()=>{
+  const e=await office();let refresh=0;e.context.BoxAPI.refresh=()=>{refresh++;};
+  e.button('寄木木龙果').click();assert.match(e.document.body.textContent,/剩 3 份/);
+  e.button('再想想').click();assert.equal(e.requests.length,1);
+  e.button('寄小力菠菜').click();const go=e.button('确认寄出');go.click();go.click();
+  const r=e.requests.at(-1);checkRequest(r,'POST','/api/postal/ingredients/send');
+  assert.equal(e.requests.length,2);
+  const body=r.options.body;
+  assert.deepEqual({...body},{requestId:body.requestId,id:'12041',version:VERSION,stock:3,recipient:'7654321',server:1,confirmed:true});
+  r.reject(Error('未确认'));await settle();
+  for(const change of [v=>v.letter.ingredient='12042',v=>v.letter.recipient.account='1234567',
+    v=>v.postalSend.parcel.stock=4,v=>v.postalSend.taskAdvanced=true,v=>v.postalSend.context.server=2]){
+    e.button('重试原包裹').click();const retry=e.requests.at(-1);
+    assert.deepEqual(retry.options.body,body);
+    const wrong=parcelResult(e,r);change(wrong);retry.resolve(wrong);await settle();
+    assert.equal(e.button('再寄一份'),undefined);assert.equal(refresh,0);
+  }
+  e.button('重试原包裹').click();const ack=parcelResult(e,r);
+  ack.postalSend.replayed=true;e.requests.at(-1).resolve(ack);await settle();
+  assert.equal(refresh,1);assert.match(e.document.body.textContent,/没有再次寄出/);
+  assert.match(e.document.body.textContent,/剩 2 份/);
+  assert.equal(e.profile.coins,2718);assert.equal(e.refreshes,0);
+  e.button('再寄一份').click();await settle();assert.equal(e.requests.at(-1).url,'/api/postal/catalog');
+});
+
+test('邮局 · 号码、地点、站台变动后回执不复活，正文不能伪造食材记录',async()=>{
+  for(const change of [e=>e.setScene('coffee'),e=>e.update({...e.profile,account:'8888888'}),e=>e.update({...e.profile,server:20})]){
+    const e=await office();e.button('寄小力菠菜').click();e.button('确认寄出').click();
+    const r=e.requests.at(-1);change(e);r.resolve(parcelResult(e,r));await settle();assert.equal(e.api.visible,false);
+  }
+  for(const ingredient of ['12042',undefined,'12040']){
+    const e=setup(),letter=e.letter(1,{text:'给你寄来一份马马哈鱼，一起帮抱抱兔找珍珠吧！',readAt:NOW,ingredient});
+    await e.inbox([letter]);
+    if(ingredient==='12040'){assert.equal(e.get('.postal-letter-row'),null);continue;}
+    e.get('.postal-letter-row').click();await settle();e.requests.at(-1).resolve(e.common({letter}));await settle();
+    assert.equal(!!e.get('.postal-delivered'),!!ingredient);
+    if(ingredient)assert.match(e.get('.postal-delivered').textContent,/马马哈鱼 × 1 · 已放入你的道具背包/);
+  }
+});

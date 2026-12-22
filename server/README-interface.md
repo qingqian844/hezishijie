@@ -1063,3 +1063,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/pearls` 的 `pearls.hunt` 返回阶段 idle、select、search 或 done，进度凭据 turn 及上限 cap。搜索中另有 id、picked、full、found，分别表示食材、本轮累计拾取、当前背包是否已满、当前场景是否可捡。背包按编号和炼金旧键合并计数。
 - `POST /api/pearls/action` 的 accept、choose、gather 带 requestId、turn、server、scene、confirmed=true。首次 turn 为 null，choose 加字符串 id（12041、12042、12043）。要求本人在线同站同场且非来访，水下核对鲨鱼帽。抱抱兔处接单、咪咪美人鱼处定菜、随机地点拾一份，每一步都换进度凭据，旧单按原收据回读，异参冲突。背包与任务同事务保存。原 exchange 成功后将活动委托记为 done，shell 沿用原结算。
+
+### 邮局寄食材（第 472 批）
+
+- `GET /api/postal/catalog` 同时提供本人三种食材的 ingredients 列表，按编号及旧炼金键合并。普通信件仍不接受任意附件。寄食材使用 `POST /api/postal/ingredients/send`，提交 recipient、requestId、version、id、stock、server 和 confirmed=true。id 限字符串 12041、12042、12043，stock 是选择时的合计数量。
+- 服务端核对当前会话在同站公共邮局、已互加好友且无双向屏蔽、库存未变。与普通信件共用每分钟 5 封、北京时间每日 100 封和请求编号。生成固定便笺，双方库存、信件、未读数、寄件收据与 postal_ingredients 一次提交。包裹不推进写信任务。普通信件即使文字相同也没有实物。重复投递按同一收据返回，不重复通知或扣发。
+- 收发箱、详情和已读结果的 letter.ingredient 表示已交付的编号，只有寄出响应的 postalSend.parcel 返回 id 与寄前 stock。收件档案单独通知本人，发送请求不会拿到对方档案。阅读不再发放食材。

@@ -10,9 +10,9 @@ import {createApi} from '../server/api.mjs';
 import {POSTAL_VERSION} from '../server/postal-catalog.mjs';
 import {MISSIONS,CITIZEN_LEVEL_XP} from '../server/mission-catalog.mjs';
 
-async function fixture(t,{rateLimits=false,failNotification=false}={}){
+async function fixture(t,{rateLimits=false,failNotification=false,getLiveActor}={}){
   const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,'postal-api-')),filename=join(directory,'world.sqlite');let time=2000000000000,id=7334500;
-  const store=createStore({filename,now:()=>time,accountNumber:()=>String(++id)}),db=new DatabaseSync(filename),notifications=[],social=[],profiles=[];
+  const store=createStore({filename,getLiveActor,now:()=>time,accountNumber:()=>String(++id)}),db=new DatabaseSync(filename),notifications=[],social=[],profiles=[];
   const api=createApi({store,rateLimits,now:()=>time,onPostal:async event=>{notifications.push(event);if(failNotification)throw Error('isolated notification failure');},onSocial:accounts=>social.push(accounts),onProfile:profile=>profiles.push(profile.account)});
   const server=createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end();}}));server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
   const user=(name='邮局测试盒')=>{const profile=store.createUser({name,passwordHash:'scrypt$isolated-not-login-fixture'});store.savePosition(profile.account,{scene:'mail',server:1,visitOwner:''});return {account:profile.account,cookie:'box_session='+store.createSession(profile.account).token};};
@@ -62,4 +62,28 @@ test('authenticated real-source 1027 dialogues and actual send advance once, wit
 
 test('friend revocation, scene change and logout immediately block new HTTP sends without leaking saved mailbox data',async t=>{
   const x=await fixture(t),a=x.user('甲盒'),b=x.user('乙盒');x.friends(a,b);x.store.savePosition(a.account,{scene:'station'});assert.equal((await x.request('/api/postal/send',a,{body:body(b)})).body.code,'POSTAL_SCENE');x.store.savePosition(a.account,{scene:'mail'});x.store.blockFriend(b.account,a.account);assert.equal((await x.request('/api/postal/catalog',a)).body.friends.length,0);assert.equal((await x.request('/api/postal/send',a,{body:body(b)})).body.code,'POSTAL_FORBIDDEN');assert.equal(x.db.prepare('SELECT count(*) n FROM postal_letters').get().n,0);assert.equal((await x.request('/api/logout',a,{body:{}})).status,200);assert.equal((await x.request('/api/postal/catalog',a)).status,401);assert.equal((await x.request('/api/postal/letters?folder=sent',a)).status,401);
+});
+
+test('邮局食材 · 只通知对应的两位盒子，发送回执不含收件者档案，重投不再扣发',async t=>{
+  let online=false;
+  const x=await fixture(t,{getLiveActor:(a,ctx)=>online&&ctx?.sessionId?{server:1,scene:'mail'}:null});
+  const a=x.user('果子盒'),b=x.user('菠菜盒');x.friends(a,b);
+  const profile=x.store.getProfile(a.account);profile.inventory.items.push(['木木龙果','12043',3,1]);
+  x.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(profile),a.account);
+  const data={recipient:b.account,requestId:'postal-ingredient-0001',stock:1,id:'12043',version:POSTAL_VERSION,server:1,confirmed:true};
+  const path='/api/postal/ingredients/send',send=(who,body=data)=>x.request(path,who,{body});
+  assert.equal((await send(null)).status,401);
+  assert.equal((await send(a)).body.code,'POSTAL_SCENE');
+  online=true;
+  assert.equal((await send(a,{...data,sender:b.account})).body.code,'POSTAL_FIELDS');
+  assert.equal((await x.request('/api/postal/send',a,{body:data})).body.code,'POSTAL_FIELDS');
+  const sent=await send(a);assert.equal(sent.status,200);
+  assert.equal(sent.body.letter.ingredient,'12043');assert.equal(sent.body.profile.account,a.account);
+  assert.equal('recipientProfile' in sent.body,false);assert.equal('notifyAccounts' in sent.body,false);
+  assert.deepEqual(x.profiles.sort(),[a.account,b.account].sort());
+  assert.equal(x.notifications[0].type,'postal-letter');
+  const retry=await send(a);assert.equal(retry.body.postalSend.replayed,true);assert.equal(x.notifications.length,1);
+  const inbox=(await x.request('/api/postal/letters?folder=inbox',b)).body;
+  assert.equal(inbox.letters[0].ingredient,'12043');assert.equal(inbox.letters[0].stock,undefined);
+  assert.equal(inbox.unreadCount,1);assert.equal((await x.request('/api/postal/catalog',b)).body.ingredients[2].quantity,1);
 });

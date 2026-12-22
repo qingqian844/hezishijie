@@ -116,3 +116,10 @@ test('找珍珠 · 到场点实物才可捡，检查错食材和数量，断线�
  await e.reply({...next,replayed:true});assert.equal(e.adopted.length,1);
  assert.equal(e.btn('拾取小力菠菜'),undefined);assert.match(e.byId('hint').textContent,/没有重复拾取/);
 });
+
+test('珍珠手记 · 选食材后可以去邮局，只导航不发送',async()=>{
+ const e=hunting('nongshe','guide','search','nongshe');await e.reply();
+ e.btn('邮寄食材').click();
+ assert.equal(e.messages[0].destination,'mail');assert.equal(e.messages[0].rule,'pearl-search');assert.equal(e.requests.length,1);
+ const choose=hunting('ballRoom','mimi');await choose.reply();assert.equal(choose.btn('邮寄食材'),undefined);
+});

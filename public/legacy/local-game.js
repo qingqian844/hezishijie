@@ -1134,8 +1134,18 @@
     }
     if(rule==='pearl-search'){
       const src=$('#game2 iframe')?.getAttribute('src');
-      if(!journeyActor(target,true)||!/^canvas\/pearls\/index\.html\?v=video-471#(?:guide|rabbit|bag|mimi|gather)$/.test(src))return;
+      if(!journeyActor(target,true)||!/^canvas\/pearls\/index\.html\?v=video-472#(?:guide|rabbit|bag|mimi|gather)$/.test(src))return;
       const hunt=window.BoxAPI.getProfile()?.pearlHunt;
+      if(v==='mail'&&hunt?.phase==='search'){
+        const denied=mapPermission('mail');
+        if(denied)return modal('邮寄食材',denied);
+        closeFrame();stop();
+        const open=()=>{
+          const p=window.BoxAPI.getProfile();
+          if(scene==='mail'&&p?.account===target.account&&p.server===target.server)window.BoxPost?.open('parcel');
+        };
+        return scene==='mail'?open():travelTo('mail',{onReady:open});
+      }
       if(v==='rabbit')return followClue(['rabbit','3','coffee','cafe','baobaotu'],v);
       if(v==='mimi'){
         if(hunt?.phase!=='select')return;
@@ -1558,7 +1568,7 @@
         return travelTo('matou');
       }
       if(v==='coffee'||v==='ditch'){
-        url='canvas/pearls/index.html?v=video-471#bag';title=v==='coffee'?'抱抱兔的委托':'鱼头骨的贝壳';
+        url='canvas/pearls/index.html?v=video-472#bag';title=v==='coffee'?'抱抱兔的委托':'鱼头骨的贝壳';
       }else if(v==='treeHouse'||v==='blackHole'){
         url=v==='treeHouse'?'canvas/alchemy/index.html':'canvas/bhcatch/index.html';
         title=v==='treeHouse'?'炼金锅':'捕捉成长剂';
@@ -2563,7 +2573,7 @@
   }
   function openPearls(entry='bag'){
     if(!['guide','rabbit','bag','mimi','gather'].includes(entry))return;
-    stop();return openYinweiFrame('canvas/pearls/index.html?v=video-471#'+entry,scene==='coffee'?'抱抱兔的委托':scene==='ditch'?'鱼头骨的贝壳':'找珍珠',scene);
+    stop();return openYinweiFrame('canvas/pearls/index.html?v=video-472#'+entry,scene==='coffee'?'抱抱兔的委托':scene==='ditch'?'鱼头骨的贝壳':'找珍珠',scene);
   }
   function openCarPaint(carId){
     if(typeof carId!=='string'||!/^[a-zA-Z0-9_-]{1,50}$/.test(carId)||profile.outfit?.hat!==carId)return;

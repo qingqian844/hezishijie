@@ -20,6 +20,9 @@ export const pearlIcon=id=>{
 };
 const matches=(row,item)=>Array.isArray(row)&&pearlItem(row[1])===item;
 const stock=(p,item)=>p.inventory.items.reduce((n,row)=>n+(matches(row,item)?propUnits(row):0),0);
+export function pearlIngredients(p){
+  return recipes.map(item=>({id:item.id,name:item.name,quantity:stock(p,item)}));
+}
 export function spendPearlItem(p,id){
   const item=pearlItem(id),bag=p.inventory.items;
   const at=item?bag.findIndex(row=>matches(row,item)&&propUnits(row)>0):-1;
@@ -27,7 +30,7 @@ export function spendPearlItem(p,id){
   if(propUnits(bag[at])===1)bag.splice(at,1);
   else bag[at][3]--;
 }
-function give(p,id){
+export function givePearlItem(p,id){
   const item=pearlItem(id),bag=p.inventory.items;
   const found=bag.find(row=>matches(row,item)&&propUnits(row)>0);
   if(found){
@@ -79,12 +82,12 @@ export function createPearlStore({db,one,run,now,transaction,requireProfile,pers
         fail('PEARL_SHARK',hunt?'先在码头租借并戴好鲨鱼帽。':'请先在码头租借并戴好鲨鱼帽，再来打开贝壳。',403);
       const receipt={action,requestId,at:now()};
       if(hunt){
-        Object.assign(receipt,advanceSearch(p,body,view(p).pearls.items,give));
+        Object.assign(receipt,advanceSearch(p,body,view(p).pearls.items,givePearlItem));
       }else{
         const spent=cafe?recipes.map(r=>r.id):['12040'];
         spent.forEach(id=>spendPearlItem(p,id));
         const prize=cafe?'12040':draw(rules.blackIn)===0?'16014':'16013';
-        give(p,prize);
+        givePearlItem(p,prize);
         if(cafe)finishSearch(p);
         Object.assign(receipt,{spent,prize});
       }

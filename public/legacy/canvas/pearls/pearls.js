@@ -72,7 +72,7 @@
       const taken=body?.action==='gather';
       const label=gather?'找到了，就在这里！':h.full?'已经有 5 份了':taken?'收好一份'+item.name:clues[at];
       copy.append(el('h2',label),el('p',gather?'拾取一份放入道具背包。想继续寻找，就去另一处看看。':
-        h.full?'先和好友交换，或者回咖啡馆交给抱抱兔。背包有空位后，再来找这种食材。':
+        h.full?'去邮局和好友交换，或者回咖啡馆交给抱抱兔。背包有空位后，再来找这种食材。':
         '每次只在下方一处出现。到了场景，找一找亮晶晶的食材。没看到就再换个地方。'));
       const places=el('div',null,'find-path');
       if(!h.full)for(const [room,name] of regions[at]){
@@ -107,6 +107,7 @@
       else shelf.append(slot);
     }
     list.append(head,shelf);
+    if(search)travel('mail','邮寄食材');
     if(!choose&&phase!=='select')travel('rabbit','去找抱抱兔');
     button(nav,scene==='ditch'?'查看贝壳':'查看配方',back,'quiet');
     button(nav,'返回场景',()=>go(),'quiet');

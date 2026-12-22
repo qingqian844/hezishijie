@@ -1734,7 +1734,7 @@ test('米诺导航 · 只找当前一步的场景和 NPC，过期面板与跨站
 });
 
 test('找珍珠 · 手记只可导航到本次食材的地点，不能发放物品或者奖励',()=>{
- const file='canvas/pearls/index.html?v=video-471#guide';
+ const file='canvas/pearls/index.html?v=video-472#guide';
  for(const [id,scene,key,spot] of [['12041','5','nongshe','nongshe'],['12041','6','volcano','volcano'],
     ['12041','3','baozipu','baozipu'],['12041','7','treeHouse','treeHouse'],['12042','8','ditch','ditch'],['12043','4','matou','quay']]){
   const {e,scope,frame,send}=sagaRoute(file,scene,'pearl-search'),base=e.ctx.BoxAPI.getProfile();
@@ -1747,4 +1747,16 @@ test('找珍珠 · 手记只可导航到本次食材的地点，不能发放物�
   assert.equal(n,0);assert.equal(scope.frame(),frame);
   send(key);send(key);assert.equal(n,1,scene);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
  }
+});
+
+test('找珍珠 · 邮局的手册可以退回寄食材页，旧窗口和外来场景不能代寄',()=>{
+ const src='canvas/pearls/index.html?v=video-472#guide';
+ const {e,send,scope}=sagaRoute(src,'mail','pearl-search'),base=e.ctx.BoxAPI.getProfile(),opened=[];
+ e.ctx.BoxPost={open:kind=>opened.push(kind)};
+ send('mail');assert.equal(opened.length,0);
+ e.ctx.BoxAPI.getProfile=()=>({...base,pearlHunt:{phase:'search',id:'12042'}});
+ send('mail',{server:20});send('mail',{account:'else'});send('mail',{}, {source:{}});
+ assert.equal(opened.length,0);
+ send('mail');send('mail');assert.deepEqual(opened,['parcel']);
+ assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
 });

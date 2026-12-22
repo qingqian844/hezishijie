@@ -916,6 +916,6 @@ test('抱抱兔与咪咪 · 接下委托才出现三选一，保留新年送祝�
   assert.ok(action,scene);if(!rabbit)for(const title of ['小黑妞米诺','新年送祝福'])assert.ok(buttons.some(b=>b.textContent===title));
   action.click();action.onclick();assert.equal(e.transport.length,1);
   e.ack(0,{profile:e.profile()});await flush();
-  assert.equal(frame(e)?.src,'canvas/pearls/index.html?v=video-471#'+(rabbit?'rabbit':'mimi'));
+  assert.equal(frame(e)?.src,'canvas/pearls/index.html?v=video-472#'+(rabbit?'rabbit':'mimi'));
  }
 });

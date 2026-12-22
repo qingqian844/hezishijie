@@ -162,7 +162,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/spirits/treasure':['GET'],'/api/spirits/treasure/action':['POST']});
       Object.assign(routes,{'/api/antguard':['GET'],'/api/antguard/action':['POST'],'/api/alchemy':['GET'],'/api/alchemy/action':['POST'],'/api/bhcatch':['GET'],'/api/bhcatch/action':['POST'],'/api/world-battles':['GET'],'/api/world-battles/heroes':['GET'],'/api/world-battles/action':['POST']});
       Object.assign(routes,{'/api/library/catalog':['GET'],'/api/library/read':['POST']});
-      Object.assign(routes,{'/api/postal/catalog':['GET'],'/api/postal/letters':['GET'],'/api/postal/send':['POST'],'/api/postal/read':['POST']});
+      Object.assign(routes,{'/api/postal/catalog':['GET'],'/api/postal/letters':['GET'],'/api/postal/send':['POST'],'/api/postal/ingredients/send':['POST'],'/api/postal/read':['POST']});
       Object.assign(routes,{'/api/theater':['GET'],'/api/theater/action':['POST'],'/api/theater/catalog':['GET']});
       Object.assign(routes,{'/api/theater/invitations':['GET','POST']});
       Object.assign(routes,{'/api/gomoku':['GET'],'/api/gomoku/action':['POST'],'/api/game-ai/decision':['POST'],'/api/gomoku/rooms':['GET'],'/api/gomoku/rooms/action':['POST']});
@@ -989,6 +989,12 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/bhcatch/action'){throttle(`bhcatch:${account}`,{limit:900,windowMs:60000});result=store.bhcatchAction(account,body,{draining:isDeploymentDraining()});activityNotify(onBhcatch,result.notifyAccounts);delete result.notifyAccounts;}
       else if(path==='/api/world-battles/action'){throttle(`world-battle:${account}`,{limit:180,windowMs:60000});result=store.worldBattleAction(account,body,{sessionId:session.sessionId,draining:isDeploymentDraining()});activityNotify(onWorldBattles,result.notifyAccounts);delete result.notifyAccounts;}
       else if(path==='/api/library/read'){throttle(`library-read:${account}`,{limit:120,windowMs:60000});result=store.readLibraryBook(account,body);}
+      else if(path==='/api/postal/ingredients/send'){
+        throttle(`postal-ingredient:${account}`,{limit:40,windowMs:60000});
+        const {recipientProfile,...own}=store.sendPostalIngredient(account,body,{sessionId:session.sessionId});
+        if(recipientProfile)notify(recipientProfile);
+        result=own;
+      }
       else if(path==='/api/postal/send'){result=store.sendPostalLetter(account,body);}
       else if(path==='/api/postal/read'){throttle(`postal-read-write:${account}`,{limit:180,windowMs:60000});result=store.markPostalRead(account,body);}
       else if(path==='/api/spirits/visits/door'){
