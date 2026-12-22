@@ -1114,3 +1114,44 @@ test('密使恢复 · 镜像备战确认期间资格到期，旧确认不能直�
     assert.equal(e.saved.coins,2995);assert.equal(e.saved.inventory.spirits[0].hp,110);
   }finally{e.api.close();e.db.close();}
 });
+
+test('成长礼 · 选中后可取消，旧确认失效，领取后打开指定蛋，取回可去图鉴',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:[
+    {id:'dropBaby',level:10,instanceId:'level-water',location:'storage'}],transports:[]}});
+  try{
+    nursery(e);await settle();
+    const open=async()=>{e.get('.spirit-room-level').click();await settle();};
+    await open();
+    assert.equal(e.label('免费领取').disabled,true);
+    e.label('选择成长礼 雷精灵的蛋').click();
+    e.label('免费领取').click();const stale=e.label('确定');
+    e.label('再想想').click();e.label('选择成长礼 呆呆猴的蛋').click();stale.click();
+    assert.equal(e.api.state.eggs.length,0);
+    e.label('免费领取').click();e.label('确定').click();await settle();
+    assert.equal(e.api.state.eggs.length,1);assert.equal(e.api.state.eggs[0].id,'numbMonkey');
+    assert.equal(e.saved.coins,3000);assert.equal(e.label('免费领取'),undefined);
+    assert.equal(e.label('选择成长礼 雷精灵的蛋').disabled,true);
+    e.label('查看孵化箱').click();await settle();
+    assert.equal(e.get('.incubator-name').textContent,'呆呆猴的蛋');
+    e.label('孵化').click();e.label('确定').click();await settle();e.advance(5000);
+    e.label('取回').click();await settle();e.api.close();await open();
+    assert.equal(e.api.state.eggs.length,0);assert.ok(e.api.state.discovered.includes('numbMonkey'));
+    assert.match(e.get('.level-egg-tip').textContent,/已孵化取回/);
+    e.label('查看图鉴').click();await settle();assert.equal(e.api.mode,'album');
+  }finally{e.api.close();e.db.close();}
+});
+
+test('成长礼 · 看门槛去培养，换场后旧按钮不会替玩家操作',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:[
+   {id:'seedBaby',level:3,instanceId:'minor',location:'storage'},
+   {id:'dropBaby',level:9,instanceId:'senior',location:'storage'}],transports:[]}});
+  try{
+    nursery(e);e.get('.spirit-room-basket').click();await settle();
+    e.label('10 级成长礼').click();await settle();
+    assert.match(e.get('.level-egg-tip').textContent,/当前最高 9 级，还差 1 级/);
+    assert.equal(e.label('免费领取'),undefined);const old=e.label('去培养');old.click();await settle();
+    assert.equal(e.api.mode,'growth');
+    e.context.BoxScenes.current='4';e.listeners['box:scenechanged']({detail:{id:'4'}});
+    old.click();assert.equal(e.api.visible,false);assert.equal(e.get('.spirit-room-level'),null);
+  }finally{e.api.close();e.db.close();}
+});

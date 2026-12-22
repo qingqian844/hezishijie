@@ -132,7 +132,7 @@
   }
   function statusText(){const status=make('div','companion-status',errorText);status.setAttribute('role',errorText?'alert':'status');status.setAttribute('aria-live','polite');return status;}
   function close(){
-    visitBook=null;decision=null;
+    visitBook=null;decision=null;giftSheet=null;
     const courseOpen=trialContext?.course;
     fightBar=null;paintedFight='';
     if(trialContext){writeVersion++;busy=false;trialContext=null;trialReady=false;trialLoading=false;trialSelected='';trialQueued=false;}
@@ -143,6 +143,7 @@
   }
   function mount(mode,title){
     if(mode!=='nurseryVisits')visitBook=null;
+    if(mode!=='levelGift')giftSheet=null;
     decision=null;
     fightItems=false;fightTeam=false;medicineReceipt=null;medicineFocus='';fightMove='';battleEvents=[];fightOpening=false;
     fightBar=null;paintedFight='';
@@ -226,7 +227,10 @@
   }
   async function mutate(path,body){
     const context=trialContext,view=revision;if(busy||context&&(!trialHere(context)||!trialReady||trialLoading))return null;busy=true;readVersion++;errorText='';refresh();const token=++writeVersion,account=profile.account;
-    try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(body.action==='rest'&&!restFits(result,body)){
+    try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(body.action==='claimLevelEgg'&&!levelEggFits(result,body)){
+        refreshQueued=true;throw Error('成长礼回执未确认，请重读领取记录。');
+      }
+      if(body.action==='rest'&&!restFits(result,body)){
         refreshQueued=true;throw Error('恢复回执还未确认，请重新读取。');
       }
       if(!partyValid(result,body)){refreshQueued=true;throw Error('换将回执未确认，请重新读取。');}if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)||
@@ -354,6 +358,8 @@
     const door=make('img','');door.src='UI/companions/tower.svg';door.alt='';
     tower.append(door,make('span','','试炼之塔'));
     slot.basket=control('spirit-room-basket','打开孵化箱',()=>openIncubator());
+    const gift=control('spirit-room-level','精灵 10 级成长礼',openLevelGift);
+    gift.textContent='10 级成长礼';
     ['上','中','下'].forEach((pos,i)=>{
       const el=control('spirit-room-plinth',pos+'排精灵仓库',openHomeStorage);
       el.style.left=(538+i*14)+'px';el.style.top=(278+i*106)+'px';el.title='精灵仓库';
@@ -504,6 +510,92 @@
     next.append(make('span','tutorial-mouse'));box.append(next);panel.append(box,tutorialArt('kunta-elder','tutorial-elder','昆塔长老'));closeControl();
     if(received)panel.append(eggImage(selectedSpirit,'spirit-room-received'),make('span','spirit-room-plus','+1'));
     next.focus?.();
+  }
+  let giftSheet=null;
+  function levelGiftHere(sheet){
+    return sheet&&sheet===giftSheet&&sheet.view===revision&&layer&&kind==='levelGift'&&
+      inNursery()&&sheet.account===profile.account&&sheet.server===profile.server;
+  }
+  async function openLevelGift(){
+    if(busy||!inNursery())return;
+    mount('levelGift','精灵 10 级成长礼');
+    const sheet=giftSheet={view:revision,account:profile.account,server:profile.server,choice:'',loading:true};
+    renderLevelGift();
+    try{
+      const online=root.BoxOnline;
+      await online?.ensureSceneProfile?.({isCurrent:()=>!!levelGiftHere(sheet)});
+      if(!levelGiftHere(sheet))return;
+      const result=await reloadSpirits();
+      if(levelGiftHere(sheet)&&result?.spirits?.levelGift)sheet.ready=true;
+    }catch(err){if(levelGiftHere(sheet))fail(err);}
+    finally{if(levelGiftHere(sheet)){sheet.loading=false;renderLevelGift();}}
+  }
+  function levelEggFits(result,body){
+    const {claimed,replayed,spirits,profile:p}=result||{},saved=spirits?.levelGift?.claimed;
+    return p?.scene==='spiritRoom'&&p.server===body.server&&(p.visitOwner||p.account)===p.account&&
+      typeof replayed==='boolean'&&claimed?.id===body.id&&claimed.level>=10&&!!claimed.eggId&&
+      saved?.id===claimed.id&&saved.eggId===claimed.eggId&&saved.claimedAt===claimed.claimedAt&&
+      (replayed||spirits.eggs?.some(e=>e.eggId===claimed.eggId&&e.id===claimed.id&&waitingEgg(e)&&!e.starter));
+  }
+  function renderLevelGift(){
+    const sheet=giftSheet;
+    if(!levelGiftHere(sheet))return;
+    const live=()=>levelGiftHere(sheet)&&!busy&&!decision;
+    const gift=sheet.ready&&spiritState?.levelGift;
+    panel.replaceChildren();closeControl();
+    panel.append(make('h2','level-egg-title','10 级成长礼'),
+      make('p','level-egg-rule','活动回看 · 2012 年 6 月 21 日至 7 月 4 日'));
+    if(!gift){
+      panel.append(make('p','level-egg-tip',sheet.loading?'正在查看精灵的等级…':'请在自己的精灵小屋重新查看。'),statusText());
+      if(!sheet.loading)toolControl('重新读取','level-egg-action',()=>{if(live())openLevelGift();});
+      return;
+    }
+    const {highest,threshold,claimed,eligible,space}=gift,choice=claimed?.id||sheet.choice;
+    const waiting=claimed&&spiritState.eggs.find(e=>e.eggId===claimed.eggId);
+    const hint=claimed?'已经领到'+eggName(claimed.id)+'，领取时最高 '+claimed.level+' 级':
+      '拥有一只 '+threshold+' 级或以上的精灵，免费再选一枚蛋。每人一次。';
+    panel.append(make('p','level-egg-intro',hint));
+    const group=make('div','level-egg-choices');
+    const valid=()=>live()&&gift===spiritState?.levelGift;
+    for(const row of STARTERS){
+      const pick=button('level-egg-choice','选择成长礼 '+eggName(row.id),()=>{
+        if(!valid()||claimed)return;
+        sheet.choice=row.id;renderLevelGift();
+        panel.querySelector('.level-egg-choice[aria-pressed="true"]')?.focus?.();
+      });
+      pick.setAttribute('aria-pressed',String(choice===row.id));pick.disabled=busy||!!claimed;
+      pick.append(eggImage(row.id,'level-egg-picture'),make('strong','',eggName(row.id)),make('span','',row.element+'系'));
+      group.append(pick);
+    }
+    const status=claimed?(waiting?(waitingEgg(waiting)?'已放入托盘，点击下方按钮去孵化。':'孵化箱里可以查看这枚蛋。'):'这枚蛋已孵化取回。'):
+      !eligible?(highest?'当前最高 '+highest+' 级，还差 '+(threshold-highest)+' 级。':'先孵化并取回一只精灵。'):
+      !space?'请先腾出一个精灵仓库位置。':choice?'已选 '+eggName(choice)+' · 不收盒币':'已达到 '+highest+' 级，请选一枚精灵蛋。';
+    panel.append(group,make('p','level-egg-tip',status),statusText());
+    if(claimed){
+      toolControl(waiting?'查看孵化箱':'查看图鉴','level-egg-action',()=>{
+        if(valid())waiting?openIncubator(true,{eggId:claimed.eggId}):openAlbum(claimed.id);
+      });
+    }else if(!eligible||!space){
+      const best=ownedSpirits().sort((a,b)=>b.level-a.level)[0];
+      toolControl(!eligible?(best?'去培养':'查看精灵'):'整理仓库','level-egg-action',()=>{
+        if(!valid())return;
+        if(!eligible)return best?openGrowth(best.instanceId):openSpirits();
+        spiritTab='storage';spiritPage=1;openStorage();reloadSpirits();
+      });
+    }else{
+      toolControl('免费领取','level-egg-action',()=>{
+        if(!valid()||!choice||sheet.choice!==choice)return;
+        const expectedRevision=profile.revision;
+        askSpirit('免费领取'+eggName(choice)+'？\n领到后手动孵化。\n每人一次，选好不能更换。',[['再想想'],['确定',async()=>{
+          if(!levelGiftHere(sheet)||busy)return;
+          if(!valid()||profile.revision!==expectedRevision||choice!==sheet.choice)return openLevelGift();
+          const result=await act({action:'claimLevelEgg',id:choice,confirmed:true,
+            expectedRevision,server:sheet.server});
+          if(!result&&levelGiftHere(sheet))openLevelGift();
+        }]]);
+      },!choice);
+    }
+    renderDecision();
   }
   function openStarter(teaching=false){
     explanation=teaching?0:-1;selectedSpirit='';mount('starter','选择初始精灵');renderStarter();
@@ -1225,6 +1317,7 @@
       el.disabled=busy||price===null||capacity===null||!!reason;el.title=reason||'购买一颗'+eggName(row.id);el.append(eggImage(row.id,'incubator-buy-picture'),make('span','',row.name));choices.append(el);
     }
     panel.append(choices,make('div','incubator-price',(reason?reason+' · ':'精灵蛋 ')+(price??'—')+' 盒币'));
+    if(inNursery())toolControl('10 级成长礼','level-egg-link',openLevelGift);
     toolControl('精灵背包','incubator-bag',()=>{spiritTab='bag';openStorage();});
     if(!decision&&eggs.some(row=>!waitingEgg(row)&&!readyEgg(row)))countdown();
     else updateCountdowns();
@@ -2687,7 +2780,7 @@
     paint.title=paint.disabled?'请先乘坐选中的小车':'试色后再决定，随时可还原';panel.append(paint);
     if(selected&&!selected.energy){mountControl.disabled=true;mountControl.title='你的小车没电了！去火焰山充电吧。';}
   }
-  function refresh(){if(kind==='nurseryVisits')renderVisits();else if(kind==='album')renderAlbum();else if(kind==='starter')renderStarter();else if(kind==='storage'){panel.classList.remove('spirit-five-bag');renderStorage();}else if(kind==='trial')renderTrial();else if(kind==='garage')renderGarage();else if(kind==='incubator')renderIncubator();else if(kind==='growth')renderGrowth();else if(kind==='fight')renderFight();else if(kind==='guide')renderGuide();else if(kind==='tutorial')renderTutorial();else if(kind==='card')renderCard();else if(kind==='practice')renderPractice();}
+  function refresh(){if(kind==='levelGift')renderLevelGift();else if(kind==='nurseryVisits')renderVisits();else if(kind==='album')renderAlbum();else if(kind==='starter')renderStarter();else if(kind==='storage'){panel.classList.remove('spirit-five-bag');renderStorage();}else if(kind==='trial')renderTrial();else if(kind==='garage')renderGarage();else if(kind==='incubator')renderIncubator();else if(kind==='growth')renderGrowth();else if(kind==='fight')renderFight();else if(kind==='guide')renderGuide();else if(kind==='tutorial')renderTutorial();else if(kind==='card')renderCard();else if(kind==='practice')renderPractice();}
   function onProfile(value){
     if(trialContext){if(!trialHere(trialContext)){writeVersion++;busy=false;spiritState=null;close();profile=value||{};return;}if(value?.account===trialContext.account&&knownNumber(value.revision)!==null&&value.revision!==trialProfileRevision&&!trialApplying){trialReady=false;trialProfileRevision=value.revision;queueTrialRead();}}
     if(!value?.account)return;if(value.account===profile.account&&Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;if(profile.account&&value.account!==profile.account)resetSession();profile=value;

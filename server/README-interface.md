@@ -614,3 +614,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - spirits.restOffer 返回 price 和 trialUntil。非密使 trialUntil 为 null。向 POST /api/spirits/action 的 rest 提交 instanceId、confirmed=true、expectedRevision 和完整报价字段。服务端复算，资格变化报 REST_PRICE，版本失效报 SPIRIT_CHANGED，报价不完整报 REST_CONFIRM。
 - restored 返回精灵实例、实际费用、资格截止时间、扣费前后余额和恢复前后 HP、MP。旧版只传实例的请求继续按服务端现价，仍检查精灵状态。
+
+### 精灵成长礼（第 376 批）
+
+- 本人精灵小屋的 spirits.levelGift 返回 threshold、highest、eligible、space 和 claimed。eligible 表示等级足够且尚未领取，空间另看 space。claimed 初始为 null，成功后保留 id、eggId、领取时最高等级 level 和时间 claimedAt。
+- POST /api/spirits/action 的 claimLevelEgg 提交 id、server、confirmed=true 和 expectedRevision。服务端校验本人小屋、在场站台、存档版本、等级和总容量。同种重复请求返回原收据和 replayed=true，另选报 LEVEL_EGG_TAKEN。入箱后按已有流程手动孵化。

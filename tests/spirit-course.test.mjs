@@ -438,3 +438,106 @@ test('精灵恢复 · 旧请求格式仍可恢复，按当前有效密使资格�
  const r=restore();assert.equal(r.restored.price,0);assert.equal(r.profile.coins,before.coins);
  assert.equal(r.spirits.owned[0].hp,r.spirits.owned[0].stats.maxHp);
 });
+
+function levelEggTest(t,xp=1800){
+ const g=course(t),{db,a,read}=g;
+ const setXp=xp=>db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.spirits[0].xp',?) WHERE account=?").run(xp,a.account);
+ setXp(xp);
+ const view=()=>read().levelGift;
+ const body=(id='thunderMice')=>{
+   view();
+   return {action:'claimLevelEgg',id,server:1,confirmed:true,expectedRevision:a.profile().revision};
+ };
+ return {...g,setXp,view,body};
+}
+
+test('成长礼 · 9 级还差一次培养，10 级可选，手动孵化后读旧收据不再发放',t=>{
+ const {act,a,read,view,body,tick,store}=levelEggTest(t,1780);
+ assert.deepEqual(view(),{threshold:10,highest:9,space:true,eligible:false,claimed:null});
+ assert.throws(()=>act(body()),{code:'LEVEL_EGG_REQUIRED'});
+ const instanceId=read().owned[0].instanceId;
+ act({action:'train',instanceId});tick(10000);
+ assert.equal(view().eligible,false);
+ act({action:'finishTraining',instanceId});assert.equal(view().highest,10);assert.equal(view().eligible,true);
+ const pick=body(),coins=a.profile().coins,result=act(pick),{eggId}=result.claimed;
+ assert.equal(result.replayed,false);assert.equal(result.claimed.level,10);
+ assert.equal(result.profile.coins,coins);
+ assert.equal(view().eligible,false);assert.deepEqual(view().claimed,result.claimed);
+ assert.deepEqual(act(pick).claimed,result.claimed);
+ const [egg]=read().eggs;
+ assert.equal(egg.eggId,eggId);assert.equal(egg.id,pick.id);
+ assert.ok(egg.manual&&!egg.starter&&egg.startedAt===null);
+ assert.throws(()=>act(body('dropBaby')),{code:'LEVEL_EGG_TAKEN'});
+ act({action:'startHatch',eggId});tick(5000);
+ const done=act({action:'hatch',eggId});
+ assert.equal(done.hatched.location,'storage');assert.equal(done.hatched.id,pick.id);
+ assert.ok(done.spirits.discovered.includes(pick.id));
+ act({action:'release',instanceId:done.hatched.instanceId});
+ const after=a.profile();assert.equal(after.coins,coins);assert.equal(act(pick).replayed,true);
+ assert.deepEqual(a.profile(),after);assert.equal(read().eggs.length,0);
+ assert.throws(()=>store.chooseStarterEgg(a.account,'dropBaby'),{code:'STARTER_ALREADY_CHOSEN'});
+});
+
+test('成长礼 · 不可在别家、断线或异站领取，等级只看自己当前拥有的精灵',t=>{
+ const {view,read,act,body,actors,a,player,store}=levelEggTest(t);
+ const friend=player('松子同学','spiritRoom'),id=read().owned[0].instanceId;
+ const self=actors.get(a.account),ask=body();
+ for(const field of [{owner:friend.account},{scene:'spriteTrial'},{server:2},{sessionId:''}]){
+   actors.set(a.account,{...self,...field});assert.throws(()=>act(ask),{code:'BOSS_LOCATION'});
+ }
+ actors.set(a.account,{...self,spiritInteraction:true});assert.throws(()=>act(ask),{code:'SPIRIT_BUSY'});
+ actors.set(a.account,self);
+ store.savePosition(a.account,{server:1,scene:'spiritRoom',visitOwner:friend.account});
+ assert.equal(view(),undefined);assert.throws(()=>act(ask),{code:'BOSS_LOCATION'});
+ store.savePosition(a.account,{server:1,scene:'spiritRoom',visitOwner:a.account});
+ act({action:'release',instanceId:id});
+ assert.equal(view().highest,0);assert.equal(view().eligible,false);
+ assert.throws(()=>act(body()),{code:'LEVEL_EGG_REQUIRED'});
+ act({action:'restore',instanceId:id});
+ assert.equal(view().eligible,true);assert.equal(read().owned[0].location,'storage');
+ assert.throws(()=>act(ask),{code:'SPIRIT_CHANGED'});
+ for(const [patch,code] of [[{id:'iceBeard'},'INVALID_SPIRIT'],[{id:'moneyCat'},'INVALID_SPIRIT'],
+   [{confirmed:false},'LEVEL_EGG_CONFIRM'],[{level:10},'SPIRIT_FIELDS'],[{price:0},'SPIRIT_FIELDS'],
+   [{starter:true},'SPIRIT_FIELDS'],[{server:2},'BOSS_LOCATION']]){
+    assert.throws(()=>act({...body(),...patch}),{code});
+ }
+ assert.equal(read().eggs.length,0);assert.equal(act(body('numbMonkey')).claimed.id,'numbMonkey');
+});
+
+test('成长礼 · 同时选同种只发一枚，迟到的另一选择不可覆盖，两个账号各领各的',async t=>{
+ const g=levelEggTest(t),{a,player,store,db,actors,body,read}=g;
+ const call=await activityApi(t,g),request=body();
+ const pair=await Promise.all([call(a,'spirits/action',request),call(a,'spirits/action',request)]);
+ assert.deepEqual(pair.map(p=>p.status),[200,200]);assert.deepEqual(pair.map(p=>p.replayed).sort(),[false,true]);
+ assert.equal(pair[0].claimed.eggId,pair[1].claimed.eggId);assert.equal(pair[0].profile.revision,pair[1].profile.revision);
+ const other=player('火花学员','spiritRoom');actors.get(other.account).owner=other.account;
+ store.chooseStarterSpirit(other.account,'seedBaby');
+ db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.spirits[0].xp',1800) WHERE account=?").run(other.account);
+ const info=store.getSpirits(other.account);
+ const race=await Promise.all(['seedBaby','dropBaby'].map(id=>call(other,'spirits/action',{...request,id,expectedRevision:info.profile.revision})));
+ assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);
+ const [egg]=store.getSpirits(other.account).spirits.eggs;
+ assert.equal(egg.id,race.find(r=>r.status===200).claimed.id);
+ assert.notEqual(egg.eggId,read().eggs[0].eggId);assert.equal(read().eggs.length,1);
+});
+
+test('成长礼 · 仓满或事务失败不吞资格，已有同种普通蛋不会被换掉',t=>{
+ const {db,a,body,act,view,read}=levelEggTest(t);
+ db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',10000) WHERE account=?").run(a.account);
+ const [first]=Array.from({length:44},()=>act({action:'buyEgg',id:'seedBaby',incubation:'manual'}).egg);
+ assert.equal(read().eggs.length,44);assert.equal(view().space,false);
+ assert.throws(()=>act(body()),{code:'SPIRIT_CAPACITY'});
+ assert.equal(view().claimed,null);
+ act({action:'startHatch',eggId:first.eggId});
+ const born=act({action:'instantHatch',eggId:first.eggId}).hatched;
+ assert.equal(view().space,false);
+ act({action:'release',instanceId:born.instanceId});
+ assert.equal(view().space,true);
+ const before=read().eggs,choice=body('seedBaby');
+ db.exec("CREATE TRIGGER no_gift BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'stop gift'); END");
+ assert.throws(()=>act(choice),/stop gift/);db.exec('DROP TRIGGER no_gift');
+ assert.equal(view().claimed,null);assert.deepEqual(read().eggs,before);
+ const result=act(choice);
+ assert.equal(result.spirits.eggs.length,44);assert.deepEqual(result.spirits.eggs.slice(0,43),before);
+ assert.equal(result.spirits.eggs.at(-1).eggId,result.claimed.eggId);
+});

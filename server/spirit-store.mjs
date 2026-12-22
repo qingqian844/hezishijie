@@ -117,6 +117,33 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     const steps=targets.map(level=>({level,needed:Math.max(0,xpForLevel(level)-row.xp),stats:spiritStats(row.id,level,row.evolution,row.trait)}));
     return [{instanceId:row.instanceId,level:row.level,xp:row.xp,evolution:row.evolution,cap,steps}];
   }
+  // June 21–July 4, 2012: an owner with a level 10 spirit can choose a
+  // second egg. Replay the event once, independently of the starter claim.
+  function levelGift(profile,data,owned){
+    if(profile.scene!=='spiritRoom'||(profile.visitOwner||profile.account)!==profile.account)return undefined;
+    const threshold=10;
+    const highest=owned.reduce((n,p)=>Math.max(n,p.level),0);
+    return {threshold,highest,claimed:data.levelGift??null,space:hasEggSpace(profile,data),
+      eligible:!data.levelGift&&highest>=threshold};
+  }
+  function claimLevelGift(profile,data,body,session){
+    const live=getLiveActor(profile.account,session);
+    requireNursery(profile,live,body.server,'请回到原站台的本人精灵小屋领取成长礼。');
+    if(body.confirmed!==true||!safeInt(body.expectedRevision))
+      fail(400,'LEVEL_EGG_CONFIRM','请确认选中的精灵蛋。');
+    starter(body.id);
+    if(data.levelGift){
+      if(body.id!==data.levelGift.id)fail(409,'LEVEL_EGG_TAKEN','成长礼已经选好，请查看领取记录。');
+      return {replayed:true,claimed:data.levelGift};
+    }
+    if(profile.revision!==body.expectedRevision)fail(409,'SPIRIT_CHANGED','精灵资料已变化，请重新确认。');
+    const owned=profile.inventory.spirits.filter(r=>SPIRIT_BY_ID.has(r.id));
+    const offer=levelGift(profile,data,owned);
+    if(!offer?.eligible)fail(409,'LEVEL_EGG_REQUIRED','先把一只精灵培养到 10 级吧！');
+    const row=egg(profile,data,body.id,false,'manual');
+    data.levelGift={id:row.id,eggId:row.eggId,level:offer.highest,claimedAt:now()};
+    return {replayed:false,claimed:data.levelGift};
+  }
   function restOffer(account,time){
     const trialUntil=activeTrial(account,time)?.expiresAt??null;
     return {price:trialUntil===null?R.restPrice:0,trialUntil};
@@ -153,6 +180,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
       .map(row=>({instanceId:row.instanceId,level:row.level,name:spiritForm(row.id,1).name,stats:spiritStats(row.id,row.level,1,row.trait)}));
     const time=now(),day=Math.floor(time/86400000),count=data.trialRewards?.day===day?data.trialRewards.count:0;
     const event={...spiritEvent(time,profile.scene),remaining:Math.max(0,R.maxDailyTrialRewards-count),resetAt:(day+1)*86400000};
+    const gift=levelGift(profile,data,owned);
     const mirror=mirrorView(data,profile.scene);
     if(mirror){
       const week=season?.slot(profile.account,'mirror',time);
@@ -161,7 +189,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
         for(const point of mirror.entries)point.rematch=point.won&&canRepeat(data,point.key,week);
       }
     }
-    return {version:1,event,restOffer:restOffer(profile.account,time),...(isTrainingRoom(profile.scene)&&{course:courseView(data,time,activeTrial(profile.account,time))}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
+    return {version:1,event,...(gift&&{levelGift:gift}),restOffer:restOffer(profile.account,time),...(isTrainingRoom(profile.scene)&&{course:courseView(data,time,activeTrial(profile.account,time))}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       ...(data.classroom?.active&&{classmate:data.classroom.active.instanceId}),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
@@ -377,7 +405,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     return events;
   }
   function spiritAction(account,body,session={}){
-    const allow={collectMirrorEgg:['action','point'],buyCourseEntry:['action','requestId','day','stage','entries','confirmed','price','currency','walletRevision'],
+    const allow={claimLevelEgg:['action','id','server','confirmed','expectedRevision'],collectMirrorEgg:['action','point'],buyCourseEntry:['action','requestId','day','stage','entries','confirmed','price','currency','walletRevision'],
       openCourseChest:['action','fightId','choice'],buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],shareTraining:['action','instanceId','startedAt','week','door','enabled','previous'],finishTraining:['action','instanceId'],rest:['action','instanceId','confirmed','expectedRevision','price','trialUntil'],evolve:['action','instanceId','expectedRevision'],changeLook:['action','instanceId','appearance','expectedRevision'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action']};
     if(typeof body?.action!=='string'||!Object.hasOwn(allow,body.action))fail(400,'SPIRIT_ACTION','请选择有效的精灵操作');const accepted=allow[body.action];
     if(body.action==='startFight'&&body.mode==='trial')accepted.push('team');
@@ -394,7 +422,11 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     if(body.action==='startFight'&&body.mode==='friendship')accepted.push('owner','challenge');
     fields(body,accepted);
     return transaction(()=>{const profile=requireProfile(account),data=read(account);expired(data);migrate(profile,data);let extra={},message='';
-      if(body.action==='collectMirrorEgg'){
+      if(body.action==='claimLevelEgg'){
+        extra=claimLevelGift(profile,data,body,session);
+        message=extra.replayed?'已领过这枚成长礼。':'成长礼已放入孵化箱。';
+        if(extra.replayed)return response(profile,data,{message,...extra});
+      }else if(body.action==='collectMirrorEgg'){
         extra=collectMirrorEgg(profile,getLiveActor(account,session),data,body.point,drop=>depositMirrorEgg(profile,data,drop));
         message=extra.replayed?'这枚蛋已经领取。':extra.drop.name+'已放入孵化箱。';
         if(extra.replayed)return response(profile,data,{message,...extra});

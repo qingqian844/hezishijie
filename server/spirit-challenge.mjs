@@ -15,10 +15,10 @@ export function bossView(data,time){
   return {day,start,end,claimed,id:pet.id,name:pet.name,weak:counter[pet.element]};
 }
 
-export function requireNursery(profile,live,server){
+export function requireNursery(profile,live,server,message='请先回到本人精灵小屋，在原服务器挑战。'){
   if(!live||live.scene!=='spiritRoom'||profile.scene!=='spiritRoom'||live.server!==server||
     profile.server!==server||live.owner!==profile.account||(profile.visitOwner||profile.account)!==profile.account)
-    throw new ApiError(409,'BOSS_LOCATION','请先回到本人精灵小屋，在原服务器挑战。');
+    throw new ApiError(409,'BOSS_LOCATION',message);
   if(live.spiritInteraction)throw new ApiError(409,'SPIRIT_BUSY','请先结束精灵互动。');
 }
 
