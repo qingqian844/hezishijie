@@ -23,7 +23,7 @@ const salesSchema=table=>`CREATE TABLE IF NOT EXISTS ${table}(
     favor_delta INTEGER NOT NULL CHECK(favor_delta=batches),favor_before INTEGER NOT NULL CHECK(favor_before>=0),
     favor_after INTEGER NOT NULL CHECK(favor_after=favor_before+favor_delta AND favor_after<=1000000000),
     created_at INTEGER NOT NULL CHECK(created_at>=0),UNIQUE(account,request_id),
-    CONSTRAINT delivery_catalog_v3 CHECK(${terms})) STRICT;`;
+    CONSTRAINT delivery_catalog_v4 CHECK(${terms})) STRICT;`;
 
 // The caller supplies the existing farm readers/writers. There is one SQLite
 // transaction for inventory, wallet, favor, nonce, mission and profile version.
@@ -33,7 +33,18 @@ export function createFarmDeliveryStore({unity,requireFarmRoom,db,one,run,transa
     favor INTEGER NOT NULL CHECK(favor BETWEEN 0 AND 1000000000),updated_at INTEGER NOT NULL CHECK(updated_at>=0),
     PRIMARY KEY(account,merchant_id)) STRICT;`);
   const existing=one("SELECT sql FROM sqlite_master WHERE type='table' AND name='farm_delivery_sales'");
-  if(existing&&!existing.sql.includes('delivery_catalog_v3'))transaction(()=>{
+  // Preserve access on existing farms once, before adding individual
+  // introductions. A fresh farm cannot open these orders with total favor.
+  db.exec(`CREATE TABLE IF NOT EXISTS farm_delivery_legacy(
+    account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+    kela INTEGER NOT NULL CHECK(kela IN (0,1))) STRICT;`);
+  if(existing&&!existing.sql.includes('delivery_catalog_v4'))transaction(()=>{
+    const former=['nnxz_1','nongse_1','kela','gaga','agua','qidada','baoyilong','louis88','jiujiu','emeimei','qiangqiang','mimi'];
+    run(`INSERT OR IGNORE INTO farm_delivery_legacy(account,kela)
+      SELECT f.account,COALESCE(SUM(r.favor),0)>=3 FROM farms f
+      LEFT JOIN farm_delivery_relations r ON r.account=f.account AND r.merchant_id IN (${former.map(()=>'?').join(',')})
+      GROUP BY f.account`,...former);
+
     db.exec(salesSchema('farm_delivery_sales_upgrade'));
     run('INSERT INTO farm_delivery_sales_upgrade SELECT * FROM farm_delivery_sales');
     db.exec('DROP TABLE farm_delivery_sales; ALTER TABLE farm_delivery_sales_upgrade RENAME TO farm_delivery_sales;');
@@ -43,9 +54,15 @@ export function createFarmDeliveryStore({unity,requireFarmRoom,db,one,run,transa
   function standings(account){
     const points=new Map(relations.all(account).map(row=>[row.merchant_id,row.favor]));
     const totalFavor=MERCHANTS.reduce((total,item)=>total+(points.get(item.id)??RULES.initialFavor),0);
+    const legacy=one('SELECT kela FROM farm_delivery_legacy WHERE account=?',account);
     const merchants=MERCHANTS.map(item=>{
-      const requiredFavor=item.requiredFavor??0,remaining=Math.max(0,requiredFavor-totalFavor);
-      return {...item,favor:points.get(item.id)??RULES.initialFavor,requiredFavor,remaining,unlocked:remaining===0};
+      const requiredFavor=item.requiredFavor??0;
+      const from=item.introducedBy&&MERCHANTS.find(m=>m.id===item.introducedBy);
+      const progress=from?(points.get(from.id)??0):totalFavor;
+      const legacyAccess=!!legacy&&(item.id==='nongse_1'||(item.id==='kela'&&!!legacy.kela))&&progress<requiredFavor;
+      const remaining=legacyAccess?0:Math.max(0,requiredFavor-progress);
+      return {...item,favor:points.get(item.id)??RULES.initialFavor,requiredFavor,remaining,unlocked:remaining===0,
+        ...(from?{introducerName:from.name,introducerFavor:progress,legacyAccess}:{})};
     });
     return {totalFavor,merchants};
   }
@@ -72,12 +89,13 @@ export function createFarmDeliveryStore({unity,requireFarmRoom,db,one,run,transa
       const prior=one(sales+' WHERE s.account=? AND s.request_id=?',account,body.requestId);
       if(prior){if(prior.order_id!==order.id||prior.batches!==body.batches)fail(409,'DELIVERY_REQUEST_CONFLICT','这个请求编号已用于另一笔送货');return response(profile,farm,time,{sale:saleView(prior),receiptId:prior.id,replayed:true,message:'这批农产品已经出售过了'});}
       if(!accessible(profile))fail(403,'DELIVERY_SCENE_REQUIRED','请回到自己的农场，点击送货小车出售农产品');
-      const {merchants,totalFavor}=standings(account),merchant=merchants.find(m=>m.id===order.merchantId);
-      if(!merchant.unlocked)fail(409,'DELIVERY_MERCHANT_LOCKED',`再送 ${merchant.remaining} 批就能解锁${merchant.name}`);
+      const {merchants}=standings(account),merchant=merchants.find(m=>m.id===order.merchantId);
+      if(!merchant.unlocked)fail(409,'DELIVERY_MERCHANT_LOCKED',(merchant.introducerName?'向'+merchant.introducerName:'')+`再送 ${merchant.remaining} 批就能解锁${merchant.name}`);
       const amount=order.batchQuantity*body.batches,owned=count(farm,order.cropId);
       if(owned<amount)fail(409,'DELIVERY_PRODUCE_REQUIRED',`农产品数量不足，还缺 ${amount-owned} 个`);
       const before=merchant.favor,favorDelta=RULES.favorPerBatch*body.batches,after=before+favorDelta;
-      const newNames=merchants.filter(m=>!m.unlocked&&m.requiredFavor<=totalFavor+favorDelta).map(m=>m.name);
+      const newNames=merchants.filter(m=>!m.unlocked&&m.remaining<=favorDelta&&
+        (!m.introducedBy||m.introducedBy===merchant.id)).map(m=>m.name);
       if(after>RULES.maxFavor)fail(409,'DELIVERY_FAVOR_LIMIT','商户好感度已达到上限');
       if(!Number.isSafeInteger(time)||time<0)fail(409,'DELIVERY_TIME_INVALID','服务器时间无效');
       const coins=order.unitPrice*amount,crystals=order.crystalsPerBatch*body.batches,id=randomUUID();

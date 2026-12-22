@@ -685,3 +685,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 自家农场响应的 starStudy 提供 rules、phase（idle、research 或 ready）、exchanged，开始后另有 id、startedAt、readyAt。普通种子培育和满天星研发互不占用。
 - POST /api/farm/action 使用 startStarStudy 或 exchangeStarSeeds，均传 requestId 和 studyVersion，兑换另传 studyId 与当前 round（已兑换次数）。同账号同一请求复用原回执，旧轮次不能重复发种。请求需匹配当前会话、站台和本人农场。材料、时长、兑换产量由服务端核对，统一返回 starReceipt、receiptId、replayed 和最新库存。
+
+### 送货顾客介绍（第 391 批）
+
+- farm/deliveries 的 merchants 在需要指定介绍人的顾客上带 introducedBy、introducerName、introducerFavor、requiredFavor、remaining 和 legacyAccess。unlocked、canSell 和消息只按服务端进度计算。其他本地收购线路沿用总好感。订单编号继续唯一决定货物、批量和单价。
+- 迁移保留旧账本和旧回执，只对升级前已有的农场记录原有奶奶与克拉妈妈的准入资格，不补好感、积分或奖励。新单和旧单都校验成交条件并使用原有请求号去重。

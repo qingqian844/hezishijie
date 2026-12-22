@@ -7,27 +7,37 @@
   const PORTRAITS=Object.freeze({nnxz_1:0,nongse_1:1});
   // All paths below belong to the bundled atlas, never to an order payload.
   const CHARACTERS=new Map(Object.entries({
-    kela:'kela-classic',gaga:'gaga',agua:'agua-classic',qidada:'qidada',baoyilong:'baoyilong-classic',
+    wangfu:'wangfu-stall',kela:'kela-classic',gaga:'gaga',agua:'agua-classic',qidada:'qidada',baoyilong:'baoyilong-classic',
     louis88:'louis88',jiujiu:'jiujiu',emeimei:'emeimei-classic',qiangqiang:'qiangqiang-classic',mimi:'mermaid-mimi'
   }));
   function portraitFor(id){
     const portrait=node('span','fd-portrait');portrait.setAttribute('aria-hidden','true');
     const key=CHARACTERS.get(id);
     if(key){
-      const art=key==='gaga'?'/legacy/map/npc/gaga.png':'/legacy/world-atlas/assets/characters/'+key+'.png';
+      const art=key==='wangfu-stall'?ART+'wangfu-stall.svg':key==='gaga'?'/legacy/map/npc/gaga.png':'/legacy/world-atlas/assets/characters/'+key+'.png';
       portrait.classList.add('fd-atlas');portrait.style.backgroundImage='url("'+art+'")';
     }else if(Object.hasOwn(PORTRAITS,id))portrait.style.backgroundPosition=PORTRAITS[id]*100+'% 50%';
     else portrait.hidden=true;
     return portrait;
+  }
+  function requirement(row){
+    return (row.introducerName?row.introducerName+'好感':'总好感')+' '+integer(row.requiredFavor);
   }
   function progress(body){
     const panel=node('aside','fd-route');panel.id='farmDeliveryAvailability';body.append(panel);
     if(!Number.isSafeInteger(state?.totalFavor)||!state.accessible){
       panel.textContent='每送一批，商人好感度 +1。';return;
     }
-    const next=state.merchants.filter(row=>row.unlocked===false).sort((a,b)=>a.requiredFavor-b.requiredFavor)[0];
+    const locked=state.merchants.filter(row=>row.unlocked===false);
+    const next=locked.find(row=>row.pageId===page&&row.introducerName)||
+      locked.sort((a,b)=>a.requiredFavor-b.requiredFavor)[0];
     panel.append(node('strong','','总好感 '+integer(state.totalFavor)));
     if(!next){panel.append(node('span','','所有商人已解锁'));return;}
+    if(next.introducerName){
+      panel.append(node('span','',next.introducerName+'好感 '+integer(next.introducerFavor)+' / '+integer(next.requiredFavor)+
+        ' · 再送 '+integer(next.remaining)+' 批，介绍'+next.name));
+      return;
+    }
     const dest=catalog.deliveries.pages.find(p=>p.id===next.pageId)?.name;
     panel.append(node('span','','再送 '+integer(next.remaining)+' 批解锁'+(dest?dest+' · ':'')+next.name));
   }
@@ -152,16 +162,18 @@
     const list=node('div','fd-merchants');list.dataset.distant=String(page!=='nnxz');
     for(const [index,row] of merchants.entries()){
       const locked=row.unlocked===false;
-      const choice=button('','fd-merchant',()=>selectMerchant(String(row.id)));choice.dataset.locked=String(locked);choice.dataset.merchant=String(row.id);choice.setAttribute('aria-label',locked?row.name+'，总好感 '+integer(row.requiredFavor)+' 解锁，查看需求':'向'+String(row.name)+'出售农产品');choice.disabled=busy;
+      const choice=button('','fd-merchant',()=>selectMerchant(String(row.id)));choice.dataset.locked=String(locked);choice.dataset.merchant=String(row.id);choice.setAttribute('aria-label',locked?row.name+'，'+requirement(row)+' 解锁，查看需求':'向'+String(row.name)+'出售农产品');choice.disabled=busy;
       const portrait=portraitFor(row.id);
       const tip=node('span','fd-merchant-tip');tip.id='farmDeliveryMerchantTip'+index;tip.hidden=true;tip.setAttribute('role','tooltip');tip.append(node('strong','',row.name),node('span','','好感度：'+integer(row.favor)));
-      if(locked)tip.append(node('span','','总好感 '+integer(row.requiredFavor)+' 解锁，还差 '+integer(row.remaining)+' 批'));
+      if(locked)tip.append(node('span','',requirement(row)+' 解锁，还差 '+integer(row.remaining)+' 批'));
+      if(row.legacyAccess)tip.append(node('span','','已保留旧农场的收购资格'));
+      if(row.special)tip.append(node('span','','特殊顾客 · 高于市场卖价'));
       const orders=state.orders.filter(entry=>String(entry.merchantId)===String(row.id));
       for(const entry of orders)tip.append(node('span','fd-merchant-tip-order',cropName(entry.cropId)+' · 每批 '+integer(entry.batchQuantity)+' 个 · 单价 '+number(entry.unitPrice)+' 盒币/个'+(entry.crystalsPerBatch?' · 魔法水晶 +'+integer(entry.crystalsPerBatch):'')));
       if(!orders.length)tip.append(node('span','','暂时没有收购订单'));
       let hovered=false,focused=false;const showTip=()=>{tip.hidden=busy||(!hovered&&!focused);};
       choice.addEventListener('mouseenter',()=>{hovered=true;showTip();});choice.addEventListener('mouseleave',()=>{hovered=false;showTip();});choice.addEventListener('focus',()=>{focused=true;showTip();});choice.addEventListener('blur',()=>{focused=false;showTip();});
-      choice.setAttribute('aria-describedby',tip.id);choice.append(portrait,node('strong','fd-merchant-name',row.name),node('span','fd-merchant-favor',locked?'总好感 '+integer(row.requiredFavor)+' 解锁':'好感度 '+integer(row.favor)),tip);list.append(choice);
+      choice.setAttribute('aria-describedby',tip.id);choice.append(portrait,node('strong','fd-merchant-name',row.name),node('span','fd-merchant-favor',locked?requirement(row)+' 解锁':'好感度 '+integer(row.favor)),tip);list.append(choice);
     }
     body.append(list);
   }
@@ -169,6 +181,7 @@
     if(busy||!state?.accessible)return;const rows=state.orders.filter(row=>String(row.merchantId)===id);
     if(!rows.length){report('这位商人暂时没有收购订单');return;}
     const person=merchant(id);if(!person||person.pageId!==page)return;
+    if(person.introducerName)rows.sort((a,b)=>Number(!!b.source?.productAssignmentConfirmed)-Number(!!a.source?.productAssignmentConfirmed));
     const locked=person.unlocked===false;
     if(rows.length===1&&!locked){showOrder(String(rows[0].id));return;}
     closeOrder();readVersion++;
@@ -176,7 +189,9 @@
     choices.setAttribute('aria-label','选择收购订单');choices.tabIndex=-1;
     choices.append(node('strong','fd-choices-name',person.name+' · 好感度 '+integer(person.favor)));
     choices.append(node('p','fd-choices-legend',locked?
-      '总好感达到 '+integer(person.requiredFavor)+' 解锁，还差 '+integer(person.remaining)+' 批。':'选一笔订单，查看收购批数和收益。'));
+      (person.introducerName?person.introducerName+'好感':'总好感')+'达到 '+integer(person.requiredFavor)+' 解锁，还差 '+integer(person.remaining)+' 批。':
+      person.special?'特殊顾客 · 高于市场卖价，数量和价格为本地复原。':
+      person.id==='kela'?'气球草是攻略收购品，其余沿用本地订单。':'选一笔订单，查看收购批数和收益。'));
     for(const row of rows){
       const choose=button('','fd-pick',()=>showOrder(String(row.id)));
       const item=node('span','fd-pick-name',cropName(row.cropId)+' × '+integer(row.batchQuantity));

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync,mkdtempSync,rmSync} from 'node:fs';
@@ -162,10 +163,11 @@ test('adding delivery/progress tables does not rewrite an existing profile/farm 
 });
 
 test('granny strawberry order consumes forty at four coins and preserves independent merchant favor',async t=>{
-  const x=await fixture(t),a=x.user();x.patchFarm(a,f=>{f.produce[strawberry]=53;f.produce[cotton]=50;});
-  const r=x.store.farmDeliveryAction(a,{orderId:'local-granny-strawberry',batches:1,requestId:'granny-strawberry-request'});assert.equal(r.sale.quantity,40);assert.equal(r.sale.coins,160);assert.equal(r.profile.coins,3160);assert.equal(r.farm.produce[strawberry],13);
-  assert.equal(r.sale.crystals,6);assert.equal(r.farm.magicCrystals,6);assert.match(r.message,/食神奶奶好感增加 1/);
-  const order=r.delivery.orders.find(item=>item.merchantId==='nongse_1');assert.equal(order.shortfall,27);assert.equal(order.canSell,false);assert.equal(r.delivery.merchants.find(item=>item.id==='nongse_1').favor,1);assert.equal(r.delivery.merchants.find(item=>item.id==='nnxz_1').favor,0);
+  const x=await fixture(t),a=x.user();x.patchFarm(a,f=>{f.produce[strawberry]=53;f.produce[cotton]=200;});
+  x.sale(a,4);
+  const r=x.store.farmDeliveryAction(a,{orderId:'local-granny-strawberry',batches:1,requestId:'granny-strawberry-request'});assert.equal(r.sale.quantity,40);assert.equal(r.sale.coins,160);assert.equal(r.profile.coins,3560);assert.equal(r.farm.produce[strawberry],13);
+  assert.equal(r.sale.crystals,6);assert.equal(r.farm.magicCrystals,22);assert.match(r.message,/食神奶奶好感增加 1/);
+  const order=r.delivery.orders.find(item=>item.merchantId==='nongse_1');assert.equal(order.shortfall,27);assert.equal(order.canSell,false);assert.equal(r.delivery.merchants.find(item=>item.id==='nongse_1').favor,1);assert.equal(r.delivery.merchants.find(item=>item.id==='nnxz_1').favor,4);
   const snap=x.snapshot();assert.throws(()=>x.store.farmDeliveryAction(a,{orderId:'local-granny-strawberry',batches:1,requestId:'granny-second-request'}),{code:'DELIVERY_PRODUCE_REQUIRED'});assert.equal(x.snapshot(),snap);
 });
 
@@ -211,17 +213,19 @@ test('送货水晶达到上限时整笔回滚，旧收据按原记录重放，�
   assert.equal(old.delivery.history[0].crystals,0);assert.equal(old.farm.magicCrystals,limit-4);
 });
 
-test('本地扩展只收购市场出售的作物，旧两单保持原价，其余按现售单价加一',()=>{
+test('保留原有二十九单，克拉妈妈收气球草，旺福大叔收三种产品且高于普通卖价',()=>{
   const {deliveries:d,farmMarketPages,crops}=lifeCatalog();
-  assert.equal(d.merchants.length,12);assert.equal(d.orders.length,29);
+  assert.equal(d.merchants.length,13);assert.equal(d.orders.length,33);
   const listed=new Set(farmMarketPages.flat());
   const buyable=crops.filter(c=>listed.has(c.id)).map(c=>c.id);
-  assert.deepEqual(d.orders.map(o=>o.cropId).sort(),buyable.sort());
+  assert.deepEqual(d.orders.slice(0,29).map(o=>o.cropId).sort(),buyable.sort());
   for(const page of d.pages)assert.ok(d.merchants.filter(m=>m.pageId===page.id).length>=2);
   assert.equal(new Set(d.orders.map(o=>o.id)).size,d.orders.length);
+  assert.deepEqual(d.orders.slice(29).map(row=>[row.merchantId,row.cropId]),[
+    ['kela','22000024'],['wangfu','22000025'],['wangfu','22000016'],['wangfu','22000023']]);
   for(const order of d.orders.slice(2)){
     assert.equal(order.source.unitPriceConfirmedByVideo,false);
-    assert.equal(order.unitPrice,crops.find(c=>c.id===order.cropId).sellPrice+1);
+    assert.equal(order.unitPrice,crops.find(c=>c.id===order.cropId).sellPrice+(order.merchantId==='wangfu'?2:1));
     assert.equal(order.coinsPerBatch,order.batchQuantity*order.unitPrice);
     assert.equal(d.merchants.find(m=>m.id===order.merchantId).source.pageConfirmedByVideo,false);
   }
@@ -238,19 +242,25 @@ test('累计旧好感按真实商户解锁，不能越级、跨账号或伪造�
     put.run(a,'ghost',800,x.now());put.run(b,'nnxz_1',40,x.now());
   });
   const view=()=>x.store.getFarmDeliveries(a).delivery;
-  assert.equal(view().totalFavor,2);assert.equal(view().orders[2].maxBatches,0);assert.equal(view().merchants[2].remaining,1);
+  assert.equal(view().totalFavor,2);assert.equal(view().orders[2].maxBatches,0);assert.equal(view().merchants[2].remaining,9);
   assert.equal(view().orders[2].shortfall,0);assert.equal(view().orders[2].canSell,false);
   const snap=x.snapshot();assert.throws(()=>x.store.farmDeliveryAction(a,body),{code:'DELIVERY_MERCHANT_LOCKED'});
   for(const extra of [{totalFavor:40},{unlocked:true},{requiredFavor:0}])assert.throws(()=>x.store.farmDeliveryAction(a,{...body,...extra}),{code:'UNKNOWN_FIELD'});
   assert.equal(x.snapshot(),snap);
-  const threshold=x.sale(a);assert.equal(threshold.delivery.totalFavor,3);assert.match(threshold.message,/新解锁：克拉妈妈/);
-  assert.equal(threshold.delivery.merchants[2].unlocked,true);assert.equal(threshold.delivery.orders[2].canSell,true);
-  const first=x.store.farmDeliveryAction(a,body);assert.equal(first.delivery.totalFavor,4);
+  const threshold=x.sale(a,3);assert.equal(threshold.delivery.totalFavor,5);assert.match(threshold.message,/新解锁：食神奶奶/);
+  assert.equal(threshold.delivery.merchants[2].unlocked,false);assert.equal(threshold.delivery.orders[2].canSell,false);
+  const rest=x.sale(a,25,'route-open-rest');assert.equal(rest.delivery.totalFavor,30);assert.match(rest.message,/咪咪美人鱼/);
+  assert.deepEqual(view().merchants.filter(m=>!m.unlocked).map(m=>m.id),['kela','wangfu']);
+  const sell=(orderId,batches)=>x.store.farmDeliveryAction(a,{orderId,batches,requestId:randomUUID()});
+  const unlock=sell('local-granny-strawberry',9);
+  assert.match(unlock.message,/新解锁：克拉妈妈/);assert.ok(unlock.delivery.orders[2].canSell);
+  const first=x.store.farmDeliveryAction(a,body);assert.equal(first.delivery.totalFavor,40);
   x.reopen();assert.deepEqual(x.store.farmDeliveryAction(a,body).sale,first.sale);
-  assert.equal(view().totalFavor,4);assert.equal(view().merchants[3].remaining,1);
-  const full=x.sale(a,26,'route-open-rest');assert.equal(full.delivery.totalFavor,30);assert.match(full.message,/咪咪美人鱼/);
+  assert.equal(view().totalFavor,40);assert.equal(view().merchants.at(-1).remaining,17);
+  const full=sell('guide-kela-24',17);assert.match(full.message,/旺福大叔/);
   assert.ok(full.delivery.merchants.every(m=>m.unlocked&&m.remaining===0));
   assert.equal(x.store.getFarmDeliveries(b).delivery.totalFavor,40);
+  assert.equal(x.store.getFarmDeliveries(b).delivery.merchants[2].unlocked,false);
   let prev=full;
   for(const row of orders.slice(2)){
     const args={orderId:row.id,batches:2,requestId:'test-'+row.id};
@@ -269,8 +279,8 @@ test('累计旧好感按真实商户解锁，不能越级、跨账号或伪造�
 });
 
 test('从两订单版账本升级，保留已有收据及好感，不重复迁移也不改变余额',async t=>{
-  const x=await fixture(t),a=x.user();x.patchFarm(a,f=>{f.produce[cotton]=100;f.produce[strawberry]=40;f.produce['22000025']=10;});
-  x.sale(a,2);const args={orderId:'local-granny-strawberry',batches:1,requestId:'old-granny-strawberry'};
+  const x=await fixture(t),a=x.user();x.patchFarm(a,f=>{f.produce[cotton]=200;f.produce[strawberry]=40;f.produce['22000025']=10;});
+  x.sale(a,4);const args={orderId:'local-granny-strawberry',batches:1,requestId:'old-granny-strawberry'};
   const old=x.store.farmDeliveryAction(a,args),before=x.snapshot();
   x.inspect(db=>db.exec(`CREATE TABLE previous AS SELECT * FROM farm_delivery_sales;
     DROP TABLE farm_delivery_sales;
@@ -284,6 +294,54 @@ test('从两订单版账本升级，保留已有收据及好感，不重复迁�
   x.reopen();assert.deepEqual(x.snapshot(),before);
   assert.deepEqual(x.store.farmDeliveryAction(a,args).sale,old.sale);
   const next=x.store.farmDeliveryAction(a,{orderId:'route-kela-25',batches:1,requestId:'route-after-upgrade'});
-  assert.equal(next.delivery.totalFavor,4);assert.equal(next.sale.coins,60);
+  assert.equal(next.delivery.totalFavor,6);assert.equal(next.sale.coins,60);
   x.reopen();assert.deepEqual(x.store.getFarmDeliveries(a).delivery.history,next.delivery.history);
+});
+
+test('旧收购地图只迁一次。保留奶奶和已解锁的克拉妈妈，不凭总好感介绍旺福大叔',async t=>{
+  const x=await fixture(t),a=x.user('老农场'),b=x.user('小田');
+  for(const id of [a,b])x.patchFarm(id,f=>{f.produce[cotton]=1500;f.produce[strawberry]=40;});
+  const sale=x.sale(a,30),view=id=>x.store.getFarmDeliveries(id).delivery;
+  const before=x.snapshot();
+  x.inspect(db=>{
+    // A saved pre-introduction ledger, with its own database constraint name.
+    const old=db.prepare("SELECT sql FROM sqlite_master WHERE name='farm_delivery_sales'").get().sql
+      .replace('farm_delivery_sales','earlier_sales').replace('delivery_catalog_v4','delivery_catalog_v3');
+    db.exec(old+'; INSERT INTO earlier_sales SELECT * FROM farm_delivery_sales; DROP TABLE farm_delivery_sales; ALTER TABLE earlier_sales RENAME TO farm_delivery_sales');
+  });
+  x.reopen();
+  assert.equal(x.snapshot(),before);
+  const m=(id,key)=>view(id).merchants.find(m=>m.id===key);
+  assert.equal(m(a,'nongse_1').unlocked,true);assert.equal(m(a,'kela').legacyAccess,true);
+  assert.equal(m(a,'wangfu').unlocked,false);
+  assert.equal(m(b,'nongse_1').legacyAccess,true);assert.equal(m(b,'kela').unlocked,false);
+  assert.deepEqual(x.sale(a,30).sale,sale.sale);
+  assert.equal(x.store.farmDeliveryAction(b,{orderId:'local-granny-strawberry',batches:1,requestId:randomUUID()}).sale.coins,160);
+  const c=x.user('新农场');x.reopen();
+  assert.equal(m(c,'nongse_1').unlocked,false);assert.equal(m(c,'kela').unlocked,false);
+  assert.equal(m(b,'nongse_1').legacyAccess,true);assert.equal(m(a,'kela').legacyAccess,true);
+});
+
+test('介绍前一批和最后一批分开结算，重试不能越过介绍人，旺福订单失败整笔回滚',async t=>{
+  const x=await fixture(t),a=x.user('小红花');
+  x.patchFarm(a,f=>{f.produce={22000001:200,22000002:400,22000024:864,22000025:10};});
+  const send=(orderId,batches,requestId=randomUUID())=>x.store.farmDeliveryAction(a,{orderId,batches,requestId});
+  for(const [from,target,name,threshold,next] of [
+    ['local-niuniu-cotton','nongse_1','小妞',4,'local-granny-strawberry'],
+    ['local-granny-strawberry','kela','食神奶奶',10,'guide-kela-24'],
+    ['guide-kela-24','wangfu','克拉妈妈',18,'guide-wangfu-25']]){
+    const before=send(from,threshold-1);
+    const m=before.delivery.merchants.find(m=>m.id===target);
+    assert.equal(m.introducerName,name);assert.equal(m.remaining,1);assert.equal(m.unlocked,false);
+    assert.doesNotMatch(before.message,new RegExp(m.name));
+    const snap=x.snapshot();assert.throws(()=>send(next,1),{code:'DELIVERY_MERCHANT_LOCKED'});assert.equal(x.snapshot(),snap);
+    const req=randomUUID(),r=send(from,1,req);
+    assert.match(r.message,new RegExp(m.name));assert.equal(r.delivery.merchants.find(m=>m.id===target).unlocked,true);
+    assert.deepEqual(send(from,1,req).sale,r.sale);
+  }
+  const req=randomUUID(),snap=x.snapshot();
+  x.inspect(db=>db.exec("CREATE TRIGGER fail_introduction BEFORE INSERT ON farm_delivery_sales BEGIN SELECT RAISE(ABORT,'no sale'); END"));
+  assert.throws(()=>send('guide-wangfu-25',1,req),/no sale/);assert.equal(snap,x.snapshot());
+  x.inspect(db=>db.exec('DROP TRIGGER fail_introduction'));
+  assert.equal(send('guide-wangfu-25',1,req).sale.coins,70);
 });

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 148">
+  <title>旺福收购摊</title>
+  <defs>
+    <linearGradient id="wood" x2="0" y2="1">
+      <stop stop-color="#ffd876"/><stop offset="1" stop-color="#dd8733"/>
+    </linearGradient>
+    <linearGradient id="roof" x2="0" y2="1">
+      <stop stop-color="#ffe792"/><stop offset=".78" stop-color="#fffaaf"/><stop offset="1" stop-color="#f8ae3b"/>
+    </linearGradient>
+  </defs>
+  <ellipse fill="#663111" opacity=".24" cx="80" cy="135" rx="71" ry="10"/>
+  <g stroke="#713210" stroke-width="3.4" stroke-linejoin="round">
+    <path fill="#99532a" d="M24 47h13v85H24zm99 0h13v85h-13z"/>
+    <rect x="23" y="54" width="114" height="41" rx="3" fill="#884027"/>
+    <rect x="16" y="89" width="128" height="45" rx="8" fill="url(#wood)"/>
+    <path d="M24 110h111M24 124h111" stroke="#c36d2c"/>
+    <rect x="10" y="84" width="140" height="13" rx="5" fill="#ffcd74"/>
+    <path d="M9 43 30 13Q32 9 41 9h78q8 0 11 4l21 30v6c0 16-22 20-28 5-6 15-24 15-29 0q-14 21-28 0c-5 15-23 15-29 0C31 69 9 65 9 49z" fill="url(#roof)"/>
+    <path d="M11 44 32 14q1-3 9-3h12L37 44v8c-6 13-25 12-26-3zm55 0 5-33h18l5 33v8c-6 13-22 13-28 0zm57 0-16-33h12q8 0 10 4l20 29v5c0 15-21 16-26 3z" stroke="none" fill="#e9432d"/>
+    <path d="M9 44h142" stroke-width="2.3"/>
+    <path d="M80 48 122 90 80 132 38 90z" fill="#ffda62"/>
+    <path d="M80 54 116 90 80 126 44 90z" fill="#b92e19" stroke="none"/>
+  </g>
+  <text x="80" y="103" font-size="36" text-anchor="middle" fill="#fff3ae" font-family="sans-serif" font-weight="900">福</text>
+  <path fill="#fff59b" stroke="#ae570b" stroke-width="1.6" d="m14 2 3 9 8 4-8 3-3 10-3-10-8-3 8-4zm128 56 4 10 10 4-10 4-4 11-4-11-10-4 10-4z"/>
+</svg>

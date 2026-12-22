@@ -317,7 +317,7 @@ test('收购地图按服务端进度展示解锁和多订单，锁定商户只�
   };
   const opening=e.delivery.open();await settle();e.requests.at(-1).resolve(catalog);await settle();
   e.requests.at(-1).resolve(withFavor(6));await opening;
-  assert.equal(e.get('.fd-merchants').querySelectorAll('button').length,4);
+  assert.equal(e.get('.fd-merchants').querySelectorAll('button').length,5);
   assert.match(e.get('#farmDeliveryAvailability').textContent,/总好感 6再送 1 批解锁城郊 · 阿瓜/);
   e.button('城郊').click();assert.equal(e.get('.fd-merchants').querySelectorAll('button').length,2);
   e.select('agua');const choices=e.get('.fd-order-choices');

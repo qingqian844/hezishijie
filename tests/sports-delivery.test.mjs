@@ -33,6 +33,9 @@ function setup(t,days=2){
 
 test('送货小行家 · 多批与不同作物按真实货款累计，同一订单只结算一次，重读与重启保留原单',async t=>{
   const g=setup(t),{store,a,read,fill,score,db}=g,request=await activityApi(t,g);
+  // Two batches delivered before the competition. Their favor counts for
+  // the introduction, their coins never enter the current scoreboard.
+  db.prepare('INSERT INTO farm_delivery_relations VALUES(?,?,?,?)').run(a.account,'nnxz_1',2,g.now()-day*7);
   fill(a,{[cotton]:150,[berry]:80});
   const before=read(),body=order(2),post=cmd=>request(a,'farm/deliveries',cmd);
   assert.equal(before.unity.current,'delivery');assert.equal(score().points,0);
