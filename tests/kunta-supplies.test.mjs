@@ -435,3 +435,85 @@ test('六月副本 · 旧战局不追补，撤退不扣卡，异常时段不能�
   assert.equal(send(last).replayed,true);assert.deepEqual(k(),paid);
  }
 });
+
+function pillow(g,extra={}){
+ return {...g.exchange('july-pillow'),action:'claimPillow',confirmed:true,...extra};
+}
+
+test('七月赠礼 · 三个领取点任选一处，共用五个塑型枕，重试和改站不多领',t=>{
+ for(const scene of ['7','6','4']){
+  const g=setup(t),{p,k,send,exchange,now,store}=g;
+  assert.deepEqual(k().pillow.places,['7','6','4']);
+  assert.equal(k().pillow.claimedAt,null);
+  assert.throws(()=>send(pillow(g)),{code:'KUNTA_SUPPLY_PILLOW_PLACE'});
+  p.visit(scene);const order=pillow(g),before=k(),profile=p.profile();
+  for(const change of [{confirmed:false},{quantity:5},{energy:20},{itemId:'60040005'},{expectedRevision:undefined}]){
+   assert.throws(()=>send({...order,...change}),{status:400});
+  }
+  assert.throws(()=>send(exchange('july-pillow')),{status:400});
+  assert.ok(!store.kuntaCatalog().supplies.drinks.some(d=>d.itemId==='july-pillow'));
+  assert.deepEqual(k(),before);
+  const got=send(order);
+  assert.deepEqual(got.supply,{itemId:'july-pillow',scene,action:'claimPillow',spent:0,left:5,claimedAt:now()});
+  assert.deepEqual(k().dojo.tonics,[{itemId:'july-pillow',name:'西川婴儿塑型枕',energy:20,quantity:5}]);
+  assert.deepEqual(p.profile(),profile);assert.equal(k().secretOrders,before.secretOrders);
+  assert.equal(send(order).replayed,true);
+  p.visit(scene==='7'?'6':'7');
+  assert.throws(()=>send(order),{code:'KUNTA_SUPPLY_LOCATION'});
+  assert.throws(()=>send(pillow(g)),{code:'KUNTA_SUPPLY_PILLOW_TAKEN'});
+  assert.equal(k().pillow.left,5);
+ }
+});
+
+test('七月赠礼 · 只在本人道场恢复实际精力，使用和领取故障一起回滚，用完仍保留领取记录',t=>{
+ const g=setup(t),{p,a,k,db,send,command,now,actors}=g;
+ const set=n=>db.prepare("UPDATE kunta_state SET data=json_set(data,'$.dojo',json(?)) WHERE account=?")
+    .run(JSON.stringify({energy:n,energyAt:now()}),a);
+ p.visit('4');
+ const take=pillow(g);
+ const use=()=>command('useTonic',{itemId:'july-pillow'});
+ const fail=()=>db.exec("CREATE TRIGGER failPillow BEFORE INSERT ON kunta_actions BEGIN SELECT RAISE(ABORT,'pillow rollback'); END");
+ const allow=()=>db.exec("DROP TRIGGER failPillow");
+ fail();assert.throws(()=>send(take),/pillow rollback/);allow();
+ assert.equal(k().pillow.claimedAt,null);
+ send(take);assert.throws(()=>send(use()),{code:'KUNTA_SUPPLY_LOCATION'});
+ p.visit('meditationRoom');assert.throws(()=>send(use()),{code:'KUNTA_ENERGY_FULL'});
+ set(3);const first=use(),before=k(),profile=p.profile();
+ const actor=actors.get(a);actor.owner='a-visitor';
+ assert.throws(()=>send(first),{code:'KUNTA_SUPPLY_LOCATION'});delete actor.owner;
+ fail();assert.throws(()=>send(first),/pillow rollback/);allow();assert.deepEqual(k(),before);
+ for(let i=0;i<5;i++){
+  const req=i?use():first,r=send(req);
+  assert.deepEqual(r.trainingReceipt,{kind:'useTonic',itemId:'july-pillow',energyAdded:i===4?17:20,left:4-i});
+  assert.equal(send(req).replayed,true);assert.equal(k().pillow.left,4-i);
+  assert.equal(k().dojo.energy,Math.min(23+20*i,100));assert.deepEqual(p.profile(),profile);
+ }
+ assert.deepEqual(k().dojo.tonics,[]);set(0);assert.throws(()=>send(use()),{code:'KUNTA_TONIC_EMPTY'});
+ p.visit('4');const again=send(take);
+ assert.equal(again.replayed,true);assert.equal(again.supply.left,5);assert.equal(again.kunta.pillow.left,0);
+ assert.throws(()=>send(pillow(g)),{code:'KUNTA_SUPPLY_PILLOW_TAKEN'});
+});
+
+test('七月赠礼 · 与人参叶分开存放，密使恢复到 200，战斗和同版本并发不重复使用',async t=>{
+ const g=setup(t),{p,a,k,send,store,command,exchange,actors}=g;
+ const api=await activityApi(t,g),post=body=>api(p,'kunta/action',body);
+ p.visit('4');const {trial:{day,slot,ticket}}=store.getDreamTrial(a,p.context);
+ store.dreamTrialAction(a,{action:'claim',day,slot,ticket,confirmed:true,requestId:randomUUID()},p.context);
+ send(exchange('60040005'));const profile=p.profile(),req=pillow(g);
+ actors.get(a).teamId=91;assert.equal((await post(req)).code,'KUNTA_SUPPLY_LOCATION');delete actors.get(a).teamId;
+ const outcomes=await Promise.all([post(req),post(pillow(g))]);
+ assert.deepEqual(outcomes.map(r=>r.status).sort(),[200,409]);
+ assert.equal(k().pillow.left,5);assert.equal(k().dojo.tonics.length,2);
+ p.visit('meditationRoom');
+ const use=()=>command('useTonic',{itemId:'july-pillow'});
+ const battle=g.act('startPractice').kunta.practice;
+ assert.throws(()=>send(use()),{code:'KUNTA_BUSY'});assert.equal(k().pillow.left,5);
+ send({action:'abandon',requestId:randomUUID(),battleId:battle.id});
+ assert.equal(k().dojo.energy,95);g.tick(9*60000);assert.equal(k().dojo.energy,101);
+ const [x,y]=await Promise.all([post(use()),post(use())]);
+ assert.deepEqual([x.status,y.status].sort(),[200,409]);
+ for(let n=0;n<4;n++)send(use());
+ assert.equal(k().dojo.energy,200);assert.equal(k().pillow.left,0);
+ assert.equal(k().dojo.tonics.length,1);assert.equal(k().dojo.tonics[0].itemId,'60040005');
+ assert.deepEqual(p.profile().inventory,profile.inventory);
+});

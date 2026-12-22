@@ -114,3 +114,17 @@ test('an expiring boost dismisses a pending tonic quote and updates the open bag
  assert.match(x.byId('popup').textContent,/超过上限的精力可以继续用/);
  x.advance(180000);assert.equal(x.requests.length,2);
 });
+
+test('道场行囊 · 塑型枕使用回执须同时核对精力与实际余量，重试同一单',async()=>{
+ const x=await setup(new Map(),'?view=pack'),itemId='july-pillow',name='西川婴儿塑型枕';
+ x.state.pillow={itemId,left:5};x.state.dojo.energy=85;x.state.dojo.tonics=[{name,itemId,quantity:5,energy:20}];
+ await x.respond(x.packet);x.click(name+' ×5　+20');assert.match(x.byId('popup').textContent,/85 → 100.*超过上限/);
+ x.click('确认使用');const body=clone(x.requests.at(-1).options.body);
+ const packet=clone(x.packet);packet.profile={...x.p};packet.kunta.revision++;
+ packet.kunta.dojo.energy=100;packet.kunta.dojo.tonics[0].quantity=4;packet.kunta.pillow.left=4;
+ packet.trainingReceipt={kind:'useTonic',itemId,left:5,energyAdded:15};
+ await x.respond(packet);assert.equal(x.adopted.length,0);x.click('重试原操作');
+ assert.deepEqual(clone(x.requests.at(-1).options.body),body);
+ packet.trainingReceipt.left=4;packet.replayed=true;await x.respond(packet);
+ x.click('精力 100/100 · 行囊');assert.equal(x.find(name+' ×4　+20').disabled,true);
+});

@@ -4,6 +4,25 @@
 import {ApiError} from './auth.mjs';
 import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
 
+// 7k7k 180704 and 5068 103236 agree on all three locations, five
+// pillows and 20 energy. No original item number was found. This is
+// kept out of the exchange catalog and the regular profile inventory.
+export const PILLOW=Object.freeze({itemId:'july-pillow',name:'西川婴儿塑型枕',energy:20});
+const scenes=Object.freeze(['7','6','4']);
+export function pillowView(state){
+ const record=state.julyPillow;
+ if(record&&(!scenes.includes(record.scene)||!Number.isSafeInteger(record.claimedAt)||
+   !Number.isSafeInteger(record.left)||record.left<0||record.left>5))
+  error('PILLOW_RECORD','请核对七月赠礼记录');
+ return {...PILLOW,places:[...scenes],claimedAt:record?.claimedAt??null,scene:record?.scene??null,left:record?.left??0};
+}
+export function claimPillow(state,body,time){
+ if(!scenes.includes(body.scene))error('PILLOW_PLACE','请到干巴巴湿地、吐哈拉沙漠或巴拉布城东领取');
+ if(state.julyPillow)error('PILLOW_TAKEN','已经领取过五个塑型枕，请在隐卫背包中查看');
+ state.julyPillow={claimedAt:time,scene:body.scene,left:5};
+ return {supply:{action:body.action,itemId:PILLOW.itemId,spent:0,...state.julyPillow},message:'已领到五个塑型枕，去道场行囊确认使用。'};
+}
+
 export const tonics=Object.freeze([
  ['60040002','小瓶药水',3],['60040001','中瓶药水',5],['60040000','大瓶药水',8],
  ['60040004','露水酸奶',10],['60040003','大旺红枣',15],['60040005','人参叶',20],

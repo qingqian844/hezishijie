@@ -1,6 +1,6 @@
 import {battleHours,summerBattle,doubleOrdersUntil,dungeonHours} from './battle-hours.mjs';
 import {randomUUID} from 'node:crypto';
-import {ENVOY_CARD,claimEnvoyCard,provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
+import {PILLOW,pillowView,claimPillow,ENVOY_CARD,claimEnvoyCard,provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {HONEY_AMBER,mineralFor} from './mining-catalog.mjs';
 import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_TEMPER,KUNTA_STARS,KUNTA_WIN_ITEMS,kuntaCatalog,kuntaLessonReward} from './kunta-catalog.mjs';
@@ -323,6 +323,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    const tower=currentTower(account,state),towerEffect=tower?.receiptId?one("SELECT payload FROM kunta_events WHERE account=? AND source_kind='tower' AND source_id=? AND effect_version=?",account,tower.id,R.version):null,towerGrowth=towerEffect?JSON.parse(towerEffect.payload):null;
    const trial=activeTrial(account,now());
    if(trial)dto.towerEnvoyUntil=trial.expiresAt;
+   dto.pillow=pillowView(state);
    dto.envoyCard={itemId:ENVOY_CARD,claimed:state.envoyCard??null,available:!!trial&&!state.envoyCard};
    dto.towerProgress=towerProgress(account);
    dto.towerMisses={...state.towerMisses};
@@ -455,6 +456,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    repair:repairFields,
    temper:['action','instanceId','scene','server','requestId','expectedRevision'],
    exchangeSupply:['action','itemId','requestId','expectedRevision','scene','server'],
+   claimPillow:['action','itemId','requestId','expectedRevision','scene','server','confirmed'],
    claimEnvoyCard:['action','itemId','requestId','expectedRevision','scene','server','confirmed'],
    switchCard:['action','itemId','requestId','expectedRevision','scene','server'],
    craftRelic:['action','itemId','requestId','expectedRevision','scene','server'],
@@ -468,12 +470,16 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
   if(amber&&(body.itemId!==HONEY_AMBER.id||!Number.isSafeInteger(body.expectedCount)||body.expectedCount<1||
     typeof body.scene!=='string'||!Number.isSafeInteger(body.server)||body.server<=0))
    fail(400,'MERCHANT_AMBER','请选择要出售的老蜜琥珀');
-  const freeCard=body.action==='claimEnvoyCard';
+  const freeCard=body.action==='claimEnvoyCard',pillow=body.action==='claimPillow';
+  const usePillow=body.action==='useTonic'&&body.itemId===PILLOW.itemId;
+  if((pillow||usePillow)&&(!Number.isSafeInteger(body.expectedRevision)||
+     pillow&&(body.confirmed!==true||body.itemId!==PILLOW.itemId)))
+   fail(400,'KUNTA_SUPPLY_CONFIRM','请核对塑型枕和当前背包');
   if(freeCard&&(body.confirmed!==true||body.itemId!==ENVOY_CARD||!Number.isSafeInteger(body.expectedRevision)))
    fail(400,'KUNTA_SUPPLY_CONFIRM','请确认领取一张单次双倍经验卡');
-  const supply=freeCard||['exchangeSupply','switchCard'].includes(body.action);
+  const supply=pillow||freeCard||['exchangeSupply','switchCard'].includes(body.action);
   if(supply&&(!Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||body.scene.length>64||
-     typeof body.itemId!=='string'||body.itemId.length!==8))fail(400,'KUNTA_FIELDS','请选择有效的隐卫补给');
+     typeof body.itemId!=='string'||!pillow&&body.itemId.length!==8))fail(400,'KUNTA_FIELDS','请选择有效的隐卫补给');
   if(body.action==='craftRelic'&&(!Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||body.scene.length>64||
      typeof body.itemId!=='string'||body.itemId.length!==14))fail(400,'KUNTA_FIELDS','请选择隐卫法宝配方');
   if(body.action==='journeyLesson'&&(!Number.isSafeInteger(body.lesson)||body.lesson<9||body.lesson>133||
@@ -514,9 +520,16 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
        profile.scene!==body.scene||profile.server!==body.server||profile.visitOwner||profile.visitTeamId)
      fail(409,'EXPEDITION_PRESENCE','请回到副本所在的公共场景并连接后重试。');
    }
+   if(usePillow){
+    const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
+    if(!live||profile.scene!=='meditationRoom'||live.scene!==profile.scene||live.server!==profile.server||
+       live.owner&&live.owner!==account||live.teamId!=null||profile.visitOwner&&profile.visitOwner!==account||profile.visitTeamId!=null)
+     fail(409,'KUNTA_SUPPLY_LOCATION','请回自己的隐卫道场连接后再使用');
+   }
    if(supply||body.action==='craftRelic'){
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
     if(!live||profile.scene!==live.scene||profile.server!==live.server||body.scene!==profile.scene||body.server!==profile.server||
+      pillow&&(live.owner||profile.visitOwner||live.teamId!=null||profile.visitTeamId!=null)||
       profile.visitOwner&&profile.visitOwner!==account||profile.visitTeamId||['dada','divingroom'].includes(profile.scene))
      fail(409,supply?'KUNTA_SUPPLY_LOCATION':'KUNTA_RELIC_LOCATION','请回自己的场景，连接成功后再操作');
    }
@@ -574,7 +587,8 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
      result={sale:receipt,advanced};
     }else if(supply){
      idle(account);
-     if(freeCard){
+     if(pillow)result=claimPillow(state,body,now());
+     else if(freeCard){
       const time=now();
       result=claimEnvoyCard(state,body,activeTrial(account,time),time);
      }else result=provision(state,profile,body,persist);

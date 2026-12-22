@@ -1,5 +1,5 @@
 import {ApiError} from './auth.mjs';
-import {tonics} from './kunta-supplies.mjs';
+import {tonics,PILLOW,pillowView} from './kunta-supplies.mjs';
 import {kuntaGrowth} from './kunta-combat.mjs';
 
 // Ep.2 02:25: cards, first duration, the two unlock prices and levels.
@@ -79,6 +79,8 @@ export function dojoView(state,profile,now){
  const counts=new Map();
  for(const i of items)counts.set(i[1],(counts.get(i[1])??0)+1);
  const owned=tonics.filter(item=>counts.has(item.itemId)).map(item=>({...item,quantity:counts.get(item.itemId)}));
+ const stock=pillowView(state);
+ if(stock.left)owned.push({...PILLOW,quantity:stock.left});
  return {...dojo,...rules,nextEnergyAt:dojo.energy<rules.maxEnergy?energyAt+step:null,
   courses:structuredClone(DOJO_COURSES),tonics:owned,coins:profile.coins};
 }
@@ -109,13 +111,15 @@ export function dojoAction(state,profile,body,{now,uuid,persist,addXp}){
  const dojo=materialState(state,time,history),row=DOJO_COURSES.find(r=>r.id===body.courseId);
  let receipt={kind:body.action},message,wallet=false;
  if(body.action==='useTonic'){
-  const item=tonics.find(row=>row.itemId===body.itemId);
+  const pillow=body.itemId===PILLOW.itemId;
+  const item=pillow?PILLOW:tonics.find(row=>row.itemId===body.itemId);
   if(!item)throw new ApiError(400,'KUNTA_TONIC','请选择恢复精力的道具');
-  const index=profile.inventory.items.findIndex(i=>i[1]===item.itemId);
-  if(index<0)fail('TONIC_EMPTY','背包里没有这种道具了');
+  const index=pillow?null:profile.inventory.items.findIndex(i=>i[1]===item.itemId);
+  if(pillow?!pillowView(state).left:index<0)fail('TONIC_EMPTY','背包里没有这种道具了');
   if(dojo.energy>=maxEnergy)fail('ENERGY_FULL','精力已满，不用消耗道具');
   const amount=restore(dojo,item.energy,time,maxEnergy);
-  profile.inventory.items.splice(index,1);wallet=true;
+  if(pillow)receipt.left=--state.julyPillow.left;
+  else{profile.inventory.items.splice(index,1);wallet=true;}
   receipt={...receipt,itemId:item.itemId,energyAdded:amount};message='已使用'+item.name+'，精力 +'+amount;
  }else if(body.action==='claimTraining'){
   const job=dojo.active;

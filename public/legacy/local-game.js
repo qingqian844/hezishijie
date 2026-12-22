@@ -849,6 +849,12 @@
           window.BoxInventory?.locateHat?.([v]);
       });
     }
+    if(rule==='pillow'){
+      const from=$('#game2 iframe')?.getAttribute('src')?.split('#')[0];
+      if(!['7','6','4'].includes(v)||!journeyActor(target,true)||
+         !['canvas/yinwei/kunta.html','canvas/yinwei/kunta.html?view=bag'].includes(from))return;
+      closeFrame();stop();return topTrip(v,()=>openYinweiFrame('canvas/yinwei/kunta.html?view=bag#pillow','七月隐卫赠礼',v));
+    }
     if(rule==='stationTrial'){
       if(v!=='envoy'||scene!=='1'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==stationTrialUrl)return;
       closeFrame();return openEnvoy();

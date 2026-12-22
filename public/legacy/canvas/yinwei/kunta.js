@@ -34,9 +34,17 @@
   }
   async function action(body){
     if(!same()||busy)return false;const token=generation,order=++serial;busy=true;notice='';render();
-    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(body.action==='craftRelic'&&(!data.crafted||data.crafted.itemId!==body.itemId||!data.kunta?.bag?.some(i=>i.instanceId===data.crafted.instanceId&&i.itemId===body.itemId)))throw Error('没有收到法宝回执，请重试');if(['exchangeSupply','switchCard','claimEnvoyCard'].includes(body.action)){
+    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(body.action==='craftRelic'&&(!data.crafted||data.crafted.itemId!==body.itemId||!data.kunta?.bag?.some(i=>i.instanceId===data.crafted.instanceId&&i.itemId===body.itemId)))throw Error('没有收到法宝回执，请重试');if(['exchangeSupply','switchCard','claimEnvoyCard','claimPillow'].includes(body.action)){
       const r=data.supply;
       if(!r||r.action!==body.action||r.itemId!==body.itemId||!data.kunta?.supplies)throw Error('没有收到补给回执，请重试');
+      if(body.action==='claimPillow'){
+        const gift=data.kunta.pillow;
+        if(!gift||gift.itemId!==r.itemId||r.spent!==0||r.left!==5||!Number.isSafeInteger(r.claimedAt)||
+           r.scene!==body.scene||gift.scene!==r.scene||gift.claimedAt!==r.claimedAt||
+           !Number.isSafeInteger(gift.left)||gift.left<0||gift.left>5||!data.replayed&&gift.left!==5||
+           (data.kunta.dojo?.tonics?.find(t=>t.itemId===r.itemId)?.quantity??0)!==gift.left)
+          throw Error('没有收到塑型枕领取记录，请重试');
+      }
       if(body.action==='claimEnvoyCard'){
         const record=data.kunta.envoyCard?.claimed;
         if(!record||record.itemId!==body.itemId||record.claimedAt!==r.claimedAt||!Number.isSafeInteger(r.claimedAt)||
@@ -99,6 +107,7 @@
     const material=/^#forge-(640000(?:0[3-9]|10))$/.exec(to);
     if(material&&bookView&&relicStock(material[1])>0)startForge(material[1]);
     if(to==='#envoy-card'&&bookView)openSupply(4);
+    if(to==='#pillow'&&bookView)openSupply(5);
     if(to==='#practice'&&!bookView&&scene==='meditationRoom'){
       dialog='practice';render();
     }
@@ -204,7 +213,7 @@
     }
     if(Array.isArray(dojo?.tonics))for(const item of dojo.tonics){
       if(!Number.isSafeInteger(item?.quantity)||item.quantity<1||typeof item.name!=='string')continue;
-      entries.push({...item,type:'tonic',art:item.itemId==='60040005'?'assets/chapter-leaf-preview-v2.png':'/legacy/UI/item/medium-potion.svg'});
+      entries.push({...item,type:'tonic',art:tonicArt(item.itemId)});
     }
     return entries.filter(item=>(category==='all'||category===item.type||category==='gear'&&['talisman','auxiliary'].includes(item.type))&&(!memberOnly||item.memberOnly===true));
   }
@@ -237,12 +246,16 @@
   function openSupply(tab=0){
     if(locked())return;
     if(!catalog?.supplies||!state.supplies){notice='未能读到补给目录，请重新打开隐卫背包。';failed=true;render();return;}
-    supplyPage=tab===4&&state.envoyCard?4:0;supplyId=state.supplies.active?.itemId||'';dialog='supplies';notice=redeem='';render();
+    supplyPage=tab===5&&state.pillow?5:tab===4&&state.envoyCard?4:0;supplyId=state.supplies.active?.itemId||'';dialog='supplies';notice=redeem='';render();
   }
   const symbols={xp:'经',drop:'宝',first:'先',crit:'暴',evade:'闪'};
+  function tonicArt(id){
+    if(id==='july-pillow')return 'assets/july-pillow.svg';
+    return id==='60040005'?'assets/chapter-leaf-preview-v2.png':'/legacy/UI/item/medium-potion.svg';
+  }
   function supplyIcon(o){
     if(o.energy){
-      const im=picture(o.itemId==='60040005'?'assets/chapter-leaf-preview-v2.png':'/legacy/UI/item/medium-potion.svg',o.name);
+      const im=picture(tonicArt(o.itemId),o.name);
       im.className='ak-remedy';return im;
     }
     const seal=node('span','ak-card-seal '+o.effect,symbols[o.effect]);
@@ -257,7 +270,7 @@
       node('p','','免费体验期间，每个账号能领一张。领取后记得启用，换卡会保留剩余次数。'),
       node('p','','去盒子校园参加探险，有经验入账时翻倍。密使闯塔已经享受双倍经验，会保留这张卡。'));
     const line=record?'领取时共有 '+record.left+' 次，当前剩 '+left+' 次':
-      !gift.available?'从「密使超能力」去城东领免费体验。':
+      !gift.available?'从「密使超能力」去车站或城东领免费体验。':
       left>=catalog.supplies.limit?'这张卡满了，先用掉一次再来领。':
       state.busy?'战斗中，请先结束当前对战。':
       redeem==='gift'?'确认领取吗？不会替换已启用的卡。':'本次免费，体验结束后也能用。';
@@ -277,24 +290,59 @@
     }
     info.append(controls);body.append(help,info);
   }
+  function pillowSupply(body,info,gift){
+    const names={'7':'干巴巴湿地','6':'吐哈拉沙漠','4':'巴拉布城东'};
+    const here=gift.places.includes(scene)&&!profile().visitOwner&&profile().visitTeamId==null;
+    const claimed=gift.claimedAt!==null,blocked=locked()||state.busy;
+    const help=node('section','ak-envoy-card ak-pillow'),controls=node('div','ak-make');
+    help.append(node('h3','','七月隐卫赠礼'),node('p','','原活动　7 月 5 日至 11 日'),
+      node('p','','任选一处领 5 个，每个可恢复 20 点精力。'+(claimed?'本次在'+names[gift.scene]+'领取。':'点下方地点前往，到场后再确认。')));
+    const map=node('nav','ak-pillow-stops');
+    for(const place of gift.places){
+      const current=here&&scene===place;
+      const b=button(names[place],()=>{
+        if(!same()||locked()||dialog!=='supplies'||supplyPage!==5||state.busy)return;
+        host.postMessage({type:'box-world:journey-go',rule:'pillow',destination:place,
+          target:{account:actor,server,scene}},root.location.origin);
+      },'ak-button',blocked||current||redeem==='pillow');
+      if(current)b.setAttribute('aria-current','location');
+      map.append(b);
+    }
+    help.append(map);
+    const note=claimed?gift.left?'回自己的道场打开行囊，确认后逐个使用。':'五个塑型枕都已用完。':
+      state.busy?'请先结束当前对战。':!here?'还没到领取地点。':redeem==='pillow'?'确认在这里领取？三个地点共用一次。':'你在'+names[scene]+'，可以领取。';
+    info.append(supplyIcon(gift),node('h3','',gift.name),node('b','',claimed?'已领取 · 剩余 '+gift.left+' 个':'免费领取 · 5 个'),node('p','',note));
+    if(claimed){
+      if(gift.left)controls.append(button('去道场行囊',()=>navigate('meditationRoom','pack'),'ak-button primary',blocked));
+    }else if(redeem==='pillow'&&here){
+      controls.append(button('再想想',()=>{redeem='';render();},'ak-button',locked()),
+        button('确定领取',()=>mutate('claimPillow',{itemId:gift.itemId,scene,server,confirmed:true,expectedRevision:state.revision}),'ak-button primary',blocked));
+    }else controls.append(button('领取塑型枕',()=>{notice='';redeem='pillow';render();},'ak-button primary',blocked||!here));
+    info.append(controls);body.append(help,info);
+  }
   function supplyBook(){
     const data=catalog.supplies,own=state.supplies,active=own.active;
     const panel=dialogBox('隐卫补给站'),nav=node('nav','ak-supply-tabs'),body=node('div','ak-supply-body'),list=node('div','ak-supply-list'),info=node('section','ak-supply-info');
     panel.className+=' ak-exchange';
     const held=o=>o.uses?(own.stock[o.itemId]||0):state.dojo.tonics.find(t=>t.itemId===o.itemId)?.quantity||0;
     const all=data.cards.concat(data.drinks);
+    if(state.pillow?.left)all.push(state.pillow);
     const rows=supplyPage===0?all.filter(o=>held(o)>0):supplyPage===1?data.cards.slice(0,12):supplyPage===2?data.cards.slice(12):data.drinks;
     if(!rows.some(o=>o.itemId===supplyId))supplyId=rows[0]?.itemId||'';
     const tabs=['我持有的','经验与掉落','对战加成','精力补给'];
     const gift=state.envoyCard,free=data.cards.find(o=>o.itemId===gift?.itemId);
     if(free)tabs.push('密使领卡');
+    if(state.pillow)tabs[5]='七月赠礼';
     tabs.forEach((title,i)=>{
       const b=button(title,()=>{supplyId=notice=redeem='';supplyPage=i;render();},'ak-shelf',locked());
       b.setAttribute('aria-pressed',String(supplyPage===i));nav.append(b);
     });
     nav.append(node('strong','','密令 '+state.secretOrders));
-    panel.append(nav,body,node('p','ak-supply-active',active?'已启用：'+active.label+' · 剩余 '+active.left+' 次，换卡保留次数。':'尚未启用战斗卡 · 领取或兑换后需手动启用。'),
-      node('p','ak-relic-tip','本地规则 · 每次只能开一张，仅限闯塔和探险。效果触发才扣一次，已触发后退出也扣。'));
+    panel.append(nav,body,node('p','ak-supply-active',supplyPage===5?
+      '当前精力 '+state.dojo.energy+' / '+state.dojo.maxEnergy+'　·　回到道场后从行囊中使用，精力已满时不消耗。':active?'已启用：'+active.label+' · 剩余 '+active.left+' 次，换卡保留次数。':'尚未启用战斗卡 · 领取或兑换后需手动启用。'),
+      node('p','ak-relic-tip',supplyPage===5?'本地重温 · 三个地点共领一次，活动结束后保留领取入口。':
+        '本地规则 · 每次只能开一张，仅限闯塔和探险。效果触发才扣一次，已触发后退出也扣。'));
+    if(supplyPage===5&&state.pillow)return pillowSupply(body,info,state.pillow);
     if(supplyPage===4&&free)return envoySupply(body,info,gift,free);
     const choose=(o)=>{supplyId=o.itemId;redeem=notice='';render();};
     for(const o of rows){
@@ -319,7 +367,7 @@
       }else{
         if(item.uses&&left)controls.append(button(on?'暂停使用':'启用此卡',()=>invoke('switchCard'),'ak-button primary',blocked));
         if(!item.uses&&left)controls.append(button('去行囊',()=>navigate('meditationRoom','pack'),'ak-button primary',locked()));
-        controls.append(button(cap?'已满':state.secretOrders<item.cost?'密令不足':item.cost+' 密令兑换',()=>{redeem=item.itemId;notice='';render();},
+        if(item.itemId!=='july-pillow')controls.append(button(cap?'已满':state.secretOrders<item.cost?'密令不足':item.cost+' 密令兑换',()=>{redeem=item.itemId;notice='';render();},
           'ak-button',blocked||cap||state.secretOrders<item.cost));
       }
       info.append(controls);

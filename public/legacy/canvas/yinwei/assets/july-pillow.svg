@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="96" viewBox="0 0 132 96">
+ <title>七月赠礼 · 西川婴儿塑型枕</title>
+ <defs>
+  <linearGradient id="edge" x2=".15" y2="1"><stop stop-color="#7edfea"/><stop offset="1" stop-color="#239dbc"/></linearGradient>
+  <radialGradient id="cloth" cx=".42" cy=".32" r=".77"><stop stop-color="#fffffa"/><stop offset=".72" stop-color="#dbfaff"/><stop offset="1" stop-color="#88dce6"/></radialGradient>
+  <linearGradient id="nest" x2=".3" y2="1"><stop stop-color="#82c7d0"/><stop offset=".5" stop-color="#bdeef2"/><stop offset="1" stop-color="#fff"/></linearGradient>
+ </defs>
+ <g transform="rotate(-9 66 48)" stroke="#225773" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M11 30q-5-5 3-10l38 3 68-4q10 3 2 17 5 15-1 32l4 11q-3 8-20 0-30 9-80 0-25 8-18-8l4-8q-6-22 0-33z" fill="url(#edge)"/>
+  <path d="M12 27q-10-17 12-12 43-12 80 0 27-9 15 12 9 22 0 33 14 21-15 11-31 11-78 0-27 8-13-12-8-18-1-32z" fill="url(#cloth)"/>
+  <path fill="none" stroke="#58becf" stroke-width="1.6" stroke-dasharray="3 4" d="M20 26Q61 7 110 25q9 17 0 38-41 15-89 0-7-20-1-37z"/>
+  <ellipse cx="67" cy="43" rx="26" ry="15" fill="url(#nest)" stroke="#7ab5c1" stroke-width="1.5"/>
+  <path fill="#ffcd48" stroke="#c07922" stroke-width="1.8" d="m29 28 3 5 6 1-4 5 1 6-6-3-5 3 1-6-5-5 7-1z"/>
+  <path fill="#ffd547" stroke="#c07922" stroke-width="1.6" d="M106 42q-5 10 6 13-10 8-15-3-2-9 9-10z"/>
+  <path fill="none" stroke="#fff" stroke-width="3.5" d="M42 25q14-5 34-4"/>
+  <path fill="none" stroke="#75c7d4" stroke-width="2.5" d="m15 26 3 4m96-1 4-4m-4 32 4 3M15 58l5-3"/>
+ </g>
+</svg>

@@ -387,3 +387,36 @@ test('宝箱材料 · 按当前持有材料和昆塔等级查找可合成配方�
   const other=await panel(hash);assert.equal(other.get('.ak-recipe'),null);
  }
 });
+
+test('七月赠礼 · 点击地点只带路，确认领五个，重读时取当前余量，不进入密令商店',async()=>{
+ const {kuntaCatalog}=await import('../server/kunta-catalog.mjs'),catalog=kuntaCatalog(),dto=await canonical();
+ const itemId='july-pillow',name='西川婴儿塑型枕';
+ dto.dojo={energy:64,maxEnergy:100,tonics:[]};dto.supplies={stock:{},active:null};
+ dto.pillow={itemId,name,energy:20,left:0,claimedAt:null,places:['7','6','4'],scene:null};
+ const open=async scene=>{
+  const e=setup({scene,search:'?view=bag',hash:'#pillow'});await e.boot(packet(dto),{catalog});return e;
+ };
+ const far=await open('1');assert.equal(far.button('领取塑型枕').disabled,true);
+ far.button('干巴巴湿地').click();
+ assert.equal(far.messages[0].data.rule,'pillow');assert.equal(far.messages[0].data.destination,'7');
+ assert.equal(far.messages[0].data.target.scene,'1');assert.equal(actions(far).length,0);
+ const e=await open('7');e.button('领取塑型枕').click();e.button('再想想').click();
+ assert.equal(actions(e).length,0);e.button('领取塑型枕').click();
+ const yes=e.button('确定领取');yes.click();yes.click();
+ assert.equal(actions(e).length,1);const req=actions(e)[0],body=clone(req.options.body);
+ assert.deepEqual(body,{action:'claimPillow',itemId,scene:'7',server:1,confirmed:true,expectedRevision:3,requestId:body.requestId});
+ const after=clone(dto);after.revision=6;
+ Object.assign(after.pillow,{left:3,claimedAt:1000,scene:'7'});
+ after.dojo.tonics=[{itemId,name,quantity:3,energy:20}];
+ const supply={itemId,action:body.action,left:5,claimedAt:1000,scene:'7',spent:0};
+ e.ack(req,packet(after,{supply}));await settle();
+ assert.equal(e.button('去道场行囊'),undefined);
+ e.button('重试刚才的操作').click();assert.deepEqual(clone(actions(e)[1].options.body),body);
+ e.ack(actions(e)[1],packet(after,{supply,replayed:true}));await settle();
+ assert.match(e.get('.ak-supply-info').textContent,/剩余 3 个/);
+ assert.equal(e.button('领取塑型枕'),undefined);
+ e.button('精力补给').click();assert.equal(e.button('查看'+name),undefined);
+ e.button('我持有的').click();e.button('查看'+name).click();
+ assert.doesNotMatch(e.get('.ak-supply-info').textContent,/密令兑换/);
+ e.button('去行囊').click();assert.equal(e.messages[0].data.view,'pack');assert.equal(actions(e).length,2);
+});

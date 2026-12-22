@@ -107,6 +107,14 @@
    if(!data?.kunta||!data.profile||receipt?.kind!==body.action||
       body.trainingId&&body.trainingId!==receipt.trainingId||body.itemId&&body.itemId!==receipt.itemId||
       body.courseId&&body.courseId!==receipt.courseId)throw Error('尚未确认回执');
+   if(body.itemId==='july-pillow'&&body.action==='useTonic'){
+    const gift=data.kunta.pillow;
+    if(!gift||!Number.isSafeInteger(receipt.energyAdded)||receipt.energyAdded<1||receipt.energyAdded>20||
+      !Number.isSafeInteger(receipt.left)||receipt.left<0||receipt.left>=5||
+      (!data.replayed?gift.left!==receipt.left:gift.left>receipt.left)||
+      (data.kunta.dojo?.tonics?.find(t=>t.itemId===body.itemId)?.quantity??0)!==gift.left)
+      throw Error('塑型枕使用记录不符');
+   }
    const accepted=receive(data);
    if(!here())return;
    remember(null);failed=false;notice=data.message;

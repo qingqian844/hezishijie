@@ -785,3 +785,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/station-trial 只认本人在中央车站的当前会话，返回 station。mode 分 original、replay、ready、closed 和 claimed，前两者含 windowStart、windowEnd，closed 有 retryAt。仅领取后含有效收据。时刻以服务端毫秒计。
 - POST /api/station-trial/action 只收 action、requestId、ticket、windowStart 和 confirmed。start 须传空时段并单独确认，claim 核对时段和到期时间。开始与领取均写独立流水，重放只读原单。七月领取不会消费 dream_trials 的三个格子。
 - 有车站体验的玩家到城东查看日历时，trial.station 仅带 claimedAt、from、expiresAt。两份日历按时间顺延，精力按连续区间计算，过期的空档不补时间。
+
+### 隐卫七月赠礼（第 414 批）
+
+- 个人 kunta.pillow 记录三处入口 7、6、4，领取地点 scene、claimedAt 和剩余 left。claimPillow 需 itemId 为本地标识 july-pillow，confirmed 为真，带当前 scene、server、expectedRevision 和 requestId。服务端检查在线本人、公共场景和战斗状态。supply 收据记领取时 5 个，重放后以当前 left 为准。
+- 有余量时同时列入 dojo.tonics，回本人道场使用 useTonic。只扣专用余量，trainingReceipt 中 energyAdded 为实收，left 为操作后数量。满值不扣，不进入普通背包、兑换目录或玩家公开资料。
