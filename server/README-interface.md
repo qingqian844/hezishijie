@@ -716,3 +716,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 快乐过端午（第 397 批）
 
 - 复用 /api/summer 及 /api/summer/action，故事名 duanwu。books.duanwu 含 step、marks、dates、done、ticket，采集时用 marks 的低两位区分艾草和菖蒲。提交 basket、pick、hang、tale、cone、rice、knot，采集与问答还需对应的 answer。采集要在本人当前站台和场景，两个采集点互相独立。完成时竹篮得 1 颗本地蜜枣 duanwuDate，独立于红枣和大旺红枣。使用相同请求号核对上次回执，步骤已变、答案不同或票据失效时重新读取。
+
+### 王子的酷炫大礼包（第 398 批）
+
+- 本人农场 prince.gift 显示 sofa、materials、dates、requiredDates、space、owned、claimed 和 version。用 princeGift、offerVersion 1、confirmed true 向农场提交，服务端在同一事务中核验并消耗仓库收成和快乐过端午竹篮中的蜜枣，添加永久家具并记账。成功返回 princeGift、receiptId、replayed 和当前状态。无仓位或材料不齐不会扣物，已领取可查同一回执。

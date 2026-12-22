@@ -652,3 +652,31 @@ test('王子换蛋 · 缺料不交、选蛋可返回、失效按钮与回执不�
   e.context.BoxSocial={goHome:({scene,onReady})=>{assert.equal(scene,'spiritRoom');onReady();}};
   label(e,'查看孵化箱').click();assert.equal(received,'mine');assert.equal(e.requests.length,5);
 });
+
+test('王子礼包 · 缺蜜枣去任务，有蜜枣核对成本，重复点击、坏收据和刷新后只定位本人沙发',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),catalog=lifeCatalog(),e=setup({catalog});
+  const items=['22000025','22000012'].map(id=>({id,quantity:2}));
+  const sofa=catalog.princeFurniture,gift={version:1,dates:0,requiredDates:1,materials:items,space:true,owned:false,sofa};
+  const prince={day:7,nextAt:150000,canClaim:true,count:0,limit:14,claimed:false,weekend:true,quantity:2,items,gift};
+  const field={...makeFarm(),prince,produce:{22000025:4,22000012:2}};
+  let walks=0,visits=0;
+  e.context.BoxGame={stop(){},openDuanwu(){walks++;}};
+  e.context.BoxHome={princeVisit(){visits++;}};
+  await e.load(field);e.api.showPrince('gift');label(e,'去找蜜枣').click();
+  assert.equal(walks,1);assert.equal(e.requests.length,2);
+  const ready={...field,prince:{...prince,gift:{...gift,dates:1}}};
+  const read=e.api.refresh();await settle();e.ack(e.requests[2],ready);await read;
+  e.api.showPrince('gift');assert.match(e.get('.farm-prince-stock').textContent,/糯米.*4 \/ 2.*竹材.*2 \/ 2.*蜜枣.*1 \/ 1/);
+  label(e,'兑换酷炫大礼包').click();const old=label(e,'确定换沙发');
+  label(e,'再想想').click();old.click();assert.equal(e.requests.length,3);
+  label(e,'兑换酷炫大礼包').click();const yes=label(e,'确定换沙发');yes.click();yes.click();
+  assert.equal(e.requests.length,4);assert.deepEqual({...e.requests[3].options.body},{action:'princeGift',confirmed:true,offerVersion:1});
+  const claimed={id:sofa.id,version:1,materials:items,dates:1,claimedAt:112200};
+  const after={...field,produce:{22000025:2,22000012:0},prince:{...prince,gift:{...gift,claimed,owned:true}}};
+  const profile={...e.profile,summerStories:{duanwu:{step:7,marks:3,dates:0}},inventory:{furniture:[[sofa.id,sofa.name,0,'Infinity']]}};
+  e.ack(e.requests[3],after,{princeGift:claimed,receiptId:'date',replayed:false,profile:{...profile,inventory:{furniture:[]}}});
+  await settle();assert.match(e.get('.farm-notice').textContent,/回执/);assert.equal(e.requests[4].url,'/api/farm');
+  e.ack(e.requests[4],after,{profile});await settle();
+  assert.equal(visits,0);const home=label(e,'回小家摆放');home.click();home.click();assert.equal(visits,1);
+  assert.equal(e.requests.length,5);
+});

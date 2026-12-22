@@ -21,7 +21,10 @@
     function reset(next='seeds'){mode=next;selected='';confirming=false;}
     function tabs(panel,current){
       const row=make('div','farm-prince-tabs');
-      for(const [id,text] of [['seeds','每日赠种'],['egg','交材料换精灵蛋']]){
+      const list=[['seeds','每日赠种']];
+      if(ui.farm.prince.egg)list.push(['egg','交材料换精灵蛋']);
+      if(ui.farm.prince.gift)list.push(['gift','酷炫大礼包']);
+      for(const [id,text] of list){
         const b=button('farm-pollen-guide',text,()=>{if(current()){reset(id);ui.paint();}});
         b.setAttribute('aria-pressed',String(mode===id));b.textContent=text;b.disabled=ui.busy;row.append(b);
       }
@@ -99,13 +102,68 @@
         saved.eggId===got.eggId&&Number.isSafeInteger(got.claimedAt)&&saved.claimedAt===got.claimedAt&&
         same(got.materials)&&same(saved.materials)&&(result.replayed||next.inTray===true);
     }
+    function gift(panel,current,g){
+      const {sofa,owned,claimed,space,dates,requiredDates,version,materials}=g;
+      const {row,ready}=stock(materials);
+      const valid=sofa?.id==='30030001'&&version===1&&requiredDates===1;
+      const canSpend=valid&&ready&&dates===requiredDates&&space&&!owned&&!claimed;
+      if(!canSpend)confirming=false;
+      const actions=make('div','farm-prince-actions');
+      function add(text,fn,enabled=true){
+        const b=button('farm-confirm',text,()=>{if(current()&&enabled)fn();});
+        b.textContent=text;b.disabled=ui.busy||!enabled;actions.append(b);
+      }
+      const card=make('div','farm-prince-coach'),picture=make('img',''),info=make('div','');
+      picture.src='life/showroom/pumpkin-coach.svg';picture.alt='南瓜车沙发';
+      info.append(make('b','','南瓜车沙发'),make('p','',owned?'纪念家具已在你的小家。':'把香甜的蜜枣也带给王子，换一辆能坐的南瓜车吧！'),
+        make('small','','永久家具 · 每个账号限换一次'));
+      card.append(picture,info);panel.append(card);
+      let tip;
+      if(owned||claimed){
+        tip=claimed?'已兑换酷炫大礼包 · 南瓜车沙发 × 1':'你已经有这件纪念家具啦。';
+        add('回小家摆放',()=>{ui.close();root.BoxHome?.princeVisit?.();},owned);
+      }else{
+        const label=make('span',''),date=make('img','');date.src='canvas/duanwu/date.svg';date.alt='';
+        label.dataset.ready=String(dates===requiredDates);
+        label.append(date,make('b','','蜜枣　'+dates+' / '+requiredDates));row.append(label);panel.append(row);
+        if(!valid){
+          tip='奖品有更新，请重新打开农场。';
+        }else if(!dates){
+          tip='找食神奶奶完成「快乐过端午」，竹篮里就会多一颗蜜枣。';
+          add('去找蜜枣',()=>{ui.close();root.BoxGame?.openDuanwu?.();});
+        }else if(confirming){
+          tip='交出糯米 × 2、竹材 × 2、蜜枣 × 1，换南瓜车沙发？';
+          add('再想想',()=>{confirming=false;ui.paint();});
+          add('确定换沙发',()=>ui.act('princeGift',{offerVersion:version,confirmed:true}),canSpend);
+        }else{
+          tip=!space?'家具仓库已满，先去腾出一个空位吧。':!ready?'还缺农场收成，记得播种糯米和斑竹。':'材料都齐了，王子的礼物等着你！';
+          add('兑换酷炫大礼包',()=>{confirming=true;ui.paint();},canSpend);
+          if(!ready)add('去领种子',()=>{reset();ui.paint();});
+        }
+      }
+      panel.append(make('p','farm-prince-hint',tip),actions,
+        make('small','farm-prince-rule','本地复原 · 礼包内容、材料用量和家具造型按活动文字补足。'));
+    }
+    function verifiedGift(result,body){
+      const before=ui.farm.prince?.gift,got=result.princeGift,next=result.farm?.prince?.gift,saved=next?.claimed;
+      const valid=items=>Array.isArray(items)&&items.length===before.materials.length&&
+        before.materials.every(m=>items.some(i=>i.id===m.id&&i.quantity===m.quantity));
+      return !!result.receiptId&&typeof result.replayed==='boolean'&&!!before&&!!saved&&!!got&&
+        got.id==='30030001'&&got.id===saved.id&&got.id===before.sofa?.id&&next.sofa?.id===got.id&&
+        saved.version===got.version&&got.version===body.offerVersion&&got.version===before.version&&
+        saved.claimedAt===got.claimedAt&&Number.isSafeInteger(got.claimedAt)&&next.owned===true&&
+        next.dates===0&&got.dates===before.requiredDates&&got.dates===1&&saved.dates===1&&
+        result.profile?.summerStories?.duanwu?.dates===0&&valid(got.materials)&&valid(saved.materials)&&
+        result.profile.inventory?.furniture?.filter(i=>i?.[0]===got.id).length===1;
+    }
     function render(panel){
       const farm=ui.farm,g=farm.prince;
       if(!ui.own()||!g)return;
       const current=()=>ui.current(panel)&&ui.own()&&!ui.busy;
       panel.classList.add('farm-prince-dialog');
-      if(g.egg){
+      if(g.egg||g.gift){
         tabs(panel,current);
+        if(mode==='gift'&&g.gift){gift(panel,current,g.gift);return;}
         if(mode==='egg'){renderEgg(panel,current,g.egg);return;}
       }
       const intro=make('div','farm-prince-intro');
@@ -145,6 +203,6 @@
         g.items.every(({id,quantity})=>r.items.some(row=>row.id===id&&row.quantity===quantity)&&
           (result.replayed||result.farm.seeds?.[id]>=quantity));
     }
-    return {entry,render,verified,verifiedEgg,reset};
+    return {entry,render,verified,verifiedEgg,verifiedGift,reset};
   };
 })(window);

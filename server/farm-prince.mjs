@@ -1,3 +1,4 @@
+import {LIFE_RULES,PRINCE_SOFA} from './life-catalog.mjs';
 import {SPIRIT_SPECIES} from './spirit-catalog.mjs';
 import {ApiError} from './auth.mjs';
 
@@ -50,16 +51,51 @@ export function createFarmPrince({db,one,run,addSeeds,grantPrinceEgg,princeEggSt
       if(prior.princeEgg.id!==body.speciesId)fail('PRINCE_EGG_CLAIMED','已经选过精灵蛋啦');
       return {...prior,replayed:true,message:'已核对兑换记录，没有重复扣料或发蛋'};
     }
-    for(const {id,quantity} of materials){
-      const n=data.produce[id]??0;
-      if(!Number.isSafeInteger(n)||n<quantity)fail('PRINCE_MATERIALS','请先在农场收获足够的糯米和竹材');
-    }
+    spendHarvest(data);
     const egg=grantPrinceEgg(profile,body.speciesId);
-    for(const {id,quantity} of materials)data.produce[id]-=quantity;
     const saved={princeEgg:{id:egg.id,eggId:egg.eggId,materials,claimedAt:time,version:1}};
     run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',receiptId,profile.account,profile.account,'princeEgg',0,JSON.stringify(saved),time);
     return {...saved,receiptId,replayed:false,message:'兑换成功，精灵蛋已送入孵化箱，等你开始孵化'};
   }
-  return {claim,exchange,view:(profile,time)=>({...current(profile.account,time).view,
+  function spendHarvest(data){
+    for(const {id,quantity} of materials){
+      const n=data.produce[id]??0;
+      if(!Number.isSafeInteger(n)||n<quantity)fail('PRINCE_MATERIALS','请先在农场收获足够的糯米和竹材');
+    }
+    for(const {id,quantity} of materials)data.produce[id]-=quantity;
+  }
+  // 7k7k 178292 specifies one date with the extra gift. Linking that
+  // gift to the pumpkin coach in 178164 is a local reconstruction.
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS farm_prince_gift ON farm_receipts(actor) WHERE action='princeGift'`);
+  function priorGift(account){
+    const row=one("SELECT id,detail FROM farm_receipts WHERE actor=? AND action='princeGift'",account);
+    return row&&{receiptId:row.id,...JSON.parse(row.detail)};
+  }
+  function dates(profile){
+    const story=profile.summerStories?.duanwu;
+    return story?.step===7&&story.marks===3&&story.dates===1?1:0;
+  }
+  function giftOffer(profile){
+    const stock=profile.inventory.furniture;
+    return {version:1,materials,dates:dates(profile),requiredDates:1,sofa:PRINCE_SOFA,space:stock.length<LIFE_RULES.maxFurniture,
+      owned:stock.some(row=>row?.[0]===PRINCE_SOFA.id),claimed:priorGift(profile.account)?.princeGift??null};
+  }
+  function gift(profile,data,body,time,receiptId){
+    if(body.confirmed!==true||body.offerVersion!==1)
+      throw new ApiError(400,'PRINCE_GIFT_CONFIRM','请重新核对礼物和材料');
+    const prior=priorGift(profile.account);
+    if(prior)return {...prior,replayed:true,message:'已核对礼物记录，没有重复扣料或发放家具'};
+    const stock=profile.inventory.furniture;
+    if(stock.some(row=>row?.[0]===PRINCE_SOFA.id))fail('PRINCE_GIFT_OWNED','已经拥有南瓜车沙发啦');
+    if(stock.length>=LIFE_RULES.maxFurniture)fail('PRINCE_GIFT_FULL','家具仓库已满，请先腾出一个位置');
+    if(!dates(profile))fail('PRINCE_DATE','去找食神奶奶完成快乐过端午，带一颗蜜枣回来吧');
+    spendHarvest(data);
+    profile.summerStories.duanwu.dates=0;
+    stock.push([PRINCE_SOFA.id,PRINCE_SOFA.name,0,'Infinity']);
+    const saved={princeGift:{id:PRINCE_SOFA.id,version:1,dates:1,materials,claimedAt:time}};
+    run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',receiptId,profile.account,profile.account,'princeGift',0,JSON.stringify(saved),time);
+    return {...saved,receiptId,replayed:false,message:'南瓜车沙发已放入小家的家具仓库'};
+  }
+  return {claim,exchange,gift,view:(profile,time)=>({...current(profile.account,time).view,gift:giftOffer(profile),
     ...(princeEggStatus?{egg:offer(profile)}:{})})};
 }

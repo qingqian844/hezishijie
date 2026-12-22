@@ -725,3 +725,78 @@ test('王子换蛋 · 场景、材料、确认、精灵容量与写入失败均�
   assert.equal(view().prince.egg.space,false);const capped=snapshot();
   assert.equal((await x.request(a,cmd)).body.code,'SPIRIT_CAPACITY');assert.deepEqual(snapshot(),capped);
 });
+
+const princeGift={action:'princeGift',offerVersion:1,confirmed:true};
+function makeDate(x,u){
+  for(const [scene,action,answer] of [['nongshe','basket'],['7','pick','calamus'],['5','pick','mugwort'],
+    ['nongshe','hang'],['book','tale','quyuan'],['nongshe','cone','leaf'],['nongshe','rice','rice'],['nongshe','knot','cord']]){
+    x.store.savePosition(u.account,{scene,server:1,visitOwner:''});
+    x.live.set(u.account,{...u.context,scene,server:1});
+    const {ticket}=x.store.getSummer(u.account,u.context).summer.books.duanwu;
+    x.store.summerAction(u.account,{story:'duanwu',action,ticket,requestId:randomUUID(),...(answer&&{answer})},u.context);
+  }
+}
+test('王子礼包 · 端午手记的一颗蜜枣，交料只换一辆南瓜车，可摆放转向收回，拒绝交易',async t=>{
+  const x=await fixture(t),a=x.user('蜜枣粽'),b=x.user('香糯粽'),{store}=x;
+  x.friends(a,b);makeDate(x,a);const {view}=princeFarm(x,a);
+  const {princeFurniture:sofa,furniture}=lifeCatalog(),{id:itemId}=sofa;
+  assert.equal(sofa.souvenir,true);assert.ok(!furniture.some(item=>item.id===itemId));
+  assert.equal(view().prince.gift.dates,1);assert.equal(view().prince.egg.needsStarter,true);
+  assert.equal(store.getFarm(b.account,a.account).farm.prince,undefined);
+  x.patchFarm(a,{produce:{22000012:2,22000025:4}});
+  const claims=await Promise.all([x.request(a,princeGift),x.request(a,princeGift)]);
+  assert.deepEqual(claims.map(r=>r.status),[200,200]);assert.equal(claims.filter(r=>r.body.replayed).length,1);
+  const reply=claims[0].body;
+  assert.equal(reply.princeGift.id,itemId);assert.equal(reply.princeGift.dates,1);
+  assert.equal(reply.farm.prince.gift.dates,0);assert.equal(reply.farm.prince.egg.needsStarter,true);
+  assert.deepEqual(reply.farm.produce,{22000012:0,22000025:2});assert.equal(reply.profile.coins,3000);
+  assert.equal(reply.profile.summerStories.duanwu.dates,0);
+  assert.deepEqual(reply.profile.inventory.furniture,[[itemId,sofa.name,0,'Infinity']]);
+  const reopened=x.reopen(),again=reopened.farmAction(a.account,princeGift,a.context);
+  assert.equal(again.receiptId,reply.receiptId);assert.equal(again.replayed,true);
+  assert.equal(again.profile.inventory.furniture.length,1);
+  const room='mushroom1',home=body=>store.homeAction(a.account,body);
+  store.savePosition(a.account,{scene:room,visitOwner:a.account});
+  const place={action:'place',room,itemId,x:420,y:440},placementId=home(place).placement.id;
+  assert.throws(()=>home(place),{code:'FURNITURE_UNAVAILABLE'});
+  home({action:'move',placementId,x:438,y:416,rotation:180});
+  const visitor=reopened.getHome(b.account,a.account).home;
+  assert.equal(visitor.placements.at(-1).rotation,180);assert.ok(!visitor.inventory.some(i=>i.itemId===itemId));
+  assert.equal(home({action:'store',placementId}).home.inventory.find(i=>i.itemId===itemId).available,1);
+  const {fleaItemDescriptor}=await import('../server/flea-catalog.mjs');
+  assert.equal(fleaItemDescriptor('furniture',reply.profile.inventory.furniture[0]),null);
+  assert.throws(()=>home({action:'buy',itemId}),{code:'FURNITURE_NOT_FOUND'});
+  assert.throws(()=>home({action:'sellFurniture',room,itemId}),{code:'FURNITURE_NOT_FOUND'});
+  assert.throws(()=>store.giftHome(a.account,{recipient:b.account,itemId,quantity:1}),{code:'FURNITURE_NOT_FOUND'});
+});
+
+test('王子礼包 · 缺枣、缺收成、家具满仓、过期确认或记账失败都保留原物，选蛋和沙发资格互不占用',async t=>{
+  const x=await fixture(t),a=x.user('菖蒲'),b=x.user('粽叶'),{view}=princeFarm(x,a);
+  const send=async(patch={})=>(await x.request(a,{...princeGift,...patch})).body;
+  for(const patch of [{confirmed:1},{offerVersion:2},{materials:[]},{dates:1},{owner:b.account},{id:'30030001'}]){
+    assert.equal((await x.request(a,{...princeGift,...patch})).status,400);
+  }
+  assert.equal((await send()).code,'PRINCE_DATE');makeDate(x,a);
+  assert.equal((await send()).code,'PRINCE_ROOM');
+  princeFarm(x,a);assert.equal((await send()).code,'PRINCE_MATERIALS');
+  x.store.chooseStarterEgg(a.account,'seedBaby','manual');
+  x.patchFarm(a,{produce:{22000012:4,22000025:4}});
+  const setStock=items=>{
+    const p=x.store.getProfile(a.account);p.inventory.furniture=items;
+    x.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a.account);
+  };
+  setStock(Array.from({length:LIFE_RULES.maxFurniture},()=>['14021','小凳',0,'Infinity']));
+  assert.equal(view().prince.gift.space,false);const full=x.snapshot();
+  assert.equal((await send()).code,'PRINCE_GIFT_FULL');assert.equal(x.snapshot(),full);
+  setStock([['30030001','南瓜车沙发',0,'Infinity']]);assert.equal((await send()).code,'PRINCE_GIFT_OWNED');
+  setStock([]);const before=x.snapshot();
+  for(const target of ['INSERT ON farm_receipts','UPDATE ON users','UPDATE ON farms']){
+    x.db.exec("CREATE TRIGGER gift_stop BEFORE "+target+" BEGIN SELECT RAISE(ABORT,'gift stop'); END");
+    assert.throws(()=>x.store.farmAction(a.account,princeGift,a.context),/gift stop/);
+    x.db.exec('DROP TRIGGER gift_stop');assert.equal(x.snapshot(),before);
+  }
+  const result=await Promise.all([x.request(a,princeGift),x.request(a,princeEgg)]);
+  assert.deepEqual(result.map(r=>r.status),[200,200]);
+  assert.ok(view().prince.egg.claimed&&view().prince.gift.claimed);
+  assert.deepEqual(view().produce,{22000012:0,22000025:0});assert.equal(view().prince.gift.dates,0);
+});

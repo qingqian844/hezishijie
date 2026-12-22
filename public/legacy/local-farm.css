@@ -841,3 +841,11 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-prince-hint{margin:10px 0;color:#803d13;font-size:15px}
 .farm-prince-actions{margin-bottom:9px}
 .farm-prince-actions .farm-confirm{margin:0}
+
+.farm-prince-coach{display:flex;align-items:center;gap:20px;padding:5px 20px;border-radius:17px;background:#fffae0;
+ border:2px solid #dda955;text-align:left}
+.farm-prince-coach img{width:188px;height:151px;flex:none}
+.farm-prince-coach b{font-size:21px;color:#843c19}
+.farm-prince-coach p{margin:8px 0;line-height:22px;font-size:16px;color:#764518}
+.farm-prince-coach small{font-size:14px;color:#6e651d}
+.farm-prince-stock>span>img{width:44px;height:44px}

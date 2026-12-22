@@ -836,6 +836,6 @@ test('端午 · 奶奶和啾啾的活动对话保留饺子会、故事和木板�
     const action=e.control('event4');assert.equal(action.textContent,'快乐过端午');action.click();action.onclick();
     assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
     e.ack(0,{profile:e.profile()});await flush();
-    assert.equal(frame(e)?.src,'canvas/duanwu/index.html?v=video-397#'+entry);
+    assert.equal(frame(e)?.src,'canvas/duanwu/index.html?v=video-398#'+entry);
   }
 });

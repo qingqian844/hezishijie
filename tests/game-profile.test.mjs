@@ -1635,7 +1635,7 @@ test('勇闯试炼场 · 分榜先去自己的精灵小屋，房间就绪后只�
 });
 
 test('快乐过端午 · 手记只可走向当前任务的门或未采的香草，换站、过期页面和旧指引不移动',()=>{
-  const file='canvas/duanwu/index.html?v=video-397#book';
+  const file='canvas/duanwu/index.html?v=video-398#book';
   for(const [step,marks,room,key,spot] of [
     [0,0,'5','granny','nongshe'],[1,2,'5','mugwort','duanwuMugwort'],[1,1,'7','calamus','duanwuCalamus'],
     [2,3,'nongshe','granny','gourmand'],[3,3,'4','bird','book'],[3,3,'book','bird','editorBird'],

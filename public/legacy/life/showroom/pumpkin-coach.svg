@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 328 264" role="img" aria-label="南瓜车沙发">
+ <defs>
+  <linearGradient id="shell" x2="0" y2="1">
+   <stop stop-color="#fff494"/><stop offset=".24" stop-color="#ffbc30"/><stop offset=".7" stop-color="#f68112"/><stop offset="1" stop-color="#cb4706"/>
+  </linearGradient>
+  <linearGradient id="gold" x2=".15" y2="1">
+   <stop stop-color="#fffdd0"/><stop offset=".26" stop-color="#ffed76"/><stop offset=".66" stop-color="#ffb529"/><stop offset="1" stop-color="#cf6515"/>
+  </linearGradient>
+  <linearGradient id="leaf" x2=".38" y2="1">
+   <stop stop-color="#edff84"/><stop offset=".45" stop-color="#8ac539"/><stop offset="1" stop-color="#317445"/>
+  </linearGradient>
+  <linearGradient id="seat" x2=".12" y2="1">
+   <stop stop-color="#ff9d89"/><stop offset=".5" stop-color="#e44c4e"/><stop offset="1" stop-color="#aa2240"/>
+  </linearGradient>
+  <radialGradient id="cushion" cx=".45" cy=".28" r=".74">
+   <stop stop-color="#ffa990"/><stop offset=".67" stop-color="#fa5960"/><stop offset="1" stop-color="#c42c3e"/>
+  </radialGradient>
+  <g id="wheel">
+   <circle r="31" fill="#743026"/>
+   <circle r="27" stroke-width="5" stroke="#331f30" fill="#993c46"/>
+   <circle r="25" fill="#76313b" stroke="url(#gold)" stroke-width="6"/>
+   <path d="M0-21V21M-21 0H21M-15-15L15 15M-15 15L15-15" stroke="#ffb127" stroke-width="4"/>
+   <circle r="11" fill="url(#gold)" stroke-width="3"/>
+   <circle r="5" fill="#8cbb39" stroke-width="2"/>
+   <path d="M-21-13Q-12-26 4-25" stroke="#fffbc3" stroke-width="3" fill="none"/>
+  </g>
+  <g id="side">
+   <path d="M94 63Q27 54 21 115Q17 163 61 166Q121 159 94 63Z" fill="url(#shell)"/>
+   <path d="M156 40Q95 15 61 70Q28 130 69 171L126 166Z" fill="url(#shell)"/>
+   <path d="M74 66Q87 42 120 40M36 100Q40 86 51 81" fill="none" stroke="#fff7ad" stroke-width="7"/>
+   <path d="M55 142C-5 131 8 205 37 208Q69 214 80 180L104 155Q95 131 55 142Z" fill="url(#shell)"/>
+  </g>
+  <g id="arm">
+   <path d="M78 149C49 115 5 136 17 174Q22 192 49 197L78 202Q97 160 78 149Z" fill="url(#shell)"/>
+   <path d="M30 166C34 133 79 137 73 173Q67 196 46 182Q38 173 46 163Q54 156 60 169" fill="none" stroke="#903810" stroke-width="11"/>
+   <path d="M30 165C34 132 79 136 73 172Q67 195 46 181Q38 172 46 162Q54 155 60 168" fill="none" stroke="url(#gold)" stroke-width="6"/>
+   <path d="M20 146Q26 138 38 138" fill="none" stroke="#fffbcc" stroke-width="5"/>
+  </g>
+  <g id="button">
+   <path d="M-8-7L8 7M-8 7L8-7" fill="none" stroke="#b42d43" stroke-width="3"/>
+   <circle r="4" fill="url(#gold)" stroke="#931e24" stroke-width="2"/>
+  </g>
+ </defs>
+ <ellipse fill="#57201e" opacity=".22" cx="164" cy="234" rx="149" ry="19"/>
+ <g stroke="#622e16" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M154 47C149 24 152 6 177 8C195 10 185 26 179 20Q167 19 172 43" fill="url(#leaf)"/>
+  <path d="M165 40Q137 5 106 16Q122 46 165 40ZM170 38Q193 14 229 27Q205 52 170 38Z" fill="url(#leaf)"/>
+  <use xlink:href="#side"/>
+  <use xlink:href="#side" transform="translate(328) scale(-1 1)"/>
+  <path d="M163 30C120 27 89 66 89 133H239C239 67 211 25 163 30Z" fill="url(#shell)"/>
+  <path d="M64 163C44 102 83 59 126 66Q165 38 201 66C262 60 276 121 260 165Z" fill="url(#gold)"/>
+  <path d="M71 162C58 111 86 73 126 78Q166 49 202 78C243 69 270 112 252 162Z" fill="url(#seat)" stroke="#9b301d" stroke-width="4"/>
+  <path d="M91 97Q103 84 127 86Q161 61 197 85M218 85Q231 87 238 97" stroke="#ffb796" stroke-width="5" fill="none"/>
+  <use xlink:href="#button" x="110" y="114"/><use xlink:href="#button" x="164" y="99"/>
+  <use xlink:href="#button" x="218" y="114"/><use xlink:href="#button" x="138" y="132"/><use xlink:href="#button" x="190" y="132"/>
+  <path d="M36 170L291 170L295 201Q267 240 164 230Q69 243 32 202Z" fill="url(#shell)"/>
+  <path d="M62 166Q83 143 117 144Q164 148 211 144Q247 143 266 166L254 197Q209 209 164 201Q119 209 74 197Z" fill="url(#cushion)" stroke="#8d2c23"/>
+  <path d="M86 158Q118 147 163 156Q214 148 243 159M85 185Q123 194 164 187Q206 194 246 185" stroke="#ffbb92" stroke-width="4" fill="none"/>
+  <path d="M164 157V197" stroke="#c4383b" stroke-width="3"/>
+  <path d="M56 192Q76 216 164 206Q252 216 272 192" stroke="#934119" stroke-width="14" fill="none"/>
+  <path d="M56 191Q76 215 164 205Q252 215 272 191" stroke="#ffdd57" stroke-width="7" fill="none"/>
+  <use xlink:href="#arm"/><use xlink:href="#arm" transform="translate(328) scale(-1 1)"/>
+  <use xlink:href="#wheel" x="62" y="218"/><use xlink:href="#wheel" x="266" y="218"/>
+  <path d="M164 225C151 219 139 207 146 198Q153 190 164 200Q174 190 182 198C190 207 176 219 164 225Z" stroke-width="3.5" fill="url(#gold)"/>
+ </g>
+</svg>

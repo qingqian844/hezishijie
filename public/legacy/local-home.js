@@ -274,6 +274,11 @@
             piece.width===width&&piece.height===height&&typeof piece.name==='string'&&!ART_IDS.includes(id))
           prizes.push({id,image,category,width,height,souvenir:true,name:piece.name});
       }
+      const sofa=data.princeFurniture;
+      if(sofa?.id==='30030001'&&sofa.name==='南瓜车沙发'&&sofa.souvenir===true&&sofa.category==='seating'&&
+        sofa.image==='/legacy/life/showroom/pumpkin-coach.svg'&&sofa.width===164&&sofa.height===132&&!ART_IDS.includes(sofa.id)){
+        prizes.push({id:sofa.id,name:sofa.name,category:'seating',width:164,height:132,souvenir:true,image:sofa.image});
+      }
       for(const item of prizes){ART_IDS.push(item.id);showroomImages.set(item.id,item.image);}
       furnitureSignature=inventorySignature(root.BoxAPI?.getProfile?.());
       themes=(Array.isArray(data.themes)?data.themes:[]).filter(row=>themeCatalog.has(row.id)&&themeCatalog.get(row.id)===row.currency&&typeof row.image==='string'&&Number.isSafeInteger(row.price)&&row.price>=0&&row.durationDays>0).map(row=>({...row,kind:'theme'}));
@@ -2011,6 +2016,11 @@
   function sportsVisit(){
     return visitRoom('warehouse',{itemId:'local-ice',champion:true});
   }
+  function princeVisit(){
+    if(root.BoxAPI?.getProfile?.()?.inventory?.furniture?.some(row=>row?.[0]==='30030001'))
+      return visitRoom('warehouse',{itemId:'30030001'});
+    return false;
+  }
   function galaVisit(){
     const stock=root.BoxAPI?.getProfile?.()?.inventory?.furniture;
     if(stock?.some(row=>row?.[0]==='30020001'))return visitRoom('warehouse',{itemId:'30020001'});
@@ -2373,7 +2383,7 @@
       refresh().catch(error=>{if(version===sceneVersion&&isInside())announce(error.message,true);});
     }
   }
-  root.BoxHome={showWarehouse,musicVisit,workshopVisit,galaVisit,sportsVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!root.BoxRoomFair?.visible||!!$('#homeFloor')||!!$('#homeAlbum');},get owner(){return ownerAccount;},
+  root.BoxHome={showWarehouse,musicVisit,workshopVisit,galaVisit,princeVisit,sportsVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!root.BoxRoomFair?.visible||!!$('#homeFloor')||!!$('#homeAlbum');},get owner(){return ownerAccount;},
     get growth(){
       if(!isInside()||!home?.owner?.account||home.owner.account!==(ownerAccount||root.BoxAPI?.getProfile?.()?.account))return null;
       return {account:home.owner.account,name:home.owner.name,growth:home.growth,room:scene,roomName:chosenName(scene)};

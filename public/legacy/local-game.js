@@ -997,8 +997,28 @@
     }
     if(rule==='duanwu'){
       const src=$('#game2 iframe')?.getAttribute('src');
-      if(!journeyActor(target,true)||!/^canvas\/duanwu\/index\.html\?v=video-397#(?:book|granny|mugwort|calamus|bird)$/.test(src))return;
+      const actor=journeyActor(target,true);
+      if(!actor||!/^canvas\/duanwu\/index\.html\?v=video-398#(?:book|granny|mugwort|calamus|bird)$/.test(src))return;
       const {step=0,marks=0}=window.BoxAPI.getProfile()?.summerStories?.duanwu||{};
+      if(step===7&&v==='prince'){
+        const denied=mapPermission('farm'),epoch=npcIdentityEpoch;closeFrame();stop();
+        if(denied)return modal('王子的使命',denied);
+        const onReady=async()=>{
+          const version=frameEpoch,generation=npcGeneration;
+          const live=()=>{
+            const p=npcSyncIdentity();
+            return !npcPageHidden&&epoch===npcIdentityEpoch&&p.account===actor.account&&p.server===actor.server&&
+              p.scene==='farm'&&(!p.owner||p.owner===actor.account)&&version===frameEpoch&&
+              generation===npcGeneration&&!$('#game2 iframe')&&window.BoxFarm?.active&&!window.BoxFarm.visible;
+          };
+          if(!live())return;
+          try{
+            if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent:live});
+            if(live()&&await window.BoxFarm.refresh()&&live())window.BoxFarm.showPrince('gift');
+          }catch(e){if(live())reportError(e);}
+        };
+        return scene==='farm'&&(!actor.owner||actor.owner===actor.account)?onReady():window.BoxSocial?.goHome({scene:'farm',onReady});
+      }
       if(step===1){
         if(!(marks&1)&&v==='mugwort')return followClue(['mugwort','5','5','duanwuMugwort','duanwuMugwort'],v);
         if(!(marks&2)&&v==='calamus')return followClue(['calamus','7','7','duanwuCalamus','duanwuCalamus'],v);
@@ -2400,7 +2420,7 @@
   }
   function openDuanwu(entry='book'){
     if(!['book','granny','mugwort','calamus','bird'].includes(entry))return;
-    stop();return openYinweiFrame('canvas/duanwu/index.html?v=video-397#'+entry,'快乐过端午',scene);
+    stop();return openYinweiFrame('canvas/duanwu/index.html?v=video-398#'+entry,'快乐过端午',scene);
   }
   function openBuzz(entry='book'){
     if(!['book','snack','eight','calf'].includes(entry))return;

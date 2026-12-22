@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {CROPS,FARM_SEEDS,priorPlantingSeed,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,lifeCatalog} from './life-catalog.mjs';
+import {CROPS,FARM_SEEDS,priorPlantingSeed,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,PRINCE_SOFA,lifeCatalog} from './life-catalog.mjs';
 import {FARM_SEED_RULES} from './farm-seed-catalog.mjs';
 import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
 import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
@@ -42,7 +42,7 @@ function selectedSeed(body){
   cropById(body.cropId);return seedById(body.cropId);
 }
 const furnitureById = id => FURNITURE.find(item=>item.id===id) || fail(404,'FURNITURE_NOT_FOUND','家具不存在');
-const specialPiece=id=>patternFurniture(id)||sprintCup(id)||galaFurniture(id);
+const specialPiece=id=>patternFurniture(id)||sprintCup(id)||galaFurniture(id)||(id===PRINCE_SOFA.id?PRINCE_SOFA:undefined);
 const placeableById=id=>specialPiece(id)||furnitureById(id);
 function fields(body,allowed) {
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');
@@ -294,7 +294,7 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
       fail(409,code,'请回到自己的农场，等场景同步后再'+action+'。');
   }
   function farmAction(account,body,context) {
-    const keys={...SUPPLY_ACTIONS,...STAR_ACTIONS,princeSeeds:['action','day'],princeEgg:['action','speciesId','offerVersion','confirmed'],openButterflySlot:['action','slot','requestId','currency','unitPrice'],lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind','requestId'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
+    const keys={...SUPPLY_ACTIONS,...STAR_ACTIONS,princeSeeds:['action','day'],princeGift:['action','offerVersion','confirmed'],princeEgg:['action','speciesId','offerVersion','confirmed'],openButterflySlot:['action','slot','requestId','currency','unitPrice'],lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind','requestId'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
     fields(body,['action','courseId','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','kind','owner','day','sownToday','slot','speciesId','offerVersion','confirmed','studyVersion','studyId','round','taskId','dropId','requestId','quoteHash','pricingVersion','confirmPollen','supplyId','unitPrice','currency']);
     if(typeof body.action!=='string'||!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
     return transaction(()=>{
@@ -308,9 +308,10 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
         if(!result.replayed)saveFarm(account,data,time);
         return {...info,farm:farmView(profile,data,time),viewerResources:viewerResources(data)};
       }
-      if(body.action==='princeEgg'){
-        requireFarmRoom(profile,context,'兑换精灵蛋','PRINCE_ROOM');
-        const result=prince.exchange(profile,data,body,time,receiptId);
+      if(body.action==='princeEgg'||body.action==='princeGift'){
+        const gift=body.action==='princeGift';
+        requireFarmRoom(profile,context,gift?'兑换南瓜车沙发':'兑换精灵蛋','PRINCE_ROOM');
+        const result=(gift?prince.gift:prince.exchange)(profile,data,body,time,receiptId);
         if(!result.replayed){persist(profile);saveFarm(account,data,time);}
         return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
       }

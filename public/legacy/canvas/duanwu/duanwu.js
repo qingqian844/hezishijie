@@ -61,6 +61,7 @@
       say('粽香飘满了农舍！','食神奶奶把第一只粽子留给了你。你们捧着热乎乎的粽子，坐在挂满香草的门边看龙舟。');
       const gift=el('div',null,'sweet');gift.append(image('date','蜜枣'),el('b',dates?'竹篮里多了 1 颗蜜枣':'蜜枣已交给酷酷王子'));
       text.append(gift);note(dates?'收好这颗蜜枣，去农场看看「王子的使命」。':'你已经用蜜枣换过王子的礼物啦。');
+      travel('去农场找王子','prince');
     }else if(step===1){
       const herb=herbs.find(h=>h.room===scene&&entry===h.key&&!(marks&h.bit));
       if(herb)art(herb.key,herb.name);
