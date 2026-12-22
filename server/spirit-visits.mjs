@@ -24,6 +24,11 @@ export function createSpiritVisits({unity,db,one,run,all,now,transaction,require
       enabled INTEGER NOT NULL CHECK(enabled IN(0,1)),
       revision INTEGER NOT NULL CHECK(revision>0)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS spirit_practice_days(
+      owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      instance_id TEXT NOT NULL,day TEXT NOT NULL,entries INTEGER NOT NULL CHECK(entries BETWEEN 1 AND 2),
+      PRIMARY KEY(owner,instance_id,day)
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS spirit_footprints(
       owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
       visitor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -80,21 +85,47 @@ export function createSpiritVisits({unity,db,one,run,all,now,transaction,require
   function forget(a,b){
     run('DELETE FROM spirit_footprints WHERE (owner=? AND visitor=?) OR (owner=? AND visitor=?)',a,b,b,a);
   }
-  function spiritDisplayFor(visitor,owner){
-    const visit=resolveVisit(visitor,owner,'spiritRoom');
-    if(!visit.readOnly)return [];
+  // 7k7k 504474: each training spirit may be challenged twice a day.
+  // The account, not an invitation, owns the pet and its daily allowance.
+  const practiceDay=time=>new Date(time+8*3600000).toISOString().slice(0,10);
+  function practiceRemaining(owner,id,time){
+    const used=one('SELECT entries FROM spirit_practice_days WHERE owner=? AND instance_id=? AND day=?',owner,id,practiceDay(time));
+    return 2-(used?.entries||0);
+  }
+  function projection(visitor,owner,time){
+    const visit=resolveVisit(visitor,owner,'spiritRoom'),offers=[];
+    if(!visit.readOnly)return {rows:[],offers};
     const profile=requireProfile(visit.ownerAccount),rows=displaySpirits(profile);
-    const week=unity?.slot(visitor,'friendship',now());
-    if(week==null||!rows.length)return rows;
+    const week=unity?.slot(visitor,'friendship',time);
+    if(week==null||!rows.length)return {rows,offers};
     // Never send a host instance id, training clock, HP, trait or bag.
     // A new door revision also retires any previous invitation.
     const saved=one('SELECT data FROM spirit_state WHERE account=?',visit.ownerAccount);
     const tasks=saved?JSON.parse(saved.data).training:[],revision=door(visit.ownerAccount).revision;
     displaySlots(profile).forEach((row,i)=>{
       const invite=tasks?.find(t=>t.instanceId===row.instanceId)?.practice;
-      if(invite?.week===week&&invite.door===revision&&rows[i].level&&invite.id)rows[i].challenge=invite.id;
+      if(invite?.week!==week||invite.door!==revision||!rows[i].level||!invite.id)return;
+      const remaining=practiceRemaining(owner,row.instanceId,time);
+      const challenge=invite.id+':'+practiceDay(time)+':'+remaining;
+      Object.assign(rows[i],{challenge,remaining});
+      offers.push({rival:rows[i],id:invite.id,instanceId:row.instanceId});
     });
-    return rows;
+    return {rows,offers};
   }
-  return {isOpen:owner=>door(owner).enabled,forget,methods:{spiritDoor:door,getSpiritVisits,changeSpiritDoor,recordSpiritVisit,spiritDisplayFor}};
+  function spiritDisplayFor(visitor,owner){
+    return projection(visitor,owner,now()).rows;
+  }
+  function practiceRival(visitor,owner,challenge,time,opening){
+    const {offers}=projection(visitor,owner,time);
+    const offer=offers.find(p=>opening?p.rival.challenge===challenge:p.id===challenge);
+    if(!offer)fail(409,'PRACTICE_CLOSED','陪练或次数有变化，请重新查看好友展台。');
+    if(!opening)return offer.rival;
+    if(!offer.rival.remaining)fail(409,'PRACTICE_LIMIT','这只精灵今天已接受两次挑战。');
+    const changed=run(`INSERT INTO spirit_practice_days(owner,instance_id,day,entries) VALUES(?,?,?,1)
+      ON CONFLICT(owner,instance_id,day) DO UPDATE SET entries=entries+1 WHERE entries<2`,
+      owner,offer.instanceId,practiceDay(time));
+    if(changed.changes!==1)fail(409,'PRACTICE_LIMIT','这只精灵今天已接受两次挑战。');
+    return {rival:offer.rival,id:offer.id,day:practiceDay(time),attempt:3-offer.rival.remaining};
+  }
+  return {practiceRival,practiceRemaining,isOpen:owner=>door(owner).enabled,forget,methods:{spiritDoor:door,getSpiritVisits,changeSpiritDoor,recordSpiritVisit,spiritDisplayFor}};
 }

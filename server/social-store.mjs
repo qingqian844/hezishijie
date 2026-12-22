@@ -167,5 +167,5 @@ export function createSocialStore({unity,db,one,run,transaction,now=Date.now,req
       throw new ApiError(403,'HOME_LOCKED','主人已经锁门，暂时不能进屋。');
     return {owner:host,ownerAccount:host.account,readOnly:host.account!==viewer.account};
   }
-  return {...nursery.methods,isSocialBlocked:blocked,currentFriendAcceptance,friendAccounts,getFriends,searchFriends,requestFriend,respondFriend,cancelFriend,removeFriend,blockFriend,unblockFriend,resolveVisit};
+  return {...nursery.methods,practiceRival:nursery.practiceRival,practiceRemaining:nursery.practiceRemaining,isSocialBlocked:blocked,currentFriendAcceptance,friendAccounts,getFriends,searchFriends,requestFriend,respondFriend,cancelFriend,removeFriend,blockFriend,unblockFriend,resolveVisit};
 }

@@ -1149,6 +1149,9 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         socialNotify(result.notifyAccounts,result.acceptedFriend);
         delete result.notifyAccounts;delete result.acceptedFriend;
       }
+      if(onSpiritRoomChanged&&path==='/api/spirits/action'&&body.action==='startFight'&&result.fight?.friendship?.attempt){
+        try{onSpiritRoomChanged(result.fight.friendship.owner);}catch(error){console.error('Spirit room update failed:',error.message);}
+      }
       if(onSpiritRoomChanged&&(path==='/api/spirits/visits/door'||
         path==='/api/spirits/treasure/action'&&result.wetlandUpdated==='collect'||
         path==='/api/spirits/action'&&(['hatch','instantHatch','carry','store','release','restore','finishTraining','shareTraining','evolve','changeLook'].includes(body.action)||

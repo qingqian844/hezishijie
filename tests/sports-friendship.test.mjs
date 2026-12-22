@@ -47,7 +47,7 @@ function setup(t){
   return {...g,a,b,c,read,room,send,state,join,door,view,enrol,invite,share,start,turn,hostData,score,host,challenger};
 }
 
-test('友谊PK赛 · 主人授权后只展示陪练标记，访客自主出招，胜利仅计第三季，重读及重启不重复给分',async t=>{
+test('友谊PK赛 · 主人授权后只展示陪练标记，访客自主出招，胜利升一级且只计第三季，重读及重启不重复给分',async t=>{
   const g=setup(t),{a,b,c,enrol,share,view,hostData,read,score,db,turn,start,state,store}=g;
   const request=await activityApi(t,g),post=cmd=>request(a,'spirits/action',cmd);
   enrol();
@@ -56,7 +56,7 @@ test('友谊PK赛 · 主人授权后只展示陪练标记，访客自主出招�
   assert.equal(original.challenge,undefined);
   const key=share(),snapshot=hostData();
   assert.equal(typeof key,'string');
-  assert.deepEqual(view(),[{...original,challenge:key}]);
+  assert.deepEqual(view(),[{...original,challenge:key,remaining:2}]);
   assert.deepEqual(view(c),[original]);
   assert.ok(!JSON.stringify(view()).includes(g.host.instanceId));
   const cmd=start(key);
@@ -79,8 +79,11 @@ test('友谊PK赛 · 主人授权后只展示陪练标记，访客自主出招�
   assert.equal((await post(last)).code,'FIGHT_FINISHED');assert.deepEqual(state(a).fight.reward,f.reward);
   assert.deepEqual(snapshot,hostData());assert.equal(db.prepare('SELECT count(*) n FROM sports_rings').get().n,1);
   assert.equal(db.prepare('SELECT count(*) n FROM spirit_trial_results').get().n,0);
-  assert.equal(a.profile().inventory.spirits[0].xp,0);assert.equal(a.profile().coins,3000);
-  assert.ok(a.profile().inventory.spirits[0].mp<g.challenger.mp);
+  assert.equal(a.profile().inventory.spirits[0].xp,50);assert.equal(a.profile().coins,3000);
+  assert.equal(f.reward.xp,50);assert.equal(f.reward.levels,1);
+  const pet=a.profile().inventory.spirits[0];
+  assert.equal(pet.level,2);assert.equal(pet.mp,pet.stats.maxMp); // normal level-up recovery
+  assert.equal(view()[0].remaining,1);
   assert.deepEqual(read(b).unity.now.matches[0].me,{points:0,plays:0,rank:null});
   const reboot=createStore({filename:g.filename,now:g.now,getLiveActor:x=>g.actors.get(x)});
   try{
@@ -213,4 +216,79 @@ test('团结圈圈 · 第三季只显示独立赛程与拜访入口，不触发�
   ui.btn('第一季').click();ui.btn('第二季').click();ui.btn('第三季').click();
   ui.btn('去小屋拜访好友').click();
   assert.equal(ui.messages.at(-1).destination,'friendship');assert.equal(ui.requests.length,1);
+});
+
+test('训练中的精灵 · 同一只每天最多被挑战两次，两名好友同时抢同一席只落一次，首场和末场均能出招',async t=>{
+ const g=setup(t),{a,b,c,store,send,state,enrol,join,share,start,turn,view,db}=g;
+ const {egg}=store.chooseStarterEgg(c.account,'numbMonkey');
+ const {hatched}=send(c,{action:'instantHatch',eggId:egg.eggId});
+ join(c);enrol();const initial=share(),changes=[];
+ const http=await activityApi(t,g,{onSpiritRoomChanged:owner=>changes.push(owner)});
+ const command=(p,challenge)=>({...start(challenge),instanceId:p===a?g.challenger.instanceId:hatched.instanceId});
+ const post=(p,key)=>http(p,'spirits/action',command(p,key));
+ const attempts=await Promise.all([post(a,initial),post(c,initial)]);
+ assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);assert.deepEqual(changes,[b.account]);
+ const first=attempts[0].status===200?a:c,second=first===a?c:a;
+ const f1=state(first).fight;
+ assert.equal(f1.friendship.attempt,1);
+ assert.equal(view(first)[0].remaining,1);assert.equal(view(second)[0].remaining,1);
+ const next=view(second)[0].challenge;
+ assert.notEqual(next,initial);const f2=(await post(second,next)).fight;
+ assert.equal(f2.friendship.attempt,2);assert.equal(view()[0].remaining,0);
+ assert.deepEqual(changes,[b.account,b.account]);
+ for(const [p,f] of [[first,f1],[second,f2]]){
+  assert.equal(send(p,turn(f)).spirits.fight.turn,1);
+  send(p,{action:'abandonFight',fightId:f.fightId});
+  assert.equal((await post(p,view(p)[0].challenge)).code,'PRACTICE_LIMIT');
+  assert.equal(state(p).practiceRivals[0].remaining,0);
+ }
+ assert.equal(db.prepare('SELECT entries FROM spirit_practice_days').get().entries,2);
+ assert.equal(state(b).practice.remaining[g.host.instanceId],0);
+ assert.equal(g.score().points,0);
+});
+
+test('训练中的精灵 · 重开门、重练、重启不重置，跨北京时间零点才恢复，旧票不能消耗新一天',t=>{
+ const g=setup(t),{a,b,host,state,send,enrol,share,start,view,door,tick}=g;
+ enrol();const first=share();
+ const abandon=key=>{const f=send(a,start(key)).fight;send(a,{action:'abandonFight',fightId:f.fightId});};
+ abandon(first);door(false);door(true);
+ const second=share();assert.equal(view()[0].remaining,1);
+ abandon(second);assert.equal(view()[0].remaining,0);
+ tick(SPIRIT_RULES.trainMs);
+ send(b,{action:'finishTraining',instanceId:host.instanceId});send(b,{action:'train',instanceId:host.instanceId});
+ const exhausted=share();assert.equal(view()[0].remaining,0);
+ const restart=createStore({filename:g.filename,now:g.now});
+ try{assert.equal(restart.spiritDisplayFor(a.account,b.account)[0].remaining,0);}finally{restart.close();}
+ tick(Date.parse('2026-12-10T15:59:59.999Z')-g.now());assert.equal(view()[0].remaining,0);
+ tick();assert.equal(view()[0].remaining,2);assert.notEqual(view()[0].challenge,exhausted);
+ assert.throws(()=>send(a,start(exhausted)),{code:'PRACTICE_CLOSED'});
+ assert.equal(state(b).practice.remaining[host.instanceId],2);
+ abandon(view()[0].challenge);assert.equal(view()[0].remaining,1);
+});
+
+test('训练中的精灵 · 保存首回合失败不扣次数，开战旧包不能重复占第二次',t=>{
+ const g=setup(t),{enrol,share,start,db,send,view,a}=g;
+ enrol();const cmd=start(share());
+ db.exec("CREATE TRIGGER fail_practice BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'stop practice'); END");
+ assert.throws(()=>send(a,cmd),/stop practice/);
+ db.exec('DROP TRIGGER fail_practice');
+ assert.equal(view()[0].remaining,2);assert.equal(db.prepare('SELECT COUNT(*) n FROM spirit_practice_days').get().n,0);
+ const f=send(a,cmd).fight;
+ assert.throws(()=>send(a,cmd),{code:'SPIRIT_BUSY'});
+ send(a,{action:'abandonFight',fightId:f.fightId});
+ assert.throws(()=>send(a,cmd),{code:'PRACTICE_CLOSED'});
+ assert.equal(view()[0].remaining,1);
+});
+
+test('训练中的精灵 · 旧版本已开战且没有扣次凭据的场次保留原结算',t=>{
+ const g=setup(t),{enrol,share,start,send,db,a,turn,score}=g;
+ enrol();let f=send(a,start(share())).fight;
+ const row=JSON.parse(db.prepare('SELECT data FROM spirit_state WHERE account=?').get(a.account).data);
+ const old=row.fight.friendship;
+ old.challenge=old.approval;delete old.approval;delete old.attempt;delete old.day;
+ db.prepare('UPDATE spirit_state SET data=? WHERE account=?').run(JSON.stringify(row),a.account);
+ db.prepare('DELETE FROM spirit_practice_days WHERE owner=?').run(g.b.account);
+ for(let i=0;i<18&&f.status==='active';i++)f=send(a,turn(f)).spirits.fight;
+ assert.equal(f.status,'won');assert.equal(f.reward.xp,undefined);assert.equal(a.profile().inventory.spirits[0].xp,0);
+ assert.equal(score().points,10);assert.equal(g.view()[0].remaining,2);
 });

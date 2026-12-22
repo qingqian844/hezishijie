@@ -351,7 +351,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     return data.fight;
   }
   function finishFight(profile,data,row,result,before){const f=data.fight;f.status=result;f.endedAt=now();if(result!=='won')return;
-    if(f.mode==='friendship')return practice.win(profile.account,f);
+    if(f.mode==='friendship')return practice.win(profile.account,f,xp=>addXp(row,xp));
     if(f.mode==='mirror'){
       winMirror(data,f,xp=>addXp(row,xp),random,drop=>depositMirrorEgg(profile,data,drop));
       if(f.mirror.hunt)return;

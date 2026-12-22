@@ -59,7 +59,7 @@
     if(visit&&(visit.account!==value.account||!matches(visit,value)))visit=null;
     const snapshot=visit,hostName=root.BoxSocial?.owner;
     const title=$('mapName');if(title)title.textContent=String(guest?(hostName?.account===host&&hostName.name||'好友'):(value.name||'小盒子')).replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)+'的精灵小屋';
-    const rows=guest?(snapshot?.rows||[]):owned(value),next=JSON.stringify([value.account,host,rows.map(row=>[row.id,row.instanceId,row.name,row.level,row.element,row.evolution,row.appearance,row.challenge])]);
+    const rows=guest?(snapshot?.rows||[]):owned(value),next=JSON.stringify([value.account,host,rows.map(row=>[row.id,row.instanceId,row.name,row.level,row.element,row.evolution,row.appearance,row.challenge,row.remaining])]);
     if(!force&&layer?.isConnected&&next===signature)return;
     const focused=document.activeElement?.dataset?.sceneSpirit;
     clear();signature=next;
@@ -78,11 +78,12 @@
       const control=make('button','scene-owned-spirit');control.type='button';control.dataset.sceneSpirit=row.id;control.dataset.plinth=String(index+1);
       control.style.left=(x-60)+'px';control.style.top=(y-110)+'px';control.style.zIndex=String(Math.round(100+79*depth));control.style.setProperty('--scene-spirit-scale',String(.86+.28*depth));
       const practice=guest&&typeof row.challenge==='string'&&row.challenge&&root.BoxCompanions?.openFriendPractice;
-      control.setAttribute('aria-label',(practice?'友谊PK · ':'')+description(row));control.setAttribute('aria-describedby','sceneSpiritTooltip');
+      const flag=row.remaining===0?'今日已满':row.remaining===1?'友谊PK 1/2':row.remaining===2?'友谊PK 2/2':'友谊PK';
+      control.setAttribute('aria-label',(practice?flag+' · ':'')+description(row));control.setAttribute('aria-describedby','sceneSpiritTooltip');
       const ring=make('span','scene-spirit-ring');ring.setAttribute('aria-hidden','true');
       const picture=make('img','scene-spirit-image');picture.src=root.BoxCompanions?.formArt?.(row)||'map/spirit/'+row.id+'.png';picture.alt=name(row);picture.draggable=false;
       control.append(ring,picture);
-      if(practice)control.append(make('span','scene-practice-flag','友谊PK'));
+      if(practice)control.append(make('span','scene-practice-flag',flag));
       if(level(row)!==null)control.append(make('span','scene-spirit-level','Lv'+level(row)));
       control.addEventListener('pointerenter',event=>showTooltip(row,{x:event.clientX-frame.left,y:event.clientY-frame.top}));
       control.addEventListener('pointerleave',hideTooltip);control.addEventListener('pointerdown',event=>{event.stopPropagation();hideTooltip();});

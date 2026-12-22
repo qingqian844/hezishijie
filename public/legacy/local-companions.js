@@ -1597,7 +1597,10 @@
     renderTrial();return reloadTrial();
   }
   function renderFriendPractice(){
-    const context=trialContext,token=revision,id=++trialRender,{owner,rival}=context.friend;
+    const context=trialContext,token=revision,id=++trialRender,{owner,rival:first}=context.friend;
+    const approval=first.challenge.split(':')[0];
+    const updated=spiritState?.practiceRivals?.find(r=>r.challenge?.split(':')[0]===approval&&r.id===first.id);
+    const rival=updated||first,withdrawn=trialReady&&!updated,left=rival.remaining;
     const ready=()=>context===trialContext&&trialHere(context)&&token===revision&&id===trialRender&&
       kind==='trial'&&!busy&&trialReady&&!trialLoading;
     panel.replaceChildren();closeControl();
@@ -1606,16 +1609,16 @@
     const guide=make('div','spire-chart practice-guide');
     guide.append(make('b','','第三季 · 团结圈圈'),make('strong','','胜一场 +10'),
       make('p','','周四、周五开放'),
-      make('p','','选择自己背包里的一只精灵，用普攻或技能出战。'),
-      make('p','','只消耗自己精灵的体力、魔法和所用道具。不影响好友的培养。'));
+      make('p','','每只陪练每天接受两次挑战。只消耗自己的体力、魔法和道具。'),
+      make('p','','本地规则 · 开战扣一次，胜利另得 50 经验。'));
     panel.append(guide);
     const middle=make('div','spire-target');
     middle.append(make('h3','','好友的陪练精灵'),battlePortrait(rival,'spire-foe'),
-      make('p','',rival.name+' LV'+levelText(rival)),make('p','','选择右侧背包精灵后挑战'));
+      make('p','',rival.name+' LV'+levelText(rival)),make('p','practice-remaining',trialLoading?'正在读取陪练次数…':withdrawn?'本次陪练已结束':left===0?'今日两次挑战已满':'今日可挑战 '+left+' / 2 次'));
     const {rows,selected,locked}=challengeTeam(middle,ready,'友谊赛',true);
     const active=spiritState?.fight?.status==='active';
     if(active)toolControl('继续已有战斗','spire-go',()=>{if(ready())openBattle();},!ready());
-    else if(!rows.length)toolControl('返回小屋','spire-go',close,false);
+    else if(!rows.length||left===0||withdrawn)toolControl('返回小屋','spire-go',close,false);
     else{
       toolControl('开始友谊赛','spire-go',()=>{
         if(!ready()||!selected||locked||!selected.hp)return;
@@ -1981,7 +1984,7 @@
       if(busy||!inNursery()||kind!=='growth'||spiritState?.practice!==offer)return;
       const send=()=>{if(inNursery()&&kind==='growth'&&spiritState?.practice===offer)act(command);};
       if(previous)return send();
-      askSpirit('把'+row.name+'设为友谊赛陪练？已报名的好友能在展台挑战它，不消耗你的体力。领取培养经验或关门后结束。',[['再想想'],['开放陪练',send]]);
+      askSpirit('把'+row.name+'设为友谊赛陪练？已报名好友每天共可挑战这只精灵两次。领取培养经验或关门后结束。',[['再想想'],['开放陪练',send]]);
     });
   }
   function renderGrowth(){
@@ -2004,7 +2007,7 @@
     if(row.location==='storage')toolControl('返回仓库','growth-back',()=>locateStored(row));
     else toolControl('返回背包','growth-back',()=>{spiritTab='bag';openStorage();});
     practiceControl(row,task);
-    const trainingInfo=task?'本次培养可领取 '+task.xp+' 经验。':row.level===rules?.maxLevel?'当前已满级，不再收取培养费。':rules?'培养获得 '+rules.trainXp+' 经验，需 '+Math.ceil(rules.trainMs/1000)+' 秒。':'正在读取培养条件。';
+    const trainingInfo=task?'本次培养可领取 '+task.xp+' 经验。'+(task.practice?' 陪练每日最多两次。':''):row.level===rules?.maxLevel?'当前已满级，不再收取培养费。':rules?'培养获得 '+rules.trainXp+' 经验，需 '+Math.ceil(rules.trainMs/1000)+' 秒。':'正在读取培养条件。';
     panel.append(make('p','growth-rule-notice',trainingInfo+(rules&&!row.evolution&&!classic(row.id)?' 进化需要 LV'+rules.evolutionLevel+'。':'')),statusText());
     eventHours();if(task||spiritState?.event)countdown();else{clearInterval(countdownTimer);countdownTimer=null;}
     renderDecision();
@@ -2347,7 +2350,8 @@
         (reward?.compass?.itemId==='16011'&&reward.compass.source===fight.fightId?
           '\n经验 +'+reward.xp+' · 指南针 +1'+(reward.chestCount===2?'\n返回闯关页开两个宝箱':reward.chest?'\n返回闯关页挑选宝箱':''):'\n本次没有通关'):
         fight.mode==='friendship'?
-        (reward?.sports?.itemId==='60013'&&reward.sports.source===fight.fightId?'\n团结圈圈 +'+reward.sports.amount:'\n本场未计分'):
+        (reward?.sports?.itemId==='60013'&&reward.sports.source===fight.fightId&&reward.sports.amount===10?
+          '\n团结圈圈 +10'+(reward.xp===50&&[1,2].includes(fight.friendship?.attempt)?'\n经验 +50'+(reward.levels>0?' · 升级啦！':''):''):'\n本场未计分'):
         reward&&fight.mode==='mirror'?
         (reward.hunt?'\n寻蛋第 '+reward.wins+' 次胜利':reward.repeat?'\n争霸赛复战':'\n光点 '+reward.won+'/'+reward.total+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':''))+
         (reward.hunt&&!reward.drop?'\n还没找到蛋，可以再战':reward.drop!==undefined?'\n'+mirrorLootText(reward.drop):'')+

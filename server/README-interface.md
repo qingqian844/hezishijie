@@ -821,3 +821,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 现有 WebSocket 的 `spirit-pair`、`mode: "meet"`。好友邀请时有 meetXp，10 表示本对今天尚未领奖，0 表示已领。非好友不下发该项。客户端只选动作，不传经验。房间核对两人到最后一招，跨北京时间零点须重新邀请。
 - finished 包同时揭晓 choices。首次完成时每端各收自己的 reward（xp、fromLevel、level），不下发对方存档。服务端将双方跟随个体经验、个人资料版本与 spirit_meet_results 一起写入。互动编号唯一，按自然日和排好序的一对账户去重。重新登录、调换邀请顺序和更换跟随精灵不能再领。
+
+### 友谊 PK 陪练次数（第 421 批）
+
+- 展台和访客自己的 spirits.practiceRivals 返回 challenge 和 remaining。只投影开启陪练的有限公开属性，不返回主人个体编号、背包或计时。主人自己的 practice.remaining 按个体记录余量。发起 `startFight` 时照传刚读的 challenge，开局后通过原房间的 spirit-display 更新在场访客。挑战资格过期或余量已变请重读，余量耗尽返回 PRACTICE_LIMIT。
+- spirit_practice_days 按主人、精灵个体、北京自然日记入场次数。写入战局与扣次同事务。存档中的 friendship 保存当日第几场（attempt）与原陪练授权，后续回合不再占名额。已满两次仍可打完已开的战局。胜利时 reward 的 xp 和 levels 跟出战者、sports 跟第三季同步写入，已结束回合不重复发放。
