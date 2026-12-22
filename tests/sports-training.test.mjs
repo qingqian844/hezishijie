@@ -164,3 +164,121 @@ test('勤学苦练 · 客户端只展示本人收据，丢失或不符可重读�
   assert.equal(score().plays,1);e.api.close();
  }
 });
+
+function multiple(t,count=2){
+ const g=setup(t),{a,db,send}=g;
+ const data=JSON.parse(db.prepare('SELECT data FROM garage_state WHERE account=?').get(a.account).data);
+ for(let i=1;i<count;i++)data.cars.push({id:'41000004',name:'鸭梨车',instanceId:'pear-'+i,xp:0});
+ data.xp=garageXpForLevel(6);
+ db.prepare('UPDATE garage_state SET data=? WHERE account=?').run(JSON.stringify(data),a.account);
+ return {...g,train:(instanceId,mode='basic')=>send({action:'train',instanceId,mode}).training};
+}
+
+test('多车训练 · 同时开工、刷新重进、反序领取和旧单重放，经验和分榜各归其车',async t=>{
+ const g=multiple(t),{a,store,state,send,begin,finish,score,tick,train}=g;
+ const req=await activityApi(t,g),post=body=>req(a,'garage/action',body);
+ send({action:'buySupply',kind:'wrenches',quantity:5});
+ const first=begin('corner');tick(1000);
+ const results=await Promise.all([1,2].map(()=>post({action:'train',mode:'basic',instanceId:'pear-1'})));
+ assert.equal(results.filter(r=>r.status===200).length,1);assert.equal(results.find(r=>r.status!==200).code,'GARAGE_TRAINING_ACTIVE');
+ const last=results.find(r=>r.status===200).training;
+ assert.equal(state().training.trainingId,first.trainingId);
+ assert.deepEqual(state().trainingList.map(r=>r.trainingId),[first.trainingId,last.trainingId]);
+ assert.equal(state().energy,4950);assert.equal(state().wrenches,0);
+ assert.throws(()=>train(first.instanceId),{code:'GARAGE_TRAINING_ACTIVE'});
+ assert.throws(()=>send({action:'startRace',instanceId:first.instanceId,mode:'solo'}),{code:'GARAGE_TRAINING_ACTIVE'});
+ const reopened=createStore({filename:g.filename,now:g.now});
+ try{assert.deepEqual(reopened.getGarage(a.account).garage.trainingList,state().trainingList);}finally{reopened.close();}
+ tick(59999);assert.throws(()=>send(finish(last)),{code:'GARAGE_TRAINING_NOT_READY'});
+ tick();assert.equal(send(finish(last)).training.xp,20);assert.equal(send(finish(last)).replayed,true);
+ assert.deepEqual(state().cars.map(c=>c.xp),[0,20]);assert.equal(state().trainingList,undefined);
+ assert.equal(state().training.trainingId,first.trainingId);assert.equal(score().points,200);
+ tick(59000);assert.equal(send(finish(first)).training.xp,45);
+ assert.equal(send(finish(first)).replayed,true);assert.equal(state().training,null);
+ assert.deepEqual(state().cars.map(c=>c.xp),[45,20]);assert.equal(score().points,650);
+ assert.equal(state().xp,garageXpForLevel(6)+20);assert.equal(score().plays,2);
+});
+
+test('多车训练 · 旧单保留，三车首车结算提升下一项，失败回滚、蛋晶不串车',t=>{
+ const {a,send,state,snapshot,begin,finish,train,score,db,tick}=multiple(t,3);
+ const first=begin('basic',a,{lesson:true});
+ assert.equal(state().trainingList,undefined);assert.equal(state().wrenches,30);
+ const middle=train('pear-1'),last=train('pear-2');
+ assert.equal(state().trainingList.length,3);
+ assert.throws(()=>send(finish(first,true)),{code:'GARAGE_CRYSTALS_REQUIRED'});
+ send({action:'buySupply',kind:'eggCrystals',quantity:1});
+ db.exec("CREATE TRIGGER stop_pair_training BEFORE INSERT ON garage_training_results BEGIN SELECT RAISE(ABORT,'test parallel'); END");
+ const before=snapshot();assert.throws(()=>send(finish(first,true)),/test parallel/);assert.deepEqual(snapshot(),before);
+ db.exec('DROP TRIGGER stop_pair_training');
+ assert.equal(send(finish(first,true)).training.crystalsUsed,1);
+ assert.equal(state().training.trainingId,middle.trainingId);
+ assert.equal(state().trainingList.length,2);assert.deepEqual(state().cars.map(c=>c.xp),[20,0,0]);
+ tick(60000);
+ send(finish(middle));assert.equal(state().training.trainingId,last.trainingId);
+ send(finish(last));assert.equal(state().training,null);assert.equal(state().trainingList,undefined);
+ assert.equal(state().eggCrystals,0);assert.equal(score().points,600);
+});
+
+test('多车训练 · 参观只读、不同站台与退场，不能代训或冒领',t=>{
+ const {a,b,actors,state,store,train,send,begin,finish,enter,tick}=multiple(t);
+ const first=begin();
+ store.respondFriend(a.account,store.requestFriend(b.account,a.account).request.id,'accept');
+ enter(a,b);assert.throws(()=>train('pear-1'),{code:'GARAGE_TRAINING_ROOM'});
+ enter(a);actors.get(a.account).server=2;
+ assert.throws(()=>train('pear-1'),{code:'GARAGE_TRAINING_ROOM'});
+ enter(a);const next=train('pear-1');enter(b,a);
+ assert.equal(state(b,a).trainingList,undefined);
+ assert.throws(()=>send({action:'train',mode:'basic',instanceId:state(b,a).cars[0].instanceId},b),{code:'GARAGE_CAR_NOT_OWNED'});
+ tick(60000);actors.get(a.account).sessionId='expired';
+ assert.throws(()=>send(finish(first)),{code:'GARAGE_TRAINING_ROOM'});
+ assert.equal(state().trainingList[1].trainingId,next.trainingId);
+});
+
+test('多车训练 · 浏览车库和切换训练不消耗，左侧选车的个人倒计时与领取互不影响',async t=>{
+ const {a,state,store,send,now,tick,score}=multiple(t,3);
+ send({action:'buySupply',kind:'wrenches',quantity:5});
+ const writes=[];
+ const e=garageClient.createGarageHarness({profile:a.profile(),now,advance:tick,request:(_,options)=>{
+  if(!options.method)return store.getGarage(a.account);
+  writes.push(options.body);return send(options.body);
+ }});
+ e.context.BoxScenes={current:'garage'};
+ e.api.openModes();await garageClient.settle();
+ e.button('下一辆').click();assert.match(e.get('.garage-training-candidates').textContent,/2 号/);
+ const modes=()=>[...e.get('.garage-growth-training-drawer').querySelectorAll('button')];
+ assert.equal(writes.length,0);
+ modes()[1].click();await garageClient.settle();
+ assert.equal(state().training.instanceId,'pear-1');
+ e.button('再训一辆').click();await garageClient.settle();
+ assert.match(e.get('.garage-training-candidates').textContent,/1 号/);
+ e.button('下一辆').click();assert.match(e.get('.garage-training-candidates').textContent,/3 号/);
+ modes()[0].click();await garageClient.settle();
+ assert.equal(writes.length,2);
+ const rows=()=>[...e.get('.garage-training-list').querySelectorAll('.garage-training-row')];
+ assert.equal(rows().length,2);e.advance(60000);
+ assert.match(rows()[1].textContent,/可领取/);assert.match(rows()[0].textContent,/1:00/);
+ rows()[0].click();assert.ok(e.button('训练完成，返回车库').disabled);
+ rows()[1].click();assert.equal(e.button('训练完成，返回车库').disabled,false);
+ e.button('训练完成，返回车库').click();await garageClient.settle();
+ assert.equal(writes.length,3);
+ assert.deepEqual(state().cars.map(c=>c.xp),[0,0,20]);
+ assert.equal(score().points,200);
+ e.button('继续训练').click();e.advance(60000);
+ e.button('训练完成，返回车库').click();await garageClient.settle();
+ assert.deepEqual(state().cars.map(c=>c.xp),[0,45,20]);
+ assert.equal(score().points,650);
+ e.api.close();
+});
+
+test('多车训练 · 不展示错误车辆的训练成功收据，重新读取以服务端实车为准',async t=>{
+ const {a,send,store,state,now,tick}=multiple(t);
+ const e=garageClient.createGarageHarness({profile:a.profile(),now,advance:tick,request:(_,options)=>{
+  if(!options.method)return store.getGarage(a.account);
+  const r=send(options.body);if(options.body.action==='finishTraining')r.training.instanceId='pear-1';return r;
+ }});
+ e.api.openModes();await garageClient.settle();e.button('训练').click();await garageClient.settle();
+ e.advance(60000);e.button('训练完成，返回车库').click();await garageClient.settle();
+ assert.match(e.errors.at(-1).message,/回执/);assert.equal(e.get('.garage-growth-xp-float'),null);
+ e.api.open();await garageClient.settle();assert.equal(e.api.state.training,null);
+ assert.deepEqual(state().cars.map(c=>c.xp),[20,0]);
+});

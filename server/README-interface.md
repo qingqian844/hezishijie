@@ -444,3 +444,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 双车快速完成
 
 `POST /api/garage/workshop/action` 新增 `rushPair`，带 `jobId、requestId（UUID）、expectedVersion、server、currency=crystals、price、walletRevision`。仅本人实时车库生效。以服务器剩余时长向上取整至分钟，校验余额版本与价格，成功同单收车。`researchCompletion.rush` 记录原到期时间、扣款单号、金额、前后余额和钱包版本。`finishResearch` 仍为到期后免费的收车路径，过期报价不得转为扣款。
+
+### 多车训练
+
+沿用 `POST /api/garage/action` 的 `train、finishTraining、quickFinish`。同一辆车同时仅一项任务，按 `trainingId` 领取。`garage.training` 总是最早未领取的一项，无任务为 null。本人同时有两项以上时附加 `garage.trainingList`，包含第一项与后续各车。训练队列始终保留 PK、比赛、研发和换车的原有互斥。访客不获取对方的训练队列和计分回执。
