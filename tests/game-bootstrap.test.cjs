@@ -209,9 +209,9 @@ test('物件互动按首次正式进场初始化，预加载、取消或重复�
 });
 
 test('首屏或切图才启用矿场、出生证、银河零件、结义与梦想之藤，未提交的预载不绑定也不读目录',async()=>{
-  for(const initial of ['1','5','10','bank','peanutmine','peanutplanet','home','homeEarly','ranch']){
+  for(const initial of ['1','5','10','bank','peanutmine','peanutplanet','home','homeEarly','ranch','gamehall','coffee','inn','colaShip','spaceStation']){
     const h=harness();h.profile.scene=initial;const entries=[];
-    const inRoom={BoxDream:['home','homeEarly'],BoxOath:['ranch'],BoxBirth:['5'],BoxMining:['10','bank','peanutmine'],BoxGalaxyParts:['10','peanutplanet']};
+    const inRoom={BoxDream:['home','homeEarly'],BoxOath:['ranch'],BoxBirth:['5'],BoxMining:['10','bank','peanutmine'],BoxGalaxyParts:['10','peanutplanet','gamehall','coffee','ranch','inn','colaShip','spaceStation']};
     let latest={...h.profile,revision:42};
     h.window.BoxAPI.getProfile=()=>latest;
     for(const key in inRoom)h.window[key]={init(options){

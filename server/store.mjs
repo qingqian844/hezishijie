@@ -447,7 +447,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     missionHooks:missions.missionHooks,blocked:social.isSocialBlocked});
   const privateChats=createPrivateChatStore({db,one,run,transaction,now,requireProfile});
   const {deliverRallyLetter,deliverRingLetter,...postal}=createPostalStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
-  const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist});
+  const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const {wetlandTools,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,...spirits}=createSpiritStore({
     purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),

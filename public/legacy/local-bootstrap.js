@@ -5,7 +5,7 @@
     return new Promise(function(resolve,reject){
       var script=document.createElement('script'),timer=setTimeout(function(){finish(new Error('游戏程序载入超时'));},60000);
       function finish(error){clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();reject(error);}else resolve();}
-      script.src='local-game.js?v=video-472';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
+      script.src='local-game.js?v=video-473';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
       script.onerror=function(){finish(new Error('游戏程序载入失败'));};document.body.appendChild(script);
     });
   }
@@ -106,7 +106,7 @@
     firstVisit(['home','homeEarly'],'BoxDream');
     firstVisit(['ranch'],'BoxOath');
     firstVisit(['5'],'BoxBirth',{getRecord:()=>BoxAPI.request('/api/citizen/birth',{method:'GET',adoptProfile:false}),closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
-    firstVisit(['10','peanutplanet'],'BoxGalaxyParts');
+    firstVisit(['10','peanutplanet','gamehall','coffee','ranch','inn','colaShip','spaceStation'],'BoxGalaxyParts');
     firstVisit(['bank','peanutmine','10'],'BoxMining');
     window.BoxCraft?.init({closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
     window.BoxHomeVisitors?.mountEntry({container:document.getElementById('mapContainer')});

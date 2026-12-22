@@ -1760,3 +1760,18 @@ test('找珍珠 · 邮局的手册可以退回寄食材页，旧窗口和外来�
  send('mail');send('mail');assert.deepEqual(opened,['parcel']);
  assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
 });
+
+test('银河七号路线 · 只能经当前导航窗前往对应大地图的门，不能换人代点或直接起组装机',()=>{
+ const route='canvas/galaxy-log/index.html?v=video-473';
+ for(const [scene,dest,door] of [['2','gamehall','gamehall'],['3','coffee','cafe'],['5','ranch','ranch'],
+   ['8','inn','inn'],['8','colaShip','colaShip'],['10','spaceStation','spaceStation'],['10','peanutplanet','planet']]){
+   const {e,send,scope,frame}=sagaRoute(route,scene,'galaxy-trail'),p=e.ctx.BoxAPI.getProfile();
+   p.outfit=e.ctx.BoxGame.profile.outfit={hat:scene==='10'?'space':'shark'};
+   let n=0;const spot=e.node('#'+door);spot.hidden=false;spot.click=()=>n++;
+   send(dest,{account:'other'});send(dest,{server:2});send(dest,{scene:'1'});
+   send(dest,{}, {source:{}});send(dest,{}, {origin:'https://other.invalid'});
+   send('getno7Cap');send('12024');send('toString');send('mine');
+   assert.equal(n,0);assert.equal(scope.frame(),frame);
+   send(dest);send(dest);assert.equal(n,1,dest);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
+});

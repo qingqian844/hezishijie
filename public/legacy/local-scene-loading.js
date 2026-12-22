@@ -8,6 +8,7 @@
   const marketRooms=['shichang',...Array.from({length:50},(_,n)=>'shichang'+String(n+1).padStart(2,'0'))];
   const shrines=['spriteTrial','trialFire','trialWater','trialWood','trialThunder','trialCave'];
   const mirrorRooms=['mirrorWest','mirrorPark','mirrorEast','mirrorWetland','mirrorBeach','reverseBlackHole','mirrorOasis','mirrorDitch','mirrorVolcano'];
+  const galaxyRooms=['10','peanutplanet','gamehall','coffee','ranch','inn','colaShip','spaceStation'];
   const fieldRooms=['1','5','6','7','10','ballRoom','book','treeHouse','peanutplanet','gamehall'];
   const groups=[
     {rooms:fieldRooms,id:'field',title:'物件互动',files:['local-station-interactions.css?v=video-157']},
@@ -32,7 +33,7 @@
     {rooms:['7','square','volcano','ditch','beach','blackHole','boxSchool','illusionSwamp','gravelDesert','deepSea','lightyear','midao','meditationRoom','leitai','jurassicForest','6','pyramid','termitarium'],id:'expeditions',title:'隐卫探险',files:['local-expeditions.css?v=video-431']},
     {rooms:['8','ditch','inn','divingroom','colaShip','ballRoom'],id:'dive',title:'海底世界',files:['local-dive.css?v=video-250']},
     {rooms:['5'],id:'birth',title:'出生证',files:['local-birth-certificate.css?v=video-84']},
-    {rooms:['10','peanutplanet'],id:'galaxyParts',title:'银河七号',files:['local-galaxy-parts.css?v=video-52']},
+    {rooms:galaxyRooms,id:'galaxyParts',title:'银河七号',files:['local-galaxy-parts.css?v=video-52']},
     {rooms:['peanutmine','bank'],id:'mining',title:'矿石',files:['local-mining.css?v=video-134']},
     // The bag can show the collection without travelling or loading the
     // workshop/PK panels. The three links keep their individual cascade slots.
@@ -102,7 +103,7 @@
     }
     if(root.document.getElementById('sceneCountersAnchor')){
       if(scene==='5')jobs.push(loadActivity('local-birth-certificate.js?v=video-212','BoxBirth','出生证','init'));
-      if(scene==='10'||scene==='peanutplanet')jobs.push(loadActivity('local-galaxy-parts.js?v=video-212','BoxGalaxyParts','银河七号','init'));
+      if(galaxyRooms.includes(scene))jobs.push(loadActivity('local-galaxy-parts.js?v=video-473','BoxGalaxyParts','银河七号','init'));
       if(['bank','peanutmine','10'].includes(scene))jobs.push(loadActivity('local-mining.js?v=video-307','BoxMining','矿场','init'));
     }
     if(activities.has(scene))jobs.push(loadActivity(...activities.get(scene)));

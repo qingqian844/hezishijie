@@ -68,3 +68,43 @@ test('only the last target can be picked up after an interrupted approach',async
   x.calls[2].resolve(confirmed(x,x.catalog.parts[2]));await settle();
   assert.ok(x.document.getElementById('galaxyReceipt'));x.scene('3');assert.equal(x.document.getElementById('galaxyReceipt'),null);
 });
+
+test('宝石大亨 · 只画本场未领零件，走到图标中心再请求，离开后旧图标不能触发',async()=>{
+ const x=await setup();let n=2;
+ for(const spot of x.catalog.trail){
+   x.scene(spot.scene);await settle();x.calls[n++].resolve(x.response(x.state));await settle();
+   const [button]=x.buttons();assert.equal(x.buttons().length,1);assert.equal(button.dataset.id,spot.id);
+   assert.equal(parseFloat(button.style.left)+22,spot.x);
+   button.click();
+   const move=x.moves.at(-1);assert.equal(move.x+25,spot.x);assert.equal(move.y+65,spot.y);
+   move.options.onArrival();await settle();const call=x.calls[n++];
+   assert.equal(call.options.body.partId,spot.id);
+   assert.deepEqual(Object.keys(call.options.body).sort(),['partId','requestId']);
+   call.resolve(confirmed(x,x.catalog.parts.find(r=>r.id===spot.id)));await settle();
+   assert.equal(x.buttons().length,0);
+   x.document.getElementById('galaxyConfirm').click();x.scene('1');const moves=x.moves.length;
+   button.click();assert.equal(x.moves.length,moves);
+ }
+});
+
+test('宝石大亨 · 手册按真实背包和六地显示，只走场景导航，不写入进度',async()=>{
+ const {galaxyCatalog}=await import('../server/galaxy-parts-catalog.mjs');
+ const {parts,trail}=galaxyCatalog(),helper=require('./helpers/scene-counter.cjs');
+ for(const site of trail){
+   const e=helper('galaxy-log','1');
+   const data={trail,galaxy:{parts:parts.map(({id,name})=>({id,name,owned:0})),assembled:false},profile:e.owner};
+   await e.reply(data);const part=parts.find(r=>site.id===r.id);
+   assert.equal(e.byId('counts').textContent,'已找到 0 / 6');
+   e.btn(part.name+' · '+site.room+' · 去寻找').click();
+   assert.equal(e.messages[0].destination,site.scene);assert.equal(e.messages[0].target.scene,'1');
+   assert.equal(e.messages[0].rule,'galaxy-trail');assert.equal(e.requests.length,1);
+   assert.ok(fs.existsSync(path.join(__dirname,'../public',part.image)));
+ }
+ const e=helper('galaxy-log','coffee');
+ const data={trail,galaxy:{parts:parts.map(({id,name})=>({id,name,owned:1})),assembled:false},profile:e.owner};
+ await e.reply(data);assert.ok(e.btn('刷新'));assert.equal(e.btn('去花生星球'),undefined);
+ e.btn('刷新').click();e.owner.inventory.items=parts.map(row=>[row.name,Number(row.id)]);
+ await e.reply(data);assert.equal(e.byId('counts').textContent,'已找到 6 / 6');
+ assert.equal(e.btn('定位杆1 · 游戏大棚 · 已找到').disabled,true);
+ e.btn('去花生星球').click();assert.equal(e.messages[0].destination,'peanutplanet');
+});

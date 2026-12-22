@@ -1051,7 +1051,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/craft/make'){only(body,['recipeId','requestId']);throttle(`craft:${account}`,{limit:60,windowMs:60000});result=store.craftItem(account,body);}
       else if(path==='/api/mining/action'){throttle(`mining:${account}`,{limit:120,windowMs:60000});result=store.miningAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/mining/recycle'){throttle(`mining-recycle:${account}`,{limit:60,windowMs:60000});result=store.recycleMinerals(account,body);}
-      else if(path==='/api/galaxy/pick'){only(body,['partId','requestId']);throttle(`galaxy-pick:${account}`,{limit:60,windowMs:60000});result=store.pickGalaxyPart(account,body);}
+      else if(path==='/api/galaxy/pick'){only(body,['partId','requestId']);throttle(`galaxy-pick:${account}`,{limit:60,windowMs:60000});result=store.pickGalaxyPart(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/online-gifts/august'){
         throttle('august-login:'+account,{limit:30,windowMs:60000});
         result=store.augustLoginAction(account,body,{sessionId:session.sessionId});

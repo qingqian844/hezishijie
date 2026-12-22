@@ -517,7 +517,10 @@
       ['pearl','找珍珠','openPearlBook','canvas/pearls/shell.svg',
         '抱抱兔要用三种食材做菜。问问咪咪美人鱼，挑一样去找，再和朋友凑齐另外两样吧！',
         ({select:'到歌舞城找美人鱼',search:'查看寻物地点',done:'已换珊瑚 · 去开贝壳'})[liveProfile().pearlHunt?.phase]||'到咖啡馆接委托',
-        '小力菠菜、马马哈鱼和木木龙果 · 各一份换珊瑚']
+        '小力菠菜、马马哈鱼和木木龙果 · 各一份换珊瑚'],
+      ['galaxy','银河七号','openGalaxyBook','canvas/assemble_no7/assets/head_top.bb255e10.png',
+        '听说矿场的宝石藏得很深！从游戏大棚找第一根定位杆，收好六件零件，去花生星球组装银河七号。',
+        '翻看寻宝路线','从六处分别寻找，或去梦乡收集']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -678,7 +681,7 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
-    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openMirage||root.BoxGame?.openCaptain||root.BoxGame?.openPearlBook||root.BoxGame?.openPlank||root.BoxGame?.openBuzz||root.BoxGame?.openFrog||root.BoxGame?.openDuanwu){
+    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openMirage||root.BoxGame?.openCaptain||root.BoxGame?.openPearlBook||root.BoxGame?.openGalaxyBook||root.BoxGame?.openPlank||root.BoxGame?.openBuzz||root.BoxGame?.openFrog||root.BoxGame?.openDuanwu){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();

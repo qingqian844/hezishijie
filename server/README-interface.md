@@ -1069,3 +1069,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/postal/catalog` 同时提供本人三种食材的 ingredients 列表，按编号及旧炼金键合并。普通信件仍不接受任意附件。寄食材使用 `POST /api/postal/ingredients/send`，提交 recipient、requestId、version、id、stock、server 和 confirmed=true。id 限字符串 12041、12042、12043，stock 是选择时的合计数量。
 - 服务端核对当前会话在同站公共邮局、已互加好友且无双向屏蔽、库存未变。与普通信件共用每分钟 5 封、北京时间每日 100 封和请求编号。生成固定便笺，双方库存、信件、未读数、寄件收据与 postal_ingredients 一次提交。包裹不推进写信任务。普通信件即使文字相同也没有实物。重复投递按同一收据返回，不重复通知或扣发。
 - 收发箱、详情和已读结果的 letter.ingredient 表示已交付的编号，只有寄出响应的 postalSend.parcel 返回 id 与寄前 stock。收件档案单独通知本人，发送请求不会拿到对方档案。阅读不再发放食材。
+
+### 银河七号寻宝路线（第 473 批）
+
+- `GET /api/galaxy/catalog` 和 `GET /api/galaxy` 新增 trail，列出 2010 年攻略中的房间、零件、线索和本地位置。原目录的 parts 保留录像里的梦乡位置，领取状态和已组装标志仍以 galaxy 为准。
+- `POST /api/galaxy/pick` 仍只接受 partId、requestId。新增的六处由服务端按当前位置和部件编号匹配，要求本人同一会话在线且在公共场景。核对实时与存档脚底位置，太空站核对太空头盔，潜水客栈和可乐飞船核对鲨鱼帽。背包满时不记领取。梦乡仍用原判定，跨路线复用同一条 galaxy_part_claims，消耗后回读不返还零件。

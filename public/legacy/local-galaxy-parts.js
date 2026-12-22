@@ -6,6 +6,7 @@
   let receipt=null,walking=0,noticeTimer,opening=false;
   const requests=new Map(),scene=()=>String(root.BoxScenes?.current||''),own=()=>String(root.BoxAPI?.getProfile?.()?.account||'');
   const make=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
+  const activeRoom=()=>scene()==='10'||scene()==='peanutplanet'||catalog?.trail?.some(point=>point.scene===scene());
   function hideNotice(){
     root.clearTimeout?.(noticeTimer);const n=document.getElementById('galaxyNotice');if(n)n.hidden=true;
   }
@@ -43,9 +44,37 @@
   }
   function adopt(data){if(String(data.profile?.account)!==own()||!validState(data.galaxy))return false;root.BoxAPI.adopt(data.profile);state=data.galaxy;render();return true;}
   async function loadCatalog(){if(catalog)return catalog;if(!catalogTask)catalogTask=root.BoxAPI.request('/api/galaxy/catalog',{adoptProfile:false}).then(data=>{if(!Array.isArray(data.parts)||data.parts.length!==6)throw Error('部件资料暂时无法读取');return catalog=data;}).catch(error=>{catalogTask=null;throw error;});return catalogTask;}
-  async function refresh(){const token=version,actor=own();if(readTask?.token===token)return readTask.promise;const task={token,promise:null};task.promise=(async()=>{try{await loadCatalog();for(let n=0;n<2;n++){const data=await root.BoxAPI.request('/api/galaxy',{adoptProfile:false});if(token!==version||actor!==own())return null;if((data.profile?.revision||0)<(root.BoxAPI.getProfile()?.revision||0)){if(!n)continue;return null;}return adopt(data)?data:null;}}catch(error){if(token===version&&['10','peanutplanet'].includes(scene()))notice(error.message,true);return null;}finally{if(readTask===task)readTask=null;}})();readTask=task;return task.promise;}
+  async function refresh(){const token=version,actor=own();if(readTask?.token===token)return readTask.promise;const task={token,promise:null};task.promise=(async()=>{try{await loadCatalog();for(let n=0;n<2;n++){const data=await root.BoxAPI.request('/api/galaxy',{adoptProfile:false});if(token!==version||actor!==own())return null;if((data.profile?.revision||0)<(root.BoxAPI.getProfile()?.revision||0)){if(!n)continue;return null;}return adopt(data)?data:null;}}catch(error){if(token===version&&activeRoom())notice(error.message,true);return null;}finally{if(readTask===task)readTask=null;}})();readTask=task;return task.promise;}
   function clear(){version++;walking++;opening=false;layer?.remove();layer=null;hideNotice();dismiss();}
-  function render(){layer?.remove();layer=null;if(scene()!=='10'||!catalog||!state||state.assembled)return;layer=make('div','galaxy-parts');layer.id='galaxyParts';for(const part of catalog.parts){const owned=state.parts.find(item=>item.id===part.id);if(owned?.owned||owned?.claimed)continue;const button=make('button','galaxy-part scene-hotspot');button.type='button';button.dataset.id=part.id;button.disabled=busy;button.setAttribute('aria-label','拾取'+part.name);button.title=part.name;button.style.left=(part.x-22)+'px';button.style.top=(part.y-22)+'px';const img=make('img');img.src=part.image;img.alt=part.name;img.draggable=false;button.append(img);button.addEventListener('pointerdown',event=>event.stopPropagation());button.addEventListener('click',event=>{event.stopPropagation();walkTo(part,()=>pick(part));});layer.append(button);}document.getElementById('mapContainer')?.append(layer);}
+  function render(){
+    layer?.remove();layer=null;
+    if(!catalog||!state||state.assembled)return;
+    const trail=catalog.trail?.find(p=>p.scene===scene());
+    if(scene()!=='10'&&!trail)return;
+    layer=make('div','galaxy-parts');layer.id='galaxyParts';
+    for(const part of catalog.parts){
+      if(trail&&part.id!==trail.id)continue;
+      const owned=state.parts.find(item=>item.id===part.id);
+      if(owned?.owned||owned?.claimed)continue;
+      const spot=trail||part,button=make('button','galaxy-part scene-hotspot');
+      button.type='button';button.dataset.id=part.id;button.disabled=busy;
+      button.setAttribute('aria-label','拾取'+part.name);button.title=part.name;
+      button.style.left=(spot.x-22)+'px';button.style.top=(spot.y-22)+'px';
+      const img=make('img');img.src=part.image;img.alt=part.name;img.draggable=false;button.append(img);
+      button.addEventListener('pointerdown',event=>event.stopPropagation());
+      const token=version;
+      button.addEventListener('click',event=>{
+        event.stopPropagation();
+        if(version!==token||spot.scene!==scene()||button.parentNode!==layer)return;
+        // The six old film anchors use the character's upper-left corner.
+        // Additional locations use the feet, just like other scene objects.
+        const target=trail?{...part,scene:spot.scene,x:spot.x-25,y:spot.y-65}:part;
+        walkTo(target,()=>pick(target));
+      });
+      layer.append(button);
+    }
+    document.getElementById('mapContainer')?.append(layer);
+  }
   function walkTo(point,arrived){
     if(busy||receipt)return;
     if(!root.BoxOnline?.ready){notice('正在连接，请稍后再试。',true);return;}
@@ -104,6 +133,6 @@
     }
     walkTo(catalog.rules.assembly,()=>root.BoxGame.openFrame('canvas/assemble_no7/index.html','银河七号组装机'));
   }
-  async function init(){account=own();if(!initialized){initialized=true;root.addEventListener('box:scenechanged',()=>{clear();if(scene()==='10'||scene()==='peanutplanet')refresh();});root.addEventListener('box:profile',event=>{if(event.detail?.account&&String(event.detail.account)!==account){clear();account=own();state=null;requests.clear();writeTask=null;busy=false;if(['10','peanutplanet'].includes(scene()))refresh();}});root.addEventListener('pagehide',clear);}try{await loadCatalog();if(['10','peanutplanet'].includes(scene()))await refresh();}catch(error){if(['10','peanutplanet'].includes(scene()))notice(error.message,true);}}
+  async function init(){account=own();if(!initialized){initialized=true;root.addEventListener('box:scenechanged',()=>{clear();if(activeRoom())refresh();});root.addEventListener('box:profile',event=>{if(event.detail?.account&&String(event.detail.account)!==account){clear();account=own();state=null;requests.clear();writeTask=null;busy=false;if(activeRoom())refresh();}});root.addEventListener('pagehide',clear);}try{await loadCatalog();if(activeRoom())await refresh();}catch(error){if(activeRoom())notice(error.message,true);}}
   root.BoxGalaxyParts={init,refresh,handleHotspot(id){if(id==='getno7Cap'){assembly();return true;}return false;},get state(){return state;}};
 })(window);

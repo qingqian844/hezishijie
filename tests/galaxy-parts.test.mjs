@@ -8,16 +8,16 @@ import {hashPassword,hashToken} from '../server/auth.mjs';
 import {GALAXY_PARTS,GALAXY_RULES} from '../server/galaxy-parts-catalog.mjs';
 
 let passwordHash;
-async function fixture(t) {
+async function fixture(t,getLiveActor) {
   const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,'galaxy-parts-')),filename=join(directory,'world.sqlite');
-  let time=2000000000000,accountNo=4234566,store=createStore({filename,now:()=>time,accountNumber:()=>String(++accountNo)});const instances=[store];
+  let time=2000000000000,accountNo=4234566,store=createStore({filename,getLiveActor,now:()=>time,accountNumber:()=>String(++accountNo)});const instances=[store];
   passwordHash??=await hashPassword('galaxy-Fixture-12345');const user=(name='部件盒子')=>store.createUser({name,passwordHash}).account;
   function inspect(fn) {const db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');try{return fn(db);}finally{db.close();}}
   function patch(account,fn) {inspect(db=>{const p=JSON.parse(db.prepare('SELECT profile FROM users WHERE account=?').get(account).profile);fn(p);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),account);});}
   function at(account,point) {return store.savePosition(account,{scene:point.scene,x:point.x,y:point.y,visitOwner:''});}
   function pick(account,part,index=0) {at(account,part);return store.pickGalaxyPart(account,{partId:part.id,requestId:'pickup-'+part.id+'-'+index});}
   function collect(account) {for(const part of GALAXY_PARTS)pick(account,part);at(account,GALAXY_RULES.assembly);}
-  function reopen() {store.close();store=createStore({filename,now:()=>time,accountNumber:()=>String(++accountNo)});instances.push(store);return store;}
+  function reopen() {store.close();store=createStore({filename,getLiveActor,now:()=>time,accountNumber:()=>String(++accountNo)});instances.push(store);return store;}
   t.after(()=>{for(const instance of instances)instance.close();const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
   return {get store(){return store;},user,inspect,patch,at,pick,collect,reopen,now:()=>time,advance:ms=>time+=ms};
 }
@@ -142,4 +142,79 @@ test('all six recorded anchors remain collectable at clamped ground positions wi
     assert.equal(x.store.pickGalaxyPart(a,body).receiptId,result.receiptId);
   }
   assert.ok(x.store.getGalaxyParts(a).galaxy.canAssemble);
+});
+
+async function routes(t){
+  const ctx={sessionId:'on-trail'};let here;
+  const x=await fixture(t,(who,q)=>who===a&&q?.sessionId===ctx.sessionId&&q.feet?here:null);
+  const a=x.user(),routes=x.store.galaxyCatalog().trail;
+  function enter(site,gear=true){
+    here={feet:{x:site.x,y:site.y},scene:site.scene,server:x.store.getProfile(a).server,moving:false};
+    x.at(a,{scene:site.scene,x:site.x-25,y:site.y-65});
+    if(gear&&['inn','colaShip','spaceStation'].includes(site.scene)){
+      const hat=site.scene==='spaceStation'?'space':'shark';
+      x.patch(a,p=>{p.outfit.hat=hat;if(!p.inventory.caps.some(r=>r[0]===hat))p.inventory.caps.push([hat,'测试帽']);});
+    }
+    return here;
+  }
+  const send=(site,body={},session=ctx)=>x.store.pickGalaxyPart(a,{partId:site.id,requestId:'trail-pick-'+site.id,...body},session);
+  return {a,x,routes,enter,send};
+}
+
+test('宝石大亨 · 六处分别领取，梦乡不能重复领取，组装后异地旧单不返还部件',async t=>{
+  const {a,x,routes:trail,enter,send}=await routes(t);
+  assert.deepEqual(trail.map(row=>[row.id,row.scene]),[['12024','gamehall'],['12025','coffee'],['12026','ranch'],
+    ['12023','inn'],['12021','colaShip'],['12022','spaceStation']]);
+  assert.deepEqual(x.store.getGalaxyParts(a).trail,trail);
+  const wallet=x.store.getProfile(a).coins;
+  for(const site of trail){
+    const live=enter(site);live.moving=true; // spring finishes after the final location is acknowledged
+    const result=send(site),part=GALAXY_PARTS.find(row=>row.id===site.id);
+    assert.equal(result.replayed,false);assert.equal(result.pickup.partId,site.id);
+    assert.equal(result.profile.coins,wallet);
+    const repeat=x.pick(a,part,2);assert.equal(repeat.receiptId,result.receiptId);assert.equal(repeat.replayed,true);
+    assert.equal(repeat.profile.inventory.items.filter(row=>row[1]===site.id).length,1);
+    assert.equal(send(site).receiptId,result.receiptId);
+  }
+  x.reopen();assert.equal(x.store.getGalaxyParts(a).galaxy.canAssemble,true);
+  x.at(a,GALAXY_RULES.assembly);
+  const ticket=x.store.startReward(a,'assemble_no7');x.advance(ticket.minDurationMs);
+  x.store.claimReward(a,ticket.ticket,6);
+  const old=send(trail[0]);assert.ok(old.replayed&&old.galaxy.assembled);
+  assert.ok(old.galaxy.parts.every(row=>!row.owned&&row.consumed));
+  assert.equal(old.profile.inventory.caps.filter(r=>r[0]==='no7').length,1);
+  enter(trail[0]);assert.throws(()=>send(trail[0],{requestId:'after-assembly'}),{code:'GALAXY_ALREADY_ASSEMBLED'});
+});
+
+test('宝石大亨 · 实时和落盘位置都在场才领，拒绝旧连接、访客、异站、串件、伪造数量、背包满',async t=>{
+  const {a,x,routes:trail,enter,send}=await routes(t),site=trail[1],room=enter(site);
+  assert.throws(()=>send(site,{},{}),{code:'GALAXY_SCENE_REQUIRED'});
+  assert.throws(()=>send(site,{},{sessionId:'lost'}),{code:'GALAXY_SCENE_REQUIRED'});
+  assert.throws(()=>send(trail[2]),{code:'GALAXY_SCENE_REQUIRED'});
+  for(const [k,v] of [['server',20],['scene','10'],['owner','7654321'],['teamId',2]]){
+    const prev=room[k];room[k]=v;assert.throws(()=>send(site),{code:'GALAXY_SCENE_REQUIRED'});room[k]=prev;
+  }
+  for(const k of ['scene','quantity','id','server','price','x','y','gear'])
+    assert.throws(()=>send(site,{[k]:1}),{code:'UNKNOWN_FIELD'});
+  room.feet.x+=site.radius+1;assert.throws(()=>send(site),{code:'GALAXY_TOO_FAR'});room.feet.x=site.x;
+  x.patch(a,p=>{p.x+=site.radius+1;});assert.throws(()=>send(site),{code:'GALAXY_TOO_FAR'});
+  enter(site);x.patch(a,p=>{p.inventory.items=Array.from({length:10000},()=>['材料','纸']);});
+  assert.throws(()=>send(site),{code:'GALAXY_FULL'});
+  assert.equal(x.store.getGalaxyParts(a).galaxy.parts.some(row=>row.claimed),false);
+});
+
+test('宝石大亨 · 水下、太空要有帽子并且戴上，旧编号有效，梦乡拾取后不会在这里再发',async t=>{
+  const {a,x,routes:trail,enter,send}=await routes(t);
+  for(const site of trail.slice(3)){
+    const hat=site.scene==='spaceStation'?'10007':'10033';
+    enter(site,false);
+    x.patch(a,p=>{p.outfit.hat=hat;p.inventory.caps=[];});
+    assert.throws(()=>send(site),{code:'GALAXY_GEAR'});
+    x.patch(a,p=>{p.outfit.hat='default';p.inventory.caps.push([Number(hat),'旧帽']);});
+    assert.throws(()=>send(site),{code:'GALAXY_GEAR'});
+    x.patch(a,p=>{p.outfit.hat=Number(hat);});
+    const original=x.pick(a,GALAXY_PARTS.find(r=>r.id===site.id));
+    enter(site,false);const result=send(site);
+    assert.equal(result.replayed,true);assert.equal(result.receiptId,original.receiptId);
+  }
 });

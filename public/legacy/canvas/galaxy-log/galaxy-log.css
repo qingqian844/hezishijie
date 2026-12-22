@@ -1,0 +1,21 @@
+body{--ink:#163f61;--line:#154063;--shadow:#16284d;--paper:#fefbde}
+main{width:856px;height:516px;padding:18px 30px 16px;display:grid;grid-template-rows:53px 260px 32px 50px 22px;gap:9px;background:radial-gradient(circle at 76% 40%,#c1edfd,#77cde5 56%,#58a0c9);box-shadow:0 4px 0 4px #f7d069,0 9px 0 5px #152953,0 14px 25px #0b163a65,inset 0 0 0 4px #fff}
+header{display:grid;grid-template-columns:144px auto 144px;align-items:center;text-align:center}
+header span,header strong{justify-self:center;padding:7px 16px;border-radius:23px;color:#fff9d1;background:#1b4b77;font-size:16px;box-shadow:0 2px #e0ffff}
+header strong{background:#ffefaa;color:#6c331b;border:2px solid #986019}
+h1{color:#173665;font-size:30px}
+#list{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:12px;padding:3px}
+#list .clue{display:grid;grid-template-columns:74px 1fr;grid-template-rows:26px 28px 22px 22px;gap:0 9px;width:100%;min-width:0;align-items:center;padding:8px 10px;border-radius:17px;border:2px solid #225080;background:linear-gradient(#fffef4,#fff4ca);text-align:left;color:#193c65;text-shadow:none;box-shadow:0 3px #155679;white-space:normal}
+.clue img{grid-row:1/5;width:74px;height:78px;object-fit:contain;filter:drop-shadow(0 3px 3px #46421942)}
+.clue strong{font-size:19px;color:#793819}
+.clue b{font-size:17px}
+.clue small{font-weight:500;font-size:14px}
+.clue span{font-size:14px;color:#fff;background:#217084;padding:2px 13px;border-radius:12px;justify-self:start;line-height:18px}
+#list .clue.found{background:#dbf2e4;border-color:#387863;color:#265447;opacity:1;filter:none}
+.clue.found strong{color:#1e6450}
+.clue.found span{background:#2c7053}
+#list .clue:enabled:is(:hover,:focus-visible){outline:3px solid #ffc430;background:white}
+#hint,#rules{align-self:center;color:#123d5d}
+#hint{font-size:17px}
+#nav button{padding:9px 22px;font-size:17px}
+#rules{font-size:14px;font-weight:bold}

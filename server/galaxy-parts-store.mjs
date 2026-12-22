@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
-import {GALAXY_PARTS,GALAXY_RULES as RULES,galaxyCatalog} from './galaxy-parts-catalog.mjs';
+import {GALAXY_TRAIL,GALAXY_PARTS,GALAXY_RULES as RULES,galaxyCatalog} from './galaxy-parts-catalog.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const partById=id=>GALAXY_PARTS.find(part=>part.id===id)||fail(404,'GALAXY_PART_NOT_FOUND','银河七号部件不存在');
@@ -14,7 +14,23 @@ function atPoint(profile,point,kind) {
   if(!Number.isFinite(profile.x)||!Number.isFinite(profile.y)||Math.hypot(profile.x-point.x,profile.y-point.y)>point.radius)fail(409,'GALAXY_TOO_FAR',kind==='assembly'?'请先走到银河七号组装机旁':'请先让角色到达部件附近');
 }
 
-export function createGalaxyPartsStore({db,one,run,transaction,now=Date.now,requireProfile,persist}) {
+function atTrail(profile,site,live){
+  if(live?.scene!==site.scene||live.server!==profile.server||live.owner||live.teamId!=null||profile.visitOwner||profile.visitTeamId!=null)
+    fail(403,'GALAXY_SCENE_REQUIRED','请在自己的站台走到部件旁。');
+  const nearby=point=>Number.isFinite(point?.x)&&Number.isFinite(point?.y)&&Math.hypot(point.x-site.x,point.y-site.y)<=site.radius;
+  // The spring animation can play out after arrival. Check the confirmed
+  // foot position and the server's current feet, independently of the sprite.
+  if(!nearby(live.feet)||!nearby({x:profile.x+25,y:profile.y+65}))
+    fail(409,'GALAXY_TOO_FAR','请先走到这件零件旁再拾取。');
+  const space=site.scene==='spaceStation';
+  if(space||site.scene==='inn'||site.scene==='colaShip'){
+    const hats=space?['space','10007']:['shark','10033'];
+    if(!hats.includes(String(profile.outfit?.hat))||!profile.inventory.caps.some(row=>hats.includes(String(row?.[0]))))
+      fail(403,'GALAXY_GEAR',space?'请戴好太空头盔。':'请先戴好鲨鱼帽。');
+  }
+}
+
+export function createGalaxyPartsStore({db,one,run,transaction,now=Date.now,requireProfile,persist,getLiveActor}) {
   db.exec(`CREATE TABLE IF NOT EXISTS galaxy_assemblies(
     id TEXT PRIMARY KEY,account TEXT NOT NULL UNIQUE REFERENCES users(account) ON DELETE CASCADE,
     ticket_hash TEXT NOT NULL UNIQUE CHECK(length(ticket_hash)=64),completed_at INTEGER NOT NULL CHECK(completed_at>=0),
@@ -45,9 +61,9 @@ export function createGalaxyPartsStore({db,one,run,transaction,now=Date.now,requ
     });
     return {parts,assembled,complete:parts.every(part=>part.owned===1),canAssemble:!assembled&&parts.every(part=>part.owned===1)};
   }
-  function getGalaxyParts(account) {return transaction(()=>{const profile=requireProfile(account);legacy(profile);return {profile,galaxy:view(profile),serverTime:now()};});}
+  function getGalaxyParts(account) {return transaction(()=>{const profile=requireProfile(account);legacy(profile);return {profile,galaxy:view(profile),trail:GALAXY_TRAIL,serverTime:now()};});}
   function pickupView(row) {return {id:row.id,partId:row.part_id,name:partById(row.part_id).name,origin:row.origin,acquiredAt:row.acquired_at,consumedAt:row.consumed_at};}
-  function pickGalaxyPart(account,body) {
+  function pickGalaxyPart(account,body,ctx) {
     fields(body,['partId','requestId']);const part=partById(body.partId),key=nonce(body.requestId);
     return transaction(()=>{
       const profile=requireProfile(account),time=now();legacy(profile);
@@ -57,12 +73,15 @@ export function createGalaxyPartsStore({db,one,run,transaction,now=Date.now,requ
         const row=one('SELECT * FROM galaxy_part_claims WHERE id=?',previous.receipt_id);
         return {profile,galaxy:view(profile),pickup:pickupView(row),receiptId:row.id,replayed:true,serverTime:time,message:'这次拾取已经处理'};
       }
-      atPoint(profile,part,'pickup');
+      const site=GALAXY_TRAIL.find(row=>row.id===part.id&&row.scene===profile.scene);
+      if(site)atTrail(profile,site,ctx?.sessionId&&getLiveActor?.(account,{sessionId:ctx.sessionId,feet:true}));
+      else atPoint(profile,part,'pickup');
       if(hasCap(profile)||one('SELECT 1 FROM galaxy_assemblies WHERE account=?',account))fail(409,'GALAXY_ALREADY_ASSEMBLED','你已经拥有银河七号，不需要再收集部件');
       let row=one('SELECT * FROM galaxy_part_claims WHERE account=? AND part_id=?',account,part.id),replayed=!!row;
       if(row?.consumed_at!==null&&row?.consumed_at!==undefined)fail(409,'GALAXY_PART_CONSUMED','这件部件已经用于组装');
       if(!Number.isSafeInteger(time)||time<0)fail(409,'GALAXY_TIME_INVALID','服务器时间无效');
       if(!row) {
+        if(profile.inventory.items.length>=10000)fail(409,'GALAXY_FULL','背包满了，先整理一下吧。');
         const id=randomUUID();run('INSERT INTO galaxy_part_claims VALUES(?,?,?,\'pickup\',?,NULL,NULL)',id,account,part.id,time);
         profile.inventory.items.push([part.name,part.id]);persist(profile);row=one('SELECT * FROM galaxy_part_claims WHERE id=?',id);
       }
