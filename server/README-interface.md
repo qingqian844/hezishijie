@@ -861,3 +861,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 本人道场 `GET /api/kunta/sparring` 返回自己的师父与徒弟名片及关系标记。管理时 `POST /api/kunta/action` 提交 `action=dismissPupil`、`target`、`seat`、`confirmed=true`、`day`、`server`、`expectedRevision`、`requestId`。只有当前师父可操作，返回 `dismissal` 核对双方与原关系。
 - 出师用 `action=spar, mode=graduate`，带本人所见师父的标记，目标与对手都为原师父。`sparring.school.graduated` 以实际胜负为准。成功逐出或出师时双方收到原有的道场变更通知，仅重新读取各自资料。
+
+### 师父驾到（第 429 批）
+
+- 当前徒弟查自己的道场，`visit.venue.holder.aid` 表示可领、可用、用过或师门已变。`POST /api/kunta/action` 用 `action=claimMentor`、`target`、`seat`、`masterRevision`、`confirmed=true`、`day`、`server`、`expectedRevision`、`requestId` 确认。领取人按日唯一，回执为 `aidClaim`。只有本人私有 `kunta.mentorAid` 返回有效可用的助战。
+- `startTower` 可选带 `mentorAidId`。开战时核对当日未用状态及当前师徒关系，在同一事务绑定塔战。威力只读服务器领取快照，`tower.mentorAid` 标出触发与回合。未选择时使用原有请求和结果。

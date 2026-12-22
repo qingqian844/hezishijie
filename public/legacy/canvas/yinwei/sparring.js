@@ -81,7 +81,7 @@
    const b=JSON.parse(root.sessionStorage.getItem(key()));
    if(b?.action==='sparCollect'&&b.server===server&&typeof b.battleId==='string'&&typeof b.requestId==='string'&&
      Array.isArray(b.hits)&&b.hits.length<=240&&b.hits.every((n,i)=>Number.isSafeInteger(n)&&n>(b.hits[i-1]??0)&&n<=240))retry=b;
-   else if(b&&['spar','equip','unequip','dismissPupil'].includes(b.action)&&typeof b.requestId==='string'&&Number.isSafeInteger(b.expectedRevision))retry=b;
+   else if(b&&['spar','equip','unequip','dismissPupil','claimMentor'].includes(b.action)&&typeof b.requestId==='string'&&Number.isSafeInteger(b.expectedRevision))retry=b;
   }catch{}
  }
  function own(next){
@@ -92,6 +92,16 @@
   return idOK(p?.account)&&typeof p.name==='string'&&Number.isSafeInteger(p.level)&&p.level>0&&p.level<=31;
  }
  const bound=p=>!!p?.apprenticeship&&typeof p.seat==='string'&&/^held-[a-f0-9-]{36}$/.test(p.seat);
+ const validPower=m=>m?.skill==='师父驾到'&&Number.isInteger(m.level)&&m.level>=1&&m.level<=31&&
+  Number.isInteger(m.power)&&m.power>=1&&m.power<=60;
+ function validAid(teacher){
+  const d=teacher.aid;
+  if(!d||d.skill!=='师父驾到')return false;
+  if(d.status==='changed')return d.power===undefined;
+  if(!validPower(d))return false;
+  if(d.status==='available')return d.level===teacher.level&&d.power===Math.min(60,teacher.kunta.strength+Math.floor(d.level/2));
+  return ['used','ready'].includes(d.status);
+ }
  function validSchool(v){
   const s=v?.school;
   return s&&s.limit===4&&Number.isSafeInteger(s.used)&&s.used>=0&&s.used<=4&&
@@ -110,7 +120,7 @@
   if(venue.account===actor){
    const pupils=venue.students.filter(p=>p.apprenticeship);
    if(pupils.length>4||!pupils.every(bound)||new Set(pupils.map(p=>p.account)).size!==pupils.length||
-      venue.holder?.apprenticeship&&!bound(venue.holder))throw Error('师门名单需要重新核对');
+      venue.holder?.apprenticeship&&(!bound(venue.holder)||!validAid(venue.holder)))throw Error('师门名单需要重新核对');
   }
   if(data.kunta.revision<floor())return false;
   clockAt=data.serverTime;clockTick=performance.now();
@@ -175,7 +185,7 @@
  }
  async function read(target=visit?.venue.account||actor,screen=view,options={}){
   if(!here()||busy()||retry||arena)return;
-  if(['dismiss','leaveAsk'].includes(screen))screen='family';
+  if(['dismiss','leaveAsk','claimAid'].includes(screen))screen='family';
   if(['error','enroll','limit','student'].includes(screen))screen=target===actor?'roster':'visit';
   const t=++epoch;reading=true;failed=false;tip='';selected=null;
   const seat=mode==='graduate'?visit?.venue.holder?.seat:visit?.venue.school.seat;
@@ -243,6 +253,14 @@
    const data=await api.request('/api/kunta/action',{method:'POST',body,adoptProfile:false});
    if(!here()||t!==epoch)return;
    if(!own(data.kunta)||body.action==='spar'&&!checkReceipt(data,body))throw Error('回执暂时无法核对。');
+   if(body.action==='claimMentor'){
+    const d=data.aidClaim,aid=data.kunta.mentorAid;
+    if(!validPower(d)||d.seat!==body.seat||d.pupil!==actor||d.master!==body.target||d.day!==body.day||
+       typeof d.id!=='string'||!d.id||!data.replayed&&(aid?.id!==d.id||aid.power!==d.power||aid.level!==d.level||aid.day!==d.day||
+        d.power!==visit?.venue.holder?.aid?.power))throw Error('师父驾到的回执需要重新核对。');
+    pending(null);sending=false;ready=false;
+    await read(actor,'family',{message:data.replayed?'已核对原领取记录，请以当前状态为准。':'已领师父驾到。去使命之塔，备战时点「带入」！'});return;
+   }
    if(body.action==='dismissPupil'){
     const d=data.dismissal;
     if(d?.seat!==body.seat||d.master!==actor||d.pupil!==body.target||d.day!==body.day)throw Error('师门回执需要重新核对。');
@@ -272,7 +290,7 @@
    else if(!e.status||e.status>=500)tip=e.message||'连接中断';
    else{
     pending(null);board.dismiss();
-    if(body.action==='dismissPupil'||body.mode==='graduate'){
+    if(['dismissPupil','claimMentor'].includes(body.action)||body.mode==='graduate'){
      await read(actor,'family',{message:e.message});return;
     }
     if(e.code==='KUNTA_VISIT_PLAYED'&&body.mode==='challenge'){
@@ -295,7 +313,7 @@
   if(view==='movie'){finishMovie();return;}
   if(view==='result'){dismissResult();return;}
   if(board.showingBag){board.dismiss();render();return;}
-  if(['dismiss','leaveAsk'].includes(view)||view==='prepare'&&mode==='graduate'){
+  if(['dismiss','leaveAsk','claimAid'].includes(view)||view==='prepare'&&mode==='graduate'){
    board.dismiss();mode='challenge';view='family';selected=null;tip='';render();return;
   }
   if(view==='family'||(view==='roster'&&actor===visit.venue.account)||view==='visit'){close();return;}
@@ -388,6 +406,13 @@
     button('确定逐出',()=>mutate('dismissPupil',{target:pupil.account,seat:pupil.seat,server,day:visit.day,confirmed:true})),
     button('取消',back));return;
   }
+  if(view==='claimAid'&&teacher){
+   const p=modal('领取师父驾到？','warning');
+   p.append(node('p','sv-reminder','师父 Lv'+teacher.aid.level+' · 塔战首次武器攻击 +'+teacher.aid.power+'。'),
+    node('p','sv-reminder','本地规则：师父力量加等级的一半（取整），上限 60。每天一次，带入开战即用，放弃不退。未用时零点或换师失效。'),
+    button('确认领取',()=>mutate('claimMentor',{target:teacher.account,seat:teacher.seat,masterRevision:teacher.kunta.revision,server,day:visit.day,confirmed:true})),
+    button('取消',back));return;
+  }
   if(view==='leaveAsk'&&teacher){
    const p=modal('接受 '+teacher.name+' 的考验吗？','warning');
    p.append(node('p','sv-reminder','消耗 5 精力，胜利后退出师门。失败可以明天再试。'),
@@ -425,7 +450,18 @@
   info.setAttribute('role','status');
   const actions=node('div','family-actions');
   actions.append(button('刷新名单',()=>read(actor,'family'),'family-action'),button('返回道场',close,'family-action'));
-  p.append(line,strip,row,info,actions);
+  p.append(line);
+  if(teacher){
+   const {power,status}=teacher.aid;
+   const bar=node('div','family-aid'),available=status==='available';
+   const label={available:'领取助战',ready:'已领取',used:'今日已用',changed:'今日已领'}[status];
+   const desc=status==='changed'?'今天已换师门，明天再来领取。':
+    '首击 +'+power+' · '+(status==='used'?'明天可再领':available?'每天可领一次':'去使命之塔备战时带入');
+   bar.append(node('strong','','师父驾到'),node('span','',desc),
+    button(label,()=>{tip='';view='claimAid';render();},'family-action',!available||k.busy));
+   p.append(bar);
+  }
+  p.append(strip,row,info,actions);
  }
  function alter(){
   const p=modal('哈哈，今天已经挑战过他啦，去其它道场看看吧！','list');
@@ -479,7 +515,7 @@
   }
   if(view==='prepare')prepare();
   else{
-   if(['family','dismiss','leaveAsk'].includes(view)){family();return;}
+   if(['family','dismiss','leaveAsk','claimAid'].includes(view)){family();return;}
    if(view!=='roster')venue();
    if(view==='roster')roster();
    if(view==='ask'){

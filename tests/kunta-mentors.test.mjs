@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {kuntaFixture} from './helpers/kunta-fixture.mjs';
@@ -204,4 +205,104 @@ test('逐出与出师 · 失败回滚席位、精力和钱包。师父换人后�
  assert.equal(home(c).students[0].account,b);
  x.db.exec('DROP TRIGGER deny_leave');x.act(c,other);
  assert.throws(()=>x.act(b,prepared),{code:'KUNTA_VISIT_CHANGED'});
+});
+
+function support(t){
+ const f=paper(family(t)),{x,a,b,visit,win,level}=f;
+ level(a,2550);win(a,b);
+ const peek=()=>visit(b,b).venue.holder;
+ function claim(){
+  const {day,venue:{holder}}=visit(b,b);
+  return {action:'claimMentor',target:holder.account,masterRevision:holder.kunta.revision,seat:holder.seat,server:1,confirmed:true,day,
+   expectedRevision:x.revision(b),requestId:x.id()};
+ }
+ const prepare=(mentorAidId,targetId=1003)=>({action:'startTower',targetId,expectedRevision:x.revision(b),requestId:x.id(),
+  ...(mentorAidId!==undefined&&{mentorAidId})});
+ function move(battle,move){
+  x.advance(501);
+  return x.act(b,{action:'towerTurn',battleId:battle.id,targetId:battle.target.targetId,turn:battle.turn,move}).kunta.tower;
+ }
+ return {...f,peek,claim,prepare,move};
+}
+test('师父驾到 · 每次确认当前战力，助战快照保持到本日结束，跨日领取随师父成长',t=>{
+ const {x,a,b,c,peek,claim,level,visit,snapshot}=support(t);
+ const before=claim(),low=peek(),me=snapshot(b);
+ assert.equal(low.aid.status,'available');assert.equal(visit(c,b).venue.holder.aid,undefined);
+ assert.throws(()=>x.act(b,{...before,confirmed:false}),{code:'KUNTA_MENTOR_FIELDS'});
+ assert.throws(()=>x.act(b,{...before,power:60}),{code:'KUNTA_FIELDS'});
+ assert.throws(()=>x.act(b,{...before,target:c}),{code:'KUNTA_MENTOR_AID'});
+ assert.throws(()=>x.act(b,{...before,masterRevision:300}),{code:'KUNTA_MENTOR_AID'});
+ assert.throws(()=>x.act(b,{...before,day:before.day-1}),{code:'KUNTA_MENTOR_AID'});
+ assert.throws(()=>x.act(c,{...before,expectedRevision:x.revision(c)}),{code:'KUNTA_MENTOR_AID'});
+ const grant=x.act(b,before),aid=grant.kunta.mentorAid;
+ assert.ok(aid.power>0);assert.equal(aid.power,low.aid.power);assert.equal(grant.aidClaim.pupil,b);
+ assert.equal(visit(a,b).venue.kunta.mentorAid,undefined);
+ assert.equal(snapshot(b)[1].totalXp,me[1].totalXp);assert.equal(snapshot(b)[0].coins,me[0].coins);
+ assert.equal(peek().aid.status,'ready');level(a,13875);assert.deepEqual(snapshot(b)[1].mentorAid,aid);
+ assert.throws(()=>x.act(b,claim()),{code:'KUNTA_MENTOR_AID'});
+ x.reopen();assert.ok(x.act(b,before).replayed);assert.deepEqual(snapshot(b)[1].mentorAid,aid);
+ x.advance(visit(b,b).resetAt-x.now());
+ assert.equal(snapshot(b)[1].mentorAid,undefined);assert.equal(peek().aid.status,'available');
+ const next=x.act(b,claim());assert.ok(next.aidClaim.power>aid.power);assert.notEqual(next.aidClaim.id,aid.id);
+ x.scene(b,'tower1F');
+ assert.throws(()=>x.act(b,before),{code:'KUNTA_VISIT_SCENE'});
+});
+test('师父驾到 · 普通开战不消耗，选择后绑定本场，防御及凝神不触发，首次攻击只加一次',t=>{
+ const {x,a,b,claim,prepare,move}=support(t);
+ const {id,power}=x.act(b,claim()).aidClaim;
+ x.scene(b,'tower1F');
+ const free=x.act(b,prepare()).kunta;
+ assert.equal(free.tower.mentorAid,undefined);assert.equal(free.mentorAid.id,id);
+ x.act(b,{action:'abandonTower',targetId:1003,battleId:free.tower.id});
+ const body=prepare(id),start=x.act(b,body).kunta;
+ assert.equal(start.mentorAid,undefined);assert.equal(start.tower.mentorAid.used,false);
+ assert.equal(x.act(b,body).kunta.tower.id,start.tower.id);
+ assert.throws(()=>x.act(b,{...body,mentorAidId:body.requestId}),{code:'KUNTA_MENTOR_FIELDS'});
+ const defend=move(start.tower,'defend');assert.equal(defend.mentorAid.used,false);
+ const focus=move(defend,'focus');assert.equal(focus.mentorAid.used,false);
+ x.reopen();
+ const attack=move(focus,'attack');
+ const basic=Math.max(1,attack.combat.attackDamage-(attack.target.combat.guard??0));
+ assert.equal(attack.mentorAid.used,true);assert.equal(attack.mentorAid.turn,3);
+ assert.equal(focus.enemyHp-attack.enemyHp,basic+power);assert.match(attack.log.at(-1),/师父驾到/);
+ assert.ok(attack.enemyHp>0);
+ const next=move(attack,'attack');
+ assert.equal(attack.enemyHp-next.enemyHp,Math.min(attack.enemyHp,basic));assert.equal(next.mentorAid.turn,3);
+ assert.doesNotMatch(next.log.at(-1),/师父驾到/);
+ if(next.status==='active')x.act(b,{action:'abandonTower',targetId:1003,battleId:next.id});
+ assert.throws(()=>x.act(b,prepare(id)),{code:'KUNTA_MENTOR_AID'});
+ x.scene(b,'meditationRoom');assert.equal(x.world.getSparring(b).visit.venue.holder.aid.status,'used');
+});
+test('师父驾到 · 未开战时解除关系即失效，换师、隔日、旧请求不能再带入或补发',t=>{
+ const {x,a,b,c,level,win,claim,dismiss,prepare,peek,snapshot}=support(t);
+ const original=claim(),gift=x.act(b,original).aidClaim;
+ x.act(a,dismiss(a,b));assert.equal(snapshot(b)[1].mentorAid,undefined);
+ level(c,13875);win(c,b);assert.equal(peek().aid.status,'changed');
+ assert.throws(()=>x.act(b,claim()),{code:'KUNTA_MENTOR_AID'});
+ assert.equal(x.act(b,original).kunta.mentorAid,undefined);
+ x.scene(b,'tower1F');const before=snapshot(b);
+ assert.throws(()=>x.act(b,prepare(gift.id)),{code:'KUNTA_MENTOR_AID'});assert.deepEqual(snapshot(b),before);
+ x.advance(86400000);x.scene(b,'meditationRoom');
+ const another=x.act(b,claim()).aidClaim;assert.notEqual(another.id,gift.id);
+ x.scene(b,'tower1F');assert.throws(()=>x.act(b,prepare(gift.id)),{code:'KUNTA_MENTOR_AID'});
+ assert.equal(snapshot(b)[1].mentorAid.id,another.id);
+});
+test('师父驾到 · 领取和塔战写入整体回滚，跳过仍按同一场助战结算，师徒解除不改已开战记录',t=>{
+ const {x,a,b,claim,dismiss,prepare,peek,snapshot}=support(t);
+ const fail=()=>x.db.exec("CREATE TRIGGER stop_aid BEFORE INSERT ON kunta_actions BEGIN SELECT RAISE(ABORT,'stop'); END");
+ const resume=()=>x.db.exec('DROP TRIGGER stop_aid');
+ const receipt=claim();fail();assert.throws(()=>x.act(b,receipt),/stop/);
+ assert.equal(peek().aid.status,'available');resume();
+ const {id}=x.act(b,receipt).aidClaim;
+ x.world.exchangeBoxCrystals(b,{quantity:2,coinsPerCrystal:1000,requestId:randomUUID()});
+ x.scene(b,'tower1F');
+ const body=prepare(id,1000),before=snapshot(b);fail();assert.throws(()=>x.act(b,body),/stop/);
+ assert.deepEqual(snapshot(b),before);resume();
+ const started=x.act(b,body).kunta;
+ x.act(a,dismiss(a,b));
+ const paid={action:'skipTower',battleId:started.tower.id,targetId:1000,turn:0,expectedRevision:started.revision,requestId:randomUUID()};
+ const result=x.act(b,paid);
+ assert.equal(result.kunta.tower.mentorAid.used,true);assert.equal(result.kunta.tower.turn,1);
+ assert.equal(result.kunta.tower.status,'won');assert.equal(result.boxCrystals.balance,0);
+ assert.equal(x.act(b,paid).replayed,true);assert.equal(x.world.getBoxCrystals(b).boxCrystals.balance,0);
 });

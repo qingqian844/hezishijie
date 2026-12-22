@@ -1,3 +1,4 @@
+import {createMentorAid} from './kunta-mentor-aid.mjs';
 import {createMentors} from './kunta-mentors.mjs';
 import {summerBattle,doubleOrdersUntil} from './battle-hours.mjs';
 import {randomInt} from 'node:crypto';
@@ -95,6 +96,7 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
  CREATE INDEX IF NOT EXISTS kunta_dojo_supporters ON kunta_dojo_titles(champion,earned_day,earned_at);`);
  const mentors=createMentors({db,one,all,run,read});
  const blocked=(a,b)=>!!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);
+ const aid=createMentorAid({db,one,run,now,day,project,requireHere,mentors,blocked});
  const played=(account,today)=>{
   const start=startOf(today);
   return all(`SELECT json_extract(payload,'$.mode') AS mode,json_extract(payload,'$.target') AS target,json_extract(payload,'$.opponent') AS opponent
@@ -139,7 +141,10 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   if(!k||blocked(viewer,id))fail('UNAVAILABLE','这间道场暂时无法访问，请换一家吧。');
   const p=actor(id),{holder,students,school,canRecruit}=lineage(viewer,id,today);
   if(viewer===id){
-   if(holder?.apprenticeship)holder.seat=mentors.held(holder.account,id);
+   if(holder?.apprenticeship){
+    holder.seat=mentors.held(holder.account,id);
+    holder.aid=aid.offer(id,today,holder.seat,project(holder.account));
+   }
    for(const pupil of students)if(pupil.apprenticeship)pupil.seat=mentors.held(id,pupil.account);
   }
   const popularity=read(id)?.dojo?.popularity;
@@ -271,5 +276,5 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   if(!read(profile.account))fail('ENROLL','先在密道登记成为隐卫吧！');
   return readKuntaRecords({all,one},profile,options);
  }
- return {get,settle,dismiss,ownTitles,records,checkCollection,collect};
+ return {get,settle,dismiss,aid,ownTitles,records,checkCollection,collect};
 }

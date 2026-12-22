@@ -13,6 +13,7 @@ import {towerRings} from './sports-season.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials,materialOffers,sellDojoMaterial} from './kunta-dojo.mjs';
 import {createDurability,repairFields,repairPrice,validateRepair} from './kunta-durability.mjs';
+import {AID_FIELDS,validateAid,validAidId} from './kunta-mentor-aid.mjs';
 import {createSparring,SPARRING_FIELDS,validateSparring,DISMISS_FIELDS,validateDismissal,COLLECT_FIELDS,validateCollection} from './kunta-sparring.mjs';
 import {createSaga,SAGA_FIELDS,validateSaga} from './kunta-saga.mjs';
 import {createHunt,HUNT_FIELDS,validateHunt} from './kunta-hunt.mjs';
@@ -308,6 +309,8 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
   if(privateFields){const equipped=new Map([['weapon',state.loadout.weapon],['talisman',state.loadout.talisman],['mask',state.loadout.mask??null],...state.loadout.auxiliary.map((id,index)=>[index,id])].filter(([,id])=>id!==null).map(([slot,id])=>[id,slot]));
    dto.secretOrders=state.secretOrders??0;
    const clock=now();
+   const aid=sparring.aid.available(account,clock);
+   if(aid)dto.mentorAid=aid;
    dto.battleHours=battleHours(clock);
    const sessions=dungeonHours(clock);
    if(sessions.length)dto.dungeonHours=sessions;
@@ -461,8 +464,12 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    switchCard:['action','itemId','requestId','expectedRevision','scene','server'],
    craftRelic:['action','itemId','requestId','expectedRevision','scene','server'],
    journeyLesson:['action','lesson','requestId','expectedRevision','scene','server'],
-   ...DOJO_ACTION_FIELDS,...SAGA_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,dismissPupil:DISMISS_FIELDS,sparCollect:COLLECT_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
+   ...DOJO_ACTION_FIELDS,...SAGA_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,dismissPupil:DISMISS_FIELDS,claimMentor:AID_FIELDS,sparCollect:COLLECT_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
    startTower:['action','requestId','expectedRevision','targetId'],towerTurn:['action','requestId','battleId','targetId','turn','move'],abandonTower:['action','requestId','battleId','targetId'],skipTower:['action','requestId','battleId','targetId','turn','expectedRevision']};
+  if(body?.action==='startTower'&&Object.hasOwn(body,'mentorAidId')){
+   if(!validAidId(body.mentorAidId))fail(400,'KUNTA_MENTOR_FIELDS','请重新选择本场助战。');
+   allowed.startTower=[...allowed.startTower,'mentorAidId'];
+  }
   if(body?.action==='spar'&&Object.hasOwn(body,'seat'))allowed.spar=[...allowed.spar,'seat'];
   if(body?.action==='startRaid'&&Object.hasOwn(body,'airMs'))allowed.startRaid=[...allowed.startRaid,'airMs'];
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
@@ -488,6 +495,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
     fail(400,'KUNTA_FIELDS','请选择使命册中的章节和任务');
   if(body.action==='spar')validateSparring(body);
   if(body.action==='dismissPupil')validateDismissal(body);
+  if(body.action==='claimMentor')validateAid(body);
   if(body.action==='sparCollect')validateCollection(body,token);
   if(body.action==='repair')validateRepair(body);
   const inSaga=Object.hasOwn(SAGA_FIELDS,body.action);
@@ -512,7 +520,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    const profile=actor(account),replay=one('SELECT fingerprint,result FROM kunta_actions WHERE account=? AND request_id=?',account,body.requestId);
    if(amber||body.action==='sellMaterial')atMerchant(profile,context,body);
    if(['temper','repair'].includes(body.action))atTrainer(profile,context,body);
-   if(['sparCollect','dismissPupil'].includes(body.action)||body.action==='spar'&&body.mode==='graduate')sparring.checkCollection(profile,body);
+   if(['sparCollect','dismissPupil','claimMentor'].includes(body.action)||body.action==='spar'&&body.mode==='graduate')sparring.checkCollection(profile,body);
    if(inSaga)saga.check(profile,body,context);
    if(body.action==='journeyLesson')journey.check(profile,context,body);
    const raidAction=body.action==='startRaid'||body.action==='openRaidChest';
@@ -627,6 +635,10 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
      idle(account);
      const gear=trainingBench(profile,state).gear.find(g=>g.instanceId===body.instanceId);
      result=upkeep.repair(profile,state,body,gear);
+    }else if(body.action==='claimMentor'){
+     idle(account);
+     result=sparring.aid.claim(profile,body);
+     state.revision++;write(account,state);
     }else if(body.action==='dismissPupil'){
      idle(account);
      result=sparring.dismiss(profile,body);
@@ -691,6 +703,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
       turn:0,playerHp:derived.combat.maxHp,playerMaxHp:derived.combat.maxHp,enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,enemyName:target.name,
       focusUsed:false,attacks:0,defends:0,startedAt,nextTurnAt:startedAt,expiresAt:startedAt+T.expiryMs,endedAt:null,qualified:false,receiptId:null,
       rules:{...clone(T),floor:target.floor,scene:target.scene},log:[target.name+' Lv'+target.level+'：正式塔战开始，数值为本地规则。']};
+     if(body.mentorAidId)sparring.aid.attach(account,b,body.mentorAidId);
      const trial=activeTrial(account,b.startedAt);
      if(trial)b.envoyUntil=trial.expiresAt;
      const summer=summerBattle(startedAt);

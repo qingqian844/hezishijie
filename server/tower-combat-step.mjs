@@ -12,8 +12,11 @@ export function advanceTowerCombat(b,move,time){
   first=b.card?.effect==='first'&&!b.card.used;
   if(first||critical)b.card.used=true;
   skill=invokeSummerCase(b)??invokeFestival(b);
-  const damage=Math.max(1,b.combat.attackDamage-guard)*(critical?2:1)+(skill?.damage??0);
+  const aid=b.mentorAid&&!b.mentorAid.used&&!b.attacks?b.mentorAid:null;
+  if(aid){aid.used=true;aid.turn=b.turn+1;}
+  const damage=Math.max(1,b.combat.attackDamage-guard)*(critical?2:1)+(skill?.damage??0)+(aid?.power??0);
   b.attacks++;b.enemyHp=Math.max(0,b.enemyHp-damage);line=(critical?'暴击！':first?'抢先出手！':'')+'武器攻击造成'+damage+'点伤害。';
+  if(aid)line=aid.skill+' +'+aid.power+'！'+line;
   if(skill)line=skill.skill+'！'+line+(b.skill.heal?'恢复'+b.skill.heal+'体力。':'');
  }
  else if(move==='defend'){

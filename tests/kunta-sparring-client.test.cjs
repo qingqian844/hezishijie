@@ -439,3 +439,18 @@ test('我的师门 · 师父在备战时逐出徒弟，同步后退回当前师�
  e.host.emit('box:dojo-changed',{detail:{account:a}});await ack();
  assert.equal(view(),'family');assert.equal(e.button('战斗'),undefined);assert.match(e.get('.family-master').textContent,/暂无师父/);
 });
+
+test('师父驾到 · 领取须再次确认，错回执保持原请求，返回后使用冻结的威力值',async t=>{
+ const {e,x,a,b,ack,pick,view,last,response}=await fixture(t,{search:'?school=1'});
+ startSchool(x,b,a);await ack();
+ const calls=e.requests.length;
+ pick('领取助战');pick('取消');assert.equal(e.requests.length,calls);
+ pick('领取助战');pick('确认领取');
+ const body=last().options.body;assert.equal(body.action,'claimMentor');
+ assert.equal(body.confirmed,true);assert.equal(body.power,undefined);
+ const broken=response(),power=broken.aidClaim.power;broken.aidClaim.power++;
+ await ack(broken);pick('重试原操作');assert.deepEqual(last().options.body,body);
+ await ack();await ack();assert.equal(view(),'family');
+ assert.ok(e.button('已领取').disabled);
+ assert.ok(e.get('.family-aid').textContent.includes('首击 +'+power));
+});

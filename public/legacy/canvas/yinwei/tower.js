@@ -183,15 +183,27 @@
     const gain=step=>Math.floor((to.level-1)/step)-Math.floor((from.level-1)/step);
     return to.stamina===from.stamina+4*(to.level-from.level)&&to.strength===from.strength+gain(2)&&to.agility===from.agility+gain(3);
   }
+  let chosenAid=null;
+  const aidDay=ms=>Math.floor((ms+28800000)/86400000);
+  function validMentor(a,time,b){
+    if(a===undefined)return true;
+    if(!a||typeof a.id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(a.id)||
+       !Number.isInteger(a.level)||a.level<1||a.level>31||!Number.isInteger(a.power)||a.power<1||a.power>60||
+       a.skill!=='师父驾到'||a.day!==aidDay(time))return false;
+    if(!b)return a.used===undefined&&a.turn===undefined;
+    if(!Number.isSafeInteger(b.attacks)||b.attacks<0||b.attacks>b.turn)return false;
+    return b.attacks===0?a.used===false&&a.turn===undefined:
+      a.used===true&&Number.isSafeInteger(a.turn)&&a.turn>0&&a.turn<=b.turn;
+  }
   function validBattle(b,owned){
     if(!validCaseProgress(b,owned))return false;
     if(!b)return true;if(!validTarget(b.target)||b.kind!=='kuntaTower'||b.mode!=='tower'||b.scene!==b.target.scene||b.returnScene!==b.scene||b.floor!==b.target.floor||b.status==='active'&&(b.server!==server||b.scene!==scene)||typeof b.id!=='string'||!b.id||!['active','won','lost','expired','abandoned','scope-left'].includes(b.status))return false;
     for(const key of ['turn','playerHp','playerMaxHp','enemyHp','enemyMaxHp','nextTurnAt','expiresAt'])if(!Number.isSafeInteger(b[key])||b[key]<0)return false;
     if(b.playerMaxHp<=0||b.enemyMaxHp!==b.target.combat.maxHp||b.playerHp>b.playerMaxHp||b.enemyHp>b.enemyMaxHp)return false;
     if(!b.combat||b.combat.maxHp!==b.playerMaxHp||!Number.isSafeInteger(b.combat.level)||b.combat.level<1||b.combat.level>31||!b.combat.stats||!['stamina','strength','agility'].every(key=>Number.isSafeInteger(b.combat.stats.total?.[key])&&b.combat.stats.total[key]>=0)||!validLoadout(b.ownedLoadout,owned.bag))return false;
-    return root.BoxBattleBoard.validSummerCase(b)&&validReceipt(b,owned);
+    return validMentor(b.mentorAid,b.startedAt,b)&&root.BoxBattleBoard.validSummerCase(b)&&validReceipt(b,owned);
   }
-  function adopt(data){if(!same()||!data||!Number.isFinite(data.serverTime))throw Error('场景或服务器资料无法核对');const next=data.kunta;if(next!==null&&(!root.BoxKuntaCard.validate(next)||String(next.account)!==actor||!validOwn(next)||!validBattle(next.tower,next)))throw Error('塔战资料不属于当前账号或目标');if((next?.revision??-1)<hintedRevision||state&&(!next||next.revision<state.revision))return false;state=next;clockAt=data.serverTime;clockTick=performance.now();syncSkipQuote();return true;}
+  function adopt(data){if(!same()||!data||!Number.isFinite(data.serverTime))throw Error('场景或服务器资料无法核对');const next=data.kunta;if(next!==null&&(!root.BoxKuntaCard.validate(next)||String(next.account)!==actor||!validOwn(next)||!validMentor(next.mentorAid,data.serverTime)||!validBattle(next.tower,next)))throw Error('塔战资料不属于当前账号或目标');if((next?.revision??-1)<hintedRevision||state&&(!next||next.revision<state.revision))return false;state=next;if(chosenAid&&chosenAid.id!==state?.mentorAid?.id)chosenAid=null;clockAt=data.serverTime;clockTick=performance.now();syncSkipQuote();return true;}
   const target=()=>catalog?.targets.find(t=>t.targetId===targetId)||null;
   const battle=()=>state?.tower?.target?.targetId===targetId?state.tower:null;
   const crystals=()=>host.BoxCrystals||root.BoxCrystals;
@@ -241,7 +253,14 @@
     if(!same()||busy)return false;const token=generation,order=++serial,before=battle(),walletScope=crystals()?.capture?.();busy=true;notice='';render();
     const meter=body.action==='startTower'?root.BoxBattleLoading?.arena():null;
     if(meter)loading=meter;
-    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(body.action==='skipTower'){if(!paymentValid(data,body))throw Error('跳过付款回执无法核对，请重试原操作');const previousWallet=crystals()?.snapshot;if(previousWallet&&data.boxCrystals.revision===previousWallet.revision&&data.boxCrystals.balance!==previousWallet.balance)throw Error('付款余额版本无法核对，请重试原操作');const b=data.kunta?.tower;if((!data.replayed||b?.id===body.battleId)&&(!b||b.id!==body.battleId||b.target?.targetId!==body.targetId||!['won','lost'].includes(b.status)||JSON.stringify(b.skipPayment)!==JSON.stringify(data.skipPayment)))throw Error('跳过战斗结果无法核对，请重试原操作');}if(['startTower','towerTurn','abandonTower'].includes(body.action)&&(!data.kunta?.tower||data.kunta.tower.target?.targetId!==body.targetId||body.battleId&&data.kunta.tower.id!==body.battleId||body.action==='abandonTower'&&data.kunta.tower.status==='active'))throw Error('塔战回执目标无法核对，请重试刚才的操作');if(!adopt(data))throw Error('服务器资料正在同步，请重新读取');
+    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(body.action==='skipTower'){if(!paymentValid(data,body))throw Error('跳过付款回执无法核对，请重试原操作');const previousWallet=crystals()?.snapshot;if(previousWallet&&data.boxCrystals.revision===previousWallet.revision&&data.boxCrystals.balance!==previousWallet.balance)throw Error('付款余额版本无法核对，请重试原操作');const b=data.kunta?.tower;if((!data.replayed||b?.id===body.battleId)&&(!b||b.id!==body.battleId||b.target?.targetId!==body.targetId||!['won','lost'].includes(b.status)||JSON.stringify(b.skipPayment)!==JSON.stringify(data.skipPayment)))throw Error('跳过战斗结果无法核对，请重试原操作');}if(['startTower','towerTurn','abandonTower'].includes(body.action)&&(!data.kunta?.tower||data.kunta.tower.target?.targetId!==body.targetId||body.battleId&&data.kunta.tower.id!==body.battleId||body.action==='abandonTower'&&data.kunta.tower.status==='active'))throw Error('塔战回执目标无法核对，请重试刚才的操作');
+      if(body.action==='startTower'){
+        const carried=data.kunta.tower.mentorAid;
+        if(carried?.id!==body.mentorAidId||carried&&chosenAid&&
+          (chosenAid.power!==carried.power||chosenAid.level!==carried.level||chosenAid.day!==carried.day))
+          throw Error('师父助战记录需要重新核对。');
+      }
+      if(!adopt(data))throw Error('服务器资料正在同步，请重新读取');
       const p=data.profile;
       if(p&&String(p.account)===actor&&p.scene===scene&&p.server===server&&!p.visitOwner&&!p.visitTeamId&&Number.isSafeInteger(p.revision))host.BoxAPI?.adopt?.(p);
       if(token!==generation||!same())return false;
@@ -260,7 +279,7 @@
   }
   function mutate(name,extra={}){if(!same()||busy||retryBody||stale())return Promise.resolve(false);try{return action({action:name,...extra,...(['startTower','equip','unequip'].includes(name)?{expectedRevision:state?.revision||0}:{}),requestId:uuid()});}catch(error){auto=false;notice=error.message;failed=true;render();return Promise.resolve(false);}}
   function blocked(){return !catalog||!target()||!state||busy||!!retryBody||stale()||failed||!!skipQuote;}
-  async function start(){if(blocked()||state.busy||needsSupplies())return;auto=false;const ok=await mutate('startTower',{targetId});if(!ok||!same()){view='prepare';render();return;}view='battle';if(battle()?.status==='active'&&!document.hidden){auto=true;countdown=3;}render();}
+  async function start(){if(blocked()||state.busy||needsSupplies())return;auto=false;const ok=await mutate('startTower',{targetId,...(chosenAid&&{mentorAidId:chosenAid.id})});if(!ok||!same()){view='prepare';render();return;}view='battle';if(battle()?.status==='active'&&!document.hidden){auto=true;countdown=3;}render();}
   function turn(move){const b=battle();if(!b||b.status!=='active'||b.nextTurnAt>time()||blocked()||motionBusy)return Promise.resolve(false);return mutate('towerTurn',{battleId:b.id,targetId:b.target.targetId,turn:b.turn,move});}
   async function leave(){
     closeSkipQuote();if(busy||retryBody||closing)return;
@@ -325,6 +344,18 @@
     board.prepare({own:{name:person?.name||profile()?.name||'我的昆塔',kunta:state,avatar:state.avatar||person?.kuntaAppearance},
       rival:opponent(target()),onFight:start,label:'指定怪物备战',
       policy:charge+'　·　至少攻击一次，每只塔怪每日胜、负各可领奖一次。'+note+(active?active.label+" ×"+active.left:"")});
+    const aid=state.mentorAid;
+    if(aid&&!board.showingBag){
+      const expired=aid.day!==aidDay(time()),on=chosenAid?.id===aid.id;
+      const select=button('',()=>{if(expired){chosenAid=null;refresh();return;}chosenAid=on?null:aid;render();},'tw-mentor',blocked()||state.busy);
+      select.setAttribute('aria-pressed',String(on&&!expired));
+      select.setAttribute('aria-label',expired?'更新助战':on?'取消带入师父驾到':'带入师父驾到');
+      select.append(node('strong','','师父驾到'),node('span','','首击 +'+aid.power),
+        node('b','',expired?'已过期':on?'已带入':'带入'));
+      select.title='本地规则 · 开战即消耗，首次武器攻击 +'+aid.power+'，放弃不退。';
+      app.querySelector('.tw-prepare')?.append(select);
+      if(on&&expired)app.querySelector('.tw-start').disabled=true;
+    }
     if(target().treasure)treasurePanel(app.querySelector('.tw-prepare'),target().treasure,null,today.includes('胜'));
     if(target().towerMask)treasurePanel(app.querySelector('.tw-prepare'),target().towerMask,null,today.includes('胜'));
     if(needsSupplies())app.querySelector('.tw-start').disabled=true;
@@ -344,8 +375,8 @@
       app.querySelector('.tw-prepare')?.append(tag);
     }
     const dropChange=canDrop&&now<hours?.ordersEnd?(now<hours.start?hours.start:hours.ordersEnd)-now:Infinity;
-    const refresh=Math.min(available?next:Infinity,available&&remaining>0?remaining:Infinity,dropChange);
-    if(Number.isFinite(refresh))wake=setTimeout(render,Math.ceil(refresh));
+    const delay=Math.min(aid&&aid.day===aidDay(now)?(aid.day+1)*86400000-28800000-now:Infinity,available?next:Infinity,available&&remaining>0?remaining:Infinity,dropChange);
+    if(Number.isFinite(delay))wake=setTimeout(render,Math.ceil(delay));
     const other=state.tower;if(other?.status==='active'&&other.target.targetId!==targetId){notice='正在与 '+other.target.name+' Lv'+other.target.level+' 战斗，结束后再挑战新目标';const footer=node('div','tw-footer');footer.append(button('继续当前战斗',()=>{targetId=other.target.targetId;view='battle';auto=false;board.dismiss();render();},'tw-button primary',!!retryBody||stale()));app.append(footer);}else if(battle()&&battle().status!=='active'){const footer=node('div','tw-footer');footer.append(button('查看上次结果',()=>{view='battle';render();},'tw-button',!!retryBody));app.append(footer);}
   }
   function ensureArena(b){
@@ -439,6 +470,11 @@
   }
   function combat(){
     const b=battle();if(!b){view='prepare';destroyArena();app.replaceChildren();prepare();return;}const stage=ensureArena(b);updateHud(b);if(!motionBusy)stage.motion?.project(b);stage.live.replaceChildren();
+    if(b.mentorAid&&(b.status==='active'||!resultReady)){
+      const aid=b.mentorAid;
+      stage.live.append(node('div','tw-mentor-live'+(aid.used?' used':''),
+        '师父驾到 · '+(aid.used?'第 '+aid.turn+' 回合助战 +':'首击 +')+aid.power));
+    }
     if(countdown&&!stage.entered){stage.entered=true;stage.motion?.enter();}
     const log=node('p','tw-battle-log',(b.log||[]).slice(-2).join('\n'));log.setAttribute('role','log');if(b.status==='active'||!resultReady)stage.live.append(log);
     if(b.status==='active'){

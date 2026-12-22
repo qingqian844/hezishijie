@@ -615,3 +615,37 @@ test('密令加倍 · 战报逐项核对双倍掉落，旧局无此标记不追�
   assert.match(e.get('.tw-double-orders').title,/密令 \+6/);assert.equal(actions(e).length,0);
  }
 });
+
+const aid429={id:'525e0998-a56e-4832-9591-f829260e3867',skill:'师父驾到',level:12,power:17,day:0};
+test('师父驾到 · 不默认使用，带入可撤销，不接受掉包或变更威力的开战回执，重试保持助战选择',async()=>{
+ for(const selected of [false,true]){
+  const e=setup(),dto=await canonical();dto.mentorAid={...aid429};await e.boot(packet(dto));
+  assert.equal(e.get('.tw-mentor').getAttribute('aria-pressed'),'false');
+  e.button('带入师父驾到').click();e.button('取消带入师父驾到').click();
+  if(selected)e.button('带入师父驾到').click();
+  assert.equal(actions(e).length,0);start(e);
+  const req=actions(e)[0],body=req.options.body;
+  assert.equal(body.mentorAidId,selected?aid429.id:undefined);assert.equal(body.power,undefined);
+  const b=await battle(dto),updated=await canonical({revision:4,busy:true,tower:b});
+  if(selected)b.mentorAid={...aid429,used:false};
+  else updated.mentorAid={...aid429};
+  updated.tower=b;
+  const bad=clone(updated);bad.tower.mentorAid={...aid429,used:false,power:18};
+  e.ack(req,packet(bad));await settle();assert.equal(e.get('.tw-arena'),null);
+  requireButton(e,/^重试刚才的操作$/).click();
+  const retry=actions(e).at(-1);assert.deepEqual(clone(retry.options.body),clone(body));
+  e.ack(retry,packet(updated,{replayed:true}));await settle();
+  assert.equal(!!e.get('.tw-mentor-live'),selected);
+  assert.ok(e.get('.tw-arena'));
+ }
+});
+test('师父驾到 · 跨零点尚未开战需要重新确认，早于第一次攻击的助战记录不能显示',async()=>{
+ const e=setup(),dto=await canonical();dto.mentorAid={...aid429};
+ await e.boot(packet(dto,{serverTime:57600000-5000}));
+ e.button('带入师父驾到').click();e.tick(5001);await settle();
+ assert.ok(e.button('更新助战'));assert.equal(requireButton(e,startControl).disabled,true);
+ assert.equal(actions(e).length,0);
+ const bad=setup(),b=await battle(dto,1000,{mentorAid:{...aid429,used:true,turn:1}});
+ const playing=await canonical({revision:4,busy:true,tower:b});
+ await bad.boot(packet(playing));assert.equal(bad.get('.tw-arena'),null);
+});

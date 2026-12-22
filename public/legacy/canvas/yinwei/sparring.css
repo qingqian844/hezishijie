@@ -139,3 +139,8 @@ button.sv-seat:is(:hover,:focus-visible){border-color:#ffe263;box-shadow:0 0 0 3
 .family-tile .family-actions{gap:7px;margin-top:4px}
 .family-tile .family-action{padding:3px 10px;font-size:15px}
 .family-note{margin:14px 0 10px;font-size:16px;line-height:24px;color:#643406}
+
+.family-aid{margin-top:9px;border:2px solid #377375;border-radius:15px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 13px;background:linear-gradient(#fffdf0,#d1f4dc);color:#154b51}
+.family-aid strong{font-size:19px;color:#074f54}
+.family-aid span{flex:1;text-align:left;font-weight:600}
+.family-aid .family-action:disabled{background:#dcedd5;color:#27634c;border-color:#579377;filter:none;box-shadow:none;opacity:1}
