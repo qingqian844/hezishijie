@@ -938,3 +938,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/envoy` 与原动作响应的 `envoy.growth` 只读本人，包含首次开始 `startedAt`、已满天数 `days`、下次成长 `nextAt`、两种登录天数 `activeLogins`、`expiredLogins`、总分 `total` 与北京时间最近七天 `recent[{day,base,login}]`。时间为毫秒，未开通过或当前无下次成长时相应字段为 null。
 - 从合并后的 `trialPeriods` 和 `online_gift_days` 按请求时刻计算。登录取当天首次记录，已在当日生效的体验开始日也算有效。当日到期后又开通时由 1 分改记 2 分，不累加。不回写档案，不传给他人，不提供补签或直接写分的动作。
+
+### 同场密使红名（第 447 批）
+
+- 车站、城东体验领取成功时，沿用 `receipt.changed` 通知外观变化。开重温窗口和重放不广播。既有领取凭据照常使用，重连按服务器实际体验时段核定。
+- 同房间 `presence.self`、`presence.players`、`joined.player` 和 `profile.player` 在有效时仅添加 `redName:true`，完整外观中省略时清掉旧颜色。走动包不改状态。连线内部保留到期时间，已有会话检查会核对续领或到期，重进重新计算。没有向他人公开到期时间、领奖凭据或积分。

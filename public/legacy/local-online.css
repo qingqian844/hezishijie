@@ -6,3 +6,9 @@
 #mapContainer>.remote-avatar .name{color:#14599e}
 #mapContainer>.remote-avatar .msg span{white-space:pre-wrap;overflow-wrap:anywhere}
 #mapContainer>.remote-spirit{pointer-events:auto;cursor:pointer}#mapContainer>.remote-spirit:focus-visible{outline:2px solid #fff381;border-radius:50%}
+
+/* June 2012, 7k7k 176415. Only the label at the feet changes. */
+#mapContainer>:is(#move,.remote-avatar) .name[data-envoy-name="1"]{
+  color:#cb1426;
+  text-shadow:-1px -1px 0 #fff7dc,1px -1px 0 #fff7dc,-1px 1px 0 #fff7dc,1px 1px 0 #fff7dc,0 0 4px #fff;
+}

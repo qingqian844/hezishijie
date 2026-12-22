@@ -188,7 +188,13 @@
   function depth(el,y){const k=Math.max(0,Math.min(1,(y-90)/485));el.style.setProperty('--ds',(.86+.28*k).toFixed(3));el.style.zIndex=String(Math.round(100+79*k));}
   function stopPeer(p){clearLater(p.stepTimer);p.el.classList.remove('moving','walkani');}
   function removePeer(account){const p=peers.get(String(account));if(!p)return;root.BoxMagic?.clearAvatar(p.el);clearLater(p.stepTimer);clearLater(p.chatTimer);clearLater(p.actionTimer);clearLater(p.emojiTimer);root.BoxAvatarActions?.stop(p.el);root.BoxSocial?.forgetPeer?.(p.el,true);p.el.remove();p.spirit?.remove();peers.delete(String(account));}
-  function clearPeers(){magicSnapshot=null;root.BoxSceneCompanions?.clearVisit?.();root.BoxLiveGifts?.reset();root.BoxKnights?.reset?.();root.BoxSpiritPairs?.reset();root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
+  function redName(avatar,enabled){
+    const name=avatar?.querySelector?.('.name');
+    if(!name?.dataset)return;
+    if(enabled===true)name.dataset.envoyName='1';
+    else delete name.dataset.envoyName;
+  }
+  function clearPeers(){redName($('#move'),false);magicSnapshot=null;root.BoxSceneCompanions?.clearVisit?.();root.BoxLiveGifts?.reset();root.BoxKnights?.reset?.();root.BoxSpiritPairs?.reset();root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
   function turn(el,dir){
     const box=el.querySelector('.box');
     if(!root.BoxAvatarGeometry?.turn?.(box,dir,directions[dir]))box.innerHTML=directions[dir];
@@ -201,7 +207,9 @@
     root.BoxAvatarActions?.tint(el,data.skin||'lightblue');
     const name=el.querySelector('.name');if(name)name.textContent=data.name||data.account;
     root.BoxSocial?.preparePeer?.(el,data.name||data.account,hat,data.skin);
-    // A remote sprite starts as a clone of mine. Never carry over my title.
+    // A remote sprite starts as a clone of mine. Never carry over
+    // my name color, medal or title.
+    redName(el,data.redName);
     if(name?.dataset){
       if(typeof data.title==='string'&&data.title)name.dataset.displayTitle=data.title;
       else delete name.dataset.displayTitle;
@@ -238,7 +246,7 @@
       const body=el.querySelector('.box');if(body)body.style.visibility='visible';
       p={el,data:{...data},pose:serverPose(data,serverTime??data.serverTime),stepStarted:0,stepTimer:0,chatTimer:0,actionTimer:0,emojiTimer:0};peers.set(String(data.account),p);container.appendChild(el);paint(p);
       el.style.left=data.x+'px';el.style.top=data.y+'px';depth(el,data.y);void el.offsetWidth;
-    }else {if(hasPose(data)){const next=serverPose(data,serverTime??data.serverTime,p.pose);if(p.pose&&!next)root.BoxAvatarActions?.stop(p.el);p.pose=next;}p.data={...p.data,...data,title:data.title,medal:data.medal,spiritStage:data.spiritStage,spiritLook:data.spiritLook};paint(p);}
+    }else {if(hasPose(data)){const next=serverPose(data,serverTime??data.serverTime,p.pose);if(p.pose&&!next)root.BoxAvatarActions?.stop(p.el);p.pose=next;}p.data={...p.data,...data,title:data.title,medal:data.medal,redName:data.redName,spiritStage:data.spiritStage,spiritLook:data.spiritLook};paint(p);}
     return p;
   }
   function movePeer(packet){
@@ -248,7 +256,7 @@
     const next=hasPose(packet)?serverPose(packet,packet.serverTime,p.pose):moved?null:p.pose;
     if(moved)root.BoxSocial?.forgetPeer?.(p.el);
     if(moved||!next)root.BoxAvatarActions?.stop(p.el);
-    p.pose=next;p.data={...p.data,...packet,...(!next?{pose:null}:{})};paint(p);p.el.classList.remove('greeting','dancing');clearLater(p.actionTimer);
+    p.pose=next;p.data={...p.data,...packet,redName:p.data.redName,...(!next?{pose:null}:{})};paint(p);p.el.classList.remove('greeting','dancing');clearLater(p.actionTimer);
     const distance=Math.hypot(packet.x-oldX,packet.y-oldY),speed=Number.isFinite(p.data.movementSpeed)&&p.data.movementSpeed>=40&&p.data.movementSpeed<=1000?p.data.movementSpeed:100;
     p.el.style.transitionDuration=packet.instant||distance>90?'0s':(distance/speed)+'s';p.el.style.left=packet.x+'px';p.el.style.top=packet.y+'px';depth(p.el,packet.y);
     if(p.spirit)p.spirit.style.transitionDuration=p.el.style.transitionDuration;
@@ -437,6 +445,7 @@
       if(!packet.self||packet.self.account!==undefined&&String(packet.self.account)!==String(profile?.account)||!matchingRoom(packet.self))return;
       const players=(packet.players||[]).filter(p=>matchingRoom(p)),present=new Set(players.map(p=>String(p.account)));
       for(const account of peers.keys())if(!present.has(account))removePeer(account);
+      redName($('#move'),packet.self.redName);
       joined=true;retries=0;status(moderationNotice());root.BoxSocial?.acceptPresence?.(packet.self);selfPosition(packet.self,packet.serverTime);for(const p of players)ensurePeer(p,packet.serverTime);
       if(packet.self.scene==='spiritRoom'&&packet.self.owner&&packet.self.owner!==profile?.account)
         root.BoxSceneCompanions?.acceptVisit?.({...packet.self,displaySpirits:packet.displaySpirits});
@@ -553,7 +562,9 @@
     else if(packet.type==='left')removePeer(packet.account);
     else if(packet.type==='move')movePeer(packet);
     else if(packet.type==='profile'){
-      if(String(packet.player.account)!==String(profile.account))ensurePeer(packet.player,packet.serverTime);
+      if(!packet.player||!matchingRoom(packet.player))return;
+      if(String(packet.player.account)===String(profile.account))redName($('#move'),packet.player.redName);
+      else ensurePeer(packet.player,packet.serverTime);
     }else if(packet.type==='chat'){
       if(typeof packet.text!=='string'||retractedChats.has(JSON.stringify([packet.id,packet.account,packet.server,packet.scene,packet.owner])))return;
       if(String(packet.account)===String(profile?.account))selfChatId=packet.id??null;

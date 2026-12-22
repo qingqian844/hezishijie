@@ -81,7 +81,7 @@ export function createDreamTrial({db,now,transaction,requireProfile,getLiveActor
       if(body.ticket!==trial.ticket)fail('STALE','请用自己的账号重新查看海报。');
       if(!trial.available)fail('TAKEN','今天的体验已经领取，请查看领取记录。');
       const from=Math.max(serverTime,trial.expiresAt??0);
-      const receipt={id:randomUUID(),requestId,ticket:body.ticket,action:'claim',day,slot,days:days[slot],
+      const receipt={id:randomUUID(),requestId,ticket:body.ticket,action:'claim',day,slot,days:days[slot],changed:true,
         claimedAt:serverTime,from,expiresAt:from+days[slot]*dayMs};
       insert.run(account,slot,requestId,JSON.stringify(receipt));
       return {profile,serverTime,trial:state(profile,serverTime,ctx),receipt,replayed:false};

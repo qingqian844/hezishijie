@@ -96,5 +96,8 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
       return {profile,serverTime,envoy:{...envoy,available:false,wage:receipt},receipt,replayed:false};
     });
   }
-  return {getEnvoy,envoyAction};
+  // Private lookup used only by the authenticated room. Do not put the
+  // pass, expiry or points on a public profile.
+  function redNameUntil(account,time){return activeTrial(account,time)?.expiresAt??null;}
+  return {getEnvoy,envoyAction,redNameUntil};
 }

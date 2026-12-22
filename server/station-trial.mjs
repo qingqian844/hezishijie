@@ -12,7 +12,7 @@ export function createStationTrial(options){
     },
     grant({station,serverTime}){
       const from=Math.max(serverTime,station.expiresAt??0);
-      return {days:3,from,previousEnd:station.expiresAt,expiresAt:from+3*86400000};
+      return {days:3,from,changed:true,previousEnd:station.expiresAt,expiresAt:from+3*86400000};
     }
   });
   return {getStationTrial:get,stationTrialAction:write,stationClaim:getClaim};

@@ -142,3 +142,21 @@ test('房间个性精灵仅绘制预设图，跟随与普通精灵共用一个�
   change('hmz');assert.equal(find().length,1);change(null);assert.equal(pet.hidden,true);
   e.api.close();
 });
+
+test('密使红名 · 本人只接收本房间外观，走动不清色，重连和没有标识的快照清理旧颜色',()=>{
+  const e=environment(),me=e.player('1001',{redName:true}),other=e.player('1002');
+  const s=e.connected({self:me,players:[other]});
+  const mine=e.mine.querySelector('.name').dataset,peer=e.peer('1002').querySelector('.name').dataset;
+  assert.equal(mine.envoyName,'1');assert.equal(peer.envoyName,undefined);
+  s.receive({type:'profile',player:{...me,server:2,redName:false}});
+  s.receive({type:'profile',player:{...other,scene:'1',redName:true}});
+  assert.equal(mine.envoyName,'1');assert.equal(peer.envoyName,undefined);
+  s.receive({type:'profile',player:{...other,redName:true,title:'奥运健将',medal:'red-flag'}});
+  assert.equal(peer.envoyName,'1');assert.equal(peer.displayTitle,'奥运健将');assert.equal(peer.medal,'red-flag');
+  s.receive({type:'move',...other,x:524,redName:false});assert.equal(peer.envoyName,'1');
+  s.receive({type:'profile',player:{...me,redName:'true'}});
+  assert.equal(mine.envoyName,undefined);assert.equal(peer.envoyName,'1');
+  e.presence(s,{self:me,players:[other]});
+  assert.equal(mine.envoyName,'1');assert.equal(peer.envoyName,undefined);
+  e.api.close();assert.equal(mine.envoyName,undefined);
+});

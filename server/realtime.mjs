@@ -126,7 +126,17 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     return {account,...(title?{title}:{}),...(medal?{medal}:{}),name:String(profile?.name||account).replace(/[\u0000-\u001f]/g,'').slice(0,24),skin:safeSkin(profile?.skin),hat,outfit:publicOutfit(profile,hat),spirit,...(evolved?{spiritStage:1}:{}),...(evolved&&followed.appearance===2?{spiritLook:2}:{}),movementSpeed:playerSpeed(profile,account)};
   }
   function pose(c){return c.pose?{...c.pose}:null;}
-  function player(c,serverTime=Date.now()){return {...profileFields(c.profile,c.account),...scope(c),x:c.x,y:c.y,direction:c.direction,moving:!!c.moving,pose:pose(c),serverTime};}
+  // The timer belongs to this connection, never to a public avatar.
+  // Load on entry / confirmed profile updates. A normal move does not
+  // read the trial tables. Recheck expiring passes in the session sweep.
+  function syncRedName(c){
+    const time=gameTime(),until=store.redNameUntil?.(c.account,time);
+    c.redNameUntil=Number.isSafeInteger(until)&&until>time?until:null;
+  }
+  function player(c,serverTime=Date.now()){
+    const red=c.redNameUntil!=null&&c.redNameUntil>gameTime();
+    return {...profileFields(c.profile,c.account),...(red?{redName:true}:{}),...scope(c),x:c.x,y:c.y,direction:c.direction,moving:!!c.moving,pose:pose(c),serverTime};
+  }
   function broadcast(key,data,except){for(const c of rooms.get(key)||[])if(c!==except)send(c,data);}
   // Successful API writes own appearance state. Client profile notifications are
   // only a compatibility refresh; rate limits or reconnects must not lose edits.
@@ -144,6 +154,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     for(const c of clients.values())if(!c.removed&&c.account===account){
       if(Number.isSafeInteger(profile.revision)&&Number.isSafeInteger(c.profile?.revision)&&profile.revision<c.profile.revision)continue;
       c.profile=profile;
+      syncRedName(c);
       if(c.scene==='1')duty.changed(c);
       syncMovementSpeed(c);
       spiritPairs.changed(c);knights.changed(c);gifts.changed(c);soccer.changed(c);
@@ -456,10 +467,15 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         const expired=c.profile?.inventory?.caps?.some(row=>isRental(row)&&row[3]<=gameTime());
         c.profile=session.profile;
         syncMovementSpeed(c);
+        const redDue=c.redNameUntil!=null&&c.redNameUntil<=gameTime();
+        if(redDue)syncRedName(c);
         if(expired){
           knights.changed(c);
           send(c,{type:'account-profile',profile:c.profile});
-          if(c.room)broadcast(c.room,{type:'profile',player:player(c),serverTime:Date.now()});
+        }
+        if(c.room&&(expired||redDue&&c.redNameUntil===null)){
+          const serverTime=Date.now();
+          broadcast(c.room,{type:'profile',player:player(c,serverTime),serverTime});
         }
       }
       return true;
@@ -614,6 +630,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
           }
         }
         c.credit=80;c.moveAt=Date.now();c.hasJoined=true;
+        syncRedName(c);
         if(!rooms.has(c.room))rooms.set(c.room,new Set());rooms.get(c.room).add(c);
         const serverTime=Date.now();broadcast(c.room,{type:'joined',player:player(c,serverTime),serverTime},c);
         if(!transferProfile){
