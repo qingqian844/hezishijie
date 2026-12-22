@@ -329,3 +329,25 @@ test('only the exact followed pet contributes its evolved look, not its id, stat
   p.inventory.spirits.pop();delete p.spiritInstance;await update(undefined);
   p.spirit=null;await update(undefined);
 });
+
+test('道场擂台 · 同站道场和密道可以入场，重连仍在擂台，其他场景与跨站跳转不入场',async t=>{
+ const f=await fixture(t,{meditationRoom:{},leitai:{},midao:{}});
+ const a=await f.connect(),b=await f.connect('sid=b'),c=await f.connect('sid=c');
+ await a.join('meditationRoom');
+ await b.join('midao');
+ await c.join('1');
+ await a.join('leitai');await b.join('leitai');
+ c.send({type:'join',scene:'leitai',server:1});
+ const denied=await c.wait('error',p=>p.code==='ring');
+ assert.equal(denied.resume,'midao');assert.match(denied.message,/道场/);
+ assert.equal(f.profiles.get('1003').scene,'1');
+ await c.join('meditationRoom');c.send({type:'join',scene:'leitai',server:2});
+ await c.wait('error',p=>p.code==='ring'&&p.requested?.server===2);
+ assert.equal(f.profiles.get('1003').scene,'meditationRoom');
+ assert.equal(f.profiles.get('1001').scene,'leitai');
+ a.ws.close();await once(a.ws,'close');
+ const again=await f.connect();await again.join('leitai');
+ await again.join('meditationRoom');await b.join('midao');
+ assert.equal(f.profiles.get('1001').scene,'meditationRoom');
+ assert.equal(f.profiles.get('1002').scene,'midao');
+});

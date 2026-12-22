@@ -179,12 +179,21 @@
         "id": "ringRecord",
         "type": 0,
         "label": "擂台战报"
+      },
+      {
+        "id": "ringDojo",
+        "type": 1,
+        "label": "回道场"
       }
     ],
     "doors": [
       {
         "id": "ringOut",
         "to": "midao"
+      },
+      {
+        "id": "ringDojo",
+        "to": "meditationRoom"
       }
     ]
   },

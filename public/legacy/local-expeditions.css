@@ -123,6 +123,21 @@
 #mapContainer>.trail-stop[data-trail=ring]:is(:hover,:focus-visible)>span{
  transform:translate(-50%,-4px);background:linear-gradient(#fff1ad,#ffb84c);color:#75200c;text-shadow:1px 1px white
 }
+/* 2012 年 8 月的道场擂台入口，原密道红旗继续保留。 */
+#mapContainer:has(#dojoScene.dojo-visiting)>#dojoRing{visibility:hidden}
+#mapContainer>:is(#dojoRing,#ringDojo)::before{
+ left:50%;top:4px;transform:translateX(-50%);width:65px;height:66px;border:3px solid #522309;
+ box-shadow:inset 0 0 0 3px #ffe48b,inset 0 0 0 6px #a0350e,0 4px 0 #522309,0 6px 5px #3c150680;
+ border-radius:50%;background:radial-gradient(circle at 50% 28%,#ff9638,#d03610 57%,#97220e 78%);
+}
+#mapContainer>:is(#dojoRing,#ringDojo)::after{
+ left:50%;top:13px;transform:translateX(-50%) rotate(-9deg);content:"擂";color:#fff4b8;
+ font:bold 38px/47px KaiTi,"Microsoft YaHei",sans-serif;text-shadow:2px 2px #6e1700,-1px -1px #802708;
+}
+#mapContainer>#ringDojo::after{content:"武";transform:translateX(-50%) rotate(8deg)}
+#mapContainer>#ringDojo::before{background:radial-gradient(circle at 50% 28%,#39bcb8,#087069 57%,#114453 78%)}
+#mapContainer>#ringDojo span{background:linear-gradient(#258781,#075355);text-shadow:1px 2px #073847}
+#mapContainer>:is(#dojoRing,#ringDojo) span{min-width:60px}
 #mapContainer>#ringOut span::before{content:'◀ ';font-size:14px}
 #mapContainer>#ringGate{filter:drop-shadow(2px 4px 3px #220e09da)}
 #mapContainer>#ringGate::before{

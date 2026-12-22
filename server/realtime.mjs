@@ -563,8 +563,8 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
           return;
         }
       }
-      if(m.scene==='leitai'&&(!origin||origin.server!==m.server||!['midao','leitai'].includes(origin.scene))){
-        error(c,'ring','请先从中央车站走进密道，再到擂台。',{requested:{scene:m.scene,server:m.server},resume:'midao'});
+      if(m.scene==='leitai'&&(!origin||origin.server!==m.server||!['midao','meditationRoom','leitai'].includes(origin.scene))){
+        error(c,'ring','请从密道红旗或隐卫道场右下角进入擂台。',{requested:{scene:m.scene,server:m.server},resume:'midao'});
         return;
       }
       if(['dragonTent','tigerTent'].includes(m.scene)&&

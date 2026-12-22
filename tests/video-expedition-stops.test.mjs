@@ -743,6 +743,21 @@ test('招募勇士 · 昆塔山洞独立入口，切场后失效，保留锦囊�
  load('6');const n=h.calls.length;poster.click();assert.equal(h.calls.length,n);
 });
 
+test('隐卫道场右下角可去擂台，专用回程避开密道出口，旧场景按钮不会跨场生效',()=>{
+ const {api,load,get,exits,moves}=world();
+ load('meditationRoom');
+ const gate=get('dojoRing');assert.equal(gate.getAttribute('aria-label'),'擂台');
+ gate.emit('keydown',{key:'Enter'});assert.deepEqual(exits.at(-1),['leitai',808,498,'dojoRing']);
+ load('leitai');assert.deepEqual(moves.at(-1),[786,455,true]);
+ const back=get('ringDojo');assert.equal(back.getAttribute('aria-label'),'回道场');
+ back.emit('keydown',{key:' '});assert.deepEqual(exits.at(-1),['meditationRoom',816,472,'ringDojo']);
+ assert.equal(api.scenes.leitai.doors.ringOut,'midao');
+ load('meditationRoom');assert.deepEqual(moves.at(-1),[748,477,true]);
+ const n=exits.length;back.click();assert.equal(exits.length,n);
+ load('1');gate.click();assert.equal(exits.length,n);
+ assert.equal(api.load('leitai'),false);
+});
+
 test('密道的擂台旗只向前走，擂台七块牌各有落点；退场按旧表回到密道右侧',()=>{
  const {api,load,get,opened,exits,moves}=world();
  load('1');assert.equal(api.load('leitai'),false);

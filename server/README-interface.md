@@ -871,3 +871,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 仅在 `GET /api/kunta/sparring` 本人道场的 `visit.venue` 中提供 `rewards` 与当前徒弟的 `growthXp`。其中 `xp` 含离开时封存的 `past`，`paid` 和 `available` 分别为累计实领和当前可领盒币。旧师门只保留合计数。
 - `POST /api/kunta/action` 提交 `action=claimMasterReward`、`day`、`server`、`expectedXp`、`expectedPaid`、`confirmed=true`、`expectedRevision` 和 `requestId`。经验或已领数变化时刷新明细，服务端按实际增量定价，同时保存账本、钱包及 `mentorReward`。重试返回原收据和当前资料。
+
+### 道场与擂台（第 431 批）
+
+- WebSocket 加入 `leitai` 的前置场景可为同站台的 `meditationRoom`、`midao` 或重连时的 `leitai`。拒绝无前置场景和跨站直入。道场门 `dojoRing` 与擂台回程 `ringDojo` 不涉及挑战结算。
