@@ -59,8 +59,8 @@
       }
       panel.append(icon(v.kind),make('p','',(v.sender?.name||'好友')+'放飞的'+kind.name+'正在采粉。'),
         make('p','','让它减速后，普通花粉从 '+catalog.normal+' 份减为 '+catalog.reduced+' 份。'),
-        make('p','','不会撤销作物加速，也不影响多色花粉。'));
-      const yes=actionButton(panel,'确认让'+kind.name+'减速','确认减速',()=>act('slowButterfly',{butterflyId:v.id}));
+        make('p','','驱赶可得 '+catalog.driveXp+' 农场经验，不影响作物加速和多色花粉。'));
+      const yes=actionButton(panel,'确认让'+kind.name+'减速','驱赶减速',()=>act('slowButterfly',{butterflyId:v.id}));
       panel.append(actionButton(panel,'让它继续采粉','让它继续',ui.close),yes);
     }
     function selector(panel,cls,label,items,value,onChange){
@@ -160,8 +160,8 @@
       }
       panel.append(columns);
       const odds=catalog.colours.filter(c=>c.chance).map(c=>c.name.slice(0,2)+' '+c.chance+'%').join('、');
-      panel.append(make('p','farm-flight-notes','本地规则 · 放飞后为作物加速，'+ui.duration(rules.butterflyDurationMs).replace(/分0秒$/,'分')+' 后带回 '+catalog.normal+' 份花粉。主人点蝴蝶可减至 '+catalog.reduced+' 份。'),
-        make('p','farm-flight-notes','另有机会带回多色花粉：'+odds+'。每天早上 8 点更新次数。'));
+      panel.append(make('p','farm-flight-notes','本地规则 · 早期四种暂采白色花粉。放飞后为作物加速，'+ui.duration(rules.butterflyDurationMs).replace(/分0秒$/,'分')+' 后带回 '+catalog.normal+' 份花粉。主人点蝴蝶可减至 '+catalog.reduced+' 份。'),
+        make('p','farm-flight-notes','所有蝴蝶均有机会额外带回多色花粉（'+odds+'）。每日早上 8 点刷新次数。'));
     }
     function tick(panel){
       for(const b of panel?.querySelectorAll('[data-waiting]')||[]){
@@ -183,7 +183,12 @@
            !h.gains?.[species(h.kind).base]||!Object.entries(h.gains).every(([k,n])=>catalog.colours.some(c=>c.id===k)&&
              Number.isSafeInteger(n)&&n>0&&(result.replayed||ledger.stock?.[k]>=n)))return false;
       }
-      if(action==='slowButterfly'&&(!result.receiptId||result.slowed?.id!==body.butterflyId||!result.slowed.reduced))return false;
+      if(action==='slowButterfly'){
+        const r=result.slowed;
+        if(!result.receiptId||r?.id!==body.butterflyId||!r.reduced||r.xp!==catalog?.driveXp||
+            !Number.isSafeInteger(r.before)||r.before<0||r.after!==r.before+r.xp||result.farm?.xp!==r.after||
+            !result.farm?.visitors?.some(v=>v.id===r.id&&v.kind===r.kind&&v.reduced))return false;
+      }
       return true;
     }
     function goCollect(id){

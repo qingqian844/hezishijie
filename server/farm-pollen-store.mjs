@@ -1,19 +1,24 @@
 import {randomInt} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 
-// The archive documents four butterflies, five pollen colours and tapping a
-// visiting butterfly. Which ones travel together and all yields are local.
+// 5068 109837 and 110237 name two groups of four. 7k7k 504541 confirms
+// white pollen; the individual matches and quantities are local choices.
+// Keep pearl first so older untyped butterflies and active trips never change.
 const kinds=Object.freeze([
   {id:'pearl',name:'珍蝶',base:'red'},
   {id:'ring',name:'环蝶',base:'purple'},
   {id:'tiger',name:'斑蝶',base:'red'},
-  {id:'morpho',name:'闪蝶',base:'purple'}
+  {id:'morpho',name:'闪蝶',base:'purple'},
+  {id:'blue',name:'灰蝶',base:'white'},
+  {id:'pieris',name:'粉蝶',base:'white'},
+  {id:'apollo',name:'绢蝶',base:'white'},
+  {id:'swallowtail',name:'凤蝶',base:'white'}
 ].map(Object.freeze));
 const colours=Object.freeze([
-  {id:'red',name:'红色花粉'},{id:'purple',name:'紫色花粉'},
+  {id:'white',name:'白色花粉'},{id:'red',name:'红色花粉'},{id:'purple',name:'紫色花粉'},
   {id:'three',name:'三色花粉',chance:18},{id:'five',name:'五色花粉',chance:9},{id:'seven',name:'七色花粉',chance:3}
 ].map(Object.freeze));
-export const FARM_POLLEN=Object.freeze({kinds,colours,reconstructed:true,capacity:9999,normal:2,reduced:1});
+export const FARM_POLLEN=Object.freeze({kinds,colours,reconstructed:true,capacity:9999,normal:2,reduced:1,driveXp:1});
 const fail=(code,message)=>{throw new ApiError(409,code,message);};
 export function butterflyKind(id){
   const kind=kinds.find(row=>row.id===id);
@@ -76,14 +81,18 @@ export function createFarmPollen({db,one,run,rules}){
       .map(row=>({id:row.id,sender:identity(row.sender),createdAt:row.created_at,expiresAt:row.expires_at,
         ...(row.kind?{kind:row.kind,reduced:row.reduced_at!==null}:{})}));
   }
-  function slow(profile,id,time){
+  function slow(profile,data,id,time){
     checkHome(profile);
     const trip=one(`SELECT p.kind,p.reduced_at FROM farm_butterflies v JOIN farm_pollen_trips p ON v.id=p.id
       WHERE v.id=? AND v.recipient=? AND v.expires_at>? AND p.collected_at IS NULL`,idOf(id),profile.account,time);
     if(!trip)fail('BUTTERFLY_LEFT','这只蝴蝶已经飞走了');
     if(trip.reduced_at!==null)fail('BUTTERFLY_SLOWED','这只蝴蝶已经减速了');
     run('UPDATE farm_pollen_trips SET reduced_at=? WHERE id=? AND reduced_at IS NULL',time,id);
-    return {id,kind:trip.kind,reduced:true};
+    // 7k7k 501628: the host earns farm XP for chasing a visiting butterfly.
+    const before=data.xp,xp=FARM_POLLEN.driveXp;
+    if(!Number.isSafeInteger(before)||before<0||before+xp>1000000000)fail('FARM_XP_LIMIT','农场经验达到上限');
+    data.xp+=xp;
+    return {id,kind:trip.kind,reduced:true,xp,before,after:data.xp};
   }
   function collect(profile,data,id,time,receiptId){
     checkHome(profile);

@@ -151,18 +151,18 @@ function atFarm(x,u,host=u){
   x.store.savePosition(u.account,{scene:'farm',x:459,y:382,visitOwner:u===host?'':host.account});
   x.live.set(u.account,{...u.context,owner:host.account,scene:'farm',server:x.store.getProfile(u.account).server});
 }
-test('四种蝴蝶同一水晶价格，房主只能降低一次效率，访客不见库存，收粉重试只记一次',async t=>{
+test('八种蝴蝶沿用相同召唤价格，八月四种在外采粉时只减速一次，访客不见库存，收粉重试只记一次',async t=>{
   const x=await fixture(t),a=x.user('小闪'),b=x.user('小花'),c=x.user('第三家');
   for(const u of [a,b,c])atFarm(x,u);
   x.friends(a,b);x.friends(a,c);x.patchFarm(a,{magicCrystals:12});
   const catalog=lifeCatalog().pollen;
-  assert.deepEqual(catalog.kinds.map(k=>k.name),['珍蝶','环蝶','斑蝶','闪蝶']);
-  assert.deepEqual(catalog.colours.map(c=>c.name),['红色花粉','紫色花粉','三色花粉','五色花粉','七色花粉']);
+  assert.deepEqual(catalog.kinds.map(k=>k.name),['珍蝶','环蝶','斑蝶','闪蝶','灰蝶','粉蝶','绢蝶','凤蝶']);
+  assert.deepEqual(catalog.colours.map(c=>c.name),['白色花粉','红色花粉','紫色花粉','三色花粉','五色花粉','七色花粉']);
   const before=x.snapshot();
   for(const kind of ['unknown',null,{},'__proto__'])assert.equal((await x.request(a,{action:'summonButterfly',kind})).status,400);
   assert.equal(x.snapshot(),before);
   const ids=[];
-  for(const [i,k] of catalog.kinds.entries()){
+  for(const [i,k] of catalog.kinds.slice(0,4).entries()){
     const summon=(await x.request(a,{action:'summonButterfly',kind:k.id})).body;
     assert.equal(summon.farm.magicCrystals,12-(i+1)*3);assert.equal(summon.butterfly.kind,k.id);
     const id=summon.butterfly.id;ids.push(id);
@@ -201,7 +201,7 @@ test('四种蝴蝶同一水晶价格，房主只能降低一次效率，访客�
   for(const id of ids.slice(1))next.farmAction(a.account,{action:'collectPollen',butterflyId:id});
   const completed=x.store.getFarm(a.account).farm.pollen;
   assert.equal(completed.flights.length,0);
-  assert.deepEqual(completed.stock,{red:3,purple:4,three:1,five:1,seven:1});
+  assert.deepEqual(completed.stock,{white:0,red:3,purple:4,three:1,five:1,seven:1});
   assert.equal(next.farmAction(a.account,collect).receiptId,both[0].body.receiptId);
   assert.equal(db.prepare("SELECT count(*) AS n FROM farm_receipts WHERE action='collectPollen'").get().n,4);
 });
@@ -229,7 +229,8 @@ test('五种花粉对应五种可种植的旧作物，保留原八份报价；�
   const {recipes,seeds,pollen}=lifeCatalog(),extra=recipes.filter(r=>r.pollen);
   assert.equal(recipes.length,13);
   assert.deepEqual(recipes.slice(0,8).map(r=>r.quoteHash.slice(0,8)),['2744faa5','70e7b975','86751957','3d0ee662','81591e59','4e046361','aa5dfa1d','54b548c1']);
-  assert.deepEqual(extra.map(r=>r.pollen),pollen.colours.map(c=>c.id));
+  assert.deepEqual(extra.map(r=>r.pollen),['red','purple','three','five','seven']);
+  assert.deepEqual(pollen.colours.map(c=>c.id),['white',...extra.map(r=>r.pollen)]);
   assert.deepEqual(extra.map(r=>seeds.find(c=>c.id===r.resultId).name),['果冻布丁','月半弯','萌萌猫','蓬蓬莲','兔耳草']);
   const {farmRecipeQuotes}=await import('../server/farm-balance-catalog.mjs');
   for(const row of extra){
@@ -356,4 +357,40 @@ test('预读、不同站台、会话或访问房间不领礼包；旧回执当�
   assert.equal(view.farm.friendGift.remaining,9);assert.equal(x.store.getFarm(a.account).farm.xp,0);
   const paid=(await x.request(a,{...gift,owner:c.account})).body;
   assert.equal(paid.targetFarm.friendGift.remaining,8);assert.equal(paid.farm.xp,10);assert.equal(paid.farm.magicCrystals,1);
+});
+
+test('早期四种蝶从召唤到收粉，主人驱赶仅得一次经验，采集和多色奖励独立',async t=>{
+  const x=await fixture(t),a=x.user('蝴蝶家'),b=x.user('果园家');
+  atFarm(x,a);atFarm(x,b);x.friends(a,b);
+  x.patchFarm(a,{magicCrystals:12,xp:0});x.patchFarm(b,{xp:9});
+  const kinds=['blue','pieris','apollo','swallowtail'],ids=[];
+  for(const kind of kinds){
+    const {butterfly}=x.store.farmAction(a.account,{action:'summonButterfly',kind});
+    const r=x.store.farmAction(a.account,{action:'butterfly',owner:b.account,butterflyId:butterfly.id});
+    assert.equal(r.visit.kind,kind);ids.push(butterfly.id);
+  }
+  assert.equal(x.store.getFarm(a.account).farm.magicCrystals,0);
+  const slow={action:'slowButterfly',butterflyId:ids[3]};
+  const before=x.snapshot();
+  assert.equal((await x.request(b,{...slow,xp:50})).status,400);assert.equal(before,x.snapshot());
+  x.db.exec("CREATE TRIGGER refuse_slow BEFORE UPDATE ON farms BEGIN SELECT RAISE(ABORT,'interrupted'); END");
+  assert.throws(()=>x.store.farmAction(b.account,slow),/interrupted/);assert.equal(before,x.snapshot());
+  x.db.exec('DROP TRIGGER refuse_slow');
+  const both=await Promise.all([x.request(b,slow),x.request(b,slow)]);
+  assert.deepEqual(both.map(r=>r.status).sort(),[200,409]);
+  const done=both.find(r=>r.status===200).body;
+  assert.deepEqual(done.slowed,{id:ids[3],kind:'swallowtail',reduced:true,xp:1,before:9,after:10});
+  assert.equal(done.farm.level,2);assert.equal(x.store.getFarm(a.account).farm.xp,0);
+  for(const [i,id]of ids.entries())x.db.prepare('UPDATE farm_pollen_trips SET bonus=? WHERE id=?').run([null,'three','five','seven'][i],id);
+  x.advance(LIFE_RULES.butterflyDurationMs);
+  const db=x.reopen();
+  for(const [i,id]of ids.entries()){
+    const body={action:'collectPollen',butterflyId:id};
+    const r=db.farmAction(a.account,body);assert.equal(r.pollenHarvest.kind,kinds[i]);
+    assert.equal(r.pollenHarvest.gains.white,i===3?1:2);
+    assert.equal(db.farmAction(a.account,body).replayed,true);
+  }
+  assert.deepEqual(db.getFarm(a.account).farm.pollen.stock,{white:7,red:0,purple:0,three:1,five:1,seven:1});
+  assert.equal(db.getFarm(b.account).farm.xp,10);
+  assert.throws(()=>db.farmAction(b.account,slow),{code:'BUTTERFLY_LEFT'});
 });

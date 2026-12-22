@@ -380,8 +380,8 @@ export function createLifeStore({activeTrial,season,getLiveActor,homeMarket,db,o
         if(result.replayed)return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
         detail={pollenHarvest:result.pollenHarvest,replayed:false};message=result.message;
       }else if(body.action==='slowButterfly'){
-        detail={slowed:pollen.slow(profile,body.butterflyId,time)};
-        message='蝴蝶慢下来了，这次会少采一份普通花粉。';
+        detail={slowed:pollen.slow(profile,data,body.butterflyId,time)};
+        message='蝴蝶慢下来了，这次会少采一份普通花粉。农场经验 +'+detail.slowed.xp;
       }else if(body.action==='summonButterfly'){
         const kind=butterflyKind(body.kind===undefined?'pearl':body.kind);
         if(data.butterflies.length>=RULES.maxButterflies)fail(409,'BUTTERFLY_CAPACITY','蝴蝶之家已经住满了');

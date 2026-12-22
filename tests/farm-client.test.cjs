@@ -403,6 +403,12 @@ test('蝴蝶之家按选中的种类召唤，倒计时不能领，成熟后只�
   const flight={id:'first',kind:'tiger',expiresAt:180000,ready:false,reduced:false};
   const field={...makeFarm(),magicCrystals:9,butterflies:[],visitors:[],pollen:{flights:[flight],stock:{red:2},releasesLeft:4}};
   await e.load(field);e.api.showButterflies();e.requests[2].resolve({friends:[]});await settle();
+  assert.equal(e.document.body.querySelectorAll('.farm-flight-kind').length,8);
+  for(const name of ['灰蝶','粉蝶','绢蝶','凤蝶']){
+    const btn=label(e,'选择'+name);btn.click();
+    assert.equal(label(e,'选择'+name).getAttribute('aria-pressed'),'true');
+    assert.match(label(e,'选择'+name).textContent,/白色花粉/);
+  }
   label(e,'选择闪蝶').click();
   assert.equal(label(e,'选择闪蝶').getAttribute('aria-pressed'),'true');
   assert.equal(label(e,'收取第 1 只斑蝶的花粉').disabled,true);
@@ -426,7 +432,7 @@ test('只有农场主人可以点来访蝴蝶，减速先确认，失效窗口�
   label(e,'让它继续采粉').click();old.click();assert.equal(e.requests.length,2);
   e.get('.farm-arriving-butterfly').click();label(e,'确认让环蝶减速').click();
   assert.deepEqual({...e.requests[2].options.body},{action:'slowButterfly',butterflyId:'f1'});
-  e.ack(e.requests[2],{...makeFarm(),visitors:[{...trip,reduced:true}]},{receiptId:'slow1',slowed:{id:'f1',reduced:true}});await settle();
+  e.ack(e.requests[2],{...makeFarm(),xp:1,visitors:[{...trip,reduced:true}]},{receiptId:'slow1',slowed:{id:'f1',kind:'ring',reduced:true,xp:1,before:0,after:1}});await settle();
   assert.equal(e.get('.farm-arriving-butterfly').tagName,'div');assert.equal(e.get('.farm-flight-dialog'),null);
   e.api.setOwner('REAL-FRIEND');await settle();e.ack(e.requests[3],{...makeFarm(),owner:{account:'REAL-FRIEND',name:'主家'},visitors:[trip]},{readOnly:true});await settle();
   assert.equal(e.get('.farm-arriving-butterfly').tagName,'div');label(e,'放养蝴蝶').click();

@@ -675,3 +675,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 好友农场的 friendGift 增加 xp 和 items，限额 10，full 表示任一免费药剂没有库存空间。读取不领奖。已进入好友农场时，客户端自动提交一次 friendGift，参数只有 owner 与 day。服务端核对当前会话登记的站台、房间、房主和好友关系。
 - 成功后 friendGift 带 before、after（农场经验）、xp、items 与 stock（本次两种药剂各自的最新库存）。farm 是访客自己的最新状态，targetFarm 仍是房主的访客视图，不给出房主农具库存。原友谊礼包回执和唯一索引沿用，新增礼包不改变魔法水晶余额。
+
+### 蝴蝶采粉与房主经验（第 389 批）
+
+- 农场 summonButterfly 的 kind 新增 blue、pieris、apollo、swallowtail，分别对应灰蝶、粉蝶、绢蝶、凤蝶，缺省仍是 pearl。农场 pollen.stock 和目录增加 white，旧库存读作 0。花粉颜色和产量由服务端结算。
+- slowButterfly 按抵达记录核对房主、在途时间与减速状态。减速和房主农场经验同时入账，回执含本次经验与前后值。不可重复减速或重复领经验。
