@@ -623,6 +623,11 @@
         "id": "frogPrincess",
         "type": 0,
         "label": "青蛙公主"
+      },
+      {
+        "id": "pearlFind3",
+        "type": 0,
+        "label": "拾取木木龙果"
       }
     ],
     "doors": [
@@ -674,6 +679,11 @@
         "id": "baozipuOut",
         "type": 1,
         "label": "巴拉布城西"
+      },
+      {
+        "id": "pearlFindbaozipu",
+        "type": 0,
+        "label": "拾取小力菠菜"
       }
     ],
     "doors": [
@@ -1344,6 +1354,11 @@
         "id": "lu88Pier",
         "type": 0,
         "label": "路易88"
+      },
+      {
+        "id": "pearlFindmatou",
+        "type": 0,
+        "label": "拾取木木龙果"
       }
     ],
     "doors": [
@@ -1757,6 +1772,11 @@
         "id": "duanwuMugwort",
         "type": 0,
         "label": "艾草"
+      },
+      {
+        "id": "pearlFind5",
+        "type": 0,
+        "label": "拾取木木龙果"
       }
     ],
     "doors": [
@@ -1820,6 +1840,11 @@
         "id": "captainMino",
         "type": 0,
         "label": "米诺队长 · 小黑妞米诺"
+      },
+      {
+        "id": "pearlFindnongshe",
+        "type": 0,
+        "label": "拾取小力菠菜"
       }
     ],
     "doors": [
@@ -2045,6 +2070,11 @@
         "id": "mosLava",
         "type": 1,
         "label": "巨蚊兽巢穴"
+      },
+      {
+        "id": "pearlFindvolcano",
+        "type": 0,
+        "label": "拾取小力菠菜"
       }
     ],
     "doors": [
@@ -2192,6 +2222,11 @@
         "id": "duanwuCalamus",
         "type": 0,
         "label": "菖蒲"
+      },
+      {
+        "id": "pearlFind7",
+        "type": 0,
+        "label": "拾取马马哈鱼"
       }
     ],
     "doors": [
@@ -2251,6 +2286,11 @@
         "id": "rallyWood",
         "type": 0,
         "label": "搬运木头"
+      },
+      {
+        "id": "pearlFindtreeHouse",
+        "type": 0,
+        "label": "拾取小力菠菜"
       }
     ],
     "doors": [
@@ -2288,6 +2328,11 @@
         "id": "seaDuty",
         "type": 0,
         "label": "轮值板"
+      },
+      {
+        "id": "pearlFind8",
+        "type": 0,
+        "label": "拾取马马哈鱼"
       }
     ],
     "doors": [
@@ -2440,6 +2485,11 @@
         "id": "alarmPrint",
         "type": 0,
         "label": "土鱼沟告急照片"
+      },
+      {
+        "id": "pearlFindditch",
+        "type": 0,
+        "label": "拾取马马哈鱼"
       }
     ],
     "doors": [

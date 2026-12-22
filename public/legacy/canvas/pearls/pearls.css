@@ -17,3 +17,24 @@ body.sea{--ink:#12546e;--line:#15718f;--paper:#dffaff;--shadow:#124265;--label:#
 .shell{padding:0 0 5px;height:128px;width:135px;background:transparent url(shell.svg) center 5px/106px no-repeat;box-shadow:none;border:0;display:flex;align-items:flex-end;justify-content:center;color:#093c56;text-shadow:0 1px 3px #fff}
 .shell:enabled:hover{transform:translateY(-4px)}
 @media(prefers-reduced-motion:no-preference){.display img{animation:pop .34s ease-out}@keyframes pop{from{transform:translateY(9px) scale(.84)}}}
+
+body.hunt{--ink:#174358;--line:#176276;--shadow:#0c5368;--paper:#fff8d7;--label:#ceffed;--head:#105d72}
+.hunt main{background:linear-gradient(175deg,#fff0bc 0%,#fff9de 62%,#c2efd7 63%,#75d5d9 100%)}
+.hunt #list:not(:has(.check)){grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 74px}
+.find-main{display:grid;grid-template-columns:190px 1fr;gap:13px}
+.find-portrait{border:3px solid #187183;border-radius:23px;display:grid;place-items:center;
+ background:radial-gradient(circle at 18% 18%,#e7fffb 3%,transparent 4%),radial-gradient(circle at 87% 65%,#c0fcea 6%,transparent 7%),
+ radial-gradient(circle at 50% 46%,#fff7d5 6%,#c2f1d6 26%,#63c6ce 70%,#3886a8)}
+.find-portrait img{width:146px;height:145px;object-fit:contain;filter:drop-shadow(0 4px 1px #0d58634f)}
+.find-text{border:2px solid #7e9b77;background:#fffdf1e8;border-radius:22px;padding:8px 14px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.find-text h2{font-size:22px;margin:0;color:#11675d}
+.find-text p{margin:0;line-height:1.6;font-weight:bold;font-size:16px}
+.find-path,.find-bag{display:flex;gap:8px;align-items:center}
+.find-path button{font-size:15px;padding:9px 13px;min-height:43px}
+.find-path .here:disabled{background:#206775;color:white;filter:none;opacity:1;box-shadow:none}
+.find-bag>*{display:flex;align-items:center;justify-content:center;gap:10px;flex:1;font-size:17px;height:65px}
+.find-bag .dish{border:2px solid #26808c;border-radius:14px;background:#efffef}
+.find-bag img{width:54px;height:51px;object-fit:contain}
+.find-bag button{padding:3px 12px;line-height:1.3}
+#nav:has(>button:nth-child(6)){gap:7px}
+#nav:has(>button:nth-child(6)) button{padding:10px 11px}

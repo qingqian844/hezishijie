@@ -68,3 +68,51 @@ test('珍珠数量与背包不一致的响应不能覆盖本地资料',async()=>
   const v=x.complete('16013',['12040']);v.pearls.items[4].quantity++;
   await x.reply(v);assert.equal(x.adopted.length,0);assert.ok(x.btn('核对收据'));
 });
+
+const token=n=>'46274348-88dd-46aa-949b-00000000000'+n;
+function hunting(scene,entry,phase='select',spot=undefined){
+ const x=environment(scene,'#'+entry),d=x.data;
+ const h={phase,turn:phase==='idle'?null:token(1)};
+ if(phase==='search')Object.assign(h,{id:'12041',picked:0,spot});
+ if(phase!=='idle')d.profile.pearlHunt=h;
+ d.pearls.hunt={phase,cap:5,turn:h.turn,...(spot?{id:h.id,picked:0,found:scene===spot,full:false}:{})};
+ return x;
+}
+test('找珍珠 · 接委托需要确认，只有美人鱼处可以选，手记仅导航',async()=>{
+ const x=hunting('coffee','rabbit','idle');await x.reply();x.btn('接下委托').click();x.btn('再想想').click();
+ assert.equal(x.requests.length,1);x.btn('接下委托').click();x.btn('确定').click();
+ const order=x.requests[1].body;assert.equal(order.action,'accept');assert.equal(order.turn,null);
+ const d=structuredClone(x.data),step={phase:'select',turn:token(1)};
+ d.profile.pearlHunt=step;d.profile.revision++;d.pearls.hunt={...step,cap:5};
+ d.receipt={...order,after:step.turn};d.replayed=false;
+ await x.reply(d);x.btn('去找咪咪美人鱼').click();assert.equal(x.messages[0].destination,'mimi');
+ const view=hunting('ballRoom','guide');await view.reply();assert.equal(view.btn('选择小力菠菜'),undefined);
+ const e=hunting('ballRoom','mimi');await e.reply();e.btn('选择小力菠菜').click();e.btn('确定').click();
+ const cmd=e.requests[1].body;
+ assert.equal(cmd.action,'choose');assert.equal(cmd.id,'12041');assert.equal(cmd.spot,undefined);
+ const next=hunting('ballRoom','mimi','search','nongshe').data;
+ next.profile.pearlHunt.turn=next.pearls.hunt.turn=token(2);next.profile.revision++;
+ next.receipt={...cmd,after:token(2)};next.replayed=false;
+ await e.reply(next);e.btn('农舍').click();assert.equal(e.messages[0].destination,'nongshe');
+ assert.equal(e.messages[0].target.scene,'ballRoom');assert.equal(e.messages[0].rule,'pearl-search');
+});
+test('找珍珠 · 到场点实物才可捡，检查错食材和数量，断线重试只发原单',async()=>{
+ const guide=hunting('nongshe','guide','search','nongshe');await guide.reply();
+ assert.equal(guide.btn('拾取小力菠菜'),undefined);assert.ok(guide.btn('回场景找食材'));
+ const e=hunting('nongshe','gather','search','nongshe');await e.reply();
+ const go=e.btn('拾取小力菠菜');go.click();go.click();assert.equal(e.requests.length,2);
+ const cmd=e.requests[1].body;
+ assert.equal(cmd.action,'gather');assert.equal(cmd.scene,'nongshe');assert.equal(cmd.id,undefined);
+ const next=structuredClone(e.data);
+ next.profile.pearlHunt={phase:'search',turn:token(2),picked:1,spot:'baozipu',id:'12041'};
+ next.pearls.hunt={...next.pearls.hunt,turn:token(2),picked:1,found:false};
+ next.profile.inventory.items[0][3]=next.pearls.items[0].quantity=2;next.profile.revision++;
+ next.receipt={...cmd,after:token(2),prize:'12041',before:1,quantity:2,picked:1};next.replayed=false;
+ for(const change of [r=>r.receipt.prize='12042',r=>r.receipt.quantity=4,r=>r.pearls.hunt.full=true,
+    r=>r.pearls.hunt.found=true,r=>r.profile.pearlHunt.spot='7',r=>r.receipt.turn=null]){
+   const bad=structuredClone(next);change(bad);await e.reply(bad);
+   assert.equal(e.adopted.length,0);e.btn('核对收据').click();assert.deepEqual(e.requests.at(-1).body,cmd);
+ }
+ await e.reply({...next,replayed:true});assert.equal(e.adopted.length,1);
+ assert.equal(e.btn('拾取小力菠菜'),undefined);assert.match(e.byId('hint').textContent,/没有重复拾取/);
+});

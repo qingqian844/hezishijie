@@ -903,3 +903,19 @@ test('小黑妞米诺 · 保留小妞、咪咪、小马枪枪的其他选项，�
   assert.equal(frame(e)?.src,'canvas/captain/index.html?v=video-469#'+id);
  }
 });
+
+test('抱抱兔与咪咪 · 接下委托才出现三选一，保留新年送祝福和队长任务',async()=>{
+ for(const scene of ['coffee','ballRoom']){
+  const e=environment(),rabbit=scene==='coffee';e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
+  e.adoptReal(savedProfile(e,{scene,visitOwner:'',pearlHunt:{phase:'select'},summerStories:{captain:{step:1}}}));
+  Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});
+  e.ctx.BoxSocial.owner=null;
+  e.open(rabbit?'baobaotu':'mimi',rabbit?scenes.coffee.dialogues.find(x=>x.name==='抱抱兔'):{name:'咪咪美人鱼',text:'来吧',buttons:[]});
+  const buttons=[1,2,3,4,5,6,7].map(i=>e.control('event'+i)).filter(Boolean);
+  const action=buttons.find(b=>b.textContent===(rabbit?'一起找珍珠':'找珍珠'));
+  assert.ok(action,scene);if(!rabbit)for(const title of ['小黑妞米诺','新年送祝福'])assert.ok(buttons.some(b=>b.textContent===title));
+  action.click();action.onclick();assert.equal(e.transport.length,1);
+  e.ack(0,{profile:e.profile()});await flush();
+  assert.equal(frame(e)?.src,'canvas/pearls/index.html?v=video-471#'+(rabbit?'rabbit':'mimi'));
+ }
+});

@@ -661,3 +661,18 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
 #mapContainer>#captainMino:not([data-step="0"]):not([data-step="5"]):after{display:none}
 #mapContainer>#captainMino[data-step="5"]:after{content:'?';background:#138352;color:white}
 #mapContainer>#captainMino[data-step="6"]:before{content:'米诺 ✓';background:#356438}
+
+#mapContainer>.pearl-find{
+ position:absolute;z-index:185;cursor:pointer;touch-action:manipulation;border-radius:50%;
+ background:radial-gradient(ellipse,#fffada 3%,#fff7aabf 38%,transparent 71%);
+ filter:drop-shadow(0 3px 3px #50331096)
+}
+#mapContainer>.pearl-find[hidden]{display:none!important}
+#mapContainer>.pearl-find img{height:62px;width:68px;object-fit:contain;display:block;pointer-events:none}
+#mapContainer>.pearl-find:before{content:'✦';color:#fff790;text-shadow:0 1px 3px #dc762c;position:absolute;right:-1px;top:-9px;font-size:25px}
+#mapContainer>.pearl-find:after{
+ content:'找珍珠';position:absolute;white-space:nowrap;top:92%;left:50%;transform:translateX(-50%);
+ border-radius:15px;border:2px solid #ffeca1;padding:1px 10px;background:#1b585c;color:white;
+ font:bold 15px/19px 'Microsoft YaHei',sans-serif
+}
+#mapContainer>.pearl-find:is(:focus-visible,:hover){outline:2px dashed #fff6bf;outline-offset:3px}

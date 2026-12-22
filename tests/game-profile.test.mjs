@@ -1732,3 +1732,19 @@ test('米诺导航 · 只找当前一步的场景和 NPC，过期面板与跨站
  }
  const old=sagaRoute(file+'old','5','captain');old.send('mino');assert.equal(old.scope.frame(),old.frame);
 });
+
+test('找珍珠 · 手记只可导航到本次食材的地点，不能发放物品或者奖励',()=>{
+ const file='canvas/pearls/index.html?v=video-471#guide';
+ for(const [id,scene,key,spot] of [['12041','5','nongshe','nongshe'],['12041','6','volcano','volcano'],
+    ['12041','3','baozipu','baozipu'],['12041','7','treeHouse','treeHouse'],['12042','8','ditch','ditch'],['12043','4','matou','quay']]){
+  const {e,scope,frame,send}=sagaRoute(file,scene,'pearl-search'),base=e.ctx.BoxAPI.getProfile();
+  e.ctx.BoxAPI.getProfile=()=>({...base,pearlHunt:{phase:'search',id}});
+  e.ctx.BoxGame.profile.outfit=base.outfit={hat:'shark'};
+  let n=0;const node=e.node('#'+spot);node.hidden=false;node.click=()=>n++;
+  for(const wrong of [{server:2},{scene:'coffee'},{account:'other'}])send(key,wrong);
+  send(id==='12041'?'matou':'volcano');send('mimi');send('gather');send('exchange');
+  send(key,{}, {source:{}});send(key,{}, {origin:'https://else.invalid'});
+  assert.equal(n,0);assert.equal(scope.frame(),frame);
+  send(key);send(key);assert.equal(n,1,scene);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
+});

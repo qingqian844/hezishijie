@@ -1058,3 +1058,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 目录中的 `flight.chance` 是本地基础值。本人院子的 `dream.viewer.flight.chance` 由服务端根据当前密使体验计算，两倍后上限为 100。确认时如状态变化造成报价不符，返回 `DREAM_FLIGHT_QUOTE`，不抽取、不扣除且不占次数。
 - 新收据保存当次 chance，密使另存 usedAt、trialUntil。旧单无 chance 时按 90 核对。查原单时先按原日和原概率核对，再返回当前院子情况，当前有效期可以与原收据不同。
+
+### 抱抱兔的找珍珠委托（第 471 批）
+
+- `GET /api/pearls` 的 `pearls.hunt` 返回阶段 idle、select、search 或 done，进度凭据 turn 及上限 cap。搜索中另有 id、picked、full、found，分别表示食材、本轮累计拾取、当前背包是否已满、当前场景是否可捡。背包按编号和炼金旧键合并计数。
+- `POST /api/pearls/action` 的 accept、choose、gather 带 requestId、turn、server、scene、confirmed=true。首次 turn 为 null，choose 加字符串 id（12041、12042、12043）。要求本人在线同站同场且非来访，水下核对鲨鱼帽。抱抱兔处接单、咪咪美人鱼处定菜、随机地点拾一份，每一步都换进度凭据，旧单按原收据回读，异参冲突。背包与任务同事务保存。原 exchange 成功后将活动委托记为 done，shell 沿用原结算。

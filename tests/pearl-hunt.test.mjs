@@ -121,3 +121,87 @@ test('无珍珠也能照常免费重开；补充不接受跨局、未拥有、�
  assert.notEqual(x.mine(a,'start').mining.active.id,sessionId);
  assert.throws(()=>x.mine(a,'pearl',args),{code:'PEARL_NOT_TIRED'});
 });
+
+function hunting(t){
+  const x=fixture(t),a=x.user(),read=()=>x.store.getPearls(a,x.ctx),hunt=()=>read().pearls.hunt;
+  const go=scene=>x.arrive(a,scene);
+  const body=(action,id)=>({action,turn:hunt().turn,confirmed:true,scene:read().profile.scene,server:1,
+    requestId:randomUUID(),...(id?{id}:{})});
+  const send=cmd=>x.store.pearlAction(a,cmd,x.ctx);
+  function choose(id){
+    go('coffee');send(body('accept'));go('ballRoom');send(body('choose',id));
+  }
+  return {...x,a,read,hunt,go,body,send,choose};
+}
+
+test('珍珠委托 · 三类只选一种，实地拾取换地点，跨日重开不重掷，同种 5 份停捡',t=>{
+  for(const [id,places] of [
+    ['12041',['nongshe','volcano','treeHouse','baozipu']],['12042',['8','ditch','7']],['12043',['5','3','matou']]
+  ]){
+    const {a,seed,choose,read,send,body,go,hunt,reopen,advance,tally}=hunting(t);
+    seed(a,[],id==='12041'?'10033':'shark');
+    const saved=read().profile;assert.equal(hunt().phase,'idle');choose(id);
+    assert.equal(hunt().id,id);assert.equal(hunt().picked,0);
+    assert.throws(()=>send(body('choose',id==='12041'?'12043':'12041')),{code:'PEARL_SELECT'});
+    for(let n=1;n<=5;n++){
+      const target=read().profile.pearlHunt.spot;
+      assert.ok(places.includes(target));go(places.find(p=>p!==target));
+      assert.equal(hunt().found,false);assert.throws(()=>send(body('gather')),{code:'PEARL_SPOT'});
+      go(target);assert.equal(hunt().found,true);
+      const cmd=body('gather');
+      if(n===2){advance(86400000);reopen();assert.equal(read().profile.pearlHunt.spot,target);}
+      const result=send(cmd);
+      assert.deepEqual([result.receipt.prize,result.receipt.before,result.receipt.quantity],[id,n-1,n]);
+      assert.notEqual(result.profile.pearlHunt.spot,target);assert.equal(hunt().picked,n);
+      assert.equal(hunt().found,false);assert.equal(send(cmd).replayed,true);
+      assert.throws(()=>send({...cmd,requestId:randomUUID()}),{code:'PEARL_STALE'});
+      assert.equal(tally(a)[Number(id)-12041],n);
+    }
+    go(read().profile.pearlHunt.spot);assert.equal(hunt().full,true);assert.equal(hunt().found,false);
+    assert.throws(()=>send(body('gather')),{code:'PEARL_LIMIT'});
+    assert.equal(tally(a).reduce((a,b)=>a+b,0),5);assert.equal(read().profile.coins,saved.coins);
+    assert.throws(()=>send(body('accept')),{code:'PEARL_START'});
+  }
+});
+
+test('珍珠委托 · 旧编号与炼金堆栈共计，合成珊瑚结束本次委托，开壳后不恢复旧地点',t=>{
+  const {a,go,read,choose,seed,body,send,pearl,hunt,tally}=hunting(t);
+  seed(a,[['小力菠菜','12041',3,2],['小力菠菜','xiaolibocai',3,2],['马马哈鱼','mamahayu',3],['木木龙果','12043',3,1]]);
+  choose('12041');go(read().profile.pearlHunt.spot);
+  const old=body('gather');send(old);assert.equal(hunt().full,true);
+  assert.deepEqual(tally(a).slice(0,3),[5,1,1]);
+  go('coffee');const cmd=randomUUID();pearl(a,'exchange',cmd);
+  assert.equal(hunt().phase,'done');assert.deepEqual(tally(a).slice(0,4),[4,0,0,1]);
+  go('ditch');assert.ok(['16013','16014'].includes(pearl(a,'shell').receipt.prize));
+  go('coffee');send(body('accept'));assert.equal(hunt().phase,'select');
+  assert.equal(pearl(a,'exchange',cmd).replayed,true);assert.equal(hunt().phase,'select');
+  go('ballRoom');send(body('choose','12043'));assert.equal(hunt().id,'12043');
+  go(old.scene);assert.throws(()=>send({...old,requestId:randomUUID()}),{code:'PEARL_STALE'});
+});
+
+test('珍珠委托 · 场景、帽子、好友房间、站台、字段和回滚，点错或再发不替换选择',t=>{
+  const {a,seed,go,send,body,read,live,db,modify,hunt,store,ctx}=hunting(t);
+  const first=body('accept');
+  assert.throws(()=>send({...first,spot:'nongshe'}),{code:'PEARL_FIELDS'});
+  assert.throws(()=>send({...first,confirmed:false}),{code:'PEARL_FIELDS'});
+  assert.throws(()=>send({...first,server:2}),{code:'PEARL_ROOM'});
+  assert.throws(()=>store.pearlAction(a,first,{sessionId:ctx.sessionId+'x'}),{code:'PEARL_ROOM'});
+  live.get(a).owner='another';assert.throws(()=>send(first),{code:'PEARL_ROOM'});delete live.get(a).owner;
+  assert.equal(send(first).replayed,false);assert.equal(send(first).replayed,true);
+  assert.throws(()=>send(body('choose','12041')),{code:'PEARL_SELECT'});
+  go('ballRoom');const select=body('choose','12042');
+  assert.throws(()=>send(select),{code:'PEARL_SHARK'});seed(a,[]);
+  assert.throws(()=>send({...select,id:'12040'}),{code:'PEARL_FIELDS'});
+  send(select);assert.equal(send(select).replayed,true);
+  assert.throws(()=>send({...select,id:'12043'}),{code:'PEARL_CONFLICT'});
+  const {spot}=read().profile.pearlHunt;go(spot);const cmd=body('gather');
+  assert.throws(()=>send({...cmd,prize:'12041'}),{code:'PEARL_FIELDS'});
+  assert.throws(()=>send({...cmd,turn:null}),{code:'PEARL_STALE'});
+  modify(a,p=>{p.outfit.hat='default';});
+  if(spot!=='7')assert.throws(()=>send(cmd),{code:'PEARL_SHARK'});
+  seed(a,[]);const previous=read();
+  db.exec("CREATE TRIGGER no_pearl BEFORE INSERT ON pearl_receipts BEGIN SELECT RAISE(ABORT,'pearl rollback'); END");
+  assert.throws(()=>send(cmd),/pearl rollback/);assert.deepEqual(read(),previous);
+  db.exec('DROP TRIGGER no_pearl');send(cmd);assert.equal(hunt().picked,1);
+  assert.throws(()=>store.updateProfile(a,{pearlHunt:{spot:'7'}}));
+});
