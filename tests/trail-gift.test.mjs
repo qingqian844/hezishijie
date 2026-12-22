@@ -90,3 +90,42 @@ test('每日隐卫探险之旅：现场领取需确认；指路只换场景，�
   ui.btn('前往迷幻沼泽').click();assert.equal(ui.requests.length,2);
   assert.equal(ui.messages[0].destination,'illusionSwamp');assert.equal(ui.messages[0].target.scene,'boxSchool');
 });
+
+test('中央车站新入口和六枚 GO 依次指向首个未领地点，旧进度、重访、跨日和未登记各自保留',async t=>{
+  const x=fixture(t),{a,read,take,req,guard,wear,tick}=x;
+  const scenes=JSON.parse(readFileSync('public/legacy/local-scenes.js','utf8').match(/const SCENES = (.*);/)[1]);
+  assert.deepEqual(Object.values(scenes).filter(s=>s.ops.some(o=>o.id==='trailStart')).map(s=>s.id),['1']);
+  const titles=read().trail.stops.map(s=>s.title);
+  async function handBook(){
+    const ui=counter('trail-gift',a.profile().scene,'',{},a.profile());
+    await ui.reply({...read(),status:200});
+    return ui;
+  }
+  const guest=await handBook();
+  assert.ok(guest.btn('前往密道'));assert.equal(guest.btn('下一站 · 盒子校园'),undefined);
+  guard();a.visit('1');
+  const fresh=await handBook();
+  for(const title of titles)assert.equal(fresh.btn('前往'+title).textContent,'GO');
+  fresh.btn('下一站 · 盒子校园').click();fresh.btn('前往黑洞').click();
+  assert.equal(fresh.messages.length,1);assert.equal(fresh.messages[0].destination,'boxSchool');
+  assert.equal(fresh.messages[0].target.scene,'1');assert.equal(fresh.requests.length,1);
+  a.visit('gravelDesert');take(req());
+  for(const i of [0,1,3,4,5]){
+    a.visit('1');
+    const ui=await handBook();
+    assert.equal(ui.btn('前往砂砾荒漠').textContent,'重访');
+    ui.btn('下一站 · '+titles[i]).click();
+    assert.equal(ui.messages[0].destination,stops[i]);assert.equal(ui.requests.length,1);
+    if(i===3||i===5)wear(i===3?'10033':'10007');
+    a.visit(stops[i]);
+    const here=await handBook();
+    assert.equal(here.btn('下一站 · '+titles[i]),undefined);
+    assert.equal(here.btn('领取'+titles[i]+'礼包').disabled,false);
+    take(req());
+  }
+  a.visit('1');const done=await handBook();
+  assert.match(done.byId('hint').textContent,/六站都领齐/);
+  assert.equal(done.elements.some(el=>el.isConnected&&el.textContent.startsWith('下一站')),false);
+  tick(86400000);
+  assert.ok((await handBook()).btn('下一站 · 盒子校园'));
+});

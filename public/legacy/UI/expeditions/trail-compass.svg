@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 88">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff8ba"/><stop offset=".4" stop-color="#ffc746"/><stop offset="1" stop-color="#de7622"/>
+    </linearGradient>
+    <linearGradient id="ocean" x2="0" y2="1">
+      <stop stop-color="#004c72"/><stop offset="1" stop-color="#49dbb8"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#422513" stroke-linejoin="round" stroke-width="2.6">
+    <path fill="#f7db86" d="m20 26 21-9 29 13 19-8 18 50-27 8-33-8-42 8Z"/>
+    <path fill="#fff2b6" stroke="none" d="m21 27 18-8 7 52-39 7ZM71 31l17-7 17 47-25 6Z"/>
+    <path stroke="#b37534" fill="none" stroke-linecap="round" stroke-dasharray="3 5" d="M14 68q9-17 21-9t48 2q9-5 8-16"/>
+    <path d="m12 52 10-8m-8 0 8 9m65 8 9 5m-7 2 5-10" stroke="#e2572c"/>
+    <g transform="translate(55 45) rotate(12)">
+      <circle cy="-34" r="9" fill="url(#gold)"/>
+      <circle cy="-34" r="4" fill="#fff7c0" stroke-width="1.4"/>
+      <circle cy="4" r="33" fill="#985221"/>
+      <circle r="33" fill="url(#gold)"/>
+      <circle r="27" stroke="#844619" fill="url(#ocean)" stroke-width="2"/>
+      <path d="M-24 0h48M0-24v48M-16-16l32 32M16-16l-32 32" fill="none" stroke="#dffff2" opacity=".65" stroke-width="1.6"/>
+      <path d="M-19-18A26 26 0 0 1 13-22" fill="none" stroke="#fff9cd" stroke-linecap="round"/>
+      <g transform="rotate(27)" stroke="#492823" stroke-width="1.8">
+        <path d="M0 25-8 0 0-25 8 0Z" fill="#fff2bd"/>
+        <path d="M-8 0 0-25 8 0Z" fill="#ff573d"/>
+        <path fill="#ce352a" stroke="none" d="M0-20V0H7Z"/>
+        <circle r="4.5" fill="url(#gold)"/>
+      </g>
+    </g>
+  </g>
+</svg>

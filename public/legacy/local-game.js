@@ -2392,7 +2392,7 @@
   function openFortune(){
     stop();return openYinweiFrame(fortuneUrl,'隐卫运气榜',scene);
   }
-  const trailGiftUrl='canvas/trail-gift/index.html?v=video-261';
+  const trailGiftUrl='canvas/trail-gift/index.html?v=video-403';
   function openTrailGift(){
     stop();return openYinweiFrame(trailGiftUrl,'每日隐卫探险之旅',scene);
   }
@@ -2603,7 +2603,7 @@
       if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
       if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级装备',scene);}
     }
-    if(id==='trailGift'&&trailStops.includes(scene))return openTrailGift();
+    if(id==='trailStart'&&scene==='1'||id==='trailGift'&&trailStops.includes(scene))return openTrailGift();
     if(id==='ghostEast'&&scene==='4'||id==='ghostCottage'&&scene==='nongshe'){
       stop();return openYinweiFrame('canvas/ghost-party/index.html?v=video-260','幽灵派对',scene);
     }

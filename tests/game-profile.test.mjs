@@ -1283,7 +1283,7 @@ test('急速前进 · 领奖台限本人当前卡与本人房间，普通小游�
 test('顶栏 · 每日探险只带到当前会话的六站礼包手册，不自动领取',async()=>{
  const {e,open,click,confirm}=toolbarGame('coffee2');
  open('tbTower');click('每日隐卫探险');
- await confirm('coffee2','trail-gift/index.html?v=video-261');assert.equal(e.requests.length,1);
+ await confirm('coffee2','trail-gift/index.html?v=video-403');assert.equal(e.requests.length,1);
 });
 
 test('顶栏 · 隐卫运气榜确认本人场景后再开；不能借其他窗口发起切磋或副本跳转',async()=>{
@@ -1297,7 +1297,7 @@ test('顶栏 · 隐卫运气榜确认本人场景后再开；不能借其他窗�
    if(from.includes('tetris')){assert.equal(scope.frame(),frame);continue;}
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
-   assert.equal(scope.frame()?.src,'canvas/trail-gift/index.html?v=video-261');
+   assert.equal(scope.frame()?.src,'canvas/trail-gift/index.html?v=video-403');
  }
 });
 

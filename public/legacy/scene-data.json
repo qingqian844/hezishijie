@@ -67,6 +67,11 @@
         "id": "sportsWheel",
         "type": 0,
         "label": "奥运大转盘"
+      },
+      {
+        "id": "trailStart",
+        "type": 0,
+        "label": "每日隐卫探险之旅"
       }
     ],
     "doors": [

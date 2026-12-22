@@ -4,6 +4,11 @@ main{width:900px;height:552px;grid-template-rows:54px 330px 44px 57px 28px;backg
 article{position:relative;display:grid;grid-template-columns:92px 1fr;align-items:center;justify-items:center;padding:5px 9px 10px 5px;
  border:2px solid #c89a52;border-radius:23px;background:linear-gradient(125deg,#ffe49f,#fffcdf 60%);box-shadow:0 3px #a56f2d,inset 0 0 0 3px #fffbe7}
 article.here{background:linear-gradient(115deg,#cbef98,#f8ffcc);border-color:#4b942d;box-shadow:0 3px #397129,0 0 0 4px #ffcd39}
+article.next:not(.here){background:linear-gradient(120deg,#c4edf2,#fffce0);border-color:#2c897c;box-shadow:0 3px #256159,inset 0 0 0 3px white}
+.step{position:absolute;top:7px;left:7px;width:27px;height:27px;line-height:25px;border-radius:50%;background:#855022;color:#fff5d7;
+ text-align:center;font-weight:bold;border:1px solid #fffbe7;box-shadow:0 1px 1px #60381666}
+.next .step{background:#137769}
+.done .step{background:#75614f}
 article.done:not(.here){background:#f5eacb}
 .guide{grid-row:1/5;width:88px;height:86px;object-fit:contain;filter:drop-shadow(0 4px 1px #73402133)}
 h2{margin:0;font-size:20px;color:#864111}

@@ -1241,6 +1241,13 @@
 #ghostCottage{left:698px;top:157px}
 #mapContainer>:is(#ghostEast,#ghostCottage):is(:hover,:focus-visible){outline:2px solid #fff5b4;filter:brightness(1.14)}
 
+#mapContainer>#trailStart{position:absolute;z-index:185;left:121px;top:61px;width:145px;height:107px;padding:80px 0 0;box-sizing:border-box;
+  border:0;cursor:pointer;background:transparent url("../UI/expeditions/trail-compass.svg") top center/102px 80px no-repeat;
+  text-align:center;font:bold 15px/23px "Microsoft YaHei",sans-serif;color:#fffbd3;text-shadow:0 2px #073b34;filter:drop-shadow(0 2px 1px #27150988)}
+#mapContainer>#trailStart::before{content:"";position:absolute;inset:76px 0 0;border:3px solid #633614;border-radius:18px;
+  box-shadow:inset 0 0 0 2px #ffe68b;background:linear-gradient(#168474,#115249);z-index:-1}
+#mapContainer>#trailStart:is(:hover,:focus-visible){filter:brightness(1.14) drop-shadow(0 0 4px #ffe080);outline:2px solid #ffe5a7;border-radius:22px}
+
 #mapContainer>#trailGift{position:absolute;z-index:185;left:853px;top:267px;width:87px;height:78px;padding:54px 0 0;box-sizing:border-box;
   border:0;border-radius:18px;cursor:pointer;background:transparent url("../UI/gui/gift.png") top center/55px 55px no-repeat;
   text-align:center;font:bold 15px/21px "Microsoft YaHei",sans-serif;color:#fff9c4;text-shadow:0 1px #19252d;filter:drop-shadow(0 2px 1px #110b2666)}
