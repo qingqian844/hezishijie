@@ -66,20 +66,20 @@ test('nine consecutive wins grant each keeper item once, never auto-equip it or 
   assert.equal(b.status,'won');assert.equal(b.receipt.treasure,'won');assert.equal(b.growth.treasure,'won');
   const [reward]=b.receipt.itemsGranted;assert.equal(reward.itemId,w.itemId);assert.equal(reward.name,w.name);
   assert.deepEqual(b.growth.itemsGranted,b.receipt.itemsGranted);owned.push(reward.instanceId);
-  assert.equal(b.receipt.towerMask,i<2?'won':undefined);
-  assert.equal(b.receipt.itemsGranted.length,i<2?2:1);
-  if(i<2)assert.equal(b.receipt.itemsGranted[1].itemId,towerMasks[i].itemId);
+  assert.equal(b.receipt.towerMask,i<towerMasks.length?'won':undefined);
+  assert.equal(b.receipt.itemsGranted.length,i<towerMasks.length?2:1);
+  if(i<towerMasks.length)assert.equal(b.receipt.itemsGranted[1].itemId,towerMasks[i].itemId);
   const item=me().bag.find(r=>r.instanceId===reward.instanceId);assert.equal(item.equippedSlot,null);
   const ledger=x.db.prepare('SELECT acquired_receipt_id AS source FROM kunta_items WHERE account=? AND instance_id=?').get(a,reward.instanceId);
   assert.equal(ledger.source,b.receipt.id);
-  assert.equal(replay().replayed,true);assert.equal(me().bag.length,i+3+Math.min(i+1,2));
+  assert.equal(replay().replayed,true);assert.equal(me().bag.length,i+3+Math.min(i+1,towerMasks.length));
  }
  assert.equal(new Set(owned).size,9);assert.equal(me().towerProgress.complete,true);
  x.reopen();assert.deepEqual(me().towerMisses,{});assert.equal(me().loadout.weapon.itemId,'local:wood');
  const {b}=finish(start(1044));assert.equal(b.receipt.prize,'daily-claimed');
  assert.equal(b.receipt.treasure,undefined);assert.deepEqual(b.receipt.itemsGranted,[]);
  x.advance(day);const next=finish(start(1044)).b;
- assert.equal(next.receipt.treasure,'owned');assert.deepEqual(next.receipt.itemsGranted,[]);assert.equal(me().bag.length,13);
+ assert.equal(next.receipt.treasure,'owned');assert.deepEqual(next.receipt.itemsGranted,[]);assert.equal(me().bag.length,16);
  const initial=me(),w=towerWeapons[8];
  const result=x.act(a,{action:'equip',instanceId:owned[8],slot:'weapon',expectedRevision:initial.revision}).kunta;
  for(const key of ['stamina','strength','agility'])assert.equal(result[key],initial[key]+w.bonuses[key]);
@@ -104,8 +104,10 @@ test('abandon and a defense-only win leave odds intact; failed effect storage ro
  assert.equal(last.send().replayed,true);assert.equal(me().bag.length,4);
 });
 
-test('两层面具与武器分别计次，旧战斗没有面具奖励，面具不能跨层发放',()=>{
- assert.deepEqual(towerMasks.map(m=>[m.name,m.levelReq,m.attribute]),[['护目金刚面具',10,'木'],['钢甲螺蛳面具',20,'水']]);
+test('前五层面具与武器分别计次，旧战斗没有面具奖励，面具不能跨层发放',()=>{
+ assert.deepEqual(towerMasks.map(m=>[m.name,m.levelReq,m.attribute]),[['护目金刚面具',10,'木'],['钢甲螺蛳面具',20,'水'],
+  ['炽焰罗刹面具',25,'火'],['大眼呆熊面具',28,'土'],['黄金鹰眼面具',31,'金']]);
+ assert.ok(towerMasks.slice(2).every(m=>m.provenance==='guide-528968-mask-local-stats'));
  for(const t of TOWER_TARGETS)assert.equal(t.towerMask,t.targetId===999+t.floor*5?towerMasks[t.floor-1]:undefined);
  for(const m of towerMasks){
   assert.equal(m.originalItemId,null);
@@ -132,7 +134,7 @@ test('两层面具与武器分别计次，旧战斗没有面具奖励，面具�
  assert.deepEqual(state.towerMisses,{});assert.equal(draw(target).itemsGranted.length,0);
  assert.throws(()=>draw({...target,towerMask:towerMasks[1]}),/Invalid keeper treasure/);
 });
-test('低级可领不可戴，升至 10 级和 20 级立即可戴，属性随装备切换，战斗保留开战面具',t=>{
+test('低级可领不可戴，升至五种佩戴等级立即可戴，属性随装备切换，战斗保留开战面具',t=>{
  const {x,a,me,start,finish}=prepared(t);
  const xp=n=>x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(n,a);
  const wear=instanceId=>x.act(a,{action:'equip',slot:'mask',instanceId,expectedRevision:me().revision}).kunta;
@@ -149,7 +151,7 @@ test('低级可领不可戴，升至 10 级和 20 级立即可戴，属性随装
   assert.equal(source.id,b.receiptId);
  }
  for(const [i,id] of ids.entries()){
-  const m=towerMasks[i],gate=[1800,6175][i];
+  const m=towerMasks[i],gate=[1800,6175,9300,11475,13875][i];
   xp(gate-1);const before=me();
   assert.equal(before.level,m.levelReq-1);assert.throws(()=>wear(id),{code:'KUNTA_ITEM_LEVEL'});
   assert.deepEqual(me(),before);xp(gate);
@@ -161,10 +163,11 @@ test('低级可领不可戴，升至 10 级和 20 级立即可戴，属性随装
   assert.equal(pub.loadout.mask.itemId,m.itemId);assert.equal(pub.loadout.mask.instanceId,undefined);
   assert.equal(me().loadout.mask.instanceId,id);
  }
- const b=start(1009);assert.equal(b.combat.equipment.mask.attribute,'水');
+ x.scene(a,'tower2F');
+ const b=start(1009);assert.equal(b.combat.equipment.mask.attribute,'金');
  assert.equal(finish(b).b.receipt.towerMask,undefined);
  const off=x.act(a,{action:'unequip',slot:'mask',expectedRevision:me().revision}).kunta;
- assert.equal(off.attribute,'普通');assert.equal(off.tower.combat.equipment.mask.attribute,'水');
+ assert.equal(off.attribute,'普通');assert.equal(off.tower.combat.equipment.mask.attribute,'金');
  assert.deepEqual(off.stats.bonus,base);
 });
 test('二件同获时第二件入袋失败会一并撤销武器、计数和本轮结算',t=>{
@@ -178,4 +181,29 @@ test('二件同获时第二件入袋失败会一并撤销武器、计数和本�
  const result=last.next;
  assert.deepEqual(result.receipt.itemsGranted.map(v=>v.itemId),['tower:pillow','mask:tower-goggles']);
  assert.equal(last.send().replayed,true);assert.equal(me().bag.length,4);
+});
+
+
+test('三至五层沿用开战快照，旧存档不补发面具，隔天换新战斗后才结算',t=>{
+ const {x,a,me,start,finish}=prepared(t);
+ for(let floor=1;floor<=5;floor++){
+  x.scene(a,'tower'+floor+'F');
+  const id=999+5*floor,b=start(id);
+  if(floor<=2){finish(b);continue;}
+  const m=towerMasks[floor-1],w=towerWeapons[floor-1];
+  assert.equal(b.target.towerMask.itemId,m.itemId);
+  const copy=x.db.prepare("UPDATE kunta_tower_battles SET data=json_remove(data,'$.target.towerMask') WHERE account=? AND id=?");
+  assert.equal(copy.run(a,b.id).changes,1);x.reopen();
+  const old=me().tower;assert.equal(old.target.towerMask,undefined);
+  const {b:done,replay}=finish(old);
+  assert.deepEqual(done.receipt.itemsGranted.map(v=>v.itemId),[w.itemId]);assert.equal(done.receipt.towerMask,undefined);
+  assert.equal(replay().replayed,true);assert.equal(me().towerMisses[m.itemId],2);
+  assert.equal(finish(start(id)).b.receipt.prize,'daily-claimed');
+  assert.equal(me().bag.some(item=>item.itemId===m.itemId),false);
+  x.advance(day);
+  const next=finish(start(id)).b.receipt;
+  assert.equal(next.treasure,'owned');assert.equal(next.towerMask,'won');
+  assert.deepEqual(next.itemsGranted.map(v=>v.itemId),[m.itemId]);
+  assert.equal(me().towerMisses[m.itemId],undefined);
+ }
 });

@@ -20,14 +20,20 @@ export const towerWeapons=Object.freeze(rows.map(([key,name,stamina,strength,agi
 })));
 
 // The first two floors, level requirements and elements come from
-// 5068 guides 103707 and 103708. Bonuses and odds are local.
+// 5068 guides 103707 and 103708. 7k7k 528968 gives names, floors
+// and drop eligibility for 3–5, but not their stats or wearable levels.
+// The 4F scene spells its keeper 大烟呆熊; mission 69 and the mask use 大眼.
+// Local equipment levels stay within the playable range of 1–31.
 export const towerMasks=Object.freeze([
  ['goggles','护目金刚面具',10,'木',6,1,2],
- ['snail','钢甲螺蛳面具',20,'水',10,2,2]
+ ['snail','钢甲螺蛳面具',20,'水',10,2,2],
+ ['flame','炽焰罗刹面具',25,'火',8,4,2],
+ ['bear','大眼呆熊面具',28,'土',18,2,1],
+ ['eagle','黄金鹰眼面具',31,'金',10,3,5]
 ].map(([key,name,levelReq,attribute,stamina,strength,agility],i)=>Object.freeze({
  itemId:'mask:tower-'+key,name,type:'mask',levelReq,attribute,artKey:'mask-tower-'+key,originalItemId:null,
- bonuses:Object.freeze({stamina,strength,agility}),provenance:'guide-'+(103707+i)+'-mask-local-bonuses',
- description:attribute+'属性 · 体力 +'+stamina+'　力量 +'+strength+'　敏捷 +'+agility
+ bonuses:Object.freeze({stamina,strength,agility}),provenance:i<2?'guide-'+(103707+i)+'-mask-local-bonuses':'guide-528968-mask-local-stats',
+ description:(i>=2?'本地 · ':'')+attribute+'属性 · 体力 +'+stamina+'　力量 +'+strength+'　敏捷 +'+agility
 })));
 
 export function towerTreasure(floor,targetId){

@@ -584,3 +584,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/spirits/classroom` 追加 `classroom.raffle`，包含 cost、prizes、draws、hasSpace、last、available。保留原 last 听课记录。available 表示上次同类药品当前数量或该枚蛋是否仍在等待孵化，不能用于再次领取。
 - 原 `POST /api/spirits/classroom/action` 传 draw、version 1、requestId、server、confirmed true、cost 100、expectedCredits、expectedDraws。只接受本人在线小屋且未在课中，先核对余额、累计次数和含预留的总容量。服务端等概率选一项，扣学分、加订单、发奖在同一事务完成。精灵蛋回执含 eggId，道具含操作前后数量。
 - 相同请求回原回执及实时余额，同编号改参数冲突。余额以后再次累到 100 也不能重复提交旧报价。拒绝自填奖品、溢出库存及满仓，兼容只有课程记录的存档。
+
+### 使命之塔面具三至五层（第 370 批）
+
+- 三层 1014、四层 1019、五层 1024 在开战目标中分别增加 `mask:tower-flame`、`mask:tower-bear`、`mask:tower-eagle`。均为本地键，originalItemId 为空。塔战的 towerMask、itemsGranted、towerMisses 与第 355 批同义。
+- 结算只用本场目标实际携带的奖项。兼容只有武器的旧目标，保底进度、同日结算和领取记录保持不变。

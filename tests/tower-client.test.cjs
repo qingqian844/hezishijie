@@ -300,6 +300,12 @@ test('all forty upper-floor URLs bind the scene and the local portrait, never an
   assert.ok(e.get('.tw-title').getAttribute('aria-label').startsWith('使命之塔'+'〇一二三四五六七八九'[t.floor]+'层 · '));
   assert.equal(e.api.targetId,t.targetId);assert.ok(e.app.textContent.includes(t.name),e.app.textContent);
   assert.ok(e.all('img').some(img=>img.src==='/legacy/UI/tower/'+t.artKey+'.svg'));
+  if(t.towerMask){
+   const mask=e.get('.keeper-mask');
+   assert.ok(mask.textContent.includes(t.towerMask.name));
+   assert.ok(mask.textContent.includes('Lv'+t.towerMask.levelReq+' · '+t.towerMask.attribute));
+   assert.equal(mask.textContent.includes('（本地）'),t.floor>=3);
+  }else assert.equal(e.get('.keeper-mask'),null);
   start(e);assert.equal(actions(e)[0].options.body.targetId,t.targetId);
   e.api.close();
  }

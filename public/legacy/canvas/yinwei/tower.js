@@ -258,15 +258,16 @@
   function treasurePanel(parent,item,kind,claimed){
     const box=node('div',kind?'tw-treasure found':'tw-treasure preview');
     const caption=node('div');
+    const localMask=item.provenance==='guide-528968-mask-local-stats';
     const mask=item.type==='mask',level=mask?'Lv'+item.levelReq+' · '+item.attribute:'';
     if(mask)box.classList.add('keeper-mask');
     const status=treasureText(item,kind,claimed);
     const paired=kind&&parent.classList.contains('tw-keeper-pair');
-    const prefix=kind==='won'?(mask?'获得面具 · ':'获得武器 · '):'首领珍藏 · ';
+    const prefix=localMask?'':kind==='won'?(mask?'获得面具 · ':'获得武器 · '):'首领珍藏 · ';
     const brief=kind==='won'?'已获得'+(mask?' '+level:''):kind==='owned'?'已收藏':status.replace('今日已试，','');
-    caption.append(node('strong','',paired?item.name:prefix+item.name+(mask?'　'+level:'')),
+    caption.append(node('strong','',paired?item.name:prefix+item.name+(mask?'　'+level+(localMask?'（本地）':''):'')),
       node('span','',paired?brief:status));
-    const detail='本地按每日首次有效获胜有 1/3 机会计算，连续两次未得，第三次必得。每种限一件。';
+    const detail=(localMask?'面具佩戴等级及属性为本地设定。':'')+'本地按每日首次有效获胜有 1/3 机会计算，连续两次未得，第三次必得。每种限一件。';
     box.title=detail;box.setAttribute('aria-label',caption.textContent+'。'+detail);
     box.append(root.BoxKuntaCard.icon(item),caption);parent.append(box);
   }
