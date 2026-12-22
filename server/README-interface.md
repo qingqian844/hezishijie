@@ -413,3 +413,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/garage` 返回 `catalog.course` 和本人 `garage.course`。`best` 按顺序存 42 个最好名次，零表示未完赛。`cleared` 为连续夺冠数，`next` 为下一关的 1 起算编号，全部通过后为空。
 - `POST /api/garage/action` 提交 `{action:"startCourse",instanceId,previousRaceId,round}`。服务端按关号 1–42 选择对手和赛程，核对本人实时房间、车辆、空闲、上一场编号、晋级、等级与扳手。`race.mode` 仍为 `challenge`，附 `course` 和扣费。沿用 `rallyBoost`、`finishRace`。完赛一次写回赛程成绩，`race.reward.energy` 为实际入库能量。与 `startChallenge` 的自由赛成绩分开。
+
+### 扳手自然恢复
+
+- 自己车库的 `garage.wrenchClock` 给出 `{cap,intervalMs,nextAt}`，`nextAt` 为下一把的服务端时间戳，未领车库礼包或当前达到上限时为空。访客不返回此计时资料。`wrenches` 和背包库存包含当前可用的恢复量。
+- 无新增领取接口。每次读存档在内存中计算，下一次正常成功写入时才一并保存数量与下次时间，失败或重试不会多加。

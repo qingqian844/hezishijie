@@ -1,4 +1,5 @@
 import {ALL_CHARMS,charmCollection,readCharmCase} from './garage-charms.mjs';
+import {recoverWrenches,saveWrenchClock,wrenchClock} from './garage-wrenches.mjs';
 import {GARAGE_COURSE,courseBook,enterCourse,recordCourse,payTrackEnergy} from './garage-course.mjs';
 import {raceRibbons} from './sports-season.mjs';
 import {randomUUID,randomInt} from 'node:crypto';
@@ -25,8 +26,17 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
   return row?{trainingResult:JSON.parse(row.result)}:{};
  }
  const heroes=createGarageHeroes({db,blocked,reserved,isDeploymentDraining});
- const read=account=>{const row=one('SELECT data FROM garage_state WHERE account=?',account),data=row?JSON.parse(row.data):initial();if(!data.tasks)data.tasks=initialTasks();return data;};
- const write=(account,data)=>run('INSERT INTO garage_state VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),now());
+ const read=account=>{
+  const row=one('SELECT data,updated_at FROM garage_state WHERE account=?',account);
+  const data=row?recoverWrenches(JSON.parse(row.data),now(),row.updated_at):initial();
+  if(!data.tasks)data.tasks=initialTasks();
+  return data;
+ };
+ const write=(account,data)=>{
+  const time=now();
+  saveWrenchClock(data,time);
+  return run('INSERT INTO garage_state VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);
+ };
  const claim=account=>!!one('SELECT claim FROM claims WHERE account=? AND claim=?',account,'garage-starter');
  const icy=id=>ICE_CREAM_CARS.find(c=>c.id===id);
  const enrich=({diagramTier,...car})=>({
@@ -52,7 +62,7 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
   const training=data.training?{...data.training,remainingMs:Math.max(0,data.training.readyAt-now()),ready:now()>=data.training.readyAt}:null;
   const race=data.race?{...data.race,ready:now()>=data.race.readyAt,remainingMs:Math.max(0,data.race.readyAt-now()),racers:data.race.racers.map(c=>({...c,progress:Math.max(0,Math.min(1,(now()-data.race.startedAt)/c.durationMs))}))}:null;
   if(readOnly&&race){delete race.hero;delete race.sports;delete race.sportsWeek;delete race.mapDrop;delete race.course;}
-  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,cars:data.cars.map(({charmVersion,...car})=>enrich(readOnly||!charmVersion?car:{...car,charmVersion})),selectedCarId:data.selectedCarId,xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{...lastTraining(profile.account),...(season?.slot(profile.account,'race',now())!=null&&{sportsRace:true}),challenge:standings(data),course:courseBook(data),...(iceCreamStock?{iceCream:iceCreamStock(profile.account)}:{}),tuning:tuningPlans(data,partRuns(profile.account)),completedFriendRaces:countGarageRaces(profile.account),charmCase:charmCollection(data,friendCharmCase(profile.account)),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
+  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,cars:data.cars.map(({charmVersion,...car})=>enrich(readOnly||!charmVersion?car:{...car,charmVersion})),selectedCarId:data.selectedCarId,xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{...lastTraining(profile.account),...(season?.slot(profile.account,'race',now())!=null&&{sportsRace:true}),challenge:standings(data),course:courseBook(data),wrenchClock:wrenchClock(data),...(iceCreamStock?{iceCream:iceCreamStock(profile.account)}:{}),tuning:tuningPlans(data,partRuns(profile.account)),completedFriendRaces:countGarageRaces(profile.account),charmCase:charmCollection(data,friendCharmCase(profile.account)),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
  }
  const response=(profile,data,extra={})=>({profile,garage:view(profile,data),readOnly:false,serverTime:now(),...extra});
  function getGarage(account,ownerAccount=account){return transaction(()=>{

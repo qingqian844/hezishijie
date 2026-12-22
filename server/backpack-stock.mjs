@@ -7,7 +7,7 @@ import {ALL_SPECIES} from './spirit-catalog.mjs';
 import {medicineRows} from './spirit-medicines.mjs';
 
 const garageTools=[
-  ['wrenches','扳手','wrench','赛车训练的消耗品。'],
+  ['wrenches','扳手','wrench','不足 30 把时每 10 分钟自动恢复一把。赛车训练的消耗品。'],
   ['energy','能量','energy','比赛和部分训练会消耗能量。'],
   ['eggCrystals','蛋晶','egg','用于在车库提前完成训练。'],
   ['toolboxes','简易工具箱','toolbox','可以在车库安装的设备。']

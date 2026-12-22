@@ -109,3 +109,73 @@ test('second card requires an actual tire output and keeps old already-stamped s
  assert.equal(result.garage.tasks.active.id,T[2].id);assert.equal(result.garage.tire,null);
  assert.equal(result.garage.level,2);assert.equal(result.garage.tasks.claimed.length,2);
 });
+
+test('扳手每十分钟恢复一把，过界读取和好友访问都不写库，训练和市场沿用同一时钟',t=>{
+ const x=fixture(t),{a,b}=x,step=600000;
+ const enter=account=>x.store.savePosition(account,{scene:'garage',server:1,visitOwner:account});
+ const state=()=>x.store.getGarage(a).garage,book=()=>x.store.getBackpack(a).book.stock.equipment.find(r=>r.id==='wrenches')?.count??0;
+ const act=fields=>x.action(a,fields);
+ enter(a);enter(b);
+ x.store.respondFriend(b,x.store.requestFriend(a,b).request.id,'accept');
+ x.advance(step*8);assert.equal(state().wrenches,0);assert.equal(state().wrenchClock.nextAt,null);
+ const car=act({action:'claimStarter'}).garage.cars[0];
+ const task=act({action:'train',instanceId:car.instanceId,mode:'basic'}).training;
+ const due=task.startedAt+step;
+ assert.deepEqual(state().wrenchClock,{nextAt:due,cap:30,intervalMs:step});
+ x.advance(step-1);assert.equal(state().wrenches,15);assert.equal(book(),15);
+ const finished=act({action:'finishTraining',trainingId:task.trainingId});
+ assert.equal(finished.garage.wrenchClock.nextAt,due);
+ x.advance(1);const saved=x.raw(a),revision=x.store.getProfile(a).revision;
+ for(let i=0;i<3;i++){
+  assert.equal(state().wrenches,16);assert.equal(state().wrenchClock.nextAt,due+step);
+  assert.equal(x.store.getGarageWorkshop(a).garage.wrenches,16);assert.equal(book(),16);
+  const friend=x.store.getGarage(b,a).garage;
+  assert.equal(friend.wrenches,16);assert.equal(friend.wrenchClock,undefined);
+ }
+ assert.equal(x.store.getProfile(a).revision,revision);assert.deepEqual(x.raw(a),saved);
+ x.advance(step*2+12345);x.reopen();
+ assert.equal(state().wrenches,18);assert.equal(state().wrenchClock.nextAt,due+3*step);
+ const paid=act({action:'buySupply',kind:'wrenches',quantity:1});
+ assert.equal(x.raw(a).wrenches,19);assert.equal(paid.garage.wrenchClock.nextAt,due+3*step);
+ x.advance(step-12346);assert.equal(book(),19);
+ x.advance(1);assert.equal(book(),20);
+ x.advance(step*100);assert.equal(state().wrenches,30);assert.equal(state().wrenchClock.nextAt,null);
+ const after=act({action:'train',instanceId:car.instanceId,mode:'basic'});
+ assert.equal(after.garage.wrenches,15);assert.equal(after.garage.wrenchClock.nextAt,after.training.startedAt+step);
+});
+
+test('旧档从车库最后写入开始折算，满额不存余时，商城购买超额的扳手不会丢失',t=>{
+ const x=fixture(t),{a}=x,step=600000;
+ x.store.savePosition(a,{scene:'garage',server:1,visitOwner:a});
+ x.prepare();const data=x.raw(a);
+ delete data.nextWrenchAt;data.wrenches=5;x.put(a,data);
+ x.advance(2*step+42);x.reopen();
+ assert.equal(x.store.getGarage(a).garage.wrenches,7);
+ assert.deepEqual(x.raw(a),data);
+ const gift=x.action(a,{action:'buySupply',kind:'wrenches',quantity:40});
+ assert.equal(gift.garage.wrenches,47);assert.equal(gift.garage.wrenchClock.nextAt,null);
+ x.advance(step*200);x.reopen();
+ assert.equal(x.store.getGarage(a).garage.wrenches,47);
+ const before=x.store.getProfile(a).revision;
+ const first=x.action(a,{action:'train',instanceId:gift.garage.cars[0].instanceId,mode:'basic'});
+ assert.equal(first.garage.wrenches,32);assert.equal(first.garage.wrenchClock.nextAt,null);
+ assert.equal(first.profile.revision,before+1);
+ x.advance(step);
+ assert.equal(x.store.getGarage(a).garage.wrenches,32);
+});
+
+test('自然恢复的扳手用于开工，不接受客户端自行记账或重复使用',t=>{
+ const x=fixture(t),{a}=x;
+ x.store.savePosition(a,{scene:'garage',server:1,visitOwner:a});x.prepare();
+ const row=x.raw(a);row.wrenches=29;x.put(a,row);
+ const start=(requestId,version=0)=>x.store.garageWorkshopAction(a,{action:'startResearch',recipeId:'local-apple-car',expectedVersion:version,requestId});
+ assert.throws(()=>start('early-research'),/扳手|资源/);
+ x.advance(600000);
+ assert.equal(x.store.getGarageWorkshop(a).garage.wrenches,30);
+ rejected(()=>x.action(a,{action:'selectCar',instanceId:row.cars[0].instanceId,wrenches:300}),'GARAGE_FIELDS');
+ const begun=start('recovered-wrench');
+ assert.equal(begun.garage.wrenches,0);
+ assert.equal(start('recovered-wrench').replayed,true);
+ assert.equal(x.store.getGarage(a).garage.wrenches,0);
+ assert.equal(x.raw(a).wrenches,0);
+});

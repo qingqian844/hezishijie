@@ -854,3 +854,14 @@
 #garageGrowthLayer .garage-course-description strong{font-size:23px;color:#902d09}
 #garageGrowthLayer .garage-course-description span{font-size:16px}
 #garageGrowthLayer .garage-course footer{padding:0 6px}
+
+#garagePlayerLot .garage-floor-hud span:has(.garage-wrench-clock),
+#garageGrowthLayer .garage-growth-hud .garage-growth-resource:has(.garage-wrench-clock){position:relative}
+#garagePlayerLot .garage-wrench-clock,#garageGrowthLayer .garage-wrench-clock{
+ color:#fcffac;background:#184e71;border:2px solid #7ce5fb;border-radius:12px;padding:0 7px;
+ font:bold 14px/20px Arial,sans-serif;white-space:nowrap;text-shadow:0 1px #112b33;font-variant-numeric:tabular-nums
+}
+#garagePlayerLot .garage-wrench-clock,#garageGrowthLayer .garage-growth-hud .garage-wrench-clock{
+ position:absolute;z-index:3;left:50%;top:calc(100% + 2px);transform:translateX(-50%);box-shadow:0 1px 3px #062b42aa
+}
+#garageGrowthLayer .garage-course footer small.garage-wrench-clock{display:inline-block;margin-top:1px;font-size:13px;line-height:17px}

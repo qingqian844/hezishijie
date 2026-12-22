@@ -113,8 +113,43 @@
  }
  function status(){const el=make('div','garage-growth-status',errorText||(viewBusy()?'请稍候…':''));el.setAttribute('role',errorText?'alert':'status');el.setAttribute('aria-live','polite');return el;}
  function header(title){panel.append(make('h2','garage-growth-title',title),button('garage-growth-close','关闭',close));if(readOnly())panel.append(make('p','garage-growth-owner','正在参观 '+ownerName()+' 的车库 · 只读'));}
+ let wrenchTimer=0;
+ function stopWrenchClock(){
+  if(wrenchTimer)root.clearTimeout?.(wrenchTimer);
+  wrenchTimer=0;
+ }
+ // Display the server's next tick. The counter can only change on a fresh
+ // read or action response, never by completing a browser timer.
+ function bindWrenches(holder){
+  const info=state?.wrenchClock;
+  if(!info||readOnly()||!Number.isSafeInteger(info.cap)||!Number.isSafeInteger(info.intervalMs))return;
+  holder.title='扳手每 '+info.intervalMs/60000+' 分钟恢复一把，自动恢复至 '+info.cap+' 把';
+  if(!Number.isSafeInteger(info.nextAt)||!root.setTimeout)return;
+  const account=profile.account,owner=ownerVersion,clock=make('small','garage-wrench-clock');
+  holder.append(clock);
+  stopWrenchClock();
+  const tick=()=>{
+   const left=Math.max(0,Math.ceil((info.nextAt-time())/1000));
+   clock.textContent=left?'+1 '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):'正在恢复';
+   wrenchTimer=root.setTimeout(async()=>{
+    if(!clock.isConnected||owner!==ownerVersion||account!==profile.account||readOnly())return;
+    if(time()<info.nextAt){tick();return;}
+    wrenchTimer=0;
+    if(viewBusy())return;
+    const result=await reload();
+    if(!result&&clock.isConnected){clock.textContent='请刷新';return;}
+    if(owner===ownerVersion&&account===profile.account&&root.BoxGarageWorkshop?.visible)
+     root.BoxGarageWorkshop.refresh?.();
+   },left?Math.min(1000,Math.max(100,info.nextAt-time()+25)):1200);
+  };
+  tick();
+ }
  function hud(){
-  const bar=make('div','garage-growth-hud');[['LV',state?.level],['扳手',state?.wrenches],['能量',state?.energy],['蛋晶',state?.eggCrystals],[readOnly()?'我的盒币':'盒币',profile.coins]].forEach(([label,value])=>bar.append(make('span','garage-growth-resource',label+' '+actual(value))));panel.append(bar);
+  const bar=make('div','garage-growth-hud');[['LV',state?.level],['扳手',state?.wrenches],['能量',state?.energy],['蛋晶',state?.eggCrystals],[readOnly()?'我的盒币':'盒币',profile.coins]].forEach(([label,value])=>{
+   const item=make('span','garage-growth-resource',label+' '+actual(value));
+   if(label==='扳手')bindWrenches(item);
+   bar.append(item);
+  });panel.append(bar);
  }
  function selectedCar(cls='garage-growth-car',onClick=openModes){
   const row=car();if(!row)return make('div','garage-growth-empty',readOnly()?'这位好友的车库还没有赛车':'还没有赛车，领取跑跑准备的装备吧！');
@@ -158,6 +193,7 @@
  }
  let production=null,lot=null,lotTimer=0;
  function clearLot(){
+  stopWrenchClock();
   if(lotTimer)root.clearTimeout?.(lotTimer);
   lotTimer=0;lot?.remove();lot=null;
  }
@@ -229,7 +265,7 @@
   const line=make('div','garage-floor-hud'),who=make('strong','',(state.owner.name||profile.name||'我的')+'的车库');
   line.append(who,make('b','','LV. '+actual(state.level)));
   for(const [id,label,value] of [['wrench','扳手',state.wrenches],['energy','能量',state.energy],['egg','蛋晶',state.eggCrystals]]){
-   const entry=make('span','',actual(value));entry.title=label;entry.append(prop(id,'garage-hud-icon',label));line.append(entry);
+   const entry=make('span','',actual(value));entry.title=label;entry.append(prop(id,'garage-hud-icon',label));if(id==='wrench')bindWrenches(entry);line.append(entry);
   }
   lot.append(line);
  }
@@ -1336,6 +1372,7 @@
    if(result?.race?.course?.round===current)mount('race','七组挑战赛');
    else reload();
   },!!reason&&!active);
+  if(!active)bindWrenches(copy);
   foot.append(copy,button('garage-growth-race-start','返回',openRaceGuide));
   if(!active&&need&&!locked&&!low&&root.BoxGarageWorkshop?.openMarket)
    foot.append(button('garage-growth-race-start garage-challenge-join','去补给',()=>root.BoxGarageWorkshop.openMarket()));
@@ -1676,7 +1713,7 @@
   panel.querySelectorAll('.garage-growth-race-car').forEach(el=>{el.style.left=(10+Math.min(1,Math.max(0,(time()-Number(el.dataset.started))/Number(el.dataset.duration)))*690)+'px';});
  }
  function startClock(){clearInterval(timer);timer=setInterval(tick,100);tick();}
- function render(){if(!panel||mode==='pending')return;clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,joint,paint,tune,guide,intro,lesson:lessonView,modes,training,supply,equipment,tire,tasks,raceGuide,rally,challenge,heroes,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
+ function render(){if(!panel||mode==='pending')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,joint,paint,tune,guide,intro,lesson:lessonView,modes,training,supply,equipment,tire,tasks,raceGuide,rally,challenge,heroes,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
  function open(){syncOwner();mount('garage','我的赛车车库');reload();}
  function openCars(){
   syncOwner();if(viewBusy())return false;
