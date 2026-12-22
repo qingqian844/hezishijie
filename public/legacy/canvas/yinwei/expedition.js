@@ -67,7 +67,7 @@
  function nav(place,view){host.postMessage({type:'box-world:yinwei-mission-nav',scene:place,view},root.location.origin);}
  function selectDepth(){
   const row=route();if(!row)return;
-  const next=row.stages.findIndex(t=>!earned(t));selected=next<0?row.stages.length-1:next;
+  selected=firstUncleared(row);
   gate=row.field?0:1;
  }
  function validEnvoy(b,target,bag){
@@ -247,6 +247,62 @@
  const roomOf=(row,depth)=>row?.id===1?1054+Math.floor((depth-1)/2):row?.sourceId;
  const backdrop=id=>'assets/interiors/'+id+'.svg';
  const titleOf=(row,id)=>row.name+(row.id===1?floorNames[id-1054]:'');
+ // The September guide describes opening a map at the top left. This
+ // diagram follows the six item grades, not coordinates from a saved map.
+ const recommendations={1:'20～25',5:'20～25',2:'30～35',3:'35～40',4:'40～45'};
+ function firstUncleared(row){
+  const next=row.stages.findIndex(t=>!earned(t));
+  return next<0?row.stages.length-1:next;
+ }
+ function routeMap(){
+  const row=route(),current=stage(),next=firstUncleared(row);
+  const known=row.stages.filter(earned).length,complete=known===row.stages.length;
+  const panel=el('section','ex-book ex-atlas'),title=row.name+'地图';
+  panel.setAttribute('aria-label',title);
+  const meta=el('div','ex-atlas-meta');
+  meta.append(el('b','',data.habitats[row.scene]+'　/　'+row.name),
+   el('span','','本地路线示意 · 选关不扣精力'),el('b','','已通过 '+known+' / '+row.stages.length+' 关'));
+  const main=el('div','ex-atlas-main'),trail=el('nav','ex-trail'),side=el('section','ex-atlas-info');
+  trail.setAttribute('aria-label','按路线选择关卡');
+  function back(i=selected){
+   if(view!=='map'||row!==route()||blocked()||!open(row,i))return;
+   selected=i;change('route');
+   app.querySelectorAll('.ex-track .ex-grade')[i]?.focus?.({preventScroll:true});
+  }
+  row.stages.forEach((t,i)=>{
+   const ok=open(row,i),done=earned(t),here=i===selected;
+   const status=here?'你在这里':!ok?'未解锁':done?'已通过':'下一关';
+   const pin=button('',()=>back(i),'ex-pin',blocked()||!ok);
+   pin.dataset.index=String(i+1);pin.dataset.done=String(done);
+   pin.setAttribute('aria-label','地图第 '+t.depth+' 关 · '+status);
+   if(here)pin.setAttribute('aria-current','step');
+   const detail=row.id===1?floorNames[roomOf(row,t.depth)-1054]+' · '+t.grade:t.grade;
+   pin.title=detail+'　'+(ok?'第 '+t.depth+' 关':'请先通过第 '+i+' 关');
+   pin.append(el('strong','',String(t.depth)),el('span','',status),el('small','',detail));
+   trail.append(pin);
+  });
+  const sign=el('strong','','第 '+current.depth+' 关 · '+current.grade);
+  const place=titleOf(row,roomOf(row,current.depth));
+  side.append(el('h2','',place),image(current),sign,
+   el('b','',current.name+'　Lv'+current.level),el('p','',earned(current)?'本关已通过':rewardText(current)));
+  const range=recommendations[row.id];
+  side.append(el('small','',range?'旧攻略建议 '+range+' 级 · 仅供参考':'按顺序通关，点亮六种藏品'));
+  side.append(button(complete?'回到第 '+current.depth+' 关':'前往第 '+(next+1)+' 关',()=>back(complete?selected:next),'ex-start',blocked()));
+  main.append(trail,side);
+  const nav=el('nav','ex-atlas-nav');
+  const backButton=button('收起地图',()=>back(),'ex-mini',blocked());nav.append(backButton);
+  const others=data.areas.filter(a=>!a.field&&a.scene===row.scene&&a.id!==row.id);
+  if(others.length){
+   nav.append(el('b','','同一地图'));
+   for(const a of others)nav.append(button('去'+a.name,()=>{
+    if(blocked()||view!=='map'||visit||team||k.busy||row!==route())return;
+    host.postMessage({type:'box-world:journey-go',rule:'explore',destination:a.scene,target:a.id,depth:firstUncleared(a)+1},root.location.origin);
+   },'ex-mini',blocked()||!!visit||!!team||k.busy));
+  }
+  panel.append(el('h1','',title),meta,main,nav);app.append(panel);
+  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();back();}});
+  if(!busy)backButton.focus?.({preventScroll:true});
+ }
  let classmate=null;
  function choose(){
   const row=route(),t=stage();
@@ -265,7 +321,9 @@
   bg.alt=title;
   const heading=el('header','ex-map-name');
   const wanted=k.bounty&&!k.bounty.done&&k.bounty.id===row.id&&k.bounty.day===Math.floor((time()+28800000)/86400000);
-  heading.append(el('small','',data.habitats[row.scene]+(wanted?' · 悬赏目标':' · 探险')),el('h1','',title));
+  const map=button('地图',()=>{if(!blocked())change('map');},'ex-open-map',blocked());
+  map.setAttribute('aria-label','打开探险地图');map.title='查看当前位置和前进方向';
+  heading.append(map,el('small','',data.habitats[row.scene]+(wanted?' · 悬赏目标':' · 探险')),el('h1','',title));
   const track=el('nav','ex-track');
   track.setAttribute('aria-label','选择关卡');
   function jump(i){
@@ -337,6 +395,7 @@
   go.append(button(reason,()=>plan(null),'ex-start',!allowed),
    el('small','','开战消耗 '+cost+' 精力 · 现有 '+k.dojo.energy+'/'+k.dojo.maxEnergy));
   const quit=button('回'+data.habitats[row.scene],close,'ex-return');
+  quit.setAttribute('aria-label','回'+data.habitats[row.scene]);
   quit.title='退出这次探险，保留已收集的藏品';
   strip.append(detail,bonus,go);
   scene.append(quit,strip);app.append(scene);
@@ -546,6 +605,7 @@
    if(data&&!k&&!visit&&!team&&scene!=='dada')panel.append(button('前往密道',()=>nav('midao','kunta'),'ex-start'));
    app.append(panel);
   }else if(view==='album')album();
+  else if(view==='map'&&!route()?.field)routeMap();
   else if(view==='prepare')prepare();
   else choose();
   if(!play&&route()?.maskPool&&k?.dojo?.envoyUntil>time()){

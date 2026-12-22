@@ -328,3 +328,54 @@ test('探险经验卡 · 战前按卡预告经验，战后只显示战报中的�
  assert.match(e.get('.ex-card-used').textContent,/双倍经验卡 · 已用 1 次，剩 0 次/);
  assert.equal(read().kunta.supplies.active,null);
 });
+
+test('左上角地图 · 十四条路线、同一地区互访、旧键与场景守卫，均不代扣精力',async t=>{
+ const {catalog}=require('./helpers/tower-client-fixture.cjs');
+ const areas=(await catalog()).expeditions.areas;
+ const {boot,read}=await game(t);
+ const initial=read().kunta;
+ for(const row of areas.filter(a=>!a.field)){
+  const e=await boot({scene:row.scene,search:'?area='+row.id});
+  press(e,'凝神');const opener=press(e,'打开探险地图');
+  assert.equal(e.app.dataset.page,'map');
+  assert.equal(e.all('.ex-pin').length,6);
+  assert.equal(e.all('.ex-pin').filter(b=>b.disabled).length,5);
+  assert.equal(e.button('地图第 1 关 · 你在这里').getAttribute('aria-current'),'step');
+  assert.match(e.app.textContent,/已通过 0 \/ 6 关/);
+  assert.equal(e.get('.ex-atlas').getAttribute('aria-label'),row.name+'地图');
+  const side=areas.find(a=>!a.field&&a.scene===row.scene&&a.id!==row.id);
+  const previous=side?e.button('去'+side.name):null;
+  press(e,'前往第 1 关');opener.click();previous?.click();
+  assert.equal(e.app.dataset.page,'route');assert.equal(e.messages.length,0);
+  assert.equal(e.button('凝神').getAttribute('aria-pressed'),'true');
+  press(e,'打开探险地图');
+  if(side){
+   press(e,'去'+side.name);
+   assert.deepEqual(e.messages[0].data,{type:'box-world:journey-go',rule:'explore',destination:side.scene,target:side.id,depth:1});
+  }else press(e,'收起地图');
+  assert.equal(actions(e).length,0);
+ }
+ const guard=areas.find(a=>a.scene==='illusionSwamp'&&a.field);
+ const e=await boot({scene:guard.scene,search:'?area='+guard.id});
+ assert.equal(e.get('.ex-open-map'),null);
+ assert.deepEqual(read().kunta,initial);
+});
+
+test('毒蝎巢穴地图 · 通关后回读当前点，选已打过的关卡再按箭头前进，跨区带路保留首个未通过的关卡',async t=>{
+ const {e,boot,accept,advance,read}=await game(t,{scene:'illusionSwamp',search:'?area=2'});
+ press(e,'前往备战');press(e,'战斗');await accept(e);
+ for(let i=0;read().kunta.expedition.status==='active';i++){
+  assert.ok(i<40);advance(e);press(e,'武器攻击');await accept(e);
+ }
+ const saved=read().kunta;assert.equal(saved.expedition.status,'won');
+ const other=await boot({scene:'illusionSwamp',search:'?area=3'});
+ press(other,'打开探险地图');assert.match(other.app.textContent,/旧攻略建议 35～40 级/);
+ press(other,'去蘑菇沼泽');assert.equal(other.messages[0].data.depth,2);
+ const back=await boot();press(back,'打开探险地图');
+ assert.match(back.app.textContent,/已通过 1 \/ 6 关/);
+ assert.equal(back.button('地图第 3 关 · 未解锁').disabled,true);
+ press(back,'地图第 1 关 · 已通过');assert.equal(back.get('.ex-grade').getAttribute('aria-pressed'),'true');
+ press(back,'打开探险地图');assert.ok(back.button('地图第 2 关 · 下一关'));
+ press(back,'前往第 2 关');assert.equal(back.all('.ex-grade')[1].getAttribute('aria-pressed'),'true');
+ assert.deepEqual(read().kunta,saved);assert.equal(actions(back).length,0);
+});

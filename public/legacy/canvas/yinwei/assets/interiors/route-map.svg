@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 570 334" width="570" height="334">
+ <title>六关探险地图 · 本地绘制的路线示意</title>
+ <defs>
+  <linearGradient id="paper" x2="0" y2="1">
+   <stop stop-color="#fae3a2"/><stop offset=".5" stop-color="#fff1bd"/><stop offset="1" stop-color="#f8d58b"/>
+  </linearGradient>
+  <linearGradient id="ridge" x2=".7" y2="1">
+   <stop stop-color="#acbc77"/><stop offset="1" stop-color="#d6d086"/>
+  </linearGradient>
+  <linearGradient id="crease">
+   <stop stop-color="#96511d" stop-opacity="0"/><stop offset=".49" stop-color="#96511d" stop-opacity=".12"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <g id="pine" stroke="#617044" stroke-width="1.5" stroke-linejoin="round">
+   <ellipse cx="2" cy="1" rx="11" ry="3" fill="#806320" opacity=".25" stroke="none"/>
+   <path d="M-2 0v-11h4V0z" fill="#a96a35"/>
+   <path d="M0-33-8-19h3l-6 10Q0-4 11-9L5-19h3Z" fill="#89a863"/>
+   <path d="M0-30-5-20h3l-5 9 4 1Z" fill="#d1db81" stroke="none"/>
+  </g>
+  <g id="grove">
+   <use xlink:href="#pine" transform="translate(0 -6) scale(.78)"/>
+   <use xlink:href="#pine" transform="translate(24 -2) scale(.65)"/>
+   <use xlink:href="#pine" transform="translate(12 4)"/>
+  </g>
+  <g id="peak" stroke-linejoin="round">
+   <path d="M-22 1-2-32Q1-35 3-31L23 1Z" fill="#c58956" stroke="#91633f" stroke-width="1.8"/>
+   <path d="M0-29 4-9 11 0H-20Z" fill="#e3b77b"/>
+   <path d="M-10-18-1-31 2-30 10-18 5-20 2-16-2-21Z" fill="#fff3d6"/>
+  </g>
+  <g id="hills">
+   <use xlink:href="#peak" transform="translate(18 -2) scale(.76)"/>
+   <use xlink:href="#peak" transform="scale(.9)"/>
+   <use xlink:href="#pine" transform="translate(-18 4) scale(.55)"/>
+  </g>
+  <path id="path" d="M92 76Q145 40 200 66T284 74Q345 44 383 67T475 78C564 90 558 211 480 233Q442 251 389 226T284 230Q244 247 186 225T96 232"/>
+  <path id="river" d="M389-12C328 27 416 82 362 117S202 149 207 197C216 260 346 275 317 353"/>
+  <g id="arrow" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M-6-7 6 0-6 7-2 0Z" fill="#b24c2b" stroke="#fff7cc" stroke-width="2.5"/>
+  </g>
+  <pattern id="sand" width="39" height="22" patternUnits="userSpaceOnUse">
+   <path d="M5 11h2m23 3h1m-9-8h4" stroke="#b58842" stroke-opacity=".22" stroke-width="1.4" stroke-linecap="round"/>
+  </pattern>
+ </defs>
+ <path fill="url(#paper)" d="M0 0h570v334H0z"/>
+ <path fill="url(#ridge)" d="M-8-2h132c-16 23-63 20-61 69 1 34 34 69 6 89s-79 20-77 62ZM580 320H405c-54-22-34-91 22-89 23 0 45 19 77 7 65-25 63-83 76-100ZM166 0h170c-11 36-69 50-95 39s-47-24-75-7Z" opacity=".58"/>
+ <path fill="#abc67a" d="M-1 252c55-36 68-9 92 6s70 14 82 76H-1ZM198 146c-6 17-42 42-66 38s-6-45 5-54 79-25 61 16ZM568 1v77q-33 24-44-8T449 4Z" opacity=".55"/>
+ <path d="M0 0h570v334H0z" fill="url(#sand)"/>
+ <g fill="none">
+  <use xlink:href="#river" stroke="#86af89" stroke-width="25"/>
+  <use xlink:href="#river" stroke="#8ecbc0" stroke-width="21"/>
+  <use xlink:href="#river" stroke="#cef1cd" stroke-width="3" stroke-dasharray="32 12 11 17"/>
+  <use xlink:href="#path" stroke="#be9249" stroke-width="22"/>
+  <use xlink:href="#path" stroke="#fff0b5" stroke-width="18"/>
+  <use xlink:href="#path" stroke="#ae6c32" stroke-width="3.3" stroke-dasharray="4 8" stroke-linecap="round"/>
+ </g>
+ <g fill="#ce9053" stroke="#805431" stroke-width="2">
+  <path d="M368 50l32 10-6 24-33-10Z"/>
+  <path d="M376 53l-6 24m14-21-6 23m14-21-6 23M363 56l39 12m-42-1 39 12" fill="none"/>
+ </g>
+ <use xlink:href="#arrow" transform="translate(189 62) rotate(22)"/>
+ <use xlink:href="#arrow" transform="translate(416 79) rotate(6)"/>
+ <use xlink:href="#arrow" transform="translate(536 155) rotate(91)"/>
+ <use xlink:href="#arrow" transform="translate(384 224) rotate(201)"/>
+ <use xlink:href="#arrow" transform="translate(183 224) rotate(201)"/>
+ <g opacity=".87">
+  <use xlink:href="#hills" transform="translate(181 40) scale(.88)"/>
+  <use xlink:href="#grove" transform="translate(27 153) scale(.87)"/>
+  <use xlink:href="#grove" transform="translate(148 177)"/>
+  <use xlink:href="#hills" transform="translate(385 174)"/>
+  <use xlink:href="#grove" transform="translate(526 300)"/>
+  <use xlink:href="#grove" transform="translate(176 297) scale(.92)"/>
+  <use xlink:href="#hills" transform="translate(363 303) scale(.84)"/>
+  <use xlink:href="#grove" transform="translate(535 53) scale(.75)"/>
+ </g>
+ <g transform="translate(282 154)" stroke="#885331" stroke-linejoin="round">
+  <circle r="27" fill="#ffedb9" stroke-width="2"/><circle r="23" fill="none"/>
+  <path d="M0-32 6-6 31 0 6 6 0 32-6 6-31 0-6-6Z" fill="#dfa661"/>
+  <path d="M0-32 6-6 0 0-6-6Z" fill="#ce5832"/><path d="M0 0 6 6 0 32-6 6Z" fill="#7c6c50"/>
+  <circle r="4" fill="#fff4c4"/>
+ </g>
+ <path fill="url(#crease)" d="M166 0h46v334h-46zM354 0h46v334h-46z"/>
+ <rect x="7" y="7" width="556" height="320" rx="10" fill="none" stroke="#90673e" stroke-width="2" stroke-dasharray="7 4" opacity=".54"/>
+</svg>
