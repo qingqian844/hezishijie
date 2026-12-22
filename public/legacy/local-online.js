@@ -458,6 +458,11 @@
     }
     if(packet.type==='error'){
       if(packet.code==='station'){if(transfer&&packet.requestId===transfer.requestId)cancelStation(packet.message);return;}
+      if(packet.code==='forest'){
+        if(joined||packet.requested?.scene!=='forest'||!matchingRoom(packet.requested)||
+          !['dinosaur','matou'].includes(packet.resume))return;
+        root.BoxScenes?.load(packet.resume);root.swal?.('恐龙丛林',packet.message);return;
+      }
       if(packet.code==='island'){
         if(joined||packet.requested?.scene!=='dinosaur'||!matchingRoom(packet.requested)||
           !['matou','dada'].includes(packet.resume))return;

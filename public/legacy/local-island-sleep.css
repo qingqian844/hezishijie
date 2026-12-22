@@ -1,0 +1,30 @@
+/* The sleep machine is the supplied collection artwork. */
+#islandSleep{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:570px;height:280px;overflow:hidden;
+ padding:24px 22px;border:4px solid #204779;border-radius:32px;color:#124a79;
+ font:700 18px/1.4 "Microsoft YaHei","PingFang SC",sans-serif;
+ background:linear-gradient(#f8fdff,#b7f0ff 74%,#8ed3ff);
+ box-shadow:0 0 0 4px #fdf8b4,0 9px 0 #143961,0 15px 30px #00315b70,inset 0 0 0 5px #fff}
+#islandSleep[open]{display:flex;align-items:center;gap:20px}
+#islandSleep::backdrop{background:#0625418c}
+#islandSleep .sleep-pod{width:215px;height:210px;flex:none;
+ background:transparent url(UI/collection-native/sleep-machine.png) center/contain no-repeat;
+ animation:pod-float 2.6s ease-in-out infinite alternate}
+@keyframes pod-float{from{transform:translateY(4px)}to{transform:translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){#islandSleep .sleep-pod{animation:none}}
+#islandSleep section{flex:1;text-align:center}
+#islandSleep h2{margin:0;color:#1d4b86;font-size:28px;text-shadow:0 2px white}
+#islandSleep strong{display:block;font:bold 46px/1.32 ui-monospace,monospace;letter-spacing:1px;color:#083f75}
+#islandSleep progress{display:block;box-sizing:border-box;margin:0 auto;width:246px;height:19px;background:#1d4885;
+ appearance:none;accent-color:#48d67d;border-radius:20px;border:3px solid #1d4885;overflow:hidden}
+#islandSleep progress::-webkit-progress-bar{background:#d8fcff}
+#islandSleep progress::-webkit-progress-value{background:linear-gradient(#a8fa73,#6ad941 46%,#32b55c 54%,#91f36f)}
+#islandSleep progress::-moz-progress-bar{background:#73ed77}
+#islandSleep p{font-size:17px;line-height:39px;min-height:39px;margin:4px 0}
+#islandSleep button{font:inherit;padding:6px 27px;border:2px solid #784618;
+ border-radius:15px;color:#63331a;background:linear-gradient(#fffcc3,#ffda56 48%,#ffae2b 54%,#ffcf55);
+ box-shadow:0 3px #ae7026,inset 0 0 0 2px #fffab9;cursor:pointer}
+#islandSleep button[hidden]{display:none}
+#islandSleep button+button{margin-left:12px;padding-inline:18px;background:#fff6ca}
+#islandSleep button:focus-visible{outline:3px solid #18509d;outline-offset:4px}
+#islandSleep button:active{transform:translateY(2px)}
+#islandSleep button:disabled{opacity:.55;cursor:wait}

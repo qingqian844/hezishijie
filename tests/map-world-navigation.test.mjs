@@ -489,3 +489,25 @@ test('地图直飞只认背包中正在召唤的魅影；抵达前到期或换�
   assert.ok(e.ctx.BoxGame.mapPermission('dinosaur'));
  }
 });
+
+test('恐龙岛进林 · 出发和抵达两次检查变身，旧帽可用，伪装、途中摘帽、丢失背包记录会阻止进入',()=>{
+  const go=e=>e.ctx.onSceneExit('forest',{clientX:835,pageY:364},{id:'forest',isConnected:true});
+  for(const hat of ['default','zztest','10110']){
+    const empty=environment({scene:'dinosaur',hat});
+    go(empty);empty.tick(6500);
+    assert.deepEqual([...empty.sceneLoads],['dinosaur']);
+    if(hat==='default')continue;
+    for(const lost of ['','bag','gear']){
+      const e=environment({scene:'dinosaur',hat});
+      e.profile().inventory.caps.push([hat,'阿凡达帽',0,'Infinity']);
+      go(e);
+      if(lost==='bag')e.profile().inventory.caps.pop();
+      if(lost==='gear')e.wear('default');
+      e.tick(6500);
+      assert.deepEqual([...e.sceneLoads],lost?['dinosaur']:['dinosaur','forest']);
+    }
+  }
+  const back=environment({scene:'mouth'});
+  back.ctx.onSceneExit('forest',{clientX:835,pageY:364},{id:'dragonMouthO',isConnected:true});
+  back.tick(6500);assert.deepEqual([...back.sceneLoads],['mouth','forest']);
+});

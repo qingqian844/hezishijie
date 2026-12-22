@@ -8,6 +8,7 @@ import {effectiveHat,movementSpeed,publicOutfit,wornPhantom} from './transport-r
 import {clientIp} from './client-ip.mjs';
 import {createDadaFleet} from './dada-fleet.mjs';
 import {isRental} from './quay.mjs';
+import {wearingAvatar} from './island-sleep.mjs';
 import {createMagicRoom} from './magic-room.mjs';
 import {createMusicStage} from './music-stage.mjs';
 import {createLiveGifts} from './live-gifts.mjs';
@@ -211,7 +212,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   // HTTP combat gates must inspect the authenticated connection's accepted
   // pose, never a client-supplied HTTP field or a stale persisted position.
   // Keep this read synchronous so its caller can use it in a SQLite transaction.
-  function getLiveActor(account,{sessionId}={}){
+  function getLiveActor(account,{sessionId,still=false}={}){
     if(disposed)return null;
     const c=accounts.get(String(account));
     if(!c||c.removed||!c.room||c.ws.readyState!==WebSocket.OPEN||!rooms.get(c.room)?.has(c)||sessionId!==undefined&&sessionId!==c.sessionId)return null;
@@ -220,7 +221,9 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       if(!session||typeof session.then==='function'||String(session.account)!==c.account||session.sessionId!==c.sessionId)return null;
       store.assertIpAllowed?.(c.ip);
     }catch{return null;}
-    return {server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',teamId:teamScene(c.scene)?c.teamId:null,moving:!!c.moving,pose:pose(c),...(spiritPairs.busy(c)?{spiritInteraction:true}:{})};
+    // Private identity for uninterrupted rest. Never serialize this on the wire.
+    return {...(still&&c.scene==='dinosaur'&&!c.moving?{still:c.still??={}}:{}),
+      server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',teamId:teamScene(c.scene)?c.teamId:null,moving:!!c.moving,pose:pose(c),...(spiritPairs.busy(c)?{spiritInteraction:true}:{})};
   }
   async function notifyYinweiDuels(values){
     for(const account of new Set(values||[])){const c=accounts.get(String(account));if(c&&!c.removed&&await authenticated(c))send(c,{type:'yinwei-duel-updated',account:c.account});}
@@ -428,7 +431,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     const now=Date.now();if(!force&&now-c.saved<1000)return;c.saved=now;
     try{const result=await store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:PRIVATE.has(c.scene)?c.owner:'',...(teamScene(c.scene)?{visitTeamId:c.teamId}:{}),x:c.x,y:c.y,direction:c.direction});if(result&&String(result.account)===c.account&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(result.revision)||result.revision>=c.profile.revision))c.profile=result;return result;}catch{/* A failed write must not crash other rooms. */}
   }
-  function leave(c,network=false){duty.leave(c);soccer.leave(c,network);gifts.leave(c);spiritPairs.leave(c);knights.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
+  function leave(c,network=false){c.still=null;duty.leave(c);soccer.leave(c,network);gifts.leave(c);spiritPairs.leave(c);knights.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
   function observeDrive(c,joined){
     if(accounts.get(c.account)!==c||!store.recordDrive)return;
     const worn=String(c.profile?.outfit?.hat||c.profile?.hat||'default');
@@ -555,6 +558,14 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         if(!origin){error(c,'room','客房状态未确认');return;}
         declined(origin.scene==='divingroom'?'请先从潜水客栈退房。':'请找潜水客栈的小马枪枪办理入住。');return;
       }
+      // Only entering the jungle requires the costume. Do not trap a returning
+      // rider on Dragon Mouth or exclude someone rejoining an old forest save.
+      if(m.scene==='forest'&&!(origin?.server===m.server&&['forest','mouth'].includes(origin.scene))&&
+         !(origin?.server===m.server&&origin.scene==='dinosaur'&&wearingAvatar(c.profile))){
+        error(c,'forest','请先到恐龙岛的沉睡器变身，再进入恐龙丛林。',{
+          requested:{scene:m.scene,server:m.server},resume:origin?.scene==='dinosaur'?'dinosaur':'matou'});
+        return;
+      }
       // Normal island walks, reconnects and beach arrivals don't require a mount.
       // A map flight is checked again here, even if the pass expired in transit.
       if(m.scene==='dinosaur'&&(!origin||origin.server!==m.server||
@@ -676,6 +687,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       const now=Date.now(),speed=syncMovementSpeed(c);c.credit=Math.min(speed*MOVE_BURST_SECONDS,c.credit+Math.max(0,now-c.moveAt)*speed/1000*MOVE_NETWORK_TOLERANCE);c.moveAt=now;
       const travelled=Math.hypot(m.x-c.x,m.y-c.y);
       if(travelled>c.credit+2){error(c,'movement','移动过快，位置已恢复',{...reply,position:{x:c.x,y:c.y,direction:c.direction,pose:pose(c),serverTime:now}});return;}
+      if(travelled>0||m.moving)c.still=null;
       if(travelled>0||m.direction!==c.direction||m.moving||m.cancelPose===true)c.pose=null;
       // Carry the at-most-2px rounding debt into the next packet. Resetting
       // negative credit to zero would grant another free 2px on every packet.

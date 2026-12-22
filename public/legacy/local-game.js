@@ -201,6 +201,13 @@
   window.onSceneExit=(destination,event,door)=>{
     const origin=scene;
     const permit=()=>{
+      if(origin==='dinosaur'&&destination==='forest'){
+        const p=window.BoxAPI.getProfile(),id=p?.outfit?.hat;
+        if(!['zztest','10110'].includes(id)||!p.inventory?.caps?.some(row=>String(row?.[0])===id)){
+          modal('恐龙丛林','先在蓝色沉睡器里睡一分钟，变身后才能进入恐龙丛林。已有阿凡达帽也可以从背包戴上哦！');
+          return false;
+        }
+      }
       // 从黑洞也能登可乐飞船；离船进入马里亚纳仍需戴好鲨鱼帽。
       if(destination!=='deepSea'&&destination!=='blackHole'&&!(origin==='colaShip'&&destination==='8'))return true;
       const denied=mapPermission(destination);
@@ -1749,11 +1756,16 @@
         }
         if(claim==='avatar'){
           const have=p.inventory.caps.some(row=>info.ids.includes(String(row[0])));
-          if(!await modal(info.name,'要'+(have?'戴上背包里的':'免费领取并戴上')+'阿凡达帽，去恐龙丛林探险吗？',true)||!current()||!window.BoxOnline?.ready)return;
+          if(!await modal(info.name,'要'+(have?'戴上背包里的':'免费领取并戴上')+'阿凡达帽吗？请在沉睡器里休息一分钟，中途别移动哦！',true)||!current()||!window.BoxOnline?.ready)return;
         }
       }
-      const data=await window.BoxAPI.request('/api/claims',{method:'POST',body:{claim},adoptProfile:false});
+      let data=await window.BoxAPI.request('/api/claims',{method:'POST',body:{claim},adoptProfile:false});
       if(!npcCanAdopt(slot,data.profile))return;
+      if(claim==='avatar'&&data.sleep){
+        if(!current()||!window.BoxOnline?.ready)return;
+        data=await window.BoxIslandSleep.open(data,current);
+        if(!data||!current()||!npcCanAdopt(slot,data.profile))return;
+      }
       window.BoxAPI.adopt(data.profile);
       if(current()){
         const wearing=info.ids.includes(String(window.BoxAPI.getProfile()?.outfit?.hat));
