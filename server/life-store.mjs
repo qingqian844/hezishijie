@@ -63,7 +63,7 @@ function growthRules(crop,legacy=false){
 }
 function levelFor(xp) {let level=1;for(let i=1;i<RULES.xpLevels.length;i++)if(xp>=RULES.xpLevels[i])level=i+1;return level;}
 
-export function createLifeStore({season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
+export function createLifeStore({activeTrial,season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
   const themes=createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem});
   db.exec(`CREATE TABLE IF NOT EXISTS farms(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS homes(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
@@ -156,7 +156,7 @@ export function createLifeStore({season,getLiveActor,homeMarket,db,one,run,trans
   const bulkSales=createFarmSaleStore({db,one,run,crops:CROPS,rules:RULES});
   const boosts=createFarmBoostStore({db,one,run,isUnlocked:(data,plot)=>plot.id<data.plotBeds.length,...(boostRandomIndex?{randomIndex:boostRandomIndex}:{})});
   const deliveries=createFarmDeliveryStore({unity:season?.unity,requireFarmRoom,db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,missionHooks});
-  const flips=createFarmFlipStore({db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,purchaseBoxCrystalItem,getBoxCrystals,...(flipRandomIndex?{randomIndex:flipRandomIndex}:{})});
+  const flips=createFarmFlipStore({activeTrial,db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,purchaseBoxCrystalItem,getBoxCrystals,...(flipRandomIndex?{randomIndex:flipRandomIndex}:{})});
 
   // Plot IDs key existing planting/boost histories. Ground positions are a
   // separate, append-only selection so moving the fifth bed never resets a timer.

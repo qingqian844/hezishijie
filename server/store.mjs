@@ -401,7 +401,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     grantChampion:(profile,time)=>({eggId:grantSportsEgg(profile).eggId,copyId:grantSportsTheme(profile.account,time)}),
     credit:(...args)=>boxCrystals.creditSports(...args),readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  const {iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
+  const {activeTrial,...trial}=createDreamTrial({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining});
+  const {iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({activeTrial,season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
   function farmDeliveryAction(account,body,context) {
     return transaction(()=>{
       const sale=recordDelivery(account,body,context),active=sale.missions?.active;
@@ -478,7 +479,6 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   let garagePk,garageWorkshop;
   const {grantGarageGift,...garage}=createGarageStore({dropMapPiece,season,iceCreamStock,blocked:social.isSocialBlocked,isDeploymentDraining,
     reserved:(a,id)=>flea.isFleaReserved(a,'caps',id),db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,sceneStepKey,resolveVisit:social.resolveVisit,partRuns:account=>garagePk?.partRuns(account)??[],friendCharmCase:account=>garagePk?.friendCharmCase(account),countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:account=>garageWorkshop?.isGarageWorkshopBusy(account)||false,friendResearch:(...args)=>garageWorkshop?.friendResearch(...args),pairResearch:(...args)=>garageWorkshop?.pairResearch(...args)});
-  const {activeTrial,...trial}=createDreamTrial({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining});
   const dream=createDreamStore({activeTrial,grantDreamMaterials,drawDreamFlight,diamonds:season.diamonds,getLiveActor,grantDreamEgg,grantSignInSeeds,grantGarageGift,db,one,run,transaction,now,requireProfile,
     persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   garageWorkshop=createGarageWorkshopStore({db,one,run,transaction,now,requireProfile,persist,garage:garage.garageWorkshopBridge,missionHooks:missions.missionHooks,

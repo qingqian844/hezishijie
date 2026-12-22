@@ -462,3 +462,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 本人进入城东公共房间后，`GET /api/dream-trial` 返回三天日历、北京时间当日零点毫秒数 `day`、领取档 `slot`（0、1、2，结束为 3）、本人的记录和当日票据。仅在确认后调用 `POST /api/dream-trial/action`，传 `{action:"claim",confirmed:true,day,slot,ticket,requestId}`。服务端按账号、站台、房间、会话和服务器时间检查，领取记录按账号和档位唯一。同一单重试返回原收据和当前日历。
 - 体验有效期为 `[claimedAt,expiresAt)`，叠加时从前一个到期时刻延长。访问梦想之藤时只在访问者本人的 `dream.viewer.trial` 显示有效期和 5、10 两个端点，果泡收据附 `fruit.trialUntil`。不给客户端任何自行设置资格的字段。
+
+### 幸运格子 · 密使免费轮（第 346 批）
+
+- `GET /api/farm/flip` 的 `farmFlip.limit` 为 1 或 2。体验有效时有 `trialUntil`。已用普通轮且可翻第二张时，`trialAfterId` 指向当日普通免费收据。这张牌的 `POST /api/farm/flip/reveal` 需另传该字段，与盒晶机会 `chanceId` 互斥，未传、过期、跨人或牌面变化均不代为消耗其他次数。
+- `farm_flip_trial_reveals` 独立记录第二张。普通、密使、已购轮均核对请求号和农场收据。`lastGrant` 保留刚发的奖，下一轮待翻时 `lastResult` 为空，格子全部盖好。保留原版单次免费账本和盒晶购买记录。

@@ -840,7 +840,7 @@
       const actor=journeyActor(target,rule==='sports'),from=$('#game2 iframe')?.getAttribute('src');
       if(!actor)return;
       if(rule==='dreamTrial'){
-        if(from!==dreamTrialUrl||scene!=='4'||v!=='bubbles')return;
+        if(from!==dreamTrialUrl||scene!=='4'||!['bubbles','luckyFarm'].includes(v))return;
       }else if(rule==='dreamMap'){
         if(v==='parchment'){
           if(scene!=='meditationRoom'||!/^canvas\/yinwei\/index\.html\?view=duels&combatMode=kunta(?:&target=[1-9]\d{0,8})?$/.test(from))return;
@@ -888,8 +888,8 @@
         if(denied)return modal('争霸赛',denied);
         return window.BoxSocial?.goHome({scene:'farm'});
       }
-      if(['race','craft','mirror','nursery','collectResearch','friendship','delivery','training','treasure','bubbles'].includes(v)){
-        const to=v==='bubbles'?'home':v==='delivery'?'farm':['race','collectResearch','training'].includes(v)?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
+      if(rule==='dreamTrial'&&v==='luckyFarm'||['race','craft','mirror','nursery','collectResearch','friendship','delivery','training','treasure','bubbles'].includes(v)){
+        const to=v==='bubbles'?'home':['delivery','luckyFarm'].includes(v)?'farm':['race','collectResearch','training'].includes(v)?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
         const denied=mapPermission(to);
         closeFrame();stop();
         if(denied)return modal('争霸赛',denied);
@@ -907,6 +907,7 @@
           try{
             if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent:active});
             if(!active())return;
+            if(v==='luckyFarm')return window.BoxFarmFlip?.open();
             if(v==='bubbles')return window.BoxDream?.open(undefined,'growth');
             if(v==='treasure')return window.onSceneHotspot('spiritTreasure','精灵寻宝');
             if(v==='training')return window.BoxGarageGrowth?.open?.();
@@ -2346,7 +2347,13 @@
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
   const treasureUrl='canvas/treasure/index.html?v=video-323';
-  const dreamTrialUrl='canvas/dream-trial/index.html?v=video-345';
+  const dreamTrialUrl='canvas/dream-trial/index.html?v=video-346';
+  function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
+  function visitDreamTrial(){
+    const p=npcSyncIdentity();
+    if(scene!=='farm'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
+    return topTrip('4',openDreamTrial);
+  }
   const dreamMapUrl='canvas/dream-map/index.html?v=video-327';
   function openDreamMap(){stop();return openYinweiFrame(dreamMapUrl,'梦境寻宝','4');}
   function visitDreamMap(){
@@ -2396,7 +2403,7 @@
     if(id==='frogPond'&&scene==='7')return openFrog('pond');
     if(id==='frogBriar'&&scene==='tribe')return openFrog('thorn');
     if(id==='frogTwine'&&scene==='blackHole')return openFrog('rope');
-    if(id==='dreamTrialStand'&&scene==='4'){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
+    if(id==='dreamTrialStand'&&scene==='4')return openDreamTrial();
     if(id==='dreamMapStand'&&scene==='4')return openDreamMap();
     if(id==='sportsStand'&&(scene==='1'||scene==='4'))return openSports();
     if(id==='sportsWheel'&&scene==='1')return openSports('wheel');
@@ -2633,5 +2640,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openFrog,openPlank,openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openFrog,openPlank,openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

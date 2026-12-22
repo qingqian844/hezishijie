@@ -72,7 +72,7 @@
       const add=(src,key,title)=>Promise.all([loadActivity(src,key,title,'init'),core]).then(()=>initFarm(root[key]));
       jobs.push(add('local-farm-guide.js?v=video-36','BoxFarmGuide','农场攻略'),
         add('local-farm-delivery.js?v=video-318','BoxFarmDelivery','农场送货'),
-        add('local-farm-flip.js?v=video-53','BoxFarmFlip','幸运格子'));
+        add('local-farm-flip.js?v=video-346','BoxFarmFlip','幸运格子'));
     }
     if(root.document.getElementById('homeNotesAnchor')&&groups.some(g=>g.id==='visitors'&&g.rooms.includes(scene)))
       jobs.push(loadActivity('local-home-notes.js?v=video-219','BoxHomeNotes','小家留言板','create'));

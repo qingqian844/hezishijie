@@ -1005,7 +1005,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/box-crystals/exchange'){only(body,['requestId','quantity','coinsPerCrystal']);result=store.exchangeBoxCrystals(account,body);}
       else if(path==='/api/kunta/action'){result=store.kuntaAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/spirits/learning/action'){throttle(`spirit-learning:${account}`,{limit:180,windowMs:60000});result=store.spiritLearningAction(account,body);}
-      else if(path==='/api/farm/flip/reveal'){only(body,['cardIndex','requestId','chanceId']);throttle(`farm-flip-reveal:${account}`,{limit:60,windowMs:60000});result=store.revealFarmFlip(account,body);}
+      else if(path==='/api/farm/flip/reveal'){only(body,['cardIndex','requestId','chanceId','trialAfterId']);throttle(`farm-flip-reveal:${account}`,{limit:60,windowMs:60000});result=store.revealFarmFlip(account,body);}
       else if(path==='/api/farm/flip/chance'){
         only(body,['requestId','afterId','currency','price']);
         throttle(`farm-flip-chance:${account}`,{limit:20,windowMs:60000});

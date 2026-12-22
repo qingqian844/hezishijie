@@ -22,17 +22,26 @@
  const rows=Object.keys(jars);
  const reward=value=>value&&Object.hasOwn(jars,value.cropId)&&value.name===jars[value.cropId][0]&&value.quantity===2;
  const isDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value);
- const validResult=v=>v&&Number.isInteger(v.cardIndex)&&v.cardIndex>=0&&v.cardIndex<9&&reward(v.reward)&&typeof v.receiptId==='string'&&v.receiptId.length>=8&&v.receiptId.length<=100&&REQUEST_ID.test(v.requestId)&&isDate(v.day)&&(v.chanceId===undefined||uuid(v.chanceId));
+ const validResult=v=>v&&Number.isInteger(v.cardIndex)&&v.cardIndex>=0&&v.cardIndex<9&&reward(v.reward)&&typeof v.receiptId==='string'&&v.receiptId.length>=8&&v.receiptId.length<=100&&REQUEST_ID.test(v.requestId)&&isDate(v.day)&&(v.chanceId===undefined||uuid(v.chanceId))&&
+   (v.trialAfterId===undefined||uuid(v.trialAfterId)&&!v.chanceId);
  const validPurchase=p=>!!p&&uuid(p.chanceId)&&uuid(p.requestId)&&uuid(p.afterId)&&p.price===price&&p.currency===currency&&isDate(p.day);
- const sameWin=(r,t)=>validResult(r)&&r.requestId===t.requestId&&r.cardIndex===t.cardIndex&&r.chanceId===t.chanceId;
+ const sameWin=(r,t)=>validResult(r)&&r.requestId===t.requestId&&r.cardIndex===t.cardIndex&&r.chanceId===t.chanceId&&r.trialAfterId===t.trialAfterId;
  const validWallet=w=>Number.isSafeInteger(w?.revision)&&w.revision>=0&&Number.isSafeInteger(w.balance)&&w.balance>=0;
  const offered=()=>state?.rules?.paid?.available===true&&state.rules.paid.advertisedPrice===price&&state.rules.paid.currency===currency;
  function validState(data,account){
    const s=data?.farmFlip;
    if(data?.profile?.account!==account||!Number.isSafeInteger(data.profile.revision)||s?.owner?.account!==account||
-     !isDate(s.day)||typeof s.boardId!=='string'||s.boardId.length>=160||s.limit!==1||![0,1].includes(s.remaining)||
+     !isDate(s.day)||typeof s.boardId!=='string'||s.boardId.length>=160||![1,2].includes(s.limit)||![0,1,2].includes(s.remaining)||s.remaining>s.limit||
      typeof s.accessible!=='boolean'||typeof s.canReveal!=='boolean'||(s.canReveal&&(!s.accessible||!s.remaining||s.capacityAvailable===false))||
      !Array.isArray(s.cards)||s.cards.length!==9||s.cards.some((row,i)=>row!==null&&(row.cardIndex!==i||!reward(row.reward))))return false;
+   if(s.limit===2){
+     if(s.rules?.envoy?.source!=='dreamTrial'||s.rules.envoy.available!==true||!Number.isSafeInteger(data.serverTime)||
+        !Number.isSafeInteger(s.trialUntil)||s.trialUntil<=data.serverTime||
+        s.remaining===2&&(s.lastGrant||s.trialAfterId||s.chanceId)||
+        s.remaining===1&&!s.trialAfterId&&!s.chanceId)return false;
+   }else if(s.trialUntil!=null||s.trialAfterId!=null)return false;
+   if(s.trialAfterId!=null&&(!uuid(s.trialAfterId)||s.chanceId||s.remaining!==1||!s.lastGrant||
+     s.lastGrant.trialAfterId||!s.lastGrant.chanceId&&s.lastGrant.receiptId!==s.trialAfterId))return false;
    if(s.lastResult){
      const r=s.lastResult,card=s.cards[r.cardIndex];
      if(!validResult(r)||r.day!==s.day||s.remaining||card?.reward?.cropId!==r.reward.cropId||s.cards.filter(Boolean).length!==1)return false;
@@ -40,7 +49,7 @@
    if(s.lastGrant&&(!validResult(s.lastGrant)||s.lastGrant.day!==s.day||
      s.lastResult&&s.lastGrant.receiptId!==s.lastResult.receiptId))return false;
    if(s.lastPurchase&&!validPurchase(s.lastPurchase))return false;
-   if(s.paidReady&&(!s.lastPurchase||!s.remaining||s.lastGrant&&!s.chanceId))return false;
+   if(s.paidReady&&(!s.lastPurchase||!s.remaining||s.lastGrant&&!s.chanceId&&!s.trialAfterId))return false;
    if(s.chanceId&&(!uuid(s.chanceId)||s.chanceId!==s.lastPurchase?.chanceId||!s.paidReady||!s.remaining))return false;
    return !s.canBuy||!!(s.accessible&&s.capacityAvailable&&uuid(s.lastResult?.receiptId)&&!s.paidReady);
  }
@@ -60,7 +69,7 @@
  function notifyReward(data){try{Promise.resolve(settings.onReward?.(data)).catch(()=>{});}catch(_){}}
  function showResult(value){
    clearTimeout(animationTimer);result=null;
-   const historical=value.receiptId!==state?.lastResult?.receiptId;
+   const historical=value.receiptId!==(state?.lastGrant||state?.lastResult)?.receiptId;
    animating=historical?-1:value.cardIndex;render();const token=epoch;
    animationTimer=setTimeout(()=>{
      animationTimer=null;if(token!==epoch||!layer)return;
@@ -111,7 +120,7 @@
    if(!ticket&&(!state.canReveal||state.remaining<1||state.cards[index]))return false;
    try{
      if(!ticket){
-       ticket={account,cardIndex:index,requestId:nonce(),boardId:state.boardId,chanceId:state.chanceId||undefined};
+       ticket={account,cardIndex:index,requestId:nonce(),boardId:state.boardId,chanceId:state.chanceId||undefined,trialAfterId:state.trialAfterId||undefined};
        tickets.set(account,ticket);
      }
    }catch(error){errorText=error.message;render();return false;}
@@ -120,6 +129,7 @@
    try{
      const body={cardIndex:ticket.cardIndex,requestId:ticket.requestId};
      if(ticket.chanceId)body.chanceId=ticket.chanceId;
+     if(ticket.trialAfterId)body.trialAfterId=ticket.trialAfterId;
      const data=await root.BoxAPI.request('/api/farm/flip/reveal',{method:'POST',body,adoptProfile:false});
      if(!accepted(data,ticket))throw Error('翻牌结果暂时无法确认，请重试确认同一张牌');
      if(account!==identity()||tickets.get(account)!==ticket)return false;
@@ -151,7 +161,10 @@
  }
  function showInfo(kind){
    if(busy()||result||offer||animating>=0)return;
-   info=kind==='member'?'原版密使每天有2次机会。当前没有密使权益服务，暂不开放申请。':'请先用完已有的翻牌机会。再翻一次需8盒晶，不会扣除盒币或魔法水晶。';
+   if(kind==='member'&&state?.rules?.envoy?.available){
+     info=state.limit===2?'密使体验有效至 '+new Date(state.trialUntil+28800000).toISOString().slice(0,16).replace('T',' ')+'（北京时间），每天可免费翻两次。':
+       '密使体验期间每天免费翻两次。到巴拉布城东，点「密使体验」海报查看领取日历。';
+   }else info=kind==='member'?'原版密使每天有2次机会。当前没有密使权益服务，暂不开放申请。':'请先用完已有的翻牌机会。再翻一次需8盒晶，不会扣除盒币或魔法水晶。';
    result=null;render();panel.querySelector('.farm-flip-info-ok')?.focus();
  }
  // The wallet may be shared with an open backpack or shop. Never infer balance
@@ -260,7 +273,7 @@
    const grid=make('div','farm-flip-grid');grid.setAttribute('aria-label','幸运格子九张牌');
    const pending=tickets.get(identity()),order=orders.get(identity());
    for(let i=0;i<9;i++){
-     const row=state?.cards?.[i],opened=flipping&&i===animating&&row;
+     const row=state?.cards?.[i]||(flipping&&i===animating?state?.lastGrant:null),opened=flipping&&i===animating&&row;
      const style=opened?' is-revealed is-flipping':flipping?' is-ghost':exhausted?' is-locked':'';
      const card=button('farm-flip-card'+style,'',()=>reveal(i),blocked||!!pending||!state?.canReveal||!!row);
      card.dataset.index=String(i);
@@ -275,10 +288,12 @@
    content.append(grid);
    const rules=make('section','farm-flip-rules');
    rules.append(make('p','','普通会员每天有1次翻格子的机会。'),make('p','','成为密使每天可拥有2次翻格子的机会哦！'),
-     button('farm-flip-member','成为密使',()=>showInfo('member'),blocked),
+     button('farm-flip-member',state?.limit===2?'密使体验中':'成为密使',()=>showInfo('member'),blocked),
      make('p','','只要花8盒晶即可获得1次翻格子的机会哦。'),make('p','','幸运格子中的礼品会不断更新，千万别错过！'));
    content.append(rules);
-   const left=state?.paidReady&&!state.chanceId?'本次免费，另有1次盒晶机会':
+   const left=state?.limit===2&&!state.chanceId&&state.remaining?
+     '密使免费还剩 '+state.remaining+' 次'+(state.paidReady?'，另存 1 次盒晶机会':''):
+     state?.paidReady&&!state.chanceId?'本次免费，另有1次盒晶机会':
      state?.chanceId?'你还拥有 1 次盒晶翻牌机会':state?'你还拥有 '+(flipping?1:state.remaining)+' 次翻格子的机会':'正在读取翻格子机会…';
    content.append(make('p','farm-flip-remaining',left));
    if(exhausted&&offered()){
@@ -298,14 +313,22 @@
      order?'核对上次购买':'重新读取',()=>pending?reveal(pending.cardIndex):refresh()));
    if(info){
      const sheet=make('section','farm-flip-info');sheet.setAttribute('role','dialog');
-     sheet.append(make('h3','','系统提示'),make('p','',info),button('farm-flip-info-ok','知道了',cancelDialog));content.append(sheet);
+     sheet.append(make('h3','','系统提示'),make('p','',info),button('farm-flip-info-ok','知道了',cancelDialog));
+     if(state?.rules?.envoy?.available&&state.accessible&&info.startsWith('密使体验')&&root.BoxGame?.visitDreamTrial){
+       const token=epoch,who=identity();
+       sheet.append(button('farm-flip-member','去城东看海报',()=>{
+         if(token!==epoch||who!==identity()||!layer||!info||!sheet.isConnected||busy())return;
+         close();root.BoxGame.visitDreamTrial();
+       }));
+     }
+     content.append(sheet);
    }
    if(result){
      const sheet=make('section','farm-flip-result');
      sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','翻牌结果');sheet.append(make('h3','','系统提示'));
      const icons=make('div','farm-flip-result-icons');
      icons.append(seedIcon(result.reward,'farm-flip-result-seed'),make('span','farm-flip-result-arrow','→'),picture(assets.backpack,'farm-flip-result-backpack'));
-     const prefix=result.day!==state?.day||result.receiptId!==state?.lastResult?.receiptId?'已确认上次翻牌：':'';
+     const prefix=result.day!==state?.day||result.receiptId!==(state?.lastGrant||state?.lastResult)?.receiptId?'已确认上次翻牌：':'';
      sheet.append(icons,make('p','farm-flip-result-copy',prefix+result.reward.name+'种子+'+result.reward.quantity+'已放入你的仓库，请查收！'),
        button('farm-flip-result-ok','确定',cancelDialog));content.append(sheet);
    }

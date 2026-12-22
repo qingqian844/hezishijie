@@ -162,3 +162,47 @@ test('at midnight the restored free card and the unused paid ticket remain disti
   assert.ok(e.get('.farm-flip-result'));e.button('确定').click();assert.match(e.get('.farm-flip-remaining').textContent,/盒晶翻牌/);
   assert.equal(e.api.state.remaining,1);assert.equal(e.summary().balance,13);
 });
+
+const trialRules={envoy:{available:true,source:'dreamTrial',advertisedDailyLimit:2},paid:{available:true,advertisedPrice:8,currency:'boxCrystals'}};
+test('密使两次免费 · 第一张有动画，第二张必须带第一张收据，丢包按原单确认',async()=>{
+  const x=setup(),rules=trialRules,first='00000000-4000-4000-8000-000000000071';
+  const base={limit:2,trialUntil:80000,rules};
+  await x.load(x.packet({...base,remaining:2}));
+  assert.match(x.get('.farm-flip-remaining').textContent,/免费还剩 2 次/);
+  const one=x.api.reveal(2),q=x.requests.at(-1),data=x.success(q);
+  assert.deepEqual(Object.keys(q.options.body).sort(),['cardIndex','requestId']);
+  data.receiptId=data.result.receiptId=first;
+  data.farmFlip=x.packet({...base,lastGrant:data.result,trialAfterId:first}).farmFlip;
+  q.resolve(data);assert.equal(await one,true);
+  assert.equal(x.all('.is-flipping').length,1);
+  await x.tick();x.button('确定').click();assert.equal(x.all('.farm-flip-card').filter(b=>!b.disabled).length,9);
+  assert.match(x.get('.farm-flip-remaining').textContent,/免费还剩 1 次/);
+  const two=x.api.reveal(7),req=x.requests.at(-1);
+  assert.equal(req.options.body.trialAfterId,first);assert.equal(req.options.body.chanceId,undefined);
+  const wrong=x.success(req);Object.assign(wrong.farmFlip,base);
+  req.resolve(wrong);assert.equal(await two,false);assert.equal(x.rewards.length,1);
+  const retry=x.api.reveal(7),again=x.requests.at(-1);
+  assert.deepEqual(again.options.body,req.options.body);
+  const receipt=x.success(again);Object.assign(receipt.farmFlip,base);
+  receipt.result.trialAfterId=first;receipt.replayed=true;again.resolve(receipt);
+  assert.equal(await retry,true);await x.tick();assert.equal(x.rewards.length,2);
+  assert.equal(x.api.state.remaining,0);x.api.destroy();
+});
+
+test('密使翻牌 · 过期、错误归属、两种机会混在一起或前单不符都不能点第二轮',async()=>{
+  for(const mode of ['expired','absent','limit','receipt','owner','paid']){
+    const x=setup(),trialAfterId='00000000-4000-4000-8000-000000000072';
+    const lastGrant=x.success({options:{body:{cardIndex:1,requestId:'first-free-turn'}}}).result;
+    lastGrant.receiptId=trialAfterId;
+    const d=x.packet({limit:2,trialUntil:500,rules:trialRules,lastGrant,trialAfterId});
+    if(mode==='expired')d.farmFlip.trialUntil=d.serverTime;
+    if(mode==='absent')delete d.farmFlip.rules;
+    if(mode==='limit')d.farmFlip.limit=1;
+    if(mode==='receipt')lastGrant.receiptId='unexpected';
+    if(mode==='owner')d.farmFlip.owner.account='123456';
+    if(mode==='paid')d.farmFlip.chanceId=trialAfterId;
+    await x.load(d);
+    assert.equal(await x.api.reveal(4),false);assert.equal(x.requests.length,1);assert.equal(x.rewards.length,0);
+    x.api.destroy();
+  }
+});

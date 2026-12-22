@@ -39,7 +39,7 @@ const rejected=(fn,code)=>assert.throws(fn,error=>error.code===code);
 
 test('flip catalog marks the free chance and actual example separately from its rebuilt pool and confirmed price with local wallet rules',()=>{
   assert.equal(R.dailyFreeLimit,1);assert.equal(R.cardCount,9);assert.equal(R.timezone,'Asia/Shanghai');assert.equal(R.source.ordinaryDailyLimitRecovered,true);assert.deepEqual(R.source.observedReward,{name:'火龙果种子',quantity:2});
-  assert.equal(R.source.rewardPoolRecovered,false);assert.equal(R.source.probabilityRecovered,false);assert.equal(R.source.seedSkuRecovered,false);assert.equal(R.paid.available,true);assert.equal(R.paid.advertisedPrice,8);assert.equal(R.paid.currency,'boxCrystals');assert.equal(R.envoy.available,false);assert.equal(R.envoy.advertisedDailyLimit,2);
+  assert.equal(R.source.rewardPoolRecovered,false);assert.equal(R.source.probabilityRecovered,false);assert.equal(R.source.seedSkuRecovered,false);assert.equal(R.paid.available,true);assert.equal(R.paid.advertisedPrice,8);assert.equal(R.paid.currency,'boxCrystals');assert.equal(R.envoy.available,true);assert.equal(R.envoy.source,'dreamTrial');assert.equal(R.envoy.advertisedDailyLimit,2);
   assert.deepEqual(REWARDS.map(r=>r.cropId),['22000001','22000002','22000004','22000005','22000027']);assert.ok(REWARDS.every(r=>r.quantity===2));assert.equal(R.rewardProbability,.2);assert.ok(Object.isFrozen(REWARDS[0]));
 });
 

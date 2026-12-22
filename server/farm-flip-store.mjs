@@ -6,10 +6,10 @@ const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const ownScene=p=>p.scene===R.scene&&(!p.visitOwner||p.visitOwner===p.account);
 // These methods own the transaction; life-store supplies its current readers
 // and writers. Chance, seed stock, receipt and profile version commit together.
-export function createFarmFlipStore({db,one,run,transaction,now=Date.now,requireProfile,persist,readFarm,saveFarm,farmView,purchaseBoxCrystalItem,getBoxCrystals,randomIndex=randomInt}){
+export function createFarmFlipStore({activeTrial=()=>null,db,one,run,transaction,now=Date.now,requireProfile,persist,readFarm,saveFarm,farmView,purchaseBoxCrystalItem,getBoxCrystals,randomIndex=randomInt}){
   if(typeof randomIndex!=='function')throw new TypeError('Farm flip requires server RNG');
   // The original account/day primary rule stays in place for free reveals.
-  // Bonus cards spend a previously purchased, single-use ticket, not another free slot.
+  // A trial turn references today's first receipt. A paid credit is independent of both.
   db.exec(`CREATE TABLE IF NOT EXISTS farm_flip_chances(
     id TEXT PRIMARY KEY REFERENCES box_crystal_shop_receipts(id),account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL CHECK(length(request_id)=36),after_id TEXT NOT NULL REFERENCES farm_receipts(id),
@@ -23,8 +23,9 @@ export function createFarmFlipStore({db,one,run,transaction,now=Date.now,require
         AND r.action='flip' AND json_extract(r.detail,'$.result.day')=NEW.day
         AND NEW.day=strftime('%Y-%m-%d',NEW.created_at/1000,'unixepoch','+8 hours'))
     BEGIN SELECT RAISE(ABORT,'farm flip payment mismatch'); END;`);
-  for(const paid of [false,true]){
-    const table=paid?'farm_flip_bonus_reveals':'farm_flip_reveals';
+  for(const kind of ['free','paid','trial']){
+    const paid=kind==='paid',trial=kind==='trial';
+    const table=paid?'farm_flip_bonus_reveals':trial?'farm_flip_trial_reveals':'farm_flip_reveals';
     db.exec(`CREATE TABLE IF NOT EXISTS ${table}(
     id TEXT PRIMARY KEY REFERENCES farm_receipts(id),account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL CHECK(length(request_id) BETWEEN 8 AND 80),request_hash TEXT NOT NULL CHECK(length(request_hash)=64),
@@ -32,13 +33,18 @@ export function createFarmFlipStore({db,one,run,transaction,now=Date.now,require
     prize_index INTEGER NOT NULL CHECK(prize_index BETWEEN 0 AND 4),crop_id TEXT NOT NULL,
     quantity INTEGER NOT NULL CHECK(quantity=2),created_at INTEGER NOT NULL CHECK(created_at BETWEEN 0 AND 253402271999999),
     ${paid?'chance_id TEXT NOT NULL UNIQUE REFERENCES farm_flip_chances(id),':''}
+    ${trial?'trial_after TEXT NOT NULL UNIQUE REFERENCES farm_flip_reveals(id),':''}
     CHECK(crop_id=CASE prize_index WHEN 0 THEN '22000001' WHEN 1 THEN '22000002' WHEN 2 THEN '22000004' WHEN 3 THEN '22000005' WHEN 4 THEN '22000027' END),
     CHECK(strftime('%Y-%m-%d',created_at/1000,'unixepoch','+8 hours') IS NOT NULL AND day=strftime('%Y-%m-%d',created_at/1000,'unixepoch','+8 hours')),
     ${paid?'':'UNIQUE(account,day),'}
     UNIQUE(account,request_id)) STRICT;
-    CREATE TRIGGER IF NOT EXISTS ${paid?'farm_flip_bonus_guard':'farm_flip_receipt_guard'} BEFORE INSERT ON ${table}
+    CREATE TRIGGER IF NOT EXISTS ${paid?'farm_flip_bonus_guard':trial?'farm_flip_trial_guard':'farm_flip_receipt_guard'} BEFORE INSERT ON ${table}
     WHEN ${paid?`NOT EXISTS(SELECT 1 FROM farm_flip_chances c WHERE c.id=NEW.chance_id AND c.account=NEW.account AND c.created_at<=NEW.created_at)
       OR EXISTS(SELECT 1 FROM farm_flip_reveals WHERE account=NEW.account AND request_id=NEW.request_id)
+      OR `:trial?`NOT EXISTS(SELECT 1 FROM farm_flip_reveals f WHERE f.id=NEW.trial_after AND f.account=NEW.account
+        AND f.day=NEW.day AND f.created_at<=NEW.created_at)
+      OR EXISTS(SELECT 1 FROM farm_flip_reveals WHERE account=NEW.account AND request_id=NEW.request_id)
+      OR EXISTS(SELECT 1 FROM farm_flip_bonus_reveals WHERE account=NEW.account AND request_id=NEW.request_id)
       OR `:''}NOT EXISTS(SELECT 1 FROM farm_receipts r WHERE r.id=NEW.id AND r.actor=NEW.account AND r.owner=NEW.account
       AND r.action='flip' AND r.crystal_delta=0 AND r.created_at=NEW.created_at
       AND json_extract(r.detail,'$.requestId')=NEW.request_id AND json_extract(r.detail,'$.result.requestId')=NEW.request_id
@@ -46,6 +52,7 @@ export function createFarmFlipStore({db,one,run,transaction,now=Date.now,require
       AND json_extract(r.detail,'$.result.cardIndex')=NEW.card_index
       AND json_extract(r.detail,'$.result.reward.cropId')=NEW.crop_id AND json_extract(r.detail,'$.result.reward.quantity')=NEW.quantity
       AND json_extract(r.detail,'$.result.createdAt')=NEW.created_at
+      ${trial?"AND json_extract(r.detail,'$.result.trialAfterId')=NEW.trial_after":''}
       ${paid?"AND json_extract(r.detail,'$.result.chanceId')=NEW.chance_id":''})
     BEGIN SELECT RAISE(ABORT,'farm flip receipt mismatch'); END;`);
   }
@@ -57,10 +64,11 @@ export function createFarmFlipStore({db,one,run,transaction,now=Date.now,require
   }
   const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
   const byNonce=(actor,id)=>one('SELECT * FROM farm_flip_reveals WHERE account=? AND request_id=?',actor,id)
-    ||one('SELECT * FROM farm_flip_bonus_reveals WHERE account=? AND request_id=?',actor,id);
+    ||one('SELECT * FROM farm_flip_bonus_reveals WHERE account=? AND request_id=?',actor,id)
+    ||one('SELECT * FROM farm_flip_trial_reveals WHERE account=? AND request_id=?',actor,id);
   function result(row){
     return {cardIndex:row.card_index,reward:{...REWARDS[row.prize_index]},receiptId:row.id,requestId:row.request_id,
-      day:row.day,createdAt:row.created_at,...(row.chance_id?{chanceId:row.chance_id}:{})};
+      day:row.day,createdAt:row.created_at,...(row.trial_after?{trialAfterId:row.trial_after}:{}),...(row.chance_id?{chanceId:row.chance_id}:{})};
   }
   function purchase(row){
     return {requestId:row.request_id,chanceId:row.id,afterId:row.after_id,day:row.day,price:R.paid.advertisedPrice,
@@ -72,15 +80,25 @@ export function createFarmFlipStore({db,one,run,transaction,now=Date.now,require
     const purchased=one(`SELECT c.* FROM farm_flip_chances c JOIN box_crystal_shop_receipts p ON p.id=c.id
       WHERE c.account=? ORDER BY p.wallet_revision DESC LIMIT 1`,actor);
     const spent=purchased&&one('SELECT * FROM farm_flip_bonus_reveals WHERE chance_id=?',purchased.id);
-    // A paid turn is durable. Midnight restores the free turn first; it cannot overwrite paid credit.
-    const paidReady=!!(purchased&&!spent);
-    const shown=free&&paidReady?null:free&&spent?.day===day?spent:free;
-    const active=free&&paidReady?purchased.id:null;
-    const lastGrant=free?(spent?.day===day?result(spent):result(free)):null;
+    // Free, trial, then purchased. Activating a trial after a paid turn
+    // still gives the second free turn, without replacing a saved credit.
+    const trial=activeTrial(actor,time);
+    const second=free&&one('SELECT * FROM farm_flip_trial_reveals WHERE trial_after=?',free.id);
+    const trialAfterId=trial&&free&&!second?free.id:null;
+    const paidReady=!!(purchased&&!spent),active=free&&!trialAfterId&&paidReady?purchased.id:null;
+    const limit=trial?R.envoy.advertisedDailyLimit:R.dailyFreeLimit;
+    const remaining=!free?limit:trialAfterId||active?1:0;
+    let last=second||free;
+    if(free&&spent?.day===day){
+      const latest=second&&one('SELECT id FROM farm_receipts WHERE id IN (?,?) ORDER BY rowid DESC LIMIT 1',second.id,spent.id);
+      if(!latest||latest.id===spent.id)last=spent;
+    }
+    const shown=remaining?null:last,lastGrant=last?result(last):null;
     const lastResult=shown?lastGrant:null,accessible=ownScene(profile),capacityAvailable=capacity(farm);
-    const canUse=accessible&&capacityAvailable,remaining=shown?0:1;
-    return {owner:{account:actor,name:profile.name},day,limit:R.dailyFreeLimit,remaining,
-      boardId:active?'farm-flip:'+active:'farm-flip:'+actor+':'+day+(shown?.chance_id?':'+shown.chance_id:''),
+    const canUse=accessible&&capacityAvailable;
+    const board=active||trialAfterId&&'trial:'+trialAfterId||actor+':'+day+(shown?.chance_id?':'+shown.chance_id:'');
+    return {owner:{account:actor,name:profile.name},day,limit,remaining,boardId:'farm-flip:'+board,
+      trialAfterId,trialUntil:trial?.expiresAt??null,
       cards:Array.from({length:R.cardCount},(_,cardIndex)=>shown?.card_index===cardIndex?{cardIndex,reward:{...lastResult.reward}}:null),
       lastResult,lastGrant,accessible,capacityAvailable,canReveal:canUse&&remaining>0,rules:R,
       lastPurchase:purchased?purchase(purchased):null,chanceId:active,paidReady,
@@ -133,11 +151,12 @@ export function createFarmFlipStore({db,one,run,transaction,now=Date.now,require
   }
 
   function revealFarmFlip(account,body){
-    if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!['cardIndex','requestId','chanceId'].includes(key)))fail(400,'UNKNOWN_FIELD','翻牌请求包含不允许修改的字段');
+    if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!['cardIndex','requestId','chanceId','trialAfterId'].includes(key)))fail(400,'UNKNOWN_FIELD','翻牌请求包含不允许修改的字段');
     if(!Number.isSafeInteger(body.cardIndex)||body.cardIndex<0||body.cardIndex>=R.cardCount)fail(400,'INVALID_FLIP_CARD','请选择九个格子中的一个');
-    if(typeof body.requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(body.requestId)||('chanceId' in body&&!uuid(body.chanceId)))fail(400,'INVALID_FLIP_REQUEST','翻牌请求编号无效');
-    const actor=requireAccount(account),{requestId,cardIndex,chanceId}=body;
-    const hash=createHash('sha256').update(JSON.stringify({cardIndex,chanceId})).digest('hex');
+    if(typeof body.requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(body.requestId)||
+       ('chanceId' in body&&!uuid(body.chanceId))||('trialAfterId' in body&&(!uuid(body.trialAfterId)||'chanceId' in body)))fail(400,'INVALID_FLIP_REQUEST','翻牌请求编号无效');
+    const actor=requireAccount(account),{requestId,cardIndex,chanceId,trialAfterId}=body;
+    const hash=createHash('sha256').update(JSON.stringify({cardIndex,chanceId,trialAfterId})).digest('hex');
     return transaction(()=>{
       const profile=requireProfile(actor),time=checkedTime(),day=farmFlipDay(time),farm=readFarm(actor,time);
       const prior=byNonce(actor,requestId);
@@ -148,15 +167,17 @@ export function createFarmFlipStore({db,one,run,transaction,now=Date.now,require
       if(one('SELECT 1 FROM farm_flip_chances WHERE account=? AND request_id=?',actor,requestId))fail(409,'FLIP_REQUEST_CONFLICT','此编号已用于购买');
       if(!ownScene(profile))fail(403,'FARM_FLIP_SCENE_REQUIRED','请回到自己的农场翻牌');
       const board=view(profile,farm,time);
+      if((trialAfterId??null)!==board.trialAfterId)fail(409,'FLIP_BOARD_CHANGED','密使机会已变更，请重新读取格子');
       if(!chanceId&&(!board.remaining||board.chanceId))fail(409,'FARM_FLIP_DAILY_LIMIT','今天的免费翻牌机会已用完，请重新读取');
       if(chanceId&&board.chanceId!==chanceId)fail(409,'FLIP_BOARD_CHANGED','这次机会已变更，请重新读取');
       if(!board.capacityAvailable)fail(409,'SEED_CAPACITY','种子仓库已满，请先使用一些种子再翻牌');
       const prizeIndex=randomIndex(REWARDS.length);if(!Number.isSafeInteger(prizeIndex)||prizeIndex<0||prizeIndex>=REWARDS.length)fail(409,'FARM_FLIP_RANDOM_INVALID','翻牌暂时无法完成，请重试');
-      const reward={...REWARDS[prizeIndex]},id=randomUUID(),revealed={cardIndex,reward,receiptId:id,requestId,day,createdAt:time,...(chanceId?{chanceId}:{})};
+      const reward={...REWARDS[prizeIndex]},id=randomUUID(),revealed={cardIndex,reward,receiptId:id,requestId,day,createdAt:time,...(trialAfterId?{trialAfterId}:{}),...(chanceId?{chanceId}:{})};
       farm.seeds[reward.cropId]=(farm.seeds[reward.cropId]??0)+reward.quantity;
       run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',id,actor,actor,'flip',0,JSON.stringify({result:revealed,requestId}),time);
       const params=[id,actor,requestId,hash,day,cardIndex,prizeIndex,reward.cropId,reward.quantity,time];
       if(chanceId)run('INSERT INTO farm_flip_bonus_reveals VALUES(?,?,?,?,?,?,?,?,?,?,?)',...params,chanceId);
+      else if(trialAfterId)run('INSERT INTO farm_flip_trial_reveals VALUES(?,?,?,?,?,?,?,?,?,?,?)',...params,trialAfterId);
       else run('INSERT INTO farm_flip_reveals VALUES(?,?,?,?,?,?,?,?,?,?)',...params);
       persist(profile);saveFarm(actor,farm,time);
       return response(profile,farm,time,{result:revealed,receiptId:id,requestId,replayed:false,message:reward.name+'种子 +'+reward.quantity+'，已放入种子仓库'});
