@@ -886,3 +886,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 已登记隐卫在本人所在的公共山洞 `9` 调用 `GET /api/kunta`，返回附带 `camp`。含北京时间日期号、开放起止时间、开放标志、当日已得面具、三项陪练和最近一场记录。公开名片不带训练、收据和装备实例号。
 - `POST /api/kunta/action` 沿用 `requestId`、`expectedRevision` 和当前 `server`。开局传 `action=startCamp`、`day`、`drill=stamina|strength|agility`、`mode=challenge|practice`、`confirmed=true`。服务端按当天开放时间、领取记录和持有装备重算模式，已变化时要求重新确认。
 - 回合传 `action=campTurn`、`campId`、`turn` 和 `move=attack|defend|focus`。收招用 `action=leaveCamp`、`campId`、`turn` 与 `confirmed=true`。本人同会话同站台，战斗中锁装备，离场或超时解锁。实际战果、最后一击、面具实例、每日记录、请求收据共同提交。重试不再入袋。
+
+### 训练场突发事件（第 435 批）
+
+- 本人车库的 `POST /api/garage/action` 可选 `{action:"train",instanceId,mode,incident:true}`，与 `lesson` 互斥。模式与五种倍率见 `catalog.modes` 和 `catalog.incidents`。未结算时只显示基础 `xp` 和 `incident:true`，依旧通过 `finishTraining` 或 `quickFinish` 领取。
+- 结算后的 `training.incident` 提供 `id、name、tenths、baseXp`。`training.xp` 为实际小车经验，`tenths` 以十分之一倍为单位。本人 `garage.lastIncident` 保留最近一份事件收据。使用原方式和同一训练号重试返回 `replayed:true`，非积分时段的事件单在 `garage_training_results` 使用周标记 -1，仅用于恢复，不进入第四季分榜。

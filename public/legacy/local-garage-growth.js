@@ -56,17 +56,31 @@
      (body.charmId&&!result.garage.charmCase?.owned?.includes(body.charmId)))
    throw Error('车饰回执与本次装饰不符，请重新打开车库。');
  }
+ function validIncident(row,book){
+  const event=row?.incident,offer=book?.incidents?.find(e=>e.id===event?.id);
+  return !!offer&&typeof row.trainingId==='string'&&!!row.trainingId&&typeof row.instanceId==='string'&&
+   event.name===offer.name&&event.tenths===offer.tenths&&Number.isSafeInteger(offer.tenths)&&offer.tenths>0&&
+   Number.isSafeInteger(event.baseXp)&&event.baseXp>0&&row.xp===Math.floor(event.baseXp*event.tenths/10)&&
+   (row.sports===undefined||validTrainingReceipt(row));
+ }
  function checkTraining(result,body){
   if(body.action==='train'){
    const row=result?.training;
    const active=result?.garage?.trainingList||[result?.garage?.training];
-   if(!row||row.instanceId!==body.instanceId||!active.some(t=>t?.trainingId===row.trainingId&&t.instanceId===body.instanceId))
+   if(!row||row.instanceId!==body.instanceId||row.incident!==body.incident||
+      !active.some(t=>t?.trainingId===row.trainingId&&t.instanceId===body.instanceId&&t.incident===body.incident))
     throw Error('未能核对训练车辆，请重读车库。');
   }
   if(!['finishTraining','quickFinish'].includes(body.action))return;
   const row=result?.training;
   const task=trainings().find(t=>t.trainingId===body.trainingId);
+  const saved=result?.garage?.lastIncident;
   if(!row||task&&row.instanceId!==task.instanceId||row.trainingId!==body.trainingId||typeof row.quick!=='boolean'||row.quick!==(body.action==='quickFinish')||
+     task&&!!row.incident!==!!task.incident||
+     row.incident!==undefined&&(!validIncident(row,catalog)||task&&task.xp!==row.incident.baseXp||
+      typeof result.replayed!=='boolean'||!result.replayed&&(saved?.trainingId!==row.trainingId||
+       saved.instanceId!==row.instanceId||saved.incident?.id!==row.incident?.id||saved.xp!==row.xp||
+       saved.sports?.amount!==row.sports?.amount))||
      row.sports!==undefined&&(!validTrainingReceipt(row)||typeof result.replayed!=='boolean'))
    throw Error('训练回执与本次训练不符，请重新读取车库。');
  }
@@ -75,6 +89,8 @@
   if(result.garage?.owner?.account!==owner||result.garage.readOnly!==(owner!==profile.account)||result.readOnly!==result.garage.readOnly)throw Error('车库房主资料无效，请重新读取');
   if(result.garage.trainingResult!==undefined&&(result.readOnly||!validTrainingReceipt(result.garage.trainingResult)))
    throw Error('训练积分记录无效，请重新读取车库。');
+  if(result.garage.lastIncident!==undefined&&(result.readOnly||!validIncident(result.garage.lastIncident,result.catalog||catalog)))
+   throw Error('突发事件记录无效，请重新读取车库。');
   state=result.garage;if(result.catalog)catalog=result.catalog;if(Number.isFinite(result.serverTime))clockOffset=result.serverTime-Date.now();
   if(!layer&&!busy)syncLot();return true;
  }
@@ -89,7 +105,16 @@
  function error(err){errorText=err?.message||'连接服务器失败，请重试';render();settings.onError?.(err);}
  async function reload(){
   syncOwner();const owner=targetOwner(),ownerToken=ownerVersion;if(viewBusy()){queuedRead=true;return null;}const token=++readVersion,account=profile.account;
-  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage'+(owner!==account?'?owner='+encodeURIComponent(owner):''),{adoptProfile:false});if(token!==readVersion||account!==profile.account||ownerToken!==ownerVersion||owner!==targetOwner())return null;if(adoptProfile(result)&&adoptGarage(result,owner,ownerToken))render();return result;}
+  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage'+(owner!==account?'?owner='+encodeURIComponent(owner):''),{adoptProfile:false});if(token!==readVersion||account!==profile.account||ownerToken!==ownerVersion||owner!==targetOwner())return null;
+   // A reply can disappear after commit. Only recover the exact training
+   // being viewed, never another car's result or an older incident.
+   const prior=mode==='training'?focusedTask():null;
+   if(adoptProfile(result)&&adoptGarage(result,owner,ownerToken)){
+    if(prior?.incident&&state.lastIncident?.trainingId===prior.trainingId&&state.lastIncident.instanceId===prior.instanceId)
+     mount('incidentResult','训练结果');
+    else render();
+   }
+   return result;}
   catch(err){if(token===readVersion&&ownerToken===ownerVersion&&owner===targetOwner()&&layer)error(err);return null;}
  }
  async function action(body){
@@ -1331,6 +1356,7 @@
   const view=revision,result=await action({action:quick?'quickFinish':'finishTraining',trainingId:task.trainingId});
   if(!result||!layer||revision!==view)return;
   selected=task.instanceId;
+  if(result.training.incident&&state.lastIncident?.trainingId===task.trainingId)return mount('incidentResult','训练结果');
   mount('garage','我的赛车车库');
   if(!result.replayed)panel.append(make('div','garage-growth-xp-float','经验+'+result.training.xp));
  }
@@ -1344,9 +1370,65 @@
   entry.dataset.ready=String(ready);
   entry.append(make('b','',label),make('span','',(ownedCars().indexOf(car)+1)+' 号 '+car.name));
  }
+ let incidentChoice='';
+ const incidentRate=event=>event.tenths<10?event.tenths*10+'%':event.tenths/10+' 倍';
+ function incidentModes(){
+  header('训练场 · 突发事件');hud();
+  const row=car(),options=catalog?.modes||[],choice=options.find(m=>m.id===incidentChoice)||options[0];
+  panel.append(button('garage-growth-back','返回训练场',()=>mount('modes','选择训练模式')),status());
+  if(!row||!choice||!parallelRoom())return;
+  const board=make('section','garage-incident-board'),list=make('div','garage-incident-modes');
+  list.append(make('h3','','选择训练项目'));
+  for(const m of options){
+   const locked=state.level<m.garageLevel;
+   const pick=button('garage-incident-mode','',()=>{incidentChoice=m.id;render();panel.querySelector('[aria-pressed="true"]')?.focus();},locked);
+   pick.append(make('span','',m.name),make('b','',locked?'车库 '+m.garageLevel+' 级':m.xp+' 经验'));
+   pick.setAttribute('aria-pressed',String(choice===m));list.append(pick);
+  }
+  const preview=make('div','garage-incident-chart');
+  preview.append(make('h3','',row.name+' · '+choice.name+' · '+Math.ceil(choice.durationMs/60000)+' 分钟'));
+  const table=make('ul','garage-incident-options');
+  for(const event of catalog.incidents){
+   const line=make('li',event.tenths<10?'loss':'gain');
+   line.append(make('span','',event.name),make('b','',incidentRate(event)),
+    make('strong','','经验 +'+Math.floor(choice.xp*event.tenths/10)));table.append(line);
+  }
+  preview.append(table,make('p','','本地规则 · 五种事件机会相同，经验向下取整。'));
+  const locked=!!taskFor(row.instanceId)||state.race?.status==='active'||state.level<choice.garageLevel;
+  const low=state.wrenches<choice.wrenches||state.energy<choice.energy;
+  const confirm=button('garage-incident-go',low?'补给不足':'确认随机训练',async()=>{
+   const view=revision;
+   const result=await action({action:'train',instanceId:row.instanceId,mode:choice.id,incident:true});
+   if(result&&layer&&view===revision)inspectTraining(result.training);
+  },locked||low);
+  const fees=make('div','garage-incident-fees');
+  fees.append(make('b','','消耗 '+choice.wrenches+' 扳手'+(choice.energy?' · '+choice.energy+' 能量':'')),confirm);
+  preview.append(fees);board.append(list,preview);panel.append(board);
+ }
+ function incidentResult(){
+  header('训练场 · 突发事件');hud();
+  const receipt=state?.lastIncident;
+  panel.append(button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),status());
+  if(!receipt)return;
+  const row=state.cars.find(c=>c.instanceId===receipt.instanceId),event=receipt.incident;
+  const card=make('section','garage-incident-result');
+  card.setAttribute('role','status');
+  card.append(make('h3',event.tenths<10?'loss':'gain',event.name+' · '+incidentRate(event)));
+  if(row)card.append(carImage(row,'garage-incident-car',row.name));
+  card.append(make('strong','',(row?.name||'小车')+'经验 +'+receipt.xp),
+   make('p','','基础经验 '+event.baseXp+' × '+event.tenths/10+' → '+receipt.xp+' · 车库经验 +'+receipt.garageXp));
+  if(receipt.sports)card.append(make('b','','本次获得友谊之钻 +'+receipt.sports.amount));
+  panel.append(card);
+ }
  function modes(){
   header('选择训练模式');hud();panel.append(selectedCar('garage-growth-mode-car'));
   candidateControls();
+  if(catalog?.incidents?.length&&car()&&parallelRoom()){
+   const box=make('aside','garage-incident-links');
+   box.append(button('garage-incident-enter','突发事件',()=>{incidentChoice='';mount('incidents','训练场突发事件');},!!taskFor(car().instanceId)||state.race?.status==='active'));
+   if(state.lastIncident)box.append(button('garage-incident-history','上次事件',()=>mount('incidentResult','上次训练事件')));
+   panel.append(box);
+  }
   const drawer=make('div','garage-growth-training-drawer');drawer.append(make('h3','','选择训练模式'));
   for(const m of catalog?.modes||[]){const locked=!state||state.level<m.garageLevel,card=make('div','garage-growth-mode-card'+(locked?' locked':''));card.append(make('strong','',m.name),make('span','',locked?'需要车库 '+m.garageLevel+' 级':Math.ceil(m.durationMs/60000)+'分钟 · 经验+'+m.xp),make('small',locked?'garage-growth-mode-lock':'',locked?'锁定':'扳手 '+m.wrenches+(m.energy?' · 能量 '+m.energy:'')));
    card.append(button('garage-growth-train','训练',async()=>{const view=revision,row=car();if(!row)return;const result=await action({action:'train',instanceId:row.instanceId,mode:m.id});if(result&&layer&&view===revision)inspectTraining(result.training);},locked||!car()||!!taskFor(car()?.instanceId)||!!state?.training&&!parallelRoom()||state?.race?.status==='active'));drawer.append(card);
@@ -1358,6 +1440,7 @@
   if(!task){panel.append(make('div','garage-growth-complete','训练已经完成'),button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),status());return;}
   const row=state.cars.find(c=>c.instanceId===task.instanceId)||car();panel.append(carImage(row,'garage-growth-training-car',row?.name||''));
   const box=make('div','garage-growth-timerbox');box.append(make('strong','',row?.name||'小车'),make('p','garage-growth-countdown','训练时间 '+remaining(task)+'秒'));
+  if(task.incident)box.append(make('div','garage-incident-pending','突发事件 · 完成时揭晓'));
   const finish=button('garage-growth-finish','训练完成，返回车库',()=>collectTraining(task),time()<task.readyAt);
   finish.dataset.unlockAt=String(task.readyAt);
   const quick=button('garage-growth-quick','快速完成 · '+actual(catalog?.rules?.quickCrystals)+'蛋晶',()=>{
@@ -2189,7 +2272,7 @@
   panel.querySelectorAll('.garage-growth-race-car').forEach(el=>{el.style.left=(10+Math.min(1,Math.max(0,(time()-Number(el.dataset.started))/Number(el.dataset.duration)))*690)+'px';});
  }
  function startClock(){clearInterval(timer);timer=setInterval(tick,100);tick();}
- function render(){if(!panel||mode==='pending')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint','pair'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,joint,pair,paint,tune,guide,coachView,intro,lesson:lessonView,modes,training,supply,equipment,tire,tasks,raceGuide,rally,stations:stationBoard,challenge,heroes,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
+ function render(){if(!panel||mode==='pending')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint','pair'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,joint,pair,paint,tune,guide,coachView,intro,lesson:lessonView,modes,incidents:incidentModes,incidentResult,training,supply,equipment,tire,tasks,raceGuide,rally,stations:stationBoard,challenge,heroes,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
  function open(){syncOwner();mount('garage','我的赛车车库');reload();}
  function openCars(){
   syncOwner();if(viewBusy())return false;

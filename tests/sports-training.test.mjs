@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {activityApi,sceneActivity} from './helpers/scene-activity.mjs';
 import {createStore} from '../server/store.mjs';
-import {GARAGE_MODES,garageXpForLevel} from '../server/garage-catalog.mjs';
+import {GARAGE_INCIDENTS,trainingIncident,GARAGE_MODES,garageXpForLevel} from '../server/garage-catalog.mjs';
 import {SPORTS_WEEK} from '../server/sports-season.mjs';
 import garageClient from './helpers/garage-client-harness.cjs';
 import counter from './helpers/scene-counter.cjs';
@@ -281,4 +281,116 @@ test('多车训练 · 不展示错误车辆的训练成功收据，重新读取�
  assert.match(e.errors.at(-1).message,/回执/);assert.equal(e.get('.garage-growth-xp-float'),null);
  e.api.open();await garageClient.settle();assert.equal(e.api.state.training,null);
  assert.deepEqual(state().cars.map(c=>c.xp),[20,0]);
+});
+
+test('突发事件 · 五个倍率和取整只作用在小车经验上',()=>{
+ for(const [index,[name,tenths,xps]] of [
+  ['情绪高昂',25,[50,112,175,250,325,450]],
+  ['交通事故',7,[14,31,49,70,91,126]],
+  ['交通管制',8,[16,36,56,80,104,144]],
+  ['道路通畅',15,[30,67,105,150,195,270]],
+  ['充满活力',20,[40,90,140,200,260,360]]
+ ].entries()){
+  for(const [i,mode] of GARAGE_MODES.entries()){
+   const draw=(lo,hi)=>{assert.equal(lo,0);assert.equal(hi,5);return index;};
+   const r=trainingIncident(mode.xp,draw);
+   assert.deepEqual(r.incident,{name,tenths,baseXp:mode.xp,id:GARAGE_INCIDENTS[index].id});
+   assert.equal(r.xp,xps[i]);
+  }
+ }
+});
+
+test('突发事件 · 本人实时开训，教学、伪造、代训与提前领取不消耗，三次并发只结算一次',async t=>{
+ const g=setup(t),{a,b,actors,begin,enter,state,send,tick,snapshot,store,finish,score}=g;
+ const req=await activityApi(t,g),post=body=>req(a,'garage/action',body);
+ const start={action:'train',mode:'basic',instanceId:state().cars[0].instanceId,incident:true};
+ const before=snapshot();
+ for(const patch of [{incident:false},{incident:'cheer'},{incident:1},{lesson:true},{xp:250},{baseXp:80},{tenths:25}])
+  assert.equal((await post({...start,...patch})).status,400);
+ const live=actors.get(a.account);
+ actors.set(a.account,{...live,server:2});
+ assert.equal((await post(start)).code,'GARAGE_TRAINING_ROOM');assert.deepEqual(snapshot(),before);
+ enter(a);const r=await post(start);assert.equal(r.training.incident,true);assert.equal(r.training.xp,20);
+ assert.equal(state().training.incident,true);assert.equal(state().wrenches,15);
+ assert.equal(state().lastIncident,undefined);
+ assert.throws(()=>begin(),{code:'GARAGE_TRAINING_ACTIVE'});
+ const cmd=finish(r.training),during=snapshot();
+ assert.equal((await post({...cmd,incident:'energy'})).code,'GARAGE_FIELDS');
+ tick(59999);assert.equal((await post(cmd)).code,'GARAGE_TRAINING_NOT_READY');
+ assert.deepEqual(snapshot(),during);tick(1);
+ const results=await Promise.all([post(cmd),post(cmd),post(cmd)]);
+ assert.equal(results.filter(row=>row.replayed===false).length,1);
+ const {training}=results[0];
+ assert.equal(training.incident.baseXp,20);
+ assert.deepEqual(GARAGE_INCIDENTS.find(e=>e.id===training.incident.id)?.name,training.incident.name);
+ assert.equal(training.xp,2*training.incident.tenths);
+ assert.equal(training.sports.amount,training.xp*10);
+ assert.equal(state().cars[0].xp,training.xp);assert.equal(state().xp,10);
+ assert.equal(score().points,training.xp*10);assert.equal(score().plays,1);
+ for(const v of results)assert.deepEqual(v.training,training);
+ assert.deepEqual(state().lastIncident,training);
+ store.respondFriend(a.account,store.requestFriend(b.account,a.account).request.id,'accept');
+ enter(b,a);assert.equal(state(b,a).lastIncident,undefined);
+ assert.throws(()=>begin('basic',b,{incident:true}),{code:'GARAGE_TRAINING_ROOM'});
+ enter(b);assert.throws(()=>send(cmd,b),{code:'GARAGE_TRAINING_NOT_FOUND'});
+});
+
+test('突发事件 · 非赛期双车错峰，断线和写入失败不扣蛋晶，重启保留原单，无分榜混入',t=>{
+ const g=multiple(t),{a,actors,store,db,send,begin,tick,finish,state,score,snapshot,enter,train}=g;
+ tick(2*86400000);
+ send({action:'buySupply',kind:'wrenches',quantity:5});
+ send({action:'buySupply',kind:'eggCrystals',quantity:1});
+ const first=train('pear-1'),other=begin('corner',a,{incident:true});
+ assert.equal(state().trainingList[1].incident,true);assert.equal(first.incident,undefined);
+ tick(60000);assert.equal(send(finish(first)).training.xp,20);
+ const cmd=finish(other,true),before=snapshot();
+ actors.delete(a.account);assert.throws(()=>send(cmd),{code:'GARAGE_TRAINING_ROOM'});
+ assert.deepEqual(snapshot(),before);enter(a);
+ db.exec("CREATE TRIGGER fail_incident BEFORE INSERT ON garage_training_results BEGIN SELECT RAISE(ABORT,'incident receipt'); END");
+ const again=snapshot();assert.throws(()=>send(cmd),/incident receipt/);assert.deepEqual(snapshot(),again);
+ db.exec('DROP TRIGGER fail_incident');
+ const {training}=send(cmd);assert.equal(training.incident.baseXp,45);
+ assert.equal(training.xp,Math.floor(45*training.incident.tenths/10));
+ assert.equal(training.sports,undefined);assert.equal(state().trainingResult,undefined);
+ assert.equal(training.crystalsUsed,1);assert.equal(state().eggCrystals,0);
+ assert.deepEqual(state().cars.map(c=>c.xp),[training.xp,20]);assert.equal(score().points,0);
+ assert.throws(()=>send(finish(other)),{code:'GARAGE_TRAINING_CONFLICT'});
+ tick(5*86400000);
+ const reboot=createStore({filename:g.filename,now:g.now,getLiveActor:account=>actors.get(account)});
+ try{
+  const current=reboot.getGarage(a.account).garage;
+  assert.deepEqual(current.lastIncident,training);assert.equal(current.trainingResult,undefined);
+  assert.deepEqual(reboot.garageAction(a.account,cmd,a.context).training,training);
+  assert.equal(reboot.getGarage(a.account).garage.xp,current.xp);assert.equal(score().points,0);
+ }finally{reboot.close();}
+ assert.equal(store.getGarage(a.account).garage.training,null);
+});
+
+test('突发事件 · 预览可退出，损坏倍率或断线从服务器找回原结果',async t=>{
+ for(const problem of ['none','multiplier','missing','offline']){
+  const {a,store,send,now,tick,score,state}=setup(t);
+  const e=garageClient.createGarageHarness({profile:a.profile(),now,advance:tick,request:(_,options)=>{
+   if(!options.method)return store.getGarage(a.account);
+   const r=structuredClone(send(options.body));
+   if(options.body.action==='finishTraining'){
+    if(problem==='multiplier')r.training.incident.tenths++;
+    if(problem==='missing')delete r.garage.lastIncident;
+    if(problem==='offline')throw Error('收据中途断开');
+   }
+   return r;
+  }});
+  e.api.openModes();await garageClient.settle();e.button('突发事件').click();
+  assert.match(e.get('.garage-incident-options').textContent,/情绪高昂2.5 倍经验 \+50/);
+  e.button('返回训练场').click();assert.equal(state().wrenches,30);
+  e.button('突发事件').click();e.button('确认随机训练').click();await garageClient.settle();
+  assert.ok(e.get('.garage-incident-pending'));
+  e.advance(60000);e.button('训练完成，返回车库').click();await garageClient.settle();
+  if(problem==='none')assert.ok(e.get('.garage-incident-result'));
+  else{assert.ok(e.errors.length);assert.equal(e.get('.garage-incident-result'),null);}
+  e.api.close();e.api.openModes();await garageClient.settle();
+  if(problem==='none')e.button('上次事件').click();
+  else assert.ok(e.get('.garage-incident-result'),'找回已完成的训练 '+problem);
+  assert.ok(e.get('.garage-incident-result').textContent.includes(state().lastIncident.incident.name));
+  assert.equal(score().plays,1);e.api.close();
+ }
 });

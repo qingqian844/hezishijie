@@ -57,6 +57,19 @@ export const GARAGE_TASKS=Object.freeze([
 ].map(task=>Object.freeze({...task,reward:Object.freeze(task.reward),provenance:'video-i-observed-local-id'})));
 // Lock numbers after LV4 are indistinct in the supplied video. These values,
 // mode names/costs, XP curves and race rules are explicit local reconstructions.
+// 5068, 108926. The names and factors are recorded. Choosing a uniform
+// draw at settlement and rounding a fractional XP point down are local.
+export const GARAGE_INCIDENTS=Object.freeze([
+ {id:'cheer',name:'情绪高昂',tenths:25},
+ {id:'accident',name:'交通事故',tenths:7},
+ {id:'control',name:'交通管制',tenths:8},
+ {id:'clear',name:'道路通畅',tenths:15},
+ {id:'energy',name:'充满活力',tenths:20}
+].map(Object.freeze));
+export function trainingIncident(baseXp,random){
+ const event=GARAGE_INCIDENTS[random(0,GARAGE_INCIDENTS.length)];
+ return {xp:Math.floor(baseXp*event.tenths/10),incident:{...event,baseXp}};
+}
 export const GARAGE_MODES=Object.freeze([
  {id:'basic',name:'基础训练',garageLevel:1,durationMs:60000,xp:20,wrenches:15,energy:0},
  {id:'corner',name:'弯道训练',garageLevel:4,durationMs:120000,xp:45,wrenches:20,energy:50},
@@ -84,4 +97,4 @@ export function carProgress(xp){
  return {level,experienceToNextLevel:max?0:next-xp,experienceInLevel:xp-floor,levelSpan:next-floor};
 }
 export function garageCarStats(level,tier=0){return{speed:40+level*2+tier*2,acceleration:20+level+tier,handling:30+level+tier};}
-export function garageCatalog(){return{version:2,rules:{...GARAGE_RULES},rally:GARAGE_RALLY,challenge:GARAGE_CHALLENGE,course:GARAGE_COURSE,stations:GARAGE_STATIONS,classicCars:CLASSIC_CARS,iceCream:{offers:ICE_CREAM_CARS,maxCars:GARAGE_CAPACITY,cropId:'22000049'},lessons:GARAGE_LESSONS,paints:GARAGE_PAINTS,charms:FRIEND_CHARMS,shopCharm:DREAM_WINGS,tire:GARAGE_TIRE,starter:{...GARAGE_STARTER},modes:GARAGE_MODES.map(m=>({...m})),tasks:GARAGE_TASKS.map(task=>({...task,reward:{...task.reward}})),sources:{gift:'video 0611-r9',basicTraining:'0647-r18 1 minute; 0659-r21 experience +20',quickFinish:'episode 1 10:55, one egg crystal; optional',locks:'0643-r17 six modes; later lock numbers indistinct',race:'0623-r12 race guide; original race algorithm unavailable',tasks:'i frames 0712/0723/0736/0753: task names, 1/1/5 collection targets, 200/210/200 energy, 5/6/20 garage XP, 3 wrenches each; dedicated source IDs unavailable'},reconstructed:['mode ids/names, later lock levels and costs','garage/car XP curve and statistics','supply prices, no wrench deduction on the first guided lap inferred from final balances, tutorial gates and race timing','toolbox interval, first task garage level floor, immediate starter equipment output after completing both lessons','single-player race timing, NPC performance and rewards','five-car rally, 3 timing windows, shared daily reward cap','challenge ladder after Fanbupa, top-three progression, timing','local task and equipment IDs; each new task counts fresh collections only','ice cream series illustrations and one-per-model exchange for energy or harvested scoops']};}
+export function garageCatalog(){return{version:2,rules:{...GARAGE_RULES},rally:GARAGE_RALLY,challenge:GARAGE_CHALLENGE,course:GARAGE_COURSE,stations:GARAGE_STATIONS,classicCars:CLASSIC_CARS,iceCream:{offers:ICE_CREAM_CARS,maxCars:GARAGE_CAPACITY,cropId:'22000049'},lessons:GARAGE_LESSONS,paints:GARAGE_PAINTS,charms:FRIEND_CHARMS,shopCharm:DREAM_WINGS,tire:GARAGE_TIRE,starter:{...GARAGE_STARTER},incidents:GARAGE_INCIDENTS.map(row=>({...row})),modes:GARAGE_MODES.map(m=>({...m})),tasks:GARAGE_TASKS.map(task=>({...task,reward:{...task.reward}})),sources:{incidents:'5068 108926: five named training effects and XP multipliers',gift:'video 0611-r9',basicTraining:'0647-r18 1 minute; 0659-r21 experience +20',quickFinish:'episode 1 10:55, one egg crystal; optional',locks:'0643-r17 six modes; later lock numbers indistinct',race:'0623-r12 race guide; original race algorithm unavailable',tasks:'i frames 0712/0723/0736/0753: task names, 1/1/5 collection targets, 200/210/200 energy, 5/6/20 garage XP, 3 wrenches each; dedicated source IDs unavailable'},reconstructed:['optional incident mode, equal odds, whole XP rounded down','mode ids/names, later lock levels and costs','garage/car XP curve and statistics','supply prices, no wrench deduction on the first guided lap inferred from final balances, tutorial gates and race timing','toolbox interval, first task garage level floor, immediate starter equipment output after completing both lessons','single-player race timing, NPC performance and rewards','five-car rally, 3 timing windows, shared daily reward cap','challenge ladder after Fanbupa, top-three progression, timing','local task and equipment IDs; each new task counts fresh collections only','ice cream series illustrations and one-per-model exchange for energy or harvested scoops']};}

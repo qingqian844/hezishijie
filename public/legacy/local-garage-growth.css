@@ -1005,3 +1005,36 @@
 #garageGrowthLayer .garage-coach-actions :is(.garage-coach-back,.garage-coach-prev),#garageGrowthLayer .garage-coach-inside>.garage-coach-back{background:linear-gradient(#f6fdff,#89d1ee);color:#21516a;border-color:#327393;box-shadow:0 2px #1d6785,inset 0 2px white}
 #garageGrowthLayer .garage-coach-loading{padding-top:65px;margin:0 0 34px;font-size:20px}
 #garageGrowthLayer .garage-coach-retry{margin-left:20px}
+
+/* The incident board keeps the tutorial drawer and fixed XP path intact. */
+#garageGrowthLayer .garage-incident-links{position:absolute;right:72px;top:136px;display:flex;gap:10px;flex-direction:column}
+#garageGrowthLayer :is(.garage-incident-enter,.garage-incident-go,.garage-incident-history,.garage-incident-mode){
+ border:3px solid #ebfcff;border-radius:20px;box-shadow:0 3px #075370,0 4px 7px #082c5566;
+ background:linear-gradient(#ffed89,#ffb634);color:#63290a;cursor:pointer;padding:7px 19px;
+ font:900 18px/24px "Microsoft YaHei",sans-serif
+}
+#garageGrowthLayer .garage-incident-history{background:linear-gradient(#69ddeb,#1984ba);color:white;text-shadow:0 1px #075881}
+#garageGrowthLayer :is(.garage-incident-board,.garage-incident-result){
+ box-sizing:border-box;position:absolute;left:118px;top:112px;width:778px;height:423px;
+ padding:15px;display:flex;gap:16px;color:white;border:5px solid #bdeaff;border-radius:26px;
+ background:linear-gradient(120deg,#236797,#103954);box-shadow:inset 0 0 0 3px #138ab9,0 6px 0 #094364,0 12px 20px #081a3966
+}
+#garageGrowthLayer .garage-incident-modes{display:flex;flex-direction:column;gap:10px;width:235px;padding:0 5px}
+#garageGrowthLayer :is(.garage-incident-board,.garage-incident-result) h3{font:bold 21px/32px "Microsoft YaHei",sans-serif;text-align:center;color:#fff2ae;margin:1px 0 5px}
+#garageGrowthLayer .garage-incident-mode{display:flex;align-items:center;justify-content:space-between;background:#b4ddee;color:#104165;padding:8px 12px;border:2px solid #daf8ff;border-radius:12px}
+#garageGrowthLayer .garage-incident-mode[aria-pressed=true]{border-color:#ffffe5;background:linear-gradient(#ffeb84,#ffb53b);color:#763604}
+#garageGrowthLayer .garage-incident-mode b{font-size:15px}
+#garageGrowthLayer .garage-incident-chart{flex:1}
+#garageGrowthLayer .garage-incident-options{padding:0;margin:7px 0 0;list-style:none;display:grid;gap:5px}
+#garageGrowthLayer .garage-incident-options li{display:grid;grid-template-columns:2fr 1fr 2fr;align-items:center;text-align:center;font-size:18px;font-weight:bold;border-radius:9px;line-height:40px}
+#garageGrowthLayer :is(.garage-incident-options,.garage-incident-result) .gain{color:#11563d;background:#bcf4cc}
+#garageGrowthLayer :is(.garage-incident-options,.garage-incident-result) .loss{color:#863414;background:#ffdbbb}
+#garageGrowthLayer .garage-incident-chart p{font-size:16px;text-align:center;margin:13px auto;color:#d0efff}
+#garageGrowthLayer .garage-incident-fees{display:flex;align-items:center;justify-content:space-between;padding:0 12px;color:#fff4a5;font-size:17px}
+#garageGrowthLayer .garage-incident-pending{font-weight:bold;color:#fff6ab;background:#1a5675;border-radius:12px;margin:5px 0 10px;padding:6px}
+#garageGrowthLayer .garage-incident-result{left:263px;width:488px;align-items:center;justify-content:center;flex-direction:column;gap:9px}
+#garageGrowthLayer .garage-incident-result h3{padding:8px 33px;border-radius:22px;font-size:25px}
+#garageGrowthLayer .garage-incident-car{width:232px;height:160px;object-fit:contain}
+#garageGrowthLayer .garage-incident-result strong{font-size:27px;color:#ffef86}
+#garageGrowthLayer .garage-incident-result p{margin:0;font-size:18px}
+#garageGrowthLayer .garage-incident-result b{color:#b9f9ff;font-size:19px}
