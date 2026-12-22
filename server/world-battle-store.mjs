@@ -11,7 +11,7 @@ const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x);
 const day=t=>new Date(t).toISOString().slice(0,10);
 const actions={
- 'camp-choose':['camp'],'camp-equip':[],'boss-start':['den','station','teamId'],'boss-hit':['bossId','weapon','den','station','teamId'],'boss-supply':['weapon','den','station','teamId'],
+ 'camp-choose':['camp'],'camp-equip':[],'boss-start':['den','station','teamId'],'boss-hit':['bossId','weapon','aimPhase','den','station','teamId'],'boss-supply':['weapon','den','station','teamId'],
  'boss-loot':['bossId','server','scene','item','den','station','teamId'],
  'basket-claim':['scene','server','weapon'],'ammo-pick':['scene','server','weapon','bucket','spot'],
  'saolei-join':['suit'],'saolei-leave':[],'saolei-pass':['roundId','target'],'saolei-pick':['dropId'],'saolei-fruit':['fruit','target']
@@ -320,8 +320,24 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
      if(b&&['warning','live'].includes(b.state))fail(409,'BOSS_ACTIVE','本场巨蚊兽已经出现');if(b&&t<b.restUntil)fail(429,'BOSS_REST','巨蚊兽还在休息');
      b=newBoss(p.scene,t);detail.bossId=b.id;save(p.server,'boss',bossRoom(p),b);
     }else{
-     if(!['fireball','icebomb'].includes(body.weapon))fail(400,'WEAPON','请选择火球或冰弹');if(!b||b.id!==body.bossId||b.state!=='live')fail(409,'BOSS_NOT_LIVE','这只巨蚊兽尚未落地或本场已经结束');if(t>=b.endsAt)fail(409,'BOSS_EXPIRED','巨蚊兽已经离开');const phase=worldBattlePhase(b,t);if(!worldBattleEats(phase,body.weapon))fail(409,'ELEMENT','属性不对，这一发没有扣除');if(t-(b.lastHits[account]??-Infinity)<R.boss.hitMs)fail(429,'HAND','射击太快，这一发没有扣除');
-     add(p,body.weapon,-1);persist(p);const damage=Math.min(R.boss.damage,b.hp);b.hp-=damage;b.damage[account]=(b.damage[account]||0)+damage;b.lastHits[account]=t;b.revision++;detail.damage=damage;detail.bossId=b.id;detail.weapon=body.weapon;
+     if(!['fireball','icebomb'].includes(body.weapon))fail(400,'WEAPON','请选择火球或冰弹');
+     if(!b||b.id!==body.bossId||b.state!=='live')fail(409,'BOSS_NOT_LIVE','这只巨蚊兽尚未落地或本场已经结束');
+     if(t>=b.endsAt)fail(409,'BOSS_EXPIRED','巨蚊兽已经离开');
+     // Only an explicitly aimed shot at the displayed colour can heal.
+     // A delayed request at the phase boundary must not spend ammunition.
+     const phase=worldBattlePhase(b,t),aimed=Object.hasOwn(body,'aimPhase');
+     if(aimed&&body.aimPhase!==phase)fail(409,'PHASE','巨蚊兽变色了，重新瞄准吧。这一发没有扣除。');
+     const hit=worldBattleEats(phase,body.weapon);
+     if(!aimed&&!hit)fail(409,'ELEMENT','属性不对，这一发没有扣除');
+     if(t-(b.lastHits[account]??-Infinity)<R.boss.hitMs)fail(429,'HAND','射击太快，这一发没有扣除');
+     add(p,body.weapon,-1);persist(p);
+     const damage=hit?Math.min(R.boss.damage,b.hp):0;
+     const healed=hit?0:Math.min(R.boss.heal,b.maxHp-b.hp);
+     b.hp+=healed-damage;
+     if(damage)b.damage[account]=(b.damage[account]||0)+damage;
+     b.lastHits[account]=t;b.revision++;
+     Object.assign(detail,{damage,bossId:b.id,weapon:body.weapon});
+     if(aimed)Object.assign(detail,{requestId:body.requestId,aimPhase:phase,healed});
      if(damage>0)sagaRound?.(account,'mosquito',p.server,p.scene,b.id);
      if(b.hp===0){
       b.state='defeated';b.finishedAt=t;b.restUntil=t+R.boss.restMs;b.awards={};b.stones={};

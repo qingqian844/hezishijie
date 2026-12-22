@@ -987,3 +987,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 胜场在原结算事务内按人记入 `island_spoils`，保留原 `world_battle_awards`。只向本人提供本场未领取的 `boss.myLoot`。不公开参战者的任务或掉落清单。旧胜场无分类记录，保留原双石。
 - `POST /api/world-battles/action` 的 `boss-loot` 需要原场次 `bossId`、站台、场景、物品和请求号。洞内仍需原洞与站台，堂内加本堂标识。本人在原房间且击败未满 60 秒才可领取。
 - 巨石阵从 `journal.spoils` 读取待领场次和物品。向 `POST /api/island/action` 发送 `spoils`、`eventId`、`item`、`server` 和请求号。旧双石沿用 `trade` 的 `stones`。现场与补领都按本人和胜场查 `island_stones`，与入包和回执同事务，失败后仍可领取。
+
+### 巨蚊兽选弹（第 457 批）
+
+- 仅在选弹后点身体发起的 `boss-hit` 附带 `aimPhase`，取画面显示的 `norm`、`ice` 或 `fire`。服务端按实际场次和时钟核对，变色时返回 `WORLD_BATTLE_PHASE`，不扣弹。未带该字段的旧请求保留属性不符时拒扣的处理。
+- 手选弹的收据附 `requestId`、`aimPhase` 和 `healed`。同属性命中时伤害为零，恢复量上限为 15 和缺失生命两者中较小值。满血时也消耗一发，沿用相同射击间隔，不计贡献。弹药、生命和收据在同一事务内写入。重复请求仅返回原回执与当前快照。

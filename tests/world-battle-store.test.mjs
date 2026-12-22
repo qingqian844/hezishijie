@@ -160,3 +160,53 @@ test('雷区英雄榜承接旧局，双向屏蔽后重排，榜外本人仍显�
  assert.deepEqual(result.teams,{purple:0,red:0});
  x.presence.delete(me);denied(()=>board(x,me),'SCOPE');
 });
+
+test('手选同属性耗一发、恢复生命，只有实际造成伤害者有掉落，重试不重复回血',t=>{
+ const x=fixture(t),a=x.user('1000001'),b=x.user('1000002');fighter(x,a);fighter(x,b);
+ const bossId=x.action(a,{action:'boss-start'}).worldBattles.boss.id;
+ const fire=(who,weapon,aimPhase)=>x.action(who,{action:'boss-hit',weapon,bossId,aimPhase});
+ x.advance(5000);
+ const hit=fire(a,'fireball','norm');assert.equal(hit.receipt.damage,15);assert.equal(hit.receipt.healed,0);
+ x.advance(9000);
+ const wrong={action:'boss-hit',bossId,weapon:'icebomb',aimPhase:'ice',requestId:x.id()};
+ const before=x.p(b);
+ x.failPersist(true);assert.throws(()=>x.store.worldBattleAction(b,wrong),/persist failure/);x.failPersist(false);
+ assert.deepEqual(x.p(b),before);assert.equal(x.store.getWorldBattles(a).worldBattles.boss.hp,165);
+ const result=x.store.worldBattleAction(b,wrong);
+ assert.equal(result.receipt.healed,15);assert.equal(result.receipt.damage,0);
+ assert.equal(result.worldBattles.boss.hp,180);assert.equal(result.worldBattles.boss.myDamage,0);
+ assert.equal(result.worldBattles.ammo.icebomb,9);
+ denied(()=>fire(b,'fireball','ice'),'HAND');
+ assert.equal(x.store.worldBattleAction(b,wrong).replayed,true);
+ denied(()=>x.store.worldBattleAction(b,{...wrong,aimPhase:'fire'}),'REQUEST_CONFLICT');
+ x.advance(600);const full=fire(b,'icebomb','ice');
+ assert.equal(full.worldBattles.boss.hp,180);assert.equal(full.receipt.healed,0);
+ assert.equal(full.worldBattles.ammo.icebomb,8);
+ x.advance(8400);const blue=fire(a,'icebomb','fire');assert.equal(blue.receipt.damage,15);
+ const gold=fire(b,'fireball','fire');assert.equal(gold.receipt.healed,15);assert.equal(gold.worldBattles.boss.hp,180);
+ x.action(a,{action:'boss-supply',weapon:'icebomb'});
+ let fin;
+ for(let i=0;i<12;i++){x.advance(600);fin=fire(a,'icebomb','fire');}
+ assert.equal(fin.worldBattles.boss.state,'defeated');assert.equal(fin.worldBattles.boss.myLoot,'12079');
+ const observer=x.store.getWorldBattles(b).worldBattles.boss;
+ assert.equal(observer.myReward,null);assert.equal(observer.myLoot,undefined);
+ const previous=x.store.worldBattleAction(b,wrong);
+ assert.equal(previous.replayed,true);assert.equal(previous.worldBattles.boss.hp,0);
+});
+test('蓝黄交界的延迟瞄准不扣弹，客户端不能指定恢复量或靠旧版弹药请求误伤',t=>{
+ const x=fixture(t),a=x.user('1000001');fighter(x,a);
+ const bossId=x.action(a,{action:'boss-start'}).worldBattles.boss.id;
+ x.advance(5000+9000);
+ const request={action:'boss-hit',bossId,weapon:'fireball',aimPhase:'ice'};
+ const first=x.action(a,request);assert.equal(first.worldBattles.boss.hp,165);
+ x.advance(9000);
+ const prev=x.p(a);
+ denied(()=>x.action(a,request),'PHASE');
+ denied(()=>x.action(a,{...request,aimPhase:'fire',healed:1234}),'FIELDS');
+ denied(()=>x.action(a,{...request,aimPhase:null}),'PHASE');
+ denied(()=>x.action(a,{action:'boss-hit',bossId,weapon:'fireball'}),'ELEMENT');
+ assert.deepEqual(x.p(a),prev);assert.equal(x.store.getWorldBattles(a).worldBattles.boss.hp,165);
+ x.reopen();
+ const shot=x.action(a,{...request,weapon:'icebomb',aimPhase:'fire'});
+ assert.equal(shot.worldBattles.boss.hp,150);assert.equal(shot.receipt.damage,15);
+});

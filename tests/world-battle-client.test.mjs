@@ -25,7 +25,7 @@ function fixture(t,{scene='ditch'}={}){
  const window={document,crypto:{randomUUID},Date:Clock,console,BoxAPI:{getProfile:()=>copy(profile),adopt:p=>{adoptions.push(copy(p));profile=copy(p);}},addEventListener(k,fn){listeners.set(k,fn);},setInterval(fn,ms){const id=++tid;timers.set(id,{fn,ms});return id;},clearInterval:id=>timers.delete(id),setTimeout(fn,ms){const id=++tid;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id)};window.window=window;
  const request=(path,options)=>new Promise((resolve,reject)=>requests.push({path,options,account:ctx.account,resolve,reject,done:false}));vm.runInNewContext(source,window,{filename:'local-world-battles.js'});window.LocalWorldBattles.configure({getContext:()=>copy(ctx),request,applyProfile:window.BoxAPI.adopt,travel:(to,data)=>travels.push({to,data})});
  t.after(()=>{window.LocalWorldBattles.destroy();db.close();});
- return {window,api:window.LocalWorldBattles,requests,adoptions,travels,body,store,db,get profile(){return profile;},get context(){return ctx;},get:s=>body.querySelector(s),getAll:s=>body.querySelectorAll(s),pending:method=>requests.find(r=>!r.done&&(!method||(r.options.method||'GET')===method)),execute:r=>r.options.method==='POST'?store.worldBattleAction(r.account,r.options.body):store.getWorldBattles(r.account),async reply(r,data){r.done=true;r.resolve(data||this.execute(r));await settle();},async reject(r){r.done=true;r.reject(new Error('网络回执丢失'));await settle();},change(patch){ctx={...ctx,...patch};window.LocalWorldBattles.sceneChanged();},advance:ms=>time+=ms,requireProfile};
+ return {key:e=>listeners.get('document:keydown')(e),window,api:window.LocalWorldBattles,requests,adoptions,travels,body,store,db,get profile(){return profile;},get context(){return ctx;},get:s=>body.querySelector(s),getAll:s=>body.querySelectorAll(s),pending:method=>requests.find(r=>!r.done&&(!method||(r.options.method||'GET')===method)),execute:r=>r.options.method==='POST'?store.worldBattleAction(r.account,r.options.body):store.getWorldBattles(r.account),async reply(r,data){r.done=true;r.resolve(data||this.execute(r));await settle();},async reject(r){r.done=true;r.reject(new Error('网络回执丢失'));await settle();},change(patch){ctx={...ctx,...patch};window.LocalWorldBattles.sceneChanged();},advance:ms=>time+=ms,requireProfile};
 }
 test('client reads current scope without starting a battle or creating a pretend opponent',async t=>{const x=fixture(t);assert.equal(x.requests.length,1);await x.reply(x.pending());assert.equal(x.requests.filter(r=>r.options.method==='POST').length,0);assert.ok(x.get('#wbHud'));assert.equal(x.get('.wbBoss'),null);assert.equal(x.get('.lwb-summon').textContent,'召集巨蚊兽');assert.ok(x.get('.wbSlot.s-fire').disabled);});
 test('lost committed purchase reply retries the exact nonce and never spends browser inventory',async t=>{const x=fixture(t);await x.reply(x.pending());x.get('.lwb-supply-fire').click();const first=x.pending('POST'),nonce=first.options.body.requestId;assert.equal(x.profile.coins,3000);x.execute(first);await x.reject(first);assert.equal(x.requireProfile('1000001').coins,2990);assert.equal(x.profile.coins,3000);x.get('.lwb-retry').click();const retry=x.pending('POST');assert.equal(retry.options.body.requestId,nonce);await x.reply(retry);assert.equal(x.profile.coins,2990);assert.equal(x.profile.inventory.items.find(r=>r[1]==='fireball')[3],10);assert.equal(x.requests.filter(r=>r.options.method==='POST').length,2);});
@@ -303,4 +303,47 @@ test('残骸有一分钟拾取期，错误的战利品回执不会被当成成�
  y.get('.lwb-remains').click();const first=y.pending('POST'),bad=y.execute(first);bad.receipt.item='12110';
  await y.reply(first,bad);assert.ok(y.get('.lwb-retry'));
  assert.ok(!y.profile.inventory.items.some(row=>row[1]==='12079'));
+});
+
+async function armBoss(t){
+ const x=fixture(t);await x.reply(x.pending());
+ x.get('.lwb-sign').click();
+ for(const type of ['fire','ice']){x.get('.lwb-supply-'+type).click();await x.reply(x.pending('POST'));}
+ x.get('.lwb-summon').click();await x.reply(x.pending('POST'));
+ x.advance(5000);x.store.sweepWorldBattles();void x.api.refresh();await x.reply(x.pending());
+ return x;
+}
+test('数字键或图标先选弹，点击巨蚊兽才发射。变色保留弹种和警告，收到确认再显示回血',async t=>{
+ const x=await armBoss(t),boss=x.get('.wbBoss');
+ const key=(code,extra={})=>x.key({key:code,preventDefault(){},...extra});
+ key('1',{repeat:true});key('2',{isComposing:true});key('1',{target:{closest:()=>true}});
+ assert.equal(x.get('.s-fire').getAttribute('aria-pressed'),'false');
+ key('2');assert.equal(x.get('.s-ice').getAttribute('aria-pressed'),'true');assert.equal(x.pending('POST'),undefined);
+ boss.click();const req=x.pending('POST');assert.equal(req.options.body.aimPhase,'norm');
+ assert.equal(req.options.body.weapon,'icebomb');await x.reply(req);
+ x.advance(9000);void x.api.refresh();await x.reply(x.pending());
+ assert.equal(x.get('.s-ice').dataset.mismatch,'true');
+ assert.match(x.get('.lwb-rule-badge').textContent,/会让它回血/);assert.equal(x.get('.wbBoss'),boss);
+ boss.click();const heal=x.pending('POST');assert.equal(heal.options.body.aimPhase,'ice');
+ assert.equal(x.get('.lwb-heal'),null);await x.reply(heal);assert.equal(x.get('.lwb-heal').textContent,'+15');
+ assert.equal(x.get('#HPBar').style.width,'100%');assert.match(x.get('.lwb-notice').textContent,/回血/);
+ x.get('.s-fire').click();assert.equal(x.get('.s-fire').getAttribute('aria-pressed'),'true');
+ assert.equal(x.get('.s-ice').getAttribute('aria-pressed'),'false');
+ key('1');assert.equal(x.get('.s-fire').getAttribute('aria-pressed'),'false');
+ assert.equal(x.pending('POST'),undefined);x.advance(600);boss.click();
+ assert.ok(!Object.hasOwn(x.pending('POST').options.body,'aimPhase'));
+});
+test('错误回血回执不展示结果，补查复用原请求，切场景后清空所选弹种',async t=>{
+ const x=await armBoss(t);
+ x.get('.s-fire').click();x.get('.wbBoss').click();
+ const req=x.pending('POST'),bad=x.execute(req);
+ bad.receipt.healed=12;await x.reply(req,bad);
+ assert.ok(x.get('.lwb-retry'));assert.equal(x.get('#HPBar').style.width,'100%');
+ assert.equal(x.get('.lwb-hit-count'),null);
+ x.get('.lwb-retry').click();const r=x.pending('POST');
+ assert.deepEqual(r.options.body,req.options.body);await x.reply(r);
+ assert.match(x.get('.lwb-notice').textContent,/原射击已确认/);
+ assert.equal(x.get('.lwb-hit-count'),null);assert.match(x.get('.lwb-hp-label').textContent,/165/);
+ x.change({scene:'beach'});x.change({scene:'ditch'});await x.reply(x.requests.at(-1));
+ assert.equal(x.get('.s-fire').getAttribute('aria-pressed'),'false');
 });

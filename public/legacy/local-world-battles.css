@@ -197,3 +197,20 @@
  padding:1px 18px
 }
 #localWorldBattles .lwb-remains:is(:focus-visible,:hover){outline:3px solid white;filter:brightness(1.1)}
+
+/* Selected ammunition remains selected across refreshes in the same fight. */
+#localWorldBattles .wbSlot[aria-pressed="true"] .wbWell{
+ background:#145e4b;box-shadow:inset 0 0 0 3px #fff6b0,0 0 12px 5px #aeff4f;border-radius:12px
+}
+#localWorldBattles .wbSlot[data-mismatch="true"] .wbWell{
+ background:#8a2318;box-shadow:inset 0 0 0 3px #fff4ca,0 0 12px 6px #f53e1a
+}
+#localWorldBattles .wbSlot[aria-pressed="true"]::after{
+ content:'已选';position:absolute;top:60%;left:50%;transform:translateX(-50%);white-space:nowrap;
+ background:#186642;border-radius:10px;border:1px solid white;color:white;font:bold 13px/17px sans-serif;
+ text-shadow:none;padding:0 6px
+}
+#localWorldBattles .wbSlot[data-mismatch="true"]::after{content:'会回血';background:#ad2917}
+#localWorldBattles .lwb-hit-count.lwb-heal{color:#ddff79;text-shadow:-2px -2px #1a5938,2px 2px #1a5938,2px -2px #1a5938,-2px 2px #1a5938}
+#localWorldBattles .wbBoss.wb-ice .lwb-gas{filter:hue-rotate(-96deg)}
+#localWorldBattles .wbBoss.wb-fire .lwb-gas{filter:hue-rotate(65deg)}
