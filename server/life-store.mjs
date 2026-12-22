@@ -27,6 +27,7 @@ import {createFarmPrince} from './farm-prince.mjs';
 import {createStarStudy,starView,STAR_ACTIONS} from './farm-star-study.mjs';
 import {createFarmSupplyStore,suppliesView,SUPPLY_ACTIONS} from './farm-supply-store.mjs';
 import {createFarmFriendGifts} from './farm-friend-gifts.mjs';
+import {createFarmNeighbors} from './farm-neighbors.mjs';
 import {createFarmActivity} from './farm-activity.mjs';
 import {createFarmPollen,butterflyKind,butterflyHouse,checkHome as checkButterflyHome,pollenStock,FARM_POLLEN} from './farm-pollen-store.mjs';
 import {createFarmLessons} from './farm-lesson-store.mjs';
@@ -151,6 +152,7 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
   });
   const progress=createFarmProgressStore({db,one,run,transaction});
   const sowing=createFarmSowStore({db,run});
+  const neighbors=createFarmNeighbors({one,now,requireProfile,requireFarmRoom,levelFor,getLiveActor,fields});
   const activity=createFarmActivity({db,run,levelFor,now,requireProfile,requireFarmRoom});
   const friendGifts=createFarmFriendGifts({db,one,getLiveActor});
   const pollen=createFarmPollen({db,one,run,rules:RULES,purchaseBoxCrystalItem,getBoxCrystals});
@@ -753,5 +755,5 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
   }
   const brewing=createSpiritBrewing({db,one,run,now,requireProfile,getLiveActor,transaction,persist,
     readFarm,saveFarm,cropById,maxProduce:RULES.maxCropInventory});
-  return {...brewing,iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,getFarmActivity:activity.getFarmActivity,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  return {...brewing,iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,...neighbors,getFarmActivity:activity.getFarmActivity,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

@@ -889,3 +889,73 @@ test('农场动态与经验共用事务，旧档不补记升级，只取最近�
   assert.equal(events.at(0).at,x.now());assert.ok(events.at(-1).at>x.now()-20*86400000);
   assert.ok(events.every((e,i)=>e.name==='星夜'&&(!i||e.at<=events[i-1].at)));
 });
+
+test('农场邻居双方自愿、同站、各在自家，名片重新核验好友、撤牌、离线、访客、屏蔽和当前会话',async t=>{
+  const x=await fixture(t),a=x.user('晴天'),b=x.user('星夜'),c=x.user('熟人');
+  const path='/api/farm/neighbors',read=(u,body)=>x.request(u,body,path);
+  const post=async u=>{
+    const view=(await read(u)).body;
+    const res=await read(u,{action:'post',sign:view.own.sign});
+    assert.equal(res.status,200);return res.body;
+  };
+  assert.equal((await read(a)).body.code,'FARM_NEIGHBORS_ROOM');
+  for(const u of [a,b,c])ownFarmRoom(x,u);
+  x.friends(a,c);await post(c);const start=await post(a);
+  assert.equal(start.own.until,x.now()+300000);assert.deepEqual(start.neighbors,[]);
+  const first=await read(b);
+  assert.equal(first.status,200);assert.equal(first.body.own.until,0);
+  assert.deepEqual(first.body.neighbors,[]);
+  assert.equal((await read(b,{action:'card',sign:first.body.own.sign,peer:start.own.sign})).status,409);
+  assert.equal((await x.request(b,undefined,path+'?owner='+a.account)).status,400);
+  assert.equal((await read(b,{action:'post',sign:first.body.own.sign,level:6})).status,400);
+  const board=await post(b);
+  assert.deepEqual(board.neighbors,[{sign:(await read(c)).body.own.sign,level:1,name:'熟人',until:start.own.until},
+    {sign:start.own.sign,level:1,name:'晴天',until:start.own.until}]);
+  const who=async()=> (await read(a)).body.neighbors;
+  const list=await who();
+  assert.deepEqual(list,[{name:'星夜',level:1,sign:board.own.sign,until:board.own.until}]);
+  assert.doesNotMatch(JSON.stringify(list),/account|xp|profile|session|owner|pose|server/);
+  const card=()=>read(a,{action:'card',sign:start.own.sign,peer:board.own.sign});
+  assert.deepEqual((await card()).body.card,{account:b.account,sign:board.own.sign});
+  assert.equal(x.store.getFriends(b.account).incoming.length,0);
+  for(const update of [{owner:c.account},{scene:'2'},{server:2},{teamId:1},{sessionId:'changed'},null]){
+    if(update)x.live.set(b.account,{...x.live.get(b.account),...update});else x.live.delete(b.account);
+    assert.deepEqual(await who(),[]);assert.equal((await card()).status,409);
+    ownFarmRoom(x,b);
+  }
+  atFarm(x,a,c);assert.equal((await card()).status,409);ownFarmRoom(x,a);
+  x.store.blockFriend(b.account,a.account);assert.deepEqual(await who(),[]);assert.equal((await card()).status,409);
+  x.store.unblockFriend(b.account,a.account);assert.deepEqual(await who(),list);
+  x.store.blockFriend(a.account,b.account);assert.deepEqual(await who(),[]);
+  x.store.unblockFriend(a.account,b.account);
+  const remove=await read(b,{action:'remove',sign:board.own.sign});
+  assert.equal(remove.body.own.until,0);assert.notEqual(remove.body.own.sign,board.own.sign);
+  assert.deepEqual(await who(),[]);assert.equal((await card()).status,409);
+  assert.equal((await read(b,{action:'post',sign:board.own.sign})).status,409);
+  await post(b);assert.equal((await who()).length,1);assert.equal((await card()).status,409);
+  x.friends(a,b);assert.deepEqual(await who(),[]);assert.deepEqual((await read(b)).body.neighbors.map(n=>n.name),['熟人']);
+  assert.equal(x.store.resolveVisit(a.account,b.account,'farm').owner.name,'星夜');
+});
+
+test('农场邻居按等级相近优先，最多六人，重试不延长，过期、新登录与重启不展示旧牌',async t=>{
+  const x=await fixture(t),a=x.user('晴天'),get=u=>x.store.getFarmNeighbors(u.account,u.context);
+  const post=(u,sign=get(u).own.sign)=>x.store.farmNeighborAction(u.account,{action:'post',sign},u.context);
+  ownFarmRoom(x,a);x.patchFarm(a,{xp:100});const {own}=post(a);
+  const peers=[];
+  for(const xp of [0,30,100,500,10,160,100,60,240]){
+    x.advance(100);const u=x.user('果园'+'零一二三四五六七八'[peers.length]);ownFarmRoom(x,u);x.patchFarm(u,{xp});post(u);peers.push(u);
+  }
+  const before=x.snapshot(),view=post(a);
+  assert.deepEqual(view.neighbors.map(n=>n.level),[5,5,4,6,7,3]);assert.equal(view.neighbors[0].name,'果园六');
+  assert.equal(view.own.until,own.until);assert.equal(x.snapshot(),before);
+  assert.equal(x.reopen().getFarmNeighbors(a.account,a.context).own.until,0);
+  x.advance(own.until-x.now()-1);assert.equal(get(a).neighbors.length,6);
+  x.advance(1);assert.equal(get(a).own.until,0);assert.deepEqual(get(a).neighbors,[]);
+  assert.throws(()=>post(a,own.sign),{code:'FARM_SIGN_CHANGED'});
+  const renewed=post(a);assert.notEqual(renewed.own.sign,own.sign);
+  const second=x.store.createSession(a.account);
+  x.live.get(a.account).sessionId=second.sessionId;
+  assert.throws(()=>get(a),{code:'FARM_NEIGHBORS_ROOM'});
+  assert.equal(x.store.getFarmNeighbors(a.account,{sessionId:second.sessionId}).own.until,0);
+  assert.ok(get(peers[0]).neighbors.every(n=>n.name!=='晴天'));
+});

@@ -886,7 +886,7 @@ test('首次进农场才按顺序装入工具和田地；背包种子提前可�
   const ctx={};vm.runInNewContext(source('local-loading.js'),ctx);
   const {gameEntry,game}=ctx.BoxLoading.assetGroups;
   assert.ok(gameEntry.some(p=>p.includes('/local-farm-art.js')));
-  assert.ok(!gameEntry.some(p=>/local-farm(?:-supplies|-pollen|-prince)?\.js/.test(p)));
+  assert.ok(!gameEntry.some(p=>/local-farm(?:-supplies|-pollen|-prince|-neighbors)?\.js/.test(p)));
   const run=tag=>{assert.ok(game.some(p=>p.endsWith('/'+tag.src)));
     vm.runInContext(source(tag.src.split('?')[0]),w);tag.onload();};
   const marker=doc.createElement('meta');marker.id='farmActivitiesAnchor';h.body.append(marker);
@@ -911,6 +911,11 @@ test('首次进农场才按顺序装入工具和田地；背包种子提前可�
   assert.equal(w.BoxFarm.ownerAccount,'202');assert.deepEqual(owners,['202','202','202']);
   w.BoxFarm.setOwner('');await load('farm');assert.equal(tags.length,6);
   assert.deepEqual(owners.slice(-3),['','','']);
+  const neighbors=w.BoxSceneLoading.prepareFarmNeighbors;
+  const first=neighbors(),same=neighbors();assert.equal(tags.length,7);
+  assert.match(tags[6].src,/farm-neighbors/);tags[6].onerror();
+  await Promise.all([assert.rejects(first,/邻居/),assert.rejects(same,/邻居/)]);
+  const again=neighbors();run(tags[7]);await again;await neighbors();assert.equal(tags.length,8);
 });
 
 test('车库脚本按需加载 · 背包只取赛车手册，切场合并请求，失败可重试，预取不自动读车',async()=>{

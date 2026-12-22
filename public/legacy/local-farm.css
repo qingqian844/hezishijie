@@ -874,3 +874,25 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 #farmModal .farm-activity-control{border:2px solid #b1772c;box-shadow:inset 0 1px #fffdea,0 2px #92531e;background:linear-gradient(#fff8b7,#ffcf60);padding:5px 14px;font-size:16px;font-weight:bold;border-radius:18px;min-width:94px}
 #farmModal .farm-activity-control:first-child{margin-right:auto;background:linear-gradient(#efff98,#add95d);border-color:#69943e;box-shadow:inset 0 1px #ffffd9,0 2px #5a7931}
 #farmModal .farm-activity-control:focus-visible{outline-color:#286716}
+
+#farmLayer .farm-neighbors-sign{right:202px}
+#farmLayer .farm-neighbors-sign:before{width:21px;height:21px;top:2px;left:6px;background:url('life/field/dot-shoot.svg') center/contain no-repeat;border:0;box-shadow:none}
+#farmModal .farm-neighbors-dialog{width:557px;padding:18px 24px 25px;color:#644110;text-align:center;background:linear-gradient(#bde879,#e2f2a3 68px,#fff1b9 142px,#f7e6a3)}
+.farm-neighbor-read{padding-top:80px;text-align:center}
+#farmModal .farm-neighbors-dialog h2{letter-spacing:4px;line-height:35px;font-size:26px;text-shadow:0 2px #fff9d0;margin:0;color:#42601c}
+.farm-neighbors-dialog>p{font-size:16px;margin:6px 0 15px}
+.farm-neighbors-status{display:flex;align-items:center;justify-content:center;gap:22px;min-height:42px;border-radius:16px 16px 0 0;background:radial-gradient(circle at 5% 50%,#ffdf88 3px,#774210 4px,transparent 5px),radial-gradient(circle at 95% 50%,#ffdf88 3px,#774210 4px,transparent 5px),linear-gradient(#b06a24,#95501c);box-shadow:inset 0 3px 0 #d89845,inset 0 -2px #7f3f0c;font-weight:bold;color:#fff9d1;text-shadow:0 1px 1px #6d3c16;font-size:16px}
+.farm-neighbors-list{display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:9px;min-height:247px;padding:12px;margin-bottom:18px;font-size:17px;line-height:1.6;border:2px solid #cc9c51;border-top:none;background:#fffbe1;border-radius:0 0 18px 18px}
+.farm-neighbor:only-child{grid-column:1/-1;width:72%;margin:auto}
+.farm-neighbors-intro,.farm-neighbors-list>small,.farm-neighbors-empty{grid-column:1/-1;padding:0 27px}
+.farm-neighbors-intro{text-align:left;padding-left:65px;background:url('life/field/task-sow.svg') no-repeat 12px 50% / 42px}
+.farm-neighbors-intro+.farm-neighbors-intro{background-image:url('life/field/farm-sun.svg')}
+.farm-neighbors-list>small{font-size:15px;color:#627324;margin-top:9px}
+.farm-neighbors-foot{display:flex;justify-content:center;gap:30px}
+#farmModal .farm-neighbors-foot .farm-activity-control:first-child{margin-right:0}
+#farmModal .farm-neighbors-foot button{min-width:122px;font-size:17px;padding:6px 18px}
+.farm-neighbor{display:flex;align-items:center;text-align:left;justify-content:space-between;gap:8px;min-width:0;min-height:64px;background:#f9edbf;border:1px solid #dcba72;border-radius:12px;padding:6px 9px 6px 15px;box-shadow:inset 0 2px #fff3da}
+.farm-neighbor span{min-width:0}
+.farm-neighbor b{display:block;overflow:hidden;color:#42621d;text-overflow:ellipsis;white-space:nowrap;line-height:25px}
+.farm-neighbor small{display:block;font-size:14px;line-height:19px}
+#farmModal .farm-neighbor button{font-size:15px;flex:none;padding:5px 10px;min-width:78px}

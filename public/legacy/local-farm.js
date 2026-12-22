@@ -706,6 +706,7 @@
   }
   function updateTimers(){
     if(!farm||!active)return;
+    modal?.neighborsTick?.();
     supplies?.landscape();
     renderSunDrops();
     field?.querySelectorAll('.farm-plot').forEach(control=>{const plot=farm.plots.find(row=>String(row.id)===control.dataset.plot);if(plot)control.setAttribute('aria-label',plotName(plot));});
@@ -1544,6 +1545,22 @@
     text.append(make('b',own?'is-me':'',own?'我':name),make('span','',words));
     row.append(make('i','farm-activity-'+kind),text,make('time','',when));return row;
   }
+  async function showNeighbors(){
+    if(!active||busy||!ownFarm())return;
+    preparePanel();closePanels();hideTip();
+    const actor=actorAccount(),server=profile.server,panel=modalPanel('农场邻居'),screen=modal;
+    screen.dataset.mode='neighbors';
+    const current=()=>active&&ownFarm()&&modal===screen&&actor===actorAccount()&&server===profile.server;
+    const note=make('p','farm-neighbor-read','正在翻开邻居名册…');panel.append(note);
+    try{
+      if(!root.BoxFarmNeighbors)await root.BoxSceneLoading.prepareFarmNeighbors();
+      if(!current())return;
+      note.remove();
+      screen.neighborsTick=root.BoxFarmNeighbors.open({panel,make,button,current,close:closeModal});
+    }catch(error){
+      if(current()){closeModal();message('邻居名册载入失败，请再点一次邻居。',true);}
+    }
+  }
   function showActivity(){
     if(!active||busy||!ownFarm())return;
     preparePanel();closePanels();hideTip();
@@ -1599,7 +1616,9 @@
     const delivery=button('farm-scene-feature farm-delivery-hotspot','农场送货',()=>{if(!ownFarm()){message('请回自己的农场送货');return;}preparePanel();closeModal();closeDrawer();root.BoxFarmDelivery?.open?.();});delivery.title='农场送货';delivery.disabled=busy;
     if(ownFarm()){
       const news=button('farm-news-sign','动态',showActivity);news.textContent='动态';news.disabled=busy;
-      features.append(news);
+      const neighbors=button('farm-news-sign farm-neighbors-sign','邻居',showNeighbors);
+      neighbors.textContent='邻居';neighbors.disabled=busy;
+      features.append(news,neighbors);
     }
     features.append(guide,delivery);layer.append(features);
   }

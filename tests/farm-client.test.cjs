@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=['local-farm-art.js','local-farm-pollen.js','local-farm-prince.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
+const source=['local-farm-art.js','local-farm-pollen.js','local-farm-prince.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const catalogue={crops:[
   {id:'22000002',key:'strawberry',name:'草莓',level:1,seedPrice:12,sellPrice:9,growthMs:45000,yield:2,xp:2},
@@ -719,4 +719,45 @@ test('访问朋友农场时隐藏动态，切换场景会丢弃未完成的读�
   pending.resolve({serverTime:10000,events:[{kind:'level',name:'小白',value:3,at:9999,direction:'growth'}]});
   await settle();assert.equal(label(e,'动态'),undefined);assert.equal(e.get('.farm-activity-list'),null);
   assert.doesNotMatch(e.document.body.textContent,/小白/);
+});
+
+test('邻居先读说明，明确挂牌才展示，过期清空，撤牌和过期木牌不打开名片',async()=>{
+  const e=setup();await e.load();
+  const cards=[];e.context.BoxSocial={openCard:account=>cards.push(account)};
+  const now=100000,own={sign:'a'.repeat(36),level:1,until:0};
+  const first={serverTime:now,own,neighbors:[]};
+  const shown={serverTime:now,own:{...own,until:now+300000},neighbors:[{sign:'b'.repeat(36),name:'晴日',level:3,until:now+2000}]};
+  const last=()=>e.requests.filter(r=>r.url==='/api/farm/neighbors').at(-1);
+  label(e,'邻居').click();assert.equal(last().options.method,undefined);
+  last().resolve(first);await settle();
+  assert.match(e.get('.farm-neighbors-list').textContent,/公开名片/);
+  const sign=label(e,'挂牌 5 分钟');sign.click();sign.click();
+  assert.equal(e.requests.length,4);assert.deepEqual({...last().options.body},{action:'post',sign:own.sign});
+  last().resolve(shown);await settle();assert.match(e.get('.farm-neighbors-status').textContent,/5 分 00 秒/);
+  const stale=label(e,'看 晴日 的名片');
+  e.tick(2000);stale.click();assert.equal(label(e,'看 晴日 的名片'),undefined);
+  assert.equal(last().options.body.action,'post');assert.match(e.get('.farm-neighbors-status').textContent,/4 分 58 秒/);
+  e.tick(298000);assert.match(e.get('.farm-neighbors-status').textContent,/已到期/);
+  label(e,'刷新农场邻居').click();last().resolve(shown);await settle();
+  label(e,'收起邻居木牌').click();assert.deepEqual({...last().options.body},{action:'remove',sign:own.sign});
+  last().resolve({...first,own:{...own,sign:'c'.repeat(36)}});await settle();
+  assert.ok(label(e,'挂牌 5 分钟'));assert.deepEqual(cards,[]);
+});
+test('看邻居名片再次核验牌号，离开、回执不符、对方撤牌时不打开，客户端不直接申请好友',async()=>{
+  for(const kind of ['leave','wrong','revoked','good']){
+    const e=setup();await e.load();
+    const cards=[];e.context.BoxSocial={openCard:account=>cards.push(account)};
+    const own={sign:'a'.repeat(36),level:2,until:200000},peer='b'.repeat(36);
+    label(e,'邻居').click();
+    e.requests.at(-1).resolve({own,serverTime:120000,neighbors:[{sign:peer,level:3,name:'星光',until:150000}]});await settle();
+    const pick=label(e,'看 星光 的名片');pick.click();pick.click();
+    assert.equal(e.requests.length,4);
+    const r=e.requests.at(-1);assert.equal(r.url,'/api/farm/neighbors');assert.deepEqual({...r.options.body},{action:'card',sign:own.sign,peer});
+    if(kind==='leave')e.scene('2');
+    if(kind==='revoked')r.reject({code:'FARM_SIGN_CHANGED'});
+    else r.resolve({own,serverTime:120100,card:{account:'3456799',sign:kind==='wrong'?own.sign:peer}});
+    await settle();assert.deepEqual(cards,kind==='good'?['3456799']:[]);
+    if(kind==='revoked'||kind==='wrong')assert.ok(label(e,'刷新农场邻居'));else assert.equal(e.get('#farmModal'),null);
+    assert.ok(e.requests.every(req=>!req.url.startsWith('/api/friends')));
+  }
 });

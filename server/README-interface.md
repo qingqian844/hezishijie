@@ -724,3 +724,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 农场动态（第 399 批）
 
 - GET /api/farm/activity 不带参数，限已同步至本人农场的当前连接。返回 serverTime 和 events，每条含 kind、direction、value、at、name。level、openPlot 的 direction 为 growth，value 为新级别或盆号，本人用 name 空值表示。friendGift、closeWater、butterfly 标明 incoming 或 outgoing，name 是另一方昵称。每次读取核验现存好友及建立时间，返回最近 20 条，不附盒号、原始回执或钱物。升级使用 farm_level_events，其他行为读取 farm_receipts。
+
+### 农场邻居（第 400 批）
+
+- GET /api/farm/neighbors 返回 serverTime、own 和 neighbors。own.sign 是本次操作的木牌编号，own.until 为 0 时尚未挂牌。POST 同路径提交 action 和 sign。post 主动挂牌 5 分钟，重复提交不延长。remove 撤牌并更换编号。card 另带 peer，可在双方仍有效时取公开名片地址。两种请求都不收查询参数。
+- 仅限自己的农场与本次登录。列表只含临时牌号、昵称、农场等级与到期时间，排除现有好友、双方任一屏蔽、不同站台、访客房间和离线者。操作不创建好友申请、不改农场数据或社交权限。
