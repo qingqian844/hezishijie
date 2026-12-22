@@ -12,7 +12,7 @@
  const listen=(target,key,fn)=>{target.addEventListener(key,fn);listeners.push(()=>target.removeEventListener(key,fn));};
  let owner,scene,server,visit,team,closed=false,serial=0,view=fromBook?'album':'route',selected=0,gate=1;
  let data=null,k=null,busy=false,hint=-1,problem='',retry=null,fetchFailed=false,sentAt=0,tick=0;
- let maskBook=false;
+ let maskBook=false,fromChest=false;
  let arena=null,motion=false,shown=null,wake=0,airWake=0,auto=false,confirm=false,page=0;
  const board=root.BoxBattleBoard.create({app,button,render,mutate,blocked});
  const live=()=>!closed&&owner&&profile()?.account===owner&&profile()?.server===server&&profile()?.scene===scene&&
@@ -234,7 +234,7 @@
    return submit({action,...extra,...needsRevision?{expectedRevision:k.revision}:{},requestId:id});
   }catch{problem='无法生成请求编号，请刷新重试。';render();}
  }
- function change(next){if(busy||retry)return;if(next!=='album')chosenFind='';if(next!=='prepare')classmate=null;board.dismiss();problem='';view=next;render();}
+ function change(next){if(busy||retry)return;if(next!=='album'){chosenFind='';fromChest=false;}if(next!=='prepare')classmate=null;board.dismiss();problem='';view=next;render();}
  function album(){
   const book=el('section','ex-book'),areas=data.areas.filter(v=>!v.field),stages=areas.flatMap(row=>row.stages);
   const ready=stages.every(t=>t.bossMask&&maskFor(t));
@@ -282,10 +282,13 @@
    el('small','',open(row,t.depth-1)?(found?'首通奖励不重复，仍可挑战收集面具。':'首次挑战成功后，图鉴里就会有它。'):'先通过第 '+(t.depth-1)+' 关，才能挑战这一关。'));
   const buttons=el('nav');
   function back(){
+   if(fromChest){
+    change('raid');app.querySelector('.ex-see-mask')?.focus?.({preventScroll:true});return;
+   }
    chosenFind='';render();
    app.querySelectorAll('.ex-item')[Array.from(book.querySelectorAll('.ex-item')).findIndex(b=>b.dataset.key===t.key)]?.focus?.();
   }
-  const cancel=button('返回图鉴',back,'ex-mini');
+  const cancel=button(fromChest?'返回宝箱':'返回图鉴',back,'ex-mini');
   const go=button(here?'选择此关':'前往探险',()=>{
    if(chosenFind!==t.key||blocked()||!open(row,t.depth-1)||k.busy||visit||team)return;
    if(here){selected=t.depth-1;change('route');}
@@ -541,6 +544,7 @@
   const spec=raidSpec(),{progress,index,t,need,missing,reason}=raidInfo(spec),chest=progress?.chest;
   const panel=el('section','ex-book ex-raid'+(spec.oxygen?' ex-dive':spec.boss?' ex-boss':'')),row=route();
   panel.setAttribute('aria-label',spec.name);
+  if(spec.boss&&row.scene==='deepSea')panel.className+=' ex-temple';
   const meta=el('div','ex-raid-meta');
   meta.append(el('b','',data.habitats[row.scene]+'　/　'+row.name),
    el('span','',spec.boss?'2012 年十月　·　'+'★'.repeat(spec.boss.stars)+'　原建议 '+spec.boss.range+' 级':'九月探险　·　2012 年活动回看'),el('b','','已击败 '+index+' / '+spec.stages.length));
@@ -553,7 +557,7 @@
    if(spec.boss){
     const tactic=el('div','ex-boss-tip'),skill=item.counterSkill;
     tactic.append(el('strong','',skill?'绝招 · '+skill.name:'首领挑战'),
-     el('p','',skill?'每 '+skill.period+' 回合发动，额外伤害 '+skill.bonus+' 点。':'观察体力，及时用凝神恢复。'),
+     el('p','',skill?'每 '+skill.period+' 回合发动，额外伤害 '+skill.bonus+' 点。':'戴好鲨鱼帽。神殿里无需补充氧气。'),
      el('small','',skill?'看到红色提示时点格挡，可免去额外伤害。':'可在六关地图返回选关，更换入口。'));
     cell.append(tactic);
    }
@@ -593,6 +597,16 @@
   nav.append(button('返回六关地图',()=>change('map'),'ex-mini',blocked()),
    el('small','',spec.boss?'本地规则 · 免费入场，技能数值与宝箱内容为本地设定。':spec.oxygen?'本地规则 · 免费入场，供氧时长和宝箱掉落为本地设定。':
     '本地规则 · 入场费只收一次，宝箱材料和数量为本地设定。'));
+  const target=spec.mask&&row.stages.find(t=>t.bossMask===spec.mask);
+  if(chest&&target&&maskFor(target)){
+   const name=heldMask(target)?'查看面具':'面具去处';
+   nav.append(button(name,()=>{
+    if(blocked()||!k.raids?.[spec.id]?.chest||route()!==row||view!=='raid')return;
+    const index=data.areas.filter(v=>!v.field).indexOf(row);
+    if(index<0)return;
+    page=Math.floor(index/4);chosenFind=target.key;maskBook=true;fromChest=true;change('album');
+   },'ex-mini ex-see-mask',blocked()));
+  }
   if(missing)nav.append(button('去'+need.name,()=>{
    if(!blocked()&&!visit&&!team&&!k.busy)host.postMessage({type:'box-world:journey-go',rule:'explore',
     destination:need.scene,target:need.id,depth:firstUncleared(need)+1},root.location.origin);

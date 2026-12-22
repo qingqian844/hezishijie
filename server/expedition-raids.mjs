@@ -2,7 +2,7 @@
 // (chests). 7k7k 528982 names the desert route, its foes and fees.
 // 5068 114351 describes the two underwater enemies, air, clam and mask.
 // The October clockwork bear (5068 116274) precedes the six collectible
-// grades. Keep the original recommended range as an annotation only.
+// grades. 7k7k 535835 gives the octopus fight, chest and mask. Keep the original recommended range as an annotation only.
 // Order, combat values, air timing, chest contents and durable entry are local.
 // Keep this progression separate from the six XML collectible grades.
 import {ApiError} from './auth.mjs';
@@ -23,7 +23,12 @@ const routes=[
   boss:{stars:4,range:'70–75',maskName:'好奇号舰长面具'},
   enemies:[['发条芭蕾熊','clockbear',{level:14,xp:45,
    combat:{maxHp:106,attackDamage:12,guard:2,strength:12,agility:13,attribute:'普通'},
-   counterSkill:{name:'凌空跳踢',period:3,bonus:14}}]]}
+   counterSkill:{name:'凌空跳踢',period:3,bonus:14}}]]},
+ {id:10,name:'挑战大嘴章鱼',scene:'deepSea',arena:'underwater',requires:null,orders:0,energy:0,
+  reward:{itemId:'64000010',name:'蝴蝶贝',quantity:3},mask:'mask:boss-10-1',
+  boss:{stars:4,range:'55–60',maskName:'大嘴章鱼面具'},
+  enemies:[['大嘴章鱼','octopus',{level:11,xp:40,
+   combat:{maxHp:101,attackDamage:11,guard:1,strength:11,agility:10,attribute:'水'}}]]}
 ];
 const raids=routes.map(({id,name,scene,arena,enemies,...terms})=>({
  id,name,scene,...terms,stages:enemies.map(([enemy,art,traits],i)=>{

@@ -559,3 +559,31 @@ test('十月首领 · 太空头盔入场、跳踢提示、格挡、刷新和回�
   assert.equal(broken.button('武器攻击'),undefined);
  }
 });
+
+test('通关宝箱 · 神殿、星球与遗迹的收据都能查对应面具，选关和返回不自动开战',async t=>{
+ const {catalog}=require('./helpers/tower-client-fixture.cjs');
+ const book=await catalog();
+ for(const id of [6,9,10]){
+  const spec=book.expeditions.raids.find(r=>r.id===id),opt={scene:spec.scene,search:'?area='+id};
+  const {read}=await game(t,opt),mask=book.items.find(i=>i.itemId===spec.mask);
+  for(const result of ['miss','won','complete']){
+   const packet=read(),dto=packet.kunta;
+   const held=result!=='miss',button=held?'查看面具':'面具去处';
+   const chest={...spec.reward,claimedAt:50,maskResult:result};
+   if(held)dto.bag.push({...mask,instanceId:'from-chest'});
+   if(result==='won')chest.mask={itemId:mask.itemId,name:mask.name};
+   dto.raids={[id]:{orders:0,energy:0,enteredAt:1,wins:spec.stages.map(t=>({key:t.key,xpAdded:t.xp})),chest}};
+   dto.relicStock[spec.reward.itemId]=3;
+   const e=ui(dto.account,opt);await e.boot(packet);press(e,'宝箱记录');
+   const old=press(e,button);
+   const detail=e.get('.ex-specimen');
+   assert.ok(detail.textContent.includes(mask.name));assert.match(detail.textContent,/第 1 关/);
+   assert.match(detail.textContent,held?/已收集/:/未收集/);
+   press(e,'返回宝箱');assert.match(e.app.textContent,/宝箱已打开/);
+   press(e,button);press(e,'选择此关');
+   old.click();assert.equal(e.app.dataset.page,'route');assert.equal(e.get('.ex-specimen'),null);
+   assert.ok(e.button('前往备战'));assert.equal(actions(e).length,0);
+   press(e,'探险图鉴');assert.equal(e.button('返回宝箱'),undefined);
+  }
+ }
+});

@@ -442,3 +442,56 @@ test('芭蕾熊 · 凝神、格挡后才出手，先手卡打断第三回合跳�
  assert.equal(first.playerHp-b.playerHp,50);
  finish(b);assert.equal(read().supplies.active,null);
 });
+
+function temple(t){
+ const g=setup(t,10);
+ const rent=()=>{
+  g.p.visit('matou');g.store.rentQuayGear(g.a,{item:'shark',days:1,requestId:randomUUID()},g.p.context);
+  g.p.visit('deepSea');
+ };
+ return {...g,rent};
+}
+
+test('海底神殿 · 鲨鱼帽须在有效期，神殿不用氧气，不能挪用诺亚遗迹记录，过期后重租才能开箱',t=>{
+ const {p,a,db,read,send,begin,rent,tick,seed,spec,start,request,chest,progress,finish,count,stock}=temple(t);
+ assert.deepEqual(spec.boss,{stars:4,range:'55–60',maskName:'大嘴章鱼面具'});
+ assert.equal(spec.oxygen,undefined);assert.equal(spec.mask,'mask:boss-10-1');
+ assert.throws(()=>begin(),{code:'EXPEDITION_GEAR'});
+ rent();seed(0,100,1300);
+ assert.throws(()=>send(start({airMs:36000})),{code:'EXPEDITION_RAID_AIR'});
+ assert.throws(()=>send(start({scene:'blackHole'})),{status:400});
+ const before=read(),b=begin();
+ assert.equal(b.target.name,'大嘴章鱼');assert.ok(!b.oxygen&&!b.target.counterSkill);tick(60000);
+ assert.equal(read().expedition.status,'active');
+ assert.throws(()=>send(request('takeOxygen',{expeditionId:b.id,scene:b.scene,server:1,window:1})),{code:'EXPEDITION_NO_AIR'});
+ const {b:end,last}=finish(b);
+ assert.equal(end.status,'won');assert.equal(end.receipt.xpAdded,40);
+ assert.equal(send(last).replayed,true);
+ assert.equal(read().dojo.energy,before.dojo.energy);assert.equal(read().secretOrders,0);
+ assert.deepEqual(read().explored,before.explored);
+ assert.equal(read().raids[6],undefined);
+ assert.throws(()=>send({...chest(),areaId:6}),{code:'EXPEDITION_RAID_INCOMPLETE'});
+ tick(86400000);
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_GEAR'});
+ assert.equal(progress().chest,null);assert.equal(stock(),0);
+ rent();const opening=chest(),paid=send(opening);
+ assert.equal(paid.chest.name,'蝴蝶贝');assert.equal(paid.chest.quantity,3);
+ assert.equal(count('raidChest'),1);assert.equal(send(opening).replayed,true);
+ assert.equal(stock(),3);assert.equal(read().relicStock['64000009'],before.relicStock['64000009']);
+ assert.equal(read().bag.some(row=>row.itemId===spec.mask),paid.chest.maskResult==='won');
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_TAKEN'});
+});
+
+test('海底神殿 · 先从六关第一关获得大嘴章鱼面具，神殿保留同一件且不影响后续收藏',t=>{
+ const {rent,seed,send,read,request,begin,finish,chest,stock,spec}=temple(t);
+ rent();seed(0,100,2100);
+ const regular=depth=>send(request('startExpedition',{areaId:10,gate:1,depth,expectedRevision:read().revision})).kunta.expedition;
+ const masks=()=>read().bag.filter(i=>i.itemId===spec.mask);
+ for(let i=0;i<3&&!masks().length;i++)finish(regular(1));
+ const held=masks();assert.equal(held.length,1);
+ assert.equal(stock(),3);finish(begin());
+ const won=send(chest());assert.equal(won.chest.maskResult,'complete');
+ assert.deepEqual(masks(),held);assert.equal(stock(),6);
+ assert.equal(finish(regular(2)).b.receipt.itemId,62072068);
+ assert.equal(stock(),9);assert.deepEqual(masks(),held);
+});

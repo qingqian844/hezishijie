@@ -360,3 +360,12 @@
  color:#fff5b4;font:bold 17px/25px "Microsoft YaHei",sans-serif;padding:5px 18px;
  border-radius:20px;border:2px solid #fed470;white-space:nowrap;box-shadow:0 2px 5px #280d2199}
 .ex-kick.warning{background:#a8262a;color:white}
+
+.ex-boss.ex-temple .ex-raid-road{background:#123959;box-shadow:inset 0 0 0 2px #65deda;border-color:#172944}
+.ex-boss.ex-temple .ex-boss-tip{background:radial-gradient(circle at 94% 70%,transparent 9px,#7ce6e855 10px,transparent 12px),
+ radial-gradient(circle at 91% 52%,transparent 5px,#7ce6e855 6px,transparent 8px),
+ linear-gradient(120deg,#126479,#122856);border-color:#16395b}
+.ex-boss.ex-temple li[aria-current]{background:linear-gradient(#edfff9,#78dbee);border-color:#095c70;outline-color:#fff29a}
+.ex-temple .ex-boss-tip strong{color:#9afffb}
+.ex-raid-nav .ex-see-mask{color:#fff6b6;background:linear-gradient(#1c9699,#10586e);white-space:nowrap}
+.ex-raid-nav:has(.ex-see-mask) small{max-width:290px;text-align:center}

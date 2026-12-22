@@ -743,3 +743,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `blackHole` 的 `startRaid` 用 `areaId=9`、`depth=1`、`orders=0`、`energy=0`，不传 `airMs`。`boss` 的星数与旧等级建议仅用于展示。`openRaidChest` 核验佩戴和胜利进度，账本与六关分开。
 - 服务端冻结 `target.counterSkill` 的名称、周期与加伤。`expeditionTurn` 沿用武器攻击、格挡、凝神，触发时保留最近一次 `counterSkill.{name,turn,guarded}`。先手卡打断时附 `preempted=true`，本回合不反击。客户端按确认过的体力与回合播放，刷新不多算一招。
+
+### 海底神殿首领战（第 405 批）
+
+- 深蓝海底的 `areaId=10` 使用 `startRaid`，`depth=1`，入场密令和精力均为 0。无需携带 `airMs`，无取氧动作。确认入场与开箱都需有效的鲨鱼帽。`openRaidChest` 记录发放的蝴蝶贝和大嘴章鱼面具结果，与 6 号诺亚遗迹、常规六关分别结算。
+- 宝箱按钮按 `mask` 对应六关的 `bossMask`，查看和定位只读。已在其他途径获得同一面具时，保留原实例。后来补打获得面具不更改旧宝箱的 `maskResult`。
