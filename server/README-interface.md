@@ -933,3 +933,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/auction/august` 要求 1 至 20 号站台的本人金字塔在线会话。返回服务端场次和截止时间、两款拍品、上一场、免费筹码、票据和自己的 `prizes`。其他站台曾经拍得时提示原站台，页面不能更换领奖站台。只有标题区分周年开场与本地重温。
 - `POST /api/auction/august/bid` 使用 `{slot,item,step,ticket,requestId}`。仅接受 10037 或 10038 及步长 1、3、5，按本服当前领先价、余额和是否已有同款核定。共用竞价表时以 `august/` 区分图卡，互不记入图册或占用筹码。
 - `POST /api/auction/august/claim` 使用 `{server,slot,item,price,confirmed:true,requestId}`。服务器检查落槌后最早一笔本人胜出记录、同款背包和寄售状态。`auction_hat_claims` 的账号与物品、账号与请求、站台与场次及物品分别唯一，写入与背包同一事务。只有对应领取回执和当前背包一致才能显示已收入背包，丢包可重发原单或只查结果。
+
+### 密使成长与登录积分（第 446 批）
+
+- `GET /api/envoy` 与原动作响应的 `envoy.growth` 只读本人，包含首次开始 `startedAt`、已满天数 `days`、下次成长 `nextAt`、两种登录天数 `activeLogins`、`expiredLogins`、总分 `total` 与北京时间最近七天 `recent[{day,base,login}]`。时间为毫秒，未开通过或当前无下次成长时相应字段为 null。
+- 从合并后的 `trialPeriods` 和 `online_gift_days` 按请求时刻计算。登录取当天首次记录，已在当日生效的体验开始日也算有效。当日到期后又开通时由 1 分改记 2 分，不累加。不回写档案，不传给他人，不提供补签或直接写分的动作。

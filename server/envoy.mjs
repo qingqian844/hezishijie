@@ -2,6 +2,7 @@
 // collection are documented. The free replay and Monday reset are local.
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createEnvoyGrowth} from './envoy-growth.mjs';
 
 const weekMs=7*86400000,zone=8*3600000,amount=5000;
 const monday=Date.UTC(1970,0,5)-zone;
@@ -12,7 +13,7 @@ const keys=['action','week','ticket','requestId','confirmed'];
 // or renewing the pass. Reuse the same unique cap as the crystal shop.
 const hat='10254',hatName='超人勇士帽';
 
-export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,isDeploymentDraining,hasKunta,reserved}){
+export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,trialPeriods,isDeploymentDraining,hasKunta,reserved}){
   db.exec(`CREATE TABLE IF NOT EXISTS envoy_wages(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     week INTEGER NOT NULL,request_id TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail)),
@@ -22,6 +23,7 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))
   ) STRICT;`);
+  const growth=createEnvoyGrowth(db,trialPeriods);
   const one=db.prepare('SELECT detail FROM envoy_wages WHERE account=? AND week=?');
   const prior=db.prepare('SELECT detail FROM envoy_wages WHERE account=? AND request_id=?');
   const save=db.prepare('INSERT INTO envoy_wages VALUES(?,?,?,?)');
@@ -48,7 +50,7 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
     )).digest('hex').slice(0,32);
     const cap=capView(profile,ticket,expiresAt);
     return {profile,serverTime,envoy:{account,scene,server,week,resetAt:week+weekMs,expiresAt,cap,
-      amount,wage,ticket,enrolled:hasKunta(account),available:expiresAt!==null&&!wage}};
+      amount,wage,ticket,growth:growth(account,serverTime),enrolled:hasKunta(account),available:expiresAt!==null&&!wage}};
   }
   function envoyAction(account,body,ctx){
     if(!body||!['wage','warrior'].includes(body.action)||body.confirmed!==true||!Number.isSafeInteger(body.week)||

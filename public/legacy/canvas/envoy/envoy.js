@@ -5,6 +5,33 @@
   const stamp=t=>new Date(t+zone).toISOString().slice(5,16).replace('T',' ');
   const valid=n=>Number.isSafeInteger(n)&&n>=0;
   const ticket=t=>typeof t==='string'&&/^[a-f0-9]{32}$/.test(t);
+  const dayMs=86400000;
+  let pointsOpen=false;
+  function validGrowth(g,t,end){
+    if(!g||![g.days,g.activeLogins,g.expiredLogins,g.total].every(valid)||
+      g.total!==g.days*3+g.activeLogins*2+g.expiredLogins||
+      !Array.isArray(g.recent)||g.recent.length!==7)return false;
+    const today=Math.floor((t+zone)/dayMs)*dayMs-zone;
+    if(g.startedAt===null){
+      if(g.total||g.nextAt!==null||end!==null)return false;
+    }else{
+      if(!valid(g.startedAt)||g.startedAt>t||g.days>Math.floor((t-g.startedAt)/dayMs)||
+        g.activeLogins+g.expiredLogins>1+Math.floor((today+zone)/dayMs)-Math.floor((g.startedAt+zone)/dayMs))return false;
+      if(end===null?g.nextAt!==null:!valid(g.nextAt)||g.nextAt<=t||g.nextAt>end||g.nextAt-t>dayMs)return false;
+    }
+    let days=0,active=0,expired=0;
+    for(let i=0;i<7;i++){
+      const row=g.recent[i];
+      if(!row||row.day!==today+(i-6)*dayMs||![0,3].includes(row.base)||![0,1,2].includes(row.login)||
+        (row.login||row.base)&&(g.startedAt===null||row.day+dayMs<=g.startedAt))return false;
+      days+=row.base/3;
+      if(row.login===2)active++;
+      if(row.login===1)expired++;
+    }
+    return days<=g.days&&active<=g.activeLogins&&expired<=g.expiredLogins&&
+      (g.startedAt===null||g.startedAt<today-6*dayMs||
+       days===g.days&&active===g.activeLogins&&expired===g.expiredLogins);
+  }
   function wage(r,t){
     return !!r&&r.action==='wage'&&typeof r.id==='string'&&r.id.length>0&&typeof r.requestId==='string'&&
       ticket(r.ticket)&&r.amount===5000&&valid(r.before)&&r.after===r.before+5000&&r.after<=1e9&&
@@ -17,7 +44,7 @@
   }
   function verify({profile:p,serverTime:t,envoy:d,receipt:r,replayed},body){
     if(!d||!valid(t)||!valid(p.coins)||p.account!==d.account||p.server!==d.server||p.scene!==d.scene||
-       typeof d.enrolled!=='boolean'||!ticket(d.ticket)||d.week!==monday(t)||d.resetAt!==d.week+weekMs||d.amount!==5000||
+       typeof d.enrolled!=='boolean'||!validGrowth(d.growth,t,d.expiresAt)||!ticket(d.ticket)||d.week!==monday(t)||d.resetAt!==d.week+weekMs||d.amount!==5000||
        d.expiresAt!==null&&(!valid(d.expiresAt)||d.expiresAt<=t)||
        d.wage!==null&&(!wage(d.wage,t)||d.wage.week!==d.week)||
        d.available!==(d.expiresAt!==null&&d.wage===null))return false;
@@ -36,7 +63,38 @@
     if(r.week===d.week&&(!d.wage||!['id','requestId','before','after','ticket','claimedAt'].every(k=>d.wage[k]===r[k])))return false;
     return replayed||r.week===d.week&&d.ticket===r.ticket&&r.claimedAt===t&&p.coins===r.after&&d.expiresAt!==null;
   }
-  function draw({source,el,list,nav,note,button,check,go,refresh}){
+  function points({source,el,list,nav,note,button,go,refresh,redisplay}){
+    const g=source.envoy.growth,first=g.startedAt;
+    const badge=el('section',null,'pass points'),book=el('section',null,'book');
+    badge.append(el('h2','密使积分'),el('div',null,'emblem'),el('strong',g.total+' 分','score'),
+      el('p',first===null?'还没有体验记录':g.nextAt?'下次成长 '+stamp(g.nextAt):'体验已到期，积分保留'),
+      el('div',first===null?'可先去车站或城东领取体验':g.nextAt?'每满一天增加 3 分':'每天登录仍可得 1 分','when'));
+    const summary=el('div',null,'summary');
+    for(const [name,n,rate] of [['密使成长',g.days,3],['体验中登录',g.activeLogins,2],['到期后登录',g.expiredLogins,1]]){
+      const tile=el('div');
+      tile.append(el('b',name),el('strong',n*rate+' 分'),el('span',n+' 天 × '+rate+' 分'));
+      summary.append(tile);
+    }
+    book.append(summary);
+    const week=el('div',null,'week'),key=el('div',null,'legend');
+    key.append(el('b','近七天'),el('span','成长'),el('span','登录'));
+    week.append(key);
+    for(const [i,r] of g.recent.entries()){
+      const mark=el('div',null,i===6?'today':'');
+      mark.append(el('b',i===6?'今天':stamp(r.day).slice(0,5).replace('-','/')),
+        el('span',r.base?'+'+r.base:'—'),el('span',r.login?'+'+r.login:'—'));
+      week.append(mark);
+    }
+    book.append(week,el('p','按北京时间记登录，每天最多一次。成长按实际体验时长计算。'));
+    list.append(badge,book);
+    note(first===null?'领取免费体验后再来看看吧。':'只统计已核实的记录。刷新或重进不会多加分。');
+    button(nav,'密使最新礼包',()=>{pointsOpen=false;redisplay();},'accept');
+    button(nav,'刷新积分',()=>refresh(),'quiet');
+    button(nav,'返回场景',()=>go(),'quiet');
+  }
+  function draw(ui){
+    if(pointsOpen)return points(ui);
+    const {source,el,list,nav,note,button,check,go,refresh,redisplay}=ui;
     const {envoy:d,receipt,profile:p,replayed}=source;
     const card=el('section',null,'pass'),pay=el('section',null,'salary');
     card.append(el('h2',d.expiresAt?'密使体验中':'免费密使体验'),el('div',null,'emblem'),
@@ -57,6 +115,8 @@
       {action:'warrior',week:d.week,ticket:gift.ticket,confirmed:true},
       '本地重温，每人一顶。保留原装扮，不扣盒晶，不加商城积分。'),'accept',!gift.available);
     list.append(card,pay,cap);
+    const open=button(nav,'密使积分　'+d.growth.total,()=>{pointsOpen=true;redisplay();},'open-score');
+    open.setAttribute('aria-label','密使积分');
     note(receipt?.action==='warrior'?(replayed?'已查到原收据。':'超人勇士帽已放进背包。')+'点「去背包试戴」可以换装。':
       receipt?(replayed?'原收据':'周薪已到账')+'　·　盒币 '+receipt.before+' → '+receipt.after:
       d.wage?'本周已领取 5000 盒币。下次换周 '+stamp(d.resetAt)+'。':

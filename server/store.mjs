@@ -406,7 +406,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const stationBasket=createStationBasket({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const {activeTrial,trialPeriods,...trial}=createDreamTrial({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining});
-  const envoy=createEnvoy({reserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
+  const envoy=createEnvoy({trialPeriods,reserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,isDeploymentDraining,
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account)});
   const {iceCreamStock,partyProduce,grantGrowth,grantSignInSeeds,grantDreamMaterials,grantSportsTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({activeTrial,season,getLiveActor,

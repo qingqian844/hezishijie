@@ -2467,7 +2467,7 @@
   const treasureUrl='canvas/treasure/index.html?v=video-323';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-413';
-  const envoyUrl='canvas/envoy/index.html?v=video-426';
+  const envoyUrl='canvas/envoy/index.html?v=video-446';
   function openEnvoy(){stop();return openYinweiFrame(envoyUrl,'密使超能力',scene);}
   const dreamTrialUrl='canvas/dream-trial/index.html?v=video-413';
   function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
