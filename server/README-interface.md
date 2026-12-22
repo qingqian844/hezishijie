@@ -790,3 +790,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 个人 kunta.pillow 记录三处入口 7、6、4，领取地点 scene、claimedAt 和剩余 left。claimPillow 需 itemId 为本地标识 july-pillow，confirmed 为真，带当前 scene、server、expectedRevision 和 requestId。服务端检查在线本人、公共场景和战斗状态。supply 收据记领取时 5 个，重放后以当前 left 为准。
 - 有余量时同时列入 dojo.tonics，回本人道场使用 useTonic。只扣专用余量，trainingReceipt 中 energyAdded 为实收，left 为操作后数量。满值不扣，不进入普通背包、兑换目录或玩家公开资料。
+
+### 农场密使赠送主题乐园（第 415 批）
+
+- 自己的 `farm.supplies.parkGift` 返回有效体验到期时间 `trialUntil` 和历史领取记录 `claim`，没有时各为 `null`。访客不返回赠礼或背景仓库。
+- `POST /api/farm/action`，`action=claimPark`，提交 `supplyId=park`、`confirmed=true`、`requestId`、`trialUntil` 和原有效期 `leaseUntil`（没有生效期限时传 `null`）。只接受本人同站在场操作。体验或续期起点改变须重新确认。与购买共用 360 天上限和过期选中项清理。
+- 收据包含 `cost=0`、`claimedAt`、`from` 和 `expiresAt`。赠送单、背景与领取标记同事务提交，每人最多一次。重试原编号查原单，旧单不恢复已过期背景。

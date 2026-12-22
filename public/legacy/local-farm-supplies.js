@@ -67,6 +67,8 @@
       if(!uuid.test(body?.requestId))return false;
       const {action,supplyId:id}=body;
       if(action==='claimSupplies')return Object.keys(body).length===2;
+      if(action==='claimPark')return id==='park'&&body.confirmed===true&&whole(body.trialUntil)&&
+        (body.leaseUntil===null||whole(body.leaseUntil))&&Object.keys(body).length===6;
       if(typeof id!=='string'||!/^[a-z0-9-]+$/.test(id))return false;
       if(action==='setLandscape')return Object.keys(body).length===3;
       if(action==='buySupply')return Object.keys(body).length===6&&['crystals','coins'].includes(body.currency)&&
@@ -109,6 +111,14 @@
         const expected=trialItems(result.farm);
         return result.farm.supplies.claimed&&Object.keys(detail.items||{}).length===Object.keys(expected).length&&
           Object.entries(expected).every(([k,n])=>detail.items?.[k]===n);
+      }
+      if(intent.action==='claimPark'){
+        const {leases,parkGift}=result.farm.supplies,gift=parkGift?.claim;
+        return row?.id==='park'&&intent.confirmed===true&&detail.cost===0&&!detail.walletReceipt&&
+          whole(detail.claimedAt)&&detail.claimedAt<intent.trialUntil&&detail.claimedAt<=result.serverTime&&
+          detail.from===Math.max(detail.claimedAt,intent.leaseUntil??0)&&detail.expiresAt===detail.from+row.days*86400000&&
+          gift?.claimedAt===detail.claimedAt&&gift.from===detail.from&&gift.expiresAt===detail.expiresAt&&
+          (result.replayed||leases.park===detail.expiresAt&&detail.claimedAt===result.serverTime);
       }
       if(intent.action==='setLandscape')return (row?.days?row.id:null)===detail.active;
       if(!row)return false;
@@ -211,6 +221,69 @@
     }
     restore();
 
+    function parkEntry(panel,market,current){
+      if(!owned()?.parkGift||!find('park'))return;
+      const link=button(market?'farm-market-more':'farm-supply-trial','密使乐园赠礼',()=>{
+        if(current()&&enabled()&&link.isConnected)parkPanel(market);
+      });
+      link.textContent=owned().parkGift.claim?'乐园领取记录':'密使乐园赠礼';
+      link.disabled=!enabled();panel.append(link);
+    }
+    function parkPanel(market){
+      if(!enabled())return;
+      const row=find('park'),state=owned(),d=state?.parkGift,now=ui.time();
+      if(!row||!d)return;
+      const record=d.claim,leaseUntil=state.leases.park>now?state.leases.park:null;
+      const time=t=>new Date(t+8*3600000).toISOString().slice(0,16).replace('T',' ');
+      const dismiss=()=>{
+        if(ui.busy||!live(screen))return;
+        ui.closeModal();if(market)ui.market('backgrounds');else ui.showDrawer('backgrounds');
+      };
+      const panel=ui.panel('密使乐园赠礼',dismiss),screen=ui.modal;
+      screen.dataset.mode='parkGift';panel.classList.add('farm-park-gift');
+      const poster=make('div','farm-supply-product'),summary=make('section','farm-park-summary');
+      poster.append(picture(row),make('strong','',row.name+' · '+row.days+' 天'));
+      panel.append(make('h2','farm-dialog-title','密使乐园赠礼'),poster,summary);
+      const controls=make('div','farm-supply-buttons');
+      const action=(label,fn)=>{
+        const control=button('farm-confirm',label,()=>{
+          if(control.isConnected&&live(screen)&&enabled())fn(control);
+        });
+        control.textContent=label;controls.append(control);
+      };
+      const describe=(headline,line,tip)=>summary.append(make('strong','',headline),make('p','',line),make('p','',tip));
+      const prior=pending();
+      async function claim(control){
+        control.disabled=true;
+        const ok=await send(prior||{action:'claimPark',supplyId:'park',confirmed:true,trialUntil:d.trialUntil,leaseUntil},!!prior);
+        if(!live(screen))return;
+        if(ok||pending()?.action==='claimPark')parkPanel(market);
+        else dismiss();
+      }
+      if(prior?.action==='claimPark'){
+        describe('有一张收据待核对','按上次的领取记录重新查询。','不会重复增加使用天数。');
+        action('核对乐园收据',claim);
+      }else if(record){
+        describe('已领取 · 0 盒晶','领取于 '+time(record.claimedAt),
+          leaseUntil?'当前可用至 '+time(leaseUntil):'本次赠礼已到期。');
+        if(leaseUntil)action('去背景仓库',()=>{ui.closeModal();ui.showDrawer('backgrounds');});
+      }else if(prior){
+        describe('有其他操作待核对','请先返回核对上次农具操作。','确认结果后可以继续。');
+      }else if(!(d.trialUntil>now)){
+        describe('先领取免费密使体验','获得体验后，回自家农场领取。','每人一次，不能帮好友代领。');
+        if(root.BoxGame?.visitDreamTrial)action('去城东看海报',()=>{ui.closeModal();root.BoxGame.visitDreamTrial();});
+      }else if(leaseUntil&&leaseUntil+(row.days-rules.maxDays)*86400000>now){
+        describe('暂时不能续期','当前有效至 '+time(leaseUntil),'续期后剩余天数最多 '+rules.maxDays+' 天。');
+      }else{
+        describe('免费领取 · 0 盒晶',leaseUntil?'续在 '+time(leaseUntil)+' 之后。':'从领取时起可用 '+row.days+' 天。',
+          '存入背景仓库，保留你当前的选择。');
+        action('确认领取背景',claim);
+      }
+      action('返回',dismiss);
+      panel.append(make('p','farm-park-source','原活动 5 月 31 日至 6 月 6 日，本人开通密使赠农场游乐园。'),
+        make('p','farm-park-source','本地重温使用现有主题乐园，免费体验期间可领一次。'),controls);
+    }
+
     function market(panel,current,tab){
       if(tab==='seeds'||!items.length||!owned()?.stock)return false;
       const rows=items.filter(item=>item.tab===tab&&item.price>0);
@@ -233,6 +306,7 @@
       const prev=button('farm-page-button','上一页市场',()=>{}),next=button('farm-page-button','下一页市场',()=>{});
       prev.disabled=next.disabled=true;pages.append(prev,make('span','','1 / 1'),next);
       panel.append(grid,pages);
+      if(tab==='backgrounds')parkEntry(panel,true,current);
       if(tab==='tools'){
         const water=button('farm-market-more','购买清水',()=>{if(current()&&enabled())ui.showWater();});
         water.textContent='购买清水';water.disabled=ui.busy;panel.append(water);
@@ -454,6 +528,7 @@
         claim.title=Object.entries(trialItems(ui.farm)).map(([id,n])=>find(id)?.name+' × '+n).join('、');
         panel.append(claim);
       }
+      if(tab==='backgrounds')parkEntry(panel,false,()=>ui.drawer===panel&&ui.tab==='backgrounds');
       if(tab==='backgrounds'&&state.active){
         const reset=button('farm-open-market farm-bin-market','恢复原农场背景',guard(()=>send({action:'setLandscape',supplyId:'default'})));
         reset.textContent='恢复原景';panel.append(reset);

@@ -13,6 +13,7 @@ export const SUPPLY_ACTIONS=Object.freeze({
   buySupply:[...base,'quantity','currency','unitPrice'],
   applySupply:[...base,'plot','cropId','plantedAt','jobId','day','sownToday'],
   setLandscape:base,
+  claimPark:[...base,'confirmed','trialUntil','leaseUntil'],
   claimSupplies:['action','requestId']
 });
 function inventory(data){
@@ -27,15 +28,18 @@ function inventory(data){
     if(!itemById(id)?.days||!whole(expiry)||!Number.isFinite(new Date(expiry).getTime()))invalid();
   }
   if(state.selected!==null&&(typeof state.selected!=='string'||!Object.hasOwn(state.leases,state.selected)))invalid();
+  const gift=state.parkGift;
+  if(gift!==undefined&&(!record(gift)||!whole(gift.claimedAt)||!whole(gift.from)||gift.from<gift.claimedAt||
+    gift.expiresAt!==gift.from+itemById('park').days*DAY||!(state.leases.park>=gift.expiresAt)))invalid();
   return state;
 }
 
-export function suppliesView(data,time,isOwner){
-  const {stock,leases,selected,claimed}=inventory(data);
+export function suppliesView(data,time,isOwner,trial=null){
+  const {stock,leases,selected,claimed,parkGift}=inventory(data);
   const active=selected&&leases[selected]>time?selected:null;
   const appearance={active,expiresAt:active?leases[active]:null};
   if(!isOwner)return appearance;
-  return {...appearance,stock:{...stock},claimed,leases:Object.fromEntries(Object.entries(leases).filter(([,expiry])=>expiry>time))};
+  return {...appearance,stock:{...stock},claimed,parkGift:{trialUntil:trial?.expiresAt??null,claim:parkGift??null},leases:Object.fromEntries(Object.entries(leases).filter(([,expiry])=>expiry>time))};
 }
 
 function add(state,id,count){
@@ -92,9 +96,21 @@ function finishJob(run,account,body,time){
 
 // Called inside life-store's write transaction. Inventory, farm receipt, any
 // wallet debit and any change to a breeding job are committed together.
-export function createFarmSupplyStore({db,one,run,thaw,purchaseBoxCrystalItem,getBoxCrystals,trialLeft}){
-  const where="action IN ('buySupply','applySupply','setLandscape','claimSupplies')";
-  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS farm_supply_requests ON farm_receipts(actor,json_extract(detail,'$.requestId')) WHERE ${where};`);
+function extendLandscape(state,item,time){
+  const from=Math.max(time,state.leases[item.id]||0),expiresAt=from+item.days*DAY;
+  if(!whole(expiresAt)||!Number.isFinite(new Date(expiresAt).getTime())||expiresAt-time>rules.maxDays*DAY)
+    fail(409,'FARM_SUPPLY_LEASE_LIMIT','同一背景剩余时间不能超过 '+rules.maxDays+' 天');
+  // An expired selection must not turn itself back on.
+  if(state.selected===item.id&&state.leases[item.id]<=time)state.selected=null;
+  state.leases[item.id]=expiresAt;
+  return {from,expiresAt};
+}
+
+export function createFarmSupplyStore({db,one,run,thaw,purchaseBoxCrystalItem,getBoxCrystals,trialLeft,activeTrial}){
+  const existing="action IN ('buySupply','applySupply','setLandscape','claimSupplies')";
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS farm_supply_requests ON farm_receipts(actor,json_extract(detail,'$.requestId')) WHERE ${existing};
+    CREATE UNIQUE INDEX IF NOT EXISTS farm_park_gifts ON farm_receipts(actor) WHERE action='claimPark';`);
+  const where=`(${existing} OR action='claimPark')`;
 
   function buy(profile,state,item,body,time){
     const {currency,unitPrice,quantity}=body;
@@ -118,11 +134,7 @@ export function createFarmSupplyStore({db,one,run,thaw,purchaseBoxCrystalItem,ge
       detail.walletReceipt=payment.receipt;boxCrystals=payment.boxCrystals;
     }
     if(item.days){
-      const start=Math.max(time,state.leases[item.id]||0),expiresAt=start+item.days*DAY;
-      if(!whole(expiresAt)||!Number.isFinite(new Date(expiresAt).getTime())||expiresAt-time>rules.maxDays*DAY)
-        fail(409,'FARM_SUPPLY_LEASE_LIMIT','同一背景剩余时间不能超过 '+rules.maxDays+' 天');
-      if(state.selected===item.id&&state.leases[item.id]<=time)state.selected=null;
-      state.leases[item.id]=expiresAt;detail.expiresAt=expiresAt;
+      detail.expiresAt=extendLandscape(state,item,time).expiresAt;
     }else detail.remaining=add(state,item.id,quantity);
     return {detail,boxCrystals};
   }
@@ -147,6 +159,21 @@ export function createFarmSupplyStore({db,one,run,thaw,purchaseBoxCrystalItem,ge
     if(action==='buySupply'){
       ({detail,boxCrystals}=buy(profile,state,item,body,time));
       message=item.name+(item.days?'已存入背景仓库':' × '+body.quantity+' 已放入仓库');
+    }else if(action==='claimPark'){
+      // 7k7k 174958: personal activation, never a gift to another player.
+      // Locally replayed once with a free pass and the existing 30-day park.
+      if(supplyId!=='park'||body.confirmed!==true||!whole(body.trialUntil)||
+         body.leaseUntil!==null&&!whole(body.leaseUntil))
+        fail(400,'FARM_PARK_CONFIRM','请核对乐园背景和赠送天数');
+      if(state.parkGift)fail(409,'FARM_PARK_TAKEN','这份乐园背景已经领取过了');
+      const trial=activeTrial?.(account,time);
+      if(!trial)fail(409,'FARM_PARK_TRIAL','请先领取免费的密使体验');
+      const lease=state.leases.park>time?state.leases.park:null;
+      if(body.trialUntil!==trial.expiresAt||body.leaseUntil!==lease)
+        fail(409,'FARM_PARK_CHANGED','体验或背景期限已变化，请重新确认');
+      const gift={claimedAt:time,...extendLandscape(state,item,time)};
+      state.parkGift=gift;detail={cost:0,...gift};
+      message='主题乐园已存入背景仓库，未扣盒晶';
     }else if(action==='claimSupplies'){
       if(level<rules.trialLevel)fail(409,'FARM_TRIAL_LEVEL','农场达到 '+rules.trialLevel+' 级后可以领取');
       if(state.claimed)fail(409,'FARM_TRIAL_CLAIMED','你已经领取过试用农具啦');

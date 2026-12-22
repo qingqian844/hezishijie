@@ -628,6 +628,14 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-fusion-slot .farm-seed-picture{width:50px;height:55px}
 .farm-supply-ask{text-align:center}
 .farm-supply-ask img{width:102px;height:100px}
+.farm-park-gift{width:556px;display:grid;grid-template-columns:177px 1fr;gap:7px 15px;align-items:center;color:#6f401b;text-align:center}
+.farm-park-gift .farm-dialog-title,.farm-park-source,.farm-park-gift .farm-supply-buttons{grid-column:1/-1}
+.farm-park-gift .farm-dialog-title{margin-bottom:8px}
+.farm-park-summary strong{color:#913c0e;font-size:21px}
+.farm-park-summary p{margin:7px 0;font:bold 16px/1.45 'Microsoft YaHei',sans-serif}
+.farm-park-source{margin:0;font:15px/1.3 'Microsoft YaHei',sans-serif}
+.farm-park-source:first-of-type{margin-top:8px}
+.farm-park-gift .farm-confirm{min-width:122px;height:40px;font-size:17px}
 .farm-supply-checkout{text-align:center;display:grid;grid-template-columns:175px 1fr;align-items:center;min-height:319px;padding:14px 22px 22px}
 .farm-supply-checkout .farm-dialog-title{margin:0 28px 10px}
 .farm-supply-checkout :is(h2,p,.farm-supply-buttons){grid-column:1/-1}
