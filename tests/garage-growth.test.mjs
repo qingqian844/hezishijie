@@ -613,3 +613,62 @@ test('二十分站可按等级任选，每次实扣五把扳手，三段加速�
  assert.equal(act(skip).replayed,true);assert.equal(read().wrenches,before.wrenches);
  assert.equal(read().stations.best[19],1);assert.equal(read().course.cleared,0);
 });
+
+import {garageLevel,garageCarLevel,carProgress} from '../server/garage-catalog.mjs';
+import {pairDraw} from '../server/garage-pair.mjs';
+
+test('成长上限 · 每个门槛前后分别核验 50 级车库与 100 级赛车，旧 25 级经验延续',()=>{
+ assert.equal(R.maxLevel,50);assert.equal(R.maxCarLevel,100);
+ for(let i=1;i<=100;i++){
+  const need=50*(i-1)*i;
+  assert.equal(garageXpForLevel(i),need);assert.equal(garageLevel(need),Math.min(i,50));
+  assert.equal(garageCarLevel(need),i);
+  assert.deepEqual(carProgress(need),{level:i,levelSpan:i===100?0:i*100,experienceInLevel:0,experienceToNextLevel:i===100?0:i*100});
+  if(i>1){
+   assert.equal(garageCarLevel(need-1),i-1);
+   assert.equal(garageLevel(need-1),Math.min(50,i-1));
+   assert.equal(carProgress(need-1).experienceToNextLevel,1);
+  }
+ }
+ assert.equal(garageCarLevel(10000000),100);assert.equal(garageLevel(10000000),50);
+ assert.equal(garageXpForLevel(25),30000);assert.equal(garageXpForLevel(26),32500);
+ const high={id:'appleCar',xp:garageXpForLevel(100)};
+ assert.equal(pairDraw(high,high,(a,b)=>b-1).level,30);
+ assert.equal(pairDraw({...high,xp:garageXpForLevel(29)},high,(a,b)=>b-1).level,29);
+});
+
+test('成长上限 · 同一训练双双升满级，累计值保留，不多发升级与解锁',t=>{
+ const {act,a,db,read,tick,instanceId}=rallyFixture(t);
+ db.prepare("UPDATE garage_state SET data=json_set(data,'$.xp',?,'$.cars[0].xp',?) WHERE account=?")
+  .run(garageXpForLevel(50)-10,garageXpForLevel(100)-20,a.account);
+ const before=read(),car=before.cars[0];
+ assert.equal(before.level,49);assert.equal(car.level,99);
+ assert.equal(before.experienceToNextLevel,10);assert.equal(car.experienceToNextLevel,20);
+ for(const n of [0,1]){
+  const task=act({action:'train',instanceId,mode:'basic'}).training;tick(60000);
+  const r=act({action:'finishTraining',trainingId:task.trainingId}),g=r.garage;
+  if(!n){assert.equal(r.levelUp.from,49);assert.equal(r.levelUp.to,50);assert.deepEqual(r.levelUp.unlockedModes,[]);}
+  else assert.ok(!r.levelUp);
+  assert.equal(g.level,50);assert.equal(g.cars[0].level,100);
+  assert.equal(g.xp,122500+n*10);assert.equal(g.cars[0].xp,495000+n*20);
+  assert.equal(g.experienceToNextLevel,0);assert.equal(g.cars[0].experienceToNextLevel,0);
+  assert.equal(g.cars[0].stats.speed,car.stats.speed+2);assert.equal(read().cars[0].level,100);
+ }
+});
+
+test('成长上限 · 满级豪华车连续加速三次后仍能收取最后一份赛道补给',t=>{
+ const {act,db,a,read,tick,open,now,finish}=rallyFixture(t);
+ db.prepare("UPDATE garage_state SET data=json_set(data,'$.xp',?,'$.cars[0].xp',?,'$.cars[0].tuneTier',4) WHERE account=?")
+  .run(garageXpForLevel(50),garageXpForLevel(100),a.account);
+ const race=act({...open(),action:'startCourse',round:1}).race,{raceId,startedAt}=race;
+ for(const [stage,slot] of race.road.slots.entries()){
+  tick(startedAt+B.firstMs+stage*B.intervalMs-now());
+  act({action:'rallyBoost',raceId,stage});
+  tick(startedAt+slot.opens-now());
+  act({action:'collectTrackItem',raceId,slot:stage});
+ }
+ const current=read().race;
+ assert.ok(current.road.slots.every(s=>s.caught));assert.equal(current.boosts.length,3);
+ assert.ok(current.racers.find(r=>r.player).durationMs>race.road.slots[2].opens);
+ assert.equal(finish(current).garage.cars[0].level,100);
+});

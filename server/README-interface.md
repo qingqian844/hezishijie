@@ -448,3 +448,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 多车训练
 
 沿用 `POST /api/garage/action` 的 `train、finishTraining、quickFinish`。同一辆车同时仅一项任务，按 `trainingId` 领取。`garage.training` 总是最早未领取的一项，无任务为 null。本人同时有两项以上时附加 `garage.trainingList`，包含第一项与后续各车。训练队列始终保留 PK、比赛、研发和换车的原有互斥。访客不获取对方的训练队列和计分回执。
+
+### 等级进度
+
+`catalog.rules` 中 `maxLevel=50` 为车库上限，`maxCarLevel=100` 为赛车上限。车库和实车保留 `xp、level、experienceToNextLevel`，赛车另有本级累计 `experienceInLevel` 和级差 `levelSpan`，满级时级差及升级需补值均为 0。

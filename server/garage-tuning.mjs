@@ -1,5 +1,5 @@
 import {classicCar} from './garage-models.mjs';
-import {GARAGE_STARTER,ICE_CREAM_CARS,garageCarStats,garageLevel} from './garage-catalog.mjs';
+import {GARAGE_STARTER,ICE_CREAM_CARS,garageCarStats,garageCarLevel} from './garage-catalog.mjs';
 
 // itemList 43000051..70 supplies grades, component order and sources, not
 // rates. Local rule: one fixed slot per finish, bound to this car and grade.
@@ -23,7 +23,7 @@ export function tuningPlans(data,receipts){
   const count=receipts.find(r=>r.instanceId===instanceId&&r.tier===tier)?.runs??0;
   plan.rookie=rookie;
   plan.finishes=count;
-  plan.stats=garageCarStats(garageLevel(car.xp),tier+1);
+  plan.stats=garageCarStats(garageCarLevel(car.xp),tier+1);
   plan.parts=slots.map((label,i)=>({
    id:String(43000051+tier*5+i),name:plan.next+label,
    source:trained?'新手训练营':i<count?'好友 PK':i===4&&car.diagramTier===tier?'训练':null

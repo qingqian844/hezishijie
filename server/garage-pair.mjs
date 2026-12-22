@@ -1,5 +1,5 @@
 import {randomInt} from 'node:crypto';
-import {GARAGE_STARTER,ICE_CREAM_CARS,garageLevel,garageXpForLevel} from './garage-catalog.mjs';
+import {GARAGE_STARTER,ICE_CREAM_CARS,garageCarLevel,garageXpForLevel} from './garage-catalog.mjs';
 import {CLASSIC_CARS,classicCar} from './garage-models.mjs';
 
 // June 12, 2012. The guide says 20 minutes, 50% for identical cars,
@@ -16,7 +16,7 @@ export const pairPoints=id=>id===apple.id?10:classicCar(id)?.series==='机械系
 export function pairOptions(cars){
  return cars.flatMap(c=>{
   const offer=pairModel(c.id);
-  return offer?[{id:offer.id,name:offer.name,image:offer.image,instanceId:c.instanceId,level:garageLevel(c.xp)}]:[];
+  return offer?[{id:offer.id,name:offer.name,image:offer.image,instanceId:c.instanceId,level:garageCarLevel(c.xp)}]:[];
  });
 }
 
@@ -29,7 +29,7 @@ export function pairDraw(mine,theirs,random=randomInt){
   const other=pool.filter(c=>c.id!==first.id&&c.id!==second.id);
   model=other[random(0,other.length)];
  }
- const level=random(1,Math.min(30,garageLevel(mine.xp))+1);
+ const level=random(1,Math.min(30,garageCarLevel(mine.xp))+1);
  return {id:model.id,name:model.name,image:model.image,level,xp:garageXpForLevel(level)};
 }
 
@@ -37,7 +37,7 @@ export function validPairDraw(output,own,other){
  const model=pairModel(output?.id);
  return !!model&&model.id===output.id&&model.name===output.name&&model.image===output.image&&
   (pool.includes(model)||[own.id,other.id].includes(model.id))&&Number.isSafeInteger(output.level)&&
-  output.level>=1&&output.level<=Math.min(30,garageLevel(own.xp))&&output.xp===garageXpForLevel(output.level);
+  output.level>=1&&output.level<=Math.min(30,garageCarLevel(own.xp))&&output.xp===garageXpForLevel(output.level);
 }
 
 // Both templates, the charge, job ID and resulting car must agree with

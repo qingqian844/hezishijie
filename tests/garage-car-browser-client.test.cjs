@@ -311,3 +311,20 @@ test('拉力赛分站只预览不扣费，换页查看等级和奖额，恢复�
  assert.match(e.get('.garage-rally-info').textContent,/真实赛车 2.*200 能量/s);
  e.api.close();e.db.close();
 });
+
+test('成长上限 · 轻触和键盘经验条只显示当前等级差值，满级不再提示升级',async()=>{
+ const e=await setup({claimed:true}),id=e.store.getGarage(e.profile.account).garage.cars[0].instanceId;
+ for(const [xp,copy,width] of [[0,'升到 2 级还需 100 经验','0%'],[60,'升到 2 级还需 40 经验','60%'],
+  [30000,'升到 26 级还需 2500 经验','0%'],[495210,'小车已满 100 级','100%']]){
+  e.db.prepare("UPDATE garage_state SET data=json_set(data,'$.cars[0].xp',?) WHERE account=?").run(xp,e.profile.account);
+  e.api.openCars();await settle();e.api.openCarDetails(id);
+  const bar=e.get('.garage-car-experience');
+  assert.equal(bar.getAttribute('aria-label'),copy);
+  assert.equal(e.get('.garage-car-experience-fill').style.width,width);
+  bar.click();assert.equal(bar.getAttribute('aria-expanded'),'true');
+  assert.equal(e.get('.garage-car-experience-hint').textContent,copy);
+  bar.click();assert.equal(bar.getAttribute('aria-expanded'),'false');
+  assert.equal(writes(e).length,0);
+  e.api.close();
+ }
+});

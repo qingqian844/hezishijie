@@ -978,3 +978,12 @@
 #garageGrowthLayer .garage-growth-training .garage-growth-timerbox{box-sizing:border-box;width:279px;padding:12px 15px;z-index:3}
 #garageGrowthLayer .garage-growth-training .garage-growth-countdown{margin:12px 0}
 #garageGrowthLayer .garage-growth-training .garage-growth-training-car{left:482px}
+
+/* Detail card. A tap keeps the same XP hint available on touch screens. */
+#garageGrowthLayer .garage-car-experience{position:absolute;left:60.8%;width:19%;top:28.45%;height:6%;border:0;background:transparent;padding:0 3px;cursor:help;z-index:3}
+#garageGrowthLayer .garage-car-experience:before{content:"";position:absolute;left:0;right:0;top:24%;height:52%;border-radius:9px;box-sizing:border-box;background:#084575;box-shadow:inset 0 2px #012c5b,0 1px #92e9fb}
+#garageGrowthLayer .garage-car-experience .garage-car-experience-fill{display:block;position:relative;height:9px;border-radius:7px;background:linear-gradient(#fdffb2,#ffe15b,#ef9924);box-shadow:inset 0 1px #ffffd6}
+#garageGrowthLayer .garage-car-experience-hint{display:none;position:absolute;right:-8px;bottom:98%;white-space:nowrap;background:#103858;color:white;border:2px solid #b8f5ff;padding:7px 13px;font:bold 15px "Microsoft YaHei",sans-serif;border-radius:14px;box-shadow:0 3px 8px #00254b69}
+#garageGrowthLayer .garage-car-experience-hint:after{content:"";position:absolute;right:46px;top:100%;border-width:9px 8px 0;border-color:#103858 transparent transparent;border-style:solid}
+#garageGrowthLayer .garage-car-experience:is(:focus-visible,[aria-expanded=true]) .garage-car-experience-hint{display:block}
+@media(hover:hover){#garageGrowthLayer .garage-car-experience:hover .garage-car-experience-hint{display:block}}

@@ -10,7 +10,7 @@ import {randomUUID,randomInt} from 'node:crypto';
 import {createGarageHeroes} from './garage-heroes.mjs';
 import {tuningPlans,quality} from './garage-tuning.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
-import {GARAGE_RULES as R,GARAGE_RALLY as B,GARAGE_CHALLENGE as C,ICE_CREAM_CARS,GARAGE_CAPACITY,GARAGE_STARTER as S,GARAGE_TIRE as tire,GARAGE_PAINTS,garageBuildingLevel,GARAGE_LESSONS,GARAGE_MODES,GARAGE_TASKS,garageXpForLevel,garageLevel,garageCarStats,garageCatalog} from './garage-catalog.mjs';
+import {GARAGE_RULES as R,GARAGE_RALLY as B,GARAGE_CHALLENGE as C,ICE_CREAM_CARS,GARAGE_CAPACITY,GARAGE_STARTER as S,GARAGE_TIRE as tire,GARAGE_PAINTS,garageBuildingLevel,GARAGE_LESSONS,GARAGE_MODES,GARAGE_TASKS,garageXpForLevel,garageCarLevel,carProgress,garageCarStats,garageCatalog} from './garage-catalog.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const initial=()=>({version:1,cars:[],selectedCarId:null,xp:0,energy:0,wrenches:0,toolboxes:0,eggCrystals:0,equipment:null,training:null,race:null,tutorial:{dialogueIndex:0,claimed:false,trained:false,raced:false,skipped:false},dailyRace:{day:0,count:0}});
 const fields=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))fail(400,'GARAGE_FIELDS','车库请求包含不允许修改的字段');};
@@ -61,8 +61,8 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
  const enrich=({diagramTier,...car})=>({
   // Series and quality are legible at 12:39. Do not derive a power
   // measurement or a medal counter from unrelated racing stats.
-  ...(['appleCar','41000001'].includes(car.id)&&garageLevel(car.xp)===1?{series:'水果系列',quality:'入门级',medals:0}:{}),
-  ...car,...(quality(car.tuneTier)?{quality:quality(car.tuneTier)}:{}),level:garageLevel(car.xp),experienceToNextLevel:garageLevel(car.xp)===R.maxLevel?0:garageXpForLevel(garageLevel(car.xp)+1)-car.xp,stats:garageCarStats(garageLevel(car.xp),car.tuneTier),...(model(car.id)?{image:model(car.id).image,series:model(car.id).series}:{image:S.car.image}),growthRules:R.provenance});
+  ...(['appleCar','41000001'].includes(car.id)&&garageCarLevel(car.xp)===1?{series:'水果系列',quality:'入门级',medals:0}:{}),
+  ...car,...(quality(car.tuneTier)?{quality:quality(car.tuneTier)}:{}),...carProgress(car.xp),stats:garageCarStats(garageCarLevel(car.xp),car.tuneTier),...(model(car.id)?{image:model(car.id).image,series:model(car.id).series}:{image:S.car.image}),growthRules:R.provenance});
  const owner=(data,id)=>{const car=data.cars.find(c=>c.instanceId===id);if(!car)fail(404,'GARAGE_CAR_NOT_OWNED','你没有这辆赛车');return car;};
  function charge(profile,amount){if(profile.coins<amount)fail(409,'INSUFFICIENT_FUNDS','盒币不足');profile.coins-=amount;}
  function addResource(data,key,amount){if(data[key]+amount>R.maxResource)fail(409,'GARAGE_RESOURCE_LIMIT','车库资源已达到上限');data[key]+=amount;}
@@ -167,7 +167,7 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
   const account=profile.account;
   if(body.previousRaceId!==(data.race?.raceId??null))fail(409,'GARAGE_RALLY_CHANGED','比赛记录已经变化，请重新打开');
   requireIdle(data,account);
-  const car=owner(data,body.instanceId),level=garageLevel(car.xp);
+  const car=owner(data,body.instanceId),level=garageCarLevel(car.xp);
   const course=body.action==='startCourse'?enterCourse(data,body.round,garageBuildingLevel(data)):null;
   const station=body.action==='startStation'?enterStation(data,body.stop,garageBuildingLevel(data),level):null;
   const ticket=!!(course||station);
@@ -179,10 +179,13 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
   }
   const startedAt=now(),sportsWeek=challenge?season?.slot(account,'race',startedAt):null;
   const hero=challenge||station?null:heroes.register(profile,body,startedAt);
+  // Keep the original local curve up to 25. Higher levels still improve
+  // lap times, without putting the last boost/pickup after the finish line.
+  const advantageMs=(Math.min(level,25)-1)*140+Math.max(0,level-25)*18;
   const racers=['红轮车',challenge?C.drivers[rank].name:'蓝风车',car.name,'闪电车','小旋风'].map((name,i)=>{
     const player=i===2;
     const advantage=course?(course.round-1)*60:station?(station.stop-1)*85:rank*600;
-    const durationMs=player?R.raceMs+1000+random(0,challenge||station?1501:4001)-(level-1)*140-(car.tuneTier??0)*200:
+    const durationMs=player?R.raceMs+1000+random(0,challenge||station?1501:4001)-advantageMs-(car.tuneTier??0)*200:
       challenge||station?R.raceMs+[-400,0,0,2300,4000][i]-advantage+random(0,2001):
       R.raceMs-2300+[0,1400,0,2900,4500][i]+random(0,4001);
     return {instanceId:player?car.instanceId:'rival-'+i,name,player,durationMs};
@@ -215,7 +218,7 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
  function startRace(data,car,mode,account){
   if(!['tutorial','solo'].includes(mode))fail(400,'GARAGE_RACE_MODE','请选择教学比赛或单人比赛');requireIdle(data,account);
   if(data.energy<R.raceEnergy)fail(409,'GARAGE_ENERGY_REQUIRED','赛车能量不足');data.energy-=R.raceEnergy;
-  const level=garageLevel(car.xp),racers=[{instanceId:car.instanceId,name:car.name,player:true,durationMs:Math.max(18000,R.raceMs+random(0,6001)-3000-(level-1)*300-(car.tuneTier??0)*200)}];
+  const level=garageCarLevel(car.xp),racers=[{instanceId:car.instanceId,name:car.name,player:true,durationMs:Math.max(18000,R.raceMs+random(0,6001)-3000-(level-1)*300-(car.tuneTier??0)*200)}];
   for(let n=0;n<3;n++)racers.push({instanceId:'npc-'+n,name:['红轮车','蓝风车','闪电车'][n],player:false,durationMs:R.raceMs+random(0,9001)-2000});
   delete data.rallyTask;
   data.race={raceId:uuid(),instanceId:car.instanceId,mode,status:'active',startedAt:now(),readyAt:now()+Math.max(...racers.map(c=>c.durationMs)),expiresAt:now()+R.raceExpiryMs,racers,reward:null};return data.race;

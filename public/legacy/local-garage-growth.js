@@ -323,7 +323,7 @@
   const row=car();
   if(row)panel.append(prop('bays','garage-floor-bays'));
   panel.append(selectedCar('garage-growth-car',()=>openCarDetails(car()?.instanceId)),status());
-  const xp=make('div','garage-growth-xp','车库经验 '+actual(state?.xp)+' · 升级还需 '+actual(state?.experienceToNextLevel));
+  const xp=make('div','garage-growth-xp','车库经验 '+actual(state?.xp)+(state?.level&&state.level===catalog?.rules?.maxLevel?' · 车库已满级':' · 升级还需 '+actual(state?.experienceToNextLevel)));
   panel.append(xp);
   if(row){
    const stats=make('div','garage-growth-car-stats','小车经验 '+actual(row.xp)+' · 速度 '+actual(row.stats?.speed)+' · 加速 '+actual(row.stats?.acceleration)+' · 操控 '+actual(row.stats?.handling));
@@ -766,6 +766,22 @@
   feet.append(button('garage-joint-return','回我的车库',backToWorkshop),button('garage-joint-back','返回赛车',()=>openCarDetails(detailCarId,detailReturn)));
   card.append(feet,status());panel.append(card);
  }
+ function experienceBar(row){
+  const {level,levelSpan:span,experienceInLevel:earned,experienceToNextLevel:left}=row;
+  if(![level,span,earned,left].every(n=>Number.isSafeInteger(n)&&n>=0))return;
+  const max=level===catalog?.rules?.maxCarLevel;
+  if(max?left||span:!span||left+earned!==span)return;
+  const caption=max?'小车已满 '+level+' 级':'升到 '+(level+1)+' 级还需 '+left+' 经验';
+  const meter=button('garage-car-experience','',()=>{
+   const open=meter.getAttribute('aria-expanded')!=='true';
+   meter.setAttribute('aria-expanded',String(open));
+  });
+  meter.setAttribute('aria-label',caption);meter.setAttribute('aria-expanded','false');
+  const fill=make('span','garage-car-experience-fill');
+  fill.style.width=(max?100:Math.min(100,100*earned/span))+'%';
+  meter.append(fill,make('span','garage-car-experience-hint',caption));
+  panel.append(meter);
+ }
  function carDetails(){
   delete panel.dataset.switchable;
   const row=detailCar();header(row?.name||'赛车详情');
@@ -806,7 +822,7 @@
   },readOnly()||state.race?.status==='active'||!!state.training&&!parallelRoom()&&!root.BoxSocial?.goHome);
   train.title=learning?'查看这辆车的训练进度':readOnly()?'只能训练自己的车':state.race?.status==='active'?'请先结束当前比赛':'打开现有训练模式';
   const challenge=readOnly()?button('garage-car-detail-pk','赛车PK',()=>{const current=detailCar();if(current)root.BoxGaragePK?.openChallenge?.(targetOwner(),current.instanceId);},!root.BoxGaragePK?.openChallenge||state.challengeAllowed===false):button('garage-car-detail-challenge','挑战赛',()=>{const current=detailCar();if(!current)return;selected=current.instanceId;openRaceGuide();},!idle);challenge.title=readOnly()?'选择我的赛车，邀请好友参加PK':'单人挑战、比赛教学和拉力赛报名';
-  panel.append(fields,previews,note,train,challenge);
+  panel.append(fields,previews,note,train,challenge);experienceBar(row);
   const canVisit=apple&&validQuote()&&!!root.BoxSocial?.goHome&&!!root.BoxGarageWorkshop?.openResearch;
   const research=button('garage-car-detail-research','研发',canVisit?()=>mount('joint','能工巧匠'):goResearch,!canVisit&&(readOnly()||!root.BoxGarageWorkshop?.openResearch));
   if(canVisit)research.dataset.joint='yes';
@@ -1346,7 +1362,8 @@
    unlocked.append(prop('tire','garage-new-tire'));
    slots.append(unlocked,make('div','garage-growth-unlock-card','无'),make('div','garage-growth-unlock-card','无'));
    dialog.append(make('p','garage-growth-unlock-title','新物品解锁'),slots);
-  }else if(!modes.length)dialog.append(make('p','garage-growth-level-message','车库等级已提升，继续积累经验可开放更多训练。'));
+  }else if(!modes.length)dialog.append(make('p','garage-growth-level-message',levelUp.to===catalog?.rules?.maxLevel?'车库达到 '+levelUp.to+' 级，已满级！':
+   catalog?.modes?.some(item=>item.garageLevel>levelUp.to)?'车库等级已提升，继续积累经验可开放更多训练。':'车库升级成功，所有训练模式都已解锁。'));
   if(modes.length){dialog.append(make('p','garage-growth-unlock-title','新训练解锁'));const grid=make('div','garage-growth-unlock-grid');for(const unlocked of modes)grid.append(make('div','garage-growth-unlock-card',unlocked.name+'\nLV'+unlocked.garageLevel));dialog.append(grid);}
   const done=button('garage-growth-level-close','知道了',()=>{levelUp=null;render();});dialog.append(done);panel.append(dialog);done.focus();
  }

@@ -2,7 +2,7 @@ import {CLASSIC_CARS} from './garage-models.mjs';
 import {GARAGE_STATIONS} from './garage-stations.mjs';
 import {GARAGE_COURSE} from './garage-course.mjs';
 import {FRIEND_CHARMS,DREAM_WINGS} from './garage-charms.mjs';
-export const GARAGE_RULES=Object.freeze({provenance:'local-rebuilt-v1',maxLevel:25,maxResource:1000000,trainMs:60000,trainXp:20,trainGarageXp:10,quickCrystals:1,crystalPrice:20,wrenchPrice:1,energyPack:1000,energyPrice:20,equipmentMs:60000,equipmentEnergy:4,equipmentGarageXp:1,raceMs:30000,raceEnergy:200,raceExpiryMs:900000,maxDailyRaceRewards:20});
+export const GARAGE_RULES=Object.freeze({provenance:'local-rebuilt-v1',maxLevel:50,maxCarLevel:100,maxResource:1000000,trainMs:60000,trainXp:20,trainGarageXp:10,quickCrystals:1,crystalPrice:20,wrenchPrice:1,energyPack:1000,energyPrice:20,equipmentMs:60000,equipmentEnergy:4,equipmentGarageXp:1,raceMs:30000,raceEnergy:200,raceExpiryMs:900000,maxDailyRaceRewards:20});
 // 1011.xml asks for participation. The recorded five-lane lesson shows a
 // lightning bubble; checkpoints and timing below are our playable rules.
 export const GARAGE_RALLY=Object.freeze({
@@ -65,7 +65,23 @@ export const GARAGE_MODES=Object.freeze([
  {id:'combined',name:'综合训练',garageLevel:12,durationMs:300000,xp:130,wrenches:35,energy:200},
  {id:'champion',name:'冠军训练',garageLevel:25,durationMs:360000,xp:180,wrenches:40,energy:250}
 ]);
-export const garageXpForLevel=level=>50*(Math.max(1,Math.min(25,Math.floor(level)))-1)*Math.max(1,Math.min(25,Math.floor(level)));
-export function garageLevel(xp){let level=1;while(level<GARAGE_RULES.maxLevel&&xp>=garageXpForLevel(level+1))level++;return level;}
+// Keep the old XP thresholds intact. The garage stops at 50, cars at
+// 100. XP continues to accumulate in old and new saves even at the cap.
+export function garageXpForLevel(level){
+ const value=Math.max(1,Math.min(GARAGE_RULES.maxCarLevel,Math.floor(level)));
+ return 50*(value-1)*value;
+}
+function levelFor(xp,max){
+ let level=1;
+ while(level<max&&xp>=garageXpForLevel(level+1))level++;
+ return level;
+}
+export const garageLevel=xp=>levelFor(xp,GARAGE_RULES.maxLevel);
+export const garageCarLevel=xp=>levelFor(xp,GARAGE_RULES.maxCarLevel);
+export function carProgress(xp){
+ const level=garageCarLevel(xp),floor=garageXpForLevel(level),max=level===GARAGE_RULES.maxCarLevel;
+ const next=max?floor:garageXpForLevel(level+1);
+ return {level,experienceToNextLevel:max?0:next-xp,experienceInLevel:xp-floor,levelSpan:next-floor};
+}
 export function garageCarStats(level,tier=0){return{speed:40+level*2+tier*2,acceleration:20+level+tier,handling:30+level+tier};}
 export function garageCatalog(){return{version:2,rules:{...GARAGE_RULES},rally:GARAGE_RALLY,challenge:GARAGE_CHALLENGE,course:GARAGE_COURSE,stations:GARAGE_STATIONS,classicCars:CLASSIC_CARS,iceCream:{offers:ICE_CREAM_CARS,maxCars:GARAGE_CAPACITY,cropId:'22000049'},lessons:GARAGE_LESSONS,paints:GARAGE_PAINTS,charms:FRIEND_CHARMS,shopCharm:DREAM_WINGS,tire:GARAGE_TIRE,starter:{...GARAGE_STARTER},modes:GARAGE_MODES.map(m=>({...m})),tasks:GARAGE_TASKS.map(task=>({...task,reward:{...task.reward}})),sources:{gift:'video 0611-r9',basicTraining:'0647-r18 1 minute; 0659-r21 experience +20',quickFinish:'episode 1 10:55, one egg crystal; optional',locks:'0643-r17 six modes; later lock numbers indistinct',race:'0623-r12 race guide; original race algorithm unavailable',tasks:'i frames 0712/0723/0736/0753: task names, 1/1/5 collection targets, 200/210/200 energy, 5/6/20 garage XP, 3 wrenches each; dedicated source IDs unavailable'},reconstructed:['mode ids/names, later lock levels and costs','garage/car XP curve and statistics','supply prices, no wrench deduction on the first guided lap inferred from final balances, tutorial gates and race timing','toolbox interval, first task garage level floor, immediate starter equipment output after completing both lessons','single-player race timing, NPC performance and rewards','five-car rally, 3 timing windows, shared daily reward cap','challenge ladder after Fanbupa, top-three progression, timing','local task and equipment IDs; each new task counts fresh collections only','ice cream series illustrations and one-per-model exchange for energy or harvested scoops']};}
