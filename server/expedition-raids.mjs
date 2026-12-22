@@ -7,7 +7,16 @@
 // Keep this progression separate from the six XML collectible grades.
 import {ApiError} from './auth.mjs';
 
+// 7k7k 581873: four playground guards, then the two school buildings.
+// 528968 lists the September teaching bosses, masks and recommended level.
+// Ordering and fees kept separate from the later six collectible grades.
+const schoolGuards=[1073,1512,1513,1072];
 const routes=[
+ {id:1,name:'守卫教学楼',scene:'boxSchool',arena:'classroom',orders:25,energy:15,
+  campus:{guards:schoolGuards,range:'20–25'},
+  reward:{itemId:'64000003',name:'糖果纸',quantity:3},
+  enemies:[['脑电波怪','pulse',{prizeMask:'mask:pulse'}],['知了了','cicada',{prizeMask:'mask:cicada'}],
+   ['萤火虫','firefly',{prizeMask:'mask:boss-1-1'}]]},
  {id:3,name:'勇闯毒蝎巢穴',scene:'illusionSwamp',arena:'fortress',requires:2,orders:50,energy:50,
   reward:{itemId:'64000006',name:'五色叶',quantity:3},
   enemies:[['白蝎子','ivory'],['巨蝎守卫','sentinel'],['红蝎子','ember'],['黑尾蝎子','onyx'],['彩虹毒蝎','prism']]},
@@ -60,9 +69,9 @@ export function validateRaid(body){
 }
 export function enterRaid(state,body,time,prerequisite,spendEnergy){
  const spec=raidFor(body.areaId),progress=state.raids?.[spec.id];
- if(spec.requires&&!prerequisite?.length)throw Error('Missing raid prerequisite');
- if(!progress&&prerequisite&&!prerequisite.every(t=>Object.hasOwn(state.explored??{},t.key)))
-  fail('RAID_LOCKED',prerequisite[0].depth===0?'请先击败'+prerequisite[0].name+'。':'请先通关'+prerequisite[0].area+'。');
+ if((spec.requires||spec.campus)&&!prerequisite?.length)throw Error('Missing raid prerequisite');
+ const missing=!progress&&prerequisite?.find(t=>!Object.hasOwn(state.explored??{},t.key));
+ if(missing)fail('RAID_LOCKED',missing.depth===0?'请先击败'+missing.name+'。':'请先通关'+missing.area+'。');
  const index=progress?.wins.length??0;
  if(index>=spec.stages.length)fail('RAID_COMPLETE','本次探险已通关，请查看宝箱。');
  if(body.depth!==index+1)fail('RAID_DEPTH','对手有变化，请重新打开地图。');
@@ -81,7 +90,9 @@ export function winRaidStage(state,target,record,time){
  const progress=state.raids?.[target.id],spec=raidFor(target.id);
  if(!progress||spec?.stages[progress.wins.length]?.key!==target.key||progress.chest)
   fail('RAID_DEPTH','这场探险的进度已变化，请重新打开地图。');
- progress.wins.push({key:target.key,at:time,receiptId:record.id,xpAdded:record.xpAdded});
+ const win={key:target.key,at:time,receiptId:record.id,xpAdded:record.xpAdded};
+ if(record.drop)win.drop=record.drop;
+ progress.wins.push(win);
  record.raid={depth:target.depth,total:spec.stages.length,complete:progress.wins.length===spec.stages.length};
 }
 export function openRaidChest(state,id,time,drawMask){

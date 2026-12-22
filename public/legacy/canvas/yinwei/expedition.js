@@ -101,7 +101,11 @@
    const spec=catalog.raids?.find(item=>String(item.id)===id);
    if(!spec||!r||!Number.isSafeInteger(r.enteredAt)||r.orders!==spec.orders||r.energy!==spec.energy||
      !Array.isArray(r.wins)||r.wins.length>spec.stages.length||
-     !r.wins.every((w,i)=>w.key===spec.stages[i].key&&Number.isSafeInteger(w.xpAdded)&&w.xpAdded>=0))return false;
+     !r.wins.every((w,i)=>{
+      const s=spec.stages[i];
+      return w.key===s.key&&Number.isSafeInteger(w.xpAdded)&&w.xpAdded>=0&&
+       (s.prizeMask?!!w.drop&&validRaidMask({mask:s.prizeMask},w.drop,value.bag):!w.drop);
+     }))return false;
    const c=r.chest;
    return c===null||r.wins.length===spec.stages.length&&c?.itemId===spec.reward.itemId&&
      c.quantity===spec.reward.quantity&&c.name===spec.reward.name&&Number.isSafeInteger(c.claimedAt)&&
@@ -527,14 +531,36 @@
   const progress=k.raids?.[spec.id],count=progress?.wins.length??0;
   const text=progress?.chest?'宝箱记录':count===spec.stages.length?'领取宝箱':progress?'继续探险 '+count+'/'+spec.stages.length:spec.name;
   const link=button(text,()=>{if(!blocked())change('raid');},cls,blocked()||!!visit||!!team);
-  link.title=(spec.boss||spec.cave?'十月探险':'九月探险')+' · '+spec.name;parent.append(link);
+  link.title=(spec.campus?'校园探险':spec.boss||spec.cave?'十月探险':'九月探险')+' · '+spec.name;parent.append(link);
+ }
+ function playground(spec){
+  return spec.campus.guards.map(id=>data.areas.find(a=>a.id===id&&a.scene===spec.scene&&a.field));
+ }
+ function nextGuard(spec){
+  return playground(spec).find(a=>!earned(a.stages[0]));
+ }
+ function goToGuard(a){
+  if(blocked()||visit||team||k.busy||!a||a.scene!==scene)return;
+  host.postMessage({type:'box-world:journey-go',rule:'explore',destination:scene,target:a.id},root.location.origin);
+ }
+ function guardCards(list,spec){
+  playground(spec).forEach(a=>{
+   const t=a.stages[0],done=earned(t);
+   const cell=el('li',done?'beaten':'');
+   if(a===nextGuard(spec))cell.setAttribute('aria-current','step');
+   const go=button('',()=>{if(view==='raid'&&raidSpec()===spec&&!earned(t))goToGuard(a);},
+    'ex-guard',done||blocked()||k.busy||!!visit||!!team);
+   go.append(el('b','',a.name),image(t),el('span','',done?'守卫已胜':'挑战守卫'));
+   go.setAttribute('aria-label',a.name+(done?'已击败':'，挑战守卫'));cell.append(go);list.append(cell);
+  });
  }
  function raidInfo(spec){
   const progress=k.raids?.[spec.id],index=progress?.wins.length??0,t=spec.stages[index];
-  const need=spec.requires?data.areas.find(a=>a.id===spec.requires):null;
+  const need=spec.campus?nextGuard(spec):spec.requires?data.areas.find(a=>a.id===spec.requires):null;
   const missing=!progress&&need&&need.stages.some(s=>!earned(s));
   const orders=progress?0:spec.orders,energy=progress?0:spec.energy;
   const reason=visit||team?'请先回到自己的公共场景。':k.busy?'请先结束当前战斗。':
+   missing&&spec.campus?'任选一位挑战，打败全部四名守卫后就能入楼。':
    missing?need.field?'先击败森林里的'+need.name+'，再回来挑战。':'先通关'+need.name+'六关，再回来挑战。':
    k.secretOrders<orders?'还差 '+(orders-k.secretOrders)+' 密令，可到隐卫道场切磋。':
    k.dojo.energy<energy?'还差 '+(energy-k.dojo.energy)+' 精力，可去道场补给或等待恢复。':'';
@@ -544,17 +570,25 @@
   const spec=raidSpec(),{progress,index,t,need,missing,reason}=raidInfo(spec),chest=progress?.chest;
   const panel=el('section','ex-book ex-raid'+(spec.oxygen?' ex-dive':spec.boss?' ex-boss':'')),row=route();
   panel.setAttribute('aria-label',spec.name);
+  if(spec.campus)panel.className+=' ex-campus';
   if(spec.cave)panel.className+=' ex-cave';
   if(spec.boss&&row.scene==='deepSea')panel.className+=' ex-temple';
+  const guards=spec.campus&&missing?playground(spec):null;
+  const count=guards?guards.filter(a=>earned(a.stages[0])).length:index;
   const meta=el('div','ex-raid-meta');
   meta.append(el('b','',data.habitats[row.scene]+'　/　'+row.name),
-   el('span','',spec.cave?'2012 年十月　·　原建议 '+spec.cave.range+' 级':spec.boss?'2012 年十月　·　'+'★'.repeat(spec.boss.stars)+'　原建议 '+spec.boss.range+' 级':'九月探险　·　2012 年活动回看'),el('b','','已击败 '+index+' / '+spec.stages.length));
+   el('span','',spec.campus?'校园探险　·　原建议 '+spec.campus.range+' 级':spec.cave?'2012 年十月　·　原建议 '+spec.cave.range+' 级':spec.boss?'2012 年十月　·　'+'★'.repeat(spec.boss.stars)+'　原建议 '+spec.boss.range+' 级':'九月探险　·　2012 年活动回看'),el('b','',(guards?'操场守卫 ':'已击败 ')+count+' / '+(guards||spec.stages).length));
   const list=el('ol','ex-raid-road');
-  spec.stages.forEach((item,i)=>{
+  if(guards){list.className+=' ex-yard';guardCards(list,spec);}
+  else spec.stages.forEach((item,i)=>{
    const cell=el('li',''),win=progress?.wins[i];
    if(i===index)cell.setAttribute('aria-current','step');
    if(win)cell.className='beaten';
    cell.append(el('b','',item.name),image(item),el('span','',win?'已胜 · 经验 +'+win.xpAdded:i===index?'当前对手':'第 '+(i+1)+' 战'));
+   if(item.prizeMask){
+    const owned=k.bag.some(v=>v.itemId===item.prizeMask);
+    cell.append(el('small','ex-drop',win?.drop?.mask?'获得面具':owned?'已有面具':win?'未掉落面具':'有机会得面具'));
+   }
    if(spec.boss){
     const tactic=el('div','ex-boss-tip'),skill=item.counterSkill;
     tactic.append(el('strong','',skill?'绝招 · '+skill.name:'首领挑战'),
@@ -570,7 +604,10 @@
   card.append(box,el('b','',chest?'宝箱已打开':'通关宝箱'),el('span','',prize.name+' ×'+prize.quantity),
    el('small','',chest?'当前持有 '+k.relicStock[prize.itemId]+' 份':'每人可领一次'));
   const cost=spec.orders+' 密令、'+spec.energy+' 精力';
-  if(spec.boss||spec.cave){
+  if(guards){
+   info.append(el('h2','','第一关 · 操场'),el('p','',reason),
+    el('small','',row.name+'首次入场需要 '+cost+'。对手为'+spec.stages.map(s=>s.name).join('、')+'。'));
+  }else if(spec.boss||spec.cave){
    const name=(spec.boss||spec.cave).maskName;
    info.append(el('h2','',chest?prize.name+'已存入法宝材料':!t?'全部击败，可以打开宝箱了！':spec.cave?'第 '+(index+1)+' 战 · '+t.name:'挑战首领 · 本地 Lv.'+t.level),
     el('p','',reason||(chest?chest.mask?'获得 '+chest.mask.name:chest.maskResult==='complete'?
@@ -609,6 +646,7 @@
    },'ex-mini ex-see-mask',blocked()));
   }
   if(missing)nav.append(button((need.field?'去挑战':'去')+need.name,()=>{
+   if(spec.campus){if(view==='raid'&&raidSpec()===spec)goToGuard(need);return;}
    if(!blocked()&&!visit&&!team&&!k.busy)host.postMessage({type:'box-world:journey-go',rule:'explore',
     destination:need.scene,target:need.id,...need.field?{}:{depth:firstUncleared(need)+1}},root.location.origin);
   },'ex-start',blocked()||k.busy||!!visit||!!team));
@@ -658,6 +696,15 @@
   panel.append(el('p','ex-raid-paid',spec?.cave?'地洞进度已保存。可从尚未击败的对手继续。':spec?.boss?(b.counterSkill?
    '第 '+b.counterSkill.turn+' 回合 · '+b.counterSkill.name+(b.counterSkill.preempted?'被打断':b.counterSkill.guarded?'已格挡':''):'本场免费挑战'):b.oxygen?'使用氧气包 '+b.oxygen.count+' 个，共补充 '+b.oxygen.count*b.oxygen.bonusMs/1000+' 秒。':
    '入场已扣 '+progress.orders+' 密令、'+progress.energy+' 精力。'));
+  const drop=r.raid&&progress.wins[t.depth-1]?.drop;
+  if(drop){
+   const prize=el('div','ex-mask-receipt');
+   const info=data.masks.find(m=>m.itemId===t.prizeMask);
+   if(info)prize.append(root.BoxKuntaCard.icon(info));
+   prize.append(el('b','',drop.mask?'获得'+drop.mask.name+'！可在面具栏佩戴。':
+    drop.maskResult==='complete'?'已收藏这副面具，不重复发放。':'本次未掉落'+t.name+'面具。'));
+   panel.append(prize);
+  }
   if(done)panel.append(el('b','',progress.chest?'宝箱已领取':'宝箱可以打开了！'));
   if(raidSpec()?.id===t.id&&!fromNian)controls.append(button(done?'查看宝箱':r.raid?'下一位对手':'返回探险',()=>change('raid'),'ex-mini'));
   controls.append(button('返回场景',close,'ex-mini'));panel.append(controls);
@@ -755,6 +802,13 @@
    change('route');
   },'ex-mini',!route()),button('返回场景',close,'ex-mini'));
   if(won&&b.target.depth===0){
+   const school=data.raids?.find(s=>s.scene===scene&&s.campus?.guards.includes(b.target.id));
+   if(school){
+    const target=nextGuard(school)??data.areas.find(a=>a.id===school.id);
+    controls.append(button((target.field?'去挑战':'去')+target.name,()=>{
+     if(k.expedition?.id===b.id&&view==='battle')goToGuard(target);
+    },'ex-mini',blocked()||k.busy||!!visit||!!team));
+   }
    const next=data.raids?.find(spec=>spec.requires===b.target.id&&spec.scene===scene);
    const gate=next&&data.areas.find(a=>a.id===next.id&&a.scene===scene);
    if(gate)controls.append(button('去'+gate.name,()=>{

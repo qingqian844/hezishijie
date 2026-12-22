@@ -72,6 +72,10 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
    if(won){
     if(!present)fail('PRESENCE','请在原房间继续探险。');
     record.xpAdded=addXp(state,t.xp*multiplier(b,'xp'));
+    if(t.prizeMask){
+     record.drop={};
+     awardMask([t.prizeMask],items(account),{},record.drop,id=>grant(account,state,id,record.id));
+    }
     winRaidStage(state,t,record,time);
    }
   }else if(won&&!nian&&!Object.hasOwn(state.explored??{},t.key)){
@@ -132,7 +136,8 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
   const raid=body.action==='startRaid'?raidFor(body.areaId):null;
   if(body.action==='startExpedition'||nian||raid){
    if(nian&&(body.scene!==p.scene||body.server!==p.server||!present))fail('SCENE','房间已切换，请重新打开年兽挑战。');
-   const entry=raid?enterRaid(state,body,time,raid.requires?expeditionStages(raid.requires):null,spendEnergy):null;
+   const requirements=raid?.campus?raid.campus.guards.flatMap(expeditionStages):raid?.requires?expeditionStages(raid.requires):null;
+   const entry=raid?enterRaid(state,body,time,requirements,spendEnergy):null;
    const target=entry?entry.target:nian?nianTarget(p.scene):expeditionTarget(body.areaId,body.depth);
    const rules=expeditionRules(nian?0:body.gate);
    if(!Number.isSafeInteger(p.server)||p.server<1||p.scene!==target.scene||p.visitOwner||p.visitTeamId)

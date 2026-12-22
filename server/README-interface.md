@@ -752,3 +752,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 远古地洞（第 406 批）
 
 - `raid` 的区域 8 要求 `jurassicForest` 和 `explored['sentry:1277']`。六关同名首领的记录不作守卫凭据。未满足时返回 `RAID_LOCKED`，不收费，原有守卫胜利有效。新路线沿用分段进度与单次开箱机制，展示 `cave.range` 和 `cave.maskName`。
+
+### 守卫教学楼（第 407 批）
+
+- 校园的 `startRaid` 区域 1 由服务端逐个查验 `campus.guards` 对应的场地胜利，缺任意一人返回 `EXPEDITION_RAID_LOCKED`。首次确认 25 密令、15 精力，已有入场记录的后续战为 0、0。
+- 各战按目标的 `prizeMask` 独立结算，`receipt.drop` 与对应的 `raids[1].wins[i].drop` 保存同一结果。仅 `won` 附带面具，`miss` 未得，`complete` 已有。面具和经验随胜利写入，材料仍需 `openRaidChest`。

@@ -615,3 +615,31 @@ test('侏罗森林 · 先指路给现场酋长，守卫战后能回地洞，不�
  press(cave,'战斗');await pressAndAccept(cave,'确认入场');
  assert.equal(read().kunta.expedition.target.key,'raid:8:1');assert.equal(read().kunta.dojo.energy,95);
 });
+
+test('守卫教学楼 · 操场显示四位守卫，自选或按提示前往，真实战胜后再看资格与差额',async t=>{
+ const {e,boot,read,accept,advance}=await game(t);
+ press(e,'守卫教学楼');assert.equal(e.all('.ex-guard').length,4);
+ assert.match(e.app.textContent,/操场守卫 0 \/ 4/);assert.equal(e.button('备战脑电波怪'),undefined);
+ e.all('.ex-guard')[2].click();
+ assert.deepEqual(e.messages.at(-1).data,{type:'box-world:journey-go',rule:'explore',destination:'boxSchool',target:1513});
+ assert.equal(actions(e).length,0);
+ const enemies=[1513,1073,1512,1072],next=['去挑战教导主任','去挑战外语老师','去挑战怪学生','去教学楼'];
+ for(const [i,id] of enemies.entries()){
+  const guard=await boot({search:'?area='+id});
+  press(guard,'前往备战');press(guard,'战斗');await accept(guard);
+  while(read().kunta.expedition.status==='active'){
+   press(guard,'武器攻击');await accept(guard);advance(guard);
+  }
+  press(guard,next[i]);assert.equal(guard.messages.at(-1).data.target,enemies[i+1]??1);
+  const building=await boot();press(building,'守卫教学楼');
+  assert.equal(actions(building).length,0);
+  if(i<3){
+   assert.equal(building.all('.ex-guard').filter(b=>b.disabled).length,i+1);
+   press(building,next[i]);assert.equal(building.messages.at(-1).data.target,enemies[i+1]);
+  }else{
+   assert.match(building.app.textContent,/还差 25 密令/);assert.ok(building.button('备战脑电波怪').disabled);
+   assert.equal(building.all('.ex-guard').length,0);
+  }
+ }
+ assert.equal(read().kunta.dojo.energy,80);assert.equal(read().kunta.raids,undefined);
+});

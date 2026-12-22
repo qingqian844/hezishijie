@@ -26,11 +26,16 @@ const hunt=group('大战华雄',[
  ['zhangxiu','张绣',{agility:2},'敏捷 +2'],
  ['xushu','徐庶',{stamina:5,strength:1},'体力 +5、力量 +1']
 ]);
+// 7k7k 528968. The firefly uses its existing common mask in the album.
+const school=group('守卫教学楼',[
+ ['pulse','脑电波怪',{stamina:4,agility:1},'体力 +4、敏捷 +1'],
+ ['cicada','知了了',{strength:1,agility:1},'力量 +1、敏捷 +1']
+]);
 const nian=group('年兽来袭',[
  ['nian','年兽',{strength:1,stamina:6},'力量 +1、体力 +6']
 ]);
 export const nianMaskPool=Object.freeze(nian.map(m=>m.itemId));
-export const masks=Object.freeze([...yellow,...hunt,...nian,envoyMask]);
+export const masks=Object.freeze([...yellow,...hunt,...nian,envoyMask,...school]);
 export const yellowMaskPool=Object.freeze(yellow.map(m=>m.itemId));
 export const huntMaskPool=Object.freeze(hunt.map(m=>m.itemId));
 

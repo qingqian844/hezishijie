@@ -551,3 +551,64 @@ test('远古地洞 · 四战只记录有效胜利，撤退重连、下一战和�
  assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_TAKEN'});
  assert.equal(stock(),3);assert.equal(read().relicStock['64000006'],0);
 });
+
+function playground(g,ids=g.spec.campus.guards){
+ for(const areaId of ids){
+  const guard=g.send(g.request('startExpedition',{areaId,depth:0,gate:0,expectedRevision:g.read().revision})).kunta.expedition;
+  assert.equal(g.finish(guard).b.status,'won');
+ }
+}
+
+test('校园探险 · 四名操场守卫可乱序，重复、撤退和六关胜利不能替代缺少的守卫',t=>{
+ const g=setup(t,1),{spec,seed,read,request,send,begin,finish,count,progress}=g;
+ assert.deepEqual(spec.campus.guards,[1073,1512,1513,1072]);
+ seed(25,100,220);
+ assert.throws(()=>begin(),/先击败教导主任/);
+ playground(g,[1513,1072,1513,1073]);
+ const ordinary=send(request('startExpedition',{areaId:1,depth:1,gate:1,expectedRevision:read().revision})).kunta.expedition;
+ assert.equal(finish(ordinary).b.status,'won');
+ const left=send(request('startExpedition',{areaId:1512,depth:0,gate:0,expectedRevision:read().revision})).kunta.expedition;
+ send(request('leaveExpedition',{expeditionId:left.id}));
+ const before=read();
+ assert.throws(()=>begin(),/先击败外语老师/);assert.deepEqual(read(),before);
+ assert.equal(progress(),undefined);assert.equal(count('raidStart'),0);
+ playground(g,[1512]);
+ assert.throws(()=>begin({orders:0}),{code:'EXPEDITION_RAID_PRICE'});
+ assert.throws(()=>begin({energy:0}),{code:'EXPEDITION_RAID_PRICE'});
+ seed(24,100,220);assert.throws(()=>begin(),{code:'EXPEDITION_RAID_ORDERS'});
+ seed(25,14,220);assert.throws(()=>begin(),{code:'KUNTA_ENERGY'});
+ assert.equal(read().secretOrders,25);assert.equal(progress(),undefined);
+ seed(25,15,220);assert.deepEqual(begin().entry,{orders:25,energy:15});
+ assert.equal(read().secretOrders,0);assert.equal(read().dojo.energy,0);
+});
+
+test('守卫教学楼 · 三战独立结算对应面具，首战撤退不重收门票，宝箱和重放不再抽',t=>{
+ const g=setup(t,1),{seed,read,start,send,begin,request,finish,count,progress,stock,chest}=g;
+ seed(50,100,220);playground(g);
+ const old=read(),ticket=start(),entry=send(ticket).kunta.expedition;
+ assert.equal(send(ticket).replayed,true);
+ send(request('leaveExpedition',{expeditionId:entry.id}));
+ assert.equal(progress().wins.length,0);assert.equal(read().secretOrders,25);
+ assert.equal(read().dojo.energy,old.dojo.energy-15);
+ assert.throws(()=>begin({orders:25,energy:15}),{code:'EXPEDITION_RAID_PRICE'});
+ for(const [i,name] of ['脑电波怪','知了了','萤火虫'].entries()){
+  assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_INCOMPLETE'});
+  const mask=['mask:pulse','mask:cicada','mask:boss-1-1'][i],b=begin();
+  assert.equal(b.target.name,name);assert.equal(b.target.prizeMask,mask);
+  assert.deepEqual(b.entry,{orders:0,energy:0});
+  const {b:end,last}=finish(b),win=progress().wins[i];
+  assert.equal(end.status,'won');assert.deepEqual(win.drop,end.receipt.drop);
+  const paid=read();assert.ok(['won','miss'].includes(win.drop.maskResult));
+  if(win.drop.maskResult==='won')assert.equal(win.drop.mask.itemId,mask);
+  assert.equal(paid.bag.filter(m=>m.itemId===mask).length,win.drop.mask?1:0);
+  assert.equal(send(last).replayed,true);assert.deepEqual(read(),paid);
+ }
+ assert.equal(stock(),0);assert.equal(read().totalXp,old.totalXp+60);
+ const beforeChest=read(),open=chest();assert.equal(send(open).chest.name,'糖果纸');
+ assert.equal(send(open).replayed,true);assert.equal(stock(),3);
+ assert.throws(()=>begin({depth:3}),{code:'EXPEDITION_RAID_COMPLETE'});
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_TAKEN'});
+ assert.equal(count('raidChest'),1);assert.equal(count('raidStart'),4);
+ assert.deepEqual(read().bag,beforeChest.bag);assert.deepEqual(read().explored,old.explored);
+ assert.equal(read().secretOrders,25);assert.equal(read().dojo.energy,65);
+});
