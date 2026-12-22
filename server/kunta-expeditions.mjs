@@ -4,7 +4,7 @@ import {ApiError} from './auth.mjs';
 import {freezeCard,multiplier,settleCard} from './kunta-supplies.mjs';
 import {expeditionRules,expeditionTarget} from './expedition-catalog.mjs';
 import {bountyTarget,completeBounty,currentBounty} from './bounty-store.mjs';
-import {awardMask,nianMaskPool} from './kunta-masks.mjs';
+import {awardMask,nianMaskPool,envoyMask} from './kunta-masks.mjs';
 import {findMaterial} from './kunta-relics.mjs';
 import {spendEnergy} from './kunta-dojo.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
@@ -45,7 +45,7 @@ function scoped(b,p){
 // Keep one bounded encounter and a first-clear index on the private Kunta
 // record. Do not mint tower proof, campaign progress or tradable inventory.
 // All writes share the owning Kunta transaction, event and request ledgers.
-export function createExpeditions({yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
+export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
  function finish(account,state,status,time,present=false){
   const b=state.expedition;
   if(b.status!=='active')throw new Error('Expedition already closed');
@@ -76,7 +76,13 @@ export function createExpeditions({yearBonus,markFortune,event,grant,items,addXp
    record.bossPrize=result;
   }
   if(won&&t.maskPool){
-   awardMask(t.maskPool,items(account),state.explored[t.key],record,id=>grant(account,state,id,record.id));
+   const log=state.explored[t.key],give=id=>grant(account,state,id,record.id);
+   awardMask(t.maskPool,items(account),log,record,give);
+   if(t.envoyMask===envoyMask.itemId&&b.envoyUntil>b.startedAt&&present){
+    const progress=log.envoy??={};
+    record.envoyPrize={};
+    awardMask([envoyMask.itemId],items(account),progress,record.envoyPrize,give);
+   }
   }
   if(t.depth>0&&b.attacks>0&&(won||status==='lost'))record.fortune=markFortune(account,'dungeon',b.id,status,time);
   if(present&&won&&b.bounty)completeBounty(state,b,record,time);
@@ -122,6 +128,10 @@ export function createExpeditions({yearBonus,markFortune,event,grant,items,addXp
     target,rules,combat,ownedLoadout:privateLoadout,turn:0,playerHp:combat.maxHp,playerMaxHp:combat.maxHp,
     enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,attacks:0,defends:0,focusUsed:false,lastMove:null,
     startedAt:time,nextTurnAt:time,expiresAt:time+rules.expiryMs,endedAt:null,receipt:null,log:[]};
+   if(present&&target.envoyMask){
+    const trial=activeTrial(account,time);
+    if(trial)state.expedition.envoyUntil=trial.expiresAt;
+   }
    if(present&&target.bossMask)state.expedition.bossTrial=true;
    if(present&&bountyTarget(state,target,time)){
     const {day,id}=currentBounty(state,time);

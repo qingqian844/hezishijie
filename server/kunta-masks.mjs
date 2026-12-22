@@ -1,7 +1,7 @@
 import {randomInt} from 'node:crypto';
 
 // Distinct events use independent, explicit pools. Attribute bonuses, IDs and
-// drop rules are local. Membership-only equipment is not in these pools.
+// drop rules are local. The extra envoy draw never reduces the regular pool.
 function group(title,rows){
  return Object.freeze(rows.map(([id,name,bonuses,description])=>Object.freeze({
   itemId:'mask:'+id,name:name+'面具',type:'mask',levelReq:1,
@@ -14,6 +14,14 @@ const yellow=group('勇斗黄巾怪',[
  ['chengzhiyuan','程志远',{stamina:10},'体力 +10'],
  ['zhangyan','张燕',{strength:1,agility:1},'力量 +1、敏捷 +1']
 ]);
+// 2011-08-27, Juxia 13070. Only acquisition requires envoy status.
+// The front view reuses the separately catalogued Three Kingdoms cap.
+export const envoyMask=Object.freeze({
+ itemId:'mask:zhangfei',name:'张飞面具',type:'mask',levelReq:1,memberOnly:true,
+ bonuses:Object.freeze({stamina:6,strength:2,agility:1}),
+ artKey:'zhangfeii',originalItemId:null,provenance:'guide-13070-local-bonuses',
+ description:'勇斗黄巾怪 · 密使专享掉落，获得后可一直佩戴。'
+});
 const hunt=group('大战华雄',[
  ['zhangxiu','张绣',{agility:2},'敏捷 +2'],
  ['xushu','徐庶',{stamina:5,strength:1},'体力 +5、力量 +1']
@@ -22,7 +30,7 @@ const nian=group('年兽来袭',[
  ['nian','年兽',{strength:1,stamina:6},'力量 +1、体力 +6']
 ]);
 export const nianMaskPool=Object.freeze(nian.map(m=>m.itemId));
-export const masks=Object.freeze([...yellow,...hunt,...nian]);
+export const masks=Object.freeze([...yellow,...hunt,...nian,envoyMask]);
 export const yellowMaskPool=Object.freeze(yellow.map(m=>m.itemId));
 export const huntMaskPool=Object.freeze(hunt.map(m=>m.itemId));
 

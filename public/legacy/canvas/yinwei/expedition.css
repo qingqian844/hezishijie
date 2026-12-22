@@ -197,11 +197,14 @@
 
 .ex-masks,.ex-mask-receipt{display:flex;align-items:center;justify-content:center;gap:12px}
 .ex-masks>div{display:grid;justify-items:center;width:113px;padding:3px 0 5px;line-height:20px;background:#f6d188;border:2px solid #bd7e3f;border-radius:11px;box-shadow:inset 0 2px 6px #fff7ce,0 2px #98512266}
+.ex-masks:has(.exclusive){gap:7px}
+.ex-masks:has(.exclusive)>div{width:91px}
+.ex-masks .exclusive{background:linear-gradient(#fbecff,#debdf9);border-color:#90519d;color:#623074}
 .ex-masks .obtained{background:#ddefa1;color:#355626;border-color:#7c9b37}
 .ex-masks .kunta-item-icon,.ex-masks img{display:block;width:70px;height:67px;object-fit:contain}
 .ex-masks small{font-weight:bold;font-size:13px}
 .ex-mask-odds{margin:10px auto 6px;text-align:left;font-size:15px;line-height:21px;max-width:405px;font-weight:bold}
-.ex-mask-note{margin:0 auto;font-size:13px;color:#7a4b2f}
+.ex-mask-note{margin:0 auto;font:bold 15px/20px "Microsoft YaHei",sans-serif;color:#7a316f}
 .ex-mask-receipt{font-size:15px;color:#863f0e;background:#fff2b9;padding:6px 12px;margin:-8px auto 12px;border-radius:15px}
 .ex-mask-receipt .kunta-item-icon,.ex-mask-receipt img{display:block;width:51px;height:51px;flex-shrink:0;object-fit:contain}
 
@@ -217,6 +220,11 @@
 .ex-boss-receipt{margin:8px auto;padding:5px 8px;min-height:47px;text-wrap:balance;line-height:21px}
 .ex-boss-receipt b{white-space:pre-line}
 .ex-boss-receipt .kunta-item-icon,.ex-boss-receipt img{width:42px;height:42px;margin:0}
+#tower-app .ex-mask-receipt.ex-envoy-prize{margin-top:-4px;text-wrap:balance;background:#f7e2ff;color:#683472}
+.ex-result:has(.ex-envoy-prize){width:420px;padding:11px 20px}
+.ex-result:has(.ex-envoy-prize)>img{height:88px}
+.ex-result:has(.ex-envoy-prize)>p{margin:5px 0 12px}
+.ex-result:has(.ex-envoy-prize)>h2{margin:5px 0}
 .ex-result:has(.ex-boss-receipt){padding:14px 20px}
 .ex-result:has(.ex-boss-receipt)>img{height:99px}
 .ex-result:has(.ex-boss-receipt)>p{margin:6px 0 11px}

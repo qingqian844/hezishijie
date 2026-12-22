@@ -132,8 +132,10 @@ test('武将面具只占自己的装备位，保留旧角色并清除复用画�
   e.api.render(e.holder,dto,avatar,{onSlot:slot=>selected.push(slot)});
   const b=e.holder.querySelector('.kunta-main-mask'),c=e.holder.querySelector('canvas');
   assert.equal(b.getAttribute('aria-label'),'面具：'+mask.name);
-  assert.equal(b.querySelector('img').src,'/legacy/canvas/yinwei/assets/kunta-equipment-v1/'+mask.artKey+'.svg');
-  assert.ok(c.style.background.includes(mask.artKey+'.svg'));
+  const src=mask.itemId==='mask:zhangfei'?'/legacy/canvas/mall/assets/wear/custom/zhangfeii/s.png':
+    '/legacy/canvas/yinwei/assets/kunta-equipment-v1/'+mask.artKey+'.svg';
+  assert.equal(b.querySelector('img').src,src);
+  assert.ok(c.style.background.includes(src));
   assert.equal(e.holder.querySelectorAll('.social-card-slot').length,12);
   b.click();assert.equal(selected.at(-1),'mask');
   assert.equal(e.api.paintMask(c,null),false);assert.equal(c.style.background,'');
@@ -141,7 +143,7 @@ test('武将面具只占自己的装备位，保留旧角色并清除复用画�
   assert.equal(e.api.validate({...dto,loadout:{...dto.loadout,talisman:mask}}),null);
  }
  assert.equal(e.draws.length,0);
- for(const bad of [old.loadout.weapon,{itemId:'mask:guanhai',type:'weapon',name:'错位'},{itemId:'mask:zhangfei',type:'mask',name:'张飞'}]){
+ for(const bad of [old.loadout.weapon,{itemId:'mask:guanhai',type:'weapon',name:'错位'},{itemId:'mask:zhangfeii',type:'mask',name:'张飞'}]){
   dto.loadout.mask=bad;assert.equal(e.api.validate(dto),null);
  }
  e.api.render(e.holder,old,avatar);

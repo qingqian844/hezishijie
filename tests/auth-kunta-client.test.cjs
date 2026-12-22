@@ -327,3 +327,17 @@ test('本人从蓝签选择装备回到同一个装备槽，选择和查看都�
   e.get('.kunta-read-shield').click();assert.match(e.get('.kunta-readout').textContent,/本级经验 0 \/ 100/);
   e.button('返回昆塔名片').click();assert.equal(e.requests.length,count);assert.equal(actions(e).length,0);assert.equal(e.messages.length,0);
 });
+
+test('隐卫背包密使分类只显示已实际获得的专属装备，保留佩戴和卸下入口',async()=>{
+ const e=redBag(),dto=await canonical();
+ const {envoyMask,masks}=await import('../server/kunta-masks.mjs');
+ dto.bag.push({...masks[0],instanceId:'regular-mask',equippedSlot:null});
+ await e.boot(packet(dto));e.button('密使').click();e.button('面具').click();
+ assert.match(e.get('.ak-mask-tip').textContent,/张飞面具/);assert.equal(e.all('.occupied').length,0);
+ const next=clone(dto);next.revision++;next.bag.push({...envoyMask,instanceId:'envoy-mask',equippedSlot:null});
+ await refresh(e,packet(next));
+ assert.equal(e.all('.occupied').length,1);e.button('张飞面具 × 1').click();
+ assert.equal(e.all('.ak-bag-item').length,1);assert.match(e.get('.ak-detail').textContent,/体验到期后仍可佩戴/);
+ assert.ok(e.button('戴上面具'));e.button('×').click();e.button('全部').click();
+ assert.equal(e.all('.occupied').length,2);assert.equal(actions(e).length,0);
+});

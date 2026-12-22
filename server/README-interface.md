@@ -513,3 +513,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 一二层守护者的 `towerMask` 提供装备模板。仅对开战时带此项的有效胜利结算，状态与 `treasure` 分开。结算清单按武器、面具依次放入实得物品，回执、事件与私有背包逐项核对。两个物品共用一次结算，任一写入失败会回滚整轮。
 - 沿用 `equip` 与 `unequip` 及独立 `mask` 槽位。等级不足返回 `KUNTA_ITEM_LEVEL`，不覆盖原面具。个人与公开卡片的 `attribute` 取自实戴面具，未指定为普通。
+
+### 黄巾守卫与密使面具（第 356 批）
+
+- 守卫目标 `envoyMask` 指向独立装备 `mask:zhangfei`。本人在场且开战时有体验，才固化 `expedition.envoyUntil`。有效胜利的 `receipt.envoyPrize` 记录 `maskResult` 和实得 `mask`，普通池仍用原字段。旧战斗、未获资格、退出、超时和离场不补抽。
+- 每个守卫的 `explored[key].envoy.misses` 独立计数，随战斗及入袋一起提交。重试沿用同一回执，第二件入袋失败回滚整轮。背包的 `memberOnly` 标识装备获得途径，公开卡片不含持有人的体验期限或实例号。

@@ -53,11 +53,13 @@
   function dialogBox(title){const mask=node('div','ak-mask'),panel=node('section','ak-dialog');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);panel.append(node('h2','',title),button('×',()=>{dialog='';render();},'ak-dialog-close',!!retryBody));mask.append(panel);app.append(mask);return panel;}
   function bag(){
     const panel=dialogBox(bookView?'隐卫装备':'昆塔背包'),grid=node('div','ak-bag-grid');
-    const allowed=state.bag.filter(item=>selectedSlot===null||item.type===(typeof selectedSlot==='number'?'auxiliary':selectedSlot));
+    const onlyEnvoy=bookView&&memberOnly&&state.bag.some(item=>item.instanceId===selected&&item.memberOnly);
+    const allowed=state.bag.filter(item=>(!onlyEnvoy||item.memberOnly)&&
+      (selectedSlot===null||item.type===(typeof selectedSlot==='number'?'auxiliary':selectedSlot)));
     if(!selected&&allowed[0])selected=allowed[0].instanceId;
     for(const item of allowed){const b=button('',()=>{selected=item.instanceId;render();},'ak-bag-item',!!retryBody);b.dataset.instanceId=item.instanceId;b.setAttribute('aria-pressed',String(selected===item.instanceId));b.append(root.BoxKuntaCard.icon(item),node('span','',item.name));if(item.equippedSlot!==null&&item.equippedSlot!==undefined)b.append(node('small','','已装备'));grid.append(b);}panel.append(grid);
     const item=allowed.find(row=>row.instanceId===selected),detail=node('div','ak-detail');
-    if(item){detail.append(node('b','',item.name+' · Lv'+item.levelReq));const bonus=Object.entries(item.bonuses||{}).filter(([,v])=>v>0).map(([key,value])=>({stamina:'体力',strength:'力量',agility:'敏捷'}[key]||key)+' +'+value).join('　');if(bookView&&item.description&&item.type!=='mask')detail.append(node('p','',item.description));detail.append(node('p','',bonus||'基础修炼武器'),node('p','',item.equippedSlot!==null&&item.equippedSlot!==undefined?(item.type==='mask'?'卸下面具会恢复原来的昆塔形象。':'当前已装备，可先卸下后换位置。'):(item.type==='mask'?'戴上会替换当前面具，不影响盒帽。':'选择下面的位置穿戴。')));
+    if(item){detail.append(node('b','',item.name+' · Lv'+item.levelReq+(item.attribute?' · '+item.attribute+'属性':'')+(state.level<item.levelReq?'（等级不足）':'')));const bonus=Object.entries(item.bonuses||{}).filter(([,v])=>v>0).map(([key,value])=>({stamina:'体力',strength:'力量',agility:'敏捷'}[key]||key)+' +'+value).join('　');if(bookView&&item.description&&item.type!=='mask')detail.append(node('p','',item.description));detail.append(node('p','',bonus||'基础修炼武器'),node('p','',item.equippedSlot!==null&&item.equippedSlot!==undefined?(item.type==='mask'?'卸下面具会恢复原来的昆塔形象。':'当前已装备，可先卸下后换位置。'):(item.memberOnly?'密使专享掉落，体验到期后仍可佩戴。':item.type==='mask'?'戴上会替换当前面具，不影响盒帽。':'选择下面的位置穿戴。')));
       const controls=node('div','ak-equip-options');if(item.equippedSlot!==null&&item.equippedSlot!==undefined)controls.append(button('卸下',()=>mutate('unequip',{slot:item.equippedSlot}),'ak-button',state.busy||!!retryBody||pendingUpdate()));
       else {const slots=item.type==='auxiliary'?state.slots.filter(s=>s.unlocked).map(s=>s.index):[item.type];for(const slot of slots){if(selectedSlot!==null&&slot!==selectedSlot)continue;controls.append(button(slot==='weapon'?'装备主武器':slot==='talisman'?'装备主法宝':slot==='mask'?'戴上面具':'辅助位 '+(slot+1),()=>mutate('equip',{instanceId:item.instanceId,slot}),'ak-button primary',state.busy||!!retryBody||pendingUpdate()||state.level<item.levelReq));}}detail.append(controls);
     }else detail.append(node('p','ak-empty','背包中暂无这一类装备。完成修炼可以获得新装备。'));
@@ -323,8 +325,10 @@
     for(let i=0;i<20;i++){
       const item=items[leaf*20+i];grid.append(item?bookItem(item):node('span','ak-pocket-cell empty'));
     }
+    if(memberOnly&&!items.length&&(category==='mask'||category==='all'))
+      book.append(node('p','ak-mask-tip','密使挑战黄巾怪有机会得到张飞面具。城东海报可领取密使体验，获得的面具在体验结束后仍可佩戴。'));
     if(category==='mask'&&!items.length&&!memberOnly)
-      book.append(node('p','ak-mask-tip','挑战沙漠的张梁、金字塔的张角、白蚁窝的张宝，或去昆塔山洞大战华雄，都有机会获得面具。各关首领另掉落 84 副面具，可在探险图鉴查看。年兽在运气榜迎战！'));
+      book.append(node('p','ak-mask-tip','挑战沙漠的张梁、金字塔的张角、白蚁窝的张宝，密使另有机会得张飞面具。大战华雄、使命之塔一二层首领、84 关探险和年兽也有面具。'));
     const footer=node('div','ak-page-turn');
     footer.append(button('上一页',()=>{leaf--;render();},'ak-prev',leaf===0||locked()),node('b','',(leaf+1)+'/'+pages),
       button('下一页',()=>{leaf++;render();},'ak-next',leaf===pages-1||locked()));

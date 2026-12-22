@@ -9,7 +9,7 @@
   }
   const masks=Object.freeze({...bossMasks,
     'mask:tower-goggles':'mask-tower-goggles','mask:tower-snail':'mask-tower-snail',
-    'mask:guanhai':'mask-guanhai','mask:chengzhiyuan':'mask-chengzhiyuan','mask:zhangyan':'mask-zhangyan',
+    'mask:zhangfei':'zhangfeii','mask:guanhai':'mask-guanhai','mask:chengzhiyuan':'mask-chengzhiyuan','mask:zhangyan':'mask-zhangyan',
     'mask:zhangxiu':'mask-zhangxiu','mask:xushu':'mask-xushu','mask:nian':'mask-nian'});
   const festival=Object.fromEntries(['cracker','ingot','wealth','door','kitchen','luck'].map(k=>['festival:'+k,'festival-'+k]));
   const tower=Object.fromEntries(['pillow','mace','pear','willow','blade','erhu','bells','drum','lyre'].map(k=>['tower:'+k,'tower-'+k]));
@@ -34,12 +34,14 @@
   function isMask(item){return item?.type==='mask'&&Object.hasOwn(masks,item.itemId);}
   // The mask covers the spring fighter's face, not the player's saved
   // appearance. A reused duel canvas must return to normal on the next match.
+  const maskSource=id=>id==='mask:zhangfei'?'/legacy/canvas/mall/assets/wear/custom/zhangfeii/s.png':
+    '/legacy/canvas/yinwei/assets/kunta-equipment-v1/'+masks[id]+'.svg';
   const covered=new WeakSet();
   function paintMask(canvas,item){
     if(!canvas?.style)return false;
     if(isMask(item)){
       if(!covered.has(canvas))canvas.getContext?.('2d')?.clearRect?.(0,0,canvas.width,canvas.height);
-      canvas.style.background='url("/legacy/canvas/yinwei/assets/kunta-equipment-v1/'+masks[item.itemId]+'.svg") center / contain no-repeat';
+      canvas.style.background='url("'+maskSource(item.itemId)+'") center / contain no-repeat';
       covered.add(canvas);
       return true;
     }
@@ -49,7 +51,7 @@
   function icon(item,cls='kunta-item-icon'){
     const box=node('span',cls);if(!known(item))return box;
     const image=node('img');const key=art[item.itemId];
-    image.src='/legacy/canvas/yinwei/assets/'+(relics.has(item.itemId)?'relics/'+item.itemId.slice(6)+'.svg':key.startsWith('reward-')?key+'-v2.png':'kunta-equipment-v1/'+key+'.svg');
+    image.src=Object.hasOwn(masks,item.itemId)?maskSource(item.itemId):'/legacy/canvas/yinwei/assets/'+(relics.has(item.itemId)?'relics/'+item.itemId.slice(6)+'.svg':key.startsWith('reward-')?key+'-v2.png':'kunta-equipment-v1/'+key+'.svg');
     image.alt=item.name;box.append(image);return box;
   }
   function label(item){return item?item.name:'空';}

@@ -120,3 +120,101 @@ test('勇斗黄巾怪 · 发放失败回滚整个末回合，重试同一动作�
  assert.equal(after.bag.length,before.bag.length+1);
  assert.equal(send(last).kunta.bag.length,after.bag.length);
 });
+
+function activateEnvoy({store,a,p},scene='6'){
+ p.visit('4');
+ const {trial:{day,slot,ticket}}=store.getDreamTrial(a,p.context);
+ const {trial}=store.dreamTrialAction(a,{action:'claim',day,slot,ticket,requestId:randomUUID(),confirmed:true},p.context);
+ p.visit(scene);return trial.expiresAt;
+}
+function prepareBoth({db,a},id){
+ const p='$.explored."sentry:'+id+'"';
+ db.prepare("UPDATE kunta_state SET data=json_set(data,?,json(?)) WHERE account=?")
+  .run(p,JSON.stringify({itemId:null,at:1,receiptId:'earlier',misses:2,envoy:{misses:2}}),a);
+}
+test('黄巾三将均可发张飞面具，密使另抽，普通三款与背包所属互不影响',t=>{
+ for(const [scene,id] of [['6',2301],['pyramid',2302],['termitarium',2303]]){
+  const g=game(t),{p,win,read,store,a,db,send}=g,before=p.profile();
+  const expires=activateEnvoy(g,scene);
+  prepareBoth(g,id);
+  const {last,receipt}=win(id),k=read();
+  assert.equal(k.expedition.envoyUntil,expires);assert.equal(k.dojo.envoyUntil,expires);
+  assert.equal(k.expedition.target.envoyMask,'mask:zhangfei');
+  assert.equal(receipt.maskResult,'won');assert.notEqual(receipt.mask.itemId,'mask:zhangfei');
+  assert.deepEqual(receipt.envoyPrize,{maskResult:'won',mask:{itemId:'mask:zhangfei',name:'张飞面具'}});
+  assert.equal(k.explored['sentry:'+id].envoy.misses,0);
+  assert.equal(k.bag.filter(i=>i.memberOnly).length,1);
+  assert.equal(k.bag.find(i=>i.memberOnly).name,'张飞面具');
+  assert.equal(db.prepare('SELECT count(*) n FROM kunta_items WHERE account=? AND acquired_receipt_id=?').get(a,receipt.id).n,2);
+  assert.ok(send(last).replayed);assert.deepEqual(read(),k);
+  assert.equal(win(id).receipt.envoyPrize.maskResult,'complete');
+  assert.equal(read().bag.filter(m=>m.itemId==='mask:zhangfei').length,1);
+  assert.deepEqual(p.profile().inventory,before.inventory);
+  assert.equal(p.profile().coins,before.coins);assert.equal(p.profile().outfit.hat,before.outfit.hat);
+  const visible=store.getPublicKunta(a);
+  for(const key of ['expedition','explored','envoyUntil','bag','dojo'])assert.equal(visible[key],undefined);
+ }
+});
+test('张飞面具只认开战时的本人资格。未激活、体验失效、普通玩家和过期前未开战都不补抽',t=>{
+ const g=game(t),{x,read,win,begin,send,p,store}=g;
+ prepareBoth(g,2301);
+ for(const bad of [{envoyUntil:x.now()+1000},{memberOnly:true},{envoyMask:'mask:zhangfei'},{envoyPrize:{}}])
+  assert.throws(()=>send({...begin(),...bad}),{code:'KUNTA_FIELDS'});
+ const first=win();assert.equal(first.receipt.envoyPrize,undefined);
+ assert.equal(read().explored['sentry:2301'].envoy.misses,2);
+ const second=x.player('另一名密使','4');
+ activateEnvoy({store,a:second.account,p:second});
+ assert.equal(win().receipt.envoyPrize,undefined);
+ const until=activateEnvoy(g);assert.equal(send(first.last).kunta.expedition.receipt.envoyPrize,undefined);
+ x.tick(until-x.now());assert.equal(read().dojo.envoyUntil,undefined);
+ assert.equal(win().receipt.envoyPrize,undefined);assert.equal(read().expedition.envoyUntil,undefined);
+ assert.equal(read().bag.some(i=>i.itemId==='mask:zhangfei'),false);
+ assert.equal(read().explored['sentry:2301'].envoy.misses,2);
+ assert.equal(p.profile().coins,3000);
+});
+test('有效期开战、中途到期、换装保留，逾期再战无额外机会。装备公开时隐藏实例号',t=>{
+ const g=game(t),{x,read,begin,send,move,act,store,a,win}=g;
+ const expires=activateEnvoy(g);prepareBoth(g,2301);
+ x.tick(expires-x.now()-1);
+ assert.equal(send(begin()).kunta.expedition.envoyUntil,expires);
+ while(read().expedition.status==='active'){x.tick(420);send(move());}
+ const k=read(),m=k.bag.find(i=>i.itemId==='mask:zhangfei');
+ assert.equal(k.dojo.envoyUntil,undefined);assert.equal(k.expedition.receipt.envoyPrize.mask.name,m.name);
+ const equipped=act('equip',{slot:'mask',instanceId:m.instanceId}).kunta;
+ for(const key of ['strength','stamina','agility'])assert.equal(equipped[key],k[key]+m.bonuses[key]);
+ const pub=store.getPublicKunta(a);assert.equal(pub.loadout.mask.name,m.name);assert.equal(pub.loadout.mask.instanceId,undefined);
+ assert.equal(win().receipt.envoyPrize,undefined);assert.equal(read().expedition.combat.equipment.mask.name,m.name);
+ assert.equal(act('unequip',{slot:'mask'}).kunta.loadout.mask,null);
+});
+test('密使额外面具未发成功，整个末回合及普通掉落均回滚。放弃、离场、超时不消耗机会',t=>{
+ const g=game(t),{x,db,read,begin,send,move,p,act}=g;
+ activateEnvoy(g);prepareBoth(g,2301);
+ const log=read().explored;
+ const first=send(begin()).kunta.expedition;
+ act('leaveExpedition',{expeditionId:first.id});
+ send(begin());p.visit('pyramid');assert.equal(read().expedition.status,'scope-left');
+ p.visit('6');send(begin());x.tick(1200001);assert.equal(read().expedition.status,'expired');
+ assert.deepEqual(read().explored,log);assert.equal(read().bag.length,2);
+ send(begin());
+ while(read().expedition.enemyHp>read().combat.attackDamage){x.tick(500);send(move());}
+ x.tick(500);const last=move(),before=read();
+ db.exec("CREATE TRIGGER stop_envoy BEFORE INSERT ON kunta_items WHEN NEW.item_id='mask:zhangfei' BEGIN SELECT raise(ABORT,'envoy rollback'); END");
+ assert.throws(()=>send(last),/envoy rollback/);assert.deepEqual(read(),before);
+ db.exec('DROP TRIGGER stop_envoy');
+ const result=send(last).kunta;
+ assert.equal(result.expedition.receipt.envoyPrize.maskResult,'won');assert.equal(result.bag.length,4);
+ assert.equal(send(last).replayed,true);assert.deepEqual(read(),result);
+});
+test('普通面具已经集齐仍可单独收集张飞，起始无保底的同一守卫最多需三次有效胜利',t=>{
+ const g=game(t),{read,win}=g;
+ for(let n=0;n<9&&read().bag.length<5;n++)win();
+ assert.equal(read().bag.length,5);assert.equal(read().explored['sentry:2301'].envoy,undefined);
+ activateEnvoy(g);
+ for(let n=1;n<=3;n++){
+  const {receipt:r}=win();
+  assert.equal(r.maskResult,'complete');assert.equal(r.mask,undefined);
+  if(r.envoyPrize.maskResult==='won')break;
+  assert.equal(r.envoyPrize.maskResult,'miss');assert.equal(read().explored['sentry:2301'].envoy.misses,n);
+ }
+ assert.equal(read().bag.length,6);assert.equal(win().receipt.envoyPrize.maskResult,'complete');
+});

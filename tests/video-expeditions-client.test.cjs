@@ -280,3 +280,34 @@ test('面具图鉴与首胜藏品分栏，翻页、选关及定位掉落不写�
  press(e,'前往探险');assert.deepEqual(e.messages[0].data,{type:'box-world:journey-go',destination:'boxSchool',rule:'explore',target:5,depth:1});
  assert.equal(actions(e).length,0);
 });
+
+test('密使黄巾奖励以开战时刻为准。到期后保留回执和装备，不接受错发或无对应背包的张飞面具',async t=>{
+ const {sceneActivity}=await import('./helpers/scene-activity.mjs');
+ const x=sceneActivity(t),p=x.player('木叶武将','midao'),a=p.account;
+ x.store.yinweiMissionAction(a,{action:'guard',missionId:1});
+ const act=body=>x.store.kuntaAction(a,clone(body),p.context);
+ act({action:'enroll',requestId:'guard-yellow',expectedRevision:0});p.visit('4');
+ const {day,slot,ticket}=x.store.getDreamTrial(a,p.context).trial;
+ const {expiresAt}=x.store.dreamTrialAction(a,{action:'claim',day,slot,ticket,requestId:'yellow-trial-now',confirmed:true},p.context).trial;
+ p.visit('6');x.tick(expiresAt-x.now()-100);
+ x.db.prepare(`UPDATE kunta_state SET data=json_set(data,'$.explored',json(?)) WHERE account=?`)
+   .run(JSON.stringify({'sentry:2301':{misses:2,envoy:{misses:2},at:100,itemId:null,receiptId:'earlier'}}),a);
+ const read=()=>x.store.getKunta(a),create=()=>ui(a,{search:'?area=2301',scene:'6'}),e=create();
+ const accept=async()=>{const req=posted(e);e.ack(req,act(req.options.body));await settle();};
+ await e.boot(read());
+ assert.equal(e.all('.exclusive').length,1);assert.match(e.get('.ex-mask-note').textContent,/必得张飞/);
+ press(e,'前往备战');assert.match(e.get('.tw-policy').textContent,/必得张飞/);press(e,'战斗');await accept();
+ while(read().kunta.expedition.status==='active'){x.tick(480);e.tick(480);press(e,'武器攻击');await accept();}
+ assert.match(e.get('.ex-envoy-prize').textContent,/获得张飞面具/);
+ assert.equal(e.all('.ex-mask-receipt').length,2);press(e,'重新选择');
+ assert.match(e.get('.exclusive').textContent,/已获得/);
+ assert.equal(read().kunta.dojo.envoyUntil,undefined);
+ for(const patch of [
+  k=>delete k.expedition.envoyUntil,k=>k.expedition.envoyUntil=k.expedition.startedAt,
+  k=>k.expedition.receipt.envoyPrize.mask.itemId='mask:guanhai',
+  k=>k.bag=k.bag.filter(m=>m.itemId!=='mask:zhangfei')
+ ]){
+  const bad=create(),result=read();patch(result.kunta);await bad.boot(result);
+  assert.match(bad.app.textContent,/需要重新核对/);assert.equal(actions(bad).length,0);
+ }
+});
