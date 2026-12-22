@@ -855,6 +855,16 @@
          !['canvas/yinwei/kunta.html','canvas/yinwei/kunta.html?view=bag'].includes(from))return;
       closeFrame();stop();return topTrip(v,()=>openYinweiFrame('canvas/yinwei/kunta.html?view=bag#pillow','七月隐卫赠礼',v));
     }
+    if(rule==='stationBasket'){
+      if(v!=='10044'||scene!=='1'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==stationBasketUrl||
+         !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
+      const here=npcSyncIdentity(),identity=npcIdentityEpoch;
+      closeFrame();stop();handbookAction('inventory');
+      return Promise.resolve().then(()=>{
+        if(!npcPageHidden&&identity===npcIdentityEpoch&&npcSameContext(here,npcSyncIdentity()))
+          window.BoxInventory?.locateHat?.([v]);
+      });
+    }
     if(rule==='stationTrial'){
       if(v!=='envoy'||scene!=='1'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==stationTrialUrl)return;
       closeFrame();return openEnvoy();
@@ -2442,6 +2452,7 @@
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
   const treasureUrl='canvas/treasure/index.html?v=video-323';
+  const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-413';
   const envoyUrl='canvas/envoy/index.html?v=video-413';
   function openEnvoy(){stop();return openYinweiFrame(envoyUrl,'密使超能力',scene);}
@@ -2615,6 +2626,7 @@
       if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
       if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级装备',scene);}
     }
+    if(id==='augustBasket'&&scene==='1'){stop();return openYinweiFrame(stationBasketUrl,'八一小篮筐','1');}
     if(id==='trailStart'&&scene==='1'||id==='trailGift'&&trailStops.includes(scene))return openTrailGift();
     if(id==='ghostEast'&&scene==='4'||id==='ghostCottage'&&scene==='nongshe'){
       stop();return openYinweiFrame('canvas/ghost-party/index.html?v=video-260','幽灵派对',scene);

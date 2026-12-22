@@ -1241,6 +1241,13 @@
 #ghostCottage{left:698px;top:157px}
 #mapContainer>:is(#ghostEast,#ghostCottage):is(:hover,:focus-visible){outline:2px solid #fff5b4;filter:brightness(1.14)}
 
+#mapContainer>#augustBasket{position:absolute;z-index:185;left:759px;top:410px;width:106px;height:97px;padding:71px 0 0;box-sizing:border-box;
+  cursor:pointer;border:0;background:transparent url("../canvas/station-basket/basket.svg") top center/96px 74px no-repeat;
+  text-align:center;font:bold 15px/23px "Microsoft YaHei",sans-serif;color:#fff9c3;text-shadow:0 2px #742300;filter:drop-shadow(0 2px 1px #27150988)}
+#mapContainer>#augustBasket::before{content:"";position:absolute;inset:68px 0 0;border:3px solid #693711;border-radius:18px;
+  box-shadow:inset 0 0 0 2px #ffe68b;background:linear-gradient(#ed5525,#991e14);z-index:-1}
+#mapContainer>#augustBasket:is(:hover,:focus-visible){filter:brightness(1.14) drop-shadow(0 0 4px #ffe080);outline:2px solid #ffe5a7;border-radius:22px}
+
 #mapContainer>#trailStart{position:absolute;z-index:185;left:121px;top:61px;width:145px;height:107px;padding:80px 0 0;box-sizing:border-box;
   border:0;cursor:pointer;background:transparent url("../UI/expeditions/trail-compass.svg") top center/102px 80px no-repeat;
   text-align:center;font:bold 15px/23px "Microsoft YaHei",sans-serif;color:#fffbd3;text-shadow:0 2px #073b34;filter:drop-shadow(0 2px 1px #27150988)}

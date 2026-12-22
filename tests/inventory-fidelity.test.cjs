@@ -700,3 +700,21 @@ test('四支代表队队帽 · 每队五角度、八个方向均贴住盒盖，�
   }
   assert.equal(unique.size,20);
 });
+
+test('八一五角星帽 · 背包、场景八方向共用盒盖锚点，不套用正面图',async()=>{
+  const unique=new Set();
+  for(const id of ['10044']){
+    const e=setup({caps:[[id,'五角星帽',0,'Infinity','basket-v1']]},{hat:'default'},true);await settle();
+    assert.equal(e.api.locateHat([id]),true);
+    for(let d=0;d<8;d++){
+      const hat=e.api.describeHat(id,d),[x,y]=e.api.describeHat('10353',d).headAnchor.target;
+      assert.ok(hat.seatFit&&hat.showFoot&&hat.showBody);
+      assert.ok(Math.abs(hat.left+hat.width/2-x)<.01&&Math.abs(hat.top+hat.height*76/96-y)<.01);
+      assert.equal(hat.src,'canvas/station-basket/'+id+'-'+Math.min(d,8-d)+'.svg');assert.equal(hat.mirror,d>4);
+      const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
+      assert.match(svg,/viewBox="0 0 124 96"/);assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);
+      unique.add(svg.replace(/<title>.*?<\/title>/,''));
+    }
+  }
+  assert.equal(unique.size,5);
+});

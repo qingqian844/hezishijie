@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="98" viewBox="0 0 124 98" stroke-linecap="round" stroke-linejoin="round">
+ <title>八一小篮筐</title>
+ <defs>
+  <linearGradient id="reed" x2=".12" y2="1"><stop stop-color="#fff88f"/><stop offset=".36" stop-color="#ffb532"/><stop offset="1" stop-color="#c25913"/></linearGradient>
+  <linearGradient id="cloth" x2=".38" y2="1"><stop stop-color="#e3f88a"/><stop offset=".6" stop-color="#7c9b3f"/><stop offset="1" stop-color="#3a5927"/></linearGradient>
+ </defs>
+ <g stroke="#652e0e" stroke-width="4" fill="url(#reed)">
+  <path d="M18 59Q17 3 62 3Q105 3 106 59L97 58Q96 13 62 13Q28 13 27 58Z"/>
+  <path d="M8 52Q57 18 116 52L103 87Q63 100 20 87Z"/>
+  <path d="M25 62L34 87M46 65L50 90M76 63L74 90M99 60L91 86M20 75Q60 85 106 75" stroke="#884418" stroke-width="3"/>
+  <g transform="rotate(-12 62 47)" stroke="#203f20">
+   <path d="M27 53Q11 43 32 25Q45 14 80 20L99 36Q105 44 94 53L90 62H30Z" fill="url(#cloth)"/>
+   <path d="M26 52Q55 43 93 55L90 63Q50 76 14 55Z" fill="#658534"/>
+   <path d="M37 26L52 22" stroke="#fdfb9a" stroke-width="3"/>
+  </g>
+  <path d="M9 47Q63 65 115 47Q126 50 115 61Q66 78 9 61Q-2 52 9 47Z"/>
+  <path d="M60 22L67 35 82 37 71 47 73 62 60 55 46 62 49 47 38 37 53 35Z" fill="#f23816" stroke="#ffeda0" stroke-width="3"/>
+  <path d="M61 67Q30 54 41 78L54 77 46 89 57 86 61 75 68 87 80 89 69 76 83 77Q92 55 61 67Z" fill="#e33617" stroke-width="3"/>
+  <circle cx="62" cy="71" r="6" fill="#ff6341" stroke-width="2"/>
+ </g>
+</svg>

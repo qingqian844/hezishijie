@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linecap="round" stroke-linejoin="round">
+ <title>五角星帽 · 背面</title>
+ <defs>
+  <linearGradient id="cloth" x2=".39" y2="1"><stop stop-color="#f0f59e"/><stop offset=".43" stop-color="#a1bb50"/><stop offset="1" stop-color="#4b672f"/></linearGradient>
+  <linearGradient id="bill" x2=".1" y2="1"><stop stop-color="#afc45a"/><stop offset=".75" stop-color="#728d35"/><stop offset="1" stop-color="#2b491b"/></linearGradient>
+ </defs>
+
+ <path d="M17 56Q4 48 15 33L29 15Q34 8 53 9L92 11Q99 11 105 21L114 40Q118 49 107 56L106 68Q65 86 18 69Z" stroke="#233e1d" stroke-width="4.3" fill="url(#cloth)"/>
+ <path d="M17 39Q26 20 33 16Q46 12 89 16Q48 18 35 23Z" fill="#f4fb9e"/>
+ <path d="M25 27Q52 17 100 24M103 37L107 47 90 54" stroke="#466329" fill="none" stroke-width="2.8"/>
+ <path d="M18 52Q56 63 106 51L105 68Q62 82 18 68Z" fill="#577530" stroke="#304d22" stroke-width="3"/>
+ <path d="M62 21V72" stroke="#506925" stroke-dasharray="3 4" stroke-width="2.5" fill="none"/>
+
+ <path d="M23 67Q62 74 101 67" stroke-width="2.5" fill="none" stroke="#bac760"/>
+
+</svg>

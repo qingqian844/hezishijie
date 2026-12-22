@@ -72,6 +72,11 @@
         "id": "trailStart",
         "type": 0,
         "label": "每日隐卫探险之旅"
+      },
+      {
+        "id": "augustBasket",
+        "type": 0,
+        "label": "八一小篮筐"
       }
     ],
     "doors": [

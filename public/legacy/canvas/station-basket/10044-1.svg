@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linecap="round" stroke-linejoin="round">
+ <title>五角星帽 · 左前</title>
+ <defs>
+  <linearGradient id="cloth" x2=".39" y2="1"><stop stop-color="#f0f59e"/><stop offset=".43" stop-color="#a1bb50"/><stop offset="1" stop-color="#4b672f"/></linearGradient>
+  <linearGradient id="bill" x2=".1" y2="1"><stop stop-color="#afc45a"/><stop offset=".75" stop-color="#728d35"/><stop offset="1" stop-color="#2b491b"/></linearGradient>
+ </defs>
+
+ <path d="M17 56Q4 48 15 33L29 15Q34 8 53 9L92 11Q99 11 105 21L114 40Q118 49 107 56L106 68Q65 86 18 69Z" stroke="#233e1d" stroke-width="4.3" fill="url(#cloth)"/>
+ <path d="M17 39Q26 20 33 16Q46 12 89 16Q48 18 35 23Z" fill="#f4fb9e"/>
+ <path d="M25 27Q52 17 100 24M103 37L107 47 90 54" stroke="#466329" fill="none" stroke-width="2.8"/>
+ <path d="M18 52Q56 63 106 51L105 68Q62 82 18 68Z" fill="#577530" stroke="#304d22" stroke-width="3"/>
+ <path d="M50 19Q69 24 75 57" stroke="#506925" stroke-dasharray="3 4" stroke-width="2.5" fill="none"/><g fill="#39521e" stroke="#dce67b" stroke-width="2"><circle cx="89" cy="38" r="3.5"/><circle cx="79" cy="38" r="3.5"/></g>
+ <path d="M22 60Q-6 69 10 79Q40 94 80 72L80 62Z" stroke="#1f391c" fill="url(#bill)" stroke-width="4"/>
+ <path d="M16 65Q39 58 80 69" stroke-width="2.5" fill="none" stroke="#bac760"/>
+ <g transform="translate(40 44) scale(0.86 1)">
+  <path d="M0-19L6-7 20-6 10 4 13 18 0 11-13 18-10 4-20-6-6-7Z" stroke="#632815" fill="#ed3825" stroke-width="5"/>
+  <path d="M0-19L6-7 20-6 10 4 13 18 0 11-13 18-10 4-20-6-6-7Z" stroke="#ffe279" fill="#f13d21" stroke-width="2.5"/>
+  <path d="M0-17V1L-17-5-5-6Z" fill="#ff9261"/><path d="M1 1L17-5 9 4 11 15Z" fill="#b9270d"/>
+ </g>
+</svg>

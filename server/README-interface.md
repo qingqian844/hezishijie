@@ -831,3 +831,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 主人 practice.contest 表示当前是否为友谊赛时段。`shareTraining` 开启时可以明确传 `audience: "friends"`，对已通过好友关系核验的访客开放至本周结束。不传则沿用原有的赛期授权。停用不传 audience。旧邀请和已过期的授权都不会默认扩展。
 - 非参赛场次的展示记录含 `ordinary: true`。服务端按报名、时段和主人授权返回对应 challenge，重新报名后需重读展台。个人奖励单独记在 reward.xp 和 levels。普通挑战没有 sports 字段，赛后不会因新报名或换日追加积分。
+
+### 八一小篮筐（第 423 批）
+
+- GET `/api/station-basket` 只读，返回当前站台与个人的 `station`，包含场次、窗口、下次重温时间与原收据。POST `/api/station-basket/action` 仅接收 `action`（start 或 claim）、确认值 true、请求号、当前 ticket 和 windowStart，开始重温时 windowStart 为 null。必须在中央车站本人在线，变更站台或会话要重新读取。
+- 时间区间含起点不含终点，同一天至多开一场个人重温。独立表 `station_baskets` 按人、场次保存，发帽和收据同事务，同一请求号重放返回原单。已持有 10044 保留原件，新发写入永久盒帽且限制摆摊。七月密使体验的接口、时段、原表与到期计算不变。
