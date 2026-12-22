@@ -912,3 +912,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 在隐卫道场 `GET /api/bounty`，`bounty.help` 返回个人求助、接下的求助、当前可见的好友求助和当天最近一次助战目标。公开字段仅有昵称、目标号和求助引用，不显示账号。屏蔽或站台不符时不再显示对方昵称，可撤回或退出。
 - `POST /api/bounty/action` 使用原 `id,ticket,requestId`，`action` 为 `announce` 发布，`withdraw` 撤回，`assist` 接手，`release` 退出，后三种须附 `signal`。一次只能协助一人，退出后旧引用失效。重试核对原单，未完成的求助北京时间次日零点过期。
 - `kunta_bounty_help` 关联当天的令、接受记录和胜利收据。只有接下后才开始、同一协助关系且现场胜利的普通副本可结算 `receipt.assist`。同时写入委托人的完成标志和协助者的战果。本人仍需 `collect`，成功未交的令跨天可领。
+
+### 车库车位（第 441 批）
+
+- 有藏车时 `garage.parking.spaces` 按六个位置返回 `id,level,open,instanceId` 和适用的 `card`。空位使用空字符串。只有自己有 `parking.version`。旧档读取不写入，当前赛车在 1 号位，其余停放位置按实例编号保存在 `garage_state` 内。
+- `POST /api/garage/action` 使用 `{action:"parkCar",space,instanceId,previousId,version,requestId}`。只允许本人实时车库、空闲、已开放的 2 至 6 号位。空字符串为收回。服务端按原位置判断交换，核对版本和原车，紧接着重送同一确认返回原收据。选车或开始训练换入已停的车时，原来的 1 号车补到它空出的位置。

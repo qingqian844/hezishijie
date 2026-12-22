@@ -113,6 +113,7 @@
  function adoptGarage(result,owner,ownerToken){
   if(ownerToken!==ownerVersion||owner!==targetOwner())return false;
   if(result.garage?.owner?.account!==owner||result.garage.readOnly!==(owner!==profile.account)||result.readOnly!==result.garage.readOnly)throw Error('车库房主资料无效，请重新读取');
+  if(!validParking(result.garage))throw Error('车位安排有变化，请重新读取车库。');
   if(result.garage.trainingResult!==undefined&&(result.readOnly||!validTrainingReceipt(result.garage.trainingResult)))
    throw Error('训练积分记录无效，请重新读取车库。');
   const wallet=result.garage.trainingWallet;
@@ -152,13 +153,14 @@
  }
  async function action(body){
   syncOwner();if(busy||readOnly())return null;busy=true;writeOwner=targetOwner();readVersion++;errorText='';render();const token=++writeVersion,account=profile.account,view=revision,ownerToken=ownerVersion,owner=writeOwner;
-  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkRanks(result,body);checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkStation(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(body.action==='rankVisibility'&&mode==='ranks'){rankBook=result.ranks;askingRanks=false;}if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
+  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkParking(result,body);checkRanks(result,body);checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkStation(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(body.action==='rankVisibility'&&mode==='ranks'){rankBook=result.ranks;askingRanks=false;}if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
   catch(err){if(token===writeVersion&&account===profile.account&&ownerToken===ownerVersion&&owner===targetOwner())error(err);return null;}
   finally{if(token===writeVersion){busy=false;render();if(!layer)syncLot();if(queuedRead){queuedRead=false;if(layer)reload();}}}
  }
- function close(){trainingQuote=null;rankBook=null;askingRanks=false;coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
+ function close(){bayOrder=null;bayNotice='';trainingQuote=null;rankBook=null;askingRanks=false;coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
  function mount(next,title){
   clearLot();production=null;
+  if(next!=='parking')bayOrder=null;
   if(next!=='trainingConfirm')trainingQuote=null;
   if(next!=='exchange')counter=null;
   if(next!=='coachView')coachState=null;
@@ -249,6 +251,141 @@
   }
   panel.append(scenery);
  }
+ // One vehicle instance per space. Changing the active training preview
+ // only swaps two display positions. Visitors never see private timers.
+ let bayNumber=2,bayPage=0,bayOrder=null,bayNotice='';
+ function validParking(garage){
+  const p=garage.parking;
+  if(!p)return p===undefined;
+  if(!Array.isArray(p.spaces)||p.spaces.length!==6||
+     (garage.readOnly?p.version!==undefined:!Number.isSafeInteger(p.version)||p.version<0))return false;
+  const used=new Set(),first=garage.selectedCarId??garage.cars?.[0]?.instanceId??'';
+  return p.spaces.every((s,i)=>{
+   if(!s||s.id!==i+1||!Number.isSafeInteger(s.level)||s.level<1||typeof s.open!=='boolean'||
+     typeof s.instanceId!=='string'||i===0&&s.instanceId!==first||s.open&&garage.level<s.level)return false;
+   if(!s.instanceId)return true;
+   if(!s.open||used.has(s.instanceId)||!garage.cars.some(c=>c.instanceId===s.instanceId))return false;
+   used.add(s.instanceId);return true;
+  });
+ }
+ function checkParking(result,body){
+  if(body.action!=='parkCar')return;
+  const r=result?.parked,p=result?.garage?.parking,old=state?.parking;
+  const from=body.instanceId?old?.spaces.find(s=>s.instanceId===body.instanceId)?.id:undefined;
+  if(!r||!p||!old||result.garage.owner?.account!==profile.account||result.garage.readOnly!==false||
+    r.requestId!==body.requestId||r.previousId!==body.previousId||r.space!==body.space||
+    r.instanceId!==body.instanceId||r.version!==body.version+1||p.version!==r.version||typeof result.replayed!=='boolean'||
+    p.spaces?.[body.space-1]?.instanceId!==body.instanceId||r.prior!==undefined&&
+     (r.prior===1||p.spaces?.[r.prior-1]?.instanceId!==body.previousId)||
+    old.version===body.version&&(from!==r.prior||old.spaces.some(s=>
+     s.id!==body.space&&s.id!==from&&p.spaces?.[s.id-1]?.instanceId!==s.instanceId)))
+   throw Error('未核对到这次车位变动，请重读车位。');
+ }
+ function extraSpaces(pin,guest,first,fleet){
+  if(!state.parking)return;
+  const spaces=state.parking.spaces,top=spaces[0].instanceId;
+  for(const slot of spaces.slice(1)){
+   if(!slot.open)continue;
+   const id=slot.instanceId===first.instanceId?top:slot.instanceId;
+   const parked=ownedCars().find(c=>c.instanceId===id);
+   if(!parked)continue;
+   if(slot.id===2)fleet.dataset.moved='yes';
+   const active=!guest&&taskFor(id),label=active?(remaining(active)?'训练中':'训练完成'):'';
+   const vehicle=pin('garage-floor-parked',slot.id+' 号车位 · '+parked.name+' LV'+parked.level+(label?' · '+label:''),
+    ()=>openCarDetails(id));
+   vehicle.dataset.space=String(slot.id);
+   vehicle.append(carImage(parked,'garage-parked-img'),make('b','garage-parked-tag',label||String(slot.id)));
+  }
+  if(!guest)pin('garage-floor-parking','安排车位',()=>{
+   bayNumber=spaces.find(s=>s.id>1&&s.open&&!s.instanceId)?.id||2;
+   bayPage=0;bayNotice='';bayOrder=null;mount('parking','安排车位');reload();
+  }).append(make('b','','车位'));
+ }
+ const atBay=id=>ownedCars().find(c=>c.instanceId===id);
+ function bayName(id){
+  const row=atBay(id);
+  return row?row.name+' #'+String(ownedCars().indexOf(row)+1).padStart(2,'0'):'空车位';
+ }
+ function changeBay(id){
+  const p=state.parking,slot=p.spaces[bayNumber-1];
+  if(!slot.open||!parallelRoom()||viewBusy()||slot.instanceId===id)return;
+  const requestId=root.crypto?.randomUUID?.()||'space-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+  bayOrder={action:'parkCar',version:p.version,requestId,space:bayNumber,previousId:slot.instanceId,instanceId:id};
+  bayNotice='';render();
+ }
+ function askBay(card){
+  const quote=bayOrder,{space,instanceId:id,previousId}=quote,rev=revision;
+  const prior=id&&state.parking.spaces.find(s=>s.instanceId===id);
+  const text=!id?'收回'+bayName(previousId):'把'+bayName(id)+'停到 '+space+' 号位';
+  const after=prior?(previousId?bayName(previousId)+'换到 '+prior.id+' 号位。':prior.id+' 号位将空出。'):
+   id&&previousId?bayName(previousId)+'将收回车库。':'藏车、经验和装饰都会保留。';
+  card.append(make('h3','','核对车位'),carImage(atBay(id||previousId),'garage-bay-preview'),
+    make('strong','',text+'？'),make('p','',after));
+  const controls=make('div','garage-bay-buttons');
+  controls.append(button('garage-bay-back','再想想',()=>{bayOrder=null;render();}),
+   button('garage-bay-go',id?'确认停放':'确认收回',async()=>{
+    if(bayOrder!==quote||!parallelRoom()||state.parking?.version!==quote.version)return;
+    const result=await action(quote);
+    if(!result||rev!==revision||!layer||bayOrder!==quote)return;
+    bayNotice=(id?bayName(id)+'已停到 '+space+' 号位。':'已收回'+bayName(previousId)+'。');
+    bayOrder=null;render();
+   },state.parking.version!==quote.version||!parallelRoom()));
+  card.append(controls);
+ }
+ function parking(){
+  header('安排车位');hud();
+  const p=state?.parking;
+  panel.append(button('garage-growth-back','返回车库',close),button('garage-bay-read','重读车位',()=>{
+   bayOrder=null;bayNotice='';errorText='';render();reload();
+  }),status());
+  if(!p||!parallelRoom())return;
+  const board=make('div','garage-bays-board'),rack=make('section','garage-bay-spaces'),card=make('section','garage-bay-cars');
+  const slot=p.spaces[bayNumber-1],occupied=!!state.training||state.race?.status==='active';
+  for(const s of p.spaces){
+   const row=atBay(s.instanceId),locked=!s.open;
+   const tile=button('garage-bay-slot','',()=>{
+    bayNumber=s.id;bayPage=0;bayNotice='';render();
+   },!!bayOrder||s.id===1);
+   tile.dataset.space=String(s.id);
+   tile.setAttribute('aria-pressed',String(s.id===bayNumber));
+   tile.setAttribute('aria-label',s.id+' 号车位');
+   tile.append(make('b','',s.id+' 号车位'));
+   if(row)tile.append(carImage(row,'garage-bay-thumb'));
+   else tile.append(make('strong','',locked?s.level+' 级':'空位'));
+   tile.append(make('small','',s.id===1?'当前赛车':row?bayName(s.instanceId):
+    locked?(s.card==='green'?'绿色车位卡':s.card==='red'?'红色车位卡':'等级未到'):'可以停放'));
+   rack.append(tile);
+  }
+  board.append(rack,card);panel.append(board);
+  if(bayOrder){askBay(card);return;}
+  if(!slot.open){
+   const cardName=slot.card==='green'?'绿色车位卡':slot.card==='red'?'红色车位卡':'';
+   card.append(make('h3','',bayNumber+' 号车位'),make('strong','',cardName||'等级车位'),
+    make('p','','车库达到 '+slot.level+' 级'+(cardName?'后还需使用车位卡。':'自动开放。')));
+   return;
+  }
+  const choices=ownedCars().filter(c=>c.instanceId!==p.spaces[0].instanceId);
+  const pages=Math.max(1,Math.ceil(choices.length/3));
+  bayPage=Math.min(bayPage,pages-1);
+  card.append(make('h3','',bayNumber+' 号位 · 选择藏车'));
+  const cars=make('div','garage-bay-choices');
+  for(const row of choices.slice(bayPage*3,bayPage*3+3)){
+   const id=row.instanceId,where=p.spaces.find(s=>s.instanceId===id);
+   const entry=button('garage-bay-pick','',()=>changeBay(id),occupied||id===slot.instanceId);
+   entry.append(carImage(row,'garage-bay-choice'),make('b','',bayName(id)),
+    make('small','',row.level+' 级 · '+(where?where.id+' 号位':'在库')));
+   cars.append(entry);
+  }
+  if(!choices.length)cars.append(make('p','','当前赛车停在 1 号位。研发新车或在市场买车，就可以停到这里。'));
+  card.append(cars);
+  const tools=make('div','garage-bay-buttons');
+  tools.append(button('','上一页',()=>{bayPage--;render();},bayPage===0),
+   make('span','',(bayPage+1)+'/'+pages),
+   button('','下一页',()=>{bayPage++;render();},bayPage+1===pages),
+   button('garage-bay-take','收回',()=>changeBay(''),occupied||!slot.instanceId));
+  const tip=make('p','garage-bay-notice',bayNotice||(occupied?'训练或比赛结束后可调整。':'收回车库会保留经验和装饰。'));
+  tip.setAttribute('role','status');card.append(tools,tip);
+ }
  let production=null,lot=null,lotTimer=0;
  function clearLot(){
   stopWrenchClock();
@@ -280,6 +417,7 @@
    const carPin=pin('garage-floor-apple',parked.name+' LV'+parked.level,()=>openCarDetails(parked.instanceId));
    carPin.append(carImage(parked,'garage-floor-car'));
    const fleet=pin('garage-floor-fleet',guest?'好友赛车':'我的赛车',openCars);fleet.append(make('b','',guest?'好友赛车':'我的赛车'));
+   extraSpaces(pin,guest,parked,fleet);
   }
   if(!guest){
    const ranking=pin('garage-floor-ranks','小车神排行榜',openRanks);
@@ -2452,7 +2590,7 @@
   panel.querySelectorAll('.garage-growth-race-car').forEach(el=>{el.style.left=(10+Math.min(1,Math.max(0,(time()-Number(el.dataset.started))/Number(el.dataset.duration)))*690)+'px';});
  }
  function startClock(){clearInterval(timer);timer=setInterval(tick,100);tick();}
- function render(){if(!panel||mode==='pending')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint','pair'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,joint,pair,paint,tune,guide,coachView,intro,lesson:lessonView,modes,incidents:incidentModes,incidentResult,training,trainingConfirm,trainingBill,supply,equipment,tire,tasks,raceGuide,rally,stations:stationBoard,challenge,heroes,ranks,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
+ function render(){if(!panel||mode==='pending')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint','pair'].includes(mode))mode='garage';const renderers={garage,parking,exchange,cars,carDetails,joint,pair,paint,tune,guide,coachView,intro,lesson:lessonView,modes,incidents:incidentModes,incidentResult,training,trainingConfirm,trainingBill,supply,equipment,tire,tasks,raceGuide,rally,stations:stationBoard,challenge,heroes,ranks,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
  function open(){syncOwner();mount('garage','我的赛车车库');reload();}
  function openCars(){
   syncOwner();if(viewBusy())return false;
