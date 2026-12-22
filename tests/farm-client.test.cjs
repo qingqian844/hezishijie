@@ -565,3 +565,37 @@ test('种子研究所与白色花粉通向同一份满天星记录，显示费�
   label(e,'去仓库播种满天星').click();
   assert.ok(label(e,'播种满天星'));
 });
+
+test('提前开位先给出免费等级和盒晶余额，取消与旧按钮不付款，钱包回执不符时重读',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});
+  const field={...makeFarm(),magicCrystals:12,butterflies:[],pollen:{stock:{},flights:[],releasesLeft:5,
+    house:{capacity:1,levels:[1,3,5,7],price:1,fastSlot:1,overflow:0}}};
+  let adopted=0,locks=0,reads=0;
+  const listeners=new Set(),state={canTrade:true,status:'ready',boxCrystals:{balance:2}};
+  e.context.BoxCrystals={state,capture:()=>({}),subscribe(fn){listeners.add(fn);fn();return ()=>listeners.delete(fn);},
+    reserveOperation(){locks++;return ()=>locks--;},accept(){adopted++;return true;},async refresh(){reads++;}};
+  await e.load(field);e.api.showButterflies();e.requests[2].resolve({friends:[]});await settle();
+  assert.equal(e.document.body.querySelectorAll('.farm-perch').length,4);
+  assert.equal(label(e,'第 3 个蝶位，LV 5').disabled,true);
+  const quote=()=>label(e,'第 2 个蝶位，LV 3，查看提前开启').click();
+  quote();const first=label(e,'确认提前开启第 2 个蝶位');
+  assert.match(e.get('.farm-perch-card').textContent,/3 级可免费开放.*1 盒晶/);
+  assert.match(e.get('.farm-perch-wallet').textContent,/开启后剩余 1/);
+  label(e,'返回蝶位').click();first.click();assert.equal(e.requests.length,3);assert.equal(listeners.size,0);
+  quote();const confirm=label(e,'确认提前开启第 2 个蝶位');
+  state.boxCrystals.balance=0;listeners.forEach(fn=>fn());assert.equal(confirm.disabled,true);
+  state.boxCrystals.balance=2;listeners.forEach(fn=>fn());confirm.click();confirm.click();
+  assert.equal(e.requests.length,4);assert.equal(locks,1);
+  const cmd=e.requests[3].options.body,requestId=cmd.requestId;
+  assert.deepEqual({...cmd},{action:'openButterflySlot',slot:2,unitPrice:1,currency:'crystals',requestId});
+  const paid={...field,pollen:{...field.pollen,house:{...field.pollen.house,capacity:2,fastSlot:2}}};
+  e.ack(e.requests[3],paid,{requestId,replayed:false,receiptId:'slot2',boxCrystals:{revision:1,balance:1},
+    slotUnlock:{slot:2,price:1,currency:'crystals',level:3,walletReceipt:{itemId:'farm-perch:2',requestId,kind:'shopPurchase',
+      currency:'crystals',crystalsSpent:1,balanceBefore:2,balanceAfter:0,walletRevision:1}}});
+  await settle();assert.equal(adopted,0);assert.equal(locks,0);assert.equal(reads,1);
+  assert.equal(e.requests[4].url,'/api/farm');e.ack(e.requests[4],paid);await settle();
+  assert.match(e.get('.farm-perch-wallet').textContent,/蝶位已有变化/);
+  assert.ok(label(e,'确认提前开启第 2 个蝶位').disabled);
+  label(e,'返回蝶位').click();assert.equal(listeners.size,0);
+  assert.match(e.get('.farm-flight-actions').textContent,/已开 2/);
+});

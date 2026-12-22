@@ -530,3 +530,66 @@ test('旧存档二十只超额蝴蝶不截断，未标种类的蝶可逐只放�
   assert.equal(r.visit.kind,'pearl');assert.equal(r.farm.magicCrystals,24);
   assert.equal(r.farm.pollen.house.overflow,18);assert.deepEqual(x.store.getFarm(a.account).farm.butterflies,old.slice(0,19));
 });
+
+const slotOrder=slot=>({action:'openButterflySlot',slot,unitPrice:1,currency:'crystals',requestId:randomUUID()});
+function slotBuyer(x){
+  const u=x.user('开位小蝶');starFarm(x,u);x.patchFarm(u,{xp:0});
+  const pay=(n=2)=>x.store.exchangeBoxCrystals(u.account,{requestId:randomUUID(),quantity:n,coinsPerCrystal:1000});
+  const wallet=()=>x.store.getBoxCrystals(u.account).boxCrystals;
+  const snapshot=()=>JSON.stringify([x.snapshot(),...['box_crystal_wallets','box_crystal_shop_receipts','mall_point_awards']
+    .map(t=>x.db.prepare('SELECT * FROM '+t).all())]);
+  return {u,pay,wallet,snapshot};
+}
+test('快速开蝶位只用盒晶，双窗口并发只能买一次，与升级取较高位且不重复计数',async t=>{
+  const x=await fixture(t),{u,pay,wallet,snapshot}=slotBuyer(x),cmd=slotOrder(2);
+  const free=snapshot();assert.equal((await x.request(u,cmd)).body.code,'BOX_CRYSTAL_INSUFFICIENT');assert.equal(snapshot(),free);
+  pay();
+  const both=await Promise.all([x.request(u,cmd),x.request(u,cmd),x.request(u,slotOrder(2))]);
+  assert.equal(both.filter(r=>r.body.replayed===false).length,1);
+  assert.equal(both.filter(r=>r.body.code==='BUTTERFLY_SLOT_OPEN').length,1);
+  const r=both.find(r=>r.body.replayed===false).body;
+  assert.equal(r.farm.pollen.house.capacity,2);assert.equal(r.farm.pollen.house.fastSlot,2);
+  assert.equal(r.slotUnlock.level,3);assert.equal(r.slotUnlock.walletReceipt.balanceAfter,1);
+  assert.equal(r.slotUnlock.walletReceipt.balanceBefore,2);assert.equal(r.farm.magicCrystals,4);
+  assert.equal(wallet().balance,1);assert.equal(wallet().mallPoints,0);
+  x.patchFarm(u,{xp:30});const db=x.reopen();
+  assert.equal(db.getFarm(u.account).farm.pollen.house.capacity,2);
+  const retry=db.farmAction(u.account,cmd,u.context);
+  assert.equal(retry.replayed,true);assert.equal(retry.receiptId,r.receiptId);
+  const old=snapshot();
+  assert.throws(()=>db.farmAction(u.account,{...cmd,slot:3},u.context),{code:'BUTTERFLY_SLOT_CONFLICT'});
+  assert.throws(()=>db.exchangeBoxCrystals(u.account,{requestId:cmd.requestId,quantity:1,coinsPerCrystal:1000}),{code:'BOX_CRYSTAL_REQUEST_REUSED'});
+  assert.equal(snapshot(),old);
+  const quote=slotOrder(3);
+  x.patchFarm(u,{xp:100});
+  assert.equal((await x.request(u,quote)).body.code,'BUTTERFLY_SLOT_OPEN');assert.equal(wallet().balance,1);
+  const last=db.farmAction(u.account,slotOrder(4),u.context);
+  assert.equal(last.farm.pollen.house.capacity,4);assert.equal(wallet().balance,0);
+  x.patchFarm(u,{xp:240});assert.equal(x.reopen().getFarm(u.account).farm.pollen.house.capacity,4);
+  const oldReply=db.farmAction(u.account,cmd,u.context);
+  assert.equal(oldReply.boxCrystals.balance,0);assert.equal(oldReply.slotUnlock.walletReceipt.balanceAfter,1);
+});
+
+test('提前开位须本人在场，拒绝跳格、越权、伪价、过期会话，付款后写入异常整笔回滚',async t=>{
+  const x=await fixture(t),{u,pay,wallet,snapshot}=slotBuyer(x),b=x.user('远处的农场');
+  pay();const cmd=slotOrder(2),live=x.live.get(u.account);
+  const before=snapshot();
+  for(const change of [{slot:1},{slot:5},{slot:'2'},{slot:2.5},{requestId:'not-a-request'},{walletReceipt:{}},{price:1},{owner:u.account}]){
+    assert.equal((await x.request(u,{...cmd,...change})).status,400);
+  }
+  for(const change of [{unitPrice:0},{unitPrice:2},{currency:'coins'}]){
+    assert.equal((await x.request(u,{...cmd,...change})).body.code,'BUTTERFLY_SLOT_PRICE');
+  }
+  assert.equal((await x.request(u,slotOrder(4))).body.code,'BUTTERFLY_SLOT_ORDER');
+  for(const different of [{owner:b.account},{server:2},{sessionId:'retired'},{scene:'home'}]){
+    x.live.set(u.account,{...live,...different});assert.equal((await x.request(u,cmd)).body.code,'BUTTERFLY_ROOM');
+  }
+  x.live.set(u.account,live);assert.equal(snapshot(),before);
+  for(const target of ['BEFORE INSERT ON farm_receipts','BEFORE UPDATE ON farms']){
+    x.db.exec("CREATE TRIGGER fail_perch "+target+" BEGIN SELECT RAISE(ABORT,'no perch'); END");
+    assert.throws(()=>x.store.farmAction(u.account,cmd,u.context),/no perch/);
+    assert.equal(snapshot(),before);x.db.exec('DROP TRIGGER fail_perch');
+  }
+  assert.equal((await x.request(u,cmd)).status,200);assert.equal(wallet().balance,1);
+  assert.equal(x.store.getFarm(b.account,u.account).farm.pollen,undefined);
+});

@@ -22,8 +22,11 @@ const colours=Object.freeze([
 // The precise level thresholds are local. Keep overflow in the old array.
 const slotLevels=Object.freeze([1,3,5,7]);
 export function butterflyHouse(data,level){
-  const capacity=slotLevels.filter(n=>level>=n).length;
-  return {capacity,levels:slotLevels,overflow:Math.max(0,data.butterflies.length-capacity)};
+  const fastSlot=data.fastSlot??1;
+  if(!Number.isInteger(fastSlot)||fastSlot<1||fastSlot>slotLevels.length)fail('BUTTERFLY_SLOT_DATA','蝶位记录需要核对');
+  const capacity=Math.max(fastSlot,slotLevels.filter(n=>level>=n).length);
+  // The original option used box crystals. One per slot is a local price.
+  return {capacity,levels:slotLevels,fastSlot,price:1,overflow:Math.max(0,data.butterflies.length-capacity)};
 }
 export const FARM_POLLEN=Object.freeze({kinds,colours,slotLevels,reconstructed:true,capacity:9999,normal:2,reduced:1,driveXp:1});
 const fail=(code,message)=>{throw new ApiError(409,code,message);};
@@ -57,7 +60,7 @@ function idOf(value){
   if(typeof value!=='string'||!value||value.length>80)throw new ApiError(400,'INVALID_BUTTERFLY','请选择一只蝴蝶');
   return value;
 }
-export function createFarmPollen({db,one,run,rules}){
+export function createFarmPollen({db,one,run,rules,purchaseBoxCrystalItem,getBoxCrystals}){
   // Keep the existing visit ledger and harvest times intact. Flights begun
   // before the new rule still expire normally but have no retroactive reward.
   db.exec(`CREATE TABLE IF NOT EXISTS farm_pollen_trips(
@@ -66,6 +69,39 @@ export function createFarmPollen({db,one,run,rules}){
       receipt TEXT UNIQUE, CHECK((collected_at IS NULL)=(receipt IS NULL))) STRICT;`);
   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS farm_summon_requests
     ON farm_receipts(actor,json_extract(detail,'$.requestId')) WHERE action='summonButterfly'`);
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS farm_butterfly_slot_requests
+    ON farm_receipts(actor,json_extract(detail,'$.requestId')) WHERE action='openButterflySlot'`);
+  function openSlot(profile,data,body,level,time,receiptId){
+    const {slot,unitPrice,currency,requestId}=body,account=profile.account;
+    if(!Number.isInteger(slot)||slot<2||slot>slotLevels.length||typeof requestId!=='string'||
+        !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(requestId))
+      throw new ApiError(400,'BUTTERFLY_SLOT_INPUT','请选择要提前开启的蝶位');
+    const prior=one(`SELECT id,detail FROM farm_receipts WHERE actor=? AND action='openButterflySlot'
+      AND json_extract(detail,'$.requestId')=?`,account,requestId);
+    if(prior){
+      const saved=JSON.parse(prior.detail),r=saved.slotUnlock;
+      if(slot!==r.slot||unitPrice!==r.price||currency!==r.currency)
+        fail('BUTTERFLY_SLOT_CONFLICT','请按原来的蝶位和价格查询购买结果');
+      return {...saved,receiptId:prior.id,boxCrystals:getBoxCrystals(account).boxCrystals,replayed:true,
+        message:'已核对第 '+slot+' 个蝶位的回执，不重复扣除盒晶'};
+    }
+    const house=butterflyHouse(data,level);
+    if(currency!=='crystals'||unitPrice!==house.price)fail('BUTTERFLY_SLOT_PRICE','请重新核对开启蝶位的盒晶价格');
+    if(slot<=house.capacity)fail('BUTTERFLY_SLOT_OPEN','这个蝶位已经开放，不需要再花盒晶');
+    if(slot!==house.capacity+1)fail('BUTTERFLY_SLOT_ORDER','请按次序开放蝶位');
+    const itemId='farm-perch:'+slot,price=house.price;
+    const payment=purchaseBoxCrystalItem(account,{itemId,price,currency,requestId},{
+      resolveItem:()=>({id:itemId,name:'提前开启第 '+slot+' 个蝶位',price,currency,purchasable:true}),
+      grantItem:()=>{} // The enclosing farm transaction saves the permanent slot.
+    });
+    const w=payment.receipt;
+    if(payment.replayed||w?.itemId!==itemId||w.requestId!==requestId||w.crystalsSpent!==price)
+      fail('BUTTERFLY_SLOT_RECEIPT','蝶位和支付记录不一致');
+    data.fastSlot=slot;
+    const saved={requestId,slotUnlock:{slot,price,currency,level:slotLevels[slot-1],walletReceipt:w}};
+    run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',receiptId,account,account,'openButterflySlot',0,JSON.stringify(saved),time);
+    return {...saved,receiptId,boxCrystals:payment.boxCrystals,replayed:false,message:'已提前开启第 '+slot+' 个蝶位，扣除 '+price+' 盒晶'};
+  }
   const sentToday=(actor,time)=>one('SELECT count(*) AS n FROM farm_butterflies WHERE sender=? AND created_at>=?',actor,Math.floor(time/86400000)*86400000).n;
   const left=(actor,time)=>Math.max(0,rules.butterflyDailyLimit-sentToday(actor,time));
   function depart(butterfly){
@@ -126,5 +162,5 @@ export function createFarmPollen({db,one,run,rules}){
     const label=colours.filter(c=>gains[c.id]).map(c=>c.name+' ×'+gains[c.id]).join('、');
     return {replayed:false,receiptId,pollenHarvest:{id,kind:row.kind,gains,reduced},message:kind.name+'带回了'+label};
   }
-  return {left,depart,view,visitors,slow,collect};
+  return {left,depart,view,visitors,slow,collect,openSlot};
 }

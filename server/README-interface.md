@@ -699,3 +699,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 自家 farm.pollen.house 给出已开数量 capacity、四格等级 levels 及旧库存超额数量 overflow。已放飞或待取粉的蝴蝶不占在家位置。
 - 新版 summonButterfly 传 kind 与 UUID requestId，返回 requestId、cost、butterfly、receiptId 和 replayed。核对本人农场和在线会话，同号不同种类拒绝。同一笔再次送达返回最初的蝶和最新库存。旧客户端无请求号时仍按主人、库存和魔法水晶校验。
+
+### 用盒晶提前开启蝶位（第 394 批）
+
+- farm.pollen.house 的 fastSlot 是已提前开到的位置，未买时为 1。price 为每次所需盒晶。农场 openButterflySlot 传 slot、unitPrice、currency（crystals）和 UUID requestId。仅能买 capacity 的下一格。
+- 回传 slotUnlock、receiptId、requestId、boxCrystals、replayed 及当前农场，slotUnlock.walletReceipt 为同笔游戏钱包回执。原请求重发返回原成交记录与最新余额。若已达到免费等级，拒绝新的购买。

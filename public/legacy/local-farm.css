@@ -787,3 +787,16 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-pollen-list .farm-flight-row{font-size:13px;gap:4px}
 .farm-pollen-trips .farm-flight-empty{grid-column:span 2;margin:20px 0;font-size:14px}
 .farm-pollen-trips .farm-flight-more{font-size:12px;margin:0}
+
+.farm-perch.farm-perch-quick{background:#fff6b4;border-color:#bc7529;gap:1px}
+.farm-perch-quick small{background:#91430b;color:#fff5b8;font-size:12px;border-radius:8px;padding:0 5px}
+.farm-perch-quick:hover,.farm-perch-quick:focus-visible{box-shadow:inset 0 0 0 3px #fad951}
+.farm-perch-review.farm-dialog{padding:14px 24px 18px;width:506px}
+.farm-perch-review .farm-dialog-title{margin-bottom:5px}
+.farm-perch-card{background:linear-gradient(#fffdf1,#ffedb1);border:2px solid #db9c42;border-radius:16px;padding:10px 8px}
+.farm-perch-card .farm-butterfly-icon{width:65px;height:65px;margin:auto}
+.farm-perch-card h3,.farm-perch-card p{margin:4px 0}
+.farm-perch-card p,.farm-perch-review small{font-size:14px}
+.farm-perch-card b{display:inline-block;margin:7px auto;font-size:18px;color:#673384}
+.farm-perch-wallet{font-size:16px;font-weight:bold;margin:14px auto}
+.farm-perch-actions{display:flex;justify-content:center;gap:15px;margin-bottom:14px}

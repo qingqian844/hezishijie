@@ -118,17 +118,87 @@
       if(ledger?.more)trips.append(make('p','farm-flight-more','收取后会显示下一批记录。'));
       return box;
     }
+    let offer=null,payment=null,stopWatching=null;
+    function dismissOffer(){
+      stopWatching?.();stopWatching=null;offer=null;
+    }
+    function reviewSlot(panel,house){
+      const quote=offer,wallet=root.BoxCrystals;
+      stopWatching?.();stopWatching=null;
+      panel.classList.add('farm-perch-review');
+      const title=make('h3','','提前开启第 '+quote.slot+' 个蝶位');
+      const card=make('section','farm-perch-card');
+      card.append(icon('swallowtail'),title,make('p','','农场升到 '+quote.level+' 级可免费开放'),
+        make('b','','现在开启 · '+quote.price+' 盒晶'),make('p','','永久有效，仅开启这一格。召唤蝴蝶另用魔法水晶。'));
+      const balance=make('p','farm-perch-wallet'),actions=make('div','farm-perch-actions');
+      const cancel=actionButton(panel,'返回蝶位','返 回',()=>{dismissOffer();ui.paint();});
+      const read=actionButton(panel,'重新读取盒晶','刷新余额',()=>wallet?.refresh?.().catch(()=>{}));
+      const stillOpen=()=>offer===quote&&ui.current(panel)&&ui.own();
+      const confirm=actionButton(panel,'确认提前开启第 '+quote.slot+' 个蝶位','确认开启',async()=>{
+        if(!stillOpen()||payment||!paint())return;
+        const requestId=quote.requestId,scope=wallet.capture(),release=wallet.reserveOperation?.(requestId,scope);
+        if(!release){ui.message('请先刷新盒晶余额',true);return;}
+        const tx=payment={quote,scope,wallet};
+        try{
+          const ok=await act('openButterflySlot',{requestId,slot:quote.slot,unitPrice:quote.price,currency:'crystals'});
+          if(!ok&&offer===quote)wallet.refresh().catch(()=>{});
+        }finally{
+          if(payment===tx)payment=null;
+          release();
+        }
+      });
+      function paint(){
+        if(!stillOpen())return false;
+        const status=wallet?.state,amount=status?.canTrade?status.boxCrystals?.balance:null;
+        const changed=house.capacity+1!==quote.slot||house.price!==quote.price;
+        const known=Number.isSafeInteger(amount)&&amount>=0;
+        const loading=status?.pending||status?.status==='loading';
+        balance.textContent=changed?'蝶位已有变化，请返回查看':ui.busy?'正在核对开启结果…':
+          known?'我的盒晶 · '+amount+(amount<quote.price?'　余额不足':'　开启后剩余 '+(amount-quote.price)):
+          loading?'正在读取盒晶…':'余额暂未确认，请刷新';
+        confirm.disabled=ui.busy||changed||!known||amount<quote.price;
+        read.disabled=ui.busy||changed||!wallet||!!loading;
+        cancel.disabled=ui.busy;panel.querySelector('.farm-close').disabled=ui.busy;
+        return !confirm.disabled;
+      }
+      actions.append(cancel,read,confirm);panel.append(card,balance,actions,
+        make('small','','本地规则 · 等级和提前开启的费用为复原值。'));
+      paint();stopWatching=wallet?.subscribe?.(paint);
+      if(!ui.busy&&!wallet?.state?.canTrade&&!wallet?.state?.pending&&wallet?.state?.status!=='loading')
+        wallet?.refresh?.().catch(()=>{});
+    }
+    function verifiedSlot(result,body){
+      const q=payment?.quote,r=result.slotUnlock,w=r?.walletReceipt,account=result.boxCrystals;
+      const whole=n=>Number.isSafeInteger(n)&&n>=0;
+      if(!q||!result.receiptId||typeof result.replayed!=='boolean'||result.requestId!==q.requestId||
+          q.requestId!==body.requestId||q.slot!==body.slot||q.price!==body.unitPrice||r?.slot!==q.slot||
+          r.level!==q.level||r.price!==q.price||r.currency!=='crystals'||w?.itemId!=='farm-perch:'+q.slot||
+          w.requestId!==q.requestId||w.kind!=='shopPurchase'||w.currency!=='crystals'||w.crystalsSpent!==q.price||
+          !whole(w.balanceBefore)||!whole(w.balanceAfter)||w.balanceBefore-w.balanceAfter!==q.price||
+          !whole(w.walletRevision)||!whole(account?.revision)||account.revision<w.walletRevision||
+          !whole(account.balance)||(account.revision===w.walletRevision&&account.balance!==w.balanceAfter)||
+          !(result.farm?.pollen?.house?.fastSlot>=q.slot)||!(result.farm.pollen.house.capacity>=q.slot))return false;
+      if(!payment.wallet.accept({boxCrystals:account},payment.scope))return false;
+      if(offer===q)dismissOffer();return true;
+    }
     function roost(panel,left,house,items){
       const slots=make('div','farm-roost');
       for(const [i,level] of house.levels.entries()){
         const row=items[i],open=i<house.capacity,kind=row&&species(row.kind??'pearl');
         const caption=row?kind?.name||'蝴蝶':open?'空位':'LV '+level;
-        const label='第 '+(i+1)+' 个蝶位，'+caption;
-        const cell=buttonIn(panel,'farm-perch',label,()=>{if(row){ownedId=row.id;ui.paint();}});
+        const quick=!row&&!open&&i===house.capacity&&house.price>0;
+        const label='第 '+(i+1)+' 个蝶位，'+caption+(quick?'，查看提前开启':'');
+        const cell=buttonIn(panel,'farm-perch',label,()=>{
+          if(row){ownedId=row.id;ui.paint();return;}
+          if(!quick||!ui.own()||payment)return;
+          const requestId=ui.uuid();if(!requestId){ui.message('请重新打开农场',true);return;}
+          offer={slot:i+1,level,price:house.price,requestId};ui.paint();
+        });
         cell.dataset.state=row?'occupied':open?'open':'locked';
         cell.setAttribute('aria-pressed',String(!!row&&row.id===ownedId));
-        cell.disabled=ui.busy||!row;
+        cell.disabled=ui.busy||(!row&&!quick);
         cell.append(row?icon(kind?.id):make('i','',open?'＋':''),make('b','',caption));
+        if(quick){cell.classList.add('farm-perch-quick');cell.append(make('small','','提前开启'));}
         slots.append(cell);
       }
       left.append(slots);
@@ -137,6 +207,7 @@
       if(!catalog){panel.append(make('p','farm-readonly','请刷新，重新载入蝴蝶图鉴。'));return;}
       const own=ui.own(),items=resources.butterflies||[],rules=ui.rules;
       const slots=ui.farm.pollen?.house,limit=slots?.capacity??rules.maxButterflies??4;
+      if(own&&slots&&offer){reviewSlot(panel,slots);return;}
       panel.classList.add('farm-flight-house');
       const columns=make('div','farm-flight-cols'),left=make('section','farm-flight-actions');
       const right=make('section','farm-flight-select');
@@ -262,6 +333,7 @@
     }
     function verified(action,result,body){
       if(action==='startStarStudy'||action==='exchangeStarSeeds')return verifiedStar(action,result,body);
+      if(action==='openButterflySlot')return verifiedSlot(result,body);
       if(action==='summonButterfly'){
         const v=result.butterfly;
         const here=result.farm?.butterflies?.some(b=>b.id===v?.id&&b.kind===body.kind);
@@ -289,6 +361,6 @@
       if(first&&species(selected)?.base!==id)selected=first.id;
       ui.open();
     }
-    return {load,features,confirm,house,tick,star,verified,colour,goCollect,reset(){flightPage=0;ownedId='';selected='pearl';slowId='';}};
+    return {load,features,confirm,house,tick,star,verified,colour,goCollect,dismissOffer,reset(){dismissOffer();flightPage=0;ownedId='';selected='pearl';slowId='';}};
   };
 })(window);

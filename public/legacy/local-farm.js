@@ -257,7 +257,7 @@
   function lessonStatus(){
     return active&&ownFarm()&&actorAccount()===viewOwner()?farm?.lessons:null;
   }
-  function preparePanel(){cancelSeedCarry();cancelSunWalk();root.BoxGame?.stop?.();root.BoxFarmGuide?.close?.();root.BoxFarmDelivery?.close?.();root.BoxFarmFlip?.close?.();hideTip();}
+  function preparePanel(){pollen?.dismissOffer();cancelSeedCarry();cancelSunWalk();root.BoxGame?.stop?.();root.BoxFarmGuide?.close?.();root.BoxFarmDelivery?.close?.();root.BoxFarmFlip?.close?.();hideTip();}
   function ownerName(){return farm?.owner?.name||farm?.ownerName||profile.name||'小盒子';}
   function quantityOf(type,id){const bag=farm?.[type];return Math.max(0,Math.floor(number(bag?.[String(id)])));}
   function message(text,error=false){
@@ -449,7 +449,7 @@
         itemTickets.delete(saleKey());
         if(itemDialog&&modal===itemDialog.screen)itemDialog.error=error.message||'出售失败，请重试';
       }
-      if(action==='sellAll'&&[400,403,409].includes(error.status))saleTickets.delete(saleKey());if(action==='breed'&&[400,403,409].includes(error.status)){clearBreedTicket(body);if(String(error.code||'').includes('QUOTE')){crops=[];catalogTask=null;loadCatalog().then(()=>{if(active&&actor===actorAccount())renderAdvanced(true);}).catch(()=>{});}}message(checkingHarvest?'收获结果暂未确认，请刷新农场核对':error.message||'操作失败，请重试',true);reconcile=!!jar||!checkingHarvest&&(['claimTask','collectSun','boost','remove','harvest','sellAll','sell','openPlot','collectPollen','slowButterfly','butterfly','summonButterfly','startStarStudy','exchangeStarSeeds','friendGift'].includes(action)||['WATER_CAPACITY','INSUFFICIENT_FUNDS','FARM_PLANT_CHANGED','POLLEN_REQUIRED'].includes(error.code));}return false;}
+      if(action==='sellAll'&&[400,403,409].includes(error.status))saleTickets.delete(saleKey());if(action==='breed'&&[400,403,409].includes(error.status)){clearBreedTicket(body);if(String(error.code||'').includes('QUOTE')){crops=[];catalogTask=null;loadCatalog().then(()=>{if(active&&actor===actorAccount())renderAdvanced(true);}).catch(()=>{});}}message(checkingHarvest?'收获结果暂未确认，请刷新农场核对':error.message||'操作失败，请重试',true);reconcile=!!jar||!checkingHarvest&&(['claimTask','collectSun','boost','remove','harvest','sellAll','sell','openPlot','collectPollen','slowButterfly','butterfly','summonButterfly','openButterflySlot','startStarStudy','exchangeStarSeeds','friendGift'].includes(action)||['WATER_CAPACITY','INSUFFICIENT_FUNDS','FARM_PLANT_CHANGED','POLLEN_REQUIRED'].includes(error.code));}return false;}
     finally{
       if(meter){
         if(planted){meter.dataset.done='true';setTimeout(()=>meter.remove(),820);}
@@ -955,7 +955,7 @@
     }
     showPlant(plot);
   }
-  function closeModal(){stopMarketWallet();supplies?.endShop();modal?.remove();modal=null;marketBackdrop?.remove();marketBackdrop=null;advancedMode='';progressMode='';purchaseContext=null;removeContext=null;saleContext=null;itemDialog=null;expansion=null;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
+  function closeModal(){pollen?.dismissOffer();stopMarketWallet();supplies?.endShop();modal?.remove();modal=null;marketBackdrop?.remove();marketBackdrop=null;advancedMode='';progressMode='';purchaseContext=null;removeContext=null;saleContext=null;itemDialog=null;expansion=null;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   function modalPanel(label,dismiss=closeModal){
     cancelSeedCarry();
     if(!modal)returnFocus=document.activeElement;
