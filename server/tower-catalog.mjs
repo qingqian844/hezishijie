@@ -1,3 +1,5 @@
+import {towerTreasure} from './tower-gear.mjs';
+
 // Target identity, source levels and floor are recovered from scene/1007.xml–1015.xml.
 // Episode 2, 03:57 and 04:37: both first cards have 16 HP.
 // Damage reduction, limits and all unobserved payouts are local rules.
@@ -16,7 +18,7 @@ function admission(id,floor){
  return Object.freeze({energy,minimum:Math.max(5,energy),orders:keeper?10*(floor+1):0});
 }
 const target=(targetId,elementId,name,level,arena,hp,damage,artKey,prizes,stats=null)=>Object.freeze({
- targetId,receiverId:targetId,elementId,name,level,floor:1,scene:'tower1F',arena,artKey,prizes,fee:admission(targetId,1),
+ targetId,receiverId:targetId,elementId,name,level,floor:1,scene:'tower1F',arena,artKey,prizes,fee:admission(targetId,1),...towerTreasure(1,targetId),
  fightType:0,yinweiBagType:2,source:'original-scene-1007-target-directory',
  combat:Object.freeze({maxHp:hp,attackDamage:damage,...stats,provenance:'local-authoritative-tower-rules'})});
 // XML 1008–1015: four regular encounters and one keeper on each floor.
@@ -37,7 +39,7 @@ const upper=[
  const guard=1+Math.floor(k/2)+(boss?1:0);
  const gains=loot(68+k*8+i*4+(boss?30:0),boss?3:1,45+k*10+i*5+(boss?40:0),boss?5:2);
  return Object.freeze({targetId,receiverId:targetId,elementId:'towerMob'+targetId,name:boss?keeper:regular,
-  level,levelSource:targetId===1019?'guide-179713':'scene',floor,fee:admission(targetId,floor),scene:'tower'+floor+'F',arena,artKey:boss?bossArt:art,
+  level,levelSource:targetId===1019?'guide-179713':'scene',floor,fee:admission(targetId,floor),...towerTreasure(floor,targetId),scene:'tower'+floor+'F',arena,artKey:boss?bossArt:art,
   fightType:0,yinweiBagType:2,source:'original-scene-'+(1006+floor)+'-target-directory',
   prizes:prize(gains,loot(0,0,3,0)),combat:Object.freeze({maxHp,attackDamage,guard,attribute,strength:attackDamage-4,
    agility:9+k+i,provenance:'local-authoritative-tower-rules'})});

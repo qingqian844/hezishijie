@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+ <defs>
+  <linearGradient id="wool" x2=".24" y2="1"><stop stop-color="#fff"/><stop offset=".65" stop-color="#fff7db"/><stop offset="1" stop-color="#d9b3a4"/></linearGradient>
+  <linearGradient id="rose" x2="0" y2="1"><stop stop-color="#ffac8d"/><stop offset="1" stop-color="#d34667"/></linearGradient>
+ </defs>
+ <g transform="rotate(-15 40 40)" stroke="#66392e" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="url(#rose)" d="M19 16Q0 5 9 27Q2 40 9 53Q0 75 21 64Q40 70 59 64Q80 75 71 53Q77 40 71 27Q79 6 60 16Q40 9 19 16Z"/>
+  <path fill="url(#wool)" d="M25 15Q36 6 44 14Q58 8 62 21Q77 25 68 38Q77 53 61 55Q58 68 46 62Q37 72 26 63Q12 67 14 54Q1 47 11 37Q5 22 19 22Q17 14 25 15Z"/>
+  <path fill="#cd864d" d="M26 30C7 16 11 46 24 43L40 39L56 43C69 46 73 16 54 30Z"/>
+  <ellipse fill="#7e5141" cx="40" cy="40" rx="17" ry="16"/>
+  <path fill="#fffdfa" d="M26 29Q21 21 33 23Q42 13 47 23Q58 20 54 30Q50 34 44 30Q37 37 34 31Q29 34 26 29"/>
+  <path stroke="#fff5ce" fill="none" d="M29 41q3-6 6 0m10 0q3-6 6 0M37 47q3 5 6 0"/>
+  <path stroke="#ff9e8e" d="M28 45h3m18 0h3"/>
+ </g>
+</svg>

@@ -162,3 +162,15 @@ test('84 款首领面具均可投影，使用本地受限编号，不按存档�
   assert.equal(e.api.validate(dto),null);
  }
 });
+
+test('九件守层珍藏在战斗和名片使用同一套本地图标，路径不取自装备文本',async()=>{
+ const {towerWeapons}=await import('../server/tower-gear.mjs');
+ const e=projection(),dto=await canonical();
+ for(const item of towerWeapons){
+  const weapon={...item,artKey:'wrong-local-file'};
+  dto.loadout.weapon=weapon;
+  assert.ok(e.api.validate(dto));
+  const image=e.api.icon(weapon).querySelector('img');
+  assert.equal(image.alt,item.name);assert.equal(image.src,'/legacy/canvas/yinwei/assets/kunta-equipment-v1/'+item.artKey+'.svg');
+ }
+});

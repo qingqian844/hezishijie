@@ -162,3 +162,17 @@
 .tw-prize-page .tw-envoy-xp{position:absolute;left:50%;bottom:134px;transform:translateX(-50%);margin:0;
   width:max-content;padding:3px 18px;border:2px solid #763897;border-radius:18px;background:#fff0ff;color:#6c2889;
   font:bold 17px/23px "Microsoft YaHei",sans-serif}
+
+/* Only keepers use this region. Leave all player slots and controls free. */
+.tw-treasure{position:absolute;display:flex;align-items:center;justify-content:flex-start;gap:10px;
+  border-radius:12px;border:2px solid #9c6625;background:linear-gradient(#fffadc,#fbd38c);
+  box-shadow:inset 0 0 0 2px #fff4c1,0 2px #70432388;text-align:left;padding:3px 10px;color:#5e3819}
+.tw-treasure.preview{z-index:2;left:564px;top:223px;width:438px;height:61px;padding-left:21px}
+.tw-treasure.found{top:163px;left:27px;right:27px;height:56px}
+.tw-treasure .kunta-item-icon,.tw-treasure .kunta-item-icon img{display:block;width:46px;height:46px;object-fit:contain}
+.tw-treasure strong{display:block;font:700 17px/23px "Microsoft YaHei",SimHei,sans-serif;color:#933516}
+.tw-treasure div span{display:block;font:14px/20px "Microsoft YaHei",sans-serif}
+.tw-keeper-sheet .tw-rings,.tw-keeper-sheet .tw-envoy-xp{bottom:88px;font-size:14px;line-height:19px;padding:3px 10px}
+.tw-keeper-sheet .tw-envoy-xp:has(+.tw-rings){left:27px;transform:none}
+.tw-keeper-sheet .tw-envoy-xp+.tw-rings{left:auto;right:27px;transform:none}
+#tower-app>.tw-prepare~.tw-mask{z-index:18}

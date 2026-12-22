@@ -141,7 +141,11 @@
       p.append(grid);
       const item=allowed.find(x=>x.instanceId===selectedItem),controls=node('div','tw-buttons');
       if(item){
-        p.append(node('p','',item.name+' · Lv'+item.levelReq+((item.type==='mask'||item.skill)&&item.description?'　'+item.description:'')));
+        const stats=item.type==='weapon'&&item.bonuses?
+          [['stamina','体力'],['strength','力量'],['agility','敏捷']].filter(([k])=>item.bonuses[k]>0)
+            .map(([k,text])=>text+' +'+item.bonuses[k]).join('　'):'';
+        const detail=(item.type==='mask'||item.skill)&&item.description?item.description:stats;
+        p.append(node('p','',item.name+' · Lv'+item.levelReq+(detail?'　'+detail:'')));
         if(item.equippedSlot!=null)controls.append(button('卸下',()=>mutate('unequip',{slot:item.equippedSlot}),'tw-button',state.busy||blocked()));
         else{
           const slots=item.type==='auxiliary'?state.slots.filter(s=>s.unlocked).map(s=>s.index):[item.type];
@@ -153,6 +157,13 @@
         }
       }else p.append(node('p','','背包里暂时没有这一类装备'));
       p.append(controls);
+      // The selected item may be below the fold when the strip opened
+      // an inventory with several rows. Keep the game viewport still.
+      const active=grid.querySelector('[aria-pressed="true"]');
+      if(active&&grid.scrollHeight>grid.clientHeight){
+        const itemRect=active.getBoundingClientRect(),bounds=grid.getBoundingClientRect();
+        if(itemRect.bottom>bounds.bottom)grid.scrollTop+=itemRect.bottom-bounds.bottom+2;
+      }
     }
     function prizes(p,r,leave,{disabled=false,sparring=false}={}){
       // 原图尚未就绪或被拦截时，保留文字标题，避免只剩下空白的遮罩。

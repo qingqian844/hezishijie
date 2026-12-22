@@ -69,13 +69,29 @@
     const gap=b.target.level-b.combat.level;
     return ['awarded','daily-claimed'].includes(r.prize)&&s.amount===(gap<0?10:20*(1+gap));
   }
+  function validTreasure(b,r,g,owned){
+    const list=r.itemsGranted,ledger=g?.itemsGranted;
+    if(!Array.isArray(list)||(g&&!Array.isArray(ledger))||r.treasure!==g?.treasure)return false;
+    const prize=b.target.treasure;
+    if(!prize||r.prize!=='awarded'||b.status!=='won'||!b.qualified)
+      return r.treasure===undefined&&!list.length&&(!g||!ledger.length);
+    const known=catalog?.targets.find(t=>t.targetId===b.target.targetId)?.treasure;
+    if(!known||prize.itemId!==known.itemId||prize.name!==known.name||b.target.targetId!==999+5*b.floor)return false;
+    const have=owned.bag.find(item=>item.itemId===known.itemId&&item.type==='weapon');
+    if(r.treasure==='miss'||r.treasure==='owned')
+      return !list.length&&!ledger.length&&(r.treasure==='owned')===!!have;
+    if(r.treasure!=='won'||list.length!==1||ledger.length!==1||!have)return false;
+    const item=list[0],event=ledger[0];
+    return !!item&&!!event&&item.itemId===known.itemId&&item.name===known.name&&item.instanceId===have.instanceId&&
+      item.instanceId===event.instanceId&&item.name===event.name&&item.itemId===event.itemId;
+  }
   function validReceipt(b,owned){
     const r=b.receipt,g=b.growth,empty=items=>Array.isArray(items)&&!items.length;
     if(b.envoyUntil!==undefined&&(!Number.isSafeInteger(b.envoyUntil)||!Number.isSafeInteger(b.startedAt)||
        b.envoyUntil<=b.startedAt))return false;
     if(b.status==='active')return !r&&!g;
     if(!r||r.id!=='kunta-tower:'+b.id||r.battleId!==b.id||r.kind!=='kuntaTower'||r.floor!==b.floor||r.returnScene!==b.scene||
-      r.targetId!==b.target.targetId||r.outcome!==b.status||r.qualified!==b.qualified||r.rulesVersion!==b.rulesVersion||!empty(r.itemsGranted))return false;
+      r.targetId!==b.target.targetId||r.outcome!==b.status||r.qualified!==b.qualified||r.rulesVersion!==b.rulesVersion||!validTreasure(b,r,g,owned))return false;
     if(!checkCardUsage(b,r,g)||!validRings(b,r,g))return false;
     const free=b.envoyUntil!==undefined&&b.qualified&&b.status==='won'&&r.prize==='awarded'&&r.xpAdded>0;
     const rate=free&&r.xpAdded<=b.target.prizes?.won?.xp*2?2:undefined;
@@ -83,7 +99,7 @@
     if(free&&b.card?.effect==='xp'&&(rate&&b.card.used||rate&&b.card.factor===3&&owned.level!==31))return false;
     const zero=r.xpAdded===0&&r.worldCoins===0&&r.economicReward===null&&!r.bandsAdded&&!r.ordersAdded&&!r.promotion;
     if(r.prize===undefined)return zero&&(!g||!g.prize&&g.xpAdded===0&&g.worldCoins===0&&empty(g.itemsGranted));
-    if(b.rules?.growth?.version!==1||!g||g.kind!=='kuntaTowerSettlement'||g.receiptId!==r.id||b.receiptId!==r.id||!empty(g.itemsGranted)||
+    if(b.rules?.growth?.version!==1||!g||g.kind!=='kuntaTowerSettlement'||g.receiptId!==r.id||b.receiptId!==r.id||
       ['battleId','targetId','floor','outcome','qualified','rulesVersion','prize','xpAdded','worldCoins'].some(key=>r[key]!==g[key])||
       r.bandsAdded!==(g.bandsAdded??0)||r.ordersAdded!==(g.ordersAdded??0))return false;
     if(r.prize!=='awarded')return zero&&g.economicReward===null&&!g.promotion&&['daily-claimed','needs-attack','unfinished'].includes(r.prize);
@@ -208,6 +224,24 @@
       strength:t.combat.strength,agility:t.combat.agility,kind:t.targetId===1004?'humu':t.floor===1?'tree':'keeper',
       art:t.floor>1?'/legacy/UI/tower/'+ids.get(t.targetId).art+'.svg':t.targetId===1004?'/legacy/map/npc/humu.png':'assets/episode2-battle-actors/tree-opponent-v1.png'};
   }
+  function treasureText(item,kind,claimed){
+    const held=state.bag.some(row=>row.itemId===item.itemId);
+    if(kind==='won')return '已放入隐卫背包 · 武器';
+    if(held)return '已收藏，背包中可装备';
+    const misses=state.towerMisses?.[item.itemId]??0;
+    const next=misses===2?'下次必得':misses===1?'已尝试一次':'三次内必得';
+    if(kind==='miss'||claimed)return '今日已试，'+(misses===2?'下次必得':'明天再来');
+    return misses===2?'每日首胜 · 下次必得':'每日首胜有 1/3 机会 · '+next;
+  }
+  function treasurePanel(parent,item,kind,claimed){
+    const box=node('div',kind?'tw-treasure found':'tw-treasure preview');
+    const caption=node('div');
+    caption.append(node('strong','',(kind==='won'?'获得武器 · ':'首领珍藏 · ')+item.name),
+      node('span','',treasureText(item,kind,claimed)));
+    const detail='本地按每日首次有效获胜有 1/3 机会计算，连续两次未得，第三次必得。每种限一件。';
+    box.title=detail;box.setAttribute('aria-label',caption.textContent+'。'+detail);
+    box.append(root.BoxKuntaCard.icon(item),caption);parent.append(box);
+  }
   function needsSupplies(){
     if(view==='battle'||!state||!target()||state.busy)return '';
     const {orders,minimum}=target().fee;
@@ -224,6 +258,7 @@
     board.prepare({own:{name:person?.name||profile()?.name||'我的昆塔',kunta:state,avatar:state.avatar||person?.kuntaAppearance},
       rival:opponent(target()),onFight:start,label:'指定怪物备战',
       policy:charge+'　·　至少攻击一次，每只塔怪每日胜、负各可领奖一次。'+note+(active?active.label+" ×"+active.left:"")});
+    if(target().treasure)treasurePanel(app.querySelector('.tw-prepare'),target().treasure,null,today.includes('胜'));
     if(needsSupplies())app.querySelector('.tw-start').disabled=true;
     const remaining=state.towerEnvoyUntil-time();
     if(remaining>0&&state.level<31&&!state.towerPrizes?.some(v=>v.targetId===targetId&&v.outcome==='won')){
@@ -263,6 +298,10 @@
     const controls=node('div','tw-buttons'),again=()=>{upgradeId=null;view='prepare';notice='';render();};
     if(awarded){
       const sheet=board.prizes(p,r,leave,{disabled:!!retryBody});
+      if(r.treasure){
+        sheet.classList.add('tw-keeper-sheet');
+        treasurePanel(sheet,b.target.treasure,r.treasure,true);
+      }
       if(r.envoyXp)sheet.append(node('p','tw-envoy-xp','密使经验 ×2'+(b.card?.effect==='xp'?' · 经验卡保留':'')));
       if(r.sports)sheet.append(node('p','tw-rings','团结圈圈 +'+r.sports.amount));
     }else{
@@ -292,7 +331,17 @@
     clearTimeout(wake);wake=0;syncSkipQuote();if(!same())return;app.querySelector('.tw-shell')?.remove();if(view!=='battle'||!state||!target()){destroyArena();app.replaceChildren();}if(state&&target()){if(view==='battle')combat();else prepare();}else {const empty=node('section','tw-empty');empty.append(node('h2','','使命之塔'),node('p','',!targetId?'没有选择有效的塔怪':state===null&&catalog?'请先成为隐卫并登记昆塔，再挑战塔怪':'正在读取备战资料'));app.append(empty);}
     const shell=node('div','tw-shell');app.append(shell);if(view!=='battle'){const heading=node('h1','tw-title','备战');heading.setAttribute('aria-label','使命之塔'+'〇一二三四五六七八九'[Number(scene.charAt(5))]+'层 · '+(target()?target().name+' Lv'+target().level+' 备战':''));shell.append(heading);}
     if(view!=='battle'||!battle()||battle().status==='active'||!resultReady)shell.append(button('返回塔层',leave,'tw-close',!!retryBody));const shortage=needsSupplies();const status=node('p','tw-status',view==='battle'&&!failed?'':failed?notice:shortage||notice);status.setAttribute('role','status');shell.append(status);
-    if(retryBody){const footer=node('div','tw-footer');footer.append(button('重试刚才的操作',async()=>{const body=retryBody,ok=await action(body);if(ok&&same()&&body.action==='startTower'){view='battle';auto=false;render();}},'tw-button primary'));shell.append(footer);}else if(failed||shortage){const footer=node('div','tw-footer');footer.append(button('重新读取',refresh,'tw-button'));shell.append(footer);}
+    if(retryBody||failed||shortage){
+      // A previous result may already have put a button in this row.
+      const controls=view!=='battle'&&app.querySelector('.tw-footer');
+      const footer=controls||node('div','tw-footer');
+      if(!controls)shell.append(footer);
+      if(retryBody)footer.append(button('重试刚才的操作',async()=>{
+        const body=retryBody,ok=await action(body);
+        if(ok&&same()&&body.action==='startTower'){view='battle';auto=false;render();}
+      },'tw-button primary'));
+      else footer.append(button('重新读取',refresh,'tw-button'));
+    }
   }
   async function boot(){
     try{if(!profile()?.account)await root.BoxAPI.requireSession();const p=profile();actor=String(p.account);server=p.server;scene=p.scene;if(targetId&&roomOf(targetId)!==scene)targetId=null;if(!same()){notice='请在使命之塔内选择怪物';failed=true;app.append(node('p','tw-empty',notice));return;}render();if(!targetId)return;const token=generation,results=await Promise.allSettled([request('/api/players/'+encodeURIComponent(actor)+'/public'),request('/api/kunta/catalog')]);if(token!==generation||!same())return;if(results[0].status==='fulfilled'&&String(results[0].value.user?.account)===actor)person=results[0].value.user;const c=results[1].status==='fulfilled'?results[1].value.tower:null;if(!c||!Array.isArray(c.targets)||c.targets.length!==ids.size||new Set(c.targets.map(t=>t.targetId)).size!==ids.size||c.targets.some(t=>!validTarget(t)||

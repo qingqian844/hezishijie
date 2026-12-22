@@ -408,3 +408,38 @@ test('preparation shows the same cost and missing supplies for recorded encounte
   }
  }
 });
+
+test('守层首胜的武器必须同时出现在个人回执、战斗记录与本人背包中，升级后旧回执仍可查看',async()=>{
+ const hero=await canonical({totalXp:13875});
+ const prize=(await catalog()).tower.targets[4].treasure;
+ const owned={...prize,instanceId:'weapon-in-this-bag',equippedSlot:null};
+ const b=await battle(hero,1004,{status:'won',attacks:6,turn:6,enemyHp:0,qualified:true});
+ b.receipt=receipt(b,{prize:'awarded',treasure:'won',itemsGranted:[{itemId:owned.itemId,name:owned.name,instanceId:owned.instanceId}],
+  worldCoins:200,ordersAdded:15,bandsAdded:6,economicReward:{coins:200}});
+ b.receiptId=b.receipt.id;
+ b.growth={...clone(b.receipt),kind:'kuntaTowerSettlement',receiptId:b.receiptId};
+ const check=async(bag,patch=()=>{})=>{
+  const e=setup({search:'?target=1004'}),dto=clone({...hero,secretOrders:0,bag:hero.bag.concat(bag),tower:b});patch(dto.tower);
+  await e.boot(packet(dto));return e;
+ };
+ for(const item of [owned,{...owned,rank:1,name:owned.name+' +1'}]){
+  const e=await check(item);
+  assert.match(e.get('.preview').textContent,/绵羊枕头.*已收藏/);
+  assert.equal(e.all('.tw-footer').length,1);assert.equal(e.get('.tw-footer').querySelectorAll('button').length,2);
+  assert.ok(e.button('重新读取'));
+  e.button('查看上次结果').click();
+  assert.match(e.get('.found').textContent,/获得武器.*绵羊枕头/);assert.equal(actions(e).length,0);
+ }
+ assert.equal((await check([])).api.state,null);
+ for(const patch of [
+  row=>row.receipt.itemsGranted[0].instanceId='other',
+  row=>row.growth.itemsGranted[0].itemId='tower:mace',
+  row=>row.receipt.treasure='owned',
+  row=>row.growth.itemsGranted.push(owned),
+  row=>row.target.treasure.name='旧装备'
+ ])assert.equal((await check(owned,patch)).api.state,null);
+ const miss=await check([],row=>{
+  for(const r of [row.receipt,row.growth]){r.treasure='miss';r.itemsGranted=[];}
+ });
+ miss.button('查看上次结果').click();assert.match(miss.get('.found').textContent,/明天再来/);
+});

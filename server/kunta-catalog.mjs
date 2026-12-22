@@ -4,6 +4,7 @@ import {supplyCatalog} from './kunta-supplies.mjs';
 import {festivalGear} from './kunta-festival.mjs';
 import {masks} from './kunta-masks.mjs';
 import {relicItems,relicCatalog} from './kunta-relics.mjs';
+import {towerWeapons} from './tower-gear.mjs';
 import {towerCatalog} from './tower-catalog.mjs';
 import {expeditionCatalog,bossMasks} from './expedition-catalog.mjs';
 export const KUNTA_RULES=Object.freeze({version:1,provenance:'local-authoritative-reconstruction',maxLevel:31,
@@ -28,7 +29,7 @@ export const KUNTA_ITEMS=Object.freeze([
  item('local:agility-charm','敏捷护符','auxiliary',{agility:1},'agility-charm','第三次真实修炼胜利获得的本地辅助法宝。'),
  item('local:witch-broom','女巫扫把','weapon',{agility:1},'witch-broom','在密道完成「捣蛋的地鼠」获得。装备后增加1点敏捷。'),
  item('local:base-badge','密道徽章','auxiliary',{stamina:2},'base-badge','在道场完成「秘密基地」获得。装入辅助格增加2点体力。'),
- ...relicItems,...masks,...festivalGear,...bossMasks]);
+ ...towerWeapons,...relicItems,...masks,...festivalGear,...bossMasks]);
 export const KUNTA_ITEM_BY_ID=new Map(KUNTA_ITEMS.map(row=>[row.itemId,row]));
 export const KUNTA_STARTER=Object.freeze(['local:wood','local:training-seal']);
 export const KUNTA_WIN_ITEMS=Object.freeze(['local:stamina-charm','local:bamboo','local:agility-charm']);

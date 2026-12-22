@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+ <defs>
+  <linearGradient id="gold" x1="0" y1=".20" x2=".86" y2=".6"><stop stop-color="#fff690"/><stop offset=".56" stop-color="#ffbd36"/><stop offset="1" stop-color="#b14b16"/></linearGradient>
+  <linearGradient id="shade" x1="0" y1=".20" x2=".86" y2=".6"><stop stop-color="#fbfaff"/><stop offset=".56" stop-color="#becae2"/><stop offset="1" stop-color="#616a98"/></linearGradient>
+  <linearGradient id="base" x1="0" y1=".20" x2=".86" y2=".6"><stop stop-color="#ff8cb8"/><stop offset=".56" stop-color="#e54171"/><stop offset="1" stop-color="#832a51"/></linearGradient>
+ </defs>
+ <g transform="rotate(-17 40 40)" stroke="#483042" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5">
+  <circle cx="40" cy="41" r="29" fill="url(#base)"/>
+  <circle cx="40" cy="41" r="22" fill="#c2edce"/>
+  <path fill="#fff5cf" d="M40 22L45 34L58 34L48 43L51 56L40 49L29 56L32 43L22 34L35 34Z"/>
+  <circle cx="40" cy="40" r="5" fill="#e7764c"/>
+  <g transform="rotate(0 40 41)"><ellipse cx="40" cy="12" rx="8.4" ry="6.3" fill="url(#gold)"/><path stroke="#994720" stroke-width="1.9" d="M39 13H46"/><circle cx="37" cy="10" r="1.9" stroke="none" fill="#fff"/></g>
+  <g transform="rotate(45 40 41)"><ellipse cx="40" cy="12" rx="8.4" ry="6.3" fill="url(#gold)"/><path stroke="#994720" stroke-width="1.9" d="M39 13H46"/><circle cx="37" cy="10" r="1.9" stroke="none" fill="#fff"/></g>
+  <g transform="rotate(90 40 41)"><ellipse cx="40" cy="12" rx="8.4" ry="6.3" fill="url(#gold)"/><path stroke="#994720" stroke-width="1.9" d="M39 13H46"/><circle cx="37" cy="10" r="1.9" stroke="none" fill="#fff"/></g>
+  <g transform="rotate(135 40 41)"><ellipse cx="40" cy="12" rx="8.4" ry="6.3" fill="url(#gold)"/><path stroke="#994720" stroke-width="1.9" d="M39 13H46"/><circle cx="37" cy="10" r="1.9" stroke="none" fill="#fff"/></g>
+  <g transform="rotate(180 40 41)"><ellipse cx="40" cy="12" rx="8.4" ry="6.3" fill="url(#gold)"/><path stroke="#994720" stroke-width="1.9" d="M39 13H46"/><circle cx="37" cy="10" r="1.9" stroke="none" fill="#fff"/></g>
+  <g transform="rotate(225 40 41)"><ellipse cx="40" cy="12" rx="8.4" ry="6.3" fill="url(#gold)"/><path stroke="#994720" stroke-width="1.9" d="M39 13H46"/><circle cx="37" cy="10" r="1.9" stroke="none" fill="#fff"/></g>
+  <g transform="rotate(270 40 41)"><ellipse cx="40" cy="12" rx="8.4" ry="6.3" fill="url(#gold)"/><path stroke="#994720" stroke-width="1.9" d="M39 13H46"/><circle cx="37" cy="10" r="1.9" stroke="none" fill="#fff"/></g>
+  <g transform="rotate(315 40 41)"><ellipse cx="40" cy="12" rx="8.4" ry="6.3" fill="url(#gold)"/><path stroke="#994720" stroke-width="1.9" d="M39 13H46"/><circle cx="37" cy="10" r="1.9" stroke="none" fill="#fff"/></g>
+ </g>
+</svg>

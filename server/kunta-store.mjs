@@ -5,6 +5,7 @@ import {HONEY_AMBER,mineralFor} from './mining-catalog.mjs';
 import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_TEMPER,KUNTA_WIN_ITEMS,kuntaCatalog,kuntaLessonReward} from './kunta-catalog.mjs';
 import {deriveKuntaCombat,kuntaGrowth,kuntaItemProjection} from './kunta-combat.mjs';
 import {readPublicYinweiAppearance,projectYinweiAppearance} from './yinwei-public-appearance.mjs';
+import {awardTowerWeapon} from './tower-gear.mjs';
 import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
 import {towerRings} from './sports-season.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
@@ -187,6 +188,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
   p.coins+=terms.coins;persist(p);
   Object.assign(growth,{prize:'awarded',day:day(b.endedAt),xpAdded,bandsAdded,ordersAdded:terms.orders,
    worldCoins:terms.coins,economicReward:{coins:terms.coins}});
+  awardTowerWeapon(state,gear,b,growth,id=>grant(account,state,id,b.receiptId));
   const after=deriveKuntaCombat(state,gear).combat;
   if(after.level>before.level)growth.promotion={from:{level:before.level,...before.stats.total},to:{level:after.level,...after.stats.total}};
  }
@@ -287,9 +289,11 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    const trial=activeTrial(account,now());
    if(trial)dto.towerEnvoyUntil=trial.expiresAt;
    dto.towerProgress=towerProgress(account);
+   dto.towerMisses={...state.towerMisses};
    dto.towerPrizes=paidTowerResults(account,now()).map(({targetId,outcome})=>({targetId,outcome}));
    dto.tower=tower?{...Object.fromEntries(Object.entries(clone(tower)).filter(([key])=>key!=='missionScope'&&key!=='sportsWeek')),growth:towerGrowth,receipt:tower.receiptId?{id:tower.receiptId,kind:'kuntaTower',battleId:tower.id,targetId:tower.target.targetId,floor:tower.target.floor,returnScene:tower.returnScene,outcome:tower.status,qualified:tower.qualified,
-    xpAdded:towerGrowth?.xpAdded??0,itemsGranted:[],worldCoins:towerGrowth?.worldCoins??0,economicReward:clone(towerGrowth?.economicReward??null),
+    xpAdded:towerGrowth?.xpAdded??0,itemsGranted:clone(towerGrowth?.itemsGranted??[]),worldCoins:towerGrowth?.worldCoins??0,economicReward:clone(towerGrowth?.economicReward??null),
+    ...(towerGrowth?.treasure?{treasure:towerGrowth.treasure}:{}),
     ...(towerGrowth?.sports?{sports:clone(towerGrowth.sports)}:{}),
     ...(towerGrowth?.envoyXp?{envoyXp:towerGrowth.envoyXp}:{}),
     ...(towerGrowth?.cardUsed?{cardUsed:clone(towerGrowth.cardUsed)}:{}),

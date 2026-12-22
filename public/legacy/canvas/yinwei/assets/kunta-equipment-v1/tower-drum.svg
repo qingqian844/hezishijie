@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+ <defs>
+  <linearGradient id="gold" x1="0" y1=".20" x2=".86" y2=".6"><stop stop-color="#fff690"/><stop offset=".56" stop-color="#ffbd36"/><stop offset="1" stop-color="#b14b16"/></linearGradient>
+  <linearGradient id="shade" x1="0" y1=".20" x2=".86" y2=".6"><stop stop-color="#fbfaff"/><stop offset=".56" stop-color="#becae2"/><stop offset="1" stop-color="#616a98"/></linearGradient>
+  <linearGradient id="base" x1="0" y1=".20" x2=".86" y2=".6"><stop stop-color="#ff8065"/><stop offset=".56" stop-color="#d94438"/><stop offset="1" stop-color="#911e47"/></linearGradient>
+ </defs>
+ <g transform="rotate(30 40 40)" stroke="#483042" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5">
+  <path fill="#16576f" d="M22 15Q-1 46 20 60L27 57Q7 44 27 20Z"/>
+  <path fill="url(#base)" d="M18 20Q30 39 18 62Q40 75 62 62Q50 39 62 20Z"/>
+  <path fill="none" stroke="#ffca60" stroke-width="2.4" d="M22 22L34 62L40 24L46 62L58 22"/>
+  <path fill="url(#gold)" d="M17 54Q40 65 63 54L65 63Q40 79 15 63ZM15 15H65V24Q40 39 15 24Z"/>
+  <ellipse fill="#fff2c8" cx="40" cy="15" rx="25" ry="9"/>
+  <ellipse fill="#ffc94e" stroke="#c77127" cx="40" cy="15" rx="12" ry="4"/>
+  <circle cx="40" cy="44" r="9" fill="url(#gold)"/>
+  <path fill="#188fbc" d="M40 38L45 44L40 50L35 44Z"/>
+  <path d="M35 60L27 74M40 63V76M45 60L53 74" stroke="#883340" stroke-width="5"/>
+  <path d="M35 60L27 74M40 63V76M45 60L53 74" stroke="#ff7952"/>
+ </g>
+</svg>
