@@ -215,3 +215,7 @@
 .tw-case-result strong{color:#9c280e;font-size:17px}
 .tw-case-result small{font-size:14px}
 .tw-skill-caption.tw-summer-case{color:#8e230e;text-shadow:0 2px #fffcda,0 -2px #ffdf4b,1px 0 12px #fff}
+
+.tw-case-offer{position:absolute;right:26px;top:419px;display:flex;align-items:center;justify-content:center;gap:11px;min-height:44px;border-radius:15px;padding:3px 16px 3px 53px;background:url('assets/relics/61020023.svg') 10px 50% /34px no-repeat,linear-gradient(#fffdd8,#ffd885);color:#804418;font-size:14px;pointer-events:auto;border:2px solid #98561e;box-shadow:inset 0 0 0 2px #fff2c3,0 2px 4px #96470966}
+.tw-case-offer b{font-size:16px}
+.tw-case-drop button.tw-case-open{margin-top:3px;pointer-events:auto;font-size:15px;border-radius:11px}

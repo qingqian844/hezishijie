@@ -17,3 +17,25 @@ export function invokeSummerCase(b,roll=randomInt){
   b.skill={key:'summer-case',name:summerCaseInfo.skill,turn:b.turn+1,damage,heal:0};
   return {skill:summerCaseInfo.skill+' +'+damage,damage};
 }
+
+// Local acquisition rule: three rewarded wins during the summer XP window.
+// A day, opponent, skill or XP card can never generate extra rolls. Existing
+// crafted relics keep their exact identity, bonuses and wear slot.
+export function caseProgress(state,rows){
+  const wins=state.summerCaseWins??0,owned=rows.some(row=>row.item_id===summerCaseId);
+  if(!Number.isSafeInteger(wins)||wins<0||wins>3||wins===3&&!owned)
+    throw Error('Invalid summer case progress');
+  return {wins,owned,goal:3};
+}
+export function awardSummerCase(state,rows,b,growth,grant){
+  if(b.summer?.caseStart===undefined||growth.prize!=='awarded'||!b.qualified||b.status!=='won')return;
+  const {wins,owned,goal}=caseProgress(state,rows);
+  if(owned||b.summer.caseStart!==wins)throw Error('Invalid summer case eligibility');
+  const after=wins+1;
+  state.summerCaseWins=after;
+  growth.summerCase={before:wins,after};
+  if(after===goal){
+    const {itemId,instanceId,name}=grant(summerCaseId);
+    growth.itemsGranted.push({itemId,instanceId,name});
+  }
+}

@@ -549,3 +549,32 @@ test('双倍与三倍经验卡叠加 · 收据的开战时刻、实际经验、�
   assert.equal(e.get('.tw-summer-xp').textContent,'夏日经验 ×6');assert.equal(actions(e).length,0);
  }
 });
+
+test('夏日惊喜 · 备战查看当期累计，第三次首胜须与背包、奖励和活动时段相符，手动查看再装备',async()=>{
+ const hero=await canonical({totalXp:13875});
+ const startedAt=5*3600000,summer={start:startedAt,end:9*3600000,at:startedAt};
+ const now=startedAt+2000;
+ const offer={...hero,battleHours:{...summer,active:true},summerCase:{owned:false,wins:2,goal:3}};
+ const trial=setup();await trial.boot(packet(offer,{serverTime:now}));
+ assert.match(trial.get('.tw-case-offer').textContent,/夏日惊喜.*2\/3.*13–17/);
+ const template=(await catalog()).items.find(row=>row.itemId==='relic:61020023');
+ const item={...template,instanceId:'owned-case',equippedSlot:null};
+ const b=await battle(hero,1000,{status:'won',turn:2,attacks:2,qualified:true,enemyHp:0,startedAt,summer:{...summer,caseStart:2}});
+ b.receipt=receipt(b,{prize:'awarded',summerCase:{before:2,after:3},itemsGranted:[{itemId:item.itemId,instanceId:item.instanceId,name:item.name}],
+  worldCoins:15,ordersAdded:3,bandsAdded:1,economicReward:{coins:15}});
+ b.receiptId=b.receipt.id;b.growth={...clone(b.receipt),kind:'kuntaTowerSettlement',receiptId:b.receiptId};
+ for(const change of [null,k=>k.bag.pop(),k=>k.summerCase.wins--,k=>k.tower.summer.caseStart--,k=>delete k.tower.summer,
+  k=>delete k.tower.receipt.summerCase,k=>k.tower.growth.itemsGranted[0].instanceId='different',
+  k=>k.tower.growth.summerCase.before=1,k=>k.tower.receipt.itemsGranted[0].name='其他']){
+  const dto=clone({...hero,bag:hero.bag.concat(item),summerCase:{owned:true,wins:3,goal:3},tower:b});
+  change?.(dto);
+  const e=setup();await e.boot(packet(dto,{serverTime:now}));
+  if(change){assert.equal(e.api.state,null);assert.equal(e.get('.tw-case-drop'),null);continue;}
+  assert.equal(e.get('.tw-case-offer'),null);e.button('查看上次结果').click();
+  assert.match(e.get('.tw-case-drop').textContent,/获得夏日惊喜/);
+  e.button('查看法宝').click();assert.equal(actions(e).length,0);
+  assert.match(e.get('.tw-panel').textContent,/首击另加 15–300/);
+  e.button('装备主法宝').click();assert.equal(actions(e).length,1);
+  const body=actions(e)[0].options.body;assert.equal(body.slot,'talisman');assert.equal(body.instanceId,item.instanceId);
+ }
+});

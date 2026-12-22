@@ -207,3 +207,64 @@ test('三至五层沿用开战快照，旧存档不补发面具，隔天换新�
   assert.equal(me().towerMisses[m.itemId],undefined);
  }
 });
+
+test('夏日惊喜 · 活动时段按每只塔怪当天首胜计数，三次可跨天，满级不再涨经验也能获得',t=>{
+ const {x,a,me,start,finish}=prepared(t);x.scene(a,'tower1F');
+ const key='relic:61020023',cases=()=>me().bag.filter(row=>row.itemId===key);
+ const begin=Date.parse('2012-08-10T05:00:00Z');x.advance(begin-x.now()-1000);
+ assert.deepEqual(me().summerCase,{wins:0,goal:3,owned:false});
+ const early=start(1000);assert.equal(early.summer?.caseStart,undefined);
+ x.advance(1002);assert.equal(finish(early).b.receipt.summerCase,undefined);
+ assert.equal(finish(start(1000)).b.receipt.prize,'daily-claimed');
+ assert.equal(me().summerCase.wins,0);
+ const one=finish(start(1001)).b;
+ assert.deepEqual(one.growth.summerCase,{before:0,after:1});assert.deepEqual(one.receipt.summerCase,one.growth.summerCase);
+ assert.equal(one.growth.xpAdded,0);
+ assert.equal(finish(start(1001)).b.receipt.summerCase,undefined);
+ x.advance(begin+4*3600000-x.now()-1);
+ const late=start(1002);assert.equal(late.summer.caseStart,1);x.advance(10);
+ assert.deepEqual(finish(late).b.receipt.summerCase,{before:1,after:2});
+ assert.equal(finish(start(1003)).b.receipt.summerCase,undefined);
+ assert.equal(cases().length,0);x.reopen();
+ x.advance(begin+day-x.now());assert.equal(me().summerCase.wins,2);
+ const {b,replay}=finish(start(1004));
+ assert.deepEqual(b.receipt.summerCase,{before:2,after:3});
+ assert.deepEqual(b.receipt.itemsGranted.map(item=>item.itemId),['tower:pillow','mask:tower-goggles',key]);
+ assert.deepEqual(b.growth.itemsGranted,b.receipt.itemsGranted);
+ assert.equal(b.receipt.itemsGranted.at(-1).instanceId,cases()[0].instanceId);
+ assert.deepEqual(me().summerCase,{wins:3,goal:3,owned:true});assert.equal(cases()[0].equippedSlot,null);
+ assert.equal(replay().replayed,true);x.reopen();assert.deepEqual(me().tower.receipt,b.receipt);
+ const after=finish(start(1000)).b;assert.equal(after.summer.caseStart,undefined);assert.equal(after.receipt.summerCase,undefined);
+ assert.equal(cases().length,1);assert.equal(me().summerCase.wins,3);
+});
+
+test('夏日惊喜 · 退场、旧战斗和仅防守不推进，第三次发放失败会回滚整场胜利',t=>{
+ const {x,a,me,start,step,finish}=prepared(t);x.scene(a,'tower1F');
+ x.advance(Date.parse('2012-08-11T06:00:00Z')-x.now());
+ const empty=start(1000);
+ x.act(a,{action:'abandonTower',battleId:empty.id,targetId:1000});
+ assert.equal(me().summerCase.wins,0);
+ const old=start(1001);
+ x.db.prepare("UPDATE kunta_tower_battles SET data=json_remove(data,'$.summer.caseStart') WHERE id=?").run(old.id);
+ assert.equal(finish(old).b.receipt.summerCase,undefined);assert.equal(me().summerCase.wins,0);
+ assert.equal(finish(start(1000),'defend').b.receipt.prize,'needs-attack');
+ finish(start(1000));finish(start(1002));assert.equal(me().summerCase.wins,2);
+ let b=start(1003);
+ while(b.enemyHp>b.combat.attackDamage)b=step(b).next;
+ const last=step(b),prior=me(),coins=x.world.getProfile(a).coins;
+ x.db.exec("CREATE TRIGGER no_case BEFORE INSERT ON kunta_items WHEN NEW.item_id='relic:61020023' BEGIN SELECT RAISE(ABORT,'no case');END");
+ assert.throws(last.send,/no case/);assert.deepEqual(me().tower,prior.tower);
+ assert.equal(x.world.getProfile(a).coins,coins);assert.deepEqual(me().summerCase,prior.summerCase);
+ x.db.exec('DROP TRIGGER no_case');
+ assert.equal(last.next.receipt.summerCase.after,3);assert.equal(me().summerCase.owned,true);
+});
+
+test('夏日惊喜 · 已合成的旧档不再计次或发第二只，不改变佩戴位置',t=>{
+ const {x,a,me,start,finish}=prepared(t);x.scene(a,'tower1F');
+ x.db.prepare('INSERT INTO kunta_items VALUES(?,?,?,?)').run(a,x.id(),'relic:61020023','earlier-recipe');
+ x.advance(Date.parse('2012-08-12T05:33:00Z')-x.now());
+ for(const id of [1000,1001,1002])assert.equal(finish(start(id)).b.receipt.summerCase,undefined);
+ assert.deepEqual(me().summerCase,{wins:0,goal:3,owned:true});
+ assert.equal(me().bag.filter(item=>item.itemId==='relic:61020023').length,1);
+ assert.equal(me().loadout.talisman.itemId,'local:training-seal');
+});

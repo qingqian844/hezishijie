@@ -221,7 +221,12 @@
       }
       return sheet;
     }
-    return {prepare,prizes,dismiss,get showingBag(){return !!dialog;}};
+    function showTalisman(id){
+      const item=state?.bag?.find(row=>row.itemId===id&&row.type==='talisman');
+      if(!item||state.busy||blocked())return;
+      slot='talisman';selectedItem=item.instanceId;dialog='bag';render();
+    }
+    return {prepare,prizes,dismiss,showTalisman,get showingBag(){return !!dialog;}};
   }
   function arena({app,key,battleId,label,art,alt,me,enemy}){
     const stage=node('section','tw-combat-stage'),bg=node('img','tw-arena'),hud=node('div','tw-hud');

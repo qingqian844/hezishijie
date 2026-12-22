@@ -77,6 +77,21 @@
     const gap=b.target.level-b.combat.level;
     return ['awarded','daily-claimed'].includes(r.prize)&&s.amount===(gap<0?10:20*(1+gap));
   }
+  const caseId='relic:61020023';
+  function validCaseProgress(b,owned){
+    const status=owned.summerCase;
+    if(!status)return b?.summer?.caseStart===undefined&&!b?.receipt?.summerCase&&!b?.growth?.summerCase;
+    const copies=owned.bag.filter(row=>row.itemId===caseId);
+    if(status.goal!==3||!Number.isSafeInteger(status.wins)||status.wins<0||status.wins>3||
+       copies.length>1||status.owned!==(copies.length===1)||status.wins===3&&!status.owned)return false;
+    if(!b||b.summer?.caseStart===undefined)return !b?.receipt?.summerCase&&!b?.growth?.summerCase;
+    if(!Number.isSafeInteger(b.summer.caseStart)||b.summer.caseStart<0||b.summer.caseStart>=status.goal)return false;
+    const r=b.receipt,g=b.growth,claim=r?.summerCase;
+    if(!b.qualified||b.status!=='won'||r?.prize!=='awarded')
+      return !claim&&!g?.summerCase&&status.wins===b.summer.caseStart;
+    return claim?.before===b.summer.caseStart&&claim.after===claim.before+1&&claim.after===status.wins&&
+      claim.before===g?.summerCase?.before&&claim.after===g?.summerCase?.after;
+  }
   function validTreasure(b,r,g,owned){
     const list=r.itemsGranted,ledger=g?.itemsGranted;
     if(!Array.isArray(list)||(g&&!Array.isArray(ledger)))return false;
@@ -99,6 +114,13 @@
       const item=list[n],event=ledger?.[n];
       if(kind!=='won'||!have||!item||!event||item.itemId!==known.itemId||item.name!==known.name||
         item.instanceId!==have.instanceId||item.instanceId!==event.instanceId||item.name!==event.name||item.itemId!==event.itemId)return false;
+      n++;
+    }
+    if(r.summerCase?.after===3){
+      const item=list[n],event=ledger?.[n],have=owned.bag.find(row=>row.itemId===caseId);
+      if(!win||have?.type!=='talisman'||have.name!=='夏日惊喜'||item?.itemId!==caseId||
+         item.instanceId!==have.instanceId||item.name!==have.name||
+         ['name','itemId','instanceId'].some(k=>event?.[k]!==item[k]))return false;
       n++;
     }
     return list.length===n&&(!g||ledger.length===n);
@@ -159,6 +181,7 @@
     return to.stamina===from.stamina+4*(to.level-from.level)&&to.strength===from.strength+gain(2)&&to.agility===from.agility+gain(3);
   }
   function validBattle(b,owned){
+    if(!validCaseProgress(b,owned))return false;
     if(!b)return true;if(!validTarget(b.target)||b.kind!=='kuntaTower'||b.mode!=='tower'||b.scene!==b.target.scene||b.returnScene!==b.scene||b.floor!==b.target.floor||b.status==='active'&&(b.server!==server||b.scene!==scene)||typeof b.id!=='string'||!b.id||!['active','won','lost','expired','abandoned','scope-left'].includes(b.status))return false;
     for(const key of ['turn','playerHp','playerMaxHp','enemyHp','enemyMaxHp','nextTurnAt','expiresAt'])if(!Number.isSafeInteger(b[key])||b[key]<0)return false;
     if(b.playerMaxHp<=0||b.enemyMaxHp!==b.target.combat.maxHp||b.playerHp>b.playerMaxHp||b.enemyHp>b.enemyMaxHp)return false;
@@ -343,10 +366,36 @@
     if(!same()||busy||retryBody||state?.busy||stale())return;
     host.BoxGame?.openYinweiFrame?.('canvas/yinwei/trainer.html?tab=repair','小强训练师 · 修复',scene);
   }
+  function caseOffer(shell){
+    const progress=state.summerCase;
+    if(!progress||progress.owned)return;
+    const hours=state.battleHours;
+    if(!hours)return;
+    const hour=at=>new Date(at+8*3600000).getUTCHours();
+    const today=state.towerPrizes?.some(v=>v.targetId===targetId&&v.outcome==='won');
+    const sign=node('aside','tw-case-offer');
+    sign.append(node('b','','夏日惊喜　'+progress.wins+'/3'),
+      node('span','',today?'今天已胜，换一只试试':hour(hours.start)+'–'+hour(hours.end)+' 时 · 每只每日首胜'));
+    sign.title='本地规则 · 北京时间夏日双倍时段开战，累计 3 次有效首胜送一件。可以跨天。';
+    shell.append(sign);
+  }
+  function caseDrop(parent,detail){
+    const box=node('aside','tw-case-result tw-case-drop'),given=detail.after===3;
+    box.append(node('b','',given?'获得夏日惊喜':'夏日惊喜'),
+      node('strong','',given?'已放入隐卫背包':'塔战首胜 '+detail.after+' / 3'));
+    if(given){
+      box.append(button('查看法宝',()=>{
+        if(!same()||blocked()||state?.busy||!state?.summerCase?.owned)return;
+        upgradeId=null;view='prepare';notice='';render();board.showTalisman(caseId);
+      },'tw-repair tw-case-open',!!retryBody||state.busy||stale()));
+    }else box.append(node('small','','再胜 '+(3-detail.after)+' 次 · 可跨天'));
+    parent.append(box);
+  }
   function outcome(stage,b){
     const r=b.receipt,awarded=r.prize==='awarded',won=b.status==='won';
     const p=root.BoxBattleBoard.panel(won?'战斗胜利':b.status==='lost'?'战斗失败':'本场战斗已结束','tw-result '+b.status+(awarded?' prize-board':''),stage.live);
     root.BoxBattleBoard.caseResult(p.parentNode,b);
+    if(r.summerCase)caseDrop(p.parentNode,r.summerCase);
     if(r.wear?.length){
       const box=node('aside','tw-wear-result');
       box.append(node('strong','','装备耐久'));
@@ -398,6 +447,7 @@
     const shell=node('div','tw-shell');app.append(shell);if(view!=='battle'){const heading=node('h1','tw-title','备战');heading.setAttribute('aria-label','使命之塔'+'〇一二三四五六七八九'[Number(scene.charAt(5))]+'层 · '+(target()?target().name+' Lv'+target().level+' 备战':''));shell.append(heading);}
     if(view!=='battle'||!battle()||battle().status==='active'||!resultReady)shell.append(button('返回塔层',leave,'tw-close',!!retryBody));const shortage=needsSupplies();const status=node('p','tw-status',view==='battle'&&!failed?'':failed?notice:shortage||notice);status.setAttribute('role','status');shell.append(status);
     if(view==='prepare'&&state&&!retryBody&&!failed&&!shortage&&!notice&&!board.showingBag){
+      caseOffer(shell);
       const worn=['weapon','mask'].map(s=>state.loadout[s]).filter(g=>g?.maxDurability);
       const list=worn.map(g=>(g.type==='weapon'?'武器':'面具')+' '+g.durability+'/'+g.maxDurability);
       const damaged=state.bag.some(item=>item.durability<item.maxDurability);

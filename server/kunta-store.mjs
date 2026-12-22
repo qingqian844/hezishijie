@@ -6,6 +6,7 @@ import {HONEY_AMBER,mineralFor} from './mining-catalog.mjs';
 import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_TEMPER,KUNTA_STARS,KUNTA_WIN_ITEMS,kuntaCatalog,kuntaLessonReward} from './kunta-catalog.mjs';
 import {deriveKuntaCombat,kuntaGrowth,kuntaItemProjection} from './kunta-combat.mjs';
 import {readPublicYinweiAppearance,projectYinweiAppearance} from './yinwei-public-appearance.mjs';
+import {caseProgress,awardSummerCase} from './kunta-summer-case.mjs';
 import {awardTowerGear} from './tower-gear.mjs';
 import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
 import {towerRings} from './sports-season.mjs';
@@ -200,7 +201,9 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
   p.coins+=terms.coins;persist(p);
   Object.assign(growth,{prize:'awarded',day:day(b.endedAt),xpAdded,bandsAdded,ordersAdded:terms.orders,
    worldCoins:terms.coins,economicReward:{coins:terms.coins}});
-  awardTowerGear(state,gear,b,growth,id=>grant(account,state,id,b.receiptId));
+  const give=id=>grant(account,state,id,b.receiptId);
+  awardTowerGear(state,gear,b,growth,give);
+  awardSummerCase(state,gear,b,growth,give);
   const after=deriveKuntaCombat(state,gear).combat;
   if(after.level>before.level)growth.promotion={from:{level:before.level,...before.stats.total},to:{level:after.level,...after.stats.total}};
  }
@@ -312,9 +315,11 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
    dto.envoyCard={itemId:ENVOY_CARD,claimed:state.envoyCard??null,available:!!trial&&!state.envoyCard};
    dto.towerProgress=towerProgress(account);
    dto.towerMisses={...state.towerMisses};
+   dto.summerCase=caseProgress(state,rows);
    dto.towerPrizes=paidTowerResults(account,now()).map(({targetId,outcome})=>({targetId,outcome}));
    dto.tower=tower?{...Object.fromEntries(Object.entries(clone(tower)).filter(([key])=>key!=='missionScope'&&key!=='sportsWeek'&&key!=='wingWeek')),growth:towerGrowth,receipt:tower.receiptId?{id:tower.receiptId,kind:'kuntaTower',battleId:tower.id,targetId:tower.target.targetId,floor:tower.target.floor,returnScene:tower.returnScene,outcome:tower.status,qualified:tower.qualified,
     xpAdded:towerGrowth?.xpAdded??0,itemsGranted:clone(towerGrowth?.itemsGranted??[]),worldCoins:towerGrowth?.worldCoins??0,economicReward:clone(towerGrowth?.economicReward??null),
+    ...(towerGrowth?.summerCase?{summerCase:clone(towerGrowth.summerCase)}:{}),
     ...(towerGrowth?.wear?{wear:clone(towerGrowth.wear)}:{}),
     ...(towerGrowth?.treasure?{treasure:towerGrowth.treasure}:{}),
     ...(towerGrowth?.towerMask?{towerMask:towerGrowth.towerMask}:{}),
@@ -640,7 +645,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
     }else if(body.action==='startTower'){
      const target=clone(TOWER_TARGET_BY_ID.get(body.targetId));
      if(profile.scene!==target.scene||profile.visitOwner||profile.visitTeamId)fail(409,'KUNTA_TOWER_SCENE','请在目标所在的公共塔层发起挑战');
-     const derived=deriveKuntaCombat(state,items(account)),id=uuid();
+     const gear=items(account),derived=deriveKuntaCombat(state,gear),id=uuid();
      const locked=towerDoorMessage(account,target.scene);
      if(locked)fail(409,'KUNTA_TOWER_LOCKED',locked);
      const {energy,orders,minimum}=target.fee;
@@ -657,7 +662,11 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,wings,
      const trial=activeTrial(account,b.startedAt);
      if(trial)b.envoyUntil=trial.expiresAt;
      const summer=summerBattle(startedAt);
-     if(summer)b.summer=summer;
+     if(summer){
+      b.summer=summer;
+      const progress=caseProgress(state,gear);
+      if(!progress.owned)b.summer.caseStart=progress.wins;
+     }
      freezeCard(state,b);
      const week=unity?.slot(account,'tower',b.startedAt);
      if(week!=null){requireContestFloor(account,b,context);b.sportsWeek=week;}

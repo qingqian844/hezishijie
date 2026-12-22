@@ -733,3 +733,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 夏日惊喜首击（第 401 批）
 
 - 新开的塔战和探险沿用 ownedLoadout.talisman 中的 relic:61020023，summerCaseVersion 为 1。第一次武器攻击时服务端保存 skill，其中 key 为 summer-case，turn 是从 1 开始的触发回合，damage 为 15 到 300 的额外点数。防守和凝神不触发。跳过动画使用同一回合算法，重发保留原值。
+
+### 使命之塔的夏日惊喜进度（第 402 批）
+
+- 已登记角色读取 `kunta.summerCase`，含 `wins`、`goal` 和 `owned`。服务器用角色进度及实有的 `relic:61020023` 计算。尚未获得且开战符合时段时冻结 `tower.summer.caseStart`，先前已开的战局不补记。
+- 塔战的有效首胜按原时段与领奖记录核算，`receipt` 与 `growth` 同存 `summerCase.{before,after}`。达到 3 时在 `itemsGranted` 附同一个实例，沿用法宝装备流程。与当前胜利、首胜奖励、榜单积分同事务，不接收客户端次数或物品编号。
