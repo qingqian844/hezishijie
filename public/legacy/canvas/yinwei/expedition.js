@@ -181,6 +181,10 @@
    if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
    const spec=b.target?.raid&&catalog.raids?.find(r=>r.id===b.target.id);
    if(!validOxygen(b,spec?.oxygen))throw Error('随身氧气记录需要重新核对。');
+   if(b.assist&&(b.target.raid||!b.target.depth||b.assist.id!==b.target.id||
+      b.assist.day!==Math.floor((b.startedAt+28800000)/86400000)||typeof b.assist.assignment!=='string'||!b.assist.assignment)||
+      b.receipt?.assist&&(!b.assist||b.status!=='won'||b.receipt.assist.id!==b.assist.id||
+      b.receipt.assist.day!==b.assist.day))throw Error('悬赏协助记录需要重新核对。');
    if(!target||!validExperience(b,target)||!validCounter(b,target)||!root.BoxBattleBoard.validSummerCase(b)||!validEnvoy(b,target,value.bag)||target.key!==b.target.key||b.target.scene!==b.scene||b.target.art!==target.art||
       !['active','won','lost','scope-left','expired','abandoned'].includes(b.status)||
       b.status==='active'&&(b.scene!==scene||b.server!==server||visit||team)||
@@ -938,9 +942,10 @@
      host.postMessage({type:'box-world:journey-go',rule:'explore',destination:scene,target:gate.id},root.location.origin);
    },'ex-mini',blocked()||k.busy||!!visit||!!team));
   }
-  if(r.bounty){
-   panel.append(el('b','ex-bounty-done','悬赏已完成，回道场交令领奖！'));
-   controls.append(button('回去交令',()=>host.postMessage({type:'box-world:journey-go',rule:'bounty',
+  if(r.bounty||r.assist){
+   const caption=r.bounty?(r.assist?'两份悬赏都已完成，回道场交令！':'悬赏已完成，回道场交令领奖！'):'已助好友完成悬赏！';
+   panel.append(el('b','ex-bounty-done',caption));
+   controls.append(button(r.bounty?'回去交令':'返回悬赏牌',()=>host.postMessage({type:'box-world:journey-go',rule:'bounty',
     destination:'desk',target:{account:owner,scene,server}},root.location.origin),'ex-mini',busy||!!retry));
   }
   panel.append(controls);

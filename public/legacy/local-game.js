@@ -2406,7 +2406,7 @@
     stop();return openYinweiFrame('canvas/whisper/index.html?v=video-178','密语行动训练营',scene);
   }
   const trailStops=['boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest','blackHole'];
-  const bountyUrl='canvas/bounty/index.html?v=video-264';
+  const bountyUrl='canvas/bounty/index.html?v=video-440';
   function openBounty(){
     if(scene!=='meditationRoom')return;
     stop();return openYinweiFrame(bountyUrl,'怪物悬赏令',scene);

@@ -53,7 +53,7 @@ function scoped(b,p){
 // Keep one bounded encounter and a first-clear index on the private Kunta
 // record. Do not mint tower proof, campaign progress or tradable inventory.
 // All writes share the owning Kunta transaction, event and request ledgers.
-export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
+export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
  function finish(account,state,status,time,present=false){
   const b=state.expedition;
   if(b.status!=='active')throw new Error('Expedition already closed');
@@ -117,6 +117,7 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
   }
   if(!t.raid&&t.depth>0&&b.attacks>0&&(won||status==='lost'))record.fortune=markFortune(account,'dungeon',b.id,status,time);
   if(present&&won&&b.bounty)completeBounty(state,b,record,time);
+  if(present&&won&&!t.raid&&!nian&&(b.bounty||b.assist))bountyHelp?.finish(account,b,record,time);
   if(!t.raid&&present&&won&&t.depth>0)rollNian(state,record,randomInt);
   settleCard(state,b,record,record.dungeonXp?t.xp*2:0);
   b.receipt=record;
@@ -184,6 +185,7 @@ export function createExpeditions({activeTrial,yearBonus,markFortune,event,grant
     if(trial)state.expedition.envoyUntil=trial.expiresAt;
    }
    if(present&&target.bossMask)state.expedition.bossTrial=true;
+   if(present&&!entry&&!nian)bountyHelp?.bind(account,state.expedition,time);
    if(present&&!entry&&bountyTarget(state,target,time)){
     const {day,id}=currentBounty(state,time);
     state.expedition.bounty={day,id};

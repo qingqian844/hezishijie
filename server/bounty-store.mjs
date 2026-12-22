@@ -1,3 +1,4 @@
+import {helpActions} from './bounty-help.mjs';
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {yardDay} from './home-growth.mjs';
@@ -23,7 +24,7 @@ const prize={bands:3,orders:2};
 export function currentBounty(state,time){
   const b=state?.bounty;
   if(!b||b.day!==yardDay(time)&&(!b.done||b.paid))return null;
-  return {day:b.day,id:b.id,done:b.done,paid:b.paid};
+  return {day:b.day,id:b.id,done:b.done,paid:b.paid,...(b.assisted&&{assisted:true})};
 }
 export function bountyTarget(state,target,time){
   const b=currentBounty(state,time);
@@ -37,7 +38,7 @@ export function completeBounty(state,battle,receipt,time){
   b.done=true;
   receipt.bounty={id:b.id,day:b.day};
 }
-export function createBounties({actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining}){
+export function createBounties({bountyHelp,actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining}){
   function inspect(account,ctx){
     const profile=actor(account),{scene,server}=profile;
     const session=ctx?.sessionId,live=session&&getLiveActor(account,{sessionId:session});
@@ -45,8 +46,9 @@ export function createBounties({actor,getLiveActor,one,run,now,read,write,transa
       error('ROOM','请在隐卫道场连上房间再看悬赏。');
     const state=read(account),time=now(),today=yardDay(time),active=currentBounty(state,time);
     const day=active?.day??today,rows=offers(day);
-    const ticket=stamp('bounty:v1',session,account,server,scene,today,day,state?.revision,active);
-    const bounty={account,scene,server,day,today,rows,ticket,enrolled:!!state,active,...prize};
+    const help=bountyHelp.desk({account,server,today,day,active,enrolled:!!state});
+    const ticket=stamp('bounty:v2',session,account,server,scene,today,day,state?.revision,active,help.mine,help.helping);
+    const bounty={account,scene,server,day,today,rows,ticket,enrolled:!!state,active,help,...prize};
     return {bounty,profile,time,state};
   }
   function getBounty(account,ctx){
@@ -55,14 +57,16 @@ export function createBounties({actor,getLiveActor,one,run,now,read,write,transa
   }
   function bountyAction(account,body,ctx){
     const {action,id,ticket,requestId}=body||{};
-    if(!['accept','collect'].includes(action)||Array.isArray(body)||Object.keys(body).length!==4||
+    const help=helpActions.includes(action),ref=help&&action!=='announce';
+    if(!help&&!['accept','collect'].includes(action)||Array.isArray(body)||Object.keys(body).length!==(ref?5:4)||
+       ref&&(typeof body.signal!=='string'||!/^[a-f0-9-]{36}$/.test(body.signal))||
        !Number.isSafeInteger(id)||typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
        typeof requestId!=='string'||!/^[-a-zA-Z0-9_]{12,80}$/.test(requestId))
       error('FIELDS','请从悬赏牌上选择一项。',400);
     return transaction(()=>{
       const {bounty:v,state,profile,time}=inspect(account,ctx);
       const {scene,server,day,active}=v;
-      const fingerprint=JSON.stringify(['bounty',action,id,ticket,server]);
+      const fingerprint=JSON.stringify(['bounty',action,id,ticket,server,...(ref?[body.signal]:[])]);
       const prior=one('SELECT result,fingerprint FROM kunta_actions WHERE account=? AND request_id=?',account,requestId);
       if(prior){
         if(prior.fingerprint!==fingerprint)error('CONFLICT','这个操作号已经使用过。');
@@ -75,6 +79,11 @@ export function createBounties({actor,getLiveActor,one,run,now,read,write,transa
       idle(account);
       if(isDeploymentDraining?.())error('PAUSE','服务器正在更新。',503);
       const receipt={action,id,ticket,requestId,day,scene,server,enemy:row.enemy};
+      if(help){
+        bountyHelp.change(v,body,receipt,time);
+        run('INSERT INTO kunta_actions VALUES(?,?,?,?,?)',account,requestId,fingerprint,JSON.stringify({receipt}),time);
+        return {...getBounty(account,ctx),replayed:false,receipt};
+      }
       if(action==='accept'){
         if(active)error('TAKEN','请先查看已经接下的悬赏。');
         state.bounty={day,id,done:false,paid:false,acceptedAt:time};

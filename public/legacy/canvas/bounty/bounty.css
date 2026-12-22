@@ -17,3 +17,24 @@ h1{font-family:KaiTi,STKaiti,serif;font-size:36px;letter-spacing:6px;text-shadow
 #hint{font-size:17px}#hint.error{background:#790f0c;border-radius:8px;padding:6px 14px}
 #list>.check{min-width:426px}
 button:focus-visible{outline-color:#4db5ff}
+
+#list>.intel{grid-column:1/-1;height:100%;min-height:0;display:grid;grid-template-columns:289px 1fr;gap:16px}
+.intel article{
+ display:flex;flex-direction:column;min-height:0;padding:15px 17px;text-align:center;align-items:center;
+ background:linear-gradient(110deg,#ffdb94,#fff2c4 55%,#ffc673);
+ box-shadow:inset 0 0 0 4px #fed98a,inset 0 0 0 6px #be6c27,0 3px 4px #3f200b88;border-radius:12px
+}
+.intel h2{font:900 27px/36px KaiTi,STKaiti,serif;color:#8b3e19;margin:0 0 8px}
+.intel h3,.intel p{margin:5px 0;font:bold 17px/25px "Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+.intel h3{font-size:20px;color:#8e3718}
+.intel .issue-row,.intel .help-commands{display:flex;align-items:center;gap:14px}
+.intel .issue-row strong{font-size:20px}
+.intel .issue-row img{height:82px;width:85px;object-fit:contain}
+.intel .help-commands,.intel .issue button{margin-top:auto}
+.intel button{flex:none;font-size:18px;padding:9px 16px}
+.intel .notices{height:100%;min-height:0;width:100%;overflow:auto;overscroll-behavior:contain;padding:3px}
+.intel .notice-row{display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:left;
+ padding:9px 10px;margin-bottom:7px;background:#fff6d8;border:1px solid #cf8a3f;border-radius:11px}
+.intel .notice-row strong,.intel .notice-row small{display:block;overflow-wrap:anywhere}
+.intel .notice-row strong{font-weight:900;font-size:18px;color:#7e2a03}
+.intel .notice-row small{margin-top:4px;font-size:15px;color:#6d401b}

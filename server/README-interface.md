@@ -906,3 +906,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 本人新开非教学训练标记 `crystalSpeed`，有适用任务才附 `trainingWallet`。`POST /api/garage/action` 使用 `{action:"crystalFinish",trainingId,requestId,confirmed:true,currency:"crystals",price,walletRevision}`。校验本人实时车库、未到时的训练项目、服务端剩余分钟数向上取整和钱包版本。
 - 钱包消费 `garage-training:<训练编号>`、小车经验、事件、周榜和训练收据共享事务。`training.payment` 含消费单号、盒晶金额、结算前后余额、版本、项目、原结束时刻和支付时刻。`crystalsUsed` 只统计蛋晶。本人 `lastPaidTraining` 跨周保留，按训练编号重送同一确认回原单，金额、版本、操作号或结算方式改变时拒绝。
+
+### 悬赏求助（第 440 批）
+
+- 在隐卫道场 `GET /api/bounty`，`bounty.help` 返回个人求助、接下的求助、当前可见的好友求助和当天最近一次助战目标。公开字段仅有昵称、目标号和求助引用，不显示账号。屏蔽或站台不符时不再显示对方昵称，可撤回或退出。
+- `POST /api/bounty/action` 使用原 `id,ticket,requestId`，`action` 为 `announce` 发布，`withdraw` 撤回，`assist` 接手，`release` 退出，后三种须附 `signal`。一次只能协助一人，退出后旧引用失效。重试核对原单，未完成的求助北京时间次日零点过期。
+- `kunta_bounty_help` 关联当天的令、接受记录和胜利收据。只有接下后才开始、同一协助关系且现场胜利的普通副本可结算 `receipt.assist`。同时写入委托人的完成标志和协助者的战果。本人仍需 `collect`，成功未交的令跨天可领。

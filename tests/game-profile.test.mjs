@@ -1302,7 +1302,7 @@ test('顶栏 · 隐卫运气榜确认本人场景后再开；不能借其他窗�
 });
 
 test('悬赏牌和副本双向指路：验证房间、来源、入口和本人，进副本不自动开战',async()=>{
- const desk='canvas/bounty/index.html?v=video-264',room='meditationRoom';
+ const desk='canvas/bounty/index.html?v=video-440',room='meditationRoom';
  const {frame,send,e,scope}=sagaRoute(desk,room,'bounty');
  e.ctx.BoxScenes.scenes.boxSchool={ops:[{expedition:1}]};
  send('1',{server:2});send('5');send('9');send('1',{account:'wrong'});assert.equal(scope.frame(),frame);
