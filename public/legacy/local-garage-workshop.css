@@ -84,3 +84,40 @@
 #garageWorkshopLayer .garage-workshop-market[data-market-tab=cars]::after{content:'车饰只改变外观 · 冰淇淋车和苹果车可点上方卡片查看'}
 #garageWorkshopLayer .garage-workshop-market[data-market-tab=cars]:has(.garage-workshop-status:not(:empty))::after{content:none}
 #garageWorkshopLayer [data-market-tab=cars] .garage-workshop-confirmation{top:32%;z-index:4}
+
+/* Equipment catalogue. The illustrated floor still has the two starter slots. */
+#garageWorkshopLayer .garage-workshop-machines{left:67px;top:40px;width:890px;height:536px;background:linear-gradient(150deg,#22668c,#102d52);border:9px ridge #81dafa;border-radius:31px;box-shadow:0 5px 0 #163b66,0 12px 34px #0c1c3866;color:white;font-weight:bold}
+#garageWorkshopLayer .garage-workshop-machines .garage-workshop-title{left:27px;right:auto;top:15px;font-size:26px;color:#fff397;text-shadow:0 3px #733603}
+#garageWorkshopLayer .garage-workshop-machines .garage-workshop-close{right:-22px;top:-19px;width:50px;height:50px;border:3px solid #e1f7ff;background:linear-gradient(#6eeaff,#249acc);border-radius:50%;box-shadow:0 3px #0e3353}
+#garageWorkshopLayer .garage-workshop-machines .garage-workshop-close:after{content:"×";font:bold 37px/32px Arial;color:#0b385b}
+#garageWorkshopLayer .garage-device-balance{position:absolute;top:12px;right:42px;font-size:19px;border-radius:14px;border:2px solid #559fc7;background:#103951;padding:6px 18px;color:#fff1a7}
+#garageWorkshopLayer .garage-device-grid{position:absolute;left:23px;top:66px;width:352px;height:382px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr);gap:10px}
+#garageWorkshopLayer .garage-device-card{background:linear-gradient(#f4ffff,#a5e7fd);box-shadow:0 4px #082944,inset 0 3px #fff;border:3px solid #89cef2;border-radius:15px;padding:1px 9px;display:grid;grid-template-columns:65px 1fr;grid-template-rows:32px 24px;align-content:center;text-align:center;color:#143e58}
+#garageWorkshopLayer .garage-device-card[aria-pressed=true]{background:linear-gradient(#fffbc3,#ffcc4f);border-color:#ff9630;color:#623007}
+#garageWorkshopLayer .garage-device-card:hover:not(:disabled){filter:brightness(1.06)}
+#garageWorkshopLayer .garage-device-card strong{font-size:21px;align-self:center}
+#garageWorkshopLayer .garage-device-card small{font-weight:bold;line-height:21px;font-size:14px;color:#fff;background:#215473;border-radius:12px;margin:0 3px 2px}
+#garageWorkshopLayer .garage-device-card small[data-ready=true]{background:#286314;color:#fcff96}
+#garageWorkshopLayer .garage-device-icon{grid-row:1/3;width:61px;height:54px;object-fit:contain;align-self:center}
+#garageWorkshopLayer .garage-device-detail{position:absolute;left:395px;top:66px;width:451px;height:382px;box-sizing:border-box;padding:0 13px;border:4px solid #84d9ff;border-radius:20px;background:#def6ff;box-shadow:0 4px #0d2f50,inset 0 0 14px #7ebabf;color:#164564}
+#garageWorkshopLayer .garage-device-now{display:flex;align-items:center;height:73px;gap:13px;font-size:23px}
+#garageWorkshopLayer .garage-device-clock{margin-left:auto;color:#175122;font:700 17px/1.4 "Microsoft YaHei",sans-serif}
+#garageWorkshopLayer .garage-device-hero{height:69px;width:75px;object-fit:contain}
+#garageWorkshopLayer .garage-device-rates{display:grid;gap:6px}
+#garageWorkshopLayer .garage-device-tier{display:grid;align-items:center;grid-template-columns:1fr 70px 108px;grid-template-rows:25px 20px;text-align:left;border:2px solid #90c8dc;background:#eaf8ff;border-radius:11px;padding:5px 11px}
+#garageWorkshopLayer .garage-device-tier[data-state=owned]{border-color:#6cac28;background:#ebffbd;color:#375125}
+#garageWorkshopLayer .garage-device-tier[data-state=next]{border-color:#dd9433;background:#fff6c0;color:#75390b}
+#garageWorkshopLayer .garage-device-tier strong{font-size:18px}
+#garageWorkshopLayer .garage-device-tier b{text-align:right}
+#garageWorkshopLayer .garage-device-tier small{grid-column:1/-1;font-size:14px;font-weight:normal}
+#garageWorkshopLayer .garage-device-hint{color:#8c3c07;text-align:center;font-size:16px;line-height:25px;margin:9px 0 8px}
+#garageWorkshopLayer .garage-device-actions,#garageWorkshopLayer .garage-device-nav{display:flex;align-items:center;justify-content:center;gap:14px}
+#garageWorkshopLayer .garage-device-actions button,#garageWorkshopLayer .garage-device-nav button{border-radius:14px;box-shadow:0 3px #0b4260;border:2px solid #136796;color:#134163;background:linear-gradient(#ffffff,#7ddaff);font-size:18px;font-weight:bold;padding:7px 16px}
+#garageWorkshopLayer .garage-device-actions button{width:174px}
+#garageWorkshopLayer .garage-device-actions .garage-device-buy{background:linear-gradient(#edffb9,#96d537);color:#284b0e;border-color:#558322;box-shadow:0 3px #335a13}
+#garageWorkshopLayer .garage-device-nav{position:absolute;left:24px;right:24px;bottom:12px;height:43px;justify-content:space-between;gap:6px}
+#garageWorkshopLayer .garage-device-nav small{font-size:14px;color:#e6f7ff}
+#garageWorkshopLayer .garage-device-confirm{top:26%;font-size:18px;border-radius:18px;border-width:6px}
+#garageWorkshopLayer .garage-device-confirm button{font-weight:bold;font-size:18px;min-width:128px}
+#garageWorkshopLayer .garage-workshop-machines .garage-workshop-status{z-index:6;top:103%;left:10%;right:10%;text-align:center;font-size:17px;background:#123554}
+#garageWorkshopLayer .garage-workshop-machines .garage-workshop-retry{top:103%;z-index:7}

@@ -1,4 +1,5 @@
 import {randomUUID,createHash} from 'node:crypto';
+import {machineOffer,buyMachine} from './garage-machines.mjs';
 import {checkShowcase,buyShowcase} from './garage-showroom.mjs';
 import {createPartnerEnergy} from './garage-partner.mjs';
 import {SPORTS_WEEK} from './sports-season.mjs';
@@ -62,7 +63,7 @@ export function createGarageWorkshopStore({db,one,run,transaction,requireProfile
  const response=(profile,data,extra={})=>({profile,garage:garage.view(profile,data),workshop:view(profile.account),catalog:garageWorkshopCatalog(),...(readWallet&&{boxCrystals:readWallet(profile.account)}),serverTime:now(),...extra});
  function getGarageWorkshop(account){return transaction(()=>{const profile=requireProfile(account);requireContext(profile);return response(profile,garage.read(account));});}
  function validate(body){
-  const extras={claimPartnerEnergy:['shareId','server'],openMarket:[],buyShowcase:['offerId','marketReceiptId','currency','price','walletRevision','server'],buyMarket:['offerId','quantity','marketReceiptId'],startResearch:['recipeId'],startFriendResearch:['recipeId','owner','server','week','hostCarId','instanceId'],finishResearch:['jobId']};
+  const extras={claimPartnerEnergy:['shareId','server'],openMarket:[],buyMachine:['offerId','marketReceiptId','previousId','server','expectedEnergy'],collectMachine:['deviceId','readyAt','server'],buyShowcase:['offerId','marketReceiptId','currency','price','walletRevision','server'],buyMarket:['offerId','quantity','marketReceiptId'],startResearch:['recipeId'],startFriendResearch:['recipeId','owner','server','week','hostCarId','instanceId'],finishResearch:['jobId']};
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||!Object.hasOwn(extras,body.action))fail(400,'GARAGE_WORKSHOP_ACTION','请选择有效的研发或市场操作');
   const allowed=['action','requestId','expectedVersion',...extras[body.action]];
   if(Object.keys(body).some(key=>!allowed.includes(key))||allowed.some(key=>!Object.hasOwn(body,key)))fail(400,'GARAGE_WORKSHOP_FIELDS','研发和市场请求字段无效');
@@ -73,6 +74,11 @@ export function createGarageWorkshopStore({db,one,run,transaction,requireProfile
   if(body.action==='claimPartnerEnergy'&&(!validId(body.shareId)||!Number.isSafeInteger(body.server)))
    fail(400,'GARAGE_PARTNER_FIELDS','请重新选择合作能量。');
   if(body.action==='finishResearch'&&!validId(body.jobId))fail(400,'GARAGE_WORKSHOP_JOB','研发编号无效');
+  if(body.action==='buyMachine'&&(!machineOffer(body.offerId)||!validId(body.marketReceiptId)||
+     body.previousId!==null&&!validId(body.previousId)||!Number.isSafeInteger(body.expectedEnergy)||!Number.isSafeInteger(body.server)))
+   fail(400,'GARAGE_MACHINE_ITEM','请选择市场里的设备');
+  if(body.action==='collectMachine'&&(!machineOffer(body.deviceId)||!Number.isSafeInteger(body.readyAt)||!Number.isSafeInteger(body.server)))
+   fail(400,'GARAGE_MACHINE_ITEM','请选择已安装的设备');
   if(body.action==='buyShowcase')checkShowcase(body);
   if(body.action==='buyMarket'&&(!OFFERS.some(offer=>offer.id===body.offerId)||!Number.isSafeInteger(body.quantity)||body.quantity<1||body.quantity>100||!validId(body.marketReceiptId)))fail(400,'GARAGE_WORKSHOP_PURCHASE','请选择有效的市场商品、数量和开窗回执');
  }
@@ -86,7 +92,7 @@ export function createGarageWorkshopStore({db,one,run,transaction,requireProfile
  function garageWorkshopAction(account,body,context){validate(body);return transaction(()=>{
   const profile=requireProfile(account),visit=body.action==='startFriendResearch';
   if(visit)requireVisit(profile,body,context);else requireContext(profile);
-  if(body.action==='claimPartnerEnergy'||body.action==='buyShowcase'){
+  if(['claimPartnerEnergy','buyShowcase','buyMachine','collectMachine'].includes(body.action)){
    if(body.server!==profile.server)fail(409,'GARAGE_FRIEND_ROOM','请回到自己的车库。');
    requireRoom(profile,account,context);
   }
@@ -101,10 +107,16 @@ export function createGarageWorkshopStore({db,one,run,transaction,requireProfile
   }else if(body.action==='openMarket'){
    const receiptId=uuid(),detail={receiptId,account,requestId:body.requestId,createdAt:time,version:before+1,rulesVersion:VERSION,missionMode:'purchase'};
    run('INSERT INTO garage_market_opens VALUES(?,?,?,?,?)',receiptId,account,before+1,time,JSON.stringify(detail));extra.message='小车市场已打开';
-  }else if(body.action==='buyMarket'||body.action==='buyShowcase'){
+  }else if(body.action==='collectMachine'){
+   extra.production=garage.takeMachine(data,body,time);
+   extra.message='已收取设备产出';garage.write(account,data);
+  }else if(['buyMarket','buyShowcase','buyMachine'].includes(body.action)){
    const open=one('SELECT * FROM garage_market_opens WHERE receipt_id=? AND account=?',body.marketReceiptId,account);if(!open||latestOpen(account)!==body.marketReceiptId)fail(409,'GARAGE_MARKET_OPEN_REQUIRED','请重新打开自己的小车市场');
    let purchase;
-   if(body.action==='buyShowcase'){
+   if(body.action==='buyMachine'){
+    if(!garage.claimed(account))fail(409,'GARAGE_GIFT_REQUIRED','请先领取赛车装备');
+    purchase=buyMachine({profile,body,data,time,receiptId:uuid(),rulesVersion:VERSION});
+   }else if(body.action==='buyShowcase'){
     purchase=buyShowcase({account,body,data,time,rulesVersion:VERSION,readWallet,pay});
    }else{
     const offer=OFFERS.find(offer=>offer.id===body.offerId),totalPrice=offer.price*body.quantity,amount=offer.amount*body.quantity;
@@ -113,7 +125,7 @@ export function createGarageWorkshopStore({db,one,run,transaction,requireProfile
    }
    garage.write(account,data);
    run('INSERT INTO garage_market_purchases VALUES(?,?,?,?,?,?,?,?,?,?)',purchase.receiptId,account,open.receipt_id,purchase.offerId,purchase.quantity,purchase.totalPrice,purchase.resource,purchase.amount,time,JSON.stringify(purchase));
-   missionHooks.carMarket(profile,{receiptId:purchase.receiptId});extra={purchase,message:body.action==='buyShowcase'?'购买成功，已加入车饰收藏':'市场补给已放入车库'};
+   missionHooks.carMarket(profile,{receiptId:purchase.receiptId});extra={purchase,message:body.action==='buyMachine'?'新设备已安装':body.action==='buyShowcase'?'购买成功，已加入车饰收藏':'市场补给已放入车库'};
   }else if(body.action==='startResearch'||visit){
    const friend=visit?researchSource(account,body,time):null;
    garage.requireIdle(data,account);if(active(account))fail(409,'GARAGE_WORKSHOP_BUSY','请先收取当前研发车辆');

@@ -427,3 +427,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 拉力赛分站
 
 `catalog.stations` 提供 20 个本地场景、双等级要求和冠军奖预览，`garage.stations` 为本人的 `best` 数组和 `cups`。`startStation` 只收 `instanceId,previousRaceId,stop`，`stop` 为 1–20 的整数。本人、同站台、己方车库、空闲、等级与扳手都通过才收 5 把。`race.station` 保存本站报名快照，完赛返回 `first,best,cups`。沿用 `rallyBoost,collectTrackItem,skipTrack,finishRace`。分站不能带英雄会报名信息，不写周榜，不扣普通赛的 200 能量。访客不返回分站成绩、赛道机会及补给明细。
+
+### 车车商城设备
+
+- `GET /api/garage/workshop` 的 `catalog.machines` 为十类设备的档位和报价，`garage.machines` 为本人已装设备。原工具箱、轮胎仍保存在各自的旧位，第一档沿用 `installToolbox / unlockTire`。其他档位用 `buyMachine`，除市场请求编号及版本外，提交 `server, marketReceiptId, offerId, previousId, expectedEnergy`。无前一档填 `null`。交易核对等级、实物、余额和时间，订单 `currency=energy`，`resourceBefore/After` 为前后档数，`energyBefore/After` 为实扣前后余额。
+- `collectMachine` 传 `deviceId, readyAt`。从市场操作还需 `server, requestId, expectedVersion`，从基础设备或地面收取升级后的两种设备走普通车库动作。按当次产出到期时间结算，旧时刻不能领到下一份。收取回执包含 `energy, garageXp, wrenches, previousReadyAt, readyAt`。

@@ -182,3 +182,45 @@ test('付款后关窗，迟到回执不打开旧页面，下一次读取取回�
  await f.marketEntry();e.button('小车').click();assert.ok(e.button('去装饰'));
  assert.equal(e.context.BoxCrystals.state.boxCrystals.balance,0);
 });
+
+test('车库设备面板 · 十类可预览，取消不扣，确认防连点，收取后重开保留余额',async t=>{
+ const f=await fixture(t),{e}=f;
+ await f.marketEntry();e.button('设备').click();await settle();
+ e.button('十类设备').click();await settle();
+ const cards=()=>[...e.get('.garage-device-grid').querySelectorAll('.garage-device-card')];
+ assert.equal(cards().length,10);
+ cards()[9].click();assert.ok(e.button('购买设备').disabled);
+ cards()[0].click();e.button('购买设备').click();e.button('取消').click();
+ assert.equal(e.api.garage.energy,5000);assert.equal(e.api.state.marketPurchases.length,0);
+ e.button('购买设备').click();
+ const ok=e.button('确认安装');ok.click();ok.click();await settle();
+ assert.equal(e.api.garage.energy,4700);assert.equal(e.api.state.marketPurchases.length,1);
+ assert.match(e.get('.garage-device-hint').textContent,/已安装/);assert.ok(e.button('收取产出').disabled);
+ e.advance(60000);assert.equal(e.button('收取产出').disabled,false);
+ const collect=e.button('收取产出');collect.click();collect.click();await settle();
+ assert.equal(e.api.garage.energy,4706);assert.equal(e.api.garage.xp,1);
+ e.button('返回设备').click();await settle();
+ assert.equal(e.garage.state.energy,4706);e.button('十类设备').click();await settle();
+ assert.equal(e.api.garage.machines.fire.id,'garage-fire-1');assert.equal(e.api.state.marketPurchases.length,1);
+ assert.equal(f.writes().filter(row=>row.options.body.action==='collectMachine').length,1);
+});
+
+test('升级前余额变化重新报价，错误订单仅复读一次，确认后关窗不再接纳过时界面',async t=>{
+ const f=await fixture(t),e=f.e;
+ await e.api.openMachines();await settle();e.button('购买设备').click();
+ f.store.garageAction(f.a,{action:'buySupply',kind:'energy',quantity:1});
+ e.button('确认安装').click();await settle();await settle();
+ assert.equal(e.api.garage.energy,6000);assert.equal(e.api.state.marketPurchases.length,0);
+ assert.match(e.get('.garage-workshop-status').textContent,/能量已变化/);
+ e.button('购买设备').click();
+ f.transform(result=>({...result,purchase:{...result.purchase,energyAfter:99}}));
+ e.button('确认安装').click();await settle();await settle();
+ assert.match(e.errors.at(-1).message,/设备回执/);
+ assert.equal(e.api.garage.energy,5700);assert.equal(e.api.state.marketPurchases.length,1);
+ assert.equal(f.writes().filter(row=>row.options.body.action==='buyMachine').length,2);
+ e.advance(60000);f.hold('POST');e.button('收取产出').click();
+ const pending=f.writes().at(-1);e.api.close();f.hold('');await pending.deliver();await settle();
+ assert.equal(e.api.visible,false);await e.api.openMachines();await settle();
+ assert.equal(e.api.garage.energy,5706);assert.equal(e.api.garage.xp,1);
+ assert.ok(e.button('收取产出').disabled);
+});

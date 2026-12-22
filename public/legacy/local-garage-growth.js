@@ -176,7 +176,7 @@
    ['repair-arm','机械臂','赛车研发','查看研发材料和进度',goResearch,!root.BoxGarageWorkshop?.openResearch?'研发台尚未就绪':''],
    ['screen-workbench','工作台','赛车改装','查看零件和品质',()=>customize(openTune),custom],
    ['capsule-platform','喷漆台','小车装饰','预览好友赛涂装',()=>customize(openPaint),custom],
-   ['red-machine','红色设备','车库设备','查看工具箱和轮胎',openEquipment,''],
+   ['red-machine','红色设备','车库设备','查看基础设备和十类设备',openEquipment,''],
    ['steering-emblem','方向盘','小车比赛','挑战赛和拉力赛',openRaceGuide,idle]
   ];
   for(const [part,name,label,tip,open,blocked] of parts){
@@ -233,7 +233,7 @@
   let earliest=Infinity;
   for(const wheel of [false,true]){
    const row=wheel?state.tire:state.equipment;
-   const name=wheel?'普通轮胎':'简易工具箱',mature=row&&time()>=row.readyAt;
+   const name=row?.name||(wheel?'普通轮胎':'简易工具箱'),mature=row&&time()>=row.readyAt;
    if(!row&&(!wheel||guest||state.level<(catalog.tire?.level??2)))continue;
    const handler=()=>{
     if(guest)return open();
@@ -251,9 +251,15 @@
   lotSummary();map.append(lot);
   if(Number.isFinite(earliest)&&root.setTimeout)lotTimer=root.setTimeout(()=>{if(area===lot)syncLot();},Math.max(1,earliest-time()+30));
  }
+ function equipmentAction(wheel){
+  const row=wheel?state.tire:state.equipment;
+  if(row&&row.id!==(wheel?catalog.tire.id:'simpleToolbox'))
+   return {action:'collectMachine',deviceId:row.id,readyAt:row.readyAt};
+  return {action:wheel?'collectTire':'collectEnergy'};
+ }
  async function collectOnFloor(wheel){
   const start=revision,fromOwner=ownerVersion;
-  const result=await action({action:wheel?'collectTire':'collectEnergy'});
+  const result=await action(equipmentAction(wheel));
   if(start!==revision||fromOwner!==ownerVersion||layer||!lot||root.BoxScenes.current!=='garage')return;
   if(result?.levelUp){
    levelUp=result.levelUp;mount('garage','我的赛车车库');return;
@@ -272,10 +278,10 @@
  function collectOutput(wheel){
   if(!layer||viewBusy()||readOnly())return;
   production=null;
-  return action({action:wheel?'collectTire':'collectEnergy'});
+  return action(equipmentAction(wheel));
  }
  function deviceAction(row,wheel,base=false){
-  const n=wheel?'普通轮胎':'简易工具箱';
+  const n=row.name||(wheel?'普通轮胎':'简易工具箱');
   const buttonClass=base?'garage-growth-production-bubble '+(wheel?'garage-tire-bubble':'garage-toolbox-bubble'):'garage-growth-equipment-action';
   const collect=button(buttonClass,base?'':wheel?'收取轮胎产出':'收取能量',()=>collectOutput(wheel),time()<row.readyAt);
   if(base){
@@ -287,10 +293,13 @@
  }
  function productionReceipt(container=panel,output=production){
   if(!output)return;
-  const gain=make('div','garage-machine-gain '+(output.equipmentId===catalog?.tire?.id?'garage-tire-gain':'garage-toolbox-gain'));
+  const gain=make('div','garage-machine-gain '+(output.equipmentId===state?.tire?.id?'garage-tire-gain':'garage-toolbox-gain'));
   gain.setAttribute('role','status');
   for(const [id,key,label] of [['xp','garageXp','车库经验'],['energy','energy','能量']]){
    const row=make('b','','+'+output[key]);row.append(prop(id,'garage-machine-earned',label));gain.append(row);
+  }
+  if(output.wrenches){
+   const extra=make('b','','+'+output.wrenches);extra.append(prop('wrench','garage-machine-earned','扳手'));gain.append(extra);
   }
   container.append(gain);
  }
@@ -1077,9 +1086,12 @@
   const rack=make('div','garage-machine-list');
   for(const wheel of [false,true]){
    const row=wheel?state?.tire:state?.equipment,info=wheel?catalog?.tire:catalog?.rules;
+   const upgraded=row&&row.id!==(wheel?catalog?.tire?.id:'simpleToolbox')&&state.machines?.[wheel?'tire':'repair'];
    const tile=make('section','garage-machine');
-   tile.append(make('h3','',wheel?'普通轮胎':'简易工具箱'),prop(wheel?'tire':'toolbox','garage-machine-art'));
-   if(info){
+   tile.append(make('h3','',row?.name||(wheel?'普通轮胎':'简易工具箱')),prop(wheel?'tire':'toolbox','garage-machine-art'));
+   if(upgraded){
+    tile.append(make('p','garage-machine-copy','每 '+upgraded.intervalMs/60000+' 分钟 · 能量 +'+upgraded.energy+' · 车库经验 +'+upgraded.garageXp));
+   }else if(info){
     const minutes=(wheel?info.intervalMs:info.equipmentMs)/60000;
     tile.append(make('p','garage-machine-copy','每 '+minutes+' 分钟 · 能量 +'+(wheel?info.energy:info.equipmentEnergy)+' · 车库经验 +'+(wheel?info.garageXp:info.equipmentGarageXp)));
    }
@@ -1092,6 +1104,7 @@
    }
    rack.append(tile);
   }
+  if(root.BoxGarageWorkshop?.openMachines&&!readOnly())panel.append(button('garage-machine-tasks garage-machine-catalog','十类设备',()=>root.BoxGarageWorkshop.openMachines()));
   panel.append(rack,button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),button('garage-machine-tasks','小车任务',openTasks),status());
   productionReceipt();
   if(state?.equipment||state?.tire)startClock();

@@ -229,3 +229,140 @@ test('付款后写市场回执失败，盒晶、收藏、任务和订单一起�
  x.inspect(db=>db.exec('DROP TRIGGER stop_showcase_order'));
  assert.equal(payWings(x,body).boxCrystals.balance,0);
 });
+
+function machines(t){
+ const x=fixture(t),context={sessionId:'device-room'};
+ const post=body=>x.store.garageWorkshopAction(x.a,body,context);
+ const action=params=>post(x.body({server:1,...params}));
+ const read=()=>x.current().garage;
+ const own=params=>x.store.garageAction(x.a,params,context);
+ const offer=(offerId,previousId=null)=>({action:'buyMachine',offerId,previousId,
+  marketReceiptId:x.current().workshop.marketOpenReceiptId,server:1,expectedEnergy:read().energy});
+ const edit=fn=>x.inspect(db=>{
+  const data=JSON.parse(db.prepare('SELECT data FROM garage_state WHERE account=?').get(x.a).data);
+  fn(data);db.prepare('UPDATE garage_state SET data=? WHERE account=?').run(JSON.stringify(data),x.a);
+ });
+ const take=k=>{
+  const {id,readyAt}=read().machines[k];
+  return {action:'collectMachine',deviceId:id,readyAt,server:1};
+ };
+ return {x,post,action,read,own,offer,edit,take};
+}
+
+test('十类设备各三档，保留前两件旧设备的解锁与专属任务，升级价和产量逐档递增',t=>{
+ const {x,read,action,own,edit,offer,take}=machines(t);
+ x.starter();x.market();
+ edit(d=>{d.xp=5000;d.energy=100000;});
+ own({action:'installToolbox'});own({action:'unlockTire'});
+ const list=x.current().catalog.machines;
+ assert.equal(list.length,10);assert.equal(new Set(list.flatMap(g=>g.tiers.map(s=>s.id))).size,30);
+ for(const group of list){
+  const [first,second,third]=group.tiers;
+  const prev=read().machines[group.kind];
+  if(group.kind==='tire'){
+   rejected(()=>action(offer(second.id,first.id)),'GARAGE_MACHINE_COLLECT');
+   own({action:'collectTire'});
+  }
+  if(!prev)action(offer(first.id));
+  assert.equal(read().machines[group.kind].id,first.id);
+  const due=read().machines[group.kind].readyAt;
+  for(const [old,next] of [[first,second],[second,third]]){
+   assert.ok(next.price>old.price&&next.energy>old.energy&&next.garageXp>old.garageXp);
+   const before=read(),done=action(offer(next.id,old.id));
+   assert.equal(done.purchase.totalPrice,next.price);assert.equal(done.garage.energy,before.energy-next.price);
+   assert.equal(done.garage.machines[group.kind].id,next.id);
+   assert.equal(done.garage.machines[group.kind].readyAt,due);
+   rejected(()=>action(offer(next.id,old.id)),'GARAGE_MACHINE_CHANGED');
+  }
+  rejected(()=>action(offer(second.id,third.id)),'GARAGE_MACHINE_CHANGED');
+ }
+ assert.equal(x.current().workshop.marketPurchases.length,28);
+ assert.equal(read().equipment.id,'garage-repair-3');assert.equal(read().tire.id,'garage-tire-3');
+ rejected(()=>own({action:'collectEnergy'}),'GARAGE_MACHINE_CHANGED');
+ rejected(()=>own({action:'collectTire'}),'GARAGE_MACHINE_CHANGED');
+ x.reopen();x.advance(300000);
+ assert.equal(Object.keys(read().machines).length,10);
+ assert.equal(action(take('fire')).garage.tasks.active.progress,0);
+ const repair=take('repair');delete repair.server;
+ assert.equal(own(repair).garage.tasks.active.progress,1);
+ own({action:'claimTask',taskId:read().tasks.active.id});
+ assert.equal(action(take('tire')).garage.tasks.active.progress,1);
+ own({action:'claimTask',taskId:read().tasks.active.id});
+ for(const k of ['air','wash','rest','paint','lift']){
+  const row=take(k),before=read(),done=action(row);
+  assert.equal(done.garage.energy,before.energy+done.production.energy);
+  assert.equal(done.garage.xp,before.xp+done.production.garageXp);
+  assert.equal(done.garage.wrenches,before.wrenches+done.production.wrenches);
+  rejected(()=>action(row),'GARAGE_MACHINE_CHANGED');
+ }
+ assert.equal(read().tasks.active.progress,5);
+});
+
+test('市场设备报价只在本人车库有效，不可跳档、重复、跨站台或伪报旧设备和能量',t=>{
+ const {x,read,post,action,edit,offer}=machines(t);
+ x.market();const base=offer('garage-fire-1');
+ rejected(()=>action(base),'GARAGE_GIFT_REQUIRED');x.starter();
+ rejected(()=>action({...base,server:2}),'GARAGE_FRIEND_ROOM');
+ rejected(()=>action({...base,price:0}),'GARAGE_WORKSHOP_FIELDS');
+ rejected(()=>action(offer('simpleToolbox')),'GARAGE_MACHINE_ITEM');
+ rejected(()=>action(offer('garage-paint-1')),'GARAGE_MACHINE_LEVEL');
+ rejected(()=>action(offer('garage-fire-2')),'GARAGE_MACHINE_CHANGED');
+ rejected(()=>action(offer('garage-fire-1','simpleToolbox')),'GARAGE_MACHINE_CHANGED');
+ x.market();rejected(()=>action(base),'GARAGE_MARKET_OPEN_REQUIRED');
+ const fresh=offer('garage-fire-1');edit(d=>d.energy=299);
+ rejected(()=>action(fresh),'GARAGE_MACHINE_BALANCE');
+ rejected(()=>action(offer('garage-fire-1')),'GARAGE_MACHINE_ENERGY');
+ assert.equal(read().energy,299);assert.equal(read().machines.fire,undefined);
+ edit(d=>d.energy=300);
+ const body=x.body(offer('garage-fire-1')),before=x.snapshot();
+ x.room(x.a,x.b);rejected(()=>post(body),'GARAGE_WORKSHOP_READ_ONLY');x.room();
+ assert.equal(read().energy,300);
+ const paid=post(body);
+ assert.equal(paid.garage.energy,0);assert.notEqual(x.snapshot(),before);
+ assert.equal(post(body).replayed,true);assert.equal(x.current().workshop.marketPurchases.length,1);
+ rejected(()=>action(fresh),'GARAGE_MACHINE_CHANGED');
+ assert.equal(read().energy,0);assert.equal(x.current().profile.coins,3000);
+});
+
+test('设备开窗和取消不推进 1010，扣能量安装才计一次，写入失败随购买回滚',t=>{
+ const {x,post,offer,read}=machines(t);
+ x.pkToResearch();x.start();x.finish();x.market();
+ assert.equal(x.store.getMissions(x.a).missions.active.step,4);
+ const body=x.body(offer('garage-fire-1')),before=x.snapshot();
+ x.inspect(db=>db.exec("CREATE TRIGGER stop_machine_receipt BEFORE INSERT ON garage_workshop_actions BEGIN SELECT RAISE(ABORT,'machine write failed'); END"));
+ assert.throws(()=>post(body),/machine write failed/);
+ x.inspect(db=>db.exec('DROP TRIGGER stop_machine_receipt'));
+ assert.equal(x.snapshot(),before);
+ const paid=post(body);assert.equal(paid.garage.energy,4200);
+ assert.equal(x.store.getMissions(x.a).missions.active.status,'ready');
+ assert.equal(post(body).replayed,true);assert.equal(read().energy,4200);
+ assert.equal(x.rows('mission_receipts').filter(row=>row.kind==='carMarket').length,1);
+ const claimed=x.store.missionAction(x.a,{action:'claim',missionId:'1010'});
+ assert.equal(claimed.reward.coins,70);
+});
+
+test('设备到点收取、无扳手及满仓保留产出，重开和丢失回执不会多收',t=>{
+ const {x,read,action,post,offer,take,edit,own}=machines(t);
+ x.starter();x.market();action(offer('garage-fire-1'));
+ const collect=take('fire');
+ x.advance(59999);
+ rejected(()=>action(collect),'GARAGE_MACHINE_WAIT');
+ rejected(()=>action({...collect,amount:99}),'GARAGE_WORKSHOP_FIELDS');
+ rejected(()=>action({...collect,readyAt:0}),'GARAGE_MACHINE_CHANGED');
+ rejected(()=>action({...collect,server:2}),'GARAGE_FRIEND_ROOM');
+ x.advance(1);edit(d=>{d.xp=100;d.wrenches=0;});
+ rejected(()=>action(collect),'GARAGE_MACHINE_WRENCH');
+ rejected(()=>action(offer('garage-fire-2','garage-fire-1')),'GARAGE_MACHINE_COLLECT');
+ const body=x.body(collect);
+ edit(d=>{d.energy=999995;d.wrenches=1;});
+ rejected(()=>post(body),'GARAGE_MACHINE_FULL');
+ assert.equal(read().machines.fire.readyAt,collect.readyAt);
+ edit(d=>{d.energy=999994;d.wrenches=1000000;});
+ x.reopen();
+ const done=post(body);
+ assert.equal(done.garage.energy,1000000);assert.equal(done.production.wrenches,0);
+ assert.equal(done.garage.xp,101);assert.equal(post(body).replayed,true);
+ const old={...collect};delete old.server;
+ rejected(()=>own(old),'GARAGE_MACHINE_CHANGED');
+ assert.equal(read().xp,101);
+});

@@ -1,5 +1,6 @@
 import {ALL_CHARMS,charmCollection,readCharmCase} from './garage-charms.mjs';
 import {recoverWrenches,saveWrenchClock,wrenchClock} from './garage-wrenches.mjs';
+import {machineView,collectMachine} from './garage-machines.mjs';
 import {stationBook,enterStation,recordStation} from './garage-stations.mjs';
 import {roadItems,collectRoadItem,payRoadItems} from './garage-road.mjs';
 import {GARAGE_COURSE,courseBook,enterCourse,recordCourse,payTrackEnergy} from './garage-course.mjs';
@@ -69,7 +70,7 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
     delete race.reward.pickupEnergy;delete race.reward.pickupWrenches;
    }
   }
-  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,cars:data.cars.map(({charmVersion,...car})=>enrich(readOnly||!charmVersion?car:{...car,charmVersion})),selectedCarId:data.selectedCarId,xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{...lastTraining(profile.account),...(season?.slot(profile.account,'race',now())!=null&&{sportsRace:true}),challenge:standings(data),course:courseBook(data),stations:stationBook(data),wrenchClock:wrenchClock(data),...(iceCreamStock?{iceCream:iceCreamStock(profile.account)}:{}),tuning:tuningPlans(data,partRuns(profile.account)),completedFriendRaces:countGarageRaces(profile.account),charmCase:charmCollection(data,friendCharmCase(profile.account)),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
+  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,cars:data.cars.map(({charmVersion,...car})=>enrich(readOnly||!charmVersion?car:{...car,charmVersion})),selectedCarId:data.selectedCarId,xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{...lastTraining(profile.account),...(season?.slot(profile.account,'race',now())!=null&&{sportsRace:true}),challenge:standings(data),course:courseBook(data),stations:stationBook(data),machines:machineView(data,device),wrenchClock:wrenchClock(data),...(iceCreamStock?{iceCream:iceCreamStock(profile.account)}:{}),tuning:tuningPlans(data,partRuns(profile.account)),completedFriendRaces:countGarageRaces(profile.account),charmCase:charmCollection(data,friendCharmCase(profile.account)),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
  }
  const response=(profile,data,extra={})=>({profile,garage:view(profile,data),readOnly:false,serverTime:now(),...extra});
  function getGarage(account,ownerAccount=account){return transaction(()=>{
@@ -295,6 +296,7 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
  function equipmentOutput(data,wheel){
   const item=wheel?data.tire:data.equipment;
   if(!item)fail(404,'GARAGE_EQUIPMENT_NOT_FOUND',wheel?'请先解锁普通轮胎':'请先安装简易工具箱');
+  if(item.id!==(wheel?tire.id:'simpleToolbox'))fail(409,'GARAGE_MACHINE_CHANGED','设备已升级，请重新查看新产出');
   if(now()<item.readyAt)fail(409,'GARAGE_EQUIPMENT_NOT_READY','设备还在运转');
   const energy=wheel?tire.energy:R.equipmentEnergy,garageXp=wheel?tire.garageXp:R.equipmentGarageXp;
   addResource(data,'energy',energy);data.xp+=garageXp;
@@ -363,7 +365,7 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
   return {replayed:false,car:enrich(car)};
  }
  function garageAction(account,body,context){
-  const allowed={claimHeroHat:['action','heroWeek','heroServer','hat'],tuneCar:['action','instanceId','previousTier'],startCourse:['action','instanceId','previousRaceId','round'],startChallenge:['action','instanceId','previousRaceId','opponent'],startRally:['action','instanceId','previousRaceId','heroWeek','heroServer'],startStation:['action','instanceId','previousRaceId','stop'],rallyBoost:['action','raceId','stage'],collectTrackItem:['action','raceId','slot'],skipTrack:['action','raceId'],exchangeCar:['action','carId','energy','scoops'],fitCharm:['action','instanceId','charmId','version'],paintCar:['action','instanceId','paintId','previousPaintId'],claimTrainingLesson:['action'],startRaceLesson:['action'],tapRaceBubble:['action','lessonId'],claimRaceLesson:['action','lessonId'],claimStarter:['action'],claimTask:['action','taskId'],selectCar:['action','instanceId'],train:['action','instanceId','mode','lesson'],finishTraining:['action','trainingId'],quickFinish:['action','trainingId'],buySupply:['action','kind','quantity'],unlockTire:['action'],collectTire:['action'],installToolbox:['action'],collectEnergy:['action'],startRace:['action','instanceId','mode'],finishRace:['action','raceId'],abandonRace:['action','raceId'],tutorialNext:['action','index'],skipTutorial:['action']};
+  const allowed={claimHeroHat:['action','heroWeek','heroServer','hat'],tuneCar:['action','instanceId','previousTier'],startCourse:['action','instanceId','previousRaceId','round'],startChallenge:['action','instanceId','previousRaceId','opponent'],startRally:['action','instanceId','previousRaceId','heroWeek','heroServer'],startStation:['action','instanceId','previousRaceId','stop'],rallyBoost:['action','raceId','stage'],collectTrackItem:['action','raceId','slot'],skipTrack:['action','raceId'],exchangeCar:['action','carId','energy','scoops'],fitCharm:['action','instanceId','charmId','version'],paintCar:['action','instanceId','paintId','previousPaintId'],claimTrainingLesson:['action'],startRaceLesson:['action'],tapRaceBubble:['action','lessonId'],claimRaceLesson:['action','lessonId'],claimStarter:['action'],claimTask:['action','taskId'],selectCar:['action','instanceId'],train:['action','instanceId','mode','lesson'],finishTraining:['action','trainingId'],quickFinish:['action','trainingId'],buySupply:['action','kind','quantity'],unlockTire:['action'],collectTire:['action'],collectMachine:['action','deviceId','readyAt'],installToolbox:['action'],collectEnergy:['action'],startRace:['action','instanceId','mode'],finishRace:['action','raceId'],abandonRace:['action','raceId'],tutorialNext:['action','index'],skipTutorial:['action']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'GARAGE_ACTION','请选择有效的车库操作');fields(body,allowed[body.action]);
   return transaction(()=>{const profile=requireProfile(account),data=read(account),levelBefore=garageBuildingLevel(data);expire(data);let extra={},message='';
    if(body.action==='claimHeroHat'){
@@ -434,6 +436,13 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
     const at=now();data.energy-=tire.price;
     data.tire={id:tire.id,name:tire.name,installedAt:at,readyAt:at};
     extra.unlock={id:tire.id,energySpent:tire.price};message='普通轮胎已解锁，点击闪电气泡收取产出';
+   }else if(body.action==='collectMachine'){
+    const live=context?.sessionId&&getLiveActor?.(account,{sessionId:context.sessionId});
+    if(profile.scene!=='garage'||profile.visitOwner!==account||profile.visitTeamId!=null||
+       live?.scene!=='garage'||live.owner!==account||live.server!==profile.server||live.teamId!=null)
+     fail(409,'GARAGE_MACHINE_ROOM','请回到自己的车库再收取');
+    extra.production=collectMachine(data,body,now(),random,recordProduction);
+    message='已收取设备产出';
    }else if(body.action==='collectEnergy'||body.action==='collectTire'){
     extra.production=equipmentOutput(data,body.action==='collectTire');
     message='获得能量+'+extra.production.energy+'，车库经验+'+extra.production.garageXp;
@@ -464,6 +473,7 @@ export function createGarageStore({dropMapPiece,season,iceCreamStock,blocked,res
   for(const {id,quantity} of items)addResource(data,id,quantity);
   write(account,data);
  }
- const garageWorkshopBridge=Object.freeze({read,write,view,claimed:claim,requireIdle});
+ const garageWorkshopBridge=Object.freeze({read,write,view,claimed:claim,requireIdle,
+  takeMachine:(data,body,time)=>collectMachine(data,body,time,random,recordProduction)});
  return{grantGarageGift,garageCatalog,getGarage,getGarageHeroes,garageAction,getGarageCarSnapshot,requireGaragePkIdle,garageWorkshopBridge};
 }
