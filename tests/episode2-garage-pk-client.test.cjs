@@ -107,3 +107,39 @@ test('formal local-online bridges only its authenticated actor PK notification w
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/local-online.js'),'utf8'),context,{filename:'local-online.js'});context.BoxOnline.start({profile:f.r.profile});t.after(()=>context.BoxOnline.close());const socket=sockets[0];socket.readyState=Socket.OPEN;socket.receive({type:'ready',account:f.b});assert.equal(context.BoxOnline.ready,false);
  const count=f.calls.length;socket.receive({type:'garage-pk-updated',account:f.a});await settle();assert.equal(f.calls.length,count);assert.equal(f.r.get('#garagePKNotification'),null);socket.receive({type:'garage-pk-updated',account:f.b});await settle();assert.equal(f.calls.at(-1).account,f.b);assert.equal(f.calls.at(-1).url,'/api/garage/pk');assert.match(f.r.get('#garagePKNotification').textContent,/收到.*邀请/);assert.equal(f.r.api.visible,false);
 });
+
+test('好友赛车 · 两端按每车进度播放五种表情，关闭重开跟上当前路段，不产生表情写入',async t=>{
+ const f=await fixture(t);await settle();const pk=await f.start();
+ const faces=e=>racers(e).map(el=>el.querySelector('.garage-pk-expression'));
+ const read=e=>faces(e).map(el=>{
+  assert.ok(el&&!el.hidden);
+  const id=Number(el.dataset.face),icon=el.querySelector('.garage-pk-emoji');
+  assert.equal(icon.src,'UI/emoji/emoji'+id+'.svg');assert.ok(icon.alt.includes(' · '));
+  assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',icon.src)));return id;
+ });
+ assert.ok(faces(f.e).every(el=>el.hidden));assert.ok(faces(f.r).every(el=>el.hidden));
+ const sequence=[[1,4],[4,2],[2,3],[3,5],[5,1]];
+ for(const [i,want] of sequence.entries()){
+  f.advance(pk.startsAt+Math.round(pk.racers[0].durationMs*(i+.5)/5)-f.now());
+  f.e.advance(0);f.r.advance(0);await settle();
+  if(i===2){
+   f.e.api.close();assert.equal(racers(f.e).length,0);
+   f.e.get('#garagePKNotification').click();await settle();
+  }
+  assert.deepEqual(read(f.e),want);assert.deepEqual(read(f.r),want);
+ }
+ f.advance(pk.readyAt-f.now());await f.e.api.refresh();await f.r.api.refresh();await settle();
+ assert.equal(f.e.api.pk.status,'completed');
+ for(const e of [f.e,f.r])assert.ok(faces(e).every(el=>!el));
+ assert.deepEqual(f.writes().map(row=>row.options.body.action),['invite','accept']);
+});
+
+test('好友赛车 · 两车不同速，先过线的赛车先收起表情，取消比赛一并清除',async t=>{
+ const f=await fixture(t,{trainA:true});await settle();const pk=await f.start();
+ f.advance(pk.startsAt+pk.racers[0].durationMs-f.now());f.e.advance(0);await settle();
+ const bubbles=racers(f.e).map(el=>el.querySelector('.garage-pk-expression'));
+ assert.ok(bubbles[0].hidden);assert.equal(bubbles[1].hidden,false);
+ f.e.button('退出比赛').click();await settle();await f.r.api.refresh();
+ assert.equal(f.e.get('.garage-pk-expression'),null);assert.equal(f.r.get('.garage-pk-expression'),null);
+ assert.equal(f.e.api.pk.receipt,null);
+});

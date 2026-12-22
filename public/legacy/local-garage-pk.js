@@ -131,17 +131,43 @@
   frameTimer=setInterval(()=>{if(!panel||current()?.pkId!==pk.pkId)return;const expiry=panel.querySelector('.garage-pk-expiry');if(expiry)expiry.textContent='邀请剩余 '+Math.max(0,Math.ceil((pk.expiresAt-serverTime())/1000))+' 秒';},250);
  }
  function progress(pk,racer){return pk.status==='completed'?1:Math.min(1,Math.max(0,(serverTime()-pk.startsAt)/racer.durationMs));}
+ // 5068 108927 records five faces during a friend race. Reuse the
+ // supplied box emoticons. Their order and intervals are local.
+ const moods=['咧嘴笑','吃惊','冒汗','期待','生气'];
+ const moodOrder=[[1,4,2,3,5],[4,2,3,5,1]];
+ function expression(el,pk,racer,fraction){
+  const bubble=el.querySelector('.garage-pk-expression');
+  if(!bubble)return;
+  const slot=Math.floor(fraction*moods.length);
+  if(pk.status!=='active'||serverTime()<pk.startsAt||slot>=moods.length){
+   bubble.hidden=true;
+   return;
+  }
+  const id=moodOrder[racer.account===pk.challenger.account?0:1][slot];
+  if(bubble.dataset.face===String(id))return;
+  const icon=node('img','garage-pk-emoji');
+  icon.alt=racer.name+' · '+moods[id-1];icon.draggable=false;
+  icon.addEventListener('error',()=>{if(bubble.dataset.face===String(id))bubble.hidden=true;});
+  icon.src='UI/emoji/emoji'+id+'.svg';
+  bubble.dataset.face=String(id);bubble.replaceChildren(icon);bubble.hidden=false;
+ }
  function tickRace(pk){
   if(!panel||!validScope()||current()?.pkId!==pk.pkId)return;
-  panel.querySelectorAll('.garage-pk-racer').forEach(el=>{const racer=pk.racers.find(row=>row.account===el.dataset.account);if(racer){const fraction=progress(pk,racer);el.style.transform='translate('+348*fraction+'px,'+180*fraction+'px)';el.dataset.progress=String(fraction);}});
+  panel.querySelectorAll('.garage-pk-racer').forEach(el=>{const racer=pk.racers.find(row=>row.account===el.dataset.account);if(racer){const fraction=progress(pk,racer);el.style.transform='translate('+348*fraction+'px,'+180*fraction+'px)';el.dataset.progress=String(fraction);expression(el,pk,racer,fraction);}});
   panel.querySelectorAll('.garage-pk-progress-marker').forEach(el=>{const racer=pk.racers.find(row=>row.account===el.dataset.account);if(racer)el.style.transform='translateX('+Math.round(progress(pk,racer)*680)+'px)';});
   const disc=panel.querySelector('.garage-pk-countdown'),number=disc?.querySelector('strong');if(disc){const remaining=Math.max(0,Math.ceil((pk.startsAt-serverTime())/1000));disc.hidden=remaining===0;if(number)number.textContent=String(remaining);disc.setAttribute('aria-label','比赛倒计时 '+remaining);}
   const timing=panel.querySelector('.garage-pk-race-timing');if(timing)timing.textContent=serverTime()<pk.startsAt?'准备出发':'比赛用时 '+(Math.max(0,serverTime()-pk.startsAt)/1000).toFixed(1)+' 秒';
  }
  function track(pk){
   const stage=node('div','garage-pk-track');stage.setAttribute('aria-label','两位好友的赛车赛道');
-  pk.racers.forEach((racer,index)=>{const car=node('div','garage-pk-racer');car.dataset.account=racer.account;car.style.left=(index?430:310)+'px';car.style.top=(index?113:235)+'px';if(racer.car.image)car.append(image(racer.car.image,'garage-pk-racer-image',racer.car.name,racer.car.paintId,racer.car.charmId));car.append(node('span','garage-pk-racer-name',racer.name+' · '+racer.car.name));stage.append(car);});panel.append(stage);
-  const bar=node('div','garage-pk-progress');bar.setAttribute('aria-label','双方比赛进度');pk.racers.forEach((racer,index)=>{const marker=node('span','garage-pk-progress-marker',racer.name);marker.dataset.account=racer.account;marker.style.bottom=(index?42:16)+'px';bar.append(marker);});bar.append(node('span','garage-pk-progress-end','END'));panel.append(bar);
+  pk.racers.forEach((racer,index)=>{const car=node('div','garage-pk-racer');car.dataset.account=racer.account;car.style.left=(index?430:310)+'px';car.style.top=(index?113:235)+'px';if(racer.car.image)car.append(image(racer.car.image,'garage-pk-racer-image',racer.car.name,racer.car.paintId,racer.car.charmId));car.append(node('span','garage-pk-racer-name',racer.name+' · '+racer.car.name));
+   if(pk.status==='active'){
+    const bubble=node('span','garage-pk-expression');
+    bubble.hidden=true;bubble.dataset.lane=String(index);car.append(bubble);
+   }
+   stage.append(car);
+  });panel.append(stage);
+  const bar=node('div','garage-pk-progress');bar.setAttribute('aria-label','双方比赛进度');pk.racers.forEach((racer,index)=>{const marker=node('span','garage-pk-progress-marker',racer.name);marker.dataset.account=racer.account;marker.style.bottom=(index?-19:8)+'px';bar.append(marker);});bar.append(node('span','garage-pk-progress-end','END'));panel.append(bar);
   if(pk.status==='active'){const disc=node('div','garage-pk-countdown');disc.append(node('strong','',''));panel.append(disc,node('p','garage-pk-race-timing',''),button('garage-pk-cancel garage-pk-exit-race','退出比赛',()=>act('cancel')));frameTimer=setInterval(()=>tickRace(pk),50);}
   tickRace(pk);
  }
