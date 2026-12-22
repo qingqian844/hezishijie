@@ -30,7 +30,7 @@
   let spiritState=null,spiritCatalog=null,readVersion=0,writeVersion=0,countdownTimer=null,clockOffset=0,detailTab='information',battleEvents=[],selectedEgg='',eggPage=1,refreshQueued=false;
   let returnFocus=null,errorText='',initialized=false;
   let hatchReceipt=null,tutorial=null,tutorialTimer=null;
-  let medicineFocus='',fightItems=false,fightTeam=false,fightMove='',fightOpening=false;
+  let medicineReceipt=null,medicineFocus='',fightItems=false,fightTeam=false,fightMove='',fightOpening=false;
   let paintedFight='',fightBar=null;
   let room=null,explanation=-1,decision=null,albumId='',albumStage=0;
   let cardContext=null,cardVersion=0,cardLoading=false,cardExpanded=false,cardTab='information',practice=null;
@@ -144,7 +144,7 @@
   function mount(mode,title){
     if(mode!=='nurseryVisits')visitBook=null;
     decision=null;
-    fightItems=false;fightTeam=false;medicineFocus='';fightMove='';battleEvents=[];fightOpening=false;
+    fightItems=false;fightTeam=false;medicineReceipt=null;medicineFocus='';fightMove='';battleEvents=[];fightOpening=false;
     fightBar=null;paintedFight='';
     if(trialContext&&!['trial','fight'].includes(mode)){writeVersion++;busy=false;trialContext=null;trialReady=false;trialLoading=false;trialSelected='';}
     if(mode!=='card'&&mode!=='practice'){cardVersion++;cardContext=null;cardLoading=false;}if(mode!=='practice')practice=null;
@@ -876,23 +876,28 @@
     const locked=spiritLocked(row);
     const grid=medicineGrid(rows,10,item=>{
       if(busy||locked||decision||!usableMedicine(item,row)||profile.revision!==expectedRevision)return;
-      medicineFocus=item.id;
+      medicineFocus=item.id;medicineReceipt=null;
       const use=async()=>{
         if(token!==revision||kind!=='storage'||selectedSpirit!==row.instanceId)return;
         const result=await act({action:'useMedicine',instanceId:row.instanceId,medicineId:item.id,expectedRevision});
         if(token!==revision||kind!=='storage')return;
         if(!result){reloadSpirits();return;}
-        const note=panel.querySelector('.spirit-medicine-note');
-        if(note)note.textContent=result.message;
+        // A same-revision profile refresh can redraw the bag after the last
+        // dose disappears. Keep the confirmed message on this pet only.
+        if(result.medicineUsed?.id!==item.id||profile.revision!==result.profile?.revision||
+           selectedSpirit!==row.instanceId||detailTab!=='items')return;
+        medicineReceipt={instanceId:row.instanceId,revision:profile.revision,message:result.message};
+        renderStorage();
       };
       askSpirit('给'+row.name+'使用1份'+item.name+'？\n'+medicineEffect(item)+'（不超过上限）',[['使用',use],['再想想']]);
     },item=>busy||locked||!usableMedicine(item,row)||knownNumber(expectedRevision)===null,active?.id);
     const hint=locked?'正在培养或战斗，暂时不能使用':!active?'在自己的精灵小屋看攻略可获得药品':
       active.name+' · '+medicineEffect(active)+(usableMedicine(active,row)?'':'（已满）');
-    const note=make('div','spirit-medicine-note',hint);note.setAttribute('role','status');
+    if(medicineReceipt&&(medicineReceipt.instanceId!==row.instanceId||medicineReceipt.revision!==profile.revision))medicineReceipt=null;
+    const note=make('div','spirit-medicine-note',medicineReceipt?.message||hint);note.setAttribute('role','status');
     for(let i=0;i<rows.length;i++){
       const slot=grid.children[i];
-      const describe=()=>{note.textContent=slot.title;};
+      const describe=()=>{medicineReceipt=null;note.textContent=slot.title;};
       slot.addEventListener('mouseenter',describe);slot.addEventListener('focus',describe);
     }
     info.append(grid,medicinePager(),note);
@@ -938,7 +943,7 @@
   function bagTabs(empty){
     const tabs=make('div','bag-detail-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','精灵详情');
     for(const [id,label] of [['information','信息'],['attributes','属性'],['skills','技能'],['items','道具']]){
-      const control=button('bag-detail-tab',label,()=>{if(busy||empty)return;detailTab=id;renderStorage();});
+      const control=button('bag-detail-tab',label,()=>{if(busy||empty)return;medicineReceipt=null;detailTab=id;renderStorage();});
       bagTabFace(control,label,id===detailTab);control.setAttribute('role','tab');control.disabled=empty||busy;
       tabs.append(control);
     }
@@ -1030,7 +1035,7 @@
       panel.append(make('div','bag-empty','背包里还没有精灵。\n到仓库选择一只“带走”吧！'),empty);
     }
     const slots=make('div','bag-slots');for(let index=0;index<5;index++){
-      const item=rows[index],control=button('bag-slot',item?item.name+' LV'+levelText(item):'空背包位置'+(index+1),()=>{if(item&&!busy){selectedSpirit=item.instanceId;renderStorage();}});control.disabled=busy||!item;control.setAttribute('aria-pressed',String(item?.instanceId===selectedSpirit));
+      const item=rows[index],control=button('bag-slot',item?item.name+' LV'+levelText(item):'空背包位置'+(index+1),()=>{if(item&&!busy){medicineReceipt=null;selectedSpirit=item.instanceId;renderStorage();}});control.disabled=busy||!item;control.setAttribute('aria-pressed',String(item?.instanceId===selectedSpirit));
       if(item){
         control.dataset.instance=item.instanceId;const viewport=make('span','bag-slot-art'),img=make('img');img.src='UI/companions/episode2/spirit-bag-selected-slot-r04.png';img.alt='';img.draggable=false;viewport.append(img);const ordinalArt=make('span','bag-slot-ordinal-art'),ordinalImage=make('img');ordinalImage.src=img.src;ordinalImage.alt='';ordinalImage.draggable=false;ordinalArt.append(ordinalImage);control.append(viewport,ordinalArt,make('span','bag-slot-ordinal',index+1),make('span','bag-slot-level','LV'+levelText(item)),bagPicture(item,'bag-slot-picture'));
         for(const [field,max,kindName]of[['hp','maxHp','hp'],['mp','maxMp','mp']]){const value=knownNumber(item[field]),limit=knownNumber(item.stats?.[max]),bar=make('span','bag-slot-'+kindName),fill=make('span','bag-slot-meter'),text=make('span','bag-slot-meter-text',(kindName==='hp'?'HP：':'MP：')+(value===null||limit===null?'—':value+'/'+limit));bar.setAttribute('aria-label',text.textContent);fill.style.width=value===null||limit===null||limit===0?'0%':Math.max(0,Math.min(100,value/limit*100))+'%';bar.append(fill,text);control.append(bar);}control.append(make('span','bag-slot-name',item.name));

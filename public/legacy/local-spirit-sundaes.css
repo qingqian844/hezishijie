@@ -1,0 +1,44 @@
+/* BOX乐园 · Summer replay inside the fixed game stage. */
+#spiritSundaes{position:absolute;inset:0;z-index:974;display:grid;place-items:center;background:#1b233d70;
+ color:#713623;font:bold 18px/1.3 "Microsoft YaHei","PingFang SC",sans-serif}
+#spiritSundaes *{box-sizing:border-box}
+#spiritSundaes :is(h2,h3,p){margin:0}
+#spiritSundaes button{font:inherit;color:white;cursor:pointer;min-height:40px;padding:0 21px;border-radius:25px;
+ background:linear-gradient(#71dad7,#21afa8 47%,#028884 49%,#1ea195);border:2px solid #11616d;
+ box-shadow:inset 0 3px #c4f8f0,0 3px #164656;text-shadow:0 2px #096777}
+#spiritSundaes button:focus-visible{outline:3px solid #66328a;outline-offset:3px}
+#spiritSundaes button:enabled:hover{filter:brightness(1.1)}
+#spiritSundaes button:enabled:active{transform:translateY(2px)}
+#spiritSundaes button:disabled{filter:grayscale(.85);cursor:default}
+#spiritSundaes .sundae-window{position:relative;width:697px;height:509px;margin-top:18px;border:8px solid #166d8e;
+ background:linear-gradient(#c7ffff,#7be1ed 43%,#27bbd7 80%,#a9f4e5 81%,#b7f7eb);
+ box-shadow:inset 0 0 0 6px #e8fff9,0 6px #143e61,0 15px 30px #1d162155;
+ border-radius:32px;text-align:center}
+#spiritSundaes .sundae-window::before{content:"";position:absolute;left:-20px;top:-10px;right:-20px;height:76px;
+ border:4px solid #873349;border-radius:34px 34px 16px 16px;box-shadow:0 5px #84354f,0 10px #45275242,inset 0 6px #fff8c780;
+ background:linear-gradient(transparent 60%,#8a1c2738 61%,#ffeff62b 86%),
+ repeating-linear-gradient(90deg,#ff6360 0 47px,#fff6cf 47px 95px)}
+#spiritSundaes h2{position:relative;display:inline-block;top:-19px;border-radius:35px;background:linear-gradient(#ffe783,#ffa528);
+ font-size:35px;line-height:62px;letter-spacing:4px;padding:0 33px;text-shadow:0 2px #fff6a0;color:#86342b;
+ border:4px solid #8b4033;box-shadow:inset 0 4px white,0 4px #7d3142}
+#spiritSundaes .sundae-close{position:absolute;right:-3px;top:6px;width:43px;height:43px;padding:0;font:bold 34px/36px Arial;
+ background:linear-gradient(#ffba46,#eb473d);border-color:#832035;box-shadow:inset 0 3px #ffd3ab,0 3px #822336;text-shadow:0 2px #982e29}
+#spiritSundaes .sundae-stamp{margin:12px auto 8px;color:#135874;font-size:17px}
+#spiritSundaes .sundae-case{display:flex;gap:20px;justify-content:center}
+#spiritSundaes .sundae-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;
+ width:293px;height:282px;padding:7px 7px 14px;border:3px solid #24899f;border-radius:22px;
+ background:radial-gradient(circle at 50% 29%,#fff,#ffedc6 57%,#fffbdd 58%);box-shadow:inset 0 4px white,0 4px #1784aa}
+#spiritSundaes .sundae-card[data-treat="kaleidoscope"]{background:radial-gradient(circle at 50% 29%,#fff,#ffdada 57%,#fffbdd 58%)}
+#spiritSundaes .sundae-tag{position:absolute;top:12px;left:10px;color:#fff9d1;border-radius:14px;padding:4px 10px;
+ background:#c84852;box-shadow:0 2px #8e364b;font-size:15px;transform:rotate(-8deg)}
+#spiritSundaes .sundae-art{width:125px;height:136px;object-fit:contain;max-width:none;pointer-events:none;
+ filter:drop-shadow(0 3px 1px #53282c33)}
+#spiritSundaes h3{color:#92354e;font-size:24px;line-height:31px}
+#spiritSundaes .sundae-effect{font-size:17px;line-height:24px;margin-bottom:6px}
+#spiritSundaes .sundae-confirm{display:flex;gap:12px}
+#spiritSundaes .sundae-confirm button{padding:0 13px}
+#spiritSundaes :is(.sundae-no,.sundae-bag){background:linear-gradient(#fff4b7,#ffb639);color:#79411c;
+ border-color:#a7502f;box-shadow:inset 0 3px white,0 3px #903a26;text-shadow:0 1px #fff8af}
+#spiritSundaes .sundae-note{margin-top:18px;font-size:18px;color:#144c65;line-height:32px}
+#spiritSundaes .sundae-local{position:absolute;bottom:14px;left:0;right:0;font-size:14px;color:#21667b}
+#spiritSundaes .sundae-hint{margin:105px auto 20px;width:565px;color:#0f516e;font-size:20px}

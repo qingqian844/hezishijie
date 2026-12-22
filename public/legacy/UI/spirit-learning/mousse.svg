@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="156" viewBox="0 0 140 156">
+ <title>又一喜慕丝 · 复原版插画</title>
+ <defs>
+  <linearGradient id="stick"><stop stop-color="#e88e4f"/><stop offset=".5" stop-color="#ffeab6"/><stop offset="1" stop-color="#ffc06a"/></linearGradient>
+  <linearGradient id="cream"><stop stop-color="#ffacb7"/><stop offset=".25" stop-color="#fff5dc"/><stop offset=".67" stop-color="#fff2bd"/><stop offset="1" stop-color="#ec825d"/></linearGradient>
+  <linearGradient id="choc" x2=".5" y2="1"><stop stop-color="#e18c53"/><stop offset=".5" stop-color="#a34a4c"/><stop offset="1" stop-color="#69273d"/></linearGradient>
+ </defs>
+ <g transform="rotate(10 70 80)" stroke="#5f2833" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="60" y="88" width="20" height="63" rx="10" fill="url(#stick)"/>
+  <path d="M68 123V140" stroke="#d49558" stroke-width="2.5"/>
+  <path d="M30 38Q31 8 70 7Q109 8 110 39V94Q110 114 92 114H48Q30 114 30 94Z" fill="url(#cream)"/>
+  <path d="M31 84Q48 75 68 83Q85 91 109 79V94Q90 105 68 96Q51 90 31 97Z" fill="#ff6784" stroke="#df6275" stroke-width="2"/>
+  <path d="M46 96V103Q46 106 52 106M47 70V77" stroke="white" fill="none" stroke-width="5"/>
+  <path d="M27 43Q25 4 69 4Q113 4 113 42V59Q107 73 99 61Q88 47 84 66C81 83 66 79 66 62C66 52 57 46 51 57Q43 70 36 58L28 56Z" fill="url(#choc)"/>
+  <path d="M39 34Q44 16 65 15" stroke="#ffcd9c" stroke-width="7" fill="none"/>
+  <path d="M93 29L101 36M48 43L56 39" stroke="#ffb8c4" stroke-width="5"/>
+  <path d="M76 25L72 32M85 46L92 43" stroke="#ffe55d" stroke-width="5"/>
+  <path d="M32 111L42 120M104 120L112 112" stroke="#fff6be" stroke-width="3"/>
+ </g>
+</svg>

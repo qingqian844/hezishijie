@@ -811,3 +811,17 @@ test('阿瓜的号召及雷老虎的传雷约定不覆盖原场景操作',async(
     assert.equal(frame(e)?.src,'canvas/pond/index.html?v=video-307#'+stop);
   }
 });
+
+
+test('奶泡泡给雪糕铺留第四项，不占电影院和任务，不自动领取，离场不能继续点旧对话',()=>{
+ const e=environment();
+ let opens=0;e.ctx.BoxSundaes={open(){opens++;},close(){}};
+ e.ctx.BoxScenes.load('2');e.adoptReal(savedProfile(e,{scene:'2',visitOwner:''}));
+ e.ctx.BoxSocial.owner=null;
+ const talk=()=>{e.open('parkSnack',scenes['2'].dialogues[2]);return e.control('event4');};
+ const first=talk();assert.equal(first.textContent,'精灵雪糕铺');
+ assert.equal(e.control('event1').textContent,'盒子电影院');assert.equal(e.control('event3').textContent,'防蚊小妙招');
+ first.click();first.onclick();assert.equal(opens,1);
+ const old=talk();e.ctx.BoxScenes.load('4');old.onclick();
+ assert.equal(opens,1);assert.equal(e.transport.length,0);
+});

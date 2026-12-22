@@ -10,6 +10,7 @@ import {bossView,openBoss,winBoss,towerView,openTower,winTower,requireNursery} f
 import {holdsEgg,isAway} from './spirit-wetland.mjs';
 import {courseView,requireCourse,openCourse,winCourse,createCourseChests,createCourseEntries} from './spirit-course.mjs';
 import {createFriendPractice} from './spirit-practice.mjs';
+import {createSundaes} from './spirit-sundaes.mjs';
 import {createClassroom,enrolled} from './spirit-classroom.mjs';
 import {createSpiritShop} from './spirit-shop.mjs';
 import {createSpiritState} from './spirit-state.mjs';
@@ -492,7 +493,8 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     expired(data);
     return {account,...mirrorIntel(data)};
   }
+  const sundaes=createSundaes({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
   const shop=createSpiritShop({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
   const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp,hasEggSpace,egg,random});
-  return {...classroom,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
+  return {...sundaes,...classroom,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
 }

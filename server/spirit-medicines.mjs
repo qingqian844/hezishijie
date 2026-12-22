@@ -12,7 +12,9 @@ const medicines=[
   // recovery values distinguish the three local play rewards.
   ['20001','宠物糖果·甜橙',15,0,'candy-20001.svg'],
   ['20002','宠物糖果·薄荷',0,12,'candy-20002.svg'],
-  ['20003','宠物糖果·星光',10,8,'candy-20003.svg']
+  ['20003','宠物糖果·星光',10,8,'candy-20003.svg'],
+  ['mousse','又一喜慕丝',70,70,'mousse.svg'],
+  ['kaleidoscope','又一喜万花筒',80,80,'kaleidoscope.svg']
 ].map(([id,name,hp,mp,file])=>({
   id,name,hp,mp,image:'/legacy/UI/spirit-learning/'+file,
   description:[hp&&'HP +'+hp,mp&&'MP +'+mp].filter(Boolean).join('，')+'。在精灵背包或单人战斗中使用。'

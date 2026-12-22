@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="156" viewBox="0 0 140 156">
+ <title>又一喜万花筒 · 复原版插画</title>
+ <defs>
+  <linearGradient id="waffle"><stop stop-color="#d7853d"/><stop offset=".43" stop-color="#ffdc74"/><stop offset="1" stop-color="#f79938"/></linearGradient>
+  <radialGradient id="mint" cx=".32" cy=".27" r=".8"><stop stop-color="#f8ffd6"/><stop offset=".45" stop-color="#79ead3"/><stop offset="1" stop-color="#14a0bc"/></radialGradient>
+  <radialGradient id="berry" cx=".33" cy=".2" r=".85"><stop stop-color="#fff6de"/><stop offset=".45" stop-color="#ffada7"/><stop offset="1" stop-color="#ea4192"/></radialGradient>
+  <radialGradient id="lemon" cx=".27" cy=".18" r=".8"><stop stop-color="white"/><stop offset=".48" stop-color="#ffe774"/><stop offset="1" stop-color="#ff8138"/></radialGradient>
+ </defs>
+ <g transform="rotate(-9 70 80)" stroke="#753341" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M30 74L64 147Q71 157 76 147L110 74Z" fill="url(#waffle)"/>
+  <path d="M54 117L97 88M62 134L86 119M41 92L83 120M64 88L94 107M54 96L67 87" fill="none" stroke="#c17535" stroke-width="3"/>
+  <path d="M26 73Q52 81 114 73L108 89Q76 99 32 89Z" fill="#ffe08a"/>
+  <path d="M82 73Q71 55 86 31L106 16Q116 39 104 59Z" fill="#6abd55"/>
+  <path d="M85 55Q108 32 132 47Q115 70 89 68Z" fill="#b4dc4b"/>
+  <circle cx="64" cy="33" r="29" fill="url(#lemon)"/>
+  <path d="M48 22L52 18" stroke="#fffdef" stroke-width="7"/>
+  <path d="M18 55Q26 31 47 34Q78 37 76 68C88 82 70 88 60 81Q52 95 41 81C27 88 11 78 18 70Z" fill="url(#mint)"/>
+  <path d="M57 60Q67 32 94 38Q118 43 119 65C132 83 113 88 100 80Q88 96 80 81C60 89 49 78 57 60Z" fill="url(#berry)"/>
+  <path d="M30 56Q34 45 43 45M69 58Q73 50 81 49" fill="none" stroke="white" stroke-width="6"/>
+  <path d="M94 57L101 61M35 69L40 65M76 31L82 27" stroke="#fff6b2"/>
+  <path d="M52 56L54 62M83 70L89 68" stroke="#ab4f48" stroke-width="4"/>
+ </g>
+</svg>

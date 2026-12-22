@@ -264,6 +264,10 @@ test('E1 bag: ten slots, full HP never wastes a capsule, cancel is free and conf
  assert.equal(e.saved.inventory.spirits[0].hp,e.saved.inventory.spirits[0].stats.maxHp);
  assert.equal(e.label('柠檬味胶囊'),undefined);
  assert.match(e.get('.spirit-medicine-note').textContent,/已使用柠檬味胶囊/);
+ e.api.onProfile(e.saved);
+ assert.match(e.get('.spirit-medicine-note').textContent,/已使用柠檬味胶囊/);
+ e.api.onProfile({...e.saved,revision:e.saved.revision+1});
+ assert.doesNotMatch(e.get('.spirit-medicine-note').textContent,/已使用/);
 });
 test('combat tray: no writes on open/close; a capsule submits one guarded move, with counterattack',async()=>{
  const e=await setup(),row=await e.born();e.api.openGrowth(row.instanceId);await settle();e.label('教学战斗').click();await settle();

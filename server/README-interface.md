@@ -589,3 +589,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 三层 1014、四层 1019、五层 1024 在开战目标中分别增加 `mask:tower-flame`、`mask:tower-bear`、`mask:tower-eagle`。均为本地键，originalItemId 为空。塔战的 towerMask、itemsGranted、towerMisses 与第 355 批同义。
 - 结算只用本场目标实际携带的奖项。兼容只有武器的旧目标，保底进度、同日结算和领取记录保持不变。
+
+### BOX 乐园精灵雪糕（第 371 批）
+
+- `GET /api/spirits/sundaes` 返回本人两件道具的恢复量、实时数量、领取状态与原收据。`POST /api/spirits/sundaes/action` 只收 claim、version 1、server、id（mousse 或 kaleidoscope）、confirmed true 和 requestId。
+- 限本人在原站台公开场景 2。每人每种唯一，背包增量和收据同事务提交。相同编号同参数只读原单和实时库存。消耗走 useMedicine 或单人战斗现有 medicine 回合。
