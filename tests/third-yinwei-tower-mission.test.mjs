@@ -111,7 +111,10 @@ test('first true guard-bound Lv2 win persists, replay is once, manual completion
  x.reopen();assert.equal(mission(x,a).ready,true);const done=act(x,a,{action:'complete',missionId:3});assert.equal(done.yinweiMissions.activeId,4);assert.deepEqual(done.yinweiMissions.completed.at(-1).reward,{xpAdded:200,ordersAdded:50,coinsAdded:600,itemsGranted:[]});
  assert.equal(done.profile.coins,before.coins+15+600);assert.equal(x.world.getKunta(a).kunta.secretOrders,beforeK.secretOrders+3+50);
  assert.equal(x.world.getKunta(a).kunta.totalXp,beforeK.totalXp+104+200);assert.equal(x.world.getKunta(a).kunta.chapterCount,beforeK.chapterCount+1);
- assert.deepEqual(x.world.getKunta(a).kunta.bag,beforeK.bag);assert.deepEqual(economic(x,a),{...before,coins:before.coins+15+600});assert.deepEqual(mission(x,b),beforePeer);
+ assert.equal(beforeK.loadout.weapon.durability,20);
+ assert.deepEqual(x.world.getKunta(a).kunta.bag,beforeK.bag.map(item=>
+  item.instanceId===beforeK.loadout.weapon.instanceId?{...item,durability:18}:item));
+ assert.deepEqual(economic(x,a),{...before,coins:before.coins+15+600});assert.deepEqual(mission(x,b),beforePeer);
  x.reopen();assert.equal(act(x,a,{action:'complete',missionId:3}).replayed,true);assert.equal(x.world.getKunta(a).kunta.totalXp,beforeK.totalXp+104+200);
  assert.equal(x.world.getProfile(a).coins,before.coins+15+600);assert.equal(x.world.getKunta(a).kunta.secretOrders,beforeK.secretOrders+3+50);
 });

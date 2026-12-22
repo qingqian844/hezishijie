@@ -3,31 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>小强训练师 · 装备升星</title>
+  <title>小强训练师 · 升星与修复</title>
   <link rel="stylesheet" href="merchant.css">
-  <link rel="stylesheet" href="trainer.css?v=video-361">
+  <link rel="stylesheet" href="trainer.css?v=video-362">
   <script defer src="/legacy/local-api.js"></script>
   <script defer src="/legacy/local-kunta-card.js?v=video-356"></script>
-  <script defer src="trainer.js?v=video-361"></script>
+  <script defer src="trainer.js?v=video-362"></script>
 </head>
 <body>
 <main>
   <header>
-    <h1>小强训练师 · 装备升星</h1>
-    <p>密令 <strong id="orders">—</strong>　橡皮筋 <strong id="bands">—</strong></p>
+    <h1>小强训练师 · 升星与修复</h1>
+    <p>盒币 <strong id="coins">—</strong>　密令 <strong id="orders">—</strong>　橡皮筋 <strong id="bands">—</strong></p>
     <button id="refresh">刷新</button>
   </header>
   <section>
     <aside>
-      <p>每升一星，武器加 1 点力量，面具加 2 点体力。穿戴后生效！</p>
+      <p id="teaching">每升一星，武器加 1 点力量，面具加 2 点体力。穿戴后生效！</p>
       <img src="../../map/npc/trainer.png" alt="小强训练师">
       <h2 id="level">我的昆塔</h2>
-      <div>打塔怪或完成道场训练，可以收集密令和橡皮筋。<br>每件装备最多升到三星。</div>
+      <div>武器、面具最高三星。<br>耐久为零会自动卸下，<br>修好后可重新穿戴。</div>
     </aside>
     <article>
       <nav id="categories" aria-label="装备分类和翻页">
         <button id="weapons" aria-pressed="true">武器</button>
         <button id="masks" aria-pressed="false">面具</button>
+        <button id="repairs" aria-pressed="false">修复</button>
         <button id="prev" aria-label="上一页">◀</button>
         <output id="page">1 / 1</output>
         <button id="next" aria-label="下一页">▶</button>
@@ -40,7 +41,7 @@
       </div>
     </article>
   </section>
-  <footer>只升级选中的一件装备，不消耗盒币，不影响穿戴状态。<small>复原版 · 本地升星规则</small></footer>
+  <footer>升星用密令和橡皮筋，修复用密令和盒币。<small>复原版 · 本地升星与修复规则</small></footer>
 </main>
 </body>
 </html>

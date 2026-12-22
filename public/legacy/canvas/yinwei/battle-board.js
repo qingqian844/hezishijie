@@ -64,7 +64,9 @@
       }
       const b=button('',()=>{selectedItem=item.instanceId;slot=item.type==='mask'?'mask':null;dialog='bag';render();},'tw-bag-item',state.busy||blocked());
       const name=item.name+(item.equippedSlot!=null?' · 已装备':'');
-      b.title=name;b.setAttribute('aria-label',name);b.append(icon(item));
+      b.title=name+(item.maxDurability?' · 耐久 '+item.durability+'/'+item.maxDurability:'');
+      b.setAttribute('aria-label',name);b.append(icon(item));
+      if(item.durability===0)b.append(node('small','tw-broken','修'));
       if(item.equippedSlot!=null)b.append(node('small','','✓'));
       grid.append(b);
     }
@@ -146,7 +148,9 @@
             .map(([k,text])=>text+' +'+item.bonuses[k]).join('　'):'';
         const detail=(item.type==='mask'||item.skill)&&item.description?item.description:stats;
         const minimum=state.level<item.levelReq?'（当前 Lv'+state.level+'，等级不足）':'';
-        const info=node('p','',item.name+' · Lv'+item.levelReq+minimum);
+        const wear=item.maxDurability?'　耐久 '+item.durability+'/'+item.maxDurability:'';
+        const info=node('p','',item.name+' · Lv'+item.levelReq+minimum+wear);
+        if(item.durability===0)info.append(node('span','tw-mend-tip','　请找小强修复'));
         if(detail)info.append(item.attribute?node('br'):node('span','','　'),node('span','',detail));
         p.append(info);
         if(item.equippedSlot!=null)controls.append(button('卸下',()=>mutate('unequip',{slot:item.equippedSlot}),'tw-button',state.busy||blocked()));
@@ -155,7 +159,7 @@
           for(const dest of slots){
             if(slot!==null&&slot!==dest)continue;
             controls.append(button(dest==='weapon'?'装备主武器':dest==='talisman'?'装备主法宝':dest==='mask'?'戴上面具':'辅助位 '+(dest+1),
-             ()=>mutate('equip',{instanceId:item.instanceId,slot:dest}),'tw-button primary',state.busy||blocked()||state.level<item.levelReq));
+             ()=>mutate('equip',{instanceId:item.instanceId,slot:dest}),'tw-button primary',state.busy||blocked()||item.durability===0||state.level<item.levelReq));
           }
         }
       }else p.append(node('p','','背包里暂时没有这一类装备'));

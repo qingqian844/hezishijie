@@ -20,7 +20,17 @@ async function battle(dto,targetId=1000,patch={}){
  const {TOWER_TARGET_BY_ID,TOWER_RULES}=await import('../../server/tower-catalog.mjs'),target=clone(TOWER_TARGET_BY_ID.get(targetId));
  return {id:'7a12316e-9fce-4b66-87a5-ef274e5dca00',mode:'tower',kind:'kuntaTower',rulesVersion:1,status:'active',server:1,scene:target.scene,returnScene:target.scene,floor:target.floor,target,combat:clone(dto.combat),ownedLoadout:clone(dto.loadout),turn:0,playerHp:dto.combat.maxHp,playerMaxHp:dto.combat.maxHp,enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,enemyName:target.name,focusUsed:false,attacks:0,defends:0,startedAt:100000,nextTurnAt:100000,expiresAt:1300000,endedAt:null,qualified:false,receiptId:null,receipt:null,growth:null,rules:{...clone(TOWER_RULES),floor:target.floor,scene:target.scene},log:['合同夹具服务器塔战回执'],...patch};
 }
-function receipt(b,patch={}){return {id:'kunta-tower:'+b.id,kind:'kuntaTower',battleId:b.id,targetId:b.target.targetId,floor:b.floor,returnScene:b.scene,outcome:b.status,qualified:b.qualified,xpAdded:0,itemsGranted:[],worldCoins:0,economicReward:null,rulesVersion:1,...patch};}
+function wearFor(b){
+ return ['weapon','mask'].flatMap(slot=>{
+  const row=b.ownedLoadout?.[slot];
+  if(!row?.maxDurability)return [];
+  const {instanceId,itemId,durability:before}=row;
+  return [{slot,instanceId,itemId,before,after:before-1,removed:before===1}];
+ });
+}
+function receipt(b,patch={}){
+ const wear=['awarded','daily-claimed'].includes(patch.prize)?wearFor(b):[];
+ return {...wear.length&&{wear},id:'kunta-tower:'+b.id,kind:'kuntaTower',battleId:b.id,targetId:b.target.targetId,floor:b.floor,returnScene:b.scene,outcome:b.status,qualified:b.qualified,xpAdded:0,itemsGranted:[],worldCoins:0,economicReward:null,rulesVersion:1,...patch};}
 function dom(){
  class Events{constructor(){this.events={};}addEventListener(type,fn){(this.events[type]??=[]).push(fn);}removeEventListener(type,fn){this.events[type]=(this.events[type]||[]).filter(item=>item!==fn);}emit(type,props={}){const e={type,target:this,preventDefault(){this.defaultPrevented=true;},stopPropagation(){},...props};for(const fn of [...(this.events[type]||[])])fn(e);return e;}}
  const descendants=e=>e.children.flatMap(child=>[child,...descendants(child)]);
@@ -73,4 +83,4 @@ function setup({account='1234567',scene='tower1F',server=1,search='?target=1000'
  }};
  return e;
 }
-module.exports={clone,settle,avatar,ids,canonical,packet,catalog,battle,receipt,dom,setup};
+module.exports={wearFor,clone,settle,avatar,ids,canonical,packet,catalog,battle,receipt,dom,setup};

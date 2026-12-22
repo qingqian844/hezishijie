@@ -474,3 +474,26 @@ test('双份奖励逐件核对背包、回执及战斗记录，面具等级和�
  });
  single.button('查看上次结果').click();assert.match(single.get('.found').textContent,/明天再来/);
 });
+
+test('新塔战的装备耐久要逐件核对开局、回执和战报，旧战报仍能查看',async()=>{
+ for(const change of [
+  b=>delete b.receipt.wear,b=>delete b.growth.wear,b=>b.receipt.wear[0].instanceId='another',
+  b=>b.receipt.wear[0].after=0,b=>b.growth.wear[0].itemId='another',b=>b.receipt.wear[0].removed=true,
+  b=>{b.growth.wear[0].before=b.receipt.wear[0].before=18;},
+  b=>b.growth.wear.push(b.growth.wear[0])
+ ]){
+  const e=setup(),b=finishWithPrize(await battle(await canonical()));
+  change(b);await e.boot(packet(await canonical({tower:b,totalXp:104,revision:5})));
+  assert.equal(e.api.state,null);assert.equal(actions(e).length,0);
+ }
+ for(const frozen of [true,false]){
+  const e=setup(),b=await battle(await canonical());
+  if(frozen){delete b.ownedLoadout.weapon.maxDurability;delete b.ownedLoadout.weapon.durability;}
+  finishWithPrize(b);
+  await e.boot(packet(await canonical({tower:b,totalXp:104,revision:5})));
+  assert.ok(e.api.state);e.button('查看上次结果').click();
+  if(frozen)assert.equal(e.get('.tw-wear-result'),null);
+  else assert.match(e.get('.tw-wear-result').textContent,/20 → 19/);
+  assert.equal(actions(e).length,0);
+ }
+});

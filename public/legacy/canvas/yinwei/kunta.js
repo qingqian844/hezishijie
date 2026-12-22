@@ -59,9 +59,9 @@
     if(!selected&&allowed[0])selected=allowed[0].instanceId;
     for(const item of allowed){const b=button('',()=>{selected=item.instanceId;render();},'ak-bag-item',!!retryBody);b.dataset.instanceId=item.instanceId;b.setAttribute('aria-pressed',String(selected===item.instanceId));b.append(root.BoxKuntaCard.icon(item),node('span','',item.name));if(item.equippedSlot!==null&&item.equippedSlot!==undefined)b.append(node('small','','已装备'));grid.append(b);}panel.append(grid);
     const item=allowed.find(row=>row.instanceId===selected),detail=node('div','ak-detail');
-    if(item){detail.append(node('b','',item.name+' · Lv'+item.levelReq+(item.attribute?' · '+item.attribute+'属性':'')+(state.level<item.levelReq?'（等级不足）':'')));const bonus=Object.entries(item.bonuses||{}).filter(([,v])=>v>0).map(([key,value])=>({stamina:'体力',strength:'力量',agility:'敏捷'}[key]||key)+' +'+value).join('　');if(bookView&&item.description&&item.type!=='mask')detail.append(node('p','',item.description));detail.append(node('p','',bonus||'基础修炼武器'),node('p','',item.equippedSlot!==null&&item.equippedSlot!==undefined?(item.type==='mask'?'卸下面具会恢复原来的昆塔形象。':'当前已装备，可先卸下后换位置。'):(item.memberOnly?'密使专享掉落，体验到期后仍可佩戴。':item.type==='mask'?'戴上会替换当前面具，不影响盒帽。':'选择下面的位置穿戴。')));
+    if(item){detail.append(node('b','',item.name+' · Lv'+item.levelReq+(item.maxDurability?'　耐久 '+item.durability+'/'+item.maxDurability:'')+(item.attribute?' · '+item.attribute+'属性':'')+(state.level<item.levelReq?'（等级不足）':'')));const bonus=Object.entries(item.bonuses||{}).filter(([,v])=>v>0).map(([key,value])=>({stamina:'体力',strength:'力量',agility:'敏捷'}[key]||key)+' +'+value).join('　');if(bookView&&item.description&&item.type!=='mask')detail.append(node('p','',item.description));detail.append(node('p','',bonus||'基础修炼武器'),node('p','',item.equippedSlot!==null&&item.equippedSlot!==undefined?(item.type==='mask'?'卸下面具会恢复原来的昆塔形象。':'当前已装备，可先卸下后换位置。'):(item.durability===0?'耐久已耗尽，请到使命之塔找小强修复。':item.memberOnly?'密使专享掉落，体验到期后仍可佩戴。':item.type==='mask'?'戴上会替换当前面具，不影响盒帽。':'选择下面的位置穿戴。')));
       const controls=node('div','ak-equip-options');if(item.equippedSlot!==null&&item.equippedSlot!==undefined)controls.append(button('卸下',()=>mutate('unequip',{slot:item.equippedSlot}),'ak-button',state.busy||!!retryBody||pendingUpdate()));
-      else {const slots=item.type==='auxiliary'?state.slots.filter(s=>s.unlocked).map(s=>s.index):[item.type];for(const slot of slots){if(selectedSlot!==null&&slot!==selectedSlot)continue;controls.append(button(slot==='weapon'?'装备主武器':slot==='talisman'?'装备主法宝':slot==='mask'?'戴上面具':'辅助位 '+(slot+1),()=>mutate('equip',{instanceId:item.instanceId,slot}),'ak-button primary',state.busy||!!retryBody||pendingUpdate()||state.level<item.levelReq));}}detail.append(controls);
+      else {const slots=item.type==='auxiliary'?state.slots.filter(s=>s.unlocked).map(s=>s.index):[item.type];for(const slot of slots){if(selectedSlot!==null&&slot!==selectedSlot)continue;controls.append(button(slot==='weapon'?'装备主武器':slot==='talisman'?'装备主法宝':slot==='mask'?'戴上面具':'辅助位 '+(slot+1),()=>mutate('equip',{instanceId:item.instanceId,slot}),'ak-button primary',state.busy||!!retryBody||pendingUpdate()||item.durability===0||state.level<item.levelReq));}}detail.append(controls);
     }else detail.append(node('p','ak-empty','背包中暂无这一类装备。完成修炼可以获得新装备。'));
     if(selectedSlot!==null){const worn=typeof selectedSlot==='string'?state.loadout[selectedSlot]:state.loadout.auxiliary[selectedSlot];if(worn&&!item)detail.append(button('卸下 '+worn.name,()=>mutate('unequip',{slot:selectedSlot}),'ak-button',state.busy||!!retryBody||pendingUpdate()));}
     panel.append(detail);
@@ -205,6 +205,7 @@
     b.setAttribute('aria-label',label);b.title=label;
     b.append(item.art?picture(item.art,item.name):root.BoxKuntaCard.icon(item),node('b','',item.quantity));
     if(item.equippedSlot!=null)b.append(node('i','','✓'));
+    if(item.durability===0)b.append(node('i','','修'));
     return b;
   }
   function supplyDetail(){

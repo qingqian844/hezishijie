@@ -1,7 +1,7 @@
 // Isolated paid-skip contracts. Shared wallet internals have their own suite;
 // this narrow adapter observes only the tower-to-wallet boundary. ROOT runs tests.
 const test=require('node:test'),assert=require('node:assert/strict');
-const {clone,settle,canonical,packet,battle,receipt,setup}=require('./helpers/tower-client-fixture.cjs');
+const {wearFor,clone,settle,canonical,packet,battle,receipt,setup}=require('./helpers/tower-client-fixture.cjs');
 const writes=e=>e.requests.filter(req=>req.options.method==='POST');
 const quote=e=>e.get('.tw-skip-dialog');
 const RULES={initialBalance:0,coinsPerCrystal:1000,towerSkipCost:2,singlePlayerOnly:true};
@@ -92,7 +92,7 @@ test('paid knockout shows the validated defeat materials and no bonus XP or prom
  const {e,b}=await open({search:'?target=1001',motion:true});await show(e);
  const req=pay(e),result=await paidAck(e,b,req,{status:'lost'}),next=result.kunta.tower;
  next.attacks=next.turn;
- Object.assign(next.receipt,{prize:'awarded',bandsAdded:2,ordersAdded:5,worldCoins:93,economicReward:{coins:93},promotion:null});
+ Object.assign(next.receipt,{wear:wearFor(next),prize:'awarded',bandsAdded:2,ordersAdded:5,worldCoins:93,economicReward:{coins:93},promotion:null});
  next.growth={...clone(next.receipt),kind:'kuntaTowerSettlement',receiptId:next.receipt.id};
  e.ack(req,result);await settle();
  assert.equal(e.wallet.snapshot.balance,2);assert.ok(e.get('.prize-board'));assert.equal(e.get('.tw-promoted'),null);

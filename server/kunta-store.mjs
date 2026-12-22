@@ -10,6 +10,7 @@ import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
 import {towerRings} from './sports-season.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials,materialOffers,sellDojoMaterial} from './kunta-dojo.mjs';
+import {createDurability,repairFields,repairPrice,validateRepair} from './kunta-durability.mjs';
 import {createSparring,SPARRING_FIELDS,validateSparring,COLLECT_FIELDS,validateCollection} from './kunta-sparring.mjs';
 import {createSaga,SAGA_FIELDS,validateSaga} from './kunta-saga.mjs';
 import {createHunt,HUNT_FIELDS,validateHunt} from './kunta-hunt.mjs';
@@ -65,8 +66,11 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
   }});
   return state;
  }
- const items=account=>all('SELECT i.*,coalesce(r.rank,0) AS rank FROM kunta_items i LEFT JOIN kunta_item_ranks r USING(account,instance_id) WHERE i.account=? ORDER BY i.rowid',account);
+ const items=account=>all(`SELECT i.*,coalesce(r.rank,0) AS rank,w.remaining AS durability
+   FROM kunta_items i LEFT JOIN kunta_item_ranks r USING(account,instance_id)
+   LEFT JOIN kunta_item_wear w USING(account,instance_id) WHERE i.account=? ORDER BY i.rowid`,account);
  const write=(account,state)=>run('INSERT INTO kunta_state VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(state),now());
+ const upkeep=createDurability({db,one,run,event,persist,write,activeTrial,now});
  const readPractice=(account,id)=>{const row=id?one('SELECT data FROM kunta_practices WHERE account=? AND id=?',account,id):null;return row?JSON.parse(row.data):null;};
  const writePractice=(account,b)=>run('INSERT INTO kunta_practices VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',b.id,account,JSON.stringify(b),b.startedAt,now());
  const readTower=(account,id)=>{const row=id?one('SELECT data FROM kunta_tower_battles WHERE account=? AND id=?',account,id):null;return row?JSON.parse(row.data):null;};
@@ -204,6 +208,10 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
   }
   applyTowerPrize(account,state,b,growth);
   settleCard(state,b,growth);
+  if((growth.prize==='awarded'||growth.prize==='daily-claimed')&&b.attacks>0){
+   const effects=upkeep.wear(account,state,b.ownedLoadout);
+   if(effects.length)growth.wear=effects;
+  }
   // Independent typed ledger: a private practice can never become tower proof.
   const proof=b.floor===1?'yinwei_tower_completions':'yinwei_upper_tower_completions';
   writeTower(account,b);run('INSERT INTO '+proof+' VALUES(?,?,?,?,?,?,?,?,?,?,?)',account,b.id,b.receiptId,'kuntaTower',b.target.targetId,b.target.floor,status,b.qualified?1:0,b.rulesVersion,b.startedAt,b.endedAt);
@@ -293,6 +301,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    dto.towerPrizes=paidTowerResults(account,now()).map(({targetId,outcome})=>({targetId,outcome}));
    dto.tower=tower?{...Object.fromEntries(Object.entries(clone(tower)).filter(([key])=>key!=='missionScope'&&key!=='sportsWeek')),growth:towerGrowth,receipt:tower.receiptId?{id:tower.receiptId,kind:'kuntaTower',battleId:tower.id,targetId:tower.target.targetId,floor:tower.target.floor,returnScene:tower.returnScene,outcome:tower.status,qualified:tower.qualified,
     xpAdded:towerGrowth?.xpAdded??0,itemsGranted:clone(towerGrowth?.itemsGranted??[]),worldCoins:towerGrowth?.worldCoins??0,economicReward:clone(towerGrowth?.economicReward??null),
+    ...(towerGrowth?.wear?{wear:clone(towerGrowth.wear)}:{}),
     ...(towerGrowth?.treasure?{treasure:towerGrowth.treasure}:{}),
     ...(towerGrowth?.towerMask?{towerMask:towerGrowth.towerMask}:{}),
     ...(towerGrowth?.sports?{sports:clone(towerGrowth.sports)}:{}),
@@ -371,17 +380,18 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    fail(409,'KUNTA_TRAINER_SCENE','请回到本人所在的使命之塔楼层，再找小强训练师');
  }
  function trainingBench(p,state){
-  const account=p.account,k=projection(account,state,{privateFields:true}),gear=[];
+  const account=p.account,k=projection(account,state,{privateFields:true}),gear=[],envoy=!!activeTrial(account,now());
   for(const item of k?.bag??[]){
    if(!Object.hasOwn(KUNTA_STARS,item.type))continue;
    const rank=item.rank??0,cost=KUNTA_TEMPER[rank],star=KUNTA_STARS[item.type];
    const next=cost?{...cost,level:Math.max(cost.level,item.levelReq)}:null;
    gear.push({instanceId:item.instanceId,itemId:item.itemId,name:item.name,type:item.type,rank,
     equipped:item.equippedSlot===item.type,strength:item.bonuses.strength,stamina:item.bonuses.stamina,
-    increase:star.amount,next});
+    increase:star.amount,next,durability:item.durability,maxDurability:item.maxDurability,
+    repair:repairPrice(item.durability,envoy)});
   }
   return {account,server:p.server,scene:p.scene,revision:k?.revision??0,enrolled:!!k,busy:k?.busy??false,
-   orders:k?.secretOrders??0,bands:k?.dojo?.bands??0,level:k?.level??0,limit:KUNTA_TEMPER.length,gear};
+   coins:p.coins,orders:k?.secretOrders??0,bands:k?.dojo?.bands??0,level:k?.level??0,limit:KUNTA_TEMPER.length,gear};
  }
  function getTrainer(account,context){
   return transaction(()=>{
@@ -409,6 +419,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
  function kuntaAction(account,body,context){
   const allowed={sellAmber:['action','itemId','scene','server','requestId','expectedCount'],
    sellMaterial:['action','itemId','scene','server','requestId','expectedRevision'],
+   repair:repairFields,
    temper:['action','instanceId','scene','server','requestId','expectedRevision'],
    exchangeSupply:['action','itemId','requestId','expectedRevision','scene','server'],
    switchCard:['action','itemId','requestId','expectedRevision','scene','server'],
@@ -432,6 +443,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
     fail(400,'KUNTA_FIELDS','请选择使命册中的章节和任务');
   if(body.action==='spar')validateSparring(body);
   if(body.action==='sparCollect')validateCollection(body,token);
+  if(body.action==='repair')validateRepair(body);
   const inSaga=Object.hasOwn(SAGA_FIELDS,body.action);
   if(inSaga)validateSaga(body);
   if(Object.hasOwn(HUNT_FIELDS,body.action))validateHunt(body,token);
@@ -439,7 +451,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
   if(body.action==='claimTraining')token(body.trainingId);
   if('courseId'in body&&!Number.isSafeInteger(body.courseId)||'itemId'in body&&typeof body.itemId!=='string')fail(400,'KUNTA_FIELDS','训练项目或道具编号无效');
   if(['equip','unequip'].includes(body.action))slotValue(body.slot);
-  if(['equip','temper'].includes(body.action)&&(typeof body.instanceId!=='string'||!body.instanceId.length||body.instanceId.length>80))fail(400,'KUNTA_ITEM','装备编号无效');
+  if(['equip','temper','repair'].includes(body.action)&&(typeof body.instanceId!=='string'||!body.instanceId.length||body.instanceId.length>80))fail(400,'KUNTA_ITEM','装备编号无效');
   if(['turn','abandon','towerTurn','abandonTower','skipTower'].includes(body.action))token(body.battleId);
   if(body.action==='skipTower'&&(!Number.isSafeInteger(body.turn)||body.turn<0))fail(400,'KUNTA_TURN','塔战回合无效');
   if(body.action==='skipTower'){
@@ -453,7 +465,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
   return transaction(()=>{
    const profile=actor(account),replay=one('SELECT fingerprint,result FROM kunta_actions WHERE account=? AND request_id=?',account,body.requestId);
    if(amber||body.action==='sellMaterial')atMerchant(profile,context,body);
-   if(body.action==='temper')atTrainer(profile,context,body);
+   if(['temper','repair'].includes(body.action))atTrainer(profile,context,body);
    if(body.action==='sparCollect')sparring.checkCollection(profile,body);
    if(inSaga)saga.check(profile,body,context);
    if(body.action==='journeyLesson')journey.check(profile,context,body);
@@ -470,6 +482,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
     const state=read(account);if(state)expireCombat(account,state);
     const prior=JSON.parse(replay.result);
     if(amber||body.action==='sellMaterial')return {replayed:true,merchant:merchantView(profile,state),profile,...prior};
+    if(body.action==='repair')return {replayed:true,trainer:trainingBench(profile,state),profile,...prior};
     if(body.action==='temper')return {replayed:true,trainer:trainingBench(profile,state),...prior};
     if(inSaga)return {replayed:true,...prior,saga:saga.view(profile,state),...(prior.sagaReceipt?{profile}:{})};
     if(body.action==='journeyLesson')return {replayed:true,...prior,journey:journey.view(profile,state),
@@ -546,6 +559,10 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
        fail(409,'EXPEDITION_PRESENCE','请回到挑战所在的房间并连接后重试。');
      }
      result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account)),present);
+    }else if(body.action==='repair'){
+     idle(account);
+     const gear=trainingBench(profile,state).gear.find(g=>g.instanceId===body.instanceId);
+     result=upkeep.repair(profile,state,body,gear);
     }else if(body.action==='sparCollect'){
      idle(account);
      result=sparring.collect(profile,state,body);
@@ -569,6 +586,7 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
      const growth=deriveKuntaCombat(state,items(account)).growth;if(typeof body.slot==='number'&&growth.level<R.slotUnlockLevels[body.slot])fail(409,'KUNTA_SLOT_LOCKED','这个装备位置尚未开放');
      if(body.action==='equip'){const row=one('SELECT * FROM kunta_items WHERE account=? AND instance_id=?',account,body.instanceId),template=KUNTA_ITEM_BY_ID.get(row?.item_id);
       if(!row||!template)fail(403,'KUNTA_ITEM_NOT_OWNED','你没有持有这件装备');if(template.type!==(typeof body.slot==='number'?'auxiliary':body.slot))fail(409,'KUNTA_ITEM_TYPE','这件装备不能装在所选位置');
+      upkeep.requireUsable(account,body.instanceId);
       if(template.levelReq>growth.level)fail(409,'KUNTA_ITEM_LEVEL','昆塔等级还不能使用这件装备');
       const occupied=[state.loadout.weapon,state.loadout.talisman,state.loadout.mask??null,...state.loadout.auxiliary];const current=typeof body.slot==='number'?state.loadout.auxiliary[body.slot]:state.loadout[body.slot];
       if(occupied.includes(body.instanceId)&&current!==body.instanceId)fail(409,'KUNTA_ITEM_EQUIPPED','这件装备已装在另一个位置');
@@ -658,6 +676,8 @@ export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one
    const notifyOathMembers=result.growth?.notifyOathMembers;
    if(notifyOathMembers)delete result.growth.notifyOathMembers;
    run('INSERT INTO kunta_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),now());
+   if(body.action==='repair')return {replayed:false,trainer:trainingBench(profile,state),profile:actor(account),
+    ...result,kuntaUpdated:{revision:state.revision}};
    if(body.action==='temper')return {replayed:false,trainer:trainingBench(profile,state),...result,kuntaUpdated:{revision:state.revision}};
    if(inSaga)return {replayed:false,...result,saga:saga.view(profile,state),
      kuntaUpdated:{revision:state.revision,...levelNotifications(account,state,result.sagaReceipt?.xpAdded)},

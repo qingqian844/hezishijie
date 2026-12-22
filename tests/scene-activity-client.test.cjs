@@ -83,8 +83,8 @@ test('原片只去掉引用不存在的 btn_reg 的监听，重开、原计分�
 
 function trainer(){
  const p={account:'7602332',server:1,scene:'tower4F'},e=panel('yinwei','trainer',p);
- const model=rank=>({...p,busy:false,orders:5-2*rank,bands:7-3*rank,enrolled:true,limit:3,level:6,revision:5+rank,
-   gear:[{instanceId:'owned-wood',itemId:'local:wood',type:'weapon',increase:1,name:'修炼木剑',rank,strength:rank,equipped:true,next:{level:1,orders:2,bands:3}}]});
+ const model=rank=>({...p,busy:false,coins:3000,orders:5-2*rank,bands:7-3*rank,enrolled:true,limit:3,level:6,revision:5+rank,
+   gear:[{instanceId:'owned-wood',itemId:'local:wood',type:'weapon',increase:1,durability:20,maxDurability:20,repair:null,name:'修炼木剑',rank,strength:rank,equipped:true,next:{level:1,orders:2,bands:3}}]});
  const result={upgrade:{instanceId:'owned-wood',itemId:'local:wood',rank:1,bands:3,orders:2},trainer:model(1)};
  const pick=()=>e.ids.goods.children[0].children.at(-1);
  return {...e,pick,result,model};
@@ -194,7 +194,7 @@ test('路易88 · 两岸可往返探险补给；寄售箱确认出售时不允�
 
 test('训练师面具按三件翻页，翻页或换栏不保留上次选中项，属性回执与实例都要一致',async()=>{
  const {ids,model,calls,ok}=trainer(),m=model(0);
- for(let i=0;i<7;i++)m.gear.push({instanceId:'mask-'+i,itemId:'mask:boss-1-'+i,type:'mask',increase:2,
+ for(let i=0;i<7;i++)m.gear.push({instanceId:'mask-'+i,itemId:'mask:boss-1-'+i,type:'mask',increase:2,durability:20,maxDurability:20,repair:null,
   name:'隐卫面具'+i,rank:0,stamina:6,strength:1,equipped:i===4,next:{level:1,orders:2,bands:3}});
  await ok(m);assert.equal(ids.goods.children.length,1);assert.equal(ids.masks.textContent,'面具 7');
  ids.masks.click();assert.equal(ids.goods.children.length,3);assert.equal(ids.page.textContent,'1 / 3');
@@ -228,4 +228,37 @@ test('小强训练师 · 一层直达面具时没有藏品也能切回武器，�
   assert.equal(ids.next.disabled,true);ids.weapons.click();
   assert.equal(ids.masks.attrs['aria-pressed'],'false');
  }
+});
+
+test('小强修复只列受损装备，取消不写入，断线用原报价与请求号重查',async()=>{
+ const {ids,pick,model,ok,fail,calls,adopted}=trainer(),m=model(0);
+ Object.assign(m.gear[0],{durability:18,repair:{coins:20,orders:1,regular:20,envoy:false}});
+ await ok(m);ids.repairs.click();pick().click();assert.match(ids.status.textContent,/20 盒币、1 密令/);
+ ids.cancel.click();assert.equal(calls.length,1);
+ pick().click();ids.forge.click();ids.forge.onclick();assert.equal(calls.length,2);
+ const body=calls[1].body;
+ assert.deepEqual({...body},{action:'repair',expectedRevision:5,scene:'tower4F',server:1,instanceId:'owned-wood',
+  expectedDurability:18,expectedCoins:20,expectedOrders:1,confirmed:true,requestId:body.requestId});
+ await fail(Error('offline'));assert.equal(adopted.length,0);ids.forge.click();assert.equal(calls[2].body,body);
+ const profile={account:m.account,scene:m.scene,server:m.server,revision:8,coins:2980};
+ await ok({trainer:{...model(0),revision:6,orders:4,coins:2980},profile,replayed:true,
+  repair:{kind:'repair',instanceId:'owned-wood',itemId:'local:wood',before:18,after:20,envoy:false,coins:20,orders:1,
+   coinsAfter:2980,ordersAfter:4}});
+ assert.deepEqual(adopted,[profile]);assert.match(ids.status.textContent,/已查到修复回执/);
+ assert.equal(ids.coins.textContent,2980);assert.equal(ids.orders.textContent,4);
+ assert.equal(ids.forge.hidden,true);assert.match(ids.goods.children[0].textContent,/不用修复/);
+});
+test('小强修复不代扣缺少的密令、盒币，拒绝其他账号的钱包',async()=>{
+ for(const part of [{orders:0},{coins:99},{busy:true}]){
+  const {ids,pick,model,ok,calls}=trainer(),m=model(0);
+  Object.assign(m.gear[0],{equipped:false,durability:0,repair:{coins:100,orders:4,regular:200,envoy:true}});
+  await ok({...m,...part});ids.repairs.click();assert.equal(pick().disabled,true);assert.equal(calls.length,1);
+ }
+ const {ids,pick,model,ok,adopted}=trainer(),m=model(0);
+ Object.assign(m.gear[0],{durability:18,repair:{coins:20,orders:1,regular:20,envoy:false}});
+ await ok(m);ids.repairs.click();pick().click();ids.forge.click();
+ await ok({trainer:{...model(0),revision:6,orders:4,coins:2980},profile:{account:'7602333',server:1,scene:m.scene,coins:2980,revision:9},
+  repair:{kind:'repair',itemId:'local:wood',instanceId:'owned-wood',before:18,after:20,envoy:false,coins:20,orders:1,
+   coinsAfter:2980,ordersAfter:4}});
+ assert.equal(adopted.length,0);assert.match(ids.status.textContent,/查收回执/);
 });

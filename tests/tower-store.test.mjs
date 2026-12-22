@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {kuntaFixture} from './helpers/kunta-fixture.mjs';
 import {TOWER_TARGETS,TOWER_RULES} from '../server/tower-catalog.mjs';
 
-const tables=['kunta_state','kunta_items','kunta_events','kunta_actions','kunta_practices','yinwei_practice_completions','kunta_tower_battles','yinwei_tower_completions','yinwei_mission_state'];
+const tables=['kunta_item_wear','kunta_state','kunta_items','kunta_events','kunta_actions','kunta_practices','yinwei_practice_completions','kunta_tower_battles','yinwei_tower_completions','yinwei_mission_state'];
 const snapshot=x=>Object.fromEntries(tables.map(table=>[table,x.db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()]));
 const economy=(x,a)=>{const p=x.world.getProfile(a),k=x.world.getKunta(a).kunta;return {coins:p.coins,bankCoins:p.bankCoins,inventory:p.inventory,xp:k.totalXp,bag:k.bag,practiceProgress:k.practiceProgress};};
 const start=(x,a,targetId=1000)=>x.act(a,{action:'startTower',targetId,expectedRevision:x.revision(a)});
@@ -58,7 +58,14 @@ test('all five defend-only wins stay unrewarded; a real win and knockout settle 
  assert.deepEqual(economy(x,a),before);assert.deepEqual(x.world.getYinweiMissions(a).yinweiMissions,mission);assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_tower_completions').get().n,5);
  const won=fight(x,a,1000);assert.equal(won.kunta.tower.receipt.qualified,true);const lost=fight(x,a,1004);assert.equal(lost.kunta.tower.status,'lost');assert.equal(lost.kunta.tower.receipt.qualified,false);
  assert.equal(won.kunta.tower.receipt.prize,'awarded');assert.equal(lost.kunta.tower.receipt.prize,'awarded');
- assert.deepEqual(economy(x,a),{...before,xp:104,coins:before.coins+15+80});x.reopen();assert.deepEqual(x.world.getKunta(a).kunta.tower,lost.kunta.tower);assert.equal(x.db.prepare("SELECT COUNT(*) AS n FROM yinwei_practice_completions").get().n,0);
+ const sword=before.bag.find(i=>i.equippedSlot==='weapon');
+ assert.equal(sword.durability,20);
+ for(const [match,left] of [[won,19],[lost,18]]){
+  assert.equal(match.kunta.loadout.weapon.durability,left);
+  assert.deepEqual(match.kunta.tower.receipt.wear,[{slot:'weapon',instanceId:sword.instanceId,itemId:sword.itemId,before:left+1,after:left,removed:false}]);
+ }
+ const bag=before.bag.map(i=>i===sword?{...i,durability:18}:i);
+ assert.deepEqual(economy(x,a),{...before,bag,xp:104,coins:before.coins+15+80});x.reopen();assert.deepEqual(x.world.getKunta(a).kunta.tower,lost.kunta.tower);assert.equal(x.db.prepare("SELECT COUNT(*) AS n FROM yinwei_practice_completions").get().n,0);
 });
 
 test('permanent nonces reject altered target before expiry, matching refresh settles once and never revives old battle',t=>{

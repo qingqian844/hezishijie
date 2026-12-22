@@ -1,3 +1,4 @@
+import {capacity} from './kunta-durability.mjs';
 import {ApiError} from './auth.mjs';
 import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_TEMPER,KUNTA_STARS} from './kunta-catalog.mjs';
 const invalid=()=>{throw new ApiError(409,'KUNTA_STATE_INVALID','昆塔装备记录需要修复，请稍后重试');};
@@ -13,6 +14,11 @@ export function kuntaItemProjection(row,{privateFields=false,equippedSlot=null}=
  const rank=row.rank??0;
  if(!Number.isSafeInteger(rank)||rank<0||rank>KUNTA_TEMPER.length||rank&&!Object.hasOwn(KUNTA_STARS,template.type))invalid();
  const item=structuredClone(template);
+ if(privateFields&&Object.hasOwn(KUNTA_STARS,item.type)){
+  const left=row.durability??capacity;
+  if(!Number.isSafeInteger(left)||left<0||left>capacity||!left&&equippedSlot!==null)invalid();
+  item.durability=left;item.maxDurability=capacity;
+ }
  if(rank){
   const {stat,amount}=KUNTA_STARS[item.type];
   item.rank=rank;item.name+=' +'+rank;item.bonuses[stat]+=rank*amount;

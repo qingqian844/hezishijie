@@ -185,3 +185,17 @@
 .tw-keeper-pair .found .kunta-item-icon,.tw-keeper-pair .found img{width:37px;height:37px}
 .tw-keeper-pair .found strong{font-size:16px}
 .tw-keeper-pair .found div span{font-size:13px;font-weight:700}
+
+.tw-bag .tw-bag-item small.tw-broken{background:#b43b21}
+.tw-mend-tip{font-weight:bold;color:#a33821}
+.tw-care,.tw-wear-result{position:absolute;background:linear-gradient(#fffbd3,#f4d68b);border:2px solid #975221;box-shadow:0 3px 4px #55291270;
+  font:700 15px/23px 'Microsoft YaHei',sans-serif;color:#663711;border-radius:13px}
+.tw-care{display:flex;align-items:center;gap:12px;left:25px;top:423px;z-index:11;padding:4px 12px}
+.tw-wear-result{left:14px;top:30px;width:192px;min-height:83px;text-align:center;padding:7px;z-index:13}
+.tw-wear-result strong{font-size:18px;color:#884020}
+.tw-wear-result p{margin:4px 0}
+.tw-wear-result .low{color:#9b2510}
+.tw-repair{cursor:pointer;pointer-events:auto;padding:3px 13px;border:2px solid #a14b0c;border-radius:21px;
+  background:linear-gradient(#ffed86,#fdad26);font:700 16px/23px 'Microsoft YaHei',sans-serif;color:#642601}
+.tw-repair:hover,.tw-repair:focus-visible{background:#fffccd;outline:2px solid #fe9514}
+.tw-repair:disabled{filter:grayscale(1);cursor:default}

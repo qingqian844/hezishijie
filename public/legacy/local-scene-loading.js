@@ -13,7 +13,7 @@
     {rooms:fieldRooms,id:'field',title:'物件互动',files:['local-station-interactions.css?v=video-157']},
     {rooms:['spiritRoom',...shrines],id:'sanctuary',title:'精灵试炼',files:['local-sanctuary.css?v=video-140']},
     {rooms:mirrorRooms,id:'mirror',title:'反转世界',files:['local-mirror.css?v=video-282']},
-    {rooms:['towerHall',...Array.from({length:8},(_,i)=>'tower'+(2+i)+'F')],id:'tower',title:'使命之塔',files:['local-tower.css?v=video-124']},
+    {rooms:['towerHall',...Array.from({length:8},(_,i)=>'tower'+(2+i)+'F')],id:'tower',title:'使命之塔',files:['local-tower.css?v=video-362']},
     {rooms:marketRooms,id:'flea',title:'跳蚤市场',files:['local-flea.css?v=video-229']},
     {rooms:marketRooms,id:'fleaMarket',title:'摊位',files:['local-flea-market.css?v=video-229']},
     {rooms:['ranch'],id:'oath',title:'桃园结义',files:['local-oath.css?v=video-43']},

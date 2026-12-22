@@ -543,3 +543,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/kunta/trainer` 的 gear 增加 mask，与 weapon 分栏。type、stamina、strength、increase、rank 和 next 由服务端给出，next.level 取穿戴与本星所需等级中的较高值。武器每星力量 +1，面具每星体力 +2。
 - 沿用本人塔层的 temper 和原装备实例星级表。战斗中不能升星，重复请求按原凭证查询，重新读取时以最新星级为准。不公开实例编号，背包、公开属性与开战使用同一份属性计算。
+
+### 使命之塔装备耐久与修复（第 362 批）
+
+- 本人武器和面具增加 `maxDurability`、`durability`，不公开。缺失损耗行视为满耐久。塔战开局冻结数值，结算时 `growth.wear` 与 `receipt.wear` 逐件记下 `slot, instanceId, itemId, before, after, removed`。旧开局和无消耗结果不带此字段。耐久耗尽的装备禁止穿戴。
+- `GET /api/kunta/trainer` 返回 `coins` 和逐件 `repair` 报价，满耐久返回 `null`。`POST /api/kunta/action` 使用 `action=repair` 及 `instanceId, requestId, expectedRevision, scene, server, confirmed=true, expectedDurability, expectedCoins, expectedOrders`。仅本人在线塔层、空闲状态、装备归属及服务端现价一致时结算。状态冲突或体验到期需重新报价。成功返回 `repair, profile, trainer`，相同请求重放返回原收据与最新存档。

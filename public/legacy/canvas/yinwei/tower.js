@@ -95,6 +95,18 @@
     }
     return list.length===n&&(!g||ledger.length===n);
   }
+  function validWear(b,r,g){
+    const slots=['weapon','mask'].filter(key=>b.ownedLoadout?.[key]?.maxDurability===20);
+    if(!slots.length||!['awarded','daily-claimed'].includes(r.prize))return !r.wear&&!g?.wear;
+    if(!Array.isArray(r.wear)||r.wear.length!==slots.length||g?.wear?.length!==slots.length)return false;
+    return slots.every((slot,i)=>{
+      const item=b.ownedLoadout[slot],w=r.wear[i],saved=g.wear[i];
+      return w?.slot===slot&&w.itemId===item.itemId&&w.instanceId===item.instanceId&&
+        w.before===item.durability&&Number.isSafeInteger(w.before)&&w.before>0&&w.before<=20&&
+        w.after===w.before-1&&w.removed===(w.after===0)&&
+        ['slot','itemId','instanceId','before','after','removed'].every(key=>saved?.[key]===w[key]);
+    });
+  }
   function validReceipt(b,owned){
     const r=b.receipt,g=b.growth,empty=items=>Array.isArray(items)&&!items.length;
     if(b.envoyUntil!==undefined&&(!Number.isSafeInteger(b.envoyUntil)||!Number.isSafeInteger(b.startedAt)||
@@ -102,7 +114,7 @@
     if(b.status==='active')return !r&&!g;
     if(!r||r.id!=='kunta-tower:'+b.id||r.battleId!==b.id||r.kind!=='kuntaTower'||r.floor!==b.floor||r.returnScene!==b.scene||
       r.targetId!==b.target.targetId||r.outcome!==b.status||r.qualified!==b.qualified||r.rulesVersion!==b.rulesVersion||!validTreasure(b,r,g,owned))return false;
-    if(!checkCardUsage(b,r,g)||!validRings(b,r,g))return false;
+    if(!validWear(b,r,g)||!checkCardUsage(b,r,g)||!validRings(b,r,g))return false;
     const free=b.envoyUntil!==undefined&&b.qualified&&b.status==='won'&&r.prize==='awarded'&&r.xpAdded>0;
     const rate=free&&r.xpAdded<=b.target.prizes?.won?.xp*2?2:undefined;
     if(r.envoyXp!==rate||g?.envoyXp!==rate)return false;
@@ -309,9 +321,20 @@
     const token=++motionEpoch;motionBusy=true;resultReady=false;shownHp={me:before.playerHp,enemy:before.enemyHp};
     const played=arena.motion.playTurn(plan,{onImpact(side){if(token!==motionEpoch||!same())return;shownHp[side]=side==='me'?next.playerHp:next.enemyHp;updateHud(next);},onDone(){if(token!==motionEpoch||!same())return;motionBusy=false;resultReady=true;shownHp=null;render();}});if(!played){motionBusy=false;resultReady=true;shownHp=null;}
   }
+  function workshop(){
+    if(!same()||busy||retryBody||state?.busy||stale())return;
+    host.BoxGame?.openYinweiFrame?.('canvas/yinwei/trainer.html?tab=repair','小强训练师 · 修复',scene);
+  }
   function outcome(stage,b){
     const r=b.receipt,awarded=r.prize==='awarded',won=b.status==='won';
     const p=root.BoxBattleBoard.panel(won?'战斗胜利':b.status==='lost'?'战斗失败':'本场战斗已结束','tw-result '+b.status+(awarded?' prize-board':''),stage.live);
+    if(r.wear?.length){
+      const box=node('aside','tw-wear-result');
+      box.append(node('strong','','装备耐久'));
+      for(const w of r.wear)box.append(node('p',w.after<=3?'low':'',(w.slot==='weapon'?'武器':'面具')+'　'+w.before+' → '+w.after+(w.removed?' · 已卸下':'')));
+      if(host.BoxGame?.openYinweiFrame)box.append(button('找小强修复',workshop,'tw-repair',!!retryBody||state.busy||stale()));
+      p.parentNode.append(box);
+    }
     const controls=node('div','tw-buttons'),again=()=>{upgradeId=null;view='prepare';notice='';render();};
     if(awarded){
       const sheet=board.prizes(p,r,leave,{disabled:!!retryBody});
@@ -350,6 +373,17 @@
     clearTimeout(wake);wake=0;syncSkipQuote();if(!same())return;app.querySelector('.tw-shell')?.remove();if(view!=='battle'||!state||!target()){destroyArena();app.replaceChildren();}if(state&&target()){if(view==='battle')combat();else prepare();}else {const empty=node('section','tw-empty');empty.append(node('h2','','使命之塔'),node('p','',!targetId?'没有选择有效的塔怪':state===null&&catalog?'请先成为隐卫并登记昆塔，再挑战塔怪':'正在读取备战资料'));app.append(empty);}
     const shell=node('div','tw-shell');app.append(shell);if(view!=='battle'){const heading=node('h1','tw-title','备战');heading.setAttribute('aria-label','使命之塔'+'〇一二三四五六七八九'[Number(scene.charAt(5))]+'层 · '+(target()?target().name+' Lv'+target().level+' 备战':''));shell.append(heading);}
     if(view!=='battle'||!battle()||battle().status==='active'||!resultReady)shell.append(button('返回塔层',leave,'tw-close',!!retryBody));const shortage=needsSupplies();const status=node('p','tw-status',view==='battle'&&!failed?'':failed?notice:shortage||notice);status.setAttribute('role','status');shell.append(status);
+    if(view==='prepare'&&state&&!retryBody&&!failed&&!shortage&&!notice&&!board.showingBag){
+      const worn=['weapon','mask'].map(s=>state.loadout[s]).filter(g=>g?.maxDurability);
+      const list=worn.map(g=>(g.type==='weapon'?'武器':'面具')+' '+g.durability+'/'+g.maxDurability);
+      const damaged=state.bag.some(item=>item.durability<item.maxDurability);
+      if(list.length||damaged){
+        const bar=node('div','tw-care');
+        if(list.length)bar.append(node('span','','耐久　'+list.join('　')+'　·　出招并分胜负后各减 1'));
+        if(damaged&&host.BoxGame?.openYinweiFrame)bar.append(button('找小强修复',workshop,'tw-repair',state.busy||stale()));
+        shell.append(bar);
+      }
+    }
     if(retryBody||failed||shortage){
       // A previous result may already have put a button in this row.
       const controls=view!=='battle'&&app.querySelector('.tw-footer');
