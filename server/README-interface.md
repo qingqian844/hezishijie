@@ -690,3 +690,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - farm/deliveries 的 merchants 在需要指定介绍人的顾客上带 introducedBy、introducerName、introducerFavor、requiredFavor、remaining 和 legacyAccess。unlocked、canSell 和消息只按服务端进度计算。其他本地收购线路沿用总好感。订单编号继续唯一决定货物、批量和单价。
 - 迁移保留旧账本和旧回执，只对升级前已有的农场记录原有奶奶与克拉妈妈的准入资格，不补好感、积分或奖励。新单和旧单都校验成交条件并使用原有请求号去重。
+
+### 城郊收购新增满天星（第 392 批）
+
+- 送货目录的 suburb 新增 panda，订单 guide-panda-26 对应 22000026，只扣持有的满天星收获物。仍使用 farm/deliveries 的 orderId、requestId 与 batches。账表由约束版本 4 升到 5 时不发放旧版资格。

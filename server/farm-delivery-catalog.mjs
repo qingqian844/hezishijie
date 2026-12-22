@@ -18,13 +18,15 @@ const routes=[
   ['mariana',    'mimi',     '咪咪美人鱼',30,[[20,8,73,5],[43,8,66,5]]]
 ];
 const guide='https://news.7k7k.com/content/20120727/504569.html';
+const stars='https://news.7k7k.com/content/20120727/504541.html';
 const guideOrders=[
   ['kela',24,48,4,5],
-  ['wangfu',25,10,7,3],['wangfu',16,60,3,4],['wangfu',23,8,80,4]
+  ['wangfu',25,10,7,3],['wangfu',16,60,3,4],['wangfu',23,8,80,4],
+  ['panda',26,12,3,2]
 ].map(([merchantId,suffix,batchQuantity,unitPrice,crystalsPerBatch])=>Object.freeze({
   id:'guide-'+merchantId+'-'+suffix,merchantId,cropId:String(22000000+suffix),batchQuantity,unitPrice,
   coinsPerBatch:batchQuantity*unitPrice,crystalsPerBatch,reconstructed:true,
-  source:Object.freeze({guide,productAssignmentConfirmed:true,originalOrderIdRecovered:false,productIdRecovered:true,
+  source:Object.freeze({guide:merchantId==='panda'?stars:guide,productAssignmentConfirmed:true,originalOrderIdRecovered:false,productIdRecovered:true,
     batchQuantityConfirmedByVideo:false,unitPriceConfirmedByVideo:false})
 }));
 const localMerchants=routes.map(([pageId,id,name,requiredFavor])=>Object.freeze({
@@ -45,6 +47,7 @@ export const FARM_DELIVERY_MERCHANTS=Object.freeze([
   Object.freeze({id:'nnxz_1',name:'小妞',pageId:'nnxz',source:{identityRecovered:true,identitySource:'mission/data/1043.xml',pageConfirmedByVideo:true}}),
   Object.freeze({id:'nongse_1',name:'食神奶奶',pageId:'nnxz',introducedBy:'nnxz_1',requiredFavor:4,source:{guide,identityRecovered:true,identitySource:'mission/data/1041.xml',pageConfirmedByVideo:true}}),
   ...localMerchants,
+  Object.freeze({id:'panda',name:'Panda神',pageId:'suburb',source:Object.freeze({guide:stars,pageConfirmedByVideo:false})}),
   Object.freeze({id:'wangfu',name:'旺福大叔',pageId:'nnxz',introducedBy:'kela',requiredFavor:18,special:true,
     source:Object.freeze({guide,pageConfirmedByVideo:false})})
 ]);
@@ -57,5 +60,5 @@ export const FARM_DELIVERY_ORDERS=Object.freeze([
 ]);
 export const FARM_DELIVERY_RULES=Object.freeze({scene:'farm',ownFarmOnly:true,maxBatches:99,maxFavor:1000000000,
   initialFavor:0,favorPerBatch:1,repeatableWithActualInventory:true,relationGifts:false,
-  reconstructed:true,localRules:['initialFavor','favorPerBatchForMultipleBatches','crystalsPerBatchForMultipleBatches','repeatableWithActualInventory','maxBatches','scenePermission','additionalMerchants','routeOrderTerms','totalFavorForLocalRoutes','guideOrderTerms']});
+  reconstructed:true,localRules:['initialFavor','favorPerBatchForMultipleBatches','crystalsPerBatchForMultipleBatches','repeatableWithActualInventory','maxBatches','scenePermission','additionalMerchants','routeOrderTerms','totalFavorForLocalRoutes','guideOrderTerms','pandaInitiallyOpen']});
 export const farmDeliveryCatalog=()=>({pages:FARM_DELIVERY_PAGES,merchants:FARM_DELIVERY_MERCHANTS,orders:FARM_DELIVERY_ORDERS,rules:FARM_DELIVERY_RULES});

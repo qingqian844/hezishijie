@@ -319,7 +319,11 @@ test('收购地图按服务端进度展示解锁和多订单，锁定商户只�
   e.requests.at(-1).resolve(withFavor(6));await opening;
   assert.equal(e.get('.fd-merchants').querySelectorAll('button').length,5);
   assert.match(e.get('#farmDeliveryAvailability').textContent,/总好感 6再送 1 批解锁城郊 · 阿瓜/);
-  e.button('城郊').click();assert.equal(e.get('.fd-merchants').querySelectorAll('button').length,2);
+  e.button('城郊').click();assert.equal(e.get('.fd-merchants').querySelectorAll('button').length,3);
+  assert.match(e.get('#farmDeliveryAvailability').textContent,/Panda神收购满天星.*库存 24 份.*可送 2 批/);
+  e.select('panda');assert.match(e.get('.fd-offer-note').textContent,/本地收购价/);
+  assert.match(e.get('.fd-price').textContent,/Panda神.*3/);
+  assert.equal(e.requests.length,2);e.button('取消','#farmDeliveryOrder').click();
   e.select('agua');const choices=e.get('.fd-order-choices');
   assert.match(choices.textContent,/总好感达到 7 解锁/);
   assert.equal(choices.querySelectorAll('.fd-pick').length,3);

@@ -23,7 +23,7 @@ const salesSchema=table=>`CREATE TABLE IF NOT EXISTS ${table}(
     favor_delta INTEGER NOT NULL CHECK(favor_delta=batches),favor_before INTEGER NOT NULL CHECK(favor_before>=0),
     favor_after INTEGER NOT NULL CHECK(favor_after=favor_before+favor_delta AND favor_after<=1000000000),
     created_at INTEGER NOT NULL CHECK(created_at>=0),UNIQUE(account,request_id),
-    CONSTRAINT delivery_catalog_v4 CHECK(${terms})) STRICT;`;
+    CONSTRAINT delivery_catalog_v5 CHECK(${terms})) STRICT;`;
 
 // The caller supplies the existing farm readers/writers. There is one SQLite
 // transaction for inventory, wallet, favor, nonce, mission and profile version.
@@ -38,12 +38,15 @@ export function createFarmDeliveryStore({unity,requireFarmRoom,db,one,run,transa
   db.exec(`CREATE TABLE IF NOT EXISTS farm_delivery_legacy(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     kela INTEGER NOT NULL CHECK(kela IN (0,1))) STRICT;`);
-  if(existing&&!existing.sql.includes('delivery_catalog_v4'))transaction(()=>{
-    const former=['nnxz_1','nongse_1','kela','gaga','agua','qidada','baoyilong','louis88','jiujiu','emeimei','qiangqiang','mimi'];
-    run(`INSERT OR IGNORE INTO farm_delivery_legacy(account,kela)
-      SELECT f.account,COALESCE(SUM(r.favor),0)>=3 FROM farms f
-      LEFT JOIN farm_delivery_relations r ON r.account=f.account AND r.merchant_id IN (${former.map(()=>'?').join(',')})
-      GROUP BY f.account`,...former);
+  const catalogVersion=Number(existing?.sql.match(/delivery_catalog_v(\d+)/)?.[1]??0);
+  if(existing&&catalogVersion<5)transaction(()=>{
+    if(catalogVersion<4){
+      const former=['nnxz_1','nongse_1','kela','gaga','agua','qidada','baoyilong','louis88','jiujiu','emeimei','qiangqiang','mimi'];
+      run(`INSERT OR IGNORE INTO farm_delivery_legacy(account,kela)
+        SELECT f.account,COALESCE(SUM(r.favor),0)>=3 FROM farms f
+        LEFT JOIN farm_delivery_relations r ON r.account=f.account AND r.merchant_id IN (${former.map(()=>'?').join(',')})
+        GROUP BY f.account`,...former);
+    }
 
     db.exec(salesSchema('farm_delivery_sales_upgrade'));
     run('INSERT INTO farm_delivery_sales_upgrade SELECT * FROM farm_delivery_sales');

@@ -178,3 +178,27 @@ test('好感跨单累计、解锁和多人并发重试均由送货接口结算',
   const other=(await x.request(b)).body;
   assert.equal(other.delivery.totalFavor,0);assert.equal(other.farm.produce['22000024'],48);
 });
+
+test('城郊 Panda 神收购满天星收获物，种子不抵货，好友和重发请求各自结算',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('小熊花圃'),id='22000026';
+  const args={orderId:'guide-panda-26',batches:1,requestId:'panda-garden-sale'};
+  for(const user of [a,b])x.patchFarm(user,f=>{f.seeds[id]=99;f.produce[id]=11;});
+  const data=(await x.request(a)).body.delivery,person=data.merchants.find(m=>m.id==='panda');
+  assert.equal(person.pageId,'suburb');assert.equal(person.favor,0);
+  const order=data.orders.find(o=>o.id===args.orderId);
+  assert.equal(order.shortfall,1);assert.equal(order.canSell,false);
+  assert.equal((await x.sale(a,args)).body.code,'DELIVERY_PRODUCE_REQUIRED');
+  x.patchFarm(a,f=>{f.produce[id]=12;});
+  const replies=await Promise.all([x.sale(a,args),x.sale(a,args),x.sale(b,args)]);
+  assert.deepEqual(replies.map(r=>r.status),[200,200,409]);
+  assert.equal(replies.filter(r=>r.body.replayed===false).length,1);
+  const body=replies[0].body;
+  assert.equal(body.sale.merchantId,'panda');assert.equal(body.sale.quantity,12);
+  assert.equal(body.sale.coins,36);assert.equal(body.sale.crystals,2);
+  assert.equal(body.delivery.merchants.find(m=>m.id==='panda').favor,1);
+  assert.equal(body.farm.produce[id],0);assert.equal(body.farm.seeds[id],99);
+  const state=(await x.request(a)).body,other=(await x.request(b)).body;
+  assert.deepEqual(state.delivery.history,[body.sale]);
+  assert.equal(state.profile.coins,3036);assert.equal(other.profile.coins,3000);
+  assert.equal(other.farm.produce[id],11);assert.equal(other.delivery.totalFavor,0);
+});

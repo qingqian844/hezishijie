@@ -69,6 +69,11 @@
     get busy(){return busy;},get farm(){return farm;},get modal(){return modal;},get rules(){return rules;},
     get recipes(){return recipes;},crop:knownCrop,study:showStudy,star:showStarStudy,uuid:waterRequestId,message,
     get coins(){return number(profile.coins);},art:id=>seedPicture(knownSeed(id)||knownCrop(id)),
+    starDelivery(){
+      if(busy||!active||!ownFarm()||advancedMode!=='star')return;
+      if(!root.BoxFarmDelivery?.open){message('送货地图还在准备，请稍后重试',true);return;}
+      root.BoxFarmDelivery.open('panda');
+    },
     harvestArt:id=>cropPicture(knownCrop(id),2,'farm-seed-picture'),seeds:id=>showDrawer('seeds',null,id),
     idea:id=>farm?.seeds?.[id]?showDrawer('seeds',null,id):showMarket(id),
     get friend(){return selectedFriend;},get friends(){return friendChoices;},choose(id){selectedFriend=id;},

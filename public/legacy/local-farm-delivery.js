@@ -7,14 +7,14 @@
   const PORTRAITS=Object.freeze({nnxz_1:0,nongse_1:1});
   // All paths below belong to the bundled atlas, never to an order payload.
   const CHARACTERS=new Map(Object.entries({
-    wangfu:'wangfu-stall',kela:'kela-classic',gaga:'gaga',agua:'agua-classic',qidada:'qidada',baoyilong:'baoyilong-classic',
+    panda:'panda',wangfu:'wangfu-stall',kela:'kela-classic',gaga:'gaga',agua:'agua-classic',qidada:'qidada',baoyilong:'baoyilong-classic',
     louis88:'louis88',jiujiu:'jiujiu',emeimei:'emeimei-classic',qiangqiang:'qiangqiang-classic',mimi:'mermaid-mimi'
   }));
   function portraitFor(id){
     const portrait=node('span','fd-portrait');portrait.setAttribute('aria-hidden','true');
     const key=CHARACTERS.get(id);
     if(key){
-      const art=key==='wangfu-stall'?ART+'wangfu-stall.svg':key==='gaga'?'/legacy/map/npc/gaga.png':'/legacy/world-atlas/assets/characters/'+key+'.png';
+      const art=key==='panda'?'/legacy/map/npc/panda.png':key==='wangfu-stall'?ART+'wangfu-stall.svg':key==='gaga'?'/legacy/map/npc/gaga.png':'/legacy/world-atlas/assets/characters/'+key+'.png';
       portrait.classList.add('fd-atlas');portrait.style.backgroundImage='url("'+art+'")';
     }else if(Object.hasOwn(PORTRAITS,id))portrait.style.backgroundPosition=PORTRAITS[id]*100+'% 50%';
     else portrait.hidden=true;
@@ -32,6 +32,12 @@
     const next=locked.find(row=>row.pageId===page&&row.introducerName)||
       locked.sort((a,b)=>a.requiredFavor-b.requiredFavor)[0];
     panel.append(node('strong','','总好感 '+integer(state.totalFavor)));
+    const stars=page==='suburb'&&state.orders.find(o=>o.id==='guide-panda-26');
+    if(stars){
+      panel.append(node('span','','Panda神收购满天星 · 库存 '+integer(stars.owned)+' 份 · '+
+        (stars.canSell?'可送 '+integer(stars.maxBatches)+' 批':'还缺 '+integer(stars.shortfall)+' 份')));
+      return;
+    }
     if(!next){panel.append(node('span','','所有商人已解锁'));return;}
     if(next.introducerName){
       panel.append(node('span','',next.introducerName+'好感 '+integer(next.introducerFavor)+' / '+integer(next.requiredFavor)+
@@ -68,7 +74,9 @@
   function cropName(id){return catalog?.crops?.find(row=>String(row.id)===String(id))?.name||'农产品';}
   function upper(row){return row?.canSell&&row.unlocked!==false&&merchant(row.merchantId)?.unlocked!==false?Math.min(99,integer(row.maxBatches),Math.floor(integer(row.owned)/Math.max(1,integer(row.batchQuantity)))):0;}
   function picture(id){const el=node('span','fd-crop');el.setAttribute('aria-hidden','true');const key=String(id)==='22000001'?1:String(id)==='22000002'?0:String(id)==='22000004'?2:String(id)==='22000005'?3:null;
-    if(key!==null){el.style.backgroundImage='url("'+ART+'crops.png")';el.style.backgroundPosition=(key*100/3)+'% 100%';}
+    if(String(id)==='22000026'){
+      el.style.backgroundImage='url("'+ART+'market/produce-stars.svg")';el.style.backgroundPosition='center';el.style.backgroundSize='contain';
+    }else if(key!==null){el.style.backgroundImage='url("'+ART+'crops.png")';el.style.backgroundPosition=(key*100/3)+'% 100%';}
     else{const crop=catalog?.crops?.find(row=>String(row.id)===String(id));if(Number.isInteger(crop?.artIndex)){el.style.backgroundImage='url("'+ART+'extended-crops.png")';el.style.backgroundSize='800% 600%';el.style.backgroundPosition=(crop.artIndex%8*100/7)+'% '+Math.floor(crop.artIndex/8)*20+'%';}}
     return el;
   }
@@ -167,6 +175,7 @@
       const tip=node('span','fd-merchant-tip');tip.id='farmDeliveryMerchantTip'+index;tip.hidden=true;tip.setAttribute('role','tooltip');tip.append(node('strong','',row.name),node('span','','好感度：'+integer(row.favor)));
       if(locked)tip.append(node('span','',requirement(row)+' 解锁，还差 '+integer(row.remaining)+' 批'));
       if(row.legacyAccess)tip.append(node('span','','已保留旧农场的收购资格'));
+      if(row.id==='panda')tip.append(node('span','','满天星 · 数量和价格为本地复原'));
       if(row.special)tip.append(node('span','','特殊顾客 · 高于市场卖价'));
       const orders=state.orders.filter(entry=>String(entry.merchantId)===String(row.id));
       for(const entry of orders)tip.append(node('span','fd-merchant-tip-order',cropName(entry.cropId)+' · 每批 '+integer(entry.batchQuantity)+' 个 · 单价 '+number(entry.unitPrice)+' 盒币/个'+(entry.crystalsPerBatch?' · 魔法水晶 +'+integer(entry.crystalsPerBatch):'')));
@@ -219,6 +228,7 @@
     dialog.replaceChildren();dialog.dataset.merchant=String(person.id);const cap=upper(row);batches=Math.max(1,Math.min(batches,cap||1));
     dialog.dataset.route=String(CHARACTERS.has(person.id));
     if(CHARACTERS.has(person.id))dialog.append(portraitFor(person.id));
+    if(person.id==='panda')dialog.append(node('small','fd-offer-note','本地收购价 · 每批另赠 '+integer(row.crystalsPerBatch)+' 魔法水晶'));
     const favor=node('div','fd-favor');favor.append(node('strong','','好感度'),node('span','',integer(person.favor)));dialog.append(favor);
     const preview=node('div','fd-preview');preview.append(picture(row.cropId),node('p','fd-order-product',cropName(row.cropId)+'×'+integer(row.batchQuantity)+(integer(row.shortfall)?'（缺'+integer(row.shortfall)+'）':'')));dialog.append(preview);
     const sentence=node('p','fd-price');sentence.append(node('strong','',person.name),document.createTextNode(' 希望以 '),node('b','',number(row.unitPrice)),document.createTextNode(' 盒币/个的价格进行收购。'));dialog.append(sentence);
@@ -278,11 +288,15 @@
       }
     }
   }
-  async function open(){
+  async function open(target){
     if(!initialized)init();if(!ownFarm())return false;root.BoxGame?.stop?.();root.BoxFarmGuide?.close?.();root.BoxFarm?.close?.();
     if(layer){await refresh();return true;}
-    page='nnxz';focusBefore=document.activeElement;layer=node('section','fd-layer');layer.id='farmDeliveryLayer';layer.setAttribute('role','dialog');layer.setAttribute('aria-label','农场送货');layer.setAttribute('aria-describedby','farmDeliveryAvailability');layer.addEventListener('pointerdown',stop);layer.addEventListener('click',stop);
-    const body=node('div','fd-map','');body.id='farmDeliveryMap';statusNode=node('p','fd-status');statusNode.setAttribute('aria-live','polite');const retry=button('刷新','fd-refresh',()=>{if(!busy)refresh();});layer.append(body,statusNode,retry);($('#mapContainer')||document.body).append(layer);renderMap();await refresh();if(layer)schedulePoll();return !!layer;
+    page=target==='panda'?'suburb':'nnxz';focusBefore=document.activeElement;layer=node('section','fd-layer');layer.id='farmDeliveryLayer';layer.setAttribute('role','dialog');layer.setAttribute('aria-label','农场送货');layer.setAttribute('aria-describedby','farmDeliveryAvailability');layer.addEventListener('pointerdown',stop);layer.addEventListener('click',stop);
+    const body=node('div','fd-map','');body.id='farmDeliveryMap';statusNode=node('p','fd-status');statusNode.setAttribute('aria-live','polite');const retry=button('刷新','fd-refresh',()=>{if(!busy)refresh();});layer.append(body,statusNode,retry);($('#mapContainer')||document.body).append(layer);
+    const current=layer;renderMap();await refresh();
+    if(layer!==current)return false;
+    if(target==='panda'&&page==='suburb'&&state?.accessible&&!dialog&&!choices)refocus('panda');
+    schedulePoll();return true;
   }
   function sceneChanged(id){scene=String(id||'');if(scene!=='farm')close();}
   function setOwner(value){const next=value?String(value):'';if(next!==owner){owner=next;close();}}

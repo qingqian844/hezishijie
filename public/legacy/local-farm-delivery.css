@@ -101,3 +101,10 @@
 .fd-merchant[data-merchant=wangfu] .fd-merchant-tip{right:0;left:auto}
 .fd-merchant[data-merchant=wangfu] .fd-merchant-name{background:#ffdc6f;color:#882607;border:1px solid #b0571f}
 .fd-merchant:is([data-merchant=wangfu],[data-merchant=kela],[data-merchant=nongse_1]) .fd-merchant-favor{white-space:nowrap;width:max-content}
+
+.fd-merchants[data-distant=true] .fd-merchant[data-merchant=panda]{left:444px;top:240px}
+.fd-merchants[data-distant=true]:has([data-merchant=panda]) .fd-merchant[data-merchant=agua]{left:192px}
+.fd-merchants[data-distant=true]:has([data-merchant=panda]) .fd-merchant[data-merchant=qidada]{left:695px}
+.fd-merchant[data-merchant=panda] .fd-merchant-tip{bottom:auto;top:calc(100% + 5px);left:-62px}
+.fd-merchant[data-merchant=panda] .fd-merchant-name{background:#eaf8a7;color:#284d12}
+.fd-offer-note{position:absolute;top:203px;left:185px;right:103px;text-align:center;color:#734521;font-size:13px}

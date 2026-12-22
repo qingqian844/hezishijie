@@ -762,3 +762,6 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-star-countdown{font-size:18px;color:#6d4913;min-width:180px}
 .box-farm-active:has(#farmModal[data-mode=star]) .farm-notice{top:7px;pointer-events:none}
 .farm-star-steps .farm-seed-picture[data-produce]{background-position:center;background-size:contain}
+
+.farm-star .farm-star-market{display:block;margin:0 auto 8px;padding:6px 21px;font-size:15px;font-weight:bold;background:#e2f4a8;color:#384d12;border-color:#7d9638}
+.farm-star .farm-star-market:is(:focus-visible,:hover){background:#f8ffc7}

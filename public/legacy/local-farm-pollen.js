@@ -215,7 +215,10 @@
         b.disabled=ui.busy||white<r.pollenCost;actions.append(b,collect);
       }else actions.append(make('b','farm-star-countdown','研发中 · '+ui.duration(Math.max(0,s.readyAt-ui.time()))),collect);
       if(seeds>0)actions.append(control('去播种','去仓库播种满天星',()=>ui.seeds(r.seedId)));
-      panel.append(actions,make('small','farm-star-note','本地规则 · 研发扣料一次，兑换按次扣粉。材料用量按复原值计算。'));
+      const goods=f.produce?.[r.seedId]??0;
+      const delivery=control('城郊 · Panda神收购满天星　已收获 '+goods+' 份','查看城郊满天星收购',ui.starDelivery);
+      delivery.classList.add('farm-star-market');
+      panel.append(actions,delivery,make('small','farm-star-note','本地规则 · 研发扣料一次，兑换按次扣粉。材料用量按复原值计算。'));
     }
     function verifiedStar(action,result,body){
       const item=result.starReceipt,s=result.farm?.starStudy,r=ui.farm.starStudy?.rules;
