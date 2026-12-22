@@ -527,7 +527,7 @@
   const progress=k.raids?.[spec.id],count=progress?.wins.length??0;
   const text=progress?.chest?'宝箱记录':count===spec.stages.length?'领取宝箱':progress?'继续探险 '+count+'/'+spec.stages.length:spec.name;
   const link=button(text,()=>{if(!blocked())change('raid');},cls,blocked()||!!visit||!!team);
-  link.title=(spec.boss?'十月探险':'九月探险')+' · '+spec.name;parent.append(link);
+  link.title=(spec.boss||spec.cave?'十月探险':'九月探险')+' · '+spec.name;parent.append(link);
  }
  function raidInfo(spec){
   const progress=k.raids?.[spec.id],index=progress?.wins.length??0,t=spec.stages[index];
@@ -535,7 +535,7 @@
   const missing=!progress&&need&&need.stages.some(s=>!earned(s));
   const orders=progress?0:spec.orders,energy=progress?0:spec.energy;
   const reason=visit||team?'请先回到自己的公共场景。':k.busy?'请先结束当前战斗。':
-   missing?'先通关'+need.name+'六关，再回来挑战。':
+   missing?need.field?'先击败森林里的'+need.name+'，再回来挑战。':'先通关'+need.name+'六关，再回来挑战。':
    k.secretOrders<orders?'还差 '+(orders-k.secretOrders)+' 密令，可到隐卫道场切磋。':
    k.dojo.energy<energy?'还差 '+(energy-k.dojo.energy)+' 精力，可去道场补给或等待恢复。':'';
   return {progress,index,t,need,missing,orders,energy,reason};
@@ -544,10 +544,11 @@
   const spec=raidSpec(),{progress,index,t,need,missing,reason}=raidInfo(spec),chest=progress?.chest;
   const panel=el('section','ex-book ex-raid'+(spec.oxygen?' ex-dive':spec.boss?' ex-boss':'')),row=route();
   panel.setAttribute('aria-label',spec.name);
+  if(spec.cave)panel.className+=' ex-cave';
   if(spec.boss&&row.scene==='deepSea')panel.className+=' ex-temple';
   const meta=el('div','ex-raid-meta');
   meta.append(el('b','',data.habitats[row.scene]+'　/　'+row.name),
-   el('span','',spec.boss?'2012 年十月　·　'+'★'.repeat(spec.boss.stars)+'　原建议 '+spec.boss.range+' 级':'九月探险　·　2012 年活动回看'),el('b','','已击败 '+index+' / '+spec.stages.length));
+   el('span','',spec.cave?'2012 年十月　·　原建议 '+spec.cave.range+' 级':spec.boss?'2012 年十月　·　'+'★'.repeat(spec.boss.stars)+'　原建议 '+spec.boss.range+' 级':'九月探险　·　2012 年活动回看'),el('b','','已击败 '+index+' / '+spec.stages.length));
   const list=el('ol','ex-raid-road');
   spec.stages.forEach((item,i)=>{
    const cell=el('li',''),win=progress?.wins[i];
@@ -569,13 +570,13 @@
   card.append(box,el('b','',chest?'宝箱已打开':'通关宝箱'),el('span','',prize.name+' ×'+prize.quantity),
    el('small','',chest?'当前持有 '+k.relicStock[prize.itemId]+' 份':'每人可领一次'));
   const cost=spec.orders+' 密令、'+spec.energy+' 精力';
-  if(spec.boss){
-   const name=spec.boss.maskName;
-   info.append(el('h2','',chest?prize.name+'已存入法宝材料':!t?'首领已击败，可以打开宝箱了！':'挑战首领 · 本地 Lv.'+t.level),
+  if(spec.boss||spec.cave){
+   const name=(spec.boss||spec.cave).maskName;
+   info.append(el('h2','',chest?prize.name+'已存入法宝材料':!t?'全部击败，可以打开宝箱了！':spec.cave?'第 '+(index+1)+' 战 · '+t.name:'挑战首领 · 本地 Lv.'+t.level),
     el('p','',reason||(chest?chest.mask?'获得 '+chest.mask.name:chest.maskResult==='complete'?
      '已收藏'+name+'，保留原来的面具。':'本次未抽到面具。返回六关地图，仍可继续收集。':
      '宝箱有机会获得'+name+'，已有时不再发放。')),
-    el('small','',chest?'面具在隐卫背包查看，材料可用于法宝合成。':'本地开放挑战，不限等级。六关收藏进度单独保留。'));
+    el('small','',chest?'面具在隐卫背包查看，材料可用于法宝合成。':spec.cave?'地洞内不扣密令和精力，退出保留已击败的对手。':'本地开放挑战，不限等级。六关收藏进度单独保留。'));
   }else if(spec.oxygen){
    const o=spec.oxygen;
    info.append(el('h2','',chest?'玻璃珠已存入法宝材料':!t?'夺回遗迹，打开宝箱吧！':'每战自带 '+o.initialMs/1000+' 秒氧气'),
@@ -595,7 +596,7 @@
   footer.append(card,info);
   const nav=el('nav','ex-raid-nav');
   nav.append(button('返回六关地图',()=>change('map'),'ex-mini',blocked()),
-   el('small','',spec.boss?'本地规则 · 免费入场，技能数值与宝箱内容为本地设定。':spec.oxygen?'本地规则 · 免费入场，供氧时长和宝箱掉落为本地设定。':
+   el('small','',spec.cave?'本地规则 · 挑战顺序、数值和宝箱内容为本地设定。':spec.boss?'本地规则 · 免费入场，技能数值与宝箱内容为本地设定。':spec.oxygen?'本地规则 · 免费入场，供氧时长和宝箱掉落为本地设定。':
     '本地规则 · 入场费只收一次，宝箱材料和数量为本地设定。'));
   const target=spec.mask&&row.stages.find(t=>t.bossMask===spec.mask);
   if(chest&&target&&maskFor(target)){
@@ -607,9 +608,9 @@
     page=Math.floor(index/4);chosenFind=target.key;maskBook=true;fromChest=true;change('album');
    },'ex-mini ex-see-mask',blocked()));
   }
-  if(missing)nav.append(button('去'+need.name,()=>{
+  if(missing)nav.append(button((need.field?'去挑战':'去')+need.name,()=>{
    if(!blocked()&&!visit&&!team&&!k.busy)host.postMessage({type:'box-world:journey-go',rule:'explore',
-    destination:need.scene,target:need.id,depth:firstUncleared(need)+1},root.location.origin);
+    destination:need.scene,target:need.id,...need.field?{}:{depth:firstUncleared(need)+1}},root.location.origin);
   },'ex-start',blocked()||k.busy||!!visit||!!team));
   else if(chest)nav.append(button('查看法宝合成',()=>{if(!blocked())root.location.replace('kunta.html?view=bag#forge'+(k.relicStock[chest.itemId]>0?'-'+chest.itemId:''));},'ex-start',blocked()));
   else if(t)nav.append(button('备战'+t.name,()=>change('raidPrepare'),'ex-start',blocked()||!!reason));
@@ -632,7 +633,7 @@
    const ask=root.BoxBattleBoard.panel(air?'带上氧气再下潜':'确认进入'+t.area+'？','ex-confirm ex-raid-confirm',app);
    const cancel=()=>{render();app.querySelector('.tw-start')?.focus?.({preventScroll:true});};
    const no=button('再想想',cancel,'ex-mini'),yes=button(air?'带上氧气出发':'确认入场',start,'ex-start');
-   ask.append(el('p','',spec.boss?'免费挑战'+t.name+'，不扣密令和精力。击败后可开一次宝箱。':air?'免费带上 '+seconds+' 秒氧气。看到蚌壳张开就点氧气包，氧气耗尽或离场需重打本关。':
+   ask.append(el('p','',spec.cave?'免费进入地洞。依次击败四种蜘蛛，最后手动开箱。':spec.boss?'免费挑战'+t.name+'，不扣密令和精力。击败后可开一次宝箱。':air?'免费带上 '+seconds+' 秒氧气。看到蚌壳张开就点氧气包，氧气耗尽或离场需重打本关。':
     '首次入场扣 '+fee+'，保留挑战进度。'),no,yes);
    no.focus?.({preventScroll:true});
    ask.addEventListener('keydown',e=>{
@@ -641,7 +642,7 @@
    });
   };
   board.prepare({own:{name:profile().name,kunta:own,avatar:k.avatar},rival:foe(t),label:t.area+' · 第 '+t.depth+' 战',
-   onFight:fight,policy:t.area+'　'+option.name+' · '+option.hint+'　'+(spec.boss?'免费挑战':air?'随身氧气 '+seconds+' 秒':progress?'已入场，本战免费':'首次入场 '+fee)});
+   onFight:fight,policy:t.area+'　'+option.name+' · '+option.hint+'　'+(spec.boss||spec.cave?'免费挑战':air?'随身氧气 '+seconds+' 秒':progress?'已入场，本战免费':'首次入场 '+fee)});
   const nav=el('nav','ex-ready');
   nav.append(button('返回探险',()=>change('raid'),'ex-mini',blocked()),
    el('p','',t.counterSkill?t.name+'　·　每 '+t.counterSkill.period+' 回合一次'+t.counterSkill.name+'，格挡可免去额外伤害。':'第 '+t.depth+' 战　·　'+t.name+'　·　获胜后保留进度，击败全部对手可开宝箱'));
@@ -654,7 +655,7 @@
   panel.append(el('p','',line));
   if(b.card?.effect==='xp')showXpCard(b,panel);
   const spec=raidSpec(t.id);
-  panel.append(el('p','ex-raid-paid',spec?.boss?(b.counterSkill?
+  panel.append(el('p','ex-raid-paid',spec?.cave?'地洞进度已保存。可从尚未击败的对手继续。':spec?.boss?(b.counterSkill?
    '第 '+b.counterSkill.turn+' 回合 · '+b.counterSkill.name+(b.counterSkill.preempted?'被打断':b.counterSkill.guarded?'已格挡':''):'本场免费挑战'):b.oxygen?'使用氧气包 '+b.oxygen.count+' 个，共补充 '+b.oxygen.count*b.oxygen.bonusMs/1000+' 秒。':
    '入场已扣 '+progress.orders+' 密令、'+progress.energy+' 精力。'));
   if(done)panel.append(el('b','',progress.chest?'宝箱已领取':'宝箱可以打开了！'));
@@ -753,6 +754,14 @@
    if(won&&route()?.id===b.target.id&&b.target.depth&&b.target.depth<route().stages.length)selected=b.target.depth;
    change('route');
   },'ex-mini',!route()),button('返回场景',close,'ex-mini'));
+  if(won&&b.target.depth===0){
+   const next=data.raids?.find(spec=>spec.requires===b.target.id&&spec.scene===scene);
+   const gate=next&&data.areas.find(a=>a.id===next.id&&a.scene===scene);
+   if(gate)controls.append(button('去'+gate.name,()=>{
+    if(!blocked()&&!k.busy&&!visit&&!team&&k.expedition?.id===b.id)
+     host.postMessage({type:'box-world:journey-go',rule:'explore',destination:scene,target:gate.id},root.location.origin);
+   },'ex-mini',blocked()||k.busy||!!visit||!!team));
+  }
   if(r.bounty){
    panel.append(el('b','ex-bounty-done','悬赏已完成，回道场交令领奖！'));
    controls.append(button('回去交令',()=>host.postMessage({type:'box-world:journey-go',rule:'bounty',

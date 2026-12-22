@@ -369,3 +369,7 @@
 .ex-temple .ex-boss-tip strong{color:#9afffb}
 .ex-raid-nav .ex-see-mask{color:#fff6b6;background:linear-gradient(#1c9699,#10586e);white-space:nowrap}
 .ex-raid-nav:has(.ex-see-mask) small{max-width:290px;text-align:center}
+
+.ex-cave .ex-raid-road{border-color:#45304b;background:linear-gradient(#512c54,#301939);box-shadow:inset 0 0 0 2px #d997ed}
+.ex-cave .ex-raid-road li:not(.beaten):not([aria-current]){background:linear-gradient(#f9eeff,#cdacd7);border-color:#53365c;color:#50294c}
+.ex-cave .ex-raid-road li:not(.beaten):not([aria-current]) img{filter:drop-shadow(0 3px 1px #57293b40) saturate(.72)}

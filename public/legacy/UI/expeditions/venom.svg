@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>绿毒蜘蛛</title>
+ <defs>
+  <radialGradient id="shell" cx=".33" cy=".22" r=".85"><stop offset="0" stop-color="#cfffe8"/><stop offset="0.5" stop-color="#30d3a2"/><stop offset="1" stop-color="#1e597d"/></radialGradient>
+  <g id="legs">
+   <path d="M48 59 27 38 20 52 7 61 18 41 23 23 37 30 58 47Z"/>
+   <path d="M45 77 18 71 4 87l5-24 13-5 27 4Z"/>
+   <path d="M46 91 17 99l-9 19-4-23 12-10 28-7Z"/>
+   <path d="m55 104-19 15-4 21-10-20 5-10 19-16Z"/>
+   <path d="M24 34 35 45M13 68l15-1m-18 31 14-7m5 28 9-10" stroke="#cfffe8" fill="none" stroke-width="2.5"/>
+  </g>
+ </defs>
+ <g stroke="#202440" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+  <g fill="#1e597d"><use href="#legs"/><use href="#legs" transform="translate(160 0) scale(-1 1)"/></g>
+  <path fill="url(#shell)" d="M49 39 35 13l24 8 9-16 12 14L98 4l3 20 27-13-13 34Z"/>
+  <ellipse fill="url(#shell)" cx="80" cy="58" rx="48" ry="39"/>
+  <g fill="#bfff48"><path d="M69 46q0-8 11-21 11 13 11 21a11 11 0 0 1-22 0Z"/>
+    <circle cx="54" cy="47" r="5"/><circle cx="107" cy="47" r="5"/></g>
+  <path d="M32 82q4-30 44-28 47-3 51 28t-45 35q-55 0-50-35Z" fill="url(#shell)"/>
+  <path fill="#baff54" d="M58 101q0 18 10 27l7-19m12 0 6 19q11-8 10-27Z"/>
+   <path fill="#512643" d="M42 76q36 16 75-1 6 31-34 31-43 0-41-30Z"/>
+   <g fill="#f0ff87"><ellipse cx="61" cy="86" rx="15" ry="18"/><ellipse cx="94" cy="86" rx="15" ry="18"/></g>
+   <g fill="#221d39"><ellipse cx="64" cy="90" rx="7" ry="10"/><ellipse cx="91" cy="90" rx="7" ry="10"/></g>
+   <g fill="white" stroke="none"><circle cx="62" cy="86" r="3.5"/><circle cx="89" cy="86" r="3.5"/></g>
+   <path d="m44 65 28 12m11-1 28-11" fill="none" stroke-width="5"/>
+   <g fill="#ffda6b" stroke-width="1.8"><circle cx="43" cy="95" r="4"/><circle cx="115" cy="95" r="4"/>
+    <circle cx="47" cy="104" r="3"/><circle cx="111" cy="104" r="3"/></g>
+ </g>
+</svg>

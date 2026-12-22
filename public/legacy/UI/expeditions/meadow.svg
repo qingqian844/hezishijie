@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>草蜘蛛</title>
+ <defs>
+  <radialGradient id="shell" cx=".33" cy=".22" r=".85"><stop offset="0" stop-color="#fbff9b"/><stop offset="0.5" stop-color="#a8c73b"/><stop offset="1" stop-color="#35815d"/></radialGradient>
+  <g id="legs">
+   <path d="M48 59 27 38 20 52 7 61 18 41 23 23 37 30 58 47Z"/>
+   <path d="M45 77 18 71 4 87l5-24 13-5 27 4Z"/>
+   <path d="M46 91 17 99l-9 19-4-23 12-10 28-7Z"/>
+   <path d="m55 104-19 15-4 21-10-20 5-10 19-16Z"/>
+   <path d="M24 34 35 45M13 68l15-1m-18 31 14-7m5 28 9-10" stroke="#fbff9b" fill="none" stroke-width="2.5"/>
+  </g>
+ </defs>
+ <g stroke="#353629" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+  <g fill="#35815d"><use href="#legs"/><use href="#legs" transform="translate(160 0) scale(-1 1)"/></g>
+  <path fill="url(#shell)" d="M72 36Q39 24 45 6q24 1 29 16Q76 8 92 2q3 18-4 24 8-11 27-12-1 20-30 24Z"/>
+  <path fill="none" d="M59 17l16 15m6-5 5-13m0 20 18-11"/>
+  <ellipse fill="url(#shell)" cx="80" cy="58" rx="48" ry="39"/>
+  <path d="M57 45q7-9 17-9l6 13 6-13q11 0 17 9L80 58Z" fill="#ffe675"/>
+  <path d="M32 82q4-30 44-28 47-3 51 28t-45 35q-55 0-50-35Z" fill="url(#shell)"/>
+  <path fill="#ffeebb" d="M58 101q0 18 10 27l7-19m12 0 6 19q11-8 10-27Z"/>
+   <path fill="#512643" d="M42 76q36 16 75-1 6 31-34 31-43 0-41-30Z"/>
+   <g fill="#fffde5"><ellipse cx="61" cy="86" rx="15" ry="18"/><ellipse cx="94" cy="86" rx="15" ry="18"/></g>
+   <g fill="#221d39"><ellipse cx="64" cy="90" rx="7" ry="10"/><ellipse cx="91" cy="90" rx="7" ry="10"/></g>
+   <g fill="white" stroke="none"><circle cx="62" cy="86" r="3.5"/><circle cx="89" cy="86" r="3.5"/></g>
+   <path d="m47 65 21 -2m20 0 19 2" fill="none" stroke-width="5"/>
+   <g fill="#ffda6b" stroke-width="1.8"><circle cx="43" cy="95" r="4"/><circle cx="115" cy="95" r="4"/>
+    <circle cx="47" cy="104" r="3"/><circle cx="111" cy="104" r="3"/></g>
+ </g>
+</svg>

@@ -28,7 +28,13 @@ const routes=[
   reward:{itemId:'64000010',name:'蝴蝶贝',quantity:3},mask:'mask:boss-10-1',
   boss:{stars:4,range:'55–60',maskName:'大嘴章鱼面具'},
   enemies:[['大嘴章鱼','octopus',{level:11,xp:40,
-   combat:{maxHp:101,attackDamage:11,guard:1,strength:11,agility:10,attribute:'水'}}]]}
+   combat:{maxHp:101,attackDamage:11,guard:1,strength:11,agility:10,attribute:'水'}}]]},
+ // 5068 115592: chief first, then four named spiders and a chance at the
+ // chief mask. Progress on the later six grades cannot replace the sentry.
+ {id:8,name:'勇闯远古地洞',scene:'jurassicForest',arena:'temple',requires:1277,orders:0,energy:0,
+  reward:{itemId:'64000005',name:'怪青木',quantity:3},mask:'mask:boss-8-1',
+  cave:{range:'60–65',maskName:'部落酋长面具'},
+  enemies:[['草蜘蛛','meadow'],['毛足蜘蛛','tuft'],['绿毒蜘蛛','venom'],['火纹蜘蛛','blaze']]}
 ];
 const raids=routes.map(({id,name,scene,arena,enemies,...terms})=>({
  id,name,scene,...terms,stages:enemies.map(([enemy,art,traits],i)=>{
@@ -56,7 +62,7 @@ export function enterRaid(state,body,time,prerequisite,spendEnergy){
  const spec=raidFor(body.areaId),progress=state.raids?.[spec.id];
  if(spec.requires&&!prerequisite?.length)throw Error('Missing raid prerequisite');
  if(!progress&&prerequisite&&!prerequisite.every(t=>Object.hasOwn(state.explored??{},t.key)))
-  fail('RAID_LOCKED','请先通关'+prerequisite[0].area+'。');
+  fail('RAID_LOCKED',prerequisite[0].depth===0?'请先击败'+prerequisite[0].name+'。':'请先通关'+prerequisite[0].area+'。');
  const index=progress?.wins.length??0;
  if(index>=spec.stages.length)fail('RAID_COMPLETE','本次探险已通关，请查看宝箱。');
  if(body.depth!==index+1)fail('RAID_DEPTH','对手有变化，请重新打开地图。');

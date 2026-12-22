@@ -748,3 +748,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 深蓝海底的 `areaId=10` 使用 `startRaid`，`depth=1`，入场密令和精力均为 0。无需携带 `airMs`，无取氧动作。确认入场与开箱都需有效的鲨鱼帽。`openRaidChest` 记录发放的蝴蝶贝和大嘴章鱼面具结果，与 6 号诺亚遗迹、常规六关分别结算。
 - 宝箱按钮按 `mask` 对应六关的 `bossMask`，查看和定位只读。已在其他途径获得同一面具时，保留原实例。后来补打获得面具不更改旧宝箱的 `maskResult`。
+
+### 远古地洞（第 406 批）
+
+- `raid` 的区域 8 要求 `jurassicForest` 和 `explored['sentry:1277']`。六关同名首领的记录不作守卫凭据。未满足时返回 `RAID_LOCKED`，不收费，原有守卫胜利有效。新路线沿用分段进度与单次开箱机制，展示 `cave.range` 和 `cave.maskName`。

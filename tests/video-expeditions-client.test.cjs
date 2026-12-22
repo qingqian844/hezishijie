@@ -587,3 +587,31 @@ test('通关宝箱 · 神殿、星球与遗迹的收据都能查对应面具，�
   }
  }
 });
+
+test('侏罗森林 · 先指路给现场酋长，守卫战后能回地洞，不冒领、不代扣精力',async t=>{
+ const {sceneActivity}=await import('./helpers/scene-activity.mjs');
+ const g=sceneActivity(t),p=g.player('森林旅人','midao'),a=p.account;
+ const read=()=>g.store.getKunta(a),act=body=>g.store.kuntaAction(a,clone(body),p.context);
+ g.store.yinweiMissionAction(a,{action:'guard',missionId:1});
+ act({action:'enroll',expectedRevision:0,requestId:'forest-client-enroll'});
+ p.visit('jurassicForest');
+ const open=async area=>{
+  const e=ui(a,{scene:'jurassicForest',search:'?area='+area});await e.boot(read());return e;
+ };
+ const pressAndAccept=async(e,label)=>{
+  press(e,label);const req=posted(e);e.ack(req,act(req.options.body));await settle();g.tick(480);e.tick(480);
+ };
+ const first=await open(8);press(first,'勇闯远古地洞');
+ assert.match(first.app.textContent,/60–65.*先击败森林里的部落酋长/);
+ assert.equal(first.button('备战草蜘蛛'),undefined);press(first,'去挑战部落酋长');
+ assert.deepEqual(first.messages[0].data,{type:'box-world:journey-go',rule:'explore',destination:'jurassicForest',target:1277});
+ assert.equal(actions(first).length,0);
+ const guard=await open(1277);press(guard,'前往备战');await pressAndAccept(guard,'战斗');
+ for(let i=0;i<6&&!guard.button('去远古地洞');i++)await pressAndAccept(guard,'武器攻击');
+ press(guard,'去远古地洞');
+ assert.deepEqual(guard.messages[0].data,{type:'box-world:journey-go',rule:'explore',destination:'jurassicForest',target:8});
+ const cave=await open(8);press(cave,'勇闯远古地洞');press(cave,'备战草蜘蛛');press(cave,'战斗');
+ press(cave,'再想想');assert.equal(actions(cave).length,0);
+ press(cave,'战斗');await pressAndAccept(cave,'确认入场');
+ assert.equal(read().kunta.expedition.target.key,'raid:8:1');assert.equal(read().kunta.dojo.energy,95);
+});

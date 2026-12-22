@@ -495,3 +495,59 @@ test('海底神殿 · 先从六关第一关获得大嘴章鱼面具，神殿保�
  assert.equal(finish(regular(2)).b.receipt.itemId,62072068);
  assert.equal(stock(),9);assert.deepEqual(masks(),held);
 });
+
+test('远古地洞 · 只认森林守卫酋长，普通六关、部落勇士和未完成的酋长战都不解锁',t=>{
+ const {spec,read,send,request,begin,finish,progress,seed,count}=setup(t,8);
+ seed(50,100,1750);
+ const start=id=>send(request('startExpedition',{areaId:id,gate:id===8?1:0,depth:id===8?1:0,expectedRevision:read().revision})).kunta.expedition;
+ assert.deepEqual(spec.stages.map(t=>t.name),['草蜘蛛','毛足蜘蛛','绿毒蜘蛛','火纹蜘蛛']);
+ assert.equal(spec.requires,1277);
+ assert.throws(()=>begin(),{code:'EXPEDITION_RAID_LOCKED'});
+ assert.equal(finish(start(8)).b.status,'won');finish(start(1276));
+ const first=start(1277);send(request('leaveExpedition',{expeditionId:first.id}));
+ const before=read();
+ assert.throws(()=>begin(),/击败部落酋长/);
+ assert.deepEqual(read(),before);assert.equal(progress(),undefined);assert.equal(count('raidStart'),0);
+ finish(start(1277));
+ assert.equal(begin().target.name,'草蜘蛛');
+ assert.equal(count('raidStart'),1);assert.equal(read().secretOrders,50);
+});
+
+test('远古地洞 · 四战只记录有效胜利，撤退重连、下一战和宝箱都不改六关进度',t=>{
+ const {seed,begin,finish,progress,read,send,request,p,count,chest,stock,turn}=setup(t,8);
+ seed(17,91,1750);
+ const guard=send(request('startExpedition',{areaId:1277,depth:0,gate:0,expectedRevision:read().revision})).kunta.expedition;
+ finish(guard);const before=read();
+ assert.throws(()=>begin({depth:3}),{code:'EXPEDITION_RAID_DEPTH'});
+ assert.throws(()=>begin({orders:50}),{code:'EXPEDITION_RAID_TERMS'});
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_INCOMPLETE'});
+ const exp=[15,20,25,30];
+ for(const [i,amount] of exp.entries()){
+  let b=begin();
+  assert.equal(b.target.depth,i+1);assert.deepEqual(b.entry,{orders:0,energy:0});
+  if(i===1){
+   send(request('leaveExpedition',{expeditionId:b.id}));
+   assert.equal(progress().wins.length,1);
+   b=begin();assert.equal(b.target.name,'毛足蜘蛛');
+  }
+  if(i===2){
+   const cmd=turn(b);b=send(cmd).kunta.expedition;
+   assert.equal(read().expedition.turn,1);assert.equal(send(cmd).replayed,true);
+  }
+  const {b:end,last}=finish(b);
+  assert.equal(end.receipt.xpAdded,amount);assert.equal(send(last).replayed,true);
+  assert.equal(progress().wins.length,i+1);
+  if(i<3)assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_INCOMPLETE'});
+ }
+ assert.equal(read().dojo.energy,before.dojo.energy);assert.equal(read().secretOrders,17);
+ assert.deepEqual(read().explored,before.explored);
+ assert.equal(read().totalXp-before.totalXp,90);
+ const open=chest();
+ p.visit('boxSchool');assert.throws(()=>send(open));assert.equal(stock(),0);
+ p.visit('jurassicForest');
+ const prize=send(open).chest;assert.equal(prize.name,'怪青木');assert.equal(stock(),3);
+ assert.equal(read().bag.some(m=>m.itemId==='mask:boss-8-1'),prize.maskResult==='won');
+ assert.deepEqual(send(open).chest,prize);assert.equal(count('raidChest'),1);
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_TAKEN'});
+ assert.equal(stock(),3);assert.equal(read().relicStock['64000006'],0);
+});

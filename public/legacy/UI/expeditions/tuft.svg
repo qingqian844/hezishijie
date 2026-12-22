@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>毛足蜘蛛</title>
+ <defs>
+  <radialGradient id="shell" cx=".33" cy=".22" r=".85"><stop offset="0" stop-color="#ffe5b7"/><stop offset="0.5" stop-color="#e88256"/><stop offset="1" stop-color="#833047"/></radialGradient>
+  <g id="legs">
+   <path d="M48 59 27 38 20 52 7 61 18 41 23 23 37 30 58 47Z"/>
+   <path d="M45 77 18 71 4 87l5-24 13-5 27 4Z"/>
+   <path d="M46 91 17 99l-9 19-4-23 12-10 28-7Z"/>
+   <path d="m55 104-19 15-4 21-10-20 5-10 19-16Z"/>
+   <path d="M24 34 35 45M13 68l15-1m-18 31 14-7m5 28 9-10" stroke="#ffe5b7" fill="none" stroke-width="2.5"/>
+   <path fill="#da734d" d="M30 41 18 34l3 11-10 3 9 5-2 9 11-12ZM16 69 6 65l3 11 6 6 5-6ZM12 98 2 94l6 13 11 2 5-7ZM36 115l-10 4 2 10 8-4 6-10Z"/>
+  </g>
+ </defs>
+ <g stroke="#42203a" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+  <g fill="#833047"><use href="#legs"/><use href="#legs" transform="translate(160 0) scale(-1 1)"/></g>
+  <path fill="url(#shell)" d="m45 42-14-16q12-3 24 2L48 13q11 0 21 9L77 2l10 19q9-13 26-12l-10 17q15-5 24 1l-14 19Z"/>
+  <ellipse fill="url(#shell)" cx="80" cy="58" rx="48" ry="39"/>
+  <path d="M50 44l12-4 8 6 9-9 10 10 10-8 10 6" stroke="#7a3443" stroke-width="6" fill="none"/>
+  <path d="M32 82q4-30 44-28 47-3 51 28t-45 35q-55 0-50-35Z" fill="url(#shell)"/>
+  <path fill="#ffeebb" d="M58 101q0 18 10 27l7-19m12 0 6 19q11-8 10-27Z"/>
+   <path fill="#512643" d="M42 76q36 16 75-1 6 31-34 31-43 0-41-30Z"/>
+   <g fill="#fffde5"><ellipse cx="61" cy="86" rx="15" ry="18"/><ellipse cx="94" cy="86" rx="15" ry="18"/></g>
+   <g fill="#221d39"><ellipse cx="64" cy="90" rx="7" ry="10"/><ellipse cx="91" cy="90" rx="7" ry="10"/></g>
+   <g fill="white" stroke="none"><circle cx="62" cy="86" r="3.5"/><circle cx="89" cy="86" r="3.5"/></g>
+   <path d="m44 65 28 12m11-1 28-11" fill="none" stroke-width="5"/>
+   <g fill="#ffda6b" stroke-width="1.8"><circle cx="43" cy="95" r="4"/><circle cx="115" cy="95" r="4"/>
+    <circle cx="47" cy="104" r="3"/><circle cx="111" cy="104" r="3"/></g>
+ </g>
+</svg>
