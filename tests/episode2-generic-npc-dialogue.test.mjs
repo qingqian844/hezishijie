@@ -873,3 +873,18 @@ test('恐龙岛的蜃景 · 延续淘店长和啾啾原按钮，追加任务，�
   assert.equal(frame(e)?.src,'canvas/mirage/index.html?v=video-466#'+key);
  }
 });
+
+test('淘店长 · 保留淘宝贝和蜃景，最后一项才打开一盒币专场，双击不扣款',async()=>{
+ for(const step of [0,1,2,3]){
+  const scene='mall',e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
+  e.adoptReal(savedProfile(e,{scene,visitOwner:'',summerStories:{mirage:{step}}}));
+  Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});
+  e.ctx.BoxSocial.owner=null;e.open('shopkeeper',scenes[scene].dialogues[0]);
+  assert.equal(e.control('event1').textContent,'淘宝贝');
+  const action=e.control('event'+([1,2].includes(step)?3:2));assert.equal(action.textContent,'1 盒币秒杀');
+  action.click();action.onclick();
+  assert.deepEqual(e.transport.map(r=>r.path),['/api/session']);
+  e.ack(0,{profile:e.profile()});await flush();
+  assert.equal(frame(e)?.src,'canvas/summer-sale/index.html?v=video-467');
+ }
+});

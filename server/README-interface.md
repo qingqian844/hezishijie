@@ -1035,3 +1035,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 沿用 `GET /api/summer` 和 `POST /api/summer/action`。读取 `books.mirage` 的 `step`、`ticket`、`rainbowStones`、`equipped` 与 `done`。按本人实时站台和场景依次执行 `listen@9`、`prepare@mall`、`exchange@mall`、`observe@mouth`、`explain@book`、`report@9`。
 - 交换需传 `answer: "crystal"`，按现有矿石目录归一化，只扣一颗。收据含 `cost: {id:"12027",count:1}` 和 `equipment:true`。回答需传 `answer:"mirage"`。进度、库存和收据同一事务写入，原单重试读原收据，过步、缺货、错答或断线不能结算。不改公民主线进度。
+
+### 盒子商城一盒币秒杀（第 467 批）
+
+- `GET /api/summer-sale` 只读本人已连接的商城，返回服务器时间、站台、轮次、到点时间、五场商品、持有与寄售状态及本人购买记录。其他买家的信息不随场次下发。
+- `POST /api/summer-sale/buy` 接收 `{server,item,slot,confirmed:true,requestId}`。场次按服务端时间匹配，数量、价格均固定为一。扣盒币、写入盒帽、记录购买单同事务提交。账号与款号、站台与场次、账号与请求号三组唯一约束。旧号 10159 对应 ice，寄售中也视为保留。跨场原单重查带回原收据和最新状态。跳到背包前再查本人当前场景、窗口与实物。

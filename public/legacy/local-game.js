@@ -1275,6 +1275,19 @@
         if(!npcPageHidden&&npcSameContext(here,npcSyncIdentity()))window.BoxInventory?.locateMedicine?.(id);
       });
     }
+    if(rule==='summer-sale'){
+      const actor=journeyActor(target);
+      if(!actor||scene!=='mall'||$('#game2 iframe')?.getAttribute('src')!==summerSaleUrl||
+         !['ice','10160','10161','10162','10163'].includes(v))return;
+      const ids=v==='ice'?[v,'10159']:[v];
+      if(!window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>ids.includes(String(row[0]))))return;
+      const epoch=npcIdentityEpoch;
+      closeFrame();stop();handbookAction('inventory');
+      return Promise.resolve().then(()=>{
+        if(!npcPageHidden&&epoch===npcIdentityEpoch&&npcSameContext(actor,npcSyncIdentity()))
+          window.BoxInventory?.locateHat?.(ids);
+      });
+    }
     if(rule==='auction'){
       const p=npcSyncIdentity(),room=window.BoxOnline?.room;
       if(!['zuma','10037','10038'].includes(v)||scene!=='pyramid'||scene!==p.scene||npcPageHidden||window.BoxScenes?.loading||
@@ -2103,6 +2116,8 @@
       scene==='mall'&&id==='shopkeeper'&&[1,2].includes(mirageStep)||
       scene==='book'&&id==='editorBird'&&mirageStep===4)?choices.length:-1;
     if(mirageIndex>=0)choices.push('恐龙岛的蜃景');
+    const saleIndex=step===0&&scene==='mall'&&scene===context.scene&&id==='shopkeeper'?choices.length:-1;
+    if(saleIndex>=0)choices.push('1 盒币秒杀');
     const buzzStep=window.BoxAPI.getProfile()?.summerStories?.buzz?.step??0;
     const buzzEntry=scene==='2'&&id==='parkSnack'?'snack':
       scene==='peanutplanet'&&id==='inventor8p'&&buzzStep===1?'eight':
@@ -2121,6 +2136,12 @@
           finishNpcTicket(ticket);
           if(i===reportIndex)return openReporters(id);
           return window.BoxBirth?.handleHotspot('kela');
+        }
+        if(i===saleIndex){
+          const ticket=consumeNpcView(view,'summer-sale');
+          if(!ticket||!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);stop();
+          return openYinweiFrame(summerSaleUrl,'1 盒币秒杀','mall');
         }
         if(i===mirageIndex){
           const ticket=consumeNpcView(view,'mirage');
@@ -2391,6 +2412,7 @@
     sign.setAttribute('data-duty-mark','');container.append(pin);
     dutyMark={sign,pin,timer:setTimeout(clearDuty,8000)};sign.focus?.({preventScroll:true});
   }
+  const summerSaleUrl='canvas/summer-sale/index.html?v=video-467';
   const auctionUrl='canvas/auction/index.html?v=video-445';
   const playhouseUrl='canvas/playhouse/index.html?v=video-208';
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};

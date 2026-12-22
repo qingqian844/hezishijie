@@ -1,0 +1,54 @@
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{display:grid;place-items:center;background:#2c1a0a77;color:#633713;font:17px/1.25 "PingFang SC","Microsoft YaHei",sans-serif}
+main{width:910px;height:558px;position:relative;overflow:hidden;border:4px solid #794121;border-radius:29px;
+  box-shadow:0 7px #633219,0 14px 25px #2b180963,inset 0 0 0 4px #fff9cf;
+  background:radial-gradient(circle at 91% 17%,#fff9be 0 31px,#ffdd79 32px 40px,transparent 41px),
+    radial-gradient(ellipse at 5% 26%,#fff9 0 10%,transparent 10.2%),
+    radial-gradient(ellipse at 96% 30%,#fff9 0 11%,transparent 11.2%),
+    linear-gradient(#69d9ee,#c1f8f3 36%,#44c9c4 36%,#14858c 72%,#edbb66 72%,#fff1b2)}
+h1,p,ol{margin:0;text-align:center}
+header{position:relative;height:94px;display:grid;place-items:end center;padding-bottom:5px}
+.awning{position:absolute;inset:0 0 auto;height:32px;background:repeating-linear-gradient(95deg,#fb6242 0 41px,#ffeeb9 42px 82px);
+  border-bottom:5px solid #9d4e20;box-shadow:0 4px 0 #89401640}
+h1{z-index:1;width:356px;background:linear-gradient(#fff69d,#ffc449);color:#9b3113;letter-spacing:3px;font-size:36px;line-height:65px;
+  border:4px solid #853e1c;box-shadow:inset 0 0 0 4px #fff5ce,0 5px #8d4d29;text-shadow:0 2px white;border-radius:50% 50% 20px 20px}
+em{font-size:48px;font-family:Georgia,serif;color:#db4717;-webkit-text-stroke:1px #a53d10}
+#mode,#balance{position:absolute;top:48px;min-width:163px;text-align:center;border-radius:25px;padding:9px 16px;
+  border:2px solid #207580;background:#fffcdf;color:#15575d;font-weight:bold;box-shadow:0 3px #12708455}
+#mode{left:33px}#balance{right:33px;background:#ffe58b;color:#773b12;border-color:#a56520}
+.poster{height:38px;padding-top:8px;color:#0b6069;font-weight:bold}
+section{margin:0 21px;background:#196e77;border:3px solid #134c56;border-radius:22px;box-shadow:0 6px #663715;padding:0 13px 14px}
+#ribbon{height:43px;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;color:white;padding:0 13px}
+#round{color:#ffed99;font-size:21px}#clock{text-align:center;font:700 20px/1.2 "PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+#station{text-align:right;font-size:16px}
+ol{height:194px;display:grid;list-style:none;padding:0;grid-template-columns:repeat(5,1fr);gap:10px}
+li{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#fff8db;color:#673f24;position:relative;
+  border:3px solid #b5dcbd;box-shadow:0 3px #104950;border-radius:16px}
+li.active{background:#ffefac;border-color:#ffbb3c;box-shadow:0 0 0 3px #ffe87a,0 5px #124955}
+li.past{background:#e2f2e1}
+li time{color:#7c502f;font:bold 17px/22px Georgia,serif}
+li b{font-size:19px;line-height:26px}
+li span{font-size:15px;font-weight:bold;line-height:26px;padding:0 12px;color:#19716c;background:#c9ead9;border-radius:20px}
+li.active span{background:#c9471d;color:white}
+li.owned span{background:#1a815b;color:white}
+.art{width:134px;height:92px;display:grid;place-content:center;border-radius:22px;
+  background:radial-gradient(ellipse at center,#fff9 10%,transparent 68%)}
+.art i{display:block;position:relative;overflow:hidden;filter:drop-shadow(0 3px 2px #4021112e)}
+img{display:block;max-width:128px;max-height:88px}
+.hat10160 i{width:82px;height:79px}.hat10161 i{width:78px;height:85px}
+.hat10160 img,.hat10161 img,.hat10163 img{max-width:none;max-height:none}
+.hat10163 i{width:126px;height:90px}
+.hat10163 img{width:389px;position:absolute;left:-5px;top:-160px}
+#checkout{height:100px;margin:16px 22px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:20px;border:2px solid #ce8c3e;background:#fff7d9;box-shadow:inset 0 2px white}
+#hint{font-size:17px;font-weight:bold;line-height:24px;min-height:27px}
+nav{display:flex;align-items:center;justify-content:center;gap:14px;height:55px}
+button{cursor:pointer;min-width:102px;min-height:43px;padding:5px 19px;border-radius:23px;line-height:1.2;
+  font-family:inherit;font-size:17px;font-weight:bold;color:#743c15;background:linear-gradient(#fff8ca,#ffd578);border:2px solid #a26122;box-shadow:0 3px #945222}
+button.buy{color:#fff;background:linear-gradient(#f97b39,#ca3e12);border-color:#9c3413;box-shadow:0 3px #822411}
+button.bag{color:#fff;background:linear-gradient(#2da69d,#106e6f);border-color:#12565e;box-shadow:0 3px #143e42}
+button:focus-visible{outline:3px solid #163e9d;outline-offset:3px}
+button:hover:enabled{filter:brightness(1.07)}button:active:enabled{transform:translateY(2px);box-shadow:none}
+button:disabled{cursor:default;filter:grayscale(.65)}
+.rules{font-size:15px;font-weight:600;line-height:38px;color:#704216}

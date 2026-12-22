@@ -31,6 +31,9 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
   if(app==='water-mirror'){
     for(const id of ['trail','count','page','notice','actions','leave'])Object.assign(new Element(id==='leave'?'button':'div'),{id,base:true});
   }
+  if(app==='summer-sale'){
+    for(const id of ['mode','balance','round','clock','station','lots'])Object.assign(new Element('div'),{id,base:true});
+  }
   if(app==='scoreboard')Object.assign(new Element('main'),{id:'leagueMain',base:true});
   const pending=[],requests=[],adopted=[],events={},messages=[];
   const owner=initial??{name:'测试公民',scene,account:'7330001',server:1,coins:50,inventory:{items:[],caps:[]},revision:4};

@@ -1699,3 +1699,19 @@ test('恐龙岛的蜃景 · 定位当前入口，不自动交换、答题或把�
  }
  const old=sagaRoute(file+'old','9','mirage');old.send('cave');assert.equal(old.scope.frame(),old.frame);
 });
+
+test('一盒币秒杀 · 只从当前站台的商城打开自己持有的当期盒帽',async()=>{
+ for(const id of ['ice','10160','10161','10162','10163']){
+  const {e,scope,frame,send}=sagaRoute('canvas/summer-sale/index.html?v=video-467','mall','summer-sale');
+  const before=e.ctx.BoxAPI.getProfile(),seen=[];
+  e.node('#backpack').click=()=>seen.push('open');
+  e.ctx.BoxInventory={locateHat(ids){seen.push(...ids);}};
+  send(id);assert.equal(scope.frame(),frame);
+  const key=id==='ice'?'10159':id;
+  e.ctx.BoxAPI.getProfile=()=>({...before,inventory:{caps:[[key,'盒帽'],['10038','别的帽子']]}});
+  send(id,{server:before.server+1});send('10038');send(id,{scene:'1'});send(id,{},{source:{}});
+  assert.deepEqual(seen,[]);assert.equal(scope.frame(),frame);
+  send(id);await flush();assert.deepEqual(seen,id==='ice'?['open','ice','10159']:['open',id]);
+  assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
+});
