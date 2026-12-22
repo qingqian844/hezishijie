@@ -488,3 +488,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 私人 `kunta.towerEnvoyUntil` 仅用于当前资格预览。实际战斗在开始时另存 `tower.envoyUntil`，按同一场的固定情况结算，公开名片无此字段。资格生效且取得胜利经验时，`growth.envoyXp` 与 `receipt.envoyXp` 同为 2，`xpAdded` 为含加成且已套用等级上限的实得值。实际改用三倍卡时沿用 `cardUsed`。
 - `envoy.enrolled` 标明当前账号是否登记隐卫，仅决定入口，塔层和实战仍按原条件验证。
+
+### 隐卫精力（第 351 批）
+
+- 私人 `kunta.dojo` 提供 `energy / maxEnergy / energyPerTick / nextEnergyAt` 和有效期内的 `envoyUntil`。上限只限制恢复，允许已取得的精力暂时超过当前恢复上限。每次操作在同一事务中按当时的上限重新结算。
+- 读取历史体验区间时合并连续生效的记录。未保存计时的旧档从首段体验和隐卫加入两者中较晚者开始，读操作不落库。历史区间不进入公开卡片、存档或接口回包。

@@ -33,7 +33,7 @@ function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(bo
 function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&slot!=='mask'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
-export function createKuntaStore({activeTrial=()=>null,unity,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,isDeploymentDraining}={}){
+export function createKuntaStore({activeTrial=()=>null,trialPeriods,unity,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,isDeploymentDraining}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_item_ranks(
@@ -50,7 +50,20 @@ export function createKuntaStore({activeTrial=()=>null,unity,db,one,run,transact
  -- Keep the historic one-floor CHECK constraint and mission proof table intact.
  CREATE TABLE IF NOT EXISTS yinwei_upper_tower_completions(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,battle_id TEXT NOT NULL REFERENCES kunta_tower_battles(id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,kind TEXT NOT NULL CHECK(kind='kuntaTower'),target_id INTEGER NOT NULL CHECK(target_id BETWEEN 1005 AND 1044),floor INTEGER NOT NULL CHECK(floor BETWEEN 2 AND 9 AND floor=1+(target_id-1000)/5),outcome TEXT NOT NULL CHECK(outcome IN('won','lost','expired','abandoned','scope-left')),qualified INTEGER NOT NULL CHECK(qualified IN(0,1)),rules_version INTEGER NOT NULL,started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,PRIMARY KEY(account,battle_id)) STRICT;`);
  const all=(sql,...args)=>db.prepare(sql).all(...args);
- const read=account=>{const row=one('SELECT data FROM kunta_state WHERE account=?',account);return row?JSON.parse(row.data):null;};
+ function read(account){
+  const row=one('SELECT data FROM kunta_state WHERE account=?',account);
+  if(!row)return null;
+  const state=JSON.parse(row.data);
+  // Every writer (sparring, tower, training and material prizes) uses the
+  // same private clock. Keep its source out of saves and public cards.
+  if(trialPeriods)Object.defineProperty(state,'energyHistory',{get(){
+    const spans=trialPeriods(account);
+    if(!spans.length||state.dojo?.energyAt!=null)return {spans};
+    const enrolled=one("SELECT created_at FROM kunta_events WHERE account=? AND source_kind='enroll' AND source_id='starter'",account);
+    return {spans,enrolledAt:enrolled?.created_at};
+  }});
+  return state;
+ }
  const items=account=>all('SELECT i.*,coalesce(r.rank,0) AS rank FROM kunta_items i LEFT JOIN kunta_item_ranks r USING(account,instance_id) WHERE i.account=? ORDER BY i.rowid',account);
  const write=(account,state)=>run('INSERT INTO kunta_state VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(state),now());
  const readPractice=(account,id)=>{const row=id?one('SELECT data FROM kunta_practices WHERE account=? AND id=?',account,id):null;return row?JSON.parse(row.data):null;};

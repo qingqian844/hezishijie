@@ -21,17 +21,47 @@ export const DOJO_ACTION_FIELDS=Object.freeze({
  useTonic:['action','itemId','requestId','expectedRevision']
 });
 
-const maxEnergy=100,step=180000;
+const baseCap=100,step=180000;
+// 7k7k 179311. A completed three-minute tick uses the rate in force at
+// that instant. Never extend a boost backwards over an offline period.
+function recoverEnergy(saved,now,history){
+ const spans=history?.spans??[],trial=spans.find(p=>now>=p.from&&now<p.expiresAt);
+ let energy=counter(saved.energy??baseCap);
+ const first=spans[0]?.from??now;
+ let at=counter(saved.energyAt??Math.max(first,history?.enrolledAt??0));
+ if(energy>baseCap*2||energy>baseCap&&!spans.some(p=>p.from<=at))
+  fail('TRAINING_STATE','道场精力数据异常，请重新读取。');
+ function advance(edge,rate,exclusive=false){
+  if(edge<=at)return;
+  const cap=baseCap*rate,ticks=Math.floor((edge-at-(exclusive?1:0))/step);
+  if(energy<cap)energy=Math.min(cap,energy+ticks*rate);
+  // On expiry keep any excess until spent. A full bar stores no ticks.
+  at=energy>=cap?edge:at+ticks*step;
+ }
+ for(const {from,expiresAt} of spans){
+  if(from>now)break;
+  if(expiresAt<=at)continue;
+  advance(from,1,true);
+  advance(Math.min(expiresAt,now),2,expiresAt<=now);
+ }
+ if(!trial)advance(now,1);
+ return {energy,energyAt:at};
+}
+function energyRules(history,now){
+ const trial=history?.spans.find(p=>now>=p.from&&now<p.expiresAt);
+ return trial?{maxEnergy:baseCap*2,energyPerTick:2,envoyUntil:trial.expiresAt}:
+   {maxEnergy:baseCap,energyPerTick:1};
+}
 const courseIds=DOJO_COURSES.map(row=>row.id);
 const fail=(code,message)=>{throw new ApiError(409,'KUNTA_'+code,message);};
 const counter=n=>{
  if(!Number.isSafeInteger(n)||n<0)fail('TRAINING_STATE','道场数据异常，请稍后重试');
  return n;
 };
-function materialState(state,now){
- const saved=state.dojo??{},last=counter(saved.energyAt??now),energy=counter(saved.energy??maxEnergy);
+function materialState(state,now,history=state.energyHistory){
+ const saved=state.dojo??{};
  const active=saved.active,unlocked=saved.unlocked??[1];
- if(energy>maxEnergy||!Array.isArray(unlocked)||!unlocked.includes(1)||new Set(unlocked).size!==unlocked.length||
+ if(!Array.isArray(unlocked)||!unlocked.includes(1)||new Set(unlocked).size!==unlocked.length||
     unlocked.some(id=>!courseIds.includes(id)))fail('TRAINING_STATE','道场数据异常，请稍后重试');
  if(active){
   const course=DOJO_COURSES.find(row=>row.id===active.courseId);
@@ -39,17 +69,17 @@ function materialState(state,now){
     counter(active.endsAt)!==counter(active.startedAt)+course.minutes*60000)
    fail('TRAINING_STATE','请稍后再来查询这次训练');
  }
- const ticks=Math.max(0,Math.floor((now-last)/step)),available=Math.min(maxEnergy,energy+ticks);
- return {energy:available,energyAt:available===maxEnergy?now:last+ticks*step,
+ return {...recoverEnergy(saved,now,history),
   popularity:counter(saved.popularity??0),bands:counter(saved.bands??0),mud:counter(saved.mud??0),
   unlocked:[...unlocked],active:active?{...active}:null};
 }
 export function dojoView(state,profile,now){
- const {energyAt,...dojo}=materialState(state,now),items=profile.inventory?.items??[];
+ const history=state.energyHistory,rules=energyRules(history,now);
+ const {energyAt,...dojo}=materialState(state,now,history),items=profile.inventory?.items??[];
  const counts=new Map();
  for(const i of items)counts.set(i[1],(counts.get(i[1])??0)+1);
  const owned=tonics.filter(item=>counts.has(item.itemId)).map(item=>({...item,quantity:counts.get(item.itemId)}));
- return {...dojo,maxEnergy,nextEnergyAt:dojo.energy<maxEnergy?energyAt+step:null,
+ return {...dojo,...rules,nextEnergyAt:dojo.energy<rules.maxEnergy?energyAt+step:null,
   courses:structuredClone(DOJO_COURSES),tonics:owned,coins:profile.coins};
 }
 export function awardDojoMaterials(state,now,{bands,orders}){
@@ -63,7 +93,8 @@ export function spendEnergy(state,now,amount){
  if(dojo.energy<amount)fail('ENERGY','精力不足，请休息一会儿，或到道场用药水补充精力。');
  dojo.energy-=amount;state.dojo=dojo;
 }
-function restore(dojo,amount,time){
+function restore(dojo,amount,time,maxEnergy){
+ if(dojo.energy>=maxEnergy)return 0;
  const before=dojo.energy;
  dojo.energy=Math.min(maxEnergy,before+amount);
  if(dojo.energy===maxEnergy)dojo.energyAt=time;
@@ -74,15 +105,16 @@ function restore(dojo,amount,time){
 export function dojoAction(state,profile,body,{now,uuid,persist,addXp}){
  if(profile.scene!=='meditationRoom'||profile.visitOwner&&profile.visitOwner!==profile.account||profile.visitTeamId)
   fail('TRAINING_SCENE','请回到自己的隐卫道场');
- const time=now(),dojo=materialState(state,time),row=DOJO_COURSES.find(r=>r.id===body.courseId);
+ const time=now(),history=state.energyHistory,{maxEnergy}=energyRules(history,time);
+ const dojo=materialState(state,time,history),row=DOJO_COURSES.find(r=>r.id===body.courseId);
  let receipt={kind:body.action},message,wallet=false;
  if(body.action==='useTonic'){
   const item=tonics.find(row=>row.itemId===body.itemId);
   if(!item)throw new ApiError(400,'KUNTA_TONIC','请选择恢复精力的道具');
   const index=profile.inventory.items.findIndex(i=>i[1]===item.itemId);
   if(index<0)fail('TONIC_EMPTY','背包里没有这种道具了');
-  if(dojo.energy===maxEnergy)fail('ENERGY_FULL','精力已满，不用消耗道具');
-  const amount=restore(dojo,item.energy,time);
+  if(dojo.energy>=maxEnergy)fail('ENERGY_FULL','精力已满，不用消耗道具');
+  const amount=restore(dojo,item.energy,time,maxEnergy);
   profile.inventory.items.splice(index,1);wallet=true;
   receipt={...receipt,itemId:item.itemId,energyAdded:amount};message='已使用'+item.name+'，精力 +'+amount;
  }else if(body.action==='claimTraining'){
@@ -96,7 +128,7 @@ export function dojoAction(state,profile,body,{now,uuid,persist,addXp}){
   dojo.popularity=counter(dojo.popularity+course.fame);
   profile.coins=counter(profile.coins+coins);wallet=true;dojo.active=null;
   receipt={...receipt,trainingId:job.id,courseId:course.id,bandsAdded:bands,coinsAdded:coins,ordersAdded:orders,
-   energyAdded:restore(dojo,energy,time),popularityAdded:course.fame,mudAdded:mud,xpAdded:addXp(state,xp)};
+   energyAdded:restore(dojo,energy,time,maxEnergy),popularityAdded:course.fame,mudAdded:mud,xpAdded:addXp(state,xp)};
   message=course.name+'训练完成，奖励已到账';
  }else{
   if(!row)throw new ApiError(400,'KUNTA_COURSE','请选择有效的训练项目');

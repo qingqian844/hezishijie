@@ -493,7 +493,8 @@
       flame.textContent = d?.popularity ?? 0;
       energy.textContent = d?.energy ?? '—';
       orders.textContent = k?.secretOrders ?? 0;
-      wallet.title = '精力 '+energy.textContent+' / 100 · 密令 '+orders.textContent;
+      wallet.title = '精力 '+energy.textContent+' / '+(d?.maxEnergy??100)+' · 密令 '+orders.textContent+
+        (d?.envoyUntil?' · 密使每 3 分钟恢复 2 点':'');
       const done = job && now >= job.endsAt;
       status.textContent = !job ? '训练' : done ? '领奖' : '训练中';
       drum.classList.toggle('dojo-ready', !!done);
@@ -501,7 +502,7 @@
         '训练中 · 剩余 '+Math.ceil((job.endsAt-now)/60000)+' 分钟';
       clearTimeout(wake);
       titles(data);
-      const next = [d?.nextEnergyAt, job?.endsAt, data?.resetAt].filter(t => t > now);
+      const next = [d?.nextEnergyAt, d?.envoyUntil, job?.endsAt, data?.resetAt].filter(t => t > now);
       if (next.length) wake = setTimeout(read, Math.min(...next) - now + 100);
     }
     async function read() {

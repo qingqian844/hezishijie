@@ -99,3 +99,18 @@ test('a bag shortcut opens the pack only on the first settled read',async()=>{
  x.state.revision=8;await x.respond(x.packet);
  assert.equal(x.byId('popup').hidden,true);
 });
+
+test('an expiring boost dismisses a pending tonic quote and updates the open bag without sending useTonic',async()=>{
+ const x=await setup(),d=x.state.dojo;
+ Object.assign(d,{energy:130,maxEnergy:200,envoyUntil:x.now+500,energyPerTick:2,
+  tonics:[{itemId:'60040005',name:'人参叶',quantity:1,energy:20}]});
+ await x.respond(x.packet);x.click('精力 130/200 · 行囊');x.click('人参叶 ×1　+20');
+ assert.match(x.byId('popup').textContent,/130 → 150/);
+ x.advance(499);assert.equal(x.requests.length,1);
+ x.advance(1);x.advance(10);assert.equal(x.requests.length,2);assert.equal(x.requests[1].url,'/api/kunta');
+ delete d.envoyUntil;d.maxEnergy=100;d.energyPerTick=1;
+ await x.respond({...x.packet,serverTime:x.now+510});
+ assert.equal(x.find('确认使用'),undefined);assert.ok(x.find('人参叶 ×1　+20').disabled);
+ assert.match(x.byId('popup').textContent,/超过上限的精力可以继续用/);
+ x.advance(180000);assert.equal(x.requests.length,2);
+});

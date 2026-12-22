@@ -259,7 +259,7 @@
       info.append(node('h3','','用密令兑换补给'),node('p','','在道场完成训练、挑战使命之塔，或完成第一章前三节，可以获得密令。'));
     }else{
       const item=rows.find(o=>o.itemId===supplyId),left=held(item),on=item.itemId===active?.itemId;
-      info.append(supplyIcon(item),node('h3','',item.name),node('p','ak-supply-description',item.uses?item.description:'使用一份恢复 '+item.energy+' 点精力。精力上限 100 点，满精力不会扣道具。'));
+      info.append(supplyIcon(item),node('h3','',item.name),node('p','ak-supply-description',item.uses?item.description:'使用一份恢复 '+item.energy+' 点精力。精力上限 '+(state.dojo.maxEnergy??100)+' 点，满精力不会扣道具。'));
       info.append(node('b','',item.uses?'可用 '+left+' 次 / 最多 '+data.limit+' 次':'已持有 '+left+' 份'));
       const invoke=action=>mutate(action,{itemId:item.itemId,scene,server,expectedRevision:state.revision});
       const controls=node('div','ak-make'),blocked=locked()||state.busy,cap=item.uses&&left+item.uses>data.limit;

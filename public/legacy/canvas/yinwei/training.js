@@ -136,7 +136,11 @@
    if(remaining.textContent!==line)remaining.textContent=line;
    if(done&&claim.textContent!=='领取奖励'){claim.disabled=!!k.busy;claim.textContent='领取奖励';claim.setAttribute('aria-label',claim.title+' · 领取奖励');}
   }
-  if(!selected&&k.dojo.nextEnergyAt&&time()>=k.dojo.nextEnergyAt)refresh();
+  const due=[k.dojo.nextEnergyAt,k.dojo.envoyUntil].some(t=>Number.isSafeInteger(t)&&time()>=t);
+  if(due&&(!selected||['tonic','pack'].includes(selected.kind))){
+   if(selected?.kind==='tonic')selected={kind:'pack'};
+   refresh();
+  }
  }
  const eligible=row=>k.level>=row.level&&k.dojo.popularity>=row.popularity&&
    k.secretOrders>=row.cost.orders&&k.dojo.mud>=row.cost.mud&&k.dojo.coins>=row.cost.coins;
@@ -200,16 +204,18 @@
    title.textContent='我的道场 · 精力 '+d.energy+' / '+d.maxEnergy;
    group({bands:d.bands,mud:d.mud,orders:k.secretOrders,coins:d.coins});
    line('橡皮筋 '+d.bands+'　臭臭泥 '+d.mud+'　密令 '+k.secretOrders);
-   line('每次修炼或闯塔消耗 5 精力，每 3 分钟恢复 1 点。');
+   line(d.energy>d.maxEnergy?'体验结束，超过上限的精力可以继续用，低于上限后恢复。':
+    (d.envoyUntil?'密使体验中 · ':'')+'每 3 分钟恢复 '+(d.energyPerTick??1)+' 点，精力上限 '+d.maxEnergy+'。');
    if(d.tonics.length){
-    line(d.energy===d.maxEnergy?'精力充沛，无需使用道具。':'选择要使用的道具，精力最多恢复到 100。');
+    line(d.energy>=d.maxEnergy?'精力充沛，无需使用道具。':'选择要使用的道具，精力最多恢复到 '+d.maxEnergy+'。');
     const list=node('div','tonics');
-    for(const tonic of d.tonics)list.append(button(tonic.name+' ×'+tonic.quantity+'　+'+tonic.energy,()=>show({kind:'tonic',tonic}),'',k.busy||d.energy===d.maxEnergy));
+    for(const tonic of d.tonics)list.append(button(tonic.name+' ×'+tonic.quantity+'　+'+tonic.energy,()=>show({kind:'tonic',tonic}),'',k.busy||d.energy>=d.maxEnergy));
     popup.append(list);
    }else line('背包暂无药水。完成第一章八节使命可得人参叶。');
   }else if(kind==='tonic'){
    const {tonic}=selected;
    title.textContent='使用一份'+tonic.name+'？';
+   if(d.energy>=d.maxEnergy){selected={kind:'pack'};return dialog();}
    line('精力 '+d.energy+' → '+Math.min(d.energy+tonic.energy,d.maxEnergy));
    if(d.energy+tonic.energy>d.maxEnergy)line('超过上限的精力不会保留。');
    popup.append(button('确认使用',()=>begin('useTonic',{itemId:tonic.itemId})));

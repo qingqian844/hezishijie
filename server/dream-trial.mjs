@@ -18,6 +18,18 @@ export function createDreamTrial({db,now,transaction,requireProfile,getLiveActor
   const list=db.prepare('SELECT detail FROM dream_trials WHERE account=? ORDER BY slot');
   const last=db.prepare('SELECT detail FROM dream_trials WHERE account=? ORDER BY slot DESC LIMIT 1');
   const insert=db.prepare('INSERT INTO dream_trials VALUES(?,?,?,?)');
+  // There are at most three slices. Merge extensions so renewing early
+  // never restarts the recovery clock or applies two boosts at once.
+  function trialPeriods(account){
+    const spans=[];
+    for(const row of list.all(account)){
+      const {from,expiresAt}=JSON.parse(row.detail);
+      const prev=spans.at(-1);
+      if(prev?.expiresAt===from)prev.expiresAt=expiresAt;
+      else spans.push({from,expiresAt});
+    }
+    return spans;
+  }
   function activeTrial(account,time){
     const row=last.get(account);
     if(!row)return null;
@@ -69,5 +81,5 @@ export function createDreamTrial({db,now,transaction,requireProfile,getLiveActor
       return {profile,serverTime,trial:state(profile,serverTime,ctx),receipt,replayed:false};
     });
   }
-  return {activeTrial,getDreamTrial,dreamTrialAction};
+  return {activeTrial,trialPeriods,getDreamTrial,dreamTrialAction};
 }

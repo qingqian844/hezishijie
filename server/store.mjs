@@ -402,7 +402,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     grantChampion:(profile,time)=>({eggId:grantSportsEgg(profile).eggId,copyId:grantSportsTheme(profile.account,time)}),
     credit:(...args)=>boxCrystals.creditSports(...args),readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  const {activeTrial,...trial}=createDreamTrial({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining});
+  const {activeTrial,trialPeriods,...trial}=createDreamTrial({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining});
   const envoy=createEnvoy({db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,isDeploymentDraining,
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account)});
   const {iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({activeTrial,season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
@@ -515,7 +515,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account),
     onChapterCompleted:(account,receiptId)=>kunta.recordKuntaChapterCompletion(account,receiptId)});
   const boxCrystals=createBoxCrystalStore({db,one,run,transaction,now,requireProfile,persist});
-  const {recordRingTitle,grantPartyRelic,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,...kuntaModule}=createKuntaStore({activeTrial,unity:season.unity,db,one,run,transaction,isDeploymentDraining,now,requireProfile,getLiveActor,recordSceneStep,
+  const {recordRingTitle,grantPartyRelic,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,...kuntaModule}=createKuntaStore({activeTrial,trialPeriods,unity:season.unity,db,one,run,transaction,isDeploymentDraining,now,requireProfile,getLiveActor,recordSceneStep,
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
     persist,
     spendBoxCrystals:boxCrystals.spendBoxCrystals,getBoxCrystals:boxCrystals.getBoxCrystals,

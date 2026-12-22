@@ -39,6 +39,7 @@
       !d.expiresAt?'领取免费体验后，记得回来领本周的盒币。':
       p.coins>1e9-5000?'余额即将超出上限，先整理一下盒币吧。':'本周还没有领取，体验有效期内别错过啦！');
     button(nav,d.enrolled?'去使命之塔':'去密道当隐卫',()=>go(d.enrolled?'tower':'guard','envoy',true));
+    if(d.enrolled)button(nav,'去隐卫道场',()=>go('dojo','envoy',true));
     button(nav,'刷新礼包',()=>refresh(),'quiet');
     button(nav,'返回场景',()=>go(),'quiet');
   }
