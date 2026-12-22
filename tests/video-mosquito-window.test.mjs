@@ -243,3 +243,76 @@ test('十二洞按站台独立开战，目录不披露身份，合击只结算�
   assert.equal(get(x,b).boss.state,'defeated');assert.equal(count(x),2);
   set(x,rest.until);tick(x);assert.equal(get(x,c).dens[3].state,'open');
 });
+
+test('编号洞毒气按各自实时脚底判定，未参战和异站无预警，躲开能继续，中招五秒不扣弹',async t=>{
+ const x=await fixture(t),a=await player(x,'原地射击'),b=await player(x,'及时走开');
+ const c=await player(x,'洞内观众'),d=await player(x,'远处观众',2);
+ const den='mos09',scope={den,station:1};
+ for(const u of [a,b,c,d]){
+  const station=u===d?2:1;
+  await u.channel.join('mosNest',station);await u.channel.join(den,station);
+ }
+ const {boss}= (await action(x,a,'boss-start',scope)).worldBattles;
+ for(const u of [a,b])await action(x,u,'boss-supply',{...scope,weapon:'icebomb'});
+ set(x,boss.liveAt);tick(x);
+ const hit={...scope,weapon:'fireball',auto:true,bossId:boss.id};
+ const first={...hit,requestId:x.id()};
+ await action(x,a,'boss-hit',first);await action(x,b,'boss-hit',hit);
+ set(x,boss.liveAt+11999);tick(x);assert.equal(get(x,a).boss.myGas,null);
+ x.advance(1);tick(x);
+ const warn=get(x,a).boss.myGas,other=get(x,b).boss.myGas;
+ assert.equal(warn.state,'warning');assert.equal(warn.until-x.now(),4000);
+ assert.equal(warn.x,x.profile(a).x+25);assert.equal(warn.y,x.profile(a).y+65);
+ assert.notEqual(warn.x,other.x);
+ assert.equal(get(x,c).boss.myGas,null);assert.equal(get(x,d).boss,null);
+ assert.ok(!('gas' in get(x,c).boss));assert.ok(!('marks' in warn));
+ const keys=Object.keys(get(x,a).boss);
+ assert.ok(!keys.includes('gas')&&!keys.includes('lastHits')&&!keys.includes('damage'));
+ const move={type:'move',x:other.x-25-76,y:other.y-65,direction:7,moving:false,requestId:x.id()};
+ b.channel.send(move);
+ await b.channel.wait('movement-saved',p=>p.requestId===move.requestId);
+ assert.equal(get(x,b).boss.myGas.x,other.x);
+ set(x,warn.until);tick(x);
+ const state=get(x,a),block=state.boss.myGas;
+ assert.equal(block.state,'caught');assert.equal(block.until-warn.until,5000);
+ assert.equal(get(x,b).boss.myGas.state,'dodged');
+ const repeat=await action(x,a,'boss-hit',first);assert.ok(repeat.replayed);
+ assert.deepEqual(repeat.worldBattles.ammo,state.ammo);
+ const denied=async extra=>(await x.action(a,'world-battles',{action:'boss-hit',...hit,...extra})).data.code;
+ assert.equal(await denied({}),'WORLD_BATTLE_GAS');
+ assert.equal(await denied({feet:{x:0,y:0}}),'WORLD_BATTLE_FIELDS');
+ assert.equal(get(x,a).boss.hp,330);assert.deepEqual(get(x,a).ammo,state.ammo);
+ await action(x,b,'boss-hit',hit);assert.equal(get(x,a).boss.hp,315);
+ a.channel=await resumeCave(x,a,den);assert.deepEqual(get(x,a).boss.myGas,block);
+ set(x,block.until-1);tick(x);assert.equal(await denied({}),'WORLD_BATTLE_GAS');
+ assert.deepEqual(get(x,a).ammo,state.ammo);
+ x.advance(1);tick(x);assert.equal(get(x,a).boss.myGas,null);
+ const next=await action(x,a,'boss-hit',hit);assert.equal(next.receipt.damage,15);
+ assert.equal(next.worldBattles.ammo.icebomb,state.ammo.icebomb-1);
+ set(x,boss.liveAt+32000);tick(x);assert.equal(get(x,a).boss.myGas.state,'warning');
+ await a.channel.join('mosNest');x.advance(4000);tick(x);
+ await a.channel.join(den);assert.equal(get(x,a).boss.myGas,null);
+ assert.equal(get(x,b).boss.myGas.state,'caught');
+ assert.equal(get(x,c).boss.myGas,null);
+});
+
+test('毒气以预警圈为准，边界内外、离线与停机错过的波次分别处理',async()=>{
+ const {advanceDenGas,myDenGas}=await import('../server/world-den-gas.mjs');
+ const b={state:'live',liveAt:0,endsAt:600000,damage:{a:15,b:15,c:15,d:15,e:15},lastHits:{a:10,b:10,c:10,d:10,e:10}};
+ const positions=new Map(Object.keys(b.damage).map(a=>[a,{server:1,scene:'mos01',feet:{x:520,y:420}}]));
+ const tickAt=t=>advanceDenGas(b,1,'mos01',t,a=>positions.get(a));
+ assert.ok(tickAt(12100));
+ const before=myDenGas(b,'a',13000);assert.equal(before.until,16100);assert.equal(before.radius,68);
+ positions.get('a').feet.x+=68;positions.get('b').feet.x+=69;
+ positions.get('c').scene='mos02';positions.get('d').server=2;positions.delete('e');
+ assert.equal(tickAt(15999),false);assert.equal(myDenGas(b,'a',16000).x,520);
+ assert.ok(tickAt(16100));assert.equal(myDenGas(b,'a',16100).state,'caught');
+ assert.equal(myDenGas(b,'b',16100).state,'dodged');
+ for(const a of ['c','d','e'])assert.equal(myDenGas(b,a,16100),null);
+ assert.equal(myDenGas(b,'b',18100),null);assert.equal(myDenGas(b,'a',21100),null);
+ assert.equal(tickAt(21099),false);assert.ok(tickAt(21100));assert.equal(b.gas,undefined);
+ b.lastHits.a=31000;assert.ok(tickAt(32000));assert.ok(tickAt(41000));assert.equal(myDenGas(b,'a',41000),null);
+ assert.equal(b.gas,undefined);
+ b.lastHits.a=51500;assert.equal(tickAt(55300),false);
+ assert.equal(myDenGas(b,'a',55300),null);
+});

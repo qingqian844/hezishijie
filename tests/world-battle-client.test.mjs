@@ -416,3 +416,26 @@ test('随变色播报口令，自动射击跨过变色由服务端换弹，只�
  assert.equal(manual.options.body.aimPhase,'fire');assert.equal(manual.options.body.auto,undefined);
  await x.reply(manual);assert.match(x.get('.lwb-notice').textContent,/回血/);
 });
+
+test('毒气预警不挡射击，命中期间只停用攻击，脱离场景时清空绿圈',async t=>{
+ const x=fixture(t,{scene:'mos08'});await x.reply(x.pending());
+ x.get('.lwb-supply-fire').click();await x.reply(x.pending('POST'));
+ x.get('.lwb-summon').click();await x.reply(x.pending('POST'));
+ x.advance(5000);x.store.sweepWorldBattles();
+ const gas=async state=>{
+  x.api.refresh();const r=x.pending(),data=x.execute(r);
+  data.worldBattles.boss.myGas=state?{state,x:808,y:503,radius:68,until:data.worldBattles.now+4000}:null;
+  await x.reply(r,data);
+ };
+ await gas('warning');
+ const target=x.get('.wbBoss'),zone=x.get('.lwb-gas-zone');
+ assert.equal(target.disabled,false);assert.equal(zone.style.left,'740px');assert.equal(zone.style.top,'435px');
+ assert.match(x.get('.lwb-gas-tip').textContent,/躲开/);
+ await gas('caught');assert.equal(target.disabled,true);
+ target.click();assert.equal(x.pending('POST'),undefined);
+ assert.equal(x.get('.lwb-supply-ice').disabled,false);
+ assert.match(x.get('.lwb-gas-tip').textContent,/秒后再射击/);
+ await gas(null);assert.equal(target.disabled,false);assert.equal(x.get('.lwb-gas-tip'),null);
+ await gas('dodged');assert.equal(target.disabled,false);assert.match(x.get('.lwb-gas-tip').textContent,/躲过/);
+ x.change({scene:'mosNest'});assert.equal(x.get('.lwb-gas-zone'),null);
+});

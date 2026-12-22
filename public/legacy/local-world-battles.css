@@ -249,3 +249,27 @@
 }
 #localWorldBattles .lwb-element-call[data-phase=ice]{--call:#bdf7ff;color:#073e61}
 #localWorldBattles .lwb-element-call[data-phase=fire]{--call:#ffe28e;color:#752900}
+
+/* 预警圈围住脚底，不拦截走位或洞口。 */
+#localWorldBattles .lwb-gas-zone{
+ position:absolute;box-sizing:border-box;pointer-events:none;z-index:2;isolation:isolate;
+ border:4px dashed #c4fe56;border-radius:100%;background:radial-gradient(#9fff340e 25%,#6ed31662 74%,#668208db);
+ box-shadow:0 0 0 2px #274c04,inset 0 0 10px #9af600,0 0 14px #b3ff3b
+}
+#localWorldBattles .lwb-gas-zone .lwb-gas{
+ left:50%;top:50%;margin:-38px;opacity:.87;filter:drop-shadow(0 0 6px #d5ff4d)
+}
+#localWorldBattles .lwb-gas-zone[data-state=warning] .lwb-gas{opacity:.45}
+#localWorldBattles .lwb-gas-zone[data-state=caught]{border-color:#ffb941;border-style:solid;background:#99e73359}
+#localWorldBattles .lwb-gas-zone[data-state=dodged]{border-color:#78ffdf;opacity:.48}
+#localWorldBattles .lwb-gas-tip{
+ position:absolute;z-index:8;left:36px;top:226px;width:259px;box-sizing:border-box;pointer-events:none;
+ text-align:center;font:bold 16px/34px "Microsoft YaHei",sans-serif;color:#dcff7a;
+ border:2px solid #a0dc37;background:#243811f5;border-radius:14px;box-shadow:0 3px 3px #0b252e66
+}
+#localWorldBattles .lwb-gas-tip[data-state=caught]{background:#542623;border-color:#ffb941;color:#ffdb9c}
+#localWorldBattles .lwb-gas-tip[data-state=dodged]{background:#0c3842;border-color:#72d8d8;color:#baffec}
+@media(prefers-reduced-motion:no-preference){
+ #localWorldBattles .lwb-gas-zone[data-state=warning]{animation:lwb-pulse .8s ease-in-out infinite alternate}
+ @keyframes lwb-pulse{to{box-shadow:0 0 0 2px #274c04,inset 0 0 23px #affa00,0 0 21px 6px #b3ff3b}}
+}

@@ -233,7 +233,8 @@
  }
  function paintDisabled(){
   for(const b of layer?.querySelectorAll('button[data-world-action]')||[]){
-   b.disabled=!!(busy||receiptPanel||pickup(pending)||pending?.action?.startsWith('boss-')||b.dataset.resting==='true'||b.dataset.requiresLive==='true'&&snapshot?.boss?.state!=='live');
+   const caught=b.dataset.worldAction==='boss-body'&&snapshot?.boss?.myGas?.state==='caught';
+   b.disabled=!!(caught||busy||receiptPanel||pickup(pending)||pending?.action?.startsWith('boss-')||b.dataset.resting==='true'||b.dataset.requiresLive==='true'&&snapshot?.boss?.state!=='live');
   }
  }
  function control(key,cls,label,fn){let el=controls.get(key);if(!el?.isConnected){el=button(cls,label,fn);el.dataset.worldAction=key;layer.append(el);controls.set(key,el);}el.disabled=busy;return el;}
@@ -359,6 +360,27 @@
   }catch(e){if(seq===revision&&same(context(),from))brief(e.message||'暂时不能换装');}
   finally{if(seq===revision){busy=false;paintDisabled();refresh();}}
  }
+ function paintGas(b){
+  const gas=b?.state==='live'&&b.myGas;
+  let zone=controls.get('gas-zone'),tip=controls.get('gas-tip');
+  if(!gas){
+   zone?.remove();tip?.remove();
+   controls.delete('gas-zone');controls.delete('gas-tip');return;
+  }
+  if(!zone?.isConnected){
+   zone=node('div','lwb-gas-zone');zone.setAttribute('aria-hidden','true');
+   zone.append(node('i','lwb-gas'));
+   tip=node('div','lwb-gas-tip');tip.setAttribute('role','status');
+   controls.set('gas-zone',zone);controls.set('gas-tip',tip);layer.append(zone,tip);
+  }
+  const seconds=Math.max(1,Math.ceil((gas.until-snapshot.now)/1000));
+  const text=gas.state==='warning'?'快躲开脚下的绿圈！'+seconds+' 秒':
+    gas.state==='caught'?'中了毒气！'+seconds+' 秒后再射击':'躲过了毒气！';
+  if(tip.textContent!==text)tip.textContent=text;
+  zone.dataset.state=tip.dataset.state=gas.state;
+  Object.assign(zone.style,{left:gas.x-gas.radius+'px',top:gas.y-gas.radius+'px',
+    width:gas.radius*2+'px',height:gas.radius*2+'px'});
+ }
  function paintBoss(){
   const c=context(),b=snapshot.boss,r=snapshot.rules.boss;
   if(!combatDens.includes(c.scene)){
@@ -437,6 +459,7 @@
   if(!stage?.isConnected){
    stage=node('div','wbLayer');stage.id='wbLayer';layer.append(stage);controls.set('boss-stage',stage);
   }
+  paintGas(b);
   if(!b){stage.replaceChildren();delete stage.dataset.state;return;}
   const p=PERCH[c.scene],key=b.id+':'+b.state+(b.myLoot?':'+b.myLoot:'');
   if(stage.dataset.state!==key){stage.dataset.state=key;stage.replaceChildren();}
@@ -535,6 +558,7 @@
  function shoot(id){
   const b=snapshot?.boss;
   if(b?.state!=='live'||busy||pending||receiptPanel||id!==b.id)return;
+  if(b.myGas?.state==='caught')return;
   const best=b.phase==='fire'?'icebomb':b.phase==='norm'&&!snapshot.ammo.fireball?'icebomb':'fireball';
   if(aim&&aim.id===id){
    if(!snapshot.ammo[aim.weapon]){brief('这类弹药用完了，先补给或换弹吧。');return;}

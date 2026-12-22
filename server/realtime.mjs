@@ -212,7 +212,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   // HTTP combat gates must inspect the authenticated connection's accepted
   // pose, never a client-supplied HTTP field or a stale persisted position.
   // Keep this read synchronous so its caller can use it in a SQLite transaction.
-  function getLiveActor(account,{sessionId,still=false}={}){
+  function getLiveActor(account,{sessionId,still=false,feet=false}={}){
     if(disposed)return null;
     const c=accounts.get(String(account));
     if(!c||c.removed||!c.room||c.ws.readyState!==WebSocket.OPEN||!rooms.get(c.room)?.has(c)||sessionId!==undefined&&sessionId!==c.sessionId)return null;
@@ -222,7 +222,8 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       store.assertIpAllowed?.(c.ip);
     }catch{return null;}
     // Private identity for uninterrupted rest. Never serialize this on the wire.
-    return {...(still&&c.scene==='dinosaur'&&!c.moving?{still:c.still??={}}:{}),
+    return {...(feet?{feet:{x:c.x+25,y:c.y+65}}:{}),
+      ...(still&&c.scene==='dinosaur'&&!c.moving?{still:c.still??={}}:{}),
       server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',teamId:teamScene(c.scene)?c.teamId:null,moving:!!c.moving,pose:pose(c),...(spiritPairs.busy(c)?{spiritInteraction:true}:{})};
   }
   async function notifyYinweiDuels(values){

@@ -1,5 +1,6 @@
 import {createHash,randomUUID,randomInt} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
+import {advanceDenGas,myDenGas} from './world-den-gas.mjs';
 import {WORLD_BATTLE_RULES as R,worldBattlePhase,worldBattleEats,ditchWindow,denRooms,inDen} from './world-battle-catalog.mjs';
 import {frogRound} from './frog-story.mjs';
 import {initSpoils,recordSpoil,outstanding,claimSpoil} from './island-spoils.mjs';
@@ -138,8 +139,8 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
  function bossView(b,t,account){
   if(!b)return null;
   // Damage and per-player settlement maps stay inside the transaction.
-  const {damage,lastHits,awards,stones,...common}=b;
-  return {...common,phase:worldBattlePhase(b,t),myDamage:damage?.[account]||0,
+  const {damage,lastHits,awards,stones,gas,...common}=b;
+  return {...common,...(inDen(b.map)?{myGas:myDenGas(b,account,t)}:{}),phase:worldBattlePhase(b,t),myDamage:damage?.[account]||0,
     myReward:awards?.[account]??null,myStone:stones?.[account]??null,
     ...(b.state==='defeated'&&awards?.[account]!=null?{myLoot:outstanding(one,account,b.id)?.item??null}:{})};
  }
@@ -184,7 +185,17 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
   if(s.phase==='waiting'&&s.members.length>=R.saolei.minPlayers&&new Set(s.members.map(x=>x.suit)).size===2&&!draining(context)){s.id=randomUUID();s.phase='active';s.startedAt=t;s.holder=s.members[randomInt(s.members.length)].account;s.lastPassAt=t;s.fuseAt=t+randomInt(7000,13001);event(s,{kind:'start',at:t});changed=true;}
   const fx=s.fx.filter(x=>x.until>t);if(fx.length!==s.fx.length){s.fx=fx;changed=true;}return changed;
  }
- function advanceBoss(b,server,scene,t){if(!b)return false;if(['warning','live'].includes(b.state)&&t>=b.endsAt){b.state='escaped';b.finishedAt=t;b.revision++;return true;}if(b.state==='warning'&&t>=b.liveAt){b.state='live';b.revision++;return true;}return false;}
+ function advanceBoss(b,server,scene,t){
+  if(!b)return false;
+  if(['warning','live'].includes(b.state)&&t>=b.endsAt){
+   b.state='escaped';delete b.gas;b.finishedAt=t;b.revision++;return true;
+  }
+  if(b.state==='warning'&&t>=b.liveAt){b.state='live';b.revision++;return true;}
+  if(b.state==='live'&&inDen(scene)&&advanceDenGas(b,server,scene,t,getLiveActor)){
+   b.revision++;return true;
+  }
+  return false;
+ }
  function settle(t,context={}){
   const notify=new Set();
   // 结束的洞不再逐帧解析。保留最后一局供玩家查看，也不让空洞创建常驻计时器。
@@ -324,6 +335,8 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
      if(!['fireball','icebomb'].includes(body.weapon))fail(400,'WEAPON','请选择火球或冰弹');
      if(!b||b.id!==body.bossId||b.state!=='live')fail(409,'BOSS_NOT_LIVE','这只巨蚊兽尚未落地或本场已经结束');
      if(t>=b.endsAt)fail(409,'BOSS_EXPIRED','巨蚊兽已经离开');
+     if(inDen(p.scene)&&myDenGas(b,account,t)?.state==='caught')
+       fail(409,'GAS','中了毒气，暂时不能射击。这一发没有扣除。');
      // Only an explicitly aimed shot at the displayed colour can heal.
      // A delayed request at the phase boundary must not spend ammunition.
      const phase=worldBattlePhase(b,t),aimed=Object.hasOwn(body,'aimPhase');
@@ -347,7 +360,7 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
      if(aimed)Object.assign(detail,{requestId:body.requestId,aimPhase:phase,healed});
      if(damage>0)sagaRound?.(account,'mosquito',p.server,p.scene,b.id);
      if(b.hp===0){
-      b.state='defeated';b.finishedAt=t;b.restUntil=t+R.boss.restMs;b.awards={};b.stones={};
+      b.state='defeated';delete b.gas;b.finishedAt=t;b.restUntil=t+R.boss.restMs;b.awards={};b.stones={};
       for(const [a,d] of Object.entries(b.damage)){
        if(d<=0||!sameServerLive(a,p.server,p.scene,p.visitTeamId))continue;
        b.awards[a]=pay(a,b.id,'boss',R.boss.rewardCoins,t,b);
