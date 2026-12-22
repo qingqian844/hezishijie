@@ -457,3 +457,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 仍读 `GET /api/dream?owner=…`。目录的 `rules.fruit.tiers` 以分米计。开花后 `dream.harvest` 提供相应的 `slots[{index,readyAt,id?}]`、下颗时间 `next`、本人当日累计 `total`、北京时间零点 `resetAt` 和 `blocked`（room / daily / friend 或 null）。仅在已连接的对应院子且可采时返回该颗编号，`dream.bubble` 指向首颗可采泡泡。幼藤保留原流程，个人日限到达时 `viewer.popLimit` 说明原因及重置时间。
 - `POST /api/dream/action` 仍只传 `{action:"pop",owner,bubbleId}`。开花后每颗独立记录结果 `fruit{receipt,bubbleId,index,readyAt,ordinal,resetAt,currency,earned}`。个人次数按整天自家和好友家的全部扎泡收据计算，`sports.ordinal` 只计参赛次数。重复提交只给实际采摘者返回同一张单，新泡泡有新编号。果泡、余额、友谊之钻与存档在同一事务中更新。
+
+### 城东免费密使体验（第 345 批）
+
+- 本人进入城东公共房间后，`GET /api/dream-trial` 返回三天日历、北京时间当日零点毫秒数 `day`、领取档 `slot`（0、1、2，结束为 3）、本人的记录和当日票据。仅在确认后调用 `POST /api/dream-trial/action`，传 `{action:"claim",confirmed:true,day,slot,ticket,requestId}`。服务端按账号、站台、房间、会话和服务器时间检查，领取记录按账号和档位唯一。同一单重试返回原收据和当前日历。
+- 体验有效期为 `[claimedAt,expiresAt)`，叠加时从前一个到期时刻延长。访问梦想之藤时只在访问者本人的 `dream.viewer.trial` 显示有效期和 5、10 两个端点，果泡收据附 `fruit.trialUntil`。不给客户端任何自行设置资格的字段。

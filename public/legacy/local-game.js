@@ -836,10 +836,12 @@
           window.BoxInventory?.locateHat?.([v]);
       });
     }
-    if(rule==='sports'||rule==='dreamMap'){
+    if(rule==='sports'||rule==='dreamMap'||rule==='dreamTrial'){
       const actor=journeyActor(target,rule==='sports'),from=$('#game2 iframe')?.getAttribute('src');
       if(!actor)return;
-      if(rule==='dreamMap'){
+      if(rule==='dreamTrial'){
+        if(from!==dreamTrialUrl||scene!=='4'||v!=='bubbles')return;
+      }else if(rule==='dreamMap'){
         if(v==='parchment'){
           if(scene!=='meditationRoom'||!/^canvas\/yinwei\/index\.html\?view=duels&combatMode=kunta(?:&target=[1-9]\d{0,8})?$/.test(from))return;
           closeFrame();stop();return topTrip('4',openDreamMap);
@@ -2344,6 +2346,7 @@
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
   const treasureUrl='canvas/treasure/index.html?v=video-323';
+  const dreamTrialUrl='canvas/dream-trial/index.html?v=video-345';
   const dreamMapUrl='canvas/dream-map/index.html?v=video-327';
   function openDreamMap(){stop();return openYinweiFrame(dreamMapUrl,'梦境寻宝','4');}
   function visitDreamMap(){
@@ -2393,6 +2396,7 @@
     if(id==='frogPond'&&scene==='7')return openFrog('pond');
     if(id==='frogBriar'&&scene==='tribe')return openFrog('thorn');
     if(id==='frogTwine'&&scene==='blackHole')return openFrog('rope');
+    if(id==='dreamTrialStand'&&scene==='4'){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
     if(id==='dreamMapStand'&&scene==='4')return openDreamMap();
     if(id==='sportsStand'&&(scene==='1'||scene==='4'))return openSports();
     if(id==='sportsWheel'&&scene==='1')return openSports('wheel');

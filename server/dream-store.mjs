@@ -1,4 +1,4 @@
-import {createDreamFruit,flowering} from './dream-fruit.mjs';
+import {createDreamFruit,flowering,drawWings} from './dream-fruit.mjs';
 import {randomUUID} from 'node:crypto';
 import {createDreamFlight} from './dream-flight.mjs';
 import {createDreamSports} from './dream-sports.mjs';
@@ -24,7 +24,7 @@ const empty=()=>({version:1,text:null,plantedAt:null,height:0,totalWater:0,total
  * POST /api/dream/action -> dreamAction(account, body)
  * Hooks run INSIDE this transaction. Never expose a client event/hook endpoint.
  */
-export function createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds,getLiveActor,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,grantDreamEgg,grantSignInSeeds,grantGarageGift,isItemReserved=()=>false}){
+export function createDreamStore({activeTrial=()=>null,grantDreamMaterials,drawDreamFlight,diamonds,getLiveActor,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,grantDreamEgg,grantSignInSeeds,grantGarageGift,isItemReserved=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS dream_gardens(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS dream_receipts(id TEXT PRIMARY KEY,actor TEXT NOT NULL REFERENCES users(account),owner TEXT NOT NULL REFERENCES users(account),kind TEXT NOT NULL,day INTEGER NOT NULL,bubble_id TEXT,created_at INTEGER NOT NULL) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS dream_water_once ON dream_receipts(actor,owner,day) WHERE kind='water';
@@ -72,6 +72,8 @@ export function createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds,g
   function response(profile,host,data,time,extra={},context){
     const dream=view(profile.account,host,data,host.account===profile.account?data:read(profile.account),time);
     if(flights&&profile.account===host.account)dream.viewer.flight=flights.state(profile.account,time);
+    const trial=activeTrial(profile.account,time);
+    if(trial)dream.viewer.trial=trial;
     const mature=flowering(data);
     race?.show(dream,profile,context,time,mature);
     if(mature){
@@ -213,9 +215,10 @@ export function createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds,g
           notify(profile,'dreamWater',id,host.account);message='浇水完成，梦想之藤长高了！';
         }else{
           const own=host.account===account,actorData=own?data:read(account);
+          const trial=activeTrial(account,time);
           let extra=false;
           if(flowering(data)){
-            fruit=fruits.pick(data,profile,host.account,context,time,event,body.bubbleId,id,actorData.dreamValue);
+            fruit=fruits.pick(data,profile,host.account,context,time,event,body.bubbleId,id,actorData.dreamValue,trial);
             earned=fruit.earned;
             extra=full;
           }else{
@@ -232,7 +235,7 @@ export function createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds,g
               data.bubble=null;data.nextBubbleAt=time+R.bubbleIntervalMs;
             }
             const index=extra?event.count:data.totalPopped;
-            const points=own?R.ownPopValues[index%R.ownPopValues.length]:R.friendBubbleDreamValue;
+            const points=trial?drawWings(trial):own?R.ownPopValues[index%R.ownPopValues.length]:R.friendBubbleDreamValue;
             earned=limit||event&&!event.wings?0:Math.max(0,Math.min(1000000-actorData.dreamValue,points));
           }
           if(!extra){

@@ -922,6 +922,11 @@
         "id": "dreamMapStand",
         "type": 0,
         "label": "梦境寻宝"
+      },
+      {
+        "id": "dreamTrialStand",
+        "type": 0,
+        "label": "密使体验"
       }
     ],
     "doors": [

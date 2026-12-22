@@ -507,3 +507,36 @@ test('梦想之翼 · 位置、冷却、数量、币种或归属有误，及换�
     x.api.destroy();
   }
 });
+
+test('密使体验 · 加成须与本人期限、果泡同一收据一致，失效后只允许查看原单',async()=>{
+  for(const mode of ['active','wrong','expired','replay','none','excess']){
+    const x=await dreamGrowth(),a=x.profile.account;
+    const state={...plantedState(x),height:30,stage:{id:'bloom'},bubble:{id:'fruit'},popsRemaining:100,
+      harvest:{slots:[{index:0,id:'fruit',readyAt:0}],total:0},viewer:{account:a,canPop:true,dreamValue:0,
+        trial:{min:5,max:10,expiresAt:82000}}};
+    x.world.set(a,state);await x.init();x.get('.dream-growth-open').click();await settle();
+    assert.match(x.get('.dream-growth-tips').textContent,/5 至 10/);
+    x.get('.dream-growth-pop').click();
+    const earned=mode==='excess'?11:10;
+    const fruit={bubbleId:'fruit',index:0,readyAt:301000,resetAt:500000,ordinal:1,earned,currency:'60020',receipt:'ok',trialUntil:82000};
+    const r={...state,bubble:null,harvest:{slots:[{index:0,readyAt:301000}],next:301000,total:1},
+      viewer:{...state.viewer,canPop:false,dreamValue:earned}};
+    if(mode==='none')delete fruit.trialUntil;
+    if(mode==='wrong')fruit.trialUntil++;
+    if(mode==='expired')fruit.trialUntil=1000;
+    if(mode==='replay')delete r.viewer.trial;
+    x.ack(x.deferred[0],r,{fruit,receiptId:'ok',replayed:mode==='replay',dreamValueEarned:earned,
+      serverTime:mode==='replay'?90000:1000});
+    await settle();
+    if(mode==='active'||mode==='replay'){
+      assert.match(x.get('#dreamPrize').textContent,/梦想之翼 \+10/);
+      if(mode==='replay'){
+        assert.match(x.get('#dreamPrize').textContent,/原收据/);
+        assert.match(x.get('.dream-growth-tips').textContent,/1 至 5/);
+      }
+    }else{
+      assert.equal(x.profile.revision,0);assert.equal(x.get('#dreamPrize'),null);
+    }
+    x.api.destroy();
+  }
+});

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 106 96">
+ <defs>
+  <linearGradient id="brass" x2="0" y2="1"><stop stop-color="#fff49b"/><stop offset=".47" stop-color="#ffbd35"/><stop offset="1" stop-color="#e6670c"/></linearGradient>
+  <linearGradient id="sky" x2=".2" y2="1"><stop stop-color="#3151af"/><stop offset="1" stop-color="#bb4fff"/></linearGradient>
+  <path id="feather" d="M35 41Q19 40 3 25Q0 40 12 45L7 44Q7 54 18 57L14 58Q18 69 38 64"/>
+ </defs>
+ <g stroke="#6c3219" stroke-width="3" stroke-linejoin="round" fill="url(#brass)">
+  <path d="M36 58L29 88H39L47 59M70 58L77 88H67L59 59"/>
+  <path d="M19 77V19Q53 4 87 19V77Z"/>
+  <path fill="url(#sky)" stroke="#462570" d="M25 70V24Q53 11 81 24V70Z"/>
+  <rect x="16" y="70" width="74" height="9" rx="4"/>
+  <g fill="#fffef2" stroke="#593293">
+   <use href="#feather"/><use href="#feather" transform="translate(106 0) scale(-1 1)"/>
+  </g>
+  <g fill="none" stroke="#62cbea"><path d="M11 40Q18 49 27 49M13 49L27 56M95 40Q88 49 79 49M93 49L79 56"/></g>
+  <path d="M34 28L42 31L53 5L64 31L72 28L66 39H40Z"/>
+  <path d="M53 24L62 38L79 40L67 52L69 69L53 61L37 69L39 52L27 40L44 38Z"/>
+  <path d="M53 33L63 46L53 59L43 46Z" fill="#4be8f6" stroke="#126496"/>
+  <path d="M53 35L48 45" stroke="white"/>
+ </g>
+</svg>

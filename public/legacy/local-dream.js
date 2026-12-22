@@ -52,7 +52,7 @@
     if(seq!==readVersion||epoch!==generation||host!==targetOwner()||who!==account())return null;
     if(!data.dream||String(data.dream.owner?.account)!==host||data.dream.viewer?.account&&String(data.dream.viewer.account)!==who)
       throw Error('梦想资料没有完整载入，请重试');
-    const growthKey=d=>[fruitKey(d),d?.height,d?.bubble?.id,d?.nextBubbleAt,d?.popsRemaining,d?.viewer.bubbles?.day,d?.viewer.bubbles?.count,d?.viewer.dreamValue,d?.viewer.canPop].join('/');
+    const growthKey=d=>[fruitKey(d),d?.viewer.trial?.expiresAt,d?.height,d?.bubble?.id,d?.nextBubbleAt,d?.popsRemaining,d?.viewer.bubbles?.day,d?.viewer.bubbles?.count,d?.viewer.dreamValue,d?.viewer.canPop].join('/');
     const changed=(view==='growth'&&growthKey(dream)!==growthKey(data.dream))||dream?.text!==data.dream.text||dream?.viewer.canWater!==data.dream.viewer.canWater||
       (view==='flight'&&(dream?.viewer.flight?.day!==data.dream.viewer.flight?.day||dream?.viewer.flight?.last?.receiptId!==data.dream.viewer.flight?.last?.receiptId))||
       (['wing','flight'].includes(view)&&(dream?.viewer.dreamValue!==data.dream.viewer.dreamValue||String(dream?.viewer.exchanged)!==String(data.dream.viewer.exchanged)));
@@ -75,10 +75,15 @@
         const fruit=data.fruit,slots=dream?.harvest?.slots;
         if(fruit||slots){
           const changed=data.dream?.harvest?.slots?.[fruit?.index];
+          const trial=fruit?.trialUntil!==undefined;
+          const until=data.dream?.viewer?.trial?.expiresAt;
+          const limit=trial?10:5;
           if(!fruit||!data.receiptId||fruit.receipt!==data.receiptId||fruit.bubbleId!==body.bubbleId||
              fruit.currency!=='60020'||!Number.isSafeInteger(fruit.index)||slots?.[fruit.index]?.id!==body.bubbleId||
              !Number.isSafeInteger(fruit.ordinal)||fruit.ordinal<1||!Number.isSafeInteger(fruit.earned)||
-             fruit.earned!==data.dreamValueEarned||fruit.earned<0||fruit.earned>5||fruit.ordinal>100&&fruit.earned!==0||
+             fruit.earned!==data.dreamValueEarned||fruit.earned<0||fruit.earned>limit||fruit.ordinal>100&&fruit.earned!==0||
+             trial&&(!Number.isSafeInteger(fruit.trialUntil)||fruit.trialUntil<=fruit.readyAt-300000)||
+             !data.replayed&&fruit.trialUntil!==until||
              !Number.isSafeInteger(fruit.readyAt)||!Number.isSafeInteger(fruit.resetAt)||typeof data.replayed!=='boolean'||
              data.profile?.account!==who||data.profile.server!==server||data.dream?.viewer?.account!==who||
              data.dream.owner?.account!==host||!Number.isSafeInteger(data.dream.viewer.dreamValue)||
@@ -519,8 +524,10 @@
     const sub=panel.querySelector('.dream-subtitle');
     const race=viewer.bubbles,harvest=dream.harvest,fruit=rules.fruit;
     const blocked=harvest?.blocked||viewer.popLimit?.reason;
+    const empowered=viewer.trial?.min===5&&viewer.trial?.max===10;
+    const trialText='密使体验中 · 每颗 5 至 10 个梦想之翼';
     sub.textContent=race?'梦想爆爆 · 今日已扎 '+race.count+' 个 · 梦想值 '+viewer.dreamValue:
-      '本地成长规则 · 我的梦想值 '+viewer.dreamValue;
+      (empowered?'密使体验中':'本地成长规则')+' · 我的梦想值 '+viewer.dreamValue;
     const progress=make('p','dream-growth-line',dream.planted?
       title+'  '+metres(dream)+'米 · '+(stage?.name||'成长中')+
         (full?'  已到顶':next?'  再长'+metresAt(next.height-dream.height)+'就到下一阶段':'  最高'+metresAt(rules.maxHeight)):
@@ -540,7 +547,7 @@
     if(race){
       const line=race.wings?'每日前 100 个还能得梦想值。':'今天已满 100 个，继续扎泡只得钻。';
       const progress=race.last?'上一颗 +'+race.last.amount+' 钻 · 本周共 '+race.last.total+' 颗':'自己家、好友家一起累计';
-      body.replaceChildren(trail,make('p','','每棵每天前 5 个泡泡促成长，之后仍可参赛。'),
+      body.replaceChildren(trail,make('p','',empowered?trialText:'每棵每天前 5 个泡泡促成长，之后仍可参赛。'),
         make('p','',line),make('p','dream-event-next','下个 +'+race.next+' 钻　'+progress));
     }
     if(harvest&&fruit){
@@ -554,13 +561,13 @@
       const limits=race?(race.wings?'前 100 颗还有梦想之翼':'今天已满 100 颗，只得钻')+' · 下颗 +'+race.next+' 钻':
         '每天共 100 颗，每位好友家限 1 颗，零点重置。';
       body.replaceChildren(tiers,make('p','','各档高度为本地设定，200 米可结 6 颗。'),
-        make('p','','每颗可得 1 至 5 个梦想之翼，扎破后 5 分钟重长。'),
+        make('p','',empowered?'每颗 5 至 10 个梦想之翼，扎破后 5 分钟重长。':'每颗可得 1 至 5 个梦想之翼，扎破后 5 分钟重长。'),
         make('p','dream-event-next',limits));
     }else if(dream.planted&&fruit&&!race){
       body.replaceChildren(trail,
         make('p','','好友每天可浇一次水、扎一颗泡泡，各长高 '+metresAt(rules.waterHeight)+'。'),
         make('p','','幼藤每隔 1 分钟冒泡，保留 10 分钟，每天共 5 颗。'),
-        make('p','dream-event-next','长到 '+metresAt(fruit.tiers[0])+' 开始结果，200 米可结 6 颗。'));
+        make('p','dream-event-next',empowered?trialText:'长到 '+metresAt(fruit.tiers[0])+' 开始结果，200 米可结 6 颗。'));
     }
     const live=make('p','dream-growth-live');
     const tools=make('div','dream-growth-tools');

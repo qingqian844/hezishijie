@@ -11,6 +11,10 @@ export const FRUIT=Object.freeze({
 const dayMs=86400000,offset=8*3600000;
 const dayStart=t=>Math.floor((t+offset)/dayMs)*dayMs-offset;
 const fail=(code,message)=>{throw new ApiError(409,'DREAM_'+code,message);};
+export function drawWings(trial){
+  const {min,max}=trial||FRUIT;
+  return randomInt(min,max+1);
+}
 export const flowering=data=>!!data.text&&data.height>=FRUIT.tiers[0];
 export function inGarden(getLiveActor,p,owner,ctx){
   const live=ctx?.sessionId&&getLiveActor?.(p.account,{sessionId:ctx.sessionId});
@@ -72,7 +76,7 @@ export function createDreamFruit({db,getLiveActor}){
     dream.resetAt=resetAt;
     if(event)event.wings=event.wings&&total<FRUIT.daily;
   }
-  function pick(data,p,owner,ctx,time,event,id,receipt,balance){
+  function pick(data,p,owner,ctx,time,event,id,receipt,balance,trial){
     const {total,resetAt,blocked}=quota(p,owner,ctx,time,event);
     if(blocked==='room')fail('EVENT_ROOM','请先回到这座小家院子，等房间连好再扎泡泡。');
     if(blocked==='daily')fail('DAILY_LIMIT','今天已扎满 100 个泡泡，明天再来吧。');
@@ -81,9 +85,9 @@ export function createDreamFruit({db,getLiveActor}){
     if(index<0)fail('BUBBLE_GONE','这个泡泡已经消失，稍后再来看看吧。');
     const readyAt=time+FRUIT.regrowMs;
     data.fruit[index]={id:randomUUID(),readyAt};
-    const points=total<FRUIT.daily&&(!event||event.wings)?randomInt(FRUIT.min,FRUIT.max+1):0;
+    const points=total<FRUIT.daily&&(!event||event.wings)?drawWings(trial):0;
     const earned=Math.max(0,Math.min(1000000-balance,points));
-    const fruit={receipt,bubbleId:id,index,readyAt,ordinal:total+1,resetAt,currency:FRUIT.currency,earned};
+    const fruit={receipt,bubbleId:id,index,readyAt,ordinal:total+1,resetAt,currency:FRUIT.currency,earned,...(trial&&{trialUntil:trial.expiresAt})};
     return fruit;
   }
   function replay(p,owner,ctx,id){

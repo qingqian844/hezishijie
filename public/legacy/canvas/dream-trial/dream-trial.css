@@ -1,0 +1,26 @@
+body{--ink:#39205b;--line:#633084;--shadow:#3b1b5f;--paper:#fff2b9;--head:#792498}
+main{
+  width:752px;height:504px;grid-template-rows:67px minmax(0,1fr) 54px 50px 30px;
+  background:radial-gradient(ellipse at 50% 25%,#fffcdb,#ffedaa 67%,#ffc468);
+  border-color:#763992;box-shadow:inset 0 0 0 5px #fffcde,0 0 0 5px #ffca48,0 5px 0 7px #472159,0 14px 30px #291d465c
+}
+h1{position:relative;font-size:34px;letter-spacing:3px;color:#622977}
+h1:before,h1:after{content:"";position:absolute;top:-13px;left:46px;width:89px;height:80px;background:url(stand.svg) center/contain no-repeat;transform:rotate(-9deg)}
+h1:after{left:auto;right:46px;transform:rotate(9deg)}
+#list{padding:0 12px;overflow:visible}
+.ribbon{margin:2px auto 12px;width:490px;text-align:center;border-radius:28px;font:bold 18px/36px sans-serif;color:white;background:linear-gradient(#7460bc,#503398);box-shadow:0 3px #311c59}
+.calendar{display:flex;justify-content:center;gap:20px}
+.date{width:191px;height:211px;border:3px solid #984b27;border-radius:20px;text-align:center;box-shadow:inset 0 0 0 3px #fff,0 4px #ce8841;background:#fff9d7}
+.date h2{margin:0 0 6px;border-radius:16px 16px 0 0;font:bold 21px/41px sans-serif;background:linear-gradient(#fea733,#e2661a);color:white;text-shadow:0 2px #ae491f}
+.date strong{display:block;color:#8e4196;font:bold 44px/50px sans-serif;text-shadow:0 3px #f8d8ac}
+.date span{display:block;font-weight:bold;line-height:28px}
+.date.available{background:#feffd9;border-color:#127678;box-shadow:0 5px #14858d,inset 0 0 0 4px white}
+.available h2{background:linear-gradient(#35cdc6,#087b92);text-shadow:0 2px #0f646d}
+.available strong{color:#d15121}
+.date .collect{margin-top:13px;background:linear-gradient(#b4f14a 0 49%,#7bce33 50%);border-color:#417826;box-shadow:0 3px #35631c;color:#154b2f;padding:6px 22px;text-shadow:0 1px #edffaa}
+.stamp{display:inline-block;color:#89623f;margin-top:15px;padding:3px 14px;background:#f4dfb4;border-radius:18px}
+.taken .stamp{color:#ac3a27;background:none;border:3px double;border-radius:8px;transform:rotate(-8deg)}
+#hint{font-size:16px}
+#rules{font-size:14px;color:#653c31}
+#list .check{background:#fffbdc;padding:60px 36px;margin:12px auto 0;border:2px solid #ac6e2b;border-radius:23px;line-height:2}
+#list .check button{margin:28px 10px 0}
