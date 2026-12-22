@@ -23,10 +23,16 @@ const diamondEvents=Object.freeze([
   {id:'treasure',name:'寻宝之旅',place:'精灵小屋',days:'周六、周日',from:2,to:4},
   {id:'bubbles',name:'梦想爆爆',place:'小家院子',days:'周一至周三',from:4,to:7}
 ].map(Object.freeze));
+// 5068 109834: 10–11 August 2012, Friday and Saturday. Retain the
+// Thu–Wed week used by the other standings. Gaps have no active match.
+const wingEvents=Object.freeze([
+  {id:'rush',name:'隐卫冲冲冲',place:'道场与使命之塔',days:'周五、周六',from:1,to:3}
+].map(Object.freeze));
 export function sportsClock(time,programme=events){
   const week=Math.floor((time+offset)/SPORTS_WEEK)*SPORTS_WEEK-offset;
   const current=programme.find(row=>time>=week+day*row.from&&time<week+day*row.to);
-  return {week,current:current?.id??null,closes:current?week+day*current.to:week+SPORTS_WEEK};
+  const next=current?null:programme.find(row=>time<week+day*row.from);
+  return {week,current:current?.id??null,closes:current?week+day*current.to:next?week+day*next.from:week+SPORTS_WEEK};
 }
 // No sale price exists in the source for pattern furnishings. Use the size of
 // the finished piece as a local value tier, never as a price or a sale offer.
@@ -67,6 +73,7 @@ export function createSeason(db,teams,membership){
   const happy=createHappySeason(db,teams,membership);
   const unity=createLedger(db,teams,membership,3);
   const diamonds=createLedger(db,teams,membership,4);
+  const wings=createWingSeason(db,teams,membership);
   function slot(account,kind,time){
     const {current,week}=sportsClock(time);
     if(kind!==current)return null;
@@ -80,7 +87,7 @@ export function createSeason(db,teams,membership){
     const {ribbons,plays}=save.get(account,week,kind,amount);
     return {itemId:'60011',kind,week,amount,total:ribbons,plays};
   }
-  return {slot,award,happy,unity,diamonds,...scoreboard(teams,events,{mine,ahead,totals})};
+  return {slot,award,happy,unity,diamonds,wings,...scoreboard(teams,events,{mine,ahead,totals})};
 }
 
 // One row per settled action. A business receipt, never a browser request,
@@ -90,7 +97,8 @@ function createLedger(db,teams,membership,season){
   const [table,programme,itemId]={
     2:['sports_hearts',happyEvents,'60012'],
     3:['sports_rings',unityEvents,'60013'],
-    4:['sports_diamonds',diamondEvents,'60014']
+    4:['sports_diamonds',diamondEvents,'60014'],
+    5:['sports_wings',wingEvents,'60015']
   }[season];
   db.exec(`CREATE TABLE IF NOT EXISTS ${table}(
     account TEXT NOT NULL REFERENCES sports_members(account) ON DELETE CASCADE,
@@ -125,6 +133,34 @@ function createLedger(db,teams,membership,season){
   }
   const standings=(account,time)=>({season,itemId,...scores.standings(account,time)});
   return {slot,period,award,standings};
+}
+
+// 119 XP => 11.9 wings. Record integer tenths throughout SQL aggregation
+// and ranking. Convert to displayed wings only at the API boundary.
+function createWingSeason(db,teams,membership){
+  const ledger=createLedger(db,teams,membership,5);
+  function award(account,kind,source,started,ended,week,tenths){
+    if(!Number.isSafeInteger(week)||!Number.isSafeInteger(started)||!Number.isSafeInteger(ended)||
+       ended<started||ledger.slot(account,kind,started)!==week||ledger.slot(account,kind,ended)!==week||
+       !tenths)return null;
+    const score=ledger.award(account,kind,source,ended,tenths);
+    return {...score,amount:score.amount/10,total:score.total/10};
+  }
+  function rush(account,source,started,ended,week,xp){
+    return award(account,'rush',source,started,ended,week,xp);
+  }
+  function standings(account,time){
+    const rows=ledger.standings(account,time);
+    for(const set of [rows.now,rows.last]){
+      for(const m of set.matches){
+        m.me.points/=10;
+        for(const squad of m.rows)squad.points/=10;
+      }
+      for(const squad of set.board)squad.points/=10;
+    }
+    return rows;
+  }
+  return {slot:ledger.slot,standings,rush};
 }
 
 function createHappySeason(db,teams,membership){

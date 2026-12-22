@@ -112,6 +112,13 @@
    !s.id||g?.outcome!==s.outcome||g.prize!=='awarded'||g.day!==s.day||
    ![g.worldCoins,g.ordersAdded,g.xpAdded].every(n=>Number.isSafeInteger(n)&&n>=0)||
    !Array.isArray(s.rounds)||s.rounds.length<1||s.rounds.length>120)return false;
+  if(g.sports!==undefined){
+   const w=g.sports,start=s.day*86400000-28800000;
+   if(!w||w.kind!=='rush'||w.itemId!=='60015'||s.mode!=='challenge'||w.source!=='spar:'+s.id||
+    !Number.isSafeInteger(w.week)||start<w.week+86400000||start>=w.week+3*86400000||
+    !Number.isSafeInteger(w.plays)||w.plays<1||!g.xpAdded||w.amount!==g.xpAdded/10||
+    typeof w.total!=='number'||!Number.isSafeInteger(w.total*10)||w.total<w.amount)return false;
+  }
   let a=s.me.stamina,b=s.enemy.stamina;
   const attack=h=>h&&['kick','wheel','punch','spin'].includes(h.move)&&Number.isSafeInteger(h.damage)&&h.damage>0;
   for(const row of s.rounds){
@@ -463,6 +470,12 @@
    total.ordersAdded+=r.pickup.ordersAdded;
   }
   const sheet=board.prizes(p,total,dismissResult,{sparring:true});
+  if(total.sports){
+   const badge=button('勇气之翼 +'+total.sports.amount+'　›',()=>host.postMessage({
+    type:'box-world:journey-go',rule:'wing-board',destination:'wings',target:{account:actor,server,scene:'meditationRoom'}
+   },root.location.origin),'tw-rings tw-wings',!!retry);
+   badge.title='查看第五季分榜';sheet.append(badge);
+  }
   if(note)sheet.append(node('p','sv-picked',note));
   if(retry)sheet.append(button('核对拾取',()=>collect(retry),'sv-verify'));
   if(r.titleWon||r.replayed)sheet.append(node('p','sv-caption',r.replayed?'上次结算 · 不重复发奖':'收徒成功！今天可在这里看到你的头像。'));

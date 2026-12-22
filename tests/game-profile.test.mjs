@@ -1446,7 +1446,7 @@ test('湿地手册 · 采集往返必须使用现有门，不允许从手册冒�
 });
 
 test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽不换装',async()=>{
-  const screen='canvas/sports/index.html?v=video-324';
+  const screen='canvas/sports/index.html?v=video-382';
   const {e,frame,scope}=sagaRoute(archiveSrc,'book','sports');
   const target={account:e.serverProfile.account,server:3,scene:'book'};
   const emit=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -1467,7 +1467,7 @@ test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽�
 });
 
 test('争霸赛分榜 · 只导航到本人比赛，不替玩家打造或开赛，旧页和未同步事件作废',async()=>{
- const url='canvas/sports/index.html?v=video-324#board';
+ const url='canvas/sports/index.html?v=video-382#board';
  for(const [destination,to] of [['craft','mushroom1'],['race','garage'],['collectResearch','garage'],['friendship','spiritRoom'],['delivery','farm'],['training','garage']]){
   for(const mode of ['ok','logout','overlay','visit']){
    const {e,scope,send,frame}=sagaRoute(url,'1','sports'),w=e.ctx,opened=[];
@@ -1503,7 +1503,7 @@ test('争霸赛分榜 · 只导航到本人比赛，不替玩家打造或开赛�
 });
 
 test('领奖台 · 车站分榜可开上周转盘，异地仅导航，不自动领奖',async()=>{
- const url='canvas/sports/index.html?v=video-324';
+ const url='canvas/sports/index.html?v=video-382';
  for(const room of ['1','4']){
   const {scope,e,send,frame}=sagaRoute(url+'#board',room,'sports');
   send('wheel-last',{scene:'7'});send('wheel-x');assert.equal(scope.frame(),frame);
@@ -1517,7 +1517,7 @@ test('领奖台 · 车站分榜可开上周转盘，异地仅导航，不自动�
 
 test('快乐之心 · 分榜可导航到自己的农场，旧会话和不属于当前窗体的收获请求无效',()=>{
   for(const hash of ['#board','#happy','#farm']){
-    const {scope,e,frame,send}=sagaRoute('canvas/sports/index.html?v=video-324'+hash,'1','sports');
+    const {scope,e,frame,send}=sagaRoute('canvas/sports/index.html?v=video-382'+hash,'1','sports');
     const targets=[];
     e.ctx.BoxSocial={close(){},goHome:options=>targets.push(options.scene)};
     send('harvest',{server:2});send('harvest',{},{source:{}});send('harvestNow');
@@ -1529,7 +1529,7 @@ test('快乐之心 · 分榜可导航到自己的农场，旧会话和不属于�
 
 test('隐卫的使命 · 只接受当前分榜的选层和找守卫导航，不直接开战、登记或跳过',async()=>{
  for(const [key,scene] of [['tower','towerHall'],['towerGuard','midao']]){
-  const {e,frame,scope,send}=sagaRoute('canvas/sports/index.html?v=video-324#unity','1','sports');
+  const {e,frame,scope,send}=sagaRoute('canvas/sports/index.html?v=video-382#unity','1','sports');
   e.ctx.BoxScenes.scenes.towerHall={};
   send('startTower');send('skipTower');send(key,{server:2});send(key,{},{source:{}});
   assert.equal(scope.frame(),frame);assert.equal(e.ctx.BoxScenes.current,'1');
@@ -1542,7 +1542,7 @@ test('隐卫的使命 · 只接受当前分榜的选层和找守卫导航，不�
 
 test('寻宝之旅 · 分榜只引导到自己的精灵小屋，旧窗口、错误站台和代挖指令无效',()=>{
  for(const hash of ['#diamonds','#spiritRoom']){
-  const {e,frame,scope,send}=sagaRoute('canvas/sports/index.html?v=video-324'+hash,'1','sports');
+  const {e,frame,scope,send}=sagaRoute('canvas/sports/index.html?v=video-382'+hash,'1','sports');
   const targets=[];
   e.ctx.BoxSocial={close(){},goHome:options=>targets.push(options.scene)};
   send('dig');send('treasure',{server:2});send('treasure',{},{source:{}});
@@ -1553,7 +1553,7 @@ test('寻宝之旅 · 分榜只引导到自己的精灵小屋，旧窗口、错�
 });
 
 test('梦想爆爆 · 分榜导航到自家院子，拒绝代扎与来自旧页面的指令',()=>{
- const {e,frame,scope,send}=sagaRoute('canvas/sports/index.html?v=video-324#garden','1','sports');
+ const {e,frame,scope,send}=sagaRoute('canvas/sports/index.html?v=video-382#garden','1','sports');
  const targets=[];
  e.ctx.BoxSocial={close(){},goHome:options=>targets.push(options.scene)};
  send('pop');send('bubbles',{server:2});send('bubbles',{},{source:{}});
@@ -1598,5 +1598,22 @@ test('梦境寻宝 · 城东与昆塔好友对战双向导航，拒绝旧窗口�
    assert.deepEqual(e.requests.map(q=>q.path),['/api/session']);
    e.requests[0].resolve({profile:{...scope.saved(),scene:to}});await flush();
    assert.equal(scope.frame()?.src,to==='4'?map:dojo);
+ }
+});
+
+test('第五季 · 只接受对应塔层或道场的战报返回，核对所在场景后进入勇气之翼',async()=>{
+ for(const [source,room,ok] of [
+  ['tower.html?target=1000','tower1F',true],['tower.html?target=1044','tower9F',true],
+  ['tower.html?target=1005','tower1F',false],['tower.html?target=1000','1',false],
+  ['sparring.html','meditationRoom',true],['sparring.html','1',false],['saga.html','meditationRoom',false]
+ ]){
+  const {e,send,frame,scope}=sagaRoute('canvas/yinwei/'+source,room,'wing-board');
+  send('wings',{server:2});send('wings',{},{source:{}});send('tower');send('wings',{scene:'midao'});
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send('wings');
+  if(!ok){assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);continue;}
+  assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
+  e.requests[0].resolve({profile:{...scope.saved(),scene:room}});await flush();
+  assert.equal(scope.frame()?.src,'canvas/sports/index.html?v=video-382#wings');
  }
 });

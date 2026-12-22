@@ -199,3 +199,8 @@
   background:linear-gradient(#ffed86,#fdad26);font:700 16px/23px 'Microsoft YaHei',sans-serif;color:#642601}
 .tw-repair:hover,.tw-repair:focus-visible{background:#fffccd;outline:2px solid #fe9514}
 .tw-repair:disabled{filter:grayscale(1);cursor:default}
+
+.tw-result button.tw-wings{cursor:pointer;color:#814009;background:linear-gradient(#fffde9,#ffc353);
+ border:2px solid #b55713;box-shadow:0 2px 0 #874508;white-space:nowrap}
+.tw-result button.tw-wings:enabled:hover{filter:brightness(1.12)}
+.tw-result button.tw-wings:focus-visible{outline:3px solid #144b83;outline-offset:2px}

@@ -146,7 +146,7 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   return {day:today,resetAt:startOf(today+1),limit,history,cost:KUNTA_RULES.combatEnergy,
    venue:owner(viewer,target,today),roster:list(viewer,tab,page,self.totalXp,history)};
  }
- function settle(profile,state,body){
+ function settle(profile,state,body,scoreChallenge){
   requireHere(profile);
   const account=profile.account,time=now(),today=day(time),target=body.target;
   if(body.server!==profile.server||body.day!==today||target===account||body.opponent===account)changed();
@@ -169,6 +169,8 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   if(titleWon)run(`INSERT INTO kunta_dojo_titles VALUES(?,?,?,?) ON CONFLICT(dojo) DO UPDATE SET
    champion=excluded.champion,earned_day=excluded.earned_day,earned_at=excluded.earned_at`,target,account,today,time);
   const growth={prize:'awarded',outcome,xpAdded,ordersAdded:result.orders,worldCoins:result.coins,day:today};
+  const sports=!recruit&&xpAdded>0&&scoreChallenge?.(id,time,xpAdded);
+  if(sports)growth.sports=sports;
   const plan=recruit?{}:{drops:planFor(rounds)};
   if(!event(account,'sparring',today+':'+body.mode+':'+target,{...growth,target,opponent:rival.account,mode:body.mode,id,titleWon,server:profile.server,...plan},time))
    fail('PLAYED','今天已经来过这家道场了。');

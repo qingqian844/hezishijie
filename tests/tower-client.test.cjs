@@ -503,3 +503,19 @@ test('新塔战的装备耐久要逐件核对开局、回执和战报，旧战�
   assert.equal(actions(e).length,0);
  }
 });
+
+test('勇气之翼 · 使命之塔战报核对本局实际经验、赛段与来源，从得分返回第五季',async()=>{
+ for(const patch of [null,s=>s.source='tower:other',s=>s.week=-2*86400000,s=>s.total=10.41,s=>s.amount=11,s=>s.kind='other']){
+  const e=setup(),b=finishWithPrize(await battle(await canonical(),1000),true);
+  b.startedAt=86400000;b.endedAt=b.startedAt+1600;
+  const sports={week:0,itemId:'60015',kind:'rush',plays:1,source:'tower:'+b.id,amount:10.4,total:10.4};
+  patch?.(sports);b.receipt.sports=sports;b.growth.sports=clone(sports);
+  await e.boot(packet(await canonical({totalXp:104,tower:b})));
+  if(patch){assert.equal(e.api.state,null);assert.equal(e.get('.tw-wings'),null);continue;}
+  e.button('查看上次结果').click();
+  const badge=e.get('.tw-wings');assert.match(badge.textContent,/勇气之翼 \+10\.4/);badge.click();
+  const msg=e.messages.at(-1).data;
+  assert.equal(msg.rule,'wing-board');assert.equal(msg.destination,'wings');assert.equal(msg.target.scene,'tower1F');
+  assert.equal(actions(e).length,0);
+ }
+});

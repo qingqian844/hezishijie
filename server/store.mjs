@@ -516,7 +516,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account),
     onChapterCompleted:(account,receiptId)=>kunta.recordKuntaChapterCompletion(account,receiptId)});
   const boxCrystals=createBoxCrystalStore({db,one,run,transaction,now,requireProfile,persist});
-  const {recordRingTitle,grantPartyRelic,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,...kuntaModule}=createKuntaStore({activeTrial,trialPeriods,unity:season.unity,db,one,run,transaction,isDeploymentDraining,now,requireProfile,getLiveActor,recordSceneStep,
+  const {recordRingTitle,grantPartyRelic,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,...kuntaModule}=createKuntaStore({activeTrial,trialPeriods,unity:season.unity,wings:season.wings,db,one,run,transaction,isDeploymentDraining,now,requireProfile,getLiveActor,recordSceneStep,
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
     persist,
     spendBoxCrystals:boxCrystals.spendBoxCrystals,getBoxCrystals:boxCrystals.getBoxCrystals,

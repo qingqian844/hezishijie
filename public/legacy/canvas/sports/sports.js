@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
-  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity','#farm','#diamonds','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section='';
-  let seasonIndex=['#farm','#garage','#spiritRoom','#garden'].includes(location.hash)?null:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
+  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity','#farm','#diamonds','#wings','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section='';
+  let seasonIndex=['#farm','#garage','#spiritRoom','#garden'].includes(location.hash)?null:location.hash==='#wings'?4:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
   // Only a verified credit can update the shared backpack/shop wallet.
   const odds=[1,38,10,24,2,16,3,6],sectors=[100,1,5,2,20,3,10,8];
@@ -13,21 +13,23 @@
   }
   const kinds=['craft','race','mirror'],nat=n=>Number.isSafeInteger(n)&&n>=0;
   const validRank=n=>n===null||nat(n)&&n>0;
+  const wingKinds=['rush'];
   const diamondKinds=['training','treasure','bubbles'];
   const unityKinds=['friendship','delivery','tower'];
   const happyKinds=['harvest','endurance','research'];
   function complete(s,events=kinds){
-    if(!s||!nat(s.time)||!nat(s.closes)||!events.includes(s.current))return false;
+    const fifth=events===wingKinds,score=n=>fifth?typeof n==='number'&&nat(n*10):nat(n);
+    if(!s||!nat(s.time)||!nat(s.closes)||!(events.includes(s.current)||fifth&&s.current===null))return false;
     return [s.now,s.last].every((set,n)=>set&&nat(set.week)&&set.ends-set.week===604800000&&
       set.finished===!!n&&(!n?set.week<=s.time&&s.time<set.ends:set.ends===s.now.week)&&
       set.matches?.length===events.length&&set.matches.every((m,i)=>m.id===events[i]&&
         (n||((m.id===s.current)===(m.state==='live')))&&nat(m.start)&&nat(m.end)&&
         m.start>=set.week&&m.end<=set.ends&&m.start<m.end&&
         m.state===(s.time>=m.end?'closed':s.time>=m.start?'live':'waiting')&&m.rows.length===4&&
-        ids.every(id=>m.rows.some(row=>row.id===id&&nat(row.points)&&validRank(row.rank)))&&
-        ['waiting','live','closed'].includes(m.state)&&nat(m.me?.points)&&nat(m.me.plays)&&validRank(m.me.rank)&&
+        ids.every(id=>m.rows.some(row=>row.id===id&&score(row.points)&&validRank(row.rank)))&&
+        ['waiting','live','closed'].includes(m.state)&&score(m.me?.points)&&nat(m.me.plays)&&validRank(m.me.rank)&&
         (m.id!=='endurance'||nat(m.me.streak)&&m.me.streak<=m.me.plays))&&
-      set.board?.length===4&&ids.every(id=>set.board.some(row=>row.id===id&&nat(row.points)&&
+      set.board?.length===4&&ids.every(id=>set.board.some(row=>row.id===id&&score(row.points)&&
         row.cups.length===3&&row.cups.every(nat)&&validRank(row.rank))));
   }
   function awardsOK(v){
@@ -72,7 +74,8 @@
     const matches=(s,events,index,item)=>complete(s,events)&&s.season===index&&s.itemId===item&&
       s.time===v.season.time&&s.now.week===v.season.now.week;
     if(!same(v)||!complete(v.season)||!matches(v.happy,happyKinds,2,'60012')||
-      !matches(v.unity,unityKinds,3,'60013')||!matches(v.diamonds,diamondKinds,4,'60014')||!awardsOK(v)||!ticket(v.ticket)||v.team!==null&&!ids.includes(v.team)||
+      !matches(v.unity,unityKinds,3,'60013')||!matches(v.diamonds,diamondKinds,4,'60014')||
+      !matches(v.wings,wingKinds,5,'60015')||!awardsOK(v)||!ticket(v.ticket)||v.team!==null&&!ids.includes(v.team)||
       v.teams.length!==4||!v.teams.every((row,i)=>row.id===ids[i]&&Number.isSafeInteger(row.count)&&row.count>=0&&
         typeof row.name==='string'&&typeof row.color==='string'&&typeof row.spirit==='string')||
       v.questions.length!==3||!v.questions.every(q=>typeof q.title==='string'&&q.choices.length===4&&
@@ -94,8 +97,8 @@
       else if(location.hash==='#garage')seasonIndex=v.diamonds.current==='training'?3:v.happy.current==='research'?1:0;
       else seasonIndex=v.unity.current==='delivery'?2:1;
     }
-    const index=panel==='board'?seasonIndex:0,season=[v.season,v.happy,v.unity,v.diamonds][index];
-    const currency=['活力丝带','快乐之心','团结圈圈','友谊之钻'][index];
+    const index=panel==='board'?seasonIndex:0,season=[v.season,v.happy,v.unity,v.diamonds,v.wings][index];
+    const currency=['活力丝带','快乐之心','团结圈圈','友谊之钻','勇气之翼'][index];
     const nameOf=id=>v.teams.find(t=>t.id===id).name;
     const date=ms=>{const d=new Date(ms+28800000);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';};
     const place=n=>n?'第 '+n+' 名':'—';
@@ -213,7 +216,7 @@
     }else if(panel==='board'){
       const selector=el('span',null,'seasons');
       selector.setAttribute('role','group');selector.setAttribute('aria-label','选择赛季');
-      for(const [i,label] of ['第一季','第二季','第三季','第四季'].entries()){
+      for(const [i,label] of ['第一季','第二季','第三季','第四季','第五季'].entries()){
         const tab=button(selector,label,()=>{
           if(seasonIndex===i)return;
           seasonIndex=i;section='';redisplay();
@@ -222,7 +225,8 @@
       }
       $('title').append(selector);
       if(index)$('rules').textContent='北京时间周四零点开始新一周 · '+currency+'独立计分，不参加第一季转盘与领奖。';
-      const unit=[' 条',' 分',' 个',' 颗'][index];
+      if(index===4)$('rules').textContent='第五季 · 北京时间周四换周，按原活动星期重温。独立计分，不参加第一季转盘和领奖。';
+      const unit=[' 条',' 分',' 个',' 颗',' 个'][index];
       const current=last?season.last:season.now;
       const match=current.matches.find(m=>m.id===(section||season.current||current.matches[0].id));
       const tabs=el('div',null,'stages'),content=el('div',null,'scorecard');
@@ -260,6 +264,7 @@
       }
       list.append(content);
       note(match?({
+        rush:'2012 年 8 月 10、11 日 · 道场挑战其他隐卫，或到使命之塔挑战怪物。每场实得经验 ÷ 10。\n本地保留一位小数，有经验的胜负都计。收徒、实时对战和重复领奖不计。'+(active?'':'当前可练习，不计分。'),
         endurance:'双方在同站道场用昆塔装备实战。胜同级或更高级连得 10、20、30… 分。低一级少 1 分，最低 1 分。\n本地规则：胜低级从 10 分扣，保持连胜。负或平清零，退赛、断线不计。',
         bubbles:'在自己或好友的院子里扎梦想泡泡。每天前 30 个每个 1 颗钻，第 31 至 60 个每个 2 颗。\n第 61 至 100 个每个 3 颗，之后每个 5 颗。前 100 个还可得梦想值。北京时间零点重新累计。',
         treasure:'在精灵小屋点藏宝图，草地首奖青草露得 20 颗钻。试炼场闯关可得指南针。\n用 2 个指南针去湿地寻宝。赛段内领取药品、盒币、经验果、精灵蛋，各得 20、10、50、200 颗钻。',
@@ -273,7 +278,11 @@
         race:'参加正式小车挑战赛，第 1 至 5 名依次得 26、22、18、14、10 条活力丝带。',
         mirror:'打败镜像精灵获得等级 + 5 条丝带。每个光点每周计一次，复战不再发首胜奖。'
       })[match.id]:'每场前三名分获金杯、银杯、铜杯，单场并列会占用相应名次。');
-      if(active&&ready){
+      if(ready&&match?.id==='rush'){
+        button(nav,'去道场切磋',()=>go('rush','sports',true),'accept');
+        button(nav,'去使命之塔',()=>go('tower','sports',true),'accept');
+        button(nav,'去密道找守卫',()=>go('towerGuard','sports',true),'quiet');
+      }else if(active&&ready){
         const caption={bubbles:'去扎梦想泡泡',treasure:'去精灵寻宝',training:'去车库训练',tower:'去使命之塔选层',delivery:'去农产宅急送',friendship:'去小屋拜访好友',research:'打开唛唛选好友',endurance:'去道场挑战好友',harvest:'去自家农场',craft:'去打造家具',race:'去小车挑战赛',mirror:'找镜像精灵'};
         button(nav,caption[match.id],()=>go(match.id,'sports',true),'accept');
         if(match.id==='tower')button(nav,'去密道找守卫',()=>go('towerGuard','sports',true),'quiet');

@@ -296,3 +296,22 @@ test('好友挑战 · 密使扭蛋币按结算时加赠，运气点保持原值�
  assert.ok(e.app.textContent.includes('运气点 +'+r.growth.fortune.points+'　扭蛋币 +2（密使双倍）'));
  assert.equal(x.world.getKuntaRecords(a).records.rows[0].rewards.capsules,2);
 });
+
+test('勇气之翼 · 道场挑战实得经验回执可返回分榜，拒绝错误单号、时段或夸大的得分',async t=>{
+ for(const patch of [null,w=>w.source='spar:other',w=>w.week-=2*86400000,w=>w.total=0,w=>w.amount+=1,w=>w.itemId='60020']){
+  const {e,a,ack,visit,view,pick,response}=await fixture(t);
+  await visit();pick('挑战');pick('战斗');
+  const r=response(),s=r.sparring,amount=r.growth.xpAdded/10;
+  const w={itemId:'60015',kind:'rush',week:(s.day-1)*86400000-28800000,source:'spar:'+s.id,amount,total:amount,plays:1};
+  patch?.(w);r.growth.sports=w;await ack(r);
+  if(patch){
+   assert.ok(e.button('重试原操作'));assert.equal(e.get('.tw-wings'),null);
+   assert.equal(e.get('.tw-combat-stage'),null);continue;
+  }
+  e.tick(160000);assert.equal(view(),'collect');await ack();assert.equal(view(),'result');
+  const badge=e.get('.tw-wings');assert.ok(badge.textContent.includes('勇气之翼 +'+amount));badge.click();
+  const msg=e.messages.at(-1).data;
+  assert.equal(msg.rule,'wing-board');assert.equal(msg.destination,'wings');
+  assert.equal(msg.target.account,a);assert.equal(msg.target.scene,'meditationRoom');
+ }
+});

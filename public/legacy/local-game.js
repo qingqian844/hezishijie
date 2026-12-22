@@ -758,6 +758,14 @@
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='wing-board'){
+      if(v!=='wings'||!journeyActor(target))return;
+      const from=$('#game2 iframe')?.getAttribute('src');
+      const tower=/^canvas\/yinwei\/tower\.html\?target=(10[0-4]\d)$/.exec(from||'');
+      if(tower?scene!=='tower'+(1+Math.floor((Number(tower[1])-1000)/5))+'F':
+         scene!=='meditationRoom'||from!=='canvas/yinwei/sparring.html')return;
+      closeFrame();return openSports('wings');
+    }
     if(rule==='bounty'){
       if(!journeyActor(target,true))return;
       const from=$('#game2 iframe')?.getAttribute('src');
@@ -863,7 +871,7 @@
           closeFrame();stop();return topTrip('4',openDreamMap);
         }
         if(from!==dreamMapUrl||scene!=='4'||!['race','endurance'].includes(v))return;
-      }else if(![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#spiritRoom',sportsUrl+'#garden',sportsUrl+'#diamonds',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes(from))return;
+      }else if(![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#spiritRoom',sportsUrl+'#garden',sportsUrl+'#diamonds',sportsUrl+'#wings',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes(from))return;
       if(v==='sportsStarter'){
         closeFrame();stop();return window.BoxCompanions?.openSpirits();
       }
@@ -892,6 +900,11 @@
       if(v==='tower'||v==='towerGuard'){
         closeFrame();stop();
         return v==='tower'?topTrip('towerHall'):topTrip('midao',()=>document.getElementById('ironGuard')?.click());
+      }
+      if(v==='rush'&&rule==='sports'){
+        const [to,path,title]=sagaTrips.sparring;
+        closeFrame();stop();
+        return topTrip(to,()=>openYinweiFrame('canvas/yinwei/'+path,title,to));
       }
       if(v==='endurance'){
         const [to,path,title]=lessonTrips.friends;
@@ -2388,10 +2401,10 @@
     if(scene!=='garage'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamMap);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-324';
+  const sportsUrl='canvas/sports/index.html?v=video-382';
   function openSports(board=false){
     const unity=scene==='towerHall'||/^tower[1-9]F$/.test(scene);
-    const page=board==='wheel'||board==='wheel-last'?board:!board?'':unity?'unity':
+    const page=board==='wheel'||board==='wheel-last'||board==='wings'?board:!board?'':unity?'unity':
       ['home','homeEarly'].includes(scene)?'garden':['garage','farm','spiritRoom'].includes(scene)?scene:scene==='meditationRoom'?'happy':'board';
     stop();return openYinweiFrame(sportsUrl+(page?'#'+page:''),'盒子奥运争霸赛',scene);
   }

@@ -640,3 +640,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - deepSea 的 6 号九月探险沿用 startRaid，每战另传目录中的 airMs=36000，orders 和 energy 均为 0。其他副本不传 airMs。水下每战各有 oxygen（时长、周期、开放区间、补给上限、已取 count、上次取包 lastWindow）。所有时钟从 startedAt 算起，以服务器更新的 expiresAt 为截止时间。
 - takeOxygen 传 requestId、expeditionId、scene、server、window。window 从 1 开始，开放区间为每周期的 [5000,12000) 毫秒。原单重放返回 air 收据和当前状态，不推进战斗回合。过期按 expired 结算，原因 reason=oxygen。
 - openRaidChest 额外返回 maskResult（won、miss 或 complete）及中奖时的 mask，材料、面具、进度、收据同时提交。已有面具不会再领。
+
+### 第五季分榜与隐卫冲冲冲（第 382 批）
+
+- 原争霸赛读取增加 sports.wings，season=5、itemId=60015，now 和 last 沿用原分榜形状。current 为 rush 或 null，closes 后需刷新场次。沿用报名接口。每个单项按本人、四队和周统计，SQL 内用整数十分位累计和排名，接口中的 amount、points、total 已换算成勇气之翼。
+- 不新增领分接口。报名后，在同站公共场景完成有实得经验的道场 spar（challenge）或使命之塔战斗，growth.sports 给出 itemId、kind、week、source、amount、total、plays。来源分别是 spar:场次号 和 tower:战斗号。塔战亦可复查 kunta.tower.receipt.sports。存档的开战周不能由客户端传入。记分随角色经验和战斗收据共同提交，原单返回原收据。

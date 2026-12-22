@@ -57,9 +57,17 @@
       bill.left>=0&&bill.left<100&&bill.left===g.cardUsed.left&&
       (card.effect!=='xp'||r.xpAdded>0)&&(card.effect!=='drop'||r.bandsAdded>0);
   }
-  function validRings(b,r,g){
+  function validSports(b,r,g){
     const s=r?.sports;
     if(s===undefined)return g?.sports===undefined;
+    if(s?.itemId==='60015'){
+      return g?.sports&&['won','lost'].includes(b.status)&&b.attacks>0&&s.kind==='rush'&&s.source==='tower:'+b.id&&
+        r.prize==='awarded'&&r.xpAdded>0&&s.amount===r.xpAdded/10&&Number.isSafeInteger(s.week)&&
+        Number.isSafeInteger(b.startedAt)&&Number.isSafeInteger(b.endedAt)&&b.startedAt>=s.week+86400000&&
+        b.endedAt>=b.startedAt&&b.endedAt<s.week+3*86400000&&Number.isSafeInteger(s.plays)&&s.plays>0&&
+        typeof s.total==='number'&&Number.isSafeInteger(s.total*10)&&s.total>=s.amount&&
+        ['amount','week','plays','total','source','kind','itemId'].every(key=>g.sports[key]===s[key]);
+    }
     if(!s||!g?.sports||b.status!=='won'||!b.qualified||b.enemyHp!==0||!Number.isSafeInteger(b.attacks)||b.attacks<1||
       s.source!==b.id||s.kind!=='tower'||s.itemId!=='60013'||!Number.isSafeInteger(s.week)||
       !Number.isSafeInteger(b.startedAt)||!Number.isSafeInteger(b.endedAt)||b.startedAt<s.week+4*86400000||
@@ -114,7 +122,7 @@
     if(b.status==='active')return !r&&!g;
     if(!r||r.id!=='kunta-tower:'+b.id||r.battleId!==b.id||r.kind!=='kuntaTower'||r.floor!==b.floor||r.returnScene!==b.scene||
       r.targetId!==b.target.targetId||r.outcome!==b.status||r.qualified!==b.qualified||r.rulesVersion!==b.rulesVersion||!validTreasure(b,r,g,owned))return false;
-    if(!validWear(b,r,g)||!checkCardUsage(b,r,g)||!validRings(b,r,g))return false;
+    if(!validWear(b,r,g)||!checkCardUsage(b,r,g)||!validSports(b,r,g))return false;
     const free=b.envoyUntil!==undefined&&b.qualified&&b.status==='won'&&r.prize==='awarded'&&r.xpAdded>0;
     const rate=free&&r.xpAdded<=b.target.prizes?.won?.xp*2?2:undefined;
     if(r.envoyXp!==rate||g?.envoyXp!==rate)return false;
@@ -346,7 +354,12 @@
         if(r.towerMask)treasurePanel(sheet,b.target.towerMask,r.towerMask,true);
       }
       if(r.envoyXp)sheet.append(node('p','tw-envoy-xp','密使经验 ×2'+(b.card?.effect==='xp'?' · 经验卡保留':'')));
-      if(r.sports)sheet.append(node('p','tw-rings','团结圈圈 +'+r.sports.amount));
+      if(r.sports?.itemId==='60015'){
+        const badge=button('勇气之翼 +'+r.sports.amount+'　›',()=>host.postMessage({
+          type:'box-world:journey-go',rule:'wing-board',destination:'wings',target:{account:actor,scene,server}
+        },root.location.origin),'tw-rings tw-wings',!!retryBody);
+        badge.title='查看第五季分榜';sheet.append(badge);
+      }else if(r.sports)sheet.append(node('p','tw-rings','团结圈圈 +'+r.sports.amount));
     }else{
       const reason={'daily-claimed':'今天已领过这只塔怪的同结果奖励','needs-attack':'需要使用武器攻击才可获得奖励',unfinished:'本次战斗未决出有效胜负'}[r.prize];
       p.append(node('p','tw-result-target',b.target.name+' Lv'+b.target.level));

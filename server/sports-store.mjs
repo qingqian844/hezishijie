@@ -55,10 +55,11 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
     const happy=season.happy.standings(account,standings.time);
     const unity=season.unity.standings(account,standings.time);
     const diamonds=season.diamonds.standings(account,standings.time);
+    const wings=season.wings.standings(account,standings.time);
     const prizes=cashier.prizes(account,standings);
     const winner=prizes.last.champion;
     winner.needsStarter=winner.eligible&&!winner.claimed&&starterNeeded(profile);
-    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:standings,happy,unity,diamonds,prizes}};
+    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:standings,happy,unity,diamonds,wings,prizes}};
   }
   function sportsAction(account,body,context){
     const {action,ticket,requestId,answers}=body||{};

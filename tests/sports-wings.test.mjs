@@ -1,0 +1,241 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
+import {createStore} from '../server/store.mjs';
+import {SPORTS_WEEK} from '../server/sports-season.mjs';
+import {KUNTA_RULES} from '../server/kunta-catalog.mjs';
+import counter from './helpers/scene-counter.cjs';
+
+const day=86400000;
+const maxXp=Array.from({length:KUNTA_RULES.maxLevel-1},(_,i)=>KUNTA_RULES.xpBase+KUNTA_RULES.xpPerLevel*i).reduce((a,b)=>a+b);
+function fixture(t,{joined=true,offset=day}={}){
+ const g=sceneActivity(t),{store,db,player,now,tick}=g;
+ const a=player('星光勇士','1'),{account,context}=a;
+ const read=()=>store.getSports(account,context).sports;
+ const week=read().wings.now.week;
+ const join=(p=a,answers=[3,2,1])=>store.sportsAction(p.account,{action:'join',answers,
+   ticket:store.getSports(p.account,p.context).sports.ticket,requestId:randomUUID()},p.context);
+ function enroll(p){
+  p.visit('midao');store.yinweiMissionAction(p.account,{action:'guard',missionId:1});
+  store.kuntaAction(p.account,{action:'enroll',expectedRevision:0,requestId:randomUUID()},p.context);
+ }
+ if(joined)join();
+ enroll(a);a.visit('tower1F');tick(offset);
+ const send=(cmd,ctx=context)=>store.kuntaAction(account,cmd,ctx);
+ const state=()=>store.getKunta(account).kunta;
+ const score=()=>read().wings.now.matches.find(m=>m.id==='rush').me;
+ const command=(action,extra)=>({action,requestId:randomUUID(),...extra});
+ const start=(targetId=1000)=>command('startTower',{targetId,expectedRevision:state().revision});
+ const step=(b,action='towerTurn')=>command(action,{battleId:b.id,targetId:b.target.targetId,
+   ...(action==='towerTurn'?{move:'attack',turn:b.turn}:action==='skipTower'?{turn:b.turn,expectedRevision:state().revision}:{})});
+ function finish(b=send(start()).kunta.tower){
+  let last,result;
+  while(b.status==='active'){
+   assert.ok(b.turn<60);tick(401);last=step(b);result=send(last);b=result.kunta.tower;
+  }
+  return {b,result,last};
+ }
+ const xp=(value,id=account)=>db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(value,id);
+ function rival(name='小山雀',levelXp=0){
+  const p=player(name,'midao');enroll(p);p.visit('meditationRoom');
+  if(levelXp)xp(levelXp,p.account);
+  return p;
+ }
+ function spar(p,mode='challenge'){
+  const target=p.account,{day,venue}=store.getSparring(account,{target}).visit;
+  return command('spar',{mode,day,server:1,target,opponent:target,expectedRevision:state().revision,opponentRevision:venue.kunta.revision});
+ }
+ const raw=()=>db.prepare('SELECT * FROM sports_wings ORDER BY rowid').all();
+ const snapshot=()=>['sports_wings','sports_rings','sports_hearts','sports_scores','sports_diamonds','kunta_actions',
+    'kunta_events','kunta_state','kunta_tower_battles','kunta_items','users'].map(t=>db.prepare('SELECT * FROM '+t+' ORDER BY rowid').all());
+ const at=target=>tick(target-now());
+ return {...g,a,account,context,join,enroll,read,week,send,state,score,start,step,finish,xp,rival,spar,raw,snapshot,at};
+}
+
+test('第五季 · 北京时间周五零点至周日零点，换周后保留上周杯榜。第五季不参与第一季补领',t=>{
+ const {read,at,week,finish,raw}=fixture(t,{offset:0});
+ const first=read(),s=first.wings;
+ assert.equal(s.season,5);assert.equal(s.itemId,'60015');assert.equal(s.current,null);
+ assert.equal(s.now.matches[0].state,'waiting');assert.equal(s.closes,week+day);
+ at(week+day-1);assert.equal(read().wings.current,null);
+ at(week+day);assert.equal(read().wings.current,'rush');
+ const {b}=finish();assert.equal(b.receipt.sports.amount,10.4);
+ at(week+day*3-1);assert.equal(read().wings.current,'rush');
+ at(week+day*3);const closed=read().wings;
+ assert.equal(closed.now.matches[0].state,'closed');assert.deepEqual(closed.now.board[0].cups,[1,0,0]);
+ at(week+SPORTS_WEEK);const after=read();
+ assert.equal(after.wings.last.matches[0].me.points,10.4);assert.equal(after.wings.now.matches[0].me.points,0);
+ assert.deepEqual(after.wings.last.winners,[first.team]);
+ assert.equal(after.prizes.last.champion.eligible,false);assert.equal(after.prizes.last.entered,false);
+ assert.equal(raw().length,1);
+});
+
+test('隐卫冲冲冲 · 塔战按本次实际经验计算，按十分之一存整数，四季分数、日奖、首胜和原单互不串账',async t=>{
+ const g=fixture(t),{a,account,week,read,score,state,send,start,step,finish,raw,context}=g;
+ const post=await activityApi(t,g),before=read(),cmd=start();
+ for(const patch of [{wingWeek:week},{sports:{}},{xpAdded:1000},{amount:33},{source:'fake'}])
+  assert.equal((await post(a,'kunta/action',{...cmd,...patch})).status,400);
+ const battle=(await post(a,'kunta/action',cmd)).kunta.tower;
+ assert.equal(battle.wingWeek,undefined);
+ const {b,result,last}=finish(battle);
+ const expected={itemId:'60015',kind:'rush',source:'tower:'+b.id,amount:10.4,total:10.4,week,plays:1};
+ assert.equal(result.growth.xpAdded,104);assert.deepEqual(result.growth.sports,expected);
+ assert.deepEqual(b.receipt.sports,expected);assert.deepEqual(b.growth.sports,expected);
+ assert.deepEqual((await post(a,'kunta/action',last)).growth.sports,expected);
+ assert.equal(raw()[0].points,104);
+ const again=finish();assert.equal(again.b.receipt.prize,'daily-claimed');assert.equal(again.b.receipt.sports,undefined);
+ assert.deepEqual(score(),{points:10.4,plays:1,rank:1});assert.equal(state().totalXp,104);
+ assert.equal(raw().length,1);assert.equal(a.profile().coins,3015);
+ const current=read();
+ for(const season of ['season','happy','unity','diamonds'])assert.deepEqual(current[season].now,before[season].now);
+ assert.deepEqual(current.prizes,before.prizes);
+ const reboot=createStore({filename:g.filename,now:g.now,getLiveActor:x=>g.actors.get(x)});
+ try{
+  assert.deepEqual(reboot.getSports(account,context).sports.wings,current.wings);
+  assert.deepEqual(reboot.kuntaAction(account,last,context).growth.sports,expected);
+ }finally{reboot.close();}
+ const stale=step(battle);
+ assert.throws(()=>send(stale));assert.equal(raw().length,1);
+});
+
+test('道场挑战 · 强敌败北仍按所得经验记分，低级对手、收徒、同点重试和对手账户单独核对',t=>{
+ const {a,account,store,rival,state,send,score,raw,spar,week,read,xp}=fixture(t,{offset:day*2});
+ a.visit('meditationRoom');const opponent=rival('铁锤勇士',maxXp);
+ const before=store.getKunta(opponent.account).kunta;
+ const first=spar(opponent),out=send(first);
+ assert.equal(out.sparring.outcome,'lost');assert.equal(out.growth.xpAdded,56);
+ assert.deepEqual(out.growth.sports,{week,itemId:'60015',kind:'rush',source:'spar:'+out.sparring.id,amount:5.6,total:5.6,plays:1});
+ assert.deepEqual(send(first).growth,out.growth);assert.equal(raw().length,1);
+ assert.deepEqual(store.getKunta(opponent.account).kunta,before);
+ assert.equal(store.getSports(opponent.account,opponent.context).sports.wings.now.matches[0].me.points,0);
+ assert.throws(()=>send(spar(opponent)),{code:'KUNTA_VISIT_PLAYED'});
+ xp(5000);const other=rival('春风侠客'),win=send(spar(other));
+ assert.equal(win.sparring.outcome,'won');assert.equal(win.growth.xpAdded,119);assert.equal(win.growth.sports.amount,11.9);
+ assert.equal(win.growth.sports.total,17.5);assert.equal(state().totalXp,5119);
+ assert.equal(send(spar(other,'recruit')).growth.sports,undefined);
+ assert.equal(read().happy.now.matches[1].me.points,0);
+ assert.deepEqual(score(),{points:17.5,plays:2,rank:1});
+ assert.deepEqual(raw().map(r=>[r.account,r.points]),[[account,56],[account,119]]);
+});
+
+test('同一分榜 · 领取密使体验后闯塔翻倍，切磋和塔战的实得经验相加，等级封顶只算实际增加的零头',t=>{
+ const {store,a,account,finish,score,send,state,rival,spar,xp,raw}=fixture(t);
+ a.visit('4');const {day,slot,ticket}=store.getDreamTrial(account,a.context).trial;
+ store.dreamTrialAction(account,{action:'claim',day,slot,ticket,requestId:randomUUID(),confirmed:true},a.context);
+ a.visit('tower1F');const {b}=finish();
+ assert.equal(b.receipt.envoyXp,2);assert.equal(b.receipt.xpAdded,208);assert.equal(b.receipt.sports.amount,20.8);
+ a.visit('meditationRoom');xp(maxXp-3);const near=send(spar(rival()));
+ assert.equal(near.growth.xpAdded,3);assert.equal(near.growth.sports.amount,0.3);
+ assert.equal(near.growth.sports.total,21.1);assert.equal(state().totalXp,maxXp);
+ const capped=send(spar(rival('松林兔')));
+ assert.equal(capped.growth.xpAdded,0);assert.equal(capped.growth.sports,undefined);
+ assert.deepEqual(score(),{points:21.1,plays:2,rank:1});assert.deepEqual(raw().map(r=>r.points),[208,3]);
+});
+
+test('勇气之翼 · 未报名、赛中补报、赛前开战、赛后结算和旧局都不补分，照常得角色经验',t=>{
+ for(const mode of ['none','before','after','old','joinLate']){
+  const {send,start,db,finish,week,at,join,a,raw,state}=fixture(t,{joined:!['none','joinLate'].includes(mode),offset:0});
+  at(week+(mode==='after'?3:1)*day+(['before','after'].includes(mode)?-100:1));
+  const b=send(start()).kunta.tower;
+  if(mode==='joinLate'){
+   join();
+  }
+  if(mode==='old')db.prepare("UPDATE kunta_tower_battles SET data=json_remove(data,'$.wingWeek') WHERE id=?").run(b.id);
+  const {b:end}=finish(b);
+  assert.equal(end.status,'won');assert.equal(state().totalXp,104);
+  assert.equal(end.receipt.sports,undefined);assert.equal(raw().length,0);
+ }
+});
+
+test('隐卫冲冲冲 · 同站、同场景、同会话才可参赛，无法用访客或离线身份提交别人的经验',t=>{
+ for(const mode of ['tower','spar']){
+  const {account,a,actors,rival,spar,raw,send,start,step,snapshot}=fixture(t);
+  if(mode==='spar')a.visit('meditationRoom');
+  const cmd=mode==='tower'?start():spar(rival()),actor=actors.get(account),before=snapshot();
+  const code=mode==='tower'?'SPORTS_TOWER_ROOM':'SPORTS_RUSH_ROOM';
+  for(const patch of [{scene:'1'},{server:2},{sessionId:'other'},{owner:account},{teamId:9}]){
+   actors.set(account,{...actor,...patch});assert.throws(()=>send(cmd),{code});
+   assert.deepEqual(snapshot(),before);
+  }
+  actors.set(account,actor);
+  if(mode==='tower'){
+   const b=send(cmd).kunta.tower;
+   actors.delete(account);assert.throws(()=>send(step(b)),{code});
+   assert.equal(send(step(b,'abandonTower')).kunta.tower.status,'abandoned');assert.equal(raw().length,0);
+  }else assert.equal(send(cmd).growth.sports.plays,1);
+ }
+});
+
+test('勇气之翼 · 塔战、道场结算写入失败可整单重试，经验、分数和回执同时回滚',t=>{
+ for(const mode of ['tower','spar'])for(const table of ['sports_wings','kunta_actions']){
+  const {db,send,start,step,tick,score,snapshot,a,rival,spar}=fixture(t);
+  let cmd,b,before;
+  if(mode==='tower'){
+   b=send(start()).kunta.tower;
+   while(b.turn<3){tick(401);b=send(step(b)).kunta.tower;}
+   tick(401);cmd=step(b);
+  }else{a.visit('meditationRoom');cmd=spar(rival());}
+  before=snapshot();
+  db.exec("CREATE TRIGGER stop_record BEFORE INSERT ON "+table+" BEGIN SELECT RAISE(ABORT,'stop record'); END");
+  assert.throws(()=>send(cmd),/stop record/);
+  assert.deepEqual(snapshot(),before);assert.equal(score().plays,0);
+  db.exec('DROP TRIGGER stop_record');
+  const r=send(cmd);
+  assert.deepEqual(send(cmd).growth.sports,r.growth.sports);assert.equal(score().points,r.growth.xpAdded/10);
+  assert.equal(score().plays,1);
+ }
+});
+
+test('隐卫冲冲冲 · 跳过演出仍按角色实得经验结算，连点重试不多扣，零经验战果不记场次',t=>{
+ for(const id of [1000,1004]){
+  const {db,store,account,send,step,start,score,raw}=fixture(t);
+  db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',20) WHERE account=?").run(account);
+  store.exchangeBoxCrystals(account,{requestId:randomUUID(),quantity:2,coinsPerCrystal:1000});
+  const b=send(start(id)).kunta.tower,cmd=step(b,'skipTower'),r=send(cmd);
+  assert.equal(r.kunta.tower.status,id===1000?'won':'lost');
+  assert.equal(score().points,r.growth.xpAdded/10);
+  assert.deepEqual(send({...cmd,requestId:randomUUID()}).kunta.tower.receipt,r.kunta.tower.receipt);
+  assert.equal(store.getBoxCrystals(account).boxCrystals.balance,0);
+  assert.equal(raw().length,id===1000?1:0);assert.equal(score().plays,raw().length);
+ }
+});
+
+test('第五季分榜 · 非赛日引导练习，赛日展示真实小数，拒绝错误的道具、赛段与额外小数位',async t=>{
+ const {a,account,store,context,at,week,finish}=fixture(t,{offset:0});
+ async function open(patch){
+  const ui=counter('sports','tower1F','#wings',{},a.profile());
+  const payload=store.getSports(account,context);patch?.(payload.sports.wings);
+  await ui.reply(payload);return ui;
+ }
+ const waiting=await open();
+ assert.match(waiting.byId('hint').textContent,/可练习，不计分/);
+ at(week+day);finish();
+ for(const [label,destination] of [['去道场切磋','rush'],['去使命之塔','tower'],['去密道找守卫','towerGuard']]){
+  const ui=await open();ui.btn(label).click();
+  assert.equal(ui.messages.at(-1).destination,destination);assert.equal(ui.requests.length,1);
+ }
+ for(const patch of [v=>v.itemId='60020',v=>v.current=null,v=>v.now.matches[0].me.points=10.41,
+  v=>v.now.matches[0].rows[0].points='10.4',v=>v.now.board[0].points=-0.1]){
+  const ui=await open(patch);assert.equal(ui.btn('去道场切磋'),undefined);assert.equal(ui.messages.length,0);
+ }
+});
+
+test('四队累计 · 不同账号的 0.1 和 0.2 与另一队的 0.3 并列，个人名次仍分别计算',t=>{
+ const {store,a,account,at,week,join,read,raw,xp,rival}=fixture(t);
+ a.visit('meditationRoom');const peer=rival('远山'),other=rival('小海'),dummy=rival('小风');
+ join(peer);join(other,[2,3,0]);
+ for(const [p,part] of [[a,1],[peer,2],[other,3]]){
+  xp(maxXp-part,p.account);
+  const target=dummy.account,{day,venue}=store.getSparring(p.account,{target}).visit;
+  const cmd={action:'spar',mode:'challenge',requestId:randomUUID(),day,server:1,target,opponent:target,
+    expectedRevision:store.getKunta(p.account).kunta.revision,opponentRevision:venue.kunta.revision};
+  assert.equal(store.kuntaAction(p.account,cmd,p.context).growth.sports.amount,part/10);
+ }
+ const match=p=>store.getSports(p.account,p.context).sports.wings.now.matches[0];
+ assert.deepEqual([match(a).me.rank,match(peer).me.rank,match(other).me.rank],[3,2,1]);
+ assert.deepEqual(match(a).rows.map(r=>[r.points,r.rank]),[[.3,1],[.3,1],[0,null],[0,null]]);
+ assert.equal(raw().filter(r=>r.account===account).length,1);
+ at(week+day*3);
+ assert.deepEqual(read().wings.now.board.map(t=>t.cups[0]),[1,1,0,0]);
+});
