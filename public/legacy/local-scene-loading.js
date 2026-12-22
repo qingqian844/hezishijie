@@ -22,7 +22,7 @@
     {rooms:['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1'],id:'visitors',title:'访客',files:['local-home-visitors.css?v=video-219']},
     {rooms:['book'],id:'library',title:'图书馆',files:['local-library.css?v=video-237']},
     {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-258']},
-    {rooms:['spiritRoom'],id:'classroom',title:'精灵教室',files:['local-spirit-classroom.css?v=video-368']},
+    {rooms:['spiritRoom'],id:'classroom',title:'精灵教室',files:['local-spirit-classroom.css?v=video-369']},
     {rooms:['farm','spiritRoom'],id:'brewing',title:'精灵配方',files:['local-spirit-brewing.css?v=video-367']},
     {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-296','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-318']},
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-98']},
@@ -65,7 +65,7 @@
       jobs.push(loadActivity('local-station-interactions.js?v=video-157','BoxStationInteractions','物件互动','init'));
     }
     if(scene==='spiritRoom'&&root.document.getElementById('classroomStylesAnchor'))
-      jobs.push(loadActivity('local-spirit-classroom.js?v=video-368','BoxClassroom','精灵教室','open'));
+      jobs.push(loadActivity('local-spirit-classroom.js?v=video-369','BoxClassroom','精灵教室','open'));
     if((scene==='farm'||scene==='spiritRoom')&&root.document.getElementById('brewingStylesAnchor'))
       jobs.push(loadActivity('local-spirit-brewing.js?v=video-367','BoxBrewing','精灵配方','open'));
     if(scene==='farm'&&root.document.getElementById('farmActivitiesAnchor')){

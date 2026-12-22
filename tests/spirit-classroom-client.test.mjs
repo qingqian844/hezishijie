@@ -83,3 +83,45 @@ test('访问别人小屋不能开课，切换房间后旧响应不更新、不�
  assert.equal(calls[0].options.signal.aborted,true);await e.reply(initial);assert.equal(api.visible,false);
  assert.equal(e.updates.length,0);await e.open();owner('guest');root.emit('box:profile');assert.equal(api.visible,false);
 });
+
+
+test('抽奖前显示数量和本地概率，取消不扣费，断线按原单核对一次并直达蛋托盘或道具',async t=>{
+ const e=ui(t),{get,click,calls,advance,root}=e;
+ advance(3600000);await e.open();
+ click('.class-raffle');assert.equal(get('.class-draw').disabled,true);
+ assert.equal(get('.class-shelf').children.length,8);assert.match(get('.class-prizes').textContent,/12\.5%/);
+ assert.equal(get('.class-goto'),null);click('.class-raffle');
+ for(let i=0;i<10;i++){
+  click('.class-start');click('.class-submit');await e.reply(e.result());
+  assert.equal(get('.class-raffle'),null);
+  advance(30000);click('.class-collect');await e.reply(e.result());
+ }
+ const count=calls.length,adopted=e.updates.length;
+ click('.class-raffle');click('.class-draw');assert.match(get('.class-decision').textContent,/剩余 0 学分/);
+ click('.class-back');assert.equal(calls.length,count);assert.equal(e.read().classroom.credits,100);
+ click('.class-draw');const button=click('.class-submit');button.click();assert.equal(calls.length,count+1);
+ const saved=e.result(),last=calls.at(-1);
+ last.reject(new Error('offline'));await settle();assert.equal(get('.class-retry').textContent,'查收原回执');
+ for(const change of [r=>r.receipt.prize.quantity++,r=>r.receipt.cost=0,r=>r.receipt.before++,
+    r=>r.receipt.requestId=randomUUID(),r=>r.classroom.raffle.available++,r=>r.classroom.raffle.prizes.pop(),
+    r=>r.classroom.raffle.last.number++,r=>r.classroom.credits++]){
+  click('.class-retry');assert.deepEqual(calls.at(-1).options.body,last.options.body);
+  const copy=structuredClone(saved);change(copy);await e.reply(copy);
+  assert.equal(get('.class-status'),null);assert.equal(e.updates.length,adopted);
+ }
+ click('.class-retry');await e.reply(e.result());
+ assert.match(get('.class-status').textContent,/原回执/);assert.equal(get('.class-draw').disabled,true);
+ assert.equal(e.read().classroom.raffle.draws,1);assert.equal(e.read().classroom.credits,0);
+ click('.class-raffle');assert.match(get('.class-status').textContent,/经验/);click('.class-raffle');
+ const p=saved.receipt.prize;
+ let destination=null;
+ root.BoxCompanions={openIncubator:(load,id)=>destination=['egg',load,id],openMedicines:id=>destination=['medicine',true,id]};
+ click('.class-goto');assert.equal(e.api.visible,false);assert.deepEqual(destination,[p.kind,true,p.id]);
+});
+test('不接受缺少学分记录、重复奖品或虚构中签结果的课表',async t=>{
+ const e=ui(t);
+ for(const change of [q=>q.cost=0,q=>q.prizes[0]=q.prizes[1],q=>q.last={number:1},q=>q.available=4]){
+  e.api.open();const data=structuredClone(e.read());change(data.classroom.raffle);await e.reply(data);
+  assert.equal(e.get('.class-raffle'),null);assert.equal(e.updates.length,0);e.api.close();
+ }
+});

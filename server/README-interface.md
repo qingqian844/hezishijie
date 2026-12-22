@@ -578,3 +578,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET `/api/spirits/classroom` 返回本人在线小屋的 profile、serverTime 和 classroom（本时段或下次开放区间、课表、随身精灵、当前课程、学分、结课计数与最近记录）。POST `/api/spirits/classroom/action` 共用 requestId（UUID）、confirmed=true、version=1、server。action=enter 另传 subject（primary、middle、college）、instanceId、expectedXp、opensAt。finish 和 leave 仅另传 lessonId。
 - 按服务端时间核对开课与可容纳课时，每次仅锁定本人一只精灵。提前退课无奖励，到点只可结课，过时仍能领取。课时、精灵经验、学分、当前课程和请求回执在同一事务中更新。重复请求返回原 receipt 和当前状态，原单不能作用于下一课。`/api/spirits` 有进行中的课程时返回 spirits.classmate 实例号。
+
+### 精灵教室学分抽奖（第 369 批）
+
+- `GET /api/spirits/classroom` 追加 `classroom.raffle`，包含 cost、prizes、draws、hasSpace、last、available。保留原 last 听课记录。available 表示上次同类药品当前数量或该枚蛋是否仍在等待孵化，不能用于再次领取。
+- 原 `POST /api/spirits/classroom/action` 传 draw、version 1、requestId、server、confirmed true、cost 100、expectedCredits、expectedDraws。只接受本人在线小屋且未在课中，先核对余额、累计次数和含预留的总容量。服务端等概率选一项，扣学分、加订单、发奖在同一事务完成。精灵蛋回执含 eggId，道具含操作前后数量。
+- 相同请求回原回执及实时余额，同编号改参数冲突。余额以后再次累到 100 也不能重复提交旧报价。拒绝自填奖品、溢出库存及满仓，兼容只有课程记录的存档。

@@ -47,6 +47,71 @@
     num(r.levels)&&r.levelAfter===l.levelBefore+r.levels;
   return r.earned===0&&r.xp===0&&(r.action==='enter'?r.at===l.startedAt:r.action==='leave'&&r.at<l.readyAt);
  }
+ const prizes={
+  seedBaby:['种子娃娃蛋',1,'companions/egg-wood-v1.png'],
+  numbMonkey:['呆呆猴蛋',1,'companions/egg-fire-v1.png'],
+  dropBaby:['水滴宝宝蛋',1,'companions/egg-water-v1.png'],
+  thunderMice:['雷精灵蛋',1,'companions/egg-thunder-v1.png'],
+  leaf:['青草露',3,'spirit-learning/leaf-v1.svg'],
+  spring:['蓝泉水',3,'spirit-learning/spring-v1.svg'],
+  vitality:['精灵活力瓶',1,'spirit-learning/pink-bottle-native-v1.png'],
+  berry:['草莓味胶囊',2,'spirit-learning/berry-v1.svg']
+ };
+ function validPrize(p){
+  if(!own(prizes,p?.id))return false;
+  const [name,quantity,file]=prizes[p.id];
+  return name===p.name&&quantity===p.quantity&&p.kind===(file.startsWith('companions/')?'egg':'medicine');
+ }
+ function validDraw(r){
+  const p=r?.prize;
+  return r?.action==='draw'&&r.version===1&&num(r.server)&&key(r.requestId)&&num(r.at)&&num(r.number)&&r.number>0&&
+   num(r.before)&&num(r.after)&&r.cost===100&&r.after===r.before-r.cost&&validPrize(p)&&
+   (p.kind==='egg'?key(p.eggId):num(p.before)&&num(p.after)&&p.after===p.before+p.quantity);
+ }
+ function validRaffle(q,time){
+  if(q?.cost!==100||!num(q.draws)||typeof q.hasSpace!=='boolean'||!num(q.available)||
+     !Array.isArray(q.prizes)||q.prizes.length!==8||!q.prizes.every(validPrize)||
+     new Set(q.prizes.map(p=>p.id)).size!==8)return false;
+  if(!q.draws)return q.last===null&&!q.available;
+  return validDraw(q.last)&&q.last.number===q.draws&&q.last.at<=time&&
+    (q.last.prize.kind!=='egg'||q.available<=1);
+ }
+ const describe=p=>p.name+' ×'+p.quantity;
+ function icon(p){
+  const wrap=el('span','class-award');
+  wrap.append(img('/legacy/UI/'+prizes[p.id][2],'class-shell'));
+  if(p.kind==='egg')wrap.append(img('/legacy/map/spirit/'+p.id+'.png','class-baby'));
+  return wrap;
+ }
+ function raffle(t,box){
+  const {credits,raffle:q}=t.data,last=q.last,p=last?.prize,egg=p?.kind==='egg';
+  const card=el('section','class-students class-draw-card');
+  card.append(el('h3','',p?'最近中奖 · 第 '+last.number+' 次':'学分大抽奖'));
+  if(p){
+   card.append(icon(p),el('b','',describe(p)),el('p','class-gain',egg?
+    q.available?'已放入蛋托盘':'已开始孵化或取回':'道具数量　'+p.before+' → '+p.after));
+   if(q.available)card.append(button(t,'class-goto',egg?'去孵化箱':'查看道具',()=>{
+    close(t);
+    if(egg)root.BoxCompanions.openIncubator(true,p.id);else root.BoxCompanions.openMedicines(p.id);
+   }));
+  }else{
+   card.append(img('UI/companions/tutorial/kunta-elder-v1.png','class-host'),
+    el('p','class-gain','精灵蛋放入孵化箱的蛋托盘，精灵道具放入背包。'));
+  }
+  const enough=credits>=q.cost;
+  card.append(el('small','class-condition',!q.hasSpace?'请先腾出一个仓库位置':enough?
+    '抽奖后剩余 '+(credits-q.cost)+' 学分':'还差 '+(q.cost-credits)+' 学分'),
+    button(t,'class-draw','抽一次 · 100 学分',()=>{t.ask={action:'draw'};draw(t);},!q.hasSpace||!enough));
+  const wall=el('section','class-schedule class-prizes');
+  wall.append(el('h3','class-hours','每次获得一种奖品　每种概率 12.5%'));
+  const items=el('div','class-shelf');
+  for(const item of q.prizes){
+   const tile=el('div','class-prize');
+   tile.append(icon(item),el('span','',describe(item)));items.append(tile);
+  }
+  wall.append(items);
+  box.append(card,wall);
+ }
  function valid(t,result,body){
   const p=result?.profile,m=result?.classroom,r=result?.receipt,time=result?.serverTime;
   const bag=p?.inventory?.spirits?.filter(row=>row.location==='bag');
@@ -67,7 +132,16 @@
   if(m.active!==null&&(!validLesson(m.active)||m.active.startedAt>time||!m.students.some(s=>s.active&&s.busy&&
     s.id===m.active.id&&s.xp===m.active.xpBefore&&s.level===m.active.levelBefore)))return false;
   if(m.last!==null&&(!validReceipt(m.last)||m.last.at>time))return false;
+  if(!validRaffle(m.raffle,time))return false;
   if(!body)return true;
+  if(body.action==='draw'){
+   const q=m.raffle;
+   return validDraw(r)&&r.requestId===body.requestId&&r.server===body.server&&r.at<=time&&r.cost===body.cost&&
+    r.before===body.expectedCredits&&r.number===body.expectedDraws+1&&r.number<=q.draws&&
+    (r.number<q.draws||JSON.stringify(r)===JSON.stringify(q.last))&&
+    (result.replayed===true||result.replayed===false&&r.number===q.draws&&r.after===m.credits&&
+      q.available===(r.prize.kind==='egg'?1:r.prize.after));
+  }
   if(!validReceipt(r)||r.requestId!==body.requestId||r.action!==body.action||r.server!==body.server||r.at>time)return false;
   const l=r.lesson;
   if(body.action==='enter'?(l.subject!==body.subject||l.opensAt!==body.opensAt||l.instanceId!==body.instanceId||
@@ -94,6 +168,7 @@
  const timeNow=t=>Math.floor(t.at+Math.max(0,root.performance.now()-t.since));
  const currentPet=t=>t.data.students.find(row=>row.instanceId===t.pet);
  function message(r){
+  if(r.action==='draw')return '获得'+describe(r.prize)+'，学分 '+r.before+' → '+r.after+'。';
   const name=lessons[r.lesson.subject].name;
   if(r.action==='enter')return r.lesson.name+'进入'+name+'。';
   if(r.action==='leave')return '已退出'+name+'，这节课没有获得经验和学分。';
@@ -248,15 +323,16 @@
   };
  }
  function confirm(t,box){
-  const {action,section}=t.ask,join=action==='enter';
+  const {action,section}=t.ask,join=action==='enter',lot=action==='draw';
   const veil=el('div','class-veil'),card=el('section','class-decision');
-  const title=join?'进入'+section.name:'提前退课';
+  const title=lot?'学分大抽奖':join?'进入'+section.name:'提前退课';
   card.setAttribute('role','alertdialog');card.setAttribute('aria-label',title);card.setAttribute('aria-modal','true');
-  card.append(el('h3','',title),el('p','',join?currentPet(t).name+'听课 '+section.duration/1000+' 秒，获得 '+section.xp+' 经验、'+section.credits+' 学分。':'提前退出不会获得本节经验和学分。'),
-   el('small','',join?'上课时这只精灵不能战斗或培养。关掉窗口仍会计时。':'如果只想暂离，关掉窗口就好。'));
+  card.append(el('h3','',title),el('p','',lot?'花 100 学分抽一次，剩余 '+(t.data.credits-100)+' 学分。':join?currentPet(t).name+'听课 '+section.duration/1000+' 秒，获得 '+section.xp+' 经验、'+section.credits+' 学分。':'提前退出不会获得本节经验和学分。'),
+   el('small','',lot?'本地奖池共八种，每种概率 12.5%，抽中后直接入库。':join?'上课时这只精灵不能战斗或培养。关掉窗口仍会计时。':'如果只想暂离，关掉窗口就好。'));
   const ops=el('div','class-ops');
-  ops.append(button(t,'class-back',join?'再想想':'继续上课',()=>{t.ask=null;draw(t);}),
-   button(t,'class-submit',join?'确认上课':'确认退课',()=>{
+  ops.append(button(t,'class-back',join||lot?'再想想':'继续上课',()=>{t.ask=null;draw(t);}),
+   button(t,'class-submit',lot?'确认抽奖':join?'确认上课':'确认退课',()=>{
+    if(lot)return send(t,action,{cost:100,expectedCredits:t.data.credits,expectedDraws:t.data.raffle.draws});
     if(join&&!canStart(t,section)){t.ask=null;request(t);return;}
     send(t,action,join?{subject:section.id,instanceId:t.pet,opensAt:t.data.opensAt,expectedXp:currentPet(t).xp}:
      {lessonId:t.data.active.lessonId});
@@ -277,10 +353,16 @@
   }else{
    const reload=button(t,'class-refresh','刷新课表',()=>request(t));
    box.append(reload,el('strong','class-credit','学分　'+m.credits));
-   if(m.active)study(t,box);else schedule(t,box);
-   const text=t.notice||(m.last?'最近记录　'+message(m.last):'每次带一只背包精灵上课。上课免费，学分可以累积。');
+   if(m.active)t.raffle=false;
+   else box.append(button(t,'class-raffle',t.raffle?'返回课表':'学分大抽奖',()=>{
+    t.raffle=!t.raffle;t.notice='';draw(t);
+   }));
+   if(m.active)study(t,box);else if(t.raffle)raffle(t,box);else schedule(t,box);
+   const last=t.raffle?m.raffle.last:m.last;
+   const text=t.notice||(last?'最近记录　'+message(last):t.raffle?
+    '上课积累学分。抽奖前，精灵仓库需要留一个空位。':'每次带一只背包精灵上课。上课免费，学分可以累积。');
    const status=el('p','class-status',text);status.setAttribute('role','status');
-   box.append(status,el('small','class-source','复原版 · 课时、内容、奖励数值和离线计时采用本地规则'));
+   box.append(status,el('small','class-source',t.raffle?'复原版 · 奖品种类、数量、概率与课后开放规则为本地设定':'复原版 · 课时、内容、奖励数值和离线计时采用本地规则'));
    if(t.ask){
     for(const b of box.querySelectorAll('button'))b.disabled=true;
     confirm(t,box);

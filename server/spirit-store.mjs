@@ -153,9 +153,12 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
   function requireNest(data){
     if(data.eggs.filter(row=>!row.manual||row.startedAt!==null).length>=R.incubatorSlots)fail(409,'INCUBATOR_FULL','九个孵化槽已经满了，请先取回已孵化的精灵');
   }
+  function hasEggSpace(profile,data){
+    return profile.inventory.spirits.length+data.eggs.length+Number(holdsEgg(data))+
+      Number(data.fight?.status==='active'&&data.fight.mode==='boss')<R.maxOwned;
+  }
   function reserveSpace(profile,data){
-    if(profile.inventory.spirits.length+data.eggs.length+Number(holdsEgg(data))+
-      Number(data.fight?.status==='active'&&data.fight.mode==='boss')>=R.maxOwned)fail(409,'SPIRIT_CAPACITY','精灵仓库已满（含孵化箱预留位置）');
+    if(!hasEggSpace(profile,data))fail(409,'SPIRIT_CAPACITY','精灵仓库已满（含孵化箱预留位置）');
   }
   function egg(profile,data,id,starter,incubation){
     species(id);
@@ -490,6 +493,6 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     return {account,...mirrorIntel(data)};
   }
   const shop=createSpiritShop({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
-  const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp});
+  const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp,hasEggSpace,egg,random});
   return {...classroom,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
 }
