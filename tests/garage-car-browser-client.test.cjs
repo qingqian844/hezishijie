@@ -254,3 +254,28 @@ test('七组赛程可浏览锁位，确认扣三把扳手，刷新续赛后自�
  assert.match(legs()[0].textContent,/已夺冠/);
  e.button('自由挑战').click();assert.equal(all(e,'.garage-challenge-card').filter(c=>c.disabled).length,6);
 });
+
+test('拾取与加速互不占用，跳过需要二次确认，取消及刷新保留途中收入',async()=>{
+ const e=await setup({claimed:true});
+ e.api.openChallenge();await settle();e.button('七组赛程').click();e.button('参加赛程').click();await settle();
+ const picks=()=>all(e,'.garage-road-pick');
+ assert.ok(picks().every(el=>el.hidden));e.advance(4100);
+ assert.ok(!picks()[0].hidden);assert.ok(!e.get('.garage-rally-bubble').hidden);
+ const item=picks()[0];item.click();item.click();await settle();
+ assert.equal(writes(e).length,2);assert.ok(picks()[0].hidden);
+ assert.equal(e.api.state.energy,5000);assert.ok(e.api.state.race.road.slots[0].caught);
+ e.button('跳过动画').click();e.button('继续比赛').click();assert.equal(writes(e).length,2);
+ e.api.close();e.api.openChallenge();await settle();e.button('七组赛程').click();e.button('继续比赛').click();
+ assert.ok(picks()[0].hidden);
+ e.button('跳过动画').click();
+ const ok=e.button('确认跳过');ok.click();ok.click();await settle();
+ assert.equal(writes(e).length,3);assert.equal(e.api.state.race.reward.pickupEnergy,0);
+ assert.match(e.get('.garage-road-result').textContent,/已跳过/);
+ e.button('回到赛程').click();await settle();e.button('参加赛程').click();await settle();
+ e.advance(4100);picks()[0].click();await settle();e.button('跳过动画').click();
+ e.advance(38000);assert.ok(!e.get('.garage-road-dialog'));assert.ok(e.button('跳过动画').hidden);
+ e.button('查看比赛结果').click();await settle();
+ assert.match(e.get('.garage-road-result').textContent,/途中拾取/);
+ assert.ok(e.api.state.race.reward.pickupEnergy>=5);
+ e.api.close();e.db.close();
+});

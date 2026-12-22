@@ -416,3 +416,113 @@ test('赛程等级门槛、超时与共享奖励上限独立于冠军记录',t=>
  assert.equal(done.garage.course.best[12],done.race.place);
  assert.equal(done.garage.energy,5000);
 });
+
+test('途中补给由服务器发牌，在开放瞬间可拾取，刷新保留但只在完赛时入账',async t=>{
+ const x=rallyFixture(t),{a,open,live,read}=x,req=await activityApi(t,x);
+ const post=body=>req(a,'garage/action',body);
+ const race=(await post({...open(),action:'startCourse',round:1})).race;
+ const {slots}=race.road;
+ assert.equal(slots.length,3);
+ const grab={action:'collectTrackItem',raceId:race.raceId,slot:0};
+ for(const change of [{slot:3},{slot:-1},{slot:'0'},{slot:null},{amount:99},{kind:'wrenches'},{caught:true}]){
+  assert.equal((await post({...grab,...change})).status,400);
+ }
+ assert.equal((await post({...grab,raceId:'old'})).code,'GARAGE_ROAD_INACTIVE');
+ x.tick(slots[0].opens-1);
+ assert.equal((await post(grab)).code,'GARAGE_ROAD_TIME');
+ x.tick(1);live.owner='elsewhere';
+ assert.equal((await post(grab)).code,'GARAGE_RALLY_ROOM');
+ live.owner=a.account;
+ const caught=await post(grab);
+ assert.equal(caught.garage.race.road.slots[0].caught,true);
+ assert.equal((await post(grab)).replayed,true);
+ assert.equal((await req(a,'garage')).garage.race.road.slots[0].caught,true);
+ assert.equal(read().energy,5000);
+ x.tick(slots[1].closes-1-slots[0].opens);
+ assert.equal((await post({...grab,slot:1})).status,200);
+ x.tick(slots[2].closes-slots[1].closes+1);
+ assert.equal((await post({...grab,slot:2})).code,'GARAGE_ROAD_TIME');
+ assert.equal(read().wrenches,27);
+ x.tick(race.readyAt-x.now());
+ assert.equal((await post({action:'skipTrack',raceId:race.raceId})).code,'GARAGE_ROAD_ENDED');
+ const done=await post({action:'finishRace',raceId:race.raceId}),paid=done.race.reward;
+ assert.equal(paid.pickupEnergy,slots[0].amount+(slots[1].kind==='energy'?slots[1].amount:0));
+ assert.equal(paid.pickupWrenches,slots[1].kind==='wrenches'?1:0);
+ assert.equal(read().energy,5000+paid.energy+paid.pickupEnergy);
+ assert.equal(read().wrenches,27+paid.pickupWrenches);
+ assert.equal((await post(grab)).code,'GARAGE_RACE_FINISHED');
+ assert.equal((await post({action:'finishRace',raceId:race.raceId})).code,'GARAGE_RACE_FINISHED');
+ assert.deepEqual(read().race.reward,paid);
+});
+
+test('明确跳过保留加速，放弃全部途中收入与活动掉落，重试不重复结算',t=>{
+ const x=rallyFixture(t),{live,act,read,open}=x;
+ const race=act({...open(),action:'startCourse',round:1}).race,raceId=race.raceId;
+ const skip={action:'skipTrack',raceId};
+ x.tick(4000);
+ act({action:'collectTrackItem',raceId,slot:0});
+ act({action:'rallyBoost',raceId,stage:0});
+ const expected=read().race.racers.sort((a,b)=>a.durationMs-b.durationMs||Number(b.player)-Number(a.player)).findIndex(c=>c.player)+1;
+ live.server=2;rejected(()=>act(skip),'GARAGE_RALLY_ROOM');live.server=1;
+ rejected(()=>act({...skip,place:1}),'GARAGE_FIELDS');
+ const done=act(skip);
+ assert.equal(done.race.place,expected);
+ assert.equal(done.race.road.skipped,true);
+ assert.equal(done.race.readyAt,x.now());assert.deepEqual(done.race.boosts,[0]);
+ assert.ok(done.garage.race.racers.every(c=>c.progress===1));
+ assert.equal(done.race.reward.pickupEnergy,0);
+ assert.equal(done.race.reward.pickupWrenches,0);
+ assert.equal(done.garage.energy,5000+done.race.reward.energy);
+ assert.equal(done.garage.wrenches,27);
+ assert.equal(done.race.mapDrop,undefined);assert.equal(done.race.sports,undefined);
+ assert.equal(act(skip).replayed,true);assert.deepEqual(read(),done.garage);
+ rejected(()=>act({action:'finishRace',raceId}),'GARAGE_RACE_FINISHED');
+ const other=act(open()).race;
+ for(const id of [other.raceId,raceId]){
+  rejected(()=>act({action:'skipTrack',raceId:id}),'GARAGE_ROAD_INACTIVE');
+  rejected(()=>act({action:'collectTrackItem',raceId:id,slot:0}),'GARAGE_ROAD_INACTIVE');
+ }
+});
+
+test('途中扳手、每日上限、满仓截断、旧赛程和中途退出',t=>{
+ const e=setup();t.after(()=>e.db.close());
+ const {account,dependencies:d}=e,room={scene:'garage',server:1,owner:account};
+ d.persist({...e.profile,scene:'garage',server:1,visitOwner:account});
+ const store=createGarageStore({...d,getLiveActor:()=>room});
+ const act=body=>store.garageAction(account,body,{sessionId:'driver'}),read=()=>store.getGarage(account).garage;
+ const instanceId=act({action:'claimStarter'}).garage.cars[0].instanceId;
+ const enter=()=>act({action:'startCourse',round:1,instanceId,previousRaceId:read().race?.raceId??null}).race;
+ const update=fn=>{
+  const row=JSON.parse(d.one('SELECT data FROM garage_state WHERE account=?',account).data);
+  fn(row);d.run('UPDATE garage_state SET data=? WHERE account=?',JSON.stringify(row),account);
+ };
+ for(const state of ['normal','quit','full','limited','legacy']){
+  const race=enter(),raceId=race.raceId;
+  if(state==='legacy'){
+   update(row=>delete row.race.road);
+   rejected(()=>act({action:'skipTrack',raceId}),'GARAGE_ROAD_INACTIVE');
+  }else{
+   for(const s of race.road.slots){
+    e.advance(race.startedAt+s.opens-d.now());
+    act({action:'collectTrackItem',slot:s.slot,raceId});
+   }
+   if(state==='quit'){
+    const before=read();
+    act({action:'abandonRace',raceId});
+    assert.equal(read().wrenches,before.wrenches);assert.equal(read().energy,before.energy);
+    continue;
+   }
+   if(state==='full')update(row=>{row.energy=R.maxResource-1;row.wrenches=R.maxResource;});
+   if(state==='limited')update(row=>{row.dailyRace.count=R.maxDailyRaceRewards;row.energy=5000;});
+  }
+  e.advance(race.readyAt-d.now());
+  const done=act({action:'finishRace',raceId}),r=done.race.reward;
+  if(state==='legacy')assert.equal(r.pickupEnergy,undefined);
+  else{
+   assert.equal(r.pickupWrenches,state==='normal'?1:0);
+   assert.equal(r.pickupEnergy,state==='normal'?10:0);
+   if(state==='full')assert.equal(r.energy,1);
+   if(state==='limited')assert.equal(done.garage.energy,5000);
+  }
+ }
+});

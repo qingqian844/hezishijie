@@ -865,3 +865,26 @@
  position:absolute;z-index:3;left:50%;top:calc(100% + 2px);transform:translateX(-50%);box-shadow:0 1px 3px #062b42aa
 }
 #garageGrowthLayer .garage-course footer small.garage-wrench-clock{display:inline-block;margin-top:1px;font-size:13px;line-height:17px}
+
+/* Timed pickups stay clear of the boost and the racing lanes' finish. */
+#garageGrowthLayer .garage-road-bag,#garageGrowthLayer .garage-road-skip{position:absolute;z-index:8;top:17px;height:50px;box-sizing:border-box;display:flex;align-items:center;gap:8px;border:3px solid #9ad6ec;border-radius:15px;box-shadow:0 3px #184567;padding:0 14px;background:linear-gradient(#257091,#123855);color:#ffed71;font:bold 20px "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-road-bag{right:226px;min-width:226px}
+#garageGrowthLayer .garage-road-bag b{color:white;font-size:17px}
+#garageGrowthLayer .garage-road-icon{width:30px;height:32px;object-fit:contain}
+#garageGrowthLayer .garage-road-skip{right:78px;cursor:pointer;color:#fff}
+#garageGrowthLayer .garage-road-skip:hover{background:#237492}
+#garageGrowthLayer .garage-road-pick{position:absolute;z-index:8;left:130px;top:182px;width:125px;height:117px;border:4px solid #fff;box-shadow:0 3px 0 3px #cb7412,0 0 24px 3px #ffea69;background:radial-gradient(ellipse at 50% 35%,white,#fff49f 55%,#ffb832);color:#7a3900;border-radius:60px 60px 22px 22px;cursor:pointer;font:bold 20px "Microsoft YaHei",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25}
+#garageGrowthLayer .garage-road-pick[data-slot="1"]{left:207px;top:248px}
+#garageGrowthLayer .garage-road-pick[data-slot="2"]{left:305px;top:304px}
+#garageGrowthLayer .garage-road-pick:hover{filter:brightness(1.1)}
+#garageGrowthLayer .garage-road-pick small{font-size:14px}
+#garageGrowthLayer .garage-road-gem{width:56px;height:56px;object-fit:contain}
+#garageGrowthLayer .garage-road-dialog{position:absolute;inset:0;display:grid;place-items:center;background:#031a3594;z-index:50}
+#garageGrowthLayer .garage-road-dialog>div{width:492px;border:7px ridge #be8d2f;border-radius:20px;padding:27px;background:#fff4c0;text-align:center;font:bold 20px/1.55 "Microsoft YaHei",sans-serif;color:#78380b}
+#garageGrowthLayer .garage-road-dialog strong{font-size:26px}
+#garageGrowthLayer .garage-road-dialog p{margin:12px 0 20px}
+#garageGrowthLayer .garage-road-dialog p+p{color:#a3310f}
+#garageGrowthLayer .garage-road-dialog button{margin:0 12px}
+#garageGrowthLayer .garage-road-skip[hidden],#garageGrowthLayer .garage-road-pick[hidden]{display:none!important}
+#garageGrowthLayer [data-rally] .garage-growth-race-result[data-road]{top:128px}
+#garageGrowthLayer [data-rally] .garage-road-result{color:#19613e}

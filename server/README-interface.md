@@ -418,3 +418,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 自己车库的 `garage.wrenchClock` 给出 `{cap,intervalMs,nextAt}`，`nextAt` 为下一把的服务端时间戳，未领车库礼包或当前达到上限时为空。访客不返回此计时资料。`wrenches` 和背包库存包含当前可用的恢复量。
 - 无新增领取接口。每次读存档在内存中计算，下一次正常成功写入时才一并保存数量与下次时间，失败或重试不会多加。
+
+### 七组赛程的途中补给
+
+- 新的 `startCourse` 在 `garage.race.road.slots` 返回 `slot`、相对于开局的毫秒区间 `[opens,closes)`、`kind`、`amount` 和 `caught`。访客不返回 `road`。`collectTrackItem` 只收 `raceId, slot`，须在本人车库且在服务器时间窗内。重复拾取返回原状态，取回中的奖励不提前入库。
+- `skipTrack` 只收 `raceId`，当前可跳过的比赛在终点前根据已保存的用时立即结算。`road.skipped` 标明跳过，重试当前已跳过的场次不再发奖。`reward.energy` 为名次奖，另列 `pickupEnergy, pickupWrenches` 的实际入库数，跳过、超限均为零。旧存档无 `road` 的比赛仍按原方式完赛。

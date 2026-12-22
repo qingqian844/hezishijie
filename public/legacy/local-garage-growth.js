@@ -96,7 +96,7 @@
  }
  async function action(body){
   syncOwner();if(busy||readOnly())return null;busy=true;writeOwner=targetOwner();readVersion++;errorText='';render();const token=++writeVersion,account=profile.account,view=revision,ownerToken=ownerVersion,owner=writeOwner;
-  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
+  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
   catch(err){if(token===writeVersion&&account===profile.account&&ownerToken===ownerVersion&&owner===targetOwner())error(err);return null;}
   finally{if(token===writeVersion){busy=false;render();if(!layer)syncLot();if(queuedRead){queuedRead=false;if(layer)reload();}}}
  }
@@ -108,7 +108,7 @@
   if(!layer){settings.stopMovement?.();focusBefore=document.activeElement;layer=make('div','garage-growth-layer');layer.id='garageGrowthLayer';($('#mapContainer')||document.body).append(layer);}
   layer.replaceChildren();panel=make('section','garage-growth-panel garage-growth-'+next);panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);panel.tabIndex=-1;layer.append(panel);
   layer.onpointerdown=e=>e.stopPropagation();layer.onmousedown=e=>e.stopPropagation();layer.onclick=e=>e.stopPropagation();
-  layer.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(mode==='exchange'&&(counter?.choice||counter?.receipt)){counterBack();}else if(levelUp){levelUp=null;render();}else close();}else if(e.key==='Tab'){const scope=panel.querySelector('.garage-growth-level-up')||panel,list=[...scope.querySelectorAll('button:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(el=>!el.hidden);if(!list.length){e.preventDefault();panel.focus();}else if(e.shiftKey&&(document.activeElement===list[0]||document.activeElement===panel)){e.preventDefault();list.at(-1).focus();}else if(!e.shiftKey&&(document.activeElement===list.at(-1)||document.activeElement===panel)){e.preventDefault();list[0].focus();}}};
+  layer.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(mode==='exchange'&&(counter?.choice||counter?.receipt)){counterBack();}else if(panel.querySelector('.garage-road-dialog'))render();else if(levelUp){levelUp=null;render();}else close();}else if(e.key==='Tab'){const scope=panel.querySelector('.garage-growth-level-up')||panel.querySelector('.garage-road-dialog')||panel,list=[...scope.querySelectorAll('button:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(el=>!el.hidden);if(!list.length){e.preventDefault();panel.focus();}else if(e.shiftKey&&(document.activeElement===list[0]||document.activeElement===panel)){e.preventDefault();list.at(-1).focus();}else if(!e.shiftKey&&(document.activeElement===list.at(-1)||document.activeElement===panel)){e.preventDefault();list[0].focus();}}};
   render();panel.focus();return panel;
  }
  function status(){const el=make('div','garage-growth-status',errorText||(viewBusy()?'请稍候…':''));el.setAttribute('role',errorText?'alert':'status');el.setAttribute('aria-live','polite');return el;}
@@ -1596,6 +1596,70 @@
    button('garage-growth-race-start garage-hero-link','赛车英雄会',()=>openHeroes()),join);
   board.append(buttons);
  }
+ function checkRoad(result,body){
+  if(!['collectTrackItem','skipTrack'].includes(body.action))return;
+  const race=result?.garage?.race;
+  const ok=body.action==='collectTrackItem'?
+   race?.status==='active'&&race.road?.slots?.[body.slot]?.caught===true:
+   race?.status==='finished'&&race.road?.skipped===true&&race.reward?.pickupEnergy===0&&
+   race.reward?.pickupWrenches===0&&result.race?.raceId===body.raceId;
+  if(!ok||race.raceId!==body.raceId||result.garage.owner?.account!==profile.account||
+     result.garage.readOnly!==false||race.instanceId!==state?.race?.instanceId)
+   throw Error('赛道记录已变化，请重新读取比赛。');
+ }
+ function roadControls(r,player){
+  const slots=r.road.slots,total=kind=>slots.reduce((n,s)=>n+(s.caught&&s.kind===kind?s.amount:0),0);
+  const bag=make('div','garage-road-bag');
+  bag.setAttribute('aria-live','polite');
+  bag.append(make('b','','完赛领取'),prop('energy','garage-road-icon','能量'),make('span','',total('energy')),
+   prop('wrench','garage-road-icon','扳手'),make('span','',total('wrenches')));
+  const send=async body=>{
+   if(!atOwnGarage()||viewBusy()||state?.race?.raceId!==r.raceId)return;
+   const view=revision;
+   const result=await action({...body,raceId:r.raceId});
+   if(!result&&layer&&view===revision)reload();
+  };
+  const items=slots.map(s=>{
+   const wrench=s.kind==='wrenches',name=wrench?'扳手':'能量',count=make('small','');
+   const pick=button('garage-road-pick','',()=>{
+    if(!pick.hidden&&!confirming&&pick.isConnected)send({action:'collectTrackItem',slot:s.slot});
+   });
+   pick.hidden=true;pick.dataset.slot=String(s.slot);
+   pick.setAttribute('aria-label','捡起'+name+' × '+s.amount);
+   pick.append(prop(wrench?'wrench':'energy','garage-road-gem'),make('b','',name+' +'+s.amount),count);
+   panel.append(pick);
+   return {s,pick,count};
+  });
+  let confirming=null;
+  const skip=button('garage-road-skip','跳过动画',()=>{
+   if(confirming||!atOwnGarage()||time()>=r.readyAt)return;
+   const shade=make('div','garage-road-dialog'),box=make('div','');
+   shade.setAttribute('role','alertdialog');shade.setAttribute('aria-label','跳过比赛动画');shade.setAttribute('aria-modal','true');
+   const cancel=button('garage-growth-race-start','继续比赛',()=>{
+    shade.remove();confirming=null;skip.focus();
+   });
+   const ok=button('garage-growth-race-start garage-road-confirm','确认跳过',()=>{
+    if(time()<r.readyAt)send({action:'skipTrack'});
+   });
+   box.append(make('strong','','跳过剩下的比赛动画？'),
+    make('p','','保留已有的加速，按当前成绩结算名次和经验。'),
+    make('p','','将放弃途中拾取的能量和扳手。'+(r.course?'本场也不计活动积分、藏宝图碎片。':'')),
+    cancel,ok);
+   shade.append(box);panel.append(shade);confirming=shade;cancel.focus();
+  });
+  panel.append(bag,skip);
+  return elapsed=>{
+   const ended=time()>=r.readyAt;
+   skip.hidden=ended;
+   if(confirming&&ended){confirming.remove();confirming=null;panel.querySelector('.garage-growth-race-finish')?.focus();}
+   for(const {s,pick,count} of items){
+    const visible=!confirming&&!s.caught&&elapsed>=s.opens&&elapsed<s.closes&&elapsed<player.durationMs;
+    pick.hidden=!visible;
+    if(visible)count.textContent='点击拾取 · '+Math.ceil((s.closes-elapsed)/1000)+' 秒';
+   }
+   return !!confirming;
+  };
+ }
  function rallyTrack(r){
   const rules=catalog.rally,stage=make('div','garage-demo-track'),player=r.racers.find(c=>c.player);
   const opponent=r.mode==='challenge'&&catalog.challenge?.drivers.find(d=>d.id===r.opponent);
@@ -1632,11 +1696,12 @@
    },true);
    const note=make('span','garage-rally-tip','中间是你的赛车 · 点击闪电气泡加速');
    panel.append(bubble,finish,note);
+   const road=r.road&&atOwnGarage()?roadControls(r,player):null;
    function update(){
     const elapsed=time()-r.startedAt;
     const n=Math.floor((elapsed-rules.firstMs)/rules.intervalMs);
     const left=rules.firstMs+n*rules.intervalMs+rules.windowMs-elapsed;
-    const show=n>=0&&n<rules.stages.length&&left>0&&!r.boosts.includes(n)&&elapsed<player.durationMs;
+    const show=!road?.(elapsed)&&n>=0&&n<rules.stages.length&&left>0&&!r.boosts.includes(n)&&elapsed<player.durationMs;
     bubble.dataset.stage=String(n);bubble.hidden=!show;
     if(show){bubble.style.left=[346,567,695][n]+'px';bubble.style.top=[225,296,368][n]+'px';}
     const msg=show?'点击闪电气泡！剩 '+Math.ceil(left/1000)+' 秒':remaining(r)?'中间是你的赛车 · 已加速 '+r.boosts.length+' 次':'全员冲线！请查看比赛结果';
@@ -1649,7 +1714,13 @@
    if(r.status==='finished'){
     result.append(make('strong','','第 '+r.place+' 名'),make('p','',reward.limited?'今天的赛车奖励次数已用完':'赛车经验 +'+reward.xp+(r.course?' · 能量 +'+reward.energy:' · 盒币 +'+reward.coins)+' · 车库经验 +'+reward.garageXp),
       make('small','',r.advanced?'参加拉力赛任务已完成，请回任务书领奖。':
-       '本次加速 '+r.boosts.length+' 次'+(r.sports?' · 活力丝带 +'+r.sports.amount:r.sportsWeek!=null?' · 赛段已结束':'')));
+       '本次加速 '+r.boosts.length+' 次'+(r.sports?' · 活力丝带 +'+r.sports.amount:!r.road?.skipped&&r.sportsWeek!=null?' · 赛段已结束':'')));
+    if(r.road){
+     result.dataset.road='true';
+     const line=r.road.skipped?'已跳过动画，途中补给未领取':reward.limited?'途中补给已达今天的奖励上限':
+      '途中拾取　能量 +'+reward.pickupEnergy+' · 扳手 +'+reward.pickupWrenches;
+     result.append(make('small','garage-road-result',line));
+    }
    }else result.append(make('strong','','比赛已经结束'));
    if(opponent&&r.course){
     const c=r.course;
@@ -1682,7 +1753,7 @@
    result.append(button('garage-growth-race-start','返回车库',()=>mount('garage','我的赛车车库')));panel.append(result);
   }
   function drive(){
-   const elapsed=Math.max(0,time()-r.startedAt),stageNo=Math.max(0,Math.floor((elapsed-rules.firstMs)/rules.intervalMs));
+   const elapsed=r.road?.skipped?Math.max(...r.racers.map(c=>c.durationMs)):Math.max(0,time()-r.startedAt),stageNo=Math.max(0,Math.floor((elapsed-rules.firstMs)/rules.intervalMs));
    info.textContent=(opponent?'挑战'+opponent.name+(r.course?' 第 '+r.course.leg+' 赛程':''):r.hero?'赛车英雄会':'盒子拉力赛')+' · '+(r.status==='abandoned'?'比赛结束':elapsed>=player.durationMs?'已冲线':rules.stages[Math.min(2,stageNo)]);
    clock.textContent=r.status==='abandoned'?'已过期':remaining(r)?'还剩 '+remaining(r)+' 秒':'完赛';
    stage.querySelectorAll('.garage-demo-racer').forEach(v=>{
