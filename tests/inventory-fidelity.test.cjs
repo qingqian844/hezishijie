@@ -720,3 +720,25 @@ test('八一五角星帽 · 背包、场景八方向共用盒盖锚点，不套�
   }
   assert.equal(unique.size,5);
 });
+
+test('金字塔八月专场 · 两顶盒帽均能从背包选择，八个朝向沿用盒盖接触点',async()=>{
+ const unique=new Set();
+ for(const [id,name] of [['10037','小龙人'],['10038','面包移动城堡']]){
+  const e=setup({caps:[[id,name,0,'Infinity','auction-august-v1']]},{hat:'default'},true);
+  await settle();
+  for(let d=0;d<8;d++){
+   const hat=e.api.describeHat(id,d),[x,y]=e.api.describeHat('10353',d).headAnchor.target;
+   assert.ok(hat.seatFit&&hat.showFoot&&hat.showBody);
+   assert.ok(Math.abs(hat.left+hat.width/2-x)<.01&&Math.abs(hat.top+hat.height*76/96-y)<.01);
+   assert.equal(hat.src,'canvas/auction/hats/'+id+'-'+Math.min(d,8-d)+'.svg');
+   assert.equal(hat.mirror,d>4);
+   const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
+   assert.ok(svg.includes(name));assert.match(svg,/viewBox="0 0 124 96"/);
+   assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);unique.add(svg.replace(/<title>.*?<\/title>/,''));
+  }
+  e.nodes.get('#bpList').children[0].click();await settle();
+  assert.equal(e.requests.length,1);assert.equal(e.requests[0].id,id);assert.equal(e.prompts.length,0);
+  e.requests[0].resolve(true);await settle();
+ }
+ assert.equal(unique.size,10);
+});

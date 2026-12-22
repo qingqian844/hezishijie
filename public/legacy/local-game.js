@@ -1243,10 +1243,19 @@
     }
     if(rule==='auction'){
       const p=npcSyncIdentity(),room=window.BoxOnline?.room;
-      if(v!=='zuma'||scene!=='pyramid'||scene!==p.scene||npcPageHidden||window.BoxScenes?.loading||
+      if(!['zuma','10037','10038'].includes(v)||scene!=='pyramid'||scene!==p.scene||npcPageHidden||window.BoxScenes?.loading||
         target?.account!==p.account||target.server!==p.server||target.scene!==scene||
         !window.BoxOnline?.ready||room?.scene!==scene||room.server!==p.server||
         $('#game2 iframe')?.getAttribute('src')!==auctionUrl)return;
+      if(v!=='zuma'){
+        if(!window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
+        const epoch=npcIdentityEpoch;
+        closeFrame();stop();handbookAction('inventory');
+        return Promise.resolve().then(()=>{
+          if(!npcPageHidden&&epoch===npcIdentityEpoch&&npcSameContext(p,npcSyncIdentity()))
+            window.BoxInventory?.locateHat?.([v]);
+        });
+      }
       closeFrame();stop();
       const generation=frameEpoch;
       return launchGame('zuma',()=>!npcPageHidden&&generation===frameEpoch&&scene==='pyramid'&&
@@ -2332,7 +2341,7 @@
     sign.setAttribute('data-duty-mark','');container.append(pin);
     dutyMark={sign,pin,timer:setTimeout(clearDuty,8000)};sign.focus?.({preventScroll:true});
   }
-  const auctionUrl='canvas/auction/index.html?v=video-223';
+  const auctionUrl='canvas/auction/index.html?v=video-445';
   const playhouseUrl='canvas/playhouse/index.html?v=video-208';
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{

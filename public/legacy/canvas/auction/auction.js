@@ -36,7 +36,7 @@
       img.src='../mall/assets/wear/community/preview-page'+n+'-v1.png';
       Object.assign(wrap.style,{width:w*z+'px',height:h*z+'px'});
       Object.assign(img.style,{width:1254*z+'px',height:1254*z+'px',top:-y*z+'px',left:-x*z+'px'});
-    }else img.src='../../assets/wear/video/'+id+'.svg';
+    }else img.src=august&&id==='10038'?'hats/10038-0.svg':'../../assets/wear/video/'+id+'.svg';
     wrap.append(img);return wrap;
   }
   function close(){
@@ -62,15 +62,113 @@
     if(order&&!sending)cancel();else leave();
   }
   function cancel(){
-    const lost=order.lost;
+    const lost=order.lost,claim=order.body.confirmed;
     order=null;
     if(lost){board=null;show('正在核对本场结果…');return read();}
-    show('没有举牌。');pulse();
+    show(claim?'未领取。':'没有举牌。');pulse();
   }
   const number=(v,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
+  const hats=['10037','10038'];
+  const unique=()=>Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+  let august=false,lookup=0;
+  function switchRoom(){
+    if(sending||order||!current())return;
+    controller?.abort();controller=null;board=null;page=0;
+    lookup++;august=!august;show(august?'正在查看八月专场…':'正在查看图卡场…');read();
+  }
+  function validAugust(p,body){
+    if(p.series!=='august'||p.server>20||typeof p.anniversary!=='boolean'||
+       !Array.isArray(p.prizes)||p.prizes.length!==2)return false;
+    if(!p.prizes.every((r,i)=>{
+      if(!r||r.item!==hats[i])return false;
+      if(r.state==='open')return true;
+      if(r.state==='owned')return typeof r.inBag==='boolean';
+      if(!number(r.price,30)||!r.price||!number(r.slot,p.slot)||!number(r.server,20)||!r.server)return false;
+      if(r.state==='other')return r.server!==p.server;
+      if(r.slot>=p.slot)return false;
+      if(r.state==='claimed')return typeof r.inBag==='boolean';
+      return r.state==='ready'&&r.server===p.server;
+    }))return false;
+    if(!body?.confirmed)return true;
+    const r=p.claim,hat=p.prizes.find(prize=>prize.item===body.item),me=p.profile;
+    return !!r&&same(me)&&Number.isSafeInteger(me.revision)&&me.revision>=host.BoxAPI.getProfile().revision&&
+      r.account===target.account&&r.name===entry(body.item)[1]&&number(r.claimed,p.time)&&
+      typeof p.replayed==='boolean'&&Object.keys(body).every(k=>body[k]===r[k])&&
+      hat?.state==='claimed'&&hat.server===r.server&&hat.price===r.price&&hat.slot===r.slot&&hat.inBag&&
+      Array.isArray(me.inventory?.caps)&&me.inventory.caps.filter(row=>String(row[0])===r.item&&row[1]===r.name).length===1;
+  }
+  function prizeHint(r){
+    return r.state==='other'?'去 '+r.server+' 号站台查看':r.state==='owned'?'已有同款':
+      r.state==='claimed'?'已经领取':r.state==='ready'?'可领取':'还未拍得';
+  }
+  function confirmHat(r){
+    // Polling can replace the board without redrawing an unchanged prize.
+    if(order||sending||r.state!=='ready'||!august||
+      !board?.prizes.some(p=>p.state==='ready'&&p.item===r.item&&p.slot===r.slot&&p.price===r.price&&p.server===r.server))return;
+    lookup++;
+    controller?.abort();controller=null;
+    const {item,slot,server,price}=r;
+    order={body:{item,slot,server,price,confirmed:true,requestId:unique()},lost:false};
+    show('核对站台、盒帽和落槌价，确认后放入你的背包。');
+  }
+  function claimCard(){
+    const {body,lost}=order;
+    const card=el('article','verify'),panel=el('div','info');
+    panel.append(el('h2','',entry(body.item)[1]+' · 竞拍所得'),
+      el('p','',body.server+' 号站台　落槌 '+body.price+' 枚筹码'),
+      el('strong','','确认收入公民背包？'),el('p','','每款限领一次，不扣盒币或盒晶。'));
+    const yes=button(sending?'领取中…':lost?'重试同一笔':'确认领取',()=>read(body),'buy');
+    const no=button(lost?'只查结果':'再想想',cancel);
+    no.disabled=yes.disabled=sending;panel.append(no,yes);
+    card.append(art(body.item),panel);list.append(card);no.focus();
+  }
+  async function openInBag(r){
+    const owned=()=>host.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===r.item);
+    if(owned())return leave(r.item);
+    // A missing reply may have left the parent profile one revision behind.
+    // Only a new authenticated read may restore it.
+    const id=++lookup;
+    const pending=()=>current()&&august&&id===lookup&&!order&&board?.prizes.some(p=>p.item===r.item&&p.inBag);
+    try{
+      const data=await root.BoxAPI.request('/api/session',{adoptProfile:false});
+      if(!pending()||!same(data?.profile)||!Number.isSafeInteger(data.profile.revision)||
+        data.profile.revision<host.BoxAPI.getProfile().revision)return;
+      host.BoxAPI.adopt(data.profile);
+      if(current()&&owned())return leave(r.item);
+    }catch{}
+    if(pending())show('没有读到这顶盒帽，请刷新拍品。');
+  }
+  function actionFor(r,slot){
+    if(r.state==='ready')
+      slot.append(button('领取盒帽',()=>confirmHat(r),'buy','领取'+entry(r.item)[1]));
+    else if(r.inBag)
+      slot.append(button('去背包',()=>openInBag(r),'buy','去背包查看'+entry(r.item)[1]));
+    else slot.append(el('p','won',prizeHint(r)));
+  }
+  function summerPrizes(){
+    for(const r of board.prizes){
+      const box=el('article','lot'),pad=el('div','pedestal');
+      pad.append(art(r.item));
+      const text=r.price?r.server+' 号站台 · '+r.price+' 枚筹码':'八月专场';
+      box.append(pad,el('h2','',entry(r.item)[1]),el('strong','cost',prizeHint(r)),el('span','holder',text));
+      if(r.state==='open')box.append(button('去举牌',()=>{page=0;show();}));
+      else actionFor(r,box);
+      list.append(box);
+    }
+  }
+  function summerGuide(){
+    const box=el('article','guide');
+    box.append(el('h2','','小龙人和面包移动城堡'),
+      el('p','','2012 年 8 月 11、12 日下午 2 点，在 1 至 20 号站台的吐哈拉沙漠金字塔拍卖。'),
+      el('h2','','本地重温规则'),
+      el('p','','同站台每两分钟一场。两顶盒帽共用 30 枚免费筹码，加价前先核对总价。'),
+      el('p','','被超过会退回筹码。落槌时仍领先，就可以在原站台的「我的拍品」中领取。'),
+      el('p','','每款只能拍得一次。确认后永久收入背包，需要自己佩戴。普通场仅收集图卡。'));
+    list.append(box);
+  }
   function valid(p,body){
-    const batch=(lots,k)=>Array.isArray(lots)&&lots.length===(k<0?0:3)&&lots.every((v,i)=>
-      v?.item===items[(k%3)*3+i][0]&&number(v.price,30)&&typeof v.mine==='boolean'&&
+    const batch=(lots,k)=>Array.isArray(lots)&&lots.length===(k<0?0:august?2:3)&&lots.every((v,i)=>
+      v?.item===(august?hats[i]:items[(k%3)*3+i][0])&&number(v.price,30)&&typeof v.mine==='boolean'&&
       (v.name===null||typeof v.name==='string'&&v.name.length<=24)&&
       (v.price||(!v.mine&&v.name===null)));
     const r=p?.receipt;
@@ -78,23 +176,25 @@
       p.budget===30&&number(p.free,30)&&/^[a-f0-9]{32}$/.test(p.ticket)&&
       batch(p.lots,p.slot)&&batch(p.previous,p.slot-1)&&
       p.free===30-p.lots.reduce((n,v)=>n+(v.mine?v.price:0),0)&&
-      Array.isArray(p.album)&&p.album.length<=9&&p.album.every(v=>entry(v?.item)&&number(v.wins)&&v.wins&&
-        number(v.recent,p.slot-1)&&p.album.filter(x=>x?.item===v.item).length===1)&&
-      (!body||r&&Object.keys(body).every(k=>r[k]===body[k])&&r.price===order.price);
+      (august?validAugust(p,body):!p.series&&Array.isArray(p.album)&&p.album.length<=9&&p.album.every(v=>entry(v?.item)&&number(v.wins)&&v.wins&&
+        number(v.recent,p.slot-1)&&p.album.filter(x=>x?.item===v.item).length===1))&&
+      (!body||body.confirmed||r&&Object.keys(body).every(k=>r[k]===body[k])&&r.price===order.price);
   }
   function bid(lot,step){
     if(order||sending||lot.mine||lot.price+step>board.free)return;
     if(clock()>=closing)return read();
+    lookup++;
     controller?.abort();controller=null;
-    const requestId=Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+    const requestId=unique();
     const body={item:lot.item,step,ticket:board.ticket,slot:board.slot,requestId};
     order={body,price:lot.price+step,lost:false};
     show('落槌前仍有可能被别人超过。');
   }
   function drawConfirm(){
+    if(order.body.confirmed)return claimCard();
     const {body,price,lost}=order,name=entry(body.item)[1];
     const card=el('article','verify'),panel=el('div','info');
-    panel.append(el('h2','',name+' · 纪念图卡'),
+    panel.append(el('h2','',name+(august?' · 八月专场':' · 纪念图卡')),
       el('p','','原价 '+(price-body.step)+'　＋　加价 '+body.step+' 枚'),
       el('strong','','这次出价 '+price+' 枚筹码'),
       el('p','','领先后可用 '+(board.free-price)+' 枚，被超过时退回筹码。'));
@@ -112,7 +212,9 @@
     const pedestal=el('div','pedestal');pedestal.append(art(item));
     slot.append(el('b','slot','0'+(idx+1)),pedestal,el('h2','',entry(item)[1]),
       el('strong','cost',(last?'落槌':'当前')+' '+price+' 枚'),line);
-    if(last||mine)slot.append(el('p','won',last?mine?'已收进图册':price?'竞拍结束':'无人举牌':'正在领先'));
+    const prize=august&&board.prizes[idx];
+    if(prize&&(last&&mine||!last&&!mine&&prize.state!=='open'))actionFor(prize,slot);
+    else if(last||mine)slot.append(el('p','won',last?mine?'已收进图册':price?'竞拍结束':'无人举牌':'正在领先'));
     else{
       const row=el('div','raises');
       for(const step of [1,3,5]){
@@ -156,22 +258,37 @@
     const back=button('返回',()=>leave()),refresh=button('刷新',()=>read());
     const zuma=button('去玩赛特的魔球',()=>leave('zuma'),'portal');
     nav.append(back);
-    if(!order)nav.append(refresh,zuma);
+    if(!order){
+      const special=button(august?'返回图卡场':target.server<=20?'八月专场':'专场限 1 至 20 服',switchRoom,'summer-auction');
+      special.disabled=target.server>20;
+      nav.append(refresh,special,zuma);
+    }
+    if(get('rules'))get('rules').textContent=august?
+      '本地重温 · 每 2 分钟一场，免费筹码，落槌后每款盒帽限领一次。':
+      '图卡场 · 每 2 分钟一场，30 枚免费筹码。只收集图卡，不扣盒币或盒晶。';
+    if(get('auctionTitle'))get('auctionTitle').textContent=august?'八月盒帽专场':'金字塔拍卖行';
     hint.textContent=note||'';
     if(!board){stock.textContent='';return;}
     tick();
     counts.textContent='第 '+target.server+' 服　筹码 '+board.free+' / 30';
-    const names=['本场竞拍','上场结果','我的图册 '+board.album.length+' / 9','拍卖须知'];
+    const names=august?['本场竞拍','上场结果','我的拍品'+(board.prizes.some(p=>p.state==='ready')?' · 待领':''),'拍卖须知']:['本场竞拍','上场结果','我的图册 '+board.album.length+' / 9','拍卖须知'];
     names.forEach((name,k)=>{
-      const b=button(name,()=>{page=k;show();},'tab');
+      const b=button(name,()=>{lookup++;page=k;show();},'tab');
       b.disabled=!!order;b.setAttribute('aria-pressed',String(page===k));tabs.append(b);
     });
     if(order)return drawConfirm();
-    if(page===2){list.className='album';album();}
+    if(august&&page===2)summerPrizes();
+    else if(august&&page===3)summerGuide();
+    else if(page===2){list.className='album';album();}
     else if(page===3)guide();
     else if(page===1&&!board.previous.length)list.append(el('p','empty','尚未举办过拍卖。'));
     else (page===0?board.lots:board.previous).forEach(drawLot);
-    if(!note)hint.textContent=[
+    if(august&&!note)hint.textContent=[
+      board.anniversary?'8 月 11、12 日下午 2 点 · 金字塔盒帽专场':'重温 2012 年 8 月 11、12 日下午 2 点的拍卖会 · 1 至 20 号站台',
+      '落槌价以免费筹码计算，已拍得的盒帽可在我的拍品中领取。',
+      '每款限领一次。在原竞拍站台领取后，去背包手动佩戴。','图卡场的筹码与专场分开计算。'
+    ][page];
+    else if(!note)hint.textContent=[
       '选一件拍品，在当前价格上加价。核对后才会举牌。',
       '上场已经落槌，拍得的纪念图卡已自动收入图册。',
       '同一张图卡可以反复收集，图册记下你在本服拍得的次数。',
@@ -181,25 +298,30 @@
   async function read(body,reason){
     if(!current())return leave();
     if(sending||controller||body&&order?.body!==body)return;
-    if(body&&!order.lost&&clock()>=closing){order=null;show('本场已经落槌。');return read();}
+    if(body&&!body.confirmed&&!order.lost&&clock()>=closing){order=null;show('本场已经落槌。');return read();}
     const ctrl=controller=new AbortController(),options={adoptProfile:false,signal:ctrl.signal};
     if(body){
-      sending=true;show('正在核对本次出价…');
+      sending=true;show(body.confirmed?'正在领取盒帽…':'正在核对本次出价…');
       Object.assign(options,{body,method:'POST'});
     }
     try{
-      const data=await root.BoxAPI.request(body?'/api/auction/bid':'/api/auction',options);
+      const path=august?'/api/auction/august':'/api/auction';
+      const data=await root.BoxAPI.request(path+(body?.confirmed?'/claim':body?'/bid':''),options);
       if(controller!==ctrl)return;
       if(!current())return leave();
       if(!valid(data,body))throw Error('拍卖单没有核对上，请刷新。');
       const before=board;
       closing=clock()+data.ends-data.time;poll=clock()+2500;board=data;sending=false;order=null;
-      if(body){
+      if(body?.confirmed){
+        host.BoxAPI.adopt(data.profile);
+        if(!current())return;
+        page=2;show(data.claim.name+'已收入背包。'+(data.replayed?'已核对原记录，没有重复发放。':''));
+      }else if(body){
         const held=data.slot===body.slot&&data.lots.some(v=>v.item===body.item&&v.mine);
         show((data.replayed?'上次举牌已收到':'举牌成功')+'，'+(held?'你暂时领先。':data.slot!==body.slot?'本场已结束。':'出价已被超过。'));
       }else if(!before||data.slot!==before.slot){
         show(reason||(before?'新一场已经开始，可以查看上场结果。':''));
-      }else if(data.ticket!==before.ticket||JSON.stringify([data.lots,data.previous,data.album])!==JSON.stringify([before.lots,before.previous,before.album])){
+      }else if(data.ticket!==before.ticket||JSON.stringify([data.lots,data.previous,data.album,data.prizes])!==JSON.stringify([before.lots,before.previous,before.album,before.prizes])){
         show(before.free<data.free?'你的出价被超过，筹码已退回。':undefined);
       }else tick();
     }catch(e){
@@ -213,7 +335,7 @@
       }
       if(body&&!e.status){
         order.lost=true;
-        show('未收到回执。可以重试原出价，或只查看现在的结果。');
+        show('未收到回执。可以重试原'+(body.confirmed?'领取':'出价')+'，或只查看现在的结果。');
       }else{
         board=order=null;
         show(e.message||'没有收到消息，请刷新。');
@@ -225,14 +347,14 @@
     if(!board||sending)return;
     tick();
     if(order){
-      if(order.lost||clock()<closing)return;
+      if(order.body.confirmed||order.lost||clock()<closing)return;
       order=null;show('这场已经结束，未举牌。');
     }
     if(clock()>=poll||clock()>=closing)read();
   }
   function social(e){
     if(stopped||e?.detail?.type!=='social-changed')return;
-    controller?.abort();controller=null;sending=false;board=order=null;
+    lookup++;controller?.abort();controller=null;sending=false;board=order=null;
     show('正在核对拍卖名单…');read();
   }
   function changed(){if(!current())leave();}

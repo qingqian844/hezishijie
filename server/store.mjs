@@ -470,7 +470,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const lightyear=createLightyearStore({db,run,transaction,requireProfile,getLiveActor,isDeploymentDraining});
   const phantom=createPhantomStore({db,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining,
     reserved:(a,id)=>flea.isFleaReserved(a,'caps',id)});
-  const auction=createAuctionStore({db,one,run,transaction,requireProfile,getLiveActor,now,
+  const auction=createAuctionStore({db,one,run,transaction,requireProfile,persist,getLiveActor,now,
+    reserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     blocked:social.isSocialBlocked,isDeploymentDraining});
   const tigerCat=createTigerCatStore({db,one,run,requireProfile,transaction,now,getLiveActor});
   const kungFu=createKungFuStore({db,one,run,requireProfile,transaction,now,getLiveActor});

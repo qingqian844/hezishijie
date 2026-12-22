@@ -927,3 +927,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 本人车库视图在有活动中的研发时附加 `garage.newCar`，只含 `startedAt` 与 `readyAt`。按服务器时间展示，访客视图无此字段，计时结束不自动入库。开工、完成及快速完成仍用现有工坊接口。
 - 收车时比对工坊回执的 `receiptId/jobId/outputInstanceId` 与新车的 `researchJobId`。点放入车位先重读车库，核对版本、实例、研发批号和空位，确认后单独提交 `parkCar`。车位变化时不替玩家换车。
+
+### 金字塔八月拍卖会（第 445 批）
+
+- `GET /api/auction/august` 要求 1 至 20 号站台的本人金字塔在线会话。返回服务端场次和截止时间、两款拍品、上一场、免费筹码、票据和自己的 `prizes`。其他站台曾经拍得时提示原站台，页面不能更换领奖站台。只有标题区分周年开场与本地重温。
+- `POST /api/auction/august/bid` 使用 `{slot,item,step,ticket,requestId}`。仅接受 10037 或 10038 及步长 1、3、5，按本服当前领先价、余额和是否已有同款核定。共用竞价表时以 `august/` 区分图卡，互不记入图册或占用筹码。
+- `POST /api/auction/august/claim` 使用 `{server,slot,item,price,confirmed:true,requestId}`。服务器检查落槌后最早一笔本人胜出记录、同款背包和寄售状态。`auction_hat_claims` 的账号与物品、账号与请求、站台与场次及物品分别唯一，写入与背包同一事务。只有对应领取回执和当前背包一致才能显示已收入背包，丢包可重发原单或只查结果。

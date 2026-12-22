@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+ <title>小龙人 · 背面</title>
+ <defs>
+ <linearGradient id="hat" x2=".3" y2="1"><stop stop-color="#a2f53f"/><stop offset=".52" stop-color="#60c51b"/><stop offset="1" stop-color="#298c16"/></linearGradient>
+ <linearGradient id="fin" x2=".1" y2="1"><stop stop-color="#fffdbc"/><stop offset=".52" stop-color="#ffe06c"/><stop offset="1" stop-color="#efa733"/></linearGradient>
+ <linearGradient id="horn" x2=".95" y2="1"><stop stop-color="#fffef3"/><stop offset=".52" stop-color="#f2efe5"/><stop offset="1" stop-color="#a89d99"/></linearGradient>
+ </defs>
+ <g transform="translate(100 48) scale(-1 1)">
+  <path d="M0 2Q-4-4-14-6Q-9 5-19 10Q-10 15-14 25Q-4 23 3 16Z" fill="url(#fin)" stroke="#243716" stroke-width="2.5"/>
+  <path d="M0 9L-13 10M1 14L-9 20M0 5L-9-1" stroke="#c69c31" stroke-width="1.7"/></g>
+ <g transform="translate(62 26) rotate(0)">
+  <path d="M-6 0Q-5-12-2-20Q0-25 2-20Q5-12 6 0Q0 4-6 0Z" fill="url(#horn)" stroke="#1c2718" stroke-width="2.8"/>
+  <path d="M-3-10Q0-8 3-10M-4-5Q0-3 4-5" stroke="#c9b8a5" stroke-width="1.5" fill="none"/>
+  <path d="M-1-17L-3-8" stroke="white" stroke-width="2"/></g>
+ <path d="M20 74C8 43 32 17 62 17S116 43 104 74Q94 91 62 91Q30 91 20 74Z" fill="url(#hat)" stroke="#152611" stroke-width="3.1"/>
+ <path d="M34 37Q40 27 55 25" fill="none" stroke="#eaff9f" stroke-width="5" opacity=".72"/>
+ <ellipse cx="42" cy="44" rx="6" ry="3.84" transform="rotate(-20 42 44)" fill="#218523" opacity=".48"/>
+ <ellipse cx="49" cy="66" rx="3" ry="1.92" transform="rotate(-20 49 66)" fill="#218523" opacity=".48"/>
+ <ellipse cx="83" cy="45" rx="7" ry="4.48" transform="rotate(-20 83 45)" fill="#218523" opacity=".48"/>
+ <ellipse cx="72" cy="66" rx="5" ry="3.2" transform="rotate(-20 72 66)" fill="#218523" opacity=".48"/>
+ <g transform="translate(23 47) scale(1 1)">
+  <path d="M0 2Q-4-4-14-6Q-9 5-19 10Q-10 15-14 25Q-4 23 3 16Z" fill="url(#fin)" stroke="#243716" stroke-width="2.5"/>
+  <path d="M0 9L-13 10M1 14L-9 20M0 5L-9-1" stroke="#c69c31" stroke-width="1.7"/></g>
+ <path d="M25 73Q61 90 98 72" fill="none" stroke="#3c7d0d" stroke-width="3"/>
+ <path d="M32 78Q60 89 89 78" fill="none" stroke="#afe955" stroke-width="2.4"/>
+</svg>

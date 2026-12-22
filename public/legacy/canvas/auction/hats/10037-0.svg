@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+ <title>小龙人 · 正面</title>
+ <defs>
+ <linearGradient id="hat" x2=".3" y2="1"><stop stop-color="#a2f53f"/><stop offset=".52" stop-color="#60c51b"/><stop offset="1" stop-color="#298c16"/></linearGradient>
+ <linearGradient id="fin" x2=".1" y2="1"><stop stop-color="#fffdbc"/><stop offset=".52" stop-color="#ffe06c"/><stop offset="1" stop-color="#efa733"/></linearGradient>
+ <linearGradient id="horn" x2=".95" y2="1"><stop stop-color="#fffef3"/><stop offset=".52" stop-color="#f2efe5"/><stop offset="1" stop-color="#a89d99"/></linearGradient>
+ </defs>
+ <g transform="translate(100 48) scale(-1 1)">
+  <path d="M0 2Q-4-4-14-6Q-9 5-19 10Q-10 15-14 25Q-4 23 3 16Z" fill="url(#fin)" stroke="#243716" stroke-width="2.5"/>
+  <path d="M0 9L-13 10M1 14L-9 20M0 5L-9-1" stroke="#c69c31" stroke-width="1.7"/></g>
+ <path d="M28 86C4 68 21 17 62 17S120 68 96 86Q88 92 83 89Q95 79 84 72Q62 68 40 72Q29 79 41 89Q36 92 28 86Z" fill="url(#hat)" stroke="#152611" stroke-width="3.1"/>
+ <path d="M34 37Q40 27 55 25" fill="none" stroke="#eaff9f" stroke-width="5" opacity=".72"/>
+ <ellipse cx="42" cy="31" rx="4" ry="2.56" transform="rotate(-20 42 31)" fill="#218523" opacity=".48"/>
+ <ellipse cx="84" cy="32" rx="3.5" ry="2.24" transform="rotate(-20 84 32)" fill="#218523" opacity=".48"/>
+ <ellipse cx="63" cy="46" rx="8" ry="5.12" transform="rotate(-20 63 46)" fill="#218523" opacity=".48"/>
+ <g transform="translate(38 48) rotate(-15) scale(1 1)" fill="#101511">
+  <ellipse rx="8.7" ry="11.5"/><ellipse cx="-1.8" cy="-4" rx="3.6" ry="4.6" fill="white"/>
+  <circle cx="3.5" cy="4" r="1.6" fill="#f5fbff"/></g>
+ <g transform="translate(86 48) rotate(15) scale(1 1)" fill="#101511">
+  <ellipse rx="8.7" ry="11.5"/><ellipse cx="-1.8" cy="-4" rx="3.6" ry="4.6" fill="white"/>
+  <circle cx="3.5" cy="4" r="1.6" fill="#f5fbff"/></g>
+ <g transform="translate(23 48) scale(0.96 1)">
+  <path d="M0 2Q-4-4-14-6Q-9 5-19 10Q-10 15-14 25Q-4 23 3 16Z" fill="url(#fin)" stroke="#243716" stroke-width="2.5"/>
+  <path d="M0 9L-13 10M1 14L-9 20M0 5L-9-1" stroke="#c69c31" stroke-width="1.7"/></g>
+ <path d="M56 55l1 1m11-1l-1 1" stroke="#11250e" stroke-width="3.5"/>
+ <path d="M39 88Q25 76 35 67Q39 62 51 65Q62 68 73 65Q85 62 89 67Q99 76 85 88" stroke="#132512" stroke-width="2.5" fill="none"/>
+ <path d="M38 88Q26 76 37 68Q42 65 51 68Q62 71 73 68Q82 65 87 68Q98 76 86 88Q98 68 76 73Q62 76 48 73Q26 68 38 88" fill="#f1f399"/>
+ <path transform="translate(43 68) scale(1 1)" d="M-5 0Q-4 7 1 11L5 0Z" fill="url(#horn)" stroke="#203225" stroke-width="2"/>
+ <path transform="translate(81 68) scale(-1 1)" d="M-5 0Q-4 7 1 11L5 0Z" fill="url(#horn)" stroke="#203225" stroke-width="2"/>
+ <g transform="translate(62 26) rotate(0)">
+  <path d="M-6 0Q-5-12-2-20Q0-25 2-20Q5-12 6 0Q0 4-6 0Z" fill="url(#horn)" stroke="#1c2718" stroke-width="2.8"/>
+  <path d="M-3-10Q0-8 3-10M-4-5Q0-3 4-5" stroke="#c9b8a5" stroke-width="1.5" fill="none"/>
+  <path d="M-1-17L-3-8" stroke="white" stroke-width="2"/></g>
+</svg>

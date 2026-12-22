@@ -468,7 +468,7 @@
         if(op.id==='phantomKiosk')el.textContent='刮刮机';
         if(op.id==='marbleGame'||op.id==='gratitudeWall'||op.id==='strawPier'||op.id==='momoOasis')el.textContent=op.label;
         if(op.id==='auctionHall'){
-          el.textContent='拍卖行';el.title='拍卖须知 · 举牌竞拍纪念图卡';
+          el.textContent='拍卖行';el.title='拍卖须知 · 纪念图卡与八月盒帽专场';
         }
         if(op.id==='plazaExit')el.textContent='回车站';
         if(op.id==='redRun'||op.id==='festivalBooth'||op.id==='middleDriving')el.textContent=op.label;

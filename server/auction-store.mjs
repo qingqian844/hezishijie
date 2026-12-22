@@ -1,8 +1,10 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 
+import {AUGUST_HATS,lotKey,augustStart,requireAugustStation,createAugustPrizes} from './auction-august.mjs';
+
 // app_801 / bid_xm and the nine "金字塔拍卖会" entries in config.xml.
-// A practice economy: the only prize is the auction's own album entry.
+// Ordinary rounds award only album entries. August lots use distinct keys.
 // A win is derived from a closed lot, never from a client-supplied clock,
 // an inventory mutation, a payment or a recurring settlement job.
 const batches=[
@@ -13,17 +15,17 @@ const batches=[
 const duration=120000,budget=30;
 const fail=(code,message,status=409)=>{throw new ApiError(status,'AUCTION_'+code,message);};
 const seal=(...fields)=>createHash('sha256').update(JSON.stringify(fields)).digest('hex').slice(0,32);
-function validate(body){
+function validate(body,august){
   const {item,step,slot,ticket,requestId}=body||{};
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==5||
-    !Number.isSafeInteger(slot)||slot<0||!batches[slot%batches.length].includes(item)||
+    !Number.isSafeInteger(slot)||slot<0||!(august?AUGUST_HATS:batches[slot%batches.length]).includes(item)||
     ![1,3,5].includes(step)||typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
     typeof requestId!=='string'||!/^[-_a-zA-Z0-9]{12,80}$/.test(requestId))
     fail('FIELDS','请从本场拍品中选择一次加价。',400);
   return {item,step,slot,ticket,requestId};
 }
 
-export function createAuctionStore({db,one,run,transaction,requireProfile,getLiveActor,blocked,now,isDeploymentDraining}){
+export function createAuctionStore({db,one,run,transaction,requireProfile,persist,reserved,getLiveActor,blocked,now,isDeploymentDraining}){
   // At most three records per active room and period. Earlier slots become
   // immutable as soon as the time window closes. A removed bidder leaves
   // no personal details or reusable ownership under a recycled account.
@@ -43,12 +45,13 @@ export function createAuctionStore({db,one,run,transaction,requireProfile,getLiv
     PRIMARY KEY(account,request_id)
   ) STRICT;
   CREATE INDEX IF NOT EXISTS auction_slip_age ON auction_slips(account,slot);`);
+  const hats=createAugustPrizes({db,persist,isDeploymentDraining,reserved});
   const album=db.prepare(`SELECT item,count(*) AS wins,max(slot) AS recent FROM auction_high
-    WHERE leader=? AND server=? AND slot<? GROUP BY item ORDER BY recent DESC,item`);
+    WHERE leader=? AND server=? AND slot<? AND item NOT LIKE 'august/%' GROUP BY item ORDER BY recent DESC,item`);
   const rows=db.prepare(`SELECT h.item,h.price,h.leader,json_extract(u.profile,'$.name') AS name
     FROM auction_high h LEFT JOIN users u ON u.account=h.leader
     WHERE h.server=? AND h.slot=?`);
-  function current(account,ctx){
+  function current(account,ctx,august=false){
     const p=requireProfile(account),sessionId=ctx?.sessionId,live=sessionId&&getLiveActor(account,{sessionId});
     if(!live||p.scene!=='pyramid'||live.scene!==p.scene||live.server!==p.server||
       p.visitTeamId||live.teamId||p.visitOwner||live.owner)
@@ -56,15 +59,16 @@ export function createAuctionStore({db,one,run,transaction,requireProfile,getLiv
     const time=now();
     if(!Number.isSafeInteger(time)||time<0||!Number.isSafeInteger(time+duration))fail('TIME','服务器时间未同步。');
     const slot=Math.floor(time/duration);
-    return {account,server:p.server,scene:p.scene,sessionId,time,slot};
+    if(august)requireAugustStation(p.server);
+    return {account,server:p.server,scene:p.scene,sessionId,time,slot,profile:p,august};
   }
   function page(context){
-    const {account,server,scene,sessionId,time,slot}=context;
+    const {account,server,scene,sessionId,time,slot,august}=context;
     function show(round){
       if(round<0)return [];
       const leaders=rows.all(server,round);
-      return batches[round%batches.length].map(item=>{
-        const row=leaders.find(x=>x.item===item);
+      return (august?AUGUST_HATS:batches[round%batches.length]).map(item=>{
+        const row=leaders.find(x=>x.item===lotKey(item,august));
         if(!row)return {item,price:0,mine:false,name:null};
         const mine=row.leader===account;
         const name=row.leader&&(mine||!blocked(account,row.leader))?row.name:null;
@@ -73,20 +77,24 @@ export function createAuctionStore({db,one,run,transaction,requireProfile,getLiv
     }
     const lots=show(slot);
     const free=budget-lots.reduce((n,x)=>n+(x.mine?x.price:0),0);
-    const ticket=seal(account,server,sessionId,slot,lots.map(x=>[x.item,x.price,x.mine]));
+    const prices=lots.map(x=>[x.item,x.price,x.mine]);
+    const ticket=seal(account,server,sessionId,slot,prices);
+    if(august)return {account,server,scene,time,slot,ends:(slot+1)*duration,budget,free,ticket,lots,
+      series:'august',anniversary:augustStart(time),previous:show(slot-1),
+      prizes:AUGUST_HATS.map(item=>hats.prize(context,item))};
     return {account,server,scene,time,slot,ends:(slot+1)*duration,budget,free,ticket,lots,
       previous:show(slot-1),album:album.all(account,server,slot).map(r=>({...r}))};
   }
   function getAuction(account,ctx){
     return page(current(account,ctx));
   }
-  function bidAuction(account,body,ctx){
-    const input=validate(body),{slot,item,step,ticket,requestId}=input;
+  function bidAuction(account,body,ctx,august=false){
+    const input=validate(body,august),{slot,item,step,ticket,requestId}=input,key=lotKey(item,august);
     return transaction(()=>{
-      const c=current(account,ctx),{server}=c;
+      const c=current(account,ctx,august),{server}=c;
       const old=one('SELECT * FROM auction_slips WHERE account=? AND request_id=?',account,requestId);
       if(old){
-        if(old.server!==server||old.ticket!==ticket||old.item!==item||old.step!==step||old.slot!==slot)
+        if(old.server!==server||old.ticket!==ticket||old.item!==key||old.step!==step||old.slot!==slot)
           fail('CONFLICT','同一张举牌回执不能用于另一次加价。');
         return {...page(c),receipt:{...input,price:old.price},replayed:true};
       }
@@ -94,20 +102,30 @@ export function createAuctionStore({db,one,run,transaction,requireProfile,getLiv
       if(c.slot!==slot)fail('ENDED','这组拍品已经落槌，请看新场。');
       const before=page(c);
       if(ticket!==before.ticket)fail('STALE','本场出价已有变化，请重新查看。');
+      if(august&&before.prizes.find(p=>p.item===item)?.state!=='open')
+        fail('COLLECTED','每顶专场盒帽只能拍得一次，请先查看我的拍品。');
       const lot=before.lots.find(v=>v.item===item);
       if(lot.mine)fail('LEADING','你已领先，不需要自己加价。');
       const price=lot.price+step;
       if(price>before.free)fail('BUDGET','手头的筹码不足以举这次牌。');
       run(`INSERT INTO auction_high(server,slot,item,price,leader) VALUES(?,?,?,?,?)
         ON CONFLICT(server,slot,item) DO UPDATE SET price=excluded.price,leader=excluded.leader`,
-        server,slot,item,price,account);
+        server,slot,key,price,account);
       // Keep recent slips through a boundary for lost replies. Old tickets
       // cannot become current again; prices only go up during a slot.
       run('DELETE FROM auction_slips WHERE account=? AND slot<?',account,slot-2);
       run(`INSERT INTO auction_slips(account,request_id,server,slot,item,step,ticket,price)
-        VALUES(?,?,?,?,?,?,?,?)`,account,requestId,server,slot,item,step,ticket,price);
+        VALUES(?,?,?,?,?,?,?,?)`,account,requestId,server,slot,key,step,ticket,price);
       return {...page(c),receipt:{...input,price},replayed:false};
     });
   }
-  return {getAuction,bidAuction};
+  function claimAuctionHat(account,body,ctx){
+    return transaction(()=>{
+      const c=current(account,ctx,true),result=hats.claim(c,body);
+      return {...page(c),...result};
+    });
+  }
+  return {getAuction,bidAuction,claimAuctionHat,
+    getAugustAuction:(account,ctx)=>page(current(account,ctx,true)),
+    bidAugustAuction:(account,body,ctx)=>bidAuction(account,body,ctx,true)};
 }

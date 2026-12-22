@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+ <title>面包移动城堡 · 右侧</title>
+ <defs>
+ <linearGradient id="tower" x2=".1" y2="1"><stop stop-color="#ffe885"/><stop offset=".52" stop-color="#eba032"/><stop offset="1" stop-color="#b65e1b"/></linearGradient>
+ <linearGradient id="roof" x2=".2" y2="1"><stop stop-color="#ff9257"/><stop offset=".52" stop-color="#e94123"/><stop offset="1" stop-color="#b72520"/></linearGradient>
+ <linearGradient id="bake" x2=".15" y2="1"><stop stop-color="#ffe8aa"/><stop offset=".52" stop-color="#ffb25c"/><stop offset="1" stop-color="#cd742d"/></linearGradient>
+ <linearGradient id="base" x2=".1" y2="1"><stop stop-color="#ffcc68"/><stop offset=".52" stop-color="#ea8d28"/><stop offset="1" stop-color="#b45c22"/></linearGradient>
+ </defs>
+ <path d="M42 45L28 40L20 20L29 23L35 14L42 24L47 17L54 45Z" fill="url(#tower)" stroke="#56261b" stroke-width="2"/>
+ <path d="M47 29V4" stroke="#592a24" stroke-width="2.5"/><path d="M47 5l16 4-16 5Z" fill="#fa4142" stroke="#792a17" stroke-width="1.5"/>
+ <g transform="translate(47 26) rotate(1)">
+  <path d="M-10 31L-9 1H9L11 31Z" fill="url(#tower)" stroke="#69341e" stroke-width="2.4"/>
+  <path d="M-13 2L0-12L13 2Q0 8-13 2" fill="url(#roof)" stroke="#66251e" stroke-width="2.5"/>
+  <path d="M-9 0L-2-7" stroke="#ffbd69" stroke-width="2"/>
+  <path d="M-3 19V12A3 3 0 0 1 3 12V19Z" fill="#66351a" stroke="#8a4120" stroke-width="1.6"/>
+  <path d="M6 8V20" stroke="#bf6b20" stroke-width="2"/></g>
+ <g transform="translate(32 35) rotate(-13)">
+  <path d="M-10 31L-9 1H9L11 31Z" fill="url(#tower)" stroke="#69341e" stroke-width="2.4"/>
+  <path d="M-13 2L0-12L13 2Q0 8-13 2" fill="url(#roof)" stroke="#66251e" stroke-width="2.5"/>
+  <path d="M-9 0L-2-7" stroke="#ffbd69" stroke-width="2"/>
+  <path d="M-3 19V12A3 3 0 0 1 3 12V19Z" fill="#66351a" stroke="#8a4120" stroke-width="1.6"/>
+  <path d="M6 8V20" stroke="#bf6b20" stroke-width="2"/></g>
+ <g transform="translate(86 23) rotate(6)">
+  <path d="M-10 31L-9 1H9L11 31Z" fill="url(#tower)" stroke="#69341e" stroke-width="2.4"/>
+  <path d="M-13 2L0-12L13 2Q0 8-13 2" fill="url(#roof)" stroke="#66251e" stroke-width="2.5"/>
+  <path d="M-9 0L-2-7" stroke="#ffbd69" stroke-width="2"/>
+  <path d="M-3 19V12A3 3 0 0 1 3 12V19Z" fill="#66351a" stroke="#8a4120" stroke-width="1.6"/>
+  <path d="M6 8V20" stroke="#bf6b20" stroke-width="2"/></g>
+ <g transform="translate(3 0)">
+ <path d="M18 57L24 74Q61 85 99 74L107 56Z" fill="#783917" stroke="#562216" stroke-width="2.7"/>
+ <path d="M18 62Q37 58 61 65Q80 58 107 62L106 68Q57 74 18 68Z" fill="#bf3a17" stroke="#753014" stroke-width="2"/>
+ <path d="M17 54Q12 62 22 63Q31 70 39 63Q47 69 54 64Q65 71 76 63Q88 71 94 63Q112 68 108 55Z" fill="#72be39" stroke="#355219" stroke-width="2.4"/>
+ <path d="M20 67Q57 72 104 67L99 78Q97 82 87 83Q57 87 34 82Q26 81 24 78Z" fill="url(#base)" stroke="#6a3119" stroke-width="2.6"/>
+ <path d="M32 74Q61 81 93 75" stroke="#ffd583" stroke-width="3" fill="none"/>
+ <path d="M17 57Q14 34 37 36Q57 24 73 35Q100 30 108 55Q89 61 65 58Q38 55 17 57Z" fill="url(#bake)" stroke="#6a3119" stroke-width="2.7"/>
+ <path d="M32 38l-4 5" fill="none" stroke="#b75d20" stroke-width="2.6"/><path d="M35 38l-4 5" stroke="#fff2ac" stroke-width="2"/>
+ <path d="M50 38l-4 5" fill="none" stroke="#b75d20" stroke-width="2.6"/><path d="M53 38l-4 5" stroke="#fff2ac" stroke-width="2"/>
+ <path d="M68 38l-4 5" fill="none" stroke="#b75d20" stroke-width="2.6"/><path d="M71 38l-4 5" stroke="#fff2ac" stroke-width="2"/>
+ <g transform="translate(31 50) scale(0.8 1)">
+  <circle r="4.5" fill="#773c22" stroke="#ffda84" stroke-width="1.7"/>
+  <path d="M-2.2 0H2.2M0 -2.2V2.2" stroke="#f6bd5d" stroke-width="1.3"/></g>
+ <g transform="translate(66 50) scale(0.8 1)">
+  <circle r="4.5" fill="#773c22" stroke="#ffda84" stroke-width="1.7"/>
+  <path d="M-2.2 0H2.2M0 -2.2V2.2" stroke="#f6bd5d" stroke-width="1.3"/></g>
+ <g transform="translate(87 50) scale(0.8 1)">
+  <circle r="4.5" fill="#773c22" stroke="#ffda84" stroke-width="1.7"/>
+  <path d="M-2.2 0H2.2M0 -2.2V2.2" stroke="#f6bd5d" stroke-width="1.3"/></g>
+ <g transform="translate(94 82) scale(0.59 1)">
+   <path d="M-12 1V-10A12 12 0 0 1 12-10V1Z" fill="#ffe597" stroke="#65351c" stroke-width="2.3"/>
+   <path d="M-8 1V-10A8 8 0 0 1 8-10V1Z" fill="#924b26" stroke="#66351d" stroke-width="2.4"/>
+   <path d="M0 1V-17" stroke="#5c311d" stroke-width="1.5"/><circle cx="4" cy="-5" r="1.6" fill="#ffe872"/></g>
+ </g>
+</svg>

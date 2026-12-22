@@ -61,3 +61,11 @@ h1:before,h1:after{content:"◆";color:#70efe4;font-size:19px;vertical-align:mid
 nav{height:46px}
 nav button{min-width:94px}
 #rules{font-size:14px;color:#622e16;margin:11px auto 0}
+
+nav .summer-auction:enabled{
+  background:linear-gradient(#ff9560,#c13b1b);
+  color:#fff8cf;border-color:#833318;box-shadow:0 3px #742f15,inset 0 1px #ffeab4;
+  text-shadow:0 2px #932913
+}
+nav .summer-auction:enabled::before{content:"";display:inline-block;background:#ffe556;width:9px;height:9px;transform:rotate(45deg);margin-right:9px}
+.lot .buy{font-size:16px;min-width:115px}

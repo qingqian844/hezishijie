@@ -972,7 +972,7 @@ test('金字塔 · 第四十五期从书屋读到拍卖须知；只允许同场�
   e.ctx.BoxOnline.room.scene='pyramid';scope.signal();
   assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
   e.requests[0].resolve({profile:{...scope.saved(),scene:'pyramid'}});await flush();
-  const url='canvas/auction/index.html?v=video-223';
+  const url='canvas/auction/index.html?v=video-445';
   assert.equal(scope.frame().src,url);
   const x=sagaRoute(url,'pyramid','auction');
   x.send('claim');x.send('zuma',{server:5});x.send('zuma',{account:'other'});x.send('zuma',{scene:'6'});
@@ -1443,6 +1443,21 @@ test('湿地手册 · 采集往返必须使用现有门，不允许从手册冒�
     send(key);assert.equal(n,1,door);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
   }
   const old=sagaRoute(source+'-old','7','pond');old.send('agua');assert.equal(old.scope.frame(),old.frame);
+});
+
+test('金字塔拍卖 · 只在当前拍卖页把已领到的两顶盒帽带到背包查看',async()=>{
+ for(const id of ['10037','10038']){
+  const {e,frame,scope,send}=sagaRoute('canvas/auction/index.html?v=video-445','pyramid','auction');
+  const before=e.ctx.BoxAPI.getProfile();const seen=[];
+  e.node('#backpack').click=()=>seen.push('open');
+  e.ctx.BoxInventory={locateHat(ids){seen.push(...ids);}};
+  send(id);assert.equal(scope.frame(),frame);
+  e.ctx.BoxAPI.getProfile=()=>({...before,inventory:{caps:[[id,'拍品']]}});
+  send(id,{server:1});send('10029');send(id,{scene:'1'});send(id,{},{source:{}});
+  assert.deepEqual(seen,[]);assert.equal(scope.frame(),frame);
+  send(id);await flush();assert.deepEqual(seen,['open',id]);
+  assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
 });
 
 test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽不换装',async()=>{
