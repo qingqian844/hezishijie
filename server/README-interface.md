@@ -836,3 +836,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET `/api/station-basket` 只读，返回当前站台与个人的 `station`，包含场次、窗口、下次重温时间与原收据。POST `/api/station-basket/action` 仅接收 `action`（start 或 claim）、确认值 true、请求号、当前 ticket 和 windowStart，开始重温时 windowStart 为 null。必须在中央车站本人在线，变更站台或会话要重新读取。
 - 时间区间含起点不含终点，同一天至多开一场个人重温。独立表 `station_baskets` 按人、场次保存，发帽和收据同事务，同一请求号重放返回原单。已持有 10044 保留原件，新发写入永久盒帽且限制摆摊。七月密使体验的接口、时段、原表与到期计算不变。
+
+### 精灵商城夏日赠礼（第 424 批）
+
+- GET `/api/spirits/shop` 在 `shop.summer` 返回本人的体验截止、四项库存与领取记录。POST `/api/spirits/shop/action` 新增 `summerKit`，传 version 1、server、until、confirmed true、requestId。仅当前在线会话、原站台的本人精灵小屋可领，按提交时服务器体验截止核对。
+- `spirit_summer_kits` 每人一份，药品、角色版本与收据同事务，商城上次购买单独保留。重查返回当时的清单和当前库存。用完不补发，和商城购买不能共用单号。

@@ -2460,7 +2460,7 @@
   function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
   function visitDreamTrial(){
     const p=npcSyncIdentity();
-    if(scene!=='farm'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
+    if(!['farm','spiritRoom'].includes(scene)||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamTrial);
   }
   const dreamMapUrl='canvas/dream-map/index.html?v=video-327';

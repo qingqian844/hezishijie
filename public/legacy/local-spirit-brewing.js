@@ -28,6 +28,61 @@
    count(r.coinsBefore)&&count(r.coinsAfter)&&r.coinsAfter===r.coinsBefore-r.total&&
    count(r.before)&&count(r.after)&&r.after===r.before+r.quantity;
  }
+ const summerItems=[
+  ['summerPower','强力药剂',60,30],['summerNutrition','小型营养药剂',30,15],
+  ['summerFruit','天然果味胶囊',30,0],['summerJuice','天然果味饮料',0,25]
+ ];
+ function summerReceipt(r,t,time){
+  return r&&r.action==='summerKit'&&r.version===1&&isId(r.requestId)&&count(r.at)&&r.at<=time&&
+   count(r.until)&&r.until>r.at&&r.account===t.account&&count(r.server)&&r.server>0&&
+   Array.isArray(r.items)&&r.items.length===summerItems.length&&r.items.every((v,i)=>
+    v?.id===summerItems[i][0]&&count(v.before)&&count(v.after)&&v.after===v.before+1);
+ }
+ function summerVerified(t,{shop:{summer:g},serverTime:time,receipt:r,replayed},body){
+  if(!g||g.until!==null&&(!count(g.until)||g.until<=time)||!Array.isArray(g.rows)||
+    g.rows.length!==summerItems.length||g.rows.some((v,i)=>{
+     const [id,name,hp,mp]=summerItems[i];
+     return v?.id!==id||v.name!==name||v.hp!==hp||v.mp!==mp||v.count!==1||!count(v.stock);
+    })||g.claim!==null&&!summerReceipt(g.claim,t,time))return false;
+  if(body?.action!=='summerKit')return true;
+  return typeof replayed==='boolean'&&summerReceipt(r,t,time)&&r.requestId===body.requestId&&r.until===body.until&&
+   r.server===body.server&&r.requestId===g.claim?.requestId&&r.until===g.claim.until&&r.server===g.claim.server&&
+   r.at===g.claim.at&&r.items.every((v,i)=>v.before===g.claim.items[i].before&&(replayed||v.after===g.rows[i].stock));
+ }
+ function summerPanel(t,box){
+  const {claim,until,rows}=t.data.summer,locked=t.busy||!!t.pending||t.ask;
+  const panel=node('section','shop-summer'),shelf=node('div','summer-items');
+  for(const row of rows){
+   const item=node('div','summer-item');
+   item.append(image('UI/spirit-learning/'+row.id+'.svg'),node('b','',row.name),node('span','',effects(row)),
+    node('small','','背包中 '+row.stock+' 份'));
+   shelf.append(item);
+  }
+  const msg=node('p','brew-message'+(t.error?' bad':'')),actions=node('div','brew-actions');
+  msg.setAttribute('role','status');
+  const stamp=n=>new Date(n+8*3600000).toISOString().slice(0,16).replace('T',' ');
+  msg.textContent=t.busy?'正在核对礼包…':t.notice||(claim?'已于 '+stamp(claim.at)+' 领取，药品用过后不会补发。':
+   t.ask?'确认把四种药品各一份放进精灵背包吗？不扣盒币和盒晶。':until?'个人密使体验至 '+stamp(until)+'，可免费领一次。':
+   '先到巴拉布城东领取免费密使体验，再回自己的精灵小屋。');
+  if(t.pending){
+   actions.append(button(t,'查收回执','brew-primary',()=>request(t,t.pending),t.busy));
+  }else if(claim){
+   const available=rows.find(v=>v.stock>0);
+   actions.append(button(t,'去精灵背包','brew-primary',()=>{close(t);root.BoxCompanions.openMedicines(available?.id);},t.busy));
+  }else if(!until){
+   actions.append(button(t,'去城东看海报','brew-primary',()=>{close(t);root.BoxGame.visitDreamTrial();},locked));
+  }else if(t.ask){
+   actions.append(button(t,'再想想','brew-secondary',()=>{t.ask=false;draw(t);},t.busy),
+    button(t,'确认领取','brew-primary',()=>{
+     t.pending={action:'summerKit',requestId:root.crypto.randomUUID(),server:t.server,until,confirmed:true,version:1};
+     request(t,t.pending);
+    },t.busy));
+  }else{
+   actions.append(button(t,'免费领取四件','brew-primary',()=>{t.ask=true;t.notice='';draw(t);},locked));
+  }
+  panel.append(node('h3','','密使夏日赠礼　·　每种药品一份'),shelf,msg,actions);
+  box.append(panel);
+ }
  function shopVerified(t,result,body){
   const m=result?.shop,p=result?.profile,r=result?.receipt;
   if(!same(t,m)||!same(t,p)||p.visitOwner!==t.account||m.scene!=='spiritRoom'||!count(p.revision)||!count(p.coins)||
@@ -36,7 +91,9 @@
      m.rows.length!==3||m.rows.some(row=>!row||!sold(row.id)||row.name!==plans[row.id][0]||
       row.hp!==plans[row.id][2]||row.mp!==plans[row.id][3]||row.unitPrice!==prices[row.id]||!count(row.stock))||
      new Set(m.rows.map(row=>row.id)).size!==3)return false;
-  if(!body)return true;
+  if(!summerVerified(t,result,body))return false;
+  if(body?.action==='summerKit')return true;
+  if(!body)return !r;
   if(!purchase(r)||r.requestId!==body.requestId||r.server!==body.server||r.medicineId!==body.medicineId||
      r.quantity!==body.quantity||r.before!==body.expectedStock||r.coinsBefore!==body.expectedCoins||r.at>result.serverTime)return false;
   if(result.replayed===true)return true;
@@ -222,9 +279,10 @@
    if(result.profile.revision<profile().revision)throw Error('背包已更新，请重新读取');
    t.data=t.shop?result.shop:result.brewing;t.pending=null;t.ask=false;
    if(!body&&!t.id)t.id=t.shop?t.data.last?.medicineId||'leaf':t.data.last?.recipeId||'berry';
-   if(t.shop){t.quantity=1;t.paid=body?result.receipt:null;}
+   if(t.shop){t.quantity=1;t.paid=body?.action==='buy'?result.receipt:null;}
    if(body){
-    t.notice=(result.replayed?'已查到原回执。':'')+(t.shop?bought:report)(result.receipt);
+    t.notice=(result.replayed?'已查到原回执。':'')+(body.action==='summerKit'?
+     '已领四件药品，当前余量见上方。':(t.shop?bought:report)(result.receipt));
     if(t.mix)root.BoxFarm?.refresh?.();
    }
    root.BoxAPI.adopt(result.profile);
@@ -312,17 +370,23 @@
   const path=node('div','brew-path');
   if(t.shop){
    path.append(image('UI/spirit-learning/coins-v1.png'),node('strong','',t.data?'持有 '+t.data.coins+' 盒币':'正在核对余额'),
-     node('span','selected','药品柜台'));
+     node('span','selected',t.summer?'密使赠礼':'药品柜台'));
+   box.append(button(t,t.summer?'返回药品柜台':'夏日赠礼','shop-gift',()=>{
+    t.summer=!t.summer;t.notice='';t.error=false;t.paid=null;draw(t);
+   },t.ask||t.busy||!!t.pending));
   }else path.append(node('span',t.mix?'selected':'','① 农场合成配方'),node('i','','➜'),node('span',!t.mix?'selected':'','② 小屋制作药品'));
   box.append(path);
   const row=chosen(t);
-  if(row)(t.shop?shopDetails:details)(t,row,box);
+  if(t.summer&&t.data)summerPanel(t,box);
+  else if(row)(t.shop?shopDetails:details)(t,row,box);
   else{
    const empty=node('p','brew-wait',t.busy?'正在核对仓库…':t.notice);empty.setAttribute('role','status');box.append(empty);
   }
   box.append(button(t,'刷新','brew-reload',()=>{t.ask=false;request(t);},t.busy||!!t.pending));
   const last=t.data?.last;
-  box.append(node('p','brew-last',t.shop?lastPurchase(last):record(last)),
+  if(t.summer)box.append(node('p','brew-last','原活动为 7 月 12 日至 25 日本人开通密使赠送，好友赠送不参加。'),
+    node('small','brew-local','本地重温 · 个人免费体验期间限领一份，每种数量和药效为本地规则'));
+  else box.append(node('p','brew-last',t.shop?lastPurchase(last):record(last)),
     node('small','brew-local',t.shop?'复原版 · 售价、单笔上限与药效为本地规则':'复原版 · 配方、费用和药效为本地规则'));
   t.layer.replaceChildren(box);
   if(inside){

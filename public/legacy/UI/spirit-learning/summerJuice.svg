@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">
+ <title>天然果味饮料</title>
+ <defs><linearGradient id="fill" x2=".6" y2="1"><stop stop-color="#ffdf71"/><stop offset=".61" stop-color="#ff9131"/><stop offset="1" stop-color="#a54412"/></linearGradient></defs>
+ <ellipse cx="50" cy="90" rx="32" ry="6" fill="#2b4c78" opacity=".18"/>
+ <g stroke="#a54412" stroke-width="4.3">
+ <path d="M59 44L69 10H83" stroke="#3375b6" stroke-width="10" fill="none"/><path d="M59 44L69 10H83" stroke="#b2f6fc" stroke-width="3" fill="none"/>
+ <path d="M16 37L29 89H70L83 37Z" fill="url(#fill)"/>
+ <path d="M28 39L36 74" stroke="#fff5a8" stroke-width="7"/>
+ <rect x="13" y="27" width="74" height="14" rx="7" fill="#f7fff0"/>
+ <circle cx="27" cy="27" r="19" fill="#fbe572"/>
+ <circle cx="27" cy="27" r="14" fill="#ffa528" stroke="#fff9cf" stroke-width="2"/>
+ <path d="M27 14V40M15 20L39 34M15 34L39 20" stroke="#fff4b8" stroke-width="3"/>
+ <path d="M48 58Q56 48 65 59Q72 77 55 78Q40 77 40 65Q39 56 48 58Z" fill="#f94d59" stroke-width="3"/>
+ <path d="M51 58Q53 44 66 48Q62 58 51 58Z" fill="#8bc943" stroke="#4c791e" stroke-width="3"/>
+ </g>
+</svg>

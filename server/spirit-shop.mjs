@@ -1,5 +1,5 @@
 import {ApiError} from './auth.mjs';
-import {grantMedicines,medicineRows} from './spirit-medicines.mjs';
+import {grantMedicines,medicineRows,SUMMER_KIT} from './spirit-medicines.mjs';
 
 // 2012-06-05: choose the quantity in the nursery and use from the bag.
 // The article's price table is missing. These are local single-effect
@@ -13,13 +13,17 @@ const fail=(code,message,status=409)=>{throw new ApiError(status,'SPIRIT_SHOP_'+
 const version=1,limit=99;
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 
-export function createSpiritShop({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now}){
+export function createSpiritShop({activeTrial=()=>null,db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now}){
  db.exec(`CREATE TABLE IF NOT EXISTS spirit_shop_purchases (
    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
    request_id TEXT NOT NULL,
    intent TEXT NOT NULL,
    receipt TEXT NOT NULL CHECK(json_valid(receipt)),
    PRIMARY KEY(account,request_id)
+ ) STRICT;
+ CREATE TABLE IF NOT EXISTS spirit_summer_kits (
+   account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+   request_id TEXT NOT NULL,receipt TEXT NOT NULL CHECK(json_valid(receipt))
  ) STRICT;`);
  function here(account,context,server){
   const p=requireProfile(account);
@@ -35,17 +39,54 @@ export function createSpiritShop({db,one,run,transaction,requireProfile,getLiveA
   if(!nonnegative(n))fail('DATA','请重新核对药品数量。');
   return n;
  }
+ // July 12–25, self-activation only (7k7k 500583). Locally, an active
+ // personal trial qualifies once. No purchase, transfer or monthly reset.
+ function summer(account,data,time){
+  const old=one('SELECT receipt FROM spirit_summer_kits WHERE account=?',account);
+  const until=activeTrial(account,time)?.expiresAt??null;
+  const rows=SUMMER_KIT.map(({id,name,hp,mp,count})=>({id,name,hp,mp,count,stock:stock(data,id)}));
+  return {until,rows,claim:old?JSON.parse(old.receipt):null};
+ }
+ function takeSummer(account,body,context){
+  const {version:v,requestId,server,until}=body;
+  if(Array.isArray(body)||body.confirmed!==true||v!==version||typeof requestId!=='string'||!uuid.test(requestId)||
+     !Number.isSafeInteger(server)||server<1||!nonnegative(until)||until===0||
+     Object.keys(body).some(k=>!['action','requestId','version','server','confirmed','until'].includes(k)))
+   fail('FIELDS','请确认自己的密使体验和夏日礼包。',400);
+  return transaction(()=>{
+   const profile=here(account,context,server),time=now(),data=read(account);
+   const gift=summer(account,data,time),old=gift.claim;
+   if(one('SELECT 1 FROM spirit_shop_purchases WHERE account=? AND request_id=?',account,requestId))
+    fail('CONFLICT','此单号已经用于购买药品。');
+   if(old){
+    if(old.requestId!==requestId)fail('TAKEN','每人限领一份，请刷新查看。');
+    if(old.until!==until||old.server!==server)fail('CONFLICT','请核对原来的领取单。');
+    return view(profile,data,{receipt:old,replayed:true});
+   }
+   if(gift.until===null)fail('EXPIRED','请先领取本人的免费密使体验。');
+   if(gift.until!==until)fail('CHANGED','体验时间变了，请刷新后重新确认。');
+   grantMedicines(data,SUMMER_KIT);
+   const items=gift.rows.map(({id,stock:before})=>({id,before,after:stock(data,id)}));
+   const receipt={action:'summerKit',requestId,version,account,server,at:time,until,items};
+   write(account,data);persist(profile);
+   run('INSERT INTO spirit_summer_kits VALUES(?,?,?)',account,requestId,JSON.stringify(receipt));
+   return view(profile,data,{receipt,replayed:false});
+  });
+ }
  function view(profile,data,extra={}){
   const {account,scene,server,coins}=profile;
   const last=one('SELECT receipt FROM spirit_shop_purchases WHERE account=? ORDER BY rowid DESC LIMIT 1',account);
   const rows=catalog.map(({id,name,hp,mp})=>({id,name,hp,mp,unitPrice:prices[id],stock:stock(data,id)}));
-  return {profile,serverTime:now(),shop:{account,scene,server,coins,currency:'coins',version,limit,rows,
+  const serverTime=now();
+  return {profile,serverTime,shop:{account,scene,server,coins,currency:'coins',version,limit,rows,
+    summer:summer(account,data,serverTime),
     last:last?JSON.parse(last.receipt):null},...extra};
  }
  function getSpiritShop(account,context){
   return transaction(()=>view(here(account,context),read(account)));
  }
  function spiritShopAction(account,body,context){
+  if(body?.action==='summerKit')return takeSummer(account,body,context);
   if(!body||Array.isArray(body)||typeof body!=='object'||Object.keys(body).some(k=>!fields.includes(k))||
      body.action!=='buy'||body.confirmed!==true||body.version!==version||typeof body.medicineId!=='string'||
      !Object.hasOwn(prices,body.medicineId)||body.currency!=='coins'||!nonnegative(body.unitPrice)||
@@ -57,6 +98,8 @@ export function createSpiritShop({db,one,run,transaction,requireProfile,getLiveA
   const intent=JSON.stringify(fields.map(k=>body[k]));
   return transaction(()=>{
    const profile=here(account,context,body.server);
+   if(one('SELECT 1 FROM spirit_summer_kits WHERE account=? AND request_id=?',account,requestId))
+    fail('CONFLICT','此单号已经用于夏日赠礼。');
    const old=one('SELECT intent,receipt FROM spirit_shop_purchases WHERE account=? AND request_id=?',account,requestId);
    if(old&&old.intent!==intent)fail('CONFLICT','此订单号已用于不同的购买。');
    const data=read(account);

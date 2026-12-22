@@ -620,7 +620,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
   }
   const meet=createSpiritMeet({db,one,run,transaction,now,requireProfile,persist,getLiveActor,visits,spiritAvailable,enrich});
   const sundaes=createSundaes({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
-  const shop=createSpiritShop({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
+  const shop=createSpiritShop({activeTrial,db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
   const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp,hasEggSpace,egg,random});
   return {...meet,...sundaes,...classroom,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
 }

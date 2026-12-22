@@ -1266,3 +1266,28 @@ test('精灵陪练 · 授权弹窗只显示正在培养的精灵，取消和旧�
     e.db.close();
   }
 });
+
+test('夏日赠礼 · 十四种精灵药品可跨页定位与使用，战斗第三页可用最后一种',async()=>{
+  const e=await setup(),row=await e.born();
+  const stock={leaf:1,spring:1,vitality:1,lemon:1,berry:1,20001:1,20002:1,20003:1,
+    mousse:1,kaleidoscope:1,summerPower:1,summerNutrition:1,summerFruit:1,summerJuice:1};
+  e.db.prepare("UPDATE spirit_state SET data=json_set(data,'$.medicines',json(?)) WHERE account=?")
+    .run(JSON.stringify(stock),e.state.account);
+  e.api.openMedicines('summerNutrition');await settle();
+  assert.equal(e.label('小型营养药剂').dataset.focus,'true');
+  const list=()=>e.get('.spirit-medicine-grid').children;
+  assert.equal(list().length,10);assert.ok(e.label('下一页精灵道具').disabled);
+  assert.equal(e.label('天然果味饮料').disabled,true);
+  const before=e.requests.length;
+  e.label('上一页精灵道具').click();assert.equal(e.label('小型营养药剂'),undefined);
+  assert.equal(e.label('上一页精灵道具').disabled,true);assert.ok(e.label('又一喜万花筒'));
+  e.label('下一页精灵道具').click();assert.equal(e.label('强力药剂').dataset.focus,'true');
+  assert.equal(e.requests.length,before);assert.equal(list().length,10);
+  e.api.openGrowth(row.instanceId);await settle();e.label('教学战斗').click();await settle();
+  e.label('技能').click();e.label('使用水滴冲击').click();await settle();e.label('道具').click();
+  e.label('下一页战斗道具').click();e.label('下一页战斗道具').click();
+  assert.equal(e.label('下一页战斗道具').disabled,true);
+  e.label('天然果味饮料').click();await settle();
+  assert.equal(e.api.state.medicines.find(r=>r.id==='summerJuice'),undefined);
+  assert.equal(e.api.state.medicines.find(r=>r.id==='summerNutrition').count,1);
+});

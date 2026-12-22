@@ -469,7 +469,10 @@
 .companion-panel button.spirit-medicine-slot:disabled{opacity:.8;filter:none;cursor:default}
 .companion-panel button.spirit-medicine-slot:is(:hover,:focus-visible):enabled,.companion-panel button.spirit-medicine-slot[data-focus=true]{background:#fff8c2;border-color:#df9719;box-shadow:0 0 0 2px #ffca46}
 .spirit-medicine-pager{display:flex;justify-content:center;gap:16px;color:#784e23;font:bold 16px/26px Arial}
-.spirit-medicine-pager span{padding:0 10px;border-radius:13px;background:linear-gradient(#bade5c,#6ca822);border:1px solid #528727;color:white;text-shadow:0 1px #48671d;font-size:14px}
+.spirit-medicine-pager button.medicine-page{position:relative;font:inherit;cursor:pointer;min-width:46px;height:28px}
+.spirit-medicine-pager button.medicine-page:disabled{cursor:default;filter:grayscale(1);opacity:.56}
+.spirit-medicine-pager button.medicine-page:focus-visible{outline:3px solid #167f9c;outline-offset:2px}
+.spirit-medicine-pager :is(span,button.medicine-page){padding:0 10px;border-radius:13px;background:linear-gradient(#bade5c,#6ca822);border:1px solid #528727;color:white;text-shadow:0 1px #48671d;font-size:14px}
 .spirit-medicine-note{height:22px;font-size:14px;line-height:22px;color:#6e4518;text-align:center}
 .companion-panel button.fight-action-items{grid-column:1/-1;background:linear-gradient(#b2e74e,#52970d);text-shadow:0 1px #2f5a0e;height:34px}
 .fight-log.fight-medicines{height:137px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-around;gap:12px;padding:8px 10px;overflow:visible}

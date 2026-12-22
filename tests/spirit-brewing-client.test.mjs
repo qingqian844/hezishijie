@@ -39,7 +39,13 @@ function ui(t){
  };
  const shop=()=>store.getSpiritShop(account,context);
  const order=()=>store.spiritShopAction(account,calls.at(-1).options.body,context);
- return {root,calls,updates,shop,order,rooms,anchor,document,select,click,read,result,show,refresh:()=>refresh,
+ const trial=()=>{
+  actors.set(account,{account,scene:'4',server:1,sessionId:context.sessionId});
+  store.savePosition(account,{server:1,scene:'4',visitOwner:''});
+  const {day,slot,ticket}=store.getDreamTrial(account,context).trial;
+  store.dreamTrialAction(account,{action:'claim',day,slot,ticket,requestId:randomUUID(),confirmed:true},context);
+ };
+ return {root,calls,updates,shop,order,rooms,anchor,document,select,click,read,result,show,trial,refresh:()=>refresh,
   owner:v=>owner=v,enter:scene=>{enter(scene);root.BoxScenes.current=scene;local=profile();}};
 }
 
@@ -159,4 +165,29 @@ test('商城拒收错价、错药、错数量和旧站台的回执，关闭后�
  }
  const last=calls.at(-1);root.emit('box:scenechanged');assert.equal(last.options.signal.aborted,true);
  last.resolve(order());await settle();assert.equal(updates.length,1);assert.equal(select('.brew-shop'),null);
+});
+
+test('夏日赠礼 · 不冒充购买，重查同一笔，错误品种和数量不能入包，恢复后直达正确药品',async t=>{
+ const {root,select,click,calls,enter,shop,order,trial,updates}=ui(t);
+ trial();enter('spiritRoom');
+ const found=[];
+ root.BoxCompanions={openMedicines:id=>found.push(id)};
+ assert.ok(root.BoxBrewing.openShop());calls.at(-1).resolve(shop());await settle();
+ click('.shop-gift');assert.match(select('.shop-summer').textContent,/小型营养药剂/);
+ click('.brew-primary');assert.ok(select('.shop-gift').disabled);click('.brew-secondary');
+ assert.equal(calls.length,1);
+ click('.brew-primary');const button=click('.brew-primary');button.click();
+ const call=calls.at(-1),data=order();assert.equal(calls.length,2);
+ const original=structuredClone(data);
+ data.receipt.items[2].id='leaf';call.resolve(data);await settle();
+ assert.equal(updates.length,1);assert.equal(select('.brew-primary').textContent,'查收回执');
+ click('.brew-primary');const retry=calls.at(-1);
+ assert.deepEqual(retry.options.body,call.options.body);const broken=order();
+ broken.shop.summer.rows[0].count=2;retry.resolve(broken);await settle();
+ assert.equal(updates.length,1);click('.brew-primary');const reply=order();
+ assert.equal(reply.replayed,true);assert.deepEqual(reply.receipt,original.receipt);
+ calls.at(-1).resolve(reply);await settle();assert.equal(updates.length,2);
+ assert.match(select('.brew-message').textContent,/原回执/);
+ assert.equal(select('.brew-primary').textContent,'去精灵背包');click('.brew-primary');
+ assert.deepEqual(found,['summerPower']);assert.equal(select('.brew-shop'),null);
 });

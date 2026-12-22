@@ -14,11 +14,17 @@ const medicines=[
   ['20002','宠物糖果·薄荷',0,12,'candy-20002.svg'],
   ['20003','宠物糖果·星光',10,8,'candy-20003.svg'],
   ['mousse','又一喜慕丝',70,70,'mousse.svg'],
-  ['kaleidoscope','又一喜万花筒',80,80,'kaleidoscope.svg']
+  ['kaleidoscope','又一喜万花筒',80,80,'kaleidoscope.svg'],
+  // July gift names in 7k7k 500583. Per-item effects are local.
+  ['summerPower','强力药剂',60,30,'summerPower.svg'],
+  ['summerNutrition','小型营养药剂',30,15,'summerNutrition.svg'],
+  ['summerFruit','天然果味胶囊',30,0,'summerFruit.svg'],
+  ['summerJuice','天然果味饮料',0,25,'summerJuice.svg']
 ].map(([id,name,hp,mp,file])=>({
   id,name,hp,mp,image:'/legacy/UI/spirit-learning/'+file,
   description:[hp&&'HP +'+hp,mp&&'MP +'+mp].filter(Boolean).join('，')+'。在精灵背包或单人战斗中使用。'
 }));
+export const SUMMER_KIT=kit({summerPower:1,summerNutrition:1,summerFruit:1,summerJuice:1});
 export const LESSON_KIT=kit({leaf:3,spring:3});
 export const TASK_KIT=kit({vitality:1});
 export const STARTER_KIT=kit({lemon:1,berry:1});

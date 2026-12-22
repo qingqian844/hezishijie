@@ -1014,9 +1014,15 @@
     }
     return grid;
   }
-  function medicinePager(){
+  function medicinePager(page=0,total=1,turn){
     const pager=make('div','spirit-medicine-pager');
-    pager.append(make('span','','◀'),make('b','','1/1'),make('span','','▶'));
+    function arrow(delta){
+      const icon=delta<0?'◀':'▶',to=page+delta;
+      if(total===1)return make('span','',icon);
+      const el=button('medicine-page',delta<0?'上一页精灵道具':'下一页精灵道具',()=>turn(to));
+      el.disabled=to<0||to>=total;el.textContent=icon;return el;
+    }
+    pager.append(arrow(-1),make('b','',(page+1)+'/'+total),arrow(1));
     return pager;
   }
   function renderMedicineBag(info,row){
@@ -1024,7 +1030,9 @@
     const active=rows.find(r=>r.id===medicineFocus)||rows[0];
     info.classList.add('bag-medicines');
     const locked=spiritLocked(row);
-    const grid=medicineGrid(rows,10,item=>{
+    const page=Math.floor(Math.max(0,rows.indexOf(active))/10),total=Math.max(1,Math.ceil(rows.length/10));
+    const visible=rows.slice(page*10,page*10+10);
+    const grid=medicineGrid(visible,10,item=>{
       if(busy||locked||decision||!usableMedicine(item,row)||profile.revision!==expectedRevision)return;
       medicineFocus=item.id;medicineReceipt=null;
       const use=async()=>{
@@ -1045,12 +1053,16 @@
       active.name+' · '+medicineEffect(active)+(usableMedicine(active,row)?'':'（已满）');
     if(medicineReceipt&&(medicineReceipt.instanceId!==row.instanceId||medicineReceipt.revision!==profile.revision))medicineReceipt=null;
     const note=make('div','spirit-medicine-note',medicineReceipt?.message||hint);note.setAttribute('role','status');
-    for(let i=0;i<rows.length;i++){
+    for(let i=0;i<visible.length;i++){
       const slot=grid.children[i];
       const describe=()=>{medicineReceipt=null;note.textContent=slot.title;};
       slot.addEventListener('mouseenter',describe);slot.addEventListener('focus',describe);
     }
-    info.append(grid,medicinePager(),note);
+    info.append(grid,medicinePager(page,total,to=>{
+      if(token!==revision||kind!=='storage'||selectedSpirit!==row.instanceId||detailTab!=='items'||
+         busy||decision||!grid.isConnected||!rows[to*10])return;
+      medicineFocus=rows[to*10].id;medicineReceipt=null;renderStorage();
+    }),note);
   }
   function bagTabFace(control,label,selected){
     const face=make('span','bag-tab-art'),img=make('img');

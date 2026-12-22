@@ -108,3 +108,74 @@ test('药品溢出、盒币不足及订单记录失败整笔回滚，恰好 99 �
  const paid=buy(body);assert.equal(paid.receipt.after,99);assert.equal(paid.shop.coins,0);
  assert.equal(buy(body).replayed,true);
 });
+
+function summerSetup(t){
+ const x=setup(t),{a,store,enter,view}=x;
+ const activate=()=>{
+  a.visit('4');
+  const {day,slot,ticket}=store.getDreamTrial(a.account,a.context).trial;
+  store.dreamTrialAction(a.account,{action:'claim',day,slot,ticket,requestId:randomUUID(),confirmed:true},a.context);
+  enter();
+ };
+ const ask=()=>({action:'summerKit',version:1,requestId:randomUUID(),confirmed:true,server:1,until:view().summer.until});
+ return {...x,activate,ask};
+}
+
+test('夏日精灵赠礼 · 个人体验只领一次，和商城购买分单，背包和战斗都能使用',async t=>{
+ const x=summerSetup(t),{a,store,activate,ask,spirit,buy,quote,id,view}=x;
+ const post=await activityApi(t,x),route='spirits/shop/action';
+ assert.equal(view().summer.until,null);
+ assert.equal((await post(a,route,{...ask(),until:x.now()+1000})).code,'SPIRIT_SHOP_EXPIRED');
+ activate();
+ const quoteBody=quote('spring',1),request=ask(),profile=a.profile();
+ for(const extra of [{until:request.until+1},{quantity:2},{confirmed:false},{account:a.account},{medicineId:'summerPower'}]){
+  assert.throws(()=>buy({...request,...extra}),{code:extra.until?'SPIRIT_SHOP_CHANGED':'SPIRIT_SHOP_FIELDS'});
+ }
+ const data=await post(a,route,request);
+ assert.equal(data.status,200);assert.equal(data.profile.coins,profile.coins);
+ assert.equal(data.shop.last,null);assert.deepEqual(data.receipt,data.shop.summer.claim);
+ const names=['强力药剂','小型营养药剂','天然果味胶囊','天然果味饮料'];
+ assert.deepEqual(data.shop.summer.rows.map(r=>r.name),names);
+ assert.ok(data.shop.summer.rows.every(r=>r.stock===1&&r.count===1));
+ assert.throws(()=>buy(ask()),{code:'SPIRIT_SHOP_TAKEN'});
+ assert.throws(()=>buy({...quoteBody,requestId:request.requestId}),{code:'SPIRIT_SHOP_CONFLICT'});
+ assert.throws(()=>buy({...request,until:request.until+1}),{code:'SPIRIT_SHOP_CONFLICT'});
+ const full=()=>spirit({action:'useMedicine',instanceId:id,medicineId:'summerNutrition',expectedRevision:a.profile().revision});
+ assert.throws(full,{code:'MEDICINE_FULL'});assert.equal(view().summer.rows[1].stock,1);
+ const start=()=>spirit({action:'startFight',mode:'trial',instanceId:id}).fight;
+ let fight=start();
+ for(let n=0;n<2;n++)fight=spirit({action:'fightTurn',fightId:fight.fightId,expectedTurn:n,move:'element'}).spirits.fight;
+ spirit({action:'abandonFight',fightId:fight.fightId});
+ assert.equal(full().spirits.owned[0].mp,71);
+ fight=start();const turn={action:'fightTurn',fightId:fight.fightId,expectedTurn:0,move:'medicine',medicineId:'summerJuice'};
+ assert.equal(spirit(turn).spirits.fight.player.mp,80);assert.throws(()=>spirit(turn),{code:'FIGHT_TURN'});
+ assert.deepEqual(view().summer.rows.map(r=>r.stock),[1,0,1,0]);
+ buy(quoteBody);assert.equal(view().last.requestId,quoteBody.requestId);
+ x.tick(86400001);assert.equal(view().summer.until,null);
+ const fresh=createStore({filename:x.filename,now:x.now,getLiveActor:k=>x.actors.get(k)});
+ try{
+  const replay=fresh.spiritShopAction(a.account,request,a.context);
+  assert.equal(replay.replayed,true);assert.deepEqual(replay.receipt,data.receipt);
+  assert.deepEqual(replay.shop,view());assert.equal(replay.profile.coins,profile.coins-180);
+ }finally{fresh.close();}
+});
+
+test('夏日精灵赠礼 · 本人小屋且在有效期内，换服、回滚及药品溢出不记领取',async t=>{
+ const x=summerSetup(t),{store,actors,enter,a,activate,ask,buy,quote,view,db,tick,now}=x;
+ activate();
+ const req=ask(),fixture=quote();buy(fixture);
+ assert.throws(()=>buy({...req,requestId:fixture.requestId}),{code:'SPIRIT_SHOP_CONFLICT'});
+ const bad=()=>assert.throws(()=>buy(req),{code:'SPIRIT_SHOP_ROOM'});
+ actors.delete(a.account);bad();
+ enter('spiritRoom',a.account,2);bad();enter('home');bad();
+ enter();const actor=actors.get(a.account);actor.owner='other';bad();actor.owner=a.account;
+ const profile=a.profile(),before=view().summer;
+ db.exec("CREATE TRIGGER rejectKit BEFORE INSERT ON spirit_summer_kits BEGIN SELECT RAISE(ABORT,'rollback kit'); END");
+ assert.throws(()=>buy(req),/rollback kit/);db.exec('DROP TRIGGER rejectKit');
+ assert.deepEqual(a.profile(),profile);assert.deepEqual(view().summer,before);
+ db.prepare("UPDATE spirit_state SET data=json_set(data,'$.medicines.summerJuice',?) WHERE account=?").run(Number.MAX_SAFE_INTEGER,a.account);
+ assert.throws(()=>buy(req),{code:'MEDICINE_LIMIT'});
+ assert.deepEqual(view().summer.rows.map(r=>r.stock),[0,0,0,Number.MAX_SAFE_INTEGER]);
+ tick(req.until-now());assert.throws(()=>buy(req),{code:'SPIRIT_SHOP_EXPIRED'});
+ assert.equal(store.getSpiritShop(a.account,a.context).shop.summer.claim,null);
+});

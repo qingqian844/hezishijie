@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">
+ <title>强力药剂</title>
+ <defs><linearGradient id="fill" x2=".6" y2="1"><stop stop-color="#ffe184"/><stop offset=".61" stop-color="#f26c36"/><stop offset="1" stop-color="#992532"/></linearGradient></defs>
+ <ellipse cx="50" cy="90" rx="32" ry="6" fill="#2b4c78" opacity=".18"/>
+ <g stroke="#992532" stroke-width="4.3">
+ <path d="M40 13H60V30L79 45Q97 64 71 88H29Q4 65 21 45L40 30Z" fill="#ffefd5"/>
+ <path d="M23 50Q39 55 58 48Q73 43 77 49Q88 68 68 83H32Q13 66 23 50Z" fill="url(#fill)" stroke="none"/>
+ <rect x="35" y="6" width="30" height="16" rx="6" fill="#cb813a"/><rect x="31" y="19" width="38" height="10" rx="5" fill="#ffe06d"/>
+ <path d="M30 72Q21 59 33 43" fill="none" stroke="#fff" stroke-width="6"/>
+ <path d="M57 37L37 63H49L44 79L67 54H55Z" fill="#fff07e" stroke-width="3"/>
+ </g>
+</svg>

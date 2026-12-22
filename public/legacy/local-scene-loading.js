@@ -24,7 +24,7 @@
     {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-419']},
     {rooms:['2'],id:'sundaes',title:'精灵雪糕铺',files:['local-spirit-sundaes.css?v=video-371']},
     {rooms:['spiritRoom'],id:'classroom',title:'精灵教室',files:['local-spirit-classroom.css?v=video-369']},
-    {rooms:['farm','spiritRoom'],id:'brewing',title:'精灵配方',files:['local-spirit-brewing.css?v=video-367']},
+    {rooms:['farm','spiritRoom'],id:'brewing',title:'精灵配方',files:['local-spirit-brewing.css?v=video-424']},
     {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-415','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-392']},
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-98']},
     {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone','hmos','mosNest',...Array.from({length:12},(_,i)=>'mos'+String(i+1).padStart(2,'0'))],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-243']},
@@ -70,7 +70,7 @@
     if(scene==='spiritRoom'&&root.document.getElementById('classroomStylesAnchor'))
       jobs.push(loadActivity('local-spirit-classroom.js?v=video-369','BoxClassroom','精灵教室','open'));
     if((scene==='farm'||scene==='spiritRoom')&&root.document.getElementById('brewingStylesAnchor'))
-      jobs.push(loadActivity('local-spirit-brewing.js?v=video-367','BoxBrewing','精灵配方','open'));
+      jobs.push(loadActivity('local-spirit-brewing.js?v=video-424','BoxBrewing','精灵配方','open'));
     if((scene==='garage'||scene==='garageInventory')&&root.document.getElementById('garageActivitiesAnchor')){
       jobs.push(loadActivity('local-garage-growth.js?v=video-397','BoxGarageGrowth','我的赛车','init'));
       if(scene==='garage')jobs.push(
