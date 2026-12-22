@@ -1,5 +1,6 @@
 // 2015-02-07 12:34:45: six blue plinths, 拜访 and 足迹. The permission
 // switch and the last-visit rule are local, not a reconstruction of rewards.
+import {sportsClock} from './sports-season.mjs';
 import {ApiError} from './auth.mjs';
 import {SPIRIT_BY_ID,SPIRIT_RULES,spiritForm} from './spirit-catalog.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -96,18 +97,19 @@ export function createSpiritVisits({unity,db,one,run,all,now,transaction,require
     const visit=resolveVisit(visitor,owner,'spiritRoom'),offers=[];
     if(!visit.readOnly)return {rows:[],offers};
     const profile=requireProfile(visit.ownerAccount),rows=displaySpirits(profile);
-    const week=unity?.slot(visitor,'friendship',time);
-    if(week==null||!rows.length)return {rows,offers};
+    if(!unity||!rows.length)return {rows,offers};
+    const {week}=sportsClock(time);
+    const contest=unity.slot(visitor,'friendship',time)===week;
     // Never send a host instance id, training clock, HP, trait or bag.
     // A new door revision also retires any previous invitation.
     const saved=one('SELECT data FROM spirit_state WHERE account=?',visit.ownerAccount);
     const tasks=saved?JSON.parse(saved.data).training:[],revision=door(visit.ownerAccount).revision;
     displaySlots(profile).forEach((row,i)=>{
       const invite=tasks?.find(t=>t.instanceId===row.instanceId)?.practice;
-      if(invite?.week!==week||invite.door!==revision||!rows[i].level||!invite.id)return;
+      if(invite?.week!==week||(!contest&&!invite.allFriends)||invite.door!==revision||!rows[i].level||!invite.id)return;
       const remaining=practiceRemaining(owner,row.instanceId,time);
-      const challenge=invite.id+':'+practiceDay(time)+':'+remaining;
-      Object.assign(rows[i],{challenge,remaining});
+      const challenge=invite.id+':'+practiceDay(time)+':'+remaining+(contest?'':':pk');
+      Object.assign(rows[i],{challenge,remaining,...(!contest?{ordinary:true}:{})});
       offers.push({rival:rows[i],id:invite.id,instanceId:row.instanceId});
     });
     return {rows,offers};
@@ -118,6 +120,8 @@ export function createSpiritVisits({unity,db,one,run,all,now,transaction,require
   function practiceRival(visitor,owner,challenge,time,opening){
     const {offers}=projection(visitor,owner,time);
     const offer=offers.find(p=>opening?p.rival.challenge===challenge:p.id===challenge);
+    if(!offer&&opening&&unity?.slot(visitor,'friendship',time)==null&&!challenge.endsWith(':pk'))
+      fail(409,'PRACTICE_TIME','本次陪练仅对赛期内已报名的好友开放。');
     if(!offer)fail(409,'PRACTICE_CLOSED','陪练或次数有变化，请重新查看好友展台。');
     if(!opening)return offer.rival;
     if(!offer.rival.remaining)fail(409,'PRACTICE_LIMIT','这只精灵今天已接受两次挑战。');

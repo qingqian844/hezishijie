@@ -893,7 +893,10 @@
     box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',choice.message);
     box.append(make('p','',choice.message));
     if(IDS.has(choice.id))box.append(picture(choice.id,choice.message.startsWith('首领')?'今日首领':'发现新精灵','spirit-decision-art'));
-    if(choice.preview?.party){
+    if(choice.preview?.practice){
+      box.classList.add('practice-choice');
+      box.append(battlePortrait(choice.preview.practice,'spirit-decision-art'));
+    }else if(choice.preview?.party){
       box.classList.add('party-choice');
       const team=make('div','party-preview');
       const rows=ownedSpirits();
@@ -1593,21 +1596,25 @@
     if(busy||!rival?.challenge||!IDS.has(rival.id)||!trialHere(context)||!root.BoxAPI?.request)return false;
     profile=root.BoxAPI.getProfile();trialContext=context;trialSelected='';trialPage=1;
     trialReady=false;trialLoading=true;trialProfileRevision=profile.revision;spiritState=null;
-    settings.stopMovement?.();mount('trial','友谊PK赛');layer.classList.add('companion-tower','companion-friendship');
+    settings.stopMovement?.();mount('trial',rival.ordinary?'好友精灵PK':'友谊PK赛');layer.classList.add('companion-tower','companion-friendship');
     renderTrial();return reloadTrial();
   }
   function renderFriendPractice(){
     const context=trialContext,token=revision,id=++trialRender,{owner,rival:first}=context.friend;
     const approval=first.challenge.split(':')[0];
     const updated=spiritState?.practiceRivals?.find(r=>r.challenge?.split(':')[0]===approval&&r.id===first.id);
-    const rival=updated||first,withdrawn=trialReady&&!updated,left=rival.remaining;
+    const rival=updated||first,withdrawn=trialReady&&!updated,left=rival.remaining,ordinary=!!rival.ordinary;
     const ready=()=>context===trialContext&&trialHere(context)&&token===revision&&id===trialRender&&
       kind==='trial'&&!busy&&trialReady&&!trialLoading;
     panel.replaceChildren();closeControl();
-    panel.append(make('h2','spire-title','友谊PK赛'));
+    panel.append(make('h2','spire-title',ordinary?'好友精灵PK':'友谊PK赛'));
     toolControl('重新读取','spire-reload',()=>reloadTrial(),busy||trialLoading);
     const guide=make('div','spire-chart practice-guide');
-    guide.append(make('b','','第三季 · 团结圈圈'),make('strong','','胜一场 +10'),
+    if(ordinary)guide.append(make('b','','好友陪练'),make('strong','','精灵经验 +50'),
+      make('p','','胜利获得 · 本地数值'),
+      make('p','','每只陪练每天接受两次挑战。开战占一次，与友谊赛共用。'),
+      make('p','','只消耗自己的体力、魔法和道具。本场不计奥运分。'));
+    else guide.append(make('b','','第三季 · 团结圈圈'),make('strong','','胜一场 +10'),
       make('p','','周四、周五开放'),
       make('p','','每只陪练每天接受两次挑战。只消耗自己的体力、魔法和道具。'),
       make('p','','本地规则 · 开战扣一次，胜利另得 50 经验。'));
@@ -1615,12 +1622,12 @@
     const middle=make('div','spire-target');
     middle.append(make('h3','','好友的陪练精灵'),battlePortrait(rival,'spire-foe'),
       make('p','',rival.name+' LV'+levelText(rival)),make('p','practice-remaining',trialLoading?'正在读取陪练次数…':withdrawn?'本次陪练已结束':left===0?'今日两次挑战已满':'今日可挑战 '+left+' / 2 次'));
-    const {rows,selected,locked}=challengeTeam(middle,ready,'友谊赛',true);
+    const {rows,selected,locked}=challengeTeam(middle,ready,ordinary?'好友陪练':'友谊赛',true);
     const active=spiritState?.fight?.status==='active';
     if(active)toolControl('继续已有战斗','spire-go',()=>{if(ready())openBattle();},!ready());
     else if(!rows.length||left===0||withdrawn)toolControl('返回小屋','spire-go',close,false);
     else{
-      toolControl('开始友谊赛','spire-go',()=>{
+      toolControl(ordinary?'开始挑战':'开始友谊赛','spire-go',()=>{
         if(!ready()||!selected||locked||!selected.hp)return;
         startBattle(selected.instanceId,'friendship',{owner,challenge:rival.challenge});
       },!ready()||!selected||locked||!selected.hp);
@@ -1971,20 +1978,29 @@
     bar.setAttribute('aria-valuenow',String(Math.floor(value*100)));bar.setAttribute('aria-valuetext',caption);
     bar.append(fill,make('strong','',caption));panel.append(bar);
   }
+  function activePractice(task,offer){
+    const share=task?.practice;
+    return offer&&share&&share.door===offer.door&&share.week===offer.week&&(share.allFriends||offer.contest)?share:null;
+  }
   function practiceControl(row,task){
     const offer=spiritState?.practice;
     if(!task||!offer?.slots?.includes(row.instanceId)||!inNursery())return;
     if(!offer.enabled){
       toolControl('去拜访簿开门','growth-practice',()=>openVisits('friends'));return;
     }
-    const previous=task.practice?.door===offer.door&&task.practice?.week===offer.week?task.practice.id:null;
+    const previous=activePractice(task,offer)?.id||null;
     const command={action:'shareTraining',instanceId:row.instanceId,startedAt:task.startedAt,
       week:offer.week,door:offer.door,enabled:!previous,previous};
     toolControl(previous?'停止陪练':'开放陪练','growth-practice',()=>{
       if(busy||!inNursery()||kind!=='growth'||spiritState?.practice!==offer)return;
-      const send=()=>{if(inNursery()&&kind==='growth'&&spiritState?.practice===offer)act(command);};
-      if(previous)return send();
-      askSpirit('把'+row.name+'设为友谊赛陪练？已报名好友每天共可挑战这只精灵两次。领取培养经验或关门后结束。',[['再想想'],['开放陪练',send]]);
+      const send=friends=>{if(inNursery()&&kind==='growth'&&spiritState?.practice===offer)
+        act(friends?{...command,audience:'friends'}:command);};
+      if(previous)return send(false);
+      const actions=[['再想想']];
+      if(offer.contest)actions.push(['仅参赛好友',()=>send(false)]);
+      actions.push(['全部好友',()=>send(true)]);
+      askSpirit(row.name+'今天还可接受 '+offer.remaining[row.instanceId]+' 次挑战。\n'+
+        (offer.contest?'参赛好友仅限周四、周五。\n':'')+'全部好友可陪练至周三结束，未报名也能玩。\n领取培养经验、停用或关门后结束。',actions,'',{practice:row});
     });
   }
   function renderGrowth(){
@@ -2007,7 +2023,8 @@
     if(row.location==='storage')toolControl('返回仓库','growth-back',()=>locateStored(row));
     else toolControl('返回背包','growth-back',()=>{spiritTab='bag';openStorage();});
     practiceControl(row,task);
-    const trainingInfo=task?'本次培养可领取 '+task.xp+' 经验。'+(task.practice?' 陪练每日最多两次。':''):row.level===rules?.maxLevel?'当前已满级，不再收取培养费。':rules?'培养获得 '+rules.trainXp+' 经验，需 '+Math.ceil(rules.trainMs/1000)+' 秒。':'正在读取培养条件。';
+    const shared=activePractice(task,spiritState?.practice);
+    const trainingInfo=task?'本次培养可领取 '+task.xp+' 经验。'+(shared?(shared.allFriends?' 全部好友可挑战。':' 仅参赛好友可挑战。'):''):row.level===rules?.maxLevel?'当前已满级，不再收取培养费。':rules?'培养获得 '+rules.trainXp+' 经验，需 '+Math.ceil(rules.trainMs/1000)+' 秒。':'正在读取培养条件。';
     panel.append(make('p','growth-rule-notice',trainingInfo+(rules&&!row.evolution&&!classic(row.id)?' 进化需要 LV'+rules.evolutionLevel+'。':'')),statusText());
     eventHours();if(task||spiritState?.event)countdown();else{clearInterval(countdownTimer);countdownTimer=null;}
     renderDecision();
@@ -2350,6 +2367,9 @@
         (reward?.compass?.itemId==='16011'&&reward.compass.source===fight.fightId?
           '\n经验 +'+reward.xp+' · 指南针 +1'+(reward.chestCount===2?'\n返回闯关页开两个宝箱':reward.chest?'\n返回闯关页挑选宝箱':''):'\n本次没有通关'):
         fight.mode==='friendship'?
+        fight.friendship?.ordinary?
+        (reward?.xp===50&&[1,2].includes(fight.friendship.attempt)&&!reward.sports?
+          '\n经验 +50'+(reward.levels>0?' · 升级啦！':'')+'\n好友陪练 · 不计奥运分':'\n好友陪练 · 未得经验'):
         (reward?.sports?.itemId==='60013'&&reward.sports.source===fight.fightId&&reward.sports.amount===10?
           '\n团结圈圈 +10'+(reward.xp===50&&[1,2].includes(fight.friendship?.attempt)?'\n经验 +50'+(reward.levels>0?' · 升级啦！':''):''):'\n本场未计分'):
         reward&&fight.mode==='mirror'?

@@ -826,3 +826,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 展台和访客自己的 spirits.practiceRivals 返回 challenge 和 remaining。只投影开启陪练的有限公开属性，不返回主人个体编号、背包或计时。主人自己的 practice.remaining 按个体记录余量。发起 `startFight` 时照传刚读的 challenge，开局后通过原房间的 spirit-display 更新在场访客。挑战资格过期或余量已变请重读，余量耗尽返回 PRACTICE_LIMIT。
 - spirit_practice_days 按主人、精灵个体、北京自然日记入场次数。写入战局与扣次同事务。存档中的 friendship 保存当日第几场（attempt）与原陪练授权，后续回合不再占名额。已满两次仍可打完已开的战局。胜利时 reward 的 xp 和 levels 跟出战者、sports 跟第三季同步写入，已结束回合不重复发放。
+
+### 普通好友陪练（第 422 批）
+
+- 主人 practice.contest 表示当前是否为友谊赛时段。`shareTraining` 开启时可以明确传 `audience: "friends"`，对已通过好友关系核验的访客开放至本周结束。不传则沿用原有的赛期授权。停用不传 audience。旧邀请和已过期的授权都不会默认扩展。
+- 非参赛场次的展示记录含 `ordinary: true`。服务端按报名、时段和主人授权返回对应 challenge，重新报名后需重读展台。个人奖励单独记在 reward.xp 和 levels。普通挑战没有 sports 字段，赛后不会因新报名或换日追加积分。

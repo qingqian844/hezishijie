@@ -1237,3 +1237,32 @@ test('七月暑期时段 · 普通试炼和镜像都在下午 4 点结束，八�
   assert.match(e.get('.field-hours').textContent,/13:00–17:00/);assert.match(e.get('.field-tally').textContent,/剩 184/);
  }finally{e.api.close();e.db.close();}
 });
+
+test('精灵陪练 · 授权弹窗只显示正在培养的精灵，取消和旧按钮不变更范围',async()=>{
+  const {sportsClock}=await import('../server/sports-season.mjs');
+  for(const contest of [true,false]){
+    const pet={id:'dropBaby',instanceId:'water',xp:0,location:'storage'};
+    const e=await setup({scene:'spiritRoom',server:1,visitOwner:'1000001',inventory:{spirits:[pet],transports:[]}},
+      {season:{unity:{period:(_,time)=>contest?sportsClock(time).week:null}},
+       visits:{spiritDoor:()=>({enabled:true,revision:1}),practiceRemaining:()=>2}});
+    nursery(e);await settle();e.api.openGrowth('water');await settle();e.label('培养 10币').click();await settle();
+    e.label('开放陪练').click();
+    const stale=e.label('全部好友'),copy=e.get('.practice-choice').textContent;
+    assert.match(copy,/水滴宝宝今天还可接受 2 次挑战/);
+    assert.doesNotMatch(copy,/undefined|技能|余额/);
+    assert.ok(e.get('.spirit-decision-art'));assert.ok(!e.get('.skill-compare'));
+    assert.equal(!!e.label('仅参赛好友'),contest);
+    const n=e.requests.length;e.label('再想想').click();stale.click();
+    assert.equal(e.requests.length,n);
+    e.label('开放陪练').click();e.label('全部好友').click();await settle();
+    assert.equal(e.requests.filter(r=>r.opts?.body?.audience==='friends').length,1);
+    assert.ok(e.label('停止陪练'));
+    assert.match(e.get('.growth-rule-notice').textContent,/全部好友可挑战/);
+    e.label('停止陪练').click();await settle();assert.ok(e.label('开放陪练'));
+    if(contest){
+      e.label('开放陪练').click();e.label('仅参赛好友').click();await settle();
+      assert.match(e.get('.growth-rule-notice').textContent,/仅参赛好友可挑战/);
+    }
+    e.db.close();
+  }
+});

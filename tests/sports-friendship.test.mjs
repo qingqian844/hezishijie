@@ -292,3 +292,75 @@ test('训练中的精灵 · 旧版本已开战且没有扣次凭据的场次保�
  assert.equal(f.status,'won');assert.equal(f.reward.xp,undefined);assert.equal(a.profile().inventory.spirits[0].xp,0);
  assert.equal(score().points,10);assert.equal(g.view()[0].remaining,2);
 });
+
+function openPK(g){
+ g.send(g.b,{...g.invite(),audience:'friends'});
+}
+function guestPet(g){
+ const {egg}=g.store.chooseStarterEgg(g.c.account,'numbMonkey');
+ return g.send(g.c,{action:'instantHatch',eggId:egg.eggId}).hatched;
+}
+function playPK(g,p,f){
+ for(let i=0;i<20&&f.status==='active';i++)f=g.send(p,g.turn(f)).spirits.fight;
+ assert.equal(f.status,'won');return f;
+}
+
+test('精灵 PK · 比赛日须房主另行同意，普通访客未入队也能挑战，报名后才开的场次计团结圈圈',t=>{
+ const g=setup(t),{a,b,c,enrol,send,view,share,invite,start,join}=g;
+ const pet=guestPet(g);enrol();const old=share();
+ assert.equal(view(c)[0].challenge,undefined);
+ const cmd=key=>({...start(key),instanceId:pet.instanceId});
+ assert.throws(()=>send(c,cmd(old)),{code:'PRACTICE_TIME'});
+ assert.throws(()=>send(b,{...invite(false),audience:'friends'}),{code:'PRACTICE_FIELDS'});
+ send(b,invite(false));openPK(g);
+ const token=view(c)[0].challenge,season=view(a)[0].challenge,snapshot=g.hostData();
+ assert.equal(view(c)[0].ordinary,true);assert.equal(view(a)[0].ordinary,undefined);
+ assert.notEqual(token,season);
+ assert.throws(()=>send(c,cmd(season)),{code:'PRACTICE_TIME'});
+ assert.throws(()=>send(a,start(token)),{code:'PRACTICE_CLOSED'});
+ const first=send(c,cmd(token)).fight;assert.equal(first.friendship.ordinary,true);
+ join(c);
+ const end=playPK(g,c,first);
+ assert.deepEqual(end.reward,{xp:50,levels:1});assert.equal(c.profile().inventory.spirits[0].xp,50);
+ assert.equal(view(c)[0].ordinary,undefined);assert.equal(view(c)[0].remaining,1);
+ assert.equal(g.read(c).unity.now.matches[0].me.points,0);
+ const next=playPK(g,c,send(c,cmd(view(c)[0].challenge)).fight);
+ assert.equal(next.reward.sports.amount,10);assert.equal(g.read(c).unity.now.matches[0].me.points,10);
+ assert.equal(view(a)[0].remaining,0);assert.deepEqual(g.hostData(),snapshot);
+});
+
+test('精灵 PK · 非赛日对全部好友开放，拒绝旧报名凭据、撤回、关门和跨周的授权',t=>{
+ const g=setup(t),{a,b,c,enrol,send,state,view,invite,start,tick,door}=g;
+ enrol();const old=g.share();tick(2*86400000);
+ assert.equal(state(b).practice.contest,false);assert.equal(view(a)[0].challenge,undefined);
+ assert.throws(()=>send(a,start(old)),{code:'PRACTICE_TIME'});
+ const command={...invite(),previous:null};
+ for(const audience of ['all','team',false,{},null])
+  assert.throws(()=>send(b,{...command,audience}),{code:'PRACTICE_FIELDS'});
+ send(b,{...command,audience:'friends'});
+ assert.equal(view(c)[0].ordinary,true);
+ const token=view(a)[0].challenge;
+ assert.throws(()=>send(a,{...start(token),ordinary:true}),e=>e.status===400);
+ const f=send(a,start(token)).fight;assert.equal(f.friendship.ordinary,true);
+ send(b,invite(false));assert.throws(()=>send(a,g.turn(f)),{code:'PRACTICE_CLOSED'});
+ send(a,{action:'abandonFight',fightId:f.fightId});
+ openPK(g);assert.equal(view(a)[0].remaining,1);
+ door(false);door(true);assert.equal(view(c)[0].challenge,undefined);
+ openPK(g);
+ tick(Date.parse('2026-12-16T15:59:59.500Z')-g.now());
+ const current=send(a,start(view(a)[0].challenge)).fight;
+ tick(500);assert.equal(view(c)[0].challenge,undefined);
+ assert.throws(()=>send(a,g.turn(current)),{code:'PRACTICE_TIME'});
+});
+
+test('精灵 PK · 赛期结束后只有全部好友授权延续，普通胜场不加任一赛季积分',t=>{
+ const g=setup(t);g.enrol();openPK(g);
+ const seasonal=g.view()[0].challenge;
+ g.tick(2*86400000);
+ const pet=g.view()[0];assert.equal(pet.ordinary,true);assert.notEqual(pet.challenge,seasonal);
+ const before=g.read(),host=g.hostData();
+ const f=playPK(g,g.a,g.send(g.a,g.start(pet.challenge)).fight);
+ assert.deepEqual(f.reward,{xp:50,levels:1});
+ assert.deepEqual(g.read(),before);assert.deepEqual(g.hostData(),host);
+ assert.equal(g.db.prepare('SELECT count(*) n FROM sports_rings').get().n,0);
+});
