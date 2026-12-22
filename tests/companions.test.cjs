@@ -1047,3 +1047,29 @@ test('换将回执与选中实例不一致只重读，不重复换将',async t=>
   assert.equal(e.requests.slice(reads).filter(r=>r.opts?.body?.move==='switch').length,1);
   assert.equal(e.requests.at(-1).url,'/api/spirits');assert.equal(e.api.state.fight.party.activeId,'two');
 });
+
+test('镜像寻蛋 · 旧星章备战、失效按钮、收获登记和普通首胜分栏',async()=>{
+  const e=await setup({scene:'mirrorWetland',server:1});
+  try{
+    await e.born('numbMonkey');
+    const scenes=JSON.parse(fs.readFileSync(path.join(__dirname,'../public/legacy/local-scenes.js'),'utf8').match(/const SCENES = (.*);/)[1]);
+    e.context.BoxScenes={current:'mirrorWetland',scenes};
+    e.db.prepare("UPDATE spirit_state SET data=json_set(data,'$.mirrorWins',json_array('100001'))").run();
+    await e.api.openMirror('100001',()=>{});
+    e.label('再战寻蛋').click();e.label('选择镜像精灵 火精灵 LV1').click();
+    const stale=e.label('开始寻蛋战');assert.equal(stale.disabled,false);
+    e.label('返回普通光点').click();stale.click();assert.ok(!e.api.state.fight);
+    e.label('本图收获').click();e.label('寻蛋记录').click();e.label('1 号去寻蛋').click();
+    e.label('开始寻蛋战').click();await settle();
+    assert.match(e.get('.fight-double').textContent,/寻蛋/);
+    for(let i=0;i<9&&e.api.state.fight.status==='active';i++){e.label('使用火焰冲击').click();await settle();}
+    assert.match(e.get('.fight-result').textContent,/寻蛋第 1 次胜利.*\n种子娃娃蛋/);
+    assert.doesNotMatch(e.get('.fight-result').textContent,/争霸赛|丝带|经验/);
+    e.label('返回镜像光点').click();await settle();
+    assert.equal(e.label('再战寻蛋'),undefined);
+    e.label('本图收获').click();assert.ok(e.label('1 号去孵化'));
+    e.label('首胜收获').click();assert.match(e.get('.field-prize').textContent,/旧战报/);
+    e.label('寻蛋记录').click();e.label('1 号去孵化').click();await settle();
+    assert.match(e.get('.incubator-mirror').textContent,/30 分钟/);
+  }finally{e.api.close();e.db.close();}
+});

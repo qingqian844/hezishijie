@@ -229,7 +229,7 @@
     try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(!partyValid(result,body)){refreshQueued=true;throw Error('换将回执未确认，请重新读取。');}if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)||
         body.action==='collectMirrorEgg'&&!mirrorEggFits(result,body)||
         body.action==='openCourseChest'&&!courseChestFits(result,body)||
-        body.action==='buyCourseEntry'&&!paymentFits(result,body)){trialReady=false;refreshQueued=true;throw Error('试炼回执还未确认，请重新读取');}if(body.action==='startFight'&&(result.spirits.fight?.mode!==body.mode||result.spirits.fight.instanceId!==body.instanceId||result.spirits.fight.status!=='active'||body.mode==='friendship'&&(result.spirits.fight.friendship?.owner!==body.owner||result.spirits.fight.friendship?.challenge!==body.challenge)||body.mode==='mirror'&&(result.spirits.fight.mirror?.key!==body.point||result.spirits.fight.mirror?.scene!==context.scene)))throw Error('试炼战斗还未确认，请重试');trialApplying=true;}try{if(!adoptResult(result)){if(context)trialReady=false;refreshQueued=true;return null;}}finally{trialApplying=false;}if(context){
+        body.action==='buyCourseEntry'&&!paymentFits(result,body)){trialReady=false;refreshQueued=true;throw Error('试炼回执还未确认，请重新读取');}if(body.action==='startFight'&&(result.spirits.fight?.mode!==body.mode||result.spirits.fight.instanceId!==body.instanceId||result.spirits.fight.status!=='active'||body.mode==='friendship'&&(result.spirits.fight.friendship?.owner!==body.owner||result.spirits.fight.friendship?.challenge!==body.challenge)||body.mode==='mirror'&&(result.spirits.fight.mirror?.key!==body.point||result.spirits.fight.mirror?.scene!==context.scene||!!result.spirits.fight.mirror?.hunt!==!!body.hunt)))throw Error('试炼战斗还未确认，请重试');trialApplying=true;}try{if(!adoptResult(result)){if(context)trialReady=false;refreshQueued=true;return null;}}finally{trialApplying=false;}if(context){
         // The profile event can win the race against its own action receipt.
         // Only drop the queued picker read once the revision AND roster match.
         trialProfileRevision=profile.revision;
@@ -1280,8 +1280,8 @@
     return !!map?.mirrorFrom&&/^1000\d\d$/.test(context?.point)&&
       map.ops?.some(op=>op.glint&&op.id==='glint'+context.point);
   }
-  function openMirror(point,showBook,keep=''){
-    const context={...trialScope(),point,showBook};
+  function openMirror(point,showBook,keep='',huntKey=''){
+    const context={...trialScope(),point,showBook,huntKey};
     if(busy||!root.BoxAPI?.request||!isField(context)||!trialHere(context))return false;
     profile=root.BoxAPI.getProfile();trialContext=context;
     const index=ownedSpirits().findIndex(row=>row.instanceId===keep);
@@ -1290,11 +1290,12 @@
     mount('trial','镜像精灵');layer.classList.add('companion-tower','companion-field');
     renderTrial();return reloadTrial();
   }
+  function mirrorEgg(gate){return gate?.drop?.kind==='egg'?gate.drop:gate?.hunt?.drop;}
   function mirrorEggFits(result,body){
-    const drop=result?.drop,stored=result?.spirits?.mirror?.entries?.find(e=>e.key===body.point)?.drop;
+    const drop=result?.drop,stored=mirrorEgg(result?.spirits?.mirror?.entries?.find(e=>e.key===body.point));
     if(result?.point!==body.point||typeof result?.replayed!=='boolean'||drop?.kind!=='egg'||
        !drop.eggId||drop.pending||stored?.eggId!==drop.eggId||stored.id!==drop.id||
-       spiritState?.mirror?.entries?.find(e=>e.key===body.point)?.drop?.id!==drop.id)return false;
+       mirrorEgg(spiritState?.mirror?.entries?.find(e=>e.key===body.point))?.id!==drop.id)return false;
     return result.replayed||result.spirits.eggs?.some(e=>e.eggId===drop.eggId&&e.mirror&&e.id===drop.id&&waitingEgg(e));
   }
   function mirrorLootText(drop){
@@ -1304,16 +1305,19 @@
   }
   function mirrorLoot(field,context,ready){
     const list=make('div','field-loot'),{eggBase,medicine,minutes}=field.chances;
-    const caption=make('p','field-chance','首胜另有机会获得对手的蛋或药品。蛋需手动孵化 '+minutes+' 分钟。');
-    caption.append(make('small','','本地概率　精灵蛋 ('+eggBase+' + 对手等级)%　·　药品 '+medicine+'%　·　其余无掉落'));
+    const hunts=context.huntLog;
+    const caption=make('p','field-chance',hunts?'再战寻蛋 · 每个光点最多一枚蛋，满仓时留在原地。':'首胜另有机会获得对手的蛋或药品。蛋需手动孵化 '+minutes+' 分钟。');
+    caption.append(make('small','','本地概率　精灵蛋 ('+eggBase+' + 对手等级)%　·　'+
+      (hunts?'寻蛋只掉蛋，不计经验和丝带':'药品 '+medicine+'%　·　其余无掉落')));
     panel.append(caption);
     for(const gate of field.entries){
-      const {drop,key,number,name}=gate;
+      const {key,number,name}=gate,drop=hunts?mirrorEgg(gate):gate.drop;
       const card=make('div','field-prize');
       card.dataset.found=String(!!drop);
       const info=make('div','');
       info.append(make('strong','',number+' 号 · '+name),
-        make('span','',gate.won?mirrorLootText(drop):gate.eligible?'可能得同种蛋或'+gate.medicine:'本场沿用旧规则'));
+        make('span','',hunts?(drop?mirrorLootText(drop):gate.won?'寻蛋胜利 '+(gate.hunt?.wins||0)+' 次':'请先战胜对手'):
+          gate.won?mirrorLootText(drop):gate.eligible?'可能得同种蛋或'+gate.medicine:'本场沿用旧规则'));
       card.append(picture(gate.id,'',''),info);
       const option=(title,callback)=>{
         const el=button('field-collect',number+' 号'+title,()=>{
@@ -1334,10 +1338,19 @@
           Promise.resolve().then(()=>root.BoxInventory?.locateMedicine?.(drop.id));
         });
         else card.append(make('b','','已用完'));
-      }else option('看光点',()=>{context.point=key;context.loot=false;renderMirror();});
+      }else{
+        const seek=hunts&&gate.canHunt&&spiritState.fight?.status!=='active';
+        option(seek?'去寻蛋':'看光点',()=>{
+          context.point=key;context.huntKey=seek?key:'';context.loot=false;renderMirror();
+        });
+      }
       list.append(card);
     }
-    panel.append(list,make('p','spire-rule','满仓时精灵蛋留在原光点，腾出位置后可回来领取。'),statusText());
+    toolControl(hunts?'首胜收获':'寻蛋记录','spire-reload field-log',()=>{
+      if(ready()){context.huntLog=!hunts;errorText='';renderMirror();}
+    },!ready());
+    panel.append(list,make('p','spire-rule field-help',hunts?'首胜没拿到蛋，可以换精灵再战。胜利有机会获得对手的蛋。':
+      '满仓时蛋留在原地。没拿到蛋，可去「寻蛋记录」再战。'),statusText());
   }
   function renderMirror(){
     const context=trialContext,token=revision,id=++trialRender;
@@ -1356,22 +1369,27 @@
     if(!gate||field.scene!==context.scene){
       panel.append(make('p','spire-notice',trialLoading?'正在寻找邪恶精灵…':'请等待场景连好，再刷新进度。'),statusText());return;
     }
-    const pending=field.entries.filter(e=>e.drop?.pending).length;
+    const pending=field.entries.filter(e=>mirrorEgg(e)?.pending).length;
     toolControl(context.loot?'返回光点':pending?'待领蛋 '+pending:'本图收获','spire-reload field-switch',()=>{
-      if(ready()){context.loot=!context.loot;errorText='';renderMirror();}
+      if(ready()){
+        context.loot=!context.loot;
+        context.huntLog=!!gate.hunt?.drop||field.entries.some(e=>e.hunt?.drop?.pending);
+        errorText='';renderMirror();
+      }
     },!ready());
     if(context.loot)return mirrorLoot(field,context,ready);
+    const seek=gate.canHunt&&(active?active.mirror?.hunt&&active.mirror?.key===gate.key:context.huntKey===gate.key);
     const left=make('div','spire-chart');
     left.append(make('b','', '本图 '+field.entries.filter(e=>e.won).length+'/'+field.entries.length+'  ·  全部 '+field.won+'/'+field.total));
     for(const e of field.entries){
       const el=button('spire-step field-point','光点 '+e.number+' '+e.name+(e.won?' 已战胜':''),()=>{
         if(!ready()||!isField({...context,point:e.key}))return;
-        context.point=e.key;renderMirror();
+        context.point=e.key;context.huntKey='';renderMirror();
       });
       el.dataset.stage=gate===e?'current':e.won?'passed':'future';
       el.setAttribute('aria-pressed',String(e===gate));el.disabled=!ready();
       el.append(make('strong','',e.number+' 号'),picture(e.id,e.name,''),
-        make('span','',e.name),make('small','',e.rematch?'再战':e.won?'已胜':'+'+e.xp));
+        make('span','',e.name),make('small','',e.rematch?'再战':e.won?(mirrorEgg(e)?'获蛋':'已胜'):'+'+e.xp));
       left.append(el);
     }
     left.append(make('p','field-tally','本图经验　已得 '+field.earnedXp+'　剩 '+field.remainingXp),
@@ -1380,27 +1398,36 @@
     const element=type=>STARTERS.find(row=>row.egg===type)?.element||'';
     middle.append(make('h3','',gate.number+' 号 · '+gate.name),picture(gate.id,gate.name,'spire-foe'),
       make('p','',element(gate.element)+'系邪恶精灵 · '+element(gate.weak)+'系克制'),
-      make('p','',gate.rematch?'争霸赛复战 · 只计丝带':gate.won?'已经守住 · 首胜 +'+gate.earnedXp+' 经验':'首胜 +'+gate.xp+' 经验（本地）'));
+      make('p','',seek?'寻蛋战 · 已胜 '+(gate.hunt?.wins||0)+' 次':gate.rematch?'争霸赛复战 · 只计丝带':gate.won?'已经守住 · 首胜 +'+gate.earnedXp+' 经验':'首胜 +'+gate.xp+' 经验（本地）'));
     panel.append(left);
-    const find=make('p','field-find');middle.append(find);
+    const toggle=gate.canHunt&&!active;
+    const find=toggle?button('field-find field-seek',seek?'返回普通光点':'再战寻蛋',()=>{
+      if(!ready())return;
+      context.huntKey=seek?'':gate.key;errorText='';renderMirror();
+    }):make('p','field-find');
+    if(toggle)find.disabled=!ready();
+    middle.append(find);
     const {rows,selected,locked}=challengeTeam(middle,ready,'镜像');
     const offer=active?.mirror?.key===gate.key?active.mirror.bonus:null;
     const chance=offer?.eggChance??(selected?field.chances.eggBase+selected.level:null);
-    find.textContent=gate.won?mirrorLootText(gate.drop):!gate.eligible?'本场沿用旧规则':
+    const odds=chance?'本地蛋率 '+chance+'%':'请选择精灵';
+    find.textContent=seek?odds+(toggle?'　‹ 返回光点':' · 续战'):
+      toggle?(gate.hunt?'寻蛋已胜 '+gate.hunt.wins+' 次':gate.drop?.name||'尚未得到蛋')+'　再战寻蛋 ›':
+      gate.won?mirrorLootText(mirrorEgg(gate)||gate.drop):!gate.eligible?'本场沿用旧规则':
       chance?'本地 · 同种蛋 '+chance+'%　'+gate.medicine+' '+field.chances.medicine+'%':'有机会得到同种蛋或'+gate.medicine;
     if(active)toolControl('继续已有战斗','spire-go',()=>{if(ready())openBattle();},!ready());
-    else if((gate.won&&!gate.rematch)||!rows.length){
+    else if((gate.won&&!gate.rematch&&!seek)||!rows.length){
       const other=field.entries.find(e=>!e.won||e.rematch);
       if(gate.won&&other)toolControl('下一处光点','spire-go',()=>{if(ready()){context.point=other.key;renderMirror();}},!ready());
       else toolControl(rows.length?'返回场景':'精灵指南','spire-go',()=>{if(ready()){close();if(!rows.length)openGuide();}},!ready());
     }else{
       const can=()=>ready()&&!!selected&&!locked&&selected.hp>0&&trialSelected===selected.instanceId;
-      toolControl(gate.rematch?'复战赢丝带':'挑战邪恶精灵','spire-go',()=>{
-        if(can())startBattle(selected.instanceId,'mirror',{point:gate.key});
+      toolControl(seek?'开始寻蛋战':gate.rematch?'复战赢丝带':'挑战邪恶精灵','spire-go',()=>{
+        if(can())startBattle(selected.instanceId,'mirror',{point:gate.key,...(seek&&{hunt:true})});
       },!can());
       challengeRest(selected,locked,ready,context,token);
     }
-    panel.append(make('p','spire-rule',field.sportsWeek!=null?'争霸赛 · 胜利得敌方等级 + 5 条活力丝带，每个光点每周限计一次。':'星章表示已战胜，绿灯表示已点亮回声。两种进度分开保存。'),statusText());
+    panel.append(make('p','spire-rule',seek?'胜利只尝试获得同种蛋。每点最多一枚，不计经验、药品和奥运丝带。':field.sportsWeek!=null?'争霸赛 · 胜利得敌方等级 + 5 条活力丝带，每个光点每周限计一次。':'星章表示已战胜，绿灯表示已点亮回声。两种进度分开保存。'),statusText());
     renderDecision();
   }
   function openFriendPractice(owner,rival){
@@ -1989,7 +2016,7 @@
     if(fight.friendship)return close();
     if(fight.mirror&&trialContext?.point){
       const key=fight.mirror.scene===trialContext.scene?fight.mirror.key:trialContext.point;
-      return openMirror(key,trialContext.showBook,fight.instanceId);
+      return openMirror(key,trialContext.showBook,fight.instanceId,fight.mirror.hunt?fight.mirror.key:'');
     }
     if(fight.mode==='course'&&['spiritRoom','spriteTrial'].includes(trialScope().scene))return openCourse(fight.instanceId);
     if(fight.mode==='tower'&&inNursery())return openTower(fight.instanceId);
@@ -2023,7 +2050,7 @@
     panel.append(make('div','fight-vs','VS'));
     panel.dataset.mirror=String(!!fight.mirror);
     if(fight.mirror&&fight.status==='active')
-      panel.append(make('strong','fight-double','镜像 · '+fight.mirror.number+' 号光点'));
+      panel.append(make('strong','fight-double',(fight.mirror.hunt?'寻蛋 · ':'镜像 · ')+fight.mirror.number+' 号光点'));
     if(fight.mode==='course'&&fight.status==='active')
       panel.append(make('strong','fight-double','每日闯关 · 第 '+fight.course.stage+' 关'));
     if(fight.mode==='tower'&&fight.status==='active')
@@ -2143,8 +2170,8 @@
         fight.mode==='friendship'?
         (reward?.sports?.itemId==='60013'&&reward.sports.source===fight.fightId?'\n团结圈圈 +'+reward.sports.amount:'\n本场未计分'):
         reward&&fight.mode==='mirror'?
-        (reward.repeat?'\n争霸赛复战':'\n光点 '+reward.won+'/'+reward.total+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':''))+
-        (reward.drop!==undefined?'\n'+mirrorLootText(reward.drop):'')+
+        (reward.hunt?'\n寻蛋第 '+reward.wins+' 次胜利':reward.repeat?'\n争霸赛复战':'\n光点 '+reward.won+'/'+reward.total+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':''))+
+        (reward.hunt&&!reward.drop?'\n还没找到蛋，可以再战':reward.drop!==undefined?'\n'+mirrorLootText(reward.drop):'')+
         (reward.sports?'\n活力丝带 +'+reward.sports.amount:reward.repeat?' · 赛段已结束':''):
         reward?.floor?'\n'+(reward.top?'登顶成功':'通过第 '+reward.floor+' 层')+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':''):reward?.eggId?'\n老精灵蛋 · '+reward.name:reward?'\n获得 '+reward.xp+' 经验 · '+reward.coins+' 盒币'+(reward.limited?'（今日奖励已达上限）':''):'';
       const seal=fight.shrine?.acquired;

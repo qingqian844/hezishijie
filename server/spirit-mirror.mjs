@@ -23,11 +23,14 @@ const previousXp=12;
 // The distribution and the four elemental medicines are local choices.
 const chances=Object.freeze({eggBase:10,medicine:30,minutes:30});
 const medicines={wood:'leaf',fire:'berry',water:'spring',thunder:'lemon'};
-function bonus(id,level){
+function earnedEgg(record){
+  return record?.drop?.kind==='egg'?record.drop:record?.hunt?.drop;
+}
+function bonus(id,level,hunt=false){
   const row=SPIRIT_BY_ID.get(id),med=medicines[row.element];
-  return {eggChance:chances.eggBase+level,medicineChance:chances.medicine,
+  return {eggChance:chances.eggBase+level,medicineChance:hunt?0:chances.medicine,
     egg:{kind:'egg',id,name:(id==='numbMonkey'?'呆呆猴':row.name)+'蛋',hatchMs:chances.minutes*60000},
-    medicine:{kind:'medicine',id:med,name:medicineName(med)}};
+    ...(!hunt&&{medicine:{kind:'medicine',id:med,name:medicineName(med)}})};
 }
 function draw(data,f,random,deposit){
   const offer=f.mirror.bonus;
@@ -77,10 +80,12 @@ export function mirrorView(data,scene){
     const won=done.has(row.key);
     const earnedXp=won?(data.mirrorRewards?.[row.key]?.xp??previousXp):0;
     const xp=won?0:active?.key===row.key?(active.xp??previousXp):row.firstXp;
-    const drop=won?data.mirrorRewards?.[row.key]?.drop:undefined;
+    const record=won?data.mirrorRewards?.[row.key]:undefined;
+    const {drop,hunt}=record||{};
+    const canHunt=won&&!earnedEgg(record);
     const eligible=!won&&(active?.key!==row.key||!!active.bonus);
     return {...row,won,xp,earnedXp,eligible,medicine:medicineName(medicines[row.element]),
-      ...(drop!==undefined&&{drop})};
+      canHunt,...(hunt&&{hunt}),...(drop!==undefined&&{drop})};
   });
   const earnedXp=entries.reduce((n,e)=>n+e.earnedXp,0),remainingXp=entries.reduce((n,e)=>n+e.xp,0);
   return {scene,name:field.name,chances,total:spots.size,won:done.size,earnedXp,remainingXp,entries};
@@ -92,18 +97,22 @@ export function requireMirror(profile,live,where){
     throw new ApiError(409,'MIRROR_ROOM','请回到原站台的镜像场景，等房间连接好再挑战。');
   if(live.spiritInteraction)throw new ApiError(409,'SPIRIT_BUSY','请先结束精灵互动。');
 }
-export function openMirror(profile,live,data,row,key,allowRepeat=false){
+export function openMirror(profile,live,data,row,key,allowRepeat=false,hunt=false){
   const {server,scene}=profile;
   requireMirror(profile,live,profile);
   const gate=fields.get(scene).entries.find(e=>e.key===key);
   if(!gate)throw new ApiError(400,'MIRROR_POINT','请选择本场景的精灵光点。');
   const repeat=wins(data).has(key);
-  if(repeat&&!allowRepeat)throw new ApiError(409,'MIRROR_CLEARED','这里的邪恶精灵已被打败。');
+  if(hunt&&(!repeat||earnedEgg(data.mirrorRewards?.[key])))
+    throw new ApiError(409,'MIRROR_HUNT','只有已经战胜、还没获得精灵蛋的光点可以寻蛋。');
+  if(repeat&&!allowRepeat&&!hunt)throw new ApiError(409,'MIRROR_CLEARED','这里的邪恶精灵已被打败。');
   const {id,name,number,weak}=gate,stats=spiritStats(id,row.level);
   stats.maxHp=Math.round(stats.maxHp*(.87+.035*number));
   stats.attack=Math.round(stats.attack*(.76+.04*number));
   return {
-    mirror:{scene,server,key,number,xp:repeat?0:gate.firstXp,...(repeat?{repeat:true}:{bonus:bonus(id,row.level)}),advantage:SPIRIT_BY_ID.get(row.id).element===weak},
+    mirror:{scene,server,key,number,xp:repeat?0:gate.firstXp,...(repeat&&{repeat:true}),
+      ...(hunt&&{hunt:true}),...((!repeat||hunt)&&{bonus:bonus(id,row.level,hunt)}),
+      advantage:SPIRIT_BY_ID.get(row.id).element===weak},
     enemy:{id,name,level:row.level,stats,hp:stats.maxHp,mp:stats.maxMp}
   };
 }
@@ -112,6 +121,18 @@ export function winMirror(data,f,earn,random,deposit){
   const view=mirrorView(data,scene),point=view?.entries.find(g=>g.key===key);
   if(!point||point.won!==!!f.mirror.repeat||point.id!==f.enemy.id||f.status!=='won')
     throw new ApiError(409,'MIRROR_RESULT','镜像战斗进度已改变，请刷新。');
+  if(f.mirror.hunt){
+    if(!point.canHunt||!f.mirror.bonus||f.mirror.bonus.medicineChance!==0||f.mirror.bonus.egg.id!==point.id)
+      throw new ApiError(409,'MIRROR_HUNT','寻蛋进度已改变，请重新读取光点。');
+    // One saved counter per point. Never rewrite the original drop or XP.
+    data.mirrorRewards??={};
+    const record=data.mirrorRewards[key]??={xp:point.earnedXp};
+    const {drop}=draw(data,f,random,deposit);
+    const wins=(record.hunt?.wins??0)+1;
+    record.hunt={wins,level:f.enemy.level,drop};
+    f.reward={xp:0,levels:0,bottle:false,hunt:true,wins,drop,won:view.won,total:view.total};
+    return;
+  }
   if(f.mirror.repeat){
     f.reward={xp:0,levels:0,bottle:false,repeat:true,won:view.won,total:view.total};
     return;
@@ -136,7 +157,7 @@ export function winMirror(data,f,earn,random,deposit){
 export function collectMirrorEgg(profile,live,data,key,deposit){
   requireMirror(profile,live,profile);
   const point=fields.get(profile.scene).entries.find(e=>e.key===key);
-  const drop=point&&wins(data).has(key)&&data.mirrorRewards?.[key]?.drop;
+  const drop=point&&wins(data).has(key)&&earnedEgg(data.mirrorRewards?.[key]);
   if(drop?.kind!=='egg'||drop.id!==point.id)
     throw new ApiError(409,'MIRROR_EGG','这个光点没有留下精灵蛋。');
   if(drop.eggId)return {replayed:true,point:key,drop};

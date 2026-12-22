@@ -453,7 +453,7 @@ function mirrorPlayer(t,{roll=0,count=1,level=1}={}){
   const rolls=[];
   const e=setup({...actor,inventory:{spirits:Array.from({length:count},(_,i)=>({
     id:'numbMonkey',instanceId:'player-'+i,level,location:i?'storage':'bag'}))}},0,
-    {getLiveActor:()=>actor,random:(low,high)=>{if(high!==100)return low;rolls.push([low,high]);return roll;}});
+    {getLiveActor:()=>actor,random:(low,high)=>{if(high!==100)return low;rolls.push([low,high]);return Array.isArray(roll)?roll.shift():roll;}});
   t.after(()=>e.db.close());
   const start=(point='100001')=>e.action({action:'startFight',point,instanceId:'player-0',mode:'mirror'}).fight;
   const hit=f=>e.action({action:'fightTurn',expectedTurn:f.turn,fightId:f.fightId,move:f.player.mp<12?'attack':'element'}).spirits;
@@ -547,4 +547,59 @@ test('镜像旧开局、逃跑和失效的挑战没有掉落机会，新首胜�
   assert.deepEqual(rolls,[]);e.action({action:'rest',instanceId:'player-0'});
   assert.equal(win(start('100006')).drop.id,'teddyBear');assert.equal(e.state.spirits.eggs[0].id,'teddyBear');
   assert.deepEqual(rolls,[[0,100]]);
+});
+
+test('镜像寻蛋 · 首胜道具和经验原样保留，寻蛋未得可换将，获得同种蛋后停止',t=>{
+  const {e,start,hit,win,rolls,collect}=mirrorPlayer(t,{roll:[22,11,0]});
+  const open=(args={})=>e.action({action:'startFight',mode:'mirror',instanceId:'player-0',point:'100001',hunt:true,...args}).fight;
+  rejected(open,'MIRROR_HUNT');
+  const first=win(start());assert.equal(first.drop.id,'leaf');
+  const {owned,medicines,mirror}=e.state.spirits;
+  assert.equal(mirror.entries[0].canHunt,true);
+  for(const args of [{hunt:false},{hunt:'true'},{hunt:1},{bonus:{}},{mode:'trial'},{eggChance:99}]){
+    rejected(()=>open(args),'SPIRIT_FIELDS');
+  }
+  rejected(()=>open({point:'100002'}),'MIRROR_HUNT');
+  const f=open();assert.equal(f.mirror.bonus.medicineChance,0);
+  assert.equal(f.mirror.sportsWeek,undefined);
+  assert.equal(f.mirror.xp,0);assert.equal(f.mirror.hunt,true);
+  rejected(open,'SPIRIT_BUSY');e.action({action:'abandonFight',fightId:f.fightId});
+  assert.equal(e.state.spirits.mirror.entries[0].hunt,undefined);
+  const second=win(open());assert.equal(second.wins,1);assert.equal(second.drop,null);
+  assert.equal(second.xp,0);assert.equal(second.bottle,false);assert.equal(second.sports,undefined);
+  assert.equal(e.state.spirits.mirror.entries[0].canHunt,true);
+  assert.deepEqual(e.state.spirits.medicines,medicines);
+  const water=e.action({action:'buyEgg',id:'dropBaby'}).egg;
+  e.advance(R.hatchMs);
+  const other=e.action({action:'hatch',eggId:water.eggId}).hatched;
+  const last=open({instanceId:other.instanceId});
+  const got=win(last);assert.equal(got.wins,2);assert.equal(got.drop.id,'seedBaby');
+  const s=e.state.spirits,g=s.mirror.entries[0];
+  assert.equal(g.canHunt,false);assert.deepEqual(g.drop,first.drop);
+  assert.equal(g.hunt.drop.eggId,s.eggs[0].eggId);assert.equal(g.hunt.wins,2);
+  assert.equal(s.owned[0].xp,owned[0].xp);assert.equal(s.owned[1].xp,0);
+  assert.deepEqual(s.medicines,medicines);assert.equal(s.mirror.won,1);
+  assert.equal(s.mirror.earnedXp,12);assert.equal(s.mirror.remainingXp,80);
+  rejected(()=>hit(last),'FIGHT_FINISHED');
+  rejected(open,'MIRROR_HUNT');rejected(()=>start(),'MIRROR_CLEARED');
+  assert.equal(collect().replayed,true);assert.equal(rolls.length,3);
+  e.action({action:'startHatch',eggId:got.drop.eggId});
+  e.advance(1800000);e.action({action:'hatch',eggId:got.drop.eggId});
+  assert.equal(collect().replayed,true);rejected(open,'MIRROR_HUNT');
+  assert.equal(e.state.spirits.eggs.length,0);
+});
+
+test('镜像寻蛋 · 已有首胜蛋不可再取，满仓寻到的蛋也只能在原地图领一次',t=>{
+  for(const missed of [false,true]){
+    const {e,win,collect}=mirrorPlayer(t,{count:R.maxOwned,roll:missed?[99,0]:[0]});
+    const hunt=()=>e.action({action:'startFight',point:'100001',instanceId:'player-0',mode:'mirror',hunt:true}).fight;
+    win();if(missed)win(hunt());
+    rejected(hunt,'MIRROR_HUNT');rejected(()=>collect(),'SPIRIT_CAPACITY');
+    e.action({action:'release',instanceId:'player-2'});
+    const receipt=collect();assert.equal(receipt.replayed,false);assert.equal(receipt.drop.id,'seedBaby');
+    assert.equal(collect().replayed,true);
+    const s=e.state.spirits,g=s.mirror.entries[0],drop=missed?g.hunt.drop:g.drop;
+    assert.equal(drop.eggId,s.eggs[0].eggId);assert.equal(drop.pending,undefined);
+    assert.equal(g.canHunt,false);assert.equal(s.owned.length+s.eggs.length,R.maxOwned);
+  }
 });

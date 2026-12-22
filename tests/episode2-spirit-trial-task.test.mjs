@@ -549,3 +549,29 @@ test('镜像旧战斗和星章保留原来的 12 经验，更新后的预告、�
  assert.equal(view.owned[0].xp,30);
  reject(()=>start('100003'),'MIRROR_CLEARED');
 });
+
+test('旧镜像星章可寻蛋，改站和断线读回均保留开战条件，奥运每周复战资格独立',t=>{
+  const {x,a,row,read}=nurseryBoss(t,12,0,21),ctx={sessionId:'fixture'};
+  x.go(a,'mirrorWetland');
+  x.run("UPDATE spirit_state SET data=json_set(data,'$.mirrorWins',json_array('100001')) WHERE account=?",a);
+  x.reopen();const key='100001',p=()=>read().mirror.entries[0];
+  assert.equal(p().earnedXp,12);assert.equal(p().canHunt,true);
+  const view=()=>x.store.getSports(a,ctx).sports;
+  x.store.sportsAction(a,{action:'join',answers:[1,0,2],ticket:view().ticket,requestId:'mirror_egg_hunt_01'},ctx);
+  const start=args=>x.action(a,{action:'startFight',point:key,mode:'mirror',instanceId:row.instanceId,...args}).fight;
+  const points=()=>view().season.now.matches[2].me.points;
+  assert.ok(p().rematch);const f=start({hunt:true});
+  assert.equal(f.mirror.sportsWeek,undefined);x.turn(a,f);x.reopen();
+  const current=read().fight;
+  assert.equal(current.turn,1);assert.equal(current.mirror.hunt,true);
+  x.live(a,{server:2});reject(()=>x.turn(a,current),'MIRROR_ROOM');
+  x.live(a,{});const end=x.finish(a,current).spirits.fight;
+  assert.equal(end.status,'won');assert.equal(end.reward.xp,0);assert.equal(end.reward.sports,undefined);
+  x.reopen();assert.equal(points(),0);assert.equal(p().rematch,true);
+  const {hunt}=p();assert.equal(hunt.wins,1);assert.equal(p().drop,undefined);
+  x.rest(a,row.instanceId);
+  const win=x.finish(a,start()).spirits.fight;
+  assert.equal(win.reward.repeat,true);assert.equal(win.reward.hunt,undefined);
+  assert.equal(points(),win.enemy.level+5);assert.equal(p().rematch,false);
+  assert.deepEqual(p().hunt,hunt);assert.equal(p().earnedXp,12);assert.equal(read().mirror.won,1);
+});

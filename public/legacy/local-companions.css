@@ -871,3 +871,8 @@
 .companion-field .field-collect:focus-visible{outline:3px solid #733685;outline-offset:2px}
 .companion-field .field-prize b{width:88px;text-align:center;color:#457542}
 .companion-panel .incubator-mirror{font-size:16px;color:#77449b}
+
+.companion-field .spire-target button.field-seek{position:static;display:block;width:calc(100% - 16px);cursor:pointer;font-weight:bold;font-size:15px;line-height:27px;padding:0;border:2px solid #8750a4;background:linear-gradient(#feecff,#e4bdf8);color:#5c2184;border-radius:17px;box-shadow:0 2px #a36caa}
+.companion-field .spire-target button.field-seek:focus-visible{outline:3px solid #2b669c}
+.companion-field .field-log{top:auto;bottom:7px;left:39px;width:134px;background:linear-gradient(#fff3ff,#dda7ed);color:#632587;border-color:#774192}
+.companion-field .field-help{left:173px;right:35px}

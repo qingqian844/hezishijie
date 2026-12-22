@@ -252,8 +252,9 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     if(special)requireNursery(profile,getLiveActor(profile.account,session),profile.server);
     if(mode==='friendship')challenge=practice.open(profile,session,row,body,startedAt);
     if(mode==='mirror'){
-      const week=season?.slot(profile.account,'mirror',startedAt);
-      challenge=openMirror(profile,getLiveActor(profile.account,session),data,row,body.point,canRepeat(data,body.point,week));
+      const hunt=body.hunt===true;
+      const week=hunt?null:season?.slot(profile.account,'mirror',startedAt);
+      challenge=openMirror(profile,getLiveActor(profile.account,session),data,row,body.point,canRepeat(data,body.point,week),hunt);
       if(week!=null)challenge.mirror.sportsWeek=week;
     }
     if(mode==='tower')challenge=openTower(profile,data,row,startedAt,body);
@@ -275,6 +276,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     if(f.mode==='friendship')return practice.win(profile.account,f);
     if(f.mode==='mirror'){
       winMirror(data,f,xp=>addXp(row,xp),random,drop=>depositMirrorEgg(profile,data,drop));
+      if(f.mirror.hunt)return;
       const {key,sportsWeek:week}=f.mirror;
       if(canRepeat(data,key,week)){
         const ribbons=season?.award(profile.account,'mirror',f.startedAt,f.endedAt,week,mirrorRibbons(f.enemy.level));
@@ -359,7 +361,10 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     }
     if(body.action==='startFight'&&body.mode==='course')accepted.push('day','stage','entries','chanceId');
     if(body.action==='startFight'&&body.mode==='tower')accepted.push('week','floor');
-    if(body.action==='startFight'&&body.mode==='mirror')accepted.push('point');
+    if(body.action==='startFight'&&body.mode==='mirror'){
+      accepted.push('point');
+      if(body.hunt===true)accepted.push('hunt');
+    }
     if(body.action==='startFight'&&body.mode==='friendship')accepted.push('owner','challenge');
     fields(body,accepted);
     return transaction(()=>{const profile=requireProfile(account),data=read(account);expired(data);migrate(profile,data);let extra={},message='';

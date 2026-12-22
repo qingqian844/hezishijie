@@ -604,3 +604,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 开战时服务端将对手、概率和奖池写入 fight.mirror.bonus，仅新首胜有此字段。实际获胜才抽一次。reward.drop 和 mirror.entries[].drop 为本次与按点保存的结果，null 为未掉落，缺省表示没有本轮抽取。上限前可放入仓库的蛋记录 eggId，手动开始孵化后按服务端的 hatchMs 计算到期时刻。
 - POST /api/spirits/action 的 collectMirrorEgg 只接受 point。本人的光点收据 pending 为真且在原地图、站台与实时房间匹配、仓库有空位才入托盘。重复领取返回原 eggId 和 replayed，不增发，孵化取回后仍可核对。
+
+### 镜像寻蛋战（第 374 批）
+
+- 本图目标的 canHunt 为真时可向 startFight 的 mirror 模式额外传 hunt=true。普通首次挑战和奥运复战不传。开战与结算复核旧胜场、未得蛋及场景，断线后沿用 fight.mirror.hunt 与开战概率。
+- 每个光点在原 mirrorRewards 的 xp、drop 旁存一条 hunt，记录实际胜次 wins、上次对手等级 level、寻蛋结果 drop。未得蛋为 null，待领和已入库均不可再战寻蛋。补领沿用 collectMirrorEgg。
