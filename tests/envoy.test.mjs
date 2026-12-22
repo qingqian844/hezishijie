@@ -120,3 +120,108 @@ test('密使最新礼包 · 未体验只能看海报，取消不提交，错单�
   assert.equal(ui.btn('领取周薪'),undefined);
   ui.btn('查看体验日历').click();assert.equal(ui.messages[0].destination,'calendar');
 });
+
+function warriorGifts(t){
+  const g=gifts(t),{a,read,db,store}=g;
+  const hat=(p=a)=>{
+    const {week,cap}=read(p).envoy;
+    return {action:'warrior',week,ticket:cap.ticket,requestId:randomUUID(),confirmed:true};
+  };
+  const wallet=(p=a)=>store.getBoxCrystals(p.account).boxCrystals;
+  const deposit=p=>{
+    db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',300000) WHERE account=?").run(p.account);
+    store.exchangeBoxCrystals(p.account,{requestId:randomUUID(),quantity:299,coinsPerCrystal:1000});
+  };
+  const shop=p=>store.purchase(p.account,'10254',{requestId:randomUUID(),currency:'crystals',price:299});
+  return {...g,hat,wallet,deposit,shop};
+}
+
+test('密使八月赠帽 · 周薪与帽子分开领取，取消不占名额，凭据绑定本人、原站台和体验时段',async t=>{
+  const g=warriorGifts(t),{a,b,claim,read,hat,take,order,wallet,actors,count,store,tick}=g;
+  const call=await activityApi(t,g),post=(body,p=a)=>call(p,'envoy/action',body);
+  const old=hat();assert.equal(read().envoy.cap.available,false);
+  assert.throws(()=>take(old),{code:'ENVOY_EXPIRED'});
+  claim();claim(b);assert.throws(()=>take(old),{code:'ENVOY_CHANGED'});
+  const before=a.profile(),balance=wallet(),req=hat(),wage=order();
+  assert.equal((await post({...req,itemId:'10254'})).status,400);
+  assert.equal((await post(req,b)).code,'ENVOY_CHANGED');
+  assert.equal((await post({...req,ticket:wage.ticket})).code,'ENVOY_CHANGED');
+  const live=actors.get(a.account);actors.delete(a.account);
+  assert.equal((await post(req)).code,'ENVOY_ROOM');actors.set(a.account,live);
+  a.visit('4',2);assert.throws(()=>take(req),{code:'ENVOY_CHANGED'});a.visit('4');
+  const results=await Promise.all([post(req),post(req)]);
+  assert.equal(results.filter(r=>r.replayed===false).length,1);
+  assert.equal(results.filter(r=>r.replayed===true).length,1);
+  assert.equal((await post(hat())).code,'ENVOY_TAKEN');
+  assert.equal(read().envoy.cap.available,false);assert.equal(read().envoy.cap.owned,true);
+  assert.equal(read().envoy.available,true);assert.equal(count(),0);
+  assert.deepEqual(a.profile().outfit,before.outfit);assert.deepEqual(wallet(),balance);
+  assert.deepEqual(a.profile().inventory.caps,[...before.inventory.caps,['10254','超人勇士帽',0,'Infinity','envoy-warrior-v1']]);
+  assert.equal(b.profile().inventory.caps.some(r=>r[0]==='10254'),false);
+  assert.throws(()=>take({...wage,requestId:req.requestId}),{code:'ENVOY_CONFLICT'});
+  assert.equal(take(wage).profile.coins,before.coins+5000);
+  store.updateProfile(a.account,{outfit:{hat:'10254'}});
+  tick(86400001);assert.equal(read().envoy.expiresAt,null);assert.equal(a.profile().outfit.hat,'10254');
+  const fresh=createStore({filename:g.filename,now:g.now,getLiveActor:k=>actors.get(k)});
+  try{
+    const retry=fresh.envoyAction(a.account,req,a.context);
+    assert.equal(retry.replayed,true);assert.deepEqual(retry.receipt,results[0].receipt);
+    assert.equal(retry.profile.outfit.hat,'10254');assert.equal(retry.envoy.cap.available,false);
+    assert.equal(retry.profile.coins,before.coins+5000);
+  }finally{fresh.close();}
+});
+
+test('密使八月赠帽 · 商城购买与活动同款互斥，赠帽没有消费也不送积分',t=>{
+  const {a,b,read,claim,hat,take,order,deposit,shop,wallet}=warriorGifts(t);
+  for(const p of [a,b]){claim(p);deposit(p);}
+  const old=hat(b),paid=shop(b);
+  assert.equal(paid.boxCrystals.balance,0);assert.equal(paid.boxCrystals.mallPoints,38);
+  assert.equal(read(b).envoy.cap.owned,true);assert.equal(read(b).envoy.cap.claim,null);
+  assert.throws(()=>take(old,b),{code:'ENVOY_TAKEN'});
+  const balance=wallet(),wage=order(),first=hat();
+  take(wage);assert.throws(()=>take({...first,requestId:wage.requestId}),{code:'ENVOY_CONFLICT'});
+  take(first);assert.deepEqual(wallet(),balance);
+  assert.throws(()=>shop(a),{code:'ALREADY_OWNED'});assert.deepEqual(wallet(),balance);
+  assert.equal(a.profile().inventory.caps.filter(v=>v[0]==='10254').length,1);
+});
+
+test('密使八月赠帽 · 收据或角色写入异常整单回滚，确认过期不能发放',t=>{
+  const {a,claim,read,take,hat,db,tick}=warriorGifts(t);
+  claim();const before=a.profile(),req=hat();
+  for(const which of ['INSERT ON envoy_warrior_hats','UPDATE ON users']){
+    db.exec(`CREATE TRIGGER stopWarrior BEFORE ${which} BEGIN SELECT RAISE(ABORT,'warrior rollback'); END`);
+    assert.throws(()=>take(req),/warrior rollback/);db.exec('DROP TRIGGER stopWarrior');
+    assert.deepEqual(a.profile(),before);assert.equal(read().envoy.cap.claim,null);
+  }
+  tick(86400000);assert.throws(()=>take(req),{code:'ENVOY_EXPIRED'});
+});
+
+test('密使八月赠帽 · 客户端必须同时核对收据与真实盒帽，重查后定位背包',async t=>{
+  const {a,read,claim,take}=warriorGifts(t);
+  const ui=counter('envoy','4','',{},a.profile());
+  await ui.reply(read());assert.ok(ui.btn('免费领帽').disabled);
+  claim();ui.btn('刷新礼包').click();await ui.reply(read());
+  ui.btn('免费领帽').click();ui.btn('再想想').click();assert.equal(ui.requests.length,2);
+  ui.btn('免费领帽').click();ui.btn('确定').click();
+  const req=ui.requests.at(-1).body,result=take(req);
+  assert.equal(req.action,'warrior');assert.equal(result.serverTime,result.receipt.claimedAt);
+  result.profile.inventory.caps=[];await ui.reply(result);assert.equal(ui.adopted.length,0);
+  ui.btn('核对收据').click();await ui.reply(take(req));
+  assert.equal(ui.owner.inventory.caps.at(-1)[0],'10254');assert.equal(ui.btn('免费领帽'),undefined);
+  ui.btn('去背包试戴').click();assert.equal(ui.messages[0].destination,'10254');assert.equal(ui.messages[0].rule,'envoy');
+});
+
+test('密使八月赠帽 · 写入跨过到期边界，当前响应仍与确认时刻相同',async t=>{
+  const {createEnvoy}=await import('../server/envoy.mjs');
+  const {a,db,now,tick}=gifts(t);
+  const profile=structuredClone(a.profile()),time=now();
+  const api=createEnvoy({db,now,transaction:fn=>fn(),requireProfile:()=>profile,
+    getLiveActor:()=>({scene:profile.scene,server:profile.server}),activeTrial:(_,at)=>at===time?{expiresAt:time+1}:null,
+    persist:()=>tick(1),hasKunta:()=>false});
+  const read=()=>api.getEnvoy(a.account,a.context).envoy;
+  const {week,cap}=read(),req={action:'warrior',requestId:randomUUID(),ticket:cap.ticket,week,confirmed:true};
+  const result=api.envoyAction(a.account,req,a.context);
+  assert.equal(now(),time+1);assert.equal(result.serverTime,time);assert.equal(result.receipt.claimedAt,time);
+  assert.equal(result.envoy.expiresAt,time+1);assert.equal(result.envoy.cap.owned,true);
+  assert.equal(read().expiresAt,null);assert.equal(read().cap.owned,true);
+});

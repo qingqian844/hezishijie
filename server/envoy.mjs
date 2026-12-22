@@ -8,16 +8,33 @@ const monday=Date.UTC(1970,0,5)-zone;
 const start=t=>monday+Math.floor((t-monday)/weekMs)*weekMs;
 const fail=(code,message,status=409)=>{throw new ApiError(status,'ENVOY_'+code,message);};
 const keys=['action','week','ticket','requestId','confirmed'];
+// 5068 109838, August 10–29. Active personal trials stand in for opening
+// or renewing the pass. Reuse the same unique cap as the crystal shop.
+const hat='10254',hatName='超人勇士帽';
 
-export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,isDeploymentDraining,hasKunta}){
+export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,isDeploymentDraining,hasKunta,reserved}){
   db.exec(`CREATE TABLE IF NOT EXISTS envoy_wages(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     week INTEGER NOT NULL,request_id TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail)),
     PRIMARY KEY(account,week),UNIQUE(account,request_id)
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS envoy_warrior_hats(
+    account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+    request_id TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))
   ) STRICT;`);
   const one=db.prepare('SELECT detail FROM envoy_wages WHERE account=? AND week=?');
   const prior=db.prepare('SELECT detail FROM envoy_wages WHERE account=? AND request_id=?');
   const save=db.prepare('INSERT INTO envoy_wages VALUES(?,?,?,?)');
+  const warrior=db.prepare('SELECT detail FROM envoy_warrior_hats WHERE account=?');
+  const hold=db.prepare('INSERT INTO envoy_warrior_hats VALUES(?,?,?)');
+  function capView(profile,ticket,expiresAt){
+    const {account}=profile;
+    const gift=warrior.get(account),claim=gift?JSON.parse(gift.detail):null;
+    const owned=profile.inventory.caps.some(row=>String(row[0])===hat);
+    const listed=!!reserved?.(account,hat);
+    const hatTicket=createHash('sha256').update(JSON.stringify(['warrior',ticket,owned,listed])).digest('hex').slice(0,32);
+    return {owned,listed,claim,ticket:hatTicket,available:expiresAt!==null&&!owned&&!claim&&!listed};
+  }
   function getEnvoy(account,ctx){
     const profile=requireProfile(account),session=ctx?.sessionId,live=session&&getLiveActor(account,{sessionId:session});
     const {scene,server}=profile,owner=profile.visitOwner||'',team=profile.visitTeamId??null;
@@ -29,25 +46,42 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
     const ticket=createHash('sha256').update(JSON.stringify(
       ['weekly',account,session,scene,server,owner,team,week,expiresAt]
     )).digest('hex').slice(0,32);
-    return {profile,serverTime,envoy:{account,scene,server,week,resetAt:week+weekMs,expiresAt,
+    const cap=capView(profile,ticket,expiresAt);
+    return {profile,serverTime,envoy:{account,scene,server,week,resetAt:week+weekMs,expiresAt,cap,
       amount,wage,ticket,enrolled:hasKunta(account),available:expiresAt!==null&&!wage}};
   }
   function envoyAction(account,body,ctx){
-    if(!body||body.action!=='wage'||body.confirmed!==true||!Number.isSafeInteger(body.week)||
+    if(!body||!['wage','warrior'].includes(body.action)||body.confirmed!==true||!Number.isSafeInteger(body.week)||
        typeof body.ticket!=='string'||!/^[a-f0-9]{32}$/.test(body.ticket)||
        typeof body.requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(body.requestId)||
-       Object.keys(body).some(k=>!keys.includes(k)))fail('FORM','请先确认领取本周密使周薪。',400);
+       Object.keys(body).some(k=>!keys.includes(k)))fail('FORM','请先确认领取密使礼包。',400);
     return transaction(()=>{
       const response=getEnvoy(account,ctx),{profile,serverTime,envoy}=response;
-      const {requestId,week,ticket}=body,old=prior.get(account,requestId);
+      const {action,requestId,week,ticket}=body,old=prior.get(account,requestId);
+      const {cap}=envoy;
+      if(cap.claim?.requestId===requestId){
+        if(action!=='warrior'||cap.claim.week!==week||cap.claim.ticket!==ticket)fail('CONFLICT','请核对原来的领取记录。');
+        return {...response,receipt:cap.claim,replayed:true};
+      }
       if(old){
         const receipt=JSON.parse(old.detail);
-        if(receipt.week!==week||receipt.ticket!==ticket)fail('CONFLICT','这张收据属于另一次确认。');
+        if(action!=='wage'||receipt.week!==week||receipt.ticket!==ticket)fail('CONFLICT','这张收据属于另一次确认。');
         return {...response,receipt,replayed:true};
       }
       if(isDeploymentDraining?.())fail('PAUSE','正在更新，请稍后领取。',503);
-      if(week!==envoy.week)fail('WEEK','已经换周，请重新查看周薪。');
+      if(week!==envoy.week)fail('WEEK','已经换周，请重新查看礼包。');
       if(!envoy.expiresAt)fail('EXPIRED','请先到中央车站或巴拉布城东领取密使体验。');
+      if(action==='warrior'){
+        if(cap.claim||cap.owned)fail('TAKEN','已经领过或持有超人勇士帽。');
+        if(cap.listed)fail('TRADE','请先收回市场上的超人勇士帽。');
+        if(ticket!==cap.ticket)fail('CHANGED','场景或体验时间已变化，请重新确认。');
+        if(profile.inventory.caps.length>=10000)fail('LIMIT','请先为超人勇士帽留出一个盒帽位置。');
+        const receipt={id:randomUUID(),action,requestId,week,ticket,claimedAt:serverTime,itemId:hat,name:hatName,changed:true};
+        profile.inventory.caps.push([hat,hatName,0,'Infinity','envoy-warrior-v1']);
+        hold.run(account,requestId,JSON.stringify(receipt));persist(profile);
+        // Use the same server instant even if persistence crosses a millisecond or a week.
+        return {profile,serverTime,envoy:{...envoy,cap:capView(profile,envoy.ticket,envoy.expiresAt)},receipt,replayed:false};
+      }
       if(ticket!==envoy.ticket)fail('CHANGED','场景或体验时间已变化，请重新确认。');
       if(!envoy.available)fail('TAKEN','这周的周薪已经领过了。');
       const before=profile.coins;

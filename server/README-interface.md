@@ -846,3 +846,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET `/api/online-gifts` 返回 `onlineGifts.august`，含活动时间、日历序号、活动内的连续天数、七档内容和个人领取记录。只读取已有登录记录，打开不启动个人重温。POST `/api/online-gifts/august` 提交 action（start 或 claim）、requestId、confirmed true、day、server、start 和 streak，开场时 start 为 null、streak 为 0。
 - 只接受当前在线的本人会话。实际日期和奖励由服务端确定，首次写入固定本场时间。独立表 `august_login_events` 绑定已记录的登录日，按人和日限制一次领取。个人背包、农具仓库或精灵背包的写入与收据同事务，跨日重试同一笔不重发，不改变三档在线礼包或普通登录奖励。
+
+### 密使八月活动（第 426 批）
+
+- `GET /api/envoy` 的 `envoy.cap` 返回赠帽资格、已有/寄售情况和本人的收据。`POST /api/envoy/action` 以 `action=warrior`、`week`、赠帽专用 `ticket`、`confirmed=true` 和 `requestId` 确认。周薪使用独立票据。
+- 服务端在事务内复核体验期、背包容量、同款和寄售情况，按同一服务端时刻写入 10254 和领取记录。重试原请求可重读收据，不重复发帽。

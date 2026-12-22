@@ -855,8 +855,10 @@
          !['canvas/yinwei/kunta.html','canvas/yinwei/kunta.html?view=bag'].includes(from))return;
       closeFrame();stop();return topTrip(v,()=>openYinweiFrame('canvas/yinwei/kunta.html?view=bag#pillow','七月隐卫赠礼',v));
     }
-    if(rule==='stationBasket'){
-      if(v!=='10044'||scene!=='1'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==stationBasketUrl||
+    if(rule==='stationBasket'||rule==='envoy'&&v==='10254'){
+      const envoy=rule==='envoy';
+      if(!envoy&&(v!=='10044'||scene!=='1')||!journeyActor(target,envoy)||
+         $('#game2 iframe')?.getAttribute('src')!==(envoy?envoyUrl:stationBasketUrl)||
          !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
       const here=npcSyncIdentity(),identity=npcIdentityEpoch;
       closeFrame();stop();handbookAction('inventory');
@@ -2454,7 +2456,7 @@
   const treasureUrl='canvas/treasure/index.html?v=video-323';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-413';
-  const envoyUrl='canvas/envoy/index.html?v=video-413';
+  const envoyUrl='canvas/envoy/index.html?v=video-426';
   function openEnvoy(){stop();return openYinweiFrame(envoyUrl,'密使超能力',scene);}
   const dreamTrialUrl='canvas/dream-trial/index.html?v=video-413';
   function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
