@@ -273,3 +273,22 @@
  #localWorldBattles .lwb-gas-zone[data-state=warning]{animation:lwb-pulse .8s ease-in-out infinite alternate}
  @keyframes lwb-pulse{to{box-shadow:0 0 0 2px #274c04,inset 0 0 23px #affa00,0 0 21px 6px #b3ff3b}}
 }
+
+#localWorldBattles .lwb-den-ranking{
+ position:absolute;right:32px;top:89px;width:234px;padding:10px 12px;box-sizing:border-box;
+ border:2px solid #d39847;border-radius:16px;background:linear-gradient(#fff6d9,#ffedb9);
+ box-shadow:0 3px 0 #70371c,0 5px 14px #0015267f;pointer-events:none;
+ color:#5b3619;text-align:center;font:bold 15px/22px Arial,"Microsoft Yahei",sans-serif
+}
+.lwb-den-ranking strong{font-size:17px;color:#834417}
+.lwb-den-ranking ol{margin:7px 0;padding:0;list-style:none}
+.lwb-den-ranking li{display:grid;grid-template-columns:66px 1fr 60px;align-items:center;margin:4px 0;
+ background:#fffbeb;border-radius:20px;padding:2px;white-space:nowrap;font-size:14px}
+.lwb-den-ranking li.is-me{background:#c9f0b5;color:#145023}
+.lwb-den-ranking b{border-radius:20px;background:#fbbd39;color:#673005}
+.lwb-den-ranking [data-rank="2"] b{background:#d7e2eb;color:#25425c}
+.lwb-den-ranking [data-rank="3"] b{background:#edbb93;color:#6c3315}
+.lwb-den-ranking small{font-size:12px;font-weight:normal}
+#localWorldBattles.mos-den:has(.lwb-den-ranking) .lwb-notice{
+ top:85px;right:auto;left:50%;transform:translateX(-50%);max-width:306px
+}

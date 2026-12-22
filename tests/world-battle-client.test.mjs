@@ -269,9 +269,9 @@ test('圆盘等待读取阵营时切走，不跟到下一间房',async t=>{
   assert.ok(!x.get('#stonehengeCampPanel'));
 });
 
-async function finishMosquito(t){
- const x=fixture(t,{scene:'dinosaur'});await x.reply(x.pending());
- x.get('.lwb-sign').click();
+async function finishMosquito(t,scene='dinosaur'){
+ const x=fixture(t,{scene});await x.reply(x.pending());
+ if(scene==='dinosaur')x.get('.lwb-sign').click();
  for(let i=0;i<2;i++){x.get('.lwb-supply-fire').click();await x.reply(x.pending('POST'));}
  x.get('.lwb-summon').click();await x.reply(x.pending('POST'));
  x.advance(5000);x.store.sweepWorldBattles();void x.api.refresh();await x.reply(x.pending());
@@ -283,6 +283,7 @@ async function finishMosquito(t){
 }
 test('点击巨蚊兽残骸，回执中断后沿用原场次和请求号，重发只拾取一次',async t=>{
  const x=await finishMosquito(t);
+ assert.equal(x.get('.lwb-den-ranking'),null);
  const target=x.get('.lwb-remains');assert.match(target.getAttribute('aria-label'),/土贝/);
  void x.api.refresh();await x.reply(x.pending());assert.equal(x.get('.lwb-remains'),target);
  target.click();const first=x.pending('POST'),sent=first.options.body;
@@ -438,4 +439,18 @@ test('毒气预警不挡射击，命中期间只停用攻击，脱离场景时�
  await gas(null);assert.equal(target.disabled,false);assert.equal(x.get('.lwb-gas-tip'),null);
  await gas('dodged');assert.equal(target.disabled,false);assert.match(x.get('.lwb-gas-tip').textContent,/躲过/);
  x.change({scene:'mosNest'});assert.equal(x.get('.lwb-gas-zone'),null);
+});
+
+test('巨蚊洞战报与遗骸可同时看，拾取不消榜，休息期满清除',async t=>{
+ const x=await finishMosquito(t,'mos06');
+ const card=x.get('.lwb-den-ranking');assert.ok(card);
+ assert.match(card.textContent,/本场前三.*1 人参战/);
+ assert.match(card.textContent,/我的伤害 180 · 第 1 名/);
+ assert.equal(card.querySelector('.is-me').dataset.rank,'1');
+ x.get('.lwb-remains').click();await x.reply(x.pending('POST'));
+ assert.equal(x.get('.lwb-den-ranking'),card);
+ x.advance(61000);void x.api.refresh();await x.reply(x.pending());
+ assert.equal(x.get('.lwb-den-ranking'),card);
+ x.advance(240000);void x.api.refresh();await x.reply(x.pending());
+ assert.equal(x.get('.lwb-den-ranking'),null);
 });

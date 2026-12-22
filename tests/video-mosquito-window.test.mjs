@@ -229,6 +229,7 @@ test('十二洞按站台独立开战，目录不披露身份，合击只结算�
   for(const u of [a,b]){
     const v=get(x,u);
     assert.equal(v.ammo.fireball,4);assert.equal(v.boss.myDamage,90);
+    assert.deepEqual(v.boss.myStanding,{place:1,players:2,leaders:[{rank:1,damage:90,count:2}]});
     assert.equal(v.boss.myReward,15);assert.equal(x.profile(u).coins,before.coins+15);
     assert.equal(v.boss.state,'defeated');
   }
@@ -315,4 +316,42 @@ test('毒气以预警圈为准，边界内外、离线与停机错过的波次�
  assert.equal(b.gas,undefined);
  b.lastHits.a=51500;assert.equal(tickAt(55300),false);
  assert.equal(myDenGas(b,'a',55300),null);
+});
+
+test('洞内战报按有效伤害列前三档，未入围看自己名次，离场与旁观者无榜，重登不重发',async t=>{
+ const x=await fixture(t),users=[];
+ for(const name of ['青木先锋','茶糖勇士','南瓜探险员','绿豆冲锋','临时搭档','在旁观战']){
+  const u=await player(x,name);users.push(u);await u.channel.join('mosNest');await u.channel.join('mos06');
+ }
+ const [a,b,c,d,left,watch]=users,scope={den:'mos06',station:1};
+ const {boss}= (await action(x,a,'boss-start',scope)).worldBattles;
+ set(x,boss.liveAt);tick(x);
+ const hit={...scope,weapon:'fireball',bossId:boss.id},last={...hit,requestId:crypto.randomUUID()};
+ for(const u of [a,left,b,c,d,left,a,b,c,b,a]){
+  await action(x,u,'boss-hit',hit);x.advance(R.boss.hitMs);
+ }
+ assert.equal(get(x,d).boss.myStanding,null);
+ await left.channel.join('mosNest');
+ const balance=x.profile(a).coins;
+ const victory=await action(x,a,'boss-hit',last);
+ const leaders=[{rank:1,damage:60,count:1},{rank:2,damage:45,count:1},{rank:3,damage:30,count:1}];
+ for(const [i,u] of [a,b,c,d].entries()){
+  const v=get(x,u).boss;
+  assert.deepEqual(v.myStanding,{place:i+1,players:4,leaders});
+  assert.equal(v.myReward,15);assert.equal(v.myDamage,60-15*i);
+  for(const k of ['damage','awards','lastHits','stones','gas'])assert.equal(k in v,false);
+ }
+ assert.equal(get(x,watch).boss.myStanding,null);
+ assert.equal(get(x,left).dens[5].state,'rest');
+ // 第六次进图需要等实时连接恢复一个切图名额。游戏时钟仍在本场休息期。
+ await new Promise(resolve=>setTimeout(resolve,1100));
+ await left.channel.join('mos06');
+ assert.equal(get(x,left).boss.myStanding,null);assert.equal(get(x,left).boss.myReward,null);
+ await resumeCave(x,a,'mos06');
+ assert.equal(get(x,a).boss.myStanding.place,1);
+ const replay=await action(x,a,'boss-hit',last);
+ assert.deepEqual(replay.worldBattles.boss.myStanding,victory.worldBattles.boss.myStanding);
+ assert.equal(x.profile(a).coins,balance+15);
+ set(x,victory.worldBattles.boss.restUntil);tick(x);
+ assert.equal(get(x,d).boss?.myStanding??null,null);
 });

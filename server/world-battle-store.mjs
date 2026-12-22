@@ -136,11 +136,30 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
    }
   }
  }
+ // 4 月 11 日攻略提到前三名。本机按击败时有领奖资格的玩家造成的伤害并列，
+ // 只发送分档、人数和自己的名次。重登时仍读这一场已结算的名单。
+ function denStanding(b,t,account){
+  if(b.state!=='defeated'||t>=b.restUntil||b.awards?.[account]==null)return null;
+  const counts=new Map();
+  for(const a of Object.keys(b.awards)){
+   const amount=b.damage?.[a];
+   if(Number.isSafeInteger(amount)&&amount>0)counts.set(amount,(counts.get(amount)||0)+1);
+  }
+  const leaders=[];
+  let place=0,players=0;
+  for(const [damage,count] of [...counts].sort(([x],[y])=>y-x)){
+   const rank=players+1;
+   if(damage===b.damage[account])place=rank;
+   if(rank<=3)leaders.push({rank,damage,count});
+   players+=count;
+  }
+  return place?{place,players,leaders}:null;
+ }
  function bossView(b,t,account){
   if(!b)return null;
   // Damage and per-player settlement maps stay inside the transaction.
   const {damage,lastHits,awards,stones,gas,...common}=b;
-  return {...common,...(inDen(b.map)?{myGas:myDenGas(b,account,t)}:{}),phase:worldBattlePhase(b,t),myDamage:damage?.[account]||0,
+  return {...common,...(inDen(b.map)?{myGas:myDenGas(b,account,t),myStanding:denStanding(b,t,account)}:{}),phase:worldBattlePhase(b,t),myDamage:damage?.[account]||0,
     myReward:awards?.[account]??null,myStone:stones?.[account]??null,
     ...(b.state==='defeated'&&awards?.[account]!=null?{myLoot:outstanding(one,account,b.id)?.item??null}:{})};
  }

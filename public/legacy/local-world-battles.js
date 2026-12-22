@@ -381,6 +381,29 @@
   Object.assign(zone.style,{left:gas.x-gas.radius+'px',top:gas.y-gas.radius+'px',
     width:gas.radius*2+'px',height:gas.radius*2+'px'});
  }
+ function paintStanding(b){
+  const s=b?.state==='defeated'&&b.myStanding;
+  const prior=controls.get('boss-standing');
+  if(!s||!s.place||!Array.isArray(s.leaders)||!s.leaders.length||snapshot.now>=b.restUntil){
+   prior?.remove();controls.delete('boss-standing');return;
+  }
+  if(prior?.isConnected&&prior.dataset.id===b.id)return;
+  prior?.remove();
+  const card=node('section','lwb-den-ranking');
+  card.dataset.id=b.id;card.setAttribute('aria-label','本场巨蚊兽伤害榜');
+  card.append(node('strong','','本场前三 · '+s.players+' 人参战'));
+  const table=node('ol');
+  for(const {rank,damage,count} of s.leaders){
+   const line=node('li');
+   line.dataset.rank=String(rank);
+   if(rank===s.place)line.classList.add('is-me');
+   line.append(node('b','','第 '+rank+' 名'),node('span','',damage+' 点'),
+    node('small','',count>1?count+' 人并列':rank===s.place?'我':''));
+   table.append(line);
+  }
+  card.append(table,node('div','','我的伤害 '+b.myDamage+' · 第 '+s.place+' 名'),node('small','','本地按伤害排名，同分并列'));
+  controls.set('boss-standing',card);layer.append(card);
+ }
  function paintBoss(){
   const c=context(),b=snapshot.boss,r=snapshot.rules.boss;
   if(!combatDens.includes(c.scene)){
@@ -459,7 +482,7 @@
   if(!stage?.isConnected){
    stage=node('div','wbLayer');stage.id='wbLayer';layer.append(stage);controls.set('boss-stage',stage);
   }
-  paintGas(b);
+  paintGas(b);paintStanding(b);
   if(!b){stage.replaceChildren();delete stage.dataset.state;return;}
   const p=PERCH[c.scene],key=b.id+':'+b.state+(b.myLoot?':'+b.myLoot:'');
   if(stage.dataset.state!==key){stage.dataset.state=key;stage.replaceChildren();}
