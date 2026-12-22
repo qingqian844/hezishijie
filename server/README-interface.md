@@ -1021,3 +1021,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 仅在白蚁窝返回 `island.ammo`。确认后向 `/api/island/action` 提交 `ant-ammo`，带原编号字符串 `item`、`unitPrice:5`、`quantity` 1 或 10、`scene:termitarium`、站台 `server` 与唯一 `requestId`。校验真实场景、站台、商品和总量上限，扣款、合堆、写收据同事务。
 - 收据给出实际武器和盒币差额。重发相同确认回原单并附当前库存。核对收据时仍须回原站白蚁窝。
+
+### 城西商城的冰弹（第 464 批）
+
+- 沿用商城 `/api/shop/purchase`，购买键 `icebomb`。来源编号 12113 只用于说明和旧存档识别。按 5 盒币一发确认，写入与战斗栏相同的一组库存。跳蚤市场接收与购买都核算数字编号、字符串编号和现用名称的总量。

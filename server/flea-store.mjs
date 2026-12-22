@@ -120,8 +120,9 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
   if(body.action==='setSign'&&(typeof body.sign!=='string'||!body.sign.trim()||Array.from(body.sign.trim()).length>30||/[\u0000-\u001f\u007f]/.test(body.sign)))fail(400,'FLEA_SIGN','招牌请使用1至30字的文字');
  }
  function receive(profile,category,itemId,rows){if(!rows.length)return;if(rows.some(row=>fleaItemDescriptor(category,row)?.itemId!==itemId))fail(409,'FLEA_ESCROW_INVALID','托管库存记录无效');
-  if(category==='items'&&ammoType(itemId)==='fireball'){
-   profile.inventory.items=adjustWorldItems(profile.inventory.items,'fireball',itemCount(rows,'fireball'),
+  const ammo=category==='items'&&ammoType(itemId);
+  if(ammo==='fireball'||ammo==='icebomb'){
+   profile.inventory.items=adjustWorldItems(profile.inventory.items,ammo,itemCount(rows,ammo),
      ()=>fail(409,'FLEA_INVENTORY_FULL','接收方道具背包空间不足'));
    return;
   }

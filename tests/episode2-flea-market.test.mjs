@@ -239,3 +239,24 @@ test('星星、蜂王卡和蜂蜜只交割指定数量，不会以单份价格�
    assert.equal(bought.profile.inventory.items.find(r=>r[1]===id)[3],2);
  }
 });
+
+test('城西冰弹 · 旧编号与战斗栏合堆，按发托管，买方满包不扣钱',t=>{
+ const x=fixture(t);
+ x.patch(x.a,p=>{p.inventory.items=[['冰弹','12113',3,2],['冰弹',12113],['冰弹','icebomb',3,1]];});
+ const order={itemId:'icebomb',price:5,currency:'coins',requestId:randomUUID(),quantity:3};
+ const sale=x.store.buyMagic(x.a,order);
+ assert.equal(sale.profile.coins,2985);
+ assert.deepEqual(sale.profile.inventory.items,[['冰弹','icebomb',3,7]]);
+ assert.equal(x.store.buyMagic(x.a,order).replayed,true);
+ const stall=x.rent(),ice=x.list(stall,'items','icebomb',2,4);
+ assert.deepEqual(x.store.getProfile(x.a).inventory.items,[['冰弹','icebomb',3,5]]);
+ x.patch(x.b,p=>{p.inventory.items=[['冰弹','12113',3,9998],['冰弹','icebomb',3,1]];});
+ const both=x.buyBody(stall,ice,x.b,2),before=x.snapshot();
+ rejected(()=>x.store.fleaAction(x.b,both),'FLEA_INVENTORY_FULL');
+ assert.equal(x.snapshot(),before);
+ const next=x.buy(stall,ice,x.b,1);
+ assert.deepEqual(next.profile.inventory.items,[['冰弹','icebomb',3,10000]]);
+ const full=x.snapshot();
+ rejected(()=>x.store.buyMagic(x.b,{...order,quantity:1,requestId:randomUUID()}),'MAGIC_CAPACITY');
+ assert.equal(x.snapshot(),full);
+});

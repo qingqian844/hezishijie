@@ -29,7 +29,7 @@
   const load=()=>{
     if(catalog)return catalog;
     loadFailed=false;
-    catalog=fetch('/legacy/data/magic-items.json?v=video-245',{credentials:'same-origin'})
+    catalog=fetch('/legacy/data/magic-items.json?v=video-464',{credentials:'same-origin'})
       .then(response=>{if(!response.ok)throw Error();return response.json();})
       .then(rows=>{
         for(const row of rows)if(row.target!=='battle')items.set(row.id,row);

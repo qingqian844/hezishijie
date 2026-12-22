@@ -145,9 +145,11 @@ test('a delayed response for another map cannot paint an effect after a new pres
 });
 
 test('第三集四个魔法效果会清除，战斗栏火球不会混进魔法盒',async()=>{
-  const e=await run(rows('fireball','partyBomb','scepter','princessWand','chargeOrb'));
+  const e=await run(rows('icebomb','fireball','partyBomb','scepter','princessWand','chargeOrb'));
   e.api.toggle();
   assert.equal(e.panel.querySelectorAll('.magic-item').length,4);assert.equal(e.api.get('fireball'),undefined);
+  assert.equal(e.api.get('icebomb'),undefined);
+  e.api.select('icebomb');assert.equal(e.el('aim'),null);assert.equal(e.sent.length,0);
   e.api.select('fireball');assert.equal(e.el('aim'),null);assert.equal(e.sent.length,0);
   e.api.presence({ticket:'fresh',effects:[fx('scepter',{remaining:2300}),fx('chargeOrb',{remaining:2200}),fx('princessWand',{target:'2002',remaining:1700})]});
   assert.ok(e.el('aura-scepter'));assert.ok(e.el('aura-chargeOrb'));assert.ok(e.peer.querySelector('.magic-aura-princessWand'));

@@ -34,8 +34,8 @@ test('第三集商城魔法道具首屏九格、盒晶包、盒币单件与原�
     ['16030','百变豆',20,'coins',1],['16022','烟花棒',10,'coins',1],
     ['16044','魔法汤圆',10,'coins',1],['16050','大大元宝',25,'coins',1],['16051','香香腊八粥',25,'coins',1],
     ['16052','绵绵雪球',25,'coins',1],['16053','红鼻子雪人',25,'coins',1],['16054','小花灯',25,'coins',1],
-    ['16010','照相机',10,'coins',1]]);
-  assert.equal(new Set(magicItems.map(row=>row.id)).size,21);
+    ['16010','照相机',10,'coins',1],['12113','冰弹',5,'coins',1]]);
+  assert.equal(new Set(magicItems.map(row=>row.id)).size,22);
   for(const row of magicItems){
     assert.ok(!items.some(i=>i.id===row.id));
     assert.equal(row.magic,true);assert.equal(row.type,3);
@@ -197,13 +197,15 @@ test('no stale scope, blocked player, interrupted deployment or mismatched sessi
   assert.equal(magicCount(s.castMagic(a,params).inventory.items,'spotlight'),1);
 });
 
-test('公主魔法和充电光环按剩余时长同步，火球是巨蚊兽专用品，不能在普通地图消耗',async t=>{
+test('公主魔法和充电光环按剩余时长同步，火球和冰弹是巨蚊兽专用品，不能在普通地图消耗',async t=>{
   const {create,advance}=await serverFixture(t),a=create('魔法师'),b=create('粉色蝴蝶'),c=create('新来的小盒子');
-  for(const itemId of ['princessWand','mushroom','chargeOrb','fireball'])assert.equal((await buy(a,order(itemId,2))).status,200);
+  for(const itemId of ['princessWand','mushroom','chargeOrb','fireball','icebomb'])assert.equal((await buy(a,order(itemId,2))).status,200);
   const x=await a.connect(),y=await b.connect();
   const {magic}=await x.join('7');await y.join('7');const id=b.p.account;
   assert.equal((await result(x,cast('fireball',magic.ticket,id))).code,'MAGIC_INPUT');
   assert.equal(count(a,'fireball'),2);
+  assert.equal((await result(x,cast('icebomb',magic.ticket,id))).code,'MAGIC_INPUT');
+  assert.equal(count(a,'icebomb'),2);
   const first=await result(x,cast('princessWand',magic.ticket,id));assert.equal(first.ok,true);
   assert.equal((await y.wait('magic')).duration,10000);
   assert.equal((await result(x,cast('mushroom',first.ticket,id))).code,'MAGIC_ACTIVE');
