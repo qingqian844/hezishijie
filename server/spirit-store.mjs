@@ -117,6 +117,32 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     const steps=targets.map(level=>({level,needed:Math.max(0,xpForLevel(level)-row.xp),stats:spiritStats(row.id,level,row.evolution,row.trait)}));
     return [{instanceId:row.instanceId,level:row.level,xp:row.xp,evolution:row.evolution,cap,steps}];
   }
+  function restOffer(account,time){
+    const trialUntil=activeTrial(account,time)?.expiresAt??null;
+    return {price:trialUntil===null?R.restPrice:0,trialUntil};
+  }
+  function restoreVitals(profile,row,body){
+    const {price,trialUntil}=restOffer(profile.account,now());
+    // Pre-confirmation clients only know the regular 5 coin price. Never
+    // charge a changed price for a new client's outstanding confirmation.
+    const quoted=['expectedRevision','confirmed','price','trialUntil'].some(k=>Object.hasOwn(body,k));
+    if(quoted){
+      if(body.confirmed!==true||!safeInt(body.expectedRevision)||!safeInt(body.price)||
+         (body.trialUntil!==null&&!safeInt(body.trialUntil)))
+        fail(400,'REST_CONFIRM','请先确认恢复费用。');
+      if(body.price!==price||body.trialUntil!==trialUntil)
+        fail(409,'REST_PRICE','密使资格或恢复费用已变化，本次未扣费，请重新确认。');
+      if(body.expectedRevision!==profile.revision)
+        fail(409,'SPIRIT_CHANGED','精灵资料已变化，请重新确认。');
+    }
+    if(row.hp===row.stats.maxHp&&row.mp===row.stats.maxMp)
+      fail(409,'SPIRIT_ALREADY_RESTED','精灵状态已经恢复');
+    const coinsBefore=profile.coins,hpBefore=row.hp,mpBefore=row.mp;
+    charge(profile,price);
+    row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;
+    return {instanceId:row.instanceId,price,trialUntil,coinsBefore,coinsAfter:profile.coins,
+      hpBefore,mpBefore,hp:row.hp,mp:row.mp};
+  }
   function view(profile,data){
     const preferred=profile.inventory.spirits.find(row=>row.instanceId===data.preferred&&row.location==='bag'&&SPIRIT_BY_ID.has(row.id));
     const owned=profile.inventory.spirits.filter(row=>SPIRIT_BY_ID.has(row.id));
@@ -135,7 +161,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
         for(const point of mirror.entries)point.rematch=point.won&&canRepeat(data,point.key,week);
       }
     }
-    return {version:1,event,...(isTrainingRoom(profile.scene)&&{course:courseView(data,time,activeTrial(profile.account,time))}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
+    return {version:1,event,restOffer:restOffer(profile.account,time),...(isTrainingRoom(profile.scene)&&{course:courseView(data,time,activeTrial(profile.account,time))}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       ...(data.classroom?.active&&{classmate:data.classroom.active.instanceId}),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
@@ -352,7 +378,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
   }
   function spiritAction(account,body,session={}){
     const allow={collectMirrorEgg:['action','point'],buyCourseEntry:['action','requestId','day','stage','entries','confirmed','price','currency','walletRevision'],
-      openCourseChest:['action','fightId','choice'],buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],shareTraining:['action','instanceId','startedAt','week','door','enabled','previous'],finishTraining:['action','instanceId'],rest:['action','instanceId'],evolve:['action','instanceId','expectedRevision'],changeLook:['action','instanceId','appearance','expectedRevision'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action']};
+      openCourseChest:['action','fightId','choice'],buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],shareTraining:['action','instanceId','startedAt','week','door','enabled','previous'],finishTraining:['action','instanceId'],rest:['action','instanceId','confirmed','expectedRevision','price','trialUntil'],evolve:['action','instanceId','expectedRevision'],changeLook:['action','instanceId','appearance','expectedRevision'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action']};
     if(typeof body?.action!=='string'||!Object.hasOwn(allow,body.action))fail(400,'SPIRIT_ACTION','请选择有效的精灵操作');const accepted=allow[body.action];
     if(body.action==='startFight'&&body.mode==='trial')accepted.push('team');
     if(body.action==='fightTurn'&&body.move==='switch'){
@@ -468,7 +494,10 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
           charge(profile,R.trainPrice);data.training.push({instanceId:row.instanceId,startedAt:now(),readyAt:now()+R.trainMs,xp:R.trainXp});message='培养开始';
         }
         else if(body.action==='finishTraining'){const index=data.training.findIndex(task=>task.instanceId===row.instanceId);if(index<0)fail(404,'TRAINING_NOT_FOUND','这只精灵没有培养任务');const task=data.training[index];if(now()<task.readyAt)fail(409,'TRAINING_NOT_READY','培养还没有完成');extra.training={xp:task.xp,levels:addXp(row,task.xp)};data.training.splice(index,1);message='培养完成，获得'+task.xp+'经验';}
-        else if(body.action==='rest'){if(row.hp===row.stats.maxHp&&row.mp===row.stats.maxMp)fail(409,'SPIRIT_ALREADY_RESTED','精灵状态已经恢复');charge(profile,R.restPrice);row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;message='体力和魔法值已恢复';}
+        else if(body.action==='rest'){
+          extra.restored=restoreVitals(profile,row,body);
+          message='体力和魔法值已恢复 · '+(extra.restored.price?'花费 '+extra.restored.price+' 盒币':'密使免费');
+        }
         else if(body.action==='changeLook'){
           if(row.evolution!==1)fail(409,'SPIRIT_EVOLUTION_REQUIRED','精灵进化后才可以更换形象。');
           if(!safeInt(body.expectedRevision)||body.expectedRevision!==profile.revision)

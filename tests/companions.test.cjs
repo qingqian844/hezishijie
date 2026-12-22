@@ -65,7 +65,10 @@ test('source bag instance lock prevents action writes and unlocked evolution cha
 });
 test('source recovery fills the owned instance and charges five coins once; poor accounts cannot submit',async()=>{
   const initial={inventory:{spirits:[{id:'dropBaby',instanceId:'wounded-water',xp:0,evolution:0,location:'bag',hp:101,mp:66}],transports:[]}};
-  const e=await setup({...initial,coins:20});e.api.openSpirits('wounded-water');await settle();e.label('精灵背包').click();assert.equal(e.label('恢复').disabled,false);e.label('恢复').click();await settle();assert.equal(e.state.coins,15);assert.equal(e.state.inventory.spirits[0].hp,120);assert.equal(e.state.inventory.spirits[0].mp,80);assert.equal(e.label('恢复').disabled,true);const writes=e.requests.length;e.label('恢复').click();assert.equal(e.requests.length,writes);
+  const e=await setup({...initial,coins:20});e.api.openSpirits('wounded-water');await settle();e.label('精灵背包').click();assert.equal(e.label('恢复').disabled,false);e.label('恢复').click();
+  assert.match(e.get('.spirit-decision').textContent,/花费 5 盒币.*\n余额 20 → 15/);
+  e.label('再想想').click();assert.equal(e.state.coins,20);
+  e.label('恢复').click();e.label('确定').click();await settle();assert.equal(e.state.coins,15);assert.equal(e.state.inventory.spirits[0].hp,120);assert.equal(e.state.inventory.spirits[0].mp,80);assert.equal(e.label('恢复').disabled,true);const writes=e.requests.length;e.label('恢复').click();assert.equal(e.requests.length,writes);
   const poor=await setup({...initial,coins:4});poor.api.openSpirits('wounded-water');await settle();poor.label('精灵背包').click();assert.equal(poor.label('恢复').disabled,true);const count=poor.requests.length;poor.label('恢复').click();assert.equal(poor.requests.length,count);assert.equal(poor.state.coins,4);
 });
 test('growth controls share recovery, funds and owned-instance fight locks with the bag',async()=>{
@@ -1071,5 +1074,43 @@ test('镜像寻蛋 · 旧星章备战、失效按钮、收获登记和普通首�
     e.label('首胜收获').click();assert.match(e.get('.field-prize').textContent,/旧战报/);
     e.label('寻蛋记录').click();e.label('1 号去孵化').click();await settle();
     assert.match(e.get('.incubator-mirror').textContent,/30 分钟/);
+  }finally{e.api.close();e.db.close();}
+});
+
+test('密使恢复 · 余额为零也可从培养页免费恢复，取消、旧确认和满状态不能重复提交',async()=>{
+  const pet={id:'numbMonkey',instanceId:'free-fire',xp:0,evolution:0,location:'storage',hp:43,mp:20};
+  const e=await setup({coins:0,inventory:{spirits:[pet],transports:[]}},
+    {activeTrial:()=>({expiresAt:900000})});
+  try{
+    e.api.openGrowth(pet.instanceId);await settle();
+    const click=()=>e.label('密使免费恢复').click();
+    click();assert.match(e.get('.spirit-decision').textContent,/HP 43 → 100.*MP 20 → 80.*\n密使免费恢复/);
+    const stale=e.label('确定');
+    e.label('再想想').click();stale.click();await settle();
+    assert.equal(e.saved.inventory.spirits[0].hp,43);
+    click();const accept=e.label('确定');accept.click();accept.click();await settle();
+    const writes=e.requests.filter(r=>r.opts?.body?.action==='rest');
+    assert.equal(writes.length,1);
+    assert.deepEqual({...writes[0].opts.body},{action:'rest',instanceId:pet.instanceId,trialUntil:900000,
+      price:0,expectedRevision:e.saved.revision-1,confirmed:true});
+    assert.equal(e.saved.coins,0);assert.equal(e.saved.inventory.spirits[0].hp,100);
+    assert.equal(e.label('密使免费恢复').disabled,true);
+    assert.match(e.get('.companion-status').textContent,/密使免费/);
+  }finally{e.api.close();e.db.close();}
+});
+
+test('密使恢复 · 镜像备战确认期间资格到期，旧确认不能直接转成付费操作',async()=>{
+  const pet={id:'seedBaby',instanceId:'free-wood',xp:0,location:'bag',hp:50,mp:20};
+  const e=await setup({scene:'mirrorWetland',server:1,inventory:{spirits:[pet],transports:[]}},
+    {activeTrial:(a,now)=>now<100100?{expiresAt:100100}:null});
+  try{
+    const scenes=JSON.parse(fs.readFileSync(path.join(__dirname,'../public/legacy/local-scenes.js'),'utf8').match(/const SCENES = (.*);/)[1]);
+    e.context.BoxScenes={current:'mirrorWetland',scenes};
+    await e.api.openMirror('100001',()=>{});
+    e.get('.spire-pet').click();e.label('密使免费恢复').click();e.advance(100);
+    e.label('确定').click();await settle();await settle();
+    assert.equal(e.saved.coins,3000);assert.equal(e.saved.inventory.spirits[0].hp,50);
+    e.label('恢复 · 5币').click();e.label('确定').click();await settle();
+    assert.equal(e.saved.coins,2995);assert.equal(e.saved.inventory.spirits[0].hp,110);
   }finally{e.api.close();e.db.close();}
 });

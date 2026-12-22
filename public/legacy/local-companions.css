@@ -148,6 +148,7 @@
 .bag-tool-art[data-art=store]{--bag-icon-size:60.261px;--bag-icon-left:-7.467px;--bag-icon-top:-8.121px}
 .bag-tool-art[data-art=follow]{--bag-icon-size:65.507px;--bag-icon-left:-10.067px;--bag-icon-top:-11.649px}
 .bag-tool-art[data-art=recall]{--bag-icon-size:58.197px;--bag-icon-left:-6.539px;--bag-icon-top:-6.033px}
+.bag-free-rest{position:absolute;top:-7px;left:27px;min-width:34px;border-radius:9px;background:#15704a;color:white;font:bold 12px/18px sans-serif;box-shadow:0 1px 0 #383a0f}
 .bag-tool-caption{display:block;position:absolute;left:-5px;right:-5px;top:37px;line-height:20px;font-size:15px;font-weight:bold;color:#ffd727;text-shadow:1px 1px #a64c13,-1px -1px #a64c13,1px -1px #a64c13,-1px 1px #a64c13}
 .bag-source-tool:disabled .bag-tool-caption{color:#dad8d0;text-shadow:1px 1px #645f5b,-1px -1px #645f5b,1px -1px #645f5b,-1px 1px #645f5b}
 .spirit-five-bag .bag-detail-tabs{left:387px;top:56px;width:324px;height:33px;display:flex;gap:9px;align-items:flex-end}

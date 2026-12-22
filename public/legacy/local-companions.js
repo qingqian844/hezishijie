@@ -226,7 +226,10 @@
   }
   async function mutate(path,body){
     const context=trialContext,view=revision;if(busy||context&&(!trialHere(context)||!trialReady||trialLoading))return null;busy=true;readVersion++;errorText='';refresh();const token=++writeVersion,account=profile.account;
-    try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(!partyValid(result,body)){refreshQueued=true;throw Error('换将回执未确认，请重新读取。');}if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)||
+    try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(body.action==='rest'&&!restFits(result,body)){
+        refreshQueued=true;throw Error('恢复回执还未确认，请重新读取。');
+      }
+      if(!partyValid(result,body)){refreshQueued=true;throw Error('换将回执未确认，请重新读取。');}if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)||
         body.action==='collectMirrorEgg'&&!mirrorEggFits(result,body)||
         body.action==='openCourseChest'&&!courseChestFits(result,body)||
         body.action==='buyCourseEntry'&&!paymentFits(result,body)){trialReady=false;refreshQueued=true;throw Error('试炼回执还未确认，请重新读取');}if(body.action==='startFight'&&(result.spirits.fight?.mode!==body.mode||result.spirits.fight.instanceId!==body.instanceId||result.spirits.fight.status!=='active'||body.mode==='friendship'&&(result.spirits.fight.friendship?.owner!==body.owner||result.spirits.fight.friendship?.challenge!==body.challenge)||body.mode==='mirror'&&(result.spirits.fight.mirror?.key!==body.point||result.spirits.fight.mirror?.scene!==context.scene||!!result.spirits.fight.mirror?.hunt!==!!body.hunt)))throw Error('试炼战斗还未确认，请重试');trialApplying=true;}try{if(!adoptResult(result)){if(context)trialReady=false;refreshQueued=true;return null;}}finally{trialApplying=false;}if(context){
@@ -657,6 +660,44 @@
     return row.evolution===1?'已进化':sourceRow(row.id)?.sourceEvolutionLevelLabel||null;
   }
   const growthStats=[['maxHp','生命'],['maxMp','魔法'],['attack','攻击'],['defense','防御'],['speed','速度']];
+  function restOffer(){
+    const offer=spiritState?.restOffer,base=knownNumber(spiritCatalog?.rules?.restPrice);
+    if(base===null||!offer)return null;
+    const free=offer.price===0&&knownNumber(offer.trialUntil)>0;
+    const regular=offer.price===base&&offer.trialUntil===null;
+    return free||regular?offer:null;
+  }
+  function restFits(result,body){
+    const receipt=result?.restored,profile=result?.profile;
+    const row=result?.spirits?.owned?.find(r=>r.instanceId===body.instanceId);
+    return row&&receipt?.instanceId===row.instanceId&&receipt.price===body.price&&
+      receipt.trialUntil===body.trialUntil&&receipt.coinsBefore-body.price===profile?.coins&&
+      receipt.coinsAfter===profile?.coins&&row.hp===row.stats?.maxHp&&row.mp===row.stats?.maxMp&&
+      receipt.hp===row.hp&&receipt.mp===row.mp&&profile.revision>body.expectedRevision;
+  }
+  function askRest(row,valid=()=>selectedSpirit===row.instanceId){
+    const offer=restOffer(),token=revision,expectedRevision=knownNumber(profile.revision);
+    if(!offer||expectedRevision===null||decision||busy||!valid()||!spiritCanRest(row)||
+       spiritLocked(row)||!spiritCanPay(offer.price))return;
+    const {instanceId,hp,mp,stats}=row,{price,trialUntil}=offer;
+    const cost=price?'花费 '+price+' 盒币':'密使免费恢复';
+    const confirm=async()=>{
+      if(token!==revision||!layer||!valid())return;
+      const current=ownedSpirits().find(r=>r.instanceId===instanceId),latest=restOffer();
+      if(profile.revision!==expectedRevision||current?.hp!==hp||current.mp!==mp||spiritLocked(current)||
+         latest?.trialUntil!==trialUntil||latest?.price!==price){
+        fail(Error('精灵或费用已变化，请重新确认。'));reloadSpirits();return;
+      }
+      const result=await act({action:'rest',instanceId,confirmed:true,expectedRevision,price,trialUntil});
+      if(token!==revision||!layer)return;
+      if(!result){reloadSpirits();return;}
+      const status=panel.querySelector('.companion-status');
+      if(status)status.textContent=result.message;
+    };
+    const balance='余额 '+profile.coins+' → '+(profile.coins-price)+' 盒币';
+    askSpirit('为'+row.name+'恢复体力和魔法？\nHP '+hp+' → '+stats.maxHp+'　MP '+mp+' → '+stats.maxMp+
+      '\n'+cost+'\n'+balance,[['再想想'],['确定',confirm]]);
+  }
   function evolutionOffer(row){
     if(!row.instanceId||!spiritCanEvolve(row)||spiritLocked(row)||knownNumber(profile.revision)===null)return null;
     const offer=spiritState?.evolutions?.find(x=>x.instanceId===row.instanceId&&x.level===row.level);
@@ -1002,7 +1043,10 @@
       const evolve=bagTool(classic(row.id)?'无进化':'进化','bag-evolve','evolve',()=>confirmEvolution(row),!ready||!evolutionOffer(row),
         classic(row.id)?'老精灵没有进化形态':evolved?'已经完成进化':'需要 LV'+(rules?.evolutionLevel??'—')+'，费用 '+(rules?.evolutionPrice??'—')+' 盒币');
       if(evolved){evolve.querySelector('.bag-tool-caption').textContent='已进化';addLookSwitch(row,'bag');}
-      bagTool('恢复','bag-rest','rest',()=>act({action:'rest',instanceId:row.instanceId}),!ready||locked||!spiritCanRest(row)||!spiritCanPay(rules?.restPrice),'恢复生命和魔法，费用 '+(rules?.restPrice??'—')+' 盒币');
+      const price=restOffer()?.price;
+      const rest=bagTool('恢复','bag-rest','rest',()=>askRest(row),!ready||locked||!spiritCanRest(row)||!spiritCanPay(price),
+        price===0?'密使免费恢复体力和魔法':'恢复体力和魔法，费用 '+(price??'—')+' 盒币');
+      if(price===0)rest.append(make('small','bag-free-rest','免费'));
       bagTool('寄养','bag-store','store',()=>act({action:'store',instanceId:row.instanceId}),!ready||locked,'免费存入精灵仓库，同时解除这只精灵的跟随和首选');
       bagTool(following?'收回跟随':'跟随','bag-follow',following?'recall':'follow',()=>act({action:'follow',instanceId:row.instanceId}),!ready||locked,'免费'+(following?'收回跟随':'跟随'));
       preferTool(row,!ready||locked);
@@ -1496,16 +1540,13 @@
     return {rows,selected,locked};
   }
   function challengeRest(selected,locked,ready,context,token){
-    const cost=knownNumber(spiritCatalog?.rules?.restPrice);
-    if(selected){
-      toolControl('恢复 · '+(cost??'—')+'币','spire-rest',()=>{
-        if(!ready()||!spiritCanRest(selected)||locked)return;
-        askSpirit('花费 '+cost+' 盒币为'+selected.name+'\\n恢复全部体力和魔法？',[['再想想'],['确定',()=>{
-          if(context===trialContext&&trialHere()&&trialSelected===selected.instanceId&&profile.revision===trialProfileRevision&&
-             token===revision&&trialReady&&spiritCanPay(cost))act({action:'rest',instanceId:selected.instanceId});
-        }]]);
-      },!ready()||locked||!spiritCanRest(selected)||!spiritCanPay(cost));
-    }
+    const cost=restOffer()?.price;
+    if(!selected)return;
+    const valid=()=>context===trialContext&&trialHere()&&trialSelected===selected.instanceId&&
+      profile.revision===trialProfileRevision&&token===revision&&trialReady&&!trialLoading;
+    toolControl(cost===0?'密使免费恢复':'恢复 · '+(cost??'—')+'币','spire-rest',()=>{
+      if(ready()&&!locked)askRest(selected,valid);
+    },!ready()||locked||!spiritCanRest(selected)||!spiritCanPay(cost));
   }
   function openCourse(keep=''){
     const context=trialScope();
@@ -1828,7 +1869,9 @@
     if(task){const remaining=make('p','growth-countdown');remaining.dataset.readyAt=String(task.readyAt);panel.append(remaining);const complete=toolControl('领取培养经验','growth-train',()=>act({action:'finishTraining',instanceId:row.instanceId}));complete.dataset.unlockAt=String(task.readyAt);}
     else if(rules?.maxLevel&&row.level>=rules.maxLevel)toolControl('已满级','growth-train',()=>{},true);
     else toolControl('培养 '+(knownNumber(rules?.trainPrice)??'—')+'币','growth-train',()=>act({action:'train',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanPay(rules?.trainPrice));
-    toolControl('恢复 '+(knownNumber(rules?.restPrice)??'—')+'币','growth-rest',()=>act({action:'rest',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanRest(row)||!spiritCanPay(rules?.restPrice));
+    const price=restOffer()?.price;
+    toolControl(price===0?'密使免费恢复':'恢复 '+(price??'—')+'币','growth-rest',()=>askRest(row),
+      !rules||!row.instanceId||spiritLocked(row)||!spiritCanRest(row)||!spiritCanPay(price));
     toolControl(classic(row.id)?'无进化':row.evolution===1?'已进化':'进化 '+(knownNumber(rules?.evolutionPrice)??'—')+'币','growth-evolve',()=>confirmEvolution(row),!evolutionOffer(row));
     const fighting=spiritState?.fight?.status==='active';
     toolControl('教学战斗','growth-tutorial',()=>startBattle(row.instanceId,'tutorial'),fighting||!row.instanceId||!rules||!!task||row.location==='expedition'||row.hp<1);
@@ -2244,7 +2287,7 @@
   ];
   const DEMO_TOOLS=[
     ['first','首选','“首选”会把这只精灵设为优先出战的精灵。'],
-    ['rest','恢复','“恢复”会花费盒币，让精灵恢复健康。'],
+    ['rest','恢复','“恢复”补满体力和魔法。确认前可看费用，密使免费。'],
     ['store','寄养','“寄养”可以把精灵送回精灵小屋的仓库。'],
     ['follow','跟随','“跟随”会让精灵陪你在盒子世界里散步。']
   ];

@@ -609,3 +609,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 本图目标的 canHunt 为真时可向 startFight 的 mirror 模式额外传 hunt=true。普通首次挑战和奥运复战不传。开战与结算复核旧胜场、未得蛋及场景，断线后沿用 fight.mirror.hunt 与开战概率。
 - 每个光点在原 mirrorRewards 的 xp、drop 旁存一条 hunt，记录实际胜次 wins、上次对手等级 level、寻蛋结果 drop。未得蛋为 null，待领和已入库均不可再战寻蛋。补领沿用 collectMirrorEgg。
+
+### 精灵恢复费用（第 375 批）
+
+- spirits.restOffer 返回 price 和 trialUntil。非密使 trialUntil 为 null。向 POST /api/spirits/action 的 rest 提交 instanceId、confirmed=true、expectedRevision 和完整报价字段。服务端复算，资格变化报 REST_PRICE，版本失效报 SPIRIT_CHANGED，报价不完整报 REST_CONFIRM。
+- restored 返回精灵实例、实际费用、资格截止时间、扣费前后余额和恢复前后 HP、MP。旧版只传实例的请求继续按服务端现价，仍检查精灵状态。

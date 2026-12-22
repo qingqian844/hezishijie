@@ -380,3 +380,61 @@ test('试炼加次 · 扣款后写盘故障一起回滚，开战落盘失败保�
  assert.equal(read().course.chanceId,purchase.id);assert.equal(read().course.entries,5);
  assert.equal(act(cmd).fight.course.chanceId,purchase.id);
 });
+
+function restConfirmation(g){
+ const {owned,restOffer}=g.read();
+ return {action:'rest',instanceId:owned[0].instanceId,confirmed:true,
+   expectedRevision:g.a.profile().revision,...restOffer};
+}
+
+test('精灵恢复 · 费用报价绑定本人、实例和版本，普通与密使并发各成功一次',async t=>{
+ const g=course(t),{a,read,play,act,player}=g;
+ const call=await activityApi(t,g),post=body=>call(a,'spirits/action',body);
+ const other=player('另一名小将','spiritRoom');
+ for(const trial of [false,true]){
+   const until=trial?activateTrial(g):null;
+   play();
+   const ask=restConfirmation(g),old=read().owned[0],coins=a.profile().coins;
+   assert.equal(ask.price,trial?0:5);assert.equal(ask.trialUntil,until);
+   for(const [patch,code] of [[{price:trial?5:0},'REST_PRICE'],[{price:-1},'REST_CONFIRM'],
+     [{expectedRevision:ask.expectedRevision-1},'SPIRIT_CHANGED'],[{confirmed:false},'REST_CONFIRM'],
+     [{trialUntil:123},'REST_PRICE'],[{hp:100},'SPIRIT_FIELDS'],[{coins:0},'SPIRIT_FIELDS']]){
+     assert.throws(()=>act({...ask,...patch}),{code});
+   }
+   assert.notEqual((await call(other,'spirits/action',ask)).status,200);
+   assert.equal(a.profile().coins,coins);assert.deepEqual(read().owned[0],old);
+   const pair=await Promise.all([post(ask),post(ask)]);
+   assert.deepEqual(pair.map(r=>r.status).sort(),[200,409]);
+   const result=pair.find(r=>r.status===200);
+   assert.deepEqual(result.restored,{price:ask.price,trialUntil:until,instanceId:old.instanceId,
+     coinsBefore:coins,coinsAfter:coins-ask.price,hpBefore:old.hp,mpBefore:old.mp,hp:old.stats.maxHp,mp:old.stats.maxMp});
+   assert.equal(a.profile().coins,coins-ask.price);assert.equal(read().owned[0].mp,old.stats.maxMp);
+   assert.throws(()=>act(restConfirmation(g)),{code:'SPIRIT_ALREADY_RESTED'});
+ }
+});
+
+test('精灵恢复 · 刚到期或刚领体验均需重看费用，保存失败不会先扣费或加血',t=>{
+ const g=course(t),{a,read,act,play,tick,now,db}=g;
+ play();const normal=restConfirmation(g);
+ const expiry=activateTrial(g);
+ assert.throws(()=>act(normal),{code:'REST_PRICE'});
+ const free=restConfirmation(g);tick(expiry-now()-1);assert.equal(read().restOffer.price,0);
+ tick(1);const before=a.profile();
+ assert.throws(()=>act(free),{code:'REST_PRICE'});assert.deepEqual(a.profile(),before);
+ const paid=restConfirmation(g);
+ db.exec("CREATE TRIGGER stop_rest BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'stop rest'); END");
+ assert.throws(()=>act(paid),/stop rest/);db.exec('DROP TRIGGER stop_rest');
+ assert.deepEqual(a.profile(),before);
+ const result=act(paid);assert.equal(result.restored.price,5);
+ assert.equal(result.profile.coins,before.coins-5);
+});
+
+test('精灵恢复 · 旧请求格式仍可恢复，按当前有效密使资格免费，战斗占用期禁用',t=>{
+ const g=course(t),{a,act,open,finish}=g;
+ activateTrial(g);
+ const f=act(open()).fight,restore=()=>act({action:'rest',instanceId:f.instanceId});
+ assert.throws(restore,{code:'SPIRIT_BUSY'});
+ finish(f);const before=a.profile();
+ const r=restore();assert.equal(r.restored.price,0);assert.equal(r.profile.coins,before.coins);
+ assert.equal(r.spirits.owned[0].hp,r.spirits.owned[0].stats.maxHp);
+});
