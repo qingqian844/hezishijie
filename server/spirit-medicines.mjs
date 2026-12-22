@@ -27,6 +27,7 @@ function kit(counts){
   return Object.freeze(medicines.filter(m=>Number.isSafeInteger(counts?.[m.id])&&counts[m.id]>0)
     .map(m=>Object.freeze({...m,count:counts[m.id]})));
 }
+export function medicineName(id){return medicines.find(row=>row.id===id)?.name;}
 export function medicineRows(data){return kit(data?.medicines);}
 export function grantMedicines(data,items){
   data.medicines??={};

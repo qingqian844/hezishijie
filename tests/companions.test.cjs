@@ -782,6 +782,11 @@ test('镜像光点：按当前地点选将、续战，返回保留实例，回�
     assert.equal(e.get('.spire-go').disabled,true);
     e.label('选择镜像精灵 火精灵 LV1').click();
     assert.match(e.get('.spire-target').textContent,/种子娃娃.*火系克制/);
+    e.label('本图收获').click();
+    assert.match(e.get('.field-chance').textContent,/30 分钟.*本地概率/);
+    const oldBook=e.label('2 号看光点');
+    e.label('返回光点').click();oldBook.click();
+    assert.match(e.get('.field-find').textContent,/同种蛋 11%.*青草露 30%/);
     const stale=e.label('挑战邪恶精灵');
     assert.match(e.get('.spire-target').textContent,/首胜 \+12 经验（本地）/);
     assert.match(e.get('.field-tally').textContent,/已得 0.*剩 92/);
@@ -795,10 +800,20 @@ test('镜像光点：按当前地点选将、续战，返回保留实例，回�
     for(let i=0;i<9&&e.api.state.fight.status==='active';i++){e.label('使用火焰冲击').click();await settle();}
     assert.equal(e.api.state.fight.status,'won');
     assert.match(e.get('.fight-result').textContent,/1\/33.*12 经验/);
+    assert.match(e.get('.fight-result').textContent,/种子娃娃蛋 ×1/);
     assert.deepEqual(marks.at(-1),['100001']);
     e.label('返回镜像光点').click();await settle();
     assert.match(e.get('.spire-target').textContent,/已经守住.*首胜 \+12 经验.*火精灵/);
     assert.match(e.get('.field-tally').textContent,/已得 12.*剩 80/);
+    assert.match(e.get('.field-find').textContent,/种子娃娃蛋/);
+    e.label('本图收获').click();e.label('1 号去孵化').click();await settle();
+    assert.equal(e.api.mode,'incubator');assert.match(e.get('.incubator-mirror').textContent,/30 分钟/);
+    e.label('孵化').click();e.label('确定').click();await settle();
+    assert.equal(e.get('.incubator-remaining').textContent,'30:00');
+    e.api.close();await e.api.openMirror('100001',open);
+    e.label('本图收获').click();e.label('1 号查看蛋').click();await settle();
+    assert.equal(e.get('.incubator-remaining').textContent,'30:00');
+    e.api.close();await e.api.openMirror('100001',open);
     e.label('下一处光点').click();e.label('精灵回声簿').click();
     assert.deepEqual(books,['100002']);assert.equal(e.api.visible,false);
     await e.api.openMirror('100001',open);const old=e.label('精灵回声簿');

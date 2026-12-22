@@ -2,7 +2,7 @@
 // puzzle-only. Opponent assignments, scaling and first-clear rewards are local.
 import {mirrors} from './echoes.mjs';
 import {SPIRIT_BY_ID,spiritStats} from './spirit-catalog.mjs';
-import {grantMedicines,TASK_KIT} from './spirit-medicines.mjs';
+import {grantMedicines,medicineName,TASK_KIT} from './spirit-medicines.mjs';
 import {ApiError} from './auth.mjs';
 
 const rivals={
@@ -19,6 +19,30 @@ const experience=Object.freeze({
   seedBaby:12,dropBaby:14,numbMonkey:16,thunderMice:18,teddyBear:20,iceCone:22,luckyCat:24
 });
 const previousXp=12;
+// July 27: a harder enemy improves the odds of getting that species' egg.
+// The distribution and the four elemental medicines are local choices.
+const chances=Object.freeze({eggBase:10,medicine:30,minutes:30});
+const medicines={wood:'leaf',fire:'berry',water:'spring',thunder:'lemon'};
+function bonus(id,level){
+  const row=SPIRIT_BY_ID.get(id),med=medicines[row.element];
+  return {eggChance:chances.eggBase+level,medicineChance:chances.medicine,
+    egg:{kind:'egg',id,name:(id==='numbMonkey'?'呆呆猴':row.name)+'蛋',hatchMs:chances.minutes*60000},
+    medicine:{kind:'medicine',id:med,name:medicineName(med)}};
+}
+function draw(data,f,random,deposit){
+  const offer=f.mirror.bonus;
+  if(!offer)return {}; // in progress before this feature
+  const roll=random(0,100);
+  if(roll<offer.eggChance){
+    const eggId=deposit(offer.egg);
+    return {drop:{...offer.egg,...(eggId?{eggId}:{pending:true})}};
+  }
+  if(roll<offer.eggChance+offer.medicineChance){
+    grantMedicines(data,[{id:offer.medicine.id,count:1}]);
+    return {drop:{...offer.medicine}};
+  }
+  return {drop:null};
+}
 const defeat={wood:'fire',fire:'water',water:'thunder',thunder:'wood'};
 const fields=new Map();
 const spots=new Map();
@@ -53,10 +77,13 @@ export function mirrorView(data,scene){
     const won=done.has(row.key);
     const earnedXp=won?(data.mirrorRewards?.[row.key]?.xp??previousXp):0;
     const xp=won?0:active?.key===row.key?(active.xp??previousXp):row.firstXp;
-    return {...row,won,xp,earnedXp};
+    const drop=won?data.mirrorRewards?.[row.key]?.drop:undefined;
+    const eligible=!won&&(active?.key!==row.key||!!active.bonus);
+    return {...row,won,xp,earnedXp,eligible,medicine:medicineName(medicines[row.element]),
+      ...(drop!==undefined&&{drop})};
   });
   const earnedXp=entries.reduce((n,e)=>n+e.earnedXp,0),remainingXp=entries.reduce((n,e)=>n+e.xp,0);
-  return {scene,name:field.name,total:spots.size,won:done.size,earnedXp,remainingXp,entries};
+  return {scene,name:field.name,chances,total:spots.size,won:done.size,earnedXp,remainingXp,entries};
 }
 export function requireMirror(profile,live,where){
   const scene=where?.scene;
@@ -76,11 +103,11 @@ export function openMirror(profile,live,data,row,key,allowRepeat=false){
   stats.maxHp=Math.round(stats.maxHp*(.87+.035*number));
   stats.attack=Math.round(stats.attack*(.76+.04*number));
   return {
-    mirror:{scene,server,key,number,xp:repeat?0:gate.firstXp,...(repeat?{repeat:true}:{}),advantage:SPIRIT_BY_ID.get(row.id).element===weak},
+    mirror:{scene,server,key,number,xp:repeat?0:gate.firstXp,...(repeat?{repeat:true}:{bonus:bonus(id,row.level)}),advantage:SPIRIT_BY_ID.get(row.id).element===weak},
     enemy:{id,name,level:row.level,stats,hp:stats.maxHp,mp:stats.maxMp}
   };
 }
-export function winMirror(data,f,earn){
+export function winMirror(data,f,earn,random,deposit){
   const {scene,key}=f.mirror;
   const view=mirrorView(data,scene),point=view?.entries.find(g=>g.key===key);
   if(!point||point.won!==!!f.mirror.repeat||point.id!==f.enemy.id||f.status!=='won')
@@ -100,6 +127,24 @@ export function winMirror(data,f,earn){
   if(bottle)grantMedicines(data,TASK_KIT);
   data.mirrorWins=[...done];
   data.mirrorRewards??={};
-  data.mirrorRewards[key]={xp};
-  f.reward={xp,levels:earn(xp),bottle,won:done.size,total:view.total};
+  const extra=draw(data,f,random,deposit);
+  data.mirrorRewards[key]={xp,...extra};
+  f.reward={xp,levels:earn(xp),bottle,won:done.size,total:view.total,...extra};
+}
+// An egg reserved at a full warehouse belongs to this point until delivery.
+// The receipt outlives the egg, even after incubation or release.
+export function collectMirrorEgg(profile,live,data,key,deposit){
+  requireMirror(profile,live,profile);
+  const point=fields.get(profile.scene).entries.find(e=>e.key===key);
+  const drop=point&&wins(data).has(key)&&data.mirrorRewards?.[key]?.drop;
+  if(drop?.kind!=='egg'||drop.id!==point.id)
+    throw new ApiError(409,'MIRROR_EGG','这个光点没有留下精灵蛋。');
+  if(drop.eggId)return {replayed:true,point:key,drop};
+  if(!drop.pending)throw new ApiError(409,'MIRROR_EGG','请重新读取光点进度。');
+  const eggId=deposit(drop);
+  if(!eggId)throw new ApiError(409,'SPIRIT_CAPACITY','请先腾出一个精灵仓库位置。蛋会留在原光点。');
+  delete drop.pending;
+  drop.eggId=eggId;
+  if(data.fight?.mirror?.key===key&&data.fight.reward?.drop?.pending)data.fight.reward.drop={...drop};
+  return {replayed:false,point:key,drop};
 }

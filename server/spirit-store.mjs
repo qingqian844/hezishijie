@@ -5,7 +5,7 @@ import {personalFollower} from './crystal-ball.mjs';
 import {SPIRIT_RULES as R,ALL_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritEvent,trialXp,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
 import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,saveMino} from './spirit-sanctuary.mjs';
 import {mirrorRibbons} from './sports-season.mjs';
-import {mirrorIntel,mirrorView,requireMirror,openMirror,winMirror} from './spirit-mirror.mjs';
+import {mirrorIntel,mirrorView,requireMirror,openMirror,winMirror,collectMirrorEgg} from './spirit-mirror.mjs';
 import {bossView,openBoss,winBoss,towerView,openTower,winTower,requireNursery} from './spirit-challenge.mjs';
 import {holdsEgg,isAway} from './spirit-wetland.mjs';
 import {courseView,requireCourse,openCourse,winCourse,createCourseChests,createCourseEntries} from './spirit-course.mjs';
@@ -33,7 +33,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     CREATE TABLE IF NOT EXISTS spirit_trial_results(fight_id TEXT PRIMARY KEY REFERENCES spirit_trial_starts(fight_id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,rules_version TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;`);
   function species(id){const row=SPIRIT_BY_ID.get(id);if(!row)fail(400,'INVALID_SPIRIT','请选择有效的精灵');return row;}
   function starter(id){
-    if(species(id).classic)fail(400,'INVALID_SPIRIT',id==='iceBeard'?'冰胡子来自盒子奥运争霸赛。':id==='moneyCat'?'金钱猫来自小家院子的梦想礼包。':'老精灵蛋要通过小屋首领挑战获得。');
+    if(species(id).classic)fail(400,'INVALID_SPIRIT',id==='iceBeard'?'冰胡子来自盒子奥运争霸赛。':id==='moneyCat'?'金钱猫来自小家院子的梦想礼包。':'老精灵蛋来自小屋首领和镜像挑战。');
   }
   function enrich(row,cap=R.maxLevel){
     const source=species(row.id);let changed=false;
@@ -170,6 +170,13 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     const result={eggId:uuid(),id,startedAt,readyAt:startedAt===null?null:startedAt+R.hatchMs,starter,...(startedAt===null&&{manual:true})};
     data.eggs.push(result);return result;
   }
+  function depositMirrorEgg(profile,data,drop){
+    if(!hasEggSpace(profile,data))return null;
+    const row=egg(profile,data,drop.id,false,'manual');
+    row.mirror=true;
+    row.hatchMs=drop.hatchMs;
+    return row.eggId;
+  }
   // Called only inside an earned reward transaction. Never accept species, capacity
   // or a starter flag from the request. Don't lock a new player out of
   // their free first egg, even when they have already grown the vine.
@@ -267,7 +274,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
   function finishFight(profile,data,row,result,before){const f=data.fight;f.status=result;f.endedAt=now();if(result!=='won')return;
     if(f.mode==='friendship')return practice.win(profile.account,f);
     if(f.mode==='mirror'){
-      winMirror(data,f,xp=>addXp(row,xp));
+      winMirror(data,f,xp=>addXp(row,xp),random,drop=>depositMirrorEgg(profile,data,drop));
       const {key,sportsWeek:week}=f.mirror;
       if(canRepeat(data,key,week)){
         const ribbons=season?.award(profile.account,'mirror',f.startedAt,f.endedAt,week,mirrorRibbons(f.enemy.level));
@@ -342,7 +349,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     return events;
   }
   function spiritAction(account,body,session={}){
-    const allow={buyCourseEntry:['action','requestId','day','stage','entries','confirmed','price','currency','walletRevision'],
+    const allow={collectMirrorEgg:['action','point'],buyCourseEntry:['action','requestId','day','stage','entries','confirmed','price','currency','walletRevision'],
       openCourseChest:['action','fightId','choice'],buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],shareTraining:['action','instanceId','startedAt','week','door','enabled','previous'],finishTraining:['action','instanceId'],rest:['action','instanceId'],evolve:['action','instanceId','expectedRevision'],changeLook:['action','instanceId','appearance','expectedRevision'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action']};
     if(typeof body?.action!=='string'||!Object.hasOwn(allow,body.action))fail(400,'SPIRIT_ACTION','请选择有效的精灵操作');const accepted=allow[body.action];
     if(body.action==='startFight'&&body.mode==='trial')accepted.push('team');
@@ -356,13 +363,17 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     if(body.action==='startFight'&&body.mode==='friendship')accepted.push('owner','challenge');
     fields(body,accepted);
     return transaction(()=>{const profile=requireProfile(account),data=read(account);expired(data);migrate(profile,data);let extra={},message='';
-      if(body.action==='buyEgg'){
+      if(body.action==='collectMirrorEgg'){
+        extra=collectMirrorEgg(profile,getLiveActor(account,session),data,body.point,drop=>depositMirrorEgg(profile,data,drop));
+        message=extra.replayed?'这枚蛋已经领取。':extra.drop.name+'已放入孵化箱。';
+        if(extra.replayed)return response(profile,data,{message,...extra});
+      }else if(body.action==='buyEgg'){
         starter(body.id);charge(profile,R.eggPrice);extra.egg=egg(profile,data,body.id,false,body.incubation);message='精灵蛋已放入孵化箱';
       }else if(body.action==='startHatch'){
         const source=myEgg(data,body.eggId);
         if(!source.manual||source.startedAt!==null)fail(409,'EGG_IN_PROGRESS','这颗蛋已经开始孵化');
         requireNest(data);
-        source.startedAt=now();source.readyAt=source.startedAt+R.hatchMs;
+        source.startedAt=now();source.readyAt=source.startedAt+(source.mirror?source.hatchMs:R.hatchMs);
         extra.egg=eggView(source);message='开始孵化';
       }else if(['hatch','instantHatch'].includes(body.action)){
         const source=myEgg(data,body.eggId);

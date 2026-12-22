@@ -382,6 +382,11 @@ test('魔镜六地 33 个独立光点：逐回合战斗，整幅地图首胜送�
       const amount=amounts[f.enemy.id];seen.add(f.enemy.id);
       assert.equal(mirror.entries[i].xp,amount);assert.equal(f.mirror.xp,amount);
       assert.equal(end.status,'won',key);assert.equal(end.reward.xp,amount);
+      assert.equal(f.mirror.bonus.egg.id,f.enemy.id);
+      assert.equal(f.mirror.bonus.eggChance,10+f.enemy.level);
+      assert.deepEqual(spirits.mirror.entries[i].drop,end.reward.drop);
+      if(end.reward.drop?.kind==='egg')assert.equal(end.reward.drop.id,f.enemy.id);
+      if(end.reward.drop?.kind==='medicine')assert.ok(spirits.medicines.some(m=>m.id===end.reward.drop.id&&m.count>0));
       earned+=amount;subtotal+=amount;
       assert.equal(spirits.mirror.entries[i].xp,0);
       assert.equal(spirits.mirror.entries[i].earnedXp,amount);
@@ -506,6 +511,8 @@ test('争霸赛 · 老玩家可复战，每周每点一次，不重发首胜经�
  const retry=beat(key);
  assert.equal(retry.reward.sports.amount,retry.enemy.level+5);assert.equal(retry.reward.xp,0);
  assert.equal(retry.reward.bottle,false);assert.equal(retry.reward.won,1);
+ assert.equal(retry.mirror.bonus,undefined);assert.equal(retry.reward.drop,undefined);
+ assert.deepEqual(read().mirror.entries[0].drop,first.reward.drop);
  x.rest(a,row.instanceId);x.reopen();
  assert.equal(read().mirror.entries[0].rematch,false);
  assert.equal(points(),retry.reward.sports.amount);
@@ -528,11 +535,11 @@ test('镜像旧战斗和星章保留原来的 12 经验，更新后的预告、�
  x.go(a,'mirrorWetland');
  const start=point=>x.action(a,{action:'startFight',mode:'mirror',point,instanceId:row.instanceId}).fight;
  assert.equal(start('100003').mirror.xp,16);
- x.run("UPDATE spirit_state SET data=json_remove(data,'$.fight.mirror.xp') WHERE account=?",a);
+ x.run("UPDATE spirit_state SET data=json_remove(data,'$.fight.mirror.xp','$.fight.mirror.bonus') WHERE account=?",a);
  x.reopen();
- const before=read();assert.equal(before.mirror.entries[2].xp,12);assert.equal(before.mirror.remainingXp,88);
+ const before=read();assert.equal(before.mirror.entries[2].eligible,false);assert.equal(before.mirror.entries[2].xp,12);assert.equal(before.mirror.remainingXp,88);
  const end=x.finish(a,before.fight).spirits.fight;
- assert.equal(end.reward.xp,12);
+ assert.equal(end.reward.xp,12);assert.equal(Object.hasOwn(end.reward,'drop'),false);
  x.run("UPDATE spirit_state SET data=json_remove(data,'$.mirrorRewards') WHERE account=?",a);
  x.reopen();assert.equal(read().mirror.earnedXp,12);assert.equal(read().mirror.remainingXp,76);
  x.rest(a,row.instanceId);

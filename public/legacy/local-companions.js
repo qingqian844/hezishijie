@@ -10,9 +10,9 @@
   ]);
   // Keep starter-only choices and the egg shop separate from event finds.
   const CLASSICS=Object.freeze([
-    {id:'teddyBear',name:'泰迪熊熊',element:'火',egg:'fire',traits:'小屋首领挑战 · 水系技能克制它'},
-    {id:'luckyCat',name:'招财猫',element:'雷',egg:'thunder',traits:'小屋首领挑战 · 木系技能克制它'},
-    {id:'iceCone',name:'冰冰小甜筒',element:'水',egg:'water',traits:'小屋首领挑战 · 雷系技能克制它'},
+    {id:'teddyBear',name:'泰迪熊熊',element:'火',egg:'fire',traits:'小屋首领、镜像 · 水系技能克制它'},
+    {id:'luckyCat',name:'招财猫',element:'雷',egg:'thunder',traits:'小屋首领、镜像 · 木系技能克制它'},
+    {id:'iceCone',name:'冰冰小甜筒',element:'水',egg:'water',traits:'小屋首领、镜像 · 雷系技能克制它'},
     {id:'moneyCat',name:'金钱猫',element:'雷',egg:'thunder',traits:'梦想之翼 · 稀有精灵蛋 · 木系技能克制它'},
     {id:'iceBeard',name:'冰胡子',element:'水',egg:'water',traits:'奥运争霸赛 · 冠军精灵蛋 · 雷系技能克制它'}
   ]);
@@ -227,6 +227,7 @@
   async function mutate(path,body){
     const context=trialContext,view=revision;if(busy||context&&(!trialHere(context)||!trialReady||trialLoading))return null;busy=true;readVersion++;errorText='';refresh();const token=++writeVersion,account=profile.account;
     try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(!partyValid(result,body)){refreshQueued=true;throw Error('换将回执未确认，请重新读取。');}if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)||
+        body.action==='collectMirrorEgg'&&!mirrorEggFits(result,body)||
         body.action==='openCourseChest'&&!courseChestFits(result,body)||
         body.action==='buyCourseEntry'&&!paymentFits(result,body)){trialReady=false;refreshQueued=true;throw Error('试炼回执还未确认，请重新读取');}if(body.action==='startFight'&&(result.spirits.fight?.mode!==body.mode||result.spirits.fight.instanceId!==body.instanceId||result.spirits.fight.status!=='active'||body.mode==='friendship'&&(result.spirits.fight.friendship?.owner!==body.owner||result.spirits.fight.friendship?.challenge!==body.challenge)||body.mode==='mirror'&&(result.spirits.fight.mirror?.key!==body.point||result.spirits.fight.mirror?.scene!==context.scene)))throw Error('试炼战斗还未确认，请重试');trialApplying=true;}try{if(!adoptResult(result)){if(context)trialReady=false;refreshQueued=true;return null;}}finally{trialApplying=false;}if(context){
         // The profile event can win the race against its own action receipt.
@@ -265,10 +266,11 @@
       }
       if(pickFirst&&ownedSpirits().some(row=>row.location==='bag'&&row.instanceId===spiritState.preferred))selectedSpirit=spiritState.preferred;
       if(view===revision&&kind==='incubator'&&focusEgg){
-        const eggs=spiritState.eggs||[],row=eggs.find(r=>r.id===focusEgg&&waitingEgg(r));
+        const eggs=spiritState.eggs||[],row=eggs.find(r=>focusEgg.eggId?
+          r.eggId===focusEgg.eggId:r.id===focusEgg&&waitingEgg(r));
         if(row){
           selectedEgg=row.eggId;
-          eggPage=Math.floor(eggTray(eggs,row).findIndex(item=>item.row===row)/9)+1;
+          eggPage=Math.max(1,Math.floor(eggTray(eggs,row).findIndex(item=>item.row===row)/9)+1);
         }
       }
       if(kind==='starter'&&spiritState.eggs?.length)openIncubator(false);
@@ -309,7 +311,7 @@
     badge.title='北京时间 13:00–17:00 开始的精灵小屋或试炼场普通试炼，胜利经验由 15 变为 30，盒币不翻倍。每日前 20 场胜利可得奖励，早 8 点重置。副本、教学和切磋不参加。';
     panel.append(badge);paintEvent();
   }
-  function updateCountdowns(){if(!layer)return;if(kind==='trial'||kind==='growth')paintEvent();const egg=kind==='incubator'?(spiritState?.eggs||[]).find(row=>row.eggId===selectedEgg):null;if(kind==='incubator'&&panel.dataset.readyKey!==(egg?egg.eggId+'/'+String(readyEgg(egg)):'')){renderIncubator();return;}for(const el of panel.querySelectorAll('[data-ready-at]')){const seconds=Math.max(0,Math.ceil((Number(el.dataset.readyAt)-Date.now()-clockOffset)/1000));el.textContent=seconds?seconds+'秒':'已完成';}for(const el of panel.querySelectorAll('[data-unlock-at]'))el.disabled=busy||!!decision||Date.now()+clockOffset<Number(el.dataset.unlockAt);}
+  function updateCountdowns(){if(!layer)return;if(kind==='trial'||kind==='growth')paintEvent();const egg=kind==='incubator'?(spiritState?.eggs||[]).find(row=>row.eggId===selectedEgg):null;if(kind==='incubator'&&panel.dataset.readyKey!==(egg?egg.eggId+'/'+String(readyEgg(egg)):'')){renderIncubator();return;}for(const el of panel.querySelectorAll('[data-ready-at]')){const seconds=Math.max(0,Math.ceil((Number(el.dataset.readyAt)-Date.now()-clockOffset)/1000));el.textContent=seconds>=60?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):seconds?seconds+'秒':'已完成';}for(const el of panel.querySelectorAll('[data-unlock-at]'))el.disabled=busy||!!decision||Date.now()+clockOffset<Number(el.dataset.unlockAt);}
   function countdown(){clearInterval(countdownTimer);countdownTimer=setInterval(updateCountdowns,250);updateCountdowns();}
   function closeControl(className='companion-close'){const control=button(className,'关闭',()=>close());panel.append(control);return control;}
   // E1 06:56. Only the owner sees the welcome lesson. Merely walking into
@@ -1081,7 +1083,7 @@
     }]]);
   }
   function startEgg(egg){
-    askSpirit('孵化开始后，不能取消，\n是否确认孵化？',[['确定',()=>act({action:'startHatch',eggId:egg.eggId})],['再想想']]);
+    askSpirit((egg.mirror?'镜像蛋需要 '+egg.hatchMs/60000+' 分钟。\n':'')+'孵化开始后，不能取消，\n是否确认孵化？',[['确定',()=>act({action:'startHatch',eggId:egg.eggId})],['再想想']]);
   }
   function eggTray(eggs,selected){
     const stacks=new Map(),active=[];
@@ -1092,8 +1094,11 @@
         if(row!==selected||!row.manual)active.push({row,nest});
         continue;
       }
-      if(!stacks.has(row.id))stacks.set(row.id,{row,count:0});
-      stacks.get(row.id).count++;
+      const stack=row.mirror?row.id+'-mirror':row.id;
+      if(!stacks.has(stack))stacks.set(stack,{row,count:0});
+      const group=stacks.get(stack);
+      if(selected===row)group.row=row;
+      group.count++;
     }
     return [...stacks.values(),...active];
   }
@@ -1117,6 +1122,7 @@
       if(waitingEgg(selected)){
         toolControl('孵化','incubator-hatch',()=>startEgg(selected),full);
         if(nests!==null&&full)panel.append(make('div','incubator-complete incubator-full','槽位已满，请先取回精灵'));
+        else if(selected.mirror)panel.append(make('div','incubator-complete incubator-mirror','镜像蛋 · 孵化 '+selected.hatchMs/60000+' 分钟'));
       }
       else{
         if(ready)panel.append(make('div','incubator-complete','孵化完毕'));
@@ -1142,14 +1148,15 @@
     const grid=make('div','incubator-grid');
     for(let index=0;index<size;index++){
       const entry=tray[(eggPage-1)*size+index],row=entry?.row;
-      const label=row?'选择'+eggName(row.id)+(entry.count?'':'（孵化槽'+entry.nest+'）'):'空孵化槽'+(index+1);
+      const label=row?'选择'+(row.mirror?'镜像蛋 · ':'')+eggName(row.id)+(entry.count?'':'（孵化槽'+entry.nest+'）'):'空孵化槽'+(index+1);
       const slot=button('incubator-slot',label,()=>{
         if(row&&!busy){hatchReceipt=null;selectedEgg=row.eggId;renderIncubator();}
       });
       slot.disabled=busy||!row;slot.setAttribute('aria-pressed',String(row?.eggId===selectedEgg));
       if(row){
         slot.append(eggImage(row.id,'incubator-slot-egg'));
-        if(classic(row.id))slot.append(make('span','incubator-classic',row.id==='moneyCat'?'梦想蛋':row.id==='iceBeard'?'冠军蛋':'老精灵'));
+        if(row.mirror)slot.append(make('span','incubator-classic','镜像蛋'));
+        else if(classic(row.id))slot.append(make('span','incubator-classic',row.id==='moneyCat'?'梦想蛋':row.id==='iceBeard'?'冠军蛋':'老精灵'));
         if(entry.count){
           slot.append(make('span','incubator-stack',String(entry.count)));
           slot.setAttribute('aria-description','待孵化 '+entry.count+' 颗，每次孵化一颗');
@@ -1283,6 +1290,55 @@
     mount('trial','镜像精灵');layer.classList.add('companion-tower','companion-field');
     renderTrial();return reloadTrial();
   }
+  function mirrorEggFits(result,body){
+    const drop=result?.drop,stored=result?.spirits?.mirror?.entries?.find(e=>e.key===body.point)?.drop;
+    if(result?.point!==body.point||typeof result?.replayed!=='boolean'||drop?.kind!=='egg'||
+       !drop.eggId||drop.pending||stored?.eggId!==drop.eggId||stored.id!==drop.id||
+       spiritState?.mirror?.entries?.find(e=>e.key===body.point)?.drop?.id!==drop.id)return false;
+    return result.replayed||result.spirits.eggs?.some(e=>e.eggId===drop.eggId&&e.mirror&&e.id===drop.id&&waitingEgg(e));
+  }
+  function mirrorLootText(drop){
+    if(drop===undefined)return '旧战报 · 未记录额外奖励';
+    if(!drop)return '本场没有额外掉落';
+    return drop.pending?drop.name+' · 留在光点':drop.name+' ×1';
+  }
+  function mirrorLoot(field,context,ready){
+    const list=make('div','field-loot'),{eggBase,medicine,minutes}=field.chances;
+    const caption=make('p','field-chance','首胜另有机会获得对手的蛋或药品。蛋需手动孵化 '+minutes+' 分钟。');
+    caption.append(make('small','','本地概率　精灵蛋 ('+eggBase+' + 对手等级)%　·　药品 '+medicine+'%　·　其余无掉落'));
+    panel.append(caption);
+    for(const gate of field.entries){
+      const {drop,key,number,name}=gate;
+      const card=make('div','field-prize');
+      card.dataset.found=String(!!drop);
+      const info=make('div','');
+      info.append(make('strong','',number+' 号 · '+name),
+        make('span','',gate.won?mirrorLootText(drop):gate.eligible?'可能得同种蛋或'+gate.medicine:'本场沿用旧规则'));
+      card.append(picture(gate.id,'',''),info);
+      const option=(title,callback)=>{
+        const el=button('field-collect',number+' 号'+title,()=>{
+          if(ready()&&context.loot&&field===spiritState?.mirror)callback();
+        });
+        el.textContent=title;el.disabled=!ready();card.append(el);
+      };
+      if(drop?.pending)option('收下蛋',()=>act({action:'collectMirrorEgg',point:key}));
+      else if(drop?.kind==='egg'){
+        const egg=spiritState.eggs.find(e=>e.eggId===drop.eggId&&e.id===drop.id);
+        if(egg)option(waitingEgg(egg)?'去孵化':'查看蛋',()=>openIncubator(true,{eggId:egg.eggId}));
+        else card.append(make('b','','已取回'));
+      }else if(drop?.kind==='medicine'){
+        const n=spiritState.medicines.find(m=>m.id===drop.id)?.count||0;
+        if(n)option('库存 '+n,()=>{
+          if(ownedSpirits().some(row=>row.location==='bag'))return openMedicines(drop.id);
+          close();root.BoxGame?.handbookAction?.('inventory');
+          Promise.resolve().then(()=>root.BoxInventory?.locateMedicine?.(drop.id));
+        });
+        else card.append(make('b','','已用完'));
+      }else option('看光点',()=>{context.point=key;context.loot=false;renderMirror();});
+      list.append(card);
+    }
+    panel.append(list,make('p','spire-rule','满仓时精灵蛋留在原光点，腾出位置后可回来领取。'),statusText());
+  }
   function renderMirror(){
     const context=trialContext,token=revision,id=++trialRender;
     const live=()=>context===trialContext&&trialHere(context)&&token===revision&&
@@ -1300,6 +1356,11 @@
     if(!gate||field.scene!==context.scene){
       panel.append(make('p','spire-notice',trialLoading?'正在寻找邪恶精灵…':'请等待场景连好，再刷新进度。'),statusText());return;
     }
+    const pending=field.entries.filter(e=>e.drop?.pending).length;
+    toolControl(context.loot?'返回光点':pending?'待领蛋 '+pending:'本图收获','spire-reload field-switch',()=>{
+      if(ready()){context.loot=!context.loot;errorText='';renderMirror();}
+    },!ready());
+    if(context.loot)return mirrorLoot(field,context,ready);
     const left=make('div','spire-chart');
     left.append(make('b','', '本图 '+field.entries.filter(e=>e.won).length+'/'+field.entries.length+'  ·  全部 '+field.won+'/'+field.total));
     for(const e of field.entries){
@@ -1321,7 +1382,12 @@
       make('p','',element(gate.element)+'系邪恶精灵 · '+element(gate.weak)+'系克制'),
       make('p','',gate.rematch?'争霸赛复战 · 只计丝带':gate.won?'已经守住 · 首胜 +'+gate.earnedXp+' 经验':'首胜 +'+gate.xp+' 经验（本地）'));
     panel.append(left);
+    const find=make('p','field-find');middle.append(find);
     const {rows,selected,locked}=challengeTeam(middle,ready,'镜像');
+    const offer=active?.mirror?.key===gate.key?active.mirror.bonus:null;
+    const chance=offer?.eggChance??(selected?field.chances.eggBase+selected.level:null);
+    find.textContent=gate.won?mirrorLootText(gate.drop):!gate.eligible?'本场沿用旧规则':
+      chance?'本地 · 同种蛋 '+chance+'%　'+gate.medicine+' '+field.chances.medicine+'%':'有机会得到同种蛋或'+gate.medicine;
     if(active)toolControl('继续已有战斗','spire-go',()=>{if(ready())openBattle();},!ready());
     else if((gate.won&&!gate.rematch)||!rows.length){
       const other=field.entries.find(e=>!e.won||e.rematch);
@@ -2078,6 +2144,7 @@
         (reward?.sports?.itemId==='60013'&&reward.sports.source===fight.fightId?'\n团结圈圈 +'+reward.sports.amount:'\n本场未计分'):
         reward&&fight.mode==='mirror'?
         (reward.repeat?'\n争霸赛复战':'\n光点 '+reward.won+'/'+reward.total+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':''))+
+        (reward.drop!==undefined?'\n'+mirrorLootText(reward.drop):'')+
         (reward.sports?'\n活力丝带 +'+reward.sports.amount:reward.repeat?' · 赛段已结束':''):
         reward?.floor?'\n'+(reward.top?'登顶成功':'通过第 '+reward.floor+' 层')+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':''):reward?.eggId?'\n老精灵蛋 · '+reward.name:reward?'\n获得 '+reward.xp+' 经验 · '+reward.coins+' 盒币'+(reward.limited?'（今日奖励已达上限）':''):'';
       const seal=fight.shrine?.acquired;

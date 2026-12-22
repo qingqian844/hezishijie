@@ -854,3 +854,20 @@
 .companion-fight .party-result-row strong{display:flex;gap:9px;align-items:center;padding-left:16px}
 .companion-fight .party-result .party-small{width:36px;height:36px;object-fit:contain}
 .companion-fight .party-result p{margin:9px 0 0;font-size:16px;line-height:20px}
+
+.companion-field .field-switch{left:162px;width:108px;background:linear-gradient(#f2e0ff,#c48ae5);border-color:#84469d;color:#602381}
+.companion-field .spire-target .spire-foe{height:108px;margin:3px auto 5px}
+.companion-field .spire-target .field-find{margin:7px 8px;background:#ffefbb;border:1px solid #eab560;border-radius:12px;color:#704195;line-height:25px;font-size:15px}
+.companion-field .field-chance{position:absolute;top:70px;left:32px;right:32px;margin:0;text-align:center;font-size:19px;line-height:29px;font-weight:bold;color:#66278b}
+.companion-field .field-chance small{display:block;color:#804113;font-size:16px}
+.companion-field .field-loot{position:absolute;inset:141px 32px 66px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:96px;gap:10px 16px;align-content:center}
+.companion-field .field-prize{padding:10px 14px 10px 10px;display:grid;grid-template-columns:67px 1fr auto;align-items:center;gap:8px;border-radius:21px;border:3px solid #c88639;background:#fff5d4;box-shadow:0 3px #a2612a}
+.companion-field .field-prize[data-found=true]{background:#faffdf;border-color:#75a550;box-shadow:0 3px #447555}
+.companion-field .field-prize img{width:63px;height:68px;object-fit:contain}
+.companion-field .field-prize strong,.companion-field .field-prize span{display:block;font-size:18px;font-weight:bold;line-height:28px}
+.companion-field .field-prize span{color:#6f378d;font-size:15px;line-height:20px}
+.companion-field .field-collect{position:static;cursor:pointer;min-width:88px;max-width:112px;height:43px;padding:0 8px;font-size:16px;color:#fff;font-weight:bold;border-radius:18px;background:linear-gradient(#3583bd,#1d6397);border:2px solid #225586;box-shadow:0 3px #11436b}
+.companion-field .field-collect:disabled{opacity:.55}
+.companion-field .field-collect:focus-visible{outline:3px solid #733685;outline-offset:2px}
+.companion-field .field-prize b{width:88px;text-align:center;color:#457542}
+.companion-panel .incubator-mirror{font-size:16px;color:#77449b}

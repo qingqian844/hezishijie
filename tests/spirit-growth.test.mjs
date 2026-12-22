@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {createSpiritStore} from '../server/spirit-store.mjs';
 import {SPIRIT_RULES as R,xpForLevel} from '../server/spirit-catalog.mjs';
-function setup(initial={},clockStep=0){
+function setup(initial={},clockStep=0,{getLiveActor,random=()=>0}={}){
   const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;CREATE TABLE users(account TEXT PRIMARY KEY,profile TEXT NOT NULL);CREATE TABLE claims(account TEXT,claim TEXT,claimed_at INTEGER,PRIMARY KEY(account,claim));');
   let time=100000,serial=0;const events=[];
   const profile={account:'1000001',revision:0,server:1,scene:'spiritRoom',coins:3000,inventory:{spirits:[]},spirit:null,...initial};
@@ -11,7 +11,7 @@ function setup(initial={},clockStep=0){
   const one=(s,...a)=>db.prepare(s).get(...a),run=(s,...a)=>db.prepare(s).run(...a),requireProfile=account=>{const row=one('SELECT profile FROM users WHERE account=?',account);if(!row)throw Error('not owned');return JSON.parse(row.profile);};
   const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}};
   const persist=p=>{p.revision=requireProfile(p.account).revision+1;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),p.account);};
-  const store=createSpiritStore({db,one,run,transaction,requireProfile,persist,now:()=>time+=clockStep,uuid:()=>`instance-${++serial}`,random:()=>0,missionHooks:{spiritAction:(p,event)=>events.push({...event,owned:p.inventory.spirits.some(row=>row.instanceId===event.instanceId)}),spiritTrial:(p,event)=>events.push({...event,action:'trial',owned:p.inventory.spirits.some(row=>row.instanceId===event.instanceId)})}});
+  const store=createSpiritStore({db,one,run,transaction,requireProfile,persist,now:()=>time+=clockStep,uuid:()=>`instance-${++serial}`,getLiveActor,random,missionHooks:{spiritAction:(p,event)=>events.push({...event,owned:p.inventory.spirits.some(row=>row.instanceId===event.instanceId)}),spiritTrial:(p,event)=>events.push({...event,action:'trial',owned:p.inventory.spirits.some(row=>row.instanceId===event.instanceId)})}});
   return {store,db,events,account:profile.account,advance(ms){time+=ms;},get profile(){return requireProfile(profile.account);},get state(){return store.getSpirits(profile.account);},action(body){return store.spiritAction(profile.account,body);},hatch(id='dropBaby'){const res=store.chooseStarterEgg(profile.account,id);time+=R.hatchMs;return store.spiritAction(profile.account,{action:'hatch',eggId:res.egg.eggId});}};
 }
 const rejected=(fn,code)=>assert.throws(fn,error=>error.code===code);
@@ -444,4 +444,107 @@ test('换装只切换本只已进化精灵：不扣费不回血，旧版本、�
   e.action({action:'release',instanceId:'one'});
   assert.equal(e.state.spirits.released[0].appearance,2);
   assert.equal(e.action({action:'restore',instanceId:'one'}).spirits.owned.find(r=>r.instanceId==='one').appearance,2);
+});
+
+// Inject only server RNG, not the reward. Every test still enters and
+// finishes combat through the usual actions.
+function mirrorPlayer(t,{roll=0,count=1,level=1}={}){
+  const actor={scene:'mirrorWetland',server:1};
+  const rolls=[];
+  const e=setup({...actor,inventory:{spirits:Array.from({length:count},(_,i)=>({
+    id:'numbMonkey',instanceId:'player-'+i,level,location:i?'storage':'bag'}))}},0,
+    {getLiveActor:()=>actor,random:(low,high)=>{if(high!==100)return low;rolls.push([low,high]);return roll;}});
+  t.after(()=>e.db.close());
+  const start=(point='100001')=>e.action({action:'startFight',point,instanceId:'player-0',mode:'mirror'}).fight;
+  const hit=f=>e.action({action:'fightTurn',expectedTurn:f.turn,fightId:f.fightId,move:f.player.mp<12?'attack':'element'}).spirits;
+  function win(f=start()){
+    for(let i=0;i<24&&f.status==='active';i++)f=hit(f).fight;
+    assert.equal(f.status,'won');return f.reward;
+  }
+  const collect=(point='100001',args={})=>e.action({action:'collectMirrorEgg',point,...args});
+  return {e,start,hit,win,actor,rolls,collect};
+}
+
+test('镜像首胜 · 对手等级、蛋/药品/未掉落分界和收据重放',t=>{
+  for(const [level,roll,kind] of [[1,0,'egg'],[1,10,'egg'],[1,11,'medicine'],[1,40,'medicine'],
+    [1,41,null],[1,99,null],[2,11,'egg'],[34,43,'egg'],[34,44,'medicine'],[34,74,null]]){
+    const {e,start,hit,win,rolls,collect}=mirrorPlayer(t,{level,roll});
+    const f=start();assert.equal(f.mirror.bonus.eggChance,10+level);
+    assert.deepEqual(rolls,[]);
+    const reward=win(f),s=e.state.spirits;
+    assert.equal(reward.xp,12);assert.deepEqual(rolls,[[0,100]]);
+    assert.equal(reward.drop?.kind??null,kind);
+    assert.deepEqual(s.mirror.entries[0].drop,reward.drop);
+    assert.equal(s.eggs.length,Number(kind==='egg'));
+    assert.equal(s.medicines.find(m=>m.id==='leaf')?.count??0,Number(kind==='medicine'));
+    if(kind==='egg'){
+      assert.equal(s.eggs[0].id,f.enemy.id);assert.equal(reward.drop.eggId,s.eggs[0].eggId);
+      assert.equal(collect().replayed,true);
+    }else{
+      if(!kind)assert.equal(reward.drop,null);
+      rejected(()=>collect(),'MIRROR_EGG');
+    }
+    rejected(()=>hit(f),'FIGHT_FINISHED');rejected(()=>start(),'MIRROR_CLEARED');
+    assert.deepEqual(rolls,[[0,100]]);assert.deepEqual(e.state.spirits,s);
+  }
+});
+
+test('镜像蛋和同种普通蛋独立计时，九槽已满仍可留在托盘，孵化后不补发',t=>{
+  const {e,win,collect}=mirrorPlayer(t);
+  const ordinary=Array.from({length:R.incubatorSlots},()=>e.action({action:'buyEgg',id:'seedBaby'}).egg);
+  const {drop}=win();
+  assert.equal(drop.id,'seedBaby');
+  const eggId=drop.eggId;
+  const start=()=>e.action({action:'startHatch',eggId});
+  assert.equal(e.state.spirits.eggs.find(row=>row.eggId===eggId).startedAt,null);
+  rejected(start,'INCUBATOR_FULL');
+  e.advance(R.hatchMs);e.action({action:'hatch',eggId:ordinary[0].eggId});
+  const {egg}=start();assert.equal(egg.readyAt-egg.startedAt,1800000);
+  rejected(()=>e.action({action:'startHatch',eggId,hatchMs:1}),'SPIRIT_FIELDS');
+  rejected(start,'EGG_IN_PROGRESS');e.advance(1799999);
+  const take=()=>e.action({action:'hatch',eggId});
+  rejected(take,'EGG_NOT_READY');
+  e.advance(1);const r=take();assert.equal(r.hatched.id,'seedBaby');assert.equal(r.hatched.location,'storage');
+  const before=e.state;
+  assert.equal(collect().replayed,true);assert.deepEqual(e.state,before);
+});
+
+test('镜像满仓先留蛋 · 站台、房间、事务回滚、腾位补领与同点并发重试',t=>{
+  const {e,win,actor,collect}=mirrorPlayer(t,{count:R.maxOwned});
+  const {drop}=win();assert.equal(drop.pending,true);assert.equal(drop.eggId,undefined);
+  assert.equal(e.state.spirits.eggs.length,0);
+  rejected(()=>collect(),'SPIRIT_CAPACITY');
+  rejected(()=>collect('100002'),'MIRROR_EGG');
+  rejected(()=>collect('100007'),'MIRROR_EGG');
+  rejected(()=>collect('100001',{id:'luckyCat'}),'SPIRIT_FIELDS');
+  actor.server=2;rejected(()=>collect(),'MIRROR_ROOM');
+  actor.server=1;actor.scene='mirrorBeach';rejected(()=>collect(),'MIRROR_ROOM');
+  actor.scene='mirrorWetland';actor.spiritInteraction=true;rejected(()=>collect(),'SPIRIT_BUSY');
+  delete actor.spiritInteraction;
+  e.action({action:'release',instanceId:'player-1'});
+  const before=e.state;
+  e.db.exec("CREATE TRIGGER full BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'rollback'); END");
+  assert.throws(()=>collect(),/rollback/);e.db.exec('DROP TRIGGER full');
+  assert.deepEqual(e.state,before);
+  const r=collect(),again=collect();
+  assert.equal(r.replayed,false);assert.equal(again.replayed,true);
+  assert.equal(again.profile.revision,r.profile.revision);
+  assert.equal(again.spirits.eggs.length,1);assert.equal(again.drop.eggId,r.spirits.eggs[0].eggId);
+  assert.equal(again.spirits.mirror.entries[0].drop.pending,undefined);
+  assert.deepEqual(again.spirits.fight.reward.drop,r.drop);
+  assert.equal(r.spirits.owned[0].xp,12);assert.equal(r.profile.coins,3000);
+  rejected(()=>e.action({action:'restore',instanceId:'player-1'}),'SPIRIT_CAPACITY');
+});
+
+test('镜像旧开局、逃跑和失效的挑战没有掉落机会，新首胜能取得对手同种老精灵蛋',t=>{
+  const {e,start,win,rolls}=mirrorPlayer(t);
+  const f=start();
+  e.action({action:'abandonFight',fightId:f.fightId});
+  start();e.advance(R.fightExpiryMs+1);assert.notEqual(e.state.spirits.fight.status,'active');
+  start();
+  e.db.prepare("UPDATE spirit_state SET data=json_remove(data,'$.fight.mirror.bonus')").run();
+  assert.equal(win(e.state.spirits.fight).drop,undefined);
+  assert.deepEqual(rolls,[]);e.action({action:'rest',instanceId:'player-0'});
+  assert.equal(win(start('100006')).drop.id,'teddyBear');assert.equal(e.state.spirits.eggs[0].id,'teddyBear');
+  assert.deepEqual(rolls,[[0,100]]);
 });

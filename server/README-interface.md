@@ -599,3 +599,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 精灵状态 mirror 的 entries 按点返回首次挑战的 firstXp、本次可得 xp 和已经入账的 earnedXp，地图汇总 earnedXp、remainingXp。去掉此前统一的地图 xp。
 - 开战只需原有的精灵实例和光点。服务端将经验记录在 fight.mirror.xp，首次获胜按光点写入 mirrorRewards，战报 reward.xp 为实际所得。旧胜场和旧战斗缺少数值时保留 12，重赛为 0。
+
+### 镜像首胜收获（第 373 批）
+
+- 开战时服务端将对手、概率和奖池写入 fight.mirror.bonus，仅新首胜有此字段。实际获胜才抽一次。reward.drop 和 mirror.entries[].drop 为本次与按点保存的结果，null 为未掉落，缺省表示没有本轮抽取。上限前可放入仓库的蛋记录 eggId，手动开始孵化后按服务端的 hatchMs 计算到期时刻。
+- POST /api/spirits/action 的 collectMirrorEgg 只接受 point。本人的光点收据 pending 为真且在原地图、站台与实时房间匹配、仓库有空位才入托盘。重复领取返回原 eggId 和 replayed，不增发，孵化取回后仍可核对。
