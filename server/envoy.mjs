@@ -9,7 +9,7 @@ const start=t=>monday+Math.floor((t-monday)/weekMs)*weekMs;
 const fail=(code,message,status=409)=>{throw new ApiError(status,'ENVOY_'+code,message);};
 const keys=['action','week','ticket','requestId','confirmed'];
 
-export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,isDeploymentDraining}){
+export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,isDeploymentDraining,hasKunta}){
   db.exec(`CREATE TABLE IF NOT EXISTS envoy_wages(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     week INTEGER NOT NULL,request_id TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail)),
@@ -30,7 +30,7 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
       ['weekly',account,session,scene,server,owner,team,week,expiresAt]
     )).digest('hex').slice(0,32);
     return {profile,serverTime,envoy:{account,scene,server,week,resetAt:week+weekMs,expiresAt,
-      amount,wage,ticket,available:expiresAt!==null&&!wage}};
+      amount,wage,ticket,enrolled:hasKunta(account),available:expiresAt!==null&&!wage}};
   }
   function envoyAction(account,body,ctx){
     if(!body||body.action!=='wage'||body.confirmed!==true||!Number.isSafeInteger(body.week)||

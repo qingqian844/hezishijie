@@ -33,7 +33,7 @@ function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(bo
 function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&slot!=='mask'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
-export function createKuntaStore({unity,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,isDeploymentDraining}={}){
+export function createKuntaStore({activeTrial=()=>null,unity,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,isDeploymentDraining}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_item_ranks(
@@ -164,7 +164,12 @@ export function createKuntaStore({unity,db,one,run,transaction,requireProfile,no
   if(typeof persist!=='function')throw Error('No tower wallet writer');
   const p=actor(account),gear=items(account);
   const before=deriveKuntaCombat(state,gear).combat;
-  const xpAdded=addXp(state,terms.xp*multiplier(b,'xp')),bandsAdded=terms.bands*multiplier(b,'drop');
+  // 7k7k 176415 grants double XP for defeating tower monsters. Locally
+  // use the higher rate, preserving an XP card if it adds nothing.
+  const cardRate=multiplier(b,'xp');
+  const freeRate=b.qualified&&b.envoyUntil>b.startedAt?2:1;
+  const xpAdded=addXp(state,terms.xp*Math.max(freeRate,cardRate)),bandsAdded=terms.bands*multiplier(b,'drop');
+  if(freeRate===2&&xpAdded>0&&xpAdded<=terms.xp*2)growth.envoyXp=2;
   awardDojoMaterials(state,b.endedAt,{bands:bandsAdded,orders:terms.orders});
   p.coins+=terms.coins;persist(p);
   Object.assign(growth,{prize:'awarded',day:day(b.endedAt),xpAdded,bandsAdded,ordersAdded:terms.orders,
@@ -241,10 +246,13 @@ export function createKuntaStore({unity,db,one,run,transaction,requireProfile,no
    dto.practice=b?{...clone(b),growth,receipt:b.receiptId?{id:b.receiptId,kind:'kuntaPractice',outcome:b.status,qualified:b.qualified,xpAdded:growth?.xpAdded??0,itemsGranted:clone(growth?.itemsGranted??[]),rulesVersion:b.rulesVersion}:null}:null;
    dto.practiceProgress={qualifiedWins:state.qualifiedWins,dailyXpWins:dailyXpWins(account),xpWinsRemaining:Math.max(0,R.dailyXpWins-dailyXpWins(account))};
    const tower=currentTower(account,state),towerEffect=tower?.receiptId?one("SELECT payload FROM kunta_events WHERE account=? AND source_kind='tower' AND source_id=? AND effect_version=?",account,tower.id,R.version):null,towerGrowth=towerEffect?JSON.parse(towerEffect.payload):null;
+   const trial=activeTrial(account,now());
+   if(trial)dto.towerEnvoyUntil=trial.expiresAt;
    dto.towerPrizes=paidTowerResults(account,now()).map(({targetId,outcome})=>({targetId,outcome}));
    dto.tower=tower?{...Object.fromEntries(Object.entries(clone(tower)).filter(([key])=>key!=='missionScope'&&key!=='sportsWeek')),growth:towerGrowth,receipt:tower.receiptId?{id:tower.receiptId,kind:'kuntaTower',battleId:tower.id,targetId:tower.target.targetId,floor:tower.target.floor,returnScene:tower.returnScene,outcome:tower.status,qualified:tower.qualified,
     xpAdded:towerGrowth?.xpAdded??0,itemsGranted:[],worldCoins:towerGrowth?.worldCoins??0,economicReward:clone(towerGrowth?.economicReward??null),
     ...(towerGrowth?.sports?{sports:clone(towerGrowth.sports)}:{}),
+    ...(towerGrowth?.envoyXp?{envoyXp:towerGrowth.envoyXp}:{}),
     ...(towerGrowth?.cardUsed?{cardUsed:clone(towerGrowth.cardUsed)}:{}),
     ...(towerGrowth?.prize?{prize:towerGrowth.prize,bandsAdded:towerGrowth.bandsAdded??0,ordersAdded:towerGrowth.ordersAdded??0,
       promotion:clone(towerGrowth.promotion??null)}:{}),rulesVersion:tower.rulesVersion}:null}:null;
@@ -528,6 +536,8 @@ export function createKuntaStore({unity,db,one,run,transaction,requireProfile,no
       turn:0,playerHp:derived.combat.maxHp,playerMaxHp:derived.combat.maxHp,enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,enemyName:target.name,
       focusUsed:false,attacks:0,defends:0,startedAt:now(),nextTurnAt:now(),expiresAt:now()+T.expiryMs,endedAt:null,qualified:false,receiptId:null,
       rules:{...clone(T),floor:target.floor,scene:target.scene},log:[target.name+' Lv'+target.level+'：正式塔战开始，数值为本地规则。']};
+     const trial=activeTrial(account,b.startedAt);
+     if(trial)b.envoyUntil=trial.expiresAt;
      freezeCard(state,b);
      const week=unity?.slot(account,'tower',b.startedAt);
      if(week!=null){requireContestFloor(account,b,context);b.sportsWeek=week;}

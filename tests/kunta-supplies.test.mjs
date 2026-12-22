@@ -117,3 +117,63 @@ test('no overdraft, no overflow and no partial debits or grants if exchange fail
  assert.throws(()=>send(body),/interrupt supply/);assert.deepEqual(k(),before);assert.deepEqual(p.profile(),profile);
  db.exec('DROP TRIGGER no_supplies');send(body);assert.equal(k().dojo.tonics[0].name,'马鞭草');
 });
+
+
+function startTrial({p,a,store}){
+ p.visit('4');
+ const {slot,day,ticket}=store.getDreamTrial(a,p.context).trial;
+ return store.dreamTrialAction(a,{action:'claim',day,slot,ticket,confirmed:true,requestId:randomUUID()},p.context).receipt.expiresAt;
+}
+
+test('密使塔战 · 手打与跳过动画都按开战资格翻倍，只影响本场胜利经验，不吃双倍卡',t=>{
+ for(const skip of [false,true]){
+  const g=setup(t),{a,k,store,activate,start,finish,send,command,now,tick}=g;
+  if(skip)store.exchangeBoxCrystals(a,{coinsPerCrystal:1000,quantity:2,requestId:randomUUID()});
+  activate(2);
+  const until=startTrial(g);assert.equal(k().towerEnvoyUntil,until);
+  tick(until-now()-1);
+  const begin=start();
+  assert.equal(begin.envoyUntil,until);assert.equal(begin.card.factor,2);
+  const cmd=command('skipTower',{battleId:begin.id,targetId:1000,turn:0});
+  tick(1);
+  const b=skip?send(cmd).kunta.tower:finish(begin);
+  assert.equal(b.status,'won');assert.equal(b.receipt.envoyXp,2);assert.equal(b.growth.envoyXp,2);
+  assert.equal(b.receipt.xpAdded,208);assert.equal(b.receipt.worldCoins,15);
+  assert.equal(b.receipt.bandsAdded,1);assert.equal(b.receipt.ordersAdded,3);
+  assert.equal(b.receipt.cardUsed,undefined);assert.equal(b.card.used,false);
+  assert.equal(k().supplies.active.left,5);assert.equal(k().towerEnvoyUntil,undefined);
+  if(skip)assert.equal(send(cmd).replayed,true);
+  const again=finish(start());assert.equal(again.receipt.prize,'daily-claimed');
+  assert.equal(again.receipt.envoyXp,undefined);assert.equal(k().supplies.active.left,5);
+  const out=finish(start(1001));assert.equal(out.envoyUntil,undefined);
+  assert.equal(out.receipt.xpAdded,238);assert.equal(out.receipt.cardUsed.left,4);
+ }
+});
+
+test('密使塔战 · 经验卡取较高倍率，超过等级上限的增量不耗卡，日奖不重复',t=>{
+ for(const left of [500,270,200,4,0]){
+  const g=setup(t),{a,k,db,activate,start,finish}=g;
+  activate(5);startTrial(g);
+  db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(13875-left,a);
+  const b=finish(start()),r=b.receipt;
+  assert.equal(r.xpAdded,Math.min(312,left));
+  assert.equal(k().supplies.active.left,left>208?4:5);
+  assert.equal(r.envoyXp,left&&left<=208?2:undefined);
+  assert.equal(r.cardUsed?.left,left>208?4:undefined);
+  assert.equal(finish(start()).receipt.prize,'daily-claimed');
+  assert.equal(k().supplies.active.left,left>208?4:5);
+ }
+});
+
+test('密使塔战 · 战败不加经验，掉落卡独立；高层首胜按各怪基础经验核算',t=>{
+ const g=setup(t),{a,k,db,start,finish,activate}=g;
+ activate(8);startTrial(g);
+ const lost=finish(start(1001));
+ assert.equal(lost.status,'lost');assert.equal(lost.receipt.envoyXp,undefined);
+ assert.equal(lost.receipt.xpAdded,0);assert.equal(lost.receipt.bandsAdded,4);assert.equal(lost.receipt.cardUsed.left,4);
+ db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(11700,a);
+ const win=finish(start(1005)),terms=win.target.prizes.won;
+ assert.equal(win.status,'won');assert.equal(win.receipt.envoyXp,2);
+ assert.equal(win.receipt.xpAdded,2*terms.xp);assert.equal(win.receipt.bandsAdded,terms.bands*2);
+ assert.equal(win.receipt.worldCoins,terms.coins);assert.equal(k().supplies.active.left,3);
+});

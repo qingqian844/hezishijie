@@ -483,3 +483,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/envoy` 核对登录账号、站台、场景和主客房间。`envoy` 含当前有效期、周起点与换周时刻、固定金额、可领状态、本周记录和确认票。读取不发放。时间为毫秒。
 - `POST /api/envoy/action` 仅接受 `action:"wage",week,ticket,requestId,confirmed:true`。本周未领且体验有效时，发 5000 盒币到本人余额。保存按账号和周次唯一的收据，原请求可跨周查单，返回旧收据及当前周状态，不重复增加角色版本。
+
+### 塔战密使经验（第 350 批）
+
+- 私人 `kunta.towerEnvoyUntil` 仅用于当前资格预览。实际战斗在开始时另存 `tower.envoyUntil`，按同一场的固定情况结算，公开名片无此字段。资格生效且取得胜利经验时，`growth.envoyXp` 与 `receipt.envoyXp` 同为 2，`xpAdded` 为含加成且已套用等级上限的实得值。实际改用三倍卡时沿用 `cardUsed`。
+- `envoy.enrolled` 标明当前账号是否登记隐卫，仅决定入口，塔层和实战仍按原条件验证。

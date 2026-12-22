@@ -71,10 +71,16 @@
   }
   function validReceipt(b,owned){
     const r=b.receipt,g=b.growth,empty=items=>Array.isArray(items)&&!items.length;
+    if(b.envoyUntil!==undefined&&(!Number.isSafeInteger(b.envoyUntil)||!Number.isSafeInteger(b.startedAt)||
+       b.envoyUntil<=b.startedAt))return false;
     if(b.status==='active')return !r&&!g;
     if(!r||r.id!=='kunta-tower:'+b.id||r.battleId!==b.id||r.kind!=='kuntaTower'||r.floor!==b.floor||r.returnScene!==b.scene||
       r.targetId!==b.target.targetId||r.outcome!==b.status||r.qualified!==b.qualified||r.rulesVersion!==b.rulesVersion||!empty(r.itemsGranted))return false;
     if(!checkCardUsage(b,r,g)||!validRings(b,r,g))return false;
+    const free=b.envoyUntil!==undefined&&b.qualified&&b.status==='won'&&r.prize==='awarded'&&r.xpAdded>0;
+    const rate=free&&r.xpAdded<=b.target.prizes?.won?.xp*2?2:undefined;
+    if(r.envoyXp!==rate||g?.envoyXp!==rate)return false;
+    if(free&&b.card?.effect==='xp'&&(rate&&b.card.used||rate&&b.card.factor===3&&owned.level!==31))return false;
     const zero=r.xpAdded===0&&r.worldCoins===0&&r.economicReward===null&&!r.bandsAdded&&!r.ordersAdded&&!r.promotion;
     if(r.prize===undefined)return zero&&(!g||!g.prize&&g.xpAdded===0&&g.worldCoins===0&&empty(g.itemsGranted));
     if(b.rules?.growth?.version!==1||!g||g.kind!=='kuntaTowerSettlement'||g.receiptId!==r.id||b.receiptId!==r.id||!empty(g.itemsGranted)||
@@ -82,7 +88,7 @@
       r.bandsAdded!==(g.bandsAdded??0)||r.ordersAdded!==(g.ordersAdded??0))return false;
     if(r.prize!=='awarded')return zero&&g.economicReward===null&&!g.promotion&&['daily-claimed','needs-attack','unfinished'].includes(r.prize);
     const terms=b.target.prizes?.[b.status],offer=catalog?.targets.find(t=>t.targetId===r.targetId)?.prizes?.[b.status];
-    const xp=terms?.xp*(b.card?.effect==='xp'&&b.card.used?b.card.factor:1);
+    const xp=terms?.xp*(rate??(b.card?.effect==='xp'&&b.card.used?b.card.factor:1));
     const bands=terms?.bands*(b.card?.effect==='drop'&&b.card.used?b.card.factor:1);
     if(!terms||!offer||!Number.isSafeInteger(b.attacks)||b.attacks<1||!['won','lost'].includes(b.status)||
       (b.status==='won'?!b.qualified||b.enemyHp!==0:b.qualified||b.playerHp!==0||b.enemyHp<=0)||
@@ -209,6 +215,16 @@
     board.prepare({own:{name:person?.name||profile()?.name||'我的昆塔',kunta:state,avatar:state.avatar||person?.kuntaAppearance},
       rival:opponent(target()),onFight:start,label:'指定怪物备战',
       policy:(target().floor>1?'本地重建 · ':'')+'精力 −5　·　至少攻击一次，每只塔怪每日胜、负各可领奖一次。'+note+(active?active.label+" ×"+active.left:"")});
+    const remaining=state.towerEnvoyUntil-time();
+    if(remaining>0&&state.level<31&&!state.towerPrizes?.some(v=>v.targetId===targetId&&v.outcome==='won')){
+      const card=active?.effect==='xp';
+      const text=card&&active.factor===3?'三倍卡优先':card?'保留双倍卡':'胜利经验 ×2';
+      const tag=node('div','tw-envoy');
+      tag.append(node('strong','','密使体验'),node('span','',text));
+      tag.title='按开战时资格结算，塔战胜利经验取较高倍率，不叠加。';
+      app.querySelector('.tw-prepare')?.append(tag);
+      wake=setTimeout(render,Math.ceil(remaining));
+    }
     const other=state.tower;if(other?.status==='active'&&other.target.targetId!==targetId){notice='正在与 '+other.target.name+' Lv'+other.target.level+' 战斗，结束后再挑战新目标';const footer=node('div','tw-footer');footer.append(button('继续当前战斗',()=>{targetId=other.target.targetId;view='battle';auto=false;board.dismiss();render();},'tw-button primary',!!retryBody||stale()));app.append(footer);}else if(battle()&&battle().status!=='active'){const footer=node('div','tw-footer');footer.append(button('查看上次结果',()=>{view='battle';render();},'tw-button',!!retryBody));app.append(footer);}
   }
   function ensureArena(b){
@@ -237,6 +253,7 @@
     const controls=node('div','tw-buttons'),again=()=>{upgradeId=null;view='prepare';notice='';render();};
     if(awarded){
       const sheet=board.prizes(p,r,leave,{disabled:!!retryBody});
+      if(r.envoyXp)sheet.append(node('p','tw-envoy-xp','密使经验 ×2'+(b.card?.effect==='xp'?' · 经验卡保留':'')));
       if(r.sports)sheet.append(node('p','tw-rings','团结圈圈 +'+r.sports.amount));
     }else{
       const reason={'daily-claimed':'今天已领过这只塔怪的同结果奖励','needs-attack':'需要使用武器攻击才可获得奖励',unfinished:'本次战斗未决出有效胜负'}[r.prize];

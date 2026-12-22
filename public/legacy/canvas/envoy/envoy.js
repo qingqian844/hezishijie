@@ -12,7 +12,7 @@
   }
   function verify({profile:p,serverTime:t,envoy:d,receipt:r,replayed},body){
     if(!d||!valid(t)||!valid(p.coins)||p.account!==d.account||p.server!==d.server||p.scene!==d.scene||
-       !ticket(d.ticket)||d.week!==monday(t)||d.resetAt!==d.week+weekMs||d.amount!==5000||
+       typeof d.enrolled!=='boolean'||!ticket(d.ticket)||d.week!==monday(t)||d.resetAt!==d.week+weekMs||d.amount!==5000||
        d.expiresAt!==null&&(!valid(d.expiresAt)||d.expiresAt<=t)||
        d.wage!==null&&(!wage(d.wage,t)||d.wage.week!==d.week)||
        d.available!==(d.expiresAt!==null&&d.wage===null))return false;
@@ -38,6 +38,7 @@
       d.wage?'本周已领取 5000 盒币。下次换周 '+stamp(d.resetAt)+'。':
       !d.expiresAt?'领取免费体验后，记得回来领本周的盒币。':
       p.coins>1e9-5000?'余额即将超出上限，先整理一下盒币吧。':'本周还没有领取，体验有效期内别错过啦！');
+    button(nav,d.enrolled?'去使命之塔':'去密道当隐卫',()=>go(d.enrolled?'tower':'guard','envoy',true));
     button(nav,'刷新礼包',()=>refresh(),'quiet');
     button(nav,'返回场景',()=>go(),'quiet');
   }

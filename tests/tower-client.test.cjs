@@ -354,3 +354,38 @@ test('团结圈圈 · 结算与战报必须对应同一场塔战、正确的等�
   assert.equal(actions(e).length,0);
  }
 });
+
+
+test('密使塔战 · 备战提示在到期或领过奖励后消失，双倍卡与三倍卡显示不同取舍',async()=>{
+ for(const [factor,hint] of [[1,'胜利经验 ×2'],[2,'保留双倍卡'],[3,'三倍卡优先']]){
+  const e=setup(),dto=await canonical();
+  dto.towerEnvoyUntil=100250;
+  if(factor>1)dto.supplies={active:{effect:'xp',factor,left:1,label:'经验卡'}};
+  await e.boot(packet(dto));assert.match(e.get('.tw-envoy').textContent,new RegExp(hint));
+  e.tick(251);assert.equal(e.get('.tw-envoy'),null);assert.equal(actions(e).length,0);
+ }
+ const e=setup(),dto=await canonical();
+ dto.towerEnvoyUntil=100250;dto.towerPrizes=[{targetId:1000,outcome:'won'}];
+ await e.boot(packet(dto));assert.equal(e.get('.tw-envoy'),null);
+});
+
+test('密使塔战 · 开局与结算两处的加成一致才显示双倍经验，不能沿用已过期资格',async()=>{
+ const paid=async()=>{
+  const b=finishWithPrize(await battle(await canonical(),1000,{envoyUntil:100100}));
+  b.receipt.envoyXp=b.growth.envoyXp=2;b.receipt.xpAdded=b.growth.xpAdded=208;
+  return b;
+ };
+ const e=setup(),won=await paid();
+ await e.boot(packet(await canonical({tower:won,totalXp:208}),{serverTime:110000}));
+ e.button('查看上次结果').click();
+ assert.equal(e.get('.tw-envoy-xp').textContent,'密使经验 ×2');
+ assert.equal(e.get('.tw-prize').title,'经验 +208');
+ for(const corrupt of [
+  b=>delete b.envoyUntil,b=>b.envoyUntil=b.startedAt,b=>delete b.growth.envoyXp,b=>b.receipt.envoyXp=3,
+  b=>b.growth.xpAdded=b.receipt.xpAdded=209,b=>b.growth.xpAdded=b.receipt.xpAdded=104
+ ]){
+  const x=setup(),b=await paid();corrupt(b);
+  await x.boot(packet(await canonical({tower:b,totalXp:208})));
+  assert.equal(x.api.state,null);assert.equal(x.button('查看上次结果'),undefined);
+ }
+});
