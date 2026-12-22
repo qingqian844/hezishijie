@@ -1,3 +1,4 @@
+import {createDreamFruit,flowering} from './dream-fruit.mjs';
 import {randomUUID} from 'node:crypto';
 import {createDreamFlight} from './dream-flight.mjs';
 import {createDreamSports} from './dream-sports.mjs';
@@ -34,6 +35,7 @@ export function createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds,g
       UNIQUE(actor,request_id),UNIQUE(actor,item_id)) STRICT;
     CREATE INDEX IF NOT EXISTS dream_owner_daily ON dream_receipts(owner,kind,day);`);
   const flights=createDreamFlight({db,getLiveActor,grantDreamMaterials,drawDreamFlight});
+  const fruits=createDreamFruit({db,getLiveActor});
   const race=createDreamSports({db,diamonds,getLiveActor});
   const read=account=>{const row=one('SELECT data FROM dream_gardens WHERE account=?',account);return row?JSON.parse(row.data):empty();};
   const write=(account,data,time)=>run('INSERT INTO dream_gardens VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);
@@ -45,9 +47,8 @@ export function createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds,g
   const dayAt=time=>Math.floor(time/86400000);
   const popCount=(owner,time)=>Number(one("SELECT count(*) AS count FROM dream_receipts WHERE owner=? AND kind='pop' AND day=?",owner,dayAt(time)).count);
   function prepareBubble(owner,data,time){
-    if(!data.text||data.height>=R.maxHeight){
-      // Water can finish a vine with a live bubble. Do not leave a dead
-      // button in the yard; this also repairs earlier full-height gardens.
+    if(flowering(data))return false;
+    if(!data.text){
       if(!data.bubble&&data.nextBubbleAt==null)return false;
       data.bubble=null;data.nextBubbleAt=null;return true;
     }
@@ -59,7 +60,7 @@ export function createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds,g
   function view(account,host,data,viewer,time){
     const planted=!!data.text,isOwner=host.account===account,watered=!!one("SELECT 1 FROM dream_receipts WHERE actor=? AND owner=? AND kind='water' AND day=?",account,host.account,dayAt(time));
     const growing=planted&&data.height<R.maxHeight,resetAt=(dayAt(time)+1)*86400000;
-    const remaining=growing?Math.max(0,R.maxPopsPerOwnerPerUtcDay-popCount(host.account,time)):0;
+    const remaining=growing&&!flowering(data)?Math.max(0,R.maxPopsPerOwnerPerUtcDay-popCount(host.account,time)):0;
     const bubble=growing&&remaining>0&&data.bubble&&data.bubble.expiresAt>time?{...data.bubble}:null;
     return {owner:identity(host),planted,text:data.text,plantedAt:data.plantedAt,height:data.height,heightMetres:data.height/R.stepsPerMetre,stage:dreamStage(data.height),totalWater:data.totalWater,totalPopped:data.totalPopped,
       bubble,nextBubbleAt:growing&&!bubble?Math.max(data.nextBubbleAt||time,remaining?0:resetAt):null,popsRemaining:remaining,resetAt,
@@ -71,7 +72,22 @@ export function createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds,g
   function response(profile,host,data,time,extra={},context){
     const dream=view(profile.account,host,data,host.account===profile.account?data:read(profile.account),time);
     if(flights&&profile.account===host.account)dream.viewer.flight=flights.state(profile.account,time);
-    race?.show(dream,profile,context,time);
+    const mature=flowering(data);
+    race?.show(dream,profile,context,time,mature);
+    if(mature){
+      if(fruits.prepare(data,time))write(host.account,data,time);
+      fruits.show(dream,data,profile,context,time);
+    }else if(dream.planted){
+      const {total,visits,resetAt}=fruits.count(profile.account,host.account,time);
+      const daily=total>=R.fruit.daily,visited=profile.account!==host.account&&visits>=R.fruit.perFriend;
+      if(dream.viewer.bubbles){
+        if(daily)dream.viewer.bubbles.wings=false;
+      }else if(daily||visited){
+        dream.viewer.canPop=false;dream.bubble=null;
+        dream.nextBubbleAt=Math.max(resetAt,dream.nextBubbleAt||0);
+        dream.viewer.popLimit={reason:daily?'daily':'friend',resetAt};
+      }
+    }
     return {profile,dream,serverTime:time,...extra};
   }
   // Only already-readable gardens of the session user's accepted friends.
@@ -168,7 +184,7 @@ export function createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds,g
     if(body.action==='plant'&&body.confirmed!==true)fail(400,'DREAM_CONFIRMATION','提交后不能修改，请先确认你的梦想');
     const submitted=body.action==='plant'?dreamText(body.text):null;
     return transaction(()=>{
-      const profile=requireProfile(requireAccount(account)),time=now(),host=hostFor(account,body.owner),data=read(host.account),day=dayAt(time),id=randomUUID();let message,earned=0,sports;
+      const profile=requireProfile(requireAccount(account)),time=now(),host=hostFor(account,body.owner),data=read(host.account),day=dayAt(time),id=randomUUID();let message,earned=0,sports,fruit;
       if(body.action==='plant'){
         if(data.text)fail(409,'DREAM_ALREADY_PLANTED','梦想已经种下，提交后不能修改');
         Object.assign(data,{text:submitted,plantedAt:time,height:R.initialHeight,nextBubbleAt:time+R.bubbleIntervalMs});
@@ -186,8 +202,9 @@ export function createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds,g
         if(body.action==='pop'&&(typeof body.bubbleId!=='string'||body.bubbleId.length>80))fail(400,'INVALID_DREAM_BUBBLE','请选择正在飘起的梦想泡泡');
         // An already awarded pop remains readable on a full vine after the event.
         const prior=body.action==='pop'&&race?.replay(profile,host.account,context,body.bubbleId);
-        if(prior)return response(profile,host,data,time,prior,context);
-        if(full&&!event)fail(409,'DREAM_FULLY_GROWN','梦想之藤已达到当前成长上限');
+        const oldFruit=body.action==='pop'&&flowering(data)&&fruits.replay(profile,host.account,context,body.bubbleId);
+        if(oldFruit||prior)return response(profile,host,data,time,{...prior,...oldFruit},context);
+        if(full&&body.action==='water')fail(409,'DREAM_FULLY_GROWN','梦想之藤已达到当前成长上限');
         if(body.action==='water'){
           if(host.account===account)fail(400,'DREAM_WATER_OTHER','水壶可以帮助好友的梦想之藤成长');
           if(one("SELECT 1 FROM dream_receipts WHERE actor=? AND owner=? AND kind='water' AND day=?",account,host.account,day))fail(409,'DREAM_ALREADY_WATERED','今天已经帮这棵梦想之藤浇过水了');
@@ -195,30 +212,43 @@ export function createDreamStore({grantDreamMaterials,drawDreamFlight,diamonds,g
           data.height=Math.min(R.maxHeight,data.height+R.waterHeight);data.totalWater++;
           notify(profile,'dreamWater',id,host.account);message='浇水完成，梦想之藤长高了！';
         }else{
-          const capped=popCount(host.account,time)>=R.maxPopsPerOwnerPerUtcDay;
-          const extra=!!event&&(full||capped);
-          if(extra)race.consume(host.account,event,time,body.bubbleId);
-          else{
-            if(!data.bubble||data.bubble.id!==body.bubbleId||time>=data.bubble.expiresAt)fail(409,'DREAM_BUBBLE_GONE','这个泡泡已经消失，稍后再来看看吧');
-            if(capped)fail(409,'DREAM_DAILY_LIMIT','今天的梦想泡泡已经收集好了');
-            race?.clear(host.account);
-            data.bubble=null;data.nextBubbleAt=time+R.bubbleIntervalMs;
+          const own=host.account===account,actorData=own?data:read(account);
+          let extra=false;
+          if(flowering(data)){
+            fruit=fruits.pick(data,profile,host.account,context,time,event,body.bubbleId,id,actorData.dreamValue);
+            earned=fruit.earned;
+            extra=full;
+          }else{
+            const capped=popCount(host.account,time)>=R.maxPopsPerOwnerPerUtcDay;
+            const {total,visits}=fruits.count(account,host.account,time),limit=total>=R.fruit.daily;
+            extra=!!event&&capped;
+            if(extra)race.consume(host.account,event,time,body.bubbleId);
+            else{
+              if(!data.bubble||data.bubble.id!==body.bubbleId||time>=data.bubble.expiresAt)fail(409,'DREAM_BUBBLE_GONE','这个泡泡已经消失，稍后再来看看吧');
+              if(limit&&!event)fail(409,'DREAM_DAILY_LIMIT','今天已扎满 100 个泡泡，明天再来吧。');
+              if(!event&&!own&&visits>=R.fruit.perFriend)fail(409,'DREAM_FRIEND_LIMIT','今天已在这位朋友家扎过泡泡了，去其他朋友家看看吧。');
+              if(capped)fail(409,'DREAM_DAILY_LIMIT','今天的梦想泡泡已经收集好了');
+              race?.clear(host.account);
+              data.bubble=null;data.nextBubbleAt=time+R.bubbleIntervalMs;
+            }
+            const index=extra?event.count:data.totalPopped;
+            const points=own?R.ownPopValues[index%R.ownPopValues.length]:R.friendBubbleDreamValue;
+            earned=limit||event&&!event.wings?0:Math.max(0,Math.min(1000000-actorData.dreamValue,points));
+          }
+          if(!extra){
             data.height=Math.min(R.maxHeight,data.height+R.bubbleGrowth);data.totalPopped++;
           }
-          run('INSERT INTO dream_receipts VALUES(?,?,?,?,?,?,?)',id,account,host.account,extra?'eventPop':'pop',day,body.bubbleId,time);
-          const own=host.account===account,actorData=own?data:read(account);
-          const index=extra?event.count:data.totalPopped-1;
-          const points=own?R.ownPopValues[index%R.ownPopValues.length]:R.friendBubbleDreamValue;
-          earned=event&&!event.wings?0:Math.max(0,Math.min(1000000-actorData.dreamValue,points));
+          run('INSERT INTO dream_receipts VALUES(?,?,?,?,?,?,?)',id,account,host.account,fruit?'fruit':extra?'eventPop':'pop',day,body.bubbleId,time);
+          if(fruit)fruits.record(fruit);
           if(event)sports=race.award(account,event,time,id,body.bubbleId,earned,extra);
           actorData.dreamValue+=earned;
           if(!own)write(account,actorData,time);
-          message=extra?'赛时泡泡破啦！':'泡泡破啦，梦想之藤正在成长！';
+          message=fruit?'扎破了梦想泡泡！':extra?'赛时泡泡破啦！':'泡泡破啦，梦想之藤正在成长！';
         }
       }
       prepareBubble(host.account,data,time);write(host.account,data,time);persist(profile);
       return response(profile,host,data,time,{receiptId:id,message,...(body.action==='pop'?{dreamValueEarned:earned}:{}),
-        ...(sports&&{sports,replayed:false}),...(body.action==='water'?{notifyAccounts:[host.account]}:{})},context);
+        ...(fruit&&{fruit,replayed:false}),...(sports&&{sports,replayed:false}),...(body.action==='water'?{notifyAccounts:[host.account]}:{})},context);
     });
   }
   return {dreamCatalog,getDream,dreamFriends,dreamAction};

@@ -344,13 +344,13 @@ test('成长说明从空盆转到编辑不提交；朋友浇满后按钮消失�
   assert.equal(x.api.handleHotspot('bubbleIntro_kijono.swf'),true);await settle();
   x.get('.dream-growth-plant').click();assert.ok(x.get('textarea'));
   assert.equal(x.deferred.length,0);assert.equal(x.get('.dream-panel').getAttribute('aria-label'),'梦想之藤');
-  const other={...x.world.get(host),planted:true,text:'朋友',height:999,stage:{id:'bloom'},popsRemaining:3,nextBubbleAt:60000};
+  const other={...x.world.get(host),planted:true,text:'朋友',height:1999,stage:{id:'bloom'},popsRemaining:3,nextBubbleAt:60000};
   other.viewer.canWater=true;x.world.set(host,other);
   x.setHost(host);x.api.setOwner(host);await settle();x.get('.dream-growth-open').click();await settle();
   assert.match(x.get('.dream-growth-live').textContent,/后可冒泡/);
   const water=x.get('.dream-growth-water');water.click();
   const req=x.deferred[0];assert.deepEqual({...req.options.body},{action:'water',owner:host});
-  const full={...other,height:1000,popsRemaining:0,viewer:{...other.viewer,canWater:false,wateredToday:true}};
+  const full={...other,height:2000,popsRemaining:0,viewer:{...other.viewer,canWater:false,wateredToday:true}};
   x.ack(req,full);await settle();
   assert.equal(x.get('.dream-growth-water'),null);assert.equal(x.get('.dream-growth-pop'),null);
   assert.match(x.get('.dream-growth-line').textContent,/已到顶/);assert.equal(x.timers.size,2);
@@ -457,4 +457,53 @@ test('家具打造师 · 不足、当日未成功和访客都不能再次执行'
   await x.api.refresh();assert.equal(x.get('.dream-flight-start'),null);assert.match(x.get('.dream-flight-result').textContent,/没有扣除/);
   x.api.close();x.setHost('1234562');x.api.setOwner('1234562');await x.api.openWings();assert.equal(x.get('.dream-flight-open'),null);
   assert.equal(x.deferred.length,0);x.api.destroy();
+});
+
+test('一藤六泡 · 点击第五颗只替换这一颗，原有点位不可重发，重开显示剩余时间和高度档',async()=>{
+  const x=await dreamGrowth(),a=x.profile.account;
+  const slots=Array.from({length:6},(_,index)=>({index,id:'pop'+index,readyAt:0}));
+  const state={...plantedState(x),height:2000,stage:{id:'bloom'},bubble:{id:'pop0'},popsRemaining:100,
+    harvest:{slots,total:0,resetAt:500000},viewer:{account:a,canPop:true,dreamValue:0}};
+  x.world.set(a,state);await x.init();
+  const buttons=x.get('#dreamGarden').querySelectorAll('.dream-fruit');
+  assert.equal(buttons.length,6);assert.match(buttons[4].getAttribute('aria-label'),/5 颗/);
+  buttons[4].click();buttons[4].click();assert.equal(x.deferred.length,1);
+  assert.deepEqual({...x.deferred[0].options.body},{action:'pop',owner:a,bubbleId:'pop4'});
+  const fruit={bubbleId:'pop4',index:4,readyAt:301000,resetAt:500000,ordinal:1,earned:3,currency:'60020',receipt:'first'};
+  slots[4]={index:4,readyAt:301000};state.viewer.dreamValue=3;state.harvest.total=1;state.harvest.next=301000;
+  x.ack(x.deferred[0],state,{fruit,dreamValueEarned:3,receiptId:'first',replayed:false});await settle();
+  assert.match(x.get('#dreamPrize').textContent,/梦想之翼 \+3.*现有 3/);
+  assert.deepEqual(x.get('#dreamGarden').querySelectorAll('.dream-fruit').map(b=>b.dataset.slot),['0','1','2','3','5']);
+  buttons[4].click();assert.equal(x.deferred.length,1);
+  x.get('.dream-growth-open').click();await settle();
+  assert.match(x.get('.dream-growth-live').textContent,/5 \/ 6 颗.*今日已扎 1 颗.*分.*长出下一颗/);
+  assert.match(x.get('.dream-growth-tips').textContent,/200米6 颗.*本地设定.*5 分钟.*好友家限 1 颗/);
+  state.harvest.next=null;slots[4]={index:4,id:'another',readyAt:0};
+  await x.api.refresh();assert.match(x.get('.dream-growth-live').textContent,/6 \/ 6 颗/);
+  x.api.destroy();assert.equal(x.timers.size,0);
+});
+
+test('梦想之翼 · 位置、冷却、数量、币种或归属有误，及换院后到达的收据均不采用',async()=>{
+  for(const mode of ['index','reward','currency','ready','ordinal','owner','scene','duplicate','absent','amount']){
+    const x=await dreamGrowth(),a=x.profile.account;
+    const state={...plantedState(x),height:30,stage:{id:'bloom'},bubble:{id:'fruit'},popsRemaining:100,
+      harvest:{slots:[{index:0,id:'fruit',readyAt:0}],total:0},viewer:{account:a,canPop:true,dreamValue:0}};
+    x.world.set(a,state);await x.init();x.get('.dream-fruit').click();
+    const fruit={bubbleId:'fruit',index:0,readyAt:301000,resetAt:500000,ordinal:1,earned:3,currency:'60020',receipt:'ok'};
+    const r={...state,bubble:null,harvest:{slots:[{index:0,readyAt:301000}],next:301000,total:1},viewer:{account:a,canPop:false,dreamValue:3}};
+    if(mode==='index')fruit.index=1;
+    if(mode==='reward')fruit.earned=5;
+    if(mode==='currency')fruit.currency='60015';
+    if(mode==='ready')fruit.readyAt++;
+    if(mode==='ordinal')fruit.ordinal=2;
+    if(mode==='owner')r.owner={account:'1234562'};
+    if(mode==='duplicate')r.harvest.slots[0].id='fruit';
+    if(mode==='scene')x.api.sceneChanged('farm');
+    if(mode==='amount')fruit.earned=10;
+    x.ack(x.deferred[0],r,{fruit:mode==='absent'?undefined:fruit,receiptId:'ok',replayed:false,dreamValueEarned:mode==='amount'?10:3});
+    await settle();
+    assert.equal(x.profile.revision,0);assert.equal(x.get('#dreamPrize'),null);
+    if(mode!=='scene')assert.match(x.get('#dreamNotice').textContent,/收据/);
+    x.api.destroy();
+  }
 });

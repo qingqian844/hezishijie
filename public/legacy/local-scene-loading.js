@@ -17,7 +17,7 @@
     {rooms:marketRooms,id:'flea',title:'跳蚤市场',files:['local-flea.css?v=video-229']},
     {rooms:marketRooms,id:'fleaMarket',title:'摊位',files:['local-flea-market.css?v=video-229']},
     {rooms:['ranch'],id:'oath',title:'桃园结义',files:['local-oath.css?v=video-43']},
-    {rooms:['home','homeEarly'],id:'dream',title:'梦想之藤',files:['local-dream.css?v=video-329']},
+    {rooms:['home','homeEarly'],id:'dream',title:'梦想之藤',files:['local-dream.css?v=video-344']},
     {rooms:['home','homeEarly'],id:'welcome',title:'欢迎回家',files:['local-home-welcome.css?v=video-59']},
     {rooms:['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1'],id:'visitors',title:'访客',files:['local-home-visitors.css?v=video-219']},
     {rooms:['book'],id:'library',title:'图书馆',files:['local-library.css?v=video-237']},
@@ -78,7 +78,7 @@
       jobs.push(loadActivity('local-home-notes.js?v=video-219','BoxHomeNotes','小家留言板','create'));
     if(root.document.getElementById('lifeActivitiesAnchor')){
       if(scene==='ranch')jobs.push(loadActivity('local-oath.js?v=video-238','BoxOath','桃园结义','init'));
-      if(scene==='home'||scene==='homeEarly')jobs.push(loadActivity('local-dream.js?v=video-329','BoxDream','梦想之藤','init'));
+      if(scene==='home'||scene==='homeEarly')jobs.push(loadActivity('local-dream.js?v=video-344','BoxDream','梦想之藤','init'));
     }
     if(root.document.getElementById('sceneCountersAnchor')){
       if(scene==='5')jobs.push(loadActivity('local-birth-certificate.js?v=video-212','BoxBirth','出生证','init'));

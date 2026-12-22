@@ -452,3 +452,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 等级进度
 
 `catalog.rules` 中 `maxLevel=50` 为车库上限，`maxCarLevel=100` 为赛车上限。车库和实车保留 `xp、level、experienceToNextLevel`，赛车另有本级累计 `experienceInLevel` 和级差 `levelSpan`，满级时级差及升级需补值均为 0。
+
+### 梦想之藤结果（第 344 批）
+
+- 仍读 `GET /api/dream?owner=…`。目录的 `rules.fruit.tiers` 以分米计。开花后 `dream.harvest` 提供相应的 `slots[{index,readyAt,id?}]`、下颗时间 `next`、本人当日累计 `total`、北京时间零点 `resetAt` 和 `blocked`（room / daily / friend 或 null）。仅在已连接的对应院子且可采时返回该颗编号，`dream.bubble` 指向首颗可采泡泡。幼藤保留原流程，个人日限到达时 `viewer.popLimit` 说明原因及重置时间。
+- `POST /api/dream/action` 仍只传 `{action:"pop",owner,bubbleId}`。开花后每颗独立记录结果 `fruit{receipt,bubbleId,index,readyAt,ordinal,resetAt,currency,earned}`。个人次数按整天自家和好友家的全部扎泡收据计算，`sports.ordinal` 只计参赛次数。重复提交只给实际采摘者返回同一张单，新泡泡有新编号。果泡、余额、友谊之钻与存档在同一事务中更新。

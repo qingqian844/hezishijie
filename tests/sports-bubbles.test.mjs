@@ -146,17 +146,17 @@ test('梦想爆爆 · 院子、站台、会话、好友权限必须仍有效，�
  assert.equal(score().points,6);assert.equal(view(b).height,5);
 });
 
-test('梦想爆爆 · 已长满的藤只开放赛时泡泡，保持浇水和高度上限',t=>{
+test('梦想爆爆 · 已长满的藤改为六颗果泡，赛后仍能采摘，保持浇水和高度上限',t=>{
  const {a,b,db,wait,view,act,enter,pop,at}=setup(t);
  db.prepare("UPDATE dream_gardens SET data=json_set(data,'$.height',?) WHERE account=?").run(R.maxHeight,a.account);
- assert.equal(view().viewer.bubbles.extra,true);wait();
+ assert.equal(view().harvest.slots.length,6);wait();
  const r=pop();assert.ok(r.sports.extra);assert.equal(r.dream.totalPopped,0);assert.equal(r.dream.height,R.maxHeight);
  enter(b,a);assert.throws(()=>act({action:'water',owner:a.account},b),{code:'DREAM_FULLY_GROWN'});
- at(3*day);assert.equal(view().viewer.bubbles,undefined);assert.equal(view().bubble,null);
+ at(3*day);assert.equal(view().viewer.bubbles,undefined);assert.ok(view().bubble);
  const replay=act({action:'pop',bubbleId:r.sports.bubbleId});
  assert.equal(replay.replayed,true);assert.deepEqual(replay.sports,r.sports);
  assert.equal(replay.dream.viewer.dreamValue,r.dream.viewer.dreamValue);
- assert.throws(()=>act({action:'pop',bubbleId:'old'}),{code:'DREAM_FULLY_GROWN'});
+ assert.throws(()=>act({action:'pop',bubbleId:'old'}),{code:'DREAM_BUBBLE_GONE'});
 });
 
 test('梦想爆爆 · 院子奖杯进入当天分榜，未参赛时段不代替第一季，旧赛段没有操作入口',async t=>{

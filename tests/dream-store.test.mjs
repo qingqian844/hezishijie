@@ -141,6 +141,11 @@ test('popping reports only the dream value that actually fits and keeps the gard
   assert.equal(receipt.profile.coins,3000);
   assert.throws(()=>x.store.dreamAction(a,body),{code:'DREAM_BUBBLE_GONE'});
   x.advance(R.bubbleIntervalMs);
+  const blocked=x.store.getDream(a,b).dream;
+  assert.equal(blocked.viewer.popLimit.reason,'friend');assert.equal(blocked.bubble,null);
+  const available=x.store.getDream(b).dream.bubble;
+  assert.throws(()=>x.store.dreamAction(a,{...body,bubbleId:available.id}),{code:'DREAM_FRIEND_LIMIT'});
+  x.advance(blocked.viewer.popLimit.resetAt-x.time());
   const second=x.store.getDream(a,b).dream.bubble;
   assert.equal(x.store.dreamAction(a,{...body,bubbleId:second.id}).dreamValueEarned,0);
   x.reopen();assert.equal(x.store.getDream(b).dream.heightMetres,0.2);
@@ -205,14 +210,17 @@ test('兑换拒绝非自家、已有、托管和满背包状态；失败时不�
   assert.equal(requireProfile(a).inventory.caps.length,4);
 });
 
-test('好友浇到上限时收起泡泡，旧满级存档重开也不再显示倒计时或残留气泡',t=>{
+test('好友浇到上限时清理旧的单颗泡泡，离开实时院子后不显示成熟泡泡或倒计时',t=>{
   const x=fixture(t),a=x.user(),b=x.user('青藤');x.befriend(a,b);plant(x,a);
   x.context.run("UPDATE dream_gardens SET data=json_set(data,'$.height',?) WHERE account=?",R.maxHeight-R.waterHeight,a);
   x.advance(R.bubbleIntervalMs);
-  const bubble=x.store.getDream(b,a).dream.bubble;
-  assert.ok(bubble);assert.equal(x.store.getDream(a).dream.nextBubbleAt,null);
+  const bubble={id:'old-cloud',createdAt:x.time(),expiresAt:x.time()+R.bubbleLifetimeMs};
+  x.context.run("UPDATE dream_gardens SET data=json_set(data,'$.bubble',json(?)) WHERE account=?",JSON.stringify(bubble),a);
+  assert.equal(x.store.getDream(b,a).dream.harvest.blocked,'room');
+  assert.equal(x.store.getDream(a).dream.nextBubbleAt,null);
   const result=x.store.dreamAction(b,{action:'water',owner:a});
   const check=d=>{
+    assert.equal(d.harvest.slots.length,6);assert.ok(d.harvest.slots.every(f=>!f.id));
     assert.equal(d.height,R.maxHeight);assert.equal(d.nextBubbleAt,null);assert.equal(d.bubble,null);
     assert.equal(d.viewer.canPop,false);assert.equal(d.viewer.canWater,false);assert.equal(d.popsRemaining,0);
   };
@@ -221,7 +229,7 @@ test('好友浇到上限时收起泡泡，旧满级存档重开也不再显示�
   x.reopen();check(x.store.getDream(a).dream);check(x.store.getDream(b,a).dream);
   const saved=JSON.parse(x.context.one('SELECT data FROM dream_gardens WHERE account=?',a).data);
   assert.equal(saved.bubble,null);assert.equal(saved.nextBubbleAt,null);
-  assert.throws(()=>x.store.dreamAction(a,{action:'pop',bubbleId:bubble.id}),{code:'DREAM_FULLY_GROWN'});
+  assert.throws(()=>x.store.dreamAction(a,{action:'pop',bubbleId:bubble.id}),{code:'DREAM_EVENT_ROOM'});
   assert.equal(x.store.getDream(a).dream.viewer.dreamValue,0);
 });
 test('梦想泡泡日限后的最早时刻不早于重置或上一颗的间隔，主人和好友共用次数',t=>{
@@ -233,10 +241,11 @@ test('梦想泡泡日限后的最早时刻不早于重置或上一颗的间隔�
     x.advance(R.bubbleIntervalMs);
     const d=x.store.getDream(a).dream;
     assert.equal(d.resetAt,reset);assert.equal(d.popsRemaining,R.maxPopsPerOwnerPerUtcDay-i);
-    x.store.dreamAction(i%2?a:b,{action:'pop',owner:a,bubbleId:d.bubble.id});
+    x.store.dreamAction(i===1?b:a,{action:'pop',owner:a,bubbleId:d.bubble.id});
   }
   const next=x.time()+R.bubbleIntervalMs;
-  assert.equal(x.store.getDream(b,a).dream.nextBubbleAt,next);
+  assert.equal(x.store.getDream(a).dream.nextBubbleAt,next);
+  assert.equal(x.store.getDream(b,a).dream.viewer.popLimit.reason,'friend');
   x.advance(reset-x.time());assert.equal(x.store.getDream(a).dream.popsRemaining,R.maxPopsPerOwnerPerUtcDay);
   assert.equal(x.store.getDream(b,a).dream.bubble,null);
   x.advance(next-x.time());

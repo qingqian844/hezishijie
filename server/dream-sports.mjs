@@ -1,6 +1,7 @@
 // August 2012: each player's own and friends' pops share a daily counter.
 // Use additional shared event bubbles after ordinary growth stops. They do
 // not change a garden's height, ordinary sequence or UTC growth allowance.
+import {inGarden} from './dream-fruit.mjs';
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {DREAM_RULES as R} from './dream-catalog.mjs';
@@ -31,9 +32,7 @@ export function createDreamSports({db,diamonds,getLiveActor}){
     week=excluded.week,next_at=excluded.next_at,bubble_id=excluded.bubble_id,expires_at=excluded.expires_at`);
   const remove=db.prepare('DELETE FROM dream_event_bubbles WHERE owner=?');
   function here(p,owner,ctx){
-    const live=ctx?.sessionId&&getLiveActor?.(p.account,{sessionId:ctx.sessionId});
-    return live&&['home','homeEarly'].includes(p.scene)&&live.server===p.server&&live.scene===p.scene&&
-      live.owner===owner&&(p.visitOwner||p.account)===owner&&live.teamId==null&&p.visitTeamId==null;
+    return inGarden(getLiveActor,p,owner,ctx);
   }
   function event(p,owner,ctx,time,required=false){
     const week=diamonds.slot(p.account,'bubbles',time);
@@ -46,11 +45,11 @@ export function createDreamSports({db,diamonds,getLiveActor}){
     const count=last?.ordinal??0;
     return {week,day:today,resetAt:today+day,count,next:value(count+1),wings:count<100,...(last&&{last})};
   }
-  function show(dream,p,ctx,time){
+  function show(dream,p,ctx,time,mature){
     const owner=dream.owner.account,info=event(p,owner,ctx,time);
     if(!info)return;
     dream.viewer.bubbles=info;
-    if(!dream.planted||dream.popsRemaining>0)return;
+    if(mature||!dream.planted||dream.popsRemaining>0)return;
     // One extra bubble per vine, shared between all eligible visitors.
     // Its clock cannot take the place of a regular bubble at the UTC reset.
     const row=garden.get(owner,info.week);

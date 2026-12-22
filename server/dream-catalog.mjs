@@ -1,3 +1,4 @@
+import {FRUIT} from './dream-fruit.mjs';
 import {FLIGHT} from './dream-flight.mjs';
 
 /* Source: original config.xml:756, scene/1001.xml:13,29, mission/data/1003.xml.
@@ -5,15 +6,15 @@ import {FLIGHT} from './dream-flight.mjs';
  * Original growth/economy code is missing. Rates below are reconstructed, not
  * recovered original rules. Growing the vine never awards coins or items. */
 export const DREAM_RULES=Object.freeze({
-  version:3,provenance:'episodes-1-3/local-growth-v3',
+  version:4,provenance:'episodes-1-3/2012-08/local-growth-v4',fruit:FRUIT,
   // Existing integers are preserved: the sign displays tenths of a metre.
   stepsPerMetre:10,friendsPerPage:5,
-  maxTextLength:50,initialHeight:0,maxHeight:1000,
+  maxTextLength:50,initialHeight:0,maxHeight:2000,
   firstPlantCost:0,waterHeight:1,waterPerPairPerUtcDay:1,
   bubbleIntervalMs:60000,bubbleLifetimeMs:600000,bubbleGrowth:1,
   ownPopValues:Object.freeze([4,5,3]),friendBubbleDreamValue:4,maxPopsPerOwnerPerUtcDay:5,
   stages:Object.freeze([{id:'seed',name:'梦想种子',height:0},{id:'sprout',name:'嫩芽',height:1},{id:'vine',name:'成长中的藤',height:5},{id:'leafy',name:'繁茂的藤',height:15},{id:'bloom',name:'开花的梦想',height:30}]),
-  reconstructed:Object.freeze(['首次种植免费','灌溉日限与每次长高0.1米','串门云朵 +4；自家按第一、三集出现的 +4、+5、+3 循环，顺序为本地设定','泡泡生成间隔、有效期、数量与成长值','藤阶段与高度阈值','好友拜访权限沿用当前服务器'])
+  reconstructed:Object.freeze(['首次种植免费','灌溉日限与每次长高0.1米','串门云朵 +4；自家按第一、三集出现的 +4、+5、+3 循环，顺序为本地设定','幼藤的冒泡间隔、有效期、数量与成长值','3米开花、结果各档门槛与200米封顶，果泡每颗长高0.1米','藤阶段与高度阈值','好友拜访权限沿用当前服务器'])
 });
 // 1001.xml:18 names a dreamWingReward exchange, and mission 1003
 // links the wing to popping bubbles. Only the hats and their descriptions
@@ -43,4 +44,4 @@ export const DREAM_SOURCE=Object.freeze({
   missingOriginalModules:['movie_clip_file/1001/mc_20121128234309_.swf','movie_clip_file/1001/mc_20120814132831_.swf','bubbleIntro_kijono.swf','dreamWingReward_cdj.swf']
 });
 export function dreamStage(height){return [...DREAM_RULES.stages].reverse().find(row=>height>=row.height)||DREAM_RULES.stages[0];}
-export function dreamCatalog(){return {source:DREAM_SOURCE,flight:FLIGHT,rules:DREAM_RULES,wings:DREAM_WINGS,packs:DREAM_PACKS,packRules:{reconstructed:true,limit:1,ownYardOnly:true},wingRules:{costUnit:'dreamValue',reconstructed:true,permanent:true,transferable:false,ownYardOnly:true},ruleNotice:'文字提交确认、0米起点、五条好友梦想和一位小数高度依据录屏；成长速度、阶段、日限及首次免费种植为本地重建规则。原50盒币梦想种子商品仅保留来源记录，当前不会隐式扣款。梦想兑换入口来自院子配置，奖品搭配、造型和所需梦想值为本地补完。'};}
+export function dreamCatalog(){return {source:DREAM_SOURCE,flight:FLIGHT,rules:DREAM_RULES,wings:DREAM_WINGS,packs:DREAM_PACKS,packRules:{reconstructed:true,limit:1,ownYardOnly:true},wingRules:{costUnit:'dreamValue',reconstructed:true,permanent:true,transferable:false,ownYardOnly:true},ruleNotice:'文字提交确认、0米起点、五条好友梦想和一位小数高度依据录屏；成长速度、阶段、日限及首次免费种植为本地重建规则。原50盒币梦想种子商品仅保留来源记录，当前不会隐式扣款。2012 年 8 月攻略记录 200 米结 6 颗泡泡，5 分钟重长，普通账号每颗获得 1 至 5 个梦想之翼。梦想兑换入口来自院子配置，奖品搭配、造型和所需梦想值为本地补完。'};}
