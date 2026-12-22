@@ -680,3 +680,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 农场 summonButterfly 的 kind 新增 blue、pieris、apollo、swallowtail，分别对应灰蝶、粉蝶、绢蝶、凤蝶，缺省仍是 pearl。农场 pollen.stock 和目录增加 white，旧库存读作 0。花粉颜色和产量由服务端结算。
 - slowButterfly 按抵达记录核对房主、在途时间与减速状态。减速和房主农场经验同时入账，回执含本次经验与前后值。不可重复减速或重复领经验。
+
+### 满天星培育（第 390 批）
+
+- 自家农场响应的 starStudy 提供 rules、phase（idle、research 或 ready）、exchanged，开始后另有 id、startedAt、readyAt。普通种子培育和满天星研发互不占用。
+- POST /api/farm/action 使用 startStarStudy 或 exchangeStarSeeds，均传 requestId 和 studyVersion，兑换另传 studyId 与当前 round（已兑换次数）。同账号同一请求复用原回执，旧轮次不能重复发种。请求需匹配当前会话、站台和本人农场。材料、时长、兑换产量由服务端核对，统一返回 starReceipt、receiptId、replayed 和最新库存。

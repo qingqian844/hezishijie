@@ -526,3 +526,41 @@ test('只有当前访客匹配到好友农场才自动领一次，回执错位�
     e.scene('1');
   }
 });
+
+test('种子研究所与白色花粉通向同一份满天星记录，显示费用，核对回执才允许拿种子',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});
+  const {starView}=await import('../server/farm-star-study.mjs');
+  const field={...makeFarm(),level:5,produce:{22000016:1},magicCrystals:4,starStudy:starView({},0),
+    pollen:{stock:{white:1},flights:[],releasesLeft:4},butterflies:[]};
+  await e.load(field);e.api.showStudy();
+  label(e,'满天星培育').click();
+  assert.match(e.get('.farm-star-steps').textContent,/点子草 × 1.*水晶 × 1.*10 盒币.*30 分钟/);
+  const start=label(e,'开始研发满天星');start.click();start.click();
+  assert.equal(e.requests.length,3);const first=e.requests[2].options.body;
+  assert.ok(first.requestId);assert.equal(first.studyVersion,1);assert.equal(first.action,'startStarStudy');
+  const id='study1',job={id,startedAt:1,readyAt:1800001,exchanged:0};
+  const next={...field,magicCrystals:3,produce:{22000016:0},starStudy:{...field.starStudy,...job,phase:'research'}};
+  e.ack(e.requests[2],next,{receiptId:id,requestId:first.requestId,replayed:false,starReceipt:{...job,
+    action:first.action,version:1,produceId:'22000016',produce:1,crystals:1,coins:10}});
+  await settle();assert.match(e.get('.farm-star-countdown').textContent,/研发中/);
+  assert.equal(label(e,'兑换 6 颗满天星种子'),undefined);
+  e.tick(1800200);await settle();assert.equal(e.requests[3].url,'/api/farm');
+  const done={...next,starStudy:{...next.starStudy,phase:'ready'}};
+  e.ack(e.requests[3],done);await settle();
+  const old=label(e,'兑换 6 颗满天星种子');
+  label(e,'去采白色花粉').click();old.click();
+  e.requests[4].resolve({friends:[]});await settle();assert.equal(e.requests.length,5);
+  label(e,'用白色花粉兑换满天星').click();
+  const take=label(e,'兑换 6 颗满天星种子');take.click();take.click();
+  assert.equal(e.requests.length,6);const body=e.requests[5].options.body;
+  assert.equal(body.round,0);assert.equal(body.studyId,id);assert.equal(body.action,'exchangeStarSeeds');
+  const paid={...done,starStudy:{...done.starStudy,exchanged:1},seeds:{22000026:6},pollen:{...done.pollen,stock:{white:0}}};
+  e.ack(e.requests[5],paid,{receiptId:'paid',requestId:body.requestId,replayed:false,starReceipt:{id,round:0,version:1,
+    action:body.action,seedId:'22000026',seeds:60,pollen:'white',pollenCost:1,remaining:0,total:6}});
+  await settle();assert.match(e.get('.farm-notice').textContent,/满天星回执/);
+  assert.equal(label(e,'去仓库播种满天星'),undefined);assert.equal(e.requests[6].url,'/api/farm');
+  e.ack(e.requests[6],paid);await settle();
+  assert.equal(label(e,'兑换 6 颗满天星种子').disabled,true);
+  label(e,'去仓库播种满天星').click();
+  assert.ok(label(e,'播种满天星'));
+});

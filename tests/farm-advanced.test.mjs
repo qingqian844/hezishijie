@@ -394,3 +394,85 @@ test('早期四种蝶从召唤到收粉，主人驱赶仅得一次经验，采�
   assert.equal(db.getFarm(b.account).farm.xp,10);
   assert.throws(()=>db.farmAction(b.account,slow),{code:'BUTTERFLY_LEFT'});
 });
+
+function starFarm(x,u){
+  atFarm(x,u);
+  x.store.savePosition(u.account,{scene:'farm',server:1,visitOwner:u.account});
+  x.live.get(u.account).server=1;
+  x.patchFarm(u,{produce:{22000016:3},seeds:{22000016:20},xp:110,magicCrystals:4,pollen:{white:2,red:3}});
+}
+const starStart=()=>({action:'startStarStudy',studyVersion:1,requestId:randomUUID()});
+const starClaim=(studyId,round=0)=>({action:'exchangeStarSeeds',studyId,round,studyVersion:1,requestId:randomUUID()});
+
+test('满天星按收获物研发，真实会话与自家农场双重核对，未满 30 分钟不能领，重开可领六颗并播种',async t=>{
+  const x=await fixture(t),a=x.user('星星'),b=x.user('访客'),begin=starStart();x.friends(a,b);starFarm(x,a);
+  const before=x.store.getFarm(a.account);
+  assert.equal(before.farm.starStudy.phase,'idle');
+  assert.equal(x.store.getFarm(b.account,a.account).farm.starStudy,undefined);
+  const actor=x.live.get(a.account);
+  for(const changed of [{owner:b.account},{sessionId:'lost'},{server:2},{scene:'home'},{teamId:'x'}]){
+    x.live.set(a.account,{...actor,...changed});
+    const snap=x.snapshot();assert.equal((await x.request(a,begin)).body.code,'STAR_STUDY_ROOM');assert.equal(x.snapshot(),snap);
+  }
+  x.live.set(a.account,actor);
+  const first=await x.request(a,begin);assert.equal(first.status,200,JSON.stringify(first.body.code));
+  const {receiptId:id,starReceipt:receipt,farm,profile}=first.body,claim=starClaim(id);
+  assert.equal(receipt.id,id);assert.equal(farm.starStudy.phase,'research');
+  assert.equal(farm.starStudy.readyAt,x.now()+1800000);assert.equal(farm.produce[22000016],2);
+  assert.equal(farm.seeds[22000016],20);assert.equal(farm.magicCrystals,3);assert.equal(profile.coins,before.profile.coins-10);
+  assert.equal(farm.breeding.length,0);
+  let snap=x.snapshot();assert.equal((await x.request(a,begin)).body.replayed,true);
+  assert.equal((await x.request(a,starStart())).body.code,'STAR_STUDY_STARTED');
+  assert.equal((await x.request(a,{...claim,requestId:begin.requestId})).body.code,'STAR_STUDY_CONFLICT');
+  assert.equal(x.snapshot(),snap);
+  x.advance(1799999);assert.equal((await x.request(a,claim)).body.code,'STAR_STUDY_EARLY');
+  assert.equal(x.snapshot(),snap);
+  const second=x.reopen();x.advance(1);
+  assert.equal(second.getFarm(a.account).farm.starStudy.phase,'ready');
+  const parallel=await Promise.all([x.request(a,claim),x.request(a,claim)]);
+  assert.deepEqual(parallel.map(r=>r.body.replayed).sort(),[false,true]);
+  assert.equal(parallel[0].body.receiptId,parallel[1].body.receiptId);
+  const r=parallel[0].body;assert.equal(r.starReceipt.seeds,6);assert.equal(r.farm.seeds[22000026],6);
+  assert.equal(r.farm.pollen.stock.white,1);assert.equal(r.farm.pollen.stock.red,3);
+  const shot=x.snapshot();
+  assert.equal((await x.request(a,starClaim(id))).body.code,'STAR_STUDY_CHANGED');
+  assert.equal((await x.request(a,{...claim,round:1})).body.code,'STAR_STUDY_CONFLICT');
+  assert.equal((await x.request(a,starClaim(randomUUID(),1))).body.code,'STAR_STUDY_CHANGED');
+  assert.equal(x.snapshot(),shot);
+  const next=second.farmAction(a.account,starClaim(id,1),a.context);
+  assert.equal(next.farm.seeds[22000026],12);assert.equal(next.farm.starStudy.exchanged,2);
+  assert.equal((await x.request(a,starClaim(id,2))).body.code,'POLLEN_REQUIRED');
+  const sown=second.farmAction(a.account,{action:'sow',plot:0,cropId:'22000026'},a.context);
+  assert.equal(sown.farm.seeds[22000026],11);
+  const retry=second.farmAction(a.account,claim,a.context);
+  assert.equal(retry.farm.seeds[22000026],11);assert.equal(retry.replayed,true);
+  assert.equal(retry.starReceipt.total,6);assert.equal(retry.farm.pollen.stock.white,0);
+});
+
+test('满天星不收点子草种子，缺料、报价不符、满仓和落盘失败都不扣款或扣粉',async t=>{
+  const x=await fixture(t),a=x.user(),start=starStart();starFarm(x,a);
+  const fail=async(body,code)=>{
+    const snap=x.snapshot(),r=await x.request(a,body);
+    if(code)assert.equal(r.body.code,code);else assert.equal(r.status,400);
+    assert.equal(x.snapshot(),snap);
+  };
+  for(const extra of [{coins:0},{round:0},{studyId:randomUUID()},{requestId:'fake'}])await fail({...start,...extra});
+  await fail({...start,studyVersion:9},'STAR_STUDY_VERSION');
+  x.patchFarm(a,{produce:{}});await fail(start,'STAR_PRODUCE_REQUIRED');
+  x.patchFarm(a,{produce:{22000016:1},magicCrystals:0});await fail(start,'CRYSTALS_REQUIRED');
+  x.patchFarm(a,{magicCrystals:1});
+  const wallet=n=>x.db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',?) WHERE account=?").run(n,a.account);
+  wallet(9);await fail(start,'INSUFFICIENT_FUNDS');wallet(10);
+  function rollback(body){
+    x.db.exec("CREATE TRIGGER fail_star BEFORE UPDATE ON farms BEGIN SELECT RAISE(ABORT,'save interrupted'); END");
+    const snap=x.snapshot();assert.throws(()=>x.store.farmAction(a.account,body,a.context),/save interrupted/);
+    assert.equal(snap,x.snapshot());x.db.exec('DROP TRIGGER fail_star');
+  }
+  rollback(start);
+  const ok=x.store.farmAction(a.account,start,a.context);assert.equal(ok.profile.coins,0);
+  const claim=starClaim(ok.receiptId);x.advance(1800000);
+  x.patchFarm(a,{seeds:{22000026:LIFE_RULES.maxCropInventory-5}});
+  await fail(claim,'SEED_CAPACITY');await fail({...claim,round:-1});await fail({...claim,seeds:70});
+  x.patchFarm(a,{seeds:{22000026:LIFE_RULES.maxCropInventory-6}});
+  rollback(claim);assert.equal((await x.request(a,claim)).body.farm.seeds[22000026],LIFE_RULES.maxCropInventory);
+});

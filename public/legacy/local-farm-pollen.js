@@ -84,8 +84,9 @@
       const stock=make('div','farm-pollen-stock');
       for(const c of catalog.colours){
         const recipe=ui.recipes.find(row=>row.pollen===c.id);
-        const title=recipe?'用'+c.name+'培育'+ui.crop(recipe.resultId)?.name:c.name;
-        const cell=recipe?buttonIn(panel,'farm-pollen-recipe',title,()=>ui.study(recipe.id)):make('div','');
+        const star=c.id==='white'&&ui.farm.starStudy;
+        const title=star?'用白色花粉兑换满天星':recipe?'用'+c.name+'培育'+ui.crop(recipe.resultId)?.name:c.name;
+        const cell=star?buttonIn(panel,'farm-pollen-recipe',title,ui.star):recipe?buttonIn(panel,'farm-pollen-recipe',title,()=>ui.study(recipe.id)):make('div','');
         cell.dataset.pollen=c.id;cell.disabled=ui.busy;
         cell.append(make('i',''),make('span','',c.name.replace('花粉','')),make('strong','',ledger?.stock?.[c.id]??0));
         cell.title=title;stock.append(cell);
@@ -170,7 +171,68 @@
         const wait=row.expiresAt-ui.time();b.textContent=wait<=0?'正在确认':ui.duration(wait);
       }
     }
+    function star(panel){
+      const f=ui.farm,s=f.starStudy,r=s.rules,ready=s.phase==='ready',idle=s.phase==='idle';
+      const grass=f.produce?.[r.produceId]??0,white=f.pollen?.stock?.white??0,seeds=f.seeds?.[r.seedId]??0;
+      panel.classList.add('farm-star');
+      const rows=make('div','farm-star-steps');
+      const left=make('section',''),right=make('section','');
+      const status=idle?'待研发':ready?'已完成':'研发中';
+      left.dataset.active=!ready;right.dataset.active=ready;
+      left.append(make('h3','','① 研发配方 · '+status),ui.harvestArt(r.produceId),
+        make('b','','收获的点子草 × '+r.produce),make('span','','魔法水晶 × '+r.crystals+' ＋ '+r.coins+' 盒币'),
+        make('small','','研发时间 '+r.durationMs/60000+' 分钟'));
+      right.append(make('h3','','② 兑换种子'),ui.art(r.seedId),
+        make('b','','白色花粉 × '+r.pollenCost+' → 满天星 × '+r.seeds),
+        make('span','','无需再次研发 · 已兑换 '+s.exchanged+' 次'),
+        make('small','','仓库已有 '+seeds+' 颗种子 · 种植 LV '+ui.crop(r.seedId)?.level));
+      rows.append(left,right);panel.append(rows);
+      const balance='点子草 '+grass+'　魔法水晶 '+f.magicCrystals+'　盒币 '+ui.coins+'　白色花粉 '+white;
+      panel.append(make('p','farm-star-stock','我的材料　'+balance));
+      const actions=make('div','farm-star-actions');
+      const control=(text,label,fn)=>{
+        const b=buttonIn(panel,'farm-pollen-guide',label||text,fn);b.textContent=text;b.disabled=ui.busy;return b;
+      };
+      const back=control('种子研究所','返回种子研究所',()=>ui.study());
+      const collect=control('去采粉','去采白色花粉',()=>goCollect('white'));
+      const spend=()=>{
+        const requestId=ui.uuid();
+        if(!requestId){ui.message('请重新打开农场核对本次培育',true);return;}
+        const body={requestId,studyVersion:r.version};
+        if(ready)act('exchangeStarSeeds',{...body,studyId:s.id,round:s.exchanged});
+        else if(idle)act('startStarStudy',body);
+      };
+      actions.append(back);
+      if(idle){
+        const need=grass<r.produce?'请先收获点子草':f.magicCrystals<r.crystals?'魔法水晶不足':ui.coins<r.coins?'盒币不足':'';
+        const b=actionButton(panel,'开始研发满天星',need||'扣除材料，开始研发',spend);
+        b.disabled=ui.busy||!!need;actions.append(b);
+        if(grass<r.produce)actions.append(control('点子草种子',null,()=>ui.idea(r.produceId)));
+        else actions.append(collect);
+      }else if(ready){
+        const b=actionButton(panel,'兑换 '+r.seeds+' 颗满天星种子',
+          white<r.pollenCost?'白色花粉不足':'用 '+r.pollenCost+' 份白色花粉换 '+r.seeds+' 颗种子',spend);
+        b.disabled=ui.busy||white<r.pollenCost;actions.append(b,collect);
+      }else actions.append(make('b','farm-star-countdown','研发中 · '+ui.duration(Math.max(0,s.readyAt-ui.time()))),collect);
+      if(seeds>0)actions.append(control('去播种','去仓库播种满天星',()=>ui.seeds(r.seedId)));
+      panel.append(actions,make('small','farm-star-note','本地规则 · 研发扣料一次，兑换按次扣粉。材料用量按复原值计算。'));
+    }
+    function verifiedStar(action,result,body){
+      const item=result.starReceipt,s=result.farm?.starStudy,r=ui.farm.starStudy?.rules;
+      if(!r||!s?.id||!item||!result.receiptId||result.requestId!==body.requestId||item.action!==action||
+          typeof result.replayed!=='boolean'||item.version!==body.studyVersion||r.version!==item.version||
+          s.rules?.version!==r.version||s.id!==item.id)return false;
+      if(action==='startStarStudy')return result.receiptId===s.id&&item.produceId===r.produceId&&
+        item.produce===r.produce&&item.crystals===r.crystals&&item.coins===r.coins&&
+        item.startedAt===s.startedAt&&item.readyAt===s.readyAt&&s.readyAt-s.startedAt===r.durationMs;
+      return s.phase==='ready'&&s.id===body.studyId&&item.round===body.round&&item.seedId===r.seedId&&
+        item.seeds===r.seeds&&item.pollen===r.pollen&&item.pollenCost===r.pollenCost&&s.exchanged>body.round&&
+        Number.isSafeInteger(item.remaining)&&item.remaining>=0&&Number.isSafeInteger(item.total)&&item.total>=r.seeds&&
+        (result.replayed||(s.exchanged===body.round+1&&result.farm.seeds?.[r.seedId]===item.total&&
+          result.farm.pollen?.stock?.white===item.remaining));
+    }
     function verified(action,result,body){
+      if(action==='startStarStudy'||action==='exchangeStarSeeds')return verifiedStar(action,result,body);
       if(action==='summonButterfly'){
         const v=result.butterfly;
         if(!result.receiptId||!v?.id||v.kind!==body.kind||!result.farm?.butterflies?.some(b=>b.id===v.id&&b.kind===body.kind))return false;
@@ -196,6 +258,6 @@
       if(first&&species(selected)?.base!==id)selected=first.id;
       ui.open();
     }
-    return {load,features,confirm,house,tick,verified,colour,goCollect,reset(){flightPage=0;ownedId='';selected='pearl';slowId='';}};
+    return {load,features,confirm,house,tick,star,verified,colour,goCollect,reset(){flightPage=0;ownedId='';selected='pearl';slowId='';}};
   };
 })(window);
