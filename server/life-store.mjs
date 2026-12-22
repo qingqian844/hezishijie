@@ -27,6 +27,7 @@ import {createFarmPrince} from './farm-prince.mjs';
 import {createStarStudy,starView,STAR_ACTIONS} from './farm-star-study.mjs';
 import {createFarmSupplyStore,suppliesView,SUPPLY_ACTIONS} from './farm-supply-store.mjs';
 import {createFarmFriendGifts} from './farm-friend-gifts.mjs';
+import {createFarmActivity} from './farm-activity.mjs';
 import {createFarmPollen,butterflyKind,butterflyHouse,checkHome as checkButterflyHome,pollenStock,FARM_POLLEN} from './farm-pollen-store.mjs';
 import {createFarmLessons} from './farm-lesson-store.mjs';
 
@@ -150,6 +151,7 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
   });
   const progress=createFarmProgressStore({db,one,run,transaction});
   const sowing=createFarmSowStore({db,run});
+  const activity=createFarmActivity({db,run,levelFor,now,requireProfile,requireFarmRoom});
   const friendGifts=createFarmFriendGifts({db,one,getLiveActor});
   const pollen=createFarmPollen({db,one,run,rules:RULES,purchaseBoxCrystalItem,getBoxCrystals});
   const lessons=createFarmLessons({db,run,addSeeds});
@@ -214,9 +216,13 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
       if(data.sun<cap)data.sun=Math.min(cap,data.sun+periods);
       data.resourceAt+=periods*RULES.resourceRegenMs;
     }
+    activity.remember(data);
     return data;
   }
-  function saveFarm(account,data,time) {run('INSERT INTO farms VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);}
+  function saveFarm(account,data,time) {
+    activity.saved(account,data,time);
+    run('INSERT INTO farms VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);
+  }
   // The caller owns the enclosing transaction and receipt.
   function addSeeds(data,seed){
     const id=seedById(seed.id).id,current=data.seeds[id]??0;
@@ -747,5 +753,5 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
   }
   const brewing=createSpiritBrewing({db,one,run,now,requireProfile,getLiveActor,transaction,persist,
     readFarm,saveFarm,cropById,maxProduce:RULES.maxCropInventory});
-  return {...brewing,iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  return {...brewing,iceCreamStock,partyProduce,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,getFarmActivity:activity.getFarmActivity,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

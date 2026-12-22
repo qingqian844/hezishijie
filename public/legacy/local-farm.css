@@ -849,3 +849,28 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-prince-coach p{margin:8px 0;line-height:22px;font-size:16px;color:#764518}
 .farm-prince-coach small{font-size:14px;color:#6e651d}
 .farm-prince-stock>span>img{width:44px;height:44px}
+
+/* Farm activity, 17 May 2012. Keep the old visitor sign and pump clear. */
+#farmLayer .farm-news-sign{position:absolute;right:110px;top:54px;width:86px;height:30px;background:linear-gradient(#fff9be,#ffe295 48%,#ffcc6a 52%,#ffdc87);border:2px solid #955521;border-radius:14px;box-shadow:inset 0 0 0 1px #fff9ce,0 2px 0 #a5652c;color:#a33613;font-size:16px;line-height:22px;font-weight:bold;text-shadow:0 1px 0 #fff7c7;z-index:577;pointer-events:auto;padding:0 0 0 16px;letter-spacing:2px}
+.farm-news-sign:before{content:"";position:absolute;left:6px;top:4px;width:15px;height:16px;transform:rotate(-13deg);background:repeating-linear-gradient(to bottom,#fff8ca 0 3px,#a87331 3px 4px);border:1px solid #9e581b;border-radius:3px;box-shadow:1px 2px 0 #c98227}
+#farmModal .farm-activity-dialog{width:563px;padding:17px 22px 20px;color:#694314;background:linear-gradient(#b9db69,#e2ec8b 50px,#f7e8a1 98px,#fff2be);box-shadow:inset 0 0 0 3px #fff6c6,0 5px 0 #79451a,0 7px 16px #30180049}
+#farmModal .farm-activity-dialog h2{margin:0;font-size:26px;text-align:center;line-height:34px;letter-spacing:3px;color:#486c12;text-shadow:0 2px #fff4bf}
+.farm-activity-dialog>p{margin:5px 0 12px;text-align:center;font-size:15px}
+.farm-activity-list{height:300px;margin:0 0 15px;padding:3px 12px;list-style:none;background:#fffbe1;border:2px solid #d2aa54;border-radius:16px;box-shadow:inset 0 3px 2px #d6a4522b;overflow:auto;overscroll-behavior:contain}
+.farm-activity-line{display:flex;gap:9px;align-items:center;min-height:58px;font-size:16px;line-height:21px;text-align:left}
+.farm-activity-line+.farm-activity-line{border-top:1px dashed #e6c78c}
+.farm-activity-line>i{display:block;width:39px;height:39px;flex:none;background:50% 50% / contain no-repeat}
+.farm-activity-line>span{flex:1;overflow-wrap:anywhere}
+.farm-activity-line b{color:#347e8a;margin-right:3px}
+.farm-activity-line b.is-me{color:#9d500f}
+.farm-activity-line time{font-size:13px;color:#845d2e;white-space:nowrap}
+.farm-activity-line .farm-activity-openPlot{background-image:url('life/farm-plot.png')}
+.farm-activity-line .farm-activity-friendGift{background-image:url('UI/gui/gift.png')}
+.farm-activity-line .farm-activity-butterfly{background-image:url('life/early-butterflies.svg');background-size:400% 100%;background-position:left}
+.farm-activity-line .farm-activity-closeWater{background-image:url('life/field/farm-drop.svg')}
+.farm-activity-line .farm-activity-level{background-image:url('life/field/farm-sun.svg')}
+.farm-activity-empty{font-size:17px;display:grid;place-items:center;min-height:100%;text-align:center}
+.farm-activity-foot{display:flex;align-items:center;justify-content:center;gap:16px;font-size:17px}
+#farmModal .farm-activity-control{border:2px solid #b1772c;box-shadow:inset 0 1px #fffdea,0 2px #92531e;background:linear-gradient(#fff8b7,#ffcf60);padding:5px 14px;font-size:16px;font-weight:bold;border-radius:18px;min-width:94px}
+#farmModal .farm-activity-control:first-child{margin-right:auto;background:linear-gradient(#efff98,#add95d);border-color:#69943e;box-shadow:inset 0 1px #ffffd9,0 2px #5a7931}
+#farmModal .farm-activity-control:focus-visible{outline-color:#286716}

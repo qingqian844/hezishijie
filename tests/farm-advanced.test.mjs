@@ -800,3 +800,92 @@ test('王子礼包 · 缺枣、缺收成、家具满仓、过期确认或记账�
   assert.ok(view().prince.egg.claimed&&view().prince.gift.claimed);
   assert.deepEqual(view().produce,{22000012:0,22000025:0});assert.equal(view().prince.gift.dates,0);
 });
+
+function ownFarmRoom(x,u){
+  atFarm(x,u);
+  x.store.savePosition(u.account,{scene:'farm',server:1,visitOwner:u.account});
+  x.live.get(u.account).server=1;
+}
+
+test('农场动态只展示本人和当前好友，开盆、升级、互访各自记账，移除和重新添加不恢复旧互动',async t=>{
+  const x=await fixture(t),a=x.user('晴天'),b=x.user('星夜'),c=x.user('白云');
+  const feed=(user,path='')=>x.request(user,undefined,'/api/farm/activity'+path);
+  const get=async u=>{const r=await feed(u);assert.equal(r.status,200,JSON.stringify(r.body));return r.body.events;};
+  const gift=owner=>({action:'friendGift',owner:owner.account,day:Math.floor(x.now()/86400000)});
+  assert.equal((await feed(a)).body.code,'FARM_ACTIVITY_ROOM');
+  ownFarmRoom(x,a);ownFarmRoom(x,b);ownFarmRoom(x,c);
+  assert.deepEqual(await get(a),[]);
+  assert.equal((await feed(a,'?owner='+b.account)).status,400);
+  assert.equal((await x.request(a,{},'/api/farm/activity')).status,405);
+  x.friends(c,b);atFarm(x,b,c);
+  assert.equal((await x.request(b,gift(c))).status,200);
+  ownFarmRoom(x,b);x.advance(10);x.friends(a,b);
+  assert.deepEqual(await get(a),[]);
+  x.advance(10);atFarm(x,a,b);
+  assert.equal((await x.request(a,gift(b))).status,200);
+  assert.equal((await feed(a)).body.code,'FARM_ACTIVITY_ROOM');
+  assert.notEqual((await x.request(a,gift(b))).status,200);
+  const at=x.now();
+  assert.deepEqual(await get(b).then(e=>e.slice(0,2)),[
+    {kind:'level',name:'晴天',direction:'growth',at,value:2},
+    {kind:'friendGift',name:'晴天',direction:'incoming',at,value:null}
+  ]);
+  x.advance(10);
+  assert.equal((await x.request(a,{action:'closeWater',owner:b.account})).status,200);
+  ownFarmRoom(x,a);x.advance(10);
+  const open={action:'openPlot',plot:4,bed:12};
+  assert.equal((await x.request(b,open)).status,200);
+  assert.notEqual((await x.request(b,open)).status,200);
+  x.advance(10);
+  assert.equal((await x.request(a,open)).status,200);
+  x.store.getFarm(b.account);x.store.getFarm(a.account);
+  const before=x.snapshot(),entries=await get(a);
+  assert.deepEqual(entries.map(e=>[e.kind,e.direction,e.value,e.name]),[
+    ['openPlot','growth',5,null],['openPlot','growth',5,'星夜'],
+    ['closeWater','outgoing',null,'星夜'],['level','growth',2,null],['friendGift','outgoing',null,'星夜']
+  ]);
+  assert.doesNotMatch(JSON.stringify(entries),new RegExp(a.account+'|'+b.account+'|白云|cost|receipt|seed|xp|profile'));
+  assert.equal(x.snapshot(),before);
+  assert.equal(JSON.stringify(x.reopen().getFarmActivity(a.account,a.context).events),JSON.stringify(entries));
+  x.store.removeFriend(a.account,b.account);x.advance(10);
+  const mine=entries.filter(e=>e.name===null);
+  assert.deepEqual(await get(a),mine);
+  x.friends(a,b);assert.deepEqual(await get(a),mine);
+  x.advance(10);
+  assert.equal((await x.request(b,{...open,plot:5,bed:13})).status,200);
+  assert.equal((await get(a))[0].name,'星夜');
+  x.store.blockFriend(b.account,a.account);
+  assert.deepEqual(await get(a),mine);
+  x.live.get(a.account).server++;
+  assert.equal((await feed(a)).status,409);
+  ownFarmRoom(x,a);x.live.delete(a.account);
+  assert.equal((await feed(a)).status,409);
+});
+
+test('农场动态与经验共用事务，旧档不补记升级，只取最近二十条，访客展示放蝶但不展示个人花粉',async t=>{
+  const x=await fixture(t),a=x.user('晴天'),b=x.user('星夜');
+  const get=()=>x.store.getFarmActivity(a.account,a.context).events;
+  x.friends(a,b);ownFarmRoom(x,a);ownFarmRoom(x,b);
+  x.patchFarm(b,{xp:120,magicCrystals:30});x.store.getFarm(b.account);
+  assert.deepEqual(get(),[]);
+  const {butterfly}=x.store.farmAction(b.account,{action:'summonButterfly'});
+  x.store.farmAction(b.account,{action:'butterfly',owner:a.account,butterflyId:butterfly.id});
+  assert.deepEqual(get().map(row=>({...row})),[{kind:'butterfly',direction:'incoming',value:null,at:x.now(),name:'星夜'}]);
+  atFarm(x,a,b);
+  const gift={action:'friendGift',owner:b.account,day:Math.floor(x.now()/86400000)};
+  x.db.exec("CREATE TRIGGER refuse_growth BEFORE INSERT ON farm_level_events BEGIN SELECT RAISE(ABORT,'rollback');END");
+  const before=x.snapshot();
+  assert.throws(()=>x.store.farmAction(a.account,gift,a.context),/rollback/);
+  assert.equal(x.snapshot(),before);
+  x.db.exec('DROP TRIGGER refuse_growth');
+  x.store.farmAction(a.account,gift,a.context);
+  ownFarmRoom(x,a);assert.equal(get().length,3);
+  for(let i=0;i<24;i++){
+    x.advance(86400000);
+    atFarm(x,b,a);
+    x.store.farmAction(b.account,{action:'friendGift',owner:a.account,day:Math.floor(x.now()/86400000)},b.context);
+  }
+  const events=get();assert.equal(events.length,20);
+  assert.equal(events.at(0).at,x.now());assert.ok(events.at(-1).at>x.now()-20*86400000);
+  assert.ok(events.every((e,i)=>e.name==='星夜'&&(!i||e.at<=events[i-1].at)));
+});

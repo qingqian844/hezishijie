@@ -680,3 +680,43 @@ test('王子礼包 · 缺蜜枣去任务，有蜜枣核对成本，重复点击�
   assert.equal(visits,0);const home=label(e,'回小家摆放');home.click();home.click();assert.equal(visits,1);
   assert.equal(e.requests.length,5);
 });
+
+test('动态按五条翻页，按北京时间分日，断线可重读，关闭后的旧响应无法覆盖新面板',async()=>{
+  const e=setup();await e.load();
+  const now=Date.parse('2025-06-08T16:01:00Z');
+  const growth={kind:'level',direction:'growth',name:null,at:now,value:3};
+  const events=[growth,{...growth,name:'小雨',kind:'openPlot',value:5},
+    {name:'小雨',kind:'friendGift',direction:'incoming',value:null,at:now},
+    {name:'小雨',kind:'butterfly',direction:'outgoing',value:null,at:now},
+    {name:'小雨',kind:'closeWater',direction:'incoming',value:null,at:now},
+    {...growth,name:'小雨',at:now-120000},{...growth,name:'小云',at:now-172800000}];
+  const list=()=>e.get('.farm-activity-list')?.textContent;
+  label(e,'动态').click();const stale=e.requests.at(-1);
+  assert.equal(stale.url,'/api/farm/activity');assert.equal(stale.options.adoptProfile,false);
+  e.get('.farm-close').click();label(e,'动态').click();
+  const r=e.requests.at(-1);r.reject(new Error('offline'));await settle();
+  assert.match(list(),/暂时读不到/);const read=label(e,'刷新农场动态');read.click();
+  assert.ok(read.disabled);read.click();
+  e.requests.at(-1).resolve({serverTime:now,events});await settle();
+  assert.match(list(),/我的农场升到了 3 级今天 00:01/);assert.match(list(),/小雨开启了第 5 个种植盆/);
+  assert.match(list(),/领到了友谊礼包/);assert.match(list(),/我在小雨的农场放飞了蝴蝶/);assert.match(list(),/帮我关好了水龙头/);
+  assert.doesNotMatch(list(),/小云/);assert.ok(label(e,'动态上一页').disabled);
+  label(e,'动态下一页').click();assert.ok(label(e,'动态下一页').disabled);
+  assert.match(list(),/昨天 23:59/);assert.match(list(),/小云的农场升到了 3 级06月07日 00:01/);
+  stale.resolve({serverTime:now,events:[]});await settle();assert.match(list(),/小云/);
+  label(e,'动态上一页').click();assert.doesNotMatch(list(),/小云/);
+  read.click();e.requests.at(-1).resolve({serverTime:now,events:[{...growth,kind:'not-real'}]});await settle();
+  assert.match(list(),/暂时读不到/);
+  read.click();e.requests.at(-1).resolve({serverTime:now,events:[]});await settle();assert.match(list(),/还没有/);
+  assert.ok(e.requests.every(r=>r.options?.method!=='POST'));
+});
+
+test('访问朋友农场时隐藏动态，切换场景会丢弃未完成的读取',async()=>{
+  const e=setup(),f=await e.load();
+  label(e,'动态').click();const pending=e.requests.at(-1);
+  e.api.setOwner('HOST');await settle();
+  e.ack(e.requests.at(-1),{...f,owner:{account:'HOST',name:'小青'}},{readOnly:true});await settle();
+  pending.resolve({serverTime:10000,events:[{kind:'level',name:'小白',value:3,at:9999,direction:'growth'}]});
+  await settle();assert.equal(label(e,'动态'),undefined);assert.equal(e.get('.farm-activity-list'),null);
+  assert.doesNotMatch(e.document.body.textContent,/小白/);
+});

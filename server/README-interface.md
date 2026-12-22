@@ -720,3 +720,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 王子的酷炫大礼包（第 398 批）
 
 - 本人农场 prince.gift 显示 sofa、materials、dates、requiredDates、space、owned、claimed 和 version。用 princeGift、offerVersion 1、confirmed true 向农场提交，服务端在同一事务中核验并消耗仓库收成和快乐过端午竹篮中的蜜枣，添加永久家具并记账。成功返回 princeGift、receiptId、replayed 和当前状态。无仓位或材料不齐不会扣物，已领取可查同一回执。
+
+### 农场动态（第 399 批）
+
+- GET /api/farm/activity 不带参数，限已同步至本人农场的当前连接。返回 serverTime 和 events，每条含 kind、direction、value、at、name。level、openPlot 的 direction 为 growth，value 为新级别或盆号，本人用 name 空值表示。friendGift、closeWater、butterfly 标明 incoming 或 outgoing，name 是另一方昵称。每次读取核验现存好友及建立时间，返回最近 20 条，不附盒号、原始回执或钱物。升级使用 farm_level_events，其他行为读取 farm_receipts。
