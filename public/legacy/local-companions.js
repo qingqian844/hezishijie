@@ -1629,7 +1629,7 @@
     footer.append(pageBtn(-1,'上一页'+label+'精灵','‹',trialPage<=1),make('strong','',trialPage+'/'+pages),
       pageBtn(1,'下一页'+label+'精灵','›',trialPage>=pages));
     team.append(grid,footer);panel.append(team,middle);
-    middle.append(make('div','spire-mine',selected?selected.name+' LV'+levelText(selected)+'  ·  '+(locked?'占用中':'HP '+selected.hp+'  MP '+selected.mp):'在右侧选一只精灵'));
+    middle.append(make('div','spire-mine',selected?selected.name+' LV'+levelText(selected)+'  ·  '+(locked?'占用中':'HP '+selected.hp+'  MP '+selected.mp):rows.length?'在右侧选一只精灵':'孵化后再来选择出战精灵'));
     return {rows,selected,locked};
   }
   function challengeRest(selected,locked,ready,context,token){
@@ -1712,7 +1712,7 @@
     const live=()=>context===trialContext&&trialHere(context)&&token===revision&&id===trialRender&&kind==='trial'&&!busy;
     const ready=()=>live()&&trialReady&&!trialLoading;
     panel.replaceChildren();closeControl();
-    panel.append(make('h2','spire-title','试炼场 · 每日闯关'));
+    const heading=make('h2','spire-title','试炼场 · 每日闯关');panel.append(heading);
     toolControl('刷新进度','spire-reload',()=>{if(live())reloadTrial();},trialLoading);
     toolControl('普通试炼','spire-reload course-back',()=>{if(live())openTrial();},trialLoading);
     const book=spiritState?.course;
@@ -1723,6 +1723,13 @@
     const active=spiritState.fight?.status==='active';
     const chart=make('div','spire-chart course-map');
     const free=Math.max(0,limit-entries),pass=book.chanceId;
+    if(Number.isSafeInteger(book.wingWeek)&&resetAt>book.wingWeek+3*86400000&&resetAt<=book.wingWeek+5*86400000&&
+       Date.now()+clockOffset<resetAt){
+      const current=active?spiritState.fight.course:null;
+      const stage=active?current?.wingWeek===book.wingWeek&&current.stage:!chest&&free&&gate?.stage;
+      heading.classList.add('course-season');heading.textContent='勇闯试炼场';
+      heading.append(make('small','',stage?'过关得勇气之翼 × '+stage*20:!free&&gate?'额外挑战不计勇气之翼':'第五季 · 勇气之翼'));
+    }
     const left=free+(pass?1:0),pay=!active&&gate&&!left&&!chest&&book.offer?.price===79&&book.offer.currency==='crystals';
     chart.append(make('b','',pass?'免费 '+free+' 次 · 额外 1 次':'今日剩余 '+free+' / '+limit+' 次'));
     for(const row of stages){
@@ -1770,9 +1777,12 @@
       middle.append(make('p','',done?'明天从第一关继续挑战':element(gate.element)+'系对手 · '+element(gate.weak)+'系技能克制'),
         make('p','',done?'指南针可以留到以后使用':'胜利 +'+gate.xp+' 经验 · 指南针 ×1'));
     }
-    const {selected,locked}=challengeTeam(middle,ready,'闯关');
+    const {selected,locked,rows}=challengeTeam(middle,ready,'闯关');
     if(active)toolControl('继续已有战斗','spire-go',()=>{if(ready())openBattle();},!ready());
-    else if(!chest){
+    else if(!rows.length&&!chest){
+      const label=spiritState.eggs?.length?'去孵化箱':spiritState.canChooseStarter&&!spiritState.released?.length?'免费领精灵蛋':'查看精灵仓库';
+      toolControl(label,'spire-go',()=>{if(ready())openSpirits();},!ready());
+    }else if(!chest){
       if(Date.now()+clockOffset>=resetAt)toolControl('新一天 · 刷新','spire-go',()=>{if(live())reloadTrial();},trialLoading);
       else if(pay)courseOffer(book,context,token,ready);
       else if(!gate||!left)toolControl('返回场景','spire-go',close,busy);
@@ -2171,6 +2181,18 @@
     if(bag.some(row=>row.instanceId===selectedSpirit))detailTab='information';
     spiritTab='bag';openStorage();
   }
+  function courseScore(fight){
+    const c=fight.course,r=fight.reward,w=r?.sports,day=86400000;
+    if(fight.mode!=='course'||fight.status!=='won'||!c||!w||w.kind!=='course'||w.itemId!=='60015'||
+       w.source!=='course:'+fight.fightId||r.compass?.source!==fight.fightId||r.compass.itemId!=='16011'||
+       c.chanceId||!Number.isInteger(c.entry)||c.entry<1||c.entry>5||!Number.isInteger(c.stage)||
+       c.stage<1||c.stage>c.entry||c.stage!==r.stage||w.amount!==c.stage*20||
+       !Number.isSafeInteger(w.total)||w.total<w.amount||w.total%20||!Number.isSafeInteger(w.plays)||w.plays<1||
+       !Number.isSafeInteger(w.week)||w.week!==c.wingWeek||!Number.isSafeInteger(fight.startedAt)||
+       !Number.isSafeInteger(fight.endedAt)||fight.startedAt<w.week+3*day||fight.endedAt<fight.startedAt||
+       fight.endedAt>=w.week+5*day||c.day!==Math.floor((fight.startedAt+28800000)/day))return null;
+    return w;
+  }
   function soloLayout(fight){
     const saved=ownedSpirits().find(item=>item.instanceId===(fight.party?.activeId||fight.instanceId)&&item.id===fight.player.id);
     const player={...fight.player,evolution:saved?.evolution,appearance:saved?.appearance};
@@ -2188,7 +2210,7 @@
     if(fight.mirror&&fight.status==='active')
       panel.append(make('strong','fight-double',(fight.mirror.hunt?'寻蛋 · ':'镜像 · ')+fight.mirror.number+' 号光点'));
     if(fight.mode==='course'&&fight.status==='active')
-      panel.append(make('strong','fight-double','每日闯关 · 第 '+fight.course.stage+' 关'));
+      panel.append(make('strong','fight-double',(Number.isSafeInteger(fight.course.wingWeek)?'勇闯试炼场':'每日闯关')+' · 第 '+fight.course.stage+' 关'));
     if(fight.mode==='tower'&&fight.status==='active')
       panel.append(make('strong','fight-double','试炼之塔 · 第 '+fight.tower.floor+' 层'));
     if(fight.mode==='boss'&&fight.status==='active')
@@ -2225,7 +2247,7 @@
       const token=revision;
       const valid=()=>!busy&&kind==='fight'&&revision===token&&spiritState?.fight?.fightId===fight.fightId&&spiritState.fight.turn===fight.turn&&spiritState.fight.status==='active';
       const waiting=busy||!!trialContext&&(!trialReady||trialLoading||!trialHere());
-      const origin=fight.party||fight.friendship||fight.mirror||fight.shrine||fight.boss||fight.tower;
+      const origin=fight.party||fight.friendship||fight.mirror||fight.shrine||fight.boss||fight.tower||fight.course;
       const home=origin&&(origin.scene||'spiritRoom'),here=trialScope();
       const away=origin&&(here.scene!==home||here.server!==String(origin.server)||
         !!fight.friendship&&root.BoxSocial?.ownerForScene?.('spiritRoom')!==fight.friendship.owner);
@@ -2313,6 +2335,17 @@
       const seal=fight.shrine?.acquired;
       if(fight.party&&['lost','won'].includes(fight.status))partySummary(fight,text);
       else fightBar.append(make('div','fight-result',text+(reward?.xp===30&&fight.trialOrigin?.xpRate===2?' · 双倍经验':'')+detail+(seal?'\n获得「'+seal+'」印记':'')));
+      const score=courseScore(fight);
+      if(score){
+        const context=trialContext??trialScope();
+        const board=button('fight-wings','勇气之翼 +'+score.amount+'，查看第五季分榜',()=>{
+          if(busy||kind!=='fight'||!trialHere(context)||spiritState?.fight?.fightId!==fight.fightId)return;
+          close();root.BoxGame.openWingBoard();
+        });
+        board.textContent='勇气之翼 +'+score.amount+'　›';
+        board.disabled=busy||!root.BoxGame?.openWingBoard||!trialHere(context);
+        fightBar.querySelector('.fight-result').append(board);
+      }
       const tower=fight.mode==='tower'&&inNursery();
       const course=fight.mode==='course'&&['spiritRoom','spriteTrial'].includes(trialScope().scene);
       const done=button('fight-action fight-action-done',course?'返回每日闯关':fight.friendship?'返回场景':fight.mirror&&trialContext?.point?'返回镜像光点':tower?'返回试炼之塔':reward?.eggId?'前往孵化箱':fight.shrine&&trialContext?'返回试炼地图':'返回精灵背包',()=>returnFromFight(fight));

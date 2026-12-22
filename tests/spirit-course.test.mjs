@@ -541,3 +541,125 @@ test('成长礼 · 仓满或事务失败不吞资格，已有同种普通蛋不�
  assert.equal(result.spirits.eggs.length,44);assert.deepEqual(result.spirits.eggs.slice(0,43),before);
  assert.equal(result.spirits.eggs.at(-1).eggId,result.claimed.eggId);
 });
+
+const competitionDay=86400000;
+function wingCourse(t,{joined=true,days=3}={}){
+ const g=course(t),{a,store,db,tick,now}=g;
+ const board=()=>store.getSports(a.account,a.context).sports;
+ const join=()=>store.sportsAction(a.account,{action:'join',answers:[3,2,1],ticket:board().ticket,requestId:randomUUID()},a.context);
+ if(joined)join();
+ const week=board().wings.now.week;
+ const at=(n,delta=0)=>tick(week+n*competitionDay+delta-now());
+ const score=()=>board().wings.now.matches.find(m=>m.id==='course').me;
+ const list=()=>db.prepare("SELECT * FROM sports_wings WHERE kind='course' ORDER BY rowid").all();
+ const snapshot=()=>['users','spirit_state','sports_wings','sports_diamonds'].map(table=>db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all());
+ at(days);
+ return {...g,week,at,board,join,score,list,snapshot};
+}
+
+test('勇闯试炼场 · 周日和周一各五次，第 N 关得 20N，指南针、宝箱和第四季互不重复',t=>{
+ const g=wingCourse(t),{a,at,week,read,act,board,score,play,pick,list}=g;
+ const before=board().diamonds.now.matches[1].me;
+ assert.equal(board().wings.current,'course');assert.equal(board().wings.closes,week+5*competitionDay);
+ assert.equal(read().course.wingWeek,week);
+ for(const day of [3,4]){
+  if(day===4){at(4);g.enter('spriteTrial');}
+  assert.equal(read().course.entries,0);assert.equal(read().course.cleared,0);
+  for(let stage=1;stage<=5;stage++){
+   const f=play(),plays=(day-3)*5+stage,total=(day-3)*300+stage*(stage+1)*10;
+   assert.equal(f.course.wingWeek,week);
+   assert.deepEqual(f.reward.sports,{itemId:'60015',kind:'course',week,source:'course:'+f.fightId,amount:stage*20,total,plays});
+   assert.equal(read().course.compass.count,plays);assert.equal(list().at(-1).points,stage*200);
+   if(f.reward.chest){
+    const claim=pick(f.fightId);act(claim);assert.equal(act(claim).replayed,true);
+    assert.equal(list().length,plays);
+   }
+   assert.deepEqual(score(),{points:total,plays,rank:1});
+   assert.equal(board().wings.now.matches[1].rows[0].points,total);
+   assert.equal(board().wings.now.board.find(s=>s.id===board().team).points,total);
+  }
+  assert.throws(()=>act(g.open()),{code:'SPIRIT_COURSE_DONE'});
+ }
+ assert.deepEqual(board().diamonds.now.matches[1].me,before);assert.equal(board().wings.now.matches[0].me.points,0);
+ at(5,-1);assert.equal(board().wings.current,'course');
+ at(5);assert.equal(board().wings.now.matches[1].state,'closed');assert.equal(read().course.wingWeek,undefined);
+ assert.deepEqual(board().wings.now.board[0].cups,[1,0,0]);
+ at(7);assert.equal(score().points,0);assert.equal(board().wings.last.matches[1].me.points,600);
+ assert.equal(board().prizes.last.entered,false);assert.equal(list().length,10);
+ const boot=createStore({filename:g.filename,now:g.now,getLiveActor:id=>g.actors.get(id)});
+ try{
+  assert.equal(boot.getSports(a.account,a.context).sports.wings.last.matches[1].me.points,600);
+  assert.equal(boot.getSpirits(a.account).spirits.fight.reward.sports.total,600);
+ }finally{boot.close();}
+});
+
+test('勇闯试炼场 · 同一战局重试不能再次入榜，接口拒绝客端指定过关分数或赛周',async t=>{
+ const g=wingCourse(t),{a,act,at,week,read,open,move,list,score}=g;
+ const call=await activityApi(t,g),post=body=>call(a,'spirits/action',body);
+ const cmd=open();
+ for(const patch of [{sports:{}},{wingWeek:week},{points:1},{source:'fake'}])
+  assert.equal((await post({...cmd,...patch})).status,400);
+ let f=act(cmd).fight;
+ assert.equal((await post({...move(f),sports:{amount:500}})).status,400);
+ while(f.status==='active'){
+  const pair=await Promise.all([post(move(f)),post(move(f))]);
+  assert.deepEqual(pair.map(r=>r.status).sort(),[200,409]);f=read().fight;
+ }
+ assert.equal(f.status,'won');assert.equal(list().length,1);assert.equal(score().points,20);
+ assert.equal((await post(move(f))).status,409);
+ at(4);assert.equal(list().length,1);assert.equal(read().course.entries,0);
+});
+
+test('勇闯试炼场 · 赛前、跨赛段、未报名、中途补报、旧战局只能拿普通奖；场内跨日按开战日占用次数',t=>{
+ for(const mode of ['before','after','none','late','old','midnight']){
+  const {db,at,finish,read,act,join,open,score,list}=wingCourse(t,{joined:!['none','late'].includes(mode),days:2});
+  const day=mode==='after'?5:mode==='before'?3:4;
+  at(day,-1);const f=act(open()).fight;
+  if(mode==='late')join();
+  if(mode==='old')db.exec("UPDATE spirit_state SET data=json_remove(data,'$.fight.course.wingWeek')");
+  at(day);
+  const won=finish(f);
+  assert.equal(won.reward.xp,10);assert.equal(read().course.compass.count,1);
+  assert.equal(read().course.entries,0);
+  assert.equal(won.reward.sports?.amount,mode==='midnight'?20:undefined,mode);
+  assert.equal(score().plays,mode==='midnight'?1:0);assert.equal(list().length,score().plays);
+ }
+});
+
+test('勇闯试炼场 · 放弃用掉免费入场，普通第 5 次仍可得分，另购入场券只奖励正常经验与指南针',t=>{
+ const g=wingCourse(t),{read,act,open,play,finish,score,list}=g;
+ spendTurns(g,4);assert.equal(score().plays,0);
+ const fifth=play();assert.equal(fifth.course.entry,5);assert.equal(fifth.reward.sports.amount,20);
+ exchange(g);const {purchase}=act(buyEntry(g));
+ act({action:'rest',instanceId:fifth.instanceId});
+ const f=act({...open(),chanceId:purchase.id}).fight;
+ assert.equal(f.course.entry,6);assert.equal(f.course.wingWeek,undefined);
+ const extra=finish(f);
+ assert.equal(extra.reward.stage,2);assert.equal(extra.reward.sports,undefined);
+ assert.equal(read().course.compass.count,2);assert.deepEqual(score(),{points:20,plays:1,rank:1});
+ assert.equal(list().length,1);
+});
+
+test('勇闯试炼场 · 记分前和落盘后故障均不多给，退出、访客房换站和连接中断没有奖励',t=>{
+ for(const trigger of ['BEFORE INSERT ON sports_wings','AFTER UPDATE ON spirit_state WHEN json_extract(NEW.data,\'$.fight.status\')=\'won\'']){
+  const {act,db,a,open,move,read,list,score,actors,snapshot}=wingCourse(t);
+  let f=act(open()).fight;
+  const actor=actors.get(a.account);
+  for(const patch of [{owner:'other'},{server:2},{scene:'spriteTrial'},{sessionId:'other'}]){
+   actors.set(a.account,{...actor,...patch});assert.throws(()=>act(move(f)),{code:'SPIRIT_COURSE_ROOM'});
+   assert.equal(list().length,0);
+  }
+  actors.set(a.account,actor);
+  db.exec("CREATE TRIGGER stop_wing "+trigger+" BEGIN SELECT RAISE(ABORT,'stop wing'); END");
+  let cmd,before;
+  assert.throws(()=>{
+   while(f.status==='active'){
+    before=snapshot();cmd=move(f);f=act(cmd).spirits.fight;
+   }
+  },/stop wing/);
+  assert.deepEqual(snapshot(),before);assert.equal(score().points,0);assert.equal(read().course.compass.count,0);
+  db.exec('DROP TRIGGER stop_wing');
+  assert.equal(act(cmd).spirits.fight.reward.sports.amount,20);
+  assert.throws(()=>act(cmd));assert.equal(list().length,1);assert.equal(read().course.compass.count,1);
+ }
+});

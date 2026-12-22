@@ -645,3 +645,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 原争霸赛读取增加 sports.wings，season=5、itemId=60015，now 和 last 沿用原分榜形状。current 为 rush 或 null，closes 后需刷新场次。沿用报名接口。每个单项按本人、四队和周统计，SQL 内用整数十分位累计和排名，接口中的 amount、points、total 已换算成勇气之翼。
 - 不新增领分接口。报名后，在同站公共场景完成有实得经验的道场 spar（challenge）或使命之塔战斗，growth.sports 给出 itemId、kind、week、source、amount、total、plays。来源分别是 spar:场次号 和 tower:战斗号。塔战亦可复查 kunta.tower.receipt.sports。存档的开战周不能由客户端传入。记分随角色经验和战斗收据共同提交，原单返回原收据。
+
+### 勇闯试炼场（第 383 批）
+
+- sports.wings.current 增加 course。本人报名、处于周日或周一时，精灵小屋和试炼场的 spirits.course.wingWeek 表示参赛周。对照 entries 与 limit，只有普通入场生效。startFight 沿用 mode=course 及已有字段，不接受客户端上送赛周和分数。
+- 服务端将开战周存入 fight.course.wingWeek。通过该关时连同指南针、经验和宝箱资格写入原事务。fight.reward.sports.kind 为 course，source 为 course:战斗号，amount 为关卡 × 20，total 和 plays 是本周此单项个人累计。重复出招、买入场券、开宝箱、普通试炼和友谊赛均不发本项积分。

@@ -239,3 +239,30 @@ test('四队累计 · 不同账号的 0.1 和 0.2 与另一队的 0.3 并列，�
  at(week+day*3);
  assert.deepEqual(read().wings.now.board.map(t=>t.cups[0]),[1,1,0,0]);
 });
+
+test('同一周的两项勇气之翼 · 个人单项独立，队伍总分和奖杯合并，未开赛日仍能前往小屋练习',async t=>{
+ const {store,finish,account,week,actors,a,read,context,at,raw}=fixture(t);
+ const check=async()=>{
+  const ui=counter('sports','tower1F','#wings',{},a.profile());
+  await ui.reply(store.getSports(account,context));return ui;
+ };
+ finish();const ui=await check();ui.btn('勇闯试炼场').click();
+ assert.match(ui.byId('hint').textContent,/练习，不计分/);ui.btn('去试炼场闯关').click();
+ assert.equal(ui.messages.at(-1).destination,'course');assert.equal(ui.requests.length,1);
+ at(week+3*day);const on=await check();assert.match(on.byId('hint').textContent,/关卡数 × 20/);
+ on.btn('去试炼场闯关').click();assert.equal(on.messages.at(-1).destination,'course');
+ a.visit('spiritRoom');actors.get(account).owner=account;
+ store.savePosition(account,{scene:'spiritRoom',server:1,visitOwner:account});
+ store.chooseStarterSpirit(account,'numbMonkey');
+ const act=b=>store.spiritAction(account,b,context);
+ const s=store.getSpirits(account).spirits;
+ let f=act({action:'startFight',mode:'course',instanceId:s.owned[0].instanceId,entries:0,stage:1,day:s.course.day}).fight;
+ while(f.status==='active')f=act({action:'fightTurn',move:'element',fightId:f.fightId,expectedTurn:f.turn}).spirits.fight;
+ assert.equal(f.reward.sports.total,20);assert.deepEqual(raw().map(r=>r.points),[104,200]);
+ at(week+5*day);const {matches,board}=read().wings.now;
+ assert.deepEqual(matches.slice(0,2).map(m=>m.me.points),[10.4,20]);
+ assert.equal(board[0].points,30.4);assert.deepEqual(board[0].cups,[2,0,0]);
+ const view=counter('sports','spiritRoom','#wings',{},a.profile());
+ await view.reply(store.getSports(account,context));view.btn('奖杯总榜').click();
+ assert.ok(view.elements.some(e=>e.isConnected&&e.textContent?.startsWith?.('30.4')));
+});

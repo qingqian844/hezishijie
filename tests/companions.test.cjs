@@ -1155,3 +1155,35 @@ test('成长礼 · 看门槛去培养，换场后旧按钮不会替玩家操作'
     old.click();assert.equal(e.api.visible,false);assert.equal(e.get('.spirit-room-level'),null);
   }finally{e.api.close();e.db.close();}
 });
+
+test('勇闯试炼场 · 第一次可领初始蛋，老玩家能从通关回执回榜，错周、错关和假单号不显示',async()=>{
+ const first=await setup({scene:'spiritRoom',server:1,visitOwner:'1000001'});
+ try{
+  first.context.BoxScenes={current:'spiritRoom'};await first.api.openCourse();
+  first.label('免费领精灵蛋').click();await settle();
+  assert.equal(first.api.mode,'starter');assert.equal(first.api.state.eggs.length,0);
+ }finally{first.api.close();first.db.close();}
+ const week=-28800000;
+ for(const change of [null,w=>w.source='other',w=>w.amount=40,w=>w.week++,w=>w.total=3,w=>w.itemId='60020']){
+  const wings={slot:()=>week,course(account,f){
+   const w={week,itemId:'60015',kind:'course',amount:20,total:20,plays:1,source:'course:'+f.fightId};
+   change?.(w);return w;
+  }};
+  const e=await setup({scene:'spiritRoom',server:1,visitOwner:'1000001'},{season:{wings}});
+  try{
+   let opens=0;
+   e.context.BoxGame={openWingBoard:()=>opens++};e.context.BoxScenes={current:'spiritRoom'};
+   await e.born('numbMonkey');e.advance(3*86400000);
+   await e.api.openCourse();await settle();assert.match(e.get('.course-season').textContent,/勇气之翼 × 20/);
+   e.label('选择闯关精灵 火精灵 LV1').click();e.label('挑战第 1 关').click();await settle();
+   assert.match(e.get('.fight-double').textContent,/勇闯试炼场/);
+   for(let i=0;i<9&&e.api.state.fight.status==='active';i++){e.label('使用火焰冲击').click();await settle();}
+   assert.match(e.get('.fight-result').textContent,/指南针 \+1/);
+   const button=e.get('.fight-wings');
+   if(change){assert.equal(button,null);continue;}
+   assert.match(button.textContent,/勇气之翼 \+20/);const count=e.requests.length;
+   button.click();button.click();assert.equal(opens,1);assert.equal(e.requests.length,count);
+   assert.equal(e.get('#companionLayer'),null);assert.equal(e.errors.length,0);
+  }finally{e.api.close();e.db.close();}
+ }
+});

@@ -23,10 +23,11 @@ const diamondEvents=Object.freeze([
   {id:'treasure',name:'寻宝之旅',place:'精灵小屋',days:'周六、周日',from:2,to:4},
   {id:'bubbles',name:'梦想爆爆',place:'小家院子',days:'周一至周三',from:4,to:7}
 ].map(Object.freeze));
-// 5068 109834: 10–11 August 2012, Friday and Saturday. Retain the
+// 5068 109834 and 109832: 10–11 and 12–13 August 2012. Retain the
 // Thu–Wed week used by the other standings. Gaps have no active match.
 const wingEvents=Object.freeze([
-  {id:'rush',name:'隐卫冲冲冲',place:'道场与使命之塔',days:'周五、周六',from:1,to:3}
+  {id:'rush',name:'隐卫冲冲冲',place:'道场与使命之塔',days:'周五、周六',from:1,to:3},
+  {id:'course',name:'勇闯试炼场',place:'精灵小屋',days:'周日、周一',from:3,to:5}
 ].map(Object.freeze));
 export function sportsClock(time,programme=events){
   const week=Math.floor((time+offset)/SPORTS_WEEK)*SPORTS_WEEK-offset;
@@ -160,7 +161,12 @@ function createWingSeason(db,teams,membership){
     }
     return rows;
   }
-  return {slot:ledger.slot,standings,rush};
+  function course(account,fight){
+    const {wingWeek,stage}=fight.course;
+    if(!Number.isSafeInteger(wingWeek)||fight.status!=='won'||stage!==fight.reward?.stage)return null;
+    return award(account,'course','course:'+fight.fightId,fight.startedAt,fight.endedAt,wingWeek,stage*200);
+  }
+  return {slot:ledger.slot,standings,rush,course};
 }
 
 function createHappySeason(db,teams,membership){

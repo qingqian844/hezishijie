@@ -898,3 +898,8 @@
 .companion-panel .level-egg-action{left:285px;top:382px;width:200px;height:53px;border:3px solid #244d7c;border-radius:26px;color:#fff;font-size:22px;background:linear-gradient(#56bcea,#0872ba);box-shadow:inset 0 3px #87e3fe,0 4px #25466d;text-shadow:0 2px #09558a}
 .companion-panel .level-egg-action:disabled{filter:grayscale(.9);opacity:.68}
 .companion-levelGift button:focus-visible{outline:3px solid #633992;outline-offset:2px}
+
+.companion-course .spire-title.course-season{font-size:25px;line-height:33px}
+.companion-course .course-season small{display:block;color:#fff8de;text-shadow:1px 1px #0f5244;font-size:16px;line-height:22px;padding-bottom:2px}
+.companion-fight .fight-result .fight-wings{position:static;display:block;margin:8px auto 1px;padding:2px 18px;color:#7d3407;font:bold 19px/32px 'Microsoft YaHei',sans-serif;background:linear-gradient(#fff9dc,#ffce63);border:2px solid #b9571d;border-radius:20px;box-shadow:0 2px #a0521d,inset 0 2px white}
+.companion-fight .fight-result .fight-wings:focus-visible{outline:3px solid #185f72}

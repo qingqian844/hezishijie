@@ -181,6 +181,11 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     const time=now(),day=Math.floor(time/86400000),count=data.trialRewards?.day===day?data.trialRewards.count:0;
     const event={...spiritEvent(time,profile.scene),remaining:Math.max(0,R.maxDailyTrialRewards-count),resetAt:(day+1)*86400000};
     const gift=levelGift(profile,data,owned);
+    const course=isTrainingRoom(profile.scene)?courseView(data,time,activeTrial(profile.account,time)):null;
+    if(course){
+      const week=season?.wings?.slot(profile.account,'course',time);
+      if(week!=null)course.wingWeek=week;
+    }
     const mirror=mirrorView(data,profile.scene);
     if(mirror){
       const week=season?.slot(profile.account,'mirror',time);
@@ -189,7 +194,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
         for(const point of mirror.entries)point.rematch=point.won&&canRepeat(data,point.key,week);
       }
     }
-    return {version:1,event,...(gift&&{levelGift:gift}),restOffer:restOffer(profile.account,time),...(isTrainingRoom(profile.scene)&&{course:courseView(data,time,activeTrial(profile.account,time))}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
+    return {version:1,event,...(gift&&{levelGift:gift}),restOffer:restOffer(profile.account,time),...(course&&{course}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       ...(data.classroom?.active&&{classmate:data.classroom.active.instanceId}),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
@@ -302,6 +307,10 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     if(course){
       requireCourse(profile,session?.sessionId&&getLiveActor(profile.account,session));
       challenge=openCourse(profile,data,row,startedAt,body);
+      // The competition guide specifies five entries per day. The separate
+      // shop pass remains usable for the regular stage and compass rewards.
+      const week=season?.wings?.slot(profile.account,'course',startedAt);
+      if(week!=null&&!challenge.course.chanceId)challenge.course.wingWeek=week;
     }
     if(special)requireNursery(profile,getLiveActor(profile.account,session),profile.server);
     if(mode==='friendship')challenge=practice.open(profile,session,row,body,startedAt);
@@ -342,7 +351,14 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
       }
       return;
     }
-    if(f.mode==='course')return winCourse(data,f,xp=>addXp(row,xp),activeTrial(profile.account,f.endedAt));
+    if(f.mode==='course'){
+      winCourse(data,f,xp=>addXp(row,xp),activeTrial(profile.account,f.endedAt));
+      if(!f.course.chanceId){
+        const score=season?.wings?.course(profile.account,f);
+        if(score)f.reward.sports=score;
+      }
+      return;
+    }
     if(f.mode==='tower')return winTower(data,f,xp=>addXp(row,xp));
     if(f.mode==='boss')return winBoss(data,f,id=>egg(profile,data,id,false,'manual'));
     const day=Math.floor(f.endedAt/86400000);if(data.trialRewards?.day!==day)data.trialRewards={day,count:0};

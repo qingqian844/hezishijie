@@ -13,7 +13,7 @@
   }
   const kinds=['craft','race','mirror'],nat=n=>Number.isSafeInteger(n)&&n>=0;
   const validRank=n=>n===null||nat(n)&&n>0;
-  const wingKinds=['rush'];
+  const wingKinds=['rush','course'];
   const diamondKinds=['training','treasure','bubbles'];
   const unityKinds=['friendship','delivery','tower'];
   const happyKinds=['harvest','endurance','research'];
@@ -242,7 +242,7 @@
       const active=match?.state==='live',ready=!!v.team;
       const labels={live:'进行中',waiting:'未开始',closed:'已结束'};
       const title=match?match.days+' · '+match.place+'　'+labels[match.state]:'依次比较金杯、银杯和铜杯';
-      const personal=match?(ready?'我：'+match.me.points+unit+' · '+match.me.plays+(match.id==='endurance'?' 胜 · 连胜 '+match.me.streak:['friendship','tower'].includes(match.id)?' 胜':' 次')+' · '+place(match.me.rank):'还没有入队'):
+      const personal=match?(ready?'我：'+match.me.points+unit+' · '+match.me.plays+(match.id==='endurance'?' 胜 · 连胜 '+match.me.streak:['friendship','tower','course'].includes(match.id)?' 胜':' 次')+' · '+place(match.me.rank):'还没有入队'):
        current.winners.length?'冠军：'+current.winners.map(nameOf).join('、'):last?'上周没有冠军':'本周结束后揭晓冠军';
       const summary=el('div',null,'summary');
       summary.append(el('b',title),el('strong',personal));content.append(summary);
@@ -264,6 +264,7 @@
       }
       list.append(content);
       note(match?({
+        course:'2012 年 8 月 12、13 日 · 在精灵小屋的试炼场闯关。每天前 5 次入场，胜利得关卡数 × 20 个勇气之翼。\n没有精灵可先领免费蛋。'+(active?'本地加次只得普通奖励，退出或落败也用掉一次。':'当前可练习，不计分。'),
         rush:'2012 年 8 月 10、11 日 · 道场挑战其他隐卫，或到使命之塔挑战怪物。每场实得经验 ÷ 10。\n本地保留一位小数，有经验的胜负都计。收徒、实时对战和重复领奖不计。'+(active?'':'当前可练习，不计分。'),
         endurance:'双方在同站道场用昆塔装备实战。胜同级或更高级连得 10、20、30… 分。低一级少 1 分，最低 1 分。\n本地规则：胜低级从 10 分扣，保持连胜。负或平清零，退赛、断线不计。',
         bubbles:'在自己或好友的院子里扎梦想泡泡。每天前 30 个每个 1 颗钻，第 31 至 60 个每个 2 颗。\n第 61 至 100 个每个 3 颗，之后每个 5 颗。前 100 个还可得梦想值。北京时间零点重新累计。',
@@ -278,7 +279,10 @@
         race:'参加正式小车挑战赛，第 1 至 5 名依次得 26、22、18、14、10 条活力丝带。',
         mirror:'打败镜像精灵获得等级 + 5 条丝带。每个光点每周计一次，复战不再发首胜奖。'
       })[match.id]:'每场前三名分获金杯、银杯、铜杯，单场并列会占用相应名次。');
-      if(ready&&match?.id==='rush'){
+      if(ready&&match?.id==='course'){
+        button(nav,'去试炼场闯关',()=>go('course','sports',true),'accept');
+        button(nav,'去精灵小屋',()=>go('nursery','sports',true),'quiet');
+      }else if(ready&&match?.id==='rush'){
         button(nav,'去道场切磋',()=>go('rush','sports',true),'accept');
         button(nav,'去使命之塔',()=>go('tower','sports',true),'accept');
         button(nav,'去密道找守卫',()=>go('towerGuard','sports',true),'quiet');
