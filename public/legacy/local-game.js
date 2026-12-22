@@ -840,7 +840,7 @@
       const actor=journeyActor(target,rule==='sports'),from=$('#game2 iframe')?.getAttribute('src');
       if(!actor)return;
       if(rule==='dreamTrial'){
-        if(from!==dreamTrialUrl||scene!=='4'||!['bubbles','luckyFarm'].includes(v))return;
+        if(from!==dreamTrialUrl||scene!=='4'||!['bubbles','luckyFarm','course'].includes(v))return;
       }else if(rule==='dreamMap'){
         if(v==='parchment'){
           if(scene!=='meditationRoom'||!/^canvas\/yinwei\/index\.html\?view=duels&combatMode=kunta(?:&target=[1-9]\d{0,8})?$/.test(from))return;
@@ -888,7 +888,7 @@
         if(denied)return modal('争霸赛',denied);
         return window.BoxSocial?.goHome({scene:'farm'});
       }
-      if(rule==='dreamTrial'&&v==='luckyFarm'||['race','craft','mirror','nursery','collectResearch','friendship','delivery','training','treasure','bubbles'].includes(v)){
+      if(rule==='dreamTrial'||['race','craft','mirror','nursery','collectResearch','friendship','delivery','training','treasure','bubbles'].includes(v)){
         const to=v==='bubbles'?'home':['delivery','luckyFarm'].includes(v)?'farm':['race','collectResearch','training'].includes(v)?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
         const denied=mapPermission(to);
         closeFrame();stop();
@@ -907,6 +907,7 @@
           try{
             if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent:active});
             if(!active())return;
+            if(v==='course')return window.BoxCompanions?.openCourse?.();
             if(v==='luckyFarm')return window.BoxFarmFlip?.open();
             if(v==='bubbles')return window.BoxDream?.open(undefined,'growth');
             if(v==='treasure')return window.onSceneHotspot('spiritTreasure','精灵寻宝');
@@ -2347,7 +2348,7 @@
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
   const treasureUrl='canvas/treasure/index.html?v=video-323';
-  const dreamTrialUrl='canvas/dream-trial/index.html?v=video-346';
+  const dreamTrialUrl='canvas/dream-trial/index.html?v=video-347';
   function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
   function visitDreamTrial(){
     const p=npcSyncIdentity();

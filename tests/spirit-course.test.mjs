@@ -169,3 +169,97 @@ test('每日闯关 · 最后一击和开宝箱遇到落盘失败，重试原操�
  assert.ok(read().course.chest);restore();
  act(claim);act(claim);assert.equal(drinks(),1);assert.equal(read().course.chest,undefined);
 });
+
+
+function activateTrial({a,store,enter}){
+ a.visit('4');
+ const {slot,day,ticket}=store.getDreamTrial(a.account,a.context).trial;
+ const {receipt}=store.dreamTrialAction(a.account,{action:'claim',confirmed:true,requestId:'trial-course-test-'+slot,day,slot,ticket},a.context);
+ enter();
+ return receipt.expiresAt;
+}
+
+test('密使双宝箱 · 实打五关，春水与胶囊分别查单，重复点击与迟到的上关回执都不增发',async t=>{
+ const g=course(t),{a,play,pick,read,act,open,drinks,db}=g;
+ const call=await activityApi(t,g),post=body=>call(a,'spirits/action',body);
+ assert.equal(read().course.trialUntil,undefined);
+ const end=activateTrial(g);
+ assert.equal(read().course.trialUntil,end);
+ const lemons=()=>read().medicines.find(m=>m.id==='lemon')?.count??0;
+ const initial=lemons();
+ play();play();const third=play();
+ assert.equal(third.reward.chestCount,2);
+ let c=read().course.chest;
+ assert.equal(c.remaining,2);assert.equal(c.limit,2);
+ const first=pick(third.fightId);
+ for(const patch of [{ordinal:1},{remaining:0},{limit:2},{trialUntil:end}]){
+  assert.equal((await post({...first,...patch})).status,400);
+ }
+ const both=await Promise.all([post(first),post(first)]);
+ assert.deepEqual(both.map(r=>r.replayed).sort(),[false,true]);
+ assert.deepEqual(both[0].opened,both[1].opened);
+ c=read().course.chest;
+ assert.equal(c.remaining,1);assert.deepEqual(c.choices.map(o=>o.id),['lemon']);
+ assert.equal(drinks(),1);assert.equal(lemons(),initial);
+ assert.throws(()=>act(open()),{code:'SPIRIT_COURSE_CHEST'});
+ const second=pick(third.fightId,'lemon');
+ assert.equal(act(second).opened.ordinal,2);
+ play();const fifth=play();
+ const two=await Promise.all([post(pick(fifth.fightId,'lemon')),post(pick(fifth.fightId))]);
+ assert.deepEqual(two.map(v=>v.opened.ordinal).sort(),[1,2]);
+ const rev=a.profile().revision,saved=read().course.opened;
+ assert.equal(saved.stage,5);assert.equal(saved.remaining,0);
+ assert.equal(read().course.chest,undefined);
+ assert.deepEqual(act(first).opened,both[0].opened);assert.equal(act(second).replayed,true);
+ assert.deepEqual(read().course.opened,saved);assert.equal(a.profile().revision,rev);
+ assert.equal(db.prepare('SELECT count(*) n FROM spirit_course_chests').get().n,4);
+ assert.equal(drinks(),2);assert.equal(lemons(),initial+2);assert.equal(read().course.compass.count,5);
+});
+
+test('密使双宝箱 · 剩余一箱跨零点、到期及重启，写入失败不吞箱或留假回执',t=>{
+ const g=course(t),{a,play,read,pick,act,tick,now,db,drinks}=g;
+ const end=activateTrial(g);
+ play();play();const third=play();
+ act(pick(third.fightId,'lemon'));
+ tick(end-now());
+ assert.equal(read().course.entries,0);assert.equal(read().course.trialUntil,undefined);
+ const boot=createStore({filename:g.filename,now,getLiveActor:id=>g.actors.get(id)});
+ try{
+  const get=()=>boot.getSpirits(a.account).spirits.course;
+  const take=()=>boot.spiritAction(a.account,pick(third.fightId),a.context);
+  assert.equal(get().chest.remaining,1);
+  db.exec("CREATE TRIGGER stop_second BEFORE UPDATE ON spirit_state BEGIN SELECT RAISE(ABORT,'stop second'); END;");
+  assert.throws(take,/stop second/);assert.equal(get().chest.remaining,1);assert.equal(drinks(),0);
+  assert.equal(db.prepare('SELECT count(*) n FROM spirit_course_chests').get().n,1);
+  db.exec('DROP TRIGGER stop_second');
+  assert.equal(take().opened.ordinal,2);assert.equal(take().replayed,true);
+  assert.equal(get().chest,undefined);assert.equal(drinks(),1);
+ }finally{boot.close();}
+ play();play();assert.equal(play().reward.chestCount,1);
+});
+
+test('密使双宝箱 · 战斗进行中资格到期按胜利时计算，普通宝箱之后领体验也不会加箱',t=>{
+ const g=course(t),{play,read,act,open,tick,now,finish,pick}=g;
+ const end=activateTrial(g);tick(end-now()-1);
+ play();play();
+ act({action:'rest',instanceId:read().owned[0].instanceId});
+ const third=act(open()).fight;
+ tick(1);
+ assert.equal(finish(third).reward.chestCount,1);
+ activateTrial(g);
+ assert.equal(read().course.chest.limit,1);
+ assert.equal(act(pick(third.fightId)).opened.remaining,0);
+ assert.throws(()=>act(pick(third.fightId,'lemon')),{code:'SPIRIT_COURSE_CHANGED'});
+});
+
+test('旧档未开宝箱仍可任选一份，旧回执不补发',t=>{
+ const {a,db,read,act,pick,drinks,play}=course(t);play();
+ const old={stage:3,fightId:'old-first',id:'lemon',name:'柠檬味胶囊',count:1};
+ db.prepare("UPDATE spirit_state SET data=json_set(data,'$.courseOpened',json(?),'$.courseChest',json(?)) WHERE account=?")
+   .run(JSON.stringify(old),JSON.stringify({stage:5,fightId:'old-final'}),a.account);
+ assert.equal(act(pick('old-first','lemon')).replayed,true);
+ assert.equal(read().course.chest.limit,1);
+ assert.equal(read().course.chest.choices.length,2);
+ assert.equal(act(pick('old-final')).opened.remaining,0);assert.equal(drinks(),1);
+ assert.equal(read().course.chest,undefined);
+});

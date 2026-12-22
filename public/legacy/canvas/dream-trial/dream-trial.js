@@ -49,6 +49,7 @@
     note(message+'。'+(d.active?'回小家扎泡泡，每颗可得 5 至 10 个梦想之翼。':'普通果泡每颗可得 1 至 5 个梦想之翼。'));
     button(nav,'回小家扎泡泡',()=>go('bubbles','dreamTrial',true));
     button(nav,'去农场翻牌',()=>go('luckyFarm','dreamTrial',true));
+    button(nav,'去精灵闯关',()=>go('course','dreamTrial',true));
     button(nav,'刷新日历',()=>refresh(),'quiet');
     button(nav,'返回城东',()=>go(),'quiet');
   }

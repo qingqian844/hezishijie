@@ -7,7 +7,7 @@ import {mirrorRibbons} from './sports-season.mjs';
 import {mirrorIntel,mirrorView,requireMirror,openMirror,winMirror} from './spirit-mirror.mjs';
 import {bossView,openBoss,winBoss,towerView,openTower,winTower,requireNursery} from './spirit-challenge.mjs';
 import {holdsEgg,isAway} from './spirit-wetland.mjs';
-import {courseView,requireCourse,openCourse,winCourse,openCourseChest} from './spirit-course.mjs';
+import {courseView,requireCourse,openCourse,winCourse,createCourseChests} from './spirit-course.mjs';
 import {createFriendPractice} from './spirit-practice.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {medicineRows,grantMedicines,STARTER_KIT,useMedicine} from './spirit-medicines.mjs';
@@ -19,8 +19,9 @@ const TRIAL_RESULT_VERSION='local-spirit-trial-result-v1';
  * profile store helpers; never expose internal mission hooks as client events.
  * profile.spirit remains the source species id for multiplayer compatibility;
  * spiritInstance identifies the single followed owned instance. */
-export function createSpiritStore({season,visits,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},getLiveActor=()=>null,uuid=randomUUID,random=randomInt}={}){
+export function createSpiritStore({activeTrial=()=>null,season,visits,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},getLiveActor=()=>null,uuid=randomUUID,random=randomInt}={}){
   const {read,write}=createSpiritState({db,one,run,now});
+  const openCourseChest=createCourseChests(db);
   const practice=createFriendPractice({unity:season?.unity,visits,uuid,getLiveActor,now});
   db.exec(`
     CREATE TABLE IF NOT EXISTS spirit_trial_starts(fight_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;
@@ -129,7 +130,7 @@ export function createSpiritStore({season,visits,db,one,run,transaction,now=Date
         for(const point of mirror.entries)point.rematch=point.won&&canRepeat(data,point.key,week);
       }
     }
-    return {version:1,event,...(isTrainingRoom(profile.scene)&&{course:courseView(data,time)}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
+    return {version:1,event,...(isTrainingRoom(profile.scene)&&{course:courseView(data,time,activeTrial(profile.account,time))}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
       canChooseStarter:needsStarter(profile,data)};
@@ -257,7 +258,7 @@ export function createSpiritStore({season,visits,db,one,run,transaction,now=Date
       }
       return;
     }
-    if(f.mode==='course')return winCourse(data,f,xp=>addXp(row,xp));
+    if(f.mode==='course')return winCourse(data,f,xp=>addXp(row,xp),activeTrial(profile.account,f.endedAt));
     if(f.mode==='tower')return winTower(data,f,xp=>addXp(row,xp));
     if(f.mode==='boss')return winBoss(data,f,id=>egg(profile,data,id,false,'manual'));
     const day=Math.floor(f.endedAt/86400000);if(data.trialRewards?.day!==day)data.trialRewards={day,count:0};
@@ -350,8 +351,8 @@ export function createSpiritStore({season,visits,db,one,run,transaction,now=Date
         message=rescued.message;extra.medicinesGranted=rescued.items;
       }else if(body.action==='openCourseChest'){
         requireCourse(profile,session?.sessionId&&getLiveActor(account,session));
-        extra=openCourseChest(data,body);
-        message='已领取'+extra.opened.name+' ×1';
+        extra=openCourseChest(account,data,body);
+        message=(extra.replayed?'原收据 · ':'已领取')+extra.opened.name+' ×1';
         if(extra.replayed)return response(profile,data,{message,...extra});
       }else if(body.action==='shareTraining'){
         message=practice.share(profile,data,session,body);

@@ -794,3 +794,9 @@
 .companion-course .course-chest img{width:65px;height:65px;object-fit:contain}
 .companion-course .companion-panel .course-chest:hover{filter:brightness(1.07)}
 .companion-course .companion-panel .course-trip{left:165px;width:96px;background:linear-gradient(#dbfdf4,#70cfc3);color:#134b50;border-color:#236861;box-shadow:0 3px #27585c}
+
+.companion-course .spire-target .course-received{
+  display:flex;justify-content:center;align-items:center;gap:12px;width:240px;height:82px;margin:15px auto;
+  color:#246038;border:2px dashed #76ac40;border-radius:17px;background:#f3f7c5
+}
+.companion-course .course-received img{width:46px;height:53px;object-fit:contain}

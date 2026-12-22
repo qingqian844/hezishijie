@@ -870,3 +870,25 @@ test('试炼场闯关 · 普通入口能进出，未确认出战不扣次数，�
     assert.ok(e.label('闯关拿指南针'));assert.ok(!e.get('.course-stock'));
   }finally{e.api.close();e.db.close();}
 });
+
+
+test('密使双宝箱 · 开一箱后显示已领取，重进只可点另一箱',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1,visitOwner:'1000001'});
+  try{
+    await e.born('numbMonkey');e.context.BoxScenes={current:'spiritRoom'};
+    const chest={stage:3,fightId:'local-double',limit:2,picked:[]};
+    e.db.prepare("UPDATE spirit_state SET data=json_set(data,'$.courseChest',json(?))").run(JSON.stringify(chest));
+    await e.api.openCourse();
+    assert.match(e.get('.spire-target').textContent,/密使双宝箱.*还可开 2 个/);
+    const first=e.label('领取蓝泉水');
+    first.click();first.click();await settle();
+    assert.equal(e.requests.filter(v=>v.opts?.body?.action==='openCourseChest').length,1);
+    assert.equal(e.label('领取蓝泉水'),undefined);assert.match(e.get('.course-received').textContent,/蓝泉水 已领取/);
+    e.api.close();await e.api.openCourse();
+    assert.match(e.get('.spire-target').textContent,/还可开 1 个/);
+    const n=e.requests.length;first.click();await settle();assert.equal(e.requests.length,n);
+    e.label('领取柠檬味胶囊').click();await settle();
+    assert.equal(e.api.state.course.chest,undefined);assert.equal(e.api.state.course.opened.ordinal,2);
+    assert.equal(e.get('.course-received'),null);assert.equal(e.errors.length,0);
+  }finally{e.api.close();e.db.close();}
+});

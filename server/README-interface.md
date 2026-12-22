@@ -467,3 +467,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/farm/flip` 的 `farmFlip.limit` 为 1 或 2。体验有效时有 `trialUntil`。已用普通轮且可翻第二张时，`trialAfterId` 指向当日普通免费收据。这张牌的 `POST /api/farm/flip/reveal` 需另传该字段，与盒晶机会 `chanceId` 互斥，未传、过期、跨人或牌面变化均不代为消耗其他次数。
 - `farm_flip_trial_reveals` 独立记录第二张。普通、密使、已购轮均核对请求号和农场收据。`lastGrant` 保留刚发的奖，下一轮待翻时 `lastResult` 为空，格子全部盖好。保留原版单次免费账本和盒晶购买记录。
+
+### 每日闯关双宝箱（第 347 批）
+
+- `GET /api/spirits` 的 `spirits.course.trialUntil` 仅在本地体验有效时提供。特殊关胜利时在 `fight.reward.chestCount` 记录 1 或 2，待领的 `course.chest` 包含 `limit`、`remaining` 和剩余 `choices`。旧档无上限字段时按 1 处理。
+- `POST /api/spirits/action` 的 `openCourseChest` 只提交 `fightId` 和 `choice`。从当前账号自己的房间领，每箱按账号、战斗、选择及次序去重。`opened` 返回本次物品、次序和当时剩余数，重送原操作可查到原收据，最新待领状态取 `spirits.course`。发药、登记和写档同一事务。

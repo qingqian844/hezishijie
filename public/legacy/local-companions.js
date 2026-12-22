@@ -206,9 +206,25 @@
     catch(error){if(token===readVersion&&context===trialContext&&view===revision&&layer)fail(error);return null;}
     finally{if(token===readVersion&&context===trialContext&&view===revision&&layer){trialLoading=false;refresh();}}
   }
+  function courseChestFits(result,body){
+    const before=spiritState?.course?.chest,book=result?.spirits?.course,opened=result?.opened;
+    const prize=before?.choices?.find(c=>c.id===body.choice);
+    if(!book||!prize||!opened||typeof result.replayed!=='boolean'||before.fightId!==body.fightId||
+       opened.fightId!==body.fightId||opened.stage!==before.stage||opened.id!==prize.id||opened.name!==prize.name||
+       opened.count!==1||opened.limit!==before.limit||![1,2].includes(opened.limit)||
+       !Number.isInteger(opened.ordinal)||opened.ordinal<1||opened.ordinal>opened.limit||
+       opened.remaining!==opened.limit-opened.ordinal)return false;
+    if(result.replayed)return true;
+    if(book.opened?.fightId!==opened.fightId||book.opened.id!==opened.id||book.opened.ordinal!==opened.ordinal||
+       !result.spirits.medicines?.some(m=>m.id===opened.id&&m.count>0))return false;
+    const next=book.chest;
+    return opened.remaining===0?!next:next?.fightId===opened.fightId&&next.stage===opened.stage&&
+      next.limit===opened.limit&&next.remaining===1&&next.choices?.length===1&&
+      next.choices[0].id!==opened.id&&before.choices.some(c=>c.id===next.choices[0].id);
+  }
   async function mutate(path,body){
     const context=trialContext,view=revision;if(busy||context&&(!trialHere(context)||!trialReady||trialLoading))return null;busy=true;readVersion++;errorText='';refresh();const token=++writeVersion,account=profile.account;
-    try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)){trialReady=false;refreshQueued=true;throw Error('试炼回执还未确认，请重新读取');}if(body.action==='startFight'&&(result.spirits.fight?.mode!==body.mode||result.spirits.fight.instanceId!==body.instanceId||result.spirits.fight.status!=='active'||body.mode==='friendship'&&(result.spirits.fight.friendship?.owner!==body.owner||result.spirits.fight.friendship?.challenge!==body.challenge)||body.mode==='mirror'&&(result.spirits.fight.mirror?.key!==body.point||result.spirits.fight.mirror?.scene!==context.scene)))throw Error('试炼战斗还未确认，请重试');trialApplying=true;}try{if(!adoptResult(result)){if(context)trialReady=false;refreshQueued=true;return null;}}finally{trialApplying=false;}if(context){
+    try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)||body.action==='openCourseChest'&&!courseChestFits(result,body)){trialReady=false;refreshQueued=true;throw Error('试炼回执还未确认，请重新读取');}if(body.action==='startFight'&&(result.spirits.fight?.mode!==body.mode||result.spirits.fight.instanceId!==body.instanceId||result.spirits.fight.status!=='active'||body.mode==='friendship'&&(result.spirits.fight.friendship?.owner!==body.owner||result.spirits.fight.friendship?.challenge!==body.challenge)||body.mode==='mirror'&&(result.spirits.fight.mirror?.key!==body.point||result.spirits.fight.mirror?.scene!==context.scene)))throw Error('试炼战斗还未确认，请重试');trialApplying=true;}try{if(!adoptResult(result)){if(context)trialReady=false;refreshQueued=true;return null;}}finally{trialApplying=false;}if(context){
         // The profile event can win the race against its own action receipt.
         // Only drop the queued picker read once the revision AND roster match.
         trialProfileRevision=profile.revision;
@@ -1399,7 +1415,7 @@
     const left=limit-entries;
     if(chest){
       middle.append(make('h3','','第 '+chest.stage+' 关 · 通关宝箱'),
-        make('p','','挑一个宝箱，奖励直接入包。'));
+        make('p','',chest.limit===2?'密使双宝箱 · 还可开 '+chest.remaining+' 个':'挑一个宝箱，奖励直接入包。'));
       for(const choice of chest.choices){
         const btn=button('course-chest','领取'+choice.name,()=>{
           if(ready())act({action:'openCourseChest',fightId:chest.fightId,choice:choice.id});
@@ -1407,6 +1423,11 @@
         btn.disabled=!ready();
         const icon=make('img','');icon.src='UI/scene-gifts/ordinary-gift-today-v2.png';icon.alt='';
         btn.append(icon,make('span','',choice.name+' ×1'));middle.append(btn);
+      }
+      if(chest.limit===2&&chest.remaining===1&&opened?.fightId===chest.fightId){
+        const received=make('p','course-received'),bottle=make('img','');
+        bottle.src='UI/spirit-learning/'+opened.id+'-v1.svg';bottle.alt='';
+        received.append(bottle,make('span','',opened.name+' 已领取'));middle.append(received);
       }
     }else{
       const done=!gate||!left;
@@ -1431,7 +1452,8 @@
         challengeRest(selected,locked,ready,context,token);
       }
     }
-    const hint=opened&&!chest?'上次开箱 · '+opened.name+' 已入包。':'第 3、5 关可选一个宝箱。';
+    const hint=opened&&!chest?(opened.limit===2?'双宝箱已领完。':'上次开箱 · '+opened.name+' 已入包。'):
+      (chest?chest.limit===2:book.trialUntil)?'第 3、5 关 · 密使双宝箱。':'第 3、5 关可选一个宝箱。';
     panel.append(make('p','spire-rule',errorText?'':hint+' 开战用 1 次，离开或战败不退。北京时间零点重置，不占普通试炼次数。'),statusText());
     renderDecision();
   }
@@ -1827,7 +1849,7 @@
       const reward=fight.reward;
       const detail=fight.mode==='course'?
         (reward?.compass?.itemId==='16011'&&reward.compass.source===fight.fightId?
-          '\n经验 +'+reward.xp+' · 指南针 +1'+(reward.chest?'\n返回闯关页挑选宝箱':''):'\n本次没有通关'):
+          '\n经验 +'+reward.xp+' · 指南针 +1'+(reward.chestCount===2?'\n返回闯关页开两个宝箱':reward.chest?'\n返回闯关页挑选宝箱':''):'\n本次没有通关'):
         fight.mode==='friendship'?
         (reward?.sports?.itemId==='60013'&&reward.sports.source===fight.fightId?'\n团结圈圈 +'+reward.sports.amount:'\n本场未计分'):
         reward&&fight.mode==='mirror'?
