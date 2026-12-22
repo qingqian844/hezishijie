@@ -242,3 +242,27 @@ test('the permanent first landscape tile also restores a purchased theme without
   assert.ok(h.label('使用永久农场原景').disabled);
   assert.ok(h.label('预览欢乐雪地'));assert.equal(h.errors.length,0);
 });
+
+test('仓库的两件免费农具分开选目标，解冻后能实际播种，生长剂只减三分钟',async t=>{
+  const x=await environment(t);
+  for(let i=0;i<10;i++){
+    x.plant(0,'22000001');const {cropId,plantedAt}=x.read().plots[0];
+    x.act('remove',{plot:0,cropId,plantedAt});
+  }
+  x.plant(1,'22000002');
+  const {click,drain,e,el}=await x.open();
+  assert.equal(el('.farm-frozen-label').textContent,'已冻结');
+  e.api.showDrawer('tools');click('领取试用农具');await drain();
+  const posts=()=>e.requests.filter(r=>r.options?.method==='POST').length,before=posts();
+  click('使用免费营养剂，数量 1');
+  el('[data-plot="1"]').click();await drain();assert.equal(posts(),before);
+  el('[data-plot="0"]').click();await drain();
+  assert.equal(posts(),before+1);assert.equal(x.read().plots[0].sowRemaining,1);
+  assert.ok(!el('.farm-frozen-label'));assert.ok(!el('.farm-dose-pointer'));
+  assert.match(el('.farm-notice').textContent,/已解冻，今天还能播种 1 次/);
+  const previous=x.read().plots[1].readyAt;
+  click('使用免费生长剂，数量 1');el('[data-plot="1"]').click();await drain();
+  assert.equal(x.read().plots[1].readyAt,previous-180000);
+  assert.equal(x.read().supplies.stock['free-food'],0);
+  x.plant(0,'22000001');assert.equal(x.read().plots[0].sownToday,11);
+});

@@ -11,7 +11,7 @@ const record=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const base=['action','requestId','supplyId'];
 export const SUPPLY_ACTIONS=Object.freeze({
   buySupply:[...base,'quantity','currency','unitPrice'],
-  applySupply:[...base,'plot','cropId','plantedAt','jobId'],
+  applySupply:[...base,'plot','cropId','plantedAt','jobId','day','sownToday'],
   setLandscape:base,
   claimSupplies:['action','requestId']
 });
@@ -80,7 +80,7 @@ function finishJob(run,account,body,time){
 
 // Called inside life-store's write transaction. Inventory, farm receipt, any
 // wallet debit and any change to a breeding job are committed together.
-export function createFarmSupplyStore({db,one,run,purchaseBoxCrystalItem,getBoxCrystals,trialLeft}){
+export function createFarmSupplyStore({db,one,run,thaw,purchaseBoxCrystalItem,getBoxCrystals,trialLeft}){
   const where="action IN ('buySupply','applySupply','setLandscape','claimSupplies')";
   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS farm_supply_requests ON farm_receipts(actor,json_extract(detail,'$.requestId')) WHERE ${where};`);
 
@@ -148,9 +148,19 @@ export function createFarmSupplyStore({db,one,run,purchaseBoxCrystalItem,getBoxC
       detail.active=state.selected;message='已换成'+(item?.name||'原来的农场')+'背景';
     }else{
       if(item.days||!(state.stock[item.id]>0))fail(409,'FARM_SUPPLY_EMPTY','仓库没有这种道具了');
-      detail=item.effect==='finishJob'?finishJob(run,account,body,time):grow(data,body,item,time);
+      if(item.effect==='thaw'){
+        if(!whole(body.plot,data.plots.length-1)||!whole(body.sownToday)||typeof body.day!=='string'||
+            ['jobId','cropId','plantedAt'].some(k=>Object.hasOwn(body,k)))
+          fail(400,'FARM_SUPPLY_TARGET','请重新选择一个已冻结的空种植盆');
+        if(body.plot>=data.plotBeds.length)fail(409,'PLOT_LOCKED','这块田还没有解锁');
+        if(data.plots[body.plot].cropId)fail(409,'FARM_THAW_OCCUPIED','请先清空种植盆');
+        detail=thaw(account,body.plot,body.day,body.sownToday,time);
+      }else{
+        if(Object.hasOwn(body,'day')||Object.hasOwn(body,'sownToday'))fail(400,'FARM_SUPPLY_TARGET','农具目标不正确');
+        detail=item.effect==='finishJob'?finishJob(run,account,body,time):grow(data,body,item,time);
+      }
       detail.remaining=--state.stock[item.id];
-      message=item.name+'使用成功';
+      message=item.effect==='thaw'?'种植盆已解冻，今天可以再播种 1 次':item.name+'使用成功';
     }
     data.supplies=state;
     const receiptId=randomUUID(),saved={requestId,supply:{intent,...detail}};

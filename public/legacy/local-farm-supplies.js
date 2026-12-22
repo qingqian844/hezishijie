@@ -10,6 +10,7 @@
     (row.minutes%60?row.minutes+' 分钟':row.minutes/60+' 小时'):'';
   const describe=row=>row.days?'购入后在仓库换装；续期增加 '+row.days+' 天。':
     row.minutes?'单株生长时间减少 '+duration(row)+'，最多减到成熟。':
+    row.effect==='thaw'?'让已冻结的空种植盆今天还能再播种 1 次。':
     row.bonus?'单株收获数量 +'+row.bonus+'，每株最多喷一次。':'使一瓶正在培育的种子立即完成，仍需到研究所领取。';
 
   root.createFarmSupplies=function(ui){
@@ -71,6 +72,8 @@
       if(action==='buySupply')return Object.keys(body).length===6&&['crystals','coins'].includes(body.currency)&&
         whole(body.unitPrice)&&body.unitPrice>0&&whole(body.quantity)&&body.quantity>0&&body.quantity<=99;
       if(action!=='applySupply')return false;
+      if(id==='free-food'&&body.day!==undefined)return Object.keys(body).length===6&&whole(body.plot)&&
+        whole(body.sownToday)&&/^\d{4}-\d{2}-\d{2}$/.test(body.day);
       if(id==='fusion')return Object.keys(body).length===4&&uuid.test(body.jobId);
       return Object.keys(body).length===6&&whole(body.plot)&&whole(body.plantedAt)&&typeof body.cropId==='string';
     }
@@ -112,9 +115,19 @@
       if(intent.action==='applySupply'){
         if(!whole(detail.remaining))return false;
         if(row.effect==='finishJob')return detail.jobId===intent.jobId&&whole(detail.readyAt);
+        if(row.effect==='thaw'&&intent.day!==undefined){
+          const target=result.farm.plots?.find(p=>p.id===intent.plot);
+          return detail.plot===intent.plot&&detail.day===intent.day&&detail.sownToday===intent.sownToday&&
+            detail.sowRemaining===1&&(result.replayed||result.farm.sowing?.day===intent.day&&target?.unlocked&&
+            !target.cropId&&target.sownToday===intent.sownToday&&target.sowRemaining===1&&
+            detail.remaining===result.farm.supplies.stock[row.id]);
+        }
         if(detail.plot!==intent.plot||detail.cropId!==intent.cropId||detail.plantedAt!==intent.plantedAt)return false;
-        return row.minutes?detail.minutes===row.minutes&&whole(detail.removedMs)&&detail.removedMs>0&&
-          detail.removedMs<=row.minutes*60000&&whole(detail.readyAt):row.bonus===detail.bonus;
+        // A saved, already committed pre-387 action can still be reconciled.
+        if(row.effect==='thaw')return result.replayed&&detail.bonus===1;
+        const oldDose=result.replayed&&row.id==='free-speed'&&detail.minutes===5;
+        return row.minutes?(detail.minutes===row.minutes||oldDose)&&whole(detail.removedMs)&&detail.removedMs>0&&
+          detail.removedMs<=detail.minutes*60000&&whole(detail.readyAt):row.bonus===detail.bonus;
       }
       if(detail.cost!==intent.unitPrice*intent.quantity||!whole(detail.cost)||!detail.cost||
         !(row.days?whole(detail.expiresAt):whole(detail.remaining)))return false;
@@ -167,9 +180,11 @@
         ui.accept(result,true);
         if(!valid())return false;
         if(!result.replayed&&intent.action==='applySupply'&&intent.plot!==undefined){
-          const row=find(intent.supplyId),line=row.minutes?'−'+duration(row):'产量 +'+row.bonus;
+          const row=find(intent.supplyId),line=row.effect==='thaw'?'已解冻 · 播种 +1':row.minutes?'−'+duration(row):'产量 +'+row.bonus;
           const bed=result.farm.plots.find(plot=>plot.id===intent.plot);
           if(bed)ui.float(bed,[line]);
+          if(row.effect==='thaw')message('第 '+(intent.plot+1)+' 块种植盆已解冻，今天还能播种 1 次');
+          if(row.id==='free-speed')message(bed?.ready?'作物已经成熟，快来收获吧！':'已用免费生长剂，生长时间缩短 3 分钟');
         }else message(result.message||'已核对农场道具');
         if(intent.action==='buySupply'&&shop&&live(screen)&&shop.screen===screen){
           shop.receipt=result.supply;shop.replay=result.replayed;
@@ -319,12 +334,21 @@
       carrying=row;ui.drawer.dataset.dosing=row.id;
       icon=picture(row);icon.classList.add('farm-dose-pointer');ui.layer.append(icon);
       move(ui.point||{x:365,y:235});
-      if(event)message('点需要照料的植物，按 Esc 收起'+row.name);
+      if(event)message(row.effect==='thaw'?'点已冻结的空种植盆，可再播种 1 次':'点需要照料的植物，按 Esc 收起'+row.name);
       ui.draw();
     }
     function apply(plot){
       if(!carrying)return false;
       if(!enabled()||ui.modal)return true;
+      if(carrying.effect==='thaw'){
+        const clock=ui.farm?.sowing;
+        if(!plot.unlocked||plot.cropId||plot.sowRemaining!==0){message('请点击已冻结的空种植盆');return true;}
+        if(!clock?.day||!whole(plot.sownToday)||ui.time()>=clock.nextResetAt){
+          message('播种次数正在更新，请稍后再试');return true;
+        }
+        send({action:'applySupply',supplyId:carrying.id,plot:plot.id,day:clock.day,sownToday:plot.sownToday});
+        return true;
+      }
       if(!plot.cropId||plot.ready){message('请点击一株正在生长的作物');return true;}
       if(carrying.bonus&&plot.foodBonus){message('这株植物已经用过营养剂');return true;}
       send({action:'applySupply',supplyId:carrying.id,plot:plot.id,cropId:plot.cropId,plantedAt:plot.plantedAt});

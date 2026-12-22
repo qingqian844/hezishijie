@@ -30,6 +30,8 @@ body.box-farm-active #mySpirit{z-index:99}
 .farm-plot{position:absolute;width:168px;height:86px;padding:0;border:0;background:transparent;pointer-events:auto;overflow:visible;transition:filter .14s,transform .14s}
 #farmLayer .farm-plot:not(:disabled):is(:hover,:focus-visible) .farm-plant{filter:drop-shadow(0 2px #ffeb35) drop-shadow(1px -2px #fffb18) drop-shadow(-2px 1px #fff851)}
 .farm-plot:not(:disabled):is(:hover,:focus-visible) .farm-bed-image::after{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%,50% 0,50% 5%,6% 50%,50% 95%,94% 50%,50% 5%);background:#fff641}
+.farm-plot.farm-frozen .farm-bed-image::before{content:"";position:absolute;inset:2px 5px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(123deg,#49b2daae 23%,#ecffffda 24% 30%,#77ddf8c9 31% 65%,#e8ffffc9 66% 69%,#65bddfe3 70%)}
+.farm-frozen-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:18px;padding:1px 10px;border:2px solid #e7fdff;background:linear-gradient(#40aaca,#1563a2);box-shadow:0 2px #104976;color:#fff;text-shadow:0 1px #174f84;font:bold 14px/20px "Microsoft YaHei",sans-serif;white-space:nowrap;pointer-events:none}
 .farm-bed-image{position:absolute;inset:0;background:url('/legacy/life/farm-plot.png') center/120% 140% no-repeat;pointer-events:none}
 .farm-plant{position:absolute;left:39px;bottom:20px;width:90px;height:100px;background-size:400% 300%;background-repeat:no-repeat;filter:drop-shadow(0 3px 1px #43331e44)}
 .farm-plant[data-field-art],.farm-detail-picture[data-field-art]{background-position:center bottom;background-size:contain}

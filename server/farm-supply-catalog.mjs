@@ -11,7 +11,9 @@ export const FARM_SUPPLIES=Object.freeze([
   landscape('snow','欢乐雪地'),landscape('festival','欢喜过大年'),
   growth('speed','高速生长剂',15,8),growth('speed-1h','快速超级生长剂',60,29),
   growth('speed-3h','特速超级生长剂',180,79),growth('speed-6h','极速超级生长剂',360,149),
-  growth('free-speed','免费生长剂',5,null),food('free-food','免费营养剂',1,null),
+  // 5068 guide 109839: three minutes and one fresh sow on a frozen bed.
+  growth('free-speed','免费生长剂',3,null),
+  {id:'free-food',name:'免费营养剂',tab:'tools',effect:'thaw',price:null,currency:null},
   food('food','天然营养剂',2,19),
   {id:'fusion',name:'元素融合剂',tab:'reagents',effect:'finishJob',price:50,currency:'coins'}
 ].map(item=>Object.freeze({...item,art:'/legacy/life/supplies/'+item.id+'.svg',reconstructed:true})));

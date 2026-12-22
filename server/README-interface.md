@@ -665,3 +665,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - WebSocket spirit-pair 的 duel 仍只接收邀请、接受、取消及带回合号的出招。胜方的 finished 报文附 reward（xp 固定为 50，fromLevel、level 为结算前后等级），其后由 account-profile 下发本人新档。对手只见公开战报和胜方序号，场景其他人不收对局报文。
 - 服务端在有效击倒时把 spirit_duel_results 的 pair_id 与个体、经验、前后等级一并写入，重复场次不能再次增加经验。没有另设可领奖的 HTTP 接口。
+
+### 免费农具与播种次数（第 387 批）
+
+- farmSupplies 中 free-speed 为 grow，minutes 为 3。free-food 为 thaw，使用时提交 applySupply、原有 requestId 与 supplyId，外加 plot、day（farm.sowing.day）及 sownToday。服务端在原事务核验种植盆、日期、已播数、库存与冻结状态。成功回执含 plot、day、sownToday、sowRemaining 为 1 和道具余额 remaining。
+- farm_sow_thaws 按账号、日期和种植盆记录核发与已使用次数，最多保有一次。sownToday 包括实际消耗的解冻次数，可能大于 10。使用 sowRemaining 判断能否继续种。重试按原回执号核对，当前库存、作物和剩余次数以返回的新快照为准。

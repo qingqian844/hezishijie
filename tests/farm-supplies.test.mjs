@@ -35,7 +35,7 @@ function fixture(t){
   const level=(xp=100)=>db.prepare("UPDATE farms SET data=json_set(data,'$.xp',?) WHERE account=?").run(xp,a);
   const stock=()=>read().supplies.stock;
   const balance=()=>store.getBoxCrystals(a).boxCrystals.balance;
-  const snapshot=()=>JSON.stringify(['users','farms','farm_receipts','farm_breeding','box_crystal_shop_receipts','box_crystal_wallets'].map(s=>db.prepare('SELECT * FROM '+s).all()));
+  const snapshot=()=>JSON.stringify(['users','farms','farm_receipts','farm_sowing_days','farm_sow_thaws','farm_planting_clocks','farm_breeding','box_crystal_shop_receipts','box_crystal_wallets'].map(s=>db.prepare('SELECT * FROM '+s).all()));
   const reject=(input,code,user=a)=>{
     const before=snapshot();
     assert.throws(()=>act(input,user),{code});assert.equal(snapshot(),before,code+' must not write');
@@ -88,20 +88,20 @@ test('four rapid uses on four beds cost four doses; each plant keeps its real XP
 });
 
 test('a bag cannot be spent on stale planting identities; nutrition is separate from magic and clears on harvest and removal',t=>{
-  const x=fixture(t);x.level();x.act(claim());const plant=x.plant(),first=use('free-food',plant);
+  const x=fixture(t);x.level();x.coins(50000);x.exchange(19);x.act(claim());x.act(buy('food'));const plant=x.plant(),first=use('food',plant);
   x.reject({...first,plot:5},'PLOT_LOCKED');x.reject({...first,plot:1},'FARM_PLANT_CHANGED');
   x.reject({...first,plantedAt:'0'},'FARM_SUPPLY_TARGET');
   x.reject({...first,jobId:randomUUID()},'FARM_SUPPLY_TARGET');
   x.reject({...first,bonus:900},'UNKNOWN_FIELD');
-  const result=x.act(first);assert.equal(result.supply.bonus,1);assert.equal(result.farm.plots[0].boostBonus,0);
+  const result=x.act(first);assert.equal(result.supply.bonus,2);assert.equal(result.farm.plots[0].boostBonus,0);
   x.reject(use('food',plant),'FARM_SUPPLY_FED');
   x.act({action:'water',plot:0});
   x.act(use('speed',plant));
   const picked=x.act({action:'harvest',plot:0});
-  assert.equal(picked.harvest.quantity,12);assert.equal(picked.harvest.foodBonus,1);
+  assert.equal(picked.harvest.quantity,13);assert.equal(picked.harvest.foodBonus,2);
   x.advance(1);const next=x.plant();assert.equal(next.foodBonus,undefined);
   x.reject(use('speed',plant),'FARM_PLANT_CHANGED');
-  x.reject(use('free-food',next),'FARM_SUPPLY_EMPTY');x.act(use('food',next));
+  x.reject(use('free-food',next),'FARM_SUPPLY_TARGET');x.act(use('food',next));
   x.act({action:'remove',plot:0,cropId:next.cropId,plantedAt:next.plantedAt});
   assert.equal(x.read().plots[0].foodBonus,undefined);assert.equal(x.read().magicCrystals,1);
 });
@@ -169,4 +169,68 @@ test('coins fund the pink bottle, not crystals; finish only a paid, active, owne
   assert.equal(x.act(request).supply.remaining,1);x.reject(apply(breeding.id),'FARM_SUPPLY_JOB_CHANGED');
   assert.equal(x.act({action:'collectBreed',jobId:breeding.id}).farm.seeds['22000003'],2);
   x.reject(apply(breeding.id),'FARM_SUPPLY_JOB_CHANGED');
+});
+
+function spendSlot(x,plot=0,leaveLast=false){
+  for(let i=0;i<10;i++){
+    const {cropId,plantedAt}=x.plant('22000001',plot);
+    if(i<9||!leaveLast)x.act({action:'remove',plot,cropId,plantedAt});
+  }
+}
+function thawDose(x,plot=0){
+  const farm=x.read();
+  return {action:'applySupply',requestId:randomUUID(),supplyId:'free-food',plot,
+    day:farm.sowing.day,sownToday:farm.plots[plot].sownToday};
+}
+test('免费营养剂只能解冻耗尽的空种植盆，重开、跨天及迟到的旧操作不多给',t=>{
+  const x=fixture(t);x.level();x.act(claim());spendSlot(x,0,true);
+  const dose=thawDose(x),p=x.read().plots[0];
+  x.reject(dose,'FARM_THAW_OCCUPIED');x.reject(use('free-food',p),'FARM_SUPPLY_TARGET');
+  x.reject({...dose,cropId:p.cropId},'FARM_SUPPLY_TARGET');
+  x.reject({...dose,sowRemaining:1},'UNKNOWN_FIELD');
+  x.act({action:'remove',plot:0,cropId:p.cropId,plantedAt:p.plantedAt});
+  x.reject({...dose,day:'1999-01-01'},'FARM_THAW_CHANGED');
+  x.reject({...dose,sownToday:9},'FARM_THAW_CHANGED');
+  x.reject({...dose,plot:5},'PLOT_LOCKED');x.reject(thawDose(x,1),'FARM_THAW_AVAILABLE');
+  x.db.prepare(`UPDATE farms SET data=json_set(data,'$.supplies.stock."free-food"',3) WHERE account=?`).run(x.a);
+  const r=x.act(dose);
+  assert.equal(r.supply.sowRemaining,1);assert.equal(r.supply.remaining,2);
+  assert.equal(r.farm.plots[0].sownToday,10);
+  assert.equal(r.farm.plots[1].sowRemaining,10);
+  x.reopen();assert.equal(x.read().plots[0].sowRemaining,1);
+  assert.equal(x.act(dose).replayed,true);x.reject({...dose,requestId:randomUUID()},'FARM_THAW_AVAILABLE');
+  const next=x.plant();assert.equal(next.sownToday,11);assert.equal(next.sowRemaining,0);
+  x.act({action:'remove',plot:0,cropId:next.cropId,plantedAt:next.plantedAt});
+  x.reject({...dose,requestId:randomUUID()},'FARM_THAW_CHANGED');
+  assert.equal(x.act(dose).farm.plots[0].sowRemaining,0);
+  x.act({action:'buy',cropId:'22000001',quantity:1});
+  x.reject({action:'sow',plot:0,cropId:'22000001'},'FARM_SOW_DAILY_LIMIT');
+  const second=thawDose(x);assert.equal(x.act(second).supply.remaining,1);
+  x.reopen();assert.equal(x.read().plots[0].sownToday,11);assert.equal(x.read().plots[0].sowRemaining,1);
+  x.advance(x.read().sowing.nextResetAt-x.time);
+  x.reject({...second,requestId:randomUUID()},'FARM_THAW_CHANGED');
+  assert.equal(x.act(second).farm.plots[0].sowRemaining,10);
+  assert.equal(x.stock()['free-food'],1);assert.equal(x.read().plots[0].sownToday,0);
+});
+test('免费生长剂按三分钟扣减，临近成熟不倒推，已发的旧版药效仍可核对',t=>{
+  const x=fixture(t);x.level();x.act(claim());const p=x.plant('22000002'),dose=use('free-speed',p);
+  const result=x.act(dose);assert.equal(result.supply.minutes,3);assert.equal(result.supply.removedMs,180000);
+  assert.equal(result.farm.plots[0].readyAt,p.readyAt-180000);
+  assert.equal(x.act(dose).replayed,true);assert.equal(x.stock()['free-speed'],0);
+  const y=fixture(t);y.level();y.act(claim());const last=y.plant();y.advance(170000);
+  assert.equal(y.act(use('free-speed',last)).supply.removedMs,10000);
+  // Original server receipts use the canonical SUPPLY_ACTIONS field order.
+  const old={action:'applySupply',requestId:randomUUID(),supplyId:'free-food',plot:0,cropId:last.cropId,plantedAt:last.plantedAt};
+  y.db.prepare('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)').run(randomUUID(),y.a,y.a,old.action,0,
+    JSON.stringify({requestId:old.requestId,supply:{intent:old,plot:0,cropId:last.cropId,plantedAt:last.plantedAt,bonus:1,remaining:0}}),y.time);
+  const receipt=y.act(old);assert.equal(receipt.replayed,true);assert.equal(receipt.supply.bonus,1);
+  assert.equal(receipt.farm.plots[0].sowRemaining,9);
+});
+test('保存失败同时回滚解冻、库存与回执',t=>{
+  const x=fixture(t);x.level();x.act(claim());spendSlot(x);
+  const dose=thawDose(x),before=x.snapshot();
+  x.db.exec("CREATE TRIGGER refuse_thaw BEFORE UPDATE ON farms BEGIN SELECT RAISE(ABORT,'interrupted'); END");
+  assert.throws(()=>x.act(dose),/interrupted/);assert.equal(x.snapshot(),before);
+  x.db.exec('DROP TRIGGER refuse_thaw');
+  assert.equal(x.act(dose).farm.plots[0].sowRemaining,1);assert.equal(x.stock()['free-food'],0);
 });

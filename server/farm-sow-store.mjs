@@ -26,6 +26,11 @@ export function createFarmSowStore({db,run}){
       AND json_type(detail,'$.planting.plot')='integer' AND json_extract(detail,'$.planting.plot') BETWEEN 0 AND 11
       AND date(created_at/1000.0,'unixepoch','+8 hours') IS NOT NULL
     GROUP BY actor,json_extract(detail,'$.planting.plot'),date(created_at/1000.0,'unixepoch','+8 hours');
+    CREATE TABLE IF NOT EXISTS farm_sow_thaws(
+      account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      plot INTEGER NOT NULL CHECK(plot BETWEEN 0 AND 11),day TEXT NOT NULL CHECK(length(day)=10),
+      issued INTEGER NOT NULL CHECK(issued>=1),used INTEGER NOT NULL CHECK(used>=0 AND issued-used BETWEEN 0 AND 1),
+      PRIMARY KEY(account,day,plot)) STRICT;
     CREATE TABLE IF NOT EXISTS farm_planting_clocks(
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
       plot INTEGER NOT NULL CHECK(plot BETWEEN 0 AND 11),
@@ -44,19 +49,37 @@ export function createFarmSowStore({db,run}){
     GROUP BY actor,json_extract(detail,'$.planting.plot')
     ON CONFLICT(account,plot) DO UPDATE SET last_planted_at=max(last_planted_at,excluded.last_planted_at);`);
   function view(account,time){
-    const sowing=farmSowClock(time),counts=new Map(db.prepare('SELECT plot,sown FROM farm_sowing_days WHERE account=? AND day=?').all(account,sowing.day).map(row=>[row.plot,row.sown]));
-    return {sowing,counts};
+    const sowing=farmSowClock(time),plots=new Map();
+    for(const row of db.prepare(`SELECT d.plot,d.sown,coalesce(t.issued,0) AS issued,coalesce(t.used,0) AS used
+      FROM farm_sowing_days d LEFT JOIN farm_sow_thaws t USING(account,day,plot)
+      WHERE d.account=? AND d.day=?`).all(account,sowing.day)){
+      plots.set(row.plot,{sownToday:row.sown+row.used,sowRemaining:sowing.dailyLimit-row.sown+row.issued-row.used});
+    }
+    return {sowing,plot:id=>plots.get(id)??{sownToday:0,sowRemaining:sowing.dailyLimit}};
+  }
+  // A dose restores a single use, never a stack. Keep the ten ordinary
+  // sowings intact, so a restart cannot regrant or erase a restored use.
+  function thaw(account,plot,day,sownToday,time){
+    const current=view(account,time),status=current.plot(plot);
+    if(day!==current.sowing.day||sownToday!==status.sownToday)
+      throw new ApiError(409,'FARM_THAW_CHANGED','播种记录已变化，请重新选择种植盆');
+    if(status.sowRemaining!==0)throw new ApiError(409,'FARM_THAW_AVAILABLE','这块田地还可以播种，请保留营养剂');
+    run(`INSERT INTO farm_sow_thaws(account,plot,day,issued,used) VALUES(?,?,?,1,0)
+      ON CONFLICT(account,day,plot) DO UPDATE SET issued=issued+1`,account,plot,day);
+    return {plot,day,sownToday,sowRemaining:1};
   }
   function consume(account,plot,time){
     const {day}=farmSowClock(time),result=run(`INSERT INTO farm_sowing_days VALUES(?,?,?,1,?)
       ON CONFLICT(account,plot,day) DO UPDATE SET sown=sown+1,updated_at=excluded.updated_at
       WHERE sown<?`,account,plot,day,time,FARM_SOW_RULES.dailyLimit);
-    if(result.changes!==1)throw new ApiError(409,'FARM_SOW_DAILY_LIMIT','这块种植槽今天已经播种10次，明天再来吧');
+    if(result.changes!==1&&run(`UPDATE farm_sow_thaws SET used=used+1
+        WHERE account=? AND day=? AND plot=? AND used<issued`,account,day,plot).changes!==1)
+      throw new ApiError(409,'FARM_SOW_DAILY_LIMIT','种植盆已冻结，可用免费营养剂恢复一次播种，或明天再来');
     const previous=db.prepare('SELECT last_planted_at FROM farm_planting_clocks WHERE account=? AND plot=?').get(account,plot)?.last_planted_at;
     const plantedAt=previous===undefined?time:Math.max(time,previous+1);
     if(!Number.isSafeInteger(plantedAt)||plantedAt<0)throw new ApiError(409,'FARM_PLANT_CLOCK_INVALID','种植身份时间无效');
     run('INSERT INTO farm_planting_clocks VALUES(?,?,?) ON CONFLICT(account,plot) DO UPDATE SET last_planted_at=excluded.last_planted_at',account,plot,plantedAt);
     return plantedAt;
   }
-  return {view,consume};
+  return {view,consume,thaw};
 }

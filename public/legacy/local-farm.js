@@ -490,7 +490,7 @@
   function remaining(plot){return Math.max(0,number(plot.readyAt)-sourceTime());}
   function timeText(ms){const seconds=Math.max(0,Math.ceil(ms/1000));if(seconds>=3600)return Math.floor(seconds/3600)+'小时'+Math.ceil(seconds%3600/60)+'分';if(seconds>=60)return Math.floor(seconds/60)+'分'+seconds%60+'秒';return seconds+'秒';}
   function sowHint(plot){return Number.isSafeInteger(plot?.sowRemaining)?' · 今日剩余播种 '+plot.sowRemaining+' 次':'';}
-  function plotName(plot){const row=knownSeed(plot.seedId||plot.cropId)||knownCrop(plot.cropId);return (plot.cropId?(row?.name||'作物')+(plot.ready?' · 可以收获':' · '+timeText(remaining(plot))):'第'+(number(plot.id)+1)+'块田地 · 点击播种')+sowHint(plot);}
+  function plotName(plot){const row=knownSeed(plot.seedId||plot.cropId)||knownCrop(plot.cropId);return (plot.cropId?(row?.name||'作物')+(plot.ready?' · 可以收获':' · '+timeText(remaining(plot))):'第'+(number(plot.id)+1)+'块田地 · '+(plot.sowRemaining===0?'已冻结':'点击播种'))+sowHint(plot);}
   function hideTip(){if(tip){tip.hidden=true;delete tip.dataset.tipPlot;delete tip.dataset.style;}}
   function clockProgress(plot){
     const length=Math.max(1,number(plot.readyAt)-number(plot.plantedAt));
@@ -511,6 +511,7 @@
     tip.dataset.style=above?'above':'below';tip.hidden=false;
     if(!plot.cropId){
       tip.append(make('strong','','第 '+(number(plot.id)+1)+' 块种植盆'));
+      if(plot.sowRemaining===0&&ownFarm()){tip.append(make('p','','已冻结 · 免费营养剂可恢复 1 次播种'));return;}
       tip.append(make('p','',Number.isSafeInteger(plot.sowRemaining)?'今日还能播种 '+plot.sowRemaining+' 次':ownFarm()?'点击选择种子':'空田地'));return;
     }
     const row=knownSeed(plot.seedId||plot.cropId)||knownCrop(plot.cropId);
@@ -611,7 +612,7 @@
   }
   function renderPlots(){
     if(!field)return;
-    const signature=JSON.stringify([ownFarm(),farm?.nextPlot,(farm?.plots||[]).map(plot=>[plot.id,plot.bed,plot.unlocked,plot.cropId,plot.seedId,plot.plantedAt,plot.boostBonus,plot.foodBonus,plot.stage,plot.ready,plot.watered,plot.sunned,plot.needsWater,plot.needsSun,SOURCE_CROPS.has(String(plot.cropId))?sourceCropStage(plot):null]),busy]);
+    const signature=JSON.stringify([ownFarm(),farm?.nextPlot,(farm?.plots||[]).map(plot=>[plot.id,plot.bed,plot.unlocked,plot.sowRemaining,plot.cropId,plot.seedId,plot.plantedAt,plot.boostBonus,plot.foodBonus,plot.stage,plot.ready,plot.watered,plot.sunned,plot.needsWater,plot.needsSun,SOURCE_CROPS.has(String(plot.cropId))?sourceCropStage(plot):null]),busy]);
     if(plotSignature===signature)return;plotSignature=signature;
     field.replaceChildren();
     if(farm?.nextPlot&&ownFarm()){
@@ -640,6 +641,10 @@
       });
       control.dataset.plot=String(plot.id);control.dataset.ready=String(!!plot.ready);control.style.left=(position[0]-84)+'px';control.style.top=(position[1]-43)+'px';control.style.zIndex=String(Math.round(position[1]));
       control.disabled=busy;control.append(make('span','farm-bed-image'));
+      if(!plot.cropId&&plot.sowRemaining===0){
+        control.classList.add('farm-frozen');
+        control.append(make('span','farm-frozen-label','已冻结'));
+      }
       if(plot.cropId){
         const row=knownCrop(plot.cropId);control.append(cropPicture(row,plot.stage,'farm-plant',sourceCropStage(plot)),make('span','farm-plant-hit'));
         if(plot.ready&&ownFarm()&&row)quickMark(plot,'harvest',position,row);
@@ -920,10 +925,10 @@
     if(seedCarry){
       const row=carriedSeed(),current=farm?.plots?.find(value=>value.id===plot.id);if(!row)return;
       if(!current||!current.unlocked||current.cropId){message('请选择一块空田地播种');return;}
-      if(current.sowRemaining===0){message('这块田地今天已经播种10次，明天再来吧');return;}
+      if(current.sowRemaining===0){message('种植盆已冻结，可用免费营养剂恢复一次播种，或明天再来');return;}
       act('sow',{plot:number(current.id),...seedSelection(row)},seedCarry.repeat?seedCarry:null);return;
     }
-    if(!plot.cropId){if(!ownFarm()){message('这是一块空田地');return;}if(plot.sowRemaining===0){message('这块田地今天已经播种10次，明天再来吧');return;}showDrawer('seeds',number(plot.id));return;}
+    if(!plot.cropId){if(!ownFarm()){message('这是一块空田地');return;}if(plot.sowRemaining===0){message('种植盆已冻结，可用免费营养剂恢复一次播种，或明天再来');return;}showDrawer('seeds',number(plot.id));return;}
     if(selectedTool&&ownFarm()){
       if(selectedTool==='boost'){boostPlant(plot);return;}
       if(plot.ready){message('作物已经成熟，点击“收获”收入仓库');showPlant(plot);return;}
