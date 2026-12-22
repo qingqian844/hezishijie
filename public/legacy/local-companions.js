@@ -385,6 +385,12 @@
       el.style.left='4px';el.style.right='auto';el.style.top='433px';icon.src='UI/spirit-learning/pink-bottle-native-v1.png';
       icon.alt='';icon.draggable=false;el.append(icon,make('span','','合成'));
     }
+    if(root.BoxClassroom){
+      const el=control('spirit-room-link','精灵教室',()=>root.BoxClassroom.open()),icon=make('img','');
+      el.style.left='4px';el.style.right='auto';el.style.top='498px';el.style.height='59px';
+      icon.src='UI/companions/tutorial/kunta-elder-v1.png';icon.alt='';icon.draggable=false;
+      el.append(icon,make('span','','教室'));
+    }
     container.append(node);updateBasket();Promise.resolve().then(checkNursery);
   }
   let visitBook=null;
@@ -641,7 +647,7 @@
   }
   function toolControl(label,className,fn,disabled=false){const el=button('spirit-tool '+className,label,fn);el.textContent=label;el.disabled=busy||disabled;panel.append(el);return el;}
   function utilityControls(){crystalLink();toolControl('孵化箱','spirit-incubator-link',()=>openIncubator());toolControl('精灵攻略','spirit-guide-link',()=>openGuide());if(spiritState?.fight?.status==='active')toolControl('继续战斗','spirit-fight-link',()=>openBattle());}
-  function spiritLocked(row){return row?.location==='expedition'||!!spiritState?.training?.some(task=>task.instanceId===row?.instanceId)||spiritState?.fight?.status==='active'&&(spiritState.fight.instanceId===row?.instanceId||!!spiritState.fight.party?.members.some(m=>m.instanceId===row?.instanceId));}
+  function spiritLocked(row){return !!row?.instanceId&&spiritState?.classmate===row.instanceId||row?.location==='expedition'||!!spiritState?.training?.some(task=>task.instanceId===row?.instanceId)||spiritState?.fight?.status==='active'&&(spiritState.fight.instanceId===row?.instanceId||!!spiritState.fight.party?.members.some(m=>m.instanceId===row?.instanceId));}
   function spiritCanPay(price){const coins=knownNumber(profile.coins),cost=knownNumber(price);return coins!==null&&cost!==null&&coins>=cost;}
   function spiritCanRest(row){return knownNumber(row?.hp)!==null&&knownNumber(row?.mp)!==null&&knownNumber(row?.stats?.maxHp)!==null&&knownNumber(row?.stats?.maxMp)!==null&&(row.hp<row.stats.maxHp||row.mp<row.stats.maxMp);}
   function spiritCanEvolve(row){const threshold=knownNumber(spiritCatalog?.rules?.evolutionLevel),level=knownNumber(row?.level);return !classic(row?.id)&&knownNumber(row?.evolution)===0&&threshold!==null&&level!==null&&level>=threshold&&spiritCanPay(spiritCatalog?.rules?.evolutionPrice);}

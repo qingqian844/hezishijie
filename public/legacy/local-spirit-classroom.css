@@ -1,0 +1,91 @@
+/* Fixed 1024×630 nursery stage, scaled by the existing mobile shell. */
+#spiritClassroom{position:absolute;inset:0;z-index:974;display:grid;place-items:center;background:#1c170c66;
+ color:#733b17;font:700 17px/1.35 "Microsoft YaHei",sans-serif;pointer-events:auto}
+#spiritClassroom *{box-sizing:border-box}
+#spiritClassroom :is(h2,h3,p){margin:0}
+#spiritClassroom [hidden]{display:none!important}
+#spiritClassroom img{object-fit:contain;max-width:none;pointer-events:none;user-select:none}
+#spiritClassroom button{font:inherit;cursor:pointer;padding:0 15px;height:39px;white-space:nowrap;color:#71380e;
+ border-radius:21px;border:2px solid #a65c28;background:linear-gradient(#fffbd9,#ffd374);
+ box-shadow:inset 0 2px #fffef1,0 2px #934720;text-shadow:0 1px #fff0ad}
+#spiritClassroom button:not(:disabled):hover{filter:brightness(1.1)}
+#spiritClassroom button:focus-visible{outline:3px solid #17c4d4;outline-offset:3px}
+#spiritClassroom button:not(:disabled):active{transform:translateY(2px)}
+#spiritClassroom .class-window{position:relative;width:884px;height:509px;border:10px solid #914719;border-radius:28px;
+ background:linear-gradient(#e69241 0,#ffda84 13%,#f5b661 14%,#ffce76 82%,#f0a453 84%,#ffda8e);
+ box-shadow:0 0 0 3px #562b18,0 6px 0 3px #622f1a,0 22px 24px #24120066,inset 0 0 0 5px #ffecad,inset 0 0 0 10px #d07834}
+#spiritClassroom h2{position:absolute;left:50%;transform:translateX(-50%);top:-26px;min-width:248px;line-height:60px;
+ border-radius:20px;background:linear-gradient(#55d6ba,#13877b 52%,#136158 53%,#158575);border:4px solid #155440;
+ font-size:34px;font-weight:900;letter-spacing:5px;text-align:center;color:#fff9cc;text-shadow:2px 3px #12544c;
+ box-shadow:inset 0 3px #91f6d2,0 4px #713b21}
+#spiritClassroom h2::before,#spiritClassroom h2::after{position:absolute;content:"";top:19px;left:12px;width:17px;height:17px;border-radius:50%;
+ background:radial-gradient(circle at 35% 25%,white,#ffda58 33%,#e58b17 80%);border:2px solid #8f4716}
+#spiritClassroom h2::after{left:auto;right:12px}
+#spiritClassroom .class-close{position:absolute;right:12px;top:11px;width:41px;height:41px;padding:0;font:bold 34px/32px Arial;
+ color:#fff;background:linear-gradient(#ffb542,#fa440a);text-shadow:0 1px #ba3311}
+#spiritClassroom .class-refresh{position:absolute;left:28px;top:17px;height:34px;font-size:16px}
+#spiritClassroom .class-credit{position:absolute;right:82px;top:14px;line-height:33px;min-width:137px;text-align:center;
+ background:#fff5cc;color:#914414;padding:0 17px;border:2px solid #bc6e28;border-radius:21px;box-shadow:inset 0 3px #ffd49a}
+#spiritClassroom :is(.class-students,.class-schedule,.class-board){position:absolute;top:65px;height:350px;
+ border:3px solid #b46728;border-radius:17px;background:#fff6d8;box-shadow:inset 0 3px #ffc267,0 2px #fcdf8b}
+#spiritClassroom .class-students{left:19px;width:269px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px}
+#spiritClassroom .class-students h3{font-size:20px;line-height:30px;color:#885121}
+#spiritClassroom .class-roster{display:grid;grid-template-columns:repeat(3,76px);gap:6px;justify-content:center}
+#spiritClassroom .class-pet{width:76px;height:112px;padding:1px 1px 5px;border:2px solid #ce7c35;display:grid;
+ justify-items:center;align-content:center;gap:1px;font-size:14px;line-height:16px;border-radius:13px;background:linear-gradient(#fff9d9,#ffdea0)}
+#spiritClassroom .class-pet[aria-pressed=true]{background:linear-gradient(#e3ffd4,#92e3bd);border-color:#08705b;box-shadow:inset 0 0 0 2px white,0 3px #096b59;color:#185e4d}
+#spiritClassroom .class-pet b{white-space:normal}
+#spiritClassroom .class-icon{width:60px;height:60px}
+#spiritClassroom .class-pet small{font:700 13px Arial,sans-serif;color:#6e3618}
+#spiritClassroom .class-empty{margin:auto 14px;text-align:center;font-size:17px;line-height:29px}
+#spiritClassroom .class-bag{margin-top:auto;height:36px;min-width:139px;font-size:16px}
+#spiritClassroom :is(.class-schedule,.class-board){left:298px;right:20px;padding:10px 13px}
+#spiritClassroom .class-times{line-height:30px;font-size:18px;color:#8b4918;text-align:center}
+#spiritClassroom .class-hours{margin:4px 0 9px;text-align:center;color:#fffdea;background:#18776b;line-height:32px;border-radius:11px}
+#spiritClassroom .class-offer{display:grid;grid-template-columns:121px 60px 96px 94px 102px;gap:3px;align-items:center;
+ background:#ffecaf;border:2px solid #e0a650;border-radius:14px;padding:0 9px;margin:7px 0;height:78px;text-align:center}
+#spiritClassroom .class-offer strong{font-family:Arial,sans-serif}
+#spiritClassroom .class-offer>span{font-size:16px;color:#8f441e}
+#spiritClassroom .class-offer>span+span{color:#105f58}
+#spiritClassroom .class-subject{display:grid;gap:3px}
+#spiritClassroom .class-subject b{font-size:20px}
+#spiritClassroom .class-subject span{font-size:14px}
+#spiritClassroom :is(.class-start,.class-collect,.class-submit,.class-retry){color:white;text-shadow:0 2px #155848;border-color:#0d635a;
+ background:linear-gradient(#58dcbc,#22a98d 48%,#09806a 49%,#119c83);box-shadow:inset 0 2px #deffdb,0 2px #0b6250}
+#spiritClassroom .class-status{position:absolute;top:423px;left:21px;right:21px;line-height:24px;font-size:17px;text-align:center;
+ color:#61330e;text-shadow:0 1px #ffda9f}
+#spiritClassroom .class-source{position:absolute;bottom:17px;left:0;right:0;text-align:center;font-size:13px;color:#874715}
+#spiritClassroom .class-wait{position:absolute;top:177px;left:32px;right:32px;text-align:center;line-height:35px;font-size:20px}
+#spiritClassroom .class-retry{position:absolute;left:350px;width:164px;top:254px}
+#spiritClassroom .class-pupil{gap:7px}
+#spiritClassroom .class-focus{width:142px;height:114px;filter:drop-shadow(0 5px 2px #b785464d)}
+#spiritClassroom .class-ticket{font-size:16px;color:#963913}
+#spiritClassroom .class-timer{color:#137164;font-size:18px}
+#spiritClassroom .class-track{appearance:none;display:block;width:214px;height:14px;overflow:hidden;
+ border:2px solid #8e5527;border-radius:16px;background:#ffd98c}
+#spiritClassroom .class-track::-webkit-progress-bar{background:#ffd98c}
+#spiritClassroom .class-track::-webkit-progress-value{background:linear-gradient(#6ceccd,#159575)}
+#spiritClassroom .class-track::-moz-progress-bar{background:#159575}
+#spiritClassroom .class-pupil button{margin-top:4px;min-width:176px}
+#spiritClassroom .class-board{background:radial-gradient(ellipse at top,#357663,#144a42);color:#fffbd1;border:6px solid #a56431;
+ padding:14px 22px;box-shadow:inset 0 0 0 3px #623513,inset 0 0 35px #002c2b,0 3px #79421f}
+#spiritClassroom .class-board h3{font-size:25px;line-height:46px;letter-spacing:3px;color:#fff1a3;border-bottom:2px dashed #81b698}
+#spiritClassroom .class-teacher{position:absolute;right:11px;bottom:54px;width:121px;height:148px;filter:drop-shadow(0 4px 3px #062824)}
+#spiritClassroom .class-lesson{width:372px;font-size:19px;line-height:1.62;padding-top:17px}
+#spiritClassroom .class-lesson b{color:#aaefd4;line-height:1.32;font-size:21px}
+#spiritClassroom .class-lesson p{margin-top:9px}
+#spiritClassroom .class-pages{position:absolute;bottom:16px;left:20px;right:20px;display:flex;justify-content:center;gap:10px}
+#spiritClassroom .class-pages button{min-width:98px;border-color:#90cbb4;box-shadow:none;text-shadow:none;color:white;background:#104539}
+#spiritClassroom .class-board button[aria-pressed=true]{background:#ffe28e;color:#682f0d;border-color:#f9ae33}
+#spiritClassroom .class-answers{display:flex;gap:12px;margin-top:12px}
+#spiritClassroom .class-answer{min-width:118px;background:#d7ffde;border-color:#78d6b1;box-shadow:none;text-shadow:none;color:#124438}
+#spiritClassroom .class-feedback{font-size:17px;line-height:1.5}
+#spiritClassroom .class-veil{position:absolute;inset:0;display:grid;place-items:center;background:#2f1c0f73;border-radius:17px}
+#spiritClassroom .class-decision{width:516px;min-height:245px;display:grid;align-content:center;gap:15px;text-align:center;
+ padding:20px;border:5px solid #a25522;border-radius:23px;background:#fff6d6;box-shadow:0 0 0 3px #ffd778,0 6px #663016}
+#spiritClassroom .class-decision h3{font-size:25px;color:#0a7068}
+#spiritClassroom .class-decision p{font-size:19px}
+#spiritClassroom .class-decision small{font-size:15px}
+#spiritClassroom .class-ops{display:flex;gap:24px;justify-content:center}
+#spiritClassroom .class-ops button{min-width:126px;height:43px}
+#spiritClassroom button:disabled{cursor:default;filter:grayscale(.67);opacity:.72;box-shadow:none}

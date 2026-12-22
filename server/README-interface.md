@@ -573,3 +573,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET `/api/spirits/shop` 在线本人精灵小屋返回 profile、serverTime、shop（场景、站台、余额、单笔上限、三项药品报价及现存份数、最近订单）。POST `/api/spirits/shop/action` 仅接受 action=buy、medicineId、quantity、unitPrice、currency=coins、expectedCoins、expectedStock、version=1、server、confirmed=true、requestId（UUID）。
 - 按服务端单价和数量结算，余额或持有量变更时要求重新确认。共用精灵药品库存，扣费、发货与订单同事务保存。相同请求重试时返回该笔 receipt、replayed=true 及实时库存，即使用过药也不补发。
+
+### 精灵教室（第 368 批）
+
+- GET `/api/spirits/classroom` 返回本人在线小屋的 profile、serverTime 和 classroom（本时段或下次开放区间、课表、随身精灵、当前课程、学分、结课计数与最近记录）。POST `/api/spirits/classroom/action` 共用 requestId（UUID）、confirmed=true、version=1、server。action=enter 另传 subject（primary、middle、college）、instanceId、expectedXp、opensAt。finish 和 leave 仅另传 lessonId。
+- 按服务端时间核对开课与可容纳课时，每次仅锁定本人一只精灵。提前退课无奖励，到点只可结课，过时仍能领取。课时、精灵经验、学分、当前课程和请求回执在同一事务中更新。重复请求返回原 receipt 和当前状态，原单不能作用于下一课。`/api/spirits` 有进行中的课程时返回 spirits.classmate 实例号。
