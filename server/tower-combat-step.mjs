@@ -21,8 +21,20 @@ export function advanceTowerCombat(b,move,time){
   b.defends++;b.enemyHp=Math.max(0,b.enemyHp-damage);line='格挡反击造成'+damage+'点伤害。';
  }
  else{b.focusUsed=true;b.playerHp=Math.min(b.playerMaxHp,b.playerHp+b.rules.focusHeal);line='凝神恢复'+b.rules.focusHeal+'点体力。';}
+ const counter=b.target.raid&&b.target.counterSkill;
+ const due=b.enemyHp>0&&counter&&(b.turn+1)%counter.period===0;
+ if(due&&first){
+  b.counterSkill={name:counter.name,turn:b.turn+1,guarded:false,preempted:true};
+  line+=' 打断'+counter.name+'！';
+ }
  if(b.enemyHp>0&&!first){
   let damage=move==='defend'?b.rules.defendedDamage:b.target.combat.attackDamage;
+  if(due){
+   const guarded=move==='defend';
+   if(!guarded)damage+=counter.bonus;
+   b.counterSkill={name:counter.name,turn:b.turn+1,guarded};
+   line+=' '+counter.name+(guarded?'被格挡！':'！');
+  }
   if(skill?.block){
    b.skill.blocked=Math.min(skill.block,damage);damage-=b.skill.blocked;
    line+='抵挡反击'+b.skill.blocked+'点。';

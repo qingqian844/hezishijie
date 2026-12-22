@@ -530,3 +530,32 @@ test('诺亚遗迹宝箱 · 核对面具持有信息。未抽到时说明常规�
  const later=await boot();press(later,'宝箱记录');assert.match(later.app.textContent,/未抽到面具.*六关地图/);
  assert.equal(actions(later).length,0);
 });
+
+test('十月首领 · 太空头盔入场、跳踢提示、格挡、刷新和回包校验',async t=>{
+ const {sceneActivity}=await import('./helpers/scene-activity.mjs');
+ const g=sceneActivity(t),p=g.player('发条星旅','midao'),a=p.account;
+ const read=()=>g.store.getKunta(a),act=body=>g.store.kuntaAction(a,clone(body),p.context);
+ g.store.yinweiMissionAction(a,{action:'guard',missionId:1});
+ act({action:'enroll',expectedRevision:0,requestId:'planet-client-enroll'});
+ p.visit('blackHole');
+ g.db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.caps',json(?),'$.outfit.hat','10007') WHERE account=?")
+  .run(JSON.stringify([['10007','10007',0,'Infinity']]),a);
+ const boot=async(packet=read())=>{const e=ui(a,{scene:'blackHole',search:'?area=9'});await e.boot(packet);return e;};
+ const accept=async e=>{const m=posted(e);e.ack(m,act(m.options.body));await settle();g.tick(480);e.tick(480);};
+ const e=await boot();
+ press(e,'挑战发条芭蕾熊');assert.match(e.app.textContent,/★★★★.*70–75.*发条芭蕾熊.*凌空跳踢.*好奇号舰长面具/);
+ press(e,'备战发条芭蕾熊');press(e,'战斗');press(e,'再想想');assert.equal(actions(e).length,0);
+ press(e,'战斗');press(e,'确认入场');assert.equal(posted(e).options.body.orders,0);
+ await accept(e);
+ assert.match(e.get('.ex-kick').textContent,/第 3 回合/);
+ for(let i=0;i<2;i++){press(e,'武器攻击');await accept(e);}
+ const live=await boot();
+ assert.match(live.app.textContent,/凌空跳踢！格挡可免去额外伤害/);
+ press(live,'格挡');await accept(live);
+ assert.match(live.app.textContent,/跳踢被格挡.*第 6 回合/);
+ for(const change of [b=>b.target.counterSkill.period++,b=>b.counterSkill.turn++,b=>b.counterSkill.guarded=false,b=>delete b.counterSkill]){
+  const packet=read();change(packet.kunta.expedition);
+  const broken=await boot(packet);assert.ok(broken.button('重新读取'));
+  assert.equal(broken.button('武器攻击'),undefined);
+ }
+});

@@ -738,3 +738,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 已登记角色读取 `kunta.summerCase`，含 `wins`、`goal` 和 `owned`。服务器用角色进度及实有的 `relic:61020023` 计算。尚未获得且开战符合时段时冻结 `tower.summer.caseStart`，先前已开的战局不补记。
 - 塔战的有效首胜按原时段与领奖记录核算，`receipt` 与 `growth` 同存 `summerCase.{before,after}`。达到 3 时在 `itemsGranted` 附同一个实例，沿用法宝装备流程。与当前胜利、首胜奖励、榜单积分同事务，不接收客户端次数或物品编号。
+
+### 黑洞十月探险和跳踢（第 404 批）
+
+- `blackHole` 的 `startRaid` 用 `areaId=9`、`depth=1`、`orders=0`、`energy=0`，不传 `airMs`。`boss` 的星数与旧等级建议仅用于展示。`openRaidChest` 核验佩戴和胜利进度，账本与六关分开。
+- 服务端冻结 `target.counterSkill` 的名称、周期与加伤。`expeditionTurn` 沿用武器攻击、格挡、凝神，触发时保留最近一次 `counterSkill.{name,turn,guarded}`。先手卡打断时附 `preempted=true`，本回合不反击。客户端按确认过的体力与回合播放，刷新不多算一招。

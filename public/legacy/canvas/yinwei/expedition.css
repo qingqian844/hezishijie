@@ -347,3 +347,16 @@
 .ex-air-pack.open:focus-visible{outline:3px solid white;outline-offset:3px}
 .ex-shellfish{display:block;width:90px;height:87px;background:url("/legacy/UI/expeditions/clam.svg") left center/200% 100% no-repeat}
 .ex-air-pack.open .ex-shellfish{background-position:right center}
+
+.ex-boss .ex-raid-road{background:linear-gradient(160deg,#422662,#212e52);border-color:#46283e;box-shadow:inset 0 0 0 2px #d49344}
+.ex-boss .ex-raid-road li{display:grid;grid-template-columns:190px 1fr;grid-template-rows:26px 1fr 25px;
+ column-gap:21px;justify-items:center;padding:9px 24px;border-radius:18px}
+.ex-boss .ex-raid-road img{height:99px}
+.ex-boss .ex-boss-tip{grid-area:1/2/4/3;align-self:center;justify-self:stretch;text-align:left;padding:19px 26px;
+ background:linear-gradient(115deg,#49365e,#262b52);border-radius:17px;color:#fff3cf;border:2px solid #814433}
+.ex-boss-tip strong{font-size:23px;line-height:26px;color:#ffdc62}.ex-boss-tip p{margin:6px 0;font-weight:700;font-size:17px}
+.ex-boss-tip small{color:#ffe8bd;font-size:15px}
+.ex-kick{position:absolute;left:50%;top:192px;transform:translateX(-50%);z-index:4;background:#402956eb;
+ color:#fff5b4;font:bold 17px/25px "Microsoft YaHei",sans-serif;padding:5px 18px;
+ border-radius:20px;border:2px solid #fed470;white-space:nowrap;box-shadow:0 2px 5px #280d2199}
+.ex-kick.warning{background:#a8262a;color:white}

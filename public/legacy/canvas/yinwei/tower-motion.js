@@ -3,7 +3,7 @@
  * transport, storage, rewards, damage formula or automatic-turn scheduling. */
 (function(root){
   'use strict';
-  const moves=Object.freeze({punch:'不胜拳拳',wheel:'无敌风火轮',kick:'闪电弹弹腿',spin:'急速旋转',leaf:'树叶飞镖',charge:'撞',guard:'格挡反击'});
+  const moves=Object.freeze({punch:'不胜拳拳',wheel:'无敌风火轮',kick:'闪电弹弹腿',spin:'急速旋转',leaf:'树叶飞镖',charge:'撞',skyKick:'凌空跳踢',guard:'格挡反击'});
   function create({stage,actors,paintDefeat}){
     const timers=new Set(),seen=new Set(),effects=new Set();let epoch=0,active=false,disposed=false;
     const reduced=()=>!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -24,7 +24,7 @@
         }else{n.textContent=skill.name;n.title='新春法宝 · '+skill.name;}
         if(!reduced())effect('tw-festival-flare',side,680);return;
       }
-      const n=effect('tw-skill-caption '+side,side,1100);n.textContent=moves[kind]||kind;n.title='原片动作造型；服务器回执未提供技能名称';n.setAttribute('aria-label','动作造型：'+n.textContent);}
+      const n=effect('tw-skill-caption '+side,side,1100);n.textContent=moves[kind]||kind;n.title=kind==='skyKick'?'发条芭蕾熊的技能 · 本地动作':'原片动作造型；服务器回执未提供技能名称';n.setAttribute('aria-label','动作造型：'+n.textContent);}
     function echo(side,dir,offset,y,angle){if(reduced())return;const original=pose(side).querySelector('canvas')||pose(side).querySelector('img');if(!original)return;
       const n=effect('tw-actor-echo',side,360),copy=make(original.tagName==='CANVAS'?'canvas':'img','');if(original.tagName==='CANVAS'){copy.width=original.width;copy.height=original.height;copy.getContext('2d')?.drawImage(original,0,0);}else{copy.src=original.src;copy.alt='';}n.append(copy);n.style.transform='translate('+(offset-dir*45)+'px,'+y+'px) rotate('+angle+'deg)';}
     function distance(side){const width=stage.clientWidth||1024,me=Number.isFinite(actors.me.offsetLeft)?actors.me.offsetLeft:141,en=Number.isFinite(actors.enemy.offsetLeft)?actors.enemy.offsetLeft:width-311;return (side==='me'?en-me:me-en)-(side==='me'?58:-58);}
@@ -43,6 +43,14 @@
           transform(side,0,20,-5*dir,1.07,.76,180);const leaf=effect('tw-leaf-projectile',side,550);leaf.style.transition='transform 330ms linear';later(()=>{leaf.style.transform='translateX('+travel+'px) rotate('+(560*dir)+'deg)';},20);
         }else if(kind==='spin'){
           transform(side,travel*.46,-95,180*dir,1,.8,130);echo(side,dir,travel*.46,-95,160*dir);later(()=>{transform(side,travel,-12,720*dir,1.12,.8,200);echo(side,dir,travel*.75,-50,520*dir);},130);
+        }else if(kind==='skyKick'){
+          transform(side,travel*.33,-155,-48*dir,.96,1.06,165);
+          echo(side,dir,travel*.23,-94,-33*dir);
+          later(()=>{
+            transform(side,travel,-12,28*dir,1.1,.94,170);
+            pose(side).append(effect('tw-kick-streak',side,410));
+            echo(side,dir,travel*.68,-78,13*dir);
+          },166);
         }else if(kind==='charge'){
           transform(side,travel*.5,-3,8*dir,1.28,.69,130);echo(side,dir,travel*.45,0,8*dir);later(()=>{transform(side,travel,7,13*dir,1.25,.78,190);echo(side,dir,travel*.78,0,13*dir);},130);
         }else{

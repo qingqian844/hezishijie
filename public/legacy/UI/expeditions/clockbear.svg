@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>发条芭蕾熊</title>
+ <defs>
+  <radialGradient id="copper" cx=".32" cy=".24" r=".84">
+   <stop stop-color="#ffdc96"/><stop offset=".55" stop-color="#d7843b"/><stop offset="1" stop-color="#83422d"/>
+  </radialGradient>
+  <linearGradient id="key" x2=".15" y2="1">
+   <stop stop-color="#ffffde"/><stop offset=".3" stop-color="#ffda60"/><stop offset="1" stop-color="#c47624"/>
+  </linearGradient>
+  <linearGradient id="pink" x2=".15" y2="1">
+   <stop stop-color="#fff2de"/><stop offset=".43" stop-color="#ff9cb4"/><stop offset="1" stop-color="#ce386c"/>
+  </linearGradient>
+  <g id="ear">
+   <circle r="16" fill="url(#copper)"/>
+   <circle r="10" fill="#994735" stroke-width="1.6"/>
+   <path fill="#ffad89" stroke="none" d="M-8 2Q-8-8-1-8Q7-9 8-2Q0-5-8 2Z"/>
+  </g>
+ </defs>
+ <g stroke="#432332" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+  <g transform="rotate(16 118 67)" fill="url(#key)">
+   <path d="M107 71h42v9h-42Z"/>
+   <path fill-rule="evenodd" d="M147 75C162 46 120 56 133 75C120 96 162 103 147 75ZM139 67a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm1 12a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z"/>
+  </g>
+  <g fill="url(#copper)">
+   <path d="M72 94 49 113 33 99l-12 10q16 24 31 23 15-4 34-26Z"/>
+   <path d="m82 104 12 32 15-4-2-36Z"/>
+   <path d="M62 74Q39 80 24 59L12 73Q35 106 67 91ZM98 82Q116 69 118 44L134 40Q140 77 108 96Z"/>
+   <circle cx="17" cy="63" r="13"/><circle cx="126" cy="37" r="14"/>
+   <ellipse cx="81" cy="87" rx="30" ry="27"/>
+  </g>
+  <g fill="url(#pink)">
+   <path d="M24 114Q7 109 15 92q7-8 21 8l-9 3 8 4Z"/>
+   <path d="M91 129q9 5 18-3l5 9q-8 9-20 5Z"/>
+   <path d="M50 94Q40 101 36 112l14 1-4 7 22-2 9 6 12-6 13 3 9-4 15 1-5-8 8-2-23-19Z"/>
+   <path d="M51 89Q37 92 29 103q14 11 23 5 9 11 21 4 10 11 23-1 9 4 16-4 11 4 17-5-11-10-22-16Z"/>
+  </g>
+  <path d="m58 93-6 15m22-11-1 15m18-16 5 15m7-19 9 15" fill="none" stroke="#a73662" stroke-width="1.8"/>
+  <path fill="#fff0ce" d="M53 80q16 10 52-3l4 11q-24 15-59 3Z"/>
+  <path fill="url(#key)" d="M75 81 88 88 78 99 65 90Z"/>
+  <g transform="rotate(-9 76 49)">
+   <use href="#ear" x="39" y="27"/><use href="#ear" x="105" y="26"/>
+   <path fill="url(#copper)" d="M73 14Q112 13 116 47q6 31-37 34Q26 84 28 51q0-37 45-37Z"/>
+   <rect x="31" y="33" width="76" height="32" rx="15" fill="#552d3b"/>
+   <rect x="34" y="36" width="69" height="24" rx="12" fill="#21243b" stroke="#fcbe55" stroke-width="1.6"/>
+   <path stroke="#55f9ff" stroke-width="4.5" fill="none" d="m42 43 11 7-9 3m46-10-11 7 9 3"/>
+   <path fill="#ffe5ad" d="M62 51q21-2 22 14-1 13-19 13-21 0-20-13 1-13 17-14Z"/>
+   <path fill="#372134" d="m58 57 12 1-6 5Z"/>
+   <path d="M64 63v1q-3 7-9 3m9-3q4 7 10 3" fill="none" stroke-width="2"/>
+   <path fill="url(#key)" d="m58 20-6-14 13 6 8-10 7 11 13-5-5 15Z"/>
+   <path d="M72 10l4 6-5 4-4-5Z" fill="#f44873" stroke-width="1.5"/>
+  </g>
+ </g>
+</svg>

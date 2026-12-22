@@ -1,6 +1,8 @@
 // 2012-09-13 5068 113136 (entry), 7k7k 532286 (roster) and 528968
 // (chests). 7k7k 528982 names the desert route, its foes and fees.
 // 5068 114351 describes the two underwater enemies, air, clam and mask.
+// The October clockwork bear (5068 116274) precedes the six collectible
+// grades. Keep the original recommended range as an annotation only.
 // Order, combat values, air timing, chest contents and durable entry are local.
 // Keep this progression separate from the six XML collectible grades.
 import {ApiError} from './auth.mjs';
@@ -15,14 +17,20 @@ const routes=[
  {id:6,name:'夺回诺亚遗迹',scene:'deepSea',arena:'underwater',requires:null,orders:0,energy:0,
   oxygen:{initialMs:36000,periodMs:12000,openMs:7000,bonusMs:12000,limit:3},
   reward:{itemId:'64000009',name:'玻璃珠',quantity:3},
-  mask:'mask:boss-6-1',enemies:[['蟹将','crab'],['深海虾兵','shrimp']]}
+  mask:'mask:boss-6-1',enemies:[['蟹将','crab'],['深海虾兵','shrimp']]},
+ {id:9,name:'挑战发条芭蕾熊',scene:'blackHole',arena:'fortress',requires:null,orders:0,energy:0,
+  reward:{itemId:'64000008',name:'积木块',quantity:3},mask:'mask:boss-9-1',
+  boss:{stars:4,range:'70–75',maskName:'好奇号舰长面具'},
+  enemies:[['发条芭蕾熊','clockbear',{level:14,xp:45,
+   combat:{maxHp:106,attackDamage:12,guard:2,strength:12,agility:13,attribute:'普通'},
+   counterSkill:{name:'凌空跳踢',period:3,bonus:14}}]]}
 ];
 const raids=routes.map(({id,name,scene,arena,enemies,...terms})=>({
- id,name,scene,...terms,stages:enemies.map(([enemy,art],i)=>{
+ id,name,scene,...terms,stages:enemies.map(([enemy,art,traits],i)=>{
   const depth=i+1,attackDamage=5+depth;
   return {id,scene,name:enemy,area:name,art,arena,depth,raid:true,key:'raid:'+id+':'+depth,
    xp:10+depth*5,level:2+depth*2,combat:{maxHp:26+depth*8,attackDamage,guard:Math.floor(depth/2),
-    strength:attackDamage,agility:7+depth,attribute:'普通'}};
+    strength:attackDamage,agility:7+depth,attribute:'普通'},...traits};
  })
 }));
 export const raidCatalog=()=>structuredClone(raids);

@@ -366,3 +366,79 @@ test('诺亚遗迹 · 如果在六关收藏时已获得螃蟹将军面具，开�
  assert.equal(send(chest()).chest.maskResult,'complete');assert.equal(stock(),6);
  assert.deepEqual(read().bag,original.bag);
 });
+
+function planet(t){
+ const x=setup(t,9);
+ const gear=()=>x.db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.caps',json(?),'$.outfit.hat','10007') WHERE account=?")
+  .run(JSON.stringify([['10007','10007',0,'Infinity']]),x.a);
+ const step=(b,move)=>x.send(x.turn(b,move)).kunta.expedition;
+ return {...x,gear,step};
+}
+
+test('发条星球 · 十月芭蕾熊要戴太空头盔，第三回合跳踢可格挡，击退或撤离后不串入六关',t=>{
+ const {spec,seed,read,gear,send,request,begin,progress,finish,step,turn,stock}=planet(t);
+ assert.deepEqual(spec.boss,{stars:4,range:'70–75',maskName:'好奇号舰长面具'});
+ assert.equal(spec.stages.length,1);
+ assert.throws(()=>begin(),{code:'EXPEDITION_GEAR'});
+ gear();seed(34,82,2800);
+ assert.throws(()=>begin({orders:1}),{code:'EXPEDITION_RAID_TERMS'});
+ assert.throws(()=>begin({airMs:36000}),{code:'EXPEDITION_RAID_AIR'});
+ assert.throws(()=>begin({depth:2}),{code:'EXPEDITION_RAID_TERMS'});
+ const before=read(),start=begin();
+ assert.equal(start.target.name,'发条芭蕾熊');
+ assert.deepEqual(start.entry,{orders:0,energy:0});
+ const second=step(step(start,'attack'),'attack');
+ assert.equal(second.counterSkill,undefined);assert.equal(start.playerHp-second.playerHp,24);
+ const cmd=turn(second),third=send(cmd).kunta.expedition;
+ assert.equal(second.playerHp-third.playerHp,26);
+ assert.deepEqual(third.counterSkill,{guarded:false,turn:3,name:'凌空跳踢'});
+ assert.match(third.log.at(-1),/凌空跳踢/);assert.equal(send(cmd).replayed,true);
+ assert.equal(read().expedition.playerHp,third.playerHp);
+ send(request('leaveExpedition',{expeditionId:start.id}));
+ assert.equal(progress().wins.length,0);assert.equal(stock(),before.relicStock['64000008']);
+ const again=begin({gate:3}),two=step(step(again,'attack'),'attack'),three=step(two,'defend');
+ assert.deepEqual(three.counterSkill,{guarded:true,turn:3,name:'凌空跳踢'});
+ assert.equal(three.playerHp,two.playerHp);assert.equal(two.enemyHp-three.enemyHp,4);
+ assert.match(three.log.at(-1),/跳踢被格挡/);
+ const {b,last}=finish(three);
+ assert.equal(b.status,'won');assert.equal(send(last).replayed,true);
+ assert.equal(progress().wins.length,1);assert.equal(b.receipt.xpAdded,45);
+ assert.equal(read().secretOrders,34);assert.equal(read().dojo.energy,82);
+ assert.deepEqual(read().explored,before.explored);
+ const regular=send(request('startExpedition',{areaId:9,gate:1,depth:1,expectedRevision:read().revision})).kunta.expedition;
+ assert.equal(regular.target.name,'好奇号舰长');assert.equal(regular.target.counterSkill,undefined);
+ const end=finish(regular).b;assert.equal(end.counterSkill,undefined);assert.ok(end.receipt.first);
+});
+
+test('发条星球 · 宝箱与六关收集分开，失败回滚后同一请求只能发三块积木',t=>{
+ const {spec,seed,gear,read,begin,send,finish,stock,chest,db,count,progress}=planet(t);
+ gear();seed(0,100,3100);
+ assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_INCOMPLETE'});
+ const {b}=finish(begin());assert.equal(b.status,'won');
+ const before=stock(),cmd=chest();
+ db.exec("CREATE TRIGGER failed_box BEFORE INSERT ON kunta_events WHEN NEW.source_kind='raidChest' BEGIN SELECT RAISE(ABORT,'chest failed'); END");
+ assert.throws(()=>send(cmd),/chest failed/);
+ assert.equal(progress().chest,null);assert.equal(stock(),before);assert.equal(count('raidChest'),0);
+ db.exec('DROP TRIGGER failed_box');
+ const prize=send(cmd).chest;
+ assert.equal(prize.name,'积木块');assert.equal(prize.quantity,3);
+ assert.ok(['miss','won'].includes(prize.maskResult));
+ assert.equal(read().bag.filter(i=>i.itemId===spec.mask).length,prize.maskResult==='won'?1:0);
+ assert.deepEqual(send(cmd).chest,prize);assert.equal(stock(),before+3);
+ assert.equal(count('raidChest'),1);assert.throws(()=>send(chest()),{code:'EXPEDITION_RAID_TAKEN'});
+});
+
+test('芭蕾熊 · 凝神、格挡后才出手，先手卡打断第三回合跳踢，重放不多用卡',t=>{
+ const {seed,gear,db,a,begin,send,step,read,turn,finish}=planet(t);
+ gear();seed(30,100,3200);
+ db.prepare("UPDATE kunta_state SET data=json_set(data,'$.activeCard','60000019','$.cardStock',json(?)) WHERE account=?")
+  .run(JSON.stringify({'60000019':1}),a);
+ let b=step(step(begin(),'focus'),'defend');
+ const cmd=turn(b),first=send(cmd).kunta.expedition;
+ assert.equal(first.playerHp,b.playerHp);assert.equal(first.counterSkill.preempted,true);
+ assert.match(first.log.at(-1),/打断凌空跳踢/);assert.equal(send(cmd).replayed,true);
+ b=step(step(step(first,'attack'),'attack'),'attack');
+ assert.equal(b.counterSkill.turn,6);assert.ok(!b.counterSkill.preempted);
+ assert.equal(first.playerHp-b.playerHp,50);
+ finish(b);assert.equal(read().supplies.active,null);
+});

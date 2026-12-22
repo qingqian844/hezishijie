@@ -78,6 +78,18 @@
    Number.isSafeInteger(o.lastWindow)&&(o.count?o.lastWindow>=o.count:o.lastWindow===0)&&
    b.expiresAt===b.startedAt+rules.initialMs+o.count*rules.bonusMs;
  }
+ function validCounter(b,target){
+  const expected=target?.counterSkill,skill=b.target?.counterSkill,hit=b.counterSkill;
+  if(!expected)return !skill&&!hit;
+  if(skill?.name!==expected.name||skill.period!==expected.period||skill.bonus!==expected.bonus||
+     !Number.isSafeInteger(skill.period)||skill.period<2||!Number.isSafeInteger(skill.bonus)||skill.bonus<1)return false;
+  // A lethal player strike ends that turn before the foe has a chance to reply.
+  const turns=b.turn-(b.enemyHp===0?1:0),last=turns-turns%skill.period;
+  if(last===0)return !hit;
+  return hit?.name===skill.name&&hit.turn===last&&typeof hit.guarded==='boolean'&&
+    (!hit.preempted||hit.preempted===true&&b.card?.effect==='first'&&b.card.used&&!hit.guarded)&&
+    (b.turn!==last||hit.guarded===(b.lastMove==='defend'));
+ }
  function validRaidMask(spec,prize,bag){
   if(!spec.mask)return !prize.mask&&!prize.maskResult;
   const held=bag.find(m=>m.itemId===spec.mask&&m.type==='mask');
@@ -112,7 +124,7 @@
     !catalog.habitats||!catalog.rules||value!==null&&(!value||value.account!==owner||!Number.isSafeInteger(value.revision)||
     value.revision<(k?.revision??0)||!value.dojo||!value.explored||!Array.isArray(value.bag)||!value.loadout||!Array.isArray(value.slots)))
     throw Error('探险进度需要重新核对。');
-  if(!validRaids(value,catalog))throw Error('九月探险记录需要重新核对。');
+  if(!validRaids(value,catalog))throw Error('副本探险记录需要重新核对。');
   const b=value?.expedition;
   if(b){
    const target=b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
@@ -120,7 +132,7 @@
    if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
    const spec=b.target?.raid&&catalog.raids?.find(r=>r.id===b.target.id);
    if(!validOxygen(b,spec?.oxygen))throw Error('随身氧气记录需要重新核对。');
-   if(!target||!root.BoxBattleBoard.validSummerCase(b)||!validEnvoy(b,target,value.bag)||target.key!==b.target.key||b.target.scene!==b.scene||b.target.art!==target.art||
+   if(!target||!validCounter(b,target)||!root.BoxBattleBoard.validSummerCase(b)||!validEnvoy(b,target,value.bag)||target.key!==b.target.key||b.target.scene!==b.scene||b.target.art!==target.art||
       !['active','won','lost','scope-left','expired','abandoned'].includes(b.status)||
       b.status==='active'&&(b.scene!==scene||b.server!==server||visit||team)||
       b.status!=='active'&&b.receipt?.outcome!==b.status||
@@ -159,8 +171,8 @@
    b?.id!==before.id||body.turn!==before.turn||b.turn!==before.turn+1)return;
   const plan={key:b.id+':'+b.turn,snapshot:b,move:body.move,enemyDamage:Math.max(0,before.enemyHp-b.enemyHp),
    playerDamage:Math.max(0,before.playerHp-b.playerHp),playerHeal:Math.max(0,b.playerHp-before.playerHp),
-   counter:b.enemyHp>0,playerMove:body.move==='defend'?'guard':['punch','wheel','kick'][(b.turn-1)%3],
-   enemyMove:['spin','leaf','charge'][(b.turn-1)%3]};
+   counter:b.enemyHp>0&&!(body.move==='attack'&&before.card?.effect==='first'&&!before.card.used),playerMove:body.move==='defend'?'guard':['punch','wheel','kick'][(b.turn-1)%3],
+   enemyMove:b.counterSkill?.turn===b.turn?'skyKick':['spin','leaf','charge'][(b.turn-1)%3]};
   shown={me:before.playerHp,enemy:before.enemyHp};motion=true;
   const current=()=>live()&&motion&&arena?.key===b.id&&k.expedition===b;
   const played=arena.motion.playTurn(plan,{
@@ -512,7 +524,7 @@
   const progress=k.raids?.[spec.id],count=progress?.wins.length??0;
   const text=progress?.chest?'宝箱记录':count===spec.stages.length?'领取宝箱':progress?'继续探险 '+count+'/'+spec.stages.length:spec.name;
   const link=button(text,()=>{if(!blocked())change('raid');},cls,blocked()||!!visit||!!team);
-  link.title='九月探险 · '+spec.name;parent.append(link);
+  link.title=(spec.boss?'十月探险':'九月探险')+' · '+spec.name;parent.append(link);
  }
  function raidInfo(spec){
   const progress=k.raids?.[spec.id],index=progress?.wins.length??0,t=spec.stages[index];
@@ -527,17 +539,24 @@
  }
  function raidOverview(){
   const spec=raidSpec(),{progress,index,t,need,missing,reason}=raidInfo(spec),chest=progress?.chest;
-  const panel=el('section','ex-book ex-raid'+(spec.oxygen?' ex-dive':'')),row=route();
+  const panel=el('section','ex-book ex-raid'+(spec.oxygen?' ex-dive':spec.boss?' ex-boss':'')),row=route();
   panel.setAttribute('aria-label',spec.name);
   const meta=el('div','ex-raid-meta');
   meta.append(el('b','',data.habitats[row.scene]+'　/　'+row.name),
-   el('span','','九月探险　·　2012 年活动回看'),el('b','','已击败 '+index+' / '+spec.stages.length));
+   el('span','',spec.boss?'2012 年十月　·　'+'★'.repeat(spec.boss.stars)+'　原建议 '+spec.boss.range+' 级':'九月探险　·　2012 年活动回看'),el('b','','已击败 '+index+' / '+spec.stages.length));
   const list=el('ol','ex-raid-road');
   spec.stages.forEach((item,i)=>{
    const cell=el('li',''),win=progress?.wins[i];
    if(i===index)cell.setAttribute('aria-current','step');
    if(win)cell.className='beaten';
    cell.append(el('b','',item.name),image(item),el('span','',win?'已胜 · 经验 +'+win.xpAdded:i===index?'当前对手':'第 '+(i+1)+' 战'));
+   if(spec.boss){
+    const tactic=el('div','ex-boss-tip'),skill=item.counterSkill;
+    tactic.append(el('strong','',skill?'绝招 · '+skill.name:'首领挑战'),
+     el('p','',skill?'每 '+skill.period+' 回合发动，额外伤害 '+skill.bonus+' 点。':'观察体力，及时用凝神恢复。'),
+     el('small','',skill?'看到红色提示时点格挡，可免去额外伤害。':'可在六关地图返回选关，更换入口。'));
+    cell.append(tactic);
+   }
    list.append(cell);
   });
   const footer=el('div','ex-raid-footer'),card=el('section','ex-raid-chest'),info=el('section','ex-raid-summary');
@@ -546,7 +565,14 @@
   card.append(box,el('b','',chest?'宝箱已打开':'通关宝箱'),el('span','',prize.name+' ×'+prize.quantity),
    el('small','',chest?'当前持有 '+k.relicStock[prize.itemId]+' 份':'每人可领一次'));
   const cost=spec.orders+' 密令、'+spec.energy+' 精力';
-  if(spec.oxygen){
+  if(spec.boss){
+   const name=spec.boss.maskName;
+   info.append(el('h2','',chest?prize.name+'已存入法宝材料':!t?'首领已击败，可以打开宝箱了！':'挑战首领 · 本地 Lv.'+t.level),
+    el('p','',reason||(chest?chest.mask?'获得 '+chest.mask.name:chest.maskResult==='complete'?
+     '已收藏'+name+'，保留原来的面具。':'本次未抽到面具。返回六关地图，仍可继续收集。':
+     '宝箱有机会获得'+name+'，已有时不再发放。')),
+    el('small','',chest?'面具在隐卫背包查看，材料可用于法宝合成。':'本地开放挑战，不限等级。六关收藏进度单独保留。'));
+  }else if(spec.oxygen){
    const o=spec.oxygen;
    info.append(el('h2','',chest?'玻璃珠已存入法宝材料':!t?'夺回遗迹，打开宝箱吧！':'每战自带 '+o.initialMs/1000+' 秒氧气'),
     el('p','',reason||(chest?chest.mask?('获得 '+chest.mask.name):chest.maskResult==='complete'?
@@ -565,7 +591,7 @@
   footer.append(card,info);
   const nav=el('nav','ex-raid-nav');
   nav.append(button('返回六关地图',()=>change('map'),'ex-mini',blocked()),
-   el('small','',spec.oxygen?'本地规则 · 免费入场，供氧时长和宝箱掉落为本地设定。':
+   el('small','',spec.boss?'本地规则 · 免费入场，技能数值与宝箱内容为本地设定。':spec.oxygen?'本地规则 · 免费入场，供氧时长和宝箱掉落为本地设定。':
     '本地规则 · 入场费只收一次，宝箱材料和数量为本地设定。'));
   if(missing)nav.append(button('去'+need.name,()=>{
    if(!blocked()&&!visit&&!team&&!k.busy)host.postMessage({type:'box-world:journey-go',rule:'explore',
@@ -592,7 +618,7 @@
    const ask=root.BoxBattleBoard.panel(air?'带上氧气再下潜':'确认进入'+t.area+'？','ex-confirm ex-raid-confirm',app);
    const cancel=()=>{render();app.querySelector('.tw-start')?.focus?.({preventScroll:true});};
    const no=button('再想想',cancel,'ex-mini'),yes=button(air?'带上氧气出发':'确认入场',start,'ex-start');
-   ask.append(el('p','',air?'免费带上 '+seconds+' 秒氧气。看到蚌壳张开就点氧气包，氧气耗尽或离场需重打本关。':
+   ask.append(el('p','',spec.boss?'免费挑战'+t.name+'，不扣密令和精力。击败后可开一次宝箱。':air?'免费带上 '+seconds+' 秒氧气。看到蚌壳张开就点氧气包，氧气耗尽或离场需重打本关。':
     '首次入场扣 '+fee+'，保留挑战进度。'),no,yes);
    no.focus?.({preventScroll:true});
    ask.addEventListener('keydown',e=>{
@@ -601,10 +627,10 @@
    });
   };
   board.prepare({own:{name:profile().name,kunta:own,avatar:k.avatar},rival:foe(t),label:t.area+' · 第 '+t.depth+' 战',
-   onFight:fight,policy:t.area+'　'+option.name+' · '+option.hint+'　'+(air?'随身氧气 '+seconds+' 秒':progress?'已入场，本战免费':'首次入场 '+fee)});
+   onFight:fight,policy:t.area+'　'+option.name+' · '+option.hint+'　'+(spec.boss?'免费挑战':air?'随身氧气 '+seconds+' 秒':progress?'已入场，本战免费':'首次入场 '+fee)});
   const nav=el('nav','ex-ready');
   nav.append(button('返回探险',()=>change('raid'),'ex-mini',blocked()),
-   el('p','','第 '+t.depth+' 战　·　'+t.name+'　·　获胜后保留进度，击败全部对手可开宝箱'));
+   el('p','',t.counterSkill?t.name+'　·　每 '+t.counterSkill.period+' 回合一次'+t.counterSkill.name+'，格挡可免去额外伤害。':'第 '+t.depth+' 战　·　'+t.name+'　·　获胜后保留进度，击败全部对手可开宝箱'));
   app.append(nav);
  }
  function raidResult(b,panel,controls){
@@ -613,7 +639,9 @@
     b.oxygen?'已保留通关记录，带上氧气再来挑战吧。':'已入场，重试不再扣密令或精力。';
   panel.append(el('p','',line));
   if(b.card?.effect==='xp')showXpCard(b,panel);
-  panel.append(el('p','ex-raid-paid',b.oxygen?'使用氧气包 '+b.oxygen.count+' 个，共补充 '+b.oxygen.count*b.oxygen.bonusMs/1000+' 秒。':
+  const spec=raidSpec(t.id);
+  panel.append(el('p','ex-raid-paid',spec?.boss?(b.counterSkill?
+   '第 '+b.counterSkill.turn+' 回合 · '+b.counterSkill.name+(b.counterSkill.preempted?'被打断':b.counterSkill.guarded?'已格挡':''):'本场免费挑战'):b.oxygen?'使用氧气包 '+b.oxygen.count+' 个，共补充 '+b.oxygen.count*b.oxygen.bonusMs/1000+' 秒。':
    '入场已扣 '+progress.orders+' 密令、'+progress.energy+' 精力。'));
   if(done)panel.append(el('b','',progress.chest?'宝箱已领取':'宝箱可以打开了！'));
   if(raidSpec()?.id===t.id&&!fromNian)controls.append(button(done?'查看宝箱':r.raid?'下一位对手':'返回探险',()=>change('raid'),'ex-mini'));
@@ -775,12 +803,19 @@
    auto=false;if(!motion)outcome(b,live);return;
   }
   const waiting=b.nextTurnAt-time(),disabled=blocked()||waiting>0;
-  const log=el('p','tw-battle-log',b.log.slice(-2).join('\n'));log.setAttribute('role','log');
+  const log=el('p','tw-battle-log',b.log.slice(t.counterSkill?-1:-2).join('\n'));log.setAttribute('role','log');
   const controls=el('div','tw-battle-controls'),act=move=>()=>{auto=false;beginTurn(move);};
   controls.append(button(auto?'暂停':'自动攻击',()=>{auto=!auto;render();},'tw-button primary',!!retry||fetchFailed),
    button('武器攻击',act('attack'),'tw-button',disabled),button('格挡',act('defend'),'tw-button',disabled||b.lastMove==='defend'),
    button('凝神',act('focus'),'tw-button',disabled||b.focusUsed));
-  live.append(log,controls,el('span','ex-fight-label',t.area+(t.depth?' · 第 '+t.depth+' 关':'')+'　回合 '+(b.turn+1)+' / '+b.rules.maxTurns));
+  live.append(log,controls,el('span','ex-fight-label',t.area+(t.depth?' · 第 '+t.depth+' 关':'')+'　回合 '+(motion?b.turn:b.turn+1)+' / '+b.rules.maxTurns));
+  if(t.counterSkill&&!motion){
+   const skill=t.counterSkill,next=skill.period-b.turn%skill.period;
+   const advice=el('output','ex-kick'+(next===1?' warning':''),next===1?
+    skill.name+'！'+(b.lastMove==='defend'?'上回合已格挡':'格挡可免去额外伤害'):
+    '第 '+(b.turn+next)+' 回合 · '+skill.name+(next===2?'，本回合先别格挡':''));
+   advice.setAttribute('aria-live','polite');live.append(advice);
+  }
   if(b.oxygen)showOxygen(b,live);
   if(confirm){
    const panel=root.BoxBattleBoard.panel('退出本场探险？','ex-confirm',live);
