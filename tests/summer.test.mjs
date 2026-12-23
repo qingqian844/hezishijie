@@ -793,3 +793,79 @@ test('魔镜送干粮 · 缺货引导到真实棋盘，确认前能取消，余�
   assert.match(ui.byId('hint').textContent,/核对原单/);assert.equal(food(),n-5);
   ui.btn('去密道').click();assert.equal(ui.messages[0].destination,'midao');
 });
+
+function awakenCase(t){
+  const x=secretCase(t),{p,recruit,book,play,pack,chapter,read}=x;
+  const begin=()=>{
+    recruit();pack(play());chapter('secret','supply','inn','food');
+    chapter('secret','learn','midao');chapter('secret','track','raceTrack','buns');chapter('secret','recover','baozipu');
+    assert.equal(book().done,true);chapter('awaken','diagnose','treeHouse');
+  };
+  let number=0;
+  const journal=()=>read().summer.books.awaken;
+  const order=(action,extra)=>({story:'awaken',action,ticket:journal().ticket,requestId:'awaken-order-'+(++number),...extra});
+  const shine=facet=>order('reflect',{facet});
+  return {...x,begin,journal,order,shine};
+}
+
+test('消失的魔镜 · 前章锁、戴帽采草、回树屋交付单棵任务道具和按人存档',t=>{
+  const {p,begin,save,journal,order,shine,act,db}=awakenCase(t);
+  p.visit('treeHouse');assert.throws(()=>act(order('diagnose')),{code:'SUMMER_CHAPTER'});
+  begin();const items=p.profile().inventory.items,wallet=p.profile().coins;
+  const gather=()=>order('gather',{answer:'lantern'});
+  assert.throws(()=>act(gather()),{code:'SUMMER_PLACE'});
+  p.visit('ditch');save(u=>{u.outfit.hat='space';});
+  assert.throws(()=>act(gather()),{code:'SUMMER_SHARK'});
+  save(u=>{u.outfit.hat='shark';});
+  assert.throws(()=>act(order('gather',{answer:'slim'})),{code:'SUMMER_ANSWER'});
+  assert.equal(journal().herbId,undefined);const herb=gather();act(herb);
+  assert.equal(act(herb).replayed,true);assert.equal(journal().herbId,'12839');
+  assert.throws(()=>act(gather()),{code:'SUMMER_ORDER'});
+  p.visit('treeHouse');act(order('restore'));assert.equal(journal().herbId,undefined);
+  assert.throws(()=>act(shine(1)),{code:'SUMMER_PLACE'});
+  p.visit('1');for(const index of [-1,3,'1',null,1.5])assert.throws(()=>act(shine(index)),{code:'SUMMER_FIELDS'});
+  const first=shine(2),other=shine(0);assert.equal(act(first).receipt.marks,4);assert.equal(act(first).replayed,true);
+  assert.throws(()=>act(shine(2)),{code:'SUMMER_REFLECTED'});assert.throws(()=>act(other),{code:'SUMMER_ORDER'});
+  const stale=shine(0);p.visit('1',20);
+  assert.equal(journal().marks,4);assert.throws(()=>act(stale),{code:'SUMMER_ORDER'});
+  assert.equal(act(shine(1)).receipt.marks,6);assert.equal(journal().done,false);
+  const last=shine(0);
+  db.exec("CREATE TRIGGER mirror_stop BEFORE INSERT ON summer_receipts BEGIN SELECT RAISE(ABORT,'lost receipt');END");
+  assert.throws(()=>act(last),/lost receipt/);assert.equal(journal().marks,6);assert.equal(journal().step,3);
+  db.exec('DROP TRIGGER mirror_stop');
+  const end=act(last);assert.equal(end.receipt.reward,undefined);assert.equal(journal().done,true);
+  assert.equal(journal().marks,7);assert.equal(act(last).replayed,true);
+  assert.throws(()=>act(shine(0)),{code:'SUMMER_ORDER'});
+  assert.deepEqual(p.profile().inventory.items,items);assert.equal(p.profile().coins,wallet);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM summer_receipts WHERE account=?').get(p.account).n,24);
+});
+
+test('魔镜解咒 · 认准巴布草和三位来客，错人或错余量拒绝，两个本地尾声不发请求',async t=>{
+  const {p,begin,act,panel,order,shine,journal}=awakenCase(t);begin();
+  p.visit('ditch');const herbs=await panel();herbs.btn('一串小灯笼').click();
+  const gather=herbs.requests.at(-1).body,result=act(gather);
+  const bad=structuredClone(result);bad.summer.books.awaken.herbId='14357';await herbs.reply(bad);
+  assert.equal(herbs.adopted.length,0);herbs.btn('核对收据').click();await herbs.reply(act(gather));
+  herbs.btn('回魔法树屋').click();assert.equal(herbs.messages[0].destination,'treeHouse');
+  p.visit('treeHouse');act(order('restore'));p.visit('1');
+  const ui=await panel(),guest=ui.btn('奶泡来照镜');guest.click();guest.click();assert.equal(ui.requests.length,2);
+  const b=ui.requests.at(-1).body,reply=act(b);assert.equal(b.facet,1);
+  for(const change of [d=>d.receipt.facet=0,d=>d.receipt.marks=0,d=>d.summer.books.awaken.done=true,
+    d=>{d.profile.summerStories.awaken.marks=d.summer.books.awaken.marks=d.receipt.marks=6;}]){
+    const wrong=structuredClone(reply);change(wrong);await ui.reply(wrong);assert.equal(ui.adopted.length,0);
+    ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,b);
+  }
+  await ui.reply(act(b));assert.equal(ui.adopted.length,1);
+  const next=await panel();assert.equal(next.btn('奶泡已清醒').disabled,true);
+  assert.match(next.byId('hint').textContent,/1 \/ 3/);
+  for(const who of ['米诺','乘客']){
+    next.btn(who+'来照镜').click();await next.reply(act(next.requests.at(-1).body));
+  }
+  assert.equal(journal().marks,7);assert.equal(next.btn('奶泡来照镜'),undefined);
+  for(const text of ['请大家笑一笑','让博士听一听']){
+    next.btn(text).click();assert.match(next.byId('hint').textContent,/只供阅读/);
+    next.btn('换个尾声').click();assert.match(next.byId('hint').textContent,/四章已收齐/);
+  }
+  assert.equal(next.requests.length,3);assert.equal(next.adopted.length,2);
+  assert.equal(next.btn('翻到下一章'),undefined);
+});

@@ -1090,3 +1090,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 `/api/summer` 的 `secret` 在第二章完成后按 trace、plan、invite、supply、learn、track、recover 推进。两次客栈操作均检查鲨鱼帽库存及佩戴。只有第 3 步的手册给出 rations 的 id、name、n，把食材柜版本纳入当步 ticket。快餐对对碰仍走原开局、交换及收柜接口。
 
 交付须在潜水客栈用 supply 和 answer=food 确认。数量固定为五份 12060，客户端不能传入数量。食材柜、柜子版本、个人进度和收据同事务提交，返回 exchange 中的 id、count、left。食材不足、先用掉原料、换站或落账失败可重读再试，同单不会扣两次。不动尚未收取的棋盘、其他食物、套餐或可售次数。
+
+### 消失的魔镜（第 477 批）
+
+`/api/summer` 第四章 `awaken` 从第三章取回魔镜后开放。魔法树屋 diagnose，土鱼沟 gather（核对鲨鱼帽与 answer），再回树屋 restore，只有待交草时返回 herbId=12839。草不入买卖或食材库存。
+
+中央车站的 reflect 必须带整数 facet（0 米诺、1 奶泡、2 乘客）。marks 仅由服务端逐位记录，未集齐时仍在第 3 步，三位齐全才为第 4 步完成。重发原单可核对，过期票据和重复选择均无效，收据和进度写入失败同时回滚。五彩环的 wipe 仍保留五块独立擦拭。结尾阅读、回翻和退出均不提交动作。

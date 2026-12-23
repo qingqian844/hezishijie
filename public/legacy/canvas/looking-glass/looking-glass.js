@@ -2,12 +2,13 @@
   'use strict';
   const entry=location.hash.slice(1);
   const {chapters,active}=root.BoxGlass;
-  let showing;
+  let showing,expectedMarks;
   const portraits={米诺:'../../UI/spirit-learning/mino-v1.svg',菠菜:'../summer/spinach.svg',
     奶泡:'../../map/npc/restored/park-snack.svg',
     巴拉布市长:'../../world-atlas/assets/characters/mayor-classic.png','Panda 神':'../../map/npc/panda.png',
     啾啾:'../../world-atlas/assets/characters/jiujiu.png',铁甲守卫:'../../map/npc/ironGuard.png',
-    小帅菇:'../../UI/expeditions/mushroom.svg'};
+    小帅菇:'../../UI/expeditions/mushroom.svg',巴布草:'babu.svg',
+    乘客:'../../map/npc/fireworksDirector.png'};
   // 7k7k 530049、5068 115026 给出了相遇顺序。途中落点、对白和调查题为本地补写。
   const strange=[
     ['wish','tribe','拾镜','米诺','土著部落的闪光',
@@ -78,9 +79,29 @@
       '包一笼端出了热包子。怪博士放下了手里的魔镜，跟我一起把它拿回来吧！',
       '次日一早，和菠菜去巴拉布城西的包子铺，向怪博士取回魔镜母体。','一起取回魔镜母体']
   ];
-  const stories={strange,pocket,secret};
+  // 5068 117143。三位来客代表车站人群。两个可选尾声只供本地阅读。
+  const awaken=[
+    ['diagnose','treeHouse','查原因','Panda 神','为什么叫不醒？',
+      '看，镜框上还粘着休眠草的粉末。魔镜中毒了！土鱼沟有种巴布草，长得就像一串串小灯笼。找一棵来，它就能醒了。',
+      '抱着沉睡的魔镜母体，去干巴巴湿地的魔法树屋，请 Panda 神查看。','记住小灯笼的样子'],
+    ['gather','ditch','找巴布草','水草丛','哪一棵像小灯笼？',
+      '土鱼沟的草丛在水里摇呀摇。照着 Panda 神说的样子，摘一棵巴布草。',
+      '戴好鲨鱼帽，去马里亚纳的土鱼沟，点小镜子。认准枝条上挂着一串小灯笼的草。',null],
+    ['restore','treeHouse','唤醒魔镜','巴布草','解开休眠草的毒',
+      '找到了！这些小灯笼正是巴布草。请把它交给我。等魔镜睁开眼睛，就能告诉我们怎样救回小盒子了。',
+      '巴布草已经夹在手册里。赶快回魔法树屋，把它交给 Panda 神。','交给 Panda 神'],
+    ['reflect','1','车站解咒','真魔镜','轮到谁来照镜子？',
+      '我醒啦！请大家一个一个走到我面前，仔细看看镜子里的自己。',
+      '真魔镜醒了！带它回中央车站，点金边小镜子，让受影响的小盒子轮流来照镜子。',null]
+  ];
+  const tails=[
+    ['让博士听一听','真魔镜把挑拨朋友的那些话一字一句放给怪博士听。博士红着脸说了声对不起。小镜子里的倒影一个个跳回真魔镜，空空的镜框变成了肥皂泡。'],
+    ['请大家笑一笑','米诺和菠菜做了两个鬼脸。怪博士也忍不住笑了，笑着笑着，他把自己藏小镜子的地方全说了出来。真魔镜让所有的小镜子化成了星光。']
+  ];
+  const stories={strange,pocket,secret,awaken};
   let expectedLeft;
   const endings={
+    awaken:['中央车站又热闹起来了','米诺和奶泡终于回应了菠菜，乘客也清醒了。原攻略到这里留下了一个谜，坏镜子怎么消失的？选一个本地补写的尾声读读吧。','第四章调查完成 · 三位小盒子全部清醒，四章已收齐。'],
     secret:['沉默的魔镜母体','你和菠菜拿到了魔镜母体。可是，无论怎么呼唤，镜子里都没有声音。看来还得请教 Panda 神。','第三章调查完成 · 小帅菇已去龙嘴，魔镜母体记在调查簿里。'],
     strange:['车站里的怪事','不止米诺和奶泡。车站里好几个小盒子也像变了个人，有人还为了一点小事吵了起来。究竟发生了什么？',
       '第一章调查完成 · 你和菠菜记下了中央车站的变化。'],
@@ -95,7 +116,11 @@
       if(!valid(state?.ticket))return false;
       const {step,marks,done}=state;
       if(!Number.isSafeInteger(step)||step<0||step>scenes.length||step!==(saved?.step??0)||
-        marks!==0||(saved?.marks??0)!==0||done!==(step===scenes.length)||!ready&&step!==0)return false;
+        marks!==(saved?.marks??0)||done!==(step===scenes.length)||!ready&&step!==0)return false;
+      if(key==='awaken'){
+        if(state.herbId!==(step===2?'12839':undefined)||!Number.isSafeInteger(marks)||marks<0||
+          (done?marks!==7:step===3?marks>6:marks!==0))return false;
+      }else if(marks!==0)return false;
       if(key==='secret'){
         const f=state.rations;
         if(step===3?f?.id!=='12060'||f.name!=='米当老'||!Number.isSafeInteger(f.n)||f.n<0:f!==undefined)return false;
@@ -105,7 +130,9 @@
     if(!b)return !r;
     const story=b.story,state=v.books[story];
     if(!Object.hasOwn(stories,story)||!state)return false;
-    const {step,marks}=state,task=stories[story][step-1];
+    const {step,marks}=state,shine=story==='awaken'&&b.action==='reflect';
+    const task=stories[story][shine?3:step-1];
+    if(shine&&(r?.facet!==b.facet||marks!==expectedMarks||!(marks&(1<<b.facet))))return false;
     if(story==='secret'&&b.action==='supply'){
       const row=r?.exchange?.[0];
       if(!Array.isArray(r?.exchange)||r.exchange.length!==1||row?.id!=='12060'||row.count!==5||
@@ -119,7 +146,7 @@
     const books=source.summer.books,current=active(books)?.chapter||chapters.at(-1);
     if(!showing||showing!==current.key&&!books[showing].done)showing=current.key;
     const story=showing,route=stories[story],index=chapters.findIndex(c=>c.key===story);
-    const chapter=chapters[index],{step,done,ticket}=books[story];
+    const chapter=chapters[index],{step,marks,done,ticket}=books[story];
     $('title').textContent=chapter.title;
     $('volume').textContent='魔镜任务　'+'壹贰叁肆'[index];
     const [action,room,,speaker,title,line,hint,control]=route[Math.min(step,route.length-1)];
@@ -141,10 +168,41 @@
     const turn=(n,label,style)=>button(nav,label,()=>{showing=chapters[n].key;redisplay();},style);
     if(done){
       note(summary);
+      if(story==='awaken'){
+        const choices=el('div');
+        for(const [label,text] of tails)button(choices,label,()=>{
+          copy.replaceChildren(el('h2','本地补写 · '+label),el('p',text));
+          const back=el('div');button(back,'换个尾声',redisplay);copy.append(back);
+          note('尾声只供阅读，不影响通关记录。');
+        });
+        copy.append(choices);
+      }
       if(chapters[index+1])turn(index+1,'翻到下一章','accept');
     }
     else if(['dada','divingroom'].includes(scene))note('请先结束航行或潜水，进度已记在手册里。');
-    else if(action==='supply'){
+    else if(here&&action==='reflect'){
+      const guests=el('div',null,'guests');
+      for(const [facet,name] of ['米诺','奶泡','乘客'].entries()){
+        const lit=!!(marks&(1<<facet)),text=name+(lit?'已清醒':'来照镜');
+        const btn=button(guests,'',()=>{
+          expectedMarks=marks|(1<<facet);
+          send({...move,facet});
+        },lit?'lit':'sleeping',lit);
+        btn.setAttribute('aria-label',text);
+        btn.append(image(portraits[name]),el('span',text));
+      }
+      copy.append(guests);
+      const count=[1,2,4].filter(bit=>marks&bit).length;
+      note('已清醒 '+count+' / 3 · 点还在沉睡的小盒子。');
+    }else if(here&&action==='gather'){
+      const plants=el('div',null,'plants');
+      for(const [answer,name,art] of [['slim','细长叶片','../duanwu/calamus.svg'],
+        ['broad','宽大叶片','../duanwu/mugwort.svg'],['lantern','一串小灯笼','babu.svg']]){
+        const pick=button(plants,'',()=>send({...move,answer}));
+        pick.setAttribute('aria-label',name);pick.append(image(art));
+      }
+      copy.append(plants);note('摘下有一串小灯笼的那棵草。');
+    }else if(action==='supply'){
       const {n}=books.secret.rations;
       const bag=el('div',null,'rations'),food=image('../supperzzle/img/uni/1.png');
       bag.append(food,el('b','已收好 · 米当老　'+n+' / 5'));copy.append(bag);
@@ -180,7 +238,7 @@
       }
       copy.append(choices);note('点选一条线索，把答案记进调查簿。');
     }else if(here){
-      note('正在调查 · '+speaker);
+      note(action==='restore'?'已找到巴布草一棵 · 交给 Panda 神后用于唤醒魔镜。':'正在调查 · '+speaker);
       button(nav,control,()=>send(move),'accept');
     }else{
       const voyage={matou:'从码头乘船',beach:'从海滩上岛',dinosaur:'进土著部落',forest:'回恐龙岛',mouth:'回到丛林',stonehenge:'回恐龙岛'};

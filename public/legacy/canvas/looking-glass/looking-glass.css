@@ -40,3 +40,13 @@ button:focus-visible{outline:3px solid #9245c4;outline-offset:3px}
 .rations{display:inline-flex;align-items:center;border:2px solid #dba360;margin:0;
  padding:1px 23px 1px 6px;background:#fff2bf;border-radius:30px;color:#713b24}
 .rations img{width:42px;height:42px;object-fit:contain}
+
+.plants,.guests{justify-content:center;margin:5px auto;gap:17px}
+.plants button,.guests button{display:grid;place-items:center;background:linear-gradient(#d1f5ee,#84d9c5);
+ padding:6px 14px;border:2px solid #306764;border-radius:18px;box-shadow:inset 0 3px #fff9e6,0 3px #306764}
+.plants img,.guests img{width:80px;height:80px;object-fit:contain}
+.guests img{height:65px;margin-bottom:3px}
+.guests .sleeping{background:linear-gradient(#f5edff,#c5b1ed);border-color:#5c4180;box-shadow:inset 0 3px #fff,0 3px #5c4180}
+.guests .sleeping img{filter:grayscale(.95) brightness(.72)}
+.guests button.lit{color:#235655;opacity:1;filter:none;cursor:default}
+.guests button.lit span:before{content:"✓ ";font-weight:900}

@@ -20,6 +20,8 @@ const stories={
   // 5068 116271、117144 的线索顺序，五份米当老沿用食材柜 12060。
   secret:[['trace','6','mushroom'],['plan','book'],['invite','inn'],['supply','inn','food'],
     ['learn','midao'],['track','raceTrack','buns'],['recover','baozipu']],
+  // 5068 117143。土鱼沟采巴布草，车站三位来客可分别照镜、断线续玩。
+  awaken:[['diagnose','treeHouse'],['gather','ditch','lantern'],['restore','treeHouse'],['reflect','1']],
   // 7k7k 500545. Keep the two gifts in the task book, with no sale price.
   captain:[['visit','nongshe'],['ask','ballRoom'],['request','ranch'],
     ['trade','ranch','herbs'],['collect','inn'],['return','nongshe']],
@@ -63,6 +65,7 @@ export function createSummerStore({db,one,run,transaction,herbs,rations,requireP
       const ticket=createHash('sha256').update(JSON.stringify(['summer-v1',account,session,server,
         scene,live.owner||'',live.teamId??null,key,step,marks,...(spent?['spent']:[]),...(dates?['date']:[]),...(stock?[stock.revision]:[])])).digest('hex').slice(0,32);
       books[key]={step,marks,ticket,done:step===route.length,
+        ...(key==='awaken'&&step===2?{herbId:'12839'}:{}),
         ...(key==='secret'&&stock?{rations:stock.rations}:{}),...(key==='captain'?
         {milk:step===4||step===5,pearl:step===5,...(stock?{herbs:stock.herbs}:{})}:key==='mirage'?
         {rainbowStones:profile.inventory.gems.filter(rainbow).length,equipped:step>=3}:
@@ -73,13 +76,14 @@ export function createSummerStore({db,one,run,transaction,herbs,rations,requireP
   }
   function summerAction(account,body,context){
     const {story,action,ticket,requestId,facet,answer}=body||{},clean=action==='wipe';
+    const reflect=story==='awaken'&&action==='reflect',indexed=clean||reflect;
     const task=typeof action==='string'&&typeof story==='string'&&Object.hasOwn(stories,story)&&stories[story].find(([name])=>name===action);
     const quiz=!!task?.[2];
     if(!task||quiz&&(typeof answer!=='string'||!/^[a-z]{1,16}$/.test(answer))||
        typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
        typeof requestId!=='string'||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId)||
-       clean&&(!Number.isInteger(facet)||facet<0||facet>4)||
-       Array.isArray(body)||Object.keys(body).length!==(clean||quiz?5:4))
+       indexed&&(!Number.isInteger(facet)||facet<0||facet>(reflect?2:4))||
+       Array.isArray(body)||Object.keys(body).length!==(indexed||quiz?5:4))
       fail('FIELDS','请按手册提示操作。',400);
     return transaction(()=>{
       const before=getSummer(account,context),{profile:p,summer:v}=before;
@@ -92,14 +96,15 @@ export function createSummerStore({db,one,run,transaction,herbs,rations,requireP
           fail('CONFLICT','回执已变化，请从手册重新查看。');
         return {...before,receipt,replayed:true};
       }
-      if(story==='pocket'&&!v.books.strange.done||story==='secret'&&!v.books.pocket.done)
+      if(story==='pocket'&&!v.books.strange.done||story==='secret'&&!v.books.pocket.done||
+        story==='awaken'&&!v.books.secret.done)
         fail('CHAPTER','请先完成上一章魔镜调查。');
       const picking=story==='duanwu'&&action==='pick';
       const current=picking&&book.step===1&&p.scene==='7'?['pick','7','calamus']:route[book.step];
       if(!current||current[0]!==action||book.ticket!==ticket)fail('ORDER','线索有变化，请重新翻开手册。');
       if(current[1]!==p.scene||p.visitOwner||p.visitTeamId)fail('PLACE','请到线索标记的地点再试。');
       if(['10','spaceStation','peanutplanet','blackHole'].includes(p.scene)&&!v.helmet)fail('HELMET','请先戴好太空头盔。');
-      if(['captain','secret'].includes(story)&&['ballRoom','inn'].includes(p.scene)&&
+      if(['captain','secret','awaken'].includes(story)&&['ballRoom','inn','ditch'].includes(p.scene)&&
         (!['shark','10033'].includes(String(p.outfit?.hat))||
          !p.inventory.caps.some(row=>['shark','10033'].includes(String(row?.[0])))))
         fail('SHARK','请先戴好码头的鲨鱼帽。');
@@ -128,6 +133,11 @@ export function createSummerStore({db,one,run,transaction,herbs,rations,requireP
         if(marks===3)step++;
       }else if(story==='frog'&&frogCollect(action)){
         ({step,marks,spent}=gatherFrogItem(book,fail));
+      }else if(reflect){
+        const bit=1<<facet;
+        if(marks&bit)fail('REFLECTED','这位小盒子已经清醒了，帮帮下一位吧。');
+        marks|=bit;
+        if(marks===7)step++;
       }else if(clean){
         if(marks&(1<<facet))fail('CLEAN','这块已经擦干净了。');
         marks|=1<<facet;
@@ -160,7 +170,7 @@ export function createSummerStore({db,one,run,transaction,herbs,rations,requireP
       p.summerStories[story]={step,marks,...(spent?{spent}:{}),...(dates?{dates}:{})};
       persist(p);
       const next=getSummer(account,context);
-      const receipt={story,action,ticket,requestId,...(clean?{facet}:quiz?{answer}:{}),step,marks,
+      const receipt={story,action,ticket,requestId,...(indexed?{facet}:quiz?{answer}:{}),step,marks,
         ...(story==='mirage'&&action==='exchange'?{cost:{id:'12027',count:1},equipment:true}:{}),
         ...(exchange?{exchange}:{}),
         after:next.summer.books[story].ticket,changed:true,...(reward?{reward}:{})};

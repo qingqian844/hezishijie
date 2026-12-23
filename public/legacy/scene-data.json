@@ -2545,6 +2545,11 @@
         "id": "pearlFindditch",
         "type": 0,
         "label": "拾取马马哈鱼"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 土鱼沟"
       }
     ],
     "doors": [

@@ -1778,7 +1778,7 @@ test('银河七号路线 · 只能经当前导航窗前往对应大地图的门�
 });
 
 test('魔镜指路 · 只认本人的当前步骤，走码头和岛上原入口，不接受过期手册和跨站消息',async()=>{
- const file='canvas/looking-glass/index.html?v=video-476#book';
+ const file='canvas/looking-glass/index.html?v=video-477#book';
  for(const [step,scene,key,spot] of [[0,'4','tribe','quay'],[0,'beach','tribe','dinosaur'],[0,'dinosaur','tribe','tribe'],
     [0,'tribe','tribe','glassClue'],[1,'3','coffee','cafe'],[2,'10','10','glassClue'],[3,'10','peanutplanet','planet'],
     [3,'peanutplanet','peanutplanet','glassClue'],[4,'1','1','glassClue']]){
@@ -1797,7 +1797,7 @@ test('魔镜指路 · 只认本人的当前步骤，走码头和岛上原入口�
 });
 
 test('第二章魔镜 · 指路只按本章当前地点走原门，不能用第一章或别室目标跳转',()=>{
- const file='canvas/looking-glass/index.html?v=video-476#book';
+ const file='canvas/looking-glass/index.html?v=video-477#book';
  for(const [step,scene,key,spot] of [[0,'4','townHall','townHall'],[0,'townHall','townHall','glassClue'],
     [1,'3','coffee','cafe'],[2,'10','peanutplanet','planet'],[3,'10','10','glassClue'],
     [4,'1','1','glassClue'],[5,'7','treeHouse','treeHouse'],[5,'treeHouse','treeHouse','glassClue']]){
@@ -1814,7 +1814,7 @@ test('第二章魔镜 · 指路只按本章当前地点走原门，不能用第�
 });
 
 test('干粮和魔镜母体 · 缺货走咖啡馆楼梯和食材模式，手册不得代交干粮或触发其他棋盘',async()=>{
- const file='canvas/looking-glass/index.html?v=video-476#book';
+ const file='canvas/looking-glass/index.html?v=video-477#book';
  for(const [step,scene,key,spot] of [[0,'6','6','glassClue'],[1,'4','book','book'],[2,'8','inn','inn'],
     [3,'coffee','pantry','cafe2'],[3,'coffee2','pantry','kitchenPantry'],[3,'inn','inn','glassClue'],
     [4,'1','midao','secretWay'],[5,'2','raceTrack','raceTrack'],[6,'3','baozipu','baozipu']]){
@@ -1827,5 +1827,19 @@ test('干粮和魔镜母体 · 缺货走咖啡馆楼梯和食材模式，手册�
   assert.equal(n,0);assert.equal(scope.frame(),frame);send(key);send(key);
   await Promise.resolve();await Promise.resolve();
   assert.equal(n,1,scene);assert.equal(e.requests.length,0);
+ }
+});
+
+test('唤醒魔镜 · 跨章、旧场景和伪造领奖不引路，魔法树屋与土鱼沟仍沿用原门',()=>{
+ const file='canvas/looking-glass/index.html?v=video-477#book';
+ for(const [step,scene,key,spot] of [[0,'7','treeHouse','treeHouse'],[1,'8','ditch','ditch'],
+    [1,'ditch','ditch','glassClue'],[2,'treeHouse','treeHouse','glassClue'],[3,'1','1','glassClue']]){
+  const {e,scope,frame,send}=sagaRoute(file,scene,'awaken'),base=e.ctx.BoxAPI.getProfile();
+  e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{strange:{step:5},pocket:{step:6},secret:{step:7},awaken:{step}}});
+  e.ctx.BoxGame.profile.outfit=base.outfit={hat:'shark'};
+  let n=0;const node=e.node('#'+spot);node.hidden=false;node.click=()=>n++;
+  send('resolve');send('reflect');send('reward');send('pantry');send(key,{server:20});
+  send(key,{account:'not-me'});send(key,{}, {source:{}});assert.equal(scope.frame(),frame);assert.equal(n,0);
+  send(key);send(key);assert.equal(n,1,scene);assert.equal(e.requests.length,0);
  }
 });

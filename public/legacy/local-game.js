@@ -1173,9 +1173,9 @@
       if(v===area)return travelTo(v);
       return topTrip(area,()=>journeyDoor(area,door||v));
     }
-    if(rule==='strange'||rule==='pocket'||rule==='secret'){
+    if(window.BoxGlass?.chapters.some(chapter=>chapter.key===rule)){
       const src=$('#game2 iframe')?.getAttribute('src');
-      if(!journeyActor(target,true)||!/^canvas\/looking-glass\/index\.html\?v=video-476#(?:book|clue)$/.test(src)||
+      if(!journeyActor(target,true)||!/^canvas\/looking-glass\/index\.html\?v=video-477#(?:book|clue)$/.test(src)||
         scene==='dada'||scene==='divingroom')return;
       const clue=window.BoxGlass?.active(window.BoxAPI.getProfile()?.summerStories);
       if(!clue||rule!==clue.chapter.key)return;
@@ -2677,7 +2677,7 @@
   }
   function openGlass(entry='book'){
     if(entry!=='book'&&entry!=='clue')return;
-    stop();return openYinweiFrame('canvas/looking-glass/index.html?v=video-476#'+entry,'魔镜任务',scene);
+    stop();return openYinweiFrame('canvas/looking-glass/index.html?v=video-477#'+entry,'魔镜任务',scene);
   }
   function openCaptain(entry='book'){
     if(!['book','mino','mimi','xiaoniu','xiaoma'].includes(entry))return;

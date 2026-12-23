@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+  <title>挂着一串小灯笼的巴布草</title>
+  <defs>
+    <radialGradient id="light" cx="40%" cy="64%" r="70%">
+      <stop stop-color="#fff9ae"/><stop offset=".42" stop-color="#ffcc52"/>
+      <stop offset=".9" stop-color="#fb6943"/><stop offset="1" stop-color="#d95032"/>
+    </radialGradient>
+    <linearGradient id="leaf" x2=".53" y2=".8">
+      <stop stop-color="#ddf869"/><stop offset="1" stop-color="#50ba71"/>
+    </linearGradient>
+    <g id="lantern" stroke-linejoin="round">
+      <path fill="#ffbe51" stroke="#91473e" stroke-width="3" d="M-3 21L-5 33H5L3 21Z"/>
+      <path fill="url(#light)" stroke="#9c4834" stroke-width="3" d="M0 1C-22 1-20 26 0 26C20 26 22 1 0 1Z"/>
+      <path fill="none" stroke="#ed673b" stroke-width="2" d="M0 3Q-12 15 0 25Q12 15 0 3Z"/>
+      <path fill="url(#leaf)" stroke="#287460" stroke-width="2.5" d="M0-4Q-7-2-11 5L-3 3L0 7L4 3L11 5Q7-2 0-4Z"/>
+      <path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M-11 13L-10 10"/>
+    </g>
+  </defs>
+  <g stroke="#235f55" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="url(#leaf)" stroke-width="4" d="M68 132Q32 125 15 85Q51 87 66 117Q42 50 63 40Q78 59 73 107Q96 66 134 80Q117 125 68 132Z"/>
+    <path fill="none" stroke-width="3" d="M26 94L67 129L121 87"/>
+    <path fill="none" stroke-width="6" d="M68 128Q97-6 36 13Q22 18 23 28M75 32Q116 5 119 33M75 31Q49 23 45 45M82 58Q97 41 105 57"/>
+  </g>
+  <use href="#lantern" x="23" y="29"/><use href="#lantern" x="44" y="47"/>
+  <use href="#lantern" x="119" y="33"/><use href="#lantern" x="106" y="58"/>
+</svg>
