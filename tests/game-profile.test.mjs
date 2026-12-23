@@ -1871,3 +1871,16 @@ test('MOOK 两处实景仅接收当前书架的赛程选择，拒绝跨站、往
   send('wings-rush');assert.equal(scope.frame(),frame);
  }
 });
+
+test('妞妞小庄 · 密使体验导航只接受当前房间的兔子挑战框',async()=>{
+ const file='canvas/yinwei/expedition.html?view=rabbit';
+ for(const [src,scene] of [[file,'ranch'],[file+'old','5'],[file,'5']]){
+  const {scope,frame,send,e}=sagaRoute(src,scene,'pastureRabbit');
+  send('envoy',{server:1});send('envoy',{account:'999'});send('envoy',{scene:'1'});send('tower');send('envoy',{},{source:{}});
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send('envoy');
+  if(src!==file||scene!=='5'){assert.equal(scope.frame(),frame);continue;}
+  e.requests[0].resolve({profile:{...scope.saved(),scene}});await flush();
+  assert.match(scope.frame()?.src,/^canvas\/envoy\/index\.html\?v=video-\d+$/);
+ }
+});

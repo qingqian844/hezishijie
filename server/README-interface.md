@@ -1118,3 +1118,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 `GET /api/reader/mook` 需要同会话、站台与当前公共场景 book 或 coffee2。返回原 entries、dates，另带 issues，每期含 id、number、date、label、seen。目录不写入阅读记录，也不推进任务。
 
 `POST /api/reader/read` 打开导读时携带 publication=mook、id=mook-35 至 mook-49、scene、server。必须与正在阅读的场景和站台相符。返回 article 与 seen，mook_reads 按账号和期号保留首次阅读时间，重复打开不覆盖。原特刊在书屋仍支持两字段调用。只有书屋实读可能推进 1030，咖啡馆不推进。书架跳分榜需由当前阅读框发出并复核账号、场景、站台。
+
+### 妞妞小庄保护青草（第 482 批）
+
+已登记隐卫在场景 5 的私有昆塔信息中可见 rabbit.target 与 rabbit.first。首次胜利记录含战报编号、时间、开战档位 envoy 和实际经验 xpAdded。其他玩家的公开资料不带该记录。
+
+`POST /api/kunta/action` 使用 startRabbit、scene、server、envoy、confirmed、expectedRevision、requestId。envoy 是玩家确认的预览档位，服务端按体验有效期复核。战斗使用独立键 event:rabbit，复用 expeditionTurn 与 leaveExpedition。开战和每回合都核对本人同一站台、房间及会话。首胜、经验和战报同事务，断线后同一请求可查原结果。

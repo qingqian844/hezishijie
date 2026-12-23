@@ -17,11 +17,19 @@ export const EXPEDITION_FIELDS=Object.freeze({
  startRaid:['action','requestId','areaId','depth','gate','scene','server','orders','energy','confirmed','expectedRevision'],
  takeOxygen:['action','requestId','expeditionId','scene','server','window'],
  openRaidChest:['action','requestId','areaId','scene','server','confirmed','expectedRevision'],
+ startRabbit:['action','requestId','scene','server','envoy','confirmed','expectedRevision'],
  startNian:['action','requestId','scene','server','expectedRevision'],
  startExpedition:['action','requestId','areaId','depth','gate','expectedRevision'],
  expeditionTurn:['action','requestId','expeditionId','turn','move'],
  leaveExpedition:['action','requestId','expeditionId']
 });
+// 7k7k 173108 lists both rates for 5/24–6/6. The carnival overview (173488) only mentions envoys.
+// This is a local encounter for beginners, independent of tower floor 9.
+export function pastureRabbit(){
+ return {id:0,scene:'5',name:'兔子怪怪',area:'妞妞小庄',key:'event:rabbit',art:'bunny',arena:'meadow',
+  level:3,depth:0,itemId:null,xp:100,envoyXp:200,grade:null,
+  combat:{maxHp:50,strength:8,attackDamage:8,agility:7,guard:1,attribute:'木'}};
+}
 const hats={deepSea:['鲨鱼帽','shark','10033'],blackHole:['太空头盔','space','10007']};
 export function expeditionHatNeeded(profile,time){
  const needed=Object.hasOwn(hats,profile.scene)?hats[profile.scene]:null;
@@ -33,7 +41,10 @@ export function expeditionHatNeeded(profile,time){
 }
 export function validateExpedition(body,token){
  if(body.action==='startRaid'||body.action==='openRaidChest')return validateRaid(body);
- if(body.action==='startNian'){
+ if(body.action==='startRabbit'){
+  if(body.scene!=='5'||typeof body.envoy!=='boolean'||!Number.isSafeInteger(body.server)||body.server<1||body.confirmed!==true)
+   fail('RABBIT','请在妞妞小庄确认挑战兔子怪怪。',400);
+ }else if(body.action==='startNian'){
   if(!nianScenes.includes(body.scene)||!Number.isSafeInteger(body.server)||body.server<1)
    fail('SCENE','到隐卫道场或副本入口迎战年兽吧。',400);
  }else if(body.action==='startExpedition'){
@@ -62,7 +73,7 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
    key:t.key,areaId:t.id,depth:t.depth,scene:t.scene,xpAdded:0,itemId:null,first:false};
   if(b.oxygen&&status==='expired')record.reason='oxygen';
   const won=status==='won'&&b.enemyHp===0&&b.attacks>0;
-  const nian=t.key==='event:nian';
+  const nian=t.key==='event:nian',rabbit=t.key==='event:rabbit';
   // No extra reward for a replayed collection grade. A raid win is
   // already unique. A pre-event battle has no session, even during June.
   function rewardXp(){
@@ -79,7 +90,19 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
    record.nianPoints=yearBonus(account,time);
    awardMask(nianMaskPool,items(account),state.nian,record,id=>grant(account,state,id,record.id));
   }
-  if(t.raid){
+  if(rabbit){
+   const envoy=b.rabbitUntil!==null;
+   record.rabbitEnvoy=envoy;
+   if(won){
+    if(!present||b.scene!=='5'||envoy&&!(b.rabbitUntil>b.startedAt))
+     fail('PRESENCE','请在妞妞小庄完成挑战。');
+    if(!state.rabbit){
+     record.first=true;
+     record.xpAdded=addXp(state,envoy?t.envoyXp:t.xp);
+     state.rabbit={at:time,id:record.id,xpAdded:record.xpAdded,envoy};
+    }
+   }
+  }else if(t.raid){
    record.entry=b.entry;
    if(won){
     if(!present)fail('PRESENCE','请在原房间继续探险。');
@@ -117,9 +140,9 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
   }
   if(!t.raid&&t.depth>0&&b.attacks>0&&(won||status==='lost'))record.fortune=markFortune(account,'dungeon',b.id,status,time);
   if(present&&won&&b.bounty)completeBounty(state,b,record,time);
-  if(present&&won&&!t.raid&&!nian&&(b.bounty||b.assist))bountyHelp?.finish(account,b,record,time);
+  if(present&&won&&!t.raid&&!nian&&!rabbit&&(b.bounty||b.assist))bountyHelp?.finish(account,b,record,time);
   if(!t.raid&&present&&won&&t.depth>0)rollNian(state,record,randomInt);
-  settleCard(state,b,record,record.dungeonXp?t.xp*2:0);
+  if(!rabbit)settleCard(state,b,record,record.dungeonXp?t.xp*2:0);
   b.receipt=record;
   if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');
   state.revision++;write(account,state);
@@ -135,7 +158,7 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
  }
  function act(p,state,body,derive,present){
   const account=p.account,time=now();
-  const nian=body.action==='startNian';
+  const nian=body.action==='startNian',rabbit=body.action==='startRabbit';
   if(body.action==='openRaidChest'){
    const hat=expeditionHatNeeded(p,time);
    if(hat)fail('GEAR','请戴好'+hat+'再来开箱。');
@@ -147,12 +170,15 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
    return {chest,message:'已领取'+chest.name+' ×'+chest.quantity};
   }
   const raid=body.action==='startRaid'?raidFor(body.areaId):null;
-  if(body.action==='startExpedition'||nian||raid){
+  if(body.action==='startExpedition'||nian||raid||rabbit){
+   if(rabbit&&(!present||body.scene!==p.scene||body.server!==p.server))fail('SCENE','请回到原站台的妞妞小庄。');
+   const pass=rabbit&&activeTrial(account,time);
+   if(rabbit&&body.envoy!==!!pass)fail('RABBIT_CHANGED','密使体验状态变化，请重新核对首胜奖励。');
    if(nian&&(body.scene!==p.scene||body.server!==p.server||!present))fail('SCENE','房间已切换，请重新打开年兽挑战。');
    const requirements=raid?.campus?raid.campus.guards.flatMap(expeditionStages):raid?.requires?expeditionStages(raid.requires):null;
    const entry=raid?enterRaid(state,body,time,requirements,spendEnergy):null;
-   const target=entry?entry.target:nian?nianTarget(p.scene):expeditionTarget(body.areaId,body.depth);
-   const rules=expeditionRules(nian?0:body.gate);
+   const target=entry?entry.target:rabbit?pastureRabbit():nian?nianTarget(p.scene):expeditionTarget(body.areaId,body.depth);
+   const rules=expeditionRules(nian||rabbit?0:body.gate);
    if(!Number.isSafeInteger(p.server)||p.server<1||p.scene!==target.scene||p.visitOwner||p.visitTeamId)
     fail('SCENE','请先回到这处探险入口所在的公共场景。');
    const hat=expeditionHatNeeded(p,time);
@@ -165,12 +191,13 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
     state.nian.tickets--;
     combat.attackDamage+=nianBonus(privateLoadout);
     rules.energy=0;
-   }else if(entry)rules.energy=entry.energy;
+   }else if(rabbit)rules.energy=0;
+   else if(entry)rules.energy=entry.energy;
    else spendEnergy(state,time,rules.energy);
    if(body.gate===1)combat.attackDamage+=2;
    if(body.gate===2)combat.maxHp+=16;
    if(body.gate===3)rules.counterDamage=4;
-   state.expedition={id:uuid(),kind:'expedition',status:'active',server:p.server,scene:p.scene,gate:nian?0:body.gate,
+   state.expedition={id:uuid(),kind:'expedition',status:'active',server:p.server,scene:p.scene,gate:nian||rabbit?0:body.gate,
     target,rules,combat,ownedLoadout:privateLoadout,turn:0,playerHp:combat.maxHp,playerMaxHp:combat.maxHp,
     enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,attacks:0,defends:0,focusUsed:false,lastMove:null,
     startedAt:time,nextTurnAt:time,expiresAt:time+rules.expiryMs,endedAt:null,receipt:null,log:[]};
@@ -180,13 +207,15 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
     if(!event(account,'raidStart',state.expedition.id,{key:target.key,...state.expedition.entry},time))
      throw Error('Raid entry collision');
    }
+   // The local replay locks the XP tier at entry, including during expiry.
+   if(rabbit)state.expedition.rabbitUntil=pass?.expiresAt??null;
    if(present&&target.envoyMask){
     const trial=activeTrial(account,time);
     if(trial)state.expedition.envoyUntil=trial.expiresAt;
    }
    if(present&&target.bossMask)state.expedition.bossTrial=true;
-   if(present&&!entry&&!nian)bountyHelp?.bind(account,state.expedition,time);
-   if(present&&!entry&&bountyTarget(state,target,time)){
+   if(present&&!entry&&!nian&&!rabbit)bountyHelp?.bind(account,state.expedition,time);
+   if(present&&!entry&&!rabbit&&bountyTarget(state,target,time)){
     const {day,id}=currentBounty(state,time);
     state.expedition.bounty={day,id};
    }
@@ -194,7 +223,7 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
     const session=dungeonSession(time);
     if(session)state.expedition.dungeonSession=session;
    }
-   freezeCard(state,state.expedition);
+   if(!rabbit)freezeCard(state,state.expedition);
    state.revision++;write(account,state);
    return {growth:null,message:'开始挑战'+target.name};
   }

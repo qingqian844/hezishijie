@@ -802,3 +802,41 @@ test('补齐面具按持有和通关分别导航。宝箱先给普通、首胜�
  assert.match(full.get('.ex-specimen').textContent,/精致.*本关面具已佩戴/);
  assert.doesNotMatch(full.get('.ex-specimen').textContent,/这枚已入手/);
 });
+
+test('偷吃青草的兔子怪怪 · 体验入口、备战、战报、练习、重试和异常首胜记录',async t=>{
+ const {sceneActivity}=await import('./helpers/scene-activity.mjs');
+ const x=sceneActivity(t),p=x.player('牧场守卫','midao'),a=p.account;
+ x.store.yinweiMissionAction(a,{action:'guard',missionId:1});
+ const act=body=>x.store.kuntaAction(a,clone(body),p.context);
+ act({action:'enroll',requestId:'rabbit-guard',expectedRevision:0});p.visit('5');
+ const read=()=>x.store.getKunta(a),create=()=>ui(a,{search:'?view=rabbit',scene:'5'});
+ const guide=create();await guide.boot(read());assert.match(guide.get('.tw-policy').textContent,/普通首胜 .100/);press(guide,'查看密使体验');
+ assert.equal(guide.messages.at(-1).data.destination,'envoy');assert.equal(actions(guide).length,0);
+ p.visit('4');const {day,slot,ticket}=x.store.getDreamTrial(a,p.context).trial;
+ x.store.dreamTrialAction(a,{action:'claim',day,slot,ticket,requestId:'rabbit-trial',confirmed:true},p.context);
+ p.visit('5');
+ const e=create();await e.boot(read());
+ const accept=async()=>{const req=posted(e);e.ack(req,act(req.options.body));await settle();};
+ assert.match(e.get('.tw-policy').textContent,/首胜.*200/);
+ press(e,'战斗');const request=posted(e),res=act(request.options.body);
+ assert.equal(request.options.body.action,'startRabbit');assert.equal(request.options.body.confirmed,true);
+ res.kunta.expedition.rabbitUntil=0;e.ack(request,res);await settle();
+ assert.match(e.app.textContent,/需要重新核对/);
+ press(e,'重试原操作');assert.deepEqual(posted(e).options.body,request.options.body);await accept();
+ const fight=async()=>{
+  while(read().kunta.expedition.status==='active'){x.tick(550);e.tick(550);press(e,'武器攻击');await accept();}
+ };
+ await fight();
+ assert.match(e.app.textContent,/首胜经验 .200/);
+ for(const patch of [
+  k=>delete k.rabbit.first,k=>k.rabbit.first.xpAdded=0,k=>k.expedition.receipt.xpAdded=400,
+  k=>k.expedition.receipt.first=false,k=>k.expedition.receipt.cardUsed={left:2},
+  k=>k.expedition.target.art='nian',k=>k.expedition.scene='ranch',k=>k.expedition.rules.energy=5
+ ]){
+  const bad=create(),result=read();patch(result.kunta);await bad.boot(result);
+  assert.match(bad.app.textContent,/需要重新核对/);assert.equal(actions(bad).length,0);
+ }
+ press(e,'再练一次');assert.match(e.get('.tw-policy').textContent,/仅练习/);
+ press(e,'战斗');await accept();await fight();
+ assert.match(e.app.textContent,/不重复发放经验/);assert.equal(read().kunta.totalXp,200);
+});

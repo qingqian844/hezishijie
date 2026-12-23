@@ -215,6 +215,7 @@
     button(nav,d.enrolled?'去使命之塔':'去密道当隐卫',()=>go(d.enrolled?'tower':'guard','envoy',true));
     if(d.enrolled){
       button(nav,'去隐卫道场',()=>go('dojo','envoy',true));
+      button(nav,'兔子怪怪',()=>go('rabbit','envoy',true));
       button(nav,'隐卫经验卡',()=>go('envoyCard','envoy',true));
     }
     button(nav,'刷新礼包',()=>refresh(),'quiet');

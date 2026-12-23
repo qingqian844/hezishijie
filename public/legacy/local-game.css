@@ -699,3 +699,7 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
 
 #mapContainer>#cafeMook{position:absolute;background:url("canvas/paint/mook.svg") center/contain no-repeat;z-index:130;cursor:pointer}
 #mapContainer>#cafeMook:hover,#mapContainer>#cafeMook:focus-visible{filter:drop-shadow(0 0 4px #fffab1) brightness(1.08)}
+
+#mapContainer>#pastureRabbit{position:absolute;background:url("UI/tower/bunny.svg") center bottom/contain no-repeat;z-index:140;cursor:pointer;filter:drop-shadow(0 3px 2px #43332466)}
+#mapContainer>#pastureRabbit:after{content:'兔子怪怪';position:absolute;top:100%;left:0;right:0;text-align:center;color:#fffce7;background:#874a22;border:2px solid #f9de88;box-shadow:0 2px #563721;font:700 16px/24px sans-serif;border-radius:14px}
+#mapContainer>#pastureRabbit:is(:hover,:focus-visible){filter:drop-shadow(0 0 5px #fffba3) brightness(1.12)}

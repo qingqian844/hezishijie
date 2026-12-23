@@ -3,7 +3,7 @@
 (function(root){
  'use strict';
  const host=root.parent!==root?root.parent:root,app=document.getElementById('tower-app');
- const query=new URLSearchParams(root.location.search),fromBook=query.get('view')==='album',fromNian=query.get('view')==='nian';
+ const query=new URLSearchParams(root.location.search),fromBook=query.get('view')==='album',fromNian=query.get('view')==='nian',fromRabbit=query.get('view')==='rabbit';
  const targets=query.getAll('area'),listeners=[];
  const areaId=targets.length===1&&/^[1-9]\d{0,3}$/.test(targets[0])?Number(targets[0]):null;
  const profile=()=>host.BoxAPI.getProfile();
@@ -89,6 +89,7 @@
   b.addEventListener('click',()=>{if(live()&&!busy&&!b.disabled&&app.contains(b))fn();});return b;
  }
  function art(record){
+  if(record.key==='event:rabbit'&&record.art==='bunny')return '/legacy/UI/tower/bunny.svg';
   if(!/^[a-z]+$/.test(record.art))throw Error('没有找到这位守卫的画像');
   return '/legacy/UI/expeditions/'+record.art+'.svg';
  }
@@ -164,6 +165,28 @@
   if(prize?.maskResult==='won')return !!held&&prize.mask?.itemId===held.itemId&&prize.mask.name===held.name;
   return !prize?.mask&&(prize?.maskResult==='complete'?!!held:prize?.maskResult==='miss'&&!held);
  }
+ function validRabbit(value){
+  const b=value?.expedition,c=value?.rabbit,first=c?.first,t=c?.target;
+  const rabbit=b?.target?.key==='event:rabbit';
+  if(!c)return !rabbit;
+  const xp=n=>Number.isSafeInteger(n)&&n>=0&&n<=200;
+  const valid=t=>t?.id===0&&t.depth===0&&t.scene==='5'&&t.name==='兔子怪怪'&&t.key==='event:rabbit'&&
+    t.art==='bunny'&&t.xp===100&&t.envoyXp===200&&t.level===3&&t.combat?.maxHp===50&&t.combat.attribute==='木'&&!t.raid&&!t.itemId;
+  if(!valid(t)||first!==null&&(!xp(first?.xpAdded)||first.xpAdded>value.totalXp||typeof first.envoy!=='boolean'||
+     first.xpAdded>(first.envoy?200:100)||value.nextLevelXp!==null&&first.xpAdded!==(first.envoy?200:100)||
+     !Number.isSafeInteger(first.at)||typeof first.id!=='string'||!first.id.startsWith('expedition:')))return false;
+  if(!rabbit)return b?.rabbitUntil===undefined;
+  if(!valid(b.target)||b.scene!=='5'||b.gate!==0||b.rules?.energy!==0||b.card||b.dungeonSession||b.bounty||b.assist||
+     !Number.isSafeInteger(b.startedAt)||b.rabbitUntil!==null&&(!Number.isSafeInteger(b.rabbitUntil)||b.rabbitUntil<=b.startedAt))return false;
+  const r=b.receipt;
+  if(b.status==='active')return !r&&first?.id!=='expedition:'+b.id;
+  if(!r||r.id!=='expedition:'+b.id||r.key!==t.key||r.scene!=='5'||r.areaId!==0||r.depth!==0||
+     !xp(r.xpAdded)||r.itemId||r.nianPoints||r.sports||r.fortune||r.mask||r.cardUsed||r.material||r.bounty||
+     r.rabbitEnvoy!==(b.rabbitUntil!==null)||r.first!==(first?.id===r.id))return false;
+  if(b.status!=='won')return !r.first&&!r.xpAdded;
+  return !!first&&b.enemyHp===0&&b.attacks>0&&
+   (r.first?first.envoy===r.rabbitEnvoy&&first.at===b.endedAt&&first.xpAdded===r.xpAdded:!r.xpAdded&&first.at<=b.startedAt);
+ }
  function adopt(result,catalog){
   const value=result?.kunta;
   if(!Number.isSafeInteger(result?.serverTime)||!Array.isArray(catalog?.areas)||!Array.isArray(catalog?.gates)||
@@ -174,9 +197,10 @@
    !value.dungeonHours.every(validSession)||value.dungeonHours[1].start-value.dungeonHours[0].end!==7200000))
    throw Error('活动时间需要重新核对。');
   if(!validRaids(value,catalog))throw Error('副本探险记录需要重新核对。');
+  if(!validRabbit(value))throw Error('小庄首胜记录需要重新核对。');
   const b=value?.expedition;
   if(b){
-   const target=b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
+   const target=b.target?.key==='event:rabbit'?value.rabbit.target:b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
     (b.target?.raid?catalog.raids:catalog.areas)?.find(v=>v.id===b.target?.id)?.stages.find(t=>t.depth===b.target?.depth);
    if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
    const spec=b.target?.raid&&catalog.raids?.find(r=>r.id===b.target.id);
@@ -257,9 +281,19 @@
      (result.kunta?.expedition?.target?.key!==raidSpec()?.stages[body.depth-1]?.key||
       result.kunta?.expedition?.entry?.orders!==body.orders||result.kunta?.expedition?.entry?.energy!==body.energy))
     throw Error('副本入场记录未能核对，请重试。');
+   if(body.action==='startRabbit'&&!result.replayed){
+    const b=result.kunta?.expedition;
+    if(b?.target?.key!=='event:rabbit'||b.scene!==scene||b.server!==server||b.status!=='active'||b.turn!==0||body.envoy!==(b.rabbitUntil!==null))
+     throw Error('小庄挑战入场记录未能核对，请重试。');
+   }
    adopt(result,data);retry=null;board.dismiss();
    if(body.action==='leaveExpedition'&&k.expedition?.status!=='active'){
     view=before?.target.raid&&raidSpec()?.id===before.target.id?'raid':'route';if(!classmate)selectDepth();classmate=null;
+   }
+   if(body.action==='startRabbit'){
+    if(k.expedition?.target?.key==='event:rabbit'&&k.expedition.scene===scene&&k.expedition.server===server)view='battle';
+    else problem='挑战记录已更新，请查看当前进度。';
+    auto=false;
    }
    if(['startExpedition','startNian'].includes(body.action)&&k.expedition?.id){view='battle';auto=false;}
    if(body.action==='startRaid'){
@@ -280,7 +314,7 @@
  }
  function mutate(action,extra={}){
   if(blocked())return;
-  const needsRevision=['startExpedition','startRaid','openRaidChest','startNian','equip','unequip'].includes(action);
+  const needsRevision=['startExpedition','startRaid','openRaidChest','startNian','startRabbit','equip','unequip'].includes(action);
   if(needsRevision&&k.busy)return;
   try{
    const id=Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -837,6 +871,30 @@
   const r=b.receipt,used=r.cardUsed?.itemId===b.card.itemId;
   panel.append(el('div','ex-card-used',b.card.label+(used?' · 已用 1 次，剩 '+r.cardUsed.left+' 次':' · 本场未消耗')));
  }
+ function prepareRabbit(){
+  const rabbit=k.rabbit,t=rabbit?.target,pass=k.towerEnvoyUntil;
+  if(!rabbit||scene!=='5'||visit||team){
+   const panel=el('section','ex-arrival');
+   panel.append(el('h1','','兔子怪怪'),el('p','','请到妞妞小庄找兔子怪怪。'));
+   app.append(panel);return;
+  }
+  const first=rabbit.first,envoy=pass>time(),xp=envoy?t.envoyXp:t.xp;
+  const award=first?'已首胜 · 本次仅练习':k.nextLevelXp===null?'昆塔已满级':(envoy?'密使':'普通')+'首胜 +'+xp+' 经验 · 满级为止';
+  board.prepare({own:{name:profile().name,kunta:k,avatar:k.avatar},rival:foe(t),label:'妞妞小庄 · 兔子怪怪备战',
+   onFight:()=>{
+    if(blocked()||k.busy)return;
+    if(envoy&&!(pass>time()))return refresh('密使体验已到期，请重新核对首胜奖励。');
+    mutate('startRabbit',{scene,server,envoy,confirmed:true});
+   },policy:'5 月 24 日至 6 月 6 日 · 小庄护草　'+award+'　不扣精力，不使用补给卡'});
+  const actions=el('nav','ex-ready ex-grass');
+  actions.append(button('返回小庄',close,'ex-mini',blocked()),el('p','',k.busy?'请先完成其他战斗':
+   first?'首胜实得 '+first.xpAdded+' 点经验　·　可再战，不重复发放':
+   '兔子怪怪来偷吃青草了！普通 100，密使 200。本地重温每人奖励一次。'));
+  if(!envoy&&!first)actions.append(button('查看密使体验',()=>host.postMessage({type:'box-world:journey-go',rule:'pastureRabbit',
+   destination:'envoy',target:{account:owner,scene,server}},root.location.origin),'ex-mini',blocked()));
+  app.append(actions);
+  if(envoy)wake=setTimeout(()=>{if(live()&&!busy)render();},Math.min(2147483647,Math.ceil(pass-time())+1));
+ }
  function prepareNian(){
   const n=k.nian;
   if(!n?.tickets||!n.nearby||n.target?.scene!==scene||visit||team){
@@ -881,6 +939,12 @@
   panel.append(image(b.target),el('b','',b.target.name+(b.target.depth?' · 第 '+b.target.depth+' 关':'')));
   root.BoxBattleBoard.caseResult(panel.parentNode,b);
   if(b.target.raid)return raidResult(b,panel,controls);
+  if(r.key==='event:rabbit'){
+   panel.append(el('p','',!won?'没能赶走兔子，下次再来！':!r.first?'练习完成 · 不重复发放经验':
+    r.xpAdded?(r.rabbitEnvoy?'密使':'普通')+'首胜经验 +'+r.xpAdded:'首胜 · 昆塔已满级'));
+   if(fromRabbit)controls.append(button(won?'再练一次':'再试一次',()=>change('route'),'ex-mini'));
+   controls.append(button('返回场景',close,'ex-mini'));panel.append(controls);return;
+  }
   const nian=r.key==='event:nian';
   if(nian)panel.append(el('p','',r.nianPoints?'年兽退散！运气点 +'+r.nianPoints:'未能赶走年兽。欢迎下次再战！'));
   else panel.append(el('p','',r.first?(r.xpAdded?experience(b):'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
@@ -1023,7 +1087,7 @@
   if(b.oxygen)showOxygen(b,live);
   if(confirm){
    const panel=root.BoxBattleBoard.panel('退出本场探险？','ex-confirm',live);
-   panel.append(el('p','',t.key==='event:nian'?'这次年兽挑战机会不会返还。':t.raid?'保留已通关进度，下次从当前对手重新挑战。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
+   panel.append(el('p','',t.key==='event:rabbit'?'本场不会获得经验，也不会消耗首胜机会。':t.key==='event:nian'?'这次年兽挑战机会不会返还。':t.raid?'保留已通关进度，下次从当前对手重新挑战。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
     button('确认退出',()=>{confirm=false;mutate('leaveExpedition',{expeditionId:b.id});},'ex-mini'));
    return;
   }
@@ -1056,6 +1120,7 @@
   const play=view==='battle'&&k?.expedition;
   if(!play){dropArena();app.replaceChildren();}
   if(play)combat();
+  else if(k&&fromRabbit)prepareRabbit();
   else if(k&&fromNian)prepareNian();
   else if(!k||(!route()&&!fromBook)){
    const panel=el('section','ex-arrival');
@@ -1072,7 +1137,7 @@
   if(!play&&route()?.maskPool&&k?.dojo?.envoyUntil>time()){
    wake=setTimeout(()=>{if(live()&&!busy)render();},k.dojo.envoyUntil-time()+1);
   }
-  if(!play&&!fromNian&&route()&&!route().field&&k?.dungeonHours&&view!=='album')watchDungeonHours();
+  if(!play&&!fromNian&&!fromRabbit&&route()&&!route().field&&k?.dungeonHours&&view!=='album')watchDungeonHours();
   const shell=el('div','ex-shell');
   if(!play&&!board.showingBag&&!(view==='album'&&chosenFind))shell.append(button(fromBook?'返回背包':'关闭',close,'ex-close'));
   if(problem||fetchFailed||retry){

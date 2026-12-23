@@ -1827,6 +1827,11 @@
         "id": "pearlFind5",
         "type": 0,
         "label": "拾取木木龙果"
+      },
+      {
+        "id": "pastureRabbit",
+        "type": 0,
+        "label": "兔子怪怪 · 密使嘉年华"
       }
     ],
     "doors": [

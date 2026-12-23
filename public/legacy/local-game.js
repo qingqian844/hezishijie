@@ -883,14 +883,19 @@
           window.BoxInventory?.locateHat?.([v]);
       });
     }
+    if(rule==='pastureRabbit'){
+      if(v!=='envoy'||scene!=='5'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==rabbitUrl)return;
+      closeFrame();return openEnvoy();
+    }
     if(rule==='stationTrial'){
       if(v!=='envoy'||scene!=='1'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==stationTrialUrl)return;
       closeFrame();return openEnvoy();
     }
     if(rule==='envoy'){
-      if(!['stationTrial','calendar','tower','guard','dojo','envoyCard','island'].includes(v)||!journeyActor(target,true)||
+      if(!['stationTrial','calendar','tower','guard','dojo','envoyCard','island','rabbit'].includes(v)||!journeyActor(target,true)||
          !onEnvoyPage())return;
       closeFrame();stop();
+      if(v==='rabbit')return topTrip('5',()=>window.onSceneHotspot('pastureRabbit','兔子怪怪'));
       if(v==='stationTrial')return topTrip('1',()=>openYinweiFrame(stationTrialUrl,'车站密使体验','1'));
       if(v==='calendar')return topTrip('4',openDreamTrial);
       if(v==='island')return towardMouth();
@@ -2652,7 +2657,8 @@
   const treasureUrl='canvas/treasure/index.html?v=video-323';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-413';
-  const envoyUrl='canvas/envoy/index.html?v=video-479';
+  const rabbitUrl='canvas/yinwei/expedition.html?view=rabbit';
+  const envoyUrl='canvas/envoy/index.html?v=video-482';
   function onEnvoyPage(){
     const url=$('#game2 iframe')?.getAttribute('src');
     return url===envoyUrl||scene==='mouth'&&url===envoyUrl+'#whistle';
@@ -2740,6 +2746,9 @@
     if(id==='sportsStand'&&(scene==='1'||scene==='4'))return openSports();
     if(id==='sportsWheel'&&scene==='1')return openSports('wheel');
     if(id==='summerBoard'&&scene==='1')return openPlank('board');
+    if(id==='pastureRabbit'&&scene==='5'){
+      stop();return openYinweiFrame(rabbitUrl,'兔子怪怪','5');
+    }
     if(id==='squareHorn'&&scene==='square')return openHorn('show');
     if(id==='glassClue')return openGlass('clue');
     if(id==='captainMino'&&scene==='nongshe')return openCaptain('mino');

@@ -25,7 +25,7 @@ import {createBountyHelp} from './bounty-help.mjs';
 import {createBounties,currentBounty} from './bounty-store.mjs';
 import {createFortune} from './fortune-store.mjs';
 import {createTrailGifts} from './trail-gift-store.mjs';
-import {createExpeditions,EXPEDITION_FIELDS,validateExpedition} from './kunta-expeditions.mjs';
+import {createExpeditions,EXPEDITION_FIELDS,validateExpedition,pastureRabbit} from './kunta-expeditions.mjs';
 import {makeRelic,relicStock} from './kunta-relics.mjs';
 import {createJourney} from './yinwei-journey.mjs';
 import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
@@ -353,6 +353,8 @@ export function createKuntaStore({bountyFriend,activeTrial=()=>null,trialPeriods
     ...(towerGrowth?.prize?{prize:towerGrowth.prize,bandsAdded:towerGrowth.bandsAdded??0,ordersAdded:towerGrowth.ordersAdded??0,
       promotion:clone(towerGrowth.promotion??null)}:{}),rulesVersion:tower.rulesVersion}:null}:null;
    const bounty=currentBounty(state,now());if(bounty)dto.bounty=bounty;
+   if(state.rabbit||actor(account).scene==='5'||state.expedition?.target?.key==='event:rabbit')
+    dto.rabbit={target:pastureRabbit(),first:state.rabbit?clone(state.rabbit):null};
    if(state.nian){
     const scene=actor(account).scene;
     dto.nian={tickets:state.nian.tickets,target:nianTarget(scene),nearby:nianScenes.includes(scene),bonus:nianBonus(loadout)};
@@ -605,7 +607,7 @@ export function createKuntaStore({bountyFriend,activeTrial=()=>null,trialPeriods
    }else{
     if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫');
     const currentGear=deriveKuntaCombat(state,items(account));
-    if(raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startNian','startHunt','startCamp'].includes(body.action))idle(account);
+    if(raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startNian','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
     if(body.action==='sellMaterial'){
      idle(account);
      const receipt=sellDojoMaterial(state,profile,body.itemId,now());
@@ -645,7 +647,7 @@ export function createKuntaStore({bountyFriend,activeTrial=()=>null,trialPeriods
       body.action==='expeditionTurn'&&state.expedition?.status==='active'?state.expedition.target:null;
      const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
      const present=!!live&&profile.scene===live.scene&&profile.server===live.server&&!live.owner&&!live.teamId;
-     if(target?.raid||target?.maskPool||target?.key==='event:nian'||body.action==='startNian'||
+     if(target?.key==='event:rabbit'||body.action==='startRabbit'||target?.raid||target?.maskPool||target?.key==='event:nian'||body.action==='startNian'||
         body.action==='expeditionTurn'&&target?.bossMask&&state.expedition.bossTrial){
       if(!present)
        fail(409,'EXPEDITION_PRESENCE','请回到挑战所在的房间并连接后重试。');
