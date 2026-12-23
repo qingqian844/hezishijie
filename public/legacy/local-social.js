@@ -70,6 +70,7 @@
     Promise.resolve(result).then(value=>{if(friendAck!==ack)return;friendAck=null;if(value===true&&ownsFriendAck(ack)&&ack.cardVersion===cardVersion&&who===account()&&server===currentServer()&&scene===currentScene()&&epoch===version&&document.body.contains(focus))focus.focus?.();});
   }
   function closeNotice(){clearTimeout(toastTimer);toastTimer=0;toast?.remove();toast=null;}
+  function dismissTowerLevel(){if(toast?.className.includes('social-level-toast'))closeNotice();}
   function dismissNoticeLater(){clearTimeout(toastTimer);toastTimer=setTimeout(closeNotice,10000);}
   // 只读取刚完成的同源塔战框架，不接受聊天正文、地址或来自 postMessage 的等级。
   function notifyTowerLevel(sender){
@@ -930,7 +931,7 @@
   }
   function sceneChanged(scene){
     if(!initialized)return;++version;closeMenu();closeCard();
-    if(scene!=='tower1F'&&toast?.className.includes('social-level-toast'))closeNotice();
+    if(scene!=='tower1F')dismissTowerLevel();
     if(!visitScenes.has(scene))setHost(mine());
     else if(!host)setHost(mine());
     paintHouse();
@@ -1036,7 +1037,7 @@
     root.addEventListener('box:scenechanged',event=>sceneChanged(event.detail?.id||currentScene()));
     root.addEventListener('box:profile',event=>{const value=event.detail?.profile||event.detail;if(value?.account===account()){
       const changed=profile?.account!==value.account,scopeChanged=profile?.server!==value.server||profile?.scene!==value.scene;profile=value;
-      if(!changed&&scopeChanged){closeCard();if(toast?.className.includes('social-level-toast'))closeNotice();}
+      if(!changed&&scopeChanged){closeCard();dismissTowerLevel();}
       if(changed){resetList();setHost(mine());scheduleRefresh();}
       else if(host?.account===account())host=mine();paintHouse();
     }});
@@ -1054,6 +1055,6 @@
     }else setHost(mine());
     refresh().catch(error=>report(error.message,true));return api;
   }
-  const api={init,open,close,toggle,refresh,search,notifyTowerLevel,findFriends,visit,goHome,portrait,preparePeer,forgetPeer,openCard,openChatReport,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
+  const api={init,open,close,toggle,refresh,search,notifyTowerLevel,dismissTowerLevel,findFriends,visit,goHome,portrait,preparePeer,forgetPeer,openCard,openChatReport,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
   root.BoxSocial=api;
 })(globalThis);

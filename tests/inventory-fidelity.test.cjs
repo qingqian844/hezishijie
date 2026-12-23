@@ -816,3 +816,22 @@ test('爱之翼使用独立的五幅朝向图，八向跟随盒盖，不遮挡�
   }
   assert.equal(artwork.size,5);
 });
+
+test('装扮尺寸与坐骑裁切 · 展开后的 392 张图和 32 个朝向逐项保留',()=>{
+  // Baseline taken from the expanded registration data at 16328fa.
+  const ctx={window:{}};
+  vm.runInNewContext(source.replace('window.BoxInventory = api;', 'window.tables={HEAD_IMAGES,VEHICLE_VIEWS};'),ctx);
+  const {HEAD_IMAGES,VEHICLE_VIEWS}=ctx.window.tables;
+  assert.equal(Object.keys(HEAD_IMAGES).length,392);
+  assert.equal(Object.keys(VEHICLE_VIEWS).length,4);
+  for(const views of Object.values(VEHICLE_VIEWS)){
+    assert.equal(views.map(view=>view.vehicleDirection).join(' '),'S SE E NE N NW W SW');
+  }
+  assert.match(VEHICLE_VIEWS['40009'][1].frameClipPath,/35\.312%/);
+  function digest(data){
+    const sorted=Object.fromEntries(Object.entries(data).sort(([a],[b])=>a<b?-1:a>b?1:0));
+    return require('node:crypto').createHash('sha256').update(JSON.stringify(sorted)).digest('hex');
+  }
+  assert.equal(digest(HEAD_IMAGES),'a8032e618049868d5f49258200a210a73556b5d3c69abae056b40999faa86868');
+  assert.equal(digest(VEHICLE_VIEWS),'4e5996aab246d97d5adc2ca9d9d8fe3bf70ac04200fe5e97bd12546ab9dcffd0');
+});

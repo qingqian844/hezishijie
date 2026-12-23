@@ -1950,3 +1950,19 @@ test('面具勋章 · 从战报前往，核对本人、站台、旧窗口和已�
   send('mask');assert.equal(e.requests.length,0);assert.equal(scope.frame(),frame);
  }
 });
+
+test('使命之塔 · 新窗口实际打开才收起上一场的升级提醒，等待入场或取消时保留',async()=>{
+ const e=setup({scene:'tower1F'}),scope=yinweiScene(e,{ready:true});
+ e.ctx.BoxScenes.load('tower1F');e.ctx.BoxOnline.room.scene='tower1F';
+ let count=0;
+ e.ctx.BoxSocial={dismissTowerLevel(){count++;},close(){}};
+ const opening=()=>e.ctx.BoxGame.openYinweiFrame('canvas/yinwei/tower.html?target=1004','挑战守卫','tower1F');
+ const old=opening();
+ assert.equal(e.requests.length,1);assert.equal(count,0);
+ const latest=opening();assert.equal(await old,false);assert.equal(count,0);
+ e.requests[0].resolve({profile:{...scope.saved(),scene:'tower1F'}});await flush();
+ assert.equal(scope.frame(),null);assert.equal(count,0);
+ e.requests[1].resolve({profile:{...scope.saved(),scene:'tower1F'}});
+ assert.equal(await latest,true);assert.equal(count,1);
+ assert.equal(scope.frame()?.src,'canvas/yinwei/tower.html?target=1004');
+});

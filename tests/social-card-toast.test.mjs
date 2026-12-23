@@ -53,7 +53,8 @@ test('only a known offline friend becoming online creates one notice; initial/du
   assert.equal(e.get('.social-online-toast'),null);
   e.api.onRealtime({type:'social-presence',user:{account:'9999',online:true}});assert.equal(e.get('.social-online-toast'),null);
   e.api.onRealtime({type:'social-presence',user:{account:'1003',online:true}});assert.equal(e.get('.social-online-toast'),null);
-  e.api.onRealtime({type:'social-presence',user:{account:'1002',online:true}});const first=e.get('.social-online-toast');assert.match(first.textContent,/好友甲 上线了/);assert.doesNotMatch(first.textContent,/发起聊天/);
+  e.api.onRealtime({type:'social-presence',user:{account:'1002',online:true}});const first=e.get('.social-online-toast');assert.match(first.textContent,/好友甲 上线了/);
+  e.api.dismissTowerLevel();assert.equal(e.get('.social-online-toast'),first);assert.doesNotMatch(first.textContent,/发起聊天/);
   e.api.onRealtime({type:'social-presence',user:{account:'1002',online:true}});assert.equal(e.get('.social-online-toast'),first);
   e.api.onRealtime({type:'social-presence',user:{account:'1002',online:false}});e.api.onRealtime({type:'social-presence',user:{account:'1002',online:true}});assert.equal(e.get('.social-online-toast'),first,'rapid reconnect does not duplicate notice');
   e.tick();assert.equal(e.get('.social-online-toast'),null);
@@ -189,6 +190,8 @@ test('使命之塔等级提醒只读取当前账号的塔战框架，关闭、�
  card().querySelector('.social-toast-close').click();show();assert.equal(card(),null);
  const next=id=>{state.tower.id=id;receipt.id='kunta-tower:'+id;show();};
  next('test-2');assert.ok(card());e.tick();assert.equal(card(),null);
+ next('fresh');assert.ok(card());e.api.dismissTowerLevel();assert.equal(card(),null);
+ e.api.dismissTowerLevel();show();assert.equal(card(),null);
  next('test-3');assert.ok(card());e.context.BoxScenes.load('towerHall');assert.equal(card(),null);
  next('test-4');assert.equal(card(),null);assert.equal(e.requests.length,n);
 });
