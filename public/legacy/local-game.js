@@ -1068,6 +1068,11 @@
       if([0,2,4,5,6].includes(step))return followClue(['granny','5','nongshe','nongshe','gourmand'],v);
       return;
     }
+    if(rule==='horn'){
+      if(!journeyActor(target,true)||v!=='square'||scene==='dada'||scene==='divingroom'||
+        !/^canvas\/horn\/index\.html\?v=video-478#(?:book|show)$/.test($('#game2 iframe')?.getAttribute('src')))return;
+      return followClue(['square','4','square','square','squareHorn'],v);
+    }
     if(rule==='buzz'){
       if(!journeyActor(target,true))return;
       const src=$('#game2 iframe')?.getAttribute('src');
@@ -2675,6 +2680,10 @@
     if(!['book','board','bird','panda'].includes(entry))return;
     stop();return openYinweiFrame('canvas/casebook/index.html?v=video-303#plank-'+entry,'残缺的木板',scene);
   }
+  function openHorn(entry='book'){
+    if(entry!=='book'&&entry!=='show')return;
+    stop();return openYinweiFrame('canvas/horn/index.html?v=video-478#'+entry,'迷音喇叭',scene);
+  }
   function openGlass(entry='book'){
     if(entry!=='book'&&entry!=='clue')return;
     stop();return openYinweiFrame('canvas/looking-glass/index.html?v=video-477#'+entry,'魔镜任务',scene);
@@ -2725,6 +2734,7 @@
     if(id==='sportsStand'&&(scene==='1'||scene==='4'))return openSports();
     if(id==='sportsWheel'&&scene==='1')return openSports('wheel');
     if(id==='summerBoard'&&scene==='1')return openPlank('board');
+    if(id==='squareHorn'&&scene==='square')return openHorn('show');
     if(id==='glassClue')return openGlass('clue');
     if(id==='captainMino'&&scene==='nongshe')return openCaptain('mino');
     if(id==='mirageSpinach'&&scene==='9')return openMirage('cave');
@@ -2969,5 +2979,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openWingBoard:()=>openSports('wings'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openWingBoard:()=>openSports('wings'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

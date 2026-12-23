@@ -684,3 +684,11 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
  background:#493273;color:#fff5bc;white-space:nowrap;content:attr(data-caption);
  font:bold 16px/20px "Microsoft YaHei",sans-serif
 }
+
+#mapContainer>#squareHorn{background-image:url("canvas/horn/horn.svg")}
+#mapContainer>#squareHorn:before{
+ position:absolute;top:94%;left:50%;transform:translateX(-50%);padding:1px 9px;
+ font:bold 16px/20px "Microsoft YaHei",sans-serif;color:#fffac8;background:#90461d;border:2px solid #ffdc75;
+ border-radius:18px;box-shadow:0 2px 3px #340e2050;white-space:nowrap;content:'迷音喇叭'
+}
+#mapContainer>#squareHorn[data-done=yes]:after{content:'✓';background:#247263}

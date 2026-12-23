@@ -1330,6 +1330,11 @@
         "id": "homeTree",
         "type": 0,
         "label": "家园树"
+      },
+      {
+        "id": "squareHorn",
+        "type": 0,
+        "label": "迷音喇叭"
       }
     ],
     "doors": [

@@ -22,6 +22,8 @@ const stories={
     ['learn','midao'],['track','raceTrack','buns'],['recover','baozipu']],
   // 5068 117143。土鱼沟采巴布草，车站三位来客可分别照镜、断线续玩。
   awaken:[['diagnose','treeHouse'],['gather','ditch','lantern'],['restore','treeHouse'],['reflect','1']],
+  // 5068 109833 的三段故事。末步为本地消声管，依左上、右上、左下、右下核对四个接头。
+  horn:[['advert','square','horn'],['practice','square'],['quiet','square','swesnewn']],
   // 7k7k 500545. Keep the two gifts in the task book, with no sale price.
   captain:[['visit','nongshe'],['ask','ballRoom'],['request','ranch'],
     ['trade','ranch','herbs'],['collect','inn'],['return','nongshe']],

@@ -869,3 +869,68 @@ test('魔镜解咒 · 认准巴布草和三位来客，错人或错余量拒绝�
   assert.equal(next.requests.length,3);assert.equal(next.adopted.length,2);
   assert.equal(next.btn('翻到下一章'),undefined);
 });
+
+test('迷音喇叭 · 真正到盒子广场才可调查，只接收三道现场动作，结局不发道具和积分',async t=>{
+  const x=summerCase(t,'horn'),{p,actors,act,move,read}=x,req=await activityApi(t,x);
+  const post=b=>req(p,'summer/action',b);
+  assert.throws(()=>act(move('advert','horn')),{code:'SUMMER_PLACE'});
+  p.visit('square');const prior=p.profile();
+  assert.throws(()=>act(move('quiet','swesnewn')),{code:'SUMMER_ORDER'});
+  assert.throws(()=>act(move('advert','scope')),{code:'SUMMER_ANSWER'});
+  const first=move('advert','horn');act(first);assert.equal(act(first).replayed,true);
+  const practice=move('practice');p.visit('square',20);
+  assert.throws(()=>act(practice),{code:'SUMMER_ORDER'});
+  act(move('practice'));const solve=move('quiet','swesnewn');
+  assert.equal((await post({...solve,score:60})).code,'SUMMER_FIELDS');
+  assert.throws(()=>act(move('quiet','wnewnese')),{code:'SUMMER_ANSWER'});
+  actors.get(p.account).sessionId='moved';
+  assert.throws(()=>act(solve),{code:'SUMMER_ROOM'});
+  p.visit('square',20);
+  const pair=await Promise.all([post(solve),post(solve)]);
+  assert.deepEqual(pair.map(x=>x.replayed).sort(),[false,true]);
+  assert.equal(read().summer.books.horn.done,true);assert.equal(pair[0].receipt.reward,undefined);
+  assert.equal(p.profile().coins,prior.coins);assert.deepEqual(p.profile().inventory,prior.inventory);
+  assert.throws(()=>act(move('quiet','swesnewn')),{code:'SUMMER_ORDER'});
+});
+
+test('迷音喇叭 · 逐一尝试四段弯管的 256 种方向，仅一组接通，回执错配不采纳，通关后自由练习不写档',async t=>{
+  const {p,act,move,read}=summerCase(t,'horn');
+  const show=async entry=>{
+    const ui=counter('horn',p.profile().scene,'#'+entry,{},p.profile());
+    await ui.reply(read());return ui;
+  };
+  const route=await show('book');
+  route.btn('去盒子广场').click();assert.equal(route.messages[0].destination,'square');assert.equal(route.messages[0].rule,'horn');
+  p.visit('square');const book=await show('book');assert.ok(book.btn('查看金喇叭'));
+  assert.equal(book.btn('望远镜'),undefined);assert.equal(book.requests.length,1);
+  const ui=await show('show');
+  for(const name of ['迷音喇叭','跟他们去接弯管']){
+    ui.btn(name).click();await ui.reply(act(ui.requests.at(-1).body));
+  }
+  const elbows=()=>ui.elements.filter(e=>e.isConnected&&e.tag==='button'&&e.className.startsWith('pipe '));
+  const turn=i=>elbows()[i].click(),solve=()=>[0,2,3,1,1].forEach(turn);
+  assert.equal(elbows().length,4);const test=ui.btn('请大眼小鬼试吹');
+  let wins=0;
+  for(let n=0;n<256;n++){
+    ui.btn('重置弯管').click();
+    for(let k=0;k<4;k++)for(let j=0;j<((n>>(k*2))&3);j++)turn(k);
+    const connected=elbows().map(b=>b.className.split(' ')[1]).join('');
+    assert.equal(test.disabled,connected!=='swesnewn');
+    if(!test.disabled)wins++;else test.click();
+  }
+  assert.equal(wins,1);assert.equal(ui.requests.length,3);ui.btn('重置弯管').click();solve();
+  test.click();test.click();assert.equal(ui.requests.length,4);
+  const order=ui.requests.at(-1).body;assert.equal(order.answer,'swesnewn');
+  const response=act(order);
+  for(const mutate of [r=>r.receipt.answer='horn',r=>r.receipt.story='rings',r=>r.receipt.reward={count:1},
+    r=>r.receipt.after=order.ticket,r=>r.summer.books.horn.done=false]){
+    const bad=structuredClone(response);mutate(bad);await ui.reply(bad);assert.equal(ui.adopted.length,2);
+    ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,order);
+  }
+  await ui.reply(act(order));assert.equal(ui.adopted.length,3);
+  const again=await show('book');
+  again.btn('再玩消声管').click();assert.match(again.byId('counts').textContent,/自由练习/);
+  const pipes=again.elements.filter(e=>e.isConnected&&e.tag==='button'&&e.className.startsWith('pipe '));
+  [0,2,3,1,1].forEach(i=>pipes[i].click());again.btn('完成练习').click();
+  assert.equal(again.requests.length,1);assert.equal(again.adopted.length,0);assert.ok(again.btn('再玩消声管'));
+});

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>弯管</title>
+  <g fill="none" stroke-linecap="square">
+    <path d="M-2 48H18Q48 48 48 78V98" stroke="#072934" stroke-width="38"/>
+    <path d="M-2 48H18Q48 48 48 78V98" stroke="#dc8239" stroke-width="31"/>
+    <path d="M-2 44H20Q53 44 53 78V98" stroke="#ffc24f" stroke-width="20"/>
+    <path d="M-2 40H21Q57 40 57 78V98" stroke="#fff6bc" stroke-width="5"/>
+  </g>
+  <g fill="#ffce60" stroke="#7e3d23" stroke-width="3">
+    <rect x="4" y="29" width="11" height="38" rx="3"/>
+    <rect x="29" y="81" width="38" height="11" rx="3"/>
+  </g>
+</svg>

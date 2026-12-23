@@ -1843,3 +1843,15 @@ test('唤醒魔镜 · 跨章、旧场景和伪造领奖不引路，魔法树屋�
   send(key);send(key);assert.equal(n,1,scene);assert.equal(e.requests.length,0);
  }
 });
+
+test('迷音喇叭 · 手册只引到城东广场门和喇叭，换账号、站台或过期页不会触发',()=>{
+ const file='canvas/horn/index.html?v=video-478#book';
+ for(const [scene,spot] of [['4','square'],['square','squareHorn']]){
+  const {e,scope,frame,send}=sagaRoute(file,scene,'horn');
+  let n=0;const node=e.node('#'+spot);node.hidden=false;node.click=()=>n++;
+  send('quiet');send('squareHorn');send('reward');send('square',{server:1});send('square',{account:'guest'});
+  send('square',{}, {source:{}});assert.equal(scope.frame(),frame);assert.equal(n,0);
+  send('square');send('square');assert.equal(n,1);assert.equal(e.requests.length,0);
+ }
+ const old=sagaRoute(file+'2','4','horn');old.send('square');assert.equal(old.scope.frame(),old.frame);
+});

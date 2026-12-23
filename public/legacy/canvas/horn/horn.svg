@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 182 162" width="182" height="162">
+  <title>大眼小鬼的金色喇叭</title>
+  <defs>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#fff9b5"/><stop offset=".23" stop-color="#ffe886"/><stop offset=".54" stop-color="#ffb228"/>
+      <stop offset=".87" stop-color="#df6638"/><stop offset="1" stop-color="#ffb952"/>
+    </linearGradient>
+    <radialGradient id="bell" fx=".21" cx=".3" r=".85">
+      <stop stop-color="#5e2438"/><stop offset=".45" stop-color="#b2422d"/><stop offset="1" stop-color="#ffb332"/>
+    </radialGradient>
+  </defs>
+  <g transform="rotate(-13 90 80)" fill="url(#brass)" stroke="#642b39" stroke-width="5" stroke-linejoin="round">
+    <path d="M48 86L89 79L73 134Q73 145 61 146H43Q32 145 37 133L48 117Z" fill="#148d9a"/>
+    <path d="M10 68Q12 57 38 56L64 60V99L30 98Q10 96 10 85Z"/>
+    <path d="M37 54Q91 51 134 15L143 140Q85 101 37 104Z"/>
+    <path d="M38 54L38 105L56 104V53Z" fill="#e8413e"/>
+    <ellipse cx="135" cy="76" rx="34" ry="65"/>
+    <ellipse cx="136" cy="76" rx="24" ry="52" fill="url(#bell)" stroke-width="4"/>
+    <path d="M114 64Q139 52 139 78T114 88Z"/>
+    <path d="M61 65L92 56M18 72H29M46 116L63 118" fill="none" stroke="#fff4b7" stroke-linecap="round"/>
+    <path fill="#fffbce" stroke-width="3" d="M76 70L81 78L90 79L84 86L85 96L76 91L68 96L69 86L63 79L72 78Z"/>
+  </g>
+</svg>
