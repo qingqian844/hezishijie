@@ -1,5 +1,5 @@
 import {createSportsPrizes} from './sports-prizes.mjs';
-import {createSeason} from './sports-season.mjs';
+import {createSeason,sportsCupStandings} from './sports-season.mjs';
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 
@@ -56,10 +56,11 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
     const unity=season.unity.standings(account,standings.time);
     const diamonds=season.diamonds.standings(account,standings.time);
     const wings=season.wings.standings(account,standings.time);
+    const cups=sportsCupStandings(teams,[standings,happy,unity,diamonds,wings]);
     const prizes=cashier.prizes(account,standings);
     const winner=prizes.last.champion;
     winner.needsStarter=winner.eligible&&!winner.claimed&&starterNeeded(profile);
-    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:standings,happy,unity,diamonds,wings,prizes}};
+    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:standings,happy,unity,diamonds,wings,cups,prizes}};
   }
   function sportsAction(account,body,context){
     const {action,ticket,requestId,answers}=body||{};

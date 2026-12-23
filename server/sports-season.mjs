@@ -56,6 +56,31 @@ function ranked(rows,compare){
   return rows;
 }
 
+// 7k7k 500648 describes the gold/silver/bronze tiebreak. Our five
+// replay schedules share a Beijing week. Only cups are comparable;
+// don't sum raw scores from different currencies or issue another prize.
+export function sportsCupStandings(teams,seasons){
+  function combine(key){
+    const sets=seasons.map(season=>season[key]);
+    const {week,ends,finished}=sets[0];
+    const tally=new Map(teams.map(({id})=>[id,{id,cups:[0,0,0]}]));
+    let closed=0,total=0;
+    for(const set of sets){
+      if(set.week!==week||set.ends!==ends||set.finished!==finished)throw Error('Mismatched sports weeks');
+      total+=set.matches.length;
+      closed+=set.matches.filter(match=>match.state==='closed').length;
+      for(const row of set.board){
+        const {cups}=tally.get(row.id);
+        for(let i=0;i<3;i++)cups[i]+=row.cups[i];
+      }
+    }
+    const board=ranked([...tally.values()],podium);
+    for(const row of board)if(!row.cups.some(Boolean))row.rank=null;
+    return {week,ends,finished,closed,total,board,winners:finished?board.filter(r=>r.rank===1).map(r=>r.id):[]};
+  }
+  return {now:combine('now'),last:combine('last')};
+}
+
 export function createSeason(db,teams,membership){
   db.exec(`CREATE TABLE IF NOT EXISTS sports_scores(
     account TEXT NOT NULL REFERENCES sports_members(account) ON DELETE CASCADE,

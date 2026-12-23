@@ -2669,7 +2669,7 @@
     if(scene!=='garage'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamMap);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-450';
+  const sportsUrl='canvas/sports/index.html?v=video-480';
   function openSports(board=false){
     // The board picks the active event only after the server has supplied its calendar.
     const page=['wheel','wheel-last','wings','wings-rush','wings-course'].includes(board)?board:!board?'':

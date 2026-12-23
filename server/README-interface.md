@@ -1106,3 +1106,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 `GET /api/envoy` 的 cloak 返回 10080、heldUntil、blocked、available。本人在实时场景中用现有 week、ticket、requestId、confirmed 确认 `action=cloak`。开通与续期以本地有效体验终点为准，客户端不能填写编号、价格或期限。服务端将新收据和本人背包写入同一事务，跨动作重用请求号会被拒绝。
 
 `envoy_cloak_loans` 按本人和到期时间去重。原灵哨表及龙嘴首次领用条件保留。只清理来源 envoy-cloak-v1 且编号匹配的借用品。不可转卖，续用不占第二格，过期重查不恢复物品。其他人只看到公开穿戴和红名，不会收到个人收据或时长。
+
+### 五季奖杯总榜（第 480 批）
+
+`GET /api/sports` 与原操作响应带回 `sports.cups.now` 和 `last`。依据同一服务端时刻的五张分榜汇总，week、ends、finished 为对应周，closed 统计已结束比赛，total 为比赛数。board 只含队号、金银铜三种杯数和名次，winners 仅在周结后列有杯的第一名。各赛季的五种分值不相加，空榜没有冠军。
+
+汇总复用现有成绩，不新增写入和领奖种类。客户端按每场四队实际成绩和结算状态复核杯数、名次与获胜队伍。明细只使用本次响应里的本周或上周记录，无需访问其他玩家的资料。
