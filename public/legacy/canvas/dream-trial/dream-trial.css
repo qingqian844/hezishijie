@@ -25,3 +25,6 @@ h1:after{left:auto;right:46px;transform:rotate(9deg)}
 #rules{font-size:14px;color:#653c31}
 #list .check{background:#fffbdc;padding:60px 36px;margin:12px auto 0;border:2px solid #ac6e2b;border-radius:23px;line-height:2}
 #list .check button{margin:28px 10px 0}
+
+#nav{gap:9px}
+#nav button{padding-inline:11px}

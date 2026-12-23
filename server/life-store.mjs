@@ -27,7 +27,7 @@ import {futureFarmGrowthRules,farmBalanceForPlot,farmRecipeQuotes} from './farm-
 import {createSpiritBrewing} from './spirit-brewing.mjs';
 import {createFarmPrince} from './farm-prince.mjs';
 import {createStarStudy,starView,STAR_ACTIONS} from './farm-star-study.mjs';
-import {createFarmSupplyStore,grantAugustGrowth,suppliesView,SUPPLY_ACTIONS} from './farm-supply-store.mjs';
+import {createFarmSupplyStore,grantAugustGrowth,grantSaleGrowth,suppliesView,SUPPLY_ACTIONS} from './farm-supply-store.mjs';
 import {createFarmFriendGifts} from './farm-friend-gifts.mjs';
 import {createFarmNeighbors} from './farm-neighbors.mjs';
 import {createFarmActivity} from './farm-activity.mjs';
@@ -233,6 +233,10 @@ export function createLifeStore({rescueHarvest,grantPrinceEgg,princeEggStatus,ac
     if(!Number.isSafeInteger(current)||current<0||current+quantity(seed.quantity)>RULES.maxCropInventory)
       fail(409,'SEED_CAPACITY','种子仓库已满，请先使用一些种子');
     data.seeds[id]=current+seed.quantity;
+  }
+  function buySaleGrowth(account,time){
+    const data=readFarm(account,time),stock=grantSaleGrowth(data);
+    saveFarm(account,data,time);return stock;
   }
   function grantGrowth(account,time){
     const data=readFarm(account,time),stock=grantAugustGrowth(data);
@@ -774,5 +778,5 @@ export function createLifeStore({rescueHarvest,grantPrinceEgg,princeEggStatus,ac
   }
   const brewing=createSpiritBrewing({db,one,run,now,requireProfile,getLiveActor,transaction,persist,
     readFarm,saveFarm,cropById,maxProduce:RULES.maxCropInventory});
-  return {...brewing,getModelSet:modelSet.preview,iceCreamStock,partyProduce,grantGrowth,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,...neighbors,getFarmActivity:activity.getFarmActivity,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  return {...brewing,getModelSet:modelSet.preview,iceCreamStock,partyProduce,grantGrowth,buySaleGrowth,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,...neighbors,getFarmActivity:activity.getFarmActivity,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

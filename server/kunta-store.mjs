@@ -1,6 +1,6 @@
 import {battleHours,summerBattle,doubleOrdersUntil,dungeonHours} from './battle-hours.mjs';
 import {randomUUID} from 'node:crypto';
-import {PILLOW,pillowView,claimPillow,ENVOY_CARD,claimEnvoyCard,provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
+import {PILLOW,pillowView,claimPillow,ENVOY_CARD,claimEnvoyCard,stockSaleCard,provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {HONEY_AMBER,mineralFor} from './mining-catalog.mjs';
 import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_TEMPER,KUNTA_STARS,KUNTA_WIN_ITEMS,kuntaCatalog,kuntaLessonReward} from './kunta-catalog.mjs';
@@ -285,6 +285,17 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
  function getSaga(a){return transaction(()=>saga.view(actor(a),read(a)));}
  const camp=createCamp({one,now,day,uuid,grant,event,write,items,getLiveActor});
  const hunt=createHunt({activeTrial,event,grant,items,uuid,write,now,getLiveActor});
+ // Private checkout hook. Never auto-equip or change a frozen battle.
+ function buySaleCard(account,id){
+  const state=read(account);
+  if(!state)fail(409,'SALE_ENROLL','请先到密道成为隐卫。');
+  idle(account);
+  if(!Number.isSafeInteger(state.revision+1))fail(409,'SALE_VERSION','请核对隐卫档案。');
+  const left=stockSaleCard(state);
+  if(!event(account,'envoy-sale',id,{itemId:'60000003',left}))fail(409,'SALE_ORDER','请核对上一次购买结果。');
+  state.revision++;write(account,state);
+  return {left,revision:state.revision};
+ }
  const crater=createCraterRescue({now,transaction,actor,read,write,persist,one,run,getLiveActor,event,idle,isDeploymentDraining});
  const trailGifts=createTrailGifts({now,transaction,actor,read,write,items,grant,one,all,run,getLiveActor,event,idle,isDeploymentDraining});
  const {getFortune,fortuneAction,record:markFortune,yearBonus}=createFortune({trialPeriods,grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining});
@@ -883,5 +894,5 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
   saga.duel(account,self,other);
   return markFortune(account,'duel',event.duelId,event.outcome,event.completedAt,event.opponentAccount);
  }
- return {getFortune,fortuneAction,...bounties,...trailGifts,...crater,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {getFortune,fortuneAction,...bounties,...trailGifts,...crater,buySaleCard,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

@@ -64,6 +64,9 @@ function stockCard(state,item){
  if(!Number.isSafeInteger(n)||n<0||n+item.uses>100)error('LIMIT','这种战斗卡最多累计 100 次');
  return bag[item.itemId]=n+item.uses;
 }
+export function stockSaleCard(state){
+ return stockCard(state,card('60000003'));
+}
 export function claimEnvoyCard(state,body,trial,time){
  if(state.envoyCard)error('TAKEN','已领取过密使经验卡，请查看原记录');
  if(!trial||time>=trial.expiresAt)error('ENVOY','需要有效的密使体验，请先去城东看海报。');

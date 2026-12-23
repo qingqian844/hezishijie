@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 102">
+ <defs>
+  <linearGradient id="r" x2="0" y2="1"><stop stop-color="#ff9459"/><stop offset="1" stop-color="#ce314e"/></linearGradient>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffec9"/><stop offset=".42" stop-color="#ffe744"/><stop offset="1" stop-color="#f78b23"/></linearGradient>
+ </defs>
+ <g stroke="#70253a" stroke-width="3.5" stroke-linejoin="round">
+  <path fill="#ffe3a4" d="M18 38h84v54H18z"/>
+  <path fill="#476992" d="M26 52h68v29H26z"/>
+  <path fill="url(#gold)" d="M12 79h96v13H12z"/>
+  <path fill="url(#r)" d="M7 39 24 13h72l17 26v6c0 11-17 14-21 3-5 11-17 11-22 0-3 11-17 11-20 0-5 11-17 11-22 0-4 11-21 8-21-3Z"/>
+  <path fill="#fff7cc" stroke="none" d="M40 15 29 39v7c3 10 16 10 20 0v-7l4-24ZM80 15l11 24v7c-3 10-16 10-20 0v-7l-4-24Z"/>
+  <path stroke="#fff1ae" stroke-width="2" d="M10 39h100"/>
+  <g transform="rotate(8 90 61)">
+   <path fill="url(#gold)" d="m50 45 10-6h46c7 0 10 5 10 10v22c0 7-4 10-10 10H60l-16-17q-7-7 6-19Z"/>
+   <circle cx="54" cy="59" r="4" fill="white"/>
+  </g>
+  <path fill="url(#gold)" d="M24 0q2 14 15 15-13 2-15 16-2-14-15-16Q22 14 24 0Z"/>
+ </g>
+ <text x="62" y="69" font-size="26" font-weight="900" font-family="sans-serif" fill="#a12936" transform="rotate(8 90 61)">8折</text>
+</svg>

@@ -59,6 +59,12 @@ export function grantVisitTools(data){
   data.supplies=state;
   return stock;
 }
+// Owned by the November shop transaction. The promotional bottle uses
+// the fastest local growth tool, independent of free tutorial supplies.
+export function grantSaleGrowth(data){
+  const state=inventory(data),count=add(state,'speed-6h',1);
+  data.supplies=state;return count;
+}
 // August sign-in gives one hour of growth, independent of tutorial supplies.
 export function grantAugustGrowth(data){
   const state=inventory(data),count=add(state,'speed-1h',1);

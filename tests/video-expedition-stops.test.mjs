@@ -379,6 +379,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           assert.ok(exits.at(-1).slice(1,3).every(v=>Number.isFinite(v)&&v>0),name);
         }else{
           const [type,value]=h.calls.at(-1);
+          if(op.id==='envoyShop'){
+            assert.equal(id,'4');assert.equal(type,'panel');
+            assert.match(value,/^canvas\/envoy-sale\/index\.html\?v=video-\d+$/);
+          }
           if(op.id==='craterSite'){
             assert.equal(id,'beach');assert.equal(type,'panel');
             assert.match(value,/^canvas\/crater-rescue\/index\.html\?v=video-\d+$/);

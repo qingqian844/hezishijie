@@ -962,6 +962,7 @@
       if(!actor)return;
       if(rule==='dreamTrial'){
         if(from!==dreamTrialUrl||scene!=='4')return;
+        if(v==='sale'){closeFrame();return openEnvoySale();}
         if(v==='envoy'){closeFrame();return openEnvoy();}
         if(!['bubbles','luckyFarm','course'].includes(v))return;
       }else if(rule==='dreamMap'){
@@ -1126,6 +1127,17 @@
       if(step===3)return followClue(['bird','4','book','book','editorBird'],v);
       if([0,2,4,5,6].includes(step))return followClue(['granny','5','nongshe','nongshe','gourmand'],v);
       return;
+    }
+    if(rule==='envoy-sale'){
+      if(!journeyActor(target)||scene!=='4'||$('#game2 iframe')?.getAttribute('src')!==envoySaleUrl||
+        !['calendar','midao','home','farm','card','pack'].includes(v))return;
+      closeFrame();stop();
+      if(v==='calendar')return openDreamTrial();
+      if(v==='midao')return topTrip('midao',()=>document.getElementById('ironGuard')?.click());
+      if(v==='home')return window.BoxSocial?.goHome?.();
+      if(v==='farm')return window.BoxSocial?.goHome?.({scene:'farm'});
+      if(v==='card')return openYinweiFrame('canvas/yinwei/kunta.html?view=bag','隐卫背包');
+      return topTrip('meditationRoom',()=>openYinweiFrame('canvas/yinwei/training.html?view=pack','道场行囊','meditationRoom'));
     }
     if(rule==='crater-rescue'){
       if(!journeyActor(target)||['dada','divingroom'].includes(scene)||
@@ -2787,7 +2799,7 @@
     stop();
     return openYinweiFrame(envoyUrl+(entry==='whistle'&&scene==='mouth'?'#whistle':entry==='witch'&&scene==='1'?'#witch':''),'密使超能力',scene);
   }
-  const dreamTrialUrl='canvas/dream-trial/index.html?v=video-413';
+  const dreamTrialUrl='canvas/dream-trial/index.html?v=video-493';
   function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
   function visitDreamTrial(){
     const p=npcSyncIdentity();
@@ -2811,6 +2823,11 @@
   function openPlank(entry='book'){
     if(!['book','board','bird','panda'].includes(entry))return;
     stop();return openYinweiFrame('canvas/casebook/index.html?v=video-303#plank-'+entry,'残缺的木板',scene);
+  }
+  const envoySaleUrl='canvas/envoy-sale/index.html?v=video-493';
+  function openEnvoySale(){
+    if(scene!=='4')return;
+    stop();return openYinweiFrame(envoySaleUrl,'密使商城购物','4');
   }
   const rescueUrl='canvas/crater-rescue/index.html?v=video-491';
   function openRescue(){
@@ -2877,6 +2894,7 @@
     if(id==='frogPond'&&scene==='7')return openFrog('pond');
     if(id==='frogBriar'&&scene==='tribe')return openFrog('thorn');
     if(id==='frogTwine'&&scene==='blackHole')return openFrog('rope');
+    if(id==='envoyShop'&&scene==='4')return openEnvoySale();
     if(id==='dreamTrialStand'&&scene==='4')return openDreamTrial();
     if(id==='dreamMapStand'&&scene==='4')return openDreamMap();
     if(id==='sportsStand'&&(scene==='1'||scene==='4'))return openSports();

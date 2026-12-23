@@ -743,3 +743,14 @@ body:is(.home-room,.box-farm-active) #mapContainer #topBar #tbRescue,
  text-align:center;font:900 15px/23px "Microsoft YaHei",sans-serif;box-shadow:inset 0 0 0 2px #ffdd71
 }
 #stationWitch:is(:hover,:focus-visible){filter:brightness(1.14) drop-shadow(0 0 5px #ffdc64)}
+
+#mapContainer>#envoyShop{
+ position:absolute;z-index:185;cursor:pointer;background:url("canvas/envoy-sale/shop.svg") center top/100px auto no-repeat;
+ filter:drop-shadow(0 3px 2px #45270666)
+}
+#envoyShop::after{
+ content:"密使商城购物";position:absolute;inset:auto 0 0;
+ color:#fff9ce;border:2px solid #ffdb7b;border-radius:20px;background:linear-gradient(#b94444,#902740);
+ text-align:center;font:900 16px/25px "Microsoft YaHei",sans-serif;box-shadow:0 2px #631b35
+}
+#envoyShop:is(:hover,:focus-visible){filter:brightness(1.15)}

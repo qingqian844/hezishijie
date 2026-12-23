@@ -59,6 +59,7 @@
     const message=receipt?(replayed?'原收据':'领取成功')+' · 密使体验 '+receipt.days+' 天':
       d.slot===3?'本轮领取已结束':d.available?'点击今天的日期领取密使体验':'今天已领过了';
     note(message+'。'+(d.active?'回小家扎泡泡，每颗可得 5 至 10 个梦想之翼。':'普通果泡每颗可得 1 至 5 个梦想之翼。'));
+    button(nav,'八折购物',()=>go('sale','dreamTrial',true),'accept');
     button(nav,'回小家扎泡泡',()=>go('bubbles','dreamTrial',true));
     button(nav,'去农场翻牌',()=>go('luckyFarm','dreamTrial',true));
     button(nav,'去精灵闯关',()=>go('course','dreamTrial',true));

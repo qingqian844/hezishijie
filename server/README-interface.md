@@ -1165,3 +1165,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 十一月密使礼包（第 492 批）
 
 `GET /api/envoy` 新增 envoy.witch，含 owned、listed、claim、ticket、available。经 `POST /api/envoy/action` 发送 action=witch、当周 week、该礼包 ticket、requestId 与 confirmed=true。仅允许在本人当前在线的中央车站领新礼。新增表 envoy_witch_gifts 按盒号保存永久回执，和物品栏写入同一事务。相同请求可在原站台核对旧单，跨项复用请求号拒绝。赠品来源 envoy-witch-v1 保留原装扮，不触发商城购买或消费任务。
+
+### 城东密使商城（第 493 批）
+
+- `GET /api/envoy-sale` 取本人城东在线场次、体验到期时间、是否已成为隐卫、四件商品、余额与最近一笔。每个商品给出商城专用 id、实际 itemId、listPrice、price、stock。床按未摆放库存数，卡按可用次数。
+- `POST /api/envoy-sale/action` 接收 action=buy、confirmed=true、itemId（本页专用 id）、currency=crystals、price、ticket、requestId。票据绑定账号、会话、房间、站台、体验、库存、报价与钱包版本。复用盒晶账本，扣款和发货同事务，容量、体验资格或停服检查不通过则回滚。重复请求返回原收据、最新商品和余额，不补发。前端复核付款差额、库存变化和最近交易，进入实际使用场景。

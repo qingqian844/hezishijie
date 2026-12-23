@@ -991,6 +991,11 @@
         "id": "dreamTrialStand",
         "type": 0,
         "label": "密使体验"
+      },
+      {
+        "id": "envoyShop",
+        "type": 0,
+        "label": "密使商城购物"
       }
     ],
     "doors": [
