@@ -696,3 +696,6 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
 /* Keep names, chat, profile clicks and the player's original movement visible. */
 [data-cloak="1"] .box,[data-cloak="1"] .foot{opacity:.47}
 [data-cloak="1"] .wearBox{opacity:.68}
+
+#mapContainer>#cafeMook{position:absolute;background:url("canvas/paint/mook.svg") center/contain no-repeat;z-index:130;cursor:pointer}
+#mapContainer>#cafeMook:hover,#mapContainer>#cafeMook:focus-visible{filter:drop-shadow(0 0 4px #fffab1) brightness(1.08)}

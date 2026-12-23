@@ -548,3 +548,41 @@ test('小画家盒帽：存档写入失败后仍可领，普通绘画及画室�
   assert.deepEqual(a.profile(),before);assert.equal(a.view(id).work.springHat,'available');
   assert.equal(grant().replayed,false);assert.equal(a.mine()[0].springHat,'owned');
 });
+
+test('2012 书架 · 两处共用同一读签，实读才写，书屋单独推进啾啾的阅读任务',t=>{
+  const {store,db,player,actors,tick}=studio(t);
+  const a=player('小记者','book'),b=player('同桌','coffee2');
+  const index=(who=a)=>store.getReader(who.account,'mook',who.context);
+  const read=(id,scene,extra={})=>store.readArticle(a.account,{publication:'mook',id,scene,server:1,...extra},a.context);
+  a.mission('1030',1);a.visit('coffee2');
+  const {issues}=index();
+  assert.equal(issues.length,15);assert.ok(issues.every((v,i)=>v.number===35+i&&!v.seen&&!v.body&&!v.art));
+  assert.deepEqual(issues[7],{id:'mook-42',number:42,date:'20120816',label:'盒子小主人',seen:false});
+  throws(()=>read('mook-42','book'),'READER_SCENE');
+  throws(()=>read('mook-42','coffee2',{seen:true}),'READER_FIELDS');
+  throws(()=>read('mook-42','coffee2',{server:3}),'READER_SCENE');
+  throws(()=>read('mook-50','coffee2'),'READER_ITEM');
+  throws(()=>read('mook-42',undefined),'READER_SCENE');
+  assert.ok(index().issues.every(v=>!v.seen));
+  const receipt=read('mook-42','coffee2');
+  assert.ok(receipt.seen);assert.match(receipt.article.title,/勇气之翼/);
+  assert.equal(receipt.advanced,false);assert.equal(a.progress().stepIndex,1);
+  assert.equal(read('dada','coffee2').advanced,false);
+  assert.equal(index(b).issues[7].seen,false);
+  const first=()=>db.prepare('SELECT * FROM mook_reads WHERE account=?').all(a.account),original=first();
+  tick(5000);a.visit('book');
+  assert.equal(index().issues[7].seen,true);
+  throws(()=>read('mook-42','coffee2'),'READER_SCENE');
+  throws(()=>read('garage','coffee2'),'READER_SCENE');
+  assert.equal(a.progress().stepIndex,1);
+  assert.ok(read('mook-42','book').advanced);assert.equal(a.progress().stepIndex,2);
+  assert.deepEqual(first(),original);
+  for(const {id} of issues){
+    const {article,advanced}=read(id,'book');
+    assert.ok(article.body&&article.note&&existsSync(join('public','map',article.art+'.jpg')));
+    assert.equal(advanced,false);
+  }
+  assert.equal(first().length,15);
+  actors.get(a.account).owner=b.account;throws(index,'READER_SCENE');
+  actors.delete(a.account);throws(()=>read('mook-42','book'),'READER_SCENE');
+});

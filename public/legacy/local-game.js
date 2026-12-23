@@ -911,7 +911,7 @@
           closeFrame();stop();return topTrip('4',openDreamMap);
         }
         if(from!==dreamMapUrl||scene!=='4'||!['race','endurance'].includes(v))return;
-      }else if(![sportsUrl,sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#spiritRoom',sportsUrl+'#garden',sportsUrl+'#diamonds',sportsUrl+'#wings',sportsUrl+'#wings-rush',sportsUrl+'#wings-course',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes(from))return;
+      }else if(![sportsUrl,sportsUrl+'#first',sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#spiritRoom',sportsUrl+'#garden',sportsUrl+'#diamonds',sportsUrl+'#wings',sportsUrl+'#wings-rush',sportsUrl+'#wings-course',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes(from))return;
       if(v==='sportsStarter'){
         closeFrame();stop();return window.BoxCompanions?.openSpirits();
       }
@@ -1321,11 +1321,17 @@
       if(v==='flight'&&onPhantom()){closeFrame();return travelTo('dinosaur');}
       return;
     }
+    if(rule==='mook'){
+      if(!journeyActor(target)||!['book','coffee2'].includes(scene)||
+        $('#game2 iframe')?.getAttribute('src')!=='canvas/paint/reader.html?v=video-481'||
+        !['first','unity','wings-rush','wings-course'].includes(v))return;
+      closeFrame();stop();return openSports(v);
+    }
     if(rule==='diy'){
       const actor=npcSyncIdentity();
       if(v!=='stone'||npcPageHidden||window.BoxScenes?.loading||scene!=='factory'||actor.scene!==scene||
         target?.account!==actor.account||target.scene!==scene||target.server!==actor.server||
-        $('#game2 iframe')?.getAttribute('src')!=='canvas/paint/reader.html?v=video-217#diy')return;
+        $('#game2 iframe')?.getAttribute('src')!=='canvas/paint/reader.html?v=video-481#diy')return;
       const denied=mapPermission('paintingRoom');if(denied)return modal('系统提示',denied);
       closeFrame();stop();
       return topTrip('paintingRoom',()=>drawingDesk('stone'));
@@ -2669,10 +2675,10 @@
     if(scene!=='garage'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamMap);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-480';
+  const sportsUrl='canvas/sports/index.html?v=video-481';
   function openSports(board=false){
     // The board picks the active event only after the server has supplied its calendar.
-    const page=['wheel','wheel-last','wings','wings-rush','wings-course'].includes(board)?board:!board?'':
+    const page=['first','unity','wheel','wheel-last','wings','wings-rush','wings-course'].includes(board)?board:!board?'':
       ['home','homeEarly'].includes(scene)?'garden':['garage','farm','spiritRoom'].includes(scene)?scene:'board';
     stop();return openYinweiFrame(sportsUrl+(page?'#'+page:''),'盒子奥运争霸赛',scene);
   }
@@ -2871,14 +2877,14 @@
     }
     if(scene==='townHall'&&(id==='citizenRules'||id==='protection')||scene==='factory'&&id==='diyBook'){
       const page=id==='diyBook'?'diy':'hall/'+(id==='protection'?'protection':'rules');
-      stop();return openYinweiFrame('canvas/paint/reader.html?v=video-217#'+page,label,scene);
+      stop();return openYinweiFrame('canvas/paint/reader.html?v=video-481#'+page,label,scene);
     }
     if(scene==='book'&&id==='lib-topic'||scene==='coffee2'&&id==='cafe2-topic'){
       stop();return openYinweiFrame('canvas/topic/index.html','话题泡泡',scene);
     }
-    if(scene==='book'&&['storyMachine','storyBox','mook'].includes(id)){
-      const url=id==='mook'?'reader.html?v=video-217':'story.html?v=video-214'+(id==='storyBox'?'':'#gallery');
-      stop();return openYinweiFrame('canvas/paint/'+url,label||'故事泡泡机','book');
+    if(scene==='book'&&['storyMachine','storyBox','mook'].includes(id)||scene==='coffee2'&&id==='cafeMook'){
+      const url=id==='mook'||id==='cafeMook'?'reader.html?v=video-481':'story.html?v=video-214'+(id==='storyBox'?'':'#gallery');
+      stop();return openYinweiFrame('canvas/paint/'+url,label||'故事泡泡机',scene);
     }
     if(scene==='paintingRoom'&&(id==='doodle'||id==='doodleShow')){
       stop();return drawingDesk(id==='doodleShow'?'gallery':'',label);

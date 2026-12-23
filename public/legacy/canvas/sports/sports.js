@@ -2,7 +2,7 @@
   'use strict';
   const notice=location.hash==='#wings-rush'?'rush':location.hash==='#wings-course'?'course':'';
   let cupTeam=null;
-  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#board','#happy','#unity','#farm','#diamonds','#wings','#wings-rush','#wings-course','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section=notice;
+  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#first','#board','#happy','#unity','#farm','#diamonds','#wings','#wings-rush','#wings-course','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section=notice;
   let seasonIndex=['#board','#farm','#garage','#spiritRoom','#garden'].includes(location.hash)?null:notice||location.hash==='#wings'?4:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
   // Only a verified credit can update the shared backpack/shop wallet.

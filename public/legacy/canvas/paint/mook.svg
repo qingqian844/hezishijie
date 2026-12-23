@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 132">
+ <defs>
+  <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#f7bc64"/><stop offset="1" stop-color="#b25929"/></linearGradient>
+  <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#72cfc0"/><stop offset="1" stop-color="#168ca5"/></linearGradient>
+ </defs>
+ <ellipse cx="53" cy="118" rx="51" ry="10" fill="#643318" opacity=".33"/>
+ <g stroke="#612d17" stroke-width="3" stroke-linejoin="round">
+  <path fill="#8e421f" d="M30 15h62l13 99h-9L83 75H26l-6 44H9Z"/>
+  <path fill="url(#wood)" d="M15 17h76v104H80v-11H26v11H15Z"/>
+  <path fill="#663622" d="M23 30h59v69H23Z"/>
+  <rect x="10" y="4" width="86" height="28" rx="10" fill="#ffe9a3"/>
+  <g stroke-width="2" stroke="#603018">
+   <path fill="#f4ce6d" d="m19 44 26-6 5 31-26 3Z"/>
+   <path fill="#ff7767" d="m63 37 25 4-5 30H60Z"/>
+   <path fill="url(#paper)" d="M32 34h38v38H32z"/>
+   <path fill="#ffdc52" stroke="#ffffdf" d="m50 39 4 8 9 1-7 6 2 8-8-4-8 4 2-8-7-6 9-1Z"/>
+   <path fill="#f77967" d="M24 77h26v25H24z"/>
+   <path fill="#88be52" d="M44 79h25v23H44z"/>
+   <path fill="#ffce5e" d="M59 76h24v26H59z"/>
+   <path fill="#fffce3" stroke="none" d="M28 82h12v3H28zm0 6h10v3H28zm25-5h3v16h-3zm-5 0h2v16h-2zm15-3h16v4H63zm0 7h11v3H63z"/>
+  </g>
+  <path fill="url(#wood)" d="M11 64h83v10H11zM11 98h83v10H11z"/>
+ </g>
+ <text x="53" y="25" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="20" fill="#903719" letter-spacing="1">MOOK</text>
+</svg>

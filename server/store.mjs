@@ -624,7 +624,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   }
   const topic=createTopicStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep});
   const treasure=createSpiritTreasureStore({wetlandTools,diamonds:season.diamonds,db,one,run,transaction,now,getLiveActor,requireProfile,persist,spirits,sceneStepKey,recordSceneStep});
-  const readers=createReaderStore({markRulesRead,requireProfile,persist,getLiveActor,recordSceneStep,transaction});
+  const readers=createReaderStore({db,now,markRulesRead,requireProfile,persist,getLiveActor,recordSceneStep,transaction});
   // Import the preserved legacy saves only after their durable moderation
   // outbox exists, synchronously before the store can reach a worker/server.
   try{moodBread.importLegacyMoodBread(input=>moderation.enqueueModeration(input));}catch(error){if(db.isOpen)db.close();throw error;}

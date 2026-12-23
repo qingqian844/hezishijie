@@ -1112,3 +1112,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 `GET /api/sports` 与原操作响应带回 `sports.cups.now` 和 `last`。依据同一服务端时刻的五张分榜汇总，week、ends、finished 为对应周，closed 统计已结束比赛，total 为比赛数。board 只含队号、金银铜三种杯数和名次，winners 仅在周结后列有杯的第一名。各赛季的五种分值不相加，空榜没有冠军。
 
 汇总复用现有成绩，不新增写入和领奖种类。客户端按每场四队实际成绩和结算状态复核杯数、名次与获胜队伍。明细只使用本次响应里的本周或上周记录，无需访问其他玩家的资料。
+
+### 两处 MOOK 书架（第 481 批）
+
+`GET /api/reader/mook` 需要同会话、站台与当前公共场景 book 或 coffee2。返回原 entries、dates，另带 issues，每期含 id、number、date、label、seen。目录不写入阅读记录，也不推进任务。
+
+`POST /api/reader/read` 打开导读时携带 publication=mook、id=mook-35 至 mook-49、scene、server。必须与正在阅读的场景和站台相符。返回 article 与 seen，mook_reads 按账号和期号保留首次阅读时间，重复打开不覆盖。原特刊在书屋仍支持两字段调用。只有书屋实读可能推进 1030，咖啡馆不推进。书架跳分榜需由当前阅读框发出并复核账号、场景、站台。

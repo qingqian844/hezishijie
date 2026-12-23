@@ -812,6 +812,11 @@
         "id": "kitchenPantry",
         "type": 0,
         "label": "快餐对对碰 · 收食材"
+      },
+      {
+        "id": "cafeMook",
+        "type": 0,
+        "label": "玩转盒子世界 · MOOK 书架"
       }
     ],
     "doors": [

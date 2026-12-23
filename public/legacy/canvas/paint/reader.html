@@ -5,28 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
   <title>MOOK · 盒子生活志</title>
-  <link rel="stylesheet" href="reader.css?v=video-217">
+  <link rel="stylesheet" href="reader.css?v=video-481">
   <script defer src="../../local-api.js"></script>
-  <script defer src="reader.js?v=video-217"></script>
+  <script defer src="reader.js?v=video-481"></script>
 </head>
 <body>
   <main>
     <section id="index">
       <h1 id="title">盒子书屋</h1>
       <p id="intro"></p>
+      <button id="library" hidden></button>
       <div id="entries"></div>
       <p id="about"></p>
       <div id="dates"></div>
       <button id="retry" hidden>重新载入</button>
     </section>
+    <section id="shelf" hidden>
+      <h1>玩转盒子世界 <small>2012</small></h1>
+      <p id="annotation">原刊目录 · 点击阅读本地导读，配图选自游戏场景。星号标出能直达赛场的三期。</p>
+      <button id="home">回特刊</button>
+      <div id="issues"></div>
+      <p id="marks"></p>
+    </section>
     <section id="spread" hidden>
-      <figure><img src="/map/book.jpg" alt="" id="photo"><figcaption id="source"></figcaption></figure>
+      <figure><span id="tag" hidden></span><img src="/map/book.jpg" alt="" id="photo"><figcaption id="source"></figcaption></figure>
       <article id="story">
         <h2 id="headline"></h2>
         <div id="body"></div>
         <p id="note"></p>
       </article>
-      <nav><button id="prev">上一篇</button><button id="back">目录</button><button id="next">下一篇</button><button id="wall" hidden>查看荣誉墙</button></nav>
+      <nav><button id="prev">上一篇</button><button id="back">目录</button><button id="next">下一篇</button><button id="wall" hidden>查看荣誉墙</button>
+        <button id="first" hidden>第一季赛程</button><button id="unity" hidden>第三季赛程</button>
+        <button id="rush" hidden>隐卫冲冲冲</button><button id="course" hidden>勇闯试炼场</button>
+      </nav>
     </section>
   </main>
   <p role="status" id="msg"></p>

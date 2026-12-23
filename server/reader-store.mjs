@@ -1,5 +1,6 @@
 // 目录不推进任务。打开指定文章时服务器在会话所在房间内取回正文。
 import {ApiError} from './auth.mjs';
+import {mookShelf} from './mook-shelf.mjs';
 import {MOOK,MOOK_DATES} from './studio-stories.mjs';
 import {CRAFT_RECIPES} from './craft-catalog.mjs';
 
@@ -29,30 +30,51 @@ const publications={
   mook:{scene:'book',title:'MOOK · 盒子生活志',action:'mookRead',articles:MOOK,dates:MOOK_DATES,
     intro:'啾啾主编 · 录像回忆特刊',about:'根据三集游戏录像整理的本地特刊。下方为旧版期号索引，原刊正文未收录。'}
 };
-export function createReaderStore({markRulesRead,requireProfile,persist,getLiveActor,recordSceneStep,transaction}){
+export function createReaderStore({db,now,markRulesRead,requireProfile,persist,getLiveActor,recordSceneStep,transaction}){
+  db.exec(`CREATE TABLE IF NOT EXISTS mook_reads(
+    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    issue INTEGER NOT NULL CHECK(issue BETWEEN 35 AND 49), first_read INTEGER NOT NULL,
+    PRIMARY KEY(account,issue)
+  ) STRICT;`);
+  const history=db.prepare('SELECT issue FROM mook_reads WHERE account=?');
+  const mark=db.prepare('INSERT INTO mook_reads VALUES(?,?,?) ON CONFLICT(account,issue) DO NOTHING');
+  function shelf(account){
+    const read=new Set(history.all(account).map(r=>r.issue));
+    return mookShelf.map(({id,number,label,date})=>({id,number,label,date,seen:read.has(number)}));
+  }
   function locate(account,key,context){
     const p=requireProfile(account),pub=typeof key==='string'&&Object.hasOwn(publications,key)&&publications[key];
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
-    if(!pub||!live||p.server!==live.server||p.scene!==live.scene||pub.scene!==p.scene)
+    const cafe=key==='mook'&&p.scene==='coffee2';
+    if(!pub||!live||p.server!==live.server||p.scene!==live.scene||(!cafe&&pub.scene!==p.scene)||
+       key==='mook'&&(p.visitOwner||live.owner||p.visitTeamId!=null||live.teamId!=null))
       throw new ApiError(409,'READER_SCENE','请到对应场景连接成功后再阅读。');
     return {p,pub,identity:{account,server:p.server,scene:p.scene,publication:key}};
   }
   function getReader(account,key,context){
     const {identity,pub}=locate(account,key,context);
-    return {...identity,title:pub.title,intro:pub.intro,about:pub.about,dates:pub.dates,
+    return {...identity,...(key==='mook'?{issues:shelf(account)}:{}),title:pub.title,intro:pub.intro,about:pub.about,dates:pub.dates,
       entries:pub.articles.map(({id,title,art,source,cap})=>({id,title,art,source,...(cap?{cap}:{})}))};
   }
   function readArticle(account,body,context){
-    if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['publication','id'].includes(k))||
+    const guide=body?.publication==='mook'&&typeof body.id==='string'&&body.id.startsWith('mook-');
+    const scoped=guide||body?.publication==='mook'&&(body.scene!==undefined||body.server!==undefined);
+    const fields=scoped?['publication','id','scene','server']:['publication','id'];
+    if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!fields.includes(k))||
       typeof body.id!=='string'||typeof body.publication!=='string'||!Object.hasOwn(publications,body.publication))
       throw new ApiError(400,'READER_FIELDS','请选择书刊和文章。');
     return transaction(()=>{
       const {identity,pub,p}=locate(account,body.publication,context);
-      const article=pub.articles.find(v=>v.id===body.id);
+      if((scoped||p.scene==='coffee2')&&(p.scene!==body.scene||p.server!==body.server))
+        throw new ApiError(409,'READER_SCENE','阅读点或站台已改变，请重新打开书架。');
+      const article=(guide?mookShelf:pub.articles).find(v=>v.id===body.id);
       if(!article)throw new ApiError(404,'READER_ITEM','未收录这篇文章。');
       if(body.publication==='hall'&&article.id==='rules')markRulesRead(account);
-      const advanced=recordSceneStep(p,article.action||pub.action,article.id);
-      return {...identity,article,advanced,...(advanced?{profile:persist(p)}:{})};
+      // 1030 specifically requires reading with 啾啾 in the book shop.
+      // The shared café can add a read mark but cannot advance that task.
+      const advanced=pub.scene===p.scene&&recordSceneStep(p,article.action||pub.action,article.id);
+      if(guide)mark.run(account,article.number,now());
+      return {...identity,article:{...article},advanced,...(guide?{seen:true}:{}),...(advanced?{profile:persist(p)}:{})};
     });
   }
   return {getReader,readArticle};

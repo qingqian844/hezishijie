@@ -420,3 +420,30 @@ test('春日画展 · 未过审、他人、非春日作品不显示领奖',async
    assert.equal(ids.award.hidden,true);ids.getHat.click();assert.equal(requests.length,2);
  }
 });
+
+test('MOOK 书架核对导读回执才标已读，两条勇气之翼路线只在本期有效',async()=>{
+  const {host,reply,ids,adopted,requests,events,fail,owner}=open('','reader'),posts=[];
+  host.postMessage=p=>posts.push(p);
+  const issues=Array.from({length:15},(_,i)=>({number:35+i,date:'20120816',label:'标题'+i,id:'mook-'+(35+i),seen:false}));
+  const publication='mook',article={...issues[7],art:'tower1F',body:'阅读正文'};
+  await reply({publication,entries:[],issues});
+  assert.match(ids.library.textContent,/0 \/ 15/);ids.library.click();
+  const btn=ids.issues.children[7];assert.equal(requests.length,1);
+  btn.click();btn.click();assert.equal(requests.length,2);
+  assert.deepEqual({...requests[1].body},{publication,id:'mook-42',scene:'book',server:1});
+  await fail();assert.equal(btn.attrs['data-read'],'false');
+  btn.click();await reply({publication,article:{...article,number:43},seen:true,profile:owner});
+  assert.equal(adopted.length,0);assert.equal(btn.attrs['data-read'],'false');
+  btn.click();await reply({publication,article,seen:true});
+  assert.equal(btn.attrs['data-read'],'true');assert.match(ids.library.textContent,/1 \/ 15/);
+  assert.match(ids.tag.textContent,/本地导读/);
+  ids.unity.click();ids.rush.click();ids.course.click();
+  assert.deepEqual(posts.map(p=>p.destination),['wings-rush','wings-course']);
+  assert.deepEqual({...posts[1].target},owner);
+  events.keydown({key:'ArrowLeft'});ids.rush.click();
+  await reply({publication,article:{...article,...issues[6]},seen:true});
+  ids.rush.click();ids.unity.click();assert.equal(posts.length,3);assert.equal(posts[2].destination,'unity');
+  host.BoxScenes.current='coffee2';ids.unity.click();assert.equal(posts.length,3);
+  events.keydown({key:'Escape'});assert.equal(ids.shelf.hidden,false);
+  events.keydown({key:'Escape'});assert.equal(ids.index.hidden,false);
+});
