@@ -1173,6 +1173,24 @@
       if(v===area)return travelTo(v);
       return topTrip(area,()=>journeyDoor(area,door||v));
     }
+    if(rule==='strange'){
+      const src=$('#game2 iframe')?.getAttribute('src');
+      if(!journeyActor(target,true)||!/^canvas\/looking-glass\/index\.html\?v=video-474#(?:book|clue)$/.test(src)||
+        scene==='dada'||scene==='divingroom')return;
+      const step=window.BoxAPI.getProfile()?.summerStories?.strange?.step??0;
+      if(step===0&&v==='tribe'&&scene!=='tribe'){
+        const door={beach:'dinosaur',dinosaur:'tribe',matou:'dada',4:'quay',
+          forest:'forestO',mouth:'dragonMouthO',stonehenge:'stonehengeO'}[scene];
+        closeFrame();stop();
+        if(door)return journeyDoor(scene,door);
+        if(onPhantom())return travelTo('dinosaur');
+        return topTrip('4',()=>journeyDoor('4','quay'));
+      }
+      const row=[['tribe','dinosaur','tribe','tribe'],['coffee','3','coffee','cafe'],
+        ['10','10','10','glassClue'],['peanutplanet','10','peanutplanet','planet'],['1','1','1','glassClue']][step];
+      if(row)return followClue([...row,'glassClue'],v);
+      return;
+    }
     if(rule==='captain'){
       const src=$('#game2 iframe')?.getAttribute('src');
       if(!journeyActor(target,true)||!/^canvas\/captain\/index\.html\?v=video-469#(?:book|mino|mimi|xiaoniu|xiaoma)$/.test(src))return;
@@ -2649,6 +2667,10 @@
     if(!['book','board','bird','panda'].includes(entry))return;
     stop();return openYinweiFrame('canvas/casebook/index.html?v=video-303#plank-'+entry,'残缺的木板',scene);
   }
+  function openGlass(entry='book'){
+    if(entry!=='book'&&entry!=='clue')return;
+    stop();return openYinweiFrame('canvas/looking-glass/index.html?v=video-474#'+entry,'魔镜任务 · 古怪的米诺',scene);
+  }
   function openCaptain(entry='book'){
     if(!['book','mino','mimi','xiaoniu','xiaoma'].includes(entry))return;
     stop();return openYinweiFrame('canvas/captain/index.html?v=video-469#'+entry,'小黑妞米诺',scene);
@@ -2695,6 +2717,7 @@
     if(id==='sportsStand'&&(scene==='1'||scene==='4'))return openSports();
     if(id==='sportsWheel'&&scene==='1')return openSports('wheel');
     if(id==='summerBoard'&&scene==='1')return openPlank('board');
+    if(id==='glassClue')return openGlass('clue');
     if(id==='captainMino'&&scene==='nongshe')return openCaptain('mino');
     if(id==='mirageSpinach'&&scene==='9')return openMirage('cave');
     if(id==='mirageLook'&&scene==='mouth')return openMirage('lens');
@@ -2938,5 +2961,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openWingBoard:()=>openSports('wings'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openWingBoard:()=>openSports('wings'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

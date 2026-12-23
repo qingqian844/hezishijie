@@ -376,6 +376,8 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(rows(e).length,8);assert.equal(e.button('上一页剧情').disabled,true);
   const more=e.button('下一页剧情');assert.equal(more.disabled,false);
   first.emit('keydown',{key:'End'});
+  assert.equal(e.context.document.activeElement,e.button('古怪的米诺'));
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('银河七号'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('找珍珠'));
@@ -383,7 +385,7 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(e.context.document.activeElement,e.button('小黑妞米诺'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('恐龙岛的蜃景'));
-  assert.equal(rows(e).length,6);assert.equal(e.button('下一页剧情').disabled,true);
+  assert.equal(rows(e).length,7);assert.equal(e.button('下一页剧情').disabled,true);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('快乐过端午'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
@@ -451,4 +453,14 @@ test('公民手册 · 银河七号有对应插图，打开寻宝路线不代领�
  e.button('剧情任务').click();e.button('下一页剧情').click();e.button('银河七号').click();
  assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',e.get('.tale-picture').src)));
  e.button('查看手册').click();assert.deepEqual(shown,['routes']);assert.deepEqual(clone(e.missions.state),initial);
+});
+
+test('公民手册 · 魔镜调查从第二页打开，打开时不传送也不代答',async t=>{
+ const e=await fixture(t),shown=[];
+ e.context.BoxGame.openGlass=()=>shown.push('book');
+ await e.open();const initial=clone(e.missions.state);
+ e.button('剧情任务').click();e.button('下一页剧情').click();e.button('古怪的米诺').click();
+ assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',e.get('.tale-picture').src)));
+ assert.deepEqual(shown,[]);
+ e.button('查看手册').click();assert.deepEqual(shown,['book']);assert.deepEqual(clone(e.missions.state),initial);
 });

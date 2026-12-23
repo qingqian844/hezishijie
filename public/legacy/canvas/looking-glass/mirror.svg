@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 230" width="196" height="230">
+  <title>星花魔镜</title>
+  <defs>
+    <linearGradient id="gold" x2=".4" y2="1">
+      <stop stop-color="#fff9b7"/><stop offset=".28" stop-color="#ffd167"/>
+      <stop offset=".53" stop-color="#fffbbe"/><stop offset="1" stop-color="#e98834"/>
+    </linearGradient>
+    <linearGradient id="sky" x2=".45" y2="1">
+      <stop stop-color="#7949bc"/><stop offset=".47" stop-color="#777fea"/>
+      <stop offset=".84" stop-color="#51d9e7"/><stop offset="1" stop-color="#dafff1"/>
+    </linearGradient>
+    <path id="spark" d="M0-16Q2-1 12 0Q2 2 0 16Q-2 2-12 0Q-2-1 0-16Z"/>
+  </defs>
+  <g stroke="#492b68" stroke-width="5" fill="url(#gold)" stroke-linejoin="round">
+    <path d="M63 39Q42 32 41 14Q83 28 98 4Q112 28 155 14Q154 32 133 39L145 61Q169 42 182 58Q187 72 174 76Q158 79 166 63L148 77V151Q172 171 136 188L154 210Q133 219 98 199Q63 219 42 210L60 188Q24 171 48 151V77L30 63Q38 79 22 76Q9 72 14 58Q27 42 51 61Z"/>
+    <ellipse cx="98" cy="113" rx="75" ry="91"/>
+    <ellipse cx="98" cy="113" rx="61" ry="77" stroke-width="6" fill="url(#sky)"/>
+    <path d="M98 3L117 27L98 48L79 27Z" fill="#d8fff1"/>
+    <path d="M98 177L117 196L98 224L79 196Z" fill="#b3ffed"/>
+  </g>
+  <path fill="#51c3cc" d="M88 26L98 13L108 26L98 37ZM88 196L98 188L108 196L98 210Z"/>
+  <path fill="white" opacity=".38" d="M42 128Q35 67 79 44Q94 36 111 41ZM47 146L124 46L132 54L53 156Z"/>
+  <g fill="#fffcc3">
+    <use href="#spark" x="69" y="84"/><use href="#spark" x="119" y="140"/>
+    <use href="#spark" x="181" y="113"/><use href="#spark" x="13" y="113"/>
+    <circle cx="127" cy="100" r="4"/><circle cx="85" cy="157" r="3"/><circle cx="108" cy="67" r="3"/>
+  </g>
+</svg>

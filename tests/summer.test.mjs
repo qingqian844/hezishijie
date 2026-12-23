@@ -565,3 +565,63 @@ test('队长手记 · 先到好友小家，九棵草交换需确认并检查三�
   await swap.reply(act(body));assert.equal(swap.adopted.length,1);assert.match(swap.byId('hint').textContent,/没有重复扣除/);
   swap.btn('找小马枪枪').click();assert.equal(swap.messages[0].destination,'xiaoma');
 });
+
+test('古怪的米诺 · 实时五地调查，犯错、抢答、换站及过期单据不会跳过相遇',t=>{
+  const {p,store,db,actors,read,act,move,hat,player}=summerCase(t,'strange');
+  const observer=player('镜边伙伴','1'),other=()=>store.getSummer(observer.account,observer.context).summer.books.strange;
+  const progress=()=>read().summer.books.strange;
+  const rows=()=>db.prepare('SELECT count(*) n FROM summer_receipts WHERE account=?').get(p.account).n;
+  const coins=p.profile().coins,items=p.profile().inventory.items;
+  assert.throws(()=>act(move('wish','peanut')),{code:'SUMMER_PLACE'});
+  p.visit('tribe');assert.throws(()=>act(move('wish')),{code:'SUMMER_FIELDS'});
+  assert.throws(()=>act(move('wish','station')),{code:'SUMMER_ANSWER'});
+  assert.equal(progress().step,0);assert.equal(rows(),0);
+  const wish=move('wish','peanut'),before=act(wish);
+  assert.equal(act(wish).replayed,true);assert.equal(before.summer.books.strange.step,1);
+  assert.equal(other().step,0);
+  p.visit('coffee');assert.throws(()=>act(move('greet')),{code:'SUMMER_ORDER'});
+  const old=move('consult');p.visit('coffee',2);assert.throws(()=>act(old),{code:'SUMMER_ORDER'});
+  act(move('consult'));assert.throws(()=>act(wish),{code:'SUMMER_CONFLICT'});
+  p.visit('10');assert.throws(()=>act(move('greet')),{code:'SUMMER_HELMET'});
+  hat();act(move('greet'));p.visit('peanutplanet');
+  const call=move('call');actors.get(p.account).sessionId='different';
+  assert.throws(()=>act(call),{code:'SUMMER_ROOM'});
+  p.visit('peanutplanet');act(move('call'));
+  p.visit('1');assert.throws(()=>act(move('compare','wave')),{code:'SUMMER_ANSWER'});
+  assert.equal(progress().step,4);
+  const last=move('compare','silent'),end=act(last);
+  assert.equal(end.receipt.reward,undefined);assert.equal(end.summer.books.strange.done,true);
+  assert.equal(act(last).replayed,true);assert.equal(rows(),5);
+  assert.throws(()=>act(move('compare','silent')),{code:'SUMMER_ORDER'});
+  assert.deepEqual(p.profile().inventory.items,items);assert.equal(p.profile().coins,coins);
+  assert.equal(read().summer.books.rings.step,0);
+});
+
+test('古怪的米诺 · 书签只指路，现场核对愿望回执，失联重发沿用原单，回看记录不写进度',async t=>{
+  const {p,read,act,move,hat}=summerCase(t,'strange');
+  const panel=async(hash='#clue')=>{
+    const ui=counter('looking-glass',p.profile().scene,hash,{},p.profile());await ui.reply(read());return ui;
+  };
+  const start=await panel('#book');start.btn('出发去恐龙岛').click();
+  assert.equal(start.messages[0].destination,'tribe');assert.equal(start.messages[0].target.scene,'coffee');
+  assert.equal(start.messages[0].rule,'strange');assert.equal(start.requests.length,1);
+  p.visit('tribe');
+  assert.equal((await panel('#book')).btn('花生星球'),undefined);
+  const wish=await panel(),pick=wish.btn('花生星球');pick.click();pick.click();
+  assert.equal(wish.requests.length,2);
+  const body=wish.requests.at(-1).body,res=act(body);
+  for(const alter of [x=>x.receipt.answer='wave',x=>x.receipt.after=body.ticket,x=>x.receipt.step++,
+    x=>x.receipt.reward={id:'14357'},x=>x.summer.books.strange.done=true,x=>x.profile.summerStories.strange.step=2]){
+    const bad=structuredClone(res);alter(bad);await wish.reply(bad);
+    assert.equal(wish.adopted.length,0);wish.btn('核对收据').click();assert.deepEqual(wish.requests.at(-1).body,body);
+  }
+  await wish.reply(act(body));assert.equal(wish.adopted.length,1);
+  wish.btn('去咖啡馆').click();assert.equal(wish.messages[0].destination,'coffee');
+  p.visit('coffee');act(move('consult'));hat();p.visit('10');act(move('greet'));p.visit('peanutplanet');act(move('call'));
+  p.visit('1');const station=await panel();
+  station.btn('回看奶泡').click();assert.match(station.byId('hint').textContent,/没回头/);
+  station.btn('回看米诺').click();assert.match(station.byId('hint').textContent,/没有答话/);
+  assert.equal(station.requests.length,1);
+  station.btn('都没回应').click();await station.reply(act(station.requests.at(-1).body));
+  assert.equal(station.btn('都没回应'),undefined);assert.match(station.byId('hint').textContent,/第一章调查完成/);
+});

@@ -520,7 +520,11 @@
         '小力菠菜、马马哈鱼和木木龙果 · 各一份换珊瑚'],
       ['galaxy','银河七号','openGalaxyBook','canvas/assemble_no7/assets/head_top.bb255e10.png',
         '听说矿场的宝石藏得很深！从游戏大棚找第一根定位杆，收好六件零件，去花生星球组装银河七号。',
-        '翻看寻宝路线','从六处分别寻找，或去梦乡收集']
+        '翻看寻宝路线','从六处分别寻找，或去梦乡收集'],
+      ['strange','古怪的米诺','openGlass','canvas/looking-glass/mirror.svg',
+        '米诺在恐龙岛找到一面会说话的镜子。去土著部落，听听她许了个什么愿吧！',
+        ['去土著部落','去咖啡馆找菠菜','在梦乡和奶泡打招呼','去花生星球找米诺','回中央车站调查','已完成 · 古怪的米诺'][liveProfile().summerStories?.strange?.step??0],
+        '魔镜任务 · 点击场景里的小镜子继续调查']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -681,7 +685,7 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
-    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openMirage||root.BoxGame?.openCaptain||root.BoxGame?.openPearlBook||root.BoxGame?.openGalaxyBook||root.BoxGame?.openPlank||root.BoxGame?.openBuzz||root.BoxGame?.openFrog||root.BoxGame?.openDuanwu){
+    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openMirage||root.BoxGame?.openCaptain||root.BoxGame?.openPearlBook||root.BoxGame?.openGalaxyBook||root.BoxGame?.openGlass||root.BoxGame?.openPlank||root.BoxGame?.openBuzz||root.BoxGame?.openFrog||root.BoxGame?.openDuanwu){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();

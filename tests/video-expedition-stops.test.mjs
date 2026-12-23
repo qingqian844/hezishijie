@@ -376,6 +376,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           assert.ok(exits.at(-1).slice(1,3).every(v=>Number.isFinite(v)&&v>0),name);
         }else{
           const [type,value]=h.calls.at(-1);
+          if(op.id==='glassClue'){
+            assert.equal(type,'panel');
+            assert.match(value,/^canvas\/looking-glass\/index\.html\?v=video-\d+#clue$/);
+          }
           if(id==='leitai'){
             const page=({ringMystery:'mystery',ringBattle:'battle',ringAll:'all',ringInvite:'invite',ringHelp:'help',
               ringRecord:'record',ringLeaders:'leaders'})[op.id];
@@ -824,4 +828,14 @@ test('昆塔山洞原有训练营牌子能用键盘或指针打开，切场停�
  }
  for(const id of ['tangList','jinnang','kungFuPost','huntPoster'])assert.ok(get(id).isConnected);
  load('6');const n=h.calls.length;ad.click();ad.emit('keydown',{key:' '});assert.equal(h.calls.length,n);
+});
+
+test('土著部落 · 魔镜和说明牌避开四个随机火球落点，触屏不用先拾取',()=>{
+ const {api}=world(),[x,y,w,h]=api.scenes.tribe.ops.find(op=>op.id==='glassClue').rect;
+ const battle=readFileSync(new URL('../public/legacy/local-world-battles.js',import.meta.url),'utf8');
+ const spots=JSON.parse(battle.match(/tribe:(\[\[.*?\]\])/)[1]);
+ assert.equal(spots.length,4);
+ for(const [left,top] of spots){
+  assert.ok(left+38<=x||left>=x+w||top+38<=y||top>=y+h+24,'火球占用魔镜 '+left+' / '+top);
+ }
 });

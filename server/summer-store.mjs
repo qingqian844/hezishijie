@@ -11,6 +11,9 @@ import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 // cleaned facet, not an inventory item or a second copy of the reward.
 const rainbow=row=>Array.isArray(row)&&mineralFor(row[0])?.id==='12027';
 const stories={
+  // 2012-09-26 两份攻略。途中落点和两道问答为本地补写。
+  strange:[['wish','tribe','peanut'],['consult','coffee'],['greet','10'],
+    ['call','peanutplanet'],['compare','1','silent']],
   // 7k7k 500545. Keep the two gifts in the task book, with no sale price.
   captain:[['visit','nongshe'],['ask','ballRoom'],['request','ranch'],
     ['trade','ranch','herbs'],['collect','inn'],['return','nongshe']],
@@ -86,7 +89,7 @@ export function createSummerStore({db,one,run,transaction,herbs,requireProfile,g
       const current=picking&&book.step===1&&p.scene==='7'?['pick','7','calamus']:route[book.step];
       if(!current||current[0]!==action||book.ticket!==ticket)fail('ORDER','线索有变化，请重新翻开手册。');
       if(current[1]!==p.scene||p.visitOwner||p.visitTeamId)fail('PLACE','请到线索标记的地点再试。');
-      if(['spaceStation','peanutplanet','blackHole'].includes(p.scene)&&!v.helmet)fail('HELMET','请先戴好太空头盔。');
+      if(['10','spaceStation','peanutplanet','blackHole'].includes(p.scene)&&!v.helmet)fail('HELMET','请先戴好太空头盔。');
       if(story==='captain'&&['ballRoom','inn'].includes(p.scene)&&
         (!['shark','10033'].includes(String(p.outfit?.hat))||
          !p.inventory.caps.some(row=>['shark','10033'].includes(String(row?.[0])))))

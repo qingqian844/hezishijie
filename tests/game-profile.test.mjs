@@ -1775,3 +1775,22 @@ test('银河七号路线 · 只能经当前导航窗前往对应大地图的门�
    send(dest);send(dest);assert.equal(n,1,dest);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
  }
 });
+
+test('魔镜指路 · 只认本人的当前步骤，走码头和岛上原入口，不接受过期手册和跨站消息',async()=>{
+ const file='canvas/looking-glass/index.html?v=video-474#book';
+ for(const [step,scene,key,spot] of [[0,'4','tribe','quay'],[0,'beach','tribe','dinosaur'],[0,'dinosaur','tribe','tribe'],
+    [0,'tribe','tribe','glassClue'],[1,'3','coffee','cafe'],[2,'10','10','glassClue'],[3,'10','peanutplanet','planet'],
+    [3,'peanutplanet','peanutplanet','glassClue'],[4,'1','1','glassClue']]){
+  const {e,scope,frame,send}=sagaRoute(file,scene,'strange'),base=e.ctx.BoxAPI.getProfile();
+  e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{strange:{step}}});
+  e.ctx.BoxGame.profile.outfit=base.outfit={hat:'space'};
+  let n=0;const node=e.node('#'+spot);node.hidden=false;node.click=()=>n++;
+  for(const wrong of [{server:2},{scene:'mall'},{account:'other'}])send(key,wrong);
+  send('answer');send('reward');send('compare');send('bad');
+  send(key,{}, {source:{}});send(key,{}, {origin:'https://else.invalid'});
+  assert.equal(n,0);assert.equal(scope.frame(),frame);
+  send(key);send(key);await Promise.resolve();await Promise.resolve();
+  assert.equal(n,1,scene);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
+ const old=sagaRoute(file+'old','4','strange');old.send('tribe');assert.equal(old.scope.frame(),old.frame);
+});

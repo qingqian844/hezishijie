@@ -77,6 +77,11 @@
         "id": "augustBasket",
         "type": 0,
         "label": "八一小篮筐"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 车站调查"
       }
     ],
     "doors": [
@@ -726,6 +731,11 @@
         "id": "summerSpinach",
         "type": 0,
         "label": "菠菜 · 五彩环的秘密"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 找菠菜"
       }
     ],
     "doors": [
@@ -1626,6 +1636,11 @@
         "id": "frogBriar",
         "type": 0,
         "label": "荆棘草"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 土著部落"
       }
     ],
     "doors": [
@@ -2576,6 +2591,11 @@
         "id": "hulu",
         "type": 0,
         "label": "呼噜大侠"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 喊奶泡"
       }
     ],
     "doors": [
@@ -2616,6 +2636,11 @@
         "id": "inventor8p",
         "type": 0,
         "label": "8P"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 呼唤米诺"
       }
     ],
     "doors": [

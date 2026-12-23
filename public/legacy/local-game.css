@@ -676,3 +676,11 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
  font:bold 15px/19px 'Microsoft YaHei',sans-serif
 }
 #mapContainer>.pearl-find:is(:focus-visible,:hover){outline:2px dashed #fff6bf;outline-offset:3px}
+
+#mapContainer>#glassClue{background-image:url("canvas/looking-glass/mirror.svg")}
+#mapContainer>#glassClue:before{
+ position:absolute;top:93%;left:50%;transform:translateX(-50%);border:2px solid #ffdf8b;
+ padding:2px 11px;border-radius:16px;box-shadow:0 2px 3px #24163b68;
+ background:#493273;color:#fff5bc;white-space:nowrap;content:attr(data-caption);
+ font:bold 16px/20px "Microsoft YaHei",sans-serif
+}

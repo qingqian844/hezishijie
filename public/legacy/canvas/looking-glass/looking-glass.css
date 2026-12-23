@@ -1,0 +1,29 @@
+body{--ink:#483458;--line:#613a79;--head:#ffeeb4;--shadow:#39265c;background:#27134066}
+main{width:836px;height:532px;background:linear-gradient(#503273 0 76px,#ffefcc 77px,#fff7dc);
+  border-color:#38205b;grid-template-rows:64px minmax(0,1fr) 46px 59px 30px;
+  box-shadow:0 0 0 4px #ffda82,0 4px 0 6px #38215c,0 18px 26px #23173166,inset 0 0 0 3px #ffe298}
+header{position:relative;text-align:center}
+header b{position:absolute;top:7px;left:8px;color:#fff7dc;border:1px solid #ba95d6;border-radius:22px;padding:3px 17px}
+h1{text-shadow:0 3px #331653;letter-spacing:4px}
+h1:before,h1:after{content:"✦";margin:0 16px;font-size:21px;color:#ffcf6d}
+#list{display:grid;grid-template-rows:62px 1fr}
+ol{display:flex;align-items:center;margin:0;padding:0;justify-content:space-between;list-style:none;font-weight:bold}
+li{display:flex;align-items:center;gap:6px;color:#796480;border-radius:30px;padding:5px 11px}
+li b{display:grid;place-items:center;background:#f5dfc9;border-radius:50%;width:25px;height:25px}
+li.past{color:#146858}li.past b{background:#aee4d1}
+li.now{color:white;background:#644491}li.now b{background:#ffe49e;color:#54276a}
+.page{display:grid;grid-template-columns:207px 1fr;gap:24px;align-items:center;padding:4px 26px 8px 10px;
+ background:#fffdf0;border:2px solid #ddb38b;border-radius:24px;box-shadow:inset 0 0 0 4px #fff4ca}
+figure{display:grid;place-items:center;margin:0;position:relative}
+figure img{height:207px;width:190px;object-fit:contain}
+figure .character{position:absolute;top:60px;width:91px;height:102px;filter:drop-shadow(0 3px 2px #40256085)}
+figcaption{z-index:1;background:#513270;border:2px solid #f6cf76;border-radius:30px;color:#ffefb4;font-weight:bold;margin-top:-16px;padding:2px 20px}
+h2{margin:0;color:#6a367e;font-size:24px}
+article p{line-height:1.72;margin:7px 0;font-size:18px;font-weight:600}
+article div{display:flex;gap:12px;margin:12px 0 5px;flex-wrap:wrap}
+article button{padding:8px 14px;background:linear-gradient(#fff7d1,#ffda82)}
+article button.chosen{background:#b2ebe0;color:#174e50}
+#hint{font-size:17px;color:#225959}#rules{color:#725a73;font-size:14px}
+#nav .accept{font-size:19px;color:#184b41;border-color:#25574e;background:linear-gradient(#aeffdd,#69dbbb);box-shadow:inset 0 2px 0 white,0 3px 0 #1e6045}
+button:focus-visible{outline:3px solid #9245c4;outline-offset:3px}
+.check{grid-row:1/-1}
