@@ -24,6 +24,7 @@ import {expeditionTarget} from './expedition-catalog.mjs';
 import {createBountyHelp} from './bounty-help.mjs';
 import {createBounties,currentBounty} from './bounty-store.mjs';
 import {createFortune} from './fortune-store.mjs';
+import {createCraterRescue} from './crater-store.mjs';
 import {createTrailGifts} from './trail-gift-store.mjs';
 import {createExpeditions,EXPEDITION_FIELDS,validateExpedition,pastureRabbit} from './kunta-expeditions.mjs';
 import {makeRelic,relicStock,weaponRecipes,makeWeapon,forgedWeapons} from './kunta-relics.mjs';
@@ -284,6 +285,7 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
  function getSaga(a){return transaction(()=>saga.view(actor(a),read(a)));}
  const camp=createCamp({one,now,day,uuid,grant,event,write,items,getLiveActor});
  const hunt=createHunt({activeTrial,event,grant,items,uuid,write,now,getLiveActor});
+ const crater=createCraterRescue({now,transaction,actor,read,write,persist,one,run,getLiveActor,event,idle,isDeploymentDraining});
  const trailGifts=createTrailGifts({now,transaction,actor,read,write,items,grant,one,all,run,getLiveActor,event,idle,isDeploymentDraining});
  const {getFortune,fortuneAction,record:markFortune,yearBonus}=createFortune({trialPeriods,grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining});
  const bountyHelp=createBountyHelp({db,actor,read,write,event,friend:bountyFriend});
@@ -373,6 +375,7 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
    }
    dto.explored=clone(state.explored??{});
    dto.craterStones=state.craterStones??0;
+   dto.craterDonated=state.craterDonated??0;
    dto.busy=isKuntaBusy(account)||isOtherCombatBusy(account);dto.combat=clone(derived.combat);
   }return dto;
  }
@@ -880,5 +883,5 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
   saga.duel(account,self,other);
   return markFortune(account,'duel',event.duelId,event.outcome,event.completedAt,event.opponentAccount);
  }
- return {getFortune,fortuneAction,...bounties,...trailGifts,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {getFortune,fortuneAction,...bounties,...trailGifts,...crater,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

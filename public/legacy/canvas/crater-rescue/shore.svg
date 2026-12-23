@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 78">
+ <title>海滩上的砂砾石和巨坑</title>
+ <defs>
+  <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#ffe397"/><stop offset="1" stop-color="#cb793b"/></linearGradient>
+  <linearGradient id="pit" x2="0" y2="1"><stop stop-color="#502026"/><stop offset="1" stop-color="#af6631"/></linearGradient>
+  <linearGradient id="gem" x2=".6" y2=".85"><stop stop-color="#f1faff"/><stop offset=".5" stop-color="#8ec8d6"/><stop offset="1" stop-color="#53768c"/></linearGradient>
+ </defs>
+ <ellipse fill="#592811" opacity=".26" cx="83" cy="53" rx="78" ry="20"/>
+ <path fill="url(#rim)" stroke="#804525" stroke-width="3" stroke-linejoin="round" d="M3 45L15 32 32 30 60 21 84 23 98 19 131 24 149 33 163 48 147 58 109 66 84 72 49 68 34 61 12 57Z"/>
+ <path fill="url(#pit)" stroke="#723912" stroke-width="3" d="M19 46L37 35 68 29 106 28 132 33 147 45 135 52 109 59 66 61 35 56Z"/>
+ <g fill="#ffeab5"><path d="M17 35L55 24 31 35 7 44Z M93 24L116 23 142 32 117 28Z M36 57L85 63 107 61 80 69 53 65Z"/></g>
+ <g fill="url(#gem)" stroke="#38516d" stroke-linejoin="round" stroke-width="2.4">
+  <path d="M79 45L89 25 119 27 125 42 107 55Z M36 38L57 27 75 36 78 51 59 55 41 50Z M119 51L127 38 144 42 145 52 132 59Z"/>
+  <path d="M65 29L74 8 91 3 109 18 98 36 77 39Z"/>
+ </g>
+ <path fill="#e7ffff" d="M70 26L76 10 90 5 80 18Z M80 11L90 6 100 13 88 16Z M40 39L57 29 62 36 47 42Z M108 29L118 29 113 35 101 36Z M124 48L129 40 138 43 130 44Z"/>
+ <path fill="#ffea7d" stroke="#925227" stroke-width="1.5" d="M44 7L47 15 55 18 47 21 44 29 41 21 33 18 41 15Z M132 3L135 11 143 14 135 17 132 25 129 17 122 14 129 11Z"/>
+</svg>

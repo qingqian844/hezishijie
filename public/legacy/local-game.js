@@ -1126,16 +1126,23 @@
       if([0,2,4,5,6].includes(step))return followClue(['granny','5','nongshe','nongshe','gourmand'],v);
       return;
     }
+    if(rule==='crater-rescue'){
+      if(!journeyActor(target)||['dada','divingroom'].includes(scene)||
+        $('#game2 iframe')?.getAttribute('src')!==rescueUrl)return;
+      if(v==='pack'){
+        closeFrame();stop();
+        return topTrip('meditationRoom',()=>openYinweiFrame('canvas/yinwei/training.html?view=pack','道场行囊','meditationRoom'));
+      }
+      if(v==='midao'){
+        closeFrame();stop();return topTrip('midao',()=>document.getElementById('ironGuard')?.click());
+      }
+      return toPumice(v);
+    }
     if(rule==='crater'){
       if(!journeyActor(target,true)||scene==='dada'||scene==='divingroom'||
         !/^canvas\/crater\/index\.html\?v=video-490#(?:book|mayor|louis|spinach)$/.test($('#game2 iframe')?.getAttribute('src')))return;
       const step=window.BoxAPI.getProfile()?.summerStories?.crater?.step??0;
-      if(step===3&&(v==='gravelDesert'||v==='illusionSwamp')){
-        const id=v==='gravelDesert'?2401:2402;
-        if(!window.BoxScenes?.scenes[v]?.ops?.some(o=>o.expedition===id))return;
-        closeFrame();stop();
-        return topTrip(v,()=>openYinweiFrame('canvas/yinwei/expedition.html?area='+id,'浮石小怪',v));
-      }
+      if(step===3)return toPumice(v);
       return followClue([['mayor','4','townHall','townHall','mayor'],['louis','3','3','3','lu88West'],
         ['spinach','4','matou','quay','pierSpinach']][step],v);
     }
@@ -1801,6 +1808,7 @@
     return false;
   }
   function refreshGiftLabel(){const el=$('#tbGift');if(el)el.setAttribute('aria-label',scene==='garage'?'小车礼包来蛋蛋':scene==='farm'?'农场好礼送不停':'在线礼包');}
+  $('#tbRescue').onclick=openRescue;
   const giftControl=$('#tbGift');giftControl.setAttribute('role','button');giftControl.tabIndex=0;refreshGiftLabel();
   giftControl.onclick=()=>{closeAll();stop();if(scene==='garage')window.BoxTimedEvents?.openGarageGifts();else if(scene==='farm')window.BoxTimedEvents?.openFarmGifts();else window.BoxTimedEvents?.openOnline();};giftControl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();giftControl.click();}});
   var iceDailyButton=document.createElement('button');iceDailyButton.id='iceDailyButton';iceDailyButton.className='scene-hotspot';iceDailyButton.type='button';iceDailyButton.hidden=scene!=='6';iceDailyButton.setAttribute('aria-label','领取每日冰弹');iceDailyButton.innerHTML='<img src="life/timed-ice-icon.png" alt=""><span>领取冰弹</span>';iceDailyButton.onclick=()=>{closeAll();stop();window.BoxTimedEvents?.openIce();};$('#mapContainer').append(iceDailyButton);
@@ -2803,6 +2811,18 @@
     if(!['book','board','bird','panda'].includes(entry))return;
     stop();return openYinweiFrame('canvas/casebook/index.html?v=video-303#plank-'+entry,'残缺的木板',scene);
   }
+  const rescueUrl='canvas/crater-rescue/index.html?v=video-491';
+  function openRescue(){
+    if(['dada','divingroom'].includes(scene))return;
+    stop();return openYinweiFrame(rescueUrl,'拯救恐龙岛',scene);
+  }
+  function toPumice(to){
+    if(to!=='gravelDesert'&&to!=='illusionSwamp')return;
+    const id=to==='gravelDesert'?2401:2402;
+    if(!window.BoxScenes?.scenes[to]?.ops?.some(o=>o.expedition===id))return;
+    closeFrame();stop();
+    return topTrip(to,()=>openYinweiFrame('canvas/yinwei/expedition.html?area='+id,'浮石小怪',to));
+  }
   function openCrater(entry='book'){
     if(!['book','mayor','louis','spinach'].includes(entry))return;
     stop();return openYinweiFrame('canvas/crater/index.html?v=video-490#'+entry,'远方的问候 · 巨坑之谜',scene);
@@ -2864,6 +2884,7 @@
     if(id==='pastureRabbit'&&scene==='5'){
       stop();return openYinweiFrame(rabbitUrl,'兔子怪怪','5');
     }
+    if(id==='craterSite'&&scene==='beach')return openRescue();
     if(id==='pierSpinach'&&scene==='matou'&&window.BoxAPI.getProfile()?.summerStories?.crater?.step===2)return openCrater('spinach');
     if(id==='squareHorn'&&scene==='square')return openHorn('show');
     if(id==='glassClue')return openGlass('clue');

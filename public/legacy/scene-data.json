@@ -1485,6 +1485,11 @@
         "id": "isleVortex",
         "type": 0,
         "label": "海底漩涡"
+      },
+      {
+        "id": "craterSite",
+        "type": 0,
+        "label": "拯救恐龙岛"
       }
     ],
     "doors": [

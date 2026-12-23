@@ -1994,3 +1994,28 @@ test('巨坑之谜 · 集齐证词才可从结尾前往两处救岛野怪',()=>{
   assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
  }
 });
+
+test('拯救恐龙岛 · 顶部礼包旁和海滩同一手册，指路限两处野怪、道场行囊和密道',async()=>{
+ const url='crater-rescue/index.html?v=video-491';
+ for(const spot of ['tbRescue','craterSite']){
+  const {e,confirm}=toolbarGame('beach');
+  if(spot==='tbRescue')e.node('#tbRescue').onclick();
+  else e.ctx.onSceneHotspot(spot,'拯救恐龙岛',{scene:'beach'});
+  await confirm('beach',url);
+ }
+ for(const [dest,scene,to,id] of [
+  ['gravelDesert','gravelDesert','expedition.html?area=2401',2401],
+  ['illusionSwamp','illusionSwamp','expedition.html?area=2402',2402],
+  ['pack','meditationRoom','training.html?view=pack',null]
+ ]){
+  const {e,send,scope,frame}=sagaRoute('canvas/'+url,scene,'crater-rescue');
+  if(id)e.ctx.BoxScenes.scenes[scene]={ops:[{expedition:id}]};
+  send('beach');send('draw');send('dada');send(dest,{server:1});send(dest,{account:'other'});
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send(dest);send(dest);assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+  e.requests[0].resolve({profile:{...scope.saved(),scene}});await flush();
+  assert.equal(scope.frame()?.src,'canvas/yinwei/'+to);
+ }
+ const wrong=sagaRoute('canvas/crater/index.html?v=video-490#book','beach','crater-rescue');
+ wrong.send('pack');assert.equal(wrong.scope.frame(),wrong.frame);
+});

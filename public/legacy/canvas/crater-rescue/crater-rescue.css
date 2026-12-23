@@ -1,0 +1,33 @@
+main{width:854px;height:565px;padding:12px 22px;grid-template-rows:55px minmax(0,1fr) 48px 58px 31px}
+#list{display:grid;grid-template-columns:320px 1fr;gap:14px;padding:3px 2px 5px}
+article{position:relative;background:#fffcf1;border:3px solid #b46529;border-radius:25px;overflow:hidden}
+.beach{background:#5eafbd url(../crater/clue.svg) center / cover no-repeat}
+.beach strong,.beach span{position:absolute;left:14px;top:15px;z-index:1;padding:7px 15px;border-radius:22px;border:2px solid #fffcce;color:#fff;background:#14616b;font-size:17px}
+.beach span{inset:auto 16px 12px;text-align:center;font-size:19px;font-weight:800;color:#ffeb93;background:#6b3418}
+.pile{position:absolute;bottom:68px;left:51px;width:210px;height:100px;background:url(shore.svg) center / contain no-repeat}
+.board{display:flex;flex-direction:column;align-items:stretch;text-align:center;padding:9px 17px 10px}
+h2,h3{margin:0 0 5px;font-size:22px;line-height:1.2;color:#913509}
+h3{margin-top:12px;padding-top:6px;border-top:2px dashed #e2ab6c;font-size:17px;color:#755336}
+.values,.actions,.rewards{display:flex;gap:10px}
+.values b,.actions button,.prize{flex:1}
+.values b{padding:7px 5px;line-height:1.2;background:#ffe7af;border-radius:11px;font-size:18px}
+.values b+ b{background:#d6edcd;color:#296146}
+progress{appearance:none;display:block;accent-color:#42a38c;background:#edddbb;border:0;height:10px;border-radius:10px;overflow:hidden;width:100%;margin:8px 0 10px;flex:none}
+progress::-webkit-progress-bar{background:#f2e2bf}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#329199,#70c756);border-radius:10px}
+progress::-moz-progress-bar{background:#329199}
+.actions button{padding:9px;font-size:18px}
+.prize{display:grid;justify-items:center;align-content:center;gap:3px;line-height:1.2;background:#fff1d6;border:2px solid #edd39f;border-radius:16px;padding:5px}
+.prize small{font-weight:bold;color:#256049;font-size:14px}
+.prize.won{background:#fff388;border-color:#dd7526;box-shadow:0 0 0 2px #ffcc6194}
+.supply{position:relative;display:block;width:39px;height:35px}
+.supply:before,.supply:after{content:'';position:absolute;box-sizing:border-box}
+.s0:before{inset:4px 7px 0;border-radius:5px 5px 12px 12px;border:2px solid #664633;background:linear-gradient(90deg,#b6e6ff,#fefef5 41%,#95cede)}
+.s0:after{inset:1px 5px auto;height:9px;border:2px solid #664633;background:#ff7773;border-radius:9px}
+.s1:before,.s1:after{width:19px;height:26px;top:6px;left:2px;border-radius:50%;transform:rotate(33deg);border:2px solid #753127;background:radial-gradient(circle at 25% 23%,#ffddaa 5%,#ea4d31 27%,#ab2a27 70%)}
+.s1:after{left:18px;transform:rotate(-18deg)}
+.s2:before{width:27px;height:32px;top:1px;left:6px;border:2px solid #266632;background:linear-gradient(140deg,#d5ff85,#57b62a 65%,#348324);border-radius:90% 4% 78% 22%;transform:rotate(8deg)}
+.s2:after{width:3px;height:29px;left:16px;bottom:-1px;transform:rotate(39deg);border-radius:50%;background:#266632}
+#hint{font-size:18px}
+#nav button{font-size:17px}
+#rules{max-width:810px;font-size:14px}

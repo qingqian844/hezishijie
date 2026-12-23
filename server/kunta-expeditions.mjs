@@ -140,6 +140,7 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
     fail('STONES','砂砾石记录有误，请重新读取。');
    state.craterStones=before+source.stones;
    record.stones={before,quantity:source.stones,after:state.craterStones};
+   if(state.craterDonated)record.stones.donated=state.craterDonated;
   }
   if(won&&b.bossTrial&&t.bossMask&&present){
    const result={};

@@ -214,7 +214,10 @@
   const r=b.receipt;
   return b.enemyHp===0&&b.attacks>0&&r?.areaId===t.id&&r.key===t.key&&r.scene===t.scene&&r.depth===0&&
     Number.isSafeInteger(s?.before)&&s.before>=0&&s.quantity===t.stones&&
-    Number.isSafeInteger(s.after)&&s.after===s.before+s.quantity&&s.after===k.craterStones;
+    Number.isSafeInteger(s.after)&&s.after===s.before+s.quantity&&
+    Number.isSafeInteger(s.donated??0)&&(s.donated??0)>=0&&(s.donated??0)%25===0&&
+    Number.isSafeInteger(k.craterDonated)&&k.craterDonated>=(s.donated??0)&&k.craterDonated%25===0&&
+    s.after+(s.donated??0)===k.craterStones+k.craterDonated;
  }
  function adopt(result,catalog){
   const value=result?.kunta;

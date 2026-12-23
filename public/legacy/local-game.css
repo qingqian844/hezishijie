@@ -710,3 +710,24 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
  font:bold 16px/20px "Microsoft YaHei",sans-serif;color:white;background:#196764;border:2px solid #ffea86;
  border-radius:18px;box-shadow:0 2px 3px #340e2050;white-space:nowrap;content:'菠菜'
 }
+
+/* 2012-11 island appeal, immediately below the top gift. */
+#topBar #tbRescue{
+ left:789px;top:44px;width:68px;height:32px;padding:0 2px 0 23px;
+ background:#146866 url("canvas/crater-rescue/shore.svg") -9px center / 37px auto no-repeat;
+ border:2px solid #ffdd75;border-radius:18px;color:white;font:900 15px/24px "Microsoft YaHei",sans-serif;
+ text-shadow:0 1px #184141;box-shadow:0 2px 2px #44201299,inset 0 1px 3px #fff8
+}
+#topBar #tbRescue:is(:hover,:focus-visible){background-color:#268784;outline:2px solid white}
+body:is(.home-room,.box-farm-active) #mapContainer #topBar #tbRescue,
+#mapContainer:is(.citizen-hud-home,.dojo-active) #topBar #tbRescue{display:none}
+#craterSite{
+ background:url("canvas/crater-rescue/shore.svg") center top / contain no-repeat;
+ cursor:pointer;filter:drop-shadow(0 2px 2px #4527064d)
+}
+#craterSite::after{
+ content:"拯救恐龙岛";position:absolute;left:9px;right:9px;bottom:0;
+ color:#fff9d1;border:2px solid #ffdb7b;border-radius:20px;background:#8d4615;text-align:center;
+ font:900 15px/23px "Microsoft YaHei",sans-serif
+}
+#craterSite:is(:hover,:focus-visible){filter:brightness(1.14)}
