@@ -189,7 +189,7 @@ export function createBoxCrystalStore({db,one,run,transaction,now=Date.now,requi
    const prior=one('SELECT * FROM box_crystal_shop_receipts WHERE account=? AND request_id=?',account,requestId),item=resolveItem(input.itemId);
    if(prior){
     const original=JSON.parse(prior.item_json),canonical=item?.id??(original.aliases?.includes(input.itemId)?prior.item_id:input.itemId);
-    if(prior.item_id!==canonical||prior.request_hash!==hash({itemId:canonical}))reused();
+    if(original.shopChannel!==item?.shopChannel||prior.item_id!==canonical||prior.request_hash!==hash({itemId:canonical}))reused();
     return {...response(account),item:original,receipt:shopReceipt(prior),replayed:true};
    }
    if(!item)fail(404,'ITEM_NOT_FOUND','商品不存在');

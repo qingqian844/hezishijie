@@ -102,3 +102,15 @@ h1:before{content:'';display:inline-block;width:36px;height:36px;background:url(
 .packs.armory .ticket b{font-size:21px}
 .packs.armory .ticket small{margin-top:6px;font-size:15px}
 .packs.armory .ticket button{min-width:92px;padding:10px 13px}
+
+#nav.ant-nav{gap:6px}
+#nav.ant-nav button{padding-inline:9px}
+.hat-shop{display:grid;grid-template-columns:330px 360px;align-content:center;justify-content:center;gap:26px}
+.hat-shop article{height:282px;text-align:center;border:3px solid #7e4e65;border-radius:24px;background:#fff9df;box-shadow:0 5px #bc844b,inset 0 0 0 3px #fff}
+.hat-shop .gemini{padding:12px;background:radial-gradient(ellipse at center,#ae96e2,#504295 78%);color:#fff5b1;
+ display:grid;align-items:center;justify-items:center;font-size:19px;font-weight:bold;text-shadow:0 2px #542453}
+.gemini i{display:block;width:221px;height:152px;background:url(../mall/assets/wear/community/preview-page05-v1.png) -2px -42px / 627px 627px no-repeat;filter:drop-shadow(0 5px 3px #2a143b80)}
+.hat-shop h2{margin:19px 0 10px;font-size:26px;letter-spacing:2px;color:#713d7b}
+.hat-shop p{margin:9px auto;font-weight:bold}
+.hat-shop strong{display:block;font-size:30px;color:#b64022}
+.hat-shop .offer button{margin-top:6px;min-width:182px}

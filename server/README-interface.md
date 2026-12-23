@@ -1170,3 +1170,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/envoy-sale` 取本人城东在线场次、体验到期时间、是否已成为隐卫、四件商品、余额与最近一笔。每个商品给出商城专用 id、实际 itemId、listPrice、price、stock。床按未摆放库存数，卡按可用次数。
 - `POST /api/envoy-sale/action` 接收 action=buy、confirmed=true、itemId（本页专用 id）、currency=crystals、price、ticket、requestId。票据绑定账号、会话、房间、站台、体验、库存、报价与钱包版本。复用盒晶账本，扣款和发货同事务，容量、体验资格或停服检查不通过则回滚。重复请求返回原收据、最新商品和余额，不补发。前端复核付款差额、库存变化和最近交易，进入实际使用场景。
+
+### 蚂蚁商城星座盒帽（第 494 批）
+
+- 白蚁窝的 `GET /api/island` 另带 gemini 和 boxCrystals。gemini 列出编号、标价、实价、商城积分、体验截止、持有和寄售状态、报价票据。其他场景不附此报价。
+- `POST /api/island/action` 使用 action=ant-hat、item=10243（字符串）、scene=termitarium、server、price、currency=crystals、confirmed=true、ticket 和 requestId。核对当前会话、站台、体验、库存及钱包版本，按有效报价扣盒晶。receipt.payment 为盒晶商城付款凭据。角色、积分、扣款与岛屿收据同事务，任一步失败一起回滚。盒子商城和蚂蚁商城不可互用同一笔操作编号。

@@ -924,11 +924,20 @@
          !['canvas/yinwei/kunta.html','canvas/yinwei/kunta.html?view=bag'].includes(from))return;
       closeFrame();stop();return topTrip(v,()=>openYinweiFrame('canvas/yinwei/kunta.html?view=bag#pillow','七月隐卫赠礼',v));
     }
+    if(rule==='ant-hat'){
+      if(v!=='10243'||scene!=='termitarium'||!journeyActor(target)||
+        !/^canvas\/island\/index\.html#[A-Za-z]+$/.test($('#game2 iframe')?.getAttribute('src'))||
+        !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
+      return locatePurchasedHat(v);
+    }
     if(rule==='stationBasket'||rule==='envoy'&&['10254','10190','10080','10271'].includes(v)){
       const envoy=rule==='envoy';
       if(!envoy&&(v!=='10044'||scene!=='1')||!journeyActor(target,envoy)||
          !(envoy?onEnvoyPage():$('#game2 iframe')?.getAttribute('src')===stationBasketUrl)||
          !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
+      return locatePurchasedHat(v);
+    }
+    function locatePurchasedHat(v){
       const here=npcSyncIdentity(),identity=npcIdentityEpoch;
       closeFrame();stop();handbookAction('inventory');
       return Promise.resolve().then(()=>{

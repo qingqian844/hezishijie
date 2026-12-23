@@ -1,3 +1,4 @@
+import {createAntMall} from './ant-mall.mjs';
 import {randomInt,randomUUID} from 'node:crypto';
 import {islandRescue,aidFields,checkAid} from './island-rescue.mjs';
 import {islandJournal,journalRoom,journalFields} from './island-journal.mjs';
@@ -13,6 +14,7 @@ const ammoPrice=5;
 const requestFields=new Map([
   ...journalFields,...aidFields,
   ['resupply',['item','quantity','unitPrice','scene','server']],
+  ['ant-hat',['item','price','currency','scene','server','ticket','confirmed']],
   ['ant-ammo',['item','quantity','unitPrice','scene','server']],
   ['buy',['item','quantity']],['exchange',['item','quantity']],
   ['start',['game','boost']],['finish',['game','round','moves']]
@@ -29,7 +31,11 @@ function validate(body){
   if(action==='revive'&&Object.hasOwn(body,'needs')&&
      (!Array.isArray(body.needs)||body.needs.length>2||!body.needs.every(id=>typeof id==='string'&&/^[0-9]{5}$/.test(id))))invalid();
   if(journalFields.has(action))return fields;
-  if(action==='ant-ammo'){
+  if(action==='ant-hat'){
+    if(body.scene!=='termitarium'||!Number.isSafeInteger(body.server)||body.server<=0||item!=='10243'||
+      body.confirmed!==true||body.currency!=='crystals'||!Number.isSafeInteger(body.price)||body.price<=0||
+      typeof body.ticket!=='string'||!/^[0-9a-f]{32}$/.test(body.ticket))invalid();
+  }else if(action==='ant-ammo'){
     if(body.scene!=='termitarium'||!Number.isSafeInteger(body.server)||body.server<=0||
       !ammoShelf.has(item)||![1,10].includes(quantity)||body.unitPrice!==ammoPrice)invalid();
   }else if(action==='resupply'){
@@ -45,7 +51,7 @@ function validate(body){
   }
   return fields;
 }
-export function createIslandStore({sagaRound,db,one,run,transaction,now,requireProfile,persist,getLiveActor}){
+export function createIslandStore({antMall,sagaRound,db,one,run,transaction,now,requireProfile,persist,getLiveActor}){
   db.exec(`
     CREATE TABLE IF NOT EXISTS island_rounds(
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, game TEXT NOT NULL,
@@ -57,6 +63,7 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
     CREATE TABLE IF NOT EXISTS island_receipts(
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, request_id TEXT NOT NULL,
       receipt TEXT NOT NULL CHECK(json_valid(receipt)),PRIMARY KEY(account,request_id)) STRICT;`);
+  const caps=antMall&&createAntMall(antMall);
   const aid=islandRescue({db,one,run});
   const journal=islandJournal({db,one,run,now,transaction,getLiveActor,requireProfile,persist});
   const campOf=account=>one('SELECT camp FROM world_battle_camps WHERE account=?',account)?.camp||'';
@@ -82,7 +89,8 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
       return {...a,wins:personal.find(row=>row.game===a.key)?.n||0,
         saved:r?{id:r.round,board:JSON.parse(r.board),camp:r.camp,server:r.server}:null};
     });
-    return {profile:p,island:{account,server,scene,camp,camps,items,games,supplies,tokens,...(ammo?{ammo}:{}),rescue:aid.read(p),journal:journal.info(p,open),rule:'local-island-v1'},...extra};
+    const shop=ammo&&caps?caps.quote(p,now()):null;
+    return {profile:p,...(shop||{}),island:{account,server,scene,camp,camps,items,games,supplies,tokens,...(ammo?{ammo}:{}),rescue:aid.read(p),journal:journal.info(p,open),rule:'local-island-v1'},...extra};
   }
   function islandAction(account,body,ctx){
     const fields=validate(body);
@@ -90,12 +98,12 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
     const activity=activities.find(a=>a.key===game);
     const trip=fieldTrips.find(a=>a.key===game);
     const event=journalFields.has(action),rescue=aidFields.has(action);
-    const ammo=action==='ant-ammo',stall=action==='resupply';
-    const room=rescue?'beach':stall||ammo?body.scene:event?journalRoom(body):trip?.room||activity?.room||(action==='buy'?'termitarium':'bank');
+    const hat=action==='ant-hat',ammo=action==='ant-ammo',stall=action==='resupply';
+    const room=rescue?'beach':stall||ammo||hat?body.scene:event?journalRoom(body):trip?.room||activity?.room||(action==='buy'?'termitarium':'bank');
     return transaction(()=>{
       const p=current(account,ctx,room),bag=p.inventory.items;
       if(rescue&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到本线海滩。');
-      if(ammo&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到原站台的蚂蚁商城。');
+      if((ammo||hat)&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到原站台的蚂蚁商城。');
       if(stall&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到刚才的路易88补给摊。');
       const prior=one('SELECT receipt FROM island_receipts WHERE account=? AND request_id=?',account,requestId);
       if(prior){
@@ -107,7 +115,8 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
         return view(p,{receipt:saved,replayed:true});
       }
       const receipt={...body,at:now(),changed:false};
-      if(rescue)aid.act(p,receipt);
+      if(hat)caps.buy(p,receipt,getLiveActor(account,{sessionId:ctx.sessionId}));
+      else if(rescue)aid.act(p,receipt);
       else if(event)journal.perform(p,receipt);
       else if(ammo){
         const cost=ammoPrice*quantity;
