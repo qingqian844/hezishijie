@@ -1161,3 +1161,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 地瓜的填坑行动（第 491 批）
 
 `GET /api/crater-rescue` 返回个人 profile、rescue，含实时身份、ticket、stones、donated、draws、chances、last、gifts。 `POST /api/crater-rescue/action` 仅收 action（donate 或 draw）、ticket 和 requestId，校验本人在线房间、版本、资格及背包余量。donate 减 25 颗，chances 等于 donated / 25 减 draws。draw 随机送一份行囊补给。沿用 kunta_state、kunta_events 和 kunta_actions，同一事务内写余额、道具、进度和回执。重复请求返回原收据和当前进度。既有野外战报的 after 按当时结算保存，累计交石数协助核对旧余额，旧档缺省为零。
+
+### 十一月密使礼包（第 492 批）
+
+`GET /api/envoy` 新增 envoy.witch，含 owned、listed、claim、ticket、available。经 `POST /api/envoy/action` 发送 action=witch、当周 week、该礼包 ticket、requestId 与 confirmed=true。仅允许在本人当前在线的中央车站领新礼。新增表 envoy_witch_gifts 按盒号保存永久回执，和物品栏写入同一事务。相同请求可在原站台核对旧单，跨项复用请求号拒绝。赠品来源 envoy-witch-v1 保留原装扮，不触发商城购买或消费任务。

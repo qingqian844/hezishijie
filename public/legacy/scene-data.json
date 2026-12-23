@@ -82,6 +82,11 @@
         "id": "glassClue",
         "type": 0,
         "label": "魔镜 · 中央车站"
+      },
+      {
+        "id": "stationWitch",
+        "type": 0,
+        "label": "十一月密使礼包"
       }
     ],
     "doors": [

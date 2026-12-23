@@ -1,3 +1,4 @@
+import {fleaItemDescriptor} from '../server/flea-catalog.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -224,4 +225,122 @@ test('密使八月赠帽 · 写入跨过到期边界，当前响应仍与确认�
   assert.equal(now(),time+1);assert.equal(result.serverTime,time);assert.equal(result.receipt.claimedAt,time);
   assert.equal(result.envoy.expiresAt,time+1);assert.equal(result.envoy.cap.owned,true);
   assert.equal(read().expiresAt,null);assert.equal(read().cap.owned,true);
+});
+
+function novemberGift(t,options){
+ const g=gifts(t,options),{a,store,read,db}=g;
+ const witch=(p=a)=>{
+  const v=read(p).envoy;
+  return {action:'witch',week:v.week,ticket:v.witch.ticket,requestId:randomUUID(),confirmed:true};
+ };
+ function activate(p=a){g.claim(p);p.visit('1');}
+ function stock(p=a){
+  db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',410000) WHERE account=?").run(p.account);
+  store.exchangeBoxCrystals(p.account,{requestId:randomUUID(),quantity:399,coinsPerCrystal:1000});
+ }
+ const purchase=(p=a)=>store.purchase(p.account,'10271',{requestId:randomUUID(),currency:'crystals',price:399});
+ const wallet=(p=a)=>store.getBoxCrystals(p.account).boxCrystals;
+ return {...g,witch,activate,stock,purchase,wallet};
+}
+
+test('十一月密使礼包 · 只在中央车站领取，核对站台和体验时段，周薪、勇士帽和女巫套装可分别领取',async t=>{
+ const x=novemberGift(t),{a,b,read,claim,activate,actors,witch,take,order,tick}=x;
+ const call=await activityApi(t,x),post=(body,p=a)=>call(p,'envoy/action',body);
+ const expired=witch();assert.throws(()=>take(expired),{code:'ENVOY_EXPIRED'});
+ claim();assert.equal(read().envoy.witch.available,false);
+ const east=witch();assert.throws(()=>take(east),{code:'ENVOY_STATION'});
+ activate(b);a.visit('1');
+ assert.equal(read().envoy.witch.available,true);assert.throws(()=>take(east),{code:'ENVOY_CHANGED'});
+ const command=witch(),wage=order(),august={...command,action:'warrior',ticket:read().envoy.cap.ticket,requestId:randomUUID()};
+ assert.equal((await post({...command,itemId:'10271'})).status,400);
+ assert.equal((await post({...command,confirmed:false})).status,400);
+ assert.equal((await post(command,b)).code,'ENVOY_CHANGED');
+ assert.equal((await post({...command,ticket:august.ticket})).code,'ENVOY_CHANGED');
+ const actor=actors.get(a.account);actors.delete(a.account);
+ assert.equal((await post(command)).code,'ENVOY_ROOM');actors.set(a.account,actor);
+ a.visit('1',20);assert.equal((await post(command)).code,'ENVOY_CHANGED');a.visit('1');
+ const before=a.profile();
+ const both=await Promise.all([post(command),post(command)]);
+ assert.deepEqual(both.map(r=>r.replayed).sort(),[false,true]);assert.deepEqual(both[0].receipt,both[1].receipt);
+ assert.equal((await post(witch())).code,'ENVOY_TAKEN');
+ assert.equal((await post({...wage,requestId:command.requestId})).code,'ENVOY_CONFLICT');
+ assert.equal((await post({...august,requestId:command.requestId})).code,'ENVOY_CONFLICT');
+ assert.deepEqual(a.profile().inventory.caps,[...before.inventory.caps,['10271','女巫套装',0,'Infinity','envoy-witch-v1']]);
+ assert.equal(fleaItemDescriptor('caps',a.profile().inventory.caps.at(-1)),null);
+ assert.deepEqual(a.profile().outfit,before.outfit);assert.equal(a.profile().coins,before.coins);
+ take(august);take(wage);
+ assert.equal(a.profile().coins,before.coins+5000);
+ assert.equal(read().envoy.cap.claim.itemId,'10254');assert.equal(read().envoy.witch.claim.itemId,'10271');
+ assert.throws(()=>take({...command,requestId:wage.requestId}),{code:'ENVOY_CONFLICT'});
+ assert.throws(()=>take({...command,requestId:august.requestId}),{code:'ENVOY_CONFLICT'});
+ a.visit('1',20);assert.throws(()=>take(command),{code:'ENVOY_STATION'});a.visit('1');
+ const last=witch(b);tick(7*86400000);assert.equal(read().envoy.expiresAt,null);
+ assert.equal(take(command).replayed,true);assert.equal(read().envoy.witch.owned,true);
+ assert.throws(()=>take(last,b),{code:'ENVOY_WEEK'});
+});
+
+test('十一月密使礼包 · 商城同款和市场寄售互斥，领取不花盒晶，不增商城积分',t=>{
+ const {a,b,store,read,activate,witch,take,stock,purchase,wallet}=novemberGift(t);
+ for(const p of [a,b]){activate(p);stock(p);}
+ const before=wallet(),req=witch();take(req);
+ assert.deepEqual(wallet(),before);assert.throws(()=>purchase(),{code:'ALREADY_OWNED'});
+ assert.deepEqual(wallet(),before);
+ const old=witch(b);purchase(b);
+ assert.equal(wallet(b).mallPoints,50);assert.equal(read(b).envoy.witch.owned,true);
+ assert.throws(()=>take(old,b),{code:'ENVOY_TAKEN'});
+ const account=b.account;
+ store.savePosition(account,{scene:'shichang01',server:1,visitOwner:account});
+ const market=fields=>store.fleaAction(account,{zone:1,requestId:randomUUID(),
+  expectedVersion:store.getFlea(account,1).flea.version,...fields});
+ const {stall}=market({action:'rent',slot:1});
+ market({action:'list',stallId:stall.stallId,category:'caps',itemId:'10271',quantity:1,unitPrice:20});
+ b.visit('1');const v=read(b).envoy.witch;
+ assert.equal(v.owned,false);assert.equal(v.listed,true);assert.equal(v.available,false);
+ assert.throws(()=>take(witch(b),b),{code:'ENVOY_TRADE'});
+ assert.equal(read(b).envoy.witch.claim,null);
+});
+
+test('十一月密使礼包 · 回执、背包任一步写入失败都可原单重试，过期不发放',t=>{
+ let paused=false;
+ const {a,activate,read,witch,take,db,tick,now}=novemberGift(t,{isDeploymentDraining:()=>paused});
+ activate();const before=a.profile(),req=witch();
+ for(const which of ['INSERT ON envoy_witch_gifts','UPDATE ON users']){
+  db.exec(`CREATE TRIGGER fail_witch BEFORE ${which} BEGIN SELECT RAISE(ABORT,'gift rollback'); END`);
+  assert.throws(()=>take(req),/gift rollback/);db.exec('DROP TRIGGER fail_witch');
+  assert.deepEqual(a.profile(),before);assert.equal(read().envoy.witch.claim,null);
+ }
+ paused=true;assert.throws(()=>take(req),{code:'ENVOY_PAUSE'});paused=false;
+ tick(read().envoy.expiresAt-now());assert.throws(()=>take(req),{code:'ENVOY_EXPIRED'});
+ assert.deepEqual(a.profile().inventory,before.inventory);
+});
+
+test('十一月密使礼包 · 城东指路、月份切换和定位背包须核对站台、票据与套装',async t=>{
+ const {a,claim,read,take}=novemberGift(t);
+ claim();
+ const east=counter('envoy','4','',{},a.profile());
+ await east.reply(read());east.btn('十一月礼包').click();east.btn('去中央车站').click();
+ assert.equal(east.messages[0].destination,'witch');assert.equal(east.requests.length,1);
+ a.visit('1');const before=read();
+ const ui=counter('envoy','1','#witch',{},a.profile());
+ await ui.reply(before);
+ const old=ui.btn('领取女巫套装');
+ ui.btn('八月赠帽').click();old.click();assert.equal(ui.requests.length,1);assert.equal(ui.btn('免费领帽').disabled,false);
+ ui.btn('十一月礼包').click();ui.btn('领取女巫套装').click();ui.btn('再想想').click();
+ assert.equal(ui.requests.length,1);ui.btn('领取女巫套装').click();ui.btn('确定').click();
+ const req=ui.requests.at(-1).body,result=take(req);
+ assert.equal(req.action,'witch');assert.equal(req.ticket,before.envoy.witch.ticket);
+ const missing=structuredClone(result);missing.profile.inventory.caps=[];await ui.reply(missing);
+ assert.equal(ui.adopted.length,0);ui.btn('核对收据').click();assert.equal(ui.requests.at(-1).body.requestId,req.requestId);
+ await ui.reply(take(req));assert.equal(ui.adopted[0].inventory.caps.at(-1)[0],'10271');
+ ui.btn('去背包试戴').click();assert.equal(ui.messages[0].destination,'10271');
+ for(const change of [
+  v=>v.receipt.server=5,v=>v.envoy.witch.claim.itemId='10254',v=>v.envoy.witch.available=true,
+  v=>v.profile.inventory.caps.at(-1)[4]='envoy-warrior-v1',v=>v.receipt.week++
+ ]){
+  const testUI=counter('envoy','1','#witch',{},structuredClone(before.profile));
+  await testUI.reply(before);testUI.btn('领取女巫套装').click();testUI.btn('确定').click();
+  const bad=structuredClone(result);
+  bad.envoy.witch.claim.requestId=bad.receipt.requestId=testUI.requests.at(-1).body.requestId;change(bad);
+  await testUI.reply(bad);assert.equal(testUI.adopted.length,0);assert.equal(testUI.btn('去背包试戴'),undefined);
+ }
 });

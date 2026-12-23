@@ -13,7 +13,10 @@ const fail=(code,message,status=409)=>{throw new ApiError(status,'ENVOY_'+code,m
 const keys=['action','week','ticket','requestId','confirmed'];
 // 5068 109838, August 10–29. Active personal trials stand in for opening
 // or renewing the pass. Reuse the same unique cap as the crystal shop.
-const hat='10254',hatName='超人勇士帽';
+// 5068 117137 and the November 9 issue of 盒报. The November gift
+// was collected at Central Station. Claim limits and binding are local.
+const august={action:'warrior',hat:'10254',hatName:'超人勇士帽',mark:'envoy-warrior-v1'};
+const november={action:'witch',hat:'10271',hatName:'女巫套装',mark:'envoy-witch-v1'};
 
 export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,trialPeriods,isDeploymentDraining,hasKunta,reserved,shopPurchased}){
   db.exec(`CREATE TABLE IF NOT EXISTS envoy_wages(
@@ -22,6 +25,10 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
     PRIMARY KEY(account,week),UNIQUE(account,request_id)
   ) STRICT;
   CREATE TABLE IF NOT EXISTS envoy_warrior_hats(
+    account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+    request_id TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS envoy_witch_gifts(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))
   ) STRICT;`);
@@ -33,13 +40,17 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
   const save=db.prepare('INSERT INTO envoy_wages VALUES(?,?,?,?)');
   const warrior=db.prepare('SELECT detail FROM envoy_warrior_hats WHERE account=?');
   const hold=db.prepare('INSERT INTO envoy_warrior_hats VALUES(?,?,?)');
-  function capView(profile,ticket,expiresAt){
+  const witchGift=db.prepare('SELECT detail FROM envoy_witch_gifts WHERE account=?');
+  const saveWitch=db.prepare('INSERT INTO envoy_witch_gifts VALUES(?,?,?)');
+  const station=p=>p.scene==='1'&&!p.visitOwner&&!p.visitTeamId;
+  function capView(profile,ticket,expiresAt,spec){
+    const {action,hat}=spec;
     const {account}=profile;
-    const gift=warrior.get(account),claim=gift?JSON.parse(gift.detail):null;
+    const gift=(spec===august?warrior:witchGift).get(account),claim=gift?JSON.parse(gift.detail):null;
     const owned=profile.inventory.caps.some(row=>String(row[0])===hat);
     const listed=!!reserved?.(account,hat);
-    const hatTicket=createHash('sha256').update(JSON.stringify(['warrior',ticket,owned,listed])).digest('hex').slice(0,32);
-    return {owned,listed,claim,ticket:hatTicket,available:expiresAt!==null&&!owned&&!claim&&!listed};
+    const hatTicket=createHash('sha256').update(JSON.stringify([action,ticket,owned,listed])).digest('hex').slice(0,32);
+    return {owned,listed,claim,ticket:hatTicket,available:expiresAt!==null&&!owned&&!claim&&!listed&&(spec===august||station(profile))};
   }
   function getEnvoy(account,ctx){
     const profile=requireProfile(account),session=ctx?.sessionId,live=session&&getLiveActor(account,{sessionId:session});
@@ -52,14 +63,14 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
     const ticket=createHash('sha256').update(JSON.stringify(
       ['weekly',account,session,scene,server,owner,team,week,expiresAt]
     )).digest('hex').slice(0,32);
-    const cap=capView(profile,ticket,expiresAt);
-    return {profile,serverTime,envoy:{account,scene,server,week,resetAt:week+weekMs,expiresAt,cap,
+    const cap=capView(profile,ticket,expiresAt,august),witch=capView(profile,ticket,expiresAt,november);
+    return {profile,serverTime,envoy:{account,scene,server,week,resetAt:week+weekMs,expiresAt,cap,witch,
       whistle:whistle.view(profile,expiresAt),cloak:cloak.view(profile,expiresAt),
       amount,wage,ticket,shop:expiresAt?envoyHats:[],growth:growth(account,serverTime),enrolled:hasKunta(account),available:expiresAt!==null&&!wage}};
   }
   function envoyAction(account,body,ctx){
     const sale=body?.action==='buyHat';
-    if(!body||Array.isArray(body)||!['wage','warrior','buyHat','whistle','cloak'].includes(body.action)||
+    if(!body||Array.isArray(body)||!['wage','warrior','witch','buyHat','whistle','cloak'].includes(body.action)||
        sale&&(typeof body.itemId!=='string'||!Number.isSafeInteger(body.price)||body.price<1)||body.confirmed!==true||!Number.isSafeInteger(body.week)||
        typeof body.ticket!=='string'||!/^[a-f0-9]{32}$/.test(body.ticket)||
        typeof body.requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(body.requestId)||
@@ -67,10 +78,14 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
     return transaction(()=>{
       const response=getEnvoy(account,ctx),{profile,serverTime,envoy}=response;
       const {action,requestId,week,ticket}=body,old=prior.get(account,requestId);
-      const {cap}=envoy;
-      if(cap.claim?.requestId===requestId){
-        if(action!=='warrior'||cap.claim.week!==week||cap.claim.ticket!==ticket)fail('CONFLICT','请核对原来的领取记录。');
-        return {...response,receipt:cap.claim,replayed:true};
+      for(const [spec,view] of [[august,envoy.cap],[november,envoy.witch]]){
+        const receipt=view.claim;
+        if(receipt?.requestId!==requestId)continue;
+        if(action!==spec.action||receipt.week!==week||receipt.ticket!==ticket)
+          fail('CONFLICT','请核对原来的领取记录。');
+        if(spec===november&&(!station(profile)||receipt.server!==profile.server))
+          fail('STATION','请回到原站台的中央车站核对十一月礼包。');
+        return {...response,receipt,replayed:true};
       }
       if(old){
         const receipt=JSON.parse(old.detail);
@@ -85,16 +100,20 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
       if(action==='whistle')return whistle.borrow(response,body);
       if(action==='cloak')return cloak.borrow(response,body);
       if(sale)return hats.buy(response,body);
-      if(action==='warrior'){
-        if(cap.claim||cap.owned)fail('TAKEN','已经领过或持有超人勇士帽。');
-        if(cap.listed)fail('TRADE','请先收回市场上的超人勇士帽。');
+      if(action==='warrior'||action==='witch'){
+        const witch=action==='witch',field=witch?'witch':'cap',cap=envoy[field];
+        const spec=witch?november:august,{hat,hatName,mark}=spec;
+        if(witch&&!station(profile))fail('STATION','请到中央车站领取十一月礼包。');
+        if(cap.claim||cap.owned)fail('TAKEN','已经领过或持有'+hatName+'。');
+        if(cap.listed)fail('TRADE','请先收回市场上的'+hatName+'。');
         if(ticket!==cap.ticket)fail('CHANGED','场景或体验时间已变化，请重新确认。');
-        if(profile.inventory.caps.length>=10000)fail('LIMIT','请先为超人勇士帽留出一个盒帽位置。');
+        if(profile.inventory.caps.length>=10000)fail('LIMIT','请先为'+hatName+'留出一个盒帽位置。');
         const receipt={id:randomUUID(),action,requestId,week,ticket,claimedAt:serverTime,itemId:hat,name:hatName,changed:true};
-        profile.inventory.caps.push([hat,hatName,0,'Infinity','envoy-warrior-v1']);
-        hold.run(account,requestId,JSON.stringify(receipt));persist(profile);
+        if(witch){receipt.server=profile.server;receipt.scene=profile.scene;}
+        profile.inventory.caps.push([hat,hatName,0,'Infinity',mark]);
+        (witch?saveWitch:hold).run(account,requestId,JSON.stringify(receipt));persist(profile);
         // Use the same server instant even if persistence crosses a millisecond or a week.
-        return {profile,serverTime,envoy:{...envoy,cap:capView(profile,envoy.ticket,envoy.expiresAt)},receipt,replayed:false};
+        return {profile,serverTime,envoy:{...envoy,[field]:capView(profile,envoy.ticket,envoy.expiresAt,spec)},receipt,replayed:false};
       }
       if(ticket!==envoy.ticket)fail('CHANGED','场景或体验时间已变化，请重新确认。');
       if(!envoy.available)fail('TAKEN','这周的周薪已经领过了。');

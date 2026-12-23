@@ -2019,3 +2019,26 @@ test('拯救恐龙岛 · 顶部礼包旁和海滩同一手册，指路限两处�
  const wrong=sagaRoute('canvas/crater/index.html?v=video-490#book','beach','crater-rescue');
  wrong.send('pack');assert.equal(wrong.scope.frame(),wrong.frame);
 });
+
+test('十一月密使礼包 · 车站地标和体验券指向同一礼包，密使页只能定位当前盒号已持有的套装',async()=>{
+ const gift='envoy/index.html?v=video-492#witch';
+ const station=toolbarGame('1');station.e.ctx.onSceneHotspot('stationWitch','十一月密使礼包',{scene:'1'});
+ await station.confirm('1',gift);
+ const pass=sagaRoute('canvas/station-trial/index.html?v=video-492','1','stationTrial');
+ pass.send('witch',{server:1});assert.equal(pass.scope.frame(),pass.frame);
+ pass.send('witch');assert.equal(pass.e.requests[0].path,'/api/session');
+ pass.e.requests[0].resolve({profile:{...pass.scope.saved(),scene:'1'}});await flush();
+ assert.equal(pass.scope.frame()?.src,'canvas/'+gift);
+ for(const page of [gift,gift.split('#')[0]]){
+  const {e,frame,scope,send}=sagaRoute('canvas/'+page,'1','envoy');
+  const before=e.ctx.BoxAPI.getProfile(),seen=[];
+  e.node('#backpack').click=()=>seen.push('open');
+  e.ctx.BoxInventory={locateHat(ids){seen.push(...ids);}};
+  send('10271');assert.equal(scope.frame(),frame);
+  e.ctx.BoxAPI.getProfile=()=>({...before,inventory:{caps:[['10271','女巫套装']]}});
+  send('10271',{server:1});send('10271',{account:'other'});send('10271',{scene:'4'});send('10271',{},{source:{}});
+  assert.deepEqual(seen,[]);assert.equal(scope.frame(),frame);
+  send('10271');await flush();assert.deepEqual(seen,['open','10271']);
+ }
+ const stale=sagaRoute('canvas/'+gift,'4','envoy');stale.send('witch');assert.equal(stale.scope.frame(),stale.frame);
+});

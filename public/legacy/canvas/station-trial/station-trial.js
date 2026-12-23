@@ -89,6 +89,7 @@
     if(edge&&!d.claim&&root.setTimeout){
       root.setTimeout(()=>{if(right.isConnected)refresh();},Math.max(0,edge-t-(ms()-clocks.get(source))+50));
     }
+    button(nav,'十一月礼包',()=>go('witch','stationTrial',true));
     button(nav,'密使超能力',()=>go('envoy','stationTrial',true));
     button(nav,'刷新体验券',()=>refresh(),'quiet');
     button(nav,'返回车站',()=>go(),'quiet');

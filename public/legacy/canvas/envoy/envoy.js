@@ -6,7 +6,7 @@
   const valid=n=>Number.isSafeInteger(n)&&n>=0;
   const ticket=t=>typeof t==='string'&&/^[a-f0-9]{32}$/.test(t);
   const dayMs=86400000;
-  let pointsOpen=false,cloakOpen=false,whistleOpen=location.hash==='#whistle';
+  let witchOpen=location.hash==='#witch',pointsOpen=false,cloakOpen=false,whistleOpen=location.hash==='#whistle';
   function validGrowth(g,t,end){
     if(!g||![g.days,g.activeLogins,g.expiredLogins,g.total].every(valid)||
       g.total!==g.days*3+g.activeLogins*2+g.expiredLogins||
@@ -37,9 +37,12 @@
       ticket(r.ticket)&&r.amount===5000&&valid(r.before)&&r.after===r.before+5000&&r.after<=1e9&&
       valid(r.claimedAt)&&r.claimedAt<=t&&r.week===monday(r.claimedAt);
   }
-  function warrior(r,t){
-    return r&&r.action==='warrior'&&typeof r.id==='string'&&r.id&&typeof r.requestId==='string'&&r.requestId&&
-      ticket(r.ticket)&&r.itemId==='10254'&&r.name==='超人勇士帽'&&r.changed===true&&
+  function permanentGift(r,t,action){
+    const witch=action==='witch';
+    return r&&r.action===action&&typeof r.id==='string'&&r.id&&typeof r.requestId==='string'&&r.requestId&&
+      ticket(r.ticket)&&r.changed===true&&
+      (witch?r.itemId==='10271'&&r.name==='女巫套装'&&r.scene==='1'&&valid(r.server)&&r.server>0:
+       r.itemId==='10254'&&r.name==='超人勇士帽')&&
       valid(r.claimedAt)&&r.claimedAt<=t&&r.week===monday(r.claimedAt);
   }
   const loansByKind={
@@ -60,11 +63,15 @@
        d.expiresAt!==null&&(!valid(d.expiresAt)||d.expiresAt<=t)||
        d.wage!==null&&(!wage(d.wage,t)||d.wage.week!==d.week)||
        d.available!==(d.expiresAt!==null&&d.wage===null))return false;
-    const c=d.cap;
-    if(!c||!ticket(c.ticket)||typeof c.listed!=='boolean'||!Array.isArray(p.inventory?.caps)||
-       c.owned!==p.inventory.caps.some(v=>String(v?.[0])==='10254')||
-       c.claim!==null&&(!warrior(c.claim,t)||!c.owned)||
-       c.available!==(d.expiresAt!==null&&!c.owned&&!c.claim&&!c.listed))return false;
+    if(!Array.isArray(p.inventory?.caps))return false;
+    const station=p.scene==='1'&&!p.visitOwner&&!p.visitTeamId;
+    for(const [c,id,action] of [[d.cap,'10254','warrior'],[d.witch,'10271','witch']]){
+      if(!c||!ticket(c.ticket)||typeof c.listed!=='boolean'||
+         c.owned!==p.inventory.caps.some(v=>String(v?.[0])===id)||
+         c.claim!==null&&(!permanentGift(c.claim,t,action)||!c.owned)||
+         c.available!==(d.expiresAt!==null&&!c.owned&&!c.claim&&!c.listed&&(action==='warrior'||station)))return false;
+    }
+    if(d.witch.claim&&!p.inventory.caps.some(v=>v[0]==='10271'&&v[1]==='女巫套装'&&v[4]==='envoy-witch-v1'))return false;
     if(!checkLoan(d,p,t,'whistle')||!checkLoan(d,p,t,'cloak'))return false;
     if(!body)return !r;
     if(Object.hasOwn(loansByKind,body.action)){
@@ -77,8 +84,10 @@
       if(replayed)return r.expiresAt<=t||loan.heldUntil>=r.expiresAt;
       return r.claimedAt===t&&d.ticket===body.ticket&&d.expiresAt===r.expiresAt&&loan.heldUntil===r.expiresAt;
     }
-    if(body.action==='warrior'){
-      return typeof replayed==='boolean'&&warrior(r,t)&&r.ticket===body.ticket&&r.week===body.week&&c.claim&&
+    if(body.action==='warrior'||body.action==='witch'){
+      const c=body.action==='witch'?d.witch:d.cap;
+      return typeof replayed==='boolean'&&permanentGift(r,t,body.action)&&r.ticket===body.ticket&&r.week===body.week&&c.claim&&
+        (body.action==='warrior'||station&&r.server===p.server&&r.server===c.claim.server)&&
         ['id','requestId','week','ticket','claimedAt'].every(k=>c.claim[k]===r[k])&&
         (replayed||r.week===d.week&&r.claimedAt===t&&d.expiresAt!==null);
     }
@@ -195,19 +204,30 @@
     else button(pay,'领取周薪',()=>check('本周可领 5000 盒币，确定现在领取吗？',
       {action:'wage',week:d.week,ticket:d.ticket,confirmed:true},'周薪发到自己的盒币余额，本周只能领取一次。'),
       'accept',!d.available||p.coins>1e9-5000);
-    const cap=el('section',null,'warrior'),gift=d.cap;
-    cap.append(el('h2','八月密使赠礼'),el('div',null,'cap-art'),el('strong','超人勇士帽'),
-      el('p',gift.claim?'已领于 '+stamp(gift.claim.claimedAt):gift.owned?'背包已有这顶帽子':gift.listed?'请先从市场收回':'8 月 10 日至 29 日'));
-    if(gift.owned)button(cap,'去背包试戴',()=>go('10254','envoy',true),'accept');
-    else button(cap,'免费领帽',()=>check('把超人勇士帽放进自己的背包吗？',
-      {action:'warrior',week:d.week,ticket:gift.ticket,confirmed:true},
+    const cap=el('section',null,witchOpen?'warrior witch':'warrior'),gift=witchOpen?d.witch:d.cap;
+    const months=el('div',null,'months'),station=d.scene==='1'&&!p.visitOwner&&!p.visitTeamId;
+    for(const [label,witch] of [['八月赠帽',false],['十一月礼包',true]]){
+      const tab=button(months,label,()=>{witchOpen=witch;redisplay();});
+      tab.setAttribute('aria-pressed',String(witchOpen===witch));
+    }
+    const name=witchOpen?'女巫套装':'超人勇士帽';
+    cap.append(months,el('div',null,'cap-art'),el('strong',name),
+      el('p',gift.claim?'已领于 '+stamp(gift.claim.claimedAt):gift.owned?'背包已有这顶帽子':
+        gift.listed?'请先从市场收回':witchOpen?'11 月 1 日至 14 日 · 中央车站':'8 月 10 日至 29 日'));
+    if(gift.owned)button(cap,'去背包试戴',()=>go(witchOpen?'10271':'10254','envoy',true),'accept');
+    else if(witchOpen&&!station)button(cap,'去中央车站',()=>go('witch','envoy',true),'accept');
+    else button(cap,witchOpen?'领取女巫套装':'免费领帽',()=>check('把'+name+'放进自己的背包吗？',
+      {action:witchOpen?'witch':'warrior',week:d.week,ticket:gift.ticket,confirmed:true},
       '本地重温，每人一顶。保留原装扮，不扣盒晶，不加商城积分。'),'accept',!gift.available);
     list.append(card,pay,cap);
     const open=button(nav,'密使积分　'+d.growth.total,()=>{pointsOpen=true;redisplay();},'open-score');
     open.setAttribute('aria-label','密使积分');
     button(nav,'隐身斗篷',()=>{cloakOpen=true;redisplay();},'open-cloak');
     button(nav,'密使灵哨',()=>{whistleOpen=true;redisplay();},'open-whistle');
-    note(receipt?.action==='warrior'?(replayed?'已查到原收据。':'超人勇士帽已放进背包。')+'点「去背包试戴」可以换装。':
+    note(witchOpen&&receipt?.action!=='wage'?(gift.owned?'女巫套装已在背包里。点「去背包试戴」可以换装。':
+      gift.listed?'这件套装正在跳蚤市场寄售，请先取回。':
+      !station?'女巫套装要在中央车站领取。':!d.expiresAt?'先在左侧领取密使体验，再来领取女巫套装。':'密使体验有效，可以在中央车站领取女巫套装。'):
+      receipt?.action==='warrior'?(replayed?'已查到原收据。':'超人勇士帽已放进背包。')+'点「去背包试戴」可以换装。':
       receipt?.action==='wage'?(replayed?'原收据':'周薪已到账')+'　·　盒币 '+receipt.before+' → '+receipt.after:
       d.wage?'本周已领取 5000 盒币。下次换周 '+stamp(d.resetAt)+'。':
       !d.expiresAt?'领取免费体验后，记得回来领本周的盒币。':
