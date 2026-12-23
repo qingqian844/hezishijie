@@ -33,7 +33,7 @@ test('draining blocks authenticated new match admission but preserves ongoing in
   async function request(path,action,{cookie='fixture=session',requestOrigin=origin}={}){
     return fetch(origin+path,{method:'POST',headers:{Origin:requestOrigin,'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({action})});
   }
-  for(const action of ['startExpedition','startNian']){
+  for(const action of ['startExpedition','startTurban','startNian']){
     const response=await request('/api/kunta/action',action);
     assert.equal(response.status,503);assert.equal((await response.json()).code,'DEPLOYMENT_DRAIN');
   }

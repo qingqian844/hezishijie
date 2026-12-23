@@ -44,6 +44,36 @@ const nian=group('年兽来袭',[
 export const nianMaskPool=Object.freeze(nian.map(m=>m.itemId));
 export const masks=Object.freeze([...yellow,...hunt,...nian,envoyMask,...school,...campMasks]);
 export const yellowMaskPool=Object.freeze(yellow.map(m=>m.itemId));
+// 5068 guide 121675: common then uncommon, by opponent. The August
+// 2011 event keeps its own pool. The later note doesn't settle whether
+// the envoy restriction was lifted, so retain it for Zhang Fei.
+export const decemberMasks=Object.freeze({
+ 2301:Object.freeze(['mask:guanhai','mask:chengzhiyuan']),
+ 2303:Object.freeze(['mask:chengzhiyuan','mask:zhangyan']),
+ 2302:Object.freeze(['mask:zhangyan',envoyMask.itemId])
+});
+
+// Local rates. One draw per win, 2:1 weights, one reserved miss.
+// A third eligible win without a find guarantees a missing mask. Keep
+// this counter separate from both older draws and never regrant gear.
+export function decemberPrize(areaId,bag,envoy,log,result,give){
+ const pair=decemberMasks[areaId];
+ const missing=pair.filter(id=>!bag.some(i=>i.item_id===id));
+ if(!missing.length){result.maskResult='complete';return;}
+ const eligible=missing.filter(id=>id!==envoyMask.itemId||envoy);
+ if(!eligible.length){result.maskResult='envoy';return;}
+ const chances=[pair[0],pair[0],pair[1]].filter(id=>eligible.includes(id));
+ const miss=log.decemberMisses??0;
+ const slot=randomInt(miss>=2?chances.length:4);
+ if(slot>=chances.length){
+  result.maskResult='miss';
+  log.decemberMisses=miss+1;
+  return;
+ }
+ const {itemId,name}=give(chances[slot]);
+ log.decemberMisses=0;
+ result.maskResult='won';result.mask={itemId,name};
+}
 export const huntMaskPool=Object.freeze(hunt.map(m=>m.itemId));
 
 // Only called after a real win, inside the same transaction as the final turn.

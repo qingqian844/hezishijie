@@ -619,7 +619,7 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
    }else{
     if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫');
     const currentGear=deriveKuntaCombat(state,items(account));
-    if(raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startNian','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
+    if(raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startTurban','startNian','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
     if(body.action==='sellMaterial'){
      idle(account);
      const receipt=sellDojoMaterial(state,profile,body.itemId,now());
@@ -666,7 +666,7 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
     }else if(Object.hasOwn(HUNT_FIELDS,body.action)){
      hunt.act(profile,state,body,context);
     }else if(Object.hasOwn(EXPEDITION_FIELDS,body.action)){
-     const target=body.action==='startExpedition'?expeditionTarget(body.areaId,body.depth):
+     const target=body.action==='startTurban'?expeditionTarget(body.areaId,0):body.action==='startExpedition'?expeditionTarget(body.areaId,body.depth):
       body.action==='expeditionTurn'&&state.expedition?.status==='active'?state.expedition.target:null;
      const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
      const present=!!live&&profile.scene===live.scene&&profile.server===live.server&&!live.owner&&!live.teamId;

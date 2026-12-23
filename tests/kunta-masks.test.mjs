@@ -218,3 +218,112 @@ test('普通面具已经集齐仍可单独收集张飞，起始无保底的同�
  }
  assert.equal(read().bag.length,6);assert.equal(win().receipt.envoyPrize.maskResult,'complete');
 });
+
+function winter(g,id,envoy=false){
+ const {send,p,cmd,read,x,move}=g;
+ const body=cmd('startTurban',{areaId:id,scene:p.profile().scene,server:p.profile().server,envoy,confirmed:true});
+ const started=send(body);
+ assert.equal(started.kunta.expedition.december,true);
+ assert.equal(send(body).replayed,true);
+ let last;
+ while(read().expedition.status==='active'){
+  x.tick(430);last=move();send(last);
+ }
+ const b=read().expedition;
+ assert.equal(b.status,'won');
+ const {receipt}=b;
+ assert.equal(receipt.envoyPrize,undefined);
+ const after=read();assert.equal(send(last).replayed,true);assert.deepEqual(read(),after);
+ return receipt;
+}
+
+test('冬季黄巾 · 按三名守将各自掉落，守卫间共享所有权，两期共用首胜',t=>{
+ for(const [scene,id,pair] of [['6',2301,['管亥面具','程志远面具']],['termitarium',2303,['程志远面具','张燕面具']],
+  ['pyramid',2302,['张燕面具','张飞面具']]]){
+  const g=game(t),{read,p,win}=g;
+  p.visit(scene);const premium=id===2302;
+  if(premium)activateEnvoy(g,scene);
+  const found=[];
+  let miss=0,n=0;
+  while(found.length<2&&n<6){
+   const receipt=winter(g,id,premium);
+   assert.equal(receipt.xpAdded,n?0:10);assert.equal(receipt.first,n===0);n++;
+   if(receipt.mask){
+    assert.equal(receipt.maskResult,'won');assert.ok(pair.includes(receipt.mask.name));miss=0;
+    found.push(receipt.mask.name);
+   }else{
+    assert.equal(receipt.maskResult,'miss');assert.ok(++miss<=2);
+   }
+   assert.equal(read().dojo.energy,100-5*n);
+  }
+  assert.deepEqual(new Set(found),new Set(pair));
+  assert.equal(winter(g,id,premium).maskResult,'complete');
+  assert.equal(read().bag.filter(i=>i.type==='mask').length,2);
+  assert.equal(win(id).receipt.xpAdded,0);
+  assert.equal(read().totalXp,10);
+ }
+});
+
+test('冬季黄巾 · 守卫独立保底，不借用夏季次数，未领密使不能在张角处拿张飞',t=>{
+ const g=game(t),{p,a,read,db}=g;
+ p.visit('pyramid');
+ prepareBoth(g,2302);
+ let got;
+ for(let i=0;i<3&&!got;i++)got=winter(g,2302).mask;
+ assert.equal(got.itemId,'mask:zhangyan');
+ const before=read().explored['sentry:2302'];
+ assert.equal(before.envoy.misses,2);assert.equal(before.misses,2);assert.equal(before.decemberMisses,0);
+ assert.equal(winter(g,2302).maskResult,'envoy');
+ assert.deepEqual(read().explored['sentry:2302'],before);
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM kunta_items WHERE account=? AND item_id='mask:zhangfei'").get(a).n,0);
+ activateEnvoy(g,'pyramid');
+ const awards=[];
+ for(let i=0;i<3&&!awards.length;i++){
+  const receipt=winter(g,2302,true);
+  if(receipt.mask)awards.push(receipt.mask.itemId);
+ }
+ assert.deepEqual(awards,['mask:zhangfei']);
+ assert.equal(read().explored['sentry:2302'].envoy.misses,2);
+});
+
+test('冬季黄巾 · 换场、离线、代打、过期票据和战中切换不能额外扣精力或换奖励',t=>{
+ const g=game(t),{p,cmd,send,move,read,x}=g;
+ const other=x.player('白沙','6');
+ const body=cmd('startTurban',{areaId:2301,scene:'6',server:1,envoy:false,confirmed:true});
+ const clean=read();
+ for(const patch of [{areaId:2304},{areaId:'2301'},{areaId:1},{scene:'pyramid'},{envoy:true},{confirmed:1},{mask:'mask:zhangfei'},{depth:0}]){
+  assert.throws(()=>send({...body,...patch}),e=>e.status===400);
+ }
+ assert.throws(()=>send({...body,expectedRevision:0}),{code:'KUNTA_REVISION'});
+ assert.throws(()=>send({...body,server:2}),{code:'EXPEDITION_SCENE'});
+ assert.throws(()=>send(body,other.context),{code:'EXPEDITION_PRESENCE'});
+ assert.deepEqual(read(),clean);
+ const started=send(body).kunta.expedition;
+ assert.throws(()=>send(g.begin()),{code:'KUNTA_BUSY'});
+ assert.throws(()=>send(move(),other.context),{code:'EXPEDITION_PRESENCE'});
+ assert.equal(read().dojo.energy,95);
+ const leave=cmd('leaveExpedition',{expeditionId:started.id});
+ assert.equal(send(leave).kunta.expedition.status,'abandoned');
+ assert.deepEqual(read().explored,{});
+ p.visit('pyramid');
+ const at=cmd('startTurban',{areaId:2302,scene:'pyramid',server:1,envoy:false,confirmed:true});
+ assert.throws(()=>send({...at,envoy:true}),{code:'EXPEDITION_TURBAN_CHANGED'});
+ activateEnvoy(g,'pyramid');
+ assert.throws(()=>send({...at,expectedRevision:read().revision}),{code:'EXPEDITION_TURBAN_CHANGED'});
+});
+
+test('冬季黄巾 · 最后一击和面具入包回滚，原单重试只给一副',t=>{
+ const g=game(t),{a,db,read,send,cmd,x,move}=g;
+ db.prepare(`UPDATE kunta_state SET data=json_set(data,'$.explored',json(?)) WHERE account=?`)
+  .run(JSON.stringify({'sentry:2301':{at:1,receiptId:'previous',itemId:null,decemberMisses:2}}),a);
+ send(cmd('startTurban',{areaId:2301,scene:'6',server:1,envoy:false,confirmed:true}));
+ while(read().expedition.enemyHp>read().combat.attackDamage){x.tick(500);send(move());}
+ x.tick(500);
+ const before=read(),last=move();
+ db.exec("CREATE TRIGGER winter_fail BEFORE INSERT ON kunta_items WHEN NEW.item_id LIKE 'mask:%' BEGIN SELECT RAISE(ABORT,'mask blocked'); END");
+ assert.throws(()=>send(last),/mask blocked/);assert.deepEqual(read(),before);
+ db.exec('DROP TRIGGER winter_fail');
+ assert.equal(send(last).kunta.expedition.receipt.maskResult,'won');
+ assert.equal(send(last).kunta.bag.length,before.bag.length+1);
+ assert.equal(read().explored['sentry:2301'].decemberMisses,0);
+});

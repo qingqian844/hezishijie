@@ -6,7 +6,7 @@ import {freezeCard,multiplier,settleCard} from './kunta-supplies.mjs';
 import {bringOxygen,takeOxygen,enterRaid,openRaidChest,raidFor,validateRaid,winRaidStage} from './expedition-raids.mjs';
 import {expeditionRules,expeditionTarget,expeditionStages} from './expedition-catalog.mjs';
 import {bountyTarget,completeBounty,currentBounty} from './bounty-store.mjs';
-import {awardMask,nianMaskPool,envoyMask} from './kunta-masks.mjs';
+import {awardMask,nianMaskPool,envoyMask,decemberMasks,decemberPrize} from './kunta-masks.mjs';
 import {findMaterial} from './kunta-relics.mjs';
 import {spendEnergy} from './kunta-dojo.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
@@ -19,6 +19,7 @@ export const EXPEDITION_FIELDS=Object.freeze({
  openRaidChest:['action','requestId','areaId','scene','server','confirmed','expectedRevision'],
  startRabbit:['action','requestId','scene','server','envoy','confirmed','expectedRevision'],
  startNian:['action','requestId','scene','server','expectedRevision'],
+ startTurban:['action','requestId','areaId','scene','server','expectedRevision','envoy','confirmed'],
  startExpedition:['action','requestId','areaId','depth','gate','expectedRevision'],
  expeditionTurn:['action','requestId','expeditionId','turn','move'],
  leaveExpedition:['action','requestId','expeditionId']
@@ -41,7 +42,12 @@ export function expeditionHatNeeded(profile,time){
 }
 export function validateExpedition(body,token){
  if(body.action==='startRaid'||body.action==='openRaidChest')return validateRaid(body);
- if(body.action==='startRabbit'){
+ if(body.action==='startTurban'){
+  if(!Number.isSafeInteger(body.areaId)||!Object.hasOwn(decemberMasks,body.areaId)||
+     body.scene!==expeditionTarget(body.areaId,0).scene||!Number.isSafeInteger(body.server)||body.server<1||
+     typeof body.envoy!=='boolean'||body.areaId!==2302&&body.envoy||body.confirmed!==true||!Number.isSafeInteger(body.expectedRevision))
+   fail('TURBAN','请核对黄巾守将和面具奖励。',400);
+ }else if(body.action==='startRabbit'){
   if(body.scene!=='5'||typeof body.envoy!=='boolean'||!Number.isSafeInteger(body.server)||body.server<1||body.confirmed!==true)
    fail('RABBIT','请在妞妞小庄确认挑战兔子怪怪。',400);
  }else if(body.action==='startNian'){
@@ -129,7 +135,10 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
    awardMask([t.bossMask],items(account),state.explored[t.key],result,id=>grant(account,state,id,record.id));
    record.bossPrize=result;
   }
-  if(won&&t.maskPool){
+  if(won&&b.december){
+   if(!present||!t.maskPool||!decemberMasks[t.id])fail('PRESENCE','请回到本次挑战所在房间。');
+   decemberPrize(t.id,items(account),b.envoyUntil>b.startedAt,state.explored[t.key],record,id=>grant(account,state,id,record.id));
+  }else if(won&&t.maskPool){
    const log=state.explored[t.key],give=id=>grant(account,state,id,record.id);
    awardMask(t.maskPool,items(account),log,record,give);
    if(t.envoyMask===envoyMask.itemId&&b.envoyUntil>b.startedAt&&present){
@@ -170,15 +179,20 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
    return {chest,message:'已领取'+chest.name+' ×'+chest.quantity};
   }
   const raid=body.action==='startRaid'?raidFor(body.areaId):null;
-  if(body.action==='startExpedition'||nian||raid||rabbit){
+  const december=body.action==='startTurban';
+  if(body.action==='startExpedition'||nian||raid||rabbit||december){
+   if(december){
+    if(!present||body.scene!==p.scene||body.server!==p.server)fail('SCENE','请在对应的黄巾守将面前重新打开挑战。');
+    if(body.areaId===2302&&body.envoy!==!!activeTrial(account,time))fail('TURBAN_CHANGED','密使状态已变化，请重新查看张角的奖励。');
+   }
    if(rabbit&&(!present||body.scene!==p.scene||body.server!==p.server))fail('SCENE','请回到原站台的妞妞小庄。');
    const pass=rabbit&&activeTrial(account,time);
    if(rabbit&&body.envoy!==!!pass)fail('RABBIT_CHANGED','密使体验状态变化，请重新核对首胜奖励。');
    if(nian&&(body.scene!==p.scene||body.server!==p.server||!present))fail('SCENE','房间已切换，请重新打开年兽挑战。');
    const requirements=raid?.campus?raid.campus.guards.flatMap(expeditionStages):raid?.requires?expeditionStages(raid.requires):null;
    const entry=raid?enterRaid(state,body,time,requirements,spendEnergy):null;
-   const target=entry?entry.target:rabbit?pastureRabbit():nian?nianTarget(p.scene):expeditionTarget(body.areaId,body.depth);
-   const rules=expeditionRules(nian||rabbit?0:body.gate);
+   const target=entry?entry.target:rabbit?pastureRabbit():nian?nianTarget(p.scene):expeditionTarget(body.areaId,december?0:body.depth);
+   const rules=expeditionRules(nian||rabbit||december?0:body.gate);
    if(!Number.isSafeInteger(p.server)||p.server<1||p.scene!==target.scene||p.visitOwner||p.visitTeamId)
     fail('SCENE','请先回到这处探险入口所在的公共场景。');
    const hat=expeditionHatNeeded(p,time);
@@ -197,7 +211,7 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
    if(body.gate===1)combat.attackDamage+=2;
    if(body.gate===2)combat.maxHp+=16;
    if(body.gate===3)rules.counterDamage=4;
-   state.expedition={id:uuid(),kind:'expedition',status:'active',server:p.server,scene:p.scene,gate:nian||rabbit?0:body.gate,
+   state.expedition={id:uuid(),kind:'expedition',status:'active',server:p.server,scene:p.scene,gate:nian||rabbit||december?0:body.gate,
     target,rules,combat,ownedLoadout:privateLoadout,turn:0,playerHp:combat.maxHp,playerMaxHp:combat.maxHp,
     enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,attacks:0,defends:0,focusUsed:false,lastMove:null,
     startedAt:time,nextTurnAt:time,expiresAt:time+rules.expiryMs,endedAt:null,receipt:null,log:[]};
@@ -209,7 +223,8 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
    }
    // The local replay locks the XP tier at entry, including during expiry.
    if(rabbit)state.expedition.rabbitUntil=pass?.expiresAt??null;
-   if(present&&target.envoyMask){
+   if(december)state.expedition.december=true;
+   if(present&&target.envoyMask&&(!december||body.envoy)){
     const trial=activeTrial(account,time);
     if(trial)state.expedition.envoyUntil=trial.expiresAt;
    }

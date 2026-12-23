@@ -1139,3 +1139,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/kunta/catalog 的 relics.weaponRecipes 为八种装备的配方，GET /api/kunta 仅本人可读 forgedWeapons。已有 craftRelic 或 craftWeapon 成功事件须与本人装备及实例相符。荣誉墙的 weapon 项用同一判定。领取、佩戴和摘下沿用荣誉墙协议。
 - POST /api/kunta/action 的 craftWeapon 只收 itemId、instanceId（首次为 null，重铸为原件 ID）、confirmed 为 true、requestId、expectedRevision、scene、server。核对当前在线房间、材料、等级和空闲状态，合成与扣料同事务。crafted 回执含消耗、是否重铸、原件或新装备和场景。领取第一节任务时如已有女巫扫把，reward.retainedItem 指明保留原件，itemsGranted 为空。
+
+### 冬季黄巾挑战（第 486 批）
+
+- 隐卫动作 `startTurban` 传 `requestId, expectedRevision, scene, server, areaId, confirmed:true, envoy`，仅 2301、2303、2302 的对应房间可开。前两处 `envoy` 必须为 false，张角处传预览时的密使状态，变化则重新确认。服务端锁定冬季、开战时的资格、首胜记录和消耗。维护期间禁止新开。
+- 续战沿用既有出招。冬季战斗携带 `december:true`，按对手记录 `decemberMisses`，结算按实际持有排除重复，`maskResult` 区分 won、miss、complete 和 envoy。旧版无标识的黄巾战继续使用夏季奖励。

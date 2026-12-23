@@ -3,7 +3,7 @@
 // The forest's item descriptions say 侏罗森林; its actual gate is 远古地洞.
 // Combat costs, gate effects and XP are local, not recovered server values.
 import {raidCatalog} from './expedition-raids.mjs';
-import {yellowMaskPool,envoyMask} from './kunta-masks.mjs';
+import {yellowMaskPool,envoyMask,decemberMasks} from './kunta-masks.mjs';
 const grades=['普通','优良','精致','稀有','传说','史诗'];
 const gates=[
  {id:1,name:'突击',hint:'每次攻击多造成 2 点伤害'},
@@ -82,7 +82,7 @@ function target(row,depth){
  const guard=row.maskPool?Math.floor(row.level/4):field?0:Math.floor((depth-1)/2);
  return {id,scene,name:enemy,area:name,art,arena,depth,itemId,grade,
   key:field?'sentry:'+id:'item:'+itemId,xp:field?10:10+depth*5,
-  ...(row.maskPool?{maskPool:row.maskPool,envoyMask:envoyMask.itemId}:field?{}:{bossMask:'mask:boss-'+id+'-'+depth}),
+  ...(row.maskPool?{maskPool:row.maskPool,envoyMask:envoyMask.itemId,decemberMasks:decemberMasks[id]}:field?{}:{bossMask:'mask:boss-'+id+'-'+depth}),
   level:row.level??(field?(heavy?4:2):depth*2),combat:{maxHp,attackDamage,guard,strength:attackDamage,agility:6+depth,attribute:'普通'}};
 }
 export function expeditionTarget(id,depth){

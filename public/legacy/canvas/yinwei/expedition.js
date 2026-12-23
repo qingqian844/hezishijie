@@ -155,7 +155,24 @@
      Number.isSafeInteger(value.relicStock?.[c.itemId])&&value.relicStock[c.itemId]>=0&&validRaidMask(spec,c,value.bag);
   });
  }
+ function validDecember(b,target,bag){
+  const pair=target.decemberMasks,r=b.receipt;
+  if(b.december!==true||!target.maskPool||pair?.length!==2||b.target.id!==target.id||
+     !pair.every((id,i)=>id===b.target.decemberMasks?.[i])||b.gate!==0||r?.envoyPrize)return false;
+  if(b.envoyUntil!==undefined&&(target.id!==2302||!Number.isSafeInteger(b.envoyUntil)||b.envoyUntil<=b.startedAt))return false;
+  if(b.status!=='won')return !r?.mask&&!r?.maskResult;
+  const held=id=>bag.find(m=>m.itemId===id&&m.type==='mask');
+  if(r?.maskResult==='won'){
+   const id=r.mask?.itemId;
+   return pair.includes(id)&&(id!==target.envoyMask||b.envoyUntil>b.startedAt)&&!!held(id)&&held(id).name===r.mask.name;
+  }
+  if(r?.mask)return false;
+  if(r?.maskResult==='complete')return pair.every(held);
+  if(r?.maskResult==='envoy')return target.id===2302&&!b.envoyUntil&&!!held(pair[0]);
+  return r?.maskResult==='miss';
+ }
  function validEnvoy(b,target,bag){
+  if(b.december!==undefined)return validDecember(b,target,bag);
   const prize=b.receipt?.envoyPrize;
   if(b.envoyUntil===undefined)return prize===undefined;
   if(!target.envoyMask||target.envoyMask!==b.target.envoyMask||!Number.isSafeInteger(b.envoyUntil)||
@@ -227,6 +244,7 @@
    const row=route();
    if(asked>=0&&row&&!row.field&&open(row,asked))selected=asked;
   }
+  if(b?.status==='active'&&b.target.maskPool)december=!!b.december;
   if(!fromBook&&b?.status==='active'&&(changed||view!=='album')){
    if(view!=='battle')board.dismiss();view='battle';
   }
@@ -281,6 +299,11 @@
      (result.kunta?.expedition?.target?.key!==raidSpec()?.stages[body.depth-1]?.key||
       result.kunta?.expedition?.entry?.orders!==body.orders||result.kunta?.expedition?.entry?.energy!==body.energy))
     throw Error('副本入场记录未能核对，请重试。');
+   if(body.action==='startTurban'&&!result.replayed){
+    const b=result.kunta?.expedition;
+    if(!b?.december||b.target?.id!==body.areaId||b.scene!==body.scene||b.server!==body.server||b.status!=='active'||
+       b.turn!==0||body.envoy!==!!b.envoyUntil)throw Error('黄巾挑战记录未能核对，请重试。');
+   }
    if(body.action==='startRabbit'&&!result.replayed){
     const b=result.kunta?.expedition;
     if(b?.target?.key!=='event:rabbit'||b.scene!==scene||b.server!==server||b.status!=='active'||b.turn!==0||body.envoy!==(b.rabbitUntil!==null))
@@ -295,7 +318,7 @@
     else problem='挑战记录已更新，请查看当前进度。';
     auto=false;
    }
-   if(['startExpedition','startNian'].includes(body.action)&&k.expedition?.id){view='battle';auto=false;}
+   if(['startExpedition','startTurban','startNian'].includes(body.action)&&k.expedition?.id){view='battle';auto=false;}
    if(body.action==='startRaid'){
     view=k.expedition?.status==='active'||k.expedition?.target?.raid&&k.expedition.target.id===body.areaId?'battle':'raid';
     auto=false;
@@ -314,7 +337,7 @@
  }
  function mutate(action,extra={}){
   if(blocked())return;
-  const needsRevision=['startExpedition','startRaid','openRaidChest','startNian','startRabbit','equip','unequip'].includes(action);
+  const needsRevision=['startExpedition','startTurban','startRaid','openRaidChest','startNian','startRabbit','equip','unequip'].includes(action);
   if(needsRevision&&k.busy)return;
   try{
    const id=Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -607,6 +630,14 @@
   strip.append(detail,bonus,go);
   scene.append(quit,strip);app.append(scene);
  }
+ let december=false;
+ function decemberStatus(t){
+  const missing=t.decemberMasks.filter(id=>!k.bag.some(m=>m.itemId===id));
+  if(!missing.length)return '两款面具已集齐';
+  if(missing.length===1&&missing[0]===t.envoyMask&&!(k.dojo.envoyUntil>time()))return '只差张飞 · 城东海报可领密使体验';
+  const left=3-(k.explored[t.key]?.decemberMisses||0);
+  return left===1?'再胜一次必得新面具':'至多再胜 '+left+' 次可得新面具';
+ }
  function maskProgress(t){
   if(t.maskPool.every(id=>k.bag.some(i=>i.itemId===id)))return '三款面具已集齐';
   const next=3-(k.explored[t.key]?.misses||0);
@@ -619,18 +650,31 @@
   return left===1?'密使 · 再胜一次必得张飞面具':'密使 · 至多再胜 '+left+' 次可得张飞面具';
  }
  function maskPrizes(right,t){
-  right.append(el('h2','','勇斗黄巾怪'));
-  const rack=el('div','ex-masks');
-  for(const id of [...t.maskPool,t.envoyMask]){
+  const tabs=el('nav','ex-mask-years');
+  tabs.append(el('b','','勇斗黄巾怪'));
+  for(const [winter,text] of [[false,'2011 夏季'],[true,'2012 冬季']]){
+   const tab=button(text,()=>{december=winter;render();},'ex-mini',blocked()||!t.decemberMasks);
+   tab.setAttribute('aria-pressed',String(december===winter));tabs.append(tab);
+  }
+  right.append(tabs);
+  const rack=el('div','ex-masks'+(december?' december':''));
+  for(const id of december?t.decemberMasks:[...t.maskPool,t.envoyMask]){
    const item=data.masks.find(m=>m.itemId===id);
    if(!item)continue;
    const held=k.bag.find(i=>i.itemId===id),tile=el('div',held?'obtained':'');
    const envoy=id===t.envoyMask;
    tile.title=item.description;
+   if(december)tile.append(el('span','ex-odds-label',id===t.decemberMasks[0]?'较常见':'较稀有'));
    if(envoy)tile.classList.add('exclusive');
    tile.append(root.BoxKuntaCard.icon(item),el('b','',item.name.replace(/面具$/,'')),
     el('small','',held?held.equippedSlot==='mask'?'已佩戴':'已获得':envoy?'密使专属':'待收集'));
    rack.append(tile);
+  }
+  if(december){
+   const premium=t.decemberMasks.includes(t.envoyMask);
+   right.append(rack,el('p','ex-mask-odds','每场至多一副。常见 1/2，稀有 1/4。'+(premium?'张飞仍限密使。':'不再发已有面具。')+'本地概率，三胜内必得可领的新面具。'),
+    el('p','ex-mask-note',decemberStatus(t)));
+   return;
   }
   right.append(rack,el('p','ex-mask-odds','胜利有 1/3 机会得新面具，开战时是密使可另抽张飞。同一守卫各自三胜内必得，概率为本地规则。'),
    el('p','ex-mask-note',envoyStatus(t)));
@@ -643,7 +687,8 @@
   const right=el('div','ex-plan');
   if(row.maskPool)maskPrizes(right,t);
   else right.append(el('h2','','守卫切磋'),el('p','ex-field','和'+row.name+'切磋，试试你的昆塔。完成这场挑战不需要选入口，也不会消耗探险图鉴中的藏品。'));
-  right.append(el('p','ex-prize',rewardText(t)));
+  right.append(el('p','ex-prize',december&&t.maskPool?
+   (earned(t)?'已通关 · 两季共用首胜记录':rewardText(t)+' · 两季共用一次'):rewardText(t)));
   const main=el('div','ex-main'),bar=el('div','ex-bottom');main.append(left,right);
   const cost=data.rules.energy;
   const ready=!blocked()&&!k.busy&&k.dojo.energy>=cost;
@@ -914,17 +959,23 @@
  }
  function prepare(){
   const t=classmate||stage(),entry=classmate?0:gate,option=data.gates.find(o=>o.id===entry),cost=data.rules.energy;
-  const label=(classmate?'校园切磋 · ':t.depth?titleOf(route(),roomOf(route(),t.depth))+' · 第 '+t.depth+' 关':'')+(t.depth?'':t.name);
+  const winter=december&&!!t.decemberMasks,envoy=winter&&t.id===2302&&k.dojo.envoyUntil>time();
+  const label=(winter?'冬季 · ':classmate?'校园切磋 · ':t.depth?titleOf(route(),roomOf(route(),t.depth))+' · 第 '+t.depth+' 关':'')+(t.depth?'':t.name);
   const ready=()=>!blocked()&&!k.busy&&k.dojo.energy>=cost;
   const own={...k,stamina:k.stamina+(entry===2?16:0)};
   board.prepare({own:{name:profile().name,kunta:own,avatar:k.avatar},rival:foe(t),label:label+'备战',
-   onFight:()=>{if(ready())mutate('startExpedition',{areaId:t.id,depth:t.depth,gate:entry});},
-   policy:label+'　'+(t.envoyMask?envoyStatus(t)+'　':'')+(option?option.name+'：'+option.hint+'　':'')+'精力 −'+cost+(k.supplies?.active?'　'+k.supplies.active.label+' ×'+k.supplies.active.left:'')});
+   onFight:()=>{
+    if(!ready())return;
+    if(winter)mutate('startTurban',{areaId:t.id,scene,server,envoy,confirmed:true});
+    else mutate('startExpedition',{areaId:t.id,depth:t.depth,gate:entry});
+   },
+   policy:label+'　'+(winter?t.decemberMasks.map(id=>data.masks.find(m=>m.itemId===id)?.name.replace('面具','')+
+     (id===t.envoyMask?(envoy?'（密使）':'（未开通）'):'')).join('、')+'　':t.envoyMask?envoyStatus(t)+'　':'')+(option?option.name+'：'+option.hint+'　':'')+'精力 −'+cost+(k.supplies?.active?'　'+k.supplies.active.label+' ×'+k.supplies.active.left:'')});
   dungeonBadge(t);
   const actions=el('nav','ex-ready');
   actions.append(button('重选',()=>change('route'),'ex-mini',blocked()),
     el('p','','体力 '+own.stamina+'　武器伤害 '+Math.max(1,k.combat.attackDamage+(entry===1?2:0)-t.combat.guard)+
-     '　·　'+(k.busy?'请先完成其他战斗':t.bossMask?bossProgress(t):t.maskPool?maskProgress(t):earned(t)?'已获得过本关奖励':classmate?'守卫切磋不推进教学楼关卡':'首次获胜可收录到探险记录')));
+     '　·　'+(k.busy?'请先完成其他战斗':t.bossMask?bossProgress(t):winter?decemberStatus(t):t.maskPool?maskProgress(t):earned(t)?'已获得过本关奖励':classmate?'守卫切磋不推进教学楼关卡':'首次获胜可收录到探险记录')));
   app.append(actions);
  }
  function beginTurn(move){
@@ -962,10 +1013,12 @@
   if(won&&r.maskResult){
    const msg=r.mask?'获得'+r.mask.name+'！可在备战或隐卫背包的「面具」栏佩戴。':
     nian?(r.maskResult==='miss'?'本次未掉落年兽面具，继续加油！':'已拥有年兽面具，不重复发放。'):
+    b.december?(r.maskResult==='envoy'?'普通面具已收齐，张飞面具仅限密使。':
+      r.maskResult==='complete'?'本守将的两款面具已集齐。':'本次未掉落 · '+decemberStatus(b.target)):
     r.maskResult==='miss'?'本次未掉落 · '+maskProgress(b.target):'三款面具已集齐，不会重复发放。';
    const line=el('div','ex-mask-receipt');
    if(r.mask)line.append(root.BoxKuntaCard.icon(r.mask));
-   line.append(el('b','',msg));panel.append(line);
+   line.append(el('b','',(b.december?'冬季 · ':'')+msg));panel.append(line);
   }
   if(won&&r.envoyPrize){
    const prize=r.envoyPrize,info=data.masks.find(m=>m.itemId===b.target.envoyMask);

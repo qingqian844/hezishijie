@@ -412,3 +412,12 @@
 .ex-grass{inset:418px 74px auto;gap:14px;min-height:52px;height:auto;padding:6px 10px;border-radius:20px;background:#fff6d9f5;box-shadow:0 3px 0 #9555299c}
 .ex-grass p{font-size:16px;margin:0;color:#573625}
 .ex-grass button{flex-shrink:0}
+
+.ex-mask-years{display:flex;align-items:center;justify-content:center;gap:12px;margin:-5px auto 6px;color:#7e3a0e}
+.ex-mask-years .ex-mini{font-size:15px;padding:2px 9px;line-height:23px}
+.ex-mask-years button[aria-pressed=true]{background:linear-gradient(#268e98,#105e71);color:#fff9bd}
+.ex-masks.december{gap:16px}
+.ex-masks.december>div,.ex-masks.december:has(.exclusive)>div{width:164px;position:relative}
+.ex-odds-label{position:absolute;right:5px;top:6px;border-radius:11px;background:#955126;color:white;padding:1px 5px;font-size:13px}
+.ex-masks.december>div+div .ex-odds-label{background:#693d95}
+.ex-masks.december .kunta-item-icon{margin-right:25px}

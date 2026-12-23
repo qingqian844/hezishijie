@@ -840,3 +840,35 @@ test('偷吃青草的兔子怪怪 · 体验入口、备战、战报、练习、�
  press(e,'战斗');await accept();await fight();
  assert.match(e.app.textContent,/不重复发放经验/);assert.equal(read().kunta.totalXp,200);
 });
+
+test('冬季黄巾 · 夏季与冬季切换不扣费，冬季开战明确确认，收据中的面具必须属于该守将',async t=>{
+ const {sceneActivity}=await import('./helpers/scene-activity.mjs');
+ const x=sceneActivity(t),p=x.player('新兵蛋','midao'),a=p.account;
+ x.store.yinweiMissionAction(a,{action:'guard',missionId:1});
+ const act=body=>x.store.kuntaAction(a,clone(body),p.context);
+ act({action:'enroll',requestId:'winter-guard-first',expectedRevision:0});p.visit('6');
+ const create=()=>ui(a,{search:'?area=2301',scene:'6'}),e=create(),read=()=>x.store.getKunta(a);
+ const accept=async()=>{const req=posted(e);e.ack(req,act(req.options.body));await settle();};
+ await e.boot(read());
+ press(e,'2012 冬季');
+ assert.match(e.app.textContent,/较常见.*管亥.*较稀有.*程志远/);
+ assert.doesNotMatch(e.get('.ex-masks').textContent,/张燕|张飞/);
+ press(e,'2011 夏季');assert.match(e.app.textContent,/密使专属/);
+ press(e,'2012 冬季');press(e,'前往备战');press(e,'重选');
+ assert.equal(actions(e).length,0);
+ press(e,'前往备战');press(e,'战斗');
+ const body=posted(e).options.body;
+ assert.equal(body.action,'startTurban');assert.equal(body.areaId,2301);assert.equal(body.envoy,false);assert.equal(body.confirmed,true);
+ assert.equal(body.maskPool,undefined);assert.equal(body.scene,'6');
+ await accept();
+ while(read().kunta.expedition.status==='active'){
+  x.tick(480);e.tick(480);press(e,'武器攻击');await accept();
+ }
+ assert.match(e.app.textContent,/冬季 · /);
+ press(e,'重新选择');assert.doesNotMatch(e.get('.ex-masks').textContent,/张燕|张飞/);
+ const other=create(),bad=read();
+ bad.kunta.expedition.receipt.mask={name:'张燕面具',itemId:'mask:zhangyan'};
+ bad.kunta.expedition.receipt.maskResult='won';
+ await other.boot(bad);assert.match(other.app.textContent,/核对/);
+ assert.equal(actions(other).length,0);
+});
