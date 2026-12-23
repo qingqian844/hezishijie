@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {memoryCards,spendMemoryCard} from './memory-store.mjs';
 import {here as dutyStation} from '../public/legacy/canvas/duty/stops.mjs';
 import {ApiError} from './auth.mjs';
-import {kuntaMedals,trialProgress} from './kunta-medals.mjs';
+import {kuntaMedals,trialProgress,weaponProgress} from './kunta-medals.mjs';
 import {PROFESSION_COURSES} from './profession-catalog.mjs';
 
 // Only medals with a corresponding playable event have an unlock rule.
@@ -122,9 +122,10 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const worn=wornMedal(p),victories=ringAwards(account,now());
     const courses=new Map(db.prepare('SELECT course_id,completed FROM profession_progress WHERE account=?').all(account)
       .map(row=>[row.course_id,row.completed]));
-    const trials=trialProgress(db,account);
+    const trials=trialProgress(db,account),weapons=weaponProgress(db,account);
     const rows=catalog.map(({id,name,rule,source,course})=>{
       const required=course&&PROFESSION_COURSES.find(c=>c.id===course);
+      if(source==='weapon')return {id,name,rule,source,owned:owns(p,id),eligible:weapons.has(id)};
       if(source==='trial'){
         const count=id.startsWith('trial-area-')?trials.counts.get(id)??0:undefined;
         return {id,name,rule,source,owned:owns(p,id),eligible:trials.earned.has(id),...(count==null?{}:{count})};

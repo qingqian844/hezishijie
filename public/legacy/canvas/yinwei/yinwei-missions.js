@@ -83,7 +83,7 @@
   if(!deal)return null;
   if(earned){
    if(!Array.isArray(earned.itemsGranted)||earned.itemsGranted.length>1)return null;
-   item=earned.itemsGranted[0];xp=earned.xpAdded;orders=earned.ordersAdded;coins=earned.coinsAdded;
+   item=earned.itemsGranted[0]||earned.retainedItem;xp=earned.xpAdded;orders=earned.ordersAdded;coins=earned.coinsAdded;
   }else{item=deal.item;xp=deal.xp;orders=deal.orders;coins=deal.coins;}
   if(![xp,orders,coins].every(n=>Number.isSafeInteger(n)&&n>=0))return null;
   var rows=[['reward-exp','经验',String(xp)]];
@@ -91,7 +91,7 @@
   if(item){
    var image=item.itemId==='local:witch-broom'?'reward-wood-preview':item.itemId==='local:base-badge'?'reward-badge-preview':null;
    if(!image||!item.name)return null;
-   rows.push([image,item.name,'1']);
+   rows.push([image,item.name,earned?.retainedItem?'已有':'1']);
   }
   if(coins)rows.push(['coins-preview','盒币',String(coins)]);
   var bonus=earned?.chapterBonus,expected=state.chapterBonus;
@@ -103,9 +103,11 @@
  }
  function acceptedReward(m,receipt){
   var deal=state.sectionRewards?.[m.id],r=receipt?.reward;
+  const kept=r?.retainedItem;
+  if(kept&&(m.id!==1||kept.itemId!=='local:witch-broom'||deal?.item?.itemId!==kept.itemId||kept.name!==deal.item.name))return null;
   if(!deal||receipt?.id!==m.id||typeof receipt.receiptId!=='string'||!receipt.receiptId||
     !r||r.xpAdded>deal.xp||r.ordersAdded!==deal.orders||r.coinsAdded!==deal.coins||
-    r.itemsGranted?.length!==(deal.item?1:0)||deal.item&&r.itemsGranted[0]?.itemId!==deal.item.itemId)return null;
+    r.itemsGranted?.length!==(deal.item&&!kept?1:0)||deal.item&&!kept&&r.itemsGranted[0]?.itemId!==deal.item.itemId)return null;
   return rewardRows(m,r);
  }
  function earnedRows(strip,rows){
@@ -113,7 +115,7 @@
   rows.forEach(row=>{
    var item=node('div','ym-reward-item'),image=art(row[0],'ym-reward-art',row[1]);
    if(row[0]==='coins-preview')image.src='/legacy/UI/spirit-learning/coins-v1.png';
-   item.title=row[1]+' ×'+row[2];item.appendChild(image);item.appendChild(node('b','',row[2]));
+   item.title=row[1]+(row[2]==='已有'?' · 已有，保留原件':' ×'+row[2]);item.appendChild(image);item.appendChild(node('b','',row[2]));
    item.appendChild(node('span','ym-earned-label',row[1]));items.appendChild(item);
   });
   strip.appendChild(items);

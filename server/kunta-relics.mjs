@@ -88,7 +88,38 @@ const recipes=rows.map(([no,,,a,b],i)=>({
  itemId:relicItems[i].itemId,group:groups[Math.floor(i/9)],
  costs:a?[[material(a),2],...(b?[[material(b),1]]:[])]:[[String(61020000+no),15]]
 }));
-export function relicCatalog(){return structuredClone({materials,groups,recipes});}
+// Official report 107 cites the broom. The 2012 guides 176178, 535833,
+// 109835 explicitly called these seven others weapons. Their current
+// equipment slots stay unchanged. This is a local subset, not a full roster.
+export const weaponRecipes=[
+ {itemId:'local:witch-broom',name:'女巫扫把',medal:'weapon-broom',level:1,costs:[[material(1),2],[material(2),1]]},
+ ...[4,8,9,11,23,31,32].map(n=>{
+  const key=String(61020000+n),itemId='relic:'+key;
+  const {levelReq:level,name}=relicItems.find(item=>item.itemId===itemId);
+  return {itemId,name,medal:'weapon-'+key,level,costs:recipes.find(r=>r.itemId===itemId).costs};
+ })
+];
+export function relicCatalog(){return structuredClone({materials,groups,recipes,weaponRecipes});}
+
+// Only a successful forge counts. Gifts, exchanges, drops and ownership
+// alone are not proof. Existing relic receipts work without a migration.
+export function forgedWeapons(db,account){
+ const keys=new Set(db.prepare(`SELECT e.source_id FROM kunta_events e
+  JOIN kunta_items i ON i.account=e.account AND i.item_id=e.source_id
+   AND i.instance_id=json_extract(e.payload,'$.instanceId')
+  WHERE e.account=? AND e.source_kind IN ('craftRelic','craftWeapon')
+    AND e.source_id=json_extract(e.payload,'$.itemId')`).all(account).map(r=>r.source_id));
+ return weaponRecipes.filter(r=>keys.has(r.itemId)).map(r=>r.itemId);
+}
+export function makeWeapon(db,account,state,bag,body,level){
+ const recipe=weaponRecipes.find(r=>r.itemId===body.itemId);
+ if(!recipe)throw new ApiError(400,'KUNTA_WEAPON','请在装备合成里选择武器');
+ if(forgedWeapons(db,account).includes(body.itemId))throw new ApiError(409,'KUNTA_FORGED','已经合成过这件武器，请查看勋章');
+ const held=bag.find(i=>i.item_id===recipe.itemId);
+ if(body.instanceId!==(held?.instance_id??null))throw new ApiError(409,'KUNTA_WEAPON_CHANGED','请核对要合成的装备');
+ if(level<recipe.level)throw new ApiError(409,'KUNTA_RELIC_LEVEL','昆塔等级还不够');
+ return debitMaterials(state,recipe);
+}
 export function relicStock(state){
  const balance={...(state.journeyStock??{})};
  // Read each permanent chest once. Crafting debits the shared relicUsed ledger.
@@ -109,6 +140,9 @@ export function makeRelic(state,bag,itemId,level){
  if(!recipe)throw new ApiError(400,'KUNTA_RELIC','没有这个法宝配方');
  if(bag.some(row=>row.item_id===itemId))throw new ApiError(409,'KUNTA_RELIC_OWNED','已经拥有这件法宝，可在装备页查看');
  if(level<relicItems.find(r=>r.itemId===itemId).levelReq)throw new ApiError(409,'KUNTA_RELIC_LEVEL','昆塔等级还不够');
+ return debitMaterials(state,recipe);
+}
+function debitMaterials(state,recipe){
  const stock=relicStock(state);
  if(recipe.costs.some(([id,n])=>stock[id]<n))throw new ApiError(409,'KUNTA_RELIC_COST','材料不够，请核对背包');
  for(const [id,n] of recipe.costs){

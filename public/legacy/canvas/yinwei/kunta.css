@@ -173,3 +173,8 @@
 .ak-status.over{top:566px}
 
 .ak-mask-tip{position:absolute;left:452px;top:166px;width:288px;margin:0;border-radius:13px;box-shadow:0 2px 4px #09508780;background:#fff7d9;border:2px solid #d8a654;color:#694122;font:bold 15px/24px "Microsoft YaHei",sans-serif;padding:11px 18px;pointer-events:none;z-index:2}
+
+.ak-shelves:has(.ak-weapon-shelf) .ak-shelf{padding-inline:9px}
+.ak-shelf.ak-weapon-shelf{color:#fff8cc;background:#a34f29}
+.ak-shelf.ak-weapon-shelf[aria-pressed=true]{color:#8e3a0d;background:#fff9ce}
+.ak-make:has(.ak-button:nth-child(2)) .ak-button{padding-inline:12px}

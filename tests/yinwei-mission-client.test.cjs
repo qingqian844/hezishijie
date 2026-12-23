@@ -227,3 +227,13 @@ test('使命书只改带路目标，未开层时先挑战当前守层首领，�
  assert.deepEqual(messages[0],{type:'box-world:journey-go',destination:'tower1F',target:1004,rule:'tower'});
  assert.equal(messages[1].rule,'bounty');assert.equal(data.chapters[0].lessons.find(l=>l.id===10).target,1005);
 });
+
+test('捣蛋的地鼠 · 已合成时明确保留扫把，不将两个来源或另一件装备混进收据',async()=>{
+ for(const items of [[],[offers[1].item],[offers[2].item]]){
+  const x=await realBook();x.server.ready=true;x.server.revision++;await x.api.refresh();
+  awardReply(x,{patch:{itemsGranted:items,retainedItem:copy(offers[1].item)}});await x.click('完成本节');
+  const panel=x.flat().find(e=>e.className==='ym-completion');
+  if(items.length)assert.equal(panel,undefined);
+  else assert.deepEqual(x.flat(panel).filter(e=>e.tagName==='b').map(e=>e.textContent),['100','20','已有']);
+ }
+});

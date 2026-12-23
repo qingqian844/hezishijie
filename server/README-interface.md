@@ -1134,3 +1134,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/medals 的 wall.rows 增加 trial-tower-1 至 9 和 trial-area-1 至 14。source 为 trial，副本项的 count 是不同首胜数。服务端查本人新旧两张塔战结算表，只认同层守关目标的有效胜利。副本查 kunta_events 的 expedition 首胜回执，区域、关卡、图鉴键和物品要全部吻合。
 - 复用 POST /api/medals/action 的 claim、wear、remove、场景票据和重复请求回执。名片沿用 id、name、worn，不公开试炼进度。
+
+### 武器勋章与装备合成（第 485 批）
+
+- GET /api/kunta/catalog 的 relics.weaponRecipes 为八种装备的配方，GET /api/kunta 仅本人可读 forgedWeapons。已有 craftRelic 或 craftWeapon 成功事件须与本人装备及实例相符。荣誉墙的 weapon 项用同一判定。领取、佩戴和摘下沿用荣誉墙协议。
+- POST /api/kunta/action 的 craftWeapon 只收 itemId、instanceId（首次为 null，重铸为原件 ID）、confirmed 为 true、requestId、expectedRevision、scene、server。核对当前在线房间、材料、等级和空闲状态，合成与扣料同事务。crafted 回执含消耗、是否重铸、原件或新装备和场景。领取第一节任务时如已有女巫扫把，reward.retainedItem 指明保留原件，itemsGranted 为空。

@@ -231,12 +231,12 @@ test('book entry for a non-member preserves the guard requirement and never inve
  assert.equal(e.messages[0].data.scene,'midao');assert.equal(actions(e).length,0);
 });
 
-test('bag: five recipe shelves, two-step local confirmation, exact inventory refresh and wearable icons',async()=>{
+test('bag: five relic shelves and weapon forge, two-step local confirmation, exact inventory refresh and wearable icons',async()=>{
  const {kuntaCatalog}=await import('../server/kunta-catalog.mjs');
  const catalog=kuntaCatalog(),dto=await canonical(),e=redBag();
  dto.relicStock={'64000001':2,'64000003':3};dto.dojo={energy:90,bands:2,mud:0};
  await e.boot(packet(dto),{catalog});assert.ok(e.button('糖果纸 × 3'));
- e.button('法宝合成').click();assert.equal(e.all('.ak-shelf').length,5);
+ e.button('法宝合成').click();assert.equal(e.all('.ak-shelf').length,6);
  for(const group of catalog.relics.groups){
   e.button(group).click();assert.equal(e.all('.ak-pattern').length,9);
   for(const b of e.all('.ak-pattern'))assert.match(b.querySelector('img').src,/\/assets\/relics\/610200\d\d\.svg$/);
@@ -286,7 +286,7 @@ test('昆塔秘籍 · 只在正确场景和背包读取后打开修炼或配方�
   const e=setup({scene,search,hash});await e.boot(packet(dto),{catalog:kuntaCatalog()});
   if(dialog){
    assert.equal(e.get('.ak-dialog')?.getAttribute('aria-label'),dialog);
-   if(hash==='#practice'){assert.ok(e.button('开始修炼'));assert.match(e.get('.ak-dialog').textContent,/消耗 5 点精力.*修炼木偶/);}else assert.equal(e.all('.ak-shelf').length,5);
+   if(hash==='#practice'){assert.ok(e.button('开始修炼'));assert.match(e.get('.ak-dialog').textContent,/消耗 5 点精力.*修炼木偶/);}else assert.equal(e.all('.ak-shelf').length,6);
    e.get('.ak-dialog-close').click();await refresh(e,packet(dto));
   }
   assert.equal(e.get('.ak-dialog'),null);assert.equal(e.saveAccess,0);assert.equal(actions(e).length,0);
@@ -419,4 +419,33 @@ test('七月赠礼 · 点击地点只带路，确认领五个，重读时取当�
  e.button('我持有的').click();e.button('查看'+name).click();
  assert.doesNotMatch(e.get('.ak-supply-info').textContent,/密令兑换/);
  e.button('去行囊').click();assert.equal(e.messages[0].data.view,'pack');assert.equal(actions(e).length,2);
+});
+
+test('女巫扫把 · 查看和取消不扣料，断线、错配方和旧回执重试同一笔',async()=>{
+ const {kuntaCatalog}=await import('../server/kunta-catalog.mjs');
+ const catalog=kuntaCatalog(),dto=await canonical(),itemId='local:witch-broom';
+ dto.relicStock={'64000001':5,'64000002':1};dto.forgedWeapons=[];
+ const e=setup({search:'?view=bag',scene:'tower1F',hash:'#weapon-broom'});
+ await e.boot(packet(dto),{catalog});
+ assert.match(e.get('.ak-recipe').textContent,/女巫扫把/);
+ assert.equal(e.all('.ak-pattern').length,8);
+ e.button('合成武器').click();e.button('取消').click();assert.equal(actions(e).length,0);
+ e.button('合成武器').click();e.button('确认扣料合成').click();
+ const req=actions(e)[0],body=clone(req.options.body);
+ assert.equal(body.action,'craftWeapon');assert.equal(body.itemId,itemId);assert.equal(body.confirmed,true);
+ assert.equal(body.instanceId,null);assert.equal(body.expectedRevision,dto.revision);
+ req.reject(Error('中断'));await settle();
+ const next=clone(dto),instanceId='new-witch-instance-1';
+ next.bag.push({...catalog.items.find(i=>i.itemId===itemId),instanceId,equippedSlot:null});
+ next.revision++;next.forgedWeapons=[itemId];next.relicStock={'64000001':3,'64000002':0};
+ const crafted={itemId,instanceId,reforged:false,costs:[['64000001',2],['64000002',1]],scene:body.scene,server:body.server};
+ for(const patch of [{reforged:true},{scene:'1'},{costs:[]},{itemId:'relic:61020008'},{instanceId:'wrong'},{server:0},{}]){
+  e.button('重试刚才的操作').click();
+  const retry=actions(e).at(-1);assert.deepEqual(clone(retry.options.body),body);
+  e.ack(retry,packet(next,{crafted:{...crafted,...patch},replayed:true}));await settle();
+ }
+ assert.ok(e.button('查看装备'));assert.equal(e.button('合成武器'),undefined);
+ e.button('查看武器勋章').click();
+ assert.equal(e.messages.at(-1).data.destination,'weapon');
+ assert.equal(e.saveAccess,0);
 });

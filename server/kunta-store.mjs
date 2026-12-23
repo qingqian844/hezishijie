@@ -26,7 +26,7 @@ import {createBounties,currentBounty} from './bounty-store.mjs';
 import {createFortune} from './fortune-store.mjs';
 import {createTrailGifts} from './trail-gift-store.mjs';
 import {createExpeditions,EXPEDITION_FIELDS,validateExpedition,pastureRabbit} from './kunta-expeditions.mjs';
-import {makeRelic,relicStock} from './kunta-relics.mjs';
+import {makeRelic,relicStock,weaponRecipes,makeWeapon,forgedWeapons} from './kunta-relics.mjs';
 import {createJourney} from './yinwei-journey.mjs';
 import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
 import {defaultMissionAvatar,YINWEI_MISSIONS,CHAPTER_BONUS} from './yinwei-mission-catalog.mjs';
@@ -328,6 +328,7 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
    const ordersEnd=doubleOrdersUntil(dto.battleHours.start);
    if(ordersEnd)dto.battleHours.ordersEnd=ordersEnd;
    dto.relicStock=relicStock(state);
+   dto.forgedWeapons=forgedWeapons(db,account);
    dto.supplies=supplyView(state);
    dto.bag=rows.map(row=>kuntaItemProjection(row,{privateFields:true,equippedSlot:equipped.get(row.instance_id)??null}));
    dto.dojo=dojoView(state,actor(account),now());
@@ -482,6 +483,7 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
    claimPillow:['action','itemId','requestId','expectedRevision','scene','server','confirmed'],
    claimEnvoyCard:['action','itemId','requestId','expectedRevision','scene','server','confirmed'],
    switchCard:['action','itemId','requestId','expectedRevision','scene','server'],
+   craftWeapon:['action','itemId','instanceId','confirmed','requestId','expectedRevision','scene','server'],
    craftRelic:['action','itemId','requestId','expectedRevision','scene','server'],
    journeyLesson:['action','lesson','requestId','expectedRevision','scene','server'],
    ...DOJO_ACTION_FIELDS,...SAGA_FIELDS,...CAMP_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,dismissPupil:DISMISS_FIELDS,claimMentor:AID_FIELDS,claimMasterReward:PAY_FIELDS,sparCollect:COLLECT_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
@@ -508,6 +510,10 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
   const supply=pillow||freeCard||['exchangeSupply','switchCard'].includes(body.action);
   if(supply&&(!Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||body.scene.length>64||
      typeof body.itemId!=='string'||!pillow&&body.itemId.length!==8))fail(400,'KUNTA_FIELDS','请选择有效的隐卫补给');
+  if(body.action==='craftWeapon'&&(!Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||!body.scene||body.scene.length>64||
+     !weaponRecipes.some(r=>r.itemId===body.itemId)||body.confirmed!==true||!Number.isSafeInteger(body.expectedRevision)||
+     body.instanceId!==null&&(typeof body.instanceId!=='string'||!body.instanceId||body.instanceId.length>100)))
+    fail(400,'KUNTA_FIELDS','请确认要合成的武器和材料');
   if(body.action==='craftRelic'&&(!Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||body.scene.length>64||
      typeof body.itemId!=='string'||body.itemId.length!==14))fail(400,'KUNTA_FIELDS','请选择隐卫法宝配方');
   if(body.action==='journeyLesson'&&(!Number.isSafeInteger(body.lesson)||body.lesson<9||body.lesson>133||
@@ -560,9 +566,10 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
        live.owner&&live.owner!==account||live.teamId!=null||profile.visitOwner&&profile.visitOwner!==account||profile.visitTeamId!=null)
      fail(409,'KUNTA_SUPPLY_LOCATION','请回自己的隐卫道场连接后再使用');
    }
-   if(supply||body.action==='craftRelic'){
+   if(supply||body.action==='craftRelic'||body.action==='craftWeapon'){
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
     if(!live||profile.scene!==live.scene||profile.server!==live.server||body.scene!==profile.scene||body.server!==profile.server||
+      body.action==='craftWeapon'&&((live.owner||'')!==(profile.visitOwner||'')||live.teamId!=null)||
       pillow&&(live.owner||profile.visitOwner||live.teamId!=null||profile.visitTeamId!=null)||
       profile.visitOwner&&profile.visitOwner!==account||profile.visitTeamId||['dada','divingroom'].includes(profile.scene))
      fail(409,supply?'KUNTA_SUPPLY_LOCATION':'KUNTA_RELIC_LOCATION','请回自己的场景，连接成功后再操作');
@@ -629,6 +636,17 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
      }else result=provision(state,profile,body,persist);
      if(!event(account,'supply',body.requestId,result.supply))throw Error('Supply receipt collision');
      state.revision++;write(account,state);
+    }else if(body.action==='craftWeapon'){
+     idle(account);
+     const costs=makeWeapon(db,account,state,items(account),body,kuntaGrowth(state.totalXp).level);
+     // Reforging a gift uses the same recipe once and preserves its
+     // original instance, upgrades, wear, slot and acquisition record.
+     const {itemId}=body,reforged=body.instanceId!==null;
+     const instanceId=body.instanceId??grant(account,state,itemId,'weapon:'+body.requestId).instanceId;
+     const crafted={itemId,instanceId,reforged,costs,scene:profile.scene,server:profile.server};
+     if(!event(account,'craftWeapon',itemId,crafted))fail(409,'KUNTA_FORGED','已经合成过这件武器');
+     state.revision++;write(account,state);
+     result={message:KUNTA_ITEM_BY_ID.get(itemId).name+(reforged?'重铸成功，原有装备已保留。':'合成成功，已放入隐卫背包。'),crafted};
     }else if(body.action==='craftRelic'){
      idle(account);
      const costs=makeRelic(state,items(account),body.itemId,kuntaGrowth(state.totalXp).level);
@@ -831,9 +849,10 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
   const {xp,orders,coins,item}=kuntaLessonReward(row.mission_id);
   const balance=(state.secretOrders??0)+orders;
   if(!Number.isSafeInteger(balance)||balance<orders)fail(409,'KUNTA_ORDERS_LIMIT','密令余额异常，请稍后重试');
-  const xpAdded=addXp(state,xp),items=item?[grant(account,state,item.itemId,receiptId)]:[];
+  const kept=item?.itemId==='local:witch-broom'&&one('SELECT 1 FROM kunta_items WHERE account=? AND item_id=?',account,item.itemId);
+  const xpAdded=addXp(state,xp),items=item&&!kept?[grant(account,state,item.itemId,receiptId)]:[];
   state.secretOrders=balance;
-  const reward={xpAdded,ordersAdded:orders,coinsAdded:coins,itemsGranted:items.map(({itemId,name})=>({itemId,name}))};
+  const reward={xpAdded,ordersAdded:orders,coinsAdded:coins,...(kept?{retainedItem:item}:{}),itemsGranted:items.map(({itemId,name})=>({itemId,name}))};
   let profile;
   if(row.mission_id===YINWEI_MISSIONS.at(-1).id){
    const n=one('SELECT COUNT(*) AS n FROM yinwei_chapter_completions WHERE account=? AND mission_id BETWEEN 1 AND ?',account,row.mission_id).n;

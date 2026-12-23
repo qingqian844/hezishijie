@@ -110,3 +110,9 @@ main{position:relative}
 .trial-progress h2{font-size:18px;color:#ffe677}
 .trial-progress p{margin-top:5px;font-size:15px;color:#fff8d4}
 .trial-progress button{font-size:16px;padding:9px 17px}
+
+#nav button.weapon-tab{position:absolute;left:46px;top:17px;min-width:132px;font-size:16px;padding:8px 13px}
+.trial-help{border-radius:16px;border:2px solid #79390e;background:#7d3e1f;padding:9px 18px;align-content:center}
+.trial-help h2{font-size:17px;color:#ffe677}
+.trial-help p{font-size:14px;color:#fff9dd;line-height:1.3;margin-top:4px}
+#nav:has(.weapon-tab) button:not(.weapon-tab,.trial-tab){padding-inline:6px;font-size:14px}

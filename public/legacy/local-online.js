@@ -213,7 +213,7 @@
     if(name?.dataset){
       if(typeof data.title==='string'&&data.title)name.dataset.displayTitle=data.title;
       else delete name.dataset.displayTitle;
-      if(typeof data.medal==='string'&&/^(?:5000[01234568]|50015|red-flag|trial-(?:tower-[1-9]|area-(?:[1-9]|1[0-4]))|career-(?:football|chef|gamer|angel|racer)|ring-(?:mystery|battle|all|attacks|defenses))$/.test(data.medal))name.dataset.medal=data.medal;
+      if(typeof data.medal==='string'&&/^(?:5000[01234568]|50015|red-flag|weapon-(?:broom|610200(?:04|08|09|11|23|31|32))|trial-(?:tower-[1-9]|area-(?:[1-9]|1[0-4]))|career-(?:football|chef|gamer|angel|racer)|ring-(?:mystery|battle|all|attacks|defenses))$/.test(data.medal))name.dataset.medal=data.medal;
       else delete name.dataset.medal;
     }
     root.BoxInventory?.applyHat(el,hat,(3-dir+8)%8,data.outfit?.paint||'factory');

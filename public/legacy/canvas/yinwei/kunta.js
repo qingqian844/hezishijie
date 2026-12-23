@@ -34,7 +34,15 @@
   }
   async function action(body){
     if(!same()||busy)return false;const token=generation,order=++serial;busy=true;notice='';render();
-    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(body.action==='craftRelic'&&(!data.crafted||data.crafted.itemId!==body.itemId||!data.kunta?.bag?.some(i=>i.instanceId===data.crafted.instanceId&&i.itemId===body.itemId)))throw Error('没有收到法宝回执，请重试');if(['exchangeSupply','switchCard','claimEnvoyCard','claimPillow'].includes(body.action)){
+    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(body.action==='craftWeapon'){
+      const r=data.crafted,recipe=catalog.relics.weaponRecipes.find(x=>x.itemId===body.itemId);
+      if(!recipe||!r||r.itemId!==body.itemId||r.scene!==scene||r.server!==server||
+         r.reforged!==(body.instanceId!==null)||r.reforged&&r.instanceId!==body.instanceId||
+         JSON.stringify(r.costs)!==JSON.stringify(recipe.costs)||!data.kunta?.forgedWeapons?.includes(body.itemId)||
+         !data.kunta.bag.some(i=>i.instanceId===r.instanceId&&i.itemId===body.itemId))throw Error('没有收到武器合成回执，请重试');
+      confirmRelic='';
+    }
+    if(body.action==='craftRelic'&&(!data.crafted||data.crafted.itemId!==body.itemId||!data.kunta?.bag?.some(i=>i.instanceId===data.crafted.instanceId&&i.itemId===body.itemId)))throw Error('没有收到法宝回执，请重试');if(['exchangeSupply','switchCard','claimEnvoyCard','claimPillow'].includes(body.action)){
       const r=data.supply;
       if(!r||r.action!==body.action||r.itemId!==body.itemId||!data.kunta?.supplies)throw Error('没有收到补给回执，请重试');
       if(body.action==='claimPillow'){
@@ -104,6 +112,10 @@
     const to=lessonPanel;
     lessonPanel='';
     if(to==='#forge'&&bookView)startForge();
+    if(bookView&&to.startsWith('#weapon-')){
+      const entry=catalog?.relics?.weaponRecipes?.find(r=>'#'+r.medal===to);
+      if(entry)openWeapon(entry.itemId);
+    }
     const material=/^#forge-(640000(?:0[3-9]|10))$/.exec(to);
     if(material&&bookView&&relicStock(material[1])>0)startForge(material[1]);
     if(to==='#envoy-card'&&bookView)openSupply(4);
@@ -135,22 +147,37 @@
     shelf=next?book.groups.indexOf(next.group):0;
     formula=next?.itemId||null;dialog='forge';notice='';confirmRelic='';render();
   }
+  function openWeapon(id){
+    if(locked()||!catalog?.relics?.weaponRecipes?.length||!state?.relicStock)return;
+    shelf=-1;formula=id;dialog='forge';notice=confirmRelic='';render();
+  }
+  function weaponWall(){
+    if(!same()||locked()||dialog!=='forge'||!bookView)return;
+    host.postMessage({type:'box-world:journey-go',rule:'weapon-wall',destination:'weapon',
+      target:{account:actor,scene,server}},root.location.origin);
+  }
   function forge(){
-    const panel=dialogBox('隐卫法宝合成'),book=catalog.relics;
+    const weapons=shelf===-1;
+    const panel=dialogBox(weapons?'隐卫装备合成 · 武器':'隐卫法宝合成'),book=catalog.relics;
     panel.className+=' ak-forge';
     const tabs=node('nav','ak-shelves'),bench=node('div','ak-bench'),left=node('div','ak-patterns'),right=node('article','ak-recipe');
-    const recipes=book.recipes.filter(r=>r.group===book.groups[shelf]);
+    const recipes=weapons?book.weaponRecipes:book.recipes.filter(r=>r.group===book.groups[shelf]);
     const find=id=>catalog.items.find(i=>i.itemId===id);
     const own=id=>state.bag.find(i=>i.itemId===id);
+    const finished=id=>weapons?state.forgedWeapons?.includes(id)&&own(id):own(id);
     if(!recipes.some(r=>r.itemId===formula))formula=recipes[0].itemId;
     book.groups.forEach((name,i)=>{
       const tab=button(name,()=>{shelf=i;formula=null;notice=confirmRelic='';render();},'ak-shelf',locked());
       tab.setAttribute('aria-pressed',String(i===shelf));tabs.append(tab);
     });
+    if(book.weaponRecipes?.length){
+      const tab=button('武器勋章',()=>openWeapon(null),'ak-shelf ak-weapon-shelf',locked());
+      tab.setAttribute('aria-pressed',String(weapons));tabs.append(tab);
+    }
     const owned=book.recipes.filter(r=>own(r.itemId)).length;
-    tabs.append(node('b','','已集齐 '+owned+'/'+book.recipes.length));
+    tabs.append(node('b','',weapons?'已合成 '+recipes.filter(r=>finished(r.itemId)).length+'/'+recipes.length:'已集齐 '+owned+'/'+book.recipes.length));
     for(const r of recipes){
-      const item=find(r.itemId),made=own(r.itemId),ready=!made&&state.level>=item.levelReq&&r.costs.every(([key,n])=>relicStock(key)>=n);
+      const item=find(r.itemId),made=finished(r.itemId),ready=!made&&state.level>=item.levelReq&&r.costs.every(([key,n])=>relicStock(key)>=n);
       const b=button('',()=>{formula=r.itemId;notice=confirmRelic='';render();},'ak-pattern',locked());
       b.title=item.name+(made?' · 已拥有':ready?' · 可合成':'');
       b.setAttribute('aria-pressed',String(formula===r.itemId));b.setAttribute('aria-label','配方：'+item.name);
@@ -158,10 +185,10 @@
       if(made||ready)b.append(node('i',made?'made':'ready',made?'✓':'可'));
       left.append(b);
     }
-    const item=find(formula),made=own(formula),recipe=recipes.find(r=>r.itemId===formula),title=node('header','ak-relic-heading');
-    title.append(root.BoxKuntaCard.icon(item),node('strong','',item.name),node('b','',(item.type==='auxiliary'?'辅助法宝':'主法宝')+' · Lv'+item.levelReq));
+    const item=find(formula),made=finished(formula),held=own(formula),recipe=recipes.find(r=>r.itemId===formula),title=node('header','ak-relic-heading');
+    title.append(root.BoxKuntaCard.icon(item),node('strong','',item.name),node('b','',(item.type==='weapon'?'主武器':item.type==='auxiliary'?'辅助法宝':'主法宝')+' · Lv'+item.levelReq));
     const effects=Object.entries(item.bonuses).filter(([,n])=>n>0).map(([k,n])=>({stamina:'体力',strength:'力量',agility:'敏捷'}[k]+' +'+n)).join('　');
-    right.append(title,node('div','ak-buffs',effects),node('p','ak-story',item.description));
+    right.append(title,node('div','ak-buffs',effects),node('p','ak-story',weapons?(made?'已合成，打开荣誉墙查看武器勋章。':held?'已有这件装备。重铸保留原来的星级、耐久和穿戴，只记一次合成。':'合成后装备收入背包，并可领取对应武器勋章。'):item.description));
     let enough=true;
     for(const [id,n] of recipe.costs){
       const mat=book.materials.find(m=>m.itemId===id),num=relicStock(id);
@@ -174,10 +201,13 @@
     else if(state.busy||item.levelReq>state.level||!enough)controls.append(node('b','',state.busy?'请先结束战斗':item.levelReq>state.level?'昆塔等级不足':'还需要收集材料'));
     else if(confirmRelic===formula){
       controls.append(button('取消',()=>{confirmRelic='';render();},'ak-button',locked()),
-        button('确认扣料合成',()=>mutate('craftRelic',{itemId:formula,scene,server,expectedRevision:state.revision}),'ak-button primary',locked()));
-    }else controls.append(button('合成法宝',()=>{confirmRelic=formula;notice='';render();},'ak-button primary',locked()));
+        button(weapons&&held?'确认扣料重铸':'确认扣料合成',()=>mutate(weapons?'craftWeapon':'craftRelic',{
+          itemId:formula,scene,server,expectedRevision:state.revision,...(weapons?{instanceId:held?.instanceId??null,confirmed:true}:{})
+        }),'ak-button primary',locked()));
+    }else controls.append(button(weapons?(held?'重铸武器':'合成武器'):'合成法宝',()=>{confirmRelic=formula;notice='';render();},'ak-button primary',locked()));
+    if(weapons&&confirmRelic!==formula)controls.append(button('查看武器勋章',weaponWall,'ak-button',locked()));
     right.append(controls);bench.append(left,right);panel.append(tabs,bench);
-    panel.append(node('p','ak-relic-tip','本地复原配方 · 每种合成一次，消耗材料，不消耗图鉴藏品。数量为持有 / 需要。'));
+    panel.append(node('p','ak-relic-tip',weapons?'本地重温 · 旧配方的合成也算。任务、掉落或兑换的装备可按相同用料重铸一次。':'本地复原配方 · 每种合成一次，消耗材料，不消耗图鉴藏品。数量为持有 / 需要。'));
   }
   function switchBook(next){
     if(locked())return;

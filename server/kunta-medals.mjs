@@ -1,4 +1,5 @@
 import {TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
+import {forgedWeapons,weaponRecipes} from './kunta-relics.mjs';
 import {expeditionStages} from './expedition-catalog.mjs';
 
 // Official 2012-12-26 report 107 names 23 trials, floors 1–9, and four
@@ -9,9 +10,14 @@ const areas=Array.from({length:14},(_,i)=>expeditionStages(i+1));
 const stages=new Map(areas.flat().map(t=>[t.key,t]));
 const towerId=floor=>'trial-tower-'+floor;
 const areaId=id=>'trial-area-'+id;
+export function weaponProgress(db,account){
+ const made=new Set(forgedWeapons(db,account));
+ return new Set(weaponRecipes.filter(r=>made.has(r.itemId)).map(r=>r.medal));
+}
 export const kuntaMedals=[
  ...keepers.map(({name,floor})=>({id:towerId(floor),source:'trial',name:'使命之塔'+floor+'层勋章',rule:'打败'+name})),
- ...areas.map(([{area,id}])=>({id:areaId(id),source:'trial',name:area+'勋章',rule:'完成'+area+'六关试炼'}))
+ ...areas.map(([{area,id}])=>({id:areaId(id),source:'trial',name:area+'勋章',rule:'完成'+area+'六关试炼'})),
+ ...weaponRecipes.map(r=>({id:r.medal,source:'weapon',name:r.name+'武器勋章',rule:'合成'+r.name}))
 ];
 
 export function trialProgress(db,account){
