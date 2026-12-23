@@ -56,7 +56,11 @@
     if(done){
       heading('恐龙岛 · 海滩','落下来的东西去哪儿了？','奶泡把三份证词摊在桌上。那声巨响传到了城里，沙滩上也留下了大坑。可是菠菜赶到时，坑里已经空了。');
       text.append(el('p','“会不会是路易88收起来了？”奶泡在这句话旁边画了一个大问号。','ask'));
-      note('巨坑之谜 · 调查完成。路易88藏起了东西只是猜测。');
+      note('巨坑之谜 · 调查完成。地瓜正召集隐卫去找浮石小怪，带回砂砾石填坑。');
+      if(!['dada','divingroom'].includes(scene)){
+        for(const [spot,name] of [['gravelDesert','砂砾荒漠'],['illusionSwamp','迷幻沼泽']])
+          button(nav,'去'+name,()=>go(spot,story,true),'accept');
+      }
     }else if(!here){
       actor();
       heading('下一站 · '+clue.place,step?('去找'+clue.name):'昨夜的巨响',clue.guide);

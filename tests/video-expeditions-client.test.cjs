@@ -872,3 +872,30 @@ test('冬季黄巾 · 夏季与冬季切换不扣费，冬季开战明确确认�
  await other.boot(bad);assert.match(other.app.textContent,/核对/);
  assert.equal(actions(other).length,0);
 });
+
+test('救岛 · 浮石小怪提示重打掉石，材料数量、来源和回执不一致时停止展示',async t=>{
+ const {sceneActivity}=await import('./helpers/scene-activity.mjs');
+ const x=sceneActivity(t),p=x.player('阿石','midao'),a=p.account;
+ x.store.yinweiMissionAction(a,{action:'guard',missionId:1});
+ const act=body=>x.store.kuntaAction(a,clone(body),p.context);
+ act({action:'enroll',requestId:'pumice-enroll',expectedRevision:0});p.visit('illusionSwamp');
+ const create=()=>ui(a,{search:'?area=2402',scene:'illusionSwamp',reducedMotion:true});
+ const e=create(),read=()=>x.store.getKunta(a);
+ const accept=async()=>{const req=posted(e);e.ack(req,act(req.options.body));await settle();};
+ await e.boot(read());assert.match(e.app.textContent,/每胜得 5 颗.*现有 0 颗/);
+ press(e,'前往备战');press(e,'战斗');await accept();
+ while(read().kunta.expedition.status==='active'){
+  x.tick(1200);e.tick(1200);await settle();
+  press(e,'武器攻击');await accept();
+ }
+ assert.match(e.app.textContent,/砂砾石 \+5.*现有 5 颗/);
+ press(e,'重新选择');assert.match(e.app.textContent,/再胜可得 5 颗砂砾石，不再加经验/);
+ for(const patch of [
+  k=>delete k.expedition.receipt.stones,k=>k.expedition.receipt.stones.quantity=25,
+  k=>k.expedition.receipt.stones.before=-1,k=>k.expedition.target.stones=50,k=>k.craterStones=0,
+  k=>k.expedition.receipt.areaId=2401,k=>k.expedition.receipt.scene='gravelDesert',k=>k.expedition.attacks=0
+ ]){
+  const bad=create(),value=read();patch(value.kunta);await bad.boot(value);
+  assert.match(bad.app.textContent,/战况需要重新核对/);assert.equal(actions(bad).length,0);
+ }
+});

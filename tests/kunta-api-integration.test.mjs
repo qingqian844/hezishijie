@@ -142,7 +142,9 @@ test('expedition scenes join real rooms; a quay rental, deep-sea combat, retry a
  const x=await fixture(t),a=await x.user('下潜'),b=await x.user('同游');
  await x.connect(a);await x.connect(b);await x.enroll(a);await x.enroll(b);
  const cookie=a.cookie,catalog=(await x.api('/api/kunta/catalog',{cookie})).data.expeditions;
- assert.equal(catalog.areas.length,29);
+ assert.equal(catalog.areas.length,31);
+ assert.deepEqual(catalog.areas.filter(v=>v.name==='浮石小怪').map(v=>[v.id,v.scene,v.stages[0].stones]),
+  [[2401,'gravelDesert',5],[2402,'illusionSwamp',5]]);
  // Split the checks across two explorers to stay within the WS travel budget.
  const c=await x.user('领队');await x.connect(c);
  for(const scene of Object.keys(catalog.habitats).filter(id=>id!=='deepSea')){

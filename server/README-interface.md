@@ -1153,3 +1153,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 巨坑之谜（第 489 批）
 
 `GET /api/summer` 的 `summer.books.crater` 返回 step、ticket 和完成态。沿用 `POST /api/summer/action`，带 story=crater、action、ticket、requestId、answer。服务端按议事厅 rumble、城西 inquire、码头 witness 的顺序核对真实位置、在线站台和答案。速写点击仅供阅读，错误答案不推进。票据已前进时旧回执失效，相同请求可重读最近一步。与其他章节分别记录，读档通过 summerStories.crater.step 控制码头角色。
+
+### 浮石小怪与砂砾石（第 490 批）
+
+沿用 `/api/kunta/action` 的 startExpedition（areaId 2401 或 2402，depth、gate 均为 0）和 expeditionTurn。开战和出招均核对在线身份、公共场景与站台。两地首胜分别记入 explored，每次真实击败按目录 stages[0].stones 写入个人 kunta.craterStones，旧档按零读取。战报 receipt.stones 返回 before、quantity、after。存档、经验、发放、战报及请求号同事务，公开名片无材料余额。

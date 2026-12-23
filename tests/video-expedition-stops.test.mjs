@@ -101,9 +101,9 @@ test('every visible guard, sign and wreck opens only its own route and is inert 
  assert.equal(opened.length,stale.length);assert.deepEqual(exits,[]);
 });
 
-test('all 84 collection portraits and the 15 field encounters resolve to local, self-contained vectors',()=>{
+test('all 84 collection portraits and the 17 field encounters resolve to local, self-contained vectors',()=>{
  const stages=catalog.areas.flatMap(row=>row.stages);
- assert.equal(stages.length,99);
+ assert.equal(stages.length,101);
  const assets=new Set(stages.map(t=>t.art));assets.add('green-stops');
  for(const art of assets){
   assert.match(art,/^[a-z-]+$/);

@@ -1968,7 +1968,7 @@ test('使命之塔 · 新窗口实际打开才收起上一场的升级提醒，�
 });
 
 test('巨坑之谜 · 依本人当前证词引到对应场景入口，异站、错页和上一份证词不触发',()=>{
- const file='canvas/crater/index.html?v=video-489#book';
+ const file='canvas/crater/index.html?v=video-490#book';
  for(const [scene,spot,step,name] of [['4','townHall',0,'mayor'],['townHall','mayor',0,'mayor'],
    ['3','lu88West',1,'louis'],['4','quay',2,'spinach'],['matou','pierSpinach',2,'spinach']]){
   const {e,scope,frame,send}=sagaRoute(file,scene,'crater');
@@ -1980,4 +1980,17 @@ test('巨坑之谜 · 依本人当前证词引到对应场景入口，异站、�
   send(name);send(name);assert.equal(n,1);assert.equal(e.requests.length,0);
  }
  const old=sagaRoute(file+'2','4','crater');old.send('mayor');assert.equal(old.scope.frame(),old.frame);
+});
+
+test('巨坑之谜 · 集齐证词才可从结尾前往两处救岛野怪',()=>{
+ for(const [scene,id] of [['gravelDesert',2401],['illusionSwamp',2402]]){
+  const {e,scope,frame,send}=sagaRoute('canvas/crater/index.html?v=video-490#book',scene,'crater');
+  const base=e.ctx.BoxAPI.getProfile();let step=2;
+  e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{crater:{step}}});
+  e.ctx.BoxScenes.scenes[scene]={ops:[{expedition:id}]};
+  send(scene);step=3;send('midao');send(scene,{server:1});send(scene,{account:'guest'});
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send(scene);send(scene);assert.notEqual(scope.frame(),frame);
+  assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+ }
 });

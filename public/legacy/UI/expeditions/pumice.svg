@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">
+ <title>浮石小怪 · 恐龙岛救援，本地绘制</title>
+ <defs>
+  <linearGradient id="stone" x2=".16" y2="1"><stop stop-color="#c7aa9e"/><stop offset=".55" stop-color="#967880"/><stop offset="1" stop-color="#574661"/></linearGradient>
+  <linearGradient id="shard" x2=".25" y2=".96"><stop stop-color="#fffaac"/><stop offset=".54" stop-color="#ffaf36"/><stop offset="1" stop-color="#b45230"/></linearGradient>
+ </defs>
+ <ellipse cx="60" cy="111" rx="32" ry="5" fill="#291a2e" opacity=".35"/>
+ <g fill="url(#stone)" stroke="#382342" stroke-width="3" stroke-linejoin="round">
+  <path d="M16 53L5 59 3 77 12 85 24 79 27 61Z M100 50L115 57 118 71 111 82 99 82 92 64Z"/>
+  <path fill="#f1c8a9" stroke="none" d="M7 60L16 55 20 60 10 66Z M100 53L114 58 110 64 100 60Z"/>
+  <path d="M18 54L29 27 71 15 96 32 102 63 86 87 50 96 25 81Z"/>
+  <path fill="#e2c7af" stroke="none" d="M23 48L31 29 70 18 82 26 51 34 39 44Z"/>
+  <path fill="#61516a" stroke="none" d="M26 68L50 83 85 75 98 54 100 63 85 85 51 93 27 79Z"/>
+  <path fill="none" stroke-width="5" d="M70 18L61 32 70 42 60 56M46 90L51 80 46 75"/>
+  <path fill="none" stroke="#ffb637" stroke-width="2.5" d="M70 18L61 32 70 42 60 56M46 90L51 80 46 75"/>
+  <path fill="#fffac8" d="M26 49L55 58 46 70 32 67Z M92 46L64 57 72 68 86 63Z"/>
+  <path fill="#4d2943" stroke-width="1.5" d="M42 55L50 58 44 66 38 62Z M77 53L81 61 74 64 69 57Z"/>
+  <path fill="url(#shard)" stroke-width="2" d="M34 101L43 96 48 106 34 109Z M76 96L88 91 95 99 81 105Z M5 32L14 24 22 34 15 43Z M89 16L96 7 106 19 96 26Z"/>
+  <path fill="#fff8b1" stroke="none" d="M8 33L14 26 13 35Z M93 16L96 10 98 17Z M80 97L88 93 85 98Z"/>
+ </g>
+</svg>

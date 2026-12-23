@@ -1128,8 +1128,14 @@
     }
     if(rule==='crater'){
       if(!journeyActor(target,true)||scene==='dada'||scene==='divingroom'||
-        !/^canvas\/crater\/index\.html\?v=video-489#(?:book|mayor|louis|spinach)$/.test($('#game2 iframe')?.getAttribute('src')))return;
+        !/^canvas\/crater\/index\.html\?v=video-490#(?:book|mayor|louis|spinach)$/.test($('#game2 iframe')?.getAttribute('src')))return;
       const step=window.BoxAPI.getProfile()?.summerStories?.crater?.step??0;
+      if(step===3&&(v==='gravelDesert'||v==='illusionSwamp')){
+        const id=v==='gravelDesert'?2401:2402;
+        if(!window.BoxScenes?.scenes[v]?.ops?.some(o=>o.expedition===id))return;
+        closeFrame();stop();
+        return topTrip(v,()=>openYinweiFrame('canvas/yinwei/expedition.html?area='+id,'浮石小怪',v));
+      }
       return followClue([['mayor','4','townHall','townHall','mayor'],['louis','3','3','3','lu88West'],
         ['spinach','4','matou','quay','pierSpinach']][step],v);
     }
@@ -2799,7 +2805,7 @@
   }
   function openCrater(entry='book'){
     if(!['book','mayor','louis','spinach'].includes(entry))return;
-    stop();return openYinweiFrame('canvas/crater/index.html?v=video-489#'+entry,'远方的问候 · 巨坑之谜',scene);
+    stop();return openYinweiFrame('canvas/crater/index.html?v=video-490#'+entry,'远方的问候 · 巨坑之谜',scene);
   }
   function openHorn(entry='book'){
     if(entry!=='book'&&entry!=='show')return;

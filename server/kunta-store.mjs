@@ -372,6 +372,7 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
     dto.hunt.misses=state.huntProgress?.misses??0;
    }
    dto.explored=clone(state.explored??{});
+   dto.craterStones=state.craterStones??0;
    dto.busy=isKuntaBusy(account)||isOtherCombatBusy(account);dto.combat=clone(derived.combat);
   }return dto;
  }
@@ -670,7 +671,7 @@ export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial
       body.action==='expeditionTurn'&&state.expedition?.status==='active'?state.expedition.target:null;
      const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
      const present=!!live&&profile.scene===live.scene&&profile.server===live.server&&!live.owner&&!live.teamId;
-     if(target?.key==='event:rabbit'||body.action==='startRabbit'||target?.raid||target?.maskPool||target?.key==='event:nian'||body.action==='startNian'||
+     if(target?.key==='event:rabbit'||body.action==='startRabbit'||target?.raid||target?.maskPool||target?.stones||target?.key==='event:nian'||body.action==='startNian'||
         body.action==='expeditionTurn'&&target?.bossMask&&state.expedition.bossTrial){
       if(!present)
        fail(409,'EXPEDITION_PRESENCE','请回到挑战所在的房间并连接后重试。');

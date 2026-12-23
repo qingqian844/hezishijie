@@ -130,6 +130,17 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
    }
    record.first=true;record.itemId=t.itemId;record.xpAdded=rewardXp();
   }
+  // XP is once per location. Each fresh field victory can drop stones,
+  // regardless of past victories, quest progress or the active sports week.
+  if(won&&t.stones){
+   const source=expeditionTarget(t.id,0),before=state.craterStones??0;
+   if(!present||source?.scene!==b.scene||source.key!==t.key||source.stones!==t.stones||t.depth!==0)
+    fail('PRESENCE','请在浮石小怪所在的场景完成挑战。');
+   if(!Number.isSafeInteger(before)||before<0||!Number.isSafeInteger(before+source.stones))
+    fail('STONES','砂砾石记录有误，请重新读取。');
+   state.craterStones=before+source.stones;
+   record.stones={before,quantity:source.stones,after:state.craterStones};
+  }
   if(won&&b.bossTrial&&t.bossMask&&present){
    const result={};
    awardMask([t.bossMask],items(account),state.explored[t.key],result,id=>grant(account,state,id,record.id));

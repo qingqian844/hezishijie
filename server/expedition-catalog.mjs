@@ -69,7 +69,11 @@ const turbans=[
  [2302,'pyramid','张角','zhangjiao',6],
  [2303,'termitarium','张宝','zhangbao',3]
 ].map(([id,scene,name,art,level])=>({id,scene,name,art,level,arena:'meadow',enemy:name,items:[],maskPool:yellowMaskPool}));
-const directory=new Map([...routes,...sentries,...turbans].map(row=>[row.id,row]));
+// 5068 117145. The two habitat names and enemy are documented. These
+// local ids and five stones per win are separate from tower floor three.
+const pumice=[[2401,'gravelDesert','fortress'],[2402,'illusionSwamp','temple']]
+ .map(([id,scene,arena])=>({id,scene,arena,name:'浮石小怪',enemy:'浮石小怪',items:[],art:'pumice',stones:5}));
+const directory=new Map([...routes,...sentries,...turbans,...pumice].map(row=>[row.id,row]));
 const habitats={boxSchool:'盒子校园',illusionSwamp:'迷幻沼泽',gravelDesert:'砂砾荒漠',
  deepSea:'深蓝海底',jurassicForest:'侏罗森林',blackHole:'黑洞',
  '6':'吐哈拉沙漠',pyramid:'金字塔',termitarium:'白蚁窝'};
@@ -81,6 +85,7 @@ function target(row,depth){
  const attackDamage=row.maskPool?4+row.level:field?(heavy?7:5):4+depth;
  const guard=row.maskPool?Math.floor(row.level/4):field?0:Math.floor((depth-1)/2);
  return {id,scene,name:enemy,area:name,art,arena,depth,itemId,grade,
+  ...(row.stones?{stones:row.stones}:{}),
   key:field?'sentry:'+id:'item:'+itemId,xp:field?10:10+depth*5,
   ...(row.maskPool?{maskPool:row.maskPool,envoyMask:envoyMask.itemId,decemberMasks:decemberMasks[id]}:field?{}:{bossMask:'mask:boss-'+id+'-'+depth}),
   level:row.level??(field?(heavy?4:2):depth*2),combat:{maxHp,attackDamage,guard,strength:attackDamage,agility:6+depth,attribute:'普通'}};
