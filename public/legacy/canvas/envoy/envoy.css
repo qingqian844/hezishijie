@@ -61,9 +61,9 @@ main{position:relative}
 .week .today b{background:#247451}
 .book p{font-weight:700;font-size:15px;line-height:28px}
 
-.open-whistle{position:absolute;top:19px;right:40px;min-width:157px;font-size:17px;padding:7px 14px;
+.open-whistle{
  color:#143f67;border-color:#245985;background:linear-gradient(#fff,#b8ffff 52%,#6bdbff 53%,#a9edf8)}
-.open-whistle::before{content:"";display:inline-block;vertical-align:-5px;width:42px;height:25px;margin-right:6px;
+.open-whistle::before{content:"";display:inline-block;vertical-align:-5px;width:34px;height:25px;margin-right:6px;
  background:url(../mall/assets/wear/custom/meiying_b/se.png) center/contain no-repeat}
 #list .mount{padding:13px 16px;color:#fffbd4;border-color:#392076;
  background:radial-gradient(ellipse at 49% 48%,#b0f7ff 0,#75bdfb 20%,#3153b5 56%,#2c1862 95%);
@@ -78,3 +78,10 @@ main{position:relative}
 .flight p{display:flex;align-items:center;gap:11px;font-size:18px;font-weight:bold;line-height:47px}
 .flight b{width:29px;line-height:29px;border-radius:50%;color:white;background:#377bad;box-shadow:0 2px #225072}
 .flight small{display:block;margin-top:12px;font-size:15px;line-height:23px}
+
+.open-whistle,.open-cloak{position:absolute;top:19px;min-width:129px;right:26px;padding:7px 8px;font-size:17px}
+.open-cloak{right:166px;color:#51275d;border-color:#5e258a;background:linear-gradient(#fff,#e6d6ff 52%,#c699ff 53%,#ebcfff)}
+.open-cloak::before{content:"";display:inline-block;vertical-align:-5px;width:30px;height:25px;margin-right:5px;
+ background:url(../../UI/avatar/10080.svg) center/cover no-repeat}
+#list .cloak{background:radial-gradient(ellipse at 43% 50%,#a8ffff 0,#7482ec 37%,#382478 73%,#211345)}
+.cloak-art{height:140px;background:url(../../UI/avatar/10080.svg) center/150px auto no-repeat;filter:drop-shadow(0 5px 3px #17174a77)}

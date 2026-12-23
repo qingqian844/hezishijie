@@ -89,3 +89,23 @@ test('密使灵哨 · 同场能看到佩戴和到期收回，收据和租期只�
   setTime(receipt.expiresAt);
   appearance((await b.wait('profile',p=>mine(p)&&p.player.hat==='default',mark)).player,false);
 });
+
+test('隐身斗篷 · 本人换装，同场只见外观，新加入能看到，到期自动脱下',async t=>{
+ const {actor,setTime}=await fixture(t);
+ const a=await actor('紫丁香','1'),b=await actor('浅草','1');
+ const {station}=await a.request('station-trial');
+ const {receipt}=await a.request('station-trial/action',{
+  action:'claim',ticket:station.ticket,windowStart:station.windowStart,confirmed:true,requestId:randomUUID()
+ });
+ const {envoy:{ticket,week}}=await a.request('envoy');
+ await a.request('envoy/action',{action:'cloak',ticket,week,confirmed:true,requestId:randomUUID()});
+ const mine=p=>p.player?.account===a.account;
+ await a.request('profile',{outfit:{hat:'10080'}});
+ const {player}=await b.wait('profile',p=>mine(p)&&p.player.hat==='10080');
+ appearance(player,true);
+ for(const field of ['receipt','cloak','whistle','heldUntil'])assert.equal(Object.hasOwn(player,field),false);
+ const c=await actor('初夏','1');
+ assert.equal(c.arrival.players.find(p=>p.account===a.account).hat,'10080');
+ const mark=b.log.length;setTime(receipt.expiresAt);
+ appearance((await b.wait('profile',p=>mine(p)&&p.player.hat==='default',mark)).player,false);
+});

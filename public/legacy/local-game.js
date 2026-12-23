@@ -871,7 +871,7 @@
          !['canvas/yinwei/kunta.html','canvas/yinwei/kunta.html?view=bag'].includes(from))return;
       closeFrame();stop();return topTrip(v,()=>openYinweiFrame('canvas/yinwei/kunta.html?view=bag#pillow','七月隐卫赠礼',v));
     }
-    if(rule==='stationBasket'||rule==='envoy'&&['10254','10190'].includes(v)){
+    if(rule==='stationBasket'||rule==='envoy'&&['10254','10190','10080'].includes(v)){
       const envoy=rule==='envoy';
       if(!envoy&&(v!=='10044'||scene!=='1')||!journeyActor(target,envoy)||
          !(envoy?onEnvoyPage():$('#game2 iframe')?.getAttribute('src')===stationBasketUrl)||
@@ -2646,7 +2646,7 @@
   const treasureUrl='canvas/treasure/index.html?v=video-323';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-413';
-  const envoyUrl='canvas/envoy/index.html?v=video-452';
+  const envoyUrl='canvas/envoy/index.html?v=video-479';
   function onEnvoyPage(){
     const url=$('#game2 iframe')?.getAttribute('src');
     return url===envoyUrl||scene==='mouth'&&url===envoyUrl+'#whistle';

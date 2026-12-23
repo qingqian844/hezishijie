@@ -182,3 +182,85 @@ test('龙嘴灵哨 · 引路只走当前一段，船上不引路，龙嘴对话�
  }
  assert.equal(count(),0);
 });
+
+test('隐身斗篷 · 同一体验只发一件，续用复用原件，不给移速或骑乘，和灵哨各自到期',t=>{
+ const {a,b,read,take,trial,wear,order,extend,now,tick,count,filename}=setup(t);
+ const cape=()=>({...order(),action:'cloak'});
+ assert.equal(read().envoy.cloak.available,false);
+ assert.throws(()=>take(cape()),{code:'ENVOY_EXPIRED'});
+ trial();trial(b);
+ assert.equal(read().envoy.cloak.available,true);
+ assert.equal(read().envoy.whistle.available,false);
+ const body=cape(),end=now()+day,before=a.profile();
+ assert.throws(()=>take(body,b),{code:'ENVOY_CHANGED'});
+ const first=take(body);
+ assert.equal(first.receipt.previous,null);
+ const row=['10080','隐身斗篷',0,end,'envoy-cloak-v1'];
+ assert.deepEqual(first.profile.inventory.caps,[row]);
+ assert.equal(first.profile.coins,before.coins);
+ assert.deepEqual(first.profile.outfit,before.outfit);
+ assert.equal(first.envoy.cloak.heldUntil,end);
+ assert.equal(fleaItemDescriptor('caps',row),null);
+ assert.equal(count(),0);
+ assert.deepEqual(take(body).receipt,first.receipt);
+ assert.throws(()=>take(cape()),{code:'ENVOY_TAKEN'});
+ for(const action of ['wage','warrior','whistle'])
+  assert.throws(()=>take({...body,action}),{code:'ENVOY_CONFLICT'});
+ a.visit('mouth');const sound=order();take(sound);assert.equal(count(),1);
+ assert.throws(()=>take({...sound,action:'cloak'}),{code:'ENVOY_CONFLICT'});
+ wear('10080');assert.equal(movementSpeed(a.profile()),100);assert.equal(wornPhantom(a.profile()),false);
+ const stale=cape();extend();assert.throws(()=>take(stale),{code:'ENVOY_CHANGED'});
+ const request=cape(),renew=take(request);
+ assert.equal(renew.receipt.previous,end);assert.equal(renew.receipt.expiresAt,end+3*day);
+ assert.equal(renew.profile.inventory.caps.length,2);assert.equal(renew.profile.outfit.hat,'10080');
+ assert.equal(renew.envoy.whistle.heldUntil,end);assert.equal(take(body).receipt.expiresAt,end);
+ tick(day);assert.equal(a.profile().inventory.caps.length,1);
+ const reader=createStore({filename,now});
+ try{
+  const live=reader.getProfile(a.account);
+  assert.equal(live.outfit.hat,'10080');assert.equal(live.inventory.caps[0][3],end+3*day);
+  assert.equal(reader.getProfile(b.account).inventory.caps.length,0);
+ }finally{reader.close();}
+ tick(3*day-1);assert.equal(a.profile().outfit.hat,'10080');
+ tick();assert.deepEqual(a.profile().inventory.caps,[]);assert.equal(a.profile().outfit.hat,'default');
+ const replay=take(request);assert.ok(replay.replayed);assert.equal(replay.envoy.cloak.heldUntil,null);
+ assert.throws(()=>wear('10080'),{code:'ITEM_NOT_OWNED'});
+ const old={outfit:{hat:'10080'},inventory:{caps:[['10080','旧斗篷',0,1],['10190','旧灵哨',0,1,'envoy-cloak-v1']]}};
+ assert.equal(dropExpiredRentals(old,now()),false);
+});
+
+test('隐身斗篷 · 当前会话确认，切站、伪填期限和错单无效，收据入库失败可原单再试',async t=>{
+ const g=setup(t),{a,b,order,trial,db,store}=g;
+ const request=await activityApi(t,g),post=(p,cmd)=>request(p,'envoy/action',cmd);
+ trial();const body={...order(),action:'cloak'};
+ assert.equal((await post(null,body)).status,401);
+ for(const change of [{confirmed:false},{price:0},{itemId:'10080'},{owner:b.account},{expiresAt:1}])
+  assert.equal((await post(a,{...body,...change})).code,'ENVOY_FORM');
+ assert.throws(()=>store.envoyAction(a.account,body,b.context),{code:'ENVOY_ROOM'});
+ a.visit('4',2);assert.equal((await post(a,body)).code,'ENVOY_CHANGED');a.visit('4');
+ const before=a.profile(),count=()=>db.prepare('SELECT COUNT(*) n FROM envoy_cloak_loans').get().n;
+ db.exec("CREATE TRIGGER no_cloak BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'stop'); END;");
+ assert.throws(()=>g.take(body),/stop/);assert.equal(count(),0);assert.deepEqual(a.profile(),before);
+ db.exec('DROP TRIGGER no_cloak');
+ const first=await post(a,body),again=await post(a,body);
+ assert.equal(first.replayed,false);assert.equal(again.replayed,true);assert.equal(count(),1);
+ assert.deepEqual(first.receipt,again.receipt);
+});
+
+test('隐身斗篷 · 取消不领，混入灵哨、过期时间或缺少背包均须再核对，定位密使盒帽',async t=>{
+ const {a,trial,read,take}=setup(t);trial();
+ const ui=counter('envoy','4','',{},a.profile());
+ await ui.reply(read());ui.btn('隐身斗篷').click();ui.btn('免费领用').click();ui.btn('再想想').click();
+ assert.equal(ui.requests.length,1);
+ ui.btn('免费领用').click();ui.btn('确定').click();
+ const body=ui.requests.at(-1).body;assert.equal(body.action,'cloak');
+ for(const mutate of [x=>x.receipt.action='whistle',x=>x.receipt.name='灵哨',x=>x.receipt.itemId=hat,
+   x=>x.profile.inventory.caps[0][4]='envoy-whistle-v1',x=>x.receipt.account='wrong',
+   x=>x.envoy.cloak.heldUntil++,x=>x.receipt.expiresAt=x.receipt.claimedAt,x=>x.receipt.requestId=randomUUID()]){
+  const result=take(body);mutate(result);await ui.reply(result);
+  assert.equal(ui.adopted.length,0);ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,body);
+ }
+ await ui.reply(take(body));assert.equal(ui.owner.inventory.caps[0][0],'10080');
+ ui.btn('去背包穿戴').click();assert.equal(ui.messages.at(-1).destination,'10080');
+ assert.equal(ui.messages.at(-1).rule,'envoy');
+});

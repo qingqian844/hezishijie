@@ -14,6 +14,7 @@ export const isRental=row=>isKnightLease(row)||(Array.isArray(row)&&(
   row[4]==='memory-loan-v1'&&row[0]==='10122'||
   row[4]==='phantom-book-v1'&&row[0]==='10181'||
   row[4]==='envoy-whistle-v1'&&row[0]==='10190'||
+  row[4]==='envoy-cloak-v1'&&row[0]==='10080'||
   row[4]==='garage-hero-v1'&&['10260','10261'].includes(row[0])||
   row[4]==='whisper-rental-v1'&&['10193','10194'].includes(row[0])
 ));

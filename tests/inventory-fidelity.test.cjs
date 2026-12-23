@@ -777,3 +777,25 @@ test('背包分类 · 体验灵哨归密使，刮刮机的魅影仍在普通盒�
  }
  e.tabs[0].click();await settle();assert.equal(list.children.length,2);
 });
+
+test('密使斗篷 · 八向仍可见原身体、脚步，卸下后恢复普通外观，背包先核对北京时间',async()=>{
+ const e=setup({caps:[['10080','隐身斗篷',0,Date.now()+86400000,'envoy-cloak-v1']]},{hat:'default'},true);
+ await settle();e.tabs[1].click();await settle();
+ const layer=e.context.document.createElement('span');
+ const sprite={id:'peer',dataset:{},style:{},querySelector:s=>s==='.wearBox'?layer:null};
+ for(let d=0;d<8;d++){
+  const art=e.api.describeHat('10080',d);
+  assert.equal(art.mirror,d>4);assert.ok(art.showFoot&&art.showBody);
+  assert.equal(art.src,'UI/avatar/10080.svg');
+  e.api.applyHat(sprite,'10080',d);assert.equal(sprite.dataset.cloak,'1');
+  assert.equal(sprite.dataset.phantom,undefined);
+ }
+ e.api.applyHat(sprite,'default');assert.equal(sprite.dataset.cloak,undefined);
+ const list=e.nodes.get('#bpList');assert.equal(list.children.length,1);
+ list.children[0].click();await settle();assert.equal(e.requests.length,0);
+ const prompt=e.prompts.at(-1);assert.ok(prompt.text.includes('披上'));
+ assert.equal(prompt.content.children[0].src,'UI/avatar/10080.svg');
+ assert.equal(prompt.buttons[1],'披上');
+ assert.match(prompt.content.children.at(-1).textContent,/隐身斗篷.*半透明.*北京时间.*到期归还/);
+ e.tabs[2].click();await settle();assert.equal(list.children.length,0);
+});

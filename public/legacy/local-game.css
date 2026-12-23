@@ -692,3 +692,7 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
  border-radius:18px;box-shadow:0 2px 3px #340e2050;white-space:nowrap;content:'迷音喇叭'
 }
 #mapContainer>#squareHorn[data-done=yes]:after{content:'✓';background:#247263}
+
+/* Keep names, chat, profile clicks and the player's original movement visible. */
+[data-cloak="1"] .box,[data-cloak="1"] .foot{opacity:.47}
+[data-cloak="1"] .wearBox{opacity:.68}

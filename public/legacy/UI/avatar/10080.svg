@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="176" viewBox="0 0 88 88">
+  <title>密使的隐身斗篷</title>
+  <defs>
+    <linearGradient id="fold" x2=".28" y2="1">
+      <stop stop-color="#c4eaff"/><stop offset=".24" stop-color="#8783f9"/>
+      <stop offset=".65" stop-color="#5042ba"/><stop offset="1" stop-color="#24316d"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="1" y2=".6">
+      <stop stop-color="#53d7ea"/><stop offset=".5" stop-color="#f9ffff"/><stop offset="1" stop-color="#6bd4fe"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path fill="url(#fold)" fill-rule="evenodd" stroke="#231952" stroke-width="2.4" d="M14 44Q10 22 30 14Q42 4 68 7Q56 12 62 16Q79 24 74 46L79 62Q81 69 86 71Q77 78 65 75Q49 85 28 76Q12 79 3 71Q10 68 11 56ZM16 46Q14 32 24 26Q43 18 60 24Q74 28 72 49L64 64L53 68L34 68L21 62Z"/>
+    <path fill="#121746" fill-opacity=".32" stroke="#31256f" stroke-width="2" d="M16 46Q14 32 24 26Q43 18 60 24Q74 28 72 49L64 64L53 68L34 68L21 62Z"/>
+    <path fill="#ddf9ff" fill-opacity=".85" d="M17 31Q20 21 32 18Q43 9 56 10Q48 13 47 15Q26 19 17 31Z"/>
+    <path stroke="url(#edge)" stroke-width="2.3" fill="none" d="M10 70Q23 59 17 43C12 17 77 12 72 45Q69 60 80 70M10 72Q18 76 31 72Q43 79 64 72Q72 75 80 72"/>
+    <path fill="url(#fold)" stroke="#221e64" stroke-width="2" d="M14 43Q22 61 44 62Q66 60 74 43L72 54Q66 67 45 69Q22 67 16 55Z"/>
+    <path fill="#ffe261" stroke="#7c3d29" stroke-width="1.5" d="M44 58L51 64L44 72L37 64Z"/>
+    <path fill="#fff8bc" d="M42 64L45 60L46 64L43 67ZM53 12Q50 19 60 19Q49 25 47 18Q46 13 53 12Z"/>
+    <path fill="#adffff" d="M9 25L11 32L16 34L11 36L9 42L7 36L2 34L7 32ZM78 9L80 17L86 19L80 21L78 28L76 21L70 19L76 17Z"/>
+  </g>
+</svg>

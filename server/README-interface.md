@@ -1100,3 +1100,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 迷音喇叭（第 478 批）
 
 `/api/summer` 的 horn 只在本人实际位于 square 时推进，依次为 advert（answer 为 horn）、practice、quiet（answer 为按棋盘行序排列的四个弯管方向）。服务端比对唯一接通的布局。三步各用本人的当前票据，旧请求重试可找回原收据。进度只记录已完成的步骤，不记录未接好的弯管。最终练习在客户端进行，不调用结算接口。
+
+### 密使斗篷（第 479 批）
+
+`GET /api/envoy` 的 cloak 返回 10080、heldUntil、blocked、available。本人在实时场景中用现有 week、ticket、requestId、confirmed 确认 `action=cloak`。开通与续期以本地有效体验终点为准，客户端不能填写编号、价格或期限。服务端将新收据和本人背包写入同一事务，跨动作重用请求号会被拒绝。
+
+`envoy_cloak_loans` 按本人和到期时间去重。原灵哨表及龙嘴首次领用条件保留。只清理来源 envoy-cloak-v1 且编号匹配的借用品。不可转卖，续用不占第二格，过期重查不恢复物品。其他人只看到公开穿戴和红名，不会收到个人收据或时长。
