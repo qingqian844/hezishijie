@@ -322,8 +322,11 @@ test('冬季黄巾 · 最后一击和面具入包回滚，原单重试只给一�
  const before=read(),last=move();
  db.exec("CREATE TRIGGER winter_fail BEFORE INSERT ON kunta_items WHEN NEW.item_id LIKE 'mask:%' BEGIN SELECT RAISE(ABORT,'mask blocked'); END");
  assert.throws(()=>send(last),/mask blocked/);assert.deepEqual(read(),before);
+ const eligible=()=>g.store.getMedals(a,g.p.context).wall.rows.filter(m=>m.source==='mask'&&m.eligible).map(m=>m.id);
+ assert.deepEqual(eligible(),[]);
  db.exec('DROP TRIGGER winter_fail');
  assert.equal(send(last).kunta.expedition.receipt.maskResult,'won');
  assert.equal(send(last).kunta.bag.length,before.bag.length+1);
  assert.equal(read().explored['sentry:2301'].decemberMisses,0);
+ assert.deepEqual(eligible(),[read().expedition.receipt.mask.itemId.replace(':','-')]);
 });

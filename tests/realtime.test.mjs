@@ -185,10 +185,10 @@ test('精灵试炼场、四宫殿、神秘山洞使用各自的私有房间，�
 test('荣誉墙 · 同场仅同步已拥有且佩戴的勋章，摘下或不属于本人时不发送',async t=>{
   const f=await fixture(t),a=await f.connect(),b=await f.connect('sid=b');
   const p=f.profiles.get('1001');
-  p.medal='50004';p.inventory={medals:['50005','50004','50000','50001','ring-all','ring-defenses','career-football','career-angel','career-racer','trial-tower-9','trial-area-14','weapon-broom','weapon-61020004']};
+  p.medal='50004';p.inventory={medals:['50005','50004','50000','50001','ring-all','ring-defenses','career-football','career-angel','career-racer','trial-tower-9','trial-area-14','weapon-broom','weapon-61020004','mask-tower-1','mask-area-10','mask-zhangfei']};
   await a.join();const peer=(await b.join()).players[0];
   assert.equal(peer.medal,'50004');assert.equal(peer.inventory,undefined);assert.equal(peer.medals,undefined);
-  for(const id of ['50005','50006','50000','50001','50002','ring-all','ring-attacks','ring-defenses','ring-other','career-football','career-angel','career-racer','trial-tower-9','trial-area-14','weapon-broom','weapon-61020004','career-chef','career-unknown','trial-tower-8','trial-area-15','weapon-61020000','weapon-61020008','']){
+  for(const id of ['50005','50006','50000','50001','50002','ring-all','ring-attacks','ring-defenses','ring-other','career-football','career-angel','career-racer','trial-tower-9','trial-area-14','weapon-broom','weapon-61020004','mask-tower-1','mask-area-10','mask-zhangfei','career-chef','career-unknown','trial-tower-8','trial-area-15','weapon-61020000','weapon-61020008','mask-tower-9','mask-area-2','mask-camp','']){
     const from=b.log.length;
     p.medal=id;f.realtime.updateProfile({...p});
     const message=await b.wait('profile',()=>true,{from});

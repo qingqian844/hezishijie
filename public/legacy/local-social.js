@@ -445,7 +445,7 @@
     holder.append(heading,score,stats);
     const earned=node('div','social-medal-strip'),seen=new Set();
     for(const item of Array.isArray(progress?.medals)?progress.medals:[]){
-      if(!/^(?:weapon-(?:broom|610200(?:04|08|09|11|23|31|32))|trial-(?:tower-[1-9]|area-(?:[1-9]|1[0-4])))$/.test(item?.id)&&!['50000','50001','50002','50003','50004','50005','50006','50008','50015','red-flag','ring-mystery','ring-battle','ring-all','ring-attacks','ring-defenses','career-football','career-chef','career-gamer','career-angel','career-racer'].includes(item?.id)||seen.has(item.id)||!publicText(item.name))continue;
+      if(!/^(?:mask-(?:tower-[1-9]|guanhai|chengzhiyuan|zhangyan|zhangfei|zhangxiu|xushu|pulse|cicada|area-(?:[156789]|10))|weapon-(?:broom|610200(?:04|08|09|11|23|31|32))|trial-(?:tower-[1-9]|area-(?:[1-9]|1[0-4])))$/.test(item?.id)&&!['50000','50001','50002','50003','50004','50005','50006','50008','50015','red-flag','ring-mystery','ring-battle','ring-all','ring-attacks','ring-defenses','career-football','career-chef','career-gamer','career-angel','career-racer'].includes(item?.id)||seen.has(item.id)||!publicText(item.name))continue;
       seen.add(item.id);
       const icon=node('span','social-medal'+(item.worn===true?' wearing':''));
       const label=item.name+(item.worn===true?' · 佩戴中':'');

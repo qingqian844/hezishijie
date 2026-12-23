@@ -443,6 +443,10 @@
     if(won&&r.qualified&&b.target.targetId===999+b.floor*5)p.parentNode.append(button('试炼勋章　›',()=>host.postMessage({
       type:'box-world:journey-go',rule:'trial-wall',destination:'trial',target:{account:actor,scene,server}
     },root.location.origin),'tw-trial-wall',!!retryBody));
+    if(won&&r.qualified&&r.towerMask&&b.target.targetId===999+b.floor*5)
+      p.parentNode.append(button('面具勋章　›',()=>host.postMessage({
+        type:'box-world:journey-go',rule:'mask-wall',destination:'mask',target:{account:actor,scene,server}
+      },root.location.origin),'tw-mask-wall',!!retryBody));
     if(r.cupid)p.parentNode.append(button('爱心宝宝　'+r.cupid.slot+' / 3　›',()=>host.postMessage({
       type:'box-world:journey-go',rule:'cupid',destination:'progress',target:{account:actor,scene,server}
     },root.location.origin),'tw-cupid',!!retryBody));

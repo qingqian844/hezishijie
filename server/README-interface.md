@@ -1144,3 +1144,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 隐卫动作 `startTurban` 传 `requestId, expectedRevision, scene, server, areaId, confirmed:true, envoy`，仅 2301、2303、2302 的对应房间可开。前两处 `envoy` 必须为 false，张角处传预览时的密使状态，变化则重新确认。服务端锁定冬季、开战时的资格、首胜记录和消耗。维护期间禁止新开。
 - 续战沿用既有出招。冬季战斗携带 `december:true`，按对手记录 `decemberMisses`，结算按实际持有排除重复，`maskResult` 区分 won、miss、complete 和 envoy。旧版无标识的黄巾战继续使用夏季奖励。
+
+### 面具勋章（第 487 批）
+
+- 荣誉墙增加 `source:mask` 的 24 行。服务端按本角色 `kunta_items.item_id` 与固定表匹配，隐卫等级、首胜、图鉴数量和客户端报称的掉落不作依据。各品级共用该类勋章，按旧接口申请、佩戴和摘下，重复操作和过期票据仍由服务端核验。
+- 名片只返回已得勋章的编号、名称与佩戴标志。同场仍只同步佩戴中的一枚，不传背包、等级要求、掉落记录、实例编号或未领奖资格。

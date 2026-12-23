@@ -119,3 +119,74 @@ test('荣誉墙 · 首领待领提示、两页副本和返回公民册均不代�
  ui.btn('公民勋章册').click();assert.ok(ui.btn('隐卫试炼勋章'));
  assert.equal(ui.requests.length,1);
 });
+
+function storeMask(db,player,item){
+ db.prepare('INSERT INTO kunta_items VALUES(?,?,?,?)').run(player.account,randomUUID(),'mask:'+item,randomUUID());
+}
+test('面具勋章 · 打败护目战神不等于拿到护目金刚，未到佩戴等级也可领奖',async t=>{
+ const x=trial(t),{a,b,store,db,read,row,cmd,post}=x;
+ const id='mask-tower-1',request=await activityApi(t,x);
+ historicalTowerWin(db,a.account,1);
+ storeMask(db,b,'tower-goggles');
+ assert.equal(row('trial-tower-1').eligible,true);assert.equal(row(id).eligible,false);
+ assert.equal(row(id,b).eligible,true);
+ assert.throws(()=>post(cmd(id)),{code:'MEDAL_CLAIM'});
+ const stale=cmd(id);
+ storeMask(db,a,'tower-goggles');
+ assert.throws(()=>post(stale),{code:'MEDAL_STALE'});
+ const before=read().profile,body=cmd(id);
+ assert.equal((await request(b,'medals/action',body)).status,409);
+ assert.equal((await request(a,'medals/action',{...body,itemId:'mask:tower-goggles'})).status,400);
+ const replies=await Promise.all([1,2].map(()=>request(a,'medals/action',body)));
+ assert.equal(replies.filter(r=>r.replayed).length,1);
+ assert.ok(replies.every(r=>r.status===200));
+ assert.equal(read().wall.worn,'');
+ assert.throws(()=>post(cmd(id)),{code:'MEDAL_CLAIM'});
+ post(cmd(id,'wear'));a.visit('1',2);
+ assert.equal(read().wall.worn,id);assert.equal(read().profile.coins,before.coins);
+ assert.equal(row(id,b).owned,false);
+ assert.deepEqual(store.getPublicPlayer(b.account,a.account).user.progress.medals,
+  [{id,name:'护目金刚勋章',worn:true}]);
+ post(cmd(id,'remove'));assert.equal(read().wall.worn,'');
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM kunta_items WHERE account=? AND item_id='mask:tower-goggles'").get(a.account).n,1);
+});
+
+test('面具勋章 · 同名品级合记，年兽、训练营和其他六关面具不挤入十二月的收录范围',t=>{
+ const {a,db,read,cmd,post}=trial(t);
+ const rows=()=>read().wall.rows.filter(m=>m.source==='mask');
+ const earned=()=>rows().filter(m=>m.eligible);
+ assert.equal(rows().length,24);
+ assert.equal(new Set(rows().map(m=>m.id)).size,24);
+ for(const key of ['nian','camp-agility','boss-2-1','boss-1-7','tower','boss-10-11'])storeMask(db,a,key);
+ assert.deepEqual(earned(),[]);
+ for(const k of ['mask-nian','mask-camp-agility','mask-area-2','mask-area-11','mask-tower-0','mask-tower-10']){
+   assert.throws(()=>post(cmd(k)),{code:'MEDAL_FIELDS'});
+ }
+ storeMask(db,a,'boss-1-6');
+ assert.deepEqual(earned().map(r=>r.name),['萤火虫勋章']);
+ storeMask(db,a,'boss-1-1');
+ assert.equal(earned().length,1);
+ for(const id of ['tower-goggles','tower-snail','tower-flame','tower-bear','tower-eagle','tower-clown',
+  'tower-general','tower-knight','tower-fox','guanhai','chengzhiyuan','zhangyan','zhangfei','zhangxiu',
+  'xushu','pulse','cicada',...[5,6,7,8,9,10].map(n=>'boss-'+n+'-2')])storeMask(db,a,id);
+ assert.equal(earned().length,24);
+ for(const m of earned()){
+  assert.equal(m.items,undefined);assert.equal(m.itemId,undefined);
+  post(cmd(m.id));
+ }
+ assert.ok(rows().every(m=>m.owned));
+});
+
+test('面具勋章 · 荣誉墙提示待领，三页切换不请求领奖，拿到面具才亮起',async t=>{
+ const {a,db,read}=trial(t);
+ storeMask(db,a,'zhangfei');
+ const ui=counter('medals','midao','',{},a.profile());
+ await ui.reply(read());
+ assert.match(ui.btn('面具勋章').className,/pending/);
+ ui.btn('面具勋章').click();assert.ok(ui.btn('领取'));
+ ui.btn('塔层面具').click();assert.ok(ui.btn('前往'));
+ ui.btn('副本面具').click();assert.ok(ui.btn('前往'));
+ ui.btn('试炼勋章').click();ui.btn('武器勋章').click();ui.btn('面具勋章').click();
+ assert.ok(ui.btn('领取'));ui.btn('公民勋章册').click();
+ assert.equal(ui.requests.length,1);
+});

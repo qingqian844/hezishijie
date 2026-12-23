@@ -212,7 +212,7 @@ test('05:59 点同场玩家出名片和勋章，移动、离开、换场景及�
   hit.click();e.get('.social-peer-medals').click();
   assert.equal(e.get('.social-peer-menu'),null);assert.equal(e.requests.at(-1).url,'/api/players/1002/public');
   e.ack(e.requests.at(-1),{user:{account:'1002',name:'小蜂蜜',progress:{level:3,honor:236,love:9,happiness:16,redFlowers:4,honorWall:{paper:'56001',trim:'53004'},
-    medals:[{id:'50005',name:'公民勋章',worn:true},{id:'50005',name:'重复'},{id:'50000',name:'龙争虎斗勋章'},{id:'50002',name:'傲龙勋章'},{id:'ring-attacks',name:'挑战先锋勋章'},{id:'career-chef',name:'爱吃饭勋章'},{id:'career-racer',name:'车库新星勋章'},{id:'trial-area-14',name:'荆棘虫谷勋章'},{id:'trial-tower-1',name:'使命之塔1层勋章'},{id:'weapon-broom',name:'女巫扫把武器勋章'},{id:'weapon-61020023',name:'夏日惊喜武器勋章'},{id:'weapon-61020022',name:'未知武器'},{id:'trial-area-15',name:'未列区域'},{id:'trial-tower-0',name:'未知层'},{id:'career-unknown',name:'未知职业'},{id:'ring-test',name:'未录入'},{id:'99999',name:'未知'}]},
+    medals:[{id:'50005',name:'公民勋章',worn:true},{id:'50005',name:'重复'},{id:'50000',name:'龙争虎斗勋章'},{id:'50002',name:'傲龙勋章'},{id:'ring-attacks',name:'挑战先锋勋章'},{id:'career-chef',name:'爱吃饭勋章'},{id:'career-racer',name:'车库新星勋章'},{id:'trial-area-14',name:'荆棘虫谷勋章'},{id:'trial-tower-1',name:'使命之塔1层勋章'},{id:'weapon-broom',name:'女巫扫把武器勋章'},{id:'weapon-61020023',name:'夏日惊喜武器勋章'},{id:'mask-area-2',name:'超出范围'},{id:'mask-tower-1',name:'护目金刚勋章'},{id:'mask-zhangfei',name:'张飞勋章'},{id:'mask-area-10',name:'大嘴章鱼勋章'},{id:'weapon-61020022',name:'未知武器'},{id:'trial-area-15',name:'未列区域'},{id:'trial-tower-0',name:'未知层'},{id:'career-unknown',name:'未知职业'},{id:'ring-test',name:'未录入'},{id:'99999',name:'未知'}]},
     professions:[{name:'<b>职业</b>',level:8},{name:'未提供',level:0}]}});
   await settled();
   assert.equal(e.get('.social-card-title').textContent,'小蜂蜜 的勋章');
@@ -220,7 +220,10 @@ test('05:59 点同场玩家出名片和勋章，移动、离开、换场景及�
   assert.equal(e.get('.social-award-stats').textContent,'爱心9快乐16小红花4');
   assert.equal(e.get('.social-card-awards').getAttribute('data-paper'),'56001');
   assert.equal(e.get('.social-card-awards').getAttribute('data-trim'),'53004');
-  assert.equal(e.get('.social-medal-strip').children.length,10);
+  assert.equal(e.get('.social-medal-strip').children.length,13);
+  for(const [i,id] of ['mask-tower-1','mask-zhangfei','mask-area-10'].entries()){
+    assert.equal(e.get('.social-medal-strip').children[10+i].getAttribute('data-medal'),id);
+  }
   assert.equal(e.get('.social-medal-strip').children[8].getAttribute('data-medal'),'weapon-broom');
   assert.equal(e.get('.social-medal-strip').children[9].getAttribute('data-medal'),'weapon-61020023');
   assert.equal(e.get('.social-medal-strip').children[6].getAttribute('data-medal'),'trial-area-14');

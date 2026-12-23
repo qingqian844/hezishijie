@@ -3,12 +3,17 @@
   const ids=['50005','50004','50006','50008','50000','50001','50002','50003','red-flag','ring-mystery','ring-battle','ring-all','ring-attacks','50015','ring-defenses','career-football','career-chef','career-gamer','career-angel','career-racer'];
   ids.push(...Array.from({length:9},(_,i)=>'trial-tower-'+(i+1)),...Array.from({length:14},(_,i)=>'trial-area-'+(i+1)));
   ids.push('weapon-broom',...[4,8,9,11,23,31,32].map(n=>'weapon-'+(61020000+n)));
+  const masks=['塔层面具','三国面具','副本面具'];
+  const saga=['guanhai','chengzhiyuan','zhangyan','zhangfei','zhangxiu','xushu'].map(id=>'mask-'+id);
+  ids.push(...Array.from({length:9},(_,i)=>'mask-tower-'+(i+1)),...saga,
+    'mask-pulse','mask-cicada',...[1,5,6,7,8,9,10].map(n=>'mask-area-'+n));
   const trials=['守塔首领','勇者试炼 · 上','勇者试炼 · 下'];
-  const group=m=>m.id.startsWith('trial-tower-')?0:Number(m.id.slice(11))<=7?1:2;
-  const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章',traffic:'小交警',career:'职业勋章',trial:'隐卫试炼勋章',weapon:'武器勋章'};
+  const group=m=>m.id.startsWith('mask-')?(m.id.startsWith('mask-tower-')?0:saga.includes(m.id)?1:2):
+    m.id.startsWith('trial-tower-')?0:Number(m.id.slice(11))<=7?1:2;
+  const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章',traffic:'小交警',career:'职业勋章',trial:'隐卫试炼勋章',weapon:'武器勋章',mask:'面具勋章'};
   let page=Object.keys(titles).find(id=>location.hash==='#'+id)||'town';
   let stage=null;
-  const section=m=>m.id.startsWith('weapon-')?'weapon':m.id.startsWith('trial-')?'trial':m.id.startsWith('career-')?'career':m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
+  const section=m=>m.id.startsWith('mask-')?'mask':m.id.startsWith('weapon-')?'weapon':m.id.startsWith('trial-')?'trial':m.id.startsWith('career-')?'career':m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
   const papers={'':'原木','56001':'满天繁星','56002':'黑色格调','56003':'粉色格调','56004':'蓝色星空'};
   const trims={'':'无挂饰','53001':'红点点','53002':'五角星','53003':'圣诞袜','53004':'雪花','53005':'小叮当'};
   const read=look=>({paper:look?.paper??'',trim:look?.trim??''});
@@ -29,6 +34,7 @@
     const owned=id=>Array.isArray(p.inventory.medals)&&p.inventory.medals.some(v=>String(Array.isArray(v)?v[0]:v)===id);
     if(w.worn!==(ids.includes(p.medal)&&owned(p.medal)?p.medal:'')||
       w.rows.some((m,i)=>m.id!==ids[i]||
+      (section(m)==='mask'&&m.source!=='mask')||
       (section(m)==='weapon'&&m.source!=='weapon')||
       (section(m)==='trial'&&(m.source!=='trial'||group(m)>0&&(!Number.isInteger(m.count)||m.count<0||m.count>6||m.eligible!==(m.count===6))))||typeof m.eligible!=='boolean'||m.owned!==owned(m.id)||
       typeof m.name!=='string'||typeof m.rule!=='string'))return false;
@@ -139,10 +145,10 @@
     if(m.owned)button(menu,'装扮蓝色星空',()=>decorate(ctx,()=>draw(ctx,false)));
   }
   function drawKunta(ctx,rows,feedback,selected){
-    const weapon=page==='weapon';
+    const weapon=page==='weapon',mask=page==='mask';
     const {source:{wall},el,button,nav,note,list,go,send,refresh,$}=ctx;
     if(!weapon&&stage===null)stage=group(rows.find(m=>m.eligible&&!m.owned)||rows[0]);
-    $('title').textContent=weapon?'隐卫武器勋章':'隐卫试炼勋章 · '+trials[stage];
+    $('title').textContent=weapon?'隐卫武器勋章':mask?'隐卫面具勋章 · '+masks[stage]:'隐卫试炼勋章 · '+trials[stage];
     list.className='trials';
     const current=weapon?rows:rows.filter(m=>group(m)===stage);
     for(const m of current){
@@ -151,21 +157,26 @@
       const icon=el('img');icon.alt='';icon.src=m.id+'.svg';
       const text=el('div');
       const short=m.name.replace(/(?:武器)?勋章$/,'');
-      const goal=weapon?'合成或重铸一次':stage?'首胜 '+m.count+' / 6 关':m.rule;
-      const source=weapon?'已合成':stage?'六关全胜':m.rule.slice(2);
+      const goal=mask?m.rule:weapon?'合成或重铸一次':stage?'首胜 '+m.count+' / 6 关':m.rule;
+      const source=mask?'已获得面具':weapon?'已合成':stage?'六关全胜':m.rule.slice(2);
       text.append(el('h2',short),el('p',ready?(equipped?'佩戴中':m.owned?'已收藏':'可领取')+' · '+source:goal));
       card.append(icon,text);
       const action=equipped?'remove':m.owned?'wear':'claim';
       const btn=ready?button(card,labels[action],()=>send({action,id:m.id,ticket:wall.ticket}),equipped?'quiet':m.owned?'':'accept'):
-        button(card,weapon?'合成':stage?'前往':'进塔',()=>go(m.id,'medals',true),'quiet');
-      btn.setAttribute('aria-label',ready?labels[action]+m.name:(weapon?'去合成':stage?'前往':'挑战')+short);
+        button(card,mask?'前往':weapon?'合成':stage?'前往':'进塔',()=>go(m.id,'medals',true),'quiet');
+      btn.setAttribute('aria-label',ready?labels[action]+m.name:(mask?'找面具 · ':weapon?'去合成':stage?'前往':'挑战')+short);
       list.append(card);
     }
     if(weapon){
       const info=el('aside',null,'trial-help');
       info.append(el('h2','武器合成'),el('p','任务、兑换或掉落所得，可在配方页重铸原件。'));
       list.append(info);
-    }else if(stage){
+    }else if(mask&&stage===1){
+      const info=el('aside',null,'trial-help saga-help');
+      info.append(el('h2','勇斗黄巾怪 · 大战华雄'),el('p','张梁、张宝和张角处可选冬季挑战。找张角拿张飞面具需密使。'),
+        el('p','想要张绣或徐庶面具，去昆塔山洞看招募帖，挑战华雄。'));
+      list.append(info);
+    }else if(!mask&&stage){
       const summary=el('aside',null,'trial-progress'),info=el('div');
       const next=current.find(m=>m.count>0&&m.count<6)||current.find(m=>m.count<6);
       const total=current.reduce((sum,m)=>sum+m.count,0);
@@ -177,16 +188,20 @@
     }
     const count=rows.filter(m=>m.owned).length,pending=rows.filter(m=>m.eligible&&!m.owned).length;
     note(feedback+'已收藏 '+count+' / '+rows.length+' 枚，可领取 '+pending+' 枚。'+(selected?'佩戴中 · '+selected.name:'')+
-      (weapon?'\n本地重温 · 盒报记载 47 枚，现收录 8 件。已用法宝配方合成的也记入。':
+      (mask?'\n本地重温 · 盒报记载 29 枚，暂选 24 种。拿到面具就能领，同名不同品级只记一次。':
+        weapon?'\n本地重温 · 盒报记载 47 枚，现收录 8 件。已用法宝配方合成的也记入。':
         '\n本地重温 · 每层打败守关首领，或在同一副本完成普通至史诗六关。'));
     button(nav,'关闭荣誉墙',()=>go(),'quiet');
     button(nav,'刷新进度',refresh);
-    if(!weapon)trials.forEach((name,i)=>{
+    if(!weapon)(mask?masks:trials).forEach((name,i)=>{
       const jump=button(nav,name,()=>{stage=i;draw(ctx,false);},stage===i?'accept':'quiet');
       jump.setAttribute('aria-pressed',String(stage===i));
       if(rows.some(m=>group(m)===i&&m.eligible&&!m.owned))jump.className+=' pending';
     });
-    button(nav,weapon?'试炼勋章':'武器勋章',()=>{page=weapon?'trial':'weapon';stage=null;draw(ctx,false);});
+    for(const id of ['trial','weapon','mask'])if(id!==page){
+      const buttonTo=button(nav,id==='trial'?'试炼勋章':titles[id],()=>{page=id;stage=null;draw(ctx,false);});
+      if(wall.rows.some(m=>section(m)===id&&!m.owned&&m.eligible))buttonTo.className+=' pending';
+    }
     button(nav,'登记隐卫',()=>go('trial-guard','medals',true));
     button(nav,'公民勋章册',()=>{page='town';stage=null;draw(ctx,false);},'quiet');
   }
@@ -207,7 +222,7 @@
     paint($('title'),look);
     $('title').textContent='荣誉墙 · '+titles[page];
     if(traffic)station(ctx,entries[0]);
-    if(page!=='trial'&&page!=='weapon')for(const m of entries){
+    if(page!=='trial'&&page!=='weapon'&&page!=='mask')for(const m of entries){
       const card=el('article',null,'medal'),equipped=m.id===wall.worn;
       const img=el('img');img.alt='';img.src=m.id+'.svg';
       const ready=m.owned||m.eligible;
@@ -252,7 +267,7 @@
     const done=wall.rows.find(m=>m.id===receipt?.id);
     const feedback=receipt?.action==='signup'?'报名成功！小红旗已放入背包。':receipt?.action==='uniform'?'小红旗已戴好。':
       receipt?.action==='decorate'?'已保存：'+papers[look.paper]+' · '+trims[look.trim]+'。':done?(source.replayed?'已核对原收据：':'已')+(done.source==='memory'&&receipt.action==='claim'?'兑换':labels[receipt.action])+done.name+'。':'';
-    if(page==='trial'||page==='weapon')return drawKunta(ctx,entries,feedback,selected);
+    if(page==='trial'||page==='weapon'||page==='mask')return drawKunta(ctx,entries,feedback,selected);
     const route=camp.side?(camp.side===1?'龙队':'虎队')+' · 交仓 '+camp.delivered+' 份 · 加油 '+camp.given+' 次。只计算本人的贡献。':
       '中央车站双旗处报名。两队各有一枚专属勋章，选队后不能换队。';
     const guide=total===available?'勋章与盒帽、称号可以同时佩戴。':'交换礼物盒和授粉的玩法，见小家院子的「蜂巢储物柜」。';
@@ -263,8 +278,8 @@
     button(nav,'装扮荣誉墙',()=>decorate(ctx,()=>draw(ctx,false)),'quiet');
     for(const [id,name] of Object.entries(titles))if(page!==id){
       const link=button(nav,name,()=>{page=id;draw(ctx,false);},'accept');
-      if(id==='trial'||id==='weapon'){
-        link.className+=id==='trial'?' trial-tab':' weapon-tab';
+      if(id==='trial'||id==='weapon'||id==='mask'){
+        link.className+=' '+id+'-tab';
         const pending=wall.rows.filter(m=>section(m)===id&&!m.owned&&m.eligible).length;
         if(pending){link.className+=' pending';link.title='有 '+pending+' 枚'+titles[id]+'可以领取';}
       }

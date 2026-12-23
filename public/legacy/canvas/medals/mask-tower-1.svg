@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112">
+ <g stroke="#623919" stroke-width="4" stroke-linejoin="round">
+  <path fill="#158774" d="M18 4h64L70 37H30Z"/>
+  <path fill="#fff272" d="M40 4H60L56 34H44Z"/>
+  <path fill="#f49f32" d="M50 13 88 23 97 64 84 90 50 109 16 90 3 64 12 23Z"/>
+  <path fill="#158774" stroke="#ffeb79" d="M50 22 81 30 88 62 77 83 50 99 23 83 12 62 19 30Z"/>
+  <circle cx="50" cy="58" r="32" fill="#fff7cf" stroke="#804317"/>
+ </g>
+ <g transform="translate(20.25 27) scale(.35)"><defs>
+  <linearGradient id="hair" x2=".3" y2="1"><stop stop-color="#fff573"/><stop offset=".36" stop-color="#ffbf12"/><stop offset="1" stop-color="#bd5610"/></linearGradient>
+  <linearGradient id="iron" x2=".15" y2="1"><stop stop-color="#dddde3"/><stop offset=".47" stop-color="#757689"/><stop offset="1" stop-color="#343447"/></linearGradient>
+  <linearGradient id="glass" x2=".25" y2="1"><stop stop-color="#203a7e"/><stop offset=".56" stop-color="#208acf"/><stop offset="1" stop-color="#73ebff"/></linearGradient>
+  <linearGradient id="beard" x2=".3" y2="1"><stop stop-color="#c98123"/><stop offset=".6" stop-color="#713b15"/><stop offset="1" stop-color="#381714"/></linearGradient>
+  <g id="goggle">
+   <path d="M21 75Q26 52 70 64Q89 71 76 96Q65 109 33 104Q13 100 21 75Z" fill="url(#hair)"/>
+   <path d="M28 78Q30 60 67 70Q80 74 69 92Q59 102 36 98Q22 96 28 78Z" fill="url(#glass)" stroke-width="3"/>
+   <path d="M36 88Q42 73 64 79Q60 94 43 93Z" fill="#fff9c6" stroke-width="2.4"/>
+   <ellipse cx="54" cy="86" rx="4" ry="6" fill="#21121a" stroke="none"/>
+   <path d="M32 88L43 69L51 70L37 95ZM44 95L58 72L61 73L48 96Z" fill="#d5ffff" stroke="none" opacity=".77"/>
+   <path d="M26 68Q36 58 57 63" fill="none" stroke-width="3" stroke="#fff8ac"/>
+  </g>
+ </defs>
+ <g stroke="#361a15" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M26 99L7 67L23 70L8 41L36 49L27 16L55 31L61 7L76 24Q108 17 118 3L114 27L149 10L142 38L164 28L149 68L160 67L143 102Z" fill="url(#hair)"/>
+  <path d="M34 58L26 49L46 53L39 33L62 46L67 25L81 37L105 22L93 40L125 32L118 49L144 43L133 66Z" fill="#a0480d" stroke="none"/>
+  <path d="M34 112L25 65L53 51L83 58L111 51L145 65L137 119L89 151Z" fill="url(#iron)"/>
+  <path d="M30 65Q15 62 9 79L13 101L31 110M140 65Q155 62 161 79L157 101L139 110M72 76Q85 66 98 76L96 87L74 87Z" fill="url(#iron)"/>
+  <path d="M33 96Q46 112 85 120Q124 112 137 96L147 131L135 125L133 146L119 138L111 158L99 151L85 172L68 152L57 161L47 138L33 146L33 127L22 134Z" fill="url(#beard)"/>
+  <path d="M44 116L54 128L57 120L77 134L85 130L95 136L115 119L114 131L131 115L113 144L106 135L86 159L68 138L64 147Z" fill="#4c2018" stroke="none"/>
+  <path d="M43 94L85 83L128 94L119 109L85 132L49 110Z" fill="url(#iron)"/>
+  <path d="M84 92L73 106L85 111L97 106Z" fill="#f2ce80" stroke-width="3"/>
+  <use href="#goggle"/><use href="#goggle" transform="translate(170) scale(-1 1)"/>
+  <path d="M78 118L85 122L93 118" stroke-width="3" fill="none"/>
+ </g></g>
+ <path fill="white" d="m20 21 3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+</svg>

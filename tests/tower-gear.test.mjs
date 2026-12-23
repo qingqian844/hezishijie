@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {kuntaFixture} from './helpers/kunta-fixture.mjs';
 import {awardTowerGear,towerMasks,towerWeapons} from '../server/tower-gear.mjs';
+import {maskProgress} from '../server/kunta-medals.mjs';
 import {TOWER_TARGETS} from '../server/tower-catalog.mjs';
 
 const day=86400000;
@@ -67,6 +68,8 @@ test('nine consecutive wins grant each keeper item once, never auto-equip it or 
   const [reward]=b.receipt.itemsGranted;assert.equal(reward.itemId,w.itemId);assert.equal(reward.name,w.name);
   assert.deepEqual(b.growth.itemsGranted,b.receipt.itemsGranted);owned.push(reward.instanceId);
   assert.equal(b.receipt.towerMask,'won');
+  const medals=maskProgress(x.db,a);
+  assert.equal(medals.size,i+1);assert.ok(medals.has('mask-tower-'+(i+1)));
   assert.equal(b.receipt.itemsGranted.length,2);
   assert.equal(b.receipt.itemsGranted[1].itemId,towerMasks[i].itemId);
   const item=me().bag.find(r=>r.instanceId===reward.instanceId);assert.equal(item.equippedSlot,null);

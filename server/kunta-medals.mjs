@@ -1,3 +1,5 @@
+import {towerMasks} from './tower-gear.mjs';
+import {masks,yellowMaskPool,envoyMask,huntMaskPool} from './kunta-masks.mjs';
 import {TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
 import {forgedWeapons,weaponRecipes} from './kunta-relics.mjs';
 import {expeditionStages} from './expedition-catalog.mjs';
@@ -14,10 +16,39 @@ export function weaponProgress(db,account){
  const made=new Set(forgedWeapons(db,account));
  return new Set(weaponRecipes.filter(r=>made.has(r.itemId)).map(r=>r.medal));
 }
+// The December announcement specifies the goggles example, not the
+// complete list. Only include names independently attested by 2012.
+// Later grades of the same mask share a single local award.
+const maskCatalog=new Map(masks.map(r=>[r.itemId,r]));
+const face=(key,name,rule,items)=>({id:'mask-'+key,source:'mask',name:name+'勋章',rule,items});
+function named(id,rule){
+ const mask=maskCatalog.get(id);
+ return face(id.slice(5),mask.name.slice(0,-2),rule,[id]);
+}
+const collection=[
+ ...towerMasks.map((m,i)=>face('tower-'+(i+1),m.name.slice(0,-2),'使命之塔 '+(i+1)+' 层',[m.itemId])),
+ ...[...yellowMaskPool,envoyMask.itemId].map((id,i)=>named(id,['张梁','张宝','张角','张角 · 密使'][i])),
+ ...huntMaskPool.map(id=>named(id,'大战华雄')),
+ named('mask:pulse','守卫教学楼'),named('mask:cicada','守卫教学楼'),
+ ...[1,5,6,7,8,9,10].map(id=>{
+  const stages=areas[id-1];
+  return face('area-'+id,stages[0].name,stages[0].area,stages.map(t=>t.bossMask));
+ })
+];
+const byMask=new Map(collection.flatMap(row=>row.items.map(item=>[item,row.id])));
+export function maskProgress(db,account){
+ const earned=new Set();
+ for(const {item_id} of db.prepare("SELECT item_id FROM kunta_items WHERE account=? AND item_id GLOB 'mask:*'").iterate(account)){
+  const id=byMask.get(item_id);
+  if(id)earned.add(id);
+ }
+ return earned;
+}
 export const kuntaMedals=[
  ...keepers.map(({name,floor})=>({id:towerId(floor),source:'trial',name:'使命之塔'+floor+'层勋章',rule:'打败'+name})),
  ...areas.map(([{area,id}])=>({id:areaId(id),source:'trial',name:area+'勋章',rule:'完成'+area+'六关试炼'})),
- ...weaponRecipes.map(r=>({id:r.medal,source:'weapon',name:r.name+'武器勋章',rule:'合成'+r.name}))
+ ...weaponRecipes.map(r=>({id:r.medal,source:'weapon',name:r.name+'武器勋章',rule:'合成'+r.name})),
+ ...collection.map(({items,...award})=>award)
 ];
 
 export function trialProgress(db,account){

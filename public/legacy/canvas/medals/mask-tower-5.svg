@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112">
+ <g stroke="#623919" stroke-width="4" stroke-linejoin="round">
+  <path fill="#158774" d="M18 4h64L70 37H30Z"/>
+  <path fill="#fff272" d="M40 4H60L56 34H44Z"/>
+  <path fill="#f49f32" d="M50 13 88 23 97 64 84 90 50 109 16 90 3 64 12 23Z"/>
+  <path fill="#158774" stroke="#ffeb79" d="M50 22 81 30 88 62 77 83 50 99 23 83 12 62 19 30Z"/>
+  <circle cx="50" cy="58" r="32" fill="#fff7cf" stroke="#804317"/>
+ </g>
+ <g transform="translate(20.25 27) scale(.35)"><defs>
+  <linearGradient id="gold" x2=".27" y2="1"><stop stop-color="#ffffdc"/><stop offset=".27" stop-color="#ffe568"/><stop offset=".48" stop-color="#ec9624"/><stop offset=".65" stop-color="#ffcf48"/><stop offset="1" stop-color="#bc5122"/></linearGradient>
+  <linearGradient id="ivory" x2=".2" y2="1"><stop stop-color="white"/><stop offset=".47" stop-color="#fff0ba"/><stop offset="1" stop-color="#d68848"/></linearGradient>
+  <radialGradient id="gem" cx=".36" cy=".22" r=".75"><stop stop-color="#befdff"/><stop offset=".5" stop-color="#08bcea"/><stop offset="1" stop-color="#283696"/></radialGradient>
+  <g id="wing">
+   <path d="M67 78L35 51L9 20Q4 56 24 73L5 66Q9 102 36 108L15 113Q34 140 59 135Z" fill="url(#gold)"/>
+   <path d="M15 41L50 82M17 84L36 94" stroke="#fffaac" fill="none"/>
+  </g>
+  <g id="eye">
+   <path d="M29 89L80 100L72 127L45 119Z" fill="#35274f"/>
+   <path d="M35 88Q64 94 78 108Q48 125 35 88Z" fill="white" stroke-width="3"/>
+   <ellipse cx="57" cy="103" rx="10" ry="11" fill="url(#gem)" stroke-width="3"/>
+   <circle cx="59" cy="104" r="5" fill="#211d49" stroke="none"/>
+   <circle cx="54" cy="99" r="3.8" fill="white" stroke="none"/>
+   <path d="M18 68L76 87L82 108Q37 86 23 86Z" fill="url(#gold)"/>
+   <path d="M42 120L58 133L70 129" fill="none"/>
+   <path d="M30 78L57 87" fill="none" stroke="#fff7a0" stroke-width="3"/>
+  </g>
+ </defs>
+ <g stroke="#46233a" stroke-linejoin="round" stroke-linecap="round" stroke-width="4.5">
+  <use href="#wing"/><use href="#wing" transform="translate(170) scale(-1 1)"/>
+  <path d="M25 90L36 59L85 30L134 59L145 90L135 116L145 140L118 133L122 155L95 146L85 169L74 146L48 155L52 133L25 140L35 116Z" fill="url(#ivory)"/>
+  <path d="M31 68L32 31L66 53L49 14L78 38L85 5L92 38L121 14L104 53L138 31L139 68L85 105Z" fill="url(#gold)"/>
+  <use href="#eye"/><use href="#eye" transform="translate(170) scale(-1 1)"/>
+  <path d="M85 103Q103 117 99 131L85 158L71 131Q67 117 85 103Z" fill="url(#gold)"/>
+  <path d="M85 112L85 136" stroke="#ffe897"/>
+  <path d="M85 45L108 68L85 96L62 68Z" fill="url(#ivory)"/>
+  <path d="M85 54L98 68L85 84L72 68Z" fill="url(#gem)" stroke-width="3"/>
+  <path d="M80 67L84 63" stroke="white" stroke-width="3"/>
+ </g></g>
+ <path fill="white" d="m20 21 3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+</svg>

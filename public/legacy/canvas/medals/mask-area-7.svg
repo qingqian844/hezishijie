@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112">
+ <g stroke="#623919" stroke-width="4" stroke-linejoin="round">
+  <path fill="#3968ac" d="M18 4h64L70 37H30Z"/>
+  <path fill="#fff272" d="M40 4H60L56 34H44Z"/>
+  <path fill="#f49f32" d="M50 13 88 23 97 64 84 90 50 109 16 90 3 64 12 23Z"/>
+  <path fill="#3968ac" stroke="#ffeb79" d="M50 22 81 30 88 62 77 83 50 99 23 83 12 62 19 30Z"/>
+  <circle cx="50" cy="58" r="32" fill="#fff7cf" stroke="#804317"/>
+ </g>
+ <g transform="translate(20.25 27) scale(.35)"><defs>
+  <radialGradient id="skin" cx=".38" cy=".23" r=".85"><stop stop-color="#956d9b"/><stop offset="1" stop-color="#402f54"/></radialGradient>
+  <radialGradient id="rim" cx=".38" cy=".23" r=".85"><stop stop-color="#fffdb2"/><stop offset="1" stop-color="#d38413"/></radialGradient>
+  <radialGradient id="gem" cx=".38" cy=".23" r=".85"><stop stop-color="#ffe3a5"/><stop offset="1" stop-color="#cf7723"/></radialGradient>
+ </defs>
+ <g stroke="#322338" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1">
+  <path d="M35 57L4 34L17 67L5 66L27 111L62 95Z" stroke="#322338" stroke-width="3.1" fill="#775887"/>
+  <g transform="translate(170 0) scale(-1 1)"><path d="M35 57L4 34L17 67L5 66L27 111L62 95Z" stroke="#322338" stroke-width="3.1" fill="#775887"/></g>
+  <path d="M24 101Q17 66 29 55L42 29L67 39L83 21L102 38L127 29L143 59L150 101L116 131L85 148L46 131Z" stroke="#322338" stroke-width="4" fill="url(#skin)"/>
+  <path d="M26 79L48 60L85 89L128 60L144 79L122 124H48Z" stroke="#322338" stroke-width="3.1" fill="#ffe2b0"/><ellipse cx="56" cy="82" rx="20" ry="19.2" stroke-width="3.1" fill="#fffef7"/><ellipse cx="60" cy="83" rx="12.4" ry="15.2" stroke-width="0" fill="#322338"/><ellipse cx="56" cy="76" rx="4.4" ry="4.4" stroke-width="0" fill="#fffef7"/><ellipse cx="65" cy="88" rx="2.4" ry="2.4" stroke-width="0" fill="#9cd7fa"/><path d="M32 66q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/>
+  <g transform="translate(170 0) scale(-1 1)"><ellipse cx="56" cy="82" rx="20" ry="19.2" stroke-width="3.1" fill="#fffef7"/><ellipse cx="60" cy="83" rx="12.4" ry="15.2" stroke-width="0" fill="#322338"/><ellipse cx="56" cy="76" rx="4.4" ry="4.4" stroke-width="0" fill="#fffef7"/><ellipse cx="65" cy="88" rx="2.4" ry="2.4" stroke-width="0" fill="#9cd7fa"/><path d="M32 66q17 -24 47 8q-22 -2 -47 -8Z" stroke="#322338" stroke-width="3.1" fill="url(#skin)"/></g><path d="M51 116Q85 73 118 113L86 149L79 127Z" stroke="#322338" stroke-width="3.1" fill="#ffc744"/><path d="M76 109l6 2" stroke="#322338" stroke-width="3" fill="none"/>
+  <ellipse cx="85" cy="45" rx="10" ry="10" stroke-width="3.1" fill="url(#gem)"/><ellipse cx="82" cy="39" rx="4" ry="3" stroke-width="0" fill="#fffef7"/>
+ </g></g>
+ <path fill="white" d="m20 21 3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+</svg>

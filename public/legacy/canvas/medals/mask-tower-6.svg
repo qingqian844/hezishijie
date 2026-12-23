@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112">
+ <g stroke="#623919" stroke-width="4" stroke-linejoin="round">
+  <path fill="#158774" d="M18 4h64L70 37H30Z"/>
+  <path fill="#fff272" d="M40 4H60L56 34H44Z"/>
+  <path fill="#f49f32" d="M50 13 88 23 97 64 84 90 50 109 16 90 3 64 12 23Z"/>
+  <path fill="#158774" stroke="#ffeb79" d="M50 22 81 30 88 62 77 83 50 99 23 83 12 62 19 30Z"/>
+  <circle cx="50" cy="58" r="32" fill="#fff7cf" stroke="#804317"/>
+ </g>
+ <g transform="translate(20.25 27) scale(.35)"><defs>
+  <linearGradient id="gold" x2=".23" y2="1"><stop offset="0" stop-color="#fffde1"/><stop offset=".25" stop-color="#ffee75"/><stop offset=".54" stop-color="#ea9420"/><stop offset=".7" stop-color="#ffc94a"/><stop offset="1" stop-color="#c45321"/></linearGradient>
+  <linearGradient id="ivory" x2=".23" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#fffffe"/><stop offset=".54" stop-color="#fff1d3"/><stop offset=".7" stop-color="#ffe4b7"/><stop offset="1" stop-color="#e88962"/></linearGradient>
+  <linearGradient id="grape" x2=".23" y2="1"><stop offset="0" stop-color="#fba3ff"/><stop offset=".25" stop-color="#dc67ec"/><stop offset=".54" stop-color="#9222bd"/><stop offset=".7" stop-color="#ba41cf"/><stop offset="1" stop-color="#520b83"/></linearGradient>
+  <linearGradient id="ruby" x2=".23" y2="1"><stop offset="0" stop-color="#ffcce5"/><stop offset=".25" stop-color="#ff557c"/><stop offset=".54" stop-color="#ce1459"/><stop offset=".7" stop-color="#ff3960"/><stop offset="1" stop-color="#920035"/></linearGradient>
+ </defs>
+ <g stroke="#33213f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="url(#gold)" d="M17 122L9 146L37 142L44 165L63 156L85 173L107 156L126 165L133 142L161 146L153 122L92 103Z"/>
+  <path fill="url(#grape)" d="M16 62Q24 8 51 14Q78 14 85 43Q97 1 126 9Q151 11 156 56Q140 32 133 55L145 103L26 107L39 63Q32 38 16 62Z"/>
+  <path fill="url(#ruby)" d="M87 43Q97 1 126 9Q151 11 156 56Q140 32 133 55L144 93L85 87Z"/>
+  <path fill="none" stroke="#ffcdf6" d="M31 36Q48 10 70 36M101 26Q117 6 136 24"/>
+  <path fill="url(#ivory)" d="M26 80Q80 51 144 78Q151 143 85 155Q18 145 26 80Z"/>
+  <g id="eyes">
+   <circle cx="15" cy="59" r="11" fill="url(#gold)"/>
+   <path fill="url(#grape)" stroke-width="2" d="M42 99L57 73L71 99L57 127Z"/>
+   <ellipse cx="58" cy="99" rx="9" ry="14" fill="#27143c"/>
+   <circle cx="60" cy="94" r="5" fill="white" stroke="none"/>
+   <ellipse cx="39" cy="113" rx="8" ry="5" fill="#fc778f" stroke="none"/>
+   <path d="M16 72Q39 52 78 52L84 72Q46 73 24 89Z" fill="url(#gold)"/>
+   <path fill="none" stroke="#fffdda" stroke-width="3" d="M27 72Q41 62 62 60"/>
+  </g>
+  <use href="#eyes" transform="translate(170) scale(-1 1)"/>
+  <path d="M85 37L103 59L85 84L67 59Z" fill="url(#ruby)"/>
+  <path d="M85 46L76 59L82 58Z" fill="white" stroke="none"/>
+  <path d="M55 125Q85 142 115 125Q86 163 55 125Z" stroke-width="3.5" fill="url(#ruby)"/>
+  <ellipse cx="85" cy="113" rx="14" ry="12" fill="url(#ruby)"/>
+  <ellipse cx="80" cy="109" rx="5" ry="3" fill="#fff" stroke="none"/>
+ </g></g>
+ <path fill="white" d="m20 21 3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+</svg>

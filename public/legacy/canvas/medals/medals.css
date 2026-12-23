@@ -115,4 +115,11 @@ main{position:relative}
 .trial-help{border-radius:16px;border:2px solid #79390e;background:#7d3e1f;padding:9px 18px;align-content:center}
 .trial-help h2{font-size:17px;color:#ffe677}
 .trial-help p{font-size:14px;color:#fff9dd;line-height:1.3;margin-top:4px}
-#nav:has(.weapon-tab) button:not(.weapon-tab,.trial-tab){padding-inline:6px;font-size:14px}
+
+#nav button.mask-tab{position:absolute;left:181px;top:17px;font-size:16px;padding:8px 13px}
+#nav:has(.mask-tab) button.weapon-tab{min-width:116px}
+#nav:has(.mask-tab) button.mask-tab{min-width:116px}
+#nav:has(.mask-tab) button:not(.mask-tab,.weapon-tab,.trial-tab){padding-inline:6px;font-size:14px}
+#nav:has([aria-pressed]) button{font-size:15px;padding-inline:9px}
+#nav:has([aria-pressed]) button.pending{padding-inline-end:15px}
+.saga-help{grid-column:span 3;text-align:center}
