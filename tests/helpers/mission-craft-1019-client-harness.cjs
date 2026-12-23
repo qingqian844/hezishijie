@@ -47,6 +47,7 @@ async function createMissionCraftHarness(options={}){
   context.addEventListener('box:profile',event=>{if(event.detail.account===gameProfile.account)Object.assign(gameProfile,event.detail);});
   vm.runInNewContext(source('local-api.js'),context);context.BoxAPI.adopt(profile);
   const request=context.BoxAPI.request;context.BoxAPI.request=(url,requestOptions)=>{calls.push({url,options:requestOptions});return request(url,requestOptions);};
+  vm.runInNewContext(source('canvas/looking-glass/chapters.js'),context);
   vm.runInNewContext(source('local-missions.js'),context);context.BoxMissions.init({profile:context.BoxAPI.getProfile(),getProfile:()=>gameProfile,onNavigate:id=>context.BoxScenes.load(id)});
   if(options.withCraft!==false){vm.runInNewContext(source('local-craft.js'),context);context.BoxCraft.init({closePanels:()=>context.BoxGame.closePanels(),stop:()=>context.BoxGame.stop(),container:map});const open=context.BoxCraft.open;context.BoxCraft.open=(...args)=>{craftOpens++;return open(...args);};}
   const get=selector=>document.querySelector(selector),button=label=>[...body.querySelectorAll('button')].find(node=>node.getAttribute('aria-label')===label);

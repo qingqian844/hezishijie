@@ -472,6 +472,7 @@
     const people=['烦不怕站长','Panda 神','克拉妈妈','七大大'];
     const lead=pos!==3?'先完成马里亚纳告急':!press?'向市长报名':press===10?'已交稿 · 看采访相册':
       press===9?'带四张照片回议事厅':(press%2?'采访':'留影 · ')+people[Math.floor((press-1)/2)];
+    const glass=root.BoxGlass?.active(liveProfile().summerStories);
     const rows=[
       ['mariana','马里亚纳告急','openMariana','UI/item/12124.svg',
         '土鱼沟冒出了滚烫的岩浆！烦不怕站长听说作作有件急事，正在找人帮忙。能替他把告急照片送到议事厅吗？',
@@ -521,9 +522,9 @@
       ['galaxy','银河七号','openGalaxyBook','canvas/assemble_no7/assets/head_top.bb255e10.png',
         '听说矿场的宝石藏得很深！从游戏大棚找第一根定位杆，收好六件零件，去花生星球组装银河七号。',
         '翻看寻宝路线','从六处分别寻找，或去梦乡收集'],
-      ['strange','古怪的米诺','openGlass','canvas/looking-glass/mirror.svg',
-        '米诺在恐龙岛找到一面会说话的镜子。去土著部落，听听她许了个什么愿吧！',
-        ['去土著部落','去咖啡馆找菠菜','在梦乡和奶泡打招呼','去花生星球找米诺','回中央车站调查','已完成 · 古怪的米诺'][liveProfile().summerStories?.strange?.step??0],
+      ['strange',glass?.chapter.title||'魔镜任务','openGlass','canvas/looking-glass/mirror.svg',
+        glass?.chapter.start||'翻开魔镜调查簿，重温米诺和菠菜的故事。',
+        glass?.label||'已完成 · 重温调查',
         '魔镜任务 · 点击场景里的小镜子继续调查']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');

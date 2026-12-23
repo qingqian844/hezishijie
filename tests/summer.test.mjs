@@ -625,3 +625,67 @@ test('古怪的米诺 · 书签只指路，现场核对愿望回执，失联重�
   station.btn('都没回应').click();await station.reply(act(station.requests.at(-1).body));
   assert.equal(station.btn('都没回应'),undefined);assert.match(station.byId('hint').textContent,/第一章调查完成/);
 });
+
+function glassCase(t,story='pocket'){
+  const x=summerCase(t,story),{p,read,hat,act}=x;
+  const chapter=(key,task,scene,answer)=>{
+    p.visit(scene);
+    return act({story:key,action:task,requestId:'read-chapter-'+key+'-'+task,ticket:read().summer.books[key].ticket,
+      ...(answer?{answer}:{})});
+  };
+  const first=()=>{
+    hat();chapter('strange','wish','tribe','peanut');chapter('strange','consult','coffee');
+    chapter('strange','greet','10');chapter('strange','call','peanutplanet');chapter('strange','compare','1','silent');
+  };
+  const second=()=>{
+    first();chapter('pocket','brief','townHall');chapter('pocket','shadow','coffee');
+    chapter('pocket','inspect','peanutplanet','moon');chapter('pocket','match','10');
+    chapter('pocket','crowd','1','glass');chapter('pocket','decode','treeHouse','different');
+  };
+  const panel=async(hash='#clue')=>{
+    const ui=counter('looking-glass',p.profile().scene,hash,{},p.profile());await ui.reply(read());return ui;
+  };
+  return {...x,chapter,first,second,panel};
+}
+
+test('米诺的古怪魔镜 · 第一章结束才可接受委托，重登换站、到场、头盔、辨物和回执逐步核对',t=>{
+  const {p,read,act,move,save,first,db}=glassCase(t);
+  p.visit('townHall');assert.throws(()=>act(move('brief')),{code:'SUMMER_CHAPTER'});
+  first();assert.throws(()=>act(move('brief')),{code:'SUMMER_PLACE'});
+  p.visit('townHall');act(move('brief'));p.visit('coffee');act(move('shadow'));
+  p.visit('peanutplanet');const stale=move('inspect','moon');
+  p.visit('peanutplanet',2);assert.throws(()=>act(stale),{code:'SUMMER_ORDER'});
+  save(v=>{v.outfit.hat='default';});assert.throws(()=>act(move('inspect','moon')),{code:'SUMMER_HELMET'});
+  save(v=>{v.outfit.hat='space';});assert.throws(()=>act(move('inspect','flower')),{code:'SUMMER_ANSWER'});
+  const inspect=move('inspect','moon');assert.equal(act(inspect).receipt.step,3);
+  assert.equal(act(inspect).replayed,true);assert.equal(read().summer.books.strange.done,true);
+  p.visit('10');act(move('match'));p.visit('1');
+  assert.throws(()=>act(move('crowd','ticket')),{code:'SUMMER_ANSWER'});act(move('crowd','glass'));
+  p.visit('treeHouse');assert.throws(()=>act(move('decode','same')),{code:'SUMMER_ANSWER'});
+  const last=move('decode','different');
+  const done=act(last);assert.equal(done.summer.books.pocket.done,true);assert.equal(done.receipt.reward,undefined);
+  assert.equal(act(last).replayed,true);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM summer_receipts WHERE account=?').get(p.account).n,11);
+});
+
+test('魔镜调查簿 · 自动续章，可回看上章，拒绝跳章和错配的口袋线索',async t=>{
+  const {p,panel,first,act,read,chapter}=glassCase(t);
+  const start=await panel('#book');assert.equal(start.btn('翻到下一章'),undefined);
+  first();const book=await panel('#book');
+  assert.equal(book.byId('title').textContent,'米诺的古怪魔镜');
+  book.btn('上章记录').click();assert.equal(book.byId('title').textContent,'古怪的米诺');
+  assert.equal(book.btn('花生星球'),undefined);book.btn('翻到下一章').click();
+  book.btn('去议事厅').click();assert.equal(book.messages[0].rule,'pocket');
+  assert.equal(book.messages[0].destination,'townHall');assert.equal(book.requests.length,1);
+  chapter('pocket','brief','townHall');chapter('pocket','shadow','coffee');p.visit('peanutplanet');
+  const ui=await panel(),moon=ui.btn('月亮口袋');moon.click();moon.click();
+  const b=ui.requests.at(-1).body;assert.equal(ui.requests.length,2);assert.equal(b.answer,'moon');
+  const result=act(b);
+  for(const change of [v=>v.receipt.story='strange',v=>v.receipt.answer='star',v=>v.receipt.step=4,
+    v=>{v.summer.books.strange.done=false;v.profile.summerStories.strange.step=v.summer.books.strange.step=4;}]){
+    const bad=structuredClone(result);change(bad);await ui.reply(bad);assert.equal(ui.adopted.length,0);
+    ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,b);
+  }
+  await ui.reply(act(b));assert.equal(ui.adopted.length,1);assert.equal(read().summer.books.pocket.step,3);
+  ui.btn('前往梦乡').click();assert.equal(ui.messages[0].destination,'10');
+});

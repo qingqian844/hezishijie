@@ -1080,3 +1080,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 `GET /api/summer` 返回 `books.strange` 的 step、marks、done 和 ticket。沿用 `POST /api/summer/action`，story 为 `strange`，依次在 tribe 执行 wish、coffee 执行 consult、10 执行 greet、peanutplanet 执行 call、1 执行 compare。首尾两步要带 answer，中间三步不收附加参数。梦乡和花生星球核实头盔库存及佩戴，位置、站台和会话须与现场一致。
 
 进度写入 `profile.summerStories.strange`，每步和唯一收据同事务写入。错答、跨地点或使用已失效的单据均不推进。相同请求在当前状态重发只核对原单。调查簿只读回看，不改变公民任务、钱包、领奖标记或已有故事。
+
+### 米诺的古怪魔镜（第 475 批）
+
+沿用 `/api/summer`，第二章 `pocket` 只有在 `strange` 完成后才接受动作。依次为 townHall 的 brief、coffee 的 shadow、peanutplanet 的 inspect、10 的 match、1 的 crowd、treeHouse 的 decode。inspect、crowd、decode 收对应的 answer，其他步骤不收。检查当前房间、太空头盔、步骤及请求回执。两章进度分开保留。书签和回看按钮只翻页，不写档。

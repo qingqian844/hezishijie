@@ -1,10 +1,13 @@
 (function(root){
   'use strict';
-  const entry=location.hash.slice(1),story='strange';
+  const entry=location.hash.slice(1);
+  const {chapters,active}=root.BoxGlass;
+  let showing;
   const portraits={米诺:'../../UI/spirit-learning/mino-v1.svg',菠菜:'../summer/spinach.svg',
-    奶泡:'../../map/npc/restored/park-snack.svg'};
+    奶泡:'../../map/npc/restored/park-snack.svg',
+    巴拉布市长:'../../world-atlas/assets/characters/mayor-classic.png','Panda 神':'../../map/npc/panda.png'};
   // 7k7k 530049、5068 115026 给出了相遇顺序。途中落点、对白和调查题为本地补写。
-  const route=[
+  const strange=[
     ['wish','tribe','拾镜','米诺','土著部落的闪光',
       '草丛里有一面镜子！米诺捧起它，说想一下子就到花生星球。记一记，米诺想去哪里？',
       '去恐龙岛的土著部落，找一面缀着金边的镜子。没有魅影可以从城东码头租泳帽，乘哒哒号登岛。',
@@ -23,21 +26,63 @@
       '米诺也没理你和菠菜。回中央车站点小镜子，看一看别的小盒子怎么样了。',
       [['都挥了手','wave'],['都没回应','silent'],['都跟来了','follow']]]
   ];
+  // 5068 115590。把途中查看口袋和对照镜子的过程放在上一章的相遇点。
+  const pocket=[
+    ['brief','townHall','委托','巴拉布市长','市长的紧急委托',
+      '昨天还手拉手的好朋友，今天一句话没说完就吵了起来。这几天来找我评理的小盒子越来越多，快请菠菜一起去查一查！',
+      '到巴拉布城东的议事厅点小镜子，问问巴拉布市长最近发生了什么。','接下调查委托'],
+    ['shadow','coffee','线索','菠菜','她一直护着口袋',
+      '我一直留意着米诺。她每走几步就摸一摸口袋，刚才那儿还闪了一道紫光！我们跟上去，看看到底是什么。',
+      '到巴拉布城西的咖啡馆，点小镜子听菠菜说说他的新发现。','跟上米诺'],
+    ['inspect','peanutplanet','口袋','米诺','紫光从哪里来？',
+      '米诺放下小背包，三只口袋排在一起。找出那道紫光，点开口袋看看里面藏着什么。',
+      '戴好太空头盔，去花生星球找到米诺，点小镜子再查一查她的口袋。',
+      [['星星口袋','star'],['月亮口袋','moon'],['花朵口袋','flower']]],
+    ['match','10','奶泡','奶泡','第二面小镜子',
+      '奶泡抬手整理帽子，袖口也滑出一面镜子。看，紫色的反光，金边上的小星花，和米诺那一面一模一样！',
+      '月亮口袋里藏着一面小镜子！记住它的紫光和金边星花，回梦乡找奶泡，看看她身上有没有相同的东西。','记下两面镜子'],
+    ['crowd','1','人群','车站见闻','一路闪过的紫光',
+      '刚才争吵的小盒子们纷纷掏出一样东西。有的藏在背包里，有的挂在腰带上，紫光一闪一闪。米诺和奶泡也带着它。那是什么？',
+      '奶泡也有一面相同的小镜子。回中央车站，点镜子再观察一下其他人的随身物品。',
+      [['车票','ticket'],['小镜子','glass'],['指南针','compass']]],
+    ['decode','treeHouse','查书','Panda 神','书里的镜子',
+      '我把记载魔镜的那一页找出来了。书上只有一面能说话的魔镜。你们见到的小镜子却有这么多！你们见到的，和书里写的一样吗？',
+      '奇怪的小盒子们身上都有这种镜子。去干巴巴湿地的魔法树屋，请 Panda 神翻开魔法书。',
+      [['完全相同','same'],['和记载不同','different']]]
+  ];
+  const stories={strange,pocket};
+  const endings={
+    strange:['车站里的怪事','不止米诺和奶泡。车站里好几个小盒子也像变了个人，有人还为了一点小事吵了起来。究竟发生了什么？',
+      '第一章调查完成 · 你和菠菜记下了中央车站的变化。'],
+    pocket:['一面，还是许多面？','Panda 神合上书。小盒子手里的镜子和书里写的不同。是谁造出了那么多面小镜子？菠菜想到了怪博士，还得继续找证据。','第二章调查完成 · 还得查一查，怪博士和这些镜子有什么关系。']
+  };
   const valid=t=>typeof t==='string'&&/^[a-f0-9]{32}$/.test(t);
   function verify({profile:p,summer:v,receipt:r,replayed},b,same){
-    const state=v?.books?.[story],saved=p.summerStories?.[story];
-    if(!same(v)||!valid(state?.ticket))return false;
-    const {step,marks,done}=state;
-    if(!Number.isSafeInteger(step)||step<0||step>route.length||step!==(saved?.step??0)||
-       marks!==0||(saved?.marks??0)!==0||done!==(step===route.length))return false;
+    if(!same(v))return false;
+    let ready=true;
+    for(const {key,scenes} of chapters){
+      const saved=p.summerStories?.[key],state=v.books?.[key];
+      if(!valid(state?.ticket))return false;
+      const {step,marks,done}=state;
+      if(!Number.isSafeInteger(step)||step<0||step>scenes.length||step!==(saved?.step??0)||
+        marks!==0||(saved?.marks??0)!==0||done!==(step===scenes.length)||!ready&&step!==0)return false;
+      ready=ready&&done;
+    }
     if(!b)return !r;
-    const task=route[step-1];
-    return !!task&&!!r&&typeof replayed==='boolean'&&b.story===story&&r.story===story&&r.ticket===b.ticket&&
+    const story=b.story,state=v.books[story];
+    if(!Object.hasOwn(stories,story)||!state)return false;
+    const {step,marks}=state,task=stories[story][step-1];
+    return !!task&&!!r&&typeof replayed==='boolean'&&r.story===story&&r.ticket===b.ticket&&
       r.after===state.ticket&&r.after!==r.ticket&&task[0]===b.action&&task[1]===v.scene&&
       r.answer===b.answer&&r.step===step&&r.marks===marks&&r.changed===true&&r.reward===undefined;
   }
-  function draw({source,scene,list,nav,note,button,el,go,send}){
-    const {step,done,ticket}=source.summer.books[story];
+  function draw({$,source,scene,list,nav,note,button,el,go,send,redisplay}){
+    const books=source.summer.books,current=active(books)?.chapter||chapters.at(-1);
+    if(!showing||showing!==current.key&&!books[showing].done)showing=current.key;
+    const story=showing,route=stories[story],index=chapters.findIndex(c=>c.key===story);
+    const chapter=chapters[index],{step,done,ticket}=books[story];
+    $('title').textContent=chapter.title;
+    $('volume').textContent='魔镜任务　'+'壹贰叁肆'[index];
     const [action,room,,speaker,title,line,hint,control]=route[Math.min(step,route.length-1)];
     const here=!done&&scene===room&&entry==='clue';
     const path=el('ol');
@@ -50,11 +95,15 @@
     card.append(image('mirror.svg'));
     if(portraits[speaker])card.append(image(portraits[speaker],'character'));
     card.append(el('figcaption',speaker));
-    copy.append(el('h2',done?'车站里的怪事':title),el('p',done?
-      '不止米诺和奶泡。车站里好几个小盒子也像变了个人，有人还为了一点小事吵了起来。究竟发生了什么？':here?line:hint));
+    const [endTitle,endLine,summary]=endings[story];
+    copy.append(el('h2',done?endTitle:title),el('p',done?endLine:here?line:hint));
     page.append(card,copy);list.append(path,page);
     const move={story,action,ticket};
-    if(done)note('第一章调查完成 · 你和菠菜记下了中央车站的变化。');
+    const turn=(n,label,style)=>button(nav,label,()=>{showing=chapters[n].key;redisplay();},style);
+    if(done){
+      note(summary);
+      if(chapters[index+1])turn(index+1,'翻到下一章','accept');
+    }
     else if(['dada','divingroom'].includes(scene))note('请先结束航行或潜水，进度已记在手册里。');
     else if(here&&Array.isArray(control)){
       const choices=el('div');
@@ -65,18 +114,23 @@
         }
         copy.append(records);
       }
-      for(const [label,answer] of control)button(choices,label,()=>send({...move,answer}));
+      if(action==='inspect')choices.className='pockets';
+      for(const [label,answer] of control){
+        const pick=button(choices,label,()=>send({...move,answer}),action==='inspect'?'pocket '+answer:'');
+        if(action==='inspect')pick.setAttribute('aria-label',label+(answer==='moon'?'，缝隙里透出紫光':''));
+      }
       copy.append(choices);note('点选一条线索，把答案记进调查簿。');
     }else if(here){
       note('正在调查 · '+speaker);
       button(nav,control,()=>send(move),'accept');
     }else{
       const voyage={matou:'从码头乘船',beach:'从海滩上岛',dinosaur:'进土著部落',forest:'回恐龙岛',mouth:'回到丛林',stonehenge:'回恐龙岛'};
-      const label=scene===room?'查看现场':[(voyage[scene]||'出发去恐龙岛'),'去咖啡馆','前往梦乡','去花生星球','回中央车站'][step];
-      note(step===0&&scene==='matou'?'先点码头的泳帽租用并戴好，再乘哒哒号。':'到达后点金边小镜子，调查下一条线索。');
+      const label=scene===room?'查看现场':room==='tribe'?(voyage[scene]||'出发去恐龙岛'):chapter.scenes[step][2];
+      note(room==='tribe'&&scene==='matou'?'先点码头的泳帽租用并戴好，再乘哒哒号。':'到达后点金边小镜子，调查下一条线索。');
       button(nav,label,()=>go(room,story,true),'accept');
     }
+    if(index>0&&(!here||done))turn(index-1,'上章记录','quiet');
     button(nav,'返回场景',()=>go(),'quiet');
   }
-  root.BoxCounter({path:'/api/summer',draw,verify,watch:p=>[p.summerStories?.[story],p.outfit?.hat]});
+  root.BoxCounter({path:'/api/summer',draw,verify,watch:p=>[...chapters.map(c=>p.summerStories?.[c.key]),p.outfit?.hat]});
 })(window);

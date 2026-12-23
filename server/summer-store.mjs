@@ -14,6 +14,9 @@ const stories={
   // 2012-09-26 两份攻略。途中落点和两道问答为本地补写。
   strange:[['wish','tribe','peanut'],['consult','coffee'],['greet','10'],
     ['call','peanutplanet'],['compare','1','silent']],
+  // 5068 115590。市长委托、口袋、小镜子和魔法书。
+  pocket:[['brief','townHall'],['shadow','coffee'],['inspect','peanutplanet','moon'],
+    ['match','10'],['crowd','1','glass'],['decode','treeHouse','different']],
   // 7k7k 500545. Keep the two gifts in the task book, with no sale price.
   captain:[['visit','nongshe'],['ask','ballRoom'],['request','ranch'],
     ['trade','ranch','herbs'],['collect','inn'],['return','nongshe']],
@@ -85,6 +88,7 @@ export function createSummerStore({db,one,run,transaction,herbs,requireProfile,g
           fail('CONFLICT','回执已变化，请从手册重新查看。');
         return {...before,receipt,replayed:true};
       }
+      if(story==='pocket'&&!v.books.strange.done)fail('CHAPTER','请先在中央车站结束上一章调查。');
       const picking=story==='duanwu'&&action==='pick';
       const current=picking&&book.step===1&&p.scene==='7'?['pick','7','calamus']:route[book.step];
       if(!current||current[0]!==action||book.ticket!==ticket)fail('ORDER','线索有变化，请重新翻开手册。');

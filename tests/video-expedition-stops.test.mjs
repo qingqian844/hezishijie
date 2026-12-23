@@ -9,7 +9,7 @@ import {expeditionCatalog} from '../server/expedition-catalog.mjs';
 const source=readFileSync(new URL('../public/legacy/local-scenes.js',import.meta.url),'utf8');
 const catalog=expeditionCatalog();
 
-function world({day,handler}={}){
+function world({day,handler,profile}={}){
  const {document,Element,Events}=dom(),ctx=new Events(),moves=[],opened=[],exits=[];
  Element.prototype.appendChild=function(child){this.append(child);return child;};
  Element.prototype.prepend=function(child){child.remove();child.parentNode=this;this.children.unshift(child);};
@@ -27,8 +27,10 @@ function world({day,handler}={}){
   onSceneExit:(to,{clientX,pageY},node)=>exits.push([to,clientX,pageY,node.id]),
   onSceneHotspot:(id,label,detail)=>opened.push([id,label,detail.scene,detail.expedition]),
   BoxOnline:{ready:true},BoxGame:{moveTo:(x,y,now)=>moves.push([x+25,y+65,now])}});
+ if(profile)ctx.BoxAPI={getProfile:()=>profile};
  if(day)ctx.Date=class extends Date{constructor(){super(2026,4,day,12);}};
  if(handler)ctx.onSceneHotspot=handler;
+ runInNewContext(readFileSync(new URL('../public/legacy/canvas/looking-glass/chapters.js',import.meta.url),'utf8'),ctx);
  runInNewContext(source,ctx);
  const api=ctx.BoxScenes;
  return {api,moves,opened,exits,get,load:id=>{
@@ -837,5 +839,24 @@ test('土著部落 · 魔镜和说明牌避开四个随机火球落点，触屏�
  assert.equal(spots.length,4);
  for(const [left,top] of spots){
   assert.ok(left+38<=x||left>=x+w||top+38<=y||top>=y+h+24,'火球占用魔镜 '+left+' / '+top);
+ }
+});
+
+test('魔镜线索 · 原地点共用的标记只显示当前目标，两章结束后不留旧按钮',()=>{
+ for(const [story,scenes] of [['strange',['tribe','coffee','10','peanutplanet','1']],
+    ['pocket',['townHall','coffee','peanutplanet','10','1','treeHouse']]]){
+  for(let step=0;step<=scenes.length;step++){
+   const profile={summerStories:{strange:{step:5},[story]:{step}}};
+   const {load,get}=world({profile});
+   for(const scene of ['tribe','coffee','10','peanutplanet','1','townHall','treeHouse']){
+    load(scene);const spot=get('glassClue');
+    const active=scenes[step]||(story==='strange'?'townHall':null);
+    assert.equal(spot.hidden,scene!==active,story+' / '+step+' / '+scene);
+    if(!spot.hidden){
+     assert.ok(spot.dataset.caption);
+     assert.equal(spot.getAttribute('aria-label'),'魔镜 · '+spot.dataset.caption);
+    }
+   }
+  }
  }
 });

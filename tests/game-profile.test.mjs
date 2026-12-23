@@ -471,6 +471,7 @@ test('昆塔秘籍 · 只接受当前秘籍或手册发出的固定路线，换�
 
 function sagaRoute(source='canvas/yinwei/saga.html?v=video-233',room='ranch',rule='saga'){
  const e=setup({scene:room}),scope=yinweiScene(e,{ready:true});
+ vm.runInNewContext(fs.readFileSync(new URL('../public/legacy/canvas/looking-glass/chapters.js',import.meta.url),'utf8'),e.ctx);
  for(const where of ['midao','ranch','1','6','matou','volcano','oasis','7','forest'])e.ctx.BoxScenes.scenes[where]={};
  e.ctx.BoxScenes.load(room);e.ctx.BoxOnline.room.scene=room;
  e.ctx.BoxGame.openFrame(source,'三国体验任务');
@@ -1777,7 +1778,7 @@ test('银河七号路线 · 只能经当前导航窗前往对应大地图的门�
 });
 
 test('魔镜指路 · 只认本人的当前步骤，走码头和岛上原入口，不接受过期手册和跨站消息',async()=>{
- const file='canvas/looking-glass/index.html?v=video-474#book';
+ const file='canvas/looking-glass/index.html?v=video-475#book';
  for(const [step,scene,key,spot] of [[0,'4','tribe','quay'],[0,'beach','tribe','dinosaur'],[0,'dinosaur','tribe','tribe'],
     [0,'tribe','tribe','glassClue'],[1,'3','coffee','cafe'],[2,'10','10','glassClue'],[3,'10','peanutplanet','planet'],
     [3,'peanutplanet','peanutplanet','glassClue'],[4,'1','1','glassClue']]){
@@ -1793,4 +1794,21 @@ test('魔镜指路 · 只认本人的当前步骤，走码头和岛上原入口�
   assert.equal(n,1,scene);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
  }
  const old=sagaRoute(file+'old','4','strange');old.send('tribe');assert.equal(old.scope.frame(),old.frame);
+});
+
+test('第二章魔镜 · 指路只按本章当前地点走原门，不能用第一章或别室目标跳转',()=>{
+ const file='canvas/looking-glass/index.html?v=video-475#book';
+ for(const [step,scene,key,spot] of [[0,'4','townHall','townHall'],[0,'townHall','townHall','glassClue'],
+    [1,'3','coffee','cafe'],[2,'10','peanutplanet','planet'],[3,'10','10','glassClue'],
+    [4,'1','1','glassClue'],[5,'7','treeHouse','treeHouse'],[5,'treeHouse','treeHouse','glassClue']]){
+  for(const rule of ['strange','pocket']){
+   const {e,scope,frame,send}=sagaRoute(file,scene,rule),base=e.ctx.BoxAPI.getProfile();
+   e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{strange:{step:5},pocket:{step}}});
+   e.ctx.BoxGame.profile.outfit=base.outfit={hat:'space'};
+   let n=0;const node=e.node('#'+spot);node.hidden=false;node.click=()=>n++;
+   send('tribe');send('inspect');send(key,{server:2});send(key,{account:'else'});
+   assert.equal(n,0);assert.equal(scope.frame(),frame);send(key);send(key);
+   assert.equal(n,rule==='pocket'?1:0,scene);assert.equal(e.requests.length,0);
+  }
+ }
 });

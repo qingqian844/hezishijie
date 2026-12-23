@@ -81,7 +81,7 @@
       {
         "id": "glassClue",
         "type": 0,
-        "label": "魔镜 · 车站调查"
+        "label": "魔镜 · 中央车站"
       }
     ],
     "doors": [
@@ -735,7 +735,7 @@
       {
         "id": "glassClue",
         "type": 0,
-        "label": "魔镜 · 找菠菜"
+        "label": "魔镜 · 咖啡馆"
       }
     ],
     "doors": [
@@ -1106,6 +1106,11 @@
         "id": "printCitizenId",
         "type": 0,
         "label": "身份证打印"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 议事厅"
       }
     ],
     "doors": [
@@ -2306,6 +2311,11 @@
         "id": "pearlFindtreeHouse",
         "type": 0,
         "label": "拾取小力菠菜"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 魔法树屋"
       }
     ],
     "doors": [
@@ -2595,7 +2605,7 @@
       {
         "id": "glassClue",
         "type": 0,
-        "label": "魔镜 · 喊奶泡"
+        "label": "魔镜 · 梦乡"
       }
     ],
     "doors": [
@@ -2640,7 +2650,7 @@
       {
         "id": "glassClue",
         "type": 0,
-        "label": "魔镜 · 呼唤米诺"
+        "label": "魔镜 · 花生星球"
       }
     ],
     "doors": [

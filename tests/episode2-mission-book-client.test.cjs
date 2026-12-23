@@ -464,3 +464,12 @@ test('公民手册 · 魔镜调查从第二页打开，打开时不传送也不�
  assert.deepEqual(shown,[]);
  e.button('查看手册').click();assert.deepEqual(shown,['book']);assert.deepEqual(clone(e.missions.state),initial);
 });
+
+test('公民手册 · 第一章通关后同一书签续到米诺的古怪魔镜，不增加空白页',async t=>{
+ const e=await fixture(t,{profile:{summerStories:{strange:{step:5},pocket:{step:3}}}}),shown=[];
+ e.context.BoxGame.openGlass=()=>shown.push('book');
+ await e.open();const initial=clone(e.missions.state);
+ e.button('剧情任务').click();e.button('下一页剧情').click();e.button('米诺的古怪魔镜').click();
+ assert.equal(rows(e).length,7);assert.equal(e.button('下一页剧情').disabled,true);
+ e.button('查看手册').click();assert.deepEqual(shown,['book']);assert.deepEqual(clone(e.missions.state),initial);
+});

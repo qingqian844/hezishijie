@@ -1173,12 +1173,13 @@
       if(v===area)return travelTo(v);
       return topTrip(area,()=>journeyDoor(area,door||v));
     }
-    if(rule==='strange'){
+    if(rule==='strange'||rule==='pocket'){
       const src=$('#game2 iframe')?.getAttribute('src');
-      if(!journeyActor(target,true)||!/^canvas\/looking-glass\/index\.html\?v=video-474#(?:book|clue)$/.test(src)||
+      if(!journeyActor(target,true)||!/^canvas\/looking-glass\/index\.html\?v=video-475#(?:book|clue)$/.test(src)||
         scene==='dada'||scene==='divingroom')return;
-      const step=window.BoxAPI.getProfile()?.summerStories?.strange?.step??0;
-      if(step===0&&v==='tribe'&&scene!=='tribe'){
+      const clue=window.BoxGlass?.active(window.BoxAPI.getProfile()?.summerStories);
+      if(!clue||rule!==clue.chapter.key||v!==clue.room)return;
+      if(v==='tribe'&&scene!=='tribe'){
         const door={beach:'dinosaur',dinosaur:'tribe',matou:'dada',4:'quay',
           forest:'forestO',mouth:'dragonMouthO',stonehenge:'stonehengeO'}[scene];
         closeFrame();stop();
@@ -1186,10 +1187,7 @@
         if(onPhantom())return travelTo('dinosaur');
         return topTrip('4',()=>journeyDoor('4','quay'));
       }
-      const row=[['tribe','dinosaur','tribe','tribe'],['coffee','3','coffee','cafe'],
-        ['10','10','10','glassClue'],['peanutplanet','10','peanutplanet','planet'],['1','1','1','glassClue']][step];
-      if(row)return followClue([...row,'glassClue'],v);
-      return;
+      return followClue([v,clue.area,clue.room,clue.door,'glassClue'],v);
     }
     if(rule==='captain'){
       const src=$('#game2 iframe')?.getAttribute('src');
@@ -2669,7 +2667,7 @@
   }
   function openGlass(entry='book'){
     if(entry!=='book'&&entry!=='clue')return;
-    stop();return openYinweiFrame('canvas/looking-glass/index.html?v=video-474#'+entry,'魔镜任务 · 古怪的米诺',scene);
+    stop();return openYinweiFrame('canvas/looking-glass/index.html?v=video-475#'+entry,'魔镜任务',scene);
   }
   function openCaptain(entry='book'){
     if(!['book','mino','mimi','xiaoniu','xiaoma'].includes(entry))return;

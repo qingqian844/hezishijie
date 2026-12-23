@@ -27,3 +27,12 @@ article button.chosen{background:#b2ebe0;color:#174e50}
 #nav .accept{font-size:19px;color:#184b41;border-color:#25574e;background:linear-gradient(#aeffdd,#69dbbb);box-shadow:inset 0 2px 0 white,0 3px 0 #1e6045}
 button:focus-visible{outline:3px solid #9245c4;outline-offset:3px}
 .check{grid-row:1/-1}
+
+.pockets{justify-content:center;gap:19px}
+.pockets .pocket{font-size:15px;padding:7px 19px;border-radius:6px 6px 25px 25px;border:2px dashed #8c5e30;
+ box-shadow:0 0 0 2px #f6ca86,0 4px 0 #af6030;background:#ffe09c;color:#623819}
+.pockets .pocket:before{display:block;content:"★";font-size:28px;line-height:31px;color:#9e5a29}
+.pockets .flower:before{content:"✿"}
+.pockets .moon{background:linear-gradient(#7844d2,#ffc3f2 23%,#ffe09c 60%);
+ box-shadow:0 0 0 2px #c889ed,0 4px 0 #773991,0 0 18px #9049df94}
+.pockets .moon:before{content:"☾";color:#592489;text-shadow:0 0 6px white}
