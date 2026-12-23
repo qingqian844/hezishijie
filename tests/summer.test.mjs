@@ -934,3 +934,72 @@ test('迷音喇叭 · 逐一尝试四段弯管的 256 种方向，仅一组接�
   [0,2,3,1,1].forEach(i=>pipes[i].click());again.btn('完成练习').click();
   assert.equal(again.requests.length,1);assert.equal(again.adopted.length,0);assert.ok(again.btn('再玩消声管'));
 });
+
+test('巨坑之谜 · 市长、路易88与码头菠菜各留一份证词，错答、跨站和掉线不推进，不发奖励',async t=>{
+  const x=summerCase(t,'crater'),{p,read,move,act,actors}=x;
+  const request=await activityApi(t,x),post=b=>request(p,'summer/action',b);
+  assert.throws(()=>act(move('rumble','louis')),{code:'SUMMER_PLACE'});
+  p.visit('townHall');const before=p.profile(),ask=move('rumble','louis');
+  assert.equal((await post({...ask,scene:'townHall'})).code,'SUMMER_FIELDS');
+  assert.throws(()=>act(move('witness','empty')),{code:'SUMMER_ORDER'});
+  assert.throws(()=>act(move('rumble','tao')),{code:'SUMMER_ANSWER'});
+  const result=await Promise.all([post(ask),post(ask)]);
+  assert.deepEqual(result.map(r=>r.replayed).sort(),[false,true]);
+  assert.equal(read().summer.books.crater.step,1);
+  p.visit('matou');assert.throws(()=>act(move('inquire','pier')),{code:'SUMMER_PLACE'});
+  p.visit('3');const visit=move('inquire','pier');p.visit('3',20);
+  assert.throws(()=>act(visit),{code:'SUMMER_ORDER'});
+  act(move('inquire','pier'));assert.throws(()=>act(ask),{code:'SUMMER_CONFLICT'});
+  p.visit('matou',20);
+  assert.throws(()=>act(move('witness','hidden')),{code:'SUMMER_ANSWER'});
+  const finish=move('witness','empty');actors.get(p.account).sessionId='offline';
+  assert.throws(()=>act(finish),{code:'SUMMER_ROOM'});
+  p.visit('matou',20);
+  x.db.exec("CREATE TRIGGER blocked_crater BEFORE INSERT ON summer_receipts BEGIN SELECT RAISE(ABORT,'crater save'); END");
+  assert.throws(()=>act(finish),/crater save/);
+  assert.equal(read().summer.books.crater.step,2);
+  x.db.exec('DROP TRIGGER blocked_crater');
+  assert.equal(act(finish).receipt.reward,undefined);
+  assert.equal(act(finish).replayed,true);assert.equal(read().summer.books.crater.done,true);
+  assert.throws(()=>act(move('witness','empty')),{code:'SUMMER_ORDER'});
+  assert.equal(read().summer.books.horn.step,0);assert.equal(p.profile().coins,before.coins);
+  assert.deepEqual(p.profile().inventory,before.inventory);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM summer_receipts WHERE account=?').get(p.account).n,3);
+});
+
+test('巨坑之谜 · 手册只指路，速写三处可按任意顺序查看，重复点不多算，错回执可按原单重查',async t=>{
+  const {p,move,read,act}=summerCase(t,'crater');
+  const show=async entry=>{
+    const ui=counter('crater',p.profile().scene,'#'+entry,{},p.profile());
+    await ui.reply(read());return ui;
+  };
+  const book=await show('book');book.btn('去议事厅').click();
+  assert.equal(book.messages[0].destination,'mayor');assert.equal(book.messages[0].rule,'crater');
+  assert.equal(book.requests.length,1);
+  p.visit('townHall');assert.equal((await show('book')).btn('路易88'),undefined);
+  const mayor=await show('mayor');
+  mayor.btn('路易88').click();await mayor.reply(act(mayor.requests.at(-1).body));
+  assert.ok(mayor.btn('去巴拉布城西'));
+  p.visit('3');act(move('inquire','pier'));
+  p.visit('matou');
+  for(const order of ['123','132','213','231','312','321']){
+    const ui=await show('spinach');
+    const pin=n=>ui.elements.find(e=>e.isConnected&&e.tag==='button'&&e.className.startsWith(
+      'pin '+['shore','sand','base'][Number(n)-1]));
+    for(const value of [order[0],order[1],order[1]])pin(value).click();
+    assert.equal(ui.btn('坑里是空的'),undefined);
+    pin(order[2]).click();assert.ok(ui.btn('坑里是空的'));assert.equal(ui.requests.length,1);
+  }
+  const ui=await show('spinach');for(const n of ['2','1','3'])ui.btn(n).click();
+  const last=ui.btn('坑里是空的');last.click();last.click();
+  assert.equal(ui.requests.length,2);
+  const body=ui.requests.at(-1).body,response=act(body);
+  for(const change of [r=>r.receipt.story='horn',r=>r.receipt.answer='hidden',r=>r.receipt.after=body.ticket,
+    r=>r.receipt.reward={count:25},r=>r.summer.books.crater.done=false]){
+    const bad=structuredClone(response);change(bad);await ui.reply(bad);
+    assert.equal(ui.adopted.length,0);ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,body);
+  }
+  await ui.reply(act(body));assert.equal(ui.adopted.length,1);
+  const review=await show('book');assert.match(review.byId('counts').textContent,/三份证词/);
+  assert.equal(review.btn('坑里是空的'),undefined);assert.equal(review.requests.length,1);
+});

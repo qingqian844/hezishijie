@@ -1966,3 +1966,18 @@ test('使命之塔 · 新窗口实际打开才收起上一场的升级提醒，�
  assert.equal(await latest,true);assert.equal(count,1);
  assert.equal(scope.frame()?.src,'canvas/yinwei/tower.html?target=1004');
 });
+
+test('巨坑之谜 · 依本人当前证词引到对应场景入口，异站、错页和上一份证词不触发',()=>{
+ const file='canvas/crater/index.html?v=video-489#book';
+ for(const [scene,spot,step,name] of [['4','townHall',0,'mayor'],['townHall','mayor',0,'mayor'],
+   ['3','lu88West',1,'louis'],['4','quay',2,'spinach'],['matou','pierSpinach',2,'spinach']]){
+  const {e,scope,frame,send}=sagaRoute(file,scene,'crater');
+  const base=e.ctx.BoxAPI.getProfile();
+  e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{crater:{step}}});
+  let n=0;const node=e.node('#'+spot);node.hidden=false;node.click=()=>n++;
+  send('reward');send(step===2?'louis':'spinach');send(name,{server:1});send(name,{account:'guest'});
+  send(name,{scene:'1'});send(name,{},{source:{}});assert.equal(scope.frame(),frame);assert.equal(n,0);
+  send(name);send(name);assert.equal(n,1);assert.equal(e.requests.length,0);
+ }
+ const old=sagaRoute(file+'2','4','crater');old.send('mayor');assert.equal(old.scope.frame(),old.frame);
+});

@@ -11,6 +11,9 @@ import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 // cleaned facet, not an inventory item or a second copy of the reward.
 const rainbow=row=>Array.isArray(row)&&mineralFor(row[0])?.id==='12027';
 const stories={
+  // 5068 117140. The west counter can relay Louis' message when he
+  // travels. The questions and the three receipts are local.
+  crater:[['rumble','townHall','louis'],['inquire','3','pier'],['witness','matou','empty']],
   // 2012-09-26 两份攻略。途中落点和两道问答为本地补写。
   strange:[['wish','tribe','peanut'],['consult','coffee'],['greet','10'],
     ['call','peanutplanet'],['compare','1','silent']],

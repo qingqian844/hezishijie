@@ -319,11 +319,11 @@ test('巡检运行时地图、资源、游戏表、任务地点与旧索引',()=
 
 // 执行客户端自己的热点分派；此处只替代弹窗、iframe 与外接模块的边界，
 // 不把“有回调”当成该玩法的联网结算测试。
-function traceHotspots(){
+function traceHotspots(profile){
   const js=readFileSync(new URL('../public/legacy/local-game.js',import.meta.url),'utf8');
   const source=js.slice(js.indexOf('  const games={'),js.indexOf("  window.addEventListener('box:spiritinspect'"));
   const calls=[],end=type=>(value)=>{calls.push([type,value]);return true;};
-  const w={stop(){},closeAll(){},modal:title=>{calls.push(['modal',title]);return Promise.resolve(false);},
+  const w={BoxAPI:{getProfile:()=>profile},stop(){},closeAll(){},modal:title=>{calls.push(['modal',title]);return Promise.resolve(false);},
     npcGeneration:1,npcIdentityEpoch:1,npcPageHidden:false,npcSyncIdentity:()=>w.scene,npcSameContext:(a,b)=>a===b,
     BoxSceneLoading:{prepareKnights:()=>{calls.push(['knights','ironKnights']);return Promise.resolve();}},
     BoxStationGuide:{open:end('guide')},BoxKnights:{open(){}},reportError:e=>assert.fail(e),
@@ -347,11 +347,12 @@ function traceHotspots(){
 }
 
 test('逐场装载，逐个点击及键盘触发运行时热区；无重复调用、无误用旁边角色对白',()=>{
-  const h=traceHotspots(),game=world(),all=game.api.list;
+  const profile={summerStories:{crater:{step:2}}};
+  const h=traceHotspots(profile),game=world(),all=game.api.list;
   const scenery=new Set(['doorNo','doorNoE','garageData','cafe2-handrail','fwContainer']);
   const actors=new Set(),inputs=new Set();let checked=0;
   for(const {id} of all){
-    const {api,get,load,exits}=world({day:1,handler:h.run});
+    const {api,get,load,exits}=world({day:1,handler:h.run,profile});
     if(id==='divingroom')load('inn');
     if(id==='hmos')load('tang');
     if(id==='mosNest'||api.scenes[id].doors.mosExit)load('ditch');
@@ -378,6 +379,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           assert.ok(exits.at(-1).slice(1,3).every(v=>Number.isFinite(v)&&v>0),name);
         }else{
           const [type,value]=h.calls.at(-1);
+          if(op.id==='pierSpinach'){
+            assert.equal(id,'matou');assert.equal(type,'panel');
+            assert.match(value,/^canvas\/crater\/index\.html\?v=video-\d+#spinach$/);
+          }
           if(op.id==='glassClue'){
             assert.equal(type,'panel');
             assert.match(value,/^canvas\/looking-glass\/index\.html\?v=video-\d+#clue$/);
@@ -860,5 +865,16 @@ test('魔镜线索 · 原地点共用的标记只显示当前目标，四章结�
     }
    }
   }
+ }
+});
+
+test('巨坑之谜 · 只在拿到第二份证词时显示码头菠菜，草船、租借和商人保持原位',()=>{
+ for(const step of [undefined,0,1,2,3]){
+  const profile=step==null?{}:{summerStories:{crater:{step}}};
+  const {api,load,get}=world({profile});load('matou');
+  const el=get('pierSpinach');
+  assert.equal(el.hidden,step!==2);
+  assert.deepEqual(Array.from(api.scenes.matou.ops.find(op=>op.id==='pierSpinach').rect),[354,294,81,94]);
+  for(const spot of ['strawPier','getSwimCap','lu88Pier','skinPanel','quayO'])assert.ok(get(spot));
  }
 });

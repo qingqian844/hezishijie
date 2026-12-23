@@ -1404,6 +1404,11 @@
         "id": "pearlFindmatou",
         "type": 0,
         "label": "拾取木木龙果"
+      },
+      {
+        "id": "pierSpinach",
+        "type": 0,
+        "label": "菠菜 · 巨坑之谜"
       }
     ],
     "doors": [

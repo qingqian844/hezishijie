@@ -376,6 +376,9 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(rows(e).length,8);assert.equal(e.button('上一页剧情').disabled,true);
   const more=e.button('下一页剧情');assert.equal(more.disabled,false);
   first.emit('keydown',{key:'End'});
+  assert.equal(e.context.document.activeElement,e.button('巨坑之谜'));
+  assert.equal(rows(e).length,1);assert.equal(e.button('下一页剧情').disabled,true);
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('迷音喇叭'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('古怪的米诺'));
@@ -387,7 +390,7 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(e.context.document.activeElement,e.button('小黑妞米诺'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('恐龙岛的蜃景'));
-  assert.equal(rows(e).length,8);assert.equal(e.button('下一页剧情').disabled,true);
+  assert.equal(rows(e).length,8);assert.equal(e.button('下一页剧情').disabled,false);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('快乐过端午'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
@@ -472,7 +475,7 @@ test('公民手册 · 第一章通关后同一书签续到米诺的古怪魔镜�
  e.context.BoxGame.openGlass=()=>shown.push('book');
  await e.open();const initial=clone(e.missions.state);
  e.button('剧情任务').click();e.button('下一页剧情').click();e.button('米诺的古怪魔镜').click();
- assert.equal(rows(e).length,8);assert.equal(e.button('下一页剧情').disabled,true);
+ assert.equal(rows(e).length,8);assert.equal(e.button('下一页剧情').disabled,false);
  e.button('查看手册').click();assert.deepEqual(shown,['book']);assert.deepEqual(clone(e.missions.state),initial);
 });
 
@@ -480,8 +483,21 @@ test('公民手册 · 迷音喇叭排在魔镜之后，第二页末尾的金喇�
  const e=await fixture(t),calls=[];e.context.BoxGame.openHorn=()=>calls.push('horn');
  await e.open();const before=clone(e.missions.state);
  e.button('剧情任务').click();e.button('下一页剧情').click();e.button('迷音喇叭').click();
- assert.equal(rows(e).length,8);assert.equal(e.button('下一页剧情').disabled,true);
+ assert.equal(rows(e).length,8);assert.equal(e.button('下一页剧情').disabled,false);
  assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',e.get('.tale-picture').src)));
  const open=e.button('查看手册');open.click();open.click();assert.deepEqual(calls,['horn']);
  assert.deepEqual(clone(e.missions.state),before);
+});
+
+test('剧情任务第三页 · 巨坑之谜的摘要只开调查手册，回第二页后旧按钮不代选',async t=>{
+ const e=await fixture(t),calls=[];e.context.BoxGame.openCrater=()=>calls.push('crater');
+ await e.open();const before=clone(e.missions.state);
+ e.button('剧情任务').click();e.button('下一页剧情').click();e.button('下一页剧情').click();
+ assert.equal(rows(e).length,1);
+ assert.equal(e.button('下一页剧情').disabled,true);assert.equal(e.get('.tale-selected'),e.button('巨坑之谜'));
+ assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',e.get('.tale-picture').src)));
+ const stale=e.button('查看手册');e.button('上一页剧情').click();stale.click();
+ assert.equal(calls.length,0);
+ e.button('下一页剧情').click();const open=e.button('查看手册');open.click();open.click();
+ assert.deepEqual(calls,['crater']);assert.deepEqual(clone(e.missions.state),before);
 });

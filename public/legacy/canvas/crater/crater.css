@@ -1,0 +1,35 @@
+body{--ink:#51321d;--head:#883817;--line:#794123;--shadow:#522d1c;--label:#f8e1ab;--paper:#fff0c9}
+main{width:922px;height:548px;grid-template-rows:61px minmax(0,1fr) 50px 54px 29px;padding:10px 26px 12px}
+main header{display:grid;align-items:center;grid-template-columns:1fr 1.3fr 1fr;padding-inline:10px}
+h1{letter-spacing:5px;font-size:33px}
+header b,header strong{white-space:nowrap;font-size:19px}
+#counts{text-align:right;color:#206357}
+#list{display:grid;grid-template-columns:354px minmax(0,1fr);gap:15px;align-items:stretch;overflow:visible}
+#list>.check{grid-column:span 2;text-align:center;align-self:center}
+figure,article{margin:0;border:3px solid #984e29;border-radius:20px;box-shadow:inset 0 2px 0 #fff,0 3px 0 #c07d44}
+figure{position:relative;overflow:hidden;background:#a6e2df url("clue.svg") center/cover no-repeat}
+figure .face{position:absolute;left:10%;width:80%;height:68%;top:24%;object-fit:contain;filter:drop-shadow(0 5px 2px #60301b66)}
+figure strong{position:absolute;top:13px;left:12px;border-radius:22px;color:white;background:#225859;border:2px solid #fff3bb;
+ font-size:17px;padding:6px 15px;box-shadow:0 3px 0 #592f153b}
+article{padding:16px 22px;display:flex;flex-direction:column;justify-content:center;gap:12px;
+ background:repeating-linear-gradient(#fffcde 0 29px,#f2e8ca 30px)}
+article h2,article p{margin:0}
+article h2{font-size:24px;color:#853514}
+article p{font-size:19px;line-height:1.53}
+article .ask{font-size:18px;color:#1d6258;font-weight:bold}
+article .choices{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.choices button{font-size:17px;padding:10px 14px}
+.route{display:flex;gap:7px}
+.route span{flex:auto;padding:6px 7px;border-radius:11px;font-size:15px;text-align:center;background:#f0e0b8;color:#865b36}
+.route .done{background:#b9e49c;color:#245b33}
+.route .here{background:#296e70;color:white;font-weight:bold}
+#nav button{font-size:18px}
+#hint{font-size:17px;max-width:853px;line-height:1.3}
+figure button.pin{position:absolute;border-radius:50%;padding:0;width:48px;height:48px;color:white;background:#da6228;
+ border:3px solid white;box-shadow:0 0 0 4px #a45027,0 5px 11px #3e210bad;font-size:22px}
+.pin.shore{left:22%;top:31%}
+.pin.sand{left:75%;top:45%}
+.pin.base{left:42%;top:62%}
+figure button.pin.found{background:#147571;box-shadow:0 0 0 4px #115647}
+figure button:focus-visible{outline:4px solid #f7e26c;outline-offset:5px}
+#rules{color:#825634}

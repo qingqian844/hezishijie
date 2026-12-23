@@ -1149,3 +1149,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 荣誉墙增加 `source:mask` 的 24 行。服务端按本角色 `kunta_items.item_id` 与固定表匹配，隐卫等级、首胜、图鉴数量和客户端报称的掉落不作依据。各品级共用该类勋章，按旧接口申请、佩戴和摘下，重复操作和过期票据仍由服务端核验。
 - 名片只返回已得勋章的编号、名称与佩戴标志。同场仍只同步佩戴中的一枚，不传背包、等级要求、掉落记录、实例编号或未领奖资格。
+
+### 巨坑之谜（第 489 批）
+
+`GET /api/summer` 的 `summer.books.crater` 返回 step、ticket 和完成态。沿用 `POST /api/summer/action`，带 story=crater、action、ticket、requestId、answer。服务端按议事厅 rumble、城西 inquire、码头 witness 的顺序核对真实位置、在线站台和答案。速写点击仅供阅读，错误答案不推进。票据已前进时旧回执失效，相同请求可重读最近一步。与其他章节分别记录，读档通过 summerStories.crater.step 控制码头角色。

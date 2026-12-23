@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 296">
+ <title>菠菜画下的恐龙岛海滩</title>
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#68c6e6"/><stop offset="1" stop-color="#e4fbf5"/></linearGradient>
+  <linearGradient id="sand" x2=".2" y2="1"><stop stop-color="#fff3a8"/><stop offset="1" stop-color="#edb865"/></linearGradient>
+  <linearGradient id="pit" x2=".1" y2="1"><stop stop-color="#66321a"/><stop offset="1" stop-color="#cf783e"/></linearGradient>
+  <path id="leaf" d="M0 0Q24-44 75-24L53-20 43-12 40-20Q22-16 0 0Z" stroke-linejoin="round"/>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h360v147H0z"/>
+ <circle cx="259" cy="50" r="33" fill="#fff3aa"/>
+ <path fill="#fff" d="M0 62q8-13 22-9 25-51 50-5 26-13 35 11l20 3zM198 77q0-16 22-15 8-27 27-11 20-9 29 17 19-6 24 9z"/>
+ <path fill="#60a097" stroke="#387e73" stroke-width="3" d="M-9 116Q49 27 89 103q40-17 70 12l-2 15H0ZM209 112q40-39 61-29 28-29 54-15l50-20v78z"/>
+ <path fill="#149bb1" d="M0 107q87-5 183 1t177-2v82H0z"/>
+ <path stroke-linecap="round" stroke="#a2eff0" stroke-width="4" d="M51 120h41m73 4h84m-55-8h30m90 4h42"/>
+ <path fill="#fff" d="M0 133q80-13 173-2t187 4v69H0z"/>
+ <path fill="url(#sand)" d="M0 137q72-12 169 1t191 4v154H0z"/>
+ <g stroke="#643f22" stroke-width="4" stroke-linejoin="round">
+  <path fill="#ce8040" d="M317 184q19-72-9-125l10-3q37 61 23 132z"/>
+  <path fill="none" d="m322 156 22 6m-20-29 20 4m-22-28 18 4"/>
+ </g>
+ <g transform="translate(312 63)" stroke="#366137" stroke-width="3" fill="#81be43">
+  <use href="#leaf"/><use href="#leaf" transform="rotate(41)"/><use href="#leaf" transform="rotate(-31)"/>
+  <use href="#leaf" fill="#4caa4b" transform="scale(-1 1) rotate(-32)"/><use href="#leaf" transform="scale(-1 1)"/>
+  <use href="#leaf" fill="#47a46a" transform="scale(-1 1) rotate(45)"/>
+  <circle r="9" fill="#8c5b2a"/><circle cx="14" cy="4" r="8" fill="#a6803d"/>
+ </g>
+ <path fill="#df9950" opacity=".7" d="M29 221Q20 183 55 174q22-30 76-28 42-18 122 2 64 17 59 43 26 21 5 47-32 30-83 29-70 25-174-16z"/>
+ <g stroke="#8c4e23" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke-width="4" fill="#ffdc79" d="m28 190 34-23 18-3 30-20h40l25-9 46 8 34-2 27 21 28 8 8 26-14 34-52 28-25-1-32 10-54-7-37 1-27-14-31-9-18-24z"/>
+  <path stroke-width="4" fill="url(#pit)" d="M60 198q6-33 76-38 63-20 125 5 56 17 16 54-29 29-109 23-96 6-108-44Z"/>
+  <path stroke-width="3" fill="#d78942" d="M80 220q22-27 83-29 76-7 112 29-21 30-119 23-43 3-76-23Z"/>
+  <path stroke-width="3" fill="none" d="m89 177 3 15m35-28 2 11m114-10-7 16m43 4-12 8m-125 19h15m41 9h6"/>
+  <path stroke="white" fill="none" stroke-width="4" d="M43 190q26-22 52-26m94-16 22 3M91 242l16 7"/>
+ </g>
+ <g fill="#b67435"><ellipse cx="40" cy="159" rx="8" ry="3"/><ellipse cx="138" cy="278" rx="9" ry="3"/><circle cx="53" cy="152" r="2"/><circle cx="155" cy="273" r="3"/><circle cx="311" cy="253" r="4"/></g>
+ <g fill="#60a54c" stroke="#356740" stroke-width="3"><path d="M-6 295v-78q22 4 24 31l34-16-12 25q28-8 50 13l-35 3 19 24Z"/><path d="m366 229-23-32-2 58-20-15 9 25-51 7 43 29h44Z"/></g>
+</svg>
