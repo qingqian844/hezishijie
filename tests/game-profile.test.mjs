@@ -1884,3 +1884,23 @@ test('妞妞小庄 · 密使体验导航只接受当前房间的兔子挑战框'
   assert.match(scope.frame()?.src,/^canvas\/envoy\/index\.html\?v=video-\d+$/);
  }
 });
+
+test('寻找爱心宝宝 · 仅从当前目录或本层战报查看猪比特求助',async()=>{
+ for(const [src,scene] of [[archiveSrc,'book'],['canvas/yinwei/tower.html?target=1000','tower1F']]){
+  const {e,scope,frame,send}=sagaRoute(src,scene,'cupid');
+  if(src===archiveSrc){
+   const target={account:e.serverProfile.account,server:3,scene};
+   const story=patch=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+    origin:e.ctx.location.origin,source:frame.contentWindow,data:{type:'box-world:news-cupid',target,...patch}}));
+   story({issue:'29'});story({match:'rush'});story({target:{...target,server:2}});
+   assert.equal(e.requests.length,0);story({});
+  }else{
+   send('farm');send('progress',{account:'2'});send('progress',{scene:'1'});send('progress',{},{source:{}});
+   assert.equal(e.requests.length,0);send('progress');
+  }
+  assert.equal(e.requests.length,1);e.requests[0].resolve({profile:{...scope.saved(),scene}});await flush();
+  assert.match(scope.frame()?.src,/^canvas\/cupid\/index\.html\?v=video-\d+$/);
+ }
+ const wrong=sagaRoute('canvas/yinwei/tower.html?target=1005','tower1F','cupid');
+ wrong.send('progress');assert.equal(wrong.scope.frame(),wrong.frame);
+});

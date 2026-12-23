@@ -57,6 +57,13 @@
       bill.left>=0&&bill.left<100&&bill.left===g.cardUsed.left&&
       (card.effect!=='xp'||r.xpAdded>0)&&(card.effect!=='drop'||r.bandsAdded>0);
   }
+  function validBaby(b,r,g){
+    const f=r.cupid;
+    if(f===undefined)return g?.cupid===undefined;
+    return b.status==='won'&&b.qualified&&b.attacks>0&&b.enemyHp===0&&
+      f?.source==='tower'&&Number.isSafeInteger(f.slot)&&f.slot>=1&&f.slot<=3&&f.at===b.endedAt&&
+      g?.cupid?.source===f.source&&g.cupid.slot===f.slot&&g.cupid.at===f.at;
+  }
   function validSports(b,r,g){
     const s=r?.sports;
     if(s===undefined)return g?.sports===undefined;
@@ -146,7 +153,7 @@
     if(b.status==='active')return !r&&!g;
     if(!r||r.id!=='kunta-tower:'+b.id||r.battleId!==b.id||r.kind!=='kuntaTower'||r.floor!==b.floor||r.returnScene!==b.scene||
       r.targetId!==b.target.targetId||r.outcome!==b.status||r.qualified!==b.qualified||r.rulesVersion!==b.rulesVersion||!validTreasure(b,r,g,owned))return false;
-    if(!validWear(b,r,g)||!checkCardUsage(b,r,g)||!validSports(b,r,g))return false;
+    if(!validWear(b,r,g)||!checkCardUsage(b,r,g)||!validSports(b,r,g)||!validBaby(b,r,g))return false;
     const summer=b.summer&&r.prize==='awarded'&&r.xpAdded>0?2:undefined;
     if(r.summerXp!==summer||g?.summerXp!==summer)return false;
     const ordersRate=b.summer?.ordersEnd&&r.prize==='awarded'&&b.target.prizes?.[b.status]?.orders>0?2:undefined;
@@ -433,6 +440,9 @@
     const p=root.BoxBattleBoard.panel(won?'战斗胜利':b.status==='lost'?'战斗失败':'本场战斗已结束','tw-result '+b.status+(awarded?' prize-board':''),stage.live);
     root.BoxBattleBoard.caseResult(p.parentNode,b);
     if(r.summerCase)caseDrop(p.parentNode,r.summerCase);
+    if(r.cupid)p.parentNode.append(button('爱心宝宝　'+r.cupid.slot+' / 3　›',()=>host.postMessage({
+      type:'box-world:journey-go',rule:'cupid',destination:'progress',target:{account:actor,scene,server}
+    },root.location.origin),'tw-cupid',!!retryBody));
     if(r.wear?.length){
       const box=node('aside','tw-wear-result');
       box.append(node('strong','','装备耐久'));

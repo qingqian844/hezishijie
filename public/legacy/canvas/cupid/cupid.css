@@ -1,0 +1,29 @@
+body{--ink:#603044;--line:#933b52;--paper:#fff4d5;--shadow:#722948;--label:#ffd8cb;--head:#992653}
+main{width:888px;height:526px;grid-template-rows:58px minmax(0,1fr) 62px 54px 28px;padding:15px 29px 12px;
+ background:radial-gradient(ellipse 128px 48px at 8% 4%,#fff8,#fff0),linear-gradient(#ffb49b,#ffe9b0 22%,#fff5d9 92%,#ffdaad)}
+h1{font-size:33px;letter-spacing:5px}
+h1:before,h1:after{content:'♥';color:#e03966;font-size:23px;display:inline-block;margin:0 20px;transform:rotate(-20deg)}
+h1:after{transform:rotate(20deg)}
+#list{display:grid;gap:15px;grid-template-columns:260px 1fr;overflow:hidden}
+.pig,.shelf{border:3px solid #ae5c50;border-radius:24px;text-align:center;overflow:hidden;box-shadow:inset 0 0 0 4px #fff6df}
+.pig{background:radial-gradient(ellipse at 50% 46%,#fff8db,#ffd4bf 58%,#ff9b87);padding:12px 16px}
+h2{font-size:21px;margin:0;color:#8e3257}
+.portrait{height:160px;background:url("pig.svg") center/contain no-repeat}
+.pig p{font-size:16px;margin:0;font-weight:bold;line-height:1.46;text-align:left}
+.shelf{padding:11px 18px;background:linear-gradient(#597997,#b4e3e4 58%,#ffc682 59%,#e2965e 68%,#ffeace 69%)}
+.shelf h2{color:#fffeda;text-shadow:0 2px #365771}
+.jars,.prize{display:flex;justify-content:space-around;align-items:center}
+.jars{margin:6px auto 12px;gap:15px}
+.jar{flex:1}
+.jar i{display:block;height:118px;background:url("bottle.svg") center/contain no-repeat;position:relative}
+.jar.lit i{filter:drop-shadow(0 0 6px #fffac0)}
+.jar.lit i:before{content:'';position:absolute;inset:32% 21% 9%;background:url("baby.svg") center/contain no-repeat}
+.jar b{display:inline-block;min-width:98px;background:#fff6d0;border:2px solid #ac5532;color:#803522;border-radius:20px;font-size:15px;line-height:23px}
+.jar.lit b{border-color:#216e71;color:#1d5955;background:#cdffdd}
+.prize{gap:10px;color:#892c47;font-weight:bold;font-size:17px}
+.prize i{width:80px;height:61px;background:url("wings-0.svg") center/contain no-repeat}
+.prize strong{font-size:19px}
+.prize b{background:#ab3653;border:2px solid white;border-radius:20px;color:#fff4be;min-width:73px;line-height:32px}
+#hint{max-width:750px;font-size:17px}
+#rules{letter-spacing:1px}
+.check{padding:38px 16px}

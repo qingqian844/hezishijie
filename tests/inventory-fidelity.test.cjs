@@ -799,3 +799,20 @@ test('密使斗篷 · 八向仍可见原身体、脚步，卸下后恢复普通�
  assert.match(prompt.content.children.at(-1).textContent,/隐身斗篷.*半透明.*北京时间.*到期归还/);
  e.tabs[2].click();await settle();assert.equal(list.children.length,0);
 });
+
+test('爱之翼使用独立的五幅朝向图，八向跟随盒盖，不遮挡身体或沿用其他翅膀',async()=>{
+  const e=setup({caps:[['10272','爱之翼',0,'Infinity','cupid-v1']]},{hat:'default'},true);
+  await settle();
+  const artwork=new Set();
+  for(let d=0;d<8;d++){
+    const h=e.api.describeHat('10272',d),[x,y]=e.api.describeHat('10353',d).headAnchor.target;
+    assert.ok(h.seatFit&&h.showBody&&h.showFoot);
+    assert.equal(h.mirror,d>4);
+    assert.ok(Math.abs(h.left+h.width/2-x)<.01&&Math.abs(h.top+h.height*76/96-y)<.01);
+    assert.equal(h.src,'canvas/cupid/wings-'+Math.min(d,8-d)+'.svg');
+    const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',h.src),'utf8');
+    assert.match(svg,/viewBox="0 0 124 96"/);assert.doesNotMatch(svg,/script|<image|foreignObject|href="[^#]/i);
+    artwork.add(svg);
+  }
+  assert.equal(artwork.size,5);
+});

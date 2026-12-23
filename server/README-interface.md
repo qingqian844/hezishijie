@@ -1124,3 +1124,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 已登记隐卫在场景 5 的私有昆塔信息中可见 rabbit.target 与 rabbit.first。首次胜利记录含战报编号、时间、开战档位 envoy 和实际经验 xpAdded。其他玩家的公开资料不带该记录。
 
 `POST /api/kunta/action` 使用 startRabbit、scene、server、envoy、confirmed、expectedRevision、requestId。envoy 是玩家确认的预览档位，服务端按体验有效期复核。战斗使用独立键 event:rabbit，复用 expeditionTurn 与 leaveExpedition。开战和每回合都核对本人同一站台、房间及会话。首胜、经验和战报同事务，断线后同一请求可查原结果。
+
+### 寻找爱心宝宝（第 483 批）
+
+- GET /api/cupid 读取本人所在场景、站台、报名、三次来源、是否持有或在售和当前确认票据。POST /api/cupid/action 只接收 action（join 或 claim）、ticket、confirmed 为 true 和 requestId。要求本人在线且房间一致，在其他人家、战队房间不可办理。
+- cupid_actions 每人每种操作一份回执，同一请求和票据重试复用回执。cupid_finds 按本人和收获或胜利来源去重，与原结算同事务，至多三条。领奖前核对背包容量、现有盒帽和寄售，新增 10272 不自动换装。

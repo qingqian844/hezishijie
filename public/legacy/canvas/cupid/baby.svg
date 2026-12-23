@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 100">
+ <defs>
+  <radialGradient id="ruby" cx=".43" cy=".3" r=".75"><stop stop-color="#ffada3"/><stop offset=".63" stop-color="#ff456b"/><stop offset="1" stop-color="#b31453"/></radialGradient>
+ </defs>
+ <path d="M9 25C8 21 17 9 27 8S38 12 34 16Q20 25 18 31Z" fill="#fff5bd"/>
+ <path d="M54 92Q-3 52 7 24C16 1 40 5 54 25C69 4 96 2 102 29Q108 54 54 92Z" fill="url(#ruby)" stroke="#881a4f" stroke-width="4"/>
+ <path d="M17 30Q20 18 31 18" fill="none" stroke="white" stroke-width="6" stroke-linecap="round"/>
+ <g fill="#4f2242"><ellipse cx="34" cy="44" rx="4" ry="7"/><ellipse cx="73" cy="44" rx="4" ry="7"/></g>
+ <g fill="#ffb294"><ellipse cx="26" cy="54" rx="8" ry="4"/><ellipse cx="81" cy="54" rx="8" ry="4"/></g>
+ <path d="M46 54Q54 67 62 54" fill="#fff" stroke="#4f2242" stroke-linejoin="round" stroke-width="3"/>
+</svg>

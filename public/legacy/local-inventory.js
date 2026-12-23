@@ -263,6 +263,7 @@
     '10255':{prefix:'UI/leitai/10255-',width:54},'10256':{prefix:'UI/leitai/10256-',width:54},
     '10257':{prefix:'UI/leitai/10257-',width:54},
     '10260':{prefix:'UI/garage/heroes/10260-',width:56,version:'?v=video-434'},'10261':{prefix:'UI/garage/heroes/10261-',width:56},
+    '10272':{prefix:'canvas/cupid/wings-',width:62},
     '10267':{prefix:'canvas/ghost-party/witch-',width:62},springArtist:{prefix:'canvas/paint/artist-',width:52}};
   function eventHat(id,direction){
     const {prefix,width}=eventHats[id],unit=width/124;

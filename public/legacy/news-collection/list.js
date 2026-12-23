@@ -30,6 +30,13 @@
       if(reader.hidden&&!sports.hidden)host.postMessage({type:'box-world:news-sports',target},location.origin);
     });
   }
+  const cupid=document.getElementById('newsCupid');
+  if(cupid&&target){
+    cupid.hidden=false;
+    cupid.addEventListener('click',()=>{
+      if(reader.hidden&&!cupid.hidden)host.postMessage({type:'box-world:news-cupid',target},location.origin);
+    });
+  }
   const wings=document.getElementById('newsWings');
   if(wings&&target){
     wings.hidden=false;

@@ -79,3 +79,7 @@ body{margin:0;background:#f7eacc;color:#654421;font:15px/1.55 "Microsoft YaHei",
 #newsWings button span{display:block;color:#795117;font-size:13px}
 #newsWings button:hover,#newsWings button:focus-visible{background:#fffce8;outline:2px solid white;outline-offset:2px}
 #newsWings button:active{transform:translateY(1px);box-shadow:none}
+
+#newsCupid{float:right;margin:-3px 0 2px 8px;border:2px solid #a32d56;border-radius:8px;color:#87204b;
+ background:linear-gradient(#fff9ed,#ffacc8);font:inherit;font-weight:700;padding:3px 12px;cursor:pointer;box-shadow:0 2px #9b365b}
+#newsCupid:hover,#newsCupid:focus-visible{background:#fff;outline:2px solid #ba5274;outline-offset:2px}

@@ -41,7 +41,7 @@ function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(bo
 function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&slot!=='mask'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
-export function createKuntaStore({bountyFriend,activeTrial=()=>null,trialPeriods,unity,wings,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,isDeploymentDraining}={}){
+export function createKuntaStore({canRescue,rescueTower,bountyFriend,activeTrial=()=>null,trialPeriods,unity,wings,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,isDeploymentDraining}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_item_ranks(
@@ -217,7 +217,7 @@ export function createKuntaStore({bountyFriend,activeTrial=()=>null,trialPeriods
   const after=deriveKuntaCombat(state,gear).combat;
   if(after.level>before.level)growth.promotion={from:{level:before.level,...before.stats.total},to:{level:after.level,...after.stats.total}};
  }
- function finishTower(account,state,b,status){
+ function finishTower(account,state,b,status,context){
   if(b.status!=='active')return null;b.status=status;b.endedAt=now();b.qualified=status==='won'&&b.attacks>0&&b.enemyHp===0;b.receiptId='kunta-tower:'+b.id;
   const growth={kind:'kuntaTowerSettlement',receiptId:b.receiptId,battleId:b.id,targetId:b.target.targetId,floor:b.target.floor,outcome:status,qualified:b.qualified,
    rulesVersion:b.rulesVersion,xpAdded:0,itemsGranted:[],worldCoins:0,economicReward:null};
@@ -226,6 +226,10 @@ export function createKuntaStore({bountyFriend,activeTrial=()=>null,trialPeriods
   if(b.qualified&&Number.isSafeInteger(b.sportsWeek)&&b.endedAt>=b.startedAt&&
      unity?.slot(account,'tower',b.startedAt)===b.sportsWeek&&unity.slot(account,'tower',b.endedAt)===b.sportsWeek){
    growth.sports=unity.award(account,'tower',b.id,b.endedAt,towerRings(b.combat.level,b.target.level));
+  }
+  if(b.cupid&&b.qualified){
+   const baby=rescueTower?.(actor(account),context,b);
+   if(baby)growth.cupid=baby;
   }
   applyTowerPrize(account,state,b,growth);
   if(growth.xpAdded>0&&Number.isSafeInteger(b.wingWeek)){
@@ -339,8 +343,9 @@ export function createKuntaStore({bountyFriend,activeTrial=()=>null,trialPeriods
    dto.towerMisses={...state.towerMisses};
    dto.summerCase=caseProgress(state,rows);
    dto.towerPrizes=paidTowerResults(account,now()).map(({targetId,outcome})=>({targetId,outcome}));
-   dto.tower=tower?{...Object.fromEntries(Object.entries(clone(tower)).filter(([key])=>key!=='missionScope'&&key!=='sportsWeek'&&key!=='wingWeek')),growth:towerGrowth,receipt:tower.receiptId?{id:tower.receiptId,kind:'kuntaTower',battleId:tower.id,targetId:tower.target.targetId,floor:tower.target.floor,returnScene:tower.returnScene,outcome:tower.status,qualified:tower.qualified,
+   dto.tower=tower?{...Object.fromEntries(Object.entries(clone(tower)).filter(([key])=>key!=='missionScope'&&key!=='sportsWeek'&&key!=='wingWeek'&&key!=='cupid')),growth:towerGrowth,receipt:tower.receiptId?{id:tower.receiptId,kind:'kuntaTower',battleId:tower.id,targetId:tower.target.targetId,floor:tower.target.floor,returnScene:tower.returnScene,outcome:tower.status,qualified:tower.qualified,
     xpAdded:towerGrowth?.xpAdded??0,itemsGranted:clone(towerGrowth?.itemsGranted??[]),worldCoins:towerGrowth?.worldCoins??0,economicReward:clone(towerGrowth?.economicReward??null),
+    ...(towerGrowth?.cupid?{cupid:clone(towerGrowth.cupid)}:{}),
     ...(towerGrowth?.summerCase?{summerCase:clone(towerGrowth.summerCase)}:{}),
     ...(towerGrowth?.wear?{wear:clone(towerGrowth.wear)}:{}),
     ...(towerGrowth?.treasure?{treasure:towerGrowth.treasure}:{}),
@@ -741,6 +746,7 @@ export function createKuntaStore({bountyFriend,activeTrial=()=>null,trialPeriods
       if(!progress.owned)b.summer.caseStart=progress.wins;
      }
      freezeCard(state,b);
+     if(canRescue?.(profile,context))b.cupid=true;
      const week=unity?.slot(account,'tower',b.startedAt);
      if(week!=null){requireContestFloor(account,b,context);b.sportsWeek=week;}
      const wingWeek=wings?.slot(account,'rush',b.startedAt);
@@ -772,13 +778,13 @@ export function createKuntaStore({bountyFriend,activeTrial=()=>null,trialPeriods
       }
       if(!outcome)throw new Error('Authoritative tower skip failed to terminate');
       b.skipPayment={receipt:clone(r),strategy:'attack',turnsSimulated:b.turn-initialTurn};
-      result.growth=finishTower(account,state,b,outcome);b.log.push(b.status==='won'?'胜利，服务器已保存正式塔战回执。':'本次塔战结束。');writeTower(account,b);
+      result.growth=finishTower(account,state,b,outcome,context);b.log.push(b.status==='won'?'胜利，服务器已保存正式塔战回执。':'本次塔战结束。');writeTower(account,b);
       result.skipPayment=clone(b.skipPayment);result.message=b.status==='won'?'已消耗2盒晶，按正常战斗计算获得胜利':'已消耗2盒晶，按正常战斗计算本次落败';
      }else if(body.action==='abandonTower'){result.growth=finishTower(account,state,b,'abandoned');result.message='已结束塔战，返回使命之塔 '+b.floor+' 层';}
      else{
       if(!activeTower(account,b))fail(409,'KUNTA_TOWER_SCENE','塔战场景已经变化');if(body.turn!==b.turn)fail(409,'KUNTA_TURN','塔战回合已经变化，请刷新');if(now()<b.nextTurnAt)fail(429,'KUNTA_TURN_FAST','请等待当前行动结束');
        if(body.move==='focus'&&b.focusUsed)fail(409,'KUNTA_FOCUS_USED','每场塔战只能凝神一次');const {line,outcome}=advanceTowerCombat(b,body.move,now());
-       if(outcome){result.growth=finishTower(account,state,b,outcome);b.log.push(b.status==='won'?'胜利，服务器已保存正式塔战回执。':'本次塔战结束。');writeTower(account,b);}
+       if(outcome){result.growth=finishTower(account,state,b,outcome,context);b.log.push(b.status==='won'?'胜利，服务器已保存正式塔战回执。':'本次塔战结束。');writeTower(account,b);}
       else{writeTower(account,b);state.revision++;write(account,state);}result.message=line;
      }
     }else{

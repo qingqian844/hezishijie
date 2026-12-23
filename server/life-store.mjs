@@ -70,7 +70,7 @@ function growthRules(crop,legacy=false){
 }
 function levelFor(xp) {let level=1;for(let i=1;i<RULES.xpLevels.length;i++)if(xp>=RULES.xpLevels[i])level=i+1;return level;}
 
-export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
+export function createLifeStore({rescueHarvest,grantPrinceEgg,princeEggStatus,activeTrial,season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
   const themes=createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem});
   db.exec(`CREATE TABLE IF NOT EXISTS farms(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS homes(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
@@ -561,6 +561,11 @@ export function createLifeStore({grantPrinceEgg,princeEggStatus,activeTrial,seas
               ...(plot.foodBonus?{foodBonus:plot.foodBonus}:{}),...(plot.boostBonus?{boostBonus:plot.boostBonus}:{})};
             hook={action:'harvest',plot:plot.id,cropId:crop.id,quantity:amount};
             message=`收获 ${amount} 份${crop.name}，获得 ${earnedXp} 点经验`;
+            const baby=rescueHarvest?.(profile,context,receiptId,time);
+            if(baby){
+              detail.cupid=baby;
+              message+='，找到爱心宝宝！第 '+baby.slot+' 瓶已点亮';
+            }
             // Harvest time determines the event, even if the crop grew last week.
             // Keep ordinary farming outside the event independent of sports.
             if(profile.scene==='farm'&&season?.happy?.slot(account,'harvest',time)!=null){
