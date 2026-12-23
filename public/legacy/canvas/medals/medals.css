@@ -89,3 +89,24 @@ h2,p{margin:0}h2{font-size:20px;color:#832e09}
 #list.careers .medal button{min-width:146px;font-size:15px}
 #nav:has(button:nth-child(10)){gap:4px}
 #nav:has(button:nth-child(10)) button{padding-inline:6px;font-size:13px}
+
+main{position:relative}
+#nav button.trial-tab{position:absolute;right:46px;top:17px;min-width:148px;font-size:16px;padding:8px 13px}
+#list.trials{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+.trial-card{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;padding:7px;gap:4px;
+ background:linear-gradient(#fffbea,#ffe3b0);border:2px solid #6d3613;border-radius:16px;box-shadow:inset 0 0 0 3px #fff9d7}
+.trial-card.ready{background:linear-gradient(#fffad1,#ffc85e)}
+.trial-card.equipped{border-color:#9e3611;background:linear-gradient(#ffe9b5,#f9945e)}
+.trial-card img{width:100%;height:72px;filter:grayscale(.84);opacity:.7}
+.trial-card:is(.ready,.equipped) img{filter:drop-shadow(0 2px 1px #a7593b80);opacity:1}
+.trial-card h2{font-size:17px;letter-spacing:0}
+.trial-card p{font-size:14px;line-height:1.3;margin-top:4px}
+.trial-card button{min-width:56px;font-size:16px;padding:8px 5px}
+
+#nav .pending::after{right:2px;top:2px;width:9px;height:9px}
+#nav .pending{padding-inline-end:15px}
+.trial-progress{display:flex;grid-column:span 2;align-items:center;justify-content:space-between;padding:10px 22px;
+ background:linear-gradient(#824022,#723218);border-radius:16px;border:2px solid #632907;box-shadow:inset 0 0 0 3px #985834}
+.trial-progress h2{font-size:18px;color:#ffe677}
+.trial-progress p{margin-top:5px;font-size:15px;color:#fff8d4}
+.trial-progress button{font-size:16px;padding:9px 17px}

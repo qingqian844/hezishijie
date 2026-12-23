@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {memoryCards,spendMemoryCard} from './memory-store.mjs';
 import {here as dutyStation} from '../public/legacy/canvas/duty/stops.mjs';
 import {ApiError} from './auth.mjs';
+import {kuntaMedals,trialProgress} from './kunta-medals.mjs';
 import {PROFESSION_COURSES} from './profession-catalog.mjs';
 
 // Only medals with a corresponding playable event have an unlock rule.
@@ -26,7 +27,8 @@ const catalog=[
   {id:'career-chef',name:'爱吃饭勋章',rule:'妙手小厨师 · 学完「为何要吃饭」两颗星。',source:'career',course:'chef-food'},
   {id:'career-gamer',name:'智趣高手勋章',rule:'游戏达人 · 完成「五子连珠」的五道实习题。',source:'career',course:'gamer-grid'},
   {id:'career-angel',name:'爱心天使勋章',rule:'白衣小天使 · 完成「陪伴精灵」的五道实习题。',source:'career',course:'angel-care'},
-  {id:'career-racer',name:'车库新星勋章',rule:'小赛车手 · 完成「车库报到」的五道实习题。',source:'career',course:'racer-garage'}
+  {id:'career-racer',name:'车库新星勋章',rule:'小赛车手 · 完成「车库报到」的五道实习题。',source:'career',course:'racer-garage'},
+  ...kuntaMedals
 ];
 const fail=(code,message,status=409)=>{throw new ApiError(status,'MEDAL_'+code,message);};
 const seal=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
@@ -120,8 +122,13 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const worn=wornMedal(p),victories=ringAwards(account,now());
     const courses=new Map(db.prepare('SELECT course_id,completed FROM profession_progress WHERE account=?').all(account)
       .map(row=>[row.course_id,row.completed]));
+    const trials=trialProgress(db,account);
     const rows=catalog.map(({id,name,rule,source,course})=>{
       const required=course&&PROFESSION_COURSES.find(c=>c.id===course);
+      if(source==='trial'){
+        const count=id.startsWith('trial-area-')?trials.counts.get(id)??0:undefined;
+        return {id,name,rule,source,owned:owns(p,id),eligible:trials.earned.has(id),...(count==null?{}:{count})};
+      }
       const eligible=source==='ring'?victories.has(id):source==='career'?
         !!required&&courses.get(course)===required.total:progress[source];
       return {id,name,rule,source,owned:owns(p,id),eligible};

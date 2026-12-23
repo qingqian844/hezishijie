@@ -1129,3 +1129,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/cupid 读取本人所在场景、站台、报名、三次来源、是否持有或在售和当前确认票据。POST /api/cupid/action 只接收 action（join 或 claim）、ticket、confirmed 为 true 和 requestId。要求本人在线且房间一致，在其他人家、战队房间不可办理。
 - cupid_actions 每人每种操作一份回执，同一请求和票据重试复用回执。cupid_finds 按本人和收获或胜利来源去重，与原结算同事务，至多三条。领奖前核对背包容量、现有盒帽和寄售，新增 10272 不自动换装。
+
+### 隐卫试炼勋章（第 484 批）
+
+- GET /api/medals 的 wall.rows 增加 trial-tower-1 至 9 和 trial-area-1 至 14。source 为 trial，副本项的 count 是不同首胜数。服务端查本人新旧两张塔战结算表，只认同层守关目标的有效胜利。副本查 kunta_events 的 expedition 首胜回执，区域、关卡、图鉴键和物品要全部吻合。
+- 复用 POST /api/medals/action 的 claim、wear、remove、场景票据和重复请求回执。名片沿用 id、name、worn，不公开试炼进度。

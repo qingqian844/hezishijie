@@ -180,3 +180,26 @@
  filter:drop-shadow(0 1px 1px #4b295c88)
 }
 #garageWorkshopLayer .garage-dressed img.garage-painted-base{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain}
+[data-medal="trial-tower-1"]{--medal-icon:url("canvas/medals/trial-tower-1.svg")}
+[data-medal="trial-tower-2"]{--medal-icon:url("canvas/medals/trial-tower-2.svg")}
+[data-medal="trial-tower-3"]{--medal-icon:url("canvas/medals/trial-tower-3.svg")}
+[data-medal="trial-tower-4"]{--medal-icon:url("canvas/medals/trial-tower-4.svg")}
+[data-medal="trial-tower-5"]{--medal-icon:url("canvas/medals/trial-tower-5.svg")}
+[data-medal="trial-tower-6"]{--medal-icon:url("canvas/medals/trial-tower-6.svg")}
+[data-medal="trial-tower-7"]{--medal-icon:url("canvas/medals/trial-tower-7.svg")}
+[data-medal="trial-tower-8"]{--medal-icon:url("canvas/medals/trial-tower-8.svg")}
+[data-medal="trial-tower-9"]{--medal-icon:url("canvas/medals/trial-tower-9.svg")}
+[data-medal="trial-area-1"]{--medal-icon:url("canvas/medals/trial-area-1.svg")}
+[data-medal="trial-area-2"]{--medal-icon:url("canvas/medals/trial-area-2.svg")}
+[data-medal="trial-area-3"]{--medal-icon:url("canvas/medals/trial-area-3.svg")}
+[data-medal="trial-area-4"]{--medal-icon:url("canvas/medals/trial-area-4.svg")}
+[data-medal="trial-area-5"]{--medal-icon:url("canvas/medals/trial-area-5.svg")}
+[data-medal="trial-area-6"]{--medal-icon:url("canvas/medals/trial-area-6.svg")}
+[data-medal="trial-area-7"]{--medal-icon:url("canvas/medals/trial-area-7.svg")}
+[data-medal="trial-area-8"]{--medal-icon:url("canvas/medals/trial-area-8.svg")}
+[data-medal="trial-area-9"]{--medal-icon:url("canvas/medals/trial-area-9.svg")}
+[data-medal="trial-area-10"]{--medal-icon:url("canvas/medals/trial-area-10.svg")}
+[data-medal="trial-area-11"]{--medal-icon:url("canvas/medals/trial-area-11.svg")}
+[data-medal="trial-area-12"]{--medal-icon:url("canvas/medals/trial-area-12.svg")}
+[data-medal="trial-area-13"]{--medal-icon:url("canvas/medals/trial-area-13.svg")}
+[data-medal="trial-area-14"]{--medal-icon:url("canvas/medals/trial-area-14.svg")}

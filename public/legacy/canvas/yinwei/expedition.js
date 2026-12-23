@@ -990,6 +990,9 @@
    if(won&&route()?.id===b.target.id&&b.target.depth&&b.target.depth<route().stages.length)selected=b.target.depth;
    change('route');
   },'ex-mini',!route()),button('返回场景',close,'ex-mini'));
+  if(won&&b.target.depth===6&&!b.target.raid)controls.append(button('试炼勋章',()=>host.postMessage({
+   type:'box-world:journey-go',rule:'trial-wall',destination:'trial',target:{account:owner,scene,server}
+  },root.location.origin),'ex-mini',busy||!!retry));
   if(won&&b.target.depth===0){
    const school=data.raids?.find(s=>s.scene===scene&&s.campus?.guards.includes(b.target.id));
    if(school){

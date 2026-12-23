@@ -244,3 +244,8 @@
  background:#fff1db url("../cupid/baby.svg") 7px center/38px auto no-repeat;border:2px solid #d44864;border-radius:22px;
  font:bold 17px/34px sans-serif;cursor:pointer;box-shadow:inset 0 -4px #ffcbcc,0 3px 0 #882c39}
 .tw-cupid:hover,.tw-cupid:focus-visible{background-color:white;outline:3px solid #ffd373}
+
+.tw-trial-wall{position:absolute;left:11px;bottom:74px;z-index:13;border:3px solid #fff3d7;border-radius:25px;
+ height:41px;padding:0 9px 0 38px;font:bold 17px Arial,sans-serif;cursor:pointer;color:#64290e;
+ background:#ffdc76 url(../medals/trial-tower-1.svg) 4px center/30px 33px no-repeat;box-shadow:0 2px 2px #34190299}
+.tw-trial-wall:hover,.tw-trial-wall:focus-visible{background-color:white;outline:3px solid #ffd373}

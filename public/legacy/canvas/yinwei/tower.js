@@ -440,6 +440,9 @@
     const p=root.BoxBattleBoard.panel(won?'战斗胜利':b.status==='lost'?'战斗失败':'本场战斗已结束','tw-result '+b.status+(awarded?' prize-board':''),stage.live);
     root.BoxBattleBoard.caseResult(p.parentNode,b);
     if(r.summerCase)caseDrop(p.parentNode,r.summerCase);
+    if(won&&r.qualified&&b.target.targetId===999+b.floor*5)p.parentNode.append(button('试炼勋章　›',()=>host.postMessage({
+      type:'box-world:journey-go',rule:'trial-wall',destination:'trial',target:{account:actor,scene,server}
+    },root.location.origin),'tw-trial-wall',!!retryBody));
     if(r.cupid)p.parentNode.append(button('爱心宝宝　'+r.cupid.slot+' / 3　›',()=>host.postMessage({
       type:'box-world:journey-go',rule:'cupid',destination:'progress',target:{account:actor,scene,server}
     },root.location.origin),'tw-cupid',!!retryBody));
