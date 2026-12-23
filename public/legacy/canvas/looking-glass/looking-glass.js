@@ -5,7 +5,9 @@
   let showing;
   const portraits={米诺:'../../UI/spirit-learning/mino-v1.svg',菠菜:'../summer/spinach.svg',
     奶泡:'../../map/npc/restored/park-snack.svg',
-    巴拉布市长:'../../world-atlas/assets/characters/mayor-classic.png','Panda 神':'../../map/npc/panda.png'};
+    巴拉布市长:'../../world-atlas/assets/characters/mayor-classic.png','Panda 神':'../../map/npc/panda.png',
+    啾啾:'../../world-atlas/assets/characters/jiujiu.png',铁甲守卫:'../../map/npc/ironGuard.png',
+    小帅菇:'../../UI/expeditions/mushroom.svg'};
   // 7k7k 530049、5068 115026 给出了相遇顺序。途中落点、对白和调查题为本地补写。
   const strange=[
     ['wish','tribe','拾镜','米诺','土著部落的闪光',
@@ -50,8 +52,36 @@
       '奇怪的小盒子们身上都有这种镜子。去干巴巴湿地的魔法树屋，请 Panda 神翻开魔法书。',
       [['完全相同','same'],['和记载不同','different']]]
   ];
-  const stories={strange,pocket};
+  // 5068 116271、117144。用剧情转场呈现「次日」，未找到现实冷却时长。
+  const secret=[
+    ['trace','6','大小眼','大小眼','是谁做的小镜子？',
+      '兔子怪偷偷造出了那些镜子。每次开工，它都得先弄到仙菇。要让它停工，咱们得先守住什么？',
+      '去吐哈拉沙漠，点金边小镜子。大小眼知道谁在制作小镜子。',
+      [['水晶','stone'],['仙菇','mushroom'],['星星','star']]],
+    ['plan','book','啾啾','啾啾','派谁去守仙菇？',
+      '龙嘴那边可得有人看着。我想到了！潜水客栈的小帅菇是木系精灵，它一定愿意帮忙。快去问问它吧。',
+      '得让兔子怪拿不到仙菇。去巴拉布城东的盒子书屋，请啾啾出个主意。','记下小帅菇的住处'],
+    ['invite','inn','请帮手','小帅菇','龙嘴的新守卫',
+      '看守仙菇的事就交给我！不过，去龙嘴的路可远了。能帮我准备五份米当老当干粮吗？',
+      '到城东码头租一顶鲨鱼帽，戴好后去马里亚纳的潜水客栈，点镜子请小帅菇出马。','答应准备干粮'],
+    ['supply','inn','干粮','小帅菇','五份米当老',
+      '米当老带来了吗？装进背包我就出发，绝不让兔子怪再拿走一棵仙菇！',
+      '在咖啡馆二楼点「快餐对对碰」，交换相邻格凑成三个，点「收好食材」。攒满五份后，从手册回潜水客栈找小帅菇。','交付五份米当老'],
+    ['learn','midao','守卫','铁甲守卫','从哪儿找回真魔镜？',
+      '菠菜要找魔镜母体？它在怪博士手里！明天怪博士会去包一笼那里吃包子。先去赛车场问松鼠，它认得那条路。',
+      '小帅菇已经带着干粮去龙嘴了。怎样才能让大家清醒过来？从中央车站进密道找铁甲守卫。','记下明天的去向'],
+    ['track','raceTrack','松鼠','松鼠','赛车场的目击者',
+      '怪博士老来这边转悠，听说他明天要去吃早饭。还记得铁甲守卫提过的包一笼在哪儿吗？',
+      '去 BOX 乐园的赛车场，请松鼠帮忙确认怪博士的去向。',
+      [['咖啡馆','cafe'],['包子铺','buns'],['潜水客栈','inn']]],
+    ['recover','baozipu','取镜','菠菜','次日清晨 · 包子铺',
+      '包一笼端出了热包子。怪博士放下了手里的魔镜，跟我一起把它拿回来吧！',
+      '次日一早，和菠菜去巴拉布城西的包子铺，向怪博士取回魔镜母体。','一起取回魔镜母体']
+  ];
+  const stories={strange,pocket,secret};
+  let expectedLeft;
   const endings={
+    secret:['沉默的魔镜母体','你和菠菜拿到了魔镜母体。可是，无论怎么呼唤，镜子里都没有声音。看来还得请教 Panda 神。','第三章调查完成 · 小帅菇已去龙嘴，魔镜母体记在调查簿里。'],
     strange:['车站里的怪事','不止米诺和奶泡。车站里好几个小盒子也像变了个人，有人还为了一点小事吵了起来。究竟发生了什么？',
       '第一章调查完成 · 你和菠菜记下了中央车站的变化。'],
     pocket:['一面，还是许多面？','Panda 神合上书。小盒子手里的镜子和书里写的不同。是谁造出了那么多面小镜子？菠菜想到了怪博士，还得继续找证据。','第二章调查完成 · 还得查一查，怪博士和这些镜子有什么关系。']
@@ -66,17 +96,26 @@
       const {step,marks,done}=state;
       if(!Number.isSafeInteger(step)||step<0||step>scenes.length||step!==(saved?.step??0)||
         marks!==0||(saved?.marks??0)!==0||done!==(step===scenes.length)||!ready&&step!==0)return false;
+      if(key==='secret'){
+        const f=state.rations;
+        if(step===3?f?.id!=='12060'||f.name!=='米当老'||!Number.isSafeInteger(f.n)||f.n<0:f!==undefined)return false;
+      }
       ready=ready&&done;
     }
     if(!b)return !r;
     const story=b.story,state=v.books[story];
     if(!Object.hasOwn(stories,story)||!state)return false;
     const {step,marks}=state,task=stories[story][step-1];
+    if(story==='secret'&&b.action==='supply'){
+      const row=r?.exchange?.[0];
+      if(!Array.isArray(r?.exchange)||r.exchange.length!==1||row?.id!=='12060'||row.count!==5||
+        !Number.isSafeInteger(row.left)||row.left<0||row.left!==expectedLeft)return false;
+    }else if(r?.exchange!==undefined)return false;
     return !!task&&!!r&&typeof replayed==='boolean'&&r.story===story&&r.ticket===b.ticket&&
       r.after===state.ticket&&r.after!==r.ticket&&task[0]===b.action&&task[1]===v.scene&&
       r.answer===b.answer&&r.step===step&&r.marks===marks&&r.changed===true&&r.reward===undefined;
   }
-  function draw({$,source,scene,list,nav,note,button,el,go,send,redisplay}){
+  function draw({$,source,scene,list,nav,note,button,el,go,send,redisplay,check,refresh}){
     const books=source.summer.books,current=active(books)?.chapter||chapters.at(-1);
     if(!showing||showing!==current.key&&!books[showing].done)showing=current.key;
     const story=showing,route=stories[story],index=chapters.findIndex(c=>c.key===story);
@@ -105,7 +144,27 @@
       if(chapters[index+1])turn(index+1,'翻到下一章','accept');
     }
     else if(['dada','divingroom'].includes(scene))note('请先结束航行或潜水，进度已记在手册里。');
-    else if(here&&Array.isArray(control)){
+    else if(action==='supply'){
+      const {n}=books.secret.rations;
+      const bag=el('div',null,'rations'),food=image('../supperzzle/img/uni/1.png');
+      bag.append(food,el('b','已收好 · 米当老　'+n+' / 5'));copy.append(bag);
+      if(n<5){
+        note('还差 '+(5-n)+' 份。先到咖啡馆上二楼，点「快餐对对碰 · 收食材」。');
+        const label=scene==='coffee2'?'打开快餐对对碰':scene==='coffee'?'上咖啡馆二楼':'去咖啡馆';
+        button(nav,label,()=>go('pantry',story,true),'accept');
+        button(nav,'刷新数量',refresh);
+      }else if(here){
+        note('只用食材柜里的五份。未收好的棋盘可以继续玩。');
+        button(nav,control,()=>{
+          expectedLeft=n-5;
+          check('把五份米当老交给小帅菇，送它去龙嘴看守仙菇？',{...move,answer:'food'},
+            '食材柜里的米当老将从 '+n+' 份变成 '+expectedLeft+' 份。');
+        },'accept');
+      }else{
+        note('干粮准备好了。戴上鲨鱼帽，回潜水客栈点小镜子。');
+        button(nav,scene===room?'查看现场':'给小帅菇送干粮',()=>go(room,story,true),'accept');
+      }
+    }else if(here&&Array.isArray(control)){
       const choices=el('div');
       if(action==='compare'){
         const records=el('div');
@@ -128,6 +187,9 @@
       const label=scene===room?'查看现场':room==='tribe'?(voyage[scene]||'出发去恐龙岛'):chapter.scenes[step][2];
       note(room==='tribe'&&scene==='matou'?'先点码头的泳帽租用并戴好，再乘哒哒号。':'到达后点金边小镜子，调查下一条线索。');
       button(nav,label,()=>go(room,story,true),'accept');
+    }
+    if(story==='secret'&&source.receipt?.action==='supply'){
+      note((source.replayed?'核对原单，没有重复扣除。':'小帅菇收下了五份干粮。')+'米当老剩 '+source.receipt.exchange[0].left+' 份。');
     }
     if(index>0&&(!here||done))turn(index-1,'上章记录','quiet');
     button(nav,'返回场景',()=>go(),'quiet');

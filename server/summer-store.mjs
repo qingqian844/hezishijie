@@ -17,6 +17,9 @@ const stories={
   // 5068 115590。市长委托、口袋、小镜子和魔法书。
   pocket:[['brief','townHall'],['shadow','coffee'],['inspect','peanutplanet','moon'],
     ['match','10'],['crowd','1','glass'],['decode','treeHouse','different']],
+  // 5068 116271、117144 的线索顺序，五份米当老沿用食材柜 12060。
+  secret:[['trace','6','mushroom'],['plan','book'],['invite','inn'],['supply','inn','food'],
+    ['learn','midao'],['track','raceTrack','buns'],['recover','baozipu']],
   // 7k7k 500545. Keep the two gifts in the task book, with no sale price.
   captain:[['visit','nongshe'],['ask','ballRoom'],['request','ranch'],
     ['trade','ranch','herbs'],['collect','inn'],['return','nongshe']],
@@ -39,7 +42,7 @@ const fail=(id,text,status=409)=>{throw new ApiError(status,'SUMMER_'+id,text);}
 const validHat=p=>['space','10007'].includes(String(p.outfit?.hat))&&
   p.inventory.caps.some(row=>['space','10007'].includes(String(row?.[0])));
 
-export function createSummerStore({db,one,run,transaction,herbs,requireProfile,getLiveActor,isDeploymentDraining,persist,inBattle}){
+export function createSummerStore({db,one,run,transaction,herbs,rations,requireProfile,getLiveActor,isDeploymentDraining,persist,inBattle}){
   db.exec(`CREATE TABLE IF NOT EXISTS summer_receipts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL, receipt TEXT NOT NULL,PRIMARY KEY(account,request_id)
@@ -56,10 +59,11 @@ export function createSummerStore({db,one,run,transaction,herbs,requireProfile,g
       const {step=0,marks=0}=profile.summerStories?.[key]||{};
       const spent=key==='frog'&&profile.summerStories?.frog?.spent===true;
       const dates=key==='duanwu'&&profile.summerStories?.duanwu?.dates===1?1:0;
-      const stock=key==='captain'&&step===3?herbs(profile):null;
+      const stock=step===3?(key==='captain'?herbs(profile):key==='secret'?rations(profile):null):null;
       const ticket=createHash('sha256').update(JSON.stringify(['summer-v1',account,session,server,
         scene,live.owner||'',live.teamId??null,key,step,marks,...(spent?['spent']:[]),...(dates?['date']:[]),...(stock?[stock.revision]:[])])).digest('hex').slice(0,32);
-      books[key]={step,marks,ticket,done:step===route.length,...(key==='captain'?
+      books[key]={step,marks,ticket,done:step===route.length,
+        ...(key==='secret'&&stock?{rations:stock.rations}:{}),...(key==='captain'?
         {milk:step===4||step===5,pearl:step===5,...(stock?{herbs:stock.herbs}:{})}:key==='mirage'?
         {rainbowStones:profile.inventory.gems.filter(rainbow).length,equipped:step>=3}:
         key==='frog'?{spent}:key==='duanwu'?{dates}:{})};
@@ -88,13 +92,14 @@ export function createSummerStore({db,one,run,transaction,herbs,requireProfile,g
           fail('CONFLICT','回执已变化，请从手册重新查看。');
         return {...before,receipt,replayed:true};
       }
-      if(story==='pocket'&&!v.books.strange.done)fail('CHAPTER','请先在中央车站结束上一章调查。');
+      if(story==='pocket'&&!v.books.strange.done||story==='secret'&&!v.books.pocket.done)
+        fail('CHAPTER','请先完成上一章魔镜调查。');
       const picking=story==='duanwu'&&action==='pick';
       const current=picking&&book.step===1&&p.scene==='7'?['pick','7','calamus']:route[book.step];
       if(!current||current[0]!==action||book.ticket!==ticket)fail('ORDER','线索有变化，请重新翻开手册。');
       if(current[1]!==p.scene||p.visitOwner||p.visitTeamId)fail('PLACE','请到线索标记的地点再试。');
       if(['10','spaceStation','peanutplanet','blackHole'].includes(p.scene)&&!v.helmet)fail('HELMET','请先戴好太空头盔。');
-      if(story==='captain'&&['ballRoom','inn'].includes(p.scene)&&
+      if(['captain','secret'].includes(story)&&['ballRoom','inn'].includes(p.scene)&&
         (!['shark','10033'].includes(String(p.outfit?.hat))||
          !p.inventory.caps.some(row=>['shark','10033'].includes(String(row?.[0])))))
         fail('SHARK','请先戴好码头的鲨鱼帽。');
@@ -102,7 +107,11 @@ export function createSummerStore({db,one,run,transaction,herbs,requireProfile,g
       if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
       let {step,marks}=book,spent=false;
       let exchange;
-      if(story==='captain'&&action==='trade'){
+      if(story==='secret'&&action==='supply'){
+        const {rations:food}=rations(p,true);
+        exchange=[{id:food.id,count:5,left:food.n}];
+        step++;
+      }else if(story==='captain'&&action==='trade'){
         const before=herbs(p,true).herbs;
         exchange=before.map(({id,n})=>({id,count:3,left:n-3}));
         step++;

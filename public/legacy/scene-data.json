@@ -124,6 +124,11 @@
         "id": "ringGate",
         "type": 1,
         "label": "擂台赛"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 密道"
       }
     ],
     "doors": [
@@ -539,6 +544,11 @@
         "id": "chargeFriend",
         "type": 0,
         "label": "朋友充电"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 赛车场"
       }
     ],
     "doors": [
@@ -689,6 +699,11 @@
         "id": "pearlFindbaozipu",
         "type": 0,
         "label": "拾取小力菠菜"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 包子铺"
       }
     ],
     "doors": [
@@ -1055,6 +1070,11 @@
         "id": "editorBird",
         "type": 0,
         "label": "啾啾"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 盒子书屋"
       }
     ],
     "doors": [
@@ -1970,6 +1990,11 @@
         "id": "expedition2301",
         "type": 0,
         "label": "张梁 Lv1"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 吐哈拉沙漠"
       }
     ],
     "doors": [
@@ -2414,6 +2439,11 @@
         "id": "kitchenInn",
         "type": 0,
         "label": "客栈收套餐"
+      },
+      {
+        "id": "glassClue",
+        "type": 0,
+        "label": "魔镜 · 潜水客栈"
       }
     ],
     "doors": [

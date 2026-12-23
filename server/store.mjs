@@ -469,7 +469,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const blessings=createBlessingsStore({db,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});
   const summerSale=createSummerSale({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining,persist,
     reserved:(a,id)=>flea.isFleaReserved(a,'caps',id)});
-  const summer=createSummerStore({db,one,run,transaction,herbs:(p,exchange)=>captainHerbs(p,exchange),requireProfile,getLiveActor,isDeploymentDraining,persist,
+  const summer=createSummerStore({db,one,run,transaction,herbs:(p,exchange)=>captainHerbs(p,exchange),
+    rations:(p,exchange)=>mirrorRations(p,exchange),requireProfile,getLiveActor,isDeploymentDraining,persist,
     inBattle:account=>worldBattles?.isWorldBattleBusy(account)});
   const mariana=createMarianaStore({db,one,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});
   const reporters=createReportersStore({db,one,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});
@@ -511,7 +512,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     areFriends:(a,b)=>{const [low,high]=[a,b].sort();return a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);},
     onCarPk:missions.missionHooks.carPk,onCommitted:onGaragePkCommitted});
   oasis=createOasisStore({sagaRound:(...args)=>sagaRound(...args),db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
-  const {grantHerb,captainHerbs,...kitchen}=createKitchenStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,
+  const {grantHerb,captainHerbs,mirrorRations,...kitchen}=createKitchenStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,
     isDeploymentDraining,markMissionGame,missionHooks:missions.missionHooks});
   const echoes=createEchoStore({db,one,run,transaction,now,requireProfile,getLiveActor});
   rafts=createRaftStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});

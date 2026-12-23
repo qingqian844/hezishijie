@@ -4,7 +4,9 @@
   'use strict';
   const sites={
     tribe:['dinosaur','tribe'],coffee:['3','cafe'],10:['10','glassClue'],
-    peanutplanet:['10','planet'],1:['1','glassClue'],townHall:['4','townHall'],treeHouse:['7','treeHouse']
+    peanutplanet:['10','planet'],1:['1','glassClue'],townHall:['4','townHall'],treeHouse:['7','treeHouse'],
+    6:['6','glassClue'],book:['4','book'],inn:['8','inn'],midao:['1','secretWay'],raceTrack:['2','raceTrack'],
+    baozipu:['3','baozipu']
   };
   const chapters=[
     {key:'strange',title:'古怪的米诺',start:'米诺在恐龙岛找到一面会说话的镜子。去土著部落，听听她许了个什么愿吧！',
@@ -12,7 +14,11 @@
         ['peanutplanet','呼唤米诺','去花生星球'],['1','车站调查','回中央车站']]},
     {key:'pocket',title:'米诺的古怪魔镜',start:'巴拉布市长接到了好几份争吵的报告。跟上米诺，看看她口袋里藏着什么。',
       scenes:[['townHall','市长委托','去议事厅'],['coffee','菠菜的发现','去咖啡馆'],['peanutplanet','米诺的口袋','去花生星球'],
-        ['10','奶泡的镜子','前往梦乡'],['1','人群里的光','回中央车站'],['treeHouse','查魔法书','去魔法树屋']]}
+        ['10','奶泡的镜子','前往梦乡'],['1','人群里的光','回中央车站'],['treeHouse','查魔法书','去魔法树屋']]},
+    {key:'secret',title:'魔镜的背后',start:'吐哈拉沙漠里出现了大小眼。去问问他，再帮小帅菇备好五份米当老，一起守住仙菇！',
+      scenes:[['6','大小眼','去吐哈拉沙漠'],['book','问啾啾','去盒子书屋'],['inn','小帅菇','去潜水客栈'],
+        ['inn','送干粮','给小帅菇送干粮'],['midao','铁甲守卫','去密道'],['raceTrack','问松鼠','去赛车场'],
+        ['baozipu','魔镜母体','去包子铺']]}
   ];
   function active(books){
     for(const chapter of chapters){

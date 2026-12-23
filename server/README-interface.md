@@ -1084,3 +1084,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 米诺的古怪魔镜（第 475 批）
 
 沿用 `/api/summer`，第二章 `pocket` 只有在 `strange` 完成后才接受动作。依次为 townHall 的 brief、coffee 的 shadow、peanutplanet 的 inspect、10 的 match、1 的 crowd、treeHouse 的 decode。inspect、crowd、decode 收对应的 answer，其他步骤不收。检查当前房间、太空头盔、步骤及请求回执。两章进度分开保留。书签和回看按钮只翻页，不写档。
+
+### 魔镜的背后（第 476 批）
+
+`/api/summer` 的 `secret` 在第二章完成后按 trace、plan、invite、supply、learn、track、recover 推进。两次客栈操作均检查鲨鱼帽库存及佩戴。只有第 3 步的手册给出 rations 的 id、name、n，把食材柜版本纳入当步 ticket。快餐对对碰仍走原开局、交换及收柜接口。
+
+交付须在潜水客栈用 supply 和 answer=food 确认。数量固定为五份 12060，客户端不能传入数量。食材柜、柜子版本、个人进度和收据同事务提交，返回 exchange 中的 id、count、left。食材不足、先用掉原料、换站或落账失败可重读再试，同单不会扣两次。不动尚未收取的棋盘、其他食物、套餐或可售次数。

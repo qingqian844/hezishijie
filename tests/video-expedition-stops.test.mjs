@@ -842,15 +842,16 @@ test('土著部落 · 魔镜和说明牌避开四个随机火球落点，触屏�
  }
 });
 
-test('魔镜线索 · 原地点共用的标记只显示当前目标，两章结束后不留旧按钮',()=>{
+test('魔镜线索 · 原地点共用的标记只显示当前目标，三章结束后不留旧按钮',()=>{
  for(const [story,scenes] of [['strange',['tribe','coffee','10','peanutplanet','1']],
-    ['pocket',['townHall','coffee','peanutplanet','10','1','treeHouse']]]){
+    ['pocket',['townHall','coffee','peanutplanet','10','1','treeHouse']],
+    ['secret',['6','book','inn','inn','midao','raceTrack','baozipu']]]){
   for(let step=0;step<=scenes.length;step++){
-   const profile={summerStories:{strange:{step:5},[story]:{step}}};
+   const profile={summerStories:{strange:{step:5},pocket:{step:story==='strange'?0:6},[story]:{step}}};
    const {load,get}=world({profile});
-   for(const scene of ['tribe','coffee','10','peanutplanet','1','townHall','treeHouse']){
+   for(const scene of ['tribe','coffee','10','peanutplanet','1','townHall','treeHouse','6','book','inn','midao','raceTrack','baozipu']){
     load(scene);const spot=get('glassClue');
-    const active=scenes[step]||(story==='strange'?'townHall':null);
+    const active=scenes[step]||(story==='strange'?'townHall':story==='pocket'?'6':null);
     assert.equal(spot.hidden,scene!==active,story+' / '+step+' / '+scene);
     if(!spot.hidden){
      assert.ok(spot.dataset.caption);

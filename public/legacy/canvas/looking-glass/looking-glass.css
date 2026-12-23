@@ -36,3 +36,7 @@ button:focus-visible{outline:3px solid #9245c4;outline-offset:3px}
 .pockets .moon{background:linear-gradient(#7844d2,#ffc3f2 23%,#ffe09c 60%);
  box-shadow:0 0 0 2px #c889ed,0 4px 0 #773991,0 0 18px #9049df94}
 .pockets .moon:before{content:"☾";color:#592489;text-shadow:0 0 6px white}
+
+.rations{display:inline-flex;align-items:center;border:2px solid #dba360;margin:0;
+ padding:1px 23px 1px 6px;background:#fff2bf;border-radius:30px;color:#713b24}
+.rations img{width:42px;height:42px;object-fit:contain}

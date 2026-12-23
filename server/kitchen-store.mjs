@@ -157,5 +157,15 @@ export function createKitchenStore({db,one,run,transaction,now,requireProfile,pe
     }
     return {revision:state.revision,herbs};
   }
-  return {getKitchen,kitchenAction,grantHerb,captainHerbs};
+  // 米当老只取自已经收好的食材。活动中的棋盘和未入柜的连消收益保持原样。
+  function mirrorRations(p,exchange=false){
+    const d=read(p,now()),i=1;
+    if(exchange){
+      if(!Number.isSafeInteger(d.stock[i])||d.stock[i]<5)
+        fail(409,'MIRROR_RATIONS','小帅菇需要五份米当老，请先到咖啡馆二楼收好食材。');
+      d.stock[i]-=5;d.revision++;delete d.last;save(p,d);
+    }
+    return {revision:d.revision,rations:{...food[i],n:d.stock[i]}};
+  }
+  return {getKitchen,kitchenAction,grantHerb,captainHerbs,mirrorRations};
 }

@@ -1173,12 +1173,22 @@
       if(v===area)return travelTo(v);
       return topTrip(area,()=>journeyDoor(area,door||v));
     }
-    if(rule==='strange'||rule==='pocket'){
+    if(rule==='strange'||rule==='pocket'||rule==='secret'){
       const src=$('#game2 iframe')?.getAttribute('src');
-      if(!journeyActor(target,true)||!/^canvas\/looking-glass\/index\.html\?v=video-475#(?:book|clue)$/.test(src)||
+      if(!journeyActor(target,true)||!/^canvas\/looking-glass\/index\.html\?v=video-476#(?:book|clue)$/.test(src)||
         scene==='dada'||scene==='divingroom')return;
       const clue=window.BoxGlass?.active(window.BoxAPI.getProfile()?.summerStories);
-      if(!clue||rule!==clue.chapter.key||v!==clue.room)return;
+      if(!clue||rule!==clue.chapter.key)return;
+      if(rule==='secret'&&clue.step===3&&v==='pantry'){
+        closeFrame();stop();
+        if(scene==='coffee2')return journeyDoor('coffee2','kitchenPantry');
+        if(scene==='coffee')return journeyDoor('coffee','cafe2');
+        return topTrip('3',()=>journeyDoor('3','cafe'));
+      }
+      if(v!==clue.room)return;
+      if(clue.area==='8'&&mapPermission('8')){
+        closeFrame();stop();return guideTravel('8',mapPermission('8'));
+      }
       if(v==='tribe'&&scene!=='tribe'){
         const door={beach:'dinosaur',dinosaur:'tribe',matou:'dada',4:'quay',
           forest:'forestO',mouth:'dragonMouthO',stonehenge:'stonehengeO'}[scene];
@@ -2667,7 +2677,7 @@
   }
   function openGlass(entry='book'){
     if(entry!=='book'&&entry!=='clue')return;
-    stop();return openYinweiFrame('canvas/looking-glass/index.html?v=video-475#'+entry,'魔镜任务',scene);
+    stop();return openYinweiFrame('canvas/looking-glass/index.html?v=video-476#'+entry,'魔镜任务',scene);
   }
   function openCaptain(entry='book'){
     if(!['book','mino','mimi','xiaoniu','xiaoma'].includes(entry))return;

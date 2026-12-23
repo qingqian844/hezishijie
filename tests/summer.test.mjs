@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
+import {findSwap} from '../server/kitchen-board.mjs';
 import {magicCount} from '../server/magic-catalog.mjs';
 import counter from './helpers/scene-counter.cjs';
 import {existsSync} from 'node:fs';
@@ -688,4 +689,107 @@ test('魔镜调查簿 · 自动续章，可回看上章，拒绝跳章和错配�
   }
   await ui.reply(act(b));assert.equal(ui.adopted.length,1);assert.equal(read().summer.books.pocket.step,3);
   ui.btn('前往梦乡').click();assert.equal(ui.messages[0].destination,'10');
+});
+
+function secretCase(t){
+  const x=glassCase(t,'secret'),{p,hat,read,store,second,chapter,tick}=x;
+  const recruit=()=>{
+    second();chapter('secret','trace','6','mushroom');chapter('secret','plan','book');
+    hat('shark');chapter('secret','invite','inn');
+  };
+  const book=()=>read().summer.books.secret;
+  const kitchen=()=>store.getKitchen(p.account,p.context).kitchen;
+  const food=()=>kitchen().ingredients[1].n;
+  let serial=0;
+  function prep(action,extra={}){
+    const {revision,server,scene}=kitchen();
+    return {expectedRevision:revision,server,scene,action,requestId:'rations-order-'+(++serial),...extra};
+  }
+  const dispatch=order=>store.kitchenAction(p.account,order,p.context);
+  const send=(action,extra)=>dispatch(prep(action,extra));
+  const play=(enough=gains=>gains[1]>=5)=>{
+    p.visit('coffee2');send('start');
+    for(let i=0;i<200;i++){
+      const r=kitchen().round;
+      if(enough(r.gains))return r;
+      tick(270);const [a,b]=findSwap(r.cells);send('swap',{roundId:r.id,a,b});
+    }
+    assert.fail('没有消到所需食材');
+  };
+  const pack=round=>send('pack',{roundId:round.id});
+  return {...x,recruit,book,kitchen,food,prep,dispatch,play,pack,send};
+}
+
+test('魔镜的背后 · 对对碰收好五份再送，领取前不能交付，只扣已入柜的米当老并保留下一局',async t=>{
+  const x=secretCase(t),{p,store,recruit,book,kitchen,food,play,pack,move,act,chapter}=x;
+  const req=await activityApi(t,x);
+  assert.equal(store.mirrorRations,undefined);
+  p.visit('6');assert.throws(()=>act(move('trace','mushroom')),{code:'SUMMER_CHAPTER'});
+  recruit();const coins=p.profile().coins,items=p.profile().inventory.items;
+  assert.equal(book().rations.n,0);
+  const empty=move('supply','food');
+  assert.throws(()=>act(empty),{code:'MIRROR_RATIONS'});
+  const round=play();
+  p.visit('inn');assert.equal(book().rations.n,0);
+  assert.throws(()=>act(move('supply','food')),{code:'MIRROR_RATIONS'});
+  p.visit('coffee2');pack(round);
+  const n=food();assert.equal(n,round.gains[1]);
+  const underway=play(r=>r.some(Boolean));
+  const before=kitchen(),stock=before.ingredients.map(f=>f.n);
+  p.visit('inn');assert.throws(()=>act(empty),{code:'SUMMER_ORDER'});
+  assert.deepEqual(book().rations,{id:'12060',name:'米当老',n});
+  const order=move('supply','food'),post=b=>req(p,'summer/action',b);
+  assert.equal((await post({...order,count:0})).code,'SUMMER_FIELDS');
+  const [a,b]=await Promise.all([post(order),post(order)]);
+  assert.deepEqual([a.replayed,b.replayed].sort(),[false,true]);
+  assert.deepEqual(a.receipt.exchange,[{id:'12060',count:5,left:n-5}]);
+  assert.equal(book().rations,undefined);assert.equal(book().step,4);
+  p.visit('coffee2');stock[1]-=5;
+  assert.deepEqual(kitchen().ingredients.map(f=>f.n),stock);
+  assert.deepEqual(kitchen().round,underway);assert.equal(kitchen().revision,before.revision+1);
+  assert.deepEqual(p.profile().inventory.items,items);assert.equal(p.profile().coins,coins);
+  chapter('secret','learn','midao');chapter('secret','track','raceTrack','buns');
+  const done=chapter('secret','recover','baozipu');
+  assert.equal(done.summer.books.secret.done,true);assert.equal(done.receipt.reward,undefined);
+  assert.equal(done.summer.books.pocket.done,true);assert.equal(done.summer.books.strange.done,true);
+});
+
+test('小帅菇干粮 · 先做套餐要重读数量，异站、没戴鲨鱼帽和回执写入失败都不扣干粮',t=>{
+  const {p,db,play,pack,move,act,recruit,book,food,save,send,prep,dispatch}=secretCase(t);
+  recruit();pack(play(g=>g[0]>=3&&g[1]>=8&&g[2]>=3&&g[4]>=3));
+  p.visit('inn');const original=move('supply','food'),first=food();
+  p.visit('nongshe');send('cook',{id:'12071'});assert.equal(food(),first-3);
+  const oldMenu=prep('cook',{id:'12071'});
+  p.visit('inn');assert.throws(()=>act(original),{code:'SUMMER_ORDER'});
+  const stale=move('supply','food');p.visit('inn',20);assert.throws(()=>act(stale),{code:'SUMMER_ORDER'});
+  save(u=>{u.outfit.hat='default';});assert.throws(()=>act(move('supply','food')),{code:'SUMMER_SHARK'});
+  save(u=>{u.outfit.hat='shark';});
+  assert.throws(()=>act(move('supply','fruit')),{code:'SUMMER_ANSWER'});
+  const order=move('supply','food');
+  db.exec("CREATE TRIGGER rations_stop BEFORE INSERT ON summer_receipts BEGIN SELECT RAISE(ABORT,'lost receipt');END");
+  assert.throws(()=>act(order),/lost receipt/);assert.equal(book().step,3);assert.equal(food(),first-3);
+  db.exec('DROP TRIGGER rations_stop');
+  act(order);assert.equal(act(order).replayed,true);assert.equal(food(),first-8);
+  p.visit('nongshe');assert.throws(()=>dispatch(oldMenu),{code:'KITCHEN_CHANGED'});
+});
+
+test('魔镜送干粮 · 缺货引导到真实棋盘，确认前能取消，余量和数量不对不采纳，掉线原单可查',async t=>{
+  const {p,recruit,act,panel,pack,play,food}=secretCase(t);recruit();
+  const need=await panel();
+  assert.equal(need.btn('交付五份米当老'),undefined);need.btn('去咖啡馆').click();
+  assert.equal(need.messages[0].rule,'secret');assert.equal(need.messages[0].destination,'pantry');
+  pack(play());const n=food();p.visit('inn');
+  const travel=await panel('#book');assert.equal(travel.btn('交付五份米当老'),undefined);
+  const ui=await panel();ui.btn('交付五份米当老').click();ui.btn('再想想').click();
+  assert.equal(ui.requests.length,1);assert.equal(food(),n);
+  ui.btn('交付五份米当老').click();const ok=ui.btn('确定');ok.click();ok.click();
+  const order=ui.requests.at(-1).body,result=act(order);assert.equal(ui.requests.length,2);
+  for(const change of [v=>v.receipt.exchange[0].id='12059',v=>v.receipt.exchange[0].left++,
+    v=>v.receipt.exchange[0].count=4,v=>v.receipt.exchange.push({}),v=>v.summer.books.secret.rations={n}]){
+    const bad=structuredClone(result);change(bad);await ui.reply(bad);assert.equal(ui.adopted.length,0);
+    ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,order);
+  }
+  await ui.reply(act(order));assert.equal(ui.adopted.length,1);
+  assert.match(ui.byId('hint').textContent,/核对原单/);assert.equal(food(),n-5);
+  ui.btn('去密道').click();assert.equal(ui.messages[0].destination,'midao');
 });
