@@ -113,6 +113,24 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
       (SELECT count(*) FROM home_theme_awards WHERE account=? AND expires_at>?) AS count`,account,time,account,time).count;
     if(count+amount>RULES.maxOwned)fail(409,'HOME_THEME_CAPACITY','有效家装仓库已满');
   }
+  function insertPurchase(account,id,key,item,amount,cost,time) {
+    const expiresAt=time+item.durationMs;
+    if(!Number.isSafeInteger(time)||time<0||!Number.isSafeInteger(expiresAt))fail(409,'HOME_THEME_TIME_INVALID','服务器时间无效');
+    checkCapacity(account,time,amount);
+    run('INSERT INTO home_theme_purchases VALUES(?,?,?,?,?,?,?,?,?)',id,account,key,item.id,amount,item.currency,cost,time,expiresAt);
+    for(let i=0;i<amount;i++)run('INSERT INTO home_theme_inventory VALUES(?,?,?,?,?,?)',randomUUID(),account,id,item.id,time,expiresAt);
+    return expiresAt;
+  }
+  // One ordinary, timed wallpaper copy. Its payment and catalogue price
+  // come from the anniversary till, separate from the Olympic award table.
+  function buySaleTheme(account,id,key,cost,time) {
+    if(!db.isTransaction)throw Error('周年家装必须与购买同时入账');
+    const item=byId('local-ice');
+    if(one('SELECT id FROM home_theme_renewals WHERE account=? AND request_id=?',account,key)||
+       one('SELECT id FROM home_theme_purchases WHERE account=? AND request_id=?',account,key))
+      fail(409,'HOME_THEME_REQUEST_CONFLICT','该单号已经用于另一笔家装操作。');
+    return insertPurchase(account,id,key,item,1,cost,time);
+  }
   function grantSportsTheme(account,time) {
     if(!db.isTransaction)throw Error('冠军家装必须随领奖事务发放');
     checkCapacity(account,time,1);
@@ -176,13 +194,7 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
           if(!premium)return {profile,purchaseReceipt:receiptView(duplicate),receiptId:duplicate.id,serverTime:time,message:'这笔购买已经完成',replayed:true};
         }
         const cost=item.price*amount;
-        const expiresAt=time+item.durationMs;
-        if(!Number.isSafeInteger(time)||time<0||!Number.isSafeInteger(expiresAt))fail(409,'HOME_THEME_TIME_INVALID','服务器时间无效');
-        const grant=id=>{
-          checkCapacity(account,time,amount);
-          run('INSERT INTO home_theme_purchases VALUES(?,?,?,?,?,?,?,?,?)',id,account,key,item.id,amount,item.currency,cost,time,expiresAt);
-          for(let i=0;i<amount;i++)run('INSERT INTO home_theme_inventory VALUES(?,?,?,?,?,?)',randomUUID(),account,id,item.id,time,expiresAt);
-        };
+        const grant=id=>insertPurchase(account,id,key,item,amount,cost,time);
         let id=randomUUID(),wallet;
         if(premium){
           // Share the mall payment ledger and its UUID namespace. The surrounding
@@ -235,5 +247,5 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
       return {profile,serverTime:time,message,...(homeReward?{homeReward}:{})};
     });
   }
-  return {getHomeThemes,homeThemeAction,grantSportsTheme};
+  return {getHomeThemes,homeThemeAction,grantSportsTheme,buySaleTheme};
 }

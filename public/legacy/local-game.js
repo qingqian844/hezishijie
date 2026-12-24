@@ -1359,7 +1359,11 @@
     }
     if(rule==='envoy-sale'){
       if(!journeyActor(target)||scene!=='4'||$('#game2 iframe')?.getAttribute('src')!==envoySaleUrl||
-        !['calendar','midao','home','farm','card','pack'].includes(v))return;
+        !['calendar','midao','home','farm','card','pack','10356','10358'].includes(v))return;
+      if(v==='10356'||v==='10358'){
+        if(window.BoxAPI.getProfile()?.inventory?.caps?.some(c=>String(c[0])===v))return locatePurchasedHat(v);
+        return;
+      }
       closeFrame();stop();
       if(v==='calendar')return openDreamTrial();
       if(v==='midao')return topTrip('midao',()=>document.getElementById('ironGuard')?.click());
@@ -3085,7 +3089,7 @@
     if(!['book','board','bird','panda'].includes(entry))return;
     stop();return openYinweiFrame('canvas/casebook/index.html?v=video-303#plank-'+entry,'残缺的木板',scene);
   }
-  const envoySaleUrl='canvas/envoy-sale/index.html?v=video-493';
+  const envoySaleUrl='canvas/envoy-sale/index.html?v=video-520';
   function openEnvoySale(){
     if(scene!=='4')return;
     stop();return openYinweiFrame(envoySaleUrl,'密使商城购物','4');

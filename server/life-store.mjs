@@ -804,5 +804,5 @@ export function createLifeStore({talent,rescueHarvest,grantPrinceEgg,princeEggSt
   }
   const brewing=createSpiritBrewing({db,one,run,now,requireProfile,getLiveActor,transaction,persist,
     readFarm,saveFarm,cropById,maxProduce:RULES.maxCropInventory});
-  return {...brewing,getModelSet:modelSet.preview,iceCreamStock,partyProduce,grantGrowth,buySaleGrowth,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,...neighbors,getFarmActivity:activity.getFarmActivity,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  return {...brewing,getModelSet:modelSet.preview,iceCreamStock,partyProduce,grantGrowth,buySaleGrowth,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,buySaleTheme:themes.buySaleTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,...neighbors,getFarmActivity:activity.getFarmActivity,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

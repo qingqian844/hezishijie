@@ -1295,3 +1295,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/garage/workshop` 新增 `catalog.snowEntry`。在自己车库打开市场后，`POST /api/garage/workshop/action` 可传 `action:"buySnow"`、`offerId:"41000041"`、`currency:"energy"`、`price`、`expectedEnergy`、`marketReceiptId`、`server`、`confirmed:true`、`expectedVersion` 和 `requestId`。限已领装备、空闲、有库容且当前没有冰雪系列的玩家。核实市场开窗、支付前后能量和新车编号后写入购买收据，任务 1010 的市场环节可据此推进。
 - `GET /api/garage` 新增 `catalog.snowSeries`，本人按 `garage.tuning` 查看当前品质的材料，`garage.snowHistory` 仅在现车有研发记录时提供。本人在自己的车库用 `POST /api/garage/action` 提交 `action:"researchSnow"`、`instanceId`、`fromId`、`toId`、`previousTier`、`server`、`requestId` 和 `confirmed:true`。只允许升到相邻下一款，服务端按完赛记录、训练图纸及教学记录复核，原有 `tuneCar` 不接受这五款。
 - 研发与存档在同一事务内完成。保留实例号，替换车型、名称和品质，清掉本档图纸。返回 `snowReceipt` 含原车、新车、使用的五件材料编号和时间。相同单号与相同操作可查回原收据，车库保持当前进度。换参数、跨站、做客、忙碌或材料不足均不能换车。退役后材料和研发进度随实例退出，重购有新编号。
+
+### 第 520 批 · 密使商城两周年货架
+
+- `GET /api/envoy-sale` 保留原来的 `sale.goods` 和 `sale.last`，增加 `sale.winter.goods` 和 `sale.winter.last`。条目依次是 `local-ice`、`14379`、`10356`、`10358`。库存分别计有效背景（含冠军赠品）、仓库吊灯和持有的帽子。帽子另有 `listed` 表示市场托管状态。两页价格、库存、体验、余额版本、会话和站台共用一张确认凭据。
+- 仍在公共城东用 `POST /api/envoy-sale/action` 购买，每次一件。只接受 `action:"buy"`、`currency:"crystals"`、`itemId`、`price`、`ticket`、`confirmed:true` 和 `requestId`。七折单以 `envoy-january` 区分于常规渠道，原单重查保留原始扣款与 `held`，返回最新两页和余额。购买有效期从同笔钱包收据时间起算，背景返回 `themeExpiresAt`，盒帽返回 `mallPointsAwarded`。先复核资格、托管状态和仓库余量，其后商品、家装记录、积分、任务与钱包同一事务提交。

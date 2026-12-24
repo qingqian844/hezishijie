@@ -198,7 +198,7 @@ export function createBoxCrystalStore({db,one,run,transaction,now=Date.now,requi
    const row=wallet(account),before=row?.balance??0;
    if(before<item.price)fail(409,'BOX_CRYSTAL_INSUFFICIENT','盒晶不足，请先兑换盒晶');
    const time=clock(),after=before-item.price,revision=writeWallet(account,row,after,time),id=randomUUID();
-   grantItem(profile,item,id);
+   grantItem(profile,item,id,time);
    run('INSERT INTO box_crystal_shop_receipts(id,account,request_id,request_hash,item_id,item_json,crystals_spent,balance_before,balance_after,wallet_revision,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',id,account,requestId,hash({itemId:item.id}),item.id,JSON.stringify(item),item.price,before,after,revision,time);
    award(account,id,item);
    return {...response(account),item,receipt:shopReceipt(one('SELECT * FROM box_crystal_shop_receipts WHERE id=?',id))};

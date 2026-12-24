@@ -146,3 +146,188 @@ test('城东购物 · 钱包、原价、库存、入包、收据有矛盾时不�
   assert.equal(ui.adopted.length,0);assert.match(ui.byId('hint').textContent,/收据没有核对/);
  }
 });
+
+const januaryOrder=(x,i)=>{
+ const {ticket,winter}=x.read().sale,{id:itemId,price}=winter.goods[i];
+ return {action:'buy',confirmed:true,requestId:randomUUID(),currency:'crystals',price,itemId,ticket};
+};
+
+test('两周年七折 · 背景、吊灯和两顶盒帽分别入库，原活动与积分互不串单',t=>{
+ const x=shop(t),{p,store,a,tick,now,db,buy,read,records}=x;
+ x.claim();x.fund();
+ const start=read(),bills=[];
+ assert.equal(start.sale.enrolled,false);
+ assert.deepEqual(start.sale.winter.goods.map(r=>[r.id,r.name,r.listPrice,r.price,r.points]),[
+  ['local-ice','冰冰凉世界',179,125,0],['14379','雪人吊灯',79,55,0],
+  ['10356','雪儿公主',99,69,10],['10358','摩羯座',199,139,20]]);
+ let points=start.boxCrystals.mallPoints,balance=400;
+ for(const i of [0,1,2,3]){
+  const q=januaryOrder(x,i),r=buy(q);
+  assert.equal(r.replayed,false);assert.equal(r.receipt.held,1);
+  assert.equal(r.boxCrystals.balance,balance-=q.price);
+  assert.equal(r.boxCrystals.mallPoints,points+=start.sale.winter.goods[i].points);
+  assert.equal(r.sale.winter.goods[i].stock,1);assert.equal(r.sale.winter.last.id,q.itemId);
+  assert.equal(r.sale.last,null);assert.deepEqual(r.sale.goods,start.sale.goods);
+  bills.push([q,r.receipt]);
+ }
+ assert.equal(records(),4);assert.equal(balance,12);assert.equal(points,30);
+ assert.deepEqual(p.profile().inventory.furniture.at(-1),['14379','雪人吊灯',0,'Infinity']);
+ assert.deepEqual(p.profile().inventory.caps.slice(-2).map(c=>c[0]),['10356','10358']);
+ assert.deepEqual(p.profile().outfit,start.profile.outfit);
+ const copies=()=>store.getHome(a).home.themeInventory.filter(c=>c.themeId==='local-ice');
+ const [ice]=copies();
+ assert.equal(ice.gift,undefined);assert.equal(ice.room,null);assert.equal(ice.status,'owned');
+ assert.equal(ice.expiresAt,now()+30*86400000);assert.equal(ice.expiresAt,bills[0][1].themeExpiresAt);
+ assert.equal(db.prepare('SELECT cost FROM home_theme_purchases WHERE id=?').get(bills[0][1].id).cost,125);
+ assert.equal(db.prepare('SELECT count(*) n FROM home_theme_awards WHERE account=?').get(a).n,0);
+ store.homeAction(a,{action:'equipTheme',instanceId:ice.id,room:'mushroom1'});
+ assert.equal(store.getHome(a).home.activeThemes.mushroom1.id,ice.id);
+ tick(30*86400000);
+ assert.equal(read().sale.expiresAt,null);assert.equal(copies()[0].status,'expired');
+ assert.equal(store.getHome(a).home.activeThemes.mushroom1,null);
+ const after=read();assert.deepEqual(after.sale.winter.goods.map(g=>g.stock),[0,1,1,1]);
+ for(const [order,receipt] of bills){
+  const r=buy(order);
+  assert.equal(r.replayed,true);assert.deepEqual(r.receipt,receipt);assert.deepEqual(r.sale,after.sale);
+ }
+ assert.deepEqual(read(),after);assert.equal(records(),4);
+});
+
+test('两周年七折 · 体验时效、同站台与余额复核，错误报价和重复盒帽都不收费',async t=>{
+ const x=shop(t),{p,buy,db,read,records}=x,call=await activityApi(t,x);
+ x.fund(500);
+ const unpaid=januaryOrder(x,2);
+ assert.throws(()=>buy(unpaid),{code:'SALE_EXPIRED'});
+ x.claim();
+ assert.throws(()=>buy(unpaid),{code:'SALE_STALE'});
+ const q=januaryOrder(x,2),post=order=>call(p,'envoy-sale/action',order);
+ for(const bad of [{price:1},{currency:'coins'},{confirmed:false},{itemId:'ice'},{realPrice:99},{duration:365},{points:100}])
+  assert.ok((await post({...q,...bad})).status>=400);
+ assert.equal(records(),0);
+ const alternate=x.order(1);
+ const [first,second]=await Promise.all([post(q),post(q)]);
+ assert.deepEqual([first.status,second.status],[200,200]);
+ assert.equal(Number(first.replayed)+Number(second.replayed),1);
+ assert.deepEqual(first.receipt,second.receipt);
+ assert.equal(read().boxCrystals.balance,431);assert.equal(read().boxCrystals.mallPoints,10);
+ assert.throws(()=>buy(januaryOrder(x,2)),{code:'SALE_OWNED'});
+ assert.throws(()=>buy(alternate),{code:'SALE_STALE'});
+ const ordinary=buy(x.order(1));
+ assert.equal(ordinary.sale.last.id,alternate.itemId);assert.equal(ordinary.sale.winter.last.id,q.itemId);
+ const before=read();
+ assert.throws(()=>buy({...q,price:99}),{code:'SALE_CONFLICT'});
+ assert.throws(()=>buy({...q,itemId:'10358'}));
+ assert.deepEqual(read(),before);
+ const next=januaryOrder(x,0);
+ p.visit('4',20);assert.throws(()=>buy(next),{code:'SALE_STALE'});
+ p.visit('1');assert.throws(()=>buy(next),{code:'SALE_PLACE'});
+ p.visit('4');
+ assert.equal(records(),2);assert.equal(db.prepare('PRAGMA foreign_key_check').get(),undefined);
+});
+
+test('两周年七折 · 入账失败回滚家装、盒帽、商城积分、任务和钱包',t=>{
+ const x=shop(t),{db,read,buy,records}=x;
+ x.claim();x.fund();
+ const before=read(),snapshot=()=>['home_theme_purchases','home_theme_inventory','mall_point_awards','mission_receipts'].map(table=>
+  db.prepare('SELECT COUNT(*) n FROM '+table).get().n);
+ const rows=snapshot();
+ db.exec("CREATE TRIGGER reject_winter BEFORE INSERT ON box_crystal_shop_receipts BEGIN SELECT RAISE(ABORT,'cancel anniversary');END;");
+ for(let i=0;i<4;i++){
+  assert.throws(()=>buy(januaryOrder(x,i)),/cancel anniversary/);
+  assert.deepEqual(read(),before);assert.equal(records(),0);assert.deepEqual(snapshot(),rows);
+ }
+ db.exec('DROP TRIGGER reject_winter');
+ assert.equal(buy(januaryOrder(x,1)).sale.winter.goods[1].stock,1);
+});
+
+test('两周年七折 · 原价商城、家装、密使三处不能借用同一单号，托管帽子不可重复购买',t=>{
+ const x=shop(t),{db,store,a,buy,p,read,records}=x;
+ x.claim();x.fund(1000);
+ const fullTheme=requestId=>store.homeAction(a,{action:'buyTheme',itemId:'local-ice',currency:'crystals',price:179,requestId});
+ const fullHat=requestId=>store.purchase(a,'10356',{currency:'crystals',price:99,requestId});
+ const q=januaryOrder(x,0);buy(q);
+ assert.throws(()=>fullTheme(q.requestId),{code:'BOX_CRYSTAL_REQUEST_REUSED'});
+ const other=randomUUID();fullTheme(other);
+ assert.throws(()=>buy({...januaryOrder(x,0),requestId:other}),{code:'BOX_CRYSTAL_REQUEST_REUSED'});
+ const hat=januaryOrder(x,2);buy(hat);
+ assert.throws(()=>fullHat(hat.requestId),{code:'BOX_CRYSTAL_REQUEST_REUSED'});
+ assert.throws(()=>fullHat(randomUUID()),{code:'ALREADY_OWNED'});
+ assert.equal(read().sale.winter.goods[0].stock,2);
+ assert.equal(read().sale.winter.last.price,69);
+ db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',3000) WHERE account=?").run(a);
+ store.savePosition(a,{scene:'shichang01',server:1,visitOwner:a});
+ const trade=body=>store.fleaAction(a,{zone:1,requestId:randomUUID(),expectedVersion:store.getFlea(a,1).flea.version,...body});
+ const {stall}=trade({action:'rent',slot:1});
+ trade({action:'list',stallId:stall.stallId,category:'caps',itemId:hat.itemId,quantity:1,unitPrice:20});
+ p.visit('4');
+ assert.equal(read().sale.winter.goods[2].listed,true);
+ assert.equal(read().sale.winter.goods[2].stock,0);
+ const before=read();
+ assert.throws(()=>buy(januaryOrder(x,2)),{code:'SALE_LISTED'});
+ assert.equal(buy(hat).replayed,true);
+ assert.equal(records(),3);assert.deepEqual(read(),before);
+});
+
+test('两周年七折 · 冰雪墙面与冠军赠品共用家装容量，过期释放，灯具仓满不扣款',t=>{
+ const x=shop(t),{db,a,buy,read,records,now,tick,store}=x;
+ x.claim();x.fund();
+ const giftId=randomUUID();
+ db.prepare("INSERT INTO home_theme_awards VALUES(?,?, 'local-ice',?,?,NULL)").run(giftId,a,now(),now()+3000);
+ const stale=januaryOrder(x,0);assert.equal(read().sale.winter.goods[0].stock,1);
+ db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',50000) WHERE account=?").run(a);
+ store.homeAction(a,{action:'buyTheme',quantity:31,itemId:'local-summer-starry',requestId:randomUUID()});
+ const full=read();
+ assert.throws(()=>buy(stale),{code:'HOME_THEME_CAPACITY'});assert.deepEqual(read(),full);
+ tick(3000);assert.equal(read().sale.winter.goods[0].stock,0);
+ assert.throws(()=>buy(stale),{code:'SALE_STALE'});
+ const paid=buy(januaryOrder(x,0));
+ assert.equal(paid.sale.winter.goods[0].stock,1);
+ const copies=store.getHome(a).home.themeInventory.filter(t=>t.themeId==='local-ice');
+ assert.equal(copies.length,2);assert.equal(copies.find(t=>t.id===giftId).status,'expired');
+ assert.equal(copies.find(t=>!t.gift).status,'owned');
+ const lamps=Array.from({length:200},()=>['14379','雪人吊灯',0,'Infinity']);
+ db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.furniture',json(?)) WHERE account=?").run(JSON.stringify(lamps),a);
+ const stocked=read();
+ assert.throws(()=>buy(januaryOrder(x,1)),{code:'SALE_FURNITURE'});
+ assert.equal(records(),1);assert.deepEqual(read(),stocked);
+});
+
+test('两周年七折 · 切换货架不串收据，掉线只核一笔，已购盒帽进入本人的背包',async t=>{
+ const x=shop(t),{p,read,buy,records}=x;
+ x.fund();const ui=counter('envoy-sale','4','',{},p.profile());
+ await ui.reply(read());ui.btn('两周年七折').click();
+ assert.equal(ui.btn('69 盒晶购买').disabled,true);
+ x.claim();ui.btn('刷新').click();await ui.reply(read());
+ const buyButton=ui.btn('69 盒晶购买');
+ buyButton.click();ui.btn('再想想').click();buyButton.click();assert.equal(ui.requests.length,2);
+ ui.btn('69 盒晶购买').click();const confirm=ui.btn('确定');confirm.click();confirm.click();
+ assert.equal(ui.requests.length,3);const req=ui.requests.at(-1).body;
+ assert.equal(buy(req).receipt.mallPointsAwarded,10);
+ ui.pending.shift().reject(Error('连接中断'));await new Promise(resolve=>setImmediate(resolve));
+ ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,req);
+ await ui.reply(buy(req));assert.equal(records(),1);
+ assert.equal(ui.adopted.length,1);assert.equal(ui.adopted[0].inventory.caps.at(-1)[0],'10356');
+ assert.match(ui.byId('hint').textContent,/商城积分 10.*\n已核对原收据.*雪儿公主/);
+ ui.btn('十一月八折').click();assert.doesNotMatch(ui.byId('hint').textContent,/雪儿公主/);
+ ui.btn('两周年七折').click();ui.btn('去戴雪儿公主').click();
+ assert.equal(ui.messages[0].destination,'10356');assert.equal(ui.messages[0].target.scene,'4');
+});
+
+test('两周年七折 · 盒帽、金额、折扣、期限、积分、上笔凭证互相矛盾时不采纳',async t=>{
+ const x=shop(t);x.claim();x.fund();
+ for(const [i,checks] of [[0,[r=>r.receipt.themeExpiresAt++,r=>r.receipt.createdAt++,r=>r.sale.winter.goods[0].stock--]],
+  [1,[r=>r.profile.inventory.furniture.pop(),r=>r.sale.winter.goods[1].price++,r=>r.sale.winter.last.price++]],
+  [2,[r=>r.profile.inventory.caps.pop(),r=>r.boxCrystals.mallPoints++,r=>r.receipt.mallPointsAwarded++,
+   r=>r.sale.winter.goods[2].points++,r=>r.sale.winter.last=null,r=>r.sale.winter.goods[2].listed=null,
+   r=>r.receipt.held++,r=>r.sale.winter.goods.reverse(),r=>r.sale.last=r.sale.winter.last]]]){
+  const prev=x.read(),order=januaryOrder(x,i),result=x.buy(order);
+  for(const change of checks){
+   const ui=counter('envoy-sale','4','',{},structuredClone(prev.profile));
+   await ui.reply(structuredClone(prev));ui.btn('两周年七折').click();
+   ui.btn(order.price+' 盒晶购买').click();ui.btn('确定').click();
+   const bad=structuredClone(result);bad.receipt.requestId=ui.requests.at(-1).body.requestId;
+   change(bad);await ui.reply(bad);
+   assert.equal(ui.adopted.length,0);assert.match(ui.byId('hint').textContent,/收据没有核对/);
+  }
+ }
+});
