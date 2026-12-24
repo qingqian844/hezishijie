@@ -461,7 +461,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const {wetlandTools,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,...spirits}=createSpiritStore({
     purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),
-    activeTrial,season,visits:social,db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
+    talent,isDeploymentDraining,activeTrial,season,visits:social,db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
   const {cancelPoint24,...point24}=createPoint24Store({db,one,run,transaction,now,requireProfile,getLiveActor,persist,
     markMissionGame,settleReward,cleanup});
   const redRun=createRedRunStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});

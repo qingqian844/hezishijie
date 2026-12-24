@@ -775,7 +775,14 @@
   const trialScenes=['','boxSchool','illusionSwamp','illusionSwamp','gravelDesert','boxSchool','deepSea',
     'gravelDesert','jurassicForest','blackHole','deepSea','illusionSwamp','gravelDesert','deepSea','jurassicForest'];
   const summerEggPage='canvas/summer-pets/index.html?v=video-510';
-  const summerStarsPage='canvas/summer-stars/index.html?v=video-509';
+  const paradisePage='canvas/summer-pets/paradise.html?v=video-511';
+  async function openParadise(){
+    const who=npcSyncIdentity(),epoch=frameEpoch,identity=npcIdentityEpoch;
+    stop();await window.BoxYard?.afterEntry?.();
+    if(!npcPageHidden&&epoch===frameEpoch&&identity===npcIdentityEpoch&&npcSameContext(who,npcSyncIdentity())&&scene==='home')
+      return openYinweiFrame(paradisePage,'吉祥仙境',scene);
+  }
+  const summerStarsPage='canvas/summer-stars/index.html?v=video-511';
   function openSummerStars(){
     const p=window.BoxAPI.getProfile();
     if(!p||p.visitTeamId||p.visitOwner&&p.visitOwner!==p.account)return;
@@ -1042,8 +1049,8 @@
       if(v==='dojo')return topTrip('meditationRoom');
       return v==='tower'?topTrip('towerHall'):topTrip('midao',()=>document.getElementById('ironGuard')?.click());
     }
-    if(rule==='sports'||rule==='dreamMap'||rule==='dreamTrial'||rule==='summerStars'){
-      const actor=journeyActor(target,rule==='sports'||rule==='summerStars'),from=$('#game2 iframe')?.getAttribute('src');
+    if(rule==='sports'||rule==='dreamMap'||rule==='dreamTrial'||rule==='summerStars'||rule==='paradise'){
+      const actor=journeyActor(target,rule==='sports'||rule==='summerStars'||rule==='paradise'),from=$('#game2 iframe')?.getAttribute('src');
       if(!actor)return;
       if(rule==='summerStars'){
         if(from!==summerStarsPage+(scene==='farm'?'#farm':'')||actor.teamId||actor.owner&&actor.owner!==actor.account)return;
@@ -1055,7 +1062,12 @@
           return;
         }
         if(v==='10371'&&ownsGear({ids:[v]})){closeFrame();return showGear({ids:[v]},true);}
-        if(v!=='race')return;
+        if(v!=='race'&&v!=='paradise')return;
+      }else if(rule==='paradise'){
+        if(from!==paradisePage||scene!=='home'||actor.owner!==actor.account||actor.teamId)return;
+        if(v==='stars'){closeFrame();return openSummerStars();}
+        if(v==='trial'){closeFrame();stop();return topTrip('4',openDreamTrial);}
+        if(v!=='summerPet'&&v!=='petBag')return;
       }else if(rule==='dreamTrial'){
         if(from!==dreamTrialUrl||scene!=='4')return;
         if(v==='sale'){closeFrame();return openEnvoySale();}
@@ -1142,8 +1154,8 @@
         if(denied)return modal('争霸赛',denied);
         return window.BoxSocial?.goHome({scene:'farm'});
       }
-      if(rule==='dreamTrial'||['course','race','craft','mirror','nursery','collectResearch','friendship','delivery','training','treasure','bubbles'].includes(v)){
-        const to=v==='bubbles'?'home':['delivery','luckyFarm'].includes(v)?'farm':['race','collectResearch','training'].includes(v)?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
+      if(rule==='dreamTrial'||rule==='paradise'||rule==='summerStars'||['course','race','craft','mirror','nursery','collectResearch','friendship','delivery','training','treasure','bubbles'].includes(v)){
+        const to=v==='bubbles'||v==='paradise'?'home':['delivery','luckyFarm'].includes(v)?'farm':['race','collectResearch','training'].includes(v)?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
         const denied=mapPermission(to);
         closeFrame();stop();
         if(denied)return modal(rule==='summerStars'?'暑期活跃星':'争霸赛',denied);
@@ -1169,6 +1181,9 @@
             if(v==='delivery')return window.BoxFarmDelivery?.open?.();
             if(v==='friendship')return window.BoxCompanions?.openVisits?.('friends');
             if(v==='collectResearch')return window.BoxGarageWorkshop?.openResearch?.();
+            if(v==='paradise')return openParadise();
+            if(v==='summerPet')return window.onSceneHotspot('summerEgg','冰冰小不点');
+            if(v==='petBag')return window.BoxCompanions?.openAlbum('frostDrop');
             if(v==='race')return window.BoxGarageGrowth?.openChallenge?.();
             return window.BoxCraft?.open({furniture:true});
           }catch(e){if(active())reportError(e);}
@@ -2084,15 +2099,15 @@
   topButton('tbMember','盒子MOOK',topMook);
   topButton('tbIntel','精灵情报',()=>window.BoxWorldAtlas?.openIntel());
   topButton('tbEnvoy','密使超能力',openEnvoy);
-  const ownStars=p=>['garage','farm'].includes(p?.scene)&&p.visitOwner===p.account&&!p.visitTeamId;
+  const ownStars=p=>['garage','farm','home'].includes(p?.scene)&&p.visitOwner===p.account&&!p.visitTeamId;
   function activityLabel(p){
-    const b=$('#tbAchievement'),name=ownStars(p)?'活跃星':'成就达人';
+    const b=$('#tbAchievement'),name=ownStars(p)?p.scene==='home'?'吉祥仙境':'活跃星':'成就达人';
     if(b&&b.dataset.room!==(ownStars(p)?p.scene:''))b.dataset.room=ownStars(p)?p.scene:'';
     if(b&&b.textContent!==name){b.textContent=name;b.title=name;b.setAttribute('aria-label',name);}
   }
   topButton('tbAchievement','成就达人',()=>{
     const p=window.BoxAPI.getProfile();
-    if(ownStars(p))return openSummerStars();
+    if(ownStars(p))return p.scene==='home'?openParadise():openSummerStars();
     if(p?.visitOwner||p?.visitTeamId)return modal('成就达人','请先回到公共场景。');
     stop();return openYinweiFrame(achievementPage,'成就达人',scene);
   });

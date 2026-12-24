@@ -12,7 +12,7 @@ function page(scene='1'){
  const win=new Events(),host=new Events(),calls=[],messages=[],adopted=[];
  const base={account:'7111111',scene,server:20,revision:4};
  let current={...base,inventory:{caps:[]}};
- for(const id of ['stars','status','lit','today','amount','need','leave','track','actions','racing','planting','item','itemName','rules']){
+ for(const id of ['stars','status','lit','today','amount','need','leave','track','actions','racing','planting','spirits','item','itemName','rules']){
   const el=document.createElement(['leave','track'].includes(id)?'button':'div');el.id=id;document.body.append(el);
  }
  Object.assign(host,{BoxScenes:{current:scene},postMessage:m=>messages.push(m),
@@ -27,7 +27,7 @@ function page(scene='1'){
   const profile={...base,revision:claimed?5:4,inventory:{caps:claimed?[['10371','活跃星套装',0,'Infinity','summer-stars-v1']]:[]}};
   const receipt=claimed?{...calls.find(r=>r.options.body).options.body,hat:'10371',stars:30,at:1375462800000}:null;
   const summerStars={...base,revision:profile.revision,today:15919,history:Array.from({length:n},(_,i)=>15919-i),
-    stars:n,goal:30,lit:n>0,goggles:n*3,ties:4,prize:'10371',owned:claimed,listed:false,ready:n===30&&!claimed,
+    stars:n,goal:30,lit:n>0,goggles:n*3,ties:4,bottles:30,prize:'10371',owned:claimed,listed:false,ready:n===30&&!claimed,
     receipt,...(n===30&&!claimed&&{ticket:'a'.repeat(32)})};
   return {profile,summerStars,...claimed&&{receipt:structuredClone(receipt),replayed:false}};
  }
@@ -54,7 +54,7 @@ test('活跃星 · 首日和满星页只从本人房间进入挑战，没满 30 
 
 test('活跃星 · 不接受重复日期、错误奖励、未持有的套装、伪造进度或者过期人物',async()=>{
  for(const change of [r=>r.history[1]=r.history[0],r=>r.today--,r=>r.prize='10372',r=>r.stars++,
-  r=>r.goal=10,r=>r.goggles=-1,r=>r.ties=-1,r=>r.ties='2',r=>delete r.ties,r=>r.owned=true,r=>r.server=1,r=>r.ticket='stale',r=>r.revision--]){
+  r=>r.goal=10,r=>r.goggles=-1,r=>r.bottles=-1,r=>delete r.bottles,r=>r.ties=-1,r=>r.ties='2',r=>delete r.ties,r=>r.owned=true,r=>r.server=1,r=>r.ticket='stale',r=>r.revision--]){
   const {reply,result,el,adopted,find}=page();
   const data=result();change(data.summerStars);await reply(data);
   assert.ok(find('重新读取'));assert.equal(el('track').disabled,true);assert.equal(adopted.length,0);
@@ -106,5 +106,18 @@ test('种植达人 · 农场默认看到头绳，切页不发奖，刷新、确�
   el('track').onclick();assert.equal(messages.length,scene==='garage'?0:1);
   if(messages.length)assert.equal(messages[0].destination,'garden');
   assert.equal(calls.length,2);assert.ok(calls.every(c=>!c.options.body));
+ }
+});
+
+test('精灵达人 · 只读本人的奶瓶余额，院子默认显示精灵达人，去仙境不自行修炼',async()=>{
+ for(const scene of ['home','1','farm']){
+  const {calls,reply,result,el,messages}=page(scene);
+  await reply(result(1));
+  assert.equal(el('spirits').getAttribute('aria-pressed'),String(scene==='home'));
+  el('spirits').onclick();assert.equal(el('amount').textContent,'奶瓶 × 30');
+  assert.match(el('rules').textContent,/普通仙境得 30 个，密使得 60 个/);
+  assert.equal(el('track').textContent,'去吉祥仙境 ›');el('track').onclick();
+  assert.equal(messages[0].rule,'summerStars');assert.equal(messages[0].destination,'paradise');
+  assert.equal(calls.length,1);
  }
 });

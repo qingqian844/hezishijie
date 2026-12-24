@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+ <title>吉祥仙境 · 精灵达人</title>
+ <link rel="stylesheet" href="paradise.css?v=video-511">
+ <script src="../../local-api.js" defer></script>
+ <script src="paradise.js?v=video-511" defer></script>
+</head>
+<body>
+ <main aria-labelledby="title">
+  <header>
+   <img src="../summer-stars/bottles.svg" alt="">
+   <h1 id="title">吉祥仙境</h1><span>精灵达人</span>
+   <button id="stars" type="button" disabled>暑期活跃星</button>
+   <button id="leave" type="button">返回院子</button>
+  </header>
+  <div class="book">
+   <figure>
+    <div class="island">
+     <img class="mountains" src="island.svg" alt="">
+     <img id="pet" src="../../UI/companions/classic/frostDrop.svg" alt="冰冰小不点">
+     <strong id="ribbon">仙境修炼</strong>
+    </div>
+    <figcaption>
+     <div id="line">
+      <button type="button" id="prev" hidden aria-label="上一只">‹</button>
+      <strong id="name">正在查看精灵…</strong>
+      <button type="button" id="next" hidden aria-label="下一只">›</button>
+     </div>
+     <progress id="bar" max="60000" value="0" aria-label="本轮修炼"></progress>
+     <span id="clock">每轮修炼一分钟</span>
+    </figcaption>
+   </figure>
+   <section aria-label="选择仙境">
+    <h2>收集奶泡泡的奶瓶</h2>
+    <p class="intro">带冰冰小不点来修炼，每轮结束手动收取。</p>
+    <div class="rooms">
+     <button id="ordinary" type="button" aria-label="普通仙境" disabled>
+      <strong>普通仙境</strong><span>每分钟 30 个</span>
+     </button>
+     <button id="envoy" type="button" aria-label="密使仙境" disabled>
+      <strong>密使仙境</strong><span>每分钟 60 个</span>
+     </button>
+    </div>
+    <div class="pass">
+     <span id="trialTime">正在核对密使体验…</span>
+     <button type="button" id="trial" disabled>去领体验</button>
+    </div>
+    <p class="other">当年盒晶仙境不限精灵，每分钟 100 个。<br>入场费用待核实，暂未开放。</p>
+    <p id="last"></p>
+   </section>
+  </div>
+  <p role="status" id="status">正在打开吉祥仙境…</p>
+  <div id="actions"></div>
+  <footer>2013 暑期 · 本地重温　每次一只，普通和密使不扣费。修炼期间不能出战，按收取当天点星。</footer>
+ </main>
+</body>
+</html>

@@ -11,6 +11,7 @@ import {bossView,openBoss,winBoss,towerView,openTower,winTower,requireNursery} f
 import {holdsEgg,isAway} from './spirit-wetland.mjs';
 import {courseView,requireCourse,openCourse,winCourse,createCourseChests,createCourseEntries} from './spirit-course.mjs';
 import {createFriendPractice} from './spirit-practice.mjs';
+import {createParadise,meditating} from './spirit-paradise.mjs';
 import {createSundaes} from './spirit-sundaes.mjs';
 import {createClassroom,enrolled} from './spirit-classroom.mjs';
 import {createSpiritShop} from './spirit-shop.mjs';
@@ -25,7 +26,7 @@ const TRIAL_RESULT_VERSION='local-spirit-trial-result-v1';
  * profile store helpers; never expose internal mission hooks as client events.
  * profile.spirit remains the source species id for multiplayer compatibility;
  * spiritInstance identifies the single followed owned instance. */
-export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeTrial=()=>null,season,visits,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},getLiveActor=()=>null,uuid=randomUUID,random=randomInt}={}){
+export function createSpiritStore({talent,isDeploymentDraining,purchaseBoxCrystalItem,getBoxCrystals,activeTrial=()=>null,season,visits,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},getLiveActor=()=>null,uuid=randomUUID,random=randomInt}={}){
   const {read,write}=createSpiritState({db,one,run,now});
   const openCourseChest=createCourseChests(db);
   const courseEntries=createCourseEntries({db,purchaseBoxCrystalItem,getBoxCrystals});
@@ -85,7 +86,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     return changed;
   }
   function owned(profile,id){if(typeof id!=='string')fail(400,'INVALID_SPIRIT_INSTANCE','请选择自己拥有的一只精灵');const row=profile.inventory.spirits.find(row=>row.instanceId===id&&SPIRIT_BY_ID.has(row.id));if(!row)fail(404,'SPIRIT_NOT_OWNED','你没有这只精灵');return row;}
-  function locked(data,id){return enrolled(data,id)||isAway(data,id)||data.training.some(row=>row.instanceId===id)||(data.fight?.status==='active'&&(data.fight.instanceId===id||inParty(data.fight,id)));}
+  function locked(data,id){return meditating(data,id)||enrolled(data,id)||isAway(data,id)||data.training.some(row=>row.instanceId===id)||(data.fight?.status==='active'&&(data.fight.instanceId===id||inParty(data.fight,id)));}
   function charge(profile,amount){if(profile.coins<amount)fail(409,'INSUFFICIENT_FUNDS','盒币不足');profile.coins-=amount;}
   function addXp(row,amount,cap=R.maxLevel){const before=row.level;row.xp+=amount;enrich(row,cap);if(row.level>before){row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;}return row.level-before;}
   function expired(data){if(data.fight?.status==='active'&&now()>=data.fight.expiresAt){data.fight.status='abandoned';data.fight.endedAt=now();settleMino(data,data.fight);return true;}return false;}
@@ -230,6 +231,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
       }
     }
     return {version:1,event,...(gift&&{levelGift:gift}),summerEgg:summerEgg(profile,data),restOffer:restOffer(profile.account,time),...(course&&{course}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),mino:minoView(data,profile.scene,time),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
+      ...(data.paradise?.active&&{meditating:data.paradise.active.instanceId}),
       ...(data.classroom?.active&&{classmate:data.classroom.active.instanceId}),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
@@ -576,6 +578,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
       else if(body.action==='restore'){const index=data.released.findIndex(row=>row.instanceId===body.instanceId);if(index<0)fail(404,'SPIRIT_NOT_RELEASED','放生箱里没有这只精灵');reserveSpace(profile,data);const row=data.released.splice(index,1)[0];row.location='storage';delete row.releasedAt;enrich(row);profile.inventory.spirits.push(row);message='精灵已返回仓库';}
       else {
         const row=owned(profile,body.instanceId);
+        if(meditating(data,row.instanceId))fail(409,'SPIRIT_BUSY','这只精灵正在修炼，请先回小家院子的吉祥仙境。');
         if(enrolled(data,row.instanceId))fail(409,'SPIRIT_BUSY','这只精灵正在上课，请先回精灵教室。');
         if(isAway(data,row.instanceId))fail(409,'SPIRIT_AWAY','这只精灵正在湿地寻宝，请先回藏宝图领取宝藏。');
         if(body.action!=='finishTraining'&&locked(data,row.instanceId))fail(409,'SPIRIT_BUSY','这只精灵正在培养或战斗');
@@ -670,6 +673,8 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
   const meet=createSpiritMeet({db,one,run,transaction,now,requireProfile,persist,getLiveActor,visits,spiritAvailable,enrich});
   const sundaes=createSundaes({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
   const shop=createSpiritShop({activeTrial,db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
+  const paradise=createParadise({db,now,transaction,requireProfile,persist,read,write,expired,migrate,
+    locked,getLiveActor,uuid,talent,activeTrial,isDeploymentDraining});
   const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp,hasEggSpace,egg,random});
-  return {...meet,...sundaes,...classroom,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
+  return {...meet,...sundaes,...classroom,...paradise,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
 }

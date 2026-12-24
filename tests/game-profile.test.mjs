@@ -2246,3 +2246,34 @@ test('暑期蛋 · 只有自己的小屋和当前领取页能开孵化箱，导�
   assert.deepEqual(calls,[dest==='eggs'?['eggs',true,'frostDrop']:dest==='album'?['album','frostDrop']:[dest]]);
  }
 });
+
+test('吉祥仙境 · 院内按钮只认本人，回家延迟中切场不再弹出，星星册可以往返',async()=>{
+ const url=source.match(/canvas\/summer-pets\/paradise\.html\?v=video-\d+/)[0];
+ const stars=source.match(/canvas\/summer-stars\/index\.html\?v=video-\d+/)[0];
+ for(const exit of [true,false]){
+  const {e,confirm}=toolbarGame('home'),w=e.ctx,button=e.node('#tbAchievement');
+  let resolve;const wait=new Promise(r=>{resolve=r;});
+  w.BoxYard={close(){},afterEntry:()=>wait};
+  w.BoxSocial={close(){},ownerForScene:()=>e.serverProfile.account};
+  const p=w.BoxAPI.getProfile();
+  e.adopt({...p,scene:'home',visitOwner:p.account,revision:p.revision+1});
+  assert.equal(button.textContent,'吉祥仙境');assert.equal(button.dataset.room,'home');
+  button.onclick();await flush();assert.equal(e.requests.length,0);
+  if(exit){w.BoxScenes.scenes['1']={};w.BoxScenes.load('1');}
+  resolve();await flush();
+  if(exit)assert.equal(e.requests.length,0);else await confirm('home',url.slice(7));
+ }
+ for(const [from,rule,goal,to] of [[url,'paradise','stars',stars],[stars,'summerStars','paradise',url]]){
+  const {e,scope,frame,send}=sagaRoute(from,'home',rule),w=e.ctx;
+  let owner='other';w.BoxSocial={close(){},ownerForScene:()=>owner};
+  w.BoxOnline.ensureSceneProfile=async()=>{};
+  send(goal);owner=e.serverProfile.account;
+  send(goal,{account:'someone'});send(goal,{server:2});send(goal,{},{source:{}});
+  for(const bad of ['start','collect','cancel','claim','hatch'])send(bad);
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send(goal);await flush();
+  assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+  e.requests[0].resolve({profile:{...scope.saved(),scene:'home',visitOwner:owner}});await flush();
+  assert.equal(scope.frame()?.src,to);
+ }
+});

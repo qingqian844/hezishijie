@@ -15,11 +15,14 @@
   racing:{item:'goggles',name:'菠菜的防风镜',noun:'防风镜',next:'去小车挑战赛 ›',dest:'race',
    rules:'小车挑战赛或好友对赛\n第一名得 5～10 个，其余得 3 个。',
    hint:'跑完一场挑战赛，就能点亮今天的星星。跳过不计。',again:'再跑一场还能收集防风镜。'},
+  spirits:{item:'bottles',name:'奶泡泡的奶瓶',noun:'奶瓶',next:'去吉祥仙境 ›',dest:'paradise',
+   rules:'在小家院子修炼满一分钟\n普通仙境得 30 个，密使得 60 个。',
+   hint:'带冰冰小不点去吉祥仙境，收取奶瓶就能点亮今天的星星。',again:'继续在仙境修炼还能收集奶瓶。'},
   planting:{item:'ties',name:'嘎嘎的头绳',noun:'头绳',next:target?.scene==='farm'?'回到我的农场 ›':'去农场收获 ›',dest:'garden',
    rules:'在自己的农场收获普通作物\n每株得 2 根，多产也只算一株。',
    hint:'亲手收获一株成熟作物，就能点亮今天的星星。',again:'继续收获还能收集头绳。'}
  };
- let mode=target?.scene==='farm'?'planting':'racing';
+ let mode=target?.scene==='farm'?'planting':target?.scene==='home'?'spirits':'racing';
  for(const id of Object.keys(cards))$(id).onclick=()=>{
   if(valid()&&view&&!busy&&!asking&&mode!==id){mode=id;draw();}
  };
@@ -53,7 +56,7 @@
  }
  function verify(v,p){
   if(!same(v)||!own(p)||!number(v.revision)||p.revision!==v.revision||!number(v.today)||
-     !number(v.goggles)||!number(v.ties)||v.goal!==30||v.prize!=='10371'||typeof v.listed!=='boolean'||
+     !number(v.goggles)||!number(v.ties)||!number(v.bottles)||v.goal!==30||v.prize!=='10371'||typeof v.listed!=='boolean'||
      typeof v.owned!=='boolean'||v.owned!==owns(p)||!Array.isArray(v.history)||v.history.length!==v.stars||
      v.stars>30||!v.history.every((d,i)=>number(d)&&d<=v.today&&(!i||d<v.history[i-1]))||
      v.lit!==v.history.includes(v.today))return false;

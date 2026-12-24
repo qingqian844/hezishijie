@@ -43,10 +43,22 @@
   }
   function afterWelcome(s,items){
     if(!current(s))return;
-    if(root.BoxHomeWelcome?.visible||root.BoxHomeWelcome?.pending){
+    if(root.BoxHomeWelcome?.visible||root.BoxHomeWelcome?.pending||
+       doc.getElementById('game2')?.querySelector('iframe[src*="/summer-pets/paradise.html"]')){
       s.delay=root.setTimeout(()=>afterWelcome(s,items),200);return;
     }
+    s.delay=0;
     reward(items);
+  }
+  // The first visit may grant yard experience after the welcome card.
+  // Wait only for that visit, not unrelated future garden requests.
+  async function afterEntry(){
+    const s=active;
+    if(!s)return;
+    await s.entry;
+    while(current(s)&&(s.delay||fx?.querySelector('.yard-reward')||
+          root.BoxHomeWelcome?.visible||root.BoxHomeWelcome?.pending))
+      await new Promise(resolve=>root.setTimeout(resolve,100));
   }
   function openEnvelope(s,items){
     const paper=make('div','yard-fortune');
@@ -530,7 +542,7 @@
     const s=active={actor:p.account,server:p.server,owner:host(),layer:make('div','yard-pickups'),
       chain:Promise.resolve(),read:0,queued:0,controller:new AbortController()};
     container.append(s.layer);
-    refresh(s);
+    s.entry=refresh(s).then(()=>s.chain);
     s.interval=root.setInterval(()=>{if(!doc.hidden&&current(s))refresh(s);},15000);
   }
   function init(){
@@ -545,7 +557,7 @@
     root.addEventListener('pagehide',reset);root.addEventListener('box:logout',reset);
     mount();
   }
-  root.BoxYard=Object.freeze({init,reward,close,openExchange,
+  root.BoxYard=Object.freeze({init,reward,close,openExchange,afterEntry,
     refreshGifts(){if(current(active))refresh(active);},openGuide:()=>open(active,'guide'),
     get canExchange(){return current(active)&&!!active.yard?.garden?.self?.share&&profile()?.outfit?.hat===active.yard.garden.self.share;},
     get growth(){return current(active)?active.yard?.owner:null;}});

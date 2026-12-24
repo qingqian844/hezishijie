@@ -1,0 +1,56 @@
+*{box-sizing:border-box}
+body{margin:0;width:1024px;height:630px;overflow:hidden;display:grid;place-items:center;
+ font:600 18px/1.4 "PingFang SC","Microsoft YaHei",sans-serif;color:#184e62;background:#10244491}
+main{width:897px;height:559px;padding:0 20px;display:grid;grid-template-rows:77px 349px 37px 54px 32px;
+ border:5px solid #234d4b;border-radius:38px;background:radial-gradient(ellipse at 15% 0,#33ac9d,#11646a 75%);
+ box-shadow:inset 0 0 0 5px #fff0aa,0 0 0 4px #f6bc47,0 7px 0 5px #694037,0 15px 33px #11334296}
+button{font:inherit;color:#6c3619;cursor:pointer;min-height:42px;min-width:99px;padding:5px 16px;
+ background:linear-gradient(#fffbc1,#ffd061);border:2px solid #89451b;border-radius:22px;box-shadow:inset 0 2px white,0 3px #944914}
+button:disabled{opacity:.65;filter:grayscale(.8);cursor:default}
+button:focus-visible{outline:3px solid #ff8c12;outline-offset:3px}
+button:enabled:hover{filter:brightness(1.09)}
+button:enabled:active{transform:translateY(2px)}
+button.main{min-width:174px;background:linear-gradient(#ecffbd,#96d449);color:#295319;border-color:#326629;box-shadow:inset 0 2px white,0 3px #456e20}
+h1,h2,p,figure{margin:0}
+header,#actions,.pass,#line{display:flex;align-items:center;gap:15px}
+header{padding:0 9px;color:#fff9a4}
+header img{height:70px;width:79px;object-fit:contain}
+h1{font-size:34px;letter-spacing:5px;text-shadow:0 3px #743e26}
+header span{letter-spacing:2px;padding-left:23px;border-left:2px dashed #d6ffec;color:#dfffe8}
+#stars{margin-left:auto}
+.book{display:grid;grid-template-columns:405px 1fr;gap:14px;text-align:center}
+figure,section{background:#fffbda;border:3px solid #ffbf49;box-shadow:0 4px #123f46,inset 0 0 0 3px #fffdec;border-radius:25px;overflow:hidden}
+figure{background:#f1fff1;border-color:#90e9bf}
+.island{position:relative;width:100%;height:247px;overflow:hidden}
+.mountains{width:100%;height:255px}
+#pet{position:absolute;width:141px;height:141px;left:50%;bottom:83px;transform:translateX(-50%);filter:drop-shadow(0 7px 5px #23475668)}
+#pet.idle{opacity:.48;filter:grayscale(.85)}
+#ribbon{position:absolute;top:15px;left:0;font-size:15px;line-height:27px;background:#194873eb;color:#fff8b5;padding:0 15px;border-radius:0 17px 17px 0}
+figcaption{position:relative;top:-12px}
+#line{justify-content:center;height:37px;font-size:19px;gap:18px}
+#line button{min-width:40px;min-height:33px;padding:0 4px;font-size:22px;height:34px;line-height:25px}
+#bar{display:block;appearance:none;-webkit-appearance:none;border-radius:18px;height:17px;margin:6px auto;width:329px;overflow:hidden;
+ border:2px solid #146157;background:#cee6da}
+#bar::-webkit-progress-bar{background:#cee6da}
+#bar::-webkit-progress-value{background:linear-gradient(#ffe36b,#ff9c26)}
+#bar::-moz-progress-bar{background:linear-gradient(#ffe36b,#ff9c26)}
+#clock{font-size:17px}
+section{padding:12px 16px}
+h2{color:#914621;font-size:25px}
+.intro{font-size:16px;margin:4px 0 12px}
+.rooms{display:flex;gap:10px}
+.rooms button{flex:1;padding:8px 0;height:80px;border-radius:17px}
+.rooms button[aria-pressed=true]{background:linear-gradient(#2aada4,#13707b);color:#fff;border-color:#175261;
+ box-shadow:inset 0 2px #86e2c9,0 3px #12475a}
+.rooms button[aria-pressed=true]:disabled{filter:none;opacity:1}
+.rooms strong{display:block;font-size:20px}
+.rooms span{font-size:16px;line-height:26px}
+.pass{height:57px;justify-content:space-between;font-size:15px;padding:3px 5px 0}
+.pass button{padding:2px 11px;font-size:16px;min-height:33px}
+.other{font-size:15px;background:#f7e7bf;color:#764c2a;border-radius:13px;padding:6px 1px;line-height:1.55}
+#last{font-size:16px;color:#16675b;line-height:37px;margin-top:5px;border-top:2px dashed #d5b47d}
+#status,footer{align-self:center;text-align:center;color:#ffffcf}
+#status{padding-top:5px;font-size:17px}
+#status.bad{color:#ffdb88}
+#actions{justify-content:center;gap:18px}
+footer{color:#d2fff1;font-size:14px}

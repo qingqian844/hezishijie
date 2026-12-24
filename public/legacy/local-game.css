@@ -775,3 +775,10 @@ body.box-farm-active #mapContainer #topBar #tbAchievement[data-room=farm]{
  background:url("canvas/summer-stars/ties.svg") center top/42px 31px no-repeat,
  linear-gradient(transparent 29px,#a52c4a 29px);box-shadow:0 2px #fff2b9
 }
+
+#mapContainer[data-scene-id=home] #topBar #tbAchievement[data-room=home]{
+ display:block;left:137px;top:51px;width:70px;height:45px;padding:28px 0 0;border:0;border-radius:10px;
+ font-size:14px;line-height:17px;text-align:center;
+ background:url("canvas/summer-stars/bottles.svg") center top/35px 31px no-repeat,
+ linear-gradient(transparent 28px,#237487 28px);box-shadow:0 2px #ffeb9a
+}

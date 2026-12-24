@@ -1253,3 +1253,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 仅本人精灵小屋的 `GET /api/spirits` 带 `spirits.summerEgg`，含固定精灵编号 `id`、是否须先选初始蛋 `starter`、仓库余位标记 `space` 和原始收据 `claimed`。其他玩家访问时看不到这项私人领取记录。
 - `POST /api/spirits/action` 新增 `{action:"claimSummerEgg",server,requestId,expectedRevision,confirmed:true}`。服务器核对会话、房主、站台、人物版本、初始蛋与空间，发一枚未开始的手动蛋。品种、数量和价格不从客户端读取。返回 `claimed:{id,eggId,server,requestId,expectedRevision,claimedAt}` 和 `replayed`，与精灵状态、人物版本同一事务写入。
 - 重发同一笔原单，即使已孵出或放生，也只查回收据和当前状态。另一笔不得重新领取。孵化、取回、携带和参加试炼均走原接口。
+
+### 第 511 批 · 吉祥仙境
+
+- `GET /api/spirits/paradise` 在本人院子返回 `profile`、`serverTime` 和 `paradise`。后者含账号、站台、场景、版本、档案修订号、分钟时长、两档产量、有效密使体验截止时间、可选精灵、暑期蛋状态、当前修炼与最近一次收据。多个入口共用精灵占用状态，`spirits.meditating` 表示修炼中的实例。
+- `POST /api/spirits/paradise/action` 提交 `{action,version:1,server,confirmed:true,requestId}`。开始 `start` 另带 `instanceId,mode,expectedRevision`，模式为 `ordinary` 或 `envoy`。收取 `collect` 和取消 `cancel` 只另带 `runId`。服务端检查本人在线会话、站台、院子、精灵归属、占用、体力及密使期限。维护中禁止新开，已有轮次可收尾。
+- 事务内保存修炼状态、`spirit_paradise_orders` 和档案。同人同单同内容返回原 `receipt` 与 `replayed:true` 及最新状态，异单不能重复收取。只有收取成功才以 `paradise:<runId>` 为来源写入 `summer_marks`。收据含 `summer.kind=bottles`、实际产量、北京日和点星结果，`GET /api/summer-stars` 的 `summerStars.bottles` 为累计奶瓶数。

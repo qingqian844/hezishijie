@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 255">
+ <defs>
+  <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#187fb7"/><stop offset=".47" stop-color="#56c6d6"/><stop offset="1" stop-color="#f4ffcc"/></linearGradient>
+  <linearGradient id="jade" x2=".08" y2="1"><stop stop-color="#89dfbc"/><stop offset="1" stop-color="#249b97"/></linearGradient>
+  <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c5f5ed"/></linearGradient>
+  <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#daf474"/><stop offset="1" stop-color="#62bc50"/></linearGradient>
+  <path id="glint" d="m0-10 2.5 7.5L10 0 2.5 2.5 0 10l-2.5-7.5L-10 0l7.5-2.5Z"/>
+  <path id="cloud" d="M0 21C-3 10 14 7 23 14Q32-4 51 4Q63-3 77 9Q92 7 95 17Q113 15 117 22Q102 29 44 27Q9 28 0 21Z"/>
+  <path id="mount" d="M0 166Q12 130 19 48Q25-1 49 1Q74 0 77 42Q80 91 94 130L101 165Z"/>
+ </defs>
+ <rect width="400" height="255" fill="url(#dawn)"/>
+ <circle cx="309" cy="61" r="49" fill="#ffec95" opacity=".2"/>
+ <circle cx="309" cy="61" r="37" fill="#ffef99" opacity=".32"/>
+ <circle cx="309" cy="61" r="28" fill="#fff6bf"/>
+ <g fill="url(#mist)" opacity=".85">
+  <use href="#cloud" transform="translate(20 26) scale(1.13 .7)"/>
+  <use href="#cloud" transform="translate(220 55) scale(1.5 .8)"/>
+  <use href="#cloud" transform="translate(65 82) scale(.85 .56)"/>
+ </g>
+ <g fill="url(#jade)">
+  <use href="#mount" transform="translate(52 111) scale(1 .8)" opacity=".7"/>
+  <use href="#mount" transform="translate(263 95) scale(1 .8)" opacity=".6"/>
+  <use href="#mount" transform="translate(-21 64) scale(1.12 1.2)"/>
+  <use href="#mount" transform="translate(312 83) scale(1.15 1.12)"/>
+ </g>
+ <g fill="none" stroke="#ccf49d" stroke-width="6" stroke-linecap="round" opacity=".7">
+  <path d="M6 133Q6 78 28 74M8 144v9M344 142Q345 99 366 94"/>
+ </g>
+ <path d="M0 140Q24 126 51 152Q80 141 114 162Q231 189 304 155Q325 123 369 140Q387 121 400 132V255H0" fill="url(#mist)"/>
+ <path d="M0 193q31-32 78-10t107-4q75-11 104 7 65-30 111-9v78H0" fill="#9fdfd6"/>
+ <g stroke-linejoin="round" stroke="#216a65" stroke-width="4">
+  <path fill="#448980" d="M69 163Q66 196 112 205L133 225 164 221 193 249 220 239 236 215Q277 218 304 193Q334 183 331 162Z"/>
+  <path fill="#56b291" d="M128 193 162 222 176 201 195 246 208 201 222 235 241 207 236 191Z"/>
+  <path fill="#379850" d="M64 160Q45 170 74 180Q80 199 100 192Q113 210 130 194Q143 204 144 215Q152 228 161 206Q207 211 219 201Q239 221 257 195Q280 208 288 189Q302 195 307 181Q334 192 339 166Z"/>
+  <ellipse cx="201" cy="163" rx="141" ry="31" fill="url(#grass)"/>
+ </g>
+ <ellipse cx="201" cy="163" rx="114" ry="23" fill="#dffa91"/>
+ <ellipse cx="201" cy="163" rx="86" ry="17" fill="#75c986"/>
+ <ellipse cx="201" cy="162" rx="66" ry="13" fill="#53986b" opacity=".76"/>
+ <g stroke-linejoin="round" stroke="#b74a47" stroke-width="2.7" fill="#ff9bc0">
+  <path id="lotus" d="M99 166Q73 165 73 146Q88 146 91 155Q88 143 99 132Q109 145 107 154Q112 143 125 147Q126 164 99 166Z"/>
+  <use href="#lotus" transform="translate(228 53) scale(.72)"/>
+ </g>
+ <g fill="url(#mist)">
+  <use href="#cloud" transform="translate(-25 188) scale(1.47 1.27)"/>
+  <use href="#cloud" transform="translate(228 195) scale(1.61 1.2)"/>
+  <path d="M0 216Q39 191 83 227Q128 202 161 243Q193 233 210 251Q261 208 311 230Q333 201 372 212L400 198V255H0Z"/>
+ </g>
+ <g fill="#fffce9">
+  <use href="#glint" x="124" y="60"/><use href="#glint" x="292" y="104"/>
+  <use href="#glint" x="84" y="110"/><use href="#glint" x="365" y="39"/>
+  <circle cx="272" cy="45" r="3"/><circle cx="106" cy="92" r="3"/>
+  <circle cx="288" cy="122" r="2"/><circle cx="58" cy="57" r="2"/>
+ </g>
+</svg>

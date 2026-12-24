@@ -218,3 +218,21 @@ test('自己的院子只显示排行和访友提示，绝不发送自助锄草',
   assert.match(e.get('.yr-window').textContent,/农舍做一份多宝锅锅/);
   hit(e,'锄草排行板');await settle();assert.deepEqual(e.posts(),['weedRank']);
 });
+
+test('首次回家 · 等欢迎卡和经验飘字结束再进仙境，旧回执或离场不会阻塞下一座院子',async()=>{
+ for(const mode of ['fresh','seen','leave']){
+  const e=fixture();let finished=false;
+  e.c.BoxYard.afterEntry().then(()=>{finished=true;});
+  e.c.BoxHomeWelcome.visible=mode!=='seen';
+  await e.ack(0,{yard:{eligible:mode!=='seen'}});
+  if(mode==='seen'){assert.equal(finished,true);continue;}
+  assert.equal(finished,false);
+  await e.ack(1,{profile:{...e.profile,revision:2},homeReward:{leaf:300,happiness:2}});
+  assert.equal(finished,false);
+  if(mode==='leave'){e.fire('box:logout');await e.tick(100);assert.equal(finished,true);continue;}
+  e.c.BoxHomeWelcome.visible=false;await e.tick(200);await e.tick(100);
+  assert.equal(finished,false);assert.equal(e.select('.yard-reward').length,2);
+  await e.tick(2850);await e.tick(100);assert.equal(finished,false);
+  await e.tick(2850);await e.tick(100);assert.equal(finished,true);
+ }
+});
