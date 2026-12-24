@@ -452,6 +452,7 @@
   }
   // 本地活动帽均以 124 × 96 的 (62,76) 压住盒盖，转向跟随原版盒盖接触点。
   const eventHats={
+    '10357':{prefix:'canvas/station-tree/10357-',width:61},
     '10371':{prefix:'canvas/summer-stars/10371-',width:60},
     '10372':{prefix:'canvas/achievements/10372-',width:60},
     '10374':{prefix:'canvas/lemon-hats/10374-',width:58},

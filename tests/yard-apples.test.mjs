@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
 import {createStore} from '../server/store.mjs';
 import {yardDay} from '../server/home-growth.mjs';
-import {appleSeason} from '../server/yard-apples.mjs';
+import {winterCarnival} from '../server/winter-carnival.mjs';
 
 const date=value=>Date.parse(value+'+08:00');
 const start=date('2012-12-20T00:00:00'),end=date('2013-01-10T00:00:00'),day=86400000;
@@ -27,7 +27,7 @@ function winter(t,server=20){
 
 test('平安果 · 北京时间十二月二十日到次年一月九日共二十一天，含延期，跨年续记，下一季独立',t=>{
   const g=winter(t),{at,post,body,view,db}=g;
-  assert.equal(appleSeason(yardDay(date('2011-12-31T12:00:00'))),null);
+  assert.equal(winterCarnival(yardDay(date('2011-12-31T12:00:00'))),null);
   at(start-1);assert.equal(view(),undefined);assert.throws(()=>post(body()),{code:'YARD_APPLE_SEASON'});
   at(start);const a=view();
   assert.deepEqual([a.season,a.first,a.last,a.need],[2012,yardDay(start),yardDay(end)-1,5]);

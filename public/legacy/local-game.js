@@ -1133,6 +1133,13 @@
         !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>ids.includes(String(row[0]))))return;
       return locatePurchasedHat(v,ids);
     }
+    if(rule==='stationTree'){
+      if(scene!=='1'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==stationTreeUrl)return;
+      if(v==='home'){closeFrame();stop();return window.BoxSocial?.goHome?.();}
+      if(v==='10357'&&window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))
+        return locatePurchasedHat(v);
+      return;
+    }
     if(rule==='stationBasket'||rule==='envoy'&&['10254','10190','10080','10271'].includes(v)){
       const envoy=rule==='envoy';
       if(!envoy&&(v!=='10044'||scene!=='1')||!journeyActor(target,envoy)||
@@ -3079,6 +3086,7 @@
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
   const treasureUrl='canvas/treasure/index.html?v=video-517';
+  const stationTreeUrl='canvas/station-tree/index.html?v=video-533';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-492';
   const cupidUrl='canvas/cupid/index.html?v=video-483';
@@ -3326,6 +3334,7 @@
       if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
       if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级装备',scene);}
     }
+    if(id==='holidayTree'&&scene==='1'){stop();return openYinweiFrame(stationTreeUrl,'神奇圣诞树','1');}
     if(id==='stationWitch'&&scene==='1')return openEnvoy('witch');
     if(id==='augustBasket'&&scene==='1'){stop();return openYinweiFrame(stationBasketUrl,'八一小篮筐','1');}
     if(id==='trailStart'&&scene==='1'||id==='trailGift'&&trailStops.includes(scene))return openTrailGift();

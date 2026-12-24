@@ -1360,3 +1360,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 本人的 `GET /api/yard` 在活动期才返回 `yard.apple`，含 `season, first, last, need, days, gift, presents`。日期按北京时间小家日号，季次按开始年份。好友院子不返回该字段。
 - `POST /api/yard/action` 的 `appleWish` 和 `appleGift` 都要求 `owner, day, season, server, confirmed:true`。前者再提交一个 `wish` 枚举值，允许 `peace, friends, family, dream`。只允许本人在当前站台的自己院子确认。过期、跨日、代领、改变已许的祝福和未满五天提前领礼均拒绝。
 - `yard_apples` 以账号、季次和日期唯一。大礼包另用槽位 −1，不消耗果实。奖励、收据、小家升级和存档同一事务。返回 `appleReceipt, replayed` 和当前院子，只有首次发放带 `homeReward`。中断后重读日历，错误回执不播放奖励。
+
+### 第 533 批 · 神奇圣诞树
+- `GET /api/station-tree` 读取车站本人的 `profile, tree, serverTime`。要求在线会话、当前站台和存档都在中央车站。活动外 `window` 为空。按 `owned, wearing, listed, claim` 分别判断持有、佩戴、市场托管和历史领取，不用旧圣诞帽代替。
+- `POST /api/station-tree/action` 仅接受 `action:claim, item:10357` 两项字符串，以及 `season, server, confirmed:true, requestId`。季次用本季的 12 月年份。所有发放和 `station_tree_hats` 的账号唯一收据同一事务，保留原装扮。
+- 重发原单返回当前资料、原 `receipt` 与 `replayed:true`，可在暂停、活动外及重启后核对。拒绝改站、换季、重复领、已托管或已经持有。活动来源标记为 `station-tree-v1`。

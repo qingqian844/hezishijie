@@ -899,9 +899,10 @@ test('柠檬娃娃 · 菠菜的盒帽在八个方向贴合头部，保留五幅�
  }
 });
 
-test('成就达人和暑期活跃星 · 两款套装在八个方向贴合头部，保留五幅本地视图和原始编号',async()=>{
+test('成就达人、暑期活跃星与欢乐圣诞帽 · 三款活动装扮在八个方向贴合头部，保留五幅本地视图和原始编号',async()=>{
  for(const [id,name,folder,source] of [['10372','英雄套装','achievements','achievement-v1'],
-  ['10371','活跃星套装','summer-stars','summer-stars-v1']]){
+  ['10371','活跃星套装','summer-stars','summer-stars-v1'],
+  ['10357','欢乐圣诞帽','station-tree','station-tree-v1']]){
   const e=setup({caps:[[id,name,0,'Infinity',source]]},{hat:'default'},true);
   await settle();const files=new Set();
   for(let d=0;d<8;d++){

@@ -2,6 +2,7 @@
  * Local animation and text may lag; neither can land the player or award loot. */
 (() => {
   'use strict';
+  if(window.BoxVoyage)return;
   const doc=document, byId=id=>doc.getElementById(id);
   const current=()=>window.BoxScenes?.current;
   const profile=()=>window.BoxAPI?.getProfile?.()||window.BoxGame?.profile;

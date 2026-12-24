@@ -1,0 +1,36 @@
+body{--line:#88331f;--label:#ffedb4;--shadow:#782a1c;--head:#fff2a1;--ink:#713318}
+main{
+ width:784px;height:514px;grid-template-rows:52px 1fr 49px 54px 31px;
+ background:linear-gradient(#e74c39,#ad1a25 57px,#ffc956 58px,#fff0ae 83%,#ffe29d);
+ box-shadow:0 5px #7a321f,0 9px 26px #48250c6b,inset 0 0 0 4px #ffe592;
+ border-radius:29px
+}
+h1{font-size:28px;text-shadow:0 2px #81201c,1px 0 #81201c,-1px 0 #81201c;letter-spacing:3px;padding-bottom:6px}
+#list{display:grid;grid-template-columns:278px 1fr;gap:13px;padding:9px 0 3px;align-items:stretch;overflow:visible}
+.glade,.hat-card{
+ border-radius:22px;border:3px solid #b56b24;box-shadow:0 2px #a95722,inset 0 0 0 3px #fff9de;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative
+}
+.glade{
+ background:radial-gradient(ellipse 84% 27% at 55% 97%,#fffef1 0%,#d1f5ff 95%,transparent 96%),
+ radial-gradient(circle,#ffffefa8 1.6px,transparent 2.3px) 0 0/31px 38px,
+ radial-gradient(circle,#ffffefa0 2.3px,transparent 3px) 4px 2px/57px 47px,
+ linear-gradient(#0a5262,#4797af 57%,#baf5ef)
+}
+.tree-art{display:block;width:222px;height:251px;background:url(tree.svg) center/contain no-repeat;filter:drop-shadow(0 3px 2px #1a48382b)}
+.glade strong{font-size:18px;letter-spacing:3px;background:linear-gradient(#2d8359,#056343);border:2px solid #84412c;border-radius:18px;padding:2px 24px;color:#fff1a1;box-shadow:inset 0 1px #98d9b4,0 2px #b87043}
+.hat-card{background:linear-gradient(#ffedb3,#fffdeb 44%,#ffecb9);gap:7px;padding:12px}
+.ribbon{display:flex;align-items:center;gap:14px;justify-content:center;color:#a22e17}
+.ribbon b{font-size:23px;letter-spacing:2px}
+.ribbon span{font-size:15px;line-height:27px;font-weight:bold;padding:0 12px;background:#d9ecab;color:#32550e;border-radius:14px}
+.hat-art{display:block;width:206px;height:142px;background:url(10357-0.svg) center/contain no-repeat;filter:drop-shadow(0 4px 2px #7b311827)}
+.hat-card p{margin:0 0 5px;font-size:16px;font-weight:bold;color:#803c21}
+.hat-card button.accept,.check button.accept{
+ padding:9px 21px;border-radius:24px;background:linear-gradient(#fd683c,#ca1b23);color:#fffcdc;
+ font-size:18px;text-shadow:0 1px #911d14;border:2px solid #8b2419;box-shadow:0 3px #871c19,inset 0 2px #ffbc7f
+}
+#hint{font-size:17px}
+#nav button{min-width:130px}
+#nav button.apple{padding-left:47px;background:url(../../life/yard/apple.svg) 9px center/34px 34px no-repeat,linear-gradient(#fff9c2,#ffb733)}
+#rules{font-size:15px}
+.check{line-height:1.5;white-space:pre-line;grid-column:1/-1;padding:31px 15px;font-size:20px;border-radius:21px;border:3px solid #d4914e}

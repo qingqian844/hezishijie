@@ -1,10 +1,10 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {rewardHome,recordHomeLevel,yardDay} from './home-growth.mjs';
+import {winterCarnival} from './winter-carnival.mjs';
 
 // 2012 holiday bulletin 100, yard instructions 109 and extension 111.
 // Dates recur locally. The presents and preset greetings are local choices.
-const dayMs=86400000;
 const presents=Object.freeze({
   appleWish:Object.freeze({love:1}),
   appleGift:Object.freeze({leaf:20,happiness:2,redFlowers:1})
@@ -14,13 +14,6 @@ export const appleFields={
   appleWish:['season','server','confirmed','wish'],
   appleGift:['season','server','confirmed']
 };
-export function appleSeason(day){
-  const date=new Date(day*dayMs);
-  const season=date.getUTCFullYear()-(date.getUTCMonth()===0?1:0);
-  if(!Number.isSafeInteger(day)||!Number.isSafeInteger(season)||season<2012)return null;
-  const first=Date.UTC(season,11,20)/dayMs,last=Date.UTC(season+1,0,9)/dayMs;
-  return day>=first&&day<=last?{season,first,last}:null;
-}
 const fail=(code,message,status=409)=>{throw new ApiError(status,'YARD_APPLE_'+code,message);};
 export function createYardApples({db,run,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS yard_apples(
@@ -31,7 +24,7 @@ export function createYardApples({db,run,isDeploymentDraining}){
   // One natural key per Beijing date. The extra gift occupies its own slot
   // so it cannot consume a day, even when collected on the fifth day.
   function view(account,day){
-    const span=appleSeason(day);
+    const span=winterCarnival(day);
     if(!span)return undefined;
     const days=[];let gift=null;
     for(const row of rows.all(account,span.season)){

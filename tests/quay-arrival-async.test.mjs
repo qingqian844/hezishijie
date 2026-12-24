@@ -27,10 +27,10 @@ function voyage(){
   return h;
 }
 const buttons=h=>h.layer?.querySelectorAll('button')||[];
-// 岸边的镜子、任务角色和漩涡也要完成预载。保留海滩背景未返回来模拟断线。
+// 岸边的镜子、任务角色、漩涡和救援点也要完成预载。保留海滩背景未返回来模拟断线。
 async function prepareBeach(h){
   await h.advance(120000);
-  for(const src of ['/legacy/UI/mirror-portal-v1.png','/legacy/canvas/island/youyou.svg','/legacy/canvas/island/whirlpool.svg']){
+  for(const src of ['/legacy/UI/mirror-portal-v1.png','/legacy/canvas/island/youyou.svg','/legacy/canvas/island/whirlpool.svg','/legacy/canvas/crater-rescue/shore.svg']){
     const image=h.images.find(img=>img.src===src);
     assert.ok(image,'missing beach asset: '+src);await h.finish(image);
   }

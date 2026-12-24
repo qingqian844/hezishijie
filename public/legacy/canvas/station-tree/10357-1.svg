@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 96" fill="none">
+ <title>欢乐圣诞帽</title>
+ <defs>
+  <linearGradient id="red" x1=".2" y1=".15" x2=".78" y2="1"><stop stop-color="#ff7951"/><stop offset=".34" stop-color="#ec2929"/><stop offset="1" stop-color="#ad1630"/></linearGradient>
+  <linearGradient id="fur" x2="0" y2="1"><stop stop-color="white"/><stop offset=".66" stop-color="#fffbe9"/><stop offset="1" stop-color="#b6dfea"/></linearGradient>
+ </defs>
+ <g stroke="#6e2419" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="url(#red)" d="M19 65Q23 15 63.9 12Q84 8 82 42L68 47L64 34Q99 41 104 67Z"/>
+  <path d="M31 48Q37 26 61.8 20" stroke="#ffab76" stroke-width="4.5"/>
+  <path d="M20 55Q58 60 102 55L104 68H18Z" fill="#339853" stroke="#285738"/>
+  <path d="M20 58Q62 63 102 58" stroke="#ffd751" stroke-width="2.5"/>
+  <path d="M19 61Q22 57 30 60Q40 56 46 62Q54 58 63 63Q75 59 81 62Q89 57 95 60Q108 55 111 66Q118 76 106 80Q101 86 90 82Q84 88 72 84Q65 89 54 85Q42 89 34 83Q23 87 18 80Q6 77 13 68Q12 62 19 61Z" fill="url(#fur)"/>
+  <g transform="translate(81 43)">
+   <path d="M-11 0Q-14-8-6-9Q-3-16 5-10Q15-10 12 0Q15 10 6 10Q-1 16-6 10Q-15 10-11 0Z" fill="url(#fur)"/>
+   <circle cx="1" cy="1" r="5" stroke="#bd711c" stroke-width="2" fill="#ffdb36"/>
+  </g>
+  <g transform="translate(49 65) scale(1 1)" stroke-width="2.7">
+   <path d="M1 0Q0-16-15-17L-13-10L-19-9Q-14 3 1 0M3 1Q18 4 20-10L13-9L14-15Q3-13 3 1" fill="#64c239" stroke="#33651f"/>
+   <path d="M-4 4Q-5 8 0 11Q5 11 8 5" fill="#dfa121"/>
+   <path d="M-9 5L-6-2Q-6-11 1-10Q8-10 8-1L12 5Z" fill="#ffde39"/><path d="M-1-6L-2-2" stroke="#fffda6" stroke-width="3"/>
+  </g>
+ </g>
+</svg>

@@ -87,6 +87,11 @@
         "id": "stationWitch",
         "type": 0,
         "label": "十一月密使礼包"
+      },
+      {
+        "id": "holidayTree",
+        "type": 0,
+        "label": "神奇圣诞树"
       }
     ],
     "doors": [

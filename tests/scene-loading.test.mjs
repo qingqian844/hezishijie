@@ -398,8 +398,15 @@ test('the dock, ship, mine, bank and PK each await their own cascade slot, shari
     assert.equal(before.id,link.dataset.sheetGroup+'StylesAnchor');
     link.remove=()=>links.splice(links.indexOf(link),1);links.push(link);
   }};
-  await styles('1');await styles('home');assert.equal(links.length,0);
+  const tags=[];doc.head.appendChild=tag=>{tags.push(tag);};
+  assert.ok(!game.includes('local-voyage.js'));
+  await styles('1');await styles('home');assert.equal(links.length,0);assert.equal(tags.length,0);
   const pending=['matou','dada','peanutmine','bank','garage'].map(styles);
+  assert.equal(tags.length,1);assert.match(tags[0].src,/^local-voyage\.js\?/);
+  const script=fs.readFileSync(path.join(legacy,tags[0].src.split('?')[0]),'utf8');
+  vm.runInContext(script,h.context);const voyage=h.context.BoxVoyage;
+  assert.equal(typeof voyage.receive,'function');tags[0].onload();
+  vm.runInContext(script,h.context);assert.equal(h.context.BoxVoyage,voyage);
   assert.deepEqual(links.map(link=>link.href.split('?')[0]),['local-voyage.css','local-mining.css','local-garage-pk.css']);
   const [ship,sale,garage]=links;
   garage.onload();ship.onload();sale.onerror();
@@ -998,4 +1005,20 @@ test('星星雨 · 城东、小庄和广场按需共用，不提前摘星，首�
  for(const src of [tags[1].src,links[0].href]){
   assert.ok(!gameEntry.includes('/legacy/'+src));assert.ok(game.includes('/legacy/'+src));
  }
+});
+
+test('哒哒号 · 码头与船舱共享脚本，失败后可从任一场景重试，进站不等待',async()=>{
+  const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles;
+  const marker=doc.createElement('meta'),links=[],tags=[];
+  marker.id='voyageStylesAnchor';h.body.append(marker);
+  doc.head={querySelectorAll(){return links;},insertBefore(link){links.push(link);},appendChild(tag){tags.push(tag);}};
+  const first=styles('matou'),together=styles('dada');
+  assert.equal(links.length,1);assert.equal(tags.length,1);links[0].onload();
+  await styles('1');assert.equal(h.context.BoxVoyage,undefined);
+  tags[0].onerror();
+  await Promise.all([first,together].map(task=>assert.rejects(task,/哒哒号/)));
+  const retry=styles('dada');assert.equal(tags.length,2);assert.equal(links.length,1);
+  vm.runInContext(fs.readFileSync(path.join(legacy,tags[1].src.split('?')[0]),'utf8'),h.context);
+  tags[1].onload();await retry;await styles('matou');
+  assert.equal(tags.length,2);assert.equal(typeof h.context.BoxVoyage.canBoard,'function');
 });

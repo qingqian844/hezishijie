@@ -46,6 +46,8 @@ test('entry startup remains small and excludes the optional world artwork catalo
   }
   assert.ok(bytes<3*1024*1024,'startup code and styles should remain below 3 MiB; got '+bytes+' bytes');
   const catalogue=Array.from(context.BoxLoading.assetGroups.game);
+  assert.ok(!entry.some(p=>p.includes('local-voyage.js')));
+  assert.ok(catalogue.some(p=>p.includes('local-voyage.js')));
   assert.ok(catalogue.length>500,'retain the existing catalogue for game modules and fidelity checks');
   assert.ok(catalogue.includes('/legacy/wear/avatar/gifAni/stroke_dance.gif'));
   assert.ok(!entry.includes('/legacy/wear/avatar/gifAni/stroke_dance.gif'),'animated world art should not block entering the game');

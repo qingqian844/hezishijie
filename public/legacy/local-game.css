@@ -732,6 +732,14 @@ body:is(.home-room,.box-farm-active) #mapContainer #topBar #tbRescue,
 }
 #craterSite:is(:hover,:focus-visible){filter:brightness(1.14)}
 
+#mapContainer>#holidayTree{position:absolute;z-index:185;cursor:pointer;filter:drop-shadow(0 3px 2px #382c1e60)}
+#holidayTree::before{content:"";position:absolute;inset:0 0 20px;background:url("canvas/station-tree/tree.svg") center bottom/contain no-repeat}
+#holidayTree::after{
+ content:"神奇圣诞树";position:absolute;inset:auto 0 0;color:#fffbbe;
+ border:3px solid #6b341e;border-radius:18px;background:linear-gradient(#e65237,#ad1a1c);
+ text-align:center;font:900 15px/24px "Microsoft YaHei",sans-serif;box-shadow:inset 0 0 0 2px #ffe68e;text-shadow:0 1px #961b14
+}
+#holidayTree:is(:hover,:focus-visible){filter:brightness(1.17) drop-shadow(0 0 5px #fff6a4)}
 #mapContainer>#stationWitch{position:absolute;z-index:185;cursor:pointer;filter:drop-shadow(0 2px 2px #44263a60)}
 #stationWitch::before{
  content:"";position:absolute;inset:0 17px 26px;

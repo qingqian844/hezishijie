@@ -68,6 +68,8 @@
     if(fieldRooms.includes(scene)&&root.document.getElementById('fieldStylesAnchor')){
       jobs.push(loadActivity('local-station-interactions.js?v=video-157','BoxStationInteractions','物件互动','init'));
     }
+    if((scene==='matou'||scene==='dada')&&root.document.getElementById('voyageStylesAnchor'))
+      jobs.push(loadActivity('local-voyage.js?v=video-533','BoxVoyage','哒哒号','receive'));
     if(scene==='dinosaur'&&root.document.getElementById('islandSleepStylesAnchor'))
       jobs.push(loadActivity('local-island-sleep.js?v=video-453','BoxIslandSleep','沉睡器','open'));
     if(['4','5','square'].includes(scene)&&root.document.getElementById('starRainStylesAnchor'))

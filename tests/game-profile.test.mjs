@@ -2487,3 +2487,24 @@ test('奶瓶榜 · 院子内的战斗入口只负责带路，去小屋须验证�
   assert.deepEqual(called,[dest==='friendship'?'friends':dest]);assert.equal(e.requests.length,0);
  }
 });
+
+test('神奇圣诞树 · 车站本人领取后能查帽和回家，异地或旧窗口不能代跳',async()=>{
+ const path='station-tree/index.html?v=video-533',src='canvas/'+path;
+ const station=toolbarGame('1');station.e.ctx.onSceneHotspot('holidayTree','神奇圣诞树',{scene:'1'});
+ await station.confirm('1',path);
+ const route=()=>sagaRoute(src,'1','stationTree'),{e,frame,scope,send}=route();
+ const before=e.ctx.BoxAPI.getProfile(),seen=[];
+ e.node('#backpack').click=()=>seen.push('open');
+ e.ctx.BoxInventory={locateHat(ids){seen.push(...ids);}};
+ send('10357');assert.equal(scope.frame(),frame);
+ e.ctx.BoxAPI.getProfile=()=>({...before,inventory:{caps:[['10357','欢乐圣诞帽']]}});
+ send('10084');send('10357',{server:1});send('10357',{account:'other'});send('10357',{scene:'4'});
+ send('10357',{},{source:{}});send('home',{},{origin:'null'});
+ assert.deepEqual(seen,[]);assert.equal(scope.frame(),frame);
+ send('10357');await flush();assert.deepEqual(seen,['open','10357']);
+ for(const x of [sagaRoute(src,'4','stationTree'),sagaRoute(src+'#other','1','stationTree')]){
+  x.send('home');assert.equal(x.scope.frame(),x.frame);
+ }
+ const y=route();let home=0;y.e.ctx.BoxSocial={goHome(){home++;}};
+ y.send('home');y.send('home');assert.equal(home,1);assert.equal(y.scope.frame(),null);
+});
