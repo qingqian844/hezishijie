@@ -134,3 +134,60 @@ test('种植达人 · 匹配本人收获的两根头绳，重发、跨日错单�
     }
   }
 });
+
+test('五一时段 · 本人经验条和成熟提示按服务器时钟切换，查看说明不会收获',async()=>{
+  const day=Date.parse('2013-04-25T00:00:00+08:00');
+  const mayDay={day,windows:[{start:day+13*3600000,end:day+16*3600000},{start:day+18*3600000,end:day+20*3600000}],active:false};
+  const {e,farm}=await field('22000017',mature);
+  assert.equal(e.get('.farm-may-sign'),null);
+  e.tick(5000);await settle();assert.equal(e.requests.at(-1).url,'/api/farm');
+  e.ack(e.requests.at(-1),{...farm,mayDay},{serverTime:mayDay.windows[0].start-1000});await settle();
+  assert.equal(e.get('.farm-may-sign').textContent,'五一');
+  e.get('.farm-xp').click();assert.match(e.get('.farm-notice').textContent,/13—16 点、18—20 点/);
+  e.tick(1000);assert.equal(e.get('.farm-may-sign').textContent,'×2');
+  e.get('.farm-quick-harvest').emit('pointerenter');
+  assert.match(e.get('.farm-plot-tip').textContent,/五一双倍经验 28/);
+  e.tick(3*3600000);
+  assert.equal(e.get('.farm-may-sign').textContent,'五一');
+  assert.doesNotMatch(e.get('.farm-plot-tip').textContent,/双倍/);
+  e.tick(2*3600000);assert.equal(e.get('.farm-may-sign').textContent,'×2');
+  e.tick(2*3600000);assert.equal(e.get('.farm-may-sign').textContent,'五一');
+  e.tick(4*3600000);assert.equal(e.get('.farm-may-sign'),null);
+  assert.equal(posts(e).length,0);
+});
+
+test('五一时段 · 仅采纳真实收获的双倍经验，旧单可以核对，跨日不重放飘字',async()=>{
+  const at=Date.parse('2013-05-01T18:00:00+08:00');
+  for(const mode of ['valid','expired','sum','base','bonus','source','plot','birth','farm','instant','replay','missing','header','guest','server']){
+    const {e,farm}=await field('22000017',mature);
+    const profile={...e.profile,server:1,visitOwner:e.profile.account};
+    Object.assign(e.profile,profile);
+    e.get('.farm-quick-harvest').click();
+    const receiptId='festival',replayed=mode==='replay';
+    const mayDay={source:receiptId,at,plot:0,plantedAt:50000,baseXp:14,bonus:14,before:117,after:145};
+    if(mode==='expired')mayDay.at+=2*3600000;
+    if(mode==='sum')mayDay.after-=10;
+    if(mode==='base')mayDay.baseXp+=1;
+    if(mode==='bonus')mayDay.bonus*=2;
+    if(mode==='source')mayDay.source='other';
+    if(mode==='plot')mayDay.plot++;
+    if(mode==='birth')mayDay.plantedAt++;
+    if(mode==='instant')mayDay.at++;
+    const after={...farm,xp:mode==='farm'?140:replayed?160:145,plots:makeFarm().plots,produce:{'22000017':8},
+      mayDay:replayed?null:{active:mode!=='header'}};
+    const harvest={cropId:'22000017',quantity:8,xp:28,mayDay};
+    if(mode==='missing'){delete harvest.mayDay;harvest.xp=14;}
+    e.ack(posts(e)[0],after,{profile:{...profile,server:mode==='server'?20:1},readOnly:mode==='guest',serverTime:replayed?at+86400000:at,
+      receiptId,harvest,replayed});
+    await settle();
+    if(mode==='valid')assert.equal(e.get('.farm-pick-burst').textContent,'书页花 +8双倍经验 +28');
+    else{
+      assert.equal(e.get('.farm-pick-burst'),null);
+      if(replayed)assert.match(e.get('.farm-notice').textContent,/没有重复/);
+      else{
+        const check=e.requests.at(-1);assert.equal(check.url,'/api/farm',mode);
+        e.ack(check,after);await settle();assert.match(e.get('.farm-notice').textContent,/核对/);
+      }
+    }
+  }
+});

@@ -216,10 +216,26 @@
     }
     return act('breed',{recipeId:ticket.recipeId,pricingVersion:ticket.pricingVersion,quoteHash:ticket.quoteHash,requestId:ticket.requestId,...(ticket.pollen?{confirmPollen:ticket.pollen}:{})});
   }
+  // Verify the original harvest instant, not the time of a later receipt lookup.
+  function doubleHarvest(time){
+    if(!Number.isSafeInteger(time)||time<0)return false;
+    const at=new Date(time+28800000),date=(at.getUTCMonth()+1)*100+at.getUTCDate(),hour=at.getUTCHours();
+    return date>=425&&date<=501&&(hour>=13&&hour<16||hour>=18&&hour<20);
+  }
   function harvestReceiptValid(result,body,plot){
     const snapshot=plot?.growthRules,harvest=result.harvest;
     if(!snapshot)return false;
     const quantity=harvestAmount(plot),score=result.sports;
+    const holiday=harvest?.mayDay;
+    if(holiday!==undefined){
+      if(!holiday||holiday.source!==result.receiptId||holiday.plot!==plot.id||holiday.plantedAt!==plot.plantedAt||
+         !doubleHarvest(holiday.at)||holiday.at<plot.readyAt||holiday.baseXp!==snapshot.xp||holiday.bonus!==snapshot.xp||
+         !Number.isSafeInteger(holiday.before)||holiday.before<0||holiday.after!==holiday.before+harvest.xp||
+         !Number.isSafeInteger(holiday.after)||result.profile?.account!==actorAccount()||result.readOnly||
+         result.profile.scene!=='farm'||result.profile.visitOwner!==actorAccount()||
+         result.profile.server!==root.BoxAPI.getProfile()?.server||
+         !result.replayed&&(result.farm?.mayDay?.active!==true||holiday.at!==result.serverTime||holiday.after!==result.farm.xp))return false;
+    }else if(!result.replayed&&result.farm?.mayDay?.active)return false;
     const s=result.summer;
     if(s!==undefined&&(!s||s.kind!=='ties'||s.amount!==2||s.source!==result.receiptId||
        s.plot!==plot.id||s.plantedAt!==plot.plantedAt||!Number.isSafeInteger(s.day)||
@@ -233,7 +249,7 @@
        !Number.isSafeInteger(score.plays)||score.plays<1||!Number.isSafeInteger(score.week)||
        result.profile?.account!==actorAccount()||result.profile.scene!=='farm'||result.profile.visitOwner!==actorAccount()||
        result.profile.server!==root.BoxAPI.getProfile()?.server||result.readOnly))return false;
-    return typeof result.receiptId==='string'&&!!result.receiptId&&harvest?.cropId===plot.cropId&&harvest.seedId===plot.seedId&&harvest.quantity===quantity&&harvest.xp===snapshot.xp;
+    return typeof result.receiptId==='string'&&!!result.receiptId&&harvest?.cropId===plot.cropId&&harvest.seedId===plot.seedId&&harvest.quantity===quantity&&harvest.xp===(holiday?2*snapshot.xp:snapshot.xp);
   }
   // Milestones have no effect on the live farm. Only the last reply carries
   // inventory; invalidate any older poll before allowing it to replace stock.
@@ -437,7 +453,7 @@
         if(result.replayed)message('已核对原收据，没有重复入库或记分。');
         else{
           const picked=result.harvest;
-          const lines=[(knownCrop(picked.cropId)?.name||'作物')+' +'+picked.quantity,'农场经验 +'+picked.xp];
+          const lines=[(knownCrop(picked.cropId)?.name||'作物')+' +'+picked.quantity,(picked.mayDay?'双倍经验 +':'农场经验 +')+picked.xp];
           if(result.sports)lines.push('快乐之心 +'+result.sports.amount);
           floatPlot(harvestPlot,lines,true);
           if(result.summer){
@@ -554,7 +570,12 @@
     tip.append(make('strong','',row?.name||'作物'));
     const actual=harvestAmount(plot);
     if(plot.ready){
-      const status=make('p','','已成熟　产量：');status.append(make('b','',actual));tip.append(status);return;
+      const status=make('p','','已成熟　产量：');status.append(make('b','',actual));tip.append(status);
+      if(mayDayLabel()==='×2'&&Number.isSafeInteger(plot.growthRules?.xp)){
+        const forecast=make('p','farm-may-forecast','五一双倍经验 ');
+        forecast.append(make('b','',plot.growthRules.xp*2));tip.append(forecast);
+      }
+      return;
     }
     const expected=plot.expectedYield??plot.growthRules?.expectedYield??plot.baseYield??plot.growthRules?.yield??row?.yield;
     const delta=actual-number(expected);
@@ -626,19 +647,34 @@
     control.addEventListener('focus',()=>showTip(plot));control.addEventListener('blur',hideTip);
     field.append(control);
   }
+  function mayDayLabel(){
+    const offer=farm?.mayDay,now=sourceTime();
+    if(!offer||!ownFarm()||now<offer.day||now>=offer.day+86400000||!Array.isArray(offer.windows))return '';
+    return offer.windows.some(w=>now>=w.start&&now<w.end)?'×2':'五一';
+  }
   function renderHeader(){
     if(!header)return;
-    const signature=JSON.stringify([ownerName(),farm?.level,farm?.xp,farm?.water,farm?.sun,farm?.magicCrystals,farm?.nextLevelXp,farm?.levelStartXp,busy,ownFarm()]);
+    const festival=mayDayLabel();
+    const signature=JSON.stringify([festival,ownerName(),farm?.level,farm?.xp,farm?.water,farm?.sun,farm?.magicCrystals,farm?.nextLevelXp,farm?.levelStartXp,busy,ownFarm()]);
     if(headerSignature===signature)return;headerSignature=signature;
     header.replaceChildren();header.append(make('span','farm-owner',ownerName()+'的农场'));
     if(!farm){header.append(make('span','farm-loading','正在读取农场…'));return;}
     header.append(make('span','farm-level','农场 LV '+number(farm.level)));
-    const progress=make('div','farm-xp');progress.setAttribute('aria-label','经验 '+number(farm.xp));
+    const progress=make(festival?'button':'div','farm-xp');
+    progress.setAttribute('aria-label','经验 '+number(farm.xp)+(festival?'，查看五一双倍时段':''));
     const value=make('span','farm-xp-value',number(farm.xp));
     const goal=number(farm.nextLevelXp),start=number(farm.levelStartXp),fill=make('i','farm-xp-fill');
     fill.style.width=(goal>start?Math.max(0,Math.min(100,(number(farm.xp)-start)/(goal-start)*100)):100)+'%';
     progress.title='农场经验 '+number(farm.xp)+(goal?' / '+goal:'');
-    progress.append(fill,value);header.append(progress);
+    progress.append(fill,value);
+    if(festival){
+      const schedule='五一重温 · 4月25日—5月1日，北京时间 13—16 点、18—20 点收获经验翻倍。';
+      progress.type='button';progress.title+=' · '+schedule;
+      progress.append(make('b','farm-may-sign',festival));
+      progress.dataset.double=String(festival==='×2');
+      progress.addEventListener('click',()=>{if(!busy&&ownFarm()&&mayDayLabel())message(schedule);});
+    }
+    header.append(progress);
     const water=button('farm-resource farm-water','水 '+number(farm.water)+'，点击购买清水',showWater);
     water.append(make('span','farm-water-icon'),make('span','',number(farm.water)));water.disabled=busy||!ownFarm();
     const sun=button('farm-resource farm-sun','阳光 '+number(farm.sun)+'，点击选择阳光工具',()=>selectTool('sun'));
@@ -719,6 +755,7 @@
   }
   function updateTimers(){
     if(!farm||!active)return;
+    if(farm.mayDay||header?.querySelector('.farm-may-sign'))renderHeader();
     modal?.neighborsTick?.();
     supplies?.landscape();
     renderSunDrops();

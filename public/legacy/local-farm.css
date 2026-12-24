@@ -930,3 +930,9 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-flight-preview[data-base=purple]{background:linear-gradient(#fffef7,#f1deff);color:#6c347a;border-color:#a97592}
 #farmModal .farm-flight-kind:focus-visible{outline:3px solid #963f12;outline-offset:1px}
 @media(hover:hover){#farmModal .farm-flight-kind:hover{border-color:#ae601e}}
+#farmLayer button.farm-xp{top:10px;height:31px;border-radius:16px;text-align:left;padding:0 42px 0 5px;color:#fffdd3}
+#farmLayer button.farm-xp .farm-xp-value{display:block;text-align:center}
+.farm-may-sign{position:absolute;right:2px;top:2px;width:39px;border-radius:13px;line-height:23px;
+ text-align:center;color:#633511;background:linear-gradient(#fffdeb,#ffbf40);font-size:14px;text-shadow:0 1px white}
+.farm-xp[data-double=true] .farm-may-sign{font-size:19px;background:linear-gradient(#ff7930,#d32a19);color:#fffbe0;text-shadow:0 2px #9e2313}
+#farmLayer .farm-plot-tip .farm-may-forecast,#farmLayer .farm-may-forecast b{color:#a63814;font-weight:bold}

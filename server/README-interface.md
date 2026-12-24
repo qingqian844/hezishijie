@@ -1300,3 +1300,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/envoy-sale` 保留原来的 `sale.goods` 和 `sale.last`，增加 `sale.winter.goods` 和 `sale.winter.last`。条目依次是 `local-ice`、`14379`、`10356`、`10358`。库存分别计有效背景（含冠军赠品）、仓库吊灯和持有的帽子。帽子另有 `listed` 表示市场托管状态。两页价格、库存、体验、余额版本、会话和站台共用一张确认凭据。
 - 仍在公共城东用 `POST /api/envoy-sale/action` 购买，每次一件。只接受 `action:"buy"`、`currency:"crystals"`、`itemId`、`price`、`ticket`、`confirmed:true` 和 `requestId`。七折单以 `envoy-january` 区分于常规渠道，原单重查保留原始扣款与 `held`，返回最新两页和余额。购买有效期从同笔钱包收据时间起算，背景返回 `themeExpiresAt`，盒帽返回 `mallPointsAwarded`。先复核资格、托管状态和仓库余量，其后商品、家装记录、积分、任务与钱包同一事务提交。
+
+### 第 522 批 · 五一农场收获经验
+
+- 本人 `GET /api/farm` 与农场操作结果的 `farm.mayDay` 在活动周给出 `day`（北京时间当日零点）、`windows`（两段 `start` 和 `end` 毫秒时间戳）和 `active`。非活动周为 `null`，做客查看他人田地省略。界面用回包的服务器时钟显示时段。时段切换本身不写经验。
+- `POST /api/farm/action` 沿用 `harvest`，客户端不指定活动时间、倍率或经验。双倍时段核对本人农场和对应站台的场景连接，以这次采收的服务器时间和该株 `growthRules.xp` 决定总经验 `harvest.xp`。双倍收据另有 `harvest.mayDay` 记录 `source`、`plot`、`plantedAt`、`at`、`baseXp`、`bonus`、`before` 和 `after`。重发原地块、作物编号与播种时间，沿用原有收获流水中的种植标识查回当时的收据，另附当前农场，不按重试时间重新算分。

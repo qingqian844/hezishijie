@@ -70,6 +70,17 @@ function growthRules(crop,legacy=false){
 }
 function levelFor(xp) {let level=1;for(let i=1;i<RULES.xpLevels.length;i++)if(xp>=RULES.xpLevels[i])level=i+1;return level;}
 
+// Box paper 246/247 (2013). In the local replay the same Shanghai dates
+// repeat annually. Only the actual time of a harvest determines the bonus.
+function mayDayHarvest(time){
+  const hour=3600000,local=new Date(time+8*hour);
+  const date=(local.getUTCMonth()+1)*100+local.getUTCDate();
+  if(date<425||date>501)return null;
+  const day=Math.floor((time+8*hour)/86400000)*86400000-8*hour;
+  const windows=[[13,16],[18,20]].map(([a,b])=>({start:day+a*hour,end:day+b*hour}));
+  return {day,windows,active:windows.some(w=>time>=w.start&&time<w.end)};
+}
+
 export function createLifeStore({talent,rescueHarvest,grantPrinceEgg,princeEggStatus,activeTrial,season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
   const themes=createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem});
   db.exec(`CREATE TABLE IF NOT EXISTS farms(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
@@ -287,7 +298,7 @@ export function createLifeStore({talent,rescueHarvest,grantPrinceEgg,princeEggSt
       resourceNextAt:data.water<RULES.resourceRegenMax||data.sun<RULES.resourceRegenMax?data.resourceAt+RULES.resourceRegenMs:null,seeds:{...data.seeds},produce:{...data.produce},saleAllQuote:bulkSales.quote(profile,data,viewerAccount),
       magicCrystals:data.magicCrystals,boostRules:FARM_BOOST_RULES,butterflies:data.butterflies.map(item=>({...item})),tap:{...data.tap},tasks:progress.tasks(profile.account),sunDrops:sunlight.drops(profile.account,time),
       supplies:suppliesView(data,time,viewerAccount===profile.account,viewerAccount===profile.account?activeTrial?.(profile.account,time):null),
-      ...(viewerAccount===profile.account?{prince:prince.view(profile,time),starStudy:starView(data,time),challengeTasks:progress.challenges(profile.account,data.xp),lessons:lessons.view(profile.account)}:{}),
+      ...(viewerAccount===profile.account?{mayDay:mayDayHarvest(time),prince:prince.view(profile,time),starStudy:starView(data,time),challengeTasks:progress.challenges(profile.account,data.xp),lessons:lessons.view(profile.account)}:{}),
       breeding:db.prepare('SELECT * FROM farm_breeding WHERE account=? AND collected_at IS NULL ORDER BY started_at,id').all(profile.account).map(row=>({id:row.id,recipeId:row.recipe_id,inputId:row.input_id,inputQuantity:row.input_quantity,resultId:row.result_id,resultQuantity:row.result_quantity,crystalCost:row.crystal_cost,startedAt:row.started_at,readyAt:row.ready_at,ready:time>=row.ready_at})),
       visitors:pollen.visitors(profile.account,time,actor=>identity(requireProfile(actor))),
       ...(viewerAccount===profile.account?{pollen:{...pollen.view(profile.account,data,time,level),...season?.wings?.farm(profile.account,time)}}:{}),
@@ -579,13 +590,23 @@ export function createLifeStore({talent,rescueHarvest,grantPrinceEgg,princeEggSt
             if(!ready)fail(409,'CROP_NOT_READY','作物还没有成熟');
             const amount=plot.growthRules.yield+(plot.watered?plot.growthRules.careWaterYieldBonus??plot.growthRules.careYieldBonus:0)+(plot.sunned?plot.growthRules.careSunYieldBonus??plot.growthRules.careYieldBonus:0)+plot.boostBonus+(plot.foodBonus??0);
             if((data.produce[crop.id]||0)+amount>RULES.maxCropInventory)fail(409,'PRODUCE_CAPACITY','作物仓库已满，请先出售');
-            const earnedXp=plot.growthRules.xp;
+            const baseXp=plot.growthRules.xp;
+            const double=profile.scene==='farm'&&mayDayHarvest(time)?.active;
+            if(double)requireFarmRoom(profile,context);
+            const earnedXp=double?2*baseXp:baseXp;
             data.produce[crop.id]=(data.produce[crop.id]||0)+amount;
             data.xp+=earnedXp;
             detail.harvest={cropId:crop.id,...(plot.seedId?{seedId:plot.seedId}:{}),quantity:amount,xp:earnedXp,
               ...(plot.foodBonus?{foodBonus:plot.foodBonus}:{}),...(plot.boostBonus?{boostBonus:plot.boostBonus}:{})};
             hook={action:'harvest',plot:plot.id,cropId:crop.id,quantity:amount};
             message=`收获 ${amount} 份${crop.name}，获得 ${earnedXp} 点经验`;
+            if(double){
+              // The live harvest below also records the planting identity in
+              // the existing summer receipt index, including for non-members.
+              detail.harvest.mayDay={source:receiptId,plot:plot.id,plantedAt:plot.plantedAt,at:time,
+                baseXp,bonus:baseXp,before:data.xp-earnedXp,after:data.xp};
+              message+='（五一双倍）';
+            }
             const baby=rescueHarvest?.(profile,context,receiptId,time);
             if(baby){
               detail.cupid=baby;
