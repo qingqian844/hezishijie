@@ -981,6 +981,16 @@
         }
         if(from!==dreamMapUrl||scene!=='4'||!['race','endurance'].includes(v))return;
       }else if(![sportsUrl,sportsUrl+'#first',sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#spiritRoom',sportsUrl+'#garden',sportsUrl+'#diamonds',sportsUrl+'#wings',sportsUrl+'#wings-rush',sportsUrl+'#wings-course',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes(from))return;
+      if(v==='sportsGala')return followClue(['sportsGala','4','square','square','yambean'],v);
+      if(v==='sportsStory'){
+        closeFrame();return openSummer();
+      }
+      if(v==='sportsDecor'){
+        if(window.BoxAPI.getProfile()?.summerStories?.gala?.step!==1)return;
+        const denied=mapPermission('mushroom1');
+        if(denied)return modal('五彩环纪念家具',denied);
+        closeFrame();stop();return window.BoxHome?.galaVisit?.();
+      }
       if(v==='sportsStarter'){
         closeFrame();stop();return window.BoxCompanions?.openSpirits();
       }
@@ -2822,7 +2832,7 @@
     if(scene!=='garage'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamMap);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-495';
+  const sportsUrl='canvas/sports/index.html?v=video-496';
   function openSports(board=false){
     // The board picks the active event only after the server has supplied its calendar.
     const page=['first','unity','wheel','wheel-last','wings','wings-rush','wings-course'].includes(board)?board:!board?'':

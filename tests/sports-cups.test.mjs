@@ -248,3 +248,42 @@ test('五季总冠军礼 · 掉线、异站与存档失败不发奖，原界面�
     assert.equal(view.adopted.length,0);assert.match(view.byId('hint').textContent,/收据没有核对/);
   }
 });
+
+test('闭幕纪念 · 无队员身份也能读预告、查故事和找地瓜，切回保留第五季场次和总榜周次',async t=>{
+  const {store,player}=sceneActivity(t),p=player('彩色泡泡','1');
+  const payload=()=>store.getSports(p.account,p.context);
+  for(const [label,destination] of [['五彩环的秘密','sportsStory'],['去广场找地瓜','sportsGala']]){
+    const ui=counter('sports','1','#wings-course',{},p.profile());
+    await ui.reply(payload());ui.btn('看上周').click();ui.btn('闭幕纪念').click();
+    assert.match(ui.byId('title').textContent,/五彩环纪念家具/);
+    assert.ok(!ui.btn('免费领取一套')&&!ui.btn('回小家摆放'));
+    ui.btn('返回第五季').click();assert.ok(ui.btn('看本周'));
+    assert.equal(ui.btn('勇闯试炼场').attrs['aria-pressed'],'true');
+    ui.btn('五季总榜').click();ui.btn('闭幕纪念').click();ui.btn('回到五季总榜').click();
+    assert.ok(ui.btn('看本周'));assert.ok(ui.btn('上周总冠军礼'));
+    ui.btn('闭幕纪念').click();ui.btn(label).click();
+    const msg=ui.messages.at(-1);
+    assert.equal(msg.rule,'sports');assert.equal(msg.destination,destination);assert.equal(msg.target.account,p.account);
+    assert.equal(ui.requests.length,1);assert.equal(ui.adopted.length,0);
+    assert.equal(payload().sports.team,null);assert.equal(p.profile().inventory.furniture.length,0);
+  }
+});
+
+test('闭幕纪念 · 广场领取后再开总榜可去布置，少一件时不显示已领，不改变冠军礼',async t=>{
+  const {store,player}=sceneActivity(t),p=player('夏日小屋','square');
+  const {ticket}=store.getSummer(p.account,p.context).summer.books.gala;
+  const body={story:'gala',action:'unpack',ticket,requestId:randomUUID()};
+  store.summerAction(p.account,body,p.context);
+  assert.equal(store.summerAction(p.account,body,p.context).replayed,true);
+  p.visit('1',2);
+  const read=()=>store.getSports(p.account,p.context);
+  const bad=read();bad.profile.inventory.furniture.pop();
+  const stale=counter('sports','1','#board',{},p.profile());await stale.reply(bad);
+  assert.ok(!stale.btn('五季总榜'));assert.equal(stale.adopted.length,0);
+  const ui=counter('sports','1','#board',{},p.profile());
+  await ui.reply(read());ui.btn('五季总榜').click();ui.btn('闭幕纪念').click();
+  assert.equal(ui.btn('去广场找地瓜'),undefined);ui.btn('回小家摆放').click();
+  assert.equal(ui.messages.at(-1).destination,'sportsDecor');
+  assert.equal(read().sports.finale.claimed,false);assert.equal(read().sports.team,null);
+  assert.equal(p.profile().inventory.furniture.length,3);assert.equal(ui.requests.length,1);
+});
