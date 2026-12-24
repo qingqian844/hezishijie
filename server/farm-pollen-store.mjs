@@ -139,15 +139,17 @@ export function createFarmPollen({db,one,run,rules,purchaseBoxCrystalItem,getBox
     data.xp+=xp;
     return {id,kind:trip.kind,reduced:true,xp,before,after:data.xp};
   }
-  function collect(profile,data,id,time,receiptId){
+  function collect(profile,data,id,time,receiptId,score){
     checkHome(profile);
-    const row=one(`SELECT v.expires_at,p.* FROM farm_butterflies v JOIN farm_pollen_trips p ON v.id=p.id
+    const row=one(`SELECT v.created_at,v.expires_at,p.* FROM farm_butterflies v JOIN farm_pollen_trips p ON v.id=p.id
       WHERE v.id=? AND v.sender=?`,idOf(id),profile.account);
     if(!row)fail('POLLEN_TRIP','请收取自己放飞的蝴蝶带回的花粉');
     if(row.receipt){
       const receipt=one("SELECT detail FROM farm_receipts WHERE id=? AND actor=? AND action='collectPollen'",row.receipt,profile.account);
       if(!receipt)fail('POLLEN_RECEIPT','请刷新查看花粉库存');
-      return {replayed:true,receiptId:row.receipt,pollenHarvest:JSON.parse(receipt.detail).pollenHarvest,message:'花粉已收取，没有再加一份'};
+      const {pollenHarvest}=JSON.parse(receipt.detail);
+      return {replayed:true,receiptId:row.receipt,pollenHarvest,
+        message:pollenHarvest.sports?'已核对原记录，花粉和勇气之翼都没有重复增加':'花粉已收取，没有再加一份'};
     }
     if(time<row.expires_at)fail('POLLEN_PENDING','还在采粉中，请稍等');
     const kind=butterflyKind(row.kind),stock=pollenStock(data),reduced=row.reduced_at!==null;
@@ -160,7 +162,9 @@ export function createFarmPollen({db,one,run,rules,purchaseBoxCrystalItem,getBox
     data.pollen=stock;
     run('UPDATE farm_pollen_trips SET collected_at=?,receipt=? WHERE id=? AND collected_at IS NULL',time,receiptId,id);
     const label=colours.filter(c=>gains[c.id]).map(c=>c.name+' ×'+gains[c.id]).join('、');
-    return {replayed:false,receiptId,pollenHarvest:{id,kind:row.kind,gains,reduced},message:kind.name+'带回了'+label};
+    const sports=score?.(row.created_at,gains);
+    return {replayed:false,receiptId,pollenHarvest:{id,kind:row.kind,gains,reduced,...(sports&&{sports})},
+      message:kind.name+'带回了'+label+(sports?'，勇气之翼 +'+sports.amount:'')};
   }
   return {left,depart,view,visitors,slow,collect,openSlot};
 }

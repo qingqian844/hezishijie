@@ -1230,3 +1230,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 第 506 批 · 勋章排行榜
 
 `GET /api/medals/rank` 在当前荣誉墙会话内只读，拒绝额外查询参数。返回 `ranking`，内含本人账号、站台、场景、可见上榜人数 `total`、本人 `mine:{count,rank}`、榜单 `rows`。本人零枚时名次为 `null`。每项只含 `name,count,rank,mine`，最多十项。不会返回其他公民的账号、背包或勋章明细，不更改荣誉墙版次。
+
+### 第 507 批 · 收取花粉与第五季分榜
+
+- `GET /api/sports` 的 `sports.wings` 增加第三项 `pollen`，本地周二、周三开放，周四零点结算。分榜、奖杯总榜及上周明细沿用同一结果。参赛者在赛段内读取自己的 `GET /api/farm`，`farm.pollen.wings` 返回本周起点、个人总分与次数（`week`、`total`、`plays`），访客无此数据。
+- `POST /api/farm/action` 继续用原有放飞与 `collectPollen` 参数，不接受客户端传入分值。计分放飞须在线处于自己或目标好友的农场，收取须回本人农场。服务端核对入队时间、放飞时间与收取时间，用实际入库量汇总。符合条件时 `pollenHarvest.sports` 记录 `itemId` 60015、`kind` pollen、`source`（`pollen:<放飞编号>`）、`week`、`amount`、`total`、`plays`。分数仍按十分之一存放，展示单位为个。
+- 入库、农场收据与赛分在同一事务落账。重试只读原收据，当前农场快照随周次变化，旧收据不追补。未入队、赛外或跨赛段的蝴蝶仍可照常收粉。

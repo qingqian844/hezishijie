@@ -398,6 +398,35 @@ test('a late sale response never forces a receipt over another window',async()=>
   assert.equal(e.get('#farmModal'),null);assert.equal(e.profile.coins,3009);assert.equal(e.get('.farm-seed-count').textContent,'1');
 });
 
+test('花粉大采集只显示与实收入库、放飞编号和分榜一致的勇气之翼，旧单可跨周回查',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),catalog=lifeCatalog();
+  const sports={itemId:'60015',kind:'pollen',source:'pollen:first',amount:2,week:1344441600000,total:5,plays:2};
+  const wings={week:sports.week,total:5,plays:2};
+  for(const delta of [{amount:3},{source:'pollen:second'},{total:6},{week:0},{plays:3},{kind:'trial'},{itemId:'60020'},null,{},'old']){
+    const replayed=delta==='old',valid=replayed||!!delta&&!Object.keys(delta).length;
+    const e=setup({catalog}),flight={id:'first',kind:'tiger',ready:true,expiresAt:98000};
+    let opened=0;
+    e.context.BoxGame={openPollenBoard(){opened++;}};
+    const field={...makeFarm(),magicCrystals:6,visitors:[],butterflies:[],
+      pollen:{flights:[flight],stock:{red:2},releasesLeft:3,wings:{...wings,total:3,plays:1}}};
+    await e.load(field);e.api.showButterflies();e.requests[2].resolve({friends:[]});await settle();
+    assert.match(label(e,'花粉大采集').textContent,/勇气之翼 3 · 本周 1 次/);
+    label(e,'收取第 1 只斑蝶的花粉').click();
+    const latest={...field,pollen:{flights:[],stock:{red:4},releasesLeft:3,...!replayed&&{wings}}};
+    const pollenHarvest={id:'first',kind:'tiger',gains:{red:2},sports:replayed?sports:delta&&{...sports,...delta}};
+    e.ack(e.requests[3],latest,{replayed,receiptId:'take',pollenHarvest});
+    await settle();
+    if(!valid){
+      assert.match(e.get('.farm-notice').textContent,/回执/);
+      assert.equal(e.requests[4].url,'/api/farm');
+      e.ack(e.requests[4],latest);await settle();
+    }else assert.equal(e.requests.length,4);
+    assert.match(e.get('.farm-pollen-stock').textContent,/红色4/);
+    const board=label(e,'花粉大采集');
+    assert.match(board.textContent,replayed?/查看第五季分榜/:/勇气之翼 5 · 本周 2 次/);
+    board.click();assert.equal(opened,1);assert.equal(e.get('.farm-flight-house'),null);
+  }
+});
 test('蝴蝶之家按选中的种类召唤，倒计时不能领，成熟后只发一笔并检查回执',async()=>{
   const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});
   const flight={id:'first',kind:'tiger',expiresAt:180000,ready:false,reduced:false};

@@ -7,7 +7,7 @@
   const host=root.parent,api=root.BoxAPI,owner=host===root?null:host.BoxAPI?.getProfile?.(),lifetime=new AbortController();
   let busy=false,closed=false,page=-1,items=[],issues=[],inShelf=false,room;
   const format=date=>date.slice(0,4)+'.'+date.slice(4,6)+'.'+date.slice(6);
-  const races=[[40,'first','first'],[41,'unity','unity'],[42,'rush','wings-rush'],[42,'course','wings-course']];
+  const races=[[40,'first','first'],[41,'unity','unity'],[42,'rush','wings-rush'],[42,'course','wings-course'],[42,'pollen','wings-pollen']];
   function active(r){
     if(closed||r.publication!==publication)return false;
     if(!owner)return host===root;

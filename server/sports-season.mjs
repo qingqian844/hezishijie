@@ -24,10 +24,12 @@ const diamondEvents=Object.freeze([
   {id:'bubbles',name:'梦想爆爆',place:'小家院子',days:'周一至周三',from:4,to:7}
 ].map(Object.freeze));
 // 5068 109834 and 109832: 10–11 and 12–13 August 2012. Retain the
-// Thu–Wed week used by the other standings. Gaps have no active match.
+// Thu–Wed week used by the other standings. Forum guide 397308 confirms
+// the last title. Tue/Wed and one wing per unit are local replay rules.
 const wingEvents=Object.freeze([
   {id:'rush',name:'隐卫冲冲冲',place:'道场与使命之塔',days:'周五、周六',from:1,to:3},
-  {id:'course',name:'勇闯试炼场',place:'精灵小屋',days:'周日、周一',from:3,to:5}
+  {id:'course',name:'勇闯试炼场',place:'精灵小屋',days:'周日、周一',from:3,to:5},
+  {id:'pollen',name:'花粉大采集',place:'农场 · 蝴蝶之家',days:'周二、周三',from:5,to:7}
 ].map(Object.freeze));
 export function sportsClock(time,programme=events){
   const week=Math.floor((time+offset)/SPORTS_WEEK)*SPORTS_WEEK-offset;
@@ -191,7 +193,19 @@ function createWingSeason(db,teams,membership){
     if(!Number.isSafeInteger(wingWeek)||fight.status!=='won'||stage!==fight.reward?.stage)return null;
     return award(account,'course','course:'+fight.fightId,fight.startedAt,fight.endedAt,wingWeek,stage*200);
   }
-  return {slot:ledger.slot,standings,rush,course};
+  function pollen(account,id,sent,time,gains){
+    const week=ledger.slot(account,'pollen',sent);
+    const units=Object.values(gains).reduce((sum,n)=>sum+n,0);
+    return award(account,'pollen','pollen:'+id,sent,time,week,units*10);
+  }
+  const collection=db.prepare("SELECT coalesce(sum(points),0) AS points,count(*) AS plays FROM sports_wings WHERE account=? AND week=? AND kind='pollen'");
+  function farm(account,time){
+    const week=ledger.slot(account,'pollen',time);
+    if(week===null)return {};
+    const {points,plays}=collection.get(account,week);
+    return {wings:{week,total:points/10,plays}};
+  }
+  return {slot:ledger.slot,standings,rush,course,pollen,farm};
 }
 
 function createHappySeason(db,teams,membership){

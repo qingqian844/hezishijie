@@ -40,8 +40,8 @@ test('五季总榜 · 同周合计已结束场次，先金后银再铜，原积�
   const g=makeRound(t),{group,read,week,at,scores,store,filename,now,actors}=g;
   const [a,b,c,d]=group;
   const opening=read().cups;
-  assert.equal(opening.now.total,14);assert.equal(opening.now.closed,0);
-  assert.equal(opening.last.closed,14);assert.deepEqual(opening.last.winners,[]);
+  assert.equal(opening.now.total,15);assert.equal(opening.now.closed,0);
+  assert.equal(opening.last.closed,15);assert.deepEqual(opening.last.winners,[]);
   for(const row of opening.now.board)assert.deepEqual(row,{id:row.id,cups:[0,0,0],rank:null});
   at(day*3-1);scores();
   const saturday=read();
@@ -64,7 +64,7 @@ test('五季总榜 · 同周合计已结束场次，先金后银再铜，原积�
   assert.equal(past.cups.now.week,week+SPORTS_WEEK);
   assert.deepEqual(past.cups.last.board,prior.cups.now.board);
   assert.deepEqual(past.cups.last.winners,[d.id]);
-  assert.equal(past.cups.last.closed,14);
+  assert.equal(past.cups.last.closed,15);
   assert.ok(past.cups.now.board.every(r=>r.rank===null));
   assert.equal(past.season.last.board[0].points,1000);assert.deepEqual(past.season.last.winners,[a.id]);
   assert.equal(past.wings.last.board[0].points,.1);
@@ -106,7 +106,7 @@ test('五季总榜 · 拒收串周、名次造假、漏计、提前颁杯、重�
   }
 });
 
-test('五季总榜 · 点击四队可看十四场，切周、刷新、逐项返回不报名、不转场、不领奖',async t=>{
+test('五季总榜 · 点击四队可看十五场，切周、刷新、逐项返回不报名、不转场、不领奖',async t=>{
   const {at,scores,read,store,player}=makeRound(t);scores();at(SPORTS_WEEK);
   const guest=player('海风','1'),payload=()=>store.getSports(guest.account,guest.context);
   const ui=counter('sports','1','#wings',{},guest.profile());
@@ -115,7 +115,7 @@ test('五季总榜 · 点击四队可看十四场，切周、刷新、逐项返�
   ui.btn('奶泡队奖杯明细').click();assert.ok(ui.btn('隐卫冲冲冲 · 未开始'));
   ui.btn('看上周').click();assert.ok(ui.btn('隐卫冲冲冲 · 金杯'));
   ui.btn('刷新奖杯').click();await ui.reply(payload());
-  assert.equal(ui.elements.filter(e=>e.isConnected&&e.className?.startsWith('cup-stage')).length,14);
+  assert.equal(ui.elements.filter(e=>e.isConnected&&e.className?.startsWith('cup-stage')).length,15);
   assert.ok(ui.btn('勇闯试炼场 · 无成绩'));assert.ok(ui.btn('送货小行家 · 铜杯'));
   ui.btn('回到五季总榜').click();ui.btn('菠菜队奖杯明细').click();
   assert.ok(ui.btn('疯狂打造 · 金杯'));assert.ok(ui.btn('勤学苦练 · 铜杯'));

@@ -437,13 +437,13 @@ test('MOOK 书架核对导读回执才标已读，两条勇气之翼路线只在
   btn.click();await reply({publication,article,seen:true});
   assert.equal(btn.attrs['data-read'],'true');assert.match(ids.library.textContent,/1 \/ 15/);
   assert.match(ids.tag.textContent,/本地导读/);
-  ids.unity.click();ids.rush.click();ids.course.click();
-  assert.deepEqual(posts.map(p=>p.destination),['wings-rush','wings-course']);
+  ids.unity.click();ids.rush.click();ids.course.click();ids.pollen.click();
+  assert.deepEqual(posts.map(p=>p.destination),['wings-rush','wings-course','wings-pollen']);
   assert.deepEqual({...posts[1].target},owner);
   events.keydown({key:'ArrowLeft'});ids.rush.click();
   await reply({publication,article:{...article,...issues[6]},seen:true});
-  ids.rush.click();ids.unity.click();assert.equal(posts.length,3);assert.equal(posts[2].destination,'unity');
-  host.BoxScenes.current='coffee2';ids.unity.click();assert.equal(posts.length,3);
+  ids.rush.click();ids.pollen.click();ids.unity.click();assert.equal(posts.length,4);assert.equal(posts[3].destination,'unity');
+  host.BoxScenes.current='coffee2';ids.unity.click();assert.equal(posts.length,4);
   events.keydown({key:'Escape'});assert.equal(ids.shelf.hidden,false);
   events.keydown({key:'Escape'});assert.equal(ids.index.hidden,false);
 });

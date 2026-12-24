@@ -197,7 +197,7 @@ test('五个旧刊头日期直达对应原报，三个征文报期专属按钮�
   assert.deepEqual({...sent.at(-1).data,target:{...sent.at(-1).data.target}},{type:'box-world:news-sports',target:owner});
   const banner=element('newsWings');
   assert.equal(banner.hidden,false);
-  for(const [id,match] of [['newsCourse','course'],['newsRush','rush']]){
+  for(const [id,match] of [['newsCourse','course'],['newsRush','rush'],['newsPollen','pollen']]){
     const n=sent.length,item=element(id);
     links[0].click({preventDefault(){}});item.click();
     element('historyReaderClose').click();banner.hidden=true;item.click();assert.equal(sent.length,n);

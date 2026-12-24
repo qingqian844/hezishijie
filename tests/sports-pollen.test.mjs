@@ -1,0 +1,155 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
+import {createStore} from '../server/store.mjs';
+import {LIFE_RULES} from '../server/life-catalog.mjs';
+import counter from './helpers/scene-counter.cjs';
+
+const day=86400000,duration=LIFE_RULES.butterflyDurationMs;
+function setup(t,{joined=true}={}){
+ const x=sceneActivity(t),{db,store,actors,tick,now}=x;
+ const a=x.player('小雨蝶','1'),b=x.player('风铃草','1'),{account,context}=a;
+ const read=(p=a)=>store.getSports(p.account,p.context).sports;
+ const week=read().wings.now.week;
+ const at=ms=>tick(week+ms-now());
+ const farm=(p=a,owner=p,server=20)=>{
+   store.savePosition(p.account,{scene:'farm',server,visitOwner:owner.account});
+   actors.set(p.account,{account:p.account,server,scene:'farm',owner:owner.account,sessionId:p.context.sessionId});
+ };
+ const join=()=>{
+   a.visit('1');
+   store.sportsAction(account,{action:'join',answers:[0,0,3],ticket:read().ticket,requestId:randomUUID()},context);
+   farm();
+ };
+ store.respondFriend(b.account,store.requestFriend(account,b.account).request.id,'accept');
+ farm();farm(b);
+ const act=(action,fields={},p=a)=>store.farmAction(p.account,{action,...fields},p.context);
+ const cropId='22000001';
+ act('buy',{quantity:2,cropId});
+ for(let plot=0;plot<2;plot++)act('sow',{plot,cropId});
+ tick(180010);
+ for(let plot=0;plot<2;plot++)act('harvest',{plot});
+ act('sell',{cropId,quantity:15});
+ if(joined)join();
+ const summon=(kind='blue')=>act('summonButterfly',{kind,requestId:randomUUID()}).butterfly.id;
+ const send=butterflyId=>act('butterfly',{owner:b.account,butterflyId});
+ const take=(butterflyId,p=a)=>act('collectPollen',{butterflyId},p);
+ const own=()=>store.getFarm(account).farm.pollen;
+ const book=()=>db.prepare('SELECT * FROM sports_wings WHERE account=?').all(account);
+ const bonus=(id,key)=>db.prepare('UPDATE farm_pollen_trips SET bonus=? WHERE id=?').run(key,id);
+ const me=()=>read().wings.now.matches[2].me;
+ return {...x,a,b,context,account,week,at,act,join,read,farm,send,summon,take,own,book,bonus,me};
+}
+
+test('花粉大采集 · 收粉才记分，实收含减速和多色，多次重放、重开、跨站和访客不重复',async t=>{
+ const x=setup(t),{a,b,account,context,store,act,read,at,week,me,own,summon,send,take,farm,book,bonus,tick}=x;
+ const request=await activityApi(t,x),post=(p,body)=>request(p,'farm/action',body);
+ at(5*day-1);assert.equal(read().wings.current,'course');assert.equal(own().wings,undefined);
+ at(5*day);assert.equal(read().wings.current,'pollen');assert.equal(read().wings.closes,week+7*day);
+ assert.deepEqual(read().wings.now.matches.map(r=>r.id),['rush','course','pollen']);
+ const id=summon();
+ const release={action:'butterfly',owner:b.account,butterflyId:id};
+ assert.equal((await post(a,{...release,wingWeek:week})).status,400);
+ const before=own().stock;
+ const visit=(await post(a,release)).visit;
+ assert.equal(visit.id,id);assert.equal(visit.expiresAt,week+day*5+duration);
+ assert.equal(me().plays,0);assert.equal(own().wings.total,0);
+ assert.throws(()=>take(id),e=>e.code==='POLLEN_PENDING');
+ bonus(id,'seven');
+ const other=store.getFarm(b.account,account).farm;
+ assert.equal(other.pollen,undefined);
+ act('slowButterfly',{butterflyId:id},b);
+ assert.equal(book().length,0);
+ tick(duration);
+ assert.throws(()=>take(id,b),e=>e.code==='POLLEN_TRIP');
+ const collect={action:'collectPollen',butterflyId:id};
+ for(const patch of [{amount:5},{source:id},{sports:{}},{gains:{red:1}},{requestId:randomUUID()}])
+   assert.equal((await post(a,{...collect,...patch})).status,400);
+ const first=await post(a,collect),{pollenHarvest:h}=first;
+ assert.equal(first.status,200);assert.equal(first.replayed,false);
+ assert.deepEqual(h.gains,{white:1,seven:1});assert.equal(h.reduced,true);
+ assert.deepEqual(h.sports,{kind:'pollen',itemId:'60015',week,source:'pollen:'+id,amount:2,total:2,plays:1});
+ assert.deepEqual(own().stock,{...before,white:1,seven:1});
+ assert.deepEqual(me(),{points:2,plays:1,rank:1});assert.equal(book()[0].points,20);
+ const again=take(id);assert.equal(again.replayed,true);assert.equal(again.receiptId,first.receiptId);
+ assert.deepEqual(again.pollenHarvest,h);
+ const red=summon('pearl');farm(a,b);send(red);bonus(red,'three');
+ tick(duration);assert.throws(()=>take(red),e=>e.code==='POLLEN_OWNER');
+ farm(a,a,1);
+ const second=take(red).pollenHarvest;
+ assert.deepEqual(second.gains,{red:2,three:1});assert.equal(second.sports.total,5);
+ assert.deepEqual(own().wings,{week,total:5,plays:2});
+ const current=read(),mine=current.wings.now.board.find(r=>r.id===current.team);
+ assert.equal(mine.points,5);assert.equal(mine.rank,null);
+ assert.ok(read().wings.now.matches.slice(0,2).every(r=>r.me.points===0));
+ assert.ok([read().season,read().happy,read().unity,read().diamonds].every(s=>s.now.matches.every(r=>!r.me.points)));
+ const boot=createStore({filename:x.filename,now:x.now,getLiveActor:a=>x.actors.get(a)});
+ try{
+   const replay=boot.farmAction(account,collect,context);
+   assert.equal(replay.receiptId,first.receiptId);assert.deepEqual(replay.pollenHarvest,h);
+   assert.deepEqual(replay.farm.pollen.wings,{week,total:5,plays:2});
+ }finally{boot.close();}
+ at(7*day-1);assert.equal(read().wings.current,'pollen');
+ at(7*day);const s=read();
+ assert.equal(s.wings.current,null);assert.equal(own().wings,undefined);
+ assert.equal(s.wings.last.matches[2].me.points,5);
+ assert.equal(s.wings.last.board[0].cups[0],1);
+ assert.equal(s.cups.last.total,15);assert.equal(s.cups.last.closed,15);
+ assert.equal(s.finale.eligible,true);assert.equal(s.prizes.last.entered,false);
+ assert.equal(me().points,0);assert.equal(take(id).replayed,true);
+ assert.equal(book().length,2);
+});
+
+test('花粉大采集 · 赛外、加入前、跨赛段和跨周仅收花粉，原有收据不追记',t=>{
+ const x=setup(t,{joined:false}),{week,tick,at,own,read,join,summon,send,take,bonus,book}=x;
+ const release=()=>{const id=summon('ring');send(id);bonus(id,null);return id;};
+ at(5*day);const outsider=release();tick(duration);
+ assert.equal(take(outsider).pollenHarvest.sports,undefined);
+ const early=release();tick(1);join();tick(duration);
+ assert.equal(take(early).pollenHarvest.sports,undefined);
+ assert.equal(take(outsider).replayed,true);
+ at(7*day-1);
+ const end=release();tick(duration);assert.equal(take(end).pollenHarvest.sports,undefined);
+ at(12*day-1);
+ const pending=release();tick(duration);
+ assert.equal(read().wings.current,'pollen');assert.equal(take(pending).pollenHarvest.sports,undefined);
+ assert.equal(own().stock.purple,8);assert.equal(book().length,0);
+ assert.deepEqual(own().wings,{week:week+7*day,total:0,plays:0});
+});
+
+test('花粉大采集 · 限实时本人农场，记分或存收据失败整笔撤回，收粉后不吞库存',t=>{
+ const x=setup(t),{account,actors,db,tick,at,book,me,summon,send,take,own,bonus}=x;
+ at(5*day);
+ const id=summon(),live=actors.get(account);
+ actors.delete(account);assert.throws(()=>send(id),e=>e.code==='SPORTS_FARM_ROOM');
+ actors.set(account,live);send(id);bonus(id,null);tick(duration);
+ const before=own();
+ live.server=1;
+ assert.throws(()=>take(id),e=>e.code==='SPORTS_FARM_ROOM');live.server=20;
+ for(const table of ['sports_wings','farm_receipts']){
+   db.exec("CREATE TRIGGER refuse_score BEFORE INSERT ON "+table+" BEGIN SELECT RAISE(ABORT,'test rollback'); END");
+   assert.throws(()=>take(id),/test rollback/);
+   db.exec('DROP TRIGGER refuse_score');
+   assert.equal(book().length,0);assert.deepEqual(own(),before);
+ }
+ assert.equal(take(id).pollenHarvest.sports.amount,2);
+ assert.equal(own().stock.white,2);assert.equal(me().plays,1);
+});
+
+test('花粉大采集 · 公告及农场奖杯直达同一榜，跨日只练习，不能凭跳转得分',async t=>{
+ const {store,a,at,me}=setup(t);
+ for(const [d,hash] of [[1,'#wings-pollen'],[5,'#farm'],[6,'#wings']]){
+  at(d*day);
+  const ui=counter('sports','farm',hash,{},a.profile());
+  await ui.reply(store.getSports(a.account,a.context));
+  assert.equal(ui.btn('花粉大采集').attrs['aria-pressed'],'true');
+  assert.match(ui.byId('title').textContent,/勇气之翼分榜/);
+  assert.match(ui.byId('hint').textContent,/本地重温/);
+  assert.equal(ui.byId('hint').textContent.includes('不计分'),d===1);
+  ui.btn('去蝴蝶之家').click();
+  const msg=ui.messages.at(-1);assert.equal(msg.destination,'pollen');assert.equal(msg.rule,'sports');
+  assert.equal(msg.target.account,a.account);assert.equal(ui.requests.length,1);
+  assert.equal(me().points,0);
+ }
+});

@@ -287,7 +287,7 @@ export function createLifeStore({rescueHarvest,grantPrinceEgg,princeEggStatus,ac
       ...(viewerAccount===profile.account?{prince:prince.view(profile,time),starStudy:starView(data,time),challengeTasks:progress.challenges(profile.account,data.xp),lessons:lessons.view(profile.account)}:{}),
       breeding:db.prepare('SELECT * FROM farm_breeding WHERE account=? AND collected_at IS NULL ORDER BY started_at,id').all(profile.account).map(row=>({id:row.id,recipeId:row.recipe_id,inputId:row.input_id,inputQuantity:row.input_quantity,resultId:row.result_id,resultQuantity:row.result_quantity,crystalCost:row.crystal_cost,startedAt:row.started_at,readyAt:row.ready_at,ready:time>=row.ready_at})),
       visitors:pollen.visitors(profile.account,time,actor=>identity(requireProfile(actor))),
-      ...(viewerAccount===profile.account?{pollen:pollen.view(profile.account,data,time,level)}:{}),
+      ...(viewerAccount===profile.account?{pollen:{...pollen.view(profile.account,data,time,level),...season?.wings?.farm(profile.account,time)}}:{}),
       ...(friendGift?{friendGift}:{}),
       nextPlot:viewerAccount===profile.account?nextPlot(data):null,
       plots:data.plots.map(plot=>{const ready=!!plot.cropId&&time>=plot.readyAt;const progress=plot.cropId?Math.max(0,Math.min(1,(time-plot.plantedAt)/Math.max(1,plot.readyAt-plot.plantedAt))):0;return {...plot,...boosts.plotView(profile,data,plot,viewerAccount),...sowStatus.plot(plot.id),baseYield:plot.cropId?plot.growthRules.yield:null,expectedYield:plot.cropId?plot.growthRules.expectedYield??null:null,bed:data.plotBeds[plot.id]??null,unlocked:plot.id<data.plotBeds.length,unlockLevel:RULES.plotLevels[plot.id],ready,needsWater:!!plot.cropId&&!plot.watered&&!ready,needsSun:!!plot.cropId&&!plot.sunned&&!ready,stage:ready?2:progress>=.45?1:0,progress};})};
@@ -427,7 +427,12 @@ export function createLifeStore({rescueHarvest,grantPrinceEgg,princeEggStatus,ac
         if((data.seeds[job.result_id]||0)+job.result_quantity>RULES.maxCropInventory)fail(409,'SEED_CAPACITY','种子仓库已满，请先使用一些种子');
         data.seeds[job.result_id]=(data.seeds[job.result_id]||0)+job.result_quantity;run('UPDATE farm_breeding SET collected_at=? WHERE id=?',time,job.id);detail={bredSeeds:{cropId:job.result_id,quantity:job.result_quantity}};message=`领取了 ${job.result_quantity} 颗${cropById(job.result_id).name}种子`;
       }else if(body.action==='collectPollen'){
-        const result=pollen.collect(profile,data,body.butterflyId,time,receiptId);
+        const result=pollen.collect(profile,data,body.butterflyId,time,receiptId,(sent,gains)=>{
+          const wings=season?.wings,week=wings?.slot(account,'pollen',time);
+          if(week==null||week!==wings.slot(account,'pollen',sent))return null;
+          requireFarmRoom(profile,context,'收花粉');
+          return wings.pollen(account,body.butterflyId,sent,time,gains);
+        });
         if(result.replayed)return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
         detail={pollenHarvest:result.pollenHarvest,replayed:false};message=result.message;
       }else if(body.action==='slowButterfly'){
@@ -464,6 +469,13 @@ export function createLifeStore({rescueHarvest,grantPrinceEgg,princeEggStatus,ac
         const index=data.butterflies.findIndex(item=>item.id===body.butterflyId);if(index<0)fail(409,'BUTTERFLY_NOT_OWNED','没有这只蝴蝶，请先召唤');
         if(!pollen.left(account,time))fail(409,'BUTTERFLY_DAILY_LIMIT','今天已经放飞了足够多的蝴蝶，明天再来吧');
         if(one('SELECT count(*) AS count FROM farm_butterflies WHERE recipient=? AND expires_at>?',otherProfile.account,time).count>=RULES.maxActiveButterflies)fail(409,'BUTTERFLY_VISIT_CAPACITY','好友农场里的蝴蝶太多了，请稍后再来');
+        if(season?.wings?.slot(account,'pollen',time)!=null){
+          const actor=context?.sessionId&&getLiveActor?.(account,{sessionId:context.sessionId});
+          if(profile.scene!=='farm'||actor?.scene!=='farm'||profile.server!==actor.server||
+             profile.visitTeamId!=null||actor.teamId!=null||profile.visitOwner!==actor.owner||
+             ![account,otherProfile.account].includes(actor.owner))
+            fail(409,'SPORTS_FARM_ROOM','请在自己或这位好友的农场等待同步后再放飞。');
+        }
         const butterfly=data.butterflies.splice(index,1)[0],expiresAt=time+RULES.butterflyDurationMs;
         for(const plot of otherData.plots)if(plot.cropId&&time<plot.readyAt){
           const balance=farmBalanceForPlot(plot),remaining=balance?Math.max(0,Math.round(plot.growthRules.growthMs*balance.butterflyMaxReduction)-plot.butterflyReductionMs):Infinity;

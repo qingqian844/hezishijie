@@ -1,8 +1,8 @@
 (function(root){
   'use strict';
-  const notice=location.hash==='#wings-rush'?'rush':location.hash==='#wings-course'?'course':'';
+  const notice=location.hash==='#wings-rush'?'rush':location.hash==='#wings-course'?'course':location.hash==='#wings-pollen'?'pollen':'';
   let cupTeam=null,returnWeek=false,souvenirFrom='cups';
-  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#first','#board','#happy','#unity','#farm','#diamonds','#wings','#wings-rush','#wings-course','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section=notice;
+  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#first','#board','#happy','#unity','#farm','#diamonds','#wings','#wings-rush','#wings-course','#wings-pollen','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section=notice;
   let seasonIndex=['#board','#farm','#garage','#spiritRoom','#garden'].includes(location.hash)?null:notice||location.hash==='#wings'?4:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
   // Only a verified credit can update the shared backpack/shop wallet.
@@ -15,7 +15,7 @@
   }
   const kinds=['craft','race','mirror'],nat=n=>Number.isSafeInteger(n)&&n>=0;
   const validRank=n=>n===null||nat(n)&&n>0;
-  const wingKinds=['rush','course'];
+  const wingKinds=['rush','course','pollen'];
   const diamondKinds=['training','treasure','bubbles'];
   const unityKinds=['friendship','delivery','tower'];
   const happyKinds=['harvest','endurance','research'];
@@ -151,12 +151,13 @@
     const tower=v.scene==='towerHall'||/^tower[1-9]F$/.test(v.scene);
     const dojo=v.scene==='meditationRoom',hut=v.scene==='spiritRoom';
     const rush=(tower||dojo)&&v.wings.current==='rush';
+    const pollen=v.scene==='farm'&&p.visitOwner===v.account&&v.wings.current==='pollen';
     const course=hut&&p.visitOwner===v.account&&v.wings.current==='course';
     if(seasonIndex===null){
       if(location.hash==='#garden')seasonIndex=v.diamonds.current==='bubbles'?3:0;
       else if(location.hash==='#spiritRoom')seasonIndex=course?4:v.diamonds.current==='treasure'?3:2;
       else if(location.hash==='#garage')seasonIndex=v.diamonds.current==='training'?3:v.happy.current==='research'?1:0;
-      else if(location.hash==='#farm')seasonIndex=v.unity.current==='delivery'?2:1;
+      else if(location.hash==='#farm')seasonIndex=pollen?4:v.unity.current==='delivery'?2:1;
       else seasonIndex=rush?4:tower?2:dojo?1:0;
     }
     const index=panel==='board'?seasonIndex:0,season=schedules(v)[index];
@@ -251,7 +252,6 @@
             stage.setAttribute('aria-label',m.name+' · '+status);
             stage.append(el('span',m.name),el('b',status));
           }
-          if(i===4)line.append(el('small','已查到两场比赛'));
           sheet.append(line);
         }
         note('点比赛名回看当周分榜。并列名次同享奖杯，尚未结束的比赛暂不颁杯。');
@@ -384,7 +384,7 @@
         shortcut.title='查看'+event.name+'分榜';
       }
       if(index)$('rules').textContent='北京时间周四零点开始新一周 · '+currency+'独立计分，不参加第一季转盘与领奖。';
-      if(index===4)$('rules').textContent='第五季 · 北京时间周四换周，按原活动星期重温。独立计分，不参加第一季转盘和领奖。';
+      if(index===4)$('rules').textContent='第五季 · 北京时间周四换周。采粉日期和倍率为本地推定，不参加第一季转盘和领奖。';
       const unit=[' 条',' 分',' 个',' 颗',' 个'][index];
       const current=last?season.last:season.now;
       const match=current.matches.find(m=>m.id===(section||season.current||current.matches[0].id));
@@ -425,6 +425,7 @@
       }
       list.append(content);
       note(match?({
+        pollen:'放飞蝴蝶到好友农场，回自己农场收花粉。多色花粉也计分，库存照常保留。\n本地重温 · 周二、周三同一赛段内放飞并收取。实收每份记 1 个勇气之翼。'+(active?'':'现在不计分。'),
         course:'2012 年 8 月 12、13 日 · 在精灵小屋的试炼场闯关。每天前 5 次入场，胜利得关卡数 × 20 个勇气之翼。\n没有精灵可先领免费蛋。'+(active?'本地加次只得普通奖励，退出或落败也用掉一次。':'当前可练习，不计分。'),
         rush:'2012 年 8 月 10、11 日 · 道场挑战其他隐卫，或到使命之塔挑战怪物。每场实得经验 ÷ 10。\n本地保留一位小数，有经验的胜负都计。收徒、实时对战和重复领奖不计。'+(active?'':'当前可练习，不计分。'),
         endurance:'双方在同站道场用昆塔装备实战。胜同级或更高级连得 10、20、30… 分。低一级少 1 分，最低 1 分。\n本地规则：胜低级从 10 分扣，保持连胜。负或平清零，退赛、断线不计。',
@@ -440,7 +441,9 @@
         race:'参加正式小车挑战赛，第 1 至 5 名依次得 26、22、18、14、10 条活力丝带。',
         mirror:'打败镜像精灵获得等级 + 5 条丝带。每个光点每周计一次，复战不再发首胜奖。'
       })[match.id]:'每场前三名分获金杯、银杯、铜杯，单场并列会占用相应名次。');
-      if(ready&&match?.id==='course'){
+      if(ready&&match?.id==='pollen'){
+        button(nav,'去蝴蝶之家',()=>go('pollen','sports',true),'accept');
+      }else if(ready&&match?.id==='course'){
         button(nav,'去试炼场闯关',()=>go('course','sports',true),'accept');
         button(nav,'去精灵小屋',()=>go('nursery','sports',true),'quiet');
       }else if(ready&&match?.id==='rush'){

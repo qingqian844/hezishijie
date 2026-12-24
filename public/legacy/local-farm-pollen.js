@@ -209,6 +209,16 @@
       const slots=ui.farm.pollen?.house,limit=slots?.capacity??rules.maxButterflies??4;
       if(own&&slots&&offer){reviewSlot(panel,slots);return;}
       panel.classList.add('farm-flight-house');
+      if(own&&root.BoxGame?.openPollenBoard){
+        const score=ui.farm.pollen?.wings;
+        const tag=buttonIn(panel,'farm-flight-wings','花粉大采集',()=>{
+          ui.close();root.BoxGame.openPollenBoard();
+        });
+        tag.append(make('b','','花粉大采集 ›'),make('span','',score?'勇气之翼 '+score.total+' · 本周 '+score.plays+' 次':'查看第五季分榜 ›'));
+        tag.disabled=ui.busy;
+        tag.title='本地重温 · 同一赛段放飞并收取，每份花粉记 1 个勇气之翼';
+        panel.append(tag);
+      }
       const columns=make('div','farm-flight-cols'),left=make('section','farm-flight-actions');
       const right=make('section','farm-flight-select');
       if(!items.some(row=>row.id===ownedId))ownedId=items[0]?.id||'';
@@ -343,6 +353,14 @@
       }
       if(action==='collectPollen'){
         const h=result.pollenHarvest,ledger=result.farm?.pollen;
+        if(h?.sports!==undefined){
+          const s=h.sports,w=ledger?.wings;
+          if(!s||s.itemId!=='60015'||s.kind!=='pollen'||s.source!=='pollen:'+body.butterflyId||
+             !Number.isSafeInteger(s.week)||!Number.isSafeInteger(s.plays)||s.plays<1||
+             !Number.isSafeInteger(s.amount)||s.amount!==Object.values(h.gains??{}).reduce((a,b)=>a+b,0)||
+             !Number.isSafeInteger(s.total)||s.total<s.amount||
+             (!result.replayed&&(s.week!==w?.week||s.total!==w.total||s.plays!==w.plays)))return false;
+        }
         if(!result.receiptId||!h||h.id!==body.butterflyId||!species(h.kind)||!Array.isArray(ledger?.flights)||
            ledger.flights.some(f=>f.id===body.butterflyId)||typeof result.replayed!=='boolean'||
            !h.gains?.[species(h.kind).base]||!Object.entries(h.gains).every(([k,n])=>catalog.colours.some(c=>c.id===k)&&
