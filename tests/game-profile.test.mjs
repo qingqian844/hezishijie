@@ -2112,3 +2112,23 @@ test('酷酷王子 · 白蚁窝只引导到自家农场的种子页，端午任�
   const other=sagaRoute(src,room,'ant-prince');other.send('seeds');assert.equal(other.scope.frame(),other.frame);
  }
 });
+
+test('柠檬娃娃 · 书屋和咖啡馆按本人当前房间、礼物页面和背包定位，不从话题泡泡页越过领取',async()=>{
+ const src=source.match(/canvas\/lemon-hats\/index\.html\?v=video-\d+/)[0];
+ for(const room of ['book','coffee2','square']){
+  const {e,scope,frame}=sagaRoute(src,room,'gift');
+  let seen;e.ctx.BoxInventory.locateHat=ids=>seen=Array.from(ids);
+  e.node('#backpack').click=()=>e.node('#backpack').onclick();
+  const send=(extra={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+   origin:e.ctx.location.origin,source:frame.contentWindow,data:{type:'box-world:lemon-bag',account:e.serverProfile.account,
+    scene:room,server:3,item:'10374',...extra}}));
+  send();await flush();assert.equal(scope.frame(),frame);
+  e.adopt({...e.serverProfile,revision:9,inventory:{...e.serverProfile.inventory,caps:[['10374','菠菜的盒帽'],['10035','别的帽子']]}});
+  for(const change of [{scene:'4'},{account:'another'},{server:20},{item:'10035'},{item:'10369'}])send(change);
+  frame.setAttribute('src','canvas/topic/index.html');send();await flush();
+  assert.equal(scope.frame(),frame);assert.equal(seen,undefined);
+  frame.setAttribute('src',src);send();await flush();
+  if(room==='square'){assert.equal(scope.frame(),frame);assert.equal(seen,undefined);}
+  else{assert.equal(scope.frame(),null);assert.deepEqual(seen,['10374']);}
+ }
+});

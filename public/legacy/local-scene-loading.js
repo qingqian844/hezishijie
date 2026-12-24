@@ -71,7 +71,7 @@
     if(scene==='dinosaur'&&root.document.getElementById('islandSleepStylesAnchor'))
       jobs.push(loadActivity('local-island-sleep.js?v=video-453','BoxIslandSleep','沉睡器','open'));
     if(['4','5','square'].includes(scene)&&root.document.getElementById('starRainStylesAnchor'))
-      jobs.push(loadActivity('local-star-rain.js?v=video-503','BoxStarRain','星星雨'));
+      jobs.push(loadActivity('local-star-rain.js?v=video-504','BoxStarRain','星星雨'));
     if(scene==='2'&&root.document.getElementById('sundaesStylesAnchor'))
       jobs.push(loadActivity('local-spirit-sundaes.js?v=video-371','BoxSundaes','精灵雪糕铺','open'));
     if(scene==='spiritRoom'&&root.document.getElementById('classroomStylesAnchor'))

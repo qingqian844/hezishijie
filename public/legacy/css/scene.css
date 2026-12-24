@@ -1272,3 +1272,11 @@
   text-align:center;font:bold 15px/21px "Microsoft YaHei",sans-serif;color:#fff9c4;text-shadow:0 1px #19252d;filter:drop-shadow(0 2px 1px #110b2666)}
 #mapContainer>#trailGift::before{content:"";position:absolute;inset:52px 0 0;border-radius:14px;border:2px solid #ffd247;background:linear-gradient(#2994a8,#12476e);z-index:-1}
 #mapContainer>#trailGift:is(:hover,:focus-visible){filter:brightness(1.12);outline:2px solid #ffe5a7}
+
+#mapContainer .lemon-gift{
+  z-index:9;cursor:pointer;display:flex;justify-content:center;align-items:flex-end;
+  background:transparent url(../canvas/lemon-hats/box.svg) center top/contain no-repeat;
+  font:bold 16px/24px "PingFang SC",sans-serif;color:#64350e;
+  text-shadow:1px 1px #fff7cd;white-space:nowrap;
+}
+#mapContainer .lemon-gift:is(:hover,:focus-visible){filter:drop-shadow(0 0 5px #fffdb5) brightness(1.13)}

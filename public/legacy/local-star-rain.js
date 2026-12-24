@@ -292,7 +292,7 @@
    const o=t.ask;
    const prompt=node('div','rain-confirm');
    prompt.append(image('UI/star-rain/'+o.item+'-0.svg'),node('h3','','确定兑换「'+o.name+'」吗？'),
-    node('p','','花费 100 颗黄星星　剩余 '+(r.balance-100)+' 颗'),node('p','','放进背包，保留当前装扮。'));
+    node('p','','花费 100 颗黄星星　剩余 '+(r.balance-100)+' 颗'),node('p','','也可到书屋或咖啡馆二楼找柠檬娃娃免费领。'));
    body.append(prompt);
    buttons.append(click(t,'再想想',()=>{t.ask=null;draw(t);schedule(t);}),
     click(t,'确认兑换',()=>{
@@ -307,7 +307,7 @@
     buttons.append(click(t,label,()=>root.BoxGame.visitStarRain(id),'',t.busy));
    }
    if(!shop)buttons.append(click(t,r.drops?'继续摘星星':'返回场景',()=>close(t),'rain-gold',t.busy));
-   if(!t.note)message.textContent=r.season?'暑期重温 · 北京时间 · 黄星星与龙虎星星分别收集':
+   if(!t.note)message.textContent=shop?'本机重温 · 书屋和咖啡馆二楼还可免费领这两顶帽子。':r.season?'暑期重温 · 北京时间 · 黄星星与龙虎星星分别收集':
      '本机每日重温 · 北京时间 · 黄星星与龙虎星星分别收集';
   }
   box.append(body,message,buttons);

@@ -452,6 +452,7 @@
   }
   // 本地活动帽均以 124 × 96 的 (62,76) 压住盒盖，转向跟随原版盒盖接触点。
   const eventHats={
+    '10374':{prefix:'canvas/lemon-hats/10374-',width:58},
     '10369':{prefix:'UI/star-rain/10369-',width:56},'10370':{prefix:'UI/star-rain/10370-',width:58},
     '10075':{prefix:'canvas/envoy/hats/10075-',width:64},'10224':{prefix:'canvas/envoy/hats/10224-',width:59},
     '10196':{prefix:'canvas/envoy/hats/10196-',width:63},'10192':{prefix:'canvas/envoy/hats/10192-',width:66},

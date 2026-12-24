@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 103" width="100" height="103">
+ <title>柠檬娃娃的礼物</title>
+ <defs>
+  <linearGradient id="sun" x1=".2" x2=".6" y2="1"><stop stop-color="#fff9a9"/><stop offset=".56" stop-color="#ffda3b"/><stop offset="1" stop-color="#f89b16"/></linearGradient>
+  <linearGradient id="paper" x1=".2" x2=".2" y2="1"><stop stop-color="#fc5d53"/><stop offset="1" stop-color="#ab3033"/></linearGradient>
+ </defs>
+ <ellipse fill="#27160c" opacity=".28" cx="49" cy="91" rx="47" ry="8"/>
+ <g stroke="#6c3419" stroke-width="3" stroke-linejoin="round">
+  <path d="M11 53h77l-6 38H18Z" fill="url(#paper)"/>
+  <path d="M12 49l70-10 9 23-71 6Z" fill="#7c2f25"/>
+  <path d="M43 22Q55 1 75 5 69 25 43 22Z" fill="#75bc36"/>
+  <path d="M15 43Q9 31 23 27 41 5 66 22 84 30 81 48l6 3q4 9-10 10Q48 84 22 62Z" fill="url(#sun)"/>
+  <path d="M25 35q4-7 12-8" fill="none" stroke="#fff9d7" stroke-linecap="round" stroke-width="6"/>
+  <ellipse cx="39" cy="40" rx="2" ry="4" fill="#6c3419"/><ellipse cx="61" cy="37" rx="2" ry="4" fill="#6c3419"/>
+  <path d="M41 48q11 11 20-2" fill="none" stroke-linecap="round"/>
+  <path d="M11 57h78v31H11Z" fill="url(#paper)"/>
+  <path d="M40 58h19v28H40Z" fill="url(#sun)"/>
+  <path d="M8 55h84v13H8Z" fill="#ff8770"/>
+  <path d="M39 55h21v13H39Z" fill="#ffef97"/>
+  <rect x="3" y="76" width="94" height="26" rx="12" fill="#fff1bc"/>
+ </g>
+ <path fill="#fff7a3" d="m83 7 3 9 9 3-9 3-3 9-3-9-9-3 9-3ZM12 12l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
+</svg>

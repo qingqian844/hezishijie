@@ -822,6 +822,11 @@
         "id": "cafeMook",
         "type": 0,
         "label": "玩转盒子世界 · MOOK 书架"
+      },
+      {
+        "id": "cafeLemon",
+        "type": 0,
+        "label": "柠檬娃娃 · 免费盒帽"
       }
     ],
     "doors": [
@@ -1095,6 +1100,11 @@
         "id": "glassClue",
         "type": 0,
         "label": "魔镜 · 盒子书屋"
+      },
+      {
+        "id": "bookLemon",
+        "type": 0,
+        "label": "柠檬娃娃 · 免费盒帽"
       }
     ],
     "doors": [

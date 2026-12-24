@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 96" width="124" height="96">
+ <title>菠菜的盒帽 · 本机绘制</title>
+ <defs>
+  <linearGradient id="cap" x1=".1" x2=".4" y2="1"><stop stop-color="#d0f454"/><stop offset=".58" stop-color="#78bd35"/><stop offset="1" stop-color="#30844a"/></linearGradient>
+  <linearGradient id="rim" x2=".1" y2="1"><stop stop-color="#fff0a4"/><stop offset=".6" stop-color="#ffb536"/><stop offset="1" stop-color="#ec7634"/></linearGradient>
+  <linearGradient id="glass" x2=".3" y2="1"><stop stop-color="#c0feff"/><stop offset=".45" stop-color="#58bfe1"/><stop offset="1" stop-color="#307aa6"/></linearGradient>
+ </defs>
+ <g stroke="#56331c" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M15 66Q14 24 51 23Q99 12 108 61L105 76 92 68 80 74 73 66 61 73 51 66 38 74 31 67 16 76Z" fill="url(#cap)"/>
+  <path d="M16 44Q42 53 105 44L108 58Q71 68 14 58Z" fill="#b05430"/>
+  <path d="M19 51Q60 59 103 51" stroke="#fbba66" stroke-width="2.5" fill="none"/>
+  <path d="M28 35q6-6 15-7" stroke="#efff91" stroke-width="5" fill="none"/>
+  <g transform="translate(64 27) scale(1 1)">
+   <path d="M0 0Q-5-21-31-21-28-2 0 0ZM0 0Q7-24 32-24 29-3 0 0Z" fill="url(#cap)"/>
+   <path d="M-5-5-17-12m24 5 13-8" fill="none" stroke="#e7ff86" stroke-width="3"/>
+  </g>
+  <path d="M20 49q-1-10 8-10h22q6 0 8 7h8q2-7 8-7h22q9 0 8 10l-3 11q-1 7-10 7H77q-8 0-11-12h-8Q54 67 47 67H34q-10 0-11-7Z" fill="url(#rim)"/>
+  <path d="M28 48q0-2 3-2h18q2 0 2 3l-3 8q-1 3-5 3h-9q-3 0-4-3Zm45 1q0-3 3-3h17q3 0 3 3l-2 8q-1 3-4 3H80q-3 0-4-3Z" fill="url(#glass)"/>
+  <path d="m34 53 4-4m42 4 4-4" fill="none" stroke="#fff" stroke-width="4"/>
+ </g>
+</svg>

@@ -379,6 +379,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           assert.ok(exits.at(-1).slice(1,3).every(v=>Number.isFinite(v)&&v>0),name);
         }else{
           const [type,value]=h.calls.at(-1);
+          if(op.lemon){
+            assert.equal(op.id,({book:'bookLemon',coffee2:'cafeLemon'})[id]);
+            assert.equal(type,'panel');assert.match(value,/^canvas\/lemon-hats\/index\.html\?v=video-\d+$/);
+          }
           if(op.starRain){
             assert.equal(type,'starRain',name);assert.equal(value,id,name);
             assert.equal(op.id,({'4':'eastStarRain','5':'villageStarRain',square:'starHatStand'})[id],name);

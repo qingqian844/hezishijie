@@ -878,3 +878,23 @@ test('星星雨 · 两顶专属盒帽在八个方向贴合头部，保留五幅�
   e.requests[0].resolve(true);await settle();
  }
 });
+
+test('柠檬娃娃 · 菠菜的盒帽在八个方向贴合头部，保留五幅本地视图和原始编号',async()=>{
+ for(const [id,name] of [['10374','菠菜的盒帽']]){
+  const e=setup({caps:[[id,name,0,'Infinity','lemon-gift-v1']]},{hat:'default'},true);
+  await settle();const files=new Set();
+  for(let d=0;d<8;d++){
+   const hat=e.api.describeHat(id,d);
+   assert.equal(hat.id,id);assert.equal(hat.mirror,d>4);
+   assert.equal(hat.src,'canvas/lemon-hats/'+id+'-'+Math.min(d,8-d)+'.svg');
+   const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
+   assert.ok(svg.includes(name));assert.match(svg,/viewBox="0 0 124 96"/);
+   assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);
+   assert.equal(hat.attachmentRole,'head');assert.ok(Number.isFinite(hat.top)&&Number.isFinite(hat.left));files.add(svg);
+  }
+  assert.equal(files.size,5);
+  e.nodes.get('#bpList').children[0].click();await settle();
+  assert.equal(e.requests.length,1);assert.equal(e.requests[0].id,id);
+  e.requests[0].resolve(true);await settle();
+ }
+});
