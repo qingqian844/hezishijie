@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 84">
+ <defs>
+  <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#def880"/><stop offset="1" stop-color="#58b861"/></linearGradient>
+  <linearGradient id="tile" x2=".14" y2="1"><stop stop-color="#aff578"/><stop offset="1" stop-color="#139963"/></linearGradient>
+  <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#f5a748"/><stop offset=".6" stop-color="#fff0a2"/><stop offset="1" stop-color="#e7a444"/></linearGradient>
+ </defs>
+ <g stroke="#6d4023" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M7 68Q4 53 29 56Q40 51 68 56Q94 59 89 70Q78 84 52 77Q23 84 7 68Z" fill="url(#grass)" stroke="#245c41"/>
+  <path d="M21 34L73 32L76 62Q61 74 22 63Z" fill="url(#wall)"/>
+  <path d="M34 66V53C34 39 57 39 57 52V66" fill="#bc6733"/>
+  <path d="M40 49V65M47 48V64" stroke="#eb9a4a"/>
+  <circle cx="52" cy="55" r="2" stroke-width="1.7" fill="#fff9a2"/>
+  <ellipse cx="66" cy="49" rx="4.5" ry="5" fill="#91e0ef"/>
+  <path d="M28 25L28 8L19 9L19 31" fill="#df8c3e"/>
+  <path d="M16 8L30 7L31 13L17 15Z" fill="#ffc455"/>
+  <path d="M7 36Q16 30 32 14Q43 3 48 5Q59 4 70 19Q78 29 90 32Q88 44 75 39Q71 46 59 39Q53 45 42 41Q34 46 26 40Q12 44 7 36Z" fill="url(#tile)" stroke="#245c41"/>
+  <path d="M39 15Q36 24 25 34M49 14Q52 26 43 34M55 15Q64 29 75 33" fill="none" stroke="#d5f38a"/>
+  <path d="M34 68Q48 65 59 69L63 77L29 79Z" fill="#ffe0a2"/>
+  <path d="M20 63Q20 56 13 54Q3 55 6 64Q0 69 13 72Q26 75 29 67Q28 59 20 63Z" fill="url(#grass)" stroke="#25674a"/>
+  <circle cx="15" cy="65" r="3.1" fill="#ff898e" stroke="#bd4656"/>
+  <path d="M76 60Q76 52 85 53Q94 57 89 66Q91 71 82 72Q73 76 70 68Q68 59 76 60Z" fill="#9be366" stroke="#25674a"/>
+  <path d="M46 8Q52 4 55 1M48 8L41 2" stroke="#376645"/>
+ </g>
+</svg>

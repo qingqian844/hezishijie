@@ -268,6 +268,11 @@
   const last=v.last;
   $('last').textContent=!last?'今天想去哪座仙境？':run?'本轮可收集 '+run.rate+' 个奶瓶':
    last.summer?'上次收取 '+last.summer.amount+' 个奶瓶 · 活跃星 '+last.summer.stars+' / 30':'上一轮已退出，没有发放奶瓶。';
+  if(v.retreat){
+   $('last').textContent='精灵正在小屋吸收灵气';
+   status.textContent='先去精灵小屋的吉祥仙境接回精灵，才能开始新一轮。';
+   button('回小屋查看',()=>leave('retreat'),true);button('刷新记录',()=>read());return;
+  }
   if(run){$('trialTime').textContent='已选 '+titles[run.mode]+' · 可以离开院子';tick();}
   else pass();
   if(asking){

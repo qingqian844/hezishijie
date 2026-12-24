@@ -2417,3 +2417,24 @@ test('五季攻略 · 往期盒报只打开当前玩家的总目录，不代选�
  game.send('pollen',{server:2});game.send('pollen',{},{source:{}});game.send('unknown');
  assert.deepEqual(doors,[]);game.send('pollen');assert.deepEqual(doors,['farm']);
 });
+
+test('吉祥仙境 · 小屋页只开当前本人精灵背包、仓库、院子或指定奖品蛋，不代抽、收取或孵化',()=>{
+ const url=source.match(/canvas\/summer-pets\/retreat\.html\?v=video-\d+/)[0];
+ for(const dest of ['bag','storage','yard','egg']){
+  const {e,scope,frame,send}=sagaRoute(url,'spiritRoom','retreat'),w=e.ctx,calls=[];
+  let room='other';
+  const eggId='local-firefly-egg',target={scene:'spiritRoom',server:3,account:e.serverProfile.account};
+  w.BoxSocial={close(){},ownerForScene:()=>room,goHome:v=>calls.push(v.scene)};
+  w.BoxCompanions={close(){},openIncubator:(load,v)=>calls.push([load,v.eggId]),
+   openSpirits:()=>calls.push('bag'),openTreasuryStorage:()=>calls.push('storage')};
+  const go=(patch={})=>send(dest,{},{data:{type:'box-world:journey-go',rule:'retreat',target,destination:dest,eggId,...patch}});
+  go();room=target.account;
+  go({rule:'paradise'});go({target:{...target,server:20}});go({target:{...target,scene:'home'}});
+  for(const invalid of ['claim','draw','enter','take','hatch'])send(invalid);
+  if(dest==='egg'){go({eggId:undefined});go({eggId:3});go({eggId:'wrong id'});}
+  frame.setAttribute('src',url+'#other');go();frame.setAttribute('src',url);
+  assert.equal(scope.frame(),frame);assert.deepEqual(calls,[]);
+  go();assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  assert.deepEqual(calls,[dest==='egg'?[true,eggId]:dest==='yard'?'home':dest]);
+ }
+});

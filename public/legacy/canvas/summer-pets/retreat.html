@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+ <title>精灵小屋 · 吉祥仙境</title>
+ <link rel="stylesheet" href="retreat.css?v=video-525">
+ <script defer src="../../local-api.js"></script>
+ <script defer src="retreat.js?v=video-525"></script>
+</head>
+<body>
+ <main aria-labelledby="heading">
+  <header>
+   <svg class="sprout" viewBox="0 0 76 68" aria-hidden="true">
+    <g stroke="#135d58" stroke-width="3" stroke-linejoin="round">
+     <path fill="#e5fc7c" d="M34 39Q6 43 5 8Q37 8 34 39Z"/>
+     <path fill="#95ea7f" d="M36 42Q28 8 71 4Q75 38 36 42Z"/>
+     <path fill="none" stroke-linecap="round" d="M35 54Q35 41 56 20M36 45Q30 34 19 25"/>
+     <path fill="#ffe679" d="M34 22L42 36L60 38L47 50L49 65L34 57L19 65L22 49L11 37L27 35Z"/>
+    </g>
+   </svg>
+   <h1 id="heading">吉祥仙境</h1><span>灵气修炼</span>
+   <button id="bag" disabled>精灵背包</button>
+   <button id="yard" disabled>院子修炼</button>
+   <button id="leave">返回小屋</button>
+  </header>
+  <div class="garden">
+   <aside aria-label="灵气大抽奖">
+    <h2>灵气大抽奖</h2>
+    <div class="orb"><img src="../../UI/companions/classic/fireflyTorch.svg" alt="萤火虫手电"></div>
+    <p>有机会获得<br><b>萤火虫手电蛋</b></p>
+    <strong id="balance">灵气 —</strong>
+    <button id="draw" disabled>100 灵气抽奖</button>
+    <p id="lottery">本地中奖率 25%</p>
+   </aside>
+   <section class="island" aria-label="仙境中的精灵">
+    <div class="view">
+     <strong id="stage">云上莲台</strong>
+     <button type="button" id="prev" aria-label="上一只" hidden>‹</button>
+     <button type="button" id="takePet" aria-label="点精灵接回" disabled>
+      <span class="halo" aria-hidden="true"></span>
+      <img id="pet" alt="" hidden>
+     </button>
+     <button type="button" id="next" aria-label="下一只" hidden>›</button>
+    </div>
+    <div class="clock">
+     <h2 id="name">正在查看精灵…</h2>
+     <progress id="progress" max="600000" value="0" aria-label="吸收进度"></progress>
+     <p id="remaining">吸收灵气需要 10 分钟</p>
+    </div>
+   </section>
+   <section class="rooms" aria-label="选择修炼的房屋">
+    <h2>选择一间小屋</h2>
+    <button type="button" id="ordinary" aria-label="普通仙境" aria-pressed="true" disabled>
+     <span class="cottage" aria-hidden="true"></span>
+     <span><b>普通仙境</b><small id="regularSpace">空位 × 1</small></span>
+    </button>
+    <button type="button" id="envoy" aria-label="密使仙境" aria-pressed="false" disabled>
+     <span class="cottage" aria-hidden="true"></span>
+     <span><b>密使仙境</b><small id="premiumSpace">空位 × 1</small></span>
+    </button>
+    <p id="pass"></p>
+    <button id="trial" disabled>去领密使体验</button>
+   </section>
+  </div>
+  <p id="earn"></p>
+  <div class="bottom">
+   <p id="hint" role="status" aria-live="polite">正在读取仙境记录…</p>
+   <div id="actions"></div>
+  </div>
+  <footer>本地重温　每轮 40 经验、100 灵气。冰冰小不点与萤火虫手电还可收集奶瓶。</footer>
+ </main>
+</body>
+</html>

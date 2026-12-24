@@ -858,7 +858,8 @@
   const trialScenes=['','boxSchool','illusionSwamp','illusionSwamp','gravelDesert','boxSchool','deepSea',
     'gravelDesert','jurassicForest','blackHole','deepSea','illusionSwamp','gravelDesert','deepSea','jurassicForest'];
   const summerEggPage='canvas/summer-pets/index.html?v=video-510';
-  const paradisePage='canvas/summer-pets/paradise.html?v=video-513';
+  const retreatPage='canvas/summer-pets/retreat.html?v=video-525';
+  const paradisePage='canvas/summer-pets/paradise.html?v=video-525';
   async function openParadise(){
     const who=npcSyncIdentity(),epoch=frameEpoch,identity=npcIdentityEpoch;
     stop();await window.BoxYard?.afterEntry?.();
@@ -906,6 +907,18 @@
   }
   function goJourney({destination:v,target,rule,carId,depth,eggId}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='retreat'){
+      const a=journeyActor(target,true);
+      if(!a||scene!=='spiritRoom'||a.owner!==a.account||a.teamId||
+         $('#game2 iframe')?.getAttribute('src')!==retreatPage||!['egg','bag','storage','trial','yard'].includes(v))return;
+      if(v==='egg'&&(typeof eggId!=='string'||!/^[\w-]{12,80}$/.test(eggId)))return;
+      closeFrame();stop();
+      if(v==='egg')return window.BoxCompanions?.openIncubator(true,{eggId});
+      if(v==='bag')return window.BoxCompanions?.openSpirits();
+      if(v==='storage')return window.BoxCompanions?.openTreasuryStorage();
+      if(v==='trial')return topTrip('4',openDreamTrial);
+      return window.BoxSocial?.goHome({scene:'home',onReady:openParadise});
+    }
     if(rule==='summerEgg'){
       const a=journeyActor(target,true);
       if(!a||scene!=='spiritRoom'||a.owner!==a.account||a.teamId||
@@ -1172,7 +1185,7 @@
         if(v==='trial'){closeFrame();stop();return topTrip('4',openDreamTrial);}
         if(v==='fireflyEgg'){
           if(typeof eggId!=='string'||!/^[\w-]{12,80}$/.test(eggId))return;
-        }else if(v!=='summerPet'&&v!=='petBag'&&v!=='fireflyAlbum')return;
+        }else if(v!=='summerPet'&&v!=='petBag'&&v!=='fireflyAlbum'&&v!=='retreat')return;
       }else if(rule==='dreamTrial'){
         if(from!==dreamTrialUrl||scene!=='4')return;
         if(v==='sale'){closeFrame();return openEnvoySale();}
@@ -1287,6 +1300,7 @@
             if(v==='friendship')return window.BoxCompanions?.openVisits?.('friends');
             if(v==='collectResearch')return window.BoxGarageWorkshop?.openResearch?.();
             if(v==='paradise')return openParadise();
+            if(rule==='paradise'&&v==='retreat')return window.onSceneHotspot('retreat','吉祥仙境');
             if(v==='summerPet')return window.onSceneHotspot('summerEgg','冰冰小不点');
             if(rule==='paradise'&&v==='fireflyEgg'||rule==='summerTreasure'&&v==='goldEgg')return window.BoxCompanions?.openIncubator(true,{eggId});
             if(rule==='paradise'&&v==='fireflyAlbum')return window.BoxCompanions?.openAlbum('fireflyTorch');
@@ -3303,6 +3317,11 @@
     }
     if(id==='kitchenPantry'&&scene==='coffee2'||id==='kitchenCook'&&scene==='nongshe'||id==='kitchenInn'&&scene==='inn'){
       stop();return openYinweiFrame('canvas/kitchen/index.html',label,scene);
+    }
+    if(id==='retreat'&&scene==='spiritRoom'){
+      const a=npcSyncIdentity();
+      if(a.owner!==a.account||a.teamId)return;
+      stop();return openYinweiFrame(retreatPage,'吉祥仙境',scene);
     }
     if(id==='summerEgg'&&scene==='spiritRoom'){
       const a=npcSyncIdentity();

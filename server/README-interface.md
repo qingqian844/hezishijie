@@ -1315,3 +1315,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/kunta/sparring` 的 `visit.mentorDaily` 是查看者的剩余次数。四个字段 `recruit`、`takeover`、`graduate`、`dismiss` 分别对应收徒、抢徒、反抗和逐出，各为 0 或 1。用既有 `resetAt` 作为下一次北京时间零点。重温 2013 年 1 月 6 日更新以前的道场时该字段为 `null`。
 - `POST /api/kunta/action` 不增加客户端参数。服务端在结算前复核对手和席位，从本人当日切磋流水按实际对手区分收徒与抢徒。反抗查考验记录，逐出查原操作收据的 `dismissal.day`。同类次数用尽返回 `KUNTA_VISIT_DAILY`，同一对手的重复挑战仍按原规则处理。旧存档重开时建立查询索引，保留原收据及师徒关系。
+
+### 第 525 批 · 小屋吉祥仙境
+
+- `GET /api/spirits/retreat` 在本人精灵小屋读取 `profile`、`serverTime` 与 `retreat`。后者包含版本、站台、可选背包精灵、当前十分钟修炼、院子占位、体验到期、灵气、最近领取与抽奖、可定位的未取奖蛋。只在院子读取的 `/api/spirits/paradise` 增加布尔值 `retreat`。两种修炼互斥。
+- `POST /api/spirits/retreat/action` 共用 `action, server, requestId, version:1, confirmed:true`。进入 `enter` 另交 `instanceId, mode, expectedRevision`，模式为 `ordinary` 或 `envoy`。中止 `cancel`、接回 `take` 仅另交 `runId`。抽奖 `draw` 另交 `expectedRevision, expectedAura, expectedDraws, cost:100`。没有指定奖励、概率、奶瓶、时间或替人代领的参数。
+- 小屋归属、当前会话、站台、修炼时长、体力、背包占位、累计灵气和蛋位均在事务内核对。收据与院子共用 `spirit_paradise_orders`，请求意图分开。同单返回原 `receipt` 和最新资料，`replayed` 为真。十分钟奶瓶调用原榜单来源，只在接回时记一次。维护期间可接回、取消或核对旧单。

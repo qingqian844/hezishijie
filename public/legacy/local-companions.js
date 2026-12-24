@@ -378,6 +378,9 @@
     gift.textContent='10 级成长礼';
     const ice=control('spirit-room-ice','免费领冰冰小不点',()=>root.BoxGame?.openActivity('summerEgg','冰冰小不点'));
     ice.textContent='暑期免费领';
+    // 1034.xml · 吉祥仙境接入 at (59,324), layered over the cloud cottage.
+    const retreat=control('spirit-room-retreat','吉祥仙境',()=>root.BoxGame?.openActivity('retreat','吉祥仙境'));
+    retreat.append(make('span','','吉祥仙境'));
     ['上','中','下'].forEach((pos,i)=>{
       const el=control('spirit-room-plinth',pos+'排精灵仓库',openHomeStorage);
       el.style.left=(538+i*14)+'px';el.style.top=(278+i*106)+'px';el.title='精灵仓库';

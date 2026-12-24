@@ -931,3 +931,8 @@
 .album-pages.album-expanded{grid-template-rows:repeat(4,1fr);padding:10px 17px;gap:6px}
 .album-expanded .album-slot{font-size:13px;line-height:15px}
 .album-expanded .album-art,.album-expanded .album-secret{width:45px;height:41px;line-height:41px;font-size:28px}
+
+/* 1034 · the cottage sits on the lower left cloud in the preserved room. */
+.spirit-room-tools .spirit-room-retreat{left:59px;top:324px;width:137px;height:190px;border-radius:60% 58% 20% 20%}
+.spirit-room-retreat span{position:absolute;left:8px;right:9px;bottom:7px;padding:3px 0 5px;border:2px solid #245445;border-radius:18px;background:linear-gradient(#fffbce,#ffe48b);box-shadow:0 3px #174937,inset 0 2px white;color:#124c45;font:bold 17px/21px "Microsoft YaHei",sans-serif;text-shadow:0 1px #fff}
+.spirit-room-retreat:hover span,.spirit-room-retreat:focus-visible span{filter:brightness(1.11);transform:translateY(-2px)}

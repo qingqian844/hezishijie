@@ -1,3 +1,4 @@
+import {createRetreat} from './spirit-retreat.mjs';
 import {createBottleBoard} from './spirit-bottle-board.mjs';
 import {ApiError} from './auth.mjs';
 
@@ -7,7 +8,8 @@ import {ApiError} from './auth.mjs';
 const room='home',minute=60000,version=1,rates=Object.freeze({ordinary:30,envoy:60});
 const fail=(name,message,status=409)=>{throw new ApiError(status,'PARADISE_'+name,message);};
 const valid=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{12,80}$/.test(v);
-export const meditating=(data,instanceId)=>!!instanceId&&data.paradise?.active?.instanceId===instanceId;
+export const meditatingId=data=>data.paradise?.active?.instanceId??data.paradise?.retreat?.active?.instanceId;
+export const meditating=(data,instanceId)=>!!instanceId&&meditatingId(data)===instanceId;
 function intent(body){
  const action=body?.action,start=action==='start',prize=action==='prize';
  const revision=n=>Number.isSafeInteger(n)&&n>=0;
@@ -25,7 +27,7 @@ function intent(body){
 }
 
 export function createParadise({db,now,transaction,requireProfile,persist,read,write,expired,migrate,
- locked,getLiveActor,uuid,talent,activeTrial,isDeploymentDraining,hasEggSpace,egg}){
+ locked,getLiveActor,uuid,talent,activeTrial,isDeploymentDraining,hasEggSpace,egg,addXp,drawSpiritAura}){
  db.exec(`CREATE TABLE IF NOT EXISTS spirit_paradise_orders(
   account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,
   intent TEXT NOT NULL,receipt TEXT NOT NULL CHECK(json_valid(receipt)),PRIMARY KEY(account,request_id)
@@ -33,11 +35,11 @@ export function createParadise({db,now,transaction,requireProfile,persist,read,w
  const rank=createBottleBoard({db,hasEggSpace,egg,isDeploymentDraining});
  const previous=db.prepare('SELECT intent,receipt FROM spirit_paradise_orders WHERE account=? AND request_id=?');
  const save=db.prepare('INSERT INTO spirit_paradise_orders VALUES(?,?,?,?)');
- function home(account,context,server){
+ function atPlace(account,context,server,place=room){
   const p=requireProfile(account),a=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
-  if(!a||p.scene!==room||a.scene!==room||p.server!==a.server||server!==undefined&&p.server!==server||
+  if(!a||p.scene!==place||a.scene!==place||p.server!==a.server||server!==undefined&&p.server!==server||
      a.owner!==account||p.visitOwner!==account||a.teamId||p.visitTeamId)
-    fail('HOME','请回自己小家的院子，等站台连好再打开仙境。');
+    fail('HOME',place===room?'请回自己小家的院子，等站台连好再打开仙境。':'请回自己的精灵小屋，等站台连好再吸收灵气。');
   if(a.spiritInteraction)fail('BUSY','请先结束精灵互动。');
   const d=read(account);
   if(expired(d))write(account,d);
@@ -54,16 +56,17 @@ export function createParadise({db,now,transaction,requireProfile,persist,read,w
   const {account,server,revision}=p,until=activeTrial(account,time)?.expiresAt??null;
   return {profile:p,serverTime:time,paradise:{
    account,server,scene:room,revision,version,minute,rates,until,
-   board:rank.board({p,d,time}),active:d.paradise?.active??null,last:d.paradise?.last??null,pets:candidates(p,d),
+   retreat:!!d.paradise?.retreat?.active,board:rank.board({p,d,time}),active:d.paradise?.active??null,last:d.paradise?.last??null,pets:candidates(p,d),
    egg:d.eggs.some(e=>e.id==='frostDrop'),claimed:!!d.summerEgg,
    released:d.released.some(e=>e.id==='frostDrop')
   },...extra};
  }
  function getSpiritParadise(account,context){
-  return transaction(()=>sheet(home(account,context)));
+  return transaction(()=>sheet(atPlace(account,context)));
  }
  function start({p,d,time},body){
   if(isDeploymentDraining?.())fail('DRAIN','正在维护，请稍后再进入仙境。',503);
+  if(d.paradise.retreat?.active)fail('ACTIVE','先去精灵小屋的吉祥仙境接回正在吸收灵气的精灵。');
   if(d.paradise.active)fail('ACTIVE','已经有一只精灵在仙境修炼。');
   if(p.revision!==body.expectedRevision)fail('CHANGED','精灵状态有变化，请重新选择。');
   const pet=candidates(p,d).find(s=>s.instanceId===body.instanceId);
@@ -89,7 +92,7 @@ export function createParadise({db,now,transaction,requireProfile,persist,read,w
  function spiritParadiseAction(account,body,context){
   const key=intent(body);
   return transaction(()=>{
-   const current=home(account,context,body.server),{p,d,time}=current;
+   const current=atPlace(account,context,body.server),{p,d,time}=current;
    const row=previous.get(account,body.requestId);
    if(row){
     if(row.intent!==key)fail('REUSED','这份确认已经用过，请核对原记录。');
@@ -104,5 +107,7 @@ export function createParadise({db,now,transaction,requireProfile,persist,read,w
    return sheet(current,{receipt,replayed:false});
   });
  }
- return {getSpiritParadise,spiritParadiseAction};
+ const retreat=createRetreat({atPlace,transaction,previous,save,write,persist,uuid,activeTrial,
+  locked,talent,hasEggSpace,egg,addXp,drawSpiritAura,isDeploymentDraining});
+ return {getSpiritParadise,spiritParadiseAction,...retreat};
 }
