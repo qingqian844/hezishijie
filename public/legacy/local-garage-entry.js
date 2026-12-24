@@ -69,5 +69,11 @@
        !Number.isSafeInteger(row.amount)||(first?row.amount<5||row.amount>10:row.amount!==3))return '';
     return '防风镜 +'+row.amount+' · '+(row.lit?'点亮第 '+row.stars+' 颗星':'活跃星 '+row.stars+'/30');
   }
-  root.BoxGarageEntry={summerRaceLine,charmSrc,dressCar,init,openCars,close};
+  function flowerDates(row){
+    const y=row?.year;
+    if(!Number.isSafeInteger(y)||y<2013||!['may','summer'].includes(row.season))return false;
+    const may=row.season==='may',start=Date.UTC(y,may?4:6,may?9:4)-28800000;
+    return row.start===start&&row.end===start+(may?14:42)*86400000;
+  }
+  root.BoxGarageEntry={flowerDates,summerRaceLine,charmSrc,dressCar,init,openCars,close};
 })(window);

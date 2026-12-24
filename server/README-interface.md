@@ -1343,3 +1343,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/garage/workshop/catalog` 和工坊快照在活动期间附 `expo`，包括版本、年份、起止毫秒及折后百分比 80。开放日为北京时间 5 月 9 日零点至 23 日零点前。赛车和道具保留 `listPrice`，`price` 是单买一份的实际扣款。多件订单以原价总额统一八折向上取整，不能简单将单件现价相乘。
 - 沿用 `POST /api/garage/workshop/action`。先经 `openMarket`，开窗单记录本届车展年份。车展期间的 `buyMarket` 多传 `server, expoYear, totalPrice, confirmed:true` 并检查本人实时车库。购车、盒晶商品和车位卡继续传原有字段，按实际报价校验。服务端确定商品、数量、费用和增量。跨开幕、闭幕和跨届报价均须重新开窗，返回 409 `GARAGE_EXPO_QUOTE`。原单重发仍给首次结果。
 - 折扣收据含 `requestId` 和 `expo.{version,year,percent,listPrice,original,saved}`，随订单记录，任务 1010 按开窗、实付和入库量重新核对。客户端保留确认时的余额和库存，并按下单时的规则读取历史收据。原有非活动订单、设备收据及旧存档无须改表。
+
+### 第 530 批 · 好友赛车完赛收花和分期小红花榜
+- 结算时间取好友 PK 的 `readyAt`。在 2013 年起的 5 月 9 日至 22 日和 7 月 4 日至 8 月 14 日，完成收据附 `flowers.{itemId,amount,season,year,start,end}`。起始日零点含，结束日次日零点不含。双方抽取、原有车饰、防风镜和任务同事务落库。旧完赛单不补抽。
+- 本人当前车库快照可见 `flowerEvent`。原 `GET /api/garage/ranks` 在活动内附本期 `flowers`，活动外返回本服本人最后一次收花的那期。按当期实际完赛单汇总。本人字段 `personal` 包含累计朵数、胜平负和可空的名次。公开行只给名次、昵称、花数、胜场和本人标记，互相屏蔽的行只占位。原声望榜数据单独保留。
+- `POST /api/garage/action` 的 `flowerVisibility` 只接受 `rankServer,start,version,visible`，要求实时本人车库。设置表 `garage_flower_visibility` 按活动开始时间、站台和本人独立存版，相同提交可重查。成绩为零、已截止不能新上榜，截止后仍可撤下。客户端不能上传完赛结果、花数或名次。

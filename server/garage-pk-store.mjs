@@ -1,3 +1,4 @@
+import {drawRaceFlowers} from './garage-flowers.mjs';
 import {CONTEST,canContest,settleContest} from './garage-pk-contest.mjs';
 import {drawFriendCharm,readCharmCase,FRIEND_CHARMS} from './garage-charms.mjs';
 import {randomUUID} from 'node:crypto';
@@ -52,6 +53,8 @@ export function createGaragePkStore({talent,garage,db,one,run,transaction,requir
     Object.assign(receipt,settleContest(garage,account,row.challenger,outcome));
    // The private draw is committed atomically with both racers' receipts.
    receipt.charm=drawFriendCharm(friendCharmCase(account));
+   const flowers=drawRaceFlowers(time);
+   if(flowers)receipt.flowers=flowers;
    if(talent)receipt.summer=talent.race(account,row.pk_id,time,outcome!=='lost',true);
    run('INSERT INTO garage_pk_completions VALUES(?,?,?,?,?,?)',row.pk_id,account,opponent.account,receipt.id,JSON.stringify(receipt),time);
   }

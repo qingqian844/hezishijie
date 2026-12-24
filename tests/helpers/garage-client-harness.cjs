@@ -25,7 +25,7 @@ function createGarageHarness({profile:initialProfile,request,now=Date.now,advanc
  }
  const body=new Element('body');body.isConnected=true;const opener=new Element('button');body.append(opener);const map=new Element();map.id='mapContainer';body.append(map);
  const document={body,activeElement:opener,createElement:tag=>new Element(tag),querySelector:s=>body.querySelector(s)};
- const context={document,Date:{now},console,setInterval:fn=>{intervals.set(++intervalId,fn);return intervalId;},clearInterval:id=>intervals.delete(id),addEventListener:(n,fn)=>events[n]=fn,BoxAPI:{getProfile:()=>profile,adopt:p=>{profile=p;context.BoxGarageGrowth.onProfile(p);},request:(url,options={})=>{
+ const context={document,Date:{now,UTC:Date.UTC},console,setInterval:fn=>{intervals.set(++intervalId,fn);return intervalId;},clearInterval:id=>intervals.delete(id),addEventListener:(n,fn)=>events[n]=fn,BoxAPI:{getProfile:()=>profile,adopt:p=>{profile=p;context.BoxGarageGrowth.onProfile(p);},request:(url,options={})=>{
   const account=profile.account,row={url,options,account};requests.push(row);
   const execute=()=>{try{return Promise.resolve(request(url,options,account));}catch(error){return Promise.reject(error);}};
   if(deferred&&(options.method||deferred==='all'))return new Promise((resolve,reject)=>{row.resolve=()=>execute().then(resolve,reject);row.reject=reject;});return execute();

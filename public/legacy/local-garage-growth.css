@@ -1263,3 +1263,24 @@
 #garageGrowthLayer .garage-snow-box .garage-tune-max{margin-top:42px}
 #garageGrowthLayer .garage-growth-carDetails .garage-growth-title[data-long=yes]{font-size:15px;line-height:25px}
 #garageGrowthLayer .garage-car-detail-research[data-snow]{color:#643000;background:linear-gradient(#fff6ae,#ffc151);border:2px solid #ab5014;border-radius:19px;box-shadow:inset 0 2px #fff,0 2px #934c16;text-shadow:none}
+
+#garagePlayerLot .garage-floor-flower{
+ position:absolute;right:73px;top:180px;min-width:76px;height:36px;white-space:nowrap;
+ background:linear-gradient(#ff6540,#ba1625);color:white;border:2px solid #ffda62;
+ box-shadow:0 2px 0 #842f21;border-radius:13px;padding:0 6px;font:bold 15px/23px "Microsoft YaHei",sans-serif
+}
+#garageGrowthLayer .garage-rank-tab{
+ position:absolute;right:23px;top:11px;border:3px solid #fff3b1;border-radius:20px;
+ background:linear-gradient(#ff8541,#c82326);color:white;font:bold 18px/26px "Microsoft YaHei",sans-serif;
+ padding:2px 20px;box-shadow:0 3px #572015;cursor:pointer
+}
+#garageGrowthLayer .garage-rank-tab:hover:enabled{filter:brightness(1.18)}
+#garageGrowthLayer .garage-rank-board[data-flowers]{
+ background:linear-gradient(145deg,#aa3a36,#762532 55%,#542638);box-shadow:inset 0 0 0 4px #ff9244,0 6px #612a20,0 12px 20px #18344b88;
+ border-color:#ffe7ac
+}
+#garageGrowthLayer .garage-rank-board[data-flowers] .garage-rank-tab{background:linear-gradient(#3faace,#0e4875)}
+#garageGrowthLayer .garage-rank-board[data-flowers] li:not(:first-child):not([data-mine]){background:#fff5d9;color:#662234}
+#garageGrowthLayer .garage-rank-board[data-flowers] .garage-rank-tip{color:#fff9db}
+#garageGrowthLayer .garage-rank-board[data-flowers] .garage-rank-score h4{font-size:18px}
+#garageGrowthLayer .garage-rank-rules{font-size:15px;color:#ffdf92}

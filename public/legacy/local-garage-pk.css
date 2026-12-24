@@ -105,3 +105,29 @@
  position:absolute;left:33px;right:20px;top:255px;margin:0;
  font:bold 15px/20px "Microsoft YaHei",sans-serif;color:#481e0b
 }
+
+#garagePKLayer .garage-pk-gap{
+ position:absolute;right:75px;top:18px;z-index:6;width:214px;text-align:center;
+ border:3px solid #d4f5ff;border-radius:24px;background:linear-gradient(#075988,#103354);
+ box-shadow:0 4px #0c3f65;color:#fff;font:bold 17px/24px "Microsoft YaHei",sans-serif;padding:3px 0 9px
+}
+#garagePKLayer .garage-pk-gap b{display:block;color:#ffdc66;font:italic 900 26px/29px Arial,sans-serif;text-shadow:0 2px #872b14}
+#garagePKLayer .garage-pk-flowers{
+ position:absolute;left:-229px;top:38px;width:197px;min-height:222px;box-sizing:border-box;
+ padding:12px 6px 15px;color:#93211a;background:linear-gradient(#fff8da,#ffdf85);
+ border:4px solid #fffbde;border-radius:26px;box-shadow:0 0 0 4px #be481a,0 8px #80311a;
+ font:bold 22px/29px "Microsoft YaHei",sans-serif;text-align:center
+}
+#garagePKLayer .garage-pk-flowers i{
+ display:block;width:96px;height:94px;margin:5px auto 10px;
+ filter:drop-shadow(0 3px 0 #b22d20);
+ background:
+ radial-gradient(circle at 50% 51%,#fff284 0 13px,#f39421 14px 17px,transparent 18px),
+ radial-gradient(circle at 50% 25%,#ff6354 0 18px,#ed2f31 19px 22px,transparent 23px),
+ radial-gradient(circle at 24% 43%,#ff4136 0 21px,transparent 22px),
+ radial-gradient(circle at 76% 43%,#ff4b39 0 21px,transparent 22px),
+ radial-gradient(circle at 34% 72%,#f33135 0 21px,transparent 22px),
+ radial-gradient(circle at 66% 72%,#ee1d2c 0 21px,transparent 22px)
+}
+#garagePKLayer .garage-pk-flowers strong{display:block;font-size:23px}
+#garagePKLayer .garage-pk-flowers span{display:block;color:#69421b;font-size:16px;line-height:25px}

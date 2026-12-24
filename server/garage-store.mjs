@@ -11,6 +11,7 @@ import {randomUUID,randomInt} from 'node:crypto';
 import {checkTrainingOrder,sameTrainingOrder,payForTraining} from './garage-training-bill.mjs';
 import {createRetirements} from './garage-retirement.mjs';
 import {parkingView,arrangeGarageCar,selectGarageCar} from './garage-parking.mjs';
+import {createFlowerRanks,flowerRound} from './garage-flowers.mjs';
 import {createGarageRanks} from './garage-ranks.mjs';
 import {createGarageHeroes} from './garage-heroes.mjs';
 import {tuningPlans,quality} from './garage-tuning.mjs';
@@ -36,6 +37,11 @@ export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,ice
  }
  const retirements=createRetirements(db);
  const ranking=createGarageRanks({db,blocked,isDeploymentDraining});
+ const flowerRanks=createFlowerRanks({db,blocked,isDeploymentDraining});
+ function rankBooks(profile,time){
+  const flowers=flowerRanks.read(profile,time);
+  return {...ranking.read(profile),...(flowers&&{flowers})};
+ }
  const heroes=createGarageHeroes({db,blocked,reserved,isDeploymentDraining});
  const read=account=>{
   const row=one('SELECT data,updated_at FROM garage_state WHERE account=?',account);
@@ -103,7 +109,8 @@ export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,ice
    }
   }
   const newCar=!readOnly&&data.cars.length&&newCarClock?.(profile.account);
-  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,...(newCar&&{newCar}),cars:data.cars.map(({charmVersion,...car})=>enrich(readOnly||!charmVersion?car:{...car,charmVersion})),selectedCarId:data.selectedCarId,...(data.cars.length&&{parking:parkingView(data,readOnly),...(!readOnly&&{retirement:retirements.view(profile,data)})}),xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{racingReputation:data.racingReputation??0,...lastTraining(profile.account),...trainingFunds(profile.account,data),...(data.lastPaidTraining&&{lastPaidTraining:data.lastPaidTraining}),...(data.lastIncident&&{lastIncident:data.lastIncident}),...(data.parallelTraining?.length&&{trainingList:trainingTasks(data).map(device)}),...(season?.slot(profile.account,'race',now())!=null&&{sportsRace:true}),challenge:standings(data),course:courseBook(data),stations:stationBook(data),machines:machineView(data,device),wrenchClock:wrenchClock(data),...(iceCreamStock?{iceCream:iceCreamStock(profile.account)}:{}),tuning:tuningPlans(data,partRuns(profile.account)),...(data.snowHistory?.length&&{snowHistory:data.snowHistory}),completedFriendRaces:countGarageRaces(profile.account),charmCase:charmCollection(data,friendCharmCase(profile.account)),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
+  const flowerEvent=!readOnly&&flowerRound(now());
+  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,...(flowerEvent&&{flowerEvent}),...(newCar&&{newCar}),cars:data.cars.map(({charmVersion,...car})=>enrich(readOnly||!charmVersion?car:{...car,charmVersion})),selectedCarId:data.selectedCarId,...(data.cars.length&&{parking:parkingView(data,readOnly),...(!readOnly&&{retirement:retirements.view(profile,data)})}),xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{racingReputation:data.racingReputation??0,...lastTraining(profile.account),...trainingFunds(profile.account,data),...(data.lastPaidTraining&&{lastPaidTraining:data.lastPaidTraining}),...(data.lastIncident&&{lastIncident:data.lastIncident}),...(data.parallelTraining?.length&&{trainingList:trainingTasks(data).map(device)}),...(season?.slot(profile.account,'race',now())!=null&&{sportsRace:true}),challenge:standings(data),course:courseBook(data),stations:stationBook(data),machines:machineView(data,device),wrenchClock:wrenchClock(data),...(iceCreamStock?{iceCream:iceCreamStock(profile.account)}:{}),tuning:tuningPlans(data,partRuns(profile.account)),...(data.snowHistory?.length&&{snowHistory:data.snowHistory}),completedFriendRaces:countGarageRaces(profile.account),charmCase:charmCollection(data,friendCharmCase(profile.account)),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
  }
  const response=(profile,data,extra={})=>({profile,garage:view(profile,data),readOnly:false,serverTime:now(),...extra});
  function getGarage(account,ownerAccount=account){return transaction(()=>{
@@ -179,7 +186,7 @@ export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,ice
  function getGarageRanks(account,context){
   return transaction(()=>{
    const profile=requireProfile(account);rankRoom(profile,context);
-   return ranking.read(profile);
+   return rankBooks(profile,now());
   });
  }
  function getGarageHeroes(account,context){
@@ -424,13 +431,20 @@ export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,ice
   return {replayed:false,car:enrich(car)};
  }
  function garageAction(account,body,context){
-  const allowed={researchSnow:['action','server','instanceId','fromId','toId','previousTier','requestId','confirmed'],
+  const allowed={flowerVisibility:['action','rankServer','start','version','visible'],researchSnow:['action','server','instanceId','fromId','toId','previousTier','requestId','confirmed'],
    retireCar:['action','sourceJobId','instanceId','nextId','confirmed','ticket','server','version','requestId'],parkCar:['action','version','requestId','space','instanceId','previousId'],crystalFinish:['action','trainingId','confirmed','price','walletRevision','currency','requestId'],rankVisibility:['action','rankServer','version','visible'],claimHeroHat:['action','heroWeek','heroServer','hat'],tuneCar:['action','instanceId','previousTier'],startCourse:['action','instanceId','previousRaceId','round'],startChallenge:['action','instanceId','previousRaceId','opponent'],startRally:['action','instanceId','previousRaceId','heroWeek','heroServer'],startStation:['action','instanceId','previousRaceId','stop'],rallyBoost:['action','raceId','stage'],collectTrackItem:['action','raceId','slot'],skipTrack:['action','raceId'],exchangeCar:['action','carId','energy','scoops'],fitCharm:['action','instanceId','charmId','version'],paintCar:['action','instanceId','paintId','previousPaintId'],claimTrainingLesson:['action'],startRaceLesson:['action'],tapRaceBubble:['action','lessonId'],claimRaceLesson:['action','lessonId'],claimStarter:['action'],claimTask:['action','taskId'],selectCar:['action','instanceId'],train:['action','instanceId','mode','lesson','incident'],finishTraining:['action','trainingId'],quickFinish:['action','trainingId'],buySupply:['action','kind','quantity'],unlockTire:['action'],collectTire:['action'],collectMachine:['action','deviceId','readyAt'],installToolbox:['action'],collectEnergy:['action'],startRace:['action','instanceId','mode'],finishRace:['action','raceId'],abandonRace:['action','raceId'],tutorialNext:['action','index'],skipTutorial:['action']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'GARAGE_ACTION','请选择有效的车库操作');fields(body,allowed[body.action]);
   return transaction(()=>{const profile=requireProfile(account),data=read(account),levelBefore=garageBuildingLevel(data);expire(data);let extra={},message='';
-   if(body.action==='rankVisibility'){
+   if(body.action==='rankVisibility'||body.action==='flowerVisibility'){
     rankRoom(profile,context);
-    return response(profile,data,ranking.publish(profile,body));
+    const time=now();
+    if(body.action==='flowerVisibility'){
+     const replayed=flowerRanks.publish(profile,body,time);
+     return response(profile,data,{replayed,ranks:rankBooks(profile,time)});
+    }
+    const result=ranking.publish(profile,body),flowers=flowerRanks.read(profile,time);
+    if(flowers)result.ranks.flowers=flowers;
+    return response(profile,data,result);
    }
    if(body.action==='claimHeroHat'){
     driverRoom(profile,context);
