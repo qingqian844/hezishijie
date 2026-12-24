@@ -1,9 +1,15 @@
 body{--line:#873441;--ink:#63223a;--head:#9f2543;--shadow:#642442;--paper:#fff2c1}
 main{width:918px;height:548px;padding:0 20px 15px;grid-template-rows:81px 294px 63px 55px 28px;
  background:linear-gradient(#fff4c7,#ffe9a4 70%,#fff8d8);overflow:hidden}
-h1{position:relative;margin:auto;text-shadow:0 2px #fff8cf,1px 3px #f8ba5a;letter-spacing:3px}
-h1:before,h1:after{content:"";position:absolute;top:-13px;right:106%;width:90px;height:73px;background:url(shop.svg) center/contain no-repeat}
-h1:after{left:106%;transform:rotate(8deg)}
+h1{position:relative;margin:auto auto auto 105px;text-shadow:0 2px #fff8cf,1px 3px #f8ba5a;letter-spacing:3px}
+h1:before{content:"";position:absolute;top:-13px;right:106%;width:90px;height:73px;background:url(shop.svg) center/contain no-repeat}
+main:has(.gratitude){--ink:#584530;--head:#8a4122;--line:#8d4e23;--shadow:#613622;
+ background:radial-gradient(ellipse at top,#fffdee,#ffe3ac 72%,#ffefcb)}
+.gratitude article:not(.recent){background:#fffbee;border-color:#ad5e23;box-shadow:inset 0 0 0 4px white,0 4px #dc9342}
+.gratitude article:not(.recent) h2{background:linear-gradient(#e78d2e,#b94a18);text-shadow:0 2px #79301d}
+.drop i,.honey i{background:url(gratitude.svg) left center/240px 96px no-repeat}
+.honey i{background-position:right center}
+.leaf i{background-image:url(../yinwei/assets/chapter-leaf-preview-v2.png)}
 #list{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;padding:6px 2px;overflow:visible}
 article{overflow:hidden;text-align:center;border-radius:21px;border:3px solid #9c4943;
  background:#fffbe6;box-shadow:inset 0 0 0 4px white,0 4px #cb8154}
@@ -30,9 +36,12 @@ article.recent h2{background:linear-gradient(#669f41,#3c7836);text-shadow:0 2px 
 main{position:relative}
 #nav .sale-tab{position:absolute;top:20px;min-width:145px;border-radius:22px;padding:8px 16px;
  color:#833625;background:linear-gradient(#fffef9,#ffe6a7)}
-#nav .november{left:20px}#nav .january{right:20px;color:#205886;border-color:#397491;
+#nav .november{right:334px}
+#nav .december{right:177px;color:#813b19;border-color:#995121;background:linear-gradient(#fffbee,#ffdf93)}
+#nav .january{right:20px;color:#205886;border-color:#397491;
  background:linear-gradient(#fff,#d5f5ff);box-shadow:inset 0 2px white,0 3px #29536f}
 #nav .sale-tab[aria-pressed=true]{background:linear-gradient(#c44850,#9b2340);color:white;box-shadow:inset 0 2px #ffffff63,0 3px #792030}
+#nav .december[aria-pressed=true]{background:linear-gradient(#d56b16,#a0380e);color:white;box-shadow:inset 0 2px #ffffff63,0 3px #6e321a}
 #nav .january[aria-pressed=true]{background:linear-gradient(#327eb5,#275991);box-shadow:inset 0 2px #ffffff63,0 3px #234464}
 main:has(.winter){--ink:#22466b;--head:#20558a;--line:#39619a;--shadow:#213660;
  background:radial-gradient(ellipse at top,#fbffff,#c7edff 72%,#f4ffff)}
@@ -44,9 +53,8 @@ main:has(.winter) h1{text-shadow:0 2px white,1px 3px #88ceea}
 .snowlamp i{background-image:url(../../life/episode2/shop-lights-05-v1.png)}
 .princess i{background-image:url(../../assets/wear/crystal-shop/10356-front-v1.png)}
 .capricorn i{width:86px;background:url(../mall/assets/wear/community/preview-page01-v1.png) -118px -18px/323px 323px no-repeat}
-main:has(.winter) h1:before,main:has(.winter) h1:after{
+main:has(.winter) h1:before{
  content:"❄ 7折";top:3px;right:111%;height:36px;width:85px;letter-spacing:0;
  border:2px solid #245286;border-radius:12px 18px 18px 12px;color:#164580;font:bold 21px/36px sans-serif;
  text-shadow:0 2px white;box-shadow:0 3px #5098cb,inset 0 2px white;
  background:linear-gradient(#ffffff,#b8efff 53%,#85d1f2 54%,#d7f6ff);transform:rotate(-9deg)}
-main:has(.winter) h1:after{right:auto;left:111%;transform:rotate(9deg)}

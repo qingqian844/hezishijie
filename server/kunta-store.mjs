@@ -312,13 +312,13 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
  const camp=createCamp({one,now,day,uuid,grant,event,write,items,getLiveActor});
  const hunt=createHunt({activeTrial,event,grant,items,uuid,write,now,getLiveActor});
  // Private checkout hook. Never auto-equip or change a frozen battle.
- function buySaleCard(account,id){
+ function buySaleCard(account,id,itemId){
   const state=read(account);
   if(!state)fail(409,'SALE_ENROLL','请先到密道成为隐卫。');
   idle(account);
   if(!Number.isSafeInteger(state.revision+1))fail(409,'SALE_VERSION','请核对隐卫档案。');
-  const left=stockSaleCard(state);
-  if(!event(account,'envoy-sale',id,{itemId:'60000003',left}))fail(409,'SALE_ORDER','请核对上一次购买结果。');
+  const left=stockSaleCard(state,itemId);
+  if(!event(account,'envoy-sale',id,{itemId,left}))fail(409,'SALE_ORDER','请核对上一次购买结果。');
   state.revision++;write(account,state);
   return {left,revision:state.revision};
  }

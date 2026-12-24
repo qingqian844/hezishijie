@@ -1425,3 +1425,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/envoy` 的 envoy.cherub 与原 cap、witch 分列，包含票据、持有、寄售、可领和原收据。原八月与十一月的表名、来源标记和收据结构不变。月礼包共用服务端定义，客户端按物品编号、帽名、来源标记、有效期和库存行数复核。
 - `POST /api/envoy/action` 使用 action=cherub、week、ticket、confirmed 和 requestId。在本人的中央车站公共场景核实密使体验，按账号写入 envoy_cherub_gifts，同一事务将 10355 写入 caps，来源 envoy-cherub-v1。到账不切装、不扣款、不送积分。重复确认需要回到原站台，跨周和到期后仍可核对同一张收据。
 - 覆盖寄售同款、商城先买和先领、两个账号、两个站台、失效票据、确认取消、并发、赠帽或存档写入失败回滚、切换月份、不同动作重用单号及原收据复核。密使入口只能定位本人已持有的帽子。
+
+### 第 547 批 · 感恩月购物
+
+- `GET /api/envoy-sale` 新增 sale.gratitude.goods 与 last。与原十一月及两周年货架分开查最近一单。三个货架共用当前钱包版本、隐卫资格、体验和库存生成的票据，双倍经验卡在两个货架都从同一份 cardStock 读取。
+- `POST /api/envoy-sale/action` 沿用 buy、confirmed、currency=crystals、price、itemId、ticket 与 requestId。活动商品标识为 envoy-dec-card、envoy-dec-drop、envoy-dec-honey、envoy-dec-leaf。战斗卡只接受本机目录中的两个十次款，发放时同步隐卫版本与事件。金银花和人参叶写入本人的道具栏，不进入盒帽或家具仓库。确认支付与存档共用事务。
+- 覆盖跨月同款共用库存和单号冲突，满卡、未入队、到期、写入失败、重复点击、断线复核、金额和收据记录不一致。切换货架后旧按钮失效，按实付最近一件进入隐卫背包或道场行囊。

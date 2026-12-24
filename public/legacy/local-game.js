@@ -3355,7 +3355,7 @@
     if(!['book','board','bird','panda'].includes(entry))return;
     stop();return openYinweiFrame('canvas/casebook/index.html?v=video-303#plank-'+entry,'残缺的木板',scene);
   }
-  const envoySaleUrl='canvas/envoy-sale/index.html?v=video-520';
+  const envoySaleUrl='canvas/envoy-sale/index.html?v=video-547';
   function openEnvoySale(){
     if(scene!=='4')return;
     stop();return openYinweiFrame(envoySaleUrl,'密使商城购物','4');

@@ -331,3 +331,139 @@ test('两周年七折 · 盒帽、金额、折扣、期限、积分、上笔凭�
   }
  }
 });
+
+function gratitudeShop(t,options){
+ const x=shop(t,options);
+ function quote(index){
+  const {ticket,gratitude:{goods}}=x.read().sale,{id:itemId,price}=goods[index];
+  return {action:'buy',confirmed:true,requestId:randomUUID(),currency:'crystals',itemId,price,ticket};
+ }
+ return {...x,quote};
+}
+
+test('感恩月八折 · 与十一月共用经验卡次数，三种活动独立核账，双倍、三倍和两种精力道具能实际使用',t=>{
+ const {p,a,store,read,enroll,claim,fund,order,quote,buy,records,tick}=gratitudeShop(t);
+ enroll();claim();fund(166);
+ const before=read(),k=()=>store.getKunta(a).kunta;
+ assert.deepEqual(before.sale.gratitude.goods.map(g=>[g.itemId,g.name,g.listPrice,g.price,g.stock]),[
+  ['60000003','10次双倍经验卡',50,40,0],['60000012','10次三倍掉落卡',80,64,0],
+  ['60040010','金银花',18,14,0],['60040005','人参叶',10,8,0]]);
+ const nov=buy(order(2));
+ assert.equal(nov.sale.gratitude.goods[0].stock,10);assert.equal(nov.sale.gratitude.last,null);
+ const buys=[];
+ for(const i of [0,1,2,3]){
+  const body=quote(i),r=buy(body);
+  assert.equal(r.replayed,false);assert.equal(r.receipt.held,[20,10,1,1][i]);
+  assert.equal(r.sale.gratitude.goods[i].stock,r.receipt.held);
+  assert.equal(r.sale.goods[2].stock,20);assert.deepEqual(r.sale.last,nov.sale.last);
+  assert.equal(r.sale.winter.last,null);assert.equal(r.sale.gratitude.last.id,body.itemId);
+  assert.equal(r.sale.gratitude.last.revision,r.boxCrystals.revision);
+  assert.equal(r.kuntaUpdated?.revision,i<2?k().revision:undefined);
+  buys.push([body,r.receipt]);
+ }
+ const paid=read();assert.equal(paid.boxCrystals.balance,0);
+ assert.equal(paid.boxCrystals.mallPoints,before.boxCrystals.mallPoints);assert.equal(records(),5);
+ assert.equal(k().supplies.active,null);assert.equal(k().secretOrders,0);
+ assert.deepEqual(paid.profile.inventory.items.slice(-2),[['金银花','60040010',3],['人参叶','60040005',3]]);
+ const act=(action,data={})=>store.kuntaAction(a,{action,requestId:randomUUID(),
+   ...(action==='towerTurn'?{}:{expectedRevision:k().revision}),...data},p.context);
+ const change=itemId=>act('switchCard',{scene:'4',server:1,itemId});
+ change('60000003');assert.equal(k().supplies.active.left,20);
+ change('60000012');assert.equal(k().supplies.active.left,10);
+ p.visit('tower1F');let b=act('startTower',{targetId:1001}).kunta.tower;
+ while(b.status==='active'){
+  tick(401);b=act('towerTurn',{battleId:b.id,targetId:b.target.targetId,turn:b.turn,move:'attack'}).kunta.tower;
+ }
+ assert.equal(b.receipt.bandsAdded,6);assert.equal(b.receipt.cardUsed.left,9);
+ assert.equal(k().supplies.stock['60000003'],20);
+ p.visit('meditationRoom');
+ for(const [itemId,n] of [['60040010',35],['60040005',20]]){
+  const energy=k().dojo.energy;
+  assert.equal(act('useTonic',{itemId}).trainingReceipt.energyAdded,n);
+  assert.equal(k().dojo.energy,energy+n);
+ }
+ p.visit('4');tick(4*86400000);
+ const end=read();assert.equal(end.sale.expiresAt,null);
+ assert.deepEqual(end.sale.gratitude.goods.map(g=>g.stock),[20,9,0,0]);
+ for(const [body,receipt] of buys){
+  const r=buy(body);assert.equal(r.replayed,true);
+  assert.deepEqual(r.receipt,receipt);assert.deepEqual(r.sale,end.sale);
+ }
+ assert.deepEqual(read(),end);assert.equal(records(),5);
+});
+
+test('感恩月八折 · 满卡不扣，金银花和人参叶在结算中断时完整回滚，资格、确认和上架月份都要匹配',t=>{
+ const {a,db,read,enroll,claim,fund,quote,order,buy,records}=gratitudeShop(t);
+ fund();assert.throws(()=>buy(quote(2)),{code:'SALE_EXPIRED'});
+ claim();
+ for(const i of [0,1])assert.throws(()=>buy(quote(i)),{code:'SALE_ENROLL'});
+ const old=quote(3);enroll();assert.throws(()=>buy(old),{code:'SALE_STALE'});
+ const cmd=quote(1);
+ for(const patch of [{itemId:'60000012'},{itemId:'envoy-dec-unknown'},{quantity:10},{confirmed:false},{cost:0}])
+  assert.throws(()=>buy({...cmd,...patch}),{code:'SALE_FIELDS'});
+ assert.throws(()=>buy({...cmd,price:40}),{code:'BOX_CRYSTAL_SHOP_PRICE_CHANGED'});
+ for(const [table,index] of [['kunta_state',1],['users',2],['users',3]]){
+  const before=read();
+  db.exec("CREATE TRIGGER full BEFORE UPDATE ON "+table+" BEGIN SELECT RAISE(ABORT,'full'); END");
+  assert.throws(()=>buy(quote(index)),/full/);
+  db.exec("DROP TRIGGER full");
+  assert.deepEqual(read(),before);assert.equal(records(),0);
+ }
+ db.prepare("UPDATE kunta_state SET data=json_set(data,'$.cardStock',json_object('60000012',91,'60000003',90)) WHERE account=?").run(a);
+ const full=read();assert.throws(()=>buy(quote(1)),{code:'KUNTA_SUPPLY_LIMIT'});
+ assert.deepEqual(read(),full);assert.equal(records(),0);
+ const first=quote(0);buy(first);
+ assert.equal(read().sale.goods[2].stock,100);
+ for(const body of [order(2),quote(0)])assert.throws(()=>buy(body),{code:'KUNTA_SUPPLY_LIMIT'});
+ assert.throws(()=>buy({...order(2),requestId:first.requestId}),{code:'BOX_CRYSTAL_REQUEST_REUSED'});
+ assert.equal(records(),1);assert.equal(read().boxCrystals.balance,360);
+});
+
+test('感恩月八折 · 确认、切页、双击和断线重查，战斗卡转补给站，金银花和人参叶转行囊',async t=>{
+ const x=gratitudeShop(t),{a,p,read,claim,fund,enroll,records,store}=x;
+ claim();fund();
+ const visitor=counter('envoy-sale','4','',{},p.profile());
+ await visitor.reply(read());visitor.btn('感恩月八折').click();
+ assert.equal(visitor.btn('40 盒晶购买').disabled,true);assert.equal(visitor.btn('64 盒晶购买').disabled,true);
+ assert.equal(visitor.btn('14 盒晶购买').disabled,false);
+ visitor.btn('去密道').click();assert.equal(visitor.messages[0].destination,'midao');
+ enroll();const call=await activityApi(t,x),post=b=>call(p,'envoy-sale/action',b);
+ for(const [index,price] of [40,64,14,8].entries()){
+  const ui=counter('envoy-sale','4','',{},p.profile()),label=price+' 盒晶购买';
+  await ui.reply(await call(p,'envoy-sale'));ui.btn('感恩月八折').click();
+  const old=ui.btn(label);ui.btn('两周年七折').click();old.click();assert.equal(ui.btn('确定'),undefined);
+  ui.btn('感恩月八折').click();ui.btn(label).click();ui.btn('再想想').click();
+  assert.equal(ui.requests.length,1);ui.btn(label).click();
+  const yes=ui.btn('确定');yes.click();yes.click();assert.equal(ui.requests.length,2);
+  const req=ui.requests.at(-1).body;assert.equal(req.itemId,read().sale.gratitude.goods[index].id);
+  const [u,v]=await Promise.all([post(req),post(req)]);
+  assert.deepEqual([u.replayed,v.replayed].sort(),[false,true]);assert.deepEqual(u.receipt,v.receipt);
+  ui.pending.shift().reject(Error('连接中断'));await new Promise(r=>setImmediate(r));
+  ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,req);
+  await ui.reply(await post(req));assert.equal(records(),index+1);
+  assert.equal(ui.adopted.length,Number(index>1));
+  assert.match(ui.byId('hint').textContent,/已核对原收据/);
+  ui.btn('十一月八折').click();assert.doesNotMatch(ui.byId('hint').textContent,/已核对原收据|购买成功/);
+  ui.btn('感恩月八折').click();ui.btn(index<2?'隐卫背包':'道场行囊').click();
+  assert.equal(ui.messages[0].destination,index<2?'card':'pack');
+ }
+ assert.equal(store.getKunta(a).kunta.supplies.active,null);
+ assert.equal(read().boxCrystals.balance,274);
+});
+
+test('感恩月八折 · 核对两期共用次数及药品入包来源，报价、最近一笔、持有数不符时不显示成功',async t=>{
+ const {p,claim,fund,enroll,read,buy}=gratitudeShop(t);
+ enroll();claim();fund();
+ for(const change of [v=>v.sale.gratitude.goods[1].stock=101,v=>v.sale.gratitude.goods[0].stock++,
+  v=>v.sale.gratitude.goods[2].price++,v=>v.sale.gratitude.goods[2].listPrice++,
+  v=>v.sale.gratitude.last.id='envoy-nov-card',v=>v.sale.gratitude.goods.reverse(),
+  v=>v.sale.gratitude.goods[2].stock++,v=>v.receipt.held++,v=>v.profile.inventory.items.pop(),
+  v=>v.profile.inventory.items.at(-1)[0]='山药',v=>v.profile.inventory.items.at(-1)[2]=2]){
+  const ui=counter('envoy-sale','4','',{},p.profile());
+  await ui.reply(read());ui.btn('感恩月八折').click();ui.btn('14 盒晶购买').click();ui.btn('确定').click();
+  const body=ui.requests.at(-1).body,reply=buy(body);change(reply);await ui.reply(reply);
+  assert.equal(ui.adopted.length,0);assert.doesNotMatch(ui.byId('hint').textContent,/购买成功/);
+  ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,body);
+  await ui.reply(buy(body));assert.equal(ui.adopted.length,1);
+ }
+});

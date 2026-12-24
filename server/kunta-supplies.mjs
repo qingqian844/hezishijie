@@ -67,8 +67,9 @@ function stockCard(state,item){
 export function stockWinterCard(state){
  return stockCard(state,card(ENVOY_CARD));
 }
-export function stockSaleCard(state){
- return stockCard(state,card('60000003'));
+export function stockSaleCard(state,itemId){
+ if(itemId!=='60000003'&&itemId!=='60000012')error('INVALID','请核对密使商城战斗卡');
+ return stockCard(state,card(itemId));
 }
 export function claimEnvoyCard(state,body,trial,time){
  if(state.envoyCard)error('TAKEN','已领取过密使经验卡，请查看原记录');

@@ -18,6 +18,13 @@ const offers=[
  ['bed',bed.id,bed.name,bed.price],['growth',growth.id,'急速菠菠生长剂',growth.price],
  ['card',card.itemId,card.name,card.cost],['yam',yam.itemId,yam.name,yam.cost]
 ].map(([key,itemId,name,listPrice])=>({id:'envoy-nov-'+key,itemId,name,listPrice,price:Math.floor(listPrice*4/5)}));
+// 盒报 48 · November 29 through December 12. The archive uses 999999
+// for these four prices. As in November, quote their local order costs.
+const drop=supplies.cards.find(v=>v.itemId==='60000012');
+const honey=supplies.drinks.find(v=>v.itemId==='60040010');
+const leaf=supplies.drinks.find(v=>v.itemId==='60040005');
+const december=[['card',card],['drop',drop],['honey',honey],['leaf',leaf]]
+ .map(([key,{itemId,name,cost:listPrice}])=>({id:'envoy-dec-'+key,itemId,name,listPrice,price:Math.floor(listPrice*4/5)}));
 // 2013-01-10 to 01-23, box paper 117/119. Keep each product's own ID,
 // duration and mall points. The channel separates retries from full-price sales.
 const ice=HOME_THEMES.find(v=>v.id==='local-ice'),lamp=FURNITURE.find(v=>v.id==='14379');
@@ -50,6 +57,11 @@ export function createEnvoySale({one,transaction,now,getLiveActor,persist,active
   const last=paid?{id:paid.item_id,price:paid.crystals_spent,balance:paid.balance_after,revision:paid.wallet_revision}:null;
   return {goods,last};
  }
+ function lastPurchase(account,pattern){
+  const paid=one("SELECT item_id,crystals_spent,balance_after,wallet_revision FROM box_crystal_shop_receipts "+
+   "WHERE account=? AND item_id GLOB ? ORDER BY wallet_revision DESC LIMIT 1",account,pattern);
+  return paid?{id:paid.item_id,price:paid.crystals_spent,balance:paid.balance_after,revision:paid.wallet_revision}:null;
+ }
  function getEnvoySale(account,ctx){
   const {profile,boxCrystals}=wallet.getBoxCrystals(account),{scene,server,visitOwner,visitTeamId}=profile;
   const sessionId=ctx?.sessionId,live=sessionId&&getLiveActor(account,{sessionId});
@@ -59,22 +71,24 @@ export function createEnvoySale({one,transaction,now,getLiveActor,persist,active
   const time=now(),expiresAt=activeTrial(account,time)?.expiresAt??null;
   const state=one('SELECT data FROM kunta_state WHERE account=?',account);
   const farm=one('SELECT data FROM farms WHERE account=?',account);
+  const cards=state&&JSON.parse(state.data).cardStock;
+  const drinks=id=>profile.inventory.items.filter(row=>row[1]===id).length;
   const stock=[profile.inventory.furniture.filter(row=>row[0]===bed.id).length,
    farm?JSON.parse(farm.data).supplies?.stock?.[growth.id]??0:0,
-   state?JSON.parse(state.data).cardStock?.[card.itemId]??0:0,
-   profile.inventory.items.filter(row=>row[1]===yam.itemId).length];
-  if(!stock.every(count))fail('STOCK','请核对仓库记录。');
+   cards?.[card.itemId]??0,drinks(yam.itemId)];
+  const qty=[stock[2],cards?.[drop.itemId]??0,drinks(honey.itemId),drinks(leaf.itemId)];
+  if(!stock.every(count)||!qty.every(count)||qty[0]>supplies.limit||qty[1]>supplies.limit)fail('STOCK','请核对仓库记录。');
   const winter=winterShelf(profile,time);
-  const ticket=createHash('sha256').update(JSON.stringify(['nov+jan',account,sessionId,scene,server,expiresAt,
-   boxCrystals.revision,stock,!!state,offers,winter.goods])).digest('hex').slice(0,32);
-  const latest=one("SELECT item_json,crystals_spent,balance_after,wallet_revision FROM box_crystal_shop_receipts WHERE account=? AND item_id GLOB 'envoy-nov-*' ORDER BY wallet_revision DESC LIMIT 1",account);
-  const last=latest?{id:JSON.parse(latest.item_json).id,price:latest.crystals_spent,balance:latest.balance_after,revision:latest.wallet_revision}:null;
-  return {profile,boxCrystals,sale:{account,ticket,scene,server,expiresAt,enrolled:!!state,last,winter,
+  const gratitude={goods:december.map((item,i)=>({...item,stock:qty[i]})),last:lastPurchase(account,'envoy-dec-*')};
+  const ticket=createHash('sha256').update(JSON.stringify(['nov+dec+jan',account,sessionId,scene,server,expiresAt,
+   boxCrystals.revision,stock,!!state,offers,gratitude.goods,winter.goods])).digest('hex').slice(0,32);
+  const last=lastPurchase(account,'envoy-nov-*');
+  return {profile,boxCrystals,sale:{account,ticket,scene,server,expiresAt,enrolled:!!state,last,winter,gratitude,
    goods:offers.map((item,i)=>({...item,stock:stock[i]}))}};
  }
  function envoySaleAction(account,body,ctx){
   const {action,requestId,itemId,currency,price,ticket,confirmed}=body??{};
-  const offer=[...offers,...january].find(item=>item.id===itemId);
+  const offer=[...offers,...december,...january].find(item=>item.id===itemId);
   if(action!=='buy'||confirmed!==true||!offer||Object.keys(body).length!==7||typeof ticket!=='string'||
      !/^[0-9a-f]{32}$/.test(ticket)||typeof requestId!=='string'||currency!=='crystals'||!count(price))
    fail('FIELDS','请从密使商城确认商品和盒晶售价。',400);
@@ -109,13 +123,13 @@ export function createEnvoySale({one,transaction,now,getLiveActor,persist,active
       persist(profile);item.held=furniture.filter(row=>row[0]===offer.itemId).length;
      }else if(offer.itemId===growth.id){
       item.held=buySaleGrowth(account,time);
-     }else if(offer.itemId===card.itemId){
-      const {left,revision}=buySaleCard(account,id);
+     }else if(offer.itemId===card.itemId||offer.itemId===drop.itemId){
+      const {left,revision}=buySaleCard(account,id,offer.itemId);
       item.held=left;kuntaUpdated={revision};
-     }else if(offer.itemId===yam.itemId){
-      if(items.length>=ONLINE_GIFT_RULES.maxItems)fail('FULL','请先给山药留出背包空位。');
-      items.push([yam.name,yam.itemId,3]);persist(profile);
-      item.held=items.filter(row=>row[1]===yam.itemId).length;
+     }else if([yam.itemId,honey.itemId,leaf.itemId].includes(offer.itemId)){
+      if(items.length>=ONLINE_GIFT_RULES.maxItems)fail('FULL','请先给'+offer.name+'留出背包空位。');
+      items.push([offer.name,offer.itemId,3]);persist(profile);
+      item.held=items.filter(row=>row[1]===offer.itemId).length;
      }else fail('GOODS','请重新选择一件商品。');
     }
    });
