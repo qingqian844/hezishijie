@@ -2752,13 +2752,13 @@
     if(frogIndex>=0)choices.push('青蛙公主');
     const galaIndex=step===0&&scene===context.scene&&scene==='square'&&id==='yambean'?choices.length:-1;
     if(galaIndex>=0)choices.push('五彩环纪念家具');
-    const pandaEggIndex=step===0&&scene===context.scene&&scene==='treeHouse'&&id==='pandaGod'?choices.length:-1;
-    if(pandaEggIndex>=0)choices.push('寻找福蛋');
     const plankStep=window.BoxAPI.getProfile()?.summerStories?.plank?.step;
     const plankIndex=step===0&&scene===context.scene&&(
       scene==='treeHouse'&&id==='pandaGod'&&plankStep===3||
       scene==='book'&&id==='editorBird'&&plankStep===1)?choices.length:-1;
     if(plankIndex>=0)choices.push('残缺的木板');
+    const pandaEggIndex=step===0&&scene===context.scene&&scene==='treeHouse'&&id==='pandaGod'?choices.length:-1;
+    if(pandaEggIndex>=0)choices.push('寻找福蛋');
     const duanwuEntry=scene==='nongshe'&&id==='gourmand'?'granny':
       scene==='book'&&id==='editorBird'&&window.BoxAPI.getProfile()?.summerStories?.duanwu?.step===3?'bird':'';
     const duanwuIndex=step===0&&scene===context.scene&&duanwuEntry?choices.length:-1;

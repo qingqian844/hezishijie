@@ -773,6 +773,23 @@ test('木板案 · 啾啾和 Panda神只在相应步骤增加调查选项，保�
   }
 });
 
+test('魔法树屋 · 木板案保留第五项，寻找福蛋跟在所有原有选项后，重按和旧按钮不串任务',async()=>{
+  for(const step of [0,2,3,4]){
+    const e=environment();e.ctx.BoxScenes.scenes.treeHouse=scenes.treeHouse;e.ctx.BoxScenes.load('treeHouse');
+    e.adoptReal(savedProfile(e,{scene:'treeHouse',visitOwner:'',summerStories:{plank:{step}}}));
+    Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'treeHouse',server:e.profile().server}});
+    e.ctx.BoxSocial.owner=null;e.open('pandaGod',scenes.treeHouse.dialogues[0]);
+    const plank=step===3?e.control('event5'):null;
+    if(plank)assert.equal(plank.textContent,'残缺的木板');
+    const eggs=e.control(step===3?'event6':'event5');
+    assert.equal(eggs.textContent,'寻找福蛋');eggs.click();eggs.onclick();plank?.onclick();
+    assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+    e.ack(0,{profile:e.profile()});await flush();
+    assert.match(frame(e)?.src,/^canvas\/panda-eggs\/index\.html\?v=video-\d+#panda$/);
+    assert.equal(e.transport.length,1);assert.equal(e.profile().summerStories.plank.step,step);
+  }
+});
+
 test('夏日小发明 · 奶泡泡、8P、小妞保留旧入口和任务，只有对应进度才送图',async()=>{
   for(const [scene,id,index,step,entry] of [['2','parkSnack',2,0,'snack'],['peanutplanet','inventor8p',0,1,'eight'],['ranch','xiaoniu',0,2,'calf']]){
     const e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
