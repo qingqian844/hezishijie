@@ -2,7 +2,15 @@
   'use strict';
   const notice=location.hash==='#wings-rush'?'rush':location.hash==='#wings-course'?'course':location.hash==='#wings-pollen'?'pollen':'';
   let cupTeam=null,returnWeek=false,souvenirFrom='cups';
-  let answers=[],panel=['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#first','#board','#happy','#unity','#farm','#diamonds','#wings','#wings-rush','#wings-course','#wings-pollen','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section=notice;
+  let guideOrigin={panel:'home',last:false},guideChoice=null;
+  // The 2012-07-17 index lists three links per season, in this order.
+  // These archival numbers are labels. All actions use the local boards.
+  const topics=[
+    [396894,396896,396898],[396970,396972,396974],[397292,397294,397296],
+    [397298,397300,397302],[397304,397306,397308]
+  ];
+  const currencies=['活力丝带','快乐之心','团结圈圈','友谊之钻','勇气之翼'];
+  let answers=[],panel=location.hash==='#guide'?'guide':['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#first','#board','#happy','#unity','#farm','#diamonds','#wings','#wings-rush','#wings-course','#wings-pollen','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section=notice;
   let seasonIndex=['#board','#farm','#garage','#spiritRoom','#garden'].includes(location.hash)?null:notice||location.hash==='#wings'?4:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
   // Only a verified credit can update the shared backpack/shop wallet.
@@ -161,13 +169,16 @@
       else seasonIndex=rush?4:tower?2:dojo?1:0;
     }
     const index=panel==='board'?seasonIndex:0,season=schedules(v)[index];
-    const currency=['活力丝带','快乐之心','团结圈圈','友谊之钻','勇气之翼'][index];
+    const currency=currencies[index];
     const nameOf=id=>v.teams.find(t=>t.id===id).name;
     const date=ms=>{const d=new Date(ms+28800000);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';};
     const place=n=>n?'第 '+n+' 名':'—';
     const board=()=>{
       // Keep the event the player chose in the notice across signing up.
-      if(panel==='board'||!notice||seasonIndex!==4)section='';
+      if(panel==='home'&&guideChoice&&v.team){
+        seasonIndex=guideChoice.index;section=guideChoice.id;
+      }else if(panel==='board'||!notice||seasonIndex!==4)section='';
+      guideChoice=null;
       panel='board';last=false;redisplay();
     };
     const wheel=()=>{panel='wheel';redisplay();};
@@ -203,12 +214,49 @@
       }
       list.append(banners);
     };
-    const back=()=>{panel='home';answers=[];redisplay();};
+    const back=()=>{guideChoice=null;panel='home';answers=[];redisplay();};
     const quiz=()=>{panel='quiz';answers=[];redisplay();};
     const souvenir=parent=>button(parent,'闭幕纪念',()=>{
       souvenirFrom=panel;panel='souvenir';redisplay();
     },'aggregate');
-    if(panel==='souvenir'){
+    const guide=(parent,cls)=>button(parent,'五季攻略',()=>{
+      guideOrigin={panel,last};guideChoice=null;panel='guide';redisplay();
+    },cls);
+    if(panel==='home'||panel==='quiz'&&v.team)guide($('title'),'guide-open');
+    if(panel==='guide'){
+      $('title').textContent='盒子奥运争霸赛攻略';
+      $('rules').textContent='2012 年 7 月 17 日论坛存档 · 总帖 396846 · 本地每周重温，花粉赛日期与倍率为推定。';
+      const book=el('div',null,'programme');
+      const states={live:'进行中',waiting:'未开始',closed:'已结束'};
+      for(const [i,schedule] of schedules(v).entries()){
+        const row=el('section',null,'round-guide');
+        row.setAttribute('aria-label',seasonLabels[i]+' · '+currencies[i]);
+        const badge=el('div',null,'round-name');
+        badge.append(el('b',seasonLabels[i]),el('span',currencies[i]));row.append(badge);
+        for(const [j,m] of schedule[key].matches.entries()){
+          const label=m.name+'攻略',status=states[m.state],number=topics[i][j];
+          const link=button(row,null,()=>{
+            seasonIndex=i;section=m.id;panel='board';
+            guideChoice=v.team?null:{index:i,id:m.id};
+            redisplay();
+          },'round-entry '+m.state);
+          link.title=seasonLabels[i]+' · 攻略 '+(j+1)+' · 论坛原帖 '+number;
+          link.setAttribute('aria-label',label);
+          link.setAttribute('aria-description',link.title+' · '+m.days+' · '+status+' · '+m.place);
+          link.append(el('b',m.name),el('span',m.days),el('small',status));
+        }
+        book.append(row);
+      }
+      list.append(book);
+      const view=v.season[key];
+      note((last?'上周':'本周')+' · '+date(view.week)+' 至 '+date(view.ends-1)+'　点比赛看规则和分榜。'+
+        (v.team?'进场前请先看计分时间。':'可以先看攻略，再报名。'));
+      button(nav,last?'看本周':'看上周',()=>{last=!last;redisplay();},'quiet');
+      button(nav,'刷新赛程',refresh,'accept');
+      button(nav,guideOrigin.panel==='board'?'返回分榜':'回到报名处',()=>{
+        panel=guideOrigin.panel;last=guideOrigin.last;redisplay();
+      },'quiet');
+    }else if(panel==='souvenir'){
       const done=p.summerStories?.gala?.step===1,story=p.summerStories?.rings?.step===6;
       $('title').textContent='奥运争霸赛 · 五彩环纪念家具';
       $('rules').textContent='本地重温 · 家具为本地绘制，每个盒号免费一套。无需入队、夺冠或完成剧情。';
@@ -366,7 +414,7 @@
       for(const [i,label] of seasonLabels.entries()){
         const tab=button(selector,label,()=>{
           if(seasonIndex===i)return;
-          seasonIndex=i;section='';redisplay();
+          guideChoice=null;seasonIndex=i;section='';redisplay();
         },'tab');
         tab.setAttribute('aria-pressed',String(seasonIndex===i));
       }
@@ -379,10 +427,11 @@
         const [target,other]=index===4?parallel:[4,v.wings];
         const event=other.now.matches.find(m=>m.id===other.current);
         const shortcut=button($('title'),'同场 · '+event.name,()=>{
-          seasonIndex=target;section='';redisplay();
+          guideChoice=null;seasonIndex=target;section='';redisplay();
         },'same-venue');
         shortcut.title='查看'+event.name+'分榜';
-      }
+        guide(nav,'quiet');
+      }else guide($('title'),'guide-open');
       if(index)$('rules').textContent='北京时间周四零点开始新一周 · '+currency+'独立计分，不参加第一季转盘与领奖。';
       if(index===4)$('rules').textContent='第五季 · 北京时间周四换周。采粉日期和倍率为本地推定，不参加第一季转盘和领奖。';
       const unit=[' 条',' 分',' 个',' 颗',' 个'][index];
@@ -394,7 +443,7 @@
       switcher.setAttribute('aria-label',last?'看本周':'看上周');
       tabs.append(range);
       for(const m of [...current.matches,{id:'all',name:'奖杯总榜'}]){
-        const key=button(tabs,m.name,()=>{section=m.id;redisplay();},'tab');
+        const key=button(tabs,m.name,()=>{section=m.id;guideChoice=null;redisplay();},'tab');
         key.setAttribute('aria-pressed',String(match?m===match:m.id==='all'));
       }
       button(tabs,'五季总榜',()=>{cupTeam=null;panel='cups';redisplay();},'aggregate');

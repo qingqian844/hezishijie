@@ -40,6 +40,9 @@
   const wings=document.getElementById('newsWings');
   if(wings&&target){
     wings.hidden=false;
+    document.getElementById('newsGuide')?.addEventListener('click',()=>{
+      if(reader.hidden&&!wings.hidden)host.postMessage({type:'box-world:news-guide',target},location.origin);
+    });
     for(const [id,match] of [['newsRush','rush'],['newsCourse','course'],['newsPollen','pollen']]){
       document.getElementById(id)?.addEventListener('click',()=>{
         if(reader.hidden&&!wings.hidden)host.postMessage({type:'box-world:news-wings',match,target},location.origin);
