@@ -931,3 +931,39 @@ test('战斗达人 · 备战退回不扣次数，入场断线查原单，只呈�
  }
  press(e,'看活跃星');assert.equal(e.messages.at(-1).data.destination,'stars');
 });
+
+test('雪人呆呆 · 备战不领星，重查失败回包，战后和再进都能回到金蛋',async t=>{
+ const {sceneActivity}=await import('./helpers/scene-activity.mjs');
+ const x=sceneActivity(t),p=x.player('冬日团团','midao'),a=p.account;
+ x.tick(Date.parse('2013-01-08T11:00:00+08:00')-x.now());
+ const act=body=>x.store.kuntaAction(a,clone(body),p.context);
+ const read=()=>x.store.getKunta(a),create=()=>ui(a,{search:'?view=snowman',scene:'midao'});
+ const rookie=create();await rookie.boot(read());
+ assert.match(rookie.app.textContent,/铁甲守卫/);assert.equal(actions(rookie).length,0);
+ x.store.yinweiMissionAction(a,{action:'guard',missionId:1});
+ act({action:'enroll',requestId:'snowman-guard',expectedRevision:0});
+ const intro=create();await intro.boot(read());assert.match(intro.get('.tw-policy').textContent,/每天首次/);
+ press(intro,'去砸金蛋');assert.equal(intro.messages.at(-1).data.destination,'gold');assert.equal(actions(intro).length,0);
+ const e=create();await e.boot(read());press(e,'战斗');
+ const request=posted(e),res=act(request.options.body);
+ assert.equal(request.options.body.action,'startSnowman');assert.equal(request.options.body.confirmed,true);
+ res.kunta.expedition.winterDay++;e.ack(request,res);await settle();
+ assert.match(e.app.textContent,/需要重新核对|记录没有核对上/);
+ press(e,'重试原操作');assert.deepEqual(posted(e).options.body,request.options.body);
+ const accept=async()=>{const req=posted(e);e.ack(req,act(req.options.body));await settle();};
+ await accept();assert.equal(e.get('.tw-arena').src,'assets/arena-winter.svg');
+ while(read().kunta.expedition.status==='active'){x.tick(550);e.tick(550);press(e,'武器攻击');await accept();}
+ const n=read().kunta.snowman.win.amount;
+ assert.match(e.app.textContent,n?/幸运星 .1/:/没有掉落幸运星/);
+ for(const patch of [
+  k=>k.expedition.target.arena='meadow',k=>delete k.snowman,k=>delete k.snowman.win,k=>k.snowman.win.amount=1-n,
+  k=>k.expedition.target.art='nian',k=>k.expedition.receipt.winter.amount=2,
+  k=>k.expedition.receipt.winter.battle='other',k=>k.expedition.receipt.xpAdded=100
+ ]){
+  const bad=create(),result=read();patch(result.kunta);await bad.boot(result);
+  assert.match(bad.app.textContent,/需要重新核对/);assert.equal(actions(bad).length,0);
+ }
+ press(e,'去砸金蛋');assert.equal(e.messages.at(-1).data.rule,'winterGift');
+ const again=create();await again.boot(read());assert.equal(again.button('战斗'),undefined);
+ press(again,'去砸金蛋');assert.equal(again.messages.at(-1).data.target.scene,'midao');
+});

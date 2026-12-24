@@ -249,7 +249,7 @@
     const stage=node('section','tw-combat-stage'),bg=node('img','tw-arena'),hud=node('div','tw-hud');
     const strip=node('img','tw-hud-art'),live=node('div','tw-live');
     stage.setAttribute('aria-label',label);stage.dataset.battleId=battleId;
-    bg.src=art==='meadow'?'assets/arena-meadow.svg':'assets/episode2/arena-'+art+'-v1.png';bg.alt=alt;strip.src='assets/episode2/battle-hud-v1.png';strip.alt='';
+    bg.src=art==='winter'||art==='meadow'?'assets/arena-'+art+'.svg':'assets/episode2/arena-'+art+'-v1.png';bg.alt=alt;strip.src='assets/episode2/battle-hud-v1.png';strip.alt='';
     const stats={},actors={},people={me,enemy},portrait=figure('tw-portrait me',me);
     hud.append(portrait,figure('tw-portrait enemy',enemy),strip,node('b','tw-vs','VS'));
     for(const [side,person] of Object.entries(people)){

@@ -553,7 +553,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account),
     onChapterCompleted:(account,receiptId)=>kunta.recordKuntaChapterCompletion(account,receiptId)});
   const boxCrystals=createBoxCrystalStore({db,one,run,transaction,now,requireProfile,persist});
-  const {recordRingTitle,grantPartyRelic,grantWinterPrize,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,buySaleCard,...kuntaModule}=createKuntaStore({talent,
+  const {recordRingTitle,grantPartyRelic,grantWinterPrize,winterSnow,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,buySaleCard,...kuntaModule}=createKuntaStore({talent,
     reservedHat:(account,id)=>flea.isFleaReserved(account,'caps',id),canRescue,rescueTower,activeTrial,trialPeriods,unity:season.unity,wings:season.wings,db,one,run,transaction,isDeploymentDraining,now,requireProfile,getLiveActor,recordSceneStep,
     bountyFriend:(a,b)=>a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',...[a,b].sort())&&!social.isSocialBlocked(a,b),
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
@@ -608,7 +608,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const alchemy=createAlchemyStore({db,one,run,transaction,now,requireProfile,persist});
   const flags=createRedFlagStore({db,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});
   const winterEggs=createWinterEggs({db,run,requireProfile,getLiveActor,transaction,now,isDeploymentDraining,
-    persist,hammerVitality,grantSignInSeeds,grantWinterPrize});
+    persist,hammerVitality,grantSignInSeeds,grantWinterPrize,winterSnow});
   const ghostParty=createGhostPartyStore({db,one,run,transaction,now,requireProfile,getLiveActor,persist,isDeploymentDraining,partyProduce,grantPartyRelic});
   const sprint=createSprintStore({db,transaction,now,requireProfile,getLiveActor,getPresence,persist,isDeploymentDraining});
   const scores=createScoreboardStore({db,requireProfile,getLiveActor,flags,sprint});

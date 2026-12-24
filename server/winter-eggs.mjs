@@ -13,7 +13,7 @@ const key=/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
 const fail=(code,message,status=409)=>{throw new ApiError(status,'WINTER_EGG_'+code,message);};
 
 export function createWinterEggs({db,run,requireProfile,getLiveActor,transaction,now,isDeploymentDraining,
-    persist,hammerVitality,grantSignInSeeds,grantWinterPrize}){
+    persist,hammerVitality,grantSignInSeeds,grantWinterPrize,winterSnow}){
   const hammers=createWinterHammers({db,persist,hammerVitality,grantSignInSeeds,grantWinterPrize,fail});
   db.exec(`CREATE TABLE IF NOT EXISTS winter_eggs(
     actor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -33,8 +33,9 @@ export function createWinterEggs({db,run,requireProfile,getLiveActor,transaction
       const row=today.find(r=>r.scene===place);
       return {scene:place,name,visit:row?JSON.parse(row.detail):null};
     });
-    const earned=rows.reduce((total,r)=>total+JSON.parse(r.detail).amount,0);
-    return {profile,serverTime,festival:{account,server,scene,day,window,eggs,item:'60032',...hammers.view(profile,serverTime,window,earned)}};
+    const snow=winterSnow(account,serverTime);
+    const earned=snow.stars+rows.reduce((total,r)=>total+JSON.parse(r.detail).amount,0);
+    return {profile,serverTime,festival:{account,server,scene,day,window,eggs,snow,item:'60032',...hammers.view(profile,serverTime,window,earned)}};
   }
   function write(account,body,context){
     const forge=body?.action==='forge',smash=body?.action==='smash';

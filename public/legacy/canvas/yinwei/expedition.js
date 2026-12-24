@@ -4,6 +4,7 @@
  'use strict';
  const host=root.parent!==root?root.parent:root,app=document.getElementById('tower-app');
  const query=new URLSearchParams(root.location.search),fromBook=query.get('view')==='album',fromNian=query.get('view')==='nian',fromRabbit=query.get('view')==='rabbit';
+ const fromSnowman=query.get('view')==='snowman';
  const fromDuoduo=query.get('view')==='duoduo';
  const targets=query.getAll('area'),listeners=[];
  const areaId=targets.length===1&&/^[1-9]\d{0,3}$/.test(targets[0])?Number(targets[0]):null;
@@ -185,6 +186,28 @@
   return !prize?.mask&&(prize?.maskResult==='complete'?!!held:prize?.maskResult==='miss'&&!held);
  }
  const summerStops=['boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest','blackHole'];
+ function validSnowman(value){
+  const b=value?.expedition,d=value?.snowman,challenge=b?.target?.key==='event:snowman';
+  if(!challenge&&(b?.winterDay!==undefined||b?.receipt?.winter!==undefined))return false;
+  if(!d)return !challenge;
+  const target=t=>t?.id===0&&t.depth===0&&t.scene==='midao'&&t.name==='雪人呆呆'&&t.art==='snowman'&&
+   t.key==='event:snowman'&&t.arena==='winter'&&t.xp===0&&!t.itemId&&!t.raid&&t.combat?.maxHp===44&&t.combat.attackDamage===6;
+  const validWin=w=>w&&typeof w.battle==='string'&&Number.isSafeInteger(w.at)&&
+   w.day===Math.floor((w.at+28800000)/86400000)&&w.item==='60032'&&[0,1].includes(w.amount);
+  if(!target(d.target)||!Number.isSafeInteger(d.day)||!Number.isSafeInteger(d.stars)||d.stars<0||
+     d.season!==null&&!Number.isSafeInteger(d.season)||
+     d.win!==null&&(!d.season||!validWin(d.win)||d.win.day!==d.day||d.win.amount>d.stars))return false;
+  if(!challenge)return true;
+  if(!target(b.target)||b.scene!=='midao'||b.rules?.energy!==0||b.gate||b.card||b.bounty||b.assist||
+     b.dungeonSession||b.raid||b.winterDay!==Math.floor((b.startedAt+28800000)/86400000))return false;
+  const r=b.receipt;
+  if(b.status==='active')return !r;
+  if(!r||r.id!=='expedition:'+b.id||r.key!==d.target.key||r.scene!==b.scene||r.areaId!==0||r.depth!==0||
+     r.xpAdded!==0||r.first||r.itemId||r.fortune||r.sports||r.nianPoints||r.bounty||r.material||r.mask||r.cardUsed)return false;
+  if(b.status!=='won')return r.winter===undefined;
+  return b.enemyHp===0&&b.attacks>0&&validWin(r.winter)&&r.winter.battle===b.id&&r.winter.day===b.winterDay&&
+   r.winter.at===b.endedAt&&(d.day!==b.winterDay||d.win?.battle===b.id&&d.win.amount===r.winter.amount);
+ }
  function validDuoduo(value){
   const b=value?.expedition,d=value?.duoduo;
   const challenge=b?.target?.key==='event:duoduo';
@@ -254,11 +277,12 @@
    !value.dungeonHours.every(validSession)||value.dungeonHours[1].start-value.dungeonHours[0].end!==7200000))
    throw Error('活动时间需要重新核对。');
   if(!validRaids(value,catalog))throw Error('副本探险记录需要重新核对。');
+  if(!validSnowman(value))throw Error('雪人呆呆的挑战记录需要重新核对。');
   if(!validDuoduo(value))throw Error('多多挑战记录需要重新核对。');
   if(!validRabbit(value))throw Error('小庄首胜记录需要重新核对。');
   const b=value?.expedition;
   if(b){
-   const target=b.target?.key==='event:duoduo'?value.duoduo.target:b.target?.key==='event:rabbit'?value.rabbit.target:b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
+   const target=b.target?.key==='event:snowman'?value.snowman.target:b.target?.key==='event:duoduo'?value.duoduo.target:b.target?.key==='event:rabbit'?value.rabbit.target:b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
     (b.target?.raid?catalog.raids:catalog.areas)?.find(v=>v.id===b.target?.id)?.stages.find(t=>t.depth===b.target?.depth);
    if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
    const spec=b.target?.raid&&catalog.raids?.find(r=>r.id===b.target.id);
@@ -345,6 +369,11 @@
     if(!b?.december||b.target?.id!==body.areaId||b.scene!==body.scene||b.server!==body.server||b.status!=='active'||
        b.turn!==0||body.envoy!==!!b.envoyUntil)throw Error('黄巾挑战记录未能核对，请重试。');
    }
+   if(body.action==='startSnowman'&&!result.replayed){
+    const b=result.kunta?.expedition;
+    if(b?.target?.key!=='event:snowman'||b.scene!==scene||b.server!==server||b.status!=='active'||b.turn!==0||
+       b.winterDay!==body.day)throw Error('呆呆的入场记录没有核对上，请重试。');
+   }
    if(body.action==='startDuoduo'&&!result.replayed){
     const b=result.kunta?.expedition;
     if(b?.target?.key!=='event:duoduo'||b.scene!==scene||b.server!==server||b.status!=='active'||b.turn!==0||
@@ -360,8 +389,8 @@
    if(body.action==='leaveExpedition'&&k.expedition?.status!=='active'){
     view=before?.target.raid&&raidSpec()?.id===before.target.id?'raid':'route';if(!classmate)selectDepth();classmate=null;
    }
-   if(body.action==='startRabbit'||body.action==='startDuoduo'){
-    const key=body.action==='startRabbit'?'event:rabbit':'event:duoduo';
+   if(['startRabbit','startDuoduo','startSnowman'].includes(body.action)){
+    const key=body.action==='startSnowman'?'event:snowman':body.action==='startRabbit'?'event:rabbit':'event:duoduo';
     if(k.expedition?.target?.key===key&&k.expedition.scene===scene&&k.expedition.server===server)view='battle';
     else problem='挑战记录已更新，请查看当前进度。';
     auto=false;
@@ -385,7 +414,7 @@
  }
  function mutate(action,extra={}){
   if(blocked())return;
-  const needsRevision=['startExpedition','startTurban','startRaid','openRaidChest','startNian','startRabbit','startDuoduo','equip','unequip'].includes(action);
+  const needsRevision=['startExpedition','startTurban','startRaid','openRaidChest','startNian','startRabbit','startDuoduo','startSnowman','equip','unequip'].includes(action);
   if(needsRevision&&k.busy)return;
   try{
    const id=Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -994,6 +1023,30 @@
   if(!live()||busy||retry||visit||team||!summerStops.includes(scene))return;
   host.postMessage({type:'box-world:journey-go',rule:'fortune',destination,target:{account:owner,scene,server}},root.location.origin);
  }
+ function winterGift(){
+  if(!live()||busy||retry||visit||team||scene!=='midao')return;
+  host.postMessage({type:'box-world:journey-go',rule:'winterGift',destination:'gold',
+   target:{account:owner,scene,server}},root.location.origin);
+ }
+ function prepareSnowman(){
+  const d=k?.snowman,here=scene==='midao'&&!visit&&!team;
+  if(!here||!d?.season||d.win){
+   const panel=el('section','ex-arrival ex-snowman');
+   const details=!here?'请到密道找雪人呆呆。':!k?'先到密道左边找铁甲守卫，登记你的昆塔。':
+    !d?.season?'每年 12 月 20 日至次年 1 月 9 日开放。':
+    d.win.amount?'今天战胜了呆呆，获得 1 颗幸运星。':'今天战胜了呆呆，这次没有掉落幸运星。';
+   panel.append(el('h1','','雪人呆呆'),el('p','',details));
+   if(here)panel.append(button('去砸金蛋',winterGift,'ex-start',busy||!!retry));
+   app.append(panel);return;
+  }
+  board.prepare({own:{name:profile().name,kunta:k,avatar:k.avatar},rival:foe(d.target),label:'元旦乐翻天 · 雪人呆呆',
+   onFight:()=>{if(!blocked()&&!k.busy&&!d.win)mutate('startSnowman',{scene,server,day:d.day,confirmed:true});},
+   policy:'每天首次战胜呆呆有一半机会得到 1 颗幸运星。请在北京时间零点前打完。'});
+  const actions=el('nav','ex-ready ex-summer');
+  actions.append(button('去砸金蛋',winterGift,'ex-mini',blocked()),
+   el('p','',k.busy?'请先完成其他战斗':'本地设定 · 每日首胜一次，不扣精力或战斗卡'));
+  app.append(actions);
+ }
  function prepareDuoduo(){
   const d=k.duoduo;
   if(!d?.nearby||!d.remaining||visit||team){
@@ -1060,6 +1113,15 @@
   panel.append(image(b.target),el('b','',b.target.name+(b.target.depth?' · 第 '+b.target.depth+' 关':'')));
   root.BoxBattleBoard.caseResult(panel.parentNode,b);
   if(b.target.raid)return raidResult(b,panel,controls);
+  if(r.key==='event:snowman'){
+   panel.append(el('p','',!won?'未记首胜，可以再挑战。':r.winter.amount?'幸运星 +1，去打造幸运锤吧！':'这次没有掉落幸运星，试试福蛋吧！'));
+   if(fromSnowman&&scene==='midao'){
+    controls.className='ex-duoduo-result';
+    if(!won&&k.snowman?.season&&!k.snowman.win)controls.append(button('再试一次',()=>change('route'),'ex-mini',blocked()));
+    controls.append(button('去砸金蛋',winterGift,'ex-mini',!!retry));
+   }
+   controls.append(button('返回场景',close,'ex-mini'));panel.append(controls);return;
+  }
   if(r.key==='event:duoduo'){
    const m=r.summer;
    const lit=m?.lit?'点亮一颗星！':m?.stars===30?'星星集齐了！':'今天已点亮';
@@ -1231,7 +1293,7 @@
   if(b.oxygen)showOxygen(b,live);
   if(confirm){
    const panel=root.BoxBattleBoard.panel('退出本场探险？','ex-confirm',live);
-   panel.append(el('p','',t.key==='event:rabbit'?'本场不会获得经验，也不会消耗首胜机会。':t.key==='event:nian'?'这次年兽挑战机会不会返还。':t.raid?'保留已通关进度，下次从当前对手重新挑战。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
+   panel.append(el('p','',t.key==='event:snowman'?'这次不计首胜，可以重新挑战。':t.key==='event:rabbit'?'本场不会获得经验，也不会消耗首胜机会。':t.key==='event:nian'?'这次年兽挑战机会不会返还。':t.raid?'保留已通关进度，下次从当前对手重新挑战。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
     button('确认退出',()=>{confirm=false;mutate('leaveExpedition',{expeditionId:b.id});},'ex-mini'));
    return;
   }
@@ -1265,6 +1327,7 @@
   if(!play){dropArena();app.replaceChildren();}
   if(play)combat();
   else if(k&&fromRabbit)prepareRabbit();
+  else if(data&&fromSnowman)prepareSnowman();
   else if(k&&fromDuoduo)prepareDuoduo();
   else if(k&&fromNian)prepareNian();
   else if(!k||(!route()&&!fromBook)){

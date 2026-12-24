@@ -20,6 +20,7 @@ import {createSparring,SPARRING_FIELDS,validateSparring,DISMISS_FIELDS,validateD
 import {createSaga,SAGA_FIELDS,validateSaga} from './kunta-saga.mjs';
 import {createCamp,CAMP_FIELDS,validateCamp} from './kunta-camp.mjs';
 import {createHunt,HUNT_FIELDS,validateHunt} from './kunta-hunt.mjs';
+import {createSnowman,snowmanTarget} from './kunta-snowman.mjs';
 import {duoduoPasses,duoduoTarget,duoduoScenes} from './kunta-duoduo.mjs';
 import {nianTarget,nianBonus,nianScenes} from './kunta-nian.mjs';
 import {expeditionTarget} from './expedition-catalog.mjs';
@@ -326,7 +327,8 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
  const {getFortune,fortuneAction,record:markFortune,yearBonus}=createFortune({activeTrial,walletProjection,purchaseBoxCrystalItem,trialPeriods,grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining});
  const bountyHelp=createBountyHelp({db,actor,read,write,event,friend:bountyFriend});
  const bounties=createBounties({bountyHelp,actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining});
- const expeditions=createExpeditions({talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
+ const snowman=createSnowman({db});
+ const expeditions=createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
  const journey=createJourney({towerProgress,db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
  function getJourney(account){return transaction(()=>journey.view(actor(account),read(account)));}
  function expireCombat(account,state){
@@ -399,6 +401,8 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
    const bounty=currentBounty(state,now());if(bounty)dto.bounty=bounty;
    if(state.rabbit||actor(account).scene==='5'||state.expedition?.target?.key==='event:rabbit')
     dto.rabbit={target:pastureRabbit(),first:state.rabbit?clone(state.rabbit):null};
+   if(actor(account).scene==='midao'||state.expedition?.target?.key==='event:snowman')
+    dto.snowman={...snowman.read(account,now()),target:snowmanTarget()};
    if(state.capsules?.draws||state.duoduoUsed){
     const scene=actor(account).scene;
     dto.duoduo={...duoduoPasses(state),nearby:duoduoScenes.includes(scene),target:duoduoTarget(scene)};
@@ -663,7 +667,7 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
    }else{
     if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫');
     const currentGear=deriveKuntaCombat(state,items(account));
-    if(raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startTurban','startNian','startDuoduo','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
+    if(raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startTurban','startNian','startSnowman','startDuoduo','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
     if(body.action==='sellMaterial'){
      idle(account);
      const receipt=sellDojoMaterial(state,profile,body.itemId,now());
@@ -714,7 +718,8 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
       body.action==='expeditionTurn'&&state.expedition?.status==='active'?state.expedition.target:null;
      const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
      const present=!!live&&profile.scene===live.scene&&profile.server===live.server&&!live.owner&&!live.teamId;
-     if(target?.key==='event:duoduo'||body.action==='startDuoduo'||
+     if(target?.key==='event:snowman'||body.action==='startSnowman'||
+        target?.key==='event:duoduo'||body.action==='startDuoduo'||
         target?.key==='event:rabbit'||body.action==='startRabbit'||target?.raid||target?.maskPool||target?.stones||target?.key==='event:nian'||body.action==='startNian'||
         body.action==='expeditionTurn'&&target?.bossMask&&state.expedition.bossTrial){
       if(!present)
@@ -926,5 +931,5 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
  }
  const achievements=createAchievements({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,
   read,write,items,idle,grant,persist,reserved:reservedHat});
- return {...achievements,getFortune,fortuneAction,...bounties,...trailGifts,...crater,buySaleCard,recordRingTitle,grantPartyRelic,grantWinterPrize,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {...achievements,getFortune,fortuneAction,...bounties,...trailGifts,...crater,buySaleCard,recordRingTitle,grantPartyRelic,grantWinterPrize,winterSnow:snowman.read,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

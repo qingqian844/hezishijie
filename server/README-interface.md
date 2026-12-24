@@ -1388,3 +1388,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 第 538 批 · 幸运锤与金蛋记录
 - 福蛋接口的 festival.stars 为当前季可用星数，forge 给出 earned、used、inputs、vitality、enrolled、hammer、last。制作次数从 winter_hammers 统计，未用的锤和最后一次砸蛋收据可跨季查看。材料来源由 craftCatalog 读入，只取实际背包数量。接口不下发三枚蛋的抽取值。
 - 同一 `POST /api/winter-eggs/action`，原有 server、scene、day、confirmed 和 requestId 不变。forge 另带 round 等于本季 used + 1，扣两种材料、1 颗幸运星和 1 点职业活力并生成三枚金蛋的随机结果，私有表约束同人只有一把待用锤。smash 另带 hammer 为原锤编号及 egg 为 1 至 3，同一手锤只结算一次。重试需与原单匹配，核对原单跨日有效。满仓、写入失败或隐卫战斗中不消耗本次锤子。奖励以农场库存或隐卫实例、事件和修订号落库，和锤子使用收据同一事务。三处内部发放函数不对外开放。
+
+### 第 539 批 · 雪人呆呆
+- 本人的昆塔附带 snowman 数据，包含 day、season、target、stars（本季从呆呆得到的累计数）和 win（当日胜利或 null）。公开隐卫资料不带该字段。福蛋页 festival.snow 记录来源，forge.earned 含战胜呆呆和福蛋互动累计所得，festival.stars 再扣除制锤消耗。
+- `POST /api/kunta/action` 使用 startSnowman，提交 scene=midao、server、day、confirmed=true、expectedRevision 和 requestId，按登录角色、当前地点和活动日校验。成功后复用 expeditionTurn 和退出、续战机制。event:snowman 的 winterDay 在开战时确定，期限不超过下一个北京时间零点。
+- 仅战胜且仍在场时按人、日期写入 winter_snowmen，战斗编号唯一。零掉落也保留当日记录。战报 receipt.winter 带 battle、at、day、item=60032、amount（0 或 1）。重试同一请求查回原结果，战斗记录、掉落与胜负一同提交。

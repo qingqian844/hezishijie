@@ -1152,11 +1152,17 @@
         !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>ids.includes(String(row[0]))))return;
       return locatePurchasedHat(v,ids);
     }
+    if(rule==='winterGift'){
+      if(v!=='gold'||scene!=='midao'||!journeyActor(target)||
+         $('#game2 iframe')?.getAttribute('src')!==snowmanPage)return;
+      closeFrame();return openWinterEggs(true);
+    }
     if(rule==='winterEggs'){
-      if(!winterRoom()||!journeyActor(target)||!['1','5','7','farm','bag','71000017','71000009'].includes(v)||
+      if(!winterRoom()||!journeyActor(target)||!['1','5','7','farm','bag','71000017','71000009','snowman'].includes(v)||
          ![winterPage,winterPage+'#gold'].includes($('#game2 iframe')?.getAttribute('src')))return;
       if(v==='farm')return visitFarmSpot(target,'金蛋礼物','farmSeeds');
       closeFrame();stop();
+      if(v==='snowman')return topTrip('midao',openSnowman);
       if(v==='71000017'||v==='71000009'){
         const destination=v==='71000017'?'1':'5';
         return topTrip(destination,async()=>{
@@ -3150,7 +3156,12 @@
   }
   const treasureUrl='canvas/treasure/index.html?v=video-517';
   function winterRoom(){return ['1','4','5','7','9','midao','square'].includes(scene);}
-  const winterPage='canvas/winter-eggs/index.html?v=video-538';
+  const snowmanPage='canvas/yinwei/expedition.html?view=snowman';
+  function openSnowman(){
+    if(scene!=='midao')return;
+    stop();return openYinweiFrame(snowmanPage,'雪人呆呆',scene);
+  }
+  const winterPage='canvas/winter-eggs/index.html?v=video-539';
   function openWinterEggs(gold=false){
     if(!winterRoom())return;
     stop();return openYinweiFrame(winterPage+(gold?'#gold':''),'元旦乐翻天',scene);
@@ -3403,6 +3414,7 @@
       if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
       if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级装备',scene);}
     }
+    if(id==='winterSnowman'&&scene==='midao')return openSnowman();
     if((id==='stationEgg'&&scene==='1')||(id==='villageEgg'&&scene==='5')||
        (id==='wetlandEgg'&&scene==='7'))return openWinterEggs();
     if(id==='holidayTree'&&scene==='1'){stop();return openYinweiFrame(stationTreeUrl,'神奇圣诞树','1');}

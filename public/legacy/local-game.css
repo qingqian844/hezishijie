@@ -806,3 +806,9 @@ body.box-farm-active #mapContainer #topBar #tbAchievement[data-room=farm]{
 .winter-egg::after{content:"福蛋";position:absolute;bottom:0;left:5px;right:5px;text-align:center;font:900 14px/18px "Microsoft YaHei",sans-serif;
  background:#a82325;color:#fff9cb;border:2px solid #ffe197;border-radius:12px;text-shadow:0 1px #722}
 .winter-egg:is(:hover,:focus-visible){filter:brightness(1.12) drop-shadow(0 0 6px #fffb9b)}
+
+#mapContainer>#winterSnowman{position:absolute;z-index:185;cursor:pointer;filter:drop-shadow(0 3px 3px #331e1c85)}
+#winterSnowman::before{content:"";position:absolute;inset:0 0 17px;background:url("UI/expeditions/snowman.svg") center bottom/contain no-repeat}
+#winterSnowman::after{content:"雪人呆呆";position:absolute;bottom:0;left:4px;right:4px;text-align:center;font:900 16px/21px "Microsoft YaHei",sans-serif;
+ background:linear-gradient(#1d99b2,#165480);color:#fffbd2;border:2px solid #ffe297;border-radius:14px;text-shadow:0 1px #164065}
+#winterSnowman:is(:hover,:focus-visible){filter:brightness(1.13) drop-shadow(0 0 6px #bbfffc)}

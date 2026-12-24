@@ -43,7 +43,10 @@
        Date.UTC(w.season+1,0,9)!==w.last*dayMs||w.first>f.day||w.last<f.day))return false;
     if(!f.eggs.every((egg,i)=>egg?.scene===places[i][0]&&egg.name===places[i][1]&&
       (egg.visit===null||w&&validVisit(egg.visit)&&egg.visit.day===f.day&&egg.visit.season===w.season&&egg.visit.scene===egg.scene)))return false;
-    if(!supplies(f,profile))return false;
+    const snow=f.snow;
+    if(!supplies(f,profile)||!snow||snow.day!==f.day||snow.season!==(f.window?.season??null)||
+      !count(snow.stars)||snow.stars>f.forge.earned||snow.win!==null&&(!f.window||snow.win?.day!==f.day||
+      snow.win?.item!=='60032'||![0,1].includes(snow.win?.amount)))return false;
     if(!body)return r===undefined;
     if(typeof replayed!=='boolean'||!['server','scene','day'].every(k=>body[k]===r[k]))return false;
     if(body.action==='forge')return forged(r)&&r.round===body.round&&(replayed||f.forge.hammer?.id===r.id);
@@ -70,6 +73,7 @@
       list.append(box);
     }
     nav.append(el('strong','本季幸运星 × '+f.stars));
+    if(f.window)button(nav,f.snow.win?'今天已胜呆呆':'挑战雪人呆呆',()=>go('snowman','winterEggs',true),'',!!f.snow.win);
     button(nav,'去砸金蛋',()=>{page='gold';redisplay();},'accept');
     button(nav,'刷新',refresh);button(nav,'返回',()=>go(),'quiet');
     if(body)note((source.replayed?'已核对原收据。':'')+names[r.action]+'完成，'+(r.amount?'获得 1 颗幸运星！':'这次没有得到幸运星。'));
@@ -98,17 +102,18 @@
     const stock=el('div',null,'materials');
     option(stock,'去收集丫丫棍','中央车站 · 修理垃圾箱','stick',()=>travel(ids[0]),inputs[0].have);
     option(stock,'去收集初级白水晶','妞妞小庄 · 观赏彩色气球','gem',()=>travel(ids[1]),inputs[1].have);
-    option(stock,'幸运星','寻找福蛋 · 祈祷或祝福','star',()=>open('eggs'),f.stars);
+    option(stock,'幸运星','福蛋许愿 · 挑战呆呆','star',()=>open('eggs'),f.stars);
     list.append(eggs,stock);
     nav.append(el('strong','活力 '+vitality+' 点'));
     if(hammer)nav.append(el('strong','幸运锤 × 1','hammer'));
     else button(nav,'打造幸运锤',()=>check('用丫丫棍、初级白水晶和幸运星各 1 份，\n再用 1 点职业活力打造一把幸运锤吗？',
       {...order,action:'forge',round:h.used+1},'确认后扣除材料和活力。幸运锤可以留到活动结束后使用。'),'accept forge',!ready);
     button(nav,'寻找福蛋',()=>open('eggs'));
+    if(f.window&&!hammer&&!last)button(nav,'雪人呆呆',()=>travel('snowman'));
     if(last)button(nav,'上次礼物',()=>open('last'));
     button(nav,'刷新',refresh,'quiet');button(nav,'返回',()=>go(),'quiet');
     const prompt=hammer?'选上方一枚金蛋，看看有什么礼物！':!f.window?'打造时间为每年 12 月 20 日至次年 1 月 9 日。':
-      mis?'还缺'+mis.name+'，点材料可以去收集。':!f.stars?'还缺幸运星，去找福蛋许愿吧！':!vitality?'还需 1 点职业活力，请等活力恢复后刷新。':
+      mis?'还缺'+mis.name+'，点材料可以去收集。':!f.stars?'还缺幸运星，去找福蛋或到密道挑战呆呆吧！':!vitality?'还需 1 点职业活力，请等活力恢复后刷新。':
       '材料够了！用 1 点职业活力，打造一把幸运锤。';
     const extra=h.enrolled?'可能得到草莓种子、双倍经验卡或稀有法宝。':'未登记隐卫可得草莓种子，登记后还可能得到隐卫奖品。';
     note((body?(replayed?'已核对原收据。':'幸运锤打造好啦！'):'')+prompt+'\n'+extra);

@@ -188,3 +188,26 @@ test('元旦乐翻天 · 取消、断线查单、切页与重进。只采纳核�
   assert.equal(other.messages[0].destination,'farm');assert.equal(other.requests.length,1);
   assert.equal(seed(),1);
 });
+
+test('幸运锤 · 雪人战报与三枚福蛋共用一份幸运星余额，补查战报不会冲回锤子消耗',t=>{
+  const {a,store,stars,materials,enroll,order,send,read,tick}=setup(t);
+  enroll();stars();materials();
+  const eggs=read().festival.stars;
+  a.visit('midao');
+  const act=q=>store.kuntaAction(a.account,q,a.context).kunta.expedition;
+  const {server,day}=read().festival;
+  let last,b=act({action:'startSnowman',requestId:randomUUID(),scene:'midao',day,server,confirmed:true,
+    expectedRevision:store.getKunta(a.account).kunta.revision});
+  while(b.status==='active'){
+    assert.ok(b.turn<60);tick(550);
+    last={action:'expeditionTurn',requestId:randomUUID(),expeditionId:b.id,move:'attack',turn:b.turn};
+    b=act(last);
+  }
+  assert.equal(b.status,'won');
+  const earned=eggs+b.receipt.winter.amount;
+  assert.equal(read().festival.stars,earned);
+  const {festival:f}=send(order());
+  assert.equal(f.stars,earned-1);assert.equal(f.forge.earned,earned);assert.equal(f.forge.used,1);
+  act(last);a.visit('1');
+  assert.equal(read().festival.stars,earned-1);assert.equal(read().festival.forge.hammer.id,f.forge.hammer.id);
+});

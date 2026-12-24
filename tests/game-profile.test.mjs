@@ -2531,7 +2531,7 @@ test('圣诞袜 · 配方只带路，按本人和车站确认材料出处与体�
 });
 
 test('双诞嘉年华 · 悬停预览，触屏和键盘固定三项菜单，福蛋入口按地点打开',async()=>{
- const path='winter-eggs/index.html?v=video-538';
+ const path='winter-eggs/index.html?v=video-539';
  const {e,click,confirm}=toolbarGame('1'),tree=e.node('#tbWinter');
  tree.onpointerenter({pointerType:'touch'});assert.equal(tree.getAttribute('aria-expanded'),'false');
  tree.onpointerenter({pointerType:'mouse'});assert.equal(tree.getAttribute('aria-expanded'),'true');
@@ -2547,7 +2547,7 @@ test('双诞嘉年华 · 悬停预览，触屏和键盘固定三项菜单，福�
  assert.equal(outside.e.node('#tbWinter').getAttribute('aria-expanded'),'false');assert.equal(outside.e.requests.length,0);
 });
 test('双诞嘉年华 · 只接受本人的福蛋页前往三处公共场景，不代替许愿或跳转到小家',async()=>{
- const src='canvas/winter-eggs/index.html?v=video-538';
+ const src='canvas/winter-eggs/index.html?v=video-539';
  const {e,scope,frame,send}=sagaRoute(src,'1','winterEggs');
  for(const wrong of [{scene:'5'},{server:20},{account:'other'}])send('7',wrong);
  send('7',{},{origin:'null'});send('7',{},{source:{}});send('home');send('4');send('9');
@@ -2561,7 +2561,7 @@ test('双诞嘉年华 · 只接受本人的福蛋页前往三处公共场景，�
 });
 
 test('金蛋材料 · 跨场景时等站台确认，旧的返回按钮和迟到回复不能影响下一位玩家',async()=>{
- const url='canvas/winter-eggs/index.html?v=video-538#gold';
+ const url='canvas/winter-eggs/index.html?v=video-539#gold';
  for(const stale of [false,true]){
   const {e,frame,scope,send}=sagaRoute(url,'1','winterEggs'),w=e.ctx,opened=[];
   let resolve,goBack;
@@ -2581,4 +2581,26 @@ test('金蛋材料 · 跨场景时等站台确认，旧的返回按钮和迟到�
  e.ctx.BoxSocial={goHome(v){farm.push(v.scene);}};
  send('farm',{server:2});send('farm',{},{source:{}});assert.deepEqual(farm,[]);
  send('farm');send('farm');assert.deepEqual(farm,['farm']);
+});
+
+test('元旦乐翻天 · 密道雪人和金蛋页双向前往，不代开战。来源和站台不符不跳转',async()=>{
+ const target='yinwei/expedition.html?view=snowman';
+ const gold='winter-eggs/index.html?v=video-539',src='canvas/'+target;
+ const local=toolbarGame('midao');local.e.ctx.onSceneHotspot('winterSnowman','雪人呆呆',{scene:'midao'});
+ await local.confirm('midao',target);
+ const go=(source=src,room='midao')=>sagaRoute(source,room,'winterGift');
+ const {e,scope,frame,send}=go();
+ send('home');send('gold',{server:1});send('gold',{account:'guest'});send('gold',{},{source:{}});
+ assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+ send('gold');assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+ e.requests[0].resolve({profile:{...scope.saved(),scene:'midao'}});await flush();
+ assert.equal(scope.frame().src,'canvas/'+gold+'#gold');
+ for(const x of [go(src+'#other'),go(src,'1')]){x.send('gold');assert.equal(x.scope.frame(),x.frame);}
+ const trip=sagaRoute('canvas/'+gold,'1','winterEggs');
+ trip.send('snowman');await trip.e.loadAssets();trip.e.tick(8000);await flush();
+ assert.equal(trip.e.ctx.BoxScenes.current,'midao');assert.equal(trip.scope.frame(),null);
+ trip.e.ctx.BoxOnline.room.scene='midao';trip.scope.signal();
+ assert.deepEqual(trip.e.requests.map(r=>r.path),['/api/session']);
+ trip.e.requests[0].resolve({profile:{...trip.scope.saved(),scene:'midao'}});await flush();
+ assert.equal(trip.scope.frame().src,src);
 });

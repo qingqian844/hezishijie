@@ -144,6 +144,11 @@
         "id": "glassClue",
         "type": 0,
         "label": "魔镜 · 密道"
+      },
+      {
+        "id": "winterSnowman",
+        "type": 0,
+        "label": "雪人呆呆"
       }
     ],
     "doors": [
