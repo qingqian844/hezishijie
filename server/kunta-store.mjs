@@ -20,6 +20,7 @@ import {createSparring,SPARRING_FIELDS,validateSparring,DISMISS_FIELDS,validateD
 import {createSaga,SAGA_FIELDS,validateSaga} from './kunta-saga.mjs';
 import {createCamp,CAMP_FIELDS,validateCamp} from './kunta-camp.mjs';
 import {createHunt,HUNT_FIELDS,validateHunt} from './kunta-hunt.mjs';
+import {duoduoPasses,duoduoTarget,duoduoScenes} from './kunta-duoduo.mjs';
 import {nianTarget,nianBonus,nianScenes} from './kunta-nian.mjs';
 import {expeditionTarget} from './expedition-catalog.mjs';
 import {createBountyHelp} from './bounty-help.mjs';
@@ -43,7 +44,7 @@ function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(bo
 function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&slot!=='mask'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
-export function createKuntaStore({reservedHat=()=>false,canRescue,rescueTower,bountyFriend,activeTrial=()=>null,trialPeriods,unity,wings,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,purchaseBoxCrystalItem=null,isDeploymentDraining}={}){
+export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueTower,bountyFriend,activeTrial=()=>null,trialPeriods,unity,wings,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,purchaseBoxCrystalItem=null,isDeploymentDraining}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_item_ranks(
@@ -302,7 +303,7 @@ export function createKuntaStore({reservedHat=()=>false,canRescue,rescueTower,bo
  const {getFortune,fortuneAction,record:markFortune,yearBonus}=createFortune({activeTrial,walletProjection,purchaseBoxCrystalItem,trialPeriods,grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining});
  const bountyHelp=createBountyHelp({db,actor,read,write,event,friend:bountyFriend});
  const bounties=createBounties({bountyHelp,actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining});
- const expeditions=createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
+ const expeditions=createExpeditions({talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
  const journey=createJourney({towerProgress,db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
  function getJourney(account){return transaction(()=>journey.view(actor(account),read(account)));}
  function expireCombat(account,state){
@@ -375,6 +376,10 @@ export function createKuntaStore({reservedHat=()=>false,canRescue,rescueTower,bo
    const bounty=currentBounty(state,now());if(bounty)dto.bounty=bounty;
    if(state.rabbit||actor(account).scene==='5'||state.expedition?.target?.key==='event:rabbit')
     dto.rabbit={target:pastureRabbit(),first:state.rabbit?clone(state.rabbit):null};
+   if(state.capsules?.draws||state.duoduoUsed){
+    const scene=actor(account).scene;
+    dto.duoduo={...duoduoPasses(state),nearby:duoduoScenes.includes(scene),target:duoduoTarget(scene)};
+   }
    if(state.nian){
     const scene=actor(account).scene;
     dto.nian={tickets:state.nian.tickets,target:nianTarget(scene),nearby:nianScenes.includes(scene),bonus:nianBonus(loadout)};
@@ -635,7 +640,7 @@ export function createKuntaStore({reservedHat=()=>false,canRescue,rescueTower,bo
    }else{
     if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫');
     const currentGear=deriveKuntaCombat(state,items(account));
-    if(raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startTurban','startNian','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
+    if(raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startTurban','startNian','startDuoduo','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
     if(body.action==='sellMaterial'){
      idle(account);
      const receipt=sellDojoMaterial(state,profile,body.itemId,now());
@@ -686,7 +691,8 @@ export function createKuntaStore({reservedHat=()=>false,canRescue,rescueTower,bo
       body.action==='expeditionTurn'&&state.expedition?.status==='active'?state.expedition.target:null;
      const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
      const present=!!live&&profile.scene===live.scene&&profile.server===live.server&&!live.owner&&!live.teamId;
-     if(target?.key==='event:rabbit'||body.action==='startRabbit'||target?.raid||target?.maskPool||target?.stones||target?.key==='event:nian'||body.action==='startNian'||
+     if(target?.key==='event:duoduo'||body.action==='startDuoduo'||
+        target?.key==='event:rabbit'||body.action==='startRabbit'||target?.raid||target?.maskPool||target?.stones||target?.key==='event:nian'||body.action==='startNian'||
         body.action==='expeditionTurn'&&target?.bossMask&&state.expedition.bossTrial){
       if(!present)
        fail(409,'EXPEDITION_PRESENCE','请回到挑战所在的房间并连接后重试。');

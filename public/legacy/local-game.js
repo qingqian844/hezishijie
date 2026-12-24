@@ -865,11 +865,11 @@
     if(!npcPageHidden&&epoch===frameEpoch&&identity===npcIdentityEpoch&&npcSameContext(who,npcSyncIdentity())&&scene==='home')
       return openYinweiFrame(paradisePage,'吉祥仙境',scene);
   }
-  const summerStarsPage='canvas/summer-stars/index.html?v=video-511';
-  function openSummerStars(){
+  const summerStarsPage='canvas/summer-stars/index.html?v=video-515';
+  function openSummerStars(battle=false){
     const p=window.BoxAPI.getProfile();
     if(!p||p.visitTeamId||p.visitOwner&&p.visitOwner!==p.account)return;
-    stop();return openYinweiFrame(summerStarsPage+(p.scene==='farm'?'#farm':''),'暑期活跃星',scene);
+    stop();return openYinweiFrame(summerStarsPage+(battle===true?'#battle':p.scene==='farm'?'#farm':''),'暑期活跃星',scene);
   }
   const achievementPage='canvas/achievements/index.html?v=video-508';
   function toAchievementGoal(v,target){
@@ -978,7 +978,7 @@
     if(rule==='bounty'){
       if(!journeyActor(target,true))return;
       const from=$('#game2 iframe')?.getAttribute('src');
-      if(v==='desk'&&(from===fortuneUrl||from==='canvas/yinwei/index.html?view=missions'||/^canvas\/yinwei\/expedition\.html\?area=\d{1,4}(?:&depth=[1-6])?$/.test(from))){
+      if(v==='desk'&&(from===fortuneUrl||from===fortuneUrl+'#summer'&&trailStops.includes(scene)||from==='canvas/yinwei/index.html?view=missions'||/^canvas\/yinwei\/expedition\.html\?area=\d{1,4}(?:&depth=[1-6])?$/.test(from))){
         closeFrame();stop();return topTrip('meditationRoom',openBounty);
       }
       if(scene!=='meditationRoom'||from!==bountyUrl)return;
@@ -993,12 +993,19 @@
     if(rule==='fortune'){
       if(!journeyActor(target,true))return;
       const from=$('#game2 iframe')?.getAttribute('src');
-      if(v==='nian'&&(from===fortuneUrl||/^canvas\/yinwei\/expedition\.html\?area=\d{1,4}(?:&depth=[1-6])?$/.test(from))){
+      if(from===duoduoUrl&&trailStops.includes(scene)&&journeyActor(target)){
+        if(v==='machine')return summerMachine();
+        if(v==='stars'){closeFrame();return openSummerStars(true);}
+        return;
+      }
+      const machine=from===fortuneUrl||from===fortuneUrl+'#summer'&&trailStops.includes(scene);
+      if(machine&&v==='duoduo')return summerMachine(true);
+      if(v==='nian'&&(machine||/^canvas\/yinwei\/expedition\.html\?area=\d{1,4}(?:&depth=[1-6])?$/.test(from))){
         closeFrame();stop();
         const fight=()=>openYinweiFrame('canvas/yinwei/expedition.html?view=nian','年兽来袭',scene);
         return scene==='meditationRoom'||trailStops.includes(scene)?fight():topTrip('meditationRoom',fight);
       }
-      if(from!==fortuneUrl)return;
+      if(!machine)return;
       if(!['duels','sparring','trail','guard'].includes(v))return;
       closeFrame();stop();
       if(v==='trail')return openTrailGift();
@@ -1136,7 +1143,9 @@
       const actor=journeyActor(target,rule==='sports'||rule==='summerStars'||rule==='paradise'),from=$('#game2 iframe')?.getAttribute('src');
       if(!actor)return;
       if(rule==='summerStars'){
-        if(from!==summerStarsPage+(scene==='farm'?'#farm':'')||actor.teamId||actor.owner&&actor.owner!==actor.account)return;
+        if(actor.teamId||actor.owner&&actor.owner!==actor.account)return;
+        if(from!==summerStarsPage+(scene==='farm'?'#farm':'')&&!(trailStops.includes(scene)&&from===summerStarsPage+'#battle'))return;
+        if(v==='machine')return summerMachine();
         if(v==='garden'){
           const denied=mapPermission('farm');
           closeFrame();stop();
@@ -2971,7 +2980,14 @@
     if(scene!=='meditationRoom')return;
     stop();return openYinweiFrame(bountyUrl,'怪物悬赏令',scene);
   }
-  const fortuneUrl='canvas/fortune/index.html?v=video-514';
+  const fortuneUrl='canvas/fortune/index.html?v=video-515';
+  const duoduoUrl='canvas/yinwei/expedition.html?view=duoduo';
+  function summerMachine(challenge=false){
+    closeFrame();stop();
+    const arrive=()=>challenge?openYinweiFrame(duoduoUrl,'战斗达人 · 多多',scene):
+      openYinweiFrame(fortuneUrl+'#summer','隐卫扭蛋机',scene);
+    return trailStops.includes(scene)?arrive():topTrip('boxSchool',arrive);
+  }
   function openFortune(){
     stop();return openYinweiFrame(fortuneUrl,'隐卫运气榜',scene);
   }

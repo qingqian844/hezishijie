@@ -899,3 +899,35 @@ test('救岛 · 浮石小怪提示重打掉石，材料数量、来源和回执�
   assert.match(bad.app.textContent,/战况需要重新核对/);assert.equal(actions(bad).length,0);
  }
 });
+
+test('战斗达人 · 备战退回不扣次数，入场断线查原单，只呈现核对过的十六根手杖',async t=>{
+ const {sceneActivity}=await import('./helpers/scene-activity.mjs');
+ const x=sceneActivity(t),p=x.player('树下拾星','midao'),a=p.account;
+ x.store.yinweiMissionAction(a,{action:'guard',missionId:1});
+ const act=body=>x.store.kuntaAction(a,clone(body),p.context);
+ act({action:'enroll',requestId:'duoduo-guard',expectedRevision:0});p.visit('boxSchool');
+ const read=()=>x.store.getKunta(a),create=()=>ui(a,{search:'?view=duoduo',scene:'boxSchool'});
+ x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.capsules',json(?)) WHERE account=?")
+  .run(JSON.stringify({draws:1,wealth:1,blessing:0}),a);
+ const intro=create();await intro.boot(read());assert.match(intro.get('.tw-policy').textContent,/16 根/);
+ press(intro,'回扭蛋机');assert.equal(intro.messages.at(-1).data.destination,'machine');assert.equal(actions(intro).length,0);
+ const e=create();await e.boot(read());
+ const accept=async()=>{const req=posted(e);e.ack(req,act(req.options.body));await settle();};
+ press(e,'战斗');const request=posted(e),res=act(request.options.body);
+ assert.equal(request.options.body.action,'startDuoduo');assert.equal(request.options.body.confirmed,true);
+ res.kunta.duoduo.remaining=99;e.ack(request,res);await settle();
+ assert.match(e.app.textContent,/需要重新核对/);
+ press(e,'重试原操作');assert.deepEqual(posted(e).options.body,request.options.body);await accept();
+ while(read().kunta.expedition.status==='active'){x.tick(550);e.tick(550);press(e,'武器攻击');await accept();}
+ assert.match(e.app.textContent,/钻石手杖 .16/);assert.equal(read().kunta.duoduo.used,1);
+ for(const patch of [
+  k=>delete k.duoduo,k=>k.duoduo.used++,k=>k.expedition.summerDraw--,k=>k.expedition.target.art='nian',
+  k=>k.expedition.rules.energy=1,k=>k.expedition.receipt.summer.amount++,k=>k.expedition.receipt.summer.day--,
+  k=>k.expedition.receipt.summer.source='duoduo:other',k=>k.expedition.receipt.summer.stars=31,
+  k=>k.expedition.receipt.fortune={points:1},k=>k.expedition.receipt.xpAdded=100
+ ]){
+  const bad=create(),result=read();patch(result.kunta);await bad.boot(result);
+  assert.match(bad.app.textContent,/需要重新核对/);assert.equal(actions(bad).length,0);
+ }
+ press(e,'看活跃星');assert.equal(e.messages.at(-1).data.destination,'stars');
+});

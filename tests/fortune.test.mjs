@@ -459,3 +459,28 @@ test('隐卫扭蛋 · 错币种、错价、账后余额或次数不一致的响�
   }
   assert.equal(left().balance,0);assert.equal(payments().length,1);
 });
+
+test('战斗达人 · 旧次数与可用数一致才开备战，星星册到扭蛋机不误发付费请求',async t=>{
+ const x=fixture(t),{store,a}=x,{spin}=machine(x);
+ const read=()=>store.getFortune(a.account,a.context);
+ const panel=()=>counter('fortune','boxSchool','#summer',{},a.profile());
+ const empty=panel();await empty.reply(read());
+ assert.equal(empty.btn('挑战多多 · 0 次').disabled,true);
+ for(let i=0;i<3;i++)a.fight();
+ a.claim(spin());const current=panel();await current.reply(read());
+ current.btn('挑战多多 · 1 次').click();
+ assert.equal(current.messages[0].destination,'duoduo');assert.equal(current.messages[0].rule,'fortune');
+ assert.equal(current.requests.length,1);
+ for(const change of [d=>d.remaining++,d=>d.draws=2,d=>d.used=-1,d=>d.active=true]){
+  const bad=read();change(bad.fortune.duoduo);const ui=panel();await ui.reply(bad);
+  assert.equal(ui.btn('挑战多多 · 1 次'),undefined);assert.ok(ui.btn('刷新'));
+ }
+});
+
+test('战斗达人 · 星星册直达扭蛋机时未登记者先去密道，不能先兑换或用掉盒晶',async t=>{
+ const {store,a}=fixture(t);a.visit('boxSchool');
+ const ui=counter('fortune','boxSchool','#summer',{},a.profile());
+ await ui.reply(store.getFortune(a.account,a.context));
+ assert.equal(ui.btn('兑换盒晶'),undefined);assert.equal(ui.btn('扭一次 · 6 盒晶'),undefined);
+ ui.btn('前往密道').click();assert.equal(ui.messages.at(-1).destination,'guard');assert.equal(ui.requests.length,1);
+});

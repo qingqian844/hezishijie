@@ -58,6 +58,10 @@ export function createSummerStars({db,requireProfile,getLiveActor,transaction,pe
   const source='paradise:'+id;
   return {...mark(account,'bottles',source,time,amount),source};
  }
+ function battle(account,battleId,time){
+  const source='duoduo:'+battleId;
+  return {...mark(account,'canes',source,time,16),source};
+ }
  function harvest(account,receiptId,time,plot){
   const {id,plantedAt}=plot;
   return {...mark(account,'ties',receiptId,time,2),source:receiptId,plot:id,plantedAt};
@@ -70,7 +74,7 @@ export function createSummerStars({db,requireProfile,getLiveActor,transaction,pe
   const owned=p.inventory.caps.some(r=>String(r[0])===prize),listed=reserved(account,prize);
   const ready=stars===goal&&!owned&&!listed&&!receipt;
   return {account,server,scene,revision,today,history,stars,goal,lit:history.includes(today),
-   goggles:counts.goggles??0,ties:counts.ties??0,bottles:counts.bottles??0,prize,owned,listed,ready,receipt,
+   goggles:counts.goggles??0,ties:counts.ties??0,bottles:counts.bottles??0,canes:counts.canes??0,prize,owned,listed,ready,receipt,
    ...(ready&&{ticket:seal('summer',account,server,scene,prize,goal)})};
  }
  function getSummerStars(account,ctx){
@@ -98,5 +102,5 @@ export function createSummerStars({db,requireProfile,getLiveActor,transaction,pe
    return {profile,summerStars:view(profile),receipt,replayed:false};
   });
  }
- return {talent:{race,harvest,practice},getSummerStars,summerStarsAction};
+ return {talent:{race,harvest,practice,battle},getSummerStars,summerStarsAction};
 }

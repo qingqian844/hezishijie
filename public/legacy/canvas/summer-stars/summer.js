@@ -20,9 +20,12 @@
    hint:'带冰冰小不点去吉祥仙境，收取奶瓶就能点亮今天的星星。',again:'继续在仙境修炼还能收集奶瓶。'},
   planting:{item:'ties',name:'嘎嘎的头绳',noun:'头绳',next:target?.scene==='farm'?'回到我的农场 ›':'去农场收获 ›',dest:'garden',
    rules:'在自己的农场收获普通作物\n每株得 2 根，多产也只算一株。',
-   hint:'亲手收获一株成熟作物，就能点亮今天的星星。',again:'继续收获还能收集头绳。'}
+   hint:'亲手收获一株成熟作物，就能点亮今天的星星。',again:'继续收获还能收集头绳。'},
+  battle:{item:'canes',name:'长老的钻石手杖',noun:'手杖',next:'去副本扭蛋机 ›',dest:'machine',
+   rules:'隐卫在扭蛋机挑战多多\n战胜一次得 16 根钻石手杖。',
+   hint:'先在副本战斗收集扭蛋币，再去扭蛋机挑战多多。',again:'打赢多多还能继续收集手杖。'}
  };
- let mode=target?.scene==='farm'?'planting':target?.scene==='home'?'spirits':'racing';
+ let mode=location.hash==='#battle'?'battle':target?.scene==='farm'?'planting':target?.scene==='home'?'spirits':'racing';
  for(const id of Object.keys(cards))$(id).onclick=()=>{
   if(valid()&&view&&!busy&&!asking&&mode!==id){mode=id;draw();}
  };
@@ -56,7 +59,7 @@
  }
  function verify(v,p){
   if(!same(v)||!own(p)||!number(v.revision)||p.revision!==v.revision||!number(v.today)||
-     !number(v.goggles)||!number(v.ties)||!number(v.bottles)||v.goal!==30||v.prize!=='10371'||typeof v.listed!=='boolean'||
+     !number(v.goggles)||!number(v.ties)||!number(v.bottles)||!number(v.canes)||v.canes%16!==0||v.goal!==30||v.prize!=='10371'||typeof v.listed!=='boolean'||
      typeof v.owned!=='boolean'||v.owned!==owns(p)||!Array.isArray(v.history)||v.history.length!==v.stars||
      v.stars>30||!v.history.every((d,i)=>number(d)&&d<=v.today&&(!i||d<v.history[i-1]))||
      v.lit!==v.history.includes(v.today))return false;

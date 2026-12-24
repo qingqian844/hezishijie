@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="228" height="212" viewBox="0 0 228 212">
+ <title>多多 · 夏日挑战</title>
+ <defs>
+  <linearGradient id="fur" x1=".28" x2=".6" y2="1">
+   <stop stop-color="#a8ffe1"/><stop offset=".36" stop-color="#4be4ba"/><stop offset="1" stop-color="#00849a"/>
+  </linearGradient>
+  <linearGradient id="fin" x2=".1" y2=".9"><stop stop-color="#fff07a"/><stop offset="1" stop-color="#ff8546"/></linearGradient>
+  <linearGradient id="pelt" x2=".1" y2=".9"><stop stop-color="#fffef9"/><stop offset="1" stop-color="#ffe2ac"/></linearGradient>
+  <linearGradient id="kerchief" x2=".2" y2="1"><stop stop-color="#ff8c4a"/><stop offset="1" stop-color="#ec3962"/></linearGradient>
+  <g id="eye">
+   <ellipse cy="0" rx="12" ry="16" fill="#fffef6"/>
+   <ellipse cx="-2" cy="2" rx="9" ry="13" stroke="none" fill="#323155"/>
+   <circle cx="-6" cy="-4" r="4.5" fill="#fff" stroke="none"/>
+   <circle cx="0" cy="8" r="2.5" fill="#92ebe3" stroke="none"/>
+  </g>
+ </defs>
+ <g stroke="#183d57" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="url(#fur)" d="M144 145q39 16 41-7c-7-44 33-41 34-9q2 48-63 51Z"/>
+  <path fill="url(#fin)" d="M192 139q-29-29 6-47l1 14q20-11 23 9-13-3-13 11-3 18-17 13Z"/>
+  <path fill="url(#fur)" d="M70 128q48-29 86 0l12 43q26 4 21 23-8 14-56 5-22-11-45 0-42 12-55-2-5-14 15-24Z"/>
+  <path fill="url(#pelt)" d="M82 186c-23-54 67-64 55 0q-21 13-55 0Z"/>
+  <path fill="none" d="M48 201q-5-8 4-11m10 11q-3-8 4-10m108 10q5-8-4-11m-9 11q3-8-4-10"/>
+  <path fill="url(#kerchief)" d="m142 126 57 12-17 12 8 21q-40-1-48-45Zm-87-10q41 27 112-4l-14 27-46 21-45-18Z"/>
+  <path fill="url(#fin)" d="m93 142 14-11 14 11-14 16Z"/>
+  <path fill="#8bffff" d="m100 142 7-6 7 6-7 9Z" stroke-width="2"/>
+  <path fill="url(#fur)" d="M54 100Q20 102 12 57q-2-17 38-5l27 20Zm101-33 30-20q35-12 29 15-10 35-42 42Z"/>
+  <path fill="url(#fin)" d="M51 86Q36 87 24 61q21-1 34 9Zm122-11q12-17 31-17-6 23-29 27Z"/>
+  <path fill="url(#fur)" d="M45 91q2-40 52-52Q66 20 84 11q18-6 30 20 3-28 34-24-3 24-25 32 54 3 57 54l10 13-14 1 6 11-22 2q-43 29-105 1l-22 1 7-12-15-3Z"/>
+  <path fill="url(#pelt)" stroke="none" d="M52 101q-1-23 20-30 10-5 34 9 25-17 41-8 24 15 16 39-40 35-106 5Z"/>
+  <path fill="#fff485" stroke="none" d="m89 50 13 6 7-10 6 10 13-6-6 12-14 6-13-5Z"/>
+  <use href="#eye" x="78" y="90"/><use href="#eye" x="135" y="90"/>
+  <g stroke="none" fill="#ff8a80">
+   <ellipse cx="57" cy="106" rx="10" ry="6"/><ellipse cx="158" cy="106" rx="10" ry="6"/>
+  </g>
+  <path d="M95 108q12 7 24-1-2 20-13 19-8-2-11-18Z" fill="#ef667e" stroke-width="3"/>
+  <path d="M90 106q8 7 16-2 8 8 17 1" fill="none"/>
+  <path fill="#243a55" d="M102 101q5-4 9 0l-5 4Z" stroke-width="2"/>
+  <path d="M77 67q6-1 12 5m48-7q-6 1-12 6" fill="none"/>
+  <path fill="url(#fur)" d="M51 134q-24-18-32 3-18 23 3 27 16 13 45-10m94-21q15 2 12 19c-10 34-58 16-37-4q1-13 15-12Z"/>
+  <path fill="none" d="M20 138q8-2 11 3m-15 7 9 2m119-13q0 9 8 9m-15 2 7 5" stroke-width="2.8"/>
+  <path fill="none" d="M59 70q5-11 18-13m11-37 8 6" stroke="#dbfff2" stroke-width="5"/>
+ </g>
+</svg>

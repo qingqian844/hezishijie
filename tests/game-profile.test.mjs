@@ -1290,8 +1290,8 @@ test('顶栏 · 每日探险只带到当前会话的六站礼包手册，不自�
 test('顶栏 · 隐卫运气榜确认本人场景后再开；不能借其他窗口发起切磋或副本跳转',async()=>{
  const {e,open,click,confirm}=toolbarGame('coffee2');
  open('tbTower');click('隐卫运气榜');
- await confirm('coffee2','fortune/index.html?v=video-514');assert.equal(e.requests.length,1);
- for(const from of ['canvas/fortune/index.html?v=video-514','canvas/tetris/index.html']){
+ await confirm('coffee2','fortune/index.html?v=video-515');assert.equal(e.requests.length,1);
+ for(const from of ['canvas/fortune/index.html?v=video-515','canvas/tetris/index.html']){
    const {e,scope,send,frame}=sagaRoute(from,'1','fortune');
    send('duels',{server:2});send('midao');assert.equal(scope.frame(),frame);
    send('trail');
@@ -1312,7 +1312,7 @@ test('悬赏牌和副本双向指路：验证房间、来源、入口和本人�
  e.requests[0].resolve({profile:{...scope.saved(),scene:'boxSchool'}});await flush();
  const path='canvas/yinwei/expedition.html?area=1&depth=1';
  assert.equal(scope.frame().src,path);assert.equal(e.requests.length,1);
- for(const from of [path,'canvas/fortune/index.html?v=video-514','canvas/yinwei/index.html?view=missions','canvas/tetris/index.html']){
+ for(const from of [path,'canvas/fortune/index.html?v=video-515','canvas/yinwei/index.html?view=missions','canvas/tetris/index.html']){
    const x=sagaRoute(from,from===path?'boxSchool':'1','bounty');
    x.e.ctx.BoxScenes.scenes.meditationRoom={};x.send('desk');
    if(from.includes('tetris')){assert.equal(x.scope.frame(),x.frame);continue;}
@@ -2299,5 +2299,33 @@ test('精灵达人榜 · 只从本人院子的仙境指向小屋里的原蛋或�
   w.BoxScenes.scenes.spiritRoom={};w.BoxScenes.load('spiritRoom');w.BoxOnline.room.scene='spiritRoom';
   await door.onReady();assert.deepEqual(seen,[destination==='fireflyEgg'?[true,eggId]:'fireflyTorch']);
   assert.equal(e.requests.length,0);
+ }
+});
+
+test('战斗达人 · 六处副本场景从星星册到扭蛋机、开备战或返回记录，只导航，不代为付费开战',async()=>{
+ const stars=source.match(/canvas\/summer-stars\/index\.html\?v=video-\d+/)[0];
+ const machine=source.match(/canvas\/fortune\/index\.html\?v=video-\d+/)[0]+'#summer';
+ const fight='canvas/yinwei/expedition.html?view=duoduo';
+ for(const [room,from,rule,goal,to] of [
+  ['boxSchool',stars,'summerStars','machine',machine],
+  ['illusionSwamp',stars+'#battle','summerStars','machine',machine],
+  ['gravelDesert',machine,'fortune','duoduo',fight],
+  ['deepSea',machine.split('#')[0],'fortune','duoduo',fight],
+  ['jurassicForest',fight,'fortune','stars',stars+'#battle'],
+  ['blackHole',fight,'fortune','machine',machine]
+ ]){
+  const {e,scope,frame,send}=sagaRoute(from,room,rule);
+  e.ctx.BoxOnline.ensureSceneProfile=async()=>{};
+  send(goal,{account:'unknown'});send(goal,{server:1});send(goal,{scene:'1'});send(goal,{},{source:{}});
+  for(const bad of ['startDuoduo','collect','spin','victory'])send(bad);
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send(goal);await flush();assert.equal(e.requests.length,1);
+  assert.equal(e.requests[0].path,'/api/session');
+  e.requests[0].resolve({profile:{...scope.saved(),scene:room}});await flush();
+  assert.equal(scope.frame()?.src,to);assert.equal(e.requests.length,1);
+ }
+ for(const [from,rule,goal] of [[stars+'#farm','summerStars','machine'],[fight,'fortune','duoduo'],[machine,'fortune','stars']]){
+  const {e,scope,frame,send}=sagaRoute(from,'boxSchool',rule);send(goal);await flush();
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
  }
 });

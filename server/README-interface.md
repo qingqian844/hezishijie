@@ -1271,3 +1271,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/fortune` 和操作返回顶层本人钱包 `boxCrystals`，`fortune.crystals` 为报价和版本。无钱包时不开放盒晶入口。`fortune.capsules.price` 按有效密使体验返回 2 或 3，`discounts`、`crystalDraws` 是历史优惠次数和盒晶次数，老档缺省为 0。`spent` 只计实际花费的扭蛋币。报价票据绑定场景、会话、日期、余额、身份与档案。
 - `POST /api/fortune/action` 仍用 `{action:"spin",id:"capsule",ticket,requestId}` 支付扭蛋币。用盒晶时换成 `id:"capsule:crystals"`，另需 `currency:"crystals",price:6,confirmed:true,expectedBalance,walletRevision`。两套字段不能混用，报价变化后须重新确认。盒晶收据的 `spent` 是 0，`balance` 仍为扭蛋币，`payment` 给出账单号、扣前扣后盒晶、金额和钱包版本。
 - 盒晶通过已有钱包的专用商品 `kunta:capsule` 和 `kuntaCapsule` 渠道入账，不加商城积分。扣款、三选一结果、法宝可选次数、事件与请求回执同事务。相同原单返回原结果和当前余额，换参数重用单号拒绝。
+
+### 第 515 批 · 战斗达人
+
+- `GET /api/fortune` 的 `fortune.duoduo` 给出已扭、已用、可用次数及是否在战。本人 `GET /api/kunta` 在有记录时返回 `kunta.duoduo`，附目标及当前位置是否可挑战。机会来自 `capsules.draws` 减去 `duoduoUsed`，旧存档已用次数为零。公开角色信息不含挑战记录。
+- `POST /api/kunta/action` 增加 `{action:"startDuoduo",scene,server,expectedRevision,confirmed:true,requestId}`。复核本人、在线房间、副本入口、装备要求、昆塔版本、空闲和机会。进入 `event:duoduo` 后沿用 `expeditionTurn` 和 `leaveExpedition`，开战时扣一次机会，原请求不重复扣。角色实际攻击并打空多多体力的末回合写入 `expedition.receipt.summer` 和 `summer_marks`，来源为 `duoduo:` 加战斗编号，种类为 `canes`，数量固定为 16。收据和战斗同一事务。
+- `GET /api/summer-stars` 在 `summerStars.canes` 返回本人已得手杖总数。仍以所有达人活动合并的前 30 个结算日点星，不改变领取活跃星套装的条件。

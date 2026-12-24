@@ -4,6 +4,7 @@
  'use strict';
  const host=root.parent!==root?root.parent:root,app=document.getElementById('tower-app');
  const query=new URLSearchParams(root.location.search),fromBook=query.get('view')==='album',fromNian=query.get('view')==='nian',fromRabbit=query.get('view')==='rabbit';
+ const fromDuoduo=query.get('view')==='duoduo';
  const targets=query.getAll('area'),listeners=[];
  const areaId=targets.length===1&&/^[1-9]\d{0,3}$/.test(targets[0])?Number(targets[0]):null;
  const profile=()=>host.BoxAPI.getProfile();
@@ -183,6 +184,30 @@
   if(prize?.maskResult==='won')return !!held&&prize.mask?.itemId===held.itemId&&prize.mask.name===held.name;
   return !prize?.mask&&(prize?.maskResult==='complete'?!!held:prize?.maskResult==='miss'&&!held);
  }
+ const summerStops=['boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest','blackHole'];
+ function validDuoduo(value){
+  const b=value?.expedition,d=value?.duoduo;
+  const challenge=b?.target?.key==='event:duoduo';
+  const active=challenge&&b.status==='active';
+  if(!challenge&&(b?.summerDraw!==undefined||b?.receipt?.summer!==undefined))return false;
+  if(!d)return !challenge;
+  const valid=t=>t?.id===0&&t.depth===0&&t.key==='event:duoduo'&&t.name==='多多'&&t.art==='duoduo'&&
+   t.level===4&&t.itemId===null&&t.xp===0&&!t.raid&&t.combat?.maxHp===42&&t.combat.attackDamage===6;
+  if(![d.draws,d.used,d.remaining].every(n=>Number.isSafeInteger(n)&&n>=0)||d.draws!==d.used+d.remaining||
+     d.active!==active||!valid(d.target)||d.target.scene!==scene||d.nearby!==summerStops.includes(scene))return false;
+  if(!challenge)return true;
+  if(!valid(b.target)||!summerStops.includes(b.scene)||b.rules?.energy!==0||b.gate||b.summerDraw!==d.used||
+     !d.used||b.bounty||b.card||b.assist||b.dungeonSession||b.raid)return false;
+  const r=b.receipt;
+  if(active)return !r;
+  if(!r||r.id!=='expedition:'+b.id||r.key!==d.target.key||r.scene!==b.scene||r.areaId!==0||r.depth!==0||
+     r.xpAdded!==0||r.first||r.itemId||r.fortune||r.sports||r.nianPoints||r.bounty||r.material||r.mask||r.cardUsed)return false;
+  if(b.status!=='won')return r.summer===undefined;
+  const m=r.summer;
+  return b.enemyHp===0&&b.attacks>0&&m?.source==='duoduo:'+b.id&&m.kind==='canes'&&m.amount===16&&
+   Number.isSafeInteger(b.endedAt)&&m.day===Math.floor((b.endedAt+28800000)/86400000)&&
+   typeof m.lit==='boolean'&&Number.isSafeInteger(m.stars)&&m.stars>0&&m.stars<=30;
+ }
  function validRabbit(value){
   const b=value?.expedition,c=value?.rabbit,first=c?.first,t=c?.target;
   const rabbit=b?.target?.key==='event:rabbit';
@@ -229,10 +254,11 @@
    !value.dungeonHours.every(validSession)||value.dungeonHours[1].start-value.dungeonHours[0].end!==7200000))
    throw Error('活动时间需要重新核对。');
   if(!validRaids(value,catalog))throw Error('副本探险记录需要重新核对。');
+  if(!validDuoduo(value))throw Error('多多挑战记录需要重新核对。');
   if(!validRabbit(value))throw Error('小庄首胜记录需要重新核对。');
   const b=value?.expedition;
   if(b){
-   const target=b.target?.key==='event:rabbit'?value.rabbit.target:b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
+   const target=b.target?.key==='event:duoduo'?value.duoduo.target:b.target?.key==='event:rabbit'?value.rabbit.target:b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
     (b.target?.raid?catalog.raids:catalog.areas)?.find(v=>v.id===b.target?.id)?.stages.find(t=>t.depth===b.target?.depth);
    if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
    const spec=b.target?.raid&&catalog.raids?.find(r=>r.id===b.target.id);
@@ -319,6 +345,12 @@
     if(!b?.december||b.target?.id!==body.areaId||b.scene!==body.scene||b.server!==body.server||b.status!=='active'||
        b.turn!==0||body.envoy!==!!b.envoyUntil)throw Error('黄巾挑战记录未能核对，请重试。');
    }
+   if(body.action==='startDuoduo'&&!result.replayed){
+    const b=result.kunta?.expedition;
+    if(b?.target?.key!=='event:duoduo'||b.scene!==scene||b.server!==server||b.status!=='active'||b.turn!==0||
+       b.summerDraw!==k.duoduo.used+1||result.kunta.duoduo?.draws!==k.duoduo.draws)
+     throw Error('未核对挑战机会，请重试。');
+   }
    if(body.action==='startRabbit'&&!result.replayed){
     const b=result.kunta?.expedition;
     if(b?.target?.key!=='event:rabbit'||b.scene!==scene||b.server!==server||b.status!=='active'||b.turn!==0||body.envoy!==(b.rabbitUntil!==null))
@@ -328,8 +360,9 @@
    if(body.action==='leaveExpedition'&&k.expedition?.status!=='active'){
     view=before?.target.raid&&raidSpec()?.id===before.target.id?'raid':'route';if(!classmate)selectDepth();classmate=null;
    }
-   if(body.action==='startRabbit'){
-    if(k.expedition?.target?.key==='event:rabbit'&&k.expedition.scene===scene&&k.expedition.server===server)view='battle';
+   if(body.action==='startRabbit'||body.action==='startDuoduo'){
+    const key=body.action==='startRabbit'?'event:rabbit':'event:duoduo';
+    if(k.expedition?.target?.key===key&&k.expedition.scene===scene&&k.expedition.server===server)view='battle';
     else problem='挑战记录已更新，请查看当前进度。';
     auto=false;
    }
@@ -352,7 +385,7 @@
  }
  function mutate(action,extra={}){
   if(blocked())return;
-  const needsRevision=['startExpedition','startTurban','startRaid','openRaidChest','startNian','startRabbit','equip','unequip'].includes(action);
+  const needsRevision=['startExpedition','startTurban','startRaid','openRaidChest','startNian','startRabbit','startDuoduo','equip','unequip'].includes(action);
   if(needsRevision&&k.busy)return;
   try{
    const id=Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -957,6 +990,26 @@
   app.append(actions);
   if(envoy)wake=setTimeout(()=>{if(live()&&!busy)render();},Math.min(2147483647,Math.ceil(pass-time())+1));
  }
+ function summerGo(destination){
+  if(!live()||busy||retry||visit||team||!summerStops.includes(scene))return;
+  host.postMessage({type:'box-world:journey-go',rule:'fortune',destination,target:{account:owner,scene,server}},root.location.origin);
+ }
+ function prepareDuoduo(){
+  const d=k.duoduo;
+  if(!d?.nearby||!d.remaining||visit||team){
+   const panel=el('section','ex-arrival');
+   panel.append(el('h1','','战斗达人 · 多多'),el('p','','重温版每次扭蛋可挑战一次，赢了得 16 根手杖。'));
+   if(!team&&!visit&&summerStops.includes(scene))panel.append(button('回扭蛋机',()=>summerGo('machine'),'ex-start',blocked()));
+   app.append(panel);return;
+  }
+  board.prepare({own:{name:profile().name,kunta:k,avatar:k.avatar},rival:foe(d.target),label:'战斗达人 · 多多备战',
+   onFight:()=>{if(!blocked()&&!k.busy&&k.duoduo.remaining)mutate('startDuoduo',{scene,server,confirmed:true});},
+   policy:'点战斗用 1 次机会，退出不退。无需再付费，获胜得 16 根长老的钻石手杖。'});
+  const actions=el('nav','ex-ready ex-summer');
+  actions.append(button('回扭蛋机',()=>summerGo('machine'),'ex-mini',blocked()),
+   el('p','',k.busy?'请先完成其他战斗':'还可挑战 '+d.remaining+' 次　·　本地重绘与数值，不扣精力或道具卡'));
+  app.append(actions);
+ }
  function prepareNian(){
   const n=k.nian;
   if(!n?.tickets||!n.nearby||n.target?.scene!==scene||visit||team){
@@ -1007,6 +1060,18 @@
   panel.append(image(b.target),el('b','',b.target.name+(b.target.depth?' · 第 '+b.target.depth+' 关':'')));
   root.BoxBattleBoard.caseResult(panel.parentNode,b);
   if(b.target.raid)return raidResult(b,panel,controls);
+  if(r.key==='event:duoduo'){
+   const m=r.summer;
+   const lit=m?.lit?'点亮一颗星！':m?.stars===30?'星星集齐了！':'今天已点亮';
+   panel.append(el('p','ex-canes',won?'长老的钻石手杖 +16\n'+lit+'　·　活跃星 '+m.stars+' / 30':'这次没有拿到钻石手杖。'));
+   if(fromDuoduo){
+    controls.className='ex-duoduo-result';
+    controls.append(button('看活跃星',()=>summerGo('stars'),'ex-mini',!!retry));
+    if(k.duoduo.remaining)controls.append(button('再战多多',()=>change('route'),'ex-mini',blocked()));
+    controls.append(button('回扭蛋机',()=>summerGo('machine'),'ex-mini',!!retry));
+   }
+   controls.append(button('返回场景',close,'ex-mini'));panel.append(controls);return;
+  }
   if(r.key==='event:rabbit'){
    panel.append(el('p','',!won?'没能赶走兔子，下次再来！':!r.first?'练习完成 · 不重复发放经验':
     r.xpAdded?(r.rabbitEnvoy?'密使':'普通')+'首胜经验 +'+r.xpAdded:'首胜 · 昆塔已满级'));
@@ -1200,6 +1265,7 @@
   if(!play){dropArena();app.replaceChildren();}
   if(play)combat();
   else if(k&&fromRabbit)prepareRabbit();
+  else if(k&&fromDuoduo)prepareDuoduo();
   else if(k&&fromNian)prepareNian();
   else if(!k||(!route()&&!fromBook)){
    const panel=el('section','ex-arrival');

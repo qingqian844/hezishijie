@@ -1,4 +1,5 @@
 import {festivalBook,isFestival} from './kunta-festival.mjs';
+import {duoduoPasses} from './kunta-duoduo.mjs';
 import {capsules,useCapsule,validCapsule,crystalCapsule,crystalOffer} from './kunta-capsule.mjs';
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
@@ -107,7 +108,7 @@ export function createFortune({activeTrial,walletProjection,purchaseBoxCrystalIt
     const coins={...capsules(state,earned+extra,envoy),envoyToday,earnedToday:today+envoyToday};
     const festival=festivalBook(all("SELECT item_id FROM kunta_items WHERE account=? AND item_id LIKE 'festival:%'",account),coins.draws);
     const ticket=ticketFor('fortune:v4',account,session,server,scene,visitOwner,visitTeamId,day,state?.revision,total,today,awards,coins,crystals,festival.available);
-    const fortune={account,scene,server,day,period,ticket,level,total,weekly,today,dailyLimit,current,last,awards,festival,capsules:coins,crystals,nian:state?.nian?.tickets??0};
+    const fortune={account,scene,server,day,period,ticket,level,total,weekly,today,dailyLimit,current,last,awards,festival,capsules:coins,duoduo:duoduoPasses(state),crystals,nian:state?.nian?.tickets??0};
     return {profile,state,time,fortune,boxCrystals};
   }
   function getFortune(account,ctx){

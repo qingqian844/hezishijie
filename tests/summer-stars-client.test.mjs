@@ -12,7 +12,7 @@ function page(scene='1'){
  const win=new Events(),host=new Events(),calls=[],messages=[],adopted=[];
  const base={account:'7111111',scene,server:20,revision:4};
  let current={...base,inventory:{caps:[]}};
- for(const id of ['stars','status','lit','today','amount','need','leave','track','actions','racing','planting','spirits','item','itemName','rules']){
+ for(const id of ['stars','status','lit','today','amount','need','leave','track','actions','racing','planting','spirits','battle','item','itemName','rules']){
   const el=document.createElement(['leave','track'].includes(id)?'button':'div');el.id=id;document.body.append(el);
  }
  Object.assign(host,{BoxScenes:{current:scene},postMessage:m=>messages.push(m),
@@ -27,7 +27,7 @@ function page(scene='1'){
   const profile={...base,revision:claimed?5:4,inventory:{caps:claimed?[['10371','活跃星套装',0,'Infinity','summer-stars-v1']]:[]}};
   const receipt=claimed?{...calls.find(r=>r.options.body).options.body,hat:'10371',stars:30,at:1375462800000}:null;
   const summerStars={...base,revision:profile.revision,today:15919,history:Array.from({length:n},(_,i)=>15919-i),
-    stars:n,goal:30,lit:n>0,goggles:n*3,ties:4,bottles:30,prize:'10371',owned:claimed,listed:false,ready:n===30&&!claimed,
+    stars:n,goal:30,lit:n>0,goggles:n*3,ties:4,bottles:30,canes:16,prize:'10371',owned:claimed,listed:false,ready:n===30&&!claimed,
     receipt,...(n===30&&!claimed&&{ticket:'a'.repeat(32)})};
   return {profile,summerStars,...claimed&&{receipt:structuredClone(receipt),replayed:false}};
  }
@@ -54,7 +54,7 @@ test('活跃星 · 首日和满星页只从本人房间进入挑战，没满 30 
 
 test('活跃星 · 不接受重复日期、错误奖励、未持有的套装、伪造进度或者过期人物',async()=>{
  for(const change of [r=>r.history[1]=r.history[0],r=>r.today--,r=>r.prize='10372',r=>r.stars++,
-  r=>r.goal=10,r=>r.goggles=-1,r=>r.bottles=-1,r=>delete r.bottles,r=>r.ties=-1,r=>r.ties='2',r=>delete r.ties,r=>r.owned=true,r=>r.server=1,r=>r.ticket='stale',r=>r.revision--]){
+  r=>r.goal=10,r=>r.goggles=-1,r=>r.canes=-16,r=>r.canes=15,r=>delete r.canes,r=>r.bottles=-1,r=>delete r.bottles,r=>r.ties=-1,r=>r.ties='2',r=>delete r.ties,r=>r.owned=true,r=>r.server=1,r=>r.ticket='stale',r=>r.revision--]){
   const {reply,result,el,adopted,find}=page();
   const data=result();change(data.summerStars);await reply(data);
   assert.ok(find('重新读取'));assert.equal(el('track').disabled,true);assert.equal(adopted.length,0);
@@ -120,4 +120,13 @@ test('精灵达人 · 只读本人的奶瓶余额，院子默认显示精灵达�
   assert.equal(messages[0].rule,'summerStars');assert.equal(messages[0].destination,'paradise');
   assert.equal(calls.length,1);
  }
+});
+
+test('战斗达人 · 从星星册前往扭蛋机只读本人手杖，不自动扭蛋或开战',async()=>{
+ const {reply,result,el,messages,calls}=page('boxSchool');
+ await reply(result(1));el('battle').onclick();
+ assert.equal(el('amount').textContent,'手杖 × 16');
+ assert.equal(el('item').src,'canes.svg');assert.equal(el('itemName').textContent,'长老的钻石手杖');
+ el('track').onclick();
+ assert.equal(messages.length,1);assert.equal(messages[0].destination,'machine');assert.equal(calls.length,1);
 });

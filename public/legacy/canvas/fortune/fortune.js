@@ -1,6 +1,6 @@
 (function(root){
   'use strict';
-  let last=false,machine=false,bookOpen=false;
+  let last=false,machine=location.hash==='#summer',bookOpen=false;
   const gifts={wealth:'财神红包',blessing:'福神红包',nian:'年兽来袭'};
   const packet={wealth:[2,4],blessing:[6,1]};
   const natural=n=>Number.isSafeInteger(n)&&n>=0;
@@ -35,6 +35,8 @@
        w.rules.singlePlayerOnly!==true)return false;
     if(!natural(c.envoyToday)||c.envoyToday>v.today||c.earnedToday!==v.today+c.envoyToday||
        c.earnedToday>c.balance+c.spent)return false;
+    const passes=v.duoduo;
+    if(!natural(passes?.used)||typeof passes.active!=='boolean'||passes.active&&!passes.used||!natural(passes.remaining)||passes.draws!==c.draws||passes.remaining!==c.draws-passes.used)return false;
     if(!validBook(v.festival,c.draws))return false;
     if(!body)return !r;
     if(!r||r.ticket!==body.ticket||r.id!==body.id||r.server!==v.server||r.scene!==v.scene||!natural(r.day)||r.day>v.day)return false;
@@ -126,6 +128,7 @@
     note(result?history+'第 '+r.serial+' 次扭蛋 · '+cost+'\n'+(r.gift==='nian'?'遇到年兽！可立即迎战，也能留到以后。':'抽到了'+gifts[r.gift]+'！点右边的「拆开」查看。'):
       r?.action==='unwrap'?history+'拆开'+gifts[r.id]+'，获得 '+loot(r):
       '副本、好友战每日计前 6 场，普通每场 1 枚，密使 2 枚。\n今天获得 '+c.earnedToday+' 枚（含密使加赠 '+c.envoyToday+' 枚），跨周保留。');
+    button(nav,v.duoduo.active?'继续挑战多多':'挑战多多 · '+v.duoduo.remaining+' 次',()=>go('duoduo','fortune',true),'summer-tab',!v.duoduo.remaining&&!v.duoduo.active);
     button(nav,'新春法宝 · '+v.festival.available+' 次',()=>{bookOpen=true;redisplay();},'capsule-tab');
     button(nav,'返回运气榜',()=>{machine=false;redisplay();});
     button(nav,'探险副本',()=>go('trail','fortune',true));
@@ -134,9 +137,10 @@
   }
   function draw(ui){
     const {source:{fortune:v,receipt:r},list,nav,note,button,el,go,check,refresh,redisplay}=ui;
+    if(!v.level)machine=bookOpen=false;
     ui.$('title').textContent=bookOpen?'新春法宝':machine?'隐卫扭蛋机':'隐卫运气榜';
     ui.$('rules').textContent=bookOpen?'重温版 · 主法宝只可同时佩戴一件。卸下后仍在隐卫背包中。':
-      machine?(v.capsules.price===2?'密使体验中 · 每次 2 枚扭蛋币':'普通每次 3 枚扭蛋币，密使 2 枚')+'。也可单独选 6 盒晶，未拆红包会保留。':'重温版 · 每周一北京时间零点结榜，前五名下周领奖。同分先达到者在前。领礼包不扣运气点。';
+      machine?(v.capsules.price===2?'密使体验中 · 每次 2 枚扭蛋币':'普通每次 3 枚扭蛋币，密使 2 枚')+'。可另选 6 盒晶。本地每次扭蛋可挑战多多一次，旧记录也算。':'重温版 · 每周一北京时间零点结榜，前五名下周领奖。同分先达到者在前。领礼包不扣运气点。';
     if(ui.body?.id==='capsule:crystals'&&scope&&
        !wallet.accept?.({boxCrystals:ui.source.boxCrystals,profile:ui.source.profile},scope))
       wallet.refresh?.()?.catch(()=>{});

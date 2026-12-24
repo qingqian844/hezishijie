@@ -1,5 +1,6 @@
 import {randomInt} from 'node:crypto';
 import {dungeonSession} from './battle-hours.mjs';
+import {duoduoPasses,duoduoTarget,duoduoScenes} from './kunta-duoduo.mjs';
 import {nianTarget,nianBonus,nianScenes,rollNian} from './kunta-nian.mjs';
 import {ApiError} from './auth.mjs';
 import {freezeCard,multiplier,settleCard} from './kunta-supplies.mjs';
@@ -18,6 +19,7 @@ export const EXPEDITION_FIELDS=Object.freeze({
  takeOxygen:['action','requestId','expeditionId','scene','server','window'],
  openRaidChest:['action','requestId','areaId','scene','server','confirmed','expectedRevision'],
  startRabbit:['action','requestId','scene','server','envoy','confirmed','expectedRevision'],
+ startDuoduo:['action','requestId','scene','server','confirmed','expectedRevision'],
  startNian:['action','requestId','scene','server','expectedRevision'],
  startTurban:['action','requestId','areaId','scene','server','expectedRevision','envoy','confirmed'],
  startExpedition:['action','requestId','areaId','depth','gate','expectedRevision'],
@@ -50,6 +52,10 @@ export function validateExpedition(body,token){
  }else if(body.action==='startRabbit'){
   if(body.scene!=='5'||typeof body.envoy!=='boolean'||!Number.isSafeInteger(body.server)||body.server<1||body.confirmed!==true)
    fail('RABBIT','请在妞妞小庄确认挑战兔子怪怪。',400);
+ }else if(body.action==='startDuoduo'){
+  if(!duoduoScenes.includes(body.scene)||!Number.isSafeInteger(body.server)||body.server<1||
+     body.confirmed!==true||!Number.isSafeInteger(body.expectedRevision))
+   fail('DUODUO','请在副本入口的扭蛋机确认挑战多多。',400);
  }else if(body.action==='startNian'){
   if(!nianScenes.includes(body.scene)||!Number.isSafeInteger(body.server)||body.server<1)
    fail('SCENE','到隐卫道场或副本入口迎战年兽吧。',400);
@@ -70,7 +76,7 @@ function scoped(b,p){
 // Keep one bounded encounter and a first-clear index on the private Kunta
 // record. Do not mint tower proof, campaign progress or tradable inventory.
 // All writes share the owning Kunta transaction, event and request ledgers.
-export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
+export function createExpeditions({talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
  function finish(account,state,status,time,present=false){
   const b=state.expedition;
   if(b.status!=='active')throw new Error('Expedition already closed');
@@ -79,7 +85,7 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
    key:t.key,areaId:t.id,depth:t.depth,scene:t.scene,xpAdded:0,itemId:null,first:false};
   if(b.oxygen&&status==='expired')record.reason='oxygen';
   const won=status==='won'&&b.enemyHp===0&&b.attacks>0;
-  const nian=t.key==='event:nian',rabbit=t.key==='event:rabbit';
+  const nian=t.key==='event:nian',rabbit=t.key==='event:rabbit',duoduo=t.key==='event:duoduo';
   // No extra reward for a replayed collection grade. A raid win is
   // already unique. A pre-event battle has no session, even during June.
   function rewardXp(){
@@ -96,7 +102,13 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
    record.nianPoints=yearBonus(account,time);
    awardMask(nianMaskPool,items(account),state.nian,record,id=>grant(account,state,id,record.id));
   }
-  if(rabbit){
+  if(duoduo){
+   if(won){
+    if(!present||!duoduoScenes.includes(b.scene)||duoduoPasses(state).used!==b.summerDraw)
+     fail('PRESENCE','请在扭蛋机所在的副本入口完成挑战。');
+    record.summer=talent.battle(account,b.id,time);
+   }
+  }else if(rabbit){
    const envoy=b.rabbitUntil!==null;
    record.rabbitEnvoy=envoy;
    if(won){
@@ -161,9 +173,9 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
   }
   if(!t.raid&&t.depth>0&&b.attacks>0&&(won||status==='lost'))record.fortune=markFortune(account,'dungeon',b.id,status,time);
   if(present&&won&&b.bounty)completeBounty(state,b,record,time);
-  if(present&&won&&!t.raid&&!nian&&!rabbit&&(b.bounty||b.assist))bountyHelp?.finish(account,b,record,time);
+  if(present&&won&&!t.raid&&!nian&&!rabbit&&!duoduo&&(b.bounty||b.assist))bountyHelp?.finish(account,b,record,time);
   if(!t.raid&&present&&won&&t.depth>0)rollNian(state,record,randomInt);
-  if(!rabbit)settleCard(state,b,record,record.dungeonXp?t.xp*2:0);
+  if(!rabbit&&!duoduo)settleCard(state,b,record,record.dungeonXp?t.xp*2:0);
   b.receipt=record;
   if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');
   state.revision++;write(account,state);
@@ -179,7 +191,7 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
  }
  function act(p,state,body,derive,present){
   const account=p.account,time=now();
-  const nian=body.action==='startNian',rabbit=body.action==='startRabbit';
+  const nian=body.action==='startNian',rabbit=body.action==='startRabbit',duoduo=body.action==='startDuoduo';
   if(body.action==='openRaidChest'){
    const hat=expeditionHatNeeded(p,time);
    if(hat)fail('GEAR','请戴好'+hat+'再来开箱。');
@@ -192,7 +204,7 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
   }
   const raid=body.action==='startRaid'?raidFor(body.areaId):null;
   const december=body.action==='startTurban';
-  if(body.action==='startExpedition'||nian||raid||rabbit||december){
+  if(body.action==='startExpedition'||nian||raid||rabbit||duoduo||december){
    if(december){
     if(!present||body.scene!==p.scene||body.server!==p.server)fail('SCENE','请在对应的黄巾守将面前重新打开挑战。');
     if(body.areaId===2302&&body.envoy!==!!activeTrial(account,time))fail('TURBAN_CHANGED','密使状态已变化，请重新查看张角的奖励。');
@@ -200,11 +212,13 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
    if(rabbit&&(!present||body.scene!==p.scene||body.server!==p.server))fail('SCENE','请回到原站台的妞妞小庄。');
    const pass=rabbit&&activeTrial(account,time);
    if(rabbit&&body.envoy!==!!pass)fail('RABBIT_CHANGED','密使体验状态变化，请重新核对首胜奖励。');
+   if(duoduo&&(body.scene!==p.scene||body.server!==p.server||!present))fail('SCENE','请回到挑战多多的副本入口。');
    if(nian&&(body.scene!==p.scene||body.server!==p.server||!present))fail('SCENE','房间已切换，请重新打开年兽挑战。');
    const requirements=raid?.campus?raid.campus.guards.flatMap(expeditionStages):raid?.requires?expeditionStages(raid.requires):null;
    const entry=raid?enterRaid(state,body,time,requirements,spendEnergy):null;
-   const target=entry?entry.target:rabbit?pastureRabbit():nian?nianTarget(p.scene):expeditionTarget(body.areaId,december?0:body.depth);
-   const rules=expeditionRules(nian||rabbit||december?0:body.gate);
+   const target=entry?entry.target:duoduo?duoduoTarget(p.scene):rabbit?pastureRabbit():nian?nianTarget(p.scene):expeditionTarget(body.areaId,december?0:body.depth);
+   const gate=nian||rabbit||duoduo||december?0:body.gate;
+   const rules=expeditionRules(gate);
    if(!Number.isSafeInteger(p.server)||p.server<1||p.scene!==target.scene||p.visitOwner||p.visitTeamId)
     fail('SCENE','请先回到这处探险入口所在的公共场景。');
    const hat=expeditionHatNeeded(p,time);
@@ -217,13 +231,18 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
     state.nian.tickets--;
     combat.attackDamage+=nianBonus(privateLoadout);
     rules.energy=0;
+   }else if(duoduo){
+    const passes=duoduoPasses(state);
+    if(!passes.remaining)fail('TICKET','还没有挑战机会。去扭蛋机转一次吧！');
+    state.duoduoUsed=passes.used+1;
+    rules.energy=0;
    }else if(rabbit)rules.energy=0;
    else if(entry)rules.energy=entry.energy;
    else spendEnergy(state,time,rules.energy);
    if(body.gate===1)combat.attackDamage+=2;
    if(body.gate===2)combat.maxHp+=16;
    if(body.gate===3)rules.counterDamage=4;
-   state.expedition={id:uuid(),kind:'expedition',status:'active',server:p.server,scene:p.scene,gate:nian||rabbit||december?0:body.gate,
+   state.expedition={id:uuid(),kind:'expedition',status:'active',server:p.server,scene:p.scene,gate,
     target,rules,combat,ownedLoadout:privateLoadout,turn:0,playerHp:combat.maxHp,playerMaxHp:combat.maxHp,
     enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,attacks:0,defends:0,focusUsed:false,lastMove:null,
     startedAt:time,nextTurnAt:time,expiresAt:time+rules.expiryMs,endedAt:null,receipt:null,log:[]};
@@ -234,6 +253,7 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
      throw Error('Raid entry collision');
    }
    // The local replay locks the XP tier at entry, including during expiry.
+   if(duoduo)state.expedition.summerDraw=state.duoduoUsed;
    if(rabbit)state.expedition.rabbitUntil=pass?.expiresAt??null;
    if(december)state.expedition.december=true;
    if(present&&target.envoyMask&&(!december||body.envoy)){
@@ -241,8 +261,8 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
     if(trial)state.expedition.envoyUntil=trial.expiresAt;
    }
    if(present&&target.bossMask)state.expedition.bossTrial=true;
-   if(present&&!entry&&!nian&&!rabbit)bountyHelp?.bind(account,state.expedition,time);
-   if(present&&!entry&&!rabbit&&bountyTarget(state,target,time)){
+   if(present&&!entry&&!nian&&!rabbit&&!duoduo)bountyHelp?.bind(account,state.expedition,time);
+   if(present&&!entry&&!rabbit&&!duoduo&&bountyTarget(state,target,time)){
     const {day,id}=currentBounty(state,time);
     state.expedition.bounty={day,id};
    }
@@ -250,7 +270,7 @@ export function createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,
     const session=dungeonSession(time);
     if(session)state.expedition.dungeonSession=session;
    }
-   if(!rabbit)freezeCard(state,state.expedition);
+   if(!rabbit&&!duoduo)freezeCard(state,state.expedition);
    state.revision++;write(account,state);
    return {growth:null,message:'开始挑战'+target.name};
   }
