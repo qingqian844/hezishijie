@@ -40,7 +40,7 @@
     // workshop/PK panels. The three links keep their individual cascade slots.
     {rooms:['garage','garageInventory'],id:'garageGrowth',title:'我的赛车',files:['local-garage-growth.css?v=video-519']},
     {rooms:['garage'],id:'garagePK',title:'赛车对战',files:['local-garage-pk.css?v=video-508']},
-    {rooms:['garage'],id:'garageWorkshop',title:'车库市场',files:['local-garage-workshop.css?v=video-519']}
+    {rooms:['garage'],id:'garageWorkshop',title:'车库市场',files:['local-garage-workshop.css?v=video-529']}
   ];
   function prepareStyles(scene){return Promise.all(styleJobs(scene));}
   // First login, prepared travel and ordinary walks share this boundary.
@@ -82,7 +82,7 @@
       jobs.push(loadActivity('local-garage-growth.js?v=video-519','BoxGarageGrowth','我的赛车','init'));
       if(scene==='garage')jobs.push(
         loadActivity('local-garage-pk.js?v=video-508','BoxGaragePK','赛车对战','init'),
-        loadActivity('local-garage-workshop.js?v=video-519','BoxGarageWorkshop','车库市场','init')
+        loadActivity('local-garage-workshop.js?v=video-529','BoxGarageWorkshop','车库市场','init')
       );
     }
     if(scene==='farm'&&root.document.getElementById('farmActivitiesAnchor')){

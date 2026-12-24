@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {createGarageWorkshopHarness,settle}=require('./helpers/garage-workshop-client-harness.cjs');
 const copy=value=>JSON.parse(JSON.stringify(value));
 async function fixture(t,{starter=true}={}){
- const {createStore}=await import('../server/store.mjs');let time=2000000000000,drift=0,number=9700000,hold='',transform=null,rejectNext=false;
+ const {createStore}=await import('../server/store.mjs');let time=Date.parse("2033-06-01T03:33:20Z"),drift=0,number=9700000,hold='',transform=null,rejectNext=false;
  const presence=new Map(),calls=[],harnesses=[];
  const store=createStore({filename:':memory:',now:()=>time,accountNumber:()=>String(++number),getLiveActor:account=>presence.get(account),getPresence:account=>presence.get(account)||{online:false,authenticated:false}});
  const a=store.createUser({name:'研发市场甲',passwordHash:'scrypt$isolated-workshop-client'}).account,b=store.createUser({name:'研发市场乙',passwordHash:'scrypt$isolated-workshop-client'}).account;

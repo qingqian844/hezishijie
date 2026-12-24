@@ -14,14 +14,15 @@ const validRequest=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{8,80}$/.test(id);
 
 export function checkSnowOrder(body){
  const {id,price,currency}=SNOW_ENTRY;
- if(body.confirmed!==true||body.offerId!==id||body.price!==price||body.currency!==currency||
+ if(body.confirmed!==true||body.offerId!==id||![price,Math.ceil(price*4/5)].includes(body.price)||body.currency!==currency||
     !Number.isSafeInteger(body.server)||!Number.isSafeInteger(body.expectedEnergy)||body.expectedEnergy<0||
     typeof body.marketReceiptId!=='string'||!body.marketReceiptId||body.marketReceiptId.length>160)
   fail(400,'ORDER','请核对雪小鸭的价格和所需能量。');
 }
 
-export function buySnow({profile,body,data,time,uuid,capacity,rulesVersion}){
- const {id,name,price,currency}=SNOW_ENTRY;
+export function buySnow({profile,body,data,time,uuid,capacity,rulesVersion,offer=SNOW_ENTRY}){
+ const {id,name,price,currency}=offer;
+ if(price!==body.price)fail(409,'ORDER','请重新核对雪小鸭的价格。');
  if(data.cars.some(c=>snowModel(c.id))||data.snowHistory?.length)
   fail(409,'OWNED','已拥有冰雪系列，请点车库中的小车继续研发。');
  if(data.cars.length>=capacity)fail(409,'FULL','赛车已满，暂时不能购买。');
@@ -36,14 +37,14 @@ export function buySnow({profile,body,data,time,uuid,capacity,rulesVersion}){
   priceProvenance:SNOW_ENTRY.priceProvenance,missionMode:'purchase',reward:null};
 }
 
-export function validSnowPayment(data,detail,maxEnergy){
+export function validSnowPayment(data,detail,maxEnergy,price=SNOW_ENTRY.price){
  const rows=data.cars.filter(c=>snowModel(c.id));
  const [car]=rows;
  return rows.length===1&&car.id===SNOW_ENTRY.id&&car.instanceId===detail.instanceId&&car.receivedAt===detail.createdAt&&
   car.xp===0&&validRequest(detail.requestId)&&detail.currency==='energy'&&detail.quantity===1&&
   detail.resourceBefore===0&&detail.resourceAfter===1&&Number.isSafeInteger(detail.energyBefore)&&
-  detail.energyBefore<=maxEnergy&&detail.energyBefore>=SNOW_ENTRY.price&&
-  detail.energyAfter===detail.energyBefore-SNOW_ENTRY.price&&data.energy===detail.energyAfter;
+  detail.energyBefore<=maxEnergy&&detail.energyBefore>=price&&
+  detail.energyAfter===detail.energyBefore-price&&data.energy===detail.energyAfter;
 }
 
 // A single vehicle keeps its instance, parking, XP and accessories. The four

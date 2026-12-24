@@ -1338,3 +1338,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/life/catalog` 的 `talentSeeds` 单列三款仅限兑换的种子。普通种子目录与农场市场的货架顺序不变。`GET /api/farm` 本人视图中的 `farm.talentGarden` 返回当前 `version, round, last, collected`。背包按本地目录展示种子和特殊收获物。
 - `POST /api/farm/action` 增加 `action:talentSeed`。只接受 `server, requestId, offerVersion, round, confirmed:true, currency:magic, cropId, unitPrice`。校验本人农场、站台、报价、仓库容量和水晶余额。`farm_receipts` 按本人订单号和轮次分别唯一，原单重试返回原 `exchange` 及当前库存。订单、扣水晶和入仓同事务，不改盒币或盒晶。
 - `sow` 沿用 `cropId`。达人作物的照料和手动采收携带 `plot, cropId, plantedAt`。按服务端植株身份和实际成熟状态结算，每株只发一次头绳。回执中 `talentProduce` 含本次产量及独立仓库的前后数量，`summer` 对应同一笔农场收据。任务校验只在播种和收获时接受这三个新增编号。批量和单项普通出售都不交易活动收获物。
+
+### 第 529 批 · 车车商城车展报价
+- `GET /api/garage/workshop/catalog` 和工坊快照在活动期间附 `expo`，包括版本、年份、起止毫秒及折后百分比 80。开放日为北京时间 5 月 9 日零点至 23 日零点前。赛车和道具保留 `listPrice`，`price` 是单买一份的实际扣款。多件订单以原价总额统一八折向上取整，不能简单将单件现价相乘。
+- 沿用 `POST /api/garage/workshop/action`。先经 `openMarket`，开窗单记录本届车展年份。车展期间的 `buyMarket` 多传 `server, expoYear, totalPrice, confirmed:true` 并检查本人实时车库。购车、盒晶商品和车位卡继续传原有字段，按实际报价校验。服务端确定商品、数量、费用和增量。跨开幕、闭幕和跨届报价均须重新开窗，返回 409 `GARAGE_EXPO_QUOTE`。原单重发仍给首次结果。
+- 折扣收据含 `requestId` 和 `expo.{version,year,percent,listPrice,original,saved}`，随订单记录，任务 1010 按开窗、实付和入库量重新核对。客户端保留确认时的余额和库存，并按下单时的规则读取历史收据。原有非活动订单、设备收据及旧存档无须改表。

@@ -83,9 +83,9 @@ export const PARKING_CARDS=Object.freeze([5,6].map(space=>{
   priceProvenance:'local-parking-v1',originalPrice:null});
 }));
 export const parkingOffer=id=>PARKING_CARDS.find(row=>row.id===id);
-export function buyParkingCard({profile,body,data,time,receiptId,rulesVersion}){
- const offer=parkingOffer(body.offerId),before=parkingView(data);
- if(!offer||body.price!==offer.price||body.currency!==offer.currency)fail('PRICE','请核对车位卡的能量价格。');
+export function buyParkingCard({profile,body,data,time,receiptId,rulesVersion,offer=parkingOffer(body.offerId)}){
+ const before=parkingView(data);
+ if(!offer?.card||body.price!==offer.price||body.currency!==offer.currency)fail('PRICE','请核对车位卡的能量价格。');
  if(garageBuildingLevel(data)<offer.level)fail('LEVEL','需要车库达到 '+offer.level+' 级。');
  if(data.parkingCards?.[offer.card])fail('OWNED','这个车位已开放，请回去停车。');
  if(body.parkingVersion!==before.version||body.expectedEnergy!==data.energy)

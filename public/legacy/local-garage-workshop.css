@@ -206,3 +206,14 @@
 #garageWorkshopLayer [data-snow] .garage-workshop-offer{padding-inline:1px}
 #garageWorkshopLayer [data-snow] .garage-workshop-offer-amount{font-size:13px}
 #garageWorkshopLayer [data-snow] .garage-workshop-offer-price{font-size:15px;white-space:nowrap}
+
+#garageWorkshopLayer .garage-workshop-panel.garage-workshop-market[data-market-tab]:has(.garage-expo-note,.garage-expo-expired)::after{content:none}
+#garageWorkshopLayer .garage-expo-note{position:absolute;top:91.6%;left:9%;right:9%;margin:0;text-align:center;color:#fff1aa;background:#153858;border-radius:10px;font:bold 14px/24px sans-serif}
+#garageWorkshopLayer .garage-expo-expired{position:absolute;left:5%;right:5%;top:24.7%;bottom:12.5%;margin:0;text-align:center;color:#164568;background:linear-gradient(#fff,#cbf0ff);border:4px ridge #70c7e4;border-radius:14px;padding:22px 8px;font:bold 17px/25px sans-serif}
+#garageWorkshopLayer .garage-expo-expired img{width:64px;height:64px}
+#garageWorkshopLayer .garage-expo-expired h3{margin:8px auto 16px;font:bold 25px/30px sans-serif}
+#garageWorkshopLayer .garage-expo-expired p{margin:6px auto}
+#garageWorkshopLayer .garage-workshop-market:has(.garage-expo-expired) .garage-workshop-retry{top:73%;right:37.5%;width:25%;height:44px;color:#314207;background:linear-gradient(#f0ffbe,#a4ce45);border:3px solid #80a326;border-radius:22px;font:bold 18px sans-serif}
+#garageWorkshopLayer .garage-workshop-market:has(.garage-expo-expired) .garage-workshop-status{padding:4px 10px}
+#garageWorkshopLayer .garage-expo-price{color:#ffe666}
+#garageWorkshopLayer .garage-expo-price s{margin-right:9px;color:#d8efff;font-size:14px}

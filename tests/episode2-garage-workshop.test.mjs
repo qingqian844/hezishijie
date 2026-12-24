@@ -16,7 +16,7 @@ const tables=['users','claims','garage_state','mission_progress','mission_receip
 const rejected=(fn,code)=>assert.throws(fn,error=>error.code===code);
 function fixture(t){
  const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,'garage-workshop-')),filename=join(directory,'world.sqlite');
- let time=2000000000000,serial=9320000,nonce=0,store;const presence=new Map(),connections=[];
+ let time=Date.parse("2033-06-01T03:33:20Z"),serial=9320000,nonce=0,store;const presence=new Map(),connections=[];
  const open=()=>store=createStore({filename,now:()=>time,accountNumber:()=>String(++serial),getLiveActor:account=>presence.get(account),getPresence:account=>presence.get(account)||{online:false,authenticated:false}});open();
  function inspect(fn){const db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');try{return fn(db);}finally{db.close();}}
  const rows=table=>inspect(db=>db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all());
