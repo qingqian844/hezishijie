@@ -203,6 +203,47 @@
       }
       left.append(slots);
     }
+    // The April 2013 guide describes the flight preview before summoning.
+    // Looking at a butterfly must never select, summon or send it.
+    function flightGuide(panel,right,own,rules,summon,full){
+      const kinds=make('div','farm-flight-kinds'),card=make('div','farm-flight-preview');
+      const title=make('b'),yieldText=make('span');
+      const time=ui.duration(rules.butterflyDurationMs).replace(/分0秒$/,'分钟');
+      card.setAttribute('role','status');card.setAttribute('aria-atomic','true');
+      const buttons=new Map();
+      let hover=null,focus=null,choice=species(selected)||catalog.kinds[0];
+      const harvest=kind=>colour(kind.base)+' ×'+catalog.normal+' · 减速后 ×'+catalog.reduced;
+      function show(){
+        const kind=hover||focus||choice;
+        card.dataset.base=kind.base;
+        title.textContent=(kind!==choice?'预览':own?'已选':'图鉴')+' '+kind.name+' · '+time;
+        yieldText.textContent=harvest(kind);
+        card.replaceChildren(icon(kind.id),title,yieldText);
+      }
+      function mark(){
+        for(const [kind,btn] of buttons)btn.setAttribute('aria-pressed',String(choice===kind));
+        if(own&&!full){
+          summon.textContent='召唤'+choice.name+' · '+(rules.butterflyCost??3)+' 水晶';
+          summon.title='召唤'+choice.name;
+        }
+        show();
+      }
+      for(const kind of catalog.kinds){
+        const btn=buttonIn(panel,'farm-flight-kind','选择'+kind.name,()=>{
+          hover=focus=null;choice=kind;
+          if(own)selected=kind.id;
+          mark();
+        });
+        btn.append(icon(kind.id),make('b','',kind.name),make('small','',colour(kind.base)));
+        btn.setAttribute('aria-description',time+'，'+harvest(kind));
+        btn.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch'){hover=kind;show();}});
+        btn.addEventListener('pointerleave',()=>{if(hover===kind){hover=null;show();}});
+        btn.addEventListener('focus',()=>{hover=null;focus=kind;show();});
+        btn.addEventListener('blur',()=>{if(focus===kind){focus=null;show();}});
+        buttons.set(kind,btn);btn.disabled=ui.busy;kinds.append(btn);
+      }
+      mark();right.append(kinds);panel.append(card);
+    }
     function house(panel,resources){
       if(!catalog){panel.append(make('p','farm-readonly','请刷新，重新载入蝴蝶图鉴。'));return;}
       const own=ui.own(),items=resources.butterflies||[],rules=ui.rules;
@@ -239,14 +280,6 @@
       release.disabled=ui.busy||!target||!chosen||ui.farm.pollen?.releasesLeft===0;
       left.append(release);columns.append(left);
       right.append(make('h3','',own?'选一只蝴蝶':'蝴蝶图鉴'));
-      const kinds=make('div','farm-flight-kinds');
-      for(const kind of catalog.kinds){
-        const btn=buttonIn(panel,'farm-flight-kind','选择'+kind.name,()=>{selected=kind.id;ui.paint();});
-        btn.append(icon(kind.id),make('b','',kind.name),make('small','',colour(kind.base)));
-        btn.setAttribute('aria-pressed',String(selected===kind.id));
-        btn.disabled=ui.busy||!own;kinds.append(btn);
-      }
-      right.append(kinds);
       const cost=rules.butterflyCost??3,full=own&&items.length>=limit;
       const inventory=make('div','farm-butterfly-inventory');
       inventory.append(make('b','','我的蝴蝶：'+items.length));
@@ -258,6 +291,7 @@
       });
       summon.title=full?'放飞一只或开启新的蝶位':'召唤'+species(selected).name;
       summon.disabled=ui.busy||!own||!(resources.magicCrystals>=cost)||full;
+      flightGuide(panel,right,own,rules,summon,full);
       inventory.append(summon);right.append(inventory);columns.append(right);
       panel.append(columns);
       if(own)panel.append(collection(panel,ui.farm.pollen));

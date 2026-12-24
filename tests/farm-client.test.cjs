@@ -228,7 +228,7 @@ test('seed study waits for committed material consumption and server-ready colle
 test('butterfly home uses real accepted-friend results and the selected owned instance',async()=>{
   const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()}),farm={...makeFarm(),magicCrystals:3,butterflies:[{id:'owned-server-butterfly',createdAt:90000}],breeding:[]};await e.load(farm);e.api.showButterflies();assert.equal(e.requests[2].url,'/api/friends');assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);
   e.requests[2].resolve({friends:[{account:'REAL-ACCEPTED',name:'实际好友'}]});await settle();assert.equal(e.get('.farm-friend-choice').children[0].textContent,'实际好友（REAL-ACCEPTED）');label(e,'放飞蝴蝶到好友农场').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[3].options.body)),{action:'butterfly',owner:'REAL-ACCEPTED',butterflyId:'owned-server-butterfly'});
-  const target={...makeFarm(),owner:{account:'REAL-ACCEPTED',name:'实际好友'},visitors:[{id:'owned-server-butterfly',sender:{account:'TEST-1',name:'种田小盒子'}}]};e.ack(e.requests[3],{...farm,butterflies:[]},{viewerResources:{magicCrystals:3,butterflies:[]},targetFarm:target});await settle();assert.equal(e.get('.farm-owner').textContent,'种田小盒子的农场');assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);assert.equal(e.get('.farm-butterfly-inventory').textContent,'我的蝴蝶：0召唤 · 3 水晶');
+  const target={...makeFarm(),owner:{account:'REAL-ACCEPTED',name:'实际好友'},visitors:[{id:'owned-server-butterfly',sender:{account:'TEST-1',name:'种田小盒子'}}]};e.ack(e.requests[3],{...farm,butterflies:[]},{viewerResources:{magicCrystals:3,butterflies:[]},targetFarm:target});await settle();assert.equal(e.get('.farm-owner').textContent,'种田小盒子的农场');assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);assert.equal(e.get('.farm-butterfly-inventory').textContent,'我的蝴蝶：0召唤珍蝶 · 3 水晶');
 });
 
 test('visiting releases the viewer butterfly to that real owner while summon and planting stay disabled',async()=>{
@@ -789,4 +789,60 @@ test('看邻居名片再次核验牌号，离开、回执不符、对方撤牌�
     if(kind==='revoked'||kind==='wrong')assert.ok(label(e,'刷新农场邻居'));else assert.equal(e.get('#farmModal'),null);
     assert.ok(e.requests.every(req=>!req.url.startsWith('/api/friends')));
   }
+});
+
+test('蝴蝶图鉴 · 悬停和聚焦预览时间、主色与减速产量，浏览不会换掉待召唤种类',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),catalog=lifeCatalog();
+  const field={...makeFarm(),magicCrystals:12,visitors:[],butterflies:[],pollen:{flights:[],stock:{red:4},releasesLeft:5}};
+  const e=setup({catalog});
+  await e.load(field);e.api.showButterflies();e.requests[2].resolve({friends:[]});await settle();
+  const card=()=>e.get('.farm-flight-preview'),summon=()=>label(e,'召唤一只蝴蝶');
+  assert.match(card().textContent,/已选 珍蝶 · 5分钟红色花粉 ×2 · 减速后 ×1/);
+  assert.equal(card().getAttribute('role'),'status');
+  for(const k of catalog.pollen.kinds){
+    const b=label(e,'选择'+k.name),base=catalog.pollen.colours.find(c=>c.id===k.base);
+    b.emit('pointerenter',{pointerType:'mouse'});
+    assert.equal(card().dataset.base,k.base);
+    assert.ok(card().textContent.includes(k.name+' · 5分钟'+base.name+' ×2'));
+    assert.match(b.getAttribute('aria-description'),/5分钟.*减速后 ×1/);
+    assert.equal(summon().textContent,'召唤珍蝶 · 3 水晶');
+    assert.equal(label(e,'选择珍蝶').getAttribute('aria-pressed'),'true');
+    b.emit('pointerleave');assert.match(card().textContent,/已选 珍蝶/);
+  }
+  const ring=label(e,'选择环蝶');ring.emit('focus');
+  assert.match(card().textContent,/预览 环蝶.*紫色花粉 ×2/);
+  ring.emit('blur');assert.match(card().textContent,/已选 珍蝶/);
+  const blue=label(e,'选择灰蝶');blue.emit('pointerenter',{pointerType:'touch'});
+  assert.match(card().textContent,/已选 珍蝶/);blue.click();
+  assert.match(card().textContent,/已选 灰蝶.*白色花粉 ×2/);
+  assert.equal(summon().textContent,'召唤灰蝶 · 3 水晶');
+  assert.equal(label(e,'选择珍蝶').getAttribute('aria-pressed'),'false');
+  ring.emit('pointerenter',{pointerType:'pen'});
+  assert.match(card().textContent,/预览 环蝶/);
+  assert.equal(e.requests.length,3);assert.equal(field.magicCrystals,12);
+  assert.deepEqual(field.pollen.stock,{red:4});assert.equal(field.butterflies.length,0);
+  summon().click();assert.equal(e.requests[3].options.body.kind,'blue');
+  assert.equal(e.requests[3].options.body.action,'summonButterfly');
+});
+
+test('蝴蝶图鉴 · 读取当前图鉴的时间与份数，满位可查，访客可查看但不能替农场主召唤',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),catalog=structuredClone(lifeCatalog());
+  catalog.rules.farm.butterflyDurationMs=127000;
+  catalog.pollen.normal=4;catalog.pollen.reduced=2;
+  const e=setup({catalog}),field={...makeFarm(),magicCrystals:30,visitors:[],
+    butterflies:[{kind:'pearl',id:'b1'}],pollen:{stock:{},flights:[],releasesLeft:5,
+      house:{capacity:1,levels:[1,3,5,7],price:1,fastSlot:1,overflow:0}}};
+  await e.load(field);e.api.showButterflies();e.requests[2].resolve({friends:[]});await settle();
+  label(e,'选择闪蝶').click();
+  assert.match(e.get('.farm-flight-preview').textContent,/已选 闪蝶 · 2分7秒紫色花粉 ×4 · 减速后 ×2/);
+  const button=label(e,'召唤一只蝴蝶');assert.equal(button.disabled,true);assert.equal(button.textContent,'蝶位已满');
+  const old=label(e,'选择环蝶');
+  e.api.setOwner('REAL-FRIEND');await settle();
+  e.ack(e.requests[3],{...makeFarm(),owner:{account:'REAL-FRIEND',name:'好友家'},visitors:[]},{readOnly:true});await settle();
+  label(e,'放养蝴蝶').click();
+  const before=e.requests.length;
+  label(e,'选择绢蝶').click();old.click();
+  assert.match(e.get('.farm-flight-preview').textContent,/图鉴 绢蝶.*白色花粉 ×4/);
+  assert.equal(e.get('.farm-pollen-stock'),null);assert.ok(label(e,'召唤一只蝴蝶').disabled);
+  label(e,'召唤一只蝴蝶').click();assert.equal(e.requests.length,before);
 });
