@@ -12,6 +12,14 @@ import {awardDojoMaterials,spendEnergy} from './kunta-dojo.mjs';
 // A solo fight against a public equipment snapshot, NOT a pending/accepted
 // realtime duel. It never writes the other player's profile or mission state.
 const pageSize=6,limit=6;
+// January 6, 2013 dojo update (official announcement 112). Keep the older
+// rules when replaying earlier events, including the 2012 summer season.
+const mentorUpdate=Date.parse('2013-01-06T06:00:00+08:00');
+function mentorAction({mode,target,opponent}){
+ if(mode==='recruit')return target===opponent?'recruit':'takeover';
+ if(mode==='graduate')return 'graduate';
+ return null;
+}
 const terms={
  won:{xp:119,coins:56,orders:10},
  lost:{xp:56,coins:38,orders:3}
@@ -94,6 +102,8 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   earned_day INTEGER NOT NULL, earned_at INTEGER NOT NULL,CHECK(dojo<>champion)
  ) STRICT;
  CREATE INDEX IF NOT EXISTS kunta_spar_recent ON kunta_events(account,created_at) WHERE source_kind='sparring';
+ CREATE INDEX IF NOT EXISTS kunta_dismissed_days ON kunta_actions(account,json_extract(result,'$.dismissal.day'))
+  WHERE json_extract(result,'$.dismissal.day') IS NOT NULL;
  CREATE INDEX IF NOT EXISTS kunta_dojo_supporters ON kunta_dojo_titles(champion,earned_day,earned_at);`);
  const mentors=createMentors({db,one,all,run,read});
  const blocked=(a,b)=>!!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);
@@ -104,6 +114,20 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   return all(`SELECT json_extract(payload,'$.mode') AS mode,json_extract(payload,'$.target') AS target,json_extract(payload,'$.opponent') AS opponent
    FROM kunta_events WHERE account=? AND source_kind='sparring' AND created_at>=? AND created_at<?`,account,start,start+86400000);
  };
+ // Read the actual settled fights and dismissals. These receipts survive
+ // station changes and retain the opponent even when a pupil changes schools.
+ function dismissed(account,today){
+  return !!one("SELECT 1 FROM kunta_actions WHERE account=? AND json_extract(result,'$.dismissal.day')=? LIMIT 1",account,today);
+ }
+ function allowances(viewer,time,today,history){
+  if(time<mentorUpdate)return null;
+  const left={recruit:1,takeover:1,graduate:1,dismiss:dismissed(viewer,today)?0:1};
+  for(const fight of history){
+   const type=mentorAction(fight);
+   if(type)left[type]=0;
+  }
+  return left;
+ }
  function master(account,today){
   const row=one('SELECT champion FROM kunta_dojo_titles WHERE dojo=? AND earned_day=?',account,today);
   return row&&!blocked(account,row.champion)?row.champion:null;
@@ -180,13 +204,16 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   if(!self)fail('ENROLL','先在密道登记成为隐卫吧！');
   const time=now(),today=day(time),history=played(viewer,today);
   return {day:today,resetAt:startOf(today+1),limit,history,cost:KUNTA_RULES.combatEnergy,
+   mentorDaily:allowances(viewer,time,today,history),
    venue:owner(viewer,target,today),roster:list(viewer,tab,page,self.totalXp,history)};
  }
  function dismiss(profile,body){
   requireHere(profile);
-  const {account:master}=profile,{target:pupil,seat}=body;
-  if(body.server!==profile.server||body.day!==day(now())||pupil===master||blocked(master,pupil)||
-     !mentors.leave(master,pupil,seat))changed();
+  const {account:master}=profile,{target:pupil,seat}=body,time=now();
+  if(body.server!==profile.server||body.day!==day(time)||pupil===master||blocked(master,pupil)||
+     mentors.held(master,pupil)!==seat)changed();
+  if(time>=mentorUpdate&&dismissed(master,body.day))fail('DAILY','今天已逐出过一名徒弟，明天再来吧！');
+  if(!mentors.leave(master,pupil,seat))changed();
   return {dismissal:{master,pupil,seat,day:body.day},message:'已将徒弟逐出师门。'};
  }
  function settle(profile,state,body,scoreChallenge){
@@ -207,6 +234,11 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   if(rival.account!==body.opponent||rival.kunta.revision!==body.opponentRevision)changed();
   if(history.some(r=>r.mode===body.mode&&(r.target===target||r.opponent===rival.account)))
    fail('PLAYED',graduate?'今天已经向这位师父请教过了。':recruit?'你今天已经收过他了，明天再来吧！':'哈哈，今天已经挑战过他啦，去其它道场看看吧！');
+  const type=mentorAction({mode:body.mode,target,opponent:rival.account});
+  if(time>=mentorUpdate&&type&&history.some(fight=>mentorAction(fight)===type)){
+   const name={recruit:'收徒',takeover:'抢徒弟',graduate:'反抗师父'}[type];
+   fail('DAILY','今天的「'+name+'」机会已用完，明天再来吧！');
+  }
   const me=fighter(profile,project(account)),enemy=fighter(rival,rival.kunta);
   spendEnergy(state,time,KUNTA_RULES.combatEnergy);
   const {rounds,outcome}=playSparring(me,enemy);

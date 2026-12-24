@@ -100,8 +100,11 @@ test('a title sends the challenger to the master, not the pupil; skip playback d
  await ack();pick('跳过');e.tick(110000);assert.equal(view(),'result');
  assert.equal(last(),req);assert.equal(e.timerCount,0);
  pick('知道了');await ack();assert.equal(view(),'visit');
- if(e.button('抢徒弟')){pick('抢徒弟');assert.equal(view(),'limit');pick('确定');}
- else assert.match(e.get('.sv-holder').textContent,/青松/);
+ if(e.button('抢徒已用')){
+  assert.equal(e.button('抢徒已用').disabled,true);
+  assert.match(e.get('.sv-holder').textContent,/雨点/);
+ }else assert.match(e.get('.sv-holder').textContent,/青松/);
+ assert.equal(x.world.getSparring(a).visit.mentorDaily.takeover,0);
  assert.equal(x.world.getSparring(a).visit.history.length,1);
 });
 test('lost response, invalid turn data and durable retry use the same nonce, never award twice',async t=>{
@@ -470,4 +473,36 @@ test('我的师门 · 明细展示师徒经验，失联后按原收据核对，�
  assert.match(e.get('.family-note').textContent,/上次领取.*20.*不重复/);
  pick('刷新明细');await ack();assert.match(e.get('.family-note').textContent,/余下 8/);
  pick('返回师门');assert.equal(view(),'family');
+});
+
+test('师徒日限 · 师门面板刷新后保留昨天的两名徒弟，今天只能逐出一名，次日刷新可再逐出',async t=>{
+ const {x,a,b,c,e,ack,pick,view,last}=await fixture(t,{search:'?school=1'});
+ startSchool(x,a,b);x.advance(86400000);startSchool(x,a,c);
+ x.advance(86400000);await ack();
+ const meter=()=>e.get('.family-daily').textContent;
+ assert.match(meter(),/反抗 1.*收徒 1.*抢徒 1.*踢徒 1.*零点重置/);
+ pick('逐出 竹影');assert.match(e.app.textContent,/每天只能逐出一人/);pick('取消');
+ assert.match(meter(),/踢徒 1/);
+ pick('逐出 竹影');pick('确定逐出');await ack();await ack();
+ assert.match(meter(),/反抗 1.*收徒 1.*抢徒 1.*踢徒 0/);
+ const current=last();assert.ok(e.button('逐出 雨点').disabled);pick('逐出 雨点');
+ assert.equal(view(),'family');assert.equal(last(),current);
+ x.advance(86400000);pick('刷新名单');await ack();
+ assert.match(meter(),/踢徒 1/);assert.ok(!e.button('逐出 雨点').disabled);
+ assert.equal(e.all('.family-empty').length,3);
+});
+
+test('师徒日限 · 收过一人后仍能拜访、普通挑战，收徒按钮停用，名单回包越界时不能继续',async t=>{
+ const {x,a,b,c,e,pick,view,ack,last}=await fixture(t);
+ startSchool(x,a,c);await ack();pick('拜访 竹影 Lv1 的道场');await ack();
+ assert.ok(e.button('收徒已用').disabled);
+ const prev=last();pick('收徒已用');assert.equal(view(),'visit');assert.equal(last(),prev);
+ pick('挑战');assert.equal(view(),'prepare');pick('取消备战');
+ assert.equal(view(),'visit');
+ const f=await fixture(t,{search:'?school=1'}),bad=f.response();
+ bad.visit.mentorDaily.dismiss=2;await f.ack(bad);
+ assert.equal(f.view(),'error');assert.ok(f.e.button('重新读取'));
+ f.pick('重新读取');const prior=f.response();delete prior.visit.mentorDaily;await f.ack(prior);
+ assert.equal(f.view(),'family');assert.equal(f.e.get('.family-daily'),null);
+ assert.match(f.e.get('.family-note').textContent,/战胜师父/);
 });

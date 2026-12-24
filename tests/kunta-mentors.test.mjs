@@ -60,7 +60,10 @@ test('道场师徒 · 明确收徒后跨零点和重启保留，普通挑战与�
 test('道场师徒 · 四个席位封顶，旧窗口第五人不能结算，任一方屏蔽会释放席位',t=>{
  const {x,a,b,c,home,visit,request,win,enroll,snapshot}=family(t);
  const fifth=request(a,c);
- for(const p of [b,...['一','二','三'].map(n=>enroll('盒子'+n))])win(a,p);
+ for(const p of [b,...['一','二','三'].map(n=>enroll('盒子'+n))]){
+  if(p!==b)x.advance(86400000);
+  win(a,p);
+ }
  assert.equal(home(a).students.length,4);
  assert.deepEqual(visit(a,c).venue.school,{limit:4,used:4,reason:'full'});
  const old=snapshot(a);
@@ -70,7 +73,7 @@ test('道场师徒 · 四个席位封顶，旧窗口第五人不能结算，任�
  assert.equal(home(b).holder,null);assert.equal(home(a).students.length,3);
  x.world.unblockFriend(b,a);assert.equal(home(b).holder,null);
  assert.equal(visit(a,c).venue.canRecruit,true);
- win(a,c);assert.equal(home(a).students.length,4);
+ x.advance(86400000);win(a,c);assert.equal(home(a).students.length,4);
  x.world.blockFriend(a,c);assert.equal(home(c).holder,null);assert.equal(home(a).students.length,3);
 });
 test('道场师徒 · 抢徒必须战胜原师父，禁止用旧回执恢复原师门或绕过屏蔽',t=>{
@@ -343,7 +346,7 @@ test('师父奖励 · 入门前经验不计，真实对战的增量归本人师�
 test('师父奖励 · 四席累加，旧确认不能领取新增长，逐出、屏蔽和换师后封存，不再跟踪原徒弟',t=>{
  const {x,a,b,c,enroll,level,dismiss,win,ledger,pay,visit}=growth(t);
  const d=enroll('三三'),e=enroll('四四');
- for(const member of [c,d,e])win(a,member);
+ for(const member of [c,d,e]){x.advance(86400000);win(a,member);}
  level(b,52);level(c,8);level(d,37);level(e,44);
  assert.equal(ledger().xp,98);assert.equal(ledger().available,9);
  const body=pay();level(b,54);
@@ -355,7 +358,7 @@ test('师父奖励 · 四席累加，旧确认不能领取新增长，逐出、�
  win(another,d);assert.equal(ledger().past,56);assert.equal(ledger(another).xp,0);
  level(d,123);assert.equal(ledger().xp,100);assert.equal(ledger(another).xp,86);
  const r=x.act(a,pay());assert.equal(r.mentorReward.coins,10);
- x.act(a,dismiss(a,e));assert.equal(ledger().past,100);assert.equal(ledger().available,0);
+ x.advance(86400000);x.act(a,dismiss(a,e));assert.equal(ledger().past,100);assert.equal(ledger().available,0);
  assert.deepEqual(visit(a,a).venue.students,[]);
  x.reopen();assert.equal(ledger().xp,100);assert.equal(ledger().paid,10);
 });
@@ -385,4 +388,107 @@ test('师父奖励 · 钱包、师门账本、战斗和收据在同一个事务�
  x.db.exec('DROP TRIGGER stop_reward');
  const r=x.act(a,body);assert.equal(r.mentorReward.coins,20);
  assert.equal(ledger().paid,20);assert.equal(ledger().available,0);
+});
+
+const allChances={recruit:1,takeover:1,graduate:1,dismiss:1};
+const dailyError={code:'KUNTA_VISIT_DAILY'};
+test('师门每日四项分别计次，战败也消耗本项，换目标、旧入口、换站、重开都不能再收徒',t=>{
+ const {x,a,b,c,request,visit,snapshot,home}=family(t),left=()=>visit(b,b).mentorDaily;
+ assert.deepEqual(left(),allChances);
+ const q=request(b,a),first=x.act(b,q);
+ assert.equal(first.sparring.outcome,'lost');
+ assert.equal(home(a).holder,null);
+ assert.deepEqual(left(),{...allChances,recruit:0});
+ assert.deepEqual(visit(a,b).mentorDaily,allChances);
+ assert.ok(x.act(b,q).replayed);
+ x.reopen();
+ const attempt=request(b,c),old=snapshot(b),legacy={...attempt};
+ delete legacy.seat;
+ for(const req of [attempt,legacy])assert.throws(()=>x.act(b,req),dailyError);
+ assert.throws(()=>x.act(b,{...attempt,daily:allChances}),{code:'KUNTA_FIELDS'});
+ assert.deepEqual(snapshot(b),old);
+ x.world.savePosition(b,{scene:'meditationRoom',server:20,visitOwner:''});
+ assert.throws(()=>x.act(b,{...attempt,server:20}),dailyError);
+ assert.deepEqual(left(),{...allChances,recruit:0});
+ const normal=x.act(b,{...legacy,server:20,mode:'challenge',requestId:x.id()});
+ assert.equal(normal.sparring.mode,'challenge');
+ assert.deepEqual(left(),{...allChances,recruit:0});
+ assert.equal(visit(b,c).history.length,2);
+});
+
+test('同日先收徒、再向另一位师父抢徒，抢徒失败不能转战第三家，不能换关系冒充收徒',t=>{
+ const {x,a,b,c,enroll,visit,request,level,win,snapshot}=family(t);
+ const d=enroll('柳絮'),e=enroll('枝头',13875),f=enroll('燕子'),g=enroll('雏菊');
+ win(a,b);win(e,f);
+ level(c,13875);win(c,d);
+ level(c,0);
+ const fight=request(c,b),first=x.act(c,fight);
+ assert.equal(first.sparring.outcome,'lost');
+ assert.deepEqual(visit(c,c).mentorDaily,{...allChances,recruit:0,takeover:0});
+ const old=snapshot(c),next=request(c,f);
+ assert.throws(()=>x.act(c,{...next,opponent:f,opponentRevision:x.revision(f)}),{code:'KUNTA_VISIT_CHANGED'});
+ assert.throws(()=>x.act(c,next),dailyError);
+ assert.throws(()=>x.act(c,request(c,g)),dailyError);
+ assert.equal(visit(c,c).history.length,2);
+ assert.deepEqual(snapshot(c),old);
+ assert.deepEqual(x.act(c,fight).sparring,first.sparring);
+ assert.deepEqual(visit(e,e).mentorDaily,{...allChances,recruit:0});
+});
+
+test('师徒四项 · 反抗失败后换师仍须到次日，零点可再试，旧单重放不占新一天',t=>{
+ const {x,a,b,c,visit,level,win,exam,home}=paper(family(t));
+ level(a,2550);win(a,b);
+ const body=exam(b),r=x.act(b,body);
+ assert.equal(r.sparring.outcome,'lost');
+ level(c,13875);win(c,b);
+ assert.equal(home(b).holder.account,c);
+ assert.deepEqual(visit(b,b).mentorDaily,{...allChances,graduate:0});
+ const other=exam(b);assert.throws(()=>x.act(b,other),dailyError);
+ x.advance(visit(b,b).resetAt-x.now()-1);
+ assert.throws(()=>x.act(b,other),dailyError);
+ x.advance(1);
+ assert.throws(()=>x.act(b,other),{code:'KUNTA_VISIT_CHANGED'});
+ assert.deepEqual(visit(b,b).mentorDaily,allChances);
+ assert.ok(x.act(b,body).replayed);
+ assert.deepEqual(visit(b,b).mentorDaily,allChances);
+ level(c,0);level(b,13875);
+ assert.equal(x.act(b,exam(b)).sparring.school.graduated,true);
+ assert.equal(home(b).holder,null);
+ assert.deepEqual(visit(b,b).mentorDaily,{...allChances,graduate:0});
+});
+
+test('师徒四项 · 逐出独立计次，回滚不占名额，旧存档按原收据恢复，午夜后可逐出另一人',t=>{
+ const {x,a,b,c,dismiss,visit,win,home,snapshot}=paper(family(t));
+ win(a,b);x.advance(86400000);win(a,c);
+ const first=dismiss(a,b),left=()=>visit(a,a).mentorDaily,start={...allChances,recruit:0};
+ x.db.exec("CREATE TRIGGER reject_dismiss BEFORE INSERT ON kunta_actions BEGIN SELECT RAISE(ABORT,'fail-dismiss'); END");
+ assert.throws(()=>x.act(a,first),/fail-dismiss/);
+ assert.deepEqual(left(),start);assert.equal(home(a).students.length,2);
+ x.db.exec('DROP TRIGGER reject_dismiss');
+ const done=x.act(a,first),after=snapshot(a);
+ assert.equal(visit(a,a).history.length,1);
+ assert.deepEqual(left(),{...start,dismiss:0});
+ x.db.exec('DROP INDEX kunta_dismissed_days');x.reopen();
+ assert.deepEqual(left(),{...start,dismiss:0});
+ assert.deepEqual(x.act(a,first).dismissal,done.dismissal);
+ assert.throws(()=>x.act(a,dismiss(a,c)),dailyError);
+ assert.deepEqual(snapshot(a),after);
+ assert.equal(home(a).students[0].account,c);
+ x.advance(visit(a,a).resetAt-x.now());
+ assert.deepEqual(left(),allChances);
+ assert.ok(x.act(a,first).replayed);assert.deepEqual(left(),allChances);
+ x.act(a,dismiss(a,c));assert.equal(home(a).students.length,0);
+ assert.deepEqual(left(),{...allChances,dismiss:0});
+ assert.deepEqual(visit(a,a).history,[]);
+});
+
+test('师徒四项 · 重温第五季时保留旧规则，2013 年 1 月 6 日更新后显示余次',t=>{
+ const {x,a,b,c,visit,win,home}=family(t);
+ x.advance(Date.parse('2012-08-10T08:00:00+08:00')-x.now());
+ assert.equal(visit(a,b).mentorDaily,null);win(a,b);win(a,c);
+ assert.equal(home(a).students.length,2);
+ x.advance(Date.parse('2013-01-06T05:59:59.999+08:00')-x.now());
+ assert.equal(visit(a,c).mentorDaily,null);
+ x.advance(1);
+ assert.deepEqual(visit(a,c).mentorDaily,allChances);
 });

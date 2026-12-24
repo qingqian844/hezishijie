@@ -108,6 +108,10 @@
    (v.canRecruit===true?s.used<4&&!s.reason&&typeof s.seat==='string'&&/^(open|(?:held|left)-[a-f0-9-]{36})$/.test(s.seat):
     v.canRecruit===false&&['full','cycle','unavailable'].includes(s.reason)&&s.seat===undefined);
  }
+ const dailyLabels={graduate:'反抗',recruit:'收徒',takeover:'抢徒',dismiss:'踢徒'};
+ const validDaily=v=>v==null||Object.keys(dailyLabels).every(key=>v[key]===0||v[key]===1);
+ const recruitType=()=>visit.venue.holder?'takeover':'recruit';
+ const spent=key=>visit.mentorDaily?.[key]===0;
  const count=n=>Number.isSafeInteger(n)&&n>=0;
  function validRewards(s,pupils){
   return !!s&&s.unit===10&&[s.xp,s.past,s.paid,s.available].every(count)&&
@@ -117,7 +121,7 @@
  function canonical(data,target){
   const v=data.visit,venue=v?.venue,r=v?.roster;
   if(!own(data.kunta)||!Number.isFinite(data.serverTime)||!Number.isFinite(v?.resetAt)||!Number.isSafeInteger(v?.day)||!Number.isSafeInteger(v.limit)||v.cost!==5||
-    !validPerson(venue)||!validSchool(venue)||venue.account!==target||venue.kunta?.account!==target||
+    !validDaily(v.mentorDaily)||!validPerson(venue)||!validSchool(venue)||venue.account!==target||venue.kunta?.account!==target||
     venue.holder&&(!validPerson(venue.holder)||venue.holder.kunta?.account!==venue.holder.account)||
     !Array.isArray(venue.students)||!venue.students.every(validPerson)||!Array.isArray(v.history)||
     !Array.isArray(r?.members)||r.members.length>6||!r.members.every(validPerson)||
@@ -210,6 +214,9 @@
        mode==='graduate'&&(!bound(visit.venue.holder)||seat!==visit.venue.holder.seat))){
      view=target===actor?'family':'visit';tip='对手已变化，请重新发起挑战。';board.dismiss();
     }
+    if(['prepare','ask'].includes(view)&&(mode==='recruit'&&spent(recruitType())||mode==='graduate'&&spent('graduate'))){
+     view=target===actor?'family':'visit';tip='今天的机会已用完，明天再来吧！';board.dismiss();
+    }
     if(view==='alternatives'&&target===actor)view='roster';
     return;
    }
@@ -225,7 +232,9 @@
   if(blocked()||actor===visit.venue.account)return;
   mode=kind;
   if(visit.history.length>=visit.limit){tip='今天已经切磋了六次，明天再来吧！';view='limit';}
-  else if(used(kind)){
+  else if(kind==='recruit'&&spent(recruitType())){
+   tip='今天的「'+dailyLabels[recruitType()]+'」机会已用完，明天再来吧！';view='limit';
+  }else if(used(kind)){
    if(kind==='recruit'){tip='你今天已经收过他了，明天再来吧！';view='limit';}
    else{read(visit.venue.account,'alternatives',{tab:'recommended',page:1});return;}
   }else if(kind==='recruit'&&!visit.venue.canRecruit){tip='今天不能在这家道场收徒。';view='limit';}
@@ -389,8 +398,9 @@
   section.append(title,holder);
   if(v.holder?.account!==actor){
    const label=v.school.reason==='full'?'已收满':v.school.reason==='cycle'?'同师门':v.holder?'抢徒弟':'收徒弟';
-   const b=button(label,()=>choose('recruit'),'sv-recruit',!v.canRecruit);
-   b.title=v.canRecruit?'战胜'+(v.holder?.name||v.name)+'后收徒，已有 '+v.school.used+' / 4 名徒弟':
+   const done=v.canRecruit&&spent(recruitType()),name=dailyLabels[recruitType()];
+   const b=button(done?name+'已用':label,()=>choose('recruit'),'sv-recruit',!v.canRecruit||done);
+   b.title=done?'今天已经'+name+'过了，明天再来吧！':v.canRecruit?'战胜'+(v.holder?.name||v.name)+'后收徒，已有 '+v.school.used+' / 4 名徒弟':
     v.school.reason==='full'?'已收满四名徒弟':v.school.reason==='cycle'?'不能收自己的长辈为徒':'暂时不能收徒';
    section.append(b);
   }else if(v.holder.apprenticeship)section.append(button('我的徒弟',()=>{},'sv-recruit',true));
@@ -447,7 +457,7 @@
   if(view==='dismiss'&&selected){
    const pupil=selected;
    const p=modal('确定将 '+displayName(pupil,pupils)+' 逐出师门吗？','warning');
-   p.append(node('p','sv-reminder','解除后若想再次收徒，需要重新挑战。'),
+   p.append(node('p','sv-reminder',visit.mentorDaily?'每天只能逐出一人。若想再收为徒，需要重新挑战。':'解除后若想再次收徒，需要重新挑战。'),
     button('确定逐出',()=>mutate('dismissPupil',{target:pupil.account,seat:pupil.seat,server,day:visit.day,confirmed:true})),
     button('取消',back));return;
   }
@@ -460,14 +470,14 @@
   }
   if(view==='leaveAsk'&&teacher){
    const p=modal('接受 '+teacher.name+' 的考验吗？','warning');
-   p.append(node('p','sv-reminder','消耗 5 精力，胜利后退出师门。失败可以明天再试。'),
+   p.append(node('p','sv-reminder',visit.mentorDaily?'反抗每天一次。消耗 5 精力，胜利后退出师门。':'消耗 5 精力，胜利后退出师门。失败可以明天再试。'),
     button('接受考验',()=>{mode='graduate';view='prepare';render();}),button('取消',back));return;
   }
   const p=modal('我的师门','sv-family');
   const line=node('div','family-master');
   line.append(node('strong','','师父'));
   if(teacher){
-   const used=visit.history.some(r=>r.mode==='graduate'&&r.target===teacher.account);
+   const used=spent('graduate')||visit.history.some(r=>r.mode==='graduate'&&r.target===teacher.account);
    const label=used?'今日已试':visit.history.length>=visit.limit?'切磋已满':'退出师门';
    line.append(portrait(teacher),node('b','',teacher.name+' · Lv'+teacher.level),
     button('拜访师父',()=>read(teacher.account,'visit'),'family-action'),
@@ -479,7 +489,8 @@
    if(member){
     const name=displayName(member,pupils),caption=node('b','',name);
     caption.title=name;
-    const drop=button('逐出',()=>{tip='';selected=member;view='dismiss';render();},'family-action release',k.busy);
+    const drop=button('逐出',()=>{tip='';selected=member;view='dismiss';render();},'family-action release',k.busy||spent('dismiss'));
+    if(spent('dismiss'))drop.title='今天已经逐出过一名徒弟，明天再来吧！';
     drop.setAttribute('aria-label','逐出 '+name);
     const open=button('拜访',()=>read(member.account,'visit'),'family-action');
     open.setAttribute('aria-label','拜访 '+name);
@@ -492,7 +503,16 @@
   const pay=button('师父奖励'+(v.rewards.available?' · '+v.rewards.available+' 盒币':''),()=>read(actor,'reward'),'family-action');
   pay.setAttribute('aria-label','师父奖励');
   strip.append(node('strong','','徒弟 '+pupils.length+' / 4'),pay,button('去收徒',openList,'family-action'));
-  const info=node('p','family-note',tip||'师父可以逐出徒弟，徒弟战胜师父即可退出师门。');
+  const info=node('p','family-note',tip||(visit.mentorDaily?'':'师父可以逐出徒弟，徒弟战胜师父即可退出师门。'));
+  if(visit.mentorDaily){
+   const meter=node('span','family-daily');
+   meter.append(node('b','','今日剩余'));
+   for(const [key,label] of Object.entries(dailyLabels)){
+    const chip=node('span',spent(key)?'spent':'',label+' '+visit.mentorDaily[key]+' / 1');
+    chip.dataset.action=key;meter.append(chip);
+   }
+   meter.append(node('small','','零点重置'));info.append(meter);
+  }
   info.setAttribute('role','status');
   const actions=node('div','family-actions');
   actions.append(button('刷新名单',()=>read(actor,'family'),'family-action'),button('返回道场',close,'family-action'));
@@ -567,7 +587,7 @@
    if(view==='ask'){
     const text=visit.venue.holder?'大胆，竟敢抢我的徒弟！':'想做我的师父？先看看你的本事如何！';
     const p=modal(text,'ask');
-    p.append(node('p','sv-reminder','徒弟 '+visit.venue.school.used+' / 4 · 战胜'+(visit.venue.holder?'师父':'对方')+'即可收徒，跨天保留。'),button('挑战',()=>{view='prepare';render();},'sv-fight'));
+    p.append(node('p','sv-reminder','徒弟 '+visit.venue.school.used+' / 4 · 战胜'+(visit.venue.holder?'师父':'对方')+'收徒，跨天保留。'+(visit.mentorDaily?'每天一次，胜负都计。':'')),button('挑战',()=>{view='prepare';render();},'sv-fight'));
    }else if(view==='limit')modal(tip,'warning').append(button('确定',back));
    else if(view==='alternatives')alter();
    else if(view==='student'&&selected){

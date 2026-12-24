@@ -155,3 +155,9 @@ button.sv-seat:is(:hover,:focus-visible){border-color:#ffe263;box-shadow:0 0 0 3
 .family-totals{display:flex;justify-content:space-between;padding:10px 18px;border-radius:12px;background:#77370c;color:#fff;font:bold 18px/25px "Microsoft YaHei",sans-serif}
 .family-totals strong{color:#fff197}
 .family-bill .family-note{min-height:27px}
+.family-note:has(.family-daily){margin:7px 0 9px}
+.family-daily{display:flex;align-items:center;justify-content:center;gap:7px;line-height:26px;margin-top:6px;color:#783d10}
+.family-daily span{background:#f5ffdb;color:#2d591a;border:1px solid #97b452;border-radius:14px;padding:0 10px;font-size:15px;font-weight:bold;white-space:nowrap}
+.family-daily .spent{color:#764025;border-color:#ce9c66;background:#ffecc9}
+.family-daily small{font-size:14px}
+.sv-recruit:disabled{cursor:default}

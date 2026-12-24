@@ -1310,3 +1310,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/catalog` 的 `zodiac` 提供十二个商品编号 `ids`、服务器时钟 `serverTime`、是否在展期 `active` 和下次切换时间 `changeAt`。展期各款的 `price`、`originalPrice`、`discountLabel`、`zodiacUntil` 与结算共用报价规则。常设目录不写入活动价，社区页和推荐页共用同一份报价。
 - 继续向 `POST /api/shop/purchase` 提交 `itemId`、`requestId`、`currency` 和 `price`。首次结算在一个事务内用同一时刻核对价格、扣盒晶、放进背包、生成回执和赠分，错价返回 `BOX_CRYSTAL_SHOP_PRICE_CHANGED`。相同请求重放原商品快照和收据，随附当前背包和钱包。活动结束后也能查回旧单。
+
+### 第 524 批 · 师门每日次数
+
+- `GET /api/kunta/sparring` 的 `visit.mentorDaily` 是查看者的剩余次数。四个字段 `recruit`、`takeover`、`graduate`、`dismiss` 分别对应收徒、抢徒、反抗和逐出，各为 0 或 1。用既有 `resetAt` 作为下一次北京时间零点。重温 2013 年 1 月 6 日更新以前的道场时该字段为 `null`。
+- `POST /api/kunta/action` 不增加客户端参数。服务端在结算前复核对手和席位，从本人当日切磋流水按实际对手区分收徒与抢徒。反抗查考验记录，逐出查原操作收据的 `dismissal.day`。同类次数用尽返回 `KUNTA_VISIT_DAILY`，同一对手的重复挑战仍按原规则处理。旧存档重开时建立查询索引，保留原收据及师徒关系。
