@@ -754,3 +754,17 @@ body:is(.home-room,.box-farm-active) #mapContainer #topBar #tbRescue,
  text-align:center;font:900 16px/25px "Microsoft YaHei",sans-serif;box-shadow:0 2px #631b35
 }
 #envoyShop:is(:hover,:focus-visible){filter:brightness(1.15)}
+
+#topBar #tbAchievement{
+ left:863px;top:52px;width:97px;height:28px;padding:0 2px 0 24px;
+ background:#9a3e26 url("canvas/achievements/star.svg") 1px center/24px auto no-repeat;
+ border:2px solid #ffdc7e;border-radius:18px;color:#fffbd3;font:900 15px/24px "Microsoft YaHei",sans-serif;
+ text-shadow:0 1px #72311c;box-shadow:0 2px 2px #44201299,inset 0 1px 3px #fff8
+}
+/* Keep the doors to the oasis, arcade, bank and tree house clear.
+   The dojo list and the spirit posters need more room on the right. */
+#mapContainer:is([data-scene-id="6"],[data-scene-id="gamehall"],[data-scene-id="bank"],[data-scene-id="treeHouse"]) #tbAchievement{left:686px;top:50px}
+#mapContainer:is([data-scene-id="9"],[data-scene-id="spiritRoom"]) #tbAchievement{left:915px}
+#topBar #tbAchievement:is(:hover,:focus-visible){background-color:#c65b1c;outline:2px solid white}
+body:is(.home-room,.box-farm-active) #mapContainer #topBar #tbAchievement,
+#mapContainer:is(.citizen-hud-home,.dojo-active) #topBar #tbAchievement{display:none}

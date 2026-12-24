@@ -774,8 +774,39 @@
   }
   const trialScenes=['','boxSchool','illusionSwamp','illusionSwamp','gravelDesert','boxSchool','deepSea',
     'gravelDesert','jurassicForest','blackHole','deepSea','illusionSwamp','gravelDesert','deepSea','jurassicForest'];
+  const achievementPage='canvas/achievements/index.html?v=video-505';
+  function toAchievementGoal(v,target){
+    if(!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==achievementPage)return;
+    if(v==='trial'){closeFrame();return openMedals('trial');}
+    if(v==='equipment'){
+      closeFrame();return openYinweiFrame('canvas/yinwei/kunta.html?view=bag','隐卫背包',scene);
+    }
+    if(v==='10372'&&ownsGear({ids:[v]})){closeFrame();return showGear({ids:[v]},true);}
+    if(v==='dojo'||v==='guard'){
+      closeFrame();stop();
+      return v==='guard'?topTrip('midao',()=>document.getElementById('ironGuard')?.click()):topTrip('meditationRoom');
+    }
+    const match=/^trial-area-([1-9]|1[0-4])$/.exec(v);
+    if(!match)return;
+    const id=Number(match[1]),to=trialScenes[id];
+    const open=()=>window.onSceneHotspot('expedition'+id,'勇者试炼',{scene:to,expedition:id});
+    closeFrame();stop();
+    if(scene===to)return open();
+    const denied=mapPermission(to);
+    if(denied){
+      if(to==='jurassicForest'&&!['dada','divingroom'].includes(scene)){
+        const here=npcSyncIdentity(),epoch=frameEpoch,generation=npcGeneration;
+        return modal('恐龙岛试炼',denied,['稍后再去','去码头']).then(go=>{
+          if(go&&!npcPageHidden&&generation===npcGeneration&&epoch===frameEpoch&&npcSameContext(here,npcSyncIdentity()))topTrip('matou');
+        });
+      }
+      return guideTravel(to,denied);
+    }
+    return topTrip(to,open);
+  }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='achievements')return toAchievementGoal(v,target);
     if(rule==='weapon-wall'){
       const from=$('#game2 iframe')?.getAttribute('src');
       if(!journeyActor(target,true)||v!=='weapon'||
@@ -2004,6 +2035,11 @@
   topButton('tbMember','盒子MOOK',topMook);
   topButton('tbIntel','精灵情报',()=>window.BoxWorldAtlas?.openIntel());
   topButton('tbEnvoy','密使超能力',openEnvoy);
+  topButton('tbAchievement','成就达人',()=>{
+    const p=window.BoxAPI.getProfile();
+    if(p?.visitOwner||p?.visitTeamId)return modal('成就达人','请先回到公共场景。');
+    stop();return openYinweiFrame(achievementPage,'成就达人',scene);
+  });
   topButton('tbSports','争霸赛分榜',()=>openSports(true));
   topButton('tbTower','昆塔 · 使命之塔',()=>showTopShelf('tower'),true);
   topButton('openMall','盒子商城',()=>openFrame('canvas/mall/mall.html','盒子商城'));

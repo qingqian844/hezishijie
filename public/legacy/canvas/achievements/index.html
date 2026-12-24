@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=1024">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+ <title>成就达人</title>
+ <link rel="stylesheet" href="achievements.css?v=video-505">
+ <script defer src="../../local-api.js"></script>
+ <script defer src="achievements.js?v=video-505"></script>
+</head>
+<body>
+ <main aria-labelledby="title">
+  <header>
+   <img src="star.svg" alt=""><h1 id="title">成就达人</h1>
+   <p>隐卫试炼<span>2013 年暑期重温</span></p>
+   <strong id="orders"></strong>
+   <button type="button" id="leave">返回场景</button>
+  </header>
+  <div id="ledger">
+   <nav id="groups" aria-label="勋章组合"></nav>
+   <section id="prize" aria-label="奖励与勋章"></section>
+  </div>
+  <p id="status" role="status">正在核对勋章和首胜…</p>
+  <footer id="actions"></footer>
+  <small>每组限领一次，保留原勋章。先打完每处试炼的六关，再到荣誉墙领章。</small>
+ </main>
+</body>
+</html>

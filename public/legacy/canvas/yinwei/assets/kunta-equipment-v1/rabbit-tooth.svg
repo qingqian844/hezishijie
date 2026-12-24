@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+ <title>大白兔牙 · 试炼法宝</title>
+ <defs>
+  <linearGradient id="tooth" x1=".26" x2=".68" y2="1"><stop stop-color="#ffffe7"/><stop offset=".5" stop-color="white"/><stop offset="1" stop-color="#8ddbea"/></linearGradient>
+  <linearGradient id="gold" x1=".23" x2=".7" y2="1"><stop stop-color="#fff0a0"/><stop offset=".6" stop-color="#ffb733"/><stop offset="1" stop-color="#ee751a"/></linearGradient>
+ </defs>
+ <g stroke-width="4" stroke="#623223" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M28 41Q30 8 49 8 71 9 67 37" fill="none" stroke-width="9"/>
+  <path d="M28 41Q30 8 49 8 71 9 67 37" fill="none" stroke="#f49c6f" stroke-width="3"/>
+  <g transform="rotate(13 48 51)">
+   <path d="M27 38L31 76Q32 85 43 85L63 81Q72 79 71 66L68 36Z" fill="url(#tooth)"/>
+   <path d="m38 60 1 13" stroke="#fff" stroke-width="6"/>
+   <rect x="20" y="30" width="56" height="24" rx="9" fill="url(#gold)"/>
+   <path d="M26 40h46" stroke="#ffffa6" stroke-width="3"/>
+   <path d="M48 25 63 42 48 57 33 42Z" fill="#ed6056"/>
+   <path d="M48 34 43 41" stroke="#ffdfbd"/>
+  </g>
+ </g>
+ <path fill="#fff597" d="m80 1 3 12 10 4-10 3-3 12-4-12-9-3 9-4ZM14 53l3 8 8 3-8 2-3 9-3-9-8-2 8-3Z"/>
+</svg>

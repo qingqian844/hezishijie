@@ -1221,3 +1221,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 仅本人当前公共房间 `book` 或 `coffee2` 支持 `GET /api/lemon-hats`。返回 `profile` 和 `lemon`。三期 `offers` 各自提供本人题目、参加记录、领取和清除回单，以及当前允许的动作与票据。
 - `POST /api/lemon-hats/action` 申请 `{action,server,scene,item,ticket,requestId,confirmed:true}`。`answer` 另传 `text`，规范为 1 至 40 个字符。`claim` 发放绑定盒帽，来源 `lemon-gift-v1`。`forget` 用 `forgetTicket` 作为票据，仅清除本人该期推推正文。只将文字写在 `lemon_hat_cards.message`，不写公开推推、资料或交易回执。
 - 按账号、动作和帽号去重，写帽和回单共用事务。已拥有或正在寄售不发第二顶。同号同参数返回原单和当前状态。清除后旧正文提交失效，断线只读核验。
+
+### 第 505 批 · 成就达人
+
+- `GET /api/achievements` 要求本人当前会话在公共场景。返回 `profile` 和 `achievements`，含当前站台、场景、隐卫状态、密令和五项 `groups`。每组带条件、各章首胜数及持有情况、奖励、已有收据与可领状态，满足条件时提供本轮 `ticket`。
+- `POST /api/achievements/action` 仅收 `{action:"collect",id,server,scene,ticket,requestId,confirmed:true}`。组名为 `school / swamp / desert / sea / hero`。事务内按本人首胜与持章重新核对，复查站台、场景、版本、空闲状态、同款盒帽持有与寄售。法宝逐件入库，更新密令、精力道具或盒帽，与 `kunta_achievements` 按人按组唯一的收据一起提交。相同请求重放原据，不同请求不得再领同组。回包不明时先读原接口核对。

@@ -33,6 +33,7 @@ export const KUNTA_ITEMS=Object.freeze([
  item('local:bamboo','修炼竹剑','weapon',{strength:2},'bamboo','第二次真实修炼胜利获得，增加2点力量。'),
  item('local:agility-charm','敏捷护符','auxiliary',{agility:1},'agility-charm','第三次真实修炼胜利获得的本地辅助法宝。'),
  item('local:witch-broom','女巫扫把','weapon',{agility:1},'witch-broom','完成「捣蛋的地鼠」或用材料合成。装备后增加1点敏捷。'),
+ item('local:rabbit-tooth','大白兔牙','talisman',{stamina:6},'rabbit-tooth','成就达人 · 蘑菇沼泽组合。原编号和属性未见，使用本地法宝属性。'),
  item('local:base-badge','密道徽章','auxiliary',{stamina:2},'base-badge','在道场完成「秘密基地」获得。装入辅助格增加2点体力。'),
  ...towerWeapons,...towerMasks,...relicItems,...masks,...festivalGear,...bossMasks]);
 export const KUNTA_ITEM_BY_ID=new Map(KUNTA_ITEMS.map(row=>[row.itemId,row]));

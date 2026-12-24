@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+ <title>成就达人</title>
+ <defs>
+  <linearGradient id="gold" x1=".2" x2=".7" y2="1"><stop stop-color="#fffabe"/><stop offset=".55" stop-color="#ffd331"/><stop offset="1" stop-color="#eb8422"/></linearGradient>
+ </defs>
+ <g stroke-linejoin="round" stroke="#743015" stroke-width="4">
+  <path d="M27 50 12 91l21-7 9 9 7-32 12 32 8-10 16 8-14-42Z" fill="#d84435"/>
+  <path d="M48 56 17 47Q5 38 3 13l31 9Z" fill="#f6f8d0"/>
+  <path d="M48 56 78 47Q91 38 93 13L62 23Z" fill="#f6f8d0"/>
+  <circle cx="48" cy="42" r="34" fill="url(#gold)"/>
+  <circle cx="48" cy="42" r="26" fill="#d47c19"/>
+  <path d="M48 8 58 30 83 33 64 50 69 73 48 62 26 73 31 50 13 33 39 30Z" fill="url(#gold)"/>
+  <path d="M48 18 43 36 26 37" fill="none" stroke="#fffab3" stroke-linecap="round" stroke-width="5"/>
+ </g>
+</svg>

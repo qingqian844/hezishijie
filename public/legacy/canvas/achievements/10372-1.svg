@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96">
+ <title>英雄套装 · 本机绘制</title>
+ <defs>
+  <linearGradient id="gold" x1=".18" x2=".34" y2="1"><stop stop-color="#fff9a9"/><stop offset=".6" stop-color="#ffd332"/><stop offset="1" stop-color="#f68b26"/></linearGradient>
+  <linearGradient id="plume" x1=".24" x2=".47" y2="1"><stop stop-color="#fffff4"/><stop offset=".56" stop-color="#fff7aa"/><stop offset="1" stop-color="#ffb23a"/></linearGradient>
+  <linearGradient id="shell" x1=".2" x2=".56" y2="1"><stop stop-color="#ffac63"/><stop offset=".46" stop-color="#eb482e"/><stop offset="1" stop-color="#8d2026"/></linearGradient>
+ </defs>
+ <g stroke="#612728" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.2">
+  <path fill="url(#gold)" d="M62 21Q43 2 22 7L12 19 39 22 52 34Z"/><g transform="translate(3 3) scale(.74 .84)"><path fill="url(#plume)" d="M29 72Q12 71 7 56l8 2Q4 52 4 42l12 4Q3 35 3 17q11 14 30 17l4 28Z"/>
+    <path d="M13 34 27 44m-11 7 11 5" stroke="#e78b2f" stroke-width="3" fill="none"/></g>
+  <path fill="url(#shell)" d="M17 66Q14 14 61 14Q107 11 107 67Q86 84 32 78Z"/>
+  <path d="M31 40Q36 26 50 24" stroke="#ffcf87" stroke-width="5" fill="none"/>
+  <path d="M20 64Q33 49 43 65Q68 52 101 65L97 80 62 70 42 83 30 70 24 77Z" fill="url(#gold)"/>
+  <g transform="translate(124 0) scale(-1 1)"><path fill="url(#plume)" d="M29 72Q12 71 7 56l8 2Q4 52 4 42l12 4Q3 35 3 17q11 14 30 17l4 28Z"/>
+    <path d="M13 34 27 44m-11 7 11 5" stroke="#e78b2f" stroke-width="3" fill="none"/></g>
+  <g transform="translate(43 51) scale(0.9 1)">
+   <path d="M0-28 7-9 24-13 14 3 18 19 0 13-16 19-14 2-24-13-7-9Z" fill="url(#gold)"/>
+   <path d="M0-12 10 0 0 12-10 0Z" fill="#69f7eb"/>
+   <path d="M-3-2 0-6" stroke-width="4" stroke="white"/>
+  </g>
+ </g>
+</svg>

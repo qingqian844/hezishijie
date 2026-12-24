@@ -2132,3 +2132,44 @@ test('柠檬娃娃 · 书屋和咖啡馆按本人当前房间、礼物页面和�
   else{assert.equal(scope.frame(),null);assert.deepEqual(seen,['10374']);}
  }
 });
+
+test('成就达人 · 右上角进入本场活动，试炼只接受本人所在页选中的十四处，不越过穿戴和乘船',async()=>{
+ const page=source.match(/canvas\/achievements\/index\.html\?v=video-\d+/)[0];
+ const opened=toolbarGame('1');opened.e.node('#tbAchievement').onclick();
+ await opened.confirm('1',page.slice(7));
+ const hubs=['','boxSchool','illusionSwamp','illusionSwamp','gravelDesert','boxSchool','deepSea',
+  'gravelDesert','jurassicForest','blackHole','deepSea','illusionSwamp','gravelDesert','deepSea','jurassicForest'];
+ for(let id=1;id<hubs.length;id++){
+  const scene=hubs[id],dest='trial-area-'+id,{e,send,frame,scope}=sagaRoute(page,scene,'achievements');
+  e.ctx.BoxScenes.scenes[scene]={ops:[{expedition:id}]};
+  for(const loc of ['trial-tower-1','trial-area-15','trial-area-01','2301','10372','automatic'])send(loc);
+  send(dest,{account:'wrong'});send(dest,{server:2});send(dest,{scene:'5'});
+  frame.setAttribute('src','canvas/topic/index.html');send(dest);frame.setAttribute('src',page);
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send(dest);send(dest);assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+  e.requests[0].resolve({profile:{...scope.saved(),scene}});await flush();
+  assert.equal(scope.frame()?.src,'canvas/yinwei/expedition.html?area='+id);
+ }
+ for(const id of [6,8,9,10,13,14]){
+  const {e,send}=sagaRoute(page,'1','achievements');
+  send('trial-area-'+id);await flush();
+  assert.equal(e.requests.length,0);assert.equal(e.ctx.BoxScenes.current,'1');
+ }
+});
+test('成就达人 · 荣誉墙和隐卫背包分别打开，已持有英雄套装才可以定位',async()=>{
+ const page=source.match(/canvas\/achievements\/index\.html\?v=video-\d+/)[0];
+ for(const destination of ['trial','equipment']){
+  const {e,send,scope}=sagaRoute(page,'1','achievements');
+  send(destination);assert.equal(e.requests[0].path,'/api/session');
+  e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
+  if(destination==='trial')assert.match(scope.frame()?.src,/^canvas\/medals\/index\.html\?v=video-\d+#trial$/);
+  else assert.equal(scope.frame()?.src,'canvas/yinwei/kunta.html?view=bag');
+ }
+ const {e,scope,frame,send}=sagaRoute(page,'1','achievements');
+ let found;e.ctx.BoxInventory.locateHat=ids=>found=Array.from(ids);
+ e.node('#backpack').click=()=>e.node('#backpack').onclick();
+ send('10372');await flush();assert.equal(scope.frame(),frame);
+ e.adopt({...e.serverProfile,revision:3,inventory:{...e.serverProfile.inventory,caps:[['10372','英雄套装']]}});
+ send('10373');send('10372',{account:'wrong'});await flush();assert.equal(found,undefined);
+ send('10372');await flush();assert.deepEqual(found,['10372']);assert.equal(scope.frame(),null);
+});
