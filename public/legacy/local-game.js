@@ -233,7 +233,90 @@
     }});
   };
   // 场景、人物和活动条目来自 sceneDesc.js；已接通的活动按当前玩法更新。
-  const mapPreviews={"Dot1":[{"class":"","spans":[{"class":"","text":"中央车站"},{"class":"mapTooltipNpc","text":"烦不怕"}]},{"class":"mSubLine","spans":[{"class":"","text":"盒子世界交通枢纽中心"}]},{"class":"","spans":[{"class":"","text":"密道"},{"class":"mapTooltipNpc","text":"铁甲守卫"}]},{"class":"","spans":[{"class":"","text":"使命之塔"},{"class":"mapTooltipNpc","text":"小强训练师"}]}],"Dot2":[{"class":"","spans":[{"class":"","text":"梦乡"},{"class":"mapTooltipNpc","text":"呼噜大侠"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"戴上太空头盔进入"}]},{"class":"","spans":[{"class":"","text":"花生星球"},{"class":"mapTooltipNpc","text":"8P"}]},{"class":"mSubLine mIconActivity","spans":[{"class":"","text":"银河7号组装机"}]},{"class":"","spans":[{"class":"","text":"矿场"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"挖矿"}]},{"class":"","spans":[{"class":"","text":"太空站"}]},{"class":"","spans":[{"class":"","text":"黑洞"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"19:00 流星雨"}]}],"Dot3":[{"class":"","spans":[{"class":"","text":"BOX乐园"},{"class":"mapTooltipNpc","text":"BOBO左/右"}]},{"class":"mSubLine mIconActivity","spans":[{"class":"","text":"白日梦工厂"}]},{"class":"","spans":[{"class":"","text":"游戏大棚"},{"class":"mapTooltipNpc","text":"年年"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"推箱子"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"对战俄罗斯"}]},{"class":"","spans":[{"class":"","text":"冰淇淋雪山"},{"class":"mapTooltipNpc","text":"白毛雪人"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"雪山挖宝"}]},{"class":"","spans":[{"class":"","text":"赛车场"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"倒车游戏"}]},{"class":"mSubLine mIconActivity","spans":[{"class":"","text":"考取驾照"}]}],"Dot4":[{"class":"","spans":[{"class":"","text":"巴拉布城西"},{"class":"mapTooltipNpc","text":"路易88"}]},{"class":"","spans":[{"class":"","text":"包子铺"},{"class":"mapTooltipNpc","text":"包一笼"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"接包子"}]},{"class":"","spans":[{"class":"","text":"咖啡馆"},{"class":"mapTooltipNpc","text":"抱抱兔"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"24点游戏"}]},{"class":"","spans":[{"class":"","text":"咖啡馆二楼"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"快餐对对碰"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"一人画大家猜"}]},{"class":"","spans":[{"class":"","text":"盒子商城"},{"class":"mapTooltipNpc","text":"淘店长"}]},{"class":"mSubLine mIconActivity","spans":[{"class":"","text":"盒子商城"}]},{"class":"","spans":[{"class":"","text":"DIY创意工厂"},{"class":"mapTooltipNpc","text":"雪莉"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"咖啡馆 19:00 拉花泡泡"}]}],"Dot5":[{"class":"","spans":[{"class":"","text":"巴拉布城东"},{"class":"mapTooltipNpc","text":"大宝"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"玩乐汇 · 24 款游戏"}]},{"class":"","spans":[{"class":"","text":"议事厅"},{"class":"mapTooltipNpc","text":"巴拉布市长"}]},{"class":"","spans":[{"class":"","text":"银行"},{"class":"mapTooltipNpc","text":"摩根行长"}]},{"class":"mSubLine mIconActivity","spans":[{"class":"","text":"宝石收购机"}]},{"class":"","spans":[{"class":"","text":"邮局"},{"class":"mapTooltipNpc","text":"伊妹妹"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"分拣包裹"}]},{"class":"","spans":[{"class":"","text":"盒子书屋"},{"class":"mapTooltipNpc","text":"啾啾"}]},{"class":"","spans":[{"class":"","text":"画室"},{"class":"mapTooltipNpc","text":"阿木"}]},{"class":"mSubLine mIconActivity","spans":[{"class":"","text":"涂鸦板"}]},{"class":"","spans":[{"class":"","text":"盒子广场"},{"class":"mapTooltipNpc","text":"地瓜"}]},{"class":"","spans":[{"class":"","text":"码头"}]},{"class":"mSubLine mIconActivity","spans":[{"class":"","text":"领取鲨鱼帽、救生圈"}]},{"class":"mSubLine mIconActivity","spans":[{"class":"","text":"彩虹换肤机"}]},{"class":"mSubLine mIconActivity","spans":[{"class":"","text":"恐龙岛-哒哒号"}]}],"Dot6":[{"class":"","spans":[{"class":"","text":"妞妞小庄"},{"class":"mapTooltipNpc","text":"克拉妈妈"}]},{"class":"","spans":[{"class":"","text":"农舍"},{"class":"mapTooltipNpc","text":"食神奶奶"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"食神饺子会"}]},{"class":"","spans":[{"class":"","text":"牧场"},{"class":"mapTooltipNpc","text":"小妞"}]},{"class":"","spans":[{"class":"","text":"跳蚤市场"},{"class":"mapTooltipNpc","text":"狒大豆"}]}],"Dot7":[{"class":"","spans":[{"class":"","text":"吐哈拉沙漠"}]},{"class":"","spans":[{"class":"","text":"火焰山"},{"class":"mapTooltipNpc","text":"七大大"}]},{"class":"","spans":[{"class":"","text":"绿洲"},{"class":"mapTooltipNpc","text":"MOMO"}]},{"class":"","spans":[{"class":"","text":"金字塔"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"赛特的魔球"}]},{"class":"","spans":[{"class":"","text":"雷区"},{"class":"mapTooltipNpc","text":"雷老虎"}]},{"class":"","spans":[{"class":"","text":"白蚁窝"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"19:00 金沙旋风"}]}],"Dot8":[{"class":"","spans":[{"class":"","text":"恐龙岛"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"去码头乘坐哒哒号前往，或召唤魅影直飞"}]},{"class":"mSubLine","spans":[{"class":"","text":"巨蚊兽定时出没"}]},{"class":"","spans":[{"class":"","text":"海滩"}]},{"class":"","spans":[{"class":"","text":"巨石阵"}]},{"class":"mSubLine","spans":[{"class":"","text":"选择阵营，领取阵营帽"}]},{"class":"","spans":[{"class":"","text":"土著部落"}]},{"class":"","spans":[{"class":"","text":"恐龙丛林"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"登上龙嘴"}]},{"class":"","spans":[{"class":"","text":"龙嘴"},{"class":"mapTooltipNpc","text":"魅影"}]},{"class":"mSubLine","spans":[{"class":"","text":"摘仙姑，寻魅影"}]}],"Dot9":[{"class":"","spans":[{"class":"","text":"昆塔山洞"},{"class":"mapTooltipNpc","text":"锦囊"}]},{"class":"","spans":[{"class":"","text":"堂驻地"}]}],"Dot10":[{"class":"","spans":[{"class":"","text":"马里亚纳"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"戴上鲨鱼帽进入"}]},{"class":"","spans":[{"class":"","text":"章鱼歌舞城"},{"class":"mapTooltipNpc","text":"咪咪美人鱼"}]},{"class":"mSubLine","spans":[{"class":"","text":"和美人鱼一起跳舞吧"}]},{"class":"","spans":[{"class":"","text":"潜水客栈"},{"class":"mapTooltipNpc","text":"小马枪枪"}]},{"class":"mSubLine","spans":[{"class":"","text":"住店休息"}]},{"class":"","spans":[{"class":"","text":"可乐飞船"},{"class":"mapTooltipNpc","text":"小幽灵"}]},{"class":"","spans":[{"class":"","text":"土鱼沟"},{"class":"mapTooltipNpc","text":"作作"}]},{"class":"mSubLine","spans":[{"class":"","text":"巨蚊兽出没"}]}],"Dot11":[{"class":"","spans":[{"class":"","text":"干巴巴湿地"},{"class":"mapTooltipNpc","text":"阿瓜"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"人工降雨"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"足球馆"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"蛤蟆跳绳"}]},{"class":"","spans":[{"class":"","text":"魔法树屋"},{"class":"mapTooltipNpc","text":"PANDA神"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"每小时有一阵雨，记得戴斗笠"}]}],"Dot12":[{"class":"","spans":[{"class":"","text":"不死光年"}]},{"class":"mSubLine","spans":[{"class":"","text":"绘本探险 · 找齐三枚星印"}]}],"Dot13":[{"class":"","spans":[{"class":"","text":"深蓝海底"},{"class":"mapTooltipNpc","text":"虾兵、螃蟹将军"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"戴上鲨鱼帽进入"}]},{"class":"","spans":[{"class":"","text":"诺亚遗迹"}]},{"class":"mSubLine","spans":[{"class":"","text":"适合等级：27–77（参考）"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：螃蟹将军"}]},{"class":"","spans":[{"class":"","text":"迷失隧道"}]},{"class":"mSubLine","spans":[{"class":"","text":"适合等级：27–77（参考）"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：锤头狂鲨"}]},{"class":"","spans":[{"class":"","text":"海底神殿"}]},{"class":"mSubLine","spans":[{"class":"","text":"适合等级：27–77（参考）"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：大嘴章鱼"}]}],"Dot14":[{"class":"","spans":[{"class":"","text":"盒子校园"},{"class":"mapTooltipNpc","text":"怪学生、教导主任、外语老师、数学老师"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"由盒子广场进入"}]},{"class":"","spans":[{"class":"","text":"教学楼"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：萤火虫"}]},{"class":"","spans":[{"class":"","text":"实验楼"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：氟利昂"}]}],"Dot15":[{"class":"","spans":[{"class":"","text":"迷幻沼泽"},{"class":"mapTooltipNpc","text":"菜蘑菇、幻彩蘑菇"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"由干巴巴湿地进入"}]},{"class":"","spans":[{"class":"","text":"蘑菇沼泽"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：幻彩蘑菇"}]},{"class":"","spans":[{"class":"","text":"毒蝎巢穴"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：紫尾蝎"}]},{"class":"","spans":[{"class":"","text":"野蛮花园"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：馋嘴食人花"}]}],"Dot16":[{"class":"","spans":[{"class":"","text":"砂砾荒漠"},{"class":"mapTooltipNpc","text":"仙人球、仙人守卫"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"由火焰山进入"}]},{"class":"","spans":[{"class":"","text":"热刺迷城"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：仙人守卫"}]},{"class":"","spans":[{"class":"","text":"龙骨沙丘"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：大嘴秃鹫"}]},{"class":"","spans":[{"class":"","text":"荒芜之地"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：沙漠巨狼"}]}],"Dot17":[{"class":"","spans":[{"class":"","text":"侏罗森林"},{"class":"mapTooltipNpc","text":"部落勇士、部落酋长"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"乘哒哒号到海滩后进入"}]},{"class":"","spans":[{"class":"","text":"远古地洞"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：部落酋长"}]},{"class":"","spans":[{"class":"","text":"荆棘虫谷"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：装甲独角仙"}]}],"Dot18":[{"class":"","spans":[{"class":"","text":"黑洞"}]},{"class":"mSubLine","spans":[{"class":"mRedname","text":"戴上太空头盔进入"}]},{"class":"","spans":[{"class":"","text":"发条星球"}]},{"class":"mSubLine","spans":[{"class":"","text":"首领：好奇号舰长"}]},{"class":"mSubLine mIconGame","spans":[{"class":"","text":"捕捉成长剂"}]}]};
+  const mapPreviews=(()=>{
+    const place=(text,npc)=>({class:'',spans:npc?[{class:'',text},{class:'mapTooltipNpc',text:npc}]:[{class:'',text}]});
+    const note=(text,css='',ink='')=>({class:'mSubLine'+css,spans:[{class:ink,text}]});
+    const warning=text=>note(text,'','mRedname');
+    const activity=text=>note(text,' mIconActivity');
+    const game=text=>note(text,' mIconGame');
+    return {
+      Dot1:[
+        place('中央车站','烦不怕'),note('盒子世界交通枢纽中心'),place('密道','铁甲守卫'),place('使命之塔','小强训练师')
+      ],
+      Dot2:[
+        place('梦乡','呼噜大侠'),warning('戴上太空头盔进入'),place('花生星球','8P'),activity('银河7号组装机'),
+        place('矿场'),game('挖矿'),place('太空站'),place('黑洞'),warning('19:00 流星雨')
+      ],
+      Dot3:[
+        place('BOX乐园','BOBO左/右'),activity('白日梦工厂'),place('游戏大棚','年年'),game('推箱子'),
+        game('对战俄罗斯'),place('冰淇淋雪山','白毛雪人'),game('雪山挖宝'),place('赛车场'),game('倒车游戏'),
+        activity('考取驾照')
+      ],
+      Dot4:[
+        place('巴拉布城西','路易88'),place('包子铺','包一笼'),game('接包子'),place('咖啡馆','抱抱兔'),
+        game('24点游戏'),place('咖啡馆二楼'),game('快餐对对碰'),game('一人画大家猜'),place('盒子商城','淘店长'),
+        activity('盒子商城'),place('DIY创意工厂','雪莉'),warning('咖啡馆 19:00 拉花泡泡')
+      ],
+      Dot5:[
+        place('巴拉布城东','大宝'),game('玩乐汇 · 24 款游戏'),place('议事厅','巴拉布市长'),place('银行','摩根行长'),
+        activity('宝石收购机'),place('邮局','伊妹妹'),game('分拣包裹'),place('盒子书屋','啾啾'),
+        place('画室','阿木'),activity('涂鸦板'),place('盒子广场','地瓜'),place('码头'),
+        activity('领取鲨鱼帽、救生圈'),activity('彩虹换肤机'),activity('恐龙岛-哒哒号')
+      ],
+      Dot6:[
+        place('妞妞小庄','克拉妈妈'),place('农舍','食神奶奶'),game('食神饺子会'),place('牧场','小妞'),
+        place('跳蚤市场','狒大豆')
+      ],
+      Dot7:[
+        place('吐哈拉沙漠'),place('火焰山','七大大'),place('绿洲','MOMO'),place('金字塔'),game('赛特的魔球'),
+        place('雷区','雷老虎'),place('白蚁窝'),warning('19:00 金沙旋风')
+      ],
+      Dot8:[
+        place('恐龙岛'),warning('去码头乘坐哒哒号前往，或召唤魅影直飞'),note('巨蚊兽定时出没'),place('海滩'),
+        place('巨石阵'),note('选择阵营，领取阵营帽'),place('土著部落'),place('恐龙丛林'),game('登上龙嘴'),
+        place('龙嘴','魅影'),note('摘仙姑，寻魅影')
+      ],
+      Dot9:[
+        place('昆塔山洞','锦囊'),place('堂驻地')
+      ],
+      Dot10:[
+        place('马里亚纳'),warning('戴上鲨鱼帽进入'),place('章鱼歌舞城','咪咪美人鱼'),note('和美人鱼一起跳舞吧'),
+        place('潜水客栈','小马枪枪'),note('住店休息'),place('可乐飞船','小幽灵'),place('土鱼沟','作作'),
+        note('巨蚊兽出没')
+      ],
+      Dot11:[
+        place('干巴巴湿地','阿瓜'),game('人工降雨'),game('足球馆'),game('蛤蟆跳绳'),place('魔法树屋','PANDA神'),
+        warning('每小时有一阵雨，记得戴斗笠')
+      ],
+      Dot12:[
+        place('不死光年'),note('绘本探险 · 找齐三枚星印')
+      ],
+      Dot13:[
+        place('深蓝海底','虾兵、螃蟹将军'),warning('戴上鲨鱼帽进入'),place('诺亚遗迹'),note('适合等级：27–77（参考）'),
+        note('首领：螃蟹将军'),place('迷失隧道'),note('适合等级：27–77（参考）'),note('首领：锤头狂鲨'),
+        place('海底神殿'),note('适合等级：27–77（参考）'),note('首领：大嘴章鱼')
+      ],
+      Dot14:[
+        place('盒子校园','怪学生、教导主任、外语老师、数学老师'),warning('由盒子广场进入'),place('教学楼'),
+        note('首领：萤火虫'),place('实验楼'),note('首领：氟利昂')
+      ],
+      Dot15:[
+        place('迷幻沼泽','菜蘑菇、幻彩蘑菇'),warning('由干巴巴湿地进入'),place('蘑菇沼泽'),note('首领：幻彩蘑菇'),
+        place('毒蝎巢穴'),note('首领：紫尾蝎'),place('野蛮花园'),note('首领：馋嘴食人花')
+      ],
+      Dot16:[
+        place('砂砾荒漠','仙人球、仙人守卫'),warning('由火焰山进入'),place('热刺迷城'),note('首领：仙人守卫'),
+        place('龙骨沙丘'),note('首领：大嘴秃鹫'),place('荒芜之地'),note('首领：沙漠巨狼')
+      ],
+      Dot17:[
+        place('侏罗森林','部落勇士、部落酋长'),warning('乘哒哒号到海滩后进入'),place('远古地洞'),note('首领：部落酋长'),
+        place('荆棘虫谷'),note('首领：装甲独角仙')
+      ],
+      Dot18:[
+        place('黑洞'),warning('戴上太空头盔进入'),place('发条星球'),note('首领：好奇号舰长'),game('捕捉成长剂')
+      ]
+    };
+  })();
   const mapPoints=[['1','中央车站',275,311],['10','梦乡',133,156],['2','BOX乐园',453,250],['3','巴拉布城西',661,302],['4','巴拉布城东',806,312],['5','妞妞小庄',660,468],['6','吐哈拉沙漠',372,469],['dinosaur','恐龙岛',587,95],['9','昆塔山洞',640,75],['8','马里亚纳',811,89],['7','干巴巴湿地',122,334],['lightyear','不死光年',345,152],['deepSea','深蓝海底',893,133],['boxSchool','盒子校园',807,389],['illusionSwamp','迷幻沼泽',145,409],['gravelDesert','砂砾荒漠',366,531],['jurassicForest','侏罗森林',547,55],['blackHole','黑洞',69,210]];
   function finishMapJourney(result){
     if(['preload-error','timeout','ready-error'].includes(result.reason))modal('系统提示','场景加载失败，请稍后再试。');

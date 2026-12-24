@@ -74,3 +74,21 @@ test('游戏入口使用弹窗库自带的样式，避免重复内联整份动�
   assert.match(library,/\.swal-icon--error\{/);
   assert.doesNotMatch(html,/\.swal-icon--error\{/);
 });
+
+
+test('可选资源清单按背包的实际版次收齐八方向盒帽，入口不等待这些图',()=>{
+  const code=fs.readFileSync(path.join(legacy,'local-inventory.js'),'utf8');
+  const hats=JSON.parse(code.match(/const DIRECTIONAL = ([^\r\n]+);/)[1]);
+  const {game,gameEntry}=context.BoxLoading.assetGroups;
+  assert.deepEqual(Object.keys(hats),['10106','10115','10116','10117','10118','10120','10121','10353']);
+  for(const [id,views] of Object.entries(hats)){
+    assert.equal(views.length,8);
+    const expected=views.map(v=>'/legacy/'+v.src);
+    const actual=Array.from(game).filter(p=>p.startsWith('/legacy/assets/wear/community/directions/'+id+'/'));
+    assert.deepEqual(actual,expected.slice(1));
+    for(const path of expected){
+      assert.ok(game.includes(path),path);
+      assert.ok(!gameEntry.includes(path),path);
+    }
+  }
+});

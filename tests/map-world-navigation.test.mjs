@@ -511,3 +511,27 @@ test('恐龙岛进林 · 出发和抵达两次检查变身，旧帽可用，伪�
   back.ctx.onSceneExit('forest',{clientX:835,pageY:364},{id:'dragonMouthO',isConnected:true});
   back.tick(6500);assert.deepEqual([...back.sceneLoads],['mouth','forest']);
 });
+
+
+test('地图提示保留人物、红字条件、活动、小游戏和普通说明各自的样式', () => {
+  const e = environment();
+  e.open();
+  e.hover('Dot2');
+  const rows = e.preview().children;
+  const [title, npc] = rows[0].children;
+  assert.equal(title.textContent, '梦乡');
+  assert.equal(npc.textContent, '呼噜大侠');
+  assert.equal(npc.className, 'mapTooltipNpc');
+  assert.equal(rows[1].className, 'mSubLine');
+  assert.equal(rows[1].children[0].className, 'mRedname');
+  assert.equal(rows[1].children[0].textContent, '戴上太空头盔进入');
+  assert.equal(rows[3].className, 'mSubLine mIconActivity');
+  assert.equal(rows[3].children[0].textContent, '银河7号组装机');
+  assert.equal(rows[5].className, 'mSubLine mIconGame');
+  assert.equal(rows[5].children[0].textContent, '挖矿');
+  e.hover('Dot1');
+  const line = e.preview().children[1];
+  assert.equal(line.className, 'mSubLine');
+  assert.equal(line.children[0].className, '');
+  assert.equal(line.children[0].textContent, '盒子世界交通枢纽中心');
+});
