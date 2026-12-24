@@ -14,8 +14,8 @@ function setup(t,opts){
   const act=(q,c=p.context)=>store.pandaEggAction(a,q,c);
   const order=(step=get().step,server=p.profile().server)=>({
     requestId:randomUUID(),step,server,confirmed:true,
-    action:['acceptWisdom','takeWisdom','giveWisdom','acceptLuck','takeLuck','giveLuck'][step],
-    scene:step===1?'volcano':step===4?'mouth':'treeHouse'
+    action:['acceptWisdom','takeWisdom','giveWisdom','acceptLuck','takeLuck','giveLuck','acceptHealth','takeHealth','giveHealth'][step],
+    scene:step===1?'volcano':step===4?'mouth':step===7?'5':'treeHouse'
   });
   function choice(q,ok=true){
     const answer=KNOWLEDGE_QUESTIONS.find(r=>r.prompt===q.prompt).answer;
@@ -189,8 +189,8 @@ test('寻找福蛋 · 即使当天的答题盒币已满仍可继续任务，关�
   assert.equal(p.profile().coins,coins);
 });
 
-function voyage(t){
-  const g=setup(t),{a,p,actors,store,tick,now,order,act,three}=g;
+function voyage(t,opts){
+  const g=setup(t,opts),{a,p,actors,store,tick,now,order,act,three}=g;
   act(order());three();
   p.visit('volcano');act(order());p.visit('treeHouse');act(order());act(order());
   tick(13*3600000);
@@ -250,4 +250,169 @@ test('幸运蛋 · 读回航次、分数和当面交还记录，拒绝错误的�
   const end=ui('#panda');await end.reply(read());end.btn('交还幸运蛋').click();end.btn('确定').click();
   await end.reply(act(end.requests.at(-1).body));assert.equal(end.adopted.length,1);
   assert.equal(end.btn('交还幸运蛋'),undefined);
+});
+
+function health(t){
+  let actors;
+  const g=voyage(t,{getPresence:account=>{
+    const row=actors?.get(account);
+    return row?{...row,online:true,authenticated:true}:{online:false};
+  }});
+  actors=g.actors;
+  const {p,jump,act,order,store,tick}=g;
+  p.visit('forest');jump()();p.visit('mouth');act(order());p.visit('treeHouse');act(order());
+  const battle=(player,body,context=player.context)=>store.worldBattleAction(player.account,{requestId:randomUUID(),...body},context);
+  function join(player,scene='volcano'){
+    player.visit('stonehenge');battle(player,{action:'camp-choose',camp:'konglong'});
+    player.visit(scene);
+    for(const weapon of ['icebomb','fireball'])battle(player,{action:'boss-supply',weapon});
+  }
+  function start(player=p){
+    const boss=battle(player,{action:'boss-start'}).worldBattles.boss;
+    tick(5000);
+    return (i,q=player,extra={},context)=>{
+      tick(601);
+      return battle(q,{action:'boss-hit',bossId:boss.id,weapon:i%2?'icebomb':'fireball',...extra},context);
+    };
+  }
+  return {...g,battle,join,start};
+}
+
+test('健康蛋 · 两种弹药都在同一战命中才记胜，重放、观战和别人的最后一击不代替本人的命中',t=>{
+  const {p,a,act,order,join,start,player,get,battle,db}=health(t);
+  act(order());p.visit('5');assert.throws(()=>act(order()),{code:'PANDA_EGGS_HUNT'});
+  const friend=player('黄果果','stonehenge');
+  join(p);join(friend);
+  const hit=start();
+  const req=randomUUID(),first=hit(0,p,{requestId:req});
+  assert.deepEqual(get().hunt,{server:1,scene:'volcano',fireball:1,icebomb:0,won:null});
+  assert.equal(hit(0,p,{requestId:req}).replayed,true);
+  assert.deepEqual(first.profile.pandaStory.hunt,get().hunt);
+  for(let i=1;i<12;i++)hit(i,friend);
+  assert.equal(get().hunt.won,null);p.visit('5');assert.throws(()=>act(order()),{code:'PANDA_EGGS_HUNT'});
+  p.visit('dinosaur');const next=start();
+  next(1);assert.deepEqual(get().hunt,{server:1,scene:'dinosaur',fireball:0,icebomb:1,won:null});
+  next(0,p,{},{});assert.equal(get().hunt.fireball,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM panda_hunts WHERE actor!=?').get(a).n,0);
+  assert.throws(()=>battle(p,{action:'boss-start',won:true}));
+});
+
+test('健康蛋 · 同场合力击败也能拾取，最后一击、证据和原战斗奖励一起回滚',t=>{
+  const {p,a,act,order,join,start,player,get,db,store,now}=health(t);
+  act(order());const friend=player('小海螺','stonehenge');
+  join(p);join(friend);const hit=start();
+  for(let i=0;i<11;i++)hit(i,i<2?p:friend);
+  const coins=p.profile().coins,other=friend.profile().coins,requestId=randomUUID();
+  db.exec("CREATE TRIGGER fail_hunt BEFORE UPDATE ON panda_hunts WHEN NEW.won IS NOT NULL BEGIN SELECT RAISE(ABORT,'stopped'); END");
+  assert.throws(()=>hit(11,friend,{requestId}),/stopped/);
+  assert.equal(get().hunt.won,null);assert.equal(p.profile().coins,coins);assert.equal(friend.profile().coins,other);
+  assert.equal(store.getWorldBattles(a,p.context).worldBattles.boss.hp,15);
+  db.exec('DROP TRIGGER fail_hunt');
+  const result=hit(11,friend,{requestId});
+  assert.equal(result.worldBattles.boss.hp,0);assert.equal(p.profile().coins,coins+15);
+  assert.equal(result.profile.pandaStory,undefined);
+  assert.ok(!JSON.stringify(result.worldBattles.boss).includes('hunt'));
+  assert.equal(get().hunt.won,now());assert.ok(!('round_id' in get().hunt));
+  assert.deepEqual(get().hunt,p.profile().pandaStory.hunt);
+  p.visit('5');const q=order();assert.equal(act(q).panda.held,'12802');
+  assert.equal(act(q).replayed,true);assert.throws(()=>act(order(7)),{code:'PANDA_EGGS_STEP'});
+});
+
+function successfulHunt(t){
+  const g=health(t),{p,act,order,join,start,get}=g;
+  act(order());join(p);const hit=start();
+  for(let i=0;i<12;i++){
+    const boss=hit(i).worldBattles.boss;
+    assert.deepEqual(boss.panda,{icebomb:i>0,fireball:true,won:i===11});
+  }
+  assert.ok(get().hunt.won);
+  p.visit('5');return g;
+}
+
+test('健康蛋 · 满仓保留最后一颗，家具和交还记录同时保存，换一个编号也不能多拿一件',t=>{
+  const {store,p,a,db,act,order,get}=successfulHunt(t);
+  act(order());p.visit('treeHouse');
+  const gift=order(),coins=p.profile().coins;
+  const setStock=n=>{
+    const profile=p.profile();
+    profile.inventory.furniture=Array.from({length:n},()=>['14369','测试家具',0,'Infinity']);
+    db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(profile),a);
+  };
+  setStock(200);assert.equal(get().roomForGift,false);
+  assert.throws(()=>act(gift),{code:'PANDA_EGGS_FULL'});assert.equal(get().held,'12802');assert.equal(get().step,8);
+  setStock(199);
+  db.exec("CREATE TRIGGER stop_gift BEFORE UPDATE ON users WHEN json_extract(NEW.profile,'$.pandaStory.step')=9 BEGIN SELECT RAISE(ABORT,'cannot-save'); END");
+  assert.throws(()=>act(gift),/cannot-save/);
+  assert.equal(get().held,'12802');assert.equal(p.profile().inventory.furniture.length,199);
+  db.exec('DROP TRIGGER stop_gift');
+  assert.throws(()=>act({...gift,gift:{id:'14316',quantity:2}}),{code:'PANDA_EGGS_FORM'});
+  const r=act(gift);
+  assert.deepEqual(r.receipt.gift,{id:'14316',name:'派派福熊猫沙发',quantity:1});
+  assert.deepEqual(r.panda.delivered,['12801','12803','12802']);
+  assert.equal(r.panda.held,null);assert.equal(r.profile.coins,coins);
+  assert.equal(r.profile.inventory.furniture.length,200);
+  assert.deepEqual(r.profile.inventory.furniture.at(-1),['14316','派派福熊猫沙发',0,'Infinity']);
+  assert.deepEqual(act(gift).receipt,r.receipt);
+  assert.throws(()=>act(order(8)),{code:'PANDA_EGGS_STEP'});
+  assert.equal(db.prepare('SELECT count(*) n FROM panda_eggs WHERE actor=?').get(a).n,9);
+  const stock=store.getHome(a).home.inventory.find(x=>x.itemId==='14316');
+  assert.deepEqual(stock,{itemId:'14316',owned:1,available:1});
+  assert.ok(!p.profile().inventory.items.some(row=>['12801','12802','12803'].includes(row[0])));
+});
+
+test('健康蛋 · 沙发可摆放、转向、换表情、收回，访客与商店不能生成或更改这件礼物',t=>{
+  const {store,p,a,act,order,player}=successfulHunt(t);
+  act(order());p.visit('treeHouse');act(order());const room='mushroom1',itemId='14316';
+  p.visit(room);const change=body=>store.homeAction(a,body,p.context);
+  assert.throws(()=>change({action:'buy',itemId}),{code:'FURNITURE_NOT_FOUND'});
+  assert.throws(()=>change({action:'sellFurniture',itemId,room}),{code:'FURNITURE_NOT_FOUND'});
+  const q={action:'place',itemId,room,x:536,y:410,rotation:180};
+  const result=change(q),placed=result.placement;
+  assert.throws(()=>change(q),{code:'FURNITURE_UNAVAILABLE'});
+  const swap={action:'frame',placementId:placed.id,room,frame:1};
+  assert.throws(()=>change({...swap,x:1}),{code:'UNKNOWN_FIELD'});
+  for(const frame of [2,null,'1',false])assert.throws(()=>change({...swap,frame}),{code:'HOME_FRAME'});
+  const other=player('小灰灰',room);
+  assert.throws(()=>store.homeAction(other.account,swap,other.context),{code:'PLACEMENT_NOT_FOUND'});
+  p.visit('5');assert.throws(()=>change(swap),{code:'HOME_FRAME_ROOM'});p.visit(room);
+  assert.throws(()=>change({...swap,room:'garden1'}),{code:'HOME_FRAME_ROOM'});
+  const coins=p.profile().coins;
+  const asleep={...placed,frame:1};
+  assert.deepEqual(change(swap).placement,asleep);
+  assert.deepEqual(change(swap).placement,asleep);
+  assert.deepEqual(store.getHome(a).home.placements,[asleep]);
+  const moved=change({action:'move',placementId:placed.id,x:341,y:411,rotation:0,room}).placement;
+  assert.equal(moved.frame,1);assert.equal(moved.rotation,0);
+  assert.deepEqual(change({...swap,frame:0}).placement,{...moved,frame:0});
+  const put=change({action:'store',placementId:placed.id});
+  assert.equal(put.home.inventory.find(x=>x.itemId===itemId).available,1);assert.equal(put.home.placements.length,0);
+  assert.equal(p.profile().coins,coins);
+});
+
+test('健康蛋 · 手册拒绝伪造命中、错蛋、错家具和不完整的交还，按原单找回派派福沙发',async t=>{
+  const {a,p,store,order,act}=successfulHunt(t);
+  const read=()=>store.getPandaEggs(a,p.context);
+  const ui=async (patch,hash='#health')=>{
+    const x=counter('panda-eggs',p.profile().scene,hash,{},p.profile());
+    const r=read();patch?.(r);await x.reply(r);return x;
+  };
+  for(const patch of [r=>r.panda.hunt.fireball=0,r=>delete r.profile.pandaStory.hunt,
+      r=>r.panda.hunt.won=r.serverTime+1,r=>r.panda.held='12802']){
+    const x=await ui(patch);assert.equal(x.btn('拾取健康蛋'),undefined);assert.equal(x.adopted.length,0);
+  }
+  const found=await ui();found.btn('拾取健康蛋').click();found.btn('确定').click();
+  const q=found.requests.at(-1).body;await found.reply(act(q));assert.equal(found.adopted.length,1);
+  assert.equal(found.btn('拾取健康蛋'),undefined);p.visit('treeHouse');
+  const view=await ui(null,'#panda');view.btn('交还健康蛋').click();view.btn('确定').click();
+  const body=view.requests.at(-1).body;
+  const bad=act(body);bad.receipt.gift.quantity=3;await view.reply(bad);
+  assert.equal(view.adopted.length,0);assert.equal(view.btn('回家摆沙发'),undefined);
+  view.btn('核对收据').click();assert.deepEqual(view.requests.at(-1).body,body);
+  const replay=act(body);assert.equal(replay.replayed,true);
+  await view.reply(replay);assert.equal(view.adopted.length,1);
+  view.btn('回家摆沙发').click();assert.equal(view.messages.at(-1).destination,'sofa');
+  assert.equal(view.messages.at(-1).rule,'pandaEggs');
+  for(const patch of [r=>r.panda.last.gift.id='14313',r=>r.panda.delivered.pop(),r=>r.panda.delivered.reverse()]){
+    const x=await ui(patch,'#book');assert.equal(x.btn('回家摆沙发'),undefined);
+  }
 });

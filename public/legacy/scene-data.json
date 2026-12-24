@@ -1902,6 +1902,11 @@
         "id": "villageEgg",
         "type": 0,
         "label": "福蛋"
+      },
+      {
+        "id": "healthEgg",
+        "type": 0,
+        "label": "健康蛋"
       }
     ],
     "doors": [

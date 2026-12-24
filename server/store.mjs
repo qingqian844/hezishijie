@@ -588,7 +588,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     getPublicKunta:kunta.getPublicKunta,grantXp:creditOathExperience});
   const parties=createPartyStore({db,one,run,transaction,now,requireProfile,getLiveActor,resolveVisit:social.resolveVisit});
   const theater=createTheaterStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,projectFollowingSpirit:(viewer,actor)=>viewer!==actor.account&&one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',viewer,actor.account,actor.account,viewer)?null:followingSpirit(actor)});
-  const {markPandaAnswer,pandaTrip,...pandaEggs}=createPandaEggs({db,transaction,requireProfile,persist,getLiveActor,now,isDeploymentDraining});
+  const {markPandaAnswer,pandaTrip,pandaHunt,...pandaEggs}=createPandaEggs({db,transaction,requireProfile,persist,getLiveActor,now,isDeploymentDraining});
   const knowledge=createKnowledgeStore({onAnswer:markPandaAnswer,db,one,run,transaction,now,requireProfile,persist,blocked:social.isSocialBlocked});
   const knowledgeBoard=createKnowledgeBoard({db,requireProfile,getLiveActor});
   const birth=createBirthStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,
@@ -625,7 +625,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     const locked=one('SELECT d.data,d.status FROM yinwei_duel_locks l JOIN yinwei_duels d ON d.id=l.duel_id WHERE l.account=?',account);
     return !!(locked&&['pending','active'].includes(locked.status)&&JSON.parse(locked.data).expiresAt>now());
   }
-  worldBattles=createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen:teams.canEnterTeamDen,db,one,run,transaction,now,requireProfile,persist,getPresence,isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),isOtherCombatBusy:account=>combatBusyOutside(account,'world'),isDeploymentDraining});
+  worldBattles=createWorldBattleStore({sagaRound,pandaHunt,getLiveActor,canEnterTeamDen:teams.canEnterTeamDen,db,one,run,transaction,now,requireProfile,persist,getPresence,isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),isOtherCombatBusy:account=>combatBusyOutside(account,'world'),isDeploymentDraining});
   teamCombat=createTeamCombatStore({db,one,run,transaction,now,requireProfile,persist,getKuntaCombatSnapshot:kunta.getKuntaCombatSnapshot,getLiveActor,getTeamGrowth:teams.getTeamGrowth,getTeamRank:teams.getTeamRank,isCombatBusy:account=>combatBusyOutside(account,'team')});
   let moodBread;try{moodBread=createMoodBreadStore({db,one,run,transaction,now,requireProfile});}catch(error){if(db.isOpen)db.close();throw error;}
   const {ringAwards,...ring}=createRingStore({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,

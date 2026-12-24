@@ -17,7 +17,7 @@ const actions={
  'basket-claim':['scene','server','weapon'],'ammo-pick':['scene','server','weapon','bucket','spot'],
  'saolei-join':['suit'],'saolei-leave':[],'saolei-pass':['roundId','target'],'saolei-pick':['dropId'],'saolei-fruit':['fruit','target']
 };
-export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=()=>false,db,one,run,transaction,now=Date.now,requireProfile,persist,getPresence=()=>null,isAccountAllowed=()=>true,isOtherCombatBusy=()=>false,isDeploymentDraining=()=>false,onCommitted=()=>{}}={}){
+export function createWorldBattleStore({sagaRound,pandaHunt,getLiveActor,canEnterTeamDen=()=>false,db,one,run,transaction,now=Date.now,requireProfile,persist,getPresence=()=>null,isAccountAllowed=()=>true,isOtherCombatBusy=()=>false,isDeploymentDraining=()=>false,onCommitted=()=>{}}={}){
  if(!db||!one||!run||!transaction||!requireProfile||!persist)throw new TypeError('World battles require transactional account storage');
  if(typeof isDeploymentDraining!=='function'||isDeploymentDraining.constructor.name==='AsyncFunction')throw new TypeError('World battle drain state must be synchronous');
  const draining=context=>context?.draining===true||isDeploymentDraining()===true;
@@ -87,7 +87,8 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
     recordSpoil(one,run,account,eventId,camp(account).camp,t);
   }
   const spark=kind==='saolei'&&frogRound(p);
-  if(grant||stone||spark){p.coins+=grant;persist(p);}return grant;
+  const found=boss&&pandaHunt?.victory(p,eventId,t);
+  if(grant||stone||spark||found){p.coins+=grant;persist(p);}return grant;
  }
  function campHat(p){
   const known=R.camps.find(x=>x.id===camp(p.account).camp);
@@ -255,8 +256,11 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
   const c=camp(p.account),online=live(p)&&(!hall(p)||currentActor(p,context));
   const b=hall(p)&&!online?null:read(p.server,'boss',bossRoom(p));
   const scope={account:p.account,server:p.server,scene:p.scene,online};
+  const boss=bossView(b,t,p.account);
+  if(boss&&pandaHunt&&online&&p.pandaStory?.step===7&&currentActor(p,context))
+   boss.panda=pandaHunt.progress(p.account,b.id);
   if(hall(p)&&online)Object.assign(scope,{owner:p.visitOwner,teamId:p.visitTeamId});
-  return {now:t,rules:R,scope,pickups:mapPickups(one,p,t),camp:{id:c.camp,nextAt:c.next_at},boss:bossView(b,t,p.account),...(p.scene==='mosNest'&&online?{dens:directory(p,t)}:{}),encounter:p.scene===R.boss.encounters.scene?encounter(t,b):null,saolei:slView(read(p.server,'saolei','boomzone'),t),ammo:{fireball:count(p,'fireball'),icebomb:count(p,'icebomb')},fruits:{huoluoluo:count(p,'huoluoluo'),dongdongguo:count(p,'dongdongguo')}};}
+  return {now:t,rules:R,scope,pickups:mapPickups(one,p,t),camp:{id:c.camp,nextAt:c.next_at},boss,...(p.scene==='mosNest'&&online?{dens:directory(p,t)}:{}),encounter:p.scene===R.boss.encounters.scene?encounter(t,b):null,saolei:slView(read(p.server,'saolei','boomzone'),t),ammo:{fireball:count(p,'fireball'),icebomb:count(p,'icebomb')},fruits:{huoluoluo:count(p,'huoluoluo'),dongdongguo:count(p,'dongdongguo')}};}
  const response=(account,t,context,extra={})=>{const p=profile(account);return {profile:p,worldBattles:view(p,t,context),...extra};};
  // Keep the all-time ranking out of the scene polling path. Old awards are
  // valid wins too, but have no reliable team and must not be assigned one.
@@ -368,7 +372,9 @@ export function createWorldBattleStore({sagaRound,getLiveActor,canEnterTeamDen=(
      const hit=worldBattleEats(phase,weapon);
      if(!aimed&&!hit)fail(409,'ELEMENT','属性不对，这一发没有扣除');
      if(t-(b.lastHits[account]??-Infinity)<R.boss.hitMs)fail(429,'HAND','射击太快，这一发没有扣除');
-     add(p,weapon,-1);persist(p);
+     add(p,weapon,-1);
+     if(hit&&p.pandaStory?.step===7&&currentActor(p,context))pandaHunt?.hit(p,b.id,weapon,t);
+     persist(p);
      const damage=hit?Math.min(R.boss.damage,b.hp):0;
      const healed=hit?0:Math.min(R.boss.heal,b.maxHp-b.hp);
      b.hp+=healed-damage;

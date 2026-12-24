@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {CROPS,FARM_SEEDS,priorPlantingSeed,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,PRINCE_SOFA,placeableFurniture,lifeCatalog} from './life-catalog.mjs';
+import {CROPS,FARM_SEEDS,priorPlantingSeed,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,PRINCE_SOFA,PANDA_SOFA,placeableFurniture,lifeCatalog} from './life-catalog.mjs';
 import {FARM_SEED_RULES} from './farm-seed-catalog.mjs';
 import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
 import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
@@ -49,7 +49,7 @@ function selectedSeed(body){
   cropById(body.cropId);return seedById(body.cropId);
 }
 const furnitureById = id => FURNITURE.find(item=>item.id===id) || fail(404,'FURNITURE_NOT_FOUND','家具不存在');
-const specialPiece=id=>patternFurniture(id)||sprintCup(id)||galaFurniture(id)||(id===PRINCE_SOFA.id?PRINCE_SOFA:undefined);
+const specialPiece=id=>patternFurniture(id)||sprintCup(id)||galaFurniture(id)||(id===PRINCE_SOFA.id?PRINCE_SOFA:id===PANDA_SOFA.id?PANDA_SOFA:undefined);
 const placeableById=id=>placeableFurniture(id)||fail(404,'FURNITURE_NOT_FOUND','家具不存在');
 function fields(body,allowed) {
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');
@@ -817,9 +817,9 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
     if(body?.action==='lockRooms')return lockRooms(account,body);
     if(body?.action==='checkout')return checkout(account,body,context);
     if(['buyTheme','equipTheme','unequipTheme','renewTheme'].includes(body?.action)) {const result=themes.homeThemeAction(account,body);return {...result,home:homeView(result.profile,readHome(account),result.serverTime)};}
-    fields(body,['action','itemId','quantity','placementId','x','y','rotation','room']);
-    if(!['buy','place','move','store'].includes(body.action))fail(400,'INVALID_HOME_ACTION','请选择家具操作');
-    fields(body,{buy:['action','itemId','quantity'],place:['action','itemId','x','y','rotation','room'],move:['action','placementId','x','y','rotation','room'],store:['action','placementId']}[body.action]);
+    fields(body,['action','itemId','quantity','placementId','x','y','rotation','room','frame']);
+    if(!['buy','place','move','store','frame'].includes(body.action))fail(400,'INVALID_HOME_ACTION','请选择家具操作');
+    fields(body,{buy:['action','itemId','quantity'],place:['action','itemId','x','y','rotation','room'],move:['action','placementId','x','y','rotation','room'],store:['action','placementId'],frame:['action','placementId','room','frame']}[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),data=readHome(account),time=now(),receiptId=randomUUID();let message,placement;
       if(body.action==='buy') {
@@ -835,7 +835,12 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
       } else {
         if(typeof body.placementId!=='string')fail(400,'INVALID_PLACEMENT','请选择自己的家具');const index=data.placements.findIndex(row=>row.id===body.placementId);
         if(index<0)fail(404,'PLACEMENT_NOT_FOUND','这件家具不在你的房间里');placement=data.placements[index];
-        if(body.action==='store'){data.placements.splice(index,1);message='家具已收回仓库';}
+        if(body.action==='frame'){
+          if(placement.itemId!==PANDA_SOFA.id||![0,1].includes(body.frame))fail(400,'HOME_FRAME','请选择熊猫沙发的表情');
+          if(placement.room!==body.room||profile.scene!==body.room||profile.visitOwner&&profile.visitOwner!==account)
+            fail(409,'HOME_FRAME_ROOM','回到自己的房间再给沙发换表情');
+          placement.frame=body.frame;message=body.frame?'小熊猫睡着了':'小熊猫醒啦';
+        }else if(body.action==='store'){data.placements.splice(index,1);message='家具已收回仓库';}
         else {const position=coordinates(body,placeableById(placement.itemId),placement.room);if(position.room!==placement.room&&data.placements.filter(row=>row.room===position.room).length>=RULES.maxRoomPlacements)fail(409,'ROOM_CAPACITY','这个房间的家具数量已达到上限');Object.assign(placement,position);message='家具摆放已保存';}
       }
       const homeReward=body.action==='place'?firstDecoration(profile,data,placement):null;

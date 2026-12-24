@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="356" height="284" viewBox="0 0 178 142">
+ <title>派派福熊猫沙发</title>
+ <defs>
+  <linearGradient id="ink" x2=".2" y2="1">
+   <stop stop-color="#5c5674"/><stop offset=".52" stop-color="#302f4a"/><stop offset="1" stop-color="#19182b"/>
+  </linearGradient>
+  <radialGradient id="wool" cy=".3" r=".71">
+   <stop stop-color="#fffff6"/><stop offset=".53" stop-color="#fff5df"/><stop offset=".86" stop-color="#edcf9e"/><stop offset="1" stop-color="#bc855e"/>
+  </radialGradient>
+  <linearGradient id="seat" x2="0" y2="1">
+   <stop stop-color="#44af9f"/><stop offset=".4" stop-color="#91e6bf"/><stop offset=".66" stop-color="#63cba8"/><stop offset=".71" stop-color="#329d99"/><stop offset="1" stop-color="#157780"/>
+  </linearGradient>
+  <linearGradient id="red" x2="0" y2="1">
+   <stop stop-color="#ff7951"/><stop offset=".5" stop-color="#d33737"/><stop offset="1" stop-color="#8a193b"/>
+  </linearGradient>
+  <g id="ear">
+   <circle cx="41" cy="28" r="21" fill="url(#ink)" stroke="#2b2233" stroke-width="3"/>
+   <path d="M26 24Q29 12 42 12" fill="none" stroke="#94829a" stroke-width="3" stroke-linecap="round"/>
+   <circle cx="42" cy="30" r="13" fill="#201c30"/>
+  </g>
+  <g id="eye">
+   <ellipse transform="rotate(32 63 53)" cx="63" cy="53" rx="11" ry="15" fill="url(#ink)"/>
+   <ellipse cx="65" cy="52" rx="5" ry="7" fill="#fff"/>
+   <ellipse cx="66" cy="53" rx="3.7" ry="5" fill="#23192c"/>
+   <circle cx="67" cy="50" r="1.9" fill="white"/>
+   <ellipse cx="48" cy="65" rx="8.6" ry="4.6" fill="#ffa790"/>
+  </g>
+  <g id="arm" stroke-linejoin="round">
+   <path d="M18 112L18 130Q18 135 26 135H32Q37 135 39 131L42 117Z" fill="#66372c" stroke="#40202b" stroke-width="2.5"/>
+   <path d="M20 130Q27 133 36 130" fill="none" stroke="#fbac38" stroke-width="2"/>
+   <path d="M9 77Q11 56 30 58Q46 59 46 77V113Q45 128 25 127Q8 127 7 110Z" fill="url(#ink)" stroke="#291e32" stroke-width="3"/>
+   <path d="M13 78Q15 63 29 64Q38 65 40 73" stroke="#7a728e" stroke-width="4" fill="none" stroke-linecap="round"/>
+   <ellipse cx="26" cy="103" rx="17" ry="20" fill="url(#ink)" stroke="#191927" stroke-width="2"/>
+   <g fill="#ecac92">
+    <ellipse cx="17" cy="98" rx="3.3" ry="4.2"/><ellipse cx="25" cy="93" rx="3.4" ry="4.3"/><ellipse cx="34" cy="97" rx="3.2" ry="4.3"/>
+    <path d="M18 109Q24 98 31 105Q41 116 30 115Q26 113 21 115Q14 115 18 109Z"/>
+   </g>
+  </g>
+ </defs>
+ <ellipse cx="89" cy="130" rx="84" ry="9" fill="#40203b" opacity=".2"/>
+ <use href="#ear"/><use href="#ear" transform="translate(178) scale(-1 1)"/>
+ <path fill="url(#wool)" stroke="#392437" stroke-width="3.5" d="M24 85Q17 10 89 10Q161 10 154 85L143 108H35Z"/>
+ <path d="M38 48Q48 17 89 16Q127 16 138 42" stroke="#fffef4" stroke-width="4" opacity=".86" fill="none" stroke-linecap="round"/>
+ <use href="#eye"/><use href="#eye" transform="translate(178) scale(-1 1)"/>
+ <path d="M84 57Q89 54 94 57Q97 60 89 64Q81 60 84 57" fill="#272036"/>
+ <path d="M89 63V66M80 66Q85 72 89 66Q94 72 98 66" stroke="#402030" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+ <path d="M31 77Q89 82 147 77L153 119Q141 132 89 129Q37 132 25 119Z" fill="url(#red)" stroke="#3a2133" stroke-width="3"/>
+ <path d="M36 84Q89 89 142 84L145 106Q138 118 89 116Q37 118 33 106Z" fill="url(#seat)" stroke="#235568" stroke-width="2.6"/>
+ <path d="M45 105Q89 111 133 105M43 123H135" stroke="#ffdf81" stroke-width="2" fill="none"/>
+ <path d="M49 100Q89 103 129 100" stroke="#cefbc9" fill="none" stroke-dasharray="3 3"/>
+ <use href="#arm"/><use href="#arm" transform="translate(178) scale(-1 1)"/>
+ <g stroke="#982a24" stroke-width="1.8" stroke-linejoin="round">
+  <path d="M89 84Q56 62 64 87Q66 95 89 86Q113 96 114 84Q117 65 89 84Z" fill="url(#red)"/>
+  <path d="M85 84L73 94L80 93L82 97L89 87L97 97L99 93L105 94L93 84Z" fill="#da3929"/>
+  <circle cx="89" cy="84" r="6" fill="#ffcc43"/><path d="M86 84H92M89 81V87" stroke="#fff9ac"/>
+ </g>
+</svg>

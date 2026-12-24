@@ -129,7 +129,7 @@
     }
     return root.BoxLoading.waitForArt({layer,panel,label:'家居店',urls,ready,hide:!!ready,onCancel:ready?close:null});
   }
-  function sprite(item,className,context='warehouse'){
+  function sprite(item,className,context='warehouse',frame=0){
     if(item?.modelId){
       const art=patternSprite({id:item.modelId,cols:item.cols,rows:item.rows},item);
       if(className)art.className+=' '+className;
@@ -144,7 +144,10 @@
     if(individual){
       const image=make('span','home-furniture-image home-furniture-individual '+(className||''));
       if(showroomImages.has(String(item.id)))image.classList.add('home-furniture-showroom');
-      image.setAttribute('aria-hidden','true');image.style.backgroundImage='url("'+individual+'")';return image;
+      image.setAttribute('aria-hidden','true');
+      const nap=frame===1&&context==='placement'&&item.id==='14316'&&individual==='/legacy/life/showroom/panda-sofa.svg';
+      image.style.backgroundImage=(nap?'url("/legacy/life/showroom/panda-nap.svg"),':'')+'url("'+individual+'")';
+      return image;
     }
     const source=SOURCE_BY_ID.get(String(item?.id));
     if(source){
@@ -293,6 +296,11 @@
             piece.width===width&&piece.height===height&&typeof piece.name==='string'&&!ART_IDS.includes(id))
           prizes.push({id,image,category,width,height,souvenir:true,name:piece.name});
       }
+      const panda=data.pandaFurniture;
+      if(panda?.id==='14316'&&panda.name==='派派福熊猫沙发'&&panda.souvenir===true&&panda.category==='seating'&&
+        panda.func==='changeFrame'&&panda.width===178&&panda.height===142&&panda.image==='/legacy/life/showroom/panda-sofa.svg'&&
+        panda.alternate==='/legacy/life/showroom/panda-nap.svg'&&!ART_IDS.includes(panda.id))
+        prizes.push({id:panda.id,name:panda.name,category:'seating',width:178,height:142,souvenir:true,image:panda.image});
       const sofa=data.princeFurniture;
       if(sofa?.id==='30030001'&&sofa.name==='南瓜车沙发'&&sofa.souvenir===true&&sofa.category==='seating'&&
         sofa.image==='/legacy/life/showroom/pumpkin-coach.svg'&&sofa.width===164&&sofa.height===132&&!ART_IDS.includes(sofa.id)){
@@ -324,7 +332,7 @@
   }
   async function homeAction(body,success,quiet=false){
     if(busy)return false;
-    const actionOwner=ownerAccount,actionScene=sceneVersion;
+    const actionOwner=ownerAccount,actionScene=sceneVersion,frameOwner=home?.owner?.account;
     const wallet=body.currency==='crystals'?root.BoxCrystals:null,scope=wallet?.capture?.();
     wallet?.setOperationPending?.(body.requestId,scope,true);
     refreshVersion++;
@@ -334,6 +342,11 @@
       const data=await root.BoxAPI.request('/api/home/action',{method:'POST',body,...(body.envoyUntil?{adoptProfile:false}:{})});
       if(body.action==='labelRoom'&&(!data.home?.roomNames||data.home.owner?.account!==home?.owner?.account||
         (data.home.roomNames[body.room]||'')!==body.label))throw Object.assign(Error('没有确认这次房间改名。'),{code:'ROOM_NAME_CHANGED'});
+      if(body.action==='frame'){
+        const match=p=>p?.id===body.placementId&&p.itemId==='14316'&&p.frame===body.frame&&p.room===body.room;
+        if(!frameOwner||data.home?.owner?.account!==frameOwner||!match(data.placement)||!data.home.placements?.some(match))
+          throw Error('未能确认熊猫沙发的表情，请重新查看房间。');
+      }
       if(body.action==='sellFurniture')checkHomeListing(body,data);
       if(body.action==='collectModel'||body.action==='applyTour'||body.action==='useModel'||body.action==='applyModel')checkModelReceipt(body,data);
       if(body.action==='checkout'||(checkoutEnabled&&body.action==='buyTheme'))confirmReceipt(body,data);
@@ -548,7 +561,7 @@
     purchaseLayer=make('section','home-purchase-layer');purchaseLayer.id='homePurchaseLayer';purchaseLayer.addEventListener('click',stopEvent);purchaseLayer.addEventListener('pointerdown',stopEvent);
   }
   function canList(item){
-    return !item.vip&&!item.award&&hasModels&&isInside()&&home?.market&&/^14\d{3}$/.test(item.id);
+    return !item.vip&&!item.award&&!item.souvenir&&hasModels&&isInside()&&home?.market&&/^14\d{3}$/.test(item.id);
   }
   function checkHomeListing(body,result){
     const line=result?.homeListing;
@@ -1852,7 +1865,8 @@
       const item=itemById(row.itemId);if(!item)continue;
       const button=control('home-furniture','',()=>{if(ownedByMe()&&!busy)selectPlacement(row,button);});button.dataset.placementId=String(row.id);button.setAttribute('aria-label',editable?item.name+'，点击调整位置':item.name);
       if(!editable){button.disabled=true;button.classList.add('home-view-only');}
-      button.append(sprite(item,'','placement'));
+      button.append(sprite(item,'','placement',row.frame));
+      if(item.id==='14316')button.title=item.name+' · '+(row.frame===1?'睡着了':'醒着');
       if(String(row.id)===selectedPlacement)button.classList.add('selected');
       button.addEventListener('pointerdown',event=>{
         event.stopPropagation();if(!canEditFurniture()||busy||drag||carry||event.button!==0||event.isPrimary===false)return;
@@ -1915,6 +1929,14 @@
       controls.style.height=(Math.min(593,draft.y+56)-top)+'px';
       save.setAttribute('aria-label','保存位置');save.title='保存位置';save.textContent='保存';
       store.title='收回仓库';rotate.title='左右转向';
+    }
+    if(item.id==='14316'){
+      const frame=draft.frame===1?0:1,placementId=selectedPlacement,room=scene;
+      const swap=control('home-small-action home-piece-panda',frame?'睡一觉':'叫醒它',()=>{
+        if(!busy&&placementId===selectedPlacement&&scene===room&&ownedByMe())
+          return homeAction({action:'frame',placementId,room,frame},frame?'小熊猫睡着了。':'小熊猫醒啦！');
+      });
+      swap.title='给熊猫沙发换个表情';buttons.append(swap);
     }
     // Keep the number on the front of the cup readable, even on saved rotations.
     if(item.award)buttons.append(save,store,done);
@@ -2150,6 +2172,11 @@
   }
   function sportsVisit(){
     return visitRoom('warehouse',{itemId:'local-ice',champion:true});
+  }
+  function pandaVisit(){
+    if(root.BoxAPI?.getProfile?.()?.inventory?.furniture?.some(row=>row?.[0]==='14316'))
+      return visitRoom('warehouse',{itemId:'14316'});
+    return false;
   }
   function princeVisit(){
     if(root.BoxAPI?.getProfile?.()?.inventory?.furniture?.some(row=>row?.[0]==='30030001'))
@@ -2519,7 +2546,7 @@
       refresh().catch(error=>{if(version===sceneVersion&&isInside())announce(error.message,true);});
     }
   }
-  root.BoxHome={showWarehouse,musicVisit,workshopVisit,galaVisit,princeVisit,sportsVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!root.BoxRoomFair?.visible||!!$('#homeFloor')||!!$('#homeAlbum');},get owner(){return ownerAccount;},
+  root.BoxHome={showWarehouse,musicVisit,workshopVisit,galaVisit,princeVisit,pandaVisit,sportsVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!root.BoxRoomFair?.visible||!!$('#homeFloor')||!!$('#homeAlbum');},get owner(){return ownerAccount;},
     get growth(){
       if(!isInside()||!home?.owner?.account||home.owner.account!==(ownerAccount||root.BoxAPI?.getProfile?.()?.account))return null;
       return {account:home.owner.account,name:home.owner.name,growth:home.growth,room:scene,roomName:chosenName(scene)};

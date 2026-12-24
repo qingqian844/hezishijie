@@ -459,13 +459,20 @@ test('the ditch needs trail art, activities and coastal styles; none blocks a ce
     assert.equal(before.id,link.dataset.sheetGroup+'StylesAnchor');
     link.remove=()=>links.splice(links.indexOf(link),1);links.push(link);
   }};
-  await styles('1');assert.equal(links.length,0);
+  const tags=[];doc.head.appendChild=tag=>{tags.push(tag);};
+  assert.ok(!html.includes('local-world-battles.js'));
+  await styles('1');assert.equal(links.length,0);assert.equal(tags.length,0);
   const trip=styles('ditch'),dive=styles('8');
+  assert.equal(tags.length,1);assert.match(tags[0].src,/^local-world-battles\.js\?/);
+  const script=fs.readFileSync(path.join(legacy,tags[0].src.split('?')[0]),'utf8');
+  doc.addEventListener=()=>{};
+  vm.runInContext(script,h.context);
+  assert.equal(typeof h.context.LocalWorldBattles.configure,'function');tags[0].onload();
   assert.deepEqual(links.map(a=>a.href.split('?')[0]),['local-world-battles.css','local-expeditions.css','local-dive.css']);
   links[2].onload();await styles('inn');await styles('divingroom');await styles('ballRoom');await styles('colaShip');
   links[0].onload();await dive;
   links[1].onload();await trip;
-  await styles('beach');await styles('volcano');assert.equal(links.length,3);
+  await styles('beach');await styles('volcano');assert.equal(links.length,3);assert.equal(tags.length,1);
 });
 
 test('the ranch oath, parrot greeting and visitor book load only in scenes that actually mount them',async()=>{
@@ -1043,4 +1050,26 @@ test('双人邀请 · 分享使者和圣诞快乐共用窗口，按需载入样�
   tags[0].onload();links[0].onerror();await Promise.all([a,b].map(p=>assert.rejects(p,/样式/)));
   const retry=api.prepareLiveGifts();assert.equal(links.length,2);assert.equal(tags.length,1);
   links[1].onload();await retry;await api.prepareLiveGifts();assert.equal(tags.length,1);
+});
+
+test('巨蚊兽 · 共用弹药补给和战斗脚本，资源失败可在其他战场重试，重复执行不重复监听',async()=>{
+  const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles;
+  const marker=doc.createElement('meta'),links=[],tags=[],listeners=[];
+  doc.addEventListener=name=>listeners.push(name);
+  marker.id='worldBattleStylesAnchor';h.body.append(marker);
+  doc.head={querySelectorAll(){return links;},insertBefore(link){links.push(link);},appendChild(tag){tags.push(tag);}};
+  await styles('1');await styles('5');assert.equal(tags.length,0);
+  const first=styles('beach'),next=styles('stonehenge');
+  assert.equal(tags.length,1);assert.equal(links.length,1);
+  links[0].onload();tags[0].onerror();
+  await Promise.all([first,next].map(p=>assert.rejects(p,/世界战斗/)));
+  const retry=styles('mos12');assert.equal(tags.length,2);
+  const js=fs.readFileSync(path.join(legacy,tags[1].src.split('?')[0]),'utf8');
+  vm.runInContext(js,h.context);
+  const initial=h.context.LocalWorldBattles,n=listeners.length;
+  assert.equal(typeof initial.openBoss,'function');assert.ok(n>0);
+  tags[1].onload();await retry;vm.runInContext(js,h.context);
+  assert.equal(listeners.length,n);assert.equal(h.context.LocalWorldBattles,initial);
+  for(const scene of ['snowMount','tribe','dinosaur','volcano','mosNest','hmos','boomzone'])await styles(scene);
+  assert.equal(tags.length,2);assert.equal(links.length,1);
 });

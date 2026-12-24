@@ -23,14 +23,14 @@
     {rooms:['home','homeEarly'],id:'welcome',title:'欢迎回家',files:['local-home-welcome.css?v=video-59']},
     {rooms:['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1'],id:'visitors',title:'访客',files:['local-home-visitors.css?v=video-219']},
     {rooms:['book'],id:'library',title:'图书馆',files:['local-library.css?v=video-237']},
-    {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-419']},
+    {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-542']},
     {rooms:['2'],id:'sundaes',title:'精灵雪糕铺',files:['local-spirit-sundaes.css?v=video-371']},
     {rooms:['spiritRoom'],id:'classroom',title:'精灵教室',files:['local-spirit-classroom.css?v=video-369']},
     {rooms:['farm','spiritRoom'],id:'brewing',title:'精灵配方',files:['local-spirit-brewing.css?v=video-424']},
     {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-536','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-392']},
     {rooms:['dinosaur'],id:'islandSleep',title:'沉睡器',files:['local-island-sleep.css?v=video-453']},
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-98']},
-    {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone','hmos','mosNest',...Array.from({length:12},(_,i)=>'mos'+String(i+1).padStart(2,'0'))],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-465']},
+    {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone','hmos','mosNest',...Array.from({length:12},(_,i)=>'mos'+String(i+1).padStart(2,'0'))],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-542']},
     {rooms:['7','square','volcano','ditch','beach','blackHole','boxSchool','illusionSwamp','gravelDesert','deepSea','lightyear','midao','meditationRoom','leitai','jurassicForest','6','pyramid','termitarium'],id:'expeditions',title:'隐卫探险',files:['local-expeditions.css?v=video-431']},
     {rooms:['8','ditch','inn','divingroom','colaShip','ballRoom'],id:'dive',title:'海底世界',files:['local-dive.css?v=video-250']},
     {rooms:['5'],id:'birth',title:'出生证',files:['local-birth-certificate.css?v=video-84']},
@@ -68,6 +68,8 @@
     if(fieldRooms.includes(scene)&&root.document.getElementById('fieldStylesAnchor')){
       jobs.push(loadActivity('local-station-interactions.js?v=video-157','BoxStationInteractions','物件互动','init'));
     }
+    if(groups.some(g=>g.id==='worldBattle'&&g.rooms.includes(scene))&&root.document.getElementById('worldBattleStylesAnchor'))
+      jobs.push(loadActivity('local-world-battles.js?v=video-542','LocalWorldBattles','世界战斗','configure'));
     if((scene==='matou'||scene==='dada')&&root.document.getElementById('voyageStylesAnchor'))
       jobs.push(loadActivity('local-voyage.js?v=video-533','BoxVoyage','哒哒号','receive'));
     if(scene==='dinosaur'&&root.document.getElementById('islandSleepStylesAnchor'))

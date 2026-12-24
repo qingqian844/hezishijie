@@ -352,7 +352,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
   const scenery=new Set(['doorNo','doorNoE','garageData','cafe2-handrail','fwContainer']);
   const actors=new Set(),inputs=new Set();let checked=0;
   for(const {id} of all){
-    profile.pandaStory=id==='mouth'?{step:4,passage:{climbed:10}}:{step:1,correct:3};
+    profile.pandaStory=id==='5'?{step:7,hunt:{won:100}}:id==='mouth'?{step:4,passage:{climbed:10}}:{step:1,correct:3};
     const {api,get,load,exits}=world({day:1,handler:h.run,profile});
     if(id==='divingroom')load('inn');
     if(id==='hmos')load('tang');
@@ -391,6 +391,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           if(op.id==='envoyShop'){
             assert.equal(id,'4');assert.equal(type,'panel');
             assert.match(value,/^canvas\/envoy-sale\/index\.html\?v=video-\d+$/);
+          }
+          if(op.id==='healthEgg'){
+            assert.equal(id,'5');assert.equal(type,'panel');
+            assert.match(value,/^canvas\/panda-eggs\/index\.html\?v=video-\d+#health$/);
           }
           if(op.id==='luckyEgg'){
             assert.equal(id,'mouth');assert.equal(type,'panel');
@@ -930,5 +934,15 @@ test('幸运蛋 · 靠岸、登顶、领取分开显示，龙嘴上的魅影、�
   assert.equal(get('luckyEgg').hidden,step!==4||!climbed);
   assert.deepEqual(Array.from(api.scenes.mouth.ops.find(op=>op.id==='luckyEgg').rect),[236,343,98,119]);
   for(const id of ['zyn','meiYing','mirageLook','mouthHerb','dragonMouthO'])assert.ok(get(id));
+ }
+});
+
+test('健康蛋 · 妞妞小庄在本人打赢后才显示健康蛋，祈祷福蛋、星星雨和牧场仍在',()=>{
+ for(const [step,won] of [[0,null],[6,null],[7,null],[7,321],[8,321],[9,321]]){
+  const profile=step?{pandaStory:{step,hunt:{won}}}:{};
+  const {load,get,api}=world({profile});load('5');
+  assert.equal(get('healthEgg').hidden,step!==7||!won);
+  assert.deepEqual(Array.from(api.scenes['5'].ops.find(op=>op.id==='healthEgg').rect),[624,390,96,117]);
+  for(const id of ['villageStarRain','villageEgg','pastureRabbit','ranch','kela'])assert.ok(get(id),id);
  }
 });

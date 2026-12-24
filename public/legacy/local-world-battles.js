@@ -3,6 +3,7 @@
  * decides a winner, or exposes the private saolei fuse. */
 (function(root){
  'use strict';
+ if(root.LocalWorldBattles)return;
  const SUPPLY_ROOMS=new Set(['8','beach','6','snowMount','tribe']);
  const BASKETS={
   '8':{icebomb:[798,423,109,123],fireball:[907,403,104,116]},
@@ -293,8 +294,11 @@
   was.setAttribute('aria-expanded',String(visible));was.hidden=fight;
  }
  function openSupplies(){
+  if(context().scene==='ditch')openBoss();
+ }
+ function openBoss(){
   const c=context();
-  if(!active||c.scene!=='ditch')return;
+  if(!active||!(combatDens.includes(c.scene)||['volcano','ditch','dinosaur'].includes(c.scene)))return;
   manualHud=true;
   if(!snapshot||!same(snapshot.scope,c)){refresh();return;}
   showHud();
@@ -437,6 +441,11 @@
    const tip=fight&&status.ready?
      (b.state==='warning'?'等巨蚊兽落地后再出招。':aimTip(b)):status.text;
    badge.append(node('span','',tip));
+   if(b?.panda&&(fight||b.panda.won)){
+    const found=b.panda;
+    badge.append(node('strong','lwb-health',found.won?'健康蛋 · 去妞妞小庄':
+      '健康蛋　冰弹 '+(found.icebomb?'✓':'○')+'　火球 '+(found.fireball?'✓':'○')));
+   }
   }
   const state=[b?.id,b?.state,snapshot.ammo.fireball,snapshot.ammo.icebomb,!!remaining,status.hat?.cap].join('|');
   // Do not replace a button under a held pointer for each poll or damage tick.
@@ -508,7 +517,7 @@
     const title=b.state==='defeated'?'巨蚊兽被击败了！':'巨蚊兽已经离开';
     const reward=b.myReward==null?'':b.myReward?' 获得 '+b.myReward+' 盒币。':' 今日盒币已达上限。';
     const stone=b.myStone?' 填海石 +1':b.myStone===false?' 背包满，未获填海石。':'';
-    stage.append(node('div','lwb-boss-result',title+reward+stone));
+    stage.append(node('div','lwb-boss-result',title+reward+stone+(b.panda?.won?'　健康蛋 · 去妞妞小庄':'')));
     if(loot){
      const text='拾取'+lootNames[b.myLoot];
      const drop=button('lwb-remains','',()=>{
@@ -665,7 +674,7 @@
   if(scene!=='boomzone')return to;const dx=to.x-from.x,dy=to.y-from.y;if(!dx&&!dy)return to;let best=null;for(const v of WALLS){const w=[v[0],v[1]-1.40625,v[2],v[3]-1.40625];if(from.x>w[0]&&from.x<w[2]&&from.y>w[1]&&from.y<w[3])continue;let low=0,high=1,miss=false;for(let axis=0;axis<2;axis++){const at=axis?from.y:from.x,d=axis?dy:dx,min=w[axis],max=w[axis+2];if(Math.abs(d)<1e-6){if(at<=min||at>=max){miss=true;break;}continue;}let a=(min-at)/d,b=(max-at)/d;if(a>b)[a,b]=[b,a];low=Math.max(low,a);high=Math.min(high,b);if(low>high){miss=true;break;}}if(!miss&&low>0&&low<=1&&(best===null||low<best))best=low;}if(best===null)return to;const t=best-Math.min(best,2/Math.hypot(dx,dy));return {x:from.x+dx*t,y:from.y+dy*t};}
  function configure(value={}){options={...options,...value};if(active)return;active=true;poll=setInterval(()=>{if(document.visibilityState!=='hidden'&&(!SUPPLY_ROOMS.has(context().scene)||!snapshot||Date.now()-snapshotAt>=30000))refresh();},1500);refresh();}
  function destroy(){active=false;clearInterval(poll);poll=null;clear();lastSignature='';}
- root.LocalWorldBattles={configure,refresh,sceneChanged,openCamp,openSupplies,close(){closeCamp();dismissReceipt();manualHud=false;showHud();},clear,destroy,speedOf,clipWalk};
+ root.LocalWorldBattles={configure,refresh,sceneChanged,openCamp,openSupplies,openBoss,close(){closeCamp();dismissReceipt();manualHud=false;showHud();},clear,destroy,speedOf,clipWalk};
  root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('pagehide',destroy);root.addEventListener('box:world-battle-updated',refresh);
  document.addEventListener('keydown',e=>{if(!active||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,[contenteditable="true"]'))return;if(e.key==='Escape'){if(heroes){e.stopPropagation();closeHeroes();}else if(receiptPanel){e.stopPropagation();dismissReceipt();}else{closeCamp();manualHud=false;showHud();}return;}if(receiptPanel||e.repeat||e.isComposing||e.defaultPrevented)return;if(['1','2'].includes(e.key)&&snapshot&&(snapshot.rules.boss.maps.includes(context().scene)||combatDens.includes(context().scene))){e.preventDefault();chooseAmmo(e.key==='1'?'fireball':'icebomb');}});
  document.addEventListener('click',e=>{if(!active||context().scene!=='boomzone'||snapshot?.saolei.holder!==context().account)return;const el=e.target?.closest?.('#mapContainer .sprite');if(!el)return;const a=el.id==='move'?context().account:el.dataset.account;if(a&&a!==context().account&&snapshot.saolei.members.some(m=>m.account===a)){e.preventDefault();e.stopPropagation();act({action:'saolei-pass',roundId:snapshot.saolei.id,target:a});}},true);

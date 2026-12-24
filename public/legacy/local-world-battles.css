@@ -11,7 +11,7 @@
 #localWorldBattles #stonehengeCampPanel .lwb-camp-choice.tuzhu{left:622px;top:20px;width:166px;height:155px!important;background-image:url('/legacy/canvas/stonehenge_camp/native.webp')!important}
 #localWorldBattles #stonehengeCampPanel .lwb-camp-choice.tuzhu:hover{background-image:url('/legacy/canvas/stonehenge_camp/native_h.webp')!important}
 #stonehengeCampPanel .lwb-camp-status{position:absolute;left:250px;top:497px;width:300px;margin:0;font-size:18px;line-height:21px;text-align:center;color:#f6efdd;text-shadow:0 1px 2px #000,0 0 3px #000}
-#stonehengeCampPanel .lwb-camp-equip{position:absolute;left:325px;top:450px;width:150px;font-size:12px}
+#stonehengeCampPanel .lwb-camp-equip{position:absolute;left:630px;top:183px;width:150px;font-size:12px}
 #localWorldBattles #wbHud{right:12px;top:66px;bottom:auto;width:236px;height:136px;display:block;padding:0!important;border:0!important;box-shadow:none;background:none!important;border-radius:0!important;pointer-events:none}
 #wbHud>*{position:absolute}
 #localWorldBattles #wbHud .wbSlot{position:absolute;border:0!important;border-radius:0!important;box-shadow:none;padding:0!important;background-color:transparent!important;background-size:100% 100%;background-repeat:no-repeat;pointer-events:auto}

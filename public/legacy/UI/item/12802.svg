@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="184" viewBox="0 0 176 184">
+ <title>健康蛋</title>
+ <defs>
+  <radialGradient id="peach" cx=".32" cy=".2" r=".8"><stop stop-color="#fff8b2"/><stop offset=".46" stop-color="#ffbb67"/><stop offset=".84" stop-color="#fc6259"/><stop offset="1" stop-color="#cb3a60"/></radialGradient>
+  <linearGradient id="wing" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".62" stop-color="#fffbe1"/><stop offset="1" stop-color="#75f0f8"/></linearGradient>
+  <path id="plume" d="M71 93C48 84 32 83 6 55Q-1 82 21 92Q18 110 37 112Q36 128 68 122Z"/>
+ </defs>
+ <ellipse fill="#542341" opacity=".27" cx="88" cy="165" rx="64" ry="10"/>
+ <path fill="url(#peach)" stroke="#913345" stroke-width="5" d="M88 12C56 12 28 73 28 111C28 150 53 164 88 164S148 150 148 111C148 73 120 12 88 12Z"/>
+ <path stroke="#fffad7" stroke-width="10" fill="none" d="M66 41L60 50M56 62L54 66" stroke-linecap="round"/>
+ <g fill="url(#wing)" stroke="#387782" stroke-width="4" stroke-linejoin="round">
+  <use href="#plume"/><use href="#plume" transform="translate(176) scale(-1 1)"/>
+  <path d="M21 92L39 99M37 112L48 114M155 92L137 99M139 112L128 114" fill="none" stroke-linecap="round"/>
+ </g>
+ <path stroke="#ab3f34" fill="#fffeb2" stroke-width="5" d="M88 78C56 43 27 101 88 138C149 101 120 43 88 78Z"/>
+ <path fill="#e94466" d="M88 93C66 59 44 97 88 126C132 97 110 59 88 93Z"/>
+ <path fill="#fff" d="M104 28L109 39L121 43L109 47L104 58L100 47L88 43L100 39Z"/>
+</svg>

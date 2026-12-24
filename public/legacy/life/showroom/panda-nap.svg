@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="356" height="284" viewBox="0 0 178 142">
+ <title>小熊猫睡着了</title>
+ <defs>
+  <g id="lid">
+   <ellipse transform="rotate(32 63 53)" cx="63" cy="53" rx="10.5" ry="14.7" fill="#312d48"/>
+   <path d="M56 52Q63 59 70 52" stroke="#fdf3c5" fill="none" stroke-linecap="round" stroke-width="2.7"/>
+  </g>
+ </defs>
+ <use href="#lid"/><use href="#lid" transform="translate(178) scale(-1 1)"/>
+ <path d="M129 34L137 32L132 43L140 41M140 21L150 23L138 32L148 34M155 5L170 4L157 19L172 18" stroke="#333054" stroke-width="6" stroke-linejoin="round" fill="none" stroke-linecap="round"/>
+ <path d="M129 34L137 32L132 43L140 41M140 21L150 23L138 32L148 34M155 5L170 4L157 19L172 18" stroke="#fff2a6" stroke-width="3" stroke-linejoin="round" fill="none" stroke-linecap="round"/>
+</svg>

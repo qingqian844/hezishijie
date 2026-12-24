@@ -535,13 +535,16 @@
         '远方的问候 · 昨晚一声巨响，连房子都在晃。和奶泡一起去议事厅问问市长吧。',
         ['找市长打听巨响','找路易88问消息','到码头找菠菜','已完成 · 查看证词'][liveProfile().summerStories?.crater?.step??0],
         '走访三位知情人 · 追查恐龙岛上的巨坑'],
-      ['pandaEggs','寻找福蛋','openPandaEggs',panda.step>=3?'UI/item/12803.svg':'UI/item/12801.svg',
+      ['pandaEggs','寻找福蛋','openPandaEggs',panda.step>=6?'UI/item/12802.svg':panda.step>=3?'UI/item/12803.svg':'UI/item/12801.svg',
+        panda.step===9?'三颗福蛋都回家啦！PANDA 神送的派派福熊猫沙发可以摆在家里。':
+        panda.step>=6?'最后一颗是健康蛋。接下任务，带上冰弹和火球，迎战巨蚊兽，再去妞妞小庄找一找。':
         panda.step>=3?'PANDA 神听说幸运蛋出现在龙嘴。接下委托，戴好救生圈，乘哒哒号去恐龙岛找找吧。':
         'PANDA 神研制的三颗福蛋不见了！到干巴巴湿地的魔法树屋找他，先帮忙寻找红色的智慧蛋吧。',
         ['去树屋找 PANDA 神',panda.correct===3?'去火焰山找智慧蛋':'知识大富翁 · '+panda.correct+'/3','去树屋交还智慧蛋','寻找幸运蛋',
           panda.passage?.climbed?'去龙嘴找幸运蛋':panda.passage?.server===liveProfile().server?'挑战登上龙嘴':'去码头乘哒哒号',
-          '回树屋交还幸运蛋','已交还幸运蛋'][panda.step],
-        panda.step>=3?'幸运蛋 · 乘哒哒号登上龙嘴':'智慧蛋 · 每隔三分钟答一题']
+          '回树屋交还幸运蛋','寻找健康蛋',panda.hunt?.won?'去妞妞小庄找健康蛋':'迎战巨蚊兽',
+          '回树屋交还健康蛋','已交还三颗福蛋'][panda.step],
+        panda.step>=6?'健康蛋 · 冰弹与火球':panda.step>=3?'幸运蛋 · 乘哒哒号登上龙嘴':'智慧蛋 · 每隔三分钟答一题']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');

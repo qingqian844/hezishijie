@@ -2606,7 +2606,7 @@ test('元旦乐翻天 · 密道雪人和金蛋页双向前往，不代开战。�
 });
 
 test('寻找福蛋 · 只接受同一份任务书的指路，走湿地和沙漠入口，不替玩家答题或拿蛋',()=>{
- const file='canvas/panda-eggs/index.html?v=video-541#book';
+ const file='canvas/panda-eggs/index.html?v=video-542#book';
  for(const [room,key,spot] of [['7','panda','treeHouse'],['treeHouse','panda','pandaGod'],
       ['6','volcano','volcano'],['volcano','volcano','wisdomEgg'],['treeHouse','knowledge',null]]){
    const {e,scope,frame,send}=sagaRoute(file,room,'pandaEggs');
@@ -2628,7 +2628,7 @@ test('寻找福蛋 · 只接受同一份任务书的指路，走湿地和沙漠�
 });
 
 test('寻找幸运蛋 · 任务书只开当前场景原有登船、沉睡器和攀登入口，不能直接传送领蛋',()=>{
- const page='canvas/panda-eggs/index.html?v=video-541#book';
+ const page='canvas/panda-eggs/index.html?v=video-542#book';
  for(const [room,key,spot] of [['4','quay','quay'],['matou','swim','getSwimCap'],['matou','ship','dada'],
       ['beach','island','dinosaur'],['dinosaur','island','avatarMachine'],['forest','island','dragonMouth'],['mouth','luck','luckyEgg']]){
    const {e,scope,frame,send}=sagaRoute(page,room,'pandaEggs');
@@ -2684,4 +2684,23 @@ test('幸运蛋 · 同场小游戏超过 20000 分才查原局，丢失通关响
  x.e.ctx.BoxGame.openFrame('canvas/mall/mall.html','新界面');
  x.e.requests[2].resolve({profile:x.saved,reward:{coins:0}});await flush();
  assert.equal(x.e.ctx.BoxScenes.current,'forest');assert.equal(x.scope.frame().src,'canvas/mall/mall.html');
+});
+
+test('健康蛋 · 仅当前手册可开原场景的阵营、战场、拾取与本人家具入口',()=>{
+ const page='canvas/panda-eggs/index.html?v=video-542#book';
+ for(const [room,key,spot] of [['matou','ship','dada'],['beach','camp','stonehenge'],['stonehenge','camp','isleJournal'],
+    ['beach','isleFight','dinosaur'],['volcano','fight','panel'],['5','health','healthEgg'],['treeHouse','sofa','prize']]){
+   const {e,scope,frame,send}=sagaRoute(page,room,'pandaEggs');
+   const base=e.ctx.BoxAPI.getProfile();let ok=false,n=0;
+   const cap=['isleFight','fight'].includes(key);
+   e.ctx.BoxAPI.getProfile=()=>({...base,pandaStory:{step:key==='sofa'?9:key==='health'||ok?7:6,hunt:{won:ok&&key==='health'?1:null}},
+     outfit:{hat:cap?'konglong':'swim'},inventory:{caps:cap?[['konglong']]:[],furniture:ok&&key==='sofa'?[['14316']]:[]}});
+   const count=()=>{n++;};
+   e.ctx.LocalWorldBattles={openBoss:count};e.ctx.BoxHome={pandaVisit:count};
+   const d=e.node('#'+spot);d.click=count;d.hidden=false;
+   send(key);ok=true;send(key,{server:1});send(key,{scene:'farm'});send('giveHealth');
+   send(key,{}, {source:{}});send(key,{}, {origin:'https://else.invalid'});
+   assert.equal(n,0);assert.equal(scope.frame(),frame);
+   send(key);assert.equal(n,1,room+'/'+key);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
 });

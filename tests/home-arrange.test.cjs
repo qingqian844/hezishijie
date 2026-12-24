@@ -548,3 +548,29 @@ test('五彩环家具可以识图摆放和转向，不认外部图片或错误�
   const lamp=placed.get('[data-placement-id="lamp"]');
   assert.equal(lamp.querySelector('.home-furniture-image').style.transform,'scaleX(-1)');
 });
+
+test('派派福熊猫沙发 · 选中后给这一件换表情，不改位置和方向，错误回执不显示睡脸',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const item=lifeCatalog().pandaFurniture;
+  const row={id:'panda',room:'mushroom1',itemId:'14316',x:559,y:410,rotation:180};
+  const e=await selling(desk,{pandaFurniture:item,placements:[row],inventory:[{itemId:'14316',owned:1,available:0}]});
+  const find=()=>e.get('[data-placement-id="panda"]');
+  const art=()=>find().querySelector('.home-furniture-image').style.backgroundImage;
+  assert.match(art(),/panda-sofa/);assert.doesNotMatch(art(),/panda-nap/);
+  find().click();assert.equal(e.get('.home-piece-sell'),null);
+  const a=button(e,'睡一觉','#homeFurnitureControls');assert.ok(a);
+  const before=e.requests.length;a.click();a.click();
+  assert.equal(e.requests.length,before+1);
+  const body={action:'frame',placementId:'panda',room:'mushroom1',frame:1};
+  assert.deepEqual(json(e.requests.at(-1).options.body),body);
+  const sleeping={...row,frame:1};
+  e.ack(e.requests.at(-1),{placement:{...sleeping,id:'wrong'},home:{...e.state,placements:[sleeping]}});
+  await settle();assert.doesNotMatch(art(),/panda-nap/);
+  button(e,'睡一觉','#homeFurnitureControls').click();
+  e.ack(e.requests.at(-1),{placement:sleeping,home:{...e.state,placements:[sleeping]}});
+  await settle();assert.match(art(),/panda-nap/);assert.match(art(),/panda-sofa/);
+  button(e,'叫醒它','#homeFurnitureControls').click();assert.deepEqual(json(e.requests.at(-1).options.body),{...body,frame:0});
+  const awake={...row,frame:0};
+  e.ack(e.requests.at(-1),{placement:awake,home:{...e.state,placements:[awake]}});
+  await settle();assert.doesNotMatch(art(),/panda-nap/);assert.ok(button(e,'睡一觉','#homeFurnitureControls'));
+});

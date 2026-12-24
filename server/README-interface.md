@@ -1403,3 +1403,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/panda-eggs/action` 续接 step 3 的 acceptLuck（treeHouse）、4 的 takeLuck（mouth）和 5 的 giveLuck（treeHouse）。step 6 已交还两颗。物品 12803 只在 step 5 由任务书保管。原请求、本人、原站台、原房间才能重看收据。
 - 只有当前会话随哒哒号实际从 dada 抵达 beach 才写 panda_passages。记录 server、departure、landed、climbed、score，局编号仅存服务端。未通关前可在新站重新乘船。开局和结算复用原 gotomouth 的一次性记录，须在同站恐龙丛林开始，超过 20000 分并从原场景结算才计入登顶。登顶本身不发放物品。
 - `GET /api/panda-eggs` 的 panda.passage 和 profile.pandaStory.passage 提供本人任务进度。攀登响应丢失时查本趟已确认的成绩，旧窗口、错场与失效会话不触发转场。
+
+### 第 542 批 · 健康蛋、战斗命中和任务家具
+- `POST /api/panda-eggs/action` 在 step 6 领取 acceptHealth（treeHouse），7 拾取 takeHealth（5），8 交还 giveHealth（treeHouse）。step 9 交齐 12801、12803、12802。roomForGift 为家具仓库余量提示。交还时再次核对，写入最后一条收据、发放 14316 和更新进度在同一事务内。收据的 gift 给出 id、name 和 quantity，重复提交原单只回看。
+- `POST /api/world-battles/action` 沿用原召集、射击和分配。按人记录 panda_hunts，服务端认定有效伤害时写入本局的火球或冰弹标志。同局在场者实际分配战利品时核实两种标志。计分、道具、战斗奖励与任务胜场一起提交或撤回。错误属性、过往击杀、另一场命中和旁观不计。客户端不能填报胜利。
+- `GET /api/panda-eggs` 的 panda.hunt 返回本人最近一局的站台、场景、命中和获胜时刻，未打过时为 null。战场的 boss.panda 只展示本人当前一局的两种命中和胜利标记，不提供他人任务或伤害记录。
+- `GET /api/life/catalog` 中的 pandaFurniture 是奖励家具。摆放与移动沿用原家装接口。`POST /api/home/action` 的 frame 仅接收 placementId、room 和 frame（0 醒或 1 睡），校验自家房间和该件家具，指定状态，重复设置不反转。移动保留当前表情，收回后重新摆放默认醒着。

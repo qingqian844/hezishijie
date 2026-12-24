@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {PANDA_SOFA,LIFE_RULES} from './life-catalog.mjs';
 import {DADA} from './dada-fleet.mjs';
 import {ApiError} from './auth.mjs';
 
@@ -11,7 +12,10 @@ const path=[
   {action:'giveWisdom',scene:'treeHouse',item:'12801'},
   {action:'acceptLuck',scene:'treeHouse'},
   {action:'takeLuck',scene:'mouth',item:'12803'},
-  {action:'giveLuck',scene:'treeHouse',item:'12803'}
+  {action:'giveLuck',scene:'treeHouse',item:'12803'},
+  {action:'acceptHealth',scene:'treeHouse'},
+  {action:'takeHealth',scene:'5',item:'12802'},
+  {action:'giveHealth',scene:'treeHouse',item:'12802'}
 ];
 const fields=['action','scene','server','step','confirmed','requestId'];
 const order=/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
@@ -44,6 +48,43 @@ export function createPandaEggs({db,transaction,requireProfile,persist,getLiveAc
   const startClimb=db.prepare('UPDATE panda_passages SET round_id=? WHERE actor=? AND server=? AND landed<=? AND climbed IS NULL');
   const climb=db.prepare(`UPDATE panda_passages SET climbed=?,score=? WHERE actor=? AND server=? AND round_id=?
     AND landed<=? AND climbed IS NULL`);
+  // A shot counts only after the boss has accepted and consumed the right
+  // ammunition. Keep the current encounter private, then seal it at payout.
+  db.exec(`CREATE TABLE IF NOT EXISTS panda_hunts(
+    actor TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+    server INTEGER NOT NULL, scene TEXT NOT NULL, round_id TEXT NOT NULL,
+    fireball INTEGER NOT NULL CHECK(fireball IN (0,1)),
+    icebomb INTEGER NOT NULL CHECK(icebomb IN (0,1)), won INTEGER,
+    CHECK(won IS NULL OR (fireball=1 AND icebomb=1))) STRICT;`);
+  const battle=db.prepare('SELECT server,scene,fireball,icebomb,won FROM panda_hunts WHERE actor=?');
+  const point=db.prepare(`INSERT INTO panda_hunts(actor,server,scene,round_id,fireball,icebomb)
+    VALUES(?,?,?,?,?,?) ON CONFLICT(actor) DO UPDATE SET
+    server=excluded.server,scene=excluded.scene,round_id=excluded.round_id,
+    fireball=max(excluded.fireball,fireball*(round_id=excluded.round_id)),
+    icebomb=max(excluded.icebomb,icebomb*(round_id=excluded.round_id))
+    WHERE won IS NULL`);
+  const finish=db.prepare(`UPDATE panda_hunts SET won=? WHERE actor=? AND server=? AND scene=? AND round_id=?
+    AND fireball=1 AND icebomb=1 AND won IS NULL`);
+  const roundRecord=db.prepare('SELECT fireball,icebomb,won FROM panda_hunts WHERE actor=? AND round_id=?');
+  function progress(actor,round){
+    const row=roundRecord.get(actor,round);
+    return {fireball:!!row?.fireball,icebomb:!!row?.icebomb,won:!!row?.won};
+  }
+  function hunt(actor){
+    const row=battle.get(actor);
+    return row?{...row}:null;
+  }
+  function hit(p,round,weapon,t){
+    const q=last.get(p.account);
+    if(q?.step!==7||q.at>t)return;
+    if(point.run(p.account,p.server,p.scene,round,Number(weapon==='fireball'),Number(weapon==='icebomb')).changes)
+      p.pandaStory.hunt=hunt(p.account);
+  }
+  function victory(p,round,t){
+    if(p.pandaStory?.step!==7||!finish.run(t,p.account,p.server,p.scene,round).changes)return false;
+    p.pandaStory.hunt=hunt(p.account);
+    return true;
+  }
   function passage(actor){
     const row=sail.get(actor);
     return row?{...row}:null;
@@ -102,8 +143,9 @@ export function createPandaEggs({db,transaction,requireProfile,persist,getLiveAc
     const {server,scene}=profile;
     return {profile,serverTime,panda:{account:actor,server,scene,step,...quiz(actor),
       passage:step>=4?passage(actor):null,
-      held:step===2?'12801':step===5?'12803':null,
-      delivered:step>=6?['12801','12803']:step>=3?['12801']:[],
+      hunt:step>=7?hunt(actor):null,roomForGift:profile.inventory.furniture.length<LIFE_RULES.maxFurniture,
+      held:step===2?'12801':step===5?'12803':step===8?'12802':null,
+      delivered:step>=9?['12801','12803','12802']:step>=6?['12801','12803']:step>=3?['12801']:[],
       last:entry?JSON.parse(entry.detail):null}};
   }
   function act(account,body,context){
@@ -126,14 +168,23 @@ export function createPandaEggs({db,transaction,requireProfile,persist,getLiveAc
       if(body.action==='takeWisdom'&&p.correct!==3)fail('QUIZ','先帮 PANDA 神答对三道知识大富翁。');
       if(body.action==='takeLuck'&&(!p.passage?.climbed||p.passage.climbed>at))
         fail('CLIMB','接下任务后乘哒哒号靠岸，再从恐龙丛林挑战登上龙嘴。');
+      if(body.action==='takeHealth'&&(!p.hunt?.won||p.hunt.won>at))
+        fail('HUNT','用冰弹和火球分别命中同一只巨蚊兽，和大家一起击败它。');
       const receipt={...body,id:randomUUID(),at,item:route.item??null};
+      if(body.action==='giveHealth'){
+        if(!p.roomForGift)fail('FULL','家具仓库已满，留出一个位置再交还健康蛋。');
+        const {id,name}=PANDA_SOFA;
+        state.profile.inventory.furniture.push([id,name,0,'Infinity']);
+        receipt.gift={id,name,quantity:1};
+      }
       write.run(p.account,p.step+1,body.requestId,at,JSON.stringify(receipt));
       // Only the short marker for the book, question board and map is
       // cached on the profile. No client-supplied progress is accepted.
-      state.profile.pandaStory={step:p.step+1,...quiz(p.account),...(p.passage?{passage:p.passage}:{})};
+      state.profile.pandaStory={step:p.step+1,...quiz(p.account),...(p.passage?{passage:p.passage}:{}),
+        ...(p.hunt?{hunt:p.hunt}:{})};
       persist(state.profile);
       return {...read(account,context),receipt,replayed:false};
     });
   }
-  return {getPandaEggs:read,pandaEggAction:act,markPandaAnswer:answer,pandaTrip:{landed,begin,arrive}};
+  return {getPandaEggs:read,pandaEggAction:act,markPandaAnswer:answer,pandaTrip:{landed,begin,arrive},pandaHunt:{hit,victory,progress}};
 }

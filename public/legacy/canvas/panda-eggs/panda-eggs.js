@@ -1,13 +1,15 @@
 (function(root){
   'use strict';
-  const chapter=location.hash.slice(1)||'book',egg='12801',luck='12803';
+  const chapter=location.hash.slice(1)||'book',egg='12801',luck='12803',health='12802';
   const path=[
     ['acceptWisdom','treeHouse',null],['takeWisdom','volcano',egg],['giveWisdom','treeHouse',egg],
-    ['acceptLuck','treeHouse',null],['takeLuck','mouth',luck],['giveLuck','treeHouse',luck]
+    ['acceptLuck','treeHouse',null],['takeLuck','mouth',luck],['giveLuck','treeHouse',luck],
+    ['acceptHealth','treeHouse',null],['takeHealth','5',health],['giveHealth','treeHouse',health]
   ];
   function validReceipt(r){
     const row=path[r?.step];
     return !!row&&Number.isInteger(r.step)&&r.action===row[0]&&r.scene===row[1]&&r.item===row[2]&&
+      (r.step===8?r.gift?.id==='14316'&&r.gift.name==='派派福熊猫沙发'&&r.gift.quantity===1:r.gift===undefined)&&
       r.confirmed===true&&Number.isSafeInteger(r.at)&&Number.isInteger(r.server)&&
       typeof r.requestId==='string'&&typeof r.id==='string';
   }
@@ -21,18 +23,34 @@
     return Number.isSafeInteger(b.climbed)&&b.climbed>=b.landed+5000&&b.climbed<=time&&
       Number.isSafeInteger(b.score)&&b.score>20000&&b.score<=100000;
   }
+  function ownsSofa(profile){
+    return profile.inventory?.furniture?.some(row=>row?.[0]==='14316'&&row[1]==='派派福熊猫沙发');
+  }
+  function validHunt(p,m,time){
+    const h=p.hunt;
+    if(h===null)return !m?.hunt&&p.step<8;
+    if(!h||p.step<7||!Number.isInteger(h.server)||h.server<1||typeof h.scene!=='string'||
+        !/^(?:volcano|ditch|dinosaur|hmos|mos(?:0[1-9]|1[0-2]))$/.test(h.scene)||
+        ![0,1].includes(h.fireball)||![0,1].includes(h.icebomb)||!(h.fireball||h.icebomb)||
+        !['server','scene','fireball','icebomb','won'].every(k=>h[k]===m?.hunt?.[k]))return false;
+    if(h.won===null)return p.step===7;
+    return h.fireball===1&&h.icebomb===1&&Number.isSafeInteger(h.won)&&h.won>0&&h.won<=time;
+  }
   function verify({panda:p,profile,serverTime,receipt,replayed},body,same){
     const m=profile.pandaStory;
-    if(!same(p)||!Number.isSafeInteger(serverTime)||!Number.isInteger(p.step)||p.step<0||p.step>6||!validTrip(p,m,serverTime)||
+    if(!same(p)||!Number.isSafeInteger(serverTime)||!Number.isInteger(p.step)||p.step<0||p.step>9||!validTrip(p,m,serverTime)||
+       !validHunt(p,m,serverTime)||typeof p.roomForGift!=='boolean'||
        !Number.isInteger(p.correct)||p.correct<0||p.correct>3||!Number.isSafeInteger(p.nextAt)||p.nextAt<0||
        p.nextAt>serverTime+180000||p.correct===3&&p.nextAt!==0||p.step>=2&&p.correct!==3||
-       p.held!==(p.step===2?egg:p.step===5?luck:null)||!Array.isArray(p.delivered)||
-       (p.step>=6?p.delivered.length!==2||p.delivered[0]!==egg||p.delivered[1]!==luck:
+       p.held!==(p.step===2?egg:p.step===5?luck:p.step===8?health:null)||!Array.isArray(p.delivered)||
+       (p.step===9?p.delivered.length!==3||p.delivered[0]!==egg||p.delivered[1]!==luck||p.delivered[2]!==health:
+        p.step>=6?p.delivered.length!==2||p.delivered[0]!==egg||p.delivered[1]!==luck:
         p.step>=3?p.delivered.length!==1||p.delivered[0]!==egg:p.delivered.length!==0))return false;
     if(!p.step)return !body&&!p.correct&&!m&&!p.nextAt&&p.last===null;
     if(!m||m.step!==p.step||m.correct!==p.correct||m.nextAt!==p.nextAt||
        !validReceipt(p.last)||p.last.step!==p.step-1||p.last.at>serverTime)return false;
     if(!body)return true;
+    if(body.step===8&&!replayed&&!ownsSofa(profile))return false;
     return validReceipt(receipt)&&receipt.at<=serverTime&&p.step>=body.step+1&&
       ['action','step','scene','server','requestId'].every(k=>receipt[k]===body[k])&&
       (p.step===body.step+1?p.last.id===receipt.id:replayed===true);
@@ -49,13 +67,17 @@
     function art(url){
       const img=el('img');img.alt='';img.src=url;return img;
     }
-    const lucky=step>3,icon='../../UI/item/'+(lucky?luck:egg)+'.svg',name=lucky?'幸运蛋':'智慧蛋';
-    const showEgg=found&&step===1&&correct===3||!talking&&[2,5].includes(step)||
+    const lucky=step>3,icon='../../UI/item/'+(step>6?health:lucky?luck:egg)+'.svg';
+    const name=step>6?'健康蛋':lucky?'幸运蛋':'智慧蛋';
+    const showEgg=found&&step===1&&correct===3||!talking&&[2,5,8].includes(step)||
+      chapter==='health'&&scene==='5'&&step===7&&p.hunt?.won||
       chapter==='luck'&&scene==='mouth'&&step===4&&p.passage?.climbed;
-    cover.append(art(showEgg?icon:'../../map/npc/panda.png'),el('strong',showEgg?name:'PANDA 神'));
+    if(step===9)cover.append(art('../../life/showroom/panda-sofa.svg'),el('strong','派派福熊猫沙发'));
+    else cover.append(art(showEgg?icon:'../../map/npc/panda.png'),el('strong',showEgg?name:'PANDA 神'));
     const line=el('div',null,'line');
     const stages=['尚未领取',quiz?'答题中':'去火焰山','已拾取','已交还',
-      p.passage?.climbed?'已登上龙嘴':p.passage?.server===p.server?'已靠岸':'去乘船','已拾取','已交还'];
+      p.passage?.climbed?'已登上龙嘴':p.passage?.server===p.server?'已靠岸':'去乘船','已拾取','已交还',
+      p.hunt?.won?'去妞妞小庄':'迎战巨蚊兽','已拾取','已交还'];
     line.append(art(icon),el('strong','寻找'+name+'　·　'+stages[step]));
     leaf.append(line);
     function words(title,copy,hint){
@@ -66,6 +88,11 @@
     }
     function guide(label,to){
       button(nav,label,()=>go(to,'pandaEggs',true),'accept');
+    }
+    function quay(wearing){
+      if(wearing)return guide('登上哒哒号','ship');
+      if(source.profile.inventory?.caps?.some(r=>['swim','10040'].includes(String(r?.[0]))))return guide('去戴救生圈','ring');
+      guide('租用救生圈','swim');
     }
     const panda=()=>guide(scene==='treeHouse'?'找 PANDA 神':'去魔法树屋','panda');
     if(step===0){
@@ -128,7 +155,7 @@
         const swim=['swim','10040'].includes(String(source.profile.outfit?.hat));
         words('乘哒哒号去恐龙岛','在城东码头戴好救生圈，乘哒哒号抵达海滩。白天要留心章鱼，夜里可以平安航行。',
           trip?'你在 '+trip.server+' 号站靠过岸。可回原站继续，或在本站重新乘船。':'坐船到海滩，使用岛上沉睡器，再从恐龙丛林登上龙嘴。');
-        if(scene==='matou')guide(swim?'登上哒哒号':'租用救生圈',swim?'ship':'swim');
+        if(scene==='matou')quay(swim);
         else guide('去城东码头','quay');
       }else if(scene==='mouth'){
         if(trip.climbed){
@@ -155,8 +182,51 @@
         words('幸运蛋已收好','四叶草的光芒闪个不停。带上幸运蛋，回干巴巴湿地的魔法树屋吧！','和 PANDA 神对话，选择「寻找福蛋」交还。');
         panda();
       }
+    }else if(step===6){
+      if(talking){
+        words('两颗福蛋回家啦！','巨蚊兽来捣乱了！用冰弹和火球打败它，再到妞妞小庄找回健康蛋。三颗福蛋齐了，我有一份礼物送给你。','同一场里，冰弹和火球都要亲自命中。');
+        action('领取健康蛋任务','接下最后一份委托？','接下任务后再打巨蚊兽。单人和组队都可以。');
+      }else{
+        words('两颗福蛋都回来了！','PANDA 神还在寻找最后一颗健康蛋。到魔法树屋看看，这次要做些什么呢？','已交还智慧蛋和幸运蛋。');panda();
+      }
+    }else if(step===7){
+      const caps=['konglong','tuzhu'],cap=source.profile.inventory?.caps?.find(r=>caps.includes(r?.[0]))?.[0];
+      const hat=source.profile.outfit?.hat;
+      if(chapter==='health'&&scene==='5'&&p.hunt?.won){
+        words('一颗暖暖的健康蛋','巨蚊兽被打败了！草地里这颗有一对小翅膀的蛋，正是 PANDA 神要找的健康蛋。','这是第三颗福蛋。');
+        action('拾取健康蛋','把健康蛋收进手册？','到魔法树屋交还最后一颗福蛋。');
+      }else if(p.hunt?.won){
+        words('巨蚊兽被打败啦！','去妞妞小庄走一走，在草地里找一颗有小翅膀和爱心的蛋。','健康蛋和祈祷用的福蛋各有用途。');
+        guide(scene==='5'?'查看健康蛋':'去妞妞小庄','health');
+      }else if(scene==='dada'){
+        words('去海滩找巨石阵','哒哒号到达海滩后，去巨石阵的头骨前选一个阵营。航行时遇见章鱼，记得鸣笛哦！','点返回继续航行。');
+      }else if(!cap){
+        const swim=['swim','10040'].includes(String(hat));
+        words('先领一顶阵营帽','乘哒哒号到海滩，进巨石阵找头骨，选恐龙阵营或土著阵营。戴好阵营帽，去迎战巨蚊兽！','选好阵营，24 小时后才能更换。');
+        const next={beach:'前往巨石阵',stonehenge:'选择阵营',dinosaur:'回到海滩',mouth:'回恐龙岛',forest:'回恐龙岛',tribe:'回恐龙岛'}[scene];
+        if(next)guide(next,'camp');
+        else if(scene==='matou')quay(swim);
+        else guide('去城东码头','quay');
+      }else if(cap!==hat){
+        words('戴好阵营帽','你已经加入了'+(cap==='konglong'?'恐龙':'土著')+'阵营。戴上本阵营的帽子才能参战。','打开背包，选中阵营帽并戴上。');
+        guide('找阵营帽','cap');
+      }else{
+        const fight=['volcano','dinosaur','ditch','hmos'].includes(scene)||/^mos\d{2}$/.test(scene);
+        words('两种弹药都试一试','补给冰弹和火球，再召集巨蚊兽。普通时两种都能用，蓝色用火球，红色用冰弹。和大家一起打败它吧！','同一场里两种弹药都要命中，击败时留在现场。');
+        if(fight)guide('查看战场','fight');
+        else if(scene==='stonehenge'||scene==='beach')guide(scene==='beach'?'前往恐龙岛':'回到海滩','isleFight');
+        else guide('去火焰山','lava');
+      }
+    }else if(step===8){
+      if(talking){
+        words('三颗福蛋找齐啦！','谢谢你找回健康蛋。把它交给我，带上这件派派福熊猫沙发回家吧！',p.roomForGift?'家具仓库会收到 1 件沙发。':'家具仓库已满，请留出一个位置。');
+        if(p.roomForGift)action('交还健康蛋','交还健康蛋，收下派派福熊猫沙发？','智慧、幸运、健康，三颗福蛋都回到树屋啦！');
+      }else{
+        words('带着健康蛋回去吧','PANDA 神在湿地的魔法树屋等你。交还最后一颗福蛋，就能收到一份礼物。','健康蛋已经收进任务手册。');panda();
+      }
     }else{
-      words('两颗福蛋都回来了！','你在火焰山找回了智慧蛋，又从龙嘴带回了幸运蛋。PANDA 神已经妥善收好了它们。','已交还智慧蛋和幸运蛋。');
+      words('三颗福蛋都回来了！','智慧、幸运和健康，愿它们一直陪着你。回家摆好派派福熊猫沙发，选中它，试试让小熊猫睡个好觉。','已交还三颗福蛋　·　已获派派福熊猫沙发 × 1');
+      if(ownsSofa(source.profile))guide('回家摆沙发','sofa');
     }
     if(!quiz)list.append(cover,leaf);
     $('rules').textContent='魔法树屋　·　PANDA 神的任务手册';

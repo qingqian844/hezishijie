@@ -1156,9 +1156,47 @@
       const from=$('#game2 iframe')?.getAttribute('src');
       if(!journeyActor(target)||![pandaPage+'#book',
         scene==='treeHouse'?pandaPage+'#panda':'',scene==='volcano'?pandaPage+'#wisdom':'',
-        scene==='mouth'?pandaPage+'#luck':''].includes(from)||!from)return;
+        scene==='mouth'?pandaPage+'#luck':'',scene==='5'?pandaPage+'#health':''].includes(from)||!from)return;
       const marker=window.BoxAPI.getProfile()?.pandaStory;
       if(v==='panda')return followClue(['panda','7','treeHouse','treeHouse','pandaGod'],v);
+      if(scene==='matou'&&[4,7].includes(marker?.step)&&v==='ring'){
+        const ids=['swim','10040'];
+        if(window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>ids.includes(String(row?.[0]))))return locatePurchasedHat(v,ids);
+        return;
+      }
+      if(marker?.step===9&&v==='sofa'&&window.BoxAPI.getProfile()?.inventory?.furniture?.some(row=>row?.[0]==='14316')&&window.BoxHome?.pandaVisit){
+        closeFrame();stop();return window.BoxHome.pandaVisit();
+      }
+      if(marker?.step===7){
+        if(['dada','divingroom'].includes(scene))return;
+        if(marker.hunt?.won){
+          if(v==='health'&&scene!=='5'){closeFrame();stop();return topTrip('5');}
+          if(v==='health')return followClue(['health','5','5','healthEgg','healthEgg'],v);
+          return;
+        }
+        const p=window.BoxAPI.getProfile(),cap=p?.inventory?.caps?.find(row=>['konglong','tuzhu'].includes(row?.[0]))?.[0];
+        if(!cap){
+          if(v==='quay'&&scene!=='matou')return followClue(['quay','4','matou','quay','dada'],v);
+          if(scene==='matou'&&['ship','swim'].includes(v)){
+            closeFrame();stop();return journeyDoor(scene,v==='ship'?'dada':'getSwimCap');
+          }
+          const next={beach:'stonehenge',stonehenge:'isleJournal',dinosaur:'dinosaurO',tribe:'tribeO',mouth:'dragonMouthO',forest:'forestO'}[scene];
+          if(v==='camp'&&next){closeFrame();stop();return journeyDoor(scene,next);}
+          return;
+        }
+        if(p.outfit?.hat!==cap){
+          if(v==='cap')return locatePurchasedHat(cap);
+          return;
+        }
+        if(v==='lava')return followClue(['lava','6','volcano','volcano','mosLava'],v);
+        if(v==='isleFight'&&['stonehenge','beach'].includes(scene)){
+          closeFrame();stop();return journeyDoor(scene,scene==='beach'?'dinosaur':'stonehengeO');
+        }
+        if(v==='fight'&&(['volcano','dinosaur','ditch','hmos'].includes(scene)||/^mos\d{2}$/.test(scene))){
+          closeFrame();stop();return window.LocalWorldBattles?.openBoss?.();
+        }
+        return;
+      }
       if(marker?.step===4){
         const trip=marker.passage;
         if(['dada','divingroom'].includes(scene))return;
@@ -3258,10 +3296,10 @@
   }
   const treasureUrl='canvas/treasure/index.html?v=video-517';
   function winterRoom(){return ['1','4','5','7','9','midao','square'].includes(scene);}
-  const pandaPage='canvas/panda-eggs/index.html?v=video-541';
+  const pandaPage='canvas/panda-eggs/index.html?v=video-542';
   function openPandaEggs(entry='book'){
-    if(!['book','panda','wisdom','luck'].includes(entry)||entry==='panda'&&scene!=='treeHouse'||
-       entry==='wisdom'&&scene!=='volcano'||entry==='luck'&&scene!=='mouth')return;
+    if(!['book','panda','wisdom','luck','health'].includes(entry)||entry==='panda'&&scene!=='treeHouse'||
+       entry==='wisdom'&&scene!=='volcano'||entry==='luck'&&scene!=='mouth'||entry==='health'&&scene!=='5')return;
     stop();return openYinweiFrame(pandaPage+'#'+entry,'寻找福蛋',scene);
   }
   const snowmanPage='canvas/yinwei/expedition.html?view=snowman';
@@ -3522,6 +3560,11 @@
       if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
       if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级装备',scene);}
     }
+    if(id==='healthEgg'&&scene==='5'){
+      const p=window.BoxAPI.getProfile()?.pandaStory;
+      if(p?.step===7&&p.hunt?.won)return openPandaEggs('health');
+      return;
+    }
     if(id==='luckyEgg'&&scene==='mouth'){
       const p=window.BoxAPI.getProfile()?.pandaStory;
       if(p?.step===4&&p.passage?.climbed)return openPandaEggs('luck');
@@ -3680,6 +3723,16 @@
     stop();closeAll();window.BoxScenes?.load(to,{onReady:()=>{moveTo(value.x,value.y,true,{exit:true});face(value.direction);}});
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
-  window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
+  // The first supply, camp or battle map loads its code before committing.
+  // Bind the adapter once the map is current, including a direct reconnect.
+  function attachWorldBattles(){
+    const battles=window.LocalWorldBattles;
+    if(!battles?.configure)return;
+    window.removeEventListener('box:scenechanged',attachWorldBattles);
+    battles.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),
+      request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
+  }
+  window.addEventListener('box:scenechanged',attachWorldBattles);
+  attachWorldBattles();
   window.BoxGame={openSummerStars,openWingBoard:()=>openSports('wings'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();
