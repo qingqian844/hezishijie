@@ -145,7 +145,14 @@
   if(value?.account!==bound.actor||value.scene!=='garage'||(value.visitOwner&&value.visitOwner!==bound.actor)||!Number.isSafeInteger(value.revision)||value.revision<latestFloor)return false;
   if(!validPartner(state.partnerEnergy))throw Error('合作能量资料无效，请重新读取');
   const job=state.activeResearch;if(job&&(!['active','ready'].includes(job.status)||!knownRecipe(job,result.catalog)||typeof job.jobId!=='string'||!Number.isFinite(job.readyAt)||!Number.isFinite(job.startedAt)||job.readyAt<=job.startedAt||job.rulesVersion!==RULES))throw Error('研发记录无效，请重新读取');
-  if(!state.researchHistory.every(row=>row.status==='completed'&&knownRecipe(row,result.catalog)&&row.rulesVersion===RULES&&row.researchCompletion?.account===bound.actor&&row.researchCompletion.jobId===row.jobId&&result.garage.cars.some(car=>car.instanceId===row.researchCompletion.outputInstanceId))||!state.marketPurchases.every(row=>row.account===bound.actor&&row.rulesVersion===RULES&&typeof row.receiptId==='string'&&catalogOfferValid(result.catalog,row)))throw Error('车库研发或市场记录无效，请重新读取');
+  const validOutput=row=>{
+   const {researchCompletion:done,retired}=row;
+   const owned=result.garage.cars.some(car=>car.instanceId===done.outputInstanceId);
+   if(retired===undefined)return owned;
+   return !owned&&retired?.instanceId===done.outputInstanceId&&retired.jobId===row.jobId&&
+    retired.model===done.output?.id&&Number.isSafeInteger(retired.at)&&retired.at>=row.completedAt;
+  };
+  if(!state.researchHistory.every(row=>row.status==='completed'&&knownRecipe(row,result.catalog)&&row.rulesVersion===RULES&&row.researchCompletion?.account===bound.actor&&row.researchCompletion.jobId===row.jobId&&validOutput(row))||!state.marketPurchases.every(row=>row.account===bound.actor&&row.rulesVersion===RULES&&typeof row.receiptId==='string'&&catalogOfferValid(result.catalog,row)))throw Error('车库研发或市场记录无效，请重新读取');
   if(result.researchCompletion&&(result.researchCompletion.account!==bound.actor||result.researchCompletion.rulesVersion!==RULES||typeof result.researchCompletion.outputInstanceId!=='string'||!result.garage.cars.some(car=>car.instanceId===result.researchCompletion.outputInstanceId)))throw Error('研发结果无效，请重新读取');
   if(result.researchCompletion){
    const done=result.researchCompletion,record=state.researchHistory[0]?.researchCompletion;
@@ -245,7 +252,8 @@
   const job=data?.activeResearch,recipe=job?.pair?catalog.pair:catalog?.recipes[0];
   const latest=completion||data?.researchHistory[0]?.researchCompletion,output=job?.output||recipe?.output;
   const finished=latest?.jobId===dismissedPair?null:latest;
-  const pairReceipt=!job&&finished?.recipeId==='garage-pair-v1';
+  const retired=finished&&data?.researchHistory.find(row=>row.jobId===finished.jobId)?.retired;
+  const pairReceipt=!retired&&!job&&finished?.recipeId==='garage-pair-v1';
   if(job?.pair){
    const input=garage.cars.find(c=>c.instanceId===job.pair.instanceId);
    const preview=node('div','garage-workshop-pair');
@@ -263,7 +271,7 @@
    const progress=node('div','garage-workshop-progress'),fill=node('span','garage-workshop-progress-fill');progress.append(fill);panel.append(progress);panel.append(button('garage-workshop-finish','收取赛车',()=>act('finishResearch',{jobId:job.jobId}),serverTime()<job.readyAt));frameTimer=setInterval(tick,200);
   }else{
    if(finished){
-    newCarSpace(finished);
+    if(!retired)newCarSpace(finished);
     if(finished.recipeId==='garage-pair-v1'){
      const saved=garage.cars.find(c=>c.instanceId===finished.outputInstanceId);
      if(saved){const prize=node('div','garage-workshop-pair-prize');prize.append(image(saved.image,'',saved.name),node('span','',saved.name+' · '+saved.level+' 级'));panel.append(prize);}
@@ -272,7 +280,9 @@
     const score=finished.sports;
     if(score?.kind==='research'&&score.source===finished.jobId&&score.itemId==='60012'&&Number.isSafeInteger(score.amount)&&score.amount>0){
      result.textContent=finished.output.name+'已入库 · 快乐之心 +'+score.amount;
-    }else if(finished.noScore)result.textContent=finished.output.name+'已入库 · '+(finished.noScore==='closed'?'已过赛期':'好友关系已变')+'，未计分';}
+    }else if(finished.noScore)result.textContent=finished.output.name+'已入库 · '+(finished.noScore==='closed'?'已过赛期':'好友关系已变')+'，未计分';
+    if(retired)result.textContent=finished.output.name+'已退役，保留研发记录。';
+   }
    if(pairReceipt){
     panel.append(message,button('garage-workshop-back','返回我的赛车',back),
      button('garage-workshop-finish garage-workshop-pair-view','查看新车',()=>{
@@ -280,9 +290,10 @@
      }),button('garage-workshop-open-market','继续研发',()=>{dismissedPair=finished.jobId;render();}));
     return;
    }
+   const noApple=garage?.cars.length&&!garage.cars.some(car=>['41000001','appleCar'].includes(car.id));
    const insufficient=recipe&&(garage?.wrenches<recipe.cost.wrenches||garage?.energy<recipe.cost.energy),busy=!!garage?.training||garage?.race?.status==='active',capacity=garage?.cars.length>=catalog?.rules.maxCars;
-   if(!garage?.cars.length)message.append(node('p','','请先领取车库装备'));else if(busy)message.append(node('p','','请先结束当前训练或比赛'));else if(capacity)message.append(node('p','','车库车辆已达到研发上限'));else if(insufficient)message.append(node('p','','研发耗材不足，可前往车库市场补充'));
-   panel.append(button('garage-workshop-start','开始研发',()=>act('startResearch',{recipeId:'local-apple-car'}),!data||!recipe||!garage?.cars.length||insufficient||busy||capacity));
+   if(!garage?.cars.length)message.append(node('p','','请先领取车库装备'));else if(noApple)message.append(node('p','','普通研发需要苹果车，可去好友车库双车研发。'));else if(busy)message.append(node('p','','请先结束当前训练或比赛'));else if(capacity)message.append(node('p','','车库车辆已达到研发上限'));else if(insufficient)message.append(node('p','','研发耗材不足，可前往车库市场补充'));
+   panel.append(button('garage-workshop-start','开始研发',()=>act('startResearch',{recipeId:'local-apple-car'}),!data||!recipe||!garage?.cars.length||noApple||insufficient||busy||capacity));
   }
   panel.append(message,button('garage-workshop-back','返回我的赛车',back,!!confirmation||exchanging),button('garage-workshop-open-market','车库市场',()=>openMarket(),!!confirmation||exchanging));
   if(job?.pair)rushSheet(job);tick();
@@ -364,6 +375,7 @@
   const wings=catalog.showcase.find(row=>row.id==='42000032'),pig=catalog.showcase.find(row=>row.id==='41000005');
   const offer=showcaseId===pig?.id?pig:wings,isCar=!!pig&&offer===pig;
   const purchasedCar=garage.cars.find(car=>car.id===pig?.id);
+  const retiredPig=garage.retirement?.spent?.includes(pig?.id);
   const hasWings=garage.charmCase?.owned?.includes(wings?.id),owned=isCar?!!purchasedCar:hasWings;
   const waiting=!!confirmation||exchanging,grid=node('div','garage-workshop-offers');
   const card=(name,src,sub,price,fn,selected=false)=>{
@@ -378,7 +390,7 @@
   card('梦想翅膀','UI/garage/charms/42000032.svg','车饰 · 限购一次',hasWings?'已收藏':wings.price+' 盒晶',()=>select(wings.id),!isCar);
   if(showcaseValid(pig)){
    grid.dataset.vehicles='true';
-   card(pig.name,pig.image,'车库 LV'+pig.level+' 起',purchasedCar?'已拥有':pig.price+' 盒晶',()=>select(pig.id),isCar);
+   card(pig.name,pig.image,'车库 LV'+pig.level+' 起',purchasedCar?'已拥有':retiredPig?'已退役':pig.price+' 盒晶',()=>select(pig.id),isCar);
   }
   card('冰淇淋车','UI/garage/icecream/41000099-v1.svg','五种口味','前往兑换',()=>{close();root.BoxGarageGrowth.openExchange();});
   card('苹果车','UI/garage/native-reference/apple-car-v1.png','赛车研发','查看配方',openResearch);
@@ -390,7 +402,7 @@
   const w=root.BoxCrystals?.state,funds=w?.canTrade&&w.scope?.account===bound.actor&&w.scope.scene==='garage'?w.boxCrystals:null;
   const copy=node('div','garage-market-copy'),controls=node('div','garage-market-buttons');
   const receipt=data.marketPurchases.find(r=>r.offerId===offer.id);
-  const reason=isCar&&(garage.canClaimStarter?'请先领取赛车':garage.level<pig.level?'需要车库 LV'+pig.level:
+  const reason=isCar&&(retiredPig?'已购买并退役':garage.canClaimStarter?'请先领取赛车':garage.level<pig.level?'需要车库 LV'+pig.level:
    garage.training||garage.race?.status==='active'||data.activeResearch?'请先完成当前活动':
    garage.cars.length>=catalog.rules.maxCars?'车库已满':'');
   copy.append(node('strong','',isCar?pig.name+' · '+(owned?'已在车库':reason||'动物系列 LV1'):

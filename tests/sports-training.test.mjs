@@ -532,3 +532,25 @@ test('训练场 · 丢失或错配的付款回执重读原单，保留事件和�
   e.api.close();
  }
 });
+
+test('退役 · 训练结算后保留友谊之钻，重开和次周重放不把经验挪给接替车辆',t=>{
+ const g=multiple(t),{state,score,snapshot,a,train,send,tick,finish}=g;
+ const original=state().selectedCarId,task=train('pear-1');tick(60000);
+ const cmd=finish(task),earned=send(cmd).training;
+ assert.equal(earned.sports.amount,200);assert.equal(score().points,200);
+ const before=state(),order={action:'retireCar',instanceId:'pear-1',nextId:original,confirmed:true,
+  server:1,version:before.parking.version,ticket:before.retirement.tickets[1],requestId:randomUUID()};
+ const receipt=send(order).retired,after=snapshot();
+ assert.equal(state().selectedCarId,original);assert.equal(state().cars[0].xp,0);
+ assert.equal(state().xp,before.xp);assert.deepEqual(state().trainingResult,earned);
+ assert.deepEqual(score(),{points:200,rank:1,plays:1});
+ const reboot=createStore({filename:g.filename,now:g.now,getLiveActor:account=>g.actors.get(account)});
+ try{
+  const replay=body=>reboot.garageAction(a.account,body,a.context);
+  assert.deepEqual(replay(order).retired,receipt);assert.deepEqual(replay(cmd).training,earned);
+  assert.deepEqual(snapshot(),after);tick(SPORTS_WEEK);
+  assert.deepEqual(replay(cmd).training,earned);assert.deepEqual(replay(order).retired,receipt);
+  assert.equal(state().cars.length,1);assert.equal(state().cars[0].xp,0);assert.equal(score().points,0);
+  assert.equal(g.read().diamonds.last.matches[0].me.points,200);
+ }finally{reboot.close();}
+});

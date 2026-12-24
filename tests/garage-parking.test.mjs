@@ -268,3 +268,148 @@ test('新车 · 从工坊建议空车位前重读，另一窗口先停的车不�
  assert.equal(e.requests.filter(row=>row.options.body?.action==='parkCar').length,0);
  e.api.close();
 });
+
+function retire(g,instanceId,nextId=g.state().selectedCarId){
+ const {parking,retirement,cars}=g.state();
+ return {action:'retireCar',server:1,instanceId,nextId,ticket:retirement.tickets[cars.findIndex(c=>c.instanceId===instanceId)],version:parking.version,
+  confirmed:true,requestId:randomUUID()};
+}
+test('退役 · 同款按编号清车位，保留未选车辆、等级与收藏，最后一辆不能退',async t=>{
+ const g=setup(t,6,4),{a,b,read,save,state,send,request,positions,first}=g;
+ const d=read();d.cars[1].paintId='red';d.cars[1].tuneTier=2;d.cars[2].xp=21;d.dreamWings=1;
+ d.cars[1].charmId='42000032';save(d);send(request(2,'pear-1'));send(request(3,'pear-2'));
+ const before=state(),coins=a.profile().coins,order=retire(g,'pear-1');
+ assert.equal(state(b).retirement,undefined);
+ const api=await activityApi(t,g),post=(body,p=a)=>api(p,'garage/action',body);
+ for(const patch of [{server:'1'},{confirmed:false},{version:-1},{instanceId:2},{nextId:''},{ticket:[]},{bonus:0},{requestId:''}])
+  assert.equal((await post({...order,...patch})).status,400);
+ assert.equal((await post(order,b)).code,'GARAGE_RETIRE_ROOM');
+ assert.equal((await post({...order,server:20})).code,'GARAGE_RETIRE_ROOM');
+ assert.equal((await post({...order,instanceId:'not-my-car'})).code,'GARAGE_RETIRE_CHANGED');
+ assert.equal((await post({...order,instanceId:'pear-2'})).code,'GARAGE_RETIRE_CHANGED');
+ assert.equal((await post({...order,nextId:'pear-3'})).code,'GARAGE_RETIRE_NEXT');
+ assert.deepEqual(state(),before);
+ const replies=await Promise.all([post(order),post(order),post(order)]);
+ assert.ok(replies.every(r=>r.status===200));assert.equal(replies.filter(r=>!r.replayed).length,1);
+ const after=state(),receipt=after.retirement.last;
+ assert.equal(receipt.instanceId,'pear-1');assert.equal(receipt.space,2);assert.equal(receipt.reward,null);
+ assert.ok(replies.every(r=>r.retired.requestId===receipt.requestId));
+ assert.deepEqual(after.cars,before.cars.filter(c=>c.instanceId!=='pear-1'));
+ assert.deepEqual(positions(),[first,'','pear-2','','','']);
+ for(const key of ['level','energy','wrenches','xp','toolboxes','eggCrystals','tasks','charmCase','tutorial'])assert.deepEqual(after[key],before[key]);
+ assert.equal(a.profile().coins,coins);assert.equal(state(b).retirement,undefined);
+ assert.throws(()=>send({...order,instanceId:'pear-2'}),{code:'GARAGE_RETIRE_REUSED'});
+ assert.throws(()=>send({...order,requestId:randomUUID()}),{code:'GARAGE_RETIRE_CHANGED'});
+ const removed=send(retire(g,first,'pear-3'));
+ assert.equal(removed.retired.space,1);assert.deepEqual(positions(),['pear-3','','pear-2','','','']);
+ send(retire(g,'pear-3','pear-2'));assert.deepEqual(positions(),['pear-2','','','','','']);
+ const last=read();assert.equal(last.cars.length,1);
+ assert.throws(()=>send(retire(g,'pear-2')),{code:'GARAGE_RETIRE_LAST'});assert.deepEqual(read(),last);
+ const old=send(order);assert.equal(old.replayed,true);assert.deepEqual(old.retired,receipt);assert.deepEqual(old.garage.cars,state().cars);
+ assert.throws(()=>send({action:'selectCar',instanceId:first}),{code:'GARAGE_CAR_NOT_OWNED'});
+ assert.throws(()=>send({action:'claimStarter'}),{code:'GARAGE_STARTER_CLAIMED'});
+ assert.ok(send({action:'train',instanceId:'pear-2',mode:'basic',lesson:true}).training);
+});
+
+test('退役 · 旧车位、改装、训练中途、离开本房间和存档写入失败不能导致误退',t=>{
+ const g=setup(t,1,3),{a,actors,read,save,db,send,request,state,first,tick}=g;
+ const original=retire(g,'pear-2');send(request(2));
+ assert.throws(()=>send(original),{code:'GARAGE_RETIRE_CHANGED'});
+ const sorted=retire(g,'pear-2'),d=read();d.cars[2].xp+=1;save(d);
+ assert.throws(()=>send(sorted),{code:'GARAGE_RETIRE_CHANGED'});
+ const start=send({action:'train',mode:'basic',instanceId:first}).training;
+ const during=retire(g,'pear-2');assert.throws(()=>send(during),{code:'GARAGE_TRAINING_ACTIVE'});
+ tick(60000);assert.throws(()=>send(during),{code:'GARAGE_TRAINING_ACTIVE'});
+ send({action:'finishTraining',trainingId:start.trainingId});
+ assert.throws(()=>send(during),{code:'GARAGE_RETIRE_CHANGED'});
+ const cmd=retire(g,'pear-2'),before=state(),room=actors.get(a.account);
+ for(const patch of [{scene:'home'},{server:2},{owner:g.b.account},{teamId:6},{sessionId:'another'}]){
+  actors.set(a.account,{...room,...patch});assert.throws(()=>send(cmd),{code:'GARAGE_RETIRE_ROOM'});
+ }
+ actors.set(a.account,room);
+ db.exec("CREATE TRIGGER refuse_retire BEFORE UPDATE ON garage_state BEGIN SELECT RAISE(ABORT,'retire write'); END");
+ assert.throws(()=>send(cmd),/retire write/);assert.deepEqual(state(),before);
+ assert.equal(db.prepare('SELECT count(*) n FROM garage_retirements').get().n,0);
+ db.exec('DROP TRIGGER refuse_retire');
+ assert.equal(send(cmd).retired.space,0);assert.equal(state().cars.length,2);
+ assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+});
+
+test('退役 · 兑换车的资格不返还，重放旧兑换不扣能量，另一次双车研发不占首兑',t=>{
+ const g=setup(t,1,1),{read,save,send,state}=g;
+ const deal={action:'exchangeCar',carId:'41000099',energy:1000,scoops:0};
+ const d=read();d.cars.push({id:deal.carId,instanceId:'pair-new',name:'冰淇淋',xp:0,researchJobId:'from-pair'});
+ save(d);send(retire(g,'pair-new'));assert.deepEqual(state().retirement.spent,[]);
+ const before=state().energy;send(deal);const car=state().cars.at(-1);
+ send(retire(g,car.instanceId));assert.deepEqual(state().retirement.spent,[deal.carId]);
+ assert.throws(()=>send(deal),{code:'GARAGE_EXCHANGE_RETIRED'});
+ assert.equal(state().energy,before-1000);assert.equal(state().cars.length,1);
+});
+
+test('退役 · 研发中或尚未收车不可退，退掉新车后原收据与车间进度保留，重试不召回',async t=>{
+ const g=setup(t,1,2),{a,store,send,state,tick}=g;
+ const call=await activityApi(t,g),post=body=>call(a,'garage/workshop/action',body);
+ const work=await post({action:'startResearch',recipeId:'local-apple-car',expectedVersion:0,requestId:randomUUID()});
+ const pending=retire(g,'pear-1');assert.throws(()=>send(pending),{code:'GARAGE_WORKSHOP_BUSY'});
+ tick(60000);assert.throws(()=>send(pending),{code:'GARAGE_WORKSHOP_BUSY'});
+ const order={action:'finishResearch',jobId:work.workshop.activeResearch.jobId,expectedVersion:1,requestId:randomUUID()};
+ const received=await post(order),done=received.researchCompletion,id=done.outputInstanceId;
+ assert.equal(received.status,200);
+ assert.throws(()=>send(pending),{code:'GARAGE_RETIRE_CHANGED'});
+ send(retire(g,id));const after=state();
+ const book=store.getGarageWorkshop(a.account).workshop,original=book.researchHistory[0];
+ assert.deepEqual(original.researchCompletion,done);assert.equal(original.retired.instanceId,id);
+ assert.equal(original.retired.jobId,done.jobId);assert.equal(original.retired.model,done.output.id);
+ assert.equal((await post(order)).replayed,true);assert.deepEqual(state(),after);
+ assert.ok(!after.cars.some(c=>c.instanceId===id));assert.equal(after.energy,4500);
+});
+
+test('退役页面 · 二次确认、同名赛车换号、重复点击、中断与错单，重读只查不退',async t=>{
+ for(const kind of ['ok','wrong','detached','lost','neverSent','stale']){
+  const g=setup(t,1,3),{a,store,now,tick,send,read,positions,request}=g;
+  send(request(2));
+  const e=garageClient.createGarageHarness({profile:a.profile(),now,advance:tick,request:(_,options)=>{
+   if(!options.method)return store.getGarage(a.account);
+   if(kind==='neverSent')throw Error('退役请求未送达');
+   const result=send(options.body);
+   if(kind==='wrong')result.retired.instanceId='pear-2';
+   if(kind==='detached')result.garage.retirement.last.number=1;
+   if(kind==='lost')throw Error('已保存，未收到回复');
+   return result;
+  }});
+  e.context.BoxScenes={current:'garage'};
+  await e.events['box:scenechanged']({detail:{id:'garage'}});
+  e.get('.garage-floor-parked').click();e.button('退役').click();
+  assert.match(e.get('.retire-vehicle').textContent,/#02/);
+  assert.match(e.get('.retire-slot').textContent,/腾出 2/);
+  const stale=e.button('确认退役');e.button('再想想').click();stale.click();
+  assert.equal(positions()[1],'pear-1');assert.equal(read().cars.length,3);
+  e.button('退役').click();
+  if(kind==='stale')send(request(2,'pear-2'));
+  const yes=e.button('确认退役');yes.click();yes.click();await garageClient.settle();
+  if(kind!=='ok'){
+   assert.equal(e.get('.retire-stamp'),null);assert.equal(e.button('确认退役'),undefined);
+   e.button('核对退役记录').click();await garageClient.settle();
+  }
+  const changed=['neverSent','stale'].includes(kind);
+  assert.equal(read().cars.length,changed?3:2);
+  assert.equal(e.requests.filter(q=>q.options.body?.action==='retireCar').length,1);
+  if(changed){assert.equal(e.get('.retire-stamp'),null);assert.ok(e.button('返回我的赛车'));continue;}
+  assert.match(e.get('.retire-stamp').textContent,/已退役/);
+  e.button('我的赛车').click();await garageClient.settle();
+  e.button('最近退役').click();assert.match(e.get('.garage-retire-card').textContent,/原编号 #02/);
+  e.button('返回车库').click();assert.equal(e.get('.garage-floor-parked'),null);
+  assert.equal(e.requests.filter(q=>q.options.body?.action==='retireCar').length,1);
+ }
+});
+test('退役页面 · 最后一辆提示，车库外的便携图册不能发起退役',async t=>{
+ const {a,store,now,tick}=setup(t,1,1);
+ const e=garageClient.createGarageHarness({profile:a.profile(),now,advance:tick,request:()=>store.getGarage(a.account)});
+ e.context.BoxScenes={current:'garage'};await e.events['box:scenechanged']({detail:{id:'garage'}});
+ e.get('.garage-floor-apple').click();e.button('退役').click();
+ assert.equal(e.button('确认退役'),undefined);
+ assert.match(e.get('.garage-retire-card').textContent,/最后一辆小车了，不能退役/);
+ e.api.close();e.context.BoxScenes.current='home';e.api.openCars();await garageClient.settle();
+ e.get('.garage-cars-owned').click();assert.equal(e.button('退役'),undefined);
+ assert.equal(e.requests.filter(q=>q.options.body?.action==='retireCar').length,0);
+});

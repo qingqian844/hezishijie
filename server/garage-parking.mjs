@@ -3,7 +3,7 @@ import {garageBuildingLevel,GARAGE_RULES as R} from './garage-catalog.mjs';
 
 // June guides: two initial spaces, six in all, green/red cards at 20/30.
 // Assigning them to 5/6 and unlocking 3/4 at 6/12 is local. The collection
-// is deliberately separate from this display. No vehicle is discarded.
+// is separate from this display. Moving a car never discards it.
 const levels=[1,1,6,12,20,30];
 const cards={5:'green',6:'red'};
 const fail=(code,message,status=409)=>{throw new ApiError(status,'GARAGE_PARK_'+code,message);};
@@ -35,6 +35,16 @@ export function selectGarageCar(data,id){
   if(slot)parked[slot]=before;
  }
  data.selectedCarId=id;
+}
+// Only called after the owner's explicit retirement confirmation. Even
+// removing a stored vehicle invalidates choices made in the old album.
+export function releaseGarageCar(data,space,nextId){
+ const {occupants}=next(data);
+ if(space>1)delete occupants[space];
+ if(space===1){
+  for(const key of Object.keys(occupants))if(occupants[key]===nextId)delete occupants[key];
+ }
+ data.selectedCarId=nextId;
 }
 export function arrangeGarageCar(data,body,idle){
  const {version,space,instanceId,previousId,requestId}=body;

@@ -1198,3 +1198,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 蚂蚁商城的王子帽（第 500 批）
 
 白蚁窝的 `GET /api/island` 和同场操作结果附 `prince`，编号 10245。活动期实价九折，`expiresAt` 是北京时间当年 6 月 28 日零点的毫秒时间戳，常价时为空。沿用 `ant-hat`，不接收客户端指定的折扣。活动开始或结束跨价的旧确认退回重新报价。原单重试按旧收据核对，仍返回最新钱包和货架。农场跳转只在原站台、本人、当前白蚁窝面板生效。到本人农场且同步成功后只打开种子页，领种另由本人点击。
+
+### 车库退役（第 501 批）
+
+- 本人车库的 `garage.retirement` 提供与 `cars` 顺序对应的逐车 `tickets`、用掉的限购资格 `spent` 和可选最近一笔 `last`。访客无此字段。车位调整、换车、改装、训练等导致的报价变化须重新确认。
+- 在本人同步在线的自家车库向 `POST /api/garage/action` 发 `retireCar`，带原车 `instanceId`、退役后座驾 `nextId`、车位 `version`、原 `server`、逐车 `ticket`、`confirmed: true` 和 `requestId`。服务端核对空闲状态和替补规则，最后一辆始终拒绝。退役、清位、换车与写入 `garage_retirements` 共用一个事务。
+- 成功带 `retired`、`replayed` 和当前车库，同一请求重放只回原单。网络异常时页面只读 `GET /api/garage`，不自动重发。原研发完成收据保持不变，已退役的产物另在对应 `researchHistory` 行附 `retired`，不再显示放入车位。

@@ -1207,3 +1207,32 @@
 }
 #garagePlayerLot .garage-floor-new[data-ready=true] .garage-new-count {background:#187024}
 #garagePlayerLot .garage-floor-new[data-ready=true] {background:linear-gradient(#fff5a5,#deea43 65%,#91ca17)}
+
+/* Retirement sits beside the car, away from selection and decoration. */
+#garageGrowthLayer .garage-retire,#garageGrowthLayer .garage-retirement-log{
+ position:absolute;z-index:2;left:-8%;top:35%;padding:7px 16px;border:3px solid #115777;border-radius:14px;
+ font:bold 17px/1.25 'Microsoft YaHei',sans-serif;cursor:pointer;color:#913113;
+ background:linear-gradient(#fff9e6,#ffce85);box-shadow:inset 0 2px white,0 3px #0c4667}
+#garageGrowthLayer .garage-retirement-log{left:10%;top:91%;padding:4px 13px;color:#17425c;background:linear-gradient(white,#a7e6f4)}
+#garageGrowthLayer .garage-growth-retire{display:grid;place-items:center;border:0;background:#103247a8}
+#garageGrowthLayer .garage-growth-retire .garage-growth-title{top:91px;left:302px;width:420px;font-size:25px;z-index:2}
+#garageGrowthLayer .garage-growth-retire .garage-growth-close{top:88px;right:243px;display:grid;place-items:center;padding:0;line-height:1}
+#garageGrowthLayer .garage-growth-retire .garage-growth-close:after{position:absolute;inset:0;display:grid;place-items:center;font:30px/1 Arial}
+#garageGrowthLayer .garage-retire-card{display:flex;flex-direction:column;align-items:center;justify-content:center;
+ box-sizing:border-box;width:568px;height:478px;padding:61px 22px 16px;gap:8px;border:5px solid #185979;border-radius:34px;
+ background:linear-gradient(#3ab1d8,#10749f 56px,#e3f9ff 56px,#fff 58%,#ceeef5);
+ box-shadow:inset 0 0 0 3px #bff3fa,0 6px #0a4669,0 12px 25px #09314a75;color:#244966;text-align:center}
+#garageGrowthLayer .retire-vehicle{display:grid;justify-items:center;gap:4px;font-size:19px;font-weight:bold}
+#garageGrowthLayer .retire-picture{width:167px;height:112px;object-fit:contain;filter:drop-shadow(0 6px 2px #35719137)}
+#garageGrowthLayer .garage-retire-card h3{color:#a72e17;margin:2px auto;font-size:23px;line-height:1.3}
+#garageGrowthLayer .garage-retire-card p{margin:0;font-size:17px;line-height:1.36;max-width:488px}
+#garageGrowthLayer .garage-retire-card .retire-slot{border-radius:10px;padding:4px 20px;color:#134663;background:#cdeffa;font-weight:bold}
+#garageGrowthLayer .retire-stamp{border:4px double #217e60;border-radius:16px;color:#186e57;font-size:32px;padding:8px 24px;transform:rotate(-6deg);margin:16px}
+#garageGrowthLayer .garage-retire-actions{display:flex;justify-content:center;gap:30px;margin-top:8px}
+#garageGrowthLayer .garage-retire-actions button{
+ min-width:148px;border-radius:19px;padding:10px 17px;border:2px solid #1d708d;color:#104669;background:linear-gradient(#fff,#b8eafb);
+ box-shadow:inset 0 2px white,0 3px #155270;cursor:pointer;font-weight:bold;font-size:19px}
+#garageGrowthLayer .garage-retire-actions .retire-yes{background:linear-gradient(#ef7245,#bd3617);color:white;border-color:#98280e;box-shadow:inset 0 2px #ffb59a,0 3px #882610}
+#garageGrowthLayer .garage-retire-actions .retire-go{background:linear-gradient(#e8ffbc,#91d442);color:#254c0d;border-color:#49821c;box-shadow:inset 0 2px white,0 3px #396513}
+#garageGrowthLayer :is(.garage-retire,.garage-retirement-log,.garage-retire-actions button):hover{filter:brightness(1.07)}
+#garageGrowthLayer :is(.garage-retire,.garage-retirement-log,.garage-retire-actions button):focus-visible{outline:3px solid #f69a1f;outline-offset:3px}

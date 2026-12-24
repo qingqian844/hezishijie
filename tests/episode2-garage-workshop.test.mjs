@@ -540,3 +540,29 @@ test('车位卡 · 任务 1010 只以真实开窗、能量扣款及已开放车�
  assert.equal(active().status,'ready');assert.equal(payWings(x,body).replayed,true);
  assert.equal(x.current().garage.energy,3000);assert.equal(x.rows('garage_market_purchases').length,1);
 });
+
+test('退役 · 小猪车与梦想翅膀分别记账，重开仍保留购买记录和车饰，不可从旧单召回',t=>{
+ const x=fixture(t),starter=x.starter();
+ crystals(x,3);const open=x.market(),garage=unlockPig(x);
+ const purchase=pigOrder(x,open),id=payWings(x,purchase).purchase.instanceId;
+ payWings(x,showcaseOrder(x,open));
+ garage('selectCar',{instanceId:id});garage('fitCharm',{instanceId:id,charmId:'42000032',version:0});
+ const before=x.current(),g=before.garage;
+ const fields={ticket:g.retirement.tickets[g.cars.findIndex(c=>c.instanceId===id)],version:g.parking.version,
+  instanceId:id,nextId:starter,requestId:randomUUID(),server:1,confirmed:true};
+ const done=garage('retireCar',fields);
+ assert.equal(done.retired.instanceId,id);assert.equal(done.garage.selectedCarId,starter);
+ assert.deepEqual(done.garage.retirement.spent,['41000005']);
+ assert.deepEqual(done.garage.charmCase.owned,['42000032']);
+ assert.deepEqual(x.current().boxCrystals,before.boxCrystals);
+ x.reopen();const stored=x.current();
+ assert.deepEqual(stored.garage.retirement.last,done.retired);
+ assert.deepEqual(stored.workshop.marketPurchases,before.workshop.marketPurchases);
+ assert.equal(garage('retireCar',fields).replayed,true);
+ assert.equal(payWings(x,purchase).replayed,true);
+ rejected(()=>payWings(x,pigOrder(x,open)),'GARAGE_SHOWCASE_OWNED');
+ assert.deepEqual(x.current().garage.cars.map(c=>c.instanceId),[starter]);
+ assert.equal(x.rows('box_crystal_shop_receipts').length,2);
+ assert.equal(x.rows('garage_retirements').length,1);
+ assert.deepEqual(x.current().boxCrystals,before.boxCrystals);
+});

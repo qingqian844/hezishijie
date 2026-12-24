@@ -70,9 +70,19 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
    fail(409,'GARAGE_FRIEND_CAR','请重新选择好友的苹果车');
   return {owner:body.owner,hostCarId:body.hostCarId,instanceId:body.instanceId,week,closes:week+SPORTS_WEEK,points:applePoints};
  }
- function jobView(row){const detail=JSON.parse(row.detail),ready=now()>=row.ready_at;return {jobId:row.job_id,recipeId:row.recipe_id,status:row.status==='completed'?'completed':ready?'ready':'active',startedAt:row.started_at,readyAt:row.ready_at,remainingMs:row.status==='completed'?0:Math.max(0,row.ready_at-now()),ready,...(detail.friend&&{friend:detail.friend}),...(detail.pair&&{pair:detail.pair}),cost:detail.cost,
+ function jobView(row){
+  const detail=JSON.parse(row.detail),ready=now()>=row.ready_at;
+  const record=row.retired_detail&&JSON.parse(row.retired_detail);
+  const retired=record&&{instanceId:record.instanceId,model:record.model,jobId:record.jobId,at:record.at};
+  return {jobId:row.job_id,...(retired&&{retired}),recipeId:row.recipe_id,status:row.status==='completed'?'completed':ready?'ready':'active',startedAt:row.started_at,readyAt:row.ready_at,remainingMs:row.status==='completed'?0:Math.max(0,row.ready_at-now()),ready,...(detail.friend&&{friend:detail.friend}),...(detail.pair&&{pair:detail.pair}),cost:detail.cost,
   output:detail.pair&&row.status!=='completed'?{name:'待揭晓的新车'}:detail.output,rulesVersion:detail.rulesVersion,...(row.completed_at===null?{}:{completedAt:row.completed_at,researchCompletion:detail.researchCompletion})};}
- function view(account){const share=partner.view(account);return {account,...(share&&{partnerEnergy:share}),version:version(account),activeResearch:active(account)?jobView(active(account)):null,researchHistory:db.prepare("SELECT * FROM garage_workshop_jobs WHERE account=? AND status='completed' ORDER BY completed_at DESC,rowid DESC").all(account).map(jobView),marketOpenReceiptId:latestOpen(account),marketPurchases:db.prepare('SELECT detail FROM garage_market_purchases WHERE account=? ORDER BY created_at DESC,rowid DESC LIMIT 100').all(account).map(row=>JSON.parse(row.detail)),rulesVersion:VERSION};}
+ // Keep the original completion as evidence, even if the owner later
+ // retires that exact vehicle. A different car of the same model is irrelevant.
+ const history=db.prepare("SELECT j.*, r.detail AS retired_detail FROM garage_workshop_jobs j "+
+  "LEFT JOIN garage_workshop_completions c ON c.account=j.account AND c.job_id=j.job_id "+
+  "LEFT JOIN garage_retirements r ON r.account=j.account AND r.instance_id=c.output_instance_id "+
+  "WHERE j.account=? AND j.status='completed' ORDER BY j.completed_at DESC,j.rowid DESC");
+ function view(account){const share=partner.view(account);return {account,...(share&&{partnerEnergy:share}),version:version(account),activeResearch:active(account)?jobView(active(account)):null,researchHistory:history.all(account).map(jobView),marketOpenReceiptId:latestOpen(account),marketPurchases:db.prepare('SELECT detail FROM garage_market_purchases WHERE account=? ORDER BY created_at DESC,rowid DESC LIMIT 100').all(account).map(row=>JSON.parse(row.detail)),rulesVersion:VERSION};}
  const response=(profile,data,extra={})=>({profile,garage:garage.view(profile,data),workshop:view(profile.account),catalog:garageWorkshopCatalog(),...(readWallet&&{boxCrystals:readWallet(profile.account)}),serverTime:now(),...extra});
  function getGarageWorkshop(account){return transaction(()=>{const profile=requireProfile(account);requireContext(profile);return response(profile,garage.read(account));});}
  function validate(body){

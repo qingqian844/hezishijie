@@ -8,6 +8,7 @@ import {GARAGE_COURSE,courseBook,enterCourse,recordCourse,payTrackEnergy} from '
 import {raceRibbons} from './sports-season.mjs';
 import {randomUUID,randomInt} from 'node:crypto';
 import {checkTrainingOrder,sameTrainingOrder,payForTraining} from './garage-training-bill.mjs';
+import {createRetirements} from './garage-retirement.mjs';
 import {parkingView,arrangeGarageCar,selectGarageCar} from './garage-parking.mjs';
 import {createGarageRanks} from './garage-ranks.mjs';
 import {createGarageHeroes} from './garage-heroes.mjs';
@@ -32,6 +33,7 @@ export function createGarageStore({readWallet,pay,dropMapPiece,season,iceCreamSt
   const row=one('SELECT result FROM garage_training_results WHERE account=? AND week=? ORDER BY rowid DESC LIMIT 1',account,week);
   return row?{trainingResult:JSON.parse(row.result)}:{};
  }
+ const retirements=createRetirements(db);
  const ranking=createGarageRanks({db,blocked,isDeploymentDraining});
  const heroes=createGarageHeroes({db,blocked,reserved,isDeploymentDraining});
  const read=account=>{
@@ -99,7 +101,7 @@ export function createGarageStore({readWallet,pay,dropMapPiece,season,iceCreamSt
    }
   }
   const newCar=!readOnly&&data.cars.length&&newCarClock?.(profile.account);
-  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,...(newCar&&{newCar}),cars:data.cars.map(({charmVersion,...car})=>enrich(readOnly||!charmVersion?car:{...car,charmVersion})),selectedCarId:data.selectedCarId,...(data.cars.length&&{parking:parkingView(data,readOnly)}),xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{racingReputation:data.racingReputation??0,...lastTraining(profile.account),...trainingFunds(profile.account,data),...(data.lastPaidTraining&&{lastPaidTraining:data.lastPaidTraining}),...(data.lastIncident&&{lastIncident:data.lastIncident}),...(data.parallelTraining?.length&&{trainingList:trainingTasks(data).map(device)}),...(season?.slot(profile.account,'race',now())!=null&&{sportsRace:true}),challenge:standings(data),course:courseBook(data),stations:stationBook(data),machines:machineView(data,device),wrenchClock:wrenchClock(data),...(iceCreamStock?{iceCream:iceCreamStock(profile.account)}:{}),tuning:tuningPlans(data,partRuns(profile.account)),completedFriendRaces:countGarageRaces(profile.account),charmCase:charmCollection(data,friendCharmCase(profile.account)),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
+  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,...(newCar&&{newCar}),cars:data.cars.map(({charmVersion,...car})=>enrich(readOnly||!charmVersion?car:{...car,charmVersion})),selectedCarId:data.selectedCarId,...(data.cars.length&&{parking:parkingView(data,readOnly),...(!readOnly&&{retirement:retirements.view(profile,data)})}),xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{racingReputation:data.racingReputation??0,...lastTraining(profile.account),...trainingFunds(profile.account,data),...(data.lastPaidTraining&&{lastPaidTraining:data.lastPaidTraining}),...(data.lastIncident&&{lastIncident:data.lastIncident}),...(data.parallelTraining?.length&&{trainingList:trainingTasks(data).map(device)}),...(season?.slot(profile.account,'race',now())!=null&&{sportsRace:true}),challenge:standings(data),course:courseBook(data),stations:stationBook(data),machines:machineView(data,device),wrenchClock:wrenchClock(data),...(iceCreamStock?{iceCream:iceCreamStock(profile.account)}:{}),tuning:tuningPlans(data,partRuns(profile.account)),completedFriendRaces:countGarageRaces(profile.account),charmCase:charmCollection(data,friendCharmCase(profile.account)),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
  }
  const response=(profile,data,extra={})=>({profile,garage:view(profile,data),readOnly:false,serverTime:now(),...extra});
  function getGarage(account,ownerAccount=account){return transaction(()=>{
@@ -404,6 +406,7 @@ export function createGarageStore({readWallet,pay,dropMapPiece,season,iceCreamSt
   if(!claim(account))fail(409,'GARAGE_GIFT_REQUIRED','请先跟跑跑领取车库装备。');
   const existing=data.cars.find(car=>car.id===offer.id);
   if(existing)return {replayed:true,car:enrich(existing)};
+  if(retirements.spent(account,offer.id))fail(409,'GARAGE_EXCHANGE_RETIRED','该款已兑换并退役，不能重复兑换。');
   requireIdle(data,account);
   if(data.cars.length>=GARAGE_CAPACITY)fail(409,'GARAGE_CAR_LIMIT','车库已满，暂时不能兑换。');
   if(!Number.isSafeInteger(data.energy)||data.energy<offer.energy)
@@ -418,7 +421,7 @@ export function createGarageStore({readWallet,pay,dropMapPiece,season,iceCreamSt
   return {replayed:false,car:enrich(car)};
  }
  function garageAction(account,body,context){
-  const allowed={parkCar:['action','version','requestId','space','instanceId','previousId'],crystalFinish:['action','trainingId','confirmed','price','walletRevision','currency','requestId'],rankVisibility:['action','rankServer','version','visible'],claimHeroHat:['action','heroWeek','heroServer','hat'],tuneCar:['action','instanceId','previousTier'],startCourse:['action','instanceId','previousRaceId','round'],startChallenge:['action','instanceId','previousRaceId','opponent'],startRally:['action','instanceId','previousRaceId','heroWeek','heroServer'],startStation:['action','instanceId','previousRaceId','stop'],rallyBoost:['action','raceId','stage'],collectTrackItem:['action','raceId','slot'],skipTrack:['action','raceId'],exchangeCar:['action','carId','energy','scoops'],fitCharm:['action','instanceId','charmId','version'],paintCar:['action','instanceId','paintId','previousPaintId'],claimTrainingLesson:['action'],startRaceLesson:['action'],tapRaceBubble:['action','lessonId'],claimRaceLesson:['action','lessonId'],claimStarter:['action'],claimTask:['action','taskId'],selectCar:['action','instanceId'],train:['action','instanceId','mode','lesson','incident'],finishTraining:['action','trainingId'],quickFinish:['action','trainingId'],buySupply:['action','kind','quantity'],unlockTire:['action'],collectTire:['action'],collectMachine:['action','deviceId','readyAt'],installToolbox:['action'],collectEnergy:['action'],startRace:['action','instanceId','mode'],finishRace:['action','raceId'],abandonRace:['action','raceId'],tutorialNext:['action','index'],skipTutorial:['action']};
+  const allowed={retireCar:['action','instanceId','nextId','confirmed','ticket','server','version','requestId'],parkCar:['action','version','requestId','space','instanceId','previousId'],crystalFinish:['action','trainingId','confirmed','price','walletRevision','currency','requestId'],rankVisibility:['action','rankServer','version','visible'],claimHeroHat:['action','heroWeek','heroServer','hat'],tuneCar:['action','instanceId','previousTier'],startCourse:['action','instanceId','previousRaceId','round'],startChallenge:['action','instanceId','previousRaceId','opponent'],startRally:['action','instanceId','previousRaceId','heroWeek','heroServer'],startStation:['action','instanceId','previousRaceId','stop'],rallyBoost:['action','raceId','stage'],collectTrackItem:['action','raceId','slot'],skipTrack:['action','raceId'],exchangeCar:['action','carId','energy','scoops'],fitCharm:['action','instanceId','charmId','version'],paintCar:['action','instanceId','paintId','previousPaintId'],claimTrainingLesson:['action'],startRaceLesson:['action'],tapRaceBubble:['action','lessonId'],claimRaceLesson:['action','lessonId'],claimStarter:['action'],claimTask:['action','taskId'],selectCar:['action','instanceId'],train:['action','instanceId','mode','lesson','incident'],finishTraining:['action','trainingId'],quickFinish:['action','trainingId'],buySupply:['action','kind','quantity'],unlockTire:['action'],collectTire:['action'],collectMachine:['action','deviceId','readyAt'],installToolbox:['action'],collectEnergy:['action'],startRace:['action','instanceId','mode'],finishRace:['action','raceId'],abandonRace:['action','raceId'],tutorialNext:['action','index'],skipTutorial:['action']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'GARAGE_ACTION','请选择有效的车库操作');fields(body,allowed[body.action]);
   return transaction(()=>{const profile=requireProfile(account),data=read(account),levelBefore=garageBuildingLevel(data);expire(data);let extra={},message='';
    if(body.action==='rankVisibility'){
@@ -431,7 +434,15 @@ export function createGarageStore({readWallet,pay,dropMapPiece,season,iceCreamSt
     if(!receipt.replayed)persist(profile);
     return response(profile,data,{...receipt,heroes:heroes.read(profile,time)});
    }
-   if(body.action==='claimStarter'){
+   if(body.action==='retireCar'){
+    if(!atOwnGarage(profile,context))fail(409,'GARAGE_RETIRE_ROOM','请回到自己的车库，等场景同步后再退役。');
+    extra=retirements.retire(profile,data,body,()=>{
+     if(isDeploymentDraining?.())fail(503,'GARAGE_RETIRE_PAUSE','车库更新中，请稍后再试。');
+     requireIdle(data,account);
+    },now());
+    if(extra.replayed)return response(profile,data,extra);
+    message=extra.retired.name+'已退役，不可召回。';
+   }else if(body.action==='claimStarter'){
     if(claim(account))fail(409,'GARAGE_STARTER_CLAIMED','你已经领取过车库装备');run('INSERT INTO claims VALUES(?,?,?)',account,'garage-starter',now());
     let car=data.cars.find(c=>c.id===S.car.id);if(!car){car={id:S.car.id,instanceId:uuid(),name:S.car.name,xp:0,receivedAt:now()};data.cars.push(car);}data.selectedCarId??=car.instanceId;
     for(const key of ['toolboxes','wrenches','energy'])addResource(data,key,S[key]);data.tutorial.claimed=true;data.tutorial.dialogueIndex=Math.max(2,data.tutorial.dialogueIndex);extra.gift={car:enrich(car),toolboxes:S.toolboxes,wrenches:S.wrenches,energy:S.energy};message='苹果车和装备已放入你的车库';
@@ -486,7 +497,9 @@ export function createGarageStore({readWallet,pay,dropMapPiece,season,iceCreamSt
     // E1 11:52: 30 starter wrenches + 2 + 3 remain after the guided lap.
     // The allowance is consumed on start and cannot discount a normal replay.
     if(body.lesson!==undefined){
-     if(body.lesson!==true||mode.id!=='basic'||car.id!==S.car.id)fail(400,'GARAGE_LESSON_CAR','教学使用苹果车和基础训练');
+     // Losing the last apple must not make the tutorial impossible.
+     const substitute=car.instanceId===data.selectedCarId&&!data.cars.some(c=>c.id===S.car.id)&&retirements.lostApple(account);
+     if(body.lesson!==true||mode.id!=='basic'||car.id!==S.car.id&&!substitute)fail(400,'GARAGE_LESSON_CAR','教学使用苹果车和基础训练');
      if(!claim(account)||data.tutorial.trained||data.lessons?.freeLap)fail(409,'GARAGE_LESSON_USED','首次训练已经完成');
      (data.lessons??={}).freeLap=true;
     }else{
