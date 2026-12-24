@@ -2462,3 +2462,28 @@ test('精灵成长季 · 本人小屋只接收当前手册的四个去处、整�
   assert.deepEqual(calls,[dest==='egg'?[true,eggId]:dest==='friendship'?'friends':dest]);
  }
 });
+
+test('奶瓶榜 · 院子内的战斗入口只负责带路，去小屋须验证本人站台，不能在访客院子或其他页唤起',async()=>{
+ const url=source.match(/canvas\/summer-pets\/paradise\.html\?v=video-\d+/)[0];
+ for(const dest of ['mirror','course','friendship','mino']){
+  const {e,scope,frame,send}=sagaRoute(url,'home','paradise'),w=e.ctx,called=[];
+  let owner='other',door;
+  const poster=w.document.createElement('button');poster.id='minoPoster';poster.click=()=>called.push('mino');
+  w.document.body.appendChild(poster);
+  w.BoxSocial={close(){},ownerForScene:()=>owner,goHome:v=>door=v};
+  w.BoxOnline.ensureSceneProfile=async()=>{};
+  w.BoxWorldAtlas={openIntel:()=>called.push('mirror')};
+  w.BoxCompanions={close(){},sceneChanged(){},openVisits:tab=>called.push(tab),openCourse:()=>called.push('course')};
+  send(dest);owner=e.serverProfile.account;send(dest,{server:20});send(dest,{account:'other'});
+  send('claim');send('startFight');send('earn');
+  frame.setAttribute('src',url+'#other');send(dest);frame.setAttribute('src',url);
+  assert.equal(scope.frame(),frame);assert.equal(door,undefined);assert.deepEqual(called,[]);
+  send(dest);assert.equal(scope.frame(),null);
+  if(dest!=='mirror'){
+   assert.equal(door.scene,'spiritRoom');await door.onReady();assert.deepEqual(called,[]);
+   w.BoxScenes.scenes.spiritRoom={};w.BoxScenes.load('spiritRoom');w.BoxOnline.room.scene='spiritRoom';
+   await door.onReady();
+  }
+  assert.deepEqual(called,[dest==='friendship'?'friends':dest]);assert.equal(e.requests.length,0);
+ }
+});

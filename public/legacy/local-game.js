@@ -860,14 +860,14 @@
   const summerEggPage='canvas/summer-pets/index.html?v=video-510';
   const growthSeasonPage='canvas/summer-pets/growth.html?v=video-526';
   const retreatPage='canvas/summer-pets/retreat.html?v=video-525';
-  const paradisePage='canvas/summer-pets/paradise.html?v=video-525';
+  const paradisePage='canvas/summer-pets/paradise.html?v=video-527';
   async function openParadise(){
     const who=npcSyncIdentity(),epoch=frameEpoch,identity=npcIdentityEpoch;
     stop();await window.BoxYard?.afterEntry?.();
     if(!npcPageHidden&&epoch===frameEpoch&&identity===npcIdentityEpoch&&npcSameContext(who,npcSyncIdentity())&&scene==='home')
       return openYinweiFrame(paradisePage,'吉祥仙境',scene);
   }
-  const summerStarsPage='canvas/summer-stars/index.html?v=video-516';
+  const summerStarsPage='canvas/summer-stars/index.html?v=video-527';
   const treasurePage='canvas/summer-stars/treasure.html?v=video-516#';
   const treasureKinds=['goggles','bottles','ties','canes'];
   function openSummerStars(battle=false){
@@ -1200,7 +1200,8 @@
         if(v==='trial'){closeFrame();stop();return topTrip('4',openDreamTrial);}
         if(v==='fireflyEgg'){
           if(typeof eggId!=='string'||!/^[\w-]{12,80}$/.test(eggId))return;
-        }else if(v!=='summerPet'&&v!=='petBag'&&v!=='fireflyAlbum'&&v!=='retreat')return;
+        }else if(v!=='summerPet'&&v!=='petBag'&&v!=='fireflyAlbum'&&v!=='retreat'&&
+          !['course','mirror','mino','friendship'].includes(v))return;
       }else if(rule==='dreamTrial'){
         if(from!==dreamTrialUrl||scene!=='4')return;
         if(v==='sale'){closeFrame();return openEnvoySale();}
@@ -1291,7 +1292,7 @@
         const to=v==='bubbles'||v==='paradise'?'home':['delivery','luckyFarm'].includes(v)?'farm':['race','collectResearch','training'].includes(v)?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
         const denied=mapPermission(to);
         closeFrame();stop();
-        if(denied)return modal(rule==='summerStars'?'暑期活跃星':'争霸赛',denied);
+        if(denied)return modal(rule==='paradise'?'精灵达人':rule==='summerStars'?'暑期活跃星':'争霸赛',denied);
         if(v==='mirror')return window.BoxWorldAtlas?.openIntel();
         if(v==='nursery')return handbookAction('spirits');
         const epoch=npcIdentityEpoch,current=()=>{
@@ -1315,6 +1316,7 @@
             if(v==='friendship')return window.BoxCompanions?.openVisits?.('friends');
             if(v==='collectResearch')return window.BoxGarageWorkshop?.openResearch?.();
             if(v==='paradise')return openParadise();
+            if(rule==='paradise'&&v==='mino')return document.getElementById('minoPoster')?.click();
             if(rule==='paradise'&&v==='retreat')return window.onSceneHotspot('retreat','吉祥仙境');
             if(v==='summerPet')return window.onSceneHotspot('summerEgg','冰冰小不点');
             if(rule==='paradise'&&v==='fireflyEgg'||rule==='summerTreasure'&&v==='goldEgg')return window.BoxCompanions?.openIncubator(true,{eggId});

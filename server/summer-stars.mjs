@@ -1,4 +1,5 @@
 import {randomInt,createHash} from 'node:crypto';
+import {createBattleBottles} from './spirit-battle-bottles.mjs';
 import {createSummerTreasure} from './summer-treasure.mjs';
 import {ApiError} from './auth.mjs';
 
@@ -104,5 +105,5 @@ export function createSummerStars({db,summerTray,grantSummerEgg,requireProfile,g
   });
  }
  const treasure=createSummerTreasure({db,transaction,persist,owner,now,isDeploymentDraining,summerTray,grantSummerEgg});
- return {talent:{race,harvest,practice,battle},getSummerStars,summerStarsAction,...treasure};
+ return {talent:{race,harvest,practice,battle,...createBattleBottles({db,mark})},getSummerStars,summerStarsAction,...treasure};
 }

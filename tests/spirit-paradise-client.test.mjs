@@ -11,8 +11,8 @@ function page(){
  const {document,Element,Events}=fixture.dom(),win=new Events(),host=new Events();
  Object.defineProperty(Element.prototype,'isConnected',{get(){return document.body.contains(this);}});
  const calls=[],adopted=[],messages=[];
- for(const id of ['status','actions','pet','bar','name','ribbon','clock','trialTime','last','ordinary','envoy','stars','leave','trial','prev','next','ranking','today','yesterday','ranks','result','myPlace','practice','ladder','practiceNote','rankNote']){
-  const button=['ordinary','envoy','stars','leave','trial','prev','next','ranking','today','yesterday'].includes(id);
+ for(const id of ['status','actions','pet','bar','name','ribbon','clock','trialTime','last','ordinary','envoy','stars','leave','trial','prev','next','ranking','today','yesterday','ranks','result','myPlace','practice','ladder','practiceNote','rankNote','combat','fightPage','duelRoutes','duelNote','duelSplit','duelLast','duelTotal','duelRank']){
+  const button=['ordinary','envoy','stars','leave','trial','prev','next','ranking','today','yesterday','combat'].includes(id);
   const node=document.createElement(button?'button':'div');node.id=id;document.body.append(node);
  }
  const instanceId='original-instance',id='frostDrop',runId=randomUUID();
@@ -36,6 +36,7 @@ function page(){
    ...stage==='collect'&&{summer:{kind:'bottles',day,amount:rate,lit:true,stars:1,source:'paradise:'+runId}}};
   const revision=stage==='none'?8:stage==='start'?9:10,profile={...base,revision};
   const paradise={account:base.account,scene:'home',server:20,revision,version:1,minute:60000,
+   battles:{day,version:1,tally:{},last:null},
    board:{id:'fireflyTorch',today:{day,rows:[],mine:null},yesterday:{day:day-1,rows:[],mine:null},
     last:null,space:true,ready:false,eggId:null},
    rates:{ordinary:30,envoy:60},until:start+3600000,active:stage==='start'?run:null,last:receipt,
@@ -174,4 +175,45 @@ test('精灵达人 · 可选第二只萤火虫手电，刷新后仍按修炼中�
  const other=page();await other.reply(winning(other));other.el('ranking').onclick();await other.reply(winning(other));
  other.press('领取精灵蛋');other.tick(86400000);
  assert.ok(!other.find('确认领蛋'));assert.equal(other.calls.length,3);assert.equal(other.calls.at(-1).options.body,undefined);
+});
+
+test('精灵达人 · 战斗收集按胜利日汇总并导航，战斗与修炼两项合计不得超过奶瓶榜实收',async()=>{
+ for(const battle of ['course','mirror','friendship','mino']){
+  const x=page(),p=x.data(),v=p.paradise,b=v.battles;
+  b.tally[battle]={wins:1,amount:3};
+  b.last={battle,level:1,opponent:2,amount:3,at:start,fightId:randomUUID()};
+  v.board.today={day,rows:[{place:1,name:'小香瓜',mine:true,amount:33}],mine:{place:1,amount:33}};
+  await x.reply(p);x.el('combat').onclick();await x.reply(p);
+  assert.equal(x.el('duelSplit').textContent,'战斗 3 个　·　仙境 30 个');
+  assert.match(x.el('duelLast').textContent,/我方 1 级　对手 2 级/);
+  const buttons=x.el('duelRoutes').querySelectorAll('button');
+  assert.equal(buttons.length,4);
+  buttons.find(el=>el.dataset.kind===battle).onclick();
+  assert.equal(x.messages.at(-1).destination,battle);
+  assert.ok(x.calls.every(q=>!q.options.body));
+ }
+ for(const invalidate of [
+  b=>b.day--,b=>b.last.opponent++,b=>b.last.battle='tower',b=>b.last.at++,
+  b=>b.tally.mirror.wins=0,b=>b.tally.mirror.amount=4,b=>b.last=null
+ ]){
+  const x=page(),p=x.data(),v=p.paradise,b=v.battles;
+  b.tally.mirror={wins:1,amount:2};
+  b.last={battle:'mirror',level:1,opponent:1,amount:2,at:start,fightId:randomUUID()};
+  v.board.today={day,rows:[{place:1,name:'小香瓜',mine:true,amount:2}],mine:{place:1,amount:2}};
+  invalidate(b);await x.reply(p);assert.ok(x.find('重新读取'));assert.equal(x.el('combat').disabled,true);
+  assert.equal(x.adopted.length,0);assert.equal(x.messages.length,0);
+ }
+});
+
+test('精灵达人 · 战斗页切到奶瓶榜或按返回修炼。留在页面跨零点仅重读一次',async()=>{
+ const x=page();await x.reply(x.data());
+ x.el('combat').onclick();await x.reply(x.data());
+ assert.equal(x.el('practice').hidden,true);assert.equal(x.el('fightPage').hidden,false);
+ x.press('查看奶瓶榜');await x.reply(x.data());
+ assert.equal(x.el('ladder').hidden,false);assert.equal(x.el('fightPage').hidden,true);
+ x.el('combat').onclick();await x.reply(x.data());
+ assert.equal(x.el('ladder').hidden,true);x.el('combat').onclick();
+ assert.equal(x.el('practice').hidden,false);
+ x.el('combat').onclick();await x.reply(x.data());const n=x.calls.length;
+ x.tick(86400000);x.tick(250);assert.equal(x.calls.length,n+1);assert.ok(!x.calls.at(-1).options.body);
 });

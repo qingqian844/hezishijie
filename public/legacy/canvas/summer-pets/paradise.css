@@ -81,3 +81,32 @@ footer{color:#d2fff1;font-size:14px}
 #result{color:#88401d;font-size:19px;min-height:33px;line-height:33px;border-top:1px dashed #dc9b3c;width:93%;padding-top:4px}
 .prize p{font-size:17px;line-height:1.4;color:#2c665b}
 .prize small{font-size:14px;white-space:nowrap;color:#895233}
+
+header{gap:11px}
+header h1{font-size:31px;letter-spacing:3px}
+header span{padding-left:14px;letter-spacing:1px}
+header button{padding-left:12px;padding-right:12px}
+#combat{margin-left:auto}
+#ranking{margin-left:0}
+#combat[aria-pressed=true]{background:linear-gradient(#ecffbd,#96d449);color:#295319}
+#fightPage section{padding:10px 11px;height:349px}
+#fightPage h2{font-size:23px;color:#924014}
+#fightPage .duel-left{background:linear-gradient(#fffef4,#d9ffe9);border-color:#80e3af}
+.duel-tally{height:114px;display:flex;align-items:center;justify-content:center}
+.duel-tally img{width:94px;height:99px;object-fit:contain;transform:rotate(-12deg)}
+#duelTotal{font-size:42px;color:#115c66;min-width:79px}
+#duelSplit{background:#187069;color:#fff8c5;font-size:18px;border-radius:24px;line-height:40px}
+#duelRank{padding:13px 0 11px;color:#7c314c;font-size:19px}
+#duelLast{margin:0 6px;padding:10px 3px;line-height:25px;min-height:70px;white-space:pre-line;font-size:17px;
+ border-radius:15px;color:#644322;background:#fffadd;border:2px dashed #d59d4c}
+.duel-right p{font-size:16px;line-height:22px;margin-top:6px;color:#785122}
+#duelRoutes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:11px 4px 16px}
+#duelRoutes button{position:relative;height:89px;padding:6px 4px 6px 54px;border-radius:19px;
+ color:#743e14;background:linear-gradient(#fffffa,#ffdc87);display:grid;align-content:center;justify-items:center}
+#duelRoutes button:before{content:"";position:absolute;left:3px;top:12px;width:55px;height:64px;background:center/contain no-repeat}
+#duelRoutes [data-kind=mirror]:before{background-image:url("../../map/spirit/seedBaby.png")}
+#duelRoutes [data-kind=course]:before{background-image:url("../../map/spirit/numbMonkey.png")}
+#duelRoutes [data-kind=mino]:before{background-image:url("../../map/spirit/dropBaby.png")}
+#duelRoutes [data-kind=friendship]:before{background-image:url("../../map/spirit/thunderMice.png")}
+#duelRoutes button strong{font-size:18px}
+#duelRoutes button small{font-size:15px;color:#12695e}

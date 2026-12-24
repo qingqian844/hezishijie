@@ -1327,3 +1327,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 本人小屋 `GET /api/spirits/growth-season` 无参数。返回 `profile`、`serverTime` 及 `growthSeason`，包括本届时间、阶段、四类胜场与星数、本人上次战斗、成绩、前百名匿名化显示信息、蛋位与领奖记录。对榜上其他人只显示昵称、星数与名次，任一方屏蔽则昵称为空。
 - 开战时记录 `growthStart`，有效胜场的 `fight.reward.growth` 绑定战斗编号、届次、方式、双方原等级与实得星数。以战斗编号唯一写入 `spirit_growth_matches`，低等级落空也是一笔胜场。结算后再固化试炼任务的战斗快照。保留原有任务核验、指南针、掉落与奥运分数。
 - `POST /api/spirits/growth-season/action` 仅收 `action:prize, version:1, confirmed:true, server, year, requestId, expectedPlace, expectedStars, expectedRevision`。在本人小屋重新核对赛期、榜单、资格、角色版本和蛋位。每届一笔 `spirit_growth_prizes`，重试原单返回 `replayed:true`、原 `receipt` 与本届状态，不会替玩家孵化。
+
+### 第 527 批 · 精灵战斗与奶瓶榜
+
+- `POST /api/spirits/action` 不增加请求字段。有效战斗由服务端记 `fight.bottleStart`，胜利同事务写入 `spirit_bottle_fights`、`summer_marks` 并固化 `fight.bottles`。内含类型、开场双方等级、胜利时间、北京时间日号、数量、当日是否首次点亮及星数。来源为 `spirit:` 加战斗编号，切磋只记挑战者。旧档没有开场记录的战斗保留原结算。
+- `GET /api/spirits/paradise` 新增 `paradise.battles`，以 `day` 限定当日，`tally` 按 `course, mirror, mino, friendship` 只返回有胜场的 `wins, amount`，`last` 返回本人当日最近记录或空。奶瓶榜和达人的宝藏共用战斗实收及仙境收据，按个人分日相加，同分取先达到者。活跃星、昨日领蛋、金钥匙各按自己的记录防重。

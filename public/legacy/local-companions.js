@@ -2438,6 +2438,20 @@
         }):make('span','fight-growth-season');
         chip.textContent=label+(own?'　›':'');fightBar.append(chip);
       }
+      const milk=fight.bottles,entry=fight.bottleStart;
+      if(fight.status==='won'&&milk?.kind==='bottles'&&milk.source==='spirit:'+fight.fightId&&
+        milk.version===1&&entry?.version===1&&entry.battle===milk.battle&&
+        milk.battle===(fight.mode==='trial'&&fight.shrine?.mino?'mino':fight.mode)&&
+        ['course','mirror','mino','friendship'].includes(milk.battle)&&milk.at===fight.endedAt&&
+        milk.day===Math.floor((milk.at+28800000)/86400000)&&Number.isSafeInteger(milk.stars)&&
+        milk.stars>=1&&milk.stars<=30&&typeof milk.lit==='boolean'&&milk.level===entry.level&&
+        milk.opponent===entry.opponent&&milk.opponent===fight.enemy.level&&
+        milk.amount===Math.max(1,2+milk.opponent-milk.level)){
+        const row=make('span','fight-bottles','奶瓶 +'+milk.amount+(milk.lit?' · 点亮活跃星':''));
+        const chip=fightBar.querySelector('.fight-growth-season');
+        if(chip){chip.classList.add('with-bottles');row.classList.add('with-growth');}
+        fightBar.append(row);
+      }
       const score=courseScore(fight);
       if(score){
         const context=trialContext??trialScope();

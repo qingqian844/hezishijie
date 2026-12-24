@@ -17,6 +17,7 @@ import {createSundaes} from './spirit-sundaes.mjs';
 import {createClassroom,enrolled} from './spirit-classroom.mjs';
 import {createSpiritShop} from './spirit-shop.mjs';
 import {createSpiritMeet} from './spirit-meet.mjs';
+import {markBottleStart} from './spirit-battle-bottles.mjs';
 import {createGrowthSeason,markGrowthStart} from './spirit-growth-season.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {medicineRows,grantMedicines,STARTER_KIT,useMedicine} from './spirit-medicines.mjs';
@@ -392,6 +393,7 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     if(shrine)data.fight.shrine={scene:profile.scene,server:profile.server,advantage:foe?.weak===row.id};
     if(mission)data.fight.shrine.mino=mission.encounter;
     markGrowthStart(data.fight);
+    if(talent?.duel)markBottleStart(data.fight);
     if(mode==='trial'&&typeof profile.scene==='string'&&profile.scene&&Number.isSafeInteger(profile.server)&&profile.server>=1&&profile.server<=120){
       if(party)data.fight.party=party;
       const hours=spiritEvent(startedAt,profile.scene);
@@ -406,6 +408,7 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     if(result!=='won')return;
     grantVictory(profile,data,row,f);
     recordGrowth(profile.account,f);
+    talent?.duel?.(profile.account,f);
     // Freeze the complete reward before the trial mission verifies its copy.
     if(f.mode==='trial')trialResult(profile,data,row,before);
   }

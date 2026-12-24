@@ -34,7 +34,7 @@
  function escape(e){
   if(e.key!=='Escape'||e.repeat||e.isComposing)return;
   e.preventDefault();
-  if(asking){asking='';draw();}else if(board&&!busy&&view){board=false;draw();}else leave();
+  if(asking){asking='';draw();}else if((board||combat)&&!busy&&view){board=false;combat=false;draw();}else leave();
  }
  const dayAt=t=>Math.floor((t+28800000)/86400000);
  const eligible=id=>id==='fireflyTorch'||id==='frostDrop';
@@ -62,7 +62,52 @@
   const date=new Date(day*86400000);
   return (date.getUTCMonth()+1)+' 月 '+date.getUTCDate()+' 日';
  }
- let board=false,tab='today';
+ let board=false,combat=false,tab='today';
+ const combatNames={mirror:'打怪精灵',course:'试炼场',mino:'营救米诺',friendship:'好友切磋'};
+ function validBattles(v,time){
+  const b=v?.battles;
+  if(b?.version!==1||b.day!==dayAt(time)||!b.tally||typeof b.tally!=='object'||Array.isArray(b.tally))return false;
+  let total=0;
+  for(const [kind,r] of Object.entries(b.tally)){
+   if(!Object.hasOwn(combatNames,kind)||!int(r?.wins)||!r.wins||!int(r.amount)||r.amount<r.wins)return false;
+   total+=r.amount;
+  }
+  if(!int(total)||total>(v.board.today.mine?.amount??0))return false;
+  const r=b.last;
+  if(!total)return r===null;
+  return key(r?.fightId)&&int(r.at)&&r.at<=time&&dayAt(r.at)===b.day&&typeof r.battle==='string'&&
+   Object.hasOwn(b.tally,r.battle)&&int(r.level)&&r.level>0&&int(r.opponent)&&r.opponent>0&&
+   r.amount===Math.max(1,2+r.opponent-r.level)&&r.amount<=b.tally[r.battle].amount;
+ }
+ function showBattles(v,message){
+  const t=v?.battles.tally,r=v?.battles.last,rows=$('duelRoutes');
+  const mine=v?.board.today.mine,all=mine?.amount??0,won=t?Object.values(t).reduce((n,item)=>n+item.amount,0):0;
+  $('duelTotal').textContent=v?String(all):'—';
+  $('duelSplit').textContent=v?'战斗 '+won+' 个　·　仙境 '+(all-won)+' 个':'正在核对';
+  $('duelRank').textContent=!v?'':mine?'今日奶瓶榜　第 '+mine.place+' 名':'今天还没有排名';
+  $('duelLast').textContent=r?'上次'+combatNames[r.battle]+'　奶瓶 +'+r.amount+'\n我方 '+r.level+' 级　对手 '+r.opponent+' 级':
+   '胜利后，在这里查看\n今天最近一场的奶瓶记录。';
+  rows.replaceChildren();
+  for(const [kind,name] of Object.entries(combatNames)){
+   const b=document.createElement('button'),a=document.createElement('strong'),hint=document.createElement('small');
+   b.type='button';b.dataset.kind=kind;b.disabled=!v||busy;b.setAttribute('aria-label',name);
+   a.textContent=name;const x=t?.[kind];
+   hint.textContent=x?x.wins+' 胜 · '+x.amount+' 个':'前往 ›';
+   b.append(a,hint);
+   b.onclick=()=>{if(combat&&view&&here()&&!busy&&!pending&&b.isConnected)leave(kind);};rows.append(b);
+  }
+  if(busy)return;
+  if(!v)return button('重新读取',()=>read(),true);
+  if(!message)status.textContent=v.active||v.retreat?'修炼中的精灵暂时不能参战。可以先去接回，或换一只出战。':
+   '精灵战斗和仙境修炼一起算入奶瓶榜。每天前十名可在次日领蛋。';
+  button('刷新记录',()=>read());
+  button('查看奶瓶榜',()=>{combat=false;board=true;tab='today';read();},true);
+ }
+ $('combat').onclick=()=>{
+  if(!here()||!view||busy||pending||asking)return;
+  combat=!combat;board=false;
+  if(combat)read();else draw();
+ };
  function showRanks(v,message){
   const b=v?.board,list=$('ranks'),x=b?.[tab],y=tab==='yesterday';
   list.replaceChildren();
@@ -113,7 +158,7 @@
  };
  $('ranking').onclick=()=>{
   if(!here()||!view||busy||asking)return;
-  board=!board;
+  combat=false;board=!board;
   if(board){tab=view.board.ready?'yesterday':'today';read();}else draw();
  };
  function run(r){
@@ -137,7 +182,7 @@
  }
  function verify(result,body){
   const {profile:p,paradise:v,serverTime:time}=result||{};
-  if(!int(time)||!mine(p)||!self(v)||!ledger(v.board,time)||p.revision!==v.revision||p.revision<profile().revision||
+  if(!int(time)||!mine(p)||!self(v)||!ledger(v.board,time)||!validBattles(v,time)||p.revision!==v.revision||p.revision<profile().revision||
      v.version!==1||v.minute!==minute||v.rates?.ordinary!==30||v.rates.envoy!==60||
      ![v.claimed,v.released,v.egg].every(b=>typeof b==='boolean')||
      v.until!==null&&(!int(v.until)||v.until<=time)||!Array.isArray(v.pets)||
@@ -195,7 +240,7 @@
  function submit(action){
   if(!here()||busy||!view||pending||action==='collect'&&!ready||action!=='collect'&&asking!==action)return;
   if(profile().revision!==view.revision||action==='start'&&mode==='envoy'&&!member())return read();
-  if(board!==(action==='prize'))return;
+  if(combat||board!==(action==='prize'))return;
   const chosen=view.pets[index];
   if(board&&(!view.board.ready||tab!=='yesterday'||dayAt(now())!==view.board.today.day))return read();
   if(!board&&(action==='start'?view.active||!chosen||chosen.busy||chosen.exhausted:!view.active))return;
@@ -211,11 +256,11 @@
   actions.append(b);
  }
  function choose(id){
-  if(board||!here()||!view||view.active||asking||busy||id==='envoy'&&!member())return;
+  if(board||combat||!here()||!view||view.active||asking||busy||id==='envoy'&&!member())return;
   mode=id;draw();
  }
  function move(d){
-  if(board||!here()||!view||view.active||asking||busy||view.pets.length<2)return;
+  if(board||combat||!here()||!view||view.active||asking||busy||view.pets.length<2)return;
   index=(index+d+view.pets.length)%view.pets.length;draw();
  }
  function pass(){
@@ -225,7 +270,7 @@
  }
  function tick(){
   if(!here()||!view||busy)return;
-  if(board){
+  if(board||combat){
    if(dayAt(now())!==view.board.today.day)read();
    return;
   }
@@ -245,9 +290,14 @@
   const v=view,run=v?.active,pet=v?.pets[index],freeze=!v||!!run||busy||!!asking;
   $('stars').disabled=!v||busy||!!asking;
   $('ladder').hidden=$('rankNote').hidden=!board;
-  $('practice').hidden=$('practiceNote').hidden=board;
+  $('practice').hidden=$('practiceNote').hidden=board||combat;
+  $('fightPage').hidden=$('duelNote').hidden=!combat;
+  $('combat').disabled=busy||!!asking||!v;
+  $('combat').textContent=combat?'返回修炼':'战斗收集';
+  $('combat').setAttribute('aria-pressed',String(combat));
   $('ranking').disabled=busy||!!asking||!v;
   $('ranking').textContent=board?'返回修炼':'奶瓶榜';
+  if(combat)return showBattles(v,message);
   if(board)return showRanks(v,message);
   $('trial').disabled=freeze||member();$('trial').hidden=member()||!!run;
   for(const choice of Object.keys(rates)){
@@ -304,7 +354,7 @@
  }
  $('leave').onclick=()=>leave();
  $('stars').onclick=()=>{if(view&&!busy&&!asking)leave('stars');};
- $('trial').onclick=()=>{if(!board&&view&&!busy&&!asking&&!view.active&&!member())leave('trial');};
+ $('trial').onclick=()=>{if(!board&&!combat&&view&&!busy&&!asking&&!view.active&&!member())leave('trial');};
  for(const id of Object.keys(rates))$(id).onclick=()=>choose(id);
  $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
  root.BoxSceneCounter={close};

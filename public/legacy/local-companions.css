@@ -947,3 +947,10 @@
  color:#742710;background:linear-gradient(#fff8da,#ffbf3f);font:bold 19px/40px "Microsoft YaHei",sans-serif;
  border:2px solid #8c3c18;border-radius:21px;box-shadow:inset 0 0 0 2px #fff6cf,0 3px #65301a;text-align:center;padding:0}
 .companion-fight button.fight-growth-season:hover,.companion-fight button.fight-growth-season:focus-visible{filter:brightness(1.1);outline:3px solid #fff}
+
+.companion-fight .fight-bottles{position:absolute;top:151px;left:399px;width:226px;height:44px;z-index:9;
+ box-sizing:border-box;padding:0 2px 0 32px;border:2px solid #175679;border-radius:23px;box-shadow:0 3px #134860,inset 0 0 0 2px #fff;
+ background:url("canvas/summer-stars/bottles.svg") 3px center/40px 39px no-repeat,linear-gradient(#fff,#a6e9ff);
+ text-align:center;font:bold 17px/40px 'Microsoft YaHei',sans-serif;color:#154770}
+.companion-fight .fight-growth-season.with-bottles{left:283px}
+.companion-fight .fight-bottles.with-growth{left:515px}

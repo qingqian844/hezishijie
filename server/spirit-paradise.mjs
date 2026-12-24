@@ -56,6 +56,7 @@ export function createParadise({db,now,transaction,requireProfile,persist,read,w
   const {account,server,revision}=p,until=activeTrial(account,time)?.expiresAt??null;
   return {profile:p,serverTime:time,paradise:{
    account,server,scene:room,revision,version,minute,rates,until,
+   battles:talent?.duelRecord?.(account,time),
    retreat:!!d.paradise?.retreat?.active,board:rank.board({p,d,time}),active:d.paradise?.active??null,last:d.paradise?.last??null,pets:candidates(p,d),
    egg:d.eggs.some(e=>e.id==='frostDrop'),claimed:!!d.summerEgg,
    released:d.released.some(e=>e.id==='frostDrop')

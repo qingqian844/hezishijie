@@ -75,9 +75,12 @@ test('精灵成长季 · 镜像光点初胜和米诺手册的实战，反馈与�
  }
 });
 
-test('精灵成长季 · 好友陪练读取双方开场等级，越级得两星，挑战低等级对手有落空机会，主人不扣体力',t=>{
+for(const summer of [false,true])test(summer?'精灵战斗奶瓶 · 好友切磋胜利依开场等级得一或三个，未得成长星也发放，陪练不记':
+ '精灵成长季 · 好友陪练读取双方开场等级，越级得两星，挑战低等级对手有落空机会，主人不扣体力',t=>{
  for(const [raise,roll,stars] of [['host',0,2],['guest',0,1],['guest',3,0]]){
-  const x=growthLeague(t),{play,store}=x,a=play('夏日桃子'),b=play('春日梨子',1,'seedBaby');
+  const x=growthLeague(t),{play,store}=x;
+  if(summer)x.at(Date.parse('2027-05-16T12:00:00+08:00'));
+  const a=play('夏日桃子'),b=play('春日梨子',1,'seedBaby');
   const p=raise==='host'?b:a;
   x.roll(roll);
   const start=store.spiritRetreatAction(p.account,{action:'enter',confirmed:true,server:1,version:1,
@@ -101,6 +104,16 @@ test('精灵成长季 · 好友陪练读取双方开场等级，越级得两星�
   assert.throws(a.board,{code:'GROWTH_SEASON_HOME'});a.visit();
   assert.deepEqual(a.board().summary,{friendship:{wins:1,stars}});
   assert.equal(a.board().mine?.stars??0,stars);assert.equal(a.board().last.stars,stars);
+  if(!summer){assert.equal(f.bottles,undefined);continue;}
+  const amount=raise==='host'?3:1;
+  assert.equal(f.bottles.battle,'friendship');assert.equal(f.bottles.amount,amount);
+  assert.equal(f.bottles.lit,true);
+  const sheet=p=>store.getSpiritParadise(p.account,p.context).paradise;
+  a.visit('home');b.visit('home');
+  assert.deepEqual(sheet(a).battles.tally,{friendship:{wins:1,amount}});
+  assert.deepEqual(sheet(a).board.today.mine,{place:1,amount});
+  assert.equal(sheet(b).board.today.mine,null);assert.deepEqual(sheet(b).battles.tally,{});
+  assert.equal(store.getSummerStars(b.account,b.context).summerStars.bottles,0);
  }
 });
 

@@ -4,15 +4,16 @@
  <meta charset="utf-8">
  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
  <title>吉祥仙境 · 精灵达人</title>
- <link rel="stylesheet" href="paradise.css?v=video-513">
+ <link rel="stylesheet" href="paradise.css?v=video-527">
  <script src="../../local-api.js" defer></script>
- <script src="paradise.js?v=video-525" defer></script>
+ <script src="paradise.js?v=video-527" defer></script>
 </head>
 <body>
  <main aria-labelledby="title">
   <header>
    <img src="../summer-stars/bottles.svg" alt="">
    <h1 id="title">吉祥仙境</h1><span>精灵达人</span>
+   <button type="button" id="combat" aria-pressed="false" disabled>战斗收集</button>
    <button id="ranking" type="button" disabled>奶瓶榜</button>
    <button id="stars" type="button" disabled>暑期活跃星</button>
    <button id="leave" type="button">返回院子</button>
@@ -53,6 +54,21 @@
     <p id="last"></p>
    </section>
   </div>
+  <div class="book" id="fightPage" hidden>
+   <section class="duel-left">
+    <h2>今天的奶瓶</h2>
+    <div class="duel-tally"><img src="../summer-stars/bottles.svg" alt=""><strong id="duelTotal">—</strong></div>
+    <div id="duelSplit"></div>
+    <div id="duelRank"></div>
+    <p id="duelLast"></p>
+   </section>
+   <section class="duel-right">
+    <h2>选择战斗</h2>
+    <p>用自己的精灵出战，胜利后自动收集。</p>
+    <div id="duelRoutes"></div>
+    <p>本地计数　同级 2 个，越级每高一级多 1 个。<br>对手等级比自己低时得 1 个。</p>
+   </section>
+  </div>
   <div class="book" id="ladder" hidden>
    <section class="scores" aria-label="精灵达人每日前十名">
     <div class="days">
@@ -76,6 +92,7 @@
   </div>
   <p role="status" id="status">正在打开吉祥仙境…</p>
   <div id="actions"></div>
+  <footer id="duelNote" hidden>本地重温 · 按开战等级和胜利日期结算，教学、普通练习、重复寻蛋不计。每天最多点亮一颗活跃星。</footer>
   <footer id="rankNote" hidden>本地规则 · 北京时间零点换日，全站台合榜。同分先达到者在前，同一毫秒按盒号先后。每人每天限领一次。</footer>
   <footer id="practiceNote">2013 暑期 · 本地重温　每次一只，普通和密使不扣费。修炼期间不能出战，按收取当天点星。</footer>
  </main>
