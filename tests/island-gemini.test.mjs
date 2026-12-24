@@ -104,3 +104,97 @@ test('蚂蚁商城 · 双击、响应丢失、重新核对、定位盒帽与错�
   assert.match(view.byId('hint').textContent,/收据没有核对/);
  }
 });
+
+function buyCool(read,item){
+ const {summerHats,island:{server,scene}}=read();
+ const {price,ticket}=summerHats.find(g=>g.id===item);
+ return {action:'ant-hat',requestId:randomUUID(),item,server,scene,price,ticket,currency:'crystals',confirmed:true};
+}
+
+test('清凉系列 · 四顶同款共用商城价格、积分、持有和收据，双子座优惠独立',t=>{
+ for(const [item,name,price] of [['10162','荷叶伞',199],['ice','冰冰凉',179],['10160','冰凉企鹅',199],['10161','冰凉西瓜',199]]){
+  const {p,a,store,read,order,buy,claim,fund}=shelf(t);
+  assert.throws(()=>buy(buyCool(read,item)),{code:'BOX_CRYSTAL_INSUFFICIENT'});
+  fund();claim();
+  assert.equal(order().price,159);const cmd=buyCool(read,item);assert.equal(cmd.price,price);
+  assert.deepEqual(read().summerHats.map(g=>[g.name,g.price,g.expiresAt]),[
+    ['荷叶伞',199,null],['冰冰凉',179,null],['冰凉企鹅',199,null],['冰凉西瓜',199,null]]);
+  assert.throws(()=>buy({...cmd,ticket:order().ticket}),{code:'ISLAND_QUOTE'});
+  assert.throws(()=>buy({...cmd,price:1}),{code:'ISLAND_QUOTE'});
+  const result=buy(cmd),r=result.receipt;
+  assert.equal(r.payment.itemId,item);assert.equal(r.payment.crystalsSpent,price);assert.equal(r.payment.mallPointsAwarded,20);
+  assert.deepEqual(p.profile().inventory.caps.at(-1),[item,name,0,'Infinity']);
+  assert.deepEqual(buy(cmd).receipt,r);assert.equal(buy(cmd).replayed,true);
+  assert.throws(()=>buy(buyCool(read,item)),{code:'ISLAND_OWNED'});
+  assert.throws(()=>store.purchase(a,item,{currency:'crystals',price,requestId:randomUUID()}),{code:'ALREADY_OWNED'});
+  assert.throws(()=>store.purchase(a,item,{currency:'crystals',price,requestId:cmd.requestId}),{code:'BOX_CRYSTAL_REQUEST_REUSED'});
+  assert.equal(read().boxCrystals.balance,500-price);assert.equal(read().boxCrystals.mallPoints,20);
+  assert.equal(store.updateProfile(a,{outfit:{hat:item}}).outfit.hat,item);
+  p.visit('mall');assert.equal(read().summerHats,undefined);
+  assert.ok(store.getSummerSale(a,p.context).items.find(i=>i.item===item).owned);
+  assert.throws(()=>buy(cmd),{code:'ISLAND_ROOM'});
+ }
+});
+
+test('清凉系列 · 10159 老编号、普通商城购入、跳蚤寄售和一盒币秒杀都不能在白蚁窝重购',t=>{
+ const {p,a,store,db,read,fund,buy,tick,now}=shelf(t);
+ const old=p.profile();old.inventory.caps.push(['10159','冰冰凉',0,'Infinity']);
+ db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(old),a);fund();
+ assert.ok(read().summerHats.find(h=>h.id==='ice').owned);
+ assert.throws(()=>buy(buyCool(read,'ice')),{code:'ISLAND_OWNED'});
+ assert.throws(()=>buy({...buyCool(read,'ice'),item:'10159'}),{status:400});
+ store.purchase(a,'10161',{currency:'crystals',price:199,requestId:randomUUID()});
+ assert.throws(()=>buy(buyCool(read,'10161')),{code:'ISLAND_OWNED'});
+ store.savePosition(a,{scene:'shichang01',server:1,visitOwner:a});
+ const trade=body=>store.fleaAction(a,{zone:1,requestId:randomUUID(),expectedVersion:store.getFlea(a,1).flea.version,...body});
+ const {stall}=trade({action:'rent',slot:1});
+ trade({action:'list',stallId:stall.stallId,category:'caps',itemId:'10161',quantity:1,unitPrice:20});
+ p.visit('termitarium');assert.ok(read().summerHats.find(h=>h.id==='10161').listed);
+ assert.throws(()=>buy(buyCool(read,'10161')),{code:'ISLAND_OWNED'});
+ p.visit('mall');tick(Date.parse('2012-08-06T08:03:00Z')-now());
+ const sale=store.getSummerSale(a,p.context),lot=sale.items[sale.index];assert.equal(lot.item,'10162');
+ store.buySummerSale(a,{confirmed:true,server:1,slot:lot.slot,item:lot.item,requestId:randomUUID()},p.context);
+ p.visit('termitarium');assert.throws(()=>buy(buyCool(read,'10162')),{code:'ISLAND_OWNED'});
+ assert.equal(read().boxCrystals.balance,301);assert.equal(read().boxCrystals.mallPoints,20);
+});
+
+test('清凉系列 · 一笔确认只认原款、原站和当前钱包，写入失败整笔回滚',t=>{
+ const {p,read,fund,buy,db}=shelf(t);fund();
+ const first=buyCool(read,'10162'),other=buyCool(read,'10160'),before=read().boxCrystals;
+ assert.throws(()=>buy({...first,item:'10160'}),{code:'ISLAND_QUOTE'});
+ p.visit('termitarium',2);assert.throws(()=>buy(first),{code:'ISLAND_ROOM'});p.visit('termitarium');
+ db.exec("CREATE TRIGGER ant_stop BEFORE INSERT ON island_receipts BEGIN SELECT RAISE(ABORT,'later'); END;");
+ assert.throws(()=>buy(first),/later/);db.exec('DROP TRIGGER ant_stop');
+ assert.deepEqual(read().boxCrystals,before);assert.deepEqual(p.profile().inventory.caps,[]);
+ const result=buy(first);assert.equal(result.boxCrystals.balance,301);
+ assert.throws(()=>buy(other),{code:'ISLAND_QUOTE'});
+ assert.throws(()=>buy({...other,requestId:first.requestId}),{code:'ISLAND_CONFLICT'});
+ buy(buyCool(read,'10160'));
+ assert.equal(buy(first).boxCrystals.balance,102);assert.equal(read().boxCrystals.mallPoints,40);
+ assert.equal(p.profile().inventory.caps.length,2);
+});
+
+test('白蚁窝 · 清凉货架、星座和弹药切换，掉线核对同一张购物收据，拒绝错款错价',async t=>{
+ const x=shelf(t),{p,fund}=x;fund();
+ const call=await activityApi(t,x),first=await call(p,'island');
+ const open=async()=>{
+  const ui=counter('island','termitarium','#shop',{IslandBoard},structuredClone(first.profile));
+  await ui.reply(structuredClone(first));
+  ui.btn('清凉系列').click();ui.btn('星座盒帽').click();ui.btn('返回蚂蚁商城').click();
+  ui.btn('巨蚊兽弹药').click();ui.btn('返回蚂蚁商城').click();ui.btn('清凉系列').click();return ui;
+ };
+ const ui=await open();ui.btn('购买荷叶伞').click();ui.btn('再想想').click();assert.equal(ui.requests.length,1);
+ ui.btn('购买冰凉企鹅').click();ui.btn('确定').click();
+ const cmd=ui.requests.at(-1).body;assert.equal(cmd.item,'10160');
+ const paid=await call(p,'island/action',cmd);assert.equal(paid.status,200);assert.equal(paid.boxCrystals.balance,301);
+ ui.pending.shift().reject(Error('断线'));await new Promise(resolve=>setImmediate(resolve));
+ ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,cmd);await ui.reply(await call(p,'island/action',cmd));
+ assert.equal(ui.adopted.length,1);assert.match(ui.byId('hint').textContent,/原收据/);
+ ui.btn('试戴冰凉企鹅').click();assert.equal(ui.messages.at(-1).destination,'10160');
+ for(const patch of [d=>d.receipt.payment.itemId='10162',d=>d.summerHats[2].price=1,d=>d.summerHats.pop(),d=>d.summerHats[2].owned=false]){
+  const bad=await open();bad.btn('购买冰凉企鹅').click();bad.btn('确定').click();
+  const reply=structuredClone(paid);reply.receipt.requestId=reply.receipt.payment.requestId=bad.requests.at(-1).body.requestId;
+  patch(reply);await bad.reply(reply);assert.equal(bad.adopted.length,0);
+  assert.match(bad.byId('hint').textContent,/收据没有核对/);
+ }
+});

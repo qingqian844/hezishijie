@@ -925,10 +925,11 @@
       closeFrame();stop();return topTrip(v,()=>openYinweiFrame('canvas/yinwei/kunta.html?view=bag#pillow','七月隐卫赠礼',v));
     }
     if(rule==='ant-hat'){
-      if(v!=='10243'||scene!=='termitarium'||!journeyActor(target)||
+      const ids=v==='ice'?[v,'10159']:[v];
+      if(!['10243','10162','ice','10160','10161'].includes(v)||scene!=='termitarium'||!journeyActor(target)||
         !/^canvas\/island\/index\.html#[A-Za-z]+$/.test($('#game2 iframe')?.getAttribute('src'))||
-        !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
-      return locatePurchasedHat(v);
+        !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>ids.includes(String(row[0]))))return;
+      return locatePurchasedHat(v,ids);
     }
     if(rule==='stationBasket'||rule==='envoy'&&['10254','10190','10080','10271'].includes(v)){
       const envoy=rule==='envoy';
@@ -937,12 +938,12 @@
          !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
       return locatePurchasedHat(v);
     }
-    function locatePurchasedHat(v){
+    function locatePurchasedHat(v,ids=[v]){
       const here=npcSyncIdentity(),identity=npcIdentityEpoch;
       closeFrame();stop();handbookAction('inventory');
       return Promise.resolve().then(()=>{
         if(!npcPageHidden&&identity===npcIdentityEpoch&&npcSameContext(here,npcSyncIdentity()))
-          window.BoxInventory?.locateHat?.([v]);
+          window.BoxInventory?.locateHat?.(ids);
       });
     }
     if(rule==='pastureRabbit'){

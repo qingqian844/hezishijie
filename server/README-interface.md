@@ -1190,3 +1190,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 在本机的隔离存档中使用 node scripts/review-studio.mjs 数据库路径 hat-list 看可评作品，沿用 preview 查图与名称。由人工选择 hat-grand 作品编号或 hat-merit 作品编号。只接受已上墙且未占用获奖资格的参赛稿。审核与评奖均无在线操作入口。
 - POST /api/paint/action 以 claimOlympic 和获奖作品 id 领取，不接收奖品类型、价格或账号。olympicPrize 的 kind 对应 grand 或 merit，只有作者可见 claimed。获奖人、作品、站台和实时场景同库核对。返回 work、profile、receipt、replayed，按作品重查原收据，不覆盖后来的余额。studio_olympic_prizes 按作品和作者分别唯一，奖品和收据同一事务提交。
+
+### 蚂蚁商城清凉系列（第 499 批）
+
+白蚁窝的 `GET /api/island` 与操作结果在 `gemini` 旁增加 `summerHats`，依次为 10162、ice、10160、10161。每款独立报价，同一盒晶钱包。沿用 `POST /api/island/action` 的 `ant-hat`，须携原款、价格、报价、站台和请求号。订单绑定当前钱包版本、持有及寄售状态。冰冰凉的 10159 是旧存档编号，购买时使用 ice。回单核对原商品和付款前后的金额及积分，重试原单不再扣款或加分。

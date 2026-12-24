@@ -1,4 +1,4 @@
-import {createAntMall} from './ant-mall.mjs';
+import {createAntMall,isAntHat} from './ant-mall.mjs';
 import {randomInt,randomUUID} from 'node:crypto';
 import {islandRescue,aidFields,checkAid} from './island-rescue.mjs';
 import {islandJournal,journalRoom,journalFields} from './island-journal.mjs';
@@ -32,7 +32,7 @@ function validate(body){
      (!Array.isArray(body.needs)||body.needs.length>2||!body.needs.every(id=>typeof id==='string'&&/^[0-9]{5}$/.test(id))))invalid();
   if(journalFields.has(action))return fields;
   if(action==='ant-hat'){
-    if(body.scene!=='termitarium'||!Number.isSafeInteger(body.server)||body.server<=0||item!=='10243'||
+    if(body.scene!=='termitarium'||!Number.isSafeInteger(body.server)||body.server<=0||!isAntHat(item)||
       body.confirmed!==true||body.currency!=='crystals'||!Number.isSafeInteger(body.price)||body.price<=0||
       typeof body.ticket!=='string'||!/^[0-9a-f]{32}$/.test(body.ticket))invalid();
   }else if(action==='ant-ammo'){

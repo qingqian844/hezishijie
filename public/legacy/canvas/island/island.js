@@ -16,19 +16,29 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
   };
   const sameBody=(body,receipt)=>!body||Object.keys(body).every(k=>JSON.stringify(body[k])===JSON.stringify(receipt?.[k]));
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.(),owner={};
+  const coolHats=[
+    ['10162','荷叶伞','../mall/assets/wear/10162.png'],
+    ['ice','冰冰凉','../mall/assets/wear/ice.png'],
+    ['10160','冰凉企鹅','../../assets/wear/video/10160.svg'],
+    ['10161','冰凉西瓜','../../assets/wear/video/10161.svg']
+  ];
   let lastQuote;
   const whole=n=>Number.isSafeInteger(n)&&n>=0;
-  function hatMatches({gemini:g,boxCrystals:w,profile:p,receipt:r,replayed},b){
-    if(!g)return b?.action!=='ant-hat';
-    if(p.scene!=='termitarium'||g.id!=='10243'||g.name!=='双子座'||!whole(g.listPrice)||!g.listPrice||
-      !whole(g.points)||g.expiresAt!==null&&(!whole(g.expiresAt)||!g.expiresAt)||
-      g.price!==(g.expiresAt?Math.floor(g.listPrice*4/5):g.listPrice)||!/^[0-9a-f]{32}$/.test(g.ticket)||
-      !whole(w?.balance)||!whole(w.revision)||!whole(w.mallPoints)||typeof g.listed!=='boolean'||
-      g.owned!==p.inventory.caps.some(row=>String(row[0])===g.id))return false;
+  function hatMatches({gemini,summerHats,boxCrystals:w,profile:p,receipt:r,replayed},b){
+    if(!gemini)return !summerHats&&b?.action!=='ant-hat';
+    if(p.scene!=='termitarium'||!whole(w?.balance)||!whole(w.revision)||!whole(w.mallPoints))return false;
+    const valid=(row,[id,name])=>row?.id===id&&row.name===name&&whole(row.listPrice)&&row.listPrice>0&&
+      whole(row.points)&&(row.expiresAt===null||id==='10243'&&whole(row.expiresAt)&&row.expiresAt>0)&&
+      row.price===(row.expiresAt?Math.floor(row.listPrice*4/5):row.listPrice)&&/^[0-9a-f]{32}$/.test(row.ticket)&&
+      typeof row.listed==='boolean'&&row.owned===p.inventory.caps.some(c=>String(c[0])===id||id==='ice'&&String(c[0])==='10159');
+    if(!valid(gemini,['10243','双子座'])||!Array.isArray(summerHats)||summerHats.length!==coolHats.length||
+      !coolHats.every((hat,i)=>valid(summerHats[i],hat)))return false;
     if(b?.action!=='ant-hat')return true;
-    const q=lastQuote,paid=r?.payment;
+    const g=[gemini,...summerHats].find(row=>row.id===b.item);
+    const q=lastQuote?.get(b.item),paid=r?.payment;
+    if(!q||!g||q.g.owned||q.g.listed||q.g.points!==g.points)return false;
     const id=b.requestId.replace(/^([a-f0-9]{8})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{12})$/,'$1-$2-$3-$4-$5');
-    return q&&r?.changed&&typeof replayed==='boolean'&&r.expiresAt===q.g.expiresAt&&b.server===p.server&&
+    return r?.changed&&typeof replayed==='boolean'&&r.expiresAt===q.g.expiresAt&&b.server===p.server&&
       q.g.ticket===b.ticket&&g.ticket!==b.ticket&&q.g.price===b.price&&paid?.kind==='shopPurchase'&&
       paid.requestId===id&&paid.itemId===g.id&&paid.currency==='crystals'&&paid.crystalsSpent===b.price&&
       paid.balanceBefore===q.w.balance&&paid.balanceAfter===q.w.balance-b.price&&whole(paid.balanceAfter)&&
@@ -61,7 +71,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       const {$,source,scene,body,list,nav,el,note,check,send,button,go,refresh}=ctx;
       const {island:v,receipt:r,profile:p}=source;
       if(source.gemini){
-        lastQuote={g:source.gemini,w:source.boxCrystals};
+        lastQuote=new Map([source.gemini,...source.summerHats].map(g=>[g.id,{g,w:source.boxCrystals}]));
         if(scope&&!wallet.accept?.({boxCrystals:source.boxCrystals},scope))wallet.refresh?.()?.catch(()=>{});
       }
       const coast=scene==='matou'||scene==='beach';
@@ -88,6 +98,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         page=next;list.replaceChildren();nav.replaceChildren();
         $('rules').textContent=rules;
         list.className='';list.scrollTop=0;nav.className='';
+        if(next==='cool'&&scene==='termitarium'&&source.summerHats)return cooling();
         if(next==='gemini'&&scene==='termitarium'&&source.gemini)return gemini();
         if(v.rescue&&['rescueLetter','rescue','vortex'].includes(next))return rescue();
         if(next==='tasks')return missions();
@@ -163,6 +174,29 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         note('在公民背包里点击岛上物品，也能随时打开罗盘。');
         bar();
       }
+      function cooling(){
+        const {summerHats,boxCrystals:w}=source;
+        $('title').textContent='蚂蚁商城 · 清凉系列';
+        list.className='cool-hats';
+        for(const [i,g] of summerHats.entries()){
+          const tile=el('article',null,'cool-'+g.id),mask=el('i'),image=el('img');
+          image.src=coolHats[i][2];image.alt='';mask.append(image);
+          tile.append(el('span',i?'清凉系列':'8 月 10 日上架'),mask,el('strong',g.name),
+            el('b',g.price+' 盒晶'),el('small','商城积分 +'+g.points));
+          if(g.listed)tile.append(el('em','跳蚤市场寄售中'));
+          else if(g.owned)button(tile,'试戴'+g.name,()=>go(g.id,'ant-hat',true),'accept');
+          else button(tile,'购买'+g.name,()=>check('确认购买'+g.name+'？\n'+g.price+' 盒晶　·　积分 +'+g.points+
+            '\n余额 '+w.balance+' → '+(w.balance-g.price)+' 盒晶',
+            {action:'ant-hat',item:g.id,price:g.price,currency:'crystals',ticket:g.ticket,scene,server:v.server,confirmed:true},
+            '买入后存进公民背包，与商城和秒杀同款共用。'),'accept',w.balance<g.price);
+          list.append(tile);
+        }
+        note('现有 '+w.balance+' 盒晶　·　商城积分 '+w.mallPoints+'\n'+
+          (summerHats.some(g=>!g.owned&&!g.listed&&w.balance<g.price)?'余额不足的款式可先兑换盒晶。':'点已买的款式去背包试戴，寄售中的盒帽要先取回。'));
+        $('rules').textContent='2012 年 8 月清凉系列重温 · 售价与积分沿用盒子商城，和 1 盒币限时秒杀分开。';
+        if(wallet?.open&&summerHats.some(g=>!g.owned&&!g.listed))button(nav,'兑换盒晶',()=>wallet.open({owner,onClose:refresh}));
+        tab('星座盒帽','gemini');tab('返回蚂蚁商城','shop');button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
+      }
       function gemini(){
         const {gemini:g,boxCrystals:w}=source;
         $('title').textContent='蚂蚁商城 · 星座盒帽';
@@ -183,7 +217,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           !discounted?'城东海报可领取密使体验，回来重新查看折扣。':w.balance<g.price?'盒晶不足，可在这里兑换。':'确认后扣除盒晶，不会自动换帽。'));
         $('rules').textContent='2012 年六一密使嘉年华重温 · 原价和积分沿用盒子商城，八折后舍去小数。';
         if(wallet?.open&&!g.owned&&!g.listed)button(nav,'兑换盒晶',()=>wallet.open({owner,onClose:refresh}));
-        tab('返回蚂蚁商城','shop');button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
+        tab('清凉系列','cool');tab('返回蚂蚁商城','shop');button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
       }
       function ammunition(){
         $('title').textContent='蚂蚁商城 · 巨蚊兽弹药 · '+p.coins+' 盒币';
@@ -240,7 +274,10 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           button(nav,'借清洁工具',()=>go('tao','summer',true),'accept');
         }
         if(shop&&coast)tab('探险补给','supplies');
-        if(shop&&here&&source.gemini){nav.className='ant-nav';button(nav,'星座盒帽',()=>show('gemini'),'accept');}
+        if(shop&&here&&source.gemini){
+          nav.className='ant-nav';button(nav,'星座盒帽',()=>show('gemini'),'accept');
+          button(nav,'清凉系列',()=>show('cool'),'accept');
+        }
         if(shop&&here&&v.ammo?.length)tab('巨蚊兽弹药','ammo');
         bar();
       }
@@ -544,8 +581,8 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       if(body?.action==='open')note('宝箱开启！龙骨神王已放进公民背包的盒帽栏。');
       if(body?.action==='finish')note((r.won?'挑战成功！已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+'。':'本局已结束，可以再次挑战！')+(r.sagaStage===8?' 「败走麦城」可回中央车站找烦不怕领奖。':''));
       if(body?.action==='ant-hat'){
-        const bill=r.payment;
-        note((source.replayed?'已核对原收据':'买到双子座了')+'　'+bill.balanceBefore+' → '+bill.balanceAfter+' 盒晶　·　商城积分 +'+bill.mallPointsAwarded+
+        const bill=r.payment,hat=[source.gemini,...source.summerHats].find(g=>g.id===body.item);
+        note((source.replayed?'已核对原收据':'买到'+hat.name+'了')+'　'+bill.balanceBefore+' → '+bill.balanceAfter+' 盒晶　·　商城积分 +'+bill.mallPointsAwarded+
           '\n现有 '+source.boxCrystals.balance+' 盒晶　·　商城积分 '+source.boxCrystals.mallPoints);
       }
       if(body?.action==='ant-ammo'){

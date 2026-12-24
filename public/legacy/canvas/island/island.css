@@ -104,7 +104,6 @@ h1:before{content:'';display:inline-block;width:36px;height:36px;background:url(
 .packs.armory .ticket button{min-width:92px;padding:10px 13px}
 
 #nav.ant-nav{gap:6px}
-#nav.ant-nav button{padding-inline:9px}
 .hat-shop{display:grid;grid-template-columns:330px 360px;align-content:center;justify-content:center;gap:26px}
 .hat-shop article{height:282px;text-align:center;border:3px solid #7e4e65;border-radius:24px;background:#fff9df;box-shadow:0 5px #bc844b,inset 0 0 0 3px #fff}
 .hat-shop .gemini{padding:12px;background:radial-gradient(ellipse at center,#ae96e2,#504295 78%);color:#fff5b1;
@@ -114,3 +113,24 @@ h1:before{content:'';display:inline-block;width:36px;height:36px;background:url(
 .hat-shop p{margin:9px auto;font-weight:bold}
 .hat-shop strong{display:block;font-size:30px;color:#b64022}
 .hat-shop .offer button{margin-top:6px;min-width:182px}
+
+#nav.ant-nav button{padding-inline:7px}
+#nav.ant-nav:has(button:nth-child(9)) button{font-size:15px;padding-inline:5px}
+.cool-hats{display:grid;grid-template-columns:repeat(4,1fr);align-content:center;gap:10px}
+.cool-hats article{display:grid;justify-items:center;align-content:center;gap:6px;height:294px;
+ border:3px solid #4f8d80;border-radius:22px;box-shadow:inset 0 0 0 3px white,0 4px #4e73544c;
+ background:radial-gradient(circle at 50% 29%,white,#d0f4f4 43%,#effce2 80%)}
+.cool-hats article:first-child{background:linear-gradient(#fff6ad,#efffe4,#d6f3a5);border-color:#689034}
+.cool-hats span{font-size:15px;background:#246c68;color:white;padding:3px 14px;border-radius:16px}
+.cool-hats article:first-child span{background:#a04521}
+.cool-hats i{align-self:center;display:block;overflow:hidden;height:85px;filter:drop-shadow(0 4px 2px #1b522e35)}
+.cool-hats img{display:block;max-width:140px;max-height:85px;object-fit:contain}
+.cool-10162 i,.cool-ice i{display:flex;align-items:center}
+.cool-10160 i{width:82px;height:79px;margin:3px 0}
+.cool-10161 i{width:78px}
+.cool-10160 img,.cool-10161 img{max-width:none;max-height:none}
+.cool-hats b{font-size:20px;color:#ab3a16}
+.cool-hats strong{font-size:23px;color:#185d53}
+.cool-hats small{font-size:15px;font-weight:bold}
+.cool-hats button{padding-inline:12px;min-width:140px}
+.cool-hats em{font-size:16px;line-height:41px;font-style:normal;color:#753f2d}
