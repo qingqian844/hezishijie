@@ -427,10 +427,10 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   }
   function revokeTeamRoom(room){for(const c of clients.values())if(c.room&&teamScene(c.scene)&&c.teamId===room.teamId)revokeVisit(c,'这个堂已解散，已回到自己的小家');}
   function counts(){const count=getCounts();for(const c of clients.values())if(c.room)send(c,{type:'counts',total:count.total,server:c.server,online:count.servers[c.server]||0,room:rooms.get(c.room)?.size||0});}
-  async function save(c,force=false){
+  async function save(c,force=false,link){
     if(!c.room||c.removed||accounts.get(c.account)!==c)return;
     const now=Date.now();if(!force&&now-c.saved<1000)return;c.saved=now;
-    try{const result=await store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:PRIVATE.has(c.scene)?c.owner:'',...(teamScene(c.scene)?{visitTeamId:c.teamId}:{}),x:c.x,y:c.y,direction:c.direction});if(result&&String(result.account)===c.account&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(result.revision)||result.revision>=c.profile.revision))c.profile=result;return result;}catch{/* A failed write must not crash other rooms. */}
+    try{const result=await store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:PRIVATE.has(c.scene)?c.owner:'',...(teamScene(c.scene)?{visitTeamId:c.teamId}:{}),x:c.x,y:c.y,direction:c.direction},link);if(result&&String(result.account)===c.account&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(result.revision)||result.revision>=c.profile.revision))c.profile=result;return result;}catch{/* A failed write must not crash other rooms. */}
   }
   function leave(c,network=false){c.still=null;duty.leave(c);soccer.leave(c,network);gifts.leave(c);spiritPairs.leave(c);knights.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
   function observeDrive(c,joined){
@@ -601,6 +601,10 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         return;
       }
       if(!same){
+        // Capture the station's sailing before clearing the rider's voyage.
+        // Night crossings have no sea-monster chest, but still reach the beach.
+        const voyage=c.room&&c.scene==='dada'&&m.scene==='beach'&&c.server===m.server&&
+          c.profile?.pandaStory?.step===4?fleet.read(c,gameTime()):null;
         if(m.scene==='dada'){
           const state=fleet.board({account:c.account,server:m.server,previous:c.scene,previousServer:c.server,profile:c.profile},gameTime());
           if(!state.ok){send(c,{type:'quay-return',scene:'dada',server:m.server,message:state.message});return;}
@@ -647,8 +651,9 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         const serverTime=Date.now();broadcast(c.room,{type:'joined',player:player(c,serverTime),serverTime},c);
         if(!transferProfile){
           try{store.recordHomeVisit?.(c.account,c.owner,c.scene);}catch{}
-          const joinedRoom=c.room,saved=await save(c,true);
+          const joinedRoom=c.room,saved=await save(c,true,voyage?{sessionId:c.sessionId,voyage}:undefined);
           if(c.removed||c.room!==joinedRoom||accounts.get(c.account)!==c)return;
+          if(voyage&&saved?.pandaStory?.passage?.departure===voyage.departure)updateProfile(saved);
           if(c.scene==='spiritRoom'&&c.account!==c.owner){
             if(!saved||saved.scene!==c.scene||saved.server!==c.server||saved.visitOwner!==c.owner){
               revokeVisit(c,'拜访未能保存，已回到自己的小家。');return;

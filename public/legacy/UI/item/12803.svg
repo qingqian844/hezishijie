@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="184" viewBox="0 0 160 184">
+ <title>幸运蛋</title>
+ <defs>
+  <radialGradient id="mint" cx=".34" cy=".24" r=".8"><stop stop-color="#fff6ae"/><stop offset=".44" stop-color="#97e778"/><stop offset=".8" stop-color="#16b595"/><stop offset="1" stop-color="#146485"/></radialGradient>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff4a4"/><stop offset=".58" stop-color="#ffbd37"/><stop offset="1" stop-color="#ed7b1c"/></linearGradient>
+  <path id="star" d="M0-14L4-4L13 0L4 4L0 14L-4 4L-13 0L-4-4Z"/>
+ </defs>
+ <ellipse fill="#542341" opacity=".27" cx="80" cy="165" rx="64" ry="10"/>
+ <path fill="url(#mint)" stroke="#155773" stroke-width="5" d="M80 12C45 12 17 69 17 110C17 150 45 164 80 164S143 150 143 110C143 69 115 12 80 12Z"/>
+ <g stroke-linejoin="round" stroke-width="4">
+  <path fill="url(#gold)" stroke="#a5391c" d="M17 84Q79 116 143 84L145 101Q80 136 15 101Z"/>
+  <path fill="none" stroke="#ffe075" d="M26 126Q46 152 80 132Q110 151 134 126"/>
+  <path fill="url(#gold)" stroke="#874b24" d="M80 91Q91 65 113 74Q136 95 103 108Q128 132 100 142Q83 145 78 120Q64 145 44 133Q25 113 55 101Q35 78 60 69Q77 67 80 91Z"/>
+  <path stroke="#fffbd0" fill="#29ab70" d="M79 101Q62 97 57 88Q55 76 67 81Q78 86 79 101ZM84 102Q84 82 101 82Q119 87 84 102ZM84 108Q110 118 99 131Q85 133 84 108ZM76 107Q72 130 58 125Q45 116 76 107Z"/>
+  <circle cx="80" cy="104" r="7" fill="#f5743b" stroke="#fff5af"/>
+ </g>
+ <g fill="#fff9b7"><use href="#star" x="80" y="54"/><use href="#star" x="23" y="43"/><use href="#star" x="141" y="66"/></g>
+ <path d="M40 65Q46 45 60 36" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".8"/>
+ <circle cx="121" cy="65" r="6" fill="#f6f197"/>
+</svg>

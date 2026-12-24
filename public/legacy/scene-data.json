@@ -1820,6 +1820,11 @@
         "id": "mirageLook",
         "type": 0,
         "label": "用探险装备观察海面"
+      },
+      {
+        "id": "luckyEgg",
+        "type": 0,
+        "label": "幸运蛋"
       }
     ],
     "doors": [

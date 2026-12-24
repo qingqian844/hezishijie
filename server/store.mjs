@@ -242,7 +242,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       if('skin' in patch){if(typeof patch.skin!=='string')throw new ApiError(400,'INVALID_SKIN','请选择支持的角色颜色');if(patch.skin!==p.skin)throw new ApiError(403,'SKIN_REQUIRES_PAYMENT','请到码头变色屋确认颜色与费用');}
     }).profile;
   }
-  function savePosition(account,position) {
+  function savePosition(account,position,link) {
     const allowed=['server','scene','visitOwner','visitTeamId','x','y','direction']; if(!position||Object.keys(position).some(k=>!allowed.includes(k)))throw new ApiError(400,'INVALID_POSITION','场景位置无效');
     return mutate(account,p=>{const before={scene:p.scene,owner:p.visitOwner,server:p.server,x:p.x,y:p.y};if('server'in position){if(!Number.isInteger(position.server)||position.server<1||position.server>120)throw new ApiError(400,'INVALID_SERVER','服务器无效');p.server=position.server;}
       if('scene'in position){if(typeof position.scene!=='string'||!/^[A-Za-z0-9_-]{1,40}$/.test(position.scene))throw new ApiError(400,'INVALID_SCENE','场景无效');p.scene=position.scene;}
@@ -261,6 +261,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       if('scene'in position){
         frogDeparture(p,before.scene);
         observeSceneEntry(p);
+        if(link?.voyage)pandaTrip.landed(p,before,link);
       }
       if('scene'in position)missions.missionHooks.sceneJoined(p,{scene:p.scene,fromScene:before.scene});
       if('x'in position||'y'in position)missions.missionHooks.positionMoved(p,{scene:p.scene,from:{x:before.x,y:before.y},to:{x:p.x,y:p.y}});
@@ -366,6 +367,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       markMissionGame(p,gameId,hashToken(ticket));
       markJourneyGame(p,gameId,hashToken(ticket));
       markSagaGame(p,gameId,hashToken(ticket));
+      if(gameId==='gotomouth')pandaTrip.begin(p,hashToken(ticket),time,context);
       scores.mark(p,gameId,hashToken(ticket),context);
       return {ticket,gameId,minDurationMs:rule.minDurationMs,expiresAt};});
   }
@@ -390,6 +392,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       }
       p.coins+=coins;run('UPDATE reward_tickets SET claimed_at=?,score=?,reward=? WHERE token_hash=? AND claimed_at IS NULL',time,score,coins,row.token_hash);
       settleJourneyGame(p,row,score);
+      if(row.game_id==='gotomouth')pandaTrip.arrive(p,row,score,time,context);
       const sagaStage=settleSagaGame(p,row);
       scores.settle(p,row.game_id,row.token_hash,score,time,context);
       const result=missions.missionHooks.gameSettled(p,{gameId:row.game_id,roundId:row.token_hash,score,completed:true});
@@ -585,7 +588,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     getPublicKunta:kunta.getPublicKunta,grantXp:creditOathExperience});
   const parties=createPartyStore({db,one,run,transaction,now,requireProfile,getLiveActor,resolveVisit:social.resolveVisit});
   const theater=createTheaterStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,projectFollowingSpirit:(viewer,actor)=>viewer!==actor.account&&one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',viewer,actor.account,actor.account,viewer)?null:followingSpirit(actor)});
-  const {markPandaAnswer,...pandaEggs}=createPandaEggs({db,transaction,requireProfile,persist,getLiveActor,now,isDeploymentDraining});
+  const {markPandaAnswer,pandaTrip,...pandaEggs}=createPandaEggs({db,transaction,requireProfile,persist,getLiveActor,now,isDeploymentDraining});
   const knowledge=createKnowledgeStore({onAnswer:markPandaAnswer,db,one,run,transaction,now,requireProfile,persist,blocked:social.isSocialBlocked});
   const knowledgeBoard=createKnowledgeBoard({db,requireProfile,getLiveActor});
   const birth=createBirthStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,

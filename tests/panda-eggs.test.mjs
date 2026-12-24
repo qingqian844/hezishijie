@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createDadaFleet,DADA} from '../server/dada-fleet.mjs';
 import {randomUUID} from 'node:crypto';
 import counter from './helpers/scene-counter.cjs';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
@@ -13,7 +14,8 @@ function setup(t,opts){
   const act=(q,c=p.context)=>store.pandaEggAction(a,q,c);
   const order=(step=get().step,server=p.profile().server)=>({
     requestId:randomUUID(),step,server,confirmed:true,
-    action:['acceptWisdom','takeWisdom','giveWisdom'][step],scene:step===1?'volcano':'treeHouse'
+    action:['acceptWisdom','takeWisdom','giveWisdom','acceptLuck','takeLuck','giveLuck'][step],
+    scene:step===1?'volcano':step===4?'mouth':'treeHouse'
   });
   function choice(q,ok=true){
     const answer=KNOWLEDGE_QUESTIONS.find(r=>r.prompt===q.prompt).answer;
@@ -164,20 +166,88 @@ test('寻找福蛋 · 手册只指路，在 PANDA 神面前确认，识别过期
 });
 
 test('寻找福蛋 · 即使当天的答题盒币已满仍可继续任务，关掉手册不取消倒计时',async t=>{
-  const {store,p,a,act,order,ask,submit,tick,get}=setup(t);
+  const {store,p,a,act,order,ask,submit,tick,get,now}=setup(t);
   for(let i=0;i<20;i++){submit(ask());tick(20001);}
   const coins=p.profile().coins;
   act(order());
   const answer=submit(ask());
   assert.equal(answer.result.rewardCoins,0);assert.equal(get().correct,1);
+  // Use the same millisecond on both sides of the iframe boundary.
+  const timers=new Set(),clock={Date:{now},setInterval(fn){timers.add(fn);return fn;},clearInterval(fn){timers.delete(fn);}};
   const test=async()=>{
-    const x=counter('panda-eggs','treeHouse','#panda',{},p.profile());
+    const x=counter('panda-eggs','treeHouse','#panda',clock,p.profile());
     await x.reply(store.getPandaEggs(a,p.context));return x;
   };
   const x=await test();assert.ok(x.btn('知识大富翁').disabled);x.btn('返回').click();
-  tick(gap-1);const y=await test();assert.ok(y.btn('知识大富翁').disabled);tick(1);
+  x.events.pagehide();assert.equal(timers.size,0);
+  tick(gap-1);const y=await test();assert.ok(y.btn('知识大富翁').disabled);assert.equal(timers.size,1);
+  tick(1);for(const update of timers)update();
+  assert.equal(y.btn('知识大富翁').disabled,false);assert.equal(timers.size,0);
   const z=await test();assert.equal(z.btn('知识大富翁').disabled,false);
   assert.equal(submit(ask()).profile.pandaStory.correct,2);
   tick(gap);assert.equal(submit(ask()).profile.pandaStory.correct,3);
   assert.equal(p.profile().coins,coins);
+});
+
+function voyage(t){
+  const g=setup(t),{a,p,actors,store,tick,now,order,act,three}=g;
+  act(order());three();
+  p.visit('volcano');act(order());p.visit('treeHouse');act(order());act(order());
+  tick(13*3600000);
+  p.visit('matou');store.rentQuayGear(a,{item:'swim',days:1,requestId:randomUUID()},p.context);
+  const fleet=createDadaFleet(),seat=fleet.board({account:a,previous:'matou',previousServer:1,
+    server:1,profile:p.profile()},now());
+  assert.equal(seat.ok,true);p.visit('dada');
+  tick(DADA.boarding+DADA.travel);
+  const boat=fleet.read({account:a,server:1,voyageId:seat.id},now());
+  assert.equal(boat.destination,'beach');
+  assert.throws(()=>store.savePosition(a,{scene:'beach',voyage:boat}));
+  actors.set(a,{...actors.get(a),scene:'beach'});
+  store.savePosition(a,{server:1,scene:'beach',visitOwner:''},{sessionId:p.context.sessionId,voyage:boat});
+  const jump=()=>{
+    const {ticket}=store.startReward(a,'gotomouth',p.context);tick(5300);
+    return ()=>store.claimReward(a,ticket,23160,p.context);
+  };
+  return {...g,boat,jump};
+}
+
+test('幸运蛋 · 靠岸记录不能套用别站的攀登，写入失败后沿用同一份通关记录',t=>{
+  const {a,p,get,jump,act,order,db,boat}=voyage(t);
+  assert.equal(get().passage.departure,boat.id);
+  p.visit('forest',2);jump()();assert.equal(get().passage.climbed,null);
+  p.visit('forest');const wrong=jump();p.visit('forest',2);wrong();assert.equal(get().passage.climbed,null);
+  p.visit('forest');const finish=jump(),coins=p.profile().coins;
+  db.exec("CREATE TRIGGER peak_failure BEFORE UPDATE ON panda_passages BEGIN SELECT RAISE(ABORT,'interrupted'); END");
+  assert.throws(finish,/interrupted/);assert.equal(get().passage.climbed,null);
+  db.exec('DROP TRIGGER peak_failure');
+  finish();assert.equal(get().passage.score,23160);assert.equal(p.profile().coins,coins);
+  assert.throws(finish);assert.equal(get().held,null);
+  p.visit('mouth');act(order());
+  assert.equal(get().held,'12803');assert.equal(get().delivered.length,1);
+  p.visit('treeHouse');act(order());assert.deepEqual(get().delivered,['12801','12803']);
+  assert.equal(db.prepare('SELECT count(*) n FROM panda_eggs WHERE actor=?').get(a).n,6);
+});
+
+test('幸运蛋 · 读回航次、分数和当面交还记录，拒绝错误的个人标记和重复拾取',async t=>{
+  const {store,p,a,jump,act}=voyage(t);
+  const read=()=>store.getPandaEggs(a,p.context);
+  const ui=(hash='#book')=>counter('panda-eggs',p.profile().scene,hash,{},p.profile());
+  const beach=ui();await beach.reply(read());beach.btn('从海滩上岛').click();
+  assert.equal(beach.messages.at(-1).destination,'island');assert.equal(beach.requests.length,1);
+  p.visit('forest');jump()();p.visit('mouth');
+  for(const change of [r=>delete r.panda.passage,r=>r.panda.passage.departure=r.serverTime,
+      r=>r.panda.passage.score=20000,r=>r.profile.pandaStory.passage.score=21000,r=>r.panda.held='12803']){
+    const view=ui('#luck'),v=read();change(v);await view.reply(v);
+    assert.equal(view.btn('拾取幸运蛋'),undefined);assert.equal(view.adopted.length,0);
+  }
+  const peak=ui('#luck');await peak.reply(read());
+  peak.btn('拾取幸运蛋').click();peak.btn('确定').click();
+  const q=peak.requests.at(-1).body,bad=act(q);bad.receipt.item='12802';
+  await peak.reply(bad);assert.equal(peak.adopted.length,0);
+  peak.btn('核对收据').click();assert.deepEqual(peak.requests.at(-1).body,q);
+  await peak.reply(act(q));assert.equal(peak.adopted.length,1);
+  p.visit('treeHouse');
+  const end=ui('#panda');await end.reply(read());end.btn('交还幸运蛋').click();end.btn('确定').click();
+  await end.reply(act(end.requests.at(-1).body));assert.equal(end.adopted.length,1);
+  assert.equal(end.btn('交还幸运蛋'),undefined);
 });

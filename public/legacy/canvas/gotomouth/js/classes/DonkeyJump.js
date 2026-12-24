@@ -308,7 +308,7 @@
             var ui = this.ui;
             this.stop();
             ui.updateResult(null, this.score);
-            window.parent.postMessage({type:'box-world-game-scene',scene:'mouth'},location.origin);
+            window.parent.postMessage({type:'box-world-game-scene',scene:'mouth',score:Math.floor(this.score)},location.origin);
             my.DOM.get('score').innerHTML = this.score || 0;
         }
 

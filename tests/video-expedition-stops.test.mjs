@@ -352,6 +352,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
   const scenery=new Set(['doorNo','doorNoE','garageData','cafe2-handrail','fwContainer']);
   const actors=new Set(),inputs=new Set();let checked=0;
   for(const {id} of all){
+    profile.pandaStory=id==='mouth'?{step:4,passage:{climbed:10}}:{step:1,correct:3};
     const {api,get,load,exits}=world({day:1,handler:h.run,profile});
     if(id==='divingroom')load('inn');
     if(id==='hmos')load('tang');
@@ -390,6 +391,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           if(op.id==='envoyShop'){
             assert.equal(id,'4');assert.equal(type,'panel');
             assert.match(value,/^canvas\/envoy-sale\/index\.html\?v=video-\d+$/);
+          }
+          if(op.id==='luckyEgg'){
+            assert.equal(id,'mouth');assert.equal(type,'panel');
+            assert.match(value,/^canvas\/panda-eggs\/index\.html\?v=video-\d+#luck$/);
           }
           if(op.id==='wisdomEgg'){
             assert.equal(id,'volcano');assert.equal(type,'panel');
@@ -915,5 +920,15 @@ test('智慧蛋 · 火焰山只有拿任务后答对三题到收取前显示红�
   assert.equal(spot.hidden,step!==1||correct!==3);
   assert.deepEqual(Array.from(api.scenes.volcano.ops.find(op=>op.id==='wisdomEgg').rect),[572,284,95,114]);
   for(const other of ['mosLava','qiDada','chargeCar','volcanoO'])assert.ok(get(other));
+ }
+});
+
+test('幸运蛋 · 靠岸、登顶、领取分开显示，龙嘴上的魅影、仙菇和观察镜仍在',()=>{
+ for(const [step,climbed] of [[0,null],[3,null],[4,null],[4,123],[5,123],[6,123]]){
+  const profile=step?{pandaStory:{step,passage:{climbed}}}:{};
+  const {load,get,api}=world({profile});load('mouth');
+  assert.equal(get('luckyEgg').hidden,step!==4||!climbed);
+  assert.deepEqual(Array.from(api.scenes.mouth.ops.find(op=>op.id==='luckyEgg').rect),[236,343,98,119]);
+  for(const id of ['zyn','meiYing','mirageLook','mouthHerb','dragonMouthO'])assert.ok(get(id));
  }
 });

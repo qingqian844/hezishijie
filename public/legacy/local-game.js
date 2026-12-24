@@ -1155,9 +1155,26 @@
     if(rule==='pandaEggs'){
       const from=$('#game2 iframe')?.getAttribute('src');
       if(!journeyActor(target)||![pandaPage+'#book',
-        scene==='treeHouse'?pandaPage+'#panda':'',scene==='volcano'?pandaPage+'#wisdom':''].includes(from)||!from)return;
+        scene==='treeHouse'?pandaPage+'#panda':'',scene==='volcano'?pandaPage+'#wisdom':'',
+        scene==='mouth'?pandaPage+'#luck':''].includes(from)||!from)return;
       const marker=window.BoxAPI.getProfile()?.pandaStory;
       if(v==='panda')return followClue(['panda','7','treeHouse','treeHouse','pandaGod'],v);
+      if(marker?.step===4){
+        const trip=marker.passage;
+        if(['dada','divingroom'].includes(scene))return;
+        if(v==='quay'&&scene!=='matou')return followClue(['quay','4','matou','quay','dada'],v);
+        if(scene==='matou'&&['ship','swim'].includes(v)){
+          const id=v==='ship'?'dada':'getSwimCap';
+          closeFrame();stop();return journeyDoor(scene,id);
+        }
+        if(trip?.server!==target.server&&!trip?.climbed)return;
+        if(v==='island'&&['beach','dinosaur','stonehenge','tribe','forest'].includes(scene)){
+          closeFrame();stop();return towardMouth();
+        }
+        if(v==='return'&&scene==='mouth'&&!trip.climbed)return followClue(['return','mouth','mouth','dragonMouthO','dragonMouthO'],v);
+        if(v==='luck'&&scene==='mouth'&&trip.climbed)return followClue(['luck','mouth','mouth','luckyEgg','luckyEgg'],v);
+        return;
+      }
       if(marker?.step!==1)return;
       if(v==='volcano'&&marker.correct===3)return followClue(['volcano','6','volcano','volcano','wisdomEgg'],v);
       if(v==='knowledge'&&marker.correct<3&&window.BoxKnowledge?.open){
@@ -2133,7 +2150,7 @@
       }
       return;
     }
-    if(e.data?.type==='box-world-close-game')leaveGameFrame();if(e.data?.type==='box-world-game-scene'&&e.data.scene==='mouth'){closeFrame();window.BoxScenes?.load('mouth');}if(e.data?.type==='box-world:yinwei-mission-nav'&&['dada','divingroom'].includes(scene)){closeFrame();modal('系统提示',mapPermission(e.data.scene));return;}if(e.data?.type==='box-world:yinwei-mission-nav'&&['midao','meditationRoom','towerHall','tower1F'].includes(e.data.scene)){closeFrame();const epoch=frameEpoch;window.BoxScenes?.load(e.data.scene,{onReady:()=>{if(frameEpoch!==epoch)return;if(e.data.scene==='tower1F')openYinweiFrame('canvas/yinwei/tower.html?target=1000','使命之塔备战','tower1F');else if(e.data.scene==='meditationRoom'&&['training','pack'].includes(e.data.view))openYinweiFrame('canvas/yinwei/training.html'+(e.data.view==='pack'?'?view=pack':''),'隐卫训练',e.data.scene);else if(e.data.scene==='meditationRoom'&&e.data.view==='sparring')openYinweiFrame('canvas/yinwei/sparring.html','道场切磋',e.data.scene);else if(e.data.scene==='meditationRoom'&&e.data.view==='duels')openYinweiFrame('canvas/yinwei/index.html?view=duels'+(e.data.combatMode==='kunta'?'&combatMode=kunta':''),'隐卫道场',e.data.scene);else if(e.data.view==='kunta')openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔',e.data.scene);}});}if(e.data?.type==='box-world:yinwei-missions-updated'&&String(e.data.account)===String(window.BoxAPI.getProfile()?.account)&&Number.isSafeInteger(e.data.revision)&&e.data.revision>=0)window.dispatchEvent(new CustomEvent('box:yinwei-missions-updated',{detail:{account:e.data.account,revision:e.data.revision}}));if(e.data?.type==='box-world:profile')window.BoxAPI.refresh().catch(reportError);});
+    if(e.data?.type==='box-world-close-game')leaveGameFrame();if(e.data?.type==='box-world-game-scene'&&e.data.scene==='mouth'){return finishDragonClimb(sender,e.data.score);}if(e.data?.type==='box-world:yinwei-mission-nav'&&['dada','divingroom'].includes(scene)){closeFrame();modal('系统提示',mapPermission(e.data.scene));return;}if(e.data?.type==='box-world:yinwei-mission-nav'&&['midao','meditationRoom','towerHall','tower1F'].includes(e.data.scene)){closeFrame();const epoch=frameEpoch;window.BoxScenes?.load(e.data.scene,{onReady:()=>{if(frameEpoch!==epoch)return;if(e.data.scene==='tower1F')openYinweiFrame('canvas/yinwei/tower.html?target=1000','使命之塔备战','tower1F');else if(e.data.scene==='meditationRoom'&&['training','pack'].includes(e.data.view))openYinweiFrame('canvas/yinwei/training.html'+(e.data.view==='pack'?'?view=pack':''),'隐卫训练',e.data.scene);else if(e.data.scene==='meditationRoom'&&e.data.view==='sparring')openYinweiFrame('canvas/yinwei/sparring.html','道场切磋',e.data.scene);else if(e.data.scene==='meditationRoom'&&e.data.view==='duels')openYinweiFrame('canvas/yinwei/index.html?view=duels'+(e.data.combatMode==='kunta'?'&combatMode=kunta':''),'隐卫道场',e.data.scene);else if(e.data.view==='kunta')openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔',e.data.scene);}});}if(e.data?.type==='box-world:yinwei-missions-updated'&&String(e.data.account)===String(window.BoxAPI.getProfile()?.account)&&Number.isSafeInteger(e.data.revision)&&e.data.revision>=0)window.dispatchEvent(new CustomEvent('box:yinwei-missions-updated',{detail:{account:e.data.account,revision:e.data.revision}}));if(e.data?.type==='box-world:profile')window.BoxAPI.refresh().catch(reportError);});
   $('#disabledItem').onclick=()=>{stop();return openYinweiFrame('canvas/yinwei/kunta.html?view=bag','隐卫背包');};
   $('#tangBtn').onclick=()=>{if(scene==='dada'){modal('系统提示','船上危险！不能乱走！');return;}closeAll();stop();window.BoxTeams?.open();};
   function handbookAction(id){
@@ -3047,8 +3064,72 @@
   const auctionUrl='canvas/auction/index.html?v=video-445';
   const playhouseUrl='canvas/playhouse/index.html?v=video-208';
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
+  // The original jump game still drives the camera, platforms and controls.
+  // Bind a zero-coin ticket only for the active passenger in this forest.
+  const climbRounds=new WeakMap(),jumpPage='canvas/gotomouth/index.html',jumpQuest=jumpPage+'?v=video-541';
+  function sameClimb(frame,round){
+    const p=window.BoxAPI.getProfile();
+    return $('#game2 iframe')===frame&&frame.getAttribute('src')===jumpQuest&&
+      frameEpoch===round.epoch&&p?.account===round.account&&p.server===round.server&&
+      p.scene==='forest'&&scene==='forest'&&!npcPageHidden;
+  }
+  async function openDragonClimb(title){
+    const p=window.BoxAPI.getProfile(),story=p?.pandaStory,trip=story?.passage;
+    if(story?.step!==4||!trip||trip.server!==p.server||trip.climbed)return openFrame(jumpPage,title);
+    if(scene!=='forest'||!await openYinweiFrame(jumpQuest,title,'forest'))return;
+    const frame=$('#game2 iframe');
+    const round={epoch:frameEpoch,account:p.account,server:p.server,departure:trip.departure};
+    if(!frame||!sameClimb(frame,round))return;
+    climbRounds.set(frame,round);
+    try{
+      const data=await window.BoxAPI.request('/api/rewards/start',{method:'POST',body:{gameId:'gotomouth'},adoptProfile:false});
+      if(!sameClimb(frame,round))return;
+      const saved=data?.profile;
+      if(!data?.ticket||data.gameId!=='gotomouth'||saved?.account!==p.account||saved.scene!=='forest'||
+         saved.server!==p.server||saved.pandaStory?.passage?.departure!==trip.departure)throw Error('请从恐龙丛林重新开局。');
+      window.BoxAPI.adopt(saved);round.ticket=data.ticket;
+      if(round.score)finishDragonClimb(frame,round.score);
+    }catch(error){
+      if(sameClimb(frame,round)){closeFrame();reportError(error);}
+    }
+  }
+  async function finishDragonClimb(frame,score){
+    if(scene!=='forest')return;
+    if(frame.getAttribute('src')===jumpPage){closeFrame();return window.BoxScenes?.load('mouth');}
+    const r=climbRounds.get(frame);
+    if(!r||r.busy||!sameClimb(frame,r)||!Number.isSafeInteger(score)||score<=20000||score>100000)return;
+    if(!r.ticket){r.score=score;return;}
+    r.busy=true;
+    const match=p=>p?.account===r.account&&p.server===r.server&&p.scene==='forest'&&
+      p.pandaStory?.step===4&&p.pandaStory.passage?.departure===r.departure&&
+      p.pandaStory.passage?.score===score&&Number.isSafeInteger(p.pandaStory.passage.climbed);
+    while(sameClimb(frame,r)){
+      let saved;
+      try{
+        const reply=await window.BoxAPI.request('/api/rewards/claim',{method:'POST',body:{ticket:r.ticket,score},adoptProfile:false});
+        if(reply?.reward?.coins===0&&match(reply.profile))saved=reply.profile;
+      }catch{}
+      if(!sameClimb(frame,r))return;
+      if(!saved){
+        // A lost response may already have consumed this exact ticket.
+        try{
+          const state=await window.BoxAPI.request('/api/panda-eggs',{adoptProfile:false});
+          if(match(state?.profile)&&state.panda?.passage?.score===score)saved=state.profile;
+        }catch{}
+      }
+      if(!sameClimb(frame,r))return;
+      if(saved){
+        window.BoxAPI.adopt(saved);
+        if(sameClimb(frame,r)){closeFrame();window.BoxScenes?.load('mouth');}
+        return;
+      }
+      const again=await modal('登上龙嘴','暂时没能确认这次登顶。要核对原来的记录吗？',['回丛林','再核对']);
+      if(!again){if(sameClimb(frame,r))closeFrame();return;}
+    }
+  }
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{
       if(guard&&!guard())return;
+      if(id==='dragonMouth')return openDragonClimb(title);
       if(id==='soccer'){
         if(scene!=='7')return;
         stop();return openYinweiFrame(url+'?v=video-208',title,'7');
@@ -3177,10 +3258,10 @@
   }
   const treasureUrl='canvas/treasure/index.html?v=video-517';
   function winterRoom(){return ['1','4','5','7','9','midao','square'].includes(scene);}
-  const pandaPage='canvas/panda-eggs/index.html?v=video-540';
+  const pandaPage='canvas/panda-eggs/index.html?v=video-541';
   function openPandaEggs(entry='book'){
-    if(!['book','panda','wisdom'].includes(entry)||entry==='panda'&&scene!=='treeHouse'||
-       entry==='wisdom'&&scene!=='volcano')return;
+    if(!['book','panda','wisdom','luck'].includes(entry)||entry==='panda'&&scene!=='treeHouse'||
+       entry==='wisdom'&&scene!=='volcano'||entry==='luck'&&scene!=='mouth')return;
     stop();return openYinweiFrame(pandaPage+'#'+entry,'寻找福蛋',scene);
   }
   const snowmanPage='canvas/yinwei/expedition.html?view=snowman';
@@ -3440,6 +3521,11 @@
       const battle=window.BoxScenes.scenes[scene]?.ops.find(op=>op.id===id)?.battle;
       if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
       if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级装备',scene);}
+    }
+    if(id==='luckyEgg'&&scene==='mouth'){
+      const p=window.BoxAPI.getProfile()?.pandaStory;
+      if(p?.step===4&&p.passage?.climbed)return openPandaEggs('luck');
+      return;
     }
     if(id==='wisdomEgg'&&scene==='volcano'){
       const p=window.BoxAPI.getProfile()?.pandaStory;

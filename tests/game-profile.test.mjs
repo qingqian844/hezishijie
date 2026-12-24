@@ -2606,7 +2606,7 @@ test('元旦乐翻天 · 密道雪人和金蛋页双向前往，不代开战。�
 });
 
 test('寻找福蛋 · 只接受同一份任务书的指路，走湿地和沙漠入口，不替玩家答题或拿蛋',()=>{
- const file='canvas/panda-eggs/index.html?v=video-540#book';
+ const file='canvas/panda-eggs/index.html?v=video-541#book';
  for(const [room,key,spot] of [['7','panda','treeHouse'],['treeHouse','panda','pandaGod'],
       ['6','volcano','volcano'],['volcano','volcano','wisdomEgg'],['treeHouse','knowledge',null]]){
    const {e,scope,frame,send}=sagaRoute(file,room,'pandaEggs');
@@ -2625,4 +2625,63 @@ test('寻找福蛋 · 只接受同一份任务书的指路，走湿地和沙漠�
  for(const src of [file+'old',file.replace('#book','#panda'),file.replace('#book','#wisdom')]){
    const old=sagaRoute(src,'1','pandaEggs');old.send('panda');assert.equal(old.scope.frame(),old.frame);
  }
+});
+
+test('寻找幸运蛋 · 任务书只开当前场景原有登船、沉睡器和攀登入口，不能直接传送领蛋',()=>{
+ const page='canvas/panda-eggs/index.html?v=video-541#book';
+ for(const [room,key,spot] of [['4','quay','quay'],['matou','swim','getSwimCap'],['matou','ship','dada'],
+      ['beach','island','dinosaur'],['dinosaur','island','avatarMachine'],['forest','island','dragonMouth'],['mouth','luck','luckyEgg']]){
+   const {e,scope,frame,send}=sagaRoute(page,room,'pandaEggs');
+   const base=e.ctx.BoxAPI.getProfile();let step=3;
+   e.ctx.BoxAPI.getProfile=()=>({...base,pandaStory:{step,passage:{server:3,climbed:room==='mouth'?1:null}}});
+   let n=0;const d=e.node('#'+spot);d.click=()=>{n++;};d.hidden=false;
+   send(key);step=4;send(key,{server:1});send(key,{scene:'farm'});send('takeLuck');
+   send(key,{}, {source:{}});send(key,{}, {origin:'https://else.invalid'});
+   assert.equal(n,0);assert.equal(scope.frame(),frame);
+   send(key);assert.equal(n,1,room+'/'+key);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
+});
+
+test('幸运蛋 · 同场小游戏超过 20000 分才查原局，丢失通关响应会核对原航程，关闭后不传送',async()=>{
+ async function prepare(){
+   const {e,scope}=toolbarGame('forest');
+   const p={...scope.saved(),scene:'forest',pandaStory:{step:4,passage:{departure:810000,server:3,climbed:null,score:null}}};
+   e.adopt(p);
+   e.ctx.swal=Object.assign(()=>Promise.resolve(true),{close(){}});
+   const create=e.ctx.document.createElement;
+   e.ctx.document.createElement=tag=>{
+     const node=create(tag);
+     if(tag==='iframe'){
+       node.contentWindow={};
+       Object.defineProperty(node,'src',{set:s=>node.setAttribute('src',s),get:()=>node.getAttribute('src')});
+     }
+     return node;
+   };
+   e.ctx.onSceneHotspot('dragonMouth','登上龙嘴',{scene:'forest'});await flush();
+   assert.equal(e.requests[0].path,'/api/session');e.requests[0].resolve({profile:p});await flush();
+   const frame=scope.frame();
+   assert.equal(frame.src,'canvas/gotomouth/index.html?v=video-541');
+   const say=(score,source=frame.contentWindow)=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+     origin:e.ctx.location.origin,source,data:{type:'box-world-game-scene',scene:'mouth',score}}));
+   assert.equal(e.requests[1].path,'/api/rewards/start');assert.equal(e.requests[1].options.body.gameId,'gotomouth');
+   const ready=()=>e.requests[1].resolve({ticket:'current-jump',profile:p,gameId:'gotomouth'});
+   const saved={...p,pandaStory:{step:4,passage:{...p.pandaStory.passage,climbed:1200000,score:20567}}};
+   return {e,scope,frame,say,ready,saved};
+ }
+ const {e,scope,say,ready,saved}=await prepare();
+ for(const score of [null,20000,'20567',1.1,200000])say(score);
+ say(20567,{});ready();await flush();assert.equal(e.requests.length,2);
+ say(20567);say(20567);
+ assert.equal(e.requests.length,3);
+ const n=e.requests[2];assert.equal(n.path,'/api/rewards/claim');
+ assert.equal(n.options.body.score,20567);assert.equal(n.options.body.ticket,'current-jump');
+ n.reject(Error('断线'));await flush();
+ assert.equal(e.requests[3].path,'/api/panda-eggs');
+ assert.equal(e.ctx.BoxScenes.current,'forest');
+ e.requests[3].resolve({profile:saved,panda:saved.pandaStory});await flush();
+ assert.equal(e.ctx.BoxScenes.current,'mouth');assert.equal(scope.frame(),null);
+ const x=await prepare();x.say(20567);x.ready();await flush();assert.equal(x.e.requests[2].path,'/api/rewards/claim');
+ x.e.ctx.BoxGame.openFrame('canvas/mall/mall.html','新界面');
+ x.e.requests[2].resolve({profile:x.saved,reward:{coins:0}});await flush();
+ assert.equal(x.e.ctx.BoxScenes.current,'forest');assert.equal(x.scope.frame().src,'canvas/mall/mall.html');
 });

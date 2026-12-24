@@ -55,7 +55,8 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
   const root={parent:host,addEventListener:host.addEventListener,removeEventListener:host.removeEventListener,
     crypto:require('node:crypto').webcrypto,
     ...extra,BoxAPI:{request:(url,opts)=>new Promise((resolve,reject)=>{pending.push({resolve,reject});requests.push({url,...opts});})}};
-  vm.runInNewContext(code,{window:root,document,location:{origin:'http://local',hash},AbortController});
+  vm.runInNewContext(code,{window:root,document,location:{origin:'http://local',hash},AbortController,
+    ...(extra.Date?{Date:extra.Date}:{})});
   const btn=label=>elements.find(e=>e.isConnected&&e.tag==='button'&&(e.textContent===label||e.attrs['aria-label']===label));
   const reply=async value=>{pending.shift().resolve(value);await flush();};
   return {byId,owner,btn,requests,pending,adopted,events,messages,reply,root,elements};

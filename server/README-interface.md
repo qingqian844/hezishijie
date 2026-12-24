@@ -1398,3 +1398,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/panda-eggs` 核对本人当前会话和房间，返回 profile、serverTime 和 panda。step 为 0 待领取、1 找蛋、2 已拾取、3 已交还。correct 与 nextAt 记录有效答对数和下一次可计入时间，held、delivered 与 last 代表任务道具和最近一步收据。个人资料的 pandaStory 给入口和答题板显示进度。
 - `POST /api/panda-eggs/action` 仅接受 action、step、server、scene、confirmed=true 和 requestId。按顺序在 treeHouse 领取 acceptWisdom、volcano 拾取 takeWisdom、treeHouse 交还 giveWisdom。按人和步骤、按人和请求编号分别唯一，相同操作返回原收据和当前状态。智慧蛋只记在任务书，不能通过普通背包、出售或元旦活动取得。
 - 沿用 `POST /api/knowledge/answer`。有效新答卷在原事务内按登录会话、任务阶段和服务端时间写入 panda_quiz。每道个人答卷最多记一次，任务间隔为 180000 毫秒。不会根据客户端成绩或历史累计答题数补计。答题奖励与任务进度同时保存，领取、拾取和交还另记在 panda_eggs。
+
+### 第 541 批 · 寻找幸运蛋
+- `POST /api/panda-eggs/action` 续接 step 3 的 acceptLuck（treeHouse）、4 的 takeLuck（mouth）和 5 的 giveLuck（treeHouse）。step 6 已交还两颗。物品 12803 只在 step 5 由任务书保管。原请求、本人、原站台、原房间才能重看收据。
+- 只有当前会话随哒哒号实际从 dada 抵达 beach 才写 panda_passages。记录 server、departure、landed、climbed、score，局编号仅存服务端。未通关前可在新站重新乘船。开局和结算复用原 gotomouth 的一次性记录，须在同站恐龙丛林开始，超过 20000 分并从原场景结算才计入登顶。登顶本身不发放物品。
+- `GET /api/panda-eggs` 的 panda.passage 和 profile.pandaStory.passage 提供本人任务进度。攀登响应丢失时查本趟已确认的成绩，旧窗口、错场与失效会话不触发转场。

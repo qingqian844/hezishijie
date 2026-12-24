@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {DADA} from './dada-fleet.mjs';
 import {ApiError} from './auth.mjs';
 
 // The Dec 29, 2011 guide (381502) describes a quest. Its quest items
@@ -7,7 +8,10 @@ const interval=180000;
 const path=[
   {action:'acceptWisdom',scene:'treeHouse'},
   {action:'takeWisdom',scene:'volcano',item:'12801'},
-  {action:'giveWisdom',scene:'treeHouse',item:'12801'}
+  {action:'giveWisdom',scene:'treeHouse',item:'12801'},
+  {action:'acceptLuck',scene:'treeHouse'},
+  {action:'takeLuck',scene:'mouth',item:'12803'},
+  {action:'giveLuck',scene:'treeHouse',item:'12803'}
 ];
 const fields=['action','scene','server','step','confirmed','requestId'];
 const order=/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
@@ -26,6 +30,50 @@ export function createPandaEggs({db,transaction,requireProfile,persist,getLiveAc
   const write=db.prepare('INSERT INTO panda_eggs(actor,step,request_id,at,detail) VALUES(?,?,?,?,?)');
   const totals=db.prepare('SELECT coalesce(sum(correct),0) AS correct,max(at) AS answered FROM panda_quiz WHERE actor=?');
   const mark=db.prepare('INSERT INTO panda_quiz(actor,question,at,correct) VALUES(?,?,?,?)');
+  db.exec(`CREATE TABLE IF NOT EXISTS panda_passages(
+    actor TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+    server INTEGER NOT NULL, departure INTEGER NOT NULL, landed INTEGER NOT NULL,
+    round_id TEXT, climbed INTEGER, score INTEGER,
+    CHECK(landed>=departure),CHECK(climbed IS NULL OR climbed>=landed),
+    CHECK(score IS NULL OR score>20000)) STRICT;`);
+  const sail=db.prepare('SELECT server,departure,landed,climbed,score FROM panda_passages WHERE actor=?');
+  const land=db.prepare(`INSERT INTO panda_passages(actor,server,departure,landed) VALUES(?,?,?,?)
+    ON CONFLICT(actor) DO UPDATE SET server=excluded.server,departure=excluded.departure,
+      landed=excluded.landed,round_id=NULL
+    WHERE climbed IS NULL AND departure<excluded.departure`);
+  const startClimb=db.prepare('UPDATE panda_passages SET round_id=? WHERE actor=? AND server=? AND landed<=? AND climbed IS NULL');
+  const climb=db.prepare(`UPDATE panda_passages SET climbed=?,score=? WHERE actor=? AND server=? AND round_id=?
+    AND landed<=? AND climbed IS NULL`);
+  function passage(actor){
+    const row=sail.get(actor);
+    return row?{...row}:null;
+  }
+  // Only a real-time transition off the authenticated fleet can supply this
+  // context. The position patch, destination and sea-monster reward alone can't.
+  function landed(p,before,link){
+    const journey=link?.voyage;
+    if(!journey||p.pandaStory?.step!==4||p.server!==before.server||before.scene!=='dada'||p.scene!=='beach'||
+       journey.phase!=='arrived'||journey.destination!=='beach'||journey.id!==journey.departure||
+       !Number.isSafeInteger(journey.departure)||journey.arrival!==journey.departure+DADA.travel||
+       journey.serverTime<journey.arrival||!present(p,link))return;
+    const current=last.get(p.account),at=now();
+    if(current?.step!==4||current.at>journey.departure||at<journey.arrival)return;
+    if(land.run(p.account,p.server,journey.departure,at).changes)p.pandaStory.passage=passage(p.account);
+  }
+  function inForest(p,context){
+    return p.pandaStory?.step===4&&p.scene==='forest'&&present(p,context)&&
+      last.get(p.account)?.step===4;
+  }
+  function begin(p,id,time,context){
+    if(inForest(p,context))startClimb.run(id,p.account,p.server,time);
+  }
+  // Keep the existing gotomouth threshold, duration and one-use ticket.
+  // This stamps the quest book. The item is only taken at the mouth.
+  function arrive(p,row,score,time,context){
+    if(score<=20000||!inForest(p,context))return;
+    if(climb.run(time,score,p.account,p.server,row.token_hash,row.started_at).changes)
+      p.pandaStory.passage=passage(p.account);
+  }
   function present(p,context){
     const live=context?.sessionId&&getLiveActor(p.account,{sessionId:context.sessionId});
     return live&&live.scene===p.scene&&live.server===p.server&&!p.visitOwner&&!p.visitTeamId&&
@@ -53,7 +101,9 @@ export function createPandaEggs({db,transaction,requireProfile,persist,getLiveAc
     const actor=profile.account,entry=last.get(actor),step=entry?.step??0;
     const {server,scene}=profile;
     return {profile,serverTime,panda:{account:actor,server,scene,step,...quiz(actor),
-      held:step===2?'12801':null,delivered:step>=3?['12801']:[],
+      passage:step>=4?passage(actor):null,
+      held:step===2?'12801':step===5?'12803':null,
+      delivered:step>=6?['12801','12803']:step>=3?['12801']:[],
       last:entry?JSON.parse(entry.detail):null}};
   }
   function act(account,body,context){
@@ -74,14 +124,16 @@ export function createPandaEggs({db,transaction,requireProfile,persist,getLiveAc
       if(p.step!==body.step)fail('STEP','任务进度有变化，请刷新手册。');
       if(isDeploymentDraining?.())fail('PAUSED','任务书正在整理中，请稍后重试。',503);
       if(body.action==='takeWisdom'&&p.correct!==3)fail('QUIZ','先帮 PANDA 神答对三道知识大富翁。');
+      if(body.action==='takeLuck'&&(!p.passage?.climbed||p.passage.climbed>at))
+        fail('CLIMB','接下任务后乘哒哒号靠岸，再从恐龙丛林挑战登上龙嘴。');
       const receipt={...body,id:randomUUID(),at,item:route.item??null};
       write.run(p.account,p.step+1,body.requestId,at,JSON.stringify(receipt));
       // Only the short marker for the book, question board and map is
       // cached on the profile. No client-supplied progress is accepted.
-      state.profile.pandaStory={step:p.step+1,...quiz(p.account)};
+      state.profile.pandaStory={step:p.step+1,...quiz(p.account),...(p.passage?{passage:p.passage}:{})};
       persist(state.profile);
       return {...read(account,context),receipt,replayed:false};
     });
   }
-  return {getPandaEggs:read,pandaEggAction:act,markPandaAnswer:answer};
+  return {getPandaEggs:read,pandaEggAction:act,markPandaAnswer:answer,pandaTrip:{landed,begin,arrive}};
 }
