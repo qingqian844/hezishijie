@@ -13,7 +13,7 @@ function normalize(body){
 /** Shared rounds, individual tickets, actual coins and receipts commit together.
  * The winner is the first committed correct answer, including a capped answer.
  */
-export function createKnowledgeStore({db,one,run,transaction,now=Date.now,requireProfile,persist,blocked=()=>false,pickIndex=()=>randomInt(QUESTIONS.length)}){
+export function createKnowledgeStore({onAnswer,db,one,run,transaction,now=Date.now,requireProfile,persist,blocked=()=>false,pickIndex=()=>randomInt(QUESTIONS.length)}){
  db.exec(`CREATE TABLE IF NOT EXISTS knowledge_attempts(
  id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,question_key TEXT NOT NULL,
  started_at INTEGER NOT NULL CHECK(started_at>=0),expires_at INTEGER NOT NULL CHECK(expires_at=started_at+20000),
@@ -91,7 +91,7 @@ export function createKnowledgeStore({db,one,run,transaction,now=Date.now,requir
   if(!row){const id=randomUUID();run('INSERT INTO knowledge_attempts(id,account,question_key,started_at,expires_at,status,round_id) VALUES(?,?,?,?,?,?,?)',id,profile.account,round.question_key,round.started_at,round.expires_at,'pending',round.id);row=one('SELECT * FROM knowledge_attempts WHERE id=?',id);}
   return response(profile,time,row,row.status==='pending'?{}:{result:resultFor(row,{read:true})});
  });}
- function answerKnowledge(account,body){const input=normalize(body);return transaction(()=>{
+ function answerKnowledge(account,body,context){const input=normalize(body);return transaction(()=>{
   const profile=actor(account),time=clock(),prior=one('SELECT * FROM knowledge_receipts WHERE account=? AND request_id=?',profile.account,input.requestId);
   if(prior){if(prior.request_hash!==input.hash)fail(409,'KNOWLEDGE_REQUEST_REUSED','同一操作编号不能改选答案');const row=one('SELECT * FROM knowledge_attempts WHERE id=? AND account=?',prior.question_id,profile.account);return response(profile,time,row,{...JSON.parse(prior.detail),replayed:true});}
   const row=one('SELECT * FROM knowledge_attempts WHERE id=? AND account=?',input.questionId,profile.account);if(!row)fail(404,'KNOWLEDGE_QUESTION_NOT_FOUND','没有找到自己的题目，请重新载入');
@@ -103,8 +103,10 @@ export function createKnowledgeStore({db,one,run,transaction,now=Date.now,requir
   if(row.status!=='pending')result=resultFor(row,{already:row.status!=='expired'});
   else{
    const status=!round||time>=row.expires_at?'expired':input.optionId===q.answer?'correct':'incorrect',day=knowledgeDay(time),reward=status==='correct'&&stats(profile.account,time).remainingRewards>0?R.rewardCoins:0;
-   if(reward){if(!Number.isSafeInteger(profile.coins)||profile.coins<0||profile.coins>R.maxBalance-reward)fail(409,'BALANCE_LIMIT','余额超出允许范围');profile.coins+=reward;persist(profile);}
+   if(reward){if(!Number.isSafeInteger(profile.coins)||profile.coins<0||profile.coins>R.maxBalance-reward)fail(409,'BALANCE_LIMIT','余额超出允许范围');profile.coins+=reward;}
    run('UPDATE knowledge_attempts SET status=?,option_id=?,answered_at=?,reward_coins=?,reward_day=? WHERE id=?',status,input.optionId,time,reward,reward?day:null,row.id);
+   const changed=onAnswer?.(profile,context,row,status,time);
+   if(reward||changed)persist(profile);
    correct=status==='correct';result=resultFor(one('SELECT * FROM knowledge_attempts WHERE id=?',row.id));
   }
   const receipt={id:randomUUID(),requestId:input.requestId,questionId:row.id,answeredAt:time,result:{...result}},detail={result,receipt};

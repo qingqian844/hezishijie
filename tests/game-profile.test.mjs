@@ -2604,3 +2604,25 @@ test('元旦乐翻天 · 密道雪人和金蛋页双向前往，不代开战。�
  trip.e.requests[0].resolve({profile:{...trip.scope.saved(),scene:'midao'}});await flush();
  assert.equal(trip.scope.frame().src,src);
 });
+
+test('寻找福蛋 · 只接受同一份任务书的指路，走湿地和沙漠入口，不替玩家答题或拿蛋',()=>{
+ const file='canvas/panda-eggs/index.html?v=video-540#book';
+ for(const [room,key,spot] of [['7','panda','treeHouse'],['treeHouse','panda','pandaGod'],
+      ['6','volcano','volcano'],['volcano','volcano','wisdomEgg'],['treeHouse','knowledge',null]]){
+   const {e,scope,frame,send}=sagaRoute(file,room,'pandaEggs');
+   const base=e.ctx.BoxAPI.getProfile();let correct=key==='volcano'?2:3;
+   e.ctx.BoxAPI.getProfile=()=>({...base,pandaStory:{step:1,correct}});
+   let n=0;
+   if(spot){const d=e.node('#'+spot);d.click=()=>{n++;};d.hidden=false;}
+   else e.ctx.BoxKnowledge={open:()=>{n++;}};
+   send('constructor');send(key,{account:'guest'});send(key,{server:1});
+   send(key,{}, {source:{}});send(key,{}, {origin:'https://else.invalid'});
+   if(key!=='panda')send(key);
+   assert.equal(n,0);assert.equal(scope.frame(),frame);
+   correct=key==='volcano'?3:2;
+   send(key);assert.equal(n,1);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
+ for(const src of [file+'old',file.replace('#book','#panda'),file.replace('#book','#wisdom')]){
+   const old=sagaRoute(src,'1','pandaEggs');old.send('panda');assert.equal(old.scope.frame(),old.frame);
+ }
+});

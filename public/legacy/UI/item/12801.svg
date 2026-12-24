@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="184" viewBox="0 0 160 184">
+ <title>红色智慧蛋</title>
+ <defs>
+  <radialGradient id="red" cx=".34" cy=".24" r=".8"><stop stop-color="#ffb57a"/><stop offset=".44" stop-color="#ff5944"/><stop offset=".8" stop-color="#d72035"/><stop offset="1" stop-color="#9a123a"/></radialGradient>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff4a4"/><stop offset=".58" stop-color="#ffbd37"/><stop offset="1" stop-color="#ed7b1c"/></linearGradient>
+  <path id="star" d="M0-14L4-4L13 0L4 4L0 14L-4 4L-13 0L-4-4Z"/>
+ </defs>
+ <ellipse fill="#542341" opacity=".27" cx="80" cy="165" rx="64" ry="10"/>
+ <path fill="url(#red)" stroke="#8b2033" stroke-width="5" d="M80 12C45 12 17 69 17 110C17 150 45 164 80 164S143 150 143 110C143 69 115 12 80 12Z"/>
+ <g stroke-linejoin="round" stroke-width="4">
+  <path fill="url(#gold)" stroke="#a5391c" d="M17 84Q79 116 143 84L145 101Q80 136 15 101Z"/>
+  <path fill="none" stroke="#ffe075" d="M26 126Q46 152 80 132Q110 151 134 126"/>
+  <path fill="#fff9bb" stroke="#9b300f" d="M80 82C72 74 62 71 49 75V115Q65 113 80 124Q95 113 111 115V75Q94 72 80 82Z"/>
+  <path fill="none" stroke="#e17a23" stroke-linecap="round" d="M80 83V118M57 86L70 90M57 96L69 100M103 86L90 90M103 96L91 100"/>
+ </g>
+ <g fill="#fff9b7"><use href="#star" x="80" y="54"/><use href="#star" x="23" y="43"/><use href="#star" x="141" y="66"/></g>
+ <path d="M40 65Q46 45 60 36" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".8"/>
+ <circle cx="121" cy="65" r="6" fill="#ffbd73"/>
+</svg>

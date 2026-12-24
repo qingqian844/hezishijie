@@ -812,3 +812,17 @@ body.box-farm-active #mapContainer #topBar #tbAchievement[data-room=farm]{
 #winterSnowman::after{content:"雪人呆呆";position:absolute;bottom:0;left:4px;right:4px;text-align:center;font:900 16px/21px "Microsoft YaHei",sans-serif;
  background:linear-gradient(#1d99b2,#165480);color:#fffbd2;border:2px solid #ffe297;border-radius:14px;text-shadow:0 1px #164065}
 #winterSnowman:is(:hover,:focus-visible){filter:brightness(1.13) drop-shadow(0 0 6px #bbfffc)}
+#topBar #tbTales{display:none}
+#mapContainer:is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="6"],[data-scene-id="7"],[data-scene-id="treeHouse"],[data-scene-id="volcano"]) #topBar #tbTales{
+ display:block;left:607px;top:49px;width:76px;height:29px;padding:0 3px 0 22px;
+ background:#237058 url("UI/item/12801.svg") left center/24px auto no-repeat;color:#fff6cb;
+ border:2px solid #fae899;border-radius:18px;font:900 14px/24px "Microsoft YaHei",sans-serif;
+ text-shadow:0 1px #224c32;box-shadow:0 2px 2px #251b2d99,inset 0 1px 3px #fff8
+}
+#topBar #tbTales:is(:hover,:focus-visible){background-color:#388447;outline:2px solid white}
+
+#mapContainer>#wisdomEgg{position:absolute;z-index:185;cursor:pointer;filter:drop-shadow(0 3px 3px #331e1c85)}
+#wisdomEgg::before{content:"";position:absolute;inset:0 0 17px;background:url("UI/item/12801.svg") center bottom/contain no-repeat}
+#wisdomEgg::after{content:"智慧蛋";position:absolute;bottom:0;left:4px;right:4px;text-align:center;font:900 16px/21px "Microsoft YaHei",sans-serif;
+ background:linear-gradient(#e43631,#9e2036);color:#fffbd2;border:2px solid #ffe297;border-radius:14px;text-shadow:0 1px #164065}
+#wisdomEgg:is(:hover,:focus-visible){filter:brightness(1.13) drop-shadow(0 0 6px #bbfffc)}

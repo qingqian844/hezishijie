@@ -113,3 +113,16 @@
 }
 #knowledgeLayer .knowledge-moon{left:49px;background:linear-gradient(#fff6ef,#ffc399)}
 #knowledgeLayer :is(.knowledge-bulls,.knowledge-moon):is(:hover,:focus-visible){outline:3px solid #72ce56;outline-offset:1px;background:#fffbe1}
+#knowledgeLayer .knowledge-panda{position:absolute;left:50%;transform:translateX(-50%);top:441px;z-index:6;width:max-content;min-width:220px;height:40px;border:2px solid #ffe690;border-radius:22px;padding:0 19px 0 45px;background:#235c44 url("UI/item/12801.svg") 6px center/32px auto no-repeat;box-shadow:0 3px #143725;color:#fff9dc;cursor:pointer;font:700 16px/34px "Microsoft YaHei",sans-serif}
+#knowledgeLayer .knowledge-panda:is(:hover,:focus-visible){background-color:#34752f;outline:3px solid white}
+/* In the tree house and along the 2011 route use the guide's upper-left quiz. */
+body:not(.box-farm-active) #mapContainer:not(.dojo-active):is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="6"],[data-scene-id="7"],[data-scene-id="treeHouse"],[data-scene-id="volcano"])>.knowledge-entry[data-wisdom="yes"]{
+ left:5px;top:48px;width:122px;height:34px;background:linear-gradient(#348b62,#195842);border:2px solid #ffeba9;border-radius:17px;
+ box-shadow:0 2px 2px #251b2d99,inset 0 1px 3px #fff8
+}
+body:not(.box-farm-active) #mapContainer:not(.dojo-active):is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="6"],[data-scene-id="7"],[data-scene-id="treeHouse"],[data-scene-id="volcano"])>.knowledge-entry[data-wisdom="yes"] .knowledge-entry-icon{
+ width:43px!important;height:31px!important;margin:0
+}
+body:not(.box-farm-active) #mapContainer:not(.dojo-active):is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="6"],[data-scene-id="7"],[data-scene-id="treeHouse"],[data-scene-id="volcano"])>.knowledge-entry[data-wisdom="yes"] .knowledge-entry-tooltip{
+ display:block;top:0;left:40px;width:76px;height:30px;line-height:30px;padding:0;transform:none;background:transparent;color:#fffbdf;font-size:14px;font-weight:900;text-shadow:0 1px #18542b
+}

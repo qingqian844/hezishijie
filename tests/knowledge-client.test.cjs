@@ -210,3 +210,22 @@ test('知识大富翁 · 交卷后去寻兔，待确认的题或已关面板不�
   const entry=x.button('万题寻兔');entry.click();assert.equal(opens,1);x.api.close();entry.click();assert.equal(opens,1);
   assert.equal(x.loads.length,1);assert.equal(x.answers.length,1);
 });
+
+test('寻找福蛋 · 任务中计数跟随个人存档，拖拽留出返回按钮，旧按钮不再打开手册',async()=>{
+ const x=setup({service:true}),calls=[];x.context.BoxGame={openPandaEggs:()=>calls.push(1)};
+ x.api.mountEntry();x.adopt({...x.profile,pandaStory:{step:1,correct:2,nextAt:0}});
+ assert.equal(x.get('.knowledge-entry').getAttribute('data-wisdom'),'yes');await x.ready();
+ const board=x.get('.knowledge-panel'),host=x.get('.knowledge-layer');
+ Object.assign(board,{style:{},setPointerCapture(){},offsetLeft:272,offsetTop:112,offsetWidth:480,offsetHeight:403});
+ Object.assign(host,{clientWidth:1024,clientHeight:630,getBoundingClientRect:()=>({width:512,height:315})});
+ board.fire('pointerdown',{pointerId:1,button:0,clientX:155,clientY:100,target:{closest:()=>null}});
+ board.fire('pointermove',{pointerId:1,clientX:600,clientY:660});
+ assert.ok(parseInt(board.style.top)+481<=630);
+ assert.equal(x.get('.knowledge-panda'),null);
+ const done=x.api.answer('b');
+ x.adopt({...x.profile,coins:210,revision:2,pandaStory:{step:1,correct:3,nextAt:0}});
+ x.answers[0].resolve({result:{status:'correct',rewardCoins:10,correctOptionId:'b',explanation:'说明'},stats:{correct:5},profile:x.profile});
+ assert.equal(await done,true);assert.equal(x.get('.knowledge-entry').getAttribute('data-wisdom'),'no');
+ const again=x.button('查看寻找福蛋');assert.match(again.textContent,/火焰山/);again.click();again.click();
+ assert.deepEqual(calls,[1]);assert.equal(x.api.visible,false);
+});

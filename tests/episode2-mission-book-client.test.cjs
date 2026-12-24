@@ -376,8 +376,10 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(rows(e).length,8);assert.equal(e.button('上一页剧情').disabled,true);
   const more=e.button('下一页剧情');assert.equal(more.disabled,false);
   first.emit('keydown',{key:'End'});
+  assert.equal(e.context.document.activeElement,e.button('寻找福蛋'));
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('巨坑之谜'));
-  assert.equal(rows(e).length,1);assert.equal(e.button('下一页剧情').disabled,true);
+  assert.equal(rows(e).length,2);assert.equal(e.button('下一页剧情').disabled,true);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('迷音喇叭'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
@@ -493,11 +495,24 @@ test('剧情任务第三页 · 巨坑之谜的摘要只开调查手册，回第�
  const e=await fixture(t),calls=[];e.context.BoxGame.openCrater=()=>calls.push('crater');
  await e.open();const before=clone(e.missions.state);
  e.button('剧情任务').click();e.button('下一页剧情').click();e.button('下一页剧情').click();
- assert.equal(rows(e).length,1);
+ assert.equal(rows(e).length,2);
  assert.equal(e.button('下一页剧情').disabled,true);assert.equal(e.get('.tale-selected'),e.button('巨坑之谜'));
  assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',e.get('.tale-picture').src)));
  const stale=e.button('查看手册');e.button('上一页剧情').click();stale.click();
  assert.equal(calls.length,0);
  e.button('下一页剧情').click();const open=e.button('查看手册');open.click();open.click();
  assert.deepEqual(calls,['crater']);assert.deepEqual(clone(e.missions.state),before);
+});
+
+test('剧情任务书 · 直达寻找福蛋，右上和公民入口共用一页。摘要和旧按钮不领取',async t=>{
+ const e=await fixture(t,{profile:{pandaStory:{step:1,correct:2,nextAt:0}}});
+ const calls=[];e.context.BoxGame.openPandaEggs=()=>calls.push('book');
+ const before=clone(e.missions.state);
+ e.missions.close();e.missions.openPandaBook();await settle();e.ack(e.requests.at(-1),before);await settle();
+ assert.equal(e.get('.tale-selected'),e.button('寻找福蛋'));
+ assert.equal(e.get('.tale-picture').src,'UI/item/12801.svg');
+ assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',e.get('.tale-picture').src)));
+ const old=e.button('查看手册');e.button('巨坑之谜').click();old.click();assert.equal(calls.length,0);
+ e.button('寻找福蛋').click();const open=e.button('查看手册');open.click();open.click();
+ assert.deepEqual(calls,['book']);assert.deepEqual(clone(e.missions.state),before);
 });

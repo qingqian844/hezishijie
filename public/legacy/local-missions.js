@@ -472,6 +472,7 @@
     const people=['烦不怕站长','Panda 神','克拉妈妈','七大大'];
     const lead=pos!==3?'先完成马里亚纳告急':!press?'向市长报名':press===10?'已交稿 · 看采访相册':
       press===9?'带四张照片回议事厅':(press%2?'采访':'留影 · ')+people[Math.floor((press-1)/2)];
+    const panda=liveProfile().pandaStory||{step:0,correct:0};
     const glass=root.BoxGlass?.active(liveProfile().summerStories);
     const rows=[
       ['mariana','马里亚纳告急','openMariana','UI/item/12124.svg',
@@ -533,7 +534,11 @@
       ['crater','巨坑之谜','openCrater','canvas/crater/clue.svg',
         '远方的问候 · 昨晚一声巨响，连房子都在晃。和奶泡一起去议事厅问问市长吧。',
         ['找市长打听巨响','找路易88问消息','到码头找菠菜','已完成 · 查看证词'][liveProfile().summerStories?.crater?.step??0],
-        '走访三位知情人 · 追查恐龙岛上的巨坑']
+        '走访三位知情人 · 追查恐龙岛上的巨坑'],
+      ['pandaEggs','寻找福蛋','openPandaEggs','UI/item/12801.svg',
+        'PANDA 神研制的三颗福蛋不见了！到干巴巴湿地的魔法树屋找他，先帮忙寻找红色的智慧蛋吧。',
+        ['去树屋找 PANDA 神',panda.correct===3?'去火焰山找智慧蛋':'知识大富翁 · '+panda.correct+'/3','去树屋交还智慧蛋','已交还智慧蛋'][panda.step],
+        '智慧蛋 · 每隔三分钟答一题']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -694,7 +699,7 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
-    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openMirage||root.BoxGame?.openCaptain||root.BoxGame?.openPearlBook||root.BoxGame?.openGalaxyBook||root.BoxGame?.openGlass||root.BoxGame?.openHorn||root.BoxGame?.openCrater||root.BoxGame?.openPlank||root.BoxGame?.openBuzz||root.BoxGame?.openFrog||root.BoxGame?.openDuanwu){
+    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openMirage||root.BoxGame?.openCaptain||root.BoxGame?.openPearlBook||root.BoxGame?.openGalaxyBook||root.BoxGame?.openGlass||root.BoxGame?.openHorn||root.BoxGame?.openPandaEggs||root.BoxGame?.openCrater||root.BoxGame?.openPlank||root.BoxGame?.openBuzz||root.BoxGame?.openFrog||root.BoxGame?.openDuanwu){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();
@@ -733,7 +738,7 @@
     layer.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();return;}if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button')].filter(el=>!el.disabled);if(!controls.length){event.preventDefault();panel.focus();return;}const first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel)){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===panel)){event.preventDefault();first.focus();}}});
     ($('#mapContainer')||document.body).append(layer);render();panel.focus({preventScroll:true});
   }
-  function open(id,showCitizen=false){if(!initialized)init();if(layer)currentUi();if(id!==undefined){selected=String(id);browsedChapterId='';resetBrowseOnRead=false;}tab='missions';taleKey='mariana';presentation=showCitizen?'book':'auto';if(showCitizen)citizenExpanded=true;rewardNotice=null;mount();render();return refresh();}
+  function open(id,showCitizen=false,panda=false){if(!initialized)init();if(layer)currentUi();if(id!==undefined){selected=String(id);browsedChapterId='';resetBrowseOnRead=false;}tab=panda?'tales':'missions';taleKey=panda?'pandaEggs':'mariana';presentation=showCitizen||panda?'book':'auto';if(showCitizen)citizenExpanded=true;rewardNotice=null;mount();render();return refresh();}
   function close(restoreFocus=true){root.BoxCinema?.dismissStory?.(layer);uiVersion++;readVersion++;loading=false;layer?.remove();layer=null;panel=null;uiOwner=null;presentation='auto';notice='';errorNotice=false;rewardNotice=null;browsedChapterId='';citizenExpanded=false;if(restoreFocus&&returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;}
   function invalidateRoom(){writeVersion++;busy=false;dirty=false;selected='';close(false);resetBrowseOnRead=true;}
   function onProfile(value){if(!value?.account)return;const previous=profile,previousRoom=profileRoom,nextRoom=room(value);profile=value;profileRoom=nextRoom;paintMarker();if(previousRoom&&!sameScope(previousRoom,nextRoom)){const changedAccount=previousRoom.account!==nextRoom.account;state=null;if(changedAccount)selected='';invalidateRoom();return;}if(layer&&currentUi()){render();if(!applyingProfile&&value.revision!==previous?.revision){if(busy)dirty=true;else queueRefresh();}}}
@@ -744,6 +749,6 @@
     if(!initialized){initialized=true;root.addEventListener('box:profile',event=>onProfile(event.detail));root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('box:hotspot',event=>{if(event.detail?.dialogue&&layer)close(false);});root.addEventListener('box:logout',()=>{state=null;hint=null;shownStories.clear();paintMarker();invalidateRoom();});root.addEventListener('pagehide',()=>{writeVersion++;busy=false;close(false);});}
     return api;
   }
-  const api={init,open,deliveryReceipt,openCitizen:()=>open(undefined,true),close,refresh,onProfile,sceneChanged,getCitizen:citizen,get visible(){return !!layer;},get busy(){return busy;},get state(){return state;}};
+  const api={init,open,openPandaBook:()=>open(undefined,false,true),deliveryReceipt,openCitizen:()=>open(undefined,true),close,refresh,onProfile,sceneChanged,getCitizen:citizen,get visible(){return !!layer;},get busy(){return busy;},get state(){return state;}};
   root.BoxMissions=api;
 })(window);

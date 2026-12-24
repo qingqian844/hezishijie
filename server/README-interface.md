@@ -1393,3 +1393,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 本人的昆塔附带 snowman 数据，包含 day、season、target、stars（本季从呆呆得到的累计数）和 win（当日胜利或 null）。公开隐卫资料不带该字段。福蛋页 festival.snow 记录来源，forge.earned 含战胜呆呆和福蛋互动累计所得，festival.stars 再扣除制锤消耗。
 - `POST /api/kunta/action` 使用 startSnowman，提交 scene=midao、server、day、confirmed=true、expectedRevision 和 requestId，按登录角色、当前地点和活动日校验。成功后复用 expeditionTurn 和退出、续战机制。event:snowman 的 winterDay 在开战时确定，期限不超过下一个北京时间零点。
 - 仅战胜且仍在场时按人、日期写入 winter_snowmen，战斗编号唯一。零掉落也保留当日记录。战报 receipt.winter 带 battle、at、day、item=60032、amount（0 或 1）。重试同一请求查回原结果，战斗记录、掉落与胜负一同提交。
+
+### 第 540 批 · 寻找福蛋与知识大富翁
+- `GET /api/panda-eggs` 核对本人当前会话和房间，返回 profile、serverTime 和 panda。step 为 0 待领取、1 找蛋、2 已拾取、3 已交还。correct 与 nextAt 记录有效答对数和下一次可计入时间，held、delivered 与 last 代表任务道具和最近一步收据。个人资料的 pandaStory 给入口和答题板显示进度。
+- `POST /api/panda-eggs/action` 仅接受 action、step、server、scene、confirmed=true 和 requestId。按顺序在 treeHouse 领取 acceptWisdom、volcano 拾取 takeWisdom、treeHouse 交还 giveWisdom。按人和步骤、按人和请求编号分别唯一，相同操作返回原收据和当前状态。智慧蛋只记在任务书，不能通过普通背包、出售或元旦活动取得。
+- 沿用 `POST /api/knowledge/answer`。有效新答卷在原事务内按登录会话、任务阶段和服务端时间写入 panda_quiz。每道个人答卷最多记一次，任务间隔为 180000 毫秒。不会根据客户端成绩或历史累计答题数补计。答题奖励与任务进度同时保存，领取、拾取和交还另记在 panda_eggs。

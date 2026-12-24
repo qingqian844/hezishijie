@@ -1152,6 +1152,19 @@
         !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>ids.includes(String(row[0]))))return;
       return locatePurchasedHat(v,ids);
     }
+    if(rule==='pandaEggs'){
+      const from=$('#game2 iframe')?.getAttribute('src');
+      if(!journeyActor(target)||![pandaPage+'#book',
+        scene==='treeHouse'?pandaPage+'#panda':'',scene==='volcano'?pandaPage+'#wisdom':''].includes(from)||!from)return;
+      const marker=window.BoxAPI.getProfile()?.pandaStory;
+      if(v==='panda')return followClue(['panda','7','treeHouse','treeHouse','pandaGod'],v);
+      if(marker?.step!==1)return;
+      if(v==='volcano'&&marker.correct===3)return followClue(['volcano','6','volcano','volcano','wisdomEgg'],v);
+      if(v==='knowledge'&&marker.correct<3&&window.BoxKnowledge?.open){
+        closeFrame();return window.BoxKnowledge.open();
+      }
+      return;
+    }
     if(rule==='winterGift'){
       if(v!=='gold'||scene!=='midao'||!journeyActor(target)||
          $('#game2 iframe')?.getAttribute('src')!==snowmanPage)return;
@@ -2320,6 +2333,7 @@
       if(topShelf===state&&state.peek&&!state.button.matches?.(':hover')&&!state.panel.matches?.(':hover'))closeTopShelf();
     },240);
   }
+  topButton('tbTales','剧情任务书',()=>{closeAll();stop();window.BoxMissions?.openPandaBook?.();});
   const winterButton=$('#tbWinter');
   topButton('tbWinter','双诞嘉年华',()=>{if(winterRoom())showTopShelf('winter');},true);
   if(winterButton){
@@ -2683,6 +2697,8 @@
     if(frogIndex>=0)choices.push('青蛙公主');
     const galaIndex=step===0&&scene===context.scene&&scene==='square'&&id==='yambean'?choices.length:-1;
     if(galaIndex>=0)choices.push('五彩环纪念家具');
+    const pandaEggIndex=step===0&&scene===context.scene&&scene==='treeHouse'&&id==='pandaGod'?choices.length:-1;
+    if(pandaEggIndex>=0)choices.push('寻找福蛋');
     const plankStep=window.BoxAPI.getProfile()?.summerStories?.plank?.step;
     const plankIndex=step===0&&scene===context.scene&&(
       scene==='treeHouse'&&id==='pandaGod'&&plankStep===3||
@@ -2772,6 +2788,11 @@
           const ticket=consumeNpcView(view,'buzz');
           if(!ticket||!npcTicketCurrent(ticket))return;
           finishNpcTicket(ticket);return openBuzz(buzzEntry);
+        }
+        if(i===pandaEggIndex){
+          const ticket=consumeNpcView(view,'pandaEggs');
+          if(!ticket||!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);return openPandaEggs('panda');
         }
         if(i===plankIndex){
           const ticket=consumeNpcView(view,'plank');
@@ -3156,6 +3177,12 @@
   }
   const treasureUrl='canvas/treasure/index.html?v=video-517';
   function winterRoom(){return ['1','4','5','7','9','midao','square'].includes(scene);}
+  const pandaPage='canvas/panda-eggs/index.html?v=video-540';
+  function openPandaEggs(entry='book'){
+    if(!['book','panda','wisdom'].includes(entry)||entry==='panda'&&scene!=='treeHouse'||
+       entry==='wisdom'&&scene!=='volcano')return;
+    stop();return openYinweiFrame(pandaPage+'#'+entry,'寻找福蛋',scene);
+  }
   const snowmanPage='canvas/yinwei/expedition.html?view=snowman';
   function openSnowman(){
     if(scene!=='midao')return;
@@ -3414,6 +3441,11 @@
       if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
       if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级装备',scene);}
     }
+    if(id==='wisdomEgg'&&scene==='volcano'){
+      const p=window.BoxAPI.getProfile()?.pandaStory;
+      if(p?.step===1&&p.correct===3)return openPandaEggs('wisdom');
+      return;
+    }
     if(id==='winterSnowman'&&scene==='midao')return openSnowman();
     if((id==='stationEgg'&&scene==='1')||(id==='villageEgg'&&scene==='5')||
        (id==='wetlandEgg'&&scene==='7'))return openWinterEggs();
@@ -3563,5 +3595,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openSummerStars,openWingBoard:()=>openSports('wings'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,visitStarRain,openCrater,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openSummerStars,openWingBoard:()=>openSports('wings'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

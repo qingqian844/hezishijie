@@ -19,7 +19,7 @@
       if(!(box.width&&box.height&&w&&h)||!board.setPointerCapture)return;
       board.setPointerCapture(event.pointerId);
       grip={id:event.pointerId,x:event.clientX,y:event.clientY,left:board.offsetLeft,top:board.offsetTop,
-        sx:w/box.width,sy:h/box.height,right:Math.max(0,w-board.offsetWidth),bottom:Math.max(0,h-board.offsetHeight-30)};
+        sx:w/box.width,sy:h/box.height,right:Math.max(0,w-board.offsetWidth),bottom:Math.max(0,h-board.offsetHeight-(profile()?.pandaStory?.step===1?86:30))};
       event.preventDefault();
     });
     board.addEventListener('pointermove',event=>{
@@ -79,7 +79,7 @@
     opts=merged;if(options.profile)fallbackProfile=options.profile;
     if(prior!==account())close();
     if(!initialized){initialized=true;fallbackProfile=profile()||{};
-      listen('box:profile',event=>{const p=event.detail;if(!p||typeof p.account!=='string')return;const old=fallbackProfile;fallbackProfile=p;if(old.account&&old.account!==p.account||shown&&Number.isInteger(openedServer)&&Number.isInteger(p.server)&&openedServer!==p.server)close();});
+      listen('box:profile',event=>{const p=event.detail;if(!p||typeof p.account!=='string')return;const old=fallbackProfile;fallbackProfile=p;markEntry(p);if(old.account&&old.account!==p.account||shown&&Number.isInteger(openedServer)&&Number.isInteger(p.server)&&openedServer!==p.server)close();});
       listen('box:scenechanged',close);listen('pagehide',close);
     }return root.BoxKnowledge;
   }
@@ -105,7 +105,11 @@
     return p.name+'（'+p.account+'）';
   }
   function mountEntry(container=opts.entryContainer||opts.container||document.body){
-    unmountEntry();entry=button('knowledge-entry','知识大富翁',()=>open(),'');const icon=make('img','knowledge-entry-icon');icon.src=ASSETS.notice;icon.alt='';entry.append(icon,make('span','knowledge-entry-tooltip','知识大富翁'));container.append(entry);return entry;
+    unmountEntry();entry=button('knowledge-entry','知识大富翁',()=>open(),'');const icon=make('img','knowledge-entry-icon');icon.src=ASSETS.notice;icon.alt='';entry.append(icon,make('span','knowledge-entry-tooltip','知识大富翁'));container.append(entry);markEntry(profile());return entry;
+  }
+  function markEntry(p){
+    const story=p?.pandaStory;
+    entry?.setAttribute('data-wisdom',story?.step===1&&story.correct<3?'yes':'no');
   }
   function unmountEntry(){if(noticeTimer!==null)root.clearTimeout(noticeTimer);noticeTimer=null;entry?.remove();entry=null;}
   // Original notification lifetime is 20s. This does not mint a question or reward.
@@ -253,6 +257,15 @@
     clock.setAttribute('aria-label',result?'交卷时剩余时间':'答题剩余时间');panel.append(content,clock);
     const count=make('div','knowledge-counter');count.append(make('span','knowledge-counter-label',service()?'累计答对数':'练习答对数'),make('output','knowledge-counter-value',stats.correct));panel.append(count);
     panel.append(make('p','knowledge-mode',service()?(!loading&&!question&&error?'题目未载入，请重试':rules?(sharedRound?'同服共享题 · 每轮20秒 · 答对+10 · 每日最多20次奖励':'答对+10盒币 · 每题20秒 · 每日最多20次奖励'):'正在准备题目…'):'练习模式 · 不扣盒币，不发奖励'));
+    const marker=service()&&profile()?.pandaStory;
+    if(marker?.step===1&&result&&root.BoxGame?.openPandaEggs){
+      const who=account(),view=epoch,progress=marker.correct===3?'答对 3 道，去火焰山':'智慧蛋 · 答对 '+marker.correct+'/3';
+      const back=button('knowledge-panda','查看寻找福蛋',()=>{
+        if(!shown||view!==epoch||!back.isConnected||account()!==who||loading||pending)return;
+        close();root.BoxGame.openPandaEggs();
+      },progress+'　查看任务');
+      panel.append(back);
+    }
     syncClock();
     syncNext();
     if(focus)[...panel.querySelectorAll('button:not(:disabled)')].find(el=>el.getAttribute('aria-label')===focus)?.focus();

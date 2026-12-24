@@ -347,7 +347,7 @@ function traceHotspots(profile){
 }
 
 test('逐场装载，逐个点击及键盘触发运行时热区；无重复调用、无误用旁边角色对白',()=>{
-  const profile={summerStories:{crater:{step:2}}};
+  const profile={summerStories:{crater:{step:2}},pandaStory:{step:1,correct:3}};
   const h=traceHotspots(profile),game=world(),all=game.api.list;
   const scenery=new Set(['doorNo','doorNoE','garageData','cafe2-handrail','fwContainer']);
   const actors=new Set(),inputs=new Set();let checked=0;
@@ -390,6 +390,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           if(op.id==='envoyShop'){
             assert.equal(id,'4');assert.equal(type,'panel');
             assert.match(value,/^canvas\/envoy-sale\/index\.html\?v=video-\d+$/);
+          }
+          if(op.id==='wisdomEgg'){
+            assert.equal(id,'volcano');assert.equal(type,'panel');
+            assert.match(value,/^canvas\/panda-eggs\/index\.html\?v=video-\d+#wisdom$/);
           }
           if(op.id==='winterSnowman'){
             assert.equal(id,'midao');assert.equal(type,'panel');
@@ -900,5 +904,16 @@ test('巨坑之谜 · 只在拿到第二份证词时显示码头菠菜，草船�
   assert.equal(el.hidden,step!==2);
   assert.deepEqual(Array.from(api.scenes.matou.ops.find(op=>op.id==='pierSpinach').rect),[354,294,81,94]);
   for(const spot of ['strawPier','getSwimCap','lu88Pier','skinPanel','quayO'])assert.ok(get(spot));
+ }
+});
+
+test('智慧蛋 · 火焰山只有拿任务后答对三题到收取前显示红蛋',()=>{
+ for(const [step,correct] of [[0,0],[1,0],[1,2],[1,3],[2,3],[3,3]]){
+  const profile=step?{pandaStory:{step,correct}}:{};
+  const {load,get,api}=world({profile});load('volcano');
+  const spot=get('wisdomEgg');
+  assert.equal(spot.hidden,step!==1||correct!==3);
+  assert.deepEqual(Array.from(api.scenes.volcano.ops.find(op=>op.id==='wisdomEgg').rect),[572,284,95,114]);
+  for(const other of ['mosLava','qiDada','chargeCar','volcanoO'])assert.ok(get(other));
  }
 });
