@@ -538,3 +538,7 @@ body[data-mall-category=dj] #pvName{font-size:12px;line-height:14px;white-space:
 #mallTravelGear button:disabled{opacity:.66;cursor:default}
 #mallTravelGear button:hover:enabled{filter:brightness(1.08)}
 #mallTravelGear button:focus-visible{outline:3px solid #126cad}
+#mallRecommendations #mallZodiac{width:108px;color:#4e306c;background:linear-gradient(#f7eaff,#c89ce5);border-color:#ad87af;text-shadow:0 1px white}
+#mallRecommendations #mallZodiac[aria-pressed=true]{background:linear-gradient(#ac79c3,#704d97);color:white;text-shadow:0 2px #583b7b}
+#mallZodiacNote{height:32px;line-height:32px;border-radius:15px;padding:0 12px;background:#fff8d8;color:#783922;font:bold 14px/32px "Microsoft YaHei",sans-serif;white-space:nowrap}
+#mallRecommendations [hidden]{display:none}

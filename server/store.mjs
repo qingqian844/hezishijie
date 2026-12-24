@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { randomInt, randomUUID } from 'node:crypto';
 import { ApiError, SESSION_AGE_MS, hashToken, newToken, readSessionToken, requireName } from './auth.mjs';
+import {zodiacPrice,zodiacShow} from './zodiac-sale.mjs';
 import { CATALOG, SKIN_COLORS, REWARD_RULES, SAVE_SLOTS, STARTER_SPIRITS } from './catalog.mjs';
 import {createCameraStore} from './camera-store.mjs';
 import {createKnightStore} from './knight-store.mjs';
@@ -282,7 +283,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   }
   function purchase(account,itemId,crystalInput) {
     if(crystalInput!==undefined)return boxCrystals.purchaseBoxCrystalItem(account,{...crystalInput,itemId},{
-      resolveItem:id=>CATALOG.find(row=>row.id===id||row.aliases?.includes(id)),
+      resolveItem:(id,time)=>zodiacPrice(CATALOG.find(row=>row.id===id||row.aliases?.includes(id)),zodiacShow(time)),
       grantItem:(p,item,receiptId)=>{
         const rows=p.inventory[item.category],sameItem=new Set([item.id,...(item.aliases||[])]);
         if(rows.some(row=>sameItem.has(String(row[0]))))throw new ApiError(409,'ALREADY_OWNED','你已经拥有这件商品');

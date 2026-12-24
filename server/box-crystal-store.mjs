@@ -186,7 +186,9 @@ export function createBoxCrystalStore({db,one,run,transaction,now=Date.now,requi
   return transaction(()=>{
    const profile=actor(account);account=profile.account;
    if(one('SELECT id FROM box_crystal_exchange_receipts WHERE account=? AND request_id=?',account,requestId)||one('SELECT id FROM box_crystal_spend_receipts WHERE account=? AND request_id=?',account,requestId))reused();
-   const prior=one('SELECT * FROM box_crystal_shop_receipts WHERE account=? AND request_id=?',account,requestId),item=resolveItem(input.itemId);
+   const prior=one('SELECT * FROM box_crystal_shop_receipts WHERE account=? AND request_id=?',account,requestId);
+   // Quote and debit at the same instant, even at a promotion boundary.
+   const time=prior?.created_at??clock(),item=resolveItem(input.itemId,time);
    if(prior){
     const original=JSON.parse(prior.item_json),canonical=item?.id??(original.aliases?.includes(input.itemId)?prior.item_id:input.itemId);
     if(original.shopChannel!==item?.shopChannel||prior.item_id!==canonical||prior.request_hash!==hash({itemId:canonical}))reused();
@@ -197,7 +199,7 @@ export function createBoxCrystalStore({db,one,run,transaction,now=Date.now,requi
    if(input.currency!=='crystals'||input.price!==item.price)fail(409,'BOX_CRYSTAL_SHOP_PRICE_CHANGED','商品盒晶价格已更新，请刷新商城后重试');
    const row=wallet(account),before=row?.balance??0;
    if(before<item.price)fail(409,'BOX_CRYSTAL_INSUFFICIENT','盒晶不足，请先兑换盒晶');
-   const time=clock(),after=before-item.price,revision=writeWallet(account,row,after,time),id=randomUUID();
+   const after=before-item.price,revision=writeWallet(account,row,after,time),id=randomUUID();
    grantItem(profile,item,id,time);
    run('INSERT INTO box_crystal_shop_receipts(id,account,request_id,request_hash,item_id,item_json,crystals_spent,balance_before,balance_after,wallet_revision,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',id,account,requestId,hash({itemId:item.id}),item.id,JSON.stringify(item),item.price,before,after,revision,time);
    award(account,id,item);

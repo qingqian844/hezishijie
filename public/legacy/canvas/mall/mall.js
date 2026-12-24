@@ -164,7 +164,7 @@ function exhibitCard(row){
 // 02 · 10:21–10:23: the same products as Community/Transport, not duplicate
 // SKUs. Where the filmed offer differs, always display today's server quote.
 var hotOrder=['40034','ice','10031','10086','10163','10055','10179','10254','10265'];
-var recommendation='hot';
+var recommendation='hot',zodiac=null;
 var curCat='rec',curPage=1,curPageGroup=0;
 // The recorded community strip has eight slots per group. Only recovered
 // pages are selectable; unknown slots never introduce products or purchase IDs.
@@ -235,6 +235,9 @@ function catRows(){
         if(CATTYPE[curCat]===null||item[i].type===CATTYPE[curCat]) r.push({row:item[i],g:i});
     }
     if(curCat==='rec'){
+        if(recommendation==='zodiac'&&zodiac){
+            return zodiac.ids.map(function(id){return r.find(function(entry){return entry.row.id===id;});}).filter(Boolean);
+        }
         if(recommendation==='discount')return r.filter(function(o){return o.row.originalPrice&&o.row.purchasable;});
         if(recommendation==='new')return r.filter(function(o){return o.row.magic||o.row.id==='aomamabanma'||o.row.id==='falalabaozi'||o.row.id==='snailcar';});
         var rank=function(o){var at=hotOrder.indexOf(o.row.id);return at<0?hotOrder.length:at;};
@@ -299,6 +302,17 @@ function mallCanPurchase(row){return !!row&&(row.previewReason==='membership-una
     !!window.BoxMallStore?.eligible?.(row):row.purchasable!==false)&&(!row.currency||row.currency==='coins'||row.currency==='crystals')&&Number.isSafeInteger(row.price)&&row.price>=0;}
 function mallPreviewLabel(row){return row.previewReason==='sold-out'?'已售完':row.previewReason==='membership-unavailable'?'密使专属':'仅预览';}
 function mallCropElement(row,maxWidth,maxHeight,view){
+    // The exhibition can use the full-size fronts worn in the backpack.
+    // Keep the recorded crops at their original positions on community pages.
+    if(!view&&curCat==='rec'&&recommendation==='zodiac'&&zodiac?.ids.includes(row.id)){
+        var hat=window.BoxCrystalWearables?.describe(row.id);
+        if(hat?.view==='static-front'&&!hat.frame){
+            var front=document.createElement('img');
+            front.src='/legacy/'+hat.src;front.alt=row.name;
+            Object.assign(front.style,{width:maxWidth+'px',height:maxHeight+'px',objectFit:'contain'});
+            return front;
+        }
+    }
     var video=view||window.BoxVideoWear?.icon(row.id),f=video?.frame;
     var cfg=f?{src:'/legacy/'+video.src,sourceWidth:f.sheetWidth,sourceHeight:f.sheetHeight,x:f.x,y:f.y,width:f.width,height:f.height}:EPISODE2_PREVIEWS[row.id];
     if(!cfg)return null;
@@ -577,6 +591,13 @@ $(function() {
         showRecent();
         $('.mallItem input').each(function(){var row=item[Number(this.dataset.g)],known=mallCanPurchase(row),owned=BoxMallStore.owns(row);this.disabled=buying||!known||!BoxMallStore.canBuy(row);this.value=owned?'已拥有':!known?mallPreviewLabel(row):'购买';this.setAttribute('aria-label',owned||!known?row.name+'：'+this.value:'购买 '+mallProductName(row));});
         var state=BoxMallStore.state,pending=state.pending,message=document.querySelector('#mallPurchaseMessage'),retry=document.querySelector('#mallPurchaseRetry'),status=document.querySelector('#mallPurchaseStatus');
+        var dates=document.querySelector('#mallZodiacNote'),exhibit=document.querySelector('#mallZodiac');
+        if(exhibit&&zodiac&&state.zodiacExpired)exhibit.textContent='星座展';
+        if(dates){
+            dates.hidden=!zodiac||curCat!=='rec'||recommendation!=='zodiac';
+            if(!dates.hidden)dates.textContent=state.zodiacExpired?'价格已变，请重新打开商城':
+                zodiac.active?'五一重温 · 4月25日—5月1日 · 原价六折':'每年 4月25日—5月1日 重温六折展';
+        }
         if(message)message.textContent=state.notice||(pending?'“'+pending.name+'”购买结果待确认，请重试刚才购买。':'');
         if(retry){retry.hidden=!pending;retry.disabled=buying||!!pending?.inflight;}
         if(status)status.hidden=!state.notice&&!pending;
@@ -623,6 +644,12 @@ $(function() {
     buildList();
     BoxMallStore.ready.then(function(catalog){
         var awards=catalog.mallPoints?.awards||{};
+        zodiac=catalog.zodiac||null;
+        var exhibit=document.querySelector('#mallZodiac');
+        if(exhibit&&zodiac){
+            exhibit.hidden=false;
+            exhibit.textContent=zodiac.active?'星座六折':'星座展';
+        }
         item=(catalog.items||[]).map(function(row){
             var points=row.currency==='crystals'&&row.purchasable===true&&Object.hasOwn(awards,row.id)?awards[row.id]:0;
             return Object.assign({},row,{type:Number(row.type),mallPoints:Number.isSafeInteger(points)&&points>0?points:0});
@@ -670,7 +697,7 @@ $(function() {
     document.querySelector('#mallCategoryMagic')?.addEventListener('click',function(){communityCategory('magic');});
     document.querySelectorAll('#mallRecommendations button').forEach(function(b){
         b.addEventListener('click',function(){
-            if(curCat!=='rec'||recommendation===b.dataset.page)return;
+            if(curCat!=='rec'||recommendation===b.dataset.page||b.dataset.page==='zodiac'&&!zodiac)return;
             requested=false;recommendation=b.dataset.page;curPage=1;curPageGroup=0;buildList();
         });
     });

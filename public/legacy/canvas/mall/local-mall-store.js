@@ -29,12 +29,36 @@
   function validRules(r){return r?.coinsPerCrystal===1000&&r.initialBalance===0&&r.towerSkipCost===2&&r.singlePlayerOnly===true;}
   function usableWallet(){const w=wallet()?.snapshot;return typeof wallet()?.setOperationPending==='function'&&wallet()?.state?.canTrade===true&&wallet()?.status==='ready'&&w&&safe(w.balance)&&w.balance<=1e9&&safe(w.revision)&&validRules(w.rules)?w:null;}
   function pending(){const p=work();return p?{itemId:p.body.itemId,name:p.name,inflight:p.inflight}:null;}
-  function state(){return {ready:!closed&&!!catalog&&loadedContext===context(profile()),pending:pending(),notice:wallet()?.state?.requiresReload?'主游戏已更新，请刷新游戏后打开商城。':notice,scope:capture(),wallet:wallet()?.state||{status:'unavailable',boxCrystals:null}};}
+  function state(){return {ready:!closed&&!!catalog&&loadedContext===context(profile()),pending:pending(),zodiacExpired:zodiacExpired(),notice:wallet()?.state?.requiresReload?'主游戏已更新，请刷新游戏后打开商城。':
+    notice||(!pending()&&zodiacExpired()?'星座展价格已变化，请重新打开商城核对。':''),scope:capture(),wallet:wallet()?.state||{status:'unavailable',boxCrystals:null}};}
   // The public catalog always marks these hats as preview-only. Attach
   // the personal quote only to this room; ordinary purchases never use it.
   const memberHat=row=>row?.previewReason==='membership-unavailable';
   const clock=()=>root.performance?.now?.()??Date.now();
-  let offer=null,expires=null;
+  let offer=null,expires=null,zodiacEnd=Infinity,zodiacTimer=null;
+  const zodiacExpired=()=>clock()>=zodiacEnd;
+  const zodiacHat=row=>!!catalog?.zodiac?.ids.includes(row?.id);
+  function readZodiac(data,scope,start){
+    const z=data.zodiac;
+    if(!z&&!data.items.some(item=>item?.zodiacUntil!=null))return; // Older catalogues.
+    if(typeof z?.active!=='boolean'||!safe(z.serverTime)||!safe(z.changeAt)||z.changeAt<=z.serverTime||
+       !Array.isArray(z.ids)||z.ids.length!==12||new Set(z.ids).size!==12||!z.ids.every(id=>{
+         const row=data.items.find(item=>item.id===id);
+         return row?.category==='caps'&&row.currency==='crystals'&&row.purchasable===true&&
+          (z.active?row.originalPrice===199&&row.price===119&&row.discountLabel==='6折'&&row.zodiacUntil===z.changeAt:
+           row.zodiacUntil===undefined);
+       }))throw Error('星座展价格无法核对，请重新打开商城。');
+    zodiacEnd=start+(z.changeAt-z.serverTime);
+    // Do not set a months-long browser timer. Every action also checks
+    // the monotonic deadline and the server independently verifies the quote.
+    const delay=Math.max(0,Math.ceil(zodiacEnd-clock()));
+    function refresh(){
+      if(!matches(scope))return;
+      if(zodiacExpired())emit();
+      else zodiacTimer=root.setTimeout?.(refresh,Math.ceil(zodiacEnd-clock()));
+    }
+    if(delay<=2147483647)zodiacTimer=root.setTimeout?.(refresh,delay);
+  }
   function stopOffer(){
     if(expires!=null)root.clearTimeout?.(expires);
     offer=null;expires=null;
@@ -63,7 +87,7 @@
       },Math.ceil(end-clock()));
     }catch{} // A missing pass read never blocks the regular shop.
   }
-  function canBuy(row){return !!row&&state().ready&&!wallet()?.state?.requiresReload&&!coinFlight&&!work()&&!owns(row)&&(memberHat(row)?eligible(row):row.purchasable!==false)&&safe(row.price)&&row.price<=1e9&&(!row.currency||row.currency==='coins'||row.currency==='crystals'&&!!usableWallet()&&wallet()?.state?.pending!==true);}
+  function canBuy(row){return !!row&&(!zodiacHat(row)||!zodiacExpired())&&state().ready&&!wallet()?.state?.requiresReload&&!coinFlight&&!work()&&!owns(row)&&(memberHat(row)?eligible(row):row.purchasable!==false)&&safe(row.price)&&row.price<=1e9&&(!row.currency||row.currency==='coins'||row.currency==='crystals'&&!!usableWallet()&&wallet()?.state?.pending!==true);}
   function paint(){
     const p=profile(),w=usableWallet();root.document.querySelectorAll('#coin,.coin').forEach(el=>{el.textContent=safe(p?.coins)?String(p.coins):'—';});
     const balance=root.document.querySelector('#mallCrystalBalance');if(balance){balance.textContent=w?String(w.balance):'—';balance.title=w?'当前盒晶：'+w.balance:wallet()?.status==='loading'?'正在读取盒晶余额':'盒晶余额暂不可用，请重新读取';}
@@ -145,6 +169,7 @@
     let operation=work(),row=(catalog.items||[]).find(item=>String(item.id)===String(itemId));
     if(operation){if(!retry||operation.body.itemId!==String(itemId)||operation.inflight)throw Error('上次购买结果待确认，请重试刚才购买。');}
     else{
+      if(zodiacHat(row)&&zodiacExpired())throw Error('星座展价格已变化，请重新打开商城核对。');
       if(!canBuy(row)){
         if(owns(row))throw Object.assign(Error('已经拥有此物品。'),{code:'OWNED_LOCALLY'});
         throw Error('当前商品暂不能购买，请重新读取余额或目录。');
@@ -175,6 +200,10 @@
         const pack=operation.row.magic===true;
         if(!validProfile(data?.profile,scope)||!receiptValid(data,operation.body)||String(data?.item?.id)!==operation.body.itemId)
           throw Error('购买回执无法核对，请重试刚才购买。');
+        if(operation.row.zodiacUntil&&(data.item.price!==operation.row.price||
+           data.item.originalPrice!==operation.row.originalPrice||data.item.zodiacUntil!==operation.row.zodiacUntil||
+           data.receipt.createdAt>=operation.row.zodiacUntil||data.receipt.mallPointsAwarded!==20))
+          throw Error('星座展收据无法核对，请重试刚才购买。');
         if(pack){
           if(data.item.packSize!==operation.row.packSize||data.receipt.quantity!==1||data.receipt.units!==operation.row.packSize||
              !Array.isArray(data.profile.inventory.items)||(!data.replayed&&!data.profile.inventory.items.some(r=>Array.isArray(r)&&r[1]===operation.body.itemId&&Number.isSafeInteger(r[3])&&r[3]>=data.receipt.units)))
@@ -191,7 +220,13 @@
         if(!wallet().setOperationPending(operation.body.requestId,walletScope,false))throw Error('购买账号资料已变化，结果待确认。');
         queue.delete(key);notice='';signal();return data;
       }catch(error){
-        if(error.status&&error.status<500&&matches(scope)&&wallet().setOperationPending(operation.body.requestId,walletScope,false)){queue.delete(key);notice=error.message||'购买未完成。';if(error.code==='BOX_CRYSTAL_SHOP_PRICE_CHANGED'){catalog=null;notice='商品价格已更新，请刷新商城后重试。';}}
+        if(error.status&&error.status<500&&matches(scope)&&wallet().setOperationPending(operation.body.requestId,walletScope,false)){
+          queue.delete(key);notice=error.message||'购买未完成。';
+          if(error.code==='BOX_CRYSTAL_SHOP_PRICE_CHANGED'){
+            if(zodiacHat(row))zodiacEnd=clock();else catalog=null;
+            notice='商品价格已更新，请重新打开商城后重试。';
+          }
+        }
         else{notice='购买结果待确认，请重试刚才购买。';error.pending=true;}
         throw error;
       }finally{operation.inflight=false;signal();}
@@ -201,13 +236,14 @@
     finally{coinFlight=false;emit();}
   }
   function invalidate(){const next=context(profile());if(next!==contextKey){stopOffer();contextKey=next;generation++;catalog=null;loadedContext='';notice='账号或场景已变化，请重新打开商城。';emit();}}
-  function close(){if(closed)return;stopOffer();closed=true;generation++;walletOff?.();walletOff=null;wallet()?.close?.();offs.splice(0).forEach(off=>off());listeners.clear();}
+  function close(){if(closed)return;stopOffer();if(zodiacTimer!=null)root.clearTimeout?.(zodiacTimer);closed=true;generation++;walletOff?.();walletOff=null;wallet()?.close?.();offs.splice(0).forEach(off=>off());listeners.clear();}
   listen(host,'box:profile',invalidate);listen(host,'box:scenechanged',invalidate);listen(host,'box:logout',()=>{stopOffer();generation++;catalog=null;loadedContext='';notice='请重新登录并打开商城。';emit();});listen(host,'box:mall-purchase',emit);listen(root,'pagehide',close);
   const fields={bpCapList:'caps',bpTransList:'transports',bpItemList:'items'};
   root.mallStorage={getItem(k){const p=profile();if(k==='coin')return safe(p?.coins)?String(p.coins):null;if(k==='skin')return p?.skin||'lightblue';return fields[k]?JSON.stringify(p?.inventory?.[fields[k]]||[]):null;},setItem(){throw Error('背包与余额只能由服务器交易更新。');}};
   const ready=Promise.resolve().then(loadSession).then(async()=>{
-    const scope=capture(),data=await api().request('/api/catalog',{adoptProfile:false});
+    const scope=capture(),start=clock(),data=await api().request('/api/catalog',{adoptProfile:false});
     if(!matches(scope)||!Array.isArray(data?.items))throw Error('商城目录无法核对。');
+    readZodiac(data,scope,start);
     const props=Array.isArray(data.magicItems)?data.magicItems.filter(row=>row?.magic===true&&row.type===3&&safe(row.price)&&row.price>0&&
       (row.currency==='coins'&&!row.packSize||row.currency==='crystals'&&safe(row.packSize)&&row.packSize>1&&row.packSize<=99)):[];
     catalog={...data,items:data.items.filter(row=>!row.claim).concat(props)};

@@ -1305,3 +1305,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 本人 `GET /api/farm` 与农场操作结果的 `farm.mayDay` 在活动周给出 `day`（北京时间当日零点）、`windows`（两段 `start` 和 `end` 毫秒时间戳）和 `active`。非活动周为 `null`，做客查看他人田地省略。界面用回包的服务器时钟显示时段。时段切换本身不写经验。
 - `POST /api/farm/action` 沿用 `harvest`，客户端不指定活动时间、倍率或经验。双倍时段核对本人农场和对应站台的场景连接，以这次采收的服务器时间和该株 `growthRules.xp` 决定总经验 `harvest.xp`。双倍收据另有 `harvest.mayDay` 记录 `source`、`plot`、`plantedAt`、`at`、`baseXp`、`bonus`、`before` 和 `after`。重发原地块、作物编号与播种时间，沿用原有收获流水中的种植标识查回当时的收据，另附当前农场，不按重试时间重新算分。
+
+### 第 523 批 · 星座盒帽六折
+
+- `GET /api/catalog` 的 `zodiac` 提供十二个商品编号 `ids`、服务器时钟 `serverTime`、是否在展期 `active` 和下次切换时间 `changeAt`。展期各款的 `price`、`originalPrice`、`discountLabel`、`zodiacUntil` 与结算共用报价规则。常设目录不写入活动价，社区页和推荐页共用同一份报价。
+- 继续向 `POST /api/shop/purchase` 提交 `itemId`、`requestId`、`currency` 和 `price`。首次结算在一个事务内用同一时刻核对价格、扣盒晶、放进背包、生成回执和赠分，错价返回 `BOX_CRYSTAL_SHOP_PRICE_CHANGED`。相同请求重放原商品快照和收据，随附当前背包和钱包。活动结束后也能查回旧单。

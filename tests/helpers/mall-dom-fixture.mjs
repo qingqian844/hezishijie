@@ -37,6 +37,14 @@ export async function createMallFixture({catalogReady,hash='',gearParent,envoy}=
   for(const imageMarkup of match[4].matchAll(/<img([^>]*)\/>/g)){const image=element('img','', '',node);readAttributes(image,imageMarkup[1]);image.src=image.getAttribute('src');}
  }
  assert.equal(document.querySelectorAll('.mallTab').length,4,'actual HTML supplies all four tabs');
+ const rec=htmlSource.match(/<div id="mallRecommendations"[^>]*>([\s\S]*?)<\/div>/);
+ const group=element('div','mallRecommendations');
+ for(const match of rec[1].matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)){
+  const attrs=match[1],node=element('button',attrs.match(/\bid="([^"]+)"/)?.[1],'',group);
+  node.dataset.page=attrs.match(/data-page="([^"]+)"/)[1];
+  node.textContent=match[2];node.hidden=/\bhidden\b/.test(attrs);
+ }
+ if(rec[1].includes('id="mallZodiacNote"'))element('span','mallZodiacNote','',group).hidden=true;
  const categoryMarkup=htmlSource.match(/<div id='mallCommunityCategories'([^>]*)>([\s\S]*?)<\/div>/);
  assert.ok(categoryMarkup,'actual HTML supplies community subcategories');
  const categories=element('div','mallCommunityCategories');readAttributes(categories,categoryMarkup[1]);
