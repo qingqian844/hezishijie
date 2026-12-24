@@ -123,3 +123,25 @@ main{position:relative}
 #nav:has([aria-pressed]) button{font-size:15px;padding-inline:9px}
 #nav:has([aria-pressed]) button.pending{padding-inline-end:15px}
 .saga-help{grid-column:span 3;text-align:center}
+
+/* Leave the centre and its two hanging decorations free. */
+main:has(.rank-tab) #title[data-trim]:not([data-trim=""]){font-size:23px;letter-spacing:2px}
+#nav button.rank-tab{position:absolute;top:17px;right:35px;min-width:120px;font-size:15px;padding:8px 10px;
+ color:#fffde1;background:linear-gradient(#3fa9a4,#116765);border-color:#095754;box-shadow:inset 0 2px 0 #98e0d5,0 3px 0 #133e38}
+#nav:has(.rank-tab) button.trial-tab{right:165px;min-width:124px;font-size:15px;padding:8px 10px}
+#list.ranking{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));grid-auto-flow:column;
+ background:repeating-linear-gradient(#92532a 0 2px,#b46132 2px 22px,#be6b38 22px 25px)}
+.ranking .check{grid-row:1/-1}
+.rank-entry{display:flex;gap:10px;align-items:center;padding:0 15px 0 10px;min-width:0;
+ border:2px solid #83411a;border-radius:15px;background:linear-gradient(#fffae4,#fee2a5);
+ box-shadow:inset 0 0 0 3px #fff7dc,0 2px 0 #793412;font-size:17px;font-weight:700}
+.rank-entry.mine{background:linear-gradient(#f2ffde,#c6ee9e);border-color:#406b0b}
+.rank-entry .place{flex:none;width:36px;height:36px;display:grid;place-items:center;
+ color:#fff8db;background:#99643a;border-radius:50%;font-size:17px}
+.rank-entry .podium{border:2px solid #9c521d;box-shadow:inset 0 0 0 3px #fff5;color:#7c3810}
+.rank-entry .place-1{background:linear-gradient(#fff891,#ffaf12)}
+.rank-entry .place-2{background:linear-gradient(#fff,#bfd9e7);border-color:#668594;color:#395c71}
+.rank-entry .place-3{background:linear-gradient(#ffd3a5,#df8a4a)}
+.rank-name{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rank-entry strong{margin-left:auto;color:#954110;font-size:18px;white-space:nowrap}
+.rank-entry em{color:white;font-style:normal;background:#437620;padding:1px 7px;border-radius:12px;font-size:14px}

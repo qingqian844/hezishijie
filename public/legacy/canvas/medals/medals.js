@@ -205,6 +205,77 @@
     button(nav,'登记隐卫',()=>go('trial-guard','medals',true));
     button(nav,'公民勋章册',()=>{page='town';stage=null;draw(ctx,false);},'quiet');
   }
+  function validRanking(r,wall){
+    const count=n=>Number.isInteger(n)&&n>0&&n<=ids.length;
+    if(!r||r.account!==wall.account||r.server!==wall.server||r.scene!==wall.scene||
+       !Number.isSafeInteger(r.total)||r.total<0||!Array.isArray(r.rows)||r.rows.length!==Math.min(10,r.total)||
+       !r.mine||r.mine.count!==wall.rows.filter(m=>m.owned).length)return false;
+    const {mine,rows,total}=r;
+    if(mine.count===0?mine.rank!==null:!Number.isInteger(mine.rank)||mine.rank<1||mine.rank>total)return false;
+    let matches=0;
+    for(let i=0;i<rows.length;i++){
+      const row=rows[i],last=rows[i-1];
+      if(!row||typeof row.mine!=='boolean'||typeof row.name!=='string'||!row.name.trim()||!count(row.count)||
+         (last&&row.count>last.count)||row.rank!==(last?.count===row.count?last.rank:i+1))return false;
+      if(row.mine&&(++matches>1||row.rank!==mine.rank||row.count!==mine.count))return false;
+    }
+    if(!mine.count)return !matches;
+    const ahead=rows.filter(row=>row.count>mine.count).length;
+    if(ahead<rows.length&&mine.rank!==ahead+1||ahead===rows.length&&mine.rank<=ahead)return false;
+    return matches===1||total>rows.length&&mine.count<=rows.at(-1).count;
+  }
+  async function ranking(ctx){
+    const {source:{wall},el,$,list,nav,note,button,go}=ctx;
+    const pending=el('p','正在清点勋章…','check');
+    $('title').textContent='勋章排行榜';
+    paint(list,read());
+    list.className='ranking';
+    list.setAttribute('aria-label','勋章排行榜');
+    list.replaceChildren(pending);
+    nav.replaceChildren();
+    note('只统计已领取的不同勋章。');
+    function controls(label){
+      nav.replaceChildren();
+      button(nav,'返回勋章册',()=>draw(ctx,false),'quiet');
+      if(label)button(nav,label,()=>ranking(ctx),'accept');
+      button(nav,'关闭荣誉墙',()=>go(),'quiet');
+    }
+    controls();
+    const current=()=>{
+      const p=root.parent.BoxAPI.getProfile();
+      return pending.isConnected&&p?.account===wall.account&&p.server===wall.server&&
+        p.scene===wall.scene&&root.parent.BoxScenes.current===wall.scene;
+    };
+    try{
+      const data=await root.BoxAPI.request('/api/medals/rank',{method:'GET',adoptProfile:false});
+      if(!current())return;
+      const r=data?.ranking;
+      if(!validRanking(r,wall))throw Error('ranking');
+      const {rows,total,mine}=r;
+      controls('刷新榜单');
+      list.replaceChildren();
+      if(!rows.length)list.append(el('p','还没有人上榜。回勋章册领取第一枚勋章吧！','check'));
+      for(const row of rows){
+        const line=el('article',null,'rank-entry'+(row.mine?' mine':''));
+        const order=el('b',String(row.rank),'place');
+        order.setAttribute('aria-label','第 '+row.rank+' 名');
+        if(row.rank<=3)order.className+=' podium place-'+row.rank;
+        const label=el('span',row.name,'rank-name');
+        label.title=row.name;
+        line.append(order,label);
+        if(row.mine)line.append(el('em','我'));
+        line.append(el('strong',row.count+' 枚'));
+        list.append(line);
+      }
+      note('我的收藏 · '+mine.count+' 枚   '+(mine.rank?'第 '+mine.rank+' 名':'暂未上榜')+'    共 '+total+' 人上榜'+
+        '\n本机各站台合榜，展示前十位。只算已领的不同勋章，数量相同并列。');
+    }catch{
+      if(!current())return;
+      controls('重读榜单');
+      list.replaceChildren(el('p','还没核对上榜单。可重新读取，或回勋章册刷新。','check'));
+      note('收藏不受影响。',true);
+    }
+  }
   function draw(ctx,showReceipt=true){
     const {source,el,button,nav,note,list,go,send,refresh,check,$}=ctx;
     const {wall}=source,camp=wall.camp,receipt=showReceipt&&source.receipt;
@@ -215,6 +286,8 @@
     const rival=m=>!m.owned&&(camp.side===1&&m.id==='50001'||camp.side===2&&m.id==='50002');
     const available=wall.rows.filter(m=>!rival(m)).length;
     list.replaceChildren();nav.replaceChildren();
+    list.setAttribute('aria-label','我的勋章');
+    button(nav,'勋章排行榜',()=>ranking(ctx),'rank-tab');
     const traffic=page==='traffic',jobs=page==='career';
     list.className=teams?'teams':rings?'rings':traffic?'traffic':jobs?'careers':'';
     const look=read(wall.look);

@@ -1226,3 +1226,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/achievements` 要求本人当前会话在公共场景。返回 `profile` 和 `achievements`，含当前站台、场景、隐卫状态、密令和五项 `groups`。每组带条件、各章首胜数及持有情况、奖励、已有收据与可领状态，满足条件时提供本轮 `ticket`。
 - `POST /api/achievements/action` 仅收 `{action:"collect",id,server,scene,ticket,requestId,confirmed:true}`。组名为 `school / swamp / desert / sea / hero`。事务内按本人首胜与持章重新核对，复查站台、场景、版本、空闲状态、同款盒帽持有与寄售。法宝逐件入库，更新密令、精力道具或盒帽，与 `kunta_achievements` 按人按组唯一的收据一起提交。相同请求重放原据，不同请求不得再领同组。回包不明时先读原接口核对。
+
+### 第 506 批 · 勋章排行榜
+
+`GET /api/medals/rank` 在当前荣誉墙会话内只读，拒绝额外查询参数。返回 `ranking`，内含本人账号、站台、场景、可见上榜人数 `total`、本人 `mine:{count,rank}`、榜单 `rows`。本人零枚时名次为 `null`。每项只含 `name,count,rank,mine`，最多十项。不会返回其他公民的账号、背包或勋章明细，不更改荣誉墙版次。

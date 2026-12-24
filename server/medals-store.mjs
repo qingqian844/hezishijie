@@ -35,7 +35,8 @@ const seal=(...values)=>createHash('sha256').update(JSON.stringify(values)).dige
 const entries=p=>Array.isArray(p.inventory?.medals)?p.inventory.medals:[];
 const owns=(p,id)=>entries(p).some(v=>String(Array.isArray(v)?v[0]:v)===id);
 export function publicMedals(p){
-  return catalog.filter(m=>owns(p,m.id)).map(({id,name})=>({id,name,worn:p.medal===id}));
+  const owned=new Set(entries(p).map(v=>String(Array.isArray(v)?v[0]:v)));
+  return catalog.filter(m=>owned.has(m.id)).map(({id,name})=>({id,name,worn:p.medal===id}));
 }
 export function wornMedal(p){
   const id=p?.medal;
@@ -108,6 +109,37 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     if(!actor||actor.scene!==p.scene||actor.server!==p.server||(actor.owner||'')!==(p.visitOwner||'')||
       (actor.teamId??null)!==(p.visitTeamId??null))fail('SCENE','请等场景同步后重新打开荣誉墙。');
     return p;
+  }
+  // All local stations share one collection. Count exactly what a public
+  // card would show. No timestamps, worn state or pending awards enter ties.
+  const collections=db.prepare(`SELECT account,json_extract(profile,'$.name') AS name,
+    json_extract(profile,'$.inventory.medals') AS medals FROM users u
+    WHERE json_type(profile,'$.inventory.medals')='array'
+      AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE b.actor=? AND b.target=u.account)
+      AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE b.target=? AND b.actor=u.account)
+    ORDER BY u.account`);
+  function getMedalRanking(account,ctx){
+    const p=current(account,ctx),mine={count:publicMedals(p).length,rank:null};
+    // Keep at most ten names per score, even in a tie across the cutoff.
+    const buckets=new Map(),rows=[];
+    for(const r of collections.iterate(account,account)){
+      const count=publicMedals({inventory:{medals:JSON.parse(r.medals)}}).length;
+      if(!count)continue;
+      if(!buckets.has(count))buckets.set(count,{size:0,entries:[]});
+      const group=buckets.get(count);
+      if(++group.size<=10)group.entries.push({name:r.name,count,mine:r.account===account});
+    }
+    let total=0;
+    for(const count of [...buckets.keys()].sort((a,b)=>b-a)){
+      const {entries,size}=buckets.get(count),rank=total+1;
+      if(count===mine.count)mine.rank=rank;
+      for(const entry of entries){
+        if(rows.length===10)break;
+        rows.push({...entry,rank});
+      }
+      total+=size;
+    }
+    return {ranking:{account,server:p.server,scene:p.scene,total,mine,rows}};
   }
   const saved=account=>one('SELECT * FROM medal_wall WHERE account=?',account)||{rules:0,serial:0};
   function wall(p,state=saved(p.account)){
@@ -192,5 +224,5 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
       return {profile,wall:next,receipt,replayed:false};
     });
   }
-  return {getMedals,medalsAction,markRulesRead,hasDutyCredit,recordDutyCredit,hasTrafficCredit,recordTrafficCredit};
+  return {getMedals,getMedalRanking,medalsAction,markRulesRead,hasDutyCredit,recordDutyCredit,hasTrafficCredit,recordTrafficCredit};
 }
