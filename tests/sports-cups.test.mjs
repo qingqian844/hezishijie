@@ -128,3 +128,123 @@ test('五季总榜 · 点击四队可看十四场，切周、刷新、逐项返�
   assert.equal(ui.btn('隐卫冲冲冲').attrs['aria-pressed'],'true');assert.ok(ui.btn('看上周'));
   assert.equal(ui.requests.length,2);assert.equal(ui.messages.length,0);assert.equal(read(guest).team,null);
 });
+
+function finals(t){
+  const g=makeRound(t),{store,read,week,player}=g;
+  const claim=(p,kind='finale')=>({action:'claim',kind,ticket:read(p).ticket,week,requestId:randomUUID()});
+  const send=(p,body)=>store.sportsAction(p.account,body,p.context);
+  const teammate=(name,i)=>{
+    const p=player(name,'1'),v=read(p);
+    send(p,{action:'join',ticket:v.ticket,answers:v.questions.map(q=>q.teams.indexOf(i)),requestId:randomUUID()});
+    return p;
+  };
+  const starter=p=>store.chooseStarterEgg(p.account,'dropBaby','manual');
+  const rows=p=>g.db.prepare("SELECT count(*) n FROM sports_claims WHERE account=? AND kind='champion'").get(p.account).n;
+  return {...g,claim,send,teammate,starter,rows};
+}
+
+test('五季总冠军礼 · 第五季决出总冠军，第一季原赢家保留资格，队员须在结算前加入',async t=>{
+  const g=finals(t),{group:[first,,loser,overall],store,scores,week,at,read,claim,send,teammate,starter,rows}=g;
+  scores();at(SPORTS_WEEK-1);
+  const mate=teammate('同桌',3);
+  assert.throws(()=>send(overall,claim(overall)),{code:'SPORTS_WINNER'});
+  at(SPORTS_WEEK);
+  const late=teammate('明早',3);
+  assert.deepEqual(read().cups.last.winners,[overall.id]);
+  assert.deepEqual(read().season.last.winners,[first.id]);
+  for(const p of [loser,first,late]){
+    assert.equal(read(p).finale.eligible,false);
+    assert.throws(()=>send(p,claim(p)),{code:'SPORTS_WINNER'});
+  }
+  assert.equal(read(overall).prizes.last.champion.eligible,false);
+  assert.throws(()=>send(overall,claim(overall,'champion')),{code:'SPORTS_WINNER'});
+  assert.deepEqual(read(mate).finale,{week,eligible:true,needsStarter:true,claimed:false,via:null});
+  const req=claim(mate);
+  assert.throws(()=>send(mate,req),{code:'SPORTS_CHOOSE_STARTER'});
+  starter(mate);starter(overall);starter(first);
+  const api=await activityApi(t,g);
+  const post=body=>api(mate,'sports/action',body);
+  assert.equal((await post({...req,team:overall.id})).code,'SPORTS_FORM');
+  assert.equal((await post(claim(overall))).code,'SPORTS_STALE');
+  const before=mate.profile(),wallet=store.getBoxCrystals(mate.account).boxCrystals;
+  const pair=await Promise.all([post(req),post(req)]);
+  assert.deepEqual(pair.map(r=>r.replayed).sort(),[false,true]);
+  assert.deepEqual(pair[0].receipt,pair[1].receipt);
+  const {receipt:r,sports:v,profile}=pair[0];
+  assert.equal(r.kind,'finale');assert.equal(r.team,overall.id);
+  assert.deepEqual(v.finale,{week,eligible:true,needsStarter:false,claimed:true,via:'finale'});
+  assert.equal(v.prizes.last.champion.claimed,false);
+  assert.equal(profile.coins,before.coins+10000);assert.equal(profile.athlete.equipped,false);
+  assert.equal(store.getSpirits(mate.account).spirits.eggs.at(-1).eggId,r.eggId);
+  assert.equal(store.getHome(mate.account).home.themeInventory[0].id,r.copyId);
+  assert.deepEqual(store.getBoxCrystals(mate.account).boxCrystals,wallet);
+  const dressed=store.setBackpackTitle(mate.account,{id:'athlete',equipped:true}).profile;
+  assert.equal(store.wornTitle(dressed),'奥运健将');
+  assert.equal(rows(mate),1);assert.throws(()=>send(mate,claim(mate)),{code:'SPORTS_CLAIMED'});
+  assert.equal(send(first,claim(first,'champion')).receipt.kind,'champion');
+  assert.equal(send(overall,claim(overall)).receipt.kind,'finale');
+  at(2*SPORTS_WEEK);
+  assert.deepEqual(send(mate,req).receipt,r);
+  assert.throws(()=>send(mate,claim(mate)),{code:'SPORTS_EXPIRED'});
+  assert.equal(mate.profile().coins,dressed.coins);assert.equal(rows(mate),1);
+});
+
+test('五季总冠军礼 · 四队并列，两入口先后领取与旧收据重启均只发一份',t=>{
+  const {group,week,at,read,db,claim,send,starter,rows,filename,actors,now}=finals(t);
+  for(const p of group){
+    db.prepare('INSERT INTO sports_scores VALUES(?,?,?,?,?)').run(p.account,week,'craft',42,1);
+    starter(p);
+  }
+  at(SPORTS_WEEK);
+  const reader=createStore({filename,now,getLiveActor:(account,ctx)=>actors.get(account)?.sessionId===ctx.sessionId?actors.get(account):null});
+  t.after(()=>reader.close());
+  for(const [i,p] of group.entries()){
+    const first=claim(p,i%2?'champion':'finale'),other=claim(p,i%2?'finale':'champion');
+    const before=p.profile(),won=send(p,first);
+    assert.equal(read(p).finale.claimed,true);
+    assert.equal(read(p).prizes.last.champion.claimed,true);
+    assert.equal(read(p).finale.via,first.kind);
+    assert.throws(()=>send(p,other),{code:'SPORTS_CLAIMED'});
+    assert.throws(()=>send(p,{...other,requestId:first.requestId}),{code:'SPORTS_REUSE'});
+    const retry=reader.sportsAction(p.account,first,p.context);
+    assert.equal(retry.replayed,true);assert.deepEqual(retry.receipt,won.receipt);
+    assert.equal(retry.profile.coins,before.coins+10000);assert.equal(rows(p),1);
+    assert.equal(reader.getHome(p.account).home.themeInventory.length,1);
+  }
+});
+
+test('五季总冠军礼 · 掉线、异站与存档失败不发奖，原界面只核对同一笔',async t=>{
+  const g=finals(t),{group:[,,,p],db,scores,at,store,claim,starter,rows,actors,send}=g;
+  scores();at(SPORTS_WEEK);starter(p);const req=claim(p);
+  p.visit('1',20);assert.throws(()=>send(p,req),{code:'SPORTS_STALE'});p.visit('1');
+  const live=actors.get(p.account);actors.delete(p.account);
+  assert.throws(()=>send(p,req),{code:'SPORTS_ROOM'});actors.set(p.account,live);
+  const payload=()=>store.getSports(p.account,p.context);
+  const before=payload();
+  db.exec("CREATE TRIGGER abort_final BEFORE INSERT ON sports_claims BEGIN SELECT RAISE(ABORT,'give up'); END");
+  assert.throws(()=>send(p,req),/give up/);db.exec('DROP TRIGGER abort_final');
+  assert.deepEqual(payload(),before);assert.equal(rows(p),0);
+  assert.equal(store.getSpirits(p.account).spirits.eggs.length,1);
+  assert.equal(store.getHome(p.account).home.themeInventory.length,0);
+  const open=async()=>{
+    const ui=counter('sports','1','#wings',{},structuredClone(before.profile));
+    await ui.reply(structuredClone(before));ui.btn('五季总榜').click();
+    ui.btn('总冠军礼 · 可领').click();ui.btn('回到五季总榜').click();
+    assert.ok(ui.btn('看上周'));ui.btn('总冠军礼 · 可领').click();
+    const btn=ui.btn('领取总冠军礼');btn.click();btn.click();
+    assert.equal(ui.requests.length,2);
+    return ui;
+  };
+  const ui=await open(),posted=ui.requests.at(-1).body,paid=send(p,posted);
+  ui.pending.shift().reject(Error('断线'));await new Promise(resolve=>setImmediate(resolve));
+  ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,posted);
+  await ui.reply(send(p,posted));assert.match(ui.byId('hint').textContent,/已核对收据，未重复发放/);
+  assert.equal(ui.adopted.length,1);assert.equal(rows(p),1);
+  ui.btn('去佩戴称号').click();assert.equal(ui.messages.at(-1).destination,'sportsTitle');
+  for(const change of [d=>d.receipt.coinsAfter++,d=>d.sports.finale.week++,d=>d.sports.finale.claimed=false,
+    d=>d.sports.finale.needsStarter=true,d=>d.sports.finale.via='champion',d=>d.sports.cups.last.winners=[]]){
+    const view=await open(),bad=structuredClone(paid);
+    bad.receipt.requestId=view.requests.at(-1).body.requestId;change(bad);await view.reply(bad);
+    assert.equal(view.adopted.length,0);assert.match(view.byId('hint').textContent,/收据没有核对/);
+  }
+});

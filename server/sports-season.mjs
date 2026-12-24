@@ -58,7 +58,7 @@ function ranked(rows,compare){
 
 // 7k7k 500648 describes the gold/silver/bronze tiebreak. Our five
 // replay schedules share a Beijing week. Only cups are comparable;
-// don't sum raw scores from different currencies or issue another prize.
+// the trophy is shared with the first season. Raw currencies never mix.
 export function sportsCupStandings(teams,seasons){
   function combine(key){
     const sets=seasons.map(season=>season[key]);
