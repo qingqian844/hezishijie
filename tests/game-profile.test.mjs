@@ -2222,3 +2222,27 @@ test('暑期活跃星 · 只认当前集星页和本人，前往挑战只开车�
  send('10372');send('10371',{server:1});await flush();assert.equal(seen,undefined);
  send('10371');await flush();assert.deepEqual(seen,['10371']);assert.equal(scope.frame(),null);
 });
+
+test('暑期蛋 · 只有自己的小屋和当前领取页能开孵化箱，导航不代领或孵化',async()=>{
+ const url=source.match(/canvas\/summer-pets\/index\.html\?v=video-\d+/)[0];
+ const {e,confirm}=toolbarGame('spiritRoom');
+ let owner='other';
+ e.ctx.BoxSocial={close(){},ownerForScene:()=>owner};
+ e.ctx.BoxGame.openActivity('summerEgg','冰冰小不点');assert.equal(e.requests.length,0);
+ owner=e.serverProfile.account;
+ e.ctx.BoxGame.openActivity('summerEgg','冰冰小不点');await confirm('spiritRoom',url.slice(7));
+ for(const dest of ['eggs','storage','album','starter']){
+  const {e,scope,frame,send}=sagaRoute(url,'spiritRoom','summerEgg'),w=e.ctx,calls=[];
+  let room='other';
+  w.BoxSocial={close(){},ownerForScene:()=>room};
+  w.BoxCompanions={close(){},openIncubator:(load,id)=>calls.push(['eggs',load,id]),
+   openAlbum:id=>calls.push(['album',id]),openSpirits:()=>calls.push(['starter']),openTreasuryStorage:()=>calls.push(['storage'])};
+  send(dest);room=e.serverProfile.account;
+  send(dest,{server:1});send(dest,{account:'other'});send(dest,{},{source:{}});send(dest,{},{origin:'https://other.test'});
+  for(const bad of ['hatch','claim','frostDrop','instantHatch','buyEgg'])send(bad);
+  frame.setAttribute('src',url+'#other');send(dest);frame.setAttribute('src',url);
+  assert.equal(scope.frame(),frame);assert.deepEqual(calls,[]);
+  send(dest);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  assert.deepEqual(calls,[dest==='eggs'?['eggs',true,'frostDrop']:dest==='album'?['album','frostDrop']:[dest]]);
+ }
+});

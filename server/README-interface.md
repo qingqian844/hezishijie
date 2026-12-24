@@ -1247,3 +1247,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/summer-stars` 新增 `summerStars.ties`。已同步的本人农场完成成熟作物的 `POST /api/farm/action` 收获时，在原收获事务写入 `summer_marks`，随收据返回 `summer:{kind:"ties",source,day,amount:2,lit,stars,plot,plantedAt}`。`source` 为本次服务端收获编号。客户端不能传入达人项目、数量或日期。不回填过往收获。
 - 同一角色、地块和播种时间的收获记录建条件唯一索引。带相同地块、播种时间和作物编号的重试先检查本人房间和旧收据，返回原来的 `receiptId`、`summer` 及当前农场，标注 `replayed:true`。两项活动同时命中时仍是同一笔收获。客户端核对人物、站台、作物、来源、数量和日期，只在新收获时飘字。
+
+### 第 510 批 · 暑期免费精灵蛋
+
+- 仅本人精灵小屋的 `GET /api/spirits` 带 `spirits.summerEgg`，含固定精灵编号 `id`、是否须先选初始蛋 `starter`、仓库余位标记 `space` 和原始收据 `claimed`。其他玩家访问时看不到这项私人领取记录。
+- `POST /api/spirits/action` 新增 `{action:"claimSummerEgg",server,requestId,expectedRevision,confirmed:true}`。服务器核对会话、房主、站台、人物版本、初始蛋与空间，发一枚未开始的手动蛋。品种、数量和价格不从客户端读取。返回 `claimed:{id,eggId,server,requestId,expectedRevision,claimedAt}` 和 `replayed`，与精灵状态、人物版本同一事务写入。
+- 重发同一笔原单，即使已孵出或放生，也只查回收据和当前状态。另一笔不得重新领取。孵化、取回、携带和参加试炼均走原接口。

@@ -774,6 +774,7 @@
   }
   const trialScenes=['','boxSchool','illusionSwamp','illusionSwamp','gravelDesert','boxSchool','deepSea',
     'gravelDesert','jurassicForest','blackHole','deepSea','illusionSwamp','gravelDesert','deepSea','jurassicForest'];
+  const summerEggPage='canvas/summer-pets/index.html?v=video-510';
   const summerStarsPage='canvas/summer-stars/index.html?v=video-509';
   function openSummerStars(){
     const p=window.BoxAPI.getProfile();
@@ -813,6 +814,17 @@
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='summerEgg'){
+      const a=journeyActor(target,true);
+      if(!a||scene!=='spiritRoom'||a.owner!==a.account||a.teamId||
+         $('#game2 iframe')?.getAttribute('src')!==summerEggPage||!['eggs','storage','album','starter'].includes(v))return;
+      closeFrame();stop();
+      const c=window.BoxCompanions;
+      if(v==='eggs')return c?.openIncubator(true,'frostDrop');
+      if(v==='album')return c?.openAlbum('frostDrop');
+      if(v==='storage')return c?.openTreasuryStorage();
+      return c?.openSpirits();
+    }
     if(rule==='achievements')return toAchievementGoal(v,target);
     if(rule==='weapon-wall'){
       const from=$('#game2 iframe')?.getAttribute('src');
@@ -3156,6 +3168,11 @@
     }
     if(id==='kitchenPantry'&&scene==='coffee2'||id==='kitchenCook'&&scene==='nongshe'||id==='kitchenInn'&&scene==='inn'){
       stop();return openYinweiFrame('canvas/kitchen/index.html',label,scene);
+    }
+    if(id==='summerEgg'&&scene==='spiritRoom'){
+      const a=npcSyncIdentity();
+      if(a.owner!==a.account||a.teamId)return;
+      stop();return openYinweiFrame(summerEggPage,'冰冰小不点',scene);
     }
     if(id==='spiritTreasure'&&scene==='spiritRoom'){
       stop();const owner=window.BoxSocial?.ownerForScene?.(scene);

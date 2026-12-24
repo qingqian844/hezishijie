@@ -921,3 +921,13 @@
   border:2px solid #693f17;border-radius:16px;color:#46280a;background:linear-gradient(#fffbca,#ffc959)
 }
 .companion-trial .companion-panel .mino-rest:disabled{opacity:.65;filter:grayscale(.6)}
+
+.spirit-room-tools .spirit-room-ice{
+ left:247px;top:290px;width:119px;height:62px;padding:36px 0 0;color:#fff;font:bold 16px/20px "Microsoft YaHei",sans-serif;
+ border-radius:18px;background:url("UI/companions/classic/frostDrop.svg") center top/48px 45px no-repeat,
+ linear-gradient(transparent 36px,#08799b 36px,#155397);filter:drop-shadow(0 2px 0 #cfffff)
+}
+.spirit-room-ice:hover{filter:brightness(1.13) drop-shadow(0 2px #fff)}
+.album-pages.album-expanded{grid-template-rows:repeat(4,1fr);padding:10px 17px;gap:6px}
+.album-expanded .album-slot{font-size:13px;line-height:15px}
+.album-expanded .album-art,.album-expanded .album-secret{width:45px;height:41px;line-height:41px;font-size:28px}

@@ -40,7 +40,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     CREATE TABLE IF NOT EXISTS spirit_trial_results(fight_id TEXT PRIMARY KEY REFERENCES spirit_trial_starts(fight_id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,rules_version TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;`);
   function species(id){const row=SPIRIT_BY_ID.get(id);if(!row)fail(400,'INVALID_SPIRIT','请选择有效的精灵');return row;}
   function starter(id){
-    if(species(id).classic)fail(400,'INVALID_SPIRIT',id==='iceBeard'?'冰胡子来自盒子奥运争霸赛。':id==='moneyCat'?'金钱猫来自小家院子的梦想礼包。':'老精灵蛋来自小屋首领和镜像挑战。');
+    if(species(id).classic)fail(400,'INVALID_SPIRIT',id==='frostDrop'?'冰冰小不点在自己的精灵小屋免费领。':id==='iceBeard'?'冰胡子来自盒子奥运争霸赛。':id==='moneyCat'?'金钱猫来自小家院子的梦想礼包。':'老精灵蛋来自小屋首领和镜像挑战。');
   }
   function enrich(row,cap=R.maxLevel){
     const source=species(row.id);let changed=false;
@@ -151,6 +151,34 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     data.levelGift={id:row.id,eggId:row.eggId,level:offer.highest,claimedAt:now()};
     return {replayed:false,claimed:data.levelGift};
   }
+  // 2013-07-04: the nursery offers a free pet. Locally the player gets
+  // one manual egg after choosing a starter. It has no timer or currency cost.
+  function summerEgg(profile,data){
+    if(profile.scene!=='spiritRoom'||profile.visitOwner!==profile.account||profile.visitTeamId)return;
+    return {id:'frostDrop',starter:needsStarter(profile,data),space:hasEggSpace(profile,data),
+      claimed:data.summerEgg??null};
+  }
+  function claimSummerEgg(profile,data,body,session){
+    if(!safeInt(body.server)||body.server<1||!safeInt(body.expectedRevision)||body.confirmed!==true||
+       typeof body.requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(body.requestId))
+      fail(400,'SUMMER_EGG_FORM','请重新确认领取冰冰小不点。');
+    const live=session?.sessionId&&getLiveActor(profile.account,session);
+    requireNursery(profile,live,body.server,'请回到原站台的本人精灵小屋领冰冰小不点。');
+    const offer=summerEgg(profile,data);
+    if(!offer||live.teamId)fail(409,'SUMMER_EGG_ROOM','请先回到自己的精灵小屋。');
+    if(offer.claimed){
+      const {requestId,server,expectedRevision}=offer.claimed;
+      if(requestId!==body.requestId||server!==body.server||expectedRevision!==body.expectedRevision)
+        fail(409,'SUMMER_EGG_TAKEN','这枚暑期蛋已领取，请查看记录。');
+      return {replayed:true,claimed:offer.claimed};
+    }
+    if(profile.revision!==body.expectedRevision)fail(409,'SPIRIT_CHANGED','精灵资料已变化，请重新确认。');
+    if(offer.starter)fail(409,'SUMMER_EGG_STARTER','请先选好初始精灵蛋。');
+    const row=egg(profile,data,offer.id,false,'manual');
+    data.summerEgg={id:row.id,eggId:row.eggId,claimedAt:now(),server:profile.server,
+      requestId:body.requestId,expectedRevision:body.expectedRevision};
+    return {replayed:false,claimed:data.summerEgg};
+  }
   function restOffer(account,time){
     const trialUntil=activeTrial(account,time)?.expiresAt??null;
     return {price:trialUntil===null?R.restPrice:0,trialUntil};
@@ -201,7 +229,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
         for(const point of mirror.entries)point.rematch=point.won&&canRepeat(data,point.key,week);
       }
     }
-    return {version:1,event,...(gift&&{levelGift:gift}),restOffer:restOffer(profile.account,time),...(course&&{course}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),mino:minoView(data,profile.scene,time),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
+    return {version:1,event,...(gift&&{levelGift:gift}),summerEgg:summerEgg(profile,data),restOffer:restOffer(profile.account,time),...(course&&{course}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),mino:minoView(data,profile.scene,time),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       ...(data.classroom?.active&&{classmate:data.classroom.active.instanceId}),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
@@ -444,7 +472,7 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     return events;
   }
   function spiritAction(account,body,session={}){
-    const allow={claimLevelEgg:['action','id','server','confirmed','expectedRevision'],collectMirrorEgg:['action','point'],buyCourseEntry:['action','requestId','day','stage','entries','confirmed','price','currency','walletRevision'],
+    const allow={claimSummerEgg:['action','server','confirmed','expectedRevision','requestId'],claimLevelEgg:['action','id','server','confirmed','expectedRevision'],collectMirrorEgg:['action','point'],buyCourseEntry:['action','requestId','day','stage','entries','confirmed','price','currency','walletRevision'],
       openCourseChest:['action','fightId','choice'],buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],shareTraining:['action','instanceId','startedAt','week','door','enabled','previous','audience'],finishTraining:['action','instanceId'],rest:['action','instanceId','confirmed','expectedRevision','price','trialUntil'],evolve:['action','instanceId','expectedRevision'],changeLook:['action','instanceId','appearance','expectedRevision'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action'],
       startMino:['action','previous','day','used','server','confirmed'],
       openMinoChest:['action','id','server','confirmed'],escortMino:['action','id','server','confirmed']};
@@ -463,7 +491,11 @@ export function createSpiritStore({purchaseBoxCrystalItem,getBoxCrystals,activeT
     if(body.action==='startFight'&&body.mode==='friendship')accepted.push('owner','challenge');
     fields(body,accepted);
     return transaction(()=>{const profile=requireProfile(account),data=read(account);expired(data);migrate(profile,data);let extra={},message='';
-      if(body.action==='claimLevelEgg'){
+      if(body.action==='claimSummerEgg'){
+        extra=claimSummerEgg(profile,data,body,session);
+        message=extra.replayed?'已核对原来的暑期蛋。':'冰冰小不点的蛋已放入孵化箱。';
+        if(extra.replayed)return response(profile,data,{message,...extra});
+      }else if(body.action==='claimLevelEgg'){
         extra=claimLevelGift(profile,data,body,session);
         message=extra.replayed?'已领过这枚成长礼。':'成长礼已放入孵化箱。';
         if(extra.replayed)return response(profile,data,{message,...extra});

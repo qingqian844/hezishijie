@@ -29,7 +29,9 @@ const oldPets=Object.freeze([
   ['iceCone','冰冰小甜筒','water','水',116,82,15,14,12,'冰花飞舞','冰糖弹'],
   ['moneyCat','金钱猫','thunder','雷',103,85,18,12,15,'金币雷鸣','金豆弹'],
   // Ice Beard's name and egg are documented. Its artwork, water type and stats are local.
-  ['iceBeard','冰胡子','water','水',114,82,16,14,12,'冰川之息','冰珠弹']
+  ['iceBeard','冰胡子','water','水',114,82,16,14,12,'冰川之息','冰珠弹'],
+  // Free summer gift on 2013-07-04. Water type, skills, art and stats are local.
+  ['frostDrop','冰冰小不点','water','水',108,85,16,13,14,'碎冰飞旋','冰露弹']
 ].map(([id,name,element,elementName,hp,mp,attack,defense,speed,skill,quick])=>Object.freeze({
   id,name,element,elementName,classic:true,quick,base:Object.freeze({hp,mp,attack,defense,speed}),
   image:'/legacy/UI/companions/classic/'+id+'.svg',egg:'/legacy/UI/companions/egg-'+element+'-v1.png',
