@@ -552,6 +552,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     bountyFriend:(a,b)=>a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',...[a,b].sort())&&!social.isSocialBlocked(a,b),
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
     persist,
+    purchaseBoxCrystalItem:boxCrystals.purchaseBoxCrystalItem,
     spendBoxCrystals:boxCrystals.spendBoxCrystals,getBoxCrystals:boxCrystals.getBoxCrystals,
     getTowerMissionScope:yinweiMissions.getYinweiTowerMissionScope,onTowerCompleted:yinweiMissions.recordYinweiTowerVictory,
     isOtherCombatBusy:account=>{

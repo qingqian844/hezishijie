@@ -243,7 +243,7 @@ function becomeEnvoy(x,a=x.a){
   a.visit('boxSchool');
   return receipt;
 }
-test('密使扭蛋币 · 普通一枚加体验两枚，旧胜场不补发，三枚抽一次，跨周仍按原流水',t=>{
+test('密使扭蛋币 · 普通一枚加体验两枚，旧胜场不补发，有效期内两枚抽一次，跨周仍按原流水',t=>{
   const x=fixture(t),{a,b,tick}=x;a.enroll();b.enroll();
   const first=a.fight();assert.equal(first.receipt.fortune.capsules,undefined);
   becomeEnvoy(x);
@@ -255,13 +255,15 @@ test('密使扭蛋币 · 普通一枚加体验两枚，旧胜场不补发，三�
   assert.equal(a.act(second.body).replayed,true);assert.equal(a.board().capsules.balance,3);
   assert.equal(a.act(first.body).replayed,true);assert.equal(a.board().capsules.balance,3);
   const pay={action:'spin',id:'capsule',ticket:now.ticket,requestId:randomUUID()};
-  const used=a.claim(pay);assert.equal(used.receipt.spent,3);assert.equal(used.receipt.balance,0);
+  assert.equal(now.capsules.price,2);
+  const used=a.claim(pay);assert.equal(used.receipt.spent,2);assert.equal(used.receipt.balance,1);
   assert.equal(used.fortune.capsules.earnedToday,3);assert.equal(used.fortune.capsules.draws,1);
-  assert.equal(a.claim(pay).replayed,true);assert.equal(a.board().capsules.balance,0);
+  assert.equal(a.claim(pay).replayed,true);assert.equal(a.board().capsules.balance,1);
   assert.equal(b.fight().receipt.fortune.points,2);assert.equal(b.board().capsules.balance,1);
   tick(7*day);a.visit('boxSchool',2);
   assert.equal(a.board().capsules.earnedToday,0);assert.equal(a.board().capsules.draws,1);
-  a.fight();assert.equal(a.board().capsules.balance,1);assert.equal(a.board().capsules.envoyToday,0);
+  assert.equal(a.board().capsules.price,3);assert.equal(a.board().capsules.balance,1);
+  a.fight();assert.equal(a.board().capsules.balance,2);assert.equal(a.board().capsules.envoyToday,0);
 });
 
 test('密使扭蛋币 · 第七场不加赠，仍只算六场运气和一份副本首通，界面逐笔核对',async t=>{
@@ -318,4 +320,142 @@ test('密使扭蛋币 · 加赠写入中断回滚到末回合，恢复后只入�
   assert.throws(()=>a.act({...turn,capsules:2}),{code:'KUNTA_FIELDS'});
   assert.equal(a.act(turn).kunta.expedition.receipt.fortune.capsules,2);assert.equal(a.act(turn).replayed,true);
   assert.equal(a.board().capsules.balance,2);
+});
+
+function machine(x,coins=20000){
+  const {store,db,a}=x,{account}=a;a.enroll();
+  db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',?) WHERE account=?").run(coins,account);
+  const exchange=quantity=>store.exchangeBoxCrystals(account,{quantity,requestId:randomUUID(),coinsPerCrystal:1000});
+  const pay=()=>{
+    const {ticket,crystals:{price,balance,revision}}=a.board();
+    return {action:'spin',id:'capsule:crystals',currency:'crystals',price,ticket,expectedBalance:balance,
+      walletRevision:revision,confirmed:true,requestId:randomUUID()};
+  };
+  const spin=()=>({action:'spin',id:'capsule',ticket:a.board().ticket,requestId:randomUUID()});
+  const left=()=>store.getBoxCrystals(account).boxCrystals;
+  const payments=()=>db.prepare("SELECT * FROM box_crystal_shop_receipts WHERE account=? AND item_id='kunta:capsule'").all(account);
+  return {pay,spin,exchange,left,payments};
+}
+
+test('隐卫扭蛋 · 旧次数按原价保留，密使刚好两枚能扭，过期同一颗蛋不补扣',t=>{
+  const x=fixture(t),{a,tick,now,db}=x,{spin}=machine(x);
+  for(let n=0;n<3;n++)a.fight();
+  db.prepare("UPDATE kunta_state SET data=json_set(data,'$.capsules',json(?)) WHERE account=?")
+    .run(JSON.stringify({draws:1,wealth:1,blessing:0}),a.account);
+  const before=a.board().capsules;
+  assert.equal(before.spent,3);assert.equal(before.balance,0);assert.equal(before.price,3);
+  const until=becomeEnvoy(x).expiresAt;a.fight();
+  assert.equal(a.board().capsules.spent,3);assert.equal(a.board().capsules.balance,2);
+  tick(until-now()-1);const cmd=spin(),r=a.claim(cmd).receipt;
+  assert.equal(r.spent,2);assert.equal(r.serial,2);assert.equal(r.balance,0);
+  tick(1);const full=a.board().capsules;
+  assert.equal(full.price,3);assert.equal(full.spent,5);assert.equal(full.discounts,1);assert.equal(full.balance,0);
+  assert.deepEqual(a.claim(cmd).receipt,r);assert.equal(a.board().capsules.balance,0);
+  a.fight();assert.equal(a.board().capsules.balance,1);
+});
+
+test('隐卫扭蛋 · 体验到期后原确认作废，即使余额够也不能改扣三枚',t=>{
+  const x=fixture(t),{a,tick,now}=x,{spin}=machine(x);
+  const until=becomeEnvoy(x).expiresAt;a.fight();a.fight();
+  tick(until-now()-1);const cmd=spin();assert.equal(a.board().capsules.price,2);
+  tick(1);assert.throws(()=>a.claim(cmd),{code:'FORTUNE_STALE'});
+  assert.equal(a.board().capsules.balance,4);assert.equal(a.board().capsules.draws,0);
+  assert.equal(a.claim(spin()).receipt.spent,3);assert.equal(a.board().capsules.balance,1);
+});
+
+test('隐卫扭蛋 · 盒晶另行确认，余额不足不动扭蛋币，晚写失败回滚，每份奖品仅有一次实扣',t=>{
+  const x=fixture(t),{a,b,db}=x,{spin,pay,left,exchange,payments}=machine(x);
+  a.fight();a.fight();a.fight();b.enroll();
+  exchange(5);const poor=pay();
+  assert.throws(()=>a.claim(poor),{code:'BOX_CRYSTAL_INSUFFICIENT'});
+  assert.equal(left().balance,5);assert.equal(a.board().capsules.balance,3);
+  exchange(8);assert.throws(()=>a.claim(poor),{code:'FORTUNE_STALE'});
+  const cmd=pay(),prev=a.board(),wallet=left(),other=b.board();
+  for(const fake of [{currency:'coins'},{price:0},{confirmed:false},{id:'capsule'},{spent:1},{requestId:'unknown-request'}])
+    assert.throws(()=>a.claim({...cmd,...fake}),{code:'FORTUNE_FIELDS'});
+  for(const fake of [{walletRevision:0},{expectedBalance:7}])
+    assert.throws(()=>a.claim({...cmd,...fake}),{code:'FORTUNE_WALLET'});
+  assert.throws(()=>b.claim(cmd),{code:'FORTUNE_STALE'});assert.deepEqual(b.board(),other);
+  for(const table of ['box_crystal_shop_receipts','kunta_events','kunta_actions']){
+    db.exec("CREATE TRIGGER jam BEFORE INSERT ON "+table+" BEGIN SELECT RAISE(ABORT,'stuck'); END;");
+    assert.throws(()=>a.claim(cmd),/stuck/);db.exec('DROP TRIGGER jam');
+    assert.deepEqual(left(),wallet);assert.equal(payments().length,0);assert.deepEqual(a.board(),prev);
+  }
+  const paid=a.claim(cmd),r=paid.receipt,c=paid.fortune.capsules;
+  assert.equal(r.spent,0);assert.equal(r.balance,3);assert.equal(r.serial,1);assert.equal(c.draws,1);
+  assert.equal(c.crystalDraws,1);assert.equal(c.discounts,0);assert.equal(c.spent,0);assert.equal(c.balance,3);
+  assert.equal(paid.fortune.total,prev.total);assert.equal(paid.fortune.festival.available,1);
+  assert.equal(paid.profile.coins,7000);assert.deepEqual(paid.boxCrystals,left());assert.equal(left().mallPoints,0);
+  assert.deepEqual(r.payment,{id:payments()[0].id,amount:6,before:13,after:7,revision:wallet.revision+1});
+  assert.equal(payments()[0].request_id,cmd.requestId);assert.equal(payments()[0].crystals_spent,6);
+  assert.equal(a.claim(spin()).receipt.spent,3);assert.equal(left().balance,7);
+  const replay=a.claim(cmd);assert.equal(replay.replayed,true);assert.deepEqual(replay.receipt,r);
+  assert.equal(replay.fortune.capsules.balance,0);assert.equal(replay.fortune.capsules.draws,2);
+  assert.throws(()=>a.claim({...cmd,expectedBalance:6}),{code:'FORTUNE_CONFLICT'});
+  assert.equal(payments().length,1);
+});
+
+test('隐卫扭蛋 · 没有扭蛋币也可独立用六盒晶，双击或同单重发不再扣，新一笔各算一次',async t=>{
+  const x=fixture(t),{a}=x,{pay,spin,left,exchange,payments}=machine(x),call=await activityApi(t,x);
+  exchange(12);
+  assert.throws(()=>a.claim(spin()),{code:'FORTUNE_COINS'});
+  assert.equal(left().balance,12);assert.equal(payments().length,0);
+  const old=pay(),send=b=>call(a,'fortune/action',b);
+  assert.equal((await call(null,'fortune/action',old)).status,401);
+  const [one,two]=await Promise.all([send(old),send(old)]);
+  assert.deepEqual([one.status,two.status],[200,200]);
+  assert.deepEqual([one.replayed,two.replayed].sort(),[false,true]);assert.deepEqual(one.receipt,two.receipt);
+  assert.equal(left().balance,6);assert.equal(payments().length,1);assert.equal(a.board().capsules.draws,1);
+  const next=pay();next.requestId=next.requestId.replaceAll('-','');
+  const done=await send(next);assert.equal(done.status,200);assert.equal(done.receipt.payment.after,0);
+  assert.equal(done.receipt.requestId,next.requestId);assert.equal(done.fortune.capsules.crystalDraws,2);
+  const replay=await send(old);assert.equal(replay.replayed,true);assert.equal(replay.boxCrystals.balance,0);
+  assert.equal(replay.receipt.payment.after,6);assert.equal(replay.receipt.payment.id,one.receipt.payment.id);
+  assert.equal(replay.fortune.total,0);assert.equal(replay.fortune.capsules.spent,0);assert.equal(payments().length,2);
+  assert.equal((await send({...next,requestId:randomUUID()})).status,409);
+});
+
+test('隐卫扭蛋 · 确认单中两种货币独立，断线查原单，钱包只采纳核对过的六盒晶结果',async t=>{
+  const x=fixture(t),{a}=x,{exchange,left,payments}=machine(x),call=await activityApi(t,x);
+  becomeEnvoy(x);a.fight();exchange(7);
+  const accepted=[],scope={key:'wallet'};
+  const ui=counter('fortune','boxSchool','',{BoxCrystals:{capture:()=>scope,accept(data,k){
+    assert.equal(k,scope);accepted.push(data.boxCrystals.balance);return true;
+  }}},a.profile());
+  const click=label=>{const button=ui.btn(label);assert.ok(button&&!button.disabled,label);button.click();};
+  await ui.reply(await call(a,'fortune'));click('扭蛋机 · 2 币');
+  click('扭一次 · 2 枚');assert.match(ui.byId('list').querySelector('.check').textContent,/花 2 枚扭蛋币/);click('再想想');
+  click('扭一次 · 6 盒晶');assert.match(ui.byId('list').querySelector('.check').textContent,/7 盒晶.*1 盒晶/);
+  click('再想想');assert.equal(ui.requests.length,1);assert.equal(payments().length,0);
+  click('扭一次 · 6 盒晶');click('确定');
+  const cmd=ui.requests.at(-1).body;assert.equal(cmd.id,'capsule:crystals');assert.equal(cmd.confirmed,true);
+  assert.equal(cmd.expectedBalance,7);assert.equal(cmd.walletRevision,1);
+  const issued=await call(a,'fortune/action',cmd);assert.equal(issued.status,200);assert.equal(left().balance,1);
+  ui.pending.shift().reject(Error('本地断线'));await new Promise(r=>setImmediate(r));
+  click('核对收据');assert.deepEqual(ui.requests.at(-1).body,cmd);
+  const check=await call(a,'fortune/action',cmd);assert.equal(check.replayed,true);await ui.reply(check);
+  assert.match(ui.byId('hint').textContent,/用了 6 盒晶，余额 1 盒晶/);
+  assert.deepEqual(accepted,[1]);assert.equal(payments().length,1);
+  click('扭一次 · 2 枚');click('确定');const coin=ui.requests.at(-1).body;
+  assert.equal(coin.id,'capsule');assert.equal(coin.currency,undefined);
+  await ui.reply(await call(a,'fortune/action',coin));assert.match(ui.byId('hint').textContent,/用了 2 枚扭蛋币/);
+  assert.equal(payments().length,1);assert.equal(left().balance,1);assert.deepEqual(accepted,[1]);
+});
+
+test('隐卫扭蛋 · 错币种、错价、账后余额或次数不一致的响应不得显示成功',async t=>{
+  const x=fixture(t),{a}=x,{exchange,left,payments}=machine(x);
+  exchange(6);const orig=x.store.getFortune(a.account,a.context);
+  for(const change of [r=>r.receipt.payment.amount++,r=>r.receipt.payment.after++,r=>r.receipt.spent=3,
+    r=>r.receipt.id='capsule',r=>r.fortune.crystals.price=5,r=>r.fortune.capsules.crystalDraws=0,
+    r=>r.boxCrystals.balance++,r=>r.receipt.payment.revision++,r=>delete r.receipt.payment]){
+    const ui=counter('fortune','boxSchool','',{},a.profile());
+    await ui.reply(structuredClone(orig));ui.btn('扭蛋机 · 0 币').click();
+    ui.btn('扭一次 · 6 盒晶').click();ui.btn('确定').click();
+    const request=ui.requests.at(-1).body;
+    const key='affee012-3210-4e9a-8111-fc9aa3001114';
+    const data=structuredClone(a.claim({...request,requestId:key}));
+    data.receipt.requestId=request.requestId;change(data);await ui.reply(data);
+    assert.ok(ui.btn('核对收据'));assert.doesNotMatch(ui.byId('hint').textContent,/第 1 次扭蛋/);
+  }
+  assert.equal(left().balance,0);assert.equal(payments().length,1);
 });

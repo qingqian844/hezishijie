@@ -6,7 +6,18 @@
   const natural=n=>Number.isSafeInteger(n)&&n>=0;
   const valid=rows=>Array.isArray(rows)&&rows.length<=5&&rows.every((p,i)=>p?.rank===i+1&&
     (p.hidden===true?Object.keys(p).length===2:typeof p.mine==='boolean'&&typeof p.name==='string'&&natural(p.points)&&p.points>0));
-  function verify({fortune:v,receipt:r,replayed},body,same){
+  const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
+  function validPayment(c,r,b,replayed,w){
+    if(r.id==='capsule')return !r.payment&&[2,3].includes(r.spent)&&
+      (replayed||r.spent===c.price&&(r.spent===3||c.discounts>0));
+    const p=r.payment;
+    return r.id==='capsule:crystals'&&r.spent===0&&c.crystalDraws>0&&b.currency==='crystals'&&b.price===6&&b.confirmed===true&&
+      typeof p?.id==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(p.id)&&p.amount===6&&
+      natural(p.before)&&natural(p.after)&&p.before===b.expectedBalance&&p.after===p.before-6&&
+      p.revision===b.walletRevision+1&&w?.revision>=p.revision&&
+      (w.revision===p.revision?w.balance===p.after:replayed);
+  }
+  function verify({fortune:v,receipt:r,replayed,boxCrystals:w},body,same){
     if(!same(v)||![v.day,v.period,v.level,v.total,v.weekly,v.today,v.dailyLimit].every(natural)||
        v.day-v.period<0||v.day-v.period>6||v.today>v.dailyLimit||v.total<v.weekly||
        !/^[a-f0-9]{32}$/.test(v.ticket)||!valid(v.current)||!valid(v.last)||!Array.isArray(v.awards)||
@@ -15,14 +26,20 @@
        (i<6?p.id==='level:'+p.level&&natural(p.level)&&natural(p.points)&&p.eligible===(v.level>=p.level&&v.total>=p.points):
         p.id==='week:'+(v.period-7)&&p.rank===v.last.find(x=>x.mine)?.rank&&p.eligible)))return false;
     const c=v.capsules;
-    if(c?.price!==3||![v.nian,c.draws,c.balance,c.wealth,c.blessing].every(natural)||c.wealth+c.blessing>c.draws)return false;
+    if(![2,3].includes(c?.price)||![v.nian,c.draws,c.balance,c.wealth,c.blessing,c.discounts,c.crystalDraws,c.spent].every(natural)||
+       c.wealth+c.blessing>c.draws||c.discounts+c.crystalDraws>c.draws||
+       c.spent!==(c.draws-c.crystalDraws)*3-c.discounts)return false;
+    if(v.crystals===null?w!=null:!natural(w?.balance)||w.balance>1e9||!natural(w.revision)||!natural(w.mallPoints)||
+       v.crystals?.price!==6||v.crystals.balance!==w.balance||v.crystals.revision!==w.revision||
+       w.rules?.initialBalance!==0||w.rules.coinsPerCrystal!==1000||w.rules.towerSkipCost!==2||
+       w.rules.singlePlayerOnly!==true)return false;
     if(!natural(c.envoyToday)||c.envoyToday>v.today||c.earnedToday!==v.today+c.envoyToday||
-       c.earnedToday>c.balance+c.draws*c.price)return false;
+       c.earnedToday>c.balance+c.spent)return false;
     if(!validBook(v.festival,c.draws))return false;
     if(!body)return !r;
     if(!r||r.ticket!==body.ticket||r.id!==body.id||r.server!==v.server||r.scene!==v.scene||!natural(r.day)||r.day>v.day)return false;
     if(body.action==='souvenir')return v.festival.items.some(i=>i.owned&&i.itemId===body.id&&i.name===r.name);
-    if(body.action==='spin')return r.id==='capsule'&&r.spent===3&&natural(r.serial)&&r.serial>0&&
+    if(body.action==='spin')return typeof replayed==='boolean'&&validPayment(c,r,body,replayed,w)&&natural(r.serial)&&r.serial>0&&
       natural(r.balance)&&Object.hasOwn(gifts,r.gift)&&r.serial<=c.draws&&
       (replayed===true||r.serial===c.draws&&r.balance===c.balance&&(r.gift==='nian'?v.nian>0:c[r.gift]>0));
     if(body.action==='unwrap')return Object.hasOwn(packet,r.id)&&r.bands===packet[r.id][0]&&r.orders===packet[r.id][1]&&
@@ -68,10 +85,25 @@
   }
   function drawMachine({source:{fortune:v,receipt:r,replayed},list,nav,note,button,el,go,check,refresh,redisplay}){
     const c=v.capsules,result=r?.action==='spin',slot=el('section','',result?'capsule turning':'capsule');
-    slot.append(el('strong','扭蛋币 ×'+c.balance));
-    const roll=()=>check('花 3 枚扭蛋币，转动一次隐卫扭蛋机？\n当前 '+c.balance+' 枚　·　转动后 '+(c.balance-3)+' 枚',
-      {action:'spin',id:'capsule',ticket:v.ticket},'只用扭蛋币，不消耗盒币、盒晶或运气点。');
-    button(slot,c.balance<3?'还差 '+(3-c.balance)+' 枚':'扭一次 · 3 枚',roll,'crank',c.balance<3);
+    const w=v.crystals,price=c.price;
+    const counts=el('div','','purse');
+    counts.append(el('strong','扭蛋币 ×'+c.balance));
+    if(w)counts.append(el('strong','盒晶 ×'+w.balance));
+    slot.append(counts);
+    const roll=()=>check('花 '+price+' 枚扭蛋币，转动一次隐卫扭蛋机？\n当前 '+c.balance+' 枚　·　转动后 '+(c.balance-price)+' 枚',
+      {action:'spin',id:'capsule',ticket:v.ticket},(price===2?'密使价 · ':'')+'只用扭蛋币，不消耗盒币、盒晶或运气点。');
+    const handles=el('div','','handles');
+    button(handles,c.balance<price?'还差 '+(price-c.balance)+' 枚':'扭一次 · '+price+' 枚',roll,'crank',c.balance<price);
+    if(w){
+      const crystal=()=>check('用 6 盒晶转动一次隐卫扭蛋机？\n当前 '+w.balance+' 盒晶　·　转动后 '+(w.balance-6)+' 盒晶',
+        {action:'spin',id:'capsule:crystals',currency:'crystals',price:6,expectedBalance:w.balance,
+         walletRevision:w.revision,confirmed:true,ticket:v.ticket},'只扣游戏内已有的盒晶，不自动兑换，不消耗扭蛋币。确认后无法撤销。');
+      if(w.balance<6&&wallet?.open)button(handles,'兑换盒晶',()=>{
+        note('返回扭蛋机后点刷新。兑换不会自动扭蛋。');wallet.open();
+      },'crank crystal');
+      else button(handles,'扭一次 · 6 盒晶',crystal,'crank crystal',w.balance<6);
+    }
+    slot.append(handles);
     const book=el('section','','folio packets');
     book.append(el('h2','贺岁好礼　·　累计 '+c.draws+' 次'));
     for(const id of Object.keys(packet)){
@@ -90,7 +122,8 @@
     book.append(row,el('p','重温版概率：财神红包 40% · 福神红包 40% · 年兽 20%','caption'));
     list.append(slot,book);
     const history=replayed||r?.day<v.day?'上次收据：':'';
-    note(result?history+'第 '+r.serial+' 次扭蛋 · '+(r.gift==='nian'?'遇到年兽！可立即迎战，也能留到以后。':'抽到了'+gifts[r.gift]+'！点右边的「拆开」查看。'):
+    const cost=result?(r.payment?'用了 6 盒晶，余额 '+r.payment.after+' 盒晶':'用了 '+r.spent+' 枚扭蛋币，余 '+r.balance+' 枚'):'';
+    note(result?history+'第 '+r.serial+' 次扭蛋 · '+cost+'\n'+(r.gift==='nian'?'遇到年兽！可立即迎战，也能留到以后。':'抽到了'+gifts[r.gift]+'！点右边的「拆开」查看。'):
       r?.action==='unwrap'?history+'拆开'+gifts[r.id]+'，获得 '+loot(r):
       '副本、好友战每日计前 6 场，普通每场 1 枚，密使 2 枚。\n今天获得 '+c.earnedToday+' 枚（含密使加赠 '+c.envoyToday+' 枚），跨周保留。');
     button(nav,'新春法宝 · '+v.festival.available+' 次',()=>{bookOpen=true;redisplay();},'capsule-tab');
@@ -103,7 +136,10 @@
     const {source:{fortune:v,receipt:r},list,nav,note,button,el,go,check,refresh,redisplay}=ui;
     ui.$('title').textContent=bookOpen?'新春法宝':machine?'隐卫扭蛋机':'隐卫运气榜';
     ui.$('rules').textContent=bookOpen?'重温版 · 主法宝只可同时佩戴一件。卸下后仍在隐卫背包中。':
-      machine?'重温版 · 每 3 枚扭蛋币转一次，未拆红包可随时回来领取。':'重温版 · 每周一北京时间零点结榜，前五名下周领奖。同分先达到者在前。领礼包不扣运气点。';
+      machine?(v.capsules.price===2?'密使体验中 · 每次 2 枚扭蛋币':'普通每次 3 枚扭蛋币，密使 2 枚')+'。也可单独选 6 盒晶，未拆红包会保留。':'重温版 · 每周一北京时间零点结榜，前五名下周领奖。同分先达到者在前。领礼包不扣运气点。';
+    if(ui.body?.id==='capsule:crystals'&&scope&&
+       !wallet.accept?.({boxCrystals:ui.source.boxCrystals,profile:ui.source.profile},scope))
+      wallet.refresh?.()?.catch(()=>{});
     if(bookOpen)return drawBook(ui);
     if(machine)return drawMachine(ui);
     const book=el('section','','folio'),prizes=el('section','','folio');
@@ -150,5 +186,5 @@
     }
     button(nav,'刷新',refresh,'quiet');button(nav,'关闭',()=>go(),'quiet');
   }
-  root.BoxCounter({path:'/api/fortune',draw,verify,changes:()=>false});
+  root.BoxCounter({path:'/api/fortune',draw,verify,changes:()=>false,watch:p=>p.coins});
 })(window);

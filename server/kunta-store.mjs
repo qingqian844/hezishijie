@@ -43,7 +43,7 @@ function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(bo
 function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&slot!=='mask'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
-export function createKuntaStore({reservedHat=()=>false,canRescue,rescueTower,bountyFriend,activeTrial=()=>null,trialPeriods,unity,wings,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,isDeploymentDraining}={}){
+export function createKuntaStore({reservedHat=()=>false,canRescue,rescueTower,bountyFriend,activeTrial=()=>null,trialPeriods,unity,wings,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,purchaseBoxCrystalItem=null,isDeploymentDraining}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_item_ranks(
@@ -299,7 +299,7 @@ export function createKuntaStore({reservedHat=()=>false,canRescue,rescueTower,bo
  }
  const crater=createCraterRescue({now,transaction,actor,read,write,persist,one,run,getLiveActor,event,idle,isDeploymentDraining});
  const trailGifts=createTrailGifts({now,transaction,actor,read,write,items,grant,one,all,run,getLiveActor,event,idle,isDeploymentDraining});
- const {getFortune,fortuneAction,record:markFortune,yearBonus}=createFortune({trialPeriods,grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining});
+ const {getFortune,fortuneAction,record:markFortune,yearBonus}=createFortune({activeTrial,walletProjection,purchaseBoxCrystalItem,trialPeriods,grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining});
  const bountyHelp=createBountyHelp({db,actor,read,write,event,friend:bountyFriend});
  const bounties=createBounties({bountyHelp,actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining});
  const expeditions=createExpeditions({bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});

@@ -1265,3 +1265,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/spirits/paradise` 的 `paradise.pets` 接受 `frostDrop` 和 `fireflyTorch`。新增 `paradise.board`，含 `id,today,yesterday,last,eggId,space,ready`。两个日榜分别有 `day,rows,mine`，前十名的行只含 `place,amount,mine,name`，屏蔽关系返回空昵称。未上榜的本人也能查自己的名次和数量。日榜只读成功收取的服务端收据，按北京日、总量降序、末次收取时刻和盒号排序。
 - 在本人院子的 `POST /api/spirits/paradise/action` 增加 `{action:"prize",version:1,server,confirmed:true,day,expectedRevision,requestId}`。只认昨日的北京日编号，不接受客户端指定名次、分数、品种或蛋号。领取时复核站台、会话、本人院子、名次、档案版本和仓库余量。成功发一枚未开始的手动蛋。收据含原单、获奖日、名次、数量、精灵编号、蛋号和领取时间。
 - `spirit_paradise_orders` 增加收取日索引和按账号、获奖日唯一的领奖索引。旧收取记录可以直接查榜。领取、保存精灵和写入收据在同一事务中，原单重放仅返回原收据及当前状态。领奖记录在 `board.last`，不替换 `paradise.last`。`board.eggId` 优先定位最新奖蛋，若已取回则定位仍在孵化箱的同种蛋。
+
+### 第 514 批 · 隐卫扭蛋机的付款与回执
+
+- `GET /api/fortune` 和操作返回顶层本人钱包 `boxCrystals`，`fortune.crystals` 为报价和版本。无钱包时不开放盒晶入口。`fortune.capsules.price` 按有效密使体验返回 2 或 3，`discounts`、`crystalDraws` 是历史优惠次数和盒晶次数，老档缺省为 0。`spent` 只计实际花费的扭蛋币。报价票据绑定场景、会话、日期、余额、身份与档案。
+- `POST /api/fortune/action` 仍用 `{action:"spin",id:"capsule",ticket,requestId}` 支付扭蛋币。用盒晶时换成 `id:"capsule:crystals"`，另需 `currency:"crystals",price:6,confirmed:true,expectedBalance,walletRevision`。两套字段不能混用，报价变化后须重新确认。盒晶收据的 `spent` 是 0，`balance` 仍为扭蛋币，`payment` 给出账单号、扣前扣后盒晶、金额和钱包版本。
+- 盒晶通过已有钱包的专用商品 `kunta:capsule` 和 `kuntaCapsule` 渠道入账，不加商城积分。扣款、三选一结果、法宝可选次数、事件与请求回执同事务。相同原单返回原结果和当前余额，换参数重用单号拒绝。

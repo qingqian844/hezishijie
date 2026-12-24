@@ -48,7 +48,7 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
       const listeners=events[n]?.listeners;
       if(listeners&&listeners.delete(fn)&&!listeners.size)delete events[n];
     },postMessage:msg=>messages.push(msg)};
-  if(app==='sports'||app==='dream-map')host.BoxCrystals=extra.BoxCrystals;
+  if(app==='sports'||app==='dream-map'||app==='fortune')host.BoxCrystals=extra.BoxCrystals;
   if(app==='car-paint')host.BoxInventory=extra.BoxInventory;
   if(app==='playhouse')host.BoxGame=extra.BoxGame;
   const document={body:{},getElementById:byId,createElement:t=>new Element(t)};

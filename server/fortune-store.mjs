@@ -1,5 +1,5 @@
 import {festivalBook,isFestival} from './kunta-festival.mjs';
-import {capsules,useCapsule,validCapsule} from './kunta-capsule.mjs';
+import {capsules,useCapsule,validCapsule,crystalCapsule,crystalOffer} from './kunta-capsule.mjs';
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {awardDojoMaterials} from './kunta-dojo.mjs';
@@ -17,7 +17,7 @@ const fail=(code,message,status=409)=>{throw new ApiError(status,'FORTUNE_'+code
 const ticketFor=(...fields)=>createHash('sha256').update(JSON.stringify(fields)).digest('hex').slice(0,32);
 const rankPrize=(rank,period)=>({id:'week:'+period,rank,bands:12-2*rank,orders:7-rank});
 
-export function createFortune({trialPeriods,grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining}){
+export function createFortune({activeTrial,walletProjection,purchaseBoxCrystalItem,trialPeriods,grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS kunta_fortune_marks(
     account TEXT NOT NULL REFERENCES kunta_state(account) ON DELETE CASCADE,
     kind TEXT NOT NULL,source TEXT NOT NULL,day INTEGER NOT NULL,opponent TEXT,
@@ -101,33 +101,43 @@ export function createFortune({trialPeriods,grant,db,one,all,run,read,write,now,
       (SELECT count(*) FROM kunta_fortune_envoy WHERE account=?) AS extra`,account,account);
     const {n:envoyToday}=one(`SELECT count(*) n FROM kunta_fortune_marks m
       JOIN kunta_fortune_envoy b USING(account,kind,source) WHERE m.account=? AND m.day=?`,account,day);
-    const coins={...capsules(state,earned+extra),envoyToday,earnedToday:today+envoyToday};
+    const envoy=!!activeTrial(account,time);
+    const boxCrystals=purchaseBoxCrystalItem?walletProjection(account):null;
+    const crystals=crystalOffer(boxCrystals);
+    const coins={...capsules(state,earned+extra,envoy),envoyToday,earnedToday:today+envoyToday};
     const festival=festivalBook(all("SELECT item_id FROM kunta_items WHERE account=? AND item_id LIKE 'festival:%'",account),coins.draws);
-    const ticket=ticketFor('fortune:v3',account,session,server,scene,visitOwner,visitTeamId,day,state?.revision,total,today,awards,coins,festival.available);
-    const fortune={account,scene,server,day,period,ticket,level,total,weekly,today,dailyLimit,current,last,awards,festival,capsules:coins,nian:state?.nian?.tickets??0};
-    return {profile,state,time,fortune};
+    const ticket=ticketFor('fortune:v4',account,session,server,scene,visitOwner,visitTeamId,day,state?.revision,total,today,awards,coins,crystals,festival.available);
+    const fortune={account,scene,server,day,period,ticket,level,total,weekly,today,dailyLimit,current,last,awards,festival,capsules:coins,crystals,nian:state?.nian?.tickets??0};
+    return {profile,state,time,fortune,boxCrystals};
   }
   function getFortune(account,ctx){
-    const {profile,fortune}=inspect(account,ctx);
-    return {profile,fortune};
+    const {profile,fortune,boxCrystals}=inspect(account,ctx);
+    return {profile,fortune,boxCrystals};
   }
   function fortuneAction(account,body,ctx){
     const {action,ticket,requestId,id}=body||{};
     const machine=validCapsule(action,id),souvenir=action==='souvenir'&&isFestival(id);
-    if(Array.isArray(body)||Object.keys(body||{}).length!==4||
+    const paid=machine&&id===crystalCapsule;
+    if(Array.isArray(body)||Object.keys(body||{}).length!==(paid?9:4)||
+       paid&&(!Number.isSafeInteger(body.expectedBalance)||body.expectedBalance<0||
+         !Number.isSafeInteger(body.walletRevision)||body.walletRevision<0||body.confirmed!==true||body.currency!=='crystals'||body.price!==6||
+         typeof requestId!=='string'||!/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(requestId))||
        typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
        typeof requestId!=='string'||!/^[-a-zA-Z0-9_]{12,80}$/.test(requestId)||
        !machine&&!souvenir&&(action!=='claim'||typeof id!=='string'||!/^(?:level|week):-?\d{1,8}$/.test(id)))
       fail('FIELDS','请选择手册里的礼包。',400);
     return transaction(()=>{
-      const {profile,state,time,fortune:v}=inspect(account,ctx);
-      const {server,scene}=v,fingerprint=JSON.stringify(['fortune',id,ticket,scene,server]);
+      const {profile,state,time,fortune:v,boxCrystals}=inspect(account,ctx);
+      const {server,scene}=v,fingerprint=JSON.stringify(['fortune',id,ticket,scene,server,
+        ...(paid?[body.price,body.expectedBalance,body.walletRevision]:[])]);
       const prior=one('SELECT result,fingerprint FROM kunta_actions WHERE account=? AND request_id=?',account,requestId);
       if(prior){
         if(prior.fingerprint!==fingerprint)fail('CONFLICT','请核对之前的礼包收据。');
-        return {profile,fortune:v,receipt:JSON.parse(prior.result).receipt,replayed:true};
+        return {profile,fortune:v,boxCrystals,receipt:JSON.parse(prior.result).receipt,replayed:true};
       }
-      if(v.ticket!==ticket)fail('STALE','日期、房间或战绩有变化，请刷新。');
+      if(v.ticket!==ticket)fail('STALE','日期、身份、余额或战绩有变化，请刷新。');
+      if(paid&&(v.crystals?.revision!==body.walletRevision||v.crystals.balance!==body.expectedBalance))
+        fail('WALLET','盒晶余额已变化，请重新确认。');
       if(!state)fail('ENROLL','先去密道登记成为隐卫。');
       if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新。',503);
       idle(account);
@@ -140,7 +150,7 @@ export function createFortune({trialPeriods,grant,db,one,all,run,read,write,now,
         if(!event(account,'fortune-souvenir',id,receipt,time))fail('CLAIMED','新春法宝已经领取过了。');
         grant(account,state,id,'fortune-souvenir:'+id);
       }else if(machine){
-        useCapsule(state,time,v,receipt);
+        useCapsule(state,time,v,receipt,purchaseBoxCrystalItem);
         if(!event(account,'fortune-capsule',ticket,receipt,time))fail('STALE','扭蛋记录已变化，请刷新。');
       }else{
         const prize=v.awards.find(p=>p.id===id);
