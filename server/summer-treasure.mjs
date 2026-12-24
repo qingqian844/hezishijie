@@ -1,10 +1,9 @@
-import {randomInt} from 'node:crypto';
+import {drawSummerEgg} from './summer-eggs.mjs';
 import {ApiError} from './auth.mjs';
 import {standings} from './summer-standings.mjs';
 
 const kinds=['goggles','bottles','ties','canes'];
 const dayAt=t=>Math.floor((t+28800000)/86400000);
-const eggs=['frostDrop','fireflyTorch'];
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 function fail(code,msg,status=409){throw new ApiError(status,'SUMMER_GOLD_'+code,msg);}
 function intent(body){
@@ -91,7 +90,7 @@ export function createSummerTreasure({db,transaction,persist,owner,now,isDeploym
     if(body.day!==day||body.expectedBalance!==before||body.expectedSpent!==spent)
      fail('STALE','日期或钥匙记录有变化，请重新确认。');
     if(!before)fail('KEY','请先领取一把达人金钥匙。');
-    const id=eggs[randomInt(eggs.length)];
+    const id=drawSummerEgg();
     const {eggId}=grantSummerEgg(p,id);
     Object.assign(receipt,{id,eggId,after:before-1,serial:spent+1});
     persist(p);

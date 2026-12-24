@@ -8,6 +8,7 @@ import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,
 import {mirrorRibbons} from './sports-season.mjs';
 import {mirrorIntel,mirrorView,requireMirror,openMirror,winMirror,collectMirrorEgg} from './spirit-mirror.mjs';
 import {bossView,openBoss,winBoss,towerView,openTower,winTower,requireNursery} from './spirit-challenge.mjs';
+import {SUMMER_EGGS} from './summer-eggs.mjs';
 import {holdsEgg,isAway} from './spirit-wetland.mjs';
 import {courseView,requireCourse,openCourse,winCourse,createCourseChests,createCourseEntries} from './spirit-course.mjs';
 import {createFriendPractice} from './spirit-practice.mjs';
@@ -41,7 +42,7 @@ export function createSpiritStore({talent,isDeploymentDraining,purchaseBoxCrysta
     CREATE TABLE IF NOT EXISTS spirit_trial_results(fight_id TEXT PRIMARY KEY REFERENCES spirit_trial_starts(fight_id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,rules_version TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;`);
   function species(id){const row=SPIRIT_BY_ID.get(id);if(!row)fail(400,'INVALID_SPIRIT','请选择有效的精灵');return row;}
   function starter(id){
-    if(species(id).classic)fail(400,'INVALID_SPIRIT',id==='fireflyTorch'?'萤火虫手电来自精灵达人昨日榜或达人金宝箱。':id==='frostDrop'?'冰冰小不点在自己的精灵小屋免费领。':id==='iceBeard'?'冰胡子来自盒子奥运争霸赛。':id==='moneyCat'?'金钱猫来自小家院子的梦想礼包。':'老精灵蛋来自小屋首领和镜像挑战。');
+    if(species(id).classic)fail(400,'INVALID_SPIRIT',id==='fireflyTorch'?'萤火虫手电可从精灵达人昨日榜、达人金宝箱或小屋藏宝图获得。':id==='frostDrop'?'冰冰小不点在自己的精灵小屋免费领，也可从达人金宝箱或小屋藏宝图获得。':id==='iceBeard'?'冰胡子来自盒子奥运争霸赛。':id==='moneyCat'?'金钱猫来自小家院子的梦想礼包。':'老精灵蛋来自小屋首领和镜像挑战。');
   }
   function enrich(row,cap=R.maxLevel){
     const source=species(row.id);let changed=false;
@@ -282,11 +283,11 @@ export function createSpiritStore({talent,isDeploymentDraining,purchaseBoxCrysta
   }
   function summerTray(profile){
     const data=read(profile.account);
-    const eggs=data.eggs.filter(e=>e.id==='frostDrop'||e.id==='fireflyTorch').map(e=>e.eggId);
+    const eggs=data.eggs.filter(e=>SUMMER_EGGS.includes(e.id)).map(e=>e.eggId);
     return {needsStarter:needsStarter(profile,data),space:hasEggSpace(profile,data),eggs};
   }
   function grantSummerEgg(profile,id){
-    if(id!=='fireflyTorch'&&id!=='frostDrop')throw Error('Unknown summer treasure');
+    if(!SUMMER_EGGS.includes(id))throw Error('Unknown summer treasure');
     return rewardEgg(profile,id,'SUMMER_GOLD_STARTER');
   }
   function princeEggStatus(profile,eggId){

@@ -2,7 +2,8 @@
 // to storage. The four gift categories and diamond values come from August.
 // This predictable rotation, quantities and the fruit are local rules.
 import {ApiError} from './auth.mjs';
-import {SPIRIT_RULES as R,spiritPortrait} from './spirit-catalog.mjs';
+import {drawSummerEgg} from './summer-eggs.mjs';
+import {SPIRIT_RULES as R,SPIRIT_BY_ID,spiritPortrait} from './spirit-catalog.mjs';
 import {grantMedicines} from './spirit-medicines.mjs';
 
 const cost=2,durationMs=20*60*1000;
@@ -23,12 +24,15 @@ export const isAway=(data,id)=>!!data.wetland?.members.some(m=>m.instanceId===id
 export const holdsEgg=data=>data.wetland?.reward.kind==='egg';
 export function wetlandView(data,time){
  const trip=data.wetland,remainingMs=trip&&Math.max(0,trip.readyAt-time);
+ const gift=next(data),previous=data.wetlandReceipt;
+ const waitingEgg=!!previous?.eggId&&data.eggs.some(e=>e.eggId===previous.eggId&&e.id===previous.reward.id);
  // No client gets to choose the loot or working clock.
  return {name:'干巴巴湿地',scene:'7',cost,durationMs,maxPets:4,compass:{itemId:'16011',count:qty(data.compasses)},
-   fruits:qty(data.treasureFruit),xp:R.trainXp,levelCap:R.maxLevel,route,next:next(data),
+   fruits:qty(data.treasureFruit),xp:R.trainXp,levelCap:R.maxLevel,route,next:gift,
+   summer:!trip&&gift.kind==='egg',waitingEgg,
    active:trip?{id:trip.id,server:trip.server,startedAt:trip.startedAt,readyAt:trip.readyAt,
      members:trip.members,reward:trip.reward,remainingMs,ready:remainingMs===0}:null,
-   receipt:data.wetlandReceipt??null,fed:data.fruitReceipt??null};
+   receipt:previous??null,fed:data.fruitReceipt??null};
 }
 export function wetlandAction({profile,pets,task,bag:data},body,time,tools){
  const {reserveSpace,egg,addXp,uuid,recordSceneStep,diamonds}=tools;
@@ -43,8 +47,16 @@ export function wetlandAction({profile,pets,task,bag:data},body,time,tools){
    if(data.wetland)fail('ACTIVE','有一队精灵正在寻宝，请先把它们接回来。');
    const rows=body.instanceIds.map(available),stock=qty(data.compasses);
    if(stock<cost)fail('COMPASS','需要 2 个指南针，可以先去试炼场闯关。');
-   const reward=next(data);
+   let reward=next(data);
+   const summer=body.eggPool==='summer';
+   if(summer&&reward.kind!=='egg')fail('POOL','本次宝藏不是精灵蛋，请按宝藏说明查看轮换。');
    if(reward.kind==='egg')reserveSpace(profile,data);
+   // Choose once, at departure. The stored gift is immutable even when
+   // another activity uses the same pool while the party is away.
+   if(summer){
+     const id=drawSummerEgg();
+     reward={...reward,id,name:SPIRIT_BY_ID.get(id).name+'蛋',pool:'summer'};
+   }
    const members=rows.map(row=>({
      id:row.id,instanceId:row.instanceId,name:row.name,image:spiritPortrait(row),level:row.level
    }));

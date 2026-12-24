@@ -22,13 +22,15 @@ function validate(body){
   const id=v=>typeof v==='string'&&v.length>0&&v.length<=96;
   const valid=v=>prop==='cell'?Number.isSafeInteger(v)&&v>=0&&v<tiles:
     prop==='instanceIds'?Array.isArray(v)&&v.length>=1&&v.length<=4&&v.every(id)&&new Set(v).size===v.length:id(v);
+  const summer=body?.action==='depart'&&Object.hasOwn(body,'eggPool')&&body.eggPool==='summer';
   if(!body||typeof body!=='object'||Array.isArray(body)||!prop||
-    Object.keys(body).some(k=>!['action','requestId','revision',prop].includes(k))||
+    Object.keys(body).some(k=>!['action','requestId','revision',prop].includes(k)&&!(summer&&k==='eggPool'))||
     !Number.isSafeInteger(body.revision)||body.revision<0||
     typeof body.requestId!=='string'||!/^[0-9a-f]{32}$/.test(body.requestId)||
     !valid(body[prop]))
     fail(400,'TREASURE_FIELDS','请选择精灵或要挖的方格。');
-  return JSON.stringify([body.action,body.revision,body[prop]]);
+  // Keep the exact signature for trips which started before the summer option.
+  return JSON.stringify([body.action,body.revision,body[prop],...(summer?['summer']:[])]);
 }
 
 export function createSpiritTreasureStore({wetlandTools,diamonds,db,one,run,transaction,now,getLiveActor,requireProfile,persist,spirits,sceneStepKey,recordSceneStep}){

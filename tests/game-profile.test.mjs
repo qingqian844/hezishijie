@@ -2367,3 +2367,34 @@ test('达人的宝藏 · 带上奖蛋编号去自己的小屋，未进房和外�
  w.BoxScenes.scenes.spiritRoom={};w.BoxScenes.load('spiritRoom');w.BoxOnline.room.scene='spiritRoom';
  await door.onReady();assert.deepEqual(seen,[[true,eggId]]);assert.equal(e.requests.length,0);
 });
+
+test('藏宝图 → 孵化箱只从本人小屋的当前地图定位到收据指定的那枚蛋',()=>{
+ for(const suffix of ['','#wetland']){
+  const path=source.match(/canvas\/treasure\/index\.html\?v=video-\d+/)[0]+suffix;
+  const {e,scope,frame}=sagaRoute(path,'spiritRoom'),w=e.ctx,calls=[];
+  w.BoxCompanions={close(){},openIncubator:(read,focus)=>calls.push([read,focus.eggId])};
+  const {account,server}=e.serverProfile,eggId='test_egg_same_species_02';
+  const send=(patch={},opts={})=>w.dispatchEvent(new w.CustomEvent('message',{
+   origin:w.location.origin,source:frame.contentWindow,data:{type:'box-world:treasure-exit',account,server,next:'incubator',eggId,...patch},...opts}));
+  send({server:99});send({account:'other'});send({eggId:undefined});send({eggId:'seedBaby'});send({eggId:[eggId]});
+  send({},{source:{}});send({},{origin:'https://example.com'});
+  frame.setAttribute('src',path+'#old');send();frame.setAttribute('src',path);
+  e.serverProfile.visitOwner='someone';send();e.serverProfile.visitOwner=account;
+  assert.equal(scope.frame(),frame);assert.deepEqual(calls,[]);
+  send();assert.equal(scope.frame(),null);assert.deepEqual(calls,[[true,eggId]]);assert.equal(e.requests.length,0);
+ }
+});
+
+test('精灵寻宝 · 即使同时有第五季试炼场，寻宝收据的分榜仍回到第四季友谊之钻',async()=>{
+ for(const suffix of ['','#wetland']){
+  const src=source.match(/canvas\/treasure\/index\.html\?v=video-\d+/)[0]+suffix;
+  const {e,scope,frame}=sagaRoute(src,'spiritRoom'),w=e.ctx,{account,server}=e.serverProfile;
+  w.BoxOnline.ensureSceneProfile=async()=>{};
+  w.dispatchEvent(new w.CustomEvent('message',{origin:w.location.origin,source:frame.contentWindow,
+    data:{type:'box-world:treasure-exit',account,server,next:'sports'}}));
+  await flush();assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+  e.requests[0].resolve({profile:{...scope.saved(),scene:'spiritRoom',visitOwner:account}});await flush();
+  assert.match(scope.frame()?.src,/^canvas\/sports\/index\.html\?v=video-\d+#diamonds$/);
+  assert.equal(e.requests.length,1);
+ }
+});

@@ -63,3 +63,14 @@ article button{margin:10px 6px 0}
 .wetland-prizes .next{background:#e3fcc4;border-color:#65a13a}
 .wetland-prizes span{color:#175571;font-weight:bold}
 .wetland-prizes small{min-height:20px;font-weight:bold;color:#2e641b}
+
+/* Four gifts still share a single route. Only the egg stop needs a choice. */
+.egg-trip .marsh-ribbon{height:60px}
+.egg-trip .wetland-main{gap:9px}
+.marsh-eggs{display:flex;align-items:stretch;gap:13px}
+.marsh-eggs button{display:flex;justify-content:center;align-items:center;gap:6px;min-width:177px;height:53px;padding:2px 15px;font-size:17px;border-color:#b78446;background:#fff5cc;box-shadow:0 3px #ae7537}
+.marsh-eggs img{width:43px;height:42px;object-fit:contain}
+.marsh-eggs small{margin-left:6px;font-size:14px}
+.marsh-eggs button::before{content:'';width:15px;height:15px;border-radius:50%;border:2px solid #c79048;background:#fff9dc}
+.marsh-eggs [aria-pressed=true]{border-color:#246848;color:#144a35;background:linear-gradient(#f8ffda,#9fe8ac);box-shadow:inset 0 0 0 2px #e9ffca,0 3px #246848}
+.marsh-eggs [aria-pressed=true]::before{background:#187248;border-color:#187248;box-shadow:inset 0 0 0 3px #fff}

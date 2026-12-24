@@ -1283,3 +1283,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 本人 `GET /api/summer-treasure` 返回 `profile`、`summerTreasure`。其中 `scores` 的 `goggles/bottles/ties/canes` 各含 `today/yesterday`（北京时间日号、前十与本人名次）、`receipt/ready`。总账含 `earned/spent/balance`，另有 `space/needsStarter/ready/last/waiting` 指示仓位、初始精灵、能否开箱、上次开箱和仍在孵化箱的最近一枚奖蛋。奶瓶沿用实际修炼收据与结算时间，其余三项用 `summer_marks` 的入账顺序。
 - `POST /api/summer-treasure/action` 共用 `{scene,server,requestId,confirmed:true,day}`。领钥匙传 `action:"claimKey"`、`kind` 与昨日的日号。当日开箱传 `action:"openGold"`、今日的日号及 `expectedBalance/expectedSpent`。服务端复核站台、本人、排名或余额，再从两种蛋中选一枚，和扣钥匙在同一事务入账。客户端不能指定排名和奖品。
 - `summer_gold_orders` 以本人和请求号保留原收据，领取另按本人、项目与奖励日期去重。相同请求仍需在原场景和站台，返回原 `receipt` 与当前快照并标记 `replayed`。库存不足、过期确认、换参重放不写账。独立于奶瓶榜发蛋、免费领蛋、活跃星套装。
+
+### 第 517 批 · 湿地寻宝可选暑期蛋
+
+- `GET /api/spirits/treasure` 的 `wetland` 增加 `summer`（本趟是否可以选择暑期蛋）与 `waitingEgg`（上一张收据对应的蛋是否仍在孵化箱）。原 `route` 和 `next` 仍是默认轮换。仅在轮到精灵蛋且无派遣时显示第二个选项。
+- `POST /api/spirits/treasure/action` 仅 `depart` 接受可选的 `eggPool:"summer"`。不传时保持旧请求签名、种子娃娃和其他轮次。传入则并入签名并核对轮次、队员、指南针和仓位，按本地等概率选定 `frostDrop` 或 `fireflyTorch`，写入 `wetland.active.reward`，标记 `pool:"summer"`。不接受自定蛋种、耗时或分数。
+- `collect` 沿用出发时保存的宝物与原行程号。收据的 `eggId` 精确定位手动孵化的蛋。仍在第四季对应赛段且满足报名条件时得 200 颗友谊之钻。无新数据表，不回填旧行程或变更原有收据。

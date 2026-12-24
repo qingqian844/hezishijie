@@ -34,6 +34,7 @@
     close();
     if(host!==root){
       if(here&&next)host.postMessage({type:'box-world:treasure-exit',next,account:state.account,server:state.server,
+        ...(next==='incubator'&&state.wetland?.waitingEgg&&{eggId:state.wetland.receipt.eggId}),
         ...(next==='warehouse'&&{focus:state.wetland?.receipt?.members[0]?.instanceId})},location.origin);
       else host.postMessage({type:'box-world-close-game'},location.origin);
     }

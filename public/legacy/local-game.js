@@ -2022,11 +2022,12 @@
     if(e.data?.type==='box-world:treasure-exit'){
       const p=window.BoxAPI.getProfile();
       if(scene!=='spiritRoom'||![treasureUrl,treasureUrl+'#wetland'].includes(sender.getAttribute('src'))||p.account!==e.data.account||p.server!==e.data.server||String(p.visitOwner||p.account)!==p.account)return;
+      if(e.data.next==='incubator'&&(typeof e.data.eggId!=='string'||!/^[\w-]{12,80}$/.test(e.data.eggId)))return;
       closeFrame();
       if(e.data.next==='course')window.BoxCompanions?.openCourse?.();
       else if(e.data.next==='warehouse')window.BoxCompanions?.openTreasuryStorage?.(e.data.focus);
-      else if(e.data.next==='incubator')window.BoxCompanions?.openIncubator(true,'seedBaby');
-      else if(e.data.next==='sports')openSports(true);
+      else if(e.data.next==='incubator')window.BoxCompanions?.openIncubator(true,{eggId:e.data.eggId});
+      else if(e.data.next==='sports')openSports('diamonds');
       else if(e.data.next==='task')window.BoxMissions?.open('1014');
       else if(e.data.next==='bag')window.BoxCompanions?.openSpirits();
       return;
@@ -3041,7 +3042,7 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
-  const treasureUrl='canvas/treasure/index.html?v=video-323';
+  const treasureUrl='canvas/treasure/index.html?v=video-517';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-492';
   const cupidUrl='canvas/cupid/index.html?v=video-483';
@@ -3075,7 +3076,7 @@
   const sportsUrl='canvas/sports/index.html?v=video-507';
   function openSports(board=false){
     // The board picks the active event only after the server has supplied its calendar.
-    const page=['first','unity','wheel','wheel-last','wings','wings-rush','wings-course','wings-pollen'].includes(board)?board:!board?'':
+    const page=['first','unity','diamonds','wheel','wheel-last','wings','wings-rush','wings-course','wings-pollen'].includes(board)?board:!board?'':
       ['home','homeEarly'].includes(scene)?'garden':['garage','farm','spiritRoom'].includes(scene)?scene:'board';
     stop();return openYinweiFrame(sportsUrl+(page?'#'+page:''),'盒子奥运争霸赛',scene);
   }
