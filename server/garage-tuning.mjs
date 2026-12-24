@@ -1,3 +1,4 @@
+import {snowModel} from './garage-snow.mjs';
 import {classicCar} from './garage-models.mjs';
 import {GARAGE_STARTER,ICE_CREAM_CARS,garageCarStats,garageCarLevel} from './garage-catalog.mjs';
 
@@ -12,13 +13,14 @@ export function tuningPlans(data,receipts){
  const starter=data.cars.find(car=>apple(car)&&!car.researchJobId);
  const plans=[];
  for(const car of data.cars){
-  if(!apple(car)&&!classicCar(car.id)&&!ICE_CREAM_CARS.some(c=>c.id===car.id))continue;
+  const snow=snowModel(car.id);
+  if(!snow&&!apple(car)&&!classicCar(car.id)&&!ICE_CREAM_CARS.some(c=>c.id===car.id))continue;
   const tier=car.tuneTier??0,instanceId=car.instanceId;
-  if(!Number.isInteger(tier)||tier<0||tier>=grades.length)continue;
+  if(snow&&snow.tier!==tier||!Number.isInteger(tier)||tier<0||tier>=grades.length)continue;
   const plan={instanceId,tier,current:grades[tier],next:grades[tier+1]??null,parts:[],ready:false};
   plans.push(plan);
   if(!plan.next)continue;
-  const rookie=!tier&&car===starter;
+  const rookie=!tier&&(car===starter||!!snow);
   const trained=!!(rookie&&data.lessons?.training&&data.lessons?.racing);
   const count=receipts.find(r=>r.instanceId===instanceId&&r.tier===tier)?.runs??0;
   plan.rookie=rookie;

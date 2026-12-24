@@ -1250,3 +1250,16 @@
 }
 #garageGrowthLayer [data-rally] .garage-growth-race-result:has(.garage-summer-link) small{margin-bottom:10px}
 #garageGrowthLayer [data-rally] .garage-growth-race-result:has(.garage-summer-link) p{margin:10px 0}
+
+#garageGrowthLayer .garage-car-growth-preview[data-snow=current]{background:#fff7c3;border-radius:9px;box-shadow:inset 0 0 0 3px #f69a2c}
+#garageGrowthLayer .garage-car-growth-preview[data-snow=next]{background:#2496d244;border-radius:9px}
+#garageGrowthLayer .garage-snow-box{top:33px}
+#garageGrowthLayer .garage-snow-models{display:flex;align-items:center;justify-content:center;gap:20px}
+#garageGrowthLayer .garage-snow-models span{display:grid;grid-template-columns:99px 1fr;grid-template-rows:1fr 1fr;align-items:center;font-size:19px;color:#ffec9b}
+#garageGrowthLayer .garage-snow-models strong{font-size:30px;color:#bdf5ff}
+#garageGrowthLayer .garage-snow-models small{color:white;align-self:start}
+#garageGrowthLayer .garage-snow-model{width:96px;height:83px;object-fit:contain;grid-row:span 2}
+#garageGrowthLayer .garage-snow-warning{color:#ffed86;font-size:19px}
+#garageGrowthLayer .garage-snow-box .garage-tune-max{margin-top:42px}
+#garageGrowthLayer .garage-growth-carDetails .garage-growth-title[data-long=yes]{font-size:15px;line-height:25px}
+#garageGrowthLayer .garage-car-detail-research[data-snow]{color:#643000;background:linear-gradient(#fff6ae,#ffc151);border:2px solid #ab5014;border-radius:19px;box-shadow:inset 0 2px #fff,0 2px #934c16;text-shadow:none}

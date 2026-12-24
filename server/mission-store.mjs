@@ -6,6 +6,7 @@ import {publicMedals} from './medals-store.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {createHash} from 'node:crypto';
 import {MISSIONS,MISSION_BY_ID,citizenState,missionCatalog} from './mission-catalog.mjs';
+import {SNOW_ENTRY,validSnowPayment} from './garage-snow.mjs';
 import {parkingOffer,validParkingPayment} from './garage-parking.mjs';
 import {machineOffer,validMachinePayment} from './garage-machines.mjs';
 import {SHOWCASE,validShowcasePayment} from './garage-showroom.mjs';
@@ -206,8 +207,9 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
     if(available?.count===4)try{
       const purchase=one('SELECT * FROM garage_market_purchases WHERE receipt_id=? AND account=?',receiptId,profile.account),open=purchase&&one('SELECT * FROM garage_market_opens WHERE receipt_id=? AND account=?',purchase.open_receipt_id,profile.account),owned=open&&one('SELECT data FROM garage_state WHERE account=?',profile.account);
       if(purchase&&open&&owned){
-        const detail=JSON.parse(purchase.detail),opening=JSON.parse(open.detail),offer=parkingOffer(purchase.offer_id)??machineOffer(purchase.offer_id)??[...WORKSHOP_OFFERS,...SHOWCASE].find(offer=>offer.id===purchase.offer_id),start=one('SELECT result FROM garage_workshop_actions WHERE account=? AND request_id=?',profile.account,opening.requestId),startResult=start&&JSON.parse(start.result),data=JSON.parse(owned.data),savedProfile=JSON.parse(one('SELECT profile FROM users WHERE account=?',profile.account).profile);
-        const paid=offer?.card?validParkingPayment(data,detail,offer):offer?.currency==='energy'?validMachinePayment(data,detail,offer):offer?.currency==='crystals'?validShowcasePayment(one,profile.account,detail,offer,data):
+        const detail=JSON.parse(purchase.detail),opening=JSON.parse(open.detail),offer=parkingOffer(purchase.offer_id)??machineOffer(purchase.offer_id)??[...WORKSHOP_OFFERS,...SHOWCASE,SNOW_ENTRY].find(offer=>offer.id===purchase.offer_id),start=one('SELECT result FROM garage_workshop_actions WHERE account=? AND request_id=?',profile.account,opening.requestId),startResult=start&&JSON.parse(start.result),data=JSON.parse(owned.data),savedProfile=JSON.parse(one('SELECT profile FROM users WHERE account=?',profile.account).profile);
+        const paid=offer===SNOW_ENTRY?validSnowPayment(data,detail,WORKSHOP_RULES.maxResource):
+          offer?.card?validParkingPayment(data,detail,offer):offer?.currency==='energy'?validMachinePayment(data,detail,offer):offer?.currency==='crystals'?validShowcasePayment(one,profile.account,detail,offer,data):
           detail.currency==='coins'&&Number.isSafeInteger(detail.coinsBefore)&&detail.coinsBefore>=detail.totalPrice&&
           detail.coinsAfter===detail.coinsBefore-detail.totalPrice&&profile.coins===detail.coinsAfter&&
           [detail.coinsBefore,detail.coinsAfter].includes(savedProfile.coins);

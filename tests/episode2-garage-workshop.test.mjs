@@ -566,3 +566,28 @@ test('退役 · 小猪车与梦想翅膀分别记账，重开仍保留购买记�
  assert.equal(x.rows('garage_retirements').length,1);
  assert.deepEqual(x.current().boxCrystals,before.boxCrystals);
 });
+
+test('雪小鸭 · 任务 1010 核实购车入库和能量变化，重传不再扣费或推进',t=>{
+ const x=fixture(t);x.pkToResearch();x.start();x.finish();
+ const progress=()=>x.store.getMissions(x.a).missions.active;
+ const opening=x.market(),old=x.current().garage,energy=old.energy;
+ const body=x.body({action:'buySnow',marketReceiptId:opening,offerId:'41000041',server:1,
+  confirmed:true,price:1000,currency:'energy',expectedEnergy:energy});
+ assert.equal(progress().step,4);
+ for(const update of ["json_remove(data,'$.cars[#-1]')","json_set(data,'$.energy',json_extract(data,'$.energy')+1)"]){
+  x.inspect(db=>db.exec("CREATE TRIGGER check_duck BEFORE INSERT ON garage_market_purchases "+
+   "BEGIN UPDATE garage_state SET data="+update+" WHERE account=NEW.account; END"));
+  const before=x.snapshot();
+  rejected(()=>payWings(x,body),'MISSION_EVIDENCE');assert.equal(x.snapshot(),before);
+  x.inspect(db=>db.exec('DROP TRIGGER check_duck'));
+ }
+ const result=payWings(x,body);
+ assert.equal(result.garage.cars.at(-1).instanceId,result.purchase.instanceId);
+ assert.equal(result.garage.cars.at(-1).id,'41000041');
+ assert.equal(result.garage.selectedCarId,old.selectedCarId);
+ assert.equal(progress().status,'ready');x.reopen();
+ assert.equal(payWings(x,body).replayed,true);
+ assert.equal(x.current().garage.energy,energy-1000);
+ assert.equal(x.rows('garage_market_purchases').length,1);
+ assert.equal(x.rows('mission_receipts').filter(row=>row.kind==='carMarket').length,1);
+});

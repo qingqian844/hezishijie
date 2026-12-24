@@ -157,13 +157,14 @@
  }
  async function action(body){
   syncOwner();if(busy||readOnly())return null;busy=true;writeOwner=targetOwner();readVersion++;errorText='';render();const token=++writeVersion,account=profile.account,view=revision,ownerToken=ownerVersion,owner=writeOwner;
-  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkRetirement(result,body);checkParking(result,body);checkRanks(result,body);checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkStation(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(body.action==='rankVisibility'&&mode==='ranks'){rankBook=result.ranks;askingRanks=false;}if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
+  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkRetirement(result,body);checkParking(result,body);checkSnow(result,body);checkRanks(result,body);checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkStation(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(body.action==='rankVisibility'&&mode==='ranks'){rankBook=result.ranks;askingRanks=false;}if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
   catch(err){if(token===writeVersion&&account===profile.account&&ownerToken===ownerVersion&&owner===targetOwner())error(err);return null;}
   finally{if(token===writeVersion){busy=false;render();if(!layer)syncLot();if(queuedRead){queuedRead=false;if(layer)reload();}}}
  }
- function close(){retirement=null;bayOrder=null;bayNotice='';trainingQuote=null;rankBook=null;askingRanks=false;coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
+ function close(){snowOrder=null;retirement=null;bayOrder=null;bayNotice='';trainingQuote=null;rankBook=null;askingRanks=false;coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
  function mount(next,title){
   clearLot();production=null;
+  if(next!=='tune')snowOrder=null;
   if(next!=='retire')retirement=null;
   if(next!=='parking')bayOrder=null;
   if(next!=='trainingConfirm')trainingQuote=null;
@@ -223,8 +224,11 @@
  function toolbar(){
   const guest=readOnly(),bar=make('nav','garage-growth-toolbar');bar.append(button('garage-growth-tool','小车攻略',openGuide,guest),button('garage-growth-tool','小车任务',openTasks,guest),button('garage-growth-tool','训练',openModes,guest||!car()||state?.race?.status==='active'),button('garage-growth-tool','比赛',()=>openRaceGuide(),guest||!car()||!!state?.training||state?.race?.status==='active'),button('garage-growth-tool','设备',()=>mount('equipment','车库设备'),guest),button('garage-growth-tool','补给',()=>mount('supply','车库补给'),guest),button('garage-growth-tool garage-growth-workshop-market','车库市场',()=>root.BoxGarageWorkshop?.openMarket?.(),guest||!root.BoxGarageWorkshop?.openMarket),button('garage-growth-tool','礼包',()=>{close();root.BoxTimedEvents?.openGarageGifts?.();},guest||!root.BoxTimedEvents?.openGarageGifts),button('garage-growth-tool','交通工具',()=>{close();settings.onOpenTransport?.();},!settings.onOpenTransport));if(guest)bar.append(button('garage-growth-tool','查看赛车',openCars));panel.append(bar);
  }
+ function winterCar(row){
+  return row&&catalog?.snowSeries?.find(m=>m.id===row.id&&m.tier===(row.tuneTier??0));
+ }
  function canCustomize(row){
-  return !!row&&(['appleCar','41000001'].includes(row.id)||!!catalog?.classicCars?.some(offer=>offer.id===row.id)||!!catalog?.iceCream?.offers?.some(offer=>offer.id===row.id));
+  return !!row&&(!!winterCar(row)||['appleCar','41000001'].includes(row.id)||!!catalog?.classicCars?.some(offer=>offer.id===row.id)||!!catalog?.iceCream?.offers?.some(offer=>offer.id===row.id));
  }
  function nativeGarage(){
   // The original pieces (131) show a tool arm, console, paint booth, red
@@ -1205,7 +1209,7 @@
   const next=space===1?others.find(c=>!book.spaces.some(s=>s.instanceId===c.instanceId))||others[0]:
    others.find(c=>c.instanceId===book.spaces[0].instanceId);
   const apple=c=>['41000001','appleCar'].includes(c.id);
-  const warning=apple(row)&&!others.some(apple)?'最后一辆苹果车。普通研发还需要苹果车。':
+  const warning=winterCar(row)?'重购将从雪小鸭开始，研发进度不保留。':apple(row)&&!others.some(apple)?'最后一辆苹果车。普通研发还需要苹果车。':
    !row.researchJobId&&(catalog?.iceCream?.offers?.some(o=>o.id===row.id)||row.id==='41000005')?
    '退役后不会返还限购或兑换资格。':'车饰收藏会保留。';
   const requestId=root.crypto?.randomUUID?.()||'retire-'+Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -1289,6 +1293,7 @@
  function carDetails(){
   delete panel.dataset.switchable;
   const row=detailCar();header(row?.name||'赛车详情');
+  if(row?.name?.length>=7)panel.querySelector('.garage-growth-title').dataset.long='yes';
   const back=button('garage-car-browser-back',detailReturn==='cars'?(readOnly()?'返回好友赛车':'返回我的赛车'):'返回车库',carBrowserBack);panel.append(back,status());
   if(!row){panel.append(make('p','garage-car-detail-missing',readOnly()?'这辆赛车已不在好友的车库中':'这辆赛车已不在你的车库中'));return;}
   panel.append(typeof row.image==='string'&&row.image.trim()?carImage(row,'garage-car-detail-image',row.name):make('p','garage-car-detail-image-unknown','外观未知'));
@@ -1298,18 +1303,24 @@
   const flavors=catalog?.iceCream?.offers,icy=flavors?.some(item=>item.id===row.id);
   // Keep the recorded fields on the original card. On the local ice cream
   // cars show the actual training stats, not invented power or medal counts.
-  const classic=catalog?.classicCars?.some(c=>c.id===row.id);
-  const stats=icy||classic?[['速度',row.stats?.speed],['加速',row.stats?.acceleration],['操控',row.stats?.handling]]:
+  const classic=catalog?.classicCars?.some(c=>c.id===row.id),snow=winterCar(row);
+  const stats=icy||classic||snow?[['速度',row.stats?.speed],['加速',row.stats?.acceleration],['操控',row.stats?.handling]]:
    [['功率',row.power],['品质',row.quality],['奖牌',row.medals]];
   for(const [label,value] of [['系列',row.series],['等级',row.level],...stats]){
    const field=make('div','garage-car-detail-field');field.append(make('dt','',label),make('dd','',originalField(value)));fields.append(field);
   }
   const previews=make('div','garage-car-growth-previews'),apple=['appleCar','41000001'].includes(row.id);previews.setAttribute('aria-label','成长外观预览，解锁条件未知');
+  if(snow)previews.setAttribute('aria-label','冰雪系列研发顺序');
   if(icy)previews.setAttribute('aria-label','冰淇淋系列车型展示');
   if(classic)previews.setAttribute('aria-label','车饰搭配预览');
   for(let index=1;index<=5;index++){
    const tile=make('div','garage-car-growth-preview');tile.dataset.preview=String(index);
    if(apple)tile.append(image(CAR_BROWSER_ART+'growth-preview-'+index+'-source.png','garage-car-preview-image','录像苹果车成长外观 '+index));
+   else if(snow){
+    const offer=catalog.snowSeries[index-1];
+    tile.dataset.snow=index-1===snow.tier?'current':index-1<snow.tier?'done':'next';
+    tile.append(carImage(offer,'garage-car-preview-image',offer.name));tile.title=offer.name;
+   }
    else if(icy){const offer=flavors[index-1];tile.append(carImage(offer,'garage-car-preview-image',offer.name));tile.title=offer.name;}
    else if(classic&&catalog.charms?.[index-1]){
     const trim=catalog.charms[index-1];
@@ -1317,7 +1328,7 @@
    }else tile.append(make('span','garage-car-preview-unknown','未知'));
    previews.append(tile);
   }
-  const note=make('p','garage-car-preview-note',apple?'成长外观预览 · 条件未知':icy?'冰淇淋系列 · 五款独立赛车':classic?'车饰搭配预览 · 佩戴需先获得车饰':'成长外观原图未知');
+  const note=make('p','garage-car-preview-note',snow?row.name+' · '+row.quality+' · 本地补绘':apple?'成长外观预览 · 条件未知':icy?'冰淇淋系列 · 五款独立赛车':classic?'车饰搭配预览 · 佩戴需先获得车饰':'成长外观原图未知');
   const idle=!readOnly()&&!state.training&&state.race?.status!=='active';
   const learning=!readOnly()&&taskFor(row.instanceId);
   const train=button('garage-car-detail-train',learning?'查看训练':'训练',()=>{
@@ -1330,9 +1341,11 @@
   const challenge=readOnly()?button('garage-car-detail-pk','赛车PK',()=>{const current=detailCar();if(current)root.BoxGaragePK?.openChallenge?.(targetOwner(),current.instanceId);},!root.BoxGaragePK?.openChallenge||state.challengeAllowed===false):button('garage-car-detail-challenge','挑战赛',()=>{const current=detailCar();if(!current)return;selected=current.instanceId;openRaceGuide();},!idle);challenge.title=readOnly()?'选择我的赛车，邀请好友参加PK':'单人挑战、比赛教学和拉力赛报名';
   panel.append(fields,previews,note,train,challenge);experienceBar(row);
   const canVisit=apple&&validQuote()&&!!root.BoxSocial?.goHome&&!!root.BoxGarageWorkshop?.openResearch;
-  const research=button('garage-car-detail-research','研发',canVisit?()=>mount('joint','能工巧匠'):goResearch,!canVisit&&(readOnly()||!root.BoxGarageWorkshop?.openResearch));
+  const research=snow?button('garage-car-detail-research','研发',()=>inGarage(()=>openTune(row.instanceId)),!idle):
+   button('garage-car-detail-research','研发',canVisit?()=>mount('joint','能工巧匠'):goResearch,!canVisit&&(readOnly()||!root.BoxGarageWorkshop?.openResearch));
   if(canVisit)research.dataset.joint='yes';
-  research.title=canVisit?'能工巧匠 · 选自己的苹果车参加好友研发':readOnly()?'参观好友车库时不能研发':root.BoxGarageWorkshop?.openResearch?'打开赛车研发':'原规则未知，暂未开放';panel.append(research);
+  if(snow&&idle)research.dataset.snow='yes';
+  research.title=snow?(readOnly()?'只能研发自己的赛车':'查看冰雪系列研发材料'):canVisit?'能工巧匠 · 选自己的苹果车参加好友研发':readOnly()?'参观好友车库时不能研发':root.BoxGarageWorkshop?.openResearch?'打开赛车研发':'原规则未知，暂未开放';panel.append(research);
   const decoration=button('garage-car-detail-decoration','装饰',()=>inGarage(()=>openPaint(row.instanceId)),!canCustomize(row)||!idle);
   decoration.title=readOnly()?'不能装饰好友的赛车':!canCustomize(row)?'该车暂不支持装饰':idle?'打开小车装饰':'请先结束当前训练或比赛';
   panel.append(decoration);
@@ -1347,11 +1360,11 @@
    panel.dataset.switchable='yes';
    panel.append(choose);
   }
-  const upgrade=button('garage-car-detail-modify','改装',()=>inGarage(()=>openTune(row.instanceId)),!canCustomize(row)||!idle);
+  const upgrade=button('garage-car-detail-modify',snow?'材料':'改装',()=>inGarage(()=>openTune(row.instanceId)),!canCustomize(row)||!idle);
   upgrade.title=readOnly()?'不能改装好友的赛车':!canCustomize(row)?'该车暂不支持改装':idle?'查看本车改装零件':'请先结束当前训练或比赛';
   const rallyEntry=button('garage-car-detail-rally','拉力赛',()=>openRally(row.instanceId),!idle);
   rallyEntry.title=idle?'查看盒子拉力赛报名条件':readOnly()?'请回到自己的车库参赛':'请先结束当前训练或比赛';
-  const pairAllowed=validPair()&&canCustomize(row)&&!!root.BoxSocial?.goHome&&!!root.BoxGarageWorkshop?.openResearch;
+  const pairAllowed=!snow&&validPair()&&canCustomize(row)&&!!root.BoxSocial?.goHome&&!!root.BoxGarageWorkshop?.openResearch;
   if(pairAllowed){
    const entry=button('garage-car-detail-rally garage-car-detail-pair','双车研发',openPair);
    entry.title='选择自己的赛车，20 分钟后回自己车库收车';
@@ -2124,16 +2137,100 @@
  // 1011 is the player's own rally, not Paopao's scripted demonstration.
  // Opening the race card never signs up. One explicit click binds the car
  // and the previous race, so a delayed second click can't spend energy.
- let tuneResult='';
+ let tuneResult='',snowOrder=null;
+ function checkSnow(result,body){
+  if(body.action!=='researchSnow')return;
+  const r=result?.snowReceipt,g=result?.garage;
+  const car=g?.cars?.find(c=>c.instanceId===body.instanceId);
+  const saved=g?.snowHistory?.find(s=>s.requestId===body.requestId);
+  if(!r||!car||!saved||!r.receiptId||r.receiptId!==saved.receiptId||
+     !['requestId','server','fromId','toId','instanceId'].every(k=>r[k]===body[k]&&saved[k]===body[k])||
+     !Array.isArray(r.parts)||r.parts.length!==5||
+     !r.parts.every((id,i)=>id===String(43000051+body.previousTier*5+i)&&id===saved.parts?.[i])||
+     !Number.isInteger(car.tuneTier)||car.tuneTier<body.previousTier+1||!result.replayed&&car.id!==body.toId||
+     car.id!==catalog.snowSeries[car.tuneTier]?.id||g.cars.some(c=>c.id===body.fromId))
+   throw Error('研发结果和车型不符，请重新读取车库。');
+ }
+ async function confirmSnow(q){
+  if(q!==snowOrder||!atOwnGarage()||busy||q.server!==profile.server)return;
+  const view=revision;
+  const result=await action(q);
+  if(view!==revision||!atOwnGarage())return;
+  snowOrder=null;
+  if(result?.snowReceipt){
+   tuneResult=result.message;render();return;
+  }
+  // If the reply was lost, re-read the car and its receipt. Never resubmit
+  // an old confirmation against the new model, even for the same instance.
+  await reload();
+  if(view===revision&&atOwnGarage()&&state?.snowHistory?.some(r=>r.requestId===q.requestId)){
+   errorText='';render();
+  }
+ }
+ function partsTray(plan){
+   const tray=make('div','garage-tune-parts');
+   for(const [i,part] of plan.parts.entries()){
+    const tile=make('div',part.source?'ready':'missing');
+    tile.append(prop(['tire','wrench','energy','gears','task'][i],'garage-tune-icon'),
+     make('b','',part.name),make('small','',part.source?'✓ '+part.source:'未获得'));
+    tray.append(tile);
+   }
+   return tray;
+ }
+ function snowBench(row,plan,box,choices){
+  const current=winterCar(row),next=catalog.snowSeries[plan.tier+1];
+  const saved=state.snowHistory?.find(r=>r.instanceId===row.instanceId&&r.toId===row.id);
+  const pending=snowOrder?.instanceId===row.instanceId&&snowOrder?.fromId===row.id&&snowOrder?.toId===next?.id;
+  const path=make('div','garage-snow-models');
+  box.className+=' garage-snow-box';
+  const model=(entry,label)=>{
+   const tile=make('span','');
+   tile.append(carImage(entry,'garage-snow-model',entry.name),make('b','',entry.name),make('small','',label));
+   path.append(tile);
+  };
+  model(current,plan.current);
+  if(next){path.append(make('strong','','→'));model(next,plan.next);}
+  box.append(path);
+  const locked=!plan.ready||!!state.training||state.race?.status==='active';
+  if(next){
+   box.append(partsTray(plan));
+   if(pending){
+    box.append(make('b','garage-snow-warning','用掉这五件材料，'+row.name+'将被替换。'),
+     make('p','','原车不再保留。车位、经验和车饰不变。'));
+    const q=snowOrder;
+    choices.append(button('garage-growth-race-start','再想想',()=>{snowOrder=null;render();}),
+     button('garage-growth-race-start','确认换车',()=>confirmSnow(q),locked));
+   }else{
+    const help=plan.ready?'五件材料已集齐，可研发下一款。':
+     '本档好友赛完成 '+plan.finishes+' 场，每场得一件。训练也能拿图纸。';
+    box.append(make('p','',help),make('p','',plan.rookie&&!plan.ready?'完成训练和比赛两项新手教学，也能集齐初级材料。':'新车替换旧车，下一档材料要重新收集。'));
+   }
+  }else box.append(make('b','garage-tune-max','冰雪系列五款赛车全部研发完成！'));
+  if(!pending){
+   choices.append(button('garage-growth-race-start','返回详情',()=>openCarDetails(row.instanceId,detailReturn)));
+   if(next)choices.append(button('garage-growth-race-start','开始研发',()=>{
+    if(!atOwnGarage()||busy||detailCar()?.id!==current.id)return;
+    snowOrder={action:'researchSnow',server:profile.server,previousTier:plan.tier,instanceId:row.instanceId,
+     fromId:current.id,toId:next.id,confirmed:true,requestId:root.crypto?.randomUUID?.()||'snow-'+Date.now()+'-'+Math.random().toString(36).slice(2)};
+    render();
+   },locked));
+  }
+  const last=saved&&catalog.snowSeries[plan.tier-1];
+  const note=make('strong','garage-tune-note',pending?'本地规则 · 本次不扣能量、盒币或盒晶':
+   tuneResult||(last?'上次研发：'+last.name+' → '+row.name+'，消耗五件材料':'本地规则 · 零件只供本车使用，造型为本地补绘'));
+  note.setAttribute('role','status');box.append(note);
+ }
+
  function openTune(id){
   if(!atOwnGarage()||viewBusy())return;
-  detailCarId=id;tuneResult='';
+  detailCarId=id;tuneResult='';snowOrder=null;
   if(!layer)detailReturn='cars';
-  mount('tune','赛车改装');reload();
+  mount('tune',winterCar(detailCar())?'冰雪系列研发':'赛车改装');reload();
  }
  function tune(){
-  header('赛车改装');yardBackdrop();
-  const board=garageBoard('赛车改装'),box=make('div','garage-tune-box');
+  const title=winterCar(detailCar())?'冰雪系列研发':'赛车改装';
+  header(title);yardBackdrop();
+  const board=garageBoard(title),box=make('div','garage-tune-box');
   panel.append(make('div','garage-lesson-dim'),board,status());
   const choices=make('div','garage-rally-choices');
   board.append(box,choices);
@@ -2142,6 +2239,7 @@
    box.append(make('p','','正在确认小车与零件…'));
    choices.append(button('garage-growth-race-start','重新读取',reload));return;
   }
+  if(winterCar(row))return snowBench(row,plan,box,choices);
   const main=make('div','garage-tune-heading'),desc=make('div','');
   main.append(carImage(row,'garage-tune-car',row.name),desc);
   desc.append(make('b','',row.name+'  ·  '+plan.current+(plan.next?'  →  '+plan.next:'品质')));
@@ -2150,13 +2248,7 @@
   box.append(main);
   choices.append(button('garage-growth-race-start','返回详情',()=>openCarDetails(row.instanceId,detailReturn)));
   if(plan.next){
-   const tray=make('div','garage-tune-parts');
-   for(const [i,part] of plan.parts.entries()){
-    const tile=make('div',part.source?'ready':'missing');
-    tile.append(prop(['tire','wrench','energy','gears','task'][i],'garage-tune-icon'),
-     make('b','',part.name),make('small','',part.source?'✓ '+part.source:'未获得'));
-    tray.append(tile);
-   }
+   const tray=partsTray(plan);
    const help=plan.rookie&&!plan.ready?'新手训练营：完成训练和比赛两项教学，领完奖励也能集齐。':'确认后装上这五件零件；下一档需要重新收集。';
    box.append(tray,make('p','','本档好友 PK 已完赛 '+plan.finishes+' 场，每场依次得一件。训练完成也能拿图纸。'),make('p','',help));
    const locked=!plan.ready||!!state.training||state.race?.status==='active';

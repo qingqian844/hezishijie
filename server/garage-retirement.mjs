@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {ApiError} from './auth.mjs';
+import {snowModel} from './garage-snow.mjs';
 import {ICE_CREAM_CARS} from './garage-catalog.mjs';
 import {parkingView,releaseGarageCar} from './garage-parking.mjs';
 
@@ -93,6 +94,8 @@ export function createRetirements(db){
    name:car.name,number:index+1,space,...(car.researchJobId&&{jobId:car.researchJobId}),before:data.cars.length,after:remaining.length,at:time,reward:null};
   releaseGarageCar(data,space,nextId);
   if(data.newOutput===instanceId)delete data.newOutput;
+  // Snow research and collected parts are bound to this instance only.
+  if(snowModel(car.id))delete data.snowHistory;
   data.cars=remaining;
   save.run(account,requestId,instanceId,car.id,Number(limited),JSON.stringify(retired));
   return {replayed:false,retired};
