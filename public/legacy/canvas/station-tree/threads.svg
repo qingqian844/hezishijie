@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 60" fill="none">
+  <title>小彩虹、毛绒球和金丝球</title>
+  <defs>
+    <radialGradient id="wool" cx=".35" cy=".25" r=".68">
+      <stop stop-color="#fff2fb"/><stop offset=".54" stop-color="#ff9ec6"/><stop offset="1" stop-color="#da3971"/>
+    </radialGradient>
+    <radialGradient id="silk" cx=".26" cy=".17" r=".86">
+      <stop stop-color="#ffffd5"/><stop offset=".55" stop-color="#ffcf26"/><stop offset="1" stop-color="#da7404"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 38a22 22 0 0 1 44 0" stroke="#6e285c" stroke-width="10"/>
+    <path d="M8 38a22 22 0 0 1 44 0" stroke="#f63d4a" stroke-width="6"/>
+    <path d="M12 38a18 18 0 0 1 36 0" stroke="#ffbf27" stroke-width="5"/>
+    <path d="M16 38a14 14 0 0 1 28 0" stroke="#50c569" stroke-width="4"/>
+    <path d="M20 38a10 10 0 0 1 20 0" stroke="#368bdf" stroke-width="5"/>
+    <path d="M7 46q-9-4-1-10 2-9 9-4 9-2 8 6 8 8-5 9zM41 47q-10-3-4-9 0-10 10-6 7-5 8 4 8 8-3 10z" fill="#fff" stroke="#275f8c" stroke-width="2.6"/>
+    <path d="M84 9q5-10 12-1 8-4 10 5 9-2 7 8 8 4 1 11 5 9-4 11 0 8-10 7-6 9-12 2-9 5-11-5-10 0-9-8-10-4-2-12-5-8 5-11 0-9 7-6z" fill="url(#wool)" stroke="#8c304c" stroke-width="3"/>
+    <path d="M75 29q-1-10 9-10m3-2q4-6 10 0" stroke="#fff" stroke-width="4"/>
+    <path d="M80 36q2 5 7 3 4 5 8 0 7 2 8-6" stroke="#db4d81" stroke-width="3"/>
+    <circle cx="149" cy="30" r="23" fill="url(#silk)" stroke="#985114" stroke-width="3"/>
+    <path d="M135 13q29 4 34 23m-39-16q32 4 34 26m-37-18q26 5 31 22m-26-10q21-7 27-30m-18 40q21-9 26-32" stroke="#b95103" stroke-width="3"/>
+    <path d="M135 11q29 4 34 23m-38-16q30 4 34 25m-37-17q26 5 31 22m-27-10q21-7 25-28m-18 39q21-9 26-32" stroke="#ffffa8" stroke-width="2.4"/>
+    <path d="M135 9l2 8 8 2-8 2-2 8-2-8-8-2 8-2z" fill="#fff" stroke="#e89e21"/>
+  </g>
+</svg>

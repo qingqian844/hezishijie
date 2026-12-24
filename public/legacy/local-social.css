@@ -390,3 +390,8 @@
 
 .social-visit-banner.social-in-nursery{left:50%;transform:translateX(-50%);top:516px;white-space:nowrap;max-width:650px}
 .social-visit-banner.social-in-nursery .social-return{flex:none}
+
+.social-peer-menu .social-peer-holiday{position:absolute;top:50%;margin-top:-30px;width:72px}
+.social-peer-menu.two-skills .social-peer-skill{top:0;margin-top:0}
+.social-peer-menu.two-skills .social-peer-holiday{top:auto;bottom:0;margin-top:0}
+.social-peer-menu .social-peer-holiday:before{background:#d6f7e5 url("canvas/station-tree/10357-0.svg") center / 46px no-repeat}

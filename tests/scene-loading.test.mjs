@@ -1022,3 +1022,23 @@ test('哒哒号 · 码头与船舱共享脚本，失败后可从任一场景重�
   tags[1].onload();await retry;await styles('matou');
   assert.equal(tags.length,2);assert.equal(typeof h.context.BoxVoyage.canBoard,'function');
 });
+
+test('双人邀请 · 分享使者和圣诞快乐共用窗口，按需载入样式，首次失联时可重试',async()=>{
+  const h=harness(),doc=h.context.document,api=h.context.BoxSceneLoading,links=[],tags=[];
+  const marker=doc.createElement('meta');marker.id='giftPairStylesAnchor';h.body.append(marker);
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8'),ctx={};
+  assert.equal(html.split('id="giftPairStylesAnchor"').length,2);assert.ok(!html.includes('local-live-gifts.'));
+  vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+  const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+  doc.head={querySelectorAll(){return links;},insertBefore(link,before){assert.equal(before,marker);links.push(link);},appendChild(tag){tags.push(tag);}};
+  const a=api.prepareLiveGifts(),b=api.prepareLiveGifts();
+  assert.equal(tags.length,1);assert.equal(links.length,1);
+  for(const url of [links[0].href,tags[0].src]){
+    assert.ok(game.includes('/legacy/'+url));assert.ok(!gameEntry.includes('/legacy/'+url));
+    assert.ok(fs.existsSync(path.join(legacy,url.split('?')[0])));
+  }
+  vm.runInContext(fs.readFileSync(path.join(legacy,tags[0].src.split('?')[0]),'utf8'),h.context);
+  tags[0].onload();links[0].onerror();await Promise.all([a,b].map(p=>assert.rejects(p,/样式/)));
+  const retry=api.prepareLiveGifts();assert.equal(links.length,2);assert.equal(tags.length,1);
+  links[1].onload();await retry;await api.prepareLiveGifts();assert.equal(tags.length,1);
+});

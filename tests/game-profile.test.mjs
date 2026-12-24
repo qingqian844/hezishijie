@@ -2489,7 +2489,7 @@ test('奶瓶榜 · 院子内的战斗入口只负责带路，去小屋须验证�
 });
 
 test('神奇圣诞树 · 车站本人领取后能查帽和回家，异地或旧窗口不能代跳',async()=>{
- const path='station-tree/index.html?v=video-533',src='canvas/'+path;
+ const path='station-tree/index.html?v=video-534',src='canvas/'+path;
  const station=toolbarGame('1');station.e.ctx.onSceneHotspot('holidayTree','神奇圣诞树',{scene:'1'});
  await station.confirm('1',path);
  const route=()=>sagaRoute(src,'1','stationTree'),{e,frame,scope,send}=route();

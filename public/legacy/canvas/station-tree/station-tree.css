@@ -1,6 +1,6 @@
 body{--line:#88331f;--label:#ffedb4;--shadow:#782a1c;--head:#fff2a1;--ink:#713318}
 main{
- width:784px;height:514px;grid-template-rows:52px 1fr 49px 54px 31px;
+ width:828px;height:538px;grid-template-rows:52px 1fr 49px 54px 31px;
  background:linear-gradient(#e74c39,#ad1a25 57px,#ffc956 58px,#fff0ae 83%,#ffe29d);
  box-shadow:0 5px #7a321f,0 9px 26px #48250c6b,inset 0 0 0 4px #ffe592;
  border-radius:29px
@@ -34,3 +34,14 @@ h1{font-size:28px;text-shadow:0 2px #81201c,1px 0 #81201c,-1px 0 #81201c;letter-
 #nav button.apple{padding-left:47px;background:url(../../life/yard/apple.svg) 9px center/34px 34px no-repeat,linear-gradient(#fff9c2,#ffb733)}
 #rules{font-size:15px}
 .check{line-height:1.5;white-space:pre-line;grid-column:1/-1;padding:31px 15px;font-size:20px;border-radius:21px;border:3px solid #d4914e}
+
+.hat-card.in-season{gap:5px}
+.in-season .hat-art{width:132px;height:80px}
+.in-season p{margin-bottom:1px}
+.threads{display:flex;justify-content:center;gap:8px}
+.threads span{border-radius:15px;display:flex;align-items:center;gap:4px;background:#ffefb3;border:2px solid #da893b;color:#702e13;padding:2px 8px 2px 4px;font-weight:bold;font-size:16px}
+.threads span:before{content:'';width:38px;height:38px;background:url(threads.svg) left center/300% auto no-repeat}
+.threads span:nth-child(2):before{background-position:center}
+.threads span:nth-child(3):before{background-position:right center}
+.progress{font-size:15px;letter-spacing:1px;color:#285b3f;margin-top:6px}
+.hat-card strong{line-height:1.6}

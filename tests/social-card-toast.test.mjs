@@ -581,3 +581,31 @@ test('他人名片的两枚昆塔蓝签只读，查看未解锁辅助位不打�
   assert.equal(e.get('.kunta-read-case').disabled,true);assert.equal(e.get('.kunta-read-shield').disabled,true);
   assert.equal(e.requests.filter(r=>r.options.method).length,0);
 });
+
+test('圣诞快乐 · 戴帽才能主动邀请，伙伴原本的换礼独立，拒绝及同意各自只发一条',async()=>{
+  const e=await visitHat(),{context:c}=e,packets=[];
+  c.BoxAPI={getProfile:()=>c.BoxGame.profile};
+  c.BoxOnline.liveGift=p=>{packets.push(p);return true;};
+  c.BoxSceneLoading.prepareLiveGifts=async()=>{
+    if(!c.BoxLiveGifts)vm.runInNewContext(readFileSync(new URL('../public/legacy/local-live-gifts.js',import.meta.url),'utf8'),c);
+  };
+  const choice=text=>button(e,text,'.live-gift');
+  e.paint('10357');e.open();assert.equal(e.get('.social-peer-holiday'),null);e.open();
+  e.adopt({...e.profile,revision:2,outfit:{hat:'10357'}});e.paint('share');e.open();
+  assert.equal(e.get('.social-peer-skill').textContent,'换礼');e.get('.social-peer-holiday').click();await settled();
+  assert.equal(e.get('.live-gift-text').textContent,'邀请 <i>传球手</i> 一起过圣诞吗？');
+  choice('算了').click();assert.equal(packets.length,0);
+  e.paint('default');e.open();e.get('.social-peer-holiday').click();await settled();
+  const ask=choice('发出邀请');ask.click();ask.click();
+  assert.deepEqual(packets.map(p=>[p.op,p.target]),[['christmas','1002']]);
+  const id='a'.repeat(36);
+  const packet={account:'1001',id,scene:'coffee2',server:1,role:'host',name:'传球手',phase:'invite',holiday:true,serverTime:100,expiresAt:20100};
+  const receive=opts=>c.BoxLiveGifts.receive({...packet,...opts});
+  receive({});choice('取消邀请').click();assert.equal(packets.at(-1).op,'cancel');
+  e.adopt({...e.profile,revision:3,outfit:{hat:'default'}});
+  receive({role:'guest'});choice('这次不了').click();assert.equal(packets.at(-1).op,'decline');
+  receive({role:'guest',id:'b'.repeat(36)});const accept=choice('一起过圣诞');accept.click();accept.click();
+  assert.equal(packets.filter(p=>p.op==='accept').length,1);
+  receive({role:'guest',phase:'end',id:'b'.repeat(36),message:'已结束'});
+  assert.equal(e.get('.live-gift'),null);
+});

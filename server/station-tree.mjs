@@ -10,10 +10,41 @@ const name='欢乐圣诞帽',mark='station-tree-v1';
 const fail=(code,msg,status=409)=>{throw new ApiError(status,'STATION_TREE_'+code,msg);};
 const nonce=/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
 const keys=['action','server','season','item','confirmed','requestId'];
+
+// 2012 盒报 93/102. A hat is required to invite. Active acceptance,
+// one of each material for both participants and three rounds a day are local.
+const THREADS=['60034','60033','60035'];
+const limit=3;
+function stockingSupplies(db){
+  db.exec(`CREATE TABLE IF NOT EXISTS stocking_greetings(
+    actor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    id TEXT NOT NULL,season INTEGER NOT NULL,day INTEGER NOT NULL,
+    slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 3),at INTEGER NOT NULL,
+    PRIMARY KEY(actor,season,day,slot),UNIQUE(actor,id)) STRICT;`);
+  const count=db.prepare('SELECT count(*) earned,count(*) FILTER (WHERE day=?) today FROM stocking_greetings WHERE actor=? AND season=?');
+  const save=db.prepare('INSERT INTO stocking_greetings(actor,id,season,day,slot,at) VALUES(?,?,?,?,?,?)');
+  function supplies(account,day,season){
+    const {earned,today}=count.get(day,account,season);
+    return {today,limit,earned,counts:Object.fromEntries(THREADS.map(id=>[id,earned]))};
+  }
+  function greet([host,guest],day,time,settle,id){
+    const span=winterCarnival(day);
+    if(!span)fail('CLOSED','圣诞快乐在 12 月 20 日至次年 1 月 9 日开放。');
+    if(host.outfit?.hat!==HOLIDAY_HAT||!host.inventory.caps.some(v=>String(v[0])===HOLIDAY_HAT))
+      fail('WEAR','发起邀请的小盒子要戴好欢乐圣诞帽。');
+    const users=[host,guest],slots=users.map(p=>supplies(p.account,day,span.season).today+1);
+    if(slots.some(n=>n>limit))fail('LIMIT','有一方今天已收满 3 次材料，明天再玩吧。');
+    if(settle)users.forEach((p,i)=>save.run(p.account,id,span.season,day,slots[i],time));
+    return users.map(p=>p.name);
+  }
+  return {supplies,greet};
+}
+
 export function createStationTree({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,reserved}){
   db.exec(`CREATE TABLE IF NOT EXISTS station_tree_hats(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;`);
+  const {supplies,greet}=stockingSupplies(db);
   const saved=db.prepare('SELECT detail FROM station_tree_hats WHERE account=?');
   const save=db.prepare('INSERT INTO station_tree_hats VALUES(?,?)');
 
@@ -25,6 +56,7 @@ export function createStationTree({db,now,transaction,requireProfile,getLiveActo
     const serverTime=now(),day=yardDay(serverTime),window=winterCarnival(day),row=saved.get(account);
     const owned=profile.inventory.caps.some(r=>String(r[0])===HOLIDAY_HAT);
     const tree={account,server,scene,day,window,item:HOLIDAY_HAT,name,owned,wearing:owned&&profile.outfit?.hat===HOLIDAY_HAT,
+      supplies:window?supplies(account,day,window.season):null,
       listed:reserved(account,HOLIDAY_HAT),claim:row?JSON.parse(row.detail):null};
     return {profile,serverTime,tree};
   }
@@ -52,5 +84,5 @@ export function createStationTree({db,now,transaction,requireProfile,getLiveActo
       return {...state,tree:{...tree,claim:receipt,owned:true},receipt,replayed:false};
     });
   }
-  return {getStationTree:read,stationTreeAction:write};
+  return {getStationTree:read,stationTreeAction:write,greet};
 }

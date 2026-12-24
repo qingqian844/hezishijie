@@ -1365,3 +1365,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/station-tree` 读取车站本人的 `profile, tree, serverTime`。要求在线会话、当前站台和存档都在中央车站。活动外 `window` 为空。按 `owned, wearing, listed, claim` 分别判断持有、佩戴、市场托管和历史领取，不用旧圣诞帽代替。
 - `POST /api/station-tree/action` 仅接受 `action:claim, item:10357` 两项字符串，以及 `season, server, confirmed:true, requestId`。季次用本季的 12 月年份。所有发放和 `station_tree_hats` 的账号唯一收据同一事务，保留原装扮。
 - 重发原单返回当前资料、原 `receipt` 与 `replayed:true`，可在暂停、活动外及重启后核对。拒绝改站、换季、重复领、已托管或已经持有。活动来源标记为 `station-tree-v1`。
+
+### 第 534 批 · 圣诞快乐
+- 在现有 WebSocket 的 `gift-pair` 中，以 `op:christmas` 和 `target` 发起。只有服务端能产生邀请编号。两端收到含 `holiday:true` 的邀请，原有 `invite` 继续用于分享使者。双方可取消，仅受邀人能用当前 `id` 接受或拒绝。房间其他人看不到邀请或数量。
+- 每次确认都复查连接、场景、站台、访客权限、屏蔽、双方状态、发起人的 10357 和时限。沿用换礼的超时、拒绝后等待与同一人一份在途邀请。超时、断线、跨日、换场、换帽、暂停或一方已收满均不发材料。
+- `stocking_greetings` 按每人每季每日 1 至 3 号槽位登记，同一邀请对同一人唯一。一次事务写双方记录，任一出错全部撤回。活动期间可在车站查询 `tree.supplies`，包含 `today, limit, earned, counts`。不会公开对方姓名和互动记录。游戏内不扣费，不动幸福种子、背包或其它活动。

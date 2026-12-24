@@ -100,7 +100,8 @@ test('神奇圣诞树 · 取消不领，确认单发，错服、错帽、错收�
   assert.equal(ui.adopted.length,1);assert.equal(ui.btn(claim),undefined);
   ui.btn(pack).click();assert.equal(ui.messages[0].destination,'10357');assert.equal(ui.messages[0].rule,'stationTree');
   for(const change of [d=>d.tree.item='10084',d=>d.tree.server++,d=>d.tree.day++,d=>d.tree.window.last--,
-    d=>d.tree.claim.item='10084',d=>d.profile.inventory.caps=[],d=>d.tree.account='other',d=>d.tree.wearing=true]){
+    d=>d.tree.claim.item='10084',d=>d.profile.inventory.caps=[],d=>d.tree.account='other',d=>d.tree.wearing=true,
+    d=>d.tree.supplies=null,d=>d.tree.supplies.today=4,d=>d.tree.supplies.counts['60033']++,d=>d.tree.supplies.earned=-1]){
     const view=open(),packet=read();change(packet);await view.reply(packet);
     assert.equal(view.btn(pack),undefined);assert.equal(view.adopted.length,0);
   }
