@@ -1,4 +1,5 @@
 import {randomInt,createHash} from 'node:crypto';
+import {talentSeed} from './farm-talent-seeds.mjs';
 import {createBattleBottles} from './spirit-battle-bottles.mjs';
 import {createSummerTreasure} from './summer-treasure.mjs';
 import {ApiError} from './auth.mjs';
@@ -66,7 +67,7 @@ export function createSummerStars({db,summerTray,grantSummerEgg,requireProfile,g
  }
  function harvest(account,receiptId,time,plot){
   const {id,plantedAt}=plot;
-  return {...mark(account,'ties',receiptId,time,2),source:receiptId,plot:id,plantedAt};
+  return {...mark(account,'ties',receiptId,time,talentSeed(plot.cropId)?.ties??2),source:receiptId,plot:id,plantedAt};
  }
  function view(p){
   const {account,server,scene,revision}=p,today=dayAt(now()),history=calendar(account);

@@ -1332,3 +1332,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `POST /api/spirits/action` 不增加请求字段。有效战斗由服务端记 `fight.bottleStart`，胜利同事务写入 `spirit_bottle_fights`、`summer_marks` 并固化 `fight.bottles`。内含类型、开场双方等级、胜利时间、北京时间日号、数量、当日是否首次点亮及星数。来源为 `spirit:` 加战斗编号，切磋只记挑战者。旧档没有开场记录的战斗保留原结算。
 - `GET /api/spirits/paradise` 新增 `paradise.battles`，以 `day` 限定当日，`tally` 按 `course, mirror, mino, friendship` 只返回有胜场的 `wins, amount`，`last` 返回本人当日最近记录或空。奶瓶榜和达人的宝藏共用战斗实收及仙境收据，按个人分日相加，同分取先达到者。活跃星、昨日领蛋、金钥匙各按自己的记录防重。
+
+### 第 528 批 · 达人种子与特殊农产品
+
+- `GET /api/life/catalog` 的 `talentSeeds` 单列三款仅限兑换的种子。普通种子目录与农场市场的货架顺序不变。`GET /api/farm` 本人视图中的 `farm.talentGarden` 返回当前 `version, round, last, collected`。背包按本地目录展示种子和特殊收获物。
+- `POST /api/farm/action` 增加 `action:talentSeed`。只接受 `server, requestId, offerVersion, round, confirmed:true, currency:magic, cropId, unitPrice`。校验本人农场、站台、报价、仓库容量和水晶余额。`farm_receipts` 按本人订单号和轮次分别唯一，原单重试返回原 `exchange` 及当前库存。订单、扣水晶和入仓同事务，不改盒币或盒晶。
+- `sow` 沿用 `cropId`。达人作物的照料和手动采收携带 `plot, cropId, plantedAt`。按服务端植株身份和实际成熟状态结算，每株只发一次头绳。回执中 `talentProduce` 含本次产量及独立仓库的前后数量，`summer` 对应同一笔农场收据。任务校验只在播种和收获时接受这三个新增编号。批量和单项普通出售都不交易活动收获物。

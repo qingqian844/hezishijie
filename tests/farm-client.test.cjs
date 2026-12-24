@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=['local-farm-art.js','local-farm-pollen.js','local-farm-prince.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
+const source=['local-farm-art.js','local-farm-pollen.js','local-farm-prince.js','local-farm-talent.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const catalogue={crops:[
   {id:'22000002',key:'strawberry',name:'草莓',level:1,seedPrice:12,sellPrice:9,growthMs:45000,yield:2,xp:2},
@@ -845,4 +845,48 @@ test('蝴蝶图鉴 · 读取当前图鉴的时间与份数，满位可查，访�
   assert.match(e.get('.farm-flight-preview').textContent,/图鉴 绢蝶.*白色花粉 ×4/);
   assert.equal(e.get('.farm-pollen-stock'),null);assert.ok(label(e,'召唤一只蝴蝶').disabled);
   label(e,'召唤一只蝴蝶').click();assert.equal(e.requests.length,before);
+});
+
+test('达人种子大兑换 · 确认前不发单，变价回执要重读，断线后重用同一单并从库存播种',async()=>{
+ const {lifeCatalog}=await import('../server/life-catalog.mjs'),catalog=lifeCatalog(),e=setup({catalog});
+ const [row]=catalog.talentSeeds;
+ Object.assign(e.profile,{server:7,visitOwner:'TEST-1'});
+ const g={version:1,round:1,last:null,collected:Object.fromEntries(catalog.talentSeeds.map(r=>[r.id,0]))};
+ const field={...makeFarm(),talentGarden:g,magicCrystals:9};
+ await e.load(field);label(e,'达人种子大兑换').click();
+ assert.equal(label(e,'兑换顶呱呱种子').disabled,true);assert.equal(label(e,'去播种闪闪星').disabled,true);
+ label(e,'兑换闪闪星种子').click();const stale=label(e,'确认兑换');label(e,'再想想').click();
+ stale.click();assert.equal(e.requests.length,2);
+ label(e,'兑换闪闪星种子').click();const go=label(e,'确认兑换');go.click();go.click();
+ assert.equal(e.requests.length,3);const b=e.requests[2].options.body;
+ assert.deepEqual({...b},{action:'talentSeed',round:1,cropId:row.id,unitPrice:5,currency:'magic',server:7,
+  confirmed:true,requestId:b.requestId,offerVersion:1});assert.match(b.requestId,/^[0-9a-f-]{36}$/);
+ e.requests[2].reject(Error('回执中断'));await settle();
+ assert.equal(e.requests[3].url,'/api/farm');e.ack(e.requests[3],field);await settle();
+ label(e,'重试原兑换').click();assert.deepEqual({...e.requests[4].options.body},{...b});
+ const r={server:7,requestId:b.requestId,version:1,round:1,cropId:row.id,quantity:1,currency:'magic',
+  cost:5,before:9,after:4,total:1,at:100000};
+ const paid={...field,magicCrystals:4,seeds:{[row.id]:1},talentGarden:{...g,round:2,last:r}};
+ e.ack(e.requests[4],paid,{requestId:r.requestId,receiptId:'s1',exchange:{...r,cost:1},replayed:true});
+ await settle();assert.equal(e.requests[5].url,'/api/farm');
+ assert.match(e.get('.farm-notice').textContent,/回执/);
+ e.ack(e.requests[5],paid);await settle();
+ assert.match(e.get('.talent-confirm').textContent,/闪闪星种子 \+1/);
+ assert.equal(label(e,'重试原兑换'),undefined);assert.equal(label(e,'兑换闪闪星种子').disabled,true);
+ label(e,'去播种闪闪星').click();assert.equal(label(e,'播种闪闪星').disabled,false);
+ assert.match(e.get('.farm-drawer-info').textContent,/5 根头绳/);
+ go.click();assert.equal(e.requests.length,6);
+});
+
+test('达人种子大兑换 · 老目录、少一项、异常价格与不符的作物记录都不能发单',async()=>{
+ const {lifeCatalog}=await import('../server/life-catalog.mjs');
+ for(const change of [x=>delete x.talentSeeds,x=>x.talentSeeds.pop(),x=>x.talentSeeds[0].magic=0,
+  x=>x.talentSeeds[2].ties=500,(_,g)=>g.collected['talent-star']=-1,(_,g)=>g.round=2]){
+  const catalog=structuredClone(lifeCatalog());
+  const g={version:1,round:1,last:null,collected:Object.fromEntries(catalog.talentSeeds.map(r=>[r.id,0]))};
+  change(catalog,g);const e=setup({catalog});
+  Object.assign(e.profile,{server:7,visitOwner:'TEST-1'});
+  await e.load({...makeFarm(),talentGarden:g,magicCrystals:90});
+  assert.equal(label(e,'达人种子大兑换'),undefined);assert.equal(e.requests.length,2);
+ }
 });

@@ -191,3 +191,24 @@ test('五一时段 · 仅采纳真实收获的双倍经验，旧单可以核对�
     }
   }
 });
+
+test('农场连收 · 相邻地块保留果实动画，重叠的产量与经验只显示新一笔',async()=>{
+ const {e,farm}=await field('22000017',mature);
+ const first=farm.plots[0],next=makeFarm().plots;
+ next[1]={...first,id:1,plantedAt:50001};
+ e.get('.farm-quick-harvest').click();
+ e.ack(posts(e)[0],{...farm,xp:131,plots:next,produce:{'22000017':8}},
+  {receiptId:'first',harvest:{cropId:first.cropId,quantity:8,xp:14}});
+ await settle();
+ const older=e.get('.farm-pick-burst');assert.ok(older.querySelector('.farm-pick-number'));
+ e.get('.farm-quick-harvest').click();
+ assert.equal(posts(e)[1].options.body.plot,1);
+ e.ack(posts(e)[1],{...farm,xp:145,plots:makeFarm().plots,produce:{'22000017':16}},
+  {receiptId:'second',harvest:{cropId:first.cropId,quantity:8,xp:14}});
+ await settle();
+ assert.equal(older.querySelector('.farm-pick-number'),null);
+ assert.equal(older.querySelectorAll('.farm-plant').length,5);
+ assert.equal(e.document.body.querySelectorAll('.farm-pick-number').length,2);
+ assert.equal(e.get('.farm-xp-value').textContent,'145');
+ e.runTimeout(1550);assert.equal(e.get('.farm-pick-burst'),null);
+});

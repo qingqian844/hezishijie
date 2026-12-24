@@ -936,3 +936,42 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
  text-align:center;color:#633511;background:linear-gradient(#fffdeb,#ffbf40);font-size:14px;text-shadow:0 1px white}
 .farm-xp[data-double=true] .farm-may-sign{font-size:19px;background:linear-gradient(#ff7930,#d32a19);color:#fffbe0;text-shadow:0 2px #9e2313}
 #farmLayer .farm-plot-tip .farm-may-forecast,#farmLayer .farm-may-forecast b{color:#a63814;font-weight:bold}
+
+.farm-talent-entry{left:724px;top:94px;width:86px;height:65px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.farm-talent-entry i{width:55px;height:51px;margin-bottom:-9px;background:url('life/field/talent-star.svg') center/contain no-repeat;filter:drop-shadow(0 1px 1px #4c432c66)}
+.farm-talent-entry span{position:relative;background:linear-gradient(#72ab2c,#316514);padding:0 9px;line-height:21px;font-weight:bold;font-size:15px;color:#fffacc;text-shadow:0 1px #3e600d;border:2px solid #fffbc5;box-shadow:0 2px 2px #54351670;border-radius:13px}
+.farm-plant[data-talent][data-stage="0"]{height:52px;bottom:28px}
+.farm-plant[data-talent][data-stage="1"]{height:76px;bottom:25px}
+[data-talent]{background-repeat:no-repeat}
+.farm-talent.farm-dialog{
+ width:750px;padding:13px 23px 15px;border-color:#75451f;color:#673516;text-align:center;
+ background:linear-gradient(#8dc63e,#5b9223 65px,#fef5cb 66px,#f3d38e);
+ box-shadow:inset 0 0 0 3px #ffe69c,0 4px #4b331d,0 8px 18px #39230666
+}
+.farm-talent .farm-close{border-radius:50%;background-color:#fffbd1;box-shadow:0 2px #386115}
+.farm-talent .farm-dialog-title{font-size:26px;color:#fffdcc;text-shadow:0 2px #386115,1px 0 #386115,-1px 0 #386115;margin-bottom:7px;letter-spacing:3px}
+.talent-ribbon,.talent-box,.talent-confirm{display:flex;align-items:center;justify-content:center;gap:17px;font-size:16px}
+.talent-ribbon{height:38px;background:#57311e;border-radius:18px;border:2px solid #ffe184;font-weight:bold;color:#ffedbb;box-shadow:0 2px 0 #ab6f2d}
+.talent-ribbon b{color:#ffdf59}
+.talent-ribbon strong{background:url('life/field/farm-crystal.svg') 0 center/27px 28px no-repeat;padding:3px 0 3px 33px;color:#fff}
+.talent-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 10px}
+.talent-card{display:flex;flex-direction:column;position:relative;align-items:center;padding:6px 6px 8px;border:3px solid #d4a04c;border-radius:21px;background:linear-gradient(#fff6bf,#fffbe7 58%,#ffefb7);box-shadow:0 2px 0 #b37734,inset 0 0 0 3px white}
+.talent-card:nth-child(2){background:linear-gradient(#d6ef99,#fffde9 58%,#ffefb7)}
+.talent-card:nth-child(3){background:linear-gradient(#ffd89e,#fffce9 58%,#ffefb7)}
+.talent-card h3{color:#743e0e;font-size:20px;line-height:27px;margin:0;letter-spacing:2px}
+.talent-plant{display:block;width:110px;height:95px;filter:drop-shadow(0 3px 1px #98611929)}
+.talent-payout{display:block;border-radius:14px;background:#fddadc;color:#a61c49;line-height:27px;font-size:16px;padding:0 12px}
+.talent-price{display:block;font-size:16px;color:#733291;line-height:31px}
+.farm-talent button:is(.talent-order,.talent-yes,.talent-no,.talent-sow){
+ font-size:16px;line-height:29px;padding:0 14px;min-width:110px;border-radius:20px;
+ color:#602d11;font-weight:bold;background:linear-gradient(#fff599,#ffb332);border:2px solid #9d4e15;box-shadow:0 2px #92440e,inset 0 1px 2px white;cursor:pointer
+}
+.farm-talent button.talent-no{background:linear-gradient(#f6ffcc,#addd83);border-color:#50832d;color:#234905;box-shadow:0 2px #477422}
+.farm-talent button.talent-sow{background:none;border:none;box-shadow:none;line-height:26px;margin-top:6px;color:#216320;text-decoration:underline}
+.farm-talent button:disabled:not(.farm-close){cursor:default;filter:grayscale(.9);opacity:.82}
+.farm-talent button.talent-sow:disabled{text-decoration:none;color:#53412b}
+.farm-talent button:is(:hover,:focus-visible):enabled:not(.farm-close){filter:brightness(1.08);outline:3px solid #f08627;outline-offset:1px}
+.talent-confirm{height:49px;font-weight:bold}
+.talent-box{background:#ffeabe;border-radius:12px;border:2px dashed #ca8d45;height:37px;gap:22px;font-weight:bold}
+.talent-box b{color:#76401e}
+.talent-note{margin:8px 0 0;color:#6b401c;font-size:14px;line-height:20px}

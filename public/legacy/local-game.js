@@ -867,7 +867,7 @@
     if(!npcPageHidden&&epoch===frameEpoch&&identity===npcIdentityEpoch&&npcSameContext(who,npcSyncIdentity())&&scene==='home')
       return openYinweiFrame(paradisePage,'吉祥仙境',scene);
   }
-  const summerStarsPage='canvas/summer-stars/index.html?v=video-527';
+  const summerStarsPage='canvas/summer-stars/index.html?v=video-528';
   const treasurePage='canvas/summer-stars/treasure.html?v=video-516#';
   const treasureKinds=['goggles','bottles','ties','canes'];
   function openSummerStars(battle=false){
