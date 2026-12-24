@@ -1209,3 +1209,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 自家车库的 `garage.retirement.discardable` 可包含刚收取的 `{jobId,instanceId}`。使用第 501 批的 `retireCar`，同时传 `sourceJobId`。服务端另查最新研发及原收车单，逐项比对车辆、未使用标记和空闲状态。停放或换成当前座驾会消除标记，之后收回也不重新标成新车。
 - 丢弃回单含 `sourceJobId`，对应 `researchHistory[].retired.discarded` 为真。同一个请求号不能在丢弃与普通退役之间互换。断线后只重读记录。原收车单、赛分和合作能量按当时的结算保留。
+
+### 星星雨（第 503 批）
+
+- 在本人当前公共房间 `4`、`5` 或 `square` 读 `GET /api/star-rain`。返回 `rain` 含账号、场景、站台、版本、服务器时间、下次场次、活动季标识、余额、两款兑换条件和最近一笔记录。场内在开场时返回波次、有效期和五个位置，各格是票据或已拾取回单。
+- `POST /api/star-rain/action` 传 `{action,server,scene,requestId,ticket}`。拾取 `pick` 另传 `wave,spot`，兑换 `exchange` 另传 `item,balance,confirmed:true`。核对实时会话、所属地点、库存、寄售和时段。写入 `star_rain_receipts` 与背包同一事务，按账号、动作和波次位置或帽号去重。同一请求号同参数重读原单，返回 `rain,receipt,profile,replayed`。
+- 新道具编号 `yellowStar`。不设置客户端增减入口。兑换帽的来源为 `star-rain-v1`，未开放寄售。回包丢失时按原格或该款回单核对，不自动再扣。

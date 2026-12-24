@@ -970,3 +970,28 @@ test('赛车手册首次读取和车饰预览 · 只在同一账号、站台、�
   button.click();button.click();assert.equal(jobs.length,8);jobs.at(-1).resolve();await tick();
   assert.equal(started,1);assert.equal(opens,1);assert.equal(doc.getElementById('garageEntryWait'),null);
 });
+
+test('星星雨 · 城东、小庄和广场按需共用，不提前摘星，首次载入失败可重试',async()=>{
+ const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles,links=[],tags=[];
+ const listeners=[];doc.addEventListener=(type,fn)=>listeners.push([type,fn]);
+ const anchor=doc.createElement('meta');anchor.id='starRainStylesAnchor';h.body.append(anchor);
+ assert.ok(fs.readFileSync(path.join(legacy,'game.html'),'utf8').includes('id="starRainStylesAnchor"'));
+ doc.head={querySelectorAll(){return links;},insertBefore(t,a){assert.equal(a,anchor);links.push(t);},appendChild(t){tags.push(t);}};
+ await styles('1');await styles('3');assert.equal(links.length+tags.length,0);
+ const first=styles('4');assert.equal(links.length,1);assert.equal(tags.length,1);
+ links[0].onload();tags[0].onerror();await assert.rejects(first,/星星雨/);
+ const rest=[styles('5'),styles('square')];
+ assert.equal(tags.length,2);assert.equal(links.length,1);
+ assert.equal(tags[1].src,tags[0].src);
+ const src=fs.readFileSync(path.join(legacy,tags[1].src.split('?')[0]),'utf8');
+ vm.runInContext(src,h.context);const api=h.context.BoxStarRain;
+ assert.equal(api.visible,false);vm.runInContext(src,h.context);assert.equal(h.context.BoxStarRain,api);
+ assert.deepEqual(listeners.map(([type])=>type),['visibilitychange']);
+ tags[1].onload();await Promise.all(rest);await styles('4');
+ assert.equal(tags.length,2);
+ const ctx={};vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+ const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+ for(const src of [tags[1].src,links[0].href]){
+  assert.ok(!gameEntry.includes('/legacy/'+src));assert.ok(game.includes('/legacy/'+src));
+ }
+});

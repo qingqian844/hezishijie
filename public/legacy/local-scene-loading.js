@@ -11,6 +11,7 @@
   const galaxyRooms=['10','peanutplanet','gamehall','coffee','ranch','inn','colaShip','spaceStation'];
   const fieldRooms=['1','5','6','7','10','ballRoom','book','treeHouse','peanutplanet','gamehall'];
   const groups=[
+    {rooms:['4','5','square'],id:'starRain',title:'星星雨',files:['local-star-rain.css?v=video-503']},
     {rooms:fieldRooms,id:'field',title:'物件互动',files:['local-station-interactions.css?v=video-157']},
     {rooms:['spiritRoom',...shrines],id:'sanctuary',title:'精灵试炼',files:['local-sanctuary.css?v=video-468']},
     {rooms:mirrorRooms,id:'mirror',title:'反转世界',files:['local-mirror.css?v=video-282']},
@@ -69,6 +70,8 @@
     }
     if(scene==='dinosaur'&&root.document.getElementById('islandSleepStylesAnchor'))
       jobs.push(loadActivity('local-island-sleep.js?v=video-453','BoxIslandSleep','沉睡器','open'));
+    if(['4','5','square'].includes(scene)&&root.document.getElementById('starRainStylesAnchor'))
+      jobs.push(loadActivity('local-star-rain.js?v=video-503','BoxStarRain','星星雨'));
     if(scene==='2'&&root.document.getElementById('sundaesStylesAnchor'))
       jobs.push(loadActivity('local-spirit-sundaes.js?v=video-371','BoxSundaes','精灵雪糕铺','open'));
     if(scene==='spiritRoom'&&root.document.getElementById('classroomStylesAnchor'))

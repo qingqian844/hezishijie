@@ -845,3 +845,36 @@ test('创意小画家 · 奥运获奖帽与春日帽分别存放，复用五面�
   }
   assert.equal(nodes.get('#bpList').children.length,2);
 });
+
+test('星星雨 · 黄星星与龙虎星星分格，余额和兑换指向正确，取消不跳转',async()=>{
+ const e=setup({items:[['星星','12102',3,2],['黄星星','yellowStar',3,103],['错数','yellowStar',3,-1]]}),calls=[];
+ const before=JSON.stringify(e.state);
+ e.context.BoxGame={openEnergy:id=>calls.push(id),visitStarRain:()=>calls.push('square')};
+ await settle();e.categories[2].click();e.tabs[2].click();
+ const list=e.nodes.get('#bpList').children;
+ assert.deepEqual(list.map(count),['2','103']);
+ assert.deepEqual(list.map(s=>s.children[0].src),['UI/item/12102.svg','UI/item/yellowStar.svg']);
+ e.responses.push(false);list[1].click();await settle();
+ assert.match(e.prompts.at(-1).text,/已收集 103 颗黄星星/);assert.deepEqual(calls,[]);
+ for(const slot of list){e.responses.push(true);slot.click();await settle();}
+ assert.deepEqual(calls,['12102','square']);assert.equal(JSON.stringify(e.state),before);
+});
+test('星星雨 · 两顶专属盒帽在八个方向贴合头部，保留五幅本地视图和原始编号',async()=>{
+ for(const [id,name] of [['10369','奶泡泡盒帽'],['10370','嘎嘎的盒帽']]){
+  const e=setup({caps:[[id,name,0,'Infinity','star-rain-v1']]},{hat:'default'},true);
+  await settle();const files=new Set();
+  for(let d=0;d<8;d++){
+   const hat=e.api.describeHat(id,d);
+   assert.equal(hat.id,id);assert.equal(hat.mirror,d>4);
+   assert.equal(hat.src,'UI/star-rain/'+id+'-'+Math.min(d,8-d)+'.svg');
+   const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
+   assert.ok(svg.includes(name));assert.match(svg,/viewBox="0 0 124 96"/);
+   assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);
+   assert.equal(hat.attachmentRole,'head');assert.ok(Number.isFinite(hat.top)&&Number.isFinite(hat.left));files.add(svg);
+  }
+  assert.equal(files.size,5);
+  e.nodes.get('#bpList').children[0].click();await settle();
+  assert.equal(e.requests.length,1);assert.equal(e.requests[0].id,id);
+  e.requests[0].resolve(true);await settle();
+ }
+});

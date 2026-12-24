@@ -996,6 +996,11 @@
         "id": "envoyShop",
         "type": 0,
         "label": "密使商城购物"
+      },
+      {
+        "id": "eastStarRain",
+        "type": 0,
+        "label": "星星雨"
       }
     ],
     "doors": [
@@ -1350,6 +1355,11 @@
         "id": "squareHorn",
         "type": 0,
         "label": "迷音喇叭"
+      },
+      {
+        "id": "starHatStand",
+        "type": 0,
+        "label": "盒帽兑换"
       }
     ],
     "doors": [
@@ -1852,6 +1862,11 @@
         "id": "pastureRabbit",
         "type": 0,
         "label": "兔子怪怪 · 密使嘉年华"
+      },
+      {
+        "id": "villageStarRain",
+        "type": 0,
+        "label": "星星雨"
       }
     ],
     "doors": [

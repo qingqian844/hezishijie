@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="100" viewBox="0 0 110 100">
+ <title>一朵会下星星雨的云</title>
+ <defs>
+  <linearGradient id="sky" x2=".18" y2="1"><stop stop-color="#fff"/><stop offset=".52" stop-color="#eaffff"/><stop offset="1" stop-color="#63c2fc"/></linearGradient>
+  <linearGradient id="ray" x2=".2" y2="1"><stop stop-color="#fffcc3"/><stop offset=".44" stop-color="#ffed50"/><stop offset="1" stop-color="#ffb71a"/></linearGradient>
+  <path id="star" d="M0-20 6-7 20-5 10 5 13 19 0 12-13 19-10 4-20-6-6-8Z" stroke-linejoin="round" stroke-width="3" stroke="#954321" fill="url(#ray)"/>
+ </defs>
+ <path d="M23 57C-2 54 2 25 22 26Q22 10 39 12C51-6 86 3 84 24C109 22 111 55 90 56L24 58Z" fill="#2e85da" stroke="#153f76" stroke-width="5"/>
+ <path d="M24 51C2 48 9 27 25 30Q28 13 41 16C60-2 81 9 81 29C104 25 106 51 84 51Z" fill="url(#sky)"/>
+ <path d="M20 14 11 4M91 17 101 9" fill="none" stroke="#fff4a4" stroke-width="5" stroke-linecap="round"/>
+ <g transform="translate(55 55)">
+  <use href="#star" transform="translate(-32 5) rotate(-16) scale(.55)"/>
+  <use href="#star" transform="translate(33 6) rotate(17) scale(.58)"/>
+  <use href="#star" transform="scale(1.24)"/>
+  <path d="m-16-4 10-2 5-10" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M-7-1v4M7-1v4M-3 6q3 4 6 0" stroke="#79322b" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+ </g>
+</svg>

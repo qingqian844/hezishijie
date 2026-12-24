@@ -1,0 +1,127 @@
+/* All coordinates use the original 1024 × 630 world. The rain layer lets
+   movement, doors, map destinations and existing town events pass through. */
+#mapContainer .star-rain-stop{
+ position:absolute;display:flex;justify-content:center;align-items:flex-end;
+ box-sizing:border-box;cursor:pointer;background:transparent url(UI/star-rain/cloud.svg) center top/contain no-repeat;
+ padding:0 0 1px;isolation:isolate;color:#fff8d4;white-space:nowrap;
+ font:900 16px/21px "Microsoft YaHei","PingFang SC",sans-serif;text-shadow:0 2px #241744;
+ filter:drop-shadow(0 3px 2px #40112a46)
+}
+#mapContainer #starHatStand{background-image:url(UI/star-rain/stand.svg)}
+#mapContainer .star-rain-stop:before{
+ content:"";position:absolute;z-index:-1;inset:auto 3px -1px;height:21px;border-radius:16px;
+ background:linear-gradient(#7856b8,#472675);border:2px solid #ffe5a6;box-shadow:0 2px #442135
+}
+#mapContainer .star-rain-stop[data-raining=yes]::after{
+ content:attr(data-total);position:absolute;min-width:24px;top:-2px;right:-6px;
+ padding:0 5px;border-radius:15px;border:2px solid white;background:#93335b;color:white;font-size:15px
+}
+#mapContainer .star-rain-stop:is(:hover,:focus-visible){filter:brightness(1.16) drop-shadow(0 2px 4px #85372480)}
+#mapContainer .rain-field{
+ position:absolute;inset:0;pointer-events:none;z-index:26;isolation:isolate;overflow:hidden
+}
+#mapContainer .star-drop{
+ position:absolute;box-sizing:border-box;width:76px;height:76px;pointer-events:auto;
+ padding:10px;border:0;background:transparent;cursor:pointer;touch-action:manipulation;
+ animation:star-rain-fall 1.65s cubic-bezier(.3,.02,.66,.98) var(--delay,0ms) both
+}
+#mapContainer .star-drop.landed{animation:none}
+#mapContainer .star-drop img{
+ display:block;width:56px;height:56px;pointer-events:none;
+ filter:drop-shadow(0 0 8px #fffed2) drop-shadow(0 3px 1px #55291377);
+ animation:star-rain-twinkle 2.4s ease-in-out infinite alternate
+}
+#mapContainer .star-drop:before,#mapContainer .star-drop:after{
+ position:absolute;content:"";left:4px;top:7px;width:14px;height:22px;background:#fff;
+ clip-path:polygon(50% 0,64% 38%,100% 50%,65% 60%,50% 100%,36% 60%,0 50%,36% 40%);
+ filter:drop-shadow(0 0 2px #ffbd1d)
+}
+#mapContainer .star-drop:after{left:59px;top:49px;transform:scale(.72)}
+#mapContainer .star-drop:focus-visible{outline:3px solid white;border-radius:50%}
+#mapContainer .star-drop:hover img{filter:brightness(1.12) drop-shadow(0 0 9px #fff7a0)}
+#mapContainer .rain-toast:not([hidden]){
+ position:absolute;left:50%;top:71px;transform:translateX(-50%);z-index:28;pointer-events:none;
+ padding:7px 21px;border:2px solid #fff9d1;border-radius:24px;
+ background:#3f286fe8;box-shadow:0 3px 5px #380b3238;color:#fffac2;
+ font:900 18px/24px "Microsoft YaHei","PingFang SC",sans-serif;white-space:nowrap
+}
+@keyframes star-rain-fall{
+ from{transform:translate(14px,var(--fall)) rotate(-36deg)}
+ 74%{transform:translate(-6px,2px) rotate(10deg)}
+ 86%{transform:translateY(-14px) rotate(-7deg)}
+ to{transform:none}
+}
+@keyframes star-rain-twinkle{
+ from{transform:translateY(-3px) rotate(-5deg)}to{transform:translateY(3px) rotate(6deg)}
+}
+@media(prefers-reduced-motion:reduce){
+ #mapContainer .star-drop,#mapContainer .star-drop img{animation:none}
+}
+#starRainPanel{
+ position:absolute;inset:0;z-index:974;display:grid;place-items:center;
+ font:700 17px/1.4 "Microsoft YaHei","PingFang SC",sans-serif;color:#43274e;background:#190e3970
+}
+#starRainPanel *{box-sizing:border-box;line-height:1.4}
+#starRainPanel .rain-panel{
+ position:relative;display:grid;grid-template-rows:77px 1fr 32px 68px;width:634px;height:534px;
+ padding:0 27px 7px;border-radius:38px;outline:0;text-align:center;
+ border:5px solid #462255;box-shadow:inset 0 0 0 5px #ffda79,0 6px #45214c,0 13px 23px #260e333a;
+ background:linear-gradient(145deg,#fffcef,#ffe6ba)
+}
+#starRainPanel header{
+ background:radial-gradient(ellipse at 53% 0,#ae83ef,#654394 73%);
+ margin:0 -27px;display:flex;align-items:center;justify-content:center;position:relative;
+ border-radius:33px 33px 22px 22px;border-bottom:4px solid #462255;box-shadow:inset 0 3px 0 #edc9ff,0 3px 0 #ffcf75
+}
+#starRainPanel h2,#starRainPanel h3,#starRainPanel p{margin:0;padding:0}
+#starRainPanel h2{font-size:30px;color:#fff5bd;text-shadow:0 3px #54214f;letter-spacing:3px}
+#starRainPanel h3{color:#5a2763;font-size:22px}
+#starRainPanel button{
+ border-radius:25px;min-height:43px;min-width:139px;padding:3px 16px;
+ font:900 18px/1.25 "Microsoft YaHei","PingFang SC",sans-serif;color:#215476;cursor:pointer;
+ background:linear-gradient(#f7ffff,#8ee3ff);border:2px solid #264271;
+ box-shadow:inset 0 2px white,0 3px #433572;touch-action:manipulation
+}
+#starRainPanel button:focus-visible{outline:3px solid #db3680;outline-offset:3px}
+#starRainPanel button:enabled:hover{filter:brightness(1.09)}
+#starRainPanel button:enabled:active{transform:translateY(2px);box-shadow:0 1px #462255}
+#starRainPanel button:disabled{cursor:default}
+#starRainPanel .rain-close{position:absolute;right:17px;top:13px;min-width:46px;height:46px;padding:0;border-radius:50%;font-size:32px;line-height:38px}
+#starRainPanel .rain-count{
+ position:absolute;left:17px;top:14px;display:flex;align-items:center;justify-content:center;gap:4px;
+ border-color:#472257;background:#43255e;color:#fff7c6;font-size:16px;padding:3px 12px 3px 4px;min-width:134px;
+ box-shadow:inset 0 3px 3px #281338,0 2px #deb1fd
+}
+#starRainPanel .rain-count img{width:33px;height:33px}
+#starRainPanel .rain-body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#starRainPanel .rain-info{
+ width:100%;position:relative;text-align:left;display:grid;
+ grid-template-columns:104px 1fr;align-items:center;column-gap:20px;
+ padding:6px 12px 6px 40px;border-radius:24px;
+ background:linear-gradient(125deg,#d6f6ff,#f9ffff);color:#2c4a73;
+ border:2px solid #73b5d3;box-shadow:inset 0 3px 0 white,0 3px 0 #dbb281
+}
+#starRainPanel .rain-info img{grid-row:span 3;width:100px}
+#starRainPanel .rain-info h3{color:#155985}
+#starRainPanel .rain-guide{display:grid;gap:11px;margin:13px 0}
+#starRainPanel .rain-progress{display:flex;align-items:center;justify-content:center;gap:3px}
+#starRainPanel .rain-progress img{width:33px}
+#starRainPanel .rain-progress span{margin-left:14px}
+#starRainPanel .empty{filter:grayscale(1);opacity:.4}
+#starRainPanel .rain-shelf{display:flex;justify-content:space-between;width:100%;gap:15px}
+#starRainPanel .rain-hat{
+ display:flex;flex:1;align-items:center;flex-direction:column;gap:3px;
+ padding:3px 14px 12px;border-radius:22px;background:#fffcf0;
+ border:2px solid #c89355;box-shadow:inset 0 0 0 3px white,0 3px 0 #dfac6a
+}
+#starRainPanel .rain-hat img{width:111px;height:86px}
+#starRainPanel .rain-hat p{font-size:16px;color:#94410a;margin-bottom:3px}
+#starRainPanel .rain-hat h3{font-size:20px}
+#starRainPanel button.rain-gold{background:linear-gradient(#fff9af,#ffc137);color:#793412;border-color:#933d21;box-shadow:inset 0 3px white,0 3px #953524}
+#starRainPanel .rain-hat button:disabled{background:#eee4dc;color:#76605f;border-color:#b19a83;box-shadow:none;font-size:16px}
+#starRainPanel .rain-confirm{display:grid;justify-items:center;gap:12px}
+#starRainPanel .rain-confirm img{width:171px;height:133px}
+#starRainPanel .rain-read{width:138px}
+#starRainPanel .rain-note{font-size:15px;align-self:center;color:#74523f}
+#starRainPanel .rain-note.rain-error{color:#a92228}
+#starRainPanel footer{display:flex;justify-content:center;align-items:center;gap:20px;padding-bottom:9px}

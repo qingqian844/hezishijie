@@ -326,7 +326,7 @@ function traceHotspots(profile){
   const w={BoxAPI:{getProfile:()=>profile},stop(){},closeAll(){},modal:title=>{calls.push(['modal',title]);return Promise.resolve(false);},
     npcGeneration:1,npcIdentityEpoch:1,npcPageHidden:false,npcSyncIdentity:()=>w.scene,npcSameContext:(a,b)=>a===b,
     BoxSceneLoading:{prepareKnights:()=>{calls.push(['knights','ironKnights']);return Promise.resolve();}},
-    BoxStationGuide:{open:end('guide')},BoxKnights:{open(){}},reportError:e=>assert.fail(e),
+    BoxStarRain:{open:()=>end('starRain')(w.scene)},BoxStationGuide:{open:end('guide')},BoxKnights:{open(){}},reportError:e=>assert.fail(e),
     openFrame:end('game'),openYinweiFrame:end('panel'),npcDialogue:d=>end('npc')(d.name),claimMapHat:end('hat'),
     claimQuaySwim:end('quay'),moveTo:end('move'),BoxScenes:world().api,
     BoxSanctuary:{activate:end('shrine')},BoxHandbook:{showHelp:end('help')},BoxQuay:{board:end('board')},LocalWorldBattles:{openCamp:end('camp')},
@@ -379,6 +379,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           assert.ok(exits.at(-1).slice(1,3).every(v=>Number.isFinite(v)&&v>0),name);
         }else{
           const [type,value]=h.calls.at(-1);
+          if(op.starRain){
+            assert.equal(type,'starRain',name);assert.equal(value,id,name);
+            assert.equal(op.id,({'4':'eastStarRain','5':'villageStarRain',square:'starHatStand'})[id],name);
+          }
           if(op.id==='envoyShop'){
             assert.equal(id,'4');assert.equal(type,'panel');
             assert.match(value,/^canvas\/envoy-sale\/index\.html\?v=video-\d+$/);

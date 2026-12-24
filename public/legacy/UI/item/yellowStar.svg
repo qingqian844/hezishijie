@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 90" width="90" height="90">
+ <title>黄星星</title>
+ <defs>
+  <linearGradient id="sun" x2=".2" y2="1">
+   <stop stop-color="#fffde2"/><stop offset=".32" stop-color="#fff87b"/><stop offset=".7" stop-color="#ffd224"/><stop offset="1" stop-color="#ff9c18"/>
+  </linearGradient>
+  <path id="body" d="M40 11Q45 0 50 11L59 28 79 31Q89 33 81 41L67 55 70 74Q72 84 62 79L45 70 26 80Q17 84 19 73L22 54 8 40Q1 32 13 30L31 28Z"/>
+ </defs>
+ <g stroke-linejoin="round" stroke-linecap="round">
+  <use href="#body" transform="translate(0 3)" fill="#ec7120" stroke="#903821" stroke-width="6"/>
+  <use href="#body" fill="url(#sun)" stroke="#a34816" stroke-width="4"/>
+  <path d="m17 36 18-3 8-17M56 32 71 35" fill="none" stroke="#fff" stroke-width="4"/>
+  <path d="m40 23 5-9 4 8-4 14Z" fill="#ffde3c"/>
+  <path d="M30 46Q46 35 60 46L54 56 46 62 36 59Z" fill="#ffef69"/>
+  <path d="M25 69 34 58 40 62 25 73M60 56 65 71 51 63" fill="#ffb225"/>
+  <path d="M35 44v6m20-6v6m-14 5q4 6 9 0" fill="none" stroke="#763924" stroke-width="4"/>
+  <path d="M27 53h4m28 0h4" stroke="#ff945e" stroke-width="4"/>
+ </g>
+</svg>

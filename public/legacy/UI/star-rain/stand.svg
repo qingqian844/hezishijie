@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="116" height="98" viewBox="0 0 116 98">
+ <title>黄星星盒帽兑换中心</title>
+ <defs>
+  <linearGradient id="b" x2=".2" y2="1"><stop stop-color="#a9a8ff"/><stop offset=".44" stop-color="#7348b3"/><stop offset="1" stop-color="#432867"/></linearGradient>
+  <linearGradient id="a" x2=".2" y2="1"><stop stop-color="#ffffd2"/><stop offset="1" stop-color="#ffb220"/></linearGradient>
+ </defs>
+ <ellipse cx="57" cy="79" rx="52" ry="9" fill="#5e291b" opacity=".3"/>
+ <g stroke="#44234f" stroke-width="3.7" stroke-linejoin="round">
+  <path d="M16 28H100V76H16Z" fill="#f29234"/>
+  <rect x="24" y="29" width="68" height="42" fill="#fff0bd"/>
+  <path d="M7 33Q15 19 32 15H84Q103 21 109 33V38Q103 49 90 42Q76 51 59 43Q41 51 26 42Q10 48 7 36Z" fill="url(#b)"/>
+  <path d="m27 41 9-24h13l-5 28M90 42 80 17H68l5 27" stroke="none" fill="#ffe39b"/>
+  <path d="m58 2 7 13 16 3-12 11 3 15-14-8-15 8 3-16-11-11 16-2Z" fill="url(#a)"/>
+  <path d="M9 67H106L100 81H15Z" fill="url(#b)"/>
+  <path d="M24 63Q26 44 47 49Q56 52 54 64L36 65Z" fill="#30c1fa"/>
+  <path d="M61 62Q64 46 75 52Q90 43 92 64L77 65Z" fill="#ff68af"/>
+  <path d="M15 66H101" stroke="#fff0b4" stroke-width="5" stroke-linecap="round"/>
+  <path d="M42 21 54 18 57 12" stroke="#fff" fill="none"/>
+ </g>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96">
+ <title>奶泡泡盒帽 · 本地绘制</title>
+ <defs>
+  <linearGradient id="cap" x1=".15" x2=".55" y2="1">
+   <stop stop-color="#adf9ff"/><stop offset=".5" stop-color="#10b4f4"/><stop offset="1" stop-color="#1650a2"/>
+  </linearGradient>
+  <linearGradient id="band" x2=".2" y2="1"><stop stop-color="#fff6b6"/><stop offset="1" stop-color="#ffa324"/></linearGradient>
+ </defs>
+ <g stroke="#134369" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M16 61Q10 18 55 14Q102 7 107 59L103 71Q71 85 20 71Z" fill="url(#cap)"/>
+  <path d="M20 45Q28 13 72 17Q34 17 25 47" stroke="none" fill="#ecfffa"/>
+  <path d="M18 53Q64 44 105 55L107 68Q64 59 18 69Z" fill="#0b87cd"/>
+  <path d="M20 59Q68 52 105 60" stroke="#73ddec" fill="none"/>
+  <path d="M22 43Q39 17 53 19Q62 18 68 26Q71 35 81 31Q93 25 99 41Q88 33 83 42Q74 57 65 40Q59 34 50 43Q42 52 38 39Q31 34 22 43Z" stroke-width="2" fill="#f5ffff"/>
+  <path d="M19 53C1 48 6 78 21 74Q28 69 23 55ZM105 53C120 50 121 78 104 75Z" fill="#feea94"/>
+  <g transform="translate(70 60) scale(0 1)">
+   <path d="M-40 1Q0-5 40 1L47 11Q48 17 26 14Q0 11-27 15Q-49 16-46 10Z" fill="url(#band)"/>
+   <path d="M-9-12 0-8 9-12 6-3H-6Z" fill="#ff4846" stroke-width="2"/>
+  </g>
+  <path d="M44 64q16-28 35 0" fill="#21588d"/>
+  <path d="M56 17C40 1 72-1 64 16L71 20Z" fill="#6adaff" stroke-width="2.7"/>
+  <circle cx="40" cy="20" r="6" fill="#ddffff" stroke-width="2.4"/>
+ </g>
+</svg>
