@@ -168,7 +168,7 @@ export function createDreamStore({activeTrial=()=>null,grantDreamMaterials,drawD
   }
   function dreamAction(account,body,context){
     if(body?.action==='fly'&&flights){
-      fields(body,['action','id','requestId','confirmed','cost','chance','day']);
+      fields(body,['action','id','requestId','confirmed','cost','chance','day',...(body.id==='envoy'?['previousEnd']:[])]);
       return transaction(()=>{
         const profile=requireProfile(requireAccount(account)),time=now(),data=read(account);
         const result=flights.take(profile,data,body,context,time,activeTrial(account,time));

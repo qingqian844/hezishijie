@@ -21,6 +21,15 @@
       previous=c.slot;previousEnd=c.expiresAt;
     }
     const slices=d.claims.slice();
+    if(d.flightPasses!==undefined){
+      if(!Array.isArray(d.flightPasses)||!d.flightPasses.length)return false;
+      let previousDay=-Infinity;
+      for(const pass of d.flightPasses){
+        if(!pass||!stamp(pass.claimedAt)||pass.claimedAt>t||!stamp(pass.from)||
+           day(pass.claimedAt)<=previousDay||pass.expiresAt!==pass.from+span)return false;
+        previousDay=day(pass.claimedAt);slices.push(pass);
+      }
+    }
     if(d.station!==undefined){
       const s=d.station;
       if(!s||!stamp(s.claimedAt)||s.claimedAt>t||!stamp(s.from)||s.expiresAt!==s.from+3*span)return false;

@@ -182,3 +182,111 @@ test('密使放飞 · 升级前九成回执不改写，领体验后不补发、�
   assert.deepEqual(send(cmd).flight,old);assert.equal(read().dreamValue,320);assert.equal(draws(),1);
   assert.throws(()=>send({...order(),chance:100}),{code:'DREAM_FLIGHT_DONE'});
 });
+
+const dayMs=86400000;
+function passOrder(g){
+  const {trial,flight}=g.read();
+  return {...g.order(),id:'envoy',previousEnd:trial?.expiresAt??null,chance:flight.chance};
+}
+
+test('密使超能力 · 真实接口重复确认只消耗一次放飞，旧收据跨日可查，重新开档仍有体验',async t=>{
+  const g=garden(t,89),{a,b,read,order,send,draws,state,stock,now,tick,store,enter}=g;
+  const post=await activityApi(t,g),body=passOrder(g),start=now();
+  const {envoyFlight}=await post(a,'dream/catalog');
+  assert.deepEqual(envoyFlight,{id:'envoy',name:'密使超能力',currency:'60020',cost:300,chance:90,days:1,reconstructed:true});
+  const pack=stock(),before=a.profile();
+  const replies=await Promise.all(Array.from({length:3},()=>post(a,'dream/action',body)));
+  assert.equal(replies.filter(r=>r.replayed===false).length,1);assert.equal(draws(),1);
+  const f=replies[0].flight;
+  for(const r of replies){assert.equal(r.status,200);assert.deepEqual(r.flight,f);}
+  assert.equal(f.id,'envoy');assert.deepEqual(f.trialAward,{claimedAt:start,from:start,expiresAt:start+dayMs});
+  assert.deepEqual(f.materials,[]);assert.equal(f.spent,300);assert.equal(read().dreamValue,20);
+  assert.deepEqual(stock(),pack);assert.equal(a.profile().coins,before.coins);
+  assert.deepEqual(a.profile().inventory,before.inventory);assert.equal(read().flight.chance,100);
+  assert.equal(read().trial.expiresAt,start+dayMs);assert.equal(read(b).trial,undefined);
+  assert.equal(store.redNameUntil(a.account,start),start+dayMs);
+  store.respondFriend(a.account,store.requestFriend(b.account,a.account).request.id,'accept');
+  enter(b,a);assert.equal(read(b,a).flight,undefined);assert.equal(read(b,a).trial,undefined);
+  const after=state();
+  assert.throws(()=>send({...order(),requestId:body.requestId}),{code:'DREAM_FLIGHT_CONFLICT'});
+  assert.throws(()=>send({...order(),chance:100}),{code:'DREAM_FLIGHT_DONE'});
+  assert.throws(()=>send(passOrder(g)),{code:'DREAM_FLIGHT_DONE'});
+  assert.equal(draws(),1);assert.deepEqual(state(),after);
+  const next=createStore({filename:g.filename,now});
+  try{assert.equal(next.redNameUntil(a.account,now()),start+dayMs);}
+  finally{next.close();}
+  tick(dayMs-1);assert.equal(read().trial.expiresAt,start+dayMs);
+  tick();assert.equal(read().trial,undefined);assert.equal(read().flight.chance,90);
+  const again=send(body);assert.equal(again.replayed,true);assert.deepEqual(again.flight,f);
+  assert.equal(read().dreamValue,20);assert.equal(read().trial,undefined);
+  assert.equal(store.getEnvoy(a.account,a.context).envoy.growth.total,3);
+});
+
+test('密使超能力 · 未成功不扣，和家具打造师共用一天一次。错场、少点、自填天数或期限不能放飞',t=>{
+  const g=garden(t,90),{a,b,send,order,read,credit,state,draws,enter,tick}=g;
+  const body=passOrder(g);
+  for(const patch of [{days:365},{trialAward:{}},{expiresAt:9},{owner:a.account},{id:'anything'}])
+    assert.throws(()=>send({...body,...patch}),{code:'UNKNOWN_FIELD'});
+  for(const patch of [{previousEnd:0},{previousEnd:undefined},{confirmed:false},{cost:30},{chance:100}])
+    assert.throws(()=>send({...body,...patch}),{code:'DREAM_FLIGHT_QUOTE'});
+  enter(a,b);assert.throws(()=>send(body),{code:'DREAM_FLIGHT_ROOM'});
+  enter(a);credit(299);assert.throws(()=>send(body),{code:'DREAM_POINTS_REQUIRED'});assert.equal(draws(),0);
+  credit(600);const f=send(body).flight;
+  assert.equal(f.won,false);assert.equal(f.spent,0);assert.equal(f.trialAward,undefined);
+  assert.equal(read().dreamValue,600);assert.equal(read().trial,undefined);const unchanged=state();
+  assert.throws(()=>send(order()),{code:'DREAM_FLIGHT_DONE'});
+  assert.deepEqual(send(body).flight,f);assert.deepEqual(state(),unchanged);assert.equal(draws(),1);
+  tick(dayMs);const command=order();send(command);
+  assert.throws(()=>send({...passOrder(g),requestId:command.requestId}),{code:'DREAM_FLIGHT_CONFLICT'});
+  assert.throws(()=>send(passOrder(g)),{code:'DREAM_FLIGHT_DONE'});assert.equal(draws(),2);
+});
+
+test('密使超能力 · 先领再放飞和先放飞再领均按顺序延长，连日放飞不丢历史，三处界面核对同一期限',async t=>{
+  const {default:counter}=await import('./helpers/scene-counter.cjs');
+  const g=garden(t,99),{a,store,read,credit,now,tick,send}=g;
+  credit(900);const start=now(),early=passOrder(g);
+  const first=empower(g);assert.equal(first.expiresAt,start+dayMs);
+  assert.throws(()=>send(early),{code:'DREAM_FLIGHT_QUOTE'});
+  const f=send(passOrder(g)).flight;
+  assert.equal(f.chance,100);assert.equal(f.trialAward.from,first.expiresAt);
+  assert.equal(read().trial.expiresAt,start+2*dayMs);
+  tick(14*3600000);const old=passOrder(g);
+  const second=empower(g);assert.equal(second.from,f.trialAward.expiresAt);assert.equal(second.expiresAt,start+4*dayMs);
+  assert.throws(()=>send(old),{code:'DREAM_FLIGHT_QUOTE'});
+  const cmd=passOrder(g),another=send(cmd).flight;
+  assert.equal(another.trialAward.from,second.expiresAt);
+  assert.equal(read().trial.expiresAt,start+5*dayMs);
+  a.visit('1');const station=()=>store.getStationTrial(a.account,a.context);
+  const window=counter('station-trial','1','',{performance:{now:()=>0},setTimeout:()=>{}},a.profile());await window.reply(station());
+  for(const label of ['开始十分钟重温','免费领取三天']){
+    window.btn(label).click();window.btn('确定').click();
+    const result=store.stationTrialAction(a.account,window.requests.at(-1).body,a.context);
+    await window.reply(result);
+  }
+  assert.ok(window.btn('密使超能力'));assert.equal(station().station.claim.from,start+5*dayMs);
+  assert.equal(station().station.expiresAt,start+8*dayMs);
+  a.visit('4');const east=()=>store.getDreamTrial(a.account,a.context);
+  const pass=counter('dream-trial','4','',{},a.profile());await pass.reply(east());
+  assert.ok(pass.btn('回小家扎泡泡'));assert.equal(east().trial.expiresAt,start+8*dayMs);
+  for(const change of [d=>d.flightPasses.reverse(),d=>d.flightPasses[1].from++,d=>d.flightPasses.pop(),
+    d=>d.flightPasses[1].expiresAt+=dayMs]){
+    const bad=east(),check=counter('dream-trial','4','',{},a.profile());change(bad.trial);await check.reply(bad);
+    assert.equal(check.btn('回小家扎泡泡'),undefined);
+  }
+  tick(dayMs);const last=empower(g);assert.equal(last.from,start+8*dayMs);
+  assert.equal(read().trial.expiresAt,start+12*dayMs);assert.equal(send(cmd).replayed,true);
+  assert.equal(store.getEnvoy(a.account,a.context).envoy.expiresAt,start+12*dayMs);
+  tick(start+12*dayMs-now());assert.equal(read().trial,undefined);
+  assert.equal(store.getEnvoy(a.account,a.context).envoy.growth.days,12);
+});
+
+test('密使超能力 · 任一写入中止都回滚体验、梦想值和当天名额，原确认仍能使用',t=>{
+  const g=garden(t),{a,store,db,read,send,state,now}=g;
+  const before=state(),cmd=passOrder(g);
+  for(const [op,table] of [['INSERT','dream_receipts'],['INSERT','dream_flights'],['UPDATE','dream_gardens'],['UPDATE','users']]){
+    db.exec("CREATE TRIGGER stop_pass AFTER "+op+" ON "+table+" BEGIN SELECT RAISE(ABORT,'停写'); END;");
+    assert.throws(()=>send(cmd),/停写/);db.exec('DROP TRIGGER stop_pass');assert.deepEqual(state(),before);
+    assert.equal(store.redNameUntil(a.account,now()),null);assert.equal(read().trial,undefined);
+  }
+  assert.equal(send(cmd).flight.trialAward.expiresAt,now()+dayMs);
+});

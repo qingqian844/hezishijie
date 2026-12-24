@@ -1414,3 +1414,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/envoy` 增加 `envoy.purple`。在同一份已确认的体验和登录记录上计算 `growth.total`，达到 500 且有有效体验、没有重复领用或同号托管时允许领取。与首次领蓝色灵哨的龙嘴位置要求独立。
 - `POST /api/envoy/action` 增加 `action=purple`，使用现有的 week、ticket、requestId、confirmed。服务端核对登录、房间、期限和积分，忽略客户端的推测值，含自填积分、等级、物品或价格的请求整笔拒绝。按账号和体验终点唯一，收据带当时的 points。续用更新原行，重试只读旧收据。紫色灵哨以 10273 与 envoy-purple-v1 配对，按租用物处理，不能寄售。到期清理和直飞核对沿用房间规则。
+
+### 第 545 批 · 从院子放飞领取密使体验
+
+- `GET /api/dream/catalog` 增加 envoyFlight。自己的院子用 `POST /api/dream/action` 提交 fly、id=envoy、cost=300、当天 day、chance、previousEnd、confirmed 和 requestId。无有效体验时 previousEnd 是 null。沿用本人同步房间、梦想值、当日名额和抽取逻辑。家具打造师的旧格式不变。放飞的两种选择共享名额，重复原单不重抽，改梦想或改报价拒绝。
+- 获得体验时在原 dream_flights 收据内记 trialAward（claimedAt、from、expiresAt），不发材料。扣点、个人回执和保存同一事务。按本人有效记录与车站、城东的体验区间取并集，作为密使成长和所有现行权益的依据。城东 trial.flightPasses 只列本人的获奖时段，车站 station.flightEnd 只给最后一期截止时间。好友访问不显示主人的放飞收据。

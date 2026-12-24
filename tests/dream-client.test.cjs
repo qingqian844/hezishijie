@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const source=readFileSync(join(__dirname,'../public/legacy/local-dream.js'),'utf8');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-function setup(wings=[],packs=[],rules={maxTextLength:50},flight){
+function setup(wings=[],packs=[],rules={maxTextLength:50},flight,envoyFlight){
   let profile={account:'1234561',name:'梦想盒子',coins:3000,revision:0},host=profile.account,next=0,deferReads=false;
   const listeners={},timers=new Map(),requests=[],deferred=[],world=new Map();
   const blank=account=>({owner:{account,name:account===profile.account?profile.name:'好友'},planted:false,text:null,height:0,stage:{id:'seed'},bubble:null,viewer:{account:profile.account,canPlant:account===profile.account,canWater:false,canPop:false,dreamValue:0}});
@@ -19,6 +19,7 @@ function setup(wings=[],packs=[],rules={maxTextLength:50},flight){
     replaceChildren(...nodes){for(const child of this.children){child.parentNode=null;child.isConnected=false;}this.children=[];this.append(...nodes);}
     remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(x=>x!==this);this.parentNode=null;this.isConnected=false;}
     setAttribute(k,v){this.attributes[k]=String(v);}getAttribute(k){return this.attributes[k];}
+    contains(node){return this===node||all(this).includes(node);}
     querySelectorAll(selector){return all(this).filter(node=>selector.split(',').some(s=>matches(node,s)));}querySelector(s){return this.querySelectorAll(s)[0]||null;}
     addEventListener(name,fn){(this.events[name]??=[]).push(fn);}focus(){document.activeElement=this;}
     fire(name,data={}){for(const fn of this.events[name]||[])fn({target:this,key:'',preventDefault(){},stopPropagation(){},...data});}
@@ -26,7 +27,7 @@ function setup(wings=[],packs=[],rules={maxTextLength:50},flight){
   }
   const body=new Element('body');body.isConnected=true;const map=new Element('div');map.id='mapContainer';body.append(map);
   const document={body,hidden:false,activeElement:body,createElement:tag=>new Element(tag),querySelector:s=>body.querySelector(s)};
-  const catalog={wings,packs,flight,source:{title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，写下梦想',confirmation:'梦想写好啦，就不能修改了，确定要提交吗？'},rules};
+  const catalog={wings,packs,flight,envoyFlight,source:{title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，写下梦想',confirmation:'梦想写好啦，就不能修改了，确定要提交吗？'},rules};
   const context={document,console,crypto:require('node:crypto'),setInterval(fn){const id=++next;timers.set(id,{kind:'interval',fn});return id;},clearInterval(id){timers.delete(id);},setTimeout(fn,delay){const id=++next;timers.set(id,{kind:'timeout',fn,delay});return id;},clearTimeout(id){timers.delete(id);},addEventListener(name,fn){(listeners[name]??=[]).push(fn);},removeEventListener(name,fn){listeners[name]=(listeners[name]||[]).filter(x=>x!==fn);},BoxScenes:{current:'home'},BoxSocial:{ownerForScene:()=>host}};
   function adopt(p){if(p.revision>=profile.revision)profile=p;return profile;}
   context.BoxAPI={getProfile:()=>profile,adopt,request(url,options={}){
@@ -585,4 +586,70 @@ test('密使放飞 · 体验到时自动关闭旧确认，重按后才发送普�
   assert.equal(btn('yes'),null);assert.match(btn('rules').textContent,/90%/);old.click();assert.equal(x.deferred.length,0);
   btn('start').click();btn('yes').click();assert.equal(x.deferred.at(-1).options.body.chance,90);
   x.deferred.at(-1).reject(Error('断线'));await settle();x.api.destroy();
+});
+
+test('放飞密使超能力 · 预览与取消不扣。断线沿用原单，拒收错误时长、奖品或状态，切到材料不另给机会',async()=>{
+  const {flight,envoyFlight}=(await import('../server/dream-catalog.mjs')).dreamCatalog();
+  const x=setup([],[],{},flight,envoyFlight),d=x.world.get(x.profile.account),day=1780070400000;
+  let trips=0;x.context.BoxGame={openEnvoy(){trips++;}};
+  d.viewer.dreamValue=321;d.viewer.flight={day,chance:90};
+  await x.init();await x.api.openWings();
+  const btn=s=>x.get('.dream-flight-'+s),choose=key=>x.get('.dream-choose-'+key).click();
+  btn('open').click();const old=btn('start');choose('envoy');old.click();assert.equal(btn('yes'),null);
+  assert.match(x.get('.dream-envoy-pass').textContent,/1 天/);
+  btn('start').click();assert.match(btn('confirm').textContent,/每天合计一次/);
+  btn('no').click();assert.equal(x.deferred.length,0);
+  btn('start').click();btn('yes').click();btn('yes').click();assert.equal(x.deferred.length,1);
+  const req=x.deferred[0],cmd=req.options.body;
+  assert.deepEqual({...cmd},{action:'fly',id:'envoy',day,previousEnd:null,chance:90,cost:300,confirmed:true,requestId:cmd.requestId});
+  req.reject(Error('断线'));await settle();
+  const time=day+10000,award={claimedAt:time,from:time,expiresAt:time+86400000};
+  const f={requestId:cmd.requestId,id:'envoy',receiptId:'first-pass',day,won:true,before:321,balance:21,spent:300,
+    materials:[],chance:90,trialAward:award};
+  const next=structuredClone(d);next.viewer.flight={day,chance:100,last:f};
+  next.viewer.trial={min:5,max:10,expiresAt:award.expiresAt};next.viewer.dreamValue=21;
+  const reply={receiptId:f.receiptId,flight:f,replayed:true,serverTime:time};
+  for(const change of [
+    r=>r.flight.trialAward.expiresAt++,r=>r.flight.trialAward.from--,r=>r.flight.trialAward.claimedAt++,
+    r=>r.flight.id='craftsman',r=>r.flight.chance=100,r=>r.flight.spent=0,r=>r.flight.materials=[{id:'31000001'}],
+    (r,d)=>delete d.viewer.trial,(r,d)=>d.viewer.flight.last.trialAward.expiresAt--,
+    r=>r.flight.requestId='another-pass',r=>r.replayed=false]){
+    const packet=structuredClone(reply),copy=structuredClone(next);change(packet,copy);
+    if(!packet.replayed)packet.serverTime++;
+    btn('start').click();btn('yes').click();
+    const retry=x.deferred.at(-1);assert.deepEqual(retry.options.body,cmd);
+    x.ack(retry,copy,packet);await settle();assert.match(x.get('.dream-status').textContent,/核对放飞/);
+    assert.equal(x.api.state.viewer.dreamValue,321);assert.equal(x.profile.revision,0);
+  }
+  btn('start').click();btn('yes').click();x.ack(x.deferred.at(-1),next,reply);await settle();
+  assert.match(btn('result').textContent,/密使体验增加 1 天/);assert.equal(btn('start'),null);
+  assert.equal(x.api.state.viewer.dreamValue,21);choose('craftsman');
+  assert.equal(btn('start'),null);assert.match(btn('result').textContent,/已放飞.*密使超能力/);
+  choose('envoy');const open=btn('drawer');open.click();open.click();
+  assert.equal(trips,1);assert.equal(x.api.visible,false);x.api.destroy();
+});
+
+test('放飞密使超能力 · 续期使原确认失效，按更新后的到期时间顺延一天。错价、他人院子均无入口',async()=>{
+  const {flight,envoyFlight}=(await import('../server/dream-catalog.mjs')).dreamCatalog();
+  const x=setup([],[],{},flight,envoyFlight),d=x.world.get(x.profile.account),day=1780070400000;
+  d.viewer.dreamValue=301;d.viewer.flight={day,chance:100};d.viewer.trial={expiresAt:day+12000,min:5,max:10};
+  await x.init();await x.api.openWings();
+  const btn=s=>x.get('.dream-flight-'+s);btn('open').click();x.get('.dream-choose-envoy').click();
+  btn('start').click();const old=btn('yes'),time=day+10000;
+  d.viewer.trial.expiresAt+=86400000;
+  await x.api.refresh();assert.equal(btn('yes'),null);old.click();assert.equal(x.deferred.length,0);
+  btn('start').click();btn('yes').click();
+  const req=x.deferred.at(-1),body=req.options.body,from=d.viewer.trial.expiresAt;
+  assert.equal(body.previousEnd,from);
+  const f={requestId:body.requestId,id:'envoy',receiptId:'extended-pass',day,won:true,before:301,balance:1,
+    spent:300,materials:[],chance:100,usedAt:time,trialUntil:from,trialAward:{claimedAt:time,from,expiresAt:from+86400000}};
+  const next=structuredClone(d);next.viewer.flight.last=f;next.viewer.trial.expiresAt=from+86400000;next.viewer.dreamValue=1;
+  x.ack(req,next,{receiptId:f.receiptId,flight:f,replayed:false,serverTime:time});await settle();
+  assert.equal(x.api.state.viewer.trial.expiresAt,from+86400000);
+  assert.match(btn('result').textContent,/密使体验增加 1 天/);assert.equal(btn('start'),null);
+  x.api.close();x.setHost('1234562');x.api.setOwner('1234562');await x.api.openWings();
+  assert.equal(btn('open'),null);x.api.destroy();
+  const y=setup([],[],{},flight,{...envoyFlight,cost:1});y.world.get(y.profile.account).viewer.flight={day,chance:90};
+  await y.init();await y.api.openWings();y.get('.dream-flight-open').click();
+  assert.equal(y.get('.dream-choose-envoy'),null);y.api.destroy();
 });

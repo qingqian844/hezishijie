@@ -3315,7 +3315,7 @@
   }
   const stationTreeUrl='canvas/station-tree/index.html?v=video-535';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
-  const stationTrialUrl='canvas/station-trial/index.html?v=video-492';
+  const stationTrialUrl='canvas/station-trial/index.html?v=video-545';
   const cupidUrl='canvas/cupid/index.html?v=video-483';
   function openCupid(){
     stop();return openYinweiFrame(cupidUrl,'寻找爱心宝宝',scene);
@@ -3330,7 +3330,7 @@
     stop();
     return openYinweiFrame(envoyUrl+(entry==='whistle'&&scene==='mouth'?'#whistle':entry==='witch'&&scene==='1'?'#witch':''),'密使超能力',scene);
   }
-  const dreamTrialUrl='canvas/dream-trial/index.html?v=video-493';
+  const dreamTrialUrl='canvas/dream-trial/index.html?v=video-545';
   function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
   function visitDreamTrial(){
     const p=npcSyncIdentity();
@@ -3735,5 +3735,5 @@
   }
   window.addEventListener('box:scenechanged',attachWorldBattles);
   attachWorldBattles();
-  window.BoxGame={openSummerStars,openWingBoard:()=>openSports('wings'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

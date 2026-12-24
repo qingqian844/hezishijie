@@ -2024,7 +2024,7 @@ test('十一月密使礼包 · 车站地标和体验券指向同一礼包，密�
  const gift='envoy/index.html?v=video-544#witch';
  const station=toolbarGame('1');station.e.ctx.onSceneHotspot('stationWitch','十一月密使礼包',{scene:'1'});
  await station.confirm('1',gift);
- const pass=sagaRoute('canvas/station-trial/index.html?v=video-492','1','stationTrial');
+ const pass=sagaRoute('canvas/station-trial/index.html?v=video-545','1','stationTrial');
  pass.send('witch',{server:1});assert.equal(pass.scope.frame(),pass.frame);
  pass.send('witch');assert.equal(pass.e.requests[0].path,'/api/session');
  pass.e.requests[0].resolve({profile:{...pass.scope.saved(),scene:'1'}});await flush();
@@ -2520,7 +2520,7 @@ test('圣诞袜 · 配方只带路，按本人和车站确认材料出处与体�
   if(dest==='stationTrial'){
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
-   assert.equal(scope.frame()?.src,'canvas/station-trial/index.html?v=video-492');
+   assert.equal(scope.frame()?.src,'canvas/station-trial/index.html?v=video-545');
    assert.equal(e.requests.length,1);
   }else{
    assert.equal(scope.frame(),null);assert.equal(e.trips.length,1);assert.equal(e.trips[0].target,dest);

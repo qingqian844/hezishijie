@@ -55,6 +55,7 @@
     const growthKey=d=>[fruitKey(d),d?.viewer.trial?.expiresAt,d?.height,d?.bubble?.id,d?.nextBubbleAt,d?.popsRemaining,d?.viewer.bubbles?.day,d?.viewer.bubbles?.count,d?.viewer.dreamValue,d?.viewer.canPop].join('/');
     const quoteChanged=view==='flight'&&(dream?.viewer.flight?.day!==data.dream.viewer.flight?.day||
       dream?.viewer.flight?.chance!==data.dream.viewer.flight?.chance||
+      dream?.viewer.trial?.expiresAt!==data.dream.viewer.trial?.expiresAt||
       dream?.viewer.flight?.last?.receiptId!==data.dream.viewer.flight?.last?.receiptId);
     const changed=quoteChanged||(view==='growth'&&growthKey(dream)!==growthKey(data.dream))||dream?.text!==data.dream.text||dream?.viewer.canWater!==data.dream.viewer.canWater||
       (['wing','flight'].includes(view)&&(dream?.viewer.dreamValue!==data.dream.viewer.dreamValue||String(dream?.viewer.exchanged)!==String(data.dream.viewer.exchanged)));
@@ -114,14 +115,15 @@
       if(body.action==='fly'){
         if(!valid())return false;
         const f=data.flight,v=data.dream?.viewer,last=v?.flight?.last;
-        if(!checkedFlight(f)||(f.chance??90)!==body.chance||f.day!==body.day||f.requestId!==body.requestId||f.receiptId!==data.receiptId||
+        if(!checkedFlight(f)||!checkedPass(f,body,data)||(f.chance??90)!==body.chance||f.day!==body.day||f.requestId!==body.requestId||f.receiptId!==data.receiptId||
            data.profile?.account!==who||data.profile.server!==server||data.dream?.owner?.account!==who||
            v?.account!==who||!Number.isSafeInteger(v.dreamValue)||v.dreamValue<0||
            typeof data.replayed!=='boolean'||!checkedFlight(last)||last.day<f.day||
-           last.day===f.day&&(last.receiptId!==f.receiptId||last.won!==f.won||last.balance!==f.balance||
+           last.day===f.day&&(last.id!==f.id||last.trialAward?.expiresAt!==f.trialAward?.expiresAt||
+             last.trialAward?.claimedAt!==f.trialAward?.claimedAt||last.receiptId!==f.receiptId||last.won!==f.won||last.balance!==f.balance||
              last.chance!==f.chance||last.trialUntil!==f.trialUntil||last.usedAt!==f.usedAt)||
            !data.replayed&&(v.dreamValue!==f.balance||last.receiptId!==f.receiptId||
-             (v.flight.chance??90)!==body.chance||v.trial?.expiresAt!==f.trialUntil)||
+             (v.flight.chance??90)!==(f.trialAward?100:body.chance)||v.trial?.expiresAt!==(f.trialAward?.expiresAt??f.trialUntil))||
            data.profile.revision<root.BoxAPI.getProfile()?.revision)
           throw Error('未能核对放飞结果，请重试。');
       }
@@ -377,18 +379,45 @@
       (dream.viewer.trial?Number.isSafeInteger(dream.viewer.trial.expiresAt)&&dream.viewer.flight.chance===100:
         [undefined,90].includes(dream.viewer.flight.chance));
   }
+  let flightChoice='craftsman';
+  const stampTrial=t=>new Date(t+28800000).toISOString().slice(0,16).replace('T',' ');
+  function envoyOffer(){
+    const item=catalog?.envoyFlight;
+    return item?.id==='envoy'&&item.currency==='60020'&&item.cost===300&&item.chance===90&&item.days===1;
+  }
   function checkedFlight(f){
-    return !!f?.receiptId&&validChance(f)&&f.id==='craftsman'&&typeof f.won==='boolean'&&Number.isSafeInteger(f.day)&&
-      Number.isSafeInteger(f.before)&&f.before>=300&&f.before<=1000000&&f.spent===(f.won?300:0)&&
-      f.balance===f.before-f.spent&&Array.isArray(f.materials)&&f.materials.length===(f.won?3:0)&&
+    if(!f?.receiptId||!validChance(f)||typeof f.won!=='boolean'||!Number.isSafeInteger(f.day)||
+       !Number.isSafeInteger(f.before)||f.before<300||f.before>1000000||f.spent!==(f.won?300:0)||
+       f.balance!==f.before-f.spent||!Array.isArray(f.materials))return false;
+    const a=f.trialAward;
+    if(f.id==='envoy'){
+      if(!envoyOffer()||![90,100].includes(f.chance)||f.materials.length)return false;
+      if(!f.won)return a===undefined;
+      return !!a&&Number.isSafeInteger(a.claimedAt)&&a.claimedAt>=f.day&&a.claimedAt<f.day+86400000&&
+        a.from===(f.trialUntil??a.claimedAt)&&(f.usedAt===undefined||a.claimedAt===f.usedAt)&&
+        Number.isSafeInteger(a.expiresAt)&&a.expiresAt===a.from+86400000&&a.expiresAt<8640000000000000-28800000;
+    }
+    return f.id==='craftsman'&&a===undefined&&f.materials.length===(f.won?3:0)&&
       f.materials.every((m,i)=>m?.id===cloth[i][0]&&m.quantity===10&&Number.isSafeInteger(m.before)&&
         m.before>=0&&Number.isSafeInteger(m.after)&&m.after===m.before+10);
   }
+  function checkedPass(f,body,data){
+    if(f.id!==body.id)return false;
+    if(f.id!=='envoy')return true;
+    if((f.trialUntil??null)!==body.previousEnd)return false;
+    const a=f.trialAward,t=data.serverTime,end=data.dream.viewer.trial?.expiresAt;
+    if(!a)return true;
+    return Number.isSafeInteger(t)&&a.claimedAt<=t&&
+      (data.replayed?(a.expiresAt<=t||end>=a.expiresAt):a.claimedAt===t&&end===a.expiresAt);
+  }
   function flightConfirm(){
     if(busy||confirmLayer||view!=='flight'||!flightOffer()||!HOME.has(scene))return;
-    const offer=catalog.flight,{day,last,chance=offer.chance}=dream.viewer.flight;
+    const envoy=flightChoice==='envoy';
+    if(envoy&&!envoyOffer())return;
+    const offer=envoy?catalog.envoyFlight:catalog.flight,{day,last,chance=offer.chance}=dream.viewer.flight;
+    const previousEnd=dream.viewer.trial?.expiresAt??null;
     if(last?.day===day||dream.viewer.dreamValue<offer.cost)return;
-    const key=account()+':flight:'+day+':'+chance;
+    const key=[account(),'flight',offer.id,day,chance,previousEnd].join(':');
     panel.inert=true;confirmLayer=make('div','dream-confirm-layer');
     const currentLayer=confirmLayer,box=make('section','dream-confirm dream-flight-confirm');
     box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','确认放飞梦想');
@@ -398,47 +427,85 @@
     const yes=button('dream-button dream-flight-yes','确认放飞',async()=>{
       if(busy||!confirmLayer||!flightOffer()||account()!==targetOwner())return;
       const quote=dream.viewer.flight;
-      if(currentLayer!==confirmLayer||day!==quote.day||(quote.chance??offer.chance)!==chance||quote.last?.day===day)return;
+      if(currentLayer!==confirmLayer||flightChoice!==offer.id||previousEnd!==(dream.viewer.trial?.expiresAt??null)||day!==quote.day||(quote.chance??offer.chance)!==chance||quote.last?.day===day)return;
       const requestId=wingTickets.get(key)||root.crypto?.randomUUID?.();
       if(!requestId){closeConfirmation();setStatus('请在安全连接下重新打开。',true);return;}
       wingTickets.set(key,requestId);
       const current=confirmLayer;
-      const ok=await action({action:'fly',id:offer.id,cost:offer.cost,chance,day,confirmed:true,requestId});
+      const ok=await action({action:'fly',id:offer.id,cost:offer.cost,chance,day,confirmed:true,requestId,...(envoy?{previousEnd}:{})});
       if(ok)wingTickets.delete(key);
       if(current===confirmLayer){closeConfirmation();renderPanel();panel?.focus({preventScroll:true});}
     });
     const buttons=make('div','dream-flight-buttons');buttons.append(no,yes);
-    box.append(make('strong','','放飞「家具打造师」？'),
-      make('p','',chance===100?'密使成功率翻倍，本机上限 100%。确认扣 300 梦想值，纸板、麻布、棉布各得 10 份。每天一次。':
-        '成功率 90%，成功扣 300 梦想值，纸板、麻布、棉布各得 10 份。未成功不扣，今天只可放飞一次。'),buttons);
+    const gift=envoy?(previousEnd?'现有密使体验延长 1 天。':'开启 1 天密使体验。'):'纸板、麻布、棉布各得 10 份。';
+    const price=chance===100?'密使成功率翻倍，本机上限 100%。确认扣 300 梦想值，':
+      '成功率 90%，成功扣 300 梦想值，';
+    box.append(make('strong','',envoy?'放飞「密使超能力」？':'放飞「家具打造师」？'),
+      make('p','',price+gift+(chance===100?'':'未成功不扣，')+
+        (envoyOffer()?'本地规则，两个梦想每天合计一次。':'每天一次。')),buttons);
     confirmLayer.append(box);layer.append(confirmLayer);no.focus({preventScroll:true});
+  }
+  function flightTabs(){
+    const tabs=make('div','dream-flight-tabs');
+    for(const [key,title] of [['craftsman','家具打造师'],['envoy','密使超能力']]){
+      const tab=button('dream-flight-tab dream-choose-'+key,title,()=>{
+        if(busy||confirmLayer||view!=='flight'||!panel?.contains(tab)||!flightOffer()||!envoyOffer())return;
+        flightChoice=key;notice='';renderPanel();
+        panel.querySelector('.dream-choose-'+key)?.focus({preventScroll:true});
+      });
+      tab.dataset.dreamFocus='choose-'+key;
+      tab.setAttribute('aria-pressed',String(key===flightChoice));tabs.append(tab);
+    }
+    panel.append(tabs);
+  }
+  function passShelf(shelf,award){
+    shelf.classList.toggle('dream-envoy-pass',true);
+    const star=make('span','dream-pass-star'),copy=make('div','');
+    const end=dream.viewer.trial?.expiresAt;
+    const detail=award?'本次至 '+stampTrial(award.expiresAt):end?'接在 '+stampTrial(end)+' 之后':'成功后立即开始，连续 24 小时';
+    copy.append(make('b','',award?'密使体验已到账':'密使体验 1 天'),make('span','',detail));
+    shelf.append(star,copy);
   }
   function flightBoard(){
     panel.classList.toggle('dream-flight-panel',true);
     if(!flightOffer()){panel.append(make('p','dream-loading','请回自己院子重新查看。'));return;}
     const {last,day,chance}=dream.viewer.flight,points=dream.viewer.dreamValue,done=last?.day===day;
-    const ok=checkedFlight(last),won=done&&ok&&last.won;
+    const dual=envoyOffer(),envoy=dual&&flightChoice==='envoy';
+    if(dual)flightTabs();
+    const ok=checkedFlight(last),match=done&&ok&&last.id===flightChoice,won=match&&last.won;
     const shelf=make('div','dream-flight-shelf');
-    for(const [id,name,key] of cloth){
+    if(envoy)passShelf(shelf,won?last.trialAward:null);
+    else for(const [id,name,key] of cloth){
       const cell=make('div','dream-flight-cell'),img=make('img','');
       img.src='life/materials/'+key+'.svg';img.alt='';
       cell.dataset.materialId=id;cell.append(img,make('b','',name+' × 10'));shelf.append(cell);
     }
-    const result=done?(ok?(won?'梦想成真！材料已入库':'今天没成功，梦想值没有扣除'):'收据未能核对，请重新打开'):
-      points<300?'还差 '+(300-points)+' 梦想值，去扎泡泡吧！':'放飞梦想，赢取家具材料包';
+    let result;
+    if(done){
+      if(!ok)result='收据未能核对，请重新打开';
+      else if(!match)result='今天已放飞「'+(last.id==='envoy'?'密使超能力':'家具打造师')+'」';
+      else if(!won)result='今天没成功，梦想值没有扣除';
+      else result=envoy?'梦想成真！密使体验增加 1 天':'梦想成真！材料已入库';
+    }else result=points<300?'还差 '+(300-points)+' 梦想值，去扎泡泡吧！':
+      envoy?'放飞梦想，赢取 1 天密使体验':'放飞梦想，赢取家具材料包';
     const line=make('p','dream-flight-result',result);line.setAttribute('role','status');
     const rules=done?(won?(last.chance===100?'密使 100% · ':'')+'本次扣 300　'+last.before+' → '+last.balance+'　明天再来':
       '每天一次，北京时间零点后可以再试'):chance===100?'密使翻倍 · 本机 90% → 100% 封顶，每天一次':
       '本地规则 · 每天一次，成功率 90%，未成功不扣';
     const bar=make('div','dream-care-actions');
     const back=button('dream-button','返回兑换',()=>{view='wing';notice='';renderPanel();panel?.querySelector('.dream-flight-open')?.focus({preventScroll:true});});
-    const drawer=button('dream-button dream-flight-drawer','材料仓库',()=>{
-      if(!busy&&isMine()&&targetOwner()===account()&&HOME.has(scene)){close();root.BoxHome?.showWarehouse('materials');}
+    const drawer=button('dream-button dream-flight-drawer',envoy?'密使礼包':'材料仓库',()=>{
+      if(busy||view!=='flight'||!panel?.contains(drawer)||!isMine()||targetOwner()!==account()||!HOME.has(scene))return;
+      close();
+      if(envoy)root.BoxGame?.openEnvoy?.();
+      else root.BoxHome?.showWarehouse('materials');
     });
-    drawer.disabled=typeof root.BoxHome?.showWarehouse!=='function';
+    drawer.disabled=typeof (envoy?root.BoxGame?.openEnvoy:root.BoxHome?.showWarehouse)!=='function';
     bar.append(back);
     if(!done){
-      const start=button('dream-button dream-flight-start','放飞 300',flightConfirm);
+      const start=button('dream-button dream-flight-start','放飞 300',()=>{
+        if(panel?.contains(start)&&view==='flight')flightConfirm();
+      });
       start.disabled=points<300;start.dataset.dreamFocus='fly';bar.append(start);
     }
     bar.append(drawer);
@@ -518,6 +585,8 @@
     if(flightOffer()){
       const fly=button('dream-button dream-flight-open','放飞梦想',()=>{
         if(busy||confirmLayer||!flightOffer())return;
+        const {last,day}=dream.viewer.flight;
+        flightChoice=last?.day===day&&last.id==='envoy'&&envoyOffer()?'envoy':'craftsman';
         view='flight';notice='';renderPanel();panel?.focus({preventScroll:true});
       });
       fly.dataset.dreamFocus='flight';bar.append(fly);
@@ -653,7 +722,7 @@
       visitBoard();panel.append(status);return;
     }
     const wing=view==='wing',growth=view==='growth';
-    const title=view==='flight'?'家具打造师':growth?'梦想之藤成长说明':wing?'梦想之翼':'梦想之藤';
+    const title=view==='flight'?(envoyOffer()?'放飞梦想':'家具打造师'):growth?'梦想之藤成长说明':wing?'梦想之翼':'梦想之藤';
     panel.setAttribute('aria-label',title);
     const heading=make('h2','dream-title',title);
     const subtitle=make('p','dream-subtitle',catalog?.source.subtitle||'每个人都有一个梦想');

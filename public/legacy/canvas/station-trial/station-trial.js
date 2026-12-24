@@ -28,9 +28,9 @@
     if(!d||!valid(t)||p.scene!=='1'||p.visitOwner||p.visitTeamId!=null||
        d.scene!==p.scene||d.account!==p.account||d.server!==p.server||!ticket(d.ticket)||
        !['original','replay','ready','closed','claimed'].includes(d.mode)||
-       (d.augustEnd!==null&&!valid(d.augustEnd))||
+       (d.augustEnd!==null&&!valid(d.augustEnd))||(d.flightEnd!==undefined&&!valid(d.flightEnd))||
        (d.mode==='claimed'?!claim(d.claim,t):d.claim!==null)||
-       d.expiresAt!==(Math.max(d.augustEnd??0,d.claim?.expiresAt??0)||null)||
+       d.expiresAt!==(Math.max(d.augustEnd??0,d.flightEnd??0,d.claim?.expiresAt??0)||null)||
        d.retryAt!==(d.mode==='closed'?midnight(t)+day:null))return false;
     if(d.mode==='original'||d.mode==='replay'){
       if(!inWindow(d.mode,d.windowStart,t)||d.windowEnd!==d.windowStart+span)return false;
@@ -42,7 +42,7 @@
     if(body.action==='start')return r.windowStart===null&&(replayed||d.mode==='replay'&&r.at===d.windowStart);
     return body.action==='claim'&&claim(r,t)&&d.claim&&
       ['id','mode','requestId','ticket','windowStart','at','from','previousEnd','expiresAt'].every(k=>r[k]===d.claim[k])&&
-      (replayed||r.previousEnd===d.augustEnd&&d.expiresAt===r.expiresAt);
+      (replayed||r.previousEnd===(Math.max(d.augustEnd??0,d.flightEnd??0)||null)&&d.expiresAt===r.expiresAt);
   }
   const clocks=new WeakMap();
   const ms=()=>root.performance?.now?.()??Date.now();

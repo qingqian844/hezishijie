@@ -19,15 +19,30 @@ export function createDreamTrial({db,now,transaction,requireProfile,getLiveActor
   const list=db.prepare('SELECT detail FROM dream_trials WHERE account=? ORDER BY slot');
   const last=db.prepare('SELECT detail FROM dream_trials WHERE account=? ORDER BY slot DESC LIMIT 1');
   const insert=db.prepare('INSERT INTO dream_trials VALUES(?,?,?,?)');
+  // Only a winning flight issues a 24-hour pass. Read the saved receipt,
+  // so a rollback, retry or restart cannot award an extra day. The garden
+  // creates this table later during store initialization.
+  let awards,awardEnd;
+  function flights(account){
+    awards??=db.prepare(`SELECT json_extract(detail,'$.trialAward') AS award FROM dream_flights
+      WHERE actor=? AND json_type(detail,'$.trialAward')='object' ORDER BY day`);
+    return awards.all(account).map(row=>JSON.parse(row.award));
+  }
+  function lastFlightEnd(account){
+    awardEnd??=db.prepare(`SELECT json_extract(detail,'$.trialAward.expiresAt') AS expires FROM dream_flights
+      WHERE actor=? AND json_type(detail,'$.trialAward')='object' ORDER BY day DESC LIMIT 1`);
+    return awardEnd.get(account)?.expires??null;
+  }
   const {stationClaim,...station}=createStationTrial({
     db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,
-    lastAugust:account=>{const row=last.get(account);return row?JSON.parse(row.detail):null;}
+    lastFlightEnd,lastAugust:account=>{const row=last.get(account);return row?JSON.parse(row.detail):null;}
   });
-  // Both posters extend a single pass. Use the origin of each slice rather
+  // Both posters and successful flights extend a single pass. Use the origin of each slice rather
   // than its claim time. Two clicks can have identical millisecond stamps.
   function trialPeriods(account){
     const slices=list.all(account).map(row=>JSON.parse(row.detail)),july=stationClaim(account);
     if(july)slices.push(july);
+    for(const flight of flights(account))slices.push(flight);
     const spans=[];
     for(const {from,expiresAt} of slices.sort((a,b)=>a.from-b.from)){
       const prev=spans.at(-1);
@@ -50,10 +65,12 @@ export function createDreamTrial({db,now,transaction,requireProfile,getLiveActor
     const {account,scene,server}=p,day=today(time);
     const claims=list.all(account).map(row=>JSON.parse(row.detail));
     const start=claims[0]?.day??null,slot=start===null?0:Math.min(3,(day-start)/dayMs);
-    const july=stationClaim(account);
-    const expiresAt=Math.max(claims.at(-1)?.expiresAt??0,july?.expiresAt??0)||null;
-    const ticket=createHash('sha256').update(JSON.stringify(['trial',account,server,ctx.sessionId,day,slot,july?.expiresAt])).digest('hex').slice(0,32);
+    const july=stationClaim(account),flightPasses=flights(account);
+    const flightEnd=flightPasses.at(-1)?.expiresAt;
+    const expiresAt=Math.max(claims.at(-1)?.expiresAt??0,july?.expiresAt??0,flightEnd??0)||null;
+    const ticket=createHash('sha256').update(JSON.stringify(['trial',account,server,ctx.sessionId,day,slot,july?.expiresAt,...(flightEnd?[flightEnd]:[])])).digest('hex').slice(0,32);
     return {account,scene,server,day,start,slot,days,expiresAt,claims,ticket,
+      ...(flightEnd?{flightPasses}:{}),
       ...(july?{station:{claimedAt:july.claimedAt,from:july.from,expiresAt:july.expiresAt}}:{}),
       active:!!expiresAt&&time<expiresAt,
       available:slot>=0&&slot<3&&!claims.some(r=>r.slot===slot)};

@@ -8,7 +8,9 @@ export function createStationTrial(options){
     event:'station-trial',month:7,date:7,taken:'车站的三天体验已经领过了。',
     summary(account,claim){
       const augustEnd=options.lastAugust(account)?.expiresAt??null;
-      return {augustEnd,expiresAt:Math.max(augustEnd??0,claim?.expiresAt??0)||null};
+      const flightEnd=options.lastFlightEnd(account);
+      return {augustEnd,...(flightEnd?{flightEnd}:{}),
+        expiresAt:Math.max(augustEnd??0,flightEnd??0,claim?.expiresAt??0)||null};
     },
     grant({station,serverTime}){
       const from=Math.max(serverTime,station.expiresAt??0);
