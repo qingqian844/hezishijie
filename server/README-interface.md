@@ -1259,3 +1259,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/spirits/paradise` 在本人院子返回 `profile`、`serverTime` 和 `paradise`。后者含账号、站台、场景、版本、档案修订号、分钟时长、两档产量、有效密使体验截止时间、可选精灵、暑期蛋状态、当前修炼与最近一次收据。多个入口共用精灵占用状态，`spirits.meditating` 表示修炼中的实例。
 - `POST /api/spirits/paradise/action` 提交 `{action,version:1,server,confirmed:true,requestId}`。开始 `start` 另带 `instanceId,mode,expectedRevision`，模式为 `ordinary` 或 `envoy`。收取 `collect` 和取消 `cancel` 只另带 `runId`。服务端检查本人在线会话、站台、院子、精灵归属、占用、体力及密使期限。维护中禁止新开，已有轮次可收尾。
 - 事务内保存修炼状态、`spirit_paradise_orders` 和档案。同人同单同内容返回原 `receipt` 与 `replayed:true` 及最新状态，异单不能重复收取。只有收取成功才以 `paradise:<runId>` 为来源写入 `summer_marks`。收据含 `summer.kind=bottles`、实际产量、北京日和点星结果，`GET /api/summer-stars` 的 `summerStars.bottles` 为累计奶瓶数。
+
+### 第 513 批 · 奶瓶榜与次日精灵蛋
+
+- `GET /api/spirits/paradise` 的 `paradise.pets` 接受 `frostDrop` 和 `fireflyTorch`。新增 `paradise.board`，含 `id,today,yesterday,last,eggId,space,ready`。两个日榜分别有 `day,rows,mine`，前十名的行只含 `place,amount,mine,name`，屏蔽关系返回空昵称。未上榜的本人也能查自己的名次和数量。日榜只读成功收取的服务端收据，按北京日、总量降序、末次收取时刻和盒号排序。
+- 在本人院子的 `POST /api/spirits/paradise/action` 增加 `{action:"prize",version:1,server,confirmed:true,day,expectedRevision,requestId}`。只认昨日的北京日编号，不接受客户端指定名次、分数、品种或蛋号。领取时复核站台、会话、本人院子、名次、档案版本和仓库余量。成功发一枚未开始的手动蛋。收据含原单、获奖日、名次、数量、精灵编号、蛋号和领取时间。
+- `spirit_paradise_orders` 增加收取日索引和按账号、获奖日唯一的领奖索引。旧收取记录可以直接查榜。领取、保存精灵和写入收据在同一事务中，原单重放仅返回原收据及当前状态。领奖记录在 `board.last`，不替换 `paradise.last`。`board.eggId` 优先定位最新奖蛋，若已取回则定位仍在孵化箱的同种蛋。

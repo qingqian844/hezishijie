@@ -1,3 +1,4 @@
+import {createBottleBoard} from './spirit-bottle-board.mjs';
 import {ApiError} from './auth.mjs';
 
 // "吉祥仙境" at home. Rule sheet, July 2013: frostDrop or the firefly
@@ -8,25 +9,28 @@ const fail=(name,message,status=409)=>{throw new ApiError(status,'PARADISE_'+nam
 const valid=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{12,80}$/.test(v);
 export const meditating=(data,instanceId)=>!!instanceId&&data.paradise?.active?.instanceId===instanceId;
 function intent(body){
- const action=body?.action,start=action==='start';
+ const action=body?.action,start=action==='start',prize=action==='prize';
+ const revision=n=>Number.isSafeInteger(n)&&n>=0;
  const keys=['action','version','server','requestId','confirmed',
-  ...start?['instanceId','mode','expectedRevision']:['runId']];
- if(!body||Array.isArray(body)||!['start','collect','cancel'].includes(action)||
+  ...start?['instanceId','mode','expectedRevision']:prize?['day','expectedRevision']:['runId']];
+ if(!body||Array.isArray(body)||!['start','collect','cancel','prize'].includes(action)||
     Object.keys(body).length!==keys.length||keys.some(k=>!Object.hasOwn(body,k))||
     body.version!==version||body.confirmed!==true||!Number.isSafeInteger(body.server)||body.server<1||
-    !valid(body.requestId)||(start?(typeof body.mode!=='string'||!Object.hasOwn(rates,body.mode)||
-     !Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0||
-     typeof body.instanceId!=='string'||!body.instanceId.length||body.instanceId.length>100):!valid(body.runId)))
-   fail('FIELDS','请重新确认这次仙境修炼。',400);
+    !valid(body.requestId)||(start||prize)&&!revision(body.expectedRevision)||
+    start&&(typeof body.mode!=='string'||!Object.hasOwn(rates,body.mode)||
+     typeof body.instanceId!=='string'||!body.instanceId.length||body.instanceId.length>100)||
+    prize&&!revision(body.day)||!start&&!prize&&!valid(body.runId))
+   fail('FIELDS','请重新确认这次仙境操作。',400);
  return JSON.stringify(keys.map(k=>body[k]));
 }
 
 export function createParadise({db,now,transaction,requireProfile,persist,read,write,expired,migrate,
- locked,getLiveActor,uuid,talent,activeTrial,isDeploymentDraining}){
+ locked,getLiveActor,uuid,talent,activeTrial,isDeploymentDraining,hasEggSpace,egg}){
  db.exec(`CREATE TABLE IF NOT EXISTS spirit_paradise_orders(
   account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,
   intent TEXT NOT NULL,receipt TEXT NOT NULL CHECK(json_valid(receipt)),PRIMARY KEY(account,request_id)
  ) STRICT;`);
+ const rank=createBottleBoard({db,hasEggSpace,egg,isDeploymentDraining});
  const previous=db.prepare('SELECT intent,receipt FROM spirit_paradise_orders WHERE account=? AND request_id=?');
  const save=db.prepare('INSERT INTO spirit_paradise_orders VALUES(?,?,?,?)');
  function home(account,context,server){
@@ -41,7 +45,7 @@ export function createParadise({db,now,transaction,requireProfile,persist,read,w
   return {p,d,time:now()};
  }
  function candidates(p,d){
-  return p.inventory.spirits.filter(s=>s.id==='frostDrop').map(s=>({
+  return p.inventory.spirits.filter(s=>s.id==='frostDrop'||s.id==='fireflyTorch').map(s=>({
    id:s.id,instanceId:s.instanceId,name:s.name,level:s.level,location:s.location,
    busy:locked(d,s.instanceId),exhausted:s.hp<1
   }));
@@ -50,7 +54,7 @@ export function createParadise({db,now,transaction,requireProfile,persist,read,w
   const {account,server,revision}=p,until=activeTrial(account,time)?.expiresAt??null;
   return {profile:p,serverTime:time,paradise:{
    account,server,scene:room,revision,version,minute,rates,until,
-   active:d.paradise?.active??null,last:d.paradise?.last??null,pets:candidates(p,d),
+   board:rank.board({p,d,time}),active:d.paradise?.active??null,last:d.paradise?.last??null,pets:candidates(p,d),
    egg:d.eggs.some(e=>e.id==='frostDrop'),claimed:!!d.summerEgg,
    released:d.released.some(e=>e.id==='frostDrop')
   },...extra};
@@ -63,7 +67,7 @@ export function createParadise({db,now,transaction,requireProfile,persist,read,w
   if(d.paradise.active)fail('ACTIVE','已经有一只精灵在仙境修炼。');
   if(p.revision!==body.expectedRevision)fail('CHANGED','精灵状态有变化，请重新选择。');
   const pet=candidates(p,d).find(s=>s.instanceId===body.instanceId);
-  if(!pet||pet.busy||pet.exhausted)fail('PET','请选择自己有体力且空闲的冰冰小不点。');
+  if(!pet||pet.busy||pet.exhausted)fail('PET','请选择自己有体力且空闲的冰冰小不点或萤火虫手电。');
   const readyAt=time+minute,mode=body.mode;
   if(mode==='envoy'&&(activeTrial(p.account,time)?.expiresAt??0)<readyAt)
    fail('ENVOY','请确认密使体验还剩至少一分钟。');
@@ -93,9 +97,9 @@ export function createParadise({db,now,transaction,requireProfile,persist,read,w
    }
    d.paradise??={active:null,last:null};
    const {action,requestId,server}=body;
-   const result=action==='start'?start(current,body):end(current,body);
+   const result=action==='prize'?rank.claim(current,body):action==='start'?start(current,body):end(current,body);
    const receipt={action,requestId,version,server,at:time,...result};
-   d.paradise.last=receipt;
+   if(action!=='prize')d.paradise.last=receipt;
    write(account,d);persist(p);save.run(account,requestId,key,JSON.stringify(receipt));
    return sheet(current,{receipt,replayed:false});
   });

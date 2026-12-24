@@ -11,8 +11,8 @@ function page(){
  const {document,Element,Events}=fixture.dom(),win=new Events(),host=new Events();
  Object.defineProperty(Element.prototype,'isConnected',{get(){return document.body.contains(this);}});
  const calls=[],adopted=[],messages=[];
- for(const id of ['status','actions','pet','bar','name','ribbon','clock','trialTime','last','ordinary','envoy','stars','leave','trial','prev','next']){
-  const button=['ordinary','envoy','stars','leave','trial','prev','next'].includes(id);
+ for(const id of ['status','actions','pet','bar','name','ribbon','clock','trialTime','last','ordinary','envoy','stars','leave','trial','prev','next','ranking','today','yesterday','ranks','result','myPlace','practice','ladder','practiceNote','rankNote']){
+  const button=['ordinary','envoy','stars','leave','trial','prev','next','ranking','today','yesterday'].includes(id);
   const node=document.createElement(button?'button':'div');node.id=id;document.body.append(node);
  }
  const instanceId='original-instance',id='frostDrop',runId=randomUUID();
@@ -36,6 +36,8 @@ function page(){
    ...stage==='collect'&&{summer:{kind:'bottles',day,amount:rate,lit:true,stars:1,source:'paradise:'+runId}}};
   const revision=stage==='none'?8:stage==='start'?9:10,profile={...base,revision};
   const paradise={account:base.account,scene:'home',server:20,revision,version:1,minute:60000,
+   board:{id:'fireflyTorch',today:{day,rows:[],mine:null},yesterday:{day:day-1,rows:[],mine:null},
+    last:null,space:true,ready:false,eggId:null},
    rates:{ordinary:30,envoy:60},until:start+3600000,active:stage==='start'?run:null,last:receipt,
    pets:[{...pet,busy:stage==='start',exhausted:false}],claimed:true,egg:false,released:false};
   return {paradise,profile,serverTime:start+clock,...last&&{receipt:structuredClone(receipt),replayed:false}};
@@ -103,4 +105,73 @@ test('吉祥仙境 · 过期体验、错误人物、虚假单据与半途切号�
   await reply(result);assert.equal(adopted.length,1);
   if(change)assert.ok(find('核对修炼记录'));else assert.equal(calls.at(-1).options.signal.aborted,true);
  }
+});
+
+function winning(e){
+ const data=e.data(),v=data.paradise;
+ v.board.yesterday={day:day-1,rows:[{name:'灯火',place:1,amount:60,mine:false},
+  {name:'我的精灵',place:2,amount:30,mine:true}],mine:{place:2,amount:30}};
+ v.board.ready=true;
+ return data;
+}
+
+test('精灵达人 · 昨日榜取消不发请求，丢失领蛋响应只查一次，带原蛋编号去孵化箱',async()=>{
+ const e=page(),{el,reply,press,calls,messages}=e;
+ await reply(winning(e));el('ranking').onclick();await reply(winning(e));
+ assert.equal(el('ranks').children.length,2);assert.match(el('myPlace').textContent,/第 2 名/);
+ assert.equal(el('yesterday').getAttribute('aria-pressed'),'true');
+ press('领取精灵蛋');press('再想想');assert.equal(calls.length,2);
+ el('today').onclick();press('去昨日榜领奖');
+ press('领取精灵蛋');const claim=press('确认领蛋');claim.onclick();
+ const ask=calls.at(-1).options.body;
+ assert.deepEqual(Object.keys(ask).sort(),['action','confirmed','day','expectedRevision','requestId','server','version']);
+ assert.equal(ask.action,'prize');assert.equal(ask.day,day-1);
+ await reply(null);assert.equal(calls.length,3);press('核对领奖记录');
+ assert.equal(calls.at(-1).options.method,undefined);
+ const result=winning(e),b=result.paradise.board,eggId=randomUUID();
+ result.profile.revision=result.paradise.revision=9;
+ b.last={...ask,id:'fireflyTorch',eggId,amount:30,place:2,at:start};b.eggId=eggId;b.ready=false;
+ await reply(result);assert.match(el('status').textContent,/已领取萤火虫手电/);
+ assert.ok(!e.find('领取精灵蛋'));assert.equal(calls.filter(c=>c.options.method==='POST').length,1);
+ press('去孵化箱');assert.equal(messages[0].destination,'fireflyEgg');assert.equal(messages[0].eggId,eggId);
+});
+
+test('精灵达人 · 错日、越级、伪造数量及错误蛋收据不打开领奖或显示成功',async()=>{
+ for(const change of [b=>b.yesterday.day--,b=>b.yesterday.mine.place=11,b=>b.yesterday.mine.amount=36,
+  b=>b.yesterday.rows[1].place=3,b=>b.yesterday.rows[1].amount=300,b=>b.yesterday.rows[0].mine=true,
+  b=>b.eggId='broken',b=>b.space=false]){
+  const e=page(),data=winning(e);change(data.paradise.board);
+  await e.reply(data);assert.equal(e.el('ranking').disabled,true);assert.ok(e.find('重新读取'));
+ }
+ for(const change of [r=>r.place=11,r=>r.day--,r=>r.id='frostDrop',r=>r.requestId=randomUUID()]){
+  const e=page();await e.reply(winning(e));e.el('ranking').onclick();await e.reply(winning(e));
+  e.press('领取精灵蛋');e.press('确认领蛋');
+  const x=winning(e),b=x.paradise.board;
+  x.profile.revision=x.paradise.revision=9;
+  b.last={...e.calls.at(-1).options.body,id:'fireflyTorch',eggId:randomUUID(),amount:30,place:2,at:start};
+  b.eggId=b.last.eggId;b.ready=false;x.receipt=structuredClone(b.last);x.replayed=false;change(x.receipt);
+  await e.reply(x);assert.ok(e.find('核对领奖记录'));assert.equal(e.adopted.length,0);
+  assert.equal(e.find('去孵化箱'),undefined);
+ }
+});
+
+test('精灵达人 · 可选第二只萤火虫手电，刷新后仍按修炼中的实例显示，活动榜跨零点取消旧确认',async()=>{
+ const e=page(),{el,press,reply,calls}=e;
+ function two(on){
+  const x=on?e.data('start'):winning(e),v=x.paradise;
+  const fly={id:'fireflyTorch',name:'萤火虫手电',instanceId:'second-instance',level:1,location:'storage'};
+  x.profile.inventory.spirits.push(fly);v.pets.push({...fly,busy:on,exhausted:false});
+  if(on){
+   v.pets[0].busy=false;v.active.id=fly.id;v.active.instanceId=fly.instanceId;
+   x.receipt.run=structuredClone(v.active);
+  }
+  return x;
+ }
+ await reply(two(false));el('next').onclick();assert.match(el('name').textContent,/萤火虫手电/);
+ press('开始修炼');press('确认修炼');assert.equal(calls.at(-1).options.body.instanceId,'second-instance');
+ await reply(two(true));assert.equal(el('next').hidden,true);assert.match(el('pet').src,/fireflyTorch/);
+ assert.match(el('name').textContent,/萤火虫手电/);
+ const other=page();await other.reply(winning(other));other.el('ranking').onclick();await other.reply(winning(other));
+ other.press('领取精灵蛋');other.tick(86400000);
+ assert.ok(!other.find('确认领蛋'));assert.equal(other.calls.length,3);assert.equal(other.calls.at(-1).options.body,undefined);
 });

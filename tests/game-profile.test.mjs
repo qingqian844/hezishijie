@@ -2277,3 +2277,27 @@ test('吉祥仙境 · 院内按钮只认本人，回家延迟中切场不再弹�
   assert.equal(scope.frame()?.src,to);
  }
 });
+
+test('精灵达人榜 · 只从本人院子的仙境指向小屋里的原蛋或萤火虫手电图鉴，不自动孵化',async()=>{
+ const url=source.match(/canvas\/summer-pets\/paradise\.html\?v=video-\d+/)[0];
+ for(const destination of ['fireflyEgg','fireflyAlbum']){
+  const {e,scope,frame}=sagaRoute(url,'home','paradise'),w=e.ctx,seen=[];
+  const eggId='earned-firefly-012',target={scene:'home',server:3,account:e.serverProfile.account};
+  let door,owner='other';
+  w.BoxSocial={close(){},ownerForScene:()=>owner,goHome:options=>door=options};
+  w.BoxOnline.ensureSceneProfile=async()=>{};
+  w.BoxCompanions={sceneChanged(){},close(){},openAlbum:id=>seen.push(id),openIncubator:(read,focus)=>seen.push([read,focus.eggId])};
+  const fire=(props={})=>w.dispatchEvent(new w.CustomEvent('message',{
+   origin:w.location.origin,source:frame.contentWindow,data:{type:'box-world:journey-go',rule:'paradise',destination,target,eggId,...props}}));
+  fire();owner=target.account;
+  fire({target:{...target,server:1}});fire({rule:'summerEgg'});fire({destination:'hatch'});
+  if(destination==='fireflyEgg'){fire({eggId:'invalid'});fire({eggId:{id:eggId}});}
+  frame.setAttribute('src',url+'#other');fire();frame.setAttribute('src',url);
+  assert.equal(scope.frame(),frame);assert.equal(door,undefined);assert.equal(e.requests.length,0);
+  fire();assert.equal(scope.frame(),null);assert.equal(door.scene,'spiritRoom');
+  await door.onReady();assert.deepEqual(seen,[]);
+  w.BoxScenes.scenes.spiritRoom={};w.BoxScenes.load('spiritRoom');w.BoxOnline.room.scene='spiritRoom';
+  await door.onReady();assert.deepEqual(seen,[destination==='fireflyEgg'?[true,eggId]:'fireflyTorch']);
+  assert.equal(e.requests.length,0);
+ }
+});

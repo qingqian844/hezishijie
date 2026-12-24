@@ -17,7 +17,6 @@ header{padding:0 9px;color:#fff9a4}
 header img{height:70px;width:79px;object-fit:contain}
 h1{font-size:34px;letter-spacing:5px;text-shadow:0 3px #743e26}
 header span{letter-spacing:2px;padding-left:23px;border-left:2px dashed #d6ffec;color:#dfffe8}
-#stars{margin-left:auto}
 .book{display:grid;grid-template-columns:405px 1fr;gap:14px;text-align:center}
 figure,section{background:#fffbda;border:3px solid #ffbf49;box-shadow:0 4px #123f46,inset 0 0 0 3px #fffdec;border-radius:25px;overflow:hidden}
 figure{background:#f1fff1;border-color:#90e9bf}
@@ -54,3 +53,31 @@ h2{color:#914621;font-size:25px}
 #status.bad{color:#ffdb88}
 #actions{justify-content:center;gap:18px}
 footer{color:#d2fff1;font-size:14px}
+[hidden]{display:none!important}
+#ranking{margin-left:auto;padding:4px 14px;background:linear-gradient(#fffccb,#ffcc50)}
+#ladder{grid-template-columns:457px 1fr}
+.scores{background:#f2ffed;border-color:#97eac5;display:grid;grid-template-rows:46px 248px 32px;padding:7px 15px}
+.days{display:flex;align-items:center;gap:15px;position:relative;padding:0 18px}
+.days button{font-size:17px;min-height:36px;height:36px;line-height:20px;min-width:147px;padding:3px}
+.days button[aria-pressed=true]{color:white;background:linear-gradient(#31aaa8,#12677a);border-color:#164768;box-shadow:inset 0 1px 1px #b9fff3,0 3px #12536b}
+.days img{width:58px;height:51px;object-fit:contain}
+#ranks{margin:6px 0 2px;padding:0;list-style:none;background:#fffdfa;border:1px solid #acd5b1;border-radius:12px;overflow:hidden}
+#ranks li{display:grid;grid-template-columns:36px 1fr 98px;align-items:center;line-height:23.7px;height:23.7px;font-size:16px;gap:7px;padding:0 12px}
+#ranks li:nth-child(even){background:#e8f6ed}
+#ranks li.me{background:#ffdf7e;color:#72330f}
+#ranks li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ranks li span:first-child{font-size:15px;font-weight:bold;color:#33705d}
+#ranks li:nth-child(-n+3) span:first-child{background:#ffe07e;line-height:21px;color:#953a1c;border:1px solid #edaf4d;border-radius:11px}
+#ranks li span:nth-child(2){text-align:left}
+#ranks li span:last-child{text-align:right;color:#964526;font-variant-numeric:tabular-nums}
+#ranks .empty{display:grid;place-items:center;height:100%;grid-template-columns:1fr;color:#46846d}
+#myPlace{line-height:33px;color:#16675b;font-size:16px}
+.prize{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;background:radial-gradient(circle at 50% 30%,#fffefe,#fff7c5)}
+.prize h2{font-size:26px;color:#803c20;letter-spacing:1px}
+.art{height:146px;width:246px;position:relative;background:radial-gradient(ellipse,#ffcf62ad,transparent 67%)}
+.art img{position:absolute;object-fit:contain;filter:drop-shadow(0 4px 3px #bd743c40)}
+.art img:first-child{left:7px;top:1px;width:160px;height:143px}
+.art img+img{right:10px;bottom:5px;width:79px;height:90px}
+#result{color:#88401d;font-size:19px;min-height:33px;line-height:33px;border-top:1px dashed #dc9b3c;width:93%;padding-top:4px}
+.prize p{font-size:17px;line-height:1.4;color:#2c665b}
+.prize small{font-size:14px;white-space:nowrap;color:#895233}

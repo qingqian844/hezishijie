@@ -4,19 +4,20 @@
  <meta charset="utf-8">
  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
  <title>吉祥仙境 · 精灵达人</title>
- <link rel="stylesheet" href="paradise.css?v=video-511">
+ <link rel="stylesheet" href="paradise.css?v=video-513">
  <script src="../../local-api.js" defer></script>
- <script src="paradise.js?v=video-511" defer></script>
+ <script src="paradise.js?v=video-513" defer></script>
 </head>
 <body>
  <main aria-labelledby="title">
   <header>
    <img src="../summer-stars/bottles.svg" alt="">
    <h1 id="title">吉祥仙境</h1><span>精灵达人</span>
+   <button id="ranking" type="button" disabled>奶瓶榜</button>
    <button id="stars" type="button" disabled>暑期活跃星</button>
    <button id="leave" type="button">返回院子</button>
   </header>
-  <div class="book">
+  <div class="book" id="practice">
    <figure>
     <div class="island">
      <img class="mountains" src="island.svg" alt="">
@@ -35,7 +36,7 @@
    </figure>
    <section aria-label="选择仙境">
     <h2>收集奶泡泡的奶瓶</h2>
-    <p class="intro">带冰冰小不点来修炼，每轮结束手动收取。</p>
+    <p class="intro">冰冰小不点和萤火虫手电都能收集奶瓶。</p>
     <div class="rooms">
      <button id="ordinary" type="button" aria-label="普通仙境" disabled>
       <strong>普通仙境</strong><span>每分钟 30 个</span>
@@ -52,9 +53,31 @@
     <p id="last"></p>
    </section>
   </div>
+  <div class="book" id="ladder" hidden>
+   <section class="scores" aria-label="精灵达人每日前十名">
+    <div class="days">
+     <button type="button" id="today" aria-pressed="true">今日榜</button>
+     <button type="button" id="yesterday" aria-pressed="false">昨日榜</button>
+     <img src="../summer-stars/bottles.svg" alt="奶瓶">
+    </div>
+    <ol id="ranks"></ol>
+    <p id="myPlace"></p>
+   </section>
+   <section class="prize" aria-label="次日奖励">
+    <h2>萤火虫手电的蛋</h2>
+    <div class="art">
+     <img src="../../UI/companions/classic/fireflyTorch.svg" alt="萤火虫手电">
+     <img src="../../UI/companions/egg-thunder-v1.png" alt="雷系精灵蛋">
+    </div>
+    <strong id="result"></strong>
+    <p>每天比拼实收奶瓶数<br>前十名第二天来这里手动领奖</p>
+    <small>雷系 · 外观、技能和数值为本地设计</small>
+   </section>
+  </div>
   <p role="status" id="status">正在打开吉祥仙境…</p>
   <div id="actions"></div>
-  <footer>2013 暑期 · 本地重温　每次一只，普通和密使不扣费。修炼期间不能出战，按收取当天点星。</footer>
+  <footer id="rankNote" hidden>本地规则 · 北京时间零点换日，全站台合榜。同分先达到者在前，同一毫秒按盒号先后。每人每天限领一次。</footer>
+  <footer id="practiceNote">2013 暑期 · 本地重温　每次一只，普通和密使不扣费。修炼期间不能出战，按收取当天点星。</footer>
  </main>
 </body>
 </html>

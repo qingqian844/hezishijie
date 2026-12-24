@@ -858,7 +858,7 @@
   const trialScenes=['','boxSchool','illusionSwamp','illusionSwamp','gravelDesert','boxSchool','deepSea',
     'gravelDesert','jurassicForest','blackHole','deepSea','illusionSwamp','gravelDesert','deepSea','jurassicForest'];
   const summerEggPage='canvas/summer-pets/index.html?v=video-510';
-  const paradisePage='canvas/summer-pets/paradise.html?v=video-511';
+  const paradisePage='canvas/summer-pets/paradise.html?v=video-513';
   async function openParadise(){
     const who=npcSyncIdentity(),epoch=frameEpoch,identity=npcIdentityEpoch;
     stop();await window.BoxYard?.afterEntry?.();
@@ -902,7 +902,7 @@
     }
     return topTrip(to,open);
   }
-  function goJourney({destination:v,target,rule,carId,depth}){
+  function goJourney({destination:v,target,rule,carId,depth,eggId}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
     if(rule==='summerEgg'){
       const a=journeyActor(target,true);
@@ -1150,7 +1150,9 @@
         if(from!==paradisePage||scene!=='home'||actor.owner!==actor.account||actor.teamId)return;
         if(v==='stars'){closeFrame();return openSummerStars();}
         if(v==='trial'){closeFrame();stop();return topTrip('4',openDreamTrial);}
-        if(v!=='summerPet'&&v!=='petBag')return;
+        if(v==='fireflyEgg'){
+          if(typeof eggId!=='string'||!/^[\w-]{12,80}$/.test(eggId))return;
+        }else if(v!=='summerPet'&&v!=='petBag'&&v!=='fireflyAlbum')return;
       }else if(rule==='dreamTrial'){
         if(from!==dreamTrialUrl||scene!=='4')return;
         if(v==='sale'){closeFrame();return openEnvoySale();}
@@ -1266,6 +1268,8 @@
             if(v==='collectResearch')return window.BoxGarageWorkshop?.openResearch?.();
             if(v==='paradise')return openParadise();
             if(v==='summerPet')return window.onSceneHotspot('summerEgg','冰冰小不点');
+            if(rule==='paradise'&&v==='fireflyEgg')return window.BoxCompanions?.openIncubator(true,{eggId});
+            if(rule==='paradise'&&v==='fireflyAlbum')return window.BoxCompanions?.openAlbum('fireflyTorch');
             if(v==='petBag')return window.BoxCompanions?.openAlbum('frostDrop');
             if(v==='race')return window.BoxGarageGrowth?.openChallenge?.();
             return window.BoxCraft?.open({furniture:true});
