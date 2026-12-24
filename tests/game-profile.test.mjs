@@ -2173,3 +2173,42 @@ test('成就达人 · 荣誉墙和隐卫背包分别打开，已持有英雄套�
  send('10373');send('10372',{account:'wrong'});await flush();assert.equal(found,undefined);
  send('10372');await flush();assert.deepEqual(found,['10372']);assert.equal(scope.frame(),null);
 });
+
+test('暑期活跃星 · 只认当前集星页和本人，前往挑战只开车库面板，不代开赛或试戴别的帽子',async()=>{
+ const page=source.match(/canvas\/summer-stars\/index\.html\?v=video-\d+/)[0];
+ const home=source.match(/canvas\/achievements\/index\.html\?v=video-\d+/)[0];
+ {
+  const {e,confirm}=toolbarGame('garage'),button=e.node('#tbAchievement');
+  const me=e.ctx.BoxAPI.getProfile();
+  e.adopt({...me,scene:'garage',visitOwner:me.account,revision:me.revision+1});
+  assert.equal(button.textContent,'活跃星');button.onclick();await confirm('garage',page.slice(7));
+ }
+ {
+  const {e,send,scope}=sagaRoute(home,'1','achievements');
+  send('summer');assert.equal(e.requests[0].path,'/api/session');
+  e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
+  assert.equal(scope.frame()?.src,page);assert.equal(e.requests.length,1);
+ }
+ for(const from of [page,home]){
+  const {e,send,scope,frame}=sagaRoute(from,'1','summerStars'),w=e.ctx;
+  let door,opened=0;
+  w.BoxGarageGrowth={openChallenge:()=>opened++,setOwner(){},close(){}};
+  w.BoxSocial={close(){},goHome:opt=>{door=opt;}};
+  w.BoxOnline.ensureSceneProfile=async()=>{};
+  for(const goal of ['claim','training','10371','10372','tower','delivery','course'])send(goal);
+  send('race',{server:20});send('race',{account:'other'});send('race',{},{source:{}});
+  assert.equal(scope.frame(),frame);assert.equal(door,undefined);
+  send('race');
+  if(from===home){assert.equal(scope.frame(),frame);assert.equal(door,undefined);continue;}
+  assert.equal(scope.frame(),null);assert.equal(door.scene,'garage');
+  await door.onReady();assert.equal(opened,0);
+  w.BoxScenes.scenes.garage={};w.BoxScenes.load('garage');w.BoxOnline.room.scene='garage';
+  await door.onReady();assert.equal(opened,1);assert.equal(e.requests.length,0);
+ }
+ const {e,send,scope}=sagaRoute(page,'1','summerStars');
+ let seen;e.ctx.BoxInventory.locateHat=ids=>seen=Array.from(ids);
+ e.node('#backpack').click=()=>e.node('#backpack').onclick();
+ e.adopt({...e.serverProfile,revision:3,inventory:{...e.serverProfile.inventory,caps:[['10371','活跃星套装']]}});
+ send('10372');send('10371',{server:1});await flush();assert.equal(seen,undefined);
+ send('10371');await flush();assert.deepEqual(seen,['10371']);assert.equal(scope.frame(),null);
+});

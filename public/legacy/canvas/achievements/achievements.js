@@ -183,6 +183,7 @@
     act('去道场',()=>go('dojo'));
    }
   }
+  act('暑期活跃星',()=>go('summer'),'cool');
   act('刷新记录',()=>request());
  }
  $('leave').onclick=()=>go();

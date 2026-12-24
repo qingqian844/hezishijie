@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>暑期活跃星</title>
+  <link rel="stylesheet" href="summer.css?v=video-508">
+  <script src="../../local-api.js" defer></script>
+  <script src="summer.js?v=video-508" defer></script>
+</head>
+<body>
+ <main aria-labelledby="title">
+  <header>
+   <img src="../achievements/star.svg" alt="">
+   <h1 id="title">暑期活跃星</h1>
+   <span>2013 · 达人大比拼</span>
+   <button type="button" id="leave">返回场景</button>
+  </header>
+  <div id="book">
+   <section id="sky" aria-label="暑期星星册">
+    <h2><strong id="lit">点亮星星</strong><span id="today"></span></h2>
+    <ol id="stars" aria-label="三十颗活跃星"></ol>
+    <p>参加达人活动，每天点亮一颗星。累计 30 天就能领奖！</p>
+   </section>
+   <section id="race" aria-label="赛车达人">
+    <div class="medal">
+     <img src="10371-0.svg" alt="活跃星套装盒帽">
+     <div><h2>活跃星套装</h2><span id="need">30 颗星可领</span></div>
+    </div>
+    <article>
+     <div class="stamp">
+      <img src="goggles.svg" alt="">
+      <div><h2>赛车达人</h2><strong id="amount">菠菜的防风镜</strong></div>
+     </div>
+     <p>小车挑战赛或好友对赛<br>第一名得 5～10 个，其余得 3 个。</p>
+     <button id="track" type="button" disabled>去小车挑战赛 ›</button>
+    </article>
+   </section>
+  </div>
+  <p id="status" role="status">正在打开星星册…</p>
+  <footer id="actions"></footer>
+  <p class="note">本地重温 · 北京时间零点换日，需实际完赛。套装外观为本地绘制。</p>
+ </main>
+</body>
+</html>

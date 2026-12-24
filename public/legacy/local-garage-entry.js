@@ -63,5 +63,11 @@
     root.addEventListener('pagehide',close);root.addEventListener('keydown',escape);
     run();return true;
   }
-  root.BoxGarageEntry={charmSrc,dressCar,init,openCars,close};
+  function summerRaceLine(row,first,time){
+    if(row?.kind!=='goggles'||!Number.isSafeInteger(time)||row.day!==Math.floor((time+28800000)/86400000)||
+       typeof row.lit!=='boolean'||!Number.isSafeInteger(row.stars)||row.stars<1||row.stars>30||
+       !Number.isSafeInteger(row.amount)||(first?row.amount<5||row.amount>10:row.amount!==3))return '';
+    return '防风镜 +'+row.amount+' · '+(row.lit?'点亮第 '+row.stars+' 颗星':'活跃星 '+row.stars+'/30');
+  }
+  root.BoxGarageEntry={summerRaceLine,charmSrc,dressCar,init,openCars,close};
 })(window);

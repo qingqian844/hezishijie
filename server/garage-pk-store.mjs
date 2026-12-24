@@ -13,7 +13,7 @@ const fields=(body,keys)=>{if(!body||typeof body!=='object'||Array.isArray(body)
  * transaction. No client result/finish input exists. Public methods notify only
  * after COMMIT; onCommitted must never mutate this database transaction.
  */
-export function createGaragePkStore({garage,db,one,run,transaction,requireProfile,persist,getPresence,areFriends,isAccountAllowed,getGarageCarSnapshot,requireGaragePkIdle,onCarPk,onCommitted,now=Date.now,uuid=randomUUID}={}){
+export function createGaragePkStore({talent,garage,db,one,run,transaction,requireProfile,persist,getPresence,areFriends,isAccountAllowed,getGarageCarSnapshot,requireGaragePkIdle,onCarPk,onCommitted,now=Date.now,uuid=randomUUID}={}){
  const callbacks=[one,run,transaction,requireProfile,persist,getPresence,areFriends,isAccountAllowed,getGarageCarSnapshot,requireGaragePkIdle,onCarPk];
  if(!db||!callbacks.every(fn=>typeof fn==='function')||callbacks.some(fn=>fn.constructor.name==='AsyncFunction'))throw new TypeError('Garage PK requires synchronous trusted SQLite, presence, car and completion callbacks');
  db.exec(`CREATE TABLE IF NOT EXISTS garage_pk_sessions(pk_id TEXT PRIMARY KEY,challenger TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,recipient TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,garage_owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,server INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN('pending','active','completed','rejected','cancelled','expired','disconnected')),data TEXT NOT NULL CHECK(json_valid(data)),created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,CHECK(challenger<>recipient),CHECK(garage_owner=recipient)) STRICT;
@@ -52,6 +52,7 @@ export function createGaragePkStore({garage,db,one,run,transaction,requireProfil
     Object.assign(receipt,settleContest(garage,account,row.challenger,outcome));
    // The private draw is committed atomically with both racers' receipts.
    receipt.charm=drawFriendCharm(friendCharmCase(account));
+   if(talent)receipt.summer=talent.race(account,row.pk_id,time,outcome!=='lost',true);
    run('INSERT INTO garage_pk_completions VALUES(?,?,?,?,?,?)',row.pk_id,account,opponent.account,receipt.id,JSON.stringify(receipt),time);
   }
   // Both completions must exist before either hook validates the same DB.

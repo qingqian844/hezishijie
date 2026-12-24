@@ -48,10 +48,39 @@ test('two actual owned friend cars accept and auto-complete a draw with private 
  assert.equal(x.rows('mission_receipts').filter(r=>r.kind==='carPk').length,2);assert.equal(x.notifications.at(-1).counts,2);const saved=x.snapshot();for(let i=0;i<3;i++){x.store.sweepGaragePk();x.store.getGaragePk(x.a);}assert.equal(x.snapshot(),saved);
 });
 
+test('赛车达人 · 好友平局同列第一，两份防风镜各自入账，重开与两端重读不再抽取',t=>{
+ const x=fixture(t),pk=x.start();
+ assert.equal(x.rows('summer_marks').length,0);
+ x.inspect(db=>db.exec("CREATE TRIGGER no_tally BEFORE INSERT ON summer_marks WHEN (SELECT count(*) FROM summer_marks)>0 BEGIN SELECT RAISE(ABORT,'second driver'); END"));
+ assert.throws(()=>x.finish(pk),/second driver/);
+ assert.equal(x.rows('summer_marks').length,0);
+ assert.equal(x.rows('garage_pk_completions').length,0);
+ x.inspect(db=>db.exec('DROP TRIGGER no_tally'));
+ const done=x.finish(pk);assert.equal(done.result.draw,true);
+ const rows=x.rows('summer_marks');assert.equal(rows.length,2);
+ for(const account of [x.a,x.b]){
+   const {receipt}=x.store.getGaragePk(account).garagePk.history[0];
+   const row=rows.find(m=>m.account===account);
+   assert.equal(row.source,'friend:'+pk.pkId);
+   assert.ok(row.amount>=5&&row.amount<=10);
+   assert.equal(receipt.account,account);
+   assert.deepEqual(receipt.summer,{kind:'goggles',day:row.day,lit:true,amount:row.amount,stars:1});
+ }
+ const retry=x.start();const second=x.finish(retry);
+ assert.equal(second.receipt.summer.lit,false);assert.equal(second.receipt.summer.stars,1);
+ const before=x.rows('summer_marks');assert.equal(before.length,4);
+ x.reopen();x.store.sweepGaragePk();
+ for(const person of [x.a,x.b])assert.equal(x.store.getGaragePk(person).garagePk.history.length,2);
+ assert.deepEqual(x.rows('summer_marks'),before);
+});
+
 test('real completed training yields frozen faster winner and slower loser, both advance participation',t=>{
  const x=fixture(t);for(let n=0;n<5;n++){x.store.garageAction(x.a,{action:'buySupply',kind:'wrenches',quantity:15});const training=x.store.garageAction(x.a,{action:'train',instanceId:x.own,mode:'basic'}).training;x.advance(60000);x.store.garageAction(x.a,{action:'finishTraining',trainingId:training.trainingId});}
  for(const account of [x.a,x.b]){x.prepareMission(account);x.talk(account);}const before=x.rows('garage_state'),pk=x.start();assert.ok(pk.racers[0].car.level>pk.racers[1].car.level);assert.ok(pk.racers[0].durationMs<pk.racers[1].durationMs);
- const result=x.finish(pk);assert.equal(result.result.winner,x.a);assert.equal(result.receipt.outcome,'won');assert.equal(x.store.getGaragePk(x.b).garagePk.history[0].receipt.outcome,'lost');assert.deepEqual(x.rows('garage_state'),before);for(const account of [x.a,x.b])assert.equal(x.store.getMissions(account).missions.active.step,3);
+ const result=x.finish(pk);assert.equal(result.result.winner,x.a);assert.equal(result.receipt.outcome,'won');
+ assert.ok(result.receipt.summer.amount>=5&&result.receipt.summer.amount<=10);
+ assert.equal(x.store.getGaragePk(x.b).garagePk.history[0].receipt.summer.amount,3);
+ assert.equal(x.store.getGaragePk(x.b).garagePk.history[0].receipt.outcome,'lost');assert.deepEqual(x.rows('garage_state'),before);for(const account of [x.a,x.b])assert.equal(x.store.getMissions(account).missions.active.step,3);
 });
 
 test('completed race before current dialogue/mission keeps a receipt but never skips or retroactively consumes task steps',t=>{
@@ -92,7 +121,7 @@ test('restart preserves frozen timing; GET or a second SQLite connection complet
 });
 
 test('a restart with no authenticated live presence aborts even when persisted time has elapsed',t=>{
- const x=fixture(t),pk=x.start();x.presence.clear();x.advance(pk.readyAt-x.now());x.reopen();assert.equal(x.store.getGaragePk(x.a).garagePk.history[0].status,'disconnected');assert.equal(x.rows('garage_pk_completions').length,0);
+ const x=fixture(t),pk=x.start();x.presence.clear();x.advance(pk.readyAt-x.now());x.reopen();assert.equal(x.store.getGaragePk(x.a).garagePk.history[0].status,'disconnected');assert.equal(x.rows('garage_pk_completions').length,0);assert.equal(x.rows('summer_marks').length,0);
 });
 
 test('second profile failure rolls back both receipts, first profile, missions, final result and locks; retry completes once',t=>{

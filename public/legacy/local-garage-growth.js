@@ -2746,6 +2746,12 @@
      (!r.challenge.passed?'前三名晋级':!next?'七站全部通过！':(r.challenge.advanced?'解锁':'下一站')+next.name)),
      button('garage-growth-race-start garage-challenge-link','选择对手',()=>openChallenge(r.instanceId)));
    }
+   if(r.status==='finished'&&opponent&&!r.road?.skipped&&r.summer&&!readOnly()){
+    const label=root.BoxGarageEntry.summerRaceLine(r.summer,r.place===1,r.endedAt);
+    if(label)result.append(button('garage-summer-link',label+' ›',()=>{
+     if(atOwnGarage()&&state.race?.raceId===r.raceId){close();root.BoxGame.openSummerStars();}
+    }));
+   }
    const drop=r.mapDrop;
    if(r.status==='finished'&&opponent&&!readOnly()&&drop?.source==='race'&&drop.sourceId===r.raceId&&
       drop.time===r.endedAt&&Number.isSafeInteger(drop.attempt)&&drop.attempt>0&&

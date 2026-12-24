@@ -58,6 +58,12 @@
    if(!Array.isArray(pk.racers)||pk.racers.length!==2||new Set(pk.racers.map(row=>row.account)).size!==2||!pk.racers.every(row=>[pk.challenger.account,pk.recipient.account].includes(row.account)&&typeof row.car?.instanceId==='string'&&Number.isFinite(row.durationMs)&&row.durationMs>0)||!Number.isFinite(pk.startsAt)||!Number.isFinite(pk.readyAt))return false;
   }
   if(pk.status==='completed'&&(!pk.result||!Array.isArray(pk.result.placements)||pk.result.placements.length!==2||!pk.result.placements.every(row=>pk.racers.some(racer=>racer.account===row.account)&&['won','lost','draw'].includes(row.outcome))))return false;
+  if(pk.receipt?.summer!==undefined){
+   const r=pk.receipt;
+   if(pk.status!=='completed'||r.account!==bound.actor||r.pkId!==pk.pkId||r.completedAt!==pk.readyAt||
+      r.outcome!==pk.result.placements.find(v=>v.account===bound.actor)?.outcome||
+      !root.BoxGarageEntry.summerRaceLine(r.summer,r.outcome!=='lost',r.completedAt))return false;
+  }
   return !pk.contest||pk.status!=='completed'||contestReceipt(pk,terms);
  }
  function consume(result,serial){
@@ -225,6 +231,11 @@
   const mine=pk.result.placements.find(row=>row.account===bound.actor),opponent=pk.result.placements.find(row=>row.account!==bound.actor),sheet=node('section','garage-pk-result');sheet.setAttribute('aria-label','好友赛车PK比赛结果');
   sheet.append(node('h3','','比赛结果'),node('strong','garage-pk-rank',mine.outcome==='draw'?'平局':mine.outcome==='won'?'获胜 · 第 '+mine.place+' 名':'第 '+mine.place+' 名'),node('p','garage-pk-participated',pk.contest?'能量 +'+pk.reward.energy+' · 声望 +'+pk.reward.reputation+(pk.fee.wrenches?' · 扳手 −'+pk.fee.wrenches:''):'参与完成'),node('p','garage-pk-result-times',pk.racers.map(racer=>racer.name+'  '+(racer.durationMs/1000).toFixed(2)+'秒').join('\n')),button('garage-pk-result-ok','返回车库',returnGarage));
   if(pk.receipt){
+   const r=pk.receipt;
+   if(r.summer){
+    const line=root.BoxGarageEntry.summerRaceLine(r.summer,mine.place===1,r.completedAt);
+    if(line)sheet.append(node('p','garage-pk-summer',line));
+   }
    const prize=pk.receipt.charm?.name;
    sheet.append(node('p','garage-pk-paint-note',prize?'获得'+prize+'！装饰查看涂装和车饰':'回车库点赛车，装饰查看涂装，改装查看零件'));
   }

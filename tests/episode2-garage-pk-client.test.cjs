@@ -166,3 +166,17 @@ test('声望赛 · 规则预览不发邀请，双方确认后只接收本人的�
  assert.match(f.r.get('.garage-contest-totals').textContent,/声望 2 · 能量 5015 · 扳手 30/);
  assert.equal(f.writes().length,2);
 });
+
+test('赛车达人 · 战报只显示和北京时间、名次、数量相符的防风镜收据',()=>{
+ const ctx={window:{}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/local-garage-entry.js'),'utf8'),ctx);
+ const line=ctx.window.BoxGarageEntry.summerRaceLine;
+ const time=Date.parse('2013-07-03T16:00:00Z');
+ const row={kind:'goggles',day:Math.floor((time+28800000)/86400000),amount:5,stars:1,lit:true};
+ assert.equal(line(row,true,time),'防风镜 +5 · 点亮第 1 颗星');
+ assert.equal(line(row,true,time-1),'');assert.equal(line(row,false,time),'');
+ assert.equal(line({...row,amount:3,lit:false},false,time),'防风镜 +3 · 活跃星 1/30');
+ assert.equal(line({...row,amount:10},true,time),'防风镜 +10 · 点亮第 1 颗星');
+ for(const p of [{stars:31},{stars:0},{amount:11},{amount:4},{amount:6.2},{lit:1},{kind:'other'}])
+  assert.equal(line({...row,...p},true,time),'');
+});

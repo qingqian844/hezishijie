@@ -1236,3 +1236,17 @@
 #garageGrowthLayer .garage-retire-actions .retire-go{background:linear-gradient(#e8ffbc,#91d442);color:#254c0d;border-color:#49821c;box-shadow:inset 0 2px white,0 3px #396513}
 #garageGrowthLayer :is(.garage-retire,.garage-retirement-log,.garage-retire-actions button):hover{filter:brightness(1.07)}
 #garageGrowthLayer :is(.garage-retire,.garage-retirement-log,.garage-retire-actions button):focus-visible{outline:3px solid #f69a1f;outline-offset:3px}
+
+#garageGrowthLayer [data-rally] .garage-summer-link{
+ display:block;margin:12px auto 0;padding:6px 18px 6px 44px;
+ border:2px solid #693511;border-radius:20px;box-shadow:0 2px #633715,inset 0 2px #fff;
+ background:url("canvas/achievements/star.svg") 7px 50%/31px no-repeat,linear-gradient(#fff8c9,#efb83e);
+ color:#652f10;font:bold 17px/22px "Microsoft YaHei",sans-serif;cursor:pointer
+}
+#garageGrowthLayer [data-rally] .garage-summer-link:is(:hover,:focus-visible){outline:3px solid #ffec65}
+
+#garageGrowthLayer [data-rally] .garage-growth-race-result:has(.garage-summer-link){
+ top:100px;padding-block:20px;line-height:1.25
+}
+#garageGrowthLayer [data-rally] .garage-growth-race-result:has(.garage-summer-link) small{margin-bottom:10px}
+#garageGrowthLayer [data-rally] .garage-growth-race-result:has(.garage-summer-link) p{margin:10px 0}

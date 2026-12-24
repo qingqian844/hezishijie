@@ -19,7 +19,7 @@ const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const initial=()=>({version:1,cars:[],selectedCarId:null,xp:0,energy:0,wrenches:0,toolboxes:0,eggCrystals:0,equipment:null,training:null,race:null,tutorial:{dialogueIndex:0,claimed:false,trained:false,raced:false,skipped:false},dailyRace:{day:0,count:0}});
 const fields=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))fail(400,'GARAGE_FIELDS','车库请求包含不允许修改的字段');};
 const initialTasks=()=>({version:1,activeId:GARAGE_TASKS[0].id,progress:0,claims:[]});
-export function createGarageStore({readWallet,pay,dropMapPiece,season,iceCreamStock,blocked,reserved,isDeploymentDraining,db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,partRuns=()=>[],friendCharmCase=()=>readCharmCase([]),countGarageRaces=()=>0,isGaragePkBusy=()=>false,isGarageWorkshopBusy=()=>false,newCarClock,friendResearch,pairResearch,getLiveActor,recordSceneStep,sceneStepKey,uuid=randomUUID,random=randomInt}={}){
+export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,iceCreamStock,blocked,reserved,isDeploymentDraining,db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,partRuns=()=>[],friendCharmCase=()=>readCharmCase([]),countGarageRaces=()=>0,isGaragePkBusy=()=>false,isGarageWorkshopBusy=()=>false,newCarClock,friendResearch,pairResearch,getLiveActor,recordSceneStep,sceneStepKey,uuid=randomUUID,random=randomInt}={}){
  db.exec('CREATE TABLE IF NOT EXISTS garage_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;');
  const diamonds=season?.diamonds;
  db.exec(`CREATE TABLE IF NOT EXISTS garage_training_results(
@@ -94,7 +94,7 @@ export function createGarageStore({readWallet,pay,dropMapPiece,season,iceCreamSt
   const device=row=>row?{...row,ready:now()>=row.readyAt,remainingMs:Math.max(0,row.readyAt-now())}:null;
   const training=device(data.training);
   const race=data.race?{...data.race,ready:now()>=data.race.readyAt,remainingMs:Math.max(0,data.race.readyAt-now()),racers:data.race.racers.map(c=>({...c,progress:data.race.road?.skipped?1:Math.max(0,Math.min(1,(now()-data.race.startedAt)/c.durationMs))}))}:null;
-  if(readOnly&&race){delete race.hero;delete race.sports;delete race.sportsWeek;delete race.mapDrop;delete race.course;delete race.road;delete race.station;
+  if(readOnly&&race){delete race.hero;delete race.summer;delete race.sports;delete race.sportsWeek;delete race.mapDrop;delete race.course;delete race.road;delete race.station;
    if(race.reward){
     race.reward={...race.reward};
     delete race.reward.pickupEnergy;delete race.reward.pickupWrenches;
@@ -292,6 +292,7 @@ export function createGarageStore({readWallet,pay,dropMapPiece,season,iceCreamSt
     payTrackEnergy(data,race,limited?0:GARAGE_COURSE.energy[place-1],R.maxResource);
    }else finishChallenge(data,race);
    if(!race.road?.skipped){
+    if(talent)race.summer=talent.race(profile.account,race.raceId,race.endedAt,place===1);
     const ribbons=season?.award(profile.account,'race',race.startedAt,race.endedAt,race.sportsWeek,raceRibbons(place));
     if(ribbons)race.sports=ribbons;
     if(dropMapPiece)race.mapDrop=dropMapPiece(profile.account,'race',race.raceId,race.endedAt);

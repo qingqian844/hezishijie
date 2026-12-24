@@ -1236,3 +1236,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/sports` 的 `sports.wings` 增加第三项 `pollen`，本地周二、周三开放，周四零点结算。分榜、奖杯总榜及上周明细沿用同一结果。参赛者在赛段内读取自己的 `GET /api/farm`，`farm.pollen.wings` 返回本周起点、个人总分与次数（`week`、`total`、`plays`），访客无此数据。
 - `POST /api/farm/action` 继续用原有放飞与 `collectPollen` 参数，不接受客户端传入分值。计分放飞须在线处于自己或目标好友的农场，收取须回本人农场。服务端核对入队时间、放飞时间与收取时间，用实际入库量汇总。符合条件时 `pollenHarvest.sports` 记录 `itemId` 60015、`kind` pollen、`source`（`pollen:<放飞编号>`）、`week`、`amount`、`total`、`plays`。分数仍按十分之一存放，展示单位为个。
 - 入库、农场收据与赛分在同一事务落账。重试只读原收据，当前农场快照随周次变化，旧收据不追补。未入队、赛外或跨赛段的蝴蝶仍可照常收粉。
+
+### 第 508 批 · 暑期活跃星
+
+- `GET /api/summer-stars` 仅限已同步的本人会话与当前站台，拒绝访问他人房间与队伍空间。响应含 `profile` 和 `summerStars`。其中 `today` 与 `history` 是以北京时间零点划分的自然日序号，保留最早 30 个日期并倒序展示。`stars` 为已点亮的不同天数，`goggles` 是累积防风镜。仅在满星、未持有或寄售同款、尚未领过时给出领取票据。
+- `POST /api/summer-stars/action` 只收 `{action:"collect",server,scene,requestId,ticket,confirmed:true}`。在事务中重读活动记录和背包，再保存 10371 及唯一领取收据。相同请求重试返回原收据和当前背包，变更请求不能重复领。保留原服装，不支持寄售。
+- 夏日活动没有客户端写分入口。小车挑战赛完成时的 `race.summer` 和好友对赛的私人 `receipt.summer` 附带 `{kind:"goggles",day,amount,lit,stars}`。对赛计双方实际完成时间，挑战以确认完赛时刻为准。`summer_marks` 按本人、项目和服务端生成的比赛来源唯一，`summer_rewards` 每人一笔。读档时不追发过去的比赛。

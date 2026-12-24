@@ -899,14 +899,15 @@ test('柠檬娃娃 · 菠菜的盒帽在八个方向贴合头部，保留五幅�
  }
 });
 
-test('成就达人 · 英雄套装在八个方向贴合头部，保留五幅本地视图和原始编号',async()=>{
- for(const [id,name] of [['10372','英雄套装']]){
-  const e=setup({caps:[[id,name,0,'Infinity','achievement-v1']]},{hat:'default'},true);
+test('成就达人和暑期活跃星 · 两款套装在八个方向贴合头部，保留五幅本地视图和原始编号',async()=>{
+ for(const [id,name,folder,source] of [['10372','英雄套装','achievements','achievement-v1'],
+  ['10371','活跃星套装','summer-stars','summer-stars-v1']]){
+  const e=setup({caps:[[id,name,0,'Infinity',source]]},{hat:'default'},true);
   await settle();const files=new Set();
   for(let d=0;d<8;d++){
    const hat=e.api.describeHat(id,d);
    assert.equal(hat.id,id);assert.equal(hat.mirror,d>4);
-   assert.equal(hat.src,'canvas/achievements/'+id+'-'+Math.min(d,8-d)+'.svg');
+   assert.equal(hat.src,'canvas/'+folder+'/'+id+'-'+Math.min(d,8-d)+'.svg');
    const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
    assert.ok(svg.includes(name));assert.match(svg,/viewBox="0 0 124 96"/);
    assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);

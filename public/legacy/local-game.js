@@ -774,9 +774,16 @@
   }
   const trialScenes=['','boxSchool','illusionSwamp','illusionSwamp','gravelDesert','boxSchool','deepSea',
     'gravelDesert','jurassicForest','blackHole','deepSea','illusionSwamp','gravelDesert','deepSea','jurassicForest'];
-  const achievementPage='canvas/achievements/index.html?v=video-505';
+  const summerStarsPage='canvas/summer-stars/index.html?v=video-508';
+  function openSummerStars(){
+    const p=window.BoxAPI.getProfile();
+    if(!p||p.visitTeamId||p.visitOwner&&p.visitOwner!==p.account)return;
+    stop();return openYinweiFrame(summerStarsPage,'暑期活跃星',scene);
+  }
+  const achievementPage='canvas/achievements/index.html?v=video-508';
   function toAchievementGoal(v,target){
     if(!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==achievementPage)return;
+    if(v==='summer'){closeFrame();return openSummerStars();}
     if(v==='trial'){closeFrame();return openMedals('trial');}
     if(v==='equipment'){
       closeFrame();return openYinweiFrame('canvas/yinwei/kunta.html?view=bag','隐卫背包',scene);
@@ -1023,10 +1030,14 @@
       if(v==='dojo')return topTrip('meditationRoom');
       return v==='tower'?topTrip('towerHall'):topTrip('midao',()=>document.getElementById('ironGuard')?.click());
     }
-    if(rule==='sports'||rule==='dreamMap'||rule==='dreamTrial'){
-      const actor=journeyActor(target,rule==='sports'),from=$('#game2 iframe')?.getAttribute('src');
+    if(rule==='sports'||rule==='dreamMap'||rule==='dreamTrial'||rule==='summerStars'){
+      const actor=journeyActor(target,rule==='sports'||rule==='summerStars'),from=$('#game2 iframe')?.getAttribute('src');
       if(!actor)return;
-      if(rule==='dreamTrial'){
+      if(rule==='summerStars'){
+        if(from!==summerStarsPage||actor.teamId||actor.owner&&actor.owner!==actor.account)return;
+        if(v==='10371'&&ownsGear({ids:[v]})){closeFrame();return showGear({ids:[v]},true);}
+        if(v!=='race')return;
+      }else if(rule==='dreamTrial'){
         if(from!==dreamTrialUrl||scene!=='4')return;
         if(v==='sale'){closeFrame();return openEnvoySale();}
         if(v==='envoy'){closeFrame();return openEnvoy();}
@@ -1116,7 +1127,7 @@
         const to=v==='bubbles'?'home':['delivery','luckyFarm'].includes(v)?'farm':['race','collectResearch','training'].includes(v)?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
         const denied=mapPermission(to);
         closeFrame();stop();
-        if(denied)return modal('争霸赛',denied);
+        if(denied)return modal(rule==='summerStars'?'暑期活跃星':'争霸赛',denied);
         if(v==='mirror')return window.BoxWorldAtlas?.openIntel();
         if(v==='nursery')return handbookAction('spirits');
         const epoch=npcIdentityEpoch,current=()=>{
@@ -2054,11 +2065,18 @@
   topButton('tbMember','盒子MOOK',topMook);
   topButton('tbIntel','精灵情报',()=>window.BoxWorldAtlas?.openIntel());
   topButton('tbEnvoy','密使超能力',openEnvoy);
+  const garageStars=p=>p?.scene==='garage'&&p.visitOwner===p.account&&!p.visitTeamId;
+  function activityLabel(p){
+    const b=$('#tbAchievement'),name=garageStars(p)?'活跃星':'成就达人';
+    if(b&&b.textContent!==name){b.textContent=name;b.title=name;b.setAttribute('aria-label',name);}
+  }
   topButton('tbAchievement','成就达人',()=>{
     const p=window.BoxAPI.getProfile();
+    if(garageStars(p))return openSummerStars();
     if(p?.visitOwner||p?.visitTeamId)return modal('成就达人','请先回到公共场景。');
     stop();return openYinweiFrame(achievementPage,'成就达人',scene);
   });
+  activityLabel(window.BoxAPI.getProfile());
   topButton('tbSports','争霸赛分榜',()=>openSports(true));
   topButton('tbTower','昆塔 · 使命之塔',()=>showTopShelf('tower'),true);
   topButton('openMall','盒子商城',()=>openFrame('canvas/mall/mall.html','盒子商城'));
@@ -3204,7 +3222,7 @@
     const before=[profile.name,profile.skin,profile.outfit?.hat||profile.hat,profile.spirit].join('|');
     if(!Object.hasOwn(value,'oath'))delete profile.oath;
     if(!Object.hasOwn(value,'athlete'))delete profile.athlete;
-    Object.assign(profile,value);updateMapLabel();$('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;const level=Number.isSafeInteger(profile.citizen?.level)?profile.citizen.level:1;$('#citizenLevel').textContent='Lv '+level;citizenButton.title='公民等级 '+level+' · 荣誉 '+(profile.citizen?.honor||0);
+    Object.assign(profile,value);activityLabel(profile);updateMapLabel();$('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;const level=Number.isSafeInteger(profile.citizen?.level)?profile.citizen.level:1;$('#citizenLevel').textContent='Lv '+level;citizenButton.title='公民等级 '+level+' · 荣誉 '+(profile.citizen?.honor||0);
     const title=profile.oath?.equipped===true?profile.oath.title:profile.athlete?.equipped===true?'奥运健将':'',name=$('#move .name');
     showMedal(name,value.medal);showMemorySun();
     if(name.dataset){if(title)name.dataset.displayTitle=title;else delete name.dataset.displayTitle;}
@@ -3252,5 +3270,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openWingBoard:()=>openSports('wings'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,visitStarRain,openCrater,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openSummerStars,openWingBoard:()=>openSports('wings'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,visitStarRain,openCrater,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

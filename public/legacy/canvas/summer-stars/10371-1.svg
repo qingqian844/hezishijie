@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96">
+ <title>活跃星套装 · 暑期流星帽 · 本地绘制</title>
+ <defs>
+  <linearGradient id="sky" x1=".2" x2=".36" y2="1"><stop stop-color="#66eafa"/><stop offset=".55" stop-color="#1284cc"/><stop offset="1" stop-color="#153377"/></linearGradient>
+  <linearGradient id="brim" x2="0" y2="1"><stop stop-color="#fff4ac"/><stop offset=".45" stop-color="#ffaa18"/><stop offset="1" stop-color="#d4521c"/></linearGradient>
+  <linearGradient id="star" x1=".25" x2=".55" y2="1"><stop stop-color="#ffffad"/><stop offset=".43" stop-color="#ffe039"/><stop offset="1" stop-color="#f4901b"/></linearGradient>
+  <linearGradient id="trail" x2=".65" y2="1"><stop stop-color="#ffffcc"/><stop offset=".57" stop-color="#ffd65a"/><stop offset="1" stop-color="#f36d25"/></linearGradient>
+ </defs>
+ <g stroke-linecap="round" stroke-linejoin="round" stroke="#103a65" stroke-width="3.3">
+  <ellipse cx="51" cy="20" rx="11" ry="6" fill="#ffb920"/>
+  <path d="M14 63Q19 20 54 20Q99 15 107 67L101 75Q37 87 16 70Z" fill="url(#sky)"/>
+  <path d="M28 51Q33 29 51 22Q82 20 94 44" fill="none" stroke="#c3fcff" stroke-width="3"/>
+  <path d="M30 45l3-6 3 6 5 2-5 3-3 5-3-5-5-3ZM81 47l2-4 2 4 5 2-5 2-2 4-2-4-5-2Z" fill="#bdfefe" stroke="none"/>
+  <path d="M14 56Q39 49 108 64L105 75Q60 64 17 71Z" fill="url(#brim)"/>
+  <path d="M15 68Q35 65 79 70L91 77Q56 76 16 84Q-4 85 15 68Z" fill="url(#sky)"/>
+  <path fill="url(#trail)" stroke="#633219" d="M50 39Q73 13 108 13L97 23 113 24Q103 38 77 42L80 49 50 55Z"/>
+  <g transform="translate(39 45) scale(0.93 1)">
+   <path d="M-3-31Q0-38 4-30L12-14 30-11Q37-10 32-4L19 9 22 28Q22 33 16 31L0 22-16 31Q-23 33-22 26L-19 9-33-5Q-37-10-30-11L-12-14Z" fill="url(#star)" stroke="#873c14"/>
+   <path d="M1-24 -7-8 -22-6M-14 12-16 21" fill="none" stroke="#fffccc" stroke-width="4.2"/>
+   <path d="M0-9 11 3 0 15-11 3Z" stroke="#b44a17" fill="#f04830"/>
+   <path d="M0-6 4 2-5 3Z" fill="#ffaaa3" stroke="none"/>
+  </g>
+ </g>
+</svg>

@@ -1,0 +1,63 @@
+*{box-sizing:border-box}
+body{margin:0;width:1024px;height:630px;display:grid;place-items:center;overflow:hidden;
+ background:#071a38a1;color:#fff4bf;font:600 18px/1.35 "PingFang SC","Microsoft YaHei",sans-serif}
+main{width:906px;height:574px;display:grid;grid-template-rows:74px 358px 44px 54px 34px;
+ padding:0 19px;border-radius:38px;border:5px solid #552619;
+ background:radial-gradient(ellipse at 75% -20%,#278a9c,#0d526f 68%,#0f4866);
+ box-shadow:0 4px 0 5px #ffbb3b,0 9px 0 6px #80381e,0 15px 40px #050e27a1,inset 0 0 0 4px #ffe476}
+p,h1,h2,ol{margin:0}
+header,h2,.medal,.stamp,footer{display:flex;align-items:center}
+header{padding:0 6px;gap:16px}
+header img{width:66px;height:66px;transform:rotate(-10deg)}
+h1{color:#fff07e;font:900 34px/1.3 "PingFang SC",sans-serif;
+ letter-spacing:4px;text-shadow:1px 3px #a04114,1px 5px #4c2c18}
+header span{padding-left:21px;border-left:2px dashed #78e2da;color:#c0f8f2}
+button{padding:6px 19px;min-width:124px;min-height:41px;
+ border:2px solid #67300e;border-radius:19px;color:#682f12;font:inherit;cursor:pointer;
+ background:linear-gradient(#fff7c5,#ffd35d);box-shadow:inset 0 2px #fff,0 3px #984013}
+button:focus-visible{outline:3px solid #fff700;outline-offset:2px}
+button:disabled{filter:grayscale(.85);opacity:.62;cursor:default}
+button:not(:disabled):hover{filter:brightness(1.12)}
+button:not(:disabled):active{transform:translateY(2px)}
+#leave{margin-left:auto;min-width:110px}
+#book{display:grid;grid-template-columns:532px 1fr;gap:12px}
+#sky{position:relative;display:grid;grid-template-rows:48px 1fr 38px;
+ background:radial-gradient(#b2f5ff60 1px,transparent 1.8px) 7px 12px/71px 45px,
+ radial-gradient(#e7ecff95 1.1px,transparent 1.8px) 10px 32px/126px 98px,
+ radial-gradient(ellipse at 10% 130%,#277698,transparent 83%),linear-gradient(#152d62,#192658);
+ border:3px solid #ffcb5d;box-shadow:0 3px #082b50,inset 0 4px 16px #0b1346;
+ border-radius:25px;padding:0 15px}
+#sky h2{padding:0 7px;justify-content:space-between;border-bottom:2px dashed #87b9ee60;
+ color:#ffde53;font-size:22px}
+#today{font-size:17px;color:#98f5dc}
+#stars{display:grid;grid-template:repeat(5,1fr)/repeat(6,1fr);list-style:none;padding:3px 0}
+li{position:relative;display:grid;place-items:center;color:#d3e4ff;font:700 15px/1.15 sans-serif;padding-top:5px;isolation:isolate}
+li:before{content:"";position:absolute;width:49px;height:49px;inset:50% auto auto 50%;
+ background:center/contain no-repeat url("spark.svg");transform:translate(-50%,-50%);z-index:-1;
+ filter:grayscale(1) brightness(.8) sepia(.3) hue-rotate(175deg);opacity:.38}
+li.lit{color:#713414}
+li.lit:before{filter:drop-shadow(0 2px 2px #061738);opacity:1}
+li.fresh:before{filter:drop-shadow(0 0 5px #ffe135)}
+li.fresh:after{position:absolute;content:"✧";right:5px;top:2px;color:#ffffb9;font-size:19px}
+#sky p{align-self:center;text-align:center;color:#c1f4ff;font-size:16px}
+#race{display:grid;grid-template-rows:111px 1fr;gap:10px;color:#733812}
+.medal,article{background:linear-gradient(145deg,#fffbe0,#ffdf8f);border:3px solid #f5ac3a;
+ box-shadow:inset 0 0 0 3px #fff9c9,0 3px #0b365a;border-radius:24px}
+.medal{justify-content:center;gap:9px}
+.medal img{width:121px;transform:rotate(-7deg);filter:drop-shadow(0 4px 1px #b7692961)}
+.medal h2{color:#a23819;font-size:23px}
+#need{display:block;margin-top:6px;font-size:16px}
+article{padding:9px 10px;text-align:center;
+ background:linear-gradient(#edfff3,#cff5f4);border-color:#60d6cd;box-shadow:inset 0 0 0 3px #ffffe8,0 3px #0b365a}
+.stamp{height:75px;justify-content:center;gap:3px}
+.stamp h2{font-size:22px;color:#115673}
+.stamp img{width:96px}
+#amount{display:block;color:#a83913;font-size:16px;margin-top:2px}
+article p{color:#145062;border-top:2px dashed #89cdca;margin:6px 8px 13px;padding-top:11px;font-size:16px;line-height:1.6}
+#track,.yes{background:linear-gradient(#eaffc1,#99d845);color:#254806;border-color:#3a6418;box-shadow:inset 0 2px #fff,0 3px #547326}
+#track{width:218px}
+#status,.note{align-self:center;text-align:center}
+#status{color:#fffad0;padding-top:3px}
+#status.bad{color:#ffdd94}
+footer{justify-content:center;gap:18px}
+.note{font-size:14px;color:#cdf8f4}

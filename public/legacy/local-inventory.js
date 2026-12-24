@@ -452,6 +452,7 @@
   }
   // 本地活动帽均以 124 × 96 的 (62,76) 压住盒盖，转向跟随原版盒盖接触点。
   const eventHats={
+    '10371':{prefix:'canvas/summer-stars/10371-',width:60},
     '10372':{prefix:'canvas/achievements/10372-',width:60},
     '10374':{prefix:'canvas/lemon-hats/10374-',width:58},
     '10369':{prefix:'UI/star-rain/10369-',width:56},'10370':{prefix:'UI/star-rain/10370-',width:58},
@@ -893,6 +894,7 @@
       if(kind==='items'&&id==='12108')item.description='请朋友给自家小花授粉，再摘果实。2 颗果实可换 1 张蜂王卡。';
       if(kind==='items'&&id==='16025')item.description='敌方能量中心圈油获得。可以回本队营地加油，或到火焰山卖给七大大，每桶 10 盒币。';
       if(kind==='items'&&id==='yellowStar')item.description='巴拉布城东和妞妞小庄的星星雨。去盒子广场兑换盒帽，每顶 100 颗。';
+      if(kind==='caps'&&id==='10371')item.description='暑期活跃星 · 点亮 30 颗星的纪念套装';
       if(kind==='caps'&&['10369','10370'].includes(id))item.description='盒子广场 · 黄星星兑换纪念帽';
       if(kind==='items'&&id==='12102')item.description='龙争虎斗 · 给本队加油获得。可去盒子广场兑换礼品，或到跳蚤市场摆摊。';
       if(kind==='items'&&id==='12137')item.description='去荣誉墙兑换记忆勋章，兑换时才扣一张。';
