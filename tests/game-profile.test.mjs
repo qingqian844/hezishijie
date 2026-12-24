@@ -2489,7 +2489,7 @@ test('奶瓶榜 · 院子内的战斗入口只负责带路，去小屋须验证�
 });
 
 test('神奇圣诞树 · 车站本人领取后能查帽和回家，异地或旧窗口不能代跳',async()=>{
- const path='station-tree/index.html?v=video-534',src='canvas/'+path;
+ const path='station-tree/index.html?v=video-535',src='canvas/'+path;
  const station=toolbarGame('1');station.e.ctx.onSceneHotspot('holidayTree','神奇圣诞树',{scene:'1'});
  await station.confirm('1',path);
  const route=()=>sagaRoute(src,'1','stationTree'),{e,frame,scope,send}=route();
@@ -2507,4 +2507,25 @@ test('神奇圣诞树 · 车站本人领取后能查帽和回家，异地或旧�
  }
  const y=route();let home=0;y.e.ctx.BoxSocial={goHome(){home++;}};
  y.send('home');y.send('home');assert.equal(home,1);assert.equal(y.scope.frame(),null);
+});
+
+test('圣诞袜 · 配方只带路，按本人和车站确认材料出处与体验页，不代采集或领取',async()=>{
+ const src='canvas/station-tree/index.html?v=video-535';
+ for(const dest of ['6','7','stationTrial']){
+  const {e,scope,frame,send}=sagaRoute(src,'1','stationTree');
+  send('christmas');send('5');send(dest,{server:2});send(dest,{scene:'7'});send(dest,{account:'other'});
+  send(dest,{},{source:{}});send(dest,{},{origin:'null'});
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send(dest);
+  if(dest==='stationTrial'){
+   assert.equal(e.requests[0].path,'/api/session');
+   e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
+   assert.equal(scope.frame()?.src,'canvas/station-trial/index.html?v=video-492');
+   assert.equal(e.requests.length,1);
+  }else{
+   assert.equal(scope.frame(),null);assert.equal(e.trips.length,1);assert.equal(e.trips[0].target,dest);
+   await e.loadAssets();e.tick(8000);await flush();
+   assert.equal(e.ctx.BoxScenes.current,dest);assert.equal(e.requests.length,0);
+  }
+ }
 });

@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {yardDay} from './home-growth.mjs';
+import {createChristmasStockings} from './christmas-stockings.mjs';
 import {winterCarnival} from './winter-carnival.mjs';
 
 // 2012 news 93/109, item 10357. Independent from the older 10084 sign.
@@ -40,11 +41,12 @@ function stockingSupplies(db){
   return {supplies,greet};
 }
 
-export function createStationTree({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,reserved}){
+export function createStationTree({db,now,run,activeTrial,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,reserved}){
   db.exec(`CREATE TABLE IF NOT EXISTS station_tree_hats(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;`);
   const {supplies,greet}=stockingSupplies(db);
+  const loom=createChristmasStockings({db,run,activeTrial});
   const saved=db.prepare('SELECT detail FROM station_tree_hats WHERE account=?');
   const save=db.prepare('INSERT INTO station_tree_hats VALUES(?,?)');
 
@@ -58,19 +60,30 @@ export function createStationTree({db,now,transaction,requireProfile,getLiveActo
     const tree={account,server,scene,day,window,item:HOLIDAY_HAT,name,owned,wearing:owned&&profile.outfit?.hat===HOLIDAY_HAT,
       supplies:window?supplies(account,day,window.season):null,
       listed:reserved(account,HOLIDAY_HAT),claim:row?JSON.parse(row.detail):null};
+    tree.loom=loom.read(profile,tree,serverTime);
     return {profile,serverTime,tree};
   }
   function write(account,body,ctx){
-    if(!body||body.action!=='claim'||body.confirmed!==true||body.item!==HOLIDAY_HAT||
-       !Number.isSafeInteger(body.server)||!Number.isSafeInteger(body.season)||
-       typeof body.requestId!=='string'||!nonce.test(body.requestId)||
-       Object.keys(body).some(k=>!keys.includes(k)))fail('FORM','请确认领取欢乐圣诞帽。',400);
+    if(body?.confirmed!==true||!Number.isSafeInteger(body.server)||!Number.isSafeInteger(body.season)||
+       typeof body.requestId!=='string'||!nonce.test(body.requestId))fail('FORM','请先核对圣诞树上的选择。',400);
+    const hat=body.action==='claim';
+    if(hat){
+      if(body.item!==HOLIDAY_HAT||Object.keys(body).some(k=>!keys.includes(k)))fail('FORM','请确认领取欢乐圣诞帽。',400);
+    }else loom.validate(body);
     return transaction(()=>{
       const state=read(account,ctx),{profile,tree,serverTime}=state;
       if(tree.server!==body.server)fail('STATION','站台变了，请重新打开圣诞树。');
-      if(tree.claim?.requestId===body.requestId){
-        if(tree.claim.season!==body.season||tree.claim.server!==body.server)fail('ORDER','请用原来的领取记录核对。');
-        return {...state,receipt:tree.claim,replayed:true};
+      const prior=tree.claim?.requestId===body.requestId?tree.claim:loom.replay(account,body.requestId);
+      if(prior){
+        if(['action','season','server','item','sock','slot','job'].some(k=>prior[k]!==body[k]))
+          fail('ORDER','请用原来的操作记录核对。');
+        return {...state,receipt:prior,replayed:true};
+      }
+      if(!hat){
+        if(isDeploymentDraining?.())fail('PAUSED','圣诞树正在整理礼物，请稍后再来。',503);
+        const receipt=loom.apply(state,body);
+        persist(profile);
+        return {...read(account,ctx),receipt,replayed:false};
       }
       if(!tree.window||tree.window.season!==body.season)fail('CLOSED','活动时间是 12 月 20 日至次年 1 月 9 日。');
       if(isDeploymentDraining?.())fail('PAUSED','圣诞树正在整理礼物，请稍后再来。',503);

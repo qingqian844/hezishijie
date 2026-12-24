@@ -1136,6 +1136,8 @@
     if(rule==='stationTree'){
       if(scene!=='1'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==stationTreeUrl)return;
       if(v==='home'){closeFrame();stop();return window.BoxSocial?.goHome?.();}
+      if(v==='6'||v==='7'){closeFrame();stop();return topTrip(v);}
+      if(v==='stationTrial'){closeFrame();stop();return openYinweiFrame(stationTrialUrl,'车站密使体验','1');}
       if(v==='10357'&&window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))
         return locatePurchasedHat(v);
       return;
@@ -3086,7 +3088,7 @@
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
   const treasureUrl='canvas/treasure/index.html?v=video-517';
-  const stationTreeUrl='canvas/station-tree/index.html?v=video-534';
+  const stationTreeUrl='canvas/station-tree/index.html?v=video-535';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-492';
   const cupidUrl='canvas/cupid/index.html?v=video-483';

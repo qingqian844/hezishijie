@@ -421,11 +421,11 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const {harvest:rescueHarvest,canFight:canRescue,tower:rescueTower,...cupid}=createCupid({
     db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  const {greet:holidayGreeting,...stationTree}=createStationTree({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
+  const {activeTrial,trialPeriods,...trial}=createDreamTrial({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining});
+  const {greet:holidayGreeting,...stationTree}=createStationTree({db,now,run,activeTrial,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const stationBasket=createStationBasket({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  const {activeTrial,trialPeriods,...trial}=createDreamTrial({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining});
   const envoy=createEnvoy({trialPeriods,shopPurchased:missions.missionHooks.shopPurchased,reserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,isDeploymentDraining,
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account)});

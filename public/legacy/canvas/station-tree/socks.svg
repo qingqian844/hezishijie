@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100" stroke="#772c1e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>彩虹袜、毛绒袜和金丝袜</title>
+  <defs>
+    <linearGradient id="berry" x1=".1" y1=".25" x2=".85" y2="1">
+      <stop stop-color="#fe8186"/><stop offset=".48" stop-color="#eb334d"/><stop offset="1" stop-color="#b51632"/>
+    </linearGradient>
+    <linearGradient id="gold" x1=".08" y1="0" x2=".95" y2=".84">
+      <stop stop-color="#ec8522"/><stop offset=".35" stop-color="#ffe86d"/><stop offset=".68" stop-color="#ffbb12"/><stop offset="1" stop-color="#f78401"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(9 50 50)">
+    <path d="M68 25Q68 1 84 7Q97 16 73 27Z" fill="#d8ee93"/>
+    <path d="M38 25H79V62Q78 79 65 83L32 89C10 93 5 67 22 60L37 54Z" fill="url(#berry)"/>
+    <path d="M39 34H77" stroke="#ffca45" stroke-width="8"/>
+    <path d="M39 42H77" stroke="#78ce67" stroke-width="8"/>
+    <path d="M39 50H77" stroke="#48b7ec" stroke-width="8"/>
+    <path d="M38 27V53M79 27V57" fill="none"/>
+    <path d="M23 60Q41 66 39 87Q14 96 13 73Q14 63 23 60ZM79 59Q60 56 59 84Q81 81 79 59Z" fill="#fff7d0"/>
+    <rect x="32" y="14" width="53" height="17" rx="6" fill="#fffdeb"/>
+    <path d="m45 60 4 4 6-2-2 6 4 5-7-1-4 5-1-7-5-4 6-1Z" fill="#ffed71" stroke-width="1.6"/>
+  </g>
+  <g transform="translate(100) rotate(7 50 50)">
+    <path d="M68 22Q70 0 85 7Q91 16 75 23Z" fill="#ffe37a"/>
+    <path d="M37 22H78V62Q78 77 65 83L32 89C10 93 5 67 22 60L37 54Z" fill="#db578c"/>
+    <path d="M36 40L51 47 63 39 78 46M38 52L51 59 63 51 77 57" fill="none" stroke="#ffe9d6" stroke-width="5"/>
+    <path d="M18 61Q40 64 35 88Q13 92 12 75Q12 67 18 61ZM78 58Q60 58 59 84Q80 81 78 58Z" fill="#9c3f76"/>
+    <path d="M39 13Q45 8 52 14Q58 9 64 14Q74 10 77 15Q89 14 85 26Q88 36 76 34Q71 39 62 33Q55 38 48 34Q39 40 35 34Q24 35 30 26Q25 15 39 13Z" fill="#fff9ec"/>
+    <path d="M35 30Q27 35 26 47" fill="none"/>
+    <circle cx="26" cy="47" r="9" fill="#ffdc68"/>
+  </g>
+  <g transform="translate(200) rotate(7 50 50)">
+    <path d="M68 22Q70 0 85 7Q91 16 75 23Z" fill="#ef5858"/>
+    <path d="M37 24H79V62Q78 77 65 83L32 89C10 93 5 67 22 60L37 54Z" fill="url(#gold)"/>
+    <path d="M23 60Q42 66 39 87Q14 96 13 73Q14 63 23 60ZM79 59Q60 57 59 84Q80 81 79 59Z" fill="#b92c35"/>
+    <rect x="31" y="14" width="53" height="17" rx="6" fill="#41b681"/>
+    <path d="M40 21h35" stroke="#bffebe" stroke-width="3"/>
+    <path d="m56 34 5 10 12 2-9 8 2 12-10-6-11 6 2-12-9-8 13-2z" fill="#fff4a4" stroke="#a5510d" stroke-width="2.7"/>
+    <path d="M56 41v13M50 48h12" stroke="white" stroke-width="3"/>
+  </g>
+</svg>

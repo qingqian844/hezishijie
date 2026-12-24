@@ -1370,3 +1370,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 在现有 WebSocket 的 `gift-pair` 中，以 `op:christmas` 和 `target` 发起。只有服务端能产生邀请编号。两端收到含 `holiday:true` 的邀请，原有 `invite` 继续用于分享使者。双方可取消，仅受邀人能用当前 `id` 接受或拒绝。房间其他人看不到邀请或数量。
 - 每次确认都复查连接、场景、站台、访客权限、屏蔽、双方状态、发起人的 10357 和时限。沿用换礼的超时、拒绝后等待与同一人一份在途邀请。超时、断线、跨日、换场、换帽、暂停或一方已收满均不发材料。
 - `stocking_greetings` 按每人每季每日 1 至 3 号槽位登记，同一邀请对同一人唯一。一次事务写双方记录，任一出错全部撤回。活动期间可在车站查询 `tree.supplies`，包含 `today, limit, earned, counts`。不会公开对方姓名和互动记录。游戏内不扣费，不动幸福种子、背包或其它活动。
+
+### 第 535 批 · 圣诞袜
+- `GET /api/station-tree` 返回 `tree.loom`，含等待毫秒数 delay、密使体验期限 expiresAt 和 socks。每种给出配方、场景材料现存与出处、预计礼物、本季已织件数 used、待拆 job、最近一次拆出的 last。supplies.counts 为本季互动所得扣除已用数，活动外 supplies 为空。
+- `POST /api/station-tree/action` 继续核对本人、车站、站台 server、confirmed 与 requestId。编织时发 action=knit、season、sock（rainbow / fluffy / gold）、slot（该季该款下一件，从 1 起）。拆礼物发 action=unwrap、原 season、sock、slot 和 job（编织收据 id）。到时须主动确认，客户端不能指定耗材或奖品。
+- 事务内按实际库存扣料或发礼物，christmas_stockings 以本人、年、袜子和件次保存编织与拆封两张收据。每人每款至多一件未拆。手机断线后按原请求核对，跨季、体验已结束或暂停写入时仍能取回已成功的原收据。换请求参数、提前拆或用旧单拆新袜均被拒绝。
