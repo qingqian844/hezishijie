@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 82">
+ <title>嘎嘎的头绳 · 本地绘制</title>
+ <defs>
+  <linearGradient id="ribbon" x1=".36" y1=".1" x2=".53" y2=".97">
+   <stop stop-color="#ffb6d1"/><stop offset=".52" stop-color="#ff478e"/><stop offset="1" stop-color="#cb1257"/>
+  </linearGradient>
+  <linearGradient id="bead" x2=".3" y2="1">
+   <stop stop-color="#fffaa7"/><stop offset=".55" stop-color="#ffd73c"/><stop offset="1" stop-color="#ff9429"/>
+  </linearGradient>
+ </defs>
+ <g stroke="#792247" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-7 58 41)">
+  <path d="M49 42Q34 54 14 57L27 65 22 75Q46 73 57 48L69 72 80 64 96 68Q91 50 69 38Z" fill="url(#ribbon)"/>
+  <path d="M50 42Q10 73 9 36T30 13Q45 19 55 31ZM64 40Q104 71 107 31T85 12Q72 18 61 31Z" fill="url(#ribbon)"/>
+  <path d="M28 35Q41 33 53 39M69 34Q80 33 90 40" stroke="#a7264e" fill="none"/>
+  <path d="M16 27Q17 11 33 22M85 20Q96 12 98 21" stroke="#ffe4ec" stroke-width="5" fill="none"/>
+  <circle cx="57" cy="36" r="17" fill="url(#bead)"/>
+  <path d="M47 32Q49 25 56 25" stroke="#fffeda" stroke-width="5" fill="none"/>
+ </g>
+</svg>

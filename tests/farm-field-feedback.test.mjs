@@ -110,3 +110,27 @@ test('勤劳农场主 · 只展示和这株作物、实际产量、当前会话�
     }
   }
 });
+
+test('种植达人 · 匹配本人收获的两根头绳，重发、跨日错单、伪造星数都不飘字',async()=>{
+  for(const mode of ['valid','again','replayed','amount','day','stars','lit','source','plot','time','server']){
+    const {e,farm}=await field('22000017',mature);
+    const profile={...e.profile,server:1,visitOwner:e.profile.account};
+    Object.assign(e.profile,profile);e.get('.farm-quick-harvest').click();
+    const receiptId='harvest-receipt',summer={source:receiptId,kind:'ties',amount:2,day:0,
+      stars:1,lit:mode!=='again',plot:0,plantedAt:50000,
+      ...({amount:{amount:16},day:{day:1},stars:{stars:31},lit:{lit:1},source:{source:'other'},
+        plot:{plot:1},time:{plantedAt:49999}}[mode])};
+    const after={...farm,xp:131,plots:makeFarm().plots,produce:{'22000017':8}};
+    e.ack(posts(e)[0],after,{receiptId,profile:{...profile,server:mode==='server'?2:1},
+      harvest:{cropId:'22000017',quantity:8,xp:14},summer,replayed:mode==='replayed'});
+    await settle();
+    if(['valid','again'].includes(mode)){
+      const status=e.get('.farm-summer-earned');
+      assert.equal(status.textContent,'头绳 +2 · '+(mode==='valid'?'点亮第 1 颗星':'活跃星 1/30'));
+      assert.equal(e.get('.farm-pick-burst').textContent,'书页花 +8农场经验 +14');
+    }else{
+      assert.equal(e.get('.farm-summer-earned'),null);
+      if(mode!=='replayed')assert.equal(e.requests.at(-1).url,'/api/farm');
+    }
+  }
+});

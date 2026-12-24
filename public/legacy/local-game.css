@@ -768,3 +768,10 @@ body:is(.home-room,.box-farm-active) #mapContainer #topBar #tbRescue,
 #topBar #tbAchievement:is(:hover,:focus-visible){background-color:#c65b1c;outline:2px solid white}
 body:is(.home-room,.box-farm-active) #mapContainer #topBar #tbAchievement,
 #mapContainer:is(.citizen-hud-home,.dojo-active) #topBar #tbAchievement{display:none}
+
+body.box-farm-active #mapContainer #topBar #tbAchievement[data-room=farm]{
+ display:block;left:664px;top:51px;width:61px;height:45px;padding:29px 0 0;border:0;border-radius:11px;
+ font-size:13px;line-height:16px;text-align:center;
+ background:url("canvas/summer-stars/ties.svg") center top/42px 31px no-repeat,
+ linear-gradient(transparent 29px,#a52c4a 29px);box-shadow:0 2px #fff2b9
+}

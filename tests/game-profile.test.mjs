@@ -2177,11 +2177,21 @@ test('成就达人 · 荣誉墙和隐卫背包分别打开，已持有英雄套�
 test('暑期活跃星 · 只认当前集星页和本人，前往挑战只开车库面板，不代开赛或试戴别的帽子',async()=>{
  const page=source.match(/canvas\/summer-stars\/index\.html\?v=video-\d+/)[0];
  const home=source.match(/canvas\/achievements\/index\.html\?v=video-\d+/)[0];
- {
-  const {e,confirm}=toolbarGame('garage'),button=e.node('#tbAchievement');
+ for(const room of ['garage','farm']){
+  const {e,confirm}=toolbarGame(room),button=e.node('#tbAchievement');
   const me=e.ctx.BoxAPI.getProfile();
-  e.adopt({...me,scene:'garage',visitOwner:me.account,revision:me.revision+1});
-  assert.equal(button.textContent,'活跃星');button.onclick();await confirm('garage',page.slice(7));
+  e.adopt({...me,scene:room,visitOwner:me.account,revision:me.revision+1});
+  assert.equal(button.textContent,'活跃星');assert.equal(button.dataset.room,room);
+  button.onclick();await confirm(room,page.slice(7)+(room==='farm'?'#farm':''));
+ }
+ for(const from of [page,page+'#farm',home]){
+  const {e,send,scope,frame}=sagaRoute(from,'1','summerStars');
+  let door;e.ctx.BoxSocial={close(){},goHome:opt=>{door=opt;}};
+  send('garden',{account:'other'});send('garden',{server:20});send('garden',{},{source:{}});
+  assert.equal(door,undefined);assert.equal(scope.frame(),frame);
+  send('garden');
+  assert.equal(scope.frame(),from===page?null:frame);
+  assert.equal(door?.scene,from===page?'farm':undefined);assert.equal(e.requests.length,0);
  }
  {
   const {e,send,scope}=sagaRoute(home,'1','achievements');

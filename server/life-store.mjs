@@ -70,7 +70,7 @@ function growthRules(crop,legacy=false){
 }
 function levelFor(xp) {let level=1;for(let i=1;i<RULES.xpLevels.length;i++)if(xp>=RULES.xpLevels[i])level=i+1;return level;}
 
-export function createLifeStore({rescueHarvest,grantPrinceEgg,princeEggStatus,activeTrial,season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
+export function createLifeStore({talent,rescueHarvest,grantPrinceEgg,princeEggStatus,activeTrial,season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
   const themes=createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem});
   db.exec(`CREATE TABLE IF NOT EXISTS farms(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS homes(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
@@ -91,6 +91,9 @@ export function createLifeStore({rescueHarvest,grantPrinceEgg,princeEggStatus,ac
     CREATE UNIQUE INDEX IF NOT EXISTS farm_scored_harvest ON farm_receipts(
       actor,json_extract(detail,'$.sports.plot'),json_extract(detail,'$.sports.plantedAt'))
       WHERE action='harvest' AND json_type(detail,'$.sports')='object';
+    CREATE UNIQUE INDEX IF NOT EXISTS farm_summer_harvest ON farm_receipts(
+      actor,json_extract(detail,'$.summer.plot'),json_extract(detail,'$.summer.plantedAt'))
+      WHERE action='harvest' AND json_extract(detail,'$.summer.kind')='ties';
     CREATE UNIQUE INDEX IF NOT EXISTS farm_breed_request_nonce ON farm_receipts(actor,json_extract(detail,'$.requestId'))
       WHERE action='breed' AND json_type(detail,'$.requestId')='text';`);
   // Backfill the pre-update plants once, under the same write lock as the
@@ -304,12 +307,17 @@ export function createLifeStore({rescueHarvest,grantPrinceEgg,princeEggStatus,ac
   const previousHarvest=db.prepare(`SELECT id,detail FROM farm_receipts
     WHERE action='harvest' AND json_type(detail,'$.sports')='object' AND actor=?
       AND json_extract(detail,'$.sports.plot')=? AND json_extract(detail,'$.sports.plantedAt')=?`);
-  function requireFarmRoom(profile,context,action='收获',code='SPORTS_FARM_ROOM'){
+  const previousSummer=db.prepare(`SELECT id,detail FROM farm_receipts
+    WHERE action='harvest' AND json_extract(detail,'$.summer.kind')='ties' AND actor=?
+      AND json_extract(detail,'$.summer.plot')=? AND json_extract(detail,'$.summer.plantedAt')=?`);
+  function inFarmRoom(profile,context){
     const {account,server}=profile;
     const actor=context?.sessionId&&getLiveActor?.(account,{sessionId:context.sessionId});
-    if(profile.scene!=='farm'||profile.visitOwner!==account||profile.visitTeamId!=null||
-       actor?.scene!=='farm'||actor.server!==server||actor.owner!==account||actor.teamId!=null)
-      fail(409,code,'请回到自己的农场，等场景同步后再'+action+'。');
+    return profile.scene==='farm'&&profile.visitOwner===account&&profile.visitTeamId==null&&
+      actor?.scene==='farm'&&actor.server===server&&actor.owner===account&&actor.teamId==null;
+  }
+  function requireFarmRoom(profile,context,action='收获',code='SPORTS_FARM_ROOM'){
+    if(!inFarmRoom(profile,context))fail(409,code,'请回到自己的农场，等场景同步后再'+action+'。');
   }
   function farmAction(account,body,context) {
     const keys={...SUPPLY_ACTIONS,...STAR_ACTIONS,princeSeeds:['action','day'],princeGift:['action','offerVersion','confirmed'],princeEgg:['action','speciesId','offerVersion','confirmed'],openButterflySlot:['action','slot','requestId','currency','unitPrice'],lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind','requestId'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
@@ -552,7 +560,8 @@ export function createLifeStore({rescueHarvest,grantPrinceEgg,princeEggStatus,ac
             // A confirmation is bound to this planting, even across tabs or
             // after a harvest/replant. Neither value can alter the stored crop.
             if(body.action==='harvest'&&plot.plantedAt!==body.plantedAt){
-              const old=previousHarvest.get(account,body.plot,body.plantedAt);
+              const old=previousHarvest.get(account,body.plot,body.plantedAt)??
+                previousSummer.get(account,body.plot,body.plantedAt);
               if(old){
                 requireFarmRoom(profile,context);
                 const original=JSON.parse(old.detail);
@@ -581,6 +590,11 @@ export function createLifeStore({rescueHarvest,grantPrinceEgg,princeEggStatus,ac
             if(baby){
               detail.cupid=baby;
               message+='，找到爱心宝宝！第 '+baby.slot+' 瓶已点亮';
+            }
+            // One mature plant, independent of the actual yield or care bonuses.
+            if(talent&&inFarmRoom(profile,context)){
+              detail.summer=talent.harvest(account,receiptId,time,plot);
+              message+='，嘎嘎的头绳 +'+detail.summer.amount;
             }
             // Harvest time determines the event, even if the crop grew last week.
             // Keep ordinary farming outside the event independent of sports.

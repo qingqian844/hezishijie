@@ -220,6 +220,13 @@
     const snapshot=plot?.growthRules,harvest=result.harvest;
     if(!snapshot)return false;
     const quantity=harvestAmount(plot),score=result.sports;
+    const s=result.summer;
+    if(s!==undefined&&(!s||s.kind!=='ties'||s.amount!==2||s.source!==result.receiptId||
+       s.plot!==plot.id||s.plantedAt!==plot.plantedAt||!Number.isSafeInteger(s.day)||
+       (!result.replayed&&s.day!==Math.floor((result.serverTime+28800000)/86400000))||
+       !Number.isSafeInteger(s.stars)||s.stars<1||s.stars>30||typeof s.lit!=='boolean'||
+       result.profile?.account!==actorAccount()||result.profile.scene!=='farm'||result.profile.visitOwner!==actorAccount()||
+       result.profile.server!==root.BoxAPI.getProfile()?.server||result.readOnly))return false;
     if(score!==undefined&&(!score||score.itemId!=='60012'||score.kind!=='harvest'||
        score.source!==result.receiptId||score.plot!==plot.id||score.plantedAt!==plot.plantedAt||
        score.amount!==quantity*10||!Number.isSafeInteger(score.total)||score.total<score.amount||
@@ -433,6 +440,12 @@
           const lines=[(knownCrop(picked.cropId)?.name||'作物')+' +'+picked.quantity,'农场经验 +'+picked.xp];
           if(result.sports)lines.push('快乐之心 +'+result.sports.amount);
           floatPlot(harvestPlot,lines,true);
+          if(result.summer){
+            const {stars,lit,amount}=result.summer;
+            layer.querySelector('.farm-summer-earned')?.remove();
+            const note=make('div','farm-summer-earned','头绳 +'+amount+' · '+(lit?'点亮第 '+stars+' 颗星':'活跃星 '+stars+'/30'));
+            note.setAttribute('role','status');layer.append(note);setTimeout(()=>note.remove(),3200);
+          }
         }
       }else if((action==='sun'||action==='water')&&result.receiptId&&result.care?.kind===action&&
         result.care.plot===body.plot&&result.care.cropId===priorPlant?.cropId){

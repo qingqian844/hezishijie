@@ -27,7 +27,7 @@
     {rooms:['2'],id:'sundaes',title:'精灵雪糕铺',files:['local-spirit-sundaes.css?v=video-371']},
     {rooms:['spiritRoom'],id:'classroom',title:'精灵教室',files:['local-spirit-classroom.css?v=video-369']},
     {rooms:['farm','spiritRoom'],id:'brewing',title:'精灵配方',files:['local-spirit-brewing.css?v=video-424']},
-    {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-507','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-392']},
+    {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-509','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-392']},
     {rooms:['dinosaur'],id:'islandSleep',title:'沉睡器',files:['local-island-sleep.css?v=video-453']},
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-98']},
     {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone','hmos','mosNest',...Array.from({length:12},(_,i)=>'mos'+String(i+1).padStart(2,'0'))],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-465']},
@@ -92,7 +92,7 @@
         loadActivity('local-farm-supplies.js?v=video-415','createFarmSupplies','农场工具',null),
         loadActivity('local-farm-prince.js?v=video-398','createFarmPrince','王子的使命',null),
         loadActivity('local-farm-pollen.js?v=video-507','createFarmPollen','蝴蝶之家',null)
-      ]).then(()=>loadActivity('local-farm.js?v=video-400','BoxFarm','农场','init'));
+      ]).then(()=>loadActivity('local-farm.js?v=video-509','BoxFarm','农场','init'));
       const add=(src,key,title)=>Promise.all([loadActivity(src,key,title,'init'),core]).then(()=>initFarm(root[key]));
       jobs.push(add('local-farm-guide.js?v=video-36','BoxFarmGuide','农场攻略'),
         add('local-farm-delivery.js?v=video-392','BoxFarmDelivery','农场送货'),

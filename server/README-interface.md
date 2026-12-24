@@ -1242,3 +1242,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/summer-stars` 仅限已同步的本人会话与当前站台，拒绝访问他人房间与队伍空间。响应含 `profile` 和 `summerStars`。其中 `today` 与 `history` 是以北京时间零点划分的自然日序号，保留最早 30 个日期并倒序展示。`stars` 为已点亮的不同天数，`goggles` 是累积防风镜。仅在满星、未持有或寄售同款、尚未领过时给出领取票据。
 - `POST /api/summer-stars/action` 只收 `{action:"collect",server,scene,requestId,ticket,confirmed:true}`。在事务中重读活动记录和背包，再保存 10371 及唯一领取收据。相同请求重试返回原收据和当前背包，变更请求不能重复领。保留原服装，不支持寄售。
 - 夏日活动没有客户端写分入口。小车挑战赛完成时的 `race.summer` 和好友对赛的私人 `receipt.summer` 附带 `{kind:"goggles",day,amount,lit,stars}`。对赛计双方实际完成时间，挑战以确认完赛时刻为准。`summer_marks` 按本人、项目和服务端生成的比赛来源唯一，`summer_rewards` 每人一笔。读档时不追发过去的比赛。
+
+### 第 509 批 · 农场收获与活跃星
+
+- `GET /api/summer-stars` 新增 `summerStars.ties`。已同步的本人农场完成成熟作物的 `POST /api/farm/action` 收获时，在原收获事务写入 `summer_marks`，随收据返回 `summer:{kind:"ties",source,day,amount:2,lit,stars,plot,plantedAt}`。`source` 为本次服务端收获编号。客户端不能传入达人项目、数量或日期。不回填过往收获。
+- 同一角色、地块和播种时间的收获记录建条件唯一索引。带相同地块、播种时间和作物编号的重试先检查本人房间和旧收据，返回原来的 `receiptId`、`summer` 及当前农场，标注 `replayed:true`。两项活动同时命中时仍是同一笔收获。客户端核对人物、站台、作物、来源、数量和日期，只在新收获时飘字。

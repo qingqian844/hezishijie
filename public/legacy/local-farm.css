@@ -912,3 +912,10 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
   font:bold 17px/22px "Microsoft YaHei",sans-serif;cursor:pointer}
 .farm-flight-wings span{display:block;color:#fff;font-size:14px;line-height:20px}
 #farmModal button.farm-flight-wings:focus-visible{outline:3px solid #a63d11}
+
+#farmLayer .farm-summer-earned{
+ position:absolute;top:104px;left:502px;z-index:563;pointer-events:none;
+ padding:4px 12px 4px 38px;border-radius:16px;border:2px solid #863250;
+ color:#752146;background:#fff3c8 url("canvas/summer-stars/ties.svg") 6px center/28px auto no-repeat;
+ font:bold 16px/20px "Microsoft YaHei",sans-serif;box-shadow:0 2px 5px #6245297a
+}

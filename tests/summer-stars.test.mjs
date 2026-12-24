@@ -132,3 +132,127 @@ test('暑期活跃星 · 用初始苹果车跑足三十个日期，双击与重�
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
  }finally{boot.close();}
 });
+
+function gardener(t){
+ const x=prepare(t),{a,store,actors,account}=x;
+ function visit(){
+  a.visit('farm',20);actors.get(account).owner=account;
+  store.savePosition(account,{scene:'farm',server:20,visitOwner:account});
+ }
+ const farm=body=>store.farmAction(account,body,a.context);
+ const read=()=>store.getFarm(account).farm;
+ function plant(plot=0,cropId='22000002'){
+  farm({action:'buy',cropId});
+  return {action:'harvest',...farm({action:'sow',plot,cropId}).planting};
+ }
+ visit();
+ return {...x,visit,farm,read,plant};
+}
+
+test('种植达人 · 草莓收九份得两根头绳，原单在重种、重开和次日仍只读旧结果',async t=>{
+ const x=gardener(t),{a,b,db,plant,farm,actors,store,tick,now,see,read,rows,filename}=x;
+ const api=await activityApi(t,x),cmd=plant();
+ assert.equal(see().ties,0);assert.equal(see().stars,0);
+ assert.throws(()=>farm(cmd),{code:'CROP_NOT_READY'});
+ tick(540001);
+ for(const patch of [{summer:{}},{amount:50},{ties:100},{day:0},{stars:30},{owner:b.account}])
+  assert.equal((await api(a,'farm/action',{...cmd,...patch})).status,400);
+ const [first,second]=await Promise.all([api(a,'farm/action',cmd),api(a,'farm/action',cmd)]);
+ assert.equal(first.status,200);assert.equal(second.status,200);
+ assert.equal(Number(!!first.replayed)+Number(!!second.replayed),1);
+ const receipt=first.receiptId;
+ assert.equal(receipt,second.receiptId);assert.equal(first.sports,undefined);
+ assert.deepEqual(first.summer,{kind:'ties',source:receipt,amount:2,plot:0,plantedAt:cmd.plantedAt,day:stamp(now()),lit:true,stars:1});
+ assert.equal(first.harvest.quantity,9);assert.equal(read().produce[cmd.cropId],9);
+ assert.equal((await api(a,'summer-stars')).summerStars.ties,2);
+ assert.equal(see(b).ties,0);
+ const next=plant();
+ tick(day);
+ const young=read().plots[0];
+ const again=farm(cmd);assert.equal(again.replayed,true);
+ assert.deepEqual(again.summer,first.summer);assert.deepEqual(read().plots[0],young);
+ assert.equal(see().lit,false);assert.equal(see().ties,2);
+ const boot=createStore({filename,now,getLiveActor:(id,ctx)=>actors.get(id)?.sessionId===ctx?.sessionId?actors.get(id):null});
+ try{
+  const replay=boot.farmAction(a.account,cmd,a.context);
+  assert.equal(replay.replayed,true);assert.deepEqual(replay.summer,first.summer);
+  assert.equal(replay.farm.plots[0].plantedAt,next.plantedAt);
+ }finally{boot.close();}
+ const newRow=farm(next);
+ assert.equal(newRow.summer.stars,2);assert.equal(newRow.summer.amount,2);
+ assert.equal(see().ties,4);assert.equal(rows().length,2);
+ assert.equal(db.prepare("SELECT count(*) n FROM farm_receipts WHERE action='harvest'").get().n,2);
+ store.respondFriend(b.account,store.requestFriend(a.account,b.account).request.id,'accept');
+ const guest=store.getFarm(b.account,a.account);
+ assert.equal(guest.readOnly,true);assert.doesNotMatch(JSON.stringify(guest),/summer|goggles|"ties"/i);
+});
+
+test('种植达人 · 一株棉花照料后十三份，农场与奥运按产量、达人按株数，失败时三项一起撤回',t=>{
+ const {a,store,account,plant,farm,read,see,tick,db,rows}=gardener(t);
+ const board=()=>store.getSports(account,a.context).sports;
+ store.sportsAction(account,{action:'join',ticket:board().ticket,answers:[1,0,2],requestId:'summer-farm-2026'},a.context);
+ assert.equal(board().happy.current,'harvest');
+ const cmd=plant(0,'22000001');
+ for(const action of ['water','sun'])farm({action,plot:0});
+ tick(300000);
+ const old=read(),score=()=>board().happy.now.matches[0].me.points;
+ assert.equal(score(),0);
+ for(const table of ['summer_marks','farm_receipts']){
+  db.exec("CREATE TRIGGER stop_pick BEFORE INSERT ON "+table+" BEGIN SELECT RAISE(ABORT,'test late failure'); END");
+  assert.throws(()=>farm(cmd),/test late failure/);db.exec('DROP TRIGGER stop_pick');
+  assert.equal(rows().length,0);assert.equal(score(),0);assert.equal(read().xp,old.xp);
+  assert.deepEqual(read().produce,old.produce);assert.deepEqual(read().plots[0],old.plots[0]);
+ }
+ const picked=farm(cmd);
+ assert.equal(picked.harvest.quantity,13);assert.equal(picked.sports.amount,130);assert.equal(picked.summer.amount,2);
+ assert.equal(picked.summer.source,picked.sports.source);assert.equal(score(),130);
+ const again=farm(cmd);assert.deepEqual(again.summer,picked.summer);assert.equal(again.replayed,true);
+ assert.equal(rows().length,1);assert.equal(read().produce[cmd.cropId],13);assert.equal(see().ties,2);
+});
+
+test('种植达人 · 采收、挑战和同日第二块田共用一颗星，次日回到农场再点亮',t=>{
+ const {plant,farm,read,see,visit,home,cross,start,tick}=gardener(t);
+ const first=plant(0),second=plant(1);
+ tick(540001);
+ assert.equal(farm(first).summer.lit,true);
+ home();const race=cross(start()).summer;
+ assert.equal(race.lit,false);assert.equal(race.stars,1);
+ visit();const next=farm(second);
+ assert.equal(next.summer.lit,false);assert.equal(see().ties,4);assert.equal(see().goggles,race.amount);
+ assert.equal(see().stars,1);assert.equal(read().produce[first.cropId],18);
+ const third=plant(1);tick(day);
+ assert.equal(farm(third).summer.stars,2);assert.equal(see().ties,6);
+});
+
+test('种植达人 · 铲除和未在本人房间的旧操作不计头绳，场景切换不追发',t=>{
+ const {a,account,actors,visit,plant,see,read,farm,tick,rows}=gardener(t);
+ const removed=plant(0);farm({...removed,action:'remove'});
+ const first=plant(0);tick(540001);
+ a.visit('1');const outside=farm(first);
+ assert.equal(outside.summer,undefined);assert.equal(see().ties,0);
+ visit();assert.throws(()=>farm(first),{code:'FARM_PLANT_CHANGED'});
+ const next=plant(0);tick(540001);
+ actors.get(account).server=1;
+ assert.equal(farm(next).summer,undefined);assert.equal(rows().length,0);
+ visit();assert.equal(see().stars,0);assert.equal(read().produce[next.cropId],18);
+});
+
+test('种植达人 · 连续三十个收获日也能领套装，次日保留前 30 颗星，头绳继续增加',t=>{
+ const {plant,farm,tick,see,earn,rows}=gardener(t);
+ for(let n=1;n<=30;n++){
+  const pick=plant(0,'22000001');
+  tick(180000);
+  const prize=farm(pick).summer;
+  assert.equal(prize.stars,n);assert.equal(prize.lit,true);
+  assert.equal(see().ties,n*2);assert.equal(see().ready,n===30);
+  if(n<30)tick(day-180000);
+ }
+ const {history}=see(),receipt=earn().receipt;
+ assert.equal(receipt.hat,'10371');assert.equal(receipt.scene,'farm');
+ tick(day);
+ const pick=plant(0,'22000001');tick(180000);assert.equal(farm(pick).summer.lit,false);
+ const v=see();
+ assert.deepEqual(v.history,history);assert.deepEqual(v.receipt,receipt);
+ assert.equal(v.goggles,0);assert.equal(v.ties,62);assert.equal(v.stars,30);
+ assert.equal(rows().length,31);
+});

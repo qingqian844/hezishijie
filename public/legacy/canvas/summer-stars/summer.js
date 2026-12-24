@@ -11,6 +11,18 @@
  const owns=p=>p.inventory?.caps?.some(c=>String(c[0])==='10371');
  const seal=v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v);
  let closed=false,busy=false,view=null,asking=false,pending=null;
+ const cards={
+  racing:{item:'goggles',name:'菠菜的防风镜',noun:'防风镜',next:'去小车挑战赛 ›',dest:'race',
+   rules:'小车挑战赛或好友对赛\n第一名得 5～10 个，其余得 3 个。',
+   hint:'跑完一场挑战赛，就能点亮今天的星星。跳过不计。',again:'再跑一场还能收集防风镜。'},
+  planting:{item:'ties',name:'嘎嘎的头绳',noun:'头绳',next:target?.scene==='farm'?'回到我的农场 ›':'去农场收获 ›',dest:'garden',
+   rules:'在自己的农场收获普通作物\n每株得 2 根，多产也只算一株。',
+   hint:'亲手收获一株成熟作物，就能点亮今天的星星。',again:'继续收获还能收集头绳。'}
+ };
+ let mode=target?.scene==='farm'?'planting':'racing';
+ for(const id of Object.keys(cards))$(id).onclick=()=>{
+  if(valid()&&view&&!busy&&!asking&&mode!==id){mode=id;draw();}
+ };
  function close(){
   if(closed)return;
   closed=true;life.abort();view=null;pending=null;
@@ -41,7 +53,7 @@
  }
  function verify(v,p){
   if(!same(v)||!own(p)||!number(v.revision)||p.revision!==v.revision||!number(v.today)||
-     !number(v.goggles)||v.goal!==30||v.prize!=='10371'||typeof v.listed!=='boolean'||
+     !number(v.goggles)||!number(v.ties)||v.goal!==30||v.prize!=='10371'||typeof v.listed!=='boolean'||
      typeof v.owned!=='boolean'||v.owned!==owns(p)||!Array.isArray(v.history)||v.history.length!==v.stars||
      v.stars>30||!v.history.every((d,i)=>number(d)&&d<=v.today&&(!i||d<v.history[i-1]))||
      v.lit!==v.history.includes(v.today))return false;
@@ -91,7 +103,14 @@
   const v=view;
   $('lit').textContent=v?'已点亮 '+v.stars+' / 30 颗星':'暑期星星册';
   $('today').textContent=!v?'':v.stars===30?'星星已集齐':v.lit?'今天已点亮':'今天还没点亮';
-  $('amount').textContent=v?'防风镜 × '+v.goggles:'菠菜的防风镜';
+  const card=cards[mode];
+  for(const id of Object.keys(cards)){
+   $(id).disabled=!v||asking||busy;
+   $(id).setAttribute('aria-pressed',String(id===mode));
+  }
+  $('item').src=card.item+'.svg';$('itemName').textContent=card.name;
+  $('amount').textContent=v?card.noun+' × '+v[card.item]:'核对中…';
+  $('rules').textContent=card.rules;track.textContent=card.next;
   $('need').textContent=!v?'30 颗星可领':v.receipt?'已领到盒帽栏':v.owned?'已拥有':v.listed?'同款寄售中':v.ready?'现在可以领取':'还差 '+(30-v.stars)+' 颗星';
   for(let i=1;i<=30;i++){
    const el=document.createElement('li'),d=v?.history[v.stars-i];
@@ -107,20 +126,20 @@
   if(busy)return;
   if(!v){button(pending?'核对领奖记录':'重新读取',()=>request(),true);return;}
   if(asking){
-   status.textContent='确认领取一顶活跃星套装盒帽？保留星星和防风镜，不会自动换装。';
+   status.textContent='确认领取一顶活跃星套装盒帽？保留星星与收集品，不会自动换装。';
    button('再想想',()=>{asking=false;draw();});button('确认领取',issue,true);return;
   }
   if(!message)status.textContent=v.receipt?'活跃星套装已经收好，试试新装扮吧！':
    v.ready?'三十颗星都亮了，快来领活跃星套装！':v.owned||v.listed?'已有同款盒帽，每人限领一次。':
-   v.lit?'今天已点亮。再跑一场还能收集防风镜。':'跑完一场挑战赛，就能点亮今天的星星。跳过不计。';
+   v.lit?'今天已点亮。'+card.again:card.hint;
   if(v.ready)button('领取活跃星套装',()=>{asking=true;draw();},true);
   if(v.owned)button('去试戴',()=>go('10371'),true);
   button('刷新记录',()=>request());
  }
  $('leave').onclick=()=>go();
- track.onclick=()=>{if(valid()&&view&&!busy&&!asking&&!track.disabled)go('race');};
+ track.onclick=()=>{if(valid()&&view&&!busy&&!asking&&!track.disabled)go(cards[mode].dest);};
  root.BoxSceneCounter={close};
- if(!valid()){status.textContent='请从游戏中的成就达人或自己车库的战报进入。';return;}
+ if(!valid()){status.textContent='请从游戏中的成就达人或自己的车库、农场进入。';return;}
  root.addEventListener('keydown',key);
  host.addEventListener('box:logout',close);
  for(const event of ['box:profile','box:scenechanged'])host.addEventListener(event,changed);

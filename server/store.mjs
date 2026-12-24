@@ -424,7 +424,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const envoy=createEnvoy({trialPeriods,shopPurchased:missions.missionHooks.shopPurchased,reserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,isDeploymentDraining,
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account)});
-  const {iceCreamStock,partyProduce,grantGrowth,buySaleGrowth,grantSignInSeeds,grantDreamMaterials,grantSportsTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({rescueHarvest,activeTrial,season,getLiveActor,
+  const {iceCreamStock,partyProduce,grantGrowth,buySaleGrowth,grantSignInSeeds,grantDreamMaterials,grantSportsTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({talent,rescueHarvest,activeTrial,season,getLiveActor,
     grantPrinceEgg:(...args)=>grantPrinceEgg(...args),princeEggStatus:(...args)=>princeEggStatus(...args),homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
   function farmDeliveryAction(account,body,context) {
     return transaction(()=>{

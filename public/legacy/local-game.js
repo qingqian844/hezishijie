@@ -774,11 +774,11 @@
   }
   const trialScenes=['','boxSchool','illusionSwamp','illusionSwamp','gravelDesert','boxSchool','deepSea',
     'gravelDesert','jurassicForest','blackHole','deepSea','illusionSwamp','gravelDesert','deepSea','jurassicForest'];
-  const summerStarsPage='canvas/summer-stars/index.html?v=video-508';
+  const summerStarsPage='canvas/summer-stars/index.html?v=video-509';
   function openSummerStars(){
     const p=window.BoxAPI.getProfile();
     if(!p||p.visitTeamId||p.visitOwner&&p.visitOwner!==p.account)return;
-    stop();return openYinweiFrame(summerStarsPage,'暑期活跃星',scene);
+    stop();return openYinweiFrame(summerStarsPage+(p.scene==='farm'?'#farm':''),'暑期活跃星',scene);
   }
   const achievementPage='canvas/achievements/index.html?v=video-508';
   function toAchievementGoal(v,target){
@@ -1034,7 +1034,14 @@
       const actor=journeyActor(target,rule==='sports'||rule==='summerStars'),from=$('#game2 iframe')?.getAttribute('src');
       if(!actor)return;
       if(rule==='summerStars'){
-        if(from!==summerStarsPage||actor.teamId||actor.owner&&actor.owner!==actor.account)return;
+        if(from!==summerStarsPage+(scene==='farm'?'#farm':'')||actor.teamId||actor.owner&&actor.owner!==actor.account)return;
+        if(v==='garden'){
+          const denied=mapPermission('farm');
+          closeFrame();stop();
+          if(denied)return modal('种植达人',denied);
+          if(scene!=='farm'||actor.owner!==actor.account)return window.BoxSocial?.goHome({scene:'farm'});
+          return;
+        }
         if(v==='10371'&&ownsGear({ids:[v]})){closeFrame();return showGear({ids:[v]},true);}
         if(v!=='race')return;
       }else if(rule==='dreamTrial'){
@@ -2065,14 +2072,15 @@
   topButton('tbMember','盒子MOOK',topMook);
   topButton('tbIntel','精灵情报',()=>window.BoxWorldAtlas?.openIntel());
   topButton('tbEnvoy','密使超能力',openEnvoy);
-  const garageStars=p=>p?.scene==='garage'&&p.visitOwner===p.account&&!p.visitTeamId;
+  const ownStars=p=>['garage','farm'].includes(p?.scene)&&p.visitOwner===p.account&&!p.visitTeamId;
   function activityLabel(p){
-    const b=$('#tbAchievement'),name=garageStars(p)?'活跃星':'成就达人';
+    const b=$('#tbAchievement'),name=ownStars(p)?'活跃星':'成就达人';
+    if(b&&b.dataset.room!==(ownStars(p)?p.scene:''))b.dataset.room=ownStars(p)?p.scene:'';
     if(b&&b.textContent!==name){b.textContent=name;b.title=name;b.setAttribute('aria-label',name);}
   }
   topButton('tbAchievement','成就达人',()=>{
     const p=window.BoxAPI.getProfile();
-    if(garageStars(p))return openSummerStars();
+    if(ownStars(p))return openSummerStars();
     if(p?.visitOwner||p?.visitTeamId)return modal('成就达人','请先回到公共场景。');
     stop();return openYinweiFrame(achievementPage,'成就达人',scene);
   });

@@ -77,10 +77,19 @@ test('农场成熟才可以找回，同一块田重试、错误房间和赠送�
  assert.throws(()=>farm(harvest),{code:'CROP_NOT_READY'});tick(1800000);
  db.exec("CREATE TRIGGER stop_find BEFORE INSERT ON cupid_finds BEGIN SELECT RAISE(ABORT,'blocked find');END");
  assert.throws(()=>farm(harvest),/blocked find/);db.exec('DROP TRIGGER stop_find');
+ const ties=()=>db.prepare("SELECT COUNT(*) n,SUM(amount) total FROM summer_marks WHERE account=? AND kind='ties'").get(account);
+ assert.deepEqual({...ties()},{n:1,total:2});
  const first=farm(harvest);assert.equal(first.cupid.slot,1);assert.equal(first.cupid.source,'farm');
- assert.match(first.message,/爱心宝宝/);assert.throws(()=>farm(harvest));assert.equal(get().cupid.finds.length,1);
+ assert.match(first.message,/爱心宝宝/);
+ // An in-room ordinary harvest now has an idempotent summer receipt too.
+ const replay=farm(harvest);
+ assert.equal(replay.replayed,true);assert.equal(replay.receiptId,first.receiptId);
+ assert.deepEqual(replay.cupid,first.cupid);assert.deepEqual(replay.summer,first.summer);
+ assert.deepEqual(replay.farm.produce,first.farm.produce);assert.deepEqual({...ties()},{n:2,total:4});
+ assert.equal(get().cupid.finds.length,1);
  const old=actors.get(account).sessionId;actors.get(account).sessionId='gone';
- assert.equal(grow().cupid,undefined);actors.get(account).sessionId=old;
+ assert.throws(()=>farm(harvest),{code:'SPORTS_FARM_ROOM'});
+ assert.equal(grow().cupid,undefined);assert.deepEqual({...ties()},{n:2,total:4});actors.get(account).sessionId=old;
  assert.equal(grow().cupid.slot,2);assert.equal(grow().cupid.slot,3);assert.equal(grow().cupid,undefined);
  assert.equal(get().cupid.finds.length,3);
 });
