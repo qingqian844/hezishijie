@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=1024,initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+ <title>精灵小屋 · 精灵成长季</title>
+ <link rel="stylesheet" href="growth.css?v=video-526">
+ <script defer src="../../local-api.js"></script>
+ <script defer src="growth.js?v=video-526"></script>
+</head>
+<body>
+ <main aria-labelledby="title">
+  <header>
+   <img src="sun-star.svg" alt=""><h1 id="title">精灵成长季</h1>
+   <p>5 月 16 日 — 5 月 29 日</p>
+   <b id="period">本地重温</b>
+   <button type="button" id="exit">返回小屋</button>
+  </header>
+  <div class="spread">
+   <section class="medal" aria-label="我的成长季">
+    <div class="badge">
+     <div class="rays"></div>
+     <img class="bear" src="../../UI/companions/classic/teddyBear.svg" alt="泰迪熊熊">
+     <strong>百强奖 · 泰迪熊熊</strong>
+    </div>
+    <div class="score"><img src="sun-star.svg" alt="">成长星 <b id="total">—</b></div>
+    <p id="place">正在读取排名</p>
+    <button id="mine" disabled>查看我的排名</button>
+    <small id="status">结束后前 100 名可领蛋</small>
+   </section>
+   <section class="book" aria-label="成长季手册">
+    <nav aria-label="选择栏目">
+     <button id="routes" aria-pressed="true" disabled>成长记录</button>
+     <button id="ranking" aria-pressed="false" disabled>百强榜</button>
+     <button id="rules" aria-pressed="false" disabled>玩法说明</button>
+    </nav>
+    <div id="sheet" aria-live="polite"></div>
+   </section>
+  </div>
+  <footer><p id="hint" role="status">正在读取成长季手册…</p><div id="actions"></div></footer>
+ </main>
+</body>
+</html>

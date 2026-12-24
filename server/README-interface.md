@@ -1321,3 +1321,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/spirits/retreat` 在本人精灵小屋读取 `profile`、`serverTime` 与 `retreat`。后者包含版本、站台、可选背包精灵、当前十分钟修炼、院子占位、体验到期、灵气、最近领取与抽奖、可定位的未取奖蛋。只在院子读取的 `/api/spirits/paradise` 增加布尔值 `retreat`。两种修炼互斥。
 - `POST /api/spirits/retreat/action` 共用 `action, server, requestId, version:1, confirmed:true`。进入 `enter` 另交 `instanceId, mode, expectedRevision`，模式为 `ordinary` 或 `envoy`。中止 `cancel`、接回 `take` 仅另交 `runId`。抽奖 `draw` 另交 `expectedRevision, expectedAura, expectedDraws, cost:100`。没有指定奖励、概率、奶瓶、时间或替人代领的参数。
 - 小屋归属、当前会话、站台、修炼时长、体力、背包占位、累计灵气和蛋位均在事务内核对。收据与院子共用 `spirit_paradise_orders`，请求意图分开。同单返回原 `receipt` 和最新资料，`replayed` 为真。十分钟奶瓶调用原榜单来源，只在接回时记一次。维护期间可接回、取消或核对旧单。
+
+### 第 526 批 · 精灵成长季
+
+- 本人小屋 `GET /api/spirits/growth-season` 无参数。返回 `profile`、`serverTime` 及 `growthSeason`，包括本届时间、阶段、四类胜场与星数、本人上次战斗、成绩、前百名匿名化显示信息、蛋位与领奖记录。对榜上其他人只显示昵称、星数与名次，任一方屏蔽则昵称为空。
+- 开战时记录 `growthStart`，有效胜场的 `fight.reward.growth` 绑定战斗编号、届次、方式、双方原等级与实得星数。以战斗编号唯一写入 `spirit_growth_matches`，低等级落空也是一笔胜场。结算后再固化试炼任务的战斗快照。保留原有任务核验、指南针、掉落与奥运分数。
+- `POST /api/spirits/growth-season/action` 仅收 `action:prize, version:1, confirmed:true, server, year, requestId, expectedPlace, expectedStars, expectedRevision`。在本人小屋重新核对赛期、榜单、资格、角色版本和蛋位。每届一笔 `spirit_growth_prizes`，重试原单返回 `replayed:true`、原 `receipt` 与本届状态，不会替玩家孵化。

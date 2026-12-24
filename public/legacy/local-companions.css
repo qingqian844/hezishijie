@@ -936,3 +936,14 @@
 .spirit-room-tools .spirit-room-retreat{left:59px;top:324px;width:137px;height:190px;border-radius:60% 58% 20% 20%}
 .spirit-room-retreat span{position:absolute;left:8px;right:9px;bottom:7px;padding:3px 0 5px;border:2px solid #245445;border-radius:18px;background:linear-gradient(#fffbce,#ffe48b);box-shadow:0 3px #174937,inset 0 2px white;color:#124c45;font:bold 17px/21px "Microsoft YaHei",sans-serif;text-shadow:0 1px #fff}
 .spirit-room-retreat:hover span,.spirit-room-retreat:focus-visible span{filter:brightness(1.11);transform:translateY(-2px)}
+
+.spirit-room-tools .spirit-room-season{left:237px;top:378px;width:142px;height:109px;filter:drop-shadow(0 3px 1px #15263966)}
+.spirit-room-tools .spirit-room-season img{width:105px;height:105px;object-fit:contain;position:absolute;top:-8px;left:19px;pointer-events:none;transform:rotate(-8deg);transition:transform .18s}
+.spirit-room-season:hover img,.spirit-room-season:focus-visible img{transform:translateY(-4px) rotate(4deg)}
+.spirit-room-season span{position:absolute;display:block;bottom:0;left:2px;right:2px;line-height:32px;
+ font-size:17px;font-weight:bold;color:#693410;background:linear-gradient(#fffadd,#ffc04d);border:2px solid #6d341b;
+ box-shadow:inset 0 0 0 2px #fff6c5,0 2px #923d22;border-radius:8px 8px 23px 23px}
+.companion-fight .fight-growth-season{position:absolute;top:151px;left:404px;width:216px;height:44px;z-index:9;
+ color:#742710;background:linear-gradient(#fff8da,#ffbf3f);font:bold 19px/40px "Microsoft YaHei",sans-serif;
+ border:2px solid #8c3c18;border-radius:21px;box-shadow:inset 0 0 0 2px #fff6cf,0 3px #65301a;text-align:center;padding:0}
+.companion-fight button.fight-growth-season:hover,.companion-fight button.fight-growth-season:focus-visible{filter:brightness(1.1);outline:3px solid #fff}

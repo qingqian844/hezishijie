@@ -858,6 +858,7 @@
   const trialScenes=['','boxSchool','illusionSwamp','illusionSwamp','gravelDesert','boxSchool','deepSea',
     'gravelDesert','jurassicForest','blackHole','deepSea','illusionSwamp','gravelDesert','deepSea','jurassicForest'];
   const summerEggPage='canvas/summer-pets/index.html?v=video-510';
+  const growthSeasonPage='canvas/summer-pets/growth.html?v=video-526';
   const retreatPage='canvas/summer-pets/retreat.html?v=video-525';
   const paradisePage='canvas/summer-pets/paradise.html?v=video-525';
   async function openParadise(){
@@ -907,6 +908,20 @@
   }
   function goJourney({destination:v,target,rule,carId,depth,eggId}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='growthSeason'){
+      const a=journeyActor(target,true);
+      if(!a||scene!=='spiritRoom'||a.owner!==a.account||a.teamId||
+         $('#game2 iframe')?.getAttribute('src')!==growthSeasonPage||
+         !['egg','course','mirror','mino','friendship','storage'].includes(v))return;
+      if(v==='egg'&&(typeof eggId!=='string'||!/^[\w-]{12,80}$/.test(eggId)))return;
+      closeFrame();stop();
+      if(v==='course')return window.BoxCompanions?.openCourse();
+      if(v==='mirror')return window.BoxWorldAtlas?.openIntel();
+      if(v==='mino')return document.getElementById('minoPoster')?.click();
+      if(v==='friendship')return window.BoxCompanions?.openVisits('friends');
+      if(v==='storage')return window.BoxCompanions?.openTreasuryStorage();
+      return window.BoxCompanions?.openIncubator(true,{eggId});
+    }
     if(rule==='retreat'){
       const a=journeyActor(target,true);
       if(!a||scene!=='spiritRoom'||a.owner!==a.account||a.teamId||
@@ -3317,6 +3332,11 @@
     }
     if(id==='kitchenPantry'&&scene==='coffee2'||id==='kitchenCook'&&scene==='nongshe'||id==='kitchenInn'&&scene==='inn'){
       stop();return openYinweiFrame('canvas/kitchen/index.html',label,scene);
+    }
+    if(id==='growthSeason'&&scene==='spiritRoom'){
+      const a=npcSyncIdentity();
+      if(a.owner!==a.account||a.teamId)return;
+      stop();return openYinweiFrame(growthSeasonPage,'精灵成长季',scene);
     }
     if(id==='retreat'&&scene==='spiritRoom'){
       const a=npcSyncIdentity();

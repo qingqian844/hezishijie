@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88" role="img" aria-label="成长星">
+ <defs>
+  <linearGradient id="h" x2="0" y2="1">
+   <stop stop-color="#fffdb7"/><stop offset=".45" stop-color="#ffdd3a"/><stop offset="1" stop-color="#f89611"/>
+  </linearGradient>
+ </defs>
+ <path fill="#ff9524" stroke="#aa4e17" stroke-width="4" d="M44 8Q48 8 50 14L59 30L78 34Q86 37 81 44L67 58L69 76Q69 85 61 82L44 74L26 82Q18 84 19 75L21 57L7 43Q2 35 11 33L29 30L38 14Q40 8 44 8"/>
+ <path fill="url(#h)" stroke="#fff190" stroke-width="3" d="M44 10L56 32L80 36L62 54L65 76L44 65L23 76L26 53L8 36L32 32Z" stroke-linejoin="round"/>
+ <path fill="#fff" d="M26 28L30 18L33 28L43 32L33 35L29 45L26 36L15 32Z"/>
+ <g fill="#6a321b"><ellipse cx="36" cy="46" rx="2.8" ry="4.4"/><ellipse cx="52" cy="46" rx="2.8" ry="4.4"/></g>
+ <g fill="#ff8764"><ellipse cx="29" cy="51" rx="4" ry="2.8"/><ellipse cx="59" cy="51" rx="4" ry="2.8"/></g>
+ <path d="M40 51Q44 58 48 51" fill="none" stroke="#6a321b" stroke-width="3" stroke-linecap="round"/>
+</svg>

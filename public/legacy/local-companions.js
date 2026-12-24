@@ -10,7 +10,7 @@
   ]);
   // Keep starter-only choices and the egg shop separate from event finds.
   const CLASSICS=Object.freeze([
-    {id:'teddyBear',name:'泰迪熊熊',element:'火',egg:'fire',traits:'小屋首领、镜像 · 水系技能克制它'},
+    {id:'teddyBear',name:'泰迪熊熊',element:'火',egg:'fire',traits:'精灵成长季前百名、小屋首领、镜像 · 水系克制'},
     {id:'luckyCat',name:'招财猫',element:'雷',egg:'thunder',traits:'小屋首领、镜像 · 木系技能克制它'},
     {id:'iceCone',name:'冰冰小甜筒',element:'水',egg:'water',traits:'小屋首领、镜像 · 雷系技能克制它'},
     {id:'moneyCat',name:'金钱猫',element:'雷',egg:'thunder',traits:'梦想之翼 · 稀有精灵蛋 · 木系技能克制它'},
@@ -379,6 +379,9 @@
     const ice=control('spirit-room-ice','免费领冰冰小不点',()=>root.BoxGame?.openActivity('summerEgg','冰冰小不点'));
     ice.textContent='暑期免费领';
     // 1034.xml · 吉祥仙境接入 at (59,324), layered over the cloud cottage.
+    const season=control('spirit-room-season','精灵成长季',()=>root.BoxGame?.openActivity('growthSeason','精灵成长季'));
+    const bear=make('img','');bear.src='UI/companions/classic/teddyBear.svg';bear.alt='';
+    season.append(bear,make('span','','精灵成长季'));
     const retreat=control('spirit-room-retreat','吉祥仙境',()=>root.BoxGame?.openActivity('retreat','吉祥仙境'));
     retreat.append(make('span','','吉祥仙境'));
     ['上','中','下'].forEach((pos,i)=>{
@@ -2421,6 +2424,20 @@
         '本宫 '+(minoFight.index+1)+' / 3 · 再点守卫继续';
       if(fight.party&&['lost','won'].includes(fight.status))partySummary(fight,text);
       else fightBar.append(make('div','fight-result',text+((reward?.xp===30&&fight.trialOrigin?.xpRate===2)||(fight.mirror?.xpRate===2&&reward?.xpRate===2&&reward.xp>0)?' · 双倍经验':'')+detail+(progress?'\n'+progress:seal?'\n获得「'+seal+'」印记':'')));
+      const award=reward?.growth,start=fight.growthStart;
+      if(fight.status==='won'&&award?.source===fight.fightId&&award.version===1&&start?.version===1&&
+         award.kind===start.kind&&award.year===start.year&&award.at===fight.endedAt&&
+         award.level===start.level&&award.opponent===start.opponent&&award.opponent===fight.enemy.level&&
+         (award.opponent<award.level?[0,1].includes(award.stars):award.stars===1+award.opponent-award.level)){
+        const label=award.stars?'成长星 +'+award.stars:'本次未掉落成长星';
+        const own=trialScope().scene==='spiritRoom'&&!fight.friendship&&trialHere(trialContext??trialScope());
+        const chip=own?button('fight-growth-season',label+'，查看精灵成长季',()=>{
+          if(busy||kind!=='fight'||spiritState?.fight?.fightId!==fight.fightId||
+             !trialHere(trialContext??trialScope())||trialScope().scene!=='spiritRoom')return;
+          close();root.BoxGame?.openActivity('growthSeason','精灵成长季');
+        }):make('span','fight-growth-season');
+        chip.textContent=label+(own?'　›':'');fightBar.append(chip);
+      }
       const score=courseScore(fight);
       if(score){
         const context=trialContext??trialScope();

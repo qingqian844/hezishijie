@@ -17,6 +17,7 @@ import {createSundaes} from './spirit-sundaes.mjs';
 import {createClassroom,enrolled} from './spirit-classroom.mjs';
 import {createSpiritShop} from './spirit-shop.mjs';
 import {createSpiritMeet} from './spirit-meet.mjs';
+import {createGrowthSeason,markGrowthStart} from './spirit-growth-season.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {medicineRows,grantMedicines,STARTER_KIT,useMedicine} from './spirit-medicines.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -27,7 +28,7 @@ const TRIAL_RESULT_VERSION='local-spirit-trial-result-v1';
  * profile store helpers; never expose internal mission hooks as client events.
  * profile.spirit remains the source species id for multiplayer compatibility;
  * spiritInstance identifies the single followed owned instance. */
-export function createSpiritStore({talent,drawSpiritAura,isDeploymentDraining,purchaseBoxCrystalItem,getBoxCrystals,activeTrial=()=>null,season,visits,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},getLiveActor=()=>null,uuid=randomUUID,random=randomInt}={}){
+export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploymentDraining,purchaseBoxCrystalItem,getBoxCrystals,activeTrial=()=>null,season,visits,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},getLiveActor=()=>null,uuid=randomUUID,random=randomInt}={}){
   const {read,write}=createSpiritState({db,one,run,now});
   const openCourseChest=createCourseChests(db);
   const courseEntries=createCourseEntries({db,purchaseBoxCrystalItem,getBoxCrystals});
@@ -390,6 +391,7 @@ export function createSpiritStore({talent,drawSpiritAura,isDeploymentDraining,pu
     data.fight={fightId:uuid(),instanceId:row.instanceId,mode,status:'active',turn:0,player:{id:row.id,name:row.name,level:row.level,stats:{...row.stats},hp:row.hp,mp:row.mp,skills:soloSkills(row.id,quickIds(data).includes(row.instanceId))},enemy,...challenge,log:[],startedAt,expiresAt:startedAt+R.fightExpiryMs,reward:null};
     if(shrine)data.fight.shrine={scene:profile.scene,server:profile.server,advantage:foe?.weak===row.id};
     if(mission)data.fight.shrine.mino=mission.encounter;
+    markGrowthStart(data.fight);
     if(mode==='trial'&&typeof profile.scene==='string'&&profile.scene&&Number.isSafeInteger(profile.server)&&profile.server>=1&&profile.server<=120){
       if(party)data.fight.party=party;
       const hours=spiritEvent(startedAt,profile.scene);
@@ -398,7 +400,16 @@ export function createSpiritStore({talent,drawSpiritAura,isDeploymentDraining,pu
     }
     return data.fight;
   }
-  function finishFight(profile,data,row,result,before){const f=data.fight;f.status=result;f.endedAt=now();settleMino(data,f);if(result!=='won')return;
+  function finishFight(profile,data,row,result,before){
+    const f=data.fight;
+    f.status=result;f.endedAt=now();settleMino(data,f);
+    if(result!=='won')return;
+    grantVictory(profile,data,row,f);
+    recordGrowth(profile.account,f);
+    // Freeze the complete reward before the trial mission verifies its copy.
+    if(f.mode==='trial')trialResult(profile,data,row,before);
+  }
+  function grantVictory(profile,data,row,f){
     if(f.mode==='friendship')return practice.win(profile.account,f,xp=>addXp(row,xp));
     if(f.mode==='mirror'){
       winMirror(data,f,xp=>addXp(row,xp),random,drop=>depositMirrorEgg(profile,data,drop));
@@ -440,7 +451,7 @@ export function createSpiritStore({talent,drawSpiritAura,isDeploymentDraining,pu
       f.reward={coins,xp,levels,limited:f.mode==='trial'&&coins===0};
     }
     profile.coins+=coins;
-    if(f.mode==='trial'){winSeal(data,f);trialResult(profile,data,row,before);}
+    if(f.mode==='trial')winSeal(data,f);
   }
   function turn(profile,data,body){
     const f=data.fight;if(!f||f.fightId!==body.fightId)fail(404,'FIGHT_NOT_FOUND','这场战斗不存在');if(f.status!=='active')fail(409,'FIGHT_FINISHED','这场战斗已经结束');if(body.expectedTurn!==f.turn)fail(409,'FIGHT_TURN','回合已变化，请刷新战斗');
@@ -683,8 +694,10 @@ export function createSpiritStore({talent,drawSpiritAura,isDeploymentDraining,pu
   const meet=createSpiritMeet({db,one,run,transaction,now,requireProfile,persist,getLiveActor,visits,spiritAvailable,enrich});
   const sundaes=createSundaes({db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
   const shop=createSpiritShop({activeTrial,db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now});
+  const {record:recordGrowth,...growthSeason}=createGrowthSeason({db,transaction,requireProfile,getLiveActor,
+    read,write,migrate,expired,persist,now,roll:drawGrowthStar??random,hasEggSpace,egg,isDeploymentDraining});
   const paradise=createParadise({db,now,transaction,requireProfile,persist,read,write,expired,migrate,
     locked,getLiveActor,uuid,talent,activeTrial,isDeploymentDraining,hasEggSpace,egg,addXp,drawSpiritAura:drawSpiritAura??random});
   const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp,hasEggSpace,egg,random});
-  return {...meet,...sundaes,...classroom,...paradise,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},summerTray,grantSummerEgg,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
+  return {...meet,...sundaes,...classroom,...growthSeason,...paradise,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},summerTray,grantSummerEgg,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
 }

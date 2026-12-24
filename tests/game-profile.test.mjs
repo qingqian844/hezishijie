@@ -2438,3 +2438,27 @@ test('吉祥仙境 · 小屋页只开当前本人精灵背包、仓库、院子�
   assert.deepEqual(calls,[dest==='egg'?[true,eggId]:dest==='yard'?'home':dest]);
  }
 });
+
+test('精灵成长季 · 本人小屋只接收当前手册的四个去处、整理仓库和查看奖励蛋',()=>{
+ const url=source.match(/canvas\/summer-pets\/growth\.html\?v=video-\d+/)[0];
+ for(const dest of ['mirror','mino','friendship','course','storage','egg']){
+  const {e,scope,frame,send}=sagaRoute(url,'spiritRoom','growthSeason'),w=e.ctx,calls=[];
+  let owner='visitor';
+  const eggId='earned-bear-egg',target={account:e.serverProfile.account,scene:'spiritRoom',server:3};
+  w.BoxSocial={close(){},ownerForScene:()=>owner};
+  w.BoxWorldAtlas={openIntel:()=>calls.push('mirror')};
+  const poster=w.document.createElement('button');poster.id='minoPoster';poster.click=()=>calls.push('mino');
+  w.document.body.appendChild(poster);
+  w.BoxCompanions={close(){},openCourse:()=>calls.push('course'),openVisits:tab=>calls.push(tab),
+   openTreasuryStorage:()=>calls.push('storage'),openIncubator:(open,v)=>calls.push([open,v.eggId])};
+  const go=(patch={})=>send(dest,{},{data:{type:'box-world:journey-go',rule:'growthSeason',target,destination:dest,eggId,...patch}});
+  go();owner=target.account;
+  go({rule:'retreat'});go({target:{...target,server:20}});go({target:{...target,scene:'home'}});
+  for(const invalid of ['claim','fight','prize','join','hatch'])send(invalid);
+  if(dest==='egg'){go({eggId:'bad'});go({eggId:undefined});go({eggId:3});}
+  frame.setAttribute('src',url+'#other');go();frame.setAttribute('src',url);
+  assert.equal(scope.frame(),frame);assert.deepEqual(calls,[]);
+  go();assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  assert.deepEqual(calls,[dest==='egg'?[true,eggId]:dest==='friendship'?'friends':dest]);
+ }
+});
