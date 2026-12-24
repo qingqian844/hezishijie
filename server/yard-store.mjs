@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
 import {createGarden,gardenFields} from './yard-garden.mjs';
+import {createYardApples,appleFields} from './yard-apples.mjs';
 import {createWeeds} from './yard-weeds.mjs';
 import {homeGrowth,recordHomeLevel,rewardHome,yardDay} from './home-growth.mjs';
 
@@ -9,7 +10,7 @@ import {homeGrowth,recordHomeLevel,rewardHome,yardDay} from './home-growth.mjs';
 // the number of visits that earn rewards are local game rules.
 const SWEEP_MS=3000,EXPIRE_MS=30000,MAX_REWARDED_VISITS=10;
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
-const extraFields={...gardenFields,weed:['cell'],weedRank:[],enter:[],start:[],sweep:['ticket'],heart:['slot'],envelope:[]};
+const extraFields={...appleFields,...gardenFields,weed:['cell'],weedRank:[],enter:[],start:[],sweep:['ticket'],heart:['slot'],envelope:[]};
 function validate(body){
   if(!body||typeof body!=='object'||typeof body.action!=='string'||!Object.hasOwn(extraFields,body.action))
     fail(400,'YARD_ACTION','请选择院子里的操作');
@@ -37,6 +38,7 @@ export function createYardStore({db,one,run,transaction,now=Date.now,requireProf
     owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     ticket TEXT NOT NULL,session_hash TEXT NOT NULL,server INTEGER NOT NULL,started_at INTEGER NOT NULL) STRICT;`);
   const garden=createGarden({db,one,run,requireProfile,resolveVisit,getLiveActor});
+  const apples=createYardApples({db,run,isDeploymentDraining});
   const weeds=createWeeds({db,grantHerb});
   const dirty=(host,day)=>!one("SELECT 1 FROM yard_events WHERE owner=? AND day=? AND kind='sweep'",host,day);
   const opened=(actor,host,day,kind)=>!!one('SELECT 1 FROM yard_events WHERE actor=? AND owner=? AND day=? AND kind=?',actor,host,day,kind);
@@ -56,7 +58,8 @@ export function createYardStore({db,one,run,transaction,now=Date.now,requireProf
       !hasVisit&&visits(actor,day)<MAX_REWARDED_VISITS;
     const heartSlots=mine?[0,1]:[0,1,2];
     const hearts=hasVisit?heartSlots.filter(i=>!opened(actor,owner,day,'heart'+i)):[];
-    return {day,owner:{account:owner,name:host.name,growth:homeGrowth(host)},viewer:actor,weeds:weeds.field(actor,owner,day),eligible,hearts,garden:garden.view(profile,owner,day),
+    const apple=mine?apples.view(actor,day):undefined;
+    return {day,...(apple?{apple}:{}),owner:{account:owner,name:host.name,growth:homeGrowth(host)},viewer:actor,weeds:weeds.field(actor,owner,day),eligible,hearts,garden:garden.view(profile,owner,day),
       dirty:dirty(owner,day),envelope:hasVisit&&!opened(actor,owner,day,'envelope')};
   }
   function getYard(account,owner){
@@ -78,6 +81,11 @@ export function createYardStore({db,one,run,transaction,now=Date.now,requireProf
       const record=kind=>run('INSERT INTO yard_events(actor,owner,day,kind,created_at) VALUES(?,?,?,?,?)',
         account,owner,day,kind,time);
       let homeReward,recipientProfile;
+      if(Object.hasOwn(appleFields,action)){
+        const result=apples.apply(profile,body,time,yard.apple);
+        if(!result.replayed)persist(profile);
+        return reply(result);
+      }
       if(action==='weed'||action==='weedRank')
         return reply(weeds.play({profile,owner,day,time,action,cell:body.cell,patch:yard.weeds,record}));
       if(Object.hasOwn(gardenFields,action)){

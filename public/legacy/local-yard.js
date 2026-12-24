@@ -178,7 +178,10 @@
       p.pending=false;
       if(error){pageView(s,p,p.page);status(p,error.message||'稍后再试吧');return;}
       if(!data){status(p,'小家资料有变化，请重新打开');return;}
-      if(action==='claimShare'||action==='claimBee'){
+      if(action==='appleWish'||action==='appleGift'){
+        p.appleAsk='';p.appleFocus=null;pageView(s,p,'apple');
+        status(p,data.replayed?'已经核对原记录，没有重复领取。':action==='appleWish'?'平安果和今天的爱心已收到。':'圣诞大礼包已送到小家。');
+      }else if(action==='claimShare'||action==='claimBee'){
         p.prize=action;pageView(s,p,'claimed');
       }else{
         p.result={action,text:data.message};pageView(s,p,'result');
@@ -260,12 +263,104 @@
     }
     actions.append(rankBtn);
   }
+  const blessings={peace:'平平安安',friends:'友谊长久',family:'全家快乐',dream:'梦想成真'};
+  const applePresents={appleWish:{love:1},appleGift:{leaf:20,happiness:2,redFlowers:1}};
+  const appleDay=time=>Math.floor((time+28800000)/86400000);
+  function appleReward(raw,action){
+    const expected=applePresents[action];
+    return !!raw&&Object.keys(raw).length===Object.keys(expected).length&&
+      Object.entries(expected).every(([k,v])=>raw[k]===v);
+  }
+  function appleCalendar(y){
+    const a=y?.apple;
+    if(!a||!Number.isSafeInteger(a.season)||a.season<2012||a.need!==5||
+       a.first!==Date.UTC(a.season,11,20)/86400000||a.last!==Date.UTC(a.season+1,0,9)/86400000||
+       !Number.isSafeInteger(y.day)||y.day<a.first||y.day>a.last||
+       !Array.isArray(a.days)||a.days.length>21||
+       !appleReward(a.presents?.appleWish,'appleWish')||!appleReward(a.presents?.appleGift,'appleGift'))return false;
+    const ok=(r,action)=>typeof r?.id==='string'&&!!r.id&&r.action===action&&r.season===a.season&&
+      Number.isSafeInteger(r.server)&&r.server>0&&Number.isSafeInteger(r.at)&&appleDay(r.at)===r.day&&
+      r.day>=a.first&&r.day<=y.day&&appleReward(r.reward,action);
+    return a.days.every((r,i)=>ok(r,'appleWish')&&r.count===i+1&&typeof r.wish==='string'&&Object.hasOwn(blessings,r.wish)&&
+      (i===0||r.day>a.days[i-1].day))&&(a.gift===null||ok(a.gift,'appleGift')&&a.gift.wish===null&&
+      a.gift.count>=a.need&&a.gift.count===a.days.filter(r=>r.at<=a.gift.at).length);
+  }
+  function appleReceipt(s,data,action,day,fields){
+    const {yard:y,profile:user,appleReceipt:r,serverTime:at,replayed}=data;
+    if(!appleCalendar(y)||!r||y.day!==day||y.viewer!==s.actor||y.owner?.account!==s.actor||
+       user?.account!==s.actor||user.scene!=='home'||(user.visitOwner||user.account)!==s.actor||
+       user.server!==s.server||fields.server!==s.server||!Number.isSafeInteger(at)||appleDay(at)!==day||
+       typeof replayed!=='boolean'||r.season!==fields.season||r.wish!==(fields.wish??null))return false;
+    const row=action==='appleGift'?y.apple.gift:y.apple.days.find(v=>v.day===day);
+    if(!row||!['id','action','server','season','day','count','wish','at'].every(k=>r[k]===row[k])||
+       !appleReward(r.reward,action))return false;
+    if(replayed)return data.homeReward===undefined;
+    return r.server===s.server&&r.day===day&&r.at===at&&appleReward(data.homeReward,action);
+  }
+  function appleLabel(day){
+    const date=new Date(day*86400000);
+    return date.getUTCMonth()+1+'月'+date.getUTCDate()+'日';
+  }
+  function appleView(s,p,content,actions){
+    const y=s.yard,a=y.apple;
+    if(s.actor!==s.owner||!appleCalendar(y)){
+      content.append(make('p','','今年的平安果活动已经结束。'));actions.append(control('回到院子',close));return;
+    }
+    const today=a.days.find(v=>v.day===y.day),count=a.days.length;
+    const repaint=()=>pageView(s,p,'apple'),valid=()=>visible(s,p)&&!p.pending&&s.yard.day===y.day;
+    const button=(t,fn,cls)=>control(t,el=>{if(valid())fn(el);},cls);
+    const top=make('div','yr-apple-date');
+    top.append(make('b','',appleLabel(y.day)),make('span','','12 月 20 日至次年 1 月 9 日'),make('strong','','平安果 × '+count));
+    const body=make('div','yr-apple-body'),days=make('div','yr-apple-grid'),right=make('section','yr-apple-wishes');
+    const focus=a.days.find(v=>v.day===p.appleFocus)||today;
+    for(let i=a.first;i<=a.last;i++){
+      const r=a.days.find(row=>row.day===i),d=new Date(i*86400000),n=d.getUTCDate();
+      const tile=r?button('',()=>{p.appleFocus=i;p.appleAsk='';repaint();},'yr-apple-cell filled'):make('div','yr-apple-cell');
+      const text=appleLabel(i)+(r?'　'+blessings[r.wish]:i===y.day?'　今天':'');
+      tile.setAttribute('aria-label',text);tile.title=text;
+      if(i===y.day)tile.classList.add('today');
+      if(r&&r===focus)tile.classList.add('selected');
+      tile.append(make('b','',i===a.first||n===1?d.getUTCMonth()+1+'/'+n:n));
+      if(r)tile.append(make('i',''));
+      else if(i===y.day)tile.append(make('span','','今天'));
+      days.append(tile);
+    }
+    const calendar=make('section','yr-apple-calendar');
+    const note=focus?appleLabel(focus.day)+'　'+blessings[focus.wish]+'　·　爱心 +1':'每天许一次愿，收下平安果和圣诞礼物';
+    calendar.append(days,make('div','yr-apple-history',note));
+    const gift=!!a.gift,ready=count>=a.need&&!gift;
+    function ask(value){p.appleAsk=value;p.appleFocus=null;repaint();}
+    function confirm(label,action,extra){
+      actions.append(button('再想想',()=>ask(''),'yr-light'),button(label,el=>submit(s,p,el,action,
+        {server:s.server,season:a.season,confirmed:true,...extra})));
+    }
+    if(p.appleAsk==='gift'&&ready){
+      right.append(make('h3','','圣诞大礼包'),make('i','yr-apple-present'),make('p','','集满五天啦！'),make('b','','领取后保留平安果'));
+      confirm('确认领大礼包','appleGift',{});
+    }else if(!today&&Object.hasOwn(blessings,p.appleAsk)){
+      right.append(make('h3','','今天的祝福'),make('i','yr-apple-large'),make('strong','',blessings[p.appleAsk]),
+        make('p','','平安果 × 1　爱心 +1'));
+      confirm('确认许愿','appleWish',{wish:p.appleAsk});
+    }else{
+      if(today){
+        right.append(make('h3','','今天已许愿'),make('i','yr-apple-large'),make('strong','',blessings[today.wish]),
+          make('p','',y.day===a.last?'愿祝福陪你一整年！':'明天再来看看吧！'));
+      }else{
+        right.append(make('h3','','选一句祝福'));
+        for(const [k,title] of Object.entries(blessings))right.append(button(title,()=>ask(k),'yr-apple-option'));
+      }
+      const t=gift?'已领圣诞大礼包':ready?'领取圣诞大礼包':'再收 '+(a.need-count)+' 天领大礼包';
+      actions.append(ready?button(t,()=>ask('gift')):make('strong','yr-apple-count',t),button('回到院子',close,'yr-light'));
+    }
+    body.append(calendar,right);
+    content.append(top,body,make('p','yr-apple-note','本地礼物　每天爱心 +1　·　集满 5 天另领小家经验 +20、快乐 +2、红花 +1'));
+  }
   function pageView(s,p,page){
     if(!visible(s,p))return;
     const garden=s.yard.garden,self=garden.self,own=s.owner===s.actor,level=flowerLevel(garden);
     const box=p.box,peer=p.peer||s.yard.owner,target=peer.account!==s.actor;
     p.page=page;p.revision=(p.revision||0)+1;
-    const title={weeds:own?'好友锄草':'帮朋友锄草',weedRank:'锄草排行板',share:'分享使者',claimed:'系统提示',result:'系统提示',flower:'我的小花',hive:'蜂巢储物柜',
+    const title={apple:'平安果的祝福',weeds:own?'好友锄草':'帮朋友锄草',weedRank:'锄草排行板',share:'分享使者',claimed:'系统提示',result:'系统提示',flower:'我的小花',hive:'蜂巢储物柜',
       guide:'小花攻略',records:'授粉记录',ranking:'勤劳蜜蜂榜'}[page];
     box.className='yr-window yr-page-'+page;
     box.setAttribute('aria-label',title);
@@ -285,7 +380,9 @@
       return false;
     };
     const collect=()=>button('摘果实 ×'+Math.min(100,self.fruit),el=>submit(s,p,el,'harvest',{harvested:self.harvested}));
-    if(page==='weeds'||page==='weedRank'){
+    if(page==='apple'){
+      appleView(s,p,content,actions);
+    }else if(page==='weeds'||page==='weedRank'){
       weedView(s,p,content,actions);
     }else if(page==='share'){
       if(!self.share&&own&&!target){
@@ -413,10 +510,15 @@
   }
   function render(s){
     const yard=s.yard,own=s.actor===s.owner;
-    const stamp=JSON.stringify([yard.day,yard.hearts,yard.envelope,yard.dirty,yard.garden,!!yard.weeds]);
+    const stamp=JSON.stringify([yard.day,yard.hearts,yard.envelope,yard.dirty,yard.garden,yard.apple,!!yard.weeds]);
     if(stamp===s.stamp)return;
     s.stamp=stamp;s.layer.replaceChildren();
     if(yard.garden)gardenSpots(s,yard.garden);
+    if(own&&yard.garden&&appleCalendar(yard)){
+      const fruit=spot(s,'apple','平安果的祝福',393,244,88,92,el=>open(s,'apple',el));
+      const box=yard.apple;
+      fruit.append(make('i',''),make('b','',box.days.length>=box.need&&!box.gift?'领大礼包':'平安果'));
+    }
     if(yard.garden&&yard.weeds){
       const text=own?'锄草排行':'帮忙锄草';
       const tuft=spot(s,'weeds',text,221,445,93,63,el=>open(s,'weeds',el));
@@ -432,7 +534,7 @@
   }
   function accept(s,data){
     if(!current(s))return false;
-    const y=data?.yard;
+    let y=data?.yard;
     if(y?.viewer!==s.actor||y?.owner?.account!==s.owner||!Array.isArray(y.hearts)||!Number.isSafeInteger(y.day)||
         (data.profile&&data.profile.account!==s.actor))throw Error('小家资料不匹配');
     if((s.yard?.garden||y.garden)&&(!y.garden?.self||!Number.isInteger(y.garden.level)||y.garden.level<0||y.garden.level>5))
@@ -440,6 +542,9 @@
     if(y.weeds&&(!Array.isArray(y.weeds.cells)||y.weeds.cells.length!==(s.actor===s.owner?0:9)||
        y.weeds.cells.some(v=>!Number.isInteger(v)||v< -1||v>3)||!Number.isSafeInteger(y.weeds.count)||!Number.isSafeInteger(y.weeds.limit)))
       throw Error('草地资料不完整，请稍后再试');
+    // A missing holiday calendar must not block regular garden interactions.
+    if(y.apple!==undefined&&(s.owner!==s.actor||!appleCalendar(y)))y={...y,apple:undefined};
+    const appleChanged=s.yard?.day!==y.day||JSON.stringify(s.yard?.apple)!==JSON.stringify(y.apple);
     const grassChanged=JSON.stringify(s.yard?.weeds)!==JSON.stringify(y.weeds);
     const changed=JSON.stringify(s.yard?.garden)!==JSON.stringify(y.garden);
     s.yard=y;
@@ -447,7 +552,8 @@
     if(!current(s))return false;
     render(s);
     const p=s.popup;
-    if(p&&(changed||grassChanged&&p.page==='weeds')&&y.garden&&!p.pending&&!['claimed','result'].includes(p.page))pageView(s,p,p.page);
+    if(p?.page==='apple'&&appleChanged){p.appleAsk='';p.appleFocus=null;}
+    if(p&&(changed||appleChanged&&p.page==='apple'||grassChanged&&p.page==='weeds')&&y.garden&&!p.pending&&!['claimed','result'].includes(p.page))pageView(s,p,p.page);
     root.BoxCitizenHud?.render?.();
     return true;
   }
@@ -457,6 +563,9 @@
     if(!current(s)||popup&&!visible(s,popup))return;
     const data=await root.BoxAPI.request('/api/yard/action',{method:'POST',body:{owner:s.owner,day,action,...more},
       adoptProfile:false,signal:s.controller.signal});
+    if(!current(s))return;
+    if((action==='appleWish'||action==='appleGift')&&!appleReceipt(s,data,action,day,more))
+      throw Error('正在核对平安果回执，请稍后查看日历。');
     if(!accept(s,data))return;
     if(action==='start'){
       const sweep=data.sweep;

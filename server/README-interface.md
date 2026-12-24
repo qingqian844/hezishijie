@@ -1354,3 +1354,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/life/catalog` 的 `fortuneSeeds` 提供三款种子，不列入市场。本人 `GET /api/farm` 的 `farm.fortuneGarden` 返回 `version, round, bags, collected, last`。每袋 `chances` 按种子目录顺序列出整数百分比。普通买卖拒绝活动作物。
 - `POST /api/farm/action` 的 `fortuneBag` 只收 `server, requestId, offerVersion, round, confirmed:true, currency:magic, bagId, unitPrice`。需同站本人农场。检查三个候选仓位后才抽，避免满仓改变概率。订单和轮次按本人分别唯一。原订单重试返回原 `fortune` 和当前农场状态。扣魔法水晶、加一颗种子和写入收据同事务，维护时仍可核对旧单。
 - `sow` 沿用 `cropId`。照料、移除和收获绑定 `plot, cropId, plantedAt`。采收时服务端在含增产的基础量上加 0 至 2 份，将 `id, fruit, base, bonus, quantity, before, after` 记入 `fortuneProduce`。重试原收获不会重抽或重记分。背包已收获栏读取独立库存，普通出售清单排除这三种货品。
+
+### 第 532 批 · 平安果日历与礼物
+
+- 本人的 `GET /api/yard` 在活动期才返回 `yard.apple`，含 `season, first, last, need, days, gift, presents`。日期按北京时间小家日号，季次按开始年份。好友院子不返回该字段。
+- `POST /api/yard/action` 的 `appleWish` 和 `appleGift` 都要求 `owner, day, season, server, confirmed:true`。前者再提交一个 `wish` 枚举值，允许 `peace, friends, family, dream`。只允许本人在当前站台的自己院子确认。过期、跨日、代领、改变已许的祝福和未满五天提前领礼均拒绝。
+- `yard_apples` 以账号、季次和日期唯一。大礼包另用槽位 −1，不消耗果实。奖励、收据、小家升级和存档同一事务。返回 `appleReceipt, replayed` 和当前院子，只有首次发放带 `homeReward`。中断后重读日历，错误回执不播放奖励。

@@ -19,12 +19,12 @@
       window.BoxYard.init();
     }}
     if(!yardStyle){
-      yardStyle=document.createElement('link');yardStyle.rel='stylesheet';yardStyle.href='local-yard.css?v=video-127';
+      yardStyle=document.createElement('link');yardStyle.rel='stylesheet';yardStyle.href='local-yard.css?v=video-532';
       yardStyle.onload=ready;yardStyle.onerror=()=>{yardStyle.remove();yardStyle=null;};
       document.head.appendChild(yardStyle);
     }
     if(!yardScript){
-      yardScript=document.createElement('script');yardScript.src='local-yard.js?v=video-511';
+      yardScript=document.createElement('script');yardScript.src='local-yard.js?v=video-532';
       yardScript.onload=ready;yardScript.onerror=()=>{yardScript.remove();yardScript=null;};
       document.body.appendChild(yardScript);
     }

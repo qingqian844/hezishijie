@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const {setup,settle}=require('./helpers/home-client-fixture.cjs');
 const source=readFileSync(require.resolve('../public/legacy/local-yard.js'),'utf8');
 
-function fixture(guest=false){
+function fixture(guest=false,server){
   const h=setup(),c=h.context,doc=c.document,viewer=h.profile.account,account=guest?'2244668':viewer;
   const owner={account,name:guest?'伙伴':h.profile.name,growth:{level:2,percent:95,growthRules:'local-yard-v1'}};
   const yard={day:21001,owner,viewer,eligible:false,envelope:true,dirty:true,hearts:guest?[0,1,2]:[0,1]};
@@ -16,6 +16,7 @@ function fixture(guest=false){
   doc.createElement=tag=>{
     const el=create(tag);el.classList.contains=name=>el.className.split(/\s+/).includes(name);el.style.setProperty=(k,v)=>{el.style[k]=v;};return el;
   };
+  if(server)h.profile.server=server;
   c.BoxSocial={ownerForScene:()=>account};c.BoxScenes.current='home';
   c.BoxOnline={async ensureSceneProfile(options){sync.push(options);assert.ok(options.isCurrent());}};
   c.BoxAPI.adopt=p=>{adopts.push(p);h.adopt(p);};
@@ -235,4 +236,62 @@ test('首次回家 · 等欢迎卡和经验飘字结束再进仙境，旧回执�
   await e.tick(2850);await e.tick(100);assert.equal(finished,false);
   await e.tick(2850);await e.tick(100);assert.equal(finished,true);
  }
+});
+
+function holiday(){
+  const first=Date.UTC(2012,11,20)/86400000;
+  return {day:first+4,garden:flower(),apple:{season:2012,first,last:first+20,need:5,days:[],gift:null,
+    presents:{appleWish:{love:1},appleGift:{leaf:20,happiness:2,redFlowers:1}}}};
+}
+test('平安果 · 选择、取消和重选不发单，确认只发一次，错误回执重读日历，来年换季',async()=>{
+  const e=fixture(false,7),yard=holiday();
+  await e.ack(0,{yard});e.get('.yt-apple').click();
+  assert.equal(e.select('.yr-apple-cell').length,21);
+  assert.equal(e.get('.yr-apple-count').textContent,'再收 5 天领大礼包');
+  hit(e,'梦想成真');hit(e,'再想想');hit(e,'全家快乐');
+  assert.deepEqual(e.posts(),[]);
+  const go=hit(e,'确认许愿');go.click();await settle();
+  assert.deepEqual(e.posts(),['appleWish']);
+  assert.deepEqual({...e.requests[1].options.body},{action:'appleWish',server:7,owner:e.viewer,
+    confirmed:true,season:2012,day:yard.day,wish:'family'});
+  const at=yard.day*86400000;
+  const r={action:'appleWish',id:'r1',server:7,count:1,at,day:yard.day,season:2012,wish:'family',reward:{love:1}};
+  const old={...yard,apple:{...yard.apple,days:[r]}};
+  const profile={...e.profile,scene:'home',server:7,revision:2,visitOwner:e.viewer};
+  await e.ack(1,{yard:old,serverTime:at,profile,homeReward:{love:1},replayed:false,
+    appleReceipt:{...r,wish:'peace'}});
+  assert.equal(e.adopts.length,0);assert.equal(e.get('.yard-reward'),null);
+  assert.equal(e.requests[2].url,'/api/yard?owner='+e.viewer);assert.match(e.get('.yr-status').textContent,/回执/);
+  await e.ack(2,{yard:old});
+  assert.match(e.get('.yr-apple-history').textContent,/12月24日.*全家快乐/);
+  assert.match(e.get('.yr-apple-wishes').textContent,/今天已许愿/);
+  go.click();await settle();assert.deepEqual(e.posts(),['appleWish']);
+  [...e.intervals][0]();await e.ack(3,{yard:{...old,day:yard.day+1}});
+  hit(e,'平平安安');
+  [...e.intervals][0]();await e.ack(4,{yard:{garden:flower(),day:old.apple.last+1}});
+  assert.equal(e.get('.yt-apple'),null);assert.match(e.get('.yr-content').textContent,/活动已经结束/);
+  hit(e,'回到院子');assert.equal(e.get('.yr-window'),null);
+  assert.deepEqual(e.posts(),['appleWish']);
+});
+
+test('平安果 · 访客、误报天数、缺少祝福或奖励异常均隐藏入口，其余院子照用',async()=>{
+  for(const [guest,change] of [[true,()=>{}],[false,a=>a.need=1],[false,a=>a.presents.appleWish.love=100],
+     [false,a=>a.days.push({day:a.first})],[false,a=>delete a.gift],[false,a=>a.last++]]){
+    const e=fixture(guest,1),yard=holiday();change(yard.apple);await e.ack(0,{yard});
+    assert.equal(e.get('.yt-apple'),null);assert.ok(e.get('.yt-flower'));assert.deepEqual(e.posts(),[]);
+  }
+});
+
+test('平安果 · 只在完整回执后亮起一天和爱心，切场后不再显示原日历',async()=>{
+  const e=fixture(false,1),yard=holiday();
+  await e.ack(0,{yard});e.get('.yt-apple').click();hit(e,'友谊长久');hit(e,'确认许愿');await settle();
+  const at=yard.day*86400000,profile={...e.profile,scene:'home',revision:2,server:1,visitOwner:e.viewer};
+  const r={action:'appleWish',id:'r2',server:1,day:yard.day,count:1,season:2012,at,wish:'friends',reward:{love:1}};
+  assert.equal(e.get('.yard-reward'),null);
+  await e.ack(1,{appleReceipt:r,yard:{...yard,apple:{...yard.apple,days:[r]}},homeReward:r.reward,
+    profile,serverTime:at,replayed:false});
+  assert.equal(e.adopts.length,1);assert.equal(e.get('.yard-reward').getAttribute('aria-label'),'爱心 +1');
+  assert.match(e.get('.yr-apple-date').textContent,/平安果 × 1/);
+  e.c.BoxScenes.current='1';e.fire('box:scenechanged');assert.equal(e.get('.yr-window'),null);
+  assert.equal(e.get('.yt-apple'),null);
 });

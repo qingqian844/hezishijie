@@ -158,3 +158,42 @@
 .yr-weeds-top li{list-style:decimal;line-height:35px}
 .yr-weeds-top b{float:right;color:#914618}
 .yr-weeds-top .yr-mine{color:#34711b}
+.yr-apple{display:flex;align-items:center;flex-direction:column;justify-content:flex-end}
+.yr-apple i,.yr-apple-large,.yr-apple-cell i,.yr-apple-present{display:block;background:url(life/yard/apple.svg) center/contain no-repeat}
+.yr-apple i{width:75px;height:77px;margin-bottom:-9px;filter:drop-shadow(0 3px 2px #3d60106b)}
+.yr-apple b{position:relative;padding:0 8px;font:bold 15px/21px "Microsoft YaHei",sans-serif;background:linear-gradient(#fc5243,#bd192a);color:#fff9ac;border:2px solid #fff8c1;box-shadow:0 2px 3px #49301766;text-shadow:0 1px #8e180c;border-radius:20px}
+.yr-window.yr-page-apple{
+ width:707px;padding:15px 23px 10px;border:5px solid #92361d;background:linear-gradient(#db493a,#ac1e27 62px,#ffdd8b 63px,#fff4ca 80%,#ffe4a9);
+ box-shadow:inset 0 0 0 4px #fff2a2,0 4px #83271d,0 9px 24px #3c271969
+}
+.yr-page-apple h2{color:#fff27a;text-shadow:0 2px #852517;font-size:27px;letter-spacing:4px;margin:0 0 9px}
+.yr-page-apple .yr-close{right:13px;top:13px;background:#ffefc0;color:#ae3124;border-color:#973612}
+.yr-apple-date{padding:0 17px;background:linear-gradient(#287859,#0c5744);box-shadow:0 2px #704524;color:#fff;border:3px solid #ffe59b;display:flex;align-items:center;justify-content:space-between;height:38px;line-height:38px;border-radius:20px;font-size:16px}
+.yr-apple-date b{color:#fffac4;font-size:18px;width:106px}
+.yr-apple-date strong{padding-left:34px;background:url(life/yard/apple.svg) left center/32px 33px no-repeat;color:#fff98d;min-width:86px}
+.yr-apple-body{display:grid;grid-template-columns:minmax(0,1fr) 196px;gap:11px;margin-top:12px}
+.yr-apple-calendar,.yr-apple-wishes{background:#fffbe6;border-radius:17px;border:3px solid #e4a34d;box-shadow:0 2px #bd6f2a,inset 0 0 0 3px white;padding:10px}
+.yr-apple-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.yr-page-apple .yr-apple-cell{position:relative;height:61px;box-sizing:border-box;padding:0;margin:0;border:2px solid #e6d6ad;background:#fbf0cf;border-radius:12px;color:#945526;font:bold 15px/19px "Microsoft YaHei",Arial,sans-serif}
+.yr-apple-cell b{position:absolute;top:1px;left:0;right:0}
+.yr-apple-cell.today{background:#ffe381;border-color:#df7423;color:#923308}
+.yr-apple-cell span{display:block;margin-top:25px;font-size:15px}
+.yr-apple-cell.filled{background:#e3f2c7;border-color:#7bad55;color:#286133}
+.yr-apple-cell.filled.selected{background:#ffe68d;border-color:#df5622}
+.yr-apple-cell i{position:absolute;bottom:0;left:0;right:0;height:39px}
+.yr-apple-history{font-size:16px;font-weight:bold;background:#f4e7c4;color:#74411c;border-radius:13px;line-height:31px;margin-top:9px}
+.yr-apple-wishes{display:flex;flex-direction:column;gap:9px;justify-content:center;align-items:center;background:linear-gradient(#e4f8ff,#fffee8 47%,#d8f0ca);border-color:#61967a}
+.yr-apple-wishes h3{color:#215e4a;letter-spacing:1px;font:bold 20px/28px "Microsoft YaHei",sans-serif;margin:0}
+.yr-apple-large,.yr-apple-present{width:121px;height:113px;filter:drop-shadow(0 2px 1px #7d482637)}
+.yr-apple-present{background-image:url(life/yard/sharebox.svg)}
+.yr-apple-wishes strong{font-size:21px;line-height:29px;color:#b42c24;letter-spacing:2px}
+.yr-apple-wishes p{margin:0;font-size:16px;line-height:24px}
+.yr-page-apple .yr-apple-option{border-radius:21px;background:linear-gradient(white,#ffefbd);box-shadow:inset 0 0 0 2px white,0 2px #9d6427;border:2px solid #cc873f;color:#80471f;width:135px;line-height:35px;font-size:17px;letter-spacing:3px}
+.yr-page-apple .yr-apple-option:enabled:hover{background:#ffd671;color:#882319}
+.yr-page-apple p.yr-apple-note{color:#783d18;margin:11px 0 4px;font-size:16px;line-height:23px}
+.yr-page-apple .yr-actions{margin:8px 0 1px;gap:18px}
+.yr-apple-count{font-size:17px;color:#932d21;display:inline-block;padding-left:39px;background:url(life/yard/sharebox.svg) left center/34px 31px no-repeat;line-height:37px}
+.yr-page-apple .yr-actions button{min-width:119px;font-size:18px}
+.yr-page-apple .yr-cta{background:linear-gradient(#fa6244,#c9251e);text-shadow:0 1px #8b2517;color:#fff8c1;border-color:#a42d1e;box-shadow:0 2px #a12e10,inset 0 2px 1px #ffae85}
+.yr-page-apple .yr-footer{min-height:21px;margin-top:5px}
+.yr-page-apple .yr-status{font-size:15px;margin:0;line-height:21px;color:#185940}
