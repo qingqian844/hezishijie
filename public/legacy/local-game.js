@@ -1133,6 +1133,12 @@
         !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>ids.includes(String(row[0]))))return;
       return locatePurchasedHat(v,ids);
     }
+    if(rule==='winterEggs'){
+      if(!winterRoom()||!journeyActor(target)||!['1','5','7'].includes(v)||
+         $('#game2 iframe')?.getAttribute('src')!==winterPage)return;
+      closeFrame();stop();if(v!==scene)return topTrip(v);
+      return;
+    }
     if(rule==='stationTree'){
       if(scene!=='1'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==stationTreeUrl)return;
       if(v==='home'){closeFrame();stop();return window.BoxSocial?.goHome?.();}
@@ -2148,6 +2154,12 @@
     return topTrip('book',()=>window.onSceneHotspot('mook','盒子MOOK'));
   }
   function shelfItems(page){
+    if(page==='winter')return [
+      ['圣诞树的魔咒','到中央车站领帽和编织圣诞袜','canvas/station-tree/tree.svg',
+        ()=>topTrip('1',()=>window.onSceneHotspot('holidayTree','神奇圣诞树'))],
+      ['元旦乐翻天','去找福蛋，收集幸运星','canvas/winter-eggs/egg.svg',openWinterEggs],
+      ['平安果的祝福','回小家院子找平安果','life/yard/apple.svg',()=>window.BoxSocial?.goHome?.()]
+    ];
     if(page==='college')return [
       ['新蛋上路','练习换场景、买东西、戴帽子','UI/gui/guide.svg',()=>window.BoxHandbook?.open('newcomer')],
       ['盒子职业','学足球、做菜，试试游戏、救援和赛车','UI/bb_button/profession.png',()=>$('#professionBtn').click()],
@@ -2182,13 +2194,14 @@
       ['大闹三国宝典','穿越图、体验任务、黄巾怪与华雄','UI/gui/scroll.png',()=>showTopShelf('saga')]
     ];
   }
-  function showTopShelf(page){
-    const college=page==='college',button=$(college?'#tbCollege':'#tbTower');
-    closeAll();stop();
-    const panel=document.createElement('section'),title=college?'盒子学院':page==='saga'?'大闹三国宝典':'昆塔';
+  function showTopShelf(page,peek=false){
+    const college=page==='college',winter=page==='winter';
+    const button=$(winter?'#tbWinter':college?'#tbCollege':'#tbTower');
+    if(!peek){closeAll();stop();}
+    const panel=document.createElement('section'),title=winter?'双诞嘉年华':college?'盒子学院':page==='saga'?'大闹三国宝典':'昆塔';
     panel.id='topShelf';panel.className='top-shelf '+page;
     panel.setAttribute('role','group');panel.setAttribute('aria-label',title);
-    const state=topShelf={button,panel,context:npcSyncIdentity()};
+    const state=topShelf={button,panel,context:npcSyncIdentity(),peek};
     button.setAttribute('aria-expanded','true');button.setAttribute('aria-controls',panel.id);
     const controls=[];
     function control(label,cls,run){
@@ -2225,7 +2238,12 @@
       const i={ArrowDown:index+1,ArrowUp:index-1,Home:0,End:controls.length-1}[e.key];
       if(Number.isInteger(i)){e.preventDefault();controls[(i+controls.length)%controls.length].focus();}
     };
-    $('#topBar').append(panel);controls[0].focus();
+    $('#topBar').append(panel);
+    if(peek){
+      state.focus=()=>{state.peek=false;stop();controls[0].focus();};
+      panel.onpointerleave=hideWinterPeek;
+      panel.onfocusin=()=>{state.peek=false;};
+    }else controls[0].focus();
   }
   function topButton(id,label,run,expand=false){
     const button=$('#'+id);if(!button)return;
@@ -2234,7 +2252,7 @@
     if(expand)button.setAttribute('aria-expanded','false');
     button.onclick=()=>{
       if(npcPageHidden||window.BoxTravel?.active||window.BoxScenes?.loading)return;
-      if(topShelf?.button===button)return closeTopShelf(true);
+      if(topShelf?.button===button)return topShelf.peek?topShelf.focus():closeTopShelf(true);
       yinweiOpening?.cancel();
       const denied=id==='tbTower'&&mapPermission('9');
       if(denied)return modal('昆塔',denied);
@@ -2264,6 +2282,26 @@
     stop();return openYinweiFrame(achievementPage,'成就达人',scene);
   });
   activityLabel(window.BoxAPI.getProfile());
+  // The 2012 guide opens this shelf on hover. A click, touch or keyboard
+  // press pins it. Passing the pointer over the tree never closes other UI.
+  function hideWinterPeek(){
+    const state=topShelf;
+    if(!state?.peek)return;
+    setTimeout(()=>{
+      if(topShelf===state&&state.peek&&!state.button.matches?.(':hover')&&!state.panel.matches?.(':hover'))closeTopShelf();
+    },240);
+  }
+  const winterButton=$('#tbWinter');
+  topButton('tbWinter','双诞嘉年华',()=>{if(winterRoom())showTopShelf('winter');},true);
+  if(winterButton){
+    winterButton.onpointerenter=e=>{
+      if(e.pointerType!=='mouse'||!winterRoom()||topShelf||npcPageHidden||window.BoxTravel?.active||
+         window.BoxScenes?.loading||yinweiOpening||$('#game2 iframe')||
+         panels.some(id=>$('#'+id)?.style.display==='block')||document.querySelector('.swal-overlay--show-modal'))return;
+      showTopShelf('winter',true);
+    };
+    winterButton.onpointerleave=hideWinterPeek;
+  }
   topButton('tbSports','争霸赛分榜',()=>openSports(true));
   topButton('tbTower','昆塔 · 使命之塔',()=>showTopShelf('tower'),true);
   topButton('openMall','盒子商城',()=>openFrame('canvas/mall/mall.html','盒子商城'));
@@ -3088,6 +3126,12 @@
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
   const treasureUrl='canvas/treasure/index.html?v=video-517';
+  function winterRoom(){return ['1','4','5','7','9','midao','square'].includes(scene);}
+  const winterPage='canvas/winter-eggs/index.html?v=video-537';
+  function openWinterEggs(){
+    if(!winterRoom())return;
+    stop();return openYinweiFrame(winterPage,'元旦乐翻天',scene);
+  }
   const stationTreeUrl='canvas/station-tree/index.html?v=video-535';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-492';
@@ -3336,6 +3380,8 @@
       if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
       if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级装备',scene);}
     }
+    if((id==='stationEgg'&&scene==='1')||(id==='villageEgg'&&scene==='5')||
+       (id==='wetlandEgg'&&scene==='7'))return openWinterEggs();
     if(id==='holidayTree'&&scene==='1'){stop();return openYinweiFrame(stationTreeUrl,'神奇圣诞树','1');}
     if(id==='stationWitch'&&scene==='1')return openEnvoy('witch');
     if(id==='augustBasket'&&scene==='1'){stop();return openYinweiFrame(stationBasketUrl,'八一小篮筐','1');}

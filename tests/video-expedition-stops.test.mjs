@@ -391,6 +391,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
             assert.equal(id,'4');assert.equal(type,'panel');
             assert.match(value,/^canvas\/envoy-sale\/index\.html\?v=video-\d+$/);
           }
+          if(['stationEgg','villageEgg','wetlandEgg'].includes(op.id)){
+            assert.equal(op.id,({'1':'stationEgg','5':'villageEgg','7':'wetlandEgg'})[id]);
+            assert.equal(type,'panel');assert.match(value,/^canvas\/winter-eggs\/index\.html\?v=video-\d+$/);
+          }
           if(op.id==='craterSite'){
             assert.equal(id,'beach');assert.equal(type,'panel');
             assert.match(value,/^canvas\/crater-rescue\/index\.html\?v=video-\d+$/);

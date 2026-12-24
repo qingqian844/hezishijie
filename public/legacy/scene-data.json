@@ -92,6 +92,11 @@
         "id": "holidayTree",
         "type": 0,
         "label": "神奇圣诞树"
+      },
+      {
+        "id": "stationEgg",
+        "type": 0,
+        "label": "福蛋"
       }
     ],
     "doors": [
@@ -1882,6 +1887,11 @@
         "id": "villageStarRain",
         "type": 0,
         "label": "星星雨"
+      },
+      {
+        "id": "villageEgg",
+        "type": 0,
+        "label": "福蛋"
       }
     ],
     "doors": [
@@ -2337,6 +2347,11 @@
         "id": "pearlFind7",
         "type": 0,
         "label": "拾取马马哈鱼"
+      },
+      {
+        "id": "wetlandEgg",
+        "type": 0,
+        "label": "福蛋"
       }
     ],
     "doors": [

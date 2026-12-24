@@ -1380,3 +1380,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 农场目录增加 cabinSeed 和只兑换的背景 christmas，均不在市场出售。本人农场的 deer 按服务器时间给出 day、window、claimed、种子 stock、收获 collected、背景 leaseUntil、还可增加的整天数 available、下一笔 round 与最近一次兑换 last。访客看得到正在展示的背景，拿不到 deer 或小屋种子库存。
 - `POST /api/farm/action` 使用 action=deerSeed 加 day（北京日序）领种，或 action=deerDays 加 quantity、round、leaseUntil（无有效期时为 null）兑换。两者都要本人在场、站台 server、confirmed=true 与 requestId。结果的 deer 为本次收据，farm.deer 为最新进度。相同请求重试可核对原单。按同人同日、同人同次序和操作编号分别约束，续期前复核期限。
 - 播种用 christmas-cabin，照料、移除和收获核对田块、作物和本次播种时间。收获额外返回 cabins 的 before、quantity 和 after，经验、头绳和已报名的当期成绩随原收据一起写入。背景入仓与扣小屋同一事务，setLandscape 单独启用或取消。
+
+### 第 537 批 · 双诞福蛋记录
+- `GET /api/winter-eggs` 只在本人已连接的 1、4、5、7、9、midao、square 返回 profile、serverTime 与 festival。活动季按北京时间 12 月 20 日到次年 1 月 9 日，window 给出 season、first、last。场景进度 eggs 按 1、5、7 排列，visit 是当天本处收据或 null。stars 从本季记录统计，活动外不载入旧季。
+- `POST /api/winter-eggs/action` 仅收 action 为 pray 或 bless、scene、server、day、confirmed 为 true 及 requestId。服务端核对当前会话、公共场景和站台。winter_eggs 以角色、北京日、场景唯一，另约束角色和请求号。相同操作可跨日核原单，改动作或地点拒绝，换站台不能多领。掉落和第三次补偿在同一事务决定。客户端不提交中奖数，福蛋不动普通背包、货币或职业活力。

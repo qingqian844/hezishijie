@@ -509,7 +509,7 @@ function shelfControl(e,label){
 }
 function toolbarGame(room='coffee2'){
  const e=setup({scene:room}),scope=yinweiScene(e,{ready:true});
- for(const id of ['tbCollege','tbTower','tbMember','tbAdventure','openMall','professionBtn','tangBtn']){
+ for(const id of ['tbWinter','tbCollege','tbTower','tbMember','tbAdventure','openMall','professionBtn','tangBtn']){
   const node=e.node('#'+id);node.click=()=>node.onclick();
  }
  e.ctx.BoxScenes.load(room);e.ctx.BoxOnline.room.scene=room;
@@ -2527,5 +2527,35 @@ test('圣诞袜 · 配方只带路，按本人和车站确认材料出处与体�
    await e.loadAssets();e.tick(8000);await flush();
    assert.equal(e.ctx.BoxScenes.current,dest);assert.equal(e.requests.length,0);
   }
+ }
+});
+
+test('双诞嘉年华 · 悬停预览，触屏和键盘固定三项菜单，福蛋入口按地点打开',async()=>{
+ const path='winter-eggs/index.html?v=video-537';
+ const {e,click,confirm}=toolbarGame('1'),tree=e.node('#tbWinter');
+ tree.onpointerenter({pointerType:'touch'});assert.equal(tree.getAttribute('aria-expanded'),'false');
+ tree.onpointerenter({pointerType:'mouse'});assert.equal(tree.getAttribute('aria-expanded'),'true');
+ const old=shelfControl(e,'元旦乐翻天');shelfControl(e,'圣诞树的魔咒');shelfControl(e,'平安果的祝福');
+ tree.onpointerleave();e.tick(300);assert.equal(tree.getAttribute('aria-expanded'),'false');
+ old.onclick();assert.equal(e.requests.length,0);
+ tree.onkeydown({key:'ArrowDown',preventDefault(){},stopPropagation(){}});
+ assert.equal(tree.getAttribute('aria-expanded'),'true');click('元旦乐翻天');await confirm('1',path);
+ for(const [id,room] of [['stationEgg','1'],['villageEgg','5'],['wetlandEgg','7']]){
+  const x=toolbarGame(room);x.e.ctx.onSceneHotspot(id,'福蛋',{scene:room});await x.confirm(room,path);
+ }
+ const outside=toolbarGame('home');outside.open('tbWinter');
+ assert.equal(outside.e.node('#tbWinter').getAttribute('aria-expanded'),'false');assert.equal(outside.e.requests.length,0);
+});
+test('双诞嘉年华 · 只接受本人的福蛋页前往三处公共场景，不代替许愿或跳转到小家',async()=>{
+ const src='canvas/winter-eggs/index.html?v=video-537';
+ const {e,scope,frame,send}=sagaRoute(src,'1','winterEggs');
+ for(const wrong of [{scene:'5'},{server:20},{account:'other'}])send('7',wrong);
+ send('7',{},{origin:'null'});send('7',{},{source:{}});send('home');send('4');send('9');
+ assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+ send('7');await e.loadAssets();e.tick(8000);await flush();
+ assert.equal(e.ctx.BoxScenes.current,'7');assert.equal(scope.frame(),null);
+ assert.ok(e.requests.every(r=>!r.path.includes('winter-eggs')));
+ for(const x of [sagaRoute(src,'home','winterEggs'),sagaRoute(src+'#other','1','winterEggs')]){
+  x.send('7');assert.equal(x.scope.frame(),x.frame);
  }
 });

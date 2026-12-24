@@ -1,0 +1,17 @@
+body{--ink:#77331e;--paper:#fff6d6;--line:#983722;--head:#ac2b1f;--shadow:#773320;--label:#ffedbf}
+main{background:radial-gradient(ellipse at 50% 35%,#fff9df 45%,#ffe3a0);position:relative}
+h1::before,h1::after{content:"✦";color:#ed9229;padding:0 14px}
+#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:2px 4px 6px}
+.place{display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+ border:3px solid #df9d4a;border-radius:23px;box-shadow:0 3px #c57a2b,inset 0 0 0 3px #fff;
+ background:linear-gradient(#fffdf4,#fff1c7);padding:7px 4px 12px;gap:3px}
+.place.here{background:linear-gradient(#eefffd,#c5f4e1);border-color:#429581;box-shadow:0 3px #196f65,inset 0 0 0 3px white}
+.place h2{font-size:20px;margin:0}.here h2{color:#126754}
+.place small{font-size:14px}.place strong{font-size:17px}
+.egg{width:102px;height:105px;background:url("egg.svg") center/contain no-repeat;filter:drop-shadow(0 3px 2px #74411c44)}
+.place:nth-child(2) .egg{filter:hue-rotate(-27deg)}.place:nth-child(3) .egg{filter:hue-rotate(23deg)}
+.place.visited .egg{opacity:.75;filter:saturate(.58)}
+.place .choices{display:flex;gap:10px;min-height:43px;align-items:center}
+.choices span{padding:5px 21px;background:#fffdf4;border-radius:18px;font-weight:bold;color:#39774c}
+#nav strong{padding:7px 16px;border-radius:19px;background:#fff8d9;border:2px solid #da9746;color:#943914}
+#hint{font-size:17px}#rules{max-width:750px}

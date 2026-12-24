@@ -790,3 +790,19 @@ body.box-farm-active #mapContainer #topBar #tbAchievement[data-room=farm]{
  background:url("canvas/summer-stars/bottles.svg") center top/35px 31px no-repeat,
  linear-gradient(transparent 28px,#237487 28px);box-shadow:0 2px #ffeb9a
 }
+
+/* The three holiday choices share a small tree on the public map. */
+#topBar #tbWinter{display:none}
+#mapContainer:is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="7"],[data-scene-id="9"],[data-scene-id="midao"],[data-scene-id="square"]) #topBar #tbWinter{
+ display:block;left:706px;top:49px;width:77px;height:29px;padding:0 3px 0 25px;
+ background:#ae2825 url("canvas/station-tree/tree.svg") 1px center/27px auto no-repeat;
+ border:2px solid #ffe299;border-radius:18px;color:#fffddb;font:900 15px/24px "Microsoft YaHei",sans-serif;
+ text-shadow:0 1px #72311c;box-shadow:0 2px 2px #44201299,inset 0 1px 3px #fff8
+}
+#topBar #tbWinter:is(:hover,:focus-visible,[aria-expanded=true]){background-color:#d74231;outline:2px solid white}
+#topBar #topShelf.winter{left:609px;top:88px}
+#mapContainer>.winter-egg{position:absolute;z-index:185;cursor:pointer;filter:drop-shadow(0 2px 2px #33241355)}
+.winter-egg::before{content:"";position:absolute;inset:0 0 17px;background:url("canvas/winter-eggs/egg.svg") center bottom/contain no-repeat}
+.winter-egg::after{content:"福蛋";position:absolute;bottom:0;left:5px;right:5px;text-align:center;font:900 14px/18px "Microsoft YaHei",sans-serif;
+ background:#a82325;color:#fff9cb;border:2px solid #ffe197;border-radius:12px;text-shadow:0 1px #722}
+.winter-egg:is(:hover,:focus-visible){filter:brightness(1.12) drop-shadow(0 0 6px #fffb9b)}
