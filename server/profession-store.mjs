@@ -262,5 +262,14 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
       return response(profile,time,{outcome,receiptId,message:courseCompleted?'课程学完了！':earnedStar?'点亮第 '+earnedStar+' 颗星！':'第 '+completed+' 课学习完成'});
     });
   }
-  return {professionCatalog,getProfessions,professionAction};
+  // A hammer uses the existing clock and invalidates old refill quotes.
+  // It must not create a course session or advance the day's lesson count.
+  function hammerVitality(account,time,spendOne=false){
+    const current=energy(account,time),value=current.vitality.value;
+    if(!spendOne)return value;
+    if(value<1)fail(409,'VITALITY_LOW','打造需要 1 点活力，请等活力恢复。');
+    saveEnergy(account,time,current,value-1,current.anchor);
+    return value-1;
+  }
+  return {professionCatalog,getProfessions,professionAction,hammerVitality};
 }

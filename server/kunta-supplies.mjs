@@ -64,6 +64,9 @@ function stockCard(state,item){
  if(!Number.isSafeInteger(n)||n<0||n+item.uses>100)error('LIMIT','这种战斗卡最多累计 100 次');
  return bag[item.itemId]=n+item.uses;
 }
+export function stockWinterCard(state){
+ return stockCard(state,card(ENVOY_CARD));
+}
 export function stockSaleCard(state){
  return stockCard(state,card('60000003'));
 }

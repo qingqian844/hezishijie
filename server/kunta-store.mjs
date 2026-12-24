@@ -1,6 +1,6 @@
 import {battleHours,summerBattle,doubleOrdersUntil,dungeonHours} from './battle-hours.mjs';
 import {randomUUID} from 'node:crypto';
-import {PILLOW,pillowView,claimPillow,ENVOY_CARD,claimEnvoyCard,stockSaleCard,provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
+import {PILLOW,pillowView,claimPillow,ENVOY_CARD,claimEnvoyCard,stockWinterCard,stockSaleCard,provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
 import {createAchievements} from './kunta-achievements.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {HONEY_AMBER,mineralFor} from './mining-catalog.mjs';
@@ -135,6 +135,29 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
   if(!event(account,'ghost-party',itemId,{itemId,instanceId:made.instanceId}))fail(409,'GHOST_PARTY_OWNED','已经兑换过这件装备。');
   state.revision++;write(account,state);
   return {revision:state.revision};
+ }
+ // Private callback. The ticket and the three rolls belong to the hammer,
+ // never to the client. A null result means the farm receives the prize.
+ function grantWinterPrize(account,hammer,roll,time){
+  const state=read(account);
+  if(!state)return null;
+  idle(account);
+  const bag=items(account);
+  deriveKuntaCombat(state,bag);
+  const rare=['relic:61020007','relic:61020012','relic:61020042'].filter(id=>!bag.some(r=>r.item_id===id));
+  let reward;
+  if(roll<10&&rare.length){
+   const itemId=rare[roll%rare.length],item=KUNTA_ITEM_BY_ID.get(itemId);
+   const made=grant(account,state,itemId,'winter-gold:'+hammer);
+   reward={kind:'relic',itemId,name:item.name,quantity:1,instanceId:made.instanceId,level:item.levelReq};
+  }else if(roll<50&&(state.cardStock?.[ENVOY_CARD]??0)<100){
+   const left=stockWinterCard(state);
+   reward={kind:'card',itemId:ENVOY_CARD,name:'1次双倍经验卡',quantity:1,left};
+  }else return null;
+  if(!Number.isSafeInteger(state.revision+1))fail(409,'KUNTA_STATE_INVALID','请核对隐卫记录。');
+  if(!event(account,'winter-gold',hammer,reward,time))fail(409,'KUNTA_WINTER_PRIZE','请核对原来的金蛋收据。');
+  state.revision++;write(account,state);
+  return {reward,revision:state.revision};
  }
  function creditOathExperience(account,giftId,amount){
   const state=read(account);
@@ -903,5 +926,5 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
  }
  const achievements=createAchievements({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,
   read,write,items,idle,grant,persist,reserved:reservedHat});
- return {...achievements,getFortune,fortuneAction,...bounties,...trailGifts,...crater,buySaleCard,recordRingTitle,grantPartyRelic,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {...achievements,getFortune,fortuneAction,...bounties,...trailGifts,...crater,buySaleCard,recordRingTitle,grantPartyRelic,grantWinterPrize,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

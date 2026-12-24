@@ -15,3 +15,36 @@ h1::before,h1::after{content:"✦";color:#ed9229;padding:0 14px}
 .choices span{padding:5px 21px;background:#fffdf4;border-radius:18px;font-weight:bold;color:#39774c}
 #nav strong{padding:7px 16px;border-radius:19px;background:#fff8d9;border:2px solid #da9746;color:#943914}
 #hint{font-size:17px}#rules{max-width:750px}
+.gold-row,.materials{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gold-row{min-height:170px;border-radius:24px;border:3px solid #9d2f26;
+ background:radial-gradient(ellipse at 50% 135%,#ffa42f 15%,#ef5032 54%,#a5212c 96%);
+ box-shadow:inset 0 0 0 3px #ffb844,0 3px #79261c;padding:0 7px 7px;align-items:end}
+button.gold-egg,button.gold-egg:disabled{position:relative;margin:0 auto;padding:3px 20px;
+ min-width:164px;font-size:16px;border-radius:24px;line-height:19px}
+button.gold-egg::before{content:"";position:absolute;bottom:22px;left:50%;margin-left:-76px;width:152px;height:140px;
+ background:url("gold.svg") center/contain no-repeat;filter:drop-shadow(0 3px 3px #74242066)}
+button.gold-egg:disabled{color:#ffe2a9;background:#9f2a22;border-color:#ed9458;opacity:1;filter:none;box-shadow:none}
+button.gold-egg:enabled:hover::before,button.gold-egg:focus-visible::before{transform:rotate(-6deg) translateY(-3px)}
+.material{display:flex;flex-direction:column;justify-content:center;align-items:start;position:relative;padding:6px 5px 6px 54px;
+ background:linear-gradient(#fffcf0,#ffefc2);border-radius:19px;border-color:#c47a32;box-shadow:0 3px #b26623,inset 0 1px white}
+.material small{font-size:14px;margin-top:5px;font-weight:500}
+.material::before{content:"";position:absolute;left:6px;top:50%;transform:translateY(-50%);width:42px;height:42px;
+ background:url("materials.svg") 0 center/126px 42px no-repeat}
+.material.enough{color:#165e48;background:linear-gradient(#eeffef,#c8f8ce);border-color:#4f9972;box-shadow:0 3px #377452,inset 0 1px white}
+.material.gem::before{background-position:center}.material.star::before{background-position:right center}
+#nav .hammer,.forge{position:relative;padding-left:45px}
+#nav .hammer::before,.forge::before{content:"";position:absolute;top:0;bottom:0;left:5px;width:35px;background:url("hammer.svg") center/contain no-repeat}
+.gift{grid-column:1/-1;text-align:center;display:grid;justify-items:center;align-items:center;align-content:center;gap:6px;
+ background:radial-gradient(ellipse at center,#fffacb 10%,#ffdb72 80%);border-radius:24px;border:3px solid #ea9830;box-shadow:inset 0 0 0 5px #fff8be}
+.prize-image{height:145px;width:155px;background:url("gold.svg") center/contain no-repeat;filter:drop-shadow(0 4px 4px #67270059)}
+.gift strong{font-size:28px;color:#ac2b1f;text-shadow:1px 2px white}
+.gift span{font-size:17px;font-weight:bold}
+.gift.seed .prize-image{background-image:url("../../life/episode2/seed-ordinary-strawberry-v1.png")}
+.gift.card .prize-image::before{content:"经验 ×2";display:block;transform:rotate(-9deg);margin:30px auto 0;padding:12px 0;width:136px;
+ border:5px double #ffefa9;border-radius:14px;color:white;box-shadow:0 4px #783416;
+ background:linear-gradient(#27bbbd,#1662a2);font:900 25px/40px "Microsoft YaHei",sans-serif}
+.gift.card .prize-image{background:none}
+@media (prefers-reduced-motion:no-preference){
+ .gift .prize-image{animation:egg-prize .42s ease-out}
+ @keyframes egg-prize{0%{transform:translateY(16px) scale(.8)}70%{transform:translateY(-7px) scale(1.04)}}
+}

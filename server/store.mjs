@@ -423,7 +423,6 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const {activeTrial,trialPeriods,...trial}=createDreamTrial({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining});
-  const winterEggs=createWinterEggs({db,run,requireProfile,getLiveActor,transaction,now,isDeploymentDraining});
   const {greet:holidayGreeting,...stationTree}=createStationTree({db,now,run,activeTrial,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const stationBasket=createStationBasket({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
@@ -510,7 +509,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const festival=createFestivalStore({db,one,run,transaction,requireProfile,persist,getLiveActor,
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const hatSkills=createHatSkillStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked:social.isSocialBlocked});
-  const professions=createProfessionStore({db,one,run,transaction,now,requireProfile,persist,
+  const {hammerVitality,...professions}=createProfessionStore({db,one,run,transaction,now,requireProfile,persist,
     purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     hasLegacyGift:account=>!!one("SELECT 1 FROM claims WHERE account=? AND claim='police'",account)});
@@ -554,7 +553,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account),
     onChapterCompleted:(account,receiptId)=>kunta.recordKuntaChapterCompletion(account,receiptId)});
   const boxCrystals=createBoxCrystalStore({db,one,run,transaction,now,requireProfile,persist});
-  const {recordRingTitle,grantPartyRelic,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,buySaleCard,...kuntaModule}=createKuntaStore({talent,
+  const {recordRingTitle,grantPartyRelic,grantWinterPrize,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,buySaleCard,...kuntaModule}=createKuntaStore({talent,
     reservedHat:(account,id)=>flea.isFleaReserved(account,'caps',id),canRescue,rescueTower,activeTrial,trialPeriods,unity:season.unity,wings:season.wings,db,one,run,transaction,isDeploymentDraining,now,requireProfile,getLiveActor,recordSceneStep,
     bountyFriend:(a,b)=>a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',...[a,b].sort())&&!social.isSocialBlocked(a,b),
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
@@ -608,6 +607,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const homeVisitors=createHomeVisitorsStore({db,transaction,requireProfile,ownerPage,now});
   const alchemy=createAlchemyStore({db,one,run,transaction,now,requireProfile,persist});
   const flags=createRedFlagStore({db,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});
+  const winterEggs=createWinterEggs({db,run,requireProfile,getLiveActor,transaction,now,isDeploymentDraining,
+    persist,hammerVitality,grantSignInSeeds,grantWinterPrize});
   const ghostParty=createGhostPartyStore({db,one,run,transaction,now,requireProfile,getLiveActor,persist,isDeploymentDraining,partyProduce,grantPartyRelic});
   const sprint=createSprintStore({db,transaction,now,requireProfile,getLiveActor,getPresence,persist,isDeploymentDraining});
   const scores=createScoreboardStore({db,requireProfile,getLiveActor,flags,sprint});

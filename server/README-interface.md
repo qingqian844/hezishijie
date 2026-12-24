@@ -1384,3 +1384,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 第 537 批 · 双诞福蛋记录
 - `GET /api/winter-eggs` 只在本人已连接的 1、4、5、7、9、midao、square 返回 profile、serverTime 与 festival。活动季按北京时间 12 月 20 日到次年 1 月 9 日，window 给出 season、first、last。场景进度 eggs 按 1、5、7 排列，visit 是当天本处收据或 null。stars 从本季记录统计，活动外不载入旧季。
 - `POST /api/winter-eggs/action` 仅收 action 为 pray 或 bless、scene、server、day、confirmed 为 true 及 requestId。服务端核对当前会话、公共场景和站台。winter_eggs 以角色、北京日、场景唯一，另约束角色和请求号。相同操作可跨日核原单，改动作或地点拒绝，换站台不能多领。掉落和第三次补偿在同一事务决定。客户端不提交中奖数，福蛋不动普通背包、货币或职业活力。
+
+### 第 538 批 · 幸运锤与金蛋记录
+- 福蛋接口的 festival.stars 为当前季可用星数，forge 给出 earned、used、inputs、vitality、enrolled、hammer、last。制作次数从 winter_hammers 统计，未用的锤和最后一次砸蛋收据可跨季查看。材料来源由 craftCatalog 读入，只取实际背包数量。接口不下发三枚蛋的抽取值。
+- 同一 `POST /api/winter-eggs/action`，原有 server、scene、day、confirmed 和 requestId 不变。forge 另带 round 等于本季 used + 1，扣两种材料、1 颗幸运星和 1 点职业活力并生成三枚金蛋的随机结果，私有表约束同人只有一把待用锤。smash 另带 hammer 为原锤编号及 egg 为 1 至 3，同一手锤只结算一次。重试需与原单匹配，核对原单跨日有效。满仓、写入失败或隐卫战斗中不消耗本次锤子。奖励以农场库存或隐卫实例、事件和修订号落库，和锤子使用收据同一事务。三处内部发放函数不对外开放。

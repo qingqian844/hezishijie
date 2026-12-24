@@ -1101,6 +1101,25 @@
          !['canvas/yinwei/kunta.html','canvas/yinwei/kunta.html?view=bag'].includes(from))return;
       closeFrame();stop();return topTrip(v,()=>openYinweiFrame('canvas/yinwei/kunta.html?view=bag#pillow','七月隐卫赠礼',v));
     }
+    function visitFarmSpot(actor,title,spot){
+      const denied=mapPermission('farm'),epoch=npcIdentityEpoch;closeFrame();stop();
+      if(denied)return modal(title,denied);
+      const onReady=async()=>{
+        const version=frameEpoch,generation=npcGeneration;
+        const live=()=>{
+          const p=npcSyncIdentity();
+          return !npcPageHidden&&epoch===npcIdentityEpoch&&p.account===actor.account&&p.server===actor.server&&
+            p.scene==='farm'&&p.owner===actor.account&&!p.teamId&&version===frameEpoch&&
+            generation===npcGeneration&&!$('#game2 iframe')&&window.BoxFarm?.active&&!window.BoxFarm.visible;
+        };
+        if(!live())return;
+        try{
+          if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent:live});
+          if(live()&&await window.BoxFarm.refresh()&&live())window.BoxFarm.handleHotspot(spot);
+        }catch(e){if(live())reportError(e);}
+      };
+      return scene==='farm'&&actor.owner===actor.account?onReady():window.BoxSocial?.goHome({scene:'farm',onReady});
+    }
     function meetFarmPrince(actor,section){
       const denied=mapPermission('farm'),epoch=npcIdentityEpoch;closeFrame();stop();
       if(denied)return modal('王子的使命',denied);
@@ -1134,9 +1153,31 @@
       return locatePurchasedHat(v,ids);
     }
     if(rule==='winterEggs'){
-      if(!winterRoom()||!journeyActor(target)||!['1','5','7'].includes(v)||
-         $('#game2 iframe')?.getAttribute('src')!==winterPage)return;
-      closeFrame();stop();if(v!==scene)return topTrip(v);
+      if(!winterRoom()||!journeyActor(target)||!['1','5','7','farm','bag','71000017','71000009'].includes(v)||
+         ![winterPage,winterPage+'#gold'].includes($('#game2 iframe')?.getAttribute('src')))return;
+      if(v==='farm')return visitFarmSpot(target,'金蛋礼物','farmSeeds');
+      closeFrame();stop();
+      if(v==='71000017'||v==='71000009'){
+        const destination=v==='71000017'?'1':'5';
+        return topTrip(destination,async()=>{
+          const epoch=frameEpoch,identity=npcIdentityEpoch;
+          const active=()=>{
+            const p=npcSyncIdentity();
+            return !npcPageHidden&&epoch===frameEpoch&&identity===npcIdentityEpoch&&
+              p.account===target.account&&p.server===target.server&&p.scene===destination&&!p.owner&&!p.teamId&&
+              scene===destination&&!$('#game2 iframe');
+          };
+          if(!active())return;
+          try{
+            if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent:active});
+            if(active()&&window.BoxAPI.getProfile()?.scene===destination&&
+               window.BoxStationInteractions?.openMaterial?.(v,()=>{if(active())openWinterEggs(true);}))return;
+          }catch(e){if(active())return reportError(e);}
+          if(active())return modal('收集材料',v==='71000017'?'点车站垃圾箱，选择修理。':'点小庄左侧的彩色气球，选择观赏。');
+        });
+      }
+      if(v==='bag')return openYinweiFrame('canvas/yinwei/kunta.html?view=bag','隐卫背包',scene);
+      if(v!==scene)return topTrip(v);
       return;
     }
     if(rule==='stationTree'){
@@ -1278,25 +1319,7 @@
         closeFrame();stop();
         return topTrip(to,()=>openYinweiFrame('canvas/yinwei/'+path,title,to));
       }
-      if(v==='pollen'&&rule==='sports'){
-        const denied=mapPermission('farm'),epoch=npcIdentityEpoch;closeFrame();stop();
-        if(denied)return modal('花粉大采集',denied);
-        const onReady=async()=>{
-          const version=frameEpoch,generation=npcGeneration;
-          const live=()=>{
-            const p=npcSyncIdentity();
-            return !npcPageHidden&&epoch===npcIdentityEpoch&&p.account===actor.account&&p.server===actor.server&&
-              p.scene==='farm'&&p.owner===actor.account&&!p.teamId&&version===frameEpoch&&
-              generation===npcGeneration&&!$('#game2 iframe')&&window.BoxFarm?.active&&!window.BoxFarm.visible;
-          };
-          if(!live())return;
-          try{
-            if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent:live});
-            if(live()&&await window.BoxFarm.refresh()&&live())window.BoxFarm.handleHotspot('farmButterfly');
-          }catch(e){if(live())reportError(e);}
-        };
-        return scene==='farm'&&actor.owner===actor.account?onReady():window.BoxSocial?.goHome({scene:'farm',onReady});
-      }
+      if(v==='pollen'&&rule==='sports')return visitFarmSpot(actor,'花粉大采集','farmButterfly');
       if(v==='harvest'){
         const denied=mapPermission('farm');
         closeFrame();stop();
@@ -2157,7 +2180,7 @@
     if(page==='winter')return [
       ['圣诞树的魔咒','到中央车站领帽和编织圣诞袜','canvas/station-tree/tree.svg',
         ()=>topTrip('1',()=>window.onSceneHotspot('holidayTree','神奇圣诞树'))],
-      ['元旦乐翻天','去找福蛋，收集幸运星','canvas/winter-eggs/egg.svg',openWinterEggs],
+      ['元旦乐翻天','打造幸运锤，砸金蛋','canvas/winter-eggs/gold.svg',()=>openWinterEggs(true)],
       ['平安果的祝福','回小家院子找平安果','life/yard/apple.svg',()=>window.BoxSocial?.goHome?.()]
     ];
     if(page==='college')return [
@@ -3127,10 +3150,10 @@
   }
   const treasureUrl='canvas/treasure/index.html?v=video-517';
   function winterRoom(){return ['1','4','5','7','9','midao','square'].includes(scene);}
-  const winterPage='canvas/winter-eggs/index.html?v=video-537';
-  function openWinterEggs(){
+  const winterPage='canvas/winter-eggs/index.html?v=video-538';
+  function openWinterEggs(gold=false){
     if(!winterRoom())return;
-    stop();return openYinweiFrame(winterPage,'元旦乐翻天',scene);
+    stop();return openYinweiFrame(winterPage+(gold?'#gold':''),'元旦乐翻天',scene);
   }
   const stationTreeUrl='canvas/station-tree/index.html?v=video-535';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';

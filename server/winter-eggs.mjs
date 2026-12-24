@@ -1,6 +1,7 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {yardDay} from './home-growth.mjs';
+import {createWinterHammers} from './winter-hammers.mjs';
 import {winterCarnival} from './winter-carnival.mjs';
 
 // Forum 402750 names both actions and a chance of a lucky star. The
@@ -11,7 +12,9 @@ const common=['action','requestId','confirmed','server','scene','day'];
 const key=/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
 const fail=(code,message,status=409)=>{throw new ApiError(status,'WINTER_EGG_'+code,message);};
 
-export function createWinterEggs({db,run,requireProfile,getLiveActor,transaction,now,isDeploymentDraining}){
+export function createWinterEggs({db,run,requireProfile,getLiveActor,transaction,now,isDeploymentDraining,
+    persist,hammerVitality,grantSignInSeeds,grantWinterPrize}){
+  const hammers=createWinterHammers({db,persist,hammerVitality,grantSignInSeeds,grantWinterPrize,fail});
   db.exec(`CREATE TABLE IF NOT EXISTS winter_eggs(
     actor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     season INTEGER NOT NULL,day INTEGER NOT NULL,scene TEXT NOT NULL CHECK(scene IN ('1','5','7')),
@@ -30,26 +33,36 @@ export function createWinterEggs({db,run,requireProfile,getLiveActor,transaction
       const row=today.find(r=>r.scene===place);
       return {scene:place,name,visit:row?JSON.parse(row.detail):null};
     });
-    const stars=rows.reduce((total,r)=>total+JSON.parse(r.detail).amount,0);
-    return {profile,serverTime,festival:{account,server,scene,day,window,eggs,stars,item:'60032'}};
+    const earned=rows.reduce((total,r)=>total+JSON.parse(r.detail).amount,0);
+    return {profile,serverTime,festival:{account,server,scene,day,window,eggs,item:'60032',...hammers.view(profile,serverTime,window,earned)}};
   }
   function write(account,body,context){
-    if(!body||typeof body!=='object'||Array.isArray(body)||!['pray','bless'].includes(body.action)||
-       !spots.some(([place])=>place===body.scene)||!Number.isSafeInteger(body.day)||!Number.isSafeInteger(body.server)||
+    const forge=body?.action==='forge',smash=body?.action==='smash';
+    const extra=forge?['round']:smash?['hammer','egg']:[];
+    if(!body||typeof body!=='object'||Array.isArray(body)||!rooms.includes(body.scene)||
+       !Number.isSafeInteger(body.day)||!Number.isSafeInteger(body.server)||
        typeof body.requestId!=='string'||!key.test(body.requestId)||body.confirmed!==true||
-       Object.keys(body).some(k=>!common.includes(k)))fail('FORM','请先选好祈祷或祝福。',400);
+       Object.keys(body).some(k=>!common.includes(k)&&!extra.includes(k))||
+       (forge?!Number.isSafeInteger(body.round)||body.round<1:
+        smash?typeof body.hammer!=='string'||!key.test(body.hammer)||![1,2,3].includes(body.egg):
+        !['pray','bless'].includes(body.action)||!spots.some(([place])=>place===body.scene)))
+      fail('FORM','请核对选择的福蛋或金蛋。',400);
     return transaction(()=>{
       const state=read(account,context),{festival:f,serverTime:at}=state;
       const {scene,day,server,requestId,action}=body;
       if(scene!==f.scene||server!==f.server)fail('PLACE','站台或场景已经改变，请重新找福蛋。');
       const previous=saved.get(account,requestId);
-      if(previous){
-        const receipt=JSON.parse(previous.detail);
-        if(['action','scene','server','day'].some(k=>receipt[k]!==body[k]))fail('ORDER','请按原记录核对福蛋。');
-        return {...state,receipt,replayed:true};
+      const old=previous?JSON.parse(previous.detail):hammers.replay(account,requestId);
+      if(old){
+        if(['action','scene','server','day',...extra].some(k=>old[k]!==body[k]))fail('ORDER','请按原记录核对收据。');
+        return {...state,receipt:old,replayed:true};
       }
-      if(!f.window||day!==f.day)fail('DAY','已过领星时间，请重新打开活动。');
+      if((!f.window&&!smash)||day!==f.day)fail('DAY','活动日已改变，请重新打开。');
       if(isDeploymentDraining?.())fail('PAUSED','福蛋正在整理中，请稍后再来。',503);
+      if(forge||smash){
+        const result=hammers.act(state,body);
+        return {...read(account,context),...result,replayed:false};
+      }
       if(f.eggs.find(e=>e.scene===scene).visit)fail('TAKEN','这枚福蛋今天已许过愿了。');
       const seen=f.eggs.filter(e=>e.visit);
       const guaranteed=seen.length===spots.length-1&&seen.every(e=>e.visit.amount===0);

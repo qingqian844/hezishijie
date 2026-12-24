@@ -2531,7 +2531,7 @@ test('圣诞袜 · 配方只带路，按本人和车站确认材料出处与体�
 });
 
 test('双诞嘉年华 · 悬停预览，触屏和键盘固定三项菜单，福蛋入口按地点打开',async()=>{
- const path='winter-eggs/index.html?v=video-537';
+ const path='winter-eggs/index.html?v=video-538';
  const {e,click,confirm}=toolbarGame('1'),tree=e.node('#tbWinter');
  tree.onpointerenter({pointerType:'touch'});assert.equal(tree.getAttribute('aria-expanded'),'false');
  tree.onpointerenter({pointerType:'mouse'});assert.equal(tree.getAttribute('aria-expanded'),'true');
@@ -2539,7 +2539,7 @@ test('双诞嘉年华 · 悬停预览，触屏和键盘固定三项菜单，福�
  tree.onpointerleave();e.tick(300);assert.equal(tree.getAttribute('aria-expanded'),'false');
  old.onclick();assert.equal(e.requests.length,0);
  tree.onkeydown({key:'ArrowDown',preventDefault(){},stopPropagation(){}});
- assert.equal(tree.getAttribute('aria-expanded'),'true');click('元旦乐翻天');await confirm('1',path);
+ assert.equal(tree.getAttribute('aria-expanded'),'true');click('元旦乐翻天');await confirm('1',path+'#gold');
  for(const [id,room] of [['stationEgg','1'],['villageEgg','5'],['wetlandEgg','7']]){
   const x=toolbarGame(room);x.e.ctx.onSceneHotspot(id,'福蛋',{scene:room});await x.confirm(room,path);
  }
@@ -2547,7 +2547,7 @@ test('双诞嘉年华 · 悬停预览，触屏和键盘固定三项菜单，福�
  assert.equal(outside.e.node('#tbWinter').getAttribute('aria-expanded'),'false');assert.equal(outside.e.requests.length,0);
 });
 test('双诞嘉年华 · 只接受本人的福蛋页前往三处公共场景，不代替许愿或跳转到小家',async()=>{
- const src='canvas/winter-eggs/index.html?v=video-537';
+ const src='canvas/winter-eggs/index.html?v=video-538';
  const {e,scope,frame,send}=sagaRoute(src,'1','winterEggs');
  for(const wrong of [{scene:'5'},{server:20},{account:'other'}])send('7',wrong);
  send('7',{},{origin:'null'});send('7',{},{source:{}});send('home');send('4');send('9');
@@ -2558,4 +2558,27 @@ test('双诞嘉年华 · 只接受本人的福蛋页前往三处公共场景，�
  for(const x of [sagaRoute(src,'home','winterEggs'),sagaRoute(src+'#other','1','winterEggs')]){
   x.send('7');assert.equal(x.scope.frame(),x.frame);
  }
+});
+
+test('金蛋材料 · 跨场景时等站台确认，旧的返回按钮和迟到回复不能影响下一位玩家',async()=>{
+ const url='canvas/winter-eggs/index.html?v=video-538#gold';
+ for(const stale of [false,true]){
+  const {e,frame,scope,send}=sagaRoute(url,'1','winterEggs'),w=e.ctx,opened=[];
+  let resolve,goBack;
+  w.BoxScenes.scenes['5']={};
+  w.BoxOnline.ensureSceneProfile=()=>new Promise(done=>{resolve=done;});
+  w.BoxStationInteractions={close(){},openMaterial(id,back){opened.push(id);goBack=back;return true;}};
+  send('71000011');assert.equal(scope.frame(),frame);
+  send('71000009');await e.loadAssets();e.tick(8000);await flush();
+  assert.equal(w.BoxScenes.current,'5');assert.equal(scope.frame(),null);assert.equal(opened.length,0);
+  const p={...scope.saved(),scene:'5'};
+  w.BoxOnline.room.scene='5';e.adopt(stale?{...p,account:'other'}:p);
+  resolve();await flush();assert.deepEqual(opened,stale?[]:['71000009']);
+  if(!stale){e.adopt({...p,account:'other'});goBack();await flush();}
+  assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
+ const {e,send}=sagaRoute(url,'1','winterEggs'),farm=[];
+ e.ctx.BoxSocial={goHome(v){farm.push(v.scene);}};
+ send('farm',{server:2});send('farm',{},{source:{}});assert.deepEqual(farm,[]);
+ send('farm');send('farm');assert.deepEqual(farm,['farm']);
 });
