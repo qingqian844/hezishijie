@@ -24,10 +24,13 @@ p{margin:0}
 /* Same preview crop as the in-game crystal shop. */
 .warrior{color:#7c2f10;background:linear-gradient(#fff7bb,#ffe0af)}
 .witch{background:linear-gradient(#f8ecff,#e0c2fd)}
-.months{display:flex;gap:4px;margin:9px 6px 1px}
-.warrior .months button{width:auto;flex:1;font-size:16px;padding:7px 3px;border-radius:12px;background:#fff4da}
+.months{display:flex;gap:3px;margin:9px 3px 1px}
+.warrior .months button{width:auto;min-width:0;flex:1 1 auto;font-size:14px;white-space:nowrap;padding:7px 1px;border-radius:10px;background:#fff4da}
 .warrior .months button[aria-pressed=true]{background:linear-gradient(#fb742c,#bf330d);text-shadow:0 2px #862408;color:white}
 .witch .months button[aria-pressed=true]{background:linear-gradient(#ad63ca,#5a2774);text-shadow:0 2px #3e1060}
+.cherub{background:linear-gradient(#fff6f9,#ffd8de)}
+.cherub .months button[aria-pressed=true]{background:linear-gradient(#e95382,#a22354);color:white;text-shadow:0 2px #791e4e}
+.cherub .cap-art{background:url(../../assets/wear/crystal-shop/10355-front-v1.png) center/111px auto no-repeat;height:100px}
 .witch .cap-art{background:url(../mall/assets/wear/community/preview-page02-v1.png) -112px -12px/315px 315px no-repeat;width:94px;height:100px}
 .cap-art{width:128px;height:96px;margin:0 auto;
   background:url(../mall/assets/wear/community/preview-page01-v1.png) -155px -310px/439px 439px no-repeat;

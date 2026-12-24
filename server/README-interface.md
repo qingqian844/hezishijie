@@ -1419,3 +1419,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/dream/catalog` 增加 envoyFlight。自己的院子用 `POST /api/dream/action` 提交 fly、id=envoy、cost=300、当天 day、chance、previousEnd、confirmed 和 requestId。无有效体验时 previousEnd 是 null。沿用本人同步房间、梦想值、当日名额和抽取逻辑。家具打造师的旧格式不变。放飞的两种选择共享名额，重复原单不重抽，改梦想或改报价拒绝。
 - 获得体验时在原 dream_flights 收据内记 trialAward（claimedAt、from、expiresAt），不发材料。扣点、个人回执和保存同一事务。按本人有效记录与车站、城东的体验区间取并集，作为密使成长和所有现行权益的依据。城东 trial.flightPasses 只列本人的获奖时段，车站 station.flightEnd 只给最后一期截止时间。好友访问不显示主人的放飞收据。
+
+### 第 546 批 · 十二月车站赠帽
+
+- `GET /api/envoy` 的 envoy.cherub 与原 cap、witch 分列，包含票据、持有、寄售、可领和原收据。原八月与十一月的表名、来源标记和收据结构不变。月礼包共用服务端定义，客户端按物品编号、帽名、来源标记、有效期和库存行数复核。
+- `POST /api/envoy/action` 使用 action=cherub、week、ticket、confirmed 和 requestId。在本人的中央车站公共场景核实密使体验，按账号写入 envoy_cherub_gifts，同一事务将 10355 写入 caps，来源 envoy-cherub-v1。到账不切装、不扣款、不送积分。重复确认需要回到原站台，跨周和到期后仍可核对同一张收据。
+- 覆盖寄售同款、商城先买和先领、两个账号、两个站台、失效票据、确认取消、并发、赠帽或存档写入失败回滚、切换月份、不同动作重用单号及原收据复核。密使入口只能定位本人已持有的帽子。

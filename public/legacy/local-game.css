@@ -746,7 +746,7 @@ body:is(.home-room,.box-farm-active) #mapContainer #topBar #tbRescue,
  background:url("canvas/mall/assets/wear/community/preview-page02-v1.png") -86px -12px / 245px 245px no-repeat
 }
 #stationWitch::after{
- content:"十一月礼包";position:absolute;inset:auto 1px 0;
+ content:"11、12 月礼包";position:absolute;inset:auto 1px 0;
  color:#fff6c8;border:3px solid #5d293e;border-radius:20px;background:linear-gradient(#a649a5,#5c2876);
  text-align:center;font:900 15px/23px "Microsoft YaHei",sans-serif;box-shadow:inset 0 0 0 2px #ffdd71
 }

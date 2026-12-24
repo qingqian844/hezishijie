@@ -2020,27 +2020,30 @@ test('拯救恐龙岛 · 顶部礼包旁和海滩同一手册，指路限两处�
  wrong.send('pack');assert.equal(wrong.scope.frame(),wrong.frame);
 });
 
-test('十一月密使礼包 · 车站地标和体验券指向同一礼包，密使页只能定位当前盒号已持有的套装',async()=>{
- const gift='envoy/index.html?v=video-544#witch';
- const station=toolbarGame('1');station.e.ctx.onSceneHotspot('stationWitch','十一月密使礼包',{scene:'1'});
- await station.confirm('1',gift);
- const pass=sagaRoute('canvas/station-trial/index.html?v=video-545','1','stationTrial');
- pass.send('witch',{server:1});assert.equal(pass.scope.frame(),pass.frame);
- pass.send('witch');assert.equal(pass.e.requests[0].path,'/api/session');
- pass.e.requests[0].resolve({profile:{...pass.scope.saved(),scene:'1'}});await flush();
- assert.equal(pass.scope.frame()?.src,'canvas/'+gift);
- for(const page of [gift,gift.split('#')[0]]){
-  const {e,frame,scope,send}=sagaRoute('canvas/'+page,'1','envoy');
-  const before=e.ctx.BoxAPI.getProfile(),seen=[];
-  e.node('#backpack').click=()=>seen.push('open');
-  e.ctx.BoxInventory={locateHat(ids){seen.push(...ids);}};
-  send('10271');assert.equal(scope.frame(),frame);
-  e.ctx.BoxAPI.getProfile=()=>({...before,inventory:{caps:[['10271','女巫套装']]}});
-  send('10271',{server:1});send('10271',{account:'other'});send('10271',{scene:'4'});send('10271',{},{source:{}});
-  assert.deepEqual(seen,[]);assert.equal(scope.frame(),frame);
-  send('10271');await flush();assert.deepEqual(seen,['open','10271']);
+test('十一月和十二月密使礼包 · 车站地标打开十一月，体验券分月定位，密使页只能定位当前盒号已持有的套装',async()=>{
+ const base='envoy/index.html?v=video-546';
+ const station=toolbarGame('1');station.e.ctx.onSceneHotspot('stationWitch','十一月和十二月密使礼包',{scene:'1'});
+ await station.confirm('1',base+'#witch');
+ for(const [action,id,title] of [['witch','10271','女巫套装'],['cherub','10355','爱神之子']]){
+  const gift=base+'#'+action;
+  const pass=sagaRoute('canvas/station-trial/index.html?v=video-546','1','stationTrial');
+  pass.send(action,{server:1});assert.equal(pass.scope.frame(),pass.frame);
+  pass.send(action);assert.equal(pass.e.requests[0].path,'/api/session');
+  pass.e.requests[0].resolve({profile:{...pass.scope.saved(),scene:'1'}});await flush();
+  assert.equal(pass.scope.frame()?.src,'canvas/'+gift);
+  for(const page of [gift,base]){
+   const {e,frame,scope,send}=sagaRoute('canvas/'+page,'1','envoy');
+   const before=e.ctx.BoxAPI.getProfile(),seen=[];
+   e.node('#backpack').click=()=>seen.push('open');
+   e.ctx.BoxInventory={locateHat(ids){seen.push(...ids);}};
+   send(id);assert.equal(scope.frame(),frame);
+   e.ctx.BoxAPI.getProfile=()=>({...before,inventory:{caps:[[id,title]]}});
+   send(id,{server:1});send(id,{account:'other'});send(id,{scene:'4'});send(id,{},{source:{}});
+   assert.deepEqual(seen,[]);assert.equal(scope.frame(),frame);
+   send(id);await flush();assert.deepEqual(seen,['open',id]);
+  }
+  const stale=sagaRoute('canvas/'+gift,'4','envoy');stale.send(action);assert.equal(stale.scope.frame(),stale.frame);
  }
- const stale=sagaRoute('canvas/'+gift,'4','envoy');stale.send('witch');assert.equal(stale.scope.frame(),stale.frame);
 });
 
 test('闭幕纪念 · 只从本人当前分榜引路到广场或地瓜，家具未领取时不能打开仓库',async()=>{
@@ -2520,7 +2523,7 @@ test('圣诞袜 · 配方只带路，按本人和车站确认材料出处与体�
   if(dest==='stationTrial'){
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
-   assert.equal(scope.frame()?.src,'canvas/station-trial/index.html?v=video-545');
+   assert.equal(scope.frame()?.src,'canvas/station-trial/index.html?v=video-546');
    assert.equal(e.requests.length,1);
   }else{
    assert.equal(scope.frame(),null);assert.equal(e.trips.length,1);assert.equal(e.trips[0].target,dest);

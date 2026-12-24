@@ -344,3 +344,94 @@ test('十一月密使礼包 · 城东指路、月份切换和定位背包须核�
   await testUI.reply(bad);assert.equal(testUI.adopted.length,0);assert.equal(testUI.btn('去背包试戴'),undefined);
  }
 });
+
+function decemberGift(t){
+  const g=novemberGift(t),{a,read}=g;
+  const receive=(p=a)=>{
+    const {week,cherub}=read(p).envoy;
+    return {action:'cherub',ticket:cherub.ticket,week,requestId:randomUUID(),confirmed:true};
+  };
+  return {...g,receive};
+}
+
+test('十二月密使礼包 · 需本人车站有效体验。可同时领取十一月，写入中断和重复确认都不多领',async t=>{
+  const g=decemberGift(t),{a,b,read,activate,claim,witch,receive,take,tick,wallet,db}=g;
+  const send=await activityApi(t,g),post=(cmd,p=a)=>send(p,'envoy/action',cmd);
+  assert.throws(()=>take(receive()),{code:'ENVOY_EXPIRED'});
+  claim();const east=receive();assert.equal(read().envoy.cherub.available,false);
+  assert.throws(()=>take(east),{code:'ENVOY_STATION'});a.visit('1');activate(b);
+  const old=receive();assert.throws(()=>take(east),{code:'ENVOY_CHANGED'});
+  assert.equal((await post(old,b)).code,'ENVOY_CHANGED');
+  assert.equal((await post({...old,ticket:witch().ticket})).code,'ENVOY_CHANGED');
+  for(const more of [{confirmed:false},{itemId:'10355'},{price:0},{points:100}])
+    assert.equal((await post({...old,...more})).code,'ENVOY_FORM');
+  a.visit('1',20);assert.throws(()=>take(old),{code:'ENVOY_CHANGED'});
+  const body=receive(),before=a.profile(),crystals=wallet();
+  for(const action of ['INSERT ON envoy_cherub_gifts','UPDATE ON users']){
+    db.exec("CREATE TRIGGER stop_gift BEFORE "+action+" BEGIN SELECT RAISE(ABORT,'stop'); END;");
+    assert.throws(()=>take(body),/stop/);db.exec('DROP TRIGGER stop_gift');
+    assert.equal(read().envoy.cherub.claim,null);assert.deepEqual(a.profile(),before);
+  }
+  const pair=await Promise.all([post(body),post(body)]);
+  assert.deepEqual(pair.map(v=>v.replayed).sort(),[false,true]);assert.deepEqual(pair[0].receipt,pair[1].receipt);
+  assert.equal(pair[0].receipt.server,20);assert.equal(pair[0].receipt.scene,'1');
+  assert.deepEqual(a.profile().inventory.caps,[...before.inventory.caps,['10355','爱神之子',0,'Infinity','envoy-cherub-v1']]);
+  assert.equal(fleaItemDescriptor('caps',a.profile().inventory.caps.at(-1)),null);
+  assert.deepEqual(a.profile().outfit,before.outfit);assert.equal(a.profile().coins,before.coins);assert.deepEqual(wallet(),crystals);
+  for(const action of ['witch','warrior','wage','purple','cloak','whistle'])
+    assert.throws(()=>take({...body,action}),{code:'ENVOY_CONFLICT'});
+  const other=witch();take(other);assert.equal(read().envoy.witch.owned,true);
+  assert.equal(read().envoy.cherub.claim.id,pair[0].receipt.id);
+  assert.throws(()=>take({...body,requestId:other.requestId}),{code:'ENVOY_CONFLICT'});
+  assert.throws(()=>take(receive()),{code:'ENVOY_TAKEN'});
+  a.visit('1');assert.throws(()=>take(body),{code:'ENVOY_STATION'});
+  a.visit('1',20);tick(7*86400000);assert.equal(read().envoy.expiresAt,null);
+  assert.equal(take(body).replayed,true);assert.equal(read().envoy.cherub.owned,true);
+  assert.equal(a.profile().inventory.caps.filter(v=>v[0]==='10355').length,1);
+});
+
+test('爱神之子 · 商城同款去重，免费领取不扣盒晶不涨积分，寄售中的付费帽不可再领',t=>{
+  const {a,b,read,db,store,activate,receive,take,wallet}=decemberGift(t);
+  for(const p of [a,b]){
+    activate(p);
+    db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',520000) WHERE account=?").run(p.account);
+    store.exchangeBoxCrystals(p.account,{requestId:randomUUID(),quantity:499,coinsPerCrystal:1000});
+  }
+  const buy=p=>store.purchase(p.account,'10355',{requestId:randomUUID(),currency:'crystals',price:499});
+  const funds=wallet();take(receive());assert.throws(()=>buy(a),{code:'ALREADY_OWNED'});
+  assert.deepEqual(wallet(),funds);
+  const old=receive(b);buy(b);assert.equal(wallet(b).balance,0);
+  assert.throws(()=>take(old,b),{code:'ENVOY_TAKEN'});
+  const account=b.account;
+  store.savePosition(account,{scene:'shichang01',server:1,visitOwner:account});
+  const market=fields=>store.fleaAction(account,{zone:1,requestId:randomUUID(),
+    expectedVersion:store.getFlea(account,1).flea.version,...fields});
+  const {stall}=market({action:'rent',slot:1});
+  market({action:'list',stallId:stall.stallId,category:'caps',itemId:'10355',quantity:1,unitPrice:20});
+  b.visit('1');assert.equal(read(b).envoy.cherub.listed,true);
+  assert.equal(read(b).envoy.cherub.available,false);
+  assert.throws(()=>take(receive(b),b),{code:'ENVOY_TRADE'});assert.equal(read(b).envoy.cherub.claim,null);
+});
+
+test('十二月密使礼包 · 车站体验券直达，城东先指路。取消、错单、重试和背包定位均独立',async t=>{
+  const {a,read,store,claim,take}=decemberGift(t);
+  claim();const east=counter('envoy','4','',{},a.profile());
+  await east.reply(read());east.btn('十二月礼包').click();east.btn('去中央车站').click();
+  assert.equal(east.messages[0].destination,'cherub');
+  a.visit('1');const via=counter('station-trial','1','',{performance:{now:()=>0},setTimeout:()=>{}},a.profile());
+  await via.reply(store.getStationTrial(a.account,a.context));via.btn('十二月礼包').click();
+  assert.equal(via.messages[0].destination,'cherub');
+  const ui=counter('envoy','1','#cherub',{},a.profile());await ui.reply(read());
+  const old=ui.btn('领取爱神之子');ui.btn('十一月礼包').click();old.click();assert.equal(ui.btn('确定'),undefined);
+  ui.btn('十二月礼包').click();ui.btn('领取爱神之子').click();ui.btn('再想想').click();
+  assert.equal(ui.requests.length,1);ui.btn('领取爱神之子').click();ui.btn('确定').click();
+  const body=ui.requests.at(-1).body;assert.equal(body.action,'cherub');
+  for(const change of [v=>v.receipt.itemId='10271',v=>v.receipt.server=20,v=>v.receipt.name='爱之翼',
+    v=>v.profile.inventory.caps[0][4]='envoy-witch-v1',v=>v.profile.inventory.caps[0][3]=1234,
+    v=>v.envoy.cherub.available=true,v=>v.profile.inventory.caps.push(v.profile.inventory.caps[0])]){
+    const r=take(body);change(r);await ui.reply(r);assert.equal(ui.adopted.length,0);
+    ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,body);
+  }
+  await ui.reply(take(body));ui.btn('去背包试戴').click();
+  assert.equal(ui.messages.at(-1).destination,'10355');assert.equal(ui.messages.at(-1).rule,'envoy');
+});

@@ -1264,7 +1264,7 @@
         return locatePurchasedHat(v);
       return;
     }
-    if(rule==='stationBasket'||rule==='envoy'&&['10254','10190','10080','10271','10273'].includes(v)){
+    if(rule==='stationBasket'||rule==='envoy'&&['10254','10190','10080','10271','10273','10355'].includes(v)){
       const envoy=rule==='envoy';
       if(!envoy&&(v!=='10044'||scene!=='1')||!journeyActor(target,envoy)||
          !(envoy?onEnvoyPage():$('#game2 iframe')?.getAttribute('src')===stationBasketUrl)||
@@ -1284,15 +1284,15 @@
       closeFrame();return openEnvoy();
     }
     if(rule==='stationTrial'){
-      if(!['envoy','witch'].includes(v)||scene!=='1'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==stationTrialUrl)return;
+      if(!['envoy','witch','cherub'].includes(v)||scene!=='1'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==stationTrialUrl)return;
       closeFrame();return openEnvoy(v);
     }
     if(rule==='envoy'){
-      if(!['stationTrial','calendar','tower','guard','dojo','envoyCard','island','rabbit','witch'].includes(v)||!journeyActor(target,true)||
+      if(!['stationTrial','calendar','tower','guard','dojo','envoyCard','island','rabbit','witch','cherub'].includes(v)||!journeyActor(target,true)||
          !onEnvoyPage())return;
       closeFrame();stop();
       if(v==='rabbit')return topTrip('5',()=>window.onSceneHotspot('pastureRabbit','兔子怪怪'));
-      if(v==='witch')return topTrip('1',()=>openEnvoy('witch'));
+      if(v==='witch'||v==='cherub')return topTrip('1',()=>openEnvoy(v));
       if(v==='stationTrial')return topTrip('1',()=>openYinweiFrame(stationTrialUrl,'车站密使体验','1'));
       if(v==='calendar')return topTrip('4',openDreamTrial);
       if(v==='island')return towardMouth();
@@ -3315,20 +3315,20 @@
   }
   const stationTreeUrl='canvas/station-tree/index.html?v=video-535';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
-  const stationTrialUrl='canvas/station-trial/index.html?v=video-545';
+  const stationTrialUrl='canvas/station-trial/index.html?v=video-546';
   const cupidUrl='canvas/cupid/index.html?v=video-483';
   function openCupid(){
     stop();return openYinweiFrame(cupidUrl,'寻找爱心宝宝',scene);
   }
   const rabbitUrl='canvas/yinwei/expedition.html?view=rabbit';
-  const envoyUrl='canvas/envoy/index.html?v=video-544';
+  const envoyUrl='canvas/envoy/index.html?v=video-546';
   function onEnvoyPage(){
     const url=$('#game2 iframe')?.getAttribute('src');
-    return url===envoyUrl||scene==='1'&&url===envoyUrl+'#witch'||scene==='mouth'&&url===envoyUrl+'#whistle';
+    return url===envoyUrl||scene==='1'&&(url===envoyUrl+'#witch'||url===envoyUrl+'#cherub')||scene==='mouth'&&url===envoyUrl+'#whistle';
   }
   function openEnvoy(entry){
     stop();
-    return openYinweiFrame(envoyUrl+(entry==='whistle'&&scene==='mouth'?'#whistle':entry==='witch'&&scene==='1'?'#witch':''),'密使超能力',scene);
+    return openYinweiFrame(envoyUrl+(entry==='whistle'&&scene==='mouth'?'#whistle':(entry==='witch'||entry==='cherub')&&scene==='1'?'#'+entry:''),'密使超能力',scene);
   }
   const dreamTrialUrl='canvas/dream-trial/index.html?v=video-545';
   function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
