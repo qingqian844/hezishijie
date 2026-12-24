@@ -835,3 +835,13 @@ test('装扮尺寸与坐骑裁切 · 展开后的 392 张图和 32 个朝向逐�
   assert.equal(digest(HEAD_IMAGES),'a8032e618049868d5f49258200a210a73556b5d3c69abae056b40999faa86868');
   assert.equal(digest(VEHICLE_VIEWS),'4e5996aab246d97d5adc2ca9d9d8fe3bf70ac04200fe5e97bd12546ab9dcffd0');
 });
+
+test('创意小画家 · 奥运获奖帽与春日帽分别存放，复用五面本地美术跟随八向转身',()=>{
+  const {api,nodes}=setup({caps:[['olympicArtist','创意小画家',0,'Infinity','festival-v1'],['springArtist','小画家盒帽',0,'Infinity','festival-v1']]});
+  for(let dir=0;dir<8;dir++){
+    const cap=api.describeHat('olympicArtist',dir),spring=api.describeHat('springArtist',dir);
+    assert.equal(cap.id,'olympicArtist');assert.equal(cap.src,spring.src);
+    assert.equal(cap.left,spring.left);assert.equal(cap.top,spring.top);assert.equal(cap.mirror,dir>4);
+  }
+  assert.equal(nodes.get('#bpList').children.length,2);
+});

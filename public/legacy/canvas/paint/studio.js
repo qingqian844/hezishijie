@@ -6,7 +6,12 @@
   root.BoxStudio=function({channel,draw,editor,preview,afterSubmission,topics}){
     const host=root.parent,api=root.BoxAPI,owner=host===root?null:host.BoxAPI?.getProfile?.(),lifetime=new AbortController();
     const painting=channel==='paint';
-    let designing=false;
+    let designing=false,station=owner?.server;
+    const grade=work=>{
+      if(!painting||work?.topic!=='olympic'||work.state!=='approved')return '';
+      const kind=work.olympicPrize?.kind;
+      return kind==='grand'?'特等奖':kind==='merit'?'优胜奖':'';
+    };
     const section=work=>!painting?'':work.topic==='olympic'?'奥运 · 《'+work.hatName+'》 · ':work.topic==='spring'?'春日 · ':'';
     const area=$('exhibition'),status=$('notice'),wall=$('wall'),detail=$('detail'),panel=$('check');
     let closed=false,pending=false,entry=null,screen='edit',page=1,mine=false,filter='',lastBody=null,onConfirm=null;
@@ -50,6 +55,19 @@
     function cancel(){
       panel.hidden=true;onConfirm=null;for(const el of [editor,$('controls'),area])el.inert=false;
     }
+    function validPrize(r,body){
+      const {work:w,receipt:c,profile:p,replayed}=r;
+      if(!entry?.mine||!grade(entry)||!w?.mine||w.id!==body.id||entry.id!==w.id||w.hatName!==entry.hatName||
+         grade(w)!==grade(entry)||w.olympicPrize.claimed!==true||JSON.stringify(w.content)!==JSON.stringify(entry.content)||
+         c?.id!==w.id||c.kind!==w.olympicPrize.kind||
+         typeof replayed!=='boolean'||r.server!==8||p?.server!==8||p.account!==r.account||p.scene!==r.scene||
+         !Number.isSafeInteger(c.claimedAt)||c.claimedAt<0||!Number.isSafeInteger(c.coinsBefore)||c.coinsBefore<0||
+         !Number.isSafeInteger(c.coinsAfter)||c.coinsAfter!==c.coinsBefore+c.amount||!Number.isSafeInteger(p.coins)||p.coins<0||
+         !replayed&&p.coins!==c.coinsAfter)return false;
+      return c.kind==='grand'?c.hatId==='olympicArtist'&&c.amount===0&&
+        p.inventory?.caps?.some(row=>row[0]===c.hatId&&row[1]==='创意小画家'&&row[4]==='festival-v1'):
+        c.hatId===null&&c.amount===5000;
+    }
     async function perform(body,done){
       if(pending||closed||onConfirm)return;
       if(!active()){show('连接已变化，请重新打开。',true);return;}
@@ -59,6 +77,10 @@
           ...(body?{body,method:'POST'}:{}),signal:lifetime.signal,adoptProfile:false
         });
         if(!active(r)||r.channel!==channel){show('场景已变化，请重新打开。',true);return;}
+        station=r.server;
+        if(body?.action==='claimOlympic'&&!validPrize(r,body)){
+          show('领奖收据不符，请在我的作品中重新核对。',true);return;
+        }
         if(body?.action==='submit'&&body.topic==='olympic'&&(!r.work?.mine||r.work.topic!=='olympic'||
             r.work.hatName!==body.hatName||!r.work.id||!['pending','approved','rejected'].includes(r.work.state)||
             JSON.stringify(r.work.content)!==JSON.stringify(body.content))){
@@ -72,7 +94,20 @@
       }catch(error){if(!closed)show(error.message,true);}
       finally{if(!closed)setBusy(false);}
     }
+    function designPrize(work){
+      const label=grade(work),button=$('collectDesign');
+      $('designPrize').hidden=!label;button.hidden=true;
+      if(!label)return;
+      const {kind,claimed}=work.olympicPrize,hat=kind==='grand';
+      $('designGrade').textContent=label+' · '+(hat?'创意小画家':'5,000 盒币');
+      $('designDesc').textContent=!work.mine?'奥运盒帽设计大赛获奖作品':claimed?
+        (hat?'已收入背包，可手动佩戴。':'优胜奖已存入盒币余额。'):
+        station===8?'请确认领取，每人限一份。':'请从 8 号站台进入画室领奖。';
+      button.hidden=!work.mine||(claimed?(!hat||!owner):station!==8);
+      button.textContent=claimed?'去背包试戴':hat?'领取创意小画家':'领取 5,000 盒币';
+    }
     function award(work){
+      designPrize(work);
       const owns=work.springHat==='owned';
       $('award').hidden=!(work.mine&&work.state==='approved'&&work.topic==='spring'&&(owns||work.springHat==='available'));
       $('getHat').hidden=owns&&!owner;
@@ -82,7 +117,8 @@
     function view(work,submitted){
       go('view');entry=work;
       draw($('display'),work,true);
-      $('caption').textContent=section(work)+work.title+' · '+states[work.state];
+      const heading=painting&&work.topic==='olympic'?'奥运 · 《'+work.hatName+'》\n':section(work);
+      $('caption').textContent=heading+work.title+' · '+states[work.state];
       $('withdraw').hidden=!work.mine;
       if(painting){
         award(work);
@@ -113,7 +149,12 @@
           if(painting&&w.topic==='olympic'){
             const name='奥运 · '+w.hatName;
             label.textContent=name+(w.mine?' · '+states[w.state]:'');
-            button.setAttribute('aria-label',name+' · '+w.title+' · '+states[w.state]);
+            const place=grade(w);
+            if(place){
+              const badge=document.createElement('b');badge.className='prize-ribbon';badge.textContent=place;
+              button.append(badge);
+            }
+            button.setAttribute('aria-label',name+' · '+w.title+' · '+(place||states[w.state]));
           }
           if(channel==='story')button.setAttribute('aria-label','读《'+w.content.title+'》 · '+(w.content.topic&&topics?topics.name(w.content.topic)+' · ':'')+label.textContent);
           button.onclick=()=>perform({action:'view',id:w.id},data=>view(data.work));
@@ -181,6 +222,22 @@
       });
     };
     if(painting){
+      $('collectDesign').onclick=()=>{
+        if(!active()||pending||onConfirm||screen!=='view'||!entry?.mine||!grade(entry))return;
+        const {id,olympicPrize:{kind,claimed}}=entry,hat=kind==='grand';
+        if(claimed){
+          if(owner&&hat)confirmAction('去背包试戴创意小画家盒帽会关闭画室。请先保存画纸。','去背包',()=>{
+            if(active())host.postMessage({type:'box-world:artist-cap',hat:'olympicArtist',account:owner.account,server:owner.server},location.origin);
+          });
+          return;
+        }
+        if(station!==8)return;
+        const question=hat?'收下特等奖「创意小画家」盒帽吗？它会放入背包，佩戴由你决定。':'收下优胜奖的 5,000 盒币吗？';
+        confirmAction(question,'确认领取',()=>perform({action:'claimOlympic',id},r=>{
+          view(r.work);
+          show(r.replayed?'已查回原领奖记录，没有重复发放。':hat?'创意小画家盒帽已放进公民背包！':'已领取 5,000 盒币，当前余额 '+r.profile.coins+' 盒币。');
+        }));
+      };
       $('getHat').onclick=()=>{
         if(!active()||pending||onConfirm||screen!=='view'||!entry?.mine||entry.topic!=='spring'||entry.state!=='approved')return;
         const {id,springHat}=entry;
@@ -219,7 +276,8 @@
     $('withdraw').onclick=()=>{
       if(!entry?.mine)return;
       const id=entry.id;
-      confirmAction('撤回后将从展示墙和我的作品中移除，不能恢复。'+(channel==='paint'?'面包墙也将不再展示这张图。':''),'确认撤回',()=>perform({action:'withdraw',id},()=>{
+      const warning=painting&&entry.topic==='olympic'&&!entry.olympicPrize?.claimed?'未领取的奖品也将取消。':'';
+      confirmAction(warning+'撤回后将从展示墙和我的作品中移除，不能恢复。'+(channel==='paint'?'面包墙也将不再展示这张图。':''),'确认撤回',()=>perform({action:'withdraw',id},()=>{
         entry=null;go('edit');show('作品已撤回。');
       }));
     };

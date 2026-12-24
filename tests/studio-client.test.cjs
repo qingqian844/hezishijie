@@ -507,3 +507,57 @@ test('奥运盒帽 · 从须知进专题再翻页，访客只看作品，返回�
   ids.return.click();await reply({...first,page:2});ids.rulesHat.click();ids.back.click();
   assert.equal(ids.hatEvent.attrs['aria-pressed'],'false');assert.equal(ids.submit.textContent,'投稿到展示墙');
 });
+
+async function prizeView(patch={},server=8){
+  const x=open('#gallery'),{ids,owner,reply,host}=x,messages=[];
+  host.postMessage=value=>messages.push(value);owner.server=server;
+  const work={id:'entry',title:'我的作品',topic:'olympic',hatName:'乒乓帽',state:'approved',mine:true,
+    content:[['#001122',8,88,99]],olympicPrize:{kind:'grand',claimed:false},...patch};
+  await reply({works:[work],page:1,pages:1,mine:false});
+  ids.grid.children[0].click();await reply({work});
+  const claim=()=>{ids.collectDesign.click();ids.yes.click();};
+  return {...x,work,messages,claim};
+}
+
+test('奥运颁奖 · 作者在 8 号站台确认、掉线重查、查回后去背包，盒帽由本人佩戴',async()=>{
+  const {ids,requests,owner,adopted,work,messages,claim,fail,reply}=await prizeView();
+  assert.match(ids.designGrade.textContent,/特等奖/);assert.equal(ids.collectDesign.hidden,false);
+  assert.ok(ids.award.hidden);ids.collectDesign.click();ids.no.click();assert.equal(requests.length,2);
+  claim();ids.collectDesign.click();assert.equal(requests.length,3);
+  assert.deepEqual({...requests.at(-1).body},{action:'claimOlympic',id:'entry'});await fail();
+  assert.match(ids.notice.textContent,/断开/);claim();assert.equal(requests.length,4);
+  const profile={...owner,coins:2800,inventory:{caps:[['olympicArtist','创意小画家',0,'Infinity','festival-v1']]}};
+  const receipt={id:work.id,kind:'grand',hatId:'olympicArtist',amount:0,coinsBefore:3000,coinsAfter:3000,claimedAt:700};
+  await reply({work:{...work,olympicPrize:{kind:'grand',claimed:true}},profile,receipt,replayed:true});
+  assert.deepEqual(adopted,[profile]);assert.match(ids.notice.textContent,/没有重复/);
+  assert.equal(ids.collectDesign.textContent,'去背包试戴');
+  ids.collectDesign.click();ids.no.click();assert.equal(messages.length,0);
+  ids.collectDesign.click();ids.yes.click();
+  assert.deepEqual({...messages[0]},{type:'box-world:artist-cap',account:owner.account,server:8,hat:'olympicArtist'});
+  assert.equal(requests.length,4);
+});
+
+test('奥运颁奖 · 优胜奖拒绝串作品、奖品或钱包的收据，成功不再给领取入口',async()=>{
+  const {ids,owner,work,adopted,claim,reply,requests}=await prizeView({olympicPrize:{kind:'merit',claimed:false}});
+  const receipt={id:work.id,kind:'merit',hatId:null,amount:5000,coinsBefore:3000,coinsAfter:8000,claimedAt:900};
+  const won={...work,olympicPrize:{kind:'merit',claimed:true}},profile={...owner,coins:8000};
+  assert.match(ids.designGrade.textContent,/优胜奖/);
+  for(const patch of [{receipt:{...receipt,id:'other'}},{receipt:{...receipt,amount:1}},{receipt:{...receipt,hatId:'springArtist'}},
+    {receipt:{...receipt,kind:'grand'}},{work:{...won,mine:false}},{work:{...won,content:[]}},
+    {work:{...won,olympicPrize:{kind:'merit',claimed:1}}},{work},{profile:{...profile,coins:3000}}]){
+    claim();await reply({work:won,profile,receipt,replayed:false,...patch});
+    assert.equal(adopted.length,0);assert.match(ids.notice.textContent,/收据/);
+  }
+  claim();await reply({work:won,profile,receipt,replayed:false});
+  assert.equal(ids.collectDesign.hidden,true);assert.match(ids.notice.textContent,/8000/);
+  assert.deepEqual(adopted,[profile]);const n=requests.length;ids.collectDesign.click();assert.equal(requests.length,n);
+});
+
+test('奥运颁奖 · 他人、非获奖稿、未上墙和错误站台都不能发出领奖动作',async()=>{
+  for(const patch of [{mine:false},{topic:'spring'},{state:'pending'},{state:'rejected'},{olympicPrize:null},{}]){
+    const other=Object.keys(patch).length===0;
+    const {ids,requests}=await prizeView(patch,other?20:8);
+    if(other)assert.match(ids.designDesc.textContent,/8 号站台/);
+    assert.equal(ids.collectDesign.hidden,true);ids.collectDesign.click();assert.equal(requests.length,2);
+  }
+});

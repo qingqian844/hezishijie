@@ -1185,3 +1185,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - POST /api/paint/action 的 submit 可选 topic 为 olympic，此时须同时提交 hatName。名称按 NFC 归一并去除首尾空白，1 至 12 字，含字母或汉字，可用数字、空格、间隔号和短横线。笔迹、forReview 和 requestId 沿用画室协议。相同收据不能改名换栏，换名不绕过同稿查重。
 - list 支持 topic 为 olympic，稿件仍返回纯笔迹 content，另附 topic、hatName。专题只列投稿，个人区保留待审及退稿，公开区仅展示未屏蔽的已通过作品。本机审阅工具 list 标明奥运盒帽，preview 在图下同时显示名称。撤回同时移除 studio_olympic_hats 中的命名记录。
+
+### 奥运盒帽评奖与签收（第 498 批）
+
+- 在本机的隔离存档中使用 node scripts/review-studio.mjs 数据库路径 hat-list 看可评作品，沿用 preview 查图与名称。由人工选择 hat-grand 作品编号或 hat-merit 作品编号。只接受已上墙且未占用获奖资格的参赛稿。审核与评奖均无在线操作入口。
+- POST /api/paint/action 以 claimOlympic 和获奖作品 id 领取，不接收奖品类型、价格或账号。olympicPrize 的 kind 对应 grand 或 merit，只有作者可见 claimed。获奖人、作品、站台和实时场景同库核对。返回 work、profile、receipt、replayed，按作品重查原收据，不覆盖后来的余额。studio_olympic_prizes 按作品和作者分别唯一，奖品和收据同一事务提交。

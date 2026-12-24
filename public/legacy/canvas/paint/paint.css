@@ -55,7 +55,7 @@ canvas{display:block;background:white;width:100%;height:auto}
 #award{display:grid;align-items:center;grid-template-columns:66px 1fr;gap:5px;padding:5px 10px 10px;background:#ffefbd;border:2px solid #8f4f1f;border-radius:17px}
 #awardNote{font-size:16px;color:#813220}
 #getHat{grid-column:1/-1}
-#caption{margin:10px 0 5px}
+#caption{margin:10px 0 5px;white-space:pre-line}
 
 /* 奥运盒帽设计大赛 · 沿用画室画纸和四队队帽 */
 #tools .projects button{padding-inline:2px;font-size:16px}
@@ -82,3 +82,10 @@ canvas{display:block;background:white;width:100%;height:auto}
 #naming{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;margin:-3px 0 15px;padding:12px;background:#ffe39a;border-radius:13px}
 #hatName{min-width:0;padding:6px 9px;font:inherit;color:#5a3116;border:2px solid #93552b;border-radius:10px}
 #hatAdvice{grid-column:1/-1;color:#81341d;font-size:15px}
+
+#designPrize{display:grid;gap:6px;padding:9px;background:linear-gradient(#fffbe0,#ffde82);border:2px solid #934c19;border-radius:14px;box-shadow:inset 0 0 0 2px #fff0b6}
+#designGrade{color:#8e3618;font-size:18px}
+#designDesc{font-size:15px;color:#6f431f;line-height:1.45}
+#grid .prize-ribbon{position:absolute;top:9px;left:0;padding:3px 12px 3px 8px;border-radius:0 14px 14px 0;font-size:14px;color:#fff9d9;background:#aa3c22;box-shadow:0 2px #593b1840}
+#after:has(#designPrize:not([hidden])){gap:6px}
+#after:has(#designPrize:not([hidden])) #caption{margin:4px 0;line-height:1.45}

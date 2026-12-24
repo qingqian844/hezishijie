@@ -800,7 +800,7 @@ test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋�
    assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
    send();assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();
-   assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-497#'+topic);
+   assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-498#'+topic);
    assert.equal(e.requests.length,1);
  }
 });
@@ -876,13 +876,13 @@ test('创意工厂画石头和两期盒报的画纸只在真正到达画室时�
    e.ctx.BoxOnline.room.scene='paintingRoom';scope.signal();
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'paintingRoom'}});await flush();
-   assert.equal(scope.frame().src,'canvas/paint/index.html?v=video-497#'+mode);assert.equal(e.requests.length,1);
+   assert.equal(scope.frame().src,'canvas/paint/index.html?v=video-498#'+mode);assert.equal(e.requests.length,1);
  }
 });
 
 test('涂鸦推推 · 只接本人当前画室窗口传来的作品编号，不带笔迹，不代发',()=>{
  const id='8e969ec2-12ed-4466-aaa3-1c52be8b1acc';
- for(const src of ['canvas/paint/index.html?v=video-497#color','canvas/paint/index.html?v=video-497#gallery','canvas/paint/index.html?v=video-497#spring','canvas/paint/story.html']){
+ for(const src of ['canvas/paint/index.html?v=video-498#color','canvas/paint/index.html?v=video-498#gallery','canvas/paint/index.html?v=video-498#spring','canvas/paint/story.html']){
   const {e,scope,frame}=sagaRoute(src,'paintingRoom','doodle');
   const data={account:e.serverProfile.account,server:3,type:'box-world:share-drawing',id};
   const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
@@ -945,7 +945,7 @@ test('盒报 · 仅第 45 期能开启万题寻兔，返回牛盒榜、答题、
   open();open();assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
   e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();assert.equal(scope.frame().src,trip);
   for(const [src,rule,destination,out] of [[file,'bulls','moon',trip],[trip,'moon','board',file],
-    [trip,'moon','story','canvas/paint/story.html?v=video-497#moon']]){
+    [trip,'moon','story','canvas/paint/story.html?v=video-498#moon']]){
     const x=sagaRoute(src,'book',rule);
     x.send('answer');x.send(destination,{server:2});x.send(destination,{scene:'4'});x.send(destination,{account:'other'});
     assert.equal(x.scope.frame(),x.frame);x.send(destination);assert.equal(x.e.requests.length,1);
@@ -1342,7 +1342,7 @@ test('我的跟随只用当前随身个体的进化图，收回和换同种个�
 });
 
 test('春日画展 · 去背包须本人已有画家帽且来自画室，不能越权装备或打开别的物品',async()=>{
- for(const src of ['canvas/paint/index.html?v=video-497#spring','canvas/paint/story.html','canvas/paint/index.html?v=video-497#bad']){
+ for(const src of ['canvas/paint/index.html?v=video-498#spring','canvas/paint/story.html','canvas/paint/index.html?v=video-498#bad']){
    const {scope,e,frame}=sagaRoute(src,'paintingRoom','doodle');
    const data={account:e.serverProfile.account,server:3,type:'box-world:artist-cap'};
    const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
@@ -2063,4 +2063,18 @@ test('闭幕纪念 · 只从本人当前分榜引路到广场或地瓜，家具�
     e.ctx.BoxAPI.getProfile=()=>({...base,summerStories:{gala:{step:1}}});
     send('sportsDecor');send('sportsDecor');assert.equal(count,url.endsWith('#spiritRoom')?1:0);
   }
+});
+
+test('画室奥运奖品 · 只定位本人已有创意小画家，不能传任意盒帽或把春日帽当成特等奖',async()=>{
+  const {e,scope,frame}=sagaRoute('canvas/paint/index.html?v=video-498#gallery','paintingRoom','doodle');
+  const send=(hat,extra={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+    origin:e.ctx.location.origin,source:frame.contentWindow,data:{type:'box-world:artist-cap',account:e.serverProfile.account,server:3,hat,...extra}}));
+  let found;e.ctx.BoxInventory.locateHat=ids=>found=Array.from(ids);
+  e.node('#backpack').click=()=>e.node('#backpack').onclick();
+  const adopt=(id,revision)=>e.adopt({...e.serverProfile,revision,inventory:{...e.serverProfile.inventory,caps:[[id,'画家帽']]}});
+  adopt('springArtist',8);send('olympicArtist');await flush();assert.equal(scope.frame(),frame);
+  adopt('olympicArtist',9);send('olympicArtist',{account:'other'});send('olympicArtist',{server:1});send('10035');send();
+  await flush();assert.equal(scope.frame(),frame);assert.equal(found,undefined);
+  send('olympicArtist');await flush();assert.deepEqual(found,['olympicArtist']);assert.equal(scope.frame(),null);
+  assert.equal(e.requests.length,0);
 });

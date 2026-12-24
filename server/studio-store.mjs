@@ -15,13 +15,13 @@ const pageSize=6,maxPage=1000;
 const artistHat='springArtist';
 const hasArtistHat=p=>p.inventory.caps.some(row=>row[0]===artistHat);
 const allowed={
-  claimSpringHat:['id'],list:['page','mine'],submit:['requestId','content','forReview'],view:['id'],withdraw:['id']
+  claimOlympic:['id'],claimSpringHat:['id'],list:['page','mine'],submit:['requestId','content','forReview'],view:['id'],withdraw:['id']
 };
 function validate(body,channel){
   const paintTopic=channel==='paint'&&(body?.action==='list'||body?.action==='submit')&&['spring','olympic'].includes(body.topic);
   const entry=paintTopic&&body.action==='submit'&&body.topic==='olympic';
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||
-    !Object.hasOwn(allowed,body.action)||body.action==='claimSpringHat'&&channel!=='paint'||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
+    !Object.hasOwn(allowed,body.action)||['claimSpringHat','claimOlympic'].includes(body.action)&&channel!=='paint'||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
       !(k==='topic'&&(paintTopic||channel==='story'&&body.action==='list'))&&!(k==='hatName'&&entry)))
     fail(400,'STUDIO_FIELDS','作品操作无效。');
   if(body.action==='submit'){
@@ -49,6 +49,17 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       work_id TEXT PRIMARY KEY REFERENCES studio_works(id) ON DELETE CASCADE,
       hat_name TEXT NOT NULL CHECK(length(hat_name) BETWEEN 1 AND 12)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS studio_olympic_prizes(
+      work_id TEXT PRIMARY KEY REFERENCES studio_works(id) ON DELETE CASCADE,
+      account TEXT NOT NULL UNIQUE REFERENCES users(account) ON DELETE CASCADE,
+      kind TEXT NOT NULL CHECK(kind IN ('grand','merit')),selected_at INTEGER NOT NULL,
+      claimed_at INTEGER,coins_before INTEGER,
+      CHECK((claimed_at IS NULL)=(coins_before IS NULL))
+    ) STRICT;
+    CREATE TRIGGER IF NOT EXISTS studio_cancel_selection AFTER UPDATE OF state ON studio_works
+      WHEN NEW.state IN ('withdrawn','rejected') BEGIN
+        DELETE FROM studio_olympic_prizes WHERE work_id=NEW.id AND claimed_at IS NULL;
+      END;
     CREATE INDEX IF NOT EXISTS studio_wall ON studio_works(channel,state,reviewed_at DESC,id);
     CREATE INDEX IF NOT EXISTS studio_author ON studio_works(account,channel,submitted_at DESC,id);
   `);
@@ -62,8 +73,11 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
   function show(row,p){
     const mine=row.account===p.account,spring=row.channel==='paint'&&row.spring;
     const eligible=mine&&spring&&row.state==='approved';
+    const prize=row.hat_name&&row.state==='approved'&&row.award_kind?
+      {kind:row.award_kind,...(mine?{claimed:row.claimed_at!==null}:{})}:null;
     return {id:row.id,content:JSON.parse(row.content),...(spring?{topic:'spring'}:{}),mine,state:row.state,
       ...(row.hat_name?{topic:'olympic',hatName:row.hat_name}:{}),
+      ...(prize?{olympicPrize:prize}:{}),
       ...(eligible?{springHat:hasArtistHat(p)?'owned':'available'}:{}),
       title:row.channel==='story'?(row.account===p.account?'我':row.author||'小盒子'):
         row.account===p.account?'我的作品':(row.author||'小盒子')+'的作品',submittedAt:row.submitted_at};
@@ -75,7 +89,9 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
   // 画稿保持纯笔迹；单独登记专题，不改旧稿、审阅、配图与查重的原始内容。
   const springEntry='EXISTS(SELECT 1 FROM studio_spring s WHERE s.work_id=w.id)';
   const hatEntry='(SELECT h.hat_name FROM studio_olympic_hats h WHERE h.work_id=w.id)';
-  const source="SELECT w.*,"+springEntry+" AS spring,"+hatEntry+" AS hat_name,json_extract(u.profile,'$.name') author FROM studio_works w JOIN users u ON u.account=w.account";
+  const source="SELECT w.*,"+springEntry+" AS spring,"+hatEntry+" AS hat_name,json_extract(u.profile,'$.name') author,"+
+    " prize.kind AS award_kind,prize.claimed_at,prize.coins_before FROM studio_works w JOIN users u ON u.account=w.account"+
+    " LEFT JOIN studio_olympic_prizes prize ON prize.work_id=w.id AND prize.account=w.account";
   function list(p,channel,page=1,mine=false,topic){
     const extra=mine?[]:channels[channel].examples.filter(w=>!topic||(w.content.topic||'free')===topic);
     const [filter,...args]=mine?["w.account=? AND w.state<>'withdrawn'",p.account]:blocked(p);
@@ -133,6 +149,29 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         if(hatName)run('INSERT INTO studio_olympic_hats(work_id,hat_name) VALUES(?,?)',id,hatName);
         advance(rule.submit,id);
         return {...response,work:show(one(source+' WHERE w.id=?',id),p),replayed:false};
+      }
+      if(body.action==='claimOlympic'){
+        // 7k7k 501618 names the prizes and the ceremony at station 8. Only
+        // the local reviewer selects a winning work, never the author client.
+        if(p.server!==8)fail(409,'STUDIO_STATION','请在 8 号站台的盒子书屋画室领取。');
+        const row=one(source+" WHERE w.id=? AND w.channel='paint' AND w.account=? AND w.state='approved'",body.id,account);
+        if(!row?.hat_name||!row.award_kind)fail(409,'STUDIO_OLYMPIC','请打开本人已获奖的奥运盒帽作品。');
+        const kind=row.award_kind,grand=kind==='grand',amount=grand?0:5000;
+        const replayed=row.claimed_at!==null,coinsBefore=row.coins_before??p.coins;
+        const receipt={id:row.id,kind,hatId:grand?'olympicArtist':null,amount,coinsBefore,coinsAfter:coinsBefore+amount,
+          claimedAt:row.claimed_at??time};
+        if(!replayed){
+          if(grand){
+            if(p.inventory.caps.length>=10000)fail(409,'STUDIO_FULL','请先给创意小画家盒帽留出背包空位。');
+            if(p.inventory.caps.some(r=>r[0]===receipt.hatId))fail(409,'STUDIO_OLYMPIC','创意小画家盒帽已在背包中。');
+            p.inventory.caps.push([receipt.hatId,'创意小画家',0,'Infinity','festival-v1']);
+          }else p.coins+=amount;
+          const saved=run('UPDATE studio_olympic_prizes SET claimed_at=?,coins_before=? WHERE work_id=? AND account=? AND claimed_at IS NULL',
+            time,coinsBefore,row.id,account);
+          if(saved.changes!==1)fail(409,'STUDIO_OLYMPIC','评奖结果已更新，请重新打开。');
+          persist(p);
+        }
+        return {...response,profile:p,work:show(one(source+' WHERE w.id=?',row.id),p),receipt,replayed};
       }
       if(body.action==='claimSpringHat'){
         const row=one(source+" WHERE w.id=? AND w.channel='paint' AND w.account=? AND w.state='approved' AND "+springEntry,body.id,account);

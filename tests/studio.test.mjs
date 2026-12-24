@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {createStore} from '../server/store.mjs';
+import {fleaItemDescriptor} from '../server/flea-catalog.mjs';
 import {createApi} from '../server/api.mjs';
 import {randomUUID} from 'node:crypto';
 import {createDrawGuessRooms} from '../server/drawguess-rooms.mjs';
@@ -659,4 +661,87 @@ test('奥运盒帽 · 专题分页不混入画室示例，退稿与取消展示�
   assert.equal(a.act({...query,mine:true,page:2}).works.at(-1).state,'rejected');
   throws(()=>a.act(art(75)),'STUDIO_DAILY');review(filename,'reject',ids[7]);
   assert.equal(b.act(query).pages,1);throws(()=>b.view(ids[7]),'STUDIO_MISSING');
+});
+
+const hatDrawing=n=>({...art(n),topic:'olympic',hatName:'冲线帽'+n});
+const awardHat=id=>({action:'claimOlympic',id});
+
+test('奥运盒帽 · 先审稿再人工评奖，普通和春日不可评，待审、别人的作品和错站不能领',t=>{
+  const {player,filename,db}=studio(t),a=player(),b=player('雪人小妹'),c=player('小作者','book','story');
+  const id=a.act(hatDrawing(1)).work.id;
+  const grant=()=>review(filename,'hat-grand',id);
+  assert.throws(grant,/已上墙/);assert.doesNotMatch(review(filename,'hat-list'),/冲线帽/);
+  for(const body of [art(12),{...art(13),topic:'spring'}]){
+    const old=a.act(body).work.id;review(filename,'approve',old);
+    assert.throws(()=>review(filename,'hat-merit',old),/已上墙/);
+  }
+  review(filename,'approve',id);assert.match(review(filename,'hat-list'),/冲线帽1/);
+  a.visit('paintingRoom',8);b.visit('paintingRoom',8);
+  throws(()=>a.act(awardHat(id)),'STUDIO_OLYMPIC');
+  for(const extra of [{amount:5000},{kind:'grand'},{topic:'olympic'},{hatName:'新名字'},{server:8}])
+    throws(()=>a.act({...awardHat(id),...extra}),'STUDIO_FIELDS');
+  throws(()=>a.act({action:'hat-grand',id}),'STUDIO_FIELDS');throws(()=>c.act(awardHat(id)),'STUDIO_FIELDS');
+  assert.match(grant(),/特等奖/);assert.throws(grant,/已有获奖/);
+  assert.deepEqual(b.view(id).work.olympicPrize,{kind:'grand'});
+  assert.deepEqual(a.view(id).work.olympicPrize,{kind:'grand',claimed:false});
+  throws(()=>b.act(awardHat(id)),'STUDIO_OLYMPIC');
+  a.visit('paintingRoom',20);throws(()=>a.act(awardHat(id)),'STUDIO_STATION');
+  a.visit('book',8);throws(()=>a.act(awardHat(id)),'STUDIO_SCENE');
+  a.visit('paintingRoom',8);const p=a.profile();
+  assert.equal(a.withdraw(id).withdrawn,true);throws(()=>a.act(awardHat(id)),'STUDIO_OLYMPIC');
+  assert.equal(db.prepare('SELECT count(*) n FROM studio_olympic_prizes').get().n,0);
+  const second=a.act(hatDrawing(2)).work.id;review(filename,'approve',second);
+  review(filename,'hat-merit',second);review(filename,'reject',second);throws(()=>a.act(awardHat(second)),'STUDIO_OLYMPIC');
+  assert.equal(a.view(second).work.olympicPrize,undefined);assert.equal(a.profile().coins,p.coins);
+  assert.deepEqual(a.profile().inventory.caps,p.inventory.caps);
+});
+
+test('奥运盒帽特等奖 · 八号站台作品签收、掉线续查与春日帽分开，领后撤回也不再获奖',t=>{
+  const {store,player,filename,actors,now,db}=studio(t),a=player(),b=player('红苹果');
+  a.visit('paintingRoom',8);
+  const id=a.act(hatDrawing(47)).work.id,other=a.act(hatDrawing(48)).work.id;
+  const spring=a.act({...art(49),topic:'spring'}).work.id;
+  for(const key of [id,other,spring])review(filename,'approve',key);
+  a.act({action:'claimSpringHat',id:spring});const before=a.profile();
+  review(filename,'hat-grand',id);
+  assert.doesNotMatch(review(filename,'hat-list'),/冲线帽/);
+  assert.throws(()=>review(filename,'hat-merit',other),/已有获奖/);
+  const actor=actors.get(a.account);actors.delete(a.account);
+  throws(()=>a.act(awardHat(id)),'STUDIO_SCENE');actors.set(a.account,actor);
+  db.exec("CREATE TRIGGER paint_full BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'full'); END;");
+  assert.throws(()=>a.act(awardHat(id)),/full/);db.exec('DROP TRIGGER paint_full');
+  assert.deepEqual(a.profile(),before);assert.equal(a.view(id).work.olympicPrize.claimed,false);
+  const won=a.act(awardHat(id));assert.equal(won.replayed,false);
+  assert.deepEqual(won.receipt,{id,kind:'grand',hatId:'olympicArtist',amount:0,coinsBefore:before.coins,coinsAfter:before.coins,claimedAt:now()});
+  assert.equal(won.profile.outfit.hat,before.outfit.hat);assert.equal(won.profile.coins,before.coins);
+  const caps=won.profile.inventory.caps;
+  assert.equal(caps.length,before.inventory.caps.length+1);
+  assert.deepEqual(caps.at(-1),['olympicArtist','创意小画家',0,'Infinity','festival-v1']);
+  assert.equal(fleaItemDescriptor('caps',caps.at(-1)),null);
+  assert.equal(a.view(id).work.olympicPrize.claimed,true);assert.equal(b.view(id).work.olympicPrize.claimed,undefined);
+  assert.equal(a.act(awardHat(id)).replayed,true);
+  assert.deepEqual(a.profile(),won.profile);throws(()=>a.act({action:'claimSpringHat',id}),'STUDIO_SPRING');
+  throws(()=>store.updateProfile(b.account,{outfit:{hat:'olympicArtist'}}),'ITEM_NOT_OWNED');
+  assert.equal(store.updateProfile(a.account,{outfit:{hat:'olympicArtist'}}).outfit.hat,'olympicArtist');
+  a.withdraw(id);assert.throws(()=>review(filename,'hat-merit',other),/已有获奖/);
+  assert.deepEqual(a.profile().inventory.caps,caps);
+});
+
+test('奥运盒帽优胜奖 · 余额上限回滚，重开存档查旧收据不重发，变更钱包后回放保留新余额',t=>{
+  const {player,filename,db,actors,now}=studio(t),a=player();a.visit('paintingRoom',8);
+  const id=a.act(hatDrawing(9)).work.id,claim=()=>a.act(awardHat(id));
+  review(filename,'approve',id);review(filename,'hat-merit',id);
+  const balance=n=>db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',?) WHERE account=?").run(n,a.account);
+  balance(999999999);throws(claim,'BALANCE_LIMIT');assert.equal(a.profile().coins,999999999);
+  assert.equal(a.view(id).work.olympicPrize.claimed,false);balance(3000);
+  const won=claim();assert.deepEqual(won.receipt,{id,kind:'merit',hatId:null,amount:5000,coinsBefore:3000,coinsAfter:8000,claimedAt:now()});
+  assert.equal(won.replayed,false);assert.equal(won.profile.coins,8000);assert.equal(won.profile.inventory.caps.length,0);
+  balance(7200);
+  const resumed=createStore({filename,now,getLiveActor:u=>actors.get(u)});
+  try{
+    const replay=resumed.studioAction(a.account,'paint',awardHat(id),a.context);
+    assert.equal(replay.replayed,true);assert.deepEqual(replay.receipt,won.receipt);assert.equal(replay.profile.coins,7200);
+    assert.equal(a.mine()[0].olympicPrize.claimed,true);
+  }finally{resumed.close();}
+  assert.equal(a.profile().coins,7200);assert.throws(()=>review(filename,'hat-grand',id),/已有获奖/);
 });

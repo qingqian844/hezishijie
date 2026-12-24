@@ -17,13 +17,25 @@ function previewSvg(lines,hat){
 }
 
 export function review(filename,command,id,output){
-  const writing=['approve','reject'].includes(command);
-  if(!filename||!statSync(filename).isFile()||(!writing&&!['list','preview'].includes(command))||
-    (command==='list'?id!==undefined:!id)||(command==='preview'?!output:output!==undefined))
-    throw Error('用法：node scripts/review-studio.mjs 数据库路径 list | preview 作品编号 新文件路径 | approve 作品编号 | reject 作品编号');
+  const grade=command==='hat-grand'?'grand':command==='hat-merit'?'merit':null;
+  const writing=!!grade||['approve','reject'].includes(command);
+  const listing=['list','hat-list'].includes(command);
+  if(!filename||!statSync(filename).isFile()||(!writing&&!listing&&command!=='preview')||
+    (listing?id!==undefined:!id)||(command==='preview'?!output:output!==undefined))
+    throw Error('用法：node scripts/review-studio.mjs 数据库路径 list | preview 作品编号 新文件路径 | approve 作品编号 | reject 作品编号 | hat-list | hat-grand 作品编号 | hat-merit 作品编号');
   const db=new DatabaseSync(filename,{readOnly:!writing});
   try{
     const hats=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_olympic_hats'").get();
+    if(grade||command==='hat-list'){
+      if(!hats||!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_olympic_prizes'").get())
+        throw Error('请先使用支持奥运盒帽评奖的本地版本打开存档。');
+      if(command==='hat-list'){
+        return db.prepare("SELECT w.id,h.hat_name FROM studio_works w JOIN studio_olympic_hats h ON w.id=h.work_id "+
+          "WHERE w.channel='paint' AND w.state='approved' AND NOT EXISTS "+
+          "(SELECT 1 FROM studio_olympic_prizes p WHERE p.account=w.account) ORDER BY w.reviewed_at,w.id")
+          .all().map(r=>r.id+' 《'+checkHatName(r.hat_name)+'》').join('\n')||'暂无可评奖的奥运盒帽。';
+      }
+    }
     if(command==='list'){
       // 旧库也能离线只读检查，不在审稿工具中建表。
       const spring=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_spring'").get()?
@@ -38,6 +50,15 @@ export function review(filename,command,id,output){
     const hat=!story&&hats&&db.prepare('SELECT hat_name FROM studio_olympic_hats WHERE work_id=?').get(id);
     const ext=story?'.txt':'.svg';
     const preview=story?(story.topic?'【'+STORY_TOPICS[story.topic]+'】\n':'')+story.title+'\n\n'+story.text:previewSvg(JSON.parse(row.content),hat);
+    if(grade){
+      if(!hat||row.state!=='approved')throw Error('只有已上墙的奥运盒帽可以评奖。');
+      const result=db.prepare("INSERT INTO studio_olympic_prizes(work_id,account,kind,selected_at) "+
+        "SELECT w.id,w.account,?,? FROM studio_works w JOIN studio_olympic_hats h ON w.id=h.work_id "+
+        "WHERE w.id=? AND w.channel='paint' AND w.state='approved' AND w.sha=? AND h.hat_name=? ON CONFLICT DO NOTHING")
+        .run(grade,Date.now(),id,row.sha,hat.hat_name);
+      if(!result.changes)throw Error('作品状态已变化，或该作者已有获奖作品。');
+      return '已评为'+(grade==='grand'?'特等奖':'优胜奖')+'，请作者前往 8 号站台画室领取。';
+    }
     if(!writing){
       const directory=realpathSync(dirname(resolve(output)));
       if(extname(output).toLowerCase()!==ext||directory.split(/[\\/]/).some(v=>['public','dist'].includes(v.toLowerCase())))

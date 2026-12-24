@@ -6,10 +6,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>画室 · 涂鸦板</title>
   <link rel="stylesheet" href="studio.css?v=video-109">
-  <link rel="stylesheet" href="paint.css?v=video-497">
+  <link rel="stylesheet" href="paint.css?v=video-498">
   <script defer src="../../local-audio.js"></script>
   <script defer src="../../local-api.js"></script>
-  <script defer src="studio.js?v=video-497"></script>
+  <script defer src="studio.js?v=video-498"></script>
   <script defer src="art-kit.js?v=video-286"></script>
   <script defer src="strokes.js?v=video-218"></script>
   <script defer src="doodle.js?v=video-497"></script>
@@ -60,6 +60,11 @@
         <span id="awardNote">春日参展纪念</span>
         <button id="getHat" class="primary">领取小画家盒帽</button>
       </div>
+      <div id="designPrize" hidden>
+        <b id="designGrade"></b>
+        <span id="designDesc"></span>
+        <button id="collectDesign" class="primary" hidden></button>
+      </div>
       <button id="return">返回列表</button>
       <button id="shareDrawing" class="primary" hidden>配到推推</button>
       <button id="withdraw">撤回作品</button>
@@ -92,7 +97,7 @@
         <b>原活动颁奖典礼</b>　8 月 1 日 19:30　8 号站台 · 盒子书屋画室<br>
         特等奖　创意小画家盒帽　　　优胜奖　5,000 盒币
       </div>
-      <p class="replay">本地重温随时可画。投稿须人工审核，作品展示与评奖分开。</p>
+      <p class="replay">本地重温不限日期。审稿后另行评奖，每个盒号限一份，在 8 号站台领取。</p>
       <div class="actions">
         <button id="startHat" class="primary">参加设计</button>
         <button id="showHats">看奥运作品</button>

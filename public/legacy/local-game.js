@@ -1523,7 +1523,7 @@
         if(denied)return modal('系统提示',denied);
         closeFrame();stop();
         return topTrip(place,()=>place==='4'?document.getElementById('npc-sesame')?.click()
-          :openYinweiFrame('canvas/paint/story.html?v=video-497#moon','投稿箱','book'));
+          :openYinweiFrame('canvas/paint/story.html?v=video-498#moon','投稿箱','book'));
       }
       closeFrame();
       if(v==='moon')return openMoonTrail();
@@ -1801,7 +1801,8 @@
       if(scene!=='paintingRoom'||!p||p.account!==account||p.server!==server||p.scene!==scene||
         !['','#stone','#gallery','#color','#spring'].some(hash=>sender.getAttribute('src')===drawingUrl+hash))return;
       if(e.data.type==='box-world:artist-cap'){
-        const gear={ids:['springArtist']};
+        if(e.data.hat!==undefined&&e.data.hat!=='olympicArtist')return;
+        const gear={ids:[e.data.hat||'springArtist']};
         if(!ownsGear(gear))return;
         closeFrame();return showGear(gear,true);
       }
@@ -2130,7 +2131,7 @@
   window.addEventListener('message',e=>{
     if(e.origin===location.origin&&e.source&&e.source===feedbackSheet?.frame.contentWindow&&e.data?.type==='box-world:feedback-close')closeFeedback();
   });
-  const drawingUrl='canvas/paint/index.html?v=video-497';
+  const drawingUrl='canvas/paint/index.html?v=video-498';
   function drawingDesk(mode,label){
     return openYinweiFrame(drawingUrl+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }
@@ -2189,7 +2190,7 @@
     if(drawing)return topTrip(place,()=>drawingDesk(issue==='28'?'stone':'color'));
     return topTrip(place,()=>quiz
       ?openYinweiFrame('canvas/growth/index.html?v=video-226#paper-'+issue,'神叨叨研究所',place)
-      :openYinweiFrame('canvas/paint/story.html?v=video-497#'+topic,'投稿箱',place));
+      :openYinweiFrame('canvas/paint/story.html?v=video-498#'+topic,'投稿箱',place));
   });
   $('#openNews').onclick=()=>window.BoxCinema?window.BoxCinema.toggleMenu():openNewsArchive();
   $('#openNews').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();$('#openNews').onclick();}};
@@ -2549,7 +2550,7 @@
           if(npcTicketCurrent(ticket)){
             stop();
             if(i===0){closeAll();window.BoxMissions?.open();}
-            else openYinweiFrame('canvas/paint/story.html?v=video-497#gallery','故事泡泡机','book');
+            else openYinweiFrame('canvas/paint/story.html?v=video-498#gallery','故事泡泡机','book');
           }
           finishNpcTicket(ticket);return;
         }
@@ -3068,7 +3069,7 @@
       stop();return openYinweiFrame('canvas/topic/index.html','话题泡泡',scene);
     }
     if(scene==='book'&&['storyMachine','storyBox','mook'].includes(id)||scene==='coffee2'&&id==='cafeMook'){
-      const url=id==='mook'||id==='cafeMook'?'reader.html?v=video-481':'story.html?v=video-497'+(id==='storyBox'?'':'#gallery');
+      const url=id==='mook'||id==='cafeMook'?'reader.html?v=video-481':'story.html?v=video-498'+(id==='storyBox'?'':'#gallery');
       stop();return openYinweiFrame('canvas/paint/'+url,label||'故事泡泡机',scene);
     }
     if(scene==='paintingRoom'&&(id==='doodle'||id==='doodleShow')){
