@@ -586,3 +586,77 @@ test('2012 书架 · 两处共用同一读签，实读才写，书屋单独推�
   actors.get(a.account).owner=b.account;throws(index,'READER_SCENE');
   actors.delete(a.account);throws(()=>read('mook-42','book'),'READER_SCENE');
 });
+
+test('奥运盒帽 · 命名只限画室的参赛稿，普通稿、春日稿和故事不可夹带，创建失败不记任务',t=>{
+  const {player,db}=studio(t),a=player(),b=player('读者小兔','book','story');
+  const original={...art(21),topic:'olympic',hatName:'  凌空扣篮帽  '};
+  for(const hatName of [null,{},[],false,7,'','　','123','🏀','蓝色\n队帽','<帽子>','https://x.cn','a\u202eb','帽'.repeat(13)]){
+    throws(()=>a.act({...original,hatName}),'PAINT_HAT_NAME');
+  }
+  throws(()=>a.act({...art(21),topic:'olympic'}),'PAINT_HAT_NAME');
+  for(const body of [{...art(),hatName:'蓝帽子'},{...original,topic:'spring'},{...original,prize:'gold'},
+    {...original,topic:'festival'},{action:'list',page:1,mine:true,topic:'olympic',hatName:'蓝帽子'}]){
+    throws(()=>a.act(body),'STUDIO_FIELDS');
+  }
+  throws(()=>b.act(original),'STUDIO_FIELDS');
+  throws(()=>a.act({...original,forReview:false}),'STUDIO_CONSENT');
+  a.mission('1031',1);
+  db.exec("CREATE TRIGGER failed_design BEFORE INSERT ON studio_olympic_hats BEGIN SELECT RAISE(ABORT,'no paper'); END;");
+  assert.throws(()=>a.act(original),/no paper/);assert.equal(a.mine().length,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM studio_works').get().n,0);
+  db.exec('DROP TRIGGER failed_design');
+  const first=a.act(original);
+  assert.equal(first.advanced,true);assert.equal(first.work.hatName,'凌空扣篮帽');
+  assert.deepEqual(JSON.parse(db.prepare('SELECT content FROM studio_works').get().content),original.content);
+  assert.equal(a.act({...original,hatName:'凌空扣篮帽'}).replayed,true);
+  for(const changed of [art(21),{...art(21),topic:'spring'},{...original,hatName:'跳远帽'}])throws(()=>a.act(changed),'STUDIO_REPLAY');
+  throws(()=>a.act({...original,requestId:art(22).requestId,hatName:'换名字'}),'STUDIO_DUPLICATE');
+  throws(()=>a.act({...art(21),requestId:art(22).requestId}),'STUDIO_DUPLICATE');
+  assert.equal(a.mine().length,1);
+});
+
+test('奥运盒帽 · 图和名字一起审阅，专题、全部、访客、屏蔽、换站与撤稿保留一致的可见范围',t=>{
+  const {player,filename,tmp,db}=studio(t),a=player('小梅花'),b=player('麦田');
+  const draft={...art(15),topic:'olympic',hatName:'乘风 · 帆船帽'};
+  const query={action:'list',mine:false,page:1,topic:'olympic'};
+  const old=a.act(art(16)).work,spring=a.act({...art(17),topic:'spring'}).work;
+  const before=a.profile(),{id}=a.act(draft).work;
+  assert.equal(b.act(query).works.length,0);throws(()=>b.view(id),'STUDIO_MISSING');
+  assert.equal(a.act({...query,mine:true}).works[0].state,'pending');
+  assert.ok(review(filename,'list').split('\n').some(line=>line.includes(id)&&line.endsWith('奥运盒帽')));
+  const svg=join(tmp,'hat.svg');review(filename,'preview',id,svg);
+  const preview=readFileSync(svg,'utf8');assert.match(preview,/<polyline/);assert.match(preview,/乘风 · 帆船帽/);
+  assert.ok(!preview.includes('小梅花')&&!preview.includes(a.account));
+  for(const key of [old.id,spring.id,id])review(filename,'approve',key);
+  assert.deepEqual(b.act(query).works,[b.view(id).work]);assert.deepEqual(b.view(id).work.content,draft.content);
+  assert.equal(b.view(id).work.hatName,draft.hatName);
+  assert.equal(b.act({...query,topic:'spring'}).works.length,1);
+  assert.ok(b.read().works.some(w=>w.topic==='olympic'&&w.hatName===draft.hatName));
+  assert.equal(a.view(id).work.springHat,undefined);
+  throws(()=>a.act({action:'claimSpringHat',id}),'STUDIO_SPRING');
+  assert.equal(a.profile().coins,before.coins);assert.deepEqual(a.profile().inventory.caps,before.inventory.caps);
+  throws(()=>b.withdraw(id),'STUDIO_MISSING');
+  a.visit('paintingRoom',8);assert.equal(a.view(id).work.hatName,draft.hatName);
+  db.prepare('INSERT INTO social_blocks(actor,target,created_at) VALUES(?,?,?)').run(a.account,b.account,1);
+  assert.equal(b.act(query).works.length,0);throws(()=>b.view(id),'STUDIO_MISSING');
+  assert.equal(a.withdraw(id).replayed,false);assert.equal(a.withdraw(id).replayed,true);
+  assert.equal(db.prepare('SELECT count(*) n FROM studio_olympic_hats').get().n,0);
+  assert.equal(db.prepare('SELECT content FROM studio_works WHERE id=?').get(id).content,null);
+  assert.equal(a.act({...query,mine:true}).works.length,0);throws(()=>a.act(draft),'STUDIO_REPLAY');
+});
+
+test('奥运盒帽 · 专题分页不混入画室示例，退稿与取消展示同步消失',t=>{
+  const {player,filename,tick}=studio(t),a=player(),b=player('游客小霞');
+  const query={action:'list',mine:false,topic:'olympic',page:1},ids=[];
+  for(let i=0;i<8;i++){
+    tick(10);
+    const {work}=a.act({...art(305+i),topic:'olympic',hatName:'皮划艇'+i});
+    ids.push(work.id);review(filename,i?'approve':'reject',work.id);
+  }
+  const first=b.act(query),last=b.act({...query,page:2});
+  assert.equal(first.works.length,6);assert.equal(last.works.length,1);
+  assert.ok([...first.works,...last.works].every(w=>w.hatName&&w.state==='approved'));
+  assert.equal(a.act({...query,mine:true,page:2}).works.at(-1).state,'rejected');
+  throws(()=>a.act(art(75)),'STUDIO_DAILY');review(filename,'reject',ids[7]);
+  assert.equal(b.act(query).pages,1);throws(()=>b.view(ids[7]),'STUDIO_MISSING');
+});

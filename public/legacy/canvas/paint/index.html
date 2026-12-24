@@ -6,13 +6,13 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>画室 · 涂鸦板</title>
   <link rel="stylesheet" href="studio.css?v=video-109">
-  <link rel="stylesheet" href="paint.css?v=video-288">
+  <link rel="stylesheet" href="paint.css?v=video-497">
   <script defer src="../../local-audio.js"></script>
   <script defer src="../../local-api.js"></script>
-  <script defer src="studio.js?v=video-288"></script>
+  <script defer src="studio.js?v=video-497"></script>
   <script defer src="art-kit.js?v=video-286"></script>
   <script defer src="strokes.js?v=video-218"></script>
-  <script defer src="doodle.js?v=video-288"></script>
+  <script defer src="doodle.js?v=video-497"></script>
 </head>
 <body>
   <div id="controls">
@@ -20,7 +20,10 @@
     <section id="tools">
       <div class="row"><button id="Line">画笔</button><button id="eraser">橡皮</button></div>
       <div class="row extras"><button id="stickers">素材</button><button id="frames">边框</button><button id="fill">填色</button></div>
-      <button id="spring" aria-label="我为春天上个色" aria-controls="kit" aria-expanded="false">我为春天上个色</button>
+      <div class="row projects">
+        <button id="spring" title="我为春天上个色" aria-label="春日填色 · 我为春天上个色" aria-controls="kit" aria-expanded="false">春日填色</button>
+        <button id="hatEvent" aria-controls="contest">奥运盒帽</button>
+      </div>
       <div class="colors">
         <button data-ink="#442f20" aria-label="黑色"></button>
         <button data-ink="#e5463e" aria-label="红色"></button>
@@ -42,6 +45,12 @@
     </section>
     <section id="browse" hidden aria-label="画展分类">
       <div class="row"><button id="anyTopic">全部主题</button><button id="springTopic">春日画展</button></div>
+      <button id="hatTopic">奥运盒帽设计大赛</button>
+      <section id="hatHint" hidden>
+        <strong>奥运盒帽设计大赛</strong>
+        <p>为一项运动设计一顶盒帽。画好后给它起个名字，投稿前请看清参赛须知。</p>
+        <button id="rulesHat">看参赛须知</button>
+      </section>
       <p id="showHint" hidden>我为春天上个色<br>画好后在投稿时勾选参展。<br>审核通过后才会公开。<br>首次展出后，打开自己的作品领取小画家盒帽。</p>
     </section>
     <section id="after" hidden>
@@ -68,6 +77,28 @@
     </section>
   </main>
   <section id="exhibition" hidden>
+    <section id="contest" aria-labelledby="contestTitle" hidden>
+      <div class="stripe"></div>
+      <strong class="dates">2012 年 7 月 19 日至 31 日 · 活动回顾</strong>
+      <h1 id="contestTitle">奥运盒帽设计大赛</h1>
+      <p>选一个喜欢的奥运项目，画出专属盒帽，再给它起个名字。</p>
+      <div class="teams" aria-label="四支参赛队的队帽">
+        <img src="../sports/10247-0.svg" alt="菠菜队帽">
+        <img src="../sports/10248-0.svg" alt="长老队帽">
+        <img src="../sports/10249-0.svg" alt="米诺队帽">
+        <img src="../sports/10250-0.svg" alt="奶泡队帽">
+      </div>
+      <div class="ceremony">
+        <b>原活动颁奖典礼</b>　8 月 1 日 19:30　8 号站台 · 盒子书屋画室<br>
+        特等奖　创意小画家盒帽　　　优胜奖　5,000 盒币
+      </div>
+      <p class="replay">本地重温随时可画。投稿须人工审核，作品展示与评奖分开。</p>
+      <div class="actions">
+        <button id="startHat" class="primary">参加设计</button>
+        <button id="showHats">看奥运作品</button>
+        <button id="leaveHat">普通创作</button>
+      </div>
+    </section>
     <div id="wall"><div id="grid"></div>
       <footer><button id="prev">上一页</button><strong id="pages"></strong><button id="next">下一页</button></footer>
     </div>
@@ -78,6 +109,11 @@
   <div id="check" role="dialog" aria-modal="true" aria-labelledby="checkNote" hidden>
     <div><p id="checkNote"></p>
       <label id="springOpt" hidden><input type="checkbox" id="joinSpring">同时参加「我为春天上个色」春日画展</label>
+      <div id="naming" hidden>
+        <label for="hatName">盒帽名称</label>
+        <input id="hatName" maxlength="24" autocomplete="off" placeholder="例如 凌空扣篮帽" aria-describedby="hatAdvice">
+        <small id="hatAdvice" role="status"></small>
+      </div>
       <button id="no">取消</button><button id="yes" class="primary"></button></div>
   </div>
 </body>

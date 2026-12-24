@@ -1180,3 +1180,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 体育面板的 sports.finale 只指上周总榜，返回 week、eligible、claimed、via、needsStarter。via 在对应胜队已领时标明 champion 或 finale，其他情况为空。第一季保留 prizes.last.champion。
 - POST /api/sports/action 沿用 claim、week、ticket、requestId，kind 为 finale。由服务端重算入队时间、总榜胜队和领奖期限。与第一季共用 sports_claims 的 champion 行，收据保留请求时的 kind，同号跨入口不能复用。称号、背景、精灵蛋、盒币与收据同一事务写入，无需迁移旧档。
+
+### 奥运盒帽画展（第 497 批）
+
+- POST /api/paint/action 的 submit 可选 topic 为 olympic，此时须同时提交 hatName。名称按 NFC 归一并去除首尾空白，1 至 12 字，含字母或汉字，可用数字、空格、间隔号和短横线。笔迹、forReview 和 requestId 沿用画室协议。相同收据不能改名换栏，换名不绕过同稿查重。
+- list 支持 topic 为 olympic，稿件仍返回纯笔迹 content，另附 topic、hatName。专题只列投稿，个人区保留待审及退稿，公开区仅展示未屏蔽的已通过作品。本机审阅工具 list 标明奥运盒帽，preview 在图下同时显示名称。撤回同时移除 studio_olympic_hats 中的命名记录。

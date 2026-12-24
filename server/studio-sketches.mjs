@@ -1,6 +1,13 @@
-// 画室。只传 720 × 540 画布上的定长数值 / 色号，不接收图片、富文本或资源地址。
+// 画室。720 × 540 画布只传定长数值和色号。盒帽名称单独验证，不接收图片、富文本或资源地址。
 // 笔迹格式 [hexColour, width, x0, y0, ...] 与展示墙、离线审稿共用。
 import {ApiError} from './auth.mjs';
+// 7k7k 501618 要求为作品命名。字数与可用字符是本地投稿规则。
+export function checkHatName(value){
+  const name=typeof value==='string'?value.normalize('NFC').trim():'';
+  if(!/^[\p{L}\p{N} ·-]{1,12}$/u.test(name)||!/\p{L}/u.test(name))
+    throw new ApiError(400,'PAINT_HAT_NAME','请给盒帽起个 1～12 字的名字，含汉字或字母，可用数字、空格、间隔号和短横线。');
+  return name;
+}
 export const CANVAS={width:720,height:540,lines:360,points:6000};
 function invalid(){throw new ApiError(400,'PAINT_DRAWING','请提交有效的涂鸦（最多 360 笔、6000 个落点）。');}
 export function checkDrawing(lines){

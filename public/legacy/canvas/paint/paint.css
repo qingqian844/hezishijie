@@ -56,3 +56,29 @@ canvas{display:block;background:white;width:100%;height:auto}
 #awardNote{font-size:16px;color:#813220}
 #getHat{grid-column:1/-1}
 #caption{margin:10px 0 5px}
+
+/* 奥运盒帽设计大赛 · 沿用画室画纸和四队队帽 */
+#tools .projects button{padding-inline:2px;font-size:16px}
+#tools .projects #spring:after{content:none}
+#tools .projects #spring:before{margin:0 4px 0 0}
+#hatEvent,#hatTopic{background:linear-gradient(#defbfa,#82decf);color:#114c52;box-shadow:inset 0 -3px #3cafa8}
+#hatEvent[aria-pressed=true],#hatTopic[aria-pressed=true]{color:white;background:linear-gradient(#128a92,#076267);box-shadow:inset 0 -3px #133a3b}
+#hatTopic{width:100%;margin:9px 0}
+#hatHint{text-align:center;padding:14px;border-radius:13px;background:#ffefc8}
+#hatHint p{margin:7px 0 13px;font-size:16px;line-height:1.6}
+#contest{height:100%;border:5px solid #854922;border-radius:13px;background:linear-gradient(#fff3c8,#fffaf1 60%,#ffe49d);
+  text-align:center;position:relative;overflow:hidden;box-shadow:inset 0 0 0 4px #fff8df}
+#contest .stripe{height:13px;margin-bottom:21px;background:repeating-linear-gradient(-60deg,#309bb0 0 26px,#fabe41 26px 52px,#da5844 52px 78px,#86af47 78px 104px)}
+#contest .dates{background:#9c4421;border-radius:20px;color:#fff4d2;font-size:16px;padding:6px 19px}
+#contest h1{font-size:36px;color:#83360e;letter-spacing:4px;margin:15px 0 0;text-shadow:0 2px #fff}
+#contest p{margin:7px auto 9px}
+#contest .teams{display:flex;justify-content:center;gap:30px;height:119px;align-items:center}
+#contest .teams img{width:105px;height:100px;object-fit:contain;filter:drop-shadow(0 5px 1px #a052152b)}
+#contest .ceremony{width:576px;margin:12px auto;padding:11px 4px;background:#fffdf4;border:2px dashed #d6a24d;border-radius:15px;line-height:1.9;color:#7d461b}
+#contest .ceremony b{color:#0b6d70}
+#contest .replay{font-size:16px;color:#7e4e26}
+#contest .actions{display:flex;gap:15px;margin:17px auto;justify-content:center}
+#contest .actions button{min-width:140px;height:46px}
+#naming{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;margin:-3px 0 15px;padding:12px;background:#ffe39a;border-radius:13px}
+#hatName{min-width:0;padding:6px 9px;font:inherit;color:#5a3116;border:2px solid #93552b;border-radius:10px}
+#hatAdvice{grid-column:1/-1;color:#81341d;font-size:15px}

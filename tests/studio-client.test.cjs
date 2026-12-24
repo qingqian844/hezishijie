@@ -447,3 +447,63 @@ test('MOOK 书架核对导读回执才标已读，两条勇气之翼路线只在
   events.keydown({key:'Escape'});assert.equal(ids.shelf.hidden,false);
   events.keydown({key:'Escape'});assert.equal(ids.index.hidden,false);
 });
+
+test('奥运盒帽 · 画纸和题名保留到确认，切换普通、春日和参赛不会替玩家投另一栏',async()=>{
+  const {ids,point,requests,reply,events}=open();
+  point('pointerdown',100,100);point('pointerup',113,112);
+  ids.hatEvent.click();assert.equal(ids.contest.hidden,false);
+  ids.startHat.click();assert.equal(ids.submit.textContent,'投稿奥运盒帽');
+  ids.submit.click();assert.equal(ids.springOpt.hidden,true);assert.equal(ids.naming.hidden,false);
+  for(const invalid of ['　','123','<box>','跳高帽'.repeat(6)]){
+    ids.hatName.value=invalid;ids.yes.click();
+    assert.equal(ids.check.hidden,false);assert.equal(requests.length,0);
+  }
+  ids.hatName.value='游泳小鲨鱼';ids.no.click();ids.submit.click();
+  assert.equal(ids.hatName.value,'游泳小鲨鱼');assert.equal(requests.length,0);
+  events.keydown({key:'Escape',preventDefault(){}});ids.hatEvent.click();ids.leaveHat.click();
+  ids.submit.click();assert.equal(ids.naming.hidden,true);assert.equal(ids.springOpt.hidden,false);
+  ids.joinSpring.checked=true;ids.no.click();ids.hatEvent.click();ids.startHat.click();
+  ids.submit.click();ids.yes.click();
+  const body=requests[0].body;
+  assert.equal(body.topic,'olympic');assert.equal(body.hatName,'游泳小鲨鱼');
+  assert.ok(body.forReview);assert.equal(body.content.length,1);
+  const work={id:'one',mine:true,content:body.content,title:'我的作品',state:'pending',topic:'olympic',hatName:body.hatName};
+  await reply({work,replayed:false});assert.match(ids.caption.textContent,/游泳小鲨鱼/);
+  assert.ok(ids.award.hidden);assert.equal(ids.hatName.value,'');
+  ids.return.click();assert.equal(requests[1].body.topic,'olympic');assert.ok(requests[1].body.mine);
+  await reply({works:[work],page:1,pages:1,topic:'olympic',mine:true});
+  assert.match(ids.grid.children[0].attrs['aria-label'],/游泳小鲨鱼/);
+  ids.back.click();assert.equal(ids.undo.disabled,false);assert.equal(ids.hatEvent.attrs['aria-pressed'],'false');
+  ids.submit.click();ids.yes.click();assert.equal(Object.hasOwn(requests[2].body,'hatName'),false);
+  assert.equal(Object.hasOwn(requests[2].body,'topic'),false);
+});
+
+test('奥运盒帽 · 断线重用同名同稿，改名新开单，错图错名不报成功或更新资料',async()=>{
+  const {ids,point,requests,reply,fail,owner,adopted}=open();
+  ids.hatEvent.click();ids.startHat.click();point('pointerdown',111,111);point('pointerup',121,133);
+  const post=name=>{ids.submit.click();ids.hatName.value=name;ids.yes.click();return requests.at(-1).body;};
+  const first=post('凌空扣篮帽');await fail();
+  const same=post(' 凌空扣篮帽 ');assert.equal(same.requestId,first.requestId);await fail();
+  const changed=post('跨栏帽');assert.notEqual(changed.requestId,first.requestId);
+  const work={id:'hat',content:changed.content,hatName:'跨栏帽',topic:'olympic',mine:true,state:'pending',title:'我的作品'};
+  for(const patch of [{hatName:'太空帽'},{topic:'spring'},{mine:false},{content:[]}]){
+    await reply({work:{...work,...patch},profile:{...owner,revision:11}});
+    assert.match(ids.notice.textContent,/收据/);assert.equal(adopted.length,0);
+    assert.equal(post('跨栏帽').requestId,changed.requestId);
+  }
+  await reply({work,replayed:true});assert.match(ids.notice.textContent,/没有重复/);
+});
+
+test('奥运盒帽 · 从须知进专题再翻页，访客只看作品，返回画板不更改参赛选择',async()=>{
+  const {ids,requests,reply}=open();
+  ids.hatEvent.click();ids.showHats.click();
+  const work={id:'approved',content:[['#aa2233',5,65,113]],hatName:'蝶泳帽',title:'小叶的作品',topic:'olympic',state:'approved',mine:false};
+  const first={works:[work],page:1,pages:2,topic:'olympic',mine:false};
+  assert.equal(requests[0].body.topic,'olympic');await reply(first);
+  assert.equal(ids.hatTopic.attrs['aria-pressed'],'true');assert.ok(ids.showHint.hidden);
+  ids.next.click();assert.equal(requests[1].body.page,2);assert.equal(requests[1].body.topic,'olympic');
+  await reply({...first,page:2});ids.grid.children[0].click();await reply({work});
+  assert.match(ids.caption.textContent,/蝶泳帽/);assert.ok(ids.withdraw.hidden&&ids.award.hidden);
+  ids.return.click();await reply({...first,page:2});ids.rulesHat.click();ids.back.click();
+  assert.equal(ids.hatEvent.attrs['aria-pressed'],'false');assert.equal(ids.submit.textContent,'投稿到展示墙');
+});
