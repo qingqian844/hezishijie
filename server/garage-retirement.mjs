@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
 import {ApiError} from './auth.mjs';
 import {ICE_CREAM_CARS} from './garage-catalog.mjs';
 import {parkingView,releaseGarageCar} from './garage-parking.mjs';
@@ -23,15 +24,35 @@ export function createRetirements(db){
  // levels, finishes or attachments. A new selection or changed kit needs a new dialog.
  function snapshot({account,server},data){
   return createHash('sha256').update(JSON.stringify(['retire',account,server,data.cars,
-   data.selectedCarId,data.parking?.version??0,data.parking?.occupants,data.parkingCards])).digest('hex').slice(0,32);
+   data.selectedCarId,data.newOutput,data.parking?.version??0,data.parking?.occupants,data.parkingCards])).digest('hex').slice(0,32);
  }
  const ticket=(base,id)=>createHash('sha256').update(base).update(id).digest('hex').slice(0,32);
+ // No marker on pre-existing collections. The immutable receipt records
+ // the actual result, including any inherited XP in a two-car experiment.
+ let newest;
+ function discardable(account,data){
+  const id=data.newOutput;
+  if(!id||data.cars.length<2||parkingView(data).spaces.some(s=>s.instanceId===id))return;
+  // The workshop schema is installed after the garage store.
+  newest??=db.prepare("SELECT j.job_id,c.output_instance_id,c.detail FROM garage_workshop_jobs j "+
+   "LEFT JOIN garage_workshop_completions c ON c.account=j.account AND c.job_id=j.job_id "+
+   "WHERE j.account=? AND j.status='completed' ORDER BY j.completed_at DESC,j.rowid DESC LIMIT 1");
+  const job=newest.get(account);
+  if(job?.output_instance_id!==id)return;
+  const receipt=JSON.parse(job.detail),car=data.cars.find(c=>c.instanceId===id);
+  if(!car||!receipt.output||receipt.outputInstanceId!==id||receipt.account!==account||
+     job.job_id!==receipt.jobId||car.researchJobId!==job.job_id)return;
+  const {image,...original}=receipt.output;
+  if(isDeepStrictEqual(original,car))return {jobId:job.job_id,instanceId:id};
+ }
  function view(profile,data){
   const row=latest.get(profile.account),base=snapshot(profile,data);
-  return {tickets:data.cars.map(car=>ticket(base,car.instanceId)),...(row&&{last:JSON.parse(row.detail)}),spent:spent.all(profile.account).map(row=>row.model)};
+  const output=discardable(profile.account,data);
+  return {...(output&&{discardable:output}),tickets:data.cars.map(car=>ticket(base,car.instanceId)),...(row&&{last:JSON.parse(row.detail)}),spent:spent.all(profile.account).map(row=>row.model)};
  }
  function retire(profile,data,body,requireIdle,time){
   const {account,server}=profile,{instanceId,nextId,requestId}=body;
+  if(body.sourceJobId!==undefined&&!validId(body.sourceJobId))fail('JOB','请核对本次研发记录。',400);
   if(!validId(instanceId)||!validId(nextId)||body.confirmed!==true||
      !Number.isSafeInteger(body.server)||body.server<1||!Number.isSafeInteger(body.version)||body.version<0||
      typeof body.ticket!=='string'||!/^[a-f0-9]{32}$/.test(body.ticket)||
@@ -41,7 +62,7 @@ export function createRetirements(db){
   const old=prior.get(account,requestId);
   if(old){
    const saved=JSON.parse(old.detail);
-   if(!['instanceId','ticket','server','version','nextId'].every(k=>body[k]===saved[k]))
+   if(!['sourceJobId','instanceId','ticket','server','version','nextId'].every(k=>body[k]===saved[k]))
     fail('REUSED','这张退役收据属于另一笔操作。');
    return {replayed:true,retired:saved};
   }
@@ -60,12 +81,18 @@ export function createRetirements(db){
   if(!next||next.instanceId!==nextId||nextId===instanceId)
    fail('NEXT','接替的赛车已变化，请重新核对。');
   requireIdle();
+  if(body.sourceJobId!==undefined){
+   const fresh=discardable(account,data);
+   if(fresh?.instanceId!==instanceId||fresh.jobId!==body.sourceJobId)
+    fail('OUTPUT','这辆车已不是刚收取的新车，请返回研发室。');
+  }
   // An offspring of the same model is not a shop purchase.
   const limited=!car.researchJobId&&(ICE_CREAM_CARS.some(c=>c.id===car.id)||
    car.id==='41000005'&&data.flyingPigCar===1);
-  const retired={requestId,instanceId,nextId,server,version,ticket:body.ticket,model:car.id,
+  const retired={...(body.sourceJobId&&{sourceJobId:body.sourceJobId}),requestId,instanceId,nextId,server,version,ticket:body.ticket,model:car.id,
    name:car.name,number:index+1,space,...(car.researchJobId&&{jobId:car.researchJobId}),before:data.cars.length,after:remaining.length,at:time,reward:null};
   releaseGarageCar(data,space,nextId);
+  if(data.newOutput===instanceId)delete data.newOutput;
   data.cars=remaining;
   save.run(account,requestId,instanceId,car.id,Number(limited),JSON.stringify(retired));
   return {replayed:false,retired};

@@ -73,7 +73,7 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
  function jobView(row){
   const detail=JSON.parse(row.detail),ready=now()>=row.ready_at;
   const record=row.retired_detail&&JSON.parse(row.retired_detail);
-  const retired=record&&{instanceId:record.instanceId,model:record.model,jobId:record.jobId,at:record.at};
+  const retired=record&&{...(record.sourceJobId===row.job_id&&{discarded:true}),instanceId:record.instanceId,model:record.model,jobId:record.jobId,at:record.at};
   return {jobId:row.job_id,...(retired&&{retired}),recipeId:row.recipe_id,status:row.status==='completed'?'completed':ready?'ready':'active',startedAt:row.started_at,readyAt:row.ready_at,remainingMs:row.status==='completed'?0:Math.max(0,row.ready_at-now()),ready,...(detail.friend&&{friend:detail.friend}),...(detail.pair&&{pair:detail.pair}),cost:detail.cost,
   output:detail.pair&&row.status!=='completed'?{name:'待揭晓的新车'}:detail.output,rulesVersion:detail.rulesVersion,...(row.completed_at===null?{}:{completedAt:row.completed_at,researchCompletion:detail.researchCompletion})};}
  // Keep the original completion as evidence, even if the owner later
@@ -200,6 +200,9 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
    }
    const spec=detail.pair?detail.output:RECIPE.output;
    const car={id:spec.id,instanceId:uuid(),name:spec.name,xp:detail.pair?spec.xp:0,receivedAt:time,sourceCarId:detail.sourceCarId,researchJobId:job.job_id,rulesVersion:VERSION};data.cars.push(car);
+   // 7k7k 176876: offer parking or discard for this result only. Never
+   // infer an unused car from its model, level or position in an old save.
+   data.newOutput=car.instanceId;
    const researchCompletion={receiptId:uuid(),account,jobId:job.job_id,recipeId:job.recipe_id,outputInstanceId:car.instanceId,output:{...car,image:spec.image},createdAt:time,cost:detail.cost,...(detail.rush&&{rush:detail.rush}),reward:null,rulesVersion:VERSION};
    // Losing the friendship or crossing Thursday never strands a paid car.
    if(detail.friend||detail.pair){

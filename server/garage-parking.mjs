@@ -34,6 +34,7 @@ export function selectGarageCar(data,id){
   const slot=Object.keys(parked).find(key=>parked[key]===id);
   if(slot)parked[slot]=before;
  }
+ if(id===data.newOutput)delete data.newOutput;
  data.selectedCarId=id;
 }
 // Only called after the owner's explicit retirement confirmation. Even
@@ -44,6 +45,7 @@ export function releaseGarageCar(data,space,nextId){
  if(space===1){
   for(const key of Object.keys(occupants))if(occupants[key]===nextId)delete occupants[key];
  }
+ if(nextId===data.newOutput)delete data.newOutput;
  data.selectedCarId=nextId;
 }
 export function arrangeGarageCar(data,body,idle){
@@ -66,6 +68,7 @@ export function arrangeGarageCar(data,body,idle){
  const prior=instanceId?spaces.find(row=>row.instanceId===instanceId)?.id:undefined;
  const parking=next(data);
  if(prior)parking.occupants[prior]=previousId;
+ if(instanceId===data.newOutput)delete data.newOutput;
  parking.occupants[space]=instanceId;
  parking.last={requestId,space,instanceId,previousId,version:parking.version,...(prior&&{prior})};
  return {replayed:false,parked:parking.last,message:instanceId?'已停到 '+space+' 号车位。':'已将小车收回车库。'};

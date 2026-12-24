@@ -328,6 +328,25 @@ test('双车 · 不同车型按揭晓结果计一次快乐之心，跨周或解�
  }
 });
 
+test('双车 · 新车丢弃只移除本次产物，快乐之心、车主分成和收车单保留',t=>{
+ const {pair,send,store,a,b,room,tick,finish,points}=pairSetup(t);
+ const job=send(pair).pairResearch.activeResearch;
+ room(a);tick(PAIR.durationMs);
+ const body=finish(job.jobId),result=send(body),r=result.researchCompletion;
+ const g=result.garage,score=points(),share=store.getGarageWorkshop(b.account).workshop.partnerEnergy;
+ const order={action:'retireCar',sourceJobId:r.jobId,instanceId:r.outputInstanceId,nextId:g.selectedCarId,
+  version:g.parking.version,ticket:g.retirement.tickets[1],server:1,confirmed:true,requestId:randomUUID()};
+ assert.equal(g.retirement.discardable.instanceId,r.outputInstanceId);
+ assert.equal(score.plays,1);assert.ok(share);
+ const kept=store.garageAction(a.account,order,a.context);
+ assert.deepEqual(kept.garage.cars,g.cars.slice(0,1));assert.equal(kept.garage.energy,g.energy);
+ assert.equal(send(body).replayed,true);assert.deepEqual(points(),score);
+ assert.deepEqual(store.getGarageWorkshop(b.account).workshop.partnerEnergy,share);
+ const history=store.getGarageWorkshop(a.account).workshop.researchHistory;
+ assert.deepEqual(history[0].researchCompletion,r);assert.equal(history[0].retired.discarded,true);
+ assert.equal(store.getGarage(a.account).garage.cars.length,1);
+});
+
 test('双车 · 无效研发凭证回滚整单，不提前放车、分能量或加分',t=>{
  const {send,pair,db,room,a,b,tick,finish,store,snapshot,points}=pairSetup(t);
  const {jobId}=send(pair).pairResearch.activeResearch;

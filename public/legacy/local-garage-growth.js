@@ -1143,6 +1143,10 @@
      !q.tickets.every(x=>typeof x==='string'&&/^[0-9a-f]{32}$/.test(x))||
      new Set(q.tickets).size!==q.tickets.length||!Array.isArray(q.spent)||
      !q.spent.every(s=>/^41000(?:099|10[0-3]|005)$/.test(s)))return false;
+  const fresh=q.discardable;
+  if(fresh!==undefined&&(!fresh?.jobId||typeof fresh.jobId!=='string'||!fresh.instanceId||
+    g.cars.length<2||!g.cars.some(c=>c.instanceId===fresh.instanceId&&c.researchJobId===fresh.jobId)||
+    g.parking.spaces.some(s=>s.instanceId===fresh.instanceId)))return false;
   const r=q.last;
   return r===undefined||!!r&&typeof r.instanceId==='string'&&!!r.instanceId&&typeof r.name==='string'&&
     typeof r.requestId==='string'&&typeof r.nextId==='string'&&r.nextId!==r.instanceId&&
@@ -1150,6 +1154,7 @@
     Number.isSafeInteger(r.before)&&r.before>1&&r.after===r.before-1&&r.number>0&&r.number<=r.before&&
     Number.isSafeInteger(r.number)&&Number.isSafeInteger(r.space)&&r.space>=0&&r.space<=6&&
     Number.isSafeInteger(r.version)&&r.version>=0&&g.parking.version>r.version&&r.reward===null&&
+    (r.sourceJobId===undefined||typeof r.sourceJobId==='string'&&!!r.sourceJobId&&r.sourceJobId===r.jobId&&r.space===0)&&
     !g.cars.some(c=>c.instanceId===r.instanceId);
  }
  function checkRetirement(result,body){
@@ -1157,9 +1162,10 @@
   const g=result?.garage,r=result?.retired,before=ownedCars(),p=state?.parking;
   const row=before.find(c=>c.instanceId===body.instanceId);
   const others=before.filter(c=>c!==row),space=p?.spaces.find(s=>s.instanceId===body.instanceId)?.id||0;
-  const fields=['instanceId','requestId','nextId','ticket','version','server'];
+  const fields=['instanceId','requestId','nextId','ticket','version','server','sourceJobId'];
   if(!row||!r||!g||!validParking(g)||!validRetirement(g)||!g.retirement||g.readOnly!==false||
      g.owner?.account!==profile.account||result.profile?.account!==profile.account||result.profile.server!==body.server||
+     body.sourceJobId&&(r.jobId!==body.sourceJobId||row.researchJobId!==body.sourceJobId||space!==0)||
      !fields.every(k=>r[k]===body[k])||r.name!==row.name||r.model!==row.id||r.reward!==null||
      r.space!==space||r.number!==before.indexOf(row)+1||r.before!==before.length||r.after!==others.length||
      typeof result.replayed!=='boolean'||g.cars.some(c=>c.instanceId===row.instanceId)||
@@ -1171,8 +1177,28 @@
         s.instanceId===body.instanceId||s.instanceId===body.nextId?'':s.instanceId))))
    throw Error('退役收据没有核对上，请先查看车库记录。');
  }
- function askRetirement(row){
-  if(!parallelRoom()||row!==detailCar()||!state.retirement)return;
+ // Read back the exact garage shown on the result page before offering
+ // confirmation. Never reinterpret a stale hand-off as regular retirement.
+ function openNewDiscard(proposal){
+  syncOwner();
+  if(!parallelRoom()||viewBusy()||proposal?.account!==profile.account||proposal.server!==profile.server||
+     !proposal.ticket||!proposal.jobId||!proposal.instanceId)return false;
+  return waitForBook('核对研发新车',async()=>{
+   const result=await reload();
+   if(!result||result.garage!==state)throw Error('未取得本次车库记录。');
+  },()=>{
+   if(!parallelRoom())return close();
+   const car=atBay(proposal.instanceId),book=state.retirement,fresh=book?.discardable;
+   if(!car||fresh?.instanceId!==proposal.instanceId||fresh.jobId!==proposal.jobId||
+      car.researchJobId!==proposal.jobId||state.parking.version!==proposal.version||
+      book.tickets[ownedCars().indexOf(car)]!==proposal.ticket){
+    retirement={outdated:true};mount('retire','核对研发新车');return;
+   }
+   askRetirement(car,proposal.jobId);
+  });
+ }
+ function askRetirement(row,sourceJobId){
+  if(!parallelRoom()||!sourceJobId&&row!==detailCar()||!state.retirement)return;
   const cars=ownedCars(),book=state.parking,index=cars.indexOf(row);
   const space=book.spaces.find(s=>s.instanceId===row.instanceId)?.id||0;
   const others=cars.filter(c=>c!==row);
@@ -1183,11 +1209,11 @@
    !row.researchJobId&&(catalog?.iceCream?.offers?.some(o=>o.id===row.id)||row.id==='41000005')?
    '退役后不会返还限购或兑换资格。':'车饰收藏会保留。';
   const requestId=root.crypto?.randomUUID?.()||'retire-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-  const body={action:'retireCar',requestId,confirmed:true,instanceId:row.instanceId,nextId:next?.instanceId,
+  const body={action:'retireCar',...(sourceJobId&&{sourceJobId}),requestId,confirmed:true,instanceId:row.instanceId,nextId:next?.instanceId,
    version:book.version,server:profile.server,ticket:state.retirement.tickets[index]};
   const number=c=>'#'+String(cars.indexOf(c)+1).padStart(2,'0')+' '+c.name;
   retirement={row,body,label:number(row),warning,space,next:next&&number(next),phase:'ask'};
-  mount('retire','赛车退役');
+  mount('retire',sourceJobId?'丢弃新车':'赛车退役');
  }
  async function submitRetirement(q){
   if(retirement!==q||q.phase!=='ask'||!parallelRoom()||viewBusy())return;
@@ -1207,7 +1233,7 @@
   const result=await reload();
   if(q!==retirement||mode!=='retire'||!parallelRoom())return;
   const r=state?.retirement?.last;
-  if(result&&r&&['requestId','ticket','instanceId','server','version','nextId'].every(k=>r[k]===q.body[k])){
+  if(result&&r&&['requestId','ticket','instanceId','server','version','nextId','sourceJobId'].every(k=>r[k]===q.body[k])){
    q.receipt=r;selected=state.selectedCarId;detailCarId='';
   }else if(result)q.phase='changed';
   else q.phase='uncertain';
@@ -1217,16 +1243,23 @@
   const q=retirement;
   if(!q||!parallelRoom()){close();return;}
   const r=q.receipt,rows=ownedCars();
-  const head=r?'退役记录':'赛车退役';
+  const discard=!!(r?.sourceJobId||q.body?.sourceJobId||q.outdated);
+  const verb=discard?'丢弃':'退役';
+  const head=r?verb+'记录':discard?'丢弃新车':'赛车退役';
   const card=make('section','garage-retire-card'),actions=make('div','garage-retire-actions');
   card.setAttribute('role',r?'status':'alertdialog');card.setAttribute('aria-label',head);
   header(head);panel.append(card);
   const fleet=()=>{selected=state.selectedCarId;openCars();};
-  if(r){
-   card.append(make('b','retire-stamp','已退役'),make('h3','',r.name+' · 原编号 #'+String(r.number).padStart(2,'0')),
+  const research=()=>{close();root.BoxGarageWorkshop.openResearch();};
+  const back=()=>discard?button('retire-back','返回研发',research):button('retire-back','返回我的赛车',fleet);
+  if(q.outdated){
+   card.append(make('h3','','新车或车位已变化。'),make('p','','请返回研发室，重新核对收车记录。'));
+   actions.append(back());
+  }else if(r){
+   card.append(make('b','retire-stamp','已'+verb),make('h3','',r.name+' · 原编号 #'+String(r.number).padStart(2,'0')),
     make('p','',r.space===1?'当前座驾已更换。':r.space?'退役时已腾出 '+r.space+' 号车位。':'已从收藏中移除。'),
-    make('p','','退役后剩余 '+r.after+' 辆，没有发放补偿。'));
-   actions.append(button('retire-back','我的赛车',fleet),button('retire-go','返回车库',close));
+    make('p','',verb+'后剩余 '+r.after+' 辆，没有发放补偿。'));
+   actions.append(button('retire-back','我的赛车',fleet),discard?button('retire-go','查看研发记录',research):button('retire-go','返回车库',close));
   }else{
    const {row,body,phase}=q;
    const area=make('div','retire-vehicle');
@@ -1234,20 +1267,21 @@
    card.append(area);
    const changed=phase==='changed'||body.server!==profile.server||
     state.retirement?.tickets?.[rows.findIndex(c=>c.instanceId===row.instanceId)]!==body.ticket;
-   if(phase==='sending'||phase==='checking')card.append(make('h3','',phase==='sending'?'正在确认退役…':'正在核对记录…'));
+   if(phase==='sending'||phase==='checking')card.append(make('h3','',phase==='sending'?'正在确认'+verb+'…':'正在核对记录…'));
    else if(phase==='uncertain'){
-    card.append(make('h3','','请先核对车库'),make('p','',errorText||'这笔退役还没有核对。'));
-    actions.append(button('retire-back','返回车库',close),button('retire-go','核对退役记录',()=>readRetirement(q)));
+    card.append(make('h3','','请先核对车库'),make('p','',errorText||'这笔'+verb+'还没有核对。'));
+    actions.append(button('retire-back','返回车库',close),button('retire-go','核对'+verb+'记录',()=>readRetirement(q)));
    }else if(changed||!q.next||rows.length<2||state.training||state.newCar||state.race?.status==='active'){
     const message=changed?'车库有变化，请重新选择。':rows.length<2?'这是你最后一辆小车了，不能退役！':
      state.newCar?'请先收取研发的新车。':'请先结束训练或比赛。';
-    card.append(make('h3','',message));actions.append(button('retire-back','返回我的赛车',fleet));
+    card.append(make('h3','',message));actions.append(back());
    }else{
-    card.append(make('h3','','退役后不能召回！'),make('p','','本车经验和改装会失去，没有能量、扳手或其他补偿。'),
-     make('p','',q.warning),make('p','retire-slot',q.space===1?'接替座驾　'+q.next:
+    card.append(make('h3','',verb+'后不能召回！'),make('p','',discard?
+     '只丢弃这次研发的新车，不退还已用的能量、扳手或盒晶。':'本车经验和改装会失去，没有能量、扳手或其他补偿。'),
+     make('p','',discard?'保留研发记录和已获得的赛分。':q.warning),make('p','retire-slot',q.space===1?'接替座驾　'+q.next:
       q.space?'腾出 '+q.space+' 号车位，保留当前座驾。':'此车未停放，保留当前座驾。'));
-    actions.append(button('retire-back','再想想',()=>openCarDetails(row.instanceId,detailReturn)),
-     button('retire-yes','确认退役',()=>submitRetirement(q)));
+    actions.append(button('retire-back','再想想',discard?research:()=>openCarDetails(row.instanceId,detailReturn)),
+     button('retire-yes','确认'+verb,()=>submitRetirement(q)));
    }
   }
   card.append(actions);
@@ -2788,5 +2822,5 @@
   // reward animations and lap timers when only position or revision changed.
   if(refresh)render();}
  function init(options={}){settings=options;const incoming=options.profile||root.BoxAPI?.getProfile?.()||{};if(profile.account&&incoming.account!==profile.account)onProfile(incoming);else profile=incoming;if(!ready){ready=true;root.addEventListener('pagehide',()=>{writeVersion++;busy=false;close();clearLot();});root.addEventListener('box:profile',e=>onProfile(e.detail?.profile||e.detail));root.addEventListener('box:scenechange',()=>{close();clearLot();});root.addEventListener('box:scenechanged',garageArrival);if(root.BoxScenes?.current==='garage'&&!layer)garageArrival({detail:{id:'garage'}});}return api;}
- const api={init,get initialized(){return ready;},dressCar,open,openExchange,openParking,openCars,openCarDetails,openGuide,openIntro,openModes,openRaceGuide,openRally,openChallenge,openRaceTutorial,openTasks,openEquipment,setOwner,onProfile,onWorkshopUpdate,sceneChanged:close,close,refresh:reload,get visible(){return!!layer;},get mode(){return mode;},get state(){return state;},get raceDemo(){return raceDemo?{phase:raceDemo.phase,completed:raceDemoDone}:null;}};root.BoxGarageGrowth=api;
+ const api={init,get initialized(){return ready;},dressCar,open,openExchange,openParking,openNewDiscard,openCars,openCarDetails,openGuide,openIntro,openModes,openRaceGuide,openRally,openChallenge,openRaceTutorial,openTasks,openEquipment,setOwner,onProfile,onWorkshopUpdate,sceneChanged:close,close,refresh:reload,get visible(){return!!layer;},get mode(){return mode;},get state(){return state;},get raceDemo(){return raceDemo?{phase:raceDemo.phase,completed:raceDemoDone}:null;}};root.BoxGarageGrowth=api;
 })(window);

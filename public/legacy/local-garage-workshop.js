@@ -150,7 +150,7 @@
    const owned=result.garage.cars.some(car=>car.instanceId===done.outputInstanceId);
    if(retired===undefined)return owned;
    return !owned&&retired?.instanceId===done.outputInstanceId&&retired.jobId===row.jobId&&
-    retired.model===done.output?.id&&Number.isSafeInteger(retired.at)&&retired.at>=row.completedAt;
+    (retired.discarded===undefined||retired.discarded===true)&&retired.model===done.output?.id&&Number.isSafeInteger(retired.at)&&retired.at>=row.completedAt;
   };
   if(!state.researchHistory.every(row=>row.status==='completed'&&knownRecipe(row,result.catalog)&&row.rulesVersion===RULES&&row.researchCompletion?.account===bound.actor&&row.researchCompletion.jobId===row.jobId&&validOutput(row))||!state.marketPurchases.every(row=>row.account===bound.actor&&row.rulesVersion===RULES&&typeof row.receiptId==='string'&&catalogOfferValid(result.catalog,row)))throw Error('车库研发或市场记录无效，请重新读取');
   if(result.researchCompletion&&(result.researchCompletion.account!==bound.actor||result.researchCompletion.rulesVersion!==RULES||typeof result.researchCompletion.outputInstanceId!=='string'||!result.garage.cars.some(car=>car.instanceId===result.researchCompletion.outputInstanceId)))throw Error('研发结果无效，请重新读取');
@@ -245,6 +245,15 @@
   },!!current||!free||!idle);
   if(free&&!current&&idle)jump.title='核对 '+free.id+' 号空车位';
   panel.append(jump);
+  const fresh=garage.retirement?.discardable;
+  if(current||!idle||fresh?.instanceId!==id||fresh.jobId!==finished.jobId||!root.BoxGarageGrowth.openNewDiscard)return;
+  const ticket=garage.retirement.tickets[garage.cars.findIndex(row=>row.instanceId===id)];
+  const proposal={...fresh,ticket,version:p.version,account:bound.actor,server:bound.server};
+  panel.append(button('garage-new-discard','丢弃新车',()=>{
+   if(!equal(bound,scope()))return;
+   close();
+   if(!root.BoxGarageGrowth.openNewDiscard(proposal))openResearch();
+  }));
  }
  function research(){
   if(partnerOpen&&data?.partnerEnergy)return partnerSheet();
@@ -261,7 +270,7 @@
    preview.append(node('b','','→'),node('span','','？'));panel.append(preview);
   }
   if(output?.image&&!pairReceipt)panel.append(image(output.image,'garage-workshop-research-car',output.name));
-  const description=node('div','garage-workshop-research-description');description.append(node('h3','',output?.name||'苹果车'),node('p','garage-workshop-cost','耗材：'+(recipe?.cost.wrenches??'—')+' 扳手 / '+(recipe?.cost.energy??'—')+' 能量'),node('p','garage-workshop-duration',job?.pair?'双车研发 · 20 分钟':'研发时间：'+(recipe?recipe.durationMs/1000:'—')+' 秒'),node('p','garage-workshop-output','完成后获得 1 辆赛车'));if(pairReceipt){
+  const description=node('div','garage-workshop-research-description');description.append(node('h3','',!job&&retired?'普通研发 · 苹果车':output?.name||'苹果车'),node('p','garage-workshop-cost','耗材：'+(recipe?.cost.wrenches??'—')+' 扳手 / '+(recipe?.cost.energy??'—')+' 能量'),node('p','garage-workshop-duration',job?.pair?'双车研发 · 20 分钟':'研发时间：'+(recipe?recipe.durationMs/1000:'—')+' 秒'),node('p','garage-workshop-output','完成后获得 1 辆赛车'));if(pairReceipt){
    description.replaceChildren(node('h3','','双车研发完成'),node('p','garage-workshop-cost','已用 '+finished.cost.energy+' 点能量'),
     node('p','garage-workshop-duration',finished.rush?'快速完成 · '+finished.rush.price+' 盒晶':'研发时间 20 分钟'),node('p','',finished.rush?'扣款后剩余 '+finished.rush.balanceAfter+' 盒晶':'双方原车保留'));
   }
@@ -278,10 +287,12 @@
     }
     const result=node('p','garage-workshop-research-completed',finished.output?.name+'研发完成，已放入我的赛车');result.dataset.instanceId=finished.outputInstanceId;message.append(result);
     const score=finished.sports;
-    if(score?.kind==='research'&&score.source===finished.jobId&&score.itemId==='60012'&&Number.isSafeInteger(score.amount)&&score.amount>0){
+    const scored=score?.kind==='research'&&score.source===finished.jobId&&score.itemId==='60012'&&Number.isSafeInteger(score.amount)&&score.amount>0;
+    if(scored){
      result.textContent=finished.output.name+'已入库 · 快乐之心 +'+score.amount;
     }else if(finished.noScore)result.textContent=finished.output.name+'已入库 · '+(finished.noScore==='closed'?'已过赛期':'好友关系已变')+'，未计分';
-    if(retired)result.textContent=finished.output.name+'已退役，保留研发记录。';
+    if(retired)result.textContent='上次研发的'+finished.output.name+(retired.discarded?'已丢弃':'已退役')+
+     (scored?' · 保留快乐之心 +'+score.amount:'，保留研发记录。');
    }
    if(pairReceipt){
     panel.append(message,button('garage-workshop-back','返回我的赛车',back),
