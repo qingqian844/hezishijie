@@ -140,6 +140,7 @@
    v.lit?'今天已点亮。'+card.again:card.hint;
   if(v.ready)button('领取活跃星套装',()=>{asking=true;draw();},true);
   if(v.owned)button('去试戴',()=>go('10371'),true);
+  button('达人的宝藏',()=>go(card.item),true);
   button('刷新记录',()=>request());
  }
  $('leave').onclick=()=>go();

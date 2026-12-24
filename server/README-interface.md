@@ -1277,3 +1277,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/fortune` 的 `fortune.duoduo` 给出已扭、已用、可用次数及是否在战。本人 `GET /api/kunta` 在有记录时返回 `kunta.duoduo`，附目标及当前位置是否可挑战。机会来自 `capsules.draws` 减去 `duoduoUsed`，旧存档已用次数为零。公开角色信息不含挑战记录。
 - `POST /api/kunta/action` 增加 `{action:"startDuoduo",scene,server,expectedRevision,confirmed:true,requestId}`。复核本人、在线房间、副本入口、装备要求、昆塔版本、空闲和机会。进入 `event:duoduo` 后沿用 `expeditionTurn` 和 `leaveExpedition`，开战时扣一次机会，原请求不重复扣。角色实际攻击并打空多多体力的末回合写入 `expedition.receipt.summer` 和 `summer_marks`，来源为 `duoduo:` 加战斗编号，种类为 `canes`，数量固定为 16。收据和战斗同一事务。
 - `GET /api/summer-stars` 在 `summerStars.canes` 返回本人已得手杖总数。仍以所有达人活动合并的前 30 个结算日点星，不改变领取活跃星套装的条件。
+
+### 第 516 批 · 达人的宝藏
+
+- 本人 `GET /api/summer-treasure` 返回 `profile`、`summerTreasure`。其中 `scores` 的 `goggles/bottles/ties/canes` 各含 `today/yesterday`（北京时间日号、前十与本人名次）、`receipt/ready`。总账含 `earned/spent/balance`，另有 `space/needsStarter/ready/last/waiting` 指示仓位、初始精灵、能否开箱、上次开箱和仍在孵化箱的最近一枚奖蛋。奶瓶沿用实际修炼收据与结算时间，其余三项用 `summer_marks` 的入账顺序。
+- `POST /api/summer-treasure/action` 共用 `{scene,server,requestId,confirmed:true,day}`。领钥匙传 `action:"claimKey"`、`kind` 与昨日的日号。当日开箱传 `action:"openGold"`、今日的日号及 `expectedBalance/expectedSpent`。服务端复核站台、本人、排名或余额，再从两种蛋中选一枚，和扣钥匙在同一事务入账。客户端不能指定排名和奖品。
+- `summer_gold_orders` 以本人和请求号保留原收据，领取另按本人、项目与奖励日期去重。相同请求仍需在原场景和站台，返回原 `receipt` 与当前快照并标记 `replayed`。库存不足、过期确认、换参重放不写账。独立于奶瓶榜发蛋、免费领蛋、活跃星套装。

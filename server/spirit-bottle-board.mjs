@@ -1,3 +1,4 @@
+import {standings} from './summer-standings.mjs';
 import {ApiError} from './auth.mjs';
 
 // July 2013: top ten in 精灵达人 can receive a firefly egg the next day.
@@ -14,37 +15,12 @@ export function createBottleBoard({db,hasEggSpace,egg,isDeploymentDraining}){
   CREATE UNIQUE INDEX IF NOT EXISTS spirit_bottle_prizes
    ON spirit_paradise_orders(account,json_extract(receipt,'$.day'))
    WHERE json_extract(receipt,'$.action')='prize';`);
- // Only the live board needs the social store. The nursery can run on its own.
- let totals;
- const prepareTotals=()=>db.prepare(`WITH scores AS (
-    SELECT account,json_extract(receipt,'$.summer.day') AS day,
-     SUM(json_extract(receipt,'$.summer.amount')) AS amount,MAX(json_extract(receipt,'$.at')) AS reached
-    FROM spirit_paradise_orders
-    WHERE json_extract(receipt,'$.summer.kind')='bottles' AND json_extract(receipt,'$.summer.day') IN (?,?)
-    GROUP BY day,account
-   ), ranked AS (
-    SELECT account,day,amount,account=? AS mine,
-      ROW_NUMBER() OVER(PARTITION BY day ORDER BY amount DESC,reached,CAST(account AS INTEGER),account) AS place
-    FROM scores
-   )
-   SELECT r.day,r.amount,r.place,r.mine,
-    CASE WHEN EXISTS(SELECT 1 FROM social_blocks WHERE actor=? AND target=r.account)
-          OR EXISTS(SELECT 1 FROM social_blocks WHERE target=? AND actor=r.account) THEN NULL
-         ELSE json_extract(u.profile,'$.name') END AS name
-    FROM ranked r JOIN users u ON r.account=u.account
-    WHERE r.place<=10 OR r.mine=1 ORDER BY r.day,r.place`);
+ const ranks=standings(db,'bottles');
  const latest=db.prepare(`SELECT receipt FROM spirit_paradise_orders
    WHERE account=? AND json_extract(receipt,'$.action')='prize'
    ORDER BY json_extract(receipt,'$.day') DESC LIMIT 1`);
  function board({p,d,time}){
-  totals??=prepareTotals();
-  const a=p.account,day=dayAt(time);
-  const today={day,rows:[],mine:null},yesterday={day:day-1,rows:[],mine:null};
-  for(const s of totals.all(day,day-1,a,a,a)){
-   const v=s.day===day?today:yesterday;
-   if(s.place<=limit)v.rows.push({place:s.place,amount:s.amount,mine:!!s.mine,name:s.name});
-   if(s.mine)v.mine={place:s.place,amount:s.amount};
-  }
+  const a=p.account,{today,yesterday}=ranks(a,dayAt(time));
   const row=latest.get(a),last=row?JSON.parse(row.receipt):null;
   const space=hasEggSpace(p,d);
   const ready=space&&last?.day!==yesterday.day&&!!yesterday.mine&&yesterday.mine.place<=limit;

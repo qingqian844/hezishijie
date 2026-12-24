@@ -407,6 +407,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const {homeMarket,...fleaStore}=createFleaStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   flea=fleaStore;
   const {talent,...summerStars}=createSummerStars({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
+    summerTray:p=>summerTray(p),grantSummerEgg:(p,id)=>grantSummerEgg(p,id),
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const {season,...sports}=createSportsStore({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
     starterNeeded:profile=>needsStarter(profile),
@@ -458,7 +459,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const privateChats=createPrivateChatStore({db,one,run,transaction,now,requireProfile});
   const {deliverRallyLetter,deliverRingLetter,...postal}=createPostalStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
   const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
-  const {wetlandTools,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,...spirits}=createSpiritStore({
+  const {wetlandTools,summerTray,grantSummerEgg,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,...spirits}=createSpiritStore({
     purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),
     talent,isDeploymentDraining,activeTrial,season,visits:social,db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});

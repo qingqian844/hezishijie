@@ -1,4 +1,5 @@
 import {randomInt,createHash} from 'node:crypto';
+import {createSummerTreasure} from './summer-treasure.mjs';
 import {ApiError} from './auth.mjs';
 
 // Summer 2013. The original event names and amounts are documented. Local
@@ -16,7 +17,7 @@ function form(body){
     typeof body.ticket!=='string'||!/^[a-f0-9]{32}$/.test(body.ticket))
   fail('FORM','请从点亮的星星旁确认领取。',400);
 }
-export function createSummerStars({db,requireProfile,getLiveActor,transaction,persist,reserved,now,isDeploymentDraining}){
+export function createSummerStars({db,summerTray,grantSummerEgg,requireProfile,getLiveActor,transaction,persist,reserved,now,isDeploymentDraining}){
  db.exec(`CREATE TABLE IF NOT EXISTS summer_marks(
    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
    kind TEXT NOT NULL,source TEXT NOT NULL,day INTEGER NOT NULL,amount INTEGER NOT NULL CHECK(amount>0),
@@ -102,5 +103,6 @@ export function createSummerStars({db,requireProfile,getLiveActor,transaction,pe
    return {profile,summerStars:view(profile),receipt,replayed:false};
   });
  }
- return {talent:{race,harvest,practice,battle},getSummerStars,summerStarsAction};
+ const treasure=createSummerTreasure({db,transaction,persist,owner,now,isDeploymentDraining,summerTray,grantSummerEgg});
+ return {talent:{race,harvest,practice,battle},getSummerStars,summerStarsAction,...treasure};
 }

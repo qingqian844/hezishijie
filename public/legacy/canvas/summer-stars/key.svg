@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 86 84">
+ <title>达人金钥匙</title>
+ <defs>
+  <linearGradient id="gold" x1=".14" x2=".8" y2="1">
+   <stop stop-color="#fffabc"/><stop offset=".45" stop-color="#ffca28"/><stop offset=".8" stop-color="#f4921b"/><stop offset="1" stop-color="#ffd73b"/>
+  </linearGradient>
+ </defs>
+ <g transform="rotate(43 43 42)" stroke="#813511" stroke-width="3.5" stroke-linejoin="round">
+  <path fill="url(#gold)" d="M37 29h12v36h13v9h-6v8h6v8H37z"/>
+  <path fill="#fff6a5" d="M42 46v39" stroke="#fffbb6" stroke-width="3"/>
+  <path fill="url(#gold)" fill-rule="evenodd" d="M35-1q7-12 16 0 11-4 12 9 11 8-1 16 0 10-12 10H36q-12 0-13-10-12-8 0-16 1-13 12-9Zm8 5-10 9 10 11 10-11Z"/>
+  <path fill="#ffcd2d" d="M36 31h14a5 5 0 0 1 0 10H36a5 5 0 0 1 0-10Z"/>
+  <path stroke="#fffce0" fill="none" stroke-linecap="round" stroke-width="3" d="M29 10q0-6 7-6m0 31h10"/>
+  <path fill="#ff5d3e" d="m43 3 10 10-10 11-10-11Z" stroke-width="2"/>
+  <path fill="#fff2b2" d="m43 6 2 6-9 1Z" stroke="none"/>
+ </g>
+ <path d="M20 12q0 10 10 11-10 0-10 11 0-11-10-11 10-1 10-11Zm46 36q0 7 8 8-8 0-8 8 0-8-8-8 8-1 8-8Z" fill="#fffce9"/>
+</svg>

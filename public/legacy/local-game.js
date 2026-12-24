@@ -865,7 +865,9 @@
     if(!npcPageHidden&&epoch===frameEpoch&&identity===npcIdentityEpoch&&npcSameContext(who,npcSyncIdentity())&&scene==='home')
       return openYinweiFrame(paradisePage,'吉祥仙境',scene);
   }
-  const summerStarsPage='canvas/summer-stars/index.html?v=video-515';
+  const summerStarsPage='canvas/summer-stars/index.html?v=video-516';
+  const treasurePage='canvas/summer-stars/treasure.html?v=video-516#';
+  const treasureKinds=['goggles','bottles','ties','canes'];
   function openSummerStars(battle=false){
     const p=window.BoxAPI.getProfile();
     if(!p||p.visitTeamId||p.visitOwner&&p.visitOwner!==p.account)return;
@@ -1139,12 +1141,15 @@
       if(v==='dojo')return topTrip('meditationRoom');
       return v==='tower'?topTrip('towerHall'):topTrip('midao',()=>document.getElementById('ironGuard')?.click());
     }
-    if(rule==='sports'||rule==='dreamMap'||rule==='dreamTrial'||rule==='summerStars'||rule==='paradise'){
-      const actor=journeyActor(target,rule==='sports'||rule==='summerStars'||rule==='paradise'),from=$('#game2 iframe')?.getAttribute('src');
+    if(rule==='sports'||rule==='dreamMap'||rule==='dreamTrial'||rule==='summerStars'||rule==='summerTreasure'||rule==='paradise'){
+      const actor=journeyActor(target,rule==='sports'||rule==='summerStars'||rule==='summerTreasure'||rule==='paradise'),from=$('#game2 iframe')?.getAttribute('src');
       if(!actor)return;
       if(rule==='summerStars'){
         if(actor.teamId||actor.owner&&actor.owner!==actor.account)return;
         if(from!==summerStarsPage+(scene==='farm'?'#farm':'')&&!(trailStops.includes(scene)&&from===summerStarsPage+'#battle'))return;
+        if(treasureKinds.includes(v)){
+          closeFrame();stop();return openYinweiFrame(treasurePage+v,'达人的宝藏',scene);
+        }
         if(v==='machine')return summerMachine();
         if(v==='garden'){
           const denied=mapPermission('farm');
@@ -1155,6 +1160,12 @@
         }
         if(v==='10371'&&ownsGear({ids:[v]})){closeFrame();return showGear({ids:[v]},true);}
         if(v!=='race'&&v!=='paradise')return;
+      }else if(rule==='summerTreasure'){
+        if(actor.teamId||actor.owner&&actor.owner!==actor.account||!treasureKinds.some(id=>from===treasurePage+id))return;
+        if(v==='stars'){closeFrame();return openSummerStars(from===treasurePage+'canes'&&trailStops.includes(scene));}
+        if(v==='goldEgg'){
+          if(typeof eggId!=='string'||!/^[\w-]{12,80}$/.test(eggId))return;
+        }else if(v!=='nursery')return;
       }else if(rule==='paradise'){
         if(from!==paradisePage||scene!=='home'||actor.owner!==actor.account||actor.teamId)return;
         if(v==='stars'){closeFrame();return openSummerStars();}
@@ -1248,7 +1259,7 @@
         if(denied)return modal('争霸赛',denied);
         return window.BoxSocial?.goHome({scene:'farm'});
       }
-      if(rule==='dreamTrial'||rule==='paradise'||rule==='summerStars'||['course','race','craft','mirror','nursery','collectResearch','friendship','delivery','training','treasure','bubbles'].includes(v)){
+      if(rule==='dreamTrial'||rule==='paradise'||rule==='summerStars'||rule==='summerTreasure'||['course','race','craft','mirror','nursery','collectResearch','friendship','delivery','training','treasure','bubbles'].includes(v)){
         const to=v==='bubbles'||v==='paradise'?'home':['delivery','luckyFarm'].includes(v)?'farm':['race','collectResearch','training'].includes(v)?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
         const denied=mapPermission(to);
         closeFrame();stop();
@@ -1277,7 +1288,7 @@
             if(v==='collectResearch')return window.BoxGarageWorkshop?.openResearch?.();
             if(v==='paradise')return openParadise();
             if(v==='summerPet')return window.onSceneHotspot('summerEgg','冰冰小不点');
-            if(rule==='paradise'&&v==='fireflyEgg')return window.BoxCompanions?.openIncubator(true,{eggId});
+            if(rule==='paradise'&&v==='fireflyEgg'||rule==='summerTreasure'&&v==='goldEgg')return window.BoxCompanions?.openIncubator(true,{eggId});
             if(rule==='paradise'&&v==='fireflyAlbum')return window.BoxCompanions?.openAlbum('fireflyTorch');
             if(v==='petBag')return window.BoxCompanions?.openAlbum('frostDrop');
             if(v==='race')return window.BoxGarageGrowth?.openChallenge?.();

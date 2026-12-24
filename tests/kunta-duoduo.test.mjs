@@ -69,7 +69,7 @@ test('战斗达人 · 三场教学楼得币，扭蛋后另行确认，不抢年�
 });
 
 test('战斗达人 · 战斗按结算日点星，同日两胜累加，隔日跨站从存档再读仍是原单',t=>{
- const {spin,stars,act,enter,tick,p,get,finish,filename,a,actors,now,db}=setup(t);
+ const {spin,stars,act,enter,tick,p,get,finish,filename,a,actors,now,db,store}=setup(t);
  spin();spin();
  for(const lit of [true,false]){
   act(enter());
@@ -78,6 +78,9 @@ test('战斗达人 · 战斗按结算日点星，同日两胜累加，隔日跨�
  }
  assert.equal(stars().canes,32);
  tick(86400000);spin();p.visit('illusionSwamp',20);
+ const rank=store.getSummerTreasure(a,p.context).summerTreasure;
+ assert.deepEqual(rank.scores.canes.yesterday.mine,{place:1,amount:32});
+ assert.equal(rank.scores.canes.ready,true);
  const first=act(enter()).kunta.expedition;
  assert.equal(first.scene,'illusionSwamp');assert.equal(first.server,20);
  tick(501);

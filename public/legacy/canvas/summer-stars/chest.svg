@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 268 203">
+ <title>达人的金宝箱</title>
+ <defs>
+  <linearGradient id="lid" x2="0" y2="1">
+   <stop stop-color="#f75431"/><stop offset=".27" stop-color="#ffb43d"/><stop offset=".48" stop-color="#ff7024"/><stop offset="1" stop-color="#b72b1b"/>
+  </linearGradient>
+  <linearGradient id="base" x2=".1" y2=".9"><stop stop-color="#7b1915"/><stop offset=".34" stop-color="#cf351a"/><stop offset="1" stop-color="#fd6622"/></linearGradient>
+  <linearGradient id="gold" x1=".14" x2=".84" y2=".8">
+   <stop stop-color="#ffcb2b"/><stop offset=".32" stop-color="#fffca6"/><stop offset=".56" stop-color="#ffcd26"/><stop offset="1" stop-color="#f4921b"/>
+  </linearGradient>
+  <linearGradient id="lock" x2="0" y2="1"><stop stop-color="#97f8e2"/><stop offset=".6" stop-color="#10b4bb"/><stop offset="1" stop-color="#027098"/></linearGradient>
+  <path id="star" d="M0-16Q2-3 13 0 2 2 0 16-2 2-13 0-2-3 0-16" fill="#fffdeb" stroke="#ffb614" stroke-width="2"/>
+  <g id="nail"><circle r="4.8" fill="#ffdb3b" stroke="#9a4118" stroke-width="1.9"/><circle cx="-1" cy="-1.4" r="2.2" fill="#fff8c6" stroke="none"/></g>
+ </defs>
+ <ellipse cx="135" cy="183" rx="108" ry="13" fill="#0c796e" opacity=".23"/>
+ <g stroke="#733113" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.5">
+  <path fill="url(#gold)" d="M49 97h172l-3 87h-28l-3-9H78l-3 9H51Z"/>
+  <path fill="url(#base)" d="M39 97h194l-7 76q0 6-7 6H53q-7 0-7-6Z"/>
+  <path fill="none" stroke="#9c3517" stroke-width="3" d="M50 135h170M52 155h165"/>
+  <path fill="url(#gold)" d="M45 161h182l3 14-4 5H46l-5-5Z"/>
+  <path fill="url(#lid)" d="M34 94q0-56 30-60 69-16 143 0 30 4 30 60Z"/>
+  <path fill="none" stroke="#b04a20" stroke-width="3" d="M47 60q85-23 181 0M36 80q95-23 198 0"/>
+  <path fill="url(#gold)" d="M34 88Q33 35 68 33l21-4Q60 44 63 94Zm201 0q1-53-33-55l-21-4q27 15 25 65Z"/>
+  <path fill="url(#gold)" d="M44 98h25l5 80H46Zm183 0h-25l-5 80h28Z"/>
+  <path fill="url(#gold)" d="m31 91 5-6q99-13 198 0l6 6v19H31Z"/>
+  <path d="M38 91q98-11 193 0" stroke="#fff7ba" stroke-width="4" fill="none"/>
+  <path fill="url(#gold)" d="m99 84 36-16 36 16-2 42-34 26-34-26Z"/>
+  <path fill="url(#lock)" stroke="#974413" stroke-width="3" d="m109 90 26-12 26 12-2 31-24 19-24-19Z"/>
+  <path fill="#432539" stroke="#a0ffde" stroke-width="2.5" d="M129 111a10 10 0 1 1 12 0l4 13h-20Z"/>
+  <use href="#nail" x="56" y="98"/><use href="#nail" x="214" y="98"/>
+  <use href="#nail" x="58" y="139"/><use href="#nail" x="212" y="139"/>
+  <path fill="#ffd944" stroke-width="3.5" d="m111 47-7-23 18 7 13-21 13 21 18-7-7 23Z"/>
+  <path fill="#ee4e35" stroke-width="2.5" d="m135 21 9 13-9 10-9-10Z"/>
+ </g>
+ <use href="#star" x="49" y="42"/><use href="#star" x="222" y="20"/>
+ <use href="#star" x="239" y="133"/><use href="#star" x="90" y="114"/>
+</svg>

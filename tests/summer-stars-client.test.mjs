@@ -130,3 +130,10 @@ test('战斗达人 · 从星星册前往扭蛋机只读本人手杖，不自动�
  el('track').onclick();
  assert.equal(messages.length,1);assert.equal(messages[0].destination,'machine');assert.equal(calls.length,1);
 });
+
+test('活跃星 · 打开达人的宝藏保留页签，不同时领取或前往比赛',async()=>{
+ for(const [mode,item] of [['racing','goggles'],['spirits','bottles'],['planting','ties'],['battle','canes']]){
+  const x=page();await x.reply(x.result(30));x.el(mode).onclick();x.press('达人的宝藏');
+  assert.equal(x.messages.length,1);assert.equal(x.messages[0].destination,item);assert.equal(x.calls.length,1);
+ }
+});

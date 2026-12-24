@@ -57,6 +57,9 @@ test('精灵达人榜 · 十二名角色跨站实收，按实收量、达到时�
  store.blockFriend(eleven.account,first.account);store.blockFriend(group[9].account,eleven.account);
  midnight();
  const x=eleven.board();assert.deepEqual(x.today.rows,[]);
+ const treasure=p=>store.getSummerTreasure(p.account,p.a.context).summerTreasure.scores.bottles;
+ assert.deepEqual(treasure(eleven).yesterday,x.yesterday);assert.equal(treasure(eleven).ready,false);
+ assert.deepEqual(treasure(ten).yesterday,ten.board().yesterday);assert.equal(treasure(ten).ready,true);
  assert.equal(x.yesterday.rows[0].name,null);assert.equal(x.yesterday.rows[1].name,null);
  assert.equal(x.yesterday.mine.place,11);assert.equal(x.ready,false);
  assert.equal(ten.board().yesterday.rows[0].name,first.a.profile().name);

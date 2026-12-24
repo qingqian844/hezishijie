@@ -2329,3 +2329,41 @@ test('战斗达人 · 六处副本场景从星星册到扭蛋机、开备战或�
   assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
  }
 });
+
+test('达人的宝藏 · 只接当前活动页，选择四项均保留入口，返回星星册不代操作',async()=>{
+ const book=source.match(/canvas\/summer-stars\/index\.html\?v=video-\d+/)[0];
+ const prize=source.match(/canvas\/summer-stars\/treasure\.html\?v=video-\d+#/)[0];
+ for(const id of ['goggles','bottles','ties','canes']){
+  for(const [from,rule,goal,to] of [[book,'summerStars',id,prize+id],[prize+id,'summerTreasure','stars',book]]){
+   const {e,scope,frame,send}=sagaRoute(from,'1',rule);
+   e.ctx.BoxOnline.ensureSceneProfile=async()=>{};
+   send(goal,{account:'other'});send(goal,{server:1});send(goal,{scene:'farm'});send(goal,{},{source:{}});
+   for(const bad of ['claimKey','openGold','__proto__','hatch'])send(bad);
+   assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+   send(goal);await flush();assert.equal(e.requests.length,1);
+   assert.equal(e.requests[0].path,'/api/session');
+   e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
+   assert.equal(scope.frame()?.src,to);assert.equal(e.requests.length,1);
+  }
+ }
+});
+
+test('达人的宝藏 · 带上奖蛋编号去自己的小屋，未进房和外来消息不能打开孵化箱',async()=>{
+ const url=source.match(/canvas\/summer-stars\/treasure\.html\?v=video-\d+#/)[0]+'ties';
+ const {e,scope,frame}=sagaRoute(url,'farm','summerTreasure'),w=e.ctx,seen=[];
+ const eggId='summer-gold-1234',target={scene:'farm',server:3,account:e.serverProfile.account};
+ let door,owner='someone';
+ w.BoxSocial={close(){},ownerForScene:()=>owner,goHome:options=>door=options};
+ w.BoxOnline.ensureSceneProfile=async()=>{};
+ w.BoxCompanions={sceneChanged(){},close(){},openIncubator:(read,focus)=>seen.push([read,focus.eggId])};
+ const fire=(props={})=>w.dispatchEvent(new w.CustomEvent('message',{
+  origin:w.location.origin,source:frame.contentWindow,data:{type:'box-world:journey-go',rule:'summerTreasure',destination:'goldEgg',target,eggId,...props}}));
+ fire();owner=target.account;
+ fire({target:{...target,server:1}});fire({rule:'summerStars'});fire({destination:'hatch'});fire({eggId:{eggId}});fire({eggId:'oops'});
+ frame.setAttribute('src',url+'#other');fire();frame.setAttribute('src',url);
+ assert.equal(scope.frame(),frame);assert.equal(door,undefined);assert.equal(e.requests.length,0);
+ fire();assert.equal(scope.frame(),null);assert.equal(door.scene,'spiritRoom');
+ await door.onReady();assert.deepEqual(seen,[]);
+ w.BoxScenes.scenes.spiritRoom={};w.BoxScenes.load('spiritRoom');w.BoxOnline.room.scene='spiritRoom';
+ await door.onReady();assert.deepEqual(seen,[[true,eggId]]);assert.equal(e.requests.length,0);
+});

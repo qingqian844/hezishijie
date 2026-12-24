@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+ <title>达人的宝藏</title>
+ <link rel="stylesheet" href="treasure.css?v=video-516">
+ <script src="../../local-api.js" defer></script>
+ <script src="treasure.js?v=video-516" defer></script>
+</head>
+<body>
+<main aria-labelledby="title">
+ <header>
+  <img src="key.svg" alt="">
+  <h1 id="title">达人的宝藏</h1>
+  <span>2013　暑期达人大比拼</span>
+  <button id="stars" type="button">活跃星</button>
+  <button id="leave" type="button">返回场景</button>
+ </header>
+ <section class="spread">
+  <article class="contest" aria-label="达人排行榜">
+   <nav id="modes" aria-label="选择达人活动">
+    <button id="goggles" type="button" disabled>赛车达人</button>
+    <button id="bottles" type="button" disabled>精灵达人</button>
+    <button id="ties" type="button" disabled>种植达人</button>
+    <button id="canes" type="button" disabled>战斗达人</button>
+   </nav>
+   <div class="bar">
+    <img src="goggles.svg" id="icon" alt=""><h2 id="trend">达人榜</h2>
+    <button id="today" type="button" disabled>今日</button>
+    <button id="yesterday" type="button" disabled>昨日</button>
+   </div>
+   <ol id="ranks" aria-label="前十名"></ol>
+   <div class="mine">
+    <p id="place"></p>
+    <button type="button" id="claim" disabled>领金钥匙</button>
+   </div>
+  </article>
+  <article class="secrets" aria-label="金宝箱">
+   <h2><img src="key.svg" alt="">达人金钥匙 <strong id="balance">…</strong></h2>
+   <figure id="island">
+    <img id="chest" src="chest.svg" alt="金宝箱">
+    <img id="gift" src="../../UI/companions/classic/frostDrop.svg" hidden alt="">
+   </figure>
+   <p id="summary">正在核对金宝箱…</p>
+   <div class="buttons">
+    <button id="open" type="button" disabled>开金宝箱</button>
+    <button id="nursery" type="button" disabled>精灵小屋</button>
+   </div>
+   <div class="odds">
+    <img src="../../UI/companions/classic/frostDrop.svg" alt="">
+    <p>本地奖池 · 各有一半机会<br>冰冰小不点或萤火虫手电的蛋</p>
+    <img src="../../UI/companions/classic/fireflyTorch.svg" alt="">
+   </div>
+  </article>
+ </section>
+ <footer><p id="hint" role="status" aria-live="polite">正在核对达人排名…</p><div id="actions"></div></footer>
+ <p class="rule">本地重温 · 北京时间零点结榜，每项前十名次日领一把金钥匙。各站台合榜，同分先达到者在前。</p>
+</main>
+</body>
+</html>
