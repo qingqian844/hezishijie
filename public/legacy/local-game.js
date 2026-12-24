@@ -924,9 +924,34 @@
          !['canvas/yinwei/kunta.html','canvas/yinwei/kunta.html?view=bag'].includes(from))return;
       closeFrame();stop();return topTrip(v,()=>openYinweiFrame('canvas/yinwei/kunta.html?view=bag#pillow','七月隐卫赠礼',v));
     }
+    function meetFarmPrince(actor,section){
+      const denied=mapPermission('farm'),epoch=npcIdentityEpoch;closeFrame();stop();
+      if(denied)return modal('王子的使命',denied);
+      const onReady=async()=>{
+        const version=frameEpoch,generation=npcGeneration;
+        const live=()=>{
+          const p=npcSyncIdentity();
+          return !npcPageHidden&&epoch===npcIdentityEpoch&&p.account===actor.account&&p.server===actor.server&&
+            p.scene==='farm'&&(!p.owner||p.owner===actor.account)&&version===frameEpoch&&
+            generation===npcGeneration&&!$('#game2 iframe')&&window.BoxFarm?.active&&!window.BoxFarm.visible;
+        };
+        if(!live())return;
+        try{
+          if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent:live});
+          if(live()&&await window.BoxFarm.refresh()&&live())window.BoxFarm.showPrince(section);
+        }catch(e){if(live())reportError(e);}
+      };
+      return scene==='farm'&&(!actor.owner||actor.owner===actor.account)?onReady():window.BoxSocial?.goHome({scene:'farm',onReady});
+    }
+    if(rule==='ant-prince'){
+      const actor=journeyActor(target);
+      if(v!=='seeds'||!actor||scene!=='termitarium'||
+        !/^canvas\/island\/index\.html#[A-Za-z]+$/.test($('#game2 iframe')?.getAttribute('src')))return;
+      return meetFarmPrince(actor,'seeds');
+    }
     if(rule==='ant-hat'){
       const ids=v==='ice'?[v,'10159']:[v];
-      if(!['10243','10162','ice','10160','10161'].includes(v)||scene!=='termitarium'||!journeyActor(target)||
+      if(!['10243','10245','10162','ice','10160','10161'].includes(v)||scene!=='termitarium'||!journeyActor(target)||
         !/^canvas\/island\/index\.html#[A-Za-z]+$/.test($('#game2 iframe')?.getAttribute('src'))||
         !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>ids.includes(String(row[0]))))return;
       return locatePurchasedHat(v,ids);
@@ -1120,25 +1145,7 @@
       const actor=journeyActor(target,true);
       if(!actor||!/^canvas\/duanwu\/index\.html\?v=video-398#(?:book|granny|mugwort|calamus|bird)$/.test(src))return;
       const {step=0,marks=0}=window.BoxAPI.getProfile()?.summerStories?.duanwu||{};
-      if(step===7&&v==='prince'){
-        const denied=mapPermission('farm'),epoch=npcIdentityEpoch;closeFrame();stop();
-        if(denied)return modal('王子的使命',denied);
-        const onReady=async()=>{
-          const version=frameEpoch,generation=npcGeneration;
-          const live=()=>{
-            const p=npcSyncIdentity();
-            return !npcPageHidden&&epoch===npcIdentityEpoch&&p.account===actor.account&&p.server===actor.server&&
-              p.scene==='farm'&&(!p.owner||p.owner===actor.account)&&version===frameEpoch&&
-              generation===npcGeneration&&!$('#game2 iframe')&&window.BoxFarm?.active&&!window.BoxFarm.visible;
-          };
-          if(!live())return;
-          try{
-            if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent:live});
-            if(live()&&await window.BoxFarm.refresh()&&live())window.BoxFarm.showPrince('gift');
-          }catch(e){if(live())reportError(e);}
-        };
-        return scene==='farm'&&(!actor.owner||actor.owner===actor.account)?onReady():window.BoxSocial?.goHome({scene:'farm',onReady});
-      }
+      if(step===7&&v==='prince')return meetFarmPrince(actor,'gift');
       if(step===1){
         if(!(marks&1)&&v==='mugwort')return followClue(['mugwort','5','5','duanwuMugwort','duanwuMugwort'],v);
         if(!(marks&2)&&v==='calamus')return followClue(['calamus','7','7','duanwuCalamus','duanwuCalamus'],v);

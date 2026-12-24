@@ -24,17 +24,19 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
   ];
   let lastQuote;
   const whole=n=>Number.isSafeInteger(n)&&n>=0;
-  function hatMatches({gemini,summerHats,boxCrystals:w,profile:p,receipt:r,replayed},b){
-    if(!gemini)return !summerHats&&b?.action!=='ant-hat';
+  function hatMatches({gemini,prince,summerHats,boxCrystals:w,profile:p,receipt:r,replayed},b){
+    if(!gemini)return !prince&&!summerHats&&b?.action!=='ant-hat';
     if(p.scene!=='termitarium'||!whole(w?.balance)||!whole(w.revision)||!whole(w.mallPoints))return false;
     const valid=(row,[id,name])=>row?.id===id&&row.name===name&&whole(row.listPrice)&&row.listPrice>0&&
-      whole(row.points)&&(row.expiresAt===null||id==='10243'&&whole(row.expiresAt)&&row.expiresAt>0)&&
-      row.price===(row.expiresAt?Math.floor(row.listPrice*4/5):row.listPrice)&&/^[0-9a-f]{32}$/.test(row.ticket)&&
+      whole(row.points)&&(row.expiresAt===null||whole(row.expiresAt)&&row.expiresAt>0&&
+        (id==='10243'||id==='10245'&&new Date(row.expiresAt+28800000).toJSON()?.endsWith('-06-28T00:00:00.000Z')))&&
+      row.price===(row.expiresAt?Math.floor(row.listPrice*(id==='10245'?9:8)/10):row.listPrice)&&/^[0-9a-f]{32}$/.test(row.ticket)&&
       typeof row.listed==='boolean'&&row.owned===p.inventory.caps.some(c=>String(c[0])===id||id==='ice'&&String(c[0])==='10159');
-    if(!valid(gemini,['10243','双子座'])||!Array.isArray(summerHats)||summerHats.length!==coolHats.length||
+    if(!valid(gemini,['10243','双子座'])||!valid(prince,['10245','酷酷王子'])||
+      !Array.isArray(summerHats)||summerHats.length!==coolHats.length||
       !coolHats.every((hat,i)=>valid(summerHats[i],hat)))return false;
     if(b?.action!=='ant-hat')return true;
-    const g=[gemini,...summerHats].find(row=>row.id===b.item);
+    const g=[gemini,prince,...summerHats].find(row=>row.id===b.item);
     const q=lastQuote?.get(b.item),paid=r?.payment;
     if(!q||!g||q.g.owned||q.g.listed||q.g.points!==g.points)return false;
     const id=b.requestId.replace(/^([a-f0-9]{8})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{12})$/,'$1-$2-$3-$4-$5');
@@ -71,7 +73,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       const {$,source,scene,body,list,nav,el,note,check,send,button,go,refresh}=ctx;
       const {island:v,receipt:r,profile:p}=source;
       if(source.gemini){
-        lastQuote=new Map([source.gemini,...source.summerHats].map(g=>[g.id,{g,w:source.boxCrystals}]));
+        lastQuote=new Map([source.gemini,source.prince,...source.summerHats].map(g=>[g.id,{g,w:source.boxCrystals}]));
         if(scope&&!wallet.accept?.({boxCrystals:source.boxCrystals},scope))wallet.refresh?.()?.catch(()=>{});
       }
       const coast=scene==='matou'||scene==='beach';
@@ -99,7 +101,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         $('rules').textContent=rules;
         list.className='';list.scrollTop=0;nav.className='';
         if(next==='cool'&&scene==='termitarium'&&source.summerHats)return cooling();
-        if(next==='gemini'&&scene==='termitarium'&&source.gemini)return gemini();
+        if(['gemini','prince'].includes(next)&&scene==='termitarium'&&source.gemini)return singleHat(next);
         if(v.rescue&&['rescueLetter','rescue','vortex'].includes(next))return rescue();
         if(next==='tasks')return missions();
         if(next==='chest'||next==='revive')return chart();
@@ -195,29 +197,40 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           (summerHats.some(g=>!g.owned&&!g.listed&&w.balance<g.price)?'余额不足的款式可先兑换盒晶。':'点已买的款式去背包试戴，寄售中的盒帽要先取回。'));
         $('rules').textContent='2012 年 8 月清凉系列重温 · 售价与积分沿用盒子商城，和 1 盒币限时秒杀分开。';
         if(wallet?.open&&summerHats.some(g=>!g.owned&&!g.listed))button(nav,'兑换盒晶',()=>wallet.open({owner,onClose:refresh}));
-        tab('星座盒帽','gemini');tab('返回蚂蚁商城','shop');button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
+        hatNavigation('cool');
       }
-      function gemini(){
-        const {gemini:g,boxCrystals:w}=source;
-        $('title').textContent='蚂蚁商城 · 星座盒帽';
+      function hatNavigation(key){
+        if(key!=='prince')tab('酷酷王子','prince');
+        if(key!=='gemini')tab('星座盒帽','gemini');
+        if(key!=='cool')tab('清凉系列','cool');
+        tab('返回蚂蚁商城','shop');button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
+      }
+      function singleHat(key){
+        const g=source[key],w=source.boxCrystals,prince=key==='prince';
+        $('title').textContent='蚂蚁商城 · '+(prince?'酷酷王子':'星座盒帽');
         list.className='hat-shop';
-        const poster=el('article',null,'gemini'),offer=el('article',null,'offer');
-        poster.append(el('span','5 月 24 日上架'),el('i'),el('b','双子座　5.21 — 6.21'));
-        const discounted=!!g.expiresAt;
-        offer.append(el('h2','双子座盒帽'),el('p',discounted?'密使八折　·　原价 '+g.listPrice+' 盒晶':'普通价　·　密使享八折'),
+        const poster=el('article',null,key),offer=el('article',null,'offer');
+        if(prince){
+          poster.append(el('span','6 月 21 日至 27 日 · 王子帽九折'),el('i'));
+          button(poster,'去农场找王子',()=>go('seeds','ant-prince',true),'accept');
+        }else poster.append(el('span','5 月 24 日上架'),el('i'),el('b','双子座　5.21 — 6.21'));
+        const discounted=!!g.expiresAt,sale=prince?'人人九折':'密使八折';
+        const label=discounted?sale+'　·　原价 '+g.listPrice+' 盒晶':prince?'普通价　·　当前不在优惠期':'普通价　·　密使享八折';
+        offer.append(el('h2',g.name+'盒帽'),el('p',label),
           el('strong',g.price+' 盒晶'),el('p','购买可得 '+g.points+' 商城积分'));
         if(g.listed)offer.append(el('b','正在跳蚤市场寄售'));
         else if(g.owned)button(offer,'去背包试戴',()=>go(g.id,'ant-hat',true),'accept');
-        else button(offer,'购买双子座',()=>check('确认购买双子座盒帽？\n'+(discounted?'密使八折':'普通价')+'　'+g.price+' 盒晶　·　积分 +'+g.points+
+        else button(offer,'购买'+g.name,()=>check('确认购买'+g.name+'盒帽？\n'+(discounted?sale:'普通价')+'　'+g.price+' 盒晶　·　积分 +'+g.points+
           '\n余额 '+w.balance+' → '+(w.balance-g.price)+' 盒晶',
           {action:'ant-hat',item:g.id,price:g.price,currency:'crystals',ticket:g.ticket,scene,server:v.server,confirmed:true},
           '确认后存入公民背包，与盒子商城的同款共用。'),'accept',w.balance<g.price);
         list.append(poster,offer);
-        note('现有 '+w.balance+' 盒晶　·　商城积分 '+w.mallPoints+'\n'+(g.listed?'取回后就能穿戴。':g.owned?'双子座已经在你的盒帽栏。':
-          !discounted?'城东海报可领取密使体验，回来重新查看折扣。':w.balance<g.price?'盒晶不足，可在这里兑换。':'确认后扣除盒晶，不会自动换帽。'));
-        $('rules').textContent='2012 年六一密使嘉年华重温 · 原价和积分沿用盒子商城，八折后舍去小数。';
+        note('现有 '+w.balance+' 盒晶　·　商城积分 '+w.mallPoints+'\n'+(g.listed?'取回后就能穿戴。':g.owned?g.name+'已经在你的盒帽栏。':
+          prince?'王子在自家农场等你帮忙，领种子不用买帽子。':!discounted?'城东海报可领取密使体验，回来重新查看折扣。':w.balance<g.price?'盒晶不足，可在这里兑换。':'确认后扣除盒晶，不会自动换帽。'));
+        $('rules').textContent=prince?'2012 年端午活动重温 · 每年按北京时间重开七天九折，原价和积分沿用商城，折后舍去小数。':
+          '2012 年六一密使嘉年华重温 · 原价和积分沿用盒子商城，八折后舍去小数。';
         if(wallet?.open&&!g.owned&&!g.listed)button(nav,'兑换盒晶',()=>wallet.open({owner,onClose:refresh}));
-        tab('清凉系列','cool');tab('返回蚂蚁商城','shop');button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
+        hatNavigation(key);
       }
       function ammunition(){
         $('title').textContent='蚂蚁商城 · 巨蚊兽弹药 · '+p.coins+' 盒币';
@@ -277,6 +290,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         if(shop&&here&&source.gemini){
           nav.className='ant-nav';button(nav,'星座盒帽',()=>show('gemini'),'accept');
           button(nav,'清凉系列',()=>show('cool'),'accept');
+          button(nav,source.prince.expiresAt?'酷酷王子九折':'酷酷王子',()=>show('prince'),'prince-link');
         }
         if(shop&&here&&v.ammo?.length)tab('巨蚊兽弹药','ammo');
         bar();
@@ -581,7 +595,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       if(body?.action==='open')note('宝箱开启！龙骨神王已放进公民背包的盒帽栏。');
       if(body?.action==='finish')note((r.won?'挑战成功！已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+'。':'本局已结束，可以再次挑战！')+(r.sagaStage===8?' 「败走麦城」可回中央车站找烦不怕领奖。':''));
       if(body?.action==='ant-hat'){
-        const bill=r.payment,hat=[source.gemini,...source.summerHats].find(g=>g.id===body.item);
+        const bill=r.payment,hat=[source.gemini,source.prince,...source.summerHats].find(g=>g.id===body.item);
         note((source.replayed?'已核对原收据':'买到'+hat.name+'了')+'　'+bill.balanceBefore+' → '+bill.balanceAfter+' 盒晶　·　商城积分 +'+bill.mallPointsAwarded+
           '\n现有 '+source.boxCrystals.balance+' 盒晶　·　商城积分 '+source.boxCrystals.mallPoints);
       }

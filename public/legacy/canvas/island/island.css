@@ -103,11 +103,21 @@ h1:before{content:'';display:inline-block;width:36px;height:36px;background:url(
 .packs.armory .ticket small{margin-top:6px;font-size:15px}
 .packs.armory .ticket button{min-width:92px;padding:10px 13px}
 
+main:has(.prince-link){position:relative}
+main:has(.prince-link) h1{font-size:27px;text-align:left;padding-left:65px;letter-spacing:1px}
 #nav.ant-nav{gap:6px}
+#nav.ant-nav .prince-link{position:absolute;top:16px;right:36px;background:linear-gradient(#fff9bd,#ffc554);
+ padding:7px 14px 7px 51px;color:#68340e;font-size:17px}
+.prince-link:before{content:'';position:absolute;top:0;left:6px;width:40px;height:35px;
+ background:url(../../assets/wear/video/10245.svg) 0 0 / 200px auto no-repeat}
 .hat-shop{display:grid;grid-template-columns:330px 360px;align-content:center;justify-content:center;gap:26px}
 .hat-shop article{height:282px;text-align:center;border:3px solid #7e4e65;border-radius:24px;background:#fff9df;box-shadow:0 5px #bc844b,inset 0 0 0 3px #fff}
-.hat-shop .gemini{padding:12px;background:radial-gradient(ellipse at center,#ae96e2,#504295 78%);color:#fff5b1;
+.hat-shop .gemini,.hat-shop .prince{padding:12px;background:radial-gradient(ellipse at center,#ae96e2,#504295 78%);color:#fff5b1;
  display:grid;align-items:center;justify-items:center;font-size:19px;font-weight:bold;text-shadow:0 2px #542453}
+.hat-shop .prince{background:radial-gradient(ellipse,#487fb6,#143b79 80%);text-shadow:0 2px #172955}
+.prince i{display:block;width:160px;height:141px;background:url(../../assets/wear/video/10245.svg) 0 0/800px auto no-repeat;
+ filter:drop-shadow(0 6px 3px #0d2849)}
+.prince button{font-size:18px;text-shadow:none}
 .gemini i{display:block;width:221px;height:152px;background:url(../mall/assets/wear/community/preview-page05-v1.png) -2px -42px / 627px 627px no-repeat;filter:drop-shadow(0 5px 3px #2a143b80)}
 .hat-shop h2{margin:19px 0 10px;font-size:26px;letter-spacing:2px;color:#713d7b}
 .hat-shop p{margin:9px auto;font-weight:bold}
@@ -115,7 +125,7 @@ h1:before{content:'';display:inline-block;width:36px;height:36px;background:url(
 .hat-shop .offer button{margin-top:6px;min-width:182px}
 
 #nav.ant-nav button{padding-inline:7px}
-#nav.ant-nav:has(button:nth-child(9)) button{font-size:15px;padding-inline:5px}
+#nav.ant-nav:has(button:nth-child(10)) button:not(.prince-link){font-size:15px;padding-inline:5px}
 .cool-hats{display:grid;grid-template-columns:repeat(4,1fr);align-content:center;gap:10px}
 .cool-hats article{display:grid;justify-items:center;align-content:center;gap:6px;height:294px;
  border:3px solid #4f8d80;border-radius:22px;box-shadow:inset 0 0 0 3px white,0 4px #4e73544c;

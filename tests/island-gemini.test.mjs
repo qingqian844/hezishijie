@@ -62,7 +62,7 @@ test('双子座 · 体验开通、到期、跨站、旧钱包均须重新报价�
  const full=order();claim();
  assert.throws(()=>buy(full),{code:'ISLAND_QUOTE'});
  const cmd=order();
- for(const patch of [{confirmed:false},{currency:'coins'},{item:'10245'},{price:-1},{bonus:3}])
+ for(const patch of [{confirmed:false},{currency:'coins'},{item:'10244'},{price:-1},{bonus:3}])
   assert.throws(()=>buy({...cmd,...patch}),{status:400});
  assert.throws(()=>buy({...cmd,price:1}),{code:'ISLAND_QUOTE'});
  draining=true;assert.throws(()=>buy(cmd),{code:'ISLAND_PAUSE'});draining=false;
@@ -193,6 +193,90 @@ test('白蚁窝 · 清凉货架、星座和弹药切换，掉线核对同一张�
  ui.btn('试戴冰凉企鹅').click();assert.equal(ui.messages.at(-1).destination,'10160');
  for(const patch of [d=>d.receipt.payment.itemId='10162',d=>d.summerHats[2].price=1,d=>d.summerHats.pop(),d=>d.summerHats[2].owned=false]){
   const bad=await open();bad.btn('购买冰凉企鹅').click();bad.btn('确定').click();
+  const reply=structuredClone(paid);reply.receipt.requestId=reply.receipt.payment.requestId=bad.requests.at(-1).body.requestId;
+  patch(reply);await bad.reply(reply);assert.equal(bad.adopted.length,0);
+  assert.match(bad.byId('hint').textContent,/收据没有核对/);
+ }
+});
+
+function princeOrder(x){
+ const {prince:{id,price,ticket},island:{scene,server}}=x.read();
+ return {action:'ant-hat',item:id,price,ticket,scene,server,currency:'crystals',confirmed:true,requestId:randomUUID()};
+}
+
+test('酷酷王子 · 北京时间六月二十一至二十七日九折，两端跨日的旧订单都要重新确认',t=>{
+ for(const year of [2012,2027]){
+  const x=shelf(t),{fund,read,buy,tick,now,order}=x;
+  const start=Date.UTC(year,5,20,16),end=Date.UTC(year,5,27,16);
+  tick(start-now()-1);fund();const before=princeOrder(x);
+  assert.equal(before.price,199);assert.equal(read().prince.expiresAt,null);
+  tick();const sale=princeOrder(x);
+  assert.equal(sale.price,179);assert.equal(read().prince.expiresAt,end);
+  assert.equal(read().gemini.price,199);assert.equal(read().summerHats[0].price,199);
+  assert.throws(()=>buy(before),{code:'ISLAND_QUOTE'});
+  assert.throws(()=>buy({...order(),item:sale.item}),{code:'ISLAND_QUOTE'});
+  assert.throws(()=>buy({...sale,price:159}),{code:'ISLAND_QUOTE'});
+  tick(end-now()-1);
+  assert.equal(princeOrder(x).ticket,sale.ticket);
+  tick();assert.equal(read().prince.expiresAt,null);
+  assert.throws(()=>buy(sale),{code:'ISLAND_QUOTE'});
+  assert.equal(read().prince.owned,false);assert.equal(read().boxCrystals.balance,500);
+  const full=buy(princeOrder(x));assert.equal(full.receipt.payment.crystalsSpent,199);
+  assert.equal(full.boxCrystals.balance,301);assert.equal(full.boxCrystals.mallPoints,20);
+ }
+});
+
+test('酷酷王子 · 普通与密使同价，寄售、普通商城、旧收据和跨年重试共用一顶',t=>{
+ for(const trial of [true,false]){
+  const x=shelf(t),{read,buy,p,a,store,tick,now,fund,claim}=x;
+  tick(Date.parse('2027-06-27T15:58:00Z')-now());if(trial)claim();
+  assert.equal(read().gemini.price,trial?159:199);
+  assert.throws(()=>buy(princeOrder(x)),{code:'BOX_CRYSTAL_INSUFFICIENT'});
+  fund();const cmd=princeOrder(x);assert.equal(cmd.price,179);
+  const first=buy(cmd);assert.equal(first.boxCrystals.balance,321);
+  assert.equal(first.boxCrystals.mallPoints,20);
+  assert.equal(first.prince.owned,true);assert.deepEqual(p.profile().inventory.caps.at(-1),['10245','酷酷王子',0,'Infinity']);
+  const ordinary=()=>store.purchase(a,'10245',{price:199,currency:'crystals',requestId:randomUUID()});
+  assert.throws(ordinary,{code:'ALREADY_OWNED'});
+  tick(120000);
+  const repeat=buy(cmd);assert.equal(repeat.replayed,true);
+  assert.deepEqual(repeat.receipt,first.receipt);assert.equal(repeat.prince.price,199);
+  assert.deepEqual(read().boxCrystals,first.boxCrystals);
+  assert.throws(()=>buy(princeOrder(x)),{code:'ISLAND_OWNED'});
+  tick(10*3600000);
+  store.savePosition(a,{scene:'shichang01',server:1,visitOwner:a});
+  const market=fields=>store.fleaAction(a,{zone:1,requestId:randomUUID(),expectedVersion:store.getFlea(a,1).flea.version,...fields});
+  const {stall}=market({action:'rent',slot:1});
+  market({action:'list',stallId:stall.stallId,category:'caps',itemId:'10245',quantity:1,unitPrice:20});
+  p.visit('termitarium');assert.equal(read().prince.listed,true);assert.throws(()=>buy(princeOrder(x)),{code:'ISLAND_OWNED'});
+  tick(Date.parse('2028-06-25T08:00:00Z')-now());assert.equal(princeOrder(x).price,179);
+  assert.deepEqual(buy(cmd).receipt,first.receipt);assert.deepEqual(read().boxCrystals,first.boxCrystals);
+  p.visit('farm');assert.equal(read().prince,undefined);
+ }
+});
+
+test('酷酷王子 · 玩家可去自家农场，不必购物，跨日回查原账单不套用新价',async t=>{
+ const x=shelf(t),{p,tick,now,fund}=x;tick(Date.parse('2027-06-27T15:59:59Z')-now());fund();
+ const active={context:x.store.createSession(p.account)};
+ x.actors.get(p.account).sessionId=active.context.sessionId;
+ const call=await activityApi(t,x),first=await call(active,'island');assert.equal(first.status,200);
+ const open=async()=>{
+  const ui=counter('island','termitarium','#shop',{IslandBoard},structuredClone(first.profile));
+  await ui.reply(structuredClone(first));ui.btn('酷酷王子九折').click();return ui;
+ };
+ const view=await open();view.btn('去农场找王子').click();assert.equal(view.requests.length,1);
+ assert.equal(view.messages.at(-1).destination,'seeds');assert.equal(view.messages.at(-1).rule,'ant-prince');
+ const ui=await open();ui.btn('购买酷酷王子').click();ui.btn('再想想').click();assert.equal(ui.requests.length,1);
+ ui.btn('购买酷酷王子').click();ui.btn('确定').click();
+ const cmd=ui.requests.at(-1).body;assert.equal(cmd.item,'10245');assert.equal(cmd.price,179);
+ const paid=await call(active,'island/action',cmd);assert.equal(paid.status,200);assert.equal(paid.boxCrystals.balance,321);
+ ui.pending.shift().reject(Error('断线'));await new Promise(resolve=>setImmediate(resolve));tick(1000);
+ ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,cmd);
+ await ui.reply(await call(active,'island/action',cmd));assert.equal(ui.adopted.length,1);
+ assert.match(ui.byId('hint').textContent,/原收据.*321/);ui.btn('去背包试戴').click();
+ assert.equal(ui.messages.at(-1).destination,'10245');
+ for(const patch of [d=>d.receipt.expiresAt=null,d=>d.prince.expiresAt++,d=>d.prince.price=159,d=>d.receipt.payment.itemId='10243']){
+  const bad=await open();bad.btn('购买酷酷王子').click();bad.btn('确定').click();
   const reply=structuredClone(paid);reply.receipt.requestId=reply.receipt.payment.requestId=bad.requests.at(-1).body.requestId;
   patch(reply);await bad.reply(reply);assert.equal(bad.adopted.length,0);
   assert.match(bad.byId('hint').textContent,/收据没有核对/);

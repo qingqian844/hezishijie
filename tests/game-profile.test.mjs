@@ -2080,7 +2080,7 @@ test('画室奥运奖品 · 只定位本人已有创意小画家，不能传任�
 });
 
 test('蚂蚁商城 · 试戴限在白蚁窝的本人背包，识别旧冰冰凉编号，禁止代穿未购商品',async()=>{
- for(const id of ['10243','10162','ice','10160','10161']){
+ for(const id of ['10243','10245','10162','ice','10160','10161']){
   const {e,scope,frame,send}=sagaRoute('canvas/island/index.html#shop','termitarium','ant-hat');
   const seen=[];e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
   send(id);assert.equal(scope.frame(),frame);
@@ -2089,5 +2089,26 @@ test('蚂蚁商城 · 试戴限在白蚁窝的本人背包，识别旧冰冰凉�
   assert.equal(scope.frame(),frame);assert.deepEqual(seen,[]);
   send(id);await flush();assert.deepEqual(seen,id==='ice'?['open','ice','10159']:['open',id]);
   assert.equal(e.requests.length,0);
+ }
+});
+
+test('酷酷王子 · 白蚁窝只引导到自家农场的种子页，端午任务完成后仍可直达礼包',async()=>{
+ for(const gift of [false,true]){
+  const file=gift?'canvas/duanwu/index.html?v=video-398#book':'canvas/island/index.html#shop';
+  const {e,scope,frame,send}=sagaRoute(file,gift?'5':'termitarium',gift?'duanwu':'ant-prince'),w=e.ctx;
+  if(gift){const base=w.BoxAPI.getProfile();w.BoxAPI.getProfile=()=>({...base,summerStories:{duanwu:{step:7}}});}
+  let door;const opened=[],key=gift?'prince':'seeds';
+  w.BoxFarm={active:true,visible:false,refresh:async()=>true,showPrince:tab=>opened.push(tab),close(){},sceneChanged(){}};
+  w.BoxSocial={close(){},goHome:opt=>{door=opt;}};
+  w.BoxOnline.ensureSceneProfile=async()=>{};
+  send(key,{server:2});send(key,{account:'other'});send(key,{},{source:{}});send('claim');send('gift');
+  assert.equal(scope.frame(),frame);assert.equal(door,undefined);
+  send(key);assert.equal(scope.frame(),null);assert.equal(door.scene,'farm');
+  await door.onReady();assert.equal(opened.length,0);
+  w.BoxScenes.scenes.farm={};w.BoxScenes.load('farm');w.BoxOnline.room.scene='farm';
+  await door.onReady();assert.deepEqual(opened,[gift?'gift':'seeds']);assert.equal(e.requests.length,0);
+ }
+ for(const [src,room] of [['canvas/island/index.html#shop','7'],['canvas/duanwu/index.html#book','termitarium']]){
+  const other=sagaRoute(src,room,'ant-prince');other.send('seeds');assert.equal(other.scope.frame(),other.frame);
  }
 });
