@@ -3580,6 +3580,9 @@
     if((id==='stationEgg'&&scene==='1')||(id==='villageEgg'&&scene==='5')||
        (id==='wetlandEgg'&&scene==='7'))return openWinterEggs();
     if(id==='holidayTree'&&scene==='1'){stop();return openYinweiFrame(stationTreeUrl,'神奇圣诞树','1');}
+    if(id==='westPackets'&&scene==='3'){
+      stop();return openYinweiFrame('canvas/gratitude-packets/index.html?v=video-548','抓感恩红包','3');
+    }
     if(id==='stationWitch'&&scene==='1')return openEnvoy('witch');
     if(id==='augustBasket'&&scene==='1'){stop();return openYinweiFrame(stationBasketUrl,'八一小篮筐','1');}
     if(id==='trailStart'&&scene==='1'||id==='trailGift'&&trailStops.includes(scene))return openTrailGift();

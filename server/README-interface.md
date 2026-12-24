@@ -1431,3 +1431,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/envoy-sale` 新增 sale.gratitude.goods 与 last。与原十一月及两周年货架分开查最近一单。三个货架共用当前钱包版本、隐卫资格、体验和库存生成的票据，双倍经验卡在两个货架都从同一份 cardStock 读取。
 - `POST /api/envoy-sale/action` 沿用 buy、confirmed、currency=crystals、price、itemId、ticket 与 requestId。活动商品标识为 envoy-dec-card、envoy-dec-drop、envoy-dec-honey、envoy-dec-leaf。战斗卡只接受本机目录中的两个十次款，发放时同步隐卫版本与事件。金银花和人参叶写入本人的道具栏，不进入盒帽或家具仓库。确认支付与存档共用事务。
 - 覆盖跨月同款共用库存和单号冲突，满卡、未入队、到期、写入失败、重复点击、断线复核、金额和收据记录不一致。切换货架后旧按钮失效，按实付最近一件进入隐卫背包或道场行囊。
+
+### 第 548 批 · 城西红包箱
+
+- `GET /api/gratitude-packets` 只在本人当前站台的巴拉布城西公共场景读取。packets 返回服务时间、北京日、当天抓取数、轮次、本轮已取位置、箱中数量、上次拆封和当前票据。已入箱未拆的内容不交给客户端。
+- `POST /api/gratitude-packets/action` 使用 action、scene、server、day、ticket、requestId。catch 另带 slot、fromX、fromY、toX、toY，按 864 × 296 棋盘核对起点、箱内终点和该轮空位。服务器只校验端点和实际存档，不判定完整移动轨迹。open 另带 confirmed 和 quantity，限单个或最早的至多 10 个。活动进度归角色，按站台复核原收据。
+- 奖品在抓入箱时由服务端选定。拆封时同一事务标记已拆、发放盒币及魔法栈、保存人物和收据。余额或道具栏满、写入失败保留未拆原奖。测试验证每天满 100、跨零点、半途重开、双窗口、换号、错服、旧页面、取消、失败回滚和收据重查。

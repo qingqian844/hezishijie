@@ -838,3 +838,14 @@ body.box-farm-active #mapContainer #topBar #tbAchievement[data-room=farm]{
 #healthEgg::after{content:"健康蛋";position:absolute;bottom:0;left:4px;right:4px;text-align:center;font:900 16px/21px "Microsoft YaHei",sans-serif;
  background:linear-gradient(#c55553,#993249);color:#fffbd2;border:2px solid #ffe297;border-radius:14px;text-shadow:0 1px #164065}
 #healthEgg:is(:hover,:focus-visible){filter:brightness(1.13) drop-shadow(0 0 6px #bbfffc)}
+
+#mapContainer>#westPackets{
+ position:absolute;z-index:185;cursor:pointer;background:url("canvas/gratitude-packets/stand.svg") center top/106px auto no-repeat;
+ filter:drop-shadow(0 3px 2px #47233466)
+}
+#mapContainer>#westPackets:after{
+ content:"抓感恩红包";position:absolute;bottom:2px;left:3px;right:3px;line-height:22px;font-size:15px;font-weight:900;
+ text-align:center;color:#fff8c2;background:linear-gradient(#e74c2b,#ad1a13);border-radius:14px;border:2px solid #762527;
+ box-shadow:inset 0 0 0 2px #ffd773,0 2px #6e231a;text-shadow:0 1px #792524
+}
+#mapContainer>#westPackets:is(:hover,:focus-visible){filter:brightness(1.13) drop-shadow(0 0 5px #fff180)}

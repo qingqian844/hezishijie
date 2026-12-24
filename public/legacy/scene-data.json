@@ -660,6 +660,11 @@
         "label": "青蛙公主"
       },
       {
+        "id": "westPackets",
+        "type": 0,
+        "label": "抓感恩红包"
+      },
+      {
         "id": "pearlFind3",
         "type": 0,
         "label": "拾取木木龙果"
