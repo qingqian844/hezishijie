@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=['local-farm-art.js','local-farm-pollen.js','local-farm-prince.js','local-farm-talent.js','local-farm-fortune.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
+const source=['local-farm-art.js','local-farm-pollen.js','local-farm-prince.js','local-farm-talent.js','local-farm-fortune.js','local-farm-deer.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const catalogue={crops:[
   {id:'22000002',key:'strawberry',name:'草莓',level:1,seedPrice:12,sellPrice:9,growthMs:45000,yield:2,xp:2},
@@ -937,5 +937,76 @@ test('财气到 · 旧目录、串价、错种、概率变更和缺失库存不�
   const {catalog,g,field}=await springField();change(catalog,g);const e=setup({catalog});
   Object.assign(e.profile,{server:7,visitOwner:'TEST-1'});
   await e.load(field);assert.equal(label(e,'财气到'),undefined);assert.equal(e.requests.length,2);
+ }
+});
+
+async function cabinField(){
+ const {lifeCatalog}=await import('../server/life-catalog.mjs');
+ const catalog=structuredClone(lifeCatalog());
+ const at=Date.parse('2013-12-24T12:00:00+08:00'),day=Math.floor((at+28800000)/86400000);
+ const v={day,window:{season:2013,first:day-4,last:day+16},claimed:false,stock:0,collected:3,
+  leaseUntil:null,round:1,last:null,available:360,maxDays:360};
+ return {catalog,at,v,field:{...makeFarm(),deer:v,supplies:{leases:{},stock:{},active:null}}};
+}
+
+test('麋鹿的心愿 · 领种取消、连点、回包错误和重试，领到后从种子仓库选中圣诞小屋',async()=>{
+ const {catalog,field,at,v}=await cabinField(),e=setup({catalog});
+ Object.assign(e.profile,{server:7,visitOwner:'TEST-1'});
+ await e.load(field);label(e,'麋鹿的心愿').click();
+ assert.equal(label(e,'去种子仓库').disabled,true);
+ label(e,'领取圣诞小屋种子').click();const stale=label(e,'确定');
+ label(e,'再想想').click();stale.click();assert.equal(e.requests.length,2);
+ label(e,'领取圣诞小屋种子').click();const yes=label(e,'确定');yes.click();yes.click();
+ assert.equal(e.requests.length,3);
+ const b=e.requests.at(-1).options.body;
+ assert.deepEqual({...b},{action:'deerSeed',confirmed:true,server:7,day:v.day,requestId:b.requestId});
+ const {confirmed,...rest}=b;
+ const r={...rest,at,cropId:catalog.cabinSeed.id,quantity:1,before:0,after:1};
+ const after={...field,seeds:{[r.cropId]:1},deer:{...v,stock:1,claimed:true}};
+ const ok={serverTime:at,deer:r,receiptId:'holiday-seed',requestId:b.requestId,replayed:false};
+ e.ack(e.requests[2],after,{...ok,deer:{...r,quantity:2}});
+ await settle();assert.equal(e.requests[3].url,'/api/farm');
+ e.ack(e.requests[3],after,{serverTime:at});await settle();
+ label(e,'核对原收据').click();assert.deepEqual({...e.requests[4].options.body},{...b});
+ e.ack(e.requests[4],after,{...ok,replayed:true});await settle();
+ assert.equal(label(e,'核对原收据'),undefined);assert.equal(label(e,'领取圣诞小屋种子').disabled,true);
+ label(e,'去种子仓库').click();assert.equal(label(e,'播种圣诞小屋').disabled,false);
+ assert.match(e.get('.farm-drawer-info').textContent,/收获小屋换背景/);
+ assert.match(e.get('.farm-drawer-info').textContent,/已收获.*3 间小屋/);
+ assert.doesNotMatch(e.get('.farm-drawer-info').textContent,/魔法水晶|头绳|undefined/);
+});
+
+test('麋鹿的心愿 · 兑换数量不能超过小屋数，校验天数和到期时间，换背景另行确认',async()=>{
+ const {catalog,field,at,v}=await cabinField(),e=setup({catalog});
+ Object.assign(e.profile,{server:7,visitOwner:'TEST-1'});
+ await e.load(field);label(e,'麋鹿的心愿').click();
+ label(e,'全部兑换').click();assert.equal(label(e,'增加一间').disabled,true);
+ label(e,'减少一间').click();label(e,'兑换欢乐圣诞农场').click();
+ assert.match(e.get('.deer-prompt').textContent,/2 间.*2 天/);
+ assert.equal(e.requests.length,2);label(e,'确定').click();
+ const b=e.requests[2].options.body;
+ assert.deepEqual({...b},{action:'deerDays',round:1,quantity:2,confirmed:true,leaseUntil:null,server:7,requestId:b.requestId});
+ const {confirmed,...rest}=b,expiresAt=at+2*86400000;
+ const r={...rest,before:3,after:1,at,supplyId:'christmas',from:at,expiresAt};
+ const after={...field,deer:{...v,collected:1,leaseUntil:expiresAt,round:2,last:r,available:358},
+  supplies:{...field.supplies,leases:{christmas:expiresAt}}};
+ const ok={serverTime:at,deer:r,receiptId:'holiday-days',requestId:b.requestId,replayed:false};
+ e.ack(e.requests[2],after,{...ok,deer:{...r,expiresAt:expiresAt+100}});
+ await settle();assert.equal(e.requests[3].url,'/api/farm');
+ e.ack(e.requests[3],after,{serverTime:at});await settle();
+ label(e,'核对原收据').click();assert.deepEqual({...e.requests[4].options.body},{...b});
+ e.ack(e.requests[4],after,{...ok,replayed:true});await settle();
+ assert.equal(label(e,'核对原收据'),undefined);
+ assert.match(e.get('.deer-prompt').textContent,/上次用 2 间小屋换了 2 天/);
+ assert.equal(label(e,'去背景仓库').disabled,false);
+ assert.equal(e.requests.length,5);
+});
+
+test('麋鹿的心愿 · 不完整的配方、日期、库存或期限不显示入口',async()=>{
+ for(const change of [c=>delete c.cabinSeed,c=>c.cabinSeed.growthMs=1,c=>c.cabinSeed.seedPrice=5,
+  (_,v)=>v.window.first--,(_,v)=>v.stock=2,(_,v)=>v.leaseUntil=100,(_,v)=>v.collected=-1,(_,v)=>v.round=2]){
+  const {catalog,field,v}=await cabinField();change(catalog,v);const e=setup({catalog});
+  Object.assign(e.profile,{server:7,visitOwner:'TEST-1'});
+  await e.load(field);assert.equal(label(e,'麋鹿的心愿'),undefined);assert.equal(e.requests.length,2);
  }
 });

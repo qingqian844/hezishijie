@@ -1,4 +1,5 @@
 import {verifyMarketQuote} from './garage-expo.mjs';
+import {cabinSeed} from './farm-deer.mjs';
 import {fortuneSeed} from './farm-fortune.mjs';
 import {talentSeed} from './farm-talent-seeds.mjs';
 import {CONTEST,validPkEconomy} from './garage-pk-contest.mjs';
@@ -375,7 +376,7 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
       event=own(map,payload.action)?map[payload.action]:'';if(!event)fail(400,'MISSION_EVENT','未支持的农场任务动作');
       if(['sow','water','sun','harvest'].includes(payload.action)&&(!Number.isSafeInteger(payload.plot)||payload.plot<0||payload.plot>11))fail(400,'MISSION_EVIDENCE','田块记录无效');
       if(['sow','harvest','delivery','breed'].includes(payload.action)&&!/^220\d{5}$/.test(payload.cropId||'')&&
-         !(['sow','harvest'].includes(payload.action)&&(talentSeed(payload.cropId)||fortuneSeed(payload.cropId))))fail(400,'MISSION_EVIDENCE','作物记录无效');
+         !(['sow','harvest'].includes(payload.action)&&(talentSeed(payload.cropId)||fortuneSeed(payload.cropId)||cabinSeed(payload.cropId))))fail(400,'MISSION_EVIDENCE','作物记录无效');
       if(['harvest','delivery'].includes(payload.action)&&!positive(payload.quantity))fail(400,'MISSION_EVIDENCE','农产品数量无效');
       if(payload.action==='delivery'){
         const saleId=key(payload.receiptId),available=one("SELECT name FROM sqlite_master WHERE type='table' AND name='farm_delivery_sales'");

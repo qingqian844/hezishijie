@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 150" stroke="#663017" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+ <title>替圣诞老人拉雪橇的小麋鹿</title>
+ <path fill="#84412a" d="M48 107Q32 121 39 142H105Q109 120 96 107Z"/>
+ <path fill="#e43624" d="M89 110Q125 113 129 131L113 140L93 126L71 123Z"/>
+ <path fill="#2a9e75" d="M39 103Q66 110 103 103Q111 117 102 123Q74 136 39 124Q29 117 39 103Z"/>
+ <path stroke="#f6e798" d="M47 111L45 122M57 113L55 124M95 110L97 122M85 112L87 124M111 121L105 130M120 124L113 134"/>
+ <circle cx="72" cy="132" r="14" fill="#f5a720" stroke-width="3"/>
+ <path d="M61 132H83M72 138V144" stroke-width="3"/>
+ <circle cx="67" cy="127" r="3.5" fill="#fff7a2" stroke="none"/>
+ <g id="antler">
+  <path fill="#b56427" d="M49 61Q37 50 33 37Q15 33 13 23Q11 14 19 15L31 23Q24 2 33 3Q41 1 43 22Q56 6 61 16Q65 26 44 37L59 54Z"/>
+  <path fill="#e5963c" d="M34 53C17 36-1 39 5 56Q14 77 36 71Z"/>
+  <path fill="#ffb799" stroke-width="2" d="M13 51Q26 51 29 65Q20 66 13 51Z"/>
+ </g>
+ <use href="#antler" transform="translate(144) scale(-1 1)"/>
+ <path fill="#df8d3b" d="M26 71Q28 39 64 38L60 30Q68 28 74 34L79 27L84 39Q115 42 118 73C139 120 16 135 21 85Z"/>
+ <path fill="#ffe7af" stroke="none" d="M26 84Q42 71 54 81Q71 70 90 82Q106 72 119 84Q126 111 73 113Q20 111 26 84"/>
+ <path d="M47 66V76M96 66V76" stroke-width="9" stroke="#492716"/>
+ <path d="M47 65V66M96 65V66" stroke="#fff" stroke-width="3"/>
+ <path fill="none" stroke-width="3" d="M60 95Q71 109 84 95"/>
+ <ellipse cx="72" cy="82" rx="16" ry="12" fill="#e73521"/>
+ <ellipse cx="67" cy="78" rx="6" ry="3" stroke="none" fill="#ffce99"/>
+ <path stroke="#fff5c7" stroke-width="6" d="M57 51L58 52M70 46L71 47M84 51L85 52"/>
+ <path stroke="#ff9d79" stroke-width="7" d="M35 87H43M100 87H108"/>
+</svg>

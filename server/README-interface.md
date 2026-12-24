@@ -1375,3 +1375,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/station-tree` 返回 `tree.loom`，含等待毫秒数 delay、密使体验期限 expiresAt 和 socks。每种给出配方、场景材料现存与出处、预计礼物、本季已织件数 used、待拆 job、最近一次拆出的 last。supplies.counts 为本季互动所得扣除已用数，活动外 supplies 为空。
 - `POST /api/station-tree/action` 继续核对本人、车站、站台 server、confirmed 与 requestId。编织时发 action=knit、season、sock（rainbow / fluffy / gold）、slot（该季该款下一件，从 1 起）。拆礼物发 action=unwrap、原 season、sock、slot 和 job（编织收据 id）。到时须主动确认，客户端不能指定耗材或奖品。
 - 事务内按实际库存扣料或发礼物，christmas_stockings 以本人、年、袜子和件次保存编织与拆封两张收据。每人每款至多一件未拆。手机断线后按原请求核对，跨季、体验已结束或暂停写入时仍能取回已成功的原收据。换请求参数、提前拆或用旧单拆新袜均被拒绝。
+
+### 第 536 批 · 农场麋鹿的心愿
+- 农场目录增加 cabinSeed 和只兑换的背景 christmas，均不在市场出售。本人农场的 deer 按服务器时间给出 day、window、claimed、种子 stock、收获 collected、背景 leaseUntil、还可增加的整天数 available、下一笔 round 与最近一次兑换 last。访客看得到正在展示的背景，拿不到 deer 或小屋种子库存。
+- `POST /api/farm/action` 使用 action=deerSeed 加 day（北京日序）领种，或 action=deerDays 加 quantity、round、leaseUntil（无有效期时为 null）兑换。两者都要本人在场、站台 server、confirmed=true 与 requestId。结果的 deer 为本次收据，farm.deer 为最新进度。相同请求重试可核对原单。按同人同日、同人同次序和操作编号分别约束，续期前复核期限。
+- 播种用 christmas-cabin，照料、移除和收获核对田块、作物和本次播种时间。收获额外返回 cabins 的 before、quantity 和 after，经验、头绳和已报名的当期成绩随原收据一起写入。背景入仓与扣小屋同一事务，setLandscape 单独启用或取消。

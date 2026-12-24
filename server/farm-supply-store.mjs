@@ -117,6 +117,16 @@ function extendLandscape(state,item,time){
   return {from,expiresAt};
 }
 
+// The fixed holiday background is never for sale. Only the farm's
+// redemption transaction supplies a checked number of harvested cabins.
+export function addCabinDays(data,days,time){
+  if(!whole(days,rules.maxDays)||!days)invalid();
+  const state=inventory(data);
+  const period=extendLandscape(state,{...itemById('christmas'),days},time);
+  data.supplies=state;
+  return period;
+}
+
 export function createFarmSupplyStore({db,one,run,thaw,purchaseBoxCrystalItem,getBoxCrystals,trialLeft,activeTrial}){
   const existing="action IN ('buySupply','applySupply','setLandscape','claimSupplies')";
   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS farm_supply_requests ON farm_receipts(actor,json_extract(detail,'$.requestId')) WHERE ${existing};

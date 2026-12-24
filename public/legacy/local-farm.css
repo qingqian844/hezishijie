@@ -1020,3 +1020,39 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .fortune-tree{display:block;width:72px;height:73px;filter:drop-shadow(0 2px 1px #6a341b23)}
 #farmModal .farm-fortune button.fortune-sow{font-size:15px;line-height:25px;padding:0 6px;min-width:119px}
 .farm-fortune .fortune-note{margin:6px 0 0;line-height:26px;font-size:15px;color:#7b3512}
+
+/* 麋鹿的心愿 */
+.farm-deer-entry{left:636px;top:98px;width:85px;height:63px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.farm-deer-entry i{width:57px;height:52px;margin-bottom:-9px;background:url('life/field/reindeer.svg') center/contain no-repeat;filter:drop-shadow(0 1px 1px #3d240555)}
+.farm-deer-entry span{position:relative;white-space:nowrap;background:linear-gradient(#d63d2d,#991512);border:2px solid #fff8bd;border-radius:15px;color:#fff5b9;padding:0 6px;font-size:13px;font-weight:bold;line-height:19px}
+.farm-deer-entry b{position:absolute;right:0;top:1px;border:2px solid white;background:#ffea4c;color:#9c1c08;font-size:13px;border-radius:50%;line-height:19px;width:22px}
+body.box-farm-active:has(#farmLayer[data-landscape=christmas]) #mapPic{filter:saturate(.91) hue-rotate(9deg) brightness(1.03)}
+.farm-deer.farm-dialog{
+ width:686px;padding:12px 22px 11px;background:linear-gradient(#d93b25,#a51316 59px,#ffe1a1 60px,#fff4d2 73%,#ffcf70);
+ border-color:#902d17;color:#72381b;box-shadow:inset 0 0 0 4px #fff4b0,0 4px #7f220f,0 8px 23px #662d0c77
+}
+.farm-deer .farm-close{border-radius:50%;background-color:#fff4cf;box-shadow:0 2px #a91a12}
+.farm-deer .farm-dialog-title{margin:1px 0 6px;color:#fffbbd;font-size:27px;letter-spacing:4px;line-height:34px;text-shadow:0 2px #9c130d}
+.deer-belt,.deer-prompt,.deer-actions,.deer-step{display:flex;justify-content:center;align-items:center;gap:12px}
+.deer-belt{border:2px solid #fff8bb;border-radius:25px;background:#126251;color:#fff7d0;justify-content:space-between;padding:7px 17px;font-size:16px;line-height:21px}
+.deer-belt b,.deer-belt strong{color:#ffe68a}
+.deer-cards{display:grid;grid-template-columns:257px 1fr;gap:13px;margin:10px 0}
+.deer-cards section{border:3px solid #d88a3a;box-shadow:inset 0 0 0 2px #fffce5,0 2px #ecb058;border-radius:19px;padding:8px 13px;background:linear-gradient(#fffce0,#fff4ca)}
+.deer-cards h3{color:#9b2912;font-size:20px;margin:0 0 4px;line-height:27px}
+.deer-cards p{font-size:16px;line-height:24px;margin:2px 0 4px;font-weight:bold;color:#235844}
+.deer-photo{height:126px;background:url('life/field/reindeer.svg') no-repeat 15% bottom/54% 100%,url('life/field/christmas-cabin.svg') no-repeat 96% bottom/46% auto}
+.deer-view{border:2px solid #993f23;border-radius:12px;height:97px;background:#6c9abb url('life/supplies/christmas.svg') center 52%/cover no-repeat}
+#farmModal .farm-deer button:not(.farm-close){font-weight:bold;white-space:nowrap;border-radius:21px;min-width:36px;min-height:35px;border:2px solid #9e4316;box-shadow:inset 0 2px #fffbdd,0 2px #ba6424;color:#79390e;font-size:16px;background:linear-gradient(#fff9cb,#ffd260);padding:3px 11px;line-height:24px}
+#farmModal .farm-deer button.deer-primary{color:white;background:linear-gradient(#fb681f,#cb2016);border-color:#ac240f;text-shadow:0 1px #801509;box-shadow:inset 0 2px #ffe193,0 2px #8d3111;padding:4px 15px}
+#farmModal .farm-deer button.deer-link{color:#115d51;background:none;box-shadow:none;text-decoration:underline;border:0;padding:1px 3px}
+#farmModal .farm-deer button:focus-visible:not(.farm-close){outline:3px solid #095a73;outline-offset:1px}
+#farmModal .farm-deer button:disabled:not(.farm-close){opacity:.85;filter:grayscale(.8)}
+#farmModal .deer-step button:not(.deer-all){font-size:21px;padding:0 3px}
+.deer-step{gap:7px;font-size:17px;color:#951f0a}
+.deer-step strong{min-width:124px}
+.deer-actions{margin:9px 0 2px}
+.deer-seeds{display:flex;align-items:center;flex-direction:column}
+.deer-photo{width:100%}
+.deer-seeds .deer-link{margin-top:3px}
+.deer-prompt{background:#fff7cf;border:2px solid #db903b;border-radius:13px;min-height:54px;font-size:16px;gap:16px;padding:3px 7px}
+.deer-rules{font-size:14px;line-height:21px;margin:7px 0 0}

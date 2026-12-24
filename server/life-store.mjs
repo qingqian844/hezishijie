@@ -32,13 +32,14 @@ import {createFarmFriendGifts} from './farm-friend-gifts.mjs';
 import {createFarmNeighbors} from './farm-neighbors.mjs';
 import {createFarmActivity} from './farm-activity.mjs';
 import {createFarmPollen,butterflyKind,butterflyHouse,checkHome as checkButterflyHome,pollenStock,FARM_POLLEN} from './farm-pollen-store.mjs';
+import {cabinSeed,DEER_ACTIONS,createFarmDeer,pickCabins,CABIN_SEED} from './farm-deer.mjs';
 import {fortuneSeed,createFortuneGarden,pickFortune} from './farm-fortune.mjs';
 import {createTalentGarden,talentSeed,recordTalentProduce} from './farm-talent-seeds.mjs';
 import {createFarmLessons} from './farm-lesson-store.mjs';
 
 const fail = (status,code,message) => {throw new ApiError(status,code,message);};
-const cropById = id => fortuneSeed(id) || talentSeed(id) || CROPS.find(item=>item.id===id) || fail(404,'CROP_NOT_FOUND','请选择农场里的种子');
-const seedById = id => fortuneSeed(id) || talentSeed(id) || FARM_SEEDS.find(item=>item.id===id) || fail(404,'SEED_NOT_FOUND','请选择农场里的种子');
+const cropById = id => cabinSeed(id) || fortuneSeed(id) || talentSeed(id) || CROPS.find(item=>item.id===id) || fail(404,'CROP_NOT_FOUND','请选择农场里的种子');
+const seedById = id => cabinSeed(id) || fortuneSeed(id) || talentSeed(id) || FARM_SEEDS.find(item=>item.id===id) || fail(404,'SEED_NOT_FOUND','请选择农场里的种子');
 function selectedSeed(body){
   if(Object.hasOwn(body,'seedId')){
     if(Object.hasOwn(body,'cropId'))fail(400,'INVALID_SEED_SELECTION','请只选择一种种子身份');
@@ -176,6 +177,7 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
   const pollen=createFarmPollen({db,one,run,rules:RULES,purchaseBoxCrystalItem,getBoxCrystals});
   const lessons=createFarmLessons({db,run,addSeeds});
   const prince=createFarmPrince({db,one,run,addSeeds,grantPrinceEgg,princeEggStatus});
+  const reindeer=createFarmDeer({db,run,addSeeds,isDeploymentDraining});
   const moneyTrees=createFortuneGarden({db,run,addSeeds,isDeploymentDraining,capacity:RULES.maxCropInventory});
   const garden=createTalentGarden({db,run,addSeeds,isDeploymentDraining});
   const changeStar=createStarStudy({db,one,run,maxSeeds:RULES.maxCropInventory});
@@ -297,12 +299,14 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
   }
   function farmView(profile,data,time,viewerAccount=profile.account,friendGift=null) {
     const level=levelFor(data.xp),sowStatus=sowing.view(profile.account,time);
+    const seeds={...data.seeds};
+    if(viewerAccount!==profile.account)delete seeds[CABIN_SEED.id];
     return {owner:identity(profile),level,xp:data.xp,levelStartXp:RULES.xpLevels[level-1],nextLevelXp:RULES.xpLevels[level]??null,water:data.water,sun:data.sun,resourceMax:RULES.resourceMax,sowing:sowStatus.sowing,
       resourceRegenMax:RULES.resourceRegenMax,
-      resourceNextAt:data.water<RULES.resourceRegenMax||data.sun<RULES.resourceRegenMax?data.resourceAt+RULES.resourceRegenMs:null,seeds:{...data.seeds},produce:{...data.produce},saleAllQuote:bulkSales.quote(profile,data,viewerAccount),
+      resourceNextAt:data.water<RULES.resourceRegenMax||data.sun<RULES.resourceRegenMax?data.resourceAt+RULES.resourceRegenMs:null,seeds,produce:{...data.produce},saleAllQuote:bulkSales.quote(profile,data,viewerAccount),
       magicCrystals:data.magicCrystals,boostRules:FARM_BOOST_RULES,butterflies:data.butterflies.map(item=>({...item})),tap:{...data.tap},tasks:progress.tasks(profile.account),sunDrops:sunlight.drops(profile.account,time),
       supplies:suppliesView(data,time,viewerAccount===profile.account,viewerAccount===profile.account?activeTrial?.(profile.account,time):null),
-      ...(viewerAccount===profile.account?{fortuneGarden:moneyTrees.view(profile.account,data),talentGarden:garden.view(profile.account,data),mayDay:mayDayHarvest(time),prince:prince.view(profile,time),starStudy:starView(data,time),challengeTasks:progress.challenges(profile.account,data.xp),lessons:lessons.view(profile.account)}:{}),
+      ...(viewerAccount===profile.account?{deer:reindeer.view(profile.account,data,time),fortuneGarden:moneyTrees.view(profile.account,data),talentGarden:garden.view(profile.account,data),mayDay:mayDayHarvest(time),prince:prince.view(profile,time),starStudy:starView(data,time),challengeTasks:progress.challenges(profile.account,data.xp),lessons:lessons.view(profile.account)}:{}),
       breeding:db.prepare('SELECT * FROM farm_breeding WHERE account=? AND collected_at IS NULL ORDER BY started_at,id').all(profile.account).map(row=>({id:row.id,recipeId:row.recipe_id,inputId:row.input_id,inputQuantity:row.input_quantity,resultId:row.result_id,resultQuantity:row.result_quantity,crystalCost:row.crystal_cost,startedAt:row.started_at,readyAt:row.ready_at,ready:time>=row.ready_at})),
       visitors:pollen.visitors(profile.account,time,actor=>identity(requireProfile(actor))),
       ...(viewerAccount===profile.account?{pollen:{...pollen.view(profile.account,data,time,level),...season?.wings?.farm(profile.account,time)}}:{}),
@@ -335,7 +339,7 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
     if(!inFarmRoom(profile,context))fail(409,code,'请回到自己的农场，等场景同步后再'+action+'。');
   }
   function farmAction(account,body,context) {
-    const keys={...SUPPLY_ACTIONS,...STAR_ACTIONS,fortuneBag:['action','bagId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],talentSeed:['action','cropId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],princeSeeds:['action','day'],princeGift:['action','offerVersion','confirmed'],princeEgg:['action','speciesId','offerVersion','confirmed'],openButterflySlot:['action','slot','requestId','currency','unitPrice'],lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind','requestId'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
+    const keys={...DEER_ACTIONS,...SUPPLY_ACTIONS,...STAR_ACTIONS,fortuneBag:['action','bagId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],talentSeed:['action','cropId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],princeSeeds:['action','day'],princeGift:['action','offerVersion','confirmed'],princeEgg:['action','speciesId','offerVersion','confirmed'],openButterflySlot:['action','slot','requestId','currency','unitPrice'],lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind','requestId'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
     fields(body,['action','server','bagId','courseId','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','kind','owner','day','sownToday','slot','speciesId','offerVersion','confirmed','studyVersion','studyId','round','taskId','dropId','requestId','quoteHash','pricingVersion','confirmPollen','supplyId','unitPrice','currency','trialUntil','leaseUntil']);
     if(typeof body.action!=='string'||!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
     return transaction(()=>{
@@ -368,10 +372,12 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
         if(!result.replayed)saveFarm(account,data,time);
         return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
       }
-      if(body.action==='talentSeed'||body.action==='fortuneBag'){
+      const deer=Object.hasOwn(DEER_ACTIONS,body.action);
+      if(deer||body.action==='talentSeed'||body.action==='fortuneBag'){
         const fortune=body.action==='fortuneBag';
-        requireFarmRoom(profile,context,fortune?'兑换摇钱树福袋':'兑换达人种子',fortune?'FARM_FORTUNE_ROOM':'TALENT_SEED_ROOM');
-        const result=(fortune?moneyTrees:garden).exchange(profile,data,body,time,receiptId);
+        if(deer)requireFarmRoom(profile,context,'帮助麋鹿','FARM_DEER_ROOM');
+        else requireFarmRoom(profile,context,fortune?'兑换摇钱树福袋':'兑换达人种子',fortune?'FARM_FORTUNE_ROOM':'TALENT_SEED_ROOM');
+        const result=(deer?reindeer:fortune?moneyTrees:garden).exchange(profile,data,body,time,receiptId);
         if(!result.replayed)saveFarm(account,data,time);
         return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
       }
@@ -542,6 +548,7 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
         message=`已开启第 ${offer.plot+1} 个种植盆，花费 ${offer.cost} 盒币`;
       }else if(body.action==='buy'||body.action==='sell') {
         const seed=body.action==='buy'?selectedSeed(body):null,crop=seed?cropById(seed.cropId):cropById(body.cropId),amount=quantity(body.quantity);
+        if(crop.cabin)fail(409,'FARM_DEER_ONLY','请在麋鹿的心愿领取种子或兑换背景。');
         if(crop.fortune)fail(409,'FARM_FORTUNE_ONLY','请在财气到中兑换摇钱树种子。');
         if(crop.exchangeOnly)fail(409,'TALENT_SEED_ONLY','请到达人种子大兑换查看特殊种子和收获物。');
         if(body.action==='buy') {
@@ -571,8 +578,10 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
         const plot=data.plots[body.plot];if(plot.id>=data.plotBeds.length)fail(409,'PLOT_LOCKED','请先点击空草地开启种植盆');
         if(body.action==='sow') {
           const seed=selectedSeed(body),crop=cropById(seed.cropId);if(level<seed.level)fail(409,'CROP_LEVEL_REQUIRED',`${seed.name}需要农场 ${seed.level} 级`);
-          if(seed.fortune)requireFarmRoom(profile,context,'播种摇钱树','FARM_FORTUNE_ROOM');
+          if(seed.cabin)requireFarmRoom(profile,context,'播种圣诞小屋','FARM_DEER_ROOM');
+          else if(seed.fortune)requireFarmRoom(profile,context,'播种摇钱树','FARM_FORTUNE_ROOM');
           else if(seed.exchangeOnly)requireFarmRoom(profile,context,'播种达人种子','TALENT_SEED_ROOM');
+          if(seed.cabin&&!data.seeds[seed.id])fail(409,'SEED_REQUIRED','请先找麋鹿领取圣诞小屋种子。');
           if(plot.cropId)fail(409,'PLOT_OCCUPIED','这块田已经种了作物');if((data.seeds[seed.id]||0)<1)fail(409,'SEED_REQUIRED','还没有这种种子，请先到种子商店购买');
           const plantedAt=sowing.consume(account,plot.id,time);
           data.seeds[seed.id]--;Object.assign(plot,{cropId:crop.id,plantedAt,readyAt:plantedAt+seed.growthMs,watered:false,sunned:false,growthRules:futureFarmGrowthRules(seed,growthRules(seed)),boostBonus:0,boostAttempts:0,butterflyReductionMs:0});
@@ -599,7 +608,10 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
             if(plot.cropId!==body.cropId||plot.plantedAt!==body.plantedAt)fail(409,'FARM_PLANT_CHANGED',body.action==='remove'?'这块田的作物已经变化，请重新确认铲除':'这块田的作物已经变化，请刷新后重试');
           }
           if(!plot.cropId)fail(409,'PLOT_EMPTY','这块田还没有作物');const crop=cropById(plot.cropId),ready=time>=plot.readyAt;
-          if(crop.fortune){
+          if(crop.cabin){
+            requireFarmRoom(profile,context,'照看圣诞小屋','FARM_DEER_ROOM');
+            if(body.cropId!==crop.id||body.plantedAt!==plot.plantedAt)fail(409,'FARM_DEER_PLOT','请重新选择这株圣诞小屋。');
+          }else if(crop.fortune){
             requireFarmRoom(profile,context,'照看摇钱树','FARM_FORTUNE_ROOM');
             if(body.cropId!==crop.id||body.plantedAt!==plot.plantedAt)fail(409,'FARM_FORTUNE_PLOT','请重新选择这株摇钱树。');
           }else if(crop.exchangeOnly){
@@ -616,7 +628,8 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
             const double=profile.scene==='farm'&&mayDayHarvest(time)?.active;
             if(double)requireFarmRoom(profile,context);
             const earnedXp=double?2*baseXp:baseXp;
-            if(crop.fortune){
+            if(crop.cabin)detail.cabins=pickCabins(data,amount);
+            else if(crop.fortune){
               detail.fortuneProduce=pickFortune(data,crop,amount);
               amount=detail.fortuneProduce.quantity;
             }else if(crop.exchangeOnly)detail.talentProduce=recordTalentProduce(data,crop,amount);
@@ -626,7 +639,8 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
               ...(plot.foodBonus?{foodBonus:plot.foodBonus}:{}),...(plot.boostBonus?{boostBonus:plot.boostBonus}:{})};
             hook={action:'harvest',plot:plot.id,cropId:crop.id,quantity:amount};
             message=`收获 ${amount} 份${crop.name}，获得 ${earnedXp} 点经验`;
-            if(crop.fortune)message='摇钱树收获 '+crop.fruit+' × '+amount+'，获得 '+earnedXp+' 点经验，已存入财气到仓库';
+            if(crop.cabin)message+='，可以找麋鹿兑换欢乐圣诞农场';
+            else if(crop.fortune)message='摇钱树收获 '+crop.fruit+' × '+amount+'，获得 '+earnedXp+' 点经验，已存入财气到仓库';
             else if(crop.exchangeOnly)message+='，已存入达人作物仓库';
             if(double){
               // The live harvest below also records the planting identity in

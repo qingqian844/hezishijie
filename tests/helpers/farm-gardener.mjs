@@ -5,11 +5,11 @@ import {lifeCatalog} from '../../server/life-catalog.mjs';
 
 const seeds=lifeCatalog().talentSeeds;
 
-export function gardener(t,server=1){
+export function gardener(t,server=1,started=Date.parse('2013-07-11T10:00:00+08:00')){
  let paused=false;
  const g=sceneActivity(t,{isDeploymentDraining:()=>paused}),{store,actors,tick,now}=g;
  const at=time=>tick(time-now());
- at(Date.parse('2013-07-11T10:00:00+08:00'));
+ at(started);
  const p=g.player('夏日禾苗','1'),a=p.account;
  function enter(owner=a,station=server){
   p.visit('farm',station);actors.get(a).owner=owner;

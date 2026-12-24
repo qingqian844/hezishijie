@@ -8,7 +8,7 @@
   const money=row=>row.currency==='crystals'?'盒晶':'盒币';
   const duration=row=>row.days?row.days+' 天':row.minutes?
     (row.minutes%60?row.minutes+' 分钟':row.minutes/60+' 小时'):'';
-  const describe=row=>row.days?'购入后在仓库换装；续期增加 '+row.days+' 天。':
+  const describe=row=>row.exchangeOnly?'麋鹿的心愿 · 每间圣诞小屋兑换 1 天。':row.days?'购入后在仓库换装；续期增加 '+row.days+' 天。':
     row.minutes?'单株生长时间减少 '+duration(row)+'，最多减到成熟。':
     row.effect==='thaw'?'让已冻结的空种植盆今天还能再播种 1 次。':
     row.bonus?'单株收获数量 +'+row.bonus+'，每株最多喷一次。':'使一瓶正在培育的种子立即完成，仍需到研究所领取。';

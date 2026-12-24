@@ -48,7 +48,8 @@ function fixture(t){
 }
 
 test('supply pages preserve the four durations, 30-day leases, nutrient bottle and coin reagent without duplicating a seed',()=>{
-  assert.deepEqual(all.filter(x=>x.days).map(x=>[x.days,x.price,x.currency]),Array(4).fill([30,99,'crystals']));
+  assert.deepEqual(all.filter(x=>x.days&&x.price).map(x=>[x.days,x.price,x.currency]),Array(4).fill([30,99,'crystals']));
+  assert.deepEqual(all.filter(x=>x.days&&!x.price).map(x=>[x.id,x.days,x.price,x.currency,x.exchangeOnly]),[['christmas',1,null,null,true]]);
   assert.deepEqual(all.filter(x=>x.minutes&&x.price).map(x=>[x.minutes,x.price]),[[15,8],[60,29],[180,79],[360,149]]);
   assert.equal(row('food').price,19);
   assert.equal(row('fusion').price,50);assert.equal(row('fusion').currency,'coins');

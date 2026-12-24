@@ -9,6 +9,7 @@ const food=(id,name,bonus,price)=>({id,name,tab:'tools',effect:'feed',bonus,pric
 export const FARM_SUPPLIES=Object.freeze([
   landscape('candy','糖果天堂'),landscape('park','主题乐园'),
   landscape('snow','欢乐雪地'),landscape('festival','欢喜过大年'),
+  {...landscape('christmas','欢乐圣诞农场'),days:1,price:null,currency:null,exchangeOnly:true},
   growth('speed','高速生长剂',15,8),growth('speed-1h','快速超级生长剂',60,29),
   growth('speed-3h','特速超级生长剂',180,79),growth('speed-6h','极速超级生长剂',360,149),
   // 5068 guide 109839: three minutes and one fresh sow on a frozen bed.

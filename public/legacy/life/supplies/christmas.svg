@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" stroke-linecap="round" stroke-linejoin="round">
+<title>欢乐圣诞农场</title>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#102c60"/><stop offset=".55" stop-color="#2976a3"/><stop offset="1" stop-color="#a3dfef"/></linearGradient>
+ <linearGradient id="dust" x2=".16" y2="1"><stop stop-color="#b1e6ff" stop-opacity=".27"/><stop offset=".55" stop-color="#e2ffff" stop-opacity=".08"/><stop offset="1" stop-color="#50cedf" stop-opacity=".05"/></linearGradient>
+ <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#a6d7f6"/></linearGradient>
+ <radialGradient id="light"><stop stop-color="#ffffeb"/><stop offset=".54" stop-color="#ffe98d"/><stop offset="1" stop-color="#f5901c"/></radialGradient>
+ <g id="spark"><path d="M0-6L1-1 5 0 1 1 0 6 -1 1 -5 0 -1-1Z" fill="#fff9ce"/></g>
+ <g id="fir" stroke="#194965" stroke-width="2">
+  <rect x="-8" y="89" width="16" height="28" rx="3" fill="#985225"/>
+  <path fill="#08595c" d="M0 6Q-7 30-28 43L-18 44L-38 72L-25 73L-49 97Q0 113 49 97L25 73L38 72L18 44L28 43Q7 30 0 6Z"/>
+  <path fill="url(#snow)" d="M-45 91Q-29 83-24 71L-9 77L0 72L13 77L24 70Q31 84 45 91Q51 104 32 100Q17 108 8 97Q0 103-9 97Q-24 110-32 98Q-45 104-45 91ZM-35 66L-18 44L-8 51L0 45L12 50L18 44L35 66Q34 77 17 70L9 75L0 68L-12 74Q-32 70-35 66ZM-24 35Q-7 20-4 4Q0-3 4 4Q10 23 25 37Q24 44 14 42L6 39Q0 48-7 40L-17 43Q-29 44-24 35Z"/>
+  <path d="M-23 48Q0 65 22 49M-34 78Q0 92 34 78" fill="none" stroke="#efbb32" stroke-width="2"/>
+  <g fill="#f73b39" stroke="#892119"><circle cy="57" r="5"/><circle cx="-23" cy="83" r="5"/><circle cx="22" cy="84" r="5"/></g>
+  <g fill="url(#light)" stroke="#ae691b"><circle cy="84" r="5"/><circle cx="-19" cy="49" r="4"/><circle cx="18" cy="51" r="4"/></g>
+  <path fill="#ffe658" stroke="#b56517" d="M0-13L4-4 14-3 6 4 8 13 0 8 -9 13 -6 3 -14-3 -4-4Z"/>
+ </g>
+ <g id="pair"><use href="#fir" transform="translate(95 27) scale(.6)"/><use href="#cabin" transform="translate(3 9) scale(.77)"/><use href="#fir" transform="translate(99 56) scale(.45)"/></g>
+ <g id="lights" stroke="#146151" stroke-width="3">
+  <path d="M0 0Q40 35 87 0" fill="none"/>
+  <g stroke="#97522a" stroke-width="1.5"><circle fill="url(#light)" cx="10" cy="11" r="5"/><circle fill="#f03f2a" cx="27" cy="19" r="5"/><circle fill="url(#light)" cx="45" cy="21" r="5"/><circle fill="#32bebc" cx="64" cy="17" r="5"/><circle fill="url(#light)" cx="78" cy="10" r="5"/></g>
+ </g>
+ <g id="parcel" stroke="#772321" stroke-width="2"><rect y="6" width="30" height="24" rx="3" fill="#de3523"/><path d="M0 12H30M15 6V30" stroke="#ffd447" stroke-width="5"/><path fill="#ffd544" d="M15 7Q-2-5 6-6Q12-8 15 6Q18-8 24-6Q32-4 15 7Z"/></g>
+ <g id="cabin" stroke="#712d18" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+ <path fill="#95c9de" stroke="none" opacity=".65" d="M5 105Q37 91 105 98Q138 111 88 114Q25 120 5 105"/>
+ <path fill="#ce5934" d="M81 42V15H97V47"/>
+ <path fill="#fffbea" stroke="#873823" d="M79 23Q70 11 85 11Q101 7 101 21L97 21L95 25L89 21Z"/>
+ <path fill="#e9973a" d="M12 60L57 16L106 60V103H12Z"/>
+ <path d="M77 68H105M81 82H106M13 89H37M13 69H50" stroke="#c75d24" stroke-width="3"/>
+ <path fill="#bd2323" d="M4 58L51 13Q58 6 66 13L113 58L108 69L58 31L10 69Z"/>
+ <path fill="#f8fdfa" d="M4 49L48 9Q59-1 71 10L114 49Q122 64 107 61Q100 61 95 50Q89 60 83 47Q74 45 76 37L58 24L43 37Q40 49 33 45Q27 56 19 53Q13 68 5 60Q-2 58 4 49Z"/>
+ <path fill="#4ab7ab" d="M44 102V79C44 55 74 55 74 79V103Z"/>
+ <circle cx="66" cy="87" r="3" stroke="#8e3c19" stroke-width="2" fill="#ffc73d"/>
+ <circle cx="58" cy="50" r="10" fill="#fff5a2"/>
+ <path d="M58 40V60M48 50H68" stroke-width="2.5" stroke="#b5471d"/>
+ <g fill="#fff681" stroke-width="3"><rect x="19" y="70" width="17" height="18" rx="4"/><rect x="82" y="70" width="17" height="18" rx="4"/></g>
+ <path stroke="#a84b1d" stroke-width="2" d="M27 70V88M19 79H36M90 70V88M82 79H99"/>
+ <g fill="#328951" stroke-width="2" stroke="#1e5c40"><path d="M18 64L12 49L26 57L34 52L33 65Z"/><path d="M79 63L86 52L92 57L102 53L99 63Z"/></g>
+ <path fill="#f74329" stroke-width="2" d="M20 59a5 5 0 1 0 10 0a5 5 0 1 0-10 0M86 60a5 5 0 1 0 10 0a5 5 0 1 0-10 0"/>
+ <path fill="#fffefa" stroke="#735038" stroke-width="3" d="M4 106Q0 90 17 94Q33 89 39 100Q69 98 80 101Q91 90 98 95Q116 92 115 106C94 112 23 114 4 106Z"/>
+</g>
+</defs>
+ <rect width="320" height="160" fill="url(#sky)"/>
+ <use href="#spark" transform="translate(83 0)"/>
+ <circle fill="#fffbd8" r="1.25" cx="158" cy="67"/>
+ <circle fill="#fffbd8" r="1.60" cx="295" cy="27"/>
+ <circle fill="#fffbd8" r="1.95" cx="112" cy="91"/>
+ <circle fill="#fffbd8" r="0.90" cx="249" cy="55"/>
+ <circle fill="#fffbd8" r="1.25" cx="66" cy="21"/>
+ <circle fill="#fffbd8" r="1.60" cx="203" cy="91"/>
+ <circle fill="#fffbd8" r="1.95" cx="20" cy="61"/>
+ <use href="#spark" transform="translate(27 74)"/>
+ <circle fill="#fffbd8" r="1.25" cx="294" cy="7"/>
+ <circle fill="#fffbd8" r="1.60" cx="111" cy="85"/>
+ <circle fill="#fffbd8" r="1.95" cx="248" cy="63"/>
+ <circle fill="#fffbd8" r="0.90" cx="65" cy="43"/>
+ <circle fill="#fffbd8" r="1.25" cx="202" cy="25"/>
+ <circle fill="#fffbd8" r="1.60" cx="19" cy="9"/>
+ <circle fill="#fffbd8" r="1.95" cx="156" cy="97"/>
+ <use href="#spark" transform="translate(291 92)"/>
+ <circle fill="#fffbd8" r="1.25" cx="110" cy="75"/>
+ <circle fill="#fffbd8" r="1.60" cx="247" cy="67"/>
+ <circle fill="#fffbd8" r="1.95" cx="64" cy="61"/>
+ <circle fill="#fffbd8" r="0.90" cx="201" cy="57"/>
+ <circle fill="#fffbd8" r="1.25" cx="18" cy="55"/>
+ <circle fill="#fffbd8" r="1.60" cx="155" cy="55"/>
+ <circle fill="#fffbd8" r="1.95" cx="292" cy="57"/>
+ <use href="#spark" transform="translate(235 54)"/>
+ <circle fill="#fffbd8" r="1.25" cx="246" cy="67"/>
+ <circle fill="#fffbd8" r="1.60" cx="63" cy="75"/>
+ <circle fill="#fffbd8" r="1.95" cx="200" cy="85"/>
+ <circle fill="#fffbd8" r="0.90" cx="17" cy="97"/>
+ <circle fill="#fffbd8" r="1.25" cx="154" cy="9"/>
+ <circle fill="#fffbd8" r="1.60" cx="291" cy="25"/>
+ <circle fill="#fffbd8" r="1.95" cx="108" cy="43"/>
+ <use href="#spark" transform="translate(179 62)"/>
+ <circle fill="#fffbd8" r="1.25" cx="62" cy="85"/>
+ <circle cx="58" cy="37" r="18" fill="#ffffce"/>
+ <path d="M0 102L55 64 94 94 151 34 208 113 269 66 320 106V160H0Z" fill="#9cd0ec"/>
+ <path d="M0 98Q58 70 134 106Q238 65 320 92V160H0Z" fill="url(#snow)"/>
+ <use href="#fir" transform="translate(34 64) scale(.67)"/>
+ <use href="#fir" transform="translate(255 47) scale(.78)"/>
+ <use href="#pair" transform="translate(90 31) scale(.95)"/>
+ <use href="#parcel" transform="translate(188 110) scale(.9)"/>
+ <use href="#parcel" transform="translate(59 114) scale(.74)"/>
+ <path d="M0 155Q100 123 186 150Q259 125 320 144V160H0Z" fill="url(#snow)"/>
+</svg>

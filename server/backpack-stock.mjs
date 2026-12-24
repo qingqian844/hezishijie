@@ -1,3 +1,4 @@
+import {CABIN_SEED} from './farm-deer.mjs';
 import {FORTUNE_SEEDS} from './farm-fortune.mjs';
 import {TALENT_SEEDS} from './farm-talent-seeds.mjs';
 import {CROPS,FARM_SEEDS} from './life-catalog.mjs';
@@ -33,6 +34,9 @@ export function backpackStock(one,account,farm,garage,races,charms=[]){
       put(page,id,seed?name+'种子':name,count,seed?'种植需要农场 LV '+row.level+'。':'农场收获物，可在仓库查看用途。',{art});
     }
   }
+  const cabin=CABIN_SEED.id;
+  put('seeds',cabin,'圣诞小屋种子',farm?.seeds?.[cabin],'在农场帮助麋鹿完成心愿。',{art:{id:cabin}});
+  put('produce',cabin,'圣诞小屋',farm?.deerHouses,'可找麋鹿兑换欢乐圣诞农场背景。全部出售会保留。',{art:{id:cabin}});
   for(const {id,name,fruit} of FORTUNE_SEEDS){
     const art={id};
     put('seeds',id,name+'种子',farm?.seeds?.[id],'在农场点财气到，用魔法水晶换种子袋。',{art});
