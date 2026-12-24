@@ -886,7 +886,7 @@ test('首次进农场才按顺序装入工具和田地；背包种子提前可�
   const ctx={};vm.runInNewContext(source('local-loading.js'),ctx);
   const {gameEntry,game}=ctx.BoxLoading.assetGroups;
   assert.ok(gameEntry.some(p=>p.includes('/local-farm-art.js')));
-  assert.ok(!gameEntry.some(p=>/local-farm(?:-supplies|-pollen|-prince|-talent|-neighbors)?\.js/.test(p)));
+  assert.ok(!gameEntry.some(p=>/local-farm(?:-supplies|-pollen|-prince|-talent|-fortune|-neighbors)?\.js/.test(p)));
   const run=tag=>{assert.ok(game.some(p=>p.endsWith('/'+tag.src)));
     vm.runInContext(source(tag.src.split('?')[0]),w);tag.onload();};
   const marker=doc.createElement('meta');marker.id='farmActivitiesAnchor';h.body.append(marker);
@@ -899,25 +899,27 @@ test('首次进农场才按顺序装入工具和田地；背包种子提前可�
   assert.match(w.BoxFarmArt.backpackPicture({id:'22000001'},true).style.backgroundImage,/seed-ordinary-cotton/);
   assert.match(w.BoxFarmArt.backpackPicture({id:'22000017'},false).style.backgroundImage,/produce-bookflower/);
   await load('coffee2');assert.equal(tags.length,0);assert.equal(w.BoxFarm,undefined);
-  const p=load('farm'),q=load('farm');assert.equal(tags.length,4);assert.match(tags[0].src,/farm-supplies/);
+  const p=load('farm'),q=load('farm');assert.equal(tags.length,5);assert.match(tags[0].src,/farm-supplies/);
   assert.match(tags[1].src,/farm-prince/);run(tags[1]);
   assert.match(tags[2].src,/farm-pollen/);run(tags[2]);
   assert.match(tags[3].src,/farm-talent/);run(tags[3]);
+  assert.match(tags[4].src,/farm-fortune/);run(tags[4]);
+  assert.match(w.BoxFarmArt.backpackPicture({id:'fortune-coin'},true).style.backgroundImage,/field\/fortune-coin\.svg/);
   assert.match(w.BoxFarmArt.backpackPicture({id:'talent-star'},true).style.backgroundImage,/field\/talent-star\.svg/);
   tags[0].onerror();await Promise.all([assert.rejects(p,/农场工具/),assert.rejects(q,/农场工具/)]);
   assert.equal(w.BoxFarm,undefined);assert.deepEqual(owners,[]);
-  const retry=load('farm');run(tags[4]);await tick();assert.equal(tags.length,6);
-  assert.match(tags[5].src,/local-farm\.js/);tags[5].onerror();await assert.rejects(retry,/农场/);
-  const last=load('farm');await tick();assert.equal(tags.length,7);assert.equal(tags[6].src,tags[5].src);
-  run(tags[6]);await last;assert.equal(w.BoxFarm.active,false);
+  const retry=load('farm');run(tags[5]);await tick();assert.equal(tags.length,7);
+  assert.match(tags[6].src,/local-farm\.js/);tags[6].onerror();await assert.rejects(retry,/农场/);
+  const last=load('farm');await tick();assert.equal(tags.length,8);assert.equal(tags[7].src,tags[6].src);
+  run(tags[7]);await last;assert.equal(w.BoxFarm.active,false);
   assert.equal(w.BoxFarm.ownerAccount,'202');assert.deepEqual(owners,['202','202','202']);
-  w.BoxFarm.setOwner('');await load('farm');assert.equal(tags.length,7);
+  w.BoxFarm.setOwner('');await load('farm');assert.equal(tags.length,8);
   assert.deepEqual(owners.slice(-3),['','','']);
   const neighbors=w.BoxSceneLoading.prepareFarmNeighbors;
-  const first=neighbors(),same=neighbors();assert.equal(tags.length,8);
-  assert.match(tags[7].src,/farm-neighbors/);tags[7].onerror();
+  const first=neighbors(),same=neighbors();assert.equal(tags.length,9);
+  assert.match(tags[8].src,/farm-neighbors/);tags[8].onerror();
   await Promise.all([assert.rejects(first,/邻居/),assert.rejects(same,/邻居/)]);
-  const again=neighbors();run(tags[8]);await again;await neighbors();assert.equal(tags.length,9);
+  const again=neighbors();run(tags[9]);await again;await neighbors();assert.equal(tags.length,10);
 });
 
 test('车库脚本按需加载 · 背包只取赛车手册，切场合并请求，失败可重试，预取不自动读车',async()=>{

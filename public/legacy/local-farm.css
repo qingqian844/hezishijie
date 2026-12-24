@@ -975,3 +975,48 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .talent-box{background:#ffeabe;border-radius:12px;border:2px dashed #ca8d45;height:37px;gap:22px;font-weight:bold}
 .talent-box b{color:#76401e}
 .talent-note{margin:8px 0 0;color:#6b401c;font-size:14px;line-height:20px}
+.farm-features:has(.farm-fortune-entry) .farm-prince-entry{left:124px;top:53px;width:75px;height:62px}
+.farm-features:has(.farm-fortune-entry) .farm-prince-entry .farm-prince-hat{width:46px;height:45px}
+.farm-features:has(.farm-fortune-entry) .farm-prince-entry span{font-size:13px;padding:0 3px;line-height:20px}
+.farm-features:has(.farm-fortune-entry) .farm-prince-entry b{top:0;right:-2px}
+.farm-fortune-entry{left:61px;top:53px;width:63px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.farm-fortune-entry i{width:47px;height:45px;margin-bottom:-6px;background:url('life/field/fortune-bag.svg') center/contain no-repeat;filter:drop-shadow(0 2px 1px #78411655)}
+.farm-fortune-entry span{position:relative;background:linear-gradient(#f75027,#ae2317);padding:0 7px;line-height:20px;font-size:14px;font-weight:bold;color:#fff8aa;text-shadow:0 1px #99240e;border:2px solid #fff2a2;box-shadow:0 2px 2px #72341a66;border-radius:14px;letter-spacing:1px}
+.farm-fortune.farm-dialog{
+ width:774px;padding:14px 24px 12px;border-color:#91291d;color:#723616;text-align:center;
+ background:linear-gradient(#ed522f,#b6241d 65px,#ffce68 66px,#fff4bd 260px,#ffd578);
+ box-shadow:inset 0 0 0 4px #ffe792,0 4px #732016,0 9px 22px #5d200b66
+}
+.farm-fortune .farm-close{border-radius:50%;background-color:#fffad1;box-shadow:0 2px #9e211c}
+.farm-fortune .farm-dialog-title{font-size:27px;color:#fff9ad;text-shadow:0 2px #ac230b,1px 0 #ac230b,-1px 0 #ac230b;margin-bottom:8px;letter-spacing:3px}
+.farm-fortune .talent-ribbon{background:#862318;border-color:#ffec8e;color:#fff3c4}
+.fortune-cards,.fortune-stock{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.fortune-cards{margin:12px 0 10px}
+.fortune-card,.fortune-tile{display:flex;position:relative;align-items:center;padding:6px 7px 10px;border:3px solid #de8033;border-radius:19px;background:linear-gradient(#fff7cc,#fffdf0 54%,#ffe5ac);box-shadow:0 2px 0 #bc5622,inset 0 0 0 3px white}
+.fortune-card{flex-direction:column}
+.fortune-card:nth-child(2){background:linear-gradient(#ffdf93,#fffdf0 54%,#ffe5ac)}
+.fortune-card:nth-child(3){background:linear-gradient(#ffb8aa,#fffdf0 54%,#ffe5ac)}
+.fortune-card h3{color:#9c2b0a;font-size:20px;line-height:26px;margin:0;letter-spacing:2px}
+.fortune-bag{display:block;width:142px;height:89px;background:url('life/field/fortune-bag.svg') center bottom/auto 70% no-repeat;filter:drop-shadow(0 2px 1px #7d451829)}
+.fortune-card:nth-child(2) .fortune-bag{background-size:auto 85%}
+.fortune-card:nth-child(3) .fortune-bag{background-size:auto 100%}
+.fortune-odds{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin:2px 0 8px}
+.fortune-odds>span{display:flex;flex-direction:column;align-items:center;font-size:15px;line-height:19px}
+.fortune-odds>span+span{border-left:1px dashed #eaac62}
+.fortune-odds b{font-size:17px;color:#b23914}
+#farmModal .farm-fortune button:is(.fortune-order,.fortune-yes,.fortune-no,.fortune-sow){
+ font-size:16px;line-height:29px;padding:0 14px;min-width:108px;border-radius:20px;
+ color:#662c0d;font-weight:bold;background:linear-gradient(#fff497,#ffaf27);border:2px solid #a3470e;box-shadow:0 2px #943d0e,inset 0 1px 2px white;cursor:pointer
+}
+#farmModal .farm-fortune button:is(.fortune-order,.fortune-yes){background:linear-gradient(#f96644,#c61d14);color:#fff9d3;border-color:#a72413;text-shadow:0 1px #87200b}
+#farmModal .farm-fortune button.fortune-no{background:linear-gradient(#fff,#fcedc1)}
+#farmModal .farm-fortune button:disabled{cursor:default;text-shadow:none;filter:none;background:#f3e5c9;color:#79553f;opacity:1;border-color:#c09a68;box-shadow:none}
+#farmModal .farm-fortune button:enabled:hover{filter:brightness(1.09)}
+#farmModal .farm-fortune button:enabled:active{transform:translateY(1px)}
+.fortune-confirm{display:flex;align-items:center;justify-content:center;gap:15px;min-height:48px;font-size:16px;background:#fff0be;border-radius:25px;box-shadow:inset 0 1px 3px #b84e1238}
+.fortune-stock{margin:9px 0 6px}
+.fortune-tile{gap:3px;justify-content:center;background:#fffae4;padding:0 4px 3px;border-color:#ea9a3f}
+.fortune-tile b{display:block;line-height:31px;font-size:17px;color:#a12713}
+.fortune-tree{display:block;width:72px;height:73px;filter:drop-shadow(0 2px 1px #6a341b23)}
+#farmModal .farm-fortune button.fortune-sow{font-size:15px;line-height:25px;padding:0 6px;min-width:119px}
+.farm-fortune .fortune-note{margin:6px 0 0;line-height:26px;font-size:15px;color:#7b3512}

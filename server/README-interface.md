@@ -1348,3 +1348,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 结算时间取好友 PK 的 `readyAt`。在 2013 年起的 5 月 9 日至 22 日和 7 月 4 日至 8 月 14 日，完成收据附 `flowers.{itemId,amount,season,year,start,end}`。起始日零点含，结束日次日零点不含。双方抽取、原有车饰、防风镜和任务同事务落库。旧完赛单不补抽。
 - 本人当前车库快照可见 `flowerEvent`。原 `GET /api/garage/ranks` 在活动内附本期 `flowers`，活动外返回本服本人最后一次收花的那期。按当期实际完赛单汇总。本人字段 `personal` 包含累计朵数、胜平负和可空的名次。公开行只给名次、昵称、花数、胜场和本人标记，互相屏蔽的行只占位。原声望榜数据单独保留。
 - `POST /api/garage/action` 的 `flowerVisibility` 只接受 `rankServer,start,version,visible`，要求实时本人车库。设置表 `garage_flower_visibility` 按活动开始时间、站台和本人独立存版，相同提交可重查。成绩为零、已截止不能新上榜，截止后仍可撤下。客户端不能上传完赛结果、花数或名次。
+
+### 第 531 批 · 财气到福袋、摇钱树与独立收获物
+
+- `GET /api/life/catalog` 的 `fortuneSeeds` 提供三款种子，不列入市场。本人 `GET /api/farm` 的 `farm.fortuneGarden` 返回 `version, round, bags, collected, last`。每袋 `chances` 按种子目录顺序列出整数百分比。普通买卖拒绝活动作物。
+- `POST /api/farm/action` 的 `fortuneBag` 只收 `server, requestId, offerVersion, round, confirmed:true, currency:magic, bagId, unitPrice`。需同站本人农场。检查三个候选仓位后才抽，避免满仓改变概率。订单和轮次按本人分别唯一。原订单重试返回原 `fortune` 和当前农场状态。扣魔法水晶、加一颗种子和写入收据同事务，维护时仍可核对旧单。
+- `sow` 沿用 `cropId`。照料、移除和收获绑定 `plot, cropId, plantedAt`。采收时服务端在含增产的基础量上加 0 至 2 份，将 `id, fruit, base, bonus, quantity, before, after` 记入 `fortuneProduce`。重试原收获不会重抽或重记分。背包已收获栏读取独立库存，普通出售清单排除这三种货品。

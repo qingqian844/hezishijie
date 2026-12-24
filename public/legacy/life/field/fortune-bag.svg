@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 102">
+ <ellipse cx="56" cy="94" rx="45" ry="6" fill="#963c16" fill-opacity=".18"/>
+ <g stroke="#821825" stroke-width="3.8" stroke-linejoin="round">
+  <path fill="#cb2530" d="M45 28L29 11Q31 4 48 10Q56-4 69 9Q81 4 85 10L71 29Z"/>
+  <path fill="#e8362a" d="M43 30Q23 35 16 60Q2 87 31 92Q57 100 88 91Q109 83 96 59Q86 34 69 30Z"/>
+  <path d="M24 60Q26 47 45 37L47 42Q31 52 31 61Z" fill="#ff8263" stroke="none"/>
+  <path d="M20 77Q39 94 80 83Q93 82 97 69Q100 96 48 93Q25 91 20 77Z" fill="#b71926" stroke="none"/>
+  <path d="M41 25H72Q81 30 72 35L40 34Q31 29 41 25Z" fill="#ffd642"/>
+  <path d="M73 29Q95 28 88 54" stroke="#ffa51b" fill="none"/>
+  <circle cx="88" cy="55" r="5" fill="#ffda45"/>
+  <path d="M58 38L84 64L58 89L32 64Z" fill="#ffe271"/>
+ </g>
+ <path fill="#bf231e" d="M43 51H48V56H43ZM40 57H50V61L47 66L51 69L49 72L47 70V77H43V69L41 71L39 67L46 61H40ZM52 51H72V54H52ZM53 55H71V63H53ZM57 58V60H67V58ZM52 64H72V76H52ZM56 67V69H60V67ZM64 67V69H68V67ZM56 71V73H60V71ZM64 71V73H68V71Z" fill-rule="evenodd"/>
+</svg>

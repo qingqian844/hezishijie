@@ -1,3 +1,4 @@
+import {FORTUNE_SEEDS} from './farm-fortune.mjs';
 import {TALENT_SEEDS} from './farm-talent-seeds.mjs';
 import {CROPS,FARM_SEEDS} from './life-catalog.mjs';
 import {FARM_SUPPLIES} from './farm-supply-catalog.mjs';
@@ -31,6 +32,11 @@ export function backpackStock(one,account,farm,garage,races,charms=[]){
       if(seed)art.jarImage=row.jarImage||(row.variant==='multi'?row.image:undefined);
       put(page,id,seed?name+'种子':name,count,seed?'种植需要农场 LV '+row.level+'。':'农场收获物，可在仓库查看用途。',{art});
     }
+  }
+  for(const {id,name,fruit} of FORTUNE_SEEDS){
+    const art={id};
+    put('seeds',id,name+'种子',farm?.seeds?.[id],'在农场点财气到，用魔法水晶换种子袋。',{art});
+    put('produce',id,fruit,farm?.fortuneProduce?.[id],'摇钱树收获物，保存在财气到仓库。全部出售会保留。',{art});
   }
   for(const {id,name,ties} of TALENT_SEEDS){
     const art={id};

@@ -13,7 +13,7 @@
   const number=value=>Number.isFinite(Number(value))?Number(value):0;
   const make=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=String(text);return el;};
   function cropKey(row){return row?.key||({'22000002':'strawberry','22000001':'cotton','22000004':'rice','22000005':'apple'})[String(row?.id)]||'strawberry';}
-  const talentRows=new Set(['talent-star','talent-melon','talent-crown']);
+  const talentRows=new Set(['talent-star','talent-melon','talent-crown','fortune-coin','fortune-ingot','fortune-gem']);
   function talentArt(el,id,stage){
     el.dataset.talent=id;
     el.dataset.stage=String(stage);

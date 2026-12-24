@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=['local-farm-art.js','local-farm-pollen.js','local-farm-prince.js','local-farm-talent.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
+const source=['local-farm-art.js','local-farm-pollen.js','local-farm-prince.js','local-farm-talent.js','local-farm-fortune.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const catalogue={crops:[
   {id:'22000002',key:'strawberry',name:'草莓',level:1,seedPrice:12,sellPrice:9,growthMs:45000,yield:2,xp:2},
@@ -888,5 +888,54 @@ test('达人种子大兑换 · 老目录、少一项、异常价格与不符的�
   Object.assign(e.profile,{server:7,visitOwner:'TEST-1'});
   await e.load({...makeFarm(),talentGarden:g,magicCrystals:90});
   assert.equal(label(e,'达人种子大兑换'),undefined);assert.equal(e.requests.length,2);
+ }
+});
+
+async function springField(){
+ const {lifeCatalog}=await import('../server/life-catalog.mjs');
+ const {FORTUNE_BAGS}=await import('../server/farm-fortune.mjs');
+ const catalog=structuredClone(lifeCatalog());
+ const g={version:1,round:1,last:null,bags:structuredClone(FORTUNE_BAGS),
+  collected:Object.fromEntries(catalog.fortuneSeeds.map(r=>[r.id,0]))};
+ return {catalog,g,field:{...makeFarm(),magicCrystals:9,fortuneGarden:g}};
+}
+
+test('财气到 · 看公示再确认，断线保留原订单，开出的种子从农场种子仓库播种',async()=>{
+ const {catalog,g,field}=await springField(),e=setup({catalog});
+ const row=catalog.fortuneSeeds[2];
+ Object.assign(e.profile,{server:7,visitOwner:'TEST-1'});
+ await e.load(field);label(e,'财气到').click();
+ assert.equal(label(e,'兑换中福袋').disabled,true);assert.equal(label(e,'去播种砖石摇钱树').disabled,true);
+ assert.match(e.get('.fortune-odds').textContent,/70%.*25%.*5%/);
+ label(e,'兑换小福袋').click();const stale=label(e,'确认开袋');label(e,'再想想').click();
+ stale.click();assert.equal(e.requests.length,2);
+ label(e,'兑换小福袋').click();const go=label(e,'确认开袋');go.click();go.click();
+ assert.equal(e.requests.length,3);const b=e.requests[2].options.body;
+ assert.deepEqual({...b},{action:'fortuneBag',round:1,bagId:'small',unitPrice:5,currency:'magic',server:7,
+  confirmed:true,requestId:b.requestId,offerVersion:1});
+ assert.match(b.requestId,/^[0-9a-f-]{36}$/);
+ e.requests[2].reject(Error('回执中断'));await settle();assert.equal(e.requests[3].url,'/api/farm');
+ e.ack(e.requests[3],field);await settle();
+ label(e,'重试原订单').click();assert.deepEqual({...e.requests[4].options.body},{...b});
+ const r={server:7,requestId:b.requestId,version:1,round:1,bagId:'small',cropId:row.id,
+  quantity:1,currency:'magic',cost:5,before:9,after:4,total:1,at:100000};
+ const paid={...field,magicCrystals:4,seeds:{[row.id]:1},fortuneGarden:{...g,round:2,last:r}};
+ e.ack(e.requests[4],paid,{requestId:r.requestId,receiptId:'f1',fortune:{...r,cropId:'fortune-ingot'},replayed:true});
+ await settle();assert.equal(e.requests[5].url,'/api/farm');assert.match(e.get('.farm-notice').textContent,/回执/);
+ e.ack(e.requests[5],paid);await settle();
+ assert.match(e.get('.fortune-confirm').textContent,/上次开出 砖石摇钱树种子/);
+ assert.equal(label(e,'重试原订单'),undefined);assert.equal(label(e,'兑换小福袋').disabled,true);
+ label(e,'去播种砖石摇钱树').click();assert.equal(label(e,'播种砖石摇钱树').disabled,false);
+ assert.match(e.get('.farm-drawer-info').textContent,/砖石 1 至 3 份/);
+ go.click();assert.equal(e.requests.length,6);
+});
+
+test('财气到 · 旧目录、串价、错种、概率变更和缺失库存不显示兑换入口',async()=>{
+ for(const change of [x=>delete x.fortuneSeeds,x=>x.fortuneSeeds.reverse(),x=>x.fortuneSeeds[0].fruit='盒币',
+  (_,g)=>g.bags[0].cost=1,(_,g)=>g.bags[1].chances[0]++,(_,g)=>delete g.collected['fortune-ingot'],
+  (_,g)=>g.round=2,(_,g)=>g.collected['fortune-coin']=-1]){
+  const {catalog,g,field}=await springField();change(catalog,g);const e=setup({catalog});
+  Object.assign(e.profile,{server:7,visitOwner:'TEST-1'});
+  await e.load(field);assert.equal(label(e,'财气到'),undefined);assert.equal(e.requests.length,2);
  }
 });
