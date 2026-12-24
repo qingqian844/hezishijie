@@ -108,3 +108,8 @@
 }
 .station-guide .sg-ticket p{min-height:55px;margin:7px 0;text-align:left}
 .station-guide .sg-ticket button{min-width:230px}
+
+/* 飞行时只跟随本人佩戴的灵哨，不受同场其他玩家影响。 */
+#mapContainer:has(>#move[data-purple-whistle])>#travelTransition[data-profile='dinosaur'] .travel-vehicle-layer{
+  filter:hue-rotate(36deg) saturate(1.14) brightness(1.25)
+}

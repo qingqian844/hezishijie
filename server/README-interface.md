@@ -1409,3 +1409,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/world-battles/action` 沿用原召集、射击和分配。按人记录 panda_hunts，服务端认定有效伤害时写入本局的火球或冰弹标志。同局在场者实际分配战利品时核实两种标志。计分、道具、战斗奖励与任务胜场一起提交或撤回。错误属性、过往击杀、另一场命中和旁观不计。客户端不能填报胜利。
 - `GET /api/panda-eggs` 的 panda.hunt 返回本人最近一局的站台、场景、命中和获胜时刻，未打过时为 null。战场的 boss.panda 只展示本人当前一局的两种命中和胜利标记，不提供他人任务或伤害记录。
 - `GET /api/life/catalog` 中的 pandaFurniture 是奖励家具。摆放与移动沿用原家装接口。`POST /api/home/action` 的 frame 仅接收 placementId、room 和 frame（0 醒或 1 睡），校验自家房间和该件家具，指定状态，重复设置不反转。移动保留当前表情，收回后重新摆放默认醒着。
+
+### 第 544 批 · 密使星级积分与紫色魅影
+
+- `GET /api/envoy` 增加 `envoy.purple`。在同一份已确认的体验和登录记录上计算 `growth.total`，达到 500 且有有效体验、没有重复领用或同号托管时允许领取。与首次领蓝色灵哨的龙嘴位置要求独立。
+- `POST /api/envoy/action` 增加 `action=purple`，使用现有的 week、ticket、requestId、confirmed。服务端核对登录、房间、期限和积分，忽略客户端的推测值，含自填积分、等级、物品或价格的请求整笔拒绝。按账号和体验终点唯一，收据带当时的 points。续用更新原行，重试只读旧收据。紫色灵哨以 10273 与 envoy-purple-v1 配对，按租用物处理，不能寄售。到期清理和直飞核对沿用房间规则。

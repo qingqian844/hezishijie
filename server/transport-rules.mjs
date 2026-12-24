@@ -49,6 +49,7 @@ export function effectiveHat(profile){
 export const phantomIds=Object.freeze(['10181','10111','meiying_b']);
 export function wornPhantom(profile){
   const id=profile?.outfit?.hat;
+  if(id==='10273')return profile.inventory?.caps?.some(row=>row[0]===id&&row[4]==='envoy-purple-v1')===true;
   if(id==='10190')return profile.inventory?.caps?.some(row=>row[0]===id&&row[4]==='envoy-whistle-v1')===true;
   return phantomIds.includes(id)&&profile.inventory?.caps?.some(row=>row[0]===id)===true;
 }

@@ -6,7 +6,7 @@
   const valid=n=>Number.isSafeInteger(n)&&n>=0;
   const ticket=t=>typeof t==='string'&&/^[a-f0-9]{32}$/.test(t);
   const dayMs=86400000;
-  let witchOpen=location.hash==='#witch',pointsOpen=false,cloakOpen=false,whistleOpen=location.hash==='#whistle';
+  let witchOpen=location.hash==='#witch',pointsOpen=false,evolveOpen=false,cloakOpen=false,whistleOpen=location.hash==='#whistle';
   function validGrowth(g,t,end){
     if(!g||![g.days,g.activeLogins,g.expiredLogins,g.total].every(valid)||
       g.total!==g.days*3+g.activeLogins*2+g.expiredLogins||
@@ -47,15 +47,17 @@
   }
   const loansByKind={
     whistle:{id:'10190',name:'灵哨',firstScene:'mouth'},
+    purple:{id:'10273',name:'紫色灵哨',minimum:500},
     cloak:{id:'10080',name:'隐身斗篷'}
   };
   function checkLoan(d,p,t,kind){
-    const w=d[kind],{id,firstScene}=loansByKind[kind];
+    const w=d[kind],{id,name,firstScene,minimum=0}=loansByKind[kind];
     if(!w||w.itemId!==id||typeof w.available!=='boolean'||typeof w.blocked!=='boolean')return false;
     const loans=p.inventory.caps.filter(row=>row?.[0]===id&&row[4]==='envoy-'+kind+'-v1');
     if(w.heldUntil===null?loans.length!==0:
        loans.length!==1||loans[0][3]!==w.heldUntil||!valid(w.heldUntil)||w.heldUntil<=t)return false;
-    return !w.available||!w.blocked&&d.expiresAt!==null&&(w.heldUntil?w.heldUntil<d.expiresAt:!firstScene||p.scene===firstScene);
+    if(minimum&&w.heldUntil&&(loans[0][1]!==name||d.growth.total<minimum||!d.expiresAt||w.heldUntil>d.expiresAt))return false;
+    return !w.available||d.growth.total>=minimum&&!w.blocked&&d.expiresAt!==null&&(w.heldUntil?w.heldUntil<d.expiresAt:!firstScene||p.scene===firstScene);
   }
   function verify({profile:p,serverTime:t,envoy:d,receipt:r,replayed},body){
     if(!d||!valid(t)||!valid(p.coins)||p.account!==d.account||p.server!==d.server||p.scene!==d.scene||
@@ -72,15 +74,16 @@
          c.available!==(d.expiresAt!==null&&!c.owned&&!c.claim&&!c.listed&&(action==='warrior'||station)))return false;
     }
     if(d.witch.claim&&!p.inventory.caps.some(v=>v[0]==='10271'&&v[1]==='女巫套装'&&v[4]==='envoy-witch-v1'))return false;
-    if(!checkLoan(d,p,t,'whistle')||!checkLoan(d,p,t,'cloak'))return false;
+    if(!checkLoan(d,p,t,'whistle')||!checkLoan(d,p,t,'cloak')||!checkLoan(d,p,t,'purple'))return false;
     if(!body)return !r;
     if(Object.hasOwn(loansByKind,body.action)){
-      const {id,name}=loansByKind[body.action],loan=d[body.action];
+      const {id,name,minimum}=loansByKind[body.action],loan=d[body.action];
       if(!r||r.action!==body.action||r.itemId!==id||r.name!==name||r.account!==p.account||
          typeof replayed!=='boolean'||!r.id||r.ticket!==body.ticket||r.week!==body.week||
          !valid(r.claimedAt)||r.claimedAt>t||r.week!==monday(r.claimedAt)||
          !valid(r.expiresAt)||r.expiresAt<=r.claimedAt||
          r.previous!==null&&(!valid(r.previous)||r.previous<=r.claimedAt||r.previous>=r.expiresAt))return false;
+      if(minimum&&(!valid(r.points)||r.points<minimum||r.points>d.growth.total||!replayed&&r.points!==d.growth.total))return false;
       if(replayed)return r.expiresAt<=t||loan.heldUntil>=r.expiresAt;
       return r.claimedAt===t&&d.ticket===body.ticket&&d.expiresAt===r.expiresAt&&loan.heldUntil===r.expiresAt;
     }
@@ -121,8 +124,45 @@
     list.append(badge,book);
     note(first===null?'领取免费体验后再来看看吧。':'只统计已核实的记录。刷新或重进不会多加分。');
     button(nav,'密使最新礼包',()=>{pointsOpen=false;redisplay();},'accept');
+    button(nav,'魅影进化',()=>{pointsOpen=false;evolveOpen=true;redisplay();},'quiet');
     button(nav,'刷新积分',()=>refresh(),'quiet');
     button(nav,'返回场景',()=>go(),'quiet');
+  }
+  function evolve({source,el,list,nav,note,button,check,go,refresh,redisplay}){
+    const {envoy:d,receipt:r,replayed,profile:p,serverTime}=source;
+    const w=d.purple,total=d.growth.total,held=!!w.heldUntil,worn=held&&p.outfit?.hat===w.itemId;
+    const card=el('section',null,'mount evolution'),chart=el('section',null,'ranks');
+    const banner=el('div',null,'evolution-art');
+    banner.append(el('span',null,'mount-art'));
+    card.append(el('h2','魅影进化'),banner,el('strong',worn?'已召唤紫色魅影':held?'紫色灵哨已在背包':'紫色魅影'),
+      el('p',held?'有效至 '+stamp(w.heldUntil):total<500?'还差 '+(500-total)+' 点星级积分':'已达到 500 点星级积分'));
+    chart.append(el('h2','我的密使积分　'+total));
+    for(const [level,color,desc,style] of [
+      [3,'紫色魅影',held?'体验中':total>=500?'已达标':'500 积分','violet'],
+      [6,'橙色魅影','橙色灵哨','orange'],[8,'彩色魅影','五彩灵哨','rainbow']
+    ]){
+      const row=el('div',null,'rank '+style);
+      row.append(el('b',level+' 级'),el('span',color),el('strong',desc));chart.append(row);
+    }
+    chart.append(el('p','6 级和 8 级的积分要求尚未查实，暂只展示星级。'));
+    list.append(card,chart);
+    if(w.available)button(nav,held?'续用紫色灵哨':'免费进化',()=>check(
+      (held?'续用':'领用')+'紫色灵哨至 '+stamp(d.expiresAt)+'，确认吗？',
+      {action:'purple',week:d.week,ticket:d.ticket,confirmed:true},
+      '免费进化，保留现有积分、灵哨和装扮。体验到期后收回紫色灵哨。'),'accept');
+    if(held)button(nav,worn?'去背包收起':'去背包召唤',()=>go(w.itemId,'envoy',true),'accept');
+    if(!d.expiresAt)button(nav,'查看体验日历',()=>go('calendar','envoy',true),'calendar');
+    button(nav,'查看积分',()=>{evolveOpen=false;pointsOpen=true;redisplay();},'quiet');
+    button(nav,'密使最新礼包',()=>{evolveOpen=false;redisplay();},'quiet');
+    button(nav,'刷新进度',refresh,'quiet');
+    button(nav,'返回场景',()=>go(),'quiet');
+    note(r?.action==='purple'?(r.expiresAt<=serverTime?'已核对原收据，上次体验已到期。':
+      (replayed?'已查到原收据。':'免费进化成功！')+'紫色灵哨已放入背包，积分保留。'):
+      w.blocked?'请先整理背包或收回托管中的紫色灵哨。':
+      worn?'打开地图，选择恐龙岛就能直飞。':held?'打开公民背包，点击紫色灵哨召唤魅影。':
+      !d.expiresAt?'密使体验期间，星级积分满 500 点可免费进化。':
+      total<500?'每天登录可以积累星级积分，点击「查看积分」了解详情。':
+      '点击「免费进化」领用紫色灵哨，体验期间可召唤紫色魅影。');
   }
   function ride({source,el,list,nav,note,button,check,go,refresh,redisplay}){
     const {envoy:d,receipt:r,profile:p,replayed,serverTime}=source;
@@ -188,6 +228,7 @@
       d.expiresAt?'这期体验可以免费领用一件。':'先到车站或城东领取免费密使体验。');
   }
   function draw(ui){
+    if(evolveOpen)return evolve(ui);
     if(cloakOpen)return cloak(ui);
     if(whistleOpen)return ride(ui);
     if(pointsOpen)return points(ui);
@@ -222,6 +263,7 @@
     list.append(card,pay,cap);
     const open=button(nav,'密使积分　'+d.growth.total,()=>{pointsOpen=true;redisplay();},'open-score');
     open.setAttribute('aria-label','密使积分');
+    button(nav,'魅影进化',()=>{evolveOpen=true;redisplay();},'open-evolution');
     button(nav,'隐身斗篷',()=>{cloakOpen=true;redisplay();},'open-cloak');
     button(nav,'密使灵哨',()=>{whistleOpen=true;redisplay();},'open-whistle');
     note(witchOpen&&receipt?.action!=='wage'?(gift.owned?'女巫套装已在背包里。点「去背包试戴」可以换装。':

@@ -920,3 +920,25 @@ test('成就达人、暑期活跃星与欢乐圣诞帽 · 三款活动装扮在�
   e.requests[0].resolve(true);await settle();
  }
 });
+
+test('紫色灵哨 · 密使栏、预览和八向外观共用同一套魅影，每次换回普通灵哨都清除调色',async()=>{
+ const e=setup({caps:[['10273','紫色灵哨',0,Date.now()+86400000,'envoy-purple-v1']]},{hat:'default'},true);
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/canvas/mall/cap-packs.js'),'utf8'),e.context);
+ await settle();e.tabs[1].click();await settle();
+ const layer=e.context.document.createElement('span');
+ const sprite={id:'peer',dataset:{},style:{},querySelector:s=>s==='.wearBox'?layer:null};
+ for(let d=0;d<8;d++){
+  const art=e.api.describeHat('10273',d);
+  assert.equal(art.src,e.api.describeHat('10190',d).src);assert.match(art.src,/meiying_b/);
+  e.api.applyHat(sprite,'10273',d);assert.equal(sprite.dataset.phantom,'1');
+  assert.equal(sprite.dataset.purpleWhistle,'1');assert.match(layer.style.filter,/hue-rotate/);
+  e.api.applyHat(sprite,'10190',d);assert.equal(sprite.dataset.phantom,'1');
+  assert.equal(sprite.dataset.purpleWhistle,undefined);assert.equal(layer.style.filter,'');
+ }
+ e.api.applyHat(sprite,'default');assert.equal(sprite.dataset.phantom,undefined);
+ const list=e.nodes.get('#bpList');assert.equal(list.children.length,1);
+ assert.equal(list.children[0].title,'紫色灵哨');list.children[0].click();await settle();
+ const prompt=e.prompts.at(-1);assert.match(prompt.text,/召唤紫色魅影/);
+ assert.equal(prompt.buttons[1],'召唤');assert.match(prompt.content.children[0].style.filter,/hue-rotate/);
+ assert.match(prompt.content.children.at(-1).textContent,/紫色灵哨.*北京时间.*到期归还/);
+});

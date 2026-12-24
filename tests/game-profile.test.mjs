@@ -2021,7 +2021,7 @@ test('拯救恐龙岛 · 顶部礼包旁和海滩同一手册，指路限两处�
 });
 
 test('十一月密使礼包 · 车站地标和体验券指向同一礼包，密使页只能定位当前盒号已持有的套装',async()=>{
- const gift='envoy/index.html?v=video-492#witch';
+ const gift='envoy/index.html?v=video-544#witch';
  const station=toolbarGame('1');station.e.ctx.onSceneHotspot('stationWitch','十一月密使礼包',{scene:'1'});
  await station.confirm('1',gift);
  const pass=sagaRoute('canvas/station-trial/index.html?v=video-492','1','stationTrial');

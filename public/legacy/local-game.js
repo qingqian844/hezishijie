@@ -324,10 +324,11 @@
   }
   // 10007 is a gift at the physical display, not a product. The quay
   // has its own rental form. Navigation may focus either stand, never click it.
-  const phantomGear={room:'bank',spot:'phantomKiosk',ids:['10181','10111','meiying_b','10190'],name:'魅影'};
+  const phantomGear={room:'bank',spot:'phantomKiosk',ids:['10181','10111','meiying_b','10190','10273'],name:'魅影'};
   function onPhantom(){
     const id=profile.outfit?.hat;
-    return phantomGear.ids.includes(id)&&profile.inventory?.caps?.some(row=>row[0]===id&&(id!=='10190'||row[4]==='envoy-whistle-v1'))===true;
+    return phantomGear.ids.includes(id)&&profile.inventory?.caps?.some(row=>row[0]===id&&(id!=='10190'||row[4]==='envoy-whistle-v1')&&
+      (id!=='10273'||row[4]==='envoy-purple-v1'))===true;
   }
   const travelGear={
     space:{room:'mall',spot:'getSpaceCap',ids:['space','10007'],name:'太空头盔',place:'巴拉布城西 · 盒子商城左侧的圆展台'},
@@ -1263,7 +1264,7 @@
         return locatePurchasedHat(v);
       return;
     }
-    if(rule==='stationBasket'||rule==='envoy'&&['10254','10190','10080','10271'].includes(v)){
+    if(rule==='stationBasket'||rule==='envoy'&&['10254','10190','10080','10271','10273'].includes(v)){
       const envoy=rule==='envoy';
       if(!envoy&&(v!=='10044'||scene!=='1')||!journeyActor(target,envoy)||
          !(envoy?onEnvoyPage():$('#game2 iframe')?.getAttribute('src')===stationBasketUrl)||
@@ -3320,7 +3321,7 @@
     stop();return openYinweiFrame(cupidUrl,'寻找爱心宝宝',scene);
   }
   const rabbitUrl='canvas/yinwei/expedition.html?view=rabbit';
-  const envoyUrl='canvas/envoy/index.html?v=video-492';
+  const envoyUrl='canvas/envoy/index.html?v=video-544';
   function onEnvoyPage(){
     const url=$('#game2 iframe')?.getAttribute('src');
     return url===envoyUrl||scene==='1'&&url===envoyUrl+'#witch'||scene==='mouth'&&url===envoyUrl+'#whistle';
