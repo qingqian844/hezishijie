@@ -1,0 +1,37 @@
+body{--ink:#693047;--line:#9c3c40;--shadow:#742a38;--label:#ffdfad;--head:#a82a46;--paper:#fff4d5;background:#24112855}
+main{width:918px;height:554px;padding:9px 25px 10px;grid-template-rows:63px minmax(0,1fr) 60px 56px 26px;
+  background:radial-gradient(ellipse at 2% 1%,#ffe2aa77,transparent 42%),linear-gradient(#fff9e1,#ffedc0)}
+h1{display:flex;align-items:center;justify-content:center;gap:18px;letter-spacing:4px;font-size:34px}
+h1::before,h1::after{content:"";width:85px;height:14px;border-block:3px solid #df7648;background:repeating-linear-gradient(125deg,#fc8664 0 9px,#ffefb7 10px 16px);border-radius:8px}
+#list.gifts{display:grid;grid-template-columns:223px 1fr;gap:16px;align-items:stretch;padding:3px 4px 6px;overflow:visible}
+.castle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 45% 42%,#fffeda 5%,transparent 62%),linear-gradient(#4bc2cb,#acede0 64%,#fffcee 64%);color:#24575d;
+  border:3px solid #33777e;border-radius:70px 70px 24px 24px;box-shadow:inset 0 0 0 3px #fff9cb,0 3px #234d55}
+.castle b{font-size:17px;letter-spacing:3px;color:white;background:#117278;padding:1px 22px;border-radius:24px}
+.castle img{width:186px;height:194px;filter:drop-shadow(0 3px 0 #7f572159)}
+.castle strong{font-size:19px}
+.castle span{font-weight:bold;font-size:17px;color:var(--head)}
+.counter{display:grid;grid-template-rows:66px 1fr;gap:12px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);list-style:none;gap:5px;margin:0;padding:0}
+.week li{display:grid;grid-template-rows:26px 32px;align-content:center;text-align:center;background:#fffaf0;border:2px solid #d9916e;border-radius:13px;color:#8d553d;overflow:hidden}
+.week span{font-size:14px;font-weight:bold;line-height:26px;background:#ffe1b3}
+.week b{font-size:15px;line-height:32px}
+.week .marked{border-color:#579775;color:#216356}.week .marked span{background:#c0eed3}
+.week .today{color:#9a2443;border:3px solid #b92a44;box-shadow:0 2px #9b382f;background:#fff4b2}
+.week .today span{color:white;background:#bd334f}
+.picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:10px;min-width:0}
+.gift,.purse{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px;background:linear-gradient(140deg,#fffdf2 60%,#ffe4ab);border:2px solid #c27643;box-shadow:0 3px #bb6640;border-radius:18px}
+.gift img{width:52px;height:49px;object-fit:contain}
+.gift strong,.purse span{font:900 18px/24px "Microsoft YaHei",sans-serif}
+.gift small{padding:1px 12px;font-size:14px;line-height:20px;border-radius:16px;background:#d3f492;color:#25511b}
+.gift:enabled:hover,.gift:focus-visible{border-color:#c9294c;background:#fff6c7}
+.gift:disabled{filter:none;opacity:1;color:#764c40;box-shadow:0 2px #d49766}
+.gift:disabled small{background:#ffe1c2;color:#754436}
+.purse{background:#fff4ce;border:2px dashed #c67a45;box-shadow:none;color:#82394c;gap:4px}
+.purse strong{color:#ab233c;font-size:25px;line-height:32px}
+.purse small{font-weight:bold;font-size:14px}
+#nav{gap:10px}#nav button{padding:8px 16px;font-size:17px}
+#hint{max-width:845px;font-size:17px;line-height:25px}
+#rules{font-size:14px}
+.check{max-width:824px;line-height:1.9}
+#list .check:only-child{width:85%;grid-area:1/1/-1/-1}

@@ -84,6 +84,11 @@
         "label": "限时盒帽篮"
       },
       {
+        "id": "giftCastle",
+        "type": 0,
+        "label": "六一礼物城堡"
+      },
+      {
         "id": "glassClue",
         "type": 0,
         "label": "魔镜 · 中央车站"

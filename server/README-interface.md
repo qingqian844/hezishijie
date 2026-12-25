@@ -1715,3 +1715,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/island 在白蚁窝返回 princess 和 wand。前者与其他盒帽一样由 ant-hat 结算，item 为 10244。后者包含 id、name、price、currency、count、ticket，绑定账号、站台、盒币和现有数量。两者分别使用盒晶和盒币。
 - POST /api/island/action 追加 ant-wand。只接受 item 为 princessWand，currency 为 coins，price 为当前单价，携带 scene、server、ticket、confirmed 和 requestId，每次一支。复用 buyMagic 的扣款、任务和叠放，原始 payment、前后余额与前后支数随岛屿收据在同一事务保存，外层不重复写回旧角色。
 - 核对原单会返回原有扣款记录和当前背包。其他请求拿社区购买的订单号不能再结算。柜台只能从白蚁窝跳到当前角色已持有的公主魔法棒，使用仍由原场景魔法流程检查目标和消耗。
+
+### 六一礼物城堡（第 600 批）
+
+- GET /api/gift-castle 仅限当前会话的中央车站。返回 profile、serverTime、boxCrystals 和 castle。mode 为 annual、replay 或 ready，start 表示本轮第一天。days 含本轮七个北京时间自然日的免费和加领次数，未开启时为空。trialEnd、limit、free、left、paid 分别表示密使体验到期、免费上限、今日已免费领取、剩余免费机会、今日加领数。stock 标明本地可选道具、原商城盒币价和背包数量。
+- POST /api/gift-castle/action 必须携带当前 dayStart、ticket、confirmed 为 true、独立 requestId、action、item、price。start 为开启重温，item 为 null，price 为 0。claim 是免费领取一件，price 为 0。extra 仅在免费用完时可用，price 必须是 8，确认后即扣 8 盒晶并领取所选道具。钱包按 giftCastle 渠道单独记账，不加商城积分。只有实际新领到礼物才把收据的 changed 设为 true 并通知角色更新，重发不重复通知。
+- gift_castle_receipts 按账号、日期、类型和序号分开保存。请求编号兼容 32 位和带连字符的格式，规范化后唯一。新操作重查当前站台、会话、日期、密使、免费次数、钱包和道具数量。同号原单只返回历史收据和当前状态，不重放库存或余额。背包、钱包、收据共用一个事务，房间不符、超出容量、调整时钟使收据落在未来或写入失败都不会结算新礼物。

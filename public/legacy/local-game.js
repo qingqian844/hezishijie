@@ -1222,11 +1222,17 @@
         !/^canvas\/island\/index\.html#[A-Za-z]+$/.test($('#game2 iframe')?.getAttribute('src')))return;
       return meetFarmPrince(actor,'seeds');
     }
+    if(rule==='castle-gift'){
+      if(scene!=='1'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==giftCastleUrl||
+        !['princessWand','sparkler','spotlight','bubblegum','libao','qingteng','bianbiandou'].includes(v)||
+        !window.BoxAPI.getProfile()?.inventory?.items?.some(row=>row?.[1]===v&&(row[3]??1)>0))return;
+      return locateMagicItem(v);
+    }
     if(rule==='ant-wand'){
       if(v!=='princessWand'||scene!=='termitarium'||!journeyActor(target)||
         !/^canvas\/island\/index\.html#[A-Za-z]+$/.test($('#game2 iframe')?.getAttribute('src'))||
         !window.BoxAPI.getProfile()?.inventory?.items?.some(row=>row?.[1]===v&&(row[3]??1)>0))return;
-      return locateWand();
+      return locateMagicItem('princessWand');
     }
     if(rule==='ant-hat'){
       const ids=v==='ice'?[v,'10159']:[v];
@@ -1353,12 +1359,12 @@
          !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
       return locatePurchasedHat(v);
     }
-    function locateWand(){
+    function locateMagicItem(id){
       const here=npcSyncIdentity(),identity=npcIdentityEpoch;
       closeFrame();stop();handbookAction('inventory');
       return Promise.resolve().then(()=>{
         if(!npcPageHidden&&identity===npcIdentityEpoch&&npcSameContext(here,npcSyncIdentity()))
-          window.BoxInventory?.locateItem?.('princessWand');
+          window.BoxInventory?.locateItem?.(id);
       });
     }
     function locatePurchasedHat(v,ids=[v]){
@@ -1721,7 +1727,7 @@
       const src=$('#game2 iframe')?.getAttribute('src');
       if(!journeyActor(target,true)||!/^canvas\/pond\/index\.html\?v=video-307#(?:book|agua|west|pond|thorn|rope|tiger)$/.test(src))return;
       const frog=window.BoxAPI.getProfile()?.summerStories?.frog||{},step=frog.step??0;
-      if(v==='wand'&&step===11)return locateWand();
+      if(v==='wand'&&step===11)return locateMagicItem('princessWand');
       if(step===2&&v==='thorn'){
         if(['dada','divingroom'].includes(scene))return;
         if(scene==='tribe')return followClue(['thorn','dinosaur','tribe','tribe','frogBriar'],v);
@@ -3480,6 +3486,7 @@
     stop();return openYinweiFrame(winterPage+(gold?'#gold':''),'元旦乐翻天',scene);
   }
   const stationTreeUrl='canvas/station-tree/index.html?v=video-535';
+  const giftCastleUrl='canvas/gift-castle/index.html?v=video-600';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-597';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-546';
   const cupidUrl='canvas/cupid/index.html?v=video-483';
@@ -3762,6 +3769,7 @@
       stop();return openYinweiFrame('canvas/gratitude-packets/index.html?v=video-548','抓感恩红包','3');
     }
     if(id==='stationWitch'&&scene==='1')return openEnvoy('witch');
+    if(id==='giftCastle'&&scene==='1'){stop();return openYinweiFrame(giftCastleUrl,'六一礼物城堡','1');}
     if(id==='augustBasket'&&scene==='1'){stop();return openYinweiFrame(stationBasketUrl,'限时盒帽篮','1');}
     if(id==='trailStart'&&scene==='1'||id==='trailGift'&&trailStops.includes(scene))return openTrailGift();
     if(id==='ghostEast'&&scene==='4'||id==='ghostCottage'&&scene==='nongshe'){
