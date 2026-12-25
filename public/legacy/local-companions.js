@@ -20,7 +20,9 @@
     {id:'bookworm',name:'小书虫',element:'木',egg:'wood',traits:'商城新品 · 木系、造型和技能为本机设计'}
   ]);
   const summerSpirit=id=>id==='frostDrop'||id==='fireflyTorch';
-  const ROSTER=Object.freeze([...STARTERS,...CLASSICS]);
+  const ROSTER=Object.freeze([...STARTERS,...CLASSICS,
+    {id:'sprout',name:'小绿芽',element:'木',egg:'wood',traits:'密使赠蛋 · 木系与招式为本机设计'}
+  ]);
   const IDS=new Set(ROSTER.map(row=>row.id));
   const classic=id=>CLASSICS.find(row=>row.id===id);
   const isFighter=id=>IDS.has(id);
@@ -75,13 +77,15 @@
   // same idle pose. Never turn data supplied by a peer into an asset URL.
   const evolvedArt=Object.freeze({
     numbMonkey:'UI/companions/episode1/cool-monkey.svg',
+    sprout:'UI/companions/evolution/canopy.svg',
     seedBaby:'UI/companions/evolution/bloom.svg',
     dropBaby:'UI/companions/evolution/tide.svg',
     thunderMice:'UI/companions/evolution/bolt.svg'
   });
-  const alternateArt=Object.freeze({seedBaby:'orchid',numbMonkey:'meteor',dropBaby:'aurora',thunderMice:'storm'});
-  const formTitles=Object.freeze({seedBaby:['花苞','兰铃'],dropBaby:['潮汐','极光'],numbMonkey:['酷酷猴','流焰'],thunderMice:['雷翼','风暴']});
+  const alternateArt=Object.freeze({sprout:'lotus',seedBaby:'orchid',numbMonkey:'meteor',dropBaby:'aurora',thunderMice:'storm'});
+  const formTitles=Object.freeze({sprout:['花冠','荷叶'],seedBaby:['花苞','兰铃'],dropBaby:['潮汐','极光'],numbMonkey:['酷酷猴','流焰'],thunderMice:['雷翼','风暴']});
   function formArt(row){
+    if(row?.id==='sprout'&&(row.evolution??row.evolutionStage)!==1)return 'UI/companions/evolution/sprout.svg';
     if(classic(row?.id))return 'UI/companions/classic/'+row.id+'.svg';
     if(!IDS.has(row?.id)||(row.evolution??row.evolutionStage)!==1)return '';
     return row.appearance===2?'UI/companions/evolution/'+alternateArt[row.id]+'.svg':evolvedArt[row.id]||'';
@@ -1235,6 +1239,7 @@
   function eggImage(id,className){const type=ROSTER.find(row=>row.id===id);const wrap=make('div',className);if(type){const img=make('img','incubator-egg');img.src='UI/companions/egg-'+type.egg+'-v1.png';img.alt='';wrap.append(img,picture(id,type.name,'incubator-baby'));}return wrap;}
   function eggName(id){
     const type=ROSTER.find(row=>row.id===id);
+    if(id==='sprout')return '密使蛋 · 小绿芽';
     if(id==='bookworm')return '商城蛋 · 小书虫';
     if(id==='fireflyTorch')return '达人蛋 · 萤火虫手电';
     if(id==='frostDrop')return '暑期蛋 · 冰冰小不点';
@@ -1348,6 +1353,7 @@
       if(row){
         slot.append(eggImage(row.id,'incubator-slot-egg'));
         if(row.mirror)slot.append(make('span','incubator-classic','镜像蛋'));
+        else if(row.id==='sprout')slot.append(make('span','incubator-classic','密使蛋'));
         else if(classic(row.id))slot.append(make('span','incubator-classic',row.id==='bookworm'?'商城蛋':row.id==='moneyCat'?'梦想蛋':row.id==='iceBeard'?'冠军蛋':row.id==='fireflyTorch'?'达人蛋':row.id==='frostDrop'?'暑期蛋':'老精灵'));
         if(entry.count){
           slot.append(make('span','incubator-stack',String(entry.count)));
@@ -1404,19 +1410,19 @@
     const seen=new Set([...(spiritState?.discovered||[]),...all.map(item=>item.id)].filter(id=>IDS.has(id)));
     const evolved=new Set(all.filter(item=>IDS.has(item.id)&&item.evolution===1).map(item=>item.id));
     if(!seen.has(albumId)){albumId=ROSTER.find(row=>seen.has(row.id))?.id||'';albumStage=0;}
-    const hasClassic=!!spiritState?.boss||!!spiritCatalog?.species?.some(row=>classic(row.id))||[...seen].some(classic);
+    const hasClassic=!!spiritState?.boss||!!spiritCatalog?.species?.some(row=>classic(row.id))||[...seen].some(id=>classic(id)||id==='sprout');
     const entries=hasClassic?ROSTER:STARTERS;
     if(!evolved.has(albumId))albumStage=0;
     panel.append(make('h2','guide-title','精灵图鉴'),make('div','album-progress','已发现 '+seen.size+' / '+entries.length),
-      make('div','album-evolved','已进化 '+evolved.size+' / '+STARTERS.length));
+      make('div','album-evolved','已进化 '+evolved.size+' / '+entries.filter(p=>!classic(p.id)).length));
     const book=make('div','album-book'),pages=make('div','album-pages');
     if(hasClassic)pages.classList.add('album-expanded');
     for(const row of entries){
       const found=seen.has(row.id),name=sourceRow(row.id)?.name||row.name;
       const rare=row.id==='moneyCat',winner=row.id==='iceBeard',summer=summerSpirit(row.id);
-      const slot=button('album-slot',found?name:(row.id==='bookworm'?'商城 · ':summer?'暑期 · ':winner?'冠军礼包 · ':rare?'梦想礼包 · ':classic(row.id)?'老精灵蛋 · ':'')+row.element+'系 · 尚未发现',()=>{albumId=row.id;albumStage=0;renderAlbum();});
+      const slot=button('album-slot',found?name:(row.id==='sprout'?'密使 · ':row.id==='bookworm'?'商城 · ':summer?'暑期 · ':winner?'冠军礼包 · ':rare?'梦想礼包 · ':classic(row.id)?'老精灵蛋 · ':'')+row.element+'系 · 尚未发现',()=>{albumId=row.id;albumStage=0;renderAlbum();});
       slot.disabled=!found;slot.setAttribute('aria-pressed',String(row.id===albumId));
-      slot.append(found?picture(row.id,name,'album-art'):make('span','album-secret','？'),make('strong','',found?name:(row.id==='bookworm'?'商城 · ':summer?'暑期 · ':winner?'冠军 · ':rare?'梦想 · ':classic(row.id)?'老精灵 · ':'')+row.element+'系'));
+      slot.append(found?picture(row.id,name,'album-art'):make('span','album-secret','？'),make('strong','',found?name:(row.id==='sprout'?'密使 · ':row.id==='bookworm'?'商城 · ':summer?'暑期 · ':winner?'冠军 · ':rare?'梦想 · ':classic(row.id)?'老精灵 · ':'')+row.element+'系'));
       if(evolved.has(row.id))slot.append(make('span','album-ribbon','进化'));
       pages.append(slot);
     }

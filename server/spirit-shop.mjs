@@ -22,6 +22,8 @@ export function createSpiritShop({activeTrial=()=>null,egg,needsStarter,hasEggSp
    receipt TEXT NOT NULL CHECK(json_valid(receipt)),
    PRIMARY KEY(account,request_id)
  ) STRICT;
+ CREATE UNIQUE INDEX IF NOT EXISTS one_sprout_egg ON spirit_shop_purchases(account)
+  WHERE json_extract(receipt,'$.action')='sproutEgg';
  CREATE TABLE IF NOT EXISTS spirit_summer_kits (
    account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
    request_id TEXT NOT NULL,receipt TEXT NOT NULL CHECK(json_valid(receipt))
@@ -125,20 +127,60 @@ export function createSpiritShop({activeTrial=()=>null,egg,needsStarter,hasEggSp
    return view(paid.profile,data,{receipt,replayed:false});
   });
  }
+ // 20 June – 3 July 2013 (7k7k 588810 and 589314). As for the
+ // medicine kit, a personal free trial replaces a paid activation in
+ // this year-round replay. The egg is a separate once-only gift.
+ const sproutClaim=account=>one(`SELECT receipt FROM spirit_shop_purchases WHERE account=?
+   AND json_extract(receipt,'$.action')='sproutEgg'`,account);
+ function sproutOffer(profile,data,until){
+  const old=sproutClaim(profile.account),claim=old?JSON.parse(old.receipt):null;
+  return {id:'sprout',until,claim,starter:needsStarter(profile,data),space:hasEggSpace(profile,data),
+   waiting:!!claim&&data.eggs.some(e=>e.id==='sprout'&&e.eggId===claim.eggId)};
+ }
+ const sproutFields=['action','requestId','version','server','confirmed','until'];
+ function takeSprout(account,body,context){
+  const {action,requestId,server,until}=body;
+  if(Array.isArray(body)||body.confirmed!==true||body.version!==version||typeof requestId!=='string'||
+     !uuid.test(requestId)||!nonnegative(server)||!server||!nonnegative(until)||!until||
+     Object.keys(body).some(k=>!sproutFields.includes(k)))fail('FIELDS','请确认小绿芽和本人的密使体验。',400);
+  const intent=JSON.stringify(sproutFields.map(k=>body[k]));
+  return transaction(()=>{
+   const profile=here(account,context,server),data=read(account),time=now();
+   if(one('SELECT 1 FROM spirit_summer_kits WHERE account=? AND request_id=?',account,requestId))
+    fail('CONFLICT','此单号已经用于夏日赠礼。');
+   const old=one('SELECT intent,receipt FROM spirit_shop_purchases WHERE account=? AND request_id=?',account,requestId);
+   if(old){
+    if(old.intent!==intent)fail('CONFLICT','请核对小绿芽原单。');
+    return view(profile,data,{receipt:JSON.parse(old.receipt),replayed:true});
+   }
+   const offer=sproutOffer(profile,data,activeTrial(account,time)?.expiresAt??null);
+   if(offer.claim)fail('TAKEN','已经领过小绿芽，请查看领取记录。');
+   if(!offer.until)fail('EXPIRED','请先领取本人的免费密使体验。');
+   if(offer.until!==until)fail('CHANGED','体验时间变了，请刷新后重新确认。');
+   if(offer.starter)fail('STARTER','请先免费领取初始精灵蛋。');
+   if(!offer.space)fail('SPACE','请先给小绿芽腾出一个仓库位置。');
+   const {eggId}=egg(profile,data,'sprout',false,'manual');
+   const receipt={action,requestId,version,account,server,id:'sprout',eggId,until,at:time};
+   write(account,data);persist(profile);
+   run('INSERT INTO spirit_shop_purchases VALUES(?,?,?,?)',account,requestId,intent,JSON.stringify(receipt));
+   return view(profile,data,{receipt,replayed:false});
+  });
+ }
  function view(profile,data,extra={}){
   const {account,scene,server,coins}=profile;
   const last=one(`SELECT receipt FROM spirit_shop_purchases WHERE account=? AND
     json_extract(receipt,'$.medicineId') IS NOT NULL ORDER BY rowid DESC LIMIT 1`,account);
   const rows=catalog.map(({id,name,hp,mp})=>({id,name,hp,mp,unitPrice:prices[id],stock:stock(data,id)}));
-  const serverTime=now();
+  const serverTime=now(),gift=summer(account,data,serverTime);
   return {profile,serverTime,shop:{account,scene,server,coins,currency:'coins',version,limit,rows,
-    summer:summer(account,data,serverTime),bookworm:bookOffer(profile,data,getBoxCrystals(account).boxCrystals),
+    summer:gift,sprout:sproutOffer(profile,data,gift.until),bookworm:bookOffer(profile,data,getBoxCrystals(account).boxCrystals),
     last:last?JSON.parse(last.receipt):null},...extra};
  }
  function getSpiritShop(account,context){
   return transaction(()=>view(here(account,context),read(account)));
  }
  function spiritShopAction(account,body,context){
+  if(body?.action==='sproutEgg')return takeSprout(account,body,context);
   if(body?.action==='bookwormEgg')return buyBookworm(account,body,context);
   if(body?.action==='summerKit')return takeSummer(account,body,context);
   if(!body||Array.isArray(body)||typeof body!=='object'||Object.keys(body).some(k=>!fields.includes(k))||

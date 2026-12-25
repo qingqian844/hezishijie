@@ -13,13 +13,15 @@
  const duration=600000,titles={ordinary:'普通仙境',envoy:'密使仙境'};
  const bottles=id=>id==='frostDrop'||id==='fireflyTorch';
  const amount=(id,mode)=>bottles(id)?(mode==='ordinary'?300:600):0;
- const classics=['teddyBear','luckyCat','iceCone','iceBeard','moneyCat','frostDrop','fireflyTorch'];
- const forms={seedBaby:['evolution/bloom','evolution/orchid'],numbMonkey:['episode1/cool-monkey','evolution/meteor'],
+ const classics=['teddyBear','luckyCat','iceCone','iceBeard','moneyCat','frostDrop','fireflyTorch','bookworm'];
+ const forms={sprout:['evolution/canopy','evolution/lotus'],
+  seedBaby:['evolution/bloom','evolution/orchid'],numbMonkey:['episode1/cool-monkey','evolution/meteor'],
   dropBaby:['evolution/tide','evolution/aurora'],thunderMice:['evolution/bolt','evolution/storm']};
  const species=id=>typeof id==='string'&&(classics.includes(id)||Object.hasOwn(forms,id));
  function art(p){
   if(classics.includes(p.id))return '../../UI/companions/classic/'+p.id+'.svg';
   if(p.evolution===1)return '../../UI/companions/'+forms[p.id][p.appearance-1]+'.svg';
+  if(p.id==='sprout')return '../../UI/companions/evolution/sprout.svg';
   return '../../map/spirit/'+p.id+'.png';
  }
  let closed=false,busy=false,timer,view,pending,ready=false,mode='ordinary',index=0,selectedId='',asking='',offset=0;

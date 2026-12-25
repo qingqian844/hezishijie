@@ -155,9 +155,56 @@
   const {receipt:r,shop:{bookworm:b}}=result;
   return '盒晶 '+r.before+' → '+r.after+'。'+(b.eggs.includes(r.eggId)?'小书虫蛋已放入孵化箱。':'这枚蛋已经取回。');
  }
+ function sproutVerified(t,{shop:{sprout:g,summer,coins},serverTime:time,receipt:r,replayed},body){
+  const valid=claim=>claim&&claim.action==='sproutEgg'&&claim.version===1&&claim.id==='sprout'&&
+   claim.account===t.account&&isId(claim.requestId)&&isId(claim.eggId)&&count(claim.server)&&claim.server>0&&
+   count(claim.at)&&claim.at<=time&&count(claim.until)&&claim.until>claim.at;
+  if(!g||g.id!=='sprout'||g.until!==summer.until||![g.waiting,g.starter,g.space].every(v=>typeof v==='boolean')||
+     (g.claim===null?g.waiting:!valid(g.claim)))return false;
+  if(body?.action!=='sproutEgg')return true;
+  return valid(r)&&g.claim!==null&&r.requestId===body.requestId&&r.server===body.server&&r.until===body.until&&
+   ['requestId','server','eggId','at','until'].every(k=>g.claim[k]===r[k])&&
+   (replayed===true||replayed===false&&g.waiting&&t.data?.coins===coins);
+ }
+ function sproutPanel(t,box){
+  const {claim,until,waiting,space,starter}=t.data.sprout;
+  const panel=node('section','shop-book shop-sprout'),cover=node('div','book-cover'),details=node('div','book-details');
+  const art=image('UI/companions/evolution/sprout.svg','book-portrait');
+  art.alt='叶子上挂着露珠的小绿芽';
+  cover.append(art,image('UI/companions/egg-wood-v1.png','book-egg'),node('b','','木系 · 本机补绘'));
+  const looks=node('div','sprout-looks');
+  for(const [key,name] of [['canopy','花冠'],['lotus','荷叶']]){
+   const im=image('UI/companions/evolution/'+key+'.svg','');
+   im.alt='进化后的'+name+'形象';looks.append(im,node('b','',name));
+  }
+  const msg=node('p','brew-message'+(t.error?' bad':'')),actions=node('div','brew-actions');
+  msg.setAttribute('role','status');
+  msg.textContent=t.busy?'正在核对孵化箱…':t.notice||(t.ask?'领一枚小绿芽蛋放进孵化箱？不扣盒币或盒晶。':
+   claim?(waiting?'小绿芽在孵化箱里等你。':'已经领过小绿芽，可以去图鉴看看。'):
+   starter?'先选好初始蛋，再来领小绿芽。':!until?'先去城东海报领取免费密使体验。':
+   !space?'请先给小绿芽腾出一个仓库位置。':'密使体验期间可领一枚，等你亲手孵化。');
+  const link=(name,run)=>actions.append(button(t,name,'brew-primary',()=>{close(t);run();},t.busy));
+  if(t.pending)actions.append(button(t,'查收回执','brew-primary',()=>request(t,t.pending),t.busy));
+  else if(t.ask){
+   actions.append(button(t,'再想想','brew-secondary',()=>{t.ask=false;draw(t);},t.busy),
+    button(t,'确认领蛋','brew-primary',()=>{
+     t.pending={action:'sproutEgg',version:1,server:t.server,requestId:root.crypto.randomUUID(),confirmed:true,until};
+     request(t,t.pending);
+    },t.busy));
+  }else if(waiting)link('去孵化箱',()=>root.BoxCompanions.openIncubator(true,{eggId:claim.eggId}));
+  else if(claim)link('看小绿芽图鉴',()=>root.BoxCompanions.openAlbum('sprout'));
+  else if(starter)link('领初始蛋',()=>root.BoxCompanions.openSpirits());
+  else if(!until)link('去城东看海报',()=>root.BoxGame.visitDreamTrial());
+  else if(!space)link('去看精灵',()=>root.BoxCompanions.openSpirits());
+  else actions.append(button(t,'免费领小绿芽','brew-primary',()=>{
+   t.notice='';t.ask=true;draw(t);t.layer.querySelector('.brew-secondary')?.focus();
+  },t.busy));
+  details.append(node('h3','','小绿芽精灵蛋'),looks,node('p','book-stock','养到 5 级后可进化，解锁两种形象'),msg,actions);
+  panel.append(cover,details);box.append(panel);
+ }
  function switchCounter(t,which){
   if(!here(t)||t.busy||t.ask||t.pending)return;
-  t.summer=which==='summer';t.book=which==='book';t.notice='';t.error=false;t.paid=null;draw(t);
+  t.sprout=which==='sprout';t.summer=which==='summer';t.book=which==='book';t.notice='';t.error=false;t.paid=null;draw(t);
  }
  function shopVerified(t,result,body){
   const m=result?.shop,p=result?.profile,r=result?.receipt;
@@ -168,7 +215,8 @@
       row.hp!==plans[row.id][2]||row.mp!==plans[row.id][3]||row.unitPrice!==prices[row.id]||!count(row.stock))||
      new Set(m.rows.map(row=>row.id)).size!==3)return false;
   if(!summerVerified(t,result,body)||!bookVerified(result,body))return false;
-  if(body?.action==='bookwormEgg')return true;
+  if(!sproutVerified(t,result,body))return false;
+  if(body?.action==='sproutEgg'||body?.action==='bookwormEgg')return true;
   if(body?.action==='summerKit')return true;
   if(!body)return !r;
   if(!purchase(r)||r.requestId!==body.requestId||r.server!==body.server||r.medicineId!==body.medicineId||
@@ -369,7 +417,8 @@
    if(!body&&!t.id)t.id=t.shop?t.data.last?.medicineId||'leaf':t.data.last?.recipeId||'berry';
    if(t.shop){t.quantity=1;t.paid=body?.action==='buy'?result.receipt:null;}
    if(body){
-    t.notice=(result.replayed?'已查到原回执。':'')+(buying?bookNotice(result):body.action==='summerKit'?
+    t.notice=(result.replayed?'已查到原回执。':'')+(buying?bookNotice(result):body.action==='sproutEgg'?
+     (result.shop.sprout.waiting?'小绿芽蛋已放入孵化箱。':'这枚小绿芽蛋已孵化。'):body.action==='summerKit'?
      '已领四件药品，当前余量见上方。':(t.shop?bought:report)(result.receipt));
     if(t.mix)root.BoxFarm?.refresh?.();
    }
@@ -459,14 +508,16 @@
   if(t.shop){
    if(t.data?.coins>99999)path.classList.add('shop-large');
    path.append(image('UI/spirit-learning/coins-v1.png'),node('strong','',t.data?'持有 '+t.data.coins+' 盒币':'正在核对余额'),
-     node('span','selected',t.book?'精灵蛋':t.summer?'密使赠礼':'药品柜台'));
+     node('span','selected',t.book?'精灵蛋':t.sprout?'小绿芽':t.summer?'密使赠礼':'药品柜台'));
    const locked=t.ask||t.busy||!!t.pending;
    box.append(button(t,t.book?'回药品柜台':'小书虫蛋','shop-new',()=>switchCounter(t,t.book?'':'book'),locked),
+    button(t,t.sprout?'回药柜':'小绿芽蛋','shop-sprout-tab',()=>switchCounter(t,t.sprout?'':'sprout'),locked),
     button(t,t.summer?'返回药品柜台':'夏日赠礼','shop-gift',()=>switchCounter(t,t.summer?'':'summer'),locked));
   }else path.append(node('span',t.mix?'selected':'','① 农场合成配方'),node('i','','➜'),node('span',!t.mix?'selected':'','② 小屋制作药品'));
   box.append(path);
   const row=chosen(t);
-  if(t.book&&t.data)bookPanel(t,box);
+  if(t.sprout&&t.data)sproutPanel(t,box);
+  else if(t.book&&t.data)bookPanel(t,box);
   else if(t.summer&&t.data)summerPanel(t,box);
   else if(row)(t.shop?shopDetails:details)(t,row,box);
   else{
@@ -474,7 +525,10 @@
   }
   box.append(button(t,'刷新','brew-reload',()=>{t.ask=false;request(t);},t.busy||!!t.pending));
   const last=t.data?.last;
-  if(t.book){
+  if(t.sprout){
+   box.append(node('p','brew-last','2013 年 6 月 20 日至 7 月 3 日，开通密使赠送小绿芽精灵蛋。'),
+    node('small','brew-local','本机全年重温 · 个人免费体验期间限领一枚 · 属性、技能和进化造型为本机设计'));
+  }else if(t.book){
    const r=t.data?.bookworm?.last;
    box.append(node('p','brew-last',r?'上次买小书虫蛋　盒晶 '+r.before+' → '+r.after:'2013 年 5 月 · 小书虫陪你一起读书'),
     node('small','brew-local','原盒报记载新品八折。标价、形象、木系和技能为本机补做。'));

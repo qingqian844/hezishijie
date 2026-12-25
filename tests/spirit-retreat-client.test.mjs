@@ -89,3 +89,47 @@ test('小屋仙境 · 体验时间不足十分钟须重新选择，院子和仓�
  const y=page(s);await y.reply();y.press('去精灵仓库');assert.equal(y.messages[0].destination,'storage');
  assert.equal(y.calls.length,1);assert.equal(s.receipts(),0);
 });
+
+test('小屋仙境 · 新精灵随队仍可修炼，小绿芽两副形象和小书虫各用自己的图，不额外得奶瓶',async t=>{
+ const s=school(t),{store,account,context,pet}=s;
+ const {eggId}=store.spiritShopAction(account,{
+  action:'sproutEgg',version:1,requestId:randomUUID(),confirmed:true,server:1,until:s.trial()
+ },context).receipt;
+ pet({action:'startHatch',eggId});s.tick(5000);
+ const {instanceId}=pet({action:'hatch',eggId}).hatched;
+ pet({action:'carry',instanceId});
+ const {reply,el,press,calls,tick,result}=page(s);await reply();
+ if(!el('name').textContent.includes('小绿芽'))el('next').onclick();
+ assert.equal(el('pet').src,'../../UI/companions/evolution/sprout.svg');
+ el('envoy').onclick();press('开始吸收');press('确认进入');
+ assert.equal(calls.at(-1).options.body.instanceId,instanceId);
+ await reply();tick(duration);press('接回精灵');
+ assert.equal(result().receipt.summer,undefined);await reply();
+ assert.equal(el('balance').textContent,'灵气 100');assert.equal(s.stars().bottles,0);
+ assert.equal(s.read().pets.find(p=>p.instanceId===instanceId).xp,40);
+
+ async function picture(name,path){
+  const ui=page(s);await ui.reply();
+  for(let n=0;n<2&&!ui.el('name').textContent.includes(name);n++)ui.el('next').onclick();
+  assert.ok(ui.el('name').textContent.includes(name));
+  assert.equal(ui.el('pet').src,'../../UI/companions/'+path+'.svg');
+  assert.doesNotMatch(ui.el('earn').textContent,/奶瓶/);
+ }
+ for(let i=0;i<18;i++){
+  pet({action:'train',instanceId});s.tick(10000);pet({action:'finishTraining',instanceId});
+ }
+ pet({action:'evolve',instanceId,expectedRevision:s.a.profile().revision});
+ await picture('小绿芽','evolution/canopy');
+ pet({action:'changeLook',instanceId,appearance:2,expectedRevision:s.a.profile().revision});
+ s.db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',6000) WHERE account=?").run(account);
+ store.exchangeBoxCrystals(account,{requestId:randomUUID(),quantity:4,coinsPerCrystal:1000});
+ const {bookworm:b,version,server}=store.getSpiritShop(account,context).shop;
+ const book=store.spiritShopAction(account,{
+  action:'bookwormEgg',version,server,requestId:randomUUID(),confirmed:true,currency:b.currency,price:b.price,
+  expectedBalance:b.boxCrystals.balance,walletRevision:b.boxCrystals.revision
+ },context).receipt;
+ pet({action:'startHatch',eggId:book.eggId});s.tick(5000);
+ pet({action:'carry',instanceId:pet({action:'hatch',eggId:book.eggId}).hatched.instanceId});
+ await picture('小书虫','classic/bookworm');
+ await picture('小绿芽','evolution/lotus');
+});

@@ -875,7 +875,7 @@
     'gravelDesert','jurassicForest','blackHole','deepSea','illusionSwamp','gravelDesert','deepSea','jurassicForest'];
   const summerEggPage='canvas/summer-pets/index.html?v=video-510';
   const growthSeasonPage='canvas/summer-pets/growth.html?v=video-526';
-  const retreatPage='canvas/summer-pets/retreat.html?v=video-525';
+  const retreatPage='canvas/summer-pets/retreat.html?v=video-585';
   const paradisePage='canvas/summer-pets/paradise.html?v=video-527';
   async function openParadise(){
     const who=npcSyncIdentity(),epoch=frameEpoch,identity=npcIdentityEpoch;

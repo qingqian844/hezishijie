@@ -47,7 +47,18 @@ const oldPets=Object.freeze([
 })));
 // Keep the three-day boss rotation stable when adding other gift sources.
 export const CLASSICS=Object.freeze(oldPets.filter(row=>['teddyBear','luckyCat','iceCone'].includes(row.id)));
-export const ALL_SPECIES=Object.freeze([...SPIRIT_SPECIES,...oldPets]);
+// 7k7k 588810: the nursery egg can hatch and evolve. Local names for
+// both looks, wood element and moves. Keep it out of the four starters,
+// repeatable coin purchases, starter prizes and the three classic bosses.
+const sprout=Object.freeze({
+ id:'sprout',name:'小绿芽',element:'wood',elementName:'木',gift:true,
+ image:'/legacy/UI/companions/evolution/sprout.svg',egg:SPIRIT_SPECIES[0].egg,
+ hobby:'听雨',description:'一场阵雨过后，两片新叶舒展开来。',
+ base:Object.freeze({hp:110,mp:75,attack:16,defense:12,speed:13}),
+ skills:Object.freeze([Object.freeze({id:'element',name:'新叶旋风',mp:12,type:'damage'}),SPIRIT_SPECIES[0].skills[1]]),
+ quick:'露珠弹',sourceEvolutionLevelLabel:null,evolutionForms:null,catalogueNumber:null
+});
+export const ALL_SPECIES=Object.freeze([...SPIRIT_SPECIES,...oldPets,sprout]);
 export const SPIRIT_BY_ID=new Map(ALL_SPECIES.map(row=>[row.id,row]));
 // E1 08:18 / 09:01: wood's light attack costs 3 MP, power 30.
 // For local solo fights only, use power as a percentage on top of a
@@ -76,12 +87,12 @@ export function followedInstance(profile){
 // Only a local, whitelisted image may enter a treasure round. Keep this in
 // sync with the legacy client's formArt() for the same individual.
 const evolvedPortraits=Object.freeze({
-  seedBaby:'evolution/bloom',numbMonkey:'episode1/cool-monkey',
+  sprout:'evolution/canopy',seedBaby:'evolution/bloom',numbMonkey:'episode1/cool-monkey',
   dropBaby:'evolution/tide',thunderMice:'evolution/bolt'
 });
 // 2013-03-13 announcement: two portraits after evolution. Appearance is
 // cosmetic only, not a second combat stage. No arbitrary asset paths.
-const alternatePortraits=Object.freeze({seedBaby:'orchid',numbMonkey:'meteor',dropBaby:'aurora',thunderMice:'storm'});
+const alternatePortraits=Object.freeze({sprout:'lotus',seedBaby:'orchid',numbMonkey:'meteor',dropBaby:'aurora',thunderMice:'storm'});
 export function spiritPortrait(row){
   const base=SPIRIT_BY_ID.get(row?.id);
   if(!base)return null;

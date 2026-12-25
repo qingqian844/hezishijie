@@ -45,6 +45,7 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     CREATE TABLE IF NOT EXISTS spirit_trial_results(fight_id TEXT PRIMARY KEY REFERENCES spirit_trial_starts(fight_id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,rules_version TEXT NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;`);
   function species(id){const row=SPIRIT_BY_ID.get(id);if(!row)fail(400,'INVALID_SPIRIT','请选择有效的精灵');return row;}
   function starter(id){
+    if(species(id).gift)fail(400,'INVALID_SPIRIT','小绿芽精灵蛋可在本人精灵小屋的精灵商城领取。');
     if(species(id).classic)fail(400,'INVALID_SPIRIT',id==='bookworm'?'小书虫精灵蛋在自己的精灵小屋商城用盒晶购买。':id==='fireflyTorch'?'萤火虫手电可从精灵达人昨日榜、达人金宝箱、小屋藏宝图或吉祥仙境灵气抽奖获得。':id==='frostDrop'?'冰冰小不点在自己的精灵小屋免费领，也可从达人金宝箱或小屋藏宝图获得。':id==='iceBeard'?'冰胡子来自盒子奥运争霸赛。':id==='moneyCat'?'金钱猫来自小家院子的梦想礼包。':'老精灵蛋来自小屋首领和镜像挑战。');
   }
   function enrich(row,cap=R.maxLevel){
@@ -60,7 +61,7 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     if(!safeInt(row.mp))set('mp',stats.maxMp);else if(row.mp>stats.maxMp)set('mp',stats.maxMp);
     if(!['bag','storage','expedition'].includes(row.location))set('location','storage');
     const form=spiritForm(row.id,row.evolution);
-    if(source.classic||form!==source||(row.id==='dropBaby'&&row.trait===WATER_STARTER)){
+    if(source.classic||source.gift||form!==source||(row.id==='dropBaby'&&row.trait===WATER_STARTER)){
       for(const key of ['height','weight','hobby','description']){
         if(row[key]===undefined&&form[key]!=null)set(key,form[key]);
       }

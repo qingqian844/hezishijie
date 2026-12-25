@@ -27,7 +27,7 @@
     {rooms:['2'],id:'sundaes',title:'精灵雪糕铺',files:['local-spirit-sundaes.css?v=video-371']},
     {rooms:['spiritRoom'],id:'gym',title:'精灵锻炼',files:['local-spirit-gym.css?v=video-577']},
     {rooms:['spiritRoom'],id:'classroom',title:'精灵教室',files:['local-spirit-classroom.css?v=video-575']},
-    {rooms:['farm','spiritRoom'],id:'brewing',title:'精灵配方',files:['local-spirit-brewing.css?v=video-562']},
+    {rooms:['farm','spiritRoom'],id:'brewing',title:'精灵配方',files:['local-spirit-brewing.css?v=video-585']},
     {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-571','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-392']},
     {rooms:['dinosaur'],id:'islandSleep',title:'沉睡器',files:['local-island-sleep.css?v=video-453']},
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-98']},
@@ -84,7 +84,7 @@
     if(scene==='spiritRoom'&&root.document.getElementById('classroomStylesAnchor'))
       jobs.push(loadActivity('local-spirit-classroom.js?v=video-575','BoxClassroom','精灵教室','open'));
     if((scene==='farm'||scene==='spiritRoom')&&root.document.getElementById('brewingStylesAnchor'))
-      jobs.push(loadActivity('local-spirit-brewing.js?v=video-562','BoxBrewing','精灵配方','open'));
+      jobs.push(loadActivity('local-spirit-brewing.js?v=video-585','BoxBrewing','精灵配方','open'));
     if((scene==='garage'||scene==='garageInventory')&&root.document.getElementById('garageActivitiesAnchor')){
       jobs.push(loadActivity('local-garage-growth.js?v=video-574','BoxGarageGrowth','我的赛车','init'));
       if(scene==='garage')jobs.push(

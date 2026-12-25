@@ -1633,3 +1633,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/island 仅在白蚁窝增加 lightHats。顺序为 10091 至 10087，原价各 400 盒币。按 antQuotedAt，北京时间每年 7 月 5 日零点起至 12 日零点前八折，expiresAt 为当年 12 日零点对应的毫秒时间戳。活动外回到原价，expiresAt 为 null。七日档期使用各柜台自己的月、日，酷酷王子、运动、女孩和开学柜仍各自核价。
 - POST /api/island/action 使用 ant-hat、currency 为 coins 和当前票据。跨档期不能首次确认旧报价。已提交的请求按原单核对，同时返回新档期报价。寄售保留原持有名额，卖出后重查原单不会再发货。
+
+### 精灵商城的小绿芽赠蛋（第 585 批）
+
+- GET /api/spirits/shop 的 shop.sprout 包含 id、until、starter、space、claim、waiting。starter 为真表示需先领初始精灵，waiting 表示原单对应的蛋还在孵化箱。蛋孵出后原单仍保留，按实例跟随、进化、换造型和参战。
+- POST /api/spirits/shop/action 接受 action 为 sproutEgg 的 version、server、until、confirmed 和 requestId。首次须在本人小屋确认本人的有效体验及到期时间，已领初始蛋且仓库有空位。写入手孵蛋和 spirit_shop_purchases 收据在同一事务内，按账号对该类收据设唯一索引。体验到期后同站重查原单仍可返回最新状态，不扣款也不补发。药品、小书虫蛋及夏日赠礼各保留独立记录。

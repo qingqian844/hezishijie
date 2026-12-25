@@ -284,3 +284,87 @@ test('先保留免费初始蛋，满仓和交易写入失败不扣盒晶、不�
  const full=view();assert.equal(full.bookworm.space,false);
  assert.throws(()=>buy(ready),{code:'SPIRIT_SHOP_SPACE'});assert.deepEqual(view(),full);
 });
+
+test('小绿芽 · 密使体验与药品分开记账，手孵后养到五级，进化两种造型、跟随和参战，重开不补蛋',async t=>{
+ const x=summerSetup(t),{a,store,buy,spirit,view,ask,activate,db,now,tick}=x;
+ const post=await activityApi(t,x),url='spirits/shop/action';
+ const request=()=>({...ask(),action:'sproutEgg'}),p=a.profile(),before=store.getBoxCrystals(a.account).boxCrystals;
+ assert.throws(()=>buy({...request(),until:now()+1}),{code:'SPIRIT_SHOP_EXPIRED'});
+ assert.throws(()=>spirit({action:'buyEgg',id:'sprout',incubation:'manual'}),{code:'INVALID_SPIRIT'});
+ activate();const b=request();
+ const gift=await post(a,url,b),{receipt:r}=gift;
+ assert.equal(gift.replayed,false);assert.deepEqual(gift.shop.sprout.claim,r);
+ assert.ok(gift.shop.sprout.waiting);assert.equal(r.id,'sprout');
+ assert.equal(gift.shop.summer.claim,null);assert.equal(gift.shop.last,null);
+ assert.deepEqual(gift.shop.bookworm.eggs,[]);assert.equal(gift.profile.coins,p.coins);
+ assert.throws(()=>buy(request()),{code:'SPIRIT_SHOP_TAKEN'});
+ assert.throws(()=>buy({...ask(),requestId:r.requestId}),{code:'SPIRIT_SHOP_CONFLICT'});
+ const kit=buy(ask());assert.equal(kit.receipt.action,'summerKit');assert.deepEqual(kit.shop.sprout.claim,r);
+ const hatch={action:'hatch',eggId:r.eggId};
+ assert.throws(()=>spirit(hatch),{code:'EGG_NOT_STARTED'});
+ spirit({...hatch,action:'startHatch'});tick(4999);
+ assert.throws(()=>spirit(hatch),{code:'EGG_NOT_READY'});tick(1);
+ const {hatched,firstDiscovery}=spirit(hatch),{instanceId}=hatched;
+ assert.ok(firstDiscovery);assert.deepEqual([hatched.name,hatched.level,hatched.location],['小绿芽',1,'storage']);
+ assert.equal(view().sprout.waiting,false);assert.deepEqual(store.getBoxCrystals(a.account).boxCrystals,before);
+ const pet=()=>a.profile().inventory.spirits.find(row=>row.instanceId===instanceId);
+ const act=(action,extra={})=>spirit({action,instanceId,...extra});
+ act('carry');act('follow');assert.equal(a.profile().spiritInstance,instanceId);
+ for(let step=1;step<=20;step++){
+   if(step===20)assert.throws(()=>act('evolve'),{code:'SPIRIT_LEVEL_REQUIRED'});
+   act('train');tick(10000);act('finishTraining');
+ }
+ const young=pet();assert.equal(young.xp,400);assert.equal(young.level,5);
+ act('evolve',{expectedRevision:a.profile().revision});
+ const adult=pet();assert.equal(adult.evolution,1);assert.ok(adult.stats.attack>young.stats.attack);
+ const {spiritPortrait}=await import('../server/spirit-catalog.mjs');
+ assert.match(spiritPortrait(young),/evolution\/sprout\.svg$/);
+ assert.match(spiritPortrait(adult),/evolution\/canopy\.svg$/);
+ act('changeLook',{appearance:2,expectedRevision:a.profile().revision});
+ assert.match(spiritPortrait(pet()),/evolution\/lotus\.svg$/);
+ assert.deepEqual(pet().stats,adult.stats);
+ assert.equal(a.profile().coins,p.coins-300);
+ tick(b.until-now());assert.equal(view().sprout.until,null);
+ const f=act('startFight',{mode:'trial'}).fight;
+ const turn=spirit({action:'fightTurn',fightId:f.fightId,expectedTurn:f.turn,move:'element'}).spirits.fight;
+ assert.equal(turn.turn,1);assert.ok(turn.player.mp<f.player.mp);
+ const fresh=createStore({filename:x.filename,now,getLiveActor:k=>x.actors.get(k)});
+ try{
+  const old=fresh.spiritShopAction(a.account,b,a.context);
+  assert.ok(old.replayed);assert.deepEqual(old.receipt,r);assert.equal(old.shop.sprout.waiting,false);
+  assert.equal(old.profile.spirit,'sprout');assert.equal(old.profile.spiritInstance,instanceId);
+  assert.equal(old.profile.inventory.spirits.filter(s=>s.id==='sprout').length,1);
+  assert.equal(fresh.getSpirits(a.account).spirits.eggs.length,0);
+ }finally{fresh.close();}
+ assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+
+test('小绿芽 · 无初始蛋、访友、换站、错单、失效和满仓均不得领，写入失败整笔回滚',t=>{
+ const x=summerSetup(t),{store,buy,view,activate,ask,a,actors,player,enter,db,now,tick,spirit,coins}=x;
+ activate();const b={...ask(),action:'sproutEgg'};
+ const n=player('窗边的种子','4'),pass=store.getDreamTrial(n.account,n.context).trial;
+ const {day,slot,ticket}=pass;
+ store.dreamTrialAction(n.account,{action:'claim',day,slot,ticket,requestId:randomUUID(),confirmed:true},n.context);
+ n.visit('spiritRoom');actors.set(n.account,{...actors.get(n.account),owner:n.account});
+ const until=store.getSpiritShop(n.account,n.context).shop.sprout.until;
+ assert.throws(()=>store.spiritShopAction(n.account,{...b,until},n.context),{code:'SPIRIT_SHOP_STARTER'});
+ enter('spiritRoom',n.account);assert.throws(()=>buy(b),{code:'SPIRIT_SHOP_ROOM'});
+ enter('spiritRoom',a.account,20);assert.throws(()=>buy(b),{code:'SPIRIT_SHOP_ROOM'});enter();
+ for(const extra of [{confirmed:1},{account:a.account},{item:'sprout'},{price:0},{requestId:''},{until:b.until+1}])
+  assert.throws(()=>buy({...b,...extra}),{code:extra.until?'SPIRIT_SHOP_CHANGED':'SPIRIT_SHOP_FIELDS'});
+ const before=a.profile(),shop=view();
+ for(const where of ['UPDATE ON spirit_state','INSERT ON spirit_shop_purchases']){
+  db.exec("CREATE TRIGGER no_sprout BEFORE "+where+" BEGIN SELECT RAISE(ABORT,'no sprout'); END");
+  assert.throws(()=>buy(b),/no sprout/);db.exec('DROP TRIGGER no_sprout');
+  assert.deepEqual(view(),shop);assert.deepEqual(a.profile(),before);
+  assert.equal(store.getSpirits(a.account).spirits.eggs.length,0);
+ }
+ const kit=buy(ask());
+ assert.throws(()=>buy({...b,requestId:kit.receipt.requestId}),{code:'SPIRIT_SHOP_CONFLICT'});
+ coins(15000);
+ for(let i=0;i<store.getSpirits(a.account).catalog.rules.maxOwned-1;i++)
+  spirit({action:'buyEgg',id:'seedBaby',incubation:'manual'});
+ assert.equal(view().sprout.space,false);assert.throws(()=>buy(b),{code:'SPIRIT_SHOP_SPACE'});
+ tick(b.until-now());assert.throws(()=>buy(b),{code:'SPIRIT_SHOP_EXPIRED'});
+ assert.equal(view().sprout.claim,null);
+});

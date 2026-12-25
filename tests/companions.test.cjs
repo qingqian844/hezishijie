@@ -221,7 +221,7 @@ test('E1 owner onboarding, manual tray, cancel and confirm, discovery, bag and f
   assert.equal(e.state.coins,3000);assert.equal(e.state.inventory.spirits[0].location,'storage');
   assert.match(e.get('.spirit-decision').textContent,/取回成功/);
   e.label('知道了').click();e.label('去图鉴').click();await settle();
-  assert.equal(e.get('.album-progress').textContent,'已发现 1 / 12');assert.match(e.get('.album-detail').textContent,/水滴宝宝/);
+  assert.equal(e.get('.album-progress').textContent,'已发现 1 / 13');assert.match(e.get('.album-detail').textContent,/水滴宝宝/);
   e.label('关闭').click();e.api.openSpirits();await settle();
   assert.ok(e.get('.bag-empty'));e.label('精灵仓库').click();
   e.label('放生精灵').click();e.label('再想想').click();assert.equal(e.saved.inventory.spirits.length,1);
@@ -615,8 +615,8 @@ test('图鉴分开点亮物种和进化，按真实位置跳到同种的不同�
   try{
     e.context.BoxScenes={current:'spiritRoom'};
     e.api.openAlbum('numbMonkey');await settle();
-    assert.equal(e.get('.album-progress').textContent,'已发现 2 / 12');
-    assert.equal(e.get('.album-evolved').textContent,'已进化 1 / 4');
+    assert.equal(e.get('.album-progress').textContent,'已发现 2 / 13');
+    assert.equal(e.get('.album-evolved').textContent,'已进化 1 / 5');
     assert.equal(e.label('木系 · 尚未发现').disabled,true);
     e.label('水滴宝宝').click();assert.equal(e.label('进化形态').disabled,true);
     e.label('火精灵').click();assert.match(e.get('.album-portrait').src,/numbMonkey\.png$/);
@@ -737,7 +737,7 @@ test('老精灵不混进四选一和商店，能在图鉴与仓库找到并显�
   const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:[pet],transports:[]}});
   try{
     e.context.BoxScenes={current:'spiritRoom'};e.api.openAlbum('luckyCat');await settle();
-    assert.equal(e.get('.album-progress').textContent,'已发现 1 / 12');
+    assert.equal(e.get('.album-progress').textContent,'已发现 1 / 13');
     assert.match(e.get('.album-portrait').src,/classic\/luckyCat\.svg$/);
     assert.equal(e.label('进化形态'),undefined);
     e.label('在仓库查看招财猫').click();await settle();assert.equal(e.get('.storage-name').textContent,'招财猫');
@@ -1330,8 +1330,8 @@ test('冰冰小不点 · 暑期赠礼和另两只水系精灵分别点亮，图�
   const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:[pet],transports:[]}});
   try{
     e.context.BoxScenes={current:'spiritRoom'};e.api.openAlbum('frostDrop');await settle();
-    assert.equal(e.get('.album-progress').textContent,'已发现 1 / 12');
-    assert.equal(e.get('.album-pages').children.length,12);
+    assert.equal(e.get('.album-progress').textContent,'已发现 1 / 13');
+    assert.equal(e.get('.album-pages').children.length,13);
     assert.match(e.get('.album-portrait').src,/classic\/frostDrop\.svg$/);
     assert.match(e.get('.album-detail').textContent,/暑期精灵 · 无进化/);
     assert.equal(e.label('进化形态'),undefined);
@@ -1416,8 +1416,8 @@ test('商城小书虫用独立造型点亮第十二格，带走并跟随后仍�
   const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:[pet],transports:[]}});
   try{
     e.context.BoxScenes={current:'spiritRoom'};e.api.openAlbum('bookworm');await settle();
-    assert.equal(e.get('.album-progress').textContent,'已发现 1 / 12');
-    assert.equal(e.get('.album-pages').children.length,12);
+    assert.equal(e.get('.album-progress').textContent,'已发现 1 / 13');
+    assert.equal(e.get('.album-pages').children.length,13);
     assert.match(e.get('.album-portrait').src,/classic\/bookworm\.svg$/);
     assert.match(e.get('.album-detail').textContent,/商城精灵 · 初始形态/);
     assert.equal(e.label('进化形态'),undefined);
@@ -1439,4 +1439,24 @@ test('从公共联谊场打开精灵背包，须本人点击跟随后才更换�
   assert.ok(e.get('.bag-slots'));assert.equal(e.state.spirit,null);
   e.label('跟随').click();await settle();
   assert.equal(e.state.spirit,row.id);assert.equal(e.state.spiritInstance,row.instanceId);
+});
+
+test('小绿芽在图鉴最后一格，含两种进化造型，四个普通蛋和老精灵蛋入口不变',async()=>{
+ const pet={id:'sprout',instanceId:'seedling',xp:400,level:5,evolution:1,appearance:2,location:'bag'};
+ const e=await setup({scene:'spiritRoom',server:1,spirit:'sprout',spiritInstance:'seedling',inventory:{spirits:[pet],transports:[]}});
+ try{
+   e.context.BoxScenes={current:'spiritRoom'};e.api.openAlbum('sprout');await settle();
+   assert.equal(e.get('.album-progress').textContent,'已发现 1 / 13');
+   assert.equal(e.get('.album-evolved').textContent,'已进化 1 / 5');
+   assert.equal(e.get('.album-pages').children.length,13);
+   assert.match(e.get('.album-portrait').src,/evolution\/sprout\.svg$/);
+   e.label('进化形态').click();
+   assert.match(e.get('.album-portrait').src,/evolution\/canopy\.svg$/);
+   e.label('第二形象').click();
+   assert.match(e.get('.album-portrait').src,/evolution\/lotus\.svg$/);
+   assert.match(e.api.formArt(e.api.follower(e.saved)),/evolution\/lotus\.svg$/);
+   e.api.openIncubator();await settle();
+   assert.equal(e.get('.incubator-buy').children.length,4);
+   assert.doesNotMatch(e.get('.incubator-buy').textContent,/小绿芽/);
+ }finally{e.api.close();e.db.close();}
 });

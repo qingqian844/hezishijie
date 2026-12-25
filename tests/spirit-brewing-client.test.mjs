@@ -245,3 +245,33 @@ test('小书虫蛋不采纳错单、错蛋、错余额或旧报价。离开小�
  assert.deepEqual(claims,released);assert.deepEqual(seen,[8]);assert.equal(updates.length,1);
  assert.equal(select('.shop-book'),null);
 });
+
+test('小绿芽 · 取消不发单，丢失回执后核对同一枚，错领人、错时间和错蛋号不能替换本地资料',async t=>{
+ const {root,click,select,calls,shop,trial,enter,store,account,order,updates}=ui(t);
+ const opened=[];
+ root.BoxCompanions={openIncubator:(more,target)=>opened.push([more,target.eggId])};
+ store.chooseStarterEgg(account,'seedBaby','manual');
+ trial();enter('spiritRoom');
+ assert.ok(root.BoxBrewing.openShop());calls.at(-1).resolve(shop());await settle();
+ click('.shop-sprout-tab');assert.match(select('.shop-sprout').textContent,/小绿芽精灵蛋/);
+ click('.brew-primary');assert.equal(select('.shop-gift').disabled,true);click('.brew-secondary');
+ assert.equal(calls.length,1);
+ click('.brew-primary');const yes=click('.brew-primary');yes.click();
+ assert.equal(calls.length,2);
+ const first=calls.at(-1).options.body,ok=order(),before=updates.length;
+ assert.equal(first.action,'sproutEgg');assert.equal(ok.replayed,false);
+ calls.at(-1).reject(Error('断线'));await settle();
+ for(const patch of [v=>v.receipt.account+='y',v=>v.receipt.until++,v=>v.receipt.eggId=randomUUID(),
+  v=>v.shop.sprout.waiting=false,v=>v.shop.sprout.claim=null,v=>v.receipt.requestId=randomUUID(),
+  v=>v.shop.sprout.until--,v=>{v.profile.coins--;v.shop.coins--;}]){
+   assert.equal(select('.brew-primary').textContent,'查收回执');
+   click('.brew-primary');assert.deepEqual(calls.at(-1).options.body,first);
+   const bad=structuredClone(ok);patch(bad);calls.at(-1).resolve(bad);await settle();
+   assert.equal(updates.length,before);assert.match(select('.brew-message').textContent,/未核实/);
+ }
+ click('.brew-primary');const back=order();assert.ok(back.replayed);
+ calls.at(-1).resolve(back);await settle();assert.equal(updates.length,before+1);
+ assert.match(select('.brew-message').textContent,/已查到原回执/);
+ click('.brew-primary');assert.deepEqual(opened,[[true,ok.receipt.eggId]]);
+ assert.equal(select('.brew-shop'),null);
+});
