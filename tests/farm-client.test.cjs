@@ -1175,3 +1175,78 @@ test('好友农场 · 错位回执或数额不符不能显示成功，只读回�
     assert.match(e.get('.farm-notice').textContent,/未核实/);
   }
 });
+
+async function careFeed(){
+  const e=setup(),farm=makeFarm(),at=100000;
+  const plant={cropId:'22000002',plantedAt:96000,watered:true,sunned:true,readyAt:125000};
+  Object.assign(farm.plots[0],plant);
+  Object.assign(e.profile,{visitOwner:'TEST-1',server:20});
+  await e.load(farm);
+  const event={kind:'friendWater',direction:'incoming',value:1,name:'春雨',at,cropId:plant.cropId,plantedAt:plant.plantedAt};
+  async function open(events){
+    label(e,'动态').click();e.requests.at(-1).resolve({serverTime:at,events});await settle();
+  }
+  const clicks=()=>e.document.body.querySelectorAll('.farm-activity-plant');
+  const noWrite=()=>assert.ok(!e.requests.some(req=>req.options?.method==='POST'));
+  return {e,event,farm,open,clicks,noWrite};
+}
+test('农场动态 · 只有自家收到的照料能看原株，点开时重读，成熟也不代收',async()=>{
+  const {e,event,farm,open,clicks,noWrite}=await careFeed();
+  const out={...event,direction:'outgoing',name:'小叶',value:2};delete out.plantedAt;
+  await open([event,{...event,kind:'friendSun'},out,{...out,kind:'friendSun'}]);
+  const list=e.get('.farm-activity-list').textContent;
+  assert.match(list,/春雨给我的第 1 盆草莓浇了水/);
+  assert.match(list,/春雨给我的第 1 盆草莓播撒了阳光/);
+  assert.match(list,/我给小叶的第 2 盆草莓浇了水/);
+  assert.equal(clicks().length,2);
+  const see=clicks()[1],n=e.requests.length;see.click();see.click();await settle();
+  assert.equal(e.requests.length,n+1);assert.equal(e.requests.at(-1).url,'/api/farm');
+  assert.equal(e.get('#farmModal').dataset.mode,'activity');
+  const ripe=structuredClone(farm);Object.assign(ripe.plots[0],{ready:true,stage:2});
+  e.ack(e.requests.at(-1),ripe);await settle();
+  assert.equal(e.get('#farmModal').dataset.mode,'plant');assert.equal(e.get('#farmModal').dataset.plot,'0');
+  assert.ok(label(e,'收获草莓'));assert.equal(e.get('.farm-activity-list'),null);
+  noWrite();
+});
+test('农场动态 · 重种同种作物、实际未浇水或空盆均不代开，关闭和网络失败可保留原页面',async()=>{
+  for(const change of [{plantedAt:97000},{cropId:null},{watered:false},{unlocked:false}]){
+    const {e,event,farm,open,clicks,noWrite}=await careFeed();
+    await open([event,{...event,kind:'friendSun'},{...event,value:2}]);const button=clicks()[0];button.click();await settle();
+    e.requests.at(-1).reject(new Error('离线'));await settle();
+    assert.equal(button.textContent,'再试一次');assert.equal(button.disabled,false);
+    button.click();await settle();const fresh=structuredClone(farm);Object.assign(fresh.plots[0],change);
+    e.ack(e.requests.at(-1),fresh);await settle();
+    assert.equal(e.get('#farmModal').dataset.mode,'activity');
+    assert.equal(button.textContent,change.watered===false?'暂未核实':'原株已不在');assert.equal(button.disabled,true);
+    assert.equal(clicks()[1].textContent,change.watered===false?'看这盆':'原株已不在');
+    assert.equal(clicks()[2].textContent,'看这盆');
+    noWrite();
+  }
+  const {e,event,farm,open,clicks,noWrite}=await careFeed();
+  await open([event]);const old=clicks()[0];old.click();await settle();const pending=e.requests.at(-1);
+  e.get('.farm-close').click();await open([{...event,name:'新一页'}]);
+  e.ack(pending,farm);await settle();old.click();
+  assert.equal(e.get('#farmModal').dataset.mode,'activity');assert.match(e.get('.farm-activity-list').textContent,/新一页/);
+  noWrite();
+});
+test('农场动态 · 照料缺少盆号、品种、原株或来客时不生成操作',async()=>{
+  for(const bad of [{value:0},{value:13},{value:1.5},{cropId:'未知'},{plantedAt:undefined},{name:null},{direction:'growth'}]){
+    const {e,event,open,clicks,noWrite}=await careFeed();
+    await open([{...event,...bad}]);assert.equal(clicks().length,0);
+    assert.match(e.get('.farm-activity-list').textContent,/暂时读不到/);
+    noWrite();
+  }
+});
+
+test('农场动态 · 打开前的旧轮询不能把已经换掉的作物带到详情页',async()=>{
+  const {e,event,farm,open,clicks,noWrite}=await careFeed();
+  await open([event]);e.tick(5000);await settle();
+  const poll=e.requests.at(-1);assert.equal(poll.url,'/api/farm');
+  clicks()[0].click();await settle();assert.equal(e.requests.at(-1),poll);
+  e.ack(poll,farm);await settle();
+  const confirm=e.requests.at(-1);assert.notEqual(confirm,poll);assert.equal(confirm.url,'/api/farm');
+  assert.equal(e.get('#farmModal').dataset.mode,'activity');
+  const fresh=structuredClone(farm);fresh.plots[0].plantedAt+=1;
+  e.ack(confirm,fresh);await settle();
+  assert.equal(clicks()[0].textContent,'原株已不在');noWrite();
+});

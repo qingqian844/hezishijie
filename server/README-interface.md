@@ -1491,3 +1491,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/farm/action` 的 friendWater、friendSun 只接受 action、owner、server、plot、cropId、plantedAt、requestId。仅已同意且未屏蔽的好友在对应农场的本人连接可以操作。角色位置、站台、房主与在线现场必须匹配。只受理已开启盆中的未成熟普通作物，按盆号、品种、播种时刻认定原株。
 - 沿用原来 water、sun 的缺水与缺光判断。访客承担消耗，水晶记给访客，作物变化保存在主人家。两家农场和 farm_receipts 在同一事务写入。返回本人的 farm、viewerResources、主人的 targetFarm 和 receiptId、requestId、replayed、friendCare。friendCare 含原株标识、owner、server、kind、before、after、crystalsBefore、crystalsAfter、readyBefore 和 readyAt。不会触发自家任务或改变另一方货币。
 - 同一访客的两种操作共用请求号去重。重试先重新核对关系和现场，同请求返回原收据和最新两家状态，动作、原株或站台不符则拒绝。前端网络中断时原样重试一次，核对不符时只读回查。
+
+### 第 560 批 · 农场动态中的访客照料
+
+- `GET /api/farm/activity` 沿用自家农场现场限制和最近 20 条。新增 friendWater、friendSun，来自农场成功收据。direction 为 incoming 或 outgoing，value 为从 1 起的盆号，cropId 是作物编号。仅 incoming 返回本人的 plantedAt 供重新比对。不返回对方盒号、费用、余量、请求号或整张收据。双方之外的好友看不到互动。
+- 新加好友时通过 start_farm_activity 保存双方建立好友关系前的农场收据与升级记录序号，写入 farm_activity_starts。只对同一毫秒的旧记录使用这一界线，关系删除时一并清理。旧好友继续按原建立时间读。读动态不补记、不发奖。新动作的两项局部索引分别按主人和操作者筛选。
+- 看这盆等前一轮轮询结束后再次读自家农场。盆号、作物、种植时间、照料状态都符合才打开详情。回读失败可以重试，关闭窗口或切换角色、站台后旧读取不能重开面板。另测同毫秒删加好友、第三方隔离、旧库、换种、超时、乱序刷新。

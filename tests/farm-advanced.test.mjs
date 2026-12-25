@@ -1085,3 +1085,50 @@ test('好友农场 · 资源或水晶额度不足、特殊作物、另一家存�
   plots[0].cropId='christmas-cabin';x.patchFarm(b,{plots});
   await noWrite(a,{...order(),cropId:plots[0].cropId},403,'FARM_CARE_SPECIAL');
 });
+
+test('农场动态 · 浇水和补光只出现在双方，列出原盆和作物，不泄露余额或第三方活动',async t=>{
+  const {x,a,b,c,order}=await careVisit(t);
+  const first=order(),sun=order('friendSun'),other=order('friendWater',1,c);
+  await x.request(a,first);await x.request(a,first);await x.request(a,sun);await x.request(c,other);
+  for(const user of [a,b,c])ownFarmRoom(x,user);
+  const read=async u=>(await x.request(u,undefined,'/api/farm/activity')).body.events;
+  const out=await read(a),incoming=await read(b),third=await read(c);
+  assert.deepEqual(out,[
+    {kind:'friendSun',name:'星雨农庄',direction:'outgoing',cropId:first.cropId,value:1,at:x.now()},
+    {kind:'friendWater',name:'星雨农庄',direction:'outgoing',cropId:first.cropId,value:1,at:x.now()}]);
+  assert.deepEqual(incoming.map(v=>[v.kind,v.direction,v.name,v.value,v.plantedAt]),[
+    ['friendWater','incoming','一片叶子',2,other.plantedAt],
+    ['friendSun','incoming','晴莓小院',1,sun.plantedAt],
+    ['friendWater','incoming','晴莓小院',1,first.plantedAt]]);
+  assert.equal(third.length,1);assert.equal(third[0].value,2);
+  assert.doesNotMatch(JSON.stringify(incoming),/requestId|account|receipt|crystals|readyBefore|after|before|server/);
+  const reopened=x.reopen().getFarmActivity(b.account,b.context).events;
+  assert.deepEqual(reopened,incoming);
+  x.store.removeFriend(a.account,b.account);
+  assert.deepEqual(await read(a),[]);assert.deepEqual(await read(b),[incoming[0]]);
+  // Removal, a new acceptance and a new help all share the same millisecond.
+  x.friends(a,b);assert.deepEqual(await read(a),[]);assert.deepEqual(await read(b),[incoming[0]]);
+  atFarm(x,a,b);const next=order('friendSun',1);assert.equal((await x.request(a,next)).status,200);
+  ownFarmRoom(x,a);assert.deepEqual((await read(a)).map(v=>[v.kind,v.value]),[['friendSun',2]]);
+  assert.deepEqual((await read(b)).map(v=>v.name),['晴莓小院','一片叶子']);
+  x.store.blockFriend(a.account,b.account);
+  assert.deepEqual(await read(a),[]);assert.deepEqual(await read(b),[incoming[0]]);
+  assert.deepEqual(x.db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+
+test('农场动态 · 旧存档无同刻分界时保留当前互助，重新接受后只见新互动',async t=>{
+  const {x,a,b,order}=await careVisit(t),first=order();
+  await x.request(a,first);ownFarmRoom(x,a);ownFarmRoom(x,b);
+  // Simulate a pre-560 accepted pair. Upgrading must not hide their history.
+  x.db.exec('DELETE FROM farm_activity_starts');
+  const migrated=x.reopen();
+  assert.equal(migrated.getFarmActivity(a.account,a.context).events.length,1);
+  assert.equal(migrated.getFarmActivity(b.account,b.context).events[0].kind,first.action);
+  const same=x.now();x.store.removeFriend(b.account,a.account);x.friends(a,b);
+  assert.equal(x.now(),same);
+  assert.deepEqual(migrated.getFarmActivity(a.account,a.context).events,[]);
+  assert.deepEqual(migrated.getFarmActivity(b.account,b.context).events,[]);
+  atFarm(x,a,b);
+  const next=order('friendSun');assert.equal((await x.request(a,next)).status,200);
+  assert.deepEqual(migrated.getFarmActivity(b.account,b.context).events.map(v=>v.kind),['friendSun']);
+});

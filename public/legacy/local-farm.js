@@ -1714,8 +1714,9 @@
       tools.disabled=busy;tools.textContent='回农场看农具 ›';features.append(tools);
     }
   }
-  function activityRow(event,serverTime){
+  function activityRow(event,serverTime,inspect){
     const {kind,direction,name,value,at}=event,own=name===null;
+    const care=kind==='friendWater'||kind==='friendSun';
     if(!Number.isSafeInteger(at)||at<0||at>serverTime||(!own&&(typeof name!=='string'||!name.trim())))return null;
     let words;
     if(direction==='growth'&&Number.isSafeInteger(value)&&value>=2){
@@ -1726,6 +1727,12 @@
       if(kind==='friendGift')words=guest?'来拜访，领到了友谊礼包':'的农场领到了友谊礼包';
       if(kind==='closeWater')words=guest?'帮我关好了水龙头':'关好了水龙头';
       if(kind==='butterfly')words=guest?'送来一只蝴蝶照料庄稼':'的农场放飞了蝴蝶';
+      if(care){
+        const crop=crops.find(row=>row.id===event.cropId);
+        if(!crop||!Number.isSafeInteger(value)||value<1||value>farm.plots.length||
+            (guest&&(!Number.isSafeInteger(event.plantedAt)||event.plantedAt<0)))return null;
+        words=(guest?'给我的':'的')+'第 '+value+' 盆'+crop.name+(kind==='friendWater'?'浇了水':'播撒了阳光');
+      }
     }
     if(!words)return null;
     const d=new Date(at+8*3600000),pad=n=>String(n).padStart(2,'0');
@@ -1733,9 +1740,16 @@
     const day=Math.floor((serverTime+8*3600000)/86400000)-Math.floor((at+8*3600000)/86400000);
     const when=(day===0?'今天':day===1?'昨天':pad(d.getUTCMonth()+1)+'月'+pad(d.getUTCDate())+'日')+' '+stamp;
     const row=make('li','farm-activity-line'),text=make('span','');
-    if(direction==='outgoing')text.append(make('span','',kind==='closeWater'?'我帮':'我在'));
+    if(direction==='outgoing')text.append(make('span','',care?'我给':kind==='closeWater'?'我帮':'我在'));
     text.append(make('b',own?'is-me':'',own?'我':name),make('span','',words));
-    row.append(make('i','farm-activity-'+kind),text,make('time','',when));return row;
+    const end=make('div','farm-activity-when');
+    end.append(make('time','',when));
+    if(care&&direction==='incoming'){
+      const label='查看第 '+value+' 盆'+knownCrop(event.cropId).name+'的'+(kind==='friendWater'?'浇水':'阳光')+'记录';
+      const see=button('farm-activity-plant',label,()=>inspect(event,see));
+      see.textContent='看这盆';end.append(see);
+    }
+    row.append(make('i','farm-activity-'+kind),text,end);return row;
   }
   async function showNeighbors(){
     if(!active||busy||!ownFarm())return;
@@ -1759,7 +1773,7 @@
     const actor=actorAccount(),server=profile.server,panel=modalPanel('农场动态'),screen=modal;
     screen.dataset.mode='activity';panel.classList.add('farm-activity-dialog');
     const current=()=>active&&ownFarm()&&modal===screen&&actor===actorAccount()&&server===profile.server;
-    let page=0,rows=[],loading=false;
+    let page=0,rows=[],entries=[],loading=false;
     const list=make('ol','farm-activity-list'),foot=make('div','farm-activity-foot'),status=make('span','');
     list.setAttribute('aria-live','polite');
     const control=(name,label,onClick)=>{
@@ -1771,6 +1785,37 @@
     const reload=control('刷新','刷新农场动态',load);
     foot.append(reload,prev,status,next);
     panel.append(make('h2','','农场动态'),make('p','','我和好友的农场故事 · 最近 20 条'),list,foot);
+    // Reading a recorded visit is never a harvest or care action. Bind the
+    // shortcut to the original planting even when the host replants the same seed.
+    async function inspect(event,see){
+      if(!current()||busy||loading||!see.isConnected||see.disabled||!entries.includes(event))return;
+      loading=true;see.disabled=true;see.textContent='核对中';
+      // Don't use a poll started before this click to choose the planting.
+      if(refreshTask?.token===requestRevision)await refreshTask.promise;
+      if(!current())return;
+      const data=await refresh();
+      if(!current())return;
+      loading=false;
+      if(!data?.farm||data.farm!==farm||!see.isConnected){
+        see.disabled=false;see.textContent='再试一次';return;
+      }
+      const plot=farm.plots.find(row=>row.id===event.value-1);
+      if(!plot?.unlocked||plot.cropId!==event.cropId||plot.plantedAt!==event.plantedAt){
+        entries.forEach((other,index)=>{
+          if(other.direction!=='incoming'||other.value!==event.value||
+              other.cropId!==event.cropId||other.plantedAt!==event.plantedAt)return;
+          const control=rows[index].querySelector('.farm-activity-plant');
+          if(!control)return;
+          control.disabled=true;control.textContent='原株已不在';
+          control.setAttribute('aria-label','第 '+event.value+' 盆原株已不在');
+        });
+        return;
+      }
+      if(!plot[event.kind==='friendWater'?'watered':'sunned']){
+        see.textContent='暂未核实';return;
+      }
+      showPlant(plot);
+    }
     function draw(note){
       const pages=Math.max(1,Math.ceil(rows.length/5));
       status.textContent=(page+1)+' / '+pages;prev.disabled=!page;next.disabled=page+1>=pages;
@@ -1778,12 +1823,13 @@
       list.replaceChildren(...(rows.length?rows.slice(page*5,page*5+5):[make('li','farm-activity-empty',note||'还没有新动态。去好友的农场串串门吧！')]));
     }
     async function load(){
-      page=0;rows=[];loading=true;draw('正在翻开农场手记…');
+      page=0;rows=[];entries=[];loading=true;draw('正在翻开农场手记…');
       try{
         const data=await root.BoxAPI.request('/api/farm/activity',{adoptProfile:false});
         if(!current())return;
         if(!Array.isArray(data.events)||data.events.length>20||!Number.isSafeInteger(data.serverTime))throw new Error();
-        rows=data.events.map(row=>activityRow(row,data.serverTime));
+        entries=data.events;
+        rows=entries.map(row=>activityRow(row,data.serverTime,inspect));
         if(rows.some(row=>!row))throw new Error();
         loading=false;draw();
       }catch(error){

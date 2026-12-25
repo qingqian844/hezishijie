@@ -886,6 +886,12 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-activity-line .farm-activity-openPlot{background-image:url('life/farm-plot.png')}
 .farm-activity-line .farm-activity-friendGift{background-image:url('UI/gui/gift.png')}
 .farm-activity-line .farm-activity-butterfly{background-image:url('life/early-butterflies.svg');background-size:400% 100%;background-position:left}
+.farm-activity-when{flex:none;display:grid;justify-items:center;align-content:center;gap:2px}
+.farm-activity-plant{min-width:82px;padding:1px 9px;border:1px solid #7a8726;border-radius:14px;background:linear-gradient(#eeff9b,#bfd753);font:700 14px/22px 'Microsoft YaHei',sans-serif;color:#3c5211;cursor:pointer}
+.farm-activity-plant:is(:hover,:focus-visible){outline:2px solid #be7b1d;outline-offset:1px}
+.farm-activity-plant:disabled{cursor:default;background:#efe7ba;color:#776441;border-color:#bead6f}
+.farm-activity-line .farm-activity-friendSun{background-image:url('life/field/sun.svg')}
+.farm-activity-line .farm-activity-friendWater{background-image:url('life/field/water.svg')}
 .farm-activity-line .farm-activity-closeWater{background-image:url('life/field/farm-drop.svg')}
 .farm-activity-line .farm-activity-level{background-image:url('life/field/farm-sun.svg')}
 .farm-activity-empty{font-size:17px;display:grid;place-items:center;min-height:100%;text-align:center}

@@ -17,6 +17,7 @@ import {createStationInteractionStore} from './station-interaction-store.mjs';
 import {createPostalStore} from './postal-store.mjs';
 import {createFeedbackStore} from './feedback-store.mjs';
 import {createPlayerReports} from './player-reports.mjs';
+import {installActivityStarts} from './farm-activity.mjs';
 import {createSocialStore} from './social-store.mjs';
 import {createSpiritTreasureStore} from './spirit-treasure.mjs';
 import {createSpiritStore} from './spirit-store.mjs';
@@ -461,6 +462,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   }
   const reports=createPlayerReports({db,one,run,transaction,now,requireProfile});
   const social=createSocialStore({unity:season.unity,db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks,isHomeLocked:life.isHomeLocked});
+  installActivityStarts(db);
   const camera=createCameraStore({db,requireProfile,getLiveActor,now,transaction,persist,isDeploymentDraining});
   const knights=createKnightStore({db,requireProfile,getLiveActor,now,transaction,persist});
   const driving=createDrivingStore({db,one,run,transaction,requireProfile,persist,getLiveActor});
