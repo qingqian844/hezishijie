@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=['local-farm-art.js','local-farm-center.js','local-farm-pollen.js','local-farm-prince.js','local-farm-talent.js','local-farm-fortune.js','local-farm-deer.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
+const source=['local-farm-art.js','local-farm-center.js','local-farm-pollen.js','local-farm-prince.js','local-farm-talent.js','local-farm-fortune.js','local-farm-deer.js','local-farm-yam.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const catalogue={crops:[
   {id:'22000002',key:'strawberry',name:'草莓',level:1,seedPrice:12,sellPrice:9,growthMs:45000,yield:2,xp:2},
@@ -1092,10 +1092,10 @@ test('麋鹿的心愿 · 不完整的配方、日期、库存或期限不显示�
  }
 });
 
-async function enterForCare({water=1,sun=0,live=true}={}){
+async function enterForCare({water=1,sun=0,live=true,yam}={}){
   const e=setup(),host='TEST-2',owner={account:host,name:'小农夫'},server=20;
   const room={scene:'farm',owner:host,server};
-  const bag={water,sun,magicCrystals:2,butterflies:[]};
+  const bag={water,sun,magicCrystals:2,butterflies:[],...(yam?{yam}:{})};
   e.context.BoxOnline={ready:live,room};Object.assign(e.profile,{server,visitOwner:host});
   const field={...makeFarm(),owner,magicCrystals:777};
   const cropId='22000002',plantedAt=99000,readyAt=144000;
@@ -1343,5 +1343,65 @@ test('培育中心 · 回执的作物、费用、站台、兑换数量或库存�
       assert.equal(e.profile.coins,3000);assert.match(e.get('.farm-notice').textContent,/培育中心回执未核实/);
       assert.equal(label(e,'去仓库播种果冻布丁'),undefined);
     }
+  }
+});
+
+async function openYam(options={}){
+  const yam={owner:'TEST-2',server:20,actor:'TEST-1',present:true,round:0,until:600000,end:14400000,stones:1,
+    limit:99,quoteHash:'a'.repeat(64),stock:{white:2,red:0,purple:0,three:0,five:1,seven:0},...options};
+  const state=await enterForCare({yam}),{e,bag,field}=state;
+  const respond=req=>{
+    const {action,confirmed,requestId,...body}=req.options.body;
+    const stock={...yam.stock,white:1};
+    return {profile:{...e.profile,inventory:{items:[['日光石','12151',3],['日光石','12151',3]]}},
+      receiptId:'receipt',requestId,replayed:false,serverTime:100002,
+      yamExchange:{...body,actor:'TEST-1',before:2,after:1,itemId:'12151',stonesBefore:1,stonesAfter:2},
+      targetFarm:field,farm:{...makeFarm(),pollen:{stock}},
+      viewerResources:{...bag,yam:{...yam,stock,stones:2,quoteHash:'b'.repeat(64)}}};
+  };
+  return {...state,respond,pick:text=>label(e,text).click()};
+}
+
+test('地瓜 · 只列访客花粉，五色可取消，白粉单确认和断线重试使用同一收据',async()=>{
+  const {e,respond,pick,posts}=await openYam();
+  pick('迷路的地瓜');assert.ok(label(e,'七色花粉').disabled);
+  pick('五色花粉');assert.ok(label(e,'＋').disabled);pick('换 1 颗日光石');
+  assert.match(e.get('.farm-yam-review').textContent,/五色花粉/);
+  pick('再想想');pick('白色花粉');pick('最多');pick('换 2 颗日光石');
+  assert.match(e.get('.farm-yam-left').textContent,/2 → 0/);pick('再想想');pick('−');
+  pick('换 1 颗日光石');assert.equal(posts().length,0);
+  const btn=label(e,'确认兑换');btn.click();btn.click();
+  assert.equal(posts().length,1);const req=posts()[0],body=req.options.body;
+  assert.deepEqual({...body},{action:'yamStone',kind:'white',quantity:1,confirmed:true,owner:'TEST-2',
+    server:20,round:0,quoteHash:'a'.repeat(64),requestId:body.requestId});
+  assert.match(body.requestId,/^[a-f0-9-]{36}$/);
+  req.reject(new Error('断线'));await settle();assert.equal(posts().length,2);
+  assert.deepEqual(posts()[1].options.body,body);
+  posts()[1].resolve({...respond(req),replayed:true});await settle();
+  assert.match(e.get('.farm-yam-received').textContent,/核对原收据.*日光石 \+1/);
+  pick('继续兑换');assert.match(e.get('.farm-yam-head').textContent,/日光石 2 颗/);
+});
+
+test('地瓜 · 空库存与错过相遇只提示，切场景和过期时作废确认按钮',async()=>{
+  for(const state of [{present:false},{limit:0},{stock:{white:0,red:0,purple:0,three:0,five:0,seven:0}}]){
+    const {pick,e,posts}=await openYam(state);pick('迷路的地瓜');
+    assert.ok(!label(e,'换 1 颗日光石'));assert.ok(!posts().length);
+  }
+  for(const cause of ['expired','room','owner']){
+    const {pick,e,posts,room}=await openYam();
+    pick('迷路的地瓜');pick('换 1 颗日光石');const old=label(e,'确认兑换');
+    if(cause==='expired')e.tick(500000);
+    if(cause==='room')room.server=1;
+    if(cause==='owner')e.api.setOwner('TEST-3');
+    old.click();assert.equal(posts().length,0);
+  }
+});
+
+test('地瓜 · 回执换色、少入背包或当前花粉数量不符时不报成功',async()=>{
+  for(const change of [r=>r.yamExchange.kind='red',r=>r.profile.inventory.items.pop(),r=>r.farm.pollen.stock.white=2,r=>r.yamExchange.after=0,r=>r.requestId='old']){
+    const {e,pick,respond,posts}=await openYam();
+    pick('迷路的地瓜');pick('换 1 颗日光石');pick('确认兑换');
+    const result=respond(posts()[0]);change(result);posts()[0].resolve(result);await settle();
+    assert.ok(!e.get('.farm-yam-received'));assert.match(e.requests.at(-1).url,/farm\?owner=TEST-2/);
   }
 });

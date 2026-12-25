@@ -1552,3 +1552,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 沿用 /api/garage/pk。只在日光石当期的好友完赛收据内给本人返回 receipt.sunStone，含 year、start、end、itemId、amount、full、after。用 readyAt 判断日期，时间为毫秒。amount 为 0 或 1，after 是当场结算后的普通日光石数量，非实时背包总数。没有单独抽取或支付指令。既有完赛收据不追授。
 - 服务器以本场编号和各自账号固定本机抽取结果。PK 完赛、两张私人收据、背包和任务在同一事务中落库。奖励用单件普通道具 12151，七大大只处理普通未堆叠记录。背包满且本场命中时 full 为 true 且 amount 为 0，允许两车正常结算。
+
+### 迷路的地瓜（第 571 批）
+
+- GET /api/farm?owner=好友账号 在相应时间向实际访客返回 viewerResources.yam，含 actor、owner、server、round、until、end、present、reconstructed。round、until 为本轮起止毫秒，end 为当日结束时间。相遇时另有个人 stock、stones、limit 和 quoteHash。主人农场快照不含访客的花粉。
+- POST /api/farm/action 增加 yamStone。传 owner、server、round、kind、quantity、quoteHash、confirmed 为 true 和 UUID requestId。按当前会话、站点、好友关系、保存位置及实时房间校验，报价对应当轮的库存、空位和历史兑换笔数。花粉、普通物品 12151 和 farm_receipts 一次提交，返回 yamExchange 的 before、after、stonesBefore、stonesAfter 以及最新双端快照。断线后同一访客在原好友农场可用原单核对，跨轮不重复扣款或发奖。

@@ -72,6 +72,12 @@
     current:panel=>active&&!!farm&&!!modal&&modal===panel.parentNode&&viewOwner()===String(farm.owner.account),
     area:()=>layer?.querySelector('.farm-features')
   });
+  const yam=root.createFarmYam?.({
+    make,button,act,open:showYam,time:sourceTime,here:inFriendField,uuid:waterRequestId,refresh,message,
+    get actor(){return actorAccount();},get owner(){return viewOwner();},get server(){return profile.server;},
+    get busy(){return busy;},get visit(){return viewerResources.yam;},paint:()=>renderAdvanced(true),
+    current:panel=>active&&modal&&modal===panel.parentNode&&advancedMode==='yam'&&inFriendField()
+  });
   const deer=root.createFarmDeer?.({
     make,button,act,own:ownFarm,refresh,open:showDeer,uuid:waterRequestId,message,
     get actor(){return actorAccount();},get server(){return Number(seedServer());},
@@ -453,8 +459,9 @@
     if(!farm){message('正在读取农场，请稍后再操作');return false;}
     const studying=action==='startSeedStudy'||action==='exchangeStudiedSeeds';
     const helping=action==='friendWater'?'water':action==='friendSun'?'sun':'';
-    if(helping&&(!inFriendField()||body.owner!==viewOwner()||profile.server!==body.server))return false;
-    if(!ownFarm()&&!helping&&!['butterfly','closeWater','friendGift'].includes(action)){message('正在拜访好友，田地由主人打理');return false;}
+    const trading=action==='yamStone';
+    if((helping||trading)&&(!inFriendField()||body.owner!==viewOwner()||profile.server!==body.server))return false;
+    if(!ownFarm()&&!helping&&!trading&&!['butterfly','closeWater','friendGift'].includes(action)){message('正在拜访好友，田地由主人打理');return false;}
     if(['buy','sow'].includes(action)&&!seedActionAllowed(action,body))return false;
     // A GET started before this write must not overwrite the acknowledged crop
     // with an older snapshot when responses arrive in a different order.
@@ -477,14 +484,16 @@
       let result;
       try{result=await send();}
       catch(error){
-        if((!helping&&!studying)||error.status||!contextValid(token,actor,owner)||
-           (helping?!inFriendField():!ownFarm())||profile.server!==body.server)throw error;
+        if((!helping&&!trading&&!studying)||error.status||!contextValid(token,actor,owner)||
+           (helping||trading?!inFriendField():!ownFarm())||profile.server!==body.server)throw error;
         result=await send();
       }
       if(!contextValid(token,actor,owner))return false;
       const currentOwner=String(farm?.owner?.account||'');
       const response=result.targetFarm&&String(result.targetFarm.owner?.account)===currentOwner?{...result,farm:result.targetFarm,readOnly:true}:result;
       if(!response.farm||!responseMatches(response,actor,owner))throw Error('操作回执与当前农场不符，请刷新确认');
+      if(trading&&(!inFriendField()||!yam?.matches(result,body)))
+        throw Error('地瓜的收据尚未核实，正在重新读取农场。');
       if(helping&&(!inFriendField()||!careMatches(result,body,helping,actor)))
         throw Error('照料回执未核实，正在重新读取好友的田地。');
       if(action==='friendGift'){
@@ -542,6 +551,7 @@
       if(studying)center.settled(result);
       if(action==='breed')clearBreedTicket(body);
       if(jar&&jar===seedCarry)spentSeeds.add(jar.id);
+      if(trading)yam.done(result);
       accept(response,true);
       const row=['buy','sow'].includes(action)?knownSeed(body.seedId||body.cropId):knownCrop(body.cropId||result.cropId),name=row?.name||'作物';
       const text=result.message||({buy:'买好了'+name+'种子',sow:'种下了'+name,water:'浇水完成，作物正在成长',sun:'洒下了阳光，作物正在成长',harvest:'收获完成，农产品已收入仓库',sell:'出售完成，盒币已到账'})[action];
@@ -594,6 +604,7 @@
       if(action==='buyWater'){waterTickets.delete(actor+':'+body.quantity);if(progressMode==='water')closeModal();}
       return action==='buy'?(response.purchase||true):true;
     }catch(error){if(contextValid(token,actor,owner)){
+      if(trading)yam?.failed(error);
       if(studying)center?.failed(error.status);
       if(action==='deerSeed'||action==='deerDays')deer?.failed(body,error.status);
       if(action==='fortuneBag')fortune?.failed(body,error.status);
@@ -602,7 +613,7 @@
         itemTickets.delete(saleKey());
         if(itemDialog&&modal===itemDialog.screen)itemDialog.error=error.message||'出售失败，请重试';
       }
-      if(action==='sellAll'&&[400,403,409].includes(error.status))saleTickets.delete(saleKey());if(action==='breed'&&[400,403,409].includes(error.status)){clearBreedTicket(body);if(String(error.code||'').includes('QUOTE')){crops=[];catalogTask=null;loadCatalog().then(()=>{if(active&&actor===actorAccount())renderAdvanced(true);}).catch(()=>{});}}message(checkingHarvest?'收获结果暂未确认，请刷新农场核对':error.message||'操作失败，请重试',true);reconcile=studying||!!helping||!!jar||!checkingHarvest&&(['claimTask','collectSun','boost','remove','harvest','sellAll','sell','openPlot','collectPollen','slowButterfly','butterfly','summonButterfly','openButterflySlot','talentSeed','fortuneBag','deerSeed','deerDays','princeSeeds','princeEgg','princeGift','startStarStudy','exchangeStarSeeds','friendGift'].includes(action)||['WATER_CAPACITY','INSUFFICIENT_FUNDS','FARM_PLANT_CHANGED','POLLEN_REQUIRED'].includes(error.code));}return false;}
+      if(action==='sellAll'&&[400,403,409].includes(error.status))saleTickets.delete(saleKey());if(action==='breed'&&[400,403,409].includes(error.status)){clearBreedTicket(body);if(String(error.code||'').includes('QUOTE')){crops=[];catalogTask=null;loadCatalog().then(()=>{if(active&&actor===actorAccount())renderAdvanced(true);}).catch(()=>{});}}message(checkingHarvest?'收获结果暂未确认，请刷新农场核对':error.message||'操作失败，请重试',true);reconcile=trading||studying||!!helping||!!jar||!checkingHarvest&&(['claimTask','collectSun','boost','remove','harvest','sellAll','sell','openPlot','collectPollen','slowButterfly','butterfly','summonButterfly','openButterflySlot','talentSeed','fortuneBag','deerSeed','deerDays','princeSeeds','princeEgg','princeGift','startStarStudy','exchangeStarSeeds','friendGift'].includes(action)||['WATER_CAPACITY','INSUFFICIENT_FUNDS','FARM_PLANT_CHANGED','POLLEN_REQUIRED'].includes(error.code));}return false;}
     finally{
       if(meter){
         if(planted){meter.dataset.done='true';setTimeout(()=>meter.remove(),820);}
@@ -1857,7 +1868,7 @@
     load();
   }
   function renderFeatures(){
-    if(!layer||!farm)return;const signature=JSON.stringify([farm.tap,farm.visitors,farm.pollen?.flights,farm.friendGift,farm.prince,farm.talentGarden,farm.fortuneGarden,farm.deer,busy,ownFarm()]);if(signature===featureSignature)return;featureSignature=signature;
+    if(!layer||!farm)return;const signature=JSON.stringify([farm.tap,farm.visitors,farm.pollen?.flights,farm.friendGift,viewerResources.yam,inFriendField(),farm.prince,farm.talentGarden,farm.fortuneGarden,farm.deer,busy,ownFarm()]);if(signature===featureSignature)return;featureSignature=signature;
     layer.querySelector('.farm-features')?.remove();const features=make('div','farm-features');
     const faucet=button('farm-scene-feature farm-faucet','关闭漏水水龙头',()=>act('closeWater',ownFarm()?{}:{owner:String(farm.owner.account)}));faucet.disabled=busy||!farm.tap?.leaking;faucet.dataset.leaking=String(!!farm.tap?.leaking);
     if(farm.tap?.leaking)faucet.append(make('span','farm-leak-drop'));
@@ -1866,7 +1877,7 @@
     for(const [control,label] of [[faucet,farm.tap?.leaking?'关闭漏水水龙头':'水龙头已经关好了'],[study,'种子研究所'],[butterflies,'蝴蝶之家']]){
       control.addEventListener('pointerenter',()=>{if(!tip||drawer||modal)return;hideTip();tip.textContent=label;tip.style.left=(control===faucet?812:control===study?178:316)+'px';tip.style.top=(control===faucet?125:415)+'px';tip.hidden=false;});control.addEventListener('pointerleave',hideTip);features.append(control);
     }
-    pollen?.features(features);prince?.entry(features);garden?.entry(features);fortune?.entry(features);deer?.entry(features);visitGift(features);
+    pollen?.features(features);prince?.entry(features);garden?.entry(features);fortune?.entry(features);deer?.entry(features);visitGift(features);yam?.entry(features);
     const guide=button('farm-scene-feature farm-guide-hotspot','农场攻略',()=>{if(!ownFarm()){message('请回自己的农场查看攻略');return;}preparePanel();closeModal();closeDrawer();root.BoxFarmGuide?.open?.();});guide.title='农场攻略';guide.disabled=busy;
     const delivery=button('farm-scene-feature farm-delivery-hotspot','农场送货',()=>{if(!ownFarm()){message('请回自己的农场送货');return;}preparePanel();closeModal();closeDrawer();root.BoxFarmDelivery?.open?.();});delivery.title='农场送货';delivery.disabled=busy;
     if(ownFarm()){
@@ -1884,6 +1895,10 @@
   function showTalentGarden(){
     if(!active||busy||!ownFarm()||!farm?.talentGarden||!garden)return false;
     preparePanel();closeDrawer();progressMode='';hideTip();garden.reset();advancedMode='talent';renderAdvanced(true);return true;
+  }
+  function showYam(){
+    if(!active||busy||!inFriendField()||!viewerResources.yam||!yam)return false;
+    preparePanel();closeDrawer();progressMode='';hideTip();yam.reset();advancedMode='yam';renderAdvanced(true);return true;
   }
   function showDeer(){
     if(!active||busy||!ownFarm()||!farm?.deer||!deer)return false;
@@ -1926,10 +1941,11 @@
     if(!active||!farm||!advancedMode)return;const mode=advancedMode;
     const signature=JSON.stringify([mode,selectedRecipe,selectedFriend,farm.butterflies,farm.pollen,mode==='slow'?farm.visitors:null,farm.breeding,farm.prince,farm.talentGarden,farm.fortuneGarden,farm.deer,farm.starStudy,farm.seedCenter,farm.produce,farm.supplies,farm.seeds,farm.magicCrystals,profile.coins,recipes.map(recipe=>[recipe.id,recipe.pricingVersion,recipe.coinFee,recipe.quoteHash]),breedTickets.get(breedKey(selectedRecipe)),viewerResources,friendChoices,busy,ownFarm()]);
     if(!force&&modal?.dataset.signature===signature)return;
-    const title=mode==='deer'?'麋鹿的心愿':mode==='fortune'?'财气到 · 摇钱树':mode==='talent'?'达人种子大兑换':mode==='prince'?'王子的使命':mode==='star'?'满天星培育':mode==='center'?'种子培育中心':mode==='study'?'种子研究所':mode==='slow'?'来访的蝴蝶':'蝴蝶之家';
+    const title=mode==='yam'?'迷路的地瓜':mode==='deer'?'麋鹿的心愿':mode==='fortune'?'财气到 · 摇钱树':mode==='talent'?'达人种子大兑换':mode==='prince'?'王子的使命':mode==='star'?'满天星培育':mode==='center'?'种子培育中心':mode==='study'?'种子研究所':mode==='slow'?'来访的蝴蝶':'蝴蝶之家';
     const panel=modalPanel(title);modal.dataset.mode=mode;modal.dataset.signature=signature;
     panel.classList.add('farm-advanced-dialog');panel.append(make('h2','farm-dialog-title',title));
     if(mode==='slow'){pollen?.confirm(panel);return;}
+    if(mode==='yam'){yam?.render(panel);return;}
     if(mode==='deer'){deer?.render(panel);return;}
     if(mode==='fortune'){fortune?.render(panel);return;}
     if(mode==='talent'){garden?.render(panel);return;}

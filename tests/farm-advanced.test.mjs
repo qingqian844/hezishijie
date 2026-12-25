@@ -1276,3 +1276,121 @@ test('培育中心 · 花粉颜色不符、满仓、收据或种子写入失败�
   assert.equal((await post(order)).status,200);
   assert.equal(read().farm.pollen.stock.red,0);
 });
+
+async function meetYam(t){
+  const x=await fixture(t);
+  const start=Date.parse('2033-08-23T13:00:00+08:00'),end=start+4*3600000;
+  x.advance(start-1-x.now());
+  const a=x.user('小房子'),b=x.user('小农庄'),c=x.user('西瓜地');
+  x.friends(a,b);x.friends(a,c);
+  x.patchFarm(a,{pollen:{white:5,red:1,purple:2,three:3,five:4,seven:99}});
+  x.patchFarm(b,{pollen:{red:800}});
+  atFarm(x,a,b);
+  const visit=()=>x.store.getFarm(a.account,b.account);
+  const yam=()=>visit().viewerResources.yam;
+  const order=(kind='white',quantity=2)=>{
+    const {server,round,quoteHash}=yam();
+    return {action:'yamStone',server,owner:b.account,round,kind,quantity,quoteHash,requestId:randomUUID(),confirmed:true};
+  };
+  const reject=async(body,status=409,code)=>{
+    const before=x.snapshot(),result=await x.request(a,body);
+    assert.equal(result.status,status,JSON.stringify(result.body).slice(0,145));
+    if(code)assert.equal(result.body.code,code);
+    assert.equal(x.snapshot(),before);
+  };
+  function find(){
+    x.advance(start-x.now());
+    if(!yam().present)x.advance(600000);
+    return order();
+  }
+  return {a,b,c,start,end,x,visit,yam,order,find,reject};
+}
+
+test('迷路的地瓜 · 13 点至 17 点仅七天下午，访客跨站刷新不能重抽，主人的库存不出门',async t=>{
+  const {a,b,start,x,yam,visit}=await meetYam(t);
+  assert.equal(yam(),undefined);
+  for(let d=0;d<7;d++){
+    const time=start+d*86400000;
+    x.advance(time-x.now());const first=yam();
+    assert.equal(first.round,time);assert.equal(first.until,time+600000);
+    assert.equal(first.end,time+14400000);
+    x.advance(599999);assert.deepEqual(yam(),first);
+    for(const server of [20,1]){
+      x.store.savePosition(a.account,{scene:'farm',visitOwner:b.account,server});
+      assert.equal(yam().present,first.present);assert.equal(yam().server,server);
+    }
+    x.advance(1);const second=yam();
+    assert.equal(second.present,!first.present);
+    assert.equal((first.present?first:second).stock.red,1);
+    assert.equal((first.present?second:first).stock,undefined);
+    x.advance(13800000-1);assert.equal(yam().present,second.present);
+    x.advance(1);assert.equal(yam(),undefined);
+  }
+  x.advance(start+7*86400000-x.now());assert.equal(yam(),undefined);
+  x.advance(Date.parse('2034-08-24T14:00+08:00')-x.now());assert.ok(yam());
+  assert.equal(visit().farm.pollen,undefined);
+  assert.equal(x.store.getFarm(b.account).viewerResources.yam,undefined);
+  atFarm(x,a);assert.equal(yam(),undefined);
+});
+
+test('迷路的地瓜 · 六色分开选，双页只换一次，重开原档和过期后可核对旧收据',async t=>{
+  const {a,b,x,yam,find,order,reject,end}=await meetYam(t);
+  const first=find(),items=x.store.getProfile(a.account).inventory.items.length;
+  const host=()=>x.db.prepare('SELECT data FROM farms WHERE account=?').get(b.account).data;
+  const other=host(),before=x.store.getProfile(b.account);
+  const pair=await Promise.all([first,{...first,requestId:randomUUID()}].map(body=>x.request(a,body)));
+  const paid=pair.find(row=>row.status===200)?.body,body=paid?.requestId===first.requestId?first:{...first,requestId:paid?.requestId};
+  assert.equal(pair.find(row=>row.status===409)?.body.code,'FARM_YAM_STALE');
+  assert.equal(paid.replayed,false);assert.equal(paid.targetFarm.pollen,undefined);
+  assert.equal(paid.farm.pollen.stock.white,3);
+  assert.deepEqual(paid.profile.inventory.items.slice(items),[['日光石','12151',3],['日光石','12151',3]]);
+  assert.equal(paid.viewerResources.yam.stones,2);
+  assert.equal(host(),other);
+  for(const [kind,n] of Object.entries({white:3,red:1,purple:2,three:3,five:4,seven:99})){
+    const res=await x.request(a,order(kind,n));
+    assert.equal(res.status,200);assert.equal(res.body.yamExchange.after,0);
+  }
+  assert.equal(yam().stones,114);
+  assert.deepEqual(x.store.getProfile(b.account),before);
+  x.advance(end-x.now());
+  const reopened=x.reopen(),state=x.snapshot();
+  const again=reopened.farmAction(a.account,body,a.context);
+  assert.ok(again.replayed);assert.equal(again.receiptId,paid.receiptId);
+  assert.equal(again.viewerResources.yam,undefined);assert.equal(again.farm.pollen.stock.white,0);
+  assert.equal(x.snapshot(),state);
+  await reject({...body,kind:'seven'},409,'FARM_YAM_REUSED');
+  await reject({...body,requestId:randomUUID()},409,'FARM_YAM_AWAY');
+});
+
+test('迷路的地瓜 · 必须当面确认、仍在同一轮，余额不够、储物满、换站或离开好友均不能扣',async t=>{
+  const {x,a,c,find,order,reject}=await meetYam(t),first=find();
+  for(const patch of [{kind:'gold'},{quantity:0},{quantity:100},{quantity:1.2},{quantity:'1'},{confirmed:1},{round:null},{requestId:'x'},{stones:99},{price:0}])
+    await reject({...first,...patch},400);
+  await reject(order('red',2),409,'FARM_YAM_STOCK');
+  await reject({...first,quoteHash:'0'.repeat(64)},409,'FARM_YAM_STALE');
+  await reject({...first,server:20},409,'FARM_YAM_ROOM');
+  const live=x.live.get(a.account);
+  for(const patch of [{owner:c.account},{teamId:1},{sessionId:'old'},{scene:'1'},{server:20}]){
+    x.live.set(a.account,{...live,...patch});
+    await reject(first,409,'FARM_YAM_ROOM');
+  }
+  x.live.set(a.account,live);
+  await reject({...first,owner:c.account},409,'FARM_YAM_ROOM');
+  x.advance(600000);await reject(first,409,'FARM_YAM_AWAY');
+  x.advance(600000);await reject(first,409,'FARM_YAM_AWAY');
+  const put=x.db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.items',json(?)) WHERE account=?");
+  put.run(JSON.stringify(Array(9999).fill(['日光石','12151',3])),a.account);
+  await reject(order(),409,'FARM_YAM_FULL');
+  assert.equal((await x.request(a,order('seven',1))).status,200);
+  await reject(order('white',1),409,'FARM_YAM_FULL');
+});
+
+test('迷路的地瓜 · 落库故障后库存与收据一起回滚，原单可以重试',async t=>{
+  const {x,a,find}=await meetYam(t),first=find();
+  const before=x.snapshot();
+  x.db.exec("CREATE TRIGGER yam_stop BEFORE UPDATE ON farms BEGIN SELECT raise(ABORT,'yam_stop'); END");
+  assert.throws(()=>x.store.farmAction(a.account,first,a.context),/yam_stop/);
+  assert.equal(x.snapshot(),before);
+  x.db.exec('DROP TRIGGER yam_stop');
+  assert.equal(x.store.farmAction(a.account,first,a.context).yamExchange.stonesAfter,2);
+});
