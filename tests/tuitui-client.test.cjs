@@ -29,13 +29,15 @@ function book(){
   for(const [,id] of html.matchAll(/id="([^"]+)"/g))elements[id]=Object.assign(new Node('div'),{root:true});
   const dialog=elements.tuitui;
   const doc={getElementById:id=>elements[id],createElement:tag=>new Node(tag)};
-  const win={BoxTuituiFace:{
+  const adopted=[];
+  const win={BoxAPI:{adopt:p=>adopted.push(p)},BoxTuituiFace:{
     draw(pixels){return Object.assign(new Node('canvas'),{pixels});},
     editor({page,save,button,cancel}){
       page.append(button('保存头像',()=>save('A'.repeat(14400))),button('取消上传',cancel));
       return ()=>{};
     }
   }};
+  vm.runInNewContext(readFileSync(base+'family-topic.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'sports-topics.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'tuitui.js','utf8'),{window:win,document:doc});
   const app=win.BoxTuitui.book({dialog,valid:()=>valid,profile:()=>({...own}),nonce:randomUUID,
@@ -54,7 +56,7 @@ function book(){
     const body=calls.at(-1).body,card={...empty,earnedAt:now,text:body.text,version:1};
     return {...reply(card),receipt:{action:'post',requestId:body.requestId,badge:'dream',awarded:true,server:20,at:now,version:1}};
   };
-  return {app,dialog,e:elements,open,preview,fill,get,click,calls,all,resolve,reject,response,expire:()=>valid=false};
+  return {adopted,app,dialog,e:elements,open,preview,fill,get,click,calls,all,resolve,reject,response,expire:()=>valid=false};
 }
 test('推推册 · 回到话题保留草稿和输入计数，预览不发布，确认双击与断线使用同一张收据',async()=>{
   const g=book();await g.open();
@@ -215,4 +217,82 @@ test('话题响应拒绝其他账号、错周、越界和额外公开字段，�
  const g=book();await g.open();g.e.ttScores.onclick();g.e.ttMail.onclick();
  await g.resolve(matches());assert.ok(g.get('去看勋章'));assert.ok(!g.get('晒成绩'));
  g.e.ttScores.onclick();g.e.ttClose.onclick();await g.resolve(matches());assert.ok(!g.dialog.open&&!g.get('晒成绩'));
+});
+
+// A public family discussion has no access to the private badge draft.
+const topicStart=Date.parse('2016-05-31T00:00:00+08:00'),week=7*86400000;
+function family(){
+  return {...own,period:topicStart,current:topicStart,annual:true,now:topicStart+60000,
+    end:topicStart+week,open:true,eligible:true,blocked:false,entries:[],winners:[],feed:[],
+    dates:[{period:topicStart}],number:null,pages:1,page:1,finished:null,result:null};
+}
+const textPair={tactic:'等大家心情平静下来',reason:'可以听清对方的话'};
+
+test('六一话题 · 草稿预览和退回修改都不上传，断线按原收据核对，公开墙不读私人梦境',async()=>{
+  const g=book();await g.preview('小鸟躲在树上');g.e.ttFamily.onclick();
+  assert.equal(g.calls.at(-1).path,'/api/tuitui/family');
+  const v=family();await g.resolve({family:v});
+  g.click('预览投稿');assert.match(g.e.ttNotice.textContent,/办法和理由/);
+  for(const [key,s] of [['我的办法',textPair.tactic],['我的理由',textPair.reason]]){
+    const field=g.all().find(n=>n['aria-label']===key);field.value=s;field.oninput();
+  }
+  assert.equal(g.e.ttNotice.textContent,'');g.click('预览投稿');g.click('继续修改');
+  assert.equal(g.all().find(n=>n['aria-label']==='我的理由').value,textPair.reason);
+  g.click('预览投稿');assert.equal(g.calls.length,2);
+  const yes=g.get('同意展示并投稿');yes.onclick();yes.onclick();assert.equal(g.calls.length,3);
+  const b=g.calls.at(-1).body;
+  assert.ok(b.confirmed&&b.publish);assert.equal(b.action,'post');assert.equal(b.tactic,textPair.tactic);
+  assert.ok(!JSON.stringify(b).includes('小鸟'));
+  await g.reject(Error('断线'));g.click('核对原收据');assert.strictEqual(b,g.calls.at(-1).body);
+  const id=randomUUID(),r={requestId:b.requestId,action:'post',id,at:v.now,changed:false,period:v.period,server:v.server};
+  v.entries=[{...textPair,id,state:'pending',submitted:v.now}];v.number=8;
+  await g.resolve({receipt:r,family:v,replayed:true});assert.ok(g.get('撤回'));
+  g.click('话题墙');assert.ok(!g.get(b.tactic));g.click('我的投稿');g.click('撤回');g.click('保留投稿');
+  assert.ok(g.get(b.tactic));g.e.ttList.onclick();g.click('重温旧梦');g.click('打开话题');
+  assert.equal(g.all().find(n=>n.className==='ttDraft').value,'小鸟躲在树上');
+});
+
+test('六一话题 · 拒绝额外公开字段、跨期串稿和迟到的响应，切页与关窗均清空未发送文字',async()=>{
+  for(const bad of [v=>v.server++,v=>v.current-=week,v=>v.period++,v=>v.feed[0].account=own.account,
+    v=>v.feed[0].submitted=v.end,v=>v.feed[0].number=0,v=>v.winners=[{number:1,total:1,rank:1}],
+    v=>v.dates.push({...v.dates[0]}),v=>v.blocked=true]){
+    const g=book();await g.open();g.e.ttFamily.onclick();const v=family();
+    v.feed=[{number:5,...textPair,submitted:v.now}];bad(v);await g.resolve({family:v});
+    assert.ok(g.get('重读本期'));assert.ok(!g.get('预览投稿'));
+  }
+  const g=book();await g.open();g.e.ttFamily.onclick();g.e.ttMail.onclick();
+  await g.resolve({family:family()});assert.ok(g.get('去看勋章'));assert.ok(!g.get('预览投稿'));
+  g.e.ttFamily.onclick();await g.resolve({family:family()});
+  const field=g.all().find(n=>n['aria-label']==='我的办法');
+  field.value=textPair.tactic;field.oninput();g.e.ttScores.onclick();await g.resolve(matches());
+  g.e.ttFamily.onclick();await g.resolve({family:family()});
+  assert.equal(g.all().find(n=>n['aria-label']==='我的办法').value,'');
+  g.click('刷新本期');g.e.ttClose.onclick();
+  await g.resolve({family:family()});assert.ok(!g.dialog.open&&!g.get('预览投稿'));
+});
+
+test('六一话题 · 公布后明示确认才领奖，金额、盒帽、作者、站台或排名与回执不符均不更新角色',async()=>{
+  const g=book();await g.open();g.e.ttFamily.onclick();
+  const v=family();v.current+=week;v.now+=week;v.finished=v.now-10;v.open=false;
+  v.number=6;v.dates=[{period:v.current},{period:v.period,finished:true,unclaimed:true}];
+  v.winners=[{number:6,rank:3,total:2}];
+  v.result={...v.winners[0],period:v.period,excellent:true,winner:true,eligible:true,disqualified:false};
+  const active={...family(),period:v.current,current:v.current,end:v.current+week,annual:false,now:v.now,dates:v.dates};
+  await g.resolve({family:active});const select=g.get('选择话题日期');
+  select.value=String(v.period);select.onchange();assert.equal(g.calls.at(-1).body.action,'read');
+  await g.resolve({family:v});g.click('领取本轮奖励');g.click('返回结果');assert.equal(g.calls.length,3);
+  g.click('领取本轮奖励');g.click('确认领取');const b=g.calls.at(-1).body;
+  const r={period:v.period,action:'claim',at:v.now,server:v.server,requestId:b.requestId,
+    before:3000,after:3520,base:520,hat:'10083',bonus:0,changed:true};
+  const profile={...own,revision:5,coins:3520,inventory:{caps:[['10083','响铛铛',0,'Infinity']]}};
+  v.result.claim={...r};delete v.dates[1].unclaimed;
+  const data={family:v,profile,receipt:r,replayed:false};
+  for(const bad of [x=>x.profile.inventory.caps=[],x=>x.profile.account='8000012',x=>x.profile.server--,
+    x=>x.profile.coins++,x=>x.receipt.requestId=randomUUID(),x=>x.family.result.claim.base=0,
+    x=>x.family.winners[0].rank=1,x=>x.family.result.rank=4,x=>x.receipt.bonus=5000]){
+    const y=structuredClone(data);bad(y);await g.resolve(y);assert.equal(g.adopted.length,0);
+    g.click('核对原收据');assert.strictEqual(g.calls.at(-1).body,b);
+  }
+  await g.resolve({...data,replayed:true});assert.deepEqual(g.adopted,[profile]);
+  assert.ok(g.get('已领取　响铛铛 × 1　盒币 3000 → 3520'));assert.ok(!g.get('领取本轮奖励'));
 });

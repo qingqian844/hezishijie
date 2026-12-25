@@ -1721,3 +1721,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/gift-castle 仅限当前会话的中央车站。返回 profile、serverTime、boxCrystals 和 castle。mode 为 annual、replay 或 ready，start 表示本轮第一天。days 含本轮七个北京时间自然日的免费和加领次数，未开启时为空。trialEnd、limit、free、left、paid 分别表示密使体验到期、免费上限、今日已免费领取、剩余免费机会、今日加领数。stock 标明本地可选道具、原商城盒币价和背包数量。
 - POST /api/gift-castle/action 必须携带当前 dayStart、ticket、confirmed 为 true、独立 requestId、action、item、price。start 为开启重温，item 为 null，price 为 0。claim 是免费领取一件，price 为 0。extra 仅在免费用完时可用，price 必须是 8，确认后即扣 8 盒晶并领取所选道具。钱包按 giftCastle 渠道单独记账，不加商城积分。只有实际新领到礼物才把收据的 changed 设为 true 并通知角色更新，重发不重复通知。
 - gift_castle_receipts 按账号、日期、类型和序号分开保存。请求编号兼容 32 位和带连字符的格式，规范化后唯一。新操作重查当前站台、会话、日期、密使、免费次数、钱包和道具数量。同号原单只返回历史收据和当前状态，不重放库存或余额。背包、钱包、收据共用一个事务，房间不符、超出容量、调整时钟使收据落在未来或写入失败都不会结算新礼物。
+
+### 六一话题（第 601 批）
+
+- GET /api/tuitui/family 需当前会话已进入站台，返回 family。本期为 current，当前查看的轮次为 period（北京时间起始零点的毫秒数）。end 为第八天零点，finished 为实际公布时间。dates 含本期、最近三期已公布的榜单和自己参与的历期。entries 仅本人可见。feed 只含本轮编号、审核后的两段正文和投稿时间。winners 只含名次、编号和有效条数。result 为本人公布后的结果。
+- POST /api/tuitui/family/action 的 read 仅收 period、page 和 action。写操作须带 owner、server、period、confirmed 为 true 和本次 requestId。post 另需 publish 为 true 及 tactic、reason。withdraw 另需本人的稿件 id。claim 将两种奖励一次结算。只有成功领取才改变角色。请求重发只查原收据，写入事务覆盖排名领奖标记、角色和收据。收据不含投稿文字。撤回删去两格正文及判重键，已公布结果独立保留。
+- 评审只在本机命令行运行。用 `node scripts/review-family-topic.mjs 存档路径 list` 查看未公布轮次、匿名编号、状态和稿件 id。把 list 换成 `preview 稿件id 新文件.txt` 在站点目录外单独查阅，文件仅当前用户可读写，请在审完后清理本机预览。通过用 `approve 稿件id`，优秀用 `excellent 稿件id`，违规用 `reject 稿件id`。退回会清除该稿文字并取消作者本轮资格。全部评审完且已截稿后，用 `publish 轮次毫秒数` 公布。没有网页评审入口。
