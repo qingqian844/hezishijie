@@ -158,5 +158,19 @@ export function createDreamMap({db,now,transaction,requireProfile,persist,getLiv
       return view(p,context,s,{receipt,replayed:false});
     });
   }
-  return {getDreamMap,dreamMapAction,dropMapPiece};
+  // Both versions of 迷糊豆 share the original one-time grant. A spent
+  // key is still a completed quest. Keep the map, drops and wallet intact.
+  const beanKey={
+    read(account){
+      const s=read(account);
+      return {claimed:s.beanStep===choices.length,keys:s.keys};
+    },
+    finish(account){
+      if(!db.isTransaction)throw Error('Missing story settlement');
+      const s=read(account);
+      if(s.beanStep===choices.length)return 0;
+      s.beanStep=choices.length;s.keys++;save(account,s);return 1;
+    }
+  };
+  return {getDreamMap,dreamMapAction,dropMapPiece,beanKey};
 }

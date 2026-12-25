@@ -1629,6 +1629,17 @@
       return followClue([['mayor','4','townHall','townHall','mayor'],['louis','3','3','3','lu88West'],
         ['spinach','4','matou','quay','pierSpinach']][step],v);
     }
+    if(rule==='bean'){
+      const from=$('#game2 iframe')?.getAttribute('src');
+      if(!journeyActor(target,true)||scene==='dada'||scene==='divingroom')return;
+      if(v==='book'&&(scene==='4'&&from===dreamMapUrl||scene==='gamehall'&&from===clawUrl)){
+        closeFrame();return openBeanStory();
+      }
+      if(from!==beanUrl)return;
+      if(v==='claw'&&scene==='gamehall'){closeFrame();return openYinweiFrame(clawUrl,'抓娃娃机',scene);}
+      if(!['oasis','5','2','gamehall','4'].includes(v))return;
+      closeFrame();stop();return topTrip(v,v==='4'?openDreamMap:openBeanStory);
+    }
     if(rule==='horn'){
       if(!journeyActor(target,true)||v!=='square'||scene==='dada'||scene==='divingroom'||
         !/^canvas\/horn\/index\.html\?v=video-478#(?:book|show)$/.test($('#game2 iframe')?.getAttribute('src')))return;
@@ -3434,7 +3445,7 @@
     if(!['farm','spiritRoom'].includes(scene)||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamTrial);
   }
-  const dreamMapUrl='canvas/dream-map/index.html?v=video-327';
+  const dreamMapUrl='canvas/dream-map/index.html?v=video-569';
   function openDreamMap(){stop();return openYinweiFrame(dreamMapUrl,'梦境寻宝','4');}
   function visitDreamMap(){
     const p=npcSyncIdentity();
@@ -3477,6 +3488,8 @@
     if(!['4','5','square'].includes(to))return;
     stop();closeAll();return topTrip(to,()=>{if(to==='square')window.BoxStarRain?.open?.();});
   }
+  const beanUrl='canvas/bean-story/index.html?v=video-569',clawUrl='canvas/arcade/index.html?v=video-569';
+  function openBeanStory(){stop();return openYinweiFrame(beanUrl,'迷糊豆',scene);}
   function openHorn(entry='book'){
     if(entry!=='book'&&entry!=='show')return;
     stop();return openYinweiFrame('canvas/horn/index.html?v=video-478#'+entry,'迷音喇叭',scene);
@@ -3628,7 +3641,7 @@
       stop();return openYinweiFrame('canvas/puzzle/index.html?v=video-178','双人拼图',scene);
     }
     if(id==='clawMachine'&&scene==='gamehall'){
-      stop();return openYinweiFrame('canvas/arcade/index.html','抓娃娃机',scene);
+      stop();return openYinweiFrame(clawUrl,'抓娃娃机',scene);
     }
     if(id==='digPoster'&&scene==='spiritRoom')id='spiritTreasure';
     if(window.BoxScenes?.scenes?.[scene]?.sanctuary&&window.BoxSanctuary?.activate(id))return;
@@ -3835,5 +3848,5 @@
   }
   window.addEventListener('box:scenechanged',attachWorldBattles);
   attachWorldBattles();
-  window.BoxGame={openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

@@ -545,6 +545,9 @@
           '回树屋交还幸运蛋','寻找健康蛋',panda.hunt?.won?'去妞妞小庄找健康蛋':'迎战巨蚊兽',
           '回树屋交还健康蛋','已交还三颗福蛋'][panda.step],
         panda.step>=6?'健康蛋 · 冰弹与火球':panda.step>=3?'幸运蛋 · 乘哒哒号登上龙嘴':'智慧蛋 · 每隔三分钟答一题'],
+      ['bean','迷糊豆','openBeanStory','canvas/bean-story/bean.svg',
+        '绿洲里多了一块田。兔子怪怪种的豆子，怎么会出现在米诺的零食袋里？跟着菠菜去找她吧！',
+        '追踪零食袋 · 继续故事','金钥匙一把 · 和城东羊皮卷的简版谜题共用'],
       ['sprintFive','急速前进⑤个人赛','openSprintFive','life/showroom/sprint-five.svg',
         '中央车站发出新挑战！去院子扎梦想泡泡，回农场收甜蜜蜂巢，再到样板房找小木刷。三关要按顺序完成。','每关 51 次 · 可跨天继续',
         '三关点亮后回车站领家具奖杯']
@@ -708,7 +711,7 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
-    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openMirage||root.BoxGame?.openCaptain||root.BoxGame?.openPearlBook||root.BoxGame?.openGalaxyBook||root.BoxGame?.openGlass||root.BoxGame?.openHorn||root.BoxGame?.openSprintFive||root.BoxGame?.openPandaEggs||root.BoxGame?.openCrater||root.BoxGame?.openPlank||root.BoxGame?.openBuzz||root.BoxGame?.openFrog||root.BoxGame?.openDuanwu){
+    if(root.BoxGame?.openMariana||root.BoxGame?.openReporters||root.BoxGame?.openSummer||root.BoxGame?.openMirage||root.BoxGame?.openCaptain||root.BoxGame?.openPearlBook||root.BoxGame?.openGalaxyBook||root.BoxGame?.openGlass||root.BoxGame?.openBeanStory||root.BoxGame?.openHorn||root.BoxGame?.openSprintFive||root.BoxGame?.openPandaEggs||root.BoxGame?.openCrater||root.BoxGame?.openPlank||root.BoxGame?.openBuzz||root.BoxGame?.openFrog||root.BoxGame?.openDuanwu){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();

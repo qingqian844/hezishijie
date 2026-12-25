@@ -29,6 +29,7 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
     click(){if(!this.disabled)this.onclick?.();}
   }
   for(const id of ['toolbar','list','nav','title','hint','counts','stock','rules'])Object.assign(new Element('div'),{id,base:true});
+  if(app==='bean-story')Object.assign(new Element('ol'),{id:'route',base:true});
   if(app==='looking-glass')Object.assign(new Element('b'),{id:'volume',base:true});
   if(app==='water-mirror'){
     for(const id of ['trail','count','page','notice','actions','leave'])Object.assign(new Element(id==='leave'?'button':'div'),{id,base:true});

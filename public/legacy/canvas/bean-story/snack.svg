@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 142" stroke-width="4" stroke-linejoin="round" stroke="#853b2c">
+<title>郊游零食袋</title>
+<defs>
+ <linearGradient id="bag" x2=".1" y2="1"><stop stop-color="#fffba2"/><stop offset=".26" stop-color="#ffdc56"/><stop offset="1" stop-color="#ef8234"/></linearGradient>
+ <pattern id="stripe" width="22" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0H10V24H0Z" fill="#fff7bf" stroke="none"/></pattern>
+</defs>
+<ellipse cx="67" cy="128" rx="56" ry="9" stroke="none" fill="#684242" opacity=".23"/>
+<path fill="url(#bag)" d="M16 10L28 17L40 9L53 17L66 10L79 17L94 10L104 17L118 10L106 60Q124 91 112 125Q65 134 20 125Q9 86 26 60Z"/>
+<ellipse fill="#96332e" cx="67" cy="25" rx="41" ry="7"/>
+<path d="M15 82L111 64L115 84L18 102Z" fill="url(#stripe)" stroke="none"/>
+<path d="M30 42Q64 51 104 42L101 61Q70 72 34 61Z" fill="#d1493a"/>
+<path d="M38 51L46 59L55 53M81 53L90 59L97 52" fill="none" stroke="#fffaad"/>
+<circle cx="68" cy="89" r="24" fill="#fff9ba" stroke="#a04436"/>
+<path d="M68 71L73 82L86 83L77 91L78 104L68 98L57 104L59 91L50 83L62 82Z" fill="#ff764b" stroke="#cc5024" stroke-width="2"/>
+</svg>

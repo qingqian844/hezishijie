@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 112" stroke-linejoin="round" stroke-width="4">
+<title>米诺的小妆匣 · 腮红、金星、小皇冠</title>
+<defs>
+ <radialGradient id="pink"><stop stop-color="#ff6980"/><stop offset=".68" stop-color="#fb4577" stop-opacity=".81"/><stop offset="1" stop-color="#f83775" stop-opacity="0"/></radialGradient>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fffde4"/><stop offset=".4" stop-color="#fff253"/><stop offset=".67" stop-color="#ffb932"/><stop offset="1" stop-color="#ed8836"/></linearGradient>
+</defs>
+<ellipse cx="56" cy="56" rx="56" ry="38" fill="url(#pink)"/>
+<path d="M33 54L28 62M48 49L40 63M61 51L55 61" stroke-linecap="round" stroke-width="6" stroke="#ffdae0"/>
+<path d="M167 10L183 41L219 47L192 71L199 103L167 87L137 103L142 70L117 47L152 42Z" fill="url(#sun)" stroke="#9a4b10" stroke-width="6"/>
+<path d="M168 32L158 52L140 55" fill="none" stroke="#fffef3" stroke-width="6" stroke-linecap="round"/>
+<g fill="url(#sun)" stroke="#973516">
+ <path d="M234 35L260 54L279 17L299 54L325 35L316 86H244Z"/>
+ <path d="M244 80Q280 72 316 80Q328 92 312 97Q281 91 247 97Q231 94 244 80Z"/>
+ <circle cx="234" cy="33" r="7"/><circle cx="326" cy="33" r="7"/><circle cx="279" cy="17" r="8"/>
+</g>
+<path d="M280 45L293 59L280 75L267 59Z" stroke="#ae3273" fill="#ff6895"/>
+</svg>

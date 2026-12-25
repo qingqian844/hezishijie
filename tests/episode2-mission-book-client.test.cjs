@@ -378,10 +378,12 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   first.emit('keydown',{key:'End'});
   assert.equal(e.context.document.activeElement,e.button('急速前进⑤个人赛'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
+  assert.equal(e.context.document.activeElement,e.button('迷糊豆'));
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('寻找福蛋'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('巨坑之谜'));
-  assert.equal(rows(e).length,3);assert.equal(e.button('下一页剧情').disabled,true);
+  assert.equal(rows(e).length,4);assert.equal(e.button('下一页剧情').disabled,true);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('迷音喇叭'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
@@ -509,7 +511,7 @@ test('剧情任务第三页 · 巨坑之谜的摘要只开调查手册，回第�
  const e=await fixture(t),calls=[];e.context.BoxGame.openCrater=()=>calls.push('crater');
  await e.open();const before=clone(e.missions.state);
  e.button('剧情任务').click();e.button('下一页剧情').click();e.button('下一页剧情').click();
- assert.equal(rows(e).length,3);
+ assert.equal(rows(e).length,4);
  assert.equal(e.button('下一页剧情').disabled,true);assert.equal(e.get('.tale-selected'),e.button('巨坑之谜'));
  assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',e.get('.tale-picture').src)));
  const stale=e.button('查看手册');e.button('上一页剧情').click();stale.click();
@@ -529,4 +531,13 @@ test('剧情任务书 · 直达寻找福蛋，右上和公民入口共用一页�
  const old=e.button('查看手册');e.button('巨坑之谜').click();old.click();assert.equal(calls.length,0);
  e.button('寻找福蛋').click();const open=e.button('查看手册');open.click();open.click();
  assert.deepEqual(calls,['book']);assert.deepEqual(clone(e.missions.state),before);
+});
+
+test('剧情任务第三页 · 迷糊豆从郊游日记续读，不占公民任务',async t=>{
+ const e=await fixture(t),calls=[];e.context.BoxGame.openBeanStory=()=>calls.push('bean');
+ await e.open();const before=clone(e.missions.state);
+ e.button('剧情任务').click();e.button('下一页剧情').click();e.button('下一页剧情').click();e.button('迷糊豆').click();
+ assert.equal(e.get('.tale-picture').src,'canvas/bean-story/bean.svg');
+ const open=e.button('查看手册');open.click();open.click();
+ assert.deepEqual(calls,['bean']);assert.deepEqual(clone(e.missions.state),before);
 });

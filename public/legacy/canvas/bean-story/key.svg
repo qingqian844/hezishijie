@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 154 130">
+<title>城东羊皮卷的金钥匙</title>
+<defs>
+ <linearGradient id="k" x2="0" y2="1"><stop stop-color="#fffcd8"/><stop offset=".37" stop-color="#ffdf3e"/><stop offset=".52" stop-color="#fff59a"/><stop offset=".66" stop-color="#ffb808"/><stop offset="1" stop-color="#e9721a"/></linearGradient>
+</defs>
+<g transform="translate(0 6) rotate(-29 76 60)" stroke-linejoin="round">
+ <path stroke="#964723" stroke-width="6" fill-rule="evenodd" fill="url(#k)" d="M44 26C60 9 82 31 71 44H137Q147 44 145 59V84H126V71H117V83H100V66H71C81 87 50 99 42 85C26 96 9 79 16 66C0 61 3 35 21 34C23 17 36 13 44 26ZM44 38A17 17 0 1 0 44 72A17 17 0 1 0 44 38Z"/>
+ <path fill="none" stroke="#fffac0" stroke-linecap="round" stroke-width="5" d="M75 53H134M17 47Q19 42 25 42L33 30"/>
+</g>
+<path fill="#fffef3" stroke="#eda637" stroke-width="2" d="M60 22L67 43L85 49L67 55L60 77L53 55L35 49L53 43ZM130 54L134 67L146 70L134 74L130 90L125 75L114 70L125 66Z"/>
+</svg>

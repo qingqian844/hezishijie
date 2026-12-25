@@ -1541,3 +1541,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 客户端 BoxOnline.spiritRivals() 从已显示在本场景的跟随精灵中取可切磋者，仍只提供 account、name、id、evolutionStage、appearance。BoxOnline.spiritFriends() 仍查好友。两者共用同站、同房、可见、战斗精灵和 BoxSocial.isBlocked(account) 筛选。点击时复查名片，沿用 box:spiritinspect 事件。
 - 未增加网络接口、玩家字段或存档表。卡片本身不发邀请、不代签到、不代设跟随。关闭背包后可用 45 秒内的回场提示。切磋继续由服务端核实同场与双向屏蔽，邀请限 20 秒，出招限 30 秒，30 回合平手。未开战或退出不奖经验。
+
+### 迷糊豆郊游日记（第 569 批）
+
+- GET /api/bean-story 读取当前角色的 profile 与 bean。bean 包含 account、server、scene、step、marks、claw、revision、ticket、claimed、keys。step 从 0 到 5，依次是绿洲找豆、妞妞小庄、BOX 乐园画妆、游戏大棚下爪、安慰、尾声。claimed 和 keys 取自 dream_maps，分别表示是否领过和剩余把数。读取手册不发奖。
+- POST /api/bean-story/action 只收 requestId、ticket、action 及本步字段。field(plots) 选两株，picnic(bag) 找袋子，paint(spot,tool) 每个位置记一笔，comfort(gift) 收尾。服务端核对会话、实时位置、本人站台、进度和当步条件。bean_story 按账号与步骤唯一，重复请求只返回本人原收据，不改资料。没有单独的下爪、跳关或发钥匙指令。
+- POST /api/arcade/action 在所有妆点完成后第一次受理新下爪时，将 caught 和进度写入同一个事务。已领当日水果的练习与空爪也算，旧收据重放不算。停留在安慰一步时 arcade.followRabbit 为 true。领钥匙、更新羊皮卷和写入尾声收据同成同败。旧谜题做了一半可直接接新故事，领过或已用过钥匙都不会补发。

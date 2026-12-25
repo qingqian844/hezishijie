@@ -32,7 +32,7 @@ button.go{position:absolute;top:68px;right:44px;transform:rotate(-5deg);font:bol
 .logbook p{font-weight:bold;font-size:16px}.logbook .key{font-size:17px;color:#825116}
 small{font-weight:bold;color:#804421}#hint{font-size:17px;line-height:1.4;max-width:806px}
 #rules{font-size:14px;max-width:800px}
-#nav button,.logbook button{font-size:18px}
+#nav button,.logbook button{font-size:18px}#nav{gap:9px}#nav button{padding-inline:13px}
 .logbook button{min-width:160px;padding:7px 12px}
 .logbook .last{font-size:15px;color:#165943;background:#dbf4b6;border-radius:20px;padding:3px 10px}
 .story{grid-column:1/-1;padding:12px 22px;gap:11px}

@@ -59,7 +59,7 @@
     if(was('unlock')&&scope&&!wallet.accept?.({boxCrystals:w,profile:p},scope))wallet.refresh?.()?.catch(()=>{});
     if(was('bean'))page=d.beanStep===3?'map':'quest';
     if(page==='quest'&&d.beanStep===3)page='map';
-    $('title').textContent=page==='quest'?'米诺与迷糊豆':'梦境寻宝';
+    $('title').textContent=page==='quest'?'迷糊豆 · 简版谜题':'梦境寻宝';
     $('rules').textContent='本地规则 · 赛车和好友挑战一起累计，每四场前三场各得一张，宝箱按铜、银、金轮换。';
     const back=()=>button(nav,'回到羊皮卷',jump('map'),'quiet');
     if(page==='quest'){
@@ -73,7 +73,7 @@
       }
       list.append(paper);back();
       note(was('bean')&&!r.correct?'再看看线索，换一个试试吧。':'帮助米诺找回方向，解开三道线索可得金钥匙一把。');
-      $('rules').textContent='谜题和对白为本地补做。会自动记住进度，金钥匙只奖励一次。';
+      $('rules').textContent='本机补做的三道谜题和完整剧情共用一把金钥匙。';
     }else if(page==='rules'){
       const paper=el('div',null,'story rules');
       paper.append(el('h2','菠菜的羊皮卷'),el('p','梦里的白胡子爷爷送给菠菜一张羊皮卷。帮他把散落的五张碎片找回来吧！'),
@@ -135,7 +135,8 @@
       note(tip);
       button(nav,'去小车挑战赛',()=>go('race','dreamMap',true));
       button(nav,'去道场挑战',()=>go('endurance','dreamMap',true));
-      if(d.beanStep<3)button(nav,d.beanStep?'继续迷糊豆':'迷糊豆任务',jump('quest'));
+      button(nav,'迷糊豆任务',()=>go('book','bean',true),'accept');
+      if(d.beanStep<3)button(nav,d.beanStep?'继续谜题':'简版谜题',jump('quest'),'quiet');
       button(nav,'寻宝说明',jump('rules'),'quiet');
       button(nav,'刷新',refresh,'quiet');
     }

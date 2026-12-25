@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 112" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<title>胡萝卜与青豌豆</title>
+<defs>
+ <linearGradient id="c" x2=".2" y2="1"><stop stop-color="#ffbf3f"/><stop offset="1" stop-color="#fb6b18"/></linearGradient>
+ <radialGradient id="p" cx=".3" cy=".25" r=".7"><stop stop-color="#f5ff80"/><stop offset="1" stop-color="#88d543"/></radialGradient>
+</defs>
+<path fill="#553a27" opacity=".16" d="M9 98a44 7 0 1 0 88 0a44 7 0 1 0-88 0M118 98a43 7 0 1 0 86 0a43 7 0 1 0-86 0"/>
+<path d="M57 45C3 8 52 7 57 23C58-11 83 9 73 25C107 7 108 45 68 46" fill="url(#p)" stroke="#395b2c"/>
+<path d="M41 36C64 23 89 39 79 64Q65 92 26 99Q18 100 20 91Q22 46 41 36Z" fill="url(#c)" stroke="#813727"/>
+<path d="M29 60L45 67M59 78L48 75M26 78L32 81" stroke="#dc581d"/>
+<path d="M37 52Q49 37 61 43" fill="none" stroke="#fff2b1"/>
+<g stroke="#30542b" fill="url(#p)">
+ <path d="M188 41C172 7 199 9 197 28C224 2 226 55 196 48M190 42Q138 17 120 73Q121 93 141 95Q189 103 203 57Z"/>
+ <path d="M124 74C133 45 175 27 201 48Q175 83 124 74Z" fill="#538b35"/>
+ <circle cx="141" cy="60" r="15"/><circle cx="168" cy="49" r="15"/><circle cx="192" cy="50" r="14"/>
+ <path d="M119 70Q161 86 205 44C212 81 155 127 119 70Z"/>
+</g><path d="M135 57L138 54M162 46L165 43M186 47L188 45" stroke="#fff"/>
+</svg>

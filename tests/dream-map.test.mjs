@@ -167,7 +167,7 @@ test('羊皮卷 · 谜题答错可重选，取消不合成，断网重查同一�
  const cmd=()=>structuredClone(ui.requests.at(-1).body);
  const respond=async()=>ui.reply(act(cmd()));
  assert.equal(ui.requests[0].url,'/api/dream-map');await ui.reply(get());
- press('迷糊豆任务');press('星星糖');await respond();
+ press('简版谜题');press('星星糖');await respond();
  assert.match(ui.byId('hint').textContent,/再看看/);
  for(const label of ['三趾爪印','月牙','石拱桥']){press(label);await respond();}
  assert.equal(read().keys,1);

@@ -17,7 +17,7 @@ function award(rows,id){
   else fail('FULL','背包装不下了，先整理一下吧。');
 }
 
-export function createArcade({db,one,run,transaction,requireProfile,persist,getLiveActor,now}){
+export function createArcade({db,onClaw,followRabbit,one,run,transaction,requireProfile,persist,getLiveActor,now}){
   db.exec(`CREATE TABLE IF NOT EXISTS arcade_claw(
       account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
       day INTEGER NOT NULL, turn INTEGER NOT NULL, stamps INTEGER NOT NULL
@@ -44,7 +44,7 @@ export function createArcade({db,one,run,transaction,requireProfile,persist,getL
     const {account,scene,server}=p,{round,stamps}=state(p);
     const collected=FRUIT.filter((_,i)=>stamps&(1<<i));
     const counts=Object.fromEntries(FRUIT.map(id=>[id,count(p.inventory.items,id)]));
-    return {profile:p,arcade:{account,scene,server,round,collected,counts},...extra};
+    return {profile:p,arcade:{account,scene,server,round,collected,counts,...(followRabbit?.(account)?{followRabbit:true}:{})},...extra};
   }
   function arcadeAction(account,body,ctx){
     const {action,requestId,round,aim}=body||{};
@@ -68,6 +68,7 @@ export function createArcade({db,one,run,transaction,requireProfile,persist,getL
       run(`INSERT INTO arcade_claw(account,day,turn,stamps) VALUES(?,?,?,?)
         ON CONFLICT(account) DO UPDATE SET day=excluded.day,turn=excluded.turn,stamps=excluded.stamps`,
         account,board.day,board.turn+1,board.stamps|bit);
+      onClaw?.(p,ctx,caught);
       const receipt={action,requestId,round,aim,server:p.server,caught,changed};
       run('INSERT INTO arcade_receipts VALUES(?,?,?)',account,requestId,JSON.stringify(receipt));
       // The turn advances on every attempt. Even after the receipt window

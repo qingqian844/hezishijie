@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 362" fill="none">
+<title>夏日郊游道 · 远处的摩天轮</title>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#71d5ee"/><stop offset=".53" stop-color="#fff8ca"/></linearGradient>
+ <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#b4e74d"/><stop offset="1" stop-color="#549b48"/></linearGradient>
+ <g id="cloud" fill="#fffdeb"><path d="M0 28C10 0 34 33 50 15S97-7 104 20Q147 14 150 28Z"/></g>
+ <g id="tree" stroke="#649747" stroke-linecap="round" stroke-width="3">
+  <path d="M1 62V81" stroke="#994e24" stroke-width="7"/>
+  <path d="M-17 62C-43 24 -7 29 0 0C19 18 35 75-17 62Z" fill="url(#leaf)"/>
+  <path d="M-2 30L-1 61M-20 42L-1 56" stroke="#cef671"/>
+ </g>
+ <path id="car" d="M-10 0A10 10 0 0 1 10 0Q9 18 0 15Q-10 14-10 0Z" stroke-width="2"/>
+ <g id="spoke"><path d="M0-84V84M-84 0H84"/></g>
+ <g id="petal" fill="#fff4c3"><circle r="6"/><circle r="6" cx="9"/><circle r="6" cx="4" cy="-7"/><circle cx="4" cy="-2" r="4" fill="#ffa941"/></g>
+</defs>
+<path d="M0 0H520V362H0Z" fill="url(#sky)"/>
+<circle fill="#fff3b7" cx="82" cy="86" r="50"/><circle fill="#ffda74" cx="82" cy="86" r="43"/>
+<use href="#cloud" x="-28" y="80"/><use href="#cloud" x="126" y="35"/><use href="#cloud" x="423" y="9"/>
+<g transform="translate(403 133)" stroke="#d57462" stroke-width="3.5">
+ <circle r="84"/><circle r="68" stroke="#fff5cb" stroke-width="6"/>
+ <use href="#spoke"/><use href="#spoke" transform="rotate(45)"/>
+ <path d="M-38 124L0 0L38 124" stroke="#efaf3d" stroke-width="14"/>
+ <circle r="13" fill="#ffef72"/>
+ <use href="#car" y="-90" fill="#fc6f69"/><use href="#car" x="60" y="-65" fill="#ffe266"/>
+ <use href="#car" x="-60" y="-65" fill="#89b2ea"/><use href="#car" x="-84" y="-6" fill="#ffe266"/>
+ <use href="#car" x="84" y="-6" fill="#fc6f69"/><use href="#car" x="-60" y="53" fill="#fc6f69"/>
+ <use href="#car" x="60" y="53" fill="#89b2ea"/>
+</g>
+<path d="M-2 214Q98 146 310 248Q455 127 525 222V365H0Z" fill="#80c15c"/>
+<use href="#tree" x="45" y="122"/><use href="#tree" x="486" y="142"/><use href="#tree" x="230" y="168"/>
+<path d="M0 241C112 150 260 284 520 219V362H0Z" fill="url(#leaf)"/>
+<path d="M0 271Q134 248 210 286T520 269V362H0Z" fill="#ffda8a"/>
+<path d="M0 289Q91 264 191 301" stroke="#fff6ba" stroke-width="6" stroke-linecap="round"/>
+<use href="#petal" x="35" y="236"/><use href="#petal" x="58" y="253"/><use href="#petal" x="460" y="258"/><use href="#petal" x="481" y="244"/>
+</svg>

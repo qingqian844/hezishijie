@@ -114,6 +114,7 @@ function draw({source,body,el,button,list,nav,note,send,go}){
   const left=button(nav,'◀',()=>nudge(-1),'shift'),down=button(nav,'下爪',drop,'drop'),
     right=button(nav,'▶',()=>nudge(1),'shift');
   left.setAttribute('aria-label','左移一格');right.setAttribute('aria-label','右移一格');
+  if(source.arcade.followRabbit===true)button(nav,'追上兔子怪怪',()=>go('book','bean',true),'accept');
   button(nav,'返回大棚',()=>go(),'quiet');
   machine.onclick=drop;
   live={connected,nudge,drop};

@@ -675,7 +675,7 @@ const tickets=[
  ['puzzle','gamehall','puzzle/index.html?v=video-178'],['soccer','7','soccer/index.html?v=video-208'],
  ['tigerCat','gamehall','tiger-cat/index.html?v=video-191'],['studio','2','dreamFactory/index.html'],
  ['catchbaozi','baozipu','catchbaozi/index.html'],['jiaozi','nongshe','jiaozi/index.html'],
- ['mailhelper','mail','swf/index.html?game=mailhelper'],['claw','gamehall','arcade/index.html'],
+ ['mailhelper','mail','swf/index.html?game=mailhelper'],['claw','gamehall','arcade/index.html?v=video-569'],
  ['pinball','gamehall','pinball/index.html'],['frogjump','7','swf/index.html?game=frogjump'],
  ['digTreasure','snowMount','digTreasure/index.html'],['antguard','termitarium','antguard/index.html'],
  ['rain','7','rainmaking/index.html'],['oasis','oasis','oasis/index.html?v=video-244'],
@@ -1649,7 +1649,7 @@ test('梦想爆爆 · 分榜导航到自家院子，拒绝代扎与来自旧页�
 });
 
 test('城东羊皮卷只能到本人车库，不接受错站、旧页面、代开箱或来自分榜的其他指令',async()=>{
- const url='canvas/dream-map/index.html?v=video-327';
+ const url='canvas/dream-map/index.html?v=video-569';
  for(const [source,here,ok] of [[url,'4',true],[url+'-old','4',false],[url,'1',false]]){
   const {e,scope,frame,send}=sagaRoute(source,here,'dreamMap'),w=e.ctx;
   let ready,opened=0;
@@ -1669,7 +1669,7 @@ test('城东羊皮卷只能到本人车库，不接受错站、旧页面、代�
 });
 
 test('梦境寻宝 · 城东与昆塔好友对战双向导航，拒绝旧窗口、跨服、异地和错误的对战模式',async()=>{
- const map='canvas/dream-map/index.html?v=video-327',dojo='canvas/yinwei/index.html?view=duels&combatMode=kunta';
+ const map='canvas/dream-map/index.html?v=video-569',dojo='canvas/yinwei/index.html?view=duels&combatMode=kunta';
  for(const [src,room,to,destination,valid] of [
   [map,'4','meditationRoom','endurance',true],[dojo,'meditationRoom','4','parchment',true],
   [dojo+'&target=7654321','meditationRoom','4','parchment',true],
@@ -2798,5 +2798,23 @@ test('家具喜来乐 · 特辑、互动记录与样板房互通，只能从样�
   send('14316');send('local-spring-2');send(bed,{account:'wrong'});send(bed,{server:2});send(bed,{scene:'7'});
   assert.equal(scope.frame(),frame);assert.deepEqual(visits,[]);
   send(bed);assert.deepEqual(visits,src===room&&where===scene?[{itemId:bed}]:[]);
+ }
+});
+
+test('迷糊豆 · 旧手册、旁观窗口、代领奖和错误场景不导航，羊皮卷与娃娃机可以返回手册',async()=>{
+ const book='canvas/bean-story/index.html?v=video-569';
+ const map='canvas/dream-map/index.html?v=video-569',claw='canvas/arcade/index.html?v=video-569';
+ for(const [file,scene,dest,next] of [[map,'4','book',book],[claw,'gamehall','book',book],[book,'gamehall','claw',claw]]){
+  const {e,scope,frame,send}=sagaRoute(file,scene,'bean');
+  for(const wrong of [{server:2},{account:'2'},{scene:'5'}])send(dest,wrong);
+  send(dest,{},{source:{}});send(dest,{},{origin:'https://elsewhere.invalid'});
+  send('comfort');send('garage');send('key');assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send(dest);assert.equal(e.requests.length,1);
+  e.requests[0].resolve({profile:{...scope.saved(),scene}});await flush();
+  assert.equal(scope.frame()?.src,next);
+ }
+ for(const [file,scene,dest] of [[book,'2','claw'],[book+'#end','gamehall','4'],[map,'1','book'],[claw,'2','book'],[book,'dada','4']]){
+  const {scope,frame,send,e}=sagaRoute(file,scene,'bean');
+  send(dest);assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
  }
 });
