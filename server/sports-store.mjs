@@ -1,3 +1,4 @@
+import {createStationSouvenirs} from './station-souvenirs.mjs';
 import {createSportsPrizes} from './sports-prizes.mjs';
 import {createSeason,sportsCupStandings} from './sports-season.mjs';
 import {createHash} from 'node:crypto';
@@ -38,6 +39,7 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
   const membership=db.prepare('SELECT team,joined,request_id,receipt FROM sports_members WHERE account=?');
   const season=createSeason(db,SPORTS_TEAMS,membership);
   const cashier=createSportsPrizes({db,transaction,read:getSports,membership,credit,readWallet,isDeploymentDraining,grantChampion,persist});
+  const station=createStationSouvenirs({db,transaction,read:getSports,persist,isDeploymentDraining});
   const counts=db.prepare('SELECT team,count(*) AS members FROM sports_members GROUP BY team');
   const enlist=db.prepare('INSERT INTO sports_members(account,team,joined,request_id,receipt) VALUES(?,?,?,?,?)');
   const makeTicket=(account,session,p,team)=>createHash('sha256').update(JSON.stringify(['sports-v1',account,
@@ -61,13 +63,16 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
     finale.needsStarter=finale.eligible&&!finale.claimed&&starterNeeded(profile);
     const winner=prizes.last.champion;
     winner.needsStarter=winner.eligible&&!winner.claimed&&starterNeeded(profile);
-    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:standings,happy,unity,diamonds,wings,cups,prizes,finale}};
+    const closing=station.view(profile,standings.time);
+    return {profile,sports:{account,scene,server,teams,team,questions,ticket,season:standings,happy,unity,diamonds,wings,cups,prizes,finale,closing}};
   }
   function sportsAction(account,body,context){
     const {action,ticket,requestId,answers}=body||{};
     if(typeof requestId!=='string'||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId)||
       typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||Array.isArray(body))
       fail('FORM','请重新打开争霸赛。',400);
+    if(action==='souvenir')return station.claim(account,body,context);
+    if(station.hasId(account,requestId))fail('REUSE','这是车站纪念家具的收据。');
     if(action==='claim')return cashier.claim(account,body,context);
     const squad=result(answers);
     if(action!=='join'||!squad||Object.keys(body).length!==4)

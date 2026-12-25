@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {mineralFor} from './mining-catalog.mjs';
 import {ApiError} from './auth.mjs';
 import {FROG_ROUTE,frogCollect,gatherFrogItem} from './frog-story.mjs';
-import {GALA_SET} from './gala-furniture.mjs';
+import {GALA_SET,galaDates} from './gala-furniture.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
 import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 
@@ -49,7 +49,7 @@ const fail=(id,text,status=409)=>{throw new ApiError(status,'SUMMER_'+id,text);}
 const validHat=p=>['space','10007'].includes(String(p.outfit?.hat))&&
   p.inventory.caps.some(row=>['space','10007'].includes(String(row?.[0])));
 
-export function createSummerStore({db,one,run,transaction,herbs,rations,requireProfile,getLiveActor,isDeploymentDraining,persist,inBattle}){
+export function createSummerStore({db,now,one,run,transaction,herbs,rations,requireProfile,getLiveActor,isDeploymentDraining,persist,inBattle}){
   db.exec(`CREATE TABLE IF NOT EXISTS summer_receipts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL, receipt TEXT NOT NULL,PRIMARY KEY(account,request_id)
@@ -76,6 +76,9 @@ export function createSummerStore({db,one,run,transaction,herbs,rations,requireP
         {rainbowStones:profile.inventory.gems.filter(rainbow).length,equipped:step>=3}:
         key==='frog'?{spent}:key==='duanwu'?{dates}:{})};
     }
+    // Once a player starts the station's daily route, don't also grant
+    // the old bundle. Previous receipts remain readable in both modes.
+    books.gala.stationOnly=galaDates(now())||!!one('SELECT 1 FROM gala_station_receipts WHERE account=? LIMIT 1',account);
     return {profile,summer:{account,server,scene,books,helmet:validHat(profile),
       dumplings:magicCount(profile.inventory.items,prize)}};
   }
@@ -155,6 +158,7 @@ export function createSummerStore({db,one,run,transaction,herbs,rations,requireP
       const done=step===route.length;
       let reward;
       if(done&&story==='gala'){
+        if(book.stationOnly)fail('STATION','请去中央车站领取今天的五彩环家具。');
         const stock=p.inventory.furniture;
         const missing=GALA_SET.filter(item=>!stock.some(row=>row?.[0]===item.id));
         if(stock.length+missing.length>LIFE_RULES.maxFurniture)

@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   const notice=location.hash==='#wings-rush'?'rush':location.hash==='#wings-course'?'course':location.hash==='#wings-pollen'?'pollen':'';
-  let cupTeam=null,returnWeek=false,souvenirFrom='cups';
+  let cupTeam=null,returnWeek=false,souvenirFrom=location.hash==='#closing'?'home':'cups';
   let guideOrigin={panel:'home',last:false},guideChoice=null;
   // The 2012-07-17 index lists three links per season, in this order.
   // These archival numbers are labels. All actions use the local boards.
@@ -10,7 +10,7 @@
     [397298,397300,397302],[397304,397306,397308]
   ];
   const currencies=['活力丝带','快乐之心','团结圈圈','友谊之钻','勇气之翼'];
-  let answers=[],panel=location.hash==='#guide'?'guide':['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#first','#board','#happy','#unity','#farm','#diamonds','#wings','#wings-rush','#wings-course','#wings-pollen','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section=notice;
+  let answers=[],panel=location.hash==='#closing'?'souvenir':location.hash==='#guide'?'guide':['#wheel','#wheel-last'].includes(location.hash)?'wheel':['#first','#board','#happy','#unity','#farm','#diamonds','#wings','#wings-rush','#wings-course','#wings-pollen','#garage','#spiritRoom','#garden'].includes(location.hash)?'board':'home',last=location.hash==='#wheel-last',section=notice;
   let seasonIndex=['#board','#farm','#garage','#spiritRoom','#garden'].includes(location.hash)?null:notice||location.hash==='#wings'?4:location.hash==='#diamonds'?3:location.hash==='#unity'?2:location.hash==='#happy'?1:0;
   const wallet=root.parent.BoxCrystals,scope=wallet?.capture?.();
   // Only a verified credit can update the shared backpack/shop wallet.
@@ -131,28 +131,46 @@
       (replayed||p.coins===r.coinsAfter)&&
       (r.week===v.prizes.last.week?gift.eligible&&gift.claimed:replayed&&r.week<v.prizes.last.week);
   }
-  const souvenirs=['五彩环圆桌','五彩环软凳','五彩环落地灯'];
-  const owns=(p,i)=>p.inventory.furniture.some(row=>row?.[0]==='3002000'+(i+1));
+  const souvenirs=['五彩环圆桌','五彩环软凳','五彩环落地灯','五彩环座钟','五彩环地毯'];
+  const giftIds=souvenirs.map((_,i)=>'3002000'+(i+1));
+  const owns=(p,i)=>p.inventory.furniture.some(row=>row?.[0]===giftIds[i]);
+  const giftDay=time=>Math.floor((time+28800000)/86400000)*86400000-28800000;
+  function giftsOK(v,p){
+    const c=v.closing,d=new Date(v.season.time+28800000);
+    const original=d.getUTCMonth()===7&&d.getUTCDate()>=16&&d.getUTCDate()<=20;
+    const missing=giftIds.find((id,i)=>!owns(p,i))??null;
+    return c&&c.day===giftDay(v.season.time)&&c.original===original&&typeof c.started==='boolean'&&
+      c.next===missing&&(!c.started||giftIds.some((id,i)=>owns(p,i)))&&
+      (c.today===null||c.started&&giftIds.includes(c.today)&&owns(p,giftIds.indexOf(c.today)));
+  }
+  function souvenirOK(v,p,r,b,replayed){
+    const i=giftIds.indexOf(b.item);
+    return typeof replayed==='boolean'&&i>=0&&v.scene==='1'&&r.server===v.server&&r.item===b.item&&r.day===b.day&&
+      r.ticket===b.ticket&&r.changed===true&&Number.isSafeInteger(r.at)&&giftDay(r.at)===r.day&&
+      v.closing.started&&(r.day===v.closing.day?v.closing.today===r.item:replayed&&r.day<v.closing.day)&&
+      p.inventory.furniture.some(row=>row[0]===r.item&&row[1]===souvenirs[i]&&row[3]==='Infinity');
+  }
   function verify({sports:v,profile:p,receipt:r,boxCrystals:w,replayed},body,same){
-    if(!Array.isArray(p.inventory?.furniture)||p.summerStories?.gala?.step===1&&!souvenirs.every((_,i)=>owns(p,i)))return false;
+    if(!Array.isArray(p.inventory?.furniture)||p.summerStories?.gala?.step===1&&!souvenirs.slice(0,3).every((_,i)=>owns(p,i)))return false;
     const matches=(s,events,index,item)=>complete(s,events)&&s.season===index&&s.itemId===item&&
       s.time===v.season.time&&s.now.week===v.season.now.week;
     if(!same(v)||!complete(v.season)||!matches(v.happy,happyKinds,2,'60012')||
       !matches(v.unity,unityKinds,3,'60013')||!matches(v.diamonds,diamondKinds,4,'60014')||
       !matches(v.wings,wingKinds,5,'60015')||!checkCups(v,'now')||!checkCups(v,'last')||
-      !awardsOK(v)||!finaleOK(v)||!ticket(v.ticket)||v.team!==null&&!ids.includes(v.team)||
+      !awardsOK(v)||!finaleOK(v)||!giftsOK(v,p)||!ticket(v.ticket)||v.team!==null&&!ids.includes(v.team)||
       v.teams.length!==4||!v.teams.every((row,i)=>row.id===ids[i]&&Number.isSafeInteger(row.count)&&row.count>=0&&
         typeof row.name==='string'&&typeof row.color==='string'&&typeof row.spirit==='string')||
       v.questions.length!==3||!v.questions.every(q=>typeof q.title==='string'&&q.choices.length===4&&
         q.choices.every(x=>typeof x==='string')&&q.teams.length===4&&[0,1,2,3].every(i=>q.teams.includes(i))))return false;
     if(!body)return !r;
+    if(body.action==='souvenir')return souvenirOK(v,p,r,body,replayed);
     if(body.action==='claim')return typeof replayed==='boolean'&&(isGift(body.kind)?
       championOK(v,p,r,body,replayed):creditOK(v,w,r,body));
     return typeof replayed==='boolean'&&r.ticket===body.ticket&&r.ticket!==r.after&&r.after===v.ticket&&
       r.team===v.team&&v.team===pick(v.questions,body.answers)&&JSON.stringify(r.answers)===JSON.stringify(body.answers)&&
       typeof r.changed==='boolean'&&p.inventory.caps.some(row=>String(row[0])===v.team);
   }
-  function draw({$,source:{sports:v,profile:p,receipt,boxCrystals,replayed},body,list,nav,note,button,el,go,send,redisplay,refresh}){
+  function draw({$,source:{sports:v,profile:p,receipt,boxCrystals,replayed},body,list,nav,note,button,el,go,send,check,redisplay,refresh}){
     const img=(src,cls)=>{const item=el('img',null,cls);item.src=src+'.svg';item.alt='';return item;};
     // Use the server programme only for initial selection. A manual switch
     // stays selected across subsequent refreshes.
@@ -216,13 +234,15 @@
     };
     const back=()=>{guideChoice=null;panel='home';answers=[];redisplay();};
     const quiz=()=>{panel='quiz';answers=[];redisplay();};
-    const souvenir=parent=>button(parent,'闭幕纪念',()=>{
-      souvenirFrom=panel;panel='souvenir';redisplay();
-    },'aggregate');
+    const souvenir=(parent,entry=false)=>button(parent,entry?'纪念家具':'闭幕纪念',()=>{
+      souvenirFrom=entry?'home':panel;panel='souvenir';redisplay();
+    },entry?'guide-open gala-open':'aggregate');
     const guide=(parent,cls)=>button(parent,'五季攻略',()=>{
       guideOrigin={panel,last};guideChoice=null;panel='guide';redisplay();
     },cls);
-    if(panel==='home'||panel==='quiz'&&v.team)guide($('title'),'guide-open');
+    if(panel==='home'||panel==='quiz'&&v.team){
+      guide($('title'),'guide-open');souvenir($('title'),true);
+    }
     if(panel==='guide'){
       $('title').textContent='盒子奥运争霸赛攻略';
       $('rules').textContent='2012 年 7 月 17 日论坛存档 · 总帖 396846 · 本地每周重温，花粉赛日期与倍率为推定。';
@@ -258,23 +278,44 @@
       },'quiet');
     }else if(panel==='souvenir'){
       const done=p.summerStories?.gala?.step===1,story=p.summerStories?.rings?.step===6;
+      const {day,original,today,next,started}=v.closing,idx=giftIds.indexOf(next);
+      const atStation=v.scene==='1'&&!p.visitOwner&&p.visitTeamId==null;
+      const paid=body?.action==='souvenir',gift=paid?receipt.item:today;
+      const count=giftIds.filter((_,i)=>owns(p,i)).length;
       $('title').textContent='奥运争霸赛 · 五彩环纪念家具';
-      $('rules').textContent='本地重温 · 家具为本地绘制，每个盒号免费一套。无需入队、夺冠或完成剧情。';
-      const headline=el('div',null,'champion-date'),cabinet=el('div',null,'champion');
-      headline.append(el('b','2012 年 8 月 16 日 · 闭幕纪念'),el('strong','五彩环恢复能量啦！'));
+      $('rules').textContent='每天登录到中央车站领一件 · 北京时间零点换日 · 五件名称、图样和领取次序为本机补作';
+      const headline=el('div',null,'champion-date'),cabinet=el('div',null,'champion olympic-gifts');
+      headline.append(el('b','2012 年 8 月 16 日至 20 日 · 闭幕纪念'),el('strong',
+        date(day)+(original?' · 活动日':' · 本机重温')+'　已收集 '+count+' / 5'));
       list.append(headline);
       for(const [i,title] of souvenirs.entries()){
-        const tile=el('article'),owned=owns(p,i);
-        tile.append(img('../../life/showroom/gala-'+(i+1),'trophy'),el('strong',title),el('small',owned?'已拥有':'免费纪念品'));
+        const tile=el('article'),owned=owns(p,i),current=giftIds[i]===today;
+        const available=!today&&i===idx;
+        tile.append(img('../../life/showroom/gala-'+(i+1),'trophy'),el('strong',title),
+          el('small',current?'今天已领':owned?'已拥有':available?'今天可领':i===idx?'明天可领':'待收集'));
+        if(available||current)tile.className='today';
         cabinet.append(tile);
       }
       list.append(cabinet);
-      note(done?'已从地瓜手中收下纪念家具。回到小家，打开仓库就能布置。':
-        '巴拉布市长请地瓜做了这套家具。到盒子广场点地瓜，选「五彩环纪念家具」领取。');
-      if(done)button(nav,'回小家摆放',()=>go('sportsDecor','sports',true),'accept');
-      else button(nav,'去广场找地瓜',()=>go('sportsGala','sports',true),'accept');
+      const tip=!next?'五件已集齐，回小家布置吧！':today?'明天再来领'+souvenirs[idx]+'。':
+        '今天可以在中央车站领取'+souvenirs[idx]+'，无需入队。';
+      note((paid?(replayed?'已核对原收据 · ':'已收入小家仓库 · ')+souvenirs[giftIds.indexOf(gift)]+'\n':
+        '巴拉布市长请地瓜做了这套家具。\n')+tip);
+      if(next&&!today){
+        if(atStation)button(nav,'领取'+souvenirs[idx],()=>check('免费领取'+souvenirs[idx]+'，放入小家仓库？',
+          {action:'souvenir',item:next,ticket:v.ticket,confirmed:true,day},'每天一件，已有的不会重复送。'),'accept');
+        else button(nav,'去中央车站',()=>go('closing','sports',true),'accept');
+      }
+      if(count){
+        const id=gift||giftIds.find((item,i)=>owns(p,i));
+        const target=done&&!started?'sportsDecor':'gala-'+id;
+        button(nav,'回小家摆放',()=>go(target,'sports',true),'accept');
+      }
+      if(!original&&!started&&!done)button(nav,'去广场找地瓜',()=>go('sportsGala','sports',true),'quiet');
       button(nav,story?'回顾五彩环的秘密':'五彩环的秘密',()=>go('sportsStory','sports',true));
-      button(nav,souvenirFrom==='cups'?'回到五季总榜':'返回第五季',()=>{panel=souvenirFrom;redisplay();},'quiet');
+      button(nav,'刷新',refresh,'quiet');
+      button(nav,souvenirFrom==='home'?'回报名处':souvenirFrom==='cups'?'回到五季总榜':'返回第五季',
+        ()=>{panel=souvenirFrom;redisplay();},'quiet');
     }else if(panel==='cups'){
       const table=v.cups[key],focus=table.board.find(row=>row.id===cupTeam);
       const sheet=el('div',null,focus?'cup-detail':'scorecard overall');
@@ -553,5 +594,5 @@
     button(nav,'返回场景',()=>go(),'quiet');
     function sendJoin(){return send({action:'join',ticket:v.ticket,answers:[...answers]});}
   }
-  root.BoxCounter({path:'/api/sports',verify,draw,changes:(_,body)=>body.action==='join'||isGift(body.kind),watch:p=>[p.outfit?.hat,p.inventory?.caps,p.athlete,p.summerStories?.gala,p.summerStories?.rings,p.inventory?.furniture]});
+  root.BoxCounter({path:'/api/sports',verify,draw,changes:(_,body)=>body.action==='join'||body.action==='souvenir'||isGift(body.kind),watch:p=>[p.outfit?.hat,p.inventory?.caps,p.athlete,p.summerStories?.gala,p.summerStories?.rings,p.inventory?.furniture]});
 })(window);

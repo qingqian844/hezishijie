@@ -1460,7 +1460,15 @@
           closeFrame();stop();return topTrip('4',openDreamMap);
         }
         if(from!==dreamMapUrl||scene!=='4'||!['race','endurance'].includes(v))return;
-      }else if(![sportsUrl,sportsUrl+'#first',sportsUrl+'#guide',sportsUrl+'#board',sportsUrl+'#happy',sportsUrl+'#unity',sportsUrl+'#farm',sportsUrl+'#garage',sportsUrl+'#spiritRoom',sportsUrl+'#garden',sportsUrl+'#diamonds',sportsUrl+'#wings',sportsUrl+'#wings-rush',sportsUrl+'#wings-course',sportsUrl+'#wings-pollen',sportsUrl+'#wheel',sportsUrl+'#wheel-last'].includes(from))return;
+      }else if(from!==sportsUrl&&!['first','guide','board','happy','unity','farm','garage','spiritRoom','garden','diamonds','wings','wings-rush','wings-course','wings-pollen','wheel','wheel-last','closing'].some(k=>from===sportsUrl+'#'+k))return;
+      if(rule==='sports'&&v==='closing'){closeFrame();stop();return topTrip('1',()=>openSports('closing'));}
+      if(rule==='sports'&&/^gala-3002000[1-5]$/.test(v)){
+        const id=v.slice(5);
+        if(!window.BoxAPI.getProfile()?.inventory?.furniture?.some(r=>r[0]===id))return;
+        const denied=mapPermission('mushroom1');
+        if(denied)return modal('五彩环纪念家具',denied);
+        closeFrame();stop();return window.BoxHome?.workshopVisit?.({itemId:id});
+      }
       if(v==='sportsGala')return followClue(['sportsGala','4','square','square','yambean'],v);
       if(v==='sportsStory'){
         closeFrame();return openSummer();
@@ -1735,9 +1743,10 @@
         pond,tiger,tiger,tiger,pond,pond][step],v);
     }
     if(rule==='gala'){
-      if(!journeyActor(target)||scene!=='square'||v!=='home'||
-         $('#game2 iframe')?.getAttribute('src')!=='canvas/gala/index.html?v=video-305'||
-         window.BoxAPI.getProfile()?.summerStories?.gala?.step!==1)return;
+      if(!journeyActor(target)||scene!=='square'||
+         $('#game2 iframe')?.getAttribute('src')!=='canvas/gala/index.html?v=video-596')return;
+      if(v==='station'){closeFrame();stop();return topTrip('1',()=>openSports('closing'));}
+      if(v!=='home'||window.BoxAPI.getProfile()?.summerStories?.gala?.step!==1)return;
       const denied=mapPermission('mushroom1');
       if(denied)return modal('五彩环纪念家具',denied);
       closeFrame();stop();return window.BoxHome?.galaVisit?.();
@@ -3008,7 +3017,7 @@
           const ticket=consumeNpcView(view,'gala');
           if(!ticket||!npcTicketCurrent(ticket))return;
           finishNpcTicket(ticket);stop();
-          return openYinweiFrame('canvas/gala/index.html?v=video-305','五彩环纪念家具',scene);
+          return openYinweiFrame('canvas/gala/index.html?v=video-596','五彩环纪念家具',scene);
         }
         if(i===summerIndex){
           const ticket=consumeNpcView(view,'summer');
@@ -3496,10 +3505,10 @@
     if(scene!=='garage'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamMap);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-518';
+  const sportsUrl='canvas/sports/index.html?v=video-596';
   function openSports(board=false){
     // The board picks the active event only after the server has supplied its calendar.
-    const page=['first','guide','unity','diamonds','wheel','wheel-last','wings','wings-rush','wings-course','wings-pollen'].includes(board)?board:!board?'':
+    const page=['first','guide','unity','diamonds','wheel','wheel-last','wings','wings-rush','wings-course','wings-pollen','closing'].includes(board)?board:!board?'':
       ['home','homeEarly'].includes(scene)?'garden':['garage','farm','spiritRoom'].includes(scene)?scene:'board';
     stop();return openYinweiFrame(sportsUrl+(page?'#'+page:''),'盒子奥运争霸赛',scene);
   }

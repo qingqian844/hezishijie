@@ -4,7 +4,7 @@
   const ids=pieces.map((_,i)=>'3002000'+(i+1));
   function verify({profile:p,summer:v,receipt:r,replayed},body,same){
     const book=v?.books?.gala,saved=p.summerStories?.gala,rows=p.inventory.furniture;
-    if(!same(v)||v.scene!=='square'||!book||!Array.isArray(rows)||![0,1].includes(book.step)||
+    if(!same(v)||v.scene!=='square'||!book||typeof book.stationOnly!=='boolean'||!Array.isArray(rows)||![0,1].includes(book.step)||
         book.done!==(book.step===1)||book.marks!==0||book.step!==(saved?.step??0)||
         (saved?.marks??0)!==0||typeof book.ticket!=='string'||!/^[a-f0-9]{32}$/.test(book.ticket)||
         book.done&&!ids.every(id=>rows.some(row=>row?.[0]===id)))return false;
@@ -15,7 +15,7 @@
       Array.isArray(rewards)&&new Set(rewards).size===rewards.length&&rewards.every(id=>ids.includes(id));
   }
   function draw({source:{summer:v,profile:p},list,nav,note,el,button,go,send}){
-    const {ticket,done}=v.books.gala;
+    const {ticket,done,stationOnly}=v.books.gala;
     const top=el('header'),host=el('img');
     host.src='../../map/npc/yambean.png';host.alt='地瓜';
     top.append(host,el('b',done?'地瓜：圆桌配软凳，再点亮一盏星星灯。快回小家摆好，请朋友们来坐坐吧！':
@@ -31,10 +31,13 @@
     if(done){
       note('已收入小家仓库 · 选好位置再点「放在这里」，也可以随时移动、转向或收回。');
       button(nav,'回小家摆放',()=>go('home','gala',true),'accept');
+    }else if(stationOnly){
+      note('这三件和座钟、地毯在中央车站每天领一件。仓库已经有的会跳过。');
     }else{
-      note('一套三件 · 已有的不会重复领取，领完再自己布置。');
+      note('广场保留本机旧版三件套。也可以去中央车站每天领一件，共五件。');
       button(nav,'免费领取一套',()=>send({story:'gala',action:'unpack',ticket}),'accept');
     }
+    button(nav,'去中央车站',()=>go('station','gala',true),stationOnly?'accept':'quiet');
     button(nav,'返回广场',()=>go(),'quiet');
   }
   root.BoxCounter({path:'/api/summer',draw,verify,watch:p=>[p.summerStories?.gala,p.inventory?.furniture]});

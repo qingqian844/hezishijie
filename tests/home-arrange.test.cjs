@@ -609,3 +609,21 @@ test('小家图鉴 · 未拥有的蘑菇课桌凳定位到森林系列，购买�
   assert.equal(e.get('.home-purchase-panel'),null);
   assert.equal(e.requests.filter(r=>r.options?.body).length,0);
 });
+
+test('五彩环家具 · 领到地毯时仓库直达地毯，已摆放的座钟也能定位，忽略错误的图样和尺寸',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const {souvenirs,stationSouvenirs}=lifeCatalog();
+  const [clock,rug]=stationSouvenirs;
+  const inventory=[...souvenirs,...stationSouvenirs].map(item=>({itemId:item.id,owned:1,available:item===clock?0:1}));
+  const placements=[{id:'clock1',room:'mushroom1',itemId:clock.id,x:533,y:421,rotation:180}];
+  const e=await room({souvenirs,stationSouvenirs,inventory,placements});
+  for(const item of [rug,clock,souvenirs[1]]){
+    e.api.close();const trip=e.api.workshopVisit({itemId:item.id});
+    e.ack(e.requests.at(-1),{home:e.state});await trip;
+    const card=shopCard(e,item.id);
+    assert.equal(card.getAttribute('aria-pressed'),'true');assert.match(card.className,/home-highlight/);
+    assert.equal(e.get('.home-preview-name').textContent,item.name);
+  }
+  const bad=await room({inventory,stationSouvenirs:[{...clock,image:'/legacy/local-game.js'},{...rug,height:2}]});
+  assert.ok(!shopCard(bad,rug.id));assert.ok(!bad.get('[data-item-id="30020004"]'));
+});

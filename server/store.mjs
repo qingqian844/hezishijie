@@ -506,7 +506,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     reserved:(a,id)=>flea.isFleaReserved(a,'caps',id)});
   const summerSale=createSummerSale({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining,persist,
     reserved:(a,id)=>flea.isFleaReserved(a,'caps',id)});
-  const summer=createSummerStore({db,one,run,transaction,herbs:(p,exchange)=>captainHerbs(p,exchange),
+  const summer=createSummerStore({db,now,one,run,transaction,herbs:(p,exchange)=>captainHerbs(p,exchange),
     rations:(p,exchange)=>mirrorRations(p,exchange),requireProfile,getLiveActor,isDeploymentDraining,persist,
     inBattle:account=>worldBattles?.isWorldBattleBusy(account)});
   const mariana=createMarianaStore({db,one,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});

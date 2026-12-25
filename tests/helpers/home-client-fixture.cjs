@@ -14,7 +14,7 @@ const FURNITURE=[
   {id:'14196',name:'麋鹿床',price:750,width:225,height:225,image:'/legacy/life/reindeer-bed-v1.png'}
 ];
 const THEMES=[{id:'local-summer-starry',name:'夏日星空',price:1200,currency:'coins',durationDays:30,category:'wallpaper',image:'/legacy/life/summer-starry-thumb.png',sceneImage:'/map/restored/home-summer-starry-v1.png'}];
-function setup({rules={},patterns=[],prizes=[],souvenirs=[],springFurniture=[],pandaFurniture,showroomPreviews=[],inventory=[],placements=[],themeInventory=[],activeThemes={},themeCatalog=THEMES,furnitureCatalog=FURNITURE,initialScene='home'}={}){
+function setup({rules={},patterns=[],prizes=[],souvenirs=[],stationSouvenirs=[],springFurniture=[],pandaFurniture,showroomPreviews=[],inventory=[],placements=[],themeInventory=[],activeThemes={},themeCatalog=THEMES,furnitureCatalog=FURNITURE,initialScene='home'}={}){
   let profile={account:'1012121',name:'测试小盒子',coins:3000,revision:1,scene:initialScene},state={owner:{account:profile.account,name:profile.name},inventory,placements,themeInventory,activeThemes};
   profile.inventory={furniture:inventory.flatMap(row=>Array.from({length:row.owned},()=>[row.itemId,FURNITURE.find(item=>item.id===row.itemId)?.name||row.itemId,0,'Infinity']))};
   const listeners={},documentListeners={},requests=[],scenes=[],events=[],timers=new Map();let timerId=0;
@@ -66,8 +66,8 @@ function setup({rules={},patterns=[],prizes=[],souvenirs=[],springFurniture=[],p
     fireTimer(id){const task=timers.get(id);timers.delete(id);task.fn();},
     ack(request,data){if(data.home)state=data.home;request.resolve(data);},
     key(target,key,extra={}){for(const fn of documentListeners.keydown||[])fn({target,key,shiftKey:false,preventDefault(){},stopPropagation(){},...extra});},
-    async open(tab){const task=context.BoxHome.showWarehouse(tab);if(requests.find(row=>row.url==='/api/life/catalog'))this.ack(requests.find(row=>row.url==='/api/life/catalog'),{furniture:furnitureCatalog,themes:themeCatalog,rules,patterns,prizes,souvenirs,springFurniture,pandaFurniture,showroomPreviews});this.ack(requests.at(-1),{home:state});await task;},
-    async enter(id='mushroom1'){context.BoxHome.sceneChanged(id);const cat=requests.find(row=>row.url==='/api/life/catalog');if(cat)this.ack(cat,{furniture:furnitureCatalog,themes:themeCatalog,rules,patterns,prizes,souvenirs,springFurniture,pandaFurniture,showroomPreviews});this.ack(requests.at(-1),{home:state});await settle();},
+    async open(tab){const task=context.BoxHome.showWarehouse(tab);if(requests.find(row=>row.url==='/api/life/catalog'))this.ack(requests.find(row=>row.url==='/api/life/catalog'),{furniture:furnitureCatalog,themes:themeCatalog,rules,patterns,prizes,souvenirs,stationSouvenirs,springFurniture,pandaFurniture,showroomPreviews});this.ack(requests.at(-1),{home:state});await task;},
+    async enter(id='mushroom1'){context.BoxHome.sceneChanged(id);const cat=requests.find(row=>row.url==='/api/life/catalog');if(cat)this.ack(cat,{furniture:furnitureCatalog,themes:themeCatalog,rules,patterns,prizes,souvenirs,stationSouvenirs,springFurniture,pandaFurniture,showroomPreviews});this.ack(requests.at(-1),{home:state});await settle();},
     async friends(list,extra={}){this.ack(requests.at(-1),{friends:list,...extra});await settle();}
   };
 }

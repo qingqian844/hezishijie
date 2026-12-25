@@ -812,7 +812,7 @@ test('地瓜第三项领纪念家具，保留新年送祝福；双击只进一�
   const action=e.control('event3');assert.equal(action.textContent,'五彩环纪念家具');action.click();action.onclick();
   assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
   e.ack(0,{profile:e.profile()});await flush();
-  assert.equal(frame(e)?.src,'canvas/gala/index.html?v=video-305');
+  assert.equal(frame(e)?.src,'canvas/gala/index.html?v=video-596');
 });
 
 test('阿瓜的号召及雷老虎的传雷约定不覆盖原场景操作',async()=>{

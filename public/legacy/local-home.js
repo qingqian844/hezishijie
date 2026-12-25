@@ -288,10 +288,11 @@
         item?.award===true&&/^1431[789]$/.test(item.id)&&item.category==='decoration'&&
         item.image==='/legacy/life/showroom/sprint-'+(Number(item.id)-14316)+'.svg'&&
         !ART_IDS.includes(item.id)&&item.width===79&&item.height===92);
-      const gala=[['seating',132,95],['seating',83,69],['lights',91,150]];
+      const gala=[['seating',132,95],['seating',83,69],['lights',91,150],['decoration',105,114],['decoration',174,98]];
       for(const [i,[category,width,height]] of gala.entries()){
         const id='3002000'+(i+1),image='/legacy/life/showroom/gala-'+(i+1)+'.svg';
-        const piece=Array.isArray(data.souvenirs)&&data.souvenirs.find(item=>item?.id===id);
+        const source=i<3?data.souvenirs:data.stationSouvenirs;
+        const piece=Array.isArray(source)&&source.find(item=>item?.id===id);
         if(piece?.souvenir===true&&piece.image===image&&piece.category===category&&
             piece.width===width&&piece.height===height&&typeof piece.name==='string'&&!ART_IDS.includes(id))
           prizes.push({id,image,category,width,height,souvenir:true,name:piece.name});
@@ -2242,7 +2243,7 @@
       const generation=sceneVersion,opened=showWarehouse(tab,!target||!alreadyHome),drawer=panel;
       if(!await opened||generation!==sceneVersion||!stillHere()||!drawer||drawer!==panel||!ownedByMe())return;
       if(tab==='warehouse'){
-        if(warehouseTab!=='warehouse'||warehouseFilter!=='all'||selectedItem||warehousePage||!target)return;
+        if(warehouseTab!=='warehouse'||warehouseFilter!=='all'||folded||busy||warehousePage||!target)return;
         if(target.champion){
           const copy=home.themeInventory?.find(row=>row.themeId===target.itemId&&row.gift==='champion'&&row.status==='owned');
           if(!copy)return status('仓库里没有有效的冠军墙面。');
