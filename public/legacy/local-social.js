@@ -1095,6 +1095,6 @@
     }else setHost(mine());
     refresh().catch(error=>report(error.message,true));return api;
   }
-  const api={init,open,close,toggle,refresh,search,notifyTowerLevel,dismissTowerLevel,findFriends,visit,goHome,portrait,preparePeer,forgetPeer,openCard,openChatReport,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
+  const api={init,open,close,toggle,refresh,search,notifyTowerLevel,dismissTowerLevel,findFriends,visit,goHome,portrait,preparePeer,forgetPeer,openCard,openChatReport,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,isBlocked:target=>relation(target)==='blocked',get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
   root.BoxSocial=api;
 })(globalThis);

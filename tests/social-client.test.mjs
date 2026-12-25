@@ -250,6 +250,7 @@ test('three folded notebook headers, 12/449 real friends; online peers first wit
   const friends=Array.from({length:449},(_,i)=>user(String(2000+i),'好友'+(449-i),i>=437));
   e.context.BoxPrivateChat={open:id=>opened.push(id),unreadFor:id=>id==='2448'?1:0};
   await e.init({friends,blocks:[{account:'3000',name:'免打扰'}],revision:3,limit:500});
+  assert.equal(e.api.isBlocked('3000'),true);assert.equal(e.api.isBlocked('2448'),false);
   const list=e.get('.mm-list'),heads=list.querySelectorAll('.mm-grp-h');
   assert.deepEqual(heads.map(h=>h.textContent),['唛群 [0]','默认好友 [12/449]','黑名单 [0/1]']);
   assert.ok(heads.every(h=>h.getAttribute('aria-expanded')==='false'));

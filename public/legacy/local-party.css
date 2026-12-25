@@ -96,6 +96,11 @@ body.home-room #mapContainer #topBar #tbParty{left:910px;top:38px;transform:scal
 .party-meeting .party-actions{gap:9px}
 .party-meeting .party-actions button{padding:6px 13px}
 .party-meet{position:relative;display:flex;align-items:center;flex-direction:column;justify-content:space-between;width:363px;height:376px;padding:12px 12px 8px;box-sizing:border-box;background:linear-gradient(#f5ffdf,#ddf5cf);border:4px solid #ffffed;border-radius:10px 12px 45px 14px;box-shadow:1px 4px 2px #743b414d;color:#285543}
+.party-meet[data-mode="duel"]{background:linear-gradient(#ecf7ff,#c7e5ff);color:#193d79}
+.party-meet[data-mode="duel"] h3,.party-meet[data-mode="duel"] .party-instruction{color:#1f5286}
+.party-meet[data-mode="duel"] .party-hello{border-color:#80adcd}
+.party-meet[data-mode="duel"] .party-pal{border-color:#64a7d6;color:#21446f}
+.party-meet[data-mode="duel"] .party-hello b{color:#e93d25;letter-spacing:-2px;font-style:italic}
 .party-meet h3{font-size:23px;line-height:31px;font-weight:800;color:#217556;text-shadow:0 2px white}
 .party-meet .party-instruction{text-align:center;font-size:16px;line-height:22px;padding:0 7px;color:#135442}
 .party-meet small{font-size:14px;line-height:20px;color:#65531c;text-align:center;padding:0 13px}

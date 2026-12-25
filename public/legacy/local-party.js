@@ -56,7 +56,7 @@
       else if(hint.arrived||hint.deadline<performance.now()){clearReminder();return;}
       node.hidden=!active||!!view||Boolean(backFromBag&&root.BoxCompanions?.visible);
       const started=hint.end-performance.now()<=row.end-row.start;
-      node.textContent=backFromBag?'回联谊场':started?'打开签到卡':clock(row.start,time)+' 派对';
+      node.textContent=backFromBag?(duelParty(row)?'回切磋场':'回联谊场'):started?'打开签到卡':clock(row.start,time)+' 派对';
       hint.timer=setTimeout(tick,1000);
     }
     node.dataset.kind=row.kind;node.title=row.title;document.body.append(node);tick();
@@ -247,19 +247,23 @@
     const bar=el('div','party-actions');
     bar.append(button('返回','party-secondary',()=>back(v)),...controls);return bar;
   }
-  const gathering=row=>row?.kind==='public'&&row.title==='精灵联谊';
+  const duelParty=row=>row?.kind==='public'&&row.title==='精灵切磋';
+  const gathering=row=>duelParty(row)||row?.kind==='public'&&row.title==='精灵联谊';
   function meeting(row,time){
     if(!gathering(row))return null;
     const self=root.BoxCompanions?.follower?.(profile());
     const live=time>=row.start&&time<row.end&&atVenue(row);
-    return {live,self:self?.instanceId?self.name||'跟随精灵':'',
-      friends:live?root.BoxOnline.spiritFriends?.()||[]:[]};
+    const duel=duelParty(row);
+    return {duel,live,self:self?.instanceId?self.name||'跟随精灵':'',
+      peers:live?(duel?root.BoxOnline.spiritRivals?.():root.BoxOnline.spiritFriends?.())||[]:[]};
   }
   function meetPanel(v,row){
     const side=el('section','party-meet'),m=meeting(row,now(v));
-    side.setAttribute('aria-label','联谊伙伴');
+    const heading=m.duel?'同场切磋':'联谊伙伴';
+    side.dataset.mode=m.duel?'duel':'meet';
+    side.setAttribute('aria-label',heading);
     v.meeting=JSON.stringify(m);
-    side.append(el('h3','','联谊伙伴'));
+    side.append(el('h3','',heading));
     const art=pet=>{
       const icon=el('img','party-pet');
       icon.src=root.BoxCompanions?.formArt?.(pet)||'map/spirit/'+pet.id+'.png';
@@ -273,16 +277,19 @@
     function inspect(pet){
       if(!present(v)||v.busy||root.BoxTravel?.active||v.selected!==row.id)return;
       const fresh=meeting(row,now(v));
-      if(!fresh.self||!fresh.friends.some(p=>p.account===pet.account&&p.id===pet.id)){
+      if(!fresh.self||!fresh.peers.some(p=>p.account===pet.account&&p.id===pet.id&&
+        p.evolutionStage===pet.evolutionStage&&p.appearance===pet.appearance)){
         update();report(v,'在场的精灵有变化，重新看一下吧。');return;
       }
       close();
       root.dispatchEvent(new CustomEvent('box:spiritinspect',{detail:{account:pet.account}}));
     }
-    if(!m.live||!m.self||!m.friends.length){
+    if(!m.live||!m.self||!m.peers.length){
       const pair=el('div','party-hello');
-      pair.append(art({id:'seedBaby'}),el('b','','♥'),art({id:'dropBaby'}));
-      const text=!m.live?'和好友各带一只跟随精灵，开场后来这里找对方的名片。':
+      pair.append(art({id:'seedBaby'}),el('b','',m.duel?'VS':'♥'),art({id:'dropBaby'}));
+      const text=m.duel?(!m.live?'开场后到这里，看看谁带了精灵来切磋。':
+        !m.self?'先从背包带一只精灵出来，才能发起切磋。':'还没看到其他跟随精灵，等小伙伴到了再找找。'):
+        !m.live?'和好友各带一只跟随精灵，开场后来这里找对方的名片。':
         !m.self?'先选一只精灵跟随，再来找好友。':'还没看到带精灵的好友。等朋友到了，点这里的名片就能邀请。';
       side.append(pair,el('p','party-instruction',text));
       if(m.live&&!m.self){
@@ -294,10 +301,10 @@
         }));
       }else if(m.live)side.append(button('再找找','party-secondary',update));
     }else{
-      const pages=Math.ceil(m.friends.length/3);
+      const pages=Math.ceil(m.peers.length/3);
       v.meetPage=Math.min(v.meetPage||0,pages-1);
-      side.append(el('p','party-instruction','点好友的精灵名片，选「联谊」发邀请。'));
-      const chunk=m.friends.slice(3*v.meetPage,3*v.meetPage+3);
+      side.append(el('p','party-instruction',m.duel?'点名片选「切磋」，等对方接受邀请。':'点好友的精灵名片，选「联谊」发邀请。'));
+      const chunk=m.peers.slice(3*v.meetPage,3*v.meetPage+3);
       const friends=el('div','party-pals');
       friends.dataset.size=String(chunk.length);
       for(const pet of chunk){
@@ -316,10 +323,10 @@
       };
       const page=el('div','party-pals-page');
       if(pages>1)page.append(turn(-1,'上一组'),el('b','',(v.meetPage+1)+' / '+pages),turn(1,'下一组'));
-      else page.append(el('span','','带精灵的好友 '+m.friends.length+' 人'),button('刷新','party-turn',update));
+      else page.append(el('span','',(m.duel?'同场对手 ':'带精灵的好友 ')+m.peers.length+' 人'),button('刷新','party-turn',update));
       side.append(page);
     }
-    side.append(el('small','','本机 · 每对好友每天首次各得 10 经验'));
+    side.append(el('small','',m.duel?'胜方精灵得 50 经验，生命与魔法不扣。':'本机 · 每对好友每天首次各得 10 经验'));
     return side;
   }
   function details(v,modal,row){

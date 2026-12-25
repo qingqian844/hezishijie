@@ -638,20 +638,21 @@
     publishCounts();
     const old=socket;socket=null;if(old){old.onmessage=null;old.onclose=null;old.onerror=null;old.close(1000,'Leaving');}clearPeers();bar?.remove();bar=null;
   }
-  // Only sprites already visible in this room and in the player's friend
-  // list. The public party board never supplies a roster of attendees.
-  function spiritFriends(){
+  // Both party cards use only the sprites in this room. A friendly
+  // greeting needs a friend. A duel can start by inspecting any fighter.
+  function spiritPeers(duel){
     if(!ready()||!root.BoxCompanions?.isFighter)return [];
-    const list=[];
-    for(const {account} of root.BoxSocial?.friends||[]){
+    const list=[],ids=duel?peers.keys():(root.BoxSocial?.friends||[]).map(p=>p.account);
+    for(const account of ids){
       const peer=peers.get(account),p=peer?.data;
-      if(!p||!peer.spirit?.isConnected||peer.spirit.hidden||!matchingRoom(p)||!root.BoxCompanions.isFighter(p.spirit))continue;
+      if(!p||!peer.spirit?.isConnected||peer.spirit.hidden||!matchingRoom(p)||
+        !root.BoxCompanions.isFighter(p.spirit)||root.BoxSocial?.isBlocked?.(account))continue;
       list.push({account,name:p.name||account,id:p.spirit,evolutionStage:p.spiritStage,appearance:p.spiritLook});
     }
     return list;
   }
   const api={
-    loadMagic,switchStation,spiritFriends,
+    loadMagic,switchStation,spiritFriends:()=>spiritPeers(false),spiritRivals:()=>spiritPeers(true),
     traffic({op,channel,shift,id,target}={}){
       return desired.scene==='1'&&send({type:'traffic',scene:'1',server:desired.server,op,channel,shift,id,target});
     },

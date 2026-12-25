@@ -203,6 +203,59 @@ test('不在场、未开场、重连中和普通派对均不展示联谊好友�
   c.BoxOnline.ready=false;f.refresh();await f.resolve(card);
   assert.equal(f.get('.party-pal'),null);stale.click();assert.ok(f.api.visible);
   c.BoxOnline.ready=true;
-  f.refresh();await f.resolve(detail('public',{server:1,start:base,end:base+1800000,status:'live'}));
+  f.refresh();await f.resolve(detail('public',{title:'音乐舞会',server:1,start:base,end:base+1800000,status:'live'}));
   assert.equal(f.get('.party-meet'),null);
+});
+
+function duelSetup(){
+  const {trial,c,state}=meetSetup(),card=detail('public',{server:1,start:base,end:base+1800000,status:'live'});
+  state.rivals=[{account:'7220008',name:'远山',id:'dropBaby',appearance:2,evolutionStage:1}];
+  c.BoxOnline.spiritRivals=()=>state.rivals;
+  return {trial,c,state,card};
+}
+
+test('精灵切磋主题显示同场对手，互非好友也能看名片，查看不等于邀请或自动签到',async()=>{
+  const {trial:f,card,state}=duelSetup();
+  f.api.open('public',id);await f.resolve(card);
+  const panel=f.get('.party-meet');
+  assert.equal(panel.dataset.mode,'duel');assert.equal(panel.getAttribute('aria-label'),'同场切磋');
+  assert.match(panel.textContent,/胜方精灵得 50 经验/);assert.doesNotMatch(panel.textContent,/好友|联谊|桃花/);
+  assert.equal(f.get('.party-pals').children.length,1);
+  assert.deepEqual(state.opened,[]);assert.equal(f.requests.length,1);
+  f.click('查看 远山 的精灵名片');
+  assert.deepEqual(state.opened,[['box:spiritinspect','7220008']]);assert.equal(f.api.visible,false);
+  assert.equal(f.requests.length,1);
+});
+
+test('切磋卡不显示异地玩家，换装、换站或离场后旧按钮失效，重新到场只列新名片',async()=>{
+  const {trial:f,c,card,state}=duelSetup();
+  f.api.open('public',id);
+  const soon={...card,selected:{...card.selected,status:'soon',start:base+100,end:base+1800100}};
+  await f.resolve(soon);assert.equal(f.get('.party-pal'),null);
+  c.BoxOnline.room.server=20;f.refresh();await f.resolve(card);assert.equal(f.get('.party-pal'),null);
+  c.BoxOnline.room.server=1;f.refresh();await f.resolve(card);
+  const name='查看 远山 的精灵名片',old=f.button(name);
+  state.rivals=[{...state.rivals[0],appearance:1}];old.click();await f.resolve(card);
+  assert.deepEqual(state.opened,[]);assert.ok(f.button(name));
+  const before=f.button(name);state.rivals=[];before.click();await f.resolve(card);
+  assert.deepEqual(state.opened,[]);assert.ok(f.button('再找找'));assert.equal(f.get('.party-pal'),null);
+  state.rivals=state.friends;
+  f.refresh();await f.resolve(card);f.click('下一组');assert.ok(f.button('查看 桃花3 的精灵名片'));
+  state.rivals=state.friends.slice(0,1);f.refresh();await f.resolve(card);
+  assert.ok(f.button('查看 桃花0 的精灵名片'));assert.equal(f.button('下一组'),undefined);
+  c.BoxOnline.ready=false;f.click('查看 桃花0 的精灵名片');await f.resolve(card);
+  assert.deepEqual(state.opened,[]);assert.equal(f.get('.party-pal'),null);
+});
+
+test('切磋场缺跟随精灵可去背包，回原卡仍需自行查看，联谊主题不借用公开名单',async()=>{
+  const {trial:f,c,card,state}=duelSetup();
+  state.self=null;f.api.open('public',id);await f.resolve(card);
+  assert.ok(!f.get('.party-pal'));f.click('打开精灵背包');
+  assert.deepEqual(state.opened,[true]);assert.equal(f.button('回联谊场'),undefined);
+  state.self={instanceId:'one',name:'种子娃娃'};f.click('回切磋场');await f.resolve(card);
+  assert.ok(f.button('查看 远山 的精灵名片'));assert.equal(f.requests.length,2);
+  state.friends=[];const greeting=meetSetup().card;
+  f.refresh();await f.resolve(greeting);
+  assert.equal(f.get('.party-meet').dataset.mode,'meet');assert.equal(f.get('.party-pal'),null);
+  assert.deepEqual(state.opened,[true]);assert.ok(c.BoxOnline.ready);
 });

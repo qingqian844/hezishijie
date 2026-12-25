@@ -496,3 +496,23 @@ test('精灵联谊只读取同场可见的好友跟随精灵，切图、离开�
   h.send({type:'left',account:'other',scene:'coffee2',server:1});assert.equal(count(),0);
   h.presence();assert.equal(count(),1);h.online.close();assert.equal(count(),0);
 });
+
+test('公开切磋只列当前能看见的战斗精灵，不要求先加好友，屏蔽、隐藏、收回和离场立即消失',()=>{
+  const h=nativeGreetOnlineHarness();
+  let mute=false;
+  h.context.BoxSocial={friends:[],isBlocked:account=>mute&&account==='other'};
+  h.context.BoxCompanions={isFighter:id=>id==='seedBaby',isPersonalSpirit:id=>id==='xxx'};
+  const count=()=>h.online.spiritRivals().length;
+  assert.equal(count(),0);
+  Object.assign(h.peer,{spirit:'seedBaby',spiritStage:2,spiritLook:1});
+  h.presence();assert.equal(h.online.spiritFriends().length,0);assert.equal(count(),1);
+  assert.deepEqual({...h.online.spiritRivals()[0]},{account:'other',name:'remote',id:'seedBaby',evolutionStage:2,appearance:1});
+  mute=true;assert.equal(count(),0);mute=false;
+  const pet=h.container.children.find(e=>e.classList.contains('remote-spirit'));
+  pet.hidden=true;assert.equal(count(),0);pet.hidden=false;
+  h.peer.spirit='xxx';h.presence();assert.equal(count(),0);
+  h.peer.spirit='';h.presence();assert.equal(count(),0);
+  h.peer.spirit='seedBaby';h.presence();assert.equal(count(),1);
+  h.send({type:'left',account:'other',scene:'coffee2',server:1});assert.equal(count(),0);
+  h.presence();assert.equal(count(),1);h.online.close();assert.equal(count(),0);
+});

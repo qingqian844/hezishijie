@@ -1536,3 +1536,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/family-feast 在当前角色与连接同处新春广场时返回 profile 和 family。后者包含 task、step、wraps、sweets、places、lights、stamps、completed、rev、ticket。GET /api/festival 新增 festival.family 的 step 与 completed，第三章 done 合并两条路线。不写旧题目的假收据。
 - POST /api/family-feast/action 只收 action、requestId、ticket、selection。wrap 提交馅与五处相邻捏合顺序，sweet 提交馅与闭合四方向的轨迹。serve 为上右下左四道菜，hang 为从左至右对称配对的四盏灯，again 只在完成后接受空数组。命令不接受自填材料或奖励。换站、换人、旧题进度变化时需重读。相同请求可查回原回执。
 - festival_family 和 festival_family_receipts 按人保存当前桌和操作记录。完成每一步时与 festival_steps 第三章合并判断，首领白菜与写桌面、收据同事务提交，背包满或写入失败保留前一只。重玩不清除既有灯笼或奖品。
+
+### 公共精灵切磋的签到卡（第 568 批）
+
+- 客户端 BoxOnline.spiritRivals() 从已显示在本场景的跟随精灵中取可切磋者，仍只提供 account、name、id、evolutionStage、appearance。BoxOnline.spiritFriends() 仍查好友。两者共用同站、同房、可见、战斗精灵和 BoxSocial.isBlocked(account) 筛选。点击时复查名片，沿用 box:spiritinspect 事件。
+- 未增加网络接口、玩家字段或存档表。卡片本身不发邀请、不代签到、不代设跟随。关闭背包后可用 45 秒内的回场提示。切磋继续由服务端核实同场与双向屏蔽，邀请限 20 秒，出招限 30 秒，30 回合平手。未开战或退出不奖经验。
