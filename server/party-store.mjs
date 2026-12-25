@@ -8,7 +8,8 @@ import {yardDay} from './home-growth.mjs';
 const kinds=['public','private'];
 const quota={public:1,private:3},pageSize=8,minute=60000,slot=30*minute,dayMs=24*60*minute;
 const topics={
-  public:['精灵切磋','Happy聚会活动','音乐舞会','交换礼物盒活动','好友见面会'],
+  // August 10–15, 2012 update (5068/109835): meet came before duel.
+  public:['精灵切磋','精灵联谊','Happy聚会活动','音乐舞会','交换礼物盒活动','好友见面会'],
   private:['Happy聚会活动','交换礼物盒活动','小家参观会','好友生日会','音乐舞会']
 };
 const places={

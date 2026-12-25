@@ -671,7 +671,7 @@
     link.title='魔法树屋 · 水晶球与魔戒';
   }
   function warehouseRows(rows){return inNursery()?rows.filter(item=>item.location!=='bag'):rows;}
-  function openSpirits(id){
+  function openSpirits(id,{bag=false}={}){
     const rows=ownedSpirits(),index=typeof id==='string'?rows.findIndex(row=>instance(row)===id||row.id===id):-1;
     if(index>=0){
       const row=rows[index],stored=warehouseRows(rows);
@@ -682,7 +682,7 @@
     }else if(!rows.length&&spiritState?.eggs?.length)openIncubator(false);
     else if(!rows.length&&spiritState?.canChooseStarter!==false)openStarter();
     else{
-      if(!id&&inNursery()){
+      if(!id&&(inNursery()||bag)){
         spiritTab='bag';
         if(rows.some(item=>item.location==='bag'&&item.instanceId===spiritState?.preferred))selectedSpirit=spiritState.preferred;
       }

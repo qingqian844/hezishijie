@@ -89,3 +89,34 @@ body.home-room #mapContainer #topBar #tbParty{left:910px;top:38px;transform:scal
 .party-actions{display:flex;gap:12px;margin:4px 0}
 .party-field{display:flex;width:365px;justify-content:space-between;font-size:17px;align-items:center;font-weight:bold}
 .party-field select{min-width:258px;font:17px 'Microsoft YaHei',sans-serif;background:#fffcef;border:2px solid #c69c54;color:#533218;padding:4px 10px;border-radius:6px}
+
+/* 联谊场只列自己在会场能见到的好友精灵。 */
+.party-meeting{position:relative;display:flex;align-items:center;justify-content:center;gap:15px;margin:19px auto 0;z-index:1}
+.party-meeting .party-detail{width:432px;height:376px;margin:0}
+.party-meeting .party-actions{gap:9px}
+.party-meeting .party-actions button{padding:6px 13px}
+.party-meet{position:relative;display:flex;align-items:center;flex-direction:column;justify-content:space-between;width:363px;height:376px;padding:12px 12px 8px;box-sizing:border-box;background:linear-gradient(#f5ffdf,#ddf5cf);border:4px solid #ffffed;border-radius:10px 12px 45px 14px;box-shadow:1px 4px 2px #743b414d;color:#285543}
+.party-meet h3{font-size:23px;line-height:31px;font-weight:800;color:#217556;text-shadow:0 2px white}
+.party-meet .party-instruction{text-align:center;font-size:16px;line-height:22px;padding:0 7px;color:#135442}
+.party-meet small{font-size:14px;line-height:20px;color:#65531c;text-align:center;padding:0 13px}
+.party-hello{display:flex;align-items:center;justify-content:center;gap:9px;width:90%;border-bottom:2px dashed #92c8a5;padding-bottom:12px}
+.party-hello img{width:85px;height:81px;object-fit:contain;filter:drop-shadow(2px 5px 1px #3b794433)}
+.party-hello b{font:bold 37px/1 Georgia;color:#eb636a;text-shadow:0 3px white}
+.party-pals{display:grid;grid-template-rows:repeat(3,58px);gap:5px;width:100%}
+.party-pals .party-pal{display:flex;align-items:center;border-radius:29px 12px 12px 29px;text-align:left;padding:0 12px 0 4px;gap:9px;background:#fffef2;border:2px solid #88c99c;color:#25543f}
+.party-pals .party-pal:hover{background:#ffefa9;border-color:#dd9e27}
+.party-pals[data-size="1"]{grid-template-rows:178px}
+.party-pals[data-size="1"] .party-pal{flex-direction:column;justify-content:center;padding:5px;gap:3px;background:radial-gradient(ellipse at 50% 25%,#fffce1 15%,#fafff2 63%);border-radius:18px}
+.party-pals[data-size="1"] .party-pal:hover{background:#ffefbc}
+.party-pals[data-size="1"] .party-pal img{width:94px;height:88px;filter:drop-shadow(1px 4px 2px #86ad7840)}
+.party-pals[data-size="1"] .party-pal strong{flex:none;width:95%;text-align:center;font-size:19px}
+.party-pals[data-size="1"] .party-pal span{padding:4px 26px}
+.party-pals[data-size="2"]{grid-template-rows:repeat(2,81px);gap:12px}
+.party-pals[data-size="2"] .party-pal img{width:64px;height:64px}
+.party-pal img{width:48px;height:48px;object-fit:contain}
+.party-pal strong{font-size:17px;font-weight:bold;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.party-pal span,.party-pals-page .party-turn{padding:5px 12px;font-size:16px;font-weight:bold;border-radius:22px;background:linear-gradient(#ffda70,#ffbf51);color:#704106;box-shadow:0 2px #d28431}
+.party-pals-page{display:flex;align-items:center;justify-content:center;gap:18px;height:40px}
+.party-pals-page .party-turn{min-height:34px;background:#faffee;color:#246848;box-shadow:0 2px #74ad84}
+.party-pals-page .party-turn:hover{background:#ffefbb}
+.party-pals-page .party-turn:disabled{filter:grayscale(1);opacity:.54}

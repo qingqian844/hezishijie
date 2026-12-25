@@ -476,3 +476,23 @@ test('an incomplete pose bank preserves the avatar and a later action retries it
   assert.equal(await second, true);
   h.api.stop(sprite);
 });
+
+test('精灵联谊只读取同场可见的好友跟随精灵，切图、离开或收起后不再出现',()=>{
+  const h=nativeGreetOnlineHarness();
+  h.context.BoxSocial={friends:[{account:'other'},{account:'absent'}]};
+  h.context.BoxCompanions={isFighter:id=>id==='seedBaby',isPersonalSpirit:id=>id==='xxx'};
+  const count=()=>h.online.spiritFriends().length;
+  assert.equal(count(),0);
+  Object.assign(h.peer,{spirit:'seedBaby',spiritStage:1,spiritLook:2});
+  h.presence();
+  assert.deepEqual({...h.online.spiritFriends()[0]},{account:'other',name:'remote',id:'seedBaby',evolutionStage:1,appearance:2});
+  h.context.BoxSocial.friends=[];assert.equal(count(),0);
+  h.context.BoxSocial.friends=[{account:'other'}];assert.equal(count(),1);
+  const icon=h.container.children.find(e=>e.classList.contains('remote-spirit'));
+  icon.hidden=true;assert.equal(count(),0);icon.hidden=false;
+  h.peer.spirit='xxx';h.presence();assert.equal(count(),0);
+  h.peer.spirit='';h.presence();assert.equal(count(),0);
+  h.peer.spirit='seedBaby';h.presence();assert.equal(count(),1);
+  h.send({type:'left',account:'other',scene:'coffee2',server:1});assert.equal(count(),0);
+  h.presence();assert.equal(count(),1);h.online.close();assert.equal(count(),0);
+});

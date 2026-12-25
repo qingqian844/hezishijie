@@ -1432,3 +1432,11 @@ test('商城小书虫用独立造型点亮第十二格，带走并跟随后仍�
     assert.doesNotMatch(e.get('.incubator-buy').textContent,/小书虫/);
   }finally{e.api.close();e.db.close();}
 });
+
+test('从公共联谊场打开精灵背包，须本人点击跟随后才更换跟随精灵',async()=>{
+  const e=await setup(),row=await e.born();
+  e.api.openSpirits(undefined,{bag:true});await settle();
+  assert.ok(e.get('.bag-slots'));assert.equal(e.state.spirit,null);
+  e.label('跟随').click();await settle();
+  assert.equal(e.state.spirit,row.id);assert.equal(e.state.spiritInstance,row.instanceId);
+});

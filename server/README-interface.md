@@ -1515,3 +1515,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/spring-fortune 返回 profile 和 fortune（account、scene、server、version=1、time、day、round、boards、seats、occupied、tickets、next、collection、last）。day 为北京时间日序，round 为整分钟序。boards 按 luck / blessing / place / harvest 返回 today、yesterday 的 top、rank、points，昨日另有 claimed、coins。seats 按花位给出 visited 和 holder。next 是最早未使用的券号，last 为最近一次抽取回执。
 - POST /api/spring-fortune/action 只接受 action、version=1、当前 server、confirmed=true、requestId（12–80 位字母数字及下划线、短横线）和本次对应字段。occupy 传 round、spot（plum / orchid / bamboo / chrysanthemum）。claimRank 传昨日 day、track、rank、points 核对本人名次。spin 传 ticketId=next。成功另回 receipt、replayed。读写均在本人当前站台的新春广场。
 - 日榜从 kunta_fortune_marks、kunta_events 年兽胜利、garage_pk_completions、本人播种的 farm_receipts、spring_garden_seats 分日计算。某日某榜第一笔领奖成功才将该榜全部名次固定在 spring_day_places，场次迟到不会推翻已领名次。spring_draw_tickets 一券一奖，扣券和抽取结果一起落库。spring_fortune_orders 保存账号内的原请求意图和回执。事务内核验站台、花位、名次、余额上限和券序，再写变动。相同请求重放只返回原收据及新快照，不重掷。停发期间可查原单，不能开新单。
+
+### 第 564 批 · 公共派对的精灵联谊主题
+
+- GET /api/parties?kind=public 的 topics 和 POST /api/parties/action 的 host.topic 增加「精灵联谊」，其他发布、报名、签到和计时规则不变。公共列表仍只显示主办信息和统计，不返回报名者或签到者名单。私人主题不接受此值。
+- 客户端只取唛唛好友与当前已同步场景中可见跟随精灵的交集，翻页时每页三位。看名片前复核所在站台、场景、时间和跟随者，再走场景原有 box:spiritinspect。双方仍使用实时 spirit-pair 的 meet 模式，经验、重复邀请与当日上限沿用 spirit_meet_results。派对不创建第二份奖励。

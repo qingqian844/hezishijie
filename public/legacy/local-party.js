@@ -38,20 +38,25 @@
   }
   function location(row){return row.server+'站台'+row.place;}
   function clearReminder(){reminder?.node.remove();if(reminder)clearTimeout(reminder.timer);reminder=null;}
-  function remind(row,account,time){
+  function remind(row,account,time,backFromBag=false){
     clearReminder();
-    const node=button('查看派对','party-at-venue',()=>{if(atVenue(row))open(row.kind,row.id);});
+    const node=button('查看派对','party-at-venue',()=>{
+      if(reminder!==hint||account!==profile()?.account||performance.now()>=hint.end||
+        !atVenue(row)||backFromBag&&(performance.now()>=hint.deadline||root.BoxCompanions?.visible))return;
+      if(backFromBag)clearReminder();
+      open(row.kind,row.id);
+    });
     const hint={row,node,account,deadline:performance.now()+45000,end:performance.now()+row.end-time};
     reminder=hint;
     function tick(){
       if(reminder!==hint)return;
-      if(hint.end<=performance.now()||profile()?.account!==account){clearReminder();return;}
+      if(hint.end<=performance.now()||profile()?.account!==account||backFromBag&&hint.deadline<=performance.now()){clearReminder();return;}
       const active=atVenue(row);
       if(active)hint.arrived=true;
       else if(hint.arrived||hint.deadline<performance.now()){clearReminder();return;}
-      node.hidden=!active||!!view;
+      node.hidden=!active||!!view||Boolean(backFromBag&&root.BoxCompanions?.visible);
       const started=hint.end-performance.now()<=row.end-row.start;
-      node.textContent=started?'打开签到卡':clock(row.start,time)+' 派对';
+      node.textContent=backFromBag?'回联谊场':started?'打开签到卡':clock(row.start,time)+' 派对';
       hint.timer=setTimeout(tick,1000);
     }
     node.dataset.kind=row.kind;node.title=row.title;document.body.append(node);tick();
@@ -91,7 +96,7 @@
     if(!present(v)||v.busy||v.form||v.confirm)return;
     const token=++v.serial;
     if(!quiet){
-      v.kind=kind;v.page=page;v.selected=id;v.data=null;
+      v.kind=kind;v.page=page;v.selected=id;v.meetPage=0;v.data=null;
       paint(v);report(v,'');
     }
     v.fetching=true;
@@ -102,7 +107,8 @@
       const signature=JSON.stringify([data.counts,data.remaining,data.page,data.total,data.entries,data.selected]);
       adopt(v,data);
       if(id&&!data.selected){v.confirm=false;v.selected='';if(reminder?.row.id===id)clearReminder();report(v,'这场派对已结束、取消或不可见。');}
-      if(!quiet||v.signature!==signature||Boolean(data.selected&&atVenue(data.selected))!==v.here)paint(v);
+      const changed=gathering(data.selected)&&JSON.stringify(meeting(data.selected,now(v)))!==v.meeting;
+      if(!quiet||changed||v.signature!==signature||Boolean(data.selected&&atVenue(data.selected))!==v.here)paint(v);
       v.signature=signature;
     }catch(error){
       if(present(v)&&token===v.serial&&!quiet){
@@ -241,6 +247,81 @@
     const bar=el('div','party-actions');
     bar.append(button('返回','party-secondary',()=>back(v)),...controls);return bar;
   }
+  const gathering=row=>row?.kind==='public'&&row.title==='精灵联谊';
+  function meeting(row,time){
+    if(!gathering(row))return null;
+    const self=root.BoxCompanions?.follower?.(profile());
+    const live=time>=row.start&&time<row.end&&atVenue(row);
+    return {live,self:self?.instanceId?self.name||'跟随精灵':'',
+      friends:live?root.BoxOnline.spiritFriends?.()||[]:[]};
+  }
+  function meetPanel(v,row){
+    const side=el('section','party-meet'),m=meeting(row,now(v));
+    side.setAttribute('aria-label','联谊伙伴');
+    v.meeting=JSON.stringify(m);
+    side.append(el('h3','','联谊伙伴'));
+    const art=pet=>{
+      const icon=el('img','party-pet');
+      icon.src=root.BoxCompanions?.formArt?.(pet)||'map/spirit/'+pet.id+'.png';
+      icon.alt='';return icon;
+    };
+    function update(){
+      if(!present(v)||v.busy)return;
+      paint(v);
+      if(!v.fetching)read(v,v.kind,v.page,v.selected,true);
+    }
+    function inspect(pet){
+      if(!present(v)||v.busy||root.BoxTravel?.active||v.selected!==row.id)return;
+      const fresh=meeting(row,now(v));
+      if(!fresh.self||!fresh.friends.some(p=>p.account===pet.account&&p.id===pet.id)){
+        update();report(v,'在场的精灵有变化，重新看一下吧。');return;
+      }
+      close();
+      root.dispatchEvent(new CustomEvent('box:spiritinspect',{detail:{account:pet.account}}));
+    }
+    if(!m.live||!m.self||!m.friends.length){
+      const pair=el('div','party-hello');
+      pair.append(art({id:'seedBaby'}),el('b','','♥'),art({id:'dropBaby'}));
+      const text=!m.live?'和好友各带一只跟随精灵，开场后来这里找对方的名片。':
+        !m.self?'先选一只精灵跟随，再来找好友。':'还没看到带精灵的好友。等朋友到了，点这里的名片就能邀请。';
+      side.append(pair,el('p','party-instruction',text));
+      if(m.live&&!m.self){
+        side.append(button('打开精灵背包','party-primary',()=>{
+          if(!present(v)||v.busy||!root.BoxCompanions?.openSpirits||root.BoxTravel?.active)return;
+          if(!meeting(row,now(v)).live){update();return;}
+          close();root.BoxGame?.stop?.();root.BoxCompanions.openSpirits(undefined,{bag:true});
+          remind(row,v.account,now(v),true);
+        }));
+      }else if(m.live)side.append(button('再找找','party-secondary',update));
+    }else{
+      const pages=Math.ceil(m.friends.length/3);
+      v.meetPage=Math.min(v.meetPage||0,pages-1);
+      side.append(el('p','party-instruction','点好友的精灵名片，选「联谊」发邀请。'));
+      const chunk=m.friends.slice(3*v.meetPage,3*v.meetPage+3);
+      const friends=el('div','party-pals');
+      friends.dataset.size=String(chunk.length);
+      for(const pet of chunk){
+        const friend=button('','party-pal',()=>inspect(pet));
+        friend.setAttribute('aria-label','查看 '+pet.name+' 的精灵名片');
+        friend.append(art(pet),el('strong','',pet.name),el('span','','看名片'));
+        friends.append(friend);
+      }
+      side.append(friends);
+      const turn=(step,label)=>{
+        const b=button(label,'party-turn',()=>{
+          if(!present(v)||v.busy)return;
+          v.meetPage+=step;paint(v);
+        });
+        b.disabled=step<0?!v.meetPage:v.meetPage===pages-1;return b;
+      };
+      const page=el('div','party-pals-page');
+      if(pages>1)page.append(turn(-1,'上一组'),el('b','',(v.meetPage+1)+' / '+pages),turn(1,'下一组'));
+      else page.append(el('span','','带精灵的好友 '+m.friends.length+' 人'),button('刷新','party-turn',update));
+      side.append(page);
+    }
+    side.append(el('small','','本机 · 每对好友每天首次各得 10 经验'));
+    return side;
+  }
   function details(v,modal,row){
     const time=now(v),state=phase(row,time),here=atVenue(row);
     modal.append(el('h2','',row.title),
@@ -272,7 +353,7 @@
   function note(v,row,time){
     const item=button('','party-note',()=>{
       if(!present(v)||v.busy)return;
-      v.serial++;v.fetching=false;v.selected=row.id;v.data.selected=row;
+      v.serial++;v.fetching=false;v.selected=row.id;v.meetPage=0;v.data.selected=row;
       paint(v);report(v,'');read(v,v.kind,v.page,row.id,true);
     });
     item.setAttribute('aria-label',[row.title,clock(row.start,time),location(row),row.host.name].join(' '));
@@ -332,7 +413,10 @@
     }else if(v.form||v.selected&&data.selected){
       const modal=el('div','party-detail');
       if(v.form)hostForm(v,modal);else details(v,modal,data.selected);
-      v.body.append(modal);
+      if(!v.form&&!v.confirm&&gathering(data.selected)){
+        const sheet=el('div','party-meeting');
+        sheet.append(modal,meetPanel(v,data.selected));v.body.append(sheet);
+      }else v.body.append(modal);
     }else board(v,v.body);
   }
   function keydown(v,event){

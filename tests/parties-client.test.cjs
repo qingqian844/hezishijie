@@ -152,3 +152,57 @@ test('stale replies, missing host, invalid ids and logout cannot revive a closed
   f.top.click();f.context.BoxAPI.adopt({account:guest,server:1});await f.resolve(board());
   assert.equal(f.api.visible,false);
 });
+
+function meetSetup(){
+  const trial=setup('9'),c=trial.context;
+  const pals=Array.from({length:4},(_,i)=>({account:'722000'+(i+1),name:'桃花'+i,id:'seedBaby'}));
+  const state={self:{instanceId:'water',name:'水滴宝宝'},friends:pals,opened:[]};
+  const card=detail('public',{title:'精灵联谊',server:1,start:base,end:base+1800000,status:'live'});
+  card.topics.push('精灵联谊');
+  c.BoxCompanions={follower:()=>state.self,openSpirits:(id,o)=>state.opened.push(o.bag)};
+  c.BoxOnline.spiritFriends=()=>state.friends;
+  c.CustomEvent=class{constructor(type,{detail}){this.type=type;this.detail=detail;}};
+  c.dispatchEvent=e=>state.opened.push([e.type,e.detail.account]);
+  return {trial,c,state,card};
+}
+test('公共联谊只从现场卡片主动看好友精灵，不代报名、签到或发出邀请',async()=>{
+  const {trial:f,state,card}=meetSetup();
+  f.api.open('public',id);await f.resolve(card);
+  assert.equal(f.get('.party-pals').children.length,3);
+  assert.ok(f.button('上一组').disabled);f.click('下一组');
+  assert.ok(f.button('下一组').disabled);assert.equal(f.get('.party-pals').children.length,1);
+  assert.deepEqual(state.opened,[]);assert.equal(f.requests.length,1);
+  f.click('查看 桃花3 的精灵名片');
+  assert.deepEqual(state.opened,[['box:spiritinspect','7220004']]);
+  assert.equal(f.api.visible,false);assert.equal(f.requests.length,1);
+});
+test('离场或收回时原名片失效，没有跟随精灵可进背包，自行决定带谁',async()=>{
+  const {trial:f,state,card}=meetSetup();
+  f.api.open('public',id);await f.resolve(card);
+  const talk=f.button('查看 桃花0 的精灵名片');
+  state.friends=[];talk.click();await f.resolve(card);
+  assert.match(f.get('.party-meet').textContent,/没看到/);
+  assert.equal(f.get('.party-pal'),null);assert.deepEqual(state.opened,[]);
+  state.self=null;f.refresh();await f.resolve(card);
+  f.context.BoxCompanions.visible=true;
+  f.click('打开精灵背包');assert.deepEqual(state.opened,[true]);assert.equal(f.api.visible,false);
+  const back=f.button('回联谊场');assert.equal(back.hidden,true);back.click();assert.equal(f.api.visible,false);
+  f.context.BoxCompanions.visible=false;state.self={instanceId:'sprout',name:'种子娃娃'};
+  [...f.timers.values()].at(-1).fn();assert.equal(back.hidden,false);back.click();
+  assert.equal(f.button('回联谊场'),undefined);assert.equal(f.api.visible,true);
+  assert.ok(f.requests.at(-1).url.endsWith('&id='+id));await f.resolve(card);assert.ok(f.button('再找找'));
+});
+test('不在场、未开场、重连中和普通派对均不展示联谊好友，静默刷新可看到到场和离场',async()=>{
+  const {trial:f,c,card}=meetSetup();f.api.open('public',id);
+  const early={...card,selected:{...card.selected,start:base+1,end:base+1800001,status:'soon'}};
+  await f.resolve(early);assert.equal(f.get('.party-pal'),null);
+  c.BoxOnline.ready=false;f.refresh();await f.resolve(card);assert.equal(f.get('.party-pal'),null);
+  c.BoxOnline.ready=true;c.BoxOnline.room.server=2;f.refresh();await f.resolve(card);assert.equal(f.get('.party-pal'),null);
+  c.BoxOnline.room.server=1;f.refresh();await f.resolve(card);assert.ok(f.get('.party-pal'));
+  const stale=f.button('查看 桃花0 的精灵名片');
+  c.BoxOnline.ready=false;f.refresh();await f.resolve(card);
+  assert.equal(f.get('.party-pal'),null);stale.click();assert.ok(f.api.visible);
+  c.BoxOnline.ready=true;
+  f.refresh();await f.resolve(detail('public',{server:1,start:base,end:base+1800000,status:'live'}));
+  assert.equal(f.get('.party-meet'),null);
+});

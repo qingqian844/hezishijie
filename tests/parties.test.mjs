@@ -210,3 +210,31 @@ test('same-origin HTTP + real cookie and room: duplicate clicks, wrong session a
   store.removeFriend(host.account,visitor.account);
   assert.equal((await request(check)).status,404);
 });
+
+test('第五季同期的精灵联谊只在公共主题里，签到不产生经验或联谊结果',t=>{
+  const f=fixture(t),host=f.user('星光晚会'),pal=f.user('桃花派对'),other=f.user('爱吃草莓');
+  f.friends(host,pal);
+  const topic='精灵联谊',publicBoard=f.store.getParties(host);
+  assert.deepEqual(publicBoard.topics.filter(s=>s.startsWith('精灵')),['精灵切磋',topic]);
+  assert.equal(f.store.getParties(host,{kind:'private'}).topics.includes(topic),false);
+  reject(()=>f.host(host,{...privateDraft,topic}),'PARTY_FIELDS');
+  for(const [account,id] of [[host,'seedBaby'],[pal,'dropBaby']]){
+    const {egg}=f.store.chooseStarterEgg(account,id);
+    const {hatched}=f.store.spiritAction(account,{action:'instantHatch',eggId:egg.eggId});
+    f.store.spiritAction(account,{action:'follow',instanceId:hatched.instanceId});
+    f.move(account,'','2');
+  }
+  const before=[host,pal].map(a=>f.store.getProfile(a));
+  const {receipt:{id}}=f.host(host,{topic,scene:'2'});
+  assert.equal(f.host(host,{topic,scene:'2'}).receipt.replayed,true);
+  reject(()=>f.host(host,{scene:'2'}),'PARTY_REQUEST_CONFLICT');
+  assert.equal(f.store.getParties(other,{id}).selected.title,topic);
+  f.act(pal,'join',id);f.act(host,'checkIn',id);f.act(pal,'checkIn',id);
+  f.reopen();
+  const card=f.store.getParties(other,{id}).selected;
+  assert.equal(card.title,topic);assert.equal(card.checkedCount,2);assert.equal(card.enrolled,1);
+  assert.equal(JSON.stringify(card).includes(pal),false);
+  assert.deepEqual([host,pal].map(a=>f.store.getProfile(a)),before);
+  assert.equal(f.store.spiritMeetOffer(host,pal).xp,10);
+  f.advance(slot);assert.equal(f.store.getParties(pal,{id}).selected,null);
+});
