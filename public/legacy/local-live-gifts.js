@@ -30,7 +30,7 @@
   }
   function close(v){
     if(!present(v))return;
-    if(v.id&&!v.sent)send({op:v.guest?'decline':'cancel',id:v.id});
+    if(v.id&&!v.sent)send({op:v.guest&&v.turn===undefined?'decline':'cancel',id:v.id});
     reset(true);
   }
   function panel(title,copy,hit,guest=false,holiday=false){
@@ -57,12 +57,135 @@
     timer=setTimeout(()=>{
       if(!present(v))return;
       const accepted=!!v.id;reset();
-      notice(accepted?(v.holiday?'请回中央车站的圣诞树下核对材料。':'尚未收到结果，请在小院核对幸福种子。'):'未收到邀请回执，请稍后再试。');
+      notice(accepted?(v.game?'请重新邀请伙伴再试。':v.holiday?'请回中央车站的圣诞树下核对材料。':'尚未收到结果，请在小院核对幸福种子。'):'未收到邀请回执，请稍后再试。');
     },7500);
+  }
+  const springGames=[
+    ['10360','放鞭炮','溜溜球','点亮四串红鞭炮',['第一串','第二串','第三串','第四串']],
+    ['10361','鲤鱼跳龙门','跳跳蛙','轮流帮鲤鱼跃过四道水花',['起跳','借力','跃起','过龙门']],
+    ['10362','挖元宝','七彩风车','跟着金光挖出元宝',['第一堆','第二堆','第三堆','第四堆']],
+    ['10363','拜大年','橡皮泥','把四个祝福字贴上门',['新','年','快','乐']],
+    ['10364','赏花灯','纸飞机','沿着湖面点亮四盏花灯',['第一盏','第二盏','第三盏','第四盏']]
+  ];
+  const springGame=id=>springGames.find(a=>a[0]===id);
+  const dressed=id=>me()?.outfit?.hat===id;
+  const springTerms='本机每项每日首次完成，每人得 1 根福气火柴和 1 盒币。';
+  const springPanel=(v,game)=>{
+    v.game=game;v.box.className+=' spring-pair model-'+game;return v;
+  };
+  function offer(peer,activity){
+    const hat=peer.hatId;
+    if(!peer.current()||!dressed(hat))return notice('请先戴好新年盒帽。');
+    if(!activity&&hat==='10359'){
+      const v=springPanel(panel('福气小棉袄','想和 '+peer.name+' 一起玩什么？',peer.hit),hat);
+      v.box.className+=' spring-select';
+      v.note.textContent='百搭盒帽，五项活动任选一项。';
+      for(const a of springGames){
+        const btn=button(v,a[1],()=>offer(peer,a));btn.className='choice model-'+a[0];
+      }
+      button(v,'算了',()=>close(v));v.bar.querySelector('button').focus({preventScroll:true});
+      return;
+    }
+    const a=activity||springGame(hat);if(!a)return;
+    const [game,title,toy,goal]=a;
+    const v=springPanel(panel(title,'邀请 '+peer.name+' 一起'+goal+'？',peer.hit),game);
+    v.hat=hat;
+    v.note.textContent='你先手，两人轮流点亮，共四次。'+springTerms+'和同款或小棉袄互动可得'+toy+'，与拜年答题共用每天一次。';
+    const start=button(v,'发出邀请',()=>{
+      if(!peer.current()||!dressed(hat)){reset();return notice('场景或装扮已变，请重新选择伙伴。');}
+      if(send({op:'spring',hat,game,target:peer.target}))wait(v);
+    },true);
+    if(hat==='10359')button(v,'换一项',()=>offer(peer));
+    button(v,'算了',()=>close(v));start.focus({preventScroll:true});
+  }
+  function springInvite(packet,arrived){
+    const {role,id,name,game,serverTime,expiresAt}=packet;
+    const [,title,toy,goal]=springGame(game),guest=role==='guest';
+    const deadline=arrived+(expiresAt-serverTime);
+    if(packet.holiday||expiresAt-serverTime!==20000||Date.now()>=deadline||state?.id||
+      !guest&&(!state?.sent||state.game!==game||!dressed(state.hat))){
+      if(!state?.id&&state?.sent)reset();
+      send({op:'cancel',id});return;
+    }
+    const v=springPanel(panel(title,guest?name+' 邀请你一起'+goal+'。':'等候 '+name+' 的答复…',
+      guest?null:state?.hit,guest),game);
+    v.id=id;v.partner=name;
+    if(guest)button(v,'一起玩',()=>{
+      if(Date.now()>=deadline)return close(v);
+      if(send({op:'accept',id}))wait(v);
+    },true);
+    const back=button(v,guest?'这次不了':'取消邀请',()=>close(v));if(!guest)back.focus({preventScroll:true});
+    function tick(){
+      if(!present(v)||v.sent)return;
+      const left=Math.ceil((deadline-Date.now())/1000);
+      if(left<=0){reset(true);return notice('邀请已过期。');}
+      v.note.textContent='还剩 '+left+' 秒 · '+springTerms+(guest?'今天还没领过'+toy+'就能一起收下。':'对方点一起玩后开始。');
+      timer=setTimeout(tick,300);
+    }
+    tick();
+  }
+  function springPlay(packet,arrived){
+    const prev=state,{turn,slots,role,id,name,game,expiresAt,serverTime}=packet;
+    if(!prev||prev.id!==id||!present(prev)||!springGame(game)||prev.game!==game||prev.partner!==name||
+      role!==(prev.guest?'guest':'host')||turn!==(prev.turn??-1)+1||
+      !Number.isInteger(turn)||turn<0||turn>3||!Array.isArray(slots)||slots.length!==4||
+      new Set(slots).size!==4||!slots.every(i=>Number.isInteger(i)&&i>=0&&i<4)||
+      !Number.isSafeInteger(expiresAt)||!Number.isSafeInteger(serverTime)||expiresAt<=serverTime||expiresAt-serverTime>30000||
+      (prev.turn===undefined?prev.guest&&!prev.sent:
+        prev.expiresAt!==expiresAt||!prev.slots.every((v,i)=>slots[i]===v)))return;
+    const deadline=Math.min(prev.deadline??Infinity,arrived+expiresAt-serverTime);
+    const mine=turn%2===Number(prev.guest),[,title,,goal]=springGame(game);
+    const v=springPanel(panel(title,goal,prev.hit),game);
+    Object.assign(v,{id,turn,slots,expiresAt,deadline,partner:name,guest:prev.guest});
+    v.box.className+=' playing';
+    const stage=springLane(v,turn,mine);
+    button(v,'结束本轮',()=>close(v));
+    if(mine)stage.querySelectorAll('button')[slots[turn]].focus({preventScroll:true});
+    function tick(){
+      if(!present(v))return;
+      const left=Math.ceil((deadline-Date.now())/1000);
+      if(left<=0){
+        send({op:'cancel',id});reset(true);
+        return notice('本轮时间到。奖励请在新年特辑的绚丽大变身里核对。');
+      }
+      v.note.textContent='已完成 '+turn+' / 4　·　'+left+' 秒　·　'+(v.locked?'正在等回执':mine?'轮到你，点亮起的位置！':'等 '+name+' 点亮下一处');
+      timer=setTimeout(tick,240);
+    }
+    tick();
+  }
+  function springLane(v,turn,mine){
+    const stage=make('div','spring-lane step-'+turn);
+    v.box.insertBefore(stage,v.note);
+    const labels=springGame(v.game)[4];
+    labels.forEach((name,slot)=>{
+      const done=v.slots.indexOf(slot)<turn,next=!done&&v.slots[turn]===slot;
+      const tile=make('button','touch-point pos-'+slot+(done?' lit':next?' next':'')+(mine&&next?' mine':''));
+      tile.type='button';tile.disabled=!next||!mine;
+      tile.setAttribute('aria-label',name);
+      tile.append(make('i','scene-prop'),make('span','tap-label',name));stage.append(tile);
+      tile.addEventListener('click',e=>{
+        e.stopPropagation();
+        if(tile.disabled||!present(v)||v.locked||Date.now()>=v.deadline)return;
+        if(send({op:'springStep',id:v.id,turn,slot}))v.locked=true;
+      });
+    });
+    if(v.game==='10361')stage.append(make('i','koi'));
+    return stage;
+  }
+  function springFinish(packet){
+    const prev=state,{game,reward}=packet,activity=springGame(game);
+    if(!activity||!prev||prev.game!==game||prev.turn!==3||typeof reward?.fresh!=='boolean'||
+       !(reward.toy===null||reward.toy===activity[2]))return;
+    const v=springPanel(panel(activity[1]+' · 合作成功','你和 '+prev.partner+' 一起完成啦！',prev.hit),game);
+    v.box.className+=' playing final';v.slots=prev.slots;springLane(v,4,false);
+    const earned=[...(reward.fresh?['福气火柴 ×1','盒币 ×1']:[]),...(reward.toy?[reward.toy+' ×1']:[])];
+    v.note.textContent=earned.length?'收到 '+earned.join('　'):'今天这项的奖励已经领过了。';
+    button(v,'回到场景',()=>close(v),true).focus({preventScroll:true});
   }
   function ask(peer){
     if(!peer.current())return;
     if(state?.id||state?.sent)return notice('请先完成当前邀请。');
+    if(peer.skill==='闹新春')return offer(peer);
     if(peer.skill==='圣诞快乐'){
       if(!festive())return notice('请先戴好欢乐圣诞帽。');
       const v=panel('圣诞快乐','邀请 '+peer.name+' 一起过圣诞吗？',peer.hit,false,true);
@@ -89,11 +212,14 @@
     if(!online()?.ready||packet.account!==me()?.account||packet.scene!==root.BoxScenes?.current||packet.server!==me()?.server)return;
     if(phase==='error'){
       if(state?.sent&&!state.id)reset();
+      if(state?.turn!==undefined)state.locked=false;
       return notice(message||'交换未完成。');
     }
     if(typeof id!=='string'||!/^[0-9a-f-]{36}$/.test(id))return;
+    if(phase==='play')return springPlay(packet,arrived);
     if(phase==='end'||phase==='done'){
       if(state?.id!==id)return;
+      if(phase==='done'&&state.game)return springFinish(packet);
       const holiday=state.holiday;reset(true);notice(message,holiday);
       if(phase==='done'){
         if(holiday)root.dispatchEvent(new CustomEvent('box:stockings'));
@@ -103,6 +229,10 @@
     }
     if(phase!=='invite'||!['guest','host'].includes(packet.role)||typeof packet.name!=='string'||
       !Number.isSafeInteger(packet.expiresAt)||!Number.isSafeInteger(packet.serverTime)||state?.id===id)return;
+    if(packet.game!==undefined){
+      if(springGame(packet.game))springInvite(packet,arrived);
+      return;
+    }
     const guest=packet.role==='guest',deadline=arrived+Math.min(20000,packet.expiresAt-packet.serverTime);
     const holiday=packet.holiday===true,ready=()=>holiday?guest||festive():wears();
     if(!ready()||deadline<=Date.now()||state?.id||(!guest&&(!state?.sent||holiday!==state.holiday))){

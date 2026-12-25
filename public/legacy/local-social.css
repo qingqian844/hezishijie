@@ -395,3 +395,12 @@
 .social-peer-menu.two-skills .social-peer-skill{top:0;margin-top:0}
 .social-peer-menu.two-skills .social-peer-holiday{top:auto;bottom:0;margin-top:0}
 .social-peer-menu .social-peer-holiday:before{background:#d6f7e5 url("canvas/station-tree/10357-0.svg") center / 46px no-repeat}
+
+.social-peer-menu .social-peer-spring:before{background:#ffdc64 url("assets/wear/video/10360.svg") 0 50% / 500% 92% no-repeat}
+
+.social-peer-menu.plaza-menu{box-sizing:border-box;width:158px;height:auto;display:grid;grid-template-columns:1fr 1fr;
+ gap:6px;padding:7px;justify-items:center;border-radius:19px;border:3px solid #ffd253;background:linear-gradient(#bb2a19,#8a1f29);
+ box-shadow:0 0 0 2px #852918,0 4px 8px #67140077;pointer-events:auto}
+.social-peer-menu.plaza-menu button{width:66px;height:68px;position:static;margin:0;text-shadow:1px 2px #631810;
+ gap:2px;justify-content:center}
+.social-peer-menu.plaza-menu button:nth-child(3):last-child{grid-column:1 / -1}

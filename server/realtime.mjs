@@ -61,7 +61,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   const spiritPairs=createSpiritPairs({store,accounts,rooms,scope,send,allowed,visitAllowed,updateProfile,now:gameTime,
     otherBusy:c=>knights.busy(c)||gifts.busy(c)});
   const knights=createKnightRoom({store,accounts,rooms,send,scope,now:gameTime,allowed,visitAllowed,spirits:spiritPairs});
-  const gifts=createLiveGifts({store,accounts,send,scope,now:gameTime,allowed,visitAllowed,
+  const gifts=createLiveGifts({store,accounts,send,scope,now:gameTime,updateProfile,allowed,visitAllowed,
     busy:c=>knights.busy(c)||spiritPairs.busy(c)});
   function quayUpdate(c,time){
     if(!c.room||c.removed||!['matou','dada'].includes(c.scene))return;

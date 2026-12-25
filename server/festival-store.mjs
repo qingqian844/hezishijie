@@ -46,7 +46,7 @@ const fail=(code,msg,status=409)=>{throw new ApiError(status,'FESTIVAL_'+code,ms
 const invalid=()=>fail('INPUT','请按灯笼上的题目选择。',400);
 const key=(chapter,step)=>chapter+':'+step;
 
-export function createFestivalStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isItemReserved,activeTrial}){
+export function createFestivalStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isItemReserved,activeTrial,springSummary}){
   // One row per completed stop. No event window, automatic renewal or per-day
   // economy. A retry can only refer to the original successful step.
   db.exec(`CREATE TABLE IF NOT EXISTS festival_steps(
@@ -100,7 +100,7 @@ export function createFestivalStore({db,one,run,transaction,now,requireProfile,p
       return {id,name,status:status(ready),chapter,ticket:ticket(profile,'hat',id),
         craft:{ticket:ticket(profile,'craft',id),status:status(coat?envoyUntil!==null:ready)}};
     });
-    return {profile,festival:{account,server,scene,chapters,hats,envoyUntil,labaSeq:labaProgress(account),prep:prepProgress(account)}};
+    return {profile,festival:{account,server,scene,chapters,hats,envoyUntil,pair:springSummary(account),labaSeq:labaProgress(account),prep:prepProgress(account)}};
   }
   function festivalAction(account,body,ctx){
     const {action,selection,ticket:token,requestId,hatId}=body||{};

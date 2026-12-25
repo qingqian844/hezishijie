@@ -28,6 +28,11 @@
         seen.add(s.ticket);
       }
     }
+    const pair=f.pair;
+    const subset=(list,ids)=>Array.isArray(list)&&list.length<=5&&new Set(list).size===list.length&&list.every(id=>ids.includes(id));
+    if(!Number.isSafeInteger(pair?.matches)||pair.matches<0||
+      !subset(pair.today,costumes.slice(0,5).map(([id])=>id))||pair.matches<pair.today.length||
+      !subset(pair.toys,toys.map((_,i)=>'7100004'+i)))return false;
     if(f.envoyUntil!==null&&(!Number.isSafeInteger(f.envoyUntil)||f.envoyUntil<=0))return false;
     if(!Array.isArray(profile.inventory.caps)||!Array.isArray(f.hats)||f.hats.length!==costumes.length)return false;
     for(const [i,h] of f.hats.entries()){
@@ -70,6 +75,33 @@
           profile.inventory.items.some(row=>Array.isArray(row)&&row[1]===c.material.id&&row[0]===c.material.name)));
   }
 
+  function ledgerButton(ui,show,from){
+    const b=ui.button(ui.list,'福气火柴　'+ui.source.festival.pair.matches,()=>ledger(ui,show,from),'to-ledger');
+    b.setAttribute('aria-label','查看互动记录');
+  }
+  function ledger(ui,show,from){
+    const {list,nav,button,go,note,el,$,source:{festival:{pair}}}=ui;
+    wheel=-2;
+    $('title').textContent='闹新春 · 互动记录';
+    $('rules').textContent='本机按北京时间每日刷新　·　福气火柴累计在手册里　·　玩具与拜年答题每天共领一次';
+    const head=el('div',null,'pair-total');
+    head.append(el('b','福气火柴　'+pair.matches+' 根'),el('b','今日合作　'+pair.today.length+' / 5'),
+      el('b','今日玩具　'+pair.toys.length+' / 5'));
+    const board=el('div',null,'game-ledger');
+    list.replaceChildren(head,board);nav.replaceChildren();
+    for(const [i,name] of games.entries()){
+      const [id,hat]=costumes[i],got=pair.toys.includes('7100004'+i),played=pair.today.includes(id);
+      const tile=button(board,name,()=>studio(ui,show,i),'summary-slot');
+      tile.setAttribute('aria-label','查看'+hat);
+      tile.append(el('i',null,'hat-frame hat'+id),el('b',played?'已合作':'未合作',played?'got':''),
+        el('i',null,'food food-'+i),el('span',toys[i]+(got?' · 已领':''),got?'got':''));
+    }
+    note('戴帽点同场伙伴，选「闹新春」。每项每天首次完成，双方各得 1 根火柴和 1 盒币。\n对方戴同款或福气小棉袄，自己还可领对应玩具。');
+    button(nav,'回广场',()=>go(),'quiet');
+    button(nav,'绚丽大变身',()=>studio(ui,show,from??0),'accept');
+    button(nav,'刷新记录',ui.refresh,'quiet');
+    button(nav,'新年特辑',()=>{wheel=-1;special=true;list.replaceChildren();nav.replaceChildren();draw({...ui,body:null});},'album');
+  }
   function studio(ui,show,index=0,result){
     const {list,nav,source:{festival:{hats,chapters},replayed},button,go,note,el,check,$}=ui;
     const h=hats[index],coat=index===5,recipe=h.craft,status=recipe.status;
@@ -77,7 +109,7 @@
     $('title').textContent='绚丽大变身';
     $('rules').textContent='原版配方用量待考　·　本机按年货记录打造，不扣背包　·　打造与衣架共用一份盒帽';
     const desk=el('div',null,'atelier'),shelf=el('div',null,'patterns');
-    list.replaceChildren(desk);nav.replaceChildren();desk.append(shelf);
+    list.replaceChildren(desk);nav.replaceChildren();desk.append(shelf);ledgerButton(ui,show,index);
     const icon=hat=>{const a=el('i',null,'hat-frame hat'+hat.id);a.setAttribute('aria-hidden','true');return a;};
     const names={owned:'已拥有',ready:'能打造',reserved:'托管中',claimed:'已领过',locked:'收集中'};
     for(const [i,item] of hats.entries()){
@@ -149,7 +181,7 @@
         '收集进度 '+available+' / 3　完成有年货标记的步骤后，再来打造。');
     }else if(status==='owned'){
       button(nav,'在背包查看',()=>go(h.id,'spring',true),'accept');
-      note((result&&result.changed?(replayed?'已核实，':'打造完成，'):'')+h.name+'已在背包里。戴上后，伙伴就可以点你身旁的「拜年」。');
+      note((result&&result.changed?(replayed?'已核实，':'打造完成，'):'')+h.name+'已在背包里。戴好后点同场伙伴，选「闹新春」。');
     }else note(status==='reserved'?'这顶盒帽还在跳蚤市场托管中。':'这顶盒帽已领过，不会重复发放。');
     button(nav,'新春衣架',()=>wardrobe(ui,show),'album');
     button(nav,'新年特辑',()=>{wheel=-1;special=true;list.replaceChildren();nav.replaceChildren();draw({...ui,body:null});},'quiet');
@@ -201,6 +233,7 @@
     const {chapters,labaSeq:n,prep}=source.festival;
     const box=el('section',null,'edition');
     button(box,'绚丽大变身',()=>studio(ui,show),'open-studio').setAttribute('aria-label','绚丽大变身');
+    ledgerButton(ui,show);
     box.append(el('h2','新年特辑　·　欢喜闹新年'));
     const board=el('div',null,'spring-pages');
     box.append(board);list.append(box);
@@ -240,6 +273,7 @@
       wheel=-1;special=false;chapter=i;step=j??first(chapters[i]);
       list.replaceChildren();nav.replaceChildren();draw({...ui,body:null});
     }
+    if(wheel===-2)return ledger(ui,show);
     if(wheel>=0)return studio(ui,show,wheel,body?.action==='craftHat'?receipt:null);
     resetTitle(ui);
     if(body?.action==='claimHat'){wardrobe(ui,show,receipt);return;}

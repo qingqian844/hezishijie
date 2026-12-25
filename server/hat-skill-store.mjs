@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createSpringPair} from './festival-pair.mjs';
 import {FESTIVAL_HATS} from './festival-catalog.mjs';
 import {PROFESSION_HATS,PROFESSION_RULES} from './profession-catalog.mjs';
 
@@ -133,5 +134,5 @@ export function createHatSkillStore({db,run,transaction,now,requireProfile,persi
       return {...result,receiptId};
     });
   }
-  return {hatSkillAction};
+  return {hatSkillAction,...createSpringPair({db,now,persist,skills})};
 }

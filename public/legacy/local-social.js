@@ -323,6 +323,10 @@
     if(refocus&&document.body.contains(old.hit))old.hit.focus();
   }
   const teachers=new WeakMap(),peerNames=new WeakMap();
+  const newYearHat=()=>{
+    const id=root.BoxAPI?.getProfile?.()?.outfit?.hat;
+    return typeof id==='string'&&/^103(?:59|6[0-4])$/.test(id)?id:'';
+  };
   const festive=()=>root.BoxAPI?.getProfile?.()?.outfit?.hat==='10357';
   const hatSkill=id=>/^1031[5-7]$/.test(id)?'学球':/^1031[89]$/.test(id)?'学厨':
     /^103(?:59|6[0-4])$/.test(id)?'拜年':/^1018[6-8]$/.test(id)?'出招':['share','10104'].includes(id)?'换礼':'';
@@ -335,8 +339,9 @@
     if(removed){peerNames.delete(el);teachers.delete(el);if(lessonPeer?.el===el)stopLesson();}
   }
   async function askTeacher(el,hit,skill){
-    const holiday=skill.skill==='圣诞快乐';
-    const matches=()=>holiday?festive()&&peerNames.get(el)===skill.name:teachers.get(el)===skill;
+    const holiday=skill.skill==='圣诞快乐'||skill.skill==='闹新春';
+    const matches=()=>holiday?peerNames.get(el)===skill.name&&
+      (skill.hatId?skill.hatId===newYearHat():festive()):teachers.get(el)===skill;
     if(peerMenu?.el!==el||!matches())return;
     const who=account(),target=el.dataset.account,epoch=root.BoxOnline?.sceneEpoch;
     const current=()=>lessonPeer===job&&who===account()&&root.BoxOnline?.ready&&epoch===root.BoxOnline.sceneEpoch&&
@@ -380,8 +385,28 @@
     }
     peerNames.set(el,name);
     hit.classList.toggle('iron-peer-hit',skill==='出招');
-    const label='查看 '+name+' 的名片或勋章'+(skill?'，也可以'+skill:'')+(festive()?'，邀请过圣诞':'');
+    const label='查看 '+name+' 的名片或勋章'+(skill?'，也可以'+skill:'')+(festive()?'，邀请过圣诞':newYearHat()?'，邀请闹新春':'');
     if(hit.getAttribute('aria-label')!==label)hit.setAttribute('aria-label',label);
+  }
+  // The New Year signs span the same height as the floating card button.
+  // Keep this room's controls together, preferring a side clear of signs.
+  function placePlazaMenu(menu,count,x,y,rootBox){
+    menu.classList.toggle('plaza-menu',true);
+    const w=158,h=count>2?162:88,scaleX=1024/(rootBox.width||1024),scaleY=630/(rootBox.height||630);
+    const signs=['redRun','festivalBooth','plazaExit'].map(id=>document.getElementById(id)?.getBoundingClientRect?.())
+      .filter(b=>b?.width&&b.height)
+      .map(b=>[(b.left-rootBox.left)*scaleX,(b.top-rootBox.top)*scaleY,b.width*scaleX,b.height*scaleY]);
+    let best=Infinity;
+    for(const [left,top] of [[x+45,y-h/2],[x-w-45,y-h/2],[x-w/2,y-h-56],[x-w/2,y+56]]){
+      if(left<6||left+w>1018)continue;
+      const t=Math.max(78,Math.min(550-h,top));
+      const overlap=signs.reduce((sum,[a,b,c,d])=>sum+
+        Math.max(0,Math.min(left+w,a+c+6)-Math.max(left,a-6))*
+        Math.max(0,Math.min(t+h,b+d+6)-Math.max(t,b-6)),0);
+      const score=overlap+Math.abs(top-t)*100;
+      if(score>=best)continue;
+      menu.style.left=left+'px';menu.style.top=t+'px';best=score;
+    }
   }
   function showPeerMenu(el,hit){
     closeMenu();closePeerMenu();
@@ -392,7 +417,7 @@
     const y=(box.top-rootBox.top+box.height/2)*630/(rootBox.height||630);
     // Near an edge put the whole group on one side of the avatar, including
     // the optional lesson, rather than placing the lesson over the hit area.
-    const teacher=teachers.get(el),holiday=festive()&&peerNames.has(el),sideways=y<132||y>464,goLeft=x>(teacher||holiday?852:900);
+    const teacher=teachers.get(el),holiday=(festive()||newYearHat())&&peerNames.has(el),sideways=y<132||y>464,goLeft=x>(teacher||holiday?852:900);
     if(sideways)options.classList.toggle('sideways',true);
     options.style.left=Math.max(4,Math.min(964,x+(sideways?(goLeft?-92:36):-28)))+'px';
     options.style.top=Math.max(50,Math.min(sideways?366:382,y-89))+'px';
@@ -412,10 +437,12 @@
       buttons.push(learn);
     }
     if(holiday){
-      const skill={skill:'圣诞快乐',name:peerNames.get(el)};
+      const hatId=newYearHat();
+      const skill={skill:hatId?'闹新春':'圣诞快乐',hatId,name:peerNames.get(el)};
       const wave=button(skill.skill,()=>askTeacher(el,hit,skill),'social-peer-holiday');
       wave.style.left=(goLeft?-78:62)+'px';
-      wave.setAttribute('aria-label','邀请'+skill.name+'一起过圣诞');
+      if(hatId)wave.className+=' social-peer-spring';
+      wave.setAttribute('aria-label','邀请'+skill.name+(hatId?'一起闹新春':'一起过圣诞'));
       options.classList.toggle('two-skills',!!teacher);
       buttons.push(wave);
     }
@@ -429,6 +456,7 @@
         buttons[(buttons.indexOf(event.target)+step+buttons.length)%buttons.length].focus();
       }
     });
+    if(root.BoxScenes?.current==='newYearPlaza')placePlazaMenu(options,buttons.length,x,y,rootBox);
     options.append(...buttons);stage.append(options);
     peerMenu={el,menu:options,hit};hit.setAttribute('aria-expanded','true');info.focus({preventScroll:true});
   }

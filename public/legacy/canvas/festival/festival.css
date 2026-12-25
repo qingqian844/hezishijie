@@ -161,3 +161,13 @@ button:focus-visible{outline:3px solid #246ea1;outline-offset:2px}
 .banner{grid-column:1/-1;background:linear-gradient(#20866c,#096554);padding:0 11px;border-top:3px solid #c68724;
  color:#fffad9;display:flex;align-items:center;justify-content:center;gap:17px;font-size:18px;font-weight:900}
 .banner b{color:#fff5a4}.banner .food{background-position-y:100%;width:45px;height:45px}
+.to-ledger{position:absolute;top:-55px;right:0;font-size:16px;color:#fff7bc;border-color:#921b25;
+ background:linear-gradient(#f75728,#b42025);padding:7px 12px;border-radius:24px;box-shadow:inset 0 2px #ff9363,0 3px #80221d}
+.pair-total{display:flex;align-items:center;justify-content:space-around;padding:9px;border-radius:18px;
+ background:#9e261b;color:#ffefc1;font-size:18px}
+.game-ledger{display:grid;grid-template-columns:repeat(5,1fr);gap:13px;padding:15px 0 0}
+.summary-slot{height:261px;display:flex;align-items:center;flex-direction:column;justify-content:space-evenly;padding:4px 0;
+ font-size:18px;border-radius:16px;color:#942617;background:linear-gradient(#ffbe5a,#fff1cb 28%,#ffdda0 63%,#fff9e6 64%)}
+.summary-slot b,.summary-slot span{font-size:15px;color:#7d4e2b}
+.summary-slot .got{color:#075c40;background:#caf6bc;border-radius:17px;padding:3px 7px}
+.summary-slot .food{background-position-y:100%;width:55px;height:55px}

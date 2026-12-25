@@ -529,7 +529,7 @@
       }).catch(()=>{
         if(!current())return;
         if(packet.phase==='invite')send({type:'gift-pair',op:'cancel',id:packet.id});
-        status(packet.holiday?'圣诞邀请载入失败，请再试一次。':'礼物盒载入失败，请再试一次。');
+        status(packet.game?'新年互动载入失败，请再试一次。':packet.holiday?'圣诞邀请载入失败，请再试一次。':'礼物盒载入失败，请再试一次。');
       });
       return;
     }

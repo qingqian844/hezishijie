@@ -20,7 +20,7 @@ function validate(body){
   requireAccount(body.owner);
 }
 
-export function createYardStore({db,holidayGreeting,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getLiveActor,grantHerb,isDeploymentDraining=()=>false}){
+export function createYardStore({db,holidayGreeting,springGreeting,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getLiveActor,grantHerb,isDeploymentDraining=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS yard_events(
     actor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -136,7 +136,7 @@ export function createYardStore({db,holidayGreeting,one,run,transaction,now=Date
   }
   // WebSocket-only, never an HTTP action. Verify both current sessions and
   // durable locations in the same transaction as the two seed grants.
-  function liveGift(host,guest,day,settle,greetingId=null){
+  function liveGift(host,guest,day,settle,greetingId=null,spring=null){
     function read(){
       const time=now();
       if(isDeploymentDraining()||day!==yardDay(time)||host.account===guest.account)return null;
@@ -148,6 +148,7 @@ export function createYardStore({db,holidayGreeting,one,run,transaction,now=Date
       const users=[requireProfile(host.account),requireProfile(guest.account)];
       if(users.some(p=>p.server!==a.server||p.scene!==a.scene||
         (a.owner&&(p.visitOwner||p.account)!==a.owner)||(['tang','hmos'].includes(a.scene)&&p.visitTeamId!==a.teamId)))return null;
+      if(spring)return springGreeting(users,day,time,settle,spring);
       if(greetingId!==null)return holidayGreeting(users,day,time,settle,greetingId);
       return garden.live(users,day,time,settle);
     }

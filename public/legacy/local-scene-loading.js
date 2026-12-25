@@ -305,8 +305,8 @@
   }
   function prepareLiveGifts(){
     return Promise.all([
-      ...loadGroup({id:'giftPair',title:'交换礼物盒',files:['local-live-gifts.css?v=video-534']}),
-      loadActivity('local-live-gifts.js?v=video-534','BoxLiveGifts','交换礼物盒','receive')
+      ...loadGroup({id:'giftPair',title:'交换礼物盒',files:['local-live-gifts.css?v=video-553']}),
+      loadActivity('local-live-gifts.js?v=video-553','BoxLiveGifts','交换礼物盒','receive')
     ]);
   }
   function prepareKnights(){

@@ -609,3 +609,43 @@ test('圣诞快乐 · 戴帽才能主动邀请，伙伴原本的换礼独立，�
   receive({role:'guest',phase:'end',id:'b'.repeat(36),message:'已结束'});
   assert.equal(e.get('.live-gift'),null);
 });
+
+test('同场闹新春 · 百搭选择，收据匹配同一局和回合，伙伴应答与点击都不连发',async()=>{
+  const e=await visitHat(),{context:c}=e,packets=[];
+  c.BoxAPI={getProfile:()=>c.BoxGame.profile};
+  c.BoxOnline.liveGift=p=>{packets.push({...p});return true;};
+  c.BoxSceneLoading.prepareLiveGifts=async()=>{
+    if(!c.BoxLiveGifts)vm.runInNewContext(readFileSync(new URL('../public/legacy/local-live-gifts.js',import.meta.url),'utf8'),c);
+  };
+  const choice=text=>button(e,text,'.live-gift');
+  e.paint('10361');e.open();assert.equal(e.get('.social-peer-spring'),null);e.open();
+  e.adopt({...e.profile,revision:2,outfit:{hat:'10359'}});
+  e.paint('10361');e.open();assert.equal(e.get('.social-peer-skill').textContent,'拜年');
+  e.get('.social-peer-spring').click();await settled();
+  choice('赏花灯').click();choice('换一项').click();choice('鲤鱼跳龙门').click();
+  const invite=choice('发出邀请');invite.click();invite.click();
+  assert.deepEqual(packets,[{op:'spring',target:'1002',hat:'10359',game:'10361'}]);
+  const id='a'.repeat(36),other='b'.repeat(36);
+  const packet={account:'1001',id,scene:'coffee2',server:1,role:'host',name:'传球手',phase:'invite',game:'10361',serverTime:100,expiresAt:20100};
+  const receive=opts=>c.BoxLiveGifts.receive({...packet,...opts});
+  const play=(turn,opts)=>receive({phase:'play',expiresAt:30100,turn,slots:[0,1,2,3],...opts});
+  const tiles=()=>e.get('.live-gift').querySelectorAll('.touch-point');
+  receive({});play(0,{id:other});play(0,{slots:[2,2,1,1]});play(1);play(0,{role:'guest'});
+  assert.equal(tiles().length,0);play(0);assert.equal(tiles().length,4);
+  tiles()[2].click();tiles()[0].click();tiles()[0].click();
+  assert.deepEqual(packets.slice(1),[{op:'springStep',id,turn:0,slot:0}]);
+  play(1);tiles()[1].click();play(2,{slots:[0,1,3,2]});assert.ok(tiles().every(t=>t.disabled));
+  play(2);tiles()[2].click();play(3);
+  assert.equal(packets.length,3);assert.deepEqual(packets.at(-1),{op:'springStep',id,turn:2,slot:2});
+  const done={phase:'done',reward:{fresh:true,toy:'跳跳蛙'}};
+  receive({...done,id:other});receive({...done,reward:{fresh:true,toy:'七彩风车'}});
+  assert.equal(choice('回到场景'),undefined);
+  receive(done);assert.match(e.get('.live-gift-detail').textContent,/福气火柴.*盒币.*跳跳蛙/);
+  choice('回到场景').click();assert.equal(e.get('.live-gift'),null);
+  e.adopt({...e.profile,revision:3,outfit:{hat:'default'}});
+  receive({role:'guest',id:other});play(0,{role:'guest',id:other});assert.equal(tiles().length,0);
+  const ok=choice('一起玩');ok.click();ok.click();assert.deepEqual(packets.slice(3),[{op:'accept',id:other}]);
+  play(0,{role:'guest',id:other});assert.ok(tiles().every(t=>t.disabled));
+  play(1,{role:'guest',id:other});c.BoxOnline.sceneEpoch++;tiles()[1].click();assert.equal(packets.length,4);
+  c.BoxLiveGifts.reset();
+});

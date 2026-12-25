@@ -514,9 +514,9 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const kuntaClub=createKuntaClubStore({db,one,run,requireProfile,persist,transaction,getLiveActor,
     getGuard:account=>kunta.getPublicKunta(account),isListed:(account,id)=>flea.isFleaPropListed(account,id),
     hatReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  const festival=createFestivalStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,activeTrial,
+  const {springGreeting,springSummary,...hatSkills}=createHatSkillStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked:social.isSocialBlocked});
+  const festival=createFestivalStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,activeTrial,springSummary,
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  const hatSkills=createHatSkillStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked:social.isSocialBlocked});
   const {hammerVitality,...professions}=createProfessionStore({db,one,run,transaction,now,requireProfile,persist,
     purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
@@ -609,7 +609,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     });
   }});
   gomokuRooms=createGomokuRoomsStore({db,one,run,transaction,now,requireProfile});
-  const yard=createYardStore({db,holidayGreeting,isDeploymentDraining,one,run,transaction,now,requireProfile,persist,getLiveActor,grantHerb,resolveVisit:social.resolveVisit});
+  const yard=createYardStore({db,holidayGreeting,springGreeting,isDeploymentDraining,one,run,transaction,now,requireProfile,persist,getLiveActor,grantHerb,resolveVisit:social.resolveVisit});
   const homeTree=createHomeTreeStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor,reserved:account=>flea.isFleaReserved(account,'caps','10105')});
   const {ownerPage,...homeNotes}=createHomeNotes({db,one,run,now,transaction,requireProfile,getLiveActor,resolveVisit:social.resolveVisit});
   const roomFair=createRoomFair({db,run,requireProfile,getLiveActor,transaction,now,blocked:social.isSocialBlocked,isDeploymentDraining});

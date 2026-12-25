@@ -1461,3 +1461,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/festival` 在 festival 增加 envoyUntil，非密使为 null。hats 每项保留旧 status、ticket，增加 craft.status 与 craft.ticket。棉袄使用当前密使期限，其余取本章年货灯笼记录。owned、claimed 和 reserved 继续核对库存、领取记录和寄售托管。
 - `POST /api/festival/action` 新增 craftHat。只接收 action、requestId、hatId、ticket、selection。普通帽传同一章三张已点亮的年货步骤票，顺序不限，棉袄传空数组。服务端重新检查会话所在广场、站台、资格和容量。打造与 claimHat 共用 festival_hats 表和写入事务，重放同一请求校验原选择顺序。到期后能查回已经生效的收据，不会凭旧页面新造棉袄。
 - 角色主动选择「在背包查看」后仅定位已拥有的对应款，实际穿戴仍走背包。去城东只打开密使体验日历。
+
+### 第 553 批 · 新年同场互动
+
+- 沿用私有的 gift-pair 消息。spring 只接受 target、hat、game。五项 game 是 10360–10364 之一，hat 为当前穿戴的对应款或 10359。收到 invite 可以 accept、decline，发起人可 cancel。邀请 20 秒，双方同意后 play 共 30 秒。服务端给出 slots、turn 和统一截止时间，按发起人、受邀人交替四次。springStep 只传 id、turn、slot。双方都可中途 cancel。
+- 仅最后一步在 liveGift 事务内复核双方会话、场景、站台、空闲与拉黑状态、起始装扮、北京时间日期、容量和余额。spring_pair_stamps 按角色、日、项目唯一，火柴按记录数累计。玩具共用 hat_skill_rewards，避免与拜年重复发放。双方写入一并提交或回滚。done 的 reward.fresh、reward.toy 和新资料分别单发，不把礼物放入场景广播。
+- GET /api/festival 的 festival.pair 含 matches、today、toys。累计火柴数、今日已玩项目号和今日已领玩具材料号彼此独立。旧邀请、圣诞快乐与拜年问答仍可分别进入。

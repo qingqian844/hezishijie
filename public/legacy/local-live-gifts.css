@@ -19,3 +19,101 @@
 .live-gift.festive h2:before{background-image:url("canvas/station-tree/10357-0.svg");width:60px}
 .live-gift.festive .live-gift-detail{font-size:16px;color:#6b411d}
 .live-gift-msg.winter-reply{top:4px;width:698px;margin:0 0 0 -349px;padding:7px 16px;line-height:22px}
+
+/* A spring invitation and its four-turn cooperative scene load together. */
+.spring-pair{top:123px;width:524px;margin-left:-262px;padding:18px 24px 22px;border-color:#b22625;
+ background:linear-gradient(#ffbf59,#fff0c4 31%,#fff5dc);box-shadow:inset 0 0 0 4px #fff5c2,0 0 0 3px #ffc352,0 6px #a52f21,0 18px 30px #39071d70}
+.spring-pair.incoming{width:432px;right:33px}
+.spring-pair h2{font-size:25px;letter-spacing:2px;color:#ac181d}
+.spring-pair .live-gift-detail{font-size:16px;font-weight:700}
+.model-10359{--hat:url("assets/wear/video/10359.svg")}
+.model-10360{--hat:url("assets/wear/video/10360.svg")}
+.model-10361{--hat:url("assets/wear/video/10361.svg")}
+.model-10362{--hat:url("assets/wear/video/10362.svg")}
+.model-10363{--hat:url("assets/wear/video/10363.svg")}
+.model-10364{--hat:url("assets/wear/video/10364.svg")}
+.spring-pair h2:before,.spring-select .choice:before{content:"";display:inline-block;vertical-align:middle;
+ height:52px;width:67px;margin-right:10px;background:var(--hat) 0 50% / 500% 100% no-repeat}
+.spring-select .live-gift-bar{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.spring-select .choice{padding:6px 8px}
+.spring-select .choice:before{height:43px;width:58px}
+.spring-pair.playing{top:91px;margin-left:-306px;width:612px}
+.spring-pair.playing .live-gift-detail{font-size:18px;color:#7a3520}
+.spring-pair.final .live-gift-detail{color:#11604d}
+.spring-lane{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;overflow:hidden;
+ height:179px;border-radius:22px;margin:11px 0 14px;padding:9px 10px;
+ background:linear-gradient(#8e2022,#b93121);box-shadow:inset 0 0 0 4px #832015,0 3px white}
+.spring-lane *{box-sizing:border-box}
+.spring-lane .touch-point{cursor:pointer;background:transparent;border:none;display:grid;justify-items:center;
+ align-content:end;gap:15px;font:700 16px/1.5 "Microsoft YaHei",sans-serif;padding:0 0 9px;
+ touch-action:manipulation;position:relative;min-width:0;border-radius:12px}
+.spring-lane .touch-point:disabled{cursor:default;opacity:1;filter:none}
+.tap-label{background:#2c111c99;color:#fff8dd;border-radius:19px;padding:3px 18px;min-width:76px}
+.touch-point .scene-prop{position:relative;display:block}
+.touch-point.lit .tap-label{box-shadow:0 0 0 2px #89fcda;color:white;background:#16725f}
+.touch-point.next .tap-label{background:#ffe696;color:#632514}
+.touch-point.mine{box-shadow:inset 0 0 0 3px #ffe369,inset 0 0 30px 2px #fff87391;background:#ffbd4833}
+.touch-point.mine:focus-visible{outline:3px solid white;outline-offset:1px}
+.touch-point.mine .scene-prop{filter:drop-shadow(0 0 8px #fffdb5)}
+.touch-point.mine:active .scene-prop{transform:translateY(3px)}
+
+/* Red crackers, a gold arch and the four heaps. */
+.model-10360 .spring-lane{background:radial-gradient(ellipse at 48% 0,#ab3463,transparent 78%),linear-gradient(#371e62,#813357)}
+.model-10360 .scene-prop{border:3px solid #942413;width:33px;height:80px;border-radius:11px;
+ background:linear-gradient(90deg,#ffffff77,transparent 50%,#85281366),
+ repeating-linear-gradient(#fa3021 0 5px,#ffbd23 6px 12px,#d30e1a 13px 21px);transform:rotate(8deg);
+ box-shadow:-17px 5px 0 -5px #ff4929,14px -3px 0 -5px #ff4129}
+.model-10360 .scene-prop:before{content:"";position:absolute;bottom:100%;left:17px;height:75px;width:4px;background:#ffd769}
+.model-10360 .lit .scene-prop{border:none;width:89px;height:89px;box-shadow:none;
+ background:radial-gradient(circle,#fffffe 0 12%,#fff37e 18%,transparent 56%),
+ repeating-conic-gradient(#ffdb4a 0 11deg,transparent 12deg 27deg);border-radius:50%}
+.model-10360 .lit .scene-prop:before{display:none}
+.model-10360 .lit.pos-1 .scene-prop{filter:hue-rotate(65deg)}
+.model-10360 .lit.pos-2 .scene-prop{filter:hue-rotate(285deg)}
+.model-10360 .lit.pos-3 .scene-prop{filter:hue-rotate(175deg)}
+.model-10361 .spring-lane{background:linear-gradient(#faefab,#f5a85e 41%,#a6fff5 42%,#38bcbe 46%,#146291)}
+.model-10361 .scene-prop{width:86px;height:41px;border:4px solid #b2faff;border-top:10px solid white;border-radius:90px 90px 0 0;
+ background:radial-gradient(ellipse at 46% 100%,transparent 20%,#57cddf 25% 38%,#effdfa 42% 59%,#59d7f5 65%)}
+.model-10361 .pos-3 .scene-prop{height:84px;border:10px solid #c72d18;border-bottom:none;
+ background:transparent;box-shadow:inset 0 0 0 3px #ffdf44,0 0 0 3px #fff494}
+.model-10361 .pos-3 .scene-prop:before{content:"";position:absolute;top:-16px;left:14px;
+ width:38px;height:28px;border-radius:50%;background:#fbc73b;border:3px solid #ac2616}
+.koi{position:absolute;pointer-events:none;bottom:67px;left:3%;width:114px;height:71px;
+ background:url("canvas/year-prep/carp.svg") center/contain no-repeat;filter:drop-shadow(1px 4px 1px #04477666)}
+.step-1 .koi{left:20%}.step-2 .koi{left:41%}.step-3 .koi{left:60%}.step-4 .koi{left:77%;bottom:50px}
+.model-10362 .spring-lane{background:linear-gradient(#6dd8c9 0 20%,#a5d868 20% 23%,#85bf4d 24% 50%,#b96225 50%,#e19949)}
+.model-10362 .scene-prop{background:radial-gradient(ellipse at 30% 23%,#ffdb84,#dc792c 50%,#9c4321);
+ width:97px;height:58px;border-radius:60% 50% 22% 24%/84% 89% 25% 20%;border:4px solid #7f3620;box-shadow:0 6px #9d531f85}
+.model-10362 .scene-prop:before,.model-10362 .scene-prop:after{content:"";background:#c46628;position:absolute;
+ left:37px;top:19px;width:17px;height:8px;border-radius:100%}
+.model-10362 .scene-prop:after{left:22px;top:33px;width:11px}
+.model-10362 .lit .scene-prop,.model-10362 .lit .scene-prop:before{background:linear-gradient(#fff5ab,#ffd320 20%,#ffba10 55%,#dc750d);border-color:#9b480f}
+.model-10362 .lit .scene-prop{border-radius:17% 17% 65% 65%;height:49px}
+.model-10362 .lit .scene-prop:before{top:-22px;left:13px;width:58px;height:35px;border:4px solid #b55c0d}
+.model-10362 .lit .scene-prop:after{width:21px;height:8px;top:-14px;left:28px;background:white;transform:rotate(-9deg)}
+/* Spring greetings and four lotus lights. */
+.model-10363 .spring-lane{background:repeating-linear-gradient(90deg,#7d361c 0 3px,#ad4921 4px 36px,#bd5926 36px 38px)}
+.model-10363 .scene-prop{width:73px;height:73px;background:#87331f;border:2px dashed #ffd071;border-radius:9px;
+ transform:rotate(45deg);margin-bottom:8px}
+.model-10363 .touch-point.lit .scene-prop{background:#d72224;border:4px solid #ffc551;box-shadow:0 4px #70201c}
+.model-10363 .lit .scene-prop:before{display:block;line-height:67px;font-size:41px;color:#fff2ac;
+ transform:rotate(-45deg);font-weight:900;text-shadow:0 3px #a11e10}
+.model-10363 .lit.pos-0 .scene-prop:before{content:"新"}.model-10363 .lit.pos-1 .scene-prop:before{content:"年"}
+.model-10363 .lit.pos-2 .scene-prop:before{content:"快"}.model-10363 .lit.pos-3 .scene-prop:before{content:"乐"}
+.model-10364 .spring-lane{background:radial-gradient(ellipse at 17% 25%,#fffaaf 0 5%,#f9e6c844 6%,transparent 22%),
+ repeating-radial-gradient(ellipse at 50% 100%,#4ae1fc2b 0 3px,transparent 4px 17px),linear-gradient(#221449,#513474 41%,#294b67 42%,#0b849c)}
+.model-10364 .scene-prop{width:82px;height:73px;background:url("assets/wear/video/10364.svg") 0 50% / 500% 100% no-repeat;
+ filter:brightness(.58) saturate(.5)}
+.model-10364 .mine .scene-prop{filter:drop-shadow(0 0 9px #fff584)}
+.model-10364 .lit .scene-prop{filter:brightness(1.23) drop-shadow(0 0 14px #ffed8c)}
+.model-10364 .lit .scene-prop:before{content:"";position:absolute;left:33px;top:-10px;width:19px;height:28px;
+ background:radial-gradient(#fffdd3 17%,#ffd618 50%,#ff8121);box-shadow:0 0 14px #ffdc57;
+ border-radius:85% 12% 75% 50%;transform:rotate(-27deg)}
+@media(prefers-reduced-motion:no-preference){
+ .spring-lane .mine .tap-label{animation:prompt-553 .75s ease-in-out infinite alternate}
+ .spring-lane .lit .scene-prop{animation:spring-pop-553 .36s ease-out}
+ .spring-lane:not(.step-0) .koi{animation:jump-553 .52s ease-out}
+ @keyframes prompt-553{to{transform:translateY(-4px)}}
+ @keyframes spring-pop-553{from{scale:.68}}
+ @keyframes jump-553{0%{transform:translate(-80%,20%) rotate(-22deg)}50%{transform:translate(-40%,-45%) rotate(-4deg)}84%{transform:translate(-12%,2%) rotate(20deg)}}
+}

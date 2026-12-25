@@ -157,3 +157,17 @@ test('绚丽大变身 · 领取资格只看服务端，缺步骤指向原年货�
  envoy();const trial=board();await trial.reply(read());trial.btn('绚丽大变身').click();trial.btn('查看福气小棉袄').click();
  assert.ok(!trial.btn('打造福气小棉袄').disabled);trial.btn('新年特辑').click();assert.ok(trial.btn('去上腊八课'));
 });
+
+test('闹新春 · 累计火柴与今天的两份进度分开显示，坏记录不能当作可领',async t=>{
+ const {p,read}=fixture(t);
+ const board=()=>counter('festival','newYearPlaza','#special',{},p.profile());
+ const pair={matches:12,today:['10362'],toys:['71000043']};
+ for(const bad of [{matches:-1},{matches:0},{today:['10360','10360']},{today:['10359']},{toys:['71000039']}]){
+  const ui=board(),source=read();source.festival.pair={...pair,...bad};await ui.reply(source);
+  assert.equal(ui.btn('查看互动记录'),undefined);assert.ok(ui.btn('刷新'));
+ }
+ const ui=board(),source=read();source.festival.pair=pair;await ui.reply(source);
+ ui.btn('查看互动记录').click();assert.ok(ui.btn('刷新记录'));ui.btn('查看小小财神').click();
+ assert.ok(ui.btn('去收集白菜'));ui.btn('查看互动记录').click();ui.btn('新年特辑').click();
+ assert.ok(ui.btn('去上腊八课'));
+});

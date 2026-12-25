@@ -759,7 +759,7 @@
   const sprintPrizes='canvas/sprint-prizes/index.html?v=video-254';
   const sprintTrips={digTreasure:playTrips.digTreasure,catchbaozi:playTrips.catchbaozi,
     tetris:playTrips.tetris,jiaozi:playTrips.jiaozi,rainmaking:playTrips.rain,zuma:playTrips.zuma};
-  const fairUrl='canvas/festival/index.html?v=video-552',labaUrl='canvas/laba/index.html?v=video-550';
+  const fairUrl='canvas/festival/index.html?v=video-553',labaUrl='canvas/laba/index.html?v=video-550';
   const prepUrl='canvas/year-prep/index.html?v=video-551';
   function openNewYear(){
     stop();return openYinweiFrame(fairUrl+'#special','新年特辑','newYearPlaza');
