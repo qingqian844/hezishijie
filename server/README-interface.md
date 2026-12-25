@@ -1563,3 +1563,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/sun-ritual 和 POST /api/sun-ritual/action 需要本人已存位置和实时会话同在中央车站或巴拉布城东。返回 sunRitual 的本年点数、次数、普通日光石数、可领年度、帽子状态、最近收据、报价 ticket，以及个人背包和本机盒晶账。场景、站点、会话、库存、年度和进度绑定。年度按北京时间划分，兑换时段同日光石出现周。
 - 写入须带 ticket、requestId、confirmed 为 true。action 为 gift 时 gift 取 spirit 或 guard。bundle 另传 currency 为 crystals、price 为 79、expectedBalance、walletRevision。claim 无额外参数。仅消费普通 12151 单件，跳过堆叠、月光石和其他类型。超值礼包使用现有盒晶支付接口与精灵手孵蛋仓位。支付、物品、蛋、药、背包和 sun_ritual_receipts 单次事务提交。
 - 原单恢复返回相同 receipt 与当前进度，replayed 为 true。达到 1,000 点后手动领帽，跨季保留资格。已领取、已持有数字编号或 sunbottle、摊位暂存或盒帽栏满时不会多发。
+
+### 好友赛车英雄会（第 573 批）
+
+- 本人 garage.meetEvent 在活动期提供赛历。好友赛完赛收据 heroFlowers 记录 itemId 60024、amount、day 和 start。原事务内按声望赛的 60023 实得计入。GET /api/garage/ranks 在 8 月 23 日至 9 月 12 日附加 heroMeet。daily 和 overall 各含本服匿名前十与 personal，只汇总双方身份、冲线、模式、奖量都能核对的历史单据。无凭据的旧赛不补记。
+- 北京时间 [6,18) 点比赛，[18,24) 点领当天福利。比赛最后一天之后一周只看总榜。还有当天待处理的有效比赛时，status 为 settling。ready 后 POST /api/garage/action 提交 claimEvening、day、rankServer、rank、points 和 confirmed 为 true。必须在本人车库，核对当日名次后同步写车库、升级结果和 garage_evening_gifts。资源装不下不发奖。
+- 首次领取返回 evening、更新后的 heroMeet 和 replayed 为 false。当日跨站只领一次，原服原单重复确认只返回旧收据和最新状态，过期不新发。

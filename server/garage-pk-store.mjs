@@ -1,3 +1,4 @@
+import {heroFlowers} from './garage-hero-meet.mjs';
 import {sunWeek,sunRaceDrop,stoneRow} from './sun-stones.mjs';
 import {drawRaceFlowers} from './garage-flowers.mjs';
 import {CONTEST,canContest,settleContest} from './garage-pk-contest.mjs';
@@ -23,6 +24,7 @@ export function createGaragePkStore({talent,garage,db,one,run,transaction,requir
  CREATE TABLE IF NOT EXISTS garage_pk_actions(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,body TEXT NOT NULL,pk_id TEXT NOT NULL REFERENCES garage_pk_sessions(pk_id) ON DELETE CASCADE,created_at INTEGER NOT NULL,PRIMARY KEY(account,request_id)) STRICT;
  CREATE TABLE IF NOT EXISTS garage_pk_completions(pk_id TEXT NOT NULL REFERENCES garage_pk_sessions(pk_id) ON DELETE CASCADE,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,opponent TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,detail TEXT NOT NULL CHECK(json_valid(detail)),completed_at INTEGER NOT NULL,PRIMARY KEY(pk_id,account),CHECK(account<>opponent)) STRICT;
  CREATE TABLE IF NOT EXISTS garage_pk_versions(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,version INTEGER NOT NULL CHECK(version>=0)) STRICT;
+ CREATE INDEX IF NOT EXISTS garage_pk_hero_round ON garage_pk_completions(json_extract(detail,'$.heroFlowers.start'),completed_at);
  CREATE INDEX IF NOT EXISTS garage_pk_paints ON garage_pk_completions(account);
  CREATE INDEX IF NOT EXISTS garage_pk_challenger_history ON garage_pk_sessions(challenger,created_at);
  CREATE INDEX IF NOT EXISTS garage_pk_recipient_history ON garage_pk_sessions(recipient,created_at);`);
@@ -54,6 +56,8 @@ export function createGaragePkStore({talent,garage,db,one,run,transaction,requir
     Object.assign(receipt,settleContest(garage,account,row.challenger,outcome));
    // The private draw is committed atomically with both racers' receipts.
    receipt.charm=drawFriendCharm(friendCharmCase(account));
+   const meet=heroFlowers(time,receipt.reward);
+   if(meet)receipt.heroFlowers=meet;
    const flowers=drawRaceFlowers(time);
    if(flowers)receipt.flowers=flowers;
    if(sunWeek(time))receipt.sunStone=sunRaceDrop(time,row.pk_id,account,actor(account).inventory.items);

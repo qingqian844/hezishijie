@@ -51,6 +51,13 @@
     Number.isSafeInteger(total)&&total>=amount&&amount===pk.reward?.[key]&&total===pk.reward[key+'Total'];
   });
  }
+ function meetDay(ms){
+  if(!Number.isSafeInteger(ms))return null;
+  const year=new Date(ms+28800000).getUTCFullYear(),start=Date.UTC(year,7,23)-28800000;
+  if(year<2012||ms<start||ms>=start+14*86400000)return null;
+  const day=start+Math.floor((ms-start)/86400000)*86400000;
+  return {day,start,active:ms>=day+21600000&&ms<day+64800000};
+ }
  function sunWeek(ms){
   if(!Number.isSafeInteger(ms))return false;
   const d=new Date(ms+28800000);
@@ -71,6 +78,12 @@
       s.start!==Date.UTC(s.year,7,23)-28800000||s.end!==Date.UTC(s.year,7,30)-28800000||
       ![0,1].includes(s.amount)||typeof s.full!=='boolean'||s.amount&&s.full||
       !Number.isSafeInteger(s.after)||s.after<s.amount||s.after>10000)return false;
+  }
+  if(pk.receipt?.heroFlowers!==undefined){
+   const r=pk.receipt,f=r.heroFlowers,d=meetDay(r.completedAt);
+   if(!pk.contest||pk.status!=='completed'||!d?.active||r.completedAt!==pk.readyAt||
+      f?.start!==d.start||f.day!==d.day||f.itemId!=='60024'||f.amount!==r.reward?.reputation||
+      !Number.isSafeInteger(f.amount)||f.amount<1||f.amount>3)return false;
   }
   if(pk.receipt?.flowers!==undefined){
    const r=pk.receipt,f=r.flowers;
@@ -181,7 +194,7 @@
    node('strong','','双方完赛后，你消耗 '+offer.wrenches+' 把扳手，好友免费。'),
    node('p','','你有 '+target.wrenches+' 把扳手，赛车声望 '+target.reputation+'。中途离场不结算。'),
    node('p','garage-contest-values',rulesText(offer)),
-   node('p','','本地奖励 · 双方按各自名次领取，资源满时只补至上限。'));
+   node('p','',meetDay(Math.floor(serverTime()))?'英雄会 · 每天 6 点至 18 点前冲线，1 点实得声望记 1 朵花。':'本地奖励 · 双方按各自名次领取，资源满时只补至上限。'));
   const buttons=node('div','garage-contest-actions');
   buttons.append(button('garage-contest-return','返回选车',()=>{target.confirmContest=false;notice='';render();readCars();}),
    button('garage-contest-confirm',enough?'确认发起声望赛':'扳手不足',()=>act('invite',true),!enough||!chosen||!!data.current||!!carController));
@@ -277,6 +290,13 @@
      node('span','','完赛时共 '+s.after+' 颗'),
      node('small','',s.full?'下次比赛前请整理背包':'本机 · 每人一半机会'));
     sheet.append(gem);
+   }
+   if(r.heroFlowers){
+    const note=node('aside','garage-pk-flowers garage-meet-result');
+    note.setAttribute('aria-label','赛车英雄会');note.setAttribute('role','status');
+    note.append(node('b','','赛车英雄会'),node('i',''),node('strong','','小红花 +'+r.heroFlowers.amount),
+     node('span','','回自己车库点英雄会'),node('span','','当天 18 点起领奖'));
+    sheet.append(note);
    }
    if(r.flowers){
     const note=node('aside','garage-pk-flowers');

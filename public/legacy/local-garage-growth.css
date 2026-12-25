@@ -311,7 +311,7 @@
 }
 #garagePlayerLot .garage-floor-task,#garagePlayerLot .garage-floor-market {right:5px;top:87px;width:70px;height:65px}
 #garagePlayerLot .garage-floor-market {top:270px}
-#garagePlayerLot .garage-floor-ranks b,#garagePlayerLot .garage-floor-task b,#garagePlayerLot .garage-floor-market b,
+#garagePlayerLot .garage-floor-meet b,#garagePlayerLot .garage-floor-ranks b,#garagePlayerLot .garage-floor-task b,#garagePlayerLot .garage-floor-market b,
 #garagePlayerLot .garage-floor-tag,#garageGrowthLayer .garage-floor-tag {
  position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:9px;
  color:#fff599;font:bold 17px "Microsoft YaHei",sans-serif;background:#ce5008;padding:1px 7px;
@@ -1284,3 +1284,32 @@
 #garageGrowthLayer .garage-rank-board[data-flowers] .garage-rank-tip{color:#fff9db}
 #garageGrowthLayer .garage-rank-board[data-flowers] .garage-rank-score h4{font-size:18px}
 #garageGrowthLayer .garage-rank-rules{font-size:15px;color:#ffdf92}
+
+/* The late-summer flower races share the garage, not the May/July scores. */
+#garageGrowthLayer .garage-inside-meet{
+ position:absolute;display:block;border:0;padding:0;background:transparent;cursor:pointer;z-index:3
+}
+#garageGrowthLayer .garage-inside-meet:hover,#garageGrowthLayer .garage-inside-meet:focus-visible{filter:brightness(1.16)}
+#garageGrowthLayer .garage-inside-meet,#garagePlayerLot .garage-floor-meet{right:6px;top:363px;width:72px;height:76px}
+#garageGrowthLayer .garage-inside-meet i,#garagePlayerLot .garage-floor-meet i{
+ display:block;position:absolute;left:5px;top:0;width:62px;height:62px;
+ background:
+ radial-gradient(circle at 50% 51%,#fff491 0 9px,#ff9807 10px 12px,transparent 13px),
+ radial-gradient(circle at 50% 25%,#ff5f4e 0 12px,#d22422 13px 14px,transparent 15px),
+ radial-gradient(circle at 24% 43%,#fa3c32 0 14px,transparent 15px),
+ radial-gradient(circle at 76% 43%,#ff4f45 0 14px,transparent 15px),
+ radial-gradient(circle at 34% 72%,#ed2c32 0 14px,transparent 15px),
+ radial-gradient(circle at 66% 72%,#e71e2e 0 14px,transparent 15px);
+ filter:drop-shadow(0 2px 0 #852313) drop-shadow(2px 0 0 #fff8ba) drop-shadow(-2px 0 0 #fff8ba) drop-shadow(0 -2px 0 #fff8ba)
+}
+#garageGrowthLayer .garage-meet-board .garage-rank-me{display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center}
+#garageGrowthLayer .garage-meet-board .garage-rank-score{width:100%;padding:8px 0;background:#59243b;border-color:#ffc069}
+#garageGrowthLayer .garage-meet-board .garage-rank-me>p{margin:7px 5px;font-size:16px;line-height:1.42;color:#fff7df}
+#garageGrowthLayer .garage-meet-board .garage-rank-me button{margin:6px 4px;font-size:17px;padding:4px 9px}
+#garageGrowthLayer .garage-meet-board .garage-rank-rules{display:block;margin:9px 8px 0;font-size:14px;line-height:1.4;text-align:left}
+#garageGrowthLayer .garage-meet-prize{
+ margin:8px 0 0;padding:6px 0;width:100%;border-radius:13px;background:#ffedbb;color:#77300a;font:bold 15px/22px "Microsoft YaHei",sans-serif
+}
+#garageGrowthLayer .garage-meet-prize b{display:block;color:#b42718;font-size:18px}
+#garageGrowthLayer .garage-meet-prize small{display:block;font-size:13px}
+#garageGrowthLayer .garage-inside-meet b,#garagePlayerLot .garage-floor-meet b{bottom:0}
