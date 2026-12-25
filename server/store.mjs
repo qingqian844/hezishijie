@@ -551,7 +551,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     isDeploymentDraining,markMissionGame,missionHooks:missions.missionHooks});
   const echoes=createEchoStore({db,one,run,transaction,now,requireProfile,getLiveActor});
   rafts=createRaftStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
-  const island=createIslandStore({antMall:{wallet:()=>boxCrystals,activeTrial,isDeploymentDraining,
+  const island=createIslandStore({antMall:{wallet:()=>boxCrystals,activeTrial,isDeploymentDraining,buyMagic:magic.buyMagic,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id),shopPurchased:missions.missionHooks.shopPurchased},sagaRound:(...args)=>sagaRound(...args),db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const growth=createGrowthStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const schoolStories=createSchoolStories({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining});

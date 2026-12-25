@@ -58,6 +58,20 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
     const d=new Date(time+28800000);
     return d.getUTCMonth()===4&&d.getUTCDate()===day&&d.getUTCHours()===19?Date.UTC(d.getUTCFullYear(),4,day,12):null;
   }
+  function princessEnd(time){
+    const end=Date.UTC(new Date(time+28800000).getUTCFullYear(),5,4)-28800000;
+    return time>=end-4*86400000&&time<end?end:null;
+  }
+  function countWands(items){
+    let count=0;
+    for(const row of items){
+      if(row?.[1]!=='princessWand')continue;
+      const n=row[3]===undefined?1:row[3];
+      if(!Number.isSafeInteger(n)||n<1||n>1000000)return -1;
+      count+=n;
+    }
+    return count;
+  }
   const messages={10091:'安静',10090:'光明与希望',10089:'热情',10088:'和平',10087:'神秘'};
   function saleEnd(time,month,first,days=7){
     const date=new Date(time+28800000);
@@ -65,13 +79,13 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
     return date.getUTCMonth()===month-1&&date.getUTCDate()>=first&&date.getUTCDate()<first+days?
       Date.UTC(date.getUTCFullYear(),month-1,first+days)-28800000:null;
   }
-  function allHats({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}){
-    return [gemini,prince,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats];
+  function allHats({gemini,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}){
+    return [gemini,prince,princess,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats];
   }
-  let lastQuote;
+  let lastQuote,lastWand;
   const whole=n=>Number.isSafeInteger(n)&&n>=0;
-  function hatMatches({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats,antQuotedAt,boxCrystals:w,profile:p,receipt:r,replayed},b){
-    if(!gemini)return !prince&&!summerHats&&!sportsHats&&!schoolHats&&!girlsHats&&!lightHats&&!maskHats&&!heroHats&&!mayHats&&antQuotedAt===undefined&&b?.action!=='ant-hat';
+  function hatMatches({gemini,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats,wand,antQuotedAt,boxCrystals:w,profile:p,receipt:r,replayed},b){
+    if(!gemini)return !prince&&!princess&&!wand&&!summerHats&&!sportsHats&&!schoolHats&&!girlsHats&&!lightHats&&!maskHats&&!heroHats&&!mayHats&&antQuotedAt===undefined&&!['ant-hat','ant-wand'].includes(b?.action);
     if(p.scene!=='termitarium'||!whole(w?.balance)||!whole(w.revision)||!whole(w.mallPoints))return false;
     if(!whole(antQuotedAt)||saleEnd(antQuotedAt,7,5)===false)return false;
     const valid=(row,[id,name,base,currency,boost],month,first,days)=>{
@@ -84,24 +98,38 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           !['stamina','strength','agility'].every((key,i)=>bonuses[key]===boost[i]))return false;
       }else if(id==='10243'){
         if(end!==null&&(!whole(end)||end<=antQuotedAt))return false;
+      }else if(id==='10244'){
+        if(end!==princessEnd(antQuotedAt)||row.listPrice!==199||row.points!==20)return false;
       }else if(id==='10245'){
         if(end!==saleEnd(antQuotedAt,6,21))return false;
       }else if(end!==(special??dated))return false;
       const discounted=end||row.currency==='coins'&&!first&&!boost;
-      const rate=special?6:id==='10163'||id==='10245'||boost&&!gemini.expiresAt?9:8;
+      const rate=special?6:id==='10163'||id==='10244'||id==='10245'||boost&&!gemini.expiresAt?9:8;
       return row.price===((discounted||id==='10163')?Math.floor(row.listPrice*rate/10):row.listPrice)&&
         /^[0-9a-f]{32}$/.test(row.ticket)&&typeof row.listed==='boolean'&&
         row.owned===p.inventory.caps.some(c=>String(c[0])===id||id==='ice'&&String(c[0])==='10159');
     };
     const shelf=(list,items,month,first,days)=>Array.isArray(list)&&list.length===items.length&&
       items.every((hat,i)=>valid(list[i],hat,month,first,days)&&list[i].listPrice===hat[2]&&list[i].points===(hat[5]??0));
-    if(!valid(gemini,['10243','双子座'])||!valid(prince,['10245','酷酷王子'])||
+    if(!valid(gemini,['10243','双子座'])||!valid(prince,['10245','酷酷王子'])||!valid(princess,['10244','贝贝公主'])||
       !Array.isArray(summerHats)||summerHats.length!==coolHats.length||
       !coolHats.every((hat,i)=>valid(summerHats[i],hat))||
       !whole(p.coins)||!shelf(sportsHats,sports)||!shelf(schoolHats,school,8,23)||!shelf(girlsHats,girls,8,16)||
       !shelf(lightHats,lights,7,5)||!shelf(maskHats,masks,5,17,1)||!shelf(heroHats,heroes)||!shelf(mayHats,may))return false;
+    if(wand?.id!=='princessWand'||wand.name!=='公主魔法棒'||wand.price!==40||wand.currency!=='coins'||
+      !whole(wand.count)||wand.count!==countWands(p.inventory.items)||!/^[a-f0-9]{32}$/.test(wand.ticket))return false;
+    if(b?.action==='ant-wand'){
+      const prev=lastWand,paid=r?.payment;
+      return !!prev&&r?.changed===true&&typeof replayed==='boolean'&&b.server===p.server&&b.item===wand.id&&
+        b.ticket===prev.wand.ticket&&b.price===wand.price&&b.currency===wand.currency&&r.coins===-wand.price&&
+        r.balanceBefore===prev.coins&&r.balanceAfter===prev.coins-wand.price&&whole(r.balanceAfter)&&
+        r.countBefore===prev.wand.count&&r.countAfter===prev.wand.count+1&&
+        paid?.kind==='magicPurchase'&&paid.requestId===b.requestId&&paid.itemId===wand.id&&
+        paid.currency===b.currency&&paid.quantity===1&&paid.price===wand.price&&paid.coinsSpent===wand.price&&
+        (replayed||wand.count===r.countAfter&&p.coins===r.balanceAfter&&wand.ticket!==b.ticket);
+    }
     if(b?.action!=='ant-hat')return true;
-    const g=allHats({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}).find(row=>row.id===b.item);
+    const g=allHats({gemini,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}).find(row=>row.id===b.item);
     const q=lastQuote?.get(b.item),paid=r?.payment;
     if(!q||!g||q.g.owned||q.g.listed||q.g.points!==g.points)return false;
     if(q.g.currency==='coins'){
@@ -125,7 +153,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
   root.addEventListener('pagehide',()=>wallet?.close?.({owner}),{once:true});
   root.BoxCounter({path:'/api/island',
     watch:p=>[p.coins,p.inventory?.items,p.inventory?.caps,p.inventory?.gems,p.islandRescue,p.summerStories?.rings?.step],
-    changes:(d,b)=>d.receipt.changed&&(!d.replayed||b.action==='spoils'||b.action==='revive'||b.action==='ant-ammo'||b.action==='ant-hat'||b.action==='resupply'||b.action.startsWith('rescue')),
+    changes:(d,b)=>d.receipt.changed&&(!d.replayed||b.action==='spoils'||b.action==='revive'||b.action==='ant-ammo'||b.action==='ant-hat'||b.action==='ant-wand'||b.action==='resupply'||b.action.startsWith('rescue')),
     verify:(d,b,same)=>same(d.island)&&d.island.rule==='local-island-v1'&&
       ['games','items','supplies','tokens','camps'].every(k=>Array.isArray(d.island[k]))&&
       ['posts','trips','fossils'].every(k=>Array.isArray(d.island.journal?.[k]))&&
@@ -147,6 +175,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       const {$,source,scene,body,list,nav,el,note,check,send,button,go,refresh}=ctx;
       const {island:v,receipt:r,profile:p}=source;
       if(source.gemini){
+        lastWand={wand:source.wand,coins:p.coins};
         lastQuote=new Map(allHats(source).map(g=>[g.id,{g,w:source.boxCrystals,coins:p.coins}]));
         if(scope&&!wallet.accept?.({boxCrystals:source.boxCrystals},scope))wallet.refresh?.()?.catch(()=>{});
       }
@@ -179,6 +208,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         $('rules').textContent=rules;
         list.className='';list.scrollTop=0;nav.className='';
         if(['sport','school','girls','lights','masks','heroes','may28','may30'].includes(next)&&scene==='termitarium'&&source.sportsHats)return shelfPage(next);
+        if(next==='princess'&&scene==='termitarium'&&source.princess)return princessShop();
         if(next==='cool'&&scene==='termitarium'&&source.summerHats)return cooling();
         if(['gemini','prince'].includes(next)&&scene==='termitarium'&&source.gemini)return singleHat(next);
         if(v.rescue&&['rescueLetter','rescue','vortex'].includes(next))return rescue();
@@ -304,7 +334,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           $('rules').textContent='面具按貂蝉定价，加成为本机设定 · '+(day===28?'黄忠':'太史慈')+'造型为补绘 · 隐卫面具栏空着时才有加成';
           nav.className='may-nav';
           button(nav,day===28?'5 月 30 日专场':'5 月 28 日专场',()=>show(day===28?'may30':'may28'),'accept');
-          tab('三国群英','heroes');
+          tab('公主驾到','princess');tab('三国群英','heroes');
           if(wantsCrystals&&wallet?.open)button(nav,'兑换盒晶',()=>wallet.open({owner,onClose:refresh}));
           tab('返回蚂蚁商城','shop');button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
           return;
@@ -358,6 +388,38 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         if(key!=='gemini')tab('星座盒帽','gemini');
         if(key!=='cool')tab('清凉系列','cool');
         tab('返回蚂蚁商城','shop');button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
+      }
+      function princessShop(){
+        const {princess:g,wand,boxCrystals:w}=source;
+        $('title').textContent='蚂蚁商城 · 公主驾到';
+        list.className='princess-shop';
+        const hat=el('article'),magic=el('article'),sale=!!g.expiresAt;
+        const picture=el('i',null,'coronet');
+        const price=el('div',null,'royal-price');
+        if(sale)price.append(el('del',g.listPrice+' 盒晶'));
+        price.append(el('strong',g.price+' 盒晶'));
+        hat.append(el('span',sale?'公主帽九折':'公主盒帽'),picture,el('b','贝贝公主帽'),price,el('small','商城积分 +'+g.points));
+        if(g.listed)hat.append(el('em','跳蚤市场寄售中'));
+        else if(g.owned)button(hat,'试戴贝贝公主帽',()=>go(g.id,'ant-hat',true),'accept');
+        else button(hat,'购买贝贝公主帽',()=>check('买一顶贝贝公主帽？\n'+(sale?'九折 ':'')+g.price+' 盒晶　·　商城积分 +'+g.points+
+          '\n余额 '+w.balance+' → '+(w.balance-g.price)+' 盒晶',
+          {action:'ant-hat',item:g.id,price:g.price,currency:g.currency,scene,server:v.server,ticket:g.ticket,confirmed:true},
+          '与社区商城同款。存入背包，不会自动戴上。'),'accept',w.balance<g.price);
+        magic.append(el('span','皇冠魔法'),image('../../UI/item/magic-princess.svg','royal-wand'),el('b',wand.name),
+          el('strong',wand.price+' 盒币'),el('small','魔法盒里有 '+wand.count+' 支'));
+        const actions=el('div',null,'royal-actions');
+        button(actions,'买一支',()=>check('购买一支公主魔法棒？\n'+p.coins+' → '+(p.coins-wand.price)+' 盒币\n魔法盒 '+wand.count+' → '+(wand.count+1)+' 支',
+          {action:'ant-wand',item:wand.id,price:wand.price,currency:wand.currency,scene,server:v.server,ticket:wand.ticket,confirmed:true},
+          '与社区魔法道具共用。每次施法用一支，不增加积分。'),'accept',p.coins<wand.price||wand.count>=1000000);
+        if(wand.count)button(actions,'去背包施法',()=>go(wand.id,'ant-wand',true));
+        magic.append(actions);list.append(hat,magic);
+        note('现有 '+p.coins+' 盒币　'+w.balance+' 盒晶　·　商城积分 '+w.mallPoints+'\n'+
+          (g.listed?'先取回寄售的贝贝公主帽再试戴。':'魔法棒可点自己或同场的小盒子，皇冠消失后仍是原来的装扮。'));
+        $('rules').textContent='本机重温 · 北京时间 5 月 31 日至 6 月 3 日公主帽九折 · 魔法棒按商城单价，皇冠亮 10 秒';
+        nav.className='may-nav';
+        if(wallet?.open&&!g.owned&&!g.listed)button(nav,'兑换盒晶',()=>wallet.open({owner,onClose:refresh}));
+        tab('五月专场','may28');tab('酷酷王子','prince');tab('返回蚂蚁商城','shop');
+        button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
       }
       function singleHat(key){
         const g=source[key],w=source.boxCrystals,prince=key==='prince';
@@ -450,7 +512,8 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           button(nav,'清凉系列',()=>show('cool'),'accept');
           button(nav,'运动八折',()=>show('sport'),'sport-link');
           const today=mayEnd('10083',source.antQuotedAt)?30:mayEnd('10163',source.antQuotedAt)?28:null;
-          button(nav,today?'限时六折':'五月专场',()=>show(today===30?'may30':'may28'),'may-link');
+          if(source.princess.expiresAt)button(nav,'公主九折',()=>show('princess'),'princess-link may-link');
+          else button(nav,today?'限时六折':'五月专场',()=>show(today===30?'may30':'may28'),'may-link');
           button(nav,girlsLabel,()=>show('girls'),'girls-link');
           button(nav,schoolLabel,()=>show('school'),'school-link');
           button(nav,source.prince.expiresAt?'酷酷王子九折':'酷酷王子',()=>show('prince'),'prince-link');
@@ -766,6 +829,11 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         note((source.replayed?'已核对原收据':'买到'+hat.name+'了')+'　'+bill.balanceBefore+' → '+bill.balanceAfter+' 盒晶'+
           (hat.points?'　·　商城积分 +'+hat.points:'')+
           '\n现有 '+source.boxCrystals.balance+' 盒晶　·　商城积分 '+source.boxCrystals.mallPoints);
+      }
+      if(body?.action==='ant-wand'){
+        note((source.replayed?'已核对原收据':'买到公主魔法棒了')+'　'+r.balanceBefore+' → '+r.balanceAfter+' 盒币'+
+          '\n这笔订单增加 1 支，魔法盒里现有 '+source.wand.count+' 支。');
+        return;
       }
       if(body?.action==='ant-ammo'){
         const name=v.ammo.find(a=>a.id===body.item).name;

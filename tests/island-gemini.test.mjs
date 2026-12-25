@@ -62,9 +62,11 @@ test('双子座 · 体验开通、到期、跨站、旧钱包均须重新报价�
  const full=order();claim();
  assert.throws(()=>buy(full),{code:'ISLAND_QUOTE'});
  const cmd=order();
- for(const patch of [{confirmed:false},{currency:'coins'},{item:'10244'},{price:-1},{bonus:3}])
+ for(const patch of [{confirmed:false},{currency:'coins'},{item:'10244-stale'},{price:-1},{bonus:3}])
   assert.throws(()=>buy({...cmd,...patch}),{status:400});
  assert.throws(()=>buy({...cmd,price:1}),{code:'ISLAND_QUOTE'});
+ // Both hats are now valid stock. A Gemini quote cannot buy the princess hat.
+ assert.throws(()=>buy({...cmd,item:'10244'}),{code:'ISLAND_QUOTE'});
  draining=true;assert.throws(()=>buy(cmd),{code:'ISLAND_PAUSE'});draining=false;
  p.visit('termitarium',12);assert.throws(()=>buy(cmd),{code:'ISLAND_ROOM'});
  p.visit('termitarium');tick(read().gemini.expiresAt-now());

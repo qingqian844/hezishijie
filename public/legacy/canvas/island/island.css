@@ -253,4 +253,27 @@ main:has(.sport-link) h1:has(.wide):before{display:none}
 .may-10163{width:122px;height:87px;background:url(../mall/assets/wear/community/preview-page05-v1.png) -5.1px -155.1px/376.2px 376.2px no-repeat}
 .may-10083{width:95px;height:82.5px;background:url(../../assets/wear/video/10083.svg) 0 0 / 475px 82.5px no-repeat}
 .may-10105{width:77px;height:83px;background:url(../../assets/wear/video/10105.svg) 0 0 / 385px 83px no-repeat}
-#nav.may-nav button{padding-inline:13px}
+#nav.may-nav button{padding-inline:11px}
+/* May 31. Both goods reuse the regular backpack illustrations. */
+#nav.ant-nav .princess-link{background:linear-gradient(#cd477b,#9e2459);border-color:#851746;
+ box-shadow:0 3px #70184a,inset 0 2px #ffb8de}
+.princess-link:before{background:url(../../UI/item/magic-tiara.svg) center/contain no-repeat}
+.princess-shop{display:grid;grid-template-columns:repeat(2,331px);justify-content:center;align-content:center;gap:24px}
+.princess-shop article{display:grid;position:relative;justify-items:center;align-items:center;align-content:center;
+ grid-template-rows:24px 109px 30px 32px 25px 48px;gap:1px;height:295px;border:3px solid #94335d;border-radius:24px;
+ background:radial-gradient(ellipse at 50% 28%,#fffdf1 2%,transparent 49%),linear-gradient(165deg,#ff9fbc,#fff2e6 58%,#ffd5c8);
+ box-shadow:0 4px #90375969,inset 0 0 0 3px #fff9ec,inset 0 0 0 6px #fff5c990;color:#7d2548}
+.princess-shop article+article{color:#4c388a;border-color:#5a388b;
+ background:radial-gradient(ellipse at 50% 32%,#fffdf4 3%,transparent 51%),linear-gradient(155deg,#a8a1f8,#f3eeff 58%,#d7edff)}
+.princess-shop span{border-radius:18px;padding:2px 24px;color:white;font-size:16px;font-weight:700;background:#9a2855}
+.princess-shop article+article span{background:#60419e}
+.princess-shop .coronet{display:block;width:120px;height:105.6px;background:url(../../assets/wear/video/10244.svg) left top/600px 105.6px no-repeat}
+.princess-shop .royal-wand{width:102px;height:102px;object-fit:contain}
+.princess-shop .coronet,.princess-shop .royal-wand{filter:drop-shadow(0 4px 2px #61306446)}
+.princess-shop b{font-size:23px}
+.royal-price,.royal-actions{display:flex;align-items:center;gap:14px}
+.princess-shop small{font-weight:700;font-size:16px}
+.princess-shop strong{font-size:23px;color:#92360c}
+.princess-shop del{font-size:16px;color:#745059}
+.princess-shop button{font-size:17px;padding:8px 18px}
+.princess-shop article:first-child button{min-width:210px}

@@ -1,13 +1,14 @@
 import {createHash} from 'node:crypto';
 import {CATALOG} from './catalog.mjs';
 import {hatMasks,generals,mayGenerals} from './three-masks.mjs';
+import {magicCount,magicItem} from './magic-catalog.mjs';
 import {mallAward} from './mall-points.mjs';
 import {fail} from './island-inventory.mjs';
 
 // 7k7k 173488/173489: the Gemini offer. 5068 109841: the four summer
 // hats, including the lotus parasol on 10 August. The two offers are separate.
 const summer=['10162','ice','10160','10161'];
-const goods=new Map(['10243','10245',...summer].map(id=>[id,CATALOG.find(h=>h.id===id&&h.category==='caps')]));
+const goods=new Map(['10243','10245','10244',...summer].map(id=>[id,CATALOG.find(h=>h.id===id&&h.category==='caps')]));
 // 5068 105152 identifies the five sports hats and the 20% reduction.
 // Use the handoff price field as a local coin baseline, with no new points.
 // The article has no end date, so the recreation is available year round.
@@ -80,7 +81,21 @@ export function coinHatInfo(id){
  return {name:hat.name,icon:'/legacy/canvas/island/'+shelf+'/'+hat.id+'-0.svg'};
 }
 export const isAntHat=(id,currency)=>goods.has(id)&&goods.get(id)?.currency===currency;
-export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeploymentDraining}){
+// The dated notices confirm 199 -> 179 on May 31 and nine-tenths
+// through June 3. Use only these four days for the local anniversary.
+function princessEnd(time){
+ const year=new Date(time+8*3600000).getUTCFullYear();
+ const end=Date.UTC(year,5,4)-8*3600000;
+ return time>=end-4*86400000&&time<end?end:null;
+}
+function wandOffer(p){
+ const {id,name,price,currency}=magicItem('princessWand');
+ const count=magicCount(p.inventory.items,id);
+ const ticket=createHash('sha256').update(JSON.stringify(
+  ['termitarium',p.account,p.server,id,price,currency,p.coins,count])).digest('hex').slice(0,32);
+ return {id,name,price,currency,count,ticket};
+}
+export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeploymentDraining,buyMagic}){
  function quote(p,time){
   const {account,server}=p;
   const boxCrystals=wallet().getBoxCrystals(account).boxCrystals;
@@ -92,7 +107,7 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
    const hat=goods.get(id),event=offers.get(id);
    const special=mayEnd(id,time);
    const expiresAt=special??(id==='10243'||hat.bonuses&&trialEnd?trialEnd:
-    id==='10245'?saleEnd(time,{month:6,first:21}):event?.month?saleEnd(time,event):null);
+    id==='10244'?princessEnd(time):id==='10245'?saleEnd(time,{month:6,first:21}):event?.month?saleEnd(time,event):null);
    const owned=caps.has(id)||!!hat.aliases?.some(alias=>caps.has(alias));
    const listed=!!reserved(account,id);
    const coins=hat.currency==='coins';
@@ -100,24 +115,41 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
    // The elephant has a regular community price of 179 on a 199 list
    // price. Apply the six-tenths rate once to the full list price.
    const listPrice=event?.shelf==='may'?hat.originalPrice??hat.price:hat.price;
-   const rate=special?6:id==='10245'||event?.shelf==='masks'&&!trialEnd?9:8;
+   const rate=special?6:id==='10244'||id==='10245'||event?.shelf==='masks'&&!trialEnd?9:8;
    const price=discount?Math.floor(listPrice*rate/10):hat.price;
    const ticket=createHash('sha256').update(JSON.stringify(['termitarium',account,server,id,price,
      owned,listed,expiresAt,coins?['coins',p.coins]:boxCrystals.revision])).digest('hex').slice(0,32);
    return {id,name:hat.name,currency:hat.currency,listPrice,points:mallAward(hat),price,expiresAt,owned,listed,ticket,
     ...(hat.bonuses&&{bonuses:{...hat.bonuses}})};
   }
-  return {boxCrystals,gemini:offer('10243'),prince:offer('10245'),summerHats:summer.map(offer),sportsHats:sports.map(h=>offer(h.id)),
+  return {boxCrystals,gemini:offer('10243'),prince:offer('10245'),princess:offer('10244'),wand:wandOffer(p),
+   summerHats:summer.map(offer),sportsHats:sports.map(h=>offer(h.id)),
    schoolHats:school.map(h=>offer(h.id)),girlsHats:girls.map(h=>offer(h.id)),
    lightHats:lights.map(h=>offer(h.id)),maskHats:masks.map(h=>offer(h.id)),
    heroHats:heroes.map(h=>offer(h.id)),mayHats:mayItems.map(h=>offer(h.id)),antQuotedAt:time};
  }
- function buy(p,r,live){
+ function requireShop(p,r,live){
   if(!live||live.owner||live.teamId!=null||p.visitOwner||p.visitTeamId!=null||p.server!==r.server)
    fail('ROOM','请回到原站台的白蚁窝。');
   if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
-  const {gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}=quote(p,r.at),hat=goods.get(r.item);
-  const g=[gemini,prince,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats].find(row=>row.id===r.item);
+ }
+ function buyWand(p,r,live){
+  requireShop(p,r,live);
+  const item=wandOffer(p);
+  if(r.ticket!==item.ticket||r.price!==item.price||r.currency!==item.currency||r.item!==item.id)
+   fail('QUOTE','魔法棒数量或余额已变，请刷新后再确认。');
+  // Keep the original magic purchase ledger, inventory stack and mission
+  // hooks inside the island transaction. buyMagic already saves the profile.
+  const paid=buyMagic(p.account,{itemId:item.id,quantity:1,price:item.price,currency:item.currency,requestId:r.requestId});
+  if(paid.replayed)fail('CONFLICT','请从原柜台核对这笔魔法棒收据。');
+  Object.assign(r,{changed:true,payment:paid.receipt,coins:-item.price,balanceBefore:p.coins,
+   balanceAfter:paid.profile.coins,countBefore:item.count,countAfter:magicCount(paid.profile.inventory.items,item.id)});
+  return paid.profile;
+ }
+ function buy(p,r,live){
+  requireShop(p,r,live);
+  const {gemini,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}=quote(p,r.at),hat=goods.get(r.item);
+  const g=[gemini,prince,princess,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats].find(row=>row.id===r.item);
   if(!hat||!g||g.currency!==r.currency)fail('QUOTE','请重新打开盒帽柜。');
   if(g.ticket!==r.ticket||g.price!==r.price)fail('QUOTE','优惠、帽子或余额有变化，请刷新后再确认。');
   if(g.owned||g.listed)fail('OWNED',g.owned?'你已经拥有'+g.name+'了。':g.name+'还在跳蚤市场托管。');
@@ -146,5 +178,5 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
   if(paid.replayed)fail('CONFLICT','请核对原来的盒帽收据。');
   Object.assign(r,{changed:true,payment:paid.receipt,expiresAt:g.expiresAt});
  }
- return {quote,buy};
+ return {quote,buy,buyWand};
 }

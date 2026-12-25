@@ -1222,9 +1222,15 @@
         !/^canvas\/island\/index\.html#[A-Za-z]+$/.test($('#game2 iframe')?.getAttribute('src')))return;
       return meetFarmPrince(actor,'seeds');
     }
+    if(rule==='ant-wand'){
+      if(v!=='princessWand'||scene!=='termitarium'||!journeyActor(target)||
+        !/^canvas\/island\/index\.html#[A-Za-z]+$/.test($('#game2 iframe')?.getAttribute('src'))||
+        !window.BoxAPI.getProfile()?.inventory?.items?.some(row=>row?.[1]===v&&(row[3]??1)>0))return;
+      return locateWand();
+    }
     if(rule==='ant-hat'){
       const ids=v==='ice'?[v,'10159']:[v];
-      if(!['10243','10245','10162','ice','10160','10161','10211','10056','10013','10006','10149','10210','10209','10212','10208','10168','10065','10052','10049','10219','10016','10091','10090','10089','10088','10087','diaochan','zhenji','liubei','zhugeliang','simayi','xiahouyuan','zhoutai','10163','huangzhong','10083','taishici','10105'].includes(v)||scene!=='termitarium'||!journeyActor(target)||
+      if(!['10243','10245','10244','10162','ice','10160','10161','10211','10056','10013','10006','10149','10210','10209','10212','10208','10168','10065','10052','10049','10219','10016','10091','10090','10089','10088','10087','diaochan','zhenji','liubei','zhugeliang','simayi','xiahouyuan','zhoutai','10163','huangzhong','10083','taishici','10105'].includes(v)||scene!=='termitarium'||!journeyActor(target)||
         !/^canvas\/island\/index\.html#[A-Za-z]+$/.test($('#game2 iframe')?.getAttribute('src'))||
         !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>ids.includes(String(row[0]))))return;
       return locatePurchasedHat(v,ids);
@@ -1346,6 +1352,14 @@
          !(envoy?onEnvoyPage():$('#game2 iframe')?.getAttribute('src')===stationBasketUrl)||
          !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
       return locatePurchasedHat(v);
+    }
+    function locateWand(){
+      const here=npcSyncIdentity(),identity=npcIdentityEpoch;
+      closeFrame();stop();handbookAction('inventory');
+      return Promise.resolve().then(()=>{
+        if(!npcPageHidden&&identity===npcIdentityEpoch&&npcSameContext(here,npcSyncIdentity()))
+          window.BoxInventory?.locateItem?.('princessWand');
+      });
     }
     function locatePurchasedHat(v,ids=[v]){
       const here=npcSyncIdentity(),identity=npcIdentityEpoch;
@@ -1707,14 +1721,7 @@
       const src=$('#game2 iframe')?.getAttribute('src');
       if(!journeyActor(target,true)||!/^canvas\/pond\/index\.html\?v=video-307#(?:book|agua|west|pond|thorn|rope|tiger)$/.test(src))return;
       const frog=window.BoxAPI.getProfile()?.summerStories?.frog||{},step=frog.step??0;
-      if(v==='wand'&&step===11){
-        const here=npcSyncIdentity(),identity=npcIdentityEpoch;
-        closeFrame();stop();handbookAction('inventory');
-        return Promise.resolve().then(()=>{
-          if(!npcPageHidden&&identity===npcIdentityEpoch&&npcSameContext(here,npcSyncIdentity()))
-            window.BoxInventory?.locateItem?.('princessWand');
-        });
-      }
+      if(v==='wand'&&step===11)return locateWand();
       if(step===2&&v==='thorn'){
         if(['dada','divingroom'].includes(scene))return;
         if(scene==='tribe')return followClue(['thorn','dinosaur','tribe','tribe','frogBriar'],v);

@@ -1709,3 +1709,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/island 在白蚁窝追加 mayHats。按顺序为 10163、huangzhong、10083、taishici、10105。5 月 28 日的刘备从 heroHats 复用 liubei。两场各三款均按北京时间 19 时至 20 时限时，antQuotedAt 为报价时间，expiresAt 为有效优惠截止时间。长鼻子大象保留 listPrice 199，先取当时应付的折扣，再对原价取整。
 - POST /api/island/action 仍使用 ant-hat。已有帽子、市场寄售、余额、当前站台、优惠任一改变都需核对当前报价。六折时持有体验的角色也按原价乘 0.6，其他未参加专场的三国面具仍按原规则。已有岛屿收据和盒晶流水照常使用，同一请求号可在活动后查原单。
 - huangzhong 和 taishici 是本地背包编号。隐卫已有装备面具时以装备为准，不给道具栏增加一件装备，历史战报不追溯修改。
+
+### 蚂蚁商城公主装备（第 599 批）
+
+- GET /api/island 在白蚁窝返回 princess 和 wand。前者与其他盒帽一样由 ant-hat 结算，item 为 10244。后者包含 id、name、price、currency、count、ticket，绑定账号、站台、盒币和现有数量。两者分别使用盒晶和盒币。
+- POST /api/island/action 追加 ant-wand。只接受 item 为 princessWand，currency 为 coins，price 为当前单价，携带 scene、server、ticket、confirmed 和 requestId，每次一支。复用 buyMagic 的扣款、任务和叠放，原始 payment、前后余额与前后支数随岛屿收据在同一事务保存，外层不重复写回旧角色。
+- 核对原单会返回原有扣款记录和当前背包。其他请求拿社区购买的订单号不能再结算。柜台只能从白蚁窝跳到当前角色已持有的公主魔法棒，使用仍由原场景魔法流程检查目标和消耗。

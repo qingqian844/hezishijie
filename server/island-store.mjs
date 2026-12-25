@@ -15,6 +15,7 @@ const requestFields=new Map([
   ...journalFields,...aidFields,
   ['resupply',['item','quantity','unitPrice','scene','server']],
   ['ant-hat',['item','price','currency','scene','server','ticket','confirmed']],
+  ['ant-wand',['item','price','currency','scene','server','ticket','confirmed']],
   ['ant-ammo',['item','quantity','unitPrice','scene','server']],
   ['buy',['item','quantity']],['exchange',['item','quantity']],
   ['start',['game','boost']],['finish',['game','round','moves']]
@@ -31,8 +32,9 @@ function validate(body){
   if(action==='revive'&&Object.hasOwn(body,'needs')&&
      (!Array.isArray(body.needs)||body.needs.length>2||!body.needs.every(id=>typeof id==='string'&&/^[0-9]{5}$/.test(id))))invalid();
   if(journalFields.has(action))return fields;
-  if(action==='ant-hat'){
-    if(body.scene!=='termitarium'||!Number.isSafeInteger(body.server)||body.server<=0||!isAntHat(item,body.currency)||
+  if(action==='ant-hat'||action==='ant-wand'){
+    const offered=action==='ant-hat'?isAntHat(item,body.currency):item==='princessWand'&&body.currency==='coins';
+    if(body.scene!=='termitarium'||!Number.isSafeInteger(body.server)||body.server<=0||!offered||
       body.confirmed!==true||!Number.isSafeInteger(body.price)||body.price<=0||
       typeof body.ticket!=='string'||!/^[0-9a-f]{32}$/.test(body.ticket))invalid();
   }else if(action==='ant-ammo'){
@@ -98,12 +100,12 @@ export function createIslandStore({antMall,sagaRound,db,one,run,transaction,now,
     const activity=activities.find(a=>a.key===game);
     const trip=fieldTrips.find(a=>a.key===game);
     const event=journalFields.has(action),rescue=aidFields.has(action);
-    const hat=action==='ant-hat',ammo=action==='ant-ammo',stall=action==='resupply';
-    const room=rescue?'beach':stall||ammo||hat?body.scene:event?journalRoom(body):trip?.room||activity?.room||(action==='buy'?'termitarium':'bank');
+    const wand=action==='ant-wand',hat=action==='ant-hat',ammo=action==='ant-ammo',stall=action==='resupply';
+    const room=rescue?'beach':stall||ammo||hat||wand?body.scene:event?journalRoom(body):trip?.room||activity?.room||(action==='buy'?'termitarium':'bank');
     return transaction(()=>{
       const p=current(account,ctx,room),bag=p.inventory.items;
       if(rescue&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到本线海滩。');
-      if((ammo||hat)&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到原站台的蚂蚁商城。');
+      if((ammo||hat||wand)&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到原站台的蚂蚁商城。');
       if(stall&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到刚才的路易88补给摊。');
       const prior=one('SELECT receipt FROM island_receipts WHERE account=? AND request_id=?',account,requestId);
       if(prior){
@@ -115,7 +117,9 @@ export function createIslandStore({antMall,sagaRound,db,one,run,transaction,now,
         return view(p,{receipt:saved,replayed:true});
       }
       const receipt={...body,at:now(),changed:false};
-      if(hat)caps.buy(p,receipt,getLiveActor(account,{sessionId:ctx.sessionId}));
+      let updated=p;
+      if(wand)updated=caps.buyWand(p,receipt,getLiveActor(account,{sessionId:ctx.sessionId}));
+      else if(hat)caps.buy(p,receipt,getLiveActor(account,{sessionId:ctx.sessionId}));
       else if(rescue)aid.act(p,receipt);
       else if(event)journal.perform(p,receipt);
       else if(ammo){
@@ -165,9 +169,9 @@ export function createIslandStore({antMall,sagaRound,db,one,run,transaction,now,
            sagaRound?.(account,'bird',p.server,p.scene,r.round,true))receipt.sagaStage=8;
         run('DELETE FROM island_rounds WHERE account=? AND game=?',account,game);
       }
-      if(receipt.changed)persist(p);
+      if(receipt.changed&&!wand)persist(p);
       run('INSERT INTO island_receipts VALUES(?,?,?)',account,requestId,JSON.stringify(receipt));
-      return view(p,{receipt,replayed:false});
+      return view(updated,{receipt,replayed:false});
     });
   }
   return {settleDada:journal.settleDada,getIsland:(account,ctx)=>view(current(account,ctx)),islandAction};
