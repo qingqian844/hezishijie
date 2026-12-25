@@ -1376,6 +1376,34 @@
       if(v==='dojo')return topTrip('meditationRoom');
       return v==='tower'?topTrip('towerHall'):topTrip('midao',()=>document.getElementById('ironGuard')?.click());
     }
+    if(rule==='sunRitual'){
+      const actor=journeyActor(target);
+      if(!actor||!['1','4'].includes(scene)||$('#game2 iframe')?.getAttribute('src')!==sunRitualUrl||
+         !['friends','farm','nursery','incubator','hat','other','potion','spring'].includes(v))return;
+      const epoch=npcIdentityEpoch;
+      closeFrame();stop();
+      if(v==='other')return topTrip(scene==='1'?'4':'1',openSunRitual);
+      if(v==='friends')return window.BoxSocial?.open();
+      if(['hat','potion','spring'].includes(v)){
+        handbookAction('inventory');
+        return Promise.resolve().then(()=>{
+          if(npcPageHidden||npcIdentityEpoch!==epoch||!npcSameContext(actor,npcSyncIdentity()))return;
+          if(v==='spring')return window.BoxInventory?.locateMedicine?.('spring');
+          if(v==='potion')return window.BoxInventory?.locateItem?.('60040001');
+          return window.BoxInventory?.locateHat?.(['sunbottle','10258']);
+        });
+      }
+      const to=v==='farm'?'farm':'spiritRoom',denied=mapPermission(to);
+      if(denied)return modal('寻找日光石',denied);
+      if(v==='nursery')return handbookAction('spirits');
+      return window.BoxSocial?.goHome({scene:to,onReady:()=>{
+        const p=npcSyncIdentity();
+        if(npcPageHidden||npcIdentityEpoch!==epoch||p.scene!==to||p.account!==actor.account||p.server!==actor.server||
+           p.teamId||p.owner&&p.owner!==p.account||$('#game2 iframe'))return;
+        if(v==='farm')return window.BoxFarm?.showButterflies();
+        return window.BoxCompanions?.openIncubator(true,'seedBaby');
+      }});
+    }
     if(rule==='sprintFive'||rule==='sports'||rule==='dreamMap'||rule==='dreamTrial'||rule==='summerStars'||rule==='summerTreasure'||rule==='paradise'){
       const actor=journeyActor(target,rule==='sprintFive'||rule==='sports'||rule==='summerStars'||rule==='summerTreasure'||rule==='paradise'),from=$('#game2 iframe')?.getAttribute('src');
       if(!actor)return;
@@ -3445,6 +3473,8 @@
     if(!['farm','spiritRoom'].includes(scene)||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamTrial);
   }
+  const sunRitualUrl='canvas/sun-ritual/index.html?v=video-572';
+  function openSunRitual(){stop();return openYinweiFrame(sunRitualUrl,'梦境解除魔咒 · 菠菜',scene);}
   const dreamMapUrl='canvas/dream-map/index.html?v=video-569';
   function openDreamMap(){stop();return openYinweiFrame(dreamMapUrl,'梦境寻宝','4');}
   function visitDreamMap(){
@@ -3541,6 +3571,7 @@
     if(id==='frogTwine'&&scene==='blackHole')return openFrog('rope');
     if(id==='envoyShop'&&scene==='4')return openEnvoySale();
     if(id==='dreamTrialStand'&&scene==='4')return openDreamTrial();
+    if(id==='sunRitualStand'&&(scene==='1'||scene==='4'))return openSunRitual();
     if(id==='dreamMapStand'&&scene==='4')return openDreamMap();
     if(id==='sportsStand'&&(scene==='1'||scene==='4'))return openSports();
     if(id==='sportsWheel'&&scene==='1')return openSports('wheel');

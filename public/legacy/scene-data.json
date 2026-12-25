@@ -64,6 +64,11 @@
         "label": "奥运争霸赛"
       },
       {
+        "id": "sunRitualStand",
+        "type": 0,
+        "label": "菠菜换日光值"
+      },
+      {
         "id": "sportsWheel",
         "type": 0,
         "label": "奥运大转盘"
@@ -1006,6 +1011,11 @@
         "id": "sportsStand",
         "type": 0,
         "label": "奥运争霸赛"
+      },
+      {
+        "id": "sunRitualStand",
+        "type": 0,
+        "label": "菠菜换日光值"
       },
       {
         "id": "dreamMapStand",

@@ -446,6 +446,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           if(op.id==='sportsWheel'){assert.equal(id,'1');assert.match(value,/^canvas\/sports\/index\.html\?v=video-\d+#wheel$/);}
           if(op.id==='dreamTrialStand'){assert.equal(id,'4');assert.match(value,/^canvas\/dream-trial\/index\.html\?v=video-\d+$/);}
           if(op.id==='dreamMapStand'){assert.equal(id,'4');assert.match(value,/^canvas\/dream-map\/index\.html\?v=video-\d+$/);}
+          if(op.id==='sunRitualStand'){
+            assert.ok(id==='1'||id==='4');assert.equal(type,'panel');
+            assert.match(value,/^canvas\/sun-ritual\/index\.html\?v=video-\d+$/);
+          }
           if(op.id==='sportsStand')assert.match(value,/^canvas\/sports\/index\.html\?v=video-\d+$/);
           if(op.id==='doodleShow')assert.match(value,/^canvas\/paint\/index\.html\?v=video-\d+#gallery$/);
           if(type==='npc')actors.add(value);

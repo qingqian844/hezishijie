@@ -1557,3 +1557,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/farm?owner=好友账号 在相应时间向实际访客返回 viewerResources.yam，含 actor、owner、server、round、until、end、present、reconstructed。round、until 为本轮起止毫秒，end 为当日结束时间。相遇时另有个人 stock、stones、limit 和 quoteHash。主人农场快照不含访客的花粉。
 - POST /api/farm/action 增加 yamStone。传 owner、server、round、kind、quantity、quoteHash、confirmed 为 true 和 UUID requestId。按当前会话、站点、好友关系、保存位置及实时房间校验，报价对应当轮的库存、空位和历史兑换笔数。花粉、普通物品 12151 和 farm_receipts 一次提交，返回 yamExchange 的 before、after、stonesBefore、stonesAfter 以及最新双端快照。断线后同一访客在原好友农场可用原单核对，跨轮不重复扣款或发奖。
+
+### 菠菜的日光值兑换（第 572 批）
+
+- GET /api/sun-ritual 和 POST /api/sun-ritual/action 需要本人已存位置和实时会话同在中央车站或巴拉布城东。返回 sunRitual 的本年点数、次数、普通日光石数、可领年度、帽子状态、最近收据、报价 ticket，以及个人背包和本机盒晶账。场景、站点、会话、库存、年度和进度绑定。年度按北京时间划分，兑换时段同日光石出现周。
+- 写入须带 ticket、requestId、confirmed 为 true。action 为 gift 时 gift 取 spirit 或 guard。bundle 另传 currency 为 crystals、price 为 79、expectedBalance、walletRevision。claim 无额外参数。仅消费普通 12151 单件，跳过堆叠、月光石和其他类型。超值礼包使用现有盒晶支付接口与精灵手孵蛋仓位。支付、物品、蛋、药、背包和 sun_ritual_receipts 单次事务提交。
+- 原单恢复返回相同 receipt 与当前进度，replayed 为 true。达到 1,000 点后手动领帽，跨季保留资格。已领取、已持有数字编号或 sunbottle、摊位暂存或盒帽栏满时不会多发。

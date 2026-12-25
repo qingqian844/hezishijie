@@ -29,6 +29,7 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
     click(){if(!this.disabled)this.onclick?.();}
   }
   for(const id of ['toolbar','list','nav','title','hint','counts','stock','rules'])Object.assign(new Element('div'),{id,base:true});
+  if(app==='sun-ritual')Object.assign(new Element('b'),{id:'place',base:true});
   if(app==='bean-story')Object.assign(new Element('ol'),{id:'route',base:true});
   if(app==='looking-glass')Object.assign(new Element('b'),{id:'volume',base:true});
   if(app==='water-mirror'){
@@ -49,7 +50,7 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
       const listeners=events[n]?.listeners;
       if(listeners&&listeners.delete(fn)&&!listeners.size)delete events[n];
     },postMessage:msg=>messages.push(msg)};
-  if(app==='sports'||app==='dream-map'||app==='fortune')host.BoxCrystals=extra.BoxCrystals;
+  if(app==='sports'||app==='dream-map'||app==='fortune'||app==='sun-ritual')host.BoxCrystals=extra.BoxCrystals;
   if(app==='car-paint')host.BoxInventory=extra.BoxInventory;
   if(app==='playhouse')host.BoxGame=extra.BoxGame;
   const document={body:{},getElementById:byId,createElement:t=>new Element(t)};
