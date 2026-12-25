@@ -49,7 +49,7 @@ test('furniture tab lazy-loads only on demand, covers 27 collections and 126 sel
   assert.equal(e.get('.craft-row'),null);
   let total=0;
   for(const room of e.catalog.rooms.filter(r=>!r.video)){
-    const list=e.get('.forge-grid'),extra=room.id==='32000011'?1:0;
+    const list=e.get('.forge-grid'),extra=['32000011','32000018'].includes(room.id)?1:0;
     assert.equal(list.children.length,room.pieces.length+extra);
     assert.equal(list.querySelectorAll('.forge-tile').length,room.pieces.length);
     assert.equal(list.querySelectorAll('.forge-open-set').length,extra);
@@ -118,14 +118,17 @@ test('lazy load failure retries, late result never covers the hat page or a clos
   assert.equal(e.get('.craft-workshop'),null);assert.equal(e.api.visible,false);
 });
 
-async function openSet({held=30,known=false}={}){
-  const e=await setupBook(),modelId='32000011',room=e.catalog.rooms.find(r=>r.id===modelId);
+async function openSet({held=30,known=false,toys=false}={}){
+  const e=await setupBook(),modelId=toys?'32000018':'32000011',room=e.catalog.rooms.find(r=>r.id===modelId);
   e.context.BoxAPI.adopt({...e.profile,scene:'mushroom1',server:1,visitOwner:e.profile.account});
   const opened=e.api.open({pieceId:room.pieces[0].id});await e.ack();await opened;
-  const costs=[[22000016,'点子草',50],[22000018,'蘑菇伞',150],[22000012,'竹材',120],[22000014,'松木',50],[22000013,'桂木',50],
-    [31000004,'棉布',13,'卫生'],[31000008,'小铁锤',4,'柜架'],[31000006,'小木刷',4,'柜架'],[31000001,'纸板',7,'卫生']]
+  const costs=(toys?[[22000044,'汽车嘟嘟',25],[22000016,'点子草',35],[22000031,'抱抱熊',25],
+    [22000001,'棉花',50],[22000043,'七彩小丑',48],[22000012,'竹材',48],[22000029,'转转扇',28],
+    [31000009,'七彩油漆桶',10,'休闲'],[31000010,'蜗牛卷尺',4,'休闲']]:
+    [[22000016,'点子草',50],[22000018,'蘑菇伞',150],[22000012,'竹材',120],[22000014,'松木',50],[22000013,'桂木',50],
+    [31000004,'棉布',13,'卫生'],[31000008,'小铁锤',4,'柜架'],[31000006,'小木刷',4,'柜架'],[31000001,'纸板',7,'卫生']])
     .map(([id,name,quantity,group='农场'],i)=>({id:String(id),name,quantity,group,held,artIndex:i}));
-  const version='mushroom-bath-20130424-v1';
+  const version=toys?'bear-playroom-20130531-v1':'mushroom-bath-20130424-v1';
   const plan={version,modelId,where:'mushroom1',space:42,week:null,ribbons:0,costs,known:known?[room.pieces[0].id]:[],order:null};
   e.plan=plan;
   e.preview=()=>({...e.data(0),plan});
@@ -137,8 +140,8 @@ async function openSet({held=30,known=false}={}){
       server:1,requestId:body.requestId,account:e.profile.account,week:null,createdAt:2316,
       pieces:room.pieces.map(p=>p.id),costs:costs.map(({id,quantity})=>({id,quantity}))}};
   };
-  click(e,'蘑菇洗手间整套配方');
-  assert.equal(e.requests.at(-1).url,'/api/home/model-set');
+  click(e,room.name+'整套配方');
+  assert.equal(e.requests.at(-1).url,'/api/home/model-set'+(toys?'?modelId=32000018':''));
   e.requests.at(-1).resolve(e.preview());await settle();
   return e;
 }
@@ -201,4 +204,39 @@ test('过期的整套材料表不能扣掉另一处新收到的库存，重新�
  const last=e.requests.at(-1);assert.equal(last.url,'/api/home/model-set');
  const data=e.preview();data.plan.costs[1].held=149;last.resolve(data);await settle();
  assert.ok(e.button('整套打造').disabled);assert.equal(e.requests.filter(r=>r.url==='/api/home/action').length,0);
+});
+
+test('儿童节四件套 · 从两种互动材料分别找到泡泡池和抱抱熊，七种收成指向农场',async()=>{
+ for(const [text,pieceId,rewardId] of [['七彩油漆桶 0 / 10，小丑泡泡池','30010198','31000009'],
+   ['蜗牛卷尺 0 / 4，绒绒抱抱熊','30010196','31000010']]){
+  const e=await openSet({held:0,toys:true});
+  assert.equal(e.get('.forge-set').querySelectorAll('.short').length,9);
+  assert.equal(e.button('整套打造').disabled,true);
+  for(const crop of ['竹材 0 / 48，种斑竹','转转扇 0 / 28，种转转扇','汽车嘟嘟 0 / 25，培育种子','七彩小丑 0 / 48，去农场'])
+   assert.ok(e.button(crop));
+  click(e,text);
+  assert.deepEqual(e.visits,[{group:'休闲',pieceId,rewardId}]);
+ }
+});
+
+test('儿童节四件套 · 只剩四个仓位也能做，旧图纸或错误丝带回包不得当成原单',async()=>{
+ for(const tamper of [r=>r.modelId='32000011',r=>r.version='mushroom-bath-20130424-v1',
+    r=>r.costs[4].quantity=47,r=>r.pieces.reverse(),r=>r.sports.amount=66]){
+  const e=await openSet({held:50,toys:true});
+  click(e,'刷新整套库存');
+  const plan={...e.plan,space:4,week:900,ribbons:54};
+  e.requests.at(-1).resolve({...e.preview(),plan});await settle();
+  click(e,'整套打造');assert.match(e.get('.forge-set').textContent,/打造四件家具.*54/);
+  click(e,'确认打造四件');
+  const req=e.requests.at(-1),body=req.options.body;
+  assert.equal(body.modelId,'32000018');assert.equal(body.week,900);
+  const good=e.receive(body);
+  Object.assign(good.receipt,{week:900,sports:{itemId:'60011',kind:'craft',week:900,amount:54,total:54,plays:4}});
+  const bad=structuredClone(good);tamper(bad.receipt);req.resolve(bad);await settle();
+  assert.equal(e.button('去摆放'),undefined);
+  click(e,'核对整套记录');
+  e.requests.at(-1).resolve({...good,plan:{...plan,order:good.receipt,known:good.receipt.pieces}});await settle();
+  assert.ok(e.button('去摆放'));assert.equal(e.profile.inventory.furniture.length,4);
+  click(e,'去摆放');assert.deepEqual(e.visits,[{itemId:'30010196'}]);
+ }
 });

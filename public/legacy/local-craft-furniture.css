@@ -65,7 +65,7 @@
 .forge-set-goods>div{position:relative;display:grid;justify-items:center;align-content:center;flex:1;height:100%;border-radius:14px;
  background:#fffae7;border:2px solid #edbd6b;color:#713f1c;font-size:14px}
 .forge-set-goods .in-stock{background:#ecffcd;border-color:#91be4b}
-.forge-set-goods .in-stock span{position:absolute;right:5px;top:3px;color:#fff;background:#48882d;font:bold 14px/19px Arial;width:19px;border-radius:50%;text-align:center}
+.forge-set-goods .in-stock span:last-child{position:absolute;right:5px;top:3px;color:#fff;background:#48882d;font:bold 14px/19px Arial;width:19px;border-radius:50%;text-align:center}
 .forge-set-thumb{width:55px;height:55px;display:block;background-repeat:no-repeat}
 .forge-set-bill{gap:10px;align-items:stretch}
 .forge-set-list{border:2px solid #d89c4b;border-radius:12px;background:#fffbec;flex:1;padding:0 7px;color:#5a3518;min-width:0}
@@ -85,3 +85,6 @@
 .forge-set-summary small{display:block;font-size:13px;color:#845022;font-weight:normal}
 .forge-set-foot .forge-actions{margin:0 1px 0 0;flex-shrink:0}
 .forge-set .forge-reading{grid-row:2/-1}
+
+#craftLayer .forge-set-row.forge-set-gift{grid-template-columns:29px 1fr 87px 73px}
+.forge-set-row.forge-set-gift small{font-size:13px;white-space:nowrap}

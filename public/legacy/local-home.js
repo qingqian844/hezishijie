@@ -1524,7 +1524,8 @@
     }else{
       const done=collected(piece),own=home?.workshop?.quantities||{};
       const rewards=make('div','home-tour-rewards');
-      for(const m of modelCatalog.materials.filter(m=>m.group===piece.group)){
+      const reward=piece.rewardId;
+      for(const m of modelCatalog.materials.filter(m=>m.group===piece.group&&(!reward||m.id===reward))){
         const tile=make('span','home-tour-reward');
         tile.append(materialIcon(m),make('span','',m.name+' × '+number(own[m.id])));rewards.append(tile);
       }
@@ -2263,10 +2264,11 @@
       if(!drawer||drawer!==panel||generation!==sceneVersion||warehouseTab!=='models'||roomPreview||
           warehouseFilter!=='all'||warehousePage!==0||!ownedByMe()||!stillHere())return;
       if(target&&modelCatalog){
-        const {group,pieceId}=target;
+        const {group,pieceId,rewardId}=target;
         if(!modelCatalog.materials.some(m=>m.group===group))return;
         findGroup(group);
-        const rooms=roomChoices(),fresh=p=>p.group===group&&!collected(p);
+        const rooms=roomChoices(),fresh=p=>p.group===group&&!collected(p)&&
+          (!rewardId||!p.rewardId||p.rewardId===rewardId);
         const room=rooms.find(r=>r.pieces.some(p=>p.id===pieceId&&fresh(p)))||
           rooms.find(r=>r.pieces.some(fresh));
         if(!room){status('今天已经找完这类家具了，明天再来吧。');return;}

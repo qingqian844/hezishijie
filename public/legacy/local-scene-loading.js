@@ -299,8 +299,8 @@
   }
   function prepareFurniture(){
     return Promise.all([
-      ...loadGroup({id:'craftFurniture',title:'家具配方',files:['local-craft-furniture.css?v=video-417']}),
-      loadActivity('local-craft-furniture.js?v=video-417','BoxCraftFurniture','家具配方','init')
+      ...loadGroup({id:'craftFurniture',title:'家具配方',files:['local-craft-furniture.css?v=video-589']}),
+      loadActivity('local-craft-furniture.js?v=video-589','BoxCraftFurniture','家具配方','init')
     ]);
   }
   function prepareProfessions(){

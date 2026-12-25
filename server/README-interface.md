@@ -1654,3 +1654,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/farm 的本人视图增加 farm.green。active 标记当前能否收集，leaves 最多 3 片，redeemed 为兑换时刻或 null。hatId 为按旧说明推定的 10368，inferred 为 true。GET /api/farm?owner=好友 不返回对方集叶卡。
 - 活动中收获 22000043 时，未集齐的角色须在本人的实时农场并带上 plot、cropId 和 plantedAt。greenLeaf 与 harvest 共同写入 farm_receipts，按主人、田号、播种时刻取回原单。不追记历史收成。季末已领的叶子继续保留。
 - POST /api/farm/action 新动作 greenHat 只收 server、cropId、quantity、confirmed 和 requestId，作物编号 22000043，数量 3，须明确确认。兑换收据、叶子状态与背包入帽同时提交。原站点按原请求号可重读，其他请求不能重复兑换。
+
+### 抱抱熊休闲样板房（第 589 批）
+
+- GET /api/home/model-set 省略 modelId 或传 32000011 仍读蘑菇洗手间。传 32000018 读玩具总动员，版本 bear-playroom-20130531-v1。拒绝重复参数和其他查询字段。模型目录里 30010198 的 rewardId 为 31000009，30010196 为 31000010，已有每日记录优先。
+- POST /api/home/action 的 craftSet 共用原有字段。新配方依次扣汽车嘟嘟 25、点子草 35、抱抱熊 25、棉花 50、七彩小丑 48、竹材 48、转转扇 28、七彩油漆桶 10、蜗牛卷尺 4。服务器校验房间、站台、配方版本、四个仓位、已有家具和当前周次，整笔提交为一张订单。重复确认号只能取回同一套、同一版本、原站原房间原周的记录。
+- 绒绒抱抱熊 30010196、小丑泡泡池 30010198、熊熊躺椅沙发 30010202、汽车嘟嘟 30010194 各一件。参赛且在第一季打造时段按四件分计，总计 54 条活力丝带。核对记录与摆放不再加分。

@@ -58,10 +58,13 @@ function room(index,name,category,wall,style,contents){
   // Several strawberry pieces have the generic 33 tag even on the WC.
   // Keep the raw type but point the player to the pictured furniture group.
   const categoryById={65:'柜架',82:'卫生',84:'柜架',86:'柜架',89:'卫生',92:'卫生'};
+  // 7k7k 583958 identifies two sources. Keep the material IDs beside the
+  // specific pieces so both the room preview and the workshop use them.
+  const rewards={196:'31000010',198:'31000009'};
   const pieces=contents.map(([n,label,kind,shape,x,y,reverse],slot)=>{
     const [width,height]=shapes[shape];
     return Object.freeze({id:String(30010000+n),name:label,type:30+kind,group:categoryById[n]||groups[kind],shape,
-      x,y,width,height,rotation:reverse?180:0,slot});
+      ...(rewards[n]?{rewardId:rewards[n]}:{}),x,y,width,height,rotation:reverse?180:0,slot});
   });
   return Object.freeze({id:String(32000000+index),name,category,wall:'local-'+wall,style,
     cols:4,rows:Math.ceil(pieces.length/4),pieces:Object.freeze(pieces)});

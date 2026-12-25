@@ -45,7 +45,8 @@ function collectModel(data,body,time){
   // Local collection rule: one of the two documented materials per piece
   // per Beijing day. Favour the less plentiful one to avoid random dry runs.
   const [a,b]=MODEL_MATERIALS.filter(m=>m.group===piece.group);
-  const material=state.quantities[a.id]<=state.quantities[b.id]?a:b;
+  const material=piece.rewardId?materialById.get(piece.rewardId):
+    state.quantities[a.id]<=state.quantities[b.id]?a:b;
   state.quantities[material.id]++;
   state.collected[piece.id]=material.id;
   if(!state.explored.includes(piece.id))state.explored.push(piece.id);

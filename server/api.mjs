@@ -727,8 +727,10 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path==='/api/farm'||path==='/api/home'){const owner=new URL(req.url,'http://local').searchParams.get('owner')||account;if(path==='/api/farm')store.resolveVisit(account,owner,'farm');json(res,200,path==='/api/farm'?store.getFarm(account,owner):store.getHome(account,owner));return true;}
       if(path==='/api/life/users'){throttle(`life-lookup:${account}`,{limit:60,windowMs:60000});const user=new URL(req.url,'http://local').searchParams.get('account');json(res,200,store.lookupLifeUser(user));return true;}
       if(path==='/api/home/model-set'){
-        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','整套配方只读取本人的材料');
-        json(res,200,store.getModelSet(account,{sessionId:session.sessionId}));return true;
+        const query=new URL(req.url,'http://local').searchParams;
+        if([...query].length>1||[...query.keys()].some(k=>k!=='modelId'))
+          throw new ApiError(400,'UNKNOWN_FIELD','整套配方只读取本人的材料');
+        json(res,200,store.getModelSet(account,{sessionId:session.sessionId},query.get('modelId')??undefined));return true;
       }
       if(path==='/api/home/models'){
         if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','样板房目录无需参数');
