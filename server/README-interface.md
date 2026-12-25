@@ -1593,3 +1593,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 试炼之塔胜利的 fight.reward.gymDrop 与精灵寻宝 round.gymDrop 在原结算事务发放。source 为 tower 或 treasure，id 分别对应 fightId 或 round.id，记录时间和发放前后数量。寻宝复用每日首次命中资格，重看旧收据不补发。药品与分榜独立。
 - GET /api/spirits/gym 增加 gym.items.quantity 和 lastDrop，已有的锻炼单缺少 uses 按零处理。POST /api/spirits/gym/action 的 boost 沿用本人小屋、同站台和原单校验，另传 workoutId、quantity、uses、readyAt。核对单号、当前库存、使用次数和时间，扣一个道具并更新该精灵的 readyAt、uses、lastBoostAt。其他坐垫不变。
 - 回执 item 含 before、after、previous 和实际缩短的毫秒 saved。到点、零库存、过期报价、超过五次或写入失败不扣道具。同一 requestId 重试查回原单。加速至到点也要调用 finish 才发经验。
+
+### 暑假作业手册（第 578 批）
+
+- GET /api/homework 按当前登录角色返回 profile、serverTime 和 story。story 带 book、account、server、scene、revision、journal、done、readyAt、ticket。ticket 关联角色、会话、所在站台、地图和页次。记录只保留动作、选择和时间供回看。
+- POST /api/homework/action 只收 action、choice、ticket、requestId。妞妞小庄 invite，农舍三次 sort，小庄 track、wand、decoy，农舍三次 supper。三份兔印作业和三道餐点各组内可换顺序，分别去重。decoy 的确认时间加 3500 毫秒前不能记 supper。每步检查当前在线房间、场景和进度，在事务内写入 school_story_steps。每人每册的页次与请求号各自唯一。同站同图核对原单会返回原 receipt、replayed 和最新进度，不再记一笔。
+- 页面核对顺序、动作、时间、当前角色与回执，出错时重读或核对原单，不采纳无关背包状态。手册跳转只接受当前内页发给父页的同源请求，并核对人物、站台、地图与目的地。

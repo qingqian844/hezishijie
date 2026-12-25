@@ -1,6 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 module.exports=function counter(app,scene,hash='',extra={},initial){
   let code=['scene-counter.js',app+'/'+(app==='water-mirror'?'journal':app)+'.js'].map(f=>fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas',f),'utf8')).join('\n');
+  if(app==='homework')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/school-notebook.js'),'utf8')+'\n'+code;
   if(app==='looking-glass')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/looking-glass/chapters.js'),'utf8')+'\n'+code;
   if(app==='gratitude')code=code.replace("import {printPortrait} from '../moodnote/print.js?v=video-226';","const {printPortrait}=window;");
  if(app==='bulls')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/bulls/moon.js'),'utf8')+'\n'+code;
@@ -30,7 +31,7 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
   }
   for(const id of ['toolbar','list','nav','title','hint','counts','stock','rules'])Object.assign(new Element('div'),{id,base:true});
   if(app==='sun-ritual')Object.assign(new Element('b'),{id:'place',base:true});
-  if(app==='bean-story')Object.assign(new Element('ol'),{id:'route',base:true});
+  if(app==='bean-story'||app==='homework')Object.assign(new Element('ol'),{id:'route',base:true});
   if(app==='looking-glass')Object.assign(new Element('b'),{id:'volume',base:true});
   if(app==='water-mirror'){
     for(const id of ['trail','count','page','notice','actions','leave'])Object.assign(new Element(id==='leave'?'button':'div'),{id,base:true});

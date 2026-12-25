@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>星光魔法教鞭</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <path fill="#ffb836" d="M24 81L116 20L119 26L35 97Z"/>
+ <path fill="#429fb7" d="M9 94L51 62L64 75L20 105Q11 104 9 94Z"/>
+ <path fill="none" stroke="#d3fff6" d="M19 94L44 75"/>
+ <path fill="#ffc63e" d="M45 61L53 54L71 74L62 81Z"/>
+ <path fill="#ffde33" d="M109 3L120 15L141 11L134 30L145 46L123 46L112 61L105 44L85 38L101 25Z"/>
+ <circle fill="#fff6a1" cx="116" cy="31" r="8"/>
+ <path stroke="#ffe450" stroke-width="5" d="M69 16H83M76 9V23M111 79H123M117 73V85"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>甜西瓜</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <path fill="#509735" d="M10 37Q31 119 113 90Q134 80 139 47L80 15Z"/>
+ <path stroke="#245934" fill="none" d="M30 64L34 77M43 72L49 87M69 78L81 93M97 78L111 88M113 65L130 68"/>
+ <path fill="#fff8bb" d="M10 37Q28 86 86 81Q127 76 139 47L81 11Z"/>
+ <path fill="#fc5848" stroke="#b42d20" d="M20 40Q44 76 86 73Q117 68 129 49L81 11Z"/>
+ <path stroke="#ffad6a" stroke-width="5" d="M42 37L78 22"/>
+ <path fill="#522017" stroke-width="2" d="M54 45q-13 5-4 9q6 1 4-9M81 51q-7 11 1 10q4-1-1-10M104 44q-3 13 6 8q2-4-6-8M74 36Q66 42 74 44Q80 44 74 36"/>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>鲜菇汤</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <path fill="none" stroke="#eba755" stroke-width="5" d="M55 28Q44 21 54 11M77 25Q65 16 77 6M97 28Q89 20 98 12"/>
+ <rect x="48" y="81" width="54" height="17" rx="6" fill="#309aae"/>
+ <path fill="#c5f7f4" d="M14 49Q23 95 75 92Q127 95 136 49Z"/>
+ <path stroke="#259db3" fill="none" stroke-width="6" d="M31 72Q75 94 119 72"/>
+ <ellipse cx="75" cy="48" rx="62" ry="20" fill="#ffffff"/>
+ <ellipse cx="75" cy="51" rx="53" ry="12" fill="#ffcd38" stroke="#c46222"/>
+ <path fill="#91c833" d="M46 54Q31 55 30 39Q48 36 56 53M104 50Q99 34 123 36Q117 49 104 50"/>
+ <path fill="#fff2b8" d="M76 55L71 39H85L89 53"/>
+ <path fill="#c57340" d="M55 41C54 20 90 11 95 36Q91 40 55 41"/>
+ <path stroke="#fff2b8" d="M69 27L73 32L77 26M88 32H86"/>
+ <circle cx="56" cy="51" r="6" fill="#ff672b"/>
+</svg>

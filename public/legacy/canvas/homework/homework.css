@@ -1,0 +1,50 @@
+.outside{background-image:linear-gradient(#effcd52b,#fff8cb33),url('/map/5.jpg')}
+.inside{background-image:linear-gradient(#ffeba736,#ffeaa130),url('/map/nongshe.jpg')}
+.friends img{left:13px;bottom:31px;width:143px;height:177px}
+.friends .mino{left:172px;width:162px}
+.friends .missing{position:absolute;bottom:36px;right:30px;width:120px;height:152px;text-align:center;font:bold 90px/150px sans-serif;color:#955016;background:#fff6d6ed;border:4px dashed #a76624;border-radius:50% 50% 40% 35%;transform:rotate(6deg)}
+.desk{display:grid;grid-template-columns:repeat(3,1fr);gap:13px 19px;padding:17px 24px 20px;background:repeating-linear-gradient(#b5662c99 0 3px,transparent 4px 50px),repeating-linear-gradient(3deg,#ffe4a131 1px 2px,transparent 3px 10px),linear-gradient(#e2964a,#ffcf80 50%,#e59d54)}
+.sheet{position:relative;padding:3px;background:repeating-linear-gradient(transparent 0 23px,#ccdecf 24px 25px),linear-gradient(95deg,#fff3c7,#fffff3);border-radius:3px 9px 6px 4px;border-color:#b36c37;box-shadow:1px 2px #fff3ba,3px 5px #8c4c26;transform:rotate(-2deg)}
+.sheet:nth-child(even){transform:rotate(2deg)}
+.sheet strong{display:block;color:#bc4220;font:bold 33px/52px serif}
+.math strong{color:#106083}.art strong{color:#1b8250;font-size:39px}
+.sheet i{position:absolute;top:13px;right:7px;color:white;font:900 18px/25px sans-serif;background:#bf3666;width:29px;height:25px;border-radius:60%;transform:rotate(14deg)}
+.sheet .ears:before,.sheet .ears:after{content:'';position:absolute;top:-9px;width:9px;height:16px;background:#bf3666;left:4px;border-radius:50%;transform:rotate(-13deg)}
+.sheet .ears:after{left:16px;transform:rotate(13deg)}
+.sheet.saved{opacity:1;filter:none;color:#1d6742;background:#d9ecb5;box-shadow:none;border:2px dashed #1f6945}
+.sheet .tick{background:#16723d;font-weight:bold;transform:none}
+.reader{width:66px;height:66px;object-fit:contain}
+.hide .book{left:17px}.hide .hay{left:180px}.hide .melon{right:17px}
+.hide .hiding{bottom:97px;left:191px;width:123px}
+.meeting .panda{bottom:23px;left:15px;width:199px;height:209px}
+.meeting .wand,.lure .wand{top:31px;left:168px;width:169px}
+.meeting .bunny{bottom:25px;right:27px;width:144px}
+.lure .book{left:84px}
+.lure .hay,.chase .hay{right:-5px;bottom:23px;width:196px}
+.chase .book{left:95px;bottom:15px;width:123px}
+.chase .bunny{width:132px;left:138px;bottom:59px;animation:hop 3500ms var(--start) both}
+.chase .wand{width:162px;left:240px;bottom:120px;animation:swoop 3500ms var(--start) both}
+@keyframes hop{
+ 0%{transform:translate(159px,6px) scale(.42)}
+ 17%{transform:translate(88px,-52px) rotate(-7deg)}
+ 31%,49%{transform:translate(20px,8px)}
+ 58%{transform:translate(4px,-46px) rotate(-15deg)}
+ 66%{transform:translate(-56px,9px)}
+ 77%{transform:translate(-145px,-48px) rotate(-11deg)}
+ 88%,100%{transform:translate(-310px,19px)}
+}
+@keyframes swoop{
+ 0%,23%{transform:translate(-150px,97px) scale(.05)}
+ 39%{transform:translate(-48px,-46px) rotate(40deg)}
+ 49%{transform:translate(-20px,10px) rotate(-20deg)}
+ 67%{transform:translate(-95px,-40px) rotate(30deg)}
+ 78%{transform:translate(-160px,21px) rotate(-21deg)}
+ 96%,100%{transform:translate(-450px,16px)}
+}
+.dinner .grandma{left:33px;top:9px;width:180px;height:181px}
+.dinner .milk{right:51px;top:13px;width:158px;height:174px}
+.dinner .table{position:absolute;bottom:-7px;left:-13px;right:-13px;height:143px;border-radius:65% 65% 15% 15%;border:6px solid #ac591e;background:repeating-linear-gradient(90deg,#ec644222 0 24px,transparent 24px 48px),repeating-linear-gradient(#ee743124 0 21px,transparent 21px 42px),#fff7c0}
+.dinner .prop{height:111px;bottom:17px}
+.dinner .icon{height:71px}
+.dinner .dish{width:142px;height:113px;bottom:14px}
+.buns{left:20px}.soup{left:181px}.dinner .melon{right:20px}

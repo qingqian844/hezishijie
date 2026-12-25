@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>小笼包</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <defs>
+  <g id="bun">
+   <path fill="#fffad3" d="M-30 7Q-30-11-8-22Q-18-31-7-30L0-27L9-32Q17-30 10-23Q29-13 30 7C28 30-27 30-30 7"/>
+   <path fill="#f2b55b" stroke="none" d="M-28 7Q-6 25 28 4C27 28-25 28-28 7"/>
+   <path fill="none" stroke="#ca7837" d="M-16-7Q-14-17-8-18M0-20V-10M9-19L15-13"/>
+  </g>
+ </defs>
+ <path fill="#d5792a" d="M12 58L16 83C23 105 127 105 134 83L138 58Z"/>
+ <path fill="none" stroke="#ffcc66" d="M18 75Q66 98 132 76"/>
+ <ellipse fill="#ffe283" cx="75" cy="61" rx="63" ry="26"/>
+ <ellipse fill="#aa5e22" cx="75" cy="61" rx="54" ry="18"/>
+ <use href="#bun" x="74" y="38"/><use href="#bun" x="48" y="61"/><use href="#bun" x="105" y="61"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>暑假作业本</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <path fill="#5bb597" d="M10 34L79 13L141 64L137 80L72 100L10 48Z"/>
+ <path fill="#fff7bf" d="M14 38L74 86L137 67V76L74 95L14 46Z"/>
+ <path fill="#24997f" d="M9 32L79 10L141 63L72 86Z"/>
+ <path d="M22 30L79 79" stroke="#fcb851" stroke-width="6"/>
+ <path fill="#fffbe6" d="M44 31L78 21L104 42L69 53Z"/>
+ <path d="M64 33L79 29M72 40L86 36" stroke="#be5d26"/>
+ <path fill="#ff9934" d="M96 83L111 78L113 98L105 93L99 101Z"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>草垛</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <path fill="#f9be39" d="M5 88L20 68L11 70L29 43L25 39Q43 4 69 14L65 4L77 12L85 6L84 14Q112 13 126 51L122 50L139 74L129 72L145 94Q89 108 18 96L20 89Z"/>
+ <path fill="none" stroke="#b26b18" stroke-width="5" d="M27 83L43 59M54 88L60 66M76 93L73 68M94 77L92 58M121 88L111 67M51 40L57 30M103 40L94 27"/>
+ <path stroke="#fff085" stroke-width="4" d="M44 44L51 31M71 23L68 39M79 30L82 42M96 49L103 58M32 61L44 47M52 86L54 73M86 85L83 65M104 89L101 77M117 60L123 68"/>
+ <path fill="#cc6c21" d="M30 46Q79 60 119 44L124 54Q79 69 24 56Z"/>
+</svg>
