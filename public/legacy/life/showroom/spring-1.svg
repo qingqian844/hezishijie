@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="103" height="168" viewBox="0 0 103 168" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="red" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff8960"/><stop offset="0.52" stop-color="#f14626"/><stop offset="1" stop-color="#b3162a"/></linearGradient>
+<linearGradient id="rose" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff9a86"/><stop offset="0.52" stop-color="#ff5354"/><stop offset="1" stop-color="#ce1f38"/></linearGradient>
+<linearGradient id="gold" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffffb7"/><stop offset="0.52" stop-color="#ffcb47"/><stop offset="1" stop-color="#ee8820"/></linearGradient>
+<linearGradient id="amber" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff19b"/><stop offset="0.52" stop-color="#ffac13"/><stop offset="1" stop-color="#f25613"/></linearGradient>
+<linearGradient id="wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ce5b36"/><stop offset="0.52" stop-color="#93332c"/><stop offset="1" stop-color="#651a2c"/></linearGradient>
+<linearGradient id="cream" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffffee"/><stop offset="0.52" stop-color="#fff5d2"/><stop offset="1" stop-color="#ffb889"/></linearGradient>
+<linearGradient id="leaf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e0fa5b"/><stop offset="0.52" stop-color="#67bf30"/><stop offset="1" stop-color="#148755"/></linearGradient>
+</defs>
+<ellipse cx="51" cy="153" rx="38" ry="11" fill="url(#wood)" stroke="#7e261b" stroke-width="3"/><ellipse cx="51" cy="150" rx="38" ry="10" fill="url(#red)" stroke="#7e261b" stroke-width="2"/><ellipse cx="51" cy="146" rx="31" ry="9" fill="url(#gold)" stroke="#7e261b" stroke-width="2"/><path d="M40 121Q43 136 28 142Q49 155 75 142Q61 135 63 121Z" fill="url(#red)" stroke="#7e261b" stroke-width="2"/><ellipse cx="51.5" cy="124" rx="15" ry="5" fill="url(#gold)" stroke="#7e261b" stroke-width="2"/><rect x="44" y="67" width="15" height="55" rx="6" fill="url(#wood)" stroke="#7e261b" stroke-width="3"/><rect x="48" y="83" width="7" height="36" rx="3" fill="url(#gold)"/><rect x="38" y="106" width="27" height="9" rx="4" fill="url(#red)" stroke="#7e261b" stroke-width="2"/><ellipse cx="51.5" cy="106" rx="10" ry="4" fill="url(#gold)" stroke="#7e261b" stroke-width="2"/><path d="M16 53V88" fill="none" stroke="#7e261b" stroke-width="3"/><path d="M13 84L10 107Q15 111 22 107L19 84Z" fill="url(#rose)" stroke="#7e261b" stroke-width="2"/><ellipse cx="16" cy="85" rx="6" ry="6" fill="url(#gold)" stroke="#7e261b" stroke-width="2"/><path d="M15 94L14 104M18 92V100" fill="none" stroke="#ffca64" stroke-width="1.6"/><g transform="translate(103 0) scale(-1 1)"><path d="M16 53V88" fill="none" stroke="#7e261b" stroke-width="3"/><path d="M13 84L10 107Q15 111 22 107L19 84Z" fill="url(#rose)" stroke="#7e261b" stroke-width="2"/><ellipse cx="16" cy="85" rx="6" ry="6" fill="url(#gold)" stroke="#7e261b" stroke-width="2"/><path d="M15 94L14 104M18 92V100" fill="none" stroke="#ffca64" stroke-width="1.6"/></g>
+<ellipse cx="51.5" cy="81" rx="21" ry="8" fill="url(#wood)" stroke="#7e261b" stroke-width="3"/><ellipse cx="51.5" cy="77" rx="26" ry="8" fill="url(#gold)" stroke="#7e261b" stroke-width="2"/><path d="M51 18C104 14 109 61 78 75Q53 87 26 76C-10 62 4 13 51 18Z" fill="url(#amber)" stroke="#7e261b" stroke-width="3"/><g opacity="0.72"><path d="M32 24Q4 54 33 77M69 22Q102 54 70 78M42 25Q23 53 44 79M61 25Q82 56 59 79" fill="none" stroke="#d85413" stroke-width="2"/></g>
+<ellipse cx="51.5" cy="51" rx="19" ry="19" fill="url(#red)" stroke="#ffdf68" stroke-width="3"/><g transform="translate(51.5 51)"><g transform="scale(1.6)"><g transform="rotate(0 0 0)"><path d="M0 0Q-5 -3 -3 -8Q0 -11 3 -8Q5 -3 0 0" fill="url(#gold)" stroke="#ce501c" stroke-width="0.8"/></g>
+<g transform="rotate(72 0 0)"><path d="M0 0Q-5 -3 -3 -8Q0 -11 3 -8Q5 -3 0 0" fill="url(#gold)" stroke="#ce501c" stroke-width="0.8"/></g>
+<g transform="rotate(144 0 0)"><path d="M0 0Q-5 -3 -3 -8Q0 -11 3 -8Q5 -3 0 0" fill="url(#gold)" stroke="#ce501c" stroke-width="0.8"/></g>
+<g transform="rotate(216 0 0)"><path d="M0 0Q-5 -3 -3 -8Q0 -11 3 -8Q5 -3 0 0" fill="url(#gold)" stroke="#ce501c" stroke-width="0.8"/></g>
+<g transform="rotate(288 0 0)"><path d="M0 0Q-5 -3 -3 -8Q0 -11 3 -8Q5 -3 0 0" fill="url(#gold)" stroke="#ce501c" stroke-width="0.8"/></g>
+<ellipse cx="0" cy="0" rx="2.1" ry="2.1" fill="url(#gold)" stroke="#ce501c" stroke-width="0.7"/></g>
+</g>
+<path d="M31 18Q44 12 48 7H56L63 20Z" fill="url(#wood)" stroke="#7e261b" stroke-width="2"/><path d="M51 23Q74 -6 86 14Q77 28 51 23" fill="url(#leaf)" stroke="#54602a" stroke-width="2"/><path d="M50 23Q20 32 16 12Q37 2 50 23" fill="url(#leaf)" stroke="#54602a" stroke-width="2"/><path d="M27 14L43 21M61 19L77 14" fill="none" stroke="#daffab" stroke-width="2"/><ellipse cx="52" cy="21" rx="12" ry="5" fill="url(#gold)" stroke="#7e261b" stroke-width="2"/><ellipse cx="19" cy="37" rx="4" ry="5" fill="#fffbd2"/><g transform="translate(81 33)"><g transform="scale(0.8)"><path d="M0 -10 Q1 -2 9 0 Q1 2 0 10 Q-1 2 -9 0 Q-1 -2 0 -10Z" fill="white"/></g>
+</g>
+<g transform="translate(72 66)"><g transform="scale(0.5)"><path d="M0 -10 Q1 -2 9 0 Q1 2 0 10 Q-1 2 -9 0 Q-1 -2 0 -10Z" fill="white"/></g>
+</g>
+<g transform="translate(51.5 137)"><g transform="scale(0.8)"><g transform="rotate(0 0 0)"><path d="M0 0Q-5 -3 -3 -8Q0 -11 3 -8Q5 -3 0 0" fill="url(#cream)" stroke="#ce501c" stroke-width="0.8"/></g>
+<g transform="rotate(72 0 0)"><path d="M0 0Q-5 -3 -3 -8Q0 -11 3 -8Q5 -3 0 0" fill="url(#cream)" stroke="#ce501c" stroke-width="0.8"/></g>
+<g transform="rotate(144 0 0)"><path d="M0 0Q-5 -3 -3 -8Q0 -11 3 -8Q5 -3 0 0" fill="url(#cream)" stroke="#ce501c" stroke-width="0.8"/></g>
+<g transform="rotate(216 0 0)"><path d="M0 0Q-5 -3 -3 -8Q0 -11 3 -8Q5 -3 0 0" fill="url(#cream)" stroke="#ce501c" stroke-width="0.8"/></g>
+<g transform="rotate(288 0 0)"><path d="M0 0Q-5 -3 -3 -8Q0 -11 3 -8Q5 -3 0 0" fill="url(#cream)" stroke="#ce501c" stroke-width="0.8"/></g>
+<ellipse cx="0" cy="0" rx="2.1" ry="2.1" fill="url(#gold)" stroke="#ce501c" stroke-width="0.7"/></g>
+</g>
+
+</svg>

@@ -574,3 +574,25 @@ test('派派福熊猫沙发 · 选中后给这一件换表情，不改位置和�
   e.ack(e.requests.at(-1),{placement:awake,home:{...e.state,placements:[awake]}});
   await settle();assert.doesNotMatch(art(),/panda-nap/);assert.ok(button(e,'睡一觉','#homeFurnitureControls'));
 });
+
+test('家具喜来乐 · 仓库能预览两组图纸，外部路径、错名和错尺寸不采用',async()=>{
+ const {lifeCatalog}=await import('../server/life-catalog.mjs');
+ const {springFurniture}=lifeCatalog(),inventory=springFurniture.map(item=>({itemId:item.id,owned:1,available:1}));
+ const e=await room({springFurniture,inventory});
+ const found=()=>springFurniture.filter(it=>shopCard(e,it.id)).map(it=>it.id);
+ const first=found();
+ assert.equal(first.length,5);e.get('.home-drawer-next').click();
+ const second=found();
+ assert.deepEqual([...first,...second].sort(),springFurniture.map(it=>it.id));
+ if(!shopCard(e,'local-spring-6'))e.get('.home-drawer-prev').click();
+ shopCard(e,'local-spring-6').click();e.get('.home-drop-ok').click();
+ assert.equal(e.requests.at(-1).options.body.itemId,'local-spring-6');
+ const bad=await room({inventory,springFurniture:[{...springFurniture[0],image:'https://example.com/other.svg'},
+  {...springFurniture[1],width:23},{...springFurniture[2],name:'其他'}]});
+ for(const item of springFurniture)assert.ok(!shopCard(bad,item.id));
+ const row={id:'seat',room:'mushroom1',itemId:'local-spring-5',x:440,y:436,rotation:180};
+ const placed=await room({springFurniture,inventory:[{itemId:row.itemId,owned:1,available:0}],placements:[row]});
+ const seat=placed.get('[data-placement-id="seat"]');
+ assert.equal(seat.querySelector('.home-furniture-image').style.transform,'scaleX(-1)');
+ assert.match(seat.querySelector('.home-furniture-image').style.backgroundImage,/spring-5[.]svg/);
+});

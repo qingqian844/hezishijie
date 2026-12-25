@@ -9,7 +9,7 @@
   let chapter=-1,step=0,special=location.hash==='#special';
   const games=['放鞭炮','鲤鱼跳龙门','挖元宝','拜大年','赏花灯'];
   const toys=['溜溜球','跳跳蛙','七彩风车','橡皮泥','纸飞机'];
-  let wheel=-1;
+  let wheel=location.hash==='#toys'?-2:-1;
   function verify({festival:f,receipt:r,profile,replayed},body,same){
     if(!Number.isInteger(f?.prep?.step)||f.prep.step<0||f.prep.step>8||!Number.isSafeInteger(f.prep.completed)||
       f.prep.completed<0||f.prep.step===8&&f.prep.completed===0)return false;
@@ -99,6 +99,7 @@
     note('戴帽点同场伙伴，选「闹新春」。每项每天首次完成，双方各得 1 根火柴和 1 盒币。\n对方戴同款或福气小棉袄，自己还可领对应玩具。');
     button(nav,'回广场',()=>go(),'quiet');
     button(nav,'绚丽大变身',()=>studio(ui,show,from??0),'accept');
+    button(nav,'家具喜来乐',()=>go('room','spring',true),'album');
     button(nav,'刷新记录',ui.refresh,'quiet');
     button(nav,'新年特辑',()=>{wheel=-1;special=true;list.replaceChildren();nav.replaceChildren();draw({...ui,body:null});},'album');
   }
@@ -233,6 +234,7 @@
     const {chapters,labaSeq:n,prep}=source.festival;
     const box=el('section',null,'edition');
     button(box,'绚丽大变身',()=>studio(ui,show),'open-studio').setAttribute('aria-label','绚丽大变身');
+    button(box,'家具喜来乐',()=>go('room','spring',true),'open-studio open-room');
     ledgerButton(ui,show);
     box.append(el('h2','新年特辑　·　欢喜闹新年'));
     const board=el('div',null,'spring-pages');

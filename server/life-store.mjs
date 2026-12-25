@@ -5,6 +5,7 @@ import {FARM_SEED_RULES} from './farm-seed-catalog.mjs';
 import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
 import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
 import {homeGrowth,firstDecoration,recordHomeLevel} from './home-growth.mjs';
+import {springFurniture} from './spring-furniture.mjs';
 import {galaFurniture} from './gala-furniture.mjs';
 import {sprintCup} from './sprint-cups.mjs';
 import {patternFurniture,PATTERN_FURNITURE} from './home-model-catalog.mjs';
@@ -49,7 +50,7 @@ function selectedSeed(body){
   cropById(body.cropId);return seedById(body.cropId);
 }
 const furnitureById = id => FURNITURE.find(item=>item.id===id) || fail(404,'FURNITURE_NOT_FOUND','家具不存在');
-const specialPiece=id=>patternFurniture(id)||sprintCup(id)||galaFurniture(id)||(id===PRINCE_SOFA.id?PRINCE_SOFA:id===PANDA_SOFA.id?PANDA_SOFA:undefined);
+const specialPiece=id=>patternFurniture(id)||sprintCup(id)||galaFurniture(id)||springFurniture(id)||(id===PRINCE_SOFA.id?PRINCE_SOFA:id===PANDA_SOFA.id?PANDA_SOFA:undefined);
 const placeableById=id=>placeableFurniture(id)||fail(404,'FURNITURE_NOT_FOUND','家具不存在');
 function fields(body,allowed) {
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');

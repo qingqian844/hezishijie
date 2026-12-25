@@ -296,6 +296,21 @@
             piece.width===width&&piece.height===height&&typeof piece.name==='string'&&!ART_IDS.includes(id))
           prizes.push({id,image,category,width,height,souvenir:true,name:piece.name});
       }
+      const spring=[
+        ['福橘灯','lights',103,168],
+        ['团花矮凳','seating',102,88],
+        ['团圆茶桌','seating',172,119],
+        ['星月塔灯','lights',98,180],
+        ['王冠软椅','seating',127,143],
+        ['云朵城堡床','bed',215,160]
+      ];
+      if(Array.isArray(data.springFurniture))for(const [i,[name,category,width,height]] of spring.entries()){
+        const id='local-spring-'+(i+1),image='/legacy/life/showroom/spring-'+(i+1)+'.svg';
+        const piece=data.springFurniture.find(it=>it?.id===id);
+        if(piece?.souvenir===true&&piece.reconstructed===true&&piece.name===name&&piece.image===image&&
+          piece.category===category&&piece.width===width&&piece.height===height&&!ART_IDS.includes(id))
+          prizes.push({id,image,category,width,height,souvenir:true,name});
+      }
       const sprintFive=data.sprintFivePrize;
       if(sprintFive?.id==='local-sprint-five'&&sprintFive.name==='急速前进⑤个人赛奖杯'&&sprintFive.award===true&&
         sprintFive.category==='decoration'&&sprintFive.image==='/legacy/life/showroom/sprint-five.svg'&&

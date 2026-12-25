@@ -1467,3 +1467,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 沿用私有的 gift-pair 消息。spring 只接受 target、hat、game。五项 game 是 10360–10364 之一，hat 为当前穿戴的对应款或 10359。收到 invite 可以 accept、decline，发起人可 cancel。邀请 20 秒，双方同意后 play 共 30 秒。服务端给出 slots、turn 和统一截止时间，按发起人、受邀人交替四次。springStep 只传 id、turn、slot。双方都可中途 cancel。
 - 仅最后一步在 liveGift 事务内复核双方会话、场景、站台、空闲与拉黑状态、起始装扮、北京时间日期、容量和余额。spring_pair_stamps 按角色、日、项目唯一，火柴按记录数累计。玩具共用 hat_skill_rewards，避免与拜年重复发放。双方写入一并提交或回滚。done 的 reward.fresh、reward.toy 和新资料分别单发，不把礼物放入场景广播。
 - GET /api/festival 的 festival.pair 含 matches、today、toys。累计火柴数、今日已玩项目号和今日已领玩具材料号彼此独立。旧邀请、圣诞快乐与拜年问答仍可分别进入。
+
+### 第 554 批 · 家具喜来乐
+
+- `GET /api/spring-room` 仅在本人的新春广场会话返回 profile 和 room。room 有本人、站台、场景、背包中的 toys、仓库余量标记 space 与六份 pieces。每款含标识、名称、玩具编号列表 plan、ticket，以及 missing、full、ready、owned、claimed 之一。
+- `POST /api/spring-room/action` 只收 action=make、piece、ticket、samples 和 requestId。样品顺序可选，重试须使用同一顺序。事务内重新看站台、在场、背包、库存、领取记录与容量。spring_room_crafts 按角色和款式唯一，另以角色和请求号唯一。写入失败同时撤回仓库修改，维护时只读原单。
+- `GET /api/life/catalog` 的 springFurniture 单列本地六件样品。登记可摆放目录，不进商城、转赠和寄售。仓库主动核对名称、分类、尺寸与本地路径。样板房的回家消息限本人当前广场和已拥有的指定款，打开仓库不代为摆放。

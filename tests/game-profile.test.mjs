@@ -1266,7 +1266,7 @@ test('六关任务卡限定来源和身份，跳转核对房间，小游戏退�
 });
 
 test('绚丽大变身 · 只定位当前广场作坊里自己持有的新年盒帽，去城东只看海报',async()=>{
- const file='canvas/festival/index.html?v=video-553';
+ const file='canvas/festival/index.html?v=video-554';
  for(const [src,id] of [[file,'10359'],[file+'#food','10361'],[file+'#special','10364']]){
   const {e,scope,send,frame}=sagaRoute(src,'newYearPlaza','spring'),before=e.ctx.BoxAPI.getProfile(),seen=[];
   e.node('#backpack').click=()=>seen.push('open');
@@ -1283,7 +1283,7 @@ test('绚丽大变身 · 只定位当前广场作坊里自己持有的新年盒�
 });
 
 test('新年特辑 · 广场原摊位与顶栏都能进腊八课，回程只打开本人的手册',async()=>{
- const hub='canvas/festival/index.html?v=video-553',lesson='canvas/laba/index.html?v=video-550';
+ const hub='canvas/festival/index.html?v=video-554',lesson='canvas/laba/index.html?v=video-550';
  const prep='canvas/year-prep/index.html?v=video-551';
  const a=toolbarGame('newYearPlaza');a.open('tbSpring');await a.confirm('newYearPlaza',hub.slice(7)+'#special');
  const b=toolbarGame('home');b.open('tbSpring');assert.equal(b.scope.frame(),null);
@@ -2754,5 +2754,27 @@ test('健康蛋 · 仅当前手册可开原场景的阵营、战场、拾取与�
    send(key,{}, {source:{}});send(key,{}, {origin:'https://else.invalid'});
    assert.equal(n,0);assert.equal(scope.frame(),frame);
    send(key);assert.equal(n,1,room+'/'+key);assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+ }
+});
+
+test('家具喜来乐 · 特辑、互动记录与样板房互通，只能从样板房定位本人已入库的家具',async()=>{
+ const hub='canvas/festival/index.html?v=video-554',room='canvas/spring-room/index.html?v=video-554',scene='newYearPlaza';
+ for(const [src,dest,next] of [[hub+'#special','room',room],[hub+'#toys','room',room],
+   [room,'toys',hub+'#toys'],[room,'festival',hub+'#special']]){
+  const {e,frame,send,scope}=sagaRoute(src,scene,'spring');
+  send(dest,{server:2});send(dest,{account:'wrong'});send(dest,{scene:'1'});send(dest,{},{source:{}});
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send(dest);assert.equal(e.requests[0].path,'/api/session');
+  e.requests[0].resolve({profile:{...scope.saved(),scene}});await flush();assert.equal(scope.frame()?.src,next);
+ }
+ const bed='local-spring-6';
+ for(const [src,where] of [[hub,scene],[hub+'#toys',scene],[room,'1'],[room,scene]]){
+  const {e,scope,send,frame}=sagaRoute(src,where,'spring'),visits=[],before=e.ctx.BoxAPI.getProfile();
+  e.ctx.BoxScenes.scenes.mushroom1={};
+  e.ctx.BoxHome={workshopVisit:option=>visits.push(JSON.parse(JSON.stringify(option)))};
+  send(bed);e.ctx.BoxAPI.getProfile=()=>({...before,inventory:{furniture:[[bed,'云朵城堡床'],['14316','派派福熊猫沙发']]}});
+  send('14316');send('local-spring-2');send(bed,{account:'wrong'});send(bed,{server:2});send(bed,{scene:'7'});
+  assert.equal(scope.frame(),frame);assert.deepEqual(visits,[]);
+  send(bed);assert.deepEqual(visits,src===room&&where===scene?[{itemId:bed}]:[]);
  }
 });

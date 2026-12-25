@@ -1,0 +1,54 @@
+body{--ink:#64351c;--line:#9c461d;--head:#fff7ce;--paper:#fff1c4;--shadow:#762d1d}
+main{position:relative;width:938px;height:578px;padding:12px 22px;grid-template-rows:61px 350px 50px 58px 25px;
+  border-color:#bb3e25;background:radial-gradient(ellipse at 48% 26%,#fffbe3 15%,#fff0c4 69%,#ffd487)}
+h1{justify-self:center;margin:-16px auto 0;padding:2px 42px 5px;letter-spacing:4px;border:3px solid #ffbf49;
+  border-radius:13px 13px 32px 32px;background:linear-gradient(#f0522b,#b82117);
+  text-shadow:0 2px 0 #981807;box-shadow:0 3px #882109,inset 0 0 0 3px #ff8052}
+#list{display:grid;grid-template-columns:542px 328px;gap:14px;overflow:visible}
+#hint{max-width:850px;font-size:17px}#nav button{min-width:124px;font-size:17px}
+#nav .journey{border-color:#17554b;background:linear-gradient(#51ab90,#147360);color:#fff8df;box-shadow:inset 0 2px #b8e8c1,0 3px #124838}
+#rules{max-width:none;color:#75442c}
+.showroom{display:grid;grid-template-rows:50px 300px}
+.collections{display:flex;align-items:flex-end;gap:6px;padding:0 12px}
+.collections button{min-width:151px;padding:9px 8px 12px;border-radius:18px 18px 0 0;box-shadow:inset 0 3px #fff8d7;border-bottom:none;font-size:18px}
+.collections button.chosen{color:#fff9d7;background:linear-gradient(#ed7233,#bf311d);box-shadow:inset 0 3px #ffce80}
+.collections button.chosen:nth-of-type(2){background:linear-gradient(#967ad3,#634698);border-color:#482476;box-shadow:inset 0 3px #e5bcff}
+.collections strong{margin:auto 0 auto auto;padding:4px 16px;background:#8f371c;color:#fff7ca;border-radius:24px}
+.stage{position:relative;border:3px solid #8e4327;border-radius:15px;box-shadow:inset 0 0 0 3px #ffe698,0 3px #ca7b39;
+  background:#ffce7e url('spring.svg') center / 100% 100% no-repeat}
+.stage.set-1{background-image:url('castle.svg');background-color:#bde9fd;border-color:#482664;box-shadow:inset 0 0 0 3px #e4cfff,0 3px #85567a}
+.art{display:block;background-position:center;background-size:contain;background-repeat:no-repeat}
+.art-0{background-image:url('../../life/showroom/spring-1.svg');width:103px;height:168px}
+.art-1{background-image:url('../../life/showroom/spring-2.svg');width:102px;height:88px}
+.art-2{background-image:url('../../life/showroom/spring-3.svg');width:172px;height:119px}
+.art-3{background-image:url('../../life/showroom/spring-4.svg');width:98px;height:180px}
+.art-4{background-image:url('../../life/showroom/spring-5.svg');width:127px;height:143px}
+.art-5{background-image:url('../../life/showroom/spring-6.svg');width:215px;height:160px}
+.piece{position:absolute;display:flex;flex-direction:column;align-items:center;padding:0;box-shadow:none;background:none;border:none}
+.piece.p0{left:26px;bottom:52px}.piece.p1{right:26px;bottom:41px}.piece.p2{left:177px;bottom:14px}
+.piece.p3{right:26px;bottom:51px}.piece.p4{left:20px;bottom:23px}.piece.p5{left:168px;bottom:47px}
+.piece .art{filter:drop-shadow(0 4px 2px #69301650)}
+.piece span{margin-top:2px;font-size:15px;min-width:86px;background:#fff5cf;color:#73301c;padding:3px 9px;border:2px solid #8e472a;border-radius:17px;box-shadow:0 2px #61361d88}
+.piece span.collected:before{content:"✓ ";color:#076838}
+.piece.picked span{background:#ffdc54;border-color:#853119;box-shadow:0 0 0 2px white,0 4px #804425}
+.piece.picked .art,.piece:hover .art{filter:drop-shadow(2px 0 #fff) drop-shadow(-2px 0 #fff) drop-shadow(0 2px #fff) drop-shadow(0 -2px #fff) drop-shadow(0 0 5px #fff579)}
+.plan{height:100%;padding:10px;border:3px solid #b86830;border-radius:22px;
+  background:linear-gradient(#fffdf0,#ffeab0);box-shadow:0 3px #8c431c,inset 0 0 0 3px #fff;
+  display:grid;grid-template-rows:86px 36px 132px 70px;justify-items:center;align-items:center}
+.design-title{display:flex;gap:9px;align-items:center;justify-content:center;min-width:95%;padding:0 8px 5px;border-bottom:2px dashed #dfb974}
+.design-title .art{width:88px;height:74px}.design-title h2{font-size:23px;color:#a02916;margin:0}
+.caption{color:#7e4320;font-size:16px;letter-spacing:1px}
+.samples{display:flex;gap:7px;justify-content:center}
+.sample,.sample:disabled{padding:6px 1px;width:93px;height:124px;display:grid;grid-template-rows:56px 24px 23px;justify-items:center;align-items:center;
+  border:2px solid #cc8036;box-shadow:inset 0 2px #fff,0 3px #99531f;background:linear-gradient(#fff7bc,#ffd784);color:#6b310d;opacity:1;filter:none}
+.sample .toy{width:56px;height:56px;background:url('../../UI/item/festival-materials.svg?v=video-164') 0 100% / 500% 200% no-repeat}
+.sample .t1{background-position-x:25%}.sample .t2{background-position-x:50%}.sample .t3{background-position-x:75%}.sample .t4{background-position-x:100%}
+.sample b{font-size:16px}.sample span{font-size:14px;color:#fff;padding:1px 11px;border-radius:12px;background:#a95416}
+.sample[aria-pressed=true],.sample:disabled:not(.absent){background:#e9ffd6;border-color:#539356;box-shadow:0 3px #2c6a46}
+.sample[aria-pressed=true] span,.sample:disabled:not(.absent) span{background:#157653}
+.absent:disabled,.absent[aria-pressed=false]{background:#fff4da;border-color:#b58a63;box-shadow:0 3px #95623d}.absent:not([aria-pressed=true]) .toy{filter:grayscale(.9);opacity:.65}
+.absent span{background:#ab3025}
+.absent[aria-pressed=true]{border-color:#bf411d;background:#ffe998;box-shadow:0 3px #9e2e1c}
+.absent[aria-pressed=true] span{background:#ab3025}
+.action button{font-size:18px;min-width:199px}
+.check{justify-self:center;min-width:495px;padding:34px 18px;font-size:20px;box-shadow:0 4px #b4672c}
