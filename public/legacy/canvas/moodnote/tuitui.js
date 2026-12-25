@@ -15,11 +15,19 @@ function book({dialog,request,profile,nonce,valid}){
   const list=document.getElementById('ttList'),mail=document.getElementById('ttMail');
   const close=document.getElementById('ttClose'),notice=document.getElementById('ttNotice');
   const current=n=>!stopped&&dialog.open&&generation===n&&valid();
-  let chosen='dream',finishEditor=null;
+  const scores=document.getElementById('ttScores'),scope=document.getElementById('ttScope');
+  const title=document.getElementById('ttTitle');
+  let chosen='dream',finishEditor=null,scorePanel=null;
   const card=(id=chosen)=>board.badges.find(c=>c.badge===id);
   const unread=c=>c.earnedAt!==null&&c.readAt===null;
   function header(where){
     finishEditor?.();finishEditor=null;
+    const publicScores=where==='scores';
+    scorePanel?.close();scorePanel=null;
+    title.textContent=publicScores?'推推话题':'推推勋章';
+    scope.textContent=publicScores?'本机重温 · 仅分享已确认的成绩卡':'本机话题 · 仅自己可见';
+    scores.setAttribute('aria-pressed',String(publicScores));
+    scores.disabled=!board||busy||!root.BoxScoreTopics||publicScores;
     list.setAttribute('aria-pressed',String(where==='book'));
     mail.setAttribute('aria-pressed',String(where==='mail'));
     list.disabled=mail.disabled=!board||busy;
@@ -170,7 +178,7 @@ function book({dialog,request,profile,nonce,valid}){
   function issue(error){
     const retry=!!pending&&!error.status;
     if(!retry)pending=null;
-    busy=false;header('');list.disabled=mail.disabled=true;
+    busy=false;header('');list.disabled=mail.disabled=scores.disabled=true;
     page.append(make('h3','ttError',error.message||'暂时没有读到记录。'));
     const actions=make('div','ttActions');
     if(!retry&&board&&error.code==='TUITUI_TEXT')actions.append(button('继续修改',topic));
@@ -225,10 +233,17 @@ function book({dialog,request,profile,nonce,valid}){
     }catch(e){if(current(n))issue(e);}
   }
   function hide(){
+    scorePanel?.close();scorePanel=null;
     finishEditor?.();finishEditor=null;chosen='dream';
     generation++;pending=board=null;busy=false;notice.textContent='';page.replaceChildren();
     if(dialog.open)dialog.close();
   }
+  scores.onclick=()=>{
+    if(scores.disabled||!current(generation))return;
+    header('scores');
+    scorePanel=root.BoxScoreTopics.create({page,notice,profile,nonce,request,make,button,valid:()=>current(generation)});
+    scorePanel.open();
+  };
   list.onclick=()=>{if(!list.disabled&&current(generation))shelf();};
   mail.onclick=()=>{if(!mail.disabled&&current(generation))mailbox();};
   close.onclick=hide;

@@ -205,7 +205,7 @@ test('照相机占满第二十格时补货按钮外移；取景不触发魔法�
   assert.ok(e.el('restock').classList.contains('magic-restock-outside'));
   const stock=JSON.stringify(e.items);
   e.api.select('16010');assert.equal(e.sent.length,0);assert.equal(e.el('aim'),null);
-  assert.deepEqual(e.opened,[['canvas/moodnote/index.html?v=video-591#camera','照相机']]);
+  assert.deepEqual(e.opened,[['canvas/moodnote/index.html?v=video-595#camera','照相机']]);
   assert.equal(stock,JSON.stringify(e.items));assert.equal(e.panel.style.display,'none');
 });
 

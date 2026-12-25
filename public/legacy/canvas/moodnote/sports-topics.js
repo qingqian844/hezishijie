@@ -1,0 +1,178 @@
+// July 2012 Tuitui topics. Scores are the only content of these replies.
+// The viewer never receives another player's profile or personal posts.
+(function(root){
+'use strict';
+const topics=[
+ [41452,'晒晒我第一季的成绩','成绩','活力丝带'],
+ [41454,'第一季我获得什么奖励？','奖励','盒晶'],
+ [41446,'你获得了多少快乐之心？','数量','快乐之心'],
+ [41904,'你获得了几个团结圈圈？','数量','团结圈圈'],
+ [41906,'争霸赛第三季你的排名多少？','名次','']
+];
+const teams={'10247':'菠菜队','10248':'长老队','10249':'米诺队','10250':'奶泡队'};
+const events=[
+ ['疯狂打造','勇往直前','精灵大作战'],
+ ['勤劳农场主','我是耐力王','能工巧匠'],
+ ['友谊PK赛','送货小行家','隐卫的使命']
+];
+const season=i=>i<2?0:i===2?1:2;
+const hasTeam=id=>typeof id==='string'&&Object.hasOwn(teams,id);
+const whole=n=>Number.isSafeInteger(n)&&n>=0;
+const weekMs=604800000;
+const date=at=>{const d=new Date(at+28800000);return d.getUTCMonth()+1+'月'+d.getUTCDate()+'日';};
+const same=(a,b)=>a&&b&&a.team===b.team&&a.marks.length===b.marks.length&&a.marks.every((v,i)=>v===b.marks[i]);
+function cardOK(c,i){
+ if(!c||!hasTeam(c.team)||Object.keys(c).length!==2||!Array.isArray(c.marks))return false;
+ const a=c.marks;
+ if(a.length!==(i===0?9:i===1?5:3)||!a.every(whole)||!Number.isSafeInteger(a.reduce((sum,x)=>sum+x,0)))return false;
+ if(i===0)return a.slice(6).every(n=>n<=3);
+ return i!==1||a.some(Boolean)&&a.slice(0,3).every(n=>n<=3)&&[0,1,2,3,5,8,10,20,100].includes(a[3])&&a[4]<=1;
+}
+function validBook(b,p){
+ if(!p||!b||p.account!==b.account||p.server!==b.server||b.team!==null&&!hasTeam(b.team)||
+    !Number.isSafeInteger(b.week)||Math.abs(b.week)>8e15||(b.week+28800000)%weekMs||
+    !Array.isArray(b.pages)||b.pages.length!==10)return false;
+ return b.pages.every((v,index)=>{
+  const i=index%5;
+  return v&&v.week===b.week-(index>=5?weekMs:0)&&v.topic===topics[i][0]&&whole(v.version)&&
+    (v.draft===null?v.quote===null:cardOK(v.draft,i)&&v.draft.team===b.team&&typeof v.quote==='string'&&/^[a-f0-9]{32}$/.test(v.quote))&&
+    (v.card===null||v.version>0&&cardOK(v.card,i)&&v.card.team===b.team)&&
+    Array.isArray(v.others)&&v.others.length<=9&&v.others.every(c=>cardOK(c,i));
+ });
+}
+function validReceipt(d,body,draft){
+ const b=d.scoreTopics,r=d.receipt;
+ if(typeof d.replayed!=='boolean'||!r||r.requestId!==body.requestId||r.action!==body.action||r.topic!==body.topic||
+    r.week!==body.week||r.version!==body.version+1||r.server!==body.server||r.quote!==body.quote||
+    b.server!==body.server||b.account!==body.owner||!Number.isSafeInteger(r.at))return false;
+ const p=b.pages.find(v=>v.topic===r.topic&&v.week===r.week);
+ if(!p)return d.replayed&&body.week<b.week-weekMs;
+ if(p.version!==r.version)return d.replayed&&p.version>r.version;
+ return body.action==='remove'?p.card===null:same(p.card,draft);
+}
+function create({page,notice,profile,nonce,request,make,button,valid}){
+ let generation=0,closed=false,busy=false,board=null,index=0,week=null,pending=null;
+ const selected=()=>board.pages[index+(board.week===week?0:5)];
+ const here=n=>!closed&&n===generation&&valid();
+ const btn=(text,fn,cls='')=>button(text,()=>{if(here(generation)&&!busy)fn();},cls);
+ const chosen=(label,on,fn)=>{
+  const item=btn(label,fn);
+  item.setAttribute('aria-pressed',String(on));
+  return item;
+ };
+ function arena(){
+  const area=make('section','tsArena');
+  area.setAttribute('aria-label','盒子奥运争霸赛话题');
+  page.replaceChildren(area);notice.textContent='';
+  return area;
+ }
+ function score(c){
+  const strip=make('div','tsCard'),side=make('div','tsTeam'),hat=make('img');
+  hat.src='../sports/'+c.team+'.svg';hat.alt='';
+  side.append(hat,make('strong','',teams[c.team]));
+  const main=make('div','tsScore'),a=c.marks,rows=events[season(index)];
+  const sum=a[0]+a[1]+a[2],rank=n=>n?'第 '+n+' 名':'未上榜';
+  const headline=index===1?'单场实领 '+sum+' 盒晶':index===4?'三项个人排名':topics[index][3]+' × '+sum;
+  main.append(make('strong','tsBig',headline));
+  rows.forEach((name,j)=>{
+   const row=make('p','tsRow'),value=index===0?a[j]+' 条 · '+rank(a[j+3])+(a[j+6]?' · 已领 '+a[j+6]+' 晶':''):
+    index===1?a[j]?'已领 '+a[j]+' 盒晶':'暂无领取记录':index===4?rank(a[j]):String(a[j]);
+   row.append(make('span','',name),make('b','',value));main.append(row);
+  });
+  if(index===1)main.append(make('p','tsExtra',(a[3]?'转盘 '+a[3]+' 盒晶':'转盘未抽')+' · '+(a[4]?'冠军礼已领':'未领冠军礼')));
+  strip.append(side,main);return strip;
+ }
+ function show(mode='mine',other=0){
+  const area=arena(),p=selected(),nav=make('nav','tsNav'),sheet=make('div','tsSheet');
+  const bar=make('div','tsWeeks');
+  const isNow=week===board.week;
+  bar.append(chosen('本周',isNow,()=>{week=board.week;show();}),
+    chosen('上周',!isNow,()=>{week=board.week-weekMs;show();}));
+  nav.append(bar);
+  topics.forEach(([id,name],i)=>{
+   const opt=chosen(name,i===index,()=>{index=i;show();});
+   opt.className='tsQuestion';
+   opt.setAttribute('aria-label',name);
+   const label='第'+'一二三'[season(i)]+'季';
+   opt.textContent='';opt.append(make('small','',label),make('span','',name));
+   nav.append(opt);
+  });
+  const head=make('div','tsHead');
+  head.append(make('h3','',topics[index][1]),btn('刷新话题',()=>load()));
+  sheet.append(head,make('p','tsPeriod',date(week)+' — '+date(week+weekMs-1)+'　·　'+
+    (mode==='feed'?'其他选手 · 最近九张':mode==='saved'?'我已分享的成绩卡':'我的赛季记录')));
+  area.append(nav,sheet);
+  const bar2=make('div','tsButtons');
+  if(mode==='feed'){
+   const n=p.others.length;
+   if(n){
+    sheet.append(score(p.others[other]));
+    const a=btn('上一张',()=>show('feed',other-1)),b=btn('下一张',()=>show('feed',other+1));
+    a.disabled=other===0;b.disabled=other+1===n;
+    bar2.append(a,make('span','',other+1+' / '+n),b);
+   }else sheet.append(make('div','tsEmpty','还没有其他选手在这场话题里晒成绩。'));
+   bar2.append(btn('看我的',()=>show(),'primary'));
+  }else if(mode==='share'||mode==='remove'||mode==='saved'){
+   const sharing=mode==='share',saved=mode==='saved';
+   sheet.append(score(sharing?p.draft:p.card));
+   if(saved)bar2.append(btn('撤回成绩卡',()=>show('remove')),btn('看我的',()=>show(),'primary'));
+   else{
+    sheet.append(make('p','tsWarn',sharing?'本机各站台都能看到这张卡，只显示队伍和赛绩。':'撤回后，其他选手将看不到这张卡。比赛成绩保留。'));
+    bar2.append(btn('再想想',()=>show()),btn(sharing?'确认分享':'确认撤回',()=>send(mode),'primary'));
+   }
+  }else{
+   if(p.draft)sheet.append(score(p.draft));
+   else{
+    const box=make('div','tsEmpty'),cup=make('img');
+    cup.src='../sports/cup.svg';cup.alt='';
+    box.append(cup,make('p','',!board.team?'先去中央车站报名，选好队伍再参赛。':
+     index===1?'这周没有已领奖励，去争霸赛领奖台看看吧。':
+     '这周还没有成绩。去争霸赛参加第'+'一二三'[season(index)]+'季吧！'));
+    sheet.append(box);
+   }
+   bar2.append(btn('大家的成绩',()=>show('feed')));
+   if(p.card)bar2.append(btn('我的分享',()=>show('saved')));
+   if(p.draft&&!same(p.card,p.draft))bar2.append(btn(p.card?'更新分享':'晒成绩',()=>show('share'),'primary'));
+  }
+  sheet.append(bar2);
+ }
+ function send(action){
+  if(busy||!board)return;
+  let requestId;
+  try{requestId=nonce();}catch(e){notice.textContent=e.message;return;}
+  const {topic,week,version,quote}=selected();
+  pending={action,requestId,owner:board.account,server:board.server,topic,week,version,
+   quote:action==='share'?quote:'',confirmed:true};
+  load(pending);
+ }
+ async function load(body){
+  if(closed||busy||!valid())return;
+  busy=true;
+  const serial=++generation,draft=body&&selected().draft;
+  arena().append(make('p','ttWaiting',body?'正在核对成绩卡…':'正在翻开推推话题…'));
+  try{
+   const data=await request('/api/tuitui/sports'+(body?'/action':''),body?{method:'POST',body}:undefined);
+   if(!here(serial))return;
+   if(!validBook(data?.scoreTopics,profile())||body&&!validReceipt(data,body,draft))
+    throw Error('记录没有核对上。请重新查看。');
+   busy=false;board=data.scoreTopics;pending=null;
+   const moved=week!==null&&week<board.week-weekMs;
+   if(week===null||moved)week=board.week;
+   show();
+   if(moved)notice.textContent='已换周，显示本周记录。';
+   else if(body)notice.textContent=data.replayed?'原收据已核对，显示最新记录。':
+    body.action==='share'?'成绩卡已分享。':'成绩卡已撤回。';
+  }catch(e){
+   if(!here(serial))return;
+   busy=false;
+   if(!body||e.status&&e.status<500)pending=null;
+   const box=arena(),error=make('div','tsEmpty'),bar=make('div','tsButtons');
+   if(pending)bar.append(btn('核对收据',()=>load(pending),'primary'));
+   bar.append(btn('重读话题',()=>load()));
+   error.append(make('p','ttError',pending?'还没收到确认，请先核对原收据。':e.message||'暂时读不到赛绩。'),bar);box.append(error);
+  }
+ }
+ return {open:()=>load(),close(){closed=true;generation++;pending=board=null;}};
+}
+root.BoxScoreTopics={create};
+})(window);

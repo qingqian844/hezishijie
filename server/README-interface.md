@@ -1687,3 +1687,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 白蚁窝的 island 响应新增 heroHats，顺序为 liubei、zhugeliang、simayi、xiahouyuan、zhoutai。它和 maskHats 每项均返回 bonuses.stamina、strength、agility，按背包实际穿戴和隐卫独立装备校验。
 - 两柜共用原 ant-hat 购买流程。有效密使体验下，七款均为 8000 盒币，expiresAt 对齐双子座。体验结束再按当前日期报价，只有貂蝉与甄姬在 5 月 17 日为 9000。柜台不接收客户端属性、期限或折后倍率。到期前未确认的旧价重新询价，已结算的请求号按原收据核对。
+
+### 推推奥运话题（第 595 批）
+
+- GET /api/tuitui/sports 从当前会话的争霸赛看板读取 scoreTopics。本周、上周各五题，按 41452、41454、41446、41904、41906 排列。draft 为当事人的最新赛绩，card 为本人最后确认的公开版本，others 最多九张，仅含 team、marks。41452 使用第一季三项分数、三项个人排名、三项已领单场盒晶。41454 使用已领三项单场盒晶、转盘数量和冠军礼领取标记。其余依次为三项快乐之心、三项团结圈圈和第三季三个单项名次。0 名表示未上榜。
+- POST /api/tuitui/sports/action 仅接收 action、owner、server、topic、week、version、quote、confirmed、requestId。share 重新核对当前成绩和预览，remove 的 quote 为空字符串。确认后替换或撤回当事人同周同题唯一的卡，版本递增，事务内保存收据。原单重放仅回查收据和最新看板，不会重新发布。跨周允许上周，超出范围的卡不展示。推推勋章、梦境、头像和面包墙仍走各自的接口。

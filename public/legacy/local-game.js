@@ -575,13 +575,13 @@
   }
   quickButton.onclick=openQuick;
   $('#myBread').onclick=()=>{
-    stop();openFrame('canvas/moodnote/index.html?v=video-591#mine','我的面包机');
+    stop();openFrame('canvas/moodnote/index.html?v=video-595#mine','我的面包机');
   };
   // Only the active composer can request a copy after its explicit
   // "带入聊天草稿" action. Never send chat text through a URL or storage.
   function breadDraft(frame,account){
     if(!frame||frame!==$('#game2 iframe')?.contentWindow||
-        $('#game2 iframe')?.getAttribute('src')!=='canvas/moodnote/index.html?v=video-591#mine'||
+        $('#game2 iframe')?.getAttribute('src')!=='canvas/moodnote/index.html?v=video-595#mine'||
         account!==profile.account||account!==window.BoxAPI.getProfile()?.account)return '';
     return $('#saySomething').value.trim();
   }
@@ -1591,8 +1591,8 @@
         const progress=window.BoxAPI.getProfile()?.pressTrail;
         if(v==='draft'&&progress!==10)return;
         if(v==='camera'&&(!Number.isInteger(progress)||({1:2,treeHouse:4,5:6,volcano:8})[scene]!==progress))return;
-        const [url,title]=v==='camera'?['canvas/moodnote/index.html?v=video-591#press-camera','照相机']:
-          v==='shop'?['canvas/mall/mall.html#camera','盒子商城']:['canvas/moodnote/index.html?v=video-591#press','通讯推推卡'];
+        const [url,title]=v==='camera'?['canvas/moodnote/index.html?v=video-595#press-camera','照相机']:
+          v==='shop'?['canvas/mall/mall.html#camera','盒子商城']:['canvas/moodnote/index.html?v=video-595#press','通讯推推卡'];
         closeFrame();stop();openFrame(url,title);
         journeyReturn={frame:$('#game2 iframe'),actor,identity:npcIdentityEpoch,press:true};
         return;
@@ -2209,7 +2209,7 @@
     if(rule==='puzzle'){
       if(scene!=='gamehall'||!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/puzzle/index.html'))return;
       if(v==='camp')return openWhisper();
-      if(v==='card')return openFrame('canvas/moodnote/index.html?v=video-591#puzzle','密语推推卡');
+      if(v==='card')return openFrame('canvas/moodnote/index.html?v=video-595#puzzle','密语推推卡');
       if(v!=='midao')return;
       closeFrame();return travelTo('midao',{onReady:openWhisper});
     }
@@ -2305,7 +2305,7 @@
         closeFrame();return showGear(gear,true);
       }
       if(typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))return;
-      return openFrame('canvas/moodnote/index.html?v=video-591#drawing-'+id,'涂鸦推推');
+      return openFrame('canvas/moodnote/index.html?v=video-595#drawing-'+id,'涂鸦推推');
     }
     if(e.data?.type==='box-world:treasure-exit'){
       const p=window.BoxAPI.getProfile();
@@ -3218,7 +3218,7 @@
     digMine:['挖矿','dig_mine',''],digMine2:['挖矿','dig_mine',''],digMine3:['挖矿','dig_mine',''],
     drivingTest:['考取驾照','driving_license',''],getno7Cap:['银河七号组装机','assemble_no7',''],openATM:['盒子银行ATM','mall/atm/index.html',''],
     // 画室和书屋的入口在下方校验实际位置后再打开。
-    dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-591','']
+    dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-595','']
   };
   games.tetris2=games.tetris;
   const dutyUrl='canvas/duty/index.html?v=video-583';

@@ -36,6 +36,7 @@ function book(){
       return ()=>{};
     }
   }};
+  vm.runInNewContext(readFileSync(base+'sports-topics.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'tuitui.js','utf8'),{window:win,document:doc});
   const app=win.BoxTuitui.book({dialog,valid:()=>valid,profile:()=>({...own}),nonce:randomUUID,
     request(path,opt){calls.push({path,body:opt?.body});return new Promise((resolve,reject)=>queue.push({resolve,reject}));}});
@@ -161,4 +162,57 @@ test('推推头像 · 只按固定方格逐像素绘制，不加载保存值为�
   assert.equal(draw('AQID'.repeat(3600)),cell);assert.equal(cell.width,60);assert.equal(cell.height,60);
   assert.deepEqual(Array.from(stamp.data.slice(0,4)),[1,2,3,255]);
   assert.deepEqual(Array.from(stamp.data.slice(-4)),[1,2,3,255]);
+});
+
+function matches(){
+ const week=Date.parse('2026-12-10T00:00:00+08:00'),team='10249';
+ const slots=[41452,41454,41446,41904,41906];
+ const pages=[...slots,...slots].map((topic,i)=>({topic,week:week-(i>=5?604800000:0),
+  version:0,draft:null,card:null,quote:null,others:[]}));
+ pages[0].draft={team,marks:[16,0,0,1,0,0,3,0,0]};pages[0].quote='a'.repeat(32);
+ pages[0].others.push({team:'10247',marks:[13,0,0,2,0,0,0,0,0]});
+ return {scoreTopics:{...own,week,team,pages}};
+}
+
+test('推推话题 · 单独确认、断线核单、撤回与原有私人草稿互不干扰',async()=>{
+ const g=book();await g.preview('小船装满南瓜');g.e.ttScores.onclick();
+ assert.equal(g.calls.at(-1).path,'/api/tuitui/sports');
+ const data=matches(),p=data.scoreTopics.pages[0];
+ await g.resolve(data);
+ assert.ok(g.get('活力丝带 × 16'));assert.equal(g.e.ttTitle.textContent,'推推话题');
+ g.click('大家的成绩');assert.ok(g.get('菠菜队'));assert.ok(g.get('活力丝带 × 13'));
+ g.click('看我的');g.click('上周');assert.ok(!g.get('晒成绩'));
+ g.click('本周');g.click('晒成绩');g.click('再想想');assert.equal(g.calls.length,2);
+ g.click('晒成绩');const yes=g.get('确认分享');yes.onclick();yes.onclick();
+ const request=g.calls.at(-1),b=request.body;
+ assert.equal(g.calls.length,3);assert.equal(request.path,'/api/tuitui/sports/action');
+ assert.equal(b.quote,p.quote);assert.equal(b.action,'share');assert.equal(b.topic,41452);
+ assert.ok(!('text' in b||'team' in b||'marks' in b));
+ await g.reject(Error('断线'));g.click('核对收据');assert.strictEqual(g.calls.at(-1).body,b);
+ const paid=structuredClone(data);
+ const saved=paid.scoreTopics.pages[0];saved.card=structuredClone(saved.draft);saved.version=1;
+ paid.receipt={...b,version:1,at:now};paid.replayed=true;
+ const wrong=structuredClone(paid);wrong.scoreTopics.pages[0].card.marks[0]=22;
+ await g.resolve(wrong);assert.ok(!g.get('我的分享'));g.click('核对收据');
+ await g.resolve(paid);assert.ok(!g.get('晒成绩'));g.click('我的分享');g.click('撤回成绩卡');
+ g.click('确认撤回');const remove=g.calls.at(-1).body;assert.equal(remove.action,'remove');assert.equal(remove.version,1);
+ data.scoreTopics.pages[0].version=2;
+ await g.resolve({...data,receipt:{...remove,version:2,at:now},replayed:false});
+ assert.ok(g.get('晒成绩'));g.e.ttList.onclick();
+ assert.equal(g.e.ttScope.textContent,'本机话题 · 仅自己可见');
+ g.click('重温旧梦');g.click('打开话题');
+ assert.equal(g.all().find(n=>n.className==='ttDraft').value,'小船装满南瓜');
+});
+
+test('话题响应拒绝其他账号、错周、越界和额外公开字段，迟到的回包不覆盖通知页',async()=>{
+ for(const corrupt of [v=>v.server++,v=>v.account='777',v=>v.team='10247',v=>v.pages.pop(),
+   v=>v.pages[8].week++,v=>v.pages[3].topic=41446,v=>v.pages[0].draft.marks.pop(),
+   v=>v.pages[0].others[0].account='771',v=>v.pages[0].others[0].marks[6]=4,v=>v.pages[0].others[0].team='other']){
+   const g=book();await g.open();g.e.ttScores.onclick();const data=matches();
+   corrupt(data.scoreTopics);await g.resolve(data);
+   assert.ok(g.get('重读话题'));assert.ok(!g.get('大家的成绩'));
+ }
+ const g=book();await g.open();g.e.ttScores.onclick();g.e.ttMail.onclick();
+ await g.resolve(matches());assert.ok(g.get('去看勋章'));assert.ok(!g.get('晒成绩'));
+ g.e.ttScores.onclick();g.e.ttClose.onclick();await g.resolve(matches());assert.ok(!g.dialog.open&&!g.get('晒成绩'));
 });
