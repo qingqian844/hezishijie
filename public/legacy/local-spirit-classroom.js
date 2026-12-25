@@ -112,6 +112,109 @@
   wall.append(items);
   box.append(card,wall);
  }
+ const groupRules={primary:[5,50,25],middle:[8,100,50],college:[12,160,75]};
+ const seatActions=['takeSeat','challengeSeat','leaveSeat','finishSeat'];
+ const seatAt=r=>r&&own(groupRules,r.subject)&&num(r.room)&&r.room>=1&&r.room<=2&&num(r.desk)&&r.desk>=1&&r.desk<=6;
+ const battlePet=r=>r&&key(r.id)&&key(r.name)&&num(r.level)&&r.level>0&&key(r.skill)&&
+  /^\/legacy\/(?:map\/spirit|UI\/companions(?:\/(?:evolution|classic|episode1))?)\/[\w-]+\.(png|svg)$/.test(r.image);
+ function groupLesson(l){
+  if(!seatAt(l)||!key(l.lessonId)||!key(l.ticket)||!key(l.instanceId)||!key(l.id)||!key(l.name)||
+     !num(l.server)||!l.server||!['attack','heal'].includes(l.stance))return false;
+  const [mins,xp,credits]=groupRules[l.subject];
+  return num(l.opensAt)&&l.closesAt===l.opensAt+3600000&&num(l.startedAt)&&l.startedAt>=l.opensAt&&
+   l.readyAt===l.startedAt+mins*60000&&l.protectedUntil===l.startedAt+120000&&l.readyAt<=l.closesAt&&
+   num(l.xpBefore)&&num(l.levelBefore)&&l.xp===xp&&l.credits===credits;
+ }
+ function validMatch(match){
+  if(!match||![0,1,null].includes(match.winner)||!Array.isArray(match.pair)||match.pair.length!==2||
+     !match.pair.every(r=>battlePet(r)&&num(r.maxHp)&&r.maxHp>0&&num(r.maxMp)&&['attack','heal'].includes(r.stance))||
+     !Array.isArray(match.steps)||match.steps.length<1||match.steps.length>30)return false;
+  const hp=match.pair.map(f=>f.maxHp),mp=match.pair.map(f=>f.maxMp);
+  let prev=null;
+  for(const s of match.steps){
+   if(!s||![0,1].includes(s.actor)||s.actor===prev||!hp[0]||!hp[1]||!num(s.amount)||!s.amount||
+      !['heal','element','attack'].includes(s.move))return false;
+   const i=s.actor,heal=s.move==='heal';
+   prev=i;mp[i]-=heal?15:s.move==='element'?12:0;
+   if(heal)hp[i]+=s.amount;else hp[1-i]-=s.amount;
+   if(mp[i]<0||hp[i]>match.pair[i].maxHp||hp[1-i]<0)return false;
+  }
+  return match.winner===null?match.steps.length===30&&hp.every(n=>n>0):hp[1-match.winner]===0;
+ }
+ function seatRecord(r,time){
+  if(!r||!num(r.at)||r.at>time||!num(r.earned)||!num(r.xp))return false;
+  const l=r.lesson;
+  if(r.action==='displaced'||r.action==='defended')
+   return groupLesson(l)&&validMatch(r.match)&&(r.action==='displaced')===(r.match.winner===0)&&
+     l.protectedUntil<=r.at&&r.at<l.readyAt&&r.xp===0&&r.earned===0;
+  if(!seatActions.includes(r.action)||!key(r.requestId)||r.version!==1||!num(r.server)||
+     !num(r.before)||!num(r.after)||r.before+r.earned!==r.after)return false;
+  if(r.action==='challengeSeat'){
+   if(!validMatch(r.match))return false;
+   if(r.match.winner!==0)return l===null&&seatAt(r)&&key(r.instanceId)&&r.xp===0&&r.earned===0;
+  }
+  if(!groupLesson(l))return false;
+  if(r.action==='finishSeat')return r.at>=l.readyAt&&r.xp===l.xp&&r.earned===l.credits&&
+    num(r.levels)&&r.levelAfter===l.levelBefore+r.levels;
+  return !r.earned&&!r.xp&&(r.action==='leaveSeat'?r.at>=l.startedAt&&r.at<l.readyAt:r.at===l.startedAt&&r.server===l.server);
+ }
+ function validGroup(m,time){
+  const g=m.group;
+  if(!g||g.rooms!==2||g.desks!==6||g.protection!==120000||!Array.isArray(g.courses)||g.courses.length!==3||
+     !g.courses.every((c,i)=>{
+      if(!c||Object.keys(groupRules)[i]!==c.id||lessons[c.id].name!==c.name+'教室')return false;
+      const [mins,xp,credits]=groupRules[c.id];
+      return c.duration===mins*60000&&c.xp===xp&&c.credits===credits;
+     })||!Array.isArray(g.mine)||g.mine.length>5||!Array.isArray(g.rows)||g.rows.length>(m.open?36:0)||
+     g.last!==null&&!seatRecord(g.last,time))return false;
+  const chairs=new Set(),pupils=new Set();
+  for(const l of g.mine){
+   if(!groupLesson(l)||l.startedAt>time||pupils.has(l.instanceId)||!m.students.some(s=>s.busy&&!s.active&&
+      s.instanceId===l.instanceId&&s.id===l.id&&s.level===l.levelBefore&&s.xp===l.xpBefore))return false;
+   pupils.add(l.instanceId);
+  }
+  for(const r of g.rows){
+   if(!seatAt(r))return false;
+   const id=r.subject+'-'+r.room+'-'+r.desk;
+   if(chairs.has(id))return false;
+   chairs.add(id);
+   if(r.hidden===true)continue;
+   const start=r.readyAt-groupRules[r.subject][0]*60000;
+   if(!battlePet(r.student)||typeof r.mine!=='boolean'||!key(r.ticket)||!num(r.readyAt)||r.readyAt<=time||
+      r.readyAt>m.closesAt||start>time||start<m.opensAt||r.protectedUntil!==start+120000||
+      r.mine!==g.mine.some(l=>l.ticket===r.ticket&&l.server===m.server&&l.room===r.room&&l.desk===r.desk&&
+       l.subject===r.subject&&l.readyAt===r.readyAt&&r.student.id===l.id))return false;
+  }
+  return g.mine.every(l=>l.server!==m.server||l.readyAt<=time||g.rows.some(r=>r.mine&&r.ticket===l.ticket));
+ }
+ function validSeatWrite(t,body,result){
+  const {classroom:m,receipt:r,replayed,serverTime}=result;
+  if(!seatRecord(r,serverTime)||r.action!==body.action||r.server!==body.server||
+     r.requestId!==body.requestId||typeof replayed!=='boolean')return false;
+  const l=r.lesson;
+  if(body.lessonId){
+   const before=t.data?.group.mine.find(s=>s.lessonId===body.lessonId);
+   if(!before||JSON.stringify(before)!==JSON.stringify(l))return false;
+  }else{
+   const pupil=t.data?.students.find(s=>s.instanceId===body.instanceId);
+   if(!pupil||pupil.xp!==body.expectedXp||l&&l.id!==pupil.id)return false;
+   if(body.action==='challengeSeat'){
+    const rival=t.data.group.rows.find(s=>s.ticket===body.occupant);
+    const [a,b]=r.match.pair;
+    if(!rival||rival.subject!==body.subject||rival.room!==body.room||rival.desk!==body.desk||
+      a.id!==pupil.id||a.level!==pupil.level||a.stance!==body.stance||
+      b.id!==rival.student?.id||b.level!==rival.student.level)return false;
+   }
+   const pos=l||r;
+   if(pos.subject!==body.subject||pos.room!==body.room||pos.desk!==body.desk||pos.instanceId!==body.instanceId||
+      l&&(l.stance!==body.stance||l.opensAt!==body.opensAt||l.xpBefore!==body.expectedXp))return false;
+  }
+  if(replayed)return true;
+  if(JSON.stringify(r)!==JSON.stringify(m.group.last)||m.credits!==r.after)return false;
+  if(body.lessonId)return !m.group.mine.some(s=>s.lessonId===body.lessonId)&&m.students.some(s=>
+   s.instanceId===l.instanceId&&s.id===l.id&&s.xp===l.xpBefore+r.xp&&s.level===r.levelAfter&&!s.busy);
+  return l?m.group.mine.some(s=>JSON.stringify(s)===JSON.stringify(l)):!m.group.mine.some(s=>s.instanceId===r.instanceId);
+ }
  function valid(t,result,body){
   const p=result?.profile,m=result?.classroom,r=result?.receipt,time=result?.serverTime;
   const bag=p?.inventory?.spirits?.filter(row=>row.location==='bag');
@@ -132,8 +235,9 @@
   if(m.active!==null&&(!validLesson(m.active)||m.active.startedAt>time||!m.students.some(s=>s.active&&s.busy&&
     s.id===m.active.id&&s.xp===m.active.xpBefore&&s.level===m.active.levelBefore)))return false;
   if(m.last!==null&&(!validReceipt(m.last)||m.last.at>time))return false;
-  if(!validRaffle(m.raffle,time))return false;
+  if(!validRaffle(m.raffle,time)||!validGroup(m,time))return false;
   if(!body)return true;
+  if(seatActions.includes(body.action))return validSeatWrite(t,body,result);
   if(body.action==='draw'){
    const q=m.raffle;
    return validDraw(r)&&r.requestId===body.requestId&&r.server===body.server&&r.at<=time&&r.cost===body.cost&&
@@ -185,10 +289,16 @@
    if(!here(t))return;
    if(!valid(t,result,body))throw Error('未能核实教室记录，请重读。');
    const m=result.classroom;
+   if(t.shared===undefined){
+    const lesson=m.group.mine.find(l=>l.readyAt<=result.serverTime)||m.group.mine[0];
+    t.shared=!!lesson&&!m.active;t.grade=lesson?.subject||'primary';t.room=lesson?.room||1;
+   }
+   t.nextUpdate=result.serverTime+6000;
+   if(body?.action==='challengeSeat')t.review=result.receipt;
    if(m.active?.lessonId!==t.data?.active?.lessonId){t.page=null;t.answer=null;}
    t.since=root.performance.now();t.at=result.serverTime;t.data=m;t.pending=null;t.auto=0;
    t.pet=m.active?.instanceId||currentPet(t)?.instanceId||m.students.find(s=>!s.busy)?.instanceId||m.students[0]?.instanceId;
-   if(body)t.notice=(result.replayed?'已查到原回执。':'')+message(result.receipt);
+   if(body)t.notice=(result.replayed?'已查到原回执。':'')+(seatActions.includes(body.action)?seatNotice(result.receipt):message(result.receipt));
    root.BoxAPI.adopt(result.profile);
   }catch(error){
    if(!here(t))return;
@@ -322,6 +432,180 @@
    paint(t.page??Math.min(3,Math.floor(4*progress.value/progress.max)));
   };
  }
+ const seatLabel=l=>lessons[l.subject].name.slice(0,2)+l.room+'班 '+l.desk+'座';
+ const seatPupil=t=>t.data.students.find(s=>s.instanceId===t.pupil&&!s.busy);
+ const seatTime=(m,c,time)=>m.open&&time>=m.opensAt&&time+c.duration<=m.closesAt;
+ function seatNotice(r){
+  if(r.action==='displaced')return r.lesson.name+'在'+seatLabel(r.lesson)+'的座位被夺走，可以重新选座。';
+  if(r.action==='defended')return r.lesson.name+'守住了'+seatLabel(r.lesson)+'，课程继续。';
+  if(r.action==='finishSeat')return r.lesson.name+'下课啦！经验 +'+r.xp+'，学分 +'+r.earned+'。';
+  if(r.action==='leaveSeat')return r.lesson.name+'已退课，座位空出来了。';
+  if(!r.lesson)return r.match.winner===null?'三十回合平局，原同学保留座位。':'这次没抢到座位，换个战术再试试。';
+  return r.lesson.name+(r.match?'赢得':'坐在')+seatLabel(r.lesson)+'，前两分钟受保护。';
+ }
+ function seatPrompt(t,box){
+  const {action,slot,course,lesson}=t.ask,challenge=action==='challengeSeat',finish=action==='finishSeat';
+  const student=seatPupil(t);
+  const title=lesson?finish?'领取下课奖励':'提前退课':challenge?'挑战'+seatLabel(slot):'入座 · '+seatLabel(slot);
+  const main=lesson?lesson.name+' · '+seatLabel(lesson)+(finish?' · 经验 +'+lesson.xp+'，学分 +'+lesson.credits:'，退课没有奖励。'):
+   student.name+' · '+(t.stance==='heal'?'回血优先':'进攻优先')+(challenge?'，挑战'+slot.student.name+' LV'+slot.student.level+'。':
+    '，听课 '+course.duration/60000+' 分钟，经验 +'+course.xp+'，学分 +'+course.credits+'。');
+  const hint=lesson?finish?'经验归上课的精灵，学分可以用来抽奖。':'只想暂离可以关掉窗口，课程继续计时。':
+   (challenge?'自动切磋，不扣体力。获胜后从头听课，平局不换座。':'同站能看见精灵和等级。')+
+   '入座两分钟后可被挑战，失去座位本节不发奖。';
+  const veil=el('div','class-veil'),card=el('section','class-decision'),ops=el('div','class-ops');
+  card.setAttribute('role','alertdialog');card.setAttribute('aria-label',title);card.setAttribute('aria-modal','true');
+  ops.append(button(t,'class-back','再想想',()=>{t.ask=null;draw(t);}),
+   button(t,'class-submit',lesson?finish?'确认领取':'确认退课':challenge?'确认挑战':'确认入座',()=>{
+    if(lesson)return send(t,action,{lessonId:lesson.lessonId});
+    if(!student||!seatTime(t.data,course,timeNow(t))||challenge&&timeNow(t)>=slot.readyAt){t.ask=null;request(t);return;}
+    send(t,action,{instanceId:student.instanceId,expectedXp:student.xp,opensAt:t.data.opensAt,
+     subject:course.id,room:slot.room,desk:slot.desk,stance:t.stance,...(challenge&&{occupant:slot.ticket})});
+   }));
+  card.append(el('h3','',title),el('p','',main),el('small','',hint),ops);
+  veil.append(card);box.append(veil);
+ }
+ function viewBattle(t,box){
+  const r=t.review,{pair,steps,winner}=r.match,defender=['displaced','defended'].includes(r.action);
+  const board=el('section','school-arena'),bar=el('div','school-fighters'),line=el('p','school-note');
+  const title=el('h3','','座位挑战 · 自动切磋');
+  const bars=pair.map((f,i)=>{
+   const side=el('div','school-side'),visual=img(f.image,''),health=el('progress',''),text=el('b','');
+   health.max=f.maxHp;health.value=f.maxHp;
+   side.append(el('small','',(i?'守座':'挑战')+((i===1)===defender?' · 我':'')),visual,
+    el('strong','',f.name+' LV'+f.level),health,text);
+   bar.append(side);return {side,health,text};
+  });
+  const ops=el('div','school-play');
+  const skip=button(t,'','直接看结果',()=>{
+   if(shown<steps.length)begin=-Infinity;else begin=timeNow(t);
+   t.tick();
+  });
+  ops.append(skip,button(t,'school-return','返回教室',()=>{t.review=null;request(t);}));
+  board.append(title,bar,line,ops);box.append(board);
+  let begin=timeNow(t),shown=-1;
+  t.tick=()=>{
+   const n=Math.min(steps.length,Math.max(0,Math.floor((timeNow(t)-begin)/610)));
+   if(n===shown)return;shown=n;
+   const hp=pair.map(f=>f.maxHp);
+   for(const {actor,move,amount} of steps.slice(0,n)){
+    if(move==='heal')hp[actor]+=amount;else hp[1-actor]-=amount;
+   }
+   const last=steps[n-1],status=box.querySelector('.class-status');
+   if(status)status.textContent=n===steps.length?seatNotice(r):'回放只展示本场自动切磋，不消耗背包精灵的体力和魔法值。';
+   bars.forEach(({side,health,text},i)=>{
+    side.dataset.playing=String(last?.actor===i);health.value=hp[i];text.textContent=hp[i]+' / '+pair[i].maxHp;
+   });
+   if(!last){title.textContent='座位挑战 · 自动切磋';skip.textContent='直接看结果';line.textContent='速度快的先出招，同速由守座方先手。';return;}
+   const f=pair[last.actor],heal=last.move==='heal';
+   line.textContent='第 '+n+' 回合　'+f.name+' · '+(heal?'回复':last.move==='attack'?'普通攻击':f.skill)+(heal?' +':' −')+last.amount;
+   if(n===steps.length){
+    title.textContent=winner===null?'平局 · 座位不变':winner?'守座成功':'挑战成功 · 换座';
+    skip.textContent='再看一次';
+   }else{title.textContent='座位挑战 · 自动切磋';skip.textContent='直接看结果';}
+  };
+ }
+ function seatChoose(t,l){
+  t.ask={action:timeNow(t)>=l.readyAt?'finishSeat':'leaveSeat',lesson:l};draw(t);
+ }
+ async function updateRoom(t){
+  const prior=t.data;
+  if(t.polling||t.ask||t.busy||!here(t))return;
+  t.polling=true;t.nextUpdate=timeNow(t)+6000;
+  try{
+   const result=await root.BoxAPI.request(api,{method:'GET',signal:t.life.signal,adoptProfile:false});
+   if(!here(t)||t.busy||t.data!==prior||!t.shared||t.pending||t.ask||t.review||!valid(t,result))return;
+   if(JSON.stringify(result.classroom)===JSON.stringify(prior))return;
+   t.data=result.classroom;t.at=result.serverTime;t.since=root.performance.now();
+   if(JSON.stringify(prior.group.last)!==JSON.stringify(t.data.group.last))t.notice='';
+   root.BoxAPI.adopt(result.profile);draw(t);
+  }catch{/* A failed background read never discards the current seat confirmation. */}
+  finally{t.polling=false;}
+ }
+ function sharedRoom(t,box){
+  if(t.review){viewBattle(t,box);return;}
+  const m=t.data,g=m.group;
+  if(!seatPupil(t))t.pupil=m.students.find(s=>!s.busy)?.instanceId;
+  const pupil=seatPupil(t),course=g.courses.find(c=>c.id===t.grade);
+  const roster=el('section','school-roster'),room=el('section','school-room'),tabs=el('div','school-tabs');
+  const list=el('div','school-list');
+  roster.append(el('h3','','我的精灵 · '+m.students.length+'/5'),list);
+  const records=m.students.map(s=>{
+   const l=g.mine.find(row=>row.instanceId===s.instanceId);
+   const control=button(t,'school-student','',()=>{
+    if(l){seatChoose(t,l);return;}
+    t.pupil=s.instanceId;t.notice='';draw(t);
+   },!l&&s.busy);
+   const title=el('div',''),action=el('strong','');
+   title.append(el('b','',s.name),el('small','',l?seatLabel(l):'LV'+s.level));
+   control.setAttribute('aria-pressed',String(pupil===s));
+   action.textContent=s.busy?'忙碌中':pupil===s?'已选择':'选择';
+   control.append(img(s.image,''),title,action);list.append(control);
+   return {l,control,action};
+  });
+  if(!m.students.length)list.append(el('p','school-empty','先从精灵仓库携带一只精灵。'));
+  const plan=el('div','school-plan');
+  for(const key of ['attack','heal']){
+   const b=button(t,'',key==='attack'?'进攻优先':'回血优先',()=>{t.stance=key;draw(t);},!pupil);
+   b.setAttribute('aria-pressed',String(t.stance===key));plan.append(b);
+  }
+  roster.append(plan);
+  for(const c of g.courses){
+   const b=button(t,'school-grade',c.name,()=>{t.grade=c.id;t.notice='';draw(t);});
+   b.setAttribute('aria-pressed',String(t.grade===c.id));tabs.append(b);
+  }
+  for(let i=1;i<=g.rooms;i++){
+   const b=button(t,'school-number',i+' 班',()=>{t.room=i;t.notice='';draw(t);});
+   b.setAttribute('aria-pressed',String(t.room===i));tabs.append(b);
+  }
+  const clock=el('span','school-clock'),summary=el('div','school-info');
+  summary.append(el('b','',course.duration/60000+' 分钟　经验 +'+course.xp+'　学分 +'+course.credits),clock);
+  const chairs=el('div','school-seats'),tiles=[];
+  for(let i=1;i<=g.desks;i++){
+   const seat=g.rows.find(r=>r.subject===t.grade&&r.room===t.room&&r.desk===i);
+   const l=seat?.mine&&g.mine.find(item=>item.ticket===seat.ticket);
+   const tile=button(t,'school-chair','',()=>{
+    if(l){seatChoose(t,l);return;}
+    const n=timeNow(t);
+    if(!pupil||!seatTime(m,course,n)||seat&&(seat.hidden||n<seat.protectedUntil||n>=seat.readyAt))return;
+    t.ask={action:seat?'challengeSeat':'takeSeat',course,slot:seat||{subject:t.grade,room:t.room,desk:i}};
+    draw(t);
+   });
+   tile.dataset.desk=String(i);
+   const name=el('span','',!seat?'空座位':seat.hidden?'已有同学':seat.student.name+' LV'+seat.student.level);
+   const label=el('strong','');
+   tile.append(el('i','',i),seat&&!seat.hidden?img(seat.student.image,''):el('div','school-chair-back'),name,label);
+   chairs.append(tile);tiles.push({tile,seat,l,label});
+  }
+  room.append(tabs,summary,chairs);box.append(roster,room);
+  t.tick=()=>{
+   const now=timeNow(t);
+   if(now>=(m.open?m.closesAt:m.opensAt)){t.ask=null;request(t);return;}
+   if(t.ask?.action==='leaveSeat'&&now>=t.ask.lesson.readyAt){t.ask=null;draw(t);return;}
+   const open=seatTime(m,course,now);
+   clock.textContent=m.open?'距关门 '+spanText(m.closesAt-now):'下次 '+hhmm(m.opensAt)+' 开门';
+   for(const {l,action,control} of records){
+    if(!l)continue;
+    const done=now>=l.readyAt;
+    action.textContent=done?'下课 · 领':spanText(l.readyAt-now);
+    control.dataset.study=done?'done':'active';
+   }
+   for(const {tile,seat,l,label} of tiles){
+    if(seat&&!seat.hidden&&now>=seat.readyAt){
+     if(t.ask&&!t.ask.lesson&&t.ask.slot?.ticket===seat.ticket)t.ask=null;
+     if(!t.ask){request(t);return;}
+     continue;
+    }
+    const safe=seat&&!seat.hidden&&now<seat.protectedUntil;
+    tile.disabled=!!t.ask||!l&&(!pupil||!open||!!seat?.hidden||!!safe);
+    tile.dataset.status=l?'mine':!seat?'empty':safe?'safe':'taken';
+    label.textContent=l?'我的 · '+spanText(l.readyAt-now):!m.open?'未开课':seat?.hidden?'不可挑战':
+     safe?'保护 '+spanText(seat.protectedUntil-now):!open?'时间不足':!pupil?'先选精灵':seat?'挑战抢座':'点击入座';
+   }
+   if(t.ask?.course&&!open){t.ask=null;draw(t);return;}
+   if(!t.ask&&m.open&&now>=t.nextUpdate)updateRoom(t);
+  };
+ }
  function confirm(t,box){
   const {action,section}=t.ask,join=action==='enter',lot=action==='draw';
   const veil=el('div','class-veil'),card=el('section','class-decision');
@@ -343,9 +627,10 @@
   if(!here(t))return;
   const box=el('section','class-window'),m=t.data;
   box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','精灵教室');
+  if(t.shared)box.className+=' class-shared';
   const exit=button(t,'class-close','×',()=>close(t));
   exit.setAttribute('aria-label','关闭精灵教室');
-  box.append(el('h2','','精灵教室'),exit);
+  box.append(el('h2','',t.shared?'班级听课':'精灵教室'),exit);
   t.tick=null;
   if(t.busy)box.append(el('p','class-wait','正在核对教室记录…'));
   else if(t.pending||!m){
@@ -353,19 +638,29 @@
   }else{
    const reload=button(t,'class-refresh','刷新课表',()=>request(t));
    box.append(reload,el('strong','class-credit','学分　'+m.credits));
+   const entry=button(t,'class-group',t.shared?'短课':m.group.mine.some(l=>l.readyAt<=timeNow(t))?'下课':'选班',()=>{
+    t.shared=!t.shared;t.raffle=false;t.review=null;t.notice='';
+    if(t.shared){t.pupil=currentPet(t)?.busy?null:t.pet;request(t);}else draw(t);
+   });
+   entry.setAttribute('aria-label',t.shared?'返回单人课表':'班级听课');box.append(entry);
    if(m.active)t.raffle=false;
-   else box.append(button(t,'class-raffle',t.raffle?'返回课表':'学分大抽奖',()=>{
+   else if(!t.shared)box.append(button(t,'class-raffle',t.raffle?'返回课表':'学分大抽奖',()=>{
     t.raffle=!t.raffle;t.notice='';draw(t);
    }));
-   if(m.active)study(t,box);else if(t.raffle)raffle(t,box);else schedule(t,box);
+   if(t.shared&&m.group.last?.match&&!t.review)box.append(button(t,'class-raffle','挑战回放',()=>{
+    t.review=m.group.last;draw(t);
+   }));
+   if(t.shared)sharedRoom(t,box);else if(m.active)study(t,box);else if(t.raffle)raffle(t,box);else schedule(t,box);
    const last=t.raffle?m.raffle.last:m.last;
-   const text=t.notice||(last?'最近记录　'+message(last):t.raffle?
-    '上课积累学分。抽奖前，精灵仓库需要留一个空位。':'每次带一只背包精灵上课。上课免费，学分可以累积。');
+   const text=t.notice||(t.shared?(m.group.last?seatNotice(m.group.last):
+    '点空座开始听课。两分钟后可以挑战抢座，点左边正在上课的精灵可退课。'):last?'最近记录　'+message(last):t.raffle?
+    '上课积累学分。抽奖前，精灵仓库需要留一个空位。':'单人短课每次一只。点右上角「选班」，多只精灵可在同站班级听课。');
    const status=el('p','class-status',text);status.setAttribute('role','status');
-   box.append(status,el('small','class-source',t.raffle?'复原版 · 奖品种类、数量、概率与课后开放规则为本地设定':'复原版 · 课时、内容、奖励数值和离线计时采用本地规则'));
+   box.append(status,el('small','class-source',t.shared?
+    '本机班级 · 同站匿名听课，班数、课时、奖量和切磋战术为本机设定':t.raffle?'复原版 · 奖品种类、数量、概率与课后开放规则为本地设定':'复原版 · 课时、内容、奖励数值和离线计时采用本地规则'));
    if(t.ask){
     for(const b of box.querySelectorAll('button'))b.disabled=true;
-    confirm(t,box);
+    if(t.shared)seatPrompt(t,box);else confirm(t,box);
    }
   }
   t.layer.replaceChildren(box);
@@ -376,7 +671,7 @@
  function open(){
   const p=profile();if(!currentRoom(p)||current&&here(current))return false;
   close();root.BoxGame?.stop?.();root.BoxCompanions?.close?.();root.BoxBrewing?.close?.();root.BoxTimedEvents?.close?.();
-  const t=current={account:p.account,server:p.server,restore:document.activeElement,
+  const t=current={stance:'attack',account:p.account,server:p.server,restore:document.activeElement,
    life:new AbortController(),layer:el('div','class-overlay')};
   t.layer.id='spiritClassroom';document.body.append(t.layer);
   for(const type of ['pointerdown','touchstart','click'])t.layer.addEventListener(type,e=>e.stopPropagation());

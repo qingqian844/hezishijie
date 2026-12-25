@@ -1,3 +1,4 @@
+import {createClassSeats,seatForms,seatFields} from './spirit-class-seats.mjs';
 import {ApiError} from './auth.mjs';
 import {medicineRows,grantMedicines} from './spirit-medicines.mjs';
 import {SPIRIT_BY_ID,spiritPortrait} from './spirit-catalog.mjs';
@@ -28,15 +29,18 @@ const prizes=Object.freeze([
 const forms={draw:[...common,'cost','expectedCredits','expectedDraws'],
  enter:[...common,'instanceId','subject','opensAt','expectedXp'],finish:[...common,'lessonId'],leave:[...common,'lessonId']};
 
+for(const [action,fields] of Object.entries(seatForms))forms[action]=[...common,...fields];
+
 export function schoolClock(time){
  const midnight=Math.floor((time+8*hour)/day)*day-8*hour;
  const opensAt=midnight+(time<midnight+13*hour?12:time<midnight+20*hour?19:36)*hour;
  return {opensAt,closesAt:opensAt+hour,open:time>=opensAt};
 }
-export function enrolled(data,id){return !!id&&data.classroom?.active?.instanceId===id;}
+export function enrolled(data,id){return !!id&&(data.classroom?.active?.instanceId===id||!!data.classroom?.seats?.some(l=>l.instanceId===id));}
 
 export function createClassroom({db,one,run,now,uuid:nextId,requireProfile,getLiveActor,read,write,transaction,persist,
- migrate,expired,locked,addXp,hasEggSpace,egg,random}){
+ migrate,expired,locked,addXp,hasEggSpace,egg,random,blocked,isDeploymentDraining}){
+ const seats=createClassSeats({db,nextId,requireProfile,blocked,read,write,locked,addXp,schoolClock,isDeploymentDraining});
  db.exec(`CREATE TABLE IF NOT EXISTS spirit_class_orders(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL,intent TEXT NOT NULL,receipt TEXT NOT NULL CHECK(json_valid(receipt)),
@@ -65,7 +69,7 @@ export function createClassroom({db,one,run,now,uuid:nextId,requireProfile,getLi
  function students(profile,data){
   return profile.inventory.spirits.filter(r=>r.location==='bag'&&SPIRIT_BY_ID.has(r.id)).map(r=>({
    instanceId:r.instanceId,id:r.id,name:r.name,level:r.level,xp:r.xp,evolution:r.evolution,image:spiritPortrait(r),
-   active:enrolled(data,r.instanceId),busy:locked(data,r.instanceId)
+   active:data.classroom?.active?.instanceId===r.instanceId,busy:locked(data,r.instanceId)
   }));
  }
  function view(profile,data,time,extra={}){
@@ -75,7 +79,7 @@ export function createClassroom({db,one,run,now,uuid:nextId,requireProfile,getLi
     p?data.medicines?.[p.id]??0:0;
   const raffle={cost,draws,prizes,hasSpace:hasEggSpace(profile,data),last:lastDraw,available};
   return {profile,serverTime:time,classroom:{version,account,scene,server,...schoolClock(time),credits,completed,
-    active,last,raffle,sections,students:students(profile,data)},...extra};
+    active,last,raffle,sections,group:seats.group(profile,state(data),time),students:students(profile,data)},...extra};
  }
  function getSpiritClassroom(account,ctx){
   return transaction(()=>{
@@ -132,10 +136,11 @@ export function createClassroom({db,one,run,now,uuid:nextId,requireProfile,getLi
   return {cost,number:s.draws,prize};
  }
  function spiritClassroomAction(account,body,ctx){
+  const group=typeof body?.action==='string'&&Object.hasOwn(seatForms,body.action);
   const form=body&&typeof body.action==='string'&&Object.hasOwn(forms,body.action)&&forms[body.action];
   if(!form||Object.keys(body).some(k=>!form.includes(k))||body.version!==version||!uuid(body.requestId)||
      body.confirmed!==true||!number(body.server)||!body.server||
-     (body.action==='enter'?(!key(body.instanceId)||!find(body.subject)||!number(body.opensAt)||!number(body.expectedXp)):
+     (group?!seatFields(body):body.action==='enter'?(!key(body.instanceId)||!find(body.subject)||!number(body.opensAt)||!number(body.expectedXp)):
        body.action==='draw'?(body.cost!==cost||!number(body.expectedCredits)||!number(body.expectedDraws)):!key(body.lessonId)))
    fail('FIELDS','请核对上课信息。',400);
   const {action,requestId,server}=body,intent=JSON.stringify(form.map(k=>body[k]));
@@ -146,10 +151,10 @@ export function createClassroom({db,one,run,now,uuid:nextId,requireProfile,getLi
    const data=readState(profile),time=now(),s=state(data);
    if(old)return view(profile,data,time,{receipt:JSON.parse(old.receipt),replayed:true});
    const before=s.credits;
-   const result=action==='enter'?enter(profile,data,s,body,time):
+   const result=group?seats.act(profile,data,s,body,time):action==='enter'?enter(profile,data,s,body,time):
     action==='draw'?draw(profile,data,s,body):end(profile,s,body,time);
    const receipt={action,requestId,server,version,at:time,before,after:s.credits,...result};
-   if(action==='draw')s.lastDraw=receipt;else s.last=receipt;
+   if(group)s.lastSeat=receipt;else if(action==='draw')s.lastDraw=receipt;else s.last=receipt;
    write(account,data);persist(profile);
    run('INSERT INTO spirit_class_orders VALUES(?,?,?,?)',account,requestId,intent,JSON.stringify(receipt));
    return view(profile,data,time,{receipt,replayed:false});

@@ -236,6 +236,7 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     return {version:1,event,...(gift&&{levelGift:gift}),summerEgg:summerEgg(profile,data),restOffer:restOffer(profile.account,time),...(course&&{course}),...practice.options(profile,data,time),...(mirror&&{mirror}),...(profile.scene==='spiritRoom'&&{boss:bossView(data,time),tower:towerView(data,time)}),rescue:rescueView(data),mino:minoView(data,profile.scene,time),quickSpirits,evolutions,growth:owned.flatMap(row=>growthSteps(row,data)),preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       ...(meditatingId(data)&&{meditating:meditatingId(data)}),
       ...(data.classroom?.active&&{classmate:data.classroom.active.instanceId}),
+      ...(data.classroom?.seats?.length&&{classmates:data.classroom.seats.map(l=>l.instanceId)}),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
       canChooseStarter:needsStarter(profile,data)};
@@ -701,6 +702,6 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     read,write,migrate,expired,persist,now,roll:drawGrowthStar??random,hasEggSpace,egg,isDeploymentDraining});
   const paradise=createParadise({db,now,transaction,requireProfile,persist,read,write,expired,migrate,
     locked,getLiveActor,uuid,talent,activeTrial,isDeploymentDraining,hasEggSpace,egg,addXp,drawSpiritAura:drawSpiritAura??random});
-  const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp,hasEggSpace,egg,random});
+  const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp,hasEggSpace,egg,random,blocked:visits?.isSocialBlocked,isDeploymentDraining});
   return {...meet,...sundaes,...classroom,...growthSeason,...paradise,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},summerTray,grantSummerEgg,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
 }

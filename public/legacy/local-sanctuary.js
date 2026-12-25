@@ -235,7 +235,7 @@
     if(validJourney(book)){
       v.journey=book;
       v.canFight=fight?.status!=='active'&&result.spirits.owned?.some(r=>r.hp>0&&r.location!=='expedition'&&
-        r.instanceId!==result.spirits.classmate&&!result.spirits.training.some(t=>t.instanceId===r.instanceId));
+        r.instanceId!==result.spirits.classmate&&!result.spirits.classmates?.includes(r.instanceId)&&!result.spirits.training.some(t=>t.instanceId===r.instanceId));
       journeyStatus(v,fight);
     }
   }

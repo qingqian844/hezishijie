@@ -1575,3 +1575,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 9 月 6 日零点至 13 日零点前，GET /api/garage/ranks 的 heroMeet.finale 表示本人本服最终名次对应的奖帽。没有成绩、百名后、仍在结算、已在别服领过，分别返回 empty、locked、settling、elsewhere。可领、可更新、永久同款、暂存摊位和已领分别为 ready、renew、owned、reserved、claimed。
 - 本人回自己车库向 POST /api/garage/action 提交 action 为 claimMeetHat、start、rankServer、hat、rank、points、confirmed 为 true。订单先查 garage_meet_hats 的 account 与 start，同参重放只返回原 meetHat，另服和换款不能重领。仅在窗口内且没有影响总榜的待结算比赛时发新帽。按本服全部有效收据重算，榜单前十与第十一至一百名分别对应 10261 和 10260。
 - 与独立周榜共用限时装备校验和入包规则，均保留 garage-hero-v1 标记。衣着不自动切换，不覆盖永久同款，不缩短已有期限，不叠加。原单、背包和本人档案在同一事务提交。
+
+### 精灵同班上课（第 575 批）
+
+- GET /api/spirits/classroom 的 classroom.group 提供 courses、rooms、desks、protection、同服 rows、本人的 mine 与 last。其他玩家的座位使用公开票号，省略账号、精灵实例与私人课单。下课时公共座位到期，个人课单留到处理为止。
+- POST /api/spirits/classroom/action 沿用版本 1、requestId 与 confirmed。takeSeat 传 subject、room、desk、instanceId、expectedXp、opensAt 及 stance（attack 或 heal）。challengeSeat 还要传 occupant 匹配对手当次座位票号。保护届满且本节能在闭馆前结束才可挑战。按速度先后行动，同速守方先，回血优先者在半血以下或正好半血时优先治疗。最多 30 步，只有挑战方击倒对手才能接座。比试不消耗实际体力和魔力，不计入运动会。
+- leaveSeat 与 finishSeat 传本人的 lessonId，切服后可处理原课单。spirit_class_seats、双方 spirit_state 中的课堂状态和 spirit_class_orders 收据随事务一起提交。保护期、原课单、精灵占用或票号不符均不换座。重放同一订单不再次结算。
