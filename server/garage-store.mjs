@@ -38,7 +38,7 @@ export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,ice
  }
  const retirements=createRetirements(db);
  const ranking=createGarageRanks({db,blocked,isDeploymentDraining});
- const meet=createHeroMeet({db,blocked,isDeploymentDraining});
+ const meet=createHeroMeet({db,blocked,reserved,isDeploymentDraining});
  const flowerRanks=createFlowerRanks({db,blocked,isDeploymentDraining});
  function rankBooks(profile,time){
   const flowers=flowerRanks.read(profile,time),heroMeet=meet.read(profile,time);
@@ -433,11 +433,18 @@ export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,ice
   return {replayed:false,car:enrich(car)};
  }
  function garageAction(account,body,context){
-  const allowed={claimEvening:['action','day','rankServer','rank','points','confirmed'],
+  const allowed={claimMeetHat:['action','start','rankServer','hat','rank','points','confirmed'],
+   claimEvening:['action','day','rankServer','rank','points','confirmed'],
    flowerVisibility:['action','rankServer','start','version','visible'],researchSnow:['action','server','instanceId','fromId','toId','previousTier','requestId','confirmed'],
    retireCar:['action','sourceJobId','instanceId','nextId','confirmed','ticket','server','version','requestId'],parkCar:['action','version','requestId','space','instanceId','previousId'],crystalFinish:['action','trainingId','confirmed','price','walletRevision','currency','requestId'],rankVisibility:['action','rankServer','version','visible'],claimHeroHat:['action','heroWeek','heroServer','hat'],tuneCar:['action','instanceId','previousTier'],startCourse:['action','instanceId','previousRaceId','round'],startChallenge:['action','instanceId','previousRaceId','opponent'],startRally:['action','instanceId','previousRaceId','heroWeek','heroServer'],startStation:['action','instanceId','previousRaceId','stop'],rallyBoost:['action','raceId','stage'],collectTrackItem:['action','raceId','slot'],skipTrack:['action','raceId'],exchangeCar:['action','carId','energy','scoops'],fitCharm:['action','instanceId','charmId','version'],paintCar:['action','instanceId','paintId','previousPaintId'],claimTrainingLesson:['action'],startRaceLesson:['action'],tapRaceBubble:['action','lessonId'],claimRaceLesson:['action','lessonId'],claimStarter:['action'],claimTask:['action','taskId'],selectCar:['action','instanceId'],train:['action','instanceId','mode','lesson','incident'],finishTraining:['action','trainingId'],quickFinish:['action','trainingId'],buySupply:['action','kind','quantity'],unlockTire:['action'],collectTire:['action'],collectMachine:['action','deviceId','readyAt'],installToolbox:['action'],collectEnergy:['action'],startRace:['action','instanceId','mode'],finishRace:['action','raceId'],abandonRace:['action','raceId'],tutorialNext:['action','index'],skipTutorial:['action']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'GARAGE_ACTION','请选择有效的车库操作');fields(body,allowed[body.action]);
   return transaction(()=>{const profile=requireProfile(account),data=read(account),levelBefore=garageBuildingLevel(data);expire(data);let extra={},message='';
+   if(body.action==='claimMeetHat'){
+    rankRoom(profile,context);
+    const time=now(),receipt=meet.claimHat(profile,body,time);
+    if(!receipt.replayed)persist(profile);
+    return response(profile,data,{...receipt,heroMeet:meet.read(profile,time)});
+   }
    if(body.action==='claimEvening'){
     rankRoom(profile,context);
     const time=now(),gift=meet.claim(profile,data,body,time);

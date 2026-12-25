@@ -4,7 +4,7 @@
  'use strict';
  let settings={},profile={},state=null,catalog=null,layer=null,panel=null,mode='',selected='',busy=false,revision=0,readVersion=0,writeVersion=0,timer=0,clockOffset=0,focusBefore=null,errorText='',ready=false,queuedRead=false;
  let levelUp=null,taskReceipt=null;
- let meetBook=null,meetTotal=false,askingEvening=false;
+ let meetBook=null,meetTotal=false,confirmMeet=false;
  let heroBook=null,heroPrevious=false,rankBook=null,askingRanks=false,flowerTab=false;
  let viewOwner='',ownerVersion=0,writeOwner='';
  // Browsing is local UI state. It never selects a car on the server, grants a
@@ -158,11 +158,11 @@
  }
  async function action(body){
   syncOwner();if(busy||readOnly())return null;busy=true;writeOwner=targetOwner();readVersion++;errorText='';render();const token=++writeVersion,account=profile.account,view=revision,ownerToken=ownerVersion,owner=writeOwner;
-  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkRetirement(result,body);checkParking(result,body);checkSnow(result,body);checkRanks(result,body);checkEvening(result,body);checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkStation(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(body.action==='claimEvening'&&mode==='meet'){meetBook=result.heroMeet;askingEvening=false;}if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(['rankVisibility','flowerVisibility'].includes(body.action)&&mode==='ranks'){rankBook=result.ranks;askingRanks=false;flowerTab=body.action==='flowerVisibility';}if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
+  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkRetirement(result,body);checkParking(result,body);checkSnow(result,body);checkRanks(result,body);checkEvening(result,body);checkMeetHat(result,body);checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkStation(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(['claimEvening','claimMeetHat'].includes(body.action)&&mode==='meet'){meetBook=result.heroMeet;confirmMeet=false;}if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(['rankVisibility','flowerVisibility'].includes(body.action)&&mode==='ranks'){rankBook=result.ranks;askingRanks=false;flowerTab=body.action==='flowerVisibility';}if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
   catch(err){if(token===writeVersion&&account===profile.account&&ownerToken===ownerVersion&&owner===targetOwner())error(err);return null;}
   finally{if(token===writeVersion){busy=false;render();if(!layer)syncLot();if(queuedRead){queuedRead=false;if(layer)reload();}}}
  }
- function close(){snowOrder=null;retirement=null;bayOrder=null;bayNotice='';trainingQuote=null;rankBook=null;askingRanks=false;flowerTab=false;meetBook=null;askingEvening=false;meetTotal=false;coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
+ function close(){snowOrder=null;retirement=null;bayOrder=null;bayNotice='';trainingQuote=null;rankBook=null;askingRanks=false;flowerTab=false;meetBook=null;confirmMeet=false;meetTotal=false;coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
  function mount(next,title){
   clearLot();production=null;
   if(next!=='tune')snowOrder=null;
@@ -2462,6 +2462,7 @@
    if(!tab.rows.every((row,i)=>row?.rank===i+1&&(row.hidden===true?me.rank!==row.rank:
       record(row)&&row.mine===(row.rank===me.rank)&&(!row.mine||row.points===me.points&&row.races===me.races))))return false;
   }
+  if(!validFinale(book))return false;
   const {status,prize,receipt,phase}=book,p=book.daily.personal;
   if(p.points>book.overall.personal.points||p.races>book.overall.personal.races||
      (p.rank?!['energy','wrenches','garageXp'].every(k=>count(prize?.[k])&&prize[k]>0):prize!==null))return false;
@@ -2478,6 +2479,79 @@
     return Number.isSafeInteger(r.before?.[k])&&r.before[k]>=0&&Number.isSafeInteger(r.after?.[k])&&
      book.prize?.[amount]===r[amount]&&r.before[k]+r[amount]===r.after[k];
    });
+ }
+ function validFinale(book){
+  const h=book.finale,p=book.overall.personal;
+  if(book.phase!=='final')return h===undefined;
+  if(!h)return false;
+  if(h.status==='settling'||h.status==='elsewhere')return !h.id&&!h.receipt;
+  if(!p.rank||p.rank>100)return h.status===(p.rank?'locked':'empty')&&!h.id&&!h.receipt;
+  const gold=p.rank<=10;
+  if(h.id!==(gold?'10261':'10260')||h.name!==(gold?'金牌赛车帽':'赛车帽')||h.top!==(gold?10:100)||
+     typeof h.inBag!=='boolean'||h.expires!==null&&(!Number.isSafeInteger(h.expires)||h.expires<=book.serverTime))return false;
+  if(h.status==='claimed')return validHatReceipt(book,h.receipt);
+  return h.receipt===null&&(h.status==='reserved'||(h.inBag?h.status===(h.expires?'renew':'owned'):h.status==='ready'&&!h.expires));
+ }
+ function validHatReceipt(book,r){
+  const h=book.finale,p=book.overall.personal;
+  return r?.account===book.viewer&&r.server===book.server&&r.start===book.start&&r.id===h.id&&r.name===h.name&&r.top===h.top&&
+   r.rank===p.rank&&r.points===p.points&&Number.isSafeInteger(r.time)&&r.time>=book.finish&&r.time<book.end&&
+   Number.isSafeInteger(r.expires)&&r.expires>r.time;
+ }
+ function checkMeetHat(result,body){
+  if(body.action!=='claimMeetHat')return;
+  const book=result.heroMeet,r=result.meetHat;
+  if(!validMeet(book)||book.phase!=='final'||book.finale.status!=='claimed'||typeof result.replayed!=='boolean'||
+     !validHatReceipt(book,r)||body.start!==r.start||body.rankServer!==r.server||body.hat!==r.id||
+     body.rank!==r.rank||body.points!==r.points||r.time!==book.finale.receipt.time||r.expires!==book.finale.receipt.expires||
+     !result.replayed&&(!book.finale.inBag||book.finale.expires!==r.expires||
+      !result.profile?.inventory?.caps?.some(x=>x[0]===r.id&&x[3]===r.expires&&x[4]==='garage-hero-v1')))
+   throw Error('领奖记录与赛车帽不符，请刷新榜单核对。');
+ }
+ function meetFinale(mine,book,refresh){
+  const h=book.finale,p=book.overall.personal,eligible=h.status==='ready'||h.status==='renew';
+  const group=make('div','garage-meet-hats');
+  for(const [id,range,title] of [['10261','第 1 至 10 名','金牌赛车帽'],['10260','第 11 至 100 名','蓝色赛车帽']]){
+   const card=make('div','');
+   if(id===h.id)card.dataset.mine='true';
+   card.append(make('b','',range),image(hatSource(id),'',title),make('span','',title));
+   group.append(card);
+  }
+  mine.append(group);
+  const msg={
+   settling:'还有比赛正在结算，请稍后刷新。',elsewhere:'本届已在其他站台领取赛车帽。',locked:'这次未进前百名。下次继续加油！',
+   empty:'这次还没有计花的好友赛成绩。',ready:'9 月 6 日至 12 日领取\n赛车帽有效期为三个月。',owned:'已有同款盒帽，保留原来的期限。',
+   reserved:'先从跳蚤市场取回同款盒帽。',renew:'同款保留较晚的到期日，两次期限不相加。',
+   claimed:h.inBag?h.name+'已领取'+(h.expires?'，'+heroDate(h.expires)+' 到期。':'。'):'本届赛车帽已领取。'
+  };
+  const note=make('p','garage-rank-note',confirmMeet&&errorText?'重试核对同一笔，领过就不再发。':confirmMeet?
+   '确认按第 '+p.rank+' 名'+(h.status==='renew'?'更新':'领取')+h.name+'？\n每届一顶，不会自动戴上。':msg[h.status]);
+  note.setAttribute('role','status');mine.append(note);
+  if(confirmMeet){
+   mine.append(button('garage-rank-toggle','确认领取',()=>{
+    if(!eligible||!atOwnGarage()||book!==meetBook||!confirmMeet)return;
+    if(time()>=book.end){close();reload();return;}
+    action({action:'claimMeetHat',start:book.start,rankServer:book.server,hat:h.id,rank:p.rank,points:p.points,confirmed:true});
+   }),button('garage-rank-reload','取消',()=>{confirmMeet=false;errorText='';render();}));
+  }else{
+   if(eligible)mine.append(button('garage-rank-toggle',h.status==='renew'?'更新有效期':'领取赛车帽',()=>{
+    if(book!==meetBook||!atOwnGarage())return;
+    confirmMeet=true;render();
+   }));
+   else if(h.inBag&&root.BoxGame?.handbookAction)mine.append(button('garage-rank-toggle','去背包查看',()=>locateRacingHat(h.id)));
+   mine.append(refresh());
+  }
+ }
+ function hatSource(id){
+  return 'UI/garage/heroes/'+id+'-0.svg'+(id==='10260'?'?v=video-434':'');
+ }
+ function locateRacingHat(id){
+  if(!atOwnGarage()||!root.BoxGame?.handbookAction)return;
+  const owner=profile.account,server=profile.server;
+  close();root.BoxGame.handbookAction('inventory');
+  Promise.resolve().then(()=>{
+   if(profile.account===owner&&profile.server===server&&atOwnGarage())root.BoxInventory?.locateHat?.([id]);
+  });
  }
  function checkEvening(result,body){
   if(body.action!=='claimEvening')return;
@@ -2498,7 +2572,7 @@
    if(!current()||!atOwnGarage()||!validMeet(result.heroMeet))throw Error();
    offer=result.heroMeet;
   },()=>{
-   meetBook=offer;meetTotal=total||offer.phase==='final';askingEvening=false;
+   meetBook=offer;meetTotal=total||offer.phase==='final';confirmMeet=false;
    clockOffset=offer.serverTime-Date.now();mount('meet','赛车英雄会 · 好友赛');
   });
  }
@@ -2510,9 +2584,9 @@
   board.dataset.flowers='true';
   board.append(make('h3','',book.server+' 服 · '+(total?'8 月 23 日至 9 月 5 日总榜':heroDate(book.day)+'日榜')));
   if(!final)board.append(button('garage-rank-tab',total?'查看日榜':'查看总榜',()=>{
-   if(askingEvening||!atOwnGarage())return;
+   if(confirmMeet||!atOwnGarage())return;
    meetTotal=!total;errorText='';render();
-  },askingEvening));
+  },confirmMeet));
   const row=(rank,name,flowers,count)=>{
    const item=make('li','');
    item.append(make('b','',rank),make('span','',name),make('strong','',flowers),make('span','',count));return item;
@@ -2530,9 +2604,11 @@
   mine.append(summary);
   const note=text=>mine.append(make('p','garage-rank-note',text));
   const buttonRefresh=()=>button('garage-rank-reload','刷新榜单',()=>openMeet(total));
-  if(total){
+  if(final){
+   meetFinale(mine,book,buttonRefresh);
+  }else if(total){
    note('好友声望赛按实际声望累计小红花。9 月 6 日至 12 日，前十和前百车手可领纪念帽。');
-   if(!final)note('想查看今日福利，请切回日榜。当日 18 点起领取，过午夜失效。');
+   note('想查看今日福利，请切回日榜。当日 18 点起领取，过午夜失效。');
    mine.append(buttonRefresh());
   }else{
    const ready=book.status==='ready';
@@ -2545,21 +2621,21 @@
     if(paid)box.append(make('small','','领取后　'+paid.after.energy+' 能量　'+paid.after.wrenches+' 把扳手　'+paid.after.xp+' 经验'));
    }else if(!line)box.append(make('span','','8 月 23 日至 9 月 5 日每日计花'));
    mine.append(box);
-   if(askingEvening){
+   if(confirmMeet){
     note('确认按今日第 '+p.rank+' 名领取福利？每人每天只能领一次。');
     mine.append(button('garage-rank-toggle','确认领取',()=>{
-     if(!atOwnGarage()||!ready||meetBook!==book||!askingEvening)return;
+     if(!atOwnGarage()||!ready||meetBook!==book||!confirmMeet)return;
      if(time()>=book.midnight)return openMeet();
      action({action:'claimEvening',day:book.day,rankServer:book.server,rank:p.rank,points:p.points,confirmed:true});
-    }),button('garage-rank-reload','取消',()=>{askingEvening=false;errorText='';render();}));
+    }),button('garage-rank-reload','取消',()=>{confirmMeet=false;errorText='';render();}));
    }else{
     note('在好友车库选声望赛。每天 6 点到 18 点前冲线，每得 1 点声望记 1 朵花。友谊赛不计花。');
     if(!paid)note('当天 18 点起领奖，过午夜失效。');
-    if(ready)mine.append(button('garage-rank-toggle','领取今日福利',()=>{askingEvening=true;render();}));
+    if(ready)mine.append(button('garage-rank-toggle','领取今日福利',()=>{confirmMeet=true;render();}));
     mine.append(buttonRefresh());
    }
   }
-  mine.append(make('small','garage-rank-rules','本机按本站排名，同分先到优先。福利数值为本机补配。'));
+  mine.append(make('small','garage-rank-rules',final?'本机按本站总榜分档，每届一顶。':'本机按本站排名，同分先到优先。福利数值为本机补配。'));
   board.append(list,mine);panel.append(board,button('garage-growth-back','返回车库',close),status());
   const next=book.phase==='race'?book.closes:book.phase==='morning'?book.opens:book.midnight;
   timer=setInterval(()=>{
@@ -2662,17 +2738,11 @@
      const updated=[...panel.querySelectorAll('.garage-hero-prize')].find(btn=>btn.dataset.hat===id);
      updated?.focus();
     }
-   }else if(inBag&&root.BoxGame?.handbookAction){
-    const owner=profile.account,server=profile.server;
-    close();root.BoxGame.handbookAction('inventory');
-    Promise.resolve().then(()=>{
-     if(profile.account===owner&&profile.server===server&&atOwnGarage())root.BoxInventory?.locateHat?.([id]);
-    });
-   }
+   }else if(inBag)locateRacingHat(id);
   },!ready&&!inBag);
   control.setAttribute('aria-label',info);control.dataset.offer=String(ready);control.dataset.hat=id;
   control.title=name+' · '+(id==='10261'?'本服前十名':'蓝色 · 本服前一百名')+(item.expires?' · '+heroDate(item.expires)+' 到期':'');
-  control.append(image('UI/garage/heroes/'+id+'-0.svg'+(id==='10260'?'?v=video-434':''),'',name),make('span','',info));
+  control.append(image(hatSource(id),'',name),make('span','',info));
   return control;
  }
  function heroes(){

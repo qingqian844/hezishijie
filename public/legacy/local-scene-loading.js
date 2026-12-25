@@ -38,7 +38,7 @@
     {rooms:['peanutmine','bank'],id:'mining',title:'矿石',files:['local-mining.css?v=video-134']},
     // The bag can show the collection without travelling or loading the
     // workshop/PK panels. The three links keep their individual cascade slots.
-    {rooms:['garage','garageInventory'],id:'garageGrowth',title:'我的赛车',files:['local-garage-growth.css?v=video-573']},
+    {rooms:['garage','garageInventory'],id:'garageGrowth',title:'我的赛车',files:['local-garage-growth.css?v=video-574']},
     {rooms:['garage'],id:'garagePK',title:'赛车对战',files:['local-garage-pk.css?v=video-573']},
     {rooms:['garage'],id:'garageWorkshop',title:'车库市场',files:['local-garage-workshop.css?v=video-529']}
   ];
@@ -83,7 +83,7 @@
     if((scene==='farm'||scene==='spiritRoom')&&root.document.getElementById('brewingStylesAnchor'))
       jobs.push(loadActivity('local-spirit-brewing.js?v=video-562','BoxBrewing','精灵配方','open'));
     if((scene==='garage'||scene==='garageInventory')&&root.document.getElementById('garageActivitiesAnchor')){
-      jobs.push(loadActivity('local-garage-growth.js?v=video-573','BoxGarageGrowth','我的赛车','init'));
+      jobs.push(loadActivity('local-garage-growth.js?v=video-574','BoxGarageGrowth','我的赛车','init'));
       if(scene==='garage')jobs.push(
         loadActivity('local-garage-pk.js?v=video-573','BoxGaragePK','赛车对战','init'),
         loadActivity('local-garage-workshop.js?v=video-529','BoxGarageWorkshop','车库市场','init')

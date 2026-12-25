@@ -1569,3 +1569,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 本人 garage.meetEvent 在活动期提供赛历。好友赛完赛收据 heroFlowers 记录 itemId 60024、amount、day 和 start。原事务内按声望赛的 60023 实得计入。GET /api/garage/ranks 在 8 月 23 日至 9 月 12 日附加 heroMeet。daily 和 overall 各含本服匿名前十与 personal，只汇总双方身份、冲线、模式、奖量都能核对的历史单据。无凭据的旧赛不补记。
 - 北京时间 [6,18) 点比赛，[18,24) 点领当天福利。比赛最后一天之后一周只看总榜。还有当天待处理的有效比赛时，status 为 settling。ready 后 POST /api/garage/action 提交 claimEvening、day、rankServer、rank、points 和 confirmed 为 true。必须在本人车库，核对当日名次后同步写车库、升级结果和 garage_evening_gifts。资源装不下不发奖。
 - 首次领取返回 evening、更新后的 heroMeet 和 replayed 为 false。当日跨站只领一次，原服原单重复确认只返回旧收据和最新状态，过期不新发。
+
+### 好友赛总榜领奖（第 574 批）
+
+- 9 月 6 日零点至 13 日零点前，GET /api/garage/ranks 的 heroMeet.finale 表示本人本服最终名次对应的奖帽。没有成绩、百名后、仍在结算、已在别服领过，分别返回 empty、locked、settling、elsewhere。可领、可更新、永久同款、暂存摊位和已领分别为 ready、renew、owned、reserved、claimed。
+- 本人回自己车库向 POST /api/garage/action 提交 action 为 claimMeetHat、start、rankServer、hat、rank、points、confirmed 为 true。订单先查 garage_meet_hats 的 account 与 start，同参重放只返回原 meetHat，另服和换款不能重领。仅在窗口内且没有影响总榜的待结算比赛时发新帽。按本服全部有效收据重算，榜单前十与第十一至一百名分别对应 10261 和 10260。
+- 与独立周榜共用限时装备校验和入包规则，均保留 garage-hero-v1 标记。衣着不自动切换，不覆盖永久同款，不缩短已有期限，不叠加。原单、背包和本人档案在同一事务提交。

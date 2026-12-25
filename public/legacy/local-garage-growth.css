@@ -1313,3 +1313,17 @@
 #garageGrowthLayer .garage-meet-prize b{display:block;color:#b42718;font-size:18px}
 #garageGrowthLayer .garage-meet-prize small{display:block;font-size:13px}
 #garageGrowthLayer .garage-inside-meet b,#garagePlayerLot .garage-floor-meet b{bottom:0}
+
+#garageGrowthLayer .garage-meet-hats{
+ display:flex;gap:8px;width:100%;margin:10px 0 0;font:bold 15px/21px "Microsoft YaHei",sans-serif
+}
+#garageGrowthLayer .garage-meet-hats>div{
+ flex:1;border-radius:15px;border:3px solid #f3cad1;background:#ffeecf;color:#843521;padding:4px 0
+}
+#garageGrowthLayer .garage-meet-hats>div[data-mine]{
+ border-color:#ffdf63;background:linear-gradient(#fffad9,#ffd369);box-shadow:0 0 10px #ffb319
+}
+#garageGrowthLayer .garage-meet-hats img{display:block;margin:1px auto;height:68px;width:92px;object-fit:contain}
+#garageGrowthLayer .garage-meet-hats span{display:block}
+#garageGrowthLayer .garage-meet-hats+.garage-rank-note{width:100%;white-space:pre-line;text-wrap:balance;text-align:center;min-height:44px}
+#garageGrowthLayer .garage-meet-hats~.garage-rank-rules{text-align:center}
