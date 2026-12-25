@@ -84,7 +84,7 @@ function mayDayHarvest(time){
   return {day,windows,active:windows.some(w=>time>=w.start&&time<w.end)};
 }
 
-export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grantPrinceEgg,princeEggStatus,activeTrial,season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
+export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,rescueHarvest,grantPrinceEgg,princeEggStatus,activeTrial,season,getLiveActor,homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
   const themes=createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem});
   db.exec(`CREATE TABLE IF NOT EXISTS farms(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS homes(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
@@ -680,6 +680,10 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
       run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',receiptId,account,otherProfile?.account||account,body.action,crystalDelta,JSON.stringify(detail),time);
       if(body.action==='buy')progress.recordSeedPurchase(profile,{cropId:detail.purchase.cropId,receiptId,time});
       if(body.action==='sow')progress.recordSow(profile,{cropId:detail.planting.cropId,plot:body.plot,receiptId,time});
+      if(body.action==='harvest'&&detail.harvest.cropId==='22000042'){
+        const fifth=advanceSprintFive?.(profile,context,'honeycomb',receiptId,time);
+        if(fifth)message+=' · 急速⑤ '+fifth.count+' / 51';
+      }
       if(body.action==='harvest')progress.recordHarvest(profile,{cropId:detail.harvest.cropId,plot:body.plot,receiptId,time,xp:data.xp});
       if(['water','sun'].includes(body.action))progress.recordCare(profile,{action:body.action,cropId:detail.care.cropId,plot:body.plot,receiptId,time});
       if(hook)missionHooks?.farmAction?.(profile,{...hook,receiptId});
@@ -790,7 +794,7 @@ export function createLifeStore({talent,isDeploymentDraining,rescueHarvest,grant
     purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,readHome,homeView,giftView});
   const modelSet=createModelSet({one,run,now,transaction,fields,requireProfile,getLiveActor,readFarm,saveFarm,
     readHome,saveHome,homeView,persist,season});
-  const models=createModelHouse({season,getLiveActor,db,one,run,transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
+  const models=createModelHouse({advanceSprintFive,season,getLiveActor,db,one,run,transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
     available,coordinates,placeableById});
   function sellFurniture(account,body) {
     fields(body,['action','room','itemId','placementId','stallId','zone','unitPrice','requestId','expectedVersion']);

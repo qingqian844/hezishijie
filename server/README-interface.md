@@ -1437,3 +1437,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/gratitude-packets` 只在本人当前站台的巴拉布城西公共场景读取。packets 返回服务时间、北京日、当天抓取数、轮次、本轮已取位置、箱中数量、上次拆封和当前票据。已入箱未拆的内容不交给客户端。
 - `POST /api/gratitude-packets/action` 使用 action、scene、server、day、ticket、requestId。catch 另带 slot、fromX、fromY、toX、toY，按 864 × 296 棋盘核对起点、箱内终点和该轮空位。服务器只校验端点和实际存档，不判定完整移动轨迹。open 另带 confirmed 和 quantity，限单个或最早的至多 10 个。活动进度归角色，按站台复核原收据。
 - 奖品在抓入箱时由服务端选定。拆封时同一事务标记已拆、发放盒币及魔法栈、保存人物和收据。余额或道具栏满、写入失败保留未拆原奖。测试验证每天满 100、跨零点、半途重开、双窗口、换号、错服、旧页面、取消、失败回滚和收据重查。
+
+### 第 549 批 · 急速前进⑤个人赛
+
+- `GET /api/sprint-five` 返回本人 profile 和 five。验证当前会话的站台、场景与访问对象。step 为 0 到 153，stage 依次为 new、bubble、honeycomb、brush、ready、awarded。entry 和 award 为本人的报名与领奖收据，last 给最近一次有效进度。中央车站可办理时才给 can 与 ticket。
+- `POST /api/sprint-five/action` 只接收 action（enter 或 claim）、ticket、confirmed 为 true 和 requestId。核对原请求可读回原收据。领奖在同一事务写入记录与独立家具 local-sprint-five，仓库已满时保留可领状态。
+- sprint_five_cards 每个角色一张。sprint_five_steps 只接受原玩法事务内主动扎泡泡、收获 22000042、样板房互动实得 31000006 三种来源，按角色和关卡分别去重泡泡编号、收获收据、互动日及家具编号。客户端没有补发进度或上报数量的接口。

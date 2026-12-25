@@ -6,6 +6,20 @@ const inputQuantity=(e,value)=>{const input=e.get('.farm-purchase-input');input.
 const purchase=(e,name='草莓')=>{e.api.showMarket();label(e,'购买'+name+'种子').click();};
 async function realCatalog(){return (await import('../server/life-catalog.mjs')).lifeCatalog();}
 
+test('急速前进⑤ · 已种蜂巢先回田里，有种子选库存，没有才定位市场，全程不替玩家购买或操作田地',async()=>{
+  const catalog=await realCatalog(),id='22000042';
+  for(const mode of ['market','seeds','growing']){
+    const e=setup({catalog}),farm=makeFarm();farm.level=6;farm.seeds={'22000002':1};
+    if(mode!=='market')farm.seeds[id]=1;
+    if(mode==='growing')Object.assign(farm.plots[0],{cropId:id,seedId:id,plantedAt:Date.now()});
+    await e.load(farm);assert.ok(e.api.guideHoneycomb());
+    if(mode==='market')assert.equal(e.get('.farm-market-target').dataset.crop,id);
+    if(mode==='seeds')assert.equal(e.get('[data-crop="22000042"]').getAttribute('aria-pressed'),'true');
+    if(mode==='growing')assert.equal(e.api.visible,false);
+    assert.equal(post(e).length,0);
+  }
+});
+
 test('ordinary potato uses its reference jar in market, purchase and owned seed stock without a purchase',async()=>{
   const catalog=await realCatalog(),e=setup({catalog}),farm=makeFarm();farm.level=9;farm.seeds={'22000003':2,'22000002':1};await e.load(farm);
   const potatoJar=node=>{const jar=node.querySelector('.farm-seed-jar');assert.equal(jar.style.backgroundImage,'url("/legacy/life/episode2/seed-potato-v1.png")');assert.equal(jar.style.backgroundSize,'contain');assert.equal(jar.style.backgroundPosition,'center');};

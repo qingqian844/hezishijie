@@ -53,7 +53,7 @@ function collectModel(data,body,time){
   return {materialId:material.id,message:'找到了'+material.name+' × 1，已放入材料仓库！'};
 }
 
-export function createModelHouse({season,getLiveActor,db,one,run,transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
+export function createModelHouse({advanceSprintFive,season,getLiveActor,db,one,run,transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
   available,coordinates,placeableById}){
   db.exec(`CREATE TABLE IF NOT EXISTS home_pattern_receipts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, request_id TEXT NOT NULL,
@@ -202,7 +202,13 @@ export function createModelHouse({season,getLiveActor,db,one,run,transaction,fie
         fail(403,'MODEL_OWNER_REQUIRED','请回到自己的房间再操作。');
       const data=readHome(account);
       const result=touring?applyTour(profile,data,body):collectModel(data,body,time);
-      if(!result.replayed){saveHome(account,data,time);persist(profile);}
+      if(!result.replayed){
+        if(!touring&&result.materialId==='31000006'){
+          const fifth=advanceSprintFive?.(profile,context,'brush',body.day+'/'+body.pieceId,time);
+          if(fifth)result.message+=' 急速⑤ '+fifth.count+' / 51';
+        }
+        saveHome(account,data,time);persist(profile);
+      }
       return {profile,home:homeView(profile,data,time),serverTime:time,...result};
     });
   };

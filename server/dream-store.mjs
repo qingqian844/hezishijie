@@ -24,7 +24,7 @@ const empty=()=>({version:1,text:null,plantedAt:null,height:0,totalWater:0,total
  * POST /api/dream/action -> dreamAction(account, body)
  * Hooks run INSIDE this transaction. Never expose a client event/hook endpoint.
  */
-export function createDreamStore({activeTrial=()=>null,grantDreamMaterials,drawDreamFlight,diamonds,getLiveActor,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,grantDreamEgg,grantSignInSeeds,grantGarageGift,isItemReserved=()=>false}){
+export function createDreamStore({advanceSprintFive,activeTrial=()=>null,grantDreamMaterials,drawDreamFlight,diamonds,getLiveActor,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,grantDreamEgg,grantSignInSeeds,grantGarageGift,isItemReserved=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS dream_gardens(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS dream_receipts(id TEXT PRIMARY KEY,actor TEXT NOT NULL REFERENCES users(account),owner TEXT NOT NULL REFERENCES users(account),kind TEXT NOT NULL,day INTEGER NOT NULL,bubble_id TEXT,created_at INTEGER NOT NULL) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS dream_water_once ON dream_receipts(actor,owner,day) WHERE kind='water';
@@ -242,11 +242,13 @@ export function createDreamStore({activeTrial=()=>null,grantDreamMaterials,drawD
             data.height=Math.min(R.maxHeight,data.height+R.bubbleGrowth);data.totalPopped++;
           }
           run('INSERT INTO dream_receipts VALUES(?,?,?,?,?,?,?)',id,account,host.account,fruit?'fruit':extra?'eventPop':'pop',day,body.bubbleId,time);
+          const fifth=advanceSprintFive?.(profile,context,'bubble',body.bubbleId,time);
           if(fruit)fruits.record(fruit);
           if(event)sports=race.award(account,event,time,id,body.bubbleId,earned,extra);
           actorData.dreamValue+=earned;
           if(!own)write(account,actorData,time);
           message=fruit?'扎破了梦想泡泡！':extra?'赛时泡泡破啦！':'泡泡破啦，梦想之藤正在成长！';
+          if(fifth)message+=' 急速⑤ '+fifth.count+' / 51';
         }
       }
       prepareBubble(host.account,data,time);write(host.account,data,time);persist(profile);

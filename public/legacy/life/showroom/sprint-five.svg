@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 166 200" stroke="#70381e" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+  <linearGradient id="gold"><stop stop-color="#e78311"/><stop offset=".23" stop-color="#ffdf54"/><stop offset=".42" stop-color="#fff79f"/><stop offset=".65" stop-color="#ffd33b"/><stop offset="1" stop-color="#dc6d0f"/></linearGradient>
+  <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#d77134"/><stop offset=".55" stop-color="#9e4428"/><stop offset="1" stop-color="#662733"/></linearGradient>
+  <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#80f4eb"/><stop offset="1" stop-color="#0b9baa"/></linearGradient>
+  <g id="ear">
+   <path d="M40 38H7Q1 85 61 99L54 84Q25 74 20 52H39Z" fill="url(#gold)"/>
+   <path d="M26 87 15 127 33 119 42 135 55 95Z" fill="#ee4231"/>
+   <path d="M26 95Q44 95 49 86L41 77 23 82Z" fill="#ff8150"/>
+  </g>
+ </defs>
+ <ellipse cx="83" cy="187" rx="67" ry="10" fill="#692524" opacity=".24" stroke="none"/>
+ <use href="#ear"/><use href="#ear" transform="translate(166) scale(-1 1)"/>
+ <path d="M71 113H95V131Q96 141 117 145L123 154H43L49 145Q70 142 71 131Z" fill="url(#gold)"/>
+ <path d="M63 114H103V126H63Z" fill="#ef8426"/>
+ <path d="M29 29Q28 119 83 119Q138 119 137 29Z" fill="url(#gold)"/>
+ <path d="M40 44Q42 91 63 102" fill="none" stroke="#fff7ba" stroke-width="6"/>
+ <rect x="24" y="18" width="118" height="22" rx="8" fill="url(#gold)"/>
+ <path d="M34 26H129" stroke="#fff3a9"/>
+ <path d="M83 41 113 57V89L83 105 53 89V57Z" fill="url(#blue)" stroke="#aa5a19"/>
+ <path d="M83 48 106 61V85L83 98 60 85V61Z" fill="none" stroke="#b5fff8" stroke-width="2.5"/>
+ <path d="M94 60H75L73 73C97 63 100 91 81 89Q74 89 71 85" fill="none" stroke="#136279" stroke-width="10"/>
+ <path d="M94 59H75L73 72C97 62 100 90 81 88Q74 88 71 84" fill="none" stroke="#fff492" stroke-width="6.5"/>
+ <path d="M38 151H128L137 181H29Z" fill="url(#wood)"/>
+ <rect x="24" y="178" width="118" height="11" rx="4" fill="#ef9e2c"/>
+ <rect x="48" y="155" width="70" height="20" rx="4" fill="url(#gold)" stroke-width="3"/>
+ <path d="m83 157 3 5 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1Z" fill="#bb5f1b" stroke="none"/>
+ <path d="M56 165H67M99 165H110" stroke="#af5b19" stroke-width="3"/>
+ <path d="M49 1Q49 22 67 23 49 24 49 44 48 24 30 23 48 22 49 1Z" fill="#fffed9" stroke="#ffa726" stroke-width="2"/>
+</svg>

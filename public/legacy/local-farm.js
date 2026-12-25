@@ -1385,6 +1385,15 @@
     if(!showMarket())return false;
     marketTab='reagents';renderMarket();return true;
   }
+  function guideHoneycomb(){
+    const id='22000042';
+    if(!active||busy||!ownFarm()||!farm||drawer||modal||!knownSeed(id))return false;
+    if(farm.plots.some(plot=>plot.cropId===id)){
+      message('甜蜜蜂巢已经种下，成熟后点它收获吧！');
+      return true;
+    }
+    return farm.seeds?.[id]?showDrawer('seeds',null,id):showMarket(id);
+  }
   function showMarket(cropId){
     if(!active||busy)return false;if(!ownFarm()){message('请回自己的农场购买物品');return false;}
     marketPlot=selectedPlot;preparePanel();closeDrawer();closeModal();marketTab='seeds';
@@ -1886,7 +1895,7 @@
     root.addEventListener('box:logout',()=>{noticedTasks.clear();itemTickets.clear();leave();});
     root.addEventListener('pagehide',()=>{waterTickets.clear();boostTickets.clear();saleTickets.clear();itemTickets.clear();leave();});sceneChanged(root.BoxScenes?.current);return api;
   }
-  const api={init,showPrince,openReagents,backpackPicture,submitLesson,lessonStatus,handleHotspot,handleStageClick,handleKeydown,close:closePanels,closeModal,showDrawer,closeDrawer,showMarket,showStudy,showButterflies,showHarvest,showTasks,showWater,cancelSunWalk,refresh,setOwner,sceneChanged,get active(){return active;},get visible(){return !!(drawer||modal);},get ownerAccount(){return ownerAccount;},get trialClaimed(){return !!farm?.supplies?.claimed;}};
+  const api={init,showPrince,openReagents,backpackPicture,submitLesson,lessonStatus,handleHotspot,handleStageClick,handleKeydown,close:closePanels,closeModal,showDrawer,closeDrawer,showMarket,guideHoneycomb,showStudy,showButterflies,showHarvest,showTasks,showWater,cancelSunWalk,refresh,setOwner,sceneChanged,get active(){return active;},get visible(){return !!(drawer||modal);},get ownerAccount(){return ownerAccount;},get trialClaimed(){return !!farm?.supplies?.claimed;}};
   root.BoxFarm=api;
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window);

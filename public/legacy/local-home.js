@@ -296,6 +296,11 @@
             piece.width===width&&piece.height===height&&typeof piece.name==='string'&&!ART_IDS.includes(id))
           prizes.push({id,image,category,width,height,souvenir:true,name:piece.name});
       }
+      const sprintFive=data.sprintFivePrize;
+      if(sprintFive?.id==='local-sprint-five'&&sprintFive.name==='急速前进⑤个人赛奖杯'&&sprintFive.award===true&&
+        sprintFive.category==='decoration'&&sprintFive.image==='/legacy/life/showroom/sprint-five.svg'&&
+        sprintFive.width===83&&sprintFive.height===100&&!ART_IDS.includes(sprintFive.id))
+        prizes.push({id:sprintFive.id,name:sprintFive.name,image:sprintFive.image,category:'decoration',width:83,height:100,award:true});
       const panda=data.pandaFurniture;
       if(panda?.id==='14316'&&panda.name==='派派福熊猫沙发'&&panda.souvenir===true&&panda.category==='seating'&&
         panda.func==='changeFrame'&&panda.width===178&&panda.height===142&&panda.image==='/legacy/life/showroom/panda-sofa.svg'&&
@@ -2219,7 +2224,7 @@
           notice='冠军礼 · '+copy.name;selectOwned(wall);highlightItem(wall);return;
         }
         const item=itemById(target.itemId);
-        if(!(item?.modelId||item?.souvenir))return;
+        if(!(item?.modelId||item?.souvenir||item?.id==='local-sprint-five'))return;
         notice='';selectOwned(item);highlightItem(item);return;
       }
       if(tab==='wallpaperShop'){

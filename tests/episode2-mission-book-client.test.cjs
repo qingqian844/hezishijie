@@ -376,10 +376,12 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(rows(e).length,8);assert.equal(e.button('上一页剧情').disabled,true);
   const more=e.button('下一页剧情');assert.equal(more.disabled,false);
   first.emit('keydown',{key:'End'});
+  assert.equal(e.context.document.activeElement,e.button('急速前进⑤个人赛'));
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('寻找福蛋'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('巨坑之谜'));
-  assert.equal(rows(e).length,2);assert.equal(e.button('下一页剧情').disabled,true);
+  assert.equal(rows(e).length,3);assert.equal(e.button('下一页剧情').disabled,true);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('迷音喇叭'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
@@ -491,11 +493,23 @@ test('公民手册 · 迷音喇叭排在魔镜之后，第二页末尾的金喇�
  assert.deepEqual(clone(e.missions.state),before);
 });
 
+test('剧情任务第三页 · 急速前进⑤打开独立任务卡，翻页不触发报名',async t=>{
+ const e=await fixture(t),calls=[];e.context.BoxGame.openSprintFive=()=>calls.push('card');
+ await e.open();const before=clone(e.missions.state);
+ e.button('剧情任务').click();e.button('下一页剧情').click();e.button('下一页剧情').click();
+ e.button('急速前进⑤个人赛').click();
+ assert.equal(e.get('.tale-picture').src,'life/showroom/sprint-five.svg');
+ const old=e.button('打开任务卡');e.button('上一页剧情').click();old.click();assert.equal(calls.length,0);
+ e.button('下一页剧情').click();e.button('急速前进⑤个人赛').click();
+ const show=e.button('打开任务卡');show.click();show.click();assert.deepEqual(calls,['card']);
+ assert.deepEqual(clone(e.missions.state),before);
+});
+
 test('剧情任务第三页 · 巨坑之谜的摘要只开调查手册，回第二页后旧按钮不代选',async t=>{
  const e=await fixture(t),calls=[];e.context.BoxGame.openCrater=()=>calls.push('crater');
  await e.open();const before=clone(e.missions.state);
  e.button('剧情任务').click();e.button('下一页剧情').click();e.button('下一页剧情').click();
- assert.equal(rows(e).length,2);
+ assert.equal(rows(e).length,3);
  assert.equal(e.button('下一页剧情').disabled,true);assert.equal(e.get('.tale-selected'),e.button('巨坑之谜'));
  assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',e.get('.tale-picture').src)));
  const stale=e.button('查看手册');e.button('上一页剧情').click();stale.click();

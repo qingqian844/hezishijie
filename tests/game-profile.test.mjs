@@ -1265,6 +1265,18 @@ test('六关任务卡限定来源和身份，跳转核对房间，小游戏退�
   alt.send('zuma');assert.equal(alt.scope.frame(),alt.frame);
 });
 
+test('急速前进⑤ · 从本人任务卡去样板房找柜架，不接受旧卡、别的场景或未持有的奖杯',()=>{
+ const card='canvas/sprint-five/index.html?v=video-549';
+ for(const from of [card,'canvas/sprint/index.html?v=video-254','canvas/tetris/index.html']){
+  const {e,scope,frame,send}=sagaRoute(from,'1','sprintFive'),visits=[];
+  e.ctx.BoxScenes.scenes.mushroom1={};
+  e.ctx.BoxHome={workshopVisit:option=>visits.push(JSON.parse(JSON.stringify(option)))};
+  send('brush',{account:'wrong'});send('brush',{scene:'4'});send('cup');send('collectModel');
+  assert.equal(scope.frame(),frame);assert.deepEqual(visits,[]);
+  send('brush');assert.deepEqual(visits,from===card?[{group:'柜架'}]:[]);
+ }
+});
+
 test('急速前进 · 领奖台限本人当前卡与本人房间，普通小游戏没有回家权限',async()=>{
   const book='canvas/sprint/index.html?v=video-254',prize='canvas/sprint-prizes/index.html?v=video-254';
   for(const [from,to,action] of [[book,prize,'podium'],[prize,book,'card']]){
