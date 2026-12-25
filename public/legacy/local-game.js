@@ -3431,7 +3431,7 @@
     if(!['book','agua','west','pond','thorn','rope','tiger'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pond/index.html?v=video-307#'+entry,'青蛙公主',scene);
   }
-  const treasureUrl='canvas/treasure/index.html?v=video-517';
+  const treasureUrl='canvas/treasure/index.html?v=video-577';
   function winterRoom(){return ['1','4','5','7','9','midao','square'].includes(scene);}
   const pandaPage='canvas/panda-eggs/index.html?v=video-542';
   function openPandaEggs(entry='book'){

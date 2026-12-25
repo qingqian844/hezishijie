@@ -5,6 +5,7 @@ import {ApiError} from './auth.mjs';
 import {spiritPortrait} from './spirit-catalog.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {wetlandAction,wetlandView} from './spirit-wetland.mjs';
+import {awardGymItem} from './spirit-gym-items.mjs';
 import {grantMedicines} from './spirit-medicines.mjs';
 
 const cols=5,rows=4,tiles=cols*rows;
@@ -65,7 +66,7 @@ export function createSpiritTreasureStore({wetlandTools,diamonds,db,one,run,tran
     const current=r&&!r.done&&pets.find(pet=>pet.instanceId===r.instanceId);
     const round=r&&{id:r.id,instanceId:r.instanceId,name:current?.name||r.name,image:current?.image||r.image,done:r.done,
       digs:r.digs.map(cell=>digHint(cell,r.target)),award:!!r.award,advanced:!!r.advanced,
-      ...(r.sports&&{sports:r.sports}),
+      ...(r.sports&&{sports:r.sports}),...(r.gymDrop&&{gymDrop:r.gymDrop}),
       restartForMission:!!(task&&!r.done&&r.task!==task)};
     return {account:p.account,scene:p.scene,server:p.server,revision:data.revision,cols,rows,
       pets,round,wetland:wetlandView(bag,time),mission:!!task,canEarn:data.prizeDay<day(time)||data.prizeDay===null,
@@ -108,7 +109,9 @@ export function createSpiritTreasureStore({wetlandTools,diamonds,db,one,run,tran
           r.done=true;
           if(data.prizeDay===null||data.prizeDay<day(time)){
             const backpack=ctx.bag;
-            grantMedicines(backpack,[{id:'leaf',count:1}]);stock.write(account,backpack);
+            grantMedicines(backpack,[{id:'leaf',count:1}]);
+            r.gymDrop=awardGymItem(backpack,'treasure',r.id,time);
+            stock.write(account,backpack);
             data.prizeDay=day(time);r.award=true;
             // The receipt is for a medicine actually put in this player's
             // bag. Merely finishing a board (including lesson 1014) pays nothing.

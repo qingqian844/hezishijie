@@ -169,3 +169,68 @@ test('提交收据失败一起回滚，锁定中的短训、上课和试炼不�
  store.spiritClassroomAction(a.account,{...common('enter'),instanceId:ids[2],subject:'primary',opensAt:info.opensAt,expectedXp:0},a.context);
  assert.throws(()=>act(ticket(2)),{code:'GYM_BUSY'});
 });
+
+function climb(x,index=1){
+ const p=x.a.profile(),r=p.inventory.spirits[index],instanceId=r.instanceId;
+ if(r.hp<r.stats.maxHp||r.mp<r.stats.maxMp)x.pet({action:'rest',instanceId});
+ const tower=x.store.getSpirits(x.a.account).spirits.tower;
+ let f=x.pet({action:'startFight',instanceId,mode:'tower',week:tower.start,floor:tower.cleared+1}).fight;
+ const turn=()=>x.pet({action:'fightTurn',fightId:f.fightId,expectedTurn:f.turn,move:f.player.mp>=12?'element':'attack'});
+ for(let i=0;i<60&&f.status==='active';i++)f=turn().spirits.fight;
+ assert.equal(f.status,'won');assert.throws(turn,{code:'FIGHT_FINISHED'});
+ assert.deepEqual(f.reward.gymDrop,x.view().items.lastDrop);assert.equal(f.reward.gymDrop.id,f.fightId);
+ assert.equal(f.reward.gymDrop.floor,tower.cleared+1);return f;
+}
+function boost(m,index=0){
+ const {workoutId,readyAt,uses=0}=m.active[index];
+ return {...common('boost',m.server),workoutId,quantity:m.items.quantity,readyAt,uses};
+}
+
+test('塔胜得道具，两个坐垫各计次数，五次才抵完原时长。重复、改参和第六次不扣库存',async t=>{
+ const x=setup(t),{a,view,act,ticket}=x;
+ const call=await activityApi(t,x),post=b=>call(a,'spirits/gym/action',b);
+ const first=act(ticket(0,1,240)).receipt.workout,second=act(ticket(2,2,10)).receipt.workout;
+ assert.throws(()=>act(boost(view())),{code:'GYM_EMPTY'});
+ for(let i=1;i<=6;i++){
+  climb(x);assert.equal(view().items.quantity,i);
+ }
+ const old=boost(view()),finish=end(first);
+ for(const patch of [{quantity:-1},{readyAt:'now'},{uses:1.5},{xp:100},{saved:900000},{minutes:1}])
+  assert.throws(()=>act({...old,...patch}),{code:'GYM_FIELDS'});
+ const both=await Promise.all([post(old),post(old)]);
+ assert.deepEqual(both.map(r=>r.replayed).sort(),[false,true]);
+ assert.deepEqual(both[0].receipt,both[1].receipt);assert.equal(both[0].receipt.item.saved,48*minute);
+ assert.equal(view().items.quantity,5);assert.equal(view().active[1].readyAt,second.readyAt);
+ assert.throws(()=>act({...old,uses:1}),{code:'GYM_CONFLICT'});
+ assert.throws(()=>act({...old,requestId:randomUUID()}),{code:'GYM_STALE'});
+ for(let i=2;i<=5;i++){
+  assert.throws(()=>act(finish),{code:'GYM_EARLY'});
+  const r=act(boost(view()));
+  assert.equal(r.receipt.workout.uses,i);assert.equal(r.gym.items.quantity,6-i);
+  assert.equal(r.gym.active[0].readyAt,first.readyAt-i*48*minute);
+ }
+ assert.throws(()=>act(boost(view())),{code:'GYM_LIMIT'});
+ assert.equal(act(finish).receipt.earned,1200);
+ assert.equal(act(old).gym.items.quantity,1);
+ assert.throws(()=>act({...old,requestId:randomUUID()}),{code:'GYM_CHANGED'});
+ const last=act(boost(view()));
+ assert.equal(last.receipt.item.saved,2*minute);assert.equal(last.receipt.workout.uses,1);
+ assert.equal(act(end(second,'recall')).gym.items.quantity,0);assert.equal(view().pets[2].xp,0);
+});
+
+test('接近到点只扣一次且不越过当前时刻，已结束不扣，写收据失败不漏道具',t=>{
+ const x=setup(t),{act,ticket,db,tick,view,now}=x;
+ climb(x);climb(x);
+ const w=act(ticket()).receipt.workout;
+ tick(10*minute-1);const b=boost(view()),before=view();
+ db.exec("CREATE TRIGGER gym_item_fail BEFORE INSERT ON spirit_gym_orders BEGIN SELECT RAISE(ABORT,'no-item'); END");
+ assert.throws(()=>act(b),/no-item/);db.exec('DROP TRIGGER gym_item_fail');
+ assert.deepEqual(view(),before);const r=act(b);
+ assert.equal(r.receipt.item.saved,1);assert.equal(r.gym.active[0].readyAt,now());
+ assert.throws(()=>act(boost(view())),{code:'GYM_READY'});
+ assert.throws(()=>act(end(w,'recall')),{code:'GYM_READY'});
+ assert.equal(act(end(w)).gym.items.quantity,1);
+ const next=act(ticket()).receipt.workout;
+ tick(10*minute);assert.throws(()=>act(boost(view())),{code:'GYM_READY'});
+ assert.equal(act(end(next)).gym.items.quantity,1);assert.equal(view().pets[0].xp,100);
+});

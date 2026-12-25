@@ -23,22 +23,37 @@
  let room=null,current=null;
  const present=t=>same(t,profile())&&home(profile());
  const here=t=>current===t&&present(t);
+ function timer(w,at){
+  const n=w.uses??0,step=w.minutes*12000,when=w.startedAt+(5-n)*step;
+  return num(n)&&n<=5&&num(w.readyAt)&&
+   (n===0?w.lastBoostAt===undefined&&w.readyAt===when:
+    num(w.lastBoostAt)&&w.lastBoostAt>=w.startedAt&&w.lastBoostAt<when+step&&
+    w.lastBoostAt<=at&&w.readyAt===Math.max(w.lastBoostAt,when));
+ }
+ function validStock(stock,time){
+  const r=stock?.lastDrop;
+  return num(stock?.quantity)&&(r===null?stock.quantity===0:
+   key(r?.id)&&num(r.at)&&r.at<=time&&num(r.before)&&r.after===r.before+1&&stock.quantity<=r.after&&
+    (r.source==='treasure'||r.source==='tower'&&num(r.floor)&&r.floor>=1&&r.floor<=7));
+ }
  function workout(w,at){
   return w&&key(w.workoutId)&&key(w.instanceId)&&key(w.id)&&key(w.name)&&mat(w.slot)&&num(w.startedAt)&&
-    w.startedAt<=at&&plans.includes(w.minutes)&&w.readyAt===w.startedAt+w.minutes*minute&&
+    w.startedAt<=at&&plans.includes(w.minutes)&&timer(w,at)&&
     w.xp===w.minutes*5&&num(w.before)&&num(w.levelBefore)&&w.levelBefore>0;
  }
  function receipt(r,at){
   const w=r?.workout;
   return workout(w,at)&&r.version===1&&num(r.server)&&key(r.requestId)&&num(r.at)&&r.at>=w.startedAt&&r.at<=at&&
-   (r.action==='start'?r.at===w.startedAt:r.action==='finish'?r.at>=w.readyAt:r.action==='recall'&&r.at<w.readyAt)&&
+   (r.action==='boost'?r.at===w.lastBoostAt&&num(r.item?.after)&&r.item.before===r.item.after+1&&
+    r.item.previous===w.startedAt+(6-w.uses)*w.minutes*12000&&r.item.saved===r.item.previous-w.readyAt&&r.item.saved>0:
+    r.action==='start'?r.at===w.startedAt&&!w.uses:r.action==='finish'?r.at>=w.readyAt:r.action==='recall'&&r.at<w.readyAt)&&
    r.earned===(r.action==='finish'?w.xp:0)&&r.after===w.before+r.earned&&num(r.level)&&
    r.level>=w.levelBefore&&r.level<=34&&(r.earned||r.level===w.levelBefore);
  }
  function valid(t,result,b){
   const p=result?.profile,m=result?.gym,time=result?.serverTime;
   if(!same(t,p)||!same(t,m)||p.scene!=='spiritRoom'||m.scene!==p.scene||p.visitOwner!==p.account||
-     !num(p.revision)||p.revision<profile().revision||!num(time)||m.version!==1||![2,4].includes(m.limit)||
+     !num(p.revision)||p.revision<profile().revision||!num(time)||!validStock(m.items,time)||m.version!==1||![2,4].includes(m.limit)||
      !Array.isArray(m.plans)||m.plans.length!==3||!m.plans.every((v,i)=>v?.minutes===plans[i]&&v.xp===v.minutes*5)||
      !Array.isArray(p.inventory?.spirits)||!Array.isArray(m.pets)||!Array.isArray(m.active)||m.active.length>4||
      !m.pets.every(s=>{
@@ -59,8 +74,16 @@
   if(!receipt(r,time)||b.requestId!==r.requestId||b.server!==r.server||b.action!==r.action||
      typeof result.replayed!=='boolean'||(b.action==='start'?(b.minutes!==w.minutes||b.instanceId!==w.instanceId||
       b.slot!==w.slot||b.expectedXp!==w.before):b.workoutId!==w.workoutId))return false;
+  if(b.action==='boost'&&(r.item.before!==b.quantity||r.item.previous!==b.readyAt||w.uses!==b.uses+1))return false;
   if(result.replayed)return true;
   if(!equal(r,m.last))return false;
+  if(b.action==='boost'){
+   const prev=entry(t);
+   return prev?.workoutId===w.workoutId&&prev.instanceId===w.instanceId&&prev.slot===w.slot&&
+     prev.startedAt===w.startedAt&&prev.minutes===w.minutes&&prev.readyAt===r.item.previous&&
+     t.data.items.quantity===r.item.before&&m.items.quantity===r.item.after&&
+     m.active.some(v=>equal(v,w));
+  }
   if(b.action==='start')return m.active.some(v=>equal(v,w));
   const s=m.pets.find(v=>v.instanceId===w.instanceId);
   return equal(entry(t),w)&&s&&!s.busy&&s.id===w.id&&s.location==='storage'&&s.level===r.level&&s.xp===r.after;
@@ -147,6 +170,8 @@
  function message(r){
   const w=r.workout;
   if(r.action==='start')return label(w)+'开始锻炼，离线也会计时。';
+  if(r.action==='boost')return w.name+'已加速 '+w.uses+'/5 次，道具剩 '+r.item.after+' 个。'+
+    (w.readyAt===r.at?'可以领取经验了。':'');
   if(r.action==='recall')return w.name+'已提前回仓，未获得经验。';
   return w.name+'回到仓库，经验 +'+r.earned+'，现在是 LV'+r.level+'。';
  }
@@ -249,23 +274,32 @@
     button(t,'gym-other','换一只',()=>{t.selected=null;t.plan=null;draw(t);}));
    return;
   }
-  const ready=now(t)>=w.readyAt;
+  const ready=now(t)>=w.readyAt,used=w.uses??0,stock=t.data.items.quantity;
+  const item=el('div','gym-boost-row');
+  item.append(el('span','',ready?'锻炼完成，领取后到仓库携带。':'游戏道具「兴奋剂」× '+stock+'　已用 '+used+'/5 次'));
+  if(!ready)item.append(button(t,'gym-boost','加速',()=>ask(t,'boost',s,w),!stock||used>=5));
   const meter=el('div','gym-meter'),bar=el('div','gym-bar'),remaining=el('b','gym-clock');
   meter.append(bar);
   panel.append(el('h3','gym-heading',duration(w.minutes)+' · '+w.xp+' 经验'),meter,remaining,
-    el('p','gym-rules',ready?'锻炼完成！领取后可以去仓库携带。':'离线也计时，提前收回没有经验。'),
+    item,
     button(t,'gym-primary gym-settle',ready?'领取经验':'马上收回',()=>ask(t,ready?'finish':'recall',s,w)),
     button(t,'gym-practice','查看培养',()=>{close(t);root.BoxCompanions.openGrowth(s.instanceId);}));
   t.progress=()=>{
    const left=w.readyAt-now(t);
    remaining.textContent=left<=0?'已完成':time(left);
-   bar.style.width=Math.min(100,100*(1-left/(w.readyAt-w.startedAt)))+'%';
+   bar.style.width=Math.min(100,100*(1-left/(w.minutes*minute)))+'%';
   };
   t.progress();
  }
  function ask(t,action,s,w){
   const {instanceId,xp,location,following,preferred}=s;
   const detail=w?{workoutId:w.workoutId}:{instanceId,location,following,preferred,expectedXp:xp,minutes:t.plan,slot:t.slot};
+  if(action==='boost'){
+   Object.assign(detail,{uses:w.uses??0,quantity:t.data.items.quantity,readyAt:w.readyAt});
+   const saved=Math.max(0,Math.min(w.readyAt-now(t),w.minutes*12000));
+   t.ask={action,s,detail,text:'消耗 1 个锻炼道具，最多缩短 '+time(saved)+'。这是本次第 '+(detail.uses+1)+' 次加速。'};
+   draw(t);return;
+  }
   const reward=t.data.plans.find(p=>p.minutes===t.plan)?.xp;
   t.ask={action,s,detail,text:action==='start'?'在 '+t.slot+' 号坐垫锻炼 '+duration(t.plan)+'，完成可获 '+reward+' 经验。':
     action==='finish'?'已完成 '+duration(w.minutes)+'的锻炼，领取 '+w.xp+' 经验。':'锻炼还没结束，现在收回将获得 0 经验。'};
@@ -275,11 +309,11 @@
   const {action,detail,s,text}=t.ask;
   const cover=el('div','gym-cover'),panel=el('section','gym-confirm');
   panel.setAttribute('role','alertdialog');panel.setAttribute('aria-label','核对锻炼单');
-  const tips=action==='start'?'开始后进仓，提前收回没有经验。'+(s.following||s.preferred?'同时取消这只精灵的'+
+  const tips=action==='boost'?'本机每次缩短原时长的五分之一，最多五次。已结束不消耗，提前收回不返还。':action==='start'?'开始后进仓，提前收回没有经验。'+(s.following||s.preferred?'同时取消这只精灵的'+
     [s.following&&'跟随',s.preferred&&'首选'].filter(Boolean).join('和')+'。':''):'精灵回到仓库，需重新携带。';
   const cancel=button(t,'gym-back','再想想',()=>{t.ask=null;draw(t);});
   panel.append(art(s),el('h3','',s.name),el('p','',text),el('p','gym-rules',tips),cancel,
-   button(t,'gym-ok',action==='start'?'确认锻炼':action==='recall'?'确认收回':'确认领取',
+   button(t,'gym-ok',action==='boost'?'确认加速':action==='start'?'确认锻炼':action==='recall'?'确认收回':'确认领取',
     ()=>request(t,{version:1,server:t.server,confirmed:true,requestId:root.crypto.randomUUID(),action,...detail})));
   cover.append(panel);box.append(cover);cancel.focus?.();
  }
@@ -302,7 +336,8 @@
   if(w||t.selected)detail(t,panel,pet(t,w?w.instanceId:t.selected),w);else select(t,panel);
   const status=el('div','gym-status',t.message||'普通玩家可同时锻炼两只精灵，密使可同时锻炼四只。');
   status.setAttribute('aria-live','polite');
-  body.append(panel);box.append(body,status,el('p','gym-notes','四小时档见玩家记录，其他时长与各档经验为本机配置。'));
+  body.append(panel);box.append(body,status,el('p','gym-notes',w?'试炼之塔每层胜利、每日草地寻宝首奖各得一个锻炼道具。掉落数量与加速幅度为本机配置。':
+    '道具 × '+t.data.items.quantity+'　·　四小时档见玩家记录，其他时长与各档经验为本机配置。'));
   const clocks=Array.from(box.querySelectorAll('[data-ready]')).filter(n=>Number(n.dataset.ready)>now(t));
   t.update=()=>{
    if(!t.ask&&clocks.some(n=>Number(n.dataset.ready)<=now(t)))return draw(t);

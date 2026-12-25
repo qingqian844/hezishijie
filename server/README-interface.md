@@ -1587,3 +1587,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/spirits/gym 要求会话在线且在本人精灵小屋，返回 profile、serverTime 和 gym。plans 是可选时长及经验，limit 是同时锻炼的上限，active 为独立的坐垫及到期时刻。精灵小屋读回自己的进度，访客仍通过原有展台查看公开形象。
 - POST /api/spirits/gym/action 共用 version 1、server、requestId 和 confirmed。start 传 slot、minutes、instanceId、expectedXp、location、following、preferred。按实例核对位置、经验、首选、跟随与忙碌状态。进入 storage，在 spirit_state.training 中新增 kind 为 gym 的任务。共享精灵占用和自愿陪练，旧版 finishTraining 不能结算锻炼单。
 - recall 与 finish 均传 workoutId。前者只允许到期前使用且经验为零，到点后只可用后者。切站后在本人小屋可以按原单操作。密使资格结束仍保留已开的任务，领取前继续占位。锻炼状态、精灵档案和 spirit_gym_orders 回执在同一事务写入，重试同单只回原回执和当前状态。
+
+### 精灵锻炼道具（第 577 批）
+
+- 试炼之塔胜利的 fight.reward.gymDrop 与精灵寻宝 round.gymDrop 在原结算事务发放。source 为 tower 或 treasure，id 分别对应 fightId 或 round.id，记录时间和发放前后数量。寻宝复用每日首次命中资格，重看旧收据不补发。药品与分榜独立。
+- GET /api/spirits/gym 增加 gym.items.quantity 和 lastDrop，已有的锻炼单缺少 uses 按零处理。POST /api/spirits/gym/action 的 boost 沿用本人小屋、同站台和原单校验，另传 workoutId、quantity、uses、readyAt。核对单号、当前库存、使用次数和时间，扣一个道具并更新该精灵的 readyAt、uses、lastBoostAt。其他坐垫不变。
+- 回执 item 含 before、after、previous 和实际缩短的毫秒 saved。到点、零库存、过期报价、超过五次或写入失败不扣道具。同一 requestId 重试查回原单。加速至到点也要调用 finish 才发经验。

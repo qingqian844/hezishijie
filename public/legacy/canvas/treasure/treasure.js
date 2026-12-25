@@ -73,7 +73,7 @@
   function render(){
     $('destination').textContent='湿地寻宝';
     const {round:r,pets,cols,rows}=state;
-    $('prize').textContent=state.canEarn?'今日首次找到宝藏送青草露 × 1':'今日青草露已领 · 仍可完成任务';
+    $('prize').textContent=state.canEarn?'今日首奖 · 青草露和锻炼道具各 1':'今日青草露已领 · 仍可完成任务';
     if(state.sportsTreasure&&state.canEarn)$('prize').textContent+=' · 友谊之钻 +20';
     if(!r)return choose();
     content.replaceChildren();
@@ -97,6 +97,12 @@
     if(r.done){
       const p=article('找到宝藏了！',r.name+' 和你一起挖了 '+r.digs.length+' 次。\n'+
         (r.award?'青草露 × 1 已放入精灵背包。':'今天的青草露已经领过啦。'),r.award?herb:gift);
+      if(r.gymDrop){
+        const d=r.gymDrop;
+        if(!r.award||d.id!==r.id||d.source!=='treasure'||!Number.isSafeInteger(d.before)||d.before<0||d.after!==d.before+1)
+          throw Error('道具收据有变化，请重新读取。');
+        p.append(make('b','锻炼道具 +1 · 回小屋点哑铃','gym-drop'));
+      }
       if(r.sports){
         const s=r.sports;
         if(!r.award||s.source!==r.id||s.itemId!=='60014'||s.kind!=='treasure'||s.amount!==20||

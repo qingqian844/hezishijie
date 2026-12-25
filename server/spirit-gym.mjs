@@ -1,5 +1,6 @@
 import {ApiError} from './auth.mjs';
 import {SPIRIT_BY_ID,SPIRIT_RULES,spiritPortrait} from './spirit-catalog.mjs';
+import {gymItems,gymTimer,useGymItem} from './spirit-gym-items.mjs';
 import {requireNursery} from './spirit-challenge.mjs';
 
 // 7k7k 504463 and forum 397662. A four hour session is documented in
@@ -8,7 +9,7 @@ const plans=Object.freeze([10,60,240].map(minutes=>Object.freeze({minutes,xp:min
 const minute=60000,version=1;
 const common=['action','requestId','version','confirmed','server'];
 const begin=[...common,'slot','minutes','instanceId','expectedXp','location','following','preferred'];
-const end=[...common,'workoutId'];
+const end=[...common,'workoutId'],boost=[...end,'quantity','uses','readyAt'];
 const num=v=>Number.isSafeInteger(v)&&v>=0;
 const key=v=>typeof v==='string'&&v.length>0&&v.length<=100;
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(v);
@@ -16,8 +17,9 @@ const fail=(code,msg,status=409)=>{throw new ApiError(status,'GYM_'+code,msg);};
 const plan=m=>plans.find(p=>p.minutes===m);
 const isMat=n=>Number.isInteger(n)&&n>=1&&n<=4;
 function fields(b){
- const start=b?.action==='start',form=start?begin:end;
- if(!b||(!start&&!['finish','recall'].includes(b.action))||!uuid(b.requestId)||b.version!==version||
+ const start=b?.action==='start',form=start?begin:b?.action==='boost'?boost:end;
+ if(!b||(!start&&!['finish','recall','boost'].includes(b.action))||!uuid(b.requestId)||b.version!==version||
+    b.action==='boost'&&(!num(b.quantity)||!num(b.uses)||!num(b.readyAt))||
     b.confirmed!==true||!num(b.server)||!b.server||Object.keys(b).some(k=>!form.includes(k))||
     (start?(!key(b.instanceId)||!isMat(b.slot)||!plan(b.minutes)||!num(b.expectedXp)||
       !['storage','bag'].includes(b.location)||typeof b.following!=='boolean'||typeof b.preferred!=='boolean'):!key(b.workoutId)))
@@ -25,8 +27,8 @@ function fields(b){
  return JSON.stringify(form.map(k=>b[k]));
 }
 const workouts=data=>data.training.filter(task=>task.kind==='gym');
-function snapshot({workoutId,instanceId,id,name,slot,minutes,startedAt,readyAt,xp,before,levelBefore}){
- return {workoutId,instanceId,id,name,slot,minutes,startedAt,readyAt,xp,before,levelBefore};
+function snapshot({workoutId,instanceId,id,name,slot,minutes,startedAt,readyAt,xp,before,levelBefore,uses,lastBoostAt}){
+ return {workoutId,instanceId,id,name,slot,minutes,startedAt,readyAt,xp,before,levelBefore,...(uses&&{uses,lastBoostAt})};
 }
 
 export function createSpiritGym({db,now,transaction,uuid:nextId,read,write,requireProfile,getLiveActor,persist,
@@ -60,7 +62,7 @@ export function createSpiritGym({db,now,transaction,uuid:nextId,read,write,requi
   }));
   const active=workouts(data).map(snapshot).sort((a,b)=>a.slot-b.slot);
   return {profile,serverTime:time,gym:{account,scene,server,version,limit:limit(account,time),plans,
-    pets,active,last:data.lastWorkout??null},...extra};
+    pets,active,items:gymItems(data),last:data.lastWorkout??null},...extra};
  }
  function getSpiritGym(account,ctx){
   return transaction(()=>{const p=here(account,ctx);return view(p,state(p),now());});
@@ -87,14 +89,18 @@ export function createSpiritGym({db,now,transaction,uuid:nextId,read,write,requi
   data.training.push(task);
   return {workout:snapshot(task),earned:0,after:r.xp,level:r.level};
  }
- function finish(p,data,time,b){
+ function update(p,data,time,b){
   const task=workouts(data).find(t=>t.workoutId===b.workoutId);
   if(!task)fail('CHANGED','这次锻炼已结束，请重读坐垫。');
   const r=p.inventory.spirits.find(row=>row.instanceId===task.instanceId);
   const offer=plan(task.minutes);
   if(!r||r.location!=='storage'||r.id!==task.id||r.xp!==task.before||r.level!==task.levelBefore||
-     !offer||task.xp!==offer.xp||task.readyAt!==task.startedAt+task.minutes*minute||!num(task.before+task.xp))
+     !offer||task.xp!==offer.xp||!gymTimer(task)||!num(task.before+task.xp))
    fail('DATA','精灵与原锻炼单不符，请核对存档。');
+  if(b.action==='boost'){
+   const item=useGymItem(data,task,b,time);
+   return {workout:snapshot(task),earned:0,after:r.xp,level:r.level,item};
+  }
   const ready=time>=task.readyAt;
   if(!ready&&b.action==='finish')fail('EARLY','锻炼还没结束。');
   if(ready&&b.action==='recall')fail('READY','锻炼已完成，请领取经验。');
@@ -110,7 +116,7 @@ export function createSpiritGym({db,now,transaction,uuid:nextId,read,write,requi
    if(old&&intent!==old.intent)fail('CONFLICT','此编号已用于另一张锻炼单。');
    const data=state(p),time=now();
    if(old)return view(p,data,time,{receipt:JSON.parse(old.receipt),replayed:true});
-   const outcome=action==='start'?start(p,data,time,b):finish(p,data,time,b);
+   const outcome=action==='start'?start(p,data,time,b):update(p,data,time,b);
    const receipt={requestId,version,action,server,at:time,...outcome};
    data.lastWorkout=receipt;
    write(account,data);persist(p);

@@ -141,3 +141,22 @@ test('寻宝跟随所选个体的进化形态，同种伙伴、已完成地图�
   store.spiritAction(a.account,{action:'changeLook',instanceId:'pet-3',appearance:2,expectedRevision:store.getProfile(a.account).revision});
   assert.ok(get().round.image.endsWith('storm.svg'));
 });
+
+test('草地每天随青草露首次找到锻炼道具，重看和再挖无额外道具',t=>{
+ const x=board(t),{a,get,store,tick}=x;
+ const inventory=()=>store.getSpiritGym(a.account,a.context).gym.items;
+ const search=()=>{
+  let m=x.act(start(get())),req;
+  while(!m.round.done){req=dig(m,next(m));m=x.act(req);}
+  const after=inventory(),again=x.act(req);
+  assert.ok(again.replayed);assert.deepEqual(again.round,m.round);assert.deepEqual(inventory(),after);
+  return m.round;
+ };
+ const first=search();
+ assert.ok(first.award);assert.deepEqual(inventory().lastDrop,first.gymDrop);assert.equal(first.gymDrop.id,first.id);
+ assert.equal(first.gymDrop.source,'treasure');assert.equal(inventory().quantity,1);
+ assert.equal(search().gymDrop,undefined);assert.equal(inventory().quantity,1);
+ tick(86400000);const nextDay=search();
+ assert.equal(nextDay.gymDrop.before,1);assert.equal(nextDay.gymDrop.after,2);
+ assert.equal(inventory().quantity,2);
+});

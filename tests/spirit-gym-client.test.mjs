@@ -8,7 +8,7 @@ import {sceneActivity} from './helpers/scene-activity.mjs';
 
 const {dom,settle}=fixture;
 const source=readFileSync(new URL('../public/legacy/local-spirit-gym.js',import.meta.url),'utf8');
-function ui(t){
+function ui(t,items=0){
  const x=sceneActivity(t),{actors,store,db}=x;
  const a=x.player('小橙','home'),{account,context}=a;
  actors.set(account,{account,scene:'spiritRoom',server:1,owner:account,sessionId:context.sessionId});
@@ -19,6 +19,11 @@ function ui(t){
  const p=a.profile();p.inventory.spirits[0].evolution=1;p.inventory.spirits[0].xp=400;
  db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),account);
  store.getSpirits(account);
+ if(items){
+  const state=JSON.parse(db.prepare('SELECT data FROM spirit_state WHERE account=?').get(account).data);
+  state.gymItems={quantity:items,lastDrop:{source:'treasure',id:randomUUID(),at:x.now(),before:items-1,after:items}};
+  db.prepare('UPDATE spirit_state SET data=? WHERE account=?').run(JSON.stringify(state),account);
+ }
  const {document,Element,Events}=dom(),root=new Events(),calls=[],updates=[];
  Object.defineProperty(Element.prototype,'isConnected',{get(){return document.body.contains(this);}});
  Element.prototype.focus=function(){document.activeElement=this;};
@@ -89,4 +94,25 @@ test('档案、计划、精灵和订单任一处不符都不展示成功',async 
   assert.equal(e.updates.length,1);assert.equal(e.get('.gym-status'),null);e.click('.gym-retry');
  }
  await e.reply(e.result());assert.equal(e.updates.length,2);assert.ok(e.get('.gym-clock'));
+});
+
+test('锻炼加速须确认，库存、次数或新时间不一致均不采纳，重试复用原单',async t=>{
+ const e=ui(t,1);await e.open();e.begin();e.click('.gym-ok');
+ await e.reply(e.result());assert.match(e.get('.gym-boost-row').textContent,/× 1/);
+ e.click('.gym-boost');assert.match(e.get('.gym-confirm').textContent,/00:02:00/);
+ e.click('.gym-back');assert.equal(e.read().gym.items.quantity,1);
+ e.click('.gym-boost');e.click('.gym-ok');const original=e.calls.at(-1).options.body;
+ const real=e.result();
+ for(const change of [
+  r=>r.gym.items.quantity=1,r=>r.receipt.item.saved=1,r=>r.receipt.workout.uses=3,
+  r=>r.gym.active[0].readyAt--,r=>r.gym.last.workout.workoutId=randomUUID(),r=>r.gym.active[0].lastBoostAt++
+ ]){
+  const bad=structuredClone(real);change(bad);await e.reply(bad);
+  assert.equal(e.updates.length,2);assert.ok(e.get('.gym-retry'));
+  e.click('.gym-retry');assert.deepEqual(e.calls.at(-1).options.body,original);
+ }
+ await e.reply(e.result());
+ assert.equal(e.updates.length,3);assert.equal(e.get('.gym-clock').textContent,'00:08:00');
+ assert.match(e.get('.gym-status').textContent,/原回执/);assert.equal(e.get('.gym-boost').disabled,true);
+ assert.equal(e.read().gym.items.quantity,0);
 });

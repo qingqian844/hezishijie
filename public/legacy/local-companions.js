@@ -1967,7 +1967,7 @@
       },!can());
     }
     if(!active&&gate)challengeRest(selected,locked,ready,context,token);
-    panel.append(make('p','spire-rule','每周一 00:00 重置 · 中途离开保留层数 · 不占试炼次数，不享双倍经验'),statusText());
+    panel.append(make('p','spire-rule','每周一重置 · 本机每层胜利得 1 个锻炼道具 · 不占试炼次数，不享双倍经验'),statusText());
     renderDecision();
   }
   function bossReason(event){
@@ -2480,7 +2480,7 @@
         (reward.hunt?'\n寻蛋第 '+reward.wins+' 次胜利':reward.repeat?'\n争霸赛复战':'\n光点 '+reward.won+'/'+reward.total+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':''))+
         (reward.hunt&&!reward.drop?'\n还没找到蛋，可以再战':reward.drop!==undefined?'\n'+mirrorLootText(reward.drop):'')+
         (reward.sports?'\n活力丝带 +'+reward.sports.amount:reward.repeat?' · 赛段已结束':''):
-        reward?.floor?'\n'+(reward.top?'登顶成功':'通过第 '+reward.floor+' 层')+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':''):reward?.eggId?'\n老精灵蛋 · '+reward.name:reward?'\n获得 '+reward.xp+' 经验 · '+reward.coins+' 盒币'+(reward.limited?'（今日奖励已达上限）':''):'';
+        reward?.floor?'\n'+(reward.top?'登顶成功':'通过第 '+reward.floor+' 层')+' · '+reward.xp+' 经验'+(reward.bottle?'\n精灵活力瓶 ×1':'')+(reward.gymDrop?.source==='tower'&&reward.gymDrop.id===fight.fightId&&reward.gymDrop.floor===reward.floor?'\n锻炼道具 ×1':''):reward?.eggId?'\n老精灵蛋 · '+reward.name:reward?'\n获得 '+reward.xp+' 经验 · '+reward.coins+' 盒币'+(reward.limited?'（今日奖励已达上限）':''):'';
       const seal=fight.shrine?.acquired,minoFight=fight.shrine?.mino;
       const progress=!minoFight?'':fight.status!=='won'?'回山洞继续营救':
         minoFight.leader?(spiritState?.mino?.state==='chest'?'回山洞开启大宝箱':'头领已败，回山洞选宫殿'):

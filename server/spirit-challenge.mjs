@@ -1,5 +1,6 @@
 // The archived August notice specifies the nursery, noon–15:00 and
 // a classic egg. Daily rotation, combat tuning and first-win limit are local.
+import {awardGymItem} from './spirit-gym-items.mjs';
 import {grantMedicines,TASK_KIT} from './spirit-medicines.mjs';
 import {ApiError} from './auth.mjs';
 import {CLASSICS,SPIRIT_BY_ID,spiritStats} from './spirit-catalog.mjs';
@@ -82,5 +83,6 @@ export function winTower(data,f,earn){
   const {floor,xp,bottle}=gate;
   if(bottle)grantMedicines(data,TASK_KIT);
   data.towerRun={start,cleared:floor,record:Math.max(record,floor),fightId:f.fightId,lastWin:f.endedAt};
-  f.reward={floor,xp,levels:earn(xp),bottle,top:floor===route.length};
+  const gymDrop=awardGymItem(data,'tower',f.fightId,f.endedAt,floor);
+  f.reward={floor,xp,levels:earn(xp),bottle,top:floor===route.length,gymDrop};
 }
