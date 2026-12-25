@@ -959,3 +959,129 @@ test('农场邻居按等级相近优先，最多六人，重试不延长，过�
   assert.equal(x.store.getFarmNeighbors(a.account,{sessionId:second.sessionId}).own.until,0);
   assert.ok(get(peers[0]).neighbors.every(n=>n.name!=='晴天'));
 });
+
+async function careVisit(t){
+  const x=await fixture(t),a=x.user('晴莓小院'),b=x.user('星雨农庄'),c=x.user('一片叶子');
+  const cropId='22000001';
+  x.friends(a,b);x.friends(c,b);
+  await x.request(b,{action:'buy',cropId,quantity:4});
+  for(const plot of [0,1])assert.equal((await x.request(b,{action:'sow',cropId,plot})).status,200);
+  atFarm(x,a,b);atFarm(x,c,b);
+  const field=x.store.getFarm(b.account).farm;
+  const order=(action='friendWater',plot=0,user=a)=>({action,owner:b.account,server:x.live.get(user.account).server,
+    plot,cropId,plantedAt:field.plots[plot].plantedAt,requestId:randomUUID()});
+  const noWrite=async(user,body,status,code)=>{
+    const before=x.snapshot(),r=await x.request(user,body);
+    assert.equal(r.status,status,JSON.stringify(r.body).slice(0,120));
+    if(code)assert.equal(r.body.code,code);
+    assert.equal(x.snapshot(),before);
+  };
+  return {x,a,b,c,field,order,noWrite};
+}
+
+test('好友农场 · 两盆棉花的三次照料只扣访客水和阳光，原主照常收获，水晶可召唤灰蝶',async t=>{
+  const {x,a,b,field,order,noWrite}=await careVisit(t);
+  const events=()=>x.db.prepare('SELECT * FROM farm_task_events ORDER BY rowid').all();
+  const tasks=events();
+  x.patchFarm(b,{water:0,sun:0,magicCrystals:7});
+  const view=await x.request(a,undefined,'/api/farm?owner='+b.account);
+  assert.equal(view.body.readOnly,true);
+  assert.equal(view.body.viewerResources.water,8);assert.equal(view.body.viewerResources.sun,8);
+  let water=8,sun=8,earned=0;
+  for(const body of [order(),order('friendSun'),order('friendWater',1)]){
+    const {status,body:paid}=await x.request(a,body),isWater=body.action==='friendWater';
+    assert.equal(status,200);
+    const p=paid.targetFarm.plots[body.plot],r=paid.friendCare;
+    assert.ok(p[isWater?'watered':'sunned']);assert.equal(p.readyAt,r.readyAt);
+    assert.equal(r.readyBefore-r.readyAt,27000);
+    if(isWater)water--;else sun--;
+    assert.equal(r.before,r.after+1);assert.equal(r.crystalsBefore,earned);
+    assert.equal(r.crystalsAfter,++earned);
+    for(const store of [paid.viewerResources,paid.farm]){
+      assert.equal(store.water,water);assert.equal(store.sun,sun);assert.equal(store.magicCrystals,earned);
+    }
+    assert.equal(paid.targetFarm.water,0);assert.equal(paid.targetFarm.sun,0);
+    assert.equal(paid.targetFarm.magicCrystals,7);assert.equal(paid.targetFarm.xp,field.xp);
+    assert.equal(paid.farm.plots[0].cropId,null);assert.equal(paid.farm.xp,0);
+    assert.equal(paid.requestId,body.requestId);assert.equal(paid.replayed,false);
+  }
+  assert.deepEqual(events(),tasks);
+  const rows=x.db.prepare("SELECT * FROM farm_receipts WHERE action IN ('friendWater','friendSun')").all();
+  assert.equal(rows.length,3);assert.ok(rows.every(r=>r.actor===a.account&&r.owner===b.account&&r.crystal_delta===1));
+  await noWrite(b,{action:'water',plot:0},409,'CARE_ALREADY_DONE');
+  atFarm(x,a);
+  const summon=await x.request(a,{action:'summonButterfly',kind:'blue'});
+  assert.equal(summon.status,200);assert.equal(summon.body.farm.magicCrystals,0);
+  assert.equal(summon.body.butterfly.kind,'blue');
+  x.advance(126000);
+  const harvest=await x.request(b,{action:'harvest',plot:0});
+  assert.equal(harvest.body.harvest.quantity,13);assert.equal(harvest.body.farm.magicCrystals,7);
+  assert.equal(harvest.body.farm.plots[1].ready,false);
+  assert.deepEqual(x.reopen().getFarm(a.account,b.account).farm.produce,{'22000001':13});
+});
+
+test('好友农场 · 同一滴水只算一次，来客和主人共用状态，重开后可核对旧收据',async t=>{
+  const {x,a,b,c,order,noWrite}=await careVisit(t),body=order();
+  const res=await Promise.all([x.request(a,body),x.request(a,body)]);
+  assert.deepEqual(res.map(r=>r.status),[200,200]);assert.deepEqual(res.map(r=>r.body.replayed).sort(),[false,true]);
+  const receiptId=res[0].body.receiptId;assert.equal(res[1].body.receiptId,receiptId);
+  await noWrite(a,order(),409,'CARE_ALREADY_DONE');
+  await noWrite(c,order('friendWater',0,c),409,'CARE_ALREADY_DONE');
+  const owner=await x.request(b,{action:'sun',plot:0});assert.equal(owner.status,200);
+  await noWrite(a,order('friendSun'),409,'CARE_ALREADY_DONE');
+  for(const changed of [{action:'friendSun'},{plot:1},{cropId:strawberry},{plantedAt:body.plantedAt+1}])
+    await noWrite(a,{...body,...changed},409,'FARM_CARE_CONFLICT');
+  assert.equal((await x.request(a,order('friendWater',1))).status,200);
+  x.advance(180000);await x.request(b,{action:'harvest',plot:0});
+  await x.request(b,{action:'sow',cropId:body.cropId,plot:0});
+  const open=x.reopen(),r=open.farmAction(a.account,body,a.context);
+  assert.ok(r.replayed);assert.equal(r.receiptId,receiptId);assert.equal(r.friendCare.crystalsAfter,1);
+  assert.equal(r.farm.magicCrystals,2);assert.equal(r.targetFarm.magicCrystals,1);
+  assert.equal(r.targetFarm.plots[0].watered,false);
+  await noWrite(a,order(),409,'FARM_PLANT_CHANGED');
+  await noWrite(c,order('friendSun',1,c),409,'CROP_ALREADY_READY');
+  x.store.removeFriend(a.account,b.account);
+  await noWrite(a,body,403,'VISIT_FORBIDDEN');
+});
+
+test('好友农场 · 只接受当前好友、本人会话、匹配房间和原株，换种同一毫秒也要重选',async t=>{
+  const {x,a,b,order,noWrite}=await careVisit(t),body=order(),who=x.live.get(a.account);
+  for(const bad of [{owner:a.account},{scene:'1'},{server:who.server+1},{teamId:3},{sessionId:'elsewhere'}]){
+    x.live.set(a.account,{...who,...bad});
+    await noWrite(a,body,409,'FARM_VISIT_ROOM');
+  }
+  x.live.set(a.account,who);
+  atFarm(x,a);x.live.set(a.account,who);
+  await noWrite(a,body,409,'FARM_VISIT_ROOM');atFarm(x,a,b);
+  await noWrite(a,{...body,owner:a.account},403,'FARM_VISIT_REQUIRED');
+  await noWrite(a,{...body,server:body.server+1},409,'FARM_VISIT_ROOM');
+  for(const bad of [{crystals:9},{owner:undefined},{kind:'sun'},{server:String(body.server)},{plot:-1},
+    {plot:0.1},{plantedAt:undefined},{requestId:'x'},{cropId:''},{quantity:3},{action:'water'}])
+    await noWrite(a,{...body,...bad},400);
+  for(const bad of [{plot:5},{plot:3},{cropId:strawberry},{plantedAt:body.plantedAt-1}])
+    await noWrite(a,{...body,...bad},409,'FARM_PLANT_CHANGED');
+  const {plot,cropId,plantedAt}=body;
+  assert.equal((await x.request(b,{action:'remove',plot,cropId,plantedAt})).status,200);
+  const sow=await x.request(b,{action:'sow',plot,cropId});
+  assert.ok(sow.body.planting.plantedAt>plantedAt);
+  await noWrite(a,body,409,'FARM_PLANT_CHANGED');
+  x.store.blockFriend(b.account,a.account);
+  await noWrite(a,{...body,plantedAt:sow.body.planting.plantedAt},403,'VISIT_FORBIDDEN');
+});
+
+test('好友农场 · 资源或水晶额度不足、特殊作物、另一家存档失败均不改变双方',async t=>{
+  const {x,a,b,order,noWrite}=await careVisit(t);
+  x.patchFarm(a,{water:0,sun:0});
+  for(const body of [order(),order('friendSun')])await noWrite(a,body,409,'RESOURCE_EMPTY');
+  x.patchFarm(a,{water:2,sun:2,magicCrystals:LIFE_RULES.maxCrystals});
+  await noWrite(a,order(),409,'CRYSTAL_CAPACITY');
+  x.patchFarm(a,{magicCrystals:0});
+  x.db.exec(`CREATE TRIGGER stop_helper_test BEFORE UPDATE ON farms WHEN OLD.account='${b.account}'
+    BEGIN SELECT RAISE(ABORT,'test write failed'); END`);
+  const before=x.snapshot();
+  assert.throws(()=>x.store.farmAction(a.account,order(),a.context),/test write failed/);
+  assert.equal(x.snapshot(),before);x.db.exec('DROP TRIGGER stop_helper_test');
+  const plots=JSON.parse(x.db.prepare('SELECT data FROM farms WHERE account=?').get(b.account).data).plots;
+  plots[0].cropId='christmas-cabin';x.patchFarm(b,{plots});
+  await noWrite(a,{...order(),cropId:plots[0].cropId},403,'FARM_CARE_SPECIAL');
+});

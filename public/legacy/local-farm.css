@@ -22,7 +22,7 @@
 .farm-crystals[data-long=true]{font-size:13px}
 .farm-crystals[data-long=true] .farm-gem-icon{width:24px}
 .farm-tool-image{display:inline-block;flex:none;width:39px;height:39px;background:url('/legacy/life/tools.png') 0 50%/300% 100% no-repeat;vertical-align:middle;pointer-events:none}
-.farm-visitor{position:absolute;left:115px;bottom:-18px;padding:2px 9px;border-radius:9px;background:#795319;font-size:10px;color:#fff0bc;text-shadow:0 1px #714a25}
+.farm-visitor{position:absolute;left:495px;top:38px;width:213px;line-height:16px;text-align:center;border-radius:9px;background:#795319;font-size:12px;color:#fff0bc;text-shadow:0 1px #714a25;pointer-events:none}
 .farm-loading{position:absolute;left:252px;top:20px;color:#fff0bc}
 /* Keep the field's plot depths below scene actors; farm controls stay above. */
 .farm-field{position:absolute;inset:0;pointer-events:none;z-index:90}
@@ -133,6 +133,9 @@ body.box-farm-active #mySpirit{z-index:99}
 .farm-yield{font-size:12px;line-height:22px;margin:0}
 .farm-plant-actions{display:flex;align-items:center;justify-content:center;gap:15px;min-height:58px;margin-top:16px}
 .farm-readonly{font-size:13px}
+.farm-help-stock{margin:8px 0 3px;font-weight:700;color:#365c19}
+.farm-help-note{margin:0;line-height:18px;font-size:12px;color:#725013}
+.farm-plant-actions .farm-help{min-width:146px;height:48px;white-space:nowrap}
 .farm-advanced-icon{display:inline-block;width:46px;height:46px;flex:none;background:url('/legacy/life/advanced-tools.png') 0 50%/400% 100% no-repeat;vertical-align:middle;pointer-events:none}
 .farm-crystal-icon{background-position:0 50%}.farm-butterfly-icon{background-position:33.333333% 50%}.farm-study-icon{background-position:66.666667% 50%}.farm-tap-icon{background-position:100% 50%}
 .farm-crop-pages{position:absolute;left:676px;right:76px;top:32px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:12px;font-weight:700;color:#fff3ca}
@@ -741,7 +744,11 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-pollen-guide{cursor:pointer;border:1px solid #8d6025;border-radius:13px;background:#fff8cb;color:#684016;font-size:13px;padding:3px 12px}
 .farm-pollen-guide:is(:hover,:focus-visible){background:#ebf99a}
 
-.box-farm-active #socialVisitBanner{left:78px;top:57px;max-width:269px}
+/* The first planting sits directly below the old wide visit banner.
+   The name is already on the header. Keep the full text for screen readers. */
+.box-farm-active #socialVisitBanner{left:78px;top:57px;max-width:175px}
+.box-farm-active #socialVisitBanner span{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+.box-farm-active #socialVisitBanner .social-return{min-width:116px;font-size:14px}
 .box-farm-active:has(.farm-drawer) #mapContainer .social-friend-notice{bottom:224px}
 .farm-visit-receipt{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);z-index:592;display:grid;grid-template-columns:1fr 1fr;gap:5px 18px;padding:10px 18px 9px;white-space:nowrap;pointer-events:none;background:linear-gradient(#fffbdc,#ffe899);border:3px solid #965119;border-radius:19px;box-shadow:inset 0 0 0 3px #fff8c0,0 4px #7c4815,0 8px 18px #69401b50;color:#66370c;text-align:center}
 .farm-visit-receipt b,.farm-visit-receipt small{grid-column:1/-1}

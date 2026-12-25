@@ -1091,3 +1091,87 @@ test('麋鹿的心愿 · 不完整的配方、日期、库存或期限不显示�
   await e.load(field);assert.equal(label(e,'麋鹿的心愿'),undefined);assert.equal(e.requests.length,2);
  }
 });
+
+async function enterForCare({water=1,sun=0,live=true}={}){
+  const e=setup(),host='TEST-2',owner={account:host,name:'小农夫'},server=20;
+  const room={scene:'farm',owner:host,server};
+  const bag={water,sun,magicCrystals:2,butterflies:[]};
+  e.context.BoxOnline={ready:live,room};Object.assign(e.profile,{server,visitOwner:host});
+  const field={...makeFarm(),owner,magicCrystals:777};
+  const cropId='22000002',plantedAt=99000,readyAt=144000;
+  Object.assign(field.plots[0],{cropId,plantedAt,readyAt,needsWater:true,needsSun:true});
+  await e.load({...makeFarm(),...bag});e.api.setOwner(host);await settle();
+  e.ack(e.requests.at(-1),field,{readOnly:true,viewerResources:bag});await settle();
+  const posts=()=>e.requests.filter(r=>r.options?.method==='POST');
+  const answer=request=>{
+    const viewerResources={...bag,water:water-1,magicCrystals:3};
+    const targetFarm=structuredClone(field);
+    Object.assign(targetFarm.plots[0],{watered:true,needsWater:false,readyAt:140000});
+    return {profile:{...e.profile},farm:{...makeFarm(),...viewerResources},viewerResources,targetFarm,
+      serverTime:100001,receiptId:'help-1',requestId:request.options.body.requestId,replayed:false,
+      message:'帮好友浇了水，魔法水晶 +1',
+      friendCare:{owner:host,server,plot:0,cropId,plantedAt,kind:'water',before:water,after:water-1,
+        crystalsBefore:2,crystalsAfter:3,readyBefore:readyAt,readyAt:140000}};
+  };
+  return {e,room,host,posts,answer,bag,field,click:()=>e.get('.farm-quick-water').click(),
+    waterButton:()=>label(e,'帮好友给草莓浇水'),sunButton:()=>label(e,'帮好友给草莓播撒阳光')};
+}
+
+test('好友农场 · 先看消耗再浇水，访客资源与主人分开显示，回执前不扣水不加水晶',async()=>{
+  const {e,click,waterButton,sunButton,posts,answer}=await enterForCare();
+  assert.equal(e.get('.farm-crystals').textContent,'2');assert.equal(e.get('.farm-water').textContent,'1');
+  click();assert.equal(posts().length,0);assert.ok(e.get('.farm-help-note').textContent.includes('自己的水'));
+  assert.equal(sunButton().disabled,true);assert.equal(waterButton().disabled,false);
+  assert.equal(e.get('.farm-remove'),null);assert.equal(e.get('.farm-boost'),null);
+  const control=waterButton();control.click();control.click();
+  assert.equal(posts().length,1);const req=posts()[0],{requestId}=req.options.body;
+  assert.match(requestId,/^[0-9a-f-]{36}$/);
+  assert.deepEqual({...req.options.body},{action:'friendWater',owner:'TEST-2',server:20,
+    plot:0,cropId:'22000002',plantedAt:99000,requestId});
+  assert.equal(e.get('.farm-water').textContent,'1');assert.ok(waterButton().disabled);
+  req.resolve(answer(req));await settle();
+  assert.equal(e.get('.farm-crystals').textContent,'3');assert.equal(e.get('.farm-water').textContent,'0');
+  assert.equal(e.get('.farm-owner').textContent,'小农夫的农场');
+  assert.ok(e.get('.farm-care-effect'));assert.ok(waterButton().disabled);
+  assert.equal(e.get('.farm-quick-water'),null);assert.match(e.get('.farm-notice').textContent,/水晶 \+1/);
+});
+
+test('好友农场 · 断线、过期按钮和中途换主人均不能把照料带到下一家',async()=>{
+  const disconnected=await enterForCare({live:false});
+  assert.equal(disconnected.e.get('.farm-quick-water'),null);
+  disconnected.e.get('[data-plot="0"]').click();assert.equal(disconnected.waterButton(),undefined);
+  const {e,click,waterButton,posts,answer,room}=await enterForCare();
+  click();const old=waterButton();
+  room.server=1;old.click();assert.equal(posts().length,0);
+  room.server=20;old.click();const req=posts()[0],response=answer(req);
+  e.profile.visitOwner='TEST-3';e.api.setOwner('TEST-3');await settle();
+  req.resolve(response);await settle();
+  e.ack(e.requests.at(-1),{...makeFarm(),owner:{account:'TEST-3',name:'另一家'}},{readOnly:true});await settle();
+  old.click();assert.equal(posts().length,1);
+  assert.equal(e.get('.farm-owner').textContent,'另一家的农场');assert.equal(e.get('.farm-care-effect'),null);
+  assert.equal(e.get('.farm-help-stock'),null);assert.equal(e.profile.visitOwner,'TEST-3');
+});
+
+test('好友农场 · 丢回执只补发同一订单，旧收据可以显示主人已经采摘的最新田地',async()=>{
+  const {e,click,waterButton,posts,answer}=await enterForCare();
+  click();waterButton().click();posts()[0].reject(new Error('掉线'));await settle();
+  assert.equal(posts().length,2);assert.deepEqual(posts()[0].options.body,posts()[1].options.body);
+  const response=answer(posts()[1]);response.replayed=true;
+  response.targetFarm.plots=makeFarm().plots;response.farm.magicCrystals=response.viewerResources.magicCrystals=4;
+  posts()[1].resolve(response);await settle();
+  assert.equal(e.get('.farm-crystals').textContent,'4');
+  assert.equal(e.get('#farmModal'),null);assert.equal(e.get('.farm-care-effect'),null);
+  assert.match(e.get('.farm-notice').textContent,/核对原收据/);
+});
+
+test('好友农场 · 错位回执或数额不符不能显示成功，只读回查，不重复消费',async()=>{
+  for(const alter of [r=>r.requestId='other',r=>r.friendCare.kind='sun',r=>r.friendCare.plantedAt++,
+    r=>r.targetFarm.plots[0].watered=false,r=>r.friendCare.crystalsAfter++,r=>r.farm.water++,
+    r=>r.profile.server=1,r=>r.friendCare.owner='TEST-4',r=>delete r.receiptId]){
+    const {e,click,waterButton,posts,answer}=await enterForCare();
+    click();waterButton().click();const req=posts()[0],r=answer(req);alter(r);req.resolve(r);await settle();
+    assert.equal(posts().length,1);assert.equal(e.requests.at(-1).url,'/api/farm?owner=TEST-2');
+    assert.equal(e.get('.farm-care-effect'),null);assert.equal(e.get('.farm-crystals').textContent,'2');
+    assert.match(e.get('.farm-notice').textContent,/未核实/);
+  }
+});

@@ -1484,3 +1484,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/spring-magic` 从新春广场本人现场返回 profile、workshop。workshop 含 account、scene、server、cards。每张卡有 id、name、count、made、tiles 和 ticket。tiles 按初始格号给出六片图案对应的正确位置，随当前角色、站台、场景、登录会话与道具生成。
 - `POST /api/spring-magic/action` 只收 action 为 make、itemId 为 16050 到 16054 的字符串、ticket、requestId、order。order 是按最终格号填写的六个初始格号，必须为 0 到 5 的排列且逐格满足 tiles[order[i]] 等于 i。不能上传金额、数量和奖励。
 - 在同一事务内用 addMagicStack 入包并记 spring_magic_crafts，按角色和款式、角色和请求号分别去重。返回 profile、workshop、receipt、replayed。收据含 action、requestId、ticket、itemId、order、server、before、after 和 revision。原请求核对站台、票据、款式及排列后返回原收据和实时库存，即使用掉也不重新发放。跨场、旁观、错图、库存满或换号抢领均不发。
+
+### 第 559 批 · 访客帮忙浇水和播撒阳光
+
+- `GET /api/farm?owner=好友盒号` 沿用只读的主人视图。viewerResources 增加访客本人的 water、sun，和已有 magicCrystals、butterflies 一起返回。主人的 farm.water、farm.sun 与 farm.magicCrystals 保持原义。
+- `POST /api/farm/action` 的 friendWater、friendSun 只接受 action、owner、server、plot、cropId、plantedAt、requestId。仅已同意且未屏蔽的好友在对应农场的本人连接可以操作。角色位置、站台、房主与在线现场必须匹配。只受理已开启盆中的未成熟普通作物，按盆号、品种、播种时刻认定原株。
+- 沿用原来 water、sun 的缺水与缺光判断。访客承担消耗，水晶记给访客，作物变化保存在主人家。两家农场和 farm_receipts 在同一事务写入。返回本人的 farm、viewerResources、主人的 targetFarm 和 receiptId、requestId、replayed、friendCare。friendCare 含原株标识、owner、server、kind、before、after、crystalsBefore、crystalsAfter、readyBefore 和 readyAt。不会触发自家任务或改变另一方货币。
+- 同一访客的两种操作共用请求号去重。重试先重新核对关系和现场，同请求返回原收据和最新两家状态，动作、原株或站台不符则拒绝。前端网络中断时原样重试一次，核对不符时只读回查。
