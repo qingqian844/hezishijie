@@ -2,6 +2,7 @@
 // recovered prize table. Never take an image, title, room id or layout from
 // the browser. A card is an opt-in still life, not permission to visit a home.
 import {createHash,randomUUID} from 'node:crypto';
+import {createCuteHome} from './cute-home-contest.mjs';
 import {ApiError} from './auth.mjs';
 import {LIFE_RULES as rules,placeableFurniture} from './life-catalog.mjs';
 import {HOME_THEMES} from './home-theme-catalog.mjs';
@@ -38,7 +39,8 @@ function decor(profile,home,wall){
   return {room,wall:HOME_THEMES.find(t=>t.id===wall)?.id||null,pieces};
 }
 
-export function createRoomFair({db,run,requireProfile,getLiveActor,transaction,now,blocked,isDeploymentDraining}){
+export function createRoomFair({db,run,requireProfile,getLiveActor,transaction,now,blocked,isDeploymentDraining,
+  persist,reserved,grantCutePencils}){
   db.exec(`
     CREATE TABLE IF NOT EXISTS room_fair_entries(
       account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
@@ -160,5 +162,6 @@ export function createRoomFair({db,run,requireProfile,getLiveActor,transaction,n
       return view(account,scope(account,ctx,time),page,order,time);
     });
   }
-  return {getRoomFair,roomFairAction};
+  const cute=createCuteHome({db,transaction,now,requireProfile,persist,scope,reserved,grantCutePencils,isDeploymentDraining});
+  return {getRoomFair,roomFairAction,...cute};
 }

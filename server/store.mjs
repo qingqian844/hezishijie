@@ -580,7 +580,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     pay:boxCrystals.purchaseBoxCrystalItem,grantPrinceEgg,princeEggStatus,isDeploymentDraining});
-  const {recordRingTitle,grantPartyRelic,grantWinterPrize,winterSnow,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,buySaleCard,...kuntaModule}=createKuntaStore({talent,
+  const {recordRingTitle,grantPartyRelic,grantCutePencils,grantWinterPrize,winterSnow,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,buySaleCard,...kuntaModule}=createKuntaStore({talent,
     reservedHat:(account,id)=>flea.isFleaReserved(account,'caps',id),canRescue,rescueTower,activeTrial,trialPeriods,unity:season.unity,wings:season.wings,db,one,run,transaction,isDeploymentDraining,now,requireProfile,getLiveActor,recordSceneStep,
     bountyFriend:(a,b)=>a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',...[a,b].sort())&&!social.isSocialBlocked(a,b),
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
@@ -633,7 +633,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const yard=createYardStore({db,holidayGreeting,springGreeting,isDeploymentDraining,one,run,transaction,now,requireProfile,persist,getLiveActor,grantHerb,resolveVisit:social.resolveVisit});
   const homeTree=createHomeTreeStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor,reserved:account=>flea.isFleaReserved(account,'caps','10105')});
   const {ownerPage,...homeNotes}=createHomeNotes({db,one,run,now,transaction,requireProfile,getLiveActor,resolveVisit:social.resolveVisit});
-  const roomFair=createRoomFair({db,run,requireProfile,getLiveActor,transaction,now,blocked:social.isSocialBlocked,isDeploymentDraining});
+  const roomFair=createRoomFair({db,run,requireProfile,getLiveActor,transaction,now,blocked:social.isSocialBlocked,isDeploymentDraining,
+    persist,grantCutePencils,reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const homeVisitors=createHomeVisitorsStore({db,transaction,requireProfile,ownerPage,now});
   const alchemy=createAlchemyStore({db,one,run,transaction,now,requireProfile,persist});
   const flags=createRedFlagStore({db,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});

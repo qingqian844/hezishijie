@@ -124,6 +124,21 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
   const members=to>from?onLevelEarned(account,from,to):[];
   return members.length?{notifyOathMembers:members}:{};
  }
+ // The competition grants actual weapon copies. Before enrollment these
+ // rows stay unassigned, and appear alongside the newly granted starter kit.
+ function grantCutePencils(account,number,quantity,time){
+  if(!Number.isSafeInteger(number)||number<1||![50,80].includes(quantity))throw Error('Invalid exhibition award');
+  const state=read(account),itemId='relic:61020013',source='cute-home:'+number;
+  if(state){
+   idle(account);deriveKuntaCombat(state,items(account));
+   if(state.revision>=Number.MAX_SAFE_INTEGER)fail(409,'KUNTA_STATE_INVALID','隐卫资料需要核对。');
+  }
+  if(!event(account,'cute-home',String(number),{itemId,quantity},time))
+   fail(409,'CUTE_HOME_TAKEN','本轮铅笔已经领取。');
+  for(let i=0;i<quantity;i++)grant(account,state,itemId,source);
+  if(state){state.revision++;write(account,state);}
+  return !!state;
+ }
  function grantPartyRelic(account,itemId){
   const state=read(account);
   if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先到密道登记成为隐卫，再回来选装备。');
@@ -931,5 +946,5 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
  }
  const achievements=createAchievements({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,
   read,write,items,idle,grant,persist,reserved:reservedHat});
- return {...achievements,getFortune,fortuneAction,...bounties,...trailGifts,...crater,buySaleCard,recordRingTitle,grantPartyRelic,grantWinterPrize,winterSnow:snowman.read,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {...achievements,getFortune,fortuneAction,...bounties,...trailGifts,...crater,buySaleCard,recordRingTitle,grantPartyRelic,grantCutePencils,grantWinterPrize,winterSnow:snowman.read,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

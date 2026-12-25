@@ -70,3 +70,40 @@
 .rf-blank{display:flex;align-items:center;justify-content:center;gap:16px;flex-direction:column;grid-column:1/-1;grid-row:1/3;height:100%;width:100%;background:#fff8d788;border:3px dashed #d39843;border-radius:16px}
 .rf-blank strong{font-size:22px;color:#814110}
 .rf-blank:before{content:"✧ ★ ✧";font:bold 48px/1 Georgia;color:#f3b62d;text-shadow:0 2px #a65d10}
+
+/* 萌小家 shares the weekly album frame, but has its own gallery and prizes. */
+.rf-header .rf-contest{margin-left:auto;background:linear-gradient(#fffde7,#ffb7b7);color:#953352;border-color:#8c3544;box-shadow:0 2px #85332f}
+.rf-header .rf-contest+.rf-close,.rf-header .rf-week+.rf-close{margin-left:5px}
+.rf-header .rf-contest:before{content:"♥";margin-right:7px;color:#d4415b}
+.rf-cute .rf-header{background:linear-gradient(#f38876,#d45045 68%,#bf3d32);border-color:#ffe4a1 transparent #93362a}
+.rf-cute .rf-header h2:before{content:"♥";color:#fff2b8}
+.rf-cute .rf-week{margin-left:auto}
+.rf-cute .rf-grid .rf-featured{grid-column:1/-1;grid-row:1/3;justify-self:center;align-self:center;width:478px;height:326px}
+.rf-cute .rf-featured .rf-meta{font-size:17px;padding:2px 10px;line-height:28px}
+.rf-cute .rf-season{font-size:17px;font-weight:bold}
+.rf-cute .rf-side>.rf-description{font-size:16px;line-height:24px;margin:9px auto}
+.rf-cute .rf-my-score{margin-top:9px}
+.rf-cute .rf-my-picture{margin-left:auto;margin-right:auto}
+.rf-cute .rf-controls{gap:8px;padding:0 1px}
+.rf-cute .rf-controls h3{font-size:19px}
+.rf-cute .rf-controls .rf-tab{padding:0 10px}
+.rf-cute-actions{display:flex;justify-content:center;gap:10px;padding:6px 0}
+.rf-cute .rf-cute-actions .rf-btn{height:40px}
+.rf-date{height:32px;max-width:211px;padding:0 6px;font:700 15px "Microsoft YaHei",sans-serif;border:2px solid #b77829;border-radius:9px;background:#fffdf0;color:#673a18;cursor:pointer}
+.rf-date:focus-visible{outline:3px solid #0868ba;outline-offset:2px}
+.rf-prizes{
+  grid-row:1/3;grid-column:1/-1;border:2px solid #da9162;position:relative;text-align:center;
+  background:radial-gradient(ellipse at 0 0,#ffd0ab77,transparent 30%),radial-gradient(ellipse at 100% 100%,#ffd0ab77,transparent 26%),#fff9de;
+  border-radius:17px;box-shadow:inset 0 0 0 4px #fff3cf,0 2px #dcb16c;padding:12px 16px
+}
+.rf-prizes h3{font-size:22px;line-height:36px;color:#9a3c28;letter-spacing:1px}
+.rf-prizes h3:before,.rf-prizes h3:after{content:"♥";font:20px Georgia;color:#e57467;margin:0 12px}
+.rf-prizes p{font-size:16px;line-height:24px}
+.rf-tier-list{display:grid;gap:5px;margin:9px 9px 11px}
+.rf-tier{display:flex;align-items:center;border-radius:9px;border:1px solid #efc791;background:#fffdfa;font-weight:bold;font-size:16px;height:37px;overflow:hidden}
+.rf-tier b{display:block;width:100px;line-height:37px;border-radius:0 24px 24px 0;color:white;text-shadow:0 1px #8c4727;background:#c84b38}
+.rf-tier-second b{background:#277c8c}.rf-tier-third b{background:#97626b}.rf-tier-participant b{background:#5c7f34}
+.rf-tier span{flex:1}
+.rf-prizes .rf-quiet{font-size:15px;line-height:22px;color:#71522b}
+.rf-no-photo{height:138px;background:#fff2bd;border:2px dashed #bf7b38;border-radius:16px;margin:8px auto;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:17px;font-weight:bold}
+.rf-no-photo:before{content:"♥";font:bold 50px/1.15 Georgia;color:#e78d60;text-shadow:0 2px #a45c30}

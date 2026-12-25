@@ -295,8 +295,8 @@
   }
   function prepareRoomFair(){
     return Promise.all([
-      ...loadGroup({id:'roomFair',title:'装扮大赛',files:['local-room-fair.css?v=video-257']}),
-      loadActivity('local-room-fair.js?v=video-230','BoxRoomFair','装扮大赛','open')
+      ...loadGroup({id:'roomFair',title:'装扮大赛',files:['local-room-fair.css?v=video-603']}),
+      loadActivity('local-room-fair.js?v=video-603','BoxRoomFair','装扮大赛','open')
     ]);
   }
   function prepareFurniture(){

@@ -1732,3 +1732,12 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/life/catalog 的墙面增加 30010093 活力森林和 30010012 欢乐草莓园。三款的 source.itemId 对应原目录，春意浓浓继续用 local-spring 下单。两款新商品 source.priceRecovered 和 source.durationRecovered 为 false，source.artReconstructed 为 true。每份本机暂按 1000 盒币、从购买起 30 天计，不提供续期。
 - 试搭只读样板房和商品目录。实际购买继续 POST /api/home/action，buyTheme 用 itemId、quantity 和 requestId，丢回包沿用原单。equipTheme 按自己的 instanceId 与 room 分配。原有持有上限、一个副本只放一格、访客只读、首次使用和到期处理继续生效。
+
+### 萌小家装扮大赛（第 603 批）
+
+- GET /api/home/fair/cute 在自己已连线的格子屋内读展册，可带 period（北京时间开赛零点的毫秒数）和从 1 起的 page。cute.current 为本期，period 为所选期，dates 列出可查看的期次，due 为仍可领奖的期次。entries 每页四件，双向屏蔽先于计数及分页。未公布时只给出待评状态，退回会清除图稿。
+- POST /api/home/fair/cute/action 接受 action、period、ticket、requestId，另带 submit 用的 confirm=true 或 withdraw、claim 用的 number。票据关联会话、站台、锁门、家具、期次和参赛记录。重查沿用原单。旧单不重挂已撤作品。领奖事务同时写入盒币、盒帽或隐卫装备、参赛记录和收据。客户端核对原操作、期次、作品号与本人资料再接收奖励。未登记的铅笔入账不代替隐卫登记。
+- 本机评审先在游戏「格子屋 → 装扮赛 → 萌小家大赛」选择期次，点编号放大看布置。以下命令只用于选定的本机存档，在仓库根目录执行。DB 指向实际使用的本地 SQLite 文件，NUMBER 为展册作品号，PERIOD 为 list 第一列的整数。评审不提供网页写入口。
+  1. `node scripts/review-cute-home.mjs "$DB" list` 列出尚未公布的轮次、编号和当前评定。
+  2. 截稿后逐件评选。`node scripts/review-cute-home.mjs "$DB" first "$NUMBER"` 评为一等。二等、三等和合规参与分别用 second、third、participant。公布前可以重新评定。仅对不合规作品用 reject，立即清图并取消本轮资格，不能恢复。
+  3. 全部评完复查 list，再用 `node scripts/review-cute-home.mjs "$DB" publish "$PERIOD"` 公布该轮。公布后评定固定。玩家点刷新，选相应期次领取。锁门或撤下图稿不再影响已公布的领奖记录。
