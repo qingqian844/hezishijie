@@ -1611,3 +1611,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 白蚁窝的 GET /api/island 增加 sportsHats，报价含 id、name、currency、listPrice、price、points、owned、listed、ticket 和 expiresAt。现有双子、王子和清凉柜的币种为 crystals，运动柜为 coins。运动帽没有结束倒计时。
 - POST /api/island/action 沿用 ant-hat，服务器按款式校验币种。运动柜票据关联本人、站台、编号、折后价、持有或寄售状态及当前盒币。事务中检查在线房间、背包与余额，扣盒币、写入帽子、通知购物任务并存下收据，任一步出错全部回滚。payment.kind 为 antHatCoins，保留原始请求号、实付和前后余额。盒晶柜仍走原有盒晶流水。
 - 同号原单只返回既有结果，换款或换价不能复用。客户端交叉核对报价、币种、流水和背包，再允许定位本人已持有的盒帽。交易中的同款不能重购。
+
+### 蚂蚁商城开学季（第 581 批）
+
+- 白蚁窝 GET /api/island 增加 schoolHats 和本次报价的毫秒时间 antQuotedAt。每年按 UTC+8 在 8 月 23 日零点起、30 日零点前给这五款八折，expiresAt 为该年 30 日零点，其余时间按平日价且为 null。运动八折、王子、星座与清凉系列仍独立报价。
+- POST /api/island/action 的 ant-hat 仍由服务端核算。跨过起止时间再拿旧票首购会得到 ISLAND_QUOTE，重新读取确认后才能扣款。完成过的原请求仍可核对旧收据，同时返回新报价。开学季与社区商城共用 10168 的背包、试戴和寄售身份，不覆盖社区商城价。
+- 客户端同时核对五行的顺序、标价、实付、币种和截止时间。票价失效和查到已付款的旧单分别处理，重开柜台只给持有的商品显示试戴。

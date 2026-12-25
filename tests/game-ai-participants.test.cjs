@@ -17,7 +17,12 @@ function harness(adapter,provider){
  };
  c.window=c;c.parent=c;vm.createContext(c);
  vm.runInContext(fs.readFileSync(path.join(base,'game-ai.js'),'utf8'),c);
- if(adapter==='soccer/local-socket.js')c.BoxSoccerPitch=require('../public/legacy/canvas/soccer/pitch.mjs').createPitch;
+ if(adapter==='soccer/local-socket.js'){
+  // pitch.mjs runs outside this VM. Pass the fixture's random source so
+  // an accidental goal cannot hide the next 12-second tactic interval.
+  const {createPitch}=require('../public/legacy/canvas/soccer/pitch.mjs');
+  c.BoxSoccerPitch=(state,options)=>c.testPitch=createPitch(state,{...options,random:math.random});
+ }
  if(adapter)vm.runInContext(fs.readFileSync(path.join(base,adapter),'utf8'),c);
  function advance(ms){const end=now+ms;let runs=0;while(true){const first=[...timers].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!first)break;if(++runs>100000)throw Error('timer loop');now=first[1].at;timers.delete(first[0]);if(first[1].ms)timers.set(first[0],{...first[1],at:now+first[1].ms});first[1].fn();}now=end;}
  function event(name){for(const fn of [...(events.get(name)||[])])fn({});}
@@ -73,6 +78,21 @@ test('soccer normalizes real six-player geometry and has only one request per 12
  h.advance(24000);assert.equal(h.calls.length,1);first.resolve({source:'model',decision:{tactic:'defend'}});await flush();assert.match(h.element('.local-mode').textContent,/模型防守/);
  h.advance(12000);await flush();assert.equal(h.calls.length,2);assert.ok(h.calls[1].at-h.calls[0].at>=12000);
  h.s.disconnect();
+});
+test('足球陪练 · 进球暂停跳过一次战术请求，开球后下一个周期继续',async()=>{
+ const h=await soccer(()=>({source:'model',decision:{tactic:'defend'}}));
+ await flush();assert.equal(h.calls.length,1);
+ h.advance(11900);
+ // Send a loose ball across the right goal line just before the timer.
+ const pitch=h.c.testPitch;pitch.reset();
+ Object.assign(pitch.ball,{x:824,y:270,vx:400,vy:0});
+ h.advance(100);await flush();
+ assert.equal(h.state.phase,'goal');assert.equal(h.calls.length,1);
+ h.advance(2600);assert.equal(h.state.phase,'play');assert.equal(h.calls.length,1);
+ h.advance(9400);await flush();
+ assert.equal(h.calls.length,2);assert.equal(h.calls[1].at-h.calls[0].at,24000);
+ assert.deepEqual(h.calls[1].input.input.score,[1,0]);
+ h.s.disconnect();assert.equal(h.timers.size,0);
 });
 test('soccer ignores a late tactic after reset and closes on account change without rewarding',async()=>{
  for(const action of ['reset','exit','account','pagehide']){
