@@ -1617,3 +1617,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 白蚁窝 GET /api/island 增加 schoolHats 和本次报价的毫秒时间 antQuotedAt。每年按 UTC+8 在 8 月 23 日零点起、30 日零点前给这五款八折，expiresAt 为该年 30 日零点，其余时间按平日价且为 null。运动八折、王子、星座与清凉系列仍独立报价。
 - POST /api/island/action 的 ant-hat 仍由服务端核算。跨过起止时间再拿旧票首购会得到 ISLAND_QUOTE，重新读取确认后才能扣款。完成过的原请求仍可核对旧收据，同时返回新报价。开学季与社区商城共用 10168 的背包、试戴和寄售身份，不覆盖社区商城价。
 - 客户端同时核对五行的顺序、标价、实付、币种和截止时间。票价失效和查到已付款的旧单分别处理，重开柜台只给持有的商品显示试戴。
+
+### 蚂蚁商城女孩系列（第 582 批）
+
+- 白蚁窝 GET /api/island 返回 girlsHats。以 antQuotedAt 为准，北京时间 8 月 16 日零点至 23 日零点前共五款八折，紧接开学季。10016 的 currency 为 crystals，另四款为 coins。每款的 ticket 绑定对应钱包，含优惠截止时间，非活动期 expiresAt 为 null。
+- POST /api/island/action 的 ant-hat 沿用钱包各自的扣款与去重。社区商城和蚂蚁商城对黑妞妞共用持有、寄售与装备信息，普通商城仍报 199 盒晶。10016 没有积分奖励，客户端核对该笔 shopPurchase 时要求没有 mallPointsAwarded，其他带星商品仍须匹配奖励数。重查按原票和原钱包版本核账，回包同时显示新报价。

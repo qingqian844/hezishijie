@@ -21,12 +21,18 @@ const school=[
  ['10210','钢笔帽',140],['10209','疯狂卷笔刀',140],['10212','顶顶棒',140],['10208','强力橡皮擦',140]
 ].map(([id,name,price])=>({id,name,price,currency:'coins',category:'caps'}));
 school.push(CATALOG.find(h=>h.id==='10168'&&h.category==='caps'));
-const schoolIds=new Set(school.map(h=>h.id));
-for(const hat of [...sports,...school])goods.set(hat.id,hat);
-function schoolSaleEnd(time){
+// 5068 110785 lists the preceding week. Keep the existing page-six
+// crystal SKU and its inventory identity, not the raw XML price, for 10016.
+const girls=[
+ ['10065','小甜甜',300],['10052','红粉佳人',600],['10049','小红阿拉',400],['10219','小红帽',400]
+].map(([id,name,price])=>({id,name,price,currency:'coins',category:'caps'}));
+girls.push(CATALOG.find(h=>h.id==='10016'&&h.category==='caps'));
+const august=new Map([...girls.map(h=>[h.id,16]),...school.map(h=>[h.id,23])]);
+for(const hat of [...sports,...school,...girls])goods.set(hat.id,hat);
+function augustSaleEnd(time,first){
  const offset=8*3600000,d=new Date(time+offset);
- if(d.getUTCMonth()!==7||d.getUTCDate()<23||d.getUTCDate()>29)return null;
- return Date.UTC(d.getUTCFullYear(),7,30)-offset;
+ if(d.getUTCMonth()!==7||d.getUTCDate()<first||d.getUTCDate()>=first+7)return null;
+ return Date.UTC(d.getUTCFullYear(),7,first+7)-offset;
 }
 // 7k7k 178291, 21–27 June 2012 inclusive. Repeat by Shanghai calendar
 // date in the local replay; the full price applies outside these seven days.
@@ -38,7 +44,7 @@ function princeSaleEnd(time){
 export function coinHatInfo(id){
  const hat=goods.get(id);
  if(hat?.currency!=='coins'||id==='10168')return null;
- const shelf=schoolIds.has(id)?'school':'sport';
+ const shelf=august.get(id)===16?'girls':august.has(id)?'school':'sport';
  return {name:hat.name,icon:'/legacy/canvas/island/'+shelf+'/'+hat.id+'-0.svg'};
 }
 export const isAntHat=(id,currency)=>goods.has(id)&&goods.get(id)?.currency===currency;
@@ -50,25 +56,25 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
   function offer(id){
    const hat=goods.get(id);
    const expiresAt=id==='10243'?(activeTrial(account,time)?.expiresAt??null):
-    id==='10245'?princeSaleEnd(time):schoolIds.has(id)?schoolSaleEnd(time):null;
+    id==='10245'?princeSaleEnd(time):august.has(id)?augustSaleEnd(time,august.get(id)):null;
    const owned=caps.has(id)||!!hat.aliases?.some(alias=>caps.has(alias));
    const listed=!!reserved(account,id);
    const coins=hat.currency==='coins';
-   const discount=expiresAt||coins&&!schoolIds.has(id);
+   const discount=expiresAt||coins&&!august.has(id);
    const price=discount?Math.floor(hat.price*(id==='10245'?9:8)/10):hat.price;
    const ticket=createHash('sha256').update(JSON.stringify(['termitarium',account,server,id,price,
      owned,listed,expiresAt,coins?['coins',p.coins]:boxCrystals.revision])).digest('hex').slice(0,32);
    return {id,name:hat.name,currency:hat.currency,listPrice:hat.price,points:mallAward(hat),price,expiresAt,owned,listed,ticket};
   }
   return {boxCrystals,gemini:offer('10243'),prince:offer('10245'),summerHats:summer.map(offer),sportsHats:sports.map(h=>offer(h.id)),
-   schoolHats:school.map(h=>offer(h.id)),antQuotedAt:time};
+   schoolHats:school.map(h=>offer(h.id)),girlsHats:girls.map(h=>offer(h.id)),antQuotedAt:time};
  }
  function buy(p,r,live){
   if(!live||live.owner||live.teamId!=null||p.visitOwner||p.visitTeamId!=null||p.server!==r.server)
    fail('ROOM','请回到原站台的白蚁窝。');
   if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
-  const {gemini,prince,summerHats,sportsHats,schoolHats}=quote(p,r.at),hat=goods.get(r.item);
-  const g=[gemini,prince,...summerHats,...sportsHats,...schoolHats].find(row=>row.id===r.item);
+  const {gemini,prince,summerHats,sportsHats,schoolHats,girlsHats}=quote(p,r.at),hat=goods.get(r.item);
+  const g=[gemini,prince,...summerHats,...sportsHats,...schoolHats,...girlsHats].find(row=>row.id===r.item);
   if(!hat||!g||g.currency!==r.currency)fail('QUOTE','请重新打开盒帽柜。');
   if(g.ticket!==r.ticket||g.price!==r.price)fail('QUOTE','优惠、帽子或余额有变化，请刷新后再确认。');
   if(g.owned||g.listed)fail('OWNED',g.owned?'你已经拥有'+g.name+'了。':g.name+'还在跳蚤市场托管。');
