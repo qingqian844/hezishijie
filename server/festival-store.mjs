@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createYearPrep} from './festival-prep.mjs';
 import {createLabaClass} from './festival-laba.mjs';
 import {FESTIVAL_HATS} from './festival-catalog.mjs';
 
@@ -45,7 +46,7 @@ const fail=(code,msg,status=409)=>{throw new ApiError(status,'FESTIVAL_'+code,ms
 const invalid=()=>fail('INPUT','请按灯笼上的题目选择。',400);
 const key=(chapter,step)=>chapter+':'+step;
 
-export function createFestivalStore({db,one,run,transaction,requireProfile,persist,getLiveActor,isItemReserved}){
+export function createFestivalStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isItemReserved}){
   // One row per completed stop. No event window, automatic renewal or per-day
   // economy. A retry can only refer to the original successful step.
   db.exec(`CREATE TABLE IF NOT EXISTS festival_steps(
@@ -69,6 +70,7 @@ export function createFestivalStore({db,one,run,transaction,requireProfile,persi
       fail('ROOM','请回到新春广场，等场景同步后再来。');
     return p;
   }
+  const {prepProgress,...prep}=createYearPrep({db,current,transaction,now});
   const {dateCount,labaProgress,...laba}=createLabaClass({db,current,transaction,persist});
   function view(profile){
     const {account,server,scene}=profile;
@@ -91,7 +93,7 @@ export function createFestivalStore({db,one,run,transaction,requireProfile,persi
         isItemReserved(account,id)?'reserved':'ready';
       return {id,name,status,chapter,ticket:ticket(profile,'hat',id)};
     });
-    return {profile,festival:{account,server,scene,chapters,hats,labaSeq:labaProgress(account)}};
+    return {profile,festival:{account,server,scene,chapters,hats,labaSeq:labaProgress(account),prep:prepProgress(account)}};
   }
   function festivalAction(account,body,ctx){
     const {action,selection,ticket:token,requestId,hatId}=body||{};
@@ -146,5 +148,5 @@ export function createFestivalStore({db,one,run,transaction,requireProfile,persi
       return {...view(p),receipt,replayed:false};
     });
   }
-  return {...laba,getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};
+  return {...laba,...prep,getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};
 }

@@ -1266,10 +1266,14 @@ test('六关任务卡限定来源和身份，跳转核对房间，小游戏退�
 });
 
 test('新年特辑 · 广场原摊位与顶栏都能进腊八课，回程只打开本人的手册',async()=>{
- const hub='canvas/festival/index.html?v=video-550',lesson='canvas/laba/index.html?v=video-550';
+ const hub='canvas/festival/index.html?v=video-551',lesson='canvas/laba/index.html?v=video-550';
+ const prep='canvas/year-prep/index.html?v=video-551';
  const a=toolbarGame('newYearPlaza');a.open('tbSpring');await a.confirm('newYearPlaza',hub.slice(7)+'#special');
  const b=toolbarGame('home');b.open('tbSpring');assert.equal(b.scope.frame(),null);
- for(const [src,dest,next] of [[hub,'laba',lesson],[hub+'#special','laba',lesson],[lesson,'festival',hub+'#special']]){
+ for(const [src,dest,next] of [
+  [hub,'laba',lesson],[hub+'#special','laba',lesson],[lesson,'festival',hub+'#special'],
+  [hub+'#special','prep',prep],[prep,'food',hub+'#food'],[hub+'#food','prep',prep],[prep,'festival',hub+'#special']
+ ]){
   const {frame,send,e,scope}=sagaRoute(src,'newYearPlaza','spring');
   send(dest,{account:'wrong'});send('claimHat');send('learn');send(dest,{server:22});
   assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);

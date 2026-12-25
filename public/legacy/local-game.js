@@ -759,7 +759,8 @@
   const sprintPrizes='canvas/sprint-prizes/index.html?v=video-254';
   const sprintTrips={digTreasure:playTrips.digTreasure,catchbaozi:playTrips.catchbaozi,
     tetris:playTrips.tetris,jiaozi:playTrips.jiaozi,rainmaking:playTrips.rain,zuma:playTrips.zuma};
-  const fairUrl='canvas/festival/index.html?v=video-550',labaUrl='canvas/laba/index.html?v=video-550';
+  const fairUrl='canvas/festival/index.html?v=video-551',labaUrl='canvas/laba/index.html?v=video-550';
+  const prepUrl='canvas/year-prep/index.html?v=video-551';
   function openNewYear(){
     stop();return openYinweiFrame(fairUrl+'#special','新年特辑','newYearPlaza');
   }
@@ -1067,10 +1068,16 @@
     if(rule==='spring'){
       if(!journeyActor(target)||scene!=='newYearPlaza')return;
       const src=$('#game2 iframe')?.getAttribute('src');
-      if((src===fairUrl||src===fairUrl+'#special')&&v==='laba'){
+      if([fairUrl,fairUrl+'#special',fairUrl+'#food'].includes(src)&&v==='prep'){
+        closeFrame();stop();return openYinweiFrame(prepUrl,'准备过大年',scene);
+      }
+      if([fairUrl,fairUrl+'#special',fairUrl+'#food'].includes(src)&&v==='laba'){
         closeFrame();stop();return openYinweiFrame(labaUrl,'食神奶奶 · 过腊八喽',scene);
       }
-      if(src===labaUrl&&v==='festival'){closeFrame();return openNewYear();}
+      if(src===prepUrl&&v==='food'){
+        closeFrame();stop();return openYinweiFrame(fairUrl+'#food','年货铺 · 准备过大年',scene);
+      }
+      if((src===labaUrl||src===prepUrl)&&v==='festival'){closeFrame();return openNewYear();}
       return;
     }
     if(rule==='sprint-prize'){

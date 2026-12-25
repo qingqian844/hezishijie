@@ -8,6 +8,8 @@
   const directions={find:'选一选 · 不分先后',word:'填一填 · 按空格顺序',sort:'排一排 · 按先后顺序',riddle:'猜一猜 · 单选'};
   let chapter=-1,step=0,special=location.hash==='#special';
   function verify({festival:f,receipt:r,profile,replayed},body,same){
+    if(!Number.isInteger(f?.prep?.step)||f.prep.step<0||f.prep.step>8||!Number.isSafeInteger(f.prep.completed)||
+      f.prep.completed<0||f.prep.step===8&&f.prep.completed===0)return false;
     if(!Number.isInteger(f?.labaSeq)||f.labaSeq<0||f.labaSeq>11)return false;
     if(!same(f)||f.scene!=='newYearPlaza'||!Array.isArray(f.chapters)||f.chapters.length!==5)return false;
     const seen=new Set();
@@ -88,22 +90,23 @@
 
   function edition(ui,show,art){
     const {source,list,nav,note,button,el,go}=ui;
-    const {chapters,labaSeq:n}=source.festival;
+    const {chapters,labaSeq:n,prep}=source.festival;
     const box=el('section',null,'edition');
     box.append(el('h2','新年特辑　·　欢喜闹新年'));
     const board=el('div',null,'spring-pages');
     box.append(board);list.append(box);
     for(const [i,c] of chapters.entries()){
       const first=i===0;
-      const choose=()=>first?go('laba','spring',true):show(i);
+      const choose=()=>first?go('laba','spring',true):i===1?go('prep','spring',true):show(i);
       const page=button(board,c.name,choose,'spring-page');
       page.setAttribute('aria-label',first?'去上腊八课':c.name);
-      page.append(art(i),el('b',first?'食神奶奶':c.material.name),
-        el('small',first?'学完 '+Math.ceil(n/2)+' / 6 步':c.steps.filter(s=>s.done).length+' / '+c.steps.length+' 盏灯'));
+      page.append(art(i),el('b',first?'食神奶奶':i===1?'张灯结彩':c.material.name),
+        el('small',first?'学完 '+Math.ceil(n/2)+' / 6 步':i===1?'进度 '+prep.step+' / 8':c.steps.filter(s=>s.done).length+' / '+c.steps.length+' 盏灯'));
     }
-    note('2013 年 1 月 17 日开课。跟食神奶奶学六种腊八习俗，课内材料可以解锁下一步。');
+    note('先跟奶奶学腊八习俗，或到「准备过大年」剪窗花、对春联、给馒头点红。');
     button(nav,'回广场',()=>go(),'quiet');
     button(nav,n===11?'看腊八手册':n?'继续腊八课':'跟奶奶过腊八',()=>go('laba','spring',true),'accept');
+    button(nav,prep.step===8?'看年夜饭':prep.step?'接着忙年':'开始忙年',()=>go('prep','spring',true),'accept');
     button(nav,'去年货铺',()=>show(0),'album');
     button(nav,'新春衣架',()=>{special=false;wardrobe(ui,show);},'quiet');
   }
@@ -113,7 +116,7 @@
     const {festival:{chapters},receipt}=source;
     const first=c=>Math.max(0,c.steps.findIndex(s=>!s.done));
     if(chapter<0){
-      chapter=Math.max(0,chapters.findIndex(c=>c.steps.some(s=>!s.done)));
+      chapter=location.hash==='#food'?1:Math.max(0,chapters.findIndex(c=>c.steps.some(s=>!s.done)));
       step=first(chapters[chapter]);
     }
     const ch=chapters[chapter];

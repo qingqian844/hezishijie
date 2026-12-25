@@ -3,7 +3,7 @@
    unconfirmed profile. Render callbacks get a fresh view for every reply. */
 (function(root){
   'use strict';
-  root.BoxCounter=function({path,draw,verify,changes,watch=p=>p.inventory?.items}){
+  root.BoxCounter=function({path,draw,verify,changes,keepWhileSending=false,watch=p=>p.inventory?.items}){
     const host=root.parent,start=host!==root&&host.BoxAPI?.getProfile?.();
     const anchor=start&&{account:start.account,server:start.server,scene:start.scene};
     const $=id=>document.getElementById(id),list=$('list'),nav=$('nav'),hint=$('hint');
@@ -76,8 +76,10 @@
     async function load(body,keep){
       if(!relevant()||pending)return;
       queued=false;pending=true;confirming=false;
-      note(body?'正在核对背包和收据…':'正在查看背包…');
-      list.replaceChildren();nav.replaceChildren();
+      if(!body||!keepWhileSending){
+        note(body?'正在核对背包和收据…':'正在查看背包…');
+        list.replaceChildren();nav.replaceChildren();
+      }
       try{
         const data=await root.BoxAPI.request(path+(body?'/action':''),{
           method:body?'POST':'GET',signal:controller.signal,body,adoptProfile:false
