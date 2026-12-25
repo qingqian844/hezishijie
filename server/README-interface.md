@@ -1643,3 +1643,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/life/catalog 在 furniture 末尾增加 local-forest-hippo、local-forest-dragonfly 和 local-forest-desk。均按盒币核价，previewDurationLabel 标明本机价。墙面 local-forest 仍放在 themes，限时和盒晶结算规则不变。
 - POST /api/home/action 沿用 checkout、place、move、store。POST /api/home/gift 沿用 checkoutGift。红蜻蜓的最低锚点纵坐标为 98，其他两件为 260。三件使用独立的本机编号，既不替代样板房图纸，也不占寄售商品编号。
+
+### 帮助中心故事练习（第 587 批）
+
+- GET /api/help-desk 返回 help-desk 册的 story、serverTime 和 profile。POST /api/help-desk/action 共用 school_story_steps，使用 action、choice、ticket、requestId。按角色、册名和进度记账，核对会话、所在站点及场景。原票重试可取回原回执。只收练习选项，没有文本及图片上传接口。
+- 在场景 6 分别选 teacher 和 miss，再在 square 找 doudou。townHall 依次选择 lost、hat、square，以 attach 或 plain 提交。readyAt 为提交时刻加 5200 毫秒，到时可选 open。回 square 选 match，场景 1 选 question，场景 4 各选一次 number、picture。回复和物品均为情节，不修改背包与余额。

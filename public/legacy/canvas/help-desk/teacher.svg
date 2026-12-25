@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="188" height="196" viewBox="0 0 188 196">
+<title>知道先生</title>
+<defs>
+ <linearGradient id="coat" x2=".25" y2="1"><stop stop-color="#a4e0ff"/><stop offset=".6" stop-color="#457bbb"/><stop offset="1" stop-color="#243556"/></linearGradient>
+ <linearGradient id="face" x2=".22" y2="1"><stop stop-color="#fffdf0"/><stop offset=".77" stop-color="#ffe9ac"/><stop offset="1" stop-color="#f8bb77"/></linearGradient>
+</defs>
+<ellipse cx="94" cy="178" rx="67" ry="12" fill="#502137" opacity=".21"/>
+<g stroke="#243556" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+ <g fill="#457bbb"><ellipse cx="64" cy="174" rx="24" ry="11"/><ellipse cx="123" cy="174" rx="24" ry="11"/></g>
+ <path d="M50 114Q27 105 20 130q-3 23 26 19m93-33q19-25 30-3 9 18-25 31" fill="url(#face)"/>
+ <path d="M53 102q-23 25-12 55c7 22 97 22 106 0q9-31-11-55Z" fill="url(#coat)"/>
+ <path d="M53 123 75 155l17-16 19 16 23-30" fill="white"/>
+ <circle cx="93" cy="155" r="6" stroke-width="2.8" fill="#ffe84e"/>
+ <rect x="27" y="36" width="134" height="99" rx="31" fill="url(#coat)"/>
+ <path d="M59 54q33-11 69 0c28 2 32 59 9 66q-41 12-85 0c-28-11-14-64 7-66Z" fill="url(#face)" stroke-width="3"/>
+ <g stroke="none" fill="#ff9a80"><ellipse cx="56" cy="105" rx="10" ry="6"/><ellipse cx="132" cy="105" rx="10" ry="6"/></g>
+ <g fill="#3b202a" stroke="none"><ellipse cx="70" cy="88" rx="7" ry="11"/><ellipse cx="118" cy="88" rx="7" ry="11"/>
+ <g fill="#fff"><circle cx="68" cy="84" r="3"/><circle cx="116" cy="84" r="3"/></g></g>
+ <g fill="#c8faff" fill-opacity=".2"><circle cx="69" cy="88" r="18"/><circle cx="119" cy="88" r="18"/></g>
+ <path d="M87 88q8-7 14 0M51 85l-17-1m103 1 17-1" fill="none"/>
+ <path d="M56 58 94 68l42-13V34H56Z" fill="#2c4e77"/>
+ <path d="M9 31 94 8l85 23-85 23Z" fill="#436b98"/>
+ <path d="m97 28 68 7v21m-4 11 4-11 4 11" fill="none" stroke="#ffc02d" stroke-width="5"/>
+ <path d="M72 110q8 2 15-5 6-3 7 2 7-7 15 1l9 2q-6 9-24 4-16 5-22-4Z" fill="#5a4254" stroke-width="2.7"/>
+</g>
+</svg>

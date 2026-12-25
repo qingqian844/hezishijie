@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="188" height="196" viewBox="0 0 188 196">
+<title>豆豆</title>
+<defs>
+ <linearGradient id="coat" x2=".25" y2="1"><stop stop-color="#dbf493"/><stop offset=".6" stop-color="#71bb43"/><stop offset="1" stop-color="#414133"/></linearGradient>
+ <linearGradient id="face" x2=".22" y2="1"><stop stop-color="#fffdf0"/><stop offset=".77" stop-color="#ffebad"/><stop offset="1" stop-color="#f8bb77"/></linearGradient>
+</defs>
+<ellipse cx="94" cy="178" rx="67" ry="12" fill="#502137" opacity=".21"/>
+<g stroke="#414133" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+ <g fill="#71bb43"><ellipse cx="64" cy="174" rx="24" ry="11"/><ellipse cx="123" cy="174" rx="24" ry="11"/></g>
+ <path d="M50 114Q27 105 20 130q-3 23 26 19m93-33q19-25 30-3 9 18-25 31" fill="url(#face)"/>
+ <path d="M53 102q-23 25-12 55c7 22 97 22 106 0q9-31-11-55Z" fill="url(#coat)"/>
+ <path d="M53 123 75 155l17-16 19 16 23-30" fill="white"/>
+ <circle cx="93" cy="155" r="6" stroke-width="2.8" fill="#ffe84e"/>
+ <rect x="27" y="36" width="134" height="99" rx="31" fill="url(#coat)"/>
+ <path d="M59 54q33-11 69 0c28 2 32 59 9 66q-41 12-85 0c-28-11-14-64 7-66Z" fill="url(#face)" stroke-width="3"/>
+ <g stroke="none" fill="#ff9a80"><ellipse cx="56" cy="105" rx="10" ry="6"/><ellipse cx="132" cy="105" rx="10" ry="6"/></g>
+ <g fill="#3b202a" stroke="none"><ellipse cx="70" cy="88" rx="7" ry="11"/><ellipse cx="118" cy="88" rx="7" ry="11"/>
+ <g fill="#fff"><circle cx="68" cy="84" r="3"/><circle cx="116" cy="84" r="3"/></g></g>
+ <path d="M90 39Q71 24 80 16M90 39q7-18 20-21" fill="none" stroke="#46742c"/>
+ <path d="M87 31C65 29 61 13 50 8c21-5 35 7 37 23Zm14-6c2-18 21-21 33-20-8 17-18 24-33 20Z" fill="url(#coat)" stroke-width="3"/>
+ <path d="m59 74 12-6m46 0 13 6m-47 38q12-14 22 0" fill="none" stroke-width="3"/>
+ <path d="M62 96q11 14 3 18-16 2-3-18Zm63 0q14 17-1 18-11-1 1-18Z" fill="#6fe9fe" stroke="#3786ac" stroke-width="2"/>
+</g>
+</svg>

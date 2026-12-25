@@ -1,0 +1,33 @@
+main{border-color:#235393;box-shadow:0 0 0 4px #90e8ff,0 9px 0 5px #163f77,0 18px 28px #102e3b96,inset 0 0 0 3px #dda452}
+#route .active{background:#146aa2;border-color:#18376d}
+.sand{background-image:url('/map/6.jpg')}
+.square{background-image:url('/map/square.jpg')}
+.hall{background-image:url('/map/townHall.jpg')}
+.station{background-image:url('/map/1.jpg')}
+.east{background-image:url('/map/4.jpg')}
+.stage .prop{width:180px;height:216px;bottom:33px;border:3px solid #f0ac4e;font-size:20px}
+.prop .icon{height:163px;margin-bottom:2px}
+.teacher{left:53px}.miss{right:53px}
+.stage .prop:disabled{opacity:1;background:#d0efcb;color:#11583d;border-color:#409453;box-shadow:0 4px #236142}
+.prop:not(:disabled):hover{transform:translateY(-4px);border-color:#1294ab}
+.friend{width:222px;height:215px;bottom:19px;left:49px}
+.keepsake,.suspect{bottom:48px;right:44px;width:151px;height:136px;transform:rotate(9deg);border:4px solid #ffd684;border-radius:22px;background:#fff9d3;padding:9px}
+.returned{left:156px;top:14px;width:177px;height:124px;transform:rotate(7deg)}
+.end .friend{left:146px;bottom:8px;width:219px;height:218px}
+.station .friend{left:68px}
+.desk .badge{width:113px;height:112px;right:6px;top:3px;z-index:1;transform:rotate(12deg)}
+.paper{position:absolute;left:26px;top:16px;width:449px;height:272px;padding:10px 17px;border:5px solid #176d99;
+ border-radius:20px;box-shadow:0 5px #114064,0 0 0 2px #b5e8ff,inset 0 -6px #add0df;background:#e9fcff;color:#1e5360}
+.paper strong{display:block;height:51px;font-size:23px;color:#194d81;text-align:left;padding:6px 10px}
+.paper>div{display:flex;align-items:center;text-align:left;gap:15px;color:#30525a;background:#fffefa;
+ padding:7px 10px;margin-bottom:7px;line-height:25px;min-height:46px;border:2px solid #8fbecd;border-radius:9px;font-size:18px;font-weight:700}
+.paper>div b{color:#155d8d;flex:none}
+.paper .active{border-color:#df891c;color:#9e4c11;background:#fff6bf}
+.paper .stamp{position:absolute;right:14px;bottom:-8px;width:69px;height:50px;transform:rotate(-12deg)}
+.pending{color:#27558a;font-size:22px}
+.tray button{padding:5px 12px;font-size:18px}
+.clues{grid-template-rows:repeat(6,43px)}
+@media(prefers-reduced-motion:no-preference){
+ .pending{animation:ink 1.1s infinite alternate}
+ @keyframes ink{from{opacity:.6}to{opacity:1}}
+}

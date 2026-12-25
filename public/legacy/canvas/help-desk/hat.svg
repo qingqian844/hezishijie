@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="162" height="112" viewBox="0 0 162 112">
+<title>带黄星星的红帽子</title>
+<defs>
+ <linearGradient id="cap" x2=".12" y2="1"><stop stop-color="#ffab69"/><stop offset=".46" stop-color="#ff4e44"/><stop offset="1" stop-color="#b61a44"/></linearGradient>
+</defs>
+<g stroke="#802838" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+ <ellipse cx="92" cy="17" rx="12" ry="9" fill="#f63d3e"/>
+ <path d="M32 74C25 38 58 16 92 17c32 0 51 21 54 50q-19 23-49 29Z" fill="url(#cap)"/>
+ <path d="M44 49q12-22 36-23" stroke="#ffddae" stroke-width="6" fill="none"/>
+ <path d="M89 17q24 5 25 60" stroke="#af2b40" stroke-width="3" fill="none"/>
+ <path d="M7 81Q19 58 71 66l78-4 1 11q-23 26-58 28-33 4-52-9Q3 103 7 81Z" fill="url(#cap)"/>
+ <path d="M8 81q26-17 84 5m8 1 4 1" stroke="#ffa194" stroke-width="3.5" fill="none"/>
+ <path d="m117 42 8 17 18 2-14 13 4 19-16-10-17 10 4-19-14-13 19-2Z" fill="#ffdf30" stroke="#a4581a" stroke-width="3.8"/>
+ <path d="m106 64 7-1 4-10" fill="none" stroke="#fffac6" stroke-width="4"/>
+</g>
+</svg>

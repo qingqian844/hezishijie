@@ -220,3 +220,12 @@ test('操作帮助点信箱才打开，离开后原按钮失效，不代寄信�
  const button=e.button('盒子信箱');assert.equal(n,0);button.click();assert.equal(n,1);assert.equal(e.api.visible,true);
  e.api.close();button.click();assert.equal(n,1);assert.equal(e.calls.length,0);
 });
+
+test('操作帮助 · 在线提问练习只打开本机故事，关闭后旧按钮失效，不误触信箱',()=>{
+ const e=setup();let n=0,m=0;
+ e.context.BoxGame={openHelpDesk:()=>n++};e.api.init({onFeedback:()=>m++});e.api.showHelp();
+ const b=e.button('在线提问练习');assert.equal(n,0);b.click();
+ assert.equal(e.api.visible,false);assert.equal(n,1);
+ e.api.showHelp();b.click();assert.equal(n,1);
+ e.api.close();assert.equal(m,0);assert.equal(e.calls.length,0);
+});

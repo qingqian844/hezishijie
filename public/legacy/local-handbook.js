@@ -393,6 +393,9 @@
   if(background){for(const control of panel.querySelectorAll('button'))control.disabled=true;return;}
   if(selected&&!posters[category]){const item=cards.find(row=>row.id===selected);if(item){const detail=make('section','handbook-detail');detail.setAttribute('aria-label',item.title+'说明');detail.append(make('h2','',item.title),make('p','',item.description));if(category==='newcomer'&&LESSONS[item.id])detail.append(button('handbook-start-lesson','开始引导',()=>startLesson(item.id),busy));detail.append(button('handbook-play',busy?'正在打开…':item.id==='help'?'查看帮助':'去玩',()=>handleAction(item.id),busy),button('handbook-back','返回目录',()=>{selected='';errorText='';render();},busy));panel.append(detail);}}
   if(help){const sheet=make('section','handbook-help');sheet.setAttribute('aria-label','操作帮助');sheet.append(make('h2','','盒子世界操作小帮手'));
+    if(root.BoxGame?.openHelpDesk)sheet.append(button('handbook-letter handbook-ask','在线提问练习',()=>{
+      if(help&&sheet.isConnected){close();root.BoxGame.openHelpDesk();}
+    }));
     if(typeof settings.onFeedback==='function')sheet.append(button('handbook-letter','盒子信箱',()=>{
       if(help&&sheet.isConnected)settings.onFeedback();
     }));

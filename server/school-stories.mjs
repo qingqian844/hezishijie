@@ -3,7 +3,9 @@
 // Forum 399414 describes the trained squirrel, switched portrait, dance,
 // racetrack rescue and class celebration. The exact dance and its setting,
 // the puzzles and the celebration venue are local choices.
-// Neither book spends inventory or replaces the player's active citizen mission.
+// 豆豆求助的顺序见论坛 399968，议事厅及提问、状态和回复见 7k7k 178163。
+// 红帽子、练习选项、回复时间、站长与菠菜所在场景为本机安排，只有固定选项。
+// No book spends inventory or replaces the player's active citizen mission.
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 
@@ -32,7 +34,22 @@ const teachersDay={
  ],
  wait:4200,trigger:'fetch'
 };
-const stories={homework,'teachers-day':teachersDay};
+const helpDesk={
+ steps:[
+  ['6','meet',['teacher','miss']],['6','meet',['teacher','miss']],
+  ['square','find',['doudou']],
+  ['townHall','type',['lost']],
+  ['townHall','subject',['hat']],
+  ['townHall','detail',['square']],
+  ['townHall','submit',['attach','plain']],
+  ['townHall','reply',['open']],
+  ['square','return',['match']],
+  ['1','check',['question']],
+  ['4','advice',['number','picture']],['4','advice',['number','picture']]
+ ],
+ wait:5200,trigger:'submit'
+};
+const stories={homework,'teachers-day':teachersDay,'help-desk':helpDesk};
 function command(b){
  const {action,choice,requestId,ticket}=b??{};
  if(!b||Object.keys(b).length!==4||typeof action!=='string'||!/^[a-zA-Z]{2,24}$/.test(action)||

@@ -376,6 +376,8 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(rows(e).length,8);assert.equal(e.button('上一页剧情').disabled,true);
   const more=e.button('下一页剧情');assert.equal(more.disabled,false);
   first.emit('keydown',{key:'End'});
+  assert.equal(e.context.document.activeElement,e.button('帮助中心'));
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('奇怪的教师节礼物'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('赶作业的奶泡'));
@@ -387,7 +389,7 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(e.context.document.activeElement,e.button('寻找福蛋'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('巨坑之谜'));
-  assert.equal(rows(e).length,6);assert.equal(e.button('下一页剧情').disabled,true);
+  assert.equal(rows(e).length,7);assert.equal(e.button('下一页剧情').disabled,true);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('迷音喇叭'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
@@ -515,7 +517,7 @@ test('剧情任务第三页 · 巨坑之谜的摘要只开调查手册，回第�
  const e=await fixture(t),calls=[];e.context.BoxGame.openCrater=()=>calls.push('crater');
  await e.open();const before=clone(e.missions.state);
  e.button('剧情任务').click();e.button('下一页剧情').click();e.button('下一页剧情').click();
- assert.equal(rows(e).length,6);
+ assert.equal(rows(e).length,7);
  assert.equal(e.button('下一页剧情').disabled,true);assert.equal(e.get('.tale-selected'),e.button('巨坑之谜'));
  assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',e.get('.tale-picture').src)));
  const stale=e.button('查看手册');e.button('上一页剧情').click();stale.click();
@@ -567,4 +569,16 @@ test('剧情任务第三页 · 奇怪的教师节礼物独立开册，重新选�
  const first=e.button('查看手册');e.button('赶作业的奶泡').click();first.click();assert.deepEqual(opens,[]);
  e.button('奇怪的教师节礼物').click();const current=e.button('查看手册');current.click();current.click();
  assert.deepEqual(opens,['teachers-day']);assert.deepEqual(clone(e.missions.state),before);
+});
+
+test('剧情任务第三页 · 帮助中心独立开册，重新选书后旧按钮无效',async t=>{
+ const e=await fixture(t),opens=[];e.context.BoxGame.openHelpDesk=()=>opens.push('help-desk');
+ await e.open();const before=clone(e.missions.state);
+ e.button('剧情任务').click();e.button('下一页剧情').click();e.button('下一页剧情').click();
+ e.button('帮助中心').click();
+ assert.equal(e.get('.tale-picture').src,'canvas/help-desk/letter.svg');
+ assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',e.get('.tale-picture').src)));
+ const first=e.button('查看手册');e.button('赶作业的奶泡').click();first.click();assert.deepEqual(opens,[]);
+ e.button('帮助中心').click();const current=e.button('查看手册');current.click();current.click();
+ assert.deepEqual(opens,['help-desk']);assert.deepEqual(clone(e.missions.state),before);
 });
