@@ -1079,3 +1079,18 @@ test('巨蚊兽 · 共用弹药补给和战斗脚本，资源失败可在其他�
   for(const scene of ['snowMount','tribe','dinosaur','volcano','mosNest','hmos','boomzone'])await styles(scene);
   assert.equal(tags.length,2);assert.equal(links.length,1);
 });
+
+test('格子屋 · 春日试搭脚本只在小家加载，六间共用，出错时下次进屋重试',async()=>{
+  const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles;
+  const marker=doc.createElement('meta');marker.id='springWallsAnchor';h.body.append(marker);
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8');
+  assert.ok(html.includes('id="springWallsAnchor"'));assert.ok(!html.includes('src="local-spring-walls.js'));
+  const tags=[];doc.head={appendChild(script){script.remove=()=>{};tags.push(script);}};
+  await styles('1');assert.equal(tags.length,0);
+  const a=styles('home'),b=styles('bear1');
+  assert.equal(tags.length,1);assert.equal(tags[0].src,'local-spring-walls.js?v=video-602');
+  tags[0].onerror();await assert.rejects(a,/春日背景/);await assert.rejects(b,/春日背景/);
+  const rest=['mushroom1','garden1','strawberry1','homeEarly'].map(styles);
+  assert.equal(tags.length,2);h.context.BoxSpringWalls={tour(){}};tags[1].onload();
+  await Promise.all(rest);await styles('home');assert.equal(tags.length,2);
+});

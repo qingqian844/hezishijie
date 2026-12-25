@@ -142,7 +142,12 @@ test('room tools and album route each color of card to the actual warehouse and 
   const buttons=()=>e.get('#homeRoomTools').querySelectorAll('button').map(row=>row.title);
   assert.deepEqual(buttons(),['地图','家居店','图鉴','仓库','礼物箱']);
   e.get('.home-tool-album').click();e.ack(e.requests.at(-1),{home:e.state});await settle();
-  assert.match(e.get('.home-album-count').textContent,/2 \/ 118/);
+  assert.equal(e.get('.home-album-count').textContent,'当前拥有 2 / 120 种');
+  for(const [id,name] of [['30010093','活力森林'],['30010012','欢乐草莓园']]){
+    const tile=e.get('.home-album-items').querySelector('[data-item-id="'+id+'"]');
+    assert.equal(tile.getAttribute('aria-label'),name+'，未拥有，去家居店');
+    assert.equal(tile.dataset.owned,'false');
+  }
   button(e,'已拥有','#homeAlbum').click();
   const owned=e.get('.home-album-items').querySelectorAll('.home-album-card');
   assert.deepEqual(owned.map(card=>card.dataset.itemId),['local-ocean','14369']);
@@ -158,6 +163,20 @@ test('room tools and album route each color of card to the actual warehouse and 
   e.api.sceneChanged('home');
   assert.deepEqual(buttons(),['礼物箱']);e.api.sceneChanged('1');
   assert.equal(e.get('#homeRoomTools'),null);
+});
+
+test('春日墙面 · 在图鉴点击未拥有的背景，只定位商店第二页，不改变库存或发起支付',async()=>{
+  const e=await room();e.api.close();
+  for(const id of ['30010093','30010012']){
+    e.get('.home-tool-album').click();e.ack(e.requests.at(-1),{home:e.state});await settle();
+    button(e,'未拥有','#homeAlbum').click();
+    e.get('.home-album-items').querySelector('[data-item-id="'+id+'"]').click();
+    e.ack(e.requests.at(-1),{home:e.state});await settle();
+    assert.match(shopCard(e,id).className,/home-highlight/);
+    assert.equal(e.get('.home-shop-grid').querySelectorAll('.home-shop-card').length,2);
+    assert.equal(e.get('#homePurchaseLayer'),null);e.api.close();
+  }
+  assert.equal(e.requests.filter(r=>r.options?.body).length,0);
 });
 
 test('room lock is owner-only, not speculative, and a failed toggle keeps the previous state',async()=>{

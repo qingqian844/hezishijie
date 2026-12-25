@@ -1727,3 +1727,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/tuitui/family 需当前会话已进入站台，返回 family。本期为 current，当前查看的轮次为 period（北京时间起始零点的毫秒数）。end 为第八天零点，finished 为实际公布时间。dates 含本期、最近三期已公布的榜单和自己参与的历期。entries 仅本人可见。feed 只含本轮编号、审核后的两段正文和投稿时间。winners 只含名次、编号和有效条数。result 为本人公布后的结果。
 - POST /api/tuitui/family/action 的 read 仅收 period、page 和 action。写操作须带 owner、server、period、confirmed 为 true 和本次 requestId。post 另需 publish 为 true 及 tactic、reason。withdraw 另需本人的稿件 id。claim 将两种奖励一次结算。只有成功领取才改变角色。请求重发只查原收据，写入事务覆盖排名领奖标记、角色和收据。收据不含投稿文字。撤回删去两格正文及判重键，已公布结果独立保留。
 - 评审只在本机命令行运行。用 `node scripts/review-family-topic.mjs 存档路径 list` 查看未公布轮次、匿名编号、状态和稿件 id。把 list 换成 `preview 稿件id 新文件.txt` 在站点目录外单独查阅，文件仅当前用户可读写，请在审完后清理本机预览。通过用 `approve 稿件id`，优秀用 `excellent 稿件id`，违规用 `reject 稿件id`。退回会清除该稿文字并取消作者本轮资格。全部评审完且已截稿后，用 `publish 轮次毫秒数` 公布。没有网页评审入口。
+
+### 春日背景（第 602 批）
+
+- GET /api/life/catalog 的墙面增加 30010093 活力森林和 30010012 欢乐草莓园。三款的 source.itemId 对应原目录，春意浓浓继续用 local-spring 下单。两款新商品 source.priceRecovered 和 source.durationRecovered 为 false，source.artReconstructed 为 true。每份本机暂按 1000 盒币、从购买起 30 天计，不提供续期。
+- 试搭只读样板房和商品目录。实际购买继续 POST /api/home/action，buyTheme 用 itemId、quantity 和 requestId，丢回包沿用原单。equipTheme 按自己的 instanceId 与 room 分配。原有持有上限、一个副本只放一格、访客只读、首次使用和到期处理继续生效。

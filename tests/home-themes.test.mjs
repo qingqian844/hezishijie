@@ -43,7 +43,7 @@ test('recorded summer theme keeps an explicit local SKU and distinguishes recove
   const x=await fixture(t),a=x.user(),reply=await x.request('/api/life/catalog',{cookie:a.cookie});
   assert.equal(reply.status,200);assert.equal(reply.body.furniture.length,FURNITURE.length);assert.equal(reply.body.furniture.find(item=>item.id==='14196').price,750);
   assert.deepEqual(HOME_THEMES.map(item=>item.id),[themeId,'local-spring','local-ocean','local-paradise',
-    'local-rainbow','local-garden','local-magic','local-orchard','local-forest','local-ice']);assert.equal(HOME_THEMES[0].name,'夏日星空');
+    'local-rainbow','local-garden','local-magic','local-orchard','local-forest','local-ice','30010093','30010012']);assert.equal(HOME_THEMES[0].name,'夏日星空');
   assert.equal(HOME_THEMES[0].price,1200);assert.equal(HOME_THEMES[0].durationMs,duration);assert.equal(HOME_THEMES[0].currency,'coins');
   assert.equal(reply.body.themes[0].source.originalIdRecovered,false);assert.equal(reply.body.themes[0].source.priceRecovered,true);
   assert.equal(reply.body.rules.homeThemes.startsAt,'purchase');assert.equal(HOME_THEME_RULES.reconstructed,true);
@@ -442,4 +442,58 @@ test('森林系列 · 家居店送礼只扣买家，收礼人能摆到自己家�
   const z=x.store.homeAction(b.account,{action:'place',room:'bear1',itemId,x:341,y:412});
   assert.equal(z.profile.coins,3000);assert.equal(z.home.placements.length,1);
   assert.equal(z.home.placements[0].itemId,itemId);
+});
+
+test('春日背景 · 交接表三款身份和本机标价分开，春意浓浓的原存档沿用旧键',async t=>{
+  const x=await fixture(t),a=x.user();
+  const reply=await x.request('/api/life/catalog',{cookie:a.cookie});
+  assert.equal(reply.status,200);
+  const themes=reply.body.themes.filter(w=>['30010093','30010012','local-spring'].includes(w.id));
+  assert.deepEqual(themes.map(w=>[w.id,w.source.itemId,w.name,w.source.priceRecovered,w.source.durationRecovered]),[
+    ['local-spring','30010023','春意浓浓',true,true],['30010093','30010093','活力森林',false,false],
+    ['30010012','30010012','欢乐草莓园',false,false]
+  ]);
+  const {readFileSync}=await import('node:fs');
+  for(const w of themes){
+    assert.equal(w.price,1000);assert.equal(w.currency,'coins');assert.equal(w.durationMs,duration);
+    assert.equal(w.sceneImage,w.image);assert.ok(w.source.artReconstructed);
+    const svg=readFileSync('public'+w.sceneImage,'utf8');
+    assert.match(svg,/viewBox="0 0 1024 645"/);assert.equal(svg.match(/href="#passage"/g).length,2);
+    assert.doesNotMatch(svg,/<script|<foreignObject|href=["'](?!#)/i);
+    assert.ok(!reply.body.furniture.some(row=>row.id===w.id));
+  }
+  assert.throws(()=>buy(x,a,{itemId:'30010023'}),{code:'HOME_THEME_NOT_FOUND'});
+  assert.equal(x.store.getHome(a.account).home.themeInventory.length,0);
+});
+
+test('春日背景 · 同单一次扣费，单独换两间，访客不能带走，重开和到期保留家具',async t=>{
+  const x=await fixture(t),a=x.user('甜橙'),b=x.user('雪松'),read=()=>x.store.getHome(a.account).home;
+  x.store.savePosition(a.account,{scene:'mushroom1',visitOwner:a.account,server:1});
+  x.store.homeAction(a.account,{action:'buy',itemId:'14021'});
+  const placed=x.store.homeAction(a.account,{action:'place',itemId:'14021',x:440,y:428}).placement;
+  const before=x.store.getProfile(a.account),key=randomUUID();
+  const order={itemId:'30010093',requestId:key};
+  assert.throws(()=>buy(x,a,{...order,price:1}));assert.throws(()=>buy(x,a,{...order,currency:'crystals'}));
+  const forest=buy(x,a,order);
+  assert.equal(forest.purchaseReceipt.cost,1000);assert.equal(forest.profile.coins,before.coins-1000);
+  assert.equal(buy(x,a,order).replayed,true);
+  assert.throws(()=>buy(x,a,{itemId:'30010012',requestId:key}),{code:'HOME_THEME_REQUEST_CONFLICT'});
+  const grove=forest.home.themeInventory[0];
+  assert.throws(()=>equip(x,b,grove.id),{code:'HOME_THEME_NOT_OWNED'});
+  assert.deepEqual(equip(x,a,grove.id).homeReward,{leaf:150});assert.ok(!equip(x,a,grove.id).homeReward);
+  x.advance(1000);
+  const berry=buy(x,a,{itemId:'30010012',requestId:randomUUID()});
+  const copy=berry.home.themeInventory.find(w=>w.themeId==='30010012');
+  x.store.savePosition(a.account,{scene:'garden1',visitOwner:a.account,server:20});
+  assert.deepEqual(equip(x,a,copy.id,'garden1').homeReward,{leaf:150});
+  assert.throws(()=>buy(x,a,{itemId:'30010012'}),{code:'INSUFFICIENT_FUNDS'});
+  x.reopen();const active=read().activeThemes;
+  assert.equal(active.mushroom1.sceneImage,'/legacy/life/spring/grove.svg');
+  assert.equal(active.garden1.sceneImage,'/legacy/life/spring/berry.svg');
+  assert.equal(x.store.getProfile(a.account).coins,before.coins-2000);
+  assert.equal(x.store.getProfile(a.account).yardExperience,(before.yardExperience||0)+300);
+  x.advance(duration-1000);assert.equal(read().activeThemes.mushroom1,null);assert.equal(read().activeThemes.garden1.remainingMs,1000);
+  x.advance(1000);assert.equal(read().activeThemes.garden1,null);
+  assert.equal(buy(x,a,order).replayed,true);assert.ok(read().themeInventory.every(w=>w.status==='expired'));
+  assert.deepEqual(read().placements,[placed]);assert.equal(x.store.getProfile(a.account).coins,before.coins-2000);
 });

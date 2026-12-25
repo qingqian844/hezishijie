@@ -586,3 +586,29 @@ body.home-room #homeRoomTools{gap:2px;top:74px}
     url("life/showroom/forest-dragonfly.svg") 82% 19%/74px auto no-repeat,
     url("UI/music-week/forest.svg") center top/100% 292px no-repeat,#884521;
   text-align:center;font-size:15px;line-height:24px;font-weight:700;color:#ffeab7}
+
+/* Spring wallpapers are loaded with the home, after game startup. */
+.home-shop button.home-spring-poster{position:absolute;z-index:2;top:175px;left:492px;width:419px;height:325px;
+ border:4px solid #9e6029;border-radius:16px;padding:14px 19px;color:#704125;overflow:hidden;
+ background:linear-gradient(#fffae4fa 0 30%,#fff9d6a6 38%,transparent 50%),url("life/spring/grove.svg") center bottom/cover;
+ display:flex;flex-direction:column;align-items:center;box-shadow:inset 0 0 0 3px #ffe494,0 3px 1px #77422580}
+.home-shop .home-spring-poster b{font:900 26px/32px "PingFang SC",sans-serif}
+.home-shop .home-spring-intro{max-width:310px;font:700 16px/22px "PingFang SC",sans-serif;white-space:normal;text-align:center;margin-top:3px}
+.home-shop .home-spring-poster strong{margin-top:auto;border:2px solid #763e18;color:#fffce3;text-shadow:0 1px 2px #713e1c;
+ font:bold 18px/38px "PingFang SC",sans-serif;padding:0 20px;border-radius:22px;background:linear-gradient(#fba54f,#e56017);box-shadow:inset 0 2px #ffdb89,0 2px #8e461b}
+#homeTour .home-spring-start{margin:0 14px 0 auto}
+#homeTour .home-spring-start+.home-tour-cta{margin-left:2px}
+#homeTour .home-spring-card{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px;color:#713919;padding:14px 18px}
+#homeTour .home-spring-card .home-spring-no{color:#51742b;font-size:17px;font-weight:bold;line-height:25px}
+#homeTour .home-spring-card h3{font:900 27px/38px "PingFang SC",sans-serif;margin:0}
+#homeTour .home-spring-card b{font-size:18px;line-height:30px;margin-top:5px}
+#homeTour .home-spring-card p{font-size:16px;line-height:24px;margin:0}
+#homeTour .home-spring-card .home-tour-cta{position:static;margin:7px 0;width:auto;min-width:190px}
+#homeTour .home-spring-card small{line-height:18px;font-size:14px;color:#825036}
+.home-spring-swatches{position:absolute;left:31px;right:33px;top:492px;height:72px;display:flex;gap:14px}
+#homeTour button.home-spring-chip{flex:1;display:flex;align-items:center;justify-content:flex-start;gap:20px;
+ padding:4px 9px;height:72px;border:3px solid #ac5c2a;border-radius:14px;color:#693622;background:linear-gradient(#fffadd,#ffdfa3);font-size:20px;font-weight:bold;box-shadow:0 2px #823c1f}
+#homeTour button.home-spring-chip[aria-pressed=true]{background:#fff7bc;border-color:#487619;box-shadow:0 2px #395d0b,inset 0 0 0 2px #a4cf25;color:#406212}
+#homeTour button.home-spring-chip[aria-pressed=true]:after{content:"✓";font-size:25px}
+#mapContainer .home-spring-chip img{display:block;position:static;margin:0;border-radius:8px;width:97px;height:54px;object-fit:cover;border:1px solid #be8140}
+.home-spring-explain{position:absolute;left:31px;right:33px;bottom:19px;border-radius:12px;background:#fff5cb;line-height:33px;color:#763c22;font-weight:bold}

@@ -227,7 +227,8 @@
     '/legacy/UI/music-week/magic.svg',
     '/legacy/UI/music-week/orchard.svg',
     '/legacy/UI/music-week/forest.svg',
-    '/legacy/UI/music-week/ice.svg']);
+    '/legacy/UI/music-week/ice.svg',
+    '/legacy/life/spring/grove.svg','/legacy/life/spring/berry.svg']);
   const pearlKeys={'12041':'xiaolibocai','12042':'mamahayu','12043':'mumilongguo'};
   function showPearl(){
     const spot=get('pearlFind'+current);

@@ -26,8 +26,18 @@ export const HOME_THEMES = Object.freeze([
     return Object.freeze({
       id:'local-'+key,name,category:'wallpaper',currency,price,...detail,image,sceneImage:image,
       durationDays:30,durationMs:30*24*60*60*1000,reconstructed:true,
-      source:Object.freeze({kind:'videoShop',originalIdRecovered:false,priceRecovered:true,durationRecovered:true,artReconstructed:true})
+      source:Object.freeze({kind:'videoShop',originalIdRecovered:false,priceRecovered:true,durationRecovered:true,artReconstructed:true,
+        ...(key==='spring'?{itemId:'30010023'}:{})})
     });
+  }),
+  // itemList.xml type_38 lists these as type 30. The guide names the
+  // shop and matching set, but does not show price, lifetime or artwork.
+  ...[['30010093','活力森林','grove'],['30010012','欢乐草莓园','berry']].map(([id,name,key])=>{
+    const image='/legacy/life/spring/'+key+'.svg';
+    return Object.freeze({id,name,category:'wallpaper',currency:'coins',price:1000,
+      durationDays:30,durationMs:30*86400000,image,sceneImage:image,reconstructed:true,
+      source:Object.freeze({kind:'archiveItem',itemId:id,originalIdRecovered:true,
+        priceRecovered:false,durationRecovered:false,artReconstructed:true})});
   })
 ]);
 

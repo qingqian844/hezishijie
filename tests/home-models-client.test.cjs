@@ -498,3 +498,61 @@ test('使用中的图纸 · 收据坐标不符时重新读房间，不提前提�
  assert.ok(button(e,'摆放已有的 2 件'));
  assert.equal(e.get('#homeFurniture').querySelectorAll('.home-furniture').length,0);
 });
+
+function springWalls(e){
+  const script=require('node:fs').readFileSync('public/legacy/local-spring-walls.js','utf8');
+  require('node:vm').runInNewContext(script,e.context);
+}
+
+test('春日试搭 · 蘑菇客厅保留六件家具、原选中格和图库，三张预览只读，联动定位两页商品',async()=>{
+  const e=await open();springWalls(e);
+  press(e,'客厅');
+  while(!cards(e).some(c=>c.dataset.modelId==='32000009')){
+    assert.ok(!e.get('.home-drawer-next').disabled);e.get('.home-drawer-next').click();
+  }
+  cards(e).find(c=>c.dataset.modelId==='32000009').click();
+  const requests=e.requests.length;
+  const tour=()=>e.get('#homeTour'),wall=()=>tour().querySelector('.home-tour-wall').src;
+  const base=wall();tour().querySelectorAll('.home-tour-small')[2].click();
+  for(const [name,key,id] of [['欢乐草莓园','berry','30010012'],['活力森林','grove','30010093'],['春意浓浓','spring','local-spring']]){
+    press(e,'试搭春日背景');
+    assert.equal(tour().querySelectorAll('.home-spring-chip').length,3);
+    press(e,'试搭'+name);assert.ok(wall().endsWith('/'+key+'.svg'));
+    assert.equal(tour().querySelectorAll('.home-model-object').length,6);
+    assert.ok(!e.get('.home-spring-card').textContent.includes('魔力森林'));
+    const old=button(e,'在家居店查看');press(e,'返回蘑菇客厅');old.click();
+    assert.equal(wall(),base);assert.equal(tour().querySelectorAll('.home-tour-small')[2].getAttribute('aria-pressed'),'true');
+    press(e,'试搭春日背景');press(e,'试搭'+name);press(e,'在家居店查看');
+    assert.match(shopCard(e,id).className,/home-highlight/);
+    shopCard(e,id).click();assert.equal(e.get('.home-purchase-price').textContent,'1000 盒币');
+    assert.equal(!!e.get('.home-purchase-status').textContent,id!=='local-spring');
+    e.get('.home-purchase-cancel').click();press(e,'返回样板房');
+    assert.equal(wall(),base);assert.equal(e.requests.length,requests);
+  }
+});
+
+test('春日试搭 · 商店第二页入口只在本页有效，换分类后迟到的目录不擅自开窗',async()=>{
+  const e=await open('shop');springWalls(e);
+  assert.ok(!e.get('.home-spring-poster'));press(e,'下一页');
+  assert.ok(shopCard(e,'30010012')&&shopCard(e,'30010093'));
+  const link=button(e,'去蘑菇客厅试搭');link.click();link.click();
+  assert.equal(e.requests.filter(row=>row.url==='/api/home/models').length,1);
+  const pending=e.requests.at(-1);press(e,'床');
+  e.ack(pending,e.catalog);await settle();assert.ok(!e.get('#homeTour'));
+  assert.ok(!e.get('.home-spring-poster'));press(e,'墙面');press(e,'下一页');
+  press(e,'去蘑菇客厅试搭');await settle();
+  assert.ok(e.get('.home-spring-card'));assert.equal(e.get('#homeTour').querySelectorAll('.home-model-object').length,6);
+  assert.equal(e.requests.at(-1),pending);assert.equal(e.profile.coins,3000);
+});
+
+test('春日试搭 · 初次读取失败可直接重试，不必退出商店，试搭不发购买请求',async()=>{
+  const e=await open('shop');springWalls(e);press(e,'下一页');
+  press(e,'去蘑菇客厅试搭');const job=e.requests.at(-1);
+  assert.equal(job.url,'/api/home/models');job.reject(Error('暂时断开'));await settle();
+  assert.match(e.get('.home-spring-poster').textContent,/重试/);
+  press(e,'去蘑菇客厅试搭');
+  assert.notEqual(e.requests.at(-1),job);assert.equal(e.requests.at(-1).url,'/api/home/models');
+  e.ack(e.requests.at(-1),e.catalog);await settle();
+  press(e,'试搭欢乐草莓园');assert.ok(e.get('.home-spring-card'));
+  assert.equal(e.requests.filter(r=>r.options?.method==='POST').length,0);
+});
