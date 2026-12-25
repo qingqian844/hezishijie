@@ -1265,8 +1265,25 @@ test('六关任务卡限定来源和身份，跳转核对房间，小游戏退�
   alt.send('zuma');assert.equal(alt.scope.frame(),alt.frame);
 });
 
+test('绚丽大变身 · 只定位当前广场作坊里自己持有的新年盒帽，去城东只看海报',async()=>{
+ const file='canvas/festival/index.html?v=video-552';
+ for(const [src,id] of [[file,'10359'],[file+'#food','10361'],[file+'#special','10364']]){
+  const {e,scope,send,frame}=sagaRoute(src,'newYearPlaza','spring'),before=e.ctx.BoxAPI.getProfile(),seen=[];
+  e.node('#backpack').click=()=>seen.push('open');
+  e.ctx.BoxInventory={locateHat(ids){seen.push(...ids);}};
+  send(id);assert.equal(scope.frame(),frame);
+  e.ctx.BoxAPI.getProfile=()=>({...before,inventory:{caps:[[id,'年帽'],['10355','爱神之子']]}});
+  send('10355');send(id,{server:21});send(id,{account:'wrong'});send(id,{scene:'4'});send(id,{},{source:{}});
+  assert.equal(scope.frame(),frame);assert.deepEqual(seen,[]);
+  send(id);await flush();assert.deepEqual(seen,['open',id]);assert.equal(e.requests.length,0);
+ }
+ for(const [src,scene] of [[file,'1'],[file+'#other','newYearPlaza'],['canvas/year-prep/index.html?v=video-551','newYearPlaza']]){
+  const {scope,send,frame}=sagaRoute(src,scene,'spring');send('trial');assert.equal(scope.frame(),frame);
+ }
+});
+
 test('新年特辑 · 广场原摊位与顶栏都能进腊八课，回程只打开本人的手册',async()=>{
- const hub='canvas/festival/index.html?v=video-551',lesson='canvas/laba/index.html?v=video-550';
+ const hub='canvas/festival/index.html?v=video-552',lesson='canvas/laba/index.html?v=video-550';
  const prep='canvas/year-prep/index.html?v=video-551';
  const a=toolbarGame('newYearPlaza');a.open('tbSpring');await a.confirm('newYearPlaza',hub.slice(7)+'#special');
  const b=toolbarGame('home');b.open('tbSpring');assert.equal(b.scope.frame(),null);

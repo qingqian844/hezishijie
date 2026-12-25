@@ -1455,3 +1455,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/year-prep` 检查角色和会话所在的新春广场及站台，返回 profile 和 prep。step 从 0 到 8，task 依次为 paper、pair 两次、buns 两次、rice、fish、cake、done。pattern 存剪纸花样，plate 存摆盘，completed 记完成次数。限时阶段返回当前站台有效的 run，含起始、开放、截止、下次可点时间和本轮落点。到期后读作空，为当前进度重新发票。原 `GET /api/festival` 的 festival.prep 提供 step 和 completed。
 - `POST /api/year-prep/action` 只接收 action、selection、ticket、requestId。paper 选 0 到 7 中至少两种不同花样，pair 选一条下联，rice 传五组 [序号, 横坐标, 纵坐标]，坐标按盘面百分比取整。start 和 again 传空数组，tap 传一个目标编号。计时、正确性、六个不同馒头、上钩窗口、敲打次序和间隔由服务端判定。再玩限通关后。
 - festival_prep 与 festival_prep_receipts 在同一事务中写入。同单同内容可以查回原收据和最新进度。错误站台、内容不符、过期票或越步不写入。页面核对前次进度、时序、花样、坐标及回执，保留操作中的画面，未核对时不连发。手册不修改背包、货币或原年货铺。
+
+### 第 552 批 · 新年特辑打造
+
+- `GET /api/festival` 在 festival 增加 envoyUntil，非密使为 null。hats 每项保留旧 status、ticket，增加 craft.status 与 craft.ticket。棉袄使用当前密使期限，其余取本章年货灯笼记录。owned、claimed 和 reserved 继续核对库存、领取记录和寄售托管。
+- `POST /api/festival/action` 新增 craftHat。只接收 action、requestId、hatId、ticket、selection。普通帽传同一章三张已点亮的年货步骤票，顺序不限，棉袄传空数组。服务端重新检查会话所在广场、站台、资格和容量。打造与 claimHat 共用 festival_hats 表和写入事务，重放同一请求校验原选择顺序。到期后能查回已经生效的收据，不会凭旧页面新造棉袄。
+- 角色主动选择「在背包查看」后仅定位已拥有的对应款，实际穿戴仍走背包。去城东只打开密使体验日历。

@@ -514,7 +514,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const kuntaClub=createKuntaClubStore({db,one,run,requireProfile,persist,transaction,getLiveActor,
     getGuard:account=>kunta.getPublicKunta(account),isListed:(account,id)=>flea.isFleaPropListed(account,id),
     hatReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  const festival=createFestivalStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,
+  const festival=createFestivalStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,activeTrial,
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const hatSkills=createHatSkillStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked:social.isSocialBlocked});
   const {hammerVitality,...professions}=createProfessionStore({db,one,run,transaction,now,requireProfile,persist,

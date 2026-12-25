@@ -96,7 +96,7 @@ button:focus-visible{outline:3px solid #246ea1;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 
 .rack-link{position:relative}
-.rack-link[data-ready]:after{content:attr(data-ready);position:absolute;right:-8px;top:-12px;border:2px solid white;border-radius:50%;width:23px;height:23px;font:bold 16px/23px sans-serif;color:white;background:#cf2221;box-shadow:1px 2px #7b2317}
+.rack-link[data-ready]:after{content:attr(data-ready);position:absolute;right:0;top:-15px;border:2px solid white;border-radius:50%;width:23px;height:23px;font:bold 16px/23px sans-serif;color:white;background:#cf2221;box-shadow:1px 2px #7b2317}
 .rack-title{text-align:center;margin:5px 0 14px;font-size:23px;color:#912221;letter-spacing:3px}
 .rack{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
 .hat-card{
@@ -116,3 +116,48 @@ button:focus-visible{outline:3px solid #246ea1;outline-offset:2px}
 .hat-info small{white-space:nowrap;font-size:14px}
 .hat-card button,.owned{text-align:center;padding:8px 6px;min-width:59px;font-size:15px}
 .owned{color:#136949;font-weight:bold}
+
+/* New-year millinery. Reuse the registered five-frame strips for eight views. */
+.open-studio{position:absolute;top:-2px;left:8px;padding:8px 16px;border-radius:20px;color:#fffad9;
+ border-color:#136456;background:linear-gradient(#20ad84,#107262);box-shadow:0 3px #0a4c46,inset 0 2px #7bffda}
+.open-studio:before{content:"✂";font-size:19px;vertical-align:middle;padding-right:5px}
+.atelier{display:grid;grid-template-columns:264px 1fr;gap:16px;height:100%;padding:3px 0}
+.patterns{display:grid;gap:10px;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr)}
+.sketch{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;position:relative;
+ font-size:16px;color:#722816;background:linear-gradient(#fffef6,#ffdd81);border:2px solid #c07825;border-radius:17px;
+ box-shadow:inset 0 2px #fff,0 3px #98421b;padding:0}
+.sketch.ready:before,.sketch.owned:before{content:"★";position:absolute;right:2px;top:2px;
+ font-size:16px;background:#b92720;line-height:21px;color:#ffe54f;width:21px;border-radius:50%}
+.sketch.owned:before{content:"✓";background:#0b7867;color:white}
+.sketch[aria-pressed=true]{background:linear-gradient(#d92d1e,#ad1828);color:#fff2bd;border-color:#8d1822;box-shadow:inset 0 0 0 3px #ffcf4e,0 3px #85251d}
+.tailor{display:grid;grid-template-columns:226px 1fr;grid-template-rows:1fr 54px;position:relative;
+ border:3px solid #a4421d;border-radius:24px;overflow:hidden;background:#fff9df;box-shadow:0 3px #983117}
+.sample{background:repeating-linear-gradient(-43deg,#ffcb61 0 21px,#ffd56f 22px 30px);border-right:3px solid #d79146;
+ text-align:center;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center}
+.sample h2,.formula h3{font-size:22px;color:#ab2119;font-weight:900;margin:0;text-shadow:0 2px #fff3bb;letter-spacing:2px}
+.podium{display:grid;place-items:center;height:143px;width:196px;position:relative;
+ background:radial-gradient(ellipse at center,#fffcea,#ffe8a0 62%,transparent 64%)}
+.podium:before{content:"";position:absolute;bottom:3px;width:140px;height:19px;border-radius:100%;background:#ba4b164f}
+.podium i{background-position:var(--frame,0%) 0;transform:scale(1.88) scaleX(var(--flip,1));filter:drop-shadow(1px 4px 0 #95310038)}
+.spin{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
+.spin-key{font-size:16px;padding:5px 11px;border-radius:16px;background:#fffdeb}
+.formula{display:grid;grid-template-rows:40px 64px auto;padding:15px 16px 9px}
+.formula h3{font-size:21px;display:flex;align-items:center;justify-content:space-between}
+.formula p{margin:6px 0 3px;line-height:1.5;font-size:17px;font-weight:700}
+.tag{background:#a33c1f;color:#fff8bd;text-shadow:none;letter-spacing:0;font-size:15px;font-weight:700;padding:5px 12px;border-radius:16px}
+.tag.ready,.tag.owned{background:#0e7160;color:#f6ffc2}
+.passes{display:flex;gap:11px;align-items:center;justify-content:center}
+.stub{width:80px;height:105px;border-radius:9px;background:#ffefd5;
+ display:grid;justify-items:center;place-content:center;gap:7px;position:relative;
+ border:2px dashed #b34f25;color:#903712;box-shadow:0 3px #edb65e}
+.stub b{font-size:15px}
+.stub[aria-pressed=true]{border-style:solid;background:#fbdf92}
+.stub[aria-pressed=true]:after,.embroidered{
+ display:grid;place-items:center;color:#cc2216;border:3px solid #d42b18;outline:1px solid #ba2417;outline-offset:2px;
+ transform:rotate(-14deg);text-shadow:0 2px white;background:#fff6afeb;font-weight:900}
+.stub[aria-pressed=true]:after{position:absolute;content:"福";right:5px;top:16px;width:42px;height:42px;font-size:28px;border-radius:50%}
+.embroidered{height:65px;width:65px;font-size:39px;margin-right:8px}
+.passes span{font-size:16px;font-weight:700;color:#ae2524}
+.banner{grid-column:1/-1;background:linear-gradient(#20866c,#096554);padding:0 11px;border-top:3px solid #c68724;
+ color:#fffad9;display:flex;align-items:center;justify-content:center;gap:17px;font-size:18px;font-weight:900}
+.banner b{color:#fff5a4}.banner .food{background-position-y:100%;width:45px;height:45px}

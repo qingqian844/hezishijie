@@ -7,6 +7,9 @@
   const costumes=[['10360','小小鞭炮'],['10361','红鲤鱼'],['10362','小小财神'],['10363','旺福小蛇'],['10364','炫彩荷花灯'],['10359','福气小棉袄']];
   const directions={find:'选一选 · 不分先后',word:'填一填 · 按空格顺序',sort:'排一排 · 按先后顺序',riddle:'猜一猜 · 单选'};
   let chapter=-1,step=0,special=location.hash==='#special';
+  const games=['放鞭炮','鲤鱼跳龙门','挖元宝','拜大年','赏花灯'];
+  const toys=['溜溜球','跳跳蛙','七彩风车','橡皮泥','纸飞机'];
+  let wheel=-1;
   function verify({festival:f,receipt:r,profile,replayed},body,same){
     if(!Number.isInteger(f?.prep?.step)||f.prep.step<0||f.prep.step>8||!Number.isSafeInteger(f.prep.completed)||
       f.prep.completed<0||f.prep.step===8&&f.prep.completed===0)return false;
@@ -25,17 +28,34 @@
         seen.add(s.ticket);
       }
     }
+    if(f.envoyUntil!==null&&(!Number.isSafeInteger(f.envoyUntil)||f.envoyUntil<=0))return false;
     if(!Array.isArray(profile.inventory.caps)||!Array.isArray(f.hats)||f.hats.length!==costumes.length)return false;
     for(const [i,h] of f.hats.entries()){
       const [id,name]=costumes[i];
       if(h?.id!==id||h.name!==name||h.chapter!==(i===5?null:i)||!(/^[0-9a-f]{32}$/).test(h.ticket)||seen.has(h.ticket)||
         !['ready','owned','reserved','claimed','locked'].includes(h.status))return false;
       seen.add(h.ticket);
+      if(!/^[0-9a-f]{32}$/.test(h.craft?.ticket)||seen.has(h.craft.ticket))return false;
+      const legacy=h.status,make=h.craft.status;
+      if(i<5||['owned','claimed'].includes(legacy)){
+        if(legacy!==make)return false;
+      }else if(f.envoyUntil===null?make!=='locked':!['ready','reserved'].includes(make))return false;
+      seen.add(h.craft.ticket);
       const complete=(i===5?f.chapters:[f.chapters[i]]).every(c=>c.steps.every(s=>s.done));
       if(h.status==='ready'&&!complete||h.status==='locked'&&complete||
         (h.status==='owned')!==profile.inventory.caps.some(row=>Array.isArray(row)&&String(row[0])===id))return false;
     }
     if(!body)return true;
+    if(body.action==='craftHat'){
+      const h=f.hats.find(item=>item.id===body.hatId);
+      const stamps=h?.chapter==null?[]:f.chapters[h.chapter].steps.filter(s=>s.reward&&s.done).map(s=>s.ticket);
+      if(!h||h.craft.ticket!==body.ticket||r.ticket!==body.ticket||r.hatId!==h.id||
+        typeof r.changed!=='boolean'||typeof replayed!=='boolean'||
+        !(h.status==='owned'||h.status==='claimed'&&(!r.changed||replayed))||
+        !Array.isArray(r.selection)||r.selection.length!==stamps.length||
+        !r.selection.every((t,k)=>stamps.includes(t)&&t===body.selection[k]))return false;
+      return !r.changed||Number.isSafeInteger(r.revision)&&r.revision<=profile.revision;
+    }
     if(body.action==='claimHat'){
       const h=f.hats.find(item=>item.id===body.hatId);
       return h&&h.ticket===body.ticket&&r.ticket===h.ticket&&r.hatId===h.id&&typeof r.changed==='boolean'&&
@@ -50,7 +70,93 @@
           profile.inventory.items.some(row=>Array.isArray(row)&&row[1]===c.material.id&&row[0]===c.material.name)));
   }
 
+  function studio(ui,show,index=0,result){
+    const {list,nav,source:{festival:{hats,chapters},replayed},button,go,note,el,check,$}=ui;
+    const h=hats[index],coat=index===5,recipe=h.craft,status=recipe.status;
+    wheel=index;
+    $('title').textContent='绚丽大变身';
+    $('rules').textContent='原版配方用量待考　·　本机按年货记录打造，不扣背包　·　打造与衣架共用一份盒帽';
+    const desk=el('div',null,'atelier'),shelf=el('div',null,'patterns');
+    list.replaceChildren(desk);nav.replaceChildren();desk.append(shelf);
+    const icon=hat=>{const a=el('i',null,'hat-frame hat'+hat.id);a.setAttribute('aria-hidden','true');return a;};
+    const names={owned:'已拥有',ready:'能打造',reserved:'托管中',claimed:'已领过',locked:'收集中'};
+    for(const [i,item] of hats.entries()){
+      const cell=button(shelf,null,()=>studio(ui,show,i),'sketch '+item.craft.status);
+      cell.setAttribute('aria-label','查看'+item.name);
+      cell.setAttribute('aria-pressed',String(i===index));
+      cell.append(icon(item),el('span',item.name));
+    }
+    const page=el('div',null,'tailor'),tray=el('div',null,'sample'),panel=el('div',null,'formula');
+    page.append(tray,panel);desk.append(page);
+    const title=el('h2',h.name),turn=el('div',null,'spin'),big=icon(h);
+    const podium=el('div',null,'podium');podium.append(big);
+    tray.append(title,podium,turn);
+    let dir=0;
+    const move=d=>{
+      dir=(dir+d+8)%8;
+      big.style.setProperty('--frame',(dir>4?8-dir:dir)*25+'%');
+      big.style.setProperty('--flip',dir>4?'-1':'1');
+      facing.textContent=(dir+1)+' / 8';
+    };
+    button(turn,'左转',()=>move(-1),'spin-key');
+    const facing=el('span','1 / 8');turn.append(facing);
+    button(turn,'右转',()=>move(1),'spin-key');
+    const top=el('h3',coat?'密使专属':'收集'+chapters[index].material.name);
+    top.append(el('span',coat&&status==='locked'?'需密使':names[status],'tag '+status));panel.append(top);
+    const signed=new Set(),earn=coat?[]:chapters[index].steps.filter(s=>s.reward);
+    const available=earn.filter(s=>s.done).length;
+    const paper=el('div',null,'passes');
+    const intro=coat?'穿上福气小棉袄，可以参加五种新年盒帽互动。':
+      status==='owned'?'「'+chapters[index].name+'」的年货记录保留在这里。':
+      '在「'+chapters[index].name+'」收集年货，点下方三张小票盖章。';
+    panel.append(el('p',intro),paper);
+    if(coat){
+      paper.append(el('b','福','embroidered'),el('span',status==='locked'?'城东海报可查密使体验':'百搭盒帽'));
+    }else{
+      for(const s of earn){
+        const n=chapters[index].steps.indexOf(s)+1;
+        const tile=button(paper,null,()=>{
+          if(signed.has(s.ticket))signed.delete(s.ticket);else signed.add(s.ticket);
+          tile.setAttribute('aria-pressed',String(signed.has(s.ticket)));update();
+        },'stub',!s.done||status!=='ready');
+        const label='第'+n+'步';
+        tile.append(el('i',null,'food food-'+index),el('b',s.done?label:'未领'));
+        tile.setAttribute('aria-label','盖章'+label+foods[index]);
+        tile.setAttribute('aria-pressed','false');
+      }
+    }
+    const band=el('div',null,'banner');
+    if(coat)band.append(el('b','放鞭炮、跳龙门、挖元宝、拜年、赏花灯'));
+    else band.append(el('span','同场 · '+games[index]),el('i',null,'food food-'+index),el('b','互动玩具　'+toys[index]));
+    page.append(band);
+    button(nav,'回广场',()=>go(),'quiet');
+    let make;
+    const update=()=>{
+      if(!make)return;
+      make.disabled=!coat&&signed.size!==earn.length;
+      note(coat?'密使有效期内可以免费打造，不用集齐五章。':
+        make.disabled?'已盖章 '+signed.size+' / 3　再点已盖章的小票可以撤回。':'三份年货都盖好章啦！打造不会扣除背包里的年货。');
+    };
+    if(status==='ready'){
+      make=button(nav,'打造'+h.name,()=>check('免费打造「'+h.name+'」？',
+        {action:'craftHat',ticket:recipe.ticket,hatId:h.id,selection:[...signed]},
+        '每款只有一顶，打造和旧衣架都能查到。不扣年货、盒币或盒晶。'),'accept');
+      update();
+    }else if(status==='locked'){
+      button(nav,coat?'去城东看体验':'去收集'+foods[index],
+        ()=>coat?go('trial','spring',true):show(index),'accept');
+      note(coat?'密使可以免费打造。原衣架保留本机五章纪念奖励。':
+        '收集进度 '+available+' / 3　完成有年货标记的步骤后，再来打造。');
+    }else if(status==='owned'){
+      button(nav,'在背包查看',()=>go(h.id,'spring',true),'accept');
+      note((result&&result.changed?(replayed?'已核实，':'打造完成，'):'')+h.name+'已在背包里。戴上后，伙伴就可以点你身旁的「拜年」。');
+    }else note(status==='reserved'?'这顶盒帽还在跳蚤市场托管中。':'这顶盒帽已领过，不会重复发放。');
+    button(nav,'新春衣架',()=>wardrobe(ui,show),'album');
+    button(nav,'新年特辑',()=>{wheel=-1;special=true;list.replaceChildren();nav.replaceChildren();draw({...ui,body:null});},'quiet');
+  }
+
   function wardrobe(ui,show,result){
+    resetTitle(ui);wheel=-1;special=false;
     const {source,list,nav,note,button,el,go,send}=ui;
     const {hats,chapters}=source.festival;
     list.replaceChildren(el('h2','新春衣架','rack-title'));
@@ -80,18 +186,21 @@
       '每章点完灯笼可免费领一顶盒帽，五章集齐再领福气小棉袄。每款只领一次，不扣年货。');
     button(nav,'回广场',()=>go(),'quiet');
     button(nav,'回去点灯',()=>show(chapter,step),'accept').focus();
+    button(nav,'绚丽大变身',()=>studio(ui,show),'album');
   }
 
   function rackButton(ui,show){
     const b=ui.button(ui.nav,'新春衣架',()=>wardrobe(ui,show),'rack-link');
     const n=ui.source.festival.hats.filter(h=>h.status==='ready').length;
-    if(n){b.setAttribute('data-ready',String(n));b.title='可领取 '+n+' 款盒帽';}
+    b.setAttribute('aria-label','新春衣架');
+    if(n){b.setAttribute('data-ready',String(n));b.title='可领取 '+n+' 款盒帽';b.setAttribute('aria-description',b.title);}
   }
 
   function edition(ui,show,art){
     const {source,list,nav,note,button,el,go}=ui;
     const {chapters,labaSeq:n,prep}=source.festival;
     const box=el('section',null,'edition');
+    button(box,'绚丽大变身',()=>studio(ui,show),'open-studio').setAttribute('aria-label','绚丽大变身');
     box.append(el('h2','新年特辑　·　欢喜闹新年'));
     const board=el('div',null,'spring-pages');
     box.append(board);list.append(box);
@@ -111,6 +220,11 @@
     button(nav,'新春衣架',()=>{special=false;wardrobe(ui,show);},'quiet');
   }
 
+  function resetTitle(ui){
+    ui.$('title').textContent='欢乐闹新年';
+    ui.$('rules').textContent='本地重温 · 五章任选，依次点灯 · 标有年货的步骤仅首次完成发放，不花盒币';
+  }
+
   function draw(ui){
     const {source,body,list,nav,note,button,el,go,send}=ui;
     const {festival:{chapters},receipt}=source;
@@ -123,9 +237,11 @@
     if(step>0&&!ch.steps[step-1]?.done)step=first(ch);
     const card=ch.steps[step],result=body&&receipt.ticket===card.ticket?receipt:null;
     function show(i,j){
-      special=false;chapter=i;step=j??first(chapters[i]);
+      wheel=-1;special=false;chapter=i;step=j??first(chapters[i]);
       list.replaceChildren();nav.replaceChildren();draw({...ui,body:null});
     }
+    if(wheel>=0)return studio(ui,show,wheel,body?.action==='craftHat'?receipt:null);
+    resetTitle(ui);
     if(body?.action==='claimHat'){wardrobe(ui,show,receipt);return;}
     const tabs=el('div',null,'seasons');
     list.append(tabs);

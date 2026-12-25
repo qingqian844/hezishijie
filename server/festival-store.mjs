@@ -46,7 +46,7 @@ const fail=(code,msg,status=409)=>{throw new ApiError(status,'FESTIVAL_'+code,ms
 const invalid=()=>fail('INPUT','请按灯笼上的题目选择。',400);
 const key=(chapter,step)=>chapter+':'+step;
 
-export function createFestivalStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isItemReserved}){
+export function createFestivalStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isItemReserved,activeTrial}){
   // One row per completed stop. No event window, automatic renewal or per-day
   // economy. A retry can only refer to the original successful step.
   db.exec(`CREATE TABLE IF NOT EXISTS festival_steps(
@@ -87,26 +87,37 @@ export function createFestivalStore({db,one,run,transaction,now,requireProfile,p
     }));
     const claimed=new Set(claims.all(account).map(r=>r.hat_id));
     const complete=ch=>ch.steps.every(s=>s.done);
+    // News 125 and guide 403966 distinguish the envoy-only craft from the
+    // five public patterns. Use earned ingredient stamps until the old
+    // recipe images are found. Keep the earlier souvenir rack independent.
+    const envoyUntil=activeTrial(account,now())?.expiresAt??null;
     const hats=FESTIVAL_HATS.map(({id,name,chapter})=>{
-      const ready=chapter===null?chapters.every(complete):complete(chapters[chapter]);
-      const status=owned(profile,id)?'owned':claimed.has(id)?'claimed':!ready?'locked':
-        isItemReserved(account,id)?'reserved':'ready';
-      return {id,name,status,chapter,ticket:ticket(profile,'hat',id)};
+      const coat=chapter===null;
+      const ready=coat?chapters.every(complete):complete(chapters[chapter]);
+      const collected=owned(profile,id)?'owned':claimed.has(id)?'claimed':null;
+      const reserved=!collected&&(ready||coat&&envoyUntil)&&isItemReserved(account,id);
+      const status=ok=>collected||(!ok?'locked':reserved?'reserved':'ready');
+      return {id,name,status:status(ready),chapter,ticket:ticket(profile,'hat',id),
+        craft:{ticket:ticket(profile,'craft',id),status:status(coat?envoyUntil!==null:ready)}};
     });
-    return {profile,festival:{account,server,scene,chapters,hats,labaSeq:labaProgress(account),prep:prepProgress(account)}};
+    return {profile,festival:{account,server,scene,chapters,hats,envoyUntil,labaSeq:labaProgress(account),prep:prepProgress(account)}};
   }
   function festivalAction(account,body,ctx){
     const {action,selection,ticket:token,requestId,hatId}=body||{};
-    const claim=action==='claimHat';
+    const craft=action==='craftHat',claim=craft||action==='claimHat';
     if(typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(requestId)||Array.isArray(body)||
-       typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token)||Object.keys(body).length!==4)invalid();
+       typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token)||Object.keys(body).length!==(craft?5:4))invalid();
+    if(craft&&(!Array.isArray(selection)||selection.length!==(hatId==='10359'?0:3)||
+       !Array.from(selection).every(s=>typeof s==='string'&&/^[0-9a-f]{32}$/.test(s))||
+       new Set(selection).size!==selection.length))invalid();
     if(claim?!FESTIVAL_HATS.some(h=>h.id===hatId):
       (action!=='finish'||!Array.isArray(selection)||selection.length>3||new Set(selection).size!==selection.length))invalid();
     return transaction(()=>{
       const p=current(account,ctx),result=view(p),chapters=result.festival.chapters;
       const hat=claim&&result.festival.hats.find(h=>h.id===hatId);
       const i=claim?-1:chapters.findIndex(ch=>ch.steps.some(step=>step.ticket===token));
-      if(claim?hat.ticket!==token:i<0)fail('STALE','请重新打开新春广场的年货铺。');
+      const source=craft?hat.craft:hat;
+      if(claim?source.ticket!==token:i<0)fail('STALE','请重新打开新春广场的年货铺。');
       const prior=one(`SELECT receipt FROM festival_steps WHERE account=? AND request_id=?
         UNION ALL SELECT receipt FROM festival_hats WHERE account=? AND request_id=?`,account,requestId,account,requestId);
       if(prior){
@@ -117,13 +128,21 @@ export function createFestivalStore({db,one,run,transaction,now,requireProfile,p
         return {...result,receipt,replayed:true};
       }
       if(claim){
-        if(hat.status==='locked')fail('LOCKED','请先点亮对应章节的灯笼。');
-        if(hat.status==='reserved')fail('RESERVED','这顶盒帽还在跳蚤市场托管中。');
-        const receipt={action,requestId,hatId,ticket:token,changed:hat.status==='ready'};
+        if(source.status==='locked'){
+          if(craft&&hat.chapter===null)fail('ENVOY','打造福气小棉袄需要在密使有效期内。');
+          fail('LOCKED','请先点亮对应章节的灯笼。');
+        }
+        if(source.status==='reserved')fail('RESERVED','这顶盒帽还在跳蚤市场托管中。');
+        if(craft&&hat.chapter!==null){
+          const stamps=chapters[hat.chapter].steps.filter(card=>card.reward&&card.done);
+          if(!selection.every(t=>stamps.some(card=>card.ticket===t)))fail('STAMPS','请核对本章的三份年货记录。');
+        }
+        const receipt={action,requestId,hatId,ticket:token,changed:source.status==='ready'};
+        if(craft)receipt.selection=[...selection];
         if(receipt.changed){
           if(p.inventory.caps.length>=10000)fail('FULL','盒帽背包已满，请整理后再来。');
           p.inventory.caps.push([hat.id,hat.name,0,'Infinity','festival-v1']);
-          persist(p);hat.status='owned';receipt.revision=p.revision;
+          persist(p);hat.status=hat.craft.status='owned';receipt.revision=p.revision;
           run('INSERT INTO festival_hats VALUES(?,?,?,?)',account,hat.id,requestId,JSON.stringify(receipt));
         }
         return {...result,receipt,replayed:false};
