@@ -206,3 +206,16 @@ main:has(.sport-link) h1:before{float:left;margin:6px 10px 0 0}
 #list.lights-hats article{background:linear-gradient(165deg,var(--sky),#fffcf1 46%,#fff4d9);border-color:var(--rim)}
 .lights-hats span{background:var(--rim);padding:0 6px;min-width:126px;white-space:nowrap;text-align:center;line-height:23px;font-size:14px}
 .lights-hats strong{color:var(--rim)}
+#nav.ant-nav .masks-tab{background:linear-gradient(#ba395d,#831f45);border-color:#73183a;color:#fff}
+#nav.ant-nav:has(button:nth-child(15)) button:not(.prince-link,.sport-link,.school-link,.girls-link),
+#nav.hat-nav:has(button:nth-child(11)) button{font-size:14px;padding-inline:4px}
+#list.masks-hats{grid-template-columns:repeat(2,minmax(0,322px));justify-content:center;gap:23px}
+#list.masks-hats article{--rim:#94244c;--tint:#ffaab9;grid-template-rows:23px 94px 28px 21px 19px 28px 42px;
+ gap:2px;background:linear-gradient(165deg,var(--tint),#fffdf1 51%,#fff0d9);border-color:var(--rim)}
+#list.masks-hats article:nth-child(2){--rim:#34578e;--tint:#89d8ff}
+.masks-hats span{background:var(--rim);line-height:23px}
+.masks-hats .swatch{height:94px}
+.masks-hats strong,.masks-hats small{color:var(--rim)}
+.masks-hats small{font-weight:bold;font-size:15px}
+.masks-hats del{font-size:15px}
+.masks-hats button{min-width:185px}

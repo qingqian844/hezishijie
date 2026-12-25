@@ -1,3 +1,4 @@
+import {wornMask} from './three-masks.mjs';
 import {capacity} from './kunta-durability.mjs';
 import {ApiError} from './auth.mjs';
 import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_TEMPER,KUNTA_STARS} from './kunta-catalog.mjs';
@@ -28,7 +29,7 @@ export function kuntaItemProjection(row,{privateFields=false,equippedSlot=null}=
 }
 // Pure: validate authority ownership once, count each instance once, and use
 // this exact derivation for public stats, NPC turns and accepted v2 duels.
-export function deriveKuntaCombat(state,rows){
+export function deriveKuntaCombat(state,rows,profile){
  if(state?.schemaVersion!==1||state.rulesVersion!==R.version||!Number.isSafeInteger(state.revision)||state.revision<0||!Number.isSafeInteger(state.qualifiedWins)||state.qualifiedWins<0||!Number.isSafeInteger(state.chapterCount)||state.chapterCount<0)invalid();
  const growth=kuntaGrowth(state.totalXp),loadout=state.loadout;
  if(!loadout||!Array.isArray(loadout.auxiliary)||loadout.auxiliary.length!==12||Object.keys(loadout).some(key=>!['weapon','talisman','mask','auxiliary'].includes(key)))invalid();
@@ -42,8 +43,12 @@ export function deriveKuntaCombat(state,rows){
   }
   if(typeof slot==='number'){privateLoadout.auxiliary.push(own);publicLoadout.auxiliary.push(pub);}else{privateLoadout[slot]=own;publicLoadout[slot]=pub;}
  }
+ // An equipped Kunta mask takes precedence. A hat helps only while
+ // worn and owned, and only at the moment the snapshot is taken.
+ const cap=publicLoadout.mask?null:wornMask(profile);
+ if(cap)for(const key of Object.keys(bonus))bonus[key]+=cap.bonuses[key];
  const base={stamina:R.base.stamina+R.growth.staminaPerLevel*(growth.level-1),strength:R.base.strength+Math.floor((growth.level-1)/R.growth.strengthEveryLevels),agility:R.base.agility+Math.floor((growth.level-1)/R.growth.agilityEveryLevels)},total=Object.fromEntries(Object.keys(base).map(key=>[key,base[key]+bonus[key]]));
- const combat={rulesVersion:R.version,kuntaRevision:state.revision,level:growth.level,stats:{base,bonus,total},maxHp:total.stamina,
+ const combat={...(cap&&{capMask:cap.name}),rulesVersion:R.version,kuntaRevision:state.revision,level:growth.level,stats:{base,bonus,total},maxHp:total.stamina,
   attackDamage:Math.max(1,10+total.strength-6),spinDamage:Math.max(1,14+total.strength-6),wheelDamage:Math.max(1,18+total.strength-6),
   moveSpeed:clamp(180+3*(total.agility-10),150,240),attackCooldownMs:clamp(500-10*(total.agility-10),250,650),equipment:publicLoadout};
  return {growth,combat,privateLoadout,publicLoadout,slots:R.slotUnlockLevels.map((unlockLevel,index)=>({index,unlocked:growth.level>=unlockLevel,unlockLevel,item:publicLoadout.auxiliary[index]}))};

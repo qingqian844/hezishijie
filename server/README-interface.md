@@ -1672,3 +1672,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/tuitui 增加 face 条目，使用自己的 version、earnedAt 和 readAt。头像存在时返回 pixels，只有本人登录后的勋章册读取。GET /api/camera 可取当前装扮，取景和预览不发送拍摄请求。
 - POST /api/tuitui/action 的 photo 只允许 badge 为 face，除原公共字段外只收 pixels。按行存储 60 × 60 的 RGB 像素，10,800 字节编码为 14,400 个 Base64 字符。无文件、地址或媒体头。客户端按像素绘制，原图在本机浏览器选取。只有预览后的确认操作可以保存。
 - 首次保存发勋章，替换需核对当前版本，read、forget 只作用于指定勋章。旧图被替换或清除后，原请求号不可再写回旧图。收据不留图片。
+
+### 三国面具与隐卫加成（第 592 批）
+
+- 白蚁窝的 GET /api/island 增加 maskHats，顺序为 diaochan、zhenji。各自报价使用 antQuotedAt 所在的北京日期，5 月 17 日零点起至次日零点前九折，其余时段原价。POST /api/island/action 继续使用 ant-hat 与 coins。原收据可跨日核对，新的确认需要当前有效报价，扣盒币不发商城积分。
+- 昆塔资料和战斗快照在穿戴生效时返回 capMask 名称，stats.bonus 已含一次加成。开战时以本人存档的 outfit.hat、inventory.caps 与 loadout.mask 核算，背包内的面具不会创建 kunta_items 实例。独立面具的耐久、升星、五行仍走原有规则。

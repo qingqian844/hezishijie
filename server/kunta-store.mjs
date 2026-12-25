@@ -214,7 +214,7 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
   }
   if(typeof persist!=='function')throw Error('No tower wallet writer');
   const p=actor(account),gear=items(account);
-  const before=deriveKuntaCombat(state,gear).combat;
+  const before=deriveKuntaCombat(state,gear,p).combat;
   // 7k7k 176415 grants double XP for defeating tower monsters. Locally
   // use the higher rate, preserving an XP card if it adds nothing.
   const cardRate=multiplier(b,'xp');
@@ -241,7 +241,7 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
   const give=id=>grant(account,state,id,b.receiptId);
   awardTowerGear(state,gear,b,growth,give);
   awardSummerCase(state,gear,b,growth,give);
-  const after=deriveKuntaCombat(state,gear).combat;
+  const after=deriveKuntaCombat(state,gear,p).combat;
   if(after.level>before.level)growth.promotion={from:{level:before.level,...before.stats.total},to:{level:after.level,...after.stats.total}};
  }
  function finishTower(account,state,b,status,context){
@@ -353,8 +353,8 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
   const growth=finishPractice(account,state,b,'scope-left');return {recorded:true,revision:state.revision,growth};
  }
  function projection(account,state,{privateFields=false}={}){
-  if(!state)return null;const rows=items(account),derived=deriveKuntaCombat(state,rows),loadout=privateFields?derived.privateLoadout:derived.publicLoadout;
-  const dto={account,schemaVersion:state.schemaVersion,rulesVersion:state.rulesVersion,revision:state.revision,...derived.growth,attribute:derived.privateLoadout.mask?.attribute??'普通',
+  if(!state)return null;const rows=items(account),derived=deriveKuntaCombat(state,rows,actor(account)),loadout=privateFields?derived.privateLoadout:derived.publicLoadout;
+  const dto={account,...(derived.combat.capMask&&{capMask:derived.combat.capMask}),schemaVersion:state.schemaVersion,rulesVersion:state.rulesVersion,revision:state.revision,...derived.growth,attribute:derived.privateLoadout.mask?.attribute??'普通',
    stamina:derived.combat.stats.total.stamina,strength:derived.combat.stats.total.strength,agility:derived.combat.stats.total.agility,stats:clone(derived.combat.stats),
    loadout,slots:derived.slots.map(value=>({...value,item:privateFields?loadout.auxiliary[value.index]:value.item})),chapterCount:state.chapterCount,completedLessons:state.chapterCount,avatar:readPublicYinweiAppearance(one,account)||projectYinweiAppearance({data:JSON.stringify({avatar:state.avatar})},null)||defaultMissionAvatar()};
   if(privateFields){const equipped=new Map([['weapon',state.loadout.weapon],['talisman',state.loadout.talisman],['mask',state.loadout.mask??null],...state.loadout.auxiliary.map((id,index)=>[index,id])].filter(([,id])=>id!==null).map(([slot,id])=>[id,slot]));
@@ -424,7 +424,7 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
   }return dto;
  }
  function getPublicKunta(account){try{return projection(account,read(account));}catch(error){if(error.code==='KUNTA_STATE_INVALID')return null;throw error;}}
- function getCombatSnapshot(account){const state=read(account);if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫再使用当前装备挑战');return clone(deriveKuntaCombat(state,items(account)).combat);}
+ function getCombatSnapshot(account){const state=read(account);if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫再使用当前装备挑战');return clone(deriveKuntaCombat(state,items(account),actor(account)).combat);}
  function walletProjection(account){
   if(typeof getBoxCrystals!=='function')return null;
   const response=getBoxCrystals(account),w=response?.boxCrystals;
@@ -666,7 +666,7 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
     }result.message='隐卫登记已保存';
    }else{
     if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫');
-    const currentGear=deriveKuntaCombat(state,items(account));
+    const currentGear=deriveKuntaCombat(state,items(account),profile);
     if(raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startTurban','startNian','startSnowman','startDuoduo','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
     if(body.action==='sellMaterial'){
      idle(account);
@@ -725,7 +725,7 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
       if(!present)
        fail(409,'EXPEDITION_PRESENCE','请回到挑战所在的房间并连接后重试。');
      }
-     result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account)),present);
+     result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account),profile),present);
     }else if(body.action==='repair'){
      idle(account);
      const gear=trainingBench(profile,state).gear.find(g=>g.instanceId===body.instanceId);
@@ -788,7 +788,7 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
     }else if(body.action==='startTower'){
      const target=clone(TOWER_TARGET_BY_ID.get(body.targetId));
      if(profile.scene!==target.scene||profile.visitOwner||profile.visitTeamId)fail(409,'KUNTA_TOWER_SCENE','请在目标所在的公共塔层发起挑战');
-     const gear=items(account),derived=deriveKuntaCombat(state,gear),id=uuid();
+     const gear=items(account),derived=deriveKuntaCombat(state,gear,profile),id=uuid();
      const locked=towerDoorMessage(account,target.scene);
      if(locked)fail(409,'KUNTA_TOWER_LOCKED',locked);
      const {energy,orders,minimum}=target.fee;

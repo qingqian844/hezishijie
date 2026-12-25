@@ -32,6 +32,7 @@
     const valid=i=>known(i)&&typeof i.name==='string'&&i.name.length<=50;
     const item=i=>i===null||!!(valid(i)&&i.type!=='mask'&&!Object.hasOwn(masks,i.itemId));
     if(v.loadout.mask!=null&&!(valid(v.loadout.mask)&&isMask(v.loadout.mask)))return null;
+    if(v.capMask!==undefined&&(v.loadout.mask||!['貂蝉面具','甄姬面具'].includes(v.capMask)))return null;
     if(!item(v.loadout.weapon)||!item(v.loadout.talisman)||!v.loadout.auxiliary.every(item))return null;
     if(!v.slots.every((s,i)=>s?.index===i&&typeof s.unlocked==='boolean'&&number(s.unlockLevel)&&item(s.item)))return null;
     return v;
@@ -99,8 +100,9 @@
     function equipment(page,mark){
       for(let i=page*5;i<page*5+5;i++){
         const [part,slot,item,s]=entries[i],closed=s&&!s.unlocked;
-        const name=item?item.name:closed?'还未解锁':'空位';
-        const more=closed?'昆塔 Lv'+s.unlockLevel+' 开放':item?summary(item):'未穿戴';
+        const cap=slot==='mask'&&v.capMask;
+        const name=item?item.name:cap||(closed?'还未解锁':'空位');
+        const more=cap?'背包穿戴 · 装备面具后失效':closed?'昆塔 Lv'+s.unlockLevel+' 开放':item?summary(item):'未穿戴';
         const editable=typeof options.onSlot==='function'&&!closed;
         const cls='kunta-leaf-row'+(closed?' sealed':'')+(mark===i?' selected':'');
         const row=editable?action('挑选'+part+'装备',()=>options.onSlot(slot),cls,''):node('div',cls);
@@ -132,7 +134,7 @@
       const note=v.nextLevelXp===null?'已达最高等级':('本级经验 '+v.xp+' / '+v.nextLevelXp);
       const extra=node('div','kunta-readout');
       extra.append(node('p','','昆塔 Lv'+v.level+'　'+note),node('p','','已完成使命 '+(number(v.completedLessons)?v.completedLessons:'—')+' 节'),
-        node('p','','辅助位已开 '+open+' / 12'),
+        node('p','','辅助位已开 '+open+' / 12'+(v.capMask?'　'+v.capMask:'')),
         node('p','',locked?'Lv'+locked.unlockLevel+' 可用辅助位 '+(locked.index+1):'十二个辅助位已全部开放'));
       leaf.append(stats,extra);
     }
