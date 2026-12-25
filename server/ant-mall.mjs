@@ -27,24 +27,31 @@ const girls=[
  ['10065','小甜甜',300],['10052','红粉佳人',600],['10049','小红阿拉',400],['10219','小红帽',400]
 ].map(([id,name,price])=>({id,name,price,currency:'coins',category:'caps'}));
 girls.push(CATALOG.find(h=>h.id==='10016'&&h.category==='caps'));
-const august=new Map([...girls.map(h=>[h.id,16]),...school.map(h=>[h.id,23])]);
-for(const hat of [...sports,...school,...girls])goods.set(hat.id,hat);
-function augustSaleEnd(time,first){
- const offset=8*3600000,d=new Date(time+offset);
- if(d.getUTCMonth()!==7||d.getUTCDate()<first||d.getUTCDate()>=first+7)return null;
- return Date.UTC(d.getUTCFullYear(),7,first+7)-offset;
+// 7k7k 180690 lists the five colours for the 5–11 July opening sale.
+// Use their individual item IDs and the common price in the handoff.
+const lights=[
+ ['10091','彩灯小蓝'],['10090','彩灯小黄'],['10089','彩灯小红'],['10088','彩灯小绿'],['10087','彩灯小紫']
+].map(([id,name])=>({id,name,price:400,currency:'coins',category:'caps'}));
+const offers=new Map();
+for(const [shelf,hats,month,first] of [
+ ['lights',lights,7,5],['girls',girls,8,16],['school',school,8,23],['sport',sports]
+]){
+ for(const hat of hats){
+  goods.set(hat.id,hat);
+  offers.set(hat.id,{shelf,month,first});
+ }
 }
-// 7k7k 178291, 21–27 June 2012 inclusive. Repeat by Shanghai calendar
-// date in the local replay; the full price applies outside these seven days.
-function princeSaleEnd(time){
+// Replay each seven-day offer on its Shanghai calendar dates, including
+// the prince's separate 10% reduction (7k7k 178291, 21–27 June).
+function saleEnd(time,{month,first}){
  const offset=8*3600000,d=new Date(time+offset);
- if(d.getUTCMonth()!==5||d.getUTCDate()<21||d.getUTCDate()>27)return null;
- return Date.UTC(d.getUTCFullYear(),5,28)-offset;
+ if(d.getUTCMonth()!==month-1||d.getUTCDate()<first||d.getUTCDate()>=first+7)return null;
+ return Date.UTC(d.getUTCFullYear(),month-1,first+7)-offset;
 }
 export function coinHatInfo(id){
  const hat=goods.get(id);
  if(hat?.currency!=='coins'||id==='10168')return null;
- const shelf=august.get(id)===16?'girls':august.has(id)?'school':'sport';
+ const {shelf}=offers.get(id);
  return {name:hat.name,icon:'/legacy/canvas/island/'+shelf+'/'+hat.id+'-0.svg'};
 }
 export const isAntHat=(id,currency)=>goods.has(id)&&goods.get(id)?.currency===currency;
@@ -54,27 +61,28 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
   const boxCrystals=wallet().getBoxCrystals(account).boxCrystals;
   const caps=new Set(p.inventory.caps.map(row=>String(row[0])));
   function offer(id){
-   const hat=goods.get(id);
+   const hat=goods.get(id),event=offers.get(id);
    const expiresAt=id==='10243'?(activeTrial(account,time)?.expiresAt??null):
-    id==='10245'?princeSaleEnd(time):august.has(id)?augustSaleEnd(time,august.get(id)):null;
+    id==='10245'?saleEnd(time,{month:6,first:21}):event?.month?saleEnd(time,event):null;
    const owned=caps.has(id)||!!hat.aliases?.some(alias=>caps.has(alias));
    const listed=!!reserved(account,id);
    const coins=hat.currency==='coins';
-   const discount=expiresAt||coins&&!august.has(id);
+   const discount=expiresAt||event?.shelf==='sport';
    const price=discount?Math.floor(hat.price*(id==='10245'?9:8)/10):hat.price;
    const ticket=createHash('sha256').update(JSON.stringify(['termitarium',account,server,id,price,
      owned,listed,expiresAt,coins?['coins',p.coins]:boxCrystals.revision])).digest('hex').slice(0,32);
    return {id,name:hat.name,currency:hat.currency,listPrice:hat.price,points:mallAward(hat),price,expiresAt,owned,listed,ticket};
   }
   return {boxCrystals,gemini:offer('10243'),prince:offer('10245'),summerHats:summer.map(offer),sportsHats:sports.map(h=>offer(h.id)),
-   schoolHats:school.map(h=>offer(h.id)),girlsHats:girls.map(h=>offer(h.id)),antQuotedAt:time};
+   schoolHats:school.map(h=>offer(h.id)),girlsHats:girls.map(h=>offer(h.id)),
+   lightHats:lights.map(h=>offer(h.id)),antQuotedAt:time};
  }
  function buy(p,r,live){
   if(!live||live.owner||live.teamId!=null||p.visitOwner||p.visitTeamId!=null||p.server!==r.server)
    fail('ROOM','请回到原站台的白蚁窝。');
   if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
-  const {gemini,prince,summerHats,sportsHats,schoolHats,girlsHats}=quote(p,r.at),hat=goods.get(r.item);
-  const g=[gemini,prince,...summerHats,...sportsHats,...schoolHats,...girlsHats].find(row=>row.id===r.item);
+  const {gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats}=quote(p,r.at),hat=goods.get(r.item);
+  const g=[gemini,prince,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats].find(row=>row.id===r.item);
   if(!hat||!g||g.currency!==r.currency)fail('QUOTE','请重新打开盒帽柜。');
   if(g.ticket!==r.ticket||g.price!==r.price)fail('QUOTE','优惠、帽子或余额有变化，请刷新后再确认。');
   if(g.owned||g.listed)fail('OWNED',g.owned?'你已经拥有'+g.name+'了。':g.name+'还在跳蚤市场托管。');

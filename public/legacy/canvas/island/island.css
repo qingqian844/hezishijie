@@ -177,7 +177,7 @@ main:has(.sport-link) h1:before{float:left;margin:6px 10px 0 0}
 .school-hats article,.school-hats article:nth-child(even){background:linear-gradient(170deg,#fdb8b0,#fffcf0 42%,#fffbe2);border-color:#a3534d}
 .school-hats article:nth-child(even){background:linear-gradient(170deg,#dab4e6,#fffbfa 45%,#fff2f9);border-color:#794465}
 .school-hats span{background:#8a365c}
-.girls-hats small,.school-hats small{font-size:15px;color:#794338}
+.lights-hats small,.girls-hats small,.school-hats small{font-size:15px;color:#794338}
 .school-hats strong{color:#74304b}
 .school-hats .pencil{width:66px;height:92px;background:url(../../assets/wear/video/10168.svg) left top/330px 92px no-repeat;filter:drop-shadow(0 4px 1px #743b253b)}
 
@@ -193,3 +193,16 @@ main:has(.sport-link) h1:before{float:left;margin:6px 10px 0 0}
 .crystal-card b,.crystal-card strong{color:#164d8e}
 .crystal-card span{background:#2252a0}
 .girls-hats .niuniu{width:97px;height:65px;margin-block:13.5px;background:url(../../assets/wear/video/10016.svg) left top/485px 65px no-repeat;filter:drop-shadow(0 4px 1px #743b253b)}
+
+#nav.ant-nav .lights-tab{background:linear-gradient(#a556ce,#64349d);color:#fff;border-color:#55256a;
+ box-shadow:0 3px #49246f,inset 0 2px #ffbbfc}
+#nav.ant-nav:has(button:nth-child(14)),#nav.hat-nav:has(button:nth-child(10)){gap:4px}
+#nav.hat-nav:has(button:nth-child(10)) button{padding-inline:5px}
+.lights-hats article{--rim:#1e559d;--sky:#92dfff}
+.lights-hats article:nth-child(2){--rim:#934614;--sky:#ffdc68}
+.lights-hats article:nth-child(3){--rim:#ac2434;--sky:#ffaaa1}
+.lights-hats article:nth-child(4){--rim:#147356;--sky:#82ebbd}
+.lights-hats article:nth-child(5){--rim:#723591;--sky:#cfb3ff}
+#list.lights-hats article{background:linear-gradient(165deg,var(--sky),#fffcf1 46%,#fff4d9);border-color:var(--rim)}
+.lights-hats span{background:var(--rim);padding:0 6px;min-width:126px;white-space:nowrap;text-align:center;line-height:23px;font-size:14px}
+.lights-hats strong{color:var(--rim)}

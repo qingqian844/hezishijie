@@ -34,35 +34,41 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
     ['10065','小甜甜',300],['10052','红粉佳人',600],['10049','小红阿拉',400],
     ['10219','小红帽',400],['10016','黑妞妞',199,'crystals']
   ];
-  function augustEnd(time,first){
+  const lights=[
+    ['10091','彩灯小蓝',400],['10090','彩灯小黄',400],['10089','彩灯小红',400],
+    ['10088','彩灯小绿',400],['10087','彩灯小紫',400]
+  ];
+  const messages={10091:'安静',10090:'光明与希望',10089:'热情',10088:'和平',10087:'神秘'};
+  function saleEnd(time,month,first){
     const date=new Date(time+28800000);
     if(!Number.isFinite(date.getTime()))return false;
-    return date.getUTCMonth()===7&&date.getUTCDate()>=first&&date.getUTCDate()<first+7?
-      Date.UTC(date.getUTCFullYear(),7,first+7)-28800000:null;
+    return date.getUTCMonth()===month-1&&date.getUTCDate()>=first&&date.getUTCDate()<first+7?
+      Date.UTC(date.getUTCFullYear(),month-1,first+7)-28800000:null;
   }
-  function allHats({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats}){
-    return [gemini,prince,...summerHats,...sportsHats,...schoolHats,...girlsHats];
+  function allHats({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats}){
+    return [gemini,prince,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats];
   }
   let lastQuote;
   const whole=n=>Number.isSafeInteger(n)&&n>=0;
-  function hatMatches({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,antQuotedAt,boxCrystals:w,profile:p,receipt:r,replayed},b){
-    if(!gemini)return !prince&&!summerHats&&!sportsHats&&!schoolHats&&!girlsHats&&antQuotedAt===undefined&&b?.action!=='ant-hat';
+  function hatMatches({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,antQuotedAt,boxCrystals:w,profile:p,receipt:r,replayed},b){
+    if(!gemini)return !prince&&!summerHats&&!sportsHats&&!schoolHats&&!girlsHats&&!lightHats&&antQuotedAt===undefined&&b?.action!=='ant-hat';
     if(p.scene!=='termitarium'||!whole(w?.balance)||!whole(w.revision)||!whole(w.mallPoints))return false;
-    if(!whole(antQuotedAt)||augustEnd(antQuotedAt,16)===false)return false;
-    const valid=(row,[id,name,base,currency],first=0)=>row?.id===id&&
+    if(!whole(antQuotedAt)||saleEnd(antQuotedAt,7,5)===false)return false;
+    const valid=(row,[id,name,base,currency],month,first)=>row?.id===id&&
       row.currency===(currency||(typeof base==='number'?'coins':'crystals'))&&row.name===name&&whole(row.listPrice)&&row.listPrice>0&&
-      whole(row.points)&&(first?row.expiresAt===augustEnd(antQuotedAt,first):row.expiresAt===null||whole(row.expiresAt)&&row.expiresAt>0&&
+      whole(row.points)&&(first?row.expiresAt===saleEnd(antQuotedAt,month,first):row.expiresAt===null||whole(row.expiresAt)&&row.expiresAt>0&&
         (id==='10243'||id==='10245'&&new Date(row.expiresAt+28800000).toJSON()?.endsWith('-06-28T00:00:00.000Z')))&&
       row.price===(row.currency==='coins'&&!first||row.expiresAt?Math.floor(row.listPrice*(id==='10245'?9:8)/10):row.listPrice)&&/^[0-9a-f]{32}$/.test(row.ticket)&&
       typeof row.listed==='boolean'&&row.owned===p.inventory.caps.some(c=>String(c[0])===id||id==='ice'&&String(c[0])==='10159');
-    const shelf=(list,items,first)=>Array.isArray(list)&&list.length===items.length&&
-      items.every((hat,i)=>valid(list[i],hat,first)&&list[i].listPrice===hat[2]&&list[i].points===0);
+    const shelf=(list,items,month,first)=>Array.isArray(list)&&list.length===items.length&&
+      items.every((hat,i)=>valid(list[i],hat,month,first)&&list[i].listPrice===hat[2]&&list[i].points===0);
     if(!valid(gemini,['10243','双子座'])||!valid(prince,['10245','酷酷王子'])||
       !Array.isArray(summerHats)||summerHats.length!==coolHats.length||
       !coolHats.every((hat,i)=>valid(summerHats[i],hat))||
-      !whole(p.coins)||!shelf(sportsHats,sports)||!shelf(schoolHats,school,23)||!shelf(girlsHats,girls,16))return false;
+      !whole(p.coins)||!shelf(sportsHats,sports)||!shelf(schoolHats,school,8,23)||!shelf(girlsHats,girls,8,16)||
+      !shelf(lightHats,lights,7,5))return false;
     if(b?.action!=='ant-hat')return true;
-    const g=allHats({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats}).find(row=>row.id===b.item);
+    const g=allHats({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats}).find(row=>row.id===b.item);
     const q=lastQuote?.get(b.item),paid=r?.payment;
     if(!q||!g||q.g.owned||q.g.listed||q.g.points!==g.points)return false;
     if(q.g.currency==='coins'){
@@ -111,6 +117,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         lastQuote=new Map(allHats(source).map(g=>[g.id,{g,w:source.boxCrystals,coins:p.coins}]));
         if(scope&&!wallet.accept?.({boxCrystals:source.boxCrystals},scope))wallet.refresh?.()?.catch(()=>{});
       }
+      const lightLabel=source.lightHats?.[0].expiresAt?'彩灯八折':'彩灯盒帽';
       const girlsLabel=source.girlsHats?.[0].expiresAt?'女孩八折':'女孩系列';
       const schoolLabel=source.schoolHats?.[0].expiresAt?'开学八折':'开学盒帽';
       const coast=scene==='matou'||scene==='beach';
@@ -137,7 +144,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         page=next;list.replaceChildren();nav.replaceChildren();
         $('rules').textContent=rules;
         list.className='';list.scrollTop=0;nav.className='';
-        if(['sport','school','girls'].includes(next)&&scene==='termitarium'&&source.sportsHats)return shelfPage(next);
+        if(['sport','school','girls','lights'].includes(next)&&scene==='termitarium'&&source.sportsHats)return shelfPage(next);
         if(next==='cool'&&scene==='termitarium'&&source.summerHats)return cooling();
         if(['gemini','prince'].includes(next)&&scene==='termitarium'&&source.gemini)return singleHat(next);
         if(v.rescue&&['rescueLetter','rescue','vortex'].includes(next))return rescue();
@@ -216,18 +223,21 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       }
       function shelfPage(key){
         const {boxCrystals:w}=source;
-        const books=key==='school',mixed=key==='girls';
-        const hats=books?source.schoolHats:mixed?source.girlsHats:source.sportsHats;
-        const label=books?'开学季':mixed?'女孩系列':'运动盒帽';
+        const books=key==='school',mixed=key==='girls',glow=key==='lights';
+        const [label,hats]={
+          girls:['女孩系列',source.girlsHats],school:['开学季',source.schoolHats],
+          sport:['运动盒帽',source.sportsHats],lights:['彩灯盒帽',source.lightHats]
+        }[key];
         $('title').textContent='蚂蚁商城 · '+label;
-        list.className=books?'sport-hats school-hats':mixed?'sport-hats girls-hats':'sport-hats';
+        list.className=key==='sport'?'sport-hats':'sport-hats '+key+'-hats';
         for(const g of hats){
           const tile=el('article'),sale=g.price<g.listPrice;
           const crystals=g.currency==='crystals',unit=crystals?' 盒晶':' 盒币',balance=crystals?w.balance:p.coins;
           const pic=g.id==='10168'?el('i',null,'pencil'):g.id==='10016'?el('i',null,'niuniu'):image(key+'/'+g.id+'-0.svg','swatch');
           const retail=sale?el('del',g.listPrice+unit):el('small','平日价');
           if(crystals)tile.className='crystal-card';
-          tile.append(el('span',sale?'八折':label),pic,el('strong',g.name),retail,el('b',g.price+unit));
+          const badge=glow?(sale?'八折 · ':'')+messages[g.id]:sale?'八折':label;
+          tile.append(el('span',badge),pic,el('strong',g.name),retail,el('b',g.price+unit));
           if(g.listed)tile.append(el('em','跳蚤市场寄售中'));
           else if(g.owned)button(tile,'试戴'+g.name,()=>go(g.id,'ant-hat',true),'accept');
           else button(tile,'购买'+g.name,()=>check('确认购买'+g.name+'？\n'+(sale?'原价 '+g.listPrice+unit+'　八折 ':'平日价 ')+g.price+unit+
@@ -240,7 +250,8 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         note('现有 '+p.coins+' 盒币'+(mixed?'　'+w.balance+' 盒晶':'')+'　·　买好后可以去背包试戴。\n'+
           (wantsCrystals?'黑妞妞用盒晶，另四顶用盒币。':hats.some(g=>g.currency==='coins'&&!g.owned&&!g.listed&&g.price>p.coins)?
             '盒币不足的款式暂时不能购买。':'这次购物不增加商城积分和奥运分数。'));
-        $('rules').textContent=mixed?
+        $('rules').textContent=glow?
+          '争霸赛开幕 · 北京时间 7 月 5 日至 11 日五色彩灯八折 · 五款补绘，按旧价格字段折作本机盒币':mixed?
           '8 月 16 日至 22 日按北京时间打八折 · 黑妞妞沿用社区商城标价 · 另四款补绘，旧价格字段按本机盒币折算':books?
           '8 月 23 日至 29 日按北京时间打八折 · 本机按旧价格字段用盒币结算 · 沿用铅笔帽，另四款补绘':
           '2012 争霸赛八折重温 · 原价按旧配置折作本机盒币，零头舍去 · 五款造型为补绘';
@@ -272,6 +283,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       }
       function hatNavigation(key){
         nav.className='hat-nav';
+        if(key!=='lights')tab(lightLabel,'lights');
         if(key!=='girls')tab(girlsLabel,'girls');
         if(key!=='school')tab(schoolLabel,'school');
         if(key!=='sport')tab('运动八折','sport');
@@ -366,6 +378,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           $('title').textContent='蚂蚁商城';
           $('title').append(el('small',p.coins+' 盒币','ant-balance'));
           nav.className='ant-nav';button(nav,'星座盒帽',()=>show('gemini'),'accept');
+          button(nav,lightLabel,()=>show('lights'),'lights-tab');
           button(nav,'清凉系列',()=>show('cool'),'accept');
           button(nav,'运动八折',()=>show('sport'),'sport-link');
           button(nav,girlsLabel,()=>show('girls'),'girls-link');

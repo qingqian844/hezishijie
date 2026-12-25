@@ -1224,7 +1224,7 @@
     }
     if(rule==='ant-hat'){
       const ids=v==='ice'?[v,'10159']:[v];
-      if(!['10243','10245','10162','ice','10160','10161','10211','10056','10013','10006','10149','10210','10209','10212','10208','10168','10065','10052','10049','10219','10016'].includes(v)||scene!=='termitarium'||!journeyActor(target)||
+      if(!['10243','10245','10162','ice','10160','10161','10211','10056','10013','10006','10149','10210','10209','10212','10208','10168','10065','10052','10049','10219','10016','10091','10090','10089','10088','10087'].includes(v)||scene!=='termitarium'||!journeyActor(target)||
         !/^canvas\/island\/index\.html#[A-Za-z]+$/.test($('#game2 iframe')?.getAttribute('src'))||
         !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>ids.includes(String(row[0]))))return;
       return locatePurchasedHat(v,ids);

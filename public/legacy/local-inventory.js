@@ -453,6 +453,11 @@
   }
   // 本地活动帽均以 124 × 96 的 (62,76) 压住盒盖，转向跟随原版盒盖接触点。
   const eventHats={
+    '10091':{prefix:'canvas/island/lights/10091-',width:56},
+    '10090':{prefix:'canvas/island/lights/10090-',width:56},
+    '10089':{prefix:'canvas/island/lights/10089-',width:56},
+    '10088':{prefix:'canvas/island/lights/10088-',width:56},
+    '10087':{prefix:'canvas/island/lights/10087-',width:56},
     '10065':{prefix:'canvas/island/girls/10065-',width:55},
     '10052':{prefix:'canvas/island/girls/10052-',width:56},
     '10049':{prefix:'canvas/island/girls/10049-',width:56},

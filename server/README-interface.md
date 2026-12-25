@@ -1628,3 +1628,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 同站同图的 WebSocket 消息 type 为 traffic，沿用 watch、serve、ask、point、practice、choose 等操作。指路台与普通 duty 分开。支持 1、5、7 和 dinosaur，各取本地四张预设牌。恐龙岛把自己的岗位资格放在 duty.island，班次到两分钟或密使资格截止中较早的一刻结束。交班、摘旗、换房或断线会清空当班的问路条和练习。写资格前再次核对所在场景、站台、小红旗和密使资格。
 - GET /api/medals 对持旗角色返回 wall.trafficPay。day 是北京时间日期，level 是盒龄，status 为 waiting、ready 或 paid。post 记录首次达标地点。在允许领薪的四处岗位，待领状态才有当日 ticket。traffic_credit 保留勋章资格。traffic_pay 按角色和日期唯一，满 16 岁后实际完成的值班才写入，换岗、换站和再答均不累加。
 - POST /api/medals/action 传 action 为 wage、id 为 10035、day、ticket、requestId。报价绑定本人、当天、达标记录、当前站台、场景和随身余额。收据与增加 300 盒币同一事务。换日后旧报价不可首次入账。已付款的原请求可在原领薪地和站台核对，重放返回原收据以及最新荣誉墙与余额。
+
+### 蚂蚁商城五色彩灯（第 584 批）
+
+- GET /api/island 仅在白蚁窝增加 lightHats。顺序为 10091 至 10087，原价各 400 盒币。按 antQuotedAt，北京时间每年 7 月 5 日零点起至 12 日零点前八折，expiresAt 为当年 12 日零点对应的毫秒时间戳。活动外回到原价，expiresAt 为 null。七日档期使用各柜台自己的月、日，酷酷王子、运动、女孩和开学柜仍各自核价。
+- POST /api/island/action 使用 ant-hat、currency 为 coins 和当前票据。跨档期不能首次确认旧报价。已提交的请求按原单核对，同时返回新档期报价。寄售保留原持有名额，卖出后重查原单不会再发货。
