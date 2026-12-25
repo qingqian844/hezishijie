@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="56" viewBox="0 0 60 56">
+ <title>小绿叶</title>
+ <linearGradient id="g" x1=".27" y1="0" x2=".72" y2="1"><stop stop-color="#f5fc78"/><stop offset=".54" stop-color="#97db39"/><stop offset="1" stop-color="#39b25a"/></linearGradient>
+ <g stroke="#286632" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M14 43C5 14 35 16 49 4C56 35 39 49 14 43Z" fill="url(#g)"/>
+  <path d="M7 51Q20 35 40 19M21 36L21 29M29 29L37 29" fill="none"/>
+  <path d="M19 23Q24 18 34 16" fill="none" stroke="#fffcc1" stroke-width="4"/>
+ </g>
+</svg>

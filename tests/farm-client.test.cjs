@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=['local-farm-art.js','local-farm-center.js','local-farm-pollen.js','local-farm-prince.js','local-farm-talent.js','local-farm-fortune.js','local-farm-deer.js','local-farm-yam.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
+const source=['local-farm-art.js','local-farm-center.js','local-farm-pollen.js','local-farm-prince.js','local-farm-talent.js','local-farm-fortune.js','local-farm-deer.js','local-farm-green.js','local-farm-yam.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const catalogue={crops:[
   {id:'22000002',key:'strawberry',name:'草莓',level:1,seedPrice:12,sellPrice:9,growthMs:45000,yield:2,xp:2},
@@ -37,6 +37,7 @@ function setup({catalog=catalogue}={}){
     setAttribute(name,value){this.attributes[name]=String(value);}
     getAttribute(name){return this.attributes[name]??null;}
     addEventListener(name,fn){(this.events[name]??=[]).push(fn);}
+    contains(child){return child===this||descendants(this).includes(child);}
     focus(){document.activeElement=this;}
     querySelectorAll(selector){return descendants(this).filter(node=>selector.split(',').some(choice=>matches(node,choice)));}
     querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
@@ -1404,4 +1405,60 @@ test('地瓜 · 回执换色、少入背包或当前花粉数量不符时不报�
     const result=respond(posts()[0]);change(result);posts()[0].resolve(result);await settle();
     assert.ok(!e.get('.farm-yam-received'));assert.match(e.requests.at(-1).url,/farm\?owner=TEST-2/);
   }
+});
+
+async function greenGarden(data={}){
+ const {lifeCatalog}=await import('../server/life-catalog.mjs');
+ const e=setup({catalog:structuredClone(lifeCatalog())});
+ const at=Date.parse('2013-06-21T10:09:08+08:00'),hatId='10368',name='绿色精灵帽',cropId='22000043';
+ const green={hatId,name,cropId,leaves:3,active:true,redeemed:null,owned:false,inferred:true,need:3,...data};
+ const field={...makeFarm(),green,level:9,xp:517};
+ Object.assign(e.profile,{server:7,visitOwner:'TEST-1',inventory:{caps:[]}});
+ await e.load(field);
+ return {e,at,field,green,cropId,name,hatId};
+}
+
+test('绿色小能手 · 刷新后原入口仍可用，取消、双击、坏收据和重查不会代为戴帽',async()=>{
+ const {e,at,field,green,cropId,name,hatId}=await greenGarden();
+ const entry=label(e,'绿色小能手');
+ const read=e.api.refresh();await settle();
+ e.ack(e.requests[2],structuredClone(field),{serverTime:at});await read;
+ entry.click();label(e,'兑换盒帽').click();
+ const stale=label(e,'确定兑换');label(e,'再想想').click();stale.click();
+ assert.equal(e.requests.length,3);
+ label(e,'兑换盒帽').click();const yes=label(e,'确定兑换');yes.click();yes.click();
+ assert.equal(e.requests.length,4);
+ const b=e.requests[3].options.body,requestId=b.requestId;
+ assert.deepEqual({...b},{action:'greenHat',server:7,cropId,quantity:3,requestId,confirmed:true});
+ const profile={...e.profile,inventory:{caps:[[hatId,name,0,'Infinity']]},outfit:{hat:'default'}};
+ const after={...field,green:{...green,leaves:0,redeemed:at,owned:true}};
+ const greenHat={server:7,cropId,hatId,name,before:3,after:0,at,requestId};
+ const reply={profile,serverTime:at,greenHat,receiptId:'leaf-3',requestId,replayed:false};
+ e.ack(e.requests[3],after,{...reply,greenHat:{...greenHat,before:1}});await settle();
+ assert.equal(e.requests[4].url,'/api/farm');assert.deepEqual(e.profile.inventory.caps,[]);
+ e.ack(e.requests[4],after,{profile,serverTime:at+10});await settle();
+ label(e,'核对原收据').click();assert.deepEqual({...e.requests[5].options.body},{...b});
+ e.ack(e.requests[5],after,{...reply,replayed:true,serverTime:at+13});await settle();
+ assert.equal(label(e,'核对原收据'),undefined);
+ assert.equal(label(e,'兑换盒帽'),undefined);
+ assert.equal(label(e,'去背包试戴').disabled,false);assert.equal(e.profile.outfit.hat,'default');
+ const calls=[];
+ e.context.BoxGame={handbookAction:s=>{calls.push(s);return true;}};
+ e.context.BoxInventory={locateHat:ids=>calls.push(...ids)};
+ label(e,'去背包试戴').click();await settle();
+ assert.deepEqual(calls,['inventory','10368']);assert.equal(e.requests.length,6);
+});
+
+test('绿色小能手 · 叶子不足时只指向普通市场或自己的仓库，过期后保留集叶卡',async()=>{
+ const {e}=await greenGarden({leaves:1,active:false});
+ label(e,'绿色小能手').click();
+ assert.equal(label(e,'兑换盒帽').disabled,true);
+ assert.match(e.get('.green-prompt').textContent,/留到下一次/);
+ label(e,'去市场看看').click();
+ assert.ok(label(e,'购买七彩小丑种子'));
+ assert.equal(e.requests.length,2);
+ for(const data of [{leaves:0,active:false},{leaves:4},{leaves:-1},{need:1},{hatId:'10237'},
+     {owned:true,redeemed:10},{cropId:'22000001'},{inferred:false}]){
+  const {e}=await greenGarden(data);assert.equal(label(e,'绿色小能手'),undefined);
+ }
 });

@@ -1648,3 +1648,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/help-desk 返回 help-desk 册的 story、serverTime 和 profile。POST /api/help-desk/action 共用 school_story_steps，使用 action、choice、ticket、requestId。按角色、册名和进度记账，核对会话、所在站点及场景。原票重试可取回原回执。只收练习选项，没有文本及图片上传接口。
 - 在场景 6 分别选 teacher 和 miss，再在 square 找 doudou。townHall 依次选择 lost、hat、square，以 attach 或 plain 提交。readyAt 为提交时刻加 5200 毫秒，到时可选 open。回 square 选 match，场景 1 选 question，场景 4 各选一次 number、picture。回复和物品均为情节，不修改背包与余额。
+
+### 绿色小能手（第 588 批）
+
+- GET /api/farm 的本人视图增加 farm.green。active 标记当前能否收集，leaves 最多 3 片，redeemed 为兑换时刻或 null。hatId 为按旧说明推定的 10368，inferred 为 true。GET /api/farm?owner=好友 不返回对方集叶卡。
+- 活动中收获 22000043 时，未集齐的角色须在本人的实时农场并带上 plot、cropId 和 plantedAt。greenLeaf 与 harvest 共同写入 farm_receipts，按主人、田号、播种时刻取回原单。不追记历史收成。季末已领的叶子继续保留。
+- POST /api/farm/action 新动作 greenHat 只收 server、cropId、quantity、confirmed 和 requestId，作物编号 22000043，数量 3，须明确确认。兑换收据、叶子状态与背包入帽同时提交。原站点按原请求号可重读，其他请求不能重复兑换。

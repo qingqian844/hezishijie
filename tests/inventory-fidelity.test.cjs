@@ -1012,14 +1012,13 @@ test('女孩系列 · 四款新盒帽的五幅图接齐八向，位于盒盖上�
  }
 });
 
-test('五色彩灯 · 五款盒帽的五幅图接齐八向，位于盒盖上且保留实际编号',async()=>{
- for(const [id,name] of [['10091','彩灯小蓝'],['10090','彩灯小黄'],['10089','彩灯小红'],['10088','彩灯小绿'],['10087','彩灯小紫']]){
+async function checkEventHat(id,name,folder){
   const e=setup({caps:[[id,name,0,'Infinity']]},{hat:'default'},true);
   await settle();const files=new Set();
   for(let d=0;d<8;d++){
    const hat=e.api.describeHat(id,d);
    assert.equal(hat.id,id);assert.equal(hat.mirror,d>4);
-   assert.equal(hat.src,'canvas/island/lights/'+id+'-'+Math.min(d,8-d)+'.svg');
+   assert.equal(hat.src,folder+'/'+id+'-'+Math.min(d,8-d)+'.svg');
    const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
    assert.ok(svg.includes(name));assert.match(svg,/viewBox="0 0 124 96"/);
    assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);
@@ -1032,5 +1031,14 @@ test('五色彩灯 · 五款盒帽的五幅图接齐八向，位于盒盖上且�
   e.nodes.get('#bpList').children[0].click();await settle();
   assert.equal(e.requests.length,1);assert.equal(e.requests[0].id,id);
   e.requests[0].resolve(true);await settle();
+}
+
+test('五色彩灯 · 五款盒帽的五幅图接齐八向，位于盒盖上且保留实际编号',async()=>{
+ for(const [id,name] of [['10091','彩灯小蓝'],['10090','彩灯小黄'],['10089','彩灯小红'],['10088','彩灯小绿'],['10087','彩灯小紫']]){
+  await checkEventHat(id,name,'canvas/island/lights');
  }
+});
+
+test('绿色精灵帽 · 补绘五幅接齐八向，在背包手动佩戴',async()=>{
+ await checkEventHat('10368','绿色精灵帽','life/field/green');
 });
