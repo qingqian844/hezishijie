@@ -96,3 +96,28 @@
 #spiritBrewing .summer-item img{width:84px;height:84px}
 #spiritBrewing .shop-summer .brew-message{margin:0 auto;min-height:38px;font-size:16px}
 #spiritBrewing .shop-summer .brew-primary{padding:0 16px}
+
+/* The May 2013 crystal shelf shares the nursery window with the pharmacy. */
+#spiritBrewing .shop-new{position:absolute;top:22px;left:113px;min-width:116px;height:42px;padding:0 10px;border-radius:22px;
+ background:linear-gradient(#8ce579,#3fbfad 48%,#178d80 52%,#2fa789);border:2px solid #155c58;color:white;text-shadow:0 2px #1e6253;
+ box-shadow:inset 0 0 0 2px #befabb,0 3px #256254;font-size:18px;font-weight:bold}
+#spiritBrewing .shop-book{position:absolute;top:93px;left:21px;right:21px;height:305px;display:grid;grid-template-columns:268px 1fr;
+ border:3px solid var(--deep);border-radius:22px;padding:9px;gap:10px;background:linear-gradient(#eefeff,#fffbe0);
+ color:var(--ink);box-shadow:inset 0 0 0 3px white;text-align:center}
+#spiritBrewing .book-cover{display:grid;position:relative;justify-items:center;align-content:center;border-radius:16px;border:2px solid #579f95;
+ background:radial-gradient(ellipse at 48% 50%,#fffbd9 22%,#fffde970 59%,transparent 60%),linear-gradient(#abeee8,#c4f7b1);overflow:hidden}
+#spiritBrewing .book-portrait{width:222px;height:222px;transform:translate(-9px,-4px)}
+#spiritBrewing .book-egg{position:absolute;width:64px;height:70px;right:2px;bottom:26px;transform:rotate(12deg)}
+#spiritBrewing .book-cover b{font-size:16px;color:#195a54;line-height:24px}
+#spiritBrewing .book-details{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px}
+#spiritBrewing .book-details h3{font-size:27px;letter-spacing:2px;line-height:38px}
+#spiritBrewing .book-price{display:flex;align-items:center;justify-content:center;gap:15px;width:94%;height:64px;border-radius:20px;
+ border:2px solid #edc156;box-shadow:inset 0 0 0 3px #fffefa;background:linear-gradient(#fffde8,#ffecb8)}
+#spiritBrewing .book-price span{display:block;padding:3px 12px;border:2px solid #ac3519;background:linear-gradient(#ff9658,#de4414);transform:rotate(-5deg);
+ color:white;border-radius:18px;font-size:17px;text-shadow:0 1px #80311d}
+#spiritBrewing .book-price s{color:#805a35;font-size:18px}
+#spiritBrewing .book-price strong{color:#aa3410;font-size:26px}
+#spiritBrewing .book-stock{font-size:18px;line-height:32px;color:#12644f}
+#spiritBrewing .book-details .brew-message{font-size:16px;margin-bottom:0;max-width:398px}
+#spiritBrewing .brew-shop .brew-path.shop-large{gap:6px;font-size:16px;left:20px}
+#spiritBrewing .brew-shop .shop-large .selected{font-size:15px;padding:3px 10px;margin-left:4px}

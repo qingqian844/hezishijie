@@ -83,6 +83,82 @@
   panel.append(node('h3','','密使夏日赠礼　·　每种药品一份'),shelf,msg,actions);
   box.append(panel);
  }
+ function bookReceipt(r,time){
+  return !!r&&r.action==='bookwormEgg'&&r.version===1&&isId(r.requestId)&&isId(r.eggId)&&isId(r.paymentId)&&
+   count(r.server)&&r.server>0&&count(r.at)&&r.at<=time&&r.currency==='crystals'&&r.price===4&&
+   count(r.before)&&count(r.after)&&r.after===r.before-r.price&&count(r.walletRevision)&&r.walletRevision>0;
+ }
+ function bookVerified(result,body){
+  const {shop:{bookworm:b},serverTime:time,receipt:r,replayed}=result;
+  const w=b?.boxCrystals;
+  if(!w||!count(w.balance,1e9)||!count(w.revision)||b.id!=='bookworm'||b.localPrice!==true||
+    b.listPrice!==5||b.price!==4||b.currency!=='crystals'||typeof b.starter!=='boolean'||typeof b.space!=='boolean'||
+    !Array.isArray(b.eggs)||!b.eggs.every(isId)||new Set(b.eggs).size!==b.eggs.length||
+    b.last!==null&&(!bookReceipt(b.last,time)||b.last.walletRevision>w.revision||
+      b.last.walletRevision===w.revision&&b.last.after!==w.balance))return false;
+  if(body?.action!=='bookwormEgg')return true;
+  if(!bookReceipt(r,time)||r.server!==body.server||r.requestId!==body.requestId||r.before!==body.expectedBalance||
+    r.walletRevision!==body.walletRevision+1||r.walletRevision>w.revision||!b.last)return false;
+  if(replayed===true&&r.walletRevision<b.last.walletRevision)return true;
+  return typeof replayed==='boolean'&&Object.keys(r).every(k=>r[k]===b.last[k])&&
+   (replayed||w.revision===r.walletRevision&&w.balance===r.after&&b.eggs.includes(r.eggId));
+ }
+ function bookPanel(t,box){
+  const b=t.data.bookworm,w=b.boxCrystals;
+  const panel=node('section','shop-book'),cover=node('div','book-cover'),details=node('div','book-details');
+  const art=image('UI/companions/classic/bookworm.svg','book-portrait');
+  const egg=image('UI/companions/egg-wood-v1.png','book-egg');
+  art.alt='捧着蓝皮书的小书虫';
+  cover.append(art,egg,node('b','','木系 · 本机造型'));
+  const offer=node('div','book-price'),title=node('h3','','小书虫精灵蛋');
+  offer.append(node('span','','新品八折'),node('s','','5 盒晶'),node('strong','',b.price+' 盒晶'));
+  const msg=node('p','brew-message'+(t.error?' bad':'')),actions=node('div','brew-actions');
+  msg.setAttribute('role','status');
+  const lack=w.balance<b.price,locked=t.busy||!!t.pending;
+  const target=b.eggs.includes(t.receivedEgg)?t.receivedEgg:b.eggs.at(-1);
+  msg.textContent=t.busy?'正在核对盒晶和孵化箱…':t.notice||(t.ask?
+   '确认买一枚？盒晶将从 '+w.balance+' 变为 '+(w.balance-b.price)+'。':
+   b.starter?'先免费选一颗初始蛋，再来找小书虫。':!b.space?'仓库已满，请先腾出一个位置。':
+   lack?'还差 '+(b.price-w.balance)+' 盒晶，可以用盒币兑换。':'买到后放入孵化箱，等你亲手开始孵化。');
+  if(t.pending){
+   actions.append(button(t,'查收回执','brew-primary',()=>request(t,t.pending),t.busy));
+  }else if(t.ask){
+   actions.append(button(t,'再想想','brew-secondary',()=>{t.ask=false;draw(t);},locked),
+    button(t,'确认购买','brew-primary',()=>{
+     t.pending={action:'bookwormEgg',version:1,server:t.server,requestId:root.crypto.randomUUID(),confirmed:true,
+       currency:b.currency,price:b.price,expectedBalance:w.balance,walletRevision:w.revision};
+     request(t,t.pending);
+    },locked));
+  }else{
+   if(target)actions.append(button(t,'去孵化箱','brew-secondary',()=>{
+    close(t);root.BoxCompanions.openIncubator(true,{eggId:target});
+   },locked));
+   if(b.starter||!b.space){
+    actions.append(button(t,b.starter?'领初始蛋':'去看精灵','brew-primary',()=>{
+     close(t);root.BoxCompanions.openSpirits();
+    },locked));
+   }else if(lack){
+    actions.append(button(t,'兑换盒晶','brew-primary',()=>{
+     root.BoxCrystals.open({owner:t,onClose:()=>{if(here(t))request(t);}});
+    },locked||!root.BoxCrystals?.open));
+   }else{
+    actions.append(button(t,'买一枚','brew-primary',()=>{
+     t.notice='';t.error=false;t.ask=true;draw(t);
+     t.layer.querySelector('.brew-secondary')?.focus();
+    },locked));
+   }
+  }
+  details.append(title,offer,node('p','book-stock','持有 '+w.balance+' 盒晶　·　孵化箱里有 '+b.eggs.length+' 枚'),msg,actions);
+  panel.append(cover,details);box.append(panel);
+ }
+ function bookNotice(result){
+  const {receipt:r,shop:{bookworm:b}}=result;
+  return '盒晶 '+r.before+' → '+r.after+'。'+(b.eggs.includes(r.eggId)?'小书虫蛋已放入孵化箱。':'这枚蛋已经取回。');
+ }
+ function switchCounter(t,which){
+  if(!here(t)||t.busy||t.ask||t.pending)return;
+  t.summer=which==='summer';t.book=which==='book';t.notice='';t.error=false;t.paid=null;draw(t);
+ }
  function shopVerified(t,result,body){
   const m=result?.shop,p=result?.profile,r=result?.receipt;
   if(!same(t,m)||!same(t,p)||p.visitOwner!==t.account||m.scene!=='spiritRoom'||!count(p.revision)||!count(p.coins)||
@@ -91,7 +167,8 @@
      m.rows.length!==3||m.rows.some(row=>!row||!sold(row.id)||row.name!==plans[row.id][0]||
       row.hp!==plans[row.id][2]||row.mp!==plans[row.id][3]||row.unitPrice!==prices[row.id]||!count(row.stock))||
      new Set(m.rows.map(row=>row.id)).size!==3)return false;
-  if(!summerVerified(t,result,body))return false;
+  if(!summerVerified(t,result,body)||!bookVerified(result,body))return false;
+  if(body?.action==='bookwormEgg')return true;
   if(body?.action==='summerKit')return true;
   if(!body)return !r;
   if(!purchase(r)||r.requestId!==body.requestId||r.server!==body.server||r.medicineId!==body.medicineId||
@@ -250,6 +327,7 @@
  function close(t=current){
   if(!t||current!==t)return;
   current=null;t.life.abort();t.layer.remove();
+  if(t.book)root.BoxCrystals?.close?.({owner:t});
   if(t.restore?.isConnected)t.restore.focus?.({preventScroll:true});
  }
  function handoff(t){
@@ -267,6 +345,13 @@
  }
  async function request(t,body){
   if(!here(t)||t.busy)return;
+  const wallet=t.shop?root.BoxCrystals:null,scope=wallet?.capture?.();
+  const buying=body?.action==='bookwormEgg';
+  const release=buying&&wallet?.reserveOperation?.(body.requestId,scope);
+  if(buying&&!release){
+   t.error=true;t.notice='盒晶账本暂不可用，请核对余额后查收回执。';draw(t);
+   wallet?.refresh?.()?.catch(()=>{});return;
+  }
   t.busy=true;t.notice='';t.error=false;draw(t);
   try{
    if(!body&&root.BoxOnline?.ensureSceneProfile)await root.BoxOnline.ensureSceneProfile({isCurrent:()=>here(t),timeoutMs:5000});
@@ -275,13 +360,16 @@
     method:body?'POST':'GET',body,adoptProfile:false,signal:t.life.signal
    });
    if(!here(t))return;
-   if(!(t.shop?shopVerified:verified)(t,result,body))throw Error(t.shop?'药品或订单无法核实':'这张配方或回执无法核实');
+   if(!(t.shop?shopVerified:verified)(t,result,body))throw Error(t.shop?'商城物品或订单无法核实':'这张配方或回执无法核实');
    if(result.profile.revision<profile().revision)throw Error('背包已更新，请重新读取');
+   if(wallet?.accept&&!wallet.accept({boxCrystals:result.shop.bookworm.boxCrystals},scope)&&
+     (buying||!body))throw Error('盒晶余额有变化，请刷新。');
+   if(buying)t.receivedEgg=result.receipt.eggId;
    t.data=t.shop?result.shop:result.brewing;t.pending=null;t.ask=false;
    if(!body&&!t.id)t.id=t.shop?t.data.last?.medicineId||'leaf':t.data.last?.recipeId||'berry';
    if(t.shop){t.quantity=1;t.paid=body?.action==='buy'?result.receipt:null;}
    if(body){
-    t.notice=(result.replayed?'已查到原回执。':'')+(body.action==='summerKit'?
+    t.notice=(result.replayed?'已查到原回执。':'')+(buying?bookNotice(result):body.action==='summerKit'?
      '已领四件药品，当前余量见上方。':(t.shop?bought:report)(result.receipt));
     if(t.mix)root.BoxFarm?.refresh?.();
    }
@@ -294,7 +382,7 @@
    }else{
     t.data=null;t.ask=false;t.pending=null;t.notice=error.message||'读取失败，请刷新。';
    }
-  }finally{t.busy=false;if(here(t))draw(t);}
+  }finally{if(release)release();t.busy=false;if(here(t))draw(t);}
  }
  function confirm(t){
   const row=chosen(t);
@@ -369,22 +457,28 @@
   box.append(node('h2','',t.shop?'精灵商城':t.mix?'农场 · 精灵配方':'精灵小屋 · 制药'),exit);
   const path=node('div','brew-path');
   if(t.shop){
+   if(t.data?.coins>99999)path.classList.add('shop-large');
    path.append(image('UI/spirit-learning/coins-v1.png'),node('strong','',t.data?'持有 '+t.data.coins+' 盒币':'正在核对余额'),
-     node('span','selected',t.summer?'密使赠礼':'药品柜台'));
-   box.append(button(t,t.summer?'返回药品柜台':'夏日赠礼','shop-gift',()=>{
-    t.summer=!t.summer;t.notice='';t.error=false;t.paid=null;draw(t);
-   },t.ask||t.busy||!!t.pending));
+     node('span','selected',t.book?'精灵蛋':t.summer?'密使赠礼':'药品柜台'));
+   const locked=t.ask||t.busy||!!t.pending;
+   box.append(button(t,t.book?'回药品柜台':'小书虫蛋','shop-new',()=>switchCounter(t,t.book?'':'book'),locked),
+    button(t,t.summer?'返回药品柜台':'夏日赠礼','shop-gift',()=>switchCounter(t,t.summer?'':'summer'),locked));
   }else path.append(node('span',t.mix?'selected':'','① 农场合成配方'),node('i','','➜'),node('span',!t.mix?'selected':'','② 小屋制作药品'));
   box.append(path);
   const row=chosen(t);
-  if(t.summer&&t.data)summerPanel(t,box);
+  if(t.book&&t.data)bookPanel(t,box);
+  else if(t.summer&&t.data)summerPanel(t,box);
   else if(row)(t.shop?shopDetails:details)(t,row,box);
   else{
    const empty=node('p','brew-wait',t.busy?'正在核对仓库…':t.notice);empty.setAttribute('role','status');box.append(empty);
   }
   box.append(button(t,'刷新','brew-reload',()=>{t.ask=false;request(t);},t.busy||!!t.pending));
   const last=t.data?.last;
-  if(t.summer)box.append(node('p','brew-last','原活动为 7 月 12 日至 25 日本人开通密使赠送，好友赠送不参加。'),
+  if(t.book){
+   const r=t.data?.bookworm?.last;
+   box.append(node('p','brew-last',r?'上次买小书虫蛋　盒晶 '+r.before+' → '+r.after:'2013 年 5 月 · 小书虫陪你一起读书'),
+    node('small','brew-local','原盒报记载新品八折。标价、形象、木系和技能为本机补做。'));
+  }else if(t.summer)box.append(node('p','brew-last','原活动为 7 月 12 日至 25 日本人开通密使赠送，好友赠送不参加。'),
     node('small','brew-local','本地重温 · 个人免费体验期间限领一份，每种数量和药效为本地规则'));
   else box.append(node('p','brew-last',t.shop?lastPurchase(last):record(last)),
     node('small','brew-local',t.shop?'复原版 · 售价、单笔上限与药效为本地规则':'复原版 · 配方、费用和药效为本地规则'));

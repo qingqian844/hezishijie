@@ -9,7 +9,7 @@ import {sceneActivity} from './helpers/scene-activity.mjs';
 const {dom,settle}=fixture;
 const code=readFileSync(new URL('../public/legacy/local-spirit-brewing.js',import.meta.url),'utf8');
 function ui(t){
- const {store,actors,player,tick}=sceneActivity(t),{account,context,profile}=player('南莓','home');
+ const {store,actors,player,tick,db}=sceneActivity(t),{account,context,profile}=player('南莓','home');
  function enter(scene){
   actors.set(account,{account,scene,server:1,owner:account,sessionId:context.sessionId});
   store.savePosition(account,{server:1,scene,visitOwner:account});
@@ -45,7 +45,7 @@ function ui(t){
   const {day,slot,ticket}=store.getDreamTrial(account,context).trial;
   store.dreamTrialAction(account,{action:'claim',day,slot,ticket,requestId:randomUUID(),confirmed:true},context);
  };
- return {root,calls,updates,shop,order,rooms,anchor,document,select,click,read,result,show,trial,refresh:()=>refresh,
+ return {root,calls,updates,shop,order,store,db,account,rooms,anchor,document,select,click,read,result,show,trial,refresh:()=>refresh,
   owner:v=>owner=v,enter:scene=>{enter(scene);root.BoxScenes.current=scene;local=profile();}};
 }
 
@@ -190,4 +190,58 @@ test('夏日赠礼 · 不冒充购买，重查同一笔，错误品种和数量�
  assert.match(select('.brew-message').textContent,/原回执/);
  assert.equal(select('.brew-primary').textContent,'去精灵背包');click('.brew-primary');
  assert.deepEqual(found,['summerPower']);assert.equal(select('.brew-shop'),null);
+});
+
+async function shelf(t){
+ const e=ui(t),{root,click,calls,shop,db,account,store}=e;
+ db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',8500) WHERE account=?").run(account);
+ store.chooseStarterEgg(account,'seedBaby','manual');
+ store.exchangeBoxCrystals(account,{requestId:randomUUID(),quantity:8,coinsPerCrystal:1000});
+ const seen=[],claims=[],released=[],open=[];
+ root.BoxCompanions={openIncubator:(load,egg)=>open.push([load,egg.eggId])};
+ root.BoxCrystals={capture:()=>account,
+  accept:({boxCrystals:w},scope)=>{assert.equal(scope,account);seen.push(w.balance);return true;},
+  reserveOperation:(id,scope)=>{assert.equal(scope,account);claims.push(id);return ()=>released.push(id);}};
+ e.enter('spiritRoom');assert.ok(root.BoxBrewing.openShop());calls.at(-1).resolve(shop());await settle();
+ click('.shop-new');
+ return {...e,seen,claims,released,open};
+}
+test('小书虫蛋确认前可退回，回执丢失保留原单，买两次后从商城找第二枚',async t=>{
+ const {root,click,calls,shop,order,seen,claims,released,open,select}=await shelf(t);
+ assert.match(select('.book-stock').textContent,/8 盒晶/);
+ click('.brew-primary');assert.equal(select('.shop-new').disabled,true);
+ assert.equal(select('.shop-gift').disabled,true);click('.brew-secondary');
+ assert.equal(calls.length,1);
+ click('.brew-primary');const yes=click('.brew-primary');yes.click();
+ assert.equal(calls.length,2);
+ const one=calls.at(-1).options.body,paid=order();
+ assert.equal(one.price,4);assert.equal(one.walletRevision,1);
+ calls.at(-1).reject(new Error('丢失回执'));await settle();
+ assert.equal(select('.brew-primary').textContent,'查收回执');
+ assert.equal(select('.brew-reload').disabled,true);
+ click('.brew-primary');assert.deepEqual(calls.at(-1).options.body,one);
+ const back=order();assert.ok(back.replayed);calls.at(-1).resolve(back);await settle();
+ assert.deepEqual(seen,[8,4]);assert.deepEqual(claims,[one.requestId,one.requestId]);assert.deepEqual(claims,released);
+ assert.match(select('.brew-message').textContent,/已查到原回执/);
+ click('.brew-primary');click('.brew-primary');
+ const second=order();assert.notEqual(second.receipt.eggId,paid.receipt.eggId);calls.at(-1).resolve(second);await settle();
+ assert.equal(shop().shop.bookworm.eggs.length,2);assert.deepEqual(seen,[8,4,0]);assert.deepEqual(claims,released);
+ click('.brew-secondary');assert.equal(root.BoxBrewing.visible,false);assert.deepEqual(open,[[true,second.receipt.eggId]]);
+});
+test('小书虫蛋不采纳错单、错蛋、错余额或旧报价。离开小屋后只解除交易占用',async t=>{
+ const {click,calls,order,select,updates,seen,claims,released,root,enter}=await shelf(t);
+ click('.brew-primary');click('.brew-primary');
+ const buy=calls.at(-1).options.body;
+ for(const edit of [r=>r.receipt.eggId=randomUUID(),r=>r.shop.bookworm.boxCrystals.balance=5,
+  r=>r.receipt.requestId=randomUUID(),r=>r.shop.bookworm.price=2,r=>r.shop.bookworm.last=null,
+  r=>r.receipt.walletRevision++,r=>r.receipt.before++,r=>r.shop.bookworm.eggs.push('x')]){
+  const answer=order();edit(answer);calls.at(-1).resolve(answer);await settle();
+  assert.deepEqual(seen,[8]);assert.equal(updates.length,1);assert.deepEqual(claims,released);
+  assert.equal(select('.brew-primary').textContent,'查收回执');click('.brew-primary');
+  assert.deepEqual(calls.at(-1).options.body,buy);
+ }
+ const valid=order();assert.equal(valid.replayed,true);enter('farm');root.BoxBrewing.close();
+ calls.at(-1).resolve(valid);await settle();
+ assert.deepEqual(claims,released);assert.deepEqual(seen,[8]);assert.equal(updates.length,1);
+ assert.equal(select('.shop-book'),null);
 });

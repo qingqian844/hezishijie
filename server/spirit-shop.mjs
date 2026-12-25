@@ -13,7 +13,8 @@ const fail=(code,message,status=409)=>{throw new ApiError(status,'SPIRIT_SHOP_'+
 const version=1,limit=99;
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 
-export function createSpiritShop({activeTrial=()=>null,db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now}){
+export function createSpiritShop({activeTrial=()=>null,egg,needsStarter,hasEggSpace,purchaseBoxCrystalItem,getBoxCrystals,
+ db,one,run,transaction,requireProfile,getLiveActor,read,write,persist,now}){
  db.exec(`CREATE TABLE IF NOT EXISTS spirit_shop_purchases (
    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
    request_id TEXT NOT NULL,
@@ -57,7 +58,7 @@ export function createSpiritShop({activeTrial=()=>null,db,one,run,transaction,re
    const profile=here(account,context,server),time=now(),data=read(account);
    const gift=summer(account,data,time),old=gift.claim;
    if(one('SELECT 1 FROM spirit_shop_purchases WHERE account=? AND request_id=?',account,requestId))
-    fail('CONFLICT','此单号已经用于购买药品。');
+    fail('CONFLICT','此单号已经用于商城购买。');
    if(old){
     if(old.requestId!==requestId)fail('TAKEN','每人限领一份，请刷新查看。');
     if(old.until!==until||old.server!==server)fail('CONFLICT','请核对原来的领取单。');
@@ -73,19 +74,72 @@ export function createSpiritShop({activeTrial=()=>null,db,one,run,transaction,re
    return view(profile,data,{receipt,replayed:false});
   });
  }
+ // Hezi News 254 (1 May 2013) documents the 20% discount and currency.
+ // Five is the smallest whole-crystal base yielding a whole sale price.
+ // Do not infer a purchase deadline from the separate top-up promotion.
+ const bookItem=Object.freeze({id:'spirit-bookworm-egg',name:'小书虫精灵蛋',shopChannel:'spiritRoom',
+  currency:'crystals',purchasable:true,listPrice:5,price:4});
+ const bookFields=['action','requestId','version','server','confirmed','currency','price','expectedBalance','walletRevision'];
+ function bookOffer(profile,data,boxCrystals){
+  const {account}=profile;
+  const last=one(`SELECT receipt FROM spirit_shop_purchases WHERE account=? AND
+    json_extract(receipt,'$.action')='bookwormEgg' ORDER BY rowid DESC LIMIT 1`,account);
+  const eggs=data.eggs.filter(e=>e.id==='bookworm').map(e=>e.eggId);
+  return {id:'bookworm',price:bookItem.price,listPrice:bookItem.listPrice,currency:bookItem.currency,
+    boxCrystals,starter:needsStarter(profile,data),space:hasEggSpace(profile,data),eggs,
+    last:last?JSON.parse(last.receipt):null,localPrice:true};
+ }
+ function buyBookworm(account,body,context){
+  const {action,version:v,requestId,server,price,currency,expectedBalance,walletRevision}=body;
+  if(Array.isArray(body)||body.confirmed!==true||v!==version||typeof requestId!=='string'||!uuid.test(requestId)||
+    !Number.isSafeInteger(server)||server<1||price!==bookItem.price||currency!==bookItem.currency||
+    !nonnegative(expectedBalance)||!nonnegative(walletRevision)||Object.keys(body).some(k=>!bookFields.includes(k)))
+   fail('FIELDS','请核对小书虫精灵蛋和盒晶报价。',400);
+  const intent=JSON.stringify(bookFields.map(k=>body[k]));
+  return transaction(()=>{
+   const profile=here(account,context,server);
+   if(one('SELECT 1 FROM spirit_summer_kits WHERE account=? AND request_id=?',account,requestId))
+    fail('CONFLICT','此单号已经用于夏日赠礼。');
+   const old=one('SELECT intent,receipt FROM spirit_shop_purchases WHERE account=? AND request_id=?',account,requestId);
+   if(old&&old.intent!==intent)fail('CONFLICT','此订单号已经用于另一笔购买。');
+   const data=read(account);
+   if(old)return view(profile,data,{receipt:JSON.parse(old.receipt),replayed:true});
+   const offer=bookOffer(profile,data,getBoxCrystals(account).boxCrystals);
+   if(offer.starter)fail('STARTER','请先免费领取初始精灵蛋。');
+   if(!offer.space)fail('SPACE','请先给小书虫留一个精灵仓库位置。');
+   if(expectedBalance!==offer.boxCrystals.balance||walletRevision!==offer.boxCrystals.revision)
+    fail('CHANGED','盒晶余额有变化，请重新确认。');
+   let delivered;
+   const paid=purchaseBoxCrystalItem(account,{requestId,itemId:bookItem.id,price,currency},{
+    resolveItem:id=>id===bookItem.id?bookItem:null,
+    grantItem:owner=>{
+     delivered=egg(owner,data,'bookworm',false,'manual');
+     write(account,data);persist(owner);
+    }
+   });
+   if(paid.replayed||!delivered)fail('CONFLICT','请核对盒晶原单。');
+   const r=paid.receipt;
+   const receipt={action,requestId,version,server,eggId:delivered.eggId,at:r.createdAt,paymentId:r.id,
+    currency,price:r.crystalsSpent,before:r.balanceBefore,after:r.balanceAfter,walletRevision:r.walletRevision};
+   run('INSERT INTO spirit_shop_purchases VALUES(?,?,?,?)',account,requestId,intent,JSON.stringify(receipt));
+   return view(paid.profile,data,{receipt,replayed:false});
+  });
+ }
  function view(profile,data,extra={}){
   const {account,scene,server,coins}=profile;
-  const last=one('SELECT receipt FROM spirit_shop_purchases WHERE account=? ORDER BY rowid DESC LIMIT 1',account);
+  const last=one(`SELECT receipt FROM spirit_shop_purchases WHERE account=? AND
+    json_extract(receipt,'$.medicineId') IS NOT NULL ORDER BY rowid DESC LIMIT 1`,account);
   const rows=catalog.map(({id,name,hp,mp})=>({id,name,hp,mp,unitPrice:prices[id],stock:stock(data,id)}));
   const serverTime=now();
   return {profile,serverTime,shop:{account,scene,server,coins,currency:'coins',version,limit,rows,
-    summer:summer(account,data,serverTime),
+    summer:summer(account,data,serverTime),bookworm:bookOffer(profile,data,getBoxCrystals(account).boxCrystals),
     last:last?JSON.parse(last.receipt):null},...extra};
  }
  function getSpiritShop(account,context){
   return transaction(()=>view(here(account,context),read(account)));
  }
  function spiritShopAction(account,body,context){
+  if(body?.action==='bookwormEgg')return buyBookworm(account,body,context);
   if(body?.action==='summerKit')return takeSummer(account,body,context);
   if(!body||Array.isArray(body)||typeof body!=='object'||Object.keys(body).some(k=>!fields.includes(k))||
      body.action!=='buy'||body.confirmed!==true||body.version!==version||typeof body.medicineId!=='string'||

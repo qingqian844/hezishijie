@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="208" viewBox="0 0 208 208" role="img" aria-label="小书虫，戴圆眼镜、捧着一本书的青绿色精灵">
+ <defs>
+  <radialGradient id="mint" cx=".34" cy=".18" r=".84">
+   <stop stop-color="#fcffc2"/><stop offset=".43" stop-color="#b8ef65"/><stop offset=".78" stop-color="#7cda69"/><stop offset="1" stop-color="#28aa84"/>
+  </radialGradient>
+  <linearGradient id="cover" x2="0" y2="1">
+   <stop stop-color="#55dcf1"/><stop offset=".63" stop-color="#368cdc"/><stop offset="1" stop-color="#3d58a3"/>
+  </linearGradient>
+  <radialGradient id="glass" cx=".37" cy=".24" r=".9">
+   <stop stop-color="#fffef0"/><stop offset=".63" stop-color="#fff8c9"/><stop offset="1" stop-color="#85e1e1"/>
+  </radialGradient>
+  <linearGradient id="paper" x2="0" y2="1">
+   <stop stop-color="#fffffc"/><stop offset=".67" stop-color="#fff5c2"/><stop offset="1" stop-color="#eba957"/>
+  </linearGradient>
+  <g id="eye">
+   <circle r="27.5" fill="url(#glass)" stroke="#233962" stroke-width="6"/>
+   <path d="M-22-18Q-6-33 12-24" fill="none" stroke="#7ebae0" stroke-width="2.8"/>
+   <ellipse cx="1" cy="2" rx="11.5" ry="16.8" fill="#202940" stroke="none"/>
+   <path d="M-7 9Q1 14 9 8Q1 24-7 9" fill="#38759b" stroke="none"/>
+   <circle cx="-2" cy="-6" r="5.2" fill="white" stroke="none"/>
+   <circle cx="5" cy="4" r="2.8" fill="white" stroke="none"/>
+  </g>
+  <path id="spark" d="M0-15Q2-3 11 0Q2 3 0 15Q-2 3-11 0Q-2-3 0-15" fill="#ffe759" stroke="#cf7418" stroke-width="2.8"/>
+ </defs>
+ <ellipse cx="109" cy="188" rx="79" ry="9" fill="#2e7881" opacity=".19"/>
+ <g fill="url(#mint)" stroke="#185154" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M157 148Q177 148 181 125Q185 115 193 123C212 150 190 178 153 176Z"/>
+  <ellipse cx="163" cy="156" rx="22" ry="25"/>
+  <path d="M112 110Q161 114 161 154T127 184L61 161Z"/>
+  <path d="M63 49Q58 32 47 21M116 47Q120 29 134 21" fill="none" stroke-width="7"/>
+  <path d="M54 28C34 37 29 22 30 10C46 9 56 14 54 28Z"/>
+  <path d="M130 29C127 12 140 6 158 8Q155 34 130 29Z"/>
+  <path d="M134 126L153 132L169 147L150 146L144 159L126 139Z" fill="#f46241" stroke="#883128"/>
+  <path d="M51 114Q103 138 136 108Q147 112 143 128Q110 150 56 132Q42 127 51 114Z" fill="#ff7442" stroke="#923729"/>
+  <path d="M24 89C24 44 52 31 88 31C128 29 158 45 158 85Q162 128 93 128Q24 128 24 89Z"/>
+  <g transform="rotate(-5 89 85)">
+   <path d="M26 76L34 78M85 79Q91 74 98 79M149 79L157 75" stroke="#233962" stroke-width="7"/>
+   <use href="#eye" x="58" y="78"/><use href="#eye" x="125" y="78"/>
+   <path d="M79 105Q91 108 103 104Q101 120 91 119Q82 120 79 105Z" fill="#8f3432" stroke="#542638" stroke-width="3"/>
+   <path d="M85 113Q91 109 98 112Q93 122 85 113Z" fill="#ff9280" stroke="none"/>
+   <path d="M41 107L51 109M131 108L141 106" stroke="#fa896b" stroke-width="6"/>
+  </g>
+  <path d="M62 43Q73 38 82 39" fill="none" stroke="#fffec4" stroke-width="6"/>
+  <g stroke="#233962" stroke-width="4">
+   <path d="M24 126Q65 123 90 141Q117 124 158 126L146 175Q119 174 90 190Q61 174 35 176Z" fill="url(#paper)"/>
+   <path d="M16 132Q63 130 90 150Q119 131 166 132L151 181Q121 180 98 194H82Q59 181 31 181Z" fill="url(#cover)"/>
+   <path d="M35 142Q62 143 77 155M143 143Q123 144 105 155" fill="none" stroke="#97f6ff" stroke-width="3"/>
+   <path d="M83 149H97L96 194H83Z" fill="#3078ae"/>
+   <path d="M86 160H94M86 184H94" stroke="#fbcd54" stroke-width="3.7"/>
+   <path d="M117 183L115 199L125 193L133 197L134 180Z" fill="#ff7246" stroke="#982d35" stroke-width="3"/>
+  </g>
+  <path d="M29 139C15 135 10 146 16 157Q20 169 39 162Q52 158 44 147Q40 141 29 139Z"/>
+  <path d="M153 139C167 135 174 146 167 157Q163 169 143 162Q131 157 138 147Q143 141 153 139Z"/>
+  <use href="#spark" transform="translate(119 165) scale(.7)"/>
+  <use href="#spark" x="183" y="71"/>
+  <use href="#spark" transform="translate(14 43) scale(.65)"/>
+ </g>
+</svg>

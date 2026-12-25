@@ -22,7 +22,7 @@ const COOL_MONKEY=Object.freeze({name:'酷酷猴',height:80,weight:18,hobby:'发
 export const SPIRIT_SPECIES=Object.freeze(rows.map(([id,name,element,elementName,hp,mp,attack,defense,speed,skill,hobby])=>Object.freeze({id,name,element,elementName,egg:`/legacy/UI/companions/egg-${element}-v1.png`,image:`/legacy/map/spirit/${id}.png`,hobby,height:id==='dropBaby'?72:null,weight:id==='dropBaby'?12:null,description:id==='dropBaby'?'梦想着有一天能变成一个大水球':null,sourceEvolutionLevelLabel:id==='dropBaby'?'无':null,catalogueNumber:null,evolutionForms:id==='numbMonkey'?Object.freeze([COOL_MONKEY]):null,base:Object.freeze({hp,mp,attack,defense,speed}),skills:Object.freeze([{id:'element',name:skill,mp:12,type:'damage'},{id:'heal',name:'生命恢复',mp:15,type:'heal'}].map(Object.freeze))})));
 // The 2015-02-07 warehouse, release box and incubator show these as
 // separate creatures, not skins for starters. Only the four in SPIRIT_SPECIES
-// are sold. Element and names follow the screenshots; skills/stats are local.
+// are sold for coins. Element and names follow the screenshots unless noted.
 const oldPets=Object.freeze([
   ['teddyBear','泰迪熊熊','fire','火',108,77,18,11,14,'火焰拥抱','星火'],
   ['luckyCat','招财猫','thunder','雷',97,87,19,10,16,'金铃闪电','铜钱击'],
@@ -34,12 +34,15 @@ const oldPets=Object.freeze([
   ['frostDrop','冰冰小不点','water','水',108,85,16,13,14,'碎冰飞旋','冰露弹'],
   // July 2013: name and thunder element. The egg has no documented
   // hatchling stats. The reported 4.5 stars were for its final form.
-  ['fireflyTorch','萤火虫手电','thunder','雷',96,91,19,10,17,'萤光闪电','小电弧']
+  ['fireflyTorch','萤火虫手电','thunder','雷',96,91,19,10,17,'萤光闪电','小电弧'],
+  // Hezi News 254 confirms the name only. Local wood element, skills and art.
+  ['bookworm','小书虫','wood','木',106,82,16,13,13,'书页旋风','书签飞叶']
 ].map(([id,name,element,elementName,hp,mp,attack,defense,speed,skill,quick])=>Object.freeze({
   id,name,element,elementName,classic:true,quick,base:Object.freeze({hp,mp,attack,defense,speed}),
   image:'/legacy/UI/companions/classic/'+id+'.svg',egg:'/legacy/UI/companions/egg-'+element+'-v1.png',
   skills:Object.freeze([Object.freeze({id:'element',name:skill,mp:12,type:'damage'}),SPIRIT_SPECIES[0].skills[1]]),
   sourceEvolutionLevelLabel:'无',evolutionForms:null,catalogueNumber:null,
+  ...(id==='bookworm'&&{hobby:'读书',description:'翻开书，就到了它最喜欢的地方。'}),
   ...(id==='iceCone'&&{hobby:'热情',height:66,weight:43,description:'它永远都是那么热情。'})
 })));
 // Keep the three-day boss rotation stable when adding other gift sources.

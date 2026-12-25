@@ -1503,3 +1503,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 本人农场快照增加 farm.seedCenter，含 version、level、cards 与 reconstructed 标记。中心等级由已到期的满天星和 farm.seedResearch 连续研发记录计算，1 至 7 级。五张后续卡片依次为 study-pudding、study-moon、study-cat、study-lotus、study-rabbit。状态有 locked、idle、research、ready。满天星继续走原操作，访客不能读研发记录。
 - POST /api/farm/action 在本人当前站台的自家农场内接受 startSeedStudy 和 exchangeStudiedSeeds。共同字段为 action、server、requestId（UUID）、recipeId、studyVersion（1）、quoteHash 和 confirmed（true）。兑换还要给 studyId 和 round（该款此前的兑换次数）。按中心的配置取用收获物、魔法水晶、盒币、耗时及花粉，客户端不传金额、种子数、等级与时间。
 - 研发只扣收获物、水晶和盒币，兑换只扣花粉并加种子。余额、农场和 farm_receipts 一起提交。成功返回 requestId、receiptId、centerReceipt、replayed 及刷新后的农场。两动作共用账号与请求号唯一约束。相同请求可核对原收据，换配方或参数会拒绝。另一个请求若还带着上次的轮次也无法再换一颗。
+
+### 第 562 批 · 小书虫精灵蛋
+
+- GET /api/spirits/shop 的 shop.bookworm 提供 id（bookworm）、currency（crystals）、listPrice（5）、price（4）、localPrice、boxCrystals、starter（是否还要先选初始蛋）、space、eggs（本种在箱蛋的编号）和 last。shop.last 仍是最近一笔药品购买。
+- POST /api/spirits/shop/action 新增 bookwormEgg，字段为 action、server、requestId（UUID）、version（1）、confirmed（true）、currency、price、expectedBalance、walletRevision。在原站台本人精灵小屋校验当前会话、初始蛋、仓位、盒晶余额和钱包版本。品种、数量 1、折后价和手动孵化方式由服务端决定。
+- 一笔事务写入盒晶商城流水、精灵状态、角色版本与小屋商城收据。receipt 含 paymentId、eggId、before、after、walletRevision、at 及订单字段，同一购买重试返回原收据、replayed 和当前状态。换请求号使用过期报价、混用药物或礼物原单都不能买蛋。成功后通过共享钱包同步余额。盒币买蛋、初始四选一、首领轮替与暑期奖池不添加这只精灵。
