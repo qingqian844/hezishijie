@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {CATALOG} from './catalog.mjs';
-import {hatMasks,generals} from './three-masks.mjs';
+import {hatMasks,generals,mayGenerals} from './three-masks.mjs';
 import {mallAward} from './mall-points.mjs';
 import {fail} from './island-inventory.mjs';
 
@@ -38,9 +38,26 @@ const lights=[
 const baseline=CATALOG.find(h=>h.id==='diaochan'&&h.category==='caps').price;
 const outfit=({id,name,bonuses})=>({id,name,price:baseline,currency:'coins',category:'caps',bonuses});
 const masks=hatMasks.map(outfit),heroes=generals.map(outfit);
+// Official May 28 and 30 notices. Liu Bei is already on the generals
+// shelf. Both ways of visiting the counter share one quote and one hat.
+const mayDates=new Map([
+ ['10163',28],['liubei',28],['huangzhong',28],
+ ['10083',30],['taishici',30],['10105',30]
+]);
+const mayItems=[...mayDates.keys()].filter(id=>id!=='liubei').map(id=>{
+ const mask=mayGenerals.find(m=>m.id===id);
+ return mask?outfit(mask):CATALOG.find(h=>h.id===id&&h.category==='caps');
+});
+function mayEnd(id,time){
+ const day=mayDates.get(id);
+ if(!day)return null;
+ const date=new Date(time+8*3600000);
+ return date.getUTCMonth()===4&&date.getUTCDate()===day&&date.getUTCHours()===19?
+   Date.UTC(date.getUTCFullYear(),4,day,12):null;
+}
 const offers=new Map();
 for(const [shelf,hats,month,first,days=7] of [
- ['masks',masks,5,17,1],['heroes',heroes],['lights',lights,7,5],['girls',girls,8,16],['school',school,8,23],['sport',sports]
+ ['masks',masks,5,17,1],['heroes',heroes],['may',mayItems],['lights',lights,7,5],['girls',girls,8,16],['school',school,8,23],['sport',sports]
 ]){
  for(const hat of hats){
   goods.set(hat.id,hat);
@@ -58,6 +75,7 @@ export function coinHatInfo(id){
  const hat=goods.get(id);
  if(hat?.currency!=='coins'||id==='10168')return null;
  const {shelf}=offers.get(id);
+ if(shelf==='may')return {name:hat.name,icon:'/legacy/canvas/island/generals/'+id+'-0.svg'};
  if(hat.bonuses)return {name:hat.name,icon:'/legacy/canvas/mall/assets/wear/custom/'+id+'/s.png'};
  return {name:hat.name,icon:'/legacy/canvas/island/'+shelf+'/'+hat.id+'-0.svg'};
 }
@@ -72,29 +90,34 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
   const trialEnd=activeTrial(account,time)?.expiresAt??null;
   function offer(id){
    const hat=goods.get(id),event=offers.get(id);
-   const expiresAt=id==='10243'||hat.bonuses&&trialEnd?trialEnd:
-    id==='10245'?saleEnd(time,{month:6,first:21}):event?.month?saleEnd(time,event):null;
+   const special=mayEnd(id,time);
+   const expiresAt=special??(id==='10243'||hat.bonuses&&trialEnd?trialEnd:
+    id==='10245'?saleEnd(time,{month:6,first:21}):event?.month?saleEnd(time,event):null);
    const owned=caps.has(id)||!!hat.aliases?.some(alias=>caps.has(alias));
    const listed=!!reserved(account,id);
    const coins=hat.currency==='coins';
    const discount=expiresAt||event?.shelf==='sport';
-   const price=discount?Math.floor(hat.price*(id==='10245'||event?.shelf==='masks'&&!trialEnd?9:8)/10):hat.price;
+   // The elephant has a regular community price of 179 on a 199 list
+   // price. Apply the six-tenths rate once to the full list price.
+   const listPrice=event?.shelf==='may'?hat.originalPrice??hat.price:hat.price;
+   const rate=special?6:id==='10245'||event?.shelf==='masks'&&!trialEnd?9:8;
+   const price=discount?Math.floor(listPrice*rate/10):hat.price;
    const ticket=createHash('sha256').update(JSON.stringify(['termitarium',account,server,id,price,
      owned,listed,expiresAt,coins?['coins',p.coins]:boxCrystals.revision])).digest('hex').slice(0,32);
-   return {id,name:hat.name,currency:hat.currency,listPrice:hat.price,points:mallAward(hat),price,expiresAt,owned,listed,ticket,
+   return {id,name:hat.name,currency:hat.currency,listPrice,points:mallAward(hat),price,expiresAt,owned,listed,ticket,
     ...(hat.bonuses&&{bonuses:{...hat.bonuses}})};
   }
   return {boxCrystals,gemini:offer('10243'),prince:offer('10245'),summerHats:summer.map(offer),sportsHats:sports.map(h=>offer(h.id)),
    schoolHats:school.map(h=>offer(h.id)),girlsHats:girls.map(h=>offer(h.id)),
    lightHats:lights.map(h=>offer(h.id)),maskHats:masks.map(h=>offer(h.id)),
-   heroHats:heroes.map(h=>offer(h.id)),antQuotedAt:time};
+   heroHats:heroes.map(h=>offer(h.id)),mayHats:mayItems.map(h=>offer(h.id)),antQuotedAt:time};
  }
  function buy(p,r,live){
   if(!live||live.owner||live.teamId!=null||p.visitOwner||p.visitTeamId!=null||p.server!==r.server)
    fail('ROOM','请回到原站台的白蚁窝。');
   if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
-  const {gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats}=quote(p,r.at),hat=goods.get(r.item);
-  const g=[gemini,prince,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats].find(row=>row.id===r.item);
+  const {gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}=quote(p,r.at),hat=goods.get(r.item);
+  const g=[gemini,prince,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats].find(row=>row.id===r.item);
   if(!hat||!g||g.currency!==r.currency)fail('QUOTE','请重新打开盒帽柜。');
   if(g.ticket!==r.ticket||g.price!==r.price)fail('QUOTE','优惠、帽子或余额有变化，请刷新后再确认。');
   if(g.owned||g.listed)fail('OWNED',g.owned?'你已经拥有'+g.name+'了。':g.name+'还在跳蚤市场托管。');

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>黄忠面具 · 右侧补绘</title>
+<defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#ffd12b"/><stop offset="1" stop-color="#ee8316"/></linearGradient><linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff5c8"/><stop offset="1" stop-color="#ffd12b"/></linearGradient><linearGradient id="hair" x2="0" y2="1"><stop stop-color="#fffcea"/><stop offset="1" stop-color="#a1adbc"/></linearGradient><linearGradient id="plume" x2="0" y2="1"><stop stop-color="#e83824"/><stop offset="1" stop-color="#ef3724"/></linearGradient></defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(-12 1)">
+<path d="M53 31Q46 26 40 17Q35 11 27 16Q32 1 46 5L52 9L51 4Q66 8 65 28Z" fill="url(#plume)" stroke="#502515" stroke-width="2.4"/>
+<path d="M57 22Q51 11 41 10" fill="none" stroke="#ffbc4b" stroke-width="3"/><ellipse cx="60" cy="27" rx="10" ry="6" fill="url(#rim)" stroke="#502515" stroke-width="2.5"/></g>
+<path d="M27 56L32 94L46 101L69 91L68 44Z" fill="url(#metal)" stroke="#502515" stroke-width="2.5"/>
+<path d="M31 76L55 80M33 86L47 89" fill="none" stroke="#9c3420" stroke-width="2.5"/>
+<path d="M43 54L83 52L85 73L96 83L87 85L86 98L71 107L48 87Z" fill="#ffda9b" stroke="#502515" stroke-width="2.3"/>
+<path d="M44 80Q57 99 82 92Q86 102 82 116L75 109L71 112L61 102L53 101Z" fill="url(#hair)" stroke="#502515" stroke-width="2.4"/>
+<path d="M88 84Q76 81 63 94Q70 96 86 92Z" fill="#fffcea" stroke="#502515" stroke-width="2.3"/><g transform="translate(28 -1)">
+<path d="M34 73Q39 67 52 76Q42 89 34 77Z" fill="#fff" stroke="#502515" stroke-width="2"/><ellipse cx="45" cy="76" rx="4.2" ry="5" fill="#502515" stroke="#502515" stroke-width="0"/><ellipse cx="46.5" cy="74" rx="1.8" ry="1.4" fill="#fff" stroke="#502515" stroke-width="0"/>
+<path d="M29 61Q38 60 49 66L55 65L54 73Q42 69 36 69Z" fill="#fffcea" stroke="#502515" stroke-width="2"/>
+<path d="M37 82L44 84" fill="none" stroke="#bf5641" stroke-width="2"/></g>
+<path d="M23 62Q16 26 49 25Q77 23 89 55L81 62L64 59L38 70Z" fill="url(#metal)" stroke="#502515" stroke-width="3"/>
+<path d="M23 59L57 54L81 50L90 59L65 60L29 70Z" fill="url(#rim)" stroke="#502515" stroke-width="2.3"/>
+<path d="M33 43Q36 35 47 33" fill="none" stroke="#fff5c8" stroke-width="3.3"/><g transform="translate(53 0) scale(.55 1)">
+<path d="M60 25L74 47L65 43L65 61L60 66L55 61V43L46 47Z" fill="url(#rim)" stroke="#502515" stroke-width="2.2"/>
+<path d="M60 34V53" fill="none" stroke="#fff" stroke-width="2.7"/><ellipse cx="60" cy="59" rx="7.4" ry="7.5" fill="#e83824" stroke="#502515" stroke-width="2.6"/><ellipse cx="58.2" cy="56" rx="2.8" ry="2.2" fill="#fff" stroke="#502515" stroke-width="0"/></g><g transform="translate(13 1)">
+<path d="M31 66Q12 57 3 35Q1 52 9 61L4 60Q10 76 26 79Z" fill="url(#rim)" stroke="#502515" stroke-width="2.6"/>
+<path d="M10 53L24 68L16 66" fill="#ee8316" stroke="#9c3420" stroke-width="2"/></g><g transform="translate(25 0)">
+<path d="M17 59L31 62L38 91L25 100L16 83L12 71Z" fill="url(#metal)" stroke="#502515" stroke-width="2.6"/>
+<path d="M20 79L25 92L32 89" fill="url(#rim)" stroke="#502515" stroke-width="1.7"/><ellipse cx="23" cy="69" rx="9" ry="9" fill="url(#rim)" stroke="#502515" stroke-width="2.5"/><ellipse cx="23" cy="69" rx="4" ry="4" fill="#e83824" stroke="#502515" stroke-width="2"/></g>
+</g></svg>

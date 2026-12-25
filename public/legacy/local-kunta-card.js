@@ -26,7 +26,8 @@
   // The hat masks are appearance overlays only, never equipment instances.
   const faces=new Map([
     ['貂蝉面具','diaochan'],['甄姬面具','zhenji'],
-    ['刘备面具','liubei'],['诸葛亮面具','zhugeliang'],['司马懿面具','simayi'],['夏侯渊面具','xiahouyuan'],['周泰面具','zhoutai']
+    ['刘备面具','liubei'],['诸葛亮面具','zhugeliang'],['司马懿面具','simayi'],['夏侯渊面具','xiahouyuan'],['周泰面具','zhoutai'],
+    ['黄忠面具','huangzhong'],['太史慈面具','taishici']
   ]);
   function validate(v){
     if(!v||!/^\d{1,9}$/.test(String(v.account))||v.rulesVersion!==1||!number(v.level)||v.level<1||v.level>31||!number(v.revision))return null;
@@ -52,7 +53,8 @@
     if(!canvas?.style)return false;
     const hat=!item&&faces.get(capMask);
     if(hat||isMask(item)){
-      const src=hat?'/legacy/canvas/mall/assets/wear/custom/'+hat+'/s.png':maskSource(item.itemId);
+      const src=hat==='huangzhong'||hat==='taishici'?'/legacy/canvas/island/generals/'+hat+'-0.svg':
+        hat?'/legacy/canvas/mall/assets/wear/custom/'+hat+'/s.png':maskSource(item.itemId);
       if(!covered.has(canvas))canvas.getContext?.('2d')?.clearRect?.(0,0,canvas.width,canvas.height);
       canvas.style.background='url("'+src+'") center / contain no-repeat';
       covered.add(canvas);

@@ -2154,12 +2154,12 @@ test('画室奥运奖品 · 只定位本人已有创意小画家，不能传任�
 });
 
 test('蚂蚁商城 · 试戴限在白蚁窝的本人背包，识别旧冰冰凉编号，禁止代穿未购商品',async()=>{
- for(const id of ['10243','10245','10162','ice','10160','10161','10211','10056','10013','10006','10149','10210','10209','10212','10208','10168','10065','10052','10049','10219','10016','10091','10090','10089','10088','10087','diaochan','zhenji','liubei','zhugeliang','simayi','xiahouyuan','zhoutai']){
+ for(const id of ['10243','10245','10162','ice','10160','10161','10211','10056','10013','10006','10149','10210','10209','10212','10208','10168','10065','10052','10049','10219','10016','10091','10090','10089','10088','10087','diaochan','zhenji','liubei','zhugeliang','simayi','xiahouyuan','zhoutai','10163','huangzhong','10083','taishici','10105']){
   const {e,scope,frame,send}=sagaRoute('canvas/island/index.html#shop','termitarium','ant-hat');
   const seen=[];e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
   send(id);assert.equal(scope.frame(),frame);
   e.adopt({...e.serverProfile,revision:4,inventory:{...e.serverProfile.inventory,caps:[[id==='ice'?'10159':id,'测试帽']]}});
-  send(id,{server:1});send(id,{account:'other'});send(id,{scene:'mall'});send('10163');send('10159');
+  send(id,{server:1});send(id,{account:'other'});send(id,{scene:'mall'});send(id==='10163'?'10083':'10163');send('10159');send('10213');
   assert.equal(scope.frame(),frame);assert.deepEqual(seen,[]);
   send(id);await flush();assert.deepEqual(seen,id==='ice'?['open','ice','10159']:['open',id]);
   assert.equal(e.requests.length,0);

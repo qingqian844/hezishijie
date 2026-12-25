@@ -125,7 +125,7 @@ main:has(.prince-link) h1{font-size:27px;text-align:left;padding-left:65px;lette
 .hat-shop .offer button{margin-top:6px;min-width:182px}
 
 #nav.ant-nav button{padding-inline:7px}
-#nav.ant-nav:has(button:nth-child(10)) button:not(.prince-link,.sport-link,.school-link,.girls-link){font-size:15px;padding-inline:5px}
+#nav.ant-nav:has(button:nth-child(10)) button:not(.prince-link,.sport-link,.school-link,.girls-link,.may-link){font-size:15px;padding-inline:5px}
 .cool-hats{display:grid;grid-template-columns:repeat(4,1fr);align-content:center;gap:10px}
 .cool-hats article{display:grid;justify-items:center;align-content:center;gap:6px;height:294px;
  border:3px solid #4f8d80;border-radius:22px;box-shadow:inset 0 0 0 3px white,0 4px #4e73544c;
@@ -147,8 +147,10 @@ main:has(.prince-link) h1{font-size:27px;text-align:left;padding-left:65px;lette
 
 /* The special-offer tabs stay in the header when the cleaning-tool
    quest adds a tenth button. The main aisle keeps its usual controls. */
-main:has(.sport-link) h1{font-size:23px;line-height:27px;padding-left:10px;justify-self:start}
+main:has(.sport-link) h1{width:176px;font-size:23px;line-height:27px;padding-left:10px;justify-self:start}
 main:has(.sport-link) h1:before{float:left;margin:6px 10px 0 0}
+main:has(.sport-link) h1:has(.wide):before{display:none}
+.ant-balance.wide{font-size:13px;letter-spacing:-.2px}
 .ant-balance{display:block;font-size:15px;line-height:21px;letter-spacing:0;color:var(--ink)}
 #nav.ant-nav .sport-link{position:absolute;top:16px;right:204px;padding:7px 14px 7px 47px;font-size:17px;color:#fff;
  background:linear-gradient(#137d84,#096162);border-color:#085361;box-shadow:0 3px #163f42,inset 0 2px #aefbf6}
@@ -207,7 +209,7 @@ main:has(.sport-link) h1:before{float:left;margin:6px 10px 0 0}
 .lights-hats span{background:var(--rim);padding:0 6px;min-width:126px;white-space:nowrap;text-align:center;line-height:23px;font-size:14px}
 .lights-hats strong{color:var(--rim)}
 #nav.ant-nav .masks-tab,#nav.hat-nav .masks-tab{background:linear-gradient(#ba395d,#831f45);border-color:#73183a;color:#fff}
-#nav.ant-nav:has(button:nth-child(15)) button:not(.prince-link,.sport-link,.school-link,.girls-link),
+#nav.ant-nav:has(button:nth-child(15)) button:not(.prince-link,.sport-link,.school-link,.girls-link,.may-link),
 #nav.hat-nav:has(button:nth-child(11)) button{font-size:14px;padding-inline:4px}
 #list.masks-hats{grid-template-columns:repeat(2,minmax(0,322px));justify-content:center;gap:23px}
 #list:is(.masks-hats,.heroes-hats) article{--rim:#94244c;--tint:#ffaab9;grid-template-rows:23px 94px 28px 21px 19px 28px 42px;
@@ -226,3 +228,29 @@ main:has(.sport-link) h1:before{float:left;margin:6px 10px 0 0}
 .heroes-hats strong{font-size:20px}
 .heroes-hats small{font-size:13px;white-space:nowrap}
 .heroes-hats button{font-size:16px;min-width:144px;padding-inline:5px}
+/* The two May counters share Liu Bei and the community outfits. */
+#nav.ant-nav .may-link{position:absolute;top:16px;right:536px;background:linear-gradient(#bd3b23,#93270d);
+ color:white;border-color:#862711;box-shadow:0 3px #672811,inset 0 2px #ffa16d}
+.may-link:before{content:'';position:absolute;left:3px;top:2px;width:31px;height:31px;
+ background:url(generals/huangzhong-0.svg) center/contain no-repeat}
+#nav.ant-nav button:is(.may-link,.girls-link,.school-link,.sport-link,.prince-link){
+ width:108px;font-size:16px;padding:8px 4px 8px 34px;white-space:nowrap}
+#nav.ant-nav button.prince-link{width:149px;right:24px}
+#nav.ant-nav button.sport-link{right:182px}
+#nav.ant-nav button.school-link{right:300px}
+#nav.ant-nav button.girls-link{right:418px}
+#nav.ant-nav button:is(.girls-link,.school-link,.sport-link,.prince-link):before{left:0;transform:scale(.82)}
+#list.may-hats{grid-template-columns:repeat(3,minmax(0,242px));justify-content:center;gap:18px}
+#list.may-hats article{--rim:#8a3922;--tint:#ffc36d;grid-template-rows:24px 95px 28px 21px 19px 29px 43px;
+ gap:2px;border-color:var(--rim);background:linear-gradient(166deg,var(--tint),#fffcef 53%,#ffeedc)}
+#list.may-hats article:nth-child(2){--rim:#2f467b;--tint:#86cfff}
+#list.may-hats article:nth-child(3){--rim:#7f385b;--tint:#ffadbe}
+.may-hats span{background:var(--rim);line-height:24px}
+.may-hats strong,.may-hats small{color:var(--rim)}
+.may-hats small{font-size:15px;font-weight:bold}
+.may-hats button{min-width:177px}
+.may-hats i{display:block;filter:drop-shadow(0 4px 1px #743b253b)}
+.may-10163{width:122px;height:87px;background:url(../mall/assets/wear/community/preview-page05-v1.png) -5.1px -155.1px/376.2px 376.2px no-repeat}
+.may-10083{width:95px;height:82.5px;background:url(../../assets/wear/video/10083.svg) 0 0 / 475px 82.5px no-repeat}
+.may-10105{width:77px;height:83px;background:url(../../assets/wear/video/10105.svg) 0 0 / 385px 83px no-repeat}
+#nav.may-nav button{padding-inline:13px}

@@ -548,6 +548,8 @@
   }
   // 本地活动帽均以 124 × 96 的 (62,76) 压住盒盖，转向跟随原版盒盖接触点。
   const eventHats={
+    huangzhong:{prefix:'canvas/island/generals/huangzhong-',width:76,mask:true},
+    taishici:{prefix:'canvas/island/generals/taishici-',width:76,mask:true},
     '10368':{prefix:'life/field/green/10368-',width:58},
     '10091':{prefix:'canvas/island/lights/10091-',width:56},
     '10090':{prefix:'canvas/island/lights/10090-',width:56},
@@ -588,6 +590,16 @@
   function eventHat(id,direction){
     const {prefix,width}=eventHats[id],unit=width/124;
     const dir=Number.isFinite(Number(direction))?((Math.trunc(Number(direction))%8)+8)%8:0;
+    if(eventHats[id].mask){
+      // Follow the original Liu Bei face contact below the lid.
+      const [,,,,,,x,y]=HEAD_REGISTRATIONS.liubei.views[dir],contact=101;
+      return {id,src:prefix+Math.min(dir,8-dir)+'.svg',width,height:width,scale:1,mirror:dir>4,showFoot:true,showBody:true,
+        left:x-width/2,top:y-contact*width/120,attachmentRole:'head',seatFit:true,seatStrategy:'mask',seatModel:'pixel-contact-native-frame-v3',
+        headAttachment:{strategy:'mask',lidMode:'inside',fit:'rigid'},
+        imageFrame:{sourceWidth:120,sourceHeight:120,width:120,height:120,view:'reconstructed-direction'},
+        headAnchor:{space:'frame-pixels-before-mirror',source:[60,contact],target:[x,y],sheetSource:[60,contact],
+          kind:'measured-image-contact',placementAlreadyApplied:true}};
+    }
     const [, , , , , ,x,y]=HEAD_REGISTRATIONS['10353'].views[dir]||HEAD_REGISTRATIONS['10353'].views[0];
     return {id,src:prefix+Math.min(dir,8-dir)+'.svg'+(eventHats[id].version||''),
       width,height:96*unit,scale:1,mirror:dir>4,showFoot:true,showBody:true,

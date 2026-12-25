@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>黄忠面具 · 右前补绘</title>
+<defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#ffd12b"/><stop offset="1" stop-color="#ee8316"/></linearGradient><linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff5c8"/><stop offset="1" stop-color="#ffd12b"/></linearGradient><linearGradient id="hair" x2="0" y2="1"><stop stop-color="#fffcea"/><stop offset="1" stop-color="#a1adbc"/></linearGradient><linearGradient id="plume" x2="0" y2="1"><stop stop-color="#e83824"/><stop offset="1" stop-color="#ef3724"/></linearGradient></defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M53 31Q46 26 40 17Q35 11 27 16Q32 1 46 5L52 9L51 4Q66 8 65 28Z" fill="url(#plume)" stroke="#502515" stroke-width="2.4"/>
+<path d="M57 22Q51 11 41 10" fill="none" stroke="#ffbc4b" stroke-width="3"/><ellipse cx="60" cy="27" rx="10" ry="6" fill="url(#rim)" stroke="#502515" stroke-width="2.5"/>
+<path d="M20 53Q11 84 31 100L51 104L66 88L55 46Z" fill="url(#metal)" stroke="#502515" stroke-width="2.8"/>
+<path d="M20 76L48 82L27 86L47 92" fill="none" stroke="#9c3420" stroke-width="2.4"/><g transform="translate(33 1) scale(.73 .99)">
+<path d="M24 53Q22 96 60 103Q98 96 96 53Z" fill="#ffda9b" stroke="#502515" stroke-width="2.6"/>
+<path d="M34 73Q39 67 52 76Q42 89 34 77Z" fill="#fff" stroke="#502515" stroke-width="2"/><ellipse cx="45" cy="76" rx="4.2" ry="5" fill="#502515" stroke="#502515" stroke-width="0"/><ellipse cx="46.5" cy="74" rx="1.8" ry="1.4" fill="#fff" stroke="#502515" stroke-width="0"/>
+<path d="M29 61Q38 60 49 66L55 65L54 73Q42 69 36 69Z" fill="#fffcea" stroke="#502515" stroke-width="2"/>
+<path d="M37 82L44 84" fill="none" stroke="#bf5641" stroke-width="2"/><g transform="translate(120 0) scale(-1 1)">
+<path d="M34 73Q39 67 52 76Q42 89 34 77Z" fill="#fff" stroke="#502515" stroke-width="2"/><ellipse cx="45" cy="76" rx="4.2" ry="5" fill="#502515" stroke="#502515" stroke-width="0"/><ellipse cx="46.5" cy="74" rx="1.8" ry="1.4" fill="#fff" stroke="#502515" stroke-width="0"/>
+<path d="M29 61Q38 60 49 66L55 65L54 73Q42 69 36 69Z" fill="#fffcea" stroke="#502515" stroke-width="2"/>
+<path d="M37 82L44 84" fill="none" stroke="#bf5641" stroke-width="2"/></g>
+<path d="M58 78L55 85L62 86" fill="none" stroke="#a34a2f" stroke-width="2.3"/>
+<path d="M32 81Q40 94 60 91Q82 95 89 81L84 101L78 98L73 111L68 107L60 118L52 107L47 111L42 98L36 101Z" fill="url(#hair)" stroke="#502515" stroke-width="2.6"/>
+<path d="M47 94L51 103M60 96V111M72 96L68 103" fill="none" stroke="#fffcea" stroke-width="2.7"/>
+<path d="M60 88C47 80 41 93 30 86Q34 101 52 96L60 92L68 96Q86 101 90 86C79 93 73 80 60 88Z" fill="#fffcea" stroke="#502515" stroke-width="2.2"/>
+<path d="M54 96Q60 94 66 96" fill="none" stroke="#502515" stroke-width="2.7"/></g>
+<path d="M15 62Q14 30 53 25Q89 21 103 56L96 63Q84 56 73 69Q39 53 15 62Z" fill="url(#metal)" stroke="#502515" stroke-width="3"/>
+<path d="M17 55Q34 45 72 60Q91 45 102 55L99 62Q90 54 74 69Q43 53 17 63Z" fill="url(#rim)" stroke="#502515" stroke-width="2.6"/>
+<path d="M27 44Q33 35 47 33" fill="none" stroke="#fff5c8" stroke-width="3.6"/><g transform="translate(22 0) scale(.87 1)">
+<path d="M60 25L74 47L65 43L65 61L60 66L55 61V43L46 47Z" fill="url(#rim)" stroke="#502515" stroke-width="2.2"/>
+<path d="M60 34V53" fill="none" stroke="#fff" stroke-width="2.7"/><ellipse cx="60" cy="59" rx="7.4" ry="7.5" fill="#e83824" stroke="#502515" stroke-width="2.6"/><ellipse cx="58.2" cy="56" rx="2.8" ry="2.2" fill="#fff" stroke="#502515" stroke-width="0"/></g><g transform="translate(6 0)">
+<path d="M31 66Q12 57 3 35Q1 52 9 61L4 60Q10 76 26 79Z" fill="url(#rim)" stroke="#502515" stroke-width="2.6"/>
+<path d="M10 53L24 68L16 66" fill="#ee8316" stroke="#9c3420" stroke-width="2"/></g><g transform="translate(11 0)">
+<path d="M17 59L31 62L38 91L25 100L16 83L12 71Z" fill="url(#metal)" stroke="#502515" stroke-width="2.6"/>
+<path d="M20 79L25 92L32 89" fill="url(#rim)" stroke="#502515" stroke-width="1.7"/><ellipse cx="23" cy="69" rx="9" ry="9" fill="url(#rim)" stroke="#502515" stroke-width="2.5"/><ellipse cx="23" cy="69" rx="4" ry="4" fill="#e83824" stroke="#502515" stroke-width="2"/></g>
+</g></svg>

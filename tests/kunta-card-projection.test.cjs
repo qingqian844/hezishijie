@@ -182,12 +182,13 @@ test('三国面具跟随穿戴显示，卸下会清空复用画布，不生成�
  const e=projection(),dto=await canonical();
  const {masks}=await import('../server/kunta-masks.mjs');
  const gear=masks[0];
- const {hatMasks,generals}=await import('../server/three-masks.mjs');
- for(const {name:capMask,id} of [...hatMasks,...generals]){
+ const {hatMasks,generals,mayGenerals}=await import('../server/three-masks.mjs');
+ for(const {name:capMask,id} of [...hatMasks,...generals,...mayGenerals]){
   const decorated={...dto,capMask};
   assert.ok(e.api.render(e.holder,decorated,avatar));
   const c=e.holder.querySelector('canvas');
-  const src='/legacy/canvas/mall/assets/wear/custom/'+id+'/s.png';
+  const src=mayGenerals.some(g=>g.id===id)?'/legacy/canvas/island/generals/'+id+'-0.svg':
+    '/legacy/canvas/mall/assets/wear/custom/'+id+'/s.png';
   assert.ok(c.style.background.includes(src));
   assert.equal(c.getAttribute('aria-label'),capMask);
   assert.equal(e.holder.querySelectorAll('.kunta-main-mask').length,0);
