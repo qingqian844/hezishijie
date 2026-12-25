@@ -156,7 +156,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       if(Number.isSafeInteger(profile.revision)&&Number.isSafeInteger(c.profile?.revision)&&profile.revision<c.profile.revision)continue;
       c.profile=profile;
       syncRedName(c);
-      if(c.scene==='1')duty.changed(c);
+      if(['1','5','7','dinosaur'].includes(c.scene))duty.changed(c);
       syncMovementSpeed(c);
       spiritPairs.changed(c);knights.changed(c);gifts.changed(c);soccer.changed(c);
       // Wallet and inventories are private. Appearance remains the only profile

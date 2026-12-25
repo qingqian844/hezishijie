@@ -7,8 +7,8 @@ import {boardFor as here,moves,channelOK,shiftMs,requestMs} from '../public/lega
 export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Date.now,choose=randomInt}){
   const boards=new Map(),viewers=new Map();
   const exact=(packet,keys)=>Object.keys(packet).length===keys.length&&keys.every(k=>Object.hasOwn(packet,k));
-  function valid(c){
-    if(!here(c.scene)||!c.room||c.removed||c.ws.readyState!==1||!rooms.get(c.room)?.has(c)||accounts.get(c.account)!==c)return false;
+  function valid(c,traffic=c.scene==='1'){
+    if(!here(c.scene,traffic)||!c.room||c.removed||c.ws.readyState!==1||!rooms.get(c.room)?.has(c)||accounts.get(c.account)!==c)return false;
     try{
       const session=store.readSessionValidity(c.cookie);
       if(session?.account!==c.account||session.sessionId!==c.sessionId)return false;
@@ -41,6 +41,8 @@ export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Dat
     const task=question?{id:question.id,target:question.target,remaining:question.end-time,
       ...(first?{name:label(first.viewer),waiting:r.requests.size}:{})}:null;
     const duty={
+      // Only the viewer needs to know whether they can serve on the island.
+      ...(v.islandUntil!=null?{island:v.islandUntil>time}:{}),
       open:!officer,mine,officer:officer&&!hide?label(officer):'',qualified:v.qualified,
       remaining:officer?r.end-time:0,shift:officer&&!hide?r.shift:'',
       task,answer:v.answer,done:mine?r.practice.length:0,
@@ -58,7 +60,7 @@ export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Dat
     const r=v.r;
     if(v===r.officer)reset(r);
     r.list.delete(v);viewers.delete(v.c);r.requests.delete(v);
-    if(!r.list.size)boards.delete(r.key);
+    if(!r.list.size)boards.delete(r.id);
   }
   function leave(c){
     const v=viewers.get(c);if(!v)return;
@@ -71,7 +73,8 @@ export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Dat
   function sweep(r,time){
     let dirty=false;
     for(const v of r.list){
-      if(v.c.room!==r.key||!valid(v.c)){drop(v);dirty=true;}
+      if(v.islandUntil&&v.islandUntil<=time){v.islandUntil=0;dirty=true;}
+      if(v.c.room!==r.key||!valid(v.c,r.traffic)){drop(v);dirty=true;}
     }
     if(r.officer&&(time>=r.end||r.traffic&&!trafficOfficer(r.officer.c.profile))){reset(r);dirty=true;}
     for(const [v,q] of r.requests){
@@ -82,31 +85,39 @@ export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Dat
   function tick(time=now()){
     for(const r of boards.values())if(sweep(r,time))update(r,time);
   }
-  function changed(c){
-    const r=viewers.get(c)?.r;
-    if(r){const t=now();sweep(r,t);update(r,t);}
+  function islandEnd(c,time){
+    try{return store.trafficIslandUntil(c.account,time);}catch{return 0;}
   }
-  function watch(c,channel,time){
+  function changed(c){
+    const v=viewers.get(c);
+    if(!v)return;
+    const t=now(),{r}=v;
+    if(v.islandUntil!=null)v.islandUntil=islandEnd(c,t);
+    sweep(r,t);update(r,t);
+  }
+  function watch(c,channel,time,traffic){
     let v=viewers.get(c);
-    if(v?.channel===channel&&v.r.key===c.room){
+    if(v?.channel===channel&&v.r.key===c.room&&v.r.traffic===traffic){
       if(sweep(v.r,time))update(v.r,time);else visible(v,time);
       return;
     }
     leave(c);
-    const traffic=c.scene==='1';
+    const id=(traffic?'traffic:':'duty:')+c.room;
     let qualified;
     try{qualified=traffic?store.hasTrafficCredit(c.account):store.hasDutyCredit(c.account);}
     catch{return send(c,{type:traffic?'traffic':'duty',...scope(c),account:c.account,channel,error:'轮值记录暂时无法读取，请稍后再试。'});}
-    let r=boards.get(c.room);
+    let r=boards.get(id);
     if(r&&sweep(r,time))update(r,time);
     if(!r||!r.list.size){
-      r={key:c.room,traffic,stops:here(c.scene).items,list:new Set(),requests:new Map()};
-      reset(r);boards.set(r.key,r);
+      r={id,key:c.room,traffic,stops:here(c.scene,traffic).items,list:new Set(),requests:new Map()};
+      reset(r);boards.set(id,r);
     }
-    v={c,channel,r,qualified,answer:null};viewers.set(c,v);r.list.add(v);visible(v,time);
+    v={c,channel,r,qualified,answer:null};
+    if(traffic&&c.scene==='dinosaur')v.islandUntil=islandEnd(c,time);
+    viewers.set(c,v);r.list.add(v);visible(v,time);
   }
   function earn(v){
-    if(v.qualified)return true;
+    if(v.qualified&&!v.r.traffic)return true;
     try{
       const credit=v.r.traffic?store.recordTrafficCredit:store.recordDutyCredit;
       credit(v.c.account,{scene:v.c.scene,server:v.c.server,sessionId:v.c.sessionId});
@@ -114,18 +125,19 @@ export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Dat
     }catch{error(v,'轮值记录没有保存，请再指一次。');return false;}
   }
   function receive(c,m){
-    if(m.type!==(c.scene==='1'?'traffic':'duty'))return;
-    if(m.scene!==c.scene||m.server!==c.server||!channelOK(m.channel)||!moves.includes(m.op)||!valid(c))return;
+    const traffic=m.type==='traffic';
+    if(!traffic&&m.type!=='duty')return;
+    if(m.scene!==c.scene||m.server!==c.server||!channelOK(m.channel)||!moves.includes(m.op)||!valid(c,traffic))return;
     const {op,channel}=m,time=now(),keys=['type','op','channel','scene','server'];
     const required={watch:[],leave:[],serve:[],finish:['shift'],ask:['shift','target'],cancel:['id'],
       point:['id','target'],practice:['shift'],choose:['id','target']}[op];
     if(!exact(m,keys.concat(required)))return;
     if(op==='watch'){
-      if(allowed(c,'duty-watch',2,5))watch(c,channel,time);
+      if(allowed(c,'duty-watch',2,5))watch(c,channel,time,traffic);
       return;
     }
     const v=viewers.get(c);
-    if(!v||v.channel!==channel)return;
+    if(!v||v.channel!==channel||v.r.traffic!==traffic)return;
     if(op==='leave')return leave(c);
     const r=v.r;
     if(sweep(r,time))update(r,time);
@@ -143,7 +155,15 @@ export function createDutyBoard({store,rooms,accounts,scope,send,allowed,now=Dat
       if(r.officer)return visible(v,time,'这班已经有人了。');
       if(r.traffic&&!trafficOfficer(c.profile))return error(v,'请到小交警报名处领旗并戴上小红旗。');
       if(!allowed(c,'duty-serve',.2,2))return error(v,'请稍候再接班。');
-      r.shift=randomUUID();r.officer=v;r.end=time+shiftMs;v.answer=null;
+      let end=time+shiftMs;
+      if(traffic){
+        try{
+          const until=store.trafficShift(c.account,{scene:c.scene,server:c.server,sessionId:c.sessionId});
+          if(!(until>time))return error(v,'本次岗位资格已过期。');
+          end=Math.min(end,until);
+        }catch{return error(v,c.scene==='dinosaur'?'恐龙岛要戴着小红旗，由密使上岗。':'请先核对当前岗位和小红旗。');}
+      }
+      r.shift=randomUUID();r.officer=v;r.end=end;v.answer=null;
       return update(r,time,v,'接班了！有朋友问路时，请为他选对路牌。');
     }
     if(op==='ask'){

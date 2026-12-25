@@ -1622,3 +1622,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 白蚁窝 GET /api/island 返回 girlsHats。以 antQuotedAt 为准，北京时间 8 月 16 日零点至 23 日零点前共五款八折，紧接开学季。10016 的 currency 为 crystals，另四款为 coins。每款的 ticket 绑定对应钱包，含优惠截止时间，非活动期 expiresAt 为 null。
 - POST /api/island/action 的 ant-hat 沿用钱包各自的扣款与去重。社区商城和蚂蚁商城对黑妞妞共用持有、寄售与装备信息，普通商城仍报 199 盒晶。10016 没有积分奖励，客户端核对该笔 shopPurchase 时要求没有 mallPointsAwarded，其他带星商品仍须匹配奖励数。重查按原票和原钱包版本核账，回包同时显示新报价。
+
+### 小交警四地岗位和工资（第 583 批）
+
+- 同站同图的 WebSocket 消息 type 为 traffic，沿用 watch、serve、ask、point、practice、choose 等操作。指路台与普通 duty 分开。支持 1、5、7 和 dinosaur，各取本地四张预设牌。恐龙岛把自己的岗位资格放在 duty.island，班次到两分钟或密使资格截止中较早的一刻结束。交班、摘旗、换房或断线会清空当班的问路条和练习。写资格前再次核对所在场景、站台、小红旗和密使资格。
+- GET /api/medals 对持旗角色返回 wall.trafficPay。day 是北京时间日期，level 是盒龄，status 为 waiting、ready 或 paid。post 记录首次达标地点。在允许领薪的四处岗位，待领状态才有当日 ticket。traffic_credit 保留勋章资格。traffic_pay 按角色和日期唯一，满 16 岁后实际完成的值班才写入，换岗、换站和再答均不累加。
+- POST /api/medals/action 传 action 为 wage、id 为 10035、day、ticket、requestId。报价绑定本人、当天、达标记录、当前站台、场景和随身余额。收据与增加 300 盒币同一事务。换日后旧报价不可首次入账。已付款的原请求可在原领薪地和站台核对，重放返回原收据以及最新荣誉墙与余额。

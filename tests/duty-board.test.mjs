@@ -206,3 +206,149 @@ test('车站小交警 · 单独报名、同线指路、换帽交班、勋章和�
   }
   assert.equal(targets.size,3);assert.equal(store.hasDutyCredit(b.account),false);
 });
+
+function summerOfficer(t,scene='1'){
+ const s=fixture(t,scene),{store,a,b,app,db,step}=s;
+ function wall(p=a){return store.getMedals(p.account,p.context);}
+ const order=(p=a)=>{
+   const {ticket,day}=wall(p).wall.trafficPay;
+   return {action:'wage',id:'10035',requestId:randomUUID(),day,ticket};
+ };
+ const act=(cmd,p=a)=>store.medalsAction(p.account,cmd,p.context);
+ function prepare(p=a,credit=576000000){
+   p.visit('1');
+   const actHere=(action,extra)=>act({action,id:'10035',requestId:randomUUID(),ticket:wall(p).wall.ticket,...extra},p);
+   actHere('signup',{answers:['queue','kind','guide']});actHere('uniform');
+   db.prepare('INSERT INTO citizen_growth(account,bonus_ms) VALUES(?,?)').run(p.account,credit);
+   p.visit(scene);p.c.profile=p.profile();app.changed(p.c);
+ }
+ function watch(p){
+   p.guide=(op,packet={})=>p.post(op,{type:'traffic',...packet});
+   p.guide('watch');assert.equal(p.last().type,'traffic');
+ }
+ function practice(p=a){
+   p.guide('practice',{shift:p.read().shift});
+   for(let n=0;n<3;n++)p.guide('choose',{...p.read().lesson});
+   assert.equal(p.read().done,3);
+ }
+ function renew(){a.guide('finish',{shift:a.read().shift});step(1000);a.guide('serve');}
+ watch(a);watch(b);
+ return {...s,watch,wall,prepare,order,act,practice,renew};
+}
+
+test('小交警日薪 · 盒龄门槛和勋章独立，补足最后一毫秒要重新值班，跨站换岗不重复发',t=>{
+ const {a,wall,order,act,db,prepare,practice,renew,store}=summerOfficer(t);
+ prepare(a,575999999);a.guide('serve');practice();
+ assert.ok(store.hasTrafficCredit(a.account));
+ assert.equal(wall().wall.trafficPay.level,15);
+ assert.equal(wall().wall.trafficPay.status,'waiting');
+ assert.throws(()=>act({...order(),ticket:'0'.repeat(32)}),{code:'MEDAL_SHIFT'});
+ db.prepare('UPDATE citizen_growth SET bonus_ms=576000000 WHERE account=?').run(a.account);
+ assert.equal(wall().wall.trafficPay.level,16);assert.equal(wall().wall.trafficPay.ticket,null);
+ renew();practice();const cmd=order();
+ for(const key of ['coins','amount','post','server','balance'])assert.throws(()=>act({...cmd,[key]:300}),{status:400});
+ assert.throws(()=>act({...cmd,ticket:wall().wall.ticket}),{code:'MEDAL_SHIFT'});
+ const r=act(cmd);assert.equal(r.receipt.before,3000);assert.equal(r.receipt.after,3300);
+ assert.equal(a.profile().coins,3300);assert.equal(wall().wall.trafficPay.status,'paid');
+ assert.deepEqual(act(cmd).receipt,r.receipt);
+ assert.throws(()=>act({...cmd,day:'2012-07-14'}),{code:'MEDAL_CONFLICT'});
+ a.visit('7',20);
+ assert.throws(()=>act(cmd),{code:'MEDAL_CONFLICT'});
+ store.recordTrafficCredit(a.account,{...a.context,scene:'7',server:20});
+ assert.equal(wall().wall.trafficPay.post,'1');
+ assert.throws(()=>act({...cmd,requestId:randomUUID()}),{code:'MEDAL_PAID'});
+ assert.equal(a.profile().coins,3300);
+});
+
+test('小交警 · 两个岗位同在妞妞小庄，轮值台、问路条、资格与工资互不串用',t=>{
+ const {a,b,v,enter,wall,order,act,db,prepare,store}=summerOfficer(t,'5');
+ const d=enter('向日葵',1,'5');prepare();
+ v.post('serve');assert.ok(v.read().mine);
+ a.guide('serve');assert.ok(a.read().mine);
+ assert.notEqual(v.read().shift,a.read().shift);
+ b.guide('ask',{target:'kela',shift:a.read().shift});d.post('ask',{target:'flea',shift:v.read().shift});
+ const q=a.read().task,u=v.read().task;
+ assert.equal(q.target,'kela');assert.equal(u.target,'flea');
+ a.post('point',{id:q.id,target:'kela'});assert.equal(wall().wall.trafficPay.ticket,null);
+ v.post('point',{id:u.id,target:'flea'});
+ assert.equal(store.hasDutyCredit(v.account),true);assert.equal(store.hasTrafficCredit(v.account),false);
+ assert.equal(d.read().answer,'flea');assert.equal(b.read().answer,null);
+ db.exec("CREATE TRIGGER block_shift BEFORE INSERT ON traffic_pay BEGIN SELECT RAISE(ABORT,'fixture'); END");
+ a.guide('point',{id:q.id,target:'kela'});assert.ok(a.last().error);
+ assert.equal(store.hasTrafficCredit(a.account),false);assert.equal(b.read().answer,null);
+ db.exec('DROP TRIGGER block_shift');
+ a.guide('point',{id:q.id,target:'kela'});assert.equal(b.read().answer,'kela');
+ assert.equal(store.hasDutyCredit(a.account),false);
+ assert.equal(wall().wall.trafficPay.post,'5');
+ assert.equal(act(order()).profile.coins,3300);
+ assert.equal(wall(b).wall.trafficPay,undefined);assert.equal(v.profile().coins,3000);
+});
+
+test('湿地小交警 · 收据写入失败一起回滚，次日第一题不发工资，昨天的旧单仍能核对',async t=>{
+ const s=summerOfficer(t,'7'),{a,prepare,act,order,wall,step,practice,db,now,store}=s;
+ const http=await activityApi(t,s);prepare();
+ step(Date.parse('2026-12-10T16:00:00Z')-now()-5000);
+ a.guide('serve');practice();
+ const initial=wall(),pay=initial.wall.trafficPay;
+ assert.equal(pay.day,'2026-12-10');assert.equal(pay.status,'ready');assert.equal(pay.post,'7');
+ const cmd=order(),before=a.profile();
+ db.exec("CREATE TRIGGER block_user BEFORE UPDATE OF profile ON users BEGIN SELECT RAISE(ABORT,'broken'); END");
+ assert.throws(()=>act(cmd),/broken/);db.exec('DROP TRIGGER block_user');
+ assert.deepEqual(a.profile(),before);assert.equal(order().ticket,cmd.ticket);
+ const ui=counter('medals','7','#traffic',{},initial.profile);
+ await ui.reply(initial);ui.btn('领取 300 盒币').click();ui.btn('确定').click();
+ const body=ui.requests.at(-1).body;
+ const first=await http(a,'medals/action',body);
+ assert.equal(first.receipt.post,'7');assert.equal(first.profile.coins,3300);
+ ui.pending.shift().reject(Error('离线'));await new Promise(setImmediate);
+ step(5000);
+ ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,body);
+ await ui.reply(await http(a,'medals/action',body));
+ assert.equal(ui.adopted.length,1);assert.match(ui.byId('hint').textContent,/原收据.*3000 → 3300/);
+ assert.equal(order().day,'2026-12-11');assert.equal(order().ticket,null);
+ assert.throws(()=>act(cmd),{code:'MEDAL_DAY'});assert.ok(store.hasTrafficCredit(a.account));
+ a.guide('practice',{shift:a.read().shift});a.guide('choose',{...a.read().lesson});
+ assert.equal(order().ticket,null);
+ for(let n=0;n<2;n++)a.guide('choose',{...a.read().lesson});
+ assert.equal(act(order()).profile.coins,3600);
+ const repeated=act(body);assert.deepEqual(repeated.receipt,first.receipt);assert.equal(repeated.profile.coins,3600);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM traffic_pay WHERE receipt IS NOT NULL').get().n,2);
+ assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+
+test('恐龙岛小交警 · 密使过期前最后一毫秒仍可指路，到期交班，回中央车站核对当日工资',t=>{
+ const {a,b,prepare,wall,order,act,step,now,store,app}=summerOfficer(t,'dinosaur');
+ prepare();assert.equal(a.read().island,false);a.guide('serve');assert.match(a.last().error,/密使/);assert.ok(a.read().open);
+ a.visit('4');
+ const {day,slot,ticket}=store.getDreamTrial(a.account,a.context).trial;
+ const pass=store.dreamTrialAction(a.account,{action:'claim',confirmed:true,day,slot,ticket,requestId:randomUUID()},a.context);
+ step(pass.receipt.expiresAt-now()-5000);a.visit('dinosaur');a.c.profile=a.profile();app.changed(a.c);
+ a.guide('serve');assert.ok(a.read().mine);assert.equal(a.read().remaining,5000);
+ assert.equal(a.read().island,true);assert.equal(b.read().island,false);
+ b.guide('ask',{target:'forest',shift:a.read().shift});step(4999);
+ const q=a.read().task;a.guide('point',{target:q.target,id:q.id});
+ assert.equal(b.read().answer,'forest');assert.equal(wall().wall.trafficPay.status,'ready');
+ const stale=order();step(1);
+ assert.ok(b.read().open);assert.equal(wall().wall.trafficPay.island,false);assert.equal(a.read().island,false);
+ assert.equal(order().ticket,null);assert.throws(()=>act(stale),{code:'MEDAL_SHIFT'});
+ a.guide('serve');assert.match(a.last().error,/密使/);
+ a.visit('1');const r=act(order());
+ assert.equal(r.profile.coins,3300);assert.equal(r.receipt.post,'dinosaur');assert.equal(r.receipt.scene,'1');
+});
+
+test('指路工资 · 客户端不采信错日、错岗位、虚增金额或余额不一致的回包',async t=>{
+ const {wall,a,prepare,practice,act}=summerOfficer(t);
+ prepare();a.guide('serve');practice();const initial=wall();
+ const fresh=async()=>{
+   const page=counter('medals','1','#traffic',{},structuredClone(initial.profile));
+   await page.reply(structuredClone(initial));page.btn('领取 300 盒币').click();page.btn('确定').click();return page;
+ };
+ const ui=await fresh(),good=act(ui.requests.at(-1).body);
+ await ui.reply(good);assert.equal(ui.adopted.length,1);
+ for(const breakIt of [v=>v.receipt.coins++,v=>v.receipt.day='2026-12-11',v=>v.receipt.post='7',v=>v.profile.coins--,
+    v=>v.wall.trafficPay.status='waiting',v=>v.wall.trafficPay.level=15,v=>v.receipt.at+=86400000]){
+   const page=await fresh(),bad=structuredClone(good);
+   bad.receipt.requestId=page.requests.at(-1).body.requestId;breakIt(bad);await page.reply(bad);
+   assert.equal(page.adopted.length,0);assert.ok(page.btn('核对收据'));
+ }
+});

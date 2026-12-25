@@ -2111,13 +2111,13 @@
     }
     if(rule==='duty'||rule==='traffic'){
       const traffic=rule==='traffic';
-      if(traffic?scene!=='1':!dutyDoors[scene])return;
+      if(!Object.hasOwn(traffic?officerDoors:dutyDoors,scene))return;
       const p=npcSyncIdentity(),room=window.BoxOnline?.room;
       if(npcPageHidden||window.BoxScenes?.loading||p.scene!==scene||target?.account!==p.account||
         target.server!==p.server||target.scene!==scene||!window.BoxOnline?.ready||room?.scene!==scene||
-        room.server!==p.server||$('#game2 iframe')?.getAttribute('src')!==dutyUrl)return;
+        room.server!==p.server||$('#game2 iframe')?.getAttribute('src')!==(traffic?trafficUrl(scene):dutyUrl))return;
       if(v==='wall'){closeFrame();return openMedals(traffic?'traffic':undefined);}
-      if(!(traffic?officerDoors:dutyDoors[scene].slice(1)).includes(v))return;
+      if(!(traffic?officerDoors[scene]:dutyDoors[scene].slice(1)).includes(v))return;
       const sign=document.getElementById(v);
       if(!sign?.isConnected||sign.dataset.sceneHotspot!=='true'||!sign.getAttribute('aria-label'))return;
       closeFrame();return markDuty(sign);
@@ -2128,8 +2128,9 @@
         closeFrame();return openMedals();
       }
       if(!src.startsWith('canvas/medals/index.html'))return;
+      const fromWall=/^canvas\/medals\/index\.html\?v=video-583(?:#(?:rally|ring|traffic|career|trial|weapon|mask))?$/.test(src);
       if(/^mask-(?:tower-[1-9]|guanhai|chengzhiyuan|zhangyan|zhangfei|zhangxiu|xushu|pulse|cicada|area-(?:[156789]|10))$/.test(v)){
-        if(!journeyActor(target,true)||!/^canvas\/medals\/index\.html\?v=video-506(?:#(?:rally|ring|traffic|career|trial|weapon|mask))?$/.test(src))return;
+        if(!journeyActor(target,true)||!fromWall)return;
         const tower=v.startsWith('mask-tower-'),hunt=v==='mask-zhangxiu'||v==='mask-xushu';
         const id=v.startsWith('mask-area-')?Number(v.slice(10)):
           ({'mask-pulse':1,'mask-cicada':1,'mask-guanhai':2301,'mask-chengzhiyuan':2303,'mask-zhangyan':2302,'mask-zhangfei':2302})[v];
@@ -2143,11 +2144,11 @@
         });
       }
       if(/^weapon-(?:broom|610200(?:04|08|09|11|23|31|32))$/.test(v)){
-        if(!journeyActor(target,true)||!/^canvas\/medals\/index\.html\?v=video-506(?:#(?:rally|ring|traffic|career|trial|weapon|mask))?$/.test(src))return;
+        if(!journeyActor(target,true)||!fromWall)return;
         closeFrame();stop();return openYinweiFrame('canvas/yinwei/kunta.html?view=bag#'+v,'隐卫装备合成',scene);
       }
       if(/^trial-(?:tower-[1-9]|area-(?:[1-9]|1[0-4])|guard)$/.test(v)){
-        if(!journeyActor(target,true)||!/^canvas\/medals\/index\.html\?v=video-506(?:#(?:rally|ring|traffic|career|trial|weapon|mask))?$/.test(src))return;
+        if(!journeyActor(target,true)||!fromWall)return;
         const id=Number(v.split('-')[2]),area=v.startsWith('trial-area-'),guard=v==='trial-guard';
         const to=guard?'midao':area?trialScenes[id]:'towerHall',denied=mapPermission(to);
         if(denied)return modal('隐卫试炼',denied);
@@ -2158,24 +2159,26 @@
         });
       }
       if(v==='careers'||/^career-(?:football|chef|gamer|angel|racer)$/.test(v)){
-        if(!journeyActor(target,true)||!/^canvas\/medals\/index\.html\?v=video-506(?:#(?:rally|ring|traffic|career|trial|weapon|mask))?$/.test(src))return;
+        if(!journeyActor(target,true)||!fromWall)return;
         closeFrame();return openCareer(false,v==='careers'?'':v.slice(7));
       }
-      if(v==='traffic'||v==='station-duty'){
-        const current=npcSyncIdentity(),room=window.BoxOnline?.room;
-        if(npcPageHidden||window.BoxScenes?.loading||current.scene!==scene||!window.BoxOnline?.ready||
-          room?.scene!==scene||room.server!==current.server||!/^canvas\/medals\/index\.html\?v=video-506(?:#(?:rally|ring|traffic|career|trial|weapon|mask))?$/.test(src))return;
-        if(v==='station-duty'&&scene!=='1')return;
-        const denied=mapPermission('1');
+      if(v==='traffic'||v==='station-duty'||v==='post-5'||v==='post-7'||v==='post-1'||v==='post-4'){
+        if(!fromWall||!journeyActor(target))return;
+        if(v==='station-duty'){
+          if(!Object.hasOwn(officerDoors,scene))return;
+          closeFrame();stop();
+          return openYinweiFrame(trafficUrl(scene),'小交警指路台',scene);
+        }
+        const to=v==='traffic'?'1':v.slice(5),denied=mapPermission(to);
         if(denied)return modal('小交警',denied);
         closeFrame();stop();
-        return topTrip('1',()=>v==='traffic'?openMedals('traffic'):openYinweiFrame(dutyUrl,'小交警指路台','1'));
+        return topTrip(to,()=>to==='4'?journeyDoor(to,'quay'):openMedals('traffic'));
       }
       if(v==='arena'){
         const current=npcSyncIdentity(),room=window.BoxOnline?.room;
         if(npcPageHidden||window.BoxScenes?.loading||current.scene!==scene||!window.BoxOnline?.ready||
           room?.scene!==scene||room.server!==current.server||
-          !/^canvas\/medals\/index\.html\?v=video-506(?:#(?:rally|ring|traffic|career|trial|weapon|mask))?$/.test(src))return;
+          !fromWall)return;
         if(scene==='leitai'){closeFrame();return window.onSceneHotspot('ringRecord');}
         const to=scene==='midao'?'midao':'1',denied=mapPermission(to);
         if(denied)return modal('擂台赛',denied);
@@ -3223,8 +3226,14 @@
     dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-218','']
   };
   games.tetris2=games.tetris;
-  const dutyUrl='canvas/duty/index.html?v=video-247';
-  const officerDoors=['stationGuide','rallyJoin','sharingBoard','isleMail'];
+  const dutyUrl='canvas/duty/index.html?v=video-583';
+  const trafficUrl=room=>dutyUrl+(room==='1'?'':'#traffic');
+  const officerDoors={
+    '1':['stationGuide','rallyJoin','sharingBoard','isleMail'],
+    '5':['nongshe','ranch','flea','kela'],
+    '7':['treeHouse','soccer','rainmaking','moodnote'],
+    dinosaur:['dinosaurO','tribe','avatarMachine','forest']
+  };
   const dutyDoors={"2":["parkDuty","gamehall","snowMount","raceTrack","dreamFactory"],"5":["villageDuty","nongshe","ranch","flea","kela"],"8":["seaDuty","inn","ballRoom","ditch","colaShip"],"coffee":["cafeDuty","cafe2","g24point","baobaotu","cafeOut"]};
   let dutyMark;
   function clearDuty(){
@@ -3362,7 +3371,7 @@
     stop();return openYinweiFrame('canvas/rally/index.html?v=video-186#'+id,'龙争虎斗',scene);
   }
   function openMedals(page){
-    stop();return openYinweiFrame('canvas/medals/index.html?v=video-506'+(page==='rally'||page==='ring'||page==='traffic'||page==='career'||page==='trial'||page==='weapon'||page==='mask'?'#'+page:''),'荣誉墙',scene);
+    stop();return openYinweiFrame('canvas/medals/index.html?v=video-583'+(page==='rally'||page==='ring'||page==='traffic'||page==='career'||page==='trial'||page==='weapon'||page==='mask'?'#'+page:''),'荣誉墙',scene);
   }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';

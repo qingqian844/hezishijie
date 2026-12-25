@@ -1,6 +1,7 @@
+import {createTrafficPay} from './traffic-pay.mjs';
 import {createHash} from 'node:crypto';
 import {memoryCards,spendMemoryCard} from './memory-store.mjs';
-import {here as dutyStation} from '../public/legacy/canvas/duty/stops.mjs';
+import {here as dutyStation,trafficStop} from '../public/legacy/canvas/duty/stops.mjs';
 import {ApiError} from './auth.mjs';
 import {kuntaMedals,trialProgress,weaponProgress,maskProgress} from './kunta-medals.mjs';
 import {PROFESSION_COURSES} from './profession-catalog.mjs';
@@ -21,7 +22,7 @@ const catalog=[
   {id:'ring-battle',name:'战斗擂主勋章',rule:'结榜时，战斗擂台的本周最高连胜排第一。',source:'ring'},
   {id:'ring-all',name:'群侠擂主勋章',rule:'结榜时，群侠擂台的本周最高连胜排第一。',source:'ring'},
   {id:'ring-attacks',name:'挑战先锋勋章',rule:'结榜时，本服三擂累计挑战次数排第一。',source:'ring'},
-  {id:'50015',name:'小交警勋章',rule:'戴小红旗到中央车站上岗，帮一位朋友指路或认对三张路牌。',source:'traffic'},
+  {id:'50015',name:'小交警勋章',rule:'戴小红旗到指路台上岗，帮一位朋友指路或认对三张路牌。',source:'traffic'},
   {id:'ring-defenses',name:'迎战达人勋章',rule:'结榜时，本服三擂累计被挑战次数排第一。',source:'ring'},
   {id:'career-football',name:'追风少年勋章',rule:'足球小将 · 学完「颠球」六节课。',source:'career',course:'football-juggle'},
   {id:'career-chef',name:'爱吃饭勋章',rule:'妙手小厨师 · 学完「为何要吃饭」两颗星。',source:'career',course:'chef-food'},
@@ -55,19 +56,23 @@ const hasFlag=p=>Array.isArray(p.inventory?.caps)&&p.inventory.caps.some(row=>Ar
 export const trafficOfficer=p=>p?.outfit?.hat==='10035'&&hasFlag(p);
 function command(body){
   const {action,id,requestId,ticket,paper,trim}=body||{};
+  const wage=action==='wage';
+  if(wage&&(typeof body.day!=='string'||!/^\d{4}-\d\d-\d\d$/.test(body.day)))fail('FIELDS','请核对工资日期。',400);
   const dress=action==='decorate',signup=action==='signup',uniform=action==='uniform';
   const pledge=['queue','kind','guide'];
   if(signup&&(!Array.isArray(body.answers)||body.answers.length!==pledge.length||pledge.some((a,i)=>a!==body.answers[i])))
     fail('PLEDGE','再读一读车站的文明约定吧。',400);
-  if(!body||Array.isArray(body)||Object.keys(body).length!==(dress||signup?5:4)||
-    (dress?!papers.has(paper)||!trims.has(trim):signup||uniform?id!=='10035':!['claim','wear','remove'].includes(action)||!catalog.some(m=>m.id===id))||
+  if(!body||Array.isArray(body)||Object.keys(body).length!==(dress||signup||wage?5:4)||
+    (dress?!papers.has(paper)||!trims.has(trim):signup||uniform||wage?id!=='10035':!['claim','wear','remove'].includes(action)||!catalog.some(m=>m.id===id))||
     typeof requestId!=='string'||!/^[-a-zA-Z0-9_]{12,80}$/.test(requestId)||
     typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket))
     fail('FIELDS','请选择荣誉墙上的一枚勋章。',400);
+  if(wage)return {action,id,day:body.day,requestId,ticket};
   return dress?{action,paper,trim,requestId,ticket}:{action,id,requestId,ticket};
 }
 
-export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,requireProfile,now,ringAwards}){
+export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,requireProfile,now,ringAwards,activeTrial}){
+  const pay=createTrafficPay({db,one,run,seal,fail,activeTrial,persist});
   // The most recent reply is sufficient: any older form has a stale serial.
   db.exec(`CREATE TABLE IF NOT EXISTS medal_wall(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
@@ -83,12 +88,22 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     qualified_at INTEGER NOT NULL) STRICT;`);
   const hasTrafficCredit=account=>!!one('SELECT 1 FROM traffic_credit WHERE account=?',account);
+  function officerOnPost(account,ctx){
+    const p=current(account,ctx),time=now();
+    if(p.scene!==ctx.scene||p.server!==ctx.server||!trafficOfficer(p)||!pay.eligiblePost(p,time))
+      fail('SCENE','请戴着小红旗在本班指路台值班，恐龙岛岗位还须密使资格。');
+    return {p,time};
+  }
+  const trafficIslandUntil=(account,time)=>activeTrial(account,time)?.expiresAt??0;
+  function trafficShift(account,ctx){
+    const {p,time}=officerOnPost(account,ctx);
+    return p.scene==='dinosaur'?trafficIslandUntil(account,time):Infinity;
+  }
   function recordTrafficCredit(account,ctx){
     return transaction(()=>{
-      const p=current(account,ctx);
-      if(p.scene!=='1'||p.scene!==ctx.scene||p.server!==ctx.server||p.visitOwner||p.visitTeamId||!trafficOfficer(p))
-        fail('SCENE','请戴着小红旗在中央车站值班。');
-      run('INSERT INTO traffic_credit VALUES(?,?) ON CONFLICT(account) DO NOTHING',account,now());
+      const {p,time}=officerOnPost(account,ctx);
+      run('INSERT INTO traffic_credit VALUES(?,?) ON CONFLICT(account) DO NOTHING',account,time);
+      pay.record(p,time);
     });
   }
   const hasDutyCredit=account=>!!one('SELECT 1 FROM duty_credit WHERE account=?',account);
@@ -142,7 +157,7 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     return {ranking:{account,server:p.server,scene:p.scene,total,mine,rows}};
   }
   const saved=account=>one('SELECT * FROM medal_wall WHERE account=?',account)||{rules:0,serial:0};
-  function wall(p,state=saved(p.account)){
+  function wall(p,state=saved(p.account),time=now()){
     const {account,server,scene}=p;
     const garden=one('SELECT presents,pollen FROM yard_flowers WHERE account=?',account);
     const rules=!!state.rules||!!one("SELECT 1 FROM mission_receipts WHERE account=? AND kind='rulesRead' LIMIT 1",account);
@@ -170,7 +185,7 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const scope=seal(account,server,scene,p.visitOwner||'',p.visitTeamId??null);
     const look=publicHonorWall(p);
     const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,hasFlag(p),p.outfit?.hat,rows.map(m=>[m.owned,m.eligible]),...(look?[look]:[]));
-    return {account,server,scene,ticket,rows,worn,camp:{...camp},look};
+    return {account,server,scene,ticket,rows,worn,camp:{...camp},look,...(hasFlag(p)?{trafficPay:pay.summary(p,time)}:{})};
   }
   function getMedals(account,ctx){
     const profile=current(account,ctx);
@@ -179,7 +194,14 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
   function medalsAction(account,body,ctx){
     const input=command(body),{action,id,ticket,requestId}=input;
     return transaction(()=>{
-      const profile=current(account,ctx),state=saved(account),before=wall(profile,state);
+      const profile=current(account,ctx),state=saved(account);
+      if(action==='wage'){
+        if(!hasFlag(profile)||profile.visitOwner||profile.visitTeamId!=null)
+          fail('SCENE','请回到自己的岗位核对工资。');
+        const time=now(),paid=pay.claim(profile,input,time);
+        return {profile,wall:wall(profile,state,time),...paid};
+      }
+      const before=wall(profile,state);
       const last=state.receipt&&JSON.parse(state.receipt);
       if(last?.requestId===requestId){
         if(last.id!==id||last.paper!==input.paper||last.trim!==input.trim||last.ticket!==ticket||last.action!==action||last.after!==before.ticket)
@@ -189,7 +211,7 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
       if(before.ticket!==ticket)fail('STALE','场景或荣誉墙已经变化，请刷新。');
       const row=before.rows.find(m=>m.id===id);
       if(action==='signup'||action==='uniform'){
-        if(profile.scene!=='1'||profile.visitOwner||profile.visitTeamId)fail('SCENE','请先到中央车站。');
+        if((action==='signup'?profile.scene!=='1':!trafficStop(profile.scene))||profile.visitOwner||profile.visitTeamId)fail('SCENE','请先到中央车站。');
         const caps=profile.inventory.caps;
         if(action==='signup'){
           if(hasFlag(profile))fail('REGISTERED','已经报过名，请直接佩戴小红旗。');
@@ -224,5 +246,5 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
       return {profile,wall:next,receipt,replayed:false};
     });
   }
-  return {getMedals,getMedalRanking,medalsAction,markRulesRead,hasDutyCredit,recordDutyCredit,hasTrafficCredit,recordTrafficCredit};
+  return {getMedals,getMedalRanking,medalsAction,markRulesRead,hasDutyCredit,recordDutyCredit,hasTrafficCredit,recordTrafficCredit,trafficShift,trafficIslandUntil};
 }

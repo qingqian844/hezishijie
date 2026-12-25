@@ -647,7 +647,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     project:kunta.getPublicKunta,isBusy:account=>combatBusyOutside(account,'ring'),
     blocked:social.isSocialBlocked,deliverRingLetter,recordRingTitle,persist,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  const {markRulesRead,...medals}=createMedalsStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor,ringAwards});
+  const {markRulesRead,...medals}=createMedalsStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor,ringAwards,activeTrial});
   const dart=createDartStore({db,one,run,requireProfile,transaction,now,getLiveActor});
   const retract=createModerationContent({db,now,getProfile,persist,retractTeamChat:job=>teams.retractTeamChat(job),retractMoodBread:job=>moodBread.retractMoodBread(job)});
   const moderation=createModerationStore({db,now,getProfile,persist,transaction,onViolation:(result,job)=>retract(job),isHistoricalContent:job=>moodBread.isHistoricalMoodBread(job)});

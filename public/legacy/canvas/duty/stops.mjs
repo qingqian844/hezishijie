@@ -52,4 +52,23 @@ const traffic={
     ['isleMail','恐龙岛求救信','想帮恐龙岛填平漩涡，就找那封从天而降的信。']
   ]
 };
-export const boardFor=scene=>scene==='1'?traffic:here(scene);
+// Fourth summer traffic detail. Only the four locations are known.
+// The clues refer to today's local doors, and village duty is a different job.
+const posts={
+  '1':traffic,
+  '5':{room:'village',items:stations['5'].items},
+  '7':{room:'wetland',items:[
+    ['treeHouse','魔法树屋','要找 PANDA 神和炼制成长剂的大锅？请进树上的屋子。'],
+    ['soccer','多人足球','想和同伴组队踢球？找湿地的足球入口。'],
+    ['rainmaking','人工降雨','想让干巴巴的土地喝点水？试试人工降雨。'],
+    ['moodnote','心情面包机','想把心事做成小面包？看看湿地的面包机。']
+  ]},
+  dinosaur:{room:'island',items:[
+    ['dinosaurO','海滩','想沿原路回到海边和码头？请走回海滩的出口。'],
+    ['tribe','土著部落','要去拜访岛上的居民？那里就是他们的部落。'],
+    ['avatarMachine','沉睡器','想变成一只小恐龙？找岛上的沉睡器。'],
+    ['forest','恐龙丛林','准备好探索恐龙的家了吗？认准丛林入口。']
+  ]}
+};
+export const trafficStop=scene=>typeof scene==='string'&&Object.hasOwn(posts,scene)?posts[scene]:null;
+export const boardFor=(scene,officer=scene==='1')=>officer?trafficStop(scene):here(scene);

@@ -1,8 +1,9 @@
-import {boardFor as here,shiftMs,requestMs} from './stops.mjs?v=video-247';
+import {boardFor as here,shiftMs,requestMs} from './stops.mjs?v=video-583';
 
 const host=window.parent,net=host.BoxOnline,get=()=>host.BoxAPI?.getProfile?.();
-const start=get(),place=here(start?.scene),target=start&&{account:start.account,scene:start.scene,server:start.server};
-const traffic=target?.scene==='1',mode=traffic?'traffic':'duty';
+const start=get(),target=start&&{account:start.account,scene:start.scene,server:start.server};
+const traffic=target?.scene==='1'||location.hash==='#traffic',mode=traffic?'traffic':'duty';
+const place=here(start?.scene,traffic);
 const $=id=>document.getElementById(id),items=place?.items||[],field=id=>items.find(x=>x[0]===id);
 let stopped=false,channel='',state=null,selected='',busy=false,deadline=0,wait=0,clock;
 const same=v=>!!v&&!!target&&v.account===target.account&&v.server===target.server&&v.scene===target.scene;
@@ -62,6 +63,7 @@ function valid(d){
   if(!d||![d.open,d.mine,d.qualified].every(flag)||typeof d.officer!=='string'||d.officer.length>24||
       !Number.isSafeInteger(d.remaining)||d.remaining<0||d.remaining>shiftMs||d.open!==(d.remaining===0)||
       !Number.isInteger(d.done)||d.done<0||d.done>3||d.answer!==null&&!field(d.answer))return false;
+  if(traffic&&target.scene==='dinosaur'&&!flag(d.island))return false;
   if(d.open?(d.mine||d.officer||d.shift):d.officer?!id(d.shift):d.mine||d.shift!=='')return false;
   if(d.lesson&&(!d.mine||!id(d.lesson.id)||!field(d.lesson.target)||d.task||d.done>=3))return false;
   const q=d.task;
@@ -120,11 +122,13 @@ function draw(message){
   }else if(guess){
     title=(selected===d.answer?(traffic?'小交警指路 · ':'轮值官指路 · '):'')+guess[1];clue=guess[2];
   }else if(d.mine&&d.done===3){
-    title=traffic?'车站认路完成！':'轮值官练习完成！';clue='三张路牌都认对啦。可以继续给朋友指路，或交班后去荣誉墙。';
+    title=traffic?'小交警认路完成！':'轮值官练习完成！';clue='三张路牌都认对啦。可以继续给朋友指路，或交班后去荣誉墙。';
   }
   $('request').textContent=title;$('help').textContent=clue;
   const uniform=!traffic||get().outfit?.hat==='10035';
-  if(d.open&&!uniform)button('tools','小交警报名处',()=>go('wall'),'accept');
+  const blocked=traffic&&target.scene==='dinosaur'&&!d.island;
+  if(d.open&&blocked)button('tools','其他岗位',()=>go('wall'),'accept');
+  else if(d.open&&!uniform)button('tools','小交警报名处',()=>go('wall'),'accept');
   else if(d.open)button('tools',traffic?'我要上岗':'我要接班',()=>act('serve'),'accept');
   else if(d.mine)button('tools','结束轮值',()=>act('finish',{shift:d.shift}),'quiet');
   else button('tools','查看本班',watch);
@@ -145,12 +149,12 @@ function draw(message){
     if(d.officer&&!d.mine)button('operations',traffic?'向小交警问路':'向轮值官问路',()=>act('ask',{shift:d.shift,target:selected}),'accept');
     button('operations','在地图上标出',()=>go(selected));
   }
-  const offer=d.qualified?'已达成勋章条件，可到荣誉墙查看。':d.open?
+  const offer=blocked&&d.open?'恐龙岛仅限密使上岗。可以问路，也可以去其他三个岗位。':d.qualified?'已达成勋章条件，可到荣誉墙查看。':d.open?
     (traffic?(uniform?'现在空班，点「我要上岗」为大家指路。':'谁都可以看路牌。想上岗请先报名戴上小红旗。'):'现在空班，点「我要接班」来试试。'):
     d.mine?'轮值中 · 有人问路时，认路练习会暂停。':'没有等到指路？选一张路牌也能自己找。';
   note(message||offer);
   button('nav','关闭轮值板',()=>go(),'quiet');
-  button('nav','查看荣誉墙',()=>go('wall'),d.qualified?'accept':'');
+  button('nav',traffic?'荣誉墙与工资':'查看荣誉墙',()=>go('wall'),d.qualified?'accept':'');
 }
 function keyboard(e){if(e.key==='Escape'){e.preventDefault();go();}}
 const listeners=[['box:duty',receive],['box:room-ready',visibility],['box:online-count',visibility],['box:profile',visibility],
@@ -160,7 +164,7 @@ else{
   $('title').textContent=host.BoxScenes.name+(traffic?' · 小交警指路台':' · 轮值板');
   if(traffic){
     $('badge').src='../medals/50015.svg';$('who').textContent='本班小交警';
-    $('rules').textContent='本地重温 · 每班 2 分钟，关板或摘旗即交班。帮朋友指路一次或认对三张路牌，去荣誉墙领小交警勋章。';
+    $('rules').textContent='每班 2 分钟，关板或摘旗即交班。指对 1 次或认对 3 张牌得勋章资格，盒龄满 16 岁可领日薪 300 盒币。';
   }
   window.BoxDuty={close:stop};
   for(const [type,handler] of listeners)host.addEventListener(type,handler);
