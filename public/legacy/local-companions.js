@@ -135,6 +135,7 @@
   }
   function statusText(){const status=make('div','companion-status',errorText);status.setAttribute('role',errorText?'alert':'status');status.setAttribute('aria-live','polite');return status;}
   function close(){
+    courseVisit=null;
     visitBook=null;decision=null;giftSheet=null;
     const courseOpen=trialContext?.course;
     fightBar=null;paintedFight='';
@@ -145,6 +146,7 @@
     if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;
   }
   function mount(mode,title){
+    if(!['starter','welcome','incubator','guide'].includes(mode))courseVisit=null;
     if(mode!=='nurseryVisits')visitBook=null;
     if(mode!=='levelGift')giftSheet=null;
     decision=null;
@@ -529,11 +531,13 @@
   function openWelcome(received){
     mount('welcome','昆塔长老');
     const box=make('div','tutorial-dialogue');
-    box.append(make('p','tutorial-dialogue-text',received?'太棒了，你获得了一颗精灵蛋，下面开始我们的精灵教程吧！':'你好，我是昆塔长老，为大家带来了优质的精灵蛋，请选择一个吧。'));
+    const word=received&&courseEgg()?'领到精灵蛋啦！可以点下方去孵化，或点这里看精灵攻略。':
+      received?'太棒了，你获得了一颗精灵蛋，下面开始我们的精灵教程吧！':'你好，我是昆塔长老，为大家带来了优质的精灵蛋，请选择一个吧。';
+    box.append(make('p','tutorial-dialogue-text',word));
     const next=button('tutorial-dialogue-next',received?'查看精灵攻略':'听长老介绍精灵',()=>received?openGuide():openStarter(true));
     next.append(make('span','tutorial-mouse'));box.append(next);panel.append(box,tutorialArt('kunta-elder','tutorial-elder','昆塔长老'));closeControl();
     if(received)panel.append(eggImage(selectedSpirit,'spirit-room-received'),make('span','spirit-room-plus','+1'));
-    next.focus?.();
+    if(!received||!showCourseEgg())next.focus?.();
   }
   let giftSheet=null;
   function levelGiftHere(sheet){
@@ -642,7 +646,10 @@
       const selected=selectedSpirit,token=revision,guided=inNursery();
       const ok=await mutate('/api/spirits/egg',{id:selected,...(guided&&{incubation:'manual'})});
       if(!ok||!layer||kind!=='starter'||revision!==token)return;
-      if(guided&&ok.egg?.manual)openWelcome(true);
+      if(guided&&ok.egg?.manual){
+        if(courseVisitHere(courseVisit)&&ok.egg.starter&&ok.egg.id===selected)courseVisit.eggId=ok.egg.eggId;
+        openWelcome(true);
+      }
       else if(ok.spirits?.eggs?.length)openIncubator(false);
       else if(ownedSpirits().length)openStorage();
     });
@@ -905,7 +912,8 @@
     box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',choice.message);
     box.append(make('p','',choice.message));
     if(IDS.has(choice.id))box.append(picture(choice.id,choice.message.startsWith('首领')?'今日首领':'发现新精灵','spirit-decision-art'));
-    if(choice.preview?.practice){
+    if(choice.preview?.coursePet)box.classList.add('course-return');
+    else if(choice.preview?.practice){
       box.classList.add('practice-choice');
       box.append(battlePortrait(choice.preview.practice,'spirit-decision-art'));
     }else if(choice.preview?.party){
@@ -1235,7 +1243,10 @@
   function waitingEgg(row){return !!row?.manual&&row.startedAt===null;}
   function readyEgg(row){return !!row&&!waitingEgg(row)&&Number.isSafeInteger(row.readyAt)&&Date.now()+clockOffset>=row.readyAt;}
   function openIncubator(load=true,focusEgg){
-    selectedEgg='';eggPage=1;hatchReceipt=null;
+    const starter=courseEgg();
+    if(!focusEgg&&starter)focusEgg={eggId:starter.eggId};
+    selectedEgg=starter&&focusEgg?.eggId===starter.eggId?starter.eggId:'';
+    eggPage=1;hatchReceipt=null;
     mount('incubator','精灵孵化箱');renderIncubator();if(load)reloadSpirits({focusEgg});
   }
   function locateStored(row){
@@ -1255,6 +1266,7 @@
       return;
     }
     selectedSpirit=instance(row);
+    if(courseHatched(egg,row,result.firstDiscovery))return;
     askSpirit('取回成功！快去精灵\n仓库看看小宝贝吧。',[['知道了',()=>{
       if(result.firstDiscovery)askSpirit('恭喜，你的图鉴上\n又增加了一种新精灵。',[['知道了'],['去图鉴',()=>openAlbum(row.id)]],row.id);
     }]]);
@@ -1698,6 +1710,52 @@
       if(ready()&&!locked)askRest(selected,valid);
     },!ready()||locked||!spiritCanRest(selected)||!spiritCanPay(cost));
   }
+  // The second Wings event tells new players to take a free egg and hatch
+  // it before entering the course. Keep this shortcut local to that visit.
+  let courseVisit=null;
+  function courseVisitHere(v){
+    const p=root.BoxAPI?.getProfile?.();
+    return !!v&&v===courseVisit&&v.scene==='spiritRoom'&&v.scene===p?.scene&&
+      v.epoch===root.BoxOnline?.sceneEpoch&&inNursery()&&trialHere(v)&&
+      (!p.visitOwner||String(p.visitOwner)===v.account);
+  }
+  function visitStarter(context){
+    if(context.scene==='spiritRoom'&&inNursery()&&trialHere(context)){
+      const egg=spiritState.eggs?.find(it=>it.starter&&it.manual);
+      if(egg||spiritState.canChooseStarter&&!spiritState.eggs?.length&&!spiritState.released?.length)
+        courseVisit={...trialScope(),epoch:root.BoxOnline?.sceneEpoch,eggId:egg?.eggId};
+    }
+    openSpirits();
+  }
+  function courseEgg(v=courseVisit){
+    if(!courseVisitHere(v)||!v.eggId)return;
+    return spiritState?.eggs?.find(it=>it.eggId===v.eggId&&it.starter&&it.manual);
+  }
+  function showCourseEgg(){
+    const visit=courseVisit,egg=courseEgg(visit);
+    if(!egg)return;
+    const toTray=toolControl('去孵化初始蛋','course-hatch-go',()=>{
+      if(kind==='welcome'&&courseEgg(visit)?.eggId===egg.eggId)openIncubator(true,{eggId:egg.eggId});
+    });
+    toTray.focus?.();
+    return toTray;
+  }
+  function courseHatched(egg,row,discovered){
+    const visit=courseVisit,id=row.instanceId;
+    if(!courseVisitHere(visit)||!egg.starter||!egg.manual||typeof id!=='string'||!id||egg.eggId!==visit.eggId||
+      egg.id!==row.id||spiritState.eggs?.some(it=>it.eggId===egg.eggId))return false;
+    const choices=[['知道了']];
+    if(discovered)choices.push(['去图鉴',()=>openAlbum(row.id)]);
+    choices.push(['带它回试炼场',()=>{
+      const p=root.BoxAPI?.getProfile?.();
+      if(!courseVisitHere(visit)||kind!=='incubator'||busy||!p?.inventory?.spirits?.some(it=>
+        it.id===row.id&&it.instanceId===id))return;
+      openCourse(id);
+    }]);
+    askSpirit(discovered?'取回成功，图鉴点亮了新精灵！\n带它回试炼场看看吗？':'取回成功！\n带它回试炼场看看吗？',
+      choices,row.id,{coursePet:true});
+    return true;
+  }
   function openCourse(keep=''){
     const context=trialScope();
     if(busy||!root.BoxAPI?.request||!['spiritRoom','spriteTrial'].includes(context.scene)||!trialHere(context))return false;
@@ -1838,7 +1896,7 @@
     if(active)toolControl('继续已有战斗','spire-go',()=>{if(ready())openBattle();},!ready());
     else if(!rows.length&&!chest){
       const label=spiritState.eggs?.length?'去孵化箱':spiritState.canChooseStarter&&!spiritState.released?.length?'免费领精灵蛋':'查看精灵仓库';
-      toolControl(label,'spire-go',()=>{if(ready())openSpirits();},!ready());
+      toolControl(label,'spire-go',()=>{if(ready())visitStarter(context);},!ready());
     }else if(!chest){
       if(Date.now()+clockOffset>=resetAt)toolControl('新一天 · 刷新','spire-go',()=>{if(live())reloadTrial();},trialLoading);
       else if(pay)courseOffer(book,context,token,ready);

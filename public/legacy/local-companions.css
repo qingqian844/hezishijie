@@ -954,3 +954,20 @@
  text-align:center;font:bold 17px/40px 'Microsoft YaHei',sans-serif;color:#154770}
 .companion-fight .fight-growth-season.with-bottles{left:283px}
 .companion-fight .fight-bottles.with-growth{left:515px}
+
+.companion-welcome .companion-panel .course-hatch-go{
+  left:485px;top:356px;width:239px;height:52px;z-index:10;
+  background:linear-gradient(#ffef8b,#ffc144 53%,#ff9c19 54%,#ffd039);
+  border:3px solid #884216;border-radius:27px;color:#753316;
+  font-size:23px;font-weight:800;text-shadow:0 1px #fff9b2;
+  box-shadow:inset 0 3px #fffbc5,0 3px #713715,0 0 0 3px #ffedb7
+}
+.companion-welcome .course-hatch-go:before{content:"";display:inline-block;width:37px;height:35px;
+  margin-right:8px;vertical-align:middle;background:url('UI/companions/tutorial/guide-hatch-v1.png') center/contain no-repeat}
+.companion-welcome .course-hatch-go:focus-visible{outline:3px solid #147b73;outline-offset:4px}
+.spirit-decision-box.course-return{width:524px;min-height:292px}
+.course-return .spirit-decision-actions{gap:14px}
+.course-return .spirit-decision-actions .spirit-decision-btn:last-child{
+  width:175px;background:linear-gradient(#dbff8f,#8edd4b 48%,#6fc536 53%,#a1e559);color:#235413;
+  border-color:#396d1b;box-shadow:0 3px #296f29,inset 0 3px #f4ffb9;text-shadow:0 1px white
+}

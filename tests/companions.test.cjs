@@ -1344,3 +1344,69 @@ test('冰冰小不点 · 暑期赠礼和另两只水系精灵分别点亮，图�
     assert.doesNotMatch(e.get('.incubator-buy').textContent,/冰冰小不点/);
   }finally{e.api.close();e.db.close();}
 });
+
+async function hatchForCourse(t,route='direct'){
+ const e=await setup({scene:'spiritRoom',server:1,visitOwner:'1000001'});
+ t.after(()=>{e.api.close();e.db.close();});
+ const tap=async text=>{const b=e.label(text);assert.ok(b&&!b.disabled,text);b.click();await settle();};
+ e.context.BoxScenes={current:'spiritRoom'};
+ e.context.BoxOnline={ready:true,sceneEpoch:8};
+ await e.api.openCourse();await tap('免费领精灵蛋');await tap('火精灵');
+ await tap('确认选择精灵');assert.equal(e.api.mode,'welcome');
+ assert.ok(e.label('去孵化初始蛋'));
+ assert.ok(e.api.state.eggs[0].starter&&!e.api.state.eggs[0].startedAt);
+ if(route==='reopen'){
+  await tap('关闭');await e.api.openCourse();await tap('去孵化箱');
+ }else if(route==='guide'){
+  await tap('查看精灵攻略');await tap('去孵化');
+ }else if(route==='basket'){
+  await tap('关闭');e.api.openSpirits();await settle();
+  assert.equal(e.label('孵化').disabled,true);
+  await tap('选择呆呆猴的蛋');
+ }else await tap('去孵化初始蛋');
+ assert.equal(e.api.mode,'incubator');
+ assert.equal(e.api.state.eggs[0].startedAt,null);
+ await tap('孵化');await tap('再想想');assert.equal(e.api.state.eggs[0].startedAt,null);
+ await tap('孵化');await tap('确定');e.advance(5000);await tap('取回');
+ assert.equal(e.saved.inventory.spirits.length,1);assert.equal(e.saved.coins,3000);
+ return {e,tap};
+}
+
+test('试炼场领蛋 · 领完直接去托盘或重新打开，孵化取回后只选中这一只，不开战或扣次数',async t=>{
+ for(const path of ['direct','reopen','guide']){
+  const {e,tap}=await hatchForCourse(t,path);
+  const pet=e.saved.inventory.spirits[0],saved=e.saved;
+  assert.equal(pet.location,'storage');assert.ok(e.label('去图鉴'));
+  const writes=()=>e.requests.filter(q=>q.opts?.method==='POST').length;
+  const old=e.label('带它回试炼场'),before=writes();
+  await tap('带它回试炼场');old.click();await settle();
+  assert.equal(e.api.mode,'trial');assert.equal(e.api.state.course.entries,0);
+  assert.equal(e.label('选择闯关精灵 火精灵 LV1').getAttribute('aria-pressed'),'true');
+  assert.equal(e.label('挑战第 1 关').disabled,false);
+  assert.equal(writes(),before);assert.deepEqual(e.saved,saved);
+  assert.equal(e.state.inventory.spirits[0].instanceId,pet.instanceId);
+ }
+});
+test('试炼场领蛋 · 原攻略、图鉴和普通托盘仍独立可用，关闭后不保留返程',async t=>{
+ const {e,tap}=await hatchForCourse(t,'basket');
+ assert.equal(e.label('带它回试炼场'),undefined);
+ await tap('知道了');await tap('去图鉴');assert.equal(e.api.mode,'album');
+ const other=await hatchForCourse(t,'direct');
+ await other.tap('去图鉴');assert.equal(other.e.api.mode,'album');
+ assert.equal(other.e.label('带它回试炼场'),undefined);
+});
+test('试炼场领蛋 · 换站、换场、换房主、重连或精灵实例变化后，旧按钮不能带人进场',async t=>{
+ for(const reason of ['server','scene','owner','epoch','instance','account']){
+  const {e}=await hatchForCourse(t);
+  const old=e.label('带它回试炼场'),a=e.context.BoxAPI,view=structuredClone(a.getProfile());
+  if(reason==='epoch')e.context.BoxOnline.sceneEpoch++;
+  if(reason==='server')view.server=20;
+  if(reason==='scene')e.context.BoxScenes.current='1';
+  if(reason==='owner')view.visitOwner='2000002';
+  if(reason==='instance')view.inventory.spirits[0].instanceId='other';
+  if(reason==='account')view.account='2000002';
+  a.getProfile=()=>view;
+  const n=e.requests.length;old.click();await settle();
+  assert.equal(e.requests.length,n);assert.notEqual(e.api.mode,'trial');
+ }
+});
