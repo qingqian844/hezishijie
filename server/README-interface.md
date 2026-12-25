@@ -1660,3 +1660,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/home/model-set 省略 modelId 或传 32000011 仍读蘑菇洗手间。传 32000018 读玩具总动员，版本 bear-playroom-20130531-v1。拒绝重复参数和其他查询字段。模型目录里 30010198 的 rewardId 为 31000009，30010196 为 31000010，已有每日记录优先。
 - POST /api/home/action 的 craftSet 共用原有字段。新配方依次扣汽车嘟嘟 25、点子草 35、抱抱熊 25、棉花 50、七彩小丑 48、竹材 48、转转扇 28、七彩油漆桶 10、蜗牛卷尺 4。服务器校验房间、站台、配方版本、四个仓位、已有家具和当前周次，整笔提交为一张订单。重复确认号只能取回同一套、同一版本、原站原房间原周的记录。
 - 绒绒抱抱熊 30010196、小丑泡泡池 30010198、熊熊躺椅沙发 30010202、汽车嘟嘟 30010194 各一件。参赛且在第一季打造时段按四件分计，总计 54 条活力丝带。核对记录与摆放不再加分。
+
+### 推推勋章与私人梦境（第 590 批）
+
+- GET /api/tuitui 读取当前会话本人的勋章册。tuitui 内有 account、server、badges。dream 的 version 从 0 开始，首次记录 earnedAt，查收后有 readAt。只有当前仍保留梦境时读到 text。接口不接受查询参数。
+- POST /api/tuitui/action 需要 action、badge、owner、server、version、requestId、confirmed。post 另需 text，清理首尾空白、规范化后限 1–40 个字，read 将通知标为已读，forget 清除原文。必须与当前实时会话、站台及版本一致。写入失败整笔回退，原请求重放只查原收据，已清除的旧文不能以同号重新发布。
+- tuitui_badges 按本人和勋章分开保存，tuitui_actions 的收据仅记动作和结果，原文不写入收据或用户资料。独立于面包、公开话题、勋章排行及其他玩家的会话。

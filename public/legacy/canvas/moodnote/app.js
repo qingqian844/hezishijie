@@ -7,7 +7,7 @@ const pressCamera=location.hash==='#press-camera'&&window.parent!==window;
 const puzzle=location.hash==='#puzzle'&&window.parent!==window;
 let owner=null,closed=false,mode=puzzle||press||location.hash==='#mine'?'mine':'all',mood=1,viewer=null,wall=null,cursor=null,back=[],epoch=0,read=0,revision=-1,busy=false,pending=null;
 let serverTime=Date.now(),clockAt=Date.now(),activeRead=null,navPending=false,observedAccount=null;
-let ranking=null,album=null,photoId=null,drawingId=null,sketchRequest=null,review=null,displaying=null;
+let badges=null,ranking=null,album=null,photoId=null,drawingId=null,sketchRequest=null,review=null,displaying=null;
 const nodes=new Map(),controllers=new Set();
 const integer=(v,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=min&&v<=max?v:null;
 const face=v=>{v=integer(v,1,10)||1;return '/legacy/UI/emoji/emoji'+v+(v>7?'.gif':'.svg');};
@@ -129,7 +129,7 @@ function controls(){
  if($('drawings').open&&!viewer?.canBake)closeDrawings();
  if(review&&!canShare())cancelReview();
  $('removePhoto').disabled=busy||closed||!!pending;
- $('openRanks').disabled=$('openAlbum').disabled=$('openCamera').disabled=closed||!owner||busy||!!pending||!!sketchRequest;
+ $('openTuitui').disabled=$('openRanks').disabled=$('openAlbum').disabled=$('openCamera').disabled=closed||!owner||busy||!!pending||!!sketchRequest;
  $('bake').disabled=!!sketchRequest||closed||!owner||busy||navPending||!viewer||pending?.action==='like'||(!viewer.canBake&&pending?.action!=='bake');
  $('bake').textContent=busy?'正在提交…':pending?.action==='bake'?'重试发布':viewer&&!viewer.canBake?'今天已烤':photoId||drawingId||puzzle||press?'发布预览':'烤一片';
  $('text').disabled=closed||busy||!!pending;
@@ -146,7 +146,7 @@ function controls(){
  $('draftBtn').disabled=closed||!owner||busy||!!pending||!viewer?.canBake||!!$('text').value;
  nodes.forEach(n=>{n.like.disabled=closed||busy||navPending||!!pending&&pending.postId!==n.id;});
 }
-function stop(reason){if(closed)return;closed=true;ranking?.close();album?.destroy();closeDrawings();changePicture(null);clearPrint();$('text').value='';epoch++;read++;controllers.forEach(c=>c.abort());controllers.clear();clearInterval(timer);nodes.clear();$('feed').replaceChildren();$('count').textContent='';status(reason||'页面已关闭');controls();}
+function stop(reason){if(closed)return;closed=true;badges?.destroy();ranking?.close();album?.destroy();closeDrawings();changePicture(null);clearPrint();$('text').value='';epoch++;read++;controllers.forEach(c=>c.abort());controllers.clear();clearInterval(timer);nodes.clear();$('feed').replaceChildren();$('count').textContent='';status(reason||'页面已关闭');controls();}
 function errorText(e){return ({MOOD_BREAD_TODAY_DONE:'今天已经烤过一片啦，明天再来。',MOOD_BREAD_TEXT:'请写下 1～40 个字的心情。',MOOD_BREAD_NOT_FOUND:'这片面包已不可见，请刷新面包墙。',MOOD_BREAD_REQUEST_REUSED:'请求内容已变化，请重新打开面包机。'})[e.code]||e.message||'连接失败，请稍后重试。';}
 function nonce(){if(window.crypto?.randomUUID)return crypto.randomUUID();if(!window.crypto?.getRandomValues)throw Error('浏览器不支持安全发布，请升级浏览器。');return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');}
 async function request(path,options,controller){const c=controller||new AbortController();controllers.add(c);try{return await BoxAPI.request(path,{...options,signal:c.signal,adoptProfile:false});}finally{controllers.delete(c);}}
@@ -271,7 +271,7 @@ $('draftBtn').onclick=()=>{
 };
 $('latest').onclick=()=>navigate(null,[]);$('next').onclick=()=>{if(wall?.nextCursor)navigate(wall.nextCursor,back.concat([cursor||wall.cursor]));};$('prev').onclick=()=>{if(back.length)navigate(back[back.length-1],back.slice(0,-1));};
 function closeApp(){stop();if(window.parent!==window)window.parent.postMessage({type:'box-world-close-game'},location.origin);}
-$('closeBtn').onclick=closeApp;window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gameRanks').open&&!$('studio').open&&!$('printWall').open&&!$('drawings').open&&!$('shareCheck').open)closeApp();});window.addEventListener('pagehide',()=>stop());
+$('closeBtn').onclick=closeApp;window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tuitui').open&&!$('gameRanks').open&&!$('studio').open&&!$('printWall').open&&!$('drawings').open&&!$('shareCheck').open)closeApp();});window.addEventListener('pagehide',()=>stop());
 function identity(account){if(!account||owner&&account!==owner||observedAccount&&account!==observedAccount){stop('账号已变化，请重新打开面包机。');return;}observedAccount=account;}
 window.addEventListener('box:profile',e=>identity(e.detail?.account));
 window.addEventListener('storage',e=>{if(e.key===null){stop('登录已变化，请重新打开面包机。');return;}if(e.key==='box-world-profile'){try{identity(JSON.parse(e.newValue)?.account);}catch(_){stop('登录已变化，请重新打开面包机。');}}});
@@ -292,6 +292,12 @@ async function openPhoto(mode){
 }
 $('openCamera').onclick=()=>openPhoto('shoot');
 $('openAlbum').onclick=()=>openPhoto('album');
+$('openTuitui').onclick=()=>{
+ if(!valid()||busy||pending||window.parent===window||$('tuitui').open)return;
+ if(!window.BoxTuitui||!$('tuitui').showModal){message('暂时无法打开推推勋章，请稍后重试。');return;}
+ badges??=window.BoxTuitui.book({dialog:$('tuitui'),request,valid,nonce,profile:()=>BoxAPI.getProfile()});
+ badges.open();
+};
 $('openRanks').onclick=()=>{
  if(!valid()||busy||pending||window.parent===window||$('gameRanks').open)return;
  if(!window.BoxScoreboard||!$('gameRanks').showModal){message('排行榜暂时打不开，请稍后重试。');return;}

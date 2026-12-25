@@ -6,6 +6,7 @@
 <title>心情面包机</title>
 <link rel="stylesheet" href="style.css?v=video-173">
 <link rel="stylesheet" href="album.css?v=video-218">
+<link rel="stylesheet" href="tuitui.css?v=video-590">
 <link rel="stylesheet" href="../scoreboard/scoreboard.css?v=video-206">
 <script src="/legacy/local-audio.js"></script></head>
 <body>
@@ -14,7 +15,7 @@
   <header id="bar">
     <h1>心情面包机</h1>
     <p>把今天的心情烤成面包，和全服的小盒子分享。</p>
-    <nav id="albumNav" aria-label="游戏与留影"><button id="openRanks" type="button" disabled>游戏榜</button><button id="openDrawings" type="button" disabled>我的涂鸦</button><button id="openAlbum" type="button" disabled>我的相册</button><button id="openCamera" type="button" disabled>拍照</button></nav>
+    <nav id="albumNav" aria-label="游戏与留影"><button id="openTuitui" type="button" disabled>推推勋章</button><button id="openRanks" type="button" disabled>游戏榜</button><button id="openDrawings" type="button" disabled>我的涂鸦</button><button id="openAlbum" type="button" disabled>我的相册</button><button id="openCamera" type="button" disabled>拍照</button></nav>
     <button id="closeBtn" aria-label="关闭面包机" title="关闭">×</button>
   </header>
 
@@ -130,9 +131,21 @@
   <p id="wallStory"></p>
 </dialog>
 
+<dialog id="tuitui" aria-labelledby="ttTitle">
+  <header>
+    <h2 id="ttTitle">推推勋章</h2>
+    <button id="ttList" type="button">勋章册</button>
+    <button id="ttMail" type="button">通知</button>
+    <button id="ttClose" type="button" aria-label="关闭推推勋章">×</button>
+  </header>
+  <div id="ttPage"></div>
+  <footer><span>本机话题 · 仅自己可见</span><strong id="ttNotice" role="status"></strong></footer>
+</dialog>
+
 <dialog id="gameRanks" class="league" aria-label="小游戏风云榜"></dialog>
 <script src="../scoreboard/scoreboard.js?v=video-206"></script>
 <script src="../paint/strokes.js?v=video-218"></script>
-<script src="app.js?v=video-251"></script>
+<script src="tuitui.js?v=video-590"></script>
+<script src="app.js?v=video-590"></script>
 </body>
 </html>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 234">
+ <defs>
+  <linearGradient id="edge" x2=".26" y2="1"><stop stop-color="#fffbab"/><stop offset=".4" stop-color="#ffd844"/><stop offset="1" stop-color="#ef9117"/></linearGradient>
+  <linearGradient id="blue" x2=".2" y2="1"><stop stop-color="#39378c"/><stop offset="1" stop-color="#8361c5"/></linearGradient>
+  <linearGradient id="moon" x2=".2" y2="1"><stop stop-color="#fffdd8"/><stop offset=".6" stop-color="#ffef7a"/><stop offset="1" stop-color="#ffb026"/></linearGradient>
+  <path id="star" d="M0-14Q2-2 10 0Q2 2 0 14Q-2 2-10 0Q-2-2 0-14"/>
+ </defs>
+ <g stroke="#723547" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="#da355d" d="M67 139l-33 77 34-6 17 19 25-61 25 61 17-19 34 6-33-77z"/>
+  <path fill="none" stroke="#ff9f9c" stroke-width="6" d="m75 155-20 46m90-46 20 46"/>
+  <circle fill="#cc6d1e" cx="110" cy="103" r="93"/>
+  <circle fill="url(#edge)" cx="110" cy="98" r="93"/>
+  <path stroke="#fffddb" stroke-width="6" fill="none" d="M33 67Q42 40 70 25m12-5 5-2"/>
+  <circle fill="url(#blue)" stroke="#b75a21" cx="110" cy="98" r="74"/>
+  <circle fill="none" stroke="#ffdd70" stroke-width="3" cx="110" cy="98" r="70"/>
+  <path d="M109 46a51 51 0 1 0 48 75C113 134 82 88 109 46Z" fill="url(#moon)" stroke="#59265d" stroke-width="4"/>
+  <path d="M69 91q1-18 20-30" stroke="#fffce4" fill="none" stroke-width="6"/>
+  <path d="M80 108q6 7 13 1m0 11q4 7 11 2" fill="none" stroke="#6a3540" stroke-width="4"/>
+  <ellipse cx="78" cy="119" rx="7" ry="4" fill="#ff9870" stroke="none"/>
+  <path d="M142 49l6 14 15 3-11 11 2 15-13-7-14 7 3-16-10-10 15-3z" stroke-width="3" fill="url(#moon)"/>
+ </g>
+ <g fill="#fffbcf">
+  <use href="#star" transform="translate(117 98) scale(.65)"/><use href="#star" transform="translate(35 143)"/>
+  <use href="#star" transform="translate(187 41) scale(1.32)"/><circle cx="161" cy="102" r="3"/><circle cx="121" cy="45" r="2"/>
+ </g>
+</svg>
