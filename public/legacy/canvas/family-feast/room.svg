@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 344" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="night" x2="0" y2="1"><stop stop-color="#132560"/><stop offset="1" stop-color="#7395c0"/></linearGradient>
+  <linearGradient id="wall" x2="1" y2="0"><stop stop-color="#c74a22"/><stop offset=".5" stop-color="#ffc960"/><stop offset="1" stop-color="#c74a22"/></linearGradient>
+  <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#dd5133"/><stop offset=".14" stop-color="#a72919"/><stop offset="1" stop-color="#6f170f"/></linearGradient>
+  <radialGradient id="moon"><stop stop-color="#fffce3"/><stop offset=".69" stop-color="#fff6c0"/><stop offset=".72" stop-color="#fae4af" stop-opacity=".65"/><stop offset="1" stop-color="#f5ebbc" stop-opacity="0"/></radialGradient>
+  <pattern id="floor" width="100" height="25" patternUnits="userSpaceOnUse" patternTransform="rotate(6)">
+   <rect width="100" height="25" fill="#b1522c"/><path d="M0 0H100M22 0V25" stroke="#8d3518" stroke-width="3"/>
+   <path d="M45 8h40M4 17h14" stroke="#e18938" stroke-width="2" stroke-linecap="round"/>
+  </pattern>
+  <pattern id="stars" width="112" height="80" patternUnits="userSpaceOnUse" patternTransform="rotate(-10)">
+   <g fill="#e6ffff"><circle cx="11" cy="18" r="2"/><circle cx="49" cy="8" r="1.2"/><circle cx="93" cy="49" r="2.6"/><circle cx="66" cy="61" r="1.8"/><circle cx="29" cy="55" r="1.6"/></g>
+  </pattern>
+  <g id="sides">
+   <path d="M0 0H91V218H0Z" fill="url(#wall)"/>
+   <g stroke="#651119" stroke-width="5" fill="url(#wood)">
+    <rect x="65" y="-3" width="30" height="229" rx="6"/>
+    <path d="M97 220V158H114V41H99V0H58V222Z"/>
+    <path d="M82 17H557V34H133V66H114V38H95Z"/>
+   </g>
+   <g stroke="#f3a237" stroke-width="4" fill="none">
+    <path d="M91 16H125V45H110V30H96V155H111V140H124V172H91"/>
+    <path d="M70 6V217M0 194H69"/>
+   </g>
+   <rect x="7" y="61" width="44" height="130" fill="#b8201a" stroke="#78130e" stroke-width="3" rx="5"/>
+   <path d="M29 65L48 83 29 101 10 83Z" fill="#f89d26"/>
+   <path d="M21 83H37M29 75V91" stroke="#b52019" stroke-width="6"/>
+   <path d="M-6 230H95V336H-5Z" fill="#76200e"/>
+   <path d="M0 242H89V314H-1Z" fill="#d54c1e" stroke="#581605" stroke-width="5"/>
+   <rect x="4" y="254" width="73" height="48" rx="6" fill="none" stroke="#f49036" stroke-width="3"/>
+   <ellipse cx="40" cy="268" rx="9" ry="7" fill="#ffdc62"/>
+   <g stroke="#702d20" stroke-width="4">
+    <path d="M2 220Q6 158 32 185T72 221M19 211Q36 168 63 167" fill="none"/>
+    <g fill="#f65658" stroke="#c72c2b" stroke-width="2"><circle cx="17" cy="181" r="10"/><circle cx="64" cy="167" r="10"/><circle cx="50" cy="195" r="9"/></g>
+    <path d="M4 208H60L51 235H15Z" fill="#ffb328"/>
+   </g>
+  </g>
+ </defs>
+ <rect width="664" height="344" fill="url(#wall)"/>
+ <rect x="66" width="539" height="211" fill="url(#night)"/>
+ <circle cx="336" cy="78" r="63" fill="url(#moon)"/>
+ <path d="M92 133Q126 130 167 106T247 118Q307 89 351 135Q420 100 452 113Q495 86 584 119V210H92Z" fill="#7b97c7"/>
+ <g fill="#303972" stroke-linejoin="round" stroke="#d0e7ff" stroke-width="5">
+  <path d="M93 167L188 107Q237 153 291 153M417 150Q476 142 505 114Q536 154 574 150"/>
+  <path d="M170 181Q245 159 275 130Q313 167 371 163Q409 149 428 132Q468 170 543 181"/>
+ </g>
+ <rect x="78" width="493" height="178" fill="url(#stars)"/>
+ <g fill="#ffc251"><rect x="166" y="155" width="18" height="13"/><rect x="191" y="155" width="18" height="13"/><rect x="497" y="150" width="18" height="13"/><rect x="522" y="150" width="18" height="13"/></g>
+ <rect y="222" width="664" height="130" fill="url(#floor)"/>
+ <g stroke="#591415" stroke-width="4" fill="url(#wood)">
+  <rect x="0" y="176" width="664" height="46"/><rect x="67" y="169" width="544" height="17" rx="3"/>
+  <rect x="240" y="1" width="14" height="176"/><rect x="411" y="1" width="14" height="176"/>
+ </g>
+ <path d="M83 191H591" stroke="#ec9232" stroke-width="3"/>
+ <use href="#sides"/><use href="#sides" transform="translate(664) scale(-1 1)"/>
+ <rect y="1" width="664" height="20" fill="url(#wood)" stroke="#691910" stroke-width="3"/>
+ <path d="M0 6H664" stroke="#ff9437" stroke-width="4"/>
+</svg>

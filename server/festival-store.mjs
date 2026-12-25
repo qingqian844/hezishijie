@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {createLanternBook} from './festival-lanterns.mjs';
+import {createFamilyFeast} from './festival-family.mjs';
 import {createYearPrep} from './festival-prep.mjs';
 import {createSpringFortune} from './spring-fortune.mjs';
 import {createSpringMagic} from './spring-magic.mjs';
@@ -75,6 +76,7 @@ export function createFestivalStore({db,blocked,isDeploymentDraining,one,run,tra
     return p;
   }
   const {lanternProgress,...lanterns}=createLanternBook({db,current,transaction});
+  const {familyProgress,...family}=createFamilyFeast({db,current,transaction,persist,chapter:book[2]});
   const {prepProgress,...prep}=createYearPrep({db,current,transaction,now});
   const {dateCount,labaProgress,...laba}=createLabaClass({db,current,transaction,persist});
   function view(profile){
@@ -84,6 +86,8 @@ export function createFestivalStore({db,blocked,isDeploymentDraining,one,run,tra
     // creates lesson attempts, inventory changes or synthetic receipts.
     const dates=dateCount(account);
     for(let j=0;j<dates;j++)completed.add(key(0,j));
+    const feast=familyProgress(account);
+    for(let j=0;j<(feast.completed?4:feast.step);j++)completed.add(key(2,j));
     const chapters=book.map(({name,material,steps},i)=>({
       name,material:{...material},steps:steps.map(({title,kind,prompt,choices,answer,reward},j)=>({
         title,kind,prompt,choices:[...choices],reward,need:answer.length,
@@ -105,7 +109,7 @@ export function createFestivalStore({db,blocked,isDeploymentDraining,one,run,tra
       return {id,name,status:status(ready),chapter,ticket:ticket(profile,'hat',id),
         craft:{ticket:ticket(profile,'craft',id),status:status(coat?envoyUntil!==null:ready)}};
     });
-    return {profile,festival:{account,server,scene,chapters,hats,envoyUntil,pair:springSummary(account),labaSeq:labaProgress(account),prep:prepProgress(account),lanterns:lanternProgress(account)}};
+    return {profile,festival:{account,server,scene,chapters,hats,envoyUntil,pair:springSummary(account),labaSeq:labaProgress(account),prep:prepProgress(account),family:feast,lanterns:lanternProgress(account)}};
   }
   function festivalAction(account,body,ctx){
     const {action,selection,ticket:token,requestId,hatId}=body||{};
@@ -175,5 +179,5 @@ export function createFestivalStore({db,blocked,isDeploymentDraining,one,run,tra
   const magic=createSpringMagic({db,transaction,current,persist,isDeploymentDraining});
   const room=createSpringRoom({db,transaction,current,persist,isDeploymentDraining});
   const fortune=createSpringFortune({db,current,transaction,now,persist,blocked,isDeploymentDraining});
-  return {...fortune,...laba,...prep,...room,...lanterns,...magic,getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};
+  return {...fortune,...laba,...prep,...family,...room,...lanterns,...magic,getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};
 }

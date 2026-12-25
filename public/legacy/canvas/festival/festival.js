@@ -9,10 +9,12 @@
   let chapter=-1,step=0,special=location.hash==='#special';
   const games=['放鞭炮','鲤鱼跳龙门','挖元宝','拜大年','赏花灯'];
   const toys=['溜溜球','跳跳蛙','七彩风车','橡皮泥','纸飞机'];
-  let wheel=location.hash==='#toys'?-2:-1;
+  let wheel=location.hash==='#toys'?-2:location.hash==='#familyHat'?2:-1;
   function verify({festival:f,receipt:r,profile,replayed},body,same){
     if(!Array.isArray(f?.lanterns)||f.lanterns.length>8||!f.lanterns.every((n,i,a)=>
       Number.isInteger(n)&&n>=0&&n<8&&(!i||n>a[i-1])))return false;
+    if(!Number.isInteger(f?.family?.step)||f.family.step<0||f.family.step>4||!Number.isSafeInteger(f.family.completed)||
+      f.family.completed<0||f.family.step===4&&!f.family.completed)return false;
     if(!Number.isInteger(f?.prep?.step)||f.prep.step<0||f.prep.step>8||!Number.isSafeInteger(f.prep.completed)||
       f.prep.completed<0||f.prep.step===8&&f.prep.completed===0)return false;
     if(!Number.isInteger(f?.labaSeq)||f.labaSeq<0||f.labaSeq>11)return false;
@@ -30,6 +32,7 @@
         seen.add(s.ticket);
       }
     }
+    if(f.chapters[2].steps.some((card,i)=>(f.family.completed||i<f.family.step)&&!card.done))return false;
     const pair=f.pair;
     const subset=(list,ids)=>Array.isArray(list)&&list.length<=5&&new Set(list).size===list.length&&list.every(id=>ids.includes(id));
     if(!Number.isSafeInteger(pair?.matches)||pair.matches<0||
@@ -233,7 +236,7 @@
 
   function edition(ui,show,art){
     const {source,list,nav,note,button,el,go}=ui;
-    const {chapters,labaSeq:n,prep,lanterns}=source.festival;
+    const {chapters,labaSeq:n,prep,family,lanterns}=source.festival;
     const box=el('section',null,'edition');
     button(box,'绚丽大变身',()=>studio(ui,show),'open-studio').setAttribute('aria-label','绚丽大变身');
     button(nav,'奇妙变变变',()=>go('spells','spring',true),'to-edition back-lights');
@@ -244,13 +247,13 @@
     box.append(board);list.append(box);
     for(const [i,c] of chapters.entries()){
       const first=i===0;
-      const choose=()=>first?go('laba','spring',true):i===1?go('prep','spring',true):i===4?go('lantern','spring',true):show(i);
+      const choose=()=>first?go('laba','spring',true):i===1?go('prep','spring',true):i===2?go('family','spring',true):i===4?go('lantern','spring',true):show(i);
       const page=button(board,c.name,choose,'spring-page');
       page.setAttribute('aria-label',first?'去上腊八课':c.name);
-      page.append(art(i),el('b',first?'食神奶奶':i===1?'张灯结彩':i===4?'看花灯':c.material.name),
-        el('small',first?'学完 '+Math.ceil(n/2)+' / 6 步':i===1?'进度 '+prep.step+' / 8':i===4?'看过 '+lanterns.length+' / 8 段':c.steps.filter(s=>s.done).length+' / '+c.steps.length+' 盏灯'));
+      page.append(art(i),el('b',first?'食神奶奶':i===1?'张灯结彩':i===2?'团圆饭':i===4?'看花灯':c.material.name),
+        el('small',first?'学完 '+Math.ceil(n/2)+' / 6 步':i===1?'进度 '+prep.step+' / 8':i===2?'进度 '+family.step+' / 4':i===4?'看过 '+lanterns.length+' / 8 段':c.steps.filter(s=>s.done).length+' / '+c.steps.length+' 盏灯'));
     }
-    note('点「喜闹元宵」看八段灯会故事，也可以跟奶奶过腊八，或到「准备过大年」剪窗花。');
+    note('点「合家欢乐」包饺子、搓汤圆。点「喜闹元宵」看八段灯会故事。');
     button(nav,'回广场',()=>go(),'quiet');
     button(nav,'蛇年运势',()=>go('fortune','spring',true),'daily-rank');
     button(nav,n===11?'看腊八手册':n?'继续腊八课':'跟奶奶过腊八',()=>go('laba','spring',true),'accept');
@@ -269,7 +272,7 @@
     const {festival:{chapters},receipt}=source;
     const first=c=>Math.max(0,c.steps.findIndex(s=>!s.done));
     if(chapter<0){
-      chapter=location.hash==='#lantern'?4:location.hash==='#food'?1:Math.max(0,chapters.findIndex(c=>c.steps.some(s=>!s.done)));
+      chapter=['#family','#familyHat'].includes(location.hash)?2:location.hash==='#lantern'?4:location.hash==='#food'?1:Math.max(0,chapters.findIndex(c=>c.steps.some(s=>!s.done)));
       step=first(chapters[chapter]);
     }
     const ch=chapters[chapter];
@@ -290,6 +293,7 @@
     };
     if(special){list.replaceChildren();return edition(ui,show,art);}
     button(nav,'新年特辑',()=>{special=true;list.replaceChildren();nav.replaceChildren();draw({...ui,body:null});},'to-edition');
+    if(chapter===2)button(nav,'摆团圆饭',()=>go('family','spring',true),'to-edition back-lights');
     if(chapter===4)button(nav,'看元宵故事',()=>go('lantern','spring',true),'to-edition back-lights');
     for(const [i,c] of chapters.entries()){
       const total=c.steps.filter(s=>s.done).length;

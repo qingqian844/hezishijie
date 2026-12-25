@@ -1530,3 +1530,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/garage/gifts 的 sceneGifts.envoy 与农场、精灵小屋一致，提供 expiresAt、canClaim、claimed、claimId、today 和 tomorrow。连续天数仍按本人北京时间每天实际进入计算。已领取奖励按收据原样显示，旧档当天不追发差额。
 - POST /api/garage/gifts/claim 普通档仍用 {day,requestId}，密使另传 tier 为 envoy、server 为当前站台，需本人的现场连接与生效体验。跨场景、跨档和跨日不能挪用同一请求号。相同请求可查回原收据。沿用 scene_gift_days、scene_envoy_gifts 和 garage_state，发放能量、扳手和写入收据在同一事务完成。
+
+### 合家欢乐团圆饭（第 567 批）
+
+- GET /api/family-feast 在当前角色与连接同处新春广场时返回 profile 和 family。后者包含 task、step、wraps、sweets、places、lights、stamps、completed、rev、ticket。GET /api/festival 新增 festival.family 的 step 与 completed，第三章 done 合并两条路线。不写旧题目的假收据。
+- POST /api/family-feast/action 只收 action、requestId、ticket、selection。wrap 提交馅与五处相邻捏合顺序，sweet 提交馅与闭合四方向的轨迹。serve 为上右下左四道菜，hang 为从左至右对称配对的四盏灯，again 只在完成后接受空数组。命令不接受自填材料或奖励。换站、换人、旧题进度变化时需重读。相同请求可查回原回执。
+- festival_family 和 festival_family_receipts 按人保存当前桌和操作记录。完成每一步时与 festival_steps 第三章合并判断，首领白菜与写桌面、收据同事务提交，背包满或写入失败保留前一只。重玩不清除既有灯笼或奖品。
