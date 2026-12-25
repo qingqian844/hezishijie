@@ -34,7 +34,7 @@ const requireHere=p=>{if(!openHere(p))fail('SCENE','请回到自己的隐卫道�
 const startOf=day=>day*86400000-KUNTA_RULES.dayOffsetMinutes*60000;
 const display=(p,k)=>({account:p.account,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},level:k.level});
 const fighter=(p,k)=>({account:p.account,name:p.name,level:k.level,avatar:k.avatar,
- stamina:k.stamina,strength:k.strength,agility:k.agility,loadout:k.loadout});
+ stamina:k.stamina,strength:k.strength,agility:k.agility,loadout:k.loadout,...(k.capMask&&{capMask:k.capMask})});
 const movePool=['punch','kick','spin','wheel'];
 const movePower={punch:0,kick:1,spin:2,wheel:3};
 

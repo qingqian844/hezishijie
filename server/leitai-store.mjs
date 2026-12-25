@@ -20,7 +20,7 @@ const visible=`NOT EXISTS(SELECT 1 FROM social_blocks b WHERE b.actor=? AND b.ta
 // 空擂只用教学木人，初始隐卫最少两点伤害，最多承受四次反击。
 const puppet={name:'守擂木人',level:1,stamina:10,strength:3,agility:4,art:'assets/ring-dummy.svg'};
 const card=(p,k)=>({name:p.name,level:k.level,stamina:k.stamina,strength:k.strength,agility:k.agility,
-  avatar:k.avatar,loadout:k.loadout});
+  avatar:k.avatar,loadout:k.loadout,...(k.capMask&&{capMask:k.capMask})});
 function command(body){
   const {action,key,ticket,requestId}=body||{};
   if(!body||Array.isArray(body)||Object.keys(body).length!==4||

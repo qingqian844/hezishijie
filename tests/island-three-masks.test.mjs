@@ -176,3 +176,58 @@ test('面具收据 · 过零点不按旧价首次购买，已扣款可核对，�
    await bad.reply(copy);assert.ok(bad.btn('刷新')&&!bad.btn('面具九折'));
  }
 });
+
+test('道场和擂台保留开战时的面具，战后换装不改旧战报',t=>{
+ const x=fixture(t),{p,a,store,buy,order,player,db}=x;
+ x.tick(start+4*3600000-x.now());
+ buy(order('diaochan'));
+ const q=player('洛水','termitarium'),b=q.account;
+ db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',10000) WHERE account=?").run(b);
+ const {price,currency,ticket}=store.getIsland(b,q.context).maskHats[1];
+ store.islandAction(b,{action:'ant-hat',requestId:randomUUID(),item:'zhenji',price,currency,ticket,
+  server:1,scene:'termitarium',confirmed:true},q.context);
+ for(const [user,hat] of [[p,'diaochan'],[q,'zhenji']]){
+  const {account,context}=user;
+  store.updateProfile(account,{outfit:{hat}});user.visit('midao');
+  store.yinweiMissionAction(account,{action:'guard',missionId:1},context);
+  store.kuntaAction(account,{action:'enroll',requestId:randomUUID(),expectedRevision:0},context);
+  user.visit('meditationRoom');
+ }
+ const {day,venue}=store.getSparring(a,{target:b}).visit;
+ const cmd={action:'spar',day,server:1,target:b,mode:'challenge',opponent:b,
+  opponentRevision:venue.kunta.revision,expectedRevision:1,requestId:randomUUID()};
+ const fight=()=>store.kuntaAction(a,cmd,p.context).sparring;
+ const movie=fight();
+ assert.equal(movie.me.capMask,'貂蝉面具');assert.equal(movie.enemy.capMask,'甄姬面具');
+ for(const v of [movie.me,movie.enemy]){
+  assert.equal(v.stamina,66);assert.equal(v.loadout.mask,null);
+  assert.doesNotMatch(JSON.stringify(v),/instanceId|inventory|outfit/);
+ }
+ store.updateProfile(b,{outfit:{hat:'default'}});
+ assert.equal(store.getPublicKunta(b).capMask,undefined);
+ assert.deepEqual(fight(),movie);
+ p.visit('leitai');
+ const ring={action:'fight',key:'all',requestId:randomUUID(),ticket:store.getRing(a,p.context).ring.ticket};
+ const hit=()=>store.ringAction(a,ring,p.context).receipt.fight;
+ const saved=hit();
+ assert.equal(saved.me.capMask,'貂蝉面具');assert.equal(saved.me.loadout.mask,null);
+ store.updateProfile(a,{outfit:{hat:'default'}});
+ assert.deepEqual(hit(),saved);
+});
+
+test('训练营独立冻结开战时的面具，卸下不改变战中伤害',t=>{
+ const x=fixture(t),{p,a,store,buy,order}=x;
+ x.tick(Date.parse('2012-08-10T05:00:00Z')-x.now());
+ buy(order('zhenji'));store.updateProfile(a,{outfit:{hat:'zhenji'}});
+ p.visit('midao');store.yinweiMissionAction(a,{action:'guard',missionId:1},p.context);
+ const act=body=>store.kuntaAction(a,{requestId:randomUUID(),...body},p.context);
+ act({action:'enroll',expectedRevision:0});p.visit('9');
+ const {day}=store.getKunta(a).camp;
+ act({action:'startCamp',server:1,expectedRevision:1,day,mode:'challenge',drill:'stamina',confirmed:true});
+ const read=()=>store.getKunta(a),started=read().camp.battle;
+ assert.equal(started.combat.capMask,'甄姬面具');assert.equal(started.combat.attackDamage,12);
+ store.updateProfile(a,{outfit:{hat:'default'}});
+ assert.equal(read().kunta.capMask,undefined);
+ x.tick(700);act({action:'campTurn',expectedRevision:read().kunta.revision,server:1,campId:started.id,turn:0,move:'attack'});
+ assert.deepEqual(read().camp.battle.combat,started.combat);
+});

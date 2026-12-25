@@ -59,7 +59,7 @@
    host.BoxSocial.portrait(person,holder);return;
   }
   const canvas=node('canvas');canvas.width=165;canvas.height=205;
-  if(!root.BoxKuntaCard?.paintMask?.(canvas,person.kunta?.loadout?.mask))root.BoxKuntaAppearance.draw(canvas,person.avatar);
+  if(!root.BoxKuntaCard?.paintMask?.(canvas,person.kunta?.loadout?.mask,person.kunta?.capMask))root.BoxKuntaAppearance.draw(canvas,person.avatar);
   holder.append(canvas);
  }
  function displayName(member,rows){

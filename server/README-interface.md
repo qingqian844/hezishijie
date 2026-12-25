@@ -1677,3 +1677,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 白蚁窝的 GET /api/island 增加 maskHats，顺序为 diaochan、zhenji。各自报价使用 antQuotedAt 所在的北京日期，5 月 17 日零点起至次日零点前九折，其余时段原价。POST /api/island/action 继续使用 ant-hat 与 coins。原收据可跨日核对，新的确认需要当前有效报价，扣盒币不发商城积分。
 - 昆塔资料和战斗快照在穿戴生效时返回 capMask 名称，stats.bonus 已含一次加成。开战时以本人存档的 outfit.hat、inventory.caps 与 loadout.mask 核算，背包内的面具不会创建 kunta_items 实例。独立面具的耐久、升星、五行仍走原有规则。
+
+### 昆塔战报的盒帽显示（第 593 批）
+
+- 训练营把可选 capMask 放入 battle.combat。道场切磋的 sparring.me 和 sparring.enemy，擂台的 fight.me 和 fight.enemy 在实际生效时各带 capMask。塔战、副本和联机战读取已有开战快照。只在有对应名称时渲染本地正面图，图像路径由客户端固定映射。
+- 旧战报缺字段时走原形象或独立面具。名片不增加独立面具实例。战斗输入、收据校验、发奖和分数规则不变。

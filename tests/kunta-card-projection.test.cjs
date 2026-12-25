@@ -177,3 +177,33 @@ test('九件守层珍藏在战斗和名片使用同一套本地图标，路径�
   assert.equal(image.alt,item.name);assert.equal(image.src,'/legacy/canvas/yinwei/assets/kunta-equipment-v1/'+item.artKey+'.svg');
  }
 });
+
+test('三国面具跟随穿戴显示，卸下会清空复用画布，不生成装备格',async()=>{
+ const e=projection(),dto=await canonical();
+ const {masks}=await import('../server/kunta-masks.mjs');
+ const gear=masks[0];
+ for(const [capMask,id] of [['貂蝉面具','diaochan'],['甄姬面具','zhenji']]){
+  const decorated={...dto,capMask};
+  assert.ok(e.api.render(e.holder,decorated,avatar));
+  const c=e.holder.querySelector('canvas');
+  const src='/legacy/canvas/mall/assets/wear/custom/'+id+'/s.png';
+  assert.ok(c.style.background.includes(src));
+  assert.equal(c.getAttribute('aria-label'),capMask);
+  assert.equal(e.holder.querySelectorAll('.kunta-main-mask').length,0);
+  assert.equal(e.holder.querySelectorAll('.social-card-slot').length,12);
+  e.holder.querySelector('.kunta-read-case').click();
+  const summary=e.holder.querySelector('.kunta-leaf').textContent;
+  assert.ok(summary.includes(capMask)&&summary.includes('背包穿戴'));
+  assert.equal(e.api.validate({...decorated,loadout:{...dto.loadout,mask:gear}}),null);
+  assert.ok(e.api.paintMask(c,gear,capMask));assert.ok(c.style.background.includes(gear.artKey+'.svg'));
+  assert.ok(e.api.paintMask(c,null,capMask));assert.ok(c.style.background.includes(src));
+  assert.equal(e.api.paintMask(c,null),false);assert.equal(c.style.background,'');
+  for(const bad of ['diaochan','../s.png','未知面具','constructor',{},false,null]){
+   assert.equal(e.api.validate({...decorated,capMask:bad}),null);
+   assert.equal(e.api.paintMask(c,null,bad),false);assert.equal(c.style.background,'');
+  }
+ }
+ assert.equal(e.draws.length,0);
+ e.api.render(e.holder,dto,avatar);
+ assert.deepEqual(e.draws[0].value,avatar);
+});

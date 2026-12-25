@@ -175,7 +175,7 @@ import {huntRules,archer,aim,threat} from './hunt-field.mjs?v=video-357';
   foe.setAttribute('aria-label','瞄准华雄射箭');foe.style.left=q.x+'px';foe.style.top=q.y+'px';
   foe.append(pic('hunt/huaxiong','华雄',''));stage.append(sky,foe);
   const self=el('canvas','self');self.width=177;self.height=140;self.style.left=archer(lane)+'px';
-  if(!root.BoxKuntaCard.paintMask(self,k.loadout?.mask))root.BoxKuntaAppearance.draw(self,k.avatar);
+  if(!root.BoxKuntaCard.paintMask(self,k.loadout?.mask,k.capMask))root.BoxKuntaAppearance.draw(self,k.avatar);
   stage.append(self);
   for(let i=0;i<5;i++){
    const bad=danger.includes(i),off=Math.abs(i-b.lane)>1;

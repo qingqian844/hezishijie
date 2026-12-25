@@ -10,11 +10,11 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=video-592','local-bootstrap.js?v=video-592','local-audio.js','local-mobile.js?v=video-316','local-loading.js?v=video-592','script/lib/sweetalert.js',
-    'local-scene-loading.js?v=video-592','canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-572','local-quay.js','local-inventory.js?v=video-588','local-backpack.js?v=video-397','local-navigation.js','local-api.js',
+    'game.html','local-game.js?v=video-592','local-bootstrap.js?v=video-593','local-audio.js','local-mobile.js?v=video-316','local-loading.js?v=video-593','script/lib/sweetalert.js',
+    'local-scene-loading.js?v=video-593','canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-572','local-quay.js','local-inventory.js?v=video-588','local-backpack.js?v=video-397','local-navigation.js','local-api.js',
     'local-avatar-geometry.js?v=video-172','local-avatar-actions.js?v=video-49','local-online.js?v=video-591','local-companions.js?v=video-585','local-spirit-pairs.js?v=video-420','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-279',
     'local-scene-companions.js?v=video-576','local-appearance.js?v=video-148','local-scene-decorations.js?v=video-428','local-travel.js','local-travel-routes.js?v=video-247','local-farm-art.js?v=video-536',
-    'local-home.js?v=video-589','local-missions.js?v=video-587','local-kunta-appearance.js?v=video-61','local-kunta-card.js?v=video-592','local-kunta-card.css?v=video-224',
+    'local-home.js?v=video-589','local-missions.js?v=video-587','local-kunta-appearance.js?v=video-61','local-kunta-card.js?v=video-593','local-kunta-card.css?v=video-224',
     'local-social.js?v=video-568','local-private-chat.js?v=video-42','local-garage-entry.js?v=video-530',
     'local-teams.js?v=video-243','local-home-welcome.js?v=video-59','local-theater-avatar.js?v=video-11','local-theater.js?v=video-279',
     'local-handbook.js?v=video-587','local-party.js?v=video-568','local-timed-events.js?v=video-566','local-knowledge.js?v=video-540','local-postal.js?v=video-472','local-cinema.js',
@@ -34,6 +34,7 @@
   const inFolder=(dir,names)=>names.map(name=>dir+'/'+name);
   const capViews=(id,versions=[])=>inFolder('assets/wear/community/directions/'+id,
     ['se','e','ne','n','nw','w','sw'].map((dir,i)=>dir+'-v'+(versions[i]||1)+'.png'));
+  const ordinarySeeds=crops=>crops.map(crop=>'life/episode2/seed-ordinary-'+crop+'-v1.png');
   const episode2=local([
     ...['poster','stage','room','notes','flower','mirror','ice','snail','sky','basket','crack']
       .map(key=>'UI/music-week/balloons/'+key+'-v1.svg'),
@@ -45,14 +46,12 @@
     'local-citizen-hud.js?v=video-257','local-citizen-hud.css?v=video-14','UI/citizen-hud/status-frame-v1.png','life/room-present.svg','life/room-plan.svg','life/model-toolbox.svg','life/room-locked.svg','life/room-tools.svg','life/theme-renewal.svg',
     'UI/missions/npc-dialogue-scroll-v1.svg',
     'UI/theater/send-arrow-native-derived-v1.svg',
-    'life/episode2/produce-bookflower-v1.png',
-    'life/episode2/produce-cotton-v1.png','life/episode2/produce-strawberry-v1.png','life/episode2/produce-dotgrass-v1.png',
+    ...['bookflower','cotton','strawberry','dotgrass'].map(key=>'life/episode2/produce-'+key+'-v1.png'),
     'local-theater-avatar.js?v=video-11','local-theater-avatar.css?v=video-11',
     'life/episode2/theater-lobby-v2.png',
-    'life/episode2/theater-wolf-head-front-v1.png','life/episode2/theater-wolf-head-back-v1.png',
-    'life/episode2/theater-red-hood-front-v1.png','life/episode2/theater-red-hood-back-v1.png',
-    'life/episode2/theater-hunter-cap-v1.png','life/episode2/theater-grandmother-hair-v1.png',
-    'life/episode2/theater-pine-s.svg','life/episode2/theater-pine-se.svg','life/episode2/theater-pine-e.svg','life/episode2/theater-pine-ne.svg','life/episode2/theater-pine-n.svg',
+    ...['wolf-head-front','wolf-head-back','red-hood-front','red-hood-back','hunter-cap','grandmother-hair']
+      .map(key=>'life/episode2/theater-'+key+'-v1.png'),
+    ...['s','se','e','ne','n'].map(dir=>'life/episode2/theater-pine-'+dir+'.svg'),
     'UI/training-camp/yinwei-training-ad-v1.png','canvas/tetris/coin.svg','UI/spirit-chat/wood-chat-body-v2.png',
     'local-flea-market.js?v=video-229','local-flea-market.css?v=video-229',
     'local-birth-certificate.js?v=video-212','local-birth-certificate.css?v=video-84','local-craft.js?v=video-157','local-craft.css?v=video-157',
@@ -66,25 +65,25 @@
     ...['battle-hud','skip-notebook','skip-button','defeat-tears'].map(name=>'canvas/yinwei/assets/episode2/'+name+'-v1.png'),
     ...['home-shop','home-shop-categories','candle-floor','shop-lights','shop-decoration'].map(name=>'life/episode2/'+name+'-v1.png'),
     ...['lights','decoration'].flatMap(group=>Array.from({length:10},(_,i)=>'life/episode2/shop-'+group+'-'+String(i).padStart(2,'0')+'-v1.png')),
-    'UI/home-visitors/entry-v1.png','UI/home-visitors/board-v3.png','UI/home-visitors/header-no-title-v1.png','UI/home-visitors/flower-v1.png','UI/home-visitors/title-v1.png',"UI/home-visitors/paper-empty-v1.png","UI/home-visitors/empty-message-v1.png","UI/home-visitors/star-outline-v1.png",
+    ...inFolder('UI/home-visitors',['entry-v1.png','board-v3.png','header-no-title-v1.png','flower-v1.png',
+      'title-v1.png','paper-empty-v1.png','empty-message-v1.png','star-outline-v1.png']),
     'map/npc/kela.png','map/npc/ironGuard.png','UI/public/close_hover.svg','UI/maimai/face.png','UI/public/close.png',
     'UI/native-station/next-up.svg','life/advanced-tools.png','UI/bb_button/submit.png','UI/emoji/emoji1.svg',
     ...capViews('10120',[1,1,2,1,1,2,1]),
-    'life/episode2/farm-seed-purchase-shell-v2.png',
-    'life/episode2/farm-seed-minus-v1.png',
-    'life/episode2/farm-seed-plus-v1.png',
-    'life/episode2/farm-seed-action-v2.png',
-    'life/episode2/farm-seed-close-v1.png',
-    'life/episode2/farm-market-slot-v1.png',
-    'life/episode2/farm-market-page-left-v1.svg',
-    'life/episode2/farm-market-page-right-v1.svg',
+    ...inFolder('life/episode2',['farm-seed-purchase-shell-v2.png','farm-seed-minus-v1.png','farm-seed-plus-v1.png',
+      'farm-seed-action-v2.png','farm-seed-close-v1.png','farm-market-slot-v1.png','farm-market-page-left-v1.svg',
+      'farm-market-page-right-v1.svg']),
     'map/npc/collection/lu88-221.png','map/npc/collection/qiDada-210.png'
   ]);
   function withEpisode2(groups){groups.game=Object.freeze([...new Set(groups.game.concat(episode2,['/map/flea/stall_bg_stall.webp','/map/flea/stall_bg_buy.webp','/map/flea/stall_bg_restock.webp']))]);return groups;}
   const assetGroups=Object.freeze(withEpisode2({
     gameEntry,
     login:local(['login.html','css/login.css','css/swal-heziify.css?v=video-174','local-auth.js','script/lib/sweetalert.js','UI/bodybg.gif','UI/poster-home.jpg','UI/load_home.webp','UI/findPassword.png','UI/btn-login.png','UI/btn-login-h.png','UI/btn-reg.png','UI/btn-reg-h.png','UI/btn-star.png','UI/btn-star-h.png']),
-    server:local(["native-station-ui.css","UI/native-station/previous-up.svg","UI/native-station/previous-over.svg","UI/native-station/previous-down.svg","UI/native-station/next-up.svg","UI/native-station/next-over.svg","UI/native-station/next-down.svg","UI/native-station/quick-enter-up.svg","UI/native-station/quick-enter-over.svg","UI/native-station/quick-enter-down.svg",'server.html','local-server.js','script/lib/flash2canvas.js','canvas/server_list/server_layout.css','canvas/server_list/assets/serverList.png','canvas/server_list/assets/balloons.svg','canvas/server_list/assets/submitText.svg','canvas/server_list/assets/submitText_Border.svg','canvas/server_list/assets/frames/serverFrames.js','canvas/server_list/assets/frames/serverFrames.mf']),
+    server:local(['native-station-ui.css',
+      ...['previous','next','quick-enter'].flatMap(key=>['up','over','down'].map(state=>'UI/native-station/'+key+'-'+state+'.svg')),
+      'server.html','local-server.js','script/lib/flash2canvas.js','canvas/server_list/server_layout.css',
+      ...inFolder('canvas/server_list/assets',['serverList.png','balloons.svg','submitText.svg','submitText_Border.svg',
+        'frames/serverFrames.js','frames/serverFrames.mf'])]),
     game:local([
       'local-knights.js?v=video-169','local-knights.css?v=video-169','UI/avatar/10186.svg','UI/avatar/10187.svg',
       'local-live-gifts.js?v=video-553','local-live-gifts.css?v=video-553',
@@ -92,7 +91,7 @@
       'local-professions.js?v=video-297','local-professions.css?v=video-297',
       'local-craft-furniture.js?v=video-589','local-craft-furniture.css?v=video-589',
       'local-station-interactions.js?v=video-157','local-station-interactions.css?v=video-157',
-      'local-scene-loading.js?v=video-592','local-kunta-appearance.js?v=video-61',
+      'local-scene-loading.js?v=video-593','local-kunta-appearance.js?v=video-61',
       'local-avatar-actions.js?v=video-49',
       ...inFolder('wear/avatar/gifAni',['stroke_dance.gif','color_dance.gif','foot_dance.gif','stroke_greet.gif','color_greet.gif','foot_greet.gif']),
       'local-native-common.css','UI/native-common/player-bubble.svg','UI/native-common/magic-tray.svg',
@@ -112,7 +111,7 @@
       ...inFolder('canvas/dig_mine/assets/item',['1.png','2.png','3.png','4.png','5.png','6.png','7.png','8.png','9.png','10.png','11.png','12.png']),
       ...inFolder('UI/mining/native-ready',['background-71.svg','shadow-70.svg','yes-up.png','yes-over.png','yes-down.png','no-up.png','no-over.png','no-down.png']),
       ...inFolder('life/episode2',['farm-remove-shell-v1.png','craft-panel-v1.png','craft-icons-v1.png','craft-materials-v1.png','craft-icon-10278-v1.png','craft-tab-caps-v1.png','craft-tab-furniture-v1.png','craft-cap-10276.png','craft-cap-10277.png','craft-cap-10310.png','craft-cap-10278.png']),
-      'canvas/yinwei/yinwei-duels.js?v=video-360','canvas/yinwei/yinwei-duels.css?v=video-328',
+      'canvas/yinwei/yinwei-duels.js?v=video-593','canvas/yinwei/yinwei-duels.css?v=video-328',
       ...inFolder('assets/wear/community',['10121-v1.png','10120-v1.png','10118-v1.png','10117-v1.png','10116-v1.png','10115-v1.png','10106-v1.png','10353-v1.png']),
       ...inFolder('canvas/mall/assets/wear/community',['preview-page01-v1.png','preview-page02-v1.png','preview-page05-v1.png','preview-page03-source-v1.jpg']),
       ...inFolder('canvas/mall/assets/wear/transport',['40029-v1.png','40028-v1.png','40009-v1.png','40008-v1.png','40007-v1.png','40006-v1.png','40005-v1.png']),
@@ -120,7 +119,7 @@
       'canvas/mall/assets/wear/transport/f6.gif','life/episode2/craft-cap-10311.png',
       'life/episode2/craft-icon-10311.png','game.html','local-social.js?v=video-568',
       'local-social.css?v=video-553','local-garage-entry.js?v=video-530','local-garage-growth.js?v=video-574',
-      'local-garage-growth.css?v=video-574','local-bootstrap.js?v=video-592','local-garage-pk.js?v=video-573',
+      'local-garage-growth.css?v=video-574','local-bootstrap.js?v=video-593','local-garage-pk.js?v=video-573',
       'local-garage-pk.css?v=video-573','local-online.js?v=video-591','UI/garage/growth/garage-stage-v1.png',
       'local-garage-workshop.js?v=video-529','local-garage-workshop.css?v=video-529','local-game.js?v=video-592',
       'canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-572','local-navigation.js',
@@ -171,9 +170,13 @@
       'UI/private-chat-notice-icon.png','local-star-rain.js?v=video-504','local-star-rain.css?v=video-503',
       'local-galaxy-parts.js?v=video-473','local-galaxy-parts.css?v=video-52','life/home-drawer-v2.png',
       'life/home-purchase-frame.png','life/summer-starry-thumb.png','life/crops.png','life/seed-jars.png',
-      ...inFolder('life/episode2',['seed-potato-v1.png','seed-ordinary-cotton-v1.png','seed-ordinary-musicflower-v1.png','seed-ordinary-strawberry-v1.png','seed-ordinary-heartbubble-v1.png','seed-ordinary-dotgrass-v1.png','farm-market-title-v1.png','seed-ordinary-bamboo-v1.png','seed-ordinary-pumpkin-v1.png','seed-ordinary-rice-v1.png','seed-ordinary-umbrella-v1.png','seed-ordinary-colorflower-v1.png','seed-ordinary-balloongrass-v1.png']),
+      'life/episode2/seed-potato-v1.png',
+      ...ordinarySeeds(['cotton','musicflower','strawberry','heartbubble','dotgrass']),
+      'life/episode2/farm-market-title-v1.png',
+      ...ordinarySeeds(['bamboo','pumpkin','rice','umbrella','colorflower','balloongrass']),
       ...capViews('10106',[2,2,1,1,1,3,2]),...capViews('10115'),...capViews('10353'),
-      ...inFolder('life/episode2',['seed-multi-potato-v1.png','seed-multi-pumpkin-v1.png','seed-multi-rice-v1.png','seed-multi-apple-v1.png','seed-multi-cotton-v1.png','seed-multi-strawberry-v1.png','seed-multi-heartbubble-v1.png','seed-multi-dotgrass-v1.png']),
+      ...['potato','pumpkin','rice','apple','cotton','strawberry','heartbubble','dotgrass']
+        .map(crop=>'life/episode2/seed-multi-'+crop+'-v1.png'),
       ...capViews('10116'),...capViews('10121'),...capViews('10118'),...capViews('10117'),'life/furniture.png',
       'life/farm-plot.png','life/tools.png','life/farm-header.png','life/home-gift-frame.png',
       'life/home-warehouse-frame.png','life/home-buttons.png','life/farm-drawer.png','life/farm-drawer-six-v1.png',
@@ -200,7 +203,11 @@
     ]).concat([
       '/legacy/life/football-juggle/pitch-v1.png','/legacy/life/football-juggle/box-poses-v1.png',
       '/legacy/life/football-juggle/stripe-ball-v1.png',
-      ...inFolder('/legacy/canvas/yinwei/assets',['chapter-leaf-preview-v2.png','chapter-reward-title-v2.png','directory-blue-v2.png','directory-gold-v2.png','mission-check-v2.png','mission-close-v2.png','mission-lock-v2.png','mission-logo-v2.png','mission-pin-v2.png','mission-practice-preview-v2.png','mission-question-v2.png','page-arrow-left-v2.png','page-arrow-right-v2.png','reward-badge-preview-v2.png','reward-exp-v2.png','reward-green-preview-v2.png','reward-wood-preview-v2.png','section-reward-title-v2.png','tab-main-v2.png','tab-story-v2.png','task-card-v2.png','task-pointer-v2.png']),
+      ...['chapter-leaf-preview','chapter-reward-title','directory-blue','directory-gold','mission-check','mission-close',
+        'mission-lock','mission-logo','mission-pin','mission-practice-preview','mission-question','page-arrow-left',
+        'page-arrow-right','reward-badge-preview','reward-exp','reward-green-preview','reward-wood-preview',
+        'section-reward-title','tab-main','tab-story','task-card','task-pointer']
+        .map(key=>'/legacy/canvas/yinwei/assets/'+key+'-v2.png'),
       '/legacy/life/profession-preview/stars-v1.png',
       ...inFolder('/legacy/UI/garage/race-demo',['track-v1.png','rival-car-v1.png','result-panel-v1.png','lightning-bubble-v1.png','countdown-disc-v1.png']),
       '/legacy/UI/spirit-learning/title-source-led-v1.png','/legacy/cinema/news-three-native-v1.png',

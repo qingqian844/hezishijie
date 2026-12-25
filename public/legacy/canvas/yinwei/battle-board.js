@@ -36,7 +36,7 @@
   }
   function drawFighter(c,person,avatar=person.avatar){
     const mask=person.loadout?.mask??person.kunta?.loadout?.mask;
-    if(!root.BoxKuntaCard?.paintMask?.(c,mask))root.BoxKuntaAppearance?.draw(c,avatar);
+    if(!root.BoxKuntaCard?.paintMask?.(c,mask,person.capMask??person.kunta?.capMask))root.BoxKuntaAppearance?.draw(c,avatar);
   }
   function figure(cls,person){
     const e=node('div',cls),fighter=cls.includes('tw-fighter'),body=fighter?node('div','tw-pose'):e;

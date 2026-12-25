@@ -82,7 +82,7 @@ export function createCamp({one,now,day,uuid,grant,event,write,items,getLiveActo
    state.camp={id:uuid(),status:'active',scene:'9',server:profile.server,day:slot.day,start:slot.start,end:slot.end,
     mode,startedAt:time,nextTurnAt:time,expiresAt:time+600000,turn:0,attacks:0,defends:0,focusUsed:false,
     target:{key:row.key,name:row.name,combat:{maxHp:row.maxHp,attackDamage:row.power},period:row.period,power:row.power},
-    combat:{attackDamage:combat.attackDamage},playerMaxHp:combat.maxHp,playerHp:combat.maxHp,enemyHp:row.maxHp,
+    combat:{attackDamage:combat.attackDamage,...(combat.capMask&&{capMask:combat.capMask})},playerMaxHp:combat.maxHp,playerHp:combat.maxHp,enemyHp:row.maxHp,
     rules,log:[],receipt:null};
   }else{
    const b=state.camp;

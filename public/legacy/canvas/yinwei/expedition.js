@@ -665,7 +665,7 @@
   const plan=guest=>{if(!blocked()&&!k.busy&&k.dojo.energy>=cost){classmate=guest;change('prepare');}};
   const actor=el('figure','ex-walker'),canvas=el('canvas');
   canvas.width=165;canvas.height=205;canvas.setAttribute('aria-label','我的昆塔');
-  root.BoxKuntaAppearance?.draw(canvas,k.avatar);
+  if(!root.BoxKuntaCard?.paintMask?.(canvas,k.loadout?.mask,k.capMask))root.BoxKuntaAppearance?.draw(canvas,k.avatar);
   actor.append(canvas,el('figcaption','',profile().name));scene.append(actor);
   const foeButton=button('',()=>plan(null),'ex-encounter',!allowed);
   foeButton.setAttribute('aria-label','挑战'+t.name+' · 第 '+t.depth+' 关');
@@ -1258,7 +1258,7 @@
   if(!arena||arena.key!==b.id){
    dropArena();app.replaceChildren();
    arena=root.BoxBattleBoard.arena({app,key:b.id,battleId:b.id,label:'隐卫探险 · '+t.area,art:t.arena,alt:data.habitats[t.scene]||'隐卫道场',
-    me:{name:profile().name,stamina:b.playerMaxHp,level:b.combat.level,avatar:k.avatar,loadout:b.ownedLoadout},
+    me:{name:profile().name,stamina:b.playerMaxHp,level:b.combat.level,avatar:k.avatar,loadout:b.ownedLoadout,capMask:b.combat.capMask},
     enemy:foe(t)});
    // Always derive the active artwork from the saved battle, not the
    // currently requested sign (which may be different after a reconnect).

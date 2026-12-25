@@ -140,7 +140,7 @@
   stopMotion();app.replaceChildren();
   const row=option(b.target.key);
   arena=root.BoxBattleBoard.arena({app,key:b.id,battleId:b.id,label:'隐卫训练营',art:'temple',alt:'练武场',
-   me:{name:profile().name,avatar:k.avatar,level:k.level,stamina:b.playerMaxHp,loadout:k.loadout},
+   me:{name:profile().name,avatar:k.avatar,level:k.level,stamina:b.playerMaxHp,loadout:k.loadout,capMask:b.combat.capMask},
    enemy:{name:row.name,level:1,stamina:row.maxHp,loadout:{mask:row.mask}}});
  }
  function animate(old,b){

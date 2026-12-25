@@ -23,6 +23,8 @@
   const known=item=>item&&(Object.hasOwn(art,item.itemId)||relics.has(item.itemId));
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
   const number=v=>Number.isSafeInteger(v)&&v>=0;
+  // The two hat masks are appearance overlays only, never equipment instances.
+  const faces=new Map([['貂蝉面具','diaochan'],['甄姬面具','zhenji']]);
   function validate(v){
     if(!v||!/^\d{1,9}$/.test(String(v.account))||v.rulesVersion!==1||!number(v.level)||v.level<1||v.level>31||!number(v.revision))return null;
     if(!v.stats||!['base','bonus','total'].every(group=>keys.every(key=>number(v.stats[group]?.[key])&&v.stats[group][key]<=100000)))return null;
@@ -32,7 +34,7 @@
     const valid=i=>known(i)&&typeof i.name==='string'&&i.name.length<=50;
     const item=i=>i===null||!!(valid(i)&&i.type!=='mask'&&!Object.hasOwn(masks,i.itemId));
     if(v.loadout.mask!=null&&!(valid(v.loadout.mask)&&isMask(v.loadout.mask)))return null;
-    if(v.capMask!==undefined&&(v.loadout.mask||!['貂蝉面具','甄姬面具'].includes(v.capMask)))return null;
+    if(v.capMask!==undefined&&(v.loadout.mask||!faces.has(v.capMask)))return null;
     if(!item(v.loadout.weapon)||!item(v.loadout.talisman)||!v.loadout.auxiliary.every(item))return null;
     if(!v.slots.every((s,i)=>s?.index===i&&typeof s.unlocked==='boolean'&&number(s.unlockLevel)&&item(s.item)))return null;
     return v;
@@ -43,11 +45,13 @@
   const maskSource=id=>id==='mask:zhangfei'?'/legacy/canvas/mall/assets/wear/custom/zhangfeii/s.png':
     '/legacy/canvas/yinwei/assets/kunta-equipment-v1/'+masks[id]+'.svg';
   const covered=new WeakSet();
-  function paintMask(canvas,item){
+  function paintMask(canvas,item,capMask){
     if(!canvas?.style)return false;
-    if(isMask(item)){
+    const hat=!item&&faces.get(capMask);
+    if(hat||isMask(item)){
+      const src=hat?'/legacy/canvas/mall/assets/wear/custom/'+hat+'/s.png':maskSource(item.itemId);
       if(!covered.has(canvas))canvas.getContext?.('2d')?.clearRect?.(0,0,canvas.width,canvas.height);
-      canvas.style.background='url("'+maskSource(item.itemId)+'") center / contain no-repeat';
+      canvas.style.background='url("'+src+'") center / contain no-repeat';
       covered.add(canvas);
       return true;
     }
@@ -190,7 +194,7 @@
     }
     holder.append(slots);const figure=node('div','social-card-kunta-figure');
     const a=root.BoxKuntaAppearance?.validate?.(appearance);let drawn=false;
-    if(a){const canvas=node('canvas','social-card-kunta-avatar');canvas.width=177;canvas.height=140;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','已保存的昆塔形象');if(paintMask(canvas,v?.loadout.mask)||root.BoxKuntaAppearance.draw(canvas,a)){figure.append(canvas);drawn=true;}}
+    if(a){const canvas=node('canvas','social-card-kunta-avatar');canvas.width=177;canvas.height=140;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',v?.capMask||'已保存的昆塔形象');if(paintMask(canvas,v?.loadout.mask,v?.capMask)||root.BoxKuntaAppearance.draw(canvas,a)){figure.append(canvas);drawn=true;}}
     if(!drawn)figure.append(node('div','social-card-kunta-silhouette'),node('span','','角色形象未设置'));
     for(const [slot,cls,title] of [['weapon','kunta-main-weapon','主武器'],['talisman','kunta-main-talisman','主法宝'],['mask','kunta-main-mask','面具']]){
       if(slot==='mask'&&!v?.loadout.mask)continue;

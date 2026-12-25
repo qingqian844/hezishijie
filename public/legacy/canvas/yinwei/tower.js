@@ -393,7 +393,7 @@
     arena=root.BoxBattleBoard.arena({app,key,battleId:b.id,label:'使命之塔战斗场',
       art:arenas[b.target.arena],alt:({classroom:'教室',citygate:'城门',palace:'宫殿',undersea:'海底'})[b.target.arena],
       me:{name:person?.name||profile()?.name||'我的昆塔',stamina:b.playerMaxHp,level:b.combat.level,
-        avatar:state.avatar||person?.kuntaAppearance,loadout:b.ownedLoadout},
+        avatar:state.avatar||person?.kuntaAppearance,loadout:b.ownedLoadout,capMask:b.combat.capMask},
       enemy:{...opponent(b.target),name:b.enemyName,stamina:b.enemyMaxHp}});
     return arena;
   }
