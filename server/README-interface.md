@@ -1520,3 +1520,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/parties?kind=public 的 topics 和 POST /api/parties/action 的 host.topic 增加「精灵联谊」，其他发布、报名、签到和计时规则不变。公共列表仍只显示主办信息和统计，不返回报名者或签到者名单。私人主题不接受此值。
 - 客户端只取唛唛好友与当前已同步场景中可见跟随精灵的交集，翻页时每页三位。看名片前复核所在站台、场景、时间和跟随者，再走场景原有 box:spiritinspect。双方仍使用实时 spirit-pair 的 meet 模式，经验、重复邀请与当日上限沿用 spirit_meet_results。派对不创建第二份奖励。
+
+### 第 565 批 · 每日礼包的三处领取状态
+
+- GET /api/online-gifts 及原领取结果中的 onlineGifts.sceneGifts 按 farm、spiritRoom、garage 给出当天本人的 streakDays 和 claimed。未进入为 0，claimed 仅表示普通档。沿用 onlineGifts.day 的北京时间日期，在同一事务内读 scene_gift_days 和 spirit_gift_days，不记在线、不增加到访、不返回他人状态。旧服务未附摘要时仍能打开各自面板。
+- 选择精灵后导航至自己的 spiritRoom，确认是同一登录者、站台及自家房间再打开 spirit-gifts，沿用 GET /api/spirits/gifts 和 POST /api/spirits/gifts/claim。回到在线页重新按日读取，过期的跳转不能打开另一位玩家或另一站台的面板。原三档时长、登录礼内容和奖励接口未变。

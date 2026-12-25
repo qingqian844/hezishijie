@@ -8,7 +8,7 @@ const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
  * never from a HTTP payload or client clock. One account has one verified lease.
  * Persisted totals survive a restart; a fresh boot epoch discards an old lease.
  */
-export function createOnlineGiftStore({db,one,run,transaction,now=Date.now,requireProfile,persist,grantSignInSeeds,getLiveActor,grantGrowth,grantNutrition,isDeploymentDraining}){
+export function createOnlineGiftStore({db,one,run,transaction,now=Date.now,requireProfile,persist,grantSignInSeeds,getLiveActor,grantGrowth,grantNutrition,isDeploymentDraining,sceneGiftProgress}){
   const bootEpoch=randomUUID();let closed=false;
   db.exec(`CREATE TABLE IF NOT EXISTS online_gift_days(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -78,6 +78,7 @@ export function createOnlineGiftStore({db,one,run,transaction,now=Date.now,requi
         canClaim:reached&&!claimed,status:claimed?'claimed':reached?'available':'waiting',claimId:claims.get(tier.id)??null};
     }
     return {profile:p,serverTime:time,onlineGifts:{day,timezone:R.timezone,revision:row?.revision??0,onlineMs,streakDays:streak(p.account,day),rules:R,
+      ...(sceneGiftProgress&&{sceneGifts:sceneGiftProgress(p.account,day)}),
       tiers:ONLINE_GIFT_TIERS.map(progress),daily:progress(DAILY_SIGN_IN),august:board(p.account,time)}};
   }
   const getOnlineGifts=account=>transaction(()=>view(profile(account),clock()));

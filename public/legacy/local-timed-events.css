@@ -40,6 +40,8 @@
 #timedEventsLayer .timed-more{top:328px;display:grid;grid-template-columns:52px 52px;gap:7px 6px;}
 #timedEventsLayer .timed-shortcut img{display:block;position:absolute;top:0;left:6px;width:40px;height:34px;margin:0;pointer-events:none;object-fit:contain;filter:drop-shadow(0 2px 1px #672f1f75);}
 #timedEventsLayer .timed-shortcut span{position:absolute;bottom:1px;left:0;width:100%;font:900 16px/18px "Microsoft YaHei",sans-serif;color:#8d240a;paint-order:stroke;-webkit-text-stroke:3px #fff4b0;text-shadow:none;pointer-events:none;}
+#timedEventsLayer .timed-shortcut[data-guide=nest] span{color:#246729;-webkit-text-stroke-color:#fff9d9;}
+#timedEventsLayer .timed-shortcut[data-claimed="1"]::after{content:'✓';position:absolute;right:0;top:0;background:#187d44;color:white;font:bold 15px/18px Arial;width:18px;border:1px solid #fff7cd;border-radius:50%;box-shadow:0 1px 2px #59340e77;}
 #timedEventsLayer .timed-shortcut[data-guide=garage] span{color:#283b8f;-webkit-text-stroke-color:#ddfaff;}
 #timedEventsLayer .timed-shortcut[data-guide=garage] img{filter:hue-rotate(-35deg);}
 #timedEventsLayer .timed-shortcut[data-guide=newcomer] img{filter:hue-rotate(30deg);}
@@ -166,6 +168,7 @@
 #timedEventsLayer > .timed-gift-overlay{display:grid;place-items:center;background:#321d1026;}
 #timedEventsLayer .timed-guide{position:relative;left:auto;top:auto;display:grid;place-items:center;}
 #timedEventsLayer .timed-guide-detail{padding:0 40px 30px;font:17px/1.65 "Microsoft YaHei",SimSun,sans-serif;color:#563412;text-align:center;}
+#timedEventsLayer .timed-room-progress{position:absolute;top:53px;left:20px;right:20px;color:#13623f;font-size:16px;font-weight:700;text-align:center;line-height:20px;}
 #timedEventsLayer .timed-guide-hint{position:absolute;bottom:73px;left:22px;right:22px;text-align:center;color:#9b2817;line-height:20px;}
 #timedEventsLayer .timed-guide-actions{position:absolute;bottom:32px;display:flex;gap:25px;}
 #timedEventsLayer .timed-guide-actions .timed-confirm{position:static;}

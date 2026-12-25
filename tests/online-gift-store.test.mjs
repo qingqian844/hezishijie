@@ -7,7 +7,8 @@ import {timedFixture} from './timed-events-fixture.mjs';
 test('three sequential timers, coin receipts and ordinary day-one bundle are distinct from the startup notice',()=>{
   const c=onlineGiftCatalog();assert.equal(c.rules,R);assert.deepEqual(c.tiers.map(t=>t.requiredOnlineMs),[600000,1800000,3600000]);
   assert.deepEqual(c.tiers.map(t=>t.intervalMs),[600000,1200000,1800000]);assert.deepEqual(c.tiers.map(t=>t.reward.coins),[200,500,1000]);
-  assert.equal(R.source.startupNoticeDelayIsRewardThreshold,false);assert.equal(R.rewardsAvailable,true);assert.equal(R.signInRewardsAvailable,true);assert.equal(R.source.normalizedThresholdsReconstructed,true);
+  assert.equal(R.source.startupNoticeDelayIsRewardThreshold,false);assert.equal(R.rewardsAvailable,true);assert.equal(R.signInRewardsAvailable,true);assert.equal(R.source.normalizedThresholdsReconstructed,false);
+  assert.match(R.source.thresholdsConfirmed,/5068[/]109840 .*10, 30 and 60 minutes/);
   assert.deepEqual(c.daily.reward,{seed:{id:'22000022',name:'爱心泡泡种子',quantity:2},item:{id:'60040001',name:'中瓶药水',quantity:1}});
   assert.equal(onlineGiftDay(Date.UTC(2026,9,5,16)),'2026-10-06');for(const time of [-1,NaN,Infinity,1.5,253402272000000])assert.throws(()=>onlineGiftDay(time),RangeError);
 });

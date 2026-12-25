@@ -44,6 +44,11 @@
   function checkOnline(next){
     if(!Number.isSafeInteger(next.onlineMs)||next.onlineMs<0||next.onlineMs>86400000||!Number.isInteger(next.streakDays)||next.streakDays<0)throw Error('在线时长暂时无法读取');
     const invalid=()=>{throw Error('在线礼包状态暂时无法读取');};
+    if(next.sceneGifts!==undefined)for(const {scene} of Object.values(SCENE_GIFTS)){
+      const gift=next.sceneGifts?.[scene];
+      if(!Number.isSafeInteger(gift?.streakDays)||gift.streakDays<0||typeof gift.claimed!=='boolean'||
+         gift.claimed&&!gift.streakDays)invalid();
+    }
     if(!Array.isArray(next.tiers)||next.tiers.length!==3||next.daily?.id!==DAILY||next.rules?.rewardsAvailable!==true||next.rules.signInRewardsAvailable!==true)invalid();
     for(const [i,id] of [...TIER_IDS,DAILY].entries()){
       const row=id===DAILY?next.daily:next.tiers.find(tier=>tier?.id===id);
@@ -170,6 +175,14 @@
     if(!next||!data.profile||String(data.profile.account)!==account||data.profile.server!==latest?.server||!Number.isFinite(data.serverTime)||!validDay(next.day)||next.timezone!=='Asia/Shanghai')throw Error('当前账号的领取状态暂时无法读取');
     if(sceneGift())checkBoard(next,data);else if(readsOnline()){
       checkOnline(next);
+      if(next.sceneGifts&&dayAt(data.serverTime)!==next.day)throw Error('请重新核对今天的礼包。');
+      if(state?.day===next.day&&state.sceneGifts){
+        for(const {scene} of Object.values(SCENE_GIFTS)){
+          const old=state.sceneGifts[scene],gift=next.sceneGifts?.[scene];
+          if(!gift||old.claimed&&!gift.claimed||old.streakDays&&old.streakDays!==gift.streakDays)
+            throw Error('请重新核对今天的礼包。');
+        }
+      }
       if((next.august||augustOpen)&&!augustBoard(next.august,next,data.serverTime))throw Error('八一登录日历暂时无法核对。');
     }else checkIce(next);
     if(Number.isInteger(latest?.revision)&&Number.isInteger(data.profile.revision)&&data.profile.revision<latest.revision)return false;
@@ -182,9 +195,11 @@
     // the next server tick changed the timer. A real state change redraws.
     const sameAugust=JSON.stringify(state?.august)===JSON.stringify(next.august);
     if(augustOpen&&!sameAugust)augustAsk=null;
-    const keepControls=readsOnline()&&sameAugust&&!busy&&state?.day===next.day&&state.streakDays===next.streakDays&&
+    const sameRooms=JSON.stringify(state?.sceneGifts)===JSON.stringify(next.sceneGifts);
+    const keepControls=readsOnline()&&sameRooms&&sameAugust&&!busy&&state?.day===next.day&&state.streakDays===next.streakDays&&
       [...TIER_IDS,DAILY].every(id=>giftRow(state,id).status===giftRow(next,id).status);
     state=next;lastDay=next.day;clockServer=data.serverTime;clockLocal=clock();lastInventory=bagSignature(data.profile);
+    if(guide?.progress)guide.progress.textContent=roomMessage(guide.item);
     if(sceneGift()&&state.claimed)tickets.delete(sceneKey(false));
     if(sceneGift()&&state.envoy?.claimed)tickets.delete(sceneKey(true));
     profile=root.BoxAPI.adopt?.(data.profile)||currentProfile()||data.profile;
@@ -297,12 +312,14 @@
     box.append(node('h2','timed-ice-title','系统提示'),transfer,node('p','timed-ice-message',(day===state.day?'':day+' ')+ '获得'+prize+'，已放入你的'+dest+'。'),confirm);
     modal.append(box);panel.append(modal);confirm.focus({preventScroll:true});
   }
-  // The clips show the side slots but not their destinations. These are
-  // directions to existing game actions, never extra claim endpoints.
+  // 5068/109840 and 7k7k/176422: the right shelf leads to the farm and
+  // nursery. Each gift stays on its own calendar and claim endpoint.
   const guides=[
-    {id:'farm',caption:'农场',title:'农场好礼送不停',scene:'farm',art:'UI/gui/gift.png',
+    {id:'farm',place:'农场',caption:'农场',title:'农场好礼送不停',scene:'farm',art:'UI/gui/gift.png',
       detail:'到自己的农场领今日种子。连续进入两天，还能多领一份苹果种子。',action:'去农场'},
-    {id:'garage',caption:'车库',title:'小车礼包来蛋蛋',scene:'garage',art:'UI/scene-gifts/star-gift-today-v1.png',
+    {id:'nest',place:'精灵小屋',caption:'精灵',title:'精灵小屋每日礼包',scene:'spiritRoom',art:'map/spirit/seedBaby.png',
+      detail:'回自己的精灵小屋领战斗药品。连续进小屋，明天还有好礼。',action:'去精灵小屋'},
+    {id:'garage',place:'车库',caption:'车库',title:'小车礼包来蛋蛋',scene:'garage',art:'UI/scene-gifts/star-gift-today-v1.png',
       detail:'到自己的跑跑车库，领取 500 能量和 1 把扳手。每天可领一次。',action:'去车库'},
     {id:'newcomer',caption:'新蛋',title:'新蛋上路',art:'UI/scene-gifts/ordinary-gift-today-v2.png',
       detail:'到新手手册里，跟着指引看盒报、买东西、戴帽子。首次完成练习有好礼！',action:'翻开手册'},
@@ -317,9 +334,15 @@
     (panel.querySelector('[data-guide="'+item.id+'"]')||panel).focus({preventScroll:true});
   }
   function guideMessage(message){guide.hint.textContent=message;}
+  function roomMessage(item){
+    const gift=state?.sceneGifts?.[item.scene];
+    if(!gift)return '';
+    if(!gift.streakDays)return '今天还没进过自家的'+item.place;
+    return '已连进 '+gift.streakDays+' 天 · 普通礼包'+(gift.claimed?'已领':'未领');
+  }
   function followGuide(item){
     if(guide?.item!==item||busy||successReceipt||!inContext())return;
-    const dest=item.scene;
+    const dest=item.scene,board=Object.keys(SCENE_GIFTS).find(key=>SCENE_GIFTS[key].scene===dest);
     if(!item.action)return;
     if(!dest){
       if(root.BoxGame?.mapPermission?.('home'))return guideMessage('请先回到岸上或离开客房，再翻开手册吧！');
@@ -334,15 +357,15 @@
     }
     const ticket={dest,who:account,server:currentProfile()?.server};
     close();
-    if(here){if(dest!=='home')open(dest+'-gifts');return;}
+    if(here){if(board)open(board);return;}
     // The scene loader closes panels again before committing. Only accept
     // this particular arrival, not a later visit or another player's room.
     handoff=ticket;
     const ok=root.BoxSocial.goHome({scene:dest,onReady(){
       if(handoff!==ticket)return;
       handoff=null;
-      if(dest!=='home'&&!layer&&initialized&&ticket.who===actor()&&ticket.server===currentProfile()?.server&&
-        currentScene()===dest&&ownScene())open(dest+'-gifts');
+      if(board&&!layer&&initialized&&ticket.who===actor()&&ticket.server===currentProfile()?.server&&
+        currentScene()===dest&&ownScene())open(board);
     }});
     if(ok===false&&handoff===ticket){
       handoff=null;open('online');
@@ -358,9 +381,11 @@
     const actions=node('div','timed-guide-actions');actions.append(back);
     if(item.action)actions.append(button(item.action,'timed-confirm',()=>followGuide(item)));
     box.append(node('h2','timed-ice-title',item.title),node('p','timed-guide-detail',item.detail),hint,actions);
+    const progress=node('p','timed-room-progress',roomMessage(item));
+    progress.setAttribute('role','status');box.append(progress);
     overlay.append(box);panel.inert=true;
     // Keep this dialog and its focus intact during the 15-second poll.
-    guide={item,hint,overlay};layer.append(overlay);back.focus({preventScroll:true});
+    guide={item,hint,overlay,progress};layer.append(overlay);back.focus({preventScroll:true});
   }
   function sideShelves(){
     panel.append(node('h3','timed-premium-title','密使\n特权卡'),node('h3','timed-more-title','更多礼包'));
@@ -374,6 +399,12 @@
       }else{
         const img=node('img');img.alt='';img.draggable=false;img.src='/legacy/'+item.art;
         entry.append(img,node('span','',item.caption));shelf.append(entry);
+        const progress=roomMessage(item);
+        if(progress){
+          entry.title=item.title+' · '+progress;
+          entry.setAttribute('aria-description',progress);
+          if(state.sceneGifts[item.scene].claimed)entry.dataset.claimed='1';
+        }
       }
     }
     panel.append(shelf);

@@ -7,7 +7,8 @@ export const ONLINE_GIFT_RULES=freeze({
     entry:'BigPackModule.as dailyGift_wwj.swf; shellModule.xml dailyGiftNotic_wwj.swf',
     observedMinutes:[1,10,13,22,30,61],firstThresholdRecovered:true,rewardContentsRecovered:true,
     startupNoticeDelaySeconds:3,startupNoticeDelayIsRewardThreshold:false,
-    thirdSequentialCountdownObserved:true,normalizedThresholdsReconstructed:true,
+    thirdSequentialCountdownObserved:true,normalizedThresholdsReconstructed:false,
+    thresholdsConfirmed:'5068/109840 (2012-08-11): 10, 30 and 60 minutes',
     reconstruction:['Shanghai midnight','verified WebSocket presence only; discard gaps over 20s and across restarts',
       'daily sign-in uses the observed day-one bundle on later days; no inferred premium multiplier']},
   reconstructed:true

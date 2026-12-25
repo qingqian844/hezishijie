@@ -157,3 +157,25 @@ test('梦想礼包中第二项库存超限或回执失败，回滚第一项及�
   const {viewer}=x.store.getDream(a).dream;
   assert.deepEqual(viewer.exchanged,[]);assert.equal(viewer.dreamValue,123);
 });
+
+test('每日礼包只显示本人今天的三处普通礼包，预览不记到访，跨日重算',t=>{
+  const x=calendar(t);
+  const status=(a=x.account)=>x.store.getOnlineGifts(a).onlineGifts.sceneGifts;
+  const empty={claimed:false,streakDays:0},first={claimed:false,streakDays:1};
+  const none={farm:empty,garage:empty,spiritRoom:empty};
+  assert.equal(x.store.sceneGiftProgress,undefined);
+  assert.deepEqual(status(),none);
+  x.enter('spiritRoom',x.other);
+  assert.deepEqual(status(),none);assert.deepEqual(status(x.other),none);
+  x.enter('spiritRoom');x.enter('farm');x.enter('garage');x.claim('garage-claimed','garage');
+  const before={farm:first,spiritRoom:first,garage:{...first,claimed:true}};
+  assert.deepEqual(status(),before);
+  x.restart();assert.deepEqual(status(),before);
+  assert.deepEqual(status(x.other),none);
+  x.advance(100);
+  assert.deepEqual(status(),none);
+  x.enter('spiritRoom');
+  assert.deepEqual(status(),{...none,spiritRoom:{streakDays:2,claimed:false}});
+  x.advance(2*dayMs);x.enter('spiritRoom');
+  assert.deepEqual(status(),{...none,spiritRoom:first});
+});

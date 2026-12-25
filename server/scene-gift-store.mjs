@@ -47,6 +47,14 @@ export function createSceneGiftStore({db,one,run,transaction,now,requireProfile,
   ) STRICT;`);
   const extra=(account,scene,day)=>one('SELECT * FROM scene_envoy_gifts WHERE account=? AND scene=? AND day=?',account,scene,day);
   const record=(account,scene,day)=>one(`SELECT * FROM ${calendar(scene)} WHERE account=? AND scene=? AND day=?`,account,scene,day);
+  // The daily panel can show ordinary claims without entering a room,
+  // paying a second reward, or looking up somebody else's home.
+  function sceneGiftProgress(account,day){
+    return Object.fromEntries(['farm',nursery,'garage'].map(scene=>{
+      const row=record(account,scene,day);
+      return [scene,{streakDays:row?.streak??0,claimed:!!row?.receipt}];
+    }));
+  }
   // Called inside savePosition. Reading a board, visiting a friend, signing
   // in or claiming a different gift must not add scene-entry days.
   function observeSceneEntry(p){
@@ -123,5 +131,5 @@ export function createSceneGiftStore({db,one,run,transaction,now,requireProfile,
       return {...view(p,scene,time),receipt,replayed:false};
     });
   }
-  return {observeSceneEntry,getSceneGifts,claimSceneGift};
+  return {observeSceneEntry,sceneGiftProgress,getSceneGifts,claimSceneGift};
 }

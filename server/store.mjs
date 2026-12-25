@@ -553,9 +553,9 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const mining=createMiningStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const teams=createTeamStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getLiveActor,getBattleRecord:id=>teamCombat?.teamBattleRecord(id)});
   const community=createCommunityStore({db,one,run,transaction,now,requireProfile,persist,resolveVisit:social.resolveVisit,countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,friendCharmCase:account=>garagePk?.friendCharmCase(account),getPublicKunta:account=>kunta?.getPublicKunta(account)??null});
-  const onlineGifts=createOnlineGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,getLiveActor,grantGrowth,grantNutrition,isDeploymentDraining});
-  const {observeSceneEntry,...sceneGifts}=createSceneGiftStore({
+  const {observeSceneEntry,sceneGiftProgress,...sceneGifts}=createSceneGiftStore({
     db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,grantGarageGift,getLiveActor,activeTrial});
+  const onlineGifts=createOnlineGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,getLiveActor,grantGrowth,grantNutrition,isDeploymentDraining,sceneGiftProgress});
   const yinweiMissions=createYinweiMissionStore({db,one,run,transaction,now,requireProfile,setSave,
     isKuntaBusy:account=>{if(kunta?.isKuntaBusy(account)||worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account))return true;const locked=one('SELECT d.data,d.status FROM yinwei_duel_locks l JOIN yinwei_duels d ON d.id=l.duel_id WHERE l.account=?',account);if(!locked)return false;const data=JSON.parse(locked.data);return data.rulesVersion===2&&['pending','active'].includes(locked.status)&&data.expiresAt>now();},
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account),

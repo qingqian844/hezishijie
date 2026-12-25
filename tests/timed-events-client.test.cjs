@@ -178,7 +178,7 @@ test('art provenance confirms installed hashes, fixed atlas and original crop-on
 
 test('侧栏只解释现有玩法；刷新保留焦点，关闭详情后回到原按钮',async()=>{
   const e=await setup().open(),layer=e.get('#timedEventsLayer'),doc=e.context.document;
-  assert.deepEqual(layer.querySelectorAll('.timed-shortcut').map(b=>b.textContent),['农场','车库','新蛋','小家']);
+  assert.deepEqual(layer.querySelectorAll('.timed-shortcut').map(b=>b.textContent),['农场','精灵','车库','新蛋','小家']);
   assert.ok(!layer.textContent.includes('暂未开放'));
   e.aria('农场好礼送不停说明').click();
   const back=e.button('返回'),go=e.button('去农场');
@@ -306,4 +306,64 @@ test('八一赠礼 · 周期外先确认，跨零点更新不能沿用原来的�
  e.button('开始七天重温').click();e.button('确定开始').click();
  const body=e.lastPost().options.body;assert.equal(body.day,day);assert.equal(body.start,null);assert.equal(body.streak,0);
  e.scene('5');e.lastPost().reject(Error('断线'));await settle();assert.equal(e.get('.august-panel'),null);
+});
+
+test('精灵小屋侧栏读本人进度，静默更新不丢焦点，回到自己的小屋才打开对应面板',async()=>{
+  const first={streakDays:1,claimed:false},claimed={...first,claimed:true};
+  const sceneGifts={farm:first,garage:claimed,spiritRoom:{streakDays:0,claimed:false}};
+  const e=await setup().open('online',online({sceneGifts}));
+  assert.equal(e.button('车库').dataset.claimed,'1');
+  assert.equal(e.button('农场').dataset.claimed,undefined);
+  assert.equal(e.button('精灵').dataset.claimed,undefined);
+  e.aria('精灵小屋每日礼包说明').click();
+  const back=e.button('返回'),go=e.button('去精灵小屋');
+  assert.equal(e.context.document.activeElement,back);
+  assert.match(e.get('.timed-room-progress').textContent,/今天还没进过自家的精灵小屋/);
+  go.focus();await e.refresh(online({sceneGifts:{...sceneGifts,spiritRoom:claimed}}));
+  assert.equal(e.context.document.activeElement,go);
+  assert.match(e.get('.timed-room-progress').textContent,/已连进 1 天.*普通礼包已领/);
+  assert.equal(e.button('精灵').dataset.claimed,'1');
+  let trip;
+  e.context.BoxSocial={goHome(v){trip=v;return true;},ownerForScene:()=>e.profile.account};
+  go.click();assert.equal(trip.scene,'spiritRoom');assert.equal(e.api.visible,false);
+  e.scene('spiritRoom');trip.onReady();trip.onReady();
+  assert.equal(e.api.mode,'spirit-gifts');assert.equal(e.requests.at(-1).url,'/api/spirits/gifts');
+  assert.equal(e.requests.length,3);assert.equal(e.lastPost(),undefined);
+  e.get('.timed-all-gifts').click();e.button('精灵').click();e.button('去精灵小屋').click();
+  assert.equal(e.api.mode,'spirit-gifts');assert.equal(e.requests.length,5);assert.equal(e.lastPost(),undefined);
+});
+test('访友时先回本人精灵小屋，客房或失效的回调不向旧房间请求或代领',async()=>{
+  for(const fail of ['owner','account','server','closed']){
+    const e=setup();e.scene('spiritRoom');
+    await e.open();let trip,owner='1002';
+    e.context.BoxSocial={goHome(v){trip=v;return true;},ownerForScene:()=>owner};
+    e.button('精灵').click();e.button('去精灵小屋').click();
+    assert.equal(trip.scene,'spiritRoom');
+    if(fail!=='owner')owner='1001';
+    if(fail==='account')e.setProfile({...e.profile,account:'1002'});
+    if(fail==='server')e.setProfile({...e.profile,server:20});
+    if(fail==='closed')e.emit('pagehide');
+    trip.onReady();assert.equal(e.requests.length,1);assert.equal(e.api.visible,false);
+  }
+});
+test('旧在线面板可不带场景摘要，错误的已领标记或天数不能覆盖面板',async()=>{
+  for(const row of [undefined,null,{claimed:true,streakDays:0},{claimed:1,streakDays:2},{claimed:false,streakDays:-2}]){
+    const e=await setup().open();const ok={streakDays:2,claimed:false};
+    await e.refresh(online({sceneGifts:{farm:ok,garage:ok,spiritRoom:row}}));
+    assert.equal(e.button('精灵').dataset.claimed,undefined);
+    assert.match(e.get('.timed-status').textContent,/状态暂时无法读取/);
+    assert.equal(e.lastPost(),undefined);
+  }
+});
+test('同日旧进度不抹掉已领，跨日新日历能清除昨天的礼包记号',async()=>{
+  const first={streakDays:1,claimed:false},sceneGifts={farm:first,garage:first,spiritRoom:{...first,claimed:true}};
+  const e=await setup().open('online',online({sceneGifts}));
+  assert.equal(e.button('精灵').dataset.claimed,'1');
+  const missing={...sceneGifts,spiritRoom:{streakDays:0,claimed:false}};
+  await e.refresh(online({sceneGifts:missing}));
+  assert.equal(e.button('精灵').dataset.claimed,'1');
+  assert.match(e.get('.timed-status').textContent,/核对今天/);
+  await e.refresh(online({day:'2026-10-07',sceneGifts:missing}),e.profile,TIME+86400000);
+  assert.equal(e.button('精灵').dataset.claimed,undefined);
+  assert.equal(e.get('.timed-status').hidden,true);
 });
