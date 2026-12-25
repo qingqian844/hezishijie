@@ -1342,7 +1342,7 @@
     }
     if(rule==='stationBasket'||rule==='envoy'&&['10254','10190','10080','10271','10273','10355'].includes(v)){
       const envoy=rule==='envoy';
-      if(!envoy&&(v!=='10044'||scene!=='1')||!journeyActor(target,envoy)||
+      if(!envoy&&(!['10044','10213','happy_game'].includes(v)||scene!=='1')||!journeyActor(target,envoy)||
          !(envoy?onEnvoyPage():$('#game2 iframe')?.getAttribute('src')===stationBasketUrl)||
          !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
       return locatePurchasedHat(v);
@@ -3473,7 +3473,7 @@
     stop();return openYinweiFrame(winterPage+(gold?'#gold':''),'元旦乐翻天',scene);
   }
   const stationTreeUrl='canvas/station-tree/index.html?v=video-535';
-  const stationBasketUrl='canvas/station-basket/index.html?v=video-423';
+  const stationBasketUrl='canvas/station-basket/index.html?v=video-597';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-546';
   const cupidUrl='canvas/cupid/index.html?v=video-483';
   function openCupid(){
@@ -3755,7 +3755,7 @@
       stop();return openYinweiFrame('canvas/gratitude-packets/index.html?v=video-548','抓感恩红包','3');
     }
     if(id==='stationWitch'&&scene==='1')return openEnvoy('witch');
-    if(id==='augustBasket'&&scene==='1'){stop();return openYinweiFrame(stationBasketUrl,'八一小篮筐','1');}
+    if(id==='augustBasket'&&scene==='1'){stop();return openYinweiFrame(stationBasketUrl,'限时盒帽篮','1');}
     if(id==='trailStart'&&scene==='1'||id==='trailGift'&&trailStops.includes(scene))return openTrailGift();
     if(id==='ghostEast'&&scene==='4'||id==='ghostCottage'&&scene==='nongshe'){
       stop();return openYinweiFrame('canvas/ghost-party/index.html?v=video-260','幽灵派对',scene);

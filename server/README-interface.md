@@ -1698,3 +1698,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/sports 的 sports.closing 返回北京时间零点毫秒值 day、8 月 16 至 20 日标记 original、是否已在车站领取过 started、当日物品 today 和第一件缺少的物品 next。后两项没有对应家具时为 null。生活目录保留 souvenirs 的三个旧编号，stationSouvenirs 增加 30020004、30020005，均使用永久纪念家具规则。
 - POST /api/sports/action 的 souvenir 接收 ticket、day、item、confirmed 为 true、requestId。以本人会话所在车站和仓库为准。gala_station_receipts 各自按账号与日期、物品、请求号去重。入仓和收据同事务，重放原单可跨日核对收据并返回当前状态。其他站台共享当日名额。报名、冠军礼和单场奖不能借用该单。
 - GET /api/summer 的 summer.books.gala.stationOnly 在原活动日期或已有车站记录时为 true。此时广场不可新领整套，旧单原样返回。无额外盒币、盒晶或积分变动。
+
+### 中央车站欢乐游戏帽（第 597 批）
+
+- GET /api/station-game-hat 和 POST /api/station-game-hat/action 沿用五角星帽的 start、claim、confirmed、requestId、ticket、windowStart。station.event 区分 station-game-hat 和 station-basket，票据绑定活动、本人、登录、站台和场次。只在中央车站本人在线时办理。每年北京时间 6 月 2 日 16 时整起，16 时 10 分关闭。个人重温每天最多开启一次，每人总共只能领取一次。
+- station_game_hats 单独保存六月的场次和原单。新领写入 10213，标记 game-hat-v1，禁止摆摊。旧 10213 或 happy_game 只记录原编号和 changed 为 false，不复制、不强制换装。原请求可跨过截止时间核对。八一五角星帽与七月密使体验仍读写各自的表。

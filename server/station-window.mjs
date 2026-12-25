@@ -1,4 +1,4 @@
-// Two independent ten-minute giveaways at the central station. Their live
+// Three independent ten-minute giveaways at the central station. Their live
 // dates, rewards, tickets and stored receipts never cross over.
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
@@ -10,8 +10,13 @@ const fields=['action','confirmed','requestId','ticket','windowStart'];
 
 export function createStationWindow({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining},
     {event,month,date,taken,summary=()=>({}),grant}){
-  const table=event==='station-trial'?'station_trials':'station_baskets';
-  const prefix=event==='station-trial'?'STATION_TRIAL_':'STATION_BASKET_';
+  const events=new Map([
+    ['station-trial',['station_trials','STATION_TRIAL_']],
+    ['station-basket',['station_baskets','STATION_BASKET_']],
+    ['station-game-hat',['station_game_hats','STATION_GAME_HAT_']]
+  ]);
+  if(!events.has(event))throw Error('车站活动尚未登记');
+  const [table,prefix]=events.get(event);
   const fail=(code,text,status=409)=>{throw new ApiError(status,prefix+code,text);};
   db.exec(`CREATE TABLE IF NOT EXISTS ${table}(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,

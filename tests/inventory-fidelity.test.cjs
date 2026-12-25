@@ -1042,3 +1042,29 @@ test('五色彩灯 · 五款盒帽的五幅图接齐八向，位于盒盖上且�
 test('绿色精灵帽 · 补绘五幅接齐八向，在背包手动佩戴',async()=>{
  await checkEventHat('10368','绿色精灵帽','life/field/green');
 });
+
+test('欢乐游戏帽 · 旧图名和 10213 共用原包的八张方向图，定位只选中背包格',async()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../public/legacy/canvas/mall/cap-packs.js'),'utf8');
+  for(const id of ['10213','happy_game']){
+    const e=setup({caps:[[id,'欢乐游戏帽',0,'Infinity','game-hat-v1']]},{hat:'default'},true);
+    vm.runInNewContext(source,e.context);await settle();
+    assert.equal(e.api.locateHat([id]),true);
+    const slot=e.nodes.get('#bpList').children[0];
+    assert.equal(slot.dataset.inventoryFound,id);
+    assert.match(slot.children[0].src,/happy_game\/s\.png$/);
+    const paths=new Set();
+    for(const [d,file] of ['s','se','e','ne','n','nw','w','sw'].entries()){
+      const view=e.api.describeHat(id,d);
+      assert.equal(view.id,id);assert.equal(view.attachmentRole,'head');
+      assert.equal(view.src,'canvas/mall/assets/wear/custom/happy_game/'+file+'.png');
+      assert.equal(view.imageFrame.view,'source-direction');assert.ok(view.seatFit&&view.showFoot&&view.showBody);
+      const png=fs.readFileSync(path.join(__dirname,'../public/legacy',view.src));
+      assert.equal(png.readUInt32BE(16),view.imageFrame.sourceWidth);
+      assert.equal(png.readUInt32BE(20),view.imageFrame.sourceHeight);
+      const old=e.api.describeHat('happy_game',d);
+      assert.deepEqual([view.left,view.top,view.width,view.mirror],[old.left,old.top,old.width,old.mirror]);
+      paths.add(view.src);
+    }
+    assert.equal(paths.size,8);assert.equal(e.requests.length,0);
+  }
+});

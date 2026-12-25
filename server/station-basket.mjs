@@ -1,21 +1,28 @@
-// Aug 1, 16:00–16:10, small basket at the central station (7k7k 504590).
-// 10044 is the unique 五角星帽 in config.xml. Only a new cap changes the bag.
+// The 2012 central station notices give different times and hats.
+// Keep the original August ledger and a separate June window.
 import {createStationWindow} from './station-window.mjs';
 
 export function createStationBasket(options){
-  const {get,write}=createStationWindow(options,{
-    event:'station-basket',month:8,date:1,taken:'你已在小篮筐领过五角星帽了。',
-    grant({profile},fail){
-      const id='10044',name='五角星帽',caps=profile.inventory.caps;
-      if(options.reserved(profile.account,id))fail('TRADE','请先收回市场上的五角星帽。');
-      const changed=!caps.some(row=>String(row[0])===id);
-      if(changed){
-        if(caps.length>=10000)fail('FULL','请先在背包里留一个盒帽位置。');
-        caps.push([id,name,0,'Infinity','basket-v1']);
-        options.persist(profile);
+  function gift(event,month,date,id,name,mark,ids=[id]){
+    return createStationWindow(options,{
+      event,month,date,taken:'你已在小篮筐领过'+name+'了。',
+      summary:()=>({event}),
+      grant({profile},fail){
+        const caps=profile.inventory.caps;
+        if(ids.some(key=>options.reserved(profile.account,key)))fail('TRADE','请先收回市场上的'+name+'。');
+        const owned=caps.find(row=>ids.includes(String(row[0])));
+        if(!owned){
+          if(caps.length>=10000)fail('FULL','请先在背包里留一个盒帽位置。');
+          caps.push([id,name,0,'Infinity',mark]);
+          options.persist(profile);
+        }
+        return {itemId:owned?String(owned[0]):id,name,changed:!owned};
       }
-      return {itemId:id,name,changed};
-    }
-  });
-  return {getStationBasket:get,stationBasketAction:write};
+    });
+  }
+  // The archive's 10213 uses the happy_game views in the handoff.
+  const june=gift('station-game-hat',6,2,'10213','欢乐游戏帽','game-hat-v1',['10213','happy_game']);
+  const august=gift('station-basket',8,1,'10044','五角星帽','basket-v1');
+  return {getStationBasket:august.get,stationBasketAction:august.write,
+    getStationGameHat:june.get,stationGameHatAction:june.write};
 }
