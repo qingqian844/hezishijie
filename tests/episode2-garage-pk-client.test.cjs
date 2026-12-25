@@ -180,3 +180,25 @@ test('赛车达人 · 战报只显示和北京时间、名次、数量相符的�
  for(const p of [{stars:31},{stars:0},{amount:11},{amount:4},{amount:6.2},{lit:1},{kind:'other'}])
   assert.equal(line({...row,...p},true,time),'');
 });
+
+test('寻找日光石 · 好友赛车在选车和结果页给本人提示，日期、代领人、奖品或数量不符则不显示',async t=>{
+ const f=await fixture(t);await settle();
+ f.advance(Date.parse('2034-08-23T12:00:00+08:00')-f.now());
+ const pk=await f.start();f.advance(pk.readyAt-f.now());
+ for(const breakIt of [r=>r.account=f.b,r=>r.sunStone.start--,r=>r.sunStone.year++,
+  r=>r.sunStone.itemId='12152',r=>r.sunStone.amount=2,r=>r.sunStone.after=-1,
+  r=>r.sunStone.full=1,r=>{r.sunStone.full=true;r.sunStone.amount=1;},r=>r.completedAt++]){
+  f.transform(v=>{breakIt(v.garagePk.history[0].receipt);return v;});
+  await f.e.api.refresh();assert.equal(f.e.get('.garage-sun-result'),null);
+ }
+ f.transform(null);await f.e.api.refresh();await f.r.api.refresh();
+ for(const side of [f.e,f.r]){
+  const receipt=side.api.pk.receipt;
+  assert.equal(receipt.account,side.profile.account);
+  const note=side.get('.garage-sun-result');assert.ok(note);
+  assert.equal(note.querySelector('strong').textContent,receipt.sunStone.amount?'日光石 +1':'本场未找到');
+  assert.equal(side.profile.inventory.items.filter(row=>row[1]==='12151').length,receipt.sunStone.after);
+  assert.equal(side.get('.garage-pk-flowers'),null);
+ }
+ assert.equal(f.writes().length,2);
+});

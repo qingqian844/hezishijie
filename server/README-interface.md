@@ -1547,3 +1547,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/bean-story 读取当前角色的 profile 与 bean。bean 包含 account、server、scene、step、marks、claw、revision、ticket、claimed、keys。step 从 0 到 5，依次是绿洲找豆、妞妞小庄、BOX 乐园画妆、游戏大棚下爪、安慰、尾声。claimed 和 keys 取自 dream_maps，分别表示是否领过和剩余把数。读取手册不发奖。
 - POST /api/bean-story/action 只收 requestId、ticket、action 及本步字段。field(plots) 选两株，picnic(bag) 找袋子，paint(spot,tool) 每个位置记一笔，comfort(gift) 收尾。服务端核对会话、实时位置、本人站台、进度和当步条件。bean_story 按账号与步骤唯一，重复请求只返回本人原收据，不改资料。没有单独的下爪、跳关或发钥匙指令。
 - POST /api/arcade/action 在所有妆点完成后第一次受理新下爪时，将 caught 和进度写入同一个事务。已领当日水果的练习与空爪也算，旧收据重放不算。停留在安慰一步时 arcade.followRabbit 为 true。领钥匙、更新羊皮卷和写入尾声收据同成同败。旧谜题做了一半可直接接新故事，领过或已用过钥匙都不会补发。
+
+### 好友赛车日光石（第 570 批）
+
+- 沿用 /api/garage/pk。只在日光石当期的好友完赛收据内给本人返回 receipt.sunStone，含 year、start、end、itemId、amount、full、after。用 readyAt 判断日期，时间为毫秒。amount 为 0 或 1，after 是当场结算后的普通日光石数量，非实时背包总数。没有单独抽取或支付指令。既有完赛收据不追授。
+- 服务器以本场编号和各自账号固定本机抽取结果。PK 完赛、两张私人收据、背包和任务在同一事务中落库。奖励用单件普通道具 12151，七大大只处理普通未堆叠记录。背包满且本场命中时 full 为 true 且 amount 为 0，允许两车正常结算。

@@ -131,3 +131,20 @@
 }
 #garagePKLayer .garage-pk-flowers strong{display:block;font-size:23px}
 #garagePKLayer .garage-pk-flowers span{display:block;color:#69421b;font-size:16px;line-height:25px}
+
+#garagePKLayer .garage-sun-result,#garagePKLayer .garage-sun-invite{
+ position:absolute;box-sizing:border-box;text-align:center;
+ border:4px solid #fffbd7;border-radius:26px;box-shadow:0 0 0 4px #b7481b,0 8px #8d361d,inset 0 0 0 2px #ffc337;
+ background:radial-gradient(ellipse at 50% 44%,#fffde3 22%,#ffe18e 68%,#ffae4c);color:#872c13;
+ font:bold 22px/1.35 "Microsoft YaHei",sans-serif;text-shadow:0 1px #fff
+}
+#garagePKLayer .garage-sun-invite{left:20px;top:75px;width:160px;padding:8px 3px 12px;font-size:19px}
+#garagePKLayer .garage-sun-invite:before,#garagePKLayer .garage-sun-result i{
+ content:'';display:block;margin:0 auto;background:url('UI/item/12151.svg') center/contain no-repeat;width:72px;height:72px
+}
+#garagePKLayer .garage-sun-invite span{display:block;font-size:14px;line-height:23px}
+#garagePKLayer .garage-sun-result{left:-226px;top:38px;width:200px;padding:14px 4px}
+#garagePKLayer .garage-sun-result i{width:106px;height:106px}
+#garagePKLayer .garage-sun-result strong{display:block;font-size:23px}
+#garagePKLayer .garage-sun-result span{display:block;font-size:17px;line-height:31px}
+#garagePKLayer .garage-sun-result small{display:block;font-size:14px}

@@ -732,7 +732,7 @@
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
     ...['shuicong','huoji','fengmi','tudou'].map((id,i)=>[String(12055+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12108','life/yard/fruit.svg'],['12139','life/yard/honey.svg'],
-    ...['yellowStar','12124','12067','16025','12102','12137','16029','16024','12121','16012','16023','12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
+    ...['yellowStar','12151','12124','12067','16025','12102','12137','16029','16024','12121','16012','16023','12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
     ...['xiaolibocai','mamahayu','mumilongguo'].map((id,i)=>[String(12041+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12053','UI/item/charge-card.svg'],['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-invisible.svg'],
     ['16010','UI/item/magic-camera.svg'],
@@ -893,6 +893,7 @@
       if(kind==='items'&&growthNotes.has(id))item.description=growthNotes.get(id);
       if(kind==='items'&&pearlNotes.has(id))item.description=pearlNotes.get(id);
       if(kind==='items'&&id==='16029')item.description='打开蜂王卡，选一件礼物。小家蜂巢或盒子广场的蜂王处可兑换。';
+      if(kind==='items'&&id==='12151')item.description='梦境解除魔咒 · 集齐 5 颗留给菠菜，或卖给火焰山的七大大，每颗 200 盒币。';
       if(kind==='items'&&id==='12139')item.description='戴小蜜蜂帽给朋友家的小花授粉获得。1 罐蜂蜜可换 1 张蜂王卡。';
       if(kind==='items'&&id==='12108')item.description='请朋友给自家小花授粉，再摘果实。2 颗果实可换 1 张蜂王卡。';
       if(kind==='items'&&id==='16025')item.description='敌方能量中心圈油获得。可以回本队营地加油，或到火焰山卖给七大大，每桶 10 盒币。';

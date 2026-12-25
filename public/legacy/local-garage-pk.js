@@ -51,6 +51,11 @@
     Number.isSafeInteger(total)&&total>=amount&&amount===pk.reward?.[key]&&total===pk.reward[key+'Total'];
   });
  }
+ function sunWeek(ms){
+  if(!Number.isSafeInteger(ms))return false;
+  const d=new Date(ms+28800000);
+  return d.getUTCFullYear()>=2012&&d.getUTCMonth()===7&&d.getUTCDate()>=23&&d.getUTCDate()<=29;
+ }
  function checkedPK(pk,terms=data?.contest){
   if(!pk||!participant(pk)||typeof pk.pkId!=='string'||pk.sourceKind!=='friend-pk'||pk.server!==bound.server||pk.scene!=='garage'||pk.garageOwner!==bound.owner||(!LIVE.has(pk.status)&&!FINAL.has(pk.status)))return false;
   if((pk.rulesVersion===contestVersion)!==(pk.contest===true)||pk.contest&&!contestTerms(terms))return false;
@@ -58,6 +63,15 @@
    if(!Array.isArray(pk.racers)||pk.racers.length!==2||new Set(pk.racers.map(row=>row.account)).size!==2||!pk.racers.every(row=>[pk.challenger.account,pk.recipient.account].includes(row.account)&&typeof row.car?.instanceId==='string'&&Number.isFinite(row.durationMs)&&row.durationMs>0)||!Number.isFinite(pk.startsAt)||!Number.isFinite(pk.readyAt))return false;
   }
   if(pk.status==='completed'&&(!pk.result||!Array.isArray(pk.result.placements)||pk.result.placements.length!==2||!pk.result.placements.every(row=>pk.racers.some(racer=>racer.account===row.account)&&['won','lost','draw'].includes(row.outcome))))return false;
+  if(pk.receipt?.sunStone!==undefined){
+   const r=pk.receipt,s=r.sunStone;
+   if(pk.status!=='completed'||r.account!==bound.actor||r.pkId!==pk.pkId||r.completedAt!==pk.readyAt||
+      r.outcome!==pk.result.placements.find(v=>v.account===bound.actor)?.outcome||
+      !sunWeek(r.completedAt)||!s||s.itemId!=='12151'||s.year!==new Date(r.completedAt+28800000).getUTCFullYear()||
+      s.start!==Date.UTC(s.year,7,23)-28800000||s.end!==Date.UTC(s.year,7,30)-28800000||
+      ![0,1].includes(s.amount)||typeof s.full!=='boolean'||s.amount&&s.full||
+      !Number.isSafeInteger(s.after)||s.after<s.amount||s.after>10000)return false;
+  }
   if(pk.receipt?.flowers!==undefined){
    const r=pk.receipt,f=r.flowers;
    if(pk.status!=='completed'||r.account!==bound.actor||r.pkId!==pk.pkId||r.completedAt!==pk.readyAt||
@@ -79,6 +93,7 @@
   if(state.version===versionFloor&&(result.serverTime<acceptedTime||serial<acceptedSerial))return false;
   if(state.current&&!checkedPK(state.current,state.contest))throw Error('比赛房间资料无效，请重新读取');
   const done=trackedId&&state.history.find(row=>row.pkId===trackedId&&row.status==='completed');
+  if(done?.receipt?.sunStone!==undefined&&!checkedPK(done,state.contest))throw Error('日光石收据不匹配，请重新读取');
   if(done?.contest&&!checkedPK(done,state.contest))throw Error('声望赛结算记录不匹配，请重新读取');
   if(result.profile?.account!==bound.actor||!adopt(result.profile))return false;
   versionFloor=state.version;acceptedTime=result.serverTime;acceptedSerial=serial;data=state;clockAt=result.serverTime;clockTick=localClock();failed=false;notice='';
@@ -176,6 +191,11 @@
   const supported=contestTerms(data?.contest);
   if(target.confirmContest&&supported)return confirmContest();
   panel.append(node('p','garage-pk-intro','挑战 '+target.name+' 的 '+target.car.name),node('p','garage-pk-free',supported?'友谊赛免费 · 声望赛完赛后发起人消耗 2 把扳手':'友谊赛 · 免费参加'));
+  if(data&&sunWeek(Math.floor(serverTime()))){
+   const sign=node('aside','garage-sun-invite');
+   sign.append(node('b','','寻找日光石'),node('span','','8 月 23 日至 29 日'),node('span','','好友完赛有机会获得'));
+   panel.append(sign);
+  }
   const grid=node('div','garage-pk-cars');grid.setAttribute('aria-label','选择我的赛车');
   for(const car of ownCars){const tile=button('garage-pk-car-option'+(selected===car.instanceId?' selected':''),'',()=>{selected=car.instanceId;render();});tile.dataset.instanceId=car.instanceId;tile.setAttribute('aria-label','选择赛车：'+car.name);tile.setAttribute('aria-pressed',String(selected===car.instanceId));if(car.image)tile.append(image(car.image,'garage-pk-car-image',car.name,car.paintId,car.charmId));tile.append(node('strong','',car.name),node('span','','LV '+car.level));grid.append(tile);}
   panel.append(grid);if(!ownCars.length)panel.append(node('p','garage-pk-empty',carController?'正在读取我的赛车……':'你的车库还没有赛车'));
@@ -249,6 +269,15 @@
   sheet.append(node('h3','','比赛结果'),node('strong','garage-pk-rank',mine.outcome==='draw'?'平局':mine.outcome==='won'?'获胜 · 第 '+mine.place+' 名':'第 '+mine.place+' 名'),node('p','garage-pk-participated',pk.contest?'能量 +'+pk.reward.energy+' · 声望 +'+pk.reward.reputation+(pk.fee.wrenches?' · 扳手 −'+pk.fee.wrenches:''):'参与完成'),node('p','garage-pk-result-times',pk.racers.map(racer=>racer.name+'  '+(racer.durationMs/1000).toFixed(2)+'秒').join('\n')),button('garage-pk-result-ok','返回车库',returnGarage));
   if(pk.receipt){
    const r=pk.receipt;
+   if(r.sunStone){
+    const s=r.sunStone,gem=node('aside','garage-sun-result');
+    gem.setAttribute('aria-label','寻找日光石');gem.setAttribute('role','status');
+    gem.append(node('b','','寻找日光石'),node('i',''),
+     node('strong','',s.full?'背包已满':s.amount?'日光石 +1':'本场未找到'),
+     node('span','','完赛时共 '+s.after+' 颗'),
+     node('small','',s.full?'下次比赛前请整理背包':'本机 · 每人一半机会'));
+    sheet.append(gem);
+   }
    if(r.flowers){
     const note=node('aside','garage-pk-flowers');
     note.setAttribute('aria-label','勇夺小红花');

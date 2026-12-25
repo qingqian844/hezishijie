@@ -42,7 +42,7 @@
     return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   }
   function picture(id){
-    if(id==='16025'||id==='12121'||id==='12126'){
+    if(id==='16025'||id==='12121'||id==='12126'||id==='12151'){
       const icon=el('img');icon.src='../../UI/item/'+id+'.svg';icon.width=54;icon.height=54;icon.alt='';return icon;
     }
     const index=Number(id)-12045;

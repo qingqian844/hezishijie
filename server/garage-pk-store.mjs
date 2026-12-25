@@ -1,3 +1,4 @@
+import {sunWeek,sunRaceDrop,stoneRow} from './sun-stones.mjs';
 import {drawRaceFlowers} from './garage-flowers.mjs';
 import {CONTEST,canContest,settleContest} from './garage-pk-contest.mjs';
 import {drawFriendCharm,readCharmCase,FRIEND_CHARMS} from './garage-charms.mjs';
@@ -55,12 +56,14 @@ export function createGaragePkStore({talent,garage,db,one,run,transaction,requir
    receipt.charm=drawFriendCharm(friendCharmCase(account));
    const flowers=drawRaceFlowers(time);
    if(flowers)receipt.flowers=flowers;
+   if(sunWeek(time))receipt.sunStone=sunRaceDrop(time,row.pk_id,account,actor(account).inventory.items);
    if(talent)receipt.summer=talent.race(account,row.pk_id,time,outcome!=='lost',true);
    run('INSERT INTO garage_pk_completions VALUES(?,?,?,?,?,?)',row.pk_id,account,opponent.account,receipt.id,JSON.stringify(receipt),time);
   }
   // Both completions must exist before either hook validates the same DB.
   for(const account of people(row)){
    const profile=actor(account),receipt=JSON.parse(one('SELECT detail FROM garage_pk_completions WHERE pk_id=? AND account=?',row.pk_id,account).detail);
+   if(receipt.sunStone?.amount)profile.inventory.items.push(stoneRow());
    const result=onCarPk(profile,{pkId:row.pk_id,receiptId:receipt.id,opponentAccount:receipt.opponent});
    if(result&&typeof result.then==='function')throw new TypeError('Garage PK completion hook must be synchronous');
    persist(profile);

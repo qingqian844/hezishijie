@@ -1,49 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
-import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
+import {drivers} from './helpers/garage-event.mjs';
+import {activityApi} from './helpers/scene-activity.mjs';
 import {createStore} from '../server/store.mjs';
 import {flowerRound} from '../server/garage-flowers.mjs';
 import client from './helpers/garage-client-harness.cjs';
 
 const may=Date.parse('2027-05-09T00:00:00+08:00'),summer=Date.parse('2027-07-04T00:00:00+08:00'),day=86400000;
-function drivers(t,time=may){
- let drain=false;
- const g=sceneActivity(t,{getPresence:id=>g.actors.get(id),isDeploymentDraining:()=>drain});
- const {actors,tick,store,now,db}=g;
- tick(time-now());
- function go(p,server=1,host=p){
-  p.visit('garage',server);store.savePosition(p.account,{scene:'garage',server,visitOwner:host.account});
-  Object.assign(actors.get(p.account),{owner:host.account,online:true,authenticated:true});
- }
- function add(name){
-  const p=g.player(name,'garage');go(p);
-  const act=body=>store.garageAction(p.account,body,p.context);
-  const car=act({action:'claimStarter'}).garage.cars[0].instanceId;
-  const read=()=>store.getGarageRanks(p.account,p.context);
-  const flowers=()=>read().flowers;
-  const publish=(visible,book=flowers())=>({action:'flowerVisibility',visible,start:book.start,rankServer:book.server,version:book.version});
-  const pk=()=>store.getGaragePk(p.account).garagePk;
-  return Object.assign(p,{act,car,read,flowers,publish,pk});
- }
- function friends(a,b){store.respondFriend(b.account,store.requestFriend(a.account,b.account).request.id,'accept');}
- const a=add('五月小车手'),b=add('花圃车手');friends(a,b);
- function race(server=1,contest=false,x=a,y=b){
-  go(x,server,y);go(y,server);
-  const play=(p,body)=>store.garagePkAction(p.account,{requestId:randomUUID(),expectedVersion:p.pk().version,...body,...(contest&&{contest:true})});
-  const {pk}=play(x,{action:'invite',garageOwner:y.account,ownCarInstanceId:x.car,opponentCarInstanceId:y.car});
-  return play(y,{action:'accept',pkId:pk.pkId}).pk;
- }
- function finish(pk,later=0){
-  tick(pk.readyAt-now()+later);store.sweepGaragePk();
- }
- function run(server=1,contest=false,x=a,y=b){
-  const pk=race(server,contest,x,y);finish(pk);go(x,server);
-  return pk;
- }
- return {...g,go,add,friends,a,b,race,finish,run,pause:v=>drain=v};
-}
-
 test('小红花 · 北京时间五月车展和暑期二次开幕，两个活动各自统计',t=>{
  assert.equal(flowerRound(Date.parse('2012-07-06T00:00:00Z')),null);
  for(const [start,season,days] of [[may,'may',14],[summer,'summer',42]]){
@@ -52,7 +15,7 @@ test('小红花 · 北京时间五月车展和暑期二次开幕，两个活动�
   for(const at of [start,end-1])assert.deepEqual(flowerRound(at),{start,end,season,year:2027});
   assert.equal(flowerRound(end),null);
  }
- const {a,b,go,run,tick,now}=drivers(t);
+ const {a,b,go,run,tick,now}=drivers(t,may);
  run();a.act(a.publish(true));const first=a.flowers();
  assert.ok(first.active);assert.equal(b.flowers().rows.length,1);
  tick(may+14*day-now());
@@ -122,7 +85,7 @@ test('小红花 · 按真正冲线时刻，压线前完赛延迟结算仍有效�
 });
 
 test('小红花 · 未完赛、好友断线和第二人落库失败不留单边奖励',t=>{
- const {a,b,race,store,db,actors,go,finish,tick,now}=drivers(t);
+ const {a,b,race,store,db,actors,go,finish,tick,now}=drivers(t,may);
  const first=race();
  assert.throws(()=>a.flowers(),{code:'GARAGE_RANK_ROOM'});
  assert.equal(b.flowers().personal.points,0);
@@ -144,7 +107,7 @@ test('小红花 · 未完赛、好友断线和第二人落库失败不留单边�
 });
 
 test('小红花 · HTTP 只允许本人公开或撤下本服当期成绩，声望榜另行确认',async t=>{
- const x=drivers(t),{a,b,go,run,pause}=x,req=await activityApi(t,x);
+ const x=drivers(t,may),{a,b,go,run,pause}=x,req=await activityApi(t,x);
  const get=p=>req(p,'garage/ranks'),post=q=>req(a,'garage/action',q);
  assert.equal((await post(a.publish(true))).code,'GARAGE_FLOWER_SCORE');
  run(1,true);
@@ -179,7 +142,7 @@ test('小红花 · HTTP 只允许本人公开或撤下本服当期成绩，声�
 });
 
 test('小红花 · 同分先达成者在前，拉黑后双方互隐，访客不能获取另一人的收据',t=>{
- const {run,store,db,a,b,go,add,friends}=drivers(t);
+ const {run,store,db,a,b,go,add,friends}=drivers(t,may);
  const c=add('后来的车手');friends(a,c);
  run();run(1,false,a,c);
  // Equalise the random draws of two real, completed races in this isolated database.
@@ -201,7 +164,7 @@ test('小红花 · 同分先达成者在前，拉黑后双方互隐，访客不�
 });
 
 test('小红花 · 本人车库排行榜切换、取消、显示和退出，旧按钮和错账都不能代点',async t=>{
- const x=drivers(t),{a,store,run}=x;run();
+ const x=drivers(t,may),{a,store,run}=x;run();
  let corrupt=false;
  const ui=client.createGarageHarness({profile:a.profile(),now:x.now,advance:x.tick,
   request:(path,options)=>{
