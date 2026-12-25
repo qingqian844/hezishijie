@@ -182,7 +182,8 @@ test('三国面具跟随穿戴显示，卸下会清空复用画布，不生成�
  const e=projection(),dto=await canonical();
  const {masks}=await import('../server/kunta-masks.mjs');
  const gear=masks[0];
- for(const [capMask,id] of [['貂蝉面具','diaochan'],['甄姬面具','zhenji']]){
+ const {hatMasks,generals}=await import('../server/three-masks.mjs');
+ for(const {name:capMask,id} of [...hatMasks,...generals]){
   const decorated={...dto,capMask};
   assert.ok(e.api.render(e.holder,decorated,avatar));
   const c=e.holder.querySelector('canvas');

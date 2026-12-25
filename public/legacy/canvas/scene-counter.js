@@ -8,7 +8,7 @@
     const anchor=start&&{account:start.account,server:start.server,scene:start.scene};
     const $=id=>document.getElementById(id),list=$('list'),nav=$('nav'),hint=$('hint');
     const controller=new AbortController();
-    let closed=false,pending=false,confirming=false,source=null,queued=false;
+    let closed=false,pending=false,confirming=false,source=null,queued=false,awaitingReceipt=false;
     const same=p=>!!anchor&&p?.account===anchor.account&&p?.server===anchor.server&&p?.scene===anchor.scene;
     const relevant=()=>!closed&&same(host.BoxAPI?.getProfile?.())&&host.BoxScenes?.current===anchor.scene;
     function el(tag,text,cls){
@@ -37,7 +37,9 @@
     function changed(){
       if(!relevant()){go();return;}
       const p=host.BoxAPI.getProfile();
-      if(!source||p.revision<=source.profile.revision||JSON.stringify(watch(p))===JSON.stringify(watch(source.profile)))return;
+      // A live balance update can arrive just after a lost purchase reply.
+      // Keep the original request available until the user checks or refreshes.
+      if(awaitingReceipt||!source||p.revision<=source.profile.revision||JSON.stringify(watch(p))===JSON.stringify(watch(source.profile)))return;
       if(pending||confirming)queued=true;else load();
     }
     function keys(e){
@@ -60,11 +62,11 @@
     // confirmations alone. A newer action or page invalidates the old response.
     let polling=false;
     async function poll(snapshot,compare){
-      if(polling||pending||confirming||source!==snapshot||!relevant())return;
+      if(polling||awaitingReceipt||pending||confirming||source!==snapshot||!relevant())return;
       polling=true;
       try{
         const data=await root.BoxAPI.request(path,{method:'GET',signal:controller.signal,adoptProfile:false});
-        if(pending||confirming||source!==snapshot||!relevant())return;
+        if(awaitingReceipt||pending||confirming||source!==snapshot||!relevant())return;
         if(!same(data?.profile)||!Number.isSafeInteger(data.profile.revision)||!Array.isArray(data.profile.inventory?.items)||
           !verify(data,undefined,same))throw Error('进度未核对上');
         if(compare(data)){source=data;render();}
@@ -75,7 +77,7 @@
     }
     async function load(body,keep){
       if(!relevant()||pending)return;
-      queued=false;pending=true;confirming=false;
+      queued=false;pending=true;confirming=false;awaitingReceipt=false;
       if(!body||!keepWhileSending){
         note(body?'正在核对背包和收据…':'正在查看背包…');
         list.replaceChildren();nav.replaceChildren();
@@ -96,9 +98,9 @@
         queued=false;
         if(!relevant())return;
         note(e.message||'请检查连接。',true);
-        const retry=body&&(!e.status||e.status>=500);
-        list.replaceChildren(el('p',retry?'结果待确认。查收同一张收据不会重复扣除。':'本次没有确认，请刷新后再试。','check'));
-        nav.replaceChildren();if(retry)button(nav,'核对收据',()=>load(body));
+        awaitingReceipt=!!body&&(!e.status||e.status>=500);
+        list.replaceChildren(el('p',awaitingReceipt?'结果待确认。查收同一张收据不会重复扣除。':'本次没有确认，请刷新后再试。','check'));
+        nav.replaceChildren();if(awaitingReceipt)button(nav,'核对收据',()=>load(body));
         button(nav,'刷新',()=>load());button(nav,'返回',()=>go(),'quiet');
       }finally{
         pending=false;if(queued&&!confirming&&relevant())load(undefined,hint.textContent);

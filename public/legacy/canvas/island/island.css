@@ -206,16 +206,23 @@ main:has(.sport-link) h1:before{float:left;margin:6px 10px 0 0}
 #list.lights-hats article{background:linear-gradient(165deg,var(--sky),#fffcf1 46%,#fff4d9);border-color:var(--rim)}
 .lights-hats span{background:var(--rim);padding:0 6px;min-width:126px;white-space:nowrap;text-align:center;line-height:23px;font-size:14px}
 .lights-hats strong{color:var(--rim)}
-#nav.ant-nav .masks-tab{background:linear-gradient(#ba395d,#831f45);border-color:#73183a;color:#fff}
+#nav.ant-nav .masks-tab,#nav.hat-nav .masks-tab{background:linear-gradient(#ba395d,#831f45);border-color:#73183a;color:#fff}
 #nav.ant-nav:has(button:nth-child(15)) button:not(.prince-link,.sport-link,.school-link,.girls-link),
 #nav.hat-nav:has(button:nth-child(11)) button{font-size:14px;padding-inline:4px}
 #list.masks-hats{grid-template-columns:repeat(2,minmax(0,322px));justify-content:center;gap:23px}
-#list.masks-hats article{--rim:#94244c;--tint:#ffaab9;grid-template-rows:23px 94px 28px 21px 19px 28px 42px;
+#list:is(.masks-hats,.heroes-hats) article{--rim:#94244c;--tint:#ffaab9;grid-template-rows:23px 94px 28px 21px 19px 28px 42px;
  gap:2px;background:linear-gradient(165deg,var(--tint),#fffdf1 51%,#fff0d9);border-color:var(--rim)}
-#list.masks-hats article:nth-child(2){--rim:#34578e;--tint:#89d8ff}
-.masks-hats span{background:var(--rim);line-height:23px}
-.masks-hats .swatch{height:94px}
-.masks-hats strong,.masks-hats small{color:var(--rim)}
-.masks-hats small{font-weight:bold;font-size:15px}
-.masks-hats del{font-size:15px}
+#list:is(.masks-hats,.heroes-hats) article:nth-child(2){--rim:#34578e;--tint:#89d8ff}
+:is(.masks-hats,.heroes-hats) span{background:var(--rim);line-height:23px}
+:is(.masks-hats,.heroes-hats) .swatch{height:94px}
+:is(.masks-hats,.heroes-hats) strong,:is(.masks-hats,.heroes-hats) small{color:var(--rim)}
+:is(.masks-hats,.heroes-hats) small{font-weight:bold;font-size:15px}
+:is(.masks-hats,.heroes-hats) del{font-size:15px}
 .masks-hats button{min-width:185px}
+#list.heroes-hats article:nth-child(3){--rim:#683e8c;--tint:#d2bbf4}
+#list.heroes-hats article:nth-child(4){--rim:#874019;--tint:#ffd58b}
+#list.heroes-hats article:nth-child(5){--rim:#215e4f;--tint:#a5e5c6}
+.heroes-hats span{padding:0 12px}
+.heroes-hats strong{font-size:20px}
+.heroes-hats small{font-size:13px;white-space:nowrap}
+.heroes-hats button{font-size:16px;min-width:144px;padding-inline:5px}

@@ -23,8 +23,11 @@
   const known=item=>item&&(Object.hasOwn(art,item.itemId)||relics.has(item.itemId));
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
   const number=v=>Number.isSafeInteger(v)&&v>=0;
-  // The two hat masks are appearance overlays only, never equipment instances.
-  const faces=new Map([['貂蝉面具','diaochan'],['甄姬面具','zhenji']]);
+  // The hat masks are appearance overlays only, never equipment instances.
+  const faces=new Map([
+    ['貂蝉面具','diaochan'],['甄姬面具','zhenji'],
+    ['刘备面具','liubei'],['诸葛亮面具','zhugeliang'],['司马懿面具','simayi'],['夏侯渊面具','xiahouyuan'],['周泰面具','zhoutai']
+  ]);
   function validate(v){
     if(!v||!/^\d{1,9}$/.test(String(v.account))||v.rulesVersion!==1||!number(v.level)||v.level<1||v.level>31||!number(v.revision))return null;
     if(!v.stats||!['base','bonus','total'].every(group=>keys.every(key=>number(v.stats[group]?.[key])&&v.stats[group][key]<=100000)))return null;

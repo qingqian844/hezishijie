@@ -1682,3 +1682,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 训练营把可选 capMask 放入 battle.combat。道场切磋的 sparring.me 和 sparring.enemy，擂台的 fight.me 和 fight.enemy 在实际生效时各带 capMask。塔战、副本和联机战读取已有开战快照。只在有对应名称时渲染本地正面图，图像路径由客户端固定映射。
 - 旧战报缺字段时走原形象或独立面具。名片不增加独立面具实例。战斗输入、收据校验、发奖和分数规则不变。
+
+### 蚂蚁商城群英柜（第 594 批）
+
+- 白蚁窝的 island 响应新增 heroHats，顺序为 liubei、zhugeliang、simayi、xiahouyuan、zhoutai。它和 maskHats 每项均返回 bonuses.stamina、strength、agility，按背包实际穿戴和隐卫独立装备校验。
+- 两柜共用原 ant-hat 购买流程。有效密使体验下，七款均为 8000 盒币，expiresAt 对齐双子座。体验结束再按当前日期报价，只有貂蝉与甄姬在 5 月 17 日为 9000。柜台不接收客户端属性、期限或折后倍率。到期前未确认的旧价重新询价，已结算的请求号按原收据核对。

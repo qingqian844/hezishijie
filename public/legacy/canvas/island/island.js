@@ -38,7 +38,14 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
     ['10091','彩灯小蓝',400],['10090','彩灯小黄',400],['10089','彩灯小红',400],
     ['10088','彩灯小绿',400],['10087','彩灯小紫',400]
   ];
-  const masks=[['diaochan','貂蝉面具',10000],['zhenji','甄姬面具',10000]];
+  const masks=[['diaochan','貂蝉面具',10000,'coins',[6,1,2]],['zhenji','甄姬面具',10000,'coins',[6,2,1]]];
+  const heroes=[
+    ['liubei','刘备面具',10000,'coins',[8,1,1]],
+    ['zhugeliang','诸葛亮面具',10000,'coins',[4,1,3]],
+    ['simayi','司马懿面具',10000,'coins',[4,2,2]],
+    ['xiahouyuan','夏侯渊面具',10000,'coins',[4,3,1]],
+    ['zhoutai','周泰面具',10000,'coins',[6,2,1]]
+  ];
   const messages={10091:'安静',10090:'光明与希望',10089:'热情',10088:'和平',10087:'神秘'};
   function saleEnd(time,month,first,days=7){
     const date=new Date(time+28800000);
@@ -46,30 +53,43 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
     return date.getUTCMonth()===month-1&&date.getUTCDate()>=first&&date.getUTCDate()<first+days?
       Date.UTC(date.getUTCFullYear(),month-1,first+days)-28800000:null;
   }
-  function allHats({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats}){
-    return [gemini,prince,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats];
+  function allHats({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats}){
+    return [gemini,prince,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats];
   }
   let lastQuote;
   const whole=n=>Number.isSafeInteger(n)&&n>=0;
-  function hatMatches({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,antQuotedAt,boxCrystals:w,profile:p,receipt:r,replayed},b){
-    if(!gemini)return !prince&&!summerHats&&!sportsHats&&!schoolHats&&!girlsHats&&!lightHats&&!maskHats&&antQuotedAt===undefined&&b?.action!=='ant-hat';
+  function hatMatches({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,antQuotedAt,boxCrystals:w,profile:p,receipt:r,replayed},b){
+    if(!gemini)return !prince&&!summerHats&&!sportsHats&&!schoolHats&&!girlsHats&&!lightHats&&!maskHats&&!heroHats&&antQuotedAt===undefined&&b?.action!=='ant-hat';
     if(p.scene!=='termitarium'||!whole(w?.balance)||!whole(w.revision)||!whole(w.mallPoints))return false;
     if(!whole(antQuotedAt)||saleEnd(antQuotedAt,7,5)===false)return false;
-    const valid=(row,[id,name,base,currency],month,first,days)=>row?.id===id&&
-      row.currency===(currency||(typeof base==='number'?'coins':'crystals'))&&row.name===name&&whole(row.listPrice)&&row.listPrice>0&&
-      whole(row.points)&&(first?row.expiresAt===saleEnd(antQuotedAt,month,first,days):row.expiresAt===null||whole(row.expiresAt)&&row.expiresAt>0&&
-        (id==='10243'||id==='10245'&&new Date(row.expiresAt+28800000).toJSON()?.endsWith('-06-28T00:00:00.000Z')))&&
-      row.price===(row.currency==='coins'&&!first||row.expiresAt?Math.floor(row.listPrice*(id==='10245'||masks.some(m=>m[0]===id)?9:8)/10):row.listPrice)&&/^[0-9a-f]{32}$/.test(row.ticket)&&
-      typeof row.listed==='boolean'&&row.owned===p.inventory.caps.some(c=>String(c[0])===id||id==='ice'&&String(c[0])==='10159');
+    const valid=(row,[id,name,base,currency,boost],month,first,days)=>{
+      if(row?.id!==id||row.name!==name||!whole(row.listPrice)||!row.listPrice||!whole(row.points)||
+        row.currency!==(currency||(typeof base==='number'?'coins':'crystals')))return false;
+      const {expiresAt:end,bonuses}=row;
+      const dated=first?saleEnd(antQuotedAt,month,first,days):null;
+      if(boost){
+        if(end!==(gemini.expiresAt??dated)||!bonuses||
+          !['stamina','strength','agility'].every((key,i)=>bonuses[key]===boost[i]))return false;
+      }else if(id==='10243'){
+        if(end!==null&&(!whole(end)||end<=antQuotedAt))return false;
+      }else if(id==='10245'){
+        if(end!==saleEnd(antQuotedAt,6,21))return false;
+      }else if(end!==dated)return false;
+      const discounted=end||row.currency==='coins'&&!first&&!boost;
+      const rate=id==='10245'||boost&&!gemini.expiresAt?9:8;
+      return row.price===(discounted?Math.floor(row.listPrice*rate/10):row.listPrice)&&
+        /^[0-9a-f]{32}$/.test(row.ticket)&&typeof row.listed==='boolean'&&
+        row.owned===p.inventory.caps.some(c=>String(c[0])===id||id==='ice'&&String(c[0])==='10159');
+    };
     const shelf=(list,items,month,first,days)=>Array.isArray(list)&&list.length===items.length&&
       items.every((hat,i)=>valid(list[i],hat,month,first,days)&&list[i].listPrice===hat[2]&&list[i].points===0);
     if(!valid(gemini,['10243','双子座'])||!valid(prince,['10245','酷酷王子'])||
       !Array.isArray(summerHats)||summerHats.length!==coolHats.length||
       !coolHats.every((hat,i)=>valid(summerHats[i],hat))||
       !whole(p.coins)||!shelf(sportsHats,sports)||!shelf(schoolHats,school,8,23)||!shelf(girlsHats,girls,8,16)||
-      !shelf(lightHats,lights,7,5)||!shelf(maskHats,masks,5,17,1))return false;
+      !shelf(lightHats,lights,7,5)||!shelf(maskHats,masks,5,17,1)||!shelf(heroHats,heroes))return false;
     if(b?.action!=='ant-hat')return true;
-    const g=allHats({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats}).find(row=>row.id===b.item);
+    const g=allHats({gemini,prince,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats}).find(row=>row.id===b.item);
     const q=lastQuote?.get(b.item),paid=r?.payment;
     if(!q||!g||q.g.owned||q.g.listed||q.g.points!==g.points)return false;
     if(q.g.currency==='coins'){
@@ -118,7 +138,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         lastQuote=new Map(allHats(source).map(g=>[g.id,{g,w:source.boxCrystals,coins:p.coins}]));
         if(scope&&!wallet.accept?.({boxCrystals:source.boxCrystals},scope))wallet.refresh?.()?.catch(()=>{});
       }
-      const maskLabel=source.maskHats?.[0].expiresAt?'面具九折':'三国面具';
+      const maskLabel=source.gemini?.expiresAt?'面具八折':source.maskHats?.[0].expiresAt?'面具九折':'三国面具';
       const lightLabel=source.lightHats?.[0].expiresAt?'彩灯八折':'彩灯盒帽';
       const girlsLabel=source.girlsHats?.[0].expiresAt?'女孩八折':'女孩系列';
       const schoolLabel=source.schoolHats?.[0].expiresAt?'开学八折':'开学盒帽';
@@ -146,7 +166,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         page=next;list.replaceChildren();nav.replaceChildren();
         $('rules').textContent=rules;
         list.className='';list.scrollTop=0;nav.className='';
-        if(['sport','school','girls','lights','masks'].includes(next)&&scene==='termitarium'&&source.sportsHats)return shelfPage(next);
+        if(['sport','school','girls','lights','masks','heroes'].includes(next)&&scene==='termitarium'&&source.sportsHats)return shelfPage(next);
         if(next==='cool'&&scene==='termitarium'&&source.summerHats)return cooling();
         if(['gemini','prince'].includes(next)&&scene==='termitarium'&&source.gemini)return singleHat(next);
         if(v.rescue&&['rescueLetter','rescue','vortex'].includes(next))return rescue();
@@ -225,11 +245,11 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       }
       function shelfPage(key){
         const {boxCrystals:w}=source;
-        const books=key==='school',mixed=key==='girls',glow=key==='lights',royal=key==='masks';
+        const books=key==='school',mixed=key==='girls',glow=key==='lights',royal=key==='masks'||key==='heroes';
         const [label,hats]={
           girls:['女孩系列',source.girlsHats],school:['开学季',source.schoolHats],
           sport:['运动盒帽',source.sportsHats],lights:['彩灯盒帽',source.lightHats],
-          masks:['三国面具',source.maskHats]
+          masks:['三国面具',source.maskHats],heroes:['三国群英',source.heroHats]
         }[key];
         $('title').textContent='蚂蚁商城 · '+label;
         list.className=key==='sport'?'sport-hats':'sport-hats '+key+'-hats';
@@ -240,10 +260,15 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
             g.id==='10168'?el('i',null,'pencil'):g.id==='10016'?el('i',null,'niuniu'):image(key+'/'+g.id+'-0.svg','swatch');
           const retail=sale?el('del',g.listPrice+unit):el('small','平日价');
           if(crystals)tile.className='crystal-card';
-          const cut=royal?'九折':'八折';
+          const cut=royal?(source.gemini.expiresAt?'密使八折':'九折'):'八折';
           const badge=glow?(sale?'八折 · ':'')+messages[g.id]:sale?cut:label;
           tile.append(el('span',badge),pic,el('strong',g.name));
-          if(royal)tile.append(el('small',g.id==='diaochan'?'体力 +6　力量 +1　敏捷 +2':'体力 +6　力量 +2　敏捷 +1'));
+          if(royal){
+            const {stamina,strength,agility}=g.bonuses;
+            const detail='体力 +'+stamina+'　力量 +'+strength+'　敏捷 +'+agility;
+            const stats=el('small',key==='heroes'?detail.replaceAll('　',' ').replaceAll(' +','+') :detail);
+            stats.title=detail;tile.append(stats);
+          }
           tile.append(retail,el('b',g.price+unit));
           if(g.listed)tile.append(el('em','跳蚤市场寄售中'));
           else if(g.owned)button(tile,'试戴'+g.name,()=>go(g.id,'ant-hat',true),'accept');
@@ -258,7 +283,8 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           (royal?'在背包戴好，隐卫的面具栏空着时才有加成。':wantsCrystals?'黑妞妞用盒晶，另四顶用盒币。':hats.some(g=>g.currency==='coins'&&!g.owned&&!g.listed&&g.price>p.coins)?
             '盒币不足的款式暂时不能购买。':'这次购物不增加商城积分和奥运分数。'));
         $('rules').textContent=royal?
-          '北京时间 5 月 17 日当天九折 · 甄姬参照貂蝉的社区售价 · 两款的加成为本机设定':glow?
+          (key==='heroes'?'密使体验期八折 · 定价参照貂蝉，五款加成为本机设定 · 张飞面具仍在黄巾怪战斗中获得':
+            '5 月 17 日当天九折 · 密使体验期八折，不叠加 · 甄姬参照貂蝉的社区售价 · 加成为本机设定'):glow?
           '争霸赛开幕 · 北京时间 7 月 5 日至 11 日五色彩灯八折 · 五款补绘，按旧价格字段折作本机盒币':mixed?
           '8 月 16 日至 22 日按北京时间打八折 · 黑妞妞沿用社区商城标价 · 另四款补绘，旧价格字段按本机盒币折算':books?
           '8 月 23 日至 29 日按北京时间打八折 · 本机按旧价格字段用盒币结算 · 沿用铅笔帽，另四款补绘':
@@ -291,7 +317,9 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       }
       function hatNavigation(key){
         nav.className='hat-nav';
-        if(key!=='masks')tab(maskLabel,'masks');
+        if(key==='masks')button(nav,'三国群英',()=>show('heroes'),'masks-tab');
+        else if(key==='heroes')button(nav,'貂蝉与甄姬',()=>show('masks'),'masks-tab');
+        else tab(maskLabel,'masks');
         if(key!=='lights')tab(lightLabel,'lights');
         if(key!=='girls')tab(girlsLabel,'girls');
         if(key!=='school')tab(schoolLabel,'school');
