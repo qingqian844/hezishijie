@@ -1132,3 +1132,147 @@ test('农场动态 · 旧存档无同刻分界时保留当前互助，重新接�
   const next=order('friendSun');assert.equal((await x.request(a,next)).status,200);
   assert.deepEqual(migrated.getFarmActivity(b.account,b.context).events.map(v=>v.kind),['friendSun']);
 });
+
+async function seedVisit(t){
+  const world=await fixture(t),a=world.user('芳芳'),b=world.user('晴天');
+  world.friends(a,b);starFarm(world,a);
+  world.patchFarm(a,{xp:400,magicCrystals:30,produce:{22000016:5,22000002:2,22000025:2,22000004:2,22000001:2},
+    pollen:{white:2,red:2,purple:2,three:2,five:2,seven:2}});
+  const read=()=>world.store.getFarm(a.account);
+  const post=body=>world.request(a,body);
+  const open=i=>read().farm.seedCenter.cards[i];
+  const begin=p=>({action:'startSeedStudy',server:1,requestId:randomUUID(),recipeId:p.recipeId,
+    studyVersion:1,quoteHash:p.quoteHash,confirmed:true});
+  const trade=p=>({...begin(p),action:'exchangeStudiedSeeds',studyId:p.id,round:p.exchanged});
+  async function deny(body,status,code){
+    const before=world.snapshot(),r=await post(body);
+    assert.equal(r.status,status,JSON.stringify(r.body).slice(0,94));
+    if(code)assert.equal(r.body.code,code);
+    assert.equal(world.snapshot(),before);
+  }
+  return {world,a,b,read,post,open,begin,trade,deny};
+}
+
+test('培育中心 · 满天星旧记录到时升一级，按研发解锁五个配方，兑换和种植不刷等级',async t=>{
+  const {world:x,a,b,read,post,open,begin,trade,deny}=await seedVisit(t);
+  const start=read(),locked=start.farm.seedCenter,first=begin(open(0));
+  assert.equal(locked.level,1);assert.equal(locked.cards.length,5);
+  assert.ok(locked.cards.every(p=>p.phase==='locked'));
+  assert.equal(x.store.getFarm(b.account,a.account).farm.seedCenter,undefined);
+  await deny(first,409,'SEED_STUDY_LEVEL');
+  const star=(await post(starStart())).body.farm.starStudy;
+  x.advance(1799999);await deny(first,409,'SEED_STUDY_LEVEL');
+  x.advance(1);assert.equal(x.reopen().getFarm(a.account).farm.seedCenter.level,2);
+  assert.equal(read().farm.starStudy.exchanged,0);
+  const all=read().farm.seedCenter.cards;
+  assert.deepEqual(all.map(p=>[p.seedId,p.produceId,p.coins,p.pollen,p.durationMs,p.level]),[
+    ['22000033','22000002',134,'red',45000,2],['22000034','22000016',143,'purple',60000,3],
+    ['22000035','22000025',153,'three',75000,4],['22000036','22000004',138,'five',90000,5],
+    ['22000037','22000001',154,'seven',120000,6]]);
+  for(const [i,p] of all.entries()){
+    assert.equal(open(i).phase,'idle');
+    if(i<4)await deny(begin(all[i+1]),409,'SEED_STUDY_LEVEL');
+    const body=begin(p),before=read();
+    const started=await post(body);assert.equal(started.status,200);
+    const result=started.body,current=result.farm,job=current.seedCenter.cards[i];
+    assert.equal(current.seedCenter.level,i+2);assert.equal(job.phase,'research');
+    assert.equal(current.produce[p.produceId],before.farm.produce[p.produceId]-1);
+    assert.deepEqual(current.seeds,before.farm.seeds);assert.deepEqual(current.pollen.stock,before.farm.pollen.stock);
+    assert.equal(result.profile.coins,before.profile.coins-p.coins);assert.equal(current.magicCrystals,before.farm.magicCrystals-1);
+    assert.equal(job.id,result.receiptId);
+    const order=trade(job);
+    x.advance(p.durationMs-1);
+    await deny(order,409,'SEED_STUDY_EARLY');await deny(begin(p),409,'SEED_STUDY_STARTED');
+    x.advance(1);assert.equal(open(i).phase,'ready');
+    const swap=await post(order);
+    assert.equal(swap.status,200);
+    const paid=swap.body.farm;
+    assert.equal(paid.seedCenter.level,i+3);assert.equal(paid.seedCenter.cards[i].exchanged,1);
+    assert.equal(paid.pollen.stock[p.pollen],1);assert.equal(paid.seeds[p.seedId],1);
+    assert.deepEqual(paid.produce,current.produce);assert.equal(paid.magicCrystals,current.magicCrystals);
+    assert.equal(swap.body.profile.coins,result.profile.coins);
+    const again=await post(trade(open(i)));
+    assert.equal(again.body.farm.seeds[p.seedId],2);assert.equal(again.body.farm.pollen.stock[p.pollen],0);
+    assert.equal(again.body.farm.seedCenter.level,i+3);
+    assert.equal((await post({action:'sow',plot:0,cropId:p.seedId})).status,200);
+    x.advance(CROPS.find(c=>c.id===p.seedId).growthMs);
+    const harvest=await post({action:'harvest',plot:0});assert.equal(harvest.status,200);assert.ok(harvest.body.farm.produce[p.seedId]>0);
+    const replay=(await post(order)).body;
+    assert.equal(replay.replayed,true);assert.deepEqual(replay.centerReceipt,swap.body.centerReceipt);
+    assert.equal(replay.farm.seeds[p.seedId],1);assert.equal(replay.farm.pollen.stock[p.pollen],0);
+  }
+  const old=await post(starClaim(star.id));
+  assert.equal(old.body.farm.seeds[22000026],6);assert.equal(old.body.farm.seedCenter.level,7);
+  const saved=x.reopen().getFarm(a.account);
+  assert.equal(saved.farm.seedCenter.level,7);
+  assert.ok(saved.farm.seedCenter.cards.every(p=>p.phase==='ready'&&p.exchanged===2));
+  assert.equal(saved.farm.breeding.length,0);assert.equal(saved.farm.magicCrystals,24);
+  assert.equal(saved.profile.coins,start.profile.coins-10-134-143-153-138-154);
+});
+
+test('培育中心 · 同配方只收一次研发费，同轮兑换不重领，旧凭据与新订单不能混用',async t=>{
+  const {world:x,a,read,post,open,begin,trade,deny}=await seedVisit(t);
+  await post(starStart());x.advance(1800000);
+  const order=begin(open(0)),start=read();
+  const outcomes=await Promise.all([post(order),post(order),post(begin(open(0)))]);
+  assert.equal(outcomes.filter(r=>r.status===200&&!r.body.replayed).length,1);
+  assert.equal(read().profile.coins,start.profile.coins-134);
+  assert.equal(read().farm.magicCrystals,start.farm.magicCrystals-1);
+  x.advance(45000);const job=open(0),swap=trade(job);
+  const both=await Promise.all([post(swap),post({...swap,requestId:randomUUID()})]);
+  assert.deepEqual(both.map(r=>r.status).sort(),[200,409]);
+  const paid=both.find(r=>r.status===200).body,prior={...swap,requestId:paid.requestId};
+  const reopened=x.reopen().farmAction(a.account,prior,a.context);
+  assert.ok(reopened.replayed);assert.equal(reopened.receiptId,paid.receiptId);
+  assert.equal(reopened.farm.seeds[job.seedId],1);
+  await deny({...prior,round:1},409,'SEED_STUDY_CONFLICT');
+  await deny({...prior,studyId:randomUUID()},409,'SEED_STUDY_CONFLICT');
+  await deny({...begin(open(1)),requestId:prior.requestId},409,'SEED_STUDY_CONFLICT');
+  await deny({...prior,requestId:randomUUID()},409,'SEED_STUDY_CHANGED');
+  await deny({...trade(open(0)),studyId:randomUUID()},409,'SEED_STUDY_CHANGED');
+  assert.equal(x.db.prepare("SELECT count(*) n FROM farm_receipts WHERE action IN ('startSeedStudy','exchangeStudiedSeeds')").get().n,2);
+});
+
+test('培育中心 · 本人、站台、配方、材料和二次确认都匹配才可开工',async t=>{
+  const {world:x,a,b,read,post,open,begin,deny}=await seedVisit(t);
+  await post(starStart());x.advance(1800000);
+  const first=begin(open(0)),live=x.live.get(a.account);
+  for(const bad of [{confirmed:false},{confirmed:undefined},{server:'1'},{owner:b.account},{recipeId:'study-potato'},
+    {requestId:'oops'},{durationMs:0},{coins:0},{crystals:0},{pollen:'red'},{round:0},{produceId:'22000001'}])
+    await deny({...first,...bad},400);
+  for(const bad of [{quoteHash:'x'},{studyVersion:0}])await deny({...first,...bad},409,'SEED_STUDY_QUOTE');
+  await deny({...first,server:2},409,'SEED_STUDY_ROOM');
+  for(const change of [{owner:b.account},{server:2},{teamId:1},{scene:'home'},{sessionId:'offline'}]){
+    x.live.set(a.account,{...live,...change});await deny(first,409,'SEED_STUDY_ROOM');
+  }
+  atFarm(x,a,b);await deny(first,409,'SEED_STUDY_ROOM');ownFarmRoom(x,a);
+  x.patchFarm(a,{produce:{},seeds:{22000002:99}});
+  await deny(first,409,'SEED_STUDY_PRODUCE');
+  x.patchFarm(a,{produce:{22000002:1},magicCrystals:0});
+  await deny(first,409,'CRYSTALS_REQUIRED');
+  x.patchFarm(a,{magicCrystals:1});
+  x.db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',133) WHERE account=?").run(a.account);
+  await deny(first,409,'INSUFFICIENT_FUNDS');
+  assert.equal(read().farm.seeds[22000002],99);
+});
+
+test('培育中心 · 花粉颜色不符、满仓、收据或种子写入失败时一并回滚',async t=>{
+  const {world:x,a,read,post,open,begin,trade,deny}=await seedVisit(t);
+  await post(starStart());x.advance(1800000);
+  const body=begin(open(0));
+  function failWrite(table,action,order){
+    x.db.exec(`CREATE TRIGGER no_center_write BEFORE ${action} ON ${table} BEGIN SELECT RAISE(ABORT,'rollback study'); END`);
+    const before=x.snapshot();
+    assert.throws(()=>x.store.farmAction(a.account,order,a.context),/rollback study/);
+    assert.equal(x.snapshot(),before);x.db.exec('DROP TRIGGER no_center_write');
+  }
+  failWrite('farm_receipts','INSERT',body);failWrite('farms','UPDATE',body);
+  assert.equal((await post(body)).status,200);x.advance(45000);
+  const order=trade(open(0));x.patchFarm(a,{pollen:{white:8,purple:3}});
+  await deny(order,409,'POLLEN_REQUIRED');
+  x.patchFarm(a,{pollen:{red:1},seeds:{22000033:LIFE_RULES.maxCropInventory}});
+  await deny(order,409,'SEED_CAPACITY');
+  x.patchFarm(a,{seeds:{}});failWrite('farms','UPDATE',order);
+  assert.equal((await post(order)).status,200);
+  assert.equal(read().farm.pollen.stock.red,0);
+});

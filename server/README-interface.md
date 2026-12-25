@@ -1497,3 +1497,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/farm/activity` 沿用自家农场现场限制和最近 20 条。新增 friendWater、friendSun，来自农场成功收据。direction 为 incoming 或 outgoing，value 为从 1 起的盆号，cropId 是作物编号。仅 incoming 返回本人的 plantedAt 供重新比对。不返回对方盒号、费用、余量、请求号或整张收据。双方之外的好友看不到互动。
 - 新加好友时通过 start_farm_activity 保存双方建立好友关系前的农场收据与升级记录序号，写入 farm_activity_starts。只对同一毫秒的旧记录使用这一界线，关系删除时一并清理。旧好友继续按原建立时间读。读动态不补记、不发奖。新动作的两项局部索引分别按主人和操作者筛选。
 - 看这盆等前一轮轮询结束后再次读自家农场。盆号、作物、种植时间、照料状态都符合才打开详情。回读失败可以重试，关闭窗口或切换角色、站台后旧读取不能重开面板。另测同毫秒删加好友、第三方隔离、旧库、换种、超时、乱序刷新。
+
+### 第 561 批 · 种子培育中心
+
+- 本人农场快照增加 farm.seedCenter，含 version、level、cards 与 reconstructed 标记。中心等级由已到期的满天星和 farm.seedResearch 连续研发记录计算，1 至 7 级。五张后续卡片依次为 study-pudding、study-moon、study-cat、study-lotus、study-rabbit。状态有 locked、idle、research、ready。满天星继续走原操作，访客不能读研发记录。
+- POST /api/farm/action 在本人当前站台的自家农场内接受 startSeedStudy 和 exchangeStudiedSeeds。共同字段为 action、server、requestId（UUID）、recipeId、studyVersion（1）、quoteHash 和 confirmed（true）。兑换还要给 studyId 和 round（该款此前的兑换次数）。按中心的配置取用收获物、魔法水晶、盒币、耗时及花粉，客户端不传金额、种子数、等级与时间。
+- 研发只扣收获物、水晶和盒币，兑换只扣花粉并加种子。余额、农场和 farm_receipts 一起提交。成功返回 requestId、receiptId、centerReceipt、replayed 及刷新后的农场。两动作共用账号与请求号唯一约束。相同请求可核对原收据，换配方或参数会拒绝。另一个请求若还带着上次的轮次也无法再换一颗。

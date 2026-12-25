@@ -27,6 +27,7 @@ import {createFarmSowStore,farmSowClock} from './farm-sow-store.mjs';
 import {futureFarmGrowthRules,farmBalanceForPlot,farmRecipeQuotes} from './farm-balance-catalog.mjs';
 import {createSpiritBrewing} from './spirit-brewing.mjs';
 import {createFarmPrince} from './farm-prince.mjs';
+import {CENTER_ACTIONS,centerView,createSeedCenter} from './farm-seed-center.mjs';
 import {createStarStudy,starView,STAR_ACTIONS} from './farm-star-study.mjs';
 import {createFarmSupplyStore,grantAugustGrowth,grantSaleGrowth,suppliesView,SUPPLY_ACTIONS} from './farm-supply-store.mjs';
 import {FRIEND_CARE_ACTIONS,createFarmFriendCare,tendPlant} from './farm-friend-care.mjs';
@@ -183,6 +184,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   const reindeer=createFarmDeer({db,run,addSeeds,isDeploymentDraining});
   const moneyTrees=createFortuneGarden({db,run,addSeeds,isDeploymentDraining,capacity:RULES.maxCropInventory});
   const garden=createTalentGarden({db,run,addSeeds,isDeploymentDraining});
+  const changeCenter=createSeedCenter({db});
   const changeStar=createStarStudy({db,one,run,maxSeeds:RULES.maxCropInventory});
   const changeSupply=createFarmSupplyStore({db,one,run,activeTrial,thaw:sowing.thaw,purchaseBoxCrystalItem,getBoxCrystals,trialLeft:lessons.trialLeft});
   const sunlight=createFarmSunlightStore({db,one,run});
@@ -302,6 +304,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   }
   function farmView(profile,data,time,viewerAccount=profile.account,friendGift=null) {
     const level=levelFor(data.xp),sowStatus=sowing.view(profile.account,time);
+    const starStudy=viewerAccount===profile.account?starView(data,time):undefined;
     const seeds={...data.seeds};
     if(viewerAccount!==profile.account)delete seeds[CABIN_SEED.id];
     return {owner:identity(profile),level,xp:data.xp,levelStartXp:RULES.xpLevels[level-1],nextLevelXp:RULES.xpLevels[level]??null,water:data.water,sun:data.sun,resourceMax:RULES.resourceMax,sowing:sowStatus.sowing,
@@ -309,7 +312,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
       resourceNextAt:data.water<RULES.resourceRegenMax||data.sun<RULES.resourceRegenMax?data.resourceAt+RULES.resourceRegenMs:null,seeds,produce:{...data.produce},saleAllQuote:bulkSales.quote(profile,data,viewerAccount),
       magicCrystals:data.magicCrystals,boostRules:FARM_BOOST_RULES,butterflies:data.butterflies.map(item=>({...item})),tap:{...data.tap},tasks:progress.tasks(profile.account),sunDrops:sunlight.drops(profile.account,time),
       supplies:suppliesView(data,time,viewerAccount===profile.account,viewerAccount===profile.account?activeTrial?.(profile.account,time):null),
-      ...(viewerAccount===profile.account?{deer:reindeer.view(profile.account,data,time),fortuneGarden:moneyTrees.view(profile.account,data),talentGarden:garden.view(profile.account,data),mayDay:mayDayHarvest(time),prince:prince.view(profile,time),starStudy:starView(data,time),challengeTasks:progress.challenges(profile.account,data.xp),lessons:lessons.view(profile.account)}:{}),
+      ...(viewerAccount===profile.account?{deer:reindeer.view(profile.account,data,time),fortuneGarden:moneyTrees.view(profile.account,data),talentGarden:garden.view(profile.account,data),mayDay:mayDayHarvest(time),prince:prince.view(profile,time),starStudy,seedCenter:centerView(data,time,starStudy),challengeTasks:progress.challenges(profile.account,data.xp),lessons:lessons.view(profile.account)}:{}),
       breeding:db.prepare('SELECT * FROM farm_breeding WHERE account=? AND collected_at IS NULL ORDER BY started_at,id').all(profile.account).map(row=>({id:row.id,recipeId:row.recipe_id,inputId:row.input_id,inputQuantity:row.input_quantity,resultId:row.result_id,resultQuantity:row.result_quantity,crystalCost:row.crystal_cost,startedAt:row.started_at,readyAt:row.ready_at,ready:time>=row.ready_at})),
       visitors:pollen.visitors(profile.account,time,actor=>identity(requireProfile(actor))),
       ...(viewerAccount===profile.account?{pollen:{...pollen.view(profile.account,data,time,level),...season?.wings?.farm(profile.account,time)}}:{}),
@@ -342,7 +345,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
     if(!inFarmRoom(profile,context))fail(409,code,'请回到自己的农场，等场景同步后再'+action+'。');
   }
   function farmAction(account,body,context) {
-    const keys={...FRIEND_CARE_ACTIONS,...DEER_ACTIONS,...SUPPLY_ACTIONS,...STAR_ACTIONS,fortuneBag:['action','bagId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],talentSeed:['action','cropId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],princeSeeds:['action','day'],princeGift:['action','offerVersion','confirmed'],princeEgg:['action','speciesId','offerVersion','confirmed'],openButterflySlot:['action','slot','requestId','currency','unitPrice'],lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind','requestId'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
+    const keys={...FRIEND_CARE_ACTIONS,...DEER_ACTIONS,...SUPPLY_ACTIONS,...STAR_ACTIONS,...CENTER_ACTIONS,fortuneBag:['action','bagId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],talentSeed:['action','cropId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],princeSeeds:['action','day'],princeGift:['action','offerVersion','confirmed'],princeEgg:['action','speciesId','offerVersion','confirmed'],openButterflySlot:['action','slot','requestId','currency','unitPrice'],lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind','requestId'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
     fields(body,['action','server','bagId','courseId','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','kind','owner','day','sownToday','slot','speciesId','offerVersion','confirmed','studyVersion','studyId','round','taskId','dropId','requestId','quoteHash','pricingVersion','confirmPollen','supplyId','unitPrice','currency','trialUntil','leaseUntil']);
     if(typeof body.action!=='string'||!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
     return transaction(()=>{
@@ -382,6 +385,15 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
         else requireFarmRoom(profile,context,fortune?'兑换摇钱树福袋':'兑换达人种子',fortune?'FARM_FORTUNE_ROOM':'TALENT_SEED_ROOM');
         const result=(deer?reindeer:fortune?moneyTrees:garden).exchange(profile,data,body,time,receiptId);
         if(!result.replayed)saveFarm(account,data,time);
+        return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
+      }
+      if(Object.hasOwn(CENTER_ACTIONS,body.action)){
+        requireFarmRoom(profile,context,'使用种子培育中心','SEED_STUDY_ROOM');
+        const result=changeCenter(profile,data,body,time,receiptId);
+        if(!result.replayed){
+          if(body.action==='startSeedStudy')persist(profile);
+          saveFarm(account,data,time);
+        }
         return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
       }
       if(Object.hasOwn(STAR_ACTIONS,body.action)){

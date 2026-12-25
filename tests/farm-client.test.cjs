@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=['local-farm-art.js','local-farm-pollen.js','local-farm-prince.js','local-farm-talent.js','local-farm-fortune.js','local-farm-deer.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
+const source=['local-farm-art.js','local-farm-center.js','local-farm-pollen.js','local-farm-prince.js','local-farm-talent.js','local-farm-fortune.js','local-farm-deer.js','local-farm-neighbors.js','local-farm.js'].map(name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const catalogue={crops:[
   {id:'22000002',key:'strawberry',name:'草莓',level:1,seedPrice:12,sellPrice:9,growthMs:45000,yield:2,xp:2},
@@ -1249,4 +1249,99 @@ test('农场动态 · 打开前的旧轮询不能把已经换掉的作物带到�
   const fresh=structuredClone(farm);fresh.plots[0].plantedAt+=1;
   e.ack(confirm,fresh);await settle();
   assert.equal(clicks()[0].textContent,'原株已不在');noWrite();
+});
+
+async function seedCenterField(phase='idle'){
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const {centerView}=await import('../server/farm-seed-center.mjs');
+  const {starView}=await import('../server/farm-star-study.mjs');
+  const {randomUUID}=require('node:crypto');
+  const e=setup({catalog:lifeCatalog()}),start=2000000,id=randomUUID();
+  Object.assign(e.profile,{server:20,visitOwner:'TEST-1'});
+  const first={id:randomUUID(),startedAt:10,readyAt:1800010,exchanged:0};
+  const field=(step=phase,n=0)=>{
+    const data=step==='locked'?{}:{starStudy:first};
+    const started=['research','ready'].includes(step);
+    if(started)data.seedResearch={'study-pudding':{id,version:1,startedAt:start,readyAt:start+45000,exchanged:n}};
+    const time=step==='ready'?start+45000:start;
+    return {...makeFarm(),level:8,produce:{22000002:started?1:2},seeds:{22000033:n},magicCrystals:started?8:9,
+      starStudy:starView(data,time),seedCenter:centerView(data,time),pollen:{stock:{white:2,red:2-n},flights:[],releasesLeft:4},butterflies:[]};
+  };
+  const open=()=>{e.api.showStudy();label(e,'种子培育中心').click();};
+  const posts=()=>e.requests.filter(req=>req.options?.method==='POST');
+  const send=()=>{
+    const exchange=phase==='ready';
+    label(e,exchange?'用花粉换果冻布丁种子':'研发果冻布丁').click();
+    label(e,exchange?'确认兑换果冻布丁种子':'确认研发果冻布丁').click();
+  };
+  function ack(req,exchange=false){
+    const body=req.options.body,p=field().seedCenter.cards[0],profile={...e.profile,coins:2866};
+    const centerReceipt={action:body.action,recipeId:p.recipeId,server:20,requestId:body.requestId,
+      quoteHash:p.quoteHash,version:1,id,level:exchange?3:2,...(exchange?
+        {round:0,pollen:p.pollen,pollenCost:1,remaining:1,seedId:p.seedId,seeds:1,total:1}:
+        {produce:1,produceId:p.produceId,crystals:1,coins:134,left:1,balance:2866,magic:8,startedAt:start,readyAt:start+45000})};
+    return {farm:exchange?field('ready',1):field('research'),profile,centerReceipt,serverTime:start+(exchange?45000:0),
+      requestId:body.requestId,replayed:false,receiptId:exchange?randomUUID():id};
+  }
+  await e.load(field());open();
+  return {e,open,posts,field,send,ack,id,start};
+}
+
+test('培育中心 · 首研与灰色配方、取消和二次确认，研究到时只做回查',async()=>{
+  const locked=await seedCenterField('locked');
+  assert.equal(label(locked.e,'选择果冻布丁配方').disabled,true);
+  assert.ok(label(locked.e,'查看满天星培育'));assert.equal(locked.posts().length,0);
+  const {e,posts,field,ack,start}=await seedCenterField();
+  assert.match(e.get('.farm-center-level').textContent,/中心等级 2.*已研发 1/);
+  assert.equal(label(e,'选择月半弯配方').disabled,true);
+  assert.match(e.get('.farm-center-steps').textContent,/草莓 × 1、水晶 × 1、134 盒币/);
+  label(e,'研发果冻布丁').click();const stale=label(e,'确认研发果冻布丁');
+  label(e,'取消本次培育').click();stale.click();assert.equal(posts().length,0);
+  label(e,'研发果冻布丁').click();const ok=label(e,'确认研发果冻布丁');ok.click();ok.click();
+  assert.equal(posts().length,1);
+  const req=posts()[0],body=req.options.body;
+  assert.deepEqual({...body},{action:'startSeedStudy',recipeId:'study-pudding',requestId:body.requestId,
+    server:20,studyVersion:1,confirmed:true,quoteHash:field().seedCenter.cards[0].quoteHash});
+  assert.equal(e.profile.coins,3000);
+  req.resolve(ack(req));await settle();
+  assert.equal(e.profile.coins,2866);assert.ok(e.get('.farm-center-timer'));
+  assert.equal(label(e,'选择月半弯配方').disabled,true);
+  e.tick(45000);await settle();
+  assert.equal(e.requests.at(-1).url,'/api/farm');assert.equal(label(e,'用花粉换果冻布丁种子'),undefined);
+  e.ack(e.requests.at(-1),field('ready'),{serverTime:start+45000});await settle();
+  assert.equal(label(e,'选择月半弯配方').disabled,false);
+  assert.equal(label(e,'用花粉换果冻布丁种子').disabled,false);assert.equal(posts().length,1);
+  assert.match(e.get('.farm-center-notice').textContent,/月半弯/);
+});
+
+test('培育中心 · 用同一请求核对丢失的兑换，回执后才更新花粉和种子',async()=>{
+  const {e,posts,send,ack,id}=await seedCenterField('ready');
+  label(e,'选择果冻布丁配方').click();send();
+  const first=posts()[0],body=first.options.body;
+  assert.equal(body.round,0);assert.equal(body.studyId,id);assert.equal(body.action,'exchangeStudiedSeeds');
+  assert.equal(label(e,'去仓库播种果冻布丁'),undefined);
+  first.reject(new Error('断线'));await settle();
+  assert.equal(posts().length,2);const second=posts()[1];
+  assert.deepEqual(second.options.body,body);
+  const reread=ack(second,true);reread.replayed=true;second.resolve(reread);await settle();
+  assert.match(e.get('.farm-center-notice').textContent,/核对原收据/);
+  assert.match(e.get('.farm-center-steps').textContent,/已兑换 1 次.*现有 1 份红色花粉.*1 颗种子/);
+  assert.ok(label(e,'去仓库播种果冻布丁'));assert.equal(posts().length,2);
+});
+
+test('培育中心 · 回执的作物、费用、站台、兑换数量或库存错位时只读核对',async()=>{
+  for(const exchange of [false,true]){
+    const changes=exchange?[r=>r.centerReceipt.seeds=6,r=>r.centerReceipt.round=2,r=>r.farm.seeds[22000033]=3,
+      r=>r.centerReceipt.pollen='white',r=>r.farm.pollen.stock.red=9]:
+      [r=>r.centerReceipt.produceId='22000016',r=>r.centerReceipt.coins=0,r=>r.centerReceipt.readyAt++,
+        r=>r.farm.magicCrystals=9,r=>r.profile.coins=3000,r=>r.profile.server=1,r=>r.centerReceipt.level=7];
+    for(const alter of changes){
+      const {e,send,posts,ack}=await seedCenterField(exchange?'ready':'idle');
+      if(exchange)label(e,'选择果冻布丁配方').click();
+      send();const req=posts()[0],r=ack(req,exchange);alter(r);req.resolve(r);await settle();
+      assert.equal(posts().length,1);assert.equal(e.requests.at(-1).url,'/api/farm');
+      assert.equal(e.profile.coins,3000);assert.match(e.get('.farm-notice').textContent,/培育中心回执未核实/);
+      assert.equal(label(e,'去仓库播种果冻布丁'),undefined);
+    }
+  }
 });
