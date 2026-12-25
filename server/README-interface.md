@@ -1478,3 +1478,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/lantern-book` 只读，使用当前本人新春广场现场。book 含 account、server、scene、lit 和 tickets。lit 是按预告从 0 编号、升序去重的八段完成序号，也是原 `GET /api/festival` 返回的 festival.lanterns。没有记录时为空。票据按角色、场景、站台、会话和段落签发。
 - `POST /api/lantern-book/action` 仅接受 action=light、topic、selection、ticket、requestId。校验所选段落对应的完整动作顺序，写入 festival_lanterns，返回 book、profile、receipt 和 replayed。每人每段永久一个印记，同请求可核对原收据。另一个请求重复点亮、跨段复用请求号或套用别人的票据均被拒绝。不改背包、币和旧五章领取记录。
+
+### 第 558 批 · 新年魔法打造
+
+- `GET /api/spring-magic` 从新春广场本人现场返回 profile、workshop。workshop 含 account、scene、server、cards。每张卡有 id、name、count、made、tiles 和 ticket。tiles 按初始格号给出六片图案对应的正确位置，随当前角色、站台、场景、登录会话与道具生成。
+- `POST /api/spring-magic/action` 只收 action 为 make、itemId 为 16050 到 16054 的字符串、ticket、requestId、order。order 是按最终格号填写的六个初始格号，必须为 0 到 5 的排列且逐格满足 tiles[order[i]] 等于 i。不能上传金额、数量和奖励。
+- 在同一事务内用 addMagicStack 入包并记 spring_magic_crafts，按角色和款式、角色和请求号分别去重。返回 profile、workshop、receipt、replayed。收据含 action、requestId、ticket、itemId、order、server、before、after 和 revision。原请求核对站台、票据、款式及排列后返回原收据和实时库存，即使用掉也不重新发放。跨场、旁观、错图、库存满或换号抢领均不发。

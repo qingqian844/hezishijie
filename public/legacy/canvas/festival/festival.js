@@ -236,6 +236,7 @@
     const {chapters,labaSeq:n,prep,lanterns}=source.festival;
     const box=el('section',null,'edition');
     button(box,'绚丽大变身',()=>studio(ui,show),'open-studio').setAttribute('aria-label','绚丽大变身');
+    button(nav,'奇妙变变变',()=>go('spells','spring',true),'to-edition back-lights');
     button(box,'家具喜来乐',()=>go('room','spring',true),'open-studio open-room');
     ledgerButton(ui,show);
     box.append(el('h2','新年特辑　·　欢喜闹新年'));

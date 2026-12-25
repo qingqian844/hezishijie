@@ -759,7 +759,8 @@
   const sprintPrizes='canvas/sprint-prizes/index.html?v=video-254';
   const sprintTrips={digTreasure:playTrips.digTreasure,catchbaozi:playTrips.catchbaozi,
     tetris:playTrips.tetris,jiaozi:playTrips.jiaozi,rainmaking:playTrips.rain,zuma:playTrips.zuma};
-  const fairUrl='canvas/festival/index.html?v=video-557',labaUrl='canvas/laba/index.html?v=video-550';
+  const fairUrl='canvas/festival/index.html?v=video-558',labaUrl='canvas/laba/index.html?v=video-550';
+  const springMagicUrl='canvas/spring-magic/index.html?v=video-558';
   const springRoomUrl='canvas/spring-room/index.html?v=video-554';
   const lanternBookUrl='canvas/lantern-book/index.html?v=video-557';
   const prepUrl='canvas/year-prep/index.html?v=video-551';
@@ -1070,6 +1071,11 @@
     if(rule==='spring'){
       if(!journeyActor(target)||scene!=='newYearPlaza')return;
       const src=$('#game2 iframe')?.getAttribute('src');
+      if(src===springMagicUrl){
+        if(v==='festival'){closeFrame();return openNewYear();}
+        if(v==='box'){closeFrame();stop();$('#magicProps').click();}
+        return;
+      }
       if(src===springRoomUrl){
         if(v==='festival'){closeFrame();return openNewYear();}
         if(v==='toys'){closeFrame();stop();return openYinweiFrame(fairUrl+'#toys','闹新春 · 互动记录',scene);}
@@ -1081,6 +1087,7 @@
         return window.BoxHome?.workshopVisit?.({itemId:v});
       }
       if([fairUrl,fairUrl+'#special',fairUrl+'#food',fairUrl+'#toys',fairUrl+'#lantern'].includes(src)){
+        if(v==='spells'){closeFrame();stop();return openYinweiFrame(springMagicUrl,'奇妙变变变',scene);}
         if(v==='room'){closeFrame();stop();return openYinweiFrame(springRoomUrl,'家具喜来乐',scene);}
         if(v==='trial'){closeFrame();stop();return topTrip('4',openDreamTrial);}
         if(['10359','10360','10361','10362','10363','10364'].includes(v)&&

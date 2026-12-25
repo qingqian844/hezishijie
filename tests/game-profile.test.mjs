@@ -1266,7 +1266,7 @@ test('六关任务卡限定来源和身份，跳转核对房间，小游戏退�
 });
 
 test('绚丽大变身 · 只定位当前广场作坊里自己持有的新年盒帽，去城东只看海报',async()=>{
- const file='canvas/festival/index.html?v=video-557';
+ const file='canvas/festival/index.html?v=video-558';
  for(const [src,id] of [[file,'10359'],[file+'#food','10361'],[file+'#special','10364']]){
   const {e,scope,send,frame}=sagaRoute(src,'newYearPlaza','spring'),before=e.ctx.BoxAPI.getProfile(),seen=[];
   e.node('#backpack').click=()=>seen.push('open');
@@ -1283,14 +1283,16 @@ test('绚丽大变身 · 只定位当前广场作坊里自己持有的新年盒�
 });
 
 test('新年特辑 · 广场原摊位与顶栏都能进腊八课，回程只打开本人的手册',async()=>{
- const hub='canvas/festival/index.html?v=video-557',lesson='canvas/laba/index.html?v=video-550';
+ const hub='canvas/festival/index.html?v=video-558',lesson='canvas/laba/index.html?v=video-550';
  const prep='canvas/year-prep/index.html?v=video-551',book='canvas/lantern-book/index.html?v=video-557';
  const a=toolbarGame('newYearPlaza');a.open('tbSpring');await a.confirm('newYearPlaza',hub.slice(7)+'#special');
  const b=toolbarGame('home');b.open('tbSpring');assert.equal(b.scope.frame(),null);
  for(const [src,dest,next] of [
   [hub,'laba',lesson],[hub+'#special','laba',lesson],[lesson,'festival',hub+'#special'],
   [hub+'#special','prep',prep],[prep,'food',hub+'#food'],[hub+'#food','prep',prep],[prep,'festival',hub+'#special'],
-  [hub+'#special','lantern',book],[book,'food',hub+'#lantern'],[hub+'#lantern','lantern',book],[book,'festival',hub+'#special']
+  [hub+'#special','lantern',book],[book,'food',hub+'#lantern'],[hub+'#lantern','lantern',book],[book,'festival',hub+'#special'],
+  [hub+'#special','spells','canvas/spring-magic/index.html?v=video-558'],
+  ['canvas/spring-magic/index.html?v=video-558','festival',hub+'#special']
  ]){
   const {frame,send,e,scope}=sagaRoute(src,'newYearPlaza','spring');
   send(dest,{account:'wrong'});send('claimHat');send('learn');send(dest,{server:22});
@@ -1300,6 +1302,20 @@ test('新年特辑 · 广场原摊位与顶栏都能进腊八课，回程只打�
  }
  for(const [src,where] of [[hub,'1'],['canvas/sprint/index.html','newYearPlaza'],[hub+'#else','newYearPlaza']]){
   const {scope,send,frame}=sagaRoute(src,where,'spring');send('laba');assert.equal(scope.frame(),frame);
+ }
+});
+
+test('奇妙变变变 · 只在本人新春广场的工坊里返回魔法盒，不替玩家施法',()=>{
+ const room='newYearPlaza',file='canvas/spring-magic/index.html?v=video-558';
+ for(const [src,scene,opens] of [[file,room,true],[file+'#other',room,false],[file,'1',false],
+      ['canvas/festival/index.html?v=video-558#special',room,false]]){
+   const {frame,send,e,scope}=sagaRoute(src,scene,'spring');
+   let shown=0;
+   const button=e.ctx.document.getElementById('magicProps');
+   button.click=()=>{shown++;};
+   send('box',{server:29});send('16050');send('box',{account:'wrong'});
+   assert.equal(shown,0);assert.equal(scope.frame(),frame);
+   send('box');assert.equal(shown,opens?1:0);assert.equal(scope.frame(),opens?null:frame);
  }
 });
 
@@ -2759,7 +2775,7 @@ test('健康蛋 · 仅当前手册可开原场景的阵营、战场、拾取与�
 });
 
 test('家具喜来乐 · 特辑、互动记录与样板房互通，只能从样板房定位本人已入库的家具',async()=>{
- const hub='canvas/festival/index.html?v=video-557',room='canvas/spring-room/index.html?v=video-554',scene='newYearPlaza';
+ const hub='canvas/festival/index.html?v=video-558',room='canvas/spring-room/index.html?v=video-554',scene='newYearPlaza';
  for(const [src,dest,next] of [[hub+'#special','room',room],[hub+'#toys','room',room],
    [room,'toys',hub+'#toys'],[room,'festival',hub+'#special']]){
   const {e,frame,send,scope}=sagaRoute(src,scene,'spring');

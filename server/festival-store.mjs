@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {createLanternBook} from './festival-lanterns.mjs';
 import {createYearPrep} from './festival-prep.mjs';
+import {createSpringMagic} from './spring-magic.mjs';
 import {createSpringRoom} from './spring-room.mjs';
 import {createLabaClass} from './festival-laba.mjs';
 import {FESTIVAL_HATS} from './festival-catalog.mjs';
@@ -170,6 +171,7 @@ export function createFestivalStore({db,isDeploymentDraining,one,run,transaction
       return {...view(p),receipt,replayed:false};
     });
   }
+  const magic=createSpringMagic({db,transaction,current,persist,isDeploymentDraining});
   const room=createSpringRoom({db,transaction,current,persist,isDeploymentDraining});
-  return {...laba,...prep,...room,...lanterns,getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};
+  return {...laba,...prep,...room,...lanterns,...magic,getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};
 }
