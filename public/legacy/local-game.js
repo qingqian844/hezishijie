@@ -759,10 +759,11 @@
   const sprintPrizes='canvas/sprint-prizes/index.html?v=video-254';
   const sprintTrips={digTreasure:playTrips.digTreasure,catchbaozi:playTrips.catchbaozi,
     tetris:playTrips.tetris,jiaozi:playTrips.jiaozi,rainmaking:playTrips.rain,zuma:playTrips.zuma};
-  const fairUrl='canvas/festival/index.html?v=video-558',labaUrl='canvas/laba/index.html?v=video-550';
+  const fairUrl='canvas/festival/index.html?v=video-563',labaUrl='canvas/laba/index.html?v=video-550';
   const springMagicUrl='canvas/spring-magic/index.html?v=video-558';
   const springRoomUrl='canvas/spring-room/index.html?v=video-554';
   const lanternBookUrl='canvas/lantern-book/index.html?v=video-557';
+  const springFortuneUrl='canvas/spring-fortune/index.html?v=video-563';
   const prepUrl='canvas/year-prep/index.html?v=video-551';
   function openNewYear(){
     stop();return openYinweiFrame(fairUrl+'#special','新年特辑','newYearPlaza');
@@ -1071,6 +1072,12 @@
     if(rule==='spring'){
       if(!journeyActor(target)||scene!=='newYearPlaza')return;
       const src=$('#game2 iframe')?.getAttribute('src');
+      if(src===springFortuneUrl){
+        if(v==='festival'){closeFrame();return openNewYear();}
+        if(v==='farm'||v==='garage'){closeFrame();stop();return window.BoxSocial?.goHome({scene:v});}
+        if(v==='meditationRoom'){closeFrame();stop();return topTrip('meditationRoom');}
+        return;
+      }
       if(src===springMagicUrl){
         if(v==='festival'){closeFrame();return openNewYear();}
         if(v==='box'){closeFrame();stop();$('#magicProps').click();}
@@ -1087,6 +1094,7 @@
         return window.BoxHome?.workshopVisit?.({itemId:v});
       }
       if([fairUrl,fairUrl+'#special',fairUrl+'#food',fairUrl+'#toys',fairUrl+'#lantern'].includes(src)){
+        if(v==='fortune'){closeFrame();stop();return openYinweiFrame(springFortuneUrl,'蛇年运势大比拼',scene);}
         if(v==='spells'){closeFrame();stop();return openYinweiFrame(springMagicUrl,'奇妙变变变',scene);}
         if(v==='room'){closeFrame();stop();return openYinweiFrame(springRoomUrl,'家具喜来乐',scene);}
         if(v==='trial'){closeFrame();stop();return topTrip('4',openDreamTrial);}

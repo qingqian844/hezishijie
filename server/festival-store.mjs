@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {createLanternBook} from './festival-lanterns.mjs';
 import {createYearPrep} from './festival-prep.mjs';
+import {createSpringFortune} from './spring-fortune.mjs';
 import {createSpringMagic} from './spring-magic.mjs';
 import {createSpringRoom} from './spring-room.mjs';
 import {createLabaClass} from './festival-laba.mjs';
@@ -49,7 +50,7 @@ const fail=(code,msg,status=409)=>{throw new ApiError(status,'FESTIVAL_'+code,ms
 const invalid=()=>fail('INPUT','请按灯笼上的题目选择。',400);
 const key=(chapter,step)=>chapter+':'+step;
 
-export function createFestivalStore({db,isDeploymentDraining,one,run,transaction,now,requireProfile,persist,getLiveActor,isItemReserved,activeTrial,springSummary}){
+export function createFestivalStore({db,blocked,isDeploymentDraining,one,run,transaction,now,requireProfile,persist,getLiveActor,isItemReserved,activeTrial,springSummary}){
   // One row per completed stop. No event window, automatic renewal or per-day
   // economy. A retry can only refer to the original successful step.
   db.exec(`CREATE TABLE IF NOT EXISTS festival_steps(
@@ -173,5 +174,6 @@ export function createFestivalStore({db,isDeploymentDraining,one,run,transaction
   }
   const magic=createSpringMagic({db,transaction,current,persist,isDeploymentDraining});
   const room=createSpringRoom({db,transaction,current,persist,isDeploymentDraining});
-  return {...laba,...prep,...room,...lanterns,...magic,getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};
+  const fortune=createSpringFortune({db,current,transaction,now,persist,blocked,isDeploymentDraining});
+  return {...fortune,...laba,...prep,...room,...lanterns,...magic,getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};
 }

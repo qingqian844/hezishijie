@@ -1509,3 +1509,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/spirits/shop 的 shop.bookworm 提供 id（bookworm）、currency（crystals）、listPrice（5）、price（4）、localPrice、boxCrystals、starter（是否还要先选初始蛋）、space、eggs（本种在箱蛋的编号）和 last。shop.last 仍是最近一笔药品购买。
 - POST /api/spirits/shop/action 新增 bookwormEgg，字段为 action、server、requestId（UUID）、version（1）、confirmed（true）、currency、price、expectedBalance、walletRevision。在原站台本人精灵小屋校验当前会话、初始蛋、仓位、盒晶余额和钱包版本。品种、数量 1、折后价和手动孵化方式由服务端决定。
 - 一笔事务写入盒晶商城流水、精灵状态、角色版本与小屋商城收据。receipt 含 paymentId、eggId、before、after、walletRevision、at 及订单字段，同一购买重试返回原收据、replayed 和当前状态。换请求号使用过期报价、混用药物或礼物原单都不能买蛋。成功后通过共享钱包同步余额。盒币买蛋、初始四选一、首领轮替与暑期奖池不添加这只精灵。
+
+### 第 563 批 · 新春广场四项日榜、吉祥宝地和转盘
+
+- GET /api/spring-fortune 返回 profile 和 fortune（account、scene、server、version=1、time、day、round、boards、seats、occupied、tickets、next、collection、last）。day 为北京时间日序，round 为整分钟序。boards 按 luck / blessing / place / harvest 返回 today、yesterday 的 top、rank、points，昨日另有 claimed、coins。seats 按花位给出 visited 和 holder。next 是最早未使用的券号，last 为最近一次抽取回执。
+- POST /api/spring-fortune/action 只接受 action、version=1、当前 server、confirmed=true、requestId（12–80 位字母数字及下划线、短横线）和本次对应字段。occupy 传 round、spot（plum / orchid / bamboo / chrysanthemum）。claimRank 传昨日 day、track、rank、points 核对本人名次。spin 传 ticketId=next。成功另回 receipt、replayed。读写均在本人当前站台的新春广场。
+- 日榜从 kunta_fortune_marks、kunta_events 年兽胜利、garage_pk_completions、本人播种的 farm_receipts、spring_garden_seats 分日计算。某日某榜第一笔领奖成功才将该榜全部名次固定在 spring_day_places，场次迟到不会推翻已领名次。spring_draw_tickets 一券一奖，扣券和抽取结果一起落库。spring_fortune_orders 保存账号内的原请求意图和回执。事务内核验站台、花位、名次、余额上限和券序，再写变动。相同请求重放只返回原收据及新快照，不重掷。停发期间可查原单，不能开新单。

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="168" viewBox="0 0 168 168" role="img" aria-label="金星纪念徽章">
+ <defs>
+  <linearGradient id="clay" x2="0" y2="1"><stop stop-color="#fd8651"/><stop offset="1" stop-color="#b52f2e"/></linearGradient>
+  <linearGradient id="green" x2=".5" y2="1"><stop stop-color="#c2f478"/><stop offset="1" stop-color="#24966b"/></linearGradient>
+  <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fff7a4"/><stop offset="1" stop-color="#ffab26"/></linearGradient>
+
+ </defs>
+ <ellipse cx="84" cy="148" rx="58" ry="9" fill="#7a361a" opacity=".15"/>
+ <g stroke="#6a2f21" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <g stroke="#253e69">
+   <path d="M55 83L23 150L52 143L68 160L88 97M111 83L145 150L116 142L101 160L79 99" fill="#3278b5"/>
+   <path d="M57 96L38 138M71 107L56 142M110 96L130 138M97 107L112 142" fill="none" stroke="#84e6ff" stroke-width="5"/>
+  </g>
+  <path d="M84 9L101 17L122 16L130 36L147 48L142 68L147 88L130 100L122 120L101 119L84 127L67 119L46 120L38 100L21 88L26 68L21 48L38 36L46 16L67 17Z" fill="url(#gold)"/>
+  <circle cx="84" cy="68" r="46" fill="url(#clay)"/>
+  <circle cx="84" cy="68" r="40" fill="none" stroke="#ffdc70" stroke-width="4" stroke-dasharray="1 9"/>
+  <path d="M84 30L95 54L122 57L103 75L108 103L84 89L60 103L65 75L46 57L73 54Z" fill="url(#gold)" stroke="#843515" stroke-width="3"/>
+  <path d="M59 62L78 59L84 44" stroke="#fffac9" stroke-width="5" fill="none"/>
+  <path d="M84 66L101 92L84 82L67 92Z" fill="#ffa529" stroke="none"/>
+ </g>
+</svg>

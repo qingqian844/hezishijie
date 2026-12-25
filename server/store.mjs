@@ -517,8 +517,6 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     getGuard:account=>kunta.getPublicKunta(account),isListed:(account,id)=>flea.isFleaPropListed(account,id),
     hatReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const {springGreeting,springSummary,...hatSkills}=createHatSkillStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked:social.isSocialBlocked});
-  const festival=createFestivalStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,activeTrial,springSummary,isDeploymentDraining,
-    isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const {hammerVitality,...professions}=createProfessionStore({db,one,run,transaction,now,requireProfile,persist,
     purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
@@ -578,6 +576,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     return yinweiMissions.isYinweiMissionBusy(account);
   }});
   kunta=kuntaModule;
+  const festival=createFestivalStore({blocked:social.isSocialBlocked,db,one,run,transaction,now,requireProfile,persist,getLiveActor,activeTrial,springSummary,isDeploymentDraining,
+    isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const envoySale=createEnvoySale({one,transaction,now,getLiveActor,persist,activeTrial,isDeploymentDraining,
     buySaleCard,buySaleGrowth,buySaleTheme,missionHooks:missions.missionHooks,boxCrystals,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});

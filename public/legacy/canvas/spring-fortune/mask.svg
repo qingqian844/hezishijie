@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="168" viewBox="0 0 168 168" role="img" aria-label="新春立体面具">
+ <defs>
+  <linearGradient id="clay" x2="0" y2="1"><stop stop-color="#fd8651"/><stop offset="1" stop-color="#b52f2e"/></linearGradient>
+  <linearGradient id="green" x2=".5" y2="1"><stop stop-color="#c2f478"/><stop offset="1" stop-color="#24966b"/></linearGradient>
+  <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fff7a4"/><stop offset="1" stop-color="#ffab26"/></linearGradient>
+
+ </defs>
+ <ellipse cx="84" cy="148" rx="58" ry="9" fill="#7a361a" opacity=".15"/>
+ <g stroke="#6a2f21" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M18 64L8 49L18 90L41 92M150 64L160 49L150 90L127 92" fill="url(#gold)"/>
+  <path d="M84 11C44 11 19 29 24 65L36 109Q43 131 68 149Q84 155 100 149Q125 131 132 109L144 65C149 29 124 11 84 11Z" fill="#fff7d3" stroke="#2c2439" stroke-width="6"/>
+  <path d="M84 14Q44 10 32 40Q57 26 72 66L77 89L66 102Q84 114 102 102L91 89L96 66Q111 26 136 40Q124 10 84 14Z" fill="#e73331" stroke="#952435" stroke-width="3"/>
+  <path d="M84 20Q104 26 84 50Q64 26 84 20Z" fill="url(#gold)" stroke="#952435"/>
+  <path d="M34 44L68 62Q64 84 41 85L56 105Q29 92 30 59L50 71ZM134 44L100 62Q104 84 127 85L112 105Q139 92 138 59L118 71Z" fill="#1b3650" stroke="#1b3650"/>
+  <path d="M41 66Q55 63 66 76Q49 82 41 66ZM127 66Q113 63 102 76Q119 82 127 66Z" fill="#bcead3" stroke="none"/>
+  <path d="M37 89L58 99L70 113L48 119M131 89L110 99L98 113L120 119" fill="#f14932" stroke="#b03222" stroke-width="3"/>
+  <path d="M63 120Q84 114 105 120L91 132H77Z" fill="#af1421" stroke="#422135" stroke-width="3"/>
+  <path d="M72 120H96" stroke="white" stroke-width="3"/>
+  <path d="M60 129Q84 143 108 129L97 146Q84 153 71 146Z" fill="#254369" stroke="#212443" stroke-width="3"/>
+ </g>
+</svg>

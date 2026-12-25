@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="168" viewBox="0 0 168 168" role="img" aria-label="翠竹报喜">
+ <defs>
+  <linearGradient id="clay" x2="0" y2="1"><stop stop-color="#fd8651"/><stop offset="1" stop-color="#b52f2e"/></linearGradient>
+  <linearGradient id="green" x2=".5" y2="1"><stop stop-color="#c2f478"/><stop offset="1" stop-color="#24966b"/></linearGradient>
+  <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fff7a4"/><stop offset="1" stop-color="#ffab26"/></linearGradient>
+  <g id="leaf" fill="url(#green)" stroke="#257347" stroke-width="3">
+   <path d="M0 0Q-11-22 8-43Q22-20 0 0Z"/><path d="M0 0L6-26" fill="none"/>
+  </g>
+
+ </defs>
+ <ellipse cx="84" cy="148" rx="58" ry="9" fill="#7a361a" opacity=".15"/>
+ <g stroke="#6a2f21" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <ellipse cx="84" cy="111" rx="53" ry="11" fill="#763932"/>
+  <g fill="url(#green)" stroke="#135e43" stroke-width="3.4">
+   <path d="M54 111L45 35L58 33L69 112M74 112L81 16L94 17L88 112M97 112L115 44L128 48L111 112"/>
+   <path d="M43 52L64 49M46 78L67 75M76 41L96 42M74 73L94 74M106 64L126 69M99 87L118 92"/>
+   <path d="M51 53L41 66L21 56M91 44L111 23L140 22M85 73L112 58L139 80" fill="none"/>
+   <path d="M44 62Q38 81 12 88Q16 66 44 62ZM42 62Q17 70 12 43Q31 43 42 62ZM105 32Q136 3 150 36Q119 30 105 32ZM104 32Q115 46 152 54Q143 34 104 32ZM118 64Q133 95 155 93Q151 72 118 64Z"/>
+   <use href="#leaf" transform="translate(83 104) rotate(-48)"/>
+  </g>
+  <path d="M37 113L47 143Q84 155 121 143L131 113Z" fill="url(#clay)"/>
+  <path d="M30 107Q84 118 138 107L136 119Q84 130 32 119Z" fill="url(#gold)"/>
+  <path d="M49 132Q80 138 119 132M52 139Q82 145 116 139" stroke="#ffb340" stroke-width="3" fill="none"/>
+  <path d="M84 119L101 135L84 152L67 135Z" fill="#ffde63"/>
+  <circle cx="84" cy="135" r="7.5" fill="#ca3218" stroke-width="2.8"/>
+
+ </g>
+</svg>

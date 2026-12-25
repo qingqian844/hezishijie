@@ -252,6 +252,7 @@
     }
     note('点「喜闹元宵」看八段灯会故事，也可以跟奶奶过腊八，或到「准备过大年」剪窗花。');
     button(nav,'回广场',()=>go(),'quiet');
+    button(nav,'蛇年运势',()=>go('fortune','spring',true),'daily-rank');
     button(nav,n===11?'看腊八手册':n?'继续腊八课':'跟奶奶过腊八',()=>go('laba','spring',true),'accept');
     button(nav,prep.step===8?'看年夜饭':prep.step?'接着忙年':'开始忙年',()=>go('prep','spring',true),'accept');
     button(nav,'去年货铺',()=>show(0),'album');

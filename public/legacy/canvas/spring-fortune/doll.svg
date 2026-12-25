@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="168" viewBox="0 0 168 168" role="img" aria-label="红围巾绒布熊">
+ <defs>
+  <linearGradient id="clay" x2="0" y2="1"><stop stop-color="#fd8651"/><stop offset="1" stop-color="#b52f2e"/></linearGradient>
+  <linearGradient id="green" x2=".5" y2="1"><stop stop-color="#c2f478"/><stop offset="1" stop-color="#24966b"/></linearGradient>
+  <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fff7a4"/><stop offset="1" stop-color="#ffab26"/></linearGradient>
+
+ </defs>
+ <ellipse cx="84" cy="148" rx="58" ry="9" fill="#7a361a" opacity=".15"/>
+ <g stroke="#6a2f21" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <ellipse cx="84" cy="115" rx="39" ry="34" fill="#ec9144"/>
+  <ellipse cx="84" cy="123" rx="24" ry="22" fill="#ffe9ac"/>
+  <ellipse cx="47" cy="133" rx="23" ry="25" transform="rotate(-29 47 133)" fill="#f8aa55"/>
+  <ellipse cx="121" cy="133" rx="23" ry="25" transform="rotate(29 121 133)" fill="#f8aa55"/>
+  <ellipse cx="46" cy="138" rx="12" ry="14" fill="#ffebbe" stroke="none"/>
+  <ellipse cx="122" cy="138" rx="12" ry="14" fill="#ffebbe" stroke="none"/>
+  <path d="M36 110Q17 111 18 94Q23 79 50 91M132 111Q151 112 150 95Q145 80 118 92" fill="#ffad5c"/>
+  <path d="M53 86H117Q132 108 111 108L123 124L105 127L92 112Q62 112 50 104Z" fill="url(#clay)"/>
+  <path d="M100 115L117 109" stroke="#ffdb71" stroke-width="6"/>
+  <circle cx="41" cy="36" r="23" fill="#ed913f"/><circle cx="127" cy="36" r="23" fill="#ed913f"/>
+  <circle cx="41" cy="36" r="13" fill="#ffc88c" stroke="none"/>
+  <circle cx="127" cy="36" r="13" fill="#ffc88c" stroke="none"/>
+  <path d="M30 63Q30 20 84 20Q138 20 138 63Q142 99 84 100Q27 98 30 63Z" fill="#ffb75c"/>
+  <path d="M84 25V48M78 30H90M78 40H90" stroke="#b95e2e" stroke-width="2.5" stroke-dasharray="3 2"/>
+  <g fill="#482428" stroke="none">
+   <ellipse cx="54" cy="57" rx="8" ry="10"/><ellipse cx="114" cy="57" rx="8" ry="10"/>
+   <circle cx="52" cy="53" r="3" fill="white"/><circle cx="112" cy="53" r="3" fill="white"/>
+   <ellipse cx="84" cy="76" rx="26" ry="18" fill="#fff0cf"/>
+   <path d="M75 67Q84 62 93 67Q93 75 84 76Q75 75 75 67Z"/>
+  </g>
+  <path d="M84 76Q81 85 73 80M84 76Q88 85 95 80" stroke-width="3" fill="none"/>
+  <path d="M43 73H54M114 73H125" stroke="#ee7661" stroke-width="6"/>
+ </g>
+</svg>

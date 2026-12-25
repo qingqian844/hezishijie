@@ -175,3 +175,6 @@ button:focus-visible{outline:3px solid #246ea1;outline-offset:2px}
 
 .open-studio.open-room{left:auto;right:8px;background:linear-gradient(#299388,#07675e);border-color:#134e4a;box-shadow:inset 0 2px 0 #98eece,0 3px 0 #174837}
 .open-studio.open-room:before{content:"";display:inline-block;vertical-align:middle;background:url('../../life/showroom/spring-2.svg') center / contain no-repeat;width:25px;height:25px}
+
+#nav .daily-rank{color:#fffde0;border-color:#9e331e;background:linear-gradient(#fc8d41,#c43218);box-shadow:inset 0 2px #ffd994,0 3px #8a2120}
+#nav:has(.daily-rank) button{padding-inline:14px;min-width:100px}
