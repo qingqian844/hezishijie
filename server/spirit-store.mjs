@@ -14,6 +14,7 @@ import {courseView,requireCourse,openCourse,winCourse,createCourseChests,createC
 import {createFriendPractice} from './spirit-practice.mjs';
 import {createParadise,meditating,meditatingId} from './spirit-paradise.mjs';
 import {createSundaes} from './spirit-sundaes.mjs';
+import {createSpiritGym} from './spirit-gym.mjs';
 import {createClassroom,enrolled} from './spirit-classroom.mjs';
 import {createSpiritShop} from './spirit-shop.mjs';
 import {createSpiritMeet} from './spirit-meet.mjs';
@@ -633,7 +634,7 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
           if(row.level>=R.maxLevel)fail(409,'SPIRIT_MAX_LEVEL','这只精灵已满级，无需再付费培养');
           charge(profile,R.trainPrice);data.training.push({instanceId:row.instanceId,startedAt:now(),readyAt:now()+R.trainMs,xp:R.trainXp});message='培养开始';
         }
-        else if(body.action==='finishTraining'){const index=data.training.findIndex(task=>task.instanceId===row.instanceId);if(index<0)fail(404,'TRAINING_NOT_FOUND','这只精灵没有培养任务');const task=data.training[index];if(now()<task.readyAt)fail(409,'TRAINING_NOT_READY','培养还没有完成');extra.training={xp:task.xp,levels:addXp(row,task.xp)};data.training.splice(index,1);message='培养完成，获得'+task.xp+'经验';}
+        else if(body.action==='finishTraining'){const index=data.training.findIndex(task=>task.instanceId===row.instanceId);if(index<0)fail(404,'TRAINING_NOT_FOUND','这只精灵没有培养任务');const task=data.training[index];if(task.kind==='gym')fail(409,'GYM_ORDER','请在精灵小屋点坐垫上的精灵，核对这次锻炼。');if(now()<task.readyAt)fail(409,'TRAINING_NOT_READY','培养还没有完成');extra.training={xp:task.xp,levels:addXp(row,task.xp)};data.training.splice(index,1);message='培养完成，获得'+task.xp+'经验';}
         else if(body.action==='rest'){
           extra.restored=restoreVitals(profile,row,body);
           message='体力和魔法值已恢复 · '+(extra.restored.price?'花费 '+extra.restored.price+' 盒币':'密使免费');
@@ -703,5 +704,6 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
   const paradise=createParadise({db,now,transaction,requireProfile,persist,read,write,expired,migrate,
     locked,getLiveActor,uuid,talent,activeTrial,isDeploymentDraining,hasEggSpace,egg,addXp,drawSpiritAura:drawSpiritAura??random});
   const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp,hasEggSpace,egg,random,blocked:visits?.isSocialBlocked,isDeploymentDraining});
-  return {...meet,...sundaes,...classroom,...growthSeason,...paradise,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},summerTray,grantSummerEgg,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
+  const gym=createSpiritGym({db,now,transaction,uuid,read,write,requireProfile,getLiveActor,persist,migrate,expired,addXp,locked,activeTrial,isDeploymentDraining});
+  return {...meet,...sundaes,...gym,...classroom,...growthSeason,...paradise,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},summerTray,grantSummerEgg,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
 }

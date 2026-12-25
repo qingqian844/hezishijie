@@ -1581,3 +1581,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/spirits/classroom 的 classroom.group 提供 courses、rooms、desks、protection、同服 rows、本人的 mine 与 last。其他玩家的座位使用公开票号，省略账号、精灵实例与私人课单。下课时公共座位到期，个人课单留到处理为止。
 - POST /api/spirits/classroom/action 沿用版本 1、requestId 与 confirmed。takeSeat 传 subject、room、desk、instanceId、expectedXp、opensAt 及 stance（attack 或 heal）。challengeSeat 还要传 occupant 匹配对手当次座位票号。保护届满且本节能在闭馆前结束才可挑战。按速度先后行动，同速守方先，回血优先者在半血以下或正好半血时优先治疗。最多 30 步，只有挑战方击倒对手才能接座。比试不消耗实际体力和魔力，不计入运动会。
 - leaveSeat 与 finishSeat 传本人的 lessonId，切服后可处理原课单。spirit_class_seats、双方 spirit_state 中的课堂状态和 spirit_class_orders 收据随事务一起提交。保护期、原课单、精灵占用或票号不符均不换座。重放同一订单不再次结算。
+
+### 精灵小屋离线锻炼（第 576 批）
+
+- GET /api/spirits/gym 要求会话在线且在本人精灵小屋，返回 profile、serverTime 和 gym。plans 是可选时长及经验，limit 是同时锻炼的上限，active 为独立的坐垫及到期时刻。精灵小屋读回自己的进度，访客仍通过原有展台查看公开形象。
+- POST /api/spirits/gym/action 共用 version 1、server、requestId 和 confirmed。start 传 slot、minutes、instanceId、expectedXp、location、following、preferred。按实例核对位置、经验、首选、跟随与忙碌状态。进入 storage，在 spirit_state.training 中新增 kind 为 gym 的任务。共享精灵占用和自愿陪练，旧版 finishTraining 不能结算锻炼单。
+- recall 与 finish 均传 workoutId。前者只允许到期前使用且经验为零，到点后只可用后者。切站后在本人小屋可以按原单操作。密使资格结束仍保留已开的任务，领取前继续占位。锻炼状态、精灵档案和 spirit_gym_orders 回执在同一事务写入，重试同单只回原回执和当前状态。

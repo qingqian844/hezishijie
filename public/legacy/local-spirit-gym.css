@@ -1,0 +1,95 @@
+/* Positions match the blue cushions in the 1024 × 630 nursery. */
+.spirit-room-tools .gym-door{left:391px;top:280px;width:123px;height:82px;
+ color:#fff;font:900 18px/28px "Microsoft YaHei",sans-serif;filter:drop-shadow(0 4px 2px #0e303593)}
+.gym-door span{position:absolute;left:4px;bottom:0;width:115px;border-radius:17px;border:2px solid #ffde83;
+ background:linear-gradient(#fd9423,#af3918);box-shadow:inset 0 2px 1px #fff7b5;text-shadow:0 2px #842317}
+.gym-weight{display:inline-block;position:relative;width:98px;height:15px;border:2px solid #321e33;border-radius:8px;
+ background:linear-gradient(#fff,#a3b1cd 42%,#546990 78%,#d9e8ff);transform:rotate(-12deg)}
+.gym-door .gym-weight{position:absolute;left:11px;top:21px}
+.gym-weight i,.gym-weight i:before{position:absolute;display:block;top:50%;width:19px;height:49px;
+ border-radius:8px;border:2px solid #241a45;transform:translateY(-50%);box-sizing:border-box;
+ background:linear-gradient(#90e0ff,#5289ef 33%,#273889 74%,#475bb4);box-shadow:inset 3px 2px #c2eeff90}
+.gym-weight i:first-child{left:13px}.gym-weight i:last-child{right:13px}
+.gym-weight i:before{content:"";height:34px;width:11px;border-radius:5px}
+.gym-weight i:first-child:before{left:-11px}.gym-weight i:last-child:before{right:-11px}
+.spirit-room-tools .gym-seat{width:110px;height:48px;border-radius:50%;color:white;
+ font:900 16px/22px "Microsoft YaHei",sans-serif;text-shadow:0 2px #162f65}
+.gym-seat .gym-plus{position:absolute;right:4px;top:8px;width:28px;height:28px;border:2px solid #dbffff;
+ border-radius:50%;background:#1f79af;font:900 21px/24px sans-serif;color:#fff;box-shadow:0 2px #13356f}
+.gym-seat:hover .gym-plus{background:#17a381}
+.gym-seat span{position:absolute;left:9px;right:9px;bottom:0;border-radius:15px;border:2px solid #8ce0ff;
+ background:#124992;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.gym-seat span.gym-done{background:#ba440b;border-color:#fff698}
+.gym-door:hover,.gym-seat:hover{filter:brightness(1.15)}
+@media(prefers-reduced-motion:no-preference){
+ .scene-owned-spirit[data-training] .scene-spirit-image{animation:gymLift 1.8s ease-in-out infinite}
+ .gym-door:hover .gym-weight{transform:translateY(-3px) rotate(8deg)}
+}
+@keyframes gymLift{0%,48%,100%{translate:0 0}24%{translate:0 -6px}73%{translate:0 -4px}}
+#spiritGym{position:absolute;inset:0;z-index:974;display:grid;place-items:center;background:#061f3096;
+ color:#633714;font:700 17px/1.35 "Microsoft YaHei",sans-serif;pointer-events:auto}
+#spiritGym *{box-sizing:border-box}
+#spiritGym :is(h2,h3,p){margin:0}
+#spiritGym .gym-art{object-fit:contain;pointer-events:none;max-width:none;user-select:none}
+#spiritGym button{font:inherit;cursor:pointer;color:#6c360e;height:41px;border:2px solid #9a501b;border-radius:22px;
+ padding:0 16px;background:linear-gradient(#fffcda,#ffcc68);box-shadow:inset 0 2px #fffdf4,0 2px #8d3d13;white-space:nowrap}
+#spiritGym button:disabled{cursor:default;filter:saturate(.45);opacity:.74}
+#spiritGym button:enabled:hover{filter:brightness(1.08)}
+#spiritGym button:focus-visible{outline:3px solid #10bbd6;outline-offset:2px}
+#spiritGym :is(.gym-primary,.gym-ok){color:white;border-color:#31542b;background:linear-gradient(#8bd540,#268636);
+ text-shadow:0 2px #266535;box-shadow:inset 0 2px #dfff8b,0 2px #174b31}
+.gym-window{position:relative;width:870px;height:554px;padding:0 18px;border:5px solid #6c350d;
+ border-radius:34px;background:linear-gradient(#fed473,#f5a346);
+ box-shadow:inset 0 0 0 4px #ffed90,0 0 0 3px #ffc654,0 10px 0 #4a2813b0,0 15px 25px #14213487}
+.gym-head{height:73px;padding:3px 4px 0 20px;display:flex;align-items:center;gap:12px}
+.gym-head h2{flex:1;letter-spacing:3px;font-size:32px;color:#76350d;text-shadow:0 2px #fff8cc}
+.gym-head .gym-weight{transform:rotate(-6deg) scale(.87)}
+.gym-body{height:392px;display:grid;grid-template-columns:250px 1fr;gap:14px}
+.gym-rail,.gym-paper,.gym-wait,.gym-confirm{border:3px solid #a05825;border-radius:24px;
+ background:#fff3ca;text-align:center;box-shadow:inset 0 2px 0 #fff,0 2px #ffefa0}
+.gym-rail{display:grid;grid-template-rows:32px repeat(4,1fr);padding:10px;gap:6px;
+ background:linear-gradient(#116369,#184b55);border-color:#78431b;box-shadow:inset 0 3px 4px #12313a}
+.gym-rail h3{font-size:19px;color:#fff9ce;line-height:32px}
+#spiritGym .gym-mat{display:flex;align-items:center;gap:8px;text-align:left;padding:3px 7px;height:auto;
+ border-radius:16px;border:2px solid #0d364c;background:#dff8ef;box-shadow:inset 0 2px #fff,0 2px #113341}
+#spiritGym :is(.gym-mat,.gym-plan)[aria-pressed=true]{border-color:#d8740a;background:#ffe9a6;
+ box-shadow:inset 0 0 0 3px #ffc439,0 0 0 2px #fff3a8}
+.gym-mat-info{display:grid;gap:3px}
+.gym-mat strong{font-size:16px}
+.gym-mat small{font-size:15px;color:#15626a;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.gym-pad{position:relative;width:62px;height:61px;text-align:center;background:radial-gradient(ellipse 32px 10px at 50% 79%,#92f5ff,#2e8bda 65%,#254ca3 90%,transparent)}
+.gym-pad .gym-art{width:60px;height:54px;filter:drop-shadow(0 2px 2px #35637762)}
+.gym-pad i{color:#3172bc;font:900 28px/47px sans-serif}
+.gym-paper{padding:12px 16px}
+.gym-paper h3{font-size:21px;line-height:33px}
+.gym-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,126px);gap:9px 12px;margin:7px 0 12px}
+#spiritGym .gym-pet{display:grid;place-items:center;align-content:center;border:2px solid #dca046;
+ background:linear-gradient(#fffbec,#ffedb5);height:126px;border-radius:19px;box-shadow:inset 0 2px #fff,0 2px #cc8231}
+.gym-pet .gym-art{height:73px;width:94px;filter:drop-shadow(0 2px 1px #b66b283d)}
+.gym-pet small,.gym-plan small{color:#9f4b18;font-size:15px}
+.gym-nav{display:flex;justify-content:center;align-items:center;gap:12px;height:42px;font-size:16px}
+.gym-hero{display:flex;align-items:center;justify-content:center;gap:26px;height:134px;
+ background:radial-gradient(ellipse,#fffcee,#fff8dd8c 62%,transparent 76%)}
+.gym-hero .gym-art{width:138px;height:121px;filter:drop-shadow(0 4px 2px #a34d1d4a)}
+.gym-hero h3{font-size:24px;line-height:44px}
+.gym-options{display:flex;justify-content:center;gap:14px;margin:13px 0}
+#spiritGym .gym-plan{height:89px;width:144px;display:grid;place-content:center;gap:7px;border-radius:17px;
+ border-color:#d5872e;background:#fffbed;box-shadow:0 2px #d78639}
+.gym-plan strong{font-size:22px}
+#spiritGym .gym-invite{margin:36px 0 44px}
+#spiritGym .gym-empty{margin:95px 0 44px}
+#spiritGym .gym-rules{margin:18px auto 21px;font-size:17px;color:#8d4115}
+#spiritGym .gym-paper :is(.gym-primary,.gym-other,.gym-practice),#spiritGym .gym-confirm button{height:46px;min-width:145px;margin:0 8px;font-size:19px}
+.gym-meter{width:384px;margin:10px auto;height:20px;border:3px solid #78401e;border-radius:13px;
+ overflow:hidden;background:#a85a2c;box-shadow:0 1px #fff}
+.gym-bar{height:100%;background:linear-gradient(#d1fa67,#61b720 84%)}
+.gym-clock{font-size:24px;color:#1b705f;font-variant-numeric:tabular-nums;line-height:29px}
+.gym-status,.gym-notes{text-align:center}
+.gym-status{font-size:18px;line-height:39px;padding-top:4px}
+.gym-notes{font-size:14px;color:#803d11}
+.gym-cover{position:absolute;inset:0;display:grid;place-items:center;background:#3e2313a8;border-radius:28px;z-index:2}
+.gym-confirm{width:492px;padding:21px 24px 28px;box-shadow:0 0 0 5px #ffd979,0 8px 0 4px #923f11}
+.gym-confirm .gym-art{width:123px;height:96px}
+#spiritGym .gym-confirm h3{font-size:24px;margin-bottom:12px}
+#spiritGym .gym-confirm .gym-rules{line-height:28px;margin:12px auto 21px}
+.gym-wait{height:392px;display:grid;place-content:center;gap:30px;justify-items:center}

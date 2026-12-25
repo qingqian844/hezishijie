@@ -346,7 +346,7 @@
     const scene=root.BoxScenes?.current,account=String(profile.account||'');
     return !!account&&scene==='spiritRoom'&&String(root.BoxSocial?.ownerForScene?.(scene)||profile.visitOwner||account)===account;
   }
-  function leaveNursery(){room?.node.remove();room=null;}
+  function leaveNursery(){room?.detachGym?.();room?.node.remove();room=null;}
   function updateBasket(){
     if(!room)return;
     const n=spiritState?.eggs?.length||0;
@@ -429,6 +429,7 @@
       icon.src='UI/companions/tutorial/kunta-elder-v1.png';icon.alt='';icon.draggable=false;
       el.append(icon,make('span','','教室'));
     }
+    slot.detachGym=root.BoxSpiritGym?.attach(control);
     container.append(node);updateBasket();Promise.resolve().then(checkNursery);
   }
   let visitBook=null;
@@ -2110,7 +2111,9 @@
     panel.append(battlePortrait(row,'growth-picture'),make('div','growth-name',row.name+' LV'+levelText(row)));const rules=spiritCatalog?.rules,task=spiritState?.training?.find(item=>item.instanceId===row.instanceId),body=make('div','growth-details');
     [['经验',knownNumber(row.xp)],['升级还需',knownNumber(row.experienceToNextLevel)],['成长阶段',knownNumber(row.evolution)],['HP',knownNumber(row.hp)],['MP',knownNumber(row.mp)]].forEach(([label,value])=>body.append(stat(label,value,'growth-value')));panel.append(body);
     renderLevelProgress(row);addLookSwitch(row,'growth');
-    if(task){const remaining=make('p','growth-countdown');remaining.dataset.readyAt=String(task.readyAt);panel.append(remaining);const complete=toolControl('领取培养经验','growth-train',()=>act({action:'finishTraining',instanceId:row.instanceId}));complete.dataset.unlockAt=String(task.readyAt);}
+    if(task){const remaining=make('p','growth-countdown');remaining.dataset.readyAt=String(task.readyAt);panel.append(remaining);
+      if(task.kind==='gym')toolControl(inNursery()?'查看锻炼':'请回精灵小屋','growth-train',()=>root.BoxSpiritGym.open(task.slot),!inNursery()||!root.BoxSpiritGym||busy);
+      else{const complete=toolControl('领取培养经验','growth-train',()=>act({action:'finishTraining',instanceId:row.instanceId}));complete.dataset.unlockAt=String(task.readyAt);}}
     else if(rules?.maxLevel&&row.level>=rules.maxLevel)toolControl('已满级','growth-train',()=>{},true);
     else toolControl('培养 '+(knownNumber(rules?.trainPrice)??'—')+'币','growth-train',()=>act({action:'train',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanPay(rules?.trainPrice));
     const price=restOffer()?.price;
@@ -2125,7 +2128,7 @@
     else toolControl('返回背包','growth-back',()=>{spiritTab='bag';openStorage();});
     practiceControl(row,task);
     const shared=activePractice(task,spiritState?.practice);
-    const trainingInfo=task?'本次培养可领取 '+task.xp+' 经验。'+(shared?(shared.allFriends?' 全部好友可挑战。':' 仅参赛好友可挑战。'):''):row.level===rules?.maxLevel?'当前已满级，不再收取培养费。':rules?'培养获得 '+rules.trainXp+' 经验，需 '+Math.ceil(rules.trainMs/1000)+' 秒。':'正在读取培养条件。';
+    const trainingInfo=task?(task.kind==='gym'?'到小屋领取锻炼奖励，':'本次培养可领取 ')+task.xp+' 经验。'+(shared?(shared.allFriends?' 全部好友可挑战。':' 仅参赛好友可挑战。'):''):row.level===rules?.maxLevel?'当前已满级，不再收取培养费。':rules?'培养获得 '+rules.trainXp+' 经验，需 '+Math.ceil(rules.trainMs/1000)+' 秒。':'正在读取培养条件。';
     panel.append(make('p','growth-rule-notice',trainingInfo+(rules&&!row.evolution&&!classic(row.id)?' 进化需要 LV'+rules.evolutionLevel+'。':'')),statusText());
     eventHours();if(task||spiritState?.event)countdown();else{clearInterval(countdownTimer);countdownTimer=null;}
     renderDecision();

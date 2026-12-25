@@ -29,7 +29,7 @@
     render(true);return true;
   }
   function clearVisit(){if(visit){visit=null;render(true);}}
-  function owned(value){return (Array.isArray(value?.inventory?.spirits)?value.inventory.spirits:[]).filter(row=>row&&row.location!=='bag'&&(IMAGE_IDS.has(row.id)||root.BoxCompanions?.isFighter?.(row.id))).slice(0,PLINTHS.length);}
+  function owned(value){return (Array.isArray(value?.inventory?.spirits)?value.inventory.spirits:[]).filter(row=>row&&row.location!=='bag'&&row.location!=='expedition'&&(IMAGE_IDS.has(row.id)||root.BoxCompanions?.isFighter?.(row.id)));}
   function name(row){return String(row.name||STARTER_NAMES[row.id]||'精灵').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24);}
   function level(row){return Number.isSafeInteger(row.level)&&row.level>0?row.level:null;}
   function element(row){return typeof row.element==='string'?(ELEMENTS[row.element]||row.element.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)):'';}
@@ -59,7 +59,10 @@
     if(visit&&(visit.account!==value.account||!matches(visit,value)))visit=null;
     const snapshot=visit,hostName=root.BoxSocial?.owner;
     const title=$('mapName');if(title)title.textContent=String(guest?(hostName?.account===host&&hostName.name||'好友'):(value.name||'小盒子')).replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)+'的精灵小屋';
-    const rows=guest?(snapshot?.rows||[]):owned(value),next=JSON.stringify([value.account,host,rows.map(row=>[row.id,row.instanceId,row.name,row.level,row.element,row.evolution,row.appearance,row.challenge,row.remaining,row.ordinary])]);
+    const items=guest?(snapshot?.rows||[]):owned(value);
+    const pads=guest?null:root.BoxSpiritGym?.arrange?.(value,items);
+    const rows=pads||items.slice(0,PLINTHS.length).map((row,index)=>({row,index}));
+    const next=JSON.stringify([value.account,host,rows.map(({row,index,training})=>[index,training,row.id,row.instanceId,row.name,row.level,row.element,row.evolution,row.appearance,row.challenge,row.remaining,row.ordinary])]);
     if(!force&&layer?.isConnected&&next===signature)return;
     const focused=document.activeElement?.dataset?.sceneSpirit;
     clear();signature=next;
@@ -70,7 +73,7 @@
     const parent=layer.offsetParent?.getBoundingClientRect?.()||{left:0,top:0};
     layer.style.left=(frame.left-parent.left)+'px';layer.style.top=(frame.top-parent.top)+'px';
     layer.style.width=frame.width+'px';layer.style.height=frame.height+'px';
-    rows.forEach((row,index)=>{
+    rows.forEach(({row,index,training})=>{
       const [nativeX,nativeY]=PLINTHS[index];
       const x=image.left-frame.left+nativeX*(image.width||1024)/1580;
       const y=image.top-frame.top+nativeY*(image.height||645)/996;
@@ -80,16 +83,22 @@
       const practice=guest&&typeof row.challenge==='string'&&row.challenge&&root.BoxCompanions?.openFriendPractice;
       const label=row.ordinary?'精灵PK':'友谊PK';
       const flag=row.remaining===0?'今日已满':row.remaining===1?label+' 1/2':row.remaining===2?label+' 2/2':label;
-      control.setAttribute('aria-label',(practice?flag+' · ':'')+description(row));control.setAttribute('aria-describedby','sceneSpiritTooltip');
+      control.setAttribute('aria-label',(training?'查看锻炼 · ':practice?flag+' · ':'')+description(row));control.setAttribute('aria-describedby','sceneSpiritTooltip');
       const ring=make('span','scene-spirit-ring');ring.setAttribute('aria-hidden','true');
       const picture=make('img','scene-spirit-image');picture.src=root.BoxCompanions?.formArt?.(row)||'map/spirit/'+row.id+'.png';picture.alt=name(row);picture.draggable=false;
       control.append(ring,picture);
       if(practice)control.append(make('span','scene-practice-flag',flag));
-      if(level(row)!==null)control.append(make('span','scene-spirit-level','Lv'+level(row)));
+      if(training)control.dataset.training='true';
+      else if(level(row)!==null)control.append(make('span','scene-spirit-level','Lv'+level(row)));
       control.addEventListener('pointerenter',event=>showTooltip(row,{x:event.clientX-frame.left,y:event.clientY-frame.top}));
       control.addEventListener('pointerleave',hideTooltip);control.addEventListener('pointerdown',event=>{event.stopPropagation();hideTooltip();});
       control.addEventListener('focus',()=>showTooltip(row,{x:x+38,y:y-104}));control.addEventListener('blur',hideTooltip);
       control.addEventListener('click',event=>{
+        if(training){
+          event.stopPropagation();hideTooltip();
+          if(control.isConnected&&owner(profile())===profile()?.account)root.BoxSpiritGym?.open(index+1);
+          return;
+        }
         if(!guest)return inspect(row,event);
         event.stopPropagation();
         if(control.isConnected&&snapshot===visit&&matches(snapshot,profile())){

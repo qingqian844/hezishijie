@@ -146,3 +146,19 @@ test('友谊赛 · 只有当前好友主动分享的展台能开选人页，旧�
   show([pet,pet]);live.click();e.slots()[1].click();assert.equal(opened.length,1);
   assert.equal(e.events.filter(v=>v.type==='box:spiritinspect').length,0);
 });
+
+test('小屋锻炼和库存共用六块展台，外出精灵不留在家里，访客不能代开锻炼单',()=>{
+ const item=(instanceId,location='storage')=>({id:'dropBaby',name:'水滴宝宝',level:2,element:'water',instanceId,location});
+ const e=setup({account:'1012121',name:'小橙',inventory:{spirits:[item('travel','expedition'),item('a'),item('b')]}});
+ const opened=[];
+ assert.equal(e.api.count,2);
+ e.context.BoxSpiritGym={arrange:(_,items)=>[{row:items[1],index:1,training:true},{row:items[0],index:2}],open:n=>opened.push(n)};
+ e.api.refresh();
+ assert.equal(e.api.count,2);const [mat,ordinary]=e.slots();
+ assert.equal(mat.dataset.plinth,'2');assert.equal(mat.dataset.training,'true');assert.equal(mat.querySelector('.scene-spirit-level'),null);
+ mat.click();ordinary.click();assert.deepEqual(opened,[2]);
+ assert.equal(e.events.find(event=>event.type==='box:spiritinspect').detail.instanceId,'a');
+ e.context.BoxSocial={ownerForScene:()=> '3434343'};mat.click();
+ assert.deepEqual(opened,[2]);e.api.refresh();assert.equal(e.api.count,0);
+ assert.deepEqual(e.requests,[]);
+});
