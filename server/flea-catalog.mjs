@@ -1,3 +1,4 @@
+import {coinHatInfo} from './ant-mall.mjs';
 import {FRUIT,names as fruitNames} from '../public/legacy/canvas/arcade/board.mjs';
 import {islandItem} from './island-catalog.mjs';
 import {growthItem} from './growth-store.mjs';
@@ -43,6 +44,8 @@ export function fleaItemDescriptor(category,row){
  const prop=category==='items'&&magicItem(itemId);
  if(prop?.awardOnly)return null;
  if(prop)return {category,itemId,name:prop.name,icon:'/legacy/'+prop.icon};
+ const hat=category==='caps'&&coinHatInfo(itemId);
+ if(hat)return {category,itemId,...hat};
  const cap=CATALOG.find(item=>item.id===itemId),craft=CRAFT_RECIPES.find(item=>item.id===itemId);
  return {category,itemId,name:mineral?.name||furniture?.name||cap?.name||craft?.name||(category==='caps'&&itemId==='10318'?'小帮工':name),icon:mineral?.icon||furniture?.image||craft?.icon||existingIcon(category,itemId,cap,furniture)};
 }

@@ -1605,3 +1605,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/teachers-day 和 POST /api/teachers-day/action 使用开学手册的读写格式。book 固定为 teachers-day，和 homework 分册保存。ticket 按册和当前登录位置签发，两册可使用同名请求号，票据和回执不能串用。
 - 在 2 两次 train，volcano 依次 open、identify，5 的 dance 依次为 left、hop、right。到 raceTrack 用 signal 选松鼠，fetch 选画像。等到 readyAt 后回 2 做三次 present。两件训练物和三件礼物各自可换顺序。fetch 写入时间加 4200 毫秒为最早摆礼时间。丢回复、重开和再次取同一回执不重新计时。
 - 返回十二步时仅开放线索回看、取画回放和重读。回放不写流水。未携带当前角色、站台和位置的换图请求不受理。
+
+### 蚂蚁商城运动八折（第 580 批）
+
+- 白蚁窝的 GET /api/island 增加 sportsHats，报价含 id、name、currency、listPrice、price、points、owned、listed、ticket 和 expiresAt。现有双子、王子和清凉柜的币种为 crystals，运动柜为 coins。运动帽没有结束倒计时。
+- POST /api/island/action 沿用 ant-hat，服务器按款式校验币种。运动柜票据关联本人、站台、编号、折后价、持有或寄售状态及当前盒币。事务中检查在线房间、背包与余额，扣盒币、写入帽子、通知购物任务并存下收据，任一步出错全部回滚。payment.kind 为 antHatCoins，保留原始请求号、实付和前后余额。盒晶柜仍走原有盒晶流水。
+- 同号原单只返回既有结果，换款或换价不能复用。客户端交叉核对报价、币种、流水和背包，再允许定位本人已持有的盒帽。交易中的同款不能重购。

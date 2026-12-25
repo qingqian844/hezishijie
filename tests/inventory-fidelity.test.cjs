@@ -942,3 +942,26 @@ test('紫色灵哨 · 密使栏、预览和八向外观共用同一套魅影，�
  assert.equal(prompt.buttons[1],'召唤');assert.match(prompt.content.children[0].style.filter,/hue-rotate/);
  assert.match(prompt.content.children.at(-1).textContent,/紫色灵哨.*北京时间.*到期归还/);
 });
+
+test('争霸赛运动柜 · 五款运动盒帽的五幅图接齐八向，位于盒盖上且保留实际编号',async()=>{
+ for(const [id,name] of [['10211','糖果沙包'],['10056','橄榄先锋'],['10013','南包王'],['10006','跑跑摩托'],['10149','帅气小贝']]){
+  const e=setup({caps:[[id,name,0,'Infinity']]},{hat:'default'},true);
+  await settle();const files=new Set();
+  for(let d=0;d<8;d++){
+   const hat=e.api.describeHat(id,d);
+   assert.equal(hat.id,id);assert.equal(hat.mirror,d>4);
+   assert.equal(hat.src,'canvas/island/sport/'+id+'-'+Math.min(d,8-d)+'.svg');
+   const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
+   assert.ok(svg.includes(name));assert.match(svg,/viewBox="0 0 124 96"/);
+   assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);
+   assert.equal(hat.attachmentRole,'head');
+   const [x,y]=hat.headAnchor.target;
+   assert.ok(Math.abs(hat.left+hat.width/2-x)<1e-6&&Math.abs(hat.top+hat.height*76/96-y)<1e-6);
+   files.add(svg);
+  }
+  assert.equal(files.size,5);
+  e.nodes.get('#bpList').children[0].click();await settle();
+  assert.equal(e.requests.length,1);assert.equal(e.requests[0].id,id);
+  e.requests[0].resolve(true);await settle();
+ }
+});

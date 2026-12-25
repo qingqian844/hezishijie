@@ -32,8 +32,8 @@ function validate(body){
      (!Array.isArray(body.needs)||body.needs.length>2||!body.needs.every(id=>typeof id==='string'&&/^[0-9]{5}$/.test(id))))invalid();
   if(journalFields.has(action))return fields;
   if(action==='ant-hat'){
-    if(body.scene!=='termitarium'||!Number.isSafeInteger(body.server)||body.server<=0||!isAntHat(item)||
-      body.confirmed!==true||body.currency!=='crystals'||!Number.isSafeInteger(body.price)||body.price<=0||
+    if(body.scene!=='termitarium'||!Number.isSafeInteger(body.server)||body.server<=0||!isAntHat(item,body.currency)||
+      body.confirmed!==true||!Number.isSafeInteger(body.price)||body.price<=0||
       typeof body.ticket!=='string'||!/^[0-9a-f]{32}$/.test(body.ticket))invalid();
   }else if(action==='ant-ammo'){
     if(body.scene!=='termitarium'||!Number.isSafeInteger(body.server)||body.server<=0||

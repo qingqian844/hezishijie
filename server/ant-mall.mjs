@@ -7,6 +7,14 @@ import {fail} from './island-inventory.mjs';
 // hats, including the lotus parasol on 10 August. The two offers are separate.
 const summer=['10162','ice','10160','10161'];
 const goods=new Map(['10243','10245',...summer].map(id=>[id,CATALOG.find(h=>h.id===id&&h.category==='caps')]));
+// 5068 105152 identifies the five sports hats and the 20% reduction.
+// Use the handoff price field as a local coin baseline, with no new points.
+// The article has no end date, so the recreation is available year round.
+const sports=[
+ ['10211','糖果沙包',140],['10056','橄榄先锋',500],['10013','南包王',600],
+ ['10006','跑跑摩托',400],['10149','帅气小贝',249]
+].map(([id,name,price])=>({id,name,price,currency:'coins',category:'caps'}));
+for(const hat of sports)goods.set(hat.id,hat);
 // 7k7k 178291, 21–27 June 2012 inclusive. Repeat by Shanghai calendar
 // date in the local replay; the full price applies outside these seven days.
 function princeSaleEnd(time){
@@ -14,7 +22,11 @@ function princeSaleEnd(time){
  if(d.getUTCMonth()!==5||d.getUTCDate()<21||d.getUTCDate()>27)return null;
  return Date.UTC(d.getUTCFullYear(),5,28)-offset;
 }
-export const isAntHat=id=>goods.has(id);
+export function coinHatInfo(id){
+ const hat=goods.get(id);
+ return hat?.currency==='coins'?{name:hat.name,icon:'/legacy/canvas/island/sport/'+hat.id+'-0.svg'}:null;
+}
+export const isAntHat=(id,currency)=>goods.has(id)&&goods.get(id)?.currency===currency;
 export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeploymentDraining}){
  function quote(p,time){
   const {account,server}=p;
@@ -26,23 +38,36 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
     id==='10245'?princeSaleEnd(time):null;
    const owned=caps.has(id)||!!hat.aliases?.some(alias=>caps.has(alias));
    const listed=!!reserved(account,id);
-   const price=expiresAt?Math.floor(hat.price*(id==='10245'?9:8)/10):hat.price;
+   const coins=hat.currency==='coins';
+   const price=coins||expiresAt?Math.floor(hat.price*(id==='10245'?9:8)/10):hat.price;
    const ticket=createHash('sha256').update(JSON.stringify(['termitarium',account,server,id,price,
-     owned,listed,expiresAt,boxCrystals.revision])).digest('hex').slice(0,32);
-   return {id,name:hat.name,listPrice:hat.price,points:mallAward(hat),price,expiresAt,owned,listed,ticket};
+     owned,listed,expiresAt,coins?['coins',p.coins]:boxCrystals.revision])).digest('hex').slice(0,32);
+   return {id,name:hat.name,currency:hat.currency,listPrice:hat.price,points:mallAward(hat),price,expiresAt,owned,listed,ticket};
   }
-  return {boxCrystals,gemini:offer('10243'),prince:offer('10245'),summerHats:summer.map(offer)};
+  return {boxCrystals,gemini:offer('10243'),prince:offer('10245'),summerHats:summer.map(offer),sportsHats:sports.map(h=>offer(h.id))};
  }
  function buy(p,r,live){
   if(!live||live.owner||live.teamId!=null||p.visitOwner||p.visitTeamId!=null||p.server!==r.server)
    fail('ROOM','请回到原站台的白蚁窝。');
   if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
-  const {gemini,prince,summerHats}=quote(p,r.at),hat=goods.get(r.item);
-  const g=[gemini,prince,...summerHats].find(row=>row.id===r.item);
-  if(!hat||!g)fail('QUOTE','请重新打开盒帽柜。');
+  const {gemini,prince,summerHats,sportsHats}=quote(p,r.at),hat=goods.get(r.item);
+  const g=[gemini,prince,...summerHats,...sportsHats].find(row=>row.id===r.item);
+  if(!hat||!g||g.currency!==r.currency)fail('QUOTE','请重新打开盒帽柜。');
   if(g.ticket!==r.ticket||g.price!==r.price)fail('QUOTE','优惠、帽子或余额有变化，请刷新后再确认。');
   if(g.owned||g.listed)fail('OWNED',g.owned?'你已经拥有'+g.name+'了。':g.name+'还在跳蚤市场托管。');
   if(p.inventory.caps.length>=10000)fail('FULL','请先整理盒帽栏。');
+  if(hat.currency==='coins'){
+   const balanceBefore=p.coins;
+   if(!Number.isSafeInteger(balanceBefore)||balanceBefore<g.price)fail('FUNDS','盒币不足，先去赚些盒币吧。');
+   p.coins-=g.price;
+   p.inventory.caps.push([g.id,g.name,0,'Infinity']);
+   shopPurchased(p,{itemId:g.id,receiptId:'ant-coins-'+r.requestId});
+   Object.assign(r,{changed:true,expiresAt:g.expiresAt,coins:-g.price,payment:{
+    kind:'antHatCoins',currency:'coins',itemId:g.id,requestId:r.requestId,
+    balanceBefore,balanceAfter:p.coins,coinsSpent:g.price
+   }});
+   return;
+  }
   const requestId=r.requestId.replace(/^([a-f0-9]{8})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{12})$/,'$1-$2-$3-$4-$5');
   const paid=wallet().purchaseBoxCrystalItem(p.account,{itemId:g.id,currency:'crystals',price:g.price,requestId},{
    resolveItem:()=>({...hat,price:g.price,shopChannel:'ant-mall'}),

@@ -2154,7 +2154,7 @@ test('画室奥运奖品 · 只定位本人已有创意小画家，不能传任�
 });
 
 test('蚂蚁商城 · 试戴限在白蚁窝的本人背包，识别旧冰冰凉编号，禁止代穿未购商品',async()=>{
- for(const id of ['10243','10245','10162','ice','10160','10161']){
+ for(const id of ['10243','10245','10162','ice','10160','10161','10211','10056','10013','10006','10149']){
   const {e,scope,frame,send}=sagaRoute('canvas/island/index.html#shop','termitarium','ant-hat');
   const seen=[];e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
   send(id);assert.equal(scope.frame(),frame);
