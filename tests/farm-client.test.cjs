@@ -231,6 +231,87 @@ test('butterfly home uses real accepted-friend results and the selected owned in
   const target={...makeFarm(),owner:{account:'REAL-ACCEPTED',name:'实际好友'},visitors:[{id:'owned-server-butterfly',sender:{account:'TEST-1',name:'种田小盒子'}}]};e.ack(e.requests[3],{...farm,butterflies:[]},{viewerResources:{magicCrystals:3,butterflies:[]},targetFarm:target});await settle();assert.equal(e.get('.farm-owner').textContent,'种田小盒子的农场');assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);assert.equal(e.get('.farm-butterfly-inventory').textContent,'我的蝴蝶：0召唤珍蝶 · 3 水晶');
 });
 
+async function visitHouse(friends=[],butterflies=[]){
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const e=setup({catalog:lifeCatalog()});
+  e.profile.server=20;
+  await e.load({...makeFarm(),butterflies});
+  e.api.showButterflies();e.requests.at(-1).resolve({friends});await settle();
+  return e;
+}
+
+test('蝴蝶之家 · 空名单只打开唛唛，旧面板不能重复打开或发出好友申请',async()=>{
+  const e=await visitHouse();let opens=0;
+  e.context.BoxSocial={findFriends(){opens++;},visit(){assert.fail('没有已同意的好友');}};
+  e.api.showButterflies();e.requests.at(-1).resolve({friends:[],outgoing:[{account:'2002'}]});await settle();
+  const count=e.requests.length,find=label(e,'唛唛找好友');
+  assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);assert.equal(label(e,'拜访选中的好友农场'),undefined);
+  find.click();find.click();assert.equal(e.api.visible,false);assert.equal(opens,1);assert.equal(e.requests.length,count);
+});
+
+test('蝴蝶之家 · 选中的农场和本人第二只蝴蝶一起出发，必须入户后主动点放养',async()=>{
+  const friends=[{account:'2002',name:'露珠'},{account:'3003',name:'星雨'}];
+  const pets=[{id:'one',kind:'pearl'},{id:'two',kind:'blue'}],e=await visitHouse(friends,pets);
+  const trips=[];let arrive;
+  e.context.BoxSocial={visit(target,scene,options){trips.push({target,scene,options});return new Promise(r=>{arrive=r;});}};
+  for(const [key,value] of [['butterfly','two'],['friend','3003']]){
+    const pick=e.get('.farm-'+key+'-choice');pick.value=value;pick.emit('change');
+  }
+  const count=e.requests.length,go=label(e,'拜访选中的好友农场');
+  go.click();go.click();
+  assert.equal(trips.length,1);assert.equal(e.requests.length,count);
+  const {target,scene,options}=trips[0];
+  assert.equal(target,'3003');assert.equal(scene,'farm');assert.equal(options.station,20);assert.equal(options.isCurrent(),true);
+  e.api.setOwner(target);arrive(true);await settle();
+  assert.equal(options.isCurrent(),false);assert.equal(e.requests.at(-1).url,'/api/farm?owner=3003');
+  e.ack(e.requests.at(-1),{...makeFarm(),owner:friends[1],butterflies:[{id:'other'}]},{readOnly:true,viewerResources:{butterflies:pets}});
+  await settle();assert.equal(e.api.visible,false);label(e,'放养蝴蝶').click();
+  assert.equal(e.get('.farm-butterfly-choice').value,'two');assert.equal(e.requests.filter(r=>r.url==='/api/farm/action').length,0);
+  label(e,'放飞蝴蝶到好友农场').click();
+  assert.deepEqual({...e.requests.at(-1).options.body},{action:'butterfly',owner:'3003',butterflyId:'two'});
+});
+
+test('蝴蝶之家 · 换人、换站、关闭时取消拜访，撤销好友后只重读名单',async()=>{
+  const friends=[{account:'2002',name:'落雪'},{account:'3003',name:'晨星'}],e=await visitHouse(friends);
+  const trips=[];
+  e.context.BoxSocial={visit(target,scene,options){return new Promise(done=>trips.push({target,options,done}));},findFriends(){}};
+  function visit(){label(e,'拜访选中的好友农场').click();const trip=trips.at(-1);assert.ok(trip.options.isCurrent());return trip;}
+  const choose=e.get('.farm-friend-choice');
+  choose.value='3003';choose.emit('change');const first=visit();
+  choose.value='2002';choose.emit('change');assert.ok(first.options.isCurrent(),'旧下拉框不能修改目标');
+  const next=e.get('.farm-friend-choice');next.value='2002';next.emit('change');
+  assert.ok(!first.options.isCurrent());first.done(true);
+  const second=visit();e.profile.server=1;assert.ok(!second.options.isCurrent());second.done(false);
+  e.api.closeModal();e.profile.server=20;await settle();assert.equal(e.requests.length,3);
+  e.api.showButterflies();e.requests.at(-1).resolve({friends});await settle();
+  const third=visit();e.api.closeModal();assert.ok(!third.options.isCurrent());third.done(false);await settle();
+  e.api.showButterflies();e.requests.at(-1).resolve({friends});await settle();
+  const last=visit();last.options.onError('需要先加为好友');last.done(false);await settle();
+  assert.equal(e.requests.length,6);assert.equal(e.requests.at(-1).url,'/api/friends');
+  e.requests.at(-1).resolve({friends:[]});await settle();
+  assert.ok(label(e,'唛唛找好友'));assert.equal(label(e,'拜访选中的好友农场'),undefined);
+  assert.equal(e.get('.farm-notice').textContent,'需要先加为好友');
+});
+
+test('回自己的蝴蝶之家等本人农场到达再打开，中途离场、换人或另开窗口不打断玩家',async()=>{
+  for(const interrupt of ['','离场','换人','打开抽屉']){
+    const e=await visitHouse();e.api.closeModal();let trip;
+    e.context.BoxSocial={goHome(opts){trip=opts;}};
+    e.api.setOwner('2002');await settle();
+    e.ack(e.requests.at(-1),{...makeFarm(),owner:{account:'2002',name:'露珠'}},{readOnly:true,viewerResources:{butterflies:[]}});
+    await settle();label(e,'放养蝴蝶').click();label(e,'回自己的蝴蝶之家').click();
+    assert.equal(trip.scene,'farm');e.api.setOwner();await settle();
+    const req=e.requests.at(-1);assert.equal(req.url,'/api/farm');const ready=trip.onReady();
+    assert.equal(e.api.visible,false);assert.equal(e.get('.farm-flight-house'),null);
+    if(interrupt==='离场')e.scene('1');
+    if(interrupt==='换人')e.api.setOwner('3003');
+    if(interrupt==='打开抽屉')e.api.showDrawer('tools');
+    e.ack(req,{...makeFarm(),magicCrystals:12});await ready;await settle();
+    if(interrupt)assert.equal(e.get('.farm-flight-house'),null,interrupt);
+    else{assert.ok(e.get('.farm-pollen-stock'));assert.equal(e.get('.farm-magic-balance').textContent,'我的魔法水晶：12');}
+  }
+});
+
 test('visiting releases the viewer butterfly to that real owner while summon and planting stay disabled',async()=>{
   const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});await e.load();e.api.setOwner('REAL-FRIEND');await settle();
   const farm={...makeFarm(),owner:{account:'REAL-FRIEND',name:'拜访主人'},magicCrystals:99,butterflies:[{id:'host-owned'}],breeding:[],tap:{leaking:true}};e.ack(e.requests[2],farm,{readOnly:true,viewerResources:{magicCrystals:3,butterflies:[{id:'viewer-owned'}]}});await settle();e.api.showButterflies();assert.equal(label(e,'召唤一只蝴蝶').disabled,true);assert.equal(e.get('.farm-magic-balance').textContent,'我的魔法水晶：3');label(e,'放飞蝴蝶到好友农场').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[4].options.body)),{action:'butterfly',owner:'REAL-FRIEND',butterflyId:'viewer-owned'});

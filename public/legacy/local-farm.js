@@ -107,6 +107,8 @@
     },
     harvestArt:id=>cropPicture(knownCrop(id),2,'farm-seed-picture'),seeds:id=>showDrawer('seeds',null,id),
     idea:id=>farm?.seeds?.[id]?showDrawer('seeds',null,id):showMarket(id),
+    get actor(){return actorAccount();},get server(){return Number(seedServer());},get owner(){return viewOwner();},
+    reloadFriends:loadFriends,back:returnToButterflies,
     get friend(){return selectedFriend;},get friends(){return friendChoices;},choose(id){selectedFriend=id;},
     current:panel=>active&&!!farm&&!!modal&&modal===panel.parentNode&&viewOwner()===String(farm.owner.account),
     features:()=>layer?.querySelector('.farm-features'),paint:()=>renderAdvanced(true),
@@ -1761,6 +1763,17 @@
     preparePanel();closeDrawer();progressMode='';hideTip();advancedMode='star';renderAdvanced(true);return true;
   }
   function showStudy(recipeId){if(!active||busy)return false;if(!ownFarm()){message('种子研究所由农场主人使用');return false;}preparePanel();closeDrawer();progressMode='';hideTip();advancedMode='study';if(recipes.some(row=>row.id===recipeId))selectedRecipe=recipeId;if(!selectedRecipe)selectedRecipe=recipes[0]?.id||'';renderAdvanced(true);return true;}
+  function returnToButterflies(panel){
+    const actor=actorAccount(),server=seedServer(),owner=viewOwner();
+    const here=()=>active&&actor===actorAccount()&&server===seedServer();
+    if(!here()||busy||owner===actor||!modal||modal!==panel.parentNode)return;
+    root.BoxSocial.goHome({scene:'farm',async onReady(){
+      if(!here()||viewOwner()!==actor)return;
+      const token=requestRevision;
+      if(!farm)await refresh();
+      if(token===requestRevision&&here()&&viewOwner()===actor&&farm&&ownFarm()&&!modal&&!drawer)showButterflies();
+    }});
+  }
   async function loadFriends(){
     if(friendsTask)return friendsTask;
     const actor=actorAccount(),owner=viewOwner();

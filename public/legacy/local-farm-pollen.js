@@ -244,6 +244,38 @@
       }
       mark();right.append(kinds);panel.append(card);
     }
+    async function visitFriend(panel,link,target,chosen){
+      const station=ui.server,actor=ui.actor;
+      const samePlayer=()=>actor&&actor===ui.actor&&station===ui.server;
+      const isCurrent=()=>samePlayer()&&ui.current(panel)&&!ui.busy&&ui.own()&&ui.friend===target&&
+        ui.friends.some(f=>f.account===target);
+      if(link.disabled||!isCurrent())return;
+      if(!Number.isSafeInteger(station)||station<1||station>120){ui.message('请重新选择站台。',true);return;}
+      link.disabled=true;link.textContent='正在拜访…';
+      let problem='';
+      try{
+        // Keep this line. The visitor still has to press 放养 at the other farm.
+        const entered=await root.BoxSocial.visit(target,'farm',{station,isCurrent,onError:text=>{problem=text;}});
+        if(entered){
+          if(samePlayer()&&ui.owner===target&&!ownedId)ownedId=chosen?.id||'';
+          return;
+        }
+      }catch(error){problem=error.message;}
+      if(!isCurrent())return;
+      link.disabled=false;link.textContent='去好友农场';
+      ui.message(problem||'暂时无法拜访，请重新选择好友。',true);
+      ui.reloadFriends();
+    }
+    function flightRoute(panel,left,release,own,target,chosen){
+      if(!own){left.append(release);return;}
+      const social=root.BoxSocial;
+      if(target ? !social?.visit : !social?.findFriends){left.append(release);return;}
+      const row=make('div','farm-flight-route');
+      const go=target?actionButton(panel,'拜访选中的好友农场','去好友农场',()=>visitFriend(panel,go,target,chosen)):
+        actionButton(panel,'唛唛找好友','唛唛找好友',()=>{ui.close();social.findFriends();});
+      go.title=target?'到了好友农场，点右上角的放养':'等好友同意后，再来蝴蝶之家选择农场';
+      row.append(go,release);left.append(row);
+    }
     function house(panel,resources){
       if(!catalog){panel.append(make('p','farm-readonly','请刷新，重新载入蝴蝶图鉴。'));return;}
       const own=ui.own(),items=resources.butterflies||[],rules=ui.rules;
@@ -278,7 +310,7 @@
         if(chosen&&target)act('butterfly',{owner:target,butterflyId:chosen.id});
       });
       release.disabled=ui.busy||!target||!chosen||ui.farm.pollen?.releasesLeft===0;
-      left.append(release);columns.append(left);
+      flightRoute(panel,left,release,own,target,chosen);columns.append(left);
       right.append(make('h3','',own?'选一只蝴蝶':'蝴蝶图鉴'));
       const cost=rules.butterflyCost??3,full=own&&items.length>=limit;
       const inventory=make('div','farm-butterfly-inventory');
@@ -297,8 +329,9 @@
       if(own)panel.append(collection(panel,ui.farm.pollen));
       else{
         const help=make('section','farm-pollen-basket');
-        help.append(make('h3','','去朋友家采花粉'),make('p','','这里只能放飞自己的蝴蝶。去自己的蝴蝶之家召唤和收取花粉。'),
-          make('p','','水晶不足？照料作物、卖出农产品都可以赚到。'));
+        help.append(make('h3','','去朋友家采花粉'),make('p','','这里只能放飞自己的蝴蝶。回到自己的蝴蝶之家可以召唤和收取花粉。'));
+        if(root.BoxSocial?.goHome)help.append(actionButton(panel,'回自己的蝴蝶之家','回蝴蝶之家',()=>ui.back(panel)));
+        else help.append(make('p','','水晶不足？照料作物、卖出农产品都可以赚到。'));
         panel.append(help);
       }
       const odds=catalog.colours.filter(c=>c.chance).map(c=>c.name.slice(0,2)+' '+c.chance+'%').join('、');
