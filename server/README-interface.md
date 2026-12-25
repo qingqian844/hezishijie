@@ -1473,3 +1473,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/spring-room` 仅在本人的新春广场会话返回 profile 和 room。room 有本人、站台、场景、背包中的 toys、仓库余量标记 space 与六份 pieces。每款含标识、名称、玩具编号列表 plan、ticket，以及 missing、full、ready、owned、claimed 之一。
 - `POST /api/spring-room/action` 只收 action=make、piece、ticket、samples 和 requestId。样品顺序可选，重试须使用同一顺序。事务内重新看站台、在场、背包、库存、领取记录与容量。spring_room_crafts 按角色和款式唯一，另以角色和请求号唯一。写入失败同时撤回仓库修改，维护时只读原单。
 - `GET /api/life/catalog` 的 springFurniture 单列本地六件样品。登记可摆放目录，不进商城、转赠和寄售。仓库主动核对名称、分类、尺寸与本地路径。样板房的回家消息限本人当前广场和已拥有的指定款，打开仓库不代为摆放。
+
+### 第 557 批 · 喜闹元宵
+
+- `GET /api/lantern-book` 只读，使用当前本人新春广场现场。book 含 account、server、scene、lit 和 tickets。lit 是按预告从 0 编号、升序去重的八段完成序号，也是原 `GET /api/festival` 返回的 festival.lanterns。没有记录时为空。票据按角色、场景、站台、会话和段落签发。
+- `POST /api/lantern-book/action` 仅接受 action=light、topic、selection、ticket、requestId。校验所选段落对应的完整动作顺序，写入 festival_lanterns，返回 book、profile、receipt 和 replayed。每人每段永久一个印记，同请求可核对原收据。另一个请求重复点亮、跨段复用请求号或套用别人的票据均被拒绝。不改背包、币和旧五章领取记录。

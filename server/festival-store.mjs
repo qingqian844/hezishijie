@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createLanternBook} from './festival-lanterns.mjs';
 import {createYearPrep} from './festival-prep.mjs';
 import {createSpringRoom} from './spring-room.mjs';
 import {createLabaClass} from './festival-laba.mjs';
@@ -71,6 +72,7 @@ export function createFestivalStore({db,isDeploymentDraining,one,run,transaction
       fail('ROOM','请回到新春广场，等场景同步后再来。');
     return p;
   }
+  const {lanternProgress,...lanterns}=createLanternBook({db,current,transaction});
   const {prepProgress,...prep}=createYearPrep({db,current,transaction,now});
   const {dateCount,labaProgress,...laba}=createLabaClass({db,current,transaction,persist});
   function view(profile){
@@ -101,7 +103,7 @@ export function createFestivalStore({db,isDeploymentDraining,one,run,transaction
       return {id,name,status:status(ready),chapter,ticket:ticket(profile,'hat',id),
         craft:{ticket:ticket(profile,'craft',id),status:status(coat?envoyUntil!==null:ready)}};
     });
-    return {profile,festival:{account,server,scene,chapters,hats,envoyUntil,pair:springSummary(account),labaSeq:labaProgress(account),prep:prepProgress(account)}};
+    return {profile,festival:{account,server,scene,chapters,hats,envoyUntil,pair:springSummary(account),labaSeq:labaProgress(account),prep:prepProgress(account),lanterns:lanternProgress(account)}};
   }
   function festivalAction(account,body,ctx){
     const {action,selection,ticket:token,requestId,hatId}=body||{};
@@ -169,5 +171,5 @@ export function createFestivalStore({db,isDeploymentDraining,one,run,transaction
     });
   }
   const room=createSpringRoom({db,transaction,current,persist,isDeploymentDraining});
-  return {...laba,...prep,...room,getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};
+  return {...laba,...prep,...room,...lanterns,getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};
 }

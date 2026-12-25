@@ -1,3 +1,4 @@
+#nav .to-edition.back-lights{left:31px;right:auto}
 #nav .to-edition{position:absolute;top:14px;right:31px;padding:6px 12px;min-width:110px;font-size:17px}
 .edition{height:100%;padding-top:3px;text-align:center;background:radial-gradient(ellipse at 50% 110%,#ffd890,transparent 74%)}
 .edition h2{font-size:22px;letter-spacing:4px;color:#b92920;margin:4px 0 16px}
