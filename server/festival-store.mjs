@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createLabaClass} from './festival-laba.mjs';
 import {FESTIVAL_HATS} from './festival-catalog.mjs';
 
 // The original citizen item list records chapter titles and the steps that
@@ -68,9 +69,14 @@ export function createFestivalStore({db,one,run,transaction,requireProfile,persi
       fail('ROOM','请回到新春广场，等场景同步后再来。');
     return p;
   }
+  const {dateCount,labaProgress,...laba}=createLabaClass({db,current,transaction,persist});
   function view(profile){
     const {account,server,scene}=profile;
     const completed=new Set(rows.all(account).map(r=>key(r.chapter,r.step)));
+    // Shared first three date stamps. Reading an older save never
+    // creates lesson attempts, inventory changes or synthetic receipts.
+    const dates=dateCount(account);
+    for(let j=0;j<dates;j++)completed.add(key(0,j));
     const chapters=book.map(({name,material,steps},i)=>({
       name,material:{...material},steps:steps.map(({title,kind,prompt,choices,answer,reward},j)=>({
         title,kind,prompt,choices:[...choices],reward,need:answer.length,
@@ -85,7 +91,7 @@ export function createFestivalStore({db,one,run,transaction,requireProfile,persi
         isItemReserved(account,id)?'reserved':'ready';
       return {id,name,status,chapter,ticket:ticket(profile,'hat',id)};
     });
-    return {profile,festival:{account,server,scene,chapters,hats}};
+    return {profile,festival:{account,server,scene,chapters,hats,labaSeq:labaProgress(account)}};
   }
   function festivalAction(account,body,ctx){
     const {action,selection,ticket:token,requestId,hatId}=body||{};
@@ -140,5 +146,5 @@ export function createFestivalStore({db,one,run,transaction,requireProfile,persi
       return {...view(p),receipt,replayed:false};
     });
   }
-  return {getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};
+  return {...laba,getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};
 }

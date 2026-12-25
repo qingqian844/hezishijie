@@ -812,6 +812,21 @@ body.box-farm-active #mapContainer #topBar #tbAchievement[data-room=farm]{
 #winterSnowman::after{content:"雪人呆呆";position:absolute;bottom:0;left:4px;right:4px;text-align:center;font:900 16px/21px "Microsoft YaHei",sans-serif;
  background:linear-gradient(#1d99b2,#165480);color:#fffbd2;border:2px solid #ffe297;border-radius:14px;text-shadow:0 1px #164065}
 #winterSnowman:is(:hover,:focus-visible){filter:brightness(1.13) drop-shadow(0 0 6px #bbfffc)}
+/* The January 2013 festival sits beside the gift, in the second row.
+   Keep the clock, scene doors and original top-row controls in place. */
+#topBar #tbSpring{display:none}
+
+#mapContainer:is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="7"],[data-scene-id="newYearPlaza"]) #topBar #tbWinter{left:687px;width:72px;top:52px;height:27px;line-height:22px}
+#mapContainer:is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="7"],[data-scene-id="newYearPlaza"]) #topBar button#tbTales{top:54px;height:27px;line-height:22px}
+#mapContainer:is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="7"],[data-scene-id="newYearPlaza"]) #topBar #tbSpring{
+  display:block;left:764px;top:52px;width:88px;height:27px;padding:0 3px 0 20px;
+  font:900 14px/22px "Microsoft YaHei",sans-serif;color:#fffbd9;border:2px solid #fee480;border-radius:17px;
+  background:#c42b20 url("canvas/laba/bowl.svg") -1px center/25px auto no-repeat;
+  text-shadow:0 1px #8d3035;box-shadow:0 2px 2px #531c2488,inset 0 2px 4px #fff5
+ }
+#mapContainer:is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="7"],[data-scene-id="newYearPlaza"]) #topBar #tbSpring:is(:hover,:focus-visible){background-color:#ea5526;outline:2px solid white}
+#mapContainer:is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="7"],[data-scene-id="newYearPlaza"]) #topBar #tbRescue{left:856px;top:52px;width:65px;height:27px;line-height:22px}
+#mapContainer:is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="7"],[data-scene-id="newYearPlaza"]) #topBar #tbAchievement{left:925px;top:52px;width:94px;height:27px;line-height:22px}
 #topBar #tbTales{display:none}
 #mapContainer:is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="6"],[data-scene-id="7"],[data-scene-id="treeHouse"],[data-scene-id="volcano"],[data-scene-id="matou"],[data-scene-id="beach"],[data-scene-id="dinosaur"],[data-scene-id="forest"],[data-scene-id="mouth"],[data-scene-id="stonehenge"],[data-scene-id="ditch"],[data-scene-id^="mos"],[data-scene-id="hmos"]) #topBar #tbTales{
  display:block;left:607px;top:49px;width:76px;height:29px;padding:0 3px 0 22px;

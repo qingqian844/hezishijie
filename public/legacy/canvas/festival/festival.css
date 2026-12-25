@@ -1,3 +1,12 @@
+#nav .to-edition{position:absolute;top:14px;right:31px;padding:6px 12px;min-width:110px;font-size:17px}
+.edition{height:100%;padding-top:3px;text-align:center;background:radial-gradient(ellipse at 50% 110%,#ffd890,transparent 74%)}
+.edition h2{font-size:22px;letter-spacing:4px;color:#b92920;margin:4px 0 16px}
+.spring-pages{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:3px 7px}
+.spring-page{height:248px;display:flex;align-items:center;flex-direction:column;justify-content:space-evenly;padding:7px 0;
+ border-radius:55px 55px 24px 24px;font-size:20px;color:#862516;border:3px solid #cd692a;background:linear-gradient(#fff8c9,#ffde84)}
+.spring-page:first-child{background:linear-gradient(#cb2b23,#a11a28);border-color:#ffba3f;color:#ffffcb}
+.spring-page .food{width:108px;height:108px}
+.spring-page b{font-size:16px}.spring-page small{font-size:14px;border-radius:25px;padding:5px 12px;background:#fff6d1;color:#8f2f15}
 body{
   --ink:#642712;--line:#97301b;--shadow:#852515;--head:#fff2a1;
   --paper:#fff4cf;background:linear-gradient(#3c062971,#46072025);

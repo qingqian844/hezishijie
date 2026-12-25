@@ -6,8 +6,9 @@
   const foods=['红枣','鲜肉','白菜','冬笋','猪蹄'];
   const costumes=[['10360','小小鞭炮'],['10361','红鲤鱼'],['10362','小小财神'],['10363','旺福小蛇'],['10364','炫彩荷花灯'],['10359','福气小棉袄']];
   const directions={find:'选一选 · 不分先后',word:'填一填 · 按空格顺序',sort:'排一排 · 按先后顺序',riddle:'猜一猜 · 单选'};
-  let chapter=-1,step=0;
+  let chapter=-1,step=0,special=location.hash==='#special';
   function verify({festival:f,receipt:r,profile,replayed},body,same){
+    if(!Number.isInteger(f?.labaSeq)||f.labaSeq<0||f.labaSeq>11)return false;
     if(!same(f)||f.scene!=='newYearPlaza'||!Array.isArray(f.chapters)||f.chapters.length!==5)return false;
     const seen=new Set();
     for(const [i,c] of f.chapters.entries()){
@@ -85,6 +86,28 @@
     if(n){b.setAttribute('data-ready',String(n));b.title='可领取 '+n+' 款盒帽';}
   }
 
+  function edition(ui,show,art){
+    const {source,list,nav,note,button,el,go}=ui;
+    const {chapters,labaSeq:n}=source.festival;
+    const box=el('section',null,'edition');
+    box.append(el('h2','新年特辑　·　欢喜闹新年'));
+    const board=el('div',null,'spring-pages');
+    box.append(board);list.append(box);
+    for(const [i,c] of chapters.entries()){
+      const first=i===0;
+      const choose=()=>first?go('laba','spring',true):show(i);
+      const page=button(board,c.name,choose,'spring-page');
+      page.setAttribute('aria-label',first?'去上腊八课':c.name);
+      page.append(art(i),el('b',first?'食神奶奶':c.material.name),
+        el('small',first?'学完 '+Math.ceil(n/2)+' / 6 步':c.steps.filter(s=>s.done).length+' / '+c.steps.length+' 盏灯'));
+    }
+    note('2013 年 1 月 17 日开课。跟食神奶奶学六种腊八习俗，课内材料可以解锁下一步。');
+    button(nav,'回广场',()=>go(),'quiet');
+    button(nav,n===11?'看腊八手册':n?'继续腊八课':'跟奶奶过腊八',()=>go('laba','spring',true),'accept');
+    button(nav,'去年货铺',()=>show(0),'album');
+    button(nav,'新春衣架',()=>{special=false;wardrobe(ui,show);},'quiet');
+  }
+
   function draw(ui){
     const {source,body,list,nav,note,button,el,go,send}=ui;
     const {festival:{chapters},receipt}=source;
@@ -97,7 +120,7 @@
     if(step>0&&!ch.steps[step-1]?.done)step=first(ch);
     const card=ch.steps[step],result=body&&receipt.ticket===card.ticket?receipt:null;
     function show(i,j){
-      chapter=i;step=j??first(chapters[i]);
+      special=false;chapter=i;step=j??first(chapters[i]);
       list.replaceChildren();nav.replaceChildren();draw({...ui,body:null});
     }
     if(body?.action==='claimHat'){wardrobe(ui,show,receipt);return;}
@@ -106,6 +129,8 @@
     const art=i=>{
       const img=el('i',null,'food food-'+i);img.setAttribute('aria-hidden','true');return img;
     };
+    if(special){list.replaceChildren();return edition(ui,show,art);}
+    button(nav,'新年特辑',()=>{special=true;list.replaceChildren();nav.replaceChildren();draw({...ui,body:null});},'to-edition');
     for(const [i,c] of chapters.entries()){
       const total=c.steps.filter(s=>s.done).length;
       const b=button(tabs,c.name,()=>show(i),'chapter');

@@ -509,7 +509,7 @@ function shelfControl(e,label){
 }
 function toolbarGame(room='coffee2'){
  const e=setup({scene:room}),scope=yinweiScene(e,{ready:true});
- for(const id of ['tbWinter','tbCollege','tbTower','tbMember','tbAdventure','openMall','professionBtn','tangBtn']){
+ for(const id of ['tbSpring','tbWinter','tbCollege','tbTower','tbMember','tbAdventure','openMall','professionBtn','tangBtn']){
   const node=e.node('#'+id);node.click=()=>node.onclick();
  }
  e.ctx.BoxScenes.load(room);e.ctx.BoxOnline.room.scene=room;
@@ -1263,6 +1263,22 @@ test('六关任务卡限定来源和身份，跳转核对房间，小游戏退�
   }
   const alt=sagaRoute('canvas/red-flag/index.html?v=video-238','coffee2','sprint');
   alt.send('zuma');assert.equal(alt.scope.frame(),alt.frame);
+});
+
+test('新年特辑 · 广场原摊位与顶栏都能进腊八课，回程只打开本人的手册',async()=>{
+ const hub='canvas/festival/index.html?v=video-550',lesson='canvas/laba/index.html?v=video-550';
+ const a=toolbarGame('newYearPlaza');a.open('tbSpring');await a.confirm('newYearPlaza',hub.slice(7)+'#special');
+ const b=toolbarGame('home');b.open('tbSpring');assert.equal(b.scope.frame(),null);
+ for(const [src,dest,next] of [[hub,'laba',lesson],[hub+'#special','laba',lesson],[lesson,'festival',hub+'#special']]){
+  const {frame,send,e,scope}=sagaRoute(src,'newYearPlaza','spring');
+  send(dest,{account:'wrong'});send('claimHat');send('learn');send(dest,{server:22});
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send(dest);assert.equal(e.requests[0].path,'/api/session');e.requests[0].resolve({profile:{...scope.saved(),scene:'newYearPlaza'}});await flush();
+  assert.equal(scope.frame()?.src,next);
+ }
+ for(const [src,where] of [[hub,'1'],['canvas/sprint/index.html','newYearPlaza'],[hub+'#else','newYearPlaza']]){
+  const {scope,send,frame}=sagaRoute(src,where,'spring');send('laba');assert.equal(scope.frame(),frame);
+ }
 });
 
 test('急速前进⑤ · 从本人任务卡去样板房找柜架，不接受旧卡、别的场景或未持有的奖杯',()=>{

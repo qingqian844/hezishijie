@@ -340,9 +340,10 @@ function traceHotspots(profile){
   // 报柜、画室与报内跳转用相同的入口，执行原声明，不在夹具另存版本号。
   const desk=js.match(/^  const drawingUrl='[^']+';\r?\n  function drawingDesk\([^)]*\)\{[\s\S]*?^  \}/m);
   const news=js.match(/^  const newsUrl='[^']+';$/m);
+  const fair=js.match(/^  const fairUrl='[^']+',labaUrl='[^']+';$/m);
   const sail=js.match(/^  const sagaPage=.*strawPage='[^']+';$/m);
-  assert.ok(desk&&news&&sail,'画室、旧报和码头入口');
-  w.window=w;runInNewContext([desk[0],news[0],sail[0],source].join('\n'),w);
+  assert.ok(desk&&news&&sail&&fair,'画室、旧报、年货铺和码头入口');
+  w.window=w;runInNewContext([desk[0],news[0],sail[0],fair[0],source].join('\n'),w);
   return {calls,run:(id,label,detail)=>{w.scene=detail.scene;w.onSceneHotspot(id,label,detail);}};
 }
 

@@ -759,6 +759,10 @@
   const sprintPrizes='canvas/sprint-prizes/index.html?v=video-254';
   const sprintTrips={digTreasure:playTrips.digTreasure,catchbaozi:playTrips.catchbaozi,
     tetris:playTrips.tetris,jiaozi:playTrips.jiaozi,rainmaking:playTrips.rain,zuma:playTrips.zuma};
+  const fairUrl='canvas/festival/index.html?v=video-550',labaUrl='canvas/laba/index.html?v=video-550';
+  function openNewYear(){
+    stop();return openYinweiFrame(fairUrl+'#special','新年特辑','newYearPlaza');
+  }
   const sprintFiveUrl='canvas/sprint-five/index.html?v=video-549';
   function openSprintFive(){
     if(npcSyncIdentity().teamId)return modal('急速前进⑤','请回到公共场景，再打开个人任务卡。');
@@ -1059,6 +1063,15 @@
       }
       if(denied)return guideTravel(v,denied);
       return topTrip(v,v==='midao'?undefined:openTrailGift);
+    }
+    if(rule==='spring'){
+      if(!journeyActor(target)||scene!=='newYearPlaza')return;
+      const src=$('#game2 iframe')?.getAttribute('src');
+      if((src===fairUrl||src===fairUrl+'#special')&&v==='laba'){
+        closeFrame();stop();return openYinweiFrame(labaUrl,'食神奶奶 · 过腊八喽',scene);
+      }
+      if(src===labaUrl&&v==='festival'){closeFrame();return openNewYear();}
+      return;
     }
     if(rule==='sprint-prize'){
       if(!journeyActor(target))return;
@@ -2411,6 +2424,10 @@
       if(topShelf===state&&state.peek&&!state.button.matches?.(':hover')&&!state.panel.matches?.(':hover'))closeTopShelf();
     },240);
   }
+  topButton('tbSpring','新年特辑',()=>{
+    if(!['1','4','5','7','newYearPlaza'].includes(scene))return;
+    closeAll();stop();return topTrip('newYearPlaza',openNewYear);
+  });
   topButton('tbTales','剧情任务书',()=>{closeAll();stop();window.BoxMissions?.openPandaBook?.();});
   const winterButton=$('#tbWinter');
   topButton('tbWinter','双诞嘉年华',()=>{if(winterRoom())showTopShelf('winter');},true);
@@ -3535,7 +3552,7 @@
     if(id==='marbleGame'){if(scene==='midao')return openMarbles();return;}
     if(id==='redRun'&&scene==='newYearPlaza')return openRedRun(false);
     if(id==='festivalBooth'&&scene==='newYearPlaza'){
-      stop();return openYinweiFrame('canvas/festival/index.html','欢乐闹新年',scene);
+      stop();return openYinweiFrame(fairUrl,'欢乐闹新年',scene);
     }
     if(id==='yinweiTrainingCampAd'&&scene==='9'){
       stop();return openYinweiFrame('canvas/yinwei/camp.html?v=video-433','隐卫训练营',scene);

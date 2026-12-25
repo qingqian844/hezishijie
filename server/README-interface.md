@@ -1443,3 +1443,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/sprint-five` 返回本人 profile 和 five。验证当前会话的站台、场景与访问对象。step 为 0 到 153，stage 依次为 new、bubble、honeycomb、brush、ready、awarded。entry 和 award 为本人的报名与领奖收据，last 给最近一次有效进度。中央车站可办理时才给 can 与 ticket。
 - `POST /api/sprint-five/action` 只接收 action（enter 或 claim）、ticket、confirmed 为 true 和 requestId。核对原请求可读回原收据。领奖在同一事务写入记录与独立家具 local-sprint-five，仓库已满时保留可领状态。
 - sprint_five_cards 每个角色一张。sprint_five_steps 只接受原玩法事务内主动扎泡泡、收获 22000042、样板房互动实得 31000006 三种来源，按角色和关卡分别去重泡泡编号、收获收据、互动日及家具编号。客户端没有补发进度或上报数量的接口。
+
+### 第 550 批 · 新春广场的腊八课
+
+- `GET /api/laba` 要求本人当前会话的房间、站台及存档位置均为对应的新春广场。返回 profile 与 laba。seq 从 0 到 11，奇数进度表示刚学完一课，偶数进度准备上课。11 时完成全册。stamps 分开标记学习进度与旧年货铺曾领过的红枣。basket 为课内篮子，have 和 need 为现有与本次用量。无背包物品编号的材料只在此处出现。
+- `POST /api/laba/action` 接收 action 为 learn 或 unlock、ticket、requestId 和 selection。只提交题目的选项或清单材料键。服务端按当前进度判定顺序与用量，不接受进度和奖励值。festival_laba 按角色和有效步骤记录收据，错答或材料不符不前进。重发相同请求可回查原单，错服或内容不同不处理。
+- `GET /api/festival` 增加 festival.labaSeq。前三步对应旧年货铺的三盏灯，双向核对已领取标记。完成课堂不伪造旧题答案，旧灯笼不跳过新课。进度、首次红枣与收据同事务保存，原年货和新春衣架接口继续可用。
