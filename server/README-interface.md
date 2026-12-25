@@ -1525,3 +1525,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/online-gifts 及原领取结果中的 onlineGifts.sceneGifts 按 farm、spiritRoom、garage 给出当天本人的 streakDays 和 claimed。未进入为 0，claimed 仅表示普通档。沿用 onlineGifts.day 的北京时间日期，在同一事务内读 scene_gift_days 和 spirit_gift_days，不记在线、不增加到访、不返回他人状态。旧服务未附摘要时仍能打开各自面板。
 - 选择精灵后导航至自己的 spiritRoom，确认是同一登录者、站台及自家房间再打开 spirit-gifts，沿用 GET /api/spirits/gifts 和 POST /api/spirits/gifts/claim。回到在线页重新按日读取，过期的跳转不能打开另一位玩家或另一站台的面板。原三档时长、登录礼内容和奖励接口未变。
+
+### 车库每日礼包两档（第 566 批）
+
+- GET /api/garage/gifts 的 sceneGifts.envoy 与农场、精灵小屋一致，提供 expiresAt、canClaim、claimed、claimId、today 和 tomorrow。连续天数仍按本人北京时间每天实际进入计算。已领取奖励按收据原样显示，旧档当天不追发差额。
+- POST /api/garage/gifts/claim 普通档仍用 {day,requestId}，密使另传 tier 为 envoy、server 为当前站台，需本人的现场连接与生效体验。跨场景、跨档和跨日不能挪用同一请求号。相同请求可查回原收据。沿用 scene_gift_days、scene_envoy_gifts 和 garage_state，发放能量、扳手和写入收据在同一事务完成。

@@ -41,8 +41,9 @@ test('本人农场两档独立，先领普通再去城东开通也不漏领，�
  assert.equal((await send(a,path,gift())).status,409);
  assert.equal((await send(a,path,{day:req.day,requestId:req.requestId})).status,409);
  assert.deepEqual(stock(),{...start,'22000001':(start['22000001']??0)+2,[seed]:(start[seed]??0)+1});
- a.visit('garage');assert.equal(store.getSceneGifts(a.account,'garage').sceneGifts.envoy,undefined);
- assert.equal((await send(a,'garage/gifts/claim',gift())).status,400);
+ a.visit('garage');assert.equal(store.getSceneGifts(a.account,'garage').sceneGifts.envoy.canClaim,true);
+ assert.equal((await send(a,'garage/gifts/claim',req)).status,409);
+ assert.equal((await send(a,'garage/gifts/claim',gift())).status,200);
 });
 
 test('跨北京零点、开着面板到期和补领，是否连续只看本人当天实际进入',t=>{

@@ -11,12 +11,18 @@ const isBoard=scene=>scene==='farm'||scene==='garage'||scene===nursery;
 const roomName=scene=>scene===nursery?'精灵小屋':scene==='farm'?'农场':'车库';
 const calendar=scene=>scene===nursery?'spirit_gift_days':'scene_gift_days';
 
-// Ordinary gifts visible in EP1 31:32, 35:15 and EP2 21:59. Repeat the
-// last observed ordinary tier after that.
+// July 27 confirms better garage gifts on consecutive visits and a
+// higher envoy tier. Only day one's ordinary amounts are visible in
+// EP1 31:32. The three-day scale and all envoy amounts are local.
+function garageRewards(days,premium=false){
+  const count=Math.max(1,Math.min(3,days));
+  return [{id:'energy',quantity:premium?1000:500},{id:'wrenches',quantity:premium?count+1:count}];
+}
+
 function rewards(scene,days){
   // The guide identifies battle supplies, but not which bottles or counts.
   if(scene===nursery)return [{id:'spring',quantity:days>=3?2:1},...(days>=2?[{id:'leaf',quantity:1}]:[])];
-  if(scene==='garage')return [{id:'energy',quantity:500},{id:'wrenches',quantity:1}];
+  if(scene==='garage')return garageRewards(days);
   const seeds=[{id:'22000001',quantity:2}];
   if(days>=2)seeds.push({id:'22000005',quantity:2});
   return seeds;
@@ -24,8 +30,7 @@ function rewards(scene,days){
 
 // The 2012-06-07 guide confirms a separate envoy gift, but no quantities.
 // Start with a familiar farm seed. The three-day scale is local.
-const hasEnvoy=scene=>scene==='farm'||scene===nursery;
-const envoyRewards=(scene,days)=>scene===nursery?
+const envoyRewards=(scene,days)=>scene==='garage'?garageRewards(days,true):scene===nursery?
   [{id:'berry',quantity:1},...(days>=2?[{id:'vitality',quantity:1}]:[])]:
   [{id:'22000022',quantity:Math.max(1,Math.min(3,days))}];
 export function createSceneGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,grantGarageGift,
@@ -67,26 +72,24 @@ export function createSceneGiftStore({db,one,run,transaction,now,requireProfile,
   function view(p,scene,time){
     if(!isBoard(scene))fail(400,'SCENE_GIFT_INVALID','没有这个礼包');
     const day=onlineGiftDay(time),row=record(p.account,scene,day),inScene=own(p,scene);
-    const claimed=!!row?.receipt,streakDays=row?.streak??0;
-    let envoy;
-    if(hasEnvoy(scene)){
-      const expiresAt=activeTrial(p.account,time)?.expiresAt??null,gift=extra(p.account,scene,day);
-      envoy={expiresAt,claimed:!!gift,claimId:gift?JSON.parse(gift.receipt).id:null,
-       canClaim:!!row&&inScene&&expiresAt!==null&&!gift,
-       today:envoyRewards(scene,streakDays),tomorrow:envoyRewards(scene,streakDays+1)};
-    }
+    const paid=row?.receipt?JSON.parse(row.receipt):null,claimed=!!paid,streakDays=row?.streak??0;
+    const expiresAt=activeTrial(p.account,time)?.expiresAt??null,gift=extra(p.account,scene,day);
+    const bonus=gift?JSON.parse(gift.receipt):null;
     return {profile:p,serverTime:time,sceneGifts:{
-      ...(envoy?{envoy}:{}),
+      envoy:{expiresAt,claimed:!!bonus,claimId:bonus?.id??null,
+        canClaim:!!row&&inScene&&expiresAt!==null&&!bonus,
+        today:bonus?.items??envoyRewards(scene,streakDays),tomorrow:envoyRewards(scene,streakDays+1)},
       scene,day,timezone:'Asia/Shanghai',revision:claimed?2:row?1:0,streakDays,inScene,
-      claimed,canClaim:!!row&&inScene&&!claimed,claimId:claimed?JSON.parse(row.receipt).id:null,
-      today:rewards(scene,streakDays),tomorrow:rewards(scene,streakDays+1)
+      claimed,canClaim:!!row&&inScene&&!claimed,claimId:paid?.id??null,
+      // Older saves paid just one wrench even on the third visit.
+      today:paid?.items??rewards(scene,streakDays),tomorrow:rewards(scene,streakDays+1)
     }};
   }
   const getSceneGifts=(account,scene)=>view(requireProfile(account),scene,now());
 
   function claimSceneGift(account,scene,body,context){
     if(!isBoard(scene))fail(400,'SCENE_GIFT_INVALID','没有这个礼包');
-    const premium=body?.tier==='envoy'&&hasEnvoy(scene);
+    const premium=body?.tier==='envoy';
     const scoped=premium||scene===nursery;
     const allowed=['requestId','day',...(premium?['tier']:[]),...(scoped?['server']:[])];
     if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k))||

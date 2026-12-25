@@ -76,7 +76,12 @@
   const sceneOwner=()=>String(root.BoxSocial?.ownerForScene?.(currentScene())||account);
   const ownScene=()=>sceneOwner()===account;
   const sceneUrl=()=>'/api/'+(sceneGift().scene==='spiritRoom'?'spirits':sceneGift().scene)+'/gifts';
-  function validPrize(items,room,days,premium=false){
+  function validPrize(items,room,days,premium=false,legacyCar=false){
+    if(room==='garage'){
+      const count=legacyCar?1:Math.max(1,Math.min(3,days));
+      return Array.isArray(items)&&items.length===2&&items[0]?.id==='energy'&&items[0].quantity===(premium?1000:500)&&
+        items[1]?.id==='wrenches'&&items[1].quantity===(premium?count+1:count);
+    }
     if(room==='spiritRoom'){
       const plan=premium?[['berry',1],...(days>=2?[['vitality',1]]:[])]:
         [['spring',days>=3?2:1],...(days>=2?[['leaf',1]]:[])];
@@ -84,17 +89,19 @@
     }
     if(premium)return room==='farm'&&Array.isArray(items)&&items.length===1&&
       items[0]?.id==='22000022'&&items[0].quantity===Math.max(1,Math.min(3,days));
-    const plan=room==='garage'?[['energy',500],['wrenches',1]]:days>=2?[['22000001',2],['22000005',2]]:[['22000001',2]];
+    const plan=days>=2?[['22000001',2],['22000005',2]]:[['22000001',2]];
     return Array.isArray(items)&&items.length===plan.length&&plan.every(([id,n],i)=>items[i]?.id===id&&items[i]?.quantity===n);
   }
   const dayAt=time=>Number.isSafeInteger(time)&&time>=0&&time<=253402271999999?new Date(time+28800000).toISOString().slice(0,10):'';
   function checkBoard(next,data){
     const {scene:room,streakDays:days,claimed,claimId,inScene,canClaim,revision}=next,p=data.profile;
+    const oldCar=room==='garage'&&next.envoy===undefined;
+    const pastCar=room==='garage'&&claimed&&days>1&&next.today?.[1]?.quantity===1;
     if(room!==sceneGift().scene||dayAt(data.serverTime)!==next.day||!Number.isSafeInteger(days)||days<0||
        inScene!==(p.scene===room&&(p.visitOwner===p.account||room!=='spiritRoom'&&!p.visitOwner))||
        (claimId!==null&&(typeof claimId!=='string'||!claimId))||claimed!==!!claimId||(claimed&&!days)||
        revision!==(claimed?2:days?1:0)||canClaim!==!!(days&&inScene&&!claimed)||
-       !validPrize(next.today,room,days)||!validPrize(next.tomorrow,room,days+1))
+       !validPrize(next.today,room,days,false,oldCar||pastCar)||!validPrize(next.tomorrow,room,days+1,false,oldCar))
       throw Error('请重新读取场景礼包');
     const gift=next.envoy;
     if(gift===undefined&&room!=='spiritRoom')return; // Older ordinary boards may have no second tier.
@@ -107,10 +114,12 @@
   }
   function sceneAck(data,nonce,day,room,days,premium){
     const r=data?.receipt,g=data?.sceneGifts,row=premium?g?.envoy:g;
+    const oldCar=room==='garage'&&!premium&&(!g?.envoy||data.replayed===true&&r?.items?.[1]?.quantity===1);
     return !!r?.id&&r.requestId===nonce&&r.day===day&&r.scene===room&&dayAt(r.claimedAt)===day&&
       r.tier===(premium?'envoy':undefined)&&
       (!(premium||room==='spiritRoom')||r.server===currentProfile()?.server)&&
-      r.claimedAt<=data.serverTime&&validPrize(r.items,room,days,premium)&&
+      r.claimedAt<=data.serverTime&&validPrize(r.items,room,days,premium,oldCar)&&
+      (room!=='garage'||g?.day!==day||r.items[1].quantity===row?.today?.[1]?.quantity)&&
       (g?.day===day?g.streakDays===days&&row?.claimId===r.id&&row.claimed===true:g?.day>day&&data.replayed===true);
   }
   const sceneKey=premium=>ticketKey(premium?mode+'-envoy':mode);
@@ -320,7 +329,7 @@
     {id:'nest',place:'精灵小屋',caption:'精灵',title:'精灵小屋每日礼包',scene:'spiritRoom',art:'map/spirit/seedBaby.png',
       detail:'回自己的精灵小屋领战斗药品。连续进小屋，明天还有好礼。',action:'去精灵小屋'},
     {id:'garage',place:'车库',caption:'车库',title:'小车礼包来蛋蛋',scene:'garage',art:'UI/scene-gifts/star-gift-today-v1.png',
-      detail:'到自己的跑跑车库，领取 500 能量和 1 把扳手。每天可领一次。',action:'去车库'},
+      detail:'到自己的跑跑车库，普通首日领 500 能量和 1 把扳手。连续进车库，扳手更多！',action:'去车库'},
     {id:'newcomer',caption:'新蛋',title:'新蛋上路',art:'UI/scene-gifts/ordinary-gift-today-v2.png',
       detail:'到新手手册里，跟着指引看盒报、买东西、戴帽子。首次完成练习有好礼！',action:'翻开手册'},
     {id:'home',caption:'小家',title:'分享使者',scene:'home',art:'UI/bb_button/home.png',
@@ -594,7 +603,9 @@
     panel.append(closeControl(),node('h2','timed-scene-gift-title',config.title));
     const envoy=state?.envoy;
     const note=node('p','timed-scene-gift-note',nursery?
-      '点礼盒预览，领到的药品放入精灵背包。两档可分别领，药品与份数为本地规则。':envoy?'普通礼包和密使礼包可各领一份，点礼盒看内容。密使奖励为本地规则。':mode==='garage-gifts'?'连续进入车库，每天都来领一下小车礼包吧！':'每天进入盒子农场，点击下方的礼包，连续进入还能领到更多种子。');panel.append(note);
+      '点礼盒预览，领到的药品放入精灵背包。两档可分别领，药品与份数为本地规则。':
+      mode==='garage-gifts'?(envoy?'两档各领一次。前三天扳手递增，增量和密使奖额为本机规则。':'连续进入车库，每天都来领一下小车礼包吧！'):
+      envoy?'普通礼包和密使礼包可各领一份，点礼盒看内容。密使奖励为本地规则。':'每天进入盒子农场，点击下方的礼包，连续进入还能领到更多种子。');panel.append(note);
     const streak=node('p','timed-scene-gift-streak');streak.append(node('span','','你已连续进入'+config.place+' '),node('strong','timed-scene-gift-days',state?state.streakDays:'未知'),node('span','',' 天'));panel.append(streak);
     const pictures=node('div','timed-scene-gift-pictures');
     for(let index=0;index<4;index++){

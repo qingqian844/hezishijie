@@ -268,3 +268,55 @@ test('药品礼包缺密使档、混进种子、数量不符或回传站台不�
  data.receipt={...req.options.body,id:'receipt',scene:'spiritRoom',items:data.sceneGifts.today,claimedAt:TIME,server:2};
  req.resolve(data);await settle();assert.equal(e.get('.timed-board-stamp'),null);
 });
+
+function carBoard(e,{claimed=false,extra=false,legacy=false}={}){
+  const data=board(e,'garage',{days:2,claimed}),g=data.sceneGifts;
+  const prize=(energy,n)=>[{id:'energy',quantity:energy},{id:'wrenches',quantity:n}];
+  g.today=prize(500,legacy?1:2);g.tomorrow=prize(500,3);
+  g.envoy={claimed:extra,canClaim:!extra,expiresAt:TIME+60000,claimId:extra?'gold':null,
+    today:prize(1000,3),tomorrow:prize(1000,4)};
+  return data;
+}
+async function openCar(e,options){
+  e.setProfile({...e.profile,server:20,scene:'garage'});e.scene('garage');e.api.init({profile:e.profile});
+  const read=e.api.openGarageGifts();e.requests.at(-1).resolve(carBoard(e,options));await read;
+}
+test('车库连续两天预览四份物品，密使礼带站台，普通礼仍兼容旧请求',async()=>{
+  const e=setup();let visits=0;e.context.BoxGarageGrowth={refresh(){visits++;}};await openCar(e);
+  const all=k=>e.get('#timedEventsLayer').querySelectorAll('.'+k);
+  assert.match(e.get('.timed-scene-gift-note').textContent,/本机规则/);
+  assert.deepEqual(all('timed-board-tip').map(el=>el.textContent.match(/扳手 ×(\d)/)[1]),['2','3','3','4']);
+  e.get('.timed-envoy-claim').click();const req=e.lastPost();
+  assert.equal(req.url,'/api/garage/gifts/claim');
+  assert.deepEqual({...req.options.body},{requestId:req.options.body.requestId,day:DAY,tier:'envoy',server:20});
+  const reply=carBoard(e,{extra:true});
+  reply.receipt={...req.options.body,claimedAt:TIME,id:'gold',scene:'garage',items:reply.sceneGifts.envoy.today};
+  req.resolve(reply);await settle();
+  assert.equal(visits,1);assert.equal(all('timed-envoy-stamp').length,1);
+  assert.equal(e.get('.timed-scene-gift-claim').disabled,false);
+  e.get('.timed-scene-gift-claim').click();const plain=e.lastPost();
+  assert.deepEqual(Object.keys(plain.options.body).sort(),['day','requestId']);
+  const paid=carBoard(e,{extra:true,claimed:true});
+  paid.receipt={...plain.options.body,claimedAt:TIME,id:'receipt',scene:'garage',items:paid.sceneGifts.today};
+  plain.resolve(paid);await settle();
+  assert.equal(visits,2);assert.equal(all('timed-board-stamp').length,2);
+  assert.ok(all('timed-scene-gift-claim').every(el=>el.disabled));
+});
+
+test('车库旧档只允许已领的历史数量，普通新回执少扳手、密使串站或少能量都不盖章',async()=>{
+  const old=setup();await openCar(old,{claimed:true,legacy:true});
+  assert.match(old.get('.timed-board-tip').textContent,/扳手 ×1/);assert.ok(old.get('.timed-board-stamp'));
+  assert.equal(old.get('.timed-envoy-claim').disabled,false);
+  const wrong=setup();await openCar(wrong,{legacy:true});assert.ok(wrong.button('重新读取'));
+  for(const bad of ['ordinary','energy','station']){
+    const e=setup();await openCar(e);
+    const plain=bad==='ordinary';
+    e.get(plain?'.timed-scene-gift-claim':'.timed-envoy-claim').click();const req=e.lastPost();
+    const reply=carBoard(e,{claimed:plain,legacy:plain,extra:!plain});
+    const row=plain?reply.sceneGifts:reply.sceneGifts.envoy;
+    reply.receipt={...req.options.body,claimedAt:TIME,id:row.claimId,scene:'garage',items:structuredClone(row.today)};
+    if(bad==='energy')reply.receipt.items[0].quantity=500;
+    if(bad==='station')reply.receipt.server=1;
+    req.resolve(reply);await settle();assert.equal(e.get('.timed-board-stamp'),null);
+  }
+});

@@ -130,6 +130,9 @@
 
 /* Keep the printed button art in place; cover only today's live control. */
 #timedEventsLayer .timed-scene-gift-group[data-tier="0"] .timed-scene-gift-claim{left:25.5%;width:52%;top:79.6%;height:11.4%}
+#timedEventsLayer .timed-garage-gifts .timed-envoy-stamp{left:54%}
+#timedEventsLayer .timed-garage-gifts .timed-envoy-claim[data-tier="1"]{left:22.8%;top:79.6%;width:51.6%;height:11.4%;font-size:20px;border-radius:36px}
+#timedEventsLayer .timed-garage-gifts .timed-envoy-claim:enabled,
 #timedEventsLayer .timed-scene-gift-claim[data-tier="0"]:enabled{background:linear-gradient(#d5eb6c,#96b738 52%,#668921 56%,#819d27);color:white;text-shadow:0 2px 2px #322202,1px 0 2px #615f16;border:3px solid #26380e;border-radius:36px;box-shadow:inset 0 3px 1px #fffdb0,0 2px 1px #021d2d}
 #timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="0"]{left:30.2%;width:48.6%;top:71.5%;height:10.6%}
 #timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="0"]:enabled{background:linear-gradient(#ffed9f,#ffcd4e 46%,#ffab22 58%,#ff8d04);border-color:#873105;box-shadow:inset 0 3px 1px #fffacb,0 2px 1px #531e02;text-shadow:1px 2px 2px #762302,-1px -1px 1px #bb6a1a}
@@ -178,6 +181,7 @@
 
 #timedEventsLayer .timed-farm-gifts .timed-envoy-stamp{left:53.8%}
 #timedEventsLayer .timed-farm-gifts .timed-envoy-claim[data-tier="1"]{top:71.5%;height:10.6%;left:25.8%;width:49.7%;border-radius:24px}
+#timedEventsLayer .timed-garage-gifts .timed-envoy-claim:disabled{background:linear-gradient(#d2d7dc,#a7b0b9 47%,#84909e 58%,#8493a0);border:3px solid #132334;box-shadow:inset 0 2px #fff,0 2px #082139;color:#eee;text-shadow:0 1px #475662}
 #timedEventsLayer .timed-farm-gifts .timed-envoy-claim:disabled{color:white;border:2px solid #68452c;background:linear-gradient(#e1dfdf,#ababab 47%,#929092 58%,#888);text-shadow:0 1px #555;box-shadow:inset 0 2px #eee,0 2px #603814}
 #timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="1"]:enabled{border:2px solid #6d3919;border-radius:24px;box-shadow:inset 0 2px 0 #fff9bb,0 2px 0 #83602e;background:linear-gradient(#fff298,#ffc452 46%,#f79c18 55%,#f87f0b);color:#58240d;text-shadow:0 1px #ffedaa}
 #timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="1"]:enabled:hover{filter:brightness(1.1)}
