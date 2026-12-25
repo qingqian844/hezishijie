@@ -1666,3 +1666,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/tuitui 读取当前会话本人的勋章册。tuitui 内有 account、server、badges。dream 的 version 从 0 开始，首次记录 earnedAt，查收后有 readAt。只有当前仍保留梦境时读到 text。接口不接受查询参数。
 - POST /api/tuitui/action 需要 action、badge、owner、server、version、requestId、confirmed。post 另需 text，清理首尾空白、规范化后限 1–40 个字，read 将通知标为已读，forget 清除原文。必须与当前实时会话、站台及版本一致。写入失败整笔回退，原请求重放只查原收据，已清除的旧文不能以同号重新发布。
 - tuitui_badges 按本人和勋章分开保存，tuitui_actions 的收据仅记动作和结果，原文不写入收据或用户资料。独立于面包、公开话题、勋章排行及其他玩家的会话。
+
+### 推推头像（第 591 批）
+
+- GET /api/tuitui 增加 face 条目，使用自己的 version、earnedAt 和 readAt。头像存在时返回 pixels，只有本人登录后的勋章册读取。GET /api/camera 可取当前装扮，取景和预览不发送拍摄请求。
+- POST /api/tuitui/action 的 photo 只允许 badge 为 face，除原公共字段外只收 pixels。按行存储 60 × 60 的 RGB 像素，10,800 字节编码为 14,400 个 Base64 字符。无文件、地址或媒体头。客户端按像素绘制，原图在本机浏览器选取。只有预览后的确认操作可以保存。
+- 首次保存发勋章，替换需核对当前版本，read、forget 只作用于指定勋章。旧图被替换或清除后，原请求号不可再写回旧图。收据不留图片。

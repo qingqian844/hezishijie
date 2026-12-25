@@ -5,14 +5,15 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const now=Date.parse('2013-03-27T03:12:00Z');
 const empty={badge:'dream',name:'重温旧梦',version:0,earnedAt:null,readAt:null};
 const own={account:'7512001',server:20};
-const reply=(card=empty)=>({tuitui:{...own,badges:[{...card}]}});
+const blank={...empty,badge:'face',name:'有头有脸'};
+const reply=(card=empty,face=blank)=>({tuitui:{...own,badges:[{...card},{...face}]}});
 function book(){
   let valid=true;
   const elements={},calls=[],queue=[];
   class Node{
     constructor(nodeName){
       this.nodeName=nodeName;this.children=[];this.textContent=this.value='';
-      this.classList={toggle(){}};
+      this.classList={toggle(){},add(){}};
     }
     append(...kids){for(const child of kids){child.parent=this;this.children.push(child);}}
     replaceChildren(...kids){for(const child of this.children)child.parent=null;this.children=[];this.append(...kids);}
@@ -28,7 +29,13 @@ function book(){
   for(const [,id] of html.matchAll(/id="([^"]+)"/g))elements[id]=Object.assign(new Node('div'),{root:true});
   const dialog=elements.tuitui;
   const doc={getElementById:id=>elements[id],createElement:tag=>new Node(tag)};
-  const win={};
+  const win={BoxTuituiFace:{
+    draw(pixels){return Object.assign(new Node('canvas'),{pixels});},
+    editor({page,save,button,cancel}){
+      page.append(button('保存头像',()=>save('A'.repeat(14400))),button('取消上传',cancel));
+      return ()=>{};
+    }
+  }};
   vm.runInNewContext(readFileSync(base+'tuitui.js','utf8'),{window:win,document:doc});
   const app=win.BoxTuitui.book({dialog,valid:()=>valid,profile:()=>({...own}),nonce:randomUUID,
     request(path,opt){calls.push({path,body:opt?.body});return new Promise((resolve,reject)=>queue.push({resolve,reject}));}});
@@ -108,4 +115,50 @@ test('推推册 · 关闭、重开或更换账号后不接受迟到回包，校�
   const result=g.response();g.expire();g.app.destroy();await g.resolve(result);
   assert.equal(g.all().length,1);assert.ok(!g.dialog.open);assert.equal(g.e.ttNotice.textContent,'');
   g.app.open();assert.equal(g.calls.length,4);
+});
+
+test('勋章册 · 头像、旧梦与两条通知分开，重试仍核对头像像素，保留未发布梦境',async()=>{
+  const g=book();
+  await g.preview('花朵追上了云层');g.e.ttList.onclick();
+  g.click('有头有脸');g.click('上传头像');g.click('取消上传');assert.equal(g.calls.length,1);
+  g.click('上传头像');g.click('保存头像');
+  const last=g.calls.at(-1).body;
+  assert.equal(last.badge,'face');assert.equal(last.action,'photo');assert.ok(!('text' in last));
+  const face={...blank,version:1,earnedAt:now,pixels:last.pixels};
+  const success={...reply(empty,face),receipt:{...last,version:1,awarded:true,at:now}};
+  const altered=structuredClone(success);altered.tuitui.badges[1].pixels='B'.repeat(14400);
+  await g.resolve(altered);assert.ok(!g.get('查看通知'));g.click('重试原操作');
+  assert.equal(g.calls.at(-1).body,last);await g.resolve(success);
+  assert.ok(g.get('获得「有头有脸」'));g.click('返回勋章册');g.click('重温旧梦');g.click('打开话题');
+  assert.equal(g.all().find(el=>el.className==='ttDraft').value,'花朵追上了云层');
+  g.click('发布预览');g.click('确认发布');const data=g.response();data.tuitui.badges[1]=face;
+  await g.resolve(data);assert.equal(g.e.ttMail.textContent,'通知 · 2');
+  g.click('查看通知');g.click('查看并标为已读，有头有脸');
+  const read=g.calls.at(-1).body;assert.equal(read.action,'read');assert.equal(read.badge,'face');
+  assert.equal(read.version,1);assert.ok(!('pixels' in read));
+  await g.resolve({...reply(data.tuitui.badges[0],{...face,version:2,readAt:now+1}),
+    receipt:{...read,awarded:false,at:now+1,version:2}});
+  assert.equal(g.e.ttMail.textContent,'通知 · 1');
+  g.e.ttMail.onclick();g.click('查看勋章，有头有脸');g.click('清除头像');g.click('先留着');
+  assert.equal(g.calls.at(-1).body,read);
+  g.click('清除头像');g.click('确认清除头像');
+  const clear=g.calls.at(-1).body;
+  assert.equal(clear.badge,'face');assert.equal(clear.action,'forget');assert.equal(clear.version,2);
+});
+
+test('推推头像 · 只按固定方格逐像素绘制，不加载保存值为图像地址',()=>{
+  const win={},stamp={};
+  const cell={setAttribute(){},getContext:()=>({
+    createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+    putImageData:d=>{stamp.data=d.data;}
+  })};
+  vm.runInNewContext(readFileSync(base+'portrait.js','utf8'),{window:win,atob,document:{
+    createElement:type=>{assert.equal(type,'canvas');return cell;}
+  }});
+  const {draw}=win.BoxTuituiFace;
+  for(const pixels of [null,'http://invalid','data:image/gif','='.repeat(14400),'A'.repeat(14401)])
+    assert.throws(()=>draw(pixels),/头像记录/);
+  assert.equal(draw('AQID'.repeat(3600)),cell);assert.equal(cell.width,60);assert.equal(cell.height,60);
+  assert.deepEqual(Array.from(stamp.data.slice(0,4)),[1,2,3,255]);
+  assert.deepEqual(Array.from(stamp.data.slice(-4)),[1,2,3,255]);
 });

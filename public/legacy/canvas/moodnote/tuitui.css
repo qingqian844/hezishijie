@@ -46,3 +46,41 @@
 @media(max-width:820px){#albumNav:not([hidden]){flex-wrap:wrap;position:static;margin-top:5px}#ttPage{gap:18px;padding:18px}.ttMoon{width:142px;height:156px}}
 @media(max-width:640px){#tuitui{padding:11px}#ttTitle{font-size:20px}#tuitui button{font-size:16px;padding:5px 9px}
  #tuitui header,#tuitui footer,.ttActions{gap:6px;flex-wrap:wrap}#ttPage>.ttMoon{display:none}.ttContent{flex-basis:100%}}
+
+.ttMoon.ttLens{background-image:url(face-medal.svg?v=video-591)}
+#tuitui .ttSide{display:flex;flex-direction:column;align-items:center;gap:9px;padding:0;width:196px}
+#tuitui .ttSide h3{font-size:23px}
+#tuitui .ttTotal{margin:0;color:#714022;font-size:17px}
+#tuitui .ttSide button{min-width:120px}
+.ttPortrait,.ttSample,.ttMat{display:block;position:relative;flex:none;border:4px solid #bf824e;border-radius:20px;
+ box-shadow:inset 0 0 0 4px #fffaf1,0 4px #e4b87d;background:linear-gradient(160deg,#a5efe6,#7471bc);overflow:hidden}
+.ttPortrait{width:110px;height:110px}
+.ttPortrait.large,.ttSample{width:176px;height:176px}
+.ttPortrait canvas{display:block;width:100%;height:100%}
+.ttPortrait.empty:before,.ttPortrait.empty:after{content:'';position:absolute;width:46%;height:46%;top:15%;left:27%;
+ border-radius:50%;background:#ffffdf;box-shadow:0 3px 0 #624b9e55}
+.ttPortrait.empty:after{width:80%;height:68%;top:66%;left:10%}
+.ttMailList{width:100%;max-width:666px;display:grid;gap:12px}
+.ttLetter{display:flex;gap:18px;align-items:center;border:2px solid #e2ad68;border-radius:20px;background:#fff9e4;padding:9px 20px}
+.ttLetter .ttMoon{width:94px;height:102px}
+.ttLetter button{margin-left:auto}
+.ttLetter .ttDate{font-size:16px}
+#tuitui .ttLetter h3{font-size:23px}
+.ttCrop{display:flex;align-items:center;justify-content:center;gap:32px;width:100%;flex-wrap:wrap}
+.ttMat{padding:0;border-radius:9px;background:#dfedf8}
+.ttMat canvas{display:block;width:232px;height:232px;touch-action:none;outline-offset:-4px}
+.ttMat.ready canvas{cursor:grab}
+.ttMat.ready canvas:active{cursor:grabbing}
+.ttMat.ready .ttGuides{position:absolute;inset:0;pointer-events:none;opacity:.6;
+ background:linear-gradient(90deg,transparent 33%,#fff 33% 33.6%,transparent 33.6% 66.3%,#fff 66.3% 67%,transparent 67%),
+ linear-gradient(transparent 33%,#fff 33% 33.6%,transparent 33.6% 66.3%,#fff 66.3% 67%,transparent 67%)}
+.ttTools{max-width:422px;min-width:0}
+.ttTools .ttActions,.ttZoom{display:flex;align-items:center;gap:11px;margin-top:10px}
+.ttZoom{flex-wrap:wrap}
+#tuitui .ttZoom button{font-size:16px;padding:4px 11px;min-height:39px}
+.ttZoom input{width:150px;accent-color:#7351a4;touch-action:none}
+.ttZoom b{font-size:15px;width:50px}
+.ttCaption{margin-top:10px;color:#844527;font-weight:700;font-size:16px;min-height:26px;max-width:370px}
+#ttPage:has(.ttCrop){padding:15px 24px}
+@media(max-width:810px){.ttGrid{flex-wrap:wrap}.ttCrop{gap:20px}.ttLetter{flex-wrap:wrap}.ttSide{flex-shrink:0}}
+@media(max-width:649px){#tuitui .ttTile{width:145px;min-height:205px}.ttTile .ttMoon{width:95px;height:102px}.ttZoom input{width:126px}#ttPage:has(.ttCrop){padding:10px 8px}}

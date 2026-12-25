@@ -15,9 +15,11 @@ function book({dialog,request,profile,nonce,valid}){
   const list=document.getElementById('ttList'),mail=document.getElementById('ttMail');
   const close=document.getElementById('ttClose'),notice=document.getElementById('ttNotice');
   const current=n=>!stopped&&dialog.open&&generation===n&&valid();
-  const card=()=>board.badges[0];
+  let chosen='dream',finishEditor=null;
+  const card=(id=chosen)=>board.badges.find(c=>c.badge===id);
   const unread=c=>c.earnedAt!==null&&c.readAt===null;
   function header(where){
+    finishEditor?.();finishEditor=null;
     list.setAttribute('aria-pressed',String(where==='book'));
     mail.setAttribute('aria-pressed',String(where==='mail'));
     list.disabled=mail.disabled=!board||busy;
@@ -33,7 +35,7 @@ function book({dialog,request,profile,nonce,valid}){
     return b;
   }
   function stage(heading,text,...actions){
-    const art=make('div','ttMoon');art.setAttribute('aria-hidden','true');
+    const art=make('div',chosen==='face'?'ttMoon ttLens':'ttMoon');art.setAttribute('aria-hidden','true');
     const content=make('section','ttContent'),bar=make('div','ttActions');
     const intro=make('p','ttIntro',text);
     content.append(make('h3','',heading),intro);
@@ -43,25 +45,51 @@ function book({dialog,request,profile,nonce,valid}){
   }
   function words(target,text){target.intro.after(make('p','ttWords',text));}
   const main=(label,fn)=>button(label,fn,'primary');
+  function portrait(c,size=''){
+    const pic=make('div','ttPortrait '+size);
+    if(c.pixels)pic.append(root.BoxTuituiFace.draw(c.pixels));
+    else{
+      pic.classList.add('empty');
+      pic.setAttribute('role','img');pic.setAttribute('aria-label','还没有推推头像');
+    }
+    return pic;
+  }
   function shelf(){
     if(!board||busy)return;
+    header('book');pending=null;
+    const grid=make('div','ttGrid'),side=make('div','ttSide');
+    for(const c of board.badges){
+      const owned=c.earnedAt!==null;
+      const tile=button('',()=>{chosen=c.badge;detail();},'ttTile'+(owned?' earned':''));
+      tile.setAttribute('aria-label',c.name);
+      tile.append(make('span',c.badge==='face'?'ttMoon ttLens':'ttMoon'),make('strong','',c.name),
+        make('span','ttLabel',owned?'已获得':'点我看条件'));
+      grid.append(tile);
+    }
+    const face=card('face'),amount=board.badges.filter(c=>c.earnedAt!==null).length;
+    side.append(make('h3','','我的推推'),portrait(face),main(face.pixels?'更换头像':'上传',()=>{chosen='face';upload();}),
+      make('p','ttTotal','已获勋章 '+amount+' / '+board.badges.length));
+    page.append(side,grid);
+  }
+  function upload(){
     header('book');
-    const c=card(),owned=c.earnedAt!==null;
-    const tile=button('',detail,'ttTile'+(owned?' earned':''));
-    tile.setAttribute('aria-label',c.name);
-    tile.append(make('span','ttMoon'),make('strong','',c.name),
-      make('span','ttLabel',owned?'已获得':'点我看条件'));
-    const grid=make('div','ttGrid');grid.append(tile);
-    const side=make('div','ttSide');
-    side.append(make('h3','','我的勋章'),make('b','ttTotal',Number(owned)+' / 1'),
-      make('p','',unread(c)?'收到新通知啦！':owned?'点勋章，重读那个梦。':'轻点勋章查看获得方法。'));
-    page.append(grid,side);
-    pending=null;
+    if(!root.BoxTuituiFace){issue(Error('头像功能暂时没有准备好，请重新打开面包机。'));return;}
+    finishEditor=root.BoxTuituiFace.editor({page,make,button,main,request,board,cancel:detail,
+      active:()=>current(generation),save:pixels=>send('photo',pixels)});
+  }
+  function clearFace(){
+    header('book');
+    const info=make('div','ttContent'),bar=make('div','ttActions');
+    bar.append(button('先留着',detail),main('确认清除头像',()=>send('forget')));
+    info.append(make('h3','','清除这张头像？'),make('p','ttIntro','清除后不能恢复。勋章和游戏里的装扮都保留。'),bar);
+    page.append(portrait(card(),'large'),info);
   }
   function detail(){
     header('book');
-    const c=card(),owned=c.earnedAt!==null;
-    const x=stage(c.name,'在话题里写下一个有趣的梦，就能得到这枚勋章。',button('返回勋章册',shelf),main('打开话题',topic));
+    const c=card(),owned=c.earnedAt!==null,face=chosen==='face';
+    const x=stage(c.name,face?'为自己的推推上传头像，裁好小图再保存。':'在话题里写下一个有趣的梦，就能得到这枚勋章。',
+      button('返回勋章册',shelf),face?main(c.pixels?'更换头像':'上传头像',upload):main('打开话题',topic));
+    if(c.pixels)x.bar.append(button('清除头像',clearFace));
     x.intro.after(make('p','ttDate',owned?'获得于 '+stamp(c.earnedAt):'尚未获得'));
   }
   function topic(){
@@ -98,30 +126,42 @@ function book({dialog,request,profile,nonce,valid}){
   function mailbox(){
     if(busy||!board)return;
     header('mail');
-    const c=card();
-    if(c.earnedAt===null){stage('还没有通知','拿到推推勋章后，可以在这里查收。',main('去看勋章',shelf));return;}
-    const x=stage('获得「'+c.name+'」','推推勋章已经放入你的勋章册。',button('返回勋章册',shelf),
-      unread(c)?main('查看并标为已读',()=>send('read')):main('查看勋章',detail));
-    x.intro.after(make('p','ttDate',stamp(c.earnedAt)+(unread(c)?' · 未读':' · 已读')));
+    const items=board.badges.filter(c=>c.earnedAt!==null).sort((a,b)=>b.earnedAt-a.earnedAt);
+    if(!items.length){stage('还没有通知','拿到推推勋章后，可以在这里查收。',main('去看勋章',shelf));return;}
+    const messages=make('div','ttMailList');
+    for(const c of items){
+      const el=make('section','ttLetter'),body=make('div');
+      body.append(make('h3','','获得「'+c.name+'」'),make('p','ttDate',stamp(c.earnedAt)+(unread(c)?' · 未读':' · 已读')));
+      const label=unread(c)?'查看并标为已读':'查看勋章';
+      const view=main(label,()=>{chosen=c.badge;if(unread(c))send('read');else detail();});
+      if(items.length>1)view.setAttribute('aria-label',label+'，'+c.name);
+      el.append(make('span',c.badge==='face'?'ttMoon ttLens':'ttMoon'),body,view);messages.append(el);
+    }
+    page.append(messages);
   }
   function validBoard(b){
-    const p=profile(),c=b?.badges?.[0];
-    return p&&p.account===b?.account&&p.server===b.server&&Array.isArray(b.badges)&&b.badges.length===1&&
-      c?.badge==='dream'&&c.name==='重温旧梦'&&Number.isSafeInteger(c.version)&&c.version>=0&&
-      (c.version===0?c.earnedAt===null&&c.readAt===null&&!('text' in c):
-        Number.isSafeInteger(c.earnedAt)&&c.earnedAt>0&&c.earnedAt<8e15&&
+    const p=profile();
+    if(!p||p.account!==b?.account||p.server!==b.server||!Array.isArray(b.badges)||b.badges.length!==2)return false;
+    return b.badges.every((c,i)=>{
+      if(!c||c.badge!==(i?'face':'dream')||c.name!==(i?'有头有脸':'重温旧梦')||
+         !Number.isSafeInteger(c.version)||c.version<0)return false;
+      if(!c.version)return c.earnedAt===null&&c.readAt===null&&!('text' in c)&&!('pixels' in c);
+      return Number.isSafeInteger(c.earnedAt)&&c.earnedAt>0&&c.earnedAt<8e15&&
         (c.readAt===null||Number.isSafeInteger(c.readAt)&&c.readAt>0)&&
-        (!('text' in c)||typeof c.text==='string'&&c.text.length>0&&c.text.length<=80));
+        (i?!('text' in c)&&(!('pixels' in c)||typeof c.pixels==='string'&&c.pixels.length===14400&&!/[^a-zA-Z0-9+/]/.test(c.pixels)):
+          !('pixels' in c)&&(!('text' in c)||typeof c.text==='string'&&c.text.length>0&&c.text.length<=80));
+    });
   }
   function validReply(data,body){
     const r=data?.receipt,b=data?.tuitui;
     if(!validBoard(b)||b.account!==body.owner||b.server!==body.server||
        r?.requestId!==body.requestId||r.server!==body.server||r.action!==body.action||r.badge!==body.badge||
        r.version!==body.version+1||r.awarded!==(body.version===0)||!Number.isSafeInteger(r.at))return false;
-    const c=b.badges[0];
+    const c=b.badges.find(row=>row.badge===body.badge);
     return c.version>=r.version&&(r.awarded?c.earnedAt===r.at:c.earnedAt===card().earnedAt)&&
       (body.action==='post'?c.text===body.text.trim().normalize('NFC'):
-        body.action==='forget'?!('text' in c):c.readAt===r.at);
+        body.action==='photo'?c.pixels===body.pixels:
+        body.action==='forget'?!('text' in c)&&!('pixels' in c):c.readAt===r.at);
   }
   function wait(text){
     busy=true;header('');
@@ -146,16 +186,16 @@ function book({dialog,request,profile,nonce,valid}){
       if(!current(n))return;
       if(!validBoard(data?.tuitui))throw Error('请重新核对账号和推推记录。');
       board=data.tuitui;
-      if(card().text)draft='';
+      if(card('dream').text)draft='';
       busy=false;shelf();
     }catch(e){if(current(n))issue(e);}
   }
-  function send(action){
+  function send(action,pixels){
     if(busy||!board)return;
     let requestId;
     try{requestId=nonce();}catch(e){notice.textContent=e.message;return;}
-    pending={action,badge:'dream',requestId,owner:board.account,server:board.server,version:card().version,
-      confirmed:true,...(action==='post'&&{text:draft})};
+    pending={action,badge:chosen,requestId,owner:board.account,server:board.server,version:card().version,
+      confirmed:true,...(action==='post'&&{text:draft}),...(action==='photo'&&{pixels})};
     submit();
   }
   async function submit(){
@@ -168,6 +208,15 @@ function book({dialog,request,profile,nonce,valid}){
       if(!validReply(data,body))throw Error('没有收到完整回执，请核对记录。');
       board=data.tuitui;pending=null;busy=false;
       if(body.action==='read'){detail();return;}
+      if(body.badge==='face'){
+        if(body.action==='forget'){detail();notice.textContent='已清除头像，勋章仍在。';return;}
+        header('book');
+        const info=make('div','ttContent'),bar=make('div','ttActions');
+        bar.append(button('返回勋章册',shelf),main('查看通知',mailbox));
+        info.append(make('h3','',data.receipt.awarded?'获得「有头有脸」':'推推头像已更新'),
+          make('p','ttIntro','这张头像只在自己的推推勋章册中显示。'),bar);
+        page.append(portrait(card(),'large'),info);return;
+      }
       draft='';
       if(body.action==='forget'){detail();notice.textContent='已清除梦境，勋章仍在。';return;}
       header('book');
@@ -176,6 +225,7 @@ function book({dialog,request,profile,nonce,valid}){
     }catch(e){if(current(n))issue(e);}
   }
   function hide(){
+    finishEditor?.();finishEditor=null;chosen='dream';
     generation++;pending=board=null;busy=false;notice.textContent='';page.replaceChildren();
     if(dialog.open)dialog.close();
   }
