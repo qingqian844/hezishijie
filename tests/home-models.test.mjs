@@ -11,7 +11,7 @@ import {createApi} from '../server/api.mjs';
 import {hashPassword} from '../server/auth.mjs';
 import {lifeCatalog} from '../server/life-catalog.mjs';
 import {HOME_MODELS,MODEL_MATERIALS,PATTERN_ROOMS,ROOM_TOURS} from '../server/home-model-catalog.mjs';
-import {ROOM_FURNITURE} from '../server/room-furniture.mjs';
+import {FOREST_FURNITURE,ROOM_FURNITURE} from '../server/room-furniture.mjs';
 
 const room='mushroom1',passwordHash=await hashPassword('Home-model-local-fixture-123');
 const first=PATTERN_ROOMS[0];
@@ -52,9 +52,10 @@ test('catalog separates the 3 filmed homes, 27 model homes, 126 patterns and 10 
     assert.match(svg,/<svg /);
     assert.doesNotMatch(svg,/NaN|undefined|<script|<foreignObject/);
   };
-  assert.equal(ids.size,105);
+  assert.equal(ids.size,108);
+  assert.equal(FOREST_FURNITURE.length,3);
   assert.equal(ROOM_FURNITURE.length,38);
-  for(const item of ROOM_FURNITURE){
+  for(const item of [...ROOM_FURNITURE,...FOREST_FURNITURE]){
     assert.ok(ids.has(item.id)&&item.price>0&&item.currency==='coins');
     art(item.image);
   }
@@ -83,7 +84,7 @@ test('catalog separates the 3 filmed homes, 27 model homes, 126 patterns and 10 
       assert.ok(p.slot===i&&groups.has(p.group)&&p.width>0&&p.height>0&&p.x>0&&p.y>0);
     });
   }
-  assert.equal(ids.size,105+10+126);
+  assert.equal(ids.size,108+10+126);
 });
 
 test('a complete model-house tour credits exactly one real material per piece and never mints other property',t=>{
@@ -214,7 +215,8 @@ const modelOrder=(model=first,piece=model.pieces[0],requestId=randomUUID())=>({
 
 test('workshop: every pattern can be crafted from two real interactions, placed, moved and stored',t=>{
   const x=fixture(t),{patterns,furniture}=lifeCatalog(),all=PATTERN_ROOMS.flatMap(room=>room.pieces);
-  assert.equal(furniture.length,105);
+  assert.equal(furniture.length,108);
+  assert.equal(furniture.filter(p=>!p.id.startsWith('local-forest-')).length,105);
   assert.equal(patterns.length,126);
   assert.equal(HOME_MODELS.forging.local,true);
   assert.equal(HOME_MODELS.forging.version,modelOrder().version);

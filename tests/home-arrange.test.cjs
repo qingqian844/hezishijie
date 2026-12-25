@@ -142,7 +142,7 @@ test('room tools and album route each color of card to the actual warehouse and 
   const buttons=()=>e.get('#homeRoomTools').querySelectorAll('button').map(row=>row.title);
   assert.deepEqual(buttons(),['地图','家居店','图鉴','仓库','礼物箱']);
   e.get('.home-tool-album').click();e.ack(e.requests.at(-1),{home:e.state});await settle();
-  assert.match(e.get('.home-album-count').textContent,/2 \/ 115/);
+  assert.match(e.get('.home-album-count').textContent,/2 \/ 118/);
   button(e,'已拥有','#homeAlbum').click();
   const owned=e.get('.home-album-items').querySelectorAll('.home-album-card');
   assert.deepEqual(owned.map(card=>card.dataset.itemId),['local-ocean','14369']);
@@ -595,4 +595,17 @@ test('家具喜来乐 · 仓库能预览两组图纸，外部路径、错名和�
  const seat=placed.get('[data-placement-id="seat"]');
  assert.equal(seat.querySelector('.home-furniture-image').style.transform,'scaleX(-1)');
  assert.match(seat.querySelector('.home-furniture-image').style.backgroundImage,/spring-5[.]svg/);
+});
+
+test('小家图鉴 · 未拥有的蘑菇课桌凳定位到森林系列，购买前没有扣费请求',async()=>{
+  const e=await room();e.api.close();
+  e.get('.home-tool-album').click();e.ack(e.requests.at(-1),{home:e.state});await settle();
+  button(e,'未拥有','#homeAlbum').click();
+  const desk=()=>e.get('.home-album-items').querySelector('[data-item-id="local-forest-desk"]');
+  for(let n=0;n<10&&!desk();n++)button(e,'下一页','#homeAlbum').click();
+  assert.ok(desk());desk().click();e.ack(e.requests.at(-1),{home:e.state});await settle();
+  assert.ok(e.get('.home-forest-scene'));
+  assert.match(shopCard(e,'local-forest-desk').className,/home-highlight/);
+  assert.equal(e.get('.home-purchase-panel'),null);
+  assert.equal(e.requests.filter(r=>r.options?.body).length,0);
 });

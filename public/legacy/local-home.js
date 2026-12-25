@@ -253,7 +253,7 @@
       const rows=Array.isArray(data.furniture)?data.furniture:[];
       const validArt=row=>typeof row?.id==='string'&&/^(14\d{3}|local-[a-z0-9-]+)$/.test(row.id)&&
         typeof row.image==='string'&&/^\/legacy\/life\/showroom\/[a-z0-9-]+\.svg$/.test(row.image)&&
-        ((hasModels&&row.roomCollection===true&&/^14\d{3}$/.test(row.id)&&row.currency==='coins'&&
+        ((hasModels&&(forest(row)||row.roomCollection===true&&/^14\d{3}$/.test(row.id))&&row.currency==='coins'&&
           ['seating','cabinet','bed','lights','decoration'].includes(row.category))||
           (Number.isInteger(row.videoSlot)&&row.videoSlot>=1&&row.videoSlot<=10&&['bed','seating','other'].includes(row.category)))&&
         ['coins','crystals'].includes(row.currency)&&Number.isSafeInteger(row.price)&&row.price>0;
@@ -740,6 +740,7 @@
     if(currency==='crystals'&&(!checkoutEnabled||!root.BoxCrystals))return '盒晶商品暂未上架或钱包暂不可用。';
     return '';
   }
+  const forest=row=>/^local-forest-(hippo|desk|dragonfly)$/.test(row.id)&&row.image==='/legacy/life/showroom/'+row.id.slice(6)+'.svg';
   function shopItems(filter=shopFilter){
     const music=themes.find(row=>row.id==='local-paradise');
     const sourceItems=SHOP_SOURCE.filter(item=>!music||item.id!=='preview-off-keyboard').map(item=>{
@@ -749,6 +750,7 @@
     if(music&&filter==='sale')return [music,...sourceItems.filter(item=>item.category==='sale')];
     if(music&&filter==='wallpaper')return wallOrder.map(id=>themes.find(row=>row.id===id)).filter(Boolean);
     const existing=catalog.filter(item=>!SOURCE_BY_ID.has(item.id)).map(item=>({...item,kind:'furniture',currency:item.currency||'coins',category:item.category||BASE_CATEGORIES[item.id]||'other'}));
+    if(filter==='forest')return [...themes.filter(t=>t.id==='local-forest'),...existing.filter(forest)];
     existing.push(...showroomPreviews);
     const rank=row=>row.id==='14196'?9:row.videoSlot||100;
     if(filter!=='all')existing.sort((a,b)=>rank(a)-rank(b));
@@ -774,13 +776,20 @@
       panel.append(back);
     }
     const categories=make('div','home-shop-categories');
-    SHOP_CATEGORIES.forEach(([id,label],index)=>{const button=control('home-shop-category',label,()=>{if(busy)return;shopFilter=id;warehousePage=0;selectedItem='';notice='';renderWarehouse();});button.style.left=(index%2*75)+'px';button.style.top=([0,66,133,201][Math.floor(index/2)])+'px';button.setAttribute('aria-pressed',String(shopFilter===id));button.dataset.category=id;button.title=hasModels?({lights:'电器（灯具）',other:'卫生（清洁）',decoration:'其他（装饰）',sale:'打折'}[id]||label):label;button.setAttribute('aria-label',label);const icon=make('span','home-shop-category-icon');icon.setAttribute('aria-hidden','true');icon.style.backgroundPosition=(index%4*100/3)+'% '+(index<4?0:100)+'%';button.append(icon);if(id==='sale'){const off=make('span','home-shop-off','Off');off.setAttribute('aria-hidden','true');button.append(off);}categories.append(button);});panel.append(categories);
-    const tools=make('div','home-shop-tools');tools.append(control('home-shop-warehouse','家具仓库',()=>chooseDrawer('warehouse')),control('home-shop-all','全部商品',()=>{if(busy)return;shopFilter='all';warehousePage=0;selectedItem='';renderWarehouse();}));panel.append(tools);
+    const filter=id=>()=>{if(busy)return;shopFilter=id;warehousePage=0;selectedItem='';notice='';renderWarehouse();};
+    const featured=shopFilter==='forest';
+    if(catalog.some(forest)){
+      const leaf=control('home-forest','森林系列',filter('forest'));
+      leaf.setAttribute('aria-pressed',String(featured));panel.append(leaf);
+    }
+    SHOP_CATEGORIES.forEach(([id,label],index)=>{const button=control('home-shop-category',label,filter(id));button.style.left=(index%2*75)+'px';button.style.top=([0,66,133,201][Math.floor(index/2)])+'px';button.setAttribute('aria-pressed',String(shopFilter===id));button.dataset.category=id;button.title=hasModels?({lights:'电器（灯具）',other:'卫生（清洁）',decoration:'其他（装饰）',sale:'打折'}[id]||label):label;button.setAttribute('aria-label',label);const icon=make('span','home-shop-category-icon');icon.setAttribute('aria-hidden','true');icon.style.backgroundPosition=(index%4*100/3)+'% '+(index<4?0:100)+'%';button.append(icon);if(id==='sale'){const off=make('span','home-shop-off','Off');off.setAttribute('aria-hidden','true');button.append(off);}categories.append(button);});panel.append(categories);
+    const tools=make('div','home-shop-tools');tools.append(control('home-shop-warehouse','家具仓库',()=>chooseDrawer('warehouse')),control('home-shop-all','全部商品',filter('all')));panel.append(tools);
     const items=shopItems(),pages=Math.ceil(items.length/SHOP_PAGE_SIZE);warehousePage=Math.max(0,Math.min(warehousePage,Math.max(0,pages-1)));
     const page=items.slice(warehousePage*SHOP_PAGE_SIZE,(warehousePage+1)*SHOP_PAGE_SIZE),grid=make('div','home-furniture-grid home-shop-grid');grid.setAttribute('role','list');
-    for(let index=0;index<SHOP_PAGE_SIZE;index++){
+    for(let index=0;index<(featured?page.length:SHOP_PAGE_SIZE);index++){
       const item=page[index],holder=make('article','home-item-card home-shop-item');
-      holder.style.left=([200,342,488,634,782][index%5])+'px';holder.style.top=(index<5?172:344)+'px';
+      const slot=featured&&index>=2?index+3:index;
+      holder.style.left=([200,342,488,634,782][slot%5])+'px';holder.style.top=(slot<5?172:344)+'px';
       if(item){
         const reason=purchaseReason(item),memberBadge=item.vip||redDecorations.has(item.id),card=control('home-furniture-card home-shop-card','',()=>openPurchase(item));
         card.dataset.itemId=item.id;card.disabled=busy||!ownedByMe();card.title=reason||item.name;
@@ -799,6 +808,7 @@
       }
       else holder.setAttribute('aria-hidden','true');grid.append(holder);
     }
+    if(featured)grid.append(make('div','home-forest-scene','搭配预览 · 墙面和家具分开购买'));
     if(!items.length)grid.append(make('p','home-warehouse-empty',shopFilter==='sale'?'暂时没有折扣商品。':'这个类别暂无全部商品。'));
     panel.append(grid);
     const paging=make('div','home-shop-paging'),prev=pageControl('home-drawer-prev','上一页',()=>{warehousePage--;renderWarehouse();}),next=pageControl('home-drawer-next','下一页',()=>{warehousePage++;renderWarehouse();});prev.disabled=busy||warehousePage===0;next.disabled=busy||warehousePage>=pages-1;paging.append(prev);
@@ -1266,7 +1276,7 @@
     return slots;
   }
   function selectShopPage(item){
-    shopFilter=item.kind==='theme'?'wallpaper':categorize(item);
+    shopFilter=forest(item)?'forest':item.kind==='theme'?'wallpaper':categorize(item);
     const index=shopItems().findIndex(row=>row.id===item.id);
     if(index>=0){warehousePage=Math.floor(index/SHOP_PAGE_SIZE);selectedItem=item.id;}
   }

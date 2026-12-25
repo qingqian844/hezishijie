@@ -12,7 +12,7 @@ import {SPRING_FURNITURE} from './spring-furniture.mjs';
 import {GALA_SET} from './gala-furniture.mjs';
 import {SPRINT_CUPS,SPRINT_FIVE_CUP} from './sprint-cups.mjs';
 import {PATTERN_FURNITURE} from './home-model-catalog.mjs';
-import {ROOM_FURNITURE,wallMinimum} from './room-furniture.mjs';
+import {ROOM_FURNITURE,FOREST_FURNITURE,wallMinimum} from './room-furniture.mjs';
 import {VIDEO_FURNITURE,SHOWROOM_PREVIEWS,ENVOY_DECORATIONS} from './video-furniture.mjs';
 import {HOME_THEMES,HOME_THEME_RULES} from './home-theme-catalog.mjs';
 import {farmDeliveryCatalog} from './farm-delivery-catalog.mjs';
@@ -156,7 +156,7 @@ export const FURNITURE = Object.freeze([
       originalArtRecovered:false,artReconstructed:true,placementSizeReconstructed:true,placementSizeSource:'local-reconstruction',
       permanenceSource:'existing-local-furniture-rule',giftRuleSource:'existing-local-furniture-transfer',
       originalPostMeaningRecovered:false,originalGiftPermissionRecovered:false,purchaseNotObserved:true}})),
-  ...VIDEO_FURNITURE,...ROOM_FURNITURE
+  ...VIDEO_FURNITURE,...ROOM_FURNITURE,...FOREST_FURNITURE
 ]);
 export const LIFE_RULES = Object.freeze({
   reconstructed:true,

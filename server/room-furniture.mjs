@@ -47,6 +47,19 @@ export const ROOM_FURNITURE=Object.freeze(collection.map(([sku,key,name,price,wi
       artReconstructed:true,placementSizeReconstructed:true,purchaseNotObserved:true})
   })));
 
+// 问世名单见 2012 年 8 月 23 日开学季公告。只确认品名，沿用本机
+// 同类家具的盒币价格和永久摆放规则，避免占用 14xxx 原版或寄售编号。
+export const FOREST_FURNITURE=Object.freeze([
+  ['hippo','河马饮水机',180,113,168,'lights'],
+  ['dragonfly','红蜻蜓',65,136,90,'decoration',98],
+  ['desk','蘑菇课桌凳',280,197,134,'seating']
+].map(([key,name,price,width,height,category,wallMinY])=>Object.freeze({
+  id:'local-forest-'+key,name,price,width,height,category,currency:'coins',...(wallMinY?{wallMinY}:{}),
+  image:'/legacy/life/showroom/forest-'+key+'.svg',previewDurationLabel:'本机价 · 永久',
+  source:Object.freeze({announcement:399108,nameRecovered:true,originalIdRecovered:false,priceRecovered:false,
+    artReconstructed:true,placementSizeReconstructed:true})
+})));
+
 // Existing hanging art is still movable at its old locations. Enabling the
 // upper wall does not change the floor bounds of beds or tables.
 const wallItems=new Set(['14341','14347','14387','14386','14385','14384','14383','14378','14377',

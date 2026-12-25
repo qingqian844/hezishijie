@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 113 168" width="113" height="168">
+<title>河马饮水机</title>
+<defs>
+ <linearGradient id="jug" x2=".15" y2="1"><stop stop-color="#f0ffff"/><stop offset=".45" stop-color="#80eafa"/><stop offset="1" stop-color="#38a4d6"/></linearGradient>
+ <linearGradient id="lilac" x2=".22" y2="1"><stop stop-color="#ecc4ff"/><stop offset=".42" stop-color="#bc8fe8"/><stop offset="1" stop-color="#8460c6"/></linearGradient>
+ <linearGradient id="muzzle" x2=".2" y2="1"><stop stop-color="#ffe2db"/><stop offset=".6" stop-color="#ffbfbf"/><stop offset="1" stop-color="#ed888d"/></linearGradient>
+ <linearGradient id="belly"><stop stop-color="#edaf54"/><stop offset=".15" stop-color="#fff0ad"/><stop offset=".74" stop-color="#ffdd83"/><stop offset="1" stop-color="#e78c46"/></linearGradient>
+</defs>
+<ellipse cx="57" cy="154" rx="52" ry="11" fill="#421d34" opacity=".24"/>
+<g stroke-linejoin="round" stroke-linecap="round" stroke-width="3" stroke="#4b2c63">
+ <path fill="url(#jug)" d="M25 40V16C25-1 87-1 87 16v24q0 9-14 12v11H39V52q-14-4-14-12Z"/>
+ <path fill="#1ea9d8" stroke="none" opacity=".65" d="M27 26q13-7 28 0t30-1v13q0 13-29 13T27 38Z"/>
+ <path fill="none" stroke="#ceffff" stroke-width="2" d="M26 26q13-7 29 0t31-1M29 36q19 7 54 1"/>
+ <ellipse cx="56" cy="12" rx="25" ry="5" fill="#dbffff" stroke="#71cfe6" stroke-width="2"/>
+ <path stroke="#fff" stroke-width="5" opacity=".92" d="M33 18v12m0 7v3"/>
+ <g fill="#efffff" stroke="none"><circle cx="69" cy="34" r="3.4"/><circle cx="61" cy="40" r="2"/><circle cx="76" cy="28" r="1.6"/></g>
+ <path fill="url(#lilac)" d="M22 86h69l8 56q0 12-10 14H25q-11-2-11-14Z"/>
+ <rect x="26" y="86" width="61" height="67" rx="17" fill="url(#belly)"/>
+ <rect x="33" y="96" width="47" height="42" rx="8" fill="#583d70"/>
+ <path fill="#80d5e4" stroke-width="2" d="M33 134q20-3 47 0l3 8q-22 4-53 0Z"/>
+ <path stroke-width="2" d="M37 139h39m-35-2h30" stroke="#3a74a0"/>
+ <path fill="#edfcff" stroke="#56386e" stroke-width="2" d="m47 118 3 14q7 3 13 0l3-14Z"/>
+ <ellipse fill="#95e5fe" stroke="#e7ffff" stroke-width="2" cx="56.5" cy="118" rx="9.5" ry="2.8"/>
+ <path fill="url(#lilac)" d="M18 117q-10 1-9-14t16-20l2 24q0 8-9 10Zm76 0q10 1 9-14T88 83l-2 24q0 8 8 10Z"/>
+ <path fill="url(#lilac)" d="M13 147q4-9 16-8 12 3 11 16-2 9-25 4-7-2-2-12Zm87 0q-4-9-16-8-12 3-11 16 2 9 25 4 7-2 2-12Z"/>
+ <path d="M19 156v-4m7 5v-4m7 4v-4m47 4v-4m7 4v-4m7 3v-4" stroke="#f7c8fa" stroke-width="4"/>
+ <g fill="#faf2e0" stroke-width="2.4">
+  <path d="M36 92v13h5v6h7v-6h4V92Zm25 0v13h4v6h7v-6h5V92Z"/>
+  <rect fill="#ff625b" x="36" y="94" width="16" height="10" rx="4"/>
+  <rect fill="#4cdaf3" x="61" y="94" width="16" height="10" rx="4"/>
+ </g>
+ <path fill="url(#lilac)" d="M15 73q-8-14 2-22Q3 38 14 34q10-4 15 10c15-12 41-11 55 0q6-14 15-10 11 5-3 17 10 9 2 22l-12 9H27Z"/>
+ <path d="M16 39q3-1 6 5m75-5q-3-1-6 5" stroke="#ffb1ba" stroke-width="5" fill="none"/>
+ <path stroke="#ffe1fa" stroke-width="3" fill="none" d="M34 46q8-5 19-5"/>
+ <g fill="#fff" stroke-width="2"><ellipse cx="36" cy="58" rx="9" ry="11"/><ellipse cx="77" cy="58" rx="9" ry="11"/></g>
+ <g stroke="none"><g fill="#392549"><ellipse cx="38" cy="59" rx="5.5" ry="8"/><ellipse cx="75" cy="59" rx="5.5" ry="8"/></g>
+  <g fill="white"><circle cx="36" cy="56" r="2.5"/><circle cx="73" cy="56" r="2.5"/></g></g>
+ <path fill="url(#muzzle)" d="M13 87q-6-17 11-22 7-3 32-1 26-2 33 1 17 5 11 22-5 12-44 11-38 1-43-11Z"/>
+ <g fill="#a75069" stroke="none"><ellipse cx="30" cy="76" rx="4.5" ry="5"/><ellipse cx="83" cy="76" rx="4.5" ry="5"/></g>
+ <path d="M41 82q15 11 31 0" stroke-width="2.5" fill="none"/>
+ <path d="M44 84v7q4 3 8 0v-4m9 0v4q4 3 8 0v-7" fill="white" stroke-width="2"/>
+ <path stroke="#fff5eb" d="M21 72q4-4 9-4M40 68l4-.2"/>
+</g>
+</svg>

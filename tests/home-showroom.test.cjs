@@ -38,7 +38,7 @@ test('episode 2 first pages: wallpaper order, seats, beds, household, member art
   assert.equal(e.get('.home-shop-grid').children.length,10);
   assert.equal(e.requests.length,before);
   button(e,'全部商品').click();
-  // 105 saleable objects, ten themes, seven display-only cards.
+  // 108 saleable objects, ten themes, seven display-only cards.
   for(let i=1;i<=13;i++){
     assert.equal(e.get('.home-drawer-page').textContent,i+'/13');
     assert.equal(e.get('.home-shop-paging').querySelectorAll('.home-shop-page').filter(row=>row.getAttribute('aria-current')==='page')[0].textContent,String(i));
@@ -183,4 +183,48 @@ test('红标家具错单或断线不宣称已入库，同一笔重查还要对�
   assert.equal(e.profile.coins,1800);
   shopCard(e,'14353').click();
   assert.equal(e.get('.home-purchase-buy').disabled,true);
+});
+
+test('森林系列 · 同页预览墙面和三件家具，分别按盒晶与盒币确认，取消和切类不发单',async()=>{
+  const e=await openShop(),count=e.requests.length;
+  button(e,'森林系列').click();
+  const ids=()=>e.get('.home-shop-grid').querySelectorAll('.home-furniture-card').map(c=>c.dataset.itemId);
+  assert.deepEqual(ids(),['local-forest','local-forest-hippo','local-forest-dragonfly','local-forest-desk']);
+  assert.match(e.get('.home-forest-scene').textContent,/分开购买/);
+  assert.equal(e.get('.home-drawer-page').textContent,'1/1');
+  shopCard(e,'local-forest').click();
+  assert.equal(e.get('.home-purchase-price').textContent,'239 盒晶');
+  assert.match(e.get('.home-purchase-duration').textContent,/30天/);
+  e.get('.home-purchase-cancel').click();
+  for(const [key,price] of [['hippo',180],['dragonfly',65],['desk',280]]){
+    const card=shopCard(e,'local-forest-'+key);
+    assert.ok(card.querySelector('.home-furniture-image').style.backgroundImage.includes('/legacy/life/showroom/forest-'+key+'.svg'));
+    card.click();
+    assert.equal(e.get('.home-purchase-duration').textContent,'本机价 · 永久');
+    assert.equal(e.get('.home-purchase-price').textContent,price+' 盒币');
+    assert.equal(e.get('.home-purchase-buy').disabled,false);
+    e.get('.home-purchase-cancel').click();
+  }
+  button(e,'床').click();assert.equal(e.get('.home-forest-scene'),null);
+  assert.equal(ids().length,10);assert.equal(e.requests.length,count);
+  button(e,'森林系列').click();shopCard(e,'local-forest-desk').click();
+  e.get('.home-purchase-panel').fire('submit');const req=e.requests.at(-1);
+  assert.equal(req.options.body.itemId,'local-forest-desk');assert.equal(req.options.body.price,280);
+  assert.equal(req.options.body.currency,'coins');req.reject(Error('模拟断网'));await settle();
+  e.get('.home-purchase-panel').fire('submit');
+  assert.deepEqual(e.requests.at(-1).options.body,req.options.body);
+});
+
+test('森林系列 · 不接收图名错配或未知编号，未上架时不显示搭配入口',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const {furniture,themes,rules}=lifeCatalog(),other=furniture.filter(r=>!r.id.startsWith('local-forest-'));
+  const desk=furniture.find(r=>r.id==='local-forest-desk');
+  const e=setup({themeCatalog:themes,rules,furnitureCatalog:[...other,{...desk,id:'local-forest-tree',image:'/legacy/life/showroom/forest-tree.svg'},
+    {...desk,image:'/legacy/life/showroom/forest-hippo.svg'}]});
+  await e.open('shop');assert.equal(e.get('.home-forest'),null);
+  button(e,'桌椅').click();
+  for(let n=0;n<13;n++){
+    assert.equal(shopCard(e,'local-forest-desk'),undefined);assert.equal(shopCard(e,'local-forest-tree'),undefined);
+    const next=e.get('.home-drawer-next');if(next.disabled)break;next.click();
+  }
 });

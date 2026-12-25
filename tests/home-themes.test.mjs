@@ -380,3 +380,66 @@ test('墙面绿叶：历史佩戴不补发、访客不领奖、写入失败不�
   const result=equip(x,b,second.id);
   assert.deepEqual(result.homeReward,{leaf:150});assert.equal(result.profile.yardExperience,150);
 });
+
+test('森林系列 · 墙面单买，三件家具核价后分开入库。收据重开，转向收回，过期的墙不带走家具',async t=>{
+  const x=await fixture(t),{account,cookie}=x.user('林间课堂'),room='mushroom1';
+  const ids=['hippo','dragonfly','desk'].map(name=>'local-forest-'+name),prices=[180,65,280];
+  const {fleaItemDescriptor}=await import('../server/flea-catalog.mjs');
+  const {furniture,themes,rules}=x.store.lifeCatalog(),rows=ids.map(id=>furniture.find(row=>row.id===id));
+  assert.deepEqual(rows.map(row=>row.name),['河马饮水机','红蜻蜓','蘑菇课桌凳']);
+  assert.equal(rules.homeWallY[ids[1]],98);
+  assert.ok(rows.every(row=>row.currency==='coins'&&row.source.priceRecovered===false&&
+    row.source.originalIdRecovered===false&&row.image==='/legacy/life/showroom/'+row.id.slice(6)+'.svg'));
+  const send=body=>x.store.homeAction(account,body),post=body=>x.request('/api/home/action',{method:'POST',cookie,body});
+  const cart=ids.map((itemId,i)=>order({itemId,price:prices[i],quantity:1}));
+  for(const entry of cart){
+    assert.throws(()=>send({...entry,price:entry.price-1}),{code:'HOME_PRICE_CHANGED'});
+    assert.throws(()=>send({...entry,currency:'crystals'}),{code:'HOME_PRICE_CHANGED'});
+    const replies=await Promise.all([post(entry),post(entry)]);
+    assert.deepEqual(replies.map(r=>r.status),[200,200]);
+    assert.deepEqual(replies.map(r=>r.body.replayed).sort(),[false,true]);
+    assert.deepEqual(replies[0].body.purchaseReceipt,replies[1].body.purchaseReceipt);
+  }
+  const p=x.store.getProfile(account);
+  assert.equal(p.coins,2475);assert.deepEqual(p.inventory.furniture.map(row=>row[0]),ids);
+  for(const row of p.inventory.furniture)assert.equal(fleaItemDescriptor('furniture',row),null);
+  assert.equal(x.store.getHome(account).home.themeInventory.length,0);
+  const place=(i,y)=>send({action:'place',itemId:ids[i],room,x:238+i*190,y,rotation:0});
+  assert.throws(()=>place(0,179),{code:'INVALID_HOME_POSITION'});
+  assert.throws(()=>place(1,97),{code:'INVALID_HOME_POSITION'});
+  assert.throws(()=>place(2,179),{code:'INVALID_HOME_POSITION'});
+  place(0,420);place(1,98);place(2,480);
+  const wall=themes.find(row=>row.id==='local-forest');
+  assert.deepEqual([wall.name,wall.price,wall.durationDays,wall.currency],['森林教室',239,30,'crystals']);
+  const quote={action:'buyTheme',itemId:wall.id,price:239,currency:'crystals',quantity:1,requestId:randomUUID()};
+  assert.throws(()=>send(quote),{code:'BOX_CRYSTAL_INSUFFICIENT'});
+  x.patch(account,p=>p.coins+=239000);
+  x.store.exchangeBoxCrystals(account,{quantity:239,coinsPerCrystal:1000,requestId:randomUUID()});
+  const copy=send(quote).home.themeInventory[0];
+  assert.equal(send({action:'equipTheme',room,instanceId:copy.id}).home.activeThemes[room].id,copy.id);
+  x.advance(duration);x.reopen();
+  const saved=x.store.getHome(account).home;
+  assert.equal(saved.activeThemes[room],null);assert.equal(saved.themeInventory[0].status,'expired');
+  assert.deepEqual(saved.placements.map(r=>r.itemId).sort(),[...ids].sort());
+  const fly=saved.placements.find(r=>r.itemId===ids[1]);
+  assert.equal(fly.y,98);
+  const moved=send({action:'move',placementId:fly.id,x:722,y:139,rotation:180});
+  assert.equal(moved.home.placements.find(r=>r.id===fly.id).rotation,180);
+  send({action:'store',placementId:fly.id});
+  const again=send(cart[1]);assert.equal(again.replayed,true);assert.equal(again.profile.coins,2475);
+  assert.equal(again.profile.inventory.furniture.length,3);
+  assert.equal(again.home.inventory.find(r=>r.itemId===fly.itemId).available,1);
+  assert.equal(x.store.getBoxCrystals(account).boxCrystals.balance,0);
+});
+
+test('森林系列 · 家居店送礼只扣买家，收礼人能摆到自己家里',async t=>{
+  const x=await fixture(t),a=x.user('青蕨'),b=x.user('雨滴'),itemId='local-forest-desk';
+  friends(x.store,a.account,b.account);
+  const gift=order({action:'checkoutGift',recipient:b.account,itemId,price:280,quantity:1,message:'开学快乐'});
+  for(let i=0;i<2;i++)assert.equal(x.store.giftHome(a.account,gift).profile.coins,2720);
+  assert.equal(x.store.getProfile(a.account).inventory.furniture.length,0);
+  assert.equal(x.store.homeInbox(b.account).gifts.length,1);
+  const z=x.store.homeAction(b.account,{action:'place',room:'bear1',itemId,x:341,y:412});
+  assert.equal(z.profile.coins,3000);assert.equal(z.home.placements.length,1);
+  assert.equal(z.home.placements[0].itemId,itemId);
+});

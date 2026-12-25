@@ -1638,3 +1638,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - GET /api/spirits/shop 的 shop.sprout 包含 id、until、starter、space、claim、waiting。starter 为真表示需先领初始精灵，waiting 表示原单对应的蛋还在孵化箱。蛋孵出后原单仍保留，按实例跟随、进化、换造型和参战。
 - POST /api/spirits/shop/action 接受 action 为 sproutEgg 的 version、server、until、confirmed 和 requestId。首次须在本人小屋确认本人的有效体验及到期时间，已领初始蛋且仓库有空位。写入手孵蛋和 spirit_shop_purchases 收据在同一事务内，按账号对该类收据设唯一索引。体验到期后同站重查原单仍可返回最新状态，不扣款也不补发。药品、小书虫蛋及夏日赠礼各保留独立记录。
+
+### 森林教室的搭配家具（第 586 批）
+
+- GET /api/life/catalog 在 furniture 末尾增加 local-forest-hippo、local-forest-dragonfly 和 local-forest-desk。均按盒币核价，previewDurationLabel 标明本机价。墙面 local-forest 仍放在 themes，限时和盒晶结算规则不变。
+- POST /api/home/action 沿用 checkout、place、move、store。POST /api/home/gift 沿用 checkoutGift。红蜻蜓的最低锚点纵坐标为 98，其他两件为 260。三件使用独立的本机编号，既不替代样板房图纸，也不占寄售商品编号。
