@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>手绘贺卡</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <path fill="#e18340" d="M30 18L36 9L128 21L121 103L29 91Z"/>
+ <path fill="#fff2bf" d="M33 14L124 22L118 99L28 90Z"/>
+ <path fill="#70d0bb" d="M30 14L117 27L108 102L19 86Z"/>
+ <path fill="none" stroke="#fff9dc" stroke-width="2.6" stroke-dasharray="5 6" d="M36 22L109 33L102 93L27 80Z"/>
+ <path fill="#fc7455" d="M67 78C25 47 59 31 70 46C96 30 106 63 67 78Z"/>
+ <path fill="none" stroke="#ffd7ab" d="M51 54Q50 48 57 47"/>
+ <path fill="#ffd637" d="M100 13L105 4L110 14L124 18L112 24L110 36L101 28L90 33L92 22L85 13Z"/>
+</svg>

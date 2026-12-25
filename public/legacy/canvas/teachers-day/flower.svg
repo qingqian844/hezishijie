@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>给老师的花</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <path d="M47 91L87 34" stroke="#3d863d" stroke-width="8"/>
+ <path fill="#84c540" d="M65 67Q29 64 36 31Q69 39 65 67M52 79Q71 55 106 63Q89 86 52 79"/>
+ <path d="M53 73L42 84M47 55L59 61M66 74L93 66" stroke="#36884c"/>
+ <path fill="#ff856e" d="M72 37Q50 24 68 12Q81 4 90 19Q102-2 115 11Q125 23 112 32Q136 32 127 49Q119 60 104 50Q109 70 90 63Q82 60 83 48Q63 63 59 46Q57 36 72 37Z"/>
+ <circle fill="#ffe454" cx="94" cy="35" r="14"/>
+ <path stroke="#fff4a4" stroke-width="5" d="M88 32L93 28"/>
+ <path fill="#339fd1" d="M51 79L27 71L29 90L49 85L66 103L69 84Z"/><circle fill="#9ee9ff" cx="51" cy="83" r="6"/>
+</svg>

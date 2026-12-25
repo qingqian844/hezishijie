@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
+
+function lesson(t){
+ const x=sceneActivity(t),a=x.player('金秋老师','2'),{store}=x;
+ const {account,context}=a,book='teachers-day';
+ const read=(title=book)=>store.getSchoolStory(account,title,context).story;
+ const order=(action,choice)=>({action,choice,requestId:randomUUID(),ticket:read().ticket});
+ const send=(b,title=book)=>store.schoolStoryAction(account,title,b,context);
+ const act=(...pair)=>send(order(...pair));
+ return {...x,a,read,send,order,act,book};
+}
+test('先练松鼠，找七大大，跟菠菜记舞步，然后到赛车场，取画须等松鼠跑回',t=>{
+ const {a,read,act,send,order,tick,db,now}=lesson(t),p=a.profile();
+ const visit=scene=>a.visit(scene);
+ assert.throws(()=>act('train','nut'),{code:'STORY_CLUE'});
+ act('train','card');assert.throws(()=>act('train','card'),{code:'STORY_CLUE'});
+ act('train','flower');assert.throws(()=>act('open','scroll'),{code:'STORY_STEP'});
+ visit('volcano');act('open','scroll');
+ assert.throws(()=>act('identify','teacher'),{code:'STORY_CLUE'});act('identify','rabbit');
+ visit('5');assert.throws(()=>act('dance','hop'),{code:'STORY_CLUE'});
+ const first=order('dance','left');send(first);
+ assert.throws(()=>act('dance','left'),{code:'STORY_CLUE'});act('dance','hop');act('dance','right');
+ const replay=send(first);assert.ok(replay.replayed);assert.equal(replay.receipt.revision,5);
+ assert.equal(replay.story.revision,7);visit('raceTrack');act('signal','squirrel');
+ assert.throws(()=>act('fetch','rabbit'),{code:'STORY_CLUE'});const fetch=order('fetch','portrait');
+ const done=send(fetch);assert.equal(done.story.readyAt,now()+4200);
+ tick(1800);assert.deepEqual(send(fetch).receipt,done.receipt);assert.equal(read().readyAt,done.story.readyAt);
+ visit('2');const gift=order('present','frame');
+ tick(2399);assert.throws(()=>send(gift),{code:'STORY_WAIT'});tick(1);
+ send(gift);assert.throws(()=>act('present','frame'),{code:'STORY_CLUE'});
+ act('present','greeting');act('present','bouquet');
+ assert.ok(read().done);assert.equal(read().revision,12);assert.equal(read('homework').revision,0);
+ assert.throws(()=>act('present','frame'),{code:'STORY_STEP'});
+ assert.deepEqual(a.profile().inventory,p.inventory);assert.equal(a.profile().coins,p.coins);
+ assert.equal(db.prepare("SELECT count(*) n FROM school_story_steps WHERE book='teachers-day'").get().n,12);
+});
+test('作业手册和教师节手册可交替阅读，同一请求号按册隔离，跨册票据无效',async t=>{
+ const x=lesson(t),{a,book,order,read,send,act,store}=x,call=await activityApi(t,x);
+ assert.equal((await call(null,book)).status,401);
+ assert.equal((await call(a,book+'/action')).status,405);
+ assert.equal((await call(a,book+'?ticket=anything')).status,400);
+ assert.deepEqual((await call(a,book)).story,read());
+ const b=order('train','flower');assert.throws(()=>send(b,'homework'),{code:'STORY_STALE'});
+ const post=()=>call(a,book+'/action',b);
+ const orders=await Promise.all([post(),post()]);
+ assert.deepEqual(orders.map(r=>r.replayed).sort(),[false,true]);
+ const other=x.player('小画家','2');
+ assert.throws(()=>store.schoolStoryAction(other.account,book,b,other.context),{code:'STORY_STALE'});
+ assert.throws(()=>send({...b,choice:'card'}),{code:'STORY_CONFLICT'});
+ a.visit('5');
+ const page={action:'invite',choice:'milk',ticket:read('homework').ticket,requestId:b.requestId};
+ assert.ok(!send(page,'homework').replayed);
+ const homework=read('homework').journal;
+ assert.equal(read().revision,1);a.visit('2');act('train','card');
+ assert.equal(read().revision,2);assert.equal(read('homework').revision,1);
+ assert.deepEqual(read('homework').journal,homework);
+ assert.deepEqual((await post()).receipt,orders[0].receipt);
+});

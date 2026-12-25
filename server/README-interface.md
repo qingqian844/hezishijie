@@ -1599,3 +1599,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/homework 按当前登录角色返回 profile、serverTime 和 story。story 带 book、account、server、scene、revision、journal、done、readyAt、ticket。ticket 关联角色、会话、所在站台、地图和页次。记录只保留动作、选择和时间供回看。
 - POST /api/homework/action 只收 action、choice、ticket、requestId。妞妞小庄 invite，农舍三次 sort，小庄 track、wand、decoy，农舍三次 supper。三份兔印作业和三道餐点各组内可换顺序，分别去重。decoy 的确认时间加 3500 毫秒前不能记 supper。每步检查当前在线房间、场景和进度，在事务内写入 school_story_steps。每人每册的页次与请求号各自唯一。同站同图核对原单会返回原 receipt、replayed 和最新进度，不再记一笔。
 - 页面核对顺序、动作、时间、当前角色与回执，出错时重读或核对原单，不采纳无关背包状态。手册跳转只接受当前内页发给父页的同源请求，并核对人物、站台、地图与目的地。
+
+### 奇怪的教师节礼物（第 579 批）
+
+- GET /api/teachers-day 和 POST /api/teachers-day/action 使用开学手册的读写格式。book 固定为 teachers-day，和 homework 分册保存。ticket 按册和当前登录位置签发，两册可使用同名请求号，票据和回执不能串用。
+- 在 2 两次 train，volcano 依次 open、identify，5 的 dance 依次为 left、hop、right。到 raceTrack 用 signal 选松鼠，fetch 选画像。等到 readyAt 后回 2 做三次 present。两件训练物和三件礼物各自可换顺序。fetch 写入时间加 4200 毫秒为最早摆礼时间。丢回复、重开和再次取同一回执不重新计时。
+- 返回十二步时仅开放线索回看、取画回放和重读。回放不写流水。未携带当前角色、站台和位置的换图请求不受理。

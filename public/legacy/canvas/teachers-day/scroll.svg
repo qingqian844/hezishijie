@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>红绳系住的画卷</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <g transform="rotate(-23 75 55)">
+  <rect x="4" y="47" width="142" height="18" rx="5" fill="#d58227"/>
+  <path fill="#fff1bd" d="M20 31H128V81H20Q5 58 20 31Z"/>
+  <ellipse fill="#ffd479" cx="127" cy="56" rx="11" ry="25"/>
+  <path stroke="#de8f39" d="M21 71H116M26 38H108"/>
+  <path fill="#f95742" d="M65 31L76 31V81H65ZM70 48C70 19 26 4 40 32Q43 44 70 48C104 53 116 19 96 19Q81 18 70 48L49 80L59 77L64 91L71 54L86 91L91 75L103 79Z"/>
+  <rect fill="#ff9450" x="60" y="41" width="21" height="14" rx="7"/>
+ </g>
+</svg>

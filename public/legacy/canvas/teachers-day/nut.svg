@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>小松果</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <path fill="#c26828" d="M43 40C25 49 29 88 80 96Q120 75 113 43Z"/>
+ <path stroke="#ffbe55" d="M54 60L62 76M80 62L81 83M99 61L95 74"/>
+ <path fill="#88431d" d="M70 25Q66 9 77 6L87 10Q75 15 79 26Z"/>
+ <path fill="#efad49" d="M32 37Q33 17 77 21Q120 20 120 46Q116 54 75 53Q27 54 32 37"/>
+ <path d="M48 34L56 41L64 32L72 42L80 31L88 41L96 32L105 40" fill="none"/>
+</svg>

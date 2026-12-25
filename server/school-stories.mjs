@@ -1,6 +1,9 @@
 // The two locations, runaway rabbit, automatic wand and supper come from
-// forum 399074. The puzzles and short stage timings are local. A story
-// never spends inventory or replaces the player's active citizen mission.
+// forum 399074. The puzzles and short stage timings are local.
+// Forum 399414 describes the trained squirrel, switched portrait, dance,
+// racetrack rescue and class celebration. The exact dance and its setting,
+// the puzzles and the celebration venue are local choices.
+// Neither book spends inventory or replaces the player's active citizen mission.
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 
@@ -17,7 +20,19 @@ const homework={
  ],
  wait:3500,trigger:'decoy'
 };
-const stories={homework};
+const teachersDay={
+ steps:[
+  ...Array(2).fill(['2','train',['flower','card']]),
+  ['volcano','open',['scroll']],
+  ['volcano','identify',['rabbit']],
+  ...['left','hop','right'].map(move=>['5','dance',[move]]),
+  ['raceTrack','signal',['squirrel']],
+  ['raceTrack','fetch',['portrait']],
+  ...Array(3).fill(['2','present',['frame','bouquet','greeting']])
+ ],
+ wait:4200,trigger:'fetch'
+};
+const stories={homework,'teachers-day':teachersDay};
 function command(b){
  const {action,choice,requestId,ticket}=b??{};
  if(!b||Object.keys(b).length!==4||typeof action!=='string'||!/^[a-zA-Z]{2,24}$/.test(action)||

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>抱果小松鼠</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <defs>
+  <linearGradient id="fur" x2=".15" y2=".95"><stop stop-color="#ffcc69"/><stop offset="1" stop-color="#d86827"/></linearGradient>
+  <linearGradient id="cream" x2=".1" y2=".94"><stop stop-color="#fffbea"/><stop offset="1" stop-color="#ffe6ae"/></linearGradient>
+ </defs>
+ <path fill="url(#fur)" d="M89 93Q150 100 144 53C139 6 90 5 90 35Q89 56 109 48Q106 59 87 63L67 84Z"/>
+ <path fill="#ffdd86" stroke="none" d="M104 86Q128 74 126 55Q122 30 98 34C106 14 137 31 138 57Q139 81 104 86"/>
+ <path fill="#b35119" d="M42 90Q26 99 35 101L56 100L59 89M68 89L72 102L96 102Q101 96 85 90"/>
+ <path fill="url(#fur)" d="M39 54Q19 99 60 97Q111 97 80 54Z"/>
+ <ellipse fill="url(#cream)" stroke="none" cx="60" cy="80" rx="19" ry="16"/>
+ <path fill="url(#fur)" d="M22 33Q9 16 19 5Q38 8 40 18Q53 12 68 17Q75 3 94 5Q100 15 86 33Q103 46 91 58Q78 75 48 69Q15 69 12 52Q10 43 22 33Z"/>
+ <path fill="#e77754" stroke-width="2" d="M24 25Q17 11 25 14L32 20ZM76 19Q89 8 87 18L83 25Z"/>
+ <path fill="url(#cream)" stroke="none" d="M16 50Q21 41 34 45Q45 52 52 42Q59 51 70 45Q84 39 92 48Q91 73 46 67Q18 66 16 50"/>
+ <path d="M40 21L46 30M52 19L55 27M64 22L63 30" stroke="#a34f24" stroke-width="4"/>
+ <ellipse fill="#582716" cx="34" cy="41" rx="6" ry="8"/>
+ <ellipse fill="#582716" cx="71" cy="41" rx="6" ry="8"/>
+ <g stroke="none" fill="#fff"><circle cx="32" cy="38" r="3"/><circle cx="69" cy="38" r="3"/></g>
+ <path fill="white" stroke-width="1.7" d="M48 54V63H57V54"/>
+ <path fill="#7c3718" stroke-width="2" d="M47 48Q53 45 59 48L53 53Z"/>
+ <path fill="none" stroke-width="2" d="M45 54Q48 58 53 53Q56 57 61 53"/>
+ <path fill="#f18058" stroke="none" d="M21 51q6-5 13 1q-8 6-13-1M72 52q8-6 13 0q-6 6-13 0"/>
+ <path fill="#1e9984" d="M37 68L48 74L36 84L49 82L55 76Q78 78 85 67Q62 75 37 68"/>
+ <path fill="#f3a240" d="M35 73Q34 92 49 86Q54 77 42 76M79 73Q85 90 67 87Q64 79 74 77"/>
+</svg>

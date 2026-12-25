@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>贺卡上的红蝴蝶结</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <path fill="#e84e38" d="M74 51Q60 77 42 95L58 92L64 101L76 67L91 102L95 91L110 93L85 50Z"/>
+ <path fill="#ff6160" d="M75 49Q43 10 25 19Q10 35 20 73Q50 78 75 49Q105 75 132 71Q142 34 128 20Q104 10 75 49Z"/>
+ <path fill="none" stroke="#ffc578" d="M29 32L49 37M102 39L123 29"/>
+ <rect x="60" y="38" width="30" height="25" rx="9" fill="#ff943c"/>
+</svg>

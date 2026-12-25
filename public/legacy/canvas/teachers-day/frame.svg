@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110" stroke="#78391c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <title>语文老师画像</title>
+ <ellipse fill="#803819" opacity=".17" stroke="none" cx="76" cy="96" rx="61" ry="8"/>
+ <path fill="#d28224" d="M27 5H123V102H27Z"/>
+ <path d="M27 5L35 14M123 5L115 14M123 102L114 93M27 102L36 92"/>
+ <rect x="35" y="13" width="80" height="80" rx="2" fill="#ffedbb"/>
+ <path fill="#ef8755" d="M49 44L49 20L64 28Q74 25 86 28L101 19L100 45Q110 58 96 84H54Q40 58 49 44Z"/>
+ <path fill="#fff4d7" stroke-width="1.4" d="M54 50Q64 41 75 53Q83 44 96 49V71L75 77L54 71Z"/>
+ <path fill="#fff" d="M48 46a13 14 0 1 1 26 0a13 14 0 1 1-26 0M76 46a13 14 0 1 1 26 0a13 14 0 1 1-26 0"/>
+ <path fill="#e5a712" stroke-width="2" d="M70 55L75 53L80 55L75 62Z"/>
+ <path fill="none" stroke="#572406" stroke-width="3.7" d="M55 47Q61 37 67 47M83 47Q89 37 95 47"/>
+ <path fill="#3a9c8e" stroke-width="2" d="M45 68Q61 65 75 74Q92 64 105 68V86Q89 83 75 89Q61 84 45 86Z"/>
+ <path fill="none" stroke="#fff5cb" stroke-width="2" d="M51 74L67 76M51 79L67 81M83 76L98 74M83 81L98 79"/>
+</svg>

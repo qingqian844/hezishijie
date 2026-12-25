@@ -1,0 +1,80 @@
+main{border-color:#275783;box-shadow:0 0 0 4px #afeae6,0 9px 0 5px #193d5e,0 18px 28px #102e3b96,inset 0 0 0 3px #e0a35d}
+h1{color:#1c5f81;font-size:31px}
+#route .active{background:#136682;border-color:#193d5e}
+#rules{max-width:870px}
+.page h2{color:#9c4016}
+.page p{font-size:19px}
+.clues{grid-template-rows:repeat(6,44px);gap:4px 22px}
+.garden{background-image:url('/map/2.jpg')}
+.lava{background-image:url('/map/volcano.jpg')}
+.green{background-image:url('/map/5.jpg')}
+.race{background-image:url('/map/raceTrack.jpg')}
+.garden:before,.race:before,.lava:before,.green:before{content:'';position:absolute;inset:0;background:linear-gradient(#fff9cb29,#ffdd8580);z-index:-1}
+.stage .prop{width:136px;height:122px;bottom:17px}
+.stage .icon{height:83px}
+.stage .prop[aria-pressed=true]{background:#ffe989;outline:5px solid #006b69;transform:translateY(-8px)}
+.train .mino{height:164px;left:42px;bottom:133px}
+.train .hands{position:absolute;top:11px;right:61px;padding:0 0 16px;width:165px;height:140px;border-radius:60%;border:3px dashed #ffe69c;background:#fff7d98f;box-shadow:0 0 0 3px #9e4a0e}
+.hands span{position:absolute;left:41px;bottom:0;padding:1px 10px;border:2px solid #774022;border-radius:15px;background:#fffad5;font-size:16px}
+.hands img{width:144px;pointer-events:none}
+.train .held{width:85px;bottom:36px}
+.train .held.card{left:52px}.train .held.flower{right:51px}
+.train .prop.card,.call .prop.spinach,.pick .prop.rabbit{left:25px}
+.train .prop.nut,.call .prop.squirrel,.pick .prop.card{left:184px}
+.train .prop.flower,.call .prop.mino,.pick .prop.frame{right:25px}
+.open .qi{left:29px;bottom:72px;height:217px;width:195px}
+.open .milk{right:22px;bottom:70px;height:171px}
+.open .scroll{left:182px;bottom:12px}
+.reveal .milk{left:36px;height:168px;bottom:32px}
+.easel{position:absolute;top:44px;right:38px;transform:rotate(5deg);background:#ffedb7;border:10px ridge #b86829;border-radius:9px;box-shadow:0 5px 0 #763417;padding:17px}
+.easel img{width:161px}
+.dance .dance-kid{bottom:85px;left:97px;height:184px;transform-origin:50% 96%;animation:lean 1.35s ease-in-out infinite alternate}
+.dance .audience{bottom:85px;right:40px;height:143px}
+.dance.step1 .dance-kid{left:30px;animation:lean .85s ease-in-out infinite alternate-reverse}
+.dance.step2 .dance-kid{left:104px;animation:jump .82s ease-in-out infinite}
+.counts{position:absolute;bottom:13px;left:90px;width:324px;display:flex;justify-content:center;gap:16px}
+.counts b{font:900 31px/52px sans-serif;background:#fff7cb;color:#69421f;border:3px solid #834216;width:90px;text-align:center;border-radius:16px;box-shadow:0 4px #773310}
+.counts .past{color:#fff;background:#167552}
+.counts .beat{background:#ffda53;box-shadow:0 0 0 5px #fff5db}
+.call>.rabbit,.pick>.spotter{bottom:143px;left:155px;height:142px;width:191px}
+.rescue .runner{width:170px;bottom:16px;left:30px;animation:dash 4.2s var(--start) both}
+.rescue .picture{width:108px;bottom:27px;left:70px;animation:fetch 4.2s var(--start) both}
+.rescue .rabbit{width:135px;right:26px;bottom:138px;animation:run 4.2s var(--start) both}
+@keyframes dash{
+ 0%{transform:scaleX(-1)}
+ 19%{transform:translate(141px,-104px) scale(-.87,.87)}
+ 41%{transform:translate(244px,-75px) scale(-.8,.8)}
+ 48%{transform:translate(244px,-75px) scale(.8)}
+ 69%{transform:translate(141px,-126px) scale(.96)}
+ 90%,100%{transform:translate(0,0)}
+}
+@keyframes fetch{
+ 0%,48%{transform:translate(244px,-75px) rotate(13deg) scale(.79)}
+ 69%{transform:translate(128px,-91px) rotate(-7deg) scale(.93)}
+ 90%,100%{transform:translate(-13px,18px)}
+}
+@keyframes run{
+ 0%,46%{transform:rotate(7deg)}
+ 57%{transform:translate(13px,-21px) rotate(13deg)}
+ 81%,100%{transform:translate(211px,10px)}
+}
+.party{background:repeating-linear-gradient(90deg,#fff3a7 0 17px,#efbb50 17px 34px) 0 bottom/100% 72px no-repeat,radial-gradient(ellipse at top,#367d62,#175247);box-shadow:0 0 0 3px #97541c,inset 0 0 0 8px #d38535,inset 0 0 0 11px #884019}
+.board{position:absolute;top:19px;width:100%;text-align:center;font-size:27px;letter-spacing:5px;color:#fff7a4;font-weight:bold;text-shadow:1px 2px #1d4c3b}
+.party .prop,.party .gift{bottom:82px;width:137px}
+.party .gift{height:129px}
+.party .prop.flower,.party .gift.flower{left:24px}
+.party .prop.frame,.party .gift.frame{left:184px}
+.party .prop.card,.party .gift.card{right:23px}
+.party.happy .gift{bottom:130px}
+.party.happy .flower,.party.happy .card{width:97px;bottom:121px}
+.party.happy .flower{left:64px;transform:rotate(-12deg)}
+.party.happy .card{right:61px;transform:rotate(12deg)}
+.party .bow{width:73px;top:7px;left:31px}
+.guest{height:104px;width:127px;bottom:13px;animation:jump 1.4s .17s infinite}
+.guest.mino{left:19px}.guest.spinach{left:124px;animation-delay:.48s}.guest.milk{left:235px;animation-delay:.09s}.guest.squirrel{right:9px;animation-delay:.33s}
+@keyframes lean{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+@keyframes jump{0%,72%,100%{transform:rotate(0)}85%{transform:translateY(-23px) rotate(7deg)}}
+@media(prefers-reduced-motion:reduce){
+ .rescue .picture{transform:translate(8px,25px)}
+ .rescue .runner{transform:translate(18px,0)}
+}
