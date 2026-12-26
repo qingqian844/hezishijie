@@ -1904,3 +1904,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/kunta` 在城东、校园或已有课堂进度时返回本人 `kunta.campus`。earned 是累计得券，available 为减去 6 × rolls 后的余额，steps 为累计步数，position 为当前格。last 保留最近一次点数和落点，target 用于显示遇到的对手。保底次数只在本机存档中记录。
 - `POST /api/kunta/action` 新增 rollCampus 和 startCampus，两者均要求 requestId、scene 为 4 的字符串、server、confirmed 为真、expectedRevision 与 rolls。掷骰还传 cost 为 6 和 steps，不传点数或奖励。校验在场、上一格和券数后随机前进，记录 campusRoll 和实际经验。遇怪开战传 art，核对当前格后返回 campusBattle，含分配的对局编号和对应掷骰次数。
 - 校园守卫开战时在场才记 earnsTickets。末回合获胜把本场 tickets 与战报一起存入 expedition 流水。城东遇怪战沿用 expeditionTurn、leaveExpedition，在战报 campus 下记录结局和面具。不另收精力，不使用战斗卡，不推进普通副本和悬赏。当前格开战后不可再开。相同请求只查原单和最新进度，重试和重开不能补领。
+
+### 教师节竞猜推推（第 631 批）
+
+- `GET /api/tuitui/teacher` 返回当前期次、选项、本人编号、猜测、匿名墙、历史期次与当前可领奖品。每页最多四条，其他人的角色名、账号和抽签号不公开。全期结束前不公布答案与得奖编号。
+- `POST /api/tuitui/teacher/action` 的 read 传 action、period 和 page。guess、hide、show 与 claim 还需 owner、server、ticket、requestId 和 confirmed。guess 传 day、choice 和 publish，hide 与 show 只另传 day。每天限一次，先确认原期次和日期。服务端保存独立随机签，每天取正确答案中签号最小的一条，展示状态不参与计算。
+- 本人每期只有一张奖励收据。获奖后领取入包的草莓帽，核对 10108、旧编号 caomei 和寄售状态。其他参与者核对余额后加 300 盒币。背包或余额不足时保留资格。收据与角色修改同事务提交，重试返回原收据和最新状态。客户端核对期次、编号、奖品和角色后，才采用新档案。

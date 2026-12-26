@@ -1,0 +1,59 @@
+/* 教师节推推。入口和五个赛季问题共用左栏。 */
+#tuitui .tsArena .tsTeacher{padding:3px 5px 3px 36px;color:#7a172c;
+ background:url("../mall/assets/wear/custom/caomei/i.png") 4px 42%/31px auto no-repeat,linear-gradient(#fff4f6,#ffb194)}
+#tuitui .tsArena:has(.tsTeacher) .tsQuestion{min-height:39px;flex-direction:row;align-items:center;
+ justify-content:flex-start;gap:8px;font-size:15px;line-height:1.18;padding:3px 8px}
+.tsArena:has(.tsTeacher) .tsQuestion small{font-size:13px;letter-spacing:0;flex:none}
+#ttPage:has(.tcLayout){padding:12px}
+#tuitui:has(.tcLayout) #ttScope{font-size:15px}
+.tcLayout{width:100%;display:grid;grid-template-columns:238px minmax(0,1fr);gap:14px;
+ font:16px/1.44 "PingFang SC","Microsoft YaHei",sans-serif;color:#593554;overflow-wrap:anywhere}
+.tcSide,.tcSheet,.tcArea,.tcError{display:flex;flex-direction:column;align-items:stretch;justify-content:center;min-width:0;gap:10px}
+.tcLayout .tcSide{background:linear-gradient(168deg,#ba4655,#913855);color:#fff9dd;align-items:center;
+ border:4px solid #78314c;box-shadow:inset 0 0 0 3px #ed9290,0 3px #bd7761;border-radius:21px;padding:13px 9px;gap:7px;
+ text-align:center}
+.tcSide>img{width:86px;height:78px;object-fit:contain;filter:drop-shadow(0 4px #69152b88)}
+.tcSide>small{border-bottom:2px dotted #ffd299;padding:3px 13px;font-weight:bold;font-size:15px;letter-spacing:.16em}
+#tuitui .tcLayout h3,#tuitui .tcLayout p{margin:0;line-height:1.4}
+#tuitui .tcSide h3{font-size:20px;color:#fff5c4;letter-spacing:0;text-shadow:0 2px #832643}
+#tuitui .tcSide .tcNumber{font-weight:bold;border-radius:16px;background:#76263e;padding:4px 14px}
+#tuitui .tcHint{color:#fff9a8;font-weight:bold}
+.tcMarks,.tcBar,.tcLine,.tcArchive,.tcSpot{display:flex;align-items:center;justify-content:center;gap:10px}
+.tcMarks{gap:4px}
+.tcMarks span{font-weight:bold;border-radius:50%;width:24px;line-height:24px;color:#82424a;background:#fbd6be}
+.tcMarks .tcYes{background:#c5f7d3;color:#0e5730}
+.tcMarks .tcNow{outline:2px solid #ffd259;background:#fff7cc}
+.tcSheet{flex:1;min-height:398px;padding:14px 16px;background:linear-gradient(#fff8dc 65px,#fffef4 65px);
+ border:2px solid #bf7958;border-radius:19px;box-shadow:inset 0 0 0 3px #ffedbd,0 3px #cc9c5b}
+.tcSheet>.tcBar{padding-bottom:10px;border-bottom:2px dashed #dcad78}
+.tcArea{flex:1;align-items:stretch;text-align:center;padding:2px}
+#tuitui .tcArea h3{font-size:23px;letter-spacing:1px;color:#8d3442}
+#tuitui .tcArea p{text-align:left;align-self:center}
+.tcBar{flex-wrap:wrap}
+#tuitui .tcLayout button{min-height:40px;font-size:16px;line-height:1.3;padding:4px 15px}
+#tuitui .tcSide button{font-size:15px;padding-inline:12px}
+#tuitui .tcSheet>.tcBar button{flex:1}
+.tcCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#tuitui .tcArea .tcCard{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:8px;
+ padding:8px 2px;background:linear-gradient(#e6f4da,#b6eadd);border:2px solid #528b82;
+ box-shadow:inset 0 2px #fffa,0 4px #32685d;color:#174b41}
+#tuitui .tcArea .tcCard[aria-pressed=true]{background:linear-gradient(#fff7b8,#ffcf78);border-color:#be571f;
+ color:#7c3818;box-shadow:inset 0 0 0 3px #fff7cc,0 4px #a94728}
+.tcCard img,.tcSpot img{width:91px;height:94px;object-fit:contain;filter:drop-shadow(0 3px #30413b34)}
+#tuitui .tcArea .tcPreview{font-weight:bold;padding:5px 0}
+.tcSpot{color:#744271;font-weight:bold;font-size:19px}
+.tcLine,.tcArchive{justify-content:space-between;text-align:left;background:#f6efcf;border-radius:13px;padding:5px 12px}
+.tcLine span{flex:1}
+.tcLine img{width:40px;height:40px;object-fit:contain}
+.tcChart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tcChart>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border:2px solid #d6ae7b;
+ border-radius:12px;color:#6e4328;background:#fff1c9}
+.tcChart small{font-size:15px}
+.tcChart .tcWon{color:#852437;background:#ffd8ce;border-color:#dd7279}
+.tcChart:after{content:'';background:url("../../world-atlas/assets/characters/jiujiu.png") center/contain no-repeat}
+@media(max-width:790px){
+ .tcLayout{grid-template-columns:1fr}.tcLayout .tcSide{flex-flow:row wrap}.tcSide>img{width:42px;height:40px}
+ .tcSheet>.tcBar{gap:6px}.tcCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #tuitui .tcLayout button{padding:4px 7px;min-height:42px}
+ .tcCard img{height:54px}.tcChart{grid-template-columns:repeat(2,minmax(0,1fr))}.tcLine,.tcArchive{flex-wrap:wrap}
+}

@@ -102,6 +102,7 @@ function create({page,notice,profile,nonce,request,make,button,valid}){
   }
   if(root.BoxTrafficRecruit)nav.append(btn('暑期小交警报名',()=>openTopic(root.BoxTrafficRecruit),'tsRecruit'));
   if(root.BoxHomeworkTopic)nav.append(btn('我来给老师布置作业',()=>openTopic(root.BoxHomeworkTopic),'tsHomework'));
+  if(root.BoxTeacherTopic)nav.append(btn('神秘的麻辣教师是谁？',()=>openTopic(root.BoxTeacherTopic),'tsTeacher'));
   topics.forEach(([id,name],i)=>{
    const opt=chosen(name,i===index,()=>{index=i;show();});
    opt.className='tsQuestion';

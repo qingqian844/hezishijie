@@ -1129,3 +1129,24 @@ test('感恩盒帽 · 只按已发放的自创编号定位，在八个方向跟�
   slot.click();await settle();assert.equal(e.requests.length,1);assert.equal(e.requests[0].id,id);
   e.requests[0].resolve(true);await settle();
 });
+test('推推草莓帽 · 编号 10108 与既有 caomei 共用所有八向穿戴图和锚点，背包也用同款缩略图',async()=>{
+  const ctx={window:{},document:{}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/canvas/mall/cap-packs.js'),'utf8'),ctx);
+  vm.runInNewContext(source,ctx);
+  const {describeHat}=ctx.window.BoxInventory,src='canvas/mall/assets/wear/custom/caomei/';
+  const directions=[];
+  for(let dir=0;dir<8;dir++){
+    const hat=describeHat('10108',dir),old=describeHat('caomei',dir);
+    assert.equal(hat.attachmentRole,'head');assert.equal(hat.id,'10108');
+    assert.equal(hat.imageFrame.view,'source-direction');assert.equal(hat.seatStrategy,'hood');
+    assert.deepEqual({...hat,id:'caomei'},{...old});assert.ok(hat.src.startsWith(src));
+    assert.ok(fs.existsSync(path.join(__dirname,'..','public','legacy',hat.src)));directions.push(hat.src);
+    assert.deepEqual(hat,describeHat('10108',dir-8));
+  }
+  assert.equal(new Set(directions).size,8);
+  const e=setup({caps:[['10108','草莓帽',0,'Infinity']]},{hat:'default'},true);
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/canvas/mall/cap-packs.js'),'utf8'),e.context);
+  await settle();assert.ok(e.api.locateHat(['10108']));await settle();
+  assert.equal(e.nodes.get('#bpList').children[0].children[0].src,src+'i.png');
+  assert.equal(e.requests.length,0);
+});
