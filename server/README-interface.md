@@ -1758,3 +1758,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 白蚁窝 GET /api/island 继续返回 gemini，另有 otherStars 七项，按 10236、10238、10240、10246、10252、10259、10264 排列。首三项之后插入 10243 双子座，共用同一商品、背包和购买记录。antTrialUntil 表示真实密使体验截止时间，未生效为 null。不能靠双子座 expiresAt 推断三国面具的密使优惠。
 - POST /api/island/action 沿用 ant-hat，带 item、currency、price、ticket、scene、server、confirmed 和 requestId。服务端校验本次报价及持有和寄售状态。活动期按北京时间 10 月 18 日零时失效，切换时旧报价即便同价也不能新购。由原有商城账本和岛上收据记录支付及积分。断线后原请求可查回当时的支付结果，另附当前柜台状态。
+
+### 车站每日送家具（第 607 批）
+
+- GET /api/station-sweet 返回在线角色的 profile、serverTime 和 sweet。仅在中央车站本人当前会话使用。items 含普通家具编号、名称、图片、持有数和领取日。today 和 ticket 指向本日可领款，是否可领取看 canClaim。trialUntil、box 和 boxTicket 单列密使礼盒。annual 区分十月活动周与重温，localContents 明示本机搭配。
+- POST /api/station-sweet/action 只收 action（daily 或 box）、day、item、ticket、confirmed=true 和 requestId。日期、物品和资格由服务器按北京时间复核。station_sweet_gifts 按角色分别约束每日同类领取、每款和请求编号。奖品写入和收据同一事务提交，失败不占名额。断线后在车站可用原请求找回 receipt 和当前状态，replayed 为 true，不重复发。改写暂停时仍可回查。
+- GET /api/life/catalog 通过 sweetVanity 返回甜心梳妆台。主人可以摆放、挪动或收回，不能从商店购买、转赠、出售或寄售。普通七款沿用原家具规则。活动奖励不计购买任务。

@@ -313,6 +313,10 @@
           piece.category===category&&piece.width===width&&piece.height===height&&!ART_IDS.includes(id))
           prizes.push({id,image,category,width,height,souvenir:true,name});
       }
+      const vanity=data.sweetVanity;
+      if(vanity?.id==='14138'&&vanity.souvenir===true&&vanity.name==='甜心梳妆台'&&vanity.category==='cabinet'&&
+         vanity.image==='/legacy/life/showroom/sweet-vanity.svg'&&vanity.width===148&&vanity.height===182&&!ART_IDS.includes(vanity.id))
+        prizes.push({id:'14138',name:vanity.name,image:vanity.image,category:'cabinet',width:148,height:182,souvenir:true});
       const sprintFive=data.sprintFivePrize;
       if(sprintFive?.id==='local-sprint-five'&&sprintFive.name==='急速前进⑤个人赛奖杯'&&sprintFive.award===true&&
         sprintFive.category==='decoration'&&sprintFive.image==='/legacy/life/showroom/sprint-five.svg'&&
@@ -2262,7 +2266,7 @@
           notice='冠军礼 · '+copy.name;selectOwned(wall);highlightItem(wall);return;
         }
         const item=itemById(target.itemId);
-        if(!(item?.modelId||item?.souvenir||item?.id==='local-sprint-five'))return;
+        if(!(item?.modelId||item?.souvenir||item?.roomCollection||item?.id==='local-sprint-five'))return;
         notice='';selectOwned(item);highlightItem(item);return;
       }
       if(tab==='wallpaperShop'){

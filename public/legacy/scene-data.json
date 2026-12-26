@@ -79,6 +79,11 @@
         "label": "每日隐卫探险之旅"
       },
       {
+        "id": "stationSweet",
+        "type": 0,
+        "label": "每日送家具"
+      },
+      {
         "id": "augustBasket",
         "type": 0,
         "label": "限时盒帽篮"

@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {CROPS,FARM_SEEDS,priorPlantingSeed,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,PRINCE_SOFA,PANDA_SOFA,placeableFurniture,lifeCatalog} from './life-catalog.mjs';
+import {CROPS,FARM_SEEDS,priorPlantingSeed,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,PRINCE_SOFA,PANDA_SOFA,SWEET_VANITY,placeableFurniture,lifeCatalog} from './life-catalog.mjs';
 import {FARM_SEED_RULES} from './farm-seed-catalog.mjs';
 import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
 import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
@@ -54,7 +54,7 @@ function selectedSeed(body){
   cropById(body.cropId);return seedById(body.cropId);
 }
 const furnitureById = id => FURNITURE.find(item=>item.id===id) || fail(404,'FURNITURE_NOT_FOUND','家具不存在');
-const specialPiece=id=>patternFurniture(id)||sprintCup(id)||galaFurniture(id)||springFurniture(id)||(id===PRINCE_SOFA.id?PRINCE_SOFA:id===PANDA_SOFA.id?PANDA_SOFA:undefined);
+const specialPiece=id=>patternFurniture(id)||sprintCup(id)||galaFurniture(id)||springFurniture(id)||(id===PRINCE_SOFA.id?PRINCE_SOFA:id===PANDA_SOFA.id?PANDA_SOFA:id===SWEET_VANITY.id?SWEET_VANITY:undefined);
 const placeableById=id=>placeableFurniture(id)||fail(404,'FURNITURE_NOT_FOUND','家具不存在');
 function fields(body,allowed) {
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');

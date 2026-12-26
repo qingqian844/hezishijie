@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="148" height="182" viewBox="0 0 148 182">
+<title>甜心梳妆台</title>
+<defs>
+  <linearGradient id="icing" x2=".2" y2="1">
+    <stop stop-color="#fff9da"/><stop offset=".45" stop-color="#ffb68a"/><stop offset="1" stop-color="#a64446"/>
+  </linearGradient>
+  <linearGradient id="rose" x2=".2" y2="1">
+    <stop stop-color="#fff2f6"/><stop offset=".38" stop-color="#ff99b5"/><stop offset="1" stop-color="#d53771"/>
+  </linearGradient>
+  <linearGradient id="glass" x2=".8" y2="1">
+    <stop stop-color="#a966a0"/><stop offset=".21" stop-color="#d79cd4"/><stop offset=".5" stop-color="#fffafd"/>
+    <stop offset=".52" stop-color="#d2f9ff"/><stop offset="1" stop-color="#84b8da"/>
+  </linearGradient>
+  <linearGradient id="pearl" x2="0" y2="1">
+    <stop stop-color="white"/><stop offset=".77" stop-color="#ffedc1"/><stop offset="1" stop-color="#ffb079"/>
+  </linearGradient>
+</defs>
+<ellipse cx="76" cy="163" rx="68" ry="14" fill="#602238" opacity=".2"/>
+<g stroke="#68233d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M16 122q-4 13 3 36c2 7 12 7 14 0l2-29 41 4 4 38c2 8 13 9 16 1l4-35 17-9 4 22c2 7 11 7 13-1l-1-40Z" fill="url(#icing)"/>
+  <path d="m13 99 83 7-1 45-53-9c-8 6-19 4-24-2l-3-3Z" fill="#c14266"/>
+  <path d="m95 110 39-12-1 33-38 20Z" fill="#992c55"/>
+  <path d="m23 101 1 31 60 10 1-36Z" fill="url(#rose)" stroke-width="2"/>
+  <path d="M4 96 54 77l88 15v10l-47 24L6 110Z" fill="url(#rose)"/>
+  <path d="M5 96 51 76l90 15-47 23-83-12Q3 101 5 96Z" fill="url(#pearl)"/>
+  <path d="M46 103q-5-18 5-32l53-4q-7 10-2 29L87 104Z" fill="url(#icing)"/>
+  <path d="M68 96C50 86 21 59 31 30 40 4 69 10 79 28 96 7 122 16 122 43 123 68 98 90 82 97Z" fill="url(#rose)"/>
+  <path d="M76 90C59 78 32 55 39 34 46 11 68 18 78 39 97 15 116 23 115 45 112 65 98 77 81 90Z" fill="url(#glass)" stroke-width="2.2"/>
+  <path d="m58 61 17-18M66 68l25-26" stroke="white" opacity=".9" stroke-width="5"/>
+  <path d="M53 131q-18-11-9-16 6-3 10 4 7-7 12 0c3 6-7 11-13 12Z" fill="url(#pearl)" stroke-width="2"/>
+  <path d="M78 13C45-9 51 27 63 26l15-6q24 17 24-6Q101 2 78 13Z" fill="url(#rose)"/>
+  <circle cx="78" cy="16" r="7" fill="url(#pearl)"/>
+  <path d="M18 97v-7l6-4v-5h7l-1 6 5 4-1 9-15-1Z" fill="#a8579d" stroke-width="2"/>
+  <path d="m22 93 6 1m-3-14 6 1" stroke="#ffedab" stroke-width="3"/>
+  <path d="M103 97q-2-13 9-14 11 1 9 11l-6 5-8 1Z" stroke-width="2" fill="url(#rose)"/>
+  <path d="m109 82 2-5 6 1-2 6Z" stroke-width="2" fill="#ffcc55"/>
+  <path d="M42 41q0-11 8-15M9 98l32 5M94 116l24-12" stroke="white" stroke-width="2"/>
+</g>
+</svg>
