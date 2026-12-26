@@ -888,7 +888,7 @@ test('涂鸦推推 · 只接本人当前画室窗口传来的作品编号，不�
   const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
   send({account:'old'});send({server:1});send({id:'?text=不可代发'});send({},{source:{}});send({},{origin:'null'});
   assert.equal(scope.frame(),frame);
-  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-631#drawing-'+id:src);
+  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-632#drawing-'+id:src);
   assert.equal(e.requests.length,0);
  }
 });
@@ -2852,8 +2852,8 @@ test('幽灵派对 · 城东与农舍仅在本人当前面板跳转种子仓库�
 });
 
 test('推推话题 · 仅从本人的面包机定位面罩、西瓜帽、灵音绕或照相机，选择奖品不触发换装或施法',async()=>{
- const url='canvas/moodnote/index.html?v=video-631';
- for(const [src,id] of [[url,'10034'],[url+'#mine','16040'],[url,'16010'],[url.replace('618','617'),'16010'],[url.replace('618','612'),'16010'],[url.replace('618','601'),'10034'],[url,'10109'],[url,'xigua'],[url.replace('618','601'),'10109']]){
+ const url='canvas/moodnote/index.html?v=video-632';
+ for(const [src,id] of [[url,'10034'],[url+'#mine','16040'],[url,'16010'],[url.replace(/\d+$/,'617'),'16010'],[url.replace(/\d+$/,'612'),'16010'],[url.replace(/\d+$/,'601'),'10034'],[url,'10109'],[url,'xigua'],[url.replace(/\d+$/,'601'),'10109']]){
   const {e,scope,frame,send}=sagaRoute(src,'7','autumnTopic'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
   e.ctx.BoxInventory.locateItem=id=>seen.push(id);
@@ -2945,13 +2945,28 @@ test('最佳口号 · 从报名处进入再返回，旧窗口和旧站台无效�
   assert.equal(win.e.requests.length,0);
 });
 test('教师节竞猜 · 收到草莓帽后只定位自己背包的同款，旧页、错站与空背包都不能打开',async()=>{
- const url='canvas/moodnote/index.html?v=video-631';
- for(const [src,id]of [[url,'10108'],[url+'#mine','caomei'],[url.replace('631','629'),'10108']]){
+ const url='canvas/moodnote/index.html?v=video-632';
+ for(const [src,id]of [[url,'10108'],[url+'#mine','caomei'],[url.replace(/\d+$/,'629'),'10108']]){
   const {e,scope,frame,send}=sagaRoute(src,'7','teacherTopic'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
   send(id);assert.equal(scope.frame(),frame);
   e.adopt({...e.serverProfile,revision:4,inventory:{...e.serverProfile.inventory,caps:[[id,'草莓帽'],['10109','西瓜帽']]}});
   send(id,{server:1});send(id,{account:'other'});send(id,{scene:'4'});send('10109');send('16010');send(id,{},{source:{}});
+  assert.equal(scope.frame(),frame);assert.deepEqual(seen,[]);
+  send(id);await flush();assert.deepEqual(seen,src.split('#')[0]===url?['open',id]:[]);assert.equal(e.requests.length,0);
+ }
+});
+test('开学季 · 从当前话题只定位本人已有的两顶帽和两种魔法道具，不施法也不代穿',async()=>{
+ const url='canvas/moodnote/index.html?v=video-632';
+ for(const [src,id]of [[url,'10107'],[url+'#mine','bohemao'],[url,'10241'],[url,'princessWand'],[url,'partyBomb'],[url.replace(/\d+$/,'631'),'10107']]){
+  const {e,scope,frame,send}=sagaRoute(src,'7','schoolTopic'),seen=[];
+  e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
+  e.ctx.BoxInventory.locateItem=item=>seen.push(item);
+  send(id);assert.equal(scope.frame(),frame);
+  e.adopt({...e.serverProfile,revision:4,inventory:{...e.serverProfile.inventory,
+   caps:[['10107','薄荷帽'],['bohemao','薄荷帽'],['10241','可爱小红帽'],['10108','草莓帽']],
+   items:[['公主魔法棒','princessWand',3,10],['炸弹','partyBomb',3,10],['照相机','16010',3,5]]}});
+  send(id,{server:1});send(id,{account:'other'});send(id,{scene:'4'});send('10108');send('16010');send(id,{},{source:{}});
   assert.equal(scope.frame(),frame);assert.deepEqual(seen,[]);
   send(id);await flush();assert.deepEqual(seen,src.split('#')[0]===url?['open',id]:[]);assert.equal(e.requests.length,0);
  }

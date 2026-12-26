@@ -1,0 +1,76 @@
+/* 开学季。左页是三张奖品签，右页是本期投稿簿。 */
+#tuitui .tsNav .tsWeeks:has(.tsSchool){gap:4px;flex-wrap:wrap}
+#tuitui .tsNav .tsWeeks:has(.tsSchool) button{padding-inline:5px;font-size:15px}
+#ttPage:has(.skLayout){padding:12px}
+#tuitui:has(.skLayout) #ttScope{font-size:15px}
+.skLayout{display:grid;grid-template-columns:208px minmax(0,1fr);gap:12px;width:100%;
+ color:#483a54;font:16px/1.4 "PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+#tuitui .skLayout :is(h3,p){margin:0;line-height:1.4}
+#tuitui .skLayout button{font-size:16px;line-height:1.25;min-height:40px;padding:4px 12px}
+.skSide,.skSheet,.skArea,.skError{display:flex;align-items:stretch;justify-content:center;flex-direction:column;gap:10px;min-width:0}
+.skSide{border-radius:19px;border:4px solid #753e28;background:linear-gradient(155deg,#287972,#144b51);color:#fffde2;
+ box-shadow:inset 0 0 0 4px #e29f55,inset 0 0 0 6px #593a2d66,0 3px #a16937;text-align:center;padding:15px;gap:9px}
+#tuitui .skSide h3{font-size:26px;letter-spacing:.25em;text-indent:.25em;color:#fff3b0;text-shadow:0 2px #174b52}
+.skSide small{color:#d7ffec;letter-spacing:.11em;font-weight:bold;font-size:14px;margin-top:-7px;padding-bottom:6px;border-bottom:2px dashed #9de6d7}
+#tuitui .skSide .skSwitch{display:flex;justify-content:flex-start;align-items:center;gap:9px;padding:4px 8px;min-height:60px;
+ background:linear-gradient(#fffadd,#f3dab4);border-color:#663e27;box-shadow:inset 0 2px white,0 3px #102e32;color:#543656}
+#tuitui .skSide .skSwitch[aria-pressed=true]{background:linear-gradient(#ffed87,#ffac35);box-shadow:inset 0 0 0 3px #fff2a5,0 3px #0d3734;color:#6f2f20}
+.skIcon{display:inline-block;flex:none;width:46px;height:48px;background:center/contain no-repeat;filter:drop-shadow(0 3px 0 #803c222d)}
+.skterm{background-image:url("../../UI/item/magic-princess.svg")}
+.skfun{background-image:url("../mall/assets/wear/custom/bohemao/i.png")}
+/* 10241, community page 5. Clip the same frame as the crystal store. */
+.skfirstnet{width:42px;margin-inline:2px;background-image:url("../mall/assets/wear/community/preview-page05-v1.png");
+ background-size:156px 156px;background-position:-57px -4px}
+.skBar,.skHead,.skPrompt,.skLine{display:flex;justify-content:center;align-items:center;gap:9px;min-width:0}
+.skBar{flex-wrap:wrap}
+#tuitui .skSide .skBar button{font-size:15px;padding-inline:10px}
+#tuitui .skSide p{font-size:15px;font-weight:700;color:#fff8b8;padding:4px 0}
+.skSheet{min-height:400px;background:linear-gradient(#fff1c9 64px,#fffef6 64px);border:2px solid #aa7050;border-radius:19px;
+ box-shadow:inset 0 0 0 3px #ffedbf,0 3px #cf9e65;padding:12px 15px;gap:6px}
+.skSheet>.skBar{border-bottom:2px dashed #dcaa6e;padding-bottom:10px}
+#tuitui .skSheet>.skBar button{flex:1;white-space:nowrap;padding-inline:8px}
+.skHead,.skPrompt{justify-content:space-between;gap:6px}
+#tuitui .skHead h3{font-size:21px;letter-spacing:.06em;color:#195f5e}
+#tuitui .skHead button{font-size:15px;padding-inline:9px;flex:none;min-height:36px}
+.skWhen{margin-top:-6px;color:#83512b;font-size:15px;text-align:left}
+.skArea{flex:1;text-align:left;gap:9px;padding-top:4px}
+.skHeading,.skAward,.skProgress{text-align:center}
+.skHeading{font-size:19px;color:#873458}
+.skPrompt{color:#205352}
+.skPrompt b:last-child{flex:none;font-size:14px}
+.skAward,.skQuote{background:#fff2cb;border:1px solid #eacc87;border-radius:12px;color:#793e24;padding:7px 12px;font-weight:700}
+.skInput{box-sizing:border-box;border:2px solid #599989;border-radius:12px;padding:8px 12px;
+ background:repeating-linear-gradient(#f6fffb 0 25px,#d0edea 25px 26px) 0 9px;color:#273c50;
+ resize:none;width:100%;font:17px/26px "PingFang SC","Microsoft YaHei",sans-serif}
+.skHint{font-size:15px;color:#724453;text-align:center}
+.skProgress{color:#156459;font-weight:bold}
+.skRows{display:flex;flex-direction:column;gap:7px;overflow:auto;max-height:208px;padding:1px 6px 6px 2px;overscroll-behavior:contain}
+.skLine{background:#eef9ed;border-radius:12px;padding:5px 9px;border:1px solid #a1ccae;flex-shrink:0}
+.skLine>b{flex:none;color:#296459;min-width:52px}
+.skStory{min-width:0;flex:1;display:flex;align-items:center;gap:8px}
+.skStory small{flex:none}
+.skStory small{font-size:14px;font-weight:bold;color:#755234}
+#tuitui .skLine button{flex:none;font-size:15px;padding-inline:10px;min-height:35px}
+#tuitui .skRows .skDate{flex:none;font-size:15px}
+@media(max-width:770px){
+ .skLayout{grid-template-columns:1fr}
+ .skSide{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:8px}
+ .skSide h3,.skSide small{display:none}
+ #tuitui .skSide .skSwitch{min-height:44px;justify-content:center;padding:4px;gap:4px}
+ .skSide p{grid-column:1/2}
+ .skSide .skBar{grid-column:2/-1;justify-content:flex-end}
+ #ttPage:has(.skLayout){padding:7px}
+}
+@media(max-width:560px){
+ .skSide{padding:11px 8px}
+ .skIcon{display:none}
+ #tuitui .skSide .skSwitch{font-size:14px}
+ .skSheet{padding:10px 8px}
+ .skSheet>.skBar{gap:5px}
+ #tuitui .skSheet>.skBar button{font-size:14px;padding:3px 4px}
+ #tuitui .skHead h3{font-size:17px;letter-spacing:0}
+ .skWhen{margin-top:0}
+ .skBar{gap:6px}
+ .skLine{flex-wrap:wrap}
+ .skStory{min-width:115px;display:block}
+}

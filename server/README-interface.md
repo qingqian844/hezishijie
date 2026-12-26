@@ -1910,3 +1910,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/tuitui/teacher` 返回当前期次、选项、本人编号、猜测、匿名墙、历史期次与当前可领奖品。每页最多四条，其他人的角色名、账号和抽签号不公开。全期结束前不公布答案与得奖编号。
 - `POST /api/tuitui/teacher/action` 的 read 传 action、period 和 page。guess、hide、show 与 claim 还需 owner、server、ticket、requestId 和 confirmed。guess 传 day、choice 和 publish，hide 与 show 只另传 day。每天限一次，先确认原期次和日期。服务端保存独立随机签，每天取正确答案中签号最小的一条，展示状态不参与计算。
 - 本人每期只有一张奖励收据。获奖后领取入包的草莓帽，核对 10108、旧编号 caomei 和寄售状态。其他参与者核对余额后加 300 盒币。背包或余额不足时保留资格。收据与角色修改同事务提交，重试返回原收据和最新状态。客户端核对期次、编号、奖品和角色后，才采用新档案。
+
+### 推推开学季（第 632 批）
+
+- 复用 `POST /api/tuitui/autumn/action`。三个 topic 为 term、firstnet、fun。current 只需 action、topic，read 加 period 和 page。写入要有 owner、server、period、confirmed 和 requestId。post 另带 text 和 publish，withdraw 另带本人稿件 id。reveal 只允许已参加的有效作者在截稿后确认公布，不接收自选编号或奖品。claim 核对最终名单后一次领完。旧话题不支持 reveal。
+- 自写推推沿用本机命令 `node scripts/review-autumn-topic.mjs 存档路径 list` 查看轮次、编号和日期。把 list 换为 `preview 投稿号 新文件.txt` 可在网站目录外写出预览。用 `approve 投稿号` 通过，或 `reject 投稿号` 退回并清除原文。开学寄语的违规退稿将取消当期资格。没有对外评审接口。
+- 截稿并审完后，`publish term/轮次 1,2,3,4,5` 从连续投稿达五天者中选出五人，`publish fun/轮次 1` 从有效作者中选一人。编号仅作示例，人数不超名额可省略编号。`publish firstnet/轮次` 只统计已通过的不同推推，先按数量、再按最后一条时间与入库顺序决定。结果保存到原有话题表，公布后撤回文字不会改奖单。
+- 参与寄语叠加 10 个 princessWand，入选再叠加 10 个 partyBomb。两件一起检查容量，一次入包。另两题优胜者分别得 10241、10107，未入选的参与者分别得 500、300 盒币。保留同款帽、旧名与寄售占用，不折换。余额、道具栏或帽位不足时保留资格。结算与名单同事务，领奖与存档及收据同事务。原单重试返回原收据和最新状态。

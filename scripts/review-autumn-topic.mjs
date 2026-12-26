@@ -1,4 +1,5 @@
 // Local review, with no corresponding HTTP route.
+import {schoolTopic,publishSchool} from '../server/tuitui-school.mjs';
 import {previewWave,voiceInPost} from '../server/tuitui-voice.mjs';
 import {previewSvg} from './review-studio.mjs';
 import {DatabaseSync} from 'node:sqlite';
@@ -51,11 +52,12 @@ function drawInventions(entries,period){
 
 function closeRound(db,edition,choice,time){
   if(String(edition).startsWith('mirror/'))throw Error('魔镜话题只展示愿望，不评奖。');
-  if(!/^(happy|inventor|year)\/[0-9]{1,16}$/.test(edition))throw Error('请用 list 中的话题和轮次。');
+  if(!/^(happy|inventor|year|term|firstnet|fun)\/[0-9]{1,16}$/.test(edition))throw Error('请用 list 中的话题和轮次。');
   const [topic,stamp]=edition.split('/'),period=Number(stamp);
   if(topic==='inventor'&&choice!==undefined)throw Error('发明家按稿件统计，不指定获奖者。');
   const round=autumnPeriod(topic,period);
   if(round.start!==period||time<round.end||period>8e15)throw Error('本轮未结束或轮次不正确。');
+  if(schoolTopic(topic))return publishSchool(db,round,time,{choice});
   if(db.prepare('SELECT 1 FROM autumn_finals WHERE topic=? AND period=?').get(topic,period))
     throw Error('本轮已经公布。');
   const entries=db.prepare(`SELECT a.id,a.number,p.state,p.submitted,p.rowid seq FROM autumn_authors a JOIN autumn_posts p ON a.id=p.author
@@ -99,11 +101,12 @@ function closeRound(db,edition,choice,time){
 }
 
 export function reviewAutumn(filename,command,id,detail,clock=Date.now){
-  const needsDetail=command==='preview'||command==='publish'&&!String(id).startsWith('inventor/');
+  const school=command==='publish'&&schoolTopic(String(id).split('/')[0]);
+  const needsDetail=command==='preview'||command==='publish'&&!school&&!String(id).startsWith('inventor/');
   const review=command==='approve'||command==='reject',write=review||command==='publish';
   if(!filename||!statSync(filename).isFile()||!['list','preview','publish','approve','reject'].includes(command)||
-     (command==='list'?id!==undefined:!id)||(needsDetail?!detail:detail!==undefined))
-    throw Error('指定本机存档。list 列出投稿，preview 投稿号 新文件.txt（涂鸦用 .svg，语音用 .wav），approve 或 reject 投稿号，publish happy/轮次 最佳编号，publish inventor/轮次，publish year/轮次 入选编号（最多十人，以半角逗号隔开）。');
+     (command==='list'?id!==undefined:!id)||(!school&&(needsDetail?!detail:detail!==undefined)))
+    throw Error('指定本机存档。list 列出投稿，preview 投稿号 新文件.txt（涂鸦用 .svg，语音用 .wav），approve 或 reject 投稿号，publish happy/轮次 最佳编号，publish inventor/轮次，publish year/轮次 入选编号（最多十人，以半角逗号隔开）。开学季用 publish term/轮次 [连续五天入选编号，最多五人]，publish firstnet/轮次，publish fun/轮次 [最佳编号]。');
   const db=new DatabaseSync(filename,{readOnly:!write});
   try{
     if(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='autumn_posts'").get())
@@ -114,8 +117,9 @@ export function reviewAutumn(filename,command,id,detail,clock=Date.now){
     const voices=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='year_forwards'").get();
     const isVoice=id=>voices&&voiceInPost(db,id);
     if(command==='list'){
-      const rows=db.prepare('SELECT a.topic,a.period,a.number,p.state,p.id,p.text=\'\' AS picture'+from+'ORDER BY a.period,a.topic,a.number,p.submitted').all();
-      return rows.map(v=>[v.topic+'/'+v.period,v.number+'号',v.state,v.id].join(' ')+(v.picture?(isVoice(v.id)?' 语音':' 涂鸦'):'')).join('\n');
+      const rows=db.prepare('SELECT a.topic,a.period,a.number,p.submitted,p.state,p.id,p.text=\'\' AS picture'+from+'ORDER BY a.period,a.topic,a.number,p.submitted').all();
+      return rows.map(v=>[v.topic+'/'+v.period,v.number+'号',v.state,v.id].join(' ')+
+        (schoolTopic(v.topic)?' 第'+(1+Math.floor((v.submitted-v.period)/86400000))+'天':'')+(v.picture?(isVoice(v.id)?' 语音':' 涂鸦'):'')).join('\n');
     }
     if(write)db.exec('BEGIN IMMEDIATE');
     if(command==='publish'){

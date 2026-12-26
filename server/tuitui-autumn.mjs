@@ -1,5 +1,6 @@
 // 5068 gl/116278, news/114356 and gl/121168. Replays use Beijing time.
-// Local review is required before a post appears on a topic wall.
+// Custom posts need local review. Exact school samples can appear immediately.
+import {schoolTopic,schoolEditions,checkSchoolPost,schoolView,schoolWinners,publishSchool,grantSchool} from './tuitui-school.mjs';
 import {checkVoiceRequest,voiceInPost,voiceSchema,yearVoices,yearTag} from './tuitui-voice.mjs';
 import {checkDrawing} from './studio-sketches.mjs';
 import {randomUUID,createHash} from 'node:crypto';
@@ -8,6 +9,7 @@ import {magicItem,addMagicStack,magicCount} from './magic-catalog.mjs';
 
 const day=86400000,zone=8*3600000;
 const editions=new Map([
+  ...schoolEditions,
   ['year',{month:12,date:13,days:7,title:'我的2012'}],
   ['happy',{month:10,date:18,days:7,title:'幸福是什么'}],
   // The Oct 11 notice gives a prompt, but no dates for judging or awards.
@@ -53,6 +55,7 @@ function validate(body){
       }else keys.push('text','publish');
     }
     else if(body.action==='withdraw'){if(!uuid(body.id))invalid();keys.push('id');}
+    else if(body.action==='reveal'){if(!schoolTopic(body.topic))invalid();}
     else if(body.action!=='claim'||body.topic==='mirror')invalid();
   }
   if(keys.length!==Object.keys(body).length||keys.some(k=>!Object.hasOwn(body,k)))invalid();
@@ -147,6 +150,7 @@ function standings(topic,final){
       fail('PRIZE','请重新核对年终推推入选名单。');
     return {winners:data};
   }
+  if(schoolTopic(topic))return schoolWinners(topic,data);
   if(topic==='happy')return {winners:data};
   const {leader,draws}=data;
   if(!int(leader)||!Array.isArray(draws)||draws.length>14||
@@ -217,6 +221,7 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
   const rejected=db.prepare("SELECT count(*) n FROM autumn_posts WHERE author=? AND state='rejected'");
   const lastWish=db.prepare('SELECT state FROM autumn_posts WHERE author=? ORDER BY submitted DESC,rowid DESC LIMIT 1');
   const send=db.prepare("INSERT INTO autumn_posts VALUES(?,?,?,?,'pending',NULL)");
+  const sendExample=db.prepare("INSERT INTO autumn_posts VALUES(?,?,?,?,'approved',?)");
   const withdraw=db.prepare(`UPDATE autumn_posts SET state='withdrawn',text=NULL
     WHERE id=? AND author=? AND state IN ('pending','approved')`);
   const from=` FROM autumn_authors a JOIN autumn_posts p ON p.author=a.id
@@ -258,9 +263,12 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
     }
     if(!dates.has(period))fail('DATE',topic==='mirror'?'这期愿望墙已收起，请重读本期。':'没有这期的投稿或公告。');
     const final=published.get(topic,period),finished=final?.finished??null;
+    const mine=author?entries.all(author.id).map(e=>showEntry(db,e,true)):[];
+    const refused=author?rejected.get(author.id).n:0;
     return {account,server,topic,period,end:round.end,now:time,current:active.start,annual:round.annual,
       open:period===active.start&&active.open&&finished===null,finished,
-      number:author?.number??null,entries:author?entries.all(author.id).map(e=>showEntry(db,e,true)):[],rejected:author?rejected.get(author.id).n:0,
+      number:author?.number??null,entries:mine,rejected:refused,
+      ...(schoolTopic(topic)?{school:schoolView(db,topic,period,round.end,time,author,final,mine,refused)}:{}),
       dates:[...dates.values()].sort((a,b)=>b.period-a.period),page,pages,feed:feed.all(topic,period,(page-1)*4).map(e=>showEntry(db,e,false)),
       ...standings(topic,final),
       ...(topic==='year'?{ownVoice:voices.own(account,period)}:{}),
@@ -317,7 +325,10 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
           author=authors.get(account,topic,period);
         }
         const mine=entries.all(author.id);
-        if(topic==='inventor'){
+        let example=false;
+        if(schoolTopic(topic)){
+          example=checkSchoolPost(topic,mine,rejected.get(author.id).n,input.text,time,sameDay,ideaKey);
+        }else if(topic==='inventor'){
           if(mine.filter(e=>sameDay(e.submitted,time)).length>=3)
             fail('LIMIT','今天已保留三个点子，想修改可以先撤回。');
           const key=ideaKey(input.text);
@@ -333,7 +344,12 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
         }else if(forward){
           send.run(r.id,author.id,time,'');
           voices.forward(account,period,time,input.voiceId,r.id);
-        }else send.run(r.id,author.id,time,input.text);
+        }else if(example)sendExample.run(r.id,author.id,time,input.text,time);
+        else send.run(r.id,author.id,time,input.text);
+      }else if(action==='reveal'){
+        const round=autumnPeriod(topic,period);
+        if(!author||round.start!==period)fail('EMPTY','请用参加本期的角色查看结果。');
+        publishSchool(db,round,time,{number:author.number});
       }else if(action==='withdraw'){
         if(!author||withdraw.run(input.id,author.id).changes!==1)
           fail('POST','这条投稿已撤回、已退回或不属于你。');
@@ -345,7 +361,8 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
         if(!row)fail('EMPTY','本期没有可领的奖励。');
         if(row.claim)fail('TAKEN','本期奖励已领过。');
         r.prize=JSON.parse(row.prize);
-        const grantResult=topic==='year'?
+        const grantResult=schoolTopic(topic)?
+          grantSchool(p,topic,r.prize,standings(topic,final).winners.includes(author.number),reserved):topic==='year'?
           grantYear(p,r.prize,standings(topic,final).winners.includes(author.number)):topic==='inventor'?
           grantInvention(p,r.prize,reserved,standings(topic,final),author.number):grant(p,r.prize,reserved);
         Object.assign(r,grantResult);
