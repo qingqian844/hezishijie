@@ -87,3 +87,27 @@ test('邮局食材 · 只通知对应的两位盒子，发送回执不含收件�
   assert.equal(inbox.letters[0].ingredient,'12043');assert.equal(inbox.letters[0].stock,undefined);
   assert.equal(inbox.unreadCount,1);assert.equal((await x.request('/api/postal/catalog',b)).body.ingredients[2].quantity,1);
 });
+
+test('感恩卡 · 经过普通信件的投递渠道，核对当前邮局、好友、回信和通知',async t=>{
+  let online=false;
+  const x=await fixture(t,{getLiveActor:(who,ctx)=>online&&ctx?.sessionId?{server:1,scene:'mail'}:null});
+  const a=x.user('纸船'),b=x.user('折扇'),c=x.user('一枚叶子');x.friends(a,b);
+  const data={recipient:b.account,requestId:'card-one-postal-0001',version:POSTAL_VERSION,server:1,
+    greeting:'teacher',text:'谢谢你把窗边的位置留给我。',confirmed:true};
+  const post=(who,patch={})=>x.request('/api/postal/send',who,{body:{...data,...patch}});
+  assert.equal((await post(null)).status,401);
+  assert.equal((await post(a)).body.code,'POSTAL_SCENE');
+  online=true;
+  assert.equal((await post(a,{address:'不使用地址'})).body.code,'POSTAL_FIELDS');
+  assert.equal((await post(a,{recipient:c.account})).body.code,'POSTAL_FORBIDDEN');
+  const r=await post(a);assert.equal(r.status,200);
+  assert.equal(r.body.letter.greeting,'teacher');assert.equal(r.body.postalSend.greeting,'teacher');
+  assert.equal(r.body.recipientProfile,undefined);assert.equal(r.body.notifyAccounts,undefined);
+  assert.equal(x.notifications[0].type,'postal-letter');assert.deepEqual(x.notifications[0].accounts.sort(),[a.account,b.account].sort());
+  assert.equal((await post(a)).body.postalSend.replayed,true);assert.equal(x.notifications.length,1);
+  const letter='/api/postal/letters/'+encodeURIComponent(r.body.letter.id);
+  assert.equal((await x.request(letter,c)).status,404);
+  assert.equal((await x.request(letter,b)).body.letter.text,data.text);
+  const read=await x.request('/api/postal/read',b,{body:{id:r.body.letter.id}});
+  assert.equal(read.body.unreadCount,0);assert.equal(read.body.letter.greeting,data.greeting);
+});

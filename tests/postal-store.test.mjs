@@ -23,7 +23,7 @@ function fixture(t,getLiveActor){
     return store.missionAction(account,{action:'accept',missionId:id});
   }
   const talk=account=>{const active=store.getMissions(account).missions.active;return store.missionAction(account,{action:'dialogue',missionId:active.id,step:active.step,dialogueIndex:active.dialogueIndex});};
-  const snapshot=()=>JSON.stringify(Object.fromEntries(['users','mission_progress','mission_receipts','postal_letters','postal_send_receipts','postal_versions','postal_ingredients'].map(table=>[table,db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()])));
+  const snapshot=()=>JSON.stringify(Object.fromEntries(['users','mission_progress','mission_receipts','postal_letters','postal_send_receipts','postal_versions','postal_ingredients','postal_greetings'].map(table=>[table,db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()])));
   const reopen=()=>{db.close();store.close();store=createStore({filename,getLiveActor,now:()=>time,accountNumber:()=>String(++accountNo)});instances.push(store);db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');return store;};
   const openSecond=()=>{const second=createStore({filename,getLiveActor,now:()=>time});instances.push(second);return second;};
   t.after(()=>{db.close();for(const instance of instances)instance.close();const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
@@ -235,4 +235,87 @@ test('珍珠包裹 · 包裹与信件共用寄出次数，包裹不代替写信�
   assert.deepEqual(x.store.getMissions(a).missions.active,before);
   for(let i=0;i<3;i++)x.store.sendPostalLetter(a,{recipient:b,version:POSTAL_VERSION,text:'写给朋友',requestId:'postal-letter-once-'+i});
   assert.throws(()=>send(),{code:'POSTAL_RATE_LIMIT'});
+});
+
+function greetingOffice(t){
+  const {x,room,a,b,c,send:parcel,ctx}=parcelOffice(t);
+  const data={...body(b,' 谢谢你替我扶住画架。\r\n我们明天再画吧！ ','greeting-mail-00001'),greeting:'friend',confirmed:true,server:1};
+  const deliver=(args={},context=ctx,store=x.store)=>store.sendPostalLetter(a,{...data,...args},context);
+  return {x,room,a,b,c,parcel,ctx,data,deliver};
+}
+
+test('感恩卡 · 称呼只随原信传给双方，换站收件、读信、重开和重试都按同一份记录',t=>{
+  const {x,a,b,c,data,deliver}=greetingOffice(t);
+  x.store.savePosition(b,{scene:'home',server:20});
+  const balances=()=>[a,b,c].map(w=>economic(x.store.getProfile(w))),before=balances();
+  const sent=deliver(),{id,text}=sent.letter;
+  assert.equal(text,'谢谢你替我扶住画架。\n我们明天再画吧！');
+  assert.equal(sent.postalSend.greeting,'friend');assert.equal(sent.postalSend.taskAdvanced,false);
+  assert.equal(sent.letter.greeting,'friend');assert.equal(sent.letter.ingredient,undefined);
+  assert.deepEqual(Object.keys(x.store.getPostalNotice(b)).sort(),['account','revision','unreadCount']);
+  assert.equal(x.store.getPostalNotice(b).unreadCount,1);
+  assert.equal(x.store.getPostalLetters(b,{folder:'inbox'}).letters[0].greeting,'friend');
+  assert.throws(()=>x.store.getPostalLetter(c,id),{code:'POSTAL_LETTER'});
+  assert.throws(()=>x.store.markPostalRead(a,{id}),{code:'POSTAL_READ_FORBIDDEN'});
+  assert.equal(x.store.markPostalRead(b,{id}).letter.greeting,'friend');
+  const previous=x.snapshot();x.reopen();
+  const replay=deliver({text});
+  assert.equal(replay.postalSend.replayed,true);assert.equal(replay.letter.id,id);
+  assert.equal(replay.postalSend.receiptId,sent.postalSend.receiptId);assert.equal(replay.letter.readAt,x.now());
+  assert.deepEqual(replay.notifyAccounts,[]);assert.equal(x.snapshot(),previous);
+  assert.equal(x.store.getPostalLetters(a,{folder:'sent'}).letters[0].greeting,'friend');
+  assert.equal(x.store.getPostalNotice(b).unreadCount,0);assert.deepEqual(balances(),before);
+  assert.equal(x.one('SELECT count(*) n FROM postal_greetings').n,1);
+  assert.equal(data.recipient,b);
+});
+
+test('感恩卡 · 加载旧信箱，卡面、普通信、包裹共用投递编号和额度，不能冒领写信任务',t=>{
+  const {x,a,b,data,deliver,parcel}=greetingOffice(t);
+  const old=send(x,a,b,data.text,'ordinary-legacy-before');
+  x.db.exec('DROP TABLE postal_greetings');
+  x.reopen();
+  assert.deepEqual(x.store.getPostalLetter(a,old.letter.id).letter,old.letter);
+  assert.throws(()=>deliver({requestId:'ordinary-legacy-before'}),{code:'POSTAL_REQUEST_CONFLICT'});
+  x.prepare(a);x.talk(a);
+  const mission=x.store.getMissions(a).missions.active;
+  assert.equal(mission.id,'1027');assert.equal(mission.step,2);
+  const first=deliver();
+  for(const fields of [{greeting:'family'},{text:'另外一封感谢信'}])
+    assert.throws(()=>deliver(fields),{code:'POSTAL_REQUEST_CONFLICT'});
+  assert.throws(()=>send(x,a,b,data.text,data.requestId),{code:'POSTAL_REQUEST_CONFLICT'});
+  assert.throws(()=>parcel({requestId:data.requestId}),{code:'POSTAL_REQUEST_CONFLICT'});
+  const second=x.openSecond();
+  assert.equal(deliver({},undefined,second).letter.id,first.letter.id);
+  for(const greeting of ['family','classmate','teacher']){
+    const sx=deliver({greeting,requestId:'greeting-to-0000-'+greeting,text:'🌻'.repeat(120)});
+    assert.equal(sx.letter.greeting,greeting);assert.equal(sx.postalSend.taskAdvanced,false);
+  }
+  assert.deepEqual(x.store.getMissions(a).missions.active,mission);
+  assert.throws(()=>send(x,a,b,'普通信'),{code:'POSTAL_RATE_LIMIT'});
+  assert.throws(()=>parcel(),{code:'POSTAL_RATE_LIMIT'});
+  assert.throws(()=>deliver({requestId:'another-greeting-now'}),{code:'POSTAL_RATE_LIMIT'});
+  assert.equal(deliver().postalSend.replayed,true);
+  x.advance(60001);
+  assert.equal(send(x,a,b,'现在写普通信').postalSend.taskAdvanced,true);
+});
+
+test('感恩卡 · 未确认、离开邮局、更换站台、非好友和写盘失败都不投递',t=>{
+  const {x,room,a,b,c,deliver}=greetingOffice(t),initial=x.snapshot();
+  for(const bad of [{greeting:[]},{greeting:'mom'},{greeting:null},{greeting:undefined},{greeting:1},
+    {confirmed:false},{confirmed:'true'},{server:'1'},{server:121},{name:'姓名'},{address:'住址'},{extra:1},{id:'12041'}])
+    assert.throws(()=>deliver(bad),{code:'POSTAL_FIELDS'});
+  for(const text of ['\n ','🍎'.repeat(121),'\u0007'])
+    assert.throws(()=>deliver({text}),{code:'POSTAL_TEXT'});
+  assert.throws(()=>deliver({recipient:a}),{code:'POSTAL_SELF'});
+  assert.throws(()=>deliver({recipient:c}),{code:'POSTAL_FORBIDDEN'});
+  assert.throws(()=>deliver({server:20}),{code:'POSTAL_SCENE'});
+  assert.throws(()=>deliver({},{}),{code:'POSTAL_SCENE'});
+  for(const [key,val] of [['teamId',2],['scene','book'],['owner',b],['server',20]]){
+    const prev=room[key];room[key]=val;assert.throws(()=>deliver(),{code:'POSTAL_SCENE'});room[key]=prev;
+  }
+  x.db.exec("CREATE TRIGGER stop_greeting BEFORE INSERT ON postal_greetings BEGIN SELECT RAISE(ABORT,'纸用完了');END");
+  assert.throws(()=>deliver(),/纸用完了/);assert.equal(x.snapshot(),initial);
+  x.db.exec('DROP TRIGGER stop_greeting');
+  x.store.blockFriend(b,a);
+  const blocked=x.snapshot();assert.throws(()=>deliver(),{code:'POSTAL_FORBIDDEN'});assert.equal(x.snapshot(),blocked);
 });

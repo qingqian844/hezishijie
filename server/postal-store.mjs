@@ -36,6 +36,9 @@ export function createPostalStore({db,one,run,transaction,now=Date.now,requirePr
     letter_id TEXT PRIMARY KEY REFERENCES postal_letters(id) ON DELETE CASCADE,
     item_id TEXT NOT NULL CHECK(item_id IN ('12041','12042','12043')),
     stock_before INTEGER NOT NULL CHECK(stock_before>0)) STRICT;
+    CREATE TABLE IF NOT EXISTS postal_greetings(
+    letter_id TEXT PRIMARY KEY REFERENCES postal_letters(id) ON DELETE CASCADE,
+    salutation TEXT NOT NULL CHECK(salutation IN ('family','teacher','classmate','friend'))) STRICT;
     CREATE TABLE IF NOT EXISTS postal_versions(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,revision INTEGER NOT NULL CHECK(revision>=0)) STRICT;`);
   const all=(sql,...args)=>db.prepare(sql).all(...args);
   const revision=account=>one('SELECT revision FROM postal_versions WHERE account=?',account)?.revision??0;
@@ -44,9 +47,10 @@ export function createPostalStore({db,one,run,transaction,now=Date.now,requirePr
   function time(){const value=now();if(!Number.isSafeInteger(value)||value<0)fail(409,'POSTAL_TIME','服务器时间无效');return value;}
   function common(profile){return {owner:identity(profile),version:POSTAL_VERSION,revision:revision(profile.account),unreadCount:unread(profile.account),serverTime:time()};}
   const packageFor=id=>one('SELECT item_id AS id,stock_before AS stock FROM postal_ingredients WHERE letter_id=?',id);
+  const greetingFor=id=>one('SELECT salutation FROM postal_greetings WHERE letter_id=?',id)?.salutation;
   function letter(row,full=true){
-    const parcel=packageFor(row.id);
-    const result={id:row.id,sender:{account:row.sender,name:row.sender_name},recipient:{account:row.recipient,name:row.recipient_name},createdAt:row.created_at,readAt:row.read_at,version:row.content_version,...(parcel?{ingredient:parcel.id}:{}),...(row.request_id.startsWith('rally:')?{rally:true}:{})};return full?{...result,text:row.text}:{...result,preview:Array.from(row.text).slice(0,60).join('')};}
+    const parcel=packageFor(row.id),greeting=greetingFor(row.id);
+    const result={id:row.id,sender:{account:row.sender,name:row.sender_name},recipient:{account:row.recipient,name:row.recipient_name},createdAt:row.created_at,readAt:row.read_at,version:row.content_version,...(greeting?{greeting}:{}),...(parcel?{ingredient:parcel.id}:{}),...(row.request_id.startsWith('rally:')?{rally:true}:{})};return full?{...result,text:row.text}:{...result,preview:Array.from(row.text).slice(0,60).join('')};}
   function permitted(account,peer){const [low,high]=account<peer?[account,peer]:[peer,account];return !!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',account,peer,peer,account);}
   function accessible(account,value){const row=one('SELECT rowid AS ordinal,* FROM postal_letters WHERE id=? AND (sender=? OR recipient=?)',id(value),account,account);if(!row)fail(404,'POSTAL_LETTER','没有找到这封信');return row;}
   // 通知只带收信人本人的版本和未读数。无需装载正文、好友名单和档案。
@@ -73,12 +77,21 @@ export function createPostalStore({db,one,run,transaction,now=Date.now,requirePr
     });
   }
   function sendResponse(profile,row,{replayed=false,changed=false,missions}={}){
-    const parcel=packageFor(row.letter_id);
-    return {...common(profile),profile,letter:letter(one('SELECT * FROM postal_letters WHERE id=?',row.letter_id)),...(missions?{missions}:{}),postalSend:{...(parcel?{parcel:{...parcel}}:{}),requestId:row.request_id,version:row.content_version,contentHash:row.content_hash,receiptId:row.receipt_id,context:{account:row.sender,scene:row.scene,server:row.server,visitOwner:String(row.visit_owner||row.sender||'')},replayed,taskAdvanced:changed},notifyAccounts:replayed?[]:[row.sender,row.recipient]};
+    const parcel=packageFor(row.letter_id),value=letter(one('SELECT * FROM postal_letters WHERE id=?',row.letter_id));
+    return {...common(profile),profile,letter:value,...(missions?{missions}:{}),postalSend:{...(value.greeting?{greeting:value.greeting}:{}),...(parcel?{parcel:{...parcel}}:{}),requestId:row.request_id,version:row.content_version,contentHash:row.content_hash,receiptId:row.receipt_id,context:{account:row.sender,scene:row.scene,server:row.server,visitOwner:String(row.visit_owner||row.sender||'')},replayed,taskAdvanced:changed},notifyAccounts:replayed?[]:[row.sender,row.recipient]};
   }
-  function sendPostalLetter(account,body){
-    fields(body,['recipient','text','requestId','version']);
-    return send(account,body,textValue(body.text));
+  // 2012 年感恩月在本机借用邮局投递。卡面称呼只决定排版，收件人仍从好友中选一个。
+  function sendPostalLetter(account,body,ctx){
+    const sendingCard=body&&Object.hasOwn(body,'greeting');
+    const base=['recipient','text','requestId','version'];
+    fields(body,sendingCard?[...base,'greeting','server','confirmed']:base);
+    const text=textValue(body.text);
+    if(!sendingCard)return send(account,body,text);
+    if(!['family','teacher','classmate','friend'].includes(body.greeting)||body.confirmed!==true||
+      !Number.isSafeInteger(body.server)||body.server<1||body.server>120)
+      fail(400,'POSTAL_FIELDS','选好称呼并确认这张感恩卡后再寄出。');
+    if(Array.from(text).length>120)fail(400,'POSTAL_TEXT','请把祝福写在 120 字以内。');
+    return send(account,body,text,null,{name:body.greeting,server:body.server,sessionId:ctx?.sessionId});
   }
   // 7k7k 166679 Q5 and config.xml 653–655. A parcel uses a server note,
   // separate from the free-text letter task. One unit, no automatic return.
@@ -90,21 +103,23 @@ export function createPostalStore({db,one,run,transaction,now=Date.now,requirePr
     const text='给你寄来一份'+pearlItem(body.id).name+'，一起帮抱抱兔找珍珠吧！';
     return send(account,body,text,{id:body.id,stock:body.stock,server:body.server,sessionId:ctx?.sessionId});
   }
-  function send(account,body,text,parcel){
+  function send(account,body,text,parcel,card){
     requireAccount(account);
     const recipient=requireAccount(body.recipient),key=requestId(body.requestId),hash=postalContentHash(text);
     if(body.version!==POSTAL_VERSION)fail(409,'POSTAL_VERSION','邮局内容版本已更新，请刷新');if(recipient===account)fail(400,'POSTAL_SELF','请选择其他朋友作为收信人');
     return transaction(()=>{const profile=requireProfile(account),at=time(),previous=one('SELECT * FROM postal_send_receipts WHERE sender=? AND request_id=?',account,key);
-      if(parcel){
-        const room=parcel.sessionId&&getLiveActor?.(account,{sessionId:parcel.sessionId});
-        if(room?.scene!=='mail'||room.server!==parcel.server||room.owner||room.teamId!=null||
-          profile.scene!=='mail'||profile.server!==parcel.server||profile.visitOwner||profile.visitTeamId!=null)
-          fail(409,'POSTAL_SCENE','请回到刚才的邮局重新确认包裹。');
+      const delivery=parcel||card;
+      if(delivery){
+        const room=delivery.sessionId&&getLiveActor?.(account,{sessionId:delivery.sessionId});
+        if(room?.scene!=='mail'||room.server!==delivery.server||room.owner||room.teamId!=null||
+          profile.scene!=='mail'||profile.server!==delivery.server||profile.visitOwner||profile.visitTeamId!=null)
+          fail(409,'POSTAL_SCENE',card?'请回到刚才的邮局重新确认感恩卡。':'请回到刚才的邮局重新确认包裹。');
       }
       if(previous){
         const original=packageFor(previous.letter_id);
         if(previous.recipient!==recipient||previous.content_version!==body.version||previous.content_hash!==hash||
-          original?.id!==parcel?.id||original?.stock!==parcel?.stock||parcel&&parcel.server!==previous.server)
+          original?.id!==parcel?.id||original?.stock!==parcel?.stock||delivery&&delivery.server!==previous.server||
+          greetingFor(previous.letter_id)!==card?.name)
           fail(409,'POSTAL_REQUEST_CONFLICT','这个寄信标识已用于其他信件');
         return sendResponse(profile,previous,{replayed:true});
       }
@@ -113,7 +128,7 @@ export function createPostalStore({db,one,run,transaction,now=Date.now,requirePr
       const minute=one('SELECT count(*) AS n,min(created_at) AS oldest FROM postal_send_receipts WHERE sender=? AND created_at>?',account,at-POSTAL_RULES.minuteWindowMs),offset=POSTAL_RULES.dayOffsetMinutes*60000,dayStart=Math.floor((at+offset)/86400000)*86400000-offset;
       const day=one('SELECT count(*) AS n FROM postal_send_receipts WHERE sender=? AND created_at>=?',account,dayStart);
       if(minute.n>=POSTAL_RULES.perMinute||day.n>=POSTAL_RULES.perDay){const error=new ApiError(429,'POSTAL_RATE_LIMIT',minute.n>=POSTAL_RULES.perMinute?'每分钟最多寄出5封信，请稍后再试':'今天已经寄出100封信，请明天再来');error.retryAfter=Math.max(1,Math.ceil(((minute.n>=POSTAL_RULES.perMinute?minute.oldest+POSTAL_RULES.minuteWindowMs:dayStart+86400000)-at)/1000));throw error;}
-      const progress=one('SELECT data FROM mission_progress WHERE account=?',account),data=progress?JSON.parse(progress.data):null,context=data?{activeId:data.activeId,step:data.step,dialogueIndex:data.dialogueIndex,acceptedAt:data.acceptedAt}:null;
+      const progress=one('SELECT data FROM mission_progress WHERE account=?',account),data=progress?JSON.parse(progress.data):null,context=data&&!card?{activeId:data.activeId,step:data.step,dialogueIndex:data.dialogueIndex,acceptedAt:data.acceptedAt}:null;
       const letterId='postal-letter:'+uuid(),receiptId='postal-send:'+uuid();
       run('INSERT INTO postal_letters VALUES(?,?,?,?,?,?,?,?,?,?,NULL)',letterId,account,recipient,profile.name,receiver.name,text,POSTAL_VERSION,hash,key,at);
       run('INSERT INTO postal_send_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',account,key,receiptId,letterId,recipient,POSTAL_VERSION,hash,profile.scene,profile.server,ownerKey(profile),at,JSON.stringify(context));bump([account,recipient]);
@@ -127,6 +142,10 @@ export function createPostalStore({db,one,run,transaction,now=Date.now,requirePr
         persist(profile);
         const recipientProfile=persist(receiver);
         return {...sendResponse(profile,row),recipientProfile};
+      }
+      if(card){
+        run('INSERT INTO postal_greetings VALUES(?,?)',letterId,card.name);
+        return sendResponse(profile,row);
       }
       const result=missionHooks.mailSent(profile,{receiptId});
       if(result.changed)persist(profile);

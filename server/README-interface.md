@@ -1970,3 +1970,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 沿用 `GET /api/story` 和 `POST /api/story/action`。投稿时传 `action: "submit"`、`requestId`、`forReview: true` 和 `content: {title,text,topic:"gratitude"}`。自由创作仍可省略 topic。征文不占用画室 `thanks` 的参赛或奖励记录。
 - `list` 将 topic 放在顶层，可传 mine 和 page。每页最多六篇，示范稿只在公开栏。用 `view` 和 `withdraw` 加稿号 id 阅读或撤回。沿用书屋人工审核命令 `node scripts/review-studio.mjs 存档路径 list`，仅在本机预览和审核。
 - 客户端核对当前角色、栏目、稿件和回执，再替换原稿或列表。首次送审后若回信中断，可原样重试。撤稿后重试只确认原结果。
+
+### 邮局感恩卡（第 641 批）
+
+- 复用 `POST /api/postal/send` 的 recipient、text、requestId 和 version。寄卡额外传 `greeting`（family、teacher、classmate、friend）、当前 server 和 `confirmed: true`。这些值只标记卡面，不登记现实身份。确认投递须位于当前站的邮局，收件人须为双方未屏蔽的好友。正文最多 120 个 Unicode 码点。
+- 信件、回执、称呼和未读版本在同一事务内保存。`postal_greetings` 仅以信件编号关联称呼。普通信、卡片、食材包裹共用寄信次数和投递编号，旧库不改写信件。用同一编号换称呼、内容、收件人、站台或信件种类会拒绝。卡片与食材均不替代 1027 的普通信。
+- 卡片的列表、正文、已读回执均在信件上带 greeting，投递回信的 postalSend 也带相同值。沿用邮局文字审核、收件和撤回通知，未读提示不附卡面或正文。

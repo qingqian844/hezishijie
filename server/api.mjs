@@ -1356,7 +1356,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if(recipientProfile)notify(recipientProfile);
         result=own;
       }
-      else if(path==='/api/postal/send'){result=store.sendPostalLetter(account,body);}
+      else if(path==='/api/postal/send'){result=store.sendPostalLetter(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/postal/read'){throttle(`postal-read-write:${account}`,{limit:180,windowMs:60000});result=store.markPostalRead(account,body);}
       else if(path==='/api/spirits/visits/door'){
         if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','开门设置不接受额外字段');

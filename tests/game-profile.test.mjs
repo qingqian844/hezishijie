@@ -3055,3 +3055,21 @@ test('感恩征文 · 从独立的十一月盒报选择阅读或投稿，不能�
   assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-640#'+(intent==='read'?'read-':'')+'gratitude');
  }
 });
+
+test('感恩卡 · 仅十一月目录可打开草稿，不接受收件人、正文或自动投递指令',()=>{
+  const {e,scope,frame}=sagaRoute(archiveSrc,'book'),log=[];
+  e.ctx.BoxPost={open:(...args)=>log.push(args),close(){}};
+  const data={type:'box-world:news-blessing',issue:'20121107',
+    target:{account:e.serverProfile.account,server:3,scene:'book'}};
+  const send=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+    origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
+  for(const bad of [{issue:undefined},{issue:'28'},{topic:'gratitude'},{text:'祝福'},{recipient:'1234567'},
+    {intent:'send'},{match:'pollen'},{target:{...data.target,scene:'mail'}},
+    {target:{...data.target,server:1}},{target:{...data.target,account:'second'}}])send(bad);
+  send({},{origin:'null'});send({},{source:{}});
+  frame.setAttribute('src',archiveSrc.replace(/\d+$/,'640'));send();
+  assert.equal(scope.frame(),frame);assert.deepEqual(log,[]);
+  frame.setAttribute('src',archiveSrc);send();
+  assert.deepEqual(log,[['greeting']]);assert.equal(e.requests.length,0);send();
+  assert.equal(log.length,1);
+});

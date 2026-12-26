@@ -295,3 +295,132 @@ test('邮局 · 号码、地点、站台变动后回执不复活，正文不能�
     if(ingredient)assert.match(e.get('.postal-delivered').textContent,/马马哈鱼 × 1 · 已放入你的道具背包/);
   }
 });
+
+const cardSource=fs.readFileSync(new URL('../public/legacy/canvas/greeting.js',import.meta.url),'utf8');
+function cardSetup(failOnce=false){
+  const e=setup(),assets=[];
+  e.document.head={append(el){
+    assets.push(el.src||el.href);
+    if(el.tagName==='script'){
+      if(failOnce){failOnce=false;el.onerror();return;}
+      vm.runInNewContext(cardSource,e.context);
+    }
+    el.onload();
+  }};
+  const load=async(friends)=>{
+    await settle();
+    const req=e.requests.at(-1);
+    checkRequest(req,'GET','/api/postal/catalog');
+    req.resolve(e.catalog(friends?{friends}:{}));await settle();
+  };
+  const open=async()=>{assert.equal(e.api.open('greeting'),true);await load();};
+  const write=(text='谢谢你在我跌倒时扶了我一把。',recipient='7654321')=>{
+    const select=e.get('.greeting-select');select.value=recipient;select.emit('change');
+    const edit=e.get('.greeting-text');edit.value=text;edit.emit('input');
+  };
+  const receipt=(req,fields={})=>{
+    const r=e.sent(req),greeting=req.options.body.greeting;
+    r.postalSend.taskAdvanced=false;r.postalSend.greeting=greeting;r.letter.greeting=greeting;
+    Object.assign(r.postalSend,fields);return r;
+  };
+  return {e,open,assets,load,write,receipt};
+}
+test('感恩卡页面 · 四个称呼和独立草稿，确认后只投给选定的好友，丢回信沿用原单',async()=>{
+  const {e,open,assets,load,write,receipt}=cardSetup();
+  await e.compose();e.draft('保留这封普通信');assert.equal(assets.length,0);
+  await open();assert.equal(assets.length,2);
+  assert.equal(e.button('预览感恩卡').disabled,true);
+  for(const bad of ['🌷'.repeat(121),'   ','\u0000']){write(bad);assert.equal(e.button('预览感恩卡').disabled,true);}
+  write('🌷'.repeat(120));assert.equal(e.button('预览感恩卡').disabled,false);
+  for(const who of ['父母','老师','同学','朋友']){
+    e.button('给'+who).click();
+    assert.equal(e.button('给'+who).getAttribute('aria-pressed'),'true');
+    assert.equal(e.get('.greeting-text').value,'🌷'.repeat(120));
+    assert.equal(e.get('.greeting-select').value,'7654321');
+  }
+  write('  送给同学\r\n明天一起去看花。  ');e.button('给同学').click();
+  e.button('预览感恩卡').click();assert.match(e.get('.greeting-address').textContent,/真实好友/);
+  e.button('返回修改').click();assert.equal(e.requests.length,2);
+  e.button('写信').click();await load();assert.equal(e.get('.postal-text').value,'保留这封普通信');
+  e.button('送感恩祝福').click();await load();
+  assert.equal(e.get('.greeting-text').value.trim(),'送给同学\r\n明天一起去看花。');
+  e.button('预览感恩卡').click();const yes=e.button('确认寄出');
+  yes.click();yes.click();await settle();assert.equal(e.requests.length,5);
+  const r=e.requests.at(-1);checkRequest(r,'POST','/api/postal/send');
+  assert.deepEqual({...r.options.body},{requestId:r.options.body.requestId,server:1,confirmed:true,version:VERSION,
+    recipient:'7654321',text:'送给同学\n明天一起去看花。',greeting:'classmate'});
+  r.reject(Error('回信中断'));await settle();e.button('核对原单').click();await settle();
+  const retry=e.requests.at(-1);
+  assert.deepEqual(retry.options.body,r.options.body);retry.resolve(receipt(retry,{replayed:true}));await settle();
+  assert.match(e.get('.postal-status').textContent,/没有重复/);
+  assert.equal(e.get('.greeting-salute').textContent,'给同学');
+  assert.equal(e.refreshes,0);assert.equal(e.profile.coins,2718);
+  e.button('再写一张').click();assert.equal(e.get('.greeting-text').value,'');
+});
+test('感恩卡页面 · 收据和正文或卡面不符不报成功，改卡后新开投递单，离场作废旧回信',async()=>{
+  const {e,open,write,receipt}=cardSetup();await open();write();
+  e.button('预览感恩卡').click();e.button('确认寄出').click();await settle();
+  const first=e.requests.at(-1);
+  for(const field of ['text','greeting','recipient','ingredient','receipt','mission','station']){
+    const req=e.requests.at(-1);assert.deepEqual(req.options.body,first.options.body);
+    const r=receipt(req);
+    if(field==='text')r.letter.text='其他内容';
+    if(field==='recipient')r.letter.recipient.account='3333333';
+    if(field==='greeting')r.letter.greeting='classmate';
+    if(field==='ingredient')r.letter.ingredient='12042';
+    if(field==='receipt')r.postalSend.greeting='teacher';
+    if(field==='mission')r.postalSend.taskAdvanced=true;
+    if(field==='station')r.postalSend.context.server=2;
+    req.resolve(r);await settle();assert.equal(e.get('.postal-status').getAttribute('role'),'alert');
+    assert.equal(e.button('再写一张'),undefined);
+    if(field!=='station'){e.button('核对原单').click();await settle();}
+  }
+  e.button('返回修改').click();e.button('给老师').click();e.button('预览感恩卡').click();
+  e.button('确认寄出').click();await settle();
+  const last=e.requests.at(-1);assert.notEqual(last.options.body.requestId,first.options.body.requestId);
+  e.setScene('book');last.resolve(receipt(last));await settle();assert.equal(e.api.visible,false);
+});
+test('感恩卡页面 · 从书屋带稿去邮局，途中好友关系改变时清除收件人并保留称呼和正文',async()=>{
+  const {e,open,assets,load,write}=cardSetup(true);
+  e.setScene('book');let trip;
+  e.context.BoxGame.travelTo=(target,opts)=>{assert.equal(target,'mail');trip=opts;e.api.close();return true;};
+  await open();e.button('重新打开感恩卡').click();await settle();
+  assert.equal(assets.length,3);
+  assert.equal(e.button('预览感恩卡'),undefined);
+  write('我记得那晚的灯光。');e.button('给父母').click();
+  e.button('带感恩卡去邮局').click();assert.equal(trip.beforeCommit(),true);
+  e.setScene('mail');trip.onReady();await load([]);
+  assert.equal(e.get('.greeting-text').value,'我记得那晚的灯光。');
+  assert.equal(e.get('.greeting-select').value,'');assert.equal(e.get('.greeting-salute').textContent,'给父母');
+  assert.equal(e.button('预览感恩卡').disabled,true);assert.equal(e.requests.length,2);
+  e.button('刷新好友').click();await load();assert.equal(e.get('.greeting-select').value,'');
+});
+test('感恩卡页面 · 收件箱看称呼、读回执与撤回，纯文字不能当作卡面',async()=>{
+  const {e}=cardSetup(),letter=e.letter(1,{text:'写给老师的一句话',greeting:'teacher'});
+  await e.inbox([letter,e.letter(2,{text:'【感恩卡】给老师'})]);
+  assert.match(e.get('.postal-letter-preview').textContent,/感恩卡/);
+  e.button('阅读信件 '+id(1)).click();await settle();
+  e.requests.at(-1).resolve(e.common({letter}));await settle();
+  assert.equal(e.get('.greeting-salute').textContent,'给老师');
+  const read=e.requests.at(-1);checkRequest(read,'POST','/api/postal/read');
+  read.resolve(e.common({letter:{...letter,readAt:NOW},changed:true}));await settle();
+  assert.equal(e.get('.greeting-words').textContent,letter.text);
+  e.api.onRealtime({type:'moderation-retracted',channel:'postal',account:e.profile.account,context:{id:letter.id,peer:'7654321'}});
+  await settle();e.requests.at(-1).resolve(e.common({letter:{...letter,readAt:NOW}}));await settle();
+  assert.equal(e.get('.greeting-salute'),null);assert.equal(e.get('.postal-letter-text').textContent,'[内容已撤回]');
+});
+test('感恩卡页面 · 撤回消息先于投递回执到达时只留下原草稿，旧卡和状态不能恢复',async()=>{
+  for(const realtime of [true,false]){
+    const {e,open,write,receipt}=cardSetup();await open();write('需要修改的祝福。');
+    e.button('预览感恩卡').click();e.button('确认寄出').click();await settle();
+    const req=e.requests.at(-1),r=receipt(req,{replayed:!realtime});
+    if(realtime)e.api.onRealtime({type:'moderation-retracted',channel:'postal',account:e.profile.account,
+      context:{id:r.letter.id,peer:r.letter.recipient.account}});
+    else r.letter.text='[内容已撤回]';
+    req.resolve(r);await settle();
+    assert.match(e.get('.postal-status').textContent,/已被撤回/);assert.equal(e.get('.greeting-text').value,'需要修改的祝福。');
+    assert.equal(e.button('再写一张'),undefined);
+    write('重新写一句谢谢。');e.button('预览感恩卡').click();e.button('确认寄出').click();await settle();
+    assert.notEqual(e.requests.at(-1).options.body.requestId,req.options.body.requestId);
+  }
+});

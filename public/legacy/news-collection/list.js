@@ -30,10 +30,15 @@
       if(reader.hidden&&!sports.hidden)host.postMessage({type:'box-world:news-sports',target},location.origin);
     });
   }
-  // 11 月的征文另列，旧刊翻页时不显示活动入口。
+  // 11 月的感恩行动另列，旧刊翻页时不显示活动入口。
   const autumn=document.getElementById('newsAutumn');
   if(autumn&&target){
     autumn.hidden=false;
+    document.getElementById('newsSendGreeting')?.addEventListener('click',()=>{
+      if(reader.hidden&&!autumn.hidden)host.postMessage({
+        type:'box-world:news-blessing',issue:'20121107',target
+      },location.origin);
+    });
     for(const [name,intent] of [['newsReadAutumn','read'],['newsWriteAutumn','write']]){
       const button=document.getElementById(name);
       button?.addEventListener('click',()=>{

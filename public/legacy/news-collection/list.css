@@ -115,6 +115,7 @@ body{margin:0;background:#f7eacc;color:#654421;font:15px/1.55 "Microsoft YaHei",
  color:#743115;font:inherit;font-weight:bold;cursor:pointer;background:linear-gradient(#fffdea,#ffe19a);
  border:2px solid #a94c21;border-radius:16px;padding:5px 13px;white-space:nowrap;box-shadow:0 2px #81351b
 }
+#newsAutumn #newsSendGreeting{color:#fff9e1;background:linear-gradient(#288978,#116155);border-color:#105144;box-shadow:0 2px #0e574f}
 #newsAutumn #newsWriteAutumn{color:#fff7d2;background:linear-gradient(#d45429,#ad3313)}
 #newsAutumn button:is(:hover,:focus-visible){outline:3px solid #197875;outline-offset:2px}
 @media (min-width:900px){
@@ -123,7 +124,7 @@ body{margin:0;background:#f7eacc;color:#654421;font:15px/1.55 "Microsoft YaHei",
  #historyNewsList{display:flex;flex-wrap:wrap}
  #historyNewsList li{flex:1 0 calc((100% - 43px)/7);min-width:0}
 }
-@media (max-width:720px){
+@media (max-width:840px){
  #newsAutumn:not([hidden]){flex-wrap:wrap}
  #newsAutumn span{flex-basis:42%}
  #newsAutumn button{flex:1}

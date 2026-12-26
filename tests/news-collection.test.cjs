@@ -211,6 +211,15 @@ test('五个旧刊头日期直达对应原报，三个征文报期专属按钮�
     assert.equal(origin,location.origin);
     assert.deepEqual({...data,target:{...data.target}},{type:'box-world:story-prompt',topic:'gratitude',intent,issue:'20121107',target:owner});
   }
+  {
+    const send=element('newsSendGreeting'),before=sent.length;
+    links[0].click({preventDefault(){}});send.click();element('historyReaderClose').click();
+    autumn.hidden=true;send.click();assert.equal(sent.length,before);
+    autumn.hidden=false;send.click();assert.equal(sent.length,before+1);
+    const {origin,data}=sent.at(-1);
+    assert.equal(origin,location.origin);
+    assert.deepEqual({...data,target:{...data.target}},{type:'box-world:news-blessing',issue:'20121107',target:owner});
+  }
   const banner=element('newsWings');
   const guide=element('newsGuide'),count=sent.length;
   links[0].click({preventDefault(){}});guide.click();element('historyReaderClose').click();
