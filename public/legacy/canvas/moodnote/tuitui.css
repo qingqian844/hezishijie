@@ -225,3 +225,25 @@
  .yearPainting{grid-template-columns:1fr}.yearPainting canvas{max-width:312px;margin:auto}
  .yearBook .ftPaper.yearPrint{grid-template-columns:48px 1fr auto;gap:8px}
 }
+
+/* Short voice messages on the year wall. */
+.yearBook .yearPlayer{display:grid;grid-template-columns:auto minmax(100px,1fr) 126px;gap:13px;
+  align-items:center;box-sizing:border-box;width:100%;padding:12px 18px;min-height:82px;
+  background:linear-gradient(145deg,#e6f7dd,#b6eadf);border:2px solid #83baa7;border-radius:22px;
+  box-shadow:inset 0 2px 0 #fff9,0 3px 0 #80592824}
+#tuitui .yearPlayer button{min-width:94px;white-space:nowrap}
+.yearPlayer b{text-align:right;color:#255356;font-size:16px;font-variant-numeric:tabular-nums}
+.yearSound{display:flex;align-items:center;gap:3px;height:43px}
+.yearSound i{height:8px;flex:1 1 auto;min-width:1px;border-radius:3px;background:#428b89}
+.yearSound i:nth-child(4n){height:18px}
+.yearSound i:nth-child(4n+2){height:28px}
+.yearSound i.heard{background:#c15526}
+.yearBook .voiceTip{background:#f4fae9;border:1px solid #b5cfad;border-radius:14px;padding:10px 15px}
+.yearBook .voiceTag{display:flex;align-items:center;gap:16px}
+.yearBook .voiceTag input{box-sizing:border-box;padding:9px 15px;border:2px solid #c98136;border-radius:13px;
+  color:#542855;background:#fffef5;width:68%;font:inherit;font-size:20px;font-weight:600}
+.yearBook .voiceTag input:focus-visible{outline:3px solid #306b80;outline-offset:2px}
+.yearBook .yearSeconds{font-size:14px;text-align:center;color:#14595a}
+@media(max-width:740px){
+ .yearBook .yearPlayer{grid-template-columns:auto 1fr}.yearSound{gap:1px}.yearPlayer b{grid-column:1/-1}
+}

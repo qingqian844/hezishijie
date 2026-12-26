@@ -538,3 +538,168 @@ test('我的2012 · 关联画稿与提交收据同进同退，结榜后撤画仍
     assert.equal(magicCount(reply.profile.inventory.items,'16010'),30);
   }finally{again.close();}
 });
+
+// Deterministic alternating test samples. No microphone or media files are used.
+function voiceYear(t,options){
+  const h=memories(t,options),{form,store}=h;
+  const clip=(count=12000,step=31)=>{
+    const bytes=Buffer.alloc(count*2);
+    for(let i=0;i<count;i++)bytes.writeInt16LE((i*step)%701-350,i*2);
+    return bytes.toString('base64');
+  };
+  const voice=(p,body)=>store.yearVoiceAction(p.account,body,p.context);
+  const record=(p,data=clip())=>form(p,'voiceSend',{clip:data,privateOnly:true});
+  const erase=(p,id)=>form(p,'voiceRemove',{id});
+  const hear=(p,what)=>({action:'listen',owner:p.account,server:p.profile().server,topic:'year',period:yearStart,...what});
+  const share=(p,id)=>form(p,'post',{voiceId:id,tag:'#我的2012#',publish:true});
+  return {...h,clip,voice,record,erase,hear,share};
+}
+test('我的2012 · 语音先存本人，确认带话题转发和通过审核后才可听，试听不写入收据',t=>{
+  const {a,b,db,filename,read,review,send,voice,record,hear,share,tick}=voiceYear(t);
+  const create=record(a),privatePost=voice(a,create),id=privatePost.receipt.id;
+  assert.equal(privatePost.autumn.number,null);
+  assert.deepEqual(read().ownVoice,{id,sent:yearStart,samples:12000});
+  assert.equal(read(b).ownVoice,null);assert.deepEqual(read(b).feed,[]);
+  assert.equal(review('list'),'');
+  assert.equal(voice(a,create).replayed,true);
+  assert.equal(voice(a,hear(a,{id})).voice.clip,create.clip);
+  assert.throws(()=>voice(b,hear(b,{id})),{code:'AUTUMN_VOICE'});
+  assert.throws(()=>send(b,share(b,id)),{code:'AUTUMN_VOICE'});
+  assert.throws(()=>voice(a,record(a)),{code:'AUTUMN_VOICE'});
+  assert.equal(read(b).number,null);
+  const forward=share(a,id);tick(15);
+  for(const x of [{tag:'我的2012'},{tag:'#我的2012# '},{topic:'happy'},{publish:false},
+    {drawingId:id},{text:'拿到一朵花'},{owner:b.account},{clip:create.clip}])
+    assert.throws(()=>send(a,{...forward,...x}));
+  const post=send(a,forward).receipt.id;
+  const pub={number:1,submitted:yearStart+15};
+  assert.equal(send(a,forward).replayed,true);
+  assert.equal(read().entries[0].voiceId,id);assert.equal(read().entries[0].voiceSamples,12000);
+  assert.deepEqual(read(b).feed,[]);
+  assert.throws(()=>voice(b,hear(b,pub)),{code:'AUTUMN_VOICE'});
+  const path=join(filename,'..','check.wav');
+  assert.match(review('list'),/语音/);
+  assert.throws(()=>review('preview',post,path+'.svg'),/wav/);
+  review('preview',post,path);assert.throws(()=>review('preview',post,path));
+  const bytes=readFileSync(path);assert.equal(statSync(path).mode&0o777,0o600);
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WAVE');
+  assert.equal(bytes.readUInt32LE(24),12000);assert.equal(bytes.readUInt32LE(40),24000);
+  assert.equal(bytes.subarray(44).toString('base64'),create.clip);
+  review('approve',post);
+  assert.deepEqual(read(b).feed,[{...pub,voiceSamples:12000,text:''}]);
+  const heard=voice(b,hear(b,pub));
+  assert.deepEqual(heard.voice,{...pub,account:b.account,server:20,period:yearStart,clip:create.clip,samples:12000});
+  assert.throws(()=>voice(b,hear(b,{...pub,submitted:yearStart})));
+  assert.throws(()=>voice(b,hear(b,{...pub,id})));
+  const rows=db.prepare('SELECT receipt FROM autumn_actions').all();
+  assert.equal(rows.length,2);
+  for(const x of rows){assert.ok(x.receipt.length<512);assert.doesNotMatch(x.receipt,/clip|pcm|voiceId|我的2012/);}
+});
+test('我的2012 · 语音的时间范围、音量、原始采样格式和本人确认逐项检查，过期或站台变化不代发',t=>{
+  const {a,b,at,clip,voice,record,send,read,erase,share}=voiceYear(t);
+  const cmd=record(a,clip(6000));
+  for(const bytes of [null,[],Buffer.alloc(24000).toString('base64'),clip(5999),clip(120001),
+    Buffer.alloc(12001,5).toString('base64'),clip(6200).slice(0,-4)+'!!!!','data:audio/wav;base64,'+clip()])
+    assert.throws(()=>voice(a,{...cmd,clip:bytes}),{code:'AUTUMN_VOICE'});
+  for(const fields of [{owner:b.account},{server:20},{topic:'inventor'},{publish:true},{privateOnly:false},
+    {requestId:''},{confirmed:false},{name:'name.wav'},{period:yearStart-1}])assert.throws(()=>voice(a,{...cmd,...fields}));
+  assert.throws(()=>send(a,cmd));assert.equal(read().ownVoice,null);
+  const id=voice(a,cmd).receipt.id;
+  assert.throws(()=>voice(a,{...cmd,clip:clip(6000,13)}),{code:'AUTUMN_CONFLICT'});
+  at(yearEnd);
+  assert.throws(()=>send(a,share(a,id)),{code:'AUTUMN_CLOSED'});
+  assert.throws(()=>send(a,{...share(a,id),period:yearEnd}),{code:'AUTUMN_VOICE'});
+  assert.throws(()=>voice(a,record(a)),{code:'AUTUMN_CLOSED'});
+  assert.equal(read().ownVoice.id,id);
+  const del=erase(a,id);a.visit('7',20);
+  assert.throws(()=>voice(a,del),{code:'AUTUMN_ROOM'});
+  const remove=erase(a,id);
+  assert.equal(voice(a,remove).autumn.ownVoice,null);assert.equal(voice(a,remove).replayed,true);
+  assert.equal(read().ownVoice,null);
+});
+test('我的2012 · 只退转发可重投，移除原语音让已通过的转发下墙，重查旧收据不能恢复',t=>{
+  const {a,b,db,at,voice,record,erase,share,send,read,form,post,hear,review,publish}=voiceYear(t);
+  const c=record(a),id=voice(a,c).receipt.id;
+  const first=send(a,share(a,id)).receipt.id;
+  assert.match(review('reject',first),/原语音/);
+  assert.deepEqual(read().entries,[]);assert.equal(read().ownVoice.id,id);
+  const second=send(a,share(a,id)).receipt.id;
+  review('approve',second);
+  assert.throws(()=>send(a,post(a)),{code:'AUTUMN_LIMIT'});
+  send(a,form(a,'withdraw',{id:second}));
+  assert.equal(read().ownVoice.id,id);
+  const cmd=share(a,id),third=send(a,cmd).receipt.id;review('approve',third);
+  const view=hear(b,{number:1,submitted:yearStart});
+  assert.ok(voice(b,view).voice.samples);
+  assert.throws(()=>voice(b,erase(b,id)));
+  const del=erase(a,id);voice(a,del);
+  assert.equal(voice(a,c).autumn.ownVoice,null);
+  assert.equal(send(a,cmd).replayed,true);
+  assert.deepEqual(read().entries,[]);assert.deepEqual(read(b).feed,[]);
+  assert.throws(()=>voice(b,view),{code:'AUTUMN_VOICE'});
+  assert.equal(db.prepare('SELECT pcm FROM year_voices').get().pcm,null);
+  assert.equal(db.prepare('SELECT count(*) n FROM year_forwards').get().n,0);
+  at(yearEnd);assert.throws(()=>publish('1'),/没有通过审核/);
+});
+test('我的2012 · 语音与关联和收据一起回滚，跨周换站撤原帖后，入选结果保留且只能领一次',t=>{
+  const {a,b,at,actors,now,filename,voice,share,record,erase,send,read,review,claim,publish,db}=voiceYear(t);
+  db.exec("CREATE TRIGGER offline BEFORE INSERT ON autumn_actions BEGIN SELECT raise(ABORT,'receipt failed');END");
+  const draft=record(a);
+  assert.throws(()=>voice(a,draft),/receipt failed/);
+  assert.equal(read().ownVoice,null);db.exec('DROP TRIGGER offline');
+  const id=voice(a,draft).receipt.id,cmd=share(a,id);
+  db.exec("CREATE TRIGGER nolink BEFORE INSERT ON year_forwards BEGIN SELECT raise(ABORT,'link failed');END");
+  assert.throws(()=>send(a,cmd),/link failed/);
+  assert.equal(read().number,null);assert.deepEqual(read().entries,[]);db.exec('DROP TRIGGER nolink');
+  const post=send(a,cmd).receipt.id;
+  at(yearEnd);assert.throws(()=>publish('1'),/待审|审完/);
+  review('approve',post);publish('1');at(yearEnd+29*day);a.visit('7',20);
+  assert.equal(read(b).feed[0].voiceSamples,12000);
+  const del=erase(a,id);
+  db.exec("CREATE TRIGGER notyet BEFORE INSERT ON autumn_actions BEGIN SELECT raise(ABORT,'try again');END");
+  assert.throws(()=>voice(a,del),/try again/);db.exec('DROP TRIGGER notyet');
+  assert.equal(read().ownVoice.id,id);
+  assert.equal(read(b).feed.length,1);
+  voice(a,del);assert.deepEqual(read(b).feed,[]);
+  const bill=claim(a),result=send(a,bill);
+  assert.equal(result.receipt.camerasAfter,30);assert.equal(result.profile.coins,5012);
+  const again=createStore({filename,now,getLiveActor:account=>actors.get(account)});
+  try{
+    const r=again.autumnTopicAction(a.account,bill,a.context);
+    assert.equal(r.replayed,true);assert.equal(r.profile.coins,5012);assert.equal(r.autumn.ownVoice,null);
+    assert.throws(()=>again.autumnTopicAction(a.account,claim(a),a.context),{code:'AUTUMN_TAKEN'});
+    assert.equal(again.yearVoiceAction(a.account,del,a.context).replayed,true);
+  }finally{again.close();}
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+test('我的2012 · 只有语音专用请求可发送十秒采样，并发重试只存一份，不通知其他角色',async t=>{
+  const h=voiceYear(t),{a,b,store,db,clip,record,share,hear,review,erase}=h;
+  const changed=[],call=await activityApi(t,h,{onProfile:p=>changed.push(p.revision)});
+  const voice=(p,body)=>call(p,'tuitui/voice/action',body);
+  const action=(p,body)=>call(p,'tuitui/autumn/action',body);
+  for(const p of [a,b]){
+    const {scene,server}=p.profile();
+    Object.assign(p.context,store.createSession(p.account));p.visit(scene,server);
+  }
+  const cmd=record(a,clip(120000));
+  assert.equal((await action(a,cmd)).status,413);
+  assert.equal((await voice(a,{...cmd,clip:'a'.repeat(325000)})).status,413);
+  assert.equal((await voice(a,{...cmd,privateOnly:false})).status,400);
+  assert.equal((await voice(b,cmd)).status,409);
+  const values=await Promise.all([voice(a,cmd),voice(a,cmd)]);
+  assert.equal(values.filter(v=>v.replayed).length,1);
+  assert.equal(values.filter(v=>v.status===200).length,2);
+  const id=values[0].receipt.id;
+  assert.equal(db.prepare('SELECT count(*) n FROM year_voices').get().n,1);
+  assert.equal((await voice(b,hear(b,{id}))).status,409);
+  const forward=share(a,id);
+  assert.equal((await voice(a,forward)).status,400);
+  const result=await action(a,forward);
+  assert.equal(result.status,200);
+  const pub=hear(b,{number:1,submitted:yearStart});
+  assert.equal((await voice(b,pub)).status,409);
+  review('approve',result.receipt.id);
+  assert.equal((await voice(b,pub)).voice.clip,cmd.clip);
+  assert.equal((await voice(a,erase(a,id))).status,200);
+  assert.equal((await voice(b,pub)).status,409);assert.deepEqual(changed,[]);
+});

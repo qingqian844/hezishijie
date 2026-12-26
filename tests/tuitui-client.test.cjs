@@ -37,6 +37,7 @@ function book(){
       return ()=>{};
     }
   }};
+  vm.runInNewContext(readFileSync(base+'year-voice.js','utf8'),{window:win,document:doc,atob,btoa});
   vm.runInNewContext(readFileSync(base+'autumn-topic.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'family-topic.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'sports-topics.js','utf8'),{window:win,document:doc});
@@ -510,4 +511,67 @@ test('我的2012 · 原画状态与作者、话题、笔迹、公开字段或回
   g.click('用涂鸦投稿');g.e.ttInventor.onclick();
   await g.resolve({account:own.account,drawings:[x]});await g.resolve({autumn:inventorView()});
   assert.ok(!g.get('预览这幅画'));assert.ok(g.get('写下发明'));
+});
+const voiceNote=()=>({id:randomUUID(),samples:24000,sent:yearStart+12});
+async function messageBook(ownVoice,more={}){
+  const g=book();await g.open();g.e.ttYear.onclick();await g.resolve({autumn:yearView({ownVoice,...more})});return g;
+}
+test('我的2012 · 原语音和转发分开确认，必须输入完整话题，转发重试不带原音或文字草稿',async()=>{
+  const voice=voiceNote(),g=await messageBook(voice);
+  const text=g.all().find(el=>el.nodeName==='textarea');
+  text.value='另一篇草稿';text.oninput();g.click('我的语音');g.click('转发语音');
+  const field=()=>g.all().find(n=>n.nodeName==='input'&&n['aria-label']==='转发话题');
+  const tag=field();
+  tag.value='我的2012';g.click('预览转发');
+  assert.match(g.e.ttNotice.textContent,/完整输入/);
+  const before=g.calls.length;
+  tag.value='#我的2012#';g.click('预览转发');g.click('取消转发');g.click('返回文字稿');
+  assert.equal(g.all().find(el=>el.nodeName==='textarea').value,'另一篇草稿');
+  g.click('我的语音');g.click('转发语音');field().value='#我的2012#';g.click('预览转发');
+  assert.equal(g.calls.length,before);g.click('同意公开并转发');
+  const cmd=g.calls.at(-1).body;
+  assert.equal(cmd.voiceId,voice.id);assert.equal(cmd.tag,'#我的2012#');
+  assert.ok(cmd.publish&&cmd.confirmed&&!('clip'in cmd||'text'in cmd||'drawingId'in cmd));
+  await g.reject(Error('回复丢失'));g.click('核对原收据');assert.deepEqual(g.calls.at(-1).body,cmd);
+  const id=randomUUID(),at=yearStart+37;
+  const entry={id,submitted:at,state:'pending',voiceId:voice.id,voiceSamples:voice.samples,text:''};
+  const receipt={id,at,server:20,topic:'year',period:yearStart,changed:false,action:'post',requestId:cmd.requestId};
+  await g.resolve({receipt,replayed:true,autumn:yearView({number:1,ownVoice:voice,entries:[entry]})});
+  assert.ok(g.get('撤回转发'));
+  g.click('撤回转发');g.click('保留转发');g.click('我的语音');g.click('移除原语音');
+  g.click('保留语音');g.click('移除原语音');g.click('确定移除');
+  const req=g.calls.at(-1);assert.equal(req.path,'/api/tuitui/voice/action');
+  assert.equal(req.body.id,voice.id);assert.equal(req.body.action,'voiceRemove');
+  await g.resolve({autumn:yearView({number:1,ownVoice:null}),receipt:{...receipt,id:voice.id,
+    action:'voiceRemove',requestId:req.body.requestId},replayed:false});
+  assert.ok(g.get('发语音'));assert.equal(g.e.ttNotice.textContent,'已移除原语音');
+});
+test('我的2012 · 不展示错误时长、错配原帖、混合图文或带私人信息的公开语音',async()=>{
+  const voice=voiceNote(),submitted=yearStart+18,ownVoice=voice;
+  const entry={id:randomUUID(),submitted,state:'approved',voiceId:voice.id,voiceSamples:voice.samples,text:''};
+  const item={number:1,submitted,voiceSamples:voice.samples,text:''};
+  for(const options of [{ownVoice:{...voice,samples:120001}},{ownVoice:{...voice,sent:yearStart-1}},
+      {ownVoice:{...voice,clip:'private'}},{entries:[entry]},{ownVoice,entries:[{...entry,voiceId:randomUUID()}]},
+      {ownVoice,entries:[{...entry,voiceSamples:6000}]},{ownVoice,entries:[{...entry,drawing:painted().lines}]},
+      ...[{text:'冒名'},{voiceId:voice.id},{account:own.account},{clip:'private'},{voiceSamples:10}].map(x=>({feed:[{...item,...x}]}))]){
+    const g=await messageBook(null,{number:1,...options});
+    assert.ok(g.get('重读本期'));assert.ok(!g.get('播放'));
+  }
+});
+test('我的2012 · 话题墙按需取语音，重读和切页忽略已离开的回复，校验编号与采样数',async()=>{
+  const row={number:7,submitted:yearStart+18,voiceSamples:12000,text:''};
+  const g=await messageBook(null,{feed:[row]});
+  g.click('话题墙');g.click('听 7 号的语音');
+  assert.equal(g.calls.length,2);
+  g.click('播放');const {body,path}=g.calls.at(-1);
+  assert.equal(path,'/api/tuitui/voice/action');assert.equal(body.action,'listen');
+  assert.equal(body.number,7);assert.equal(body.submitted,row.submitted);assert.ok(!('id'in body));
+  const bad={voice:{account:own.account,server:20,period:yearStart,number:8,submitted:row.submitted,samples:12000,clip:'1234'}};
+  await g.resolve(bad);assert.match(g.e.ttNotice.textContent,/不一致/);
+  g.click('播放');g.click('返回话题墙');await g.resolve(bad);
+  assert.equal(g.e.ttNotice.textContent,'');assert.ok(g.get('年终回忆墙'));
+  g.click('听 7 号的语音');g.click('播放');g.e.ttAutumn.onclick();
+  await g.resolve(bad);await g.resolve({autumn:happy()});
+  assert.ok(!g.get('播放'));g.e.ttYear.onclick();await g.resolve({autumn:yearView()});
+  assert.ok(g.get('发语音'));assert.equal(g.e.ttNotice.textContent,'');
 });

@@ -1,5 +1,6 @@
 // 5068 gl/116278, news/114356 and gl/121168. Replays use Beijing time.
 // Local review is required before a post appears on a topic wall.
+import {checkVoiceRequest,voiceInPost,voiceSchema,yearVoices,yearTag} from './tuitui-voice.mjs';
 import {checkDrawing} from './studio-sketches.mjs';
 import {randomUUID,createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
@@ -43,6 +44,9 @@ function validate(body){
       if(body.topic==='year'&&Object.hasOwn(body,'drawingId')){
         if(typeof body.drawingId!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(body.drawingId))invalid();
         keys.push('drawingId','publish');
+      }else if(body.topic==='year'&&Object.hasOwn(body,'voiceId')){
+        if(!uuid(body.voiceId)||body.tag!==yearTag)invalid();
+        keys.push('voiceId','tag','publish');
       }else keys.push('text','publish');
     }
     else if(body.action==='withdraw'){if(!uuid(body.id))invalid();keys.push('id');}
@@ -51,7 +55,7 @@ function validate(body){
   if(keys.length!==Object.keys(body).length||keys.some(k=>!Object.hasOwn(body,k)))invalid();
   if(body.action!=='post')return body;
   if(body.publish!==true)fail('CONSENT','请先确认按本期编号展示投稿。',400);
-  if(Object.hasOwn(body,'drawingId'))return body;
+  if(Object.hasOwn(body,'drawingId')||Object.hasOwn(body,'voiceId'))return body;
   const line=body.text;
   if(typeof line!=='string'||line.length>200||/[\p{Cc}\p{Cs}\p{Cf}<>\u2028\u2029]/u.test(line))
     fail('TEXT','请写一行文字。',400);
@@ -120,6 +124,8 @@ function showEntry(db,row,mine){
   const {id,...summary}=row;
   const entry=mine?row:summary;
   if(row.text!=='')return entry;
+  const voice=voiceInPost(db,id);
+  if(voice)return {...entry,voiceSamples:voice.samples,...(mine?{voiceId:voice.id}:{})};
   const {drawingId,drawing}=readYearDrawing(db,id);
   return mine?{...entry,drawingId,drawing}:{...entry,drawing};
 }
@@ -198,6 +204,8 @@ function grant(profile,prize,reserved){
 
 export function createAutumnTopics({db,requireProfile,persist,transaction,getLiveActor,now,isDeploymentDraining,reserved}){
   schema(db);
+  voiceSchema(db);
+  const voices=yearVoices(db);
   const authors=db.prepare('SELECT id,number FROM autumn_authors WHERE account=? AND topic=? AND period=?');
   const register=db.prepare(`INSERT INTO autumn_authors(account,topic,period,number)
     SELECT ?,?,?,coalesce(max(number),0)+1 FROM autumn_authors WHERE topic=? AND period=?`);
@@ -237,6 +245,9 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
     for(const x of past.all(topic,active.start))dates.set(x.period,{period:x.period,finished:true});
     for(const x of history.all(account,topic,active.start))
       dates.set(x.period,{period:x.period,finished:x.finished!==null,unclaimed:!!x.prize&&!x.claim});
+    if(topic==='year'){
+      for(const x of voices.history(account,active.start))if(!dates.has(x.period))dates.set(x.period,x);
+    }
     if(!dates.has(period))fail('DATE','没有这期的投稿或公告。');
     const final=published.get(topic,period),finished=final?.finished??null;
     return {account,server,topic,period,end:round.end,now:time,current:active.start,annual:round.annual,
@@ -244,19 +255,31 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
       number:author?.number??null,entries:author?entries.all(author.id).map(e=>showEntry(db,e,true)):[],rejected:author?rejected.get(author.id).n:0,
       dates:[...dates.values()].sort((a,b)=>b.period-a.period),page,pages,feed:feed.all(topic,period,(page-1)*4).map(e=>showEntry(db,e,false)),
       ...standings(topic,final),
+      ...(topic==='year'?{ownVoice:voices.own(account,period)}:{}),
       result:row?{total:row.total,prize:JSON.parse(row.prize),claim:row.claim?JSON.parse(row.claim):null}:null};
   }
   function getAutumnTopic(account,ctx){
     return {autumn:view(current(account,ctx),now())};
   }
   function autumnTopicAction(account,body,ctx){
-    const input=validate(body),{topic,period,action,requestId,owner,server}=input;
+    return execute(account,validate(body),ctx);
+  }
+  function yearVoiceAction(account,body,ctx){
+    const input=checkVoiceRequest(body);
+    if(input.action==='listen')return voices.listen(current(account,ctx),input);
+    return execute(account,input,ctx);
+  }
+  function execute(account,input,ctx){
+    const {topic,period,action,requestId,owner,server}=input;
     if(action==='current')return {autumn:view(current(account,ctx),now(),topic)};
     if(action==='read')return {autumn:view(current(account,ctx),now(),topic,period,input.page)};
     const key=requestId.toLowerCase().replaceAll('-','');
     // Keep earlier text and award receipts replayable, including undelivered replies.
     const picture=action==='post'&&topic==='year'&&Object.hasOwn(input,'drawingId');
-    const hash=digest([topic,period,action,owner,server,input.id,picture?{drawingId:input.drawingId}:input.text]);
+    const forward=action==='post'&&topic==='year'&&Object.hasOwn(input,'voiceId');
+    const content=picture?{drawingId:input.drawingId}:forward?{voiceId:input.voiceId,tag:input.tag}:
+      action==='voiceSend'?input.clip:input.text;
+    const hash=digest([topic,period,action,owner,server,input.id,content]);
     return transaction(()=>{
       const p=current(account,ctx),time=now();
       if(owner!==account||server!==p.server)fail('ROOM','站台或账号有变，请重新确认。');
@@ -270,9 +293,16 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
       if(isDeploymentDraining?.())fail('PAUSE','正在更新，请稍后再试。',503);
       let author=authors.get(account,topic,period);
       const r={topic,period,action,requestId,server,at:time,changed:false};
-      if(action==='post'){
+      if(action==='post'||action==='voiceSend'){
         const active=autumnPeriod(topic,time);
         if(period!==active.start||!active.open||published.get(topic,period))fail('CLOSED','本期已截稿，请查看新一期。');
+      }
+      if(action==='voiceSend'){
+        r.id=voices.send(account,period,time,input.bytes);
+      }else if(action==='voiceRemove'){
+        voices.remove(account,period,input.id);
+        r.id=input.id;
+      }else if(action==='post'){
         if(!author){
           register.run(account,topic,period,topic,period);
           author=authors.get(account,topic,period);
@@ -291,6 +321,9 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
           checkDrawing(JSON.parse(work.content));
           send.run(r.id,author.id,time,'');
           attach.run(r.id,input.drawingId);
+        }else if(forward){
+          send.run(r.id,author.id,time,'');
+          voices.forward(account,period,time,input.voiceId,r.id);
         }else send.run(r.id,author.id,time,input.text);
       }else if(action==='withdraw'){
         if(!author||withdraw.run(input.id,author.id).changes!==1)
@@ -314,5 +347,5 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
       return reply(r,false);
     });
   }
-  return {getAutumnTopic,autumnTopicAction};
+  return {getAutumnTopic,autumnTopicAction,yearVoiceAction};
 }

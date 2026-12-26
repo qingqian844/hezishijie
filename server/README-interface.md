@@ -1829,3 +1829,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - POST /api/tuitui/autumn/action 的 year 话题在 post 时二选一提交 text 或 drawingId。同一轮文字和涂鸦合计一篇。沿用 owner、server、period、requestId、confirmed=true、publish=true。选画沿用 /api/mood-bread/drawings，提交时重查本人画室原作、栏目、审核状态和笔迹。不得直接传入笔迹、示范画、待审画或他人的作品。
 - 本人 entries 的涂鸦含 drawingId 和 drawing，text 为空串。话题墙 feed 只发 number、submitted、空串 text 和 drawing，收据不含原作编号、文字和笔迹。沿用文字稿和领奖请求原有的核对方式。投稿时仅把两条记录的关联存入 autumn_drawings。
 - scripts/review-autumn-topic.mjs 的 preview 对涂鸦使用站点目录以外的新 .svg 文件。与画室共用笔迹预览，评审需单独确认。只撤回或退回推推稿时解除关联，原作不变。原作撤下、退回、移除或内容变更会一并撤下相关推推稿。未公布的稿件随之失去资格，已公布的结果和领取记录保留。
+
+### 年终语音原帖和转发（第 619 批）
+
+- POST /api/tuitui/voice/action 仅用于 year 话题。带上 period、owner、server，写入另需 requestId 和 confirmed=true。voiceSend 还需 privateOnly=true 及 clip。浏览器明确确认后才发出单声道 12 kHz、16 位小端有符号 PCM 的标准 Base64。允许 6000 至 120000 个采样。客户端限制原文件 3 MB、单声道或双声道，取两个声道的平均值。服务端拒绝过短、过长、近乎静音或格式有误的采样。原始文件、文件名和录音附带信息不入库。
+- 原帖保存在 year_voices。本人查看年终话题时，ownVoice 只返回本期语音的 id、sent 和 samples。用 listen 加 id 取本人语音，听公开转发则用 listen 加 number、submitted，当场检查该期、本人原帖关联及审核状态。墙上只有 voiceSamples、number、submitted 和空串 text，播放结果无原作者账号和私有编号。已载入设备的声音无法追溯收回。
+- POST /api/tuitui/autumn/action 的 post 现在可带 voiceId、tag 和 publish=true 发起转发，tag 必须为「#我的2012#」，与 text 和 drawingId 互斥。转发复用原有话题编号、评审及结算。scripts/review-autumn-topic.mjs 的 preview 为语音生成站点外的新 .wav 文件。退稿或 withdraw 仅解除 year_forwards 关联。用 voiceRemove 加原帖 id 移除采样并撤下相关转发。重放同一请求只查原收据，不能恢复已撤下的声音。
