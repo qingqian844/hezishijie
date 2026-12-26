@@ -12,7 +12,7 @@ canvas{display:block;background:white;width:100%;height:auto}
 #grid canvas{aspect-ratio:4/3}
 
 #controls{top:106px;gap:6px}
-#tools{gap:5px}
+#tools{gap:4px}
 #tools button{padding-block:4px}
 #tools #spring{color:#563423;letter-spacing:1px;background:linear-gradient(#fff9cf,#ffbcae);box-shadow:inset 0 -3px #d97959,0 2px 2px #75441933}
 #spring:before,#spring:after{content:"✿";font-size:18px;margin-inline:8px;color:#cb4952}
@@ -90,7 +90,7 @@ canvas{display:block;background:white;width:100%;height:auto}
 #after:has(#designPrize:not([hidden])){gap:6px}
 #after:has(#designPrize:not([hidden])) #caption{margin:4px 0;line-height:1.45}
 
-/* Share the drawing paper and brushes, leave all three events visible. */
+/* 画室专题共用笔迹与画纸。 */
 #tools .projects button{min-width:0;font-size:15px;padding-inline:0}
 #tools .projects #spring:before{content:none;margin:0}
 #princessEvent,#princessTopic{color:#842747;background:linear-gradient(#fff9ed,#ffbeca);box-shadow:inset 0 -3px #eb839a}
@@ -123,3 +123,42 @@ canvas{display:block;background:white;width:100%;height:auto}
 #princessState{font-size:15px}
 #after:has(#princessPrize:not([hidden])){gap:7px}
 #after:has(#princessPrize:not([hidden])) #caption{margin:5px 0;font-size:16px;line-height:1.5}
+
+/* 感恩盒帽。日期由画室返回，展签沿用原有帽子图。 */
+#tools .projects{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#tools .projects button{font-size:16px;line-height:1.2}
+#controls:has(#tools:not([hidden])){top:101px;gap:4px}
+#tools .preview{height:36px}
+#tools .colors{gap:4px 10px;padding-block:1px}
+#thanksEvent,#thanksTopic{color:#633302;background:linear-gradient(#fff6c9,#ffbd58);box-shadow:inset 0 -3px #d97a2e}
+#thanksEvent[aria-pressed=true],#thanksTopic[aria-pressed=true]{color:white;background:linear-gradient(#c24a30,#962d1e);box-shadow:inset 0 -3px #721d14}
+#thanksTopic{width:100%;margin-top:9px}
+#thanksHint{text-align:center;margin:10px 0;padding:12px;border-radius:15px;background:#ffefc9}
+#thanksHint p{font-size:16px;line-height:1.5;margin:7px 0 10px}
+#thanks{
+  height:100%;text-align:center;position:relative;border-radius:14px;border:5px solid #813b16;
+  background:radial-gradient(ellipse at center,#fffaf1 20%,#fff0bf 67%,#ffd083);
+  box-shadow:inset 0 0 0 4px #fff1bf;overflow:hidden;color:#67301a
+}
+#thanks .trim{background:repeating-linear-gradient(-50deg,#a73322 0 18px,#fff9de 18px 33px,#f4ae40 33px 38px,#fff9de 38px 53px);height:14px;margin-bottom:18px}
+#thanks .anniversary{font-size:16px;color:#fff6d7;background:#9c3223;padding:5px 20px;border-radius:21px}
+#thanks h1{font-size:35px;letter-spacing:3px;text-shadow:0 2px #fff;color:#972c17;margin:13px auto 4px}
+#thanks p{margin:4px 0}
+#thanks .winner{display:flex;align-items:center;justify-content:center;gap:9px;text-align:left;
+  width:551px;margin:11px auto 10px;height:147px;background:linear-gradient(115deg,#ffdc94,#fff8d9);
+  border:2px solid #df9746;box-shadow:inset 0 0 0 3px #fff3c9,0 3px #bd6b1538;border-radius:15px}
+#thanks .winner strong{font-size:25px;letter-spacing:3px;color:#912a1b}
+#thanks .winner b{font-size:15px;padding:2px 10px;border-radius:10px;background:#b6392c;color:white;vertical-align:3px}
+#thanks .winner p{font-size:17px;line-height:1.5}
+#thanks .itinerary{width:616px;margin:12px auto 7px;padding:7px 10px;background:#fffaf0;border:2px dashed #c98843;border-radius:17px}
+#thanksPhase{color:#8e3518}
+#thanks .itinerary p{font-size:17px;margin:3px 0}
+#thanks small{font-size:15px}
+#thanks .actions{display:flex;gap:14px;justify-content:center;margin-top:14px}
+#thanks .actions button{min-width:149px;height:45px}
+#thanksPanel{display:grid;gap:7px;padding:9px;background:#fff0ce;border:2px solid #a3511d;border-radius:15px}
+#thanksScore{color:#9e301d}
+#thanksState{font-size:15px;line-height:1.4}
+#after:has(#thanksPanel:not([hidden])){gap:6px}
+#after:has(#thanksPanel:not([hidden])) #caption{line-height:1.35;margin:2px 0}
+#grid .thanks-label{display:block;white-space:pre-line;line-height:1.32;font-size:15px}

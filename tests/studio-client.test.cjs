@@ -30,7 +30,7 @@ function open(hash='',channel='paint'){
   const root={parent:host,BoxAPI:{request:(url,opts)=>new Promise((resolve,reject)=>{requests.push({url,...opts});replies.push({resolve,reject});})},
     addEventListener:(type,fn)=>events[type]=fn,removeEventListener:type=>delete events[type]};
   const document={body:new Node(),getElementById:id=>ids[id],createElement:()=>new Node(),querySelectorAll:()=>[]};
-  vm.runInNewContext(channel==='reader'?read('reader.js'):read('studio.js')+'\n'+(channel==='paint'?read('art-kit.js')+'\n'+read('strokes.js')+'\n'+read('doodle.js'):read('story.js')),{window:root,document,AbortController,location:{hash},crypto:require('node:crypto').webcrypto});
+  vm.runInNewContext(channel==='reader'?read('reader.js'):read('studio.js')+'\n'+(channel==='paint'?read('thanks.js')+'\n'+read('art-kit.js')+'\n'+read('strokes.js')+'\n'+read('doodle.js'):read('story.js')),{window:root,document,AbortController,location:{hash},crypto:require('node:crypto').webcrypto});
   const point=(type,x,y,options={})=>ids.cavs.listeners[type]({type,clientX:x,clientY:y,pointerId:1,button:0,preventDefault(){},...options});
   const reply=async data=>{replies.shift().resolve({...owner,channel,...data});await tick();};
   return {ids,events,requests,point,reply,commands,adopted,host,owner,downloads,fail:async()=>{replies.shift().reject(Error('已断开'));await tick();}};
@@ -641,4 +641,80 @@ test('十月涂鸦赛 · 33 号站台确认领奖，核对双份奖励、错回�
   assert.deepEqual(adopted,[profile]);assert.match(ids.notice.textContent,/没有重复/);
   assert.equal(ids.collectPrincess.textContent,'去背包看魔法棒');ids.collectPrincess.click();ids.yes.click();
   assert.equal(out.at(-1).rule,'princessPrize');assert.equal(out.at(-1).target.server,33);assert.equal(out.at(-1).destination,'princessWand');
+});
+
+const harvestStart=Date.parse('2012-10-25T00:00:00+08:00');
+const harvest={start:harvestStart,end:harvestStart+14*86400000,resultsAt:harvestStart+20*86400000+60000,
+  hatAt:harvestStart+28*86400000,next:harvestStart+28*86400000,annual:true};
+function gratitudeCard(data={}){
+  return {id:'star-hat',topic:'thanks',hatName:'夜空星',title:'星星的作品',submittedAt:harvestStart,mine:false,state:'approved',
+    content:[['#382910',5,360,270]],thanks:{...harvest,serverTime:harvest.end,ballot:'open',votes:0},...data};
+}
+test('感恩盒帽 · 海报核对期次，切赛保留笔迹，名称和参赛确认缺一不可，断线不改编号',async()=>{
+  const {ids,point,requests,reply,fail,adopted,owner}=open();
+  point('pointerdown',235,215);point('pointerup',235,215);
+  ids.thanksEvent.click();await reply({round:{...harvest,next:harvest.end},serverTime:harvestStart});
+  assert.match(ids.notice.textContent,/记录不符/);assert.equal(ids.thanks.hidden,true);
+  ids.thanksEvent.click();await reply({round:harvest,serverTime:harvestStart});
+  assert.match(ids.thanksDates.textContent,/2012.10.25 至 2012.11.07/);
+  ids.joinThanks.click();assert.equal(ids.submit.textContent,'投稿感恩盒帽');
+  ids.hatEvent.click();ids.startHat.click();assert.equal(ids.submit.textContent,'投稿奥运盒帽');
+  ids.thanksEvent.click();await reply({round:harvest,serverTime:harvestStart});
+  ids.joinThanks.click();ids.submit.click();assert.equal(ids.springOpt.hidden,true);assert.equal(ids.naming.hidden,false);
+  ids.hatName.value='?!';ids.yes.click();assert.equal(requests.length,3);
+  assert.equal(ids.hatName.attrs['aria-invalid'],'true');
+  ids.hatName.value=' 夜空星 ';ids.hatName.oninput();
+  assert.match(ids.hatAdvice.textContent,/3 \/ 12 字/);assert.equal(ids.hatName.attrs['aria-invalid'],'false');
+  ids.no.click();assert.equal(requests.length,3);
+  ids.submit.click();ids.yes.click();
+  const b=requests.at(-1).body;
+  assert.equal(b.topic,'thanks');assert.equal(b.hatName,'夜空星');assert.equal(b.period,harvestStart);
+  assert.equal(b.marker,undefined);assert.deepEqual(JSON.parse(JSON.stringify(b.content)),gratitudeCard().content);
+  await fail();ids.submit.click();ids.yes.click();
+  assert.equal(requests.at(-1).body.requestId,b.requestId);
+  const work=gratitudeCard({mine:true,state:'pending',title:'我的作品'});
+  await reply({work:{...work,hatName:'他人的作品'},replayed:true,profile:owner});
+  assert.equal(adopted.length,0);assert.match(ids.notice.textContent,/记录不符/);
+  ids.submit.click();ids.yes.click();await reply({work,replayed:true});
+  assert.match(ids.notice.textContent,/原投稿/);assert.match(ids.caption.textContent,/夜空星/);
+  assert.equal(ids.voteThanks.hidden,true);assert.equal(ids.hatName.value,'');
+  ids.return.click();assert.equal(requests.at(-1).body.mine,true);assert.equal(requests.at(-1).body.topic,'thanks');
+  await reply({topic:'thanks',works:[work],page:1,pages:1,mine:true});
+  ids.back.click();assert.equal(ids.submit.textContent,'投稿到展示墙');
+});
+test('感恩盒帽 · 展厅从海报进入，取消和重复点击都不投，核对画稿、时间和回执后才报成功',async()=>{
+  const {ids,requests,reply,fail,adopted,owner}=open();
+  const w=gratitudeCard();
+  ids.thanksEvent.click();await reply({round:harvest,serverTime:harvest.end});
+  assert.ok(ids.joinThanks.disabled);assert.equal(ids.showThanks.textContent,'去投票');
+  ids.showThanks.click();assert.equal(requests.at(-1).body.topic,'thanks');
+  await reply({topic:'thanks',works:[w],page:1,pages:1,mine:false});
+  assert.equal(ids.thanksHint.hidden,false);ids.grid.children[0].click();await reply({work:w});
+  assert.equal(ids.voteThanks.hidden,false);
+  ids.voteThanks.click();assert.match(ids.checkNote.textContent,/夜空星/);ids.no.click();assert.equal(requests.length,3);
+  const cast=()=>{ids.voteThanks.click();ids.yes.click();};
+  cast();ids.yes.click();assert.equal(requests.length,4);
+  assert.deepEqual(JSON.parse(JSON.stringify(requests.at(-1).body)),{action:'voteThanks',confirmed:true,id:w.id,period:harvestStart});
+  await fail();assert.match(ids.notice.textContent,/断开/);
+  const work={...w,thanks:{...w.thanks,ballot:'here',votes:1}},receipt={id:w.id,period:harvestStart,votedAt:harvest.end};
+  const success={work,receipt,replayed:true};
+  for(const wrong of [{profile:owner},{work:{...work,id:'other'}},{work:{...work,content:[]}},
+    {receipt:{...receipt,votedAt:harvest.resultsAt}},{work:{...work,thanks:{...work.thanks,votes:0}}}]){
+    cast();await reply({...success,...wrong});assert.match(ids.notice.textContent,/记录不符/);
+    assert.equal(ids.voteThanks.hidden,false);assert.equal(adopted.length,0);
+  }
+  cast();await reply(success);assert.match(ids.notice.textContent,/没有重复/);
+  assert.equal(ids.voteThanks.hidden,true);assert.match(ids.thanksScore.textContent,/1 票/);
+  const n=requests.length;cast();assert.equal(requests.length,n);
+});
+test('感恩盒帽 · 本人、已投其他作品、收稿中和公示后均不能点投票',async()=>{
+  for(const v of [{mine:true},{ballot:'used'},{serverTime:harvestStart},{serverTime:harvest.resultsAt}]){
+    const {ids,requests,reply}=open('#gallery');
+    const w=gratitudeCard(),work={...w,mine:!!v.mine,thanks:{...w.thanks,...v}};
+    await reply({works:[work],mine:false,page:1,pages:1});
+    ids.grid.children[0].click();await reply({work});assert.equal(ids.voteThanks.hidden,true);
+    ids.voteThanks.click();ids.yes.click();assert.equal(requests.length,2);
+    ids.refreshThanks.click();await reply({work:{...work,hatName:'另一顶'}});
+    assert.match(ids.notice.textContent,/记录不符/);assert.match(ids.caption.textContent,/夜空星/);
+  }
 });

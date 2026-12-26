@@ -179,10 +179,11 @@
         doc.addEventListener('focusin',changed);doc.addEventListener('focusout',changed);current.editors.set(doc,binding);
       }
     }
+    // 调节画笔粗细时不用弹键盘，WebKit 仍可能滚动画板外框。
     function editing(){
       const chain=[];
       try{
-        const selector='input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]),textarea,[contenteditable="true"]';
+        const selector='input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,[contenteditable="true"]';
         const outer=document.activeElement;
         if(outer&&outer!==frame&&outer!==document.body&&outer!==document.documentElement)return !!(outer.isContentEditable||outer.matches?.(selector));
         let current=frame.contentDocument;const seen=new Set();

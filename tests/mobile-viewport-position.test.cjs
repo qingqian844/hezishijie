@@ -15,7 +15,7 @@ class Element extends Events{
   setAttribute(key,value){this.attributes[key]=String(value);}
   getAttribute(key){return this.attributes[key]??null;}
   querySelector(selector){for(const child of this.children){if(selector.startsWith('#')?child.id===selector.slice(1):child.tagName===selector.toUpperCase())return child;const nested=child.querySelector(selector);if(nested)return nested;}return null;}
-  matches(selector){return selector.includes('input')&&this.tagName==='INPUT'&&!['button','submit','checkbox','radio','range','color','file','reset','hidden'].includes(this.type||'text')||selector.includes('textarea')&&this.tagName==='TEXTAREA'||selector.includes('contenteditable')&&this.isContentEditable;}
+  matches(selector){return selector.includes('input')&&this.tagName==='INPUT'&&!selector.includes(':not([type="'+(this.type||'text')+'"])')||selector.includes('textarea')&&this.tagName==='TEXTAREA'||selector.includes('contenteditable')&&this.isContentEditable;}
   focus(){this.focusCalls++;this.ownerDocument.activeElement=this;}
   blur(){this.blurCalls++;this.ownerDocument.activeElement=this.ownerDocument.body;}
 }
@@ -54,6 +54,19 @@ test('focus retains the input and browser pan while editing; focusout restores o
 
 test('focused nested same-origin fields and inherited contenteditable are never forcibly scrolled or blurred',()=>{
   for(const kind of ['input','textarea','contenteditable','plaintext-only','inherited']){const e=harness(),nested=e.first.doc.createElement('iframe'),doc=new Document(),active=doc.createElement(kind==='input'||kind==='textarea'?kind:'span');if(!['input','textarea'].includes(kind))active.isContentEditable=true;doc.body.appendChild(active);doc.activeElement=active;nested.contentDocument=doc;e.first.doc.body.appendChild(nested);e.first.doc.activeElement=nested;e.document.activeElement=e.frame;moveRoot(e.first,0,112);e.first.win.emit('scroll');e.flush();assert.equal(e.first.win.scrollY,112,kind);assert.equal(e.childScrolls.length,0,kind);assert.equal(active.blurCalls,0);assert.equal(active.focusCalls,0);}
+});
+
+test('横屏画室调粗细后恢复外框的 56 像素偏移，保留滑杆焦点、数值和画纸',()=>{
+  const e=harness(),nested=e.first.doc.createElement('iframe'),doc=new Document(),input=doc.createElement('input');
+  input.type='range';input.value='18';doc.body.appendChild(input);doc.activeElement=input;
+  nested.contentDocument=doc;e.first.doc.body.appendChild(nested);e.first.doc.activeElement=nested;e.document.activeElement=e.frame;
+  const picture=doc.createElement('canvas');doc.body.appendChild(picture);
+  e.wrapper.scrollTop=56;e.wrapper.emit('scroll');e.flush();
+  assert.equal(e.wrapper.scrollTop,0);assert.equal(doc.activeElement,input);assert.equal(input.blurCalls,0);
+  assert.equal(input.value,'18');assert.equal(picture.parentNode,doc.body);completeCanvas(e);
+  input.type='text';e.wrapper.scrollTop=56;e.wrapper.emit('scroll');e.flush();
+  assert.equal(e.wrapper.scrollTop,56);assert.equal(input.blurCalls,0);
+  doc.activeElement=doc.body;doc.emit('focusout');e.flush();assert.equal(e.wrapper.scrollTop,0);
 });
 
 test('a focused nested document blur restores the idle canvas without needing a VisualViewport event and cleans its listeners',()=>{

@@ -2746,7 +2746,7 @@
   window.addEventListener('message',e=>{
     if(e.origin===location.origin&&e.source&&e.source===feedbackSheet?.frame.contentWindow&&e.data?.type==='box-world:feedback-close')closeFeedback();
   });
-  const drawingUrl='canvas/paint/index.html?v=video-608';
+  const drawingUrl='canvas/paint/index.html?v=video-613';
   function drawingDesk(mode,label){
     return openYinweiFrame(drawingUrl+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }

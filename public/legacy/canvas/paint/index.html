@@ -6,13 +6,14 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>画室 · 涂鸦板</title>
   <link rel="stylesheet" href="studio.css?v=video-109">
-  <link rel="stylesheet" href="paint.css?v=video-608">
+  <link rel="stylesheet" href="paint.css?v=video-613">
   <script defer src="../../local-audio.js"></script>
   <script defer src="../../local-api.js"></script>
-  <script defer src="studio.js?v=video-608"></script>
+  <script defer src="thanks.js?v=video-613"></script>
+  <script defer src="studio.js?v=video-613"></script>
   <script defer src="art-kit.js?v=video-286"></script>
   <script defer src="strokes.js?v=video-218"></script>
-  <script defer src="doodle.js?v=video-608"></script>
+  <script defer src="doodle.js?v=video-613"></script>
 </head>
 <body>
   <div id="controls">
@@ -24,6 +25,7 @@
         <button id="spring" title="我为春天上个色" aria-label="春日填色 · 我为春天上个色" aria-controls="kit" aria-expanded="false">春日填色</button>
         <button id="hatEvent" aria-controls="contest">奥运盒帽</button>
         <button id="princessEvent" aria-controls="princess" aria-label="十月涂鸦赛">十月画赛</button>
+        <button id="thanksEvent" aria-controls="thanks" aria-label="感恩盒帽设计大赛">感恩盒帽</button>
       </div>
       <div class="colors">
         <button data-ink="#442f20" aria-label="黑色"></button>
@@ -48,6 +50,12 @@
       <div class="row"><button id="anyTopic">全部主题</button><button id="springTopic">春日画展</button></div>
       <button id="hatTopic">奥运盒帽设计大赛</button>
       <button id="princessTopic">十月涂鸦赛</button>
+      <button id="thanksTopic">感恩盒帽设计大赛</button>
+      <section id="thanksHint" hidden>
+        <strong>给喜欢的盒帽投票</strong>
+        <p>打开画稿查看票数。截稿后，选一顶其他小画家的盒帽，确认后投出本期的一票。</p>
+        <button id="thanksRules">看本期日程</button>
+      </section>
       <section id="princessHint" hidden>
         <strong>【参赛】十月画展</strong>
         <p>作品通过审核才能展出。点击画稿查看颁奖时间。</p>
@@ -78,6 +86,12 @@
         <button id="refreshPrincess" hidden>刷新评选结果</button>
         <button id="collectPrincess" class="primary" hidden></button>
       </div>
+      <div id="thanksPanel" hidden>
+        <strong id="thanksScore"></strong>
+        <span id="thanksState"></span>
+        <button id="voteThanks" class="primary" hidden>为它投一票</button>
+        <button id="refreshThanks">刷新票数</button>
+      </div>
       <button id="return">返回列表</button>
       <button id="shareDrawing" class="primary" hidden>配到推推</button>
       <button id="withdraw">撤回作品</button>
@@ -95,6 +109,30 @@
     </section>
   </main>
   <section id="exhibition" hidden>
+    <section id="thanks" aria-labelledby="thanksTitle" hidden>
+      <div class="trim"></div>
+      <b class="anniversary">2012 年 10 月 25 日至 11 月 7 日　·　画室涂鸦板</b>
+      <h1 id="thanksTitle">感恩盒帽设计大赛</h1>
+      <p>想向谁说一声谢谢？把你的心意画成一顶盒帽吧！</p>
+      <div class="winner">
+        <img src="../../assets/wear/community/10353-v1.png" width="94" height="141" alt="红白相间的爱心蜡烛帽">
+        <div>
+          <strong>爱心烛焰</strong>　<b>2012 年冠军作品</b>
+          <p>当年的第一名被做成了盒帽。<br>在蚂蚁商城可以找到它，售价 100 盒币。</p>
+        </div>
+      </div>
+      <div class="itinerary">
+        <b id="thanksPhase"></b>
+        <p id="thanksDates"></p>
+        <p id="thanksVoteDate"></p>
+      </div>
+      <small>本机每期每人保留一张参赛画，可给其他作者投一票。过审后展出。</small>
+      <div class="actions">
+        <button id="joinThanks" class="primary">设计我的盒帽</button>
+        <button id="showThanks">看参赛作品</button>
+        <button id="leaveThanks">普通创作</button>
+      </div>
+    </section>
     <section id="princess" aria-labelledby="princessTitle" hidden>
       <div class="pennants"></div>
       <b class="original">2012 年 10 月 11 — 17 日　·　萝莉涂鸦大赛</b>

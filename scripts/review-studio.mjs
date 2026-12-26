@@ -7,14 +7,16 @@ import {checkStory,STORY_TOPICS} from '../server/studio-stories.mjs';
 import {checkDrawing,checkHatName} from '../server/studio-sketches.mjs';
 import {princessRound} from '../server/princess-round.mjs';
 
-function previewSvg(lines,hat,princess){
+function previewSvg(lines,hat,princess,thanks){
   const items=checkDrawing(lines).map(([color,size,x,y,...tail])=>
     tail.length?'<polyline stroke="'+color+'" stroke-width="'+size+'" points="'+[x,y,...tail].join(' ')+'"/>':
       '<circle cx="'+x+'" cy="'+y+'" r="'+size/2+'" fill="'+color+'"/>');
   // The separately checked, plain-text title is part of the review. Never
   // add the player's name, a user-supplied URL or arbitrary markup to an SVG.
-  const title=princess?'<text x="360" y="570" font-size="20" text-anchor="middle">【参赛】十月涂鸦赛</text>':hat?'<text x="360" y="570" font-size="20" text-anchor="middle">奥运盒帽 · '+checkHatName(hat.hat_name)+'</text>':'';
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="'+(hat||princess?586:540)+'">'+title+'<rect width="720" height="540" fill="white"/><g fill="none" stroke-linecap="round" stroke-linejoin="round">'+items.join('')+'</g></svg>';
+  const label=princess?'【参赛】十月涂鸦赛':thanks?'感恩盒帽 · '+checkHatName(thanks.hat_name):
+    hat?'奥运盒帽 · '+checkHatName(hat.hat_name):'';
+  const title=label?'<text x="360" y="570" font-size="20" text-anchor="middle">'+label+'</text>':'';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="'+(label?586:540)+'">'+title+'<rect width="720" height="540" fill="white"/><g fill="none" stroke-linecap="round" stroke-linejoin="round">'+items.join('')+'</g></svg>';
 }
 
 export function review(filename,command,id,output,clock=Date.now){
@@ -27,6 +29,7 @@ export function review(filename,command,id,output,clock=Date.now){
   const db=new DatabaseSync(filename,{readOnly:!writing});
   try{
     const hats=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_olympic_hats'").get();
+    const grateful=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_thanks'").get();
     const princess=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_princess'").get();
     const stamp=start=>new Date(start+28800000).toISOString().slice(0,10);
     if(command==='princess-list'||command==='princess-award'){
@@ -56,17 +59,19 @@ export function review(filename,command,id,output,clock=Date.now){
       const spring=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_spring'").get()?
         "EXISTS(SELECT 1 FROM studio_spring s WHERE s.work_id=w.id)":"0";
       const contest=hats?'EXISTS(SELECT 1 FROM studio_olympic_hats h WHERE h.work_id=w.id)':'0';
+      const november=grateful?'(SELECT period FROM studio_thanks h WHERE h.work_id=w.id)':'NULL';
       const october=princess?'(SELECT period FROM studio_princess e WHERE e.work_id=w.id)':'NULL';
-      return db.prepare("SELECT id,channel,submitted_at,"+spring+" AS spring,"+contest+" AS olympic,"+october+" AS october FROM studio_works w WHERE state='pending' ORDER BY submitted_at LIMIT 100")
-        .all().map(r=>[r.id,r.channel,new Date(r.submitted_at).toISOString(),...(r.spring?['春日画展']:r.olympic?['奥运盒帽']:r.october!=null?['【参赛】十月涂鸦赛',stamp(r.october)]:[])].join(' ')).join('\n')||'暂无待审核作品。';
+      return db.prepare("SELECT id,channel,submitted_at,"+spring+" AS spring,"+contest+" AS olympic,"+october+" AS october,"+november+" AS november FROM studio_works w WHERE state='pending' ORDER BY submitted_at LIMIT 100")
+        .all().map(r=>[r.id,r.channel,new Date(r.submitted_at).toISOString(),...(r.november!=null?['感恩盒帽',stamp(r.november)]:r.spring?['春日画展']:r.olympic?['奥运盒帽']:r.october!=null?['【参赛】十月涂鸦赛',stamp(r.october)]:[])].join(' ')).join('\n')||'暂无待审核作品。';
     }
     const row=db.prepare("SELECT * FROM studio_works WHERE id=? AND state IN ('pending','approved')").get(id);
     if(!row)throw Error('作品不存在、已撤回或已退回。');
     const story=row.channel==='story'?checkStory(JSON.parse(row.content)):null;
     const hat=!story&&hats&&db.prepare('SELECT hat_name FROM studio_olympic_hats WHERE work_id=?').get(id);
+    const thanks=!story&&grateful&&db.prepare('SELECT hat_name FROM studio_thanks WHERE work_id=?').get(id);
     const contest=!story&&princess&&db.prepare('SELECT period FROM studio_princess WHERE work_id=?').get(id);
     const ext=story?'.txt':'.svg';
-    const preview=story?(story.topic?'【'+STORY_TOPICS[story.topic]+'】\n':'')+story.title+'\n\n'+story.text:previewSvg(JSON.parse(row.content),hat,contest);
+    const preview=story?(story.topic?'【'+STORY_TOPICS[story.topic]+'】\n':'')+story.title+'\n\n'+story.text:previewSvg(JSON.parse(row.content),hat,contest,thanks);
     if(command==='princess-award'){
       if(!contest||row.state!=='approved')throw Error('请先审核带【参赛】标记的十月涂鸦。');
       const round=princessRound(contest.period),now=clock();

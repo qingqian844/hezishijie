@@ -1794,3 +1794,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - POST /api/tuitui/autumn/action 增加 current 动作，仅传 action 和 topic 即可选择 inventor 或 happy 的当前一期。原 GET 保持返回 happy。发明家话题复用 read、post、withdraw、claim，topic 为 inventor，period 为北京时间本期首日零点的毫秒数。保留待审与通过者每天最多三篇，在本期内按统一字符形式、大小写、空白、标点及符号去重。
 - 本机 node scripts/review-autumn-topic.mjs <本机存档> list、preview、approve、reject 沿用原格式。截稿并审完后 publish inventor/<轮次起点毫秒> 一次性结榜，不接收指定人选。按天打乱候选作者，允许把已占名额的作者移至另一个符合条件的日期，尽量填满 14 名。篇数相同时按最后一篇的提交时间、入库顺序决定。原 happy 的评选与结果格式仍可读取。
 - autumn.winners 记篇数最多者的编号。draws 按日期列出 day（1 至 14）、number，未抽出的日子不占位置。result.total 是结榜时的篇数，prize.kind 为 invention，id 为 10109 或 null，day 是中奖日或 null，coins 是应加盒币。领取同时核对名单、背包、寄售和余额，盒币、盒帽、claim 及收据在同一事务写入。before、after 是原领取前后的盒币，kept 表示同帽已有。领取不会直接换装。
+
+### 感恩盒帽的收稿与投票（第 613 批）
+
+- POST /api/paint/action 新增 thanksRules，返回 serverTime、round。start、end、resultsAt、hatAt、next 分别是投稿起点、截稿、公布、原定发帽和下期起点的毫秒时间戳，annual 表示每年 10 月专场。submit 在原字段上增加 topic 为 thanks、period 为 start、hatName 为帽名。按原笔迹跨栏目查重，同一 requestId 与期次、帽名和笔迹绑定。
+- list 可指定 topic 为 thanks，沿用 page 和 mine。view、withdraw 沿用原作品编号。参赛作品附 hatName 与 thanks，后者含日程、serverTime、votes 和本人选票状态 ballot。open、here、used 分别为本期尚未投、投给当前稿、已投本期其他稿。能否投票还要核对时间、审核、作者和双向屏蔽。
+- voteThanks 只收 id、period、confirmed 为 true。按作者以外的投票人和期次限制一票。成功返回 work、receipt（id、period、votedAt）及 replayed。重复投同一稿查原票，投其他稿不允许。仅本机审阅脚本的 list、preview、approve、reject 处理投稿，预览包括校验过的帽名。奥运和十月的评奖指令不能用于感恩盒帽。
