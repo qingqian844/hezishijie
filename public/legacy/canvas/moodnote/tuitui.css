@@ -153,8 +153,8 @@
 .ftWinners b{padding:5px 9px;border:1px solid #d89249;border-radius:12px;background:#fff19f;color:#87352f;font-size:15px}
 @media(max-width:720px){.ftBook{grid-template-columns:1fr;height:auto}.ftTabs{flex-direction:row;flex-wrap:wrap;padding:7px}.ftHat,.ftTabs b{display:none}.ftSection{max-height:330px}.ftTop{flex-wrap:wrap}.ftSheet{grid-template-rows:auto auto}.ftTop select{width:245px}.ftForm label{grid-template-columns:auto}}
 
-#tuitui header{gap:9px}
-#tuitui header button:not(#ttClose){padding-inline:13px}
+#tuitui header{gap:7px}
+#tuitui header button:not(#ttClose){padding-inline:9px}
 #tuitui #ttAutumn[aria-pressed=true]{opacity:1;filter:none}
 .happyBook .ftTabs{background:linear-gradient(#ffe8a6,#ffc777)}
 .happyOwl{width:126px;height:76px;background:url("../mall/assets/wear/community/preview-page05-v1.png") -137px -296px/399px 399px no-repeat}
@@ -167,4 +167,26 @@
 .happyPrize,.happyBook .happyGifts{color:#66386c;padding:9px 16px 9px 53px;background:#ffe2a1;border-radius:14px;line-height:30px}
 .happyPrize:not(.withNotes){padding-left:16px}
 .happyBook .happyGifts,.happyPrize.withNotes{background:#ffe2a1 url("../../UI/item/16040.svg") 10px center/35px auto no-repeat}
-@media(max-width:790px){#tuitui header{flex-wrap:wrap;gap:7px}#tuitui header button:not(#ttClose){padding-inline:8px}}
+#tuitui #ttInventor[aria-pressed=true]{opacity:1;filter:none}
+#tuitui .ideaBook .ftTabs{border-color:#80ad63;background:linear-gradient(#f5fbb8,#bddd85)}
+.ideaMelon{height:82px;background:url("../mall/assets/wear/custom/xigua/s.png") center/contain no-repeat}
+.ideaBook .ftSection{gap:8px}
+@media(min-width:721px){
+ .happyBook{grid-template-rows:minmax(0,1fr)}
+ .happyBook .ftSheet{min-height:0;grid-template-rows:54px minmax(0,1fr)}
+ .happyBook .ftSection>.ftScroll{overscroll-behavior:contain;scrollbar-gutter:stable;padding-block:0}
+ .ideaBook .ftPaper{padding:4px 12px;margin-bottom:5px}
+ .ideaBook .ftPaper p{margin-top:0}
+ .ideaBook .ftPaper:last-child{margin-bottom:0}
+}
+.ideaBook .ftSection p{line-height:1.46}
+@media(min-width:721px){.happyBook .ftTop select{width:320px;max-width:100%}}
+.ideaBook .happyGifts,.ideaBook .withMelon{color:#3c4e2e;background:#e2f3b0 url("../mall/assets/wear/custom/xigua/s.png") 8px center/39px auto no-repeat;padding:8px 8px 8px 51px}
+.ideaBook .ftLinks span{font-size:15px}
+.ideaBook .ftForm{gap:12px}
+.ideaCalendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:2px 0;margin:0;list-style:none}
+.ideaDate{display:grid;text-align:center;padding:10px 1px;gap:5px;background:#fffbec;border-radius:12px;border:2px solid #e4bc82;font-size:15px;font-weight:600}
+.ideaDate b{font-size:17px;color:#743861}
+.ideaDate.isMine{background:#dcef95;border-color:#689952}
+@media(max-width:720px){.ideaCalendar{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}}
+@media(max-width:858px){#tuitui header{flex-wrap:wrap;gap:7px}#tuitui header button:not(#ttClose){padding-inline:8px}}

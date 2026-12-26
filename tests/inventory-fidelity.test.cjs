@@ -1086,3 +1086,25 @@ test('推推猫头鹰面罩 · 八个朝向共用商城原图框，贴合面部�
     assert.deepEqual(hat,describeHat('10034',dir-8));
   }
 });
+
+test('推推西瓜帽 · 编号 10109 与既有 xigua 共用所有八向穿戴图和锚点，背包也用同款缩略图',async()=>{
+  const ctx={window:{},document:{}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/canvas/mall/cap-packs.js'),'utf8'),ctx);
+  vm.runInNewContext(source,ctx);
+  const {describeHat}=ctx.window.BoxInventory,src='canvas/mall/assets/wear/custom/xigua/';
+  const directions=[];
+  for(let dir=0;dir<8;dir++){
+    const hat=describeHat('10109',dir),old=describeHat('xigua',dir);
+    assert.equal(hat.attachmentRole,'head');assert.equal(hat.id,'10109');
+    assert.equal(hat.imageFrame.view,'source-direction');assert.equal(hat.seatStrategy,'hood');
+    assert.deepEqual({...hat,id:'xigua'},{...old});assert.ok(hat.src.startsWith(src));
+    assert.ok(fs.existsSync(path.join(__dirname,'..','public','legacy',hat.src)));directions.push(hat.src);
+    assert.deepEqual(hat,describeHat('10109',dir-8));
+  }
+  assert.equal(new Set(directions).size,8);
+  const e=setup({caps:[['10109','西瓜帽',0,'Infinity']]},{hat:'default'},true);
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/canvas/mall/cap-packs.js'),'utf8'),e.context);
+  await settle();assert.ok(e.api.locateHat(['10109']));await settle();
+  assert.equal(e.nodes.get('#bpList').children[0].children[0].src,src+'s.png');
+  assert.equal(e.requests.length,0);
+});

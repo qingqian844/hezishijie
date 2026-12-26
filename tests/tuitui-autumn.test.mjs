@@ -150,3 +150,158 @@ test('幸福是什么 · 请求只带本人选择，不接受自评、外部文�
   assert.equal(changed.length,1);assert.equal(a.profile().inventory.caps.length,1);
   assert.throws(()=>send(b,make(b,'claim')),{code:'AUTUMN_PAUSE'});
 });
+
+// The two contests intentionally overlap in the local replay calendar.
+const inventor='inventor',inception=Date.parse('2012-09-27T00:00:00+08:00'),campaign=inventor+'/'+inception;
+const closed=inception+14*day;
+function invention(t,options={}){
+  const x=setup(t,options),{a,at,make,send,review}=x;
+  at(inception);
+  const action=(p,kind,extra)=>make(p,kind,{topic:inventor,period:inception,...extra});
+  const post=(p,text)=>action(p,'post',{text,publish:true});
+  const enter=(p=a)=>send(p,{action:'current',topic:inventor}).autumn;
+  const read=(p=a,page=1)=>send(p,{action:'read',topic:inventor,period:inception,page}).autumn;
+  const submit=(p,text)=>{const r=send(p,post(p,text));review('approve',r.receipt.id);return r.receipt.id;};
+  const remove=(p,id)=>send(p,action(p,'withdraw',{id}));
+  const claim=p=>action(p,'claim');
+  const settle=()=>review('publish',campaign);
+  return {...x,action,enter,read,post,submit,remove,claim,settle};
+}
+
+test('如果我是发明家 · 国庆十四天按北京时间分日，每日三个不同点子，跨站不多算，撤回和退回能重投',t=>{
+  const {a,b,at,post,send,enter,read,submit,remove,review,claim,settle,filename}=invention(t);
+  assert.deepEqual(autumnPeriod(inventor,inception),{topic:inventor,start:inception,end:closed,annual:true,open:true});
+  at(inception-1);assert.equal(enter().open,false);
+  assert.throws(()=>send(a,post(a,'会说话的灯')),{code:'AUTUMN_CLOSED'});
+  at(inception);const req=post(a,'会唱歌的ＡＢＣ'),id=send(a,req).receipt.id;
+  assert.equal(send(a,req).replayed,true);
+  assert.throws(()=>send(a,post(a,'会唱歌的 a b c！')),{code:'AUTUMN_DUPLICATE'});
+  assert.equal(enter(b).feed.length,0);
+  const preview=join(filename,'..','ideas.txt');
+  assert.match(review('list'),/inventor\//);review('preview',id,preview);
+  assert.ok(readFileSync(preview,'utf8').includes('如果我是发明家'));
+  review('approve',id);
+  const r=submit(a,'会浇花的壶');at(inception+day-1);submit(a,'能摘星的灯');
+  assert.equal(enter(b).feed.length,3);
+  a.visit('4',20);
+  assert.throws(()=>submit(a,'会跑的盆'),{code:'AUTUMN_LIMIT'});
+  remove(a,r);const pending=send(a,post(a,'会跑的盆'));review('reject',pending.receipt.id);
+  assert.equal(read().rejected,1);submit(a,'新式自动笔');
+  at(inception+day);submit(a,'会游泳的车');
+  assert.throws(()=>submit(a,'新式，自动笔'),{code:'AUTUMN_DUPLICATE'});
+  at(closed-1);submit(a,'花香闹钟');assert.equal(read().entries.length,5);
+  assert.equal(read(b,2).feed[0].text,'会唱歌的ＡＢＣ');assert.throws(()=>settle(),/未结束/);
+  at(closed);
+  assert.throws(()=>submit(a,'太晚的投稿'),{code:'AUTUMN_CLOSED'});
+  assert.equal(enter().period,closed);assert.equal(enter().annual,false);
+  assert.throws(()=>send(a,claim(a)),{code:'AUTUMN_PENDING'});
+  assert.throws(()=>review('publish',campaign,'1'),/publish|指定/);
+  settle();assert.deepEqual(read().draws,[{day:1,number:1}]);assert.equal(read().result.total,5);
+  assert.throws(()=>settle(),/已经公布/);assert.equal(enter().dates[1].unclaimed,true);
+  at(Date.parse('2013-09-27T00:00:00+08:00'));assert.equal(enter().annual,true);
+  assert.deepEqual(enter().entries,[]);assert.equal(read().result.total,5);
+});
+
+test('如果我是发明家 · 每日只抽当天的作者，十四人不重名，同时获得西瓜帽和一万盒币只结算一次',t=>{
+  const {a,b,c,player,submit,at,settle,send,read,enter,claim,remove,filename,now,actors,db,store}=invention(t);
+  // A appears on days 1 and 2. B is available only on day 1.
+  // Assigning A to the first day would leave the second needlessly empty.
+  submit(a,'收集露水');submit(b,'多功能书包');at(inception+day);
+  const key=submit(a,'会唱歌的笔');submit(a,'亮晶晶的帽子');
+  const rest=[c,...Array.from({length:11},(_,n)=>player('小发明'+String.fromCharCode(65+n),'7'))];
+  for(const [i,p] of rest.entries()){at(inception+day*(2+i));submit(p,'第'+i+'种星星瓶');}
+  at(closed);assert.match(settle(),/14 位/);const details=read();
+  assert.deepEqual(details.winners,[1]);assert.equal(details.result.total,3);assert.equal(details.draws.length,14);
+  assert.deepEqual(details.draws.map(s=>s.number),[2,1,...rest.map((_,i)=>i+3)]);
+  assert.deepEqual(details.result.prize,{kind:'invention',id:'10109',coins:10000,day:2});
+  assert.deepEqual(read(b).result.prize,{kind:'invention',id:null,coins:10000,day:1});
+  for(const p of [b,...rest]){
+    const r=send(p,claim(p));assert.equal(r.profile.coins,13000);assert.equal(r.profile.inventory.caps.length,0);
+  }
+  const request=claim(a),prize=send(a,request);
+  assert.equal(prize.receipt.before,3000);assert.equal(prize.receipt.after,13000);
+  assert.equal(prize.receipt.kept,false);assert.equal(enter().dates[1].unclaimed,false);
+  assert.deepEqual(a.profile().inventory.caps,[['10109','西瓜帽',0,'Infinity']]);
+  assert.equal(a.profile().outfit.hat,'default');assert.throws(()=>send(a,claim(a)),{code:'AUTUMN_TAKEN'});
+  remove(a,key);assert.equal(read().entries.length,2);assert.equal(read().result.total,3);
+  assert.equal(db.prepare('SELECT text FROM autumn_posts WHERE id=?').get(key).text,null);
+  assert.equal(store.getAutumnTopic(a.account,a.context).autumn.number,null);
+  const again=createStore({filename,now,getLiveActor:account=>actors.get(account)});
+  try{
+    const replay=again.autumnTopicAction(a.account,request,a.context);
+    assert.equal(replay.replayed,true);assert.deepEqual(replay.receipt,prize.receipt);
+    assert.deepEqual(replay.autumn.draws,details.draws);assert.equal(replay.profile.coins,13000);
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+  }finally{again.close();}
+});
+
+test('如果我是发明家 · 同一作者当天多篇只有一个名额，按最先达到最高稿数的人发帽，退回和撤回不参评',t=>{
+  const {a,b,c,player,submit,remove,send,post,read,claim,review,at,settle}=invention(t);
+  const d=player('木星','7'),e=player('星光','1');
+  submit(a,'蓝笔');submit(b,'橙笔');submit(c,'紫笔');
+  submit(b,'橙风筝');submit(a,'蓝风筝');
+  const gone=submit(d,'彩虹风筝');remove(d,gone);
+  const pending=send(e,post(e,'会攀树的线'));at(closed);
+  assert.throws(()=>settle(),/先审完/);review('reject',pending.receipt.id);settle();
+  assert.deepEqual(read().winners,[2]);assert.equal(read().draws.length,1);
+  const lucky=read().draws[0].number;assert.ok([1,2,3].includes(lucky));
+  let hats=0;
+  for(const [i,p] of [a,b,c].entries()){
+    const reward=send(p,claim(p)),coins=i+1===lucky?10000:p===b?0:500;
+    assert.equal(reward.receipt.prize.coins,coins);assert.equal(reward.profile.coins,3000+coins);
+    assert.equal(reward.profile.inventory.caps.length,Number(p===b));hats+=reward.profile.inventory.caps.length;
+  }
+  assert.equal(hats,1);
+  for(const p of [d,e]){assert.equal(read(p).result,null);assert.throws(()=>send(p,claim(p)),{code:'AUTUMN_EMPTY'});}
+});
+
+test('如果我是发明家 · 名单、盒币和西瓜帽都在事务内，已有旧版西瓜帽不多发，异常账面不记领取',t=>{
+  const {a,b,db,submit,at,settle,read,send,claim}=invention(t);
+  submit(a,'蒸汽云朵');submit(a,'蒸汽小船');at(inception+day);submit(b,'新型潜艇');at(closed);
+  db.exec("CREATE TRIGGER halt BEFORE INSERT ON autumn_finals BEGIN SELECT RAISE(ABORT,'no award'); END");
+  assert.throws(()=>settle(),/no award/);assert.equal(read().result,null);
+  db.exec('DROP TRIGGER halt');settle();
+  const old=db.prepare("SELECT prize FROM autumn_results WHERE author=(SELECT id FROM autumn_authors WHERE number=1)").get().prize;
+  const replace=db.prepare('UPDATE autumn_results SET prize=? WHERE author=(SELECT id FROM autumn_authors WHERE number=1)');
+  const request=claim(a);
+  replace.run(JSON.stringify({...JSON.parse(old),coins:500}));assert.throws(()=>send(a,request),{code:'AUTUMN_PRIZE'});
+  replace.run(old);
+  const change=(n,caps)=>db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',?,'$.inventory.caps',json(?)) WHERE account=?")
+    .run(n,JSON.stringify(caps),a.account);
+  change(999990001,[]);assert.throws(()=>send(a,request),{code:'AUTUMN_BALANCE'});
+  assert.equal(read().result.claim,null);assert.equal(a.profile().inventory.caps.length,0);
+  change(3000,[]);const before=a.profile();
+  db.exec("CREATE TRIGGER halt BEFORE INSERT ON autumn_actions BEGIN SELECT RAISE(ABORT,'no receipt'); END");
+  assert.throws(()=>send(a,request),/no receipt/);
+  assert.equal(read().result.claim,null);assert.deepEqual(a.profile(),before);db.exec('DROP TRIGGER halt');
+  change(999990000,[['xigua','西瓜帽',0,'Infinity']]);
+  const reward=send(a,request);
+  assert.equal(reward.receipt.kept,true);assert.equal(reward.receipt.after,1e9);
+  assert.equal(a.profile().inventory.caps.length,1);assert.equal(a.profile().inventory.caps[0][0],'xigua');
+});
+
+test('如果我是发明家 · 真实请求读取本期，跨话题不串稿，不接受点名、指定日期或金额，双领只更新一次',async t=>{
+  const x=invention(t),{a,b,at,store,claim,post,read,settle,review,send}=x;
+  const revisions=[],call=await activityApi(t,x,{onProfile:p=>revisions.push(p.revision)});
+  const api=(p,body)=>call(p,'tuitui/autumn/action',body),latest={action:'current',topic:'inventor'};
+  assert.equal((await api(null,latest)).status,401);
+  for(const body of [{...latest,page:1},{...latest,topic:'family'},{...latest,period:inception},{...latest,owner:b.account}])
+    assert.equal((await api(a,body)).status,400);
+  const current=(await api(a,latest)).autumn;assert.equal(current.period,inception);assert.deepEqual(current.draws,[]);
+  const text='会下雨的小风车',command=post(a,text),r=await api(a,command);
+  assert.equal(r.status,200);review('approve',r.receipt.id);
+  const other=store.getAutumnTopic(a.account,a.context).autumn;
+  assert.equal(other.topic,'happy');assert.deepEqual(other.feed,[]);assert.deepEqual(other.entries,[]);
+  const cross={...command,topic:'happy',period:other.period};
+  assert.throws(()=>send(a,cross),{code:'AUTUMN_CONFLICT'});
+  assert.equal((await api(b,latest)).autumn.feed[0].text,text);
+  at(closed);settle();Object.assign(a.context,store.createSession(a.account));a.visit('7');
+  assert.equal(read().result.claim,null);
+  for(const part of [{coins:10000},{day:1},{prize:{id:'10109'}},{winner:1},{action:'publish'},{draws:[]},{confirmed:false}])
+    assert.equal((await api(a,{...claim(a),...part})).status,400);
+  const orders=[claim(a),claim(a)],pair=await Promise.all(orders.map(o=>api(a,o)));
+  assert.deepEqual(pair.map(r=>r.status).sort(),[200,409]);
+  const receipt=await api(a,orders[pair.findIndex(r=>r.status===200)]);
+  assert.equal(receipt.replayed,true);assert.equal(revisions.length,1);
+  assert.equal(a.profile().coins,13000);assert.equal(a.profile().inventory.caps.length,1);
+});

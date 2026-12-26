@@ -341,3 +341,50 @@ test('十月推推 · 奖品、金额、投稿编号与回信不符时不接受�
   }
   await g.resolve(ok);assert.deepEqual(g.adopted,[profile]);
 });
+
+const inventionStart=Date.parse('2012-09-27T00:00:00+08:00');
+const inventorView=(extra={})=>happy({topic:'inventor',now:inventionStart+500,current:inventionStart,period:inventionStart,
+  end:inventionStart+14*autumnDay,dates:[{period:inventionStart}],draws:[],...extra});
+test('发明家 · 独立入口，一人多篇可逐条撤回，切换话题不带草稿或接收上次回复',async()=>{
+  const g=book();await g.open();g.e.ttInventor.onclick();const body=g.calls.at(-1).body;
+  assert.equal(body.topic,'inventor');assert.equal(body.action,'current');
+  assert.equal(g.calls.at(-1).path,'/api/tuitui/autumn/action');
+  const entries=['云朵花盆','会唱歌的笔'].map((text,i)=>({id:randomUUID(),submitted:inventionStart+100-i,text,state:'approved'}));
+  const feed=entries.map(({submitted,text})=>({text,submitted,number:1}));
+  const v=inventorView({number:1,entries,feed});
+  await g.resolve({autumn:v});const input=g.all().find(n=>n.nodeName==='textarea'&&n['aria-label']==='我的发明');
+  input.value='我想发明会说话的云朵';input.oninput();
+  g.click('话题墙');assert.ok(g.get(entries[0].text));assert.ok(g.get(entries[1].text));
+  g.click('我的投稿');g.click('下一个点子');assert.ok(g.get(entries[1].text));assert.ok(!g.get(entries[0].text));
+  g.click('撤回投稿');g.click('保留投稿');g.click('上一个点子');g.click('撤回投稿');g.click('确定撤回');
+  const req=g.calls.at(-1).body;assert.equal(req.id,entries[0].id);assert.equal(req.action,'withdraw');
+  g.e.ttAutumn.onclick();await g.resolve({autumn:v});await g.resolve({autumn:happy()});
+  assert.ok(g.get('我的幸福'));assert.equal(g.all().find(n=>n.nodeName==='textarea').value,'');assert.ok(!g.get('我的发明'));
+  g.e.ttInventor.onclick();await g.resolve({autumn:happy()});
+  assert.ok(g.get('重读本期'));assert.ok(!g.get('我的幸福'));
+});
+
+test('发明家 · 名单限制一人一次，点子、金额、收据与入账相符后才显示可试戴',async()=>{
+  const g=book();await g.open();g.e.ttInventor.onclick();await g.resolve({autumn:inventorView()});
+  const now=inventionStart+14*autumnDay,prize={kind:'invention',id:'10109',coins:10000,day:1};
+  const v=inventorView({finished:now,now:now+5,current:now,winners:[1],draws:[{number:1,day:1},{number:2,day:2}],
+    number:1,open:false,dates:[{period:now},{period:inventionStart,finished:true}],result:{prize,claim:null,total:2}});
+  g.click('结果和领奖');g.click('刷新本期');await g.resolve({autumn:v});
+  g.click('抽奖日历');assert.ok(g.get('空缺'));assert.ok(g.get('1 号'));g.click('返回结果');
+  g.click('领取本期奖励');g.click('返回结果');assert.equal(g.adopted.length,0);
+  g.click('领取本期奖励');g.click('确认领取');
+  const b=g.calls.at(-1).body,r={topic:'inventor',action:'claim',period:v.period,requestId:b.requestId,server:20,
+    at:now+1,prize,changed:true,kept:false,before:3000,after:13000};
+  v.result.claim=r;
+  const profile={...own,revision:8,coins:13000,inventory:{caps:[['10109','西瓜帽',0,'Infinity']],items:[]}};
+  const reply={autumn:v,receipt:r,profile,replayed:false};
+  for(const bad of [t=>t.autumn.draws[0].day=2,t=>t.autumn.draws.reverse(),t=>t.autumn.draws[1].number=1,
+     t=>t.autumn.draws[0].account='abc',t=>t.autumn.draws[1].day=15,t=>t.autumn.winners=[2],
+     t=>t.receipt.prize.coins++,t=>t.receipt.prize.id='10034',t=>t.receipt.after++,t=>t.profile.coins++,
+     t=>t.profile.inventory.caps=[],t=>t.autumn.result.total=43]){
+    const copy=structuredClone(reply);bad(copy);await g.resolve(copy);
+    assert.equal(g.adopted.length,0);g.click('核对原收据');
+  }
+  await g.resolve(reply);assert.deepEqual(g.adopted,[profile]);
+  assert.ok(g.get('已领取。盒币 3000 → 13000。'));
+});

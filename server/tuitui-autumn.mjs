@@ -1,14 +1,15 @@
-// 5068 gl/116278. The official period is 18–24 October, Beijing time.
-// Outside that week we replay full rounds. Only the local reviewer can
-// choose a winner. An approved entry is public under its round number.
+// 5068 gl/116278 and news/114356. Full rounds replay outside the original
+// dates in Beijing time. Local review is required before any text is shared.
 import {randomUUID,createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {magicItem,addMagicStack,magicCount} from './magic-catalog.mjs';
 
 const day=86400000,zone=8*3600000;
 const editions=new Map([
-  ['happy',{month:10,date:18,days:7,limit:1,title:'幸福是什么'}]
+  ['happy',{month:10,date:18,days:7,title:'幸福是什么'}],
+  ['inventor',{month:9,date:27,days:14,title:'如果我是发明家'}]
 ]);
+export const autumnTitle=topic=>editions.get(topic)?.title;
 export function autumnPeriod(topic,time){
   const spec=editions.get(topic);
   if(!spec)fail('TOPIC','请从推推选择话题。',400);
@@ -22,9 +23,13 @@ const fail=(code,text,status=409)=>{throw new ApiError(status,'AUTUMN_'+code,tex
 const digest=values=>createHash('sha256').update(JSON.stringify(values)).digest('hex');
 const uuid=id=>typeof id==='string'&&/^(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(id);
 const int=n=>Number.isSafeInteger(n)&&n>0;
+const ideaKey=text=>text.normalize('NFKC').toLowerCase().replaceAll(/[\s\p{P}\p{S}]/gu,'');
+const sameDay=(a,b)=>Math.floor((a+zone)/day)===Math.floor((b+zone)/day);
 function validate(body){
   const invalid=()=>fail('FORM','请从推推话题重新确认。',400);
-  if(!body||typeof body!=='object'||Array.isArray(body)||!editions.has(body.topic)||!int(body.period)||body.period>8e15)invalid();
+  if(!body||typeof body!=='object'||Array.isArray(body)||!editions.has(body.topic))invalid();
+  if(body.action==='current'&&Object.keys(body).length===2&&Object.hasOwn(body,'action')&&Object.hasOwn(body,'topic'))return body;
+  if(!int(body.period)||body.period>8e15)invalid();
   const keys=['action','period','topic'];
   if(body.action==='read'){
     if(!int(body.page)||body.page>1e6)invalid();
@@ -71,6 +76,41 @@ function schema(db){
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL,digest TEXT NOT NULL,receipt TEXT NOT NULL CHECK(json_valid(receipt)),
     PRIMARY KEY(account,request_id)) STRICT;`);
+}
+
+export function inventionPrize(leader,day){
+  return {kind:'invention',id:leader?'10109':null,day,coins:day?10000:leader?0:500};
+}
+
+// Keep the original one-author array readable in existing "happy" saves.
+// The invention round records its leader and dated draws in one immutable result.
+function standings(topic,final){
+  if(!final)return topic==='inventor'?{winners:[],draws:[]}:{winners:[]};
+  const data=JSON.parse(final.winners);
+  if(topic==='happy')return {winners:data};
+  const {leader,draws}=data;
+  if(!int(leader)||!Array.isArray(draws)||draws.length>14||
+     !draws.every((s,i)=>int(s?.number)&&int(s.day)&&s.day<=14&&(!i||s.day>draws[i-1].day))||
+     new Set(draws.map(s=>s.number)).size!==draws.length)
+    fail('PRIZE','请重新核对发明家名单。');
+  return {winners:[leader],draws};
+}
+
+function grantInvention(profile,prize,reserved,board,number){
+  const {caps}=profile.inventory,before=profile.coins;
+  const day=board.draws.find(s=>s.number===number)?.day??null;
+  const allowed=inventionPrize(board.winners[0]===number,day);
+  if(!prize||Object.keys(allowed).some(k=>prize[k]!==allowed[k]))fail('PRIZE','请重新核对发明家奖励。');
+  if(!Number.isSafeInteger(before)||before<0||before>1_000_000_000-prize.coins)
+    fail('BALANCE','请先为盒币奖励留出余额。');
+  const aliases=['10109','xigua'];
+  const kept=!!prize.id&&(caps.some(row=>aliases.includes(String(row[0])))||aliases.some(id=>reserved(profile.account,id)));
+  if(prize.id&&!kept){
+    if(caps.length>=10000)fail('FULL','请为西瓜帽留一个盒帽位置。');
+    caps.push([prize.id,'西瓜帽',0,'Infinity']);
+  }
+  profile.coins+=prize.coins;
+  return {before,after:profile.coins,kept,changed:prize.coins>0||!!prize.id&&!kept};
 }
 
 function grant(profile,prize,reserved){
@@ -135,7 +175,7 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
       open:period===active.start&&active.open&&finished===null,finished,
       number:author?.number??null,entries:author?entries.all(author.id):[],rejected:author?rejected.get(author.id).n:0,
       dates:[...dates.values()].sort((a,b)=>b.period-a.period),page,pages,feed:feed.all(topic,period,(page-1)*4),
-      winners:final?JSON.parse(final.winners):[],
+      ...standings(topic,final),
       result:row?{total:row.total,prize:JSON.parse(row.prize),claim:row.claim?JSON.parse(row.claim):null}:null};
   }
   function getAutumnTopic(account,ctx){
@@ -143,6 +183,7 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
   }
   function autumnTopicAction(account,body,ctx){
     const input=validate(body),{topic,period,action,requestId,owner,server}=input;
+    if(action==='current')return {autumn:view(current(account,ctx),now(),topic)};
     if(action==='read')return {autumn:view(current(account,ctx),now(),topic,period,input.page)};
     const key=requestId.toLowerCase().replaceAll('-','');
     const hash=digest([topic,period,action,owner,server,input.id,input.text]);
@@ -167,7 +208,12 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
           author=authors.get(account,topic,period);
         }
         const mine=entries.all(author.id);
-        if(mine.length>=editions.get(topic).limit)fail('LIMIT','本期已有投稿，想修改可以先撤回。');
+        if(topic==='inventor'){
+          if(mine.filter(e=>sameDay(e.submitted,time)).length>=3)
+            fail('LIMIT','今天已保留三个点子，想修改可以先撤回。');
+          const key=ideaKey(input.text);
+          if(mine.some(e=>ideaKey(e.text)===key))fail('DUPLICATE','这个点子已经写过，换个新发明吧。');
+        }else if(mine.length)fail('LIMIT','本期已有投稿，想修改可以先撤回。');
         r.id=randomUUID();
         send.run(r.id,author.id,time,input.text);
       }else if(action==='withdraw'){
@@ -175,12 +221,15 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
           fail('POST','这条投稿已撤回、已退回或不属于你。');
         r.id=input.id;
       }else{
-        if(!published.get(topic,period))fail('PENDING','本期还没有公布结果。');
+        const final=published.get(topic,period);
+        if(!final)fail('PENDING','本期还没有公布结果。');
         const row=author&&result.get(author.id);
         if(!row)fail('EMPTY','本期没有可领的奖励。');
         if(row.claim)fail('TAKEN','本期奖励已领过。');
         r.prize=JSON.parse(row.prize);
-        Object.assign(r,grant(p,r.prize,reserved));
+        const grantResult=topic==='inventor'?
+          grantInvention(p,r.prize,reserved,standings(topic,final),author.number):grant(p,r.prize,reserved);
+        Object.assign(r,grantResult);
         if(redeem.run(JSON.stringify(r),author.id).changes!==1)fail('TAKEN','本期奖励已领过。');
         if(r.changed)persist(p);
       }

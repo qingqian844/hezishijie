@@ -4,7 +4,7 @@
   const ASSET = 'canvas/mall/assets/';
   const PACK_IDS = new Set(["10022","10318","10084","10114","10162","10182","aquarius","baozi","cattle","n95","snailcar","tiger","zztest","aomamabanma","beegift","blackmj","bohemao","caomei","cpkj","cpky","diaochan","falalabaozi","happy_game","konglong","kucha","liubei","meiying_b","MJ","paopaohu","paopaotun","share","shituotuo","shunv","simayi","snail_hat","sunbottle","sunflower","tent","tieniuiniu","touzi","tuzhu","xiahouyuan","xigua","zhangfeii","zhenji","zhentan007","zhihuihuapen","zhoutai","zhugeliang","10045","10106","10120","10180","10365","40006","40007","40008"]);
   // Canonical inventory IDs share source packages; no duplicate shop products.
-  const PACK_ALIASES = Object.freeze({"10273":"meiying_b","10190":"meiying_b","10181":"meiying_b","10111":"meiying_b","10213":"happy_game","10026":"kucha","10045":"snail_hat","10106":"zhihuihuapen","10120":"sunflower","10180":"baozi","10365":"aquarius","40000":"snailcar","40001":"aomamabanma","40002":"falalabaozi","40006":"zhentan007","40007":"paopaohu","40008":"tieniuiniu"});
+  const PACK_ALIASES = Object.freeze({"10273":"meiying_b","10190":"meiying_b","10181":"meiying_b","10111":"meiying_b","10213":"happy_game","10026":"kucha","10109":"xigua","10045":"snail_hat","10106":"zhihuihuapen","10120":"sunflower","10180":"baozi","10365":"aquarius","40000":"snailcar","40001":"aomamabanma","40002":"falalabaozi","40006":"zhentan007","40007":"paopaohu","40008":"tieniuiniu"});
   // Locomotion belongs to the equipped item, not its speed or whether its
   // art happens to include the box. Numeric catalog IDs and preserved source
   // aliases must agree for both the owner and every remote avatar.
@@ -247,7 +247,7 @@
       return {id,...view,src:ASSET + view.src,showFoot:false,showBody:false,
         scale:1,paddingBottom:25,transportMotion:'teacup-nw'};
     }
-    // Source packages take precedence for the seven verified catalog identities.
+    // Source packages take precedence for verified catalog identities.
     // The previous local reconstructed views and their assets remain preserved below.
     const packId = PACK_ALIASES[id] || id;
     const pack = PACK_IDS.has(packId) && window.CAP_PACKS?.[packId];
@@ -609,7 +609,7 @@
     const original=String(id||'default'),video=window.BoxVideoWear;
     const view=video?.describe?.(original,direction);
     if(view)return view.id===original?view:{...view,id:original};
-    const canonical=original==='10213'?'happy_game':original==='10026'?'kucha':original==='10028'?'scarfw':video?.canonical?.(original)??original;
+    const canonical=original==='10109'?'xigua':original==='10213'?'happy_game':original==='10026'?'kucha':original==='10028'?'scarfw':video?.canonical?.(original)??original;
     if(original!==canonical){
       const shared=describeHat(canonical,direction);
       return shared?{...shared,id:original}:null;
