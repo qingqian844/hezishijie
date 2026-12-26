@@ -315,3 +315,48 @@
  .ldHead{flex-wrap:wrap}.ldRow>b{width:135px}.ldRow>strong{min-width:61px}
  #tuitui .tsNav .tsWeeks{grid-column:1/-1}
 }
+/* Forum post 396676. Keep its handwritten answers separate from Tuitui. */
+#ttPage:has(.lfShell){padding:13px 15px}
+.lfShell{min-height:386px;display:grid;grid-template-columns:187px minmax(0,1fr);width:100%;gap:13px;color:#302e5c}
+.lfShell .ttWaiting,.lfError{grid-column:1/-1;place-self:center}
+.lfSide,.lfSheet{display:flex;flex-direction:column;gap:10px;justify-content:space-between;padding:14px;
+ border:2px solid #99633a;border-radius:18px;background:#fffcf3}
+.lfSide{background:linear-gradient(165deg,#d0f5ff,#90cde4 80%);border-color:#39689a;text-align:center;
+ box-shadow:inset 0 0 0 3px #deffff}
+.lfSide strong{font-size:21px;color:#253d69;text-shadow:1px 2px white}
+.lfSide small{color:#204271;font-size:14px;font-weight:bold}
+.lfSheet{box-shadow:inset 0 0 0 3px #ffedbe;min-width:0;font:600 16px/1.5 "PingFang SC","Microsoft YaHei",sans-serif}
+.lfSheet h3{display:flex;align-items:center;justify-content:space-between;color:#753522;letter-spacing:1px;
+ font-size:22px;line-height:1.4;margin:0;border-bottom:2px dashed #d59964;padding-bottom:7px}
+.lfSheet h3 small{font-size:15px;background:#fff0c4;border-radius:12px;padding:3px 12px;color:#764821}
+.lfSheet p,.lfError p{margin:0;text-align:center}
+.lfError{text-align:center;padding:27px 24px;background:#fffdf6;border:2px solid #b47c4a;border-radius:18px}
+.lfError strong{display:block;margin-bottom:13px;font-size:23px;color:#814120}
+.lfError p{margin-bottom:15px}
+.lfBoard{padding:15px 22px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;min-height:158px;
+ border-radius:22px;border:2px solid #6195b4;box-shadow:inset 0 0 0 3px #fff9,0 3px 0 #c9dceb;
+ background:radial-gradient(ellipse at top,#fff,#dcf5fe 70%,#bcdfee);color:#25436d}
+.lfBoard strong{font-size:22px;color:#2c3d84}
+.lfGem{display:block;width:65px;height:53px;object-fit:contain;filter:drop-shadow(1px 4px 2px #264b8761)}
+#tuitui .lfShell button{min-height:42px;font-size:17px;padding:6px 12px;white-space:nowrap}
+.lfBar{display:flex;align-items:center;justify-content:center;gap:11px;min-height:45px}
+.lfBar b{font-size:16px;color:#404277;text-align:center;min-width:190px}
+.lfGroups{display:flex;align-items:center;gap:6px}
+#tuitui .lfGroups button{min-height:36px;font-size:15px;padding:4px 6px;flex:1;border-radius:11px}
+.lfGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 9px;margin:auto 0}
+#tuitui .lfGrid button{min-height:57px;background:linear-gradient(#fff,#def0ff);color:#15466c;border-color:#487689;box-shadow:0 3px #325679}
+#tuitui .lfGrid button[aria-pressed=true]{background:linear-gradient(#2a92b7,#17668c);color:#fff;border-color:#235272;text-shadow:0 1px #15536e}
+.lfGrid.lfCountries{gap:9px 8px}
+#tuitui .lfCountries button{min-height:38px;font-size:16px;padding:5px 8px}
+.lfNumber{width:130px;height:80px;border:3px solid #376d9a;border-radius:17px;background:#ebf8ff;color:#183e71;
+ font:bold 45px/1.2 "PingFang SC",sans-serif;text-align:center}
+.lfSummary{display:grid;gap:7px}
+.lfLine{display:flex;align-items:center;gap:8px;border-bottom:1px solid #ecc583;padding:4px 0 7px;min-height:44px}
+.lfLine span{color:#754633;font-size:15px;min-width:105px}
+.lfLine b{font-size:16px;color:#1a4d75;flex:1;text-align:left}
+#tuitui .lfLine button{font-size:15px;padding:4px 9px;min-height:35px}
+.lfSheet p.lfFull{max-height:219px;overflow:auto;overflow-wrap:anywhere;font-size:17px;text-align:left;line-height:1.8}
+#tuitui:has(.lfShell) #ttNotice{max-width:420px;text-align:right}
+#tuitui:has(.lfShell) #ttScope{font-size:14px}
+#tuitui:has(.ldStage) .ldSide{gap:7px;padding:11px 13px}
+#tuitui:has(.ldStage) .ldSide p{margin:0}

@@ -214,3 +214,170 @@ test('伦敦话题 · 真实请求只收明确确认的数字或项目，双击�
  assert.deepEqual(diff.map(r=>r.status).sort(),[200,409]);assert.deepEqual(changed,[]);
  assert.equal(book(b).pages[1].totals.length,1);
 });
+
+function forumGame(t,options={}){
+ const g=sceneActivity(t,options),{player,store}=g;
+ const a=player('露珠','7'),b=player('青麦','7');
+ b.visit('7',20);
+ const read=(p=a)=>store.getLondonForum(p.account,p.context).forum;
+ const act=(cmd,p=a)=>store.londonForumAction(p.account,cmd,p.context);
+ const command=(action,p=a,answers)=>{
+  const {account:owner,ticket,server,topic,version}=read(p);
+  const base={owner,server,ticket,topic,action};
+  if(action==='browse')return {...base,page:answers};
+  return {...base,requestId:randomUUID(),confirmed:true,version,
+   ...(action==='reply'?{answers:answers??{known:[2,7,15],favourites:[2,36],leader:1,gold:37}}:{})};
+ };
+ const count=()=>g.db.prepare('SELECT count(*) AS n FROM forum_london_receipts').get().n;
+ const replace=(p,value)=>g.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(value),p.account);
+ return {...g,a,b,read,act,command,replace,count};
+}
+function forumError(id,fn){assert.throws(fn,e=>e.code==='FORUM_LONDON_'+id);}
+
+test('伦敦奥运大猜想 396676 · 未入队答完四题即可领两颗真白钻，猜错照发，卖完重查收据不补发',t=>{
+ const {store,a,b,read,command,act,count}=forumGame(t);
+ const board=()=>store.getLondonTopics(a.account,a.context).london;
+ const old=a.profile(),before=board();
+ assert.equal(read().topic,396676);assert.equal(read().version,0);
+ assert.equal(read().post,null);assert.equal(read().pages,0);
+ forumError('REPLY',()=>act(command('claim')));
+ const post=command('reply'),receipt=act(post);
+ assert.equal(receipt.forum.mine.visible,true);assert.equal(receipt.forum.mine.claimed,false);
+ assert.deepEqual(receipt.forum.post,{number:1,answers:post.answers});
+ assert.equal(receipt.profile,undefined);assert.deepEqual(a.profile(),old);
+ const other=read(b);
+ assert.equal(other.mine,null);assert.deepEqual(other.post,receipt.forum.post);
+ for(const s of [a.account,old.name,post.ticket,post.requestId])assert.ok(!JSON.stringify(other).includes(s));
+ forumError('DUPLICATE',()=>act(command('reply')));
+ const prize=command('claim'),win=act(prize);
+ assert.deepEqual(win.profile.inventory.gems,[...old.inventory.gems,['12028','月光白钻'],['12028','月光白钻']]);
+ assert.deepEqual(win.receipt.reward,{item:'12028',quantity:2,before:0,after:2,revision:win.profile.revision});
+ assert.equal(win.profile.coins,old.coins);assert.equal(count(),2);
+ assert.deepEqual(board(),before);
+ assert.equal(store.getSports(a.account,a.context).sports.team,null);
+ assert.equal(act(prize).replayed,true);assert.deepEqual(act(prize).receipt,win.receipt);
+ forumError('RECEIVED',()=>act(command('claim')));
+ a.visit('bank');
+ const sale={items:[{itemId:'12028',quantity:2}],requestId:randomUUID()};
+ assert.equal(store.recycleMinerals(a.account,sale).sale.coins,400);
+ assert.equal(store.recycleMinerals(a.account,sale).replayed,true);
+ assert.deepEqual(a.profile().inventory.gems,old.inventory.gems);
+ assert.equal(a.profile().coins,old.coins+400);
+ a.visit('7');
+ const later=act(prize);
+ assert.equal(later.forum.diamonds,0);assert.equal(later.replayed,true);
+ assert.deepEqual(later.receipt,win.receipt);assert.equal(later.profile.coins,old.coins+400);
+ assert.deepEqual(later.profile.inventory.gems,old.inventory.gems);
+ assert.equal(count(),2);
+});
+
+test('论坛回帖 · 项目列表、国家编号和金牌数由服务端核对，不接受昵称、原帖外的题号或夹带奖励',t=>{
+ const {a,b,command,act,count,read}=forumGame(t);
+ const body=command('reply'),old=read();
+ for(const patch of [{confirmed:false},{server:0},{topic:41894},{topic:41896},{version:-1},{page:2},{bonus:2},{requestId:'a'}])
+  forumError('FORM',()=>act({...body,...patch}));
+ for(const patch of [{known:null},{known:[]},{known:[1,1]},{known:[36,35]},{known:[37]},{known:[0]},{known:['7']},
+   {favourites:[]},{favourites:[0,4]},{favourites:[1,36,37]},{leader:0},{leader:85},{leader:'5'},{gold:'0'},
+   {gold:-1},{gold:303},{gold:3.2},{name:'不要存名字'},{extra:1}])
+  forumError('ANSWERS',()=>act({...body,answers:{...body.answers,...patch}}));
+ forumError('ROOM',()=>act(body,b));
+ forumError('ROOM',()=>act({...body,server:20}));
+ forumError('PAGE',()=>act(command('browse',a,0)));
+ assert.equal(count(),0);assert.deepEqual(read(),old);
+ const all=Array.from({length:36},(_,i)=>i+1);
+ const answers={known:all,favourites:all,leader:84,gold:302};
+ assert.deepEqual(act({...body,answers}).forum.mine.answers,answers);
+ forumError('REUSE',()=>act(body));
+ const other=command('reply',b,{known:[1],favourites:[25],leader:5,gold:0});
+ assert.equal(act(other,b).forum.mine.answers.gold,0);
+});
+
+test('论坛回帖 · 两站匿名翻楼，撤下后仍能查看自己的楼层和领奖，过期页不能改回公开',t=>{
+ const {a,b,read,command,act,tick}=forumGame(t);
+ const first=command('reply');
+ act(first);
+ act(command('reply',b,{known:[2],favourites:[16,36],leader:5,gold:38}),b);
+ assert.deepEqual(Object.keys(read().post).sort(),['answers','number']);
+ assert.equal(read().page,1);assert.equal(read().pages,2);assert.equal(read().post.number,2);
+ assert.deepEqual(act(command('browse',b,2),b).forum.post.answers,first.answers);
+ const hide=command('hide'),expired=command('claim'),hidden=act(hide);
+ assert.equal(hidden.forum.pages,1);assert.equal(hidden.forum.mine.visible,false);
+ assert.deepEqual(hidden.forum.mine.answers,first.answers);
+ assert.ok(!JSON.stringify(read(b)).includes('[2,7,15]'));
+ assert.equal(act(command('browse',b,100),b).forum.post.number,2);
+ forumError('STALE',()=>act(expired));
+ forumError('VISIBILITY',()=>act(command('hide')));
+ const old=act(first);assert.equal(old.replayed,true);assert.equal(old.forum.mine.visible,false);
+ act(command('claim'));tick(SPORTS_WEEK*9);
+ a.visit('7',20);
+ forumError('ROOM',()=>act(hide));
+ assert.equal(read().mine.claimed,true);assert.equal(read().mine.visible,false);
+ const again=act(command('show'));
+ assert.equal(again.forum.mine.number,1);
+ assert.equal(read(b).pages,2);assert.equal(act(command('browse',b,2),b).forum.post.number,1);
+ forumError('RECEIVED',()=>act(command('claim')));
+ assert.equal(read().diamonds,2);
+});
+
+test('参与奖 · 一个空位时留奖，写收据故障要连两颗钻石一起退回，原有旧编号也计数',t=>{
+ let drain=false;
+ const {a,act,command,read,db,replace,count}=forumGame(t,{isDeploymentDraining:()=>drain});
+ const body=command('reply');
+ drain=true;forumError('WAIT',()=>act(body));drain=false;act(body);
+ const grant=command('claim'),p=a.profile(),full=structuredClone(p);
+ full.inventory.gems=Array.from({length:1999},()=>['12039','鹅卵石']);
+ full.inventory.gems[0]=['3','月光白钻'];
+ replace(a,full);
+ const before=read();
+ assert.equal(before.diamonds,1);assert.equal(before.space,1);
+ forumError('FULL',()=>act(grant));
+ assert.equal(count(),1);assert.deepEqual(read(),before);assert.deepEqual(a.profile().inventory.gems,full.inventory.gems);
+ full.inventory.gems.pop();replace(a,full);
+ assert.equal(read().space,2);
+ db.exec("CREATE TRIGGER stop_diamond BEFORE INSERT ON forum_london_receipts BEGIN SELECT RAISE(ABORT,'write stopped'); END;");
+ assert.throws(()=>act(grant),/write stopped/);
+ assert.equal(read().mine.claimed,false);assert.equal(read().version,1);assert.equal(count(),1);
+ assert.deepEqual(a.profile(),full);
+ db.exec('DROP TRIGGER stop_diamond');
+ const done=act(grant);
+ assert.equal(done.receipt.reward.before,1);assert.equal(done.receipt.reward.after,3);
+ assert.equal(done.forum.diamonds,3);assert.equal(done.forum.space,0);assert.equal(count(),2);
+ assert.equal(done.profile.inventory.gems.length,2000);
+ drain=true;assert.equal(act(grant).replayed,true);assert.equal(count(),2);
+});
+
+test('大猜想 HTTP · 两站投稿各自领奖，重复请求和并发新单只发两颗，访客和错房间不能读取或代领',async t=>{
+ const g=forumGame(t),{a,b,actors,command,read,replace,count}=g;
+ const api=await activityApi(t,g),path='forum/london',post=(p,b,origin)=>api(p,path+'/action',b,origin);
+ const reply=command('reply'),initial=read();
+ assert.equal((await api(null,path)).status,401);
+ assert.equal((await api(a,path+'?id=2')).status,400);
+ assert.deepEqual((await api(a,path)).forum,initial);
+ assert.equal((await post(b,reply)).status,409);
+ assert.equal((await post(a,reply,'https://elsewhere.invalid')).status,403);
+ const actor=actors.get(a.account),original=a.profile();
+ actor.scene='bank';
+ assert.equal((await api(a,path)).status,409);
+ actor.scene=original.scene;actor.owner=b.account;
+ replace(a,{...original,visitOwner:b.account});
+ assert.equal((await post(a,reply)).code,'FORUM_LONDON_VISIT');
+ replace(a,original);delete actor.owner;
+ assert.equal(count(),0);
+ const dup=await Promise.all([post(a,reply),post(a,reply)]);
+ assert.deepEqual(dup.map(r=>r.status),[200,200]);
+ assert.deepEqual(dup.map(r=>r.replayed).sort(),[false,true]);
+ assert.equal(dup[0].profile,undefined);
+ const list=await post(b,command('browse',b,1));
+ assert.deepEqual(list.forum.post.answers,reply.answers);
+ assert.equal(list.profile,undefined);assert.equal(list.receipt,undefined);
+ const prize=command('claim');
+ assert.equal((await post(b,prize)).status,409);
+ const gifts=await Promise.all([post(a,prize),post(a,{...prize,requestId:randomUUID()})]);
+ assert.deepEqual(gifts.map(r=>r.status).sort(),[200,409]);
+ assert.equal(read().diamonds,2);assert.equal(read(b).diamonds,0);
+ await post(b,command('reply',b,{known:[8],favourites:[34],leader:5,gold:38}));
+ const won=command('claim',b);
+ const claims=await Promise.all([post(b,won),post(b,won)]);
+ assert.deepEqual(claims.map(r=>r.replayed).sort(),[false,true]);
+ assert.equal(read(b).diamonds,2);assert.equal(count(),4);
+});

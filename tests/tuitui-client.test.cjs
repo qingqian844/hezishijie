@@ -40,6 +40,7 @@ function book(){
   vm.runInNewContext(readFileSync(base+'year-voice.js','utf8'),{window:win,document:doc,atob,btoa});
   vm.runInNewContext(readFileSync(base+'autumn-topic.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'family-topic.js','utf8'),{window:win,document:doc});
+  vm.runInNewContext(readFileSync(base+'forum-london.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'london-topics.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'sports-topics.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'tuitui.js','utf8'),{window:win,document:doc});
@@ -700,4 +701,102 @@ test('伦敦话题 · 不接受额外身份、错误轮次、非法人数、无�
   const v=londonView();edit(v);const g=await londonBook(v);
   assert.ok(g.get('重读伦敦话题'));assert.ok(!g.get('金牌猜想'));assert.deepEqual(g.adopted,[]);
  }
+});
+
+const forumAnswer={known:[2,7],favourites:[36],leader:5,gold:38};
+function forumView(){
+ return {...own,ticket:'a'.repeat(32),topic:396676,version:0,mine:null,post:null,page:0,pages:0,diamonds:0,space:2000};
+}
+async function openForum(initial=forumView()){
+ const g=await londonBook();
+ g.click('论坛大猜想');assert.equal(g.calls.at(-1).path,'/api/forum/london');
+ await g.resolve({forum:structuredClone(initial)});
+ return g;
+}
+function answeredForum(){
+ const post={answers:structuredClone(forumAnswer),number:1};
+ return {...forumView(),page:1,pages:1,version:1,post,mine:{...post,claimed:false,visible:true}};
+}
+function forumResponse(input,forum,replayed=false){
+ return {forum,receipt:{input,action:input.action,requestId:input.requestId,at:now,number:1,version:input.version+1},replayed};
+}
+test('伦敦论坛 · 四题逐步填写、跨组多选、改答案、草稿不发出，用同一个编号找回丢失的投稿',async()=>{
+ const g=await openForum(),old=g.calls.length;
+ g.click('开始答题');assert.ok(g.get('下一题').disabled);
+ g.click('跳水');g.click('球场');g.click('篮球');g.click('水上');
+ assert.equal(g.get('跳水')['aria-pressed'],'true');
+ g.click('下一题');assert.ok(g.get('下一题').disabled);
+ g.click('个人与全能');g.click('铁人三项');g.click('下一题');
+ g.click('第7组');assert.ok(g.get('下一题').disabled);
+ g.click('第1组');g.click('美国');g.click('下一题');
+ const input=g.get('中国金牌预测');
+ for(const s of ['303','-1','1e2','3.4','']){input.value=s;input.oninput();assert.ok(g.get('预览四题').disabled);}
+ input.value='37';input.oninput();g.click('预览四题');
+ g.click('改第4题');g.click('+1');g.click('预览四题');
+ assert.equal(g.calls.length,old);
+ const submit=g.get('确认回帖');submit.onclick();submit.onclick();
+ assert.equal(g.calls.length,old+1);
+ const {path,body}=g.calls.at(-1);
+ assert.equal(path,'/api/forum/london/action');assert.equal(body.action,'reply');
+ assert.deepEqual(JSON.parse(JSON.stringify(body.answers)),forumAnswer);
+ assert.equal(body.topic,396676);assert.equal(body.owner,own.account);
+ await g.reject(Error('连接已断开'));
+ assert.ok(g.get('「回帖」还没核对上'));assert.ok(g.get('核对原收据，已经发出的回帖不会重复盖楼。'));
+ g.click('核对原收据');assert.equal(g.calls.at(-1).body,body);
+ const ok=forumResponse(body,answeredForum(),true);
+ for(const change of [d=>d.receipt.input.answers.gold++,d=>d.forum.mine.answers.leader=2,d=>d.receipt.number++,
+  d=>d.forum.post.account='wrong',d=>d.forum.post.answers.known=[1,1],d=>d.profile=own]){
+   const packet=structuredClone(ok);change(packet);await g.resolve(packet);
+   assert.ok(!g.get('去领奖'));g.click('核对原收据');
+ }
+ await g.resolve(ok);assert.ok(g.get('去领奖'));assert.equal(g.adopted.length,0);
+ g.click('对照闭幕成绩');assert.ok(g.get('你猜中国拿 38 金，正好猜中！'));
+ g.click('返回伦敦话题');assert.equal(g.calls.at(-1).path,'/api/tuitui/london');
+ await g.resolve({london:londonView()});assert.ok(g.get('猜金牌'));
+});
+
+test('伦敦论坛 · 背包位置和两颗实物缺一不可，切走不接收迟到的领奖结果',async()=>{
+ const v=answeredForum(),g=await openForum(v);
+ g.click('白钻 · 可领');await g.resolve({forum:{...v,space:1}});assert.ok(g.get('领取两颗白钻').disabled);
+ g.click('刷新背包');await g.resolve({forum:v});g.click('领取两颗白钻');g.click('暂不领取');
+ g.click('领取两颗白钻');g.click('确认领取');
+ const body=g.calls.at(-1).body;assert.equal(body.action,'claim');
+ const packet=forumResponse(body,{...v,version:2,mine:{...v.mine,claimed:true},diamonds:2,space:1998});
+ packet.receipt.reward={revision:4,before:0,after:2,item:'12028',quantity:2};
+ packet.profile={...own,revision:4,inventory:{gems:[['12028','月光白钻'],['12028','月光白钻']]}};
+ for(const change of [d=>d.receipt.reward.quantity=1,d=>d.receipt.reward.item='12039',d=>d.profile.inventory.gems.pop(),
+  d=>d.profile.revision++,d=>d.profile.server=1,d=>d.forum.mine.claimed=false,d=>d.forum.diamonds--]){
+  const copy=structuredClone(packet);change(copy);await g.resolve(copy);
+  assert.equal(g.adopted.length,0);assert.ok(!g.get('两颗月光白钻已领取'));
+  assert.ok(g.get('「领取白钻」还没核对上'));assert.ok(g.get('核对原收据，已经收到的白钻不会再发一次。'));
+  g.click('核对原收据');assert.equal(g.calls.at(-1).body,body);
+ }
+ await g.resolve(packet);assert.ok(g.get('两颗月光白钻已领取'));assert.deepEqual(g.adopted,[packet.profile]);
+ const other=await openForum(v);
+ other.click('白钻 · 可领');await other.resolve({forum:v});other.click('领取两颗白钻');other.click('确认领取');
+ const sent=other.calls.at(-1).body;
+ assert.equal(other.e.ttMirror.disabled,false);other.e.ttMirror.onclick();
+ assert.equal(other.calls.at(-1).path,'/api/tuitui/autumn/action');
+ const late=structuredClone(packet);late.receipt.input=sent;late.receipt.requestId=sent.requestId;
+ await other.resolve(late);
+ assert.equal(other.adopted.length,0);
+ await other.resolve({autumn:mirrorView()});assert.ok(other.get('写下愿望'));
+ assert.ok(!other.get('两颗月光白钻已领取'));
+});
+
+test('伦敦论坛 · 撤下公开回复后保留私人答案，空页可返回，读其他楼层拒绝附带身份',async()=>{
+ const v=answeredForum(),g=await openForum(v);
+ g.click('我的回帖');g.click('撤下回帖');g.click('先不改');
+ g.click('撤下回帖');g.click('确认撤下');
+ const hiding=g.calls.at(-1).body;await g.reject(Error('网络中断'));
+ assert.ok(g.get('「撤下回帖」还没核对上'));g.click('核对原收据');assert.equal(g.calls.at(-1).body,hiding);
+ const next={...v,post:null,page:0,pages:0,version:2,mine:{...v.mine,visible:false}};
+ await g.resolve(forumResponse(g.calls.at(-1).body,next));
+ assert.ok(g.get('重新公开'));g.click('大家的回帖');await g.resolve({forum:next});
+ assert.ok(g.get('还没有公开的回复。'));
+ g.click('刷新回帖');
+ const current={...next,page:1,pages:2,post:{number:3,answers:{...forumAnswer,leader:2,gold:30}}};
+ await g.resolve({forum:current});g.click('下一楼');assert.equal(g.calls.at(-1).body.page,2);
+ await g.resolve({forum:{...current,page:2,post:{...current.post,number:2,owner:'wrong'}}});
+ assert.ok(g.get('重新看帖'));assert.equal(g.adopted.length,0);
 });

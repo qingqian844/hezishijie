@@ -1860,3 +1860,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 口号编号为队伍序号乘 25 加上前半句序号乘 5，再加后半句序号，全部从 0 开始。按菠菜、长老、米诺、奶泡的顺序，每队在投稿后以不重复的本机示例补至五条。编号 0 有效。并列按投稿顺序判定，只有真实投稿达到非零最高票才能获奖。
 - POST /api/sports/slogans/action 接收 action、owner、server、ticket、requestId、edition、confirmed 为 true。enter 另带下一轮的 code。vote 另带本轮选票 picks，4 至 8 个严格递增的候选编号。claim 带本人最早待领胜出轮次和 code，确认后将 10125 放进 caps，标为 sports-v1。领取与比赛报名互不替代。
 - slogan_posts、slogan_picks、slogan_hats 分别记录候选、逐条选票和发帽结果。每次变更与 slogan_receipts 一起提交，写入中途失败全部回滚。重试核对当前身份、房间、原请求号及全部参数，返回原 receipt、replayed 为 true 和最新状态。
+
+### 伦敦奥运大猜想（第 624 批）
+
+- GET /api/forum/london 只读。按当前登录角色与房间返回 forum，含 topic 396676、account、server、ticket、version、mine、post、page、pages、diamonds、space。mine 为本人的楼号 number、四题 answers、公开状态 visible 与已领标记 claimed。公开页由新到旧，post 只含 number 和 answers。无帖时 page 与 pages 为零，post 为 null。拜访期间不能读写。
+- POST /api/forum/london/action 需要 owner、server、ticket、topic 和 action。browse 另传 page，按从 1 开始的页码翻楼，超出范围返回最后一页。reply、hide、show 和 claim 都要本人确认 confirmed 为 true、当前 version 和唯一 requestId。只有 reply 可附 answers，含 known 和 favourites 两个非空升序数组，编号 1 至 36 不重复，leader 为代表团编号 1 至 84，gold 为 0 至 302 的整数。不接收文本、时间、奖励或他人身份。
+- 每人只登记一份 forum_london_replies。改动和 forum_london_receipts 同事务提交。claim 核对两个空位后一次发放两颗 12028，receipt.reward 记录数量、发放前后持有量与背包版本。角色资料仅随领取返回。原单重试核对全部参数，返回原 receipt、replayed 和最新 forum，拒绝用旧编号改动请求。客户端核对房间、楼号、原输入、版本和背包后才同步。

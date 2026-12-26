@@ -52,7 +52,7 @@ function check(data,body,profile){
 const date=t=>{const d=new Date(t+28800000);return (d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日';};
 function create({page,notice,profile,nonce,request,make,button,valid,back}){
  const {account,server,scene}=profile();
- let board=null,when=null,topic=gold,busy=false,closed=false,serial=0;
+ let board=null,when=null,topic=gold,busy=false,closed=false,serial=0,forum=null;
  const here=()=>!closed&&valid()&&profile()?.account===account&&profile().server===server&&profile().scene===scene;
  const el=(tag,text='',cls='')=>make(tag,cls,text);
  const btn=(label,fn,main=false)=>button(label,()=>{if(!busy&&here())fn();},main?'primary':'');
@@ -68,6 +68,12 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   arena.setAttribute('aria-label','伦敦奥运话题');page.replaceChildren(arena);return arena;
  }
  const current=()=>board.pages[(topic===sport?1:0)+(when===board.week?0:2)];
+ function openForum(){
+  if(!here()||busy||forum)return;
+  const returnToPoll=()=>{if(here()){forum?.close();forum=null;load();}};
+  forum=root.BoxLondonForum.create({page,notice,profile,nonce,request,make,button,valid:here,back:returnToPoll,groups});
+  forum.open();
+ }
  function draw(mode='view',value=null){
   const area=panel(),x=current(),open=when===board.week;
   const side=el('aside','','ldSide'),sheet=el('div','','ldSheet'),head=el('div','','ldHead');
@@ -75,7 +81,9 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   const select=t=>{topic=t;draw();},week=n=>{when=board.week-n*weekMs;draw();};
   side.append(el('strong','伦敦奥运','ldTitle'),bar(pick('本周',open,()=>week(0)),pick('上周',!open,()=>week(1))),
    pick('金牌猜想',topic===gold,()=>select(gold)),pick('喜欢的项目',topic===sport,()=>select(sport)),
-   el('p','本机每周四换期。只汇总选择，不计争霸赛成绩。'),btn('回到成绩卡',back));
+   el('p','推推每周四换期，不计争霸赛成绩。'));
+  if(root.BoxLondonForum)side.append(btn('论坛大猜想',openForum,true));
+  side.append(btn('回到成绩卡',back));
   head.append(el('h3',question),btn('刷新话题',()=>load()));
   sheet.append(head,el('p',date(when)+' — '+date(when+weekMs-1)+(open?'　·　本周可修改':'　·　上周回顾'),'ldPeriod'));
   area.append(side,sheet);
@@ -197,7 +205,7 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
    panel().append(error);
   }finally{busy=false;}
  }
- return {open:()=>load(),close(){closed=true;serial++;board=null;}};
+ return {open:()=>load(),close(){closed=true;serial++;forum?.close();forum=board=null;}};
 }
 root.BoxLondonTopics={create};
 })(window);
