@@ -22,8 +22,9 @@ h1{padding:0 0 0 12px;color:#ffec9c;font-size:31px;letter-spacing:5px;text-shado
 nav{gap:9px;padding-right:8px}
 nav button{
  display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;height:46px;
- min-width:212px;color:#195151;font-weight:700;border:2px solid #653b1c;box-shadow:0 3px #382617
+ min-width:172px;color:#195151;font-weight:700;border:2px solid #653b1c;box-shadow:0 3px #382617
 }
+nav #go-1{min-width:108px;color:#783616;background:#ffef99}
 nav small{color:#fff;background:#287466;padding:2px 7px;border-radius:14px;font-weight:700;font-size:15px}
 nav button[aria-current=true]{background:#ffdb77;color:#703111}
 nav button[aria-current=true] small{background:#af4624}

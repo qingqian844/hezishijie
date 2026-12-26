@@ -165,3 +165,10 @@ body{margin:0;background:#f7eacc;color:#654421;font:15px/1.55 "Microsoft YaHei",
  #newsAutumn:not([hidden]){margin-block:8px;padding-block:5px}
  #newsWeekends:not([hidden]){margin-block:8px;padding-block:6px 8px}
 }
+
+#newsWeekends #newsBuzz{color:#582d57;background:#ffe5f6}
+@media(min-width:761px){
+ #newsWeekends:not([hidden]){gap:8px}
+ #newsWeekends div{padding:0 5px}
+ #newsWeekends button{padding-inline:6px}
+}

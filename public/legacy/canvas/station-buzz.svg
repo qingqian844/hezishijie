@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 288 174" fill="none" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+  <linearGradient id="a" x2="0" y2="1"><stop stop-color="#ffe27a"/><stop offset="1" stop-color="#ed8034"/></linearGradient>
+  <linearGradient id="b" x2="0" y2="1"><stop stop-color="#77e0c6"/><stop offset="1" stop-color="#139293"/></linearGradient>
+  <linearGradient id="c" x2="0" y2="1"><stop stop-color="#ff855b"/><stop offset="1" stop-color="#d6422e"/></linearGradient>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a6e6ed"/><stop offset="1" stop-color="#f6f4c0"/></linearGradient>
+  <g id="wheel" stroke="#582e30" stroke-width="3">
+   <circle r="16" fill="#656783"/><circle r="11.5" fill="#f7b94d"/><circle r="4.1" fill="#af5331"/>
+   <path d="M-13-5Q-12-11-7-12" stroke="#c8e3ec" stroke-width="2"/>
+  </g>
+  <path id="star" d="M0-11 3-3 11-3 5 2 7 10 0 6-7 10-5 2-11-3-3-3Z" fill="#ffe884" stroke="#754430" stroke-width="2"/>
+ </defs>
+ <path d="M18 122Q-2 60 62 37 90 8 137 24 192-11 237 44 292 70 268 119Z" fill="url(#sky)"/>
+ <circle cx="78" cy="46" r="23" fill="#ffdb62" stroke="#f6b657" stroke-width="3"/>
+ <path d="M28 72q-1-16 19-13 8-27 28-6 23-2 20 16zM213 70q-4-14 9-14 1-14 15-5 15-5 17 18Z" fill="#fffdf3"/>
+ <path d="M12 128Q34 94 69 113 120 87 175 101 235 78 278 123Z" fill="#9fce6a"/>
+ <g stroke="#764126" stroke-width="3.5">
+  <path d="M13 146h262m-253 8h246" stroke-width="5"/>
+  <path d="M27 149v11m24-11v11m24-11v11m24-11v11m24-11v11m24-11v11m24-11v11m24-11v11m24-11v11m24-11v11" stroke-width="7"/>
+  <path d="M36 99V69h12v30" fill="url(#c)"/>
+  <rect x="21" y="55" width="44" height="24" rx="7" fill="url(#a)"/>
+  <path d="M30 67h26m-7-6 7 6-7 6" stroke="#743527"/>
+  <path d="M188 53q-6-13 7-18-14-15 9-20 5-13 24-5 5-6 15-2 17 10-4 17-12 0-13 7-6 11-18 8-1 10-20 13Z" stroke="#95bac7" stroke-width="2" fill="#fcffff"/>
+  <rect x="40" y="87" width="68" height="46" rx="8" fill="url(#a)"/>
+  <rect x="34" y="80" width="78" height="13" rx="6" fill="url(#c)"/>
+  <rect x="49" y="99" width="19" height="16" rx="4" fill="#c3f1fa"/>
+  <rect x="79" y="99" width="19" height="16" rx="4" fill="#c3f1fa"/>
+  <path d="M57 111l6-7m23 7 6-7" stroke="#fff"/>
+  <path d="M109 124h19v6h-19z" fill="#7a654f"/>
+  <rect x="117" y="59" width="56" height="77" rx="9" fill="url(#b)"/>
+  <path d="M117 55q28-13 55-1 8 3 9 14h-71q0-9 7-13Z" fill="url(#c)"/>
+  <rect x="128" y="76" width="33" height="27" rx="7" fill="#fff6cc"/>
+  <path d="M144 77v24M119 111h54" stroke-width="3"/>
+  <path d="M191 96l-7-31h25l-5 31z" fill="url(#c)"/>
+  <rect x="180" y="57" width="32" height="12" rx="5" fill="url(#a)"/>
+  <path d="M174 89H224Q245 96 236 125L171 128Z" fill="url(#c)"/>
+  <path d="M187 91v32m33-31v32" stroke="#ffe48d" stroke-width="5"/>
+  <path d="M227 97q13 0 14 14v13h-14Z" fill="#864345"/>
+  <circle cx="238" cy="99" r="10" fill="#fff79e"/>
+  <path d="M117 123h128l12 14H117Z" fill="url(#a)"/>
+  <path d="M248 127l16 15h-23z" fill="#ef6131"/>
+  <use href="#star" transform="translate(203 106) scale(.9)"/>
+ </g>
+ <use href="#wheel" transform="translate(56 134) scale(.8)"/>
+ <use href="#wheel" transform="translate(92 134) scale(.8)"/>
+ <use href="#wheel" transform="translate(143 130) scale(1.1)"/>
+ <use href="#wheel" transform="translate(190 134) scale(.8)"/>
+ <use href="#wheel" transform="translate(222 134) scale(.8)"/>
+ <path d="m143 130 47 4h32" stroke="#78412b" stroke-width="7"/>
+ <path d="m143 130 47 4h32" stroke="#fff6bb" stroke-width="3"/>
+</svg>

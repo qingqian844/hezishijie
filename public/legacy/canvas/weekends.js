@@ -100,18 +100,21 @@
     pageAt(view.current.next===null?'finish':'question');
   }
   function program(w){
+    const go=destination=>{
+      if(!joined())return tip('场景还在连接中，等连好再换场。');
+      if(pending)return tip('还有一道题没核对，请先核对答卷。');
+      host.postMessage({type:'box-world:journey-go',rule:'weekends',destination,target:actor},location.origin);
+    };
+    const station=button('车站抢答','go-1',()=>go('1'));
+    station.disabled=!!pending||busy;station.title='中央车站 · 我们都爱动脑筋';
     get('program').replaceChildren(...w.program.map(e=>{
-      const b=button(e.title,'go-'+e.scene,()=>{
-        if(!joined())return tip('场景还在连接中，等连好再换场。');
-        if(pending)return tip('还有一道题没核对，请先核对答卷。');
-        host.postMessage({type:'box-world:journey-go',rule:'weekends',destination:e.scene,target:actor},location.origin);
-      });
+      const b=button(e.title,'go-'+e.scene,()=>go(e.scene));
       b.append(make('small',e.solved+' / '+e.total));
       b.title=e.place+' · '+e.host+' · 已答对 '+e.solved+' 题';
       if(w.scene===e.scene){b.disabled=true;b.setAttribute('aria-current','true');}
       if(pending||busy)b.disabled=true;
       return b;
-    }));
+    }),station);
   }
   function margin(w){
     const c=w.current;

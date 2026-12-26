@@ -3107,3 +3107,35 @@ test('周末活动 · 只从本人的会场跳到另一处，离开时关闭答�
     x.send('volcano');assert.equal(x.scope.frame(),x.frame);
   }
 });
+
+test('车站抢答 · 一月盒报只去中央车站，冒用十一月场次或附带选项时留在目录',async()=>{
+  const {e,scope,frame}=sagaRoute(archiveSrc,'5');
+  const data={type:'box-world:news-weekend',issue:'20130109',place:'1',
+    target:{account:e.serverProfile.account,server:3,scene:'5'}};
+  const send=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+    origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
+  for(const patch of [{issue:'20121128'},{issue:'20130106'},{place:1},{place:'5'},{place:'volcano'},
+    {place:'4'},{slot:5},{choice:1},{owner:e.serverProfile.account},{target:{...data.target,scene:'book'}}])send(patch);
+  send({},{source:{}});send({},{origin:'null'});
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send();await e.loadAssets();e.tick(8000);await flush();
+  assert.equal(e.ctx.BoxScenes.current,'1');
+  assert.ok(!e.requests.some(r=>r.path.includes('station-buzz')));
+});
+
+test('车站抢答 · 车站和三地的页签不能互用，换场必须带当前角色与站台',async()=>{
+  const page=source.match(/const weekendPage='([^']+)'/)[1],buzz=source.match(/const buzzPage='([^']+)'/)[1];
+  const {e,scope,frame,send}=sagaRoute(buzz,'1','weekends');
+  let closed=0;frame.contentWindow.BoxStationBuzz={close(){closed++;}};
+  send('1');send('5',{server:1});send('volcano',{scene:'4'});send('4',{account:'other'});
+  send('5',{},{origin:'null'});send('4',{},{source:{}});send('home');
+  assert.equal(scope.frame(),frame);assert.equal(closed,0);
+  send('volcano');await e.loadAssets();e.tick(8000);await flush();
+  assert.equal(e.ctx.BoxScenes.current,'volcano');assert.equal(closed,1);
+  for(const x of [sagaRoute(page,'1','weekends'),sagaRoute(buzz,'5','weekends'),sagaRoute(buzz+'#answer','1','weekends')]){
+    x.send('volcano');assert.equal(x.scope.frame(),x.frame);
+  }
+  const next=sagaRoute(page,'5','weekends');
+  next.send('1');await next.e.loadAssets();next.e.tick(8000);await flush();
+  assert.equal(next.e.ctx.BoxScenes.current,'1');
+});

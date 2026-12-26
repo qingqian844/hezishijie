@@ -615,7 +615,7 @@
   function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');const child=frame?.contentWindow;
     for(const name of ['BoxYinweiDuels','BoxAuthKunta','BoxDojo','BoxDojoTasks','BoxSparring','BoxRing','BoxTowerBattle','BoxExpedition',
       'BoxHunt','BoxCamp','BoxSaga','BoxBhcatch','BoxAlchemy','BoxOasis','BoxCharge',
-      'BoxCreativeCup','BoxWeekends','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
+      'BoxCreativeCup','BoxWeekends','BoxStationBuzz','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
     window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();window.BoxSocial?.dismissTowerLevel?.();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/records.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
@@ -1394,7 +1394,7 @@
     }
     if(rule==='weekends'){
       if(!journeyActor(target)||!weekendRooms.includes(scene)||!weekendRooms.includes(v)||scene===v||
-        framePath()!==weekendPage)return;
+        framePath()!==weekendUrl(scene))return;
       const reason=mapPermission(v);
       if(reason)return modal('系统提示',reason);
       closeFrame();stop();return visitWeekend(v);
@@ -2834,7 +2834,7 @@
   function drawingDesk(mode,label){
     return openYinweiFrame(drawingUrl+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }
-  const newsUrl='local-news.html?v=video-643';
+  const newsUrl='local-news.html?v=video-644';
   const newsQuizIssues=new Set('27 28 29 30 31 32 33 34 35 36 37 20100403 20100422 40 41 42 43 20100901 45 46'.split(' '));
   const newsPrompts={moon:'45',holiday:'46',dream:'46',school:'20100901',gratitude:'20121107'};
   function openNewsArchive(){
@@ -2865,7 +2865,7 @@
     if((moon||bidding)&&issue!=='45')return;
     if(drawing&&(!['28','46'].includes(issue)||topic!==undefined))return;
     if(weekend){
-      if(issue!=='20121128'||!weekendRooms.includes(e.data.place)||
+      if(issue!==(e.data.place==='1'?'20130109':'20121128')||!weekendRooms.includes(e.data.place)||
         Object.keys(e.data).some(k=>!['type','issue','place','target'].includes(k)))return;
     }else if(greeting){
       if(issue!=='20121107'||topic!==undefined||Object.keys(e.data).some(k=>!['type','issue','target'].includes(k)))return;
@@ -3614,9 +3614,11 @@
     if(scene!=='midao')return;
     stop();return openYinweiFrame(snowmanPage,'雪人呆呆',scene);
   }
-  const weekendPage='canvas/weekends.html?v=video-643',weekendRooms=['5','volcano','4'];
+  const weekendPage='canvas/weekends.html?v=video-644',weekendRooms=['5','volcano','4','1'];
+  const buzzPage='canvas/station-buzz.html?v=video-644';
+  const weekendUrl=place=>place==='1'?buzzPage:weekendPage;
   function visitWeekend(to){
-    return topTrip(to,()=>openYinweiFrame(weekendPage,'辅导员周末活动',to));
+    return topTrip(to,()=>openYinweiFrame(weekendUrl(to),to==='1'?'我们都爱动脑筋':'辅导员周末活动',to));
   }
   const winterPage='canvas/winter-eggs/index.html?v=video-539';
   function openWinterEggs(gold=false){

@@ -1983,3 +1983,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/weekends/answer` 只接受 owner、server、scene、turn、question、choice 和 requestId。owner 必须是本人，turn 为这一场已交次数，question 必须等于 current.next，choice 为 0 到 2 的整数。三者都从零开始。服务端从本人的答题顺序重建待答队列，拒绝已试的选项、跳题、重用旧进度或在其他地点提交。
 - `weekend_answers` 按账号、场地、次数保存选择、站台与时间。每人每题最多三个不同选择。请求号使用小写 UUID 或 32 位小写十六进制。同号同内容重试返回原 receipt、replayed 和最新进度，修改字段或仅改写连字符会冲突。跨站可以续答，不能在新站重放旧站的提交。
 - current.note 按题号排列，未轮到的题为 null。未答对时最多返回提示和已试选项，答对之后才给答案及讲解。first 只统计首轮，solved 包含订正。current.done 按顺序列出本人的选择。三地答题与知识抢答榜分开保存，不写入货币和背包。自由练习只用本场已答对的笔记，不调用写接口。
+
+### 中央车站机智抢答（第 644 批）
+
+- `GET /api/station-buzz` 不接收查询参数。会话和档案都须在同一站的中央车站 `1`。按服务端时钟每 30000 毫秒切换一轮，前 24000 毫秒收卷。buzz 含 account、server、scene、time、slot、closes、ends、text、options、open、elsewhere、mine、revealed、score、recent。
+- `POST /api/station-buzz/answer` 只收 owner、server、scene、slot、choice、requestId。owner 是本人，slot 是当前轮，choice 只能是整数 0、1、2，requestId 为 32 位小写十六进制或标准分段的小写 UUID。返回 buzz、receipt 及 replayed。同号同内容可在原站跨轮核对，改选、改轮或改写连字符均拒绝。核对旧单只返回原收据和此刻的题板，不替新题提交。
+- `station_buzz_answers` 以账号和轮次为主键，一人每轮最多一份。按站台和轮次对答对者依次编号，错误记为零。开放时 revealed 为 null，收据只含本站本人的选择、请求号、时间、轮次和站台。换站后若已在别处答过则 elsewhere 为真。截止后才显示答案、讲解、本站人数和本人的名次。
+- score 只统计本人已经揭晓的场次 played、答对 right 和首位答对 first。recent 按新到旧返回本人最近六份已揭晓的答卷。车站记录与三地答题本、知识抢答榜、背包和余额分开。

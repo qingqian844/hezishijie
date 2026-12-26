@@ -51,10 +51,10 @@
   const weekends=document.getElementById('newsWeekends');
   if(weekends&&target){
     weekends.hidden=false;
-    for(const [id,place] of [['newsRiddles','5'],['newsHearts','volcano'],['newsIce','4']]){
+    for(const [id,place] of [['newsRiddles','5'],['newsHearts','volcano'],['newsIce','4'],['newsBuzz','1']]){
       document.getElementById(id)?.addEventListener('click',()=>{
         if(reader.hidden&&!weekends.hidden)host.postMessage({
-          type:'box-world:news-weekend',issue:'20121128',place,target
+          type:'box-world:news-weekend',issue:place==='1'?'20130109':'20121128',place,target
         },location.origin);
       });
     }
