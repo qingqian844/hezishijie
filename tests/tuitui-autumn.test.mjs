@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
 import {autumnPeriod} from '../server/tuitui-autumn.mjs';
 import {reviewAutumn} from '../scripts/review-autumn-topic.mjs';
+import {review as reviewStudio} from '../scripts/review-studio.mjs';
 import {createStore} from '../server/store.mjs';
 import {magicItem,magicCount} from '../server/magic-catalog.mjs';
 
@@ -437,4 +438,103 @@ test('我的2012 · 两人并发请求只给确认者结一次，重新核对有
   assert.equal(retry.replayed,true);assert.deepEqual(retry.receipt,winner.receipt);
   assert.equal(retry.profile.coins,prior.coins+2012);assert.equal(changed.length,1);
   assert.equal(magicCount(store.getProfile(a.account).inventory.items,photoId),30);
+});
+
+function annualArt(t){
+  const h=memories(t),{a,form,filename,now}=h;
+  function artwork(k=0,p=a,approve=true){
+    const content=[['#e86716',8,64+k,40,128,90,204,300],['#134a72',11,104,138]];
+    const {scene,server}=p.profile();p.visit('paintingRoom',server);
+    const {work}=p.act({action:'submit',content,requestId:randomUUID(),forReview:true});
+    if(approve)reviewStudio(filename,'approve',work.id,undefined,now);
+    p.visit(scene,server);
+    return {drawingId:work.id,drawing:content};
+  }
+  const picture=({drawingId},p=a)=>form(p,'post',{drawingId,publish:true});
+  return {...h,artwork,picture};
+}
+
+test('我的2012 · 本人的已展出涂鸦另行确认送审，和文字共用一个名额，话题墙只展示画面与本期编号',t=>{
+  const {a,b,picture,artwork,send,post,form,read,db,review,filename,store}=annualArt(t);
+  const image=artwork(),other=artwork(1,b),pending=artwork(2,a,false);
+  const cmd=picture(image);
+  assert.deepEqual(store.getMoodDrawings(a.account).drawings,[{id:image.drawingId,lines:image.drawing}]);
+  for(const item of [other,pending,{drawingId:randomUUID()}])assert.throws(()=>send(a,picture(item)),{code:'AUTUMN_DRAWING'});
+  for(const part of [{drawingId:'lesson-balloon'},{drawingId:a.account},{drawing:image.drawing},{text:'两种一起交'},
+    {topic:'inventor'},{topic:'happy'},{publish:false},{confirmed:false}])assert.throws(()=>send(a,{...cmd,...part}));
+  assert.equal(read().number,null);
+  const {autumn,receipt}=send(a,cmd),{id}=receipt;
+  assert.deepEqual(autumn.entries,[{id,submitted:yearStart,state:'pending',text:'',...image}]);
+  assert.deepEqual(read(b).feed,[]);assert.equal(send(a,cmd).replayed,true);
+  assert.throws(()=>send(a,{...cmd,drawingId:other.drawingId}),{code:'AUTUMN_CONFLICT'});
+  assert.throws(()=>send(a,post(a)),{code:'AUTUMN_LIMIT'});
+  assert.throws(()=>send(a,picture(image)),{code:'AUTUMN_LIMIT'});
+  const raw=db.prepare('SELECT receipt FROM autumn_actions WHERE account=?').get(a.account).receipt;
+  assert.doesNotMatch(raw,/drawing|134a72/);assert.ok(!raw.includes(image.drawingId));
+  const dest=join(filename,'..','draft.svg');
+  assert.match(review('list'),/涂鸦/);
+  assert.throws(()=>review('preview',id,dest+'.txt'),/svg/);
+  review('preview',id,dest);const svg=readFileSync(dest,'utf8');
+  assert.match(svg,/<polyline stroke="#e86716"/);assert.match(svg,/<circle /);
+  assert.equal(statSync(dest).mode&0o777,0o600);assert.throws(()=>review('preview',id,dest));
+  assert.ok(!svg.includes(a.account)&&!svg.includes(image.drawingId));
+  review('approve',id);
+  const expected={text:'',submitted:yearStart,number:1,drawing:image.drawing};
+  assert.deepEqual(read(b).feed,[expected]);assert.equal(store.getMoodBread(a.account).wall.total,0);
+  assert.throws(()=>send(b,form(b,'withdraw',{id})),{code:'AUTUMN_POST'});
+  send(a,form(a,'withdraw',{id}));assert.deepEqual(read(b).feed,[]);
+  assert.equal(db.prepare('SELECT count(*) n FROM autumn_drawings').get().n,0);
+  assert.equal(store.getMoodDrawings(a.account).drawings[0].id,image.drawingId);
+  assert.deepEqual(send(a,cmd).autumn.entries,[]);
+  const again=send(a,picture(image)).receipt;review('reject',again.id);
+  assert.equal(read().rejected,1);assert.equal(read().entries.length,0);
+  assert.equal(store.getMoodDrawings(a.account).drawings.length,1);
+  send(a,post(a));assert.throws(()=>send(a,picture(image)),{code:'AUTUMN_LIMIT'});
+});
+
+test('我的2012 · 画室撤回、退画和移除均同步下墙，再查原单不恢复，也不影响其他作者',t=>{
+  const {a,b,c,db,filename,review,now,enter,send,picture,artwork,read,at,publish,claim}=annualArt(t);
+  const images=[0,1,2].map(k=>artwork(k)),first=picture(images[0]);
+  const old=send(a,first).receipt.id;
+  reviewStudio(filename,'reject',images[0].drawingId,undefined,now);
+  assert.throws(()=>review('approve',old));assert.deepEqual(read().entries,[]);
+  assert.equal(send(a,first).replayed,true);assert.deepEqual(send(a,first).autumn.entries,[]);
+  const pending=send(a,picture(images[1])).receipt;review('approve',pending.id);
+  enter(b,'我做了一辆小车');assert.equal(read(c).feed.length,2);
+  a.visit('paintingRoom');a.withdraw(images[1].drawingId);a.visit('7');
+  assert.deepEqual(read().entries,[]);assert.equal(read(c).feed[0].number,2);
+  const one=send(a,picture(images[2])).receipt;review('approve',one.id);
+  assert.equal(read(c).feed.length,2);
+  db.exec('PRAGMA foreign_keys=ON');
+  db.prepare('DELETE FROM studio_works WHERE id=?').run(images[2].drawingId);
+  assert.deepEqual(read().entries,[]);assert.equal(read(c).feed.length,1);
+  at(yearEnd);assert.throws(()=>publish('1'));publish('2');
+  assert.throws(()=>send(a,claim(a)),{code:'AUTUMN_EMPTY'});
+  assert.equal(send(b,claim(b)).receipt.camerasAfter,30);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+
+test('我的2012 · 关联画稿与提交收据同进同退，结榜后撤画仍可补领，跨站和重开不重复结算',t=>{
+  const {a,b,db,filename,now,actors,send,at,publish,picture,artwork,claim,read,review}=annualArt(t);
+  const image=artwork(),cmd=picture(image);
+  db.exec("CREATE TRIGGER no_art_link BEFORE INSERT ON autumn_drawings BEGIN SELECT raise(ABORT,'picture unavailable');END");
+  assert.throws(()=>send(a,cmd),/picture unavailable/);
+  db.exec('DROP TRIGGER no_art_link');
+  for(const table of ['autumn_drawings','autumn_posts','autumn_actions','autumn_authors'])
+    assert.equal(db.prepare('SELECT count(*) n FROM '+table).get().n,0);
+  const r=send(a,cmd);review('approve',r.receipt.id);
+  at(yearEnd);publish('1');
+  assert.deepEqual(read(b).feed[0].drawing,image.drawing);
+  a.visit('paintingRoom',20);a.withdraw(image.drawingId);a.visit('7',20);
+  assert.deepEqual(read(b).feed,[]);assert.equal(read().result.prize.quantity,30);
+  assert.throws(()=>send(a,cmd),{code:'AUTUMN_ROOM'});
+  const bill=claim(a),got=send(a,bill);
+  assert.equal(got.profile.coins,5012);assert.equal(got.receipt.camerasAfter,30);
+  const again=createStore({filename,now,getLiveActor:account=>actors.get(account)});
+  try{
+    const reply=again.autumnTopicAction(a.account,bill,a.context);
+    assert.equal(reply.replayed,true);assert.deepEqual(reply.autumn.entries,[]);
+    assert.equal(reply.profile.coins,5012);assert.deepEqual(reply.receipt,got.receipt);
+    assert.equal(magicCount(reply.profile.inventory.items,'16010'),30);
+  }finally{again.close();}
 });

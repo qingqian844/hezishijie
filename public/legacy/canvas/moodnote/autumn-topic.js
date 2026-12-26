@@ -8,6 +8,25 @@
   const only=(x,fields)=>Object.keys(x).every(key=>fields.includes(key));
   const text=s=>typeof s==='string'&&s===s.trim()&&s.length>0&&Array.from(s).length<=80&&!/[\p{Cc}\p{Cf}\p{Cs}<>\u2028\u2029]/u.test(s);
   const isId=s=>typeof s==='string'&&/^[0-9a-f-]{32,36}$/i.test(s);
+  const workId=id=>typeof id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
+  function strokes(lines){
+    if(!Array.isArray(lines)||!lines.length||lines.length>360)return false;
+    let points=0,ink=false;
+    for(const line of lines){
+      if(!Array.isArray(line)||line.length<4||line.length%2||typeof line[0]!=='string'||
+         !/^#[a-f0-9]{6}$/.test(line[0])||!positive(line[1])||line[1]>36)return false;
+      points+=line.length/2-1;
+      if(points>6000)return false;
+      if(line[0]!=='#ffffff')ink=true;
+      for(let i=2;i<line.length;i++)if(!integer(line[i])||line[i]>=(i%2?540:720))return false;
+    }
+    return ink;
+  }
+  function postContent(entry,year,mine){
+    if(!Object.hasOwn(entry,'drawing'))return !Object.hasOwn(entry,'drawingId')&&text(entry.text);
+    return year&&entry.text===''&&strokes(entry.drawing)&&
+      (mine?workId(entry.drawingId):!Object.hasOwn(entry,'drawingId'));
+  }
   function start(t,topic){
     const invention=topic==='inventor',days=invention?14:7;
     const year=topic==='year';
@@ -53,11 +72,11 @@
        v.open!==(v.period===v.current&&v.now<v.end&&v.finished===null)||
        v.finished!==null&&(!time(v.finished)||v.finished<v.end||v.finished>v.now)||
        v.number!==null&&!positive(v.number)||!integer(v.rejected)||!positive(v.page)||!positive(v.pages)||v.page>v.pages)return false;
-    const valid=e=>e&&text(e.text)&&time(e.submitted)&&e.submitted>=v.period&&e.submitted<v.end&&e.submitted<=v.now;
-    if(!Array.isArray(v.entries)||v.entries.length>limit||new Set(v.entries.map(e=>e?.id)).size!==v.entries.length||!v.entries.every(e=>valid(e)&&isId(e.id)&&
-        only(e,['id','text','submitted','state'])&&(e.state==='approved'||!v.finished&&e.state==='pending'))||
+    const valid=(e,mine=false)=>e&&postContent(e,year,mine)&&time(e.submitted)&&e.submitted>=v.period&&e.submitted<v.end&&e.submitted<=v.now;
+    if(!Array.isArray(v.entries)||v.entries.length>limit||new Set(v.entries.map(e=>e?.id)).size!==v.entries.length||!v.entries.every(e=>valid(e,true)&&isId(e.id)&&
+        only(e,['id','text','submitted','state','drawingId','drawing'])&&(e.state==='approved'||!v.finished&&e.state==='pending'))||
        (v.entries.length||v.rejected)&&!v.number||
-       !Array.isArray(v.feed)||v.feed.length>4||!v.feed.every(e=>valid(e)&&positive(e.number)&&only(e,['number','submitted','text']))||
+       !Array.isArray(v.feed)||v.feed.length>4||!v.feed.every(e=>valid(e)&&positive(e.number)&&only(e,['number','submitted','text','drawing']))||
        !invention&&new Set(v.feed.map(e=>e.number)).size!==v.feed.length||
        !Array.isArray(v.dates)||!v.dates.every(d=>edition(d?.period,topic)&&d.period<=v.current&&
          (d.finished===undefined||typeof d.finished==='boolean')&&(d.unclaimed===undefined||typeof d.unclaimed==='boolean'))||
@@ -81,7 +100,8 @@
     if(r.action==='post'){
       const entry=v.entries.find(e=>e.id===r.id);
       return r.changed===false&&isId(r.id)&&r.at>=v.period&&r.at<v.end&&
-        (replayed&&!entry||entry?.text===body.text.trim().normalize('NFC')&&entry.submitted===r.at);
+        (replayed&&!entry||entry?.submitted===r.at&&(body.drawingId?entry.drawingId===body.drawingId:
+          entry.text===body.text.trim().normalize('NFC')));
     }
     if(!x?.claim||!bill(r,v,won)||!['requestId','at','server','changed','kept','before','after'].every(k=>r[k]===x.claim[k])||
        profile?.account!==p.account||profile.server!==p.server||!integer(profile.revision)||
@@ -123,6 +143,48 @@
       try{requestId=nonce();}catch{notice.textContent='请重新打开话题。';return;}
       load({action,topic:v.topic,period:v.period,owner:account,server,requestId,confirmed:true,...fields});
     }
+    function showPicture(spot,heading,lines,...actions){
+      const view=el('div','','yearPainting'),options=el('div','','yearActions');
+      const paper=root.BoxStrokes.paper(lines,heading);
+      options.append(...actions);
+      view.append(paper,options);
+      spot.replaceChildren(el('h3',heading),view);
+    }
+    function choosePicture(spot,items,index){
+      const {id,lines}=items[index],nav=group();
+      if(index>0)nav.append(btn('上一幅',()=>choosePicture(spot,items,index-1)));
+      if(index+1<items.length)nav.append(btn('下一幅',()=>choosePicture(spot,items,index+1)));
+      const back=()=>choosePicture(spot,items,index);
+      const preview=()=>showPicture(spot,'要把这幅画发到推推吗？',lines,
+        el('p','本次只提交涂鸦。通过本机评审后，大家可以在话题墙看到这幅画和你的本期编号。'),
+        el('p','撤回投稿不会删掉画室原画。撤下原画，话题墙也会撤图。'),
+        group(btn('重新选画',back),btn('同意展示并投稿',()=>confirm('post',{drawingId:id,publish:true}),true)));
+      showPicture(spot,'选一幅自己的画 · 第 '+(index+1)+' / '+items.length+' 幅',lines,
+        el('p','从画室已展出的涂鸦中选一幅，讲讲你的 2012。画里请别留下真实姓名、学校或联系方式。'),
+        nav,group(btn('返回文字稿',draw),btn('预览这幅画',preview,true)));
+    }
+    async function drawings(spot){
+      if(!year||!v.open||v.entries.length||busy||!here())return;
+      busy=true;const n=++sequence;
+      notice.textContent='';spot.replaceChildren(el('h3','正在取回画室里的涂鸦…'));
+      try{
+        const data=await request('/api/mood-bread/drawings',{adoptProfile:false});
+        if(!here()||sequence!==n)return;
+        const items=data?.drawings;
+        if(data?.account!==account||!Array.isArray(items)||items.length>12||
+          new Set(items.map(e=>e?.id)).size!==items.length||
+          !items.every(e=>workId(e?.id)&&only(e,['id','lines'])&&strokes(e.lines)))
+          throw Error('画稿信息有变化，请重新取画。');
+        if(items.length)choosePicture(spot,items,0);
+        else spot.replaceChildren(el('h3','还没有能选的涂鸦'),
+          el('p','从盒子书屋进入画室，画一幅画并投稿。画室审核通过后，再来选画。'),
+          el('p','已写的文字还在，也可以先用文字参加。'),
+          group(btn('返回文字稿',draw,true),btn('重新取画',()=>drawings(spot))));
+      }catch(e){
+        if(here()&&sequence===n)spot.replaceChildren(el('h3','暂时取不到画稿'),
+          el('p',e.message||'请稍后再试。'),group(btn('返回文字稿',draw),btn('重新取画',()=>drawings(spot),true)));
+      }finally{busy=false;}
+    }
     function write(spot){
       const countToday=v.entries.filter(e=>daily(e.submitted)===daily(v.now)).length;
       spot.append(el('h3',year?'这一年，哪一刻最值得记下来？':invention?'如果我是发明家，我想发明……':'对你来说，幸福是什么？'));
@@ -153,7 +215,7 @@
         notice.textContent='';spot.replaceChildren(el('h3','要把这段话发到推推吗？'),el('p',line,'happyStory'),
           el('p','提交给本机评审。通过后，其他小盒子可以在话题墙看到本期编号和这段文字。'),
           group(btn('继续修改',draw),btn('同意展示并投稿',()=>confirm('post',{text:line,publish:true}),true)));
-      },true),el('span',invention?'本机今日已留 '+countToday+' / 3 个点子，同一发明只算一次。':'本机每期保留一篇，可撤回重投。')));
+      },true),...(year?[btn('用涂鸦投稿',()=>drawings(spot))]:[]),el('span',invention?'本机今日已留 '+countToday+' / 3 个点子，同一发明只算一次。':'本机每期保留一篇，可撤回重投。')));
       form.append(el('p',year?'参与得 2012 盒币，十位入选作者另得 30 个照相机。':invention?'每日抽 10000 盒币，发明最多得西瓜帽，其他作者得 500 盒币。':'最佳作者得猫头鹰面罩，其他通过审核的作者各得 30 个灵音绕。','happyGifts'));
       spot.append(form);
     }
@@ -161,8 +223,18 @@
       spot.append(el('h3','我的投稿'+(v.number?' · '+v.number+' 号':'')));
       const entry=v.entries[entryIndex];
       if(!entry){
-        spot.append(el('p',v.rejected?'曾有投稿被退回，原文已清除。':'这一期没有保留的投稿。'));
+        spot.append(el('p',v.rejected?(year?'投稿已退回，画室原画不受影响。':'曾有投稿被退回，原文已清除。'):'这一期没有保留的投稿。'));
         if(v.open)spot.append(group(btn(writeLabel,()=>go('post'),true)));
+        return;
+      }
+      if(entry.drawing){
+        const back=()=>showPicture(spot,'撤回这幅投稿？',entry.drawing,
+          el('p',v.finished?'画室原画、已公布的结果和奖励保留。':'这幅画不再参评，画室原画仍保留。'),
+          group(btn('保留投稿',draw),btn('确定撤回',()=>confirm('withdraw',{id:entry.id}),true)));
+        showPicture(spot,'我的投稿 · '+v.number+' 号',entry.drawing,
+          el('strong',stamp(entry.submitted)+(entry.state==='pending'?' · 待审核':' · 已通过审核')),
+          el('p',entry.state==='pending'?'这篇投稿仅自己和评审可看。画室原画的展示不受影响。':'话题墙只展示本期编号、日期和画面。'),
+          group(btn('撤回投稿',back),btn('去话题墙',()=>go('wall'),true)));
         return;
       }
       if(invention&&v.entries.length>1){
@@ -187,8 +259,14 @@
       const feed=el('div','','ftScroll');
       for(const entry of v.feed){
         const card=el('article','','ftPaper');
-        card.append(el('strong',entry.number+' 号小盒子 · '+stamp(entry.submitted)+(v.winners.includes(entry.number)?(year?' · 年终入选':invention?' · 西瓜帽得主':' · 本期最佳'):'')),
-          el('p',entry.text));
+        const title=entry.number+' 号小盒子 · '+stamp(entry.submitted)+(v.winners.includes(entry.number)?(year?' · 年终入选':invention?' · 西瓜帽得主':' · 本期最佳'):'');
+        if(entry.drawing){
+          card.className+=' yearPrint';
+          const open=btn('查看涂鸦',()=>showPicture(spot,title,entry.drawing,
+            el('strong','我的2012 · 涂鸦投稿'),btn('返回话题墙',draw,true)));
+          open.setAttribute('aria-label','查看 '+entry.number+' 号的涂鸦');
+          card.append(root.BoxStrokes.paper(entry.drawing,entry.number+' 号的涂鸦'),el('strong',title),open);
+        }else card.append(el('strong',title),el('p',entry.text));
         feed.append(card);
       }
       spot.append(feed);
@@ -242,7 +320,7 @@
     function yearResults(spot){
       if(!v.finished){
         spot.append(el('h3',v.open?'我的2012 · 正在征集':'等待本机评审公布结果'),
-          el('p','原活动在 12 月 13 日至 19 日举行。这里先用一段文字，记下难忘的事。'),
+          el('p','原活动在 12 月 13 日至 19 日举行。用一段话或一幅涂鸦记下这一年。'),
           el('p','每位参与者得 2012 盒币，十位入选作者另得 30 个照相机。','happyGifts'),
           el('p','本机每期一篇，截稿时保留且通过审核才算参与。不满十人按实际人数评选。'));
         if(v.dates.some(d=>d.unclaimed))spot.append(el('strong','有往期奖励可领，请在上方选择日期。'));

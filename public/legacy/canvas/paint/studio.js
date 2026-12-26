@@ -447,7 +447,7 @@
       const warning=painting&&entry.topic==='thanks'?
         '撤回后将清除票数，未领取的奖品也将取消。'+(entry.thanks?.hatId?'若正戴着这顶帽子，会先摘下，背包中只保留纪念图样。':''):painting&&(entry.topic==='olympic'&&!entry.olympicPrize?.claimed||
         entry.topic==='princess'&&!entry.contest?.claimed)?'未领取的奖品也将取消。':'';
-      confirmAction(warning+'撤回后将从展示墙和我的作品中移除，不能恢复。'+(channel==='paint'?'面包墙也将不再展示这张图。':''),'确认撤回',()=>perform({action:'withdraw',id},()=>{
+      confirmAction(warning+'撤回后将从展示墙和我的作品中移除，不能恢复。'+(channel==='paint'?'面包墙会撤图。「我的2012」会撤稿，未公布时不再参评，已公布的结果保留。':''),'确认撤回',()=>perform({action:'withdraw',id},()=>{
         entry=null;go('edit');show('作品已撤回。');
       }));
     };

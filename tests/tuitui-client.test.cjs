@@ -30,7 +30,7 @@ function book(){
   const dialog=elements.tuitui;
   const doc={getElementById:id=>elements[id],createElement:tag=>new Node(tag)};
   const adopted=[];
-  const win={BoxAPI:{adopt:p=>adopted.push(p)},BoxTuituiFace:{
+  const win={BoxStrokes:{paper(lines,title){return Object.assign(new Node('canvas'),{lines,title});}},BoxAPI:{adopt:p=>adopted.push(p)},BoxTuituiFace:{
     draw(pixels){return Object.assign(new Node('canvas'),{pixels});},
     editor({page,save,button,cancel}){
       page.append(button('保存头像',()=>save('A'.repeat(14400))),button('取消上传',cancel));
@@ -445,4 +445,69 @@ test('我的2012 · 名单和奖项对应，核对参与奖与入选照相机，
     await g.resolve(reply);assert.deepEqual(g.adopted,[profile]);
     assert.ok(g.get('已领取　盒币 3000 → 5012'+(selected?'　照相机 2 → 32':'')));
   }
+});
+
+const painted=(id=randomUUID())=>({id,lines:[['#1a6f97',4,0,0,719,539],['#ea8941',10,250,250]]});
+async function artBook(){
+  const g=book();await g.open();g.e.ttYear.onclick();await g.resolve({autumn:yearView()});return g;
+}
+test('我的2012 · 预览涂鸦不公开或清除文字草稿，确认只报作品编号，丢回信复查同一张稿',async()=>{
+  const g=await artBook(),a=painted(),b=painted();
+  const draft=()=>g.all().find(n=>n.nodeName==='textarea'&&n['aria-label']==='我的2012');
+  const input=draft();input.value='先写好一句话';input.oninput();
+  g.click('用涂鸦投稿');assert.equal(g.calls.at(-1).path,'/api/mood-bread/drawings');
+  await g.resolve({account:own.account,drawings:[]});assert.ok(g.get('还没有能选的涂鸦'));
+  g.click('返回文字稿');assert.equal(draft().value,'先写好一句话');
+  g.click('用涂鸦投稿');await g.resolve({account:own.account,drawings:[a,b]});
+  g.click('下一幅');g.click('上一幅');g.click('下一幅');g.click('预览这幅画');g.click('重新选画');
+  assert.ok(g.get('选一幅自己的画 · 第 2 / 2 幅'));assert.ok(!g.calls.some(e=>e.body?.action==='post'));
+  g.click('预览这幅画');g.click('同意展示并投稿');
+  const cmd=g.calls.at(-1).body;
+  assert.equal(cmd.drawingId,b.id);assert.equal(cmd.publish,true);assert.equal(cmd.confirmed,true);
+  assert.ok(!('text'in cmd||'drawing'in cmd||'lines'in cmd));
+  await g.reject(Error('没有收到回复'));g.click('核对原收据');assert.deepEqual(g.calls.at(-1).body,cmd);
+  const id=randomUUID(),submitted=yearStart+5;
+  const row={id,submitted,text:'',state:'pending',drawing:b.lines,drawingId:b.id};
+  const receipt={id,at:submitted,requestId:cmd.requestId,topic:'year',period:yearStart,server:20,action:'post',changed:false};
+  await g.resolve({autumn:yearView({number:1,entries:[row]}),receipt,replayed:true});
+  assert.equal(g.e.ttNotice.textContent,'已核对原收据');assert.ok(g.get('撤回投稿'));
+  g.click('撤回投稿');assert.ok(g.get('撤回这幅投稿？'));g.click('保留投稿');
+  g.click('去话题墙');g.click('刷新本期');
+  const feed=[{number:1,submitted,text:'',drawing:b.lines}];
+  await g.resolve({autumn:yearView({number:1,entries:[{...row,state:'approved'}],feed})});
+  g.click('查看 1 号的涂鸦');assert.ok(g.get('我的2012 · 涂鸦投稿'));
+  g.click('返回话题墙');assert.ok(g.get('查看 1 号的涂鸦'));
+  g.click('我的投稿');g.click('撤回投稿');g.click('确定撤回');
+  assert.equal(g.calls.at(-1).body.id,id);
+});
+
+test('我的2012 · 原画状态与作者、话题、笔迹、公开字段或回执不相符时不展示画稿',async()=>{
+  const g=await artBook(),x=painted();
+  for(const payload of [
+    {account:'7512002',drawings:[x]},{account:own.account,drawings:[x,x]},
+    {account:own.account,drawings:[{...x,lines:[['#101010',1,720,0]]}]},
+    {account:own.account,drawings:[{...x,lines:[['#ffffff',2,1,1]]}]},
+    {account:own.account,drawings:[{...x,lines:[['#111111',37,1,1]]}]},
+    {account:own.account,drawings:[{...x,lines:[['red',5,4,3]]}]},
+    {account:own.account,drawings:[{...x,lines:[['#111111',4,...Array(12002).fill(1)]]}]}
+  ]){
+    g.click('用涂鸦投稿');await g.resolve(payload);
+    assert.ok(!g.get('预览这幅画'));g.click('返回文字稿');
+  }
+  g.click('用涂鸦投稿');await g.resolve({account:own.account,drawings:[x]});
+  g.click('预览这幅画');g.click('同意展示并投稿');
+  const cmd=g.calls.at(-1).body,id=randomUUID(),submitted=yearStart+1;
+  const entry={id,drawing:x.lines,drawingId:randomUUID(),text:'',submitted,state:'pending'};
+  const receipt={id,at:submitted,requestId:cmd.requestId,topic:'year',period:yearStart,server:20,action:'post',changed:false};
+  await g.resolve({autumn:yearView({number:1,entries:[entry]}),receipt,replayed:false});
+  assert.ok(g.get('核对原收据'));assert.ok(!g.get('撤回投稿'));
+  for(const field of [{drawingId:x.id},{author:own.account},{text:'夹带文字'},{drawing:[['#ffffff',2,0,3]]}]){
+    g.click('重读本期');
+    await g.resolve({autumn:yearView({feed:[{number:1,submitted,text:'',drawing:x.lines,...field}]})});
+    assert.ok(g.get('重读本期'));assert.ok(!g.get('话题墙'));
+  }
+  g.click('重读本期');await g.resolve({autumn:yearView()});
+  g.click('用涂鸦投稿');g.e.ttInventor.onclick();
+  await g.resolve({account:own.account,drawings:[x]});await g.resolve({autumn:inventorView()});
+  assert.ok(!g.get('预览这幅画'));assert.ok(g.get('写下发明'));
 });

@@ -8,7 +8,7 @@ import {checkDrawing,checkHatName} from '../server/studio-sketches.mjs';
 import {closeThanks,retireThanksPrint} from '../server/studio-thanks.mjs';
 import {princessRound} from '../server/princess-round.mjs';
 
-function previewSvg(lines,hat,princess,thanks){
+export function previewSvg(lines,hat,princess,thanks){
   const items=checkDrawing(lines).map(([color,size,x,y,...tail])=>
     tail.length?'<polyline stroke="'+color+'" stroke-width="'+size+'" points="'+[x,y,...tail].join(' ')+'"/>':
       '<circle cx="'+x+'" cy="'+y+'" r="'+size/2+'" fill="'+color+'"/>');

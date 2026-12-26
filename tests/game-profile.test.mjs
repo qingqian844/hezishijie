@@ -876,19 +876,19 @@ test('创意工厂画石头和两期盒报的画纸只在真正到达画室时�
    e.ctx.BoxOnline.room.scene='paintingRoom';scope.signal();
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'paintingRoom'}});await flush();
-   assert.equal(scope.frame().src,'canvas/paint/index.html?v=video-616#'+mode);assert.equal(e.requests.length,1);
+   assert.equal(scope.frame().src,'canvas/paint/index.html?v=video-618#'+mode);assert.equal(e.requests.length,1);
  }
 });
 
 test('涂鸦推推 · 只接本人当前画室窗口传来的作品编号，不带笔迹，不代发',()=>{
  const id='8e969ec2-12ed-4466-aaa3-1c52be8b1acc';
- for(const src of ['canvas/paint/index.html?v=video-616#color','canvas/paint/index.html?v=video-616#gallery','canvas/paint/index.html?v=video-616#spring','canvas/paint/story.html']){
+ for(const src of ['canvas/paint/index.html?v=video-618#color','canvas/paint/index.html?v=video-618#gallery','canvas/paint/index.html?v=video-618#spring','canvas/paint/story.html']){
   const {e,scope,frame}=sagaRoute(src,'paintingRoom','doodle');
   const data={account:e.serverProfile.account,server:3,type:'box-world:share-drawing',id};
   const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
   send({account:'old'});send({server:1});send({id:'?text=不可代发'});send({},{source:{}});send({},{origin:'null'});
   assert.equal(scope.frame(),frame);
-  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-617#drawing-'+id:src);
+  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-618#drawing-'+id:src);
   assert.equal(e.requests.length,0);
  }
 });
@@ -1413,7 +1413,7 @@ test('我的跟随只用当前随身个体的进化图，收回和换同种个�
 });
 
 test('春日画展 · 去背包须本人已有画家帽且来自画室，不能越权装备或打开别的物品',async()=>{
- for(const src of ['canvas/paint/index.html?v=video-616#spring','canvas/paint/story.html','canvas/paint/index.html?v=video-616#bad']){
+ for(const src of ['canvas/paint/index.html?v=video-618#spring','canvas/paint/story.html','canvas/paint/index.html?v=video-618#bad']){
    const {scope,e,frame}=sagaRoute(src,'paintingRoom','doodle');
    const data={account:e.serverProfile.account,server:3,type:'box-world:artist-cap'};
    const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
@@ -2140,7 +2140,7 @@ test('闭幕纪念 · 只从本人当前分榜引路到广场或地瓜，家具�
 });
 
 test('画室奥运奖品 · 只定位本人已有创意小画家，不能传任意盒帽或把春日帽当成特等奖',async()=>{
-  const {e,scope,frame}=sagaRoute('canvas/paint/index.html?v=video-616#gallery','paintingRoom','doodle');
+  const {e,scope,frame}=sagaRoute('canvas/paint/index.html?v=video-618#gallery','paintingRoom','doodle');
   const send=(hat,extra={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
     origin:e.ctx.location.origin,source:frame.contentWindow,data:{type:'box-world:artist-cap',account:e.serverProfile.account,server:3,hat,...extra}}));
   let found;e.ctx.BoxInventory.locateHat=ids=>found=Array.from(ids);
@@ -2852,8 +2852,8 @@ test('幽灵派对 · 城东与农舍仅在本人当前面板跳转种子仓库�
 });
 
 test('推推话题 · 仅从本人的面包机定位面罩、西瓜帽、灵音绕或照相机，选择奖品不触发换装或施法',async()=>{
- const url='canvas/moodnote/index.html?v=video-617';
- for(const [src,id] of [[url,'10034'],[url+'#mine','16040'],[url,'16010'],[url.replace('617','612'),'16010'],[url.replace('617','601'),'10034'],[url,'10109'],[url,'xigua'],[url.replace('617','601'),'10109']]){
+ const url='canvas/moodnote/index.html?v=video-618';
+ for(const [src,id] of [[url,'10034'],[url+'#mine','16040'],[url,'16010'],[url.replace('618','617'),'16010'],[url.replace('618','612'),'16010'],[url.replace('618','601'),'10034'],[url,'10109'],[url,'xigua'],[url.replace('618','601'),'10109']]){
   const {e,scope,frame,send}=sagaRoute(src,'7','autumnTopic'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
   e.ctx.BoxInventory.locateItem=id=>seen.push(id);
@@ -2866,7 +2866,7 @@ test('推推话题 · 仅从本人的面包机定位面罩、西瓜帽、灵音�
 });
 
 test('感恩盒帽 · 领奖后只从画室打开本人的权杖，不替玩家施法或打开别的道具',async()=>{
- const url='canvas/paint/index.html?v=video-616';
+ const url='canvas/paint/index.html?v=video-618';
  for(const src of [url,url+'#gallery',url+'#color',url+'#stone',url+'#spring',url+'#wrong',url.replace(/\d+$/,'615')]){
   const {e,scope,frame,send}=sagaRoute(src,'paintingRoom','thanksPrize'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateItem=id=>seen.push(id);
@@ -2881,7 +2881,7 @@ test('感恩盒帽 · 领奖后只从画室打开本人的权杖，不替玩家�
 });
 
 test('感恩盒帽 · 只能从本人的画室跳转到已经领到的自创帽，不会自动戴上',async()=>{
-  const url='canvas/paint/index.html?v=video-616',id='thx_'+'e5'.repeat(12);
+  const url='canvas/paint/index.html?v=video-618',id='thx_'+'e5'.repeat(12);
   for(const src of [url,url+'#gallery',url+'#wrong',url.replace(/\d+$/,'615')]){
     const {e,scope,frame,send}=sagaRoute(src,'paintingRoom','thanksHat'),seen=[];
     e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
@@ -2899,7 +2899,7 @@ test('感恩盒帽 · 只能从本人的画室跳转到已经领到的自创帽�
 });
 
 test('感恩盒帽 · 从画室海报去白蚁窝看当年冠军，等场景确认，不会自动买下',async()=>{
- const page='canvas/paint/index.html?v=video-616';
+ const page='canvas/paint/index.html?v=video-618';
  for(const [from,area] of [[page,'paintingRoom'],[page+'#gallery','paintingRoom'],[page+'#wrong','paintingRoom'],
     [page.replace(/\d+$/,'615'),'paintingRoom'],[page,'book']]){
    const {scope,send,frame,e}=sagaRoute(from,area,'candle'),ctx=e.ctx;

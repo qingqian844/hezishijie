@@ -510,8 +510,6 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const starRain=createStarRain({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining,persist,
     reserved:(a,id)=>flea.isFleaReserved(a,'caps',id)});
   const scoreTopics=createSportsTopics({db,transaction,getSports:sports.getSports,isDeploymentDraining});
-  const autumnTopics=createAutumnTopics({db,transaction,requireProfile,persist,getLiveActor,now,isDeploymentDraining,
-    reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const familyTopic=createFamilyTopic({db,transaction,requireProfile,persist,getLiveActor,now,isDeploymentDraining,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const tuitui=createTuitui({db,transaction,requireProfile,getLiveActor,now,isDeploymentDraining});
@@ -675,6 +673,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const moderation=createModerationStore({db,now,getProfile,persist,transaction,onViolation:(result,job)=>retract(job),isHistoricalContent:job=>moodBread.isHistoricalMoodBread(job)});
   const feedback=createFeedbackStore({db,one,run,transaction,now,requireProfile,getLiveActor,assertCanSpeak:moderation.assertCanSpeak});
   const studio=createStudioStore({db,one,run,transaction,now,isDeploymentDraining,requireProfile,persist,getLiveActor,recordSceneStep,assertCanSpeak:moderation.assertCanSpeak});
+  const autumnTopics=createAutumnTopics({db,transaction,requireProfile,persist,getLiveActor,now,isDeploymentDraining,
+    reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   // Same authority as the other scene tasks: a live player in the saved
   // room and an event derived solely by the server. No draw-guess coin grants.
   function recordDrawGuessRound({roundId,startedAt,server,players}){

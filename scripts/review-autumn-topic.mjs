@@ -1,10 +1,11 @@
-// Local text review and award selection, with no corresponding HTTP route.
+// Local text and drawing review, with no corresponding HTTP route.
+import {previewSvg} from './review-studio.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {statSync,writeFileSync,realpathSync} from 'node:fs';
 import {dirname,resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {randomInt} from 'node:crypto';
-import {autumnPeriod,autumnTitle,inventionPrize,yearPrize} from '../server/tuitui-autumn.mjs';
+import {autumnPeriod,autumnTitle,inventionPrize,yearPrize,readYearDrawing} from '../server/tuitui-autumn.mjs';
 
 // Daily entries are authors, not slips. Each eligible day gets a shuffled
 // order. Moving an earlier draw to an alternate eligible author can fill a
@@ -100,7 +101,7 @@ export function reviewAutumn(filename,command,id,detail,clock=Date.now){
   const review=command==='approve'||command==='reject',write=review||command==='publish';
   if(!filename||!statSync(filename).isFile()||!['list','preview','publish','approve','reject'].includes(command)||
      (command==='list'?id!==undefined:!id)||(needsDetail?!detail:detail!==undefined))
-    throw Error('指定本机存档。list 列出投稿，preview 投稿号 新文件.txt，approve 或 reject 投稿号，publish happy/轮次 最佳编号，publish inventor/轮次，publish year/轮次 入选编号（最多十人，以半角逗号隔开）。');
+    throw Error('指定本机存档。list 列出投稿，preview 投稿号 新文件.txt（涂鸦用 .svg），approve 或 reject 投稿号，publish happy/轮次 最佳编号，publish inventor/轮次，publish year/轮次 入选编号（最多十人，以半角逗号隔开）。');
   const db=new DatabaseSync(filename,{readOnly:!write});
   try{
     if(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='autumn_posts'").get())
@@ -109,8 +110,8 @@ export function reviewAutumn(filename,command,id,detail,clock=Date.now){
       LEFT JOIN autumn_finals f ON f.topic=a.topic AND f.period=a.period
       WHERE f.finished IS NULL AND p.state IN ('pending','approved') `;
     if(command==='list'){
-      const rows=db.prepare('SELECT a.topic,a.period,a.number,p.state,p.id'+from+'ORDER BY a.period,a.topic,a.number,p.submitted').all();
-      return rows.map(v=>[v.topic+'/'+v.period,v.number+'号',v.state,v.id].join(' ')).join('\n');
+      const rows=db.prepare('SELECT a.topic,a.period,a.number,p.state,p.id,p.text=\'\' AS picture'+from+'ORDER BY a.period,a.topic,a.number,p.submitted').all();
+      return rows.map(v=>[v.topic+'/'+v.period,v.number+'号',v.state,v.id].join(' ')+(v.picture?' 涂鸦':'')).join('\n');
     }
     if(write)db.exec('BEGIN IMMEDIATE');
     if(command==='publish'){
@@ -119,18 +120,22 @@ export function reviewAutumn(filename,command,id,detail,clock=Date.now){
     }
     const row=db.prepare('SELECT a.number,a.topic,p.text,p.state'+from+' AND p.id=?').get(id);
     if(!row)throw Error('投稿不存在、已结榜、已退回或已撤回。');
+    const picture=row.topic==='year'&&row.text==='';
     if(command==='preview'){
       const dir=realpathSync(dirname(resolve(detail)));
-      if(extname(detail).toLowerCase()!=='.txt'||dir.split(/[\\/]/).some(v=>['public','dist'].includes(v.toLowerCase())))
-        throw Error('请在网站以外选择新的文本文件。');
-      writeFileSync(detail,row.number+'号小盒子 · '+autumnTitle(row.topic)+'\n'+row.text+'\n',{flag:'wx',mode:0o600});
+      if(extname(detail).toLowerCase()!==(picture?'.svg':'.txt')||dir.split(/[\\/]/).some(v=>['public','dist'].includes(v.toLowerCase())))
+        throw Error(picture?'请在网站以外选择新的 .svg 文件。':'请在网站以外选择新的文本文件。');
+      const preview=picture?previewSvg(readYearDrawing(db,id).drawing):
+        row.number+'号小盒子 · '+autumnTitle(row.topic)+'\n'+row.text+'\n';
+      writeFileSync(detail,preview,{flag:'wx',mode:0o600});
       return '本机预览已保存，请勿分享未经审核的投稿。';
     }
     const state=command==='approve'?'approved':'rejected';
     if(state===row.state)throw Error('已通过审核。');
+    if(picture&&state==='approved')readYearDrawing(db,id);
     db.prepare('UPDATE autumn_posts SET state=?,checked=?,text=? WHERE id=?')
       .run(state,clock(),state==='rejected'?null:row.text,id);
-    db.exec('COMMIT');return state==='approved'?'已通过。':'已退回并清除文字。';
+    db.exec('COMMIT');return state==='approved'?'已通过。':picture?'已退回涂鸦，原画保留在画室。':'已退回并清除文字。';
   }catch(error){
     if(db.isTransaction)db.exec('ROLLBACK');
     throw error;

@@ -208,3 +208,20 @@
 .yearBook .yearList .isMine{background:#baf2dc;color:#125955;border-color:#5da58d}
 .yearBook .ftPaper{padding:6px 12px;margin-bottom:6px}
 .yearBook .ftPaper p{margin-top:1px}
+
+.yearPainting{display:grid;grid-template-columns:minmax(216px,312px) minmax(235px,1fr);align-items:center;gap:20px;
+  background:linear-gradient(112deg,#e5f3d9,#fff7d8);border:2px solid #a9c4a4;border-radius:16px;padding:12px}
+.yearPainting canvas,.yearPrint canvas{display:block;box-sizing:border-box;width:100%;height:auto;aspect-ratio:4/3;
+  background:#fff;border:4px solid white;box-shadow:0 1px 6px #50412647;border-radius:4px}
+.yearPainting .yearActions{display:flex;flex-direction:column;gap:16px;min-width:0}
+.yearPainting .ftLinks{gap:8px}
+.yearPainting .ftLinks:empty{display:none}
+#tuitui .yearPainting button{padding:6px 12px;font-size:16px}
+.yearBook .ftPaper.yearPrint{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:14px;
+  padding:4px 11px;margin-bottom:5px;background:#f0f9eb;border-color:#98c6a6}
+.yearPrint canvas{border-width:2px}
+#tuitui .yearPrint button{font-size:16px;padding:4px 13px}
+@media(max-width:740px){
+ .yearPainting{grid-template-columns:1fr}.yearPainting canvas{max-width:312px;margin:auto}
+ .yearBook .ftPaper.yearPrint{grid-template-columns:48px 1fr auto;gap:8px}
+}

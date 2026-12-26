@@ -309,6 +309,8 @@ test('只有本人已展示的涂鸦可以配到推推，离开画纸先确认�
   assert.equal(ids.shareDrawing.hidden,!(mine&&state==='approved'));
   if(ids.shareDrawing.hidden){ids.shareDrawing.click();assert.notEqual(ids.check.hidden,false);}
  }
+ ids.withdraw.click();assert.match(ids.checkNote.textContent,/面包墙.*我的2012.*不再参评.*结果保留/);
+ ids.no.click();assert.equal(calls.length,0);
  ids.shareDrawing.click();assert.match(ids.checkNote.textContent,/未保存/);
  ids.no.click();assert.equal(calls.length,0);ids.shareDrawing.click();ids.yes.click();
  assert.deepEqual(JSON.parse(JSON.stringify(calls)),[{type:'box-world:share-drawing',account:owner.account,server:owner.server,id:'draw-1'}]);

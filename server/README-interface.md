@@ -1823,3 +1823,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - POST /api/tuitui/autumn/action 的 topic 支持 year。用 current 打开本期，用 read 查看 period、page，post 需同时提交 text、publish=true 和原有明确确认字段。本人可用 withdraw 撤回。话题墙只有通过审核的内容和本期编号，未完赛、过期请求、切换站台、余额或物品达到上限时不发奖。重试相同请求可核对原单。
 - 在本机用 scripts/review-autumn-topic.mjs 对隔离存档 list、preview、approve 或 reject，截稿且没有待审稿后用 publish year/轮次 编号,编号 公布结果。用半角逗号分隔，必须选出本期不同的合格编号，人数为 10 与合格人数中的较小值。按编号显示入选名单，结果不随之后的撤回变化。
 - claim 沿用原有写操作确认。prize.kind 为 year，coins 为 2012。入选者 id 为 16010、quantity 为 30，其他作者为 null、0。before / after 和 cameras / camerasAfter 分别记录领取瞬间的盒币和照相机数量。重试可查回原收据，不改写后来拍照或消费后的实际库存。
+
+### 我的 2012 涂鸦投稿（第 618 批）
+
+- POST /api/tuitui/autumn/action 的 year 话题在 post 时二选一提交 text 或 drawingId。同一轮文字和涂鸦合计一篇。沿用 owner、server、period、requestId、confirmed=true、publish=true。选画沿用 /api/mood-bread/drawings，提交时重查本人画室原作、栏目、审核状态和笔迹。不得直接传入笔迹、示范画、待审画或他人的作品。
+- 本人 entries 的涂鸦含 drawingId 和 drawing，text 为空串。话题墙 feed 只发 number、submitted、空串 text 和 drawing，收据不含原作编号、文字和笔迹。沿用文字稿和领奖请求原有的核对方式。投稿时仅把两条记录的关联存入 autumn_drawings。
+- scripts/review-autumn-topic.mjs 的 preview 对涂鸦使用站点目录以外的新 .svg 文件。与画室共用笔迹预览，评审需单独确认。只撤回或退回推推稿时解除关联，原作不变。原作撤下、退回、移除或内容变更会一并撤下相关推推稿。未公布的稿件随之失去资格，已公布的结果和领取记录保留。
