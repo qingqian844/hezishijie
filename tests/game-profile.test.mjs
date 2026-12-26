@@ -3175,3 +3175,18 @@ test('攻略团 · 从书屋去第五季赛场或定位自己已有的帽子，�
   send('10157');send('10262',{server:1});assert.equal(scope.frame(),frame);
   send('10262');await flush();assert.deepEqual(found,['10262']);assert.equal(scope.frame(),null);
 });
+
+test('攻略专栏 · 只从当前书屋的攻略团页面定位背包已有的炸弹',async()=>{
+  const url=source.match(/const guideDeskPage='([^']+)'/)[1];
+  const {e,scope,frame,send}=sagaRoute(url,'book','guideDesk');
+  let found;e.ctx.BoxInventory.locateItem=id=>found=id;
+  e.node('#backpack').click=()=>e.node('#backpack').onclick();
+  send('partyBomb');assert.equal(scope.frame(),frame);
+  const items=n=>[['炸弹','partyBomb',3,n]];
+  e.adopt({...e.serverProfile,revision:5,inventory:{...e.serverProfile.inventory,items:items(0)}});
+  send('partyBomb');assert.equal(scope.frame(),frame);
+  e.adopt({...e.serverProfile,revision:6,inventory:{...e.serverProfile.inventory,items:items(2)}});
+  send('princessWand');send('16048');send('partyBomb',{server:1});send('partyBomb',{},{origin:'null'});
+  assert.equal(scope.frame(),frame);send('partyBomb');await flush();
+  assert.equal(found,'partyBomb');assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+});

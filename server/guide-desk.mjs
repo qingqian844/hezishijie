@@ -1,4 +1,5 @@
 import {randomUUID,createHash} from 'node:crypto';
+import {createGuideColumns} from './guide-columns.mjs';
 import {ApiError} from './auth.mjs';
 import {checkStory} from './studio-stories.mjs';
 import {guideTopics,choices,sheetData,readGuide} from './guide-desk-topics.mjs';
@@ -146,5 +147,6 @@ export function createGuideDesk({db,transaction,requireProfile,getLiveActor,now,
       return reply(r,false);
     });
   }
-  return {getGuideDesk,guideDeskAction};
+  const columns=createGuideColumns({db,transaction,actor,now,persist,isDeploymentDraining});
+  return {getGuideDesk,guideDeskAction,...columns};
 }

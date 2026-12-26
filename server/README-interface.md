@@ -1997,3 +1997,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/guide-desk/action` 传 action、owner、scene、server、version、confirmed 和 requestId。confirmed 必须为 true。save 与 apply 另传 form。since、time、skill 是三组选项的下标 0 到 2，topic 是 rush、course 或 pollen。kind 为 cards 时传 order，四选三，保存时可以留空或只写一两段。kind 为 own 时传 title 和 text，按故事投稿长度检查，拒绝链接和常见联系方式。
 - save 只存草稿。apply 由服务端判定段落顺序或送审自写稿。clear 清掉草稿或撤回待审稿，已入选者清稿保留资格。claim 只在入选后给本人处理一次 10262，返回 profile，已持有或寄售同款时保留原帽。发帽、进度、收据同一事务写入。请求号为小写 UUID 或 32 位小写十六进制。同号同操作返回原 receipt、replayed 和最新状态。guide_desks 存本人进度，guide_desk_actions 只存摘要和收据。
 - 仅供本机人工审阅。运行 `node scripts/review-guide-desk.mjs <本机存档> list` 查看待审号。把 list 换为 `preview <待审号> <新文件.txt>` 可在站点外预览，换为 `approve <待审号>` 或 `reject <待审号>` 处理一次。退回清除报名表，撤回再提交生成新的待审号。批准只更新成员资格，不公开试稿，不自动发帽。
+
+### 攻略团署名专栏（第 646 批）
+
+- `POST /api/guide-columns/action` 使用当前会话、本人 owner、盒子书屋 scene=book 和同站 server。action=read 加 shelf（all、best、mine）和 page（1 到 1000000 的整数）。每页三篇，超过末页回到末页。columns 返回本人资格、署名、版本、待审标记、待领数量和目录。公开目录只展示已采用文章，先过滤双向屏蔽再分页，作者盒名变更后不再返回旧署名。稿号、审稿状态和稿酬回单仅本人稿箱可见。
+- 写入需入团并传 version、confirmed=true、requestId（小写 UUID 或 32 位小写十六进制）。submit 另传 topic（rush、course、pollen 或 free）、title（1 至 24 字）、text（10 至 800 字）、byline（当前盒名）、publish=true。不能直接提交练习的标准段落。withdraw 和 claim 用 work 指定本人稿号。撤下优秀稿仍能领一次稿酬，保留正文摘要防止换标题或标点重复领奖。
+- guide_authors 记录版本，guide_articles 保存稿件和领取记录，guide_article_actions 仅存请求摘要和回单。发放 3,000 盒币和两个 partyBomb、本人资料、稿件、版本和回单在同一事务写入。余额或背包空间不足时都不发。同单重试返回原 receipt、replayed 和最新稿箱，领取另返回最新 profile。
+- 在本机运行 `node scripts/review-guide-columns.mjs <本机存档> list` 查看待审号。将 list 改成 `preview <稿号> <新文件.txt>` 在站点外预览署名和正文。核查原创性、内容和个人信息后，换为 `approve <稿号>`、`excellent <稿号>` 或 `reject <稿号>`。同一稿号只处理一次，署名已变的稿件须退回重投。仅评定不会直接发奖。

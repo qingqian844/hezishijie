@@ -80,6 +80,10 @@
     });return b;
   }
   const add=(...args)=>tools.append(button(...args));
+  const columns=root.BoxGuideColumns?.({
+    api,profile,actor,present,joined,page,make,button,add,line,tip,get,desk,nav,go,leave,
+    back:()=>dirty&&canEdit()?edit():read()
+  });
   function page(title,memo,message){
     desk.replaceChildren();tools.replaceChildren();nav.replaceChildren();
     get('title').textContent=title;get('memo').textContent=memo;
@@ -88,6 +92,10 @@
     desk.scrollTop=0;tip(message);
     if(view&&!pending){
       nav.append(button('home','招募启事',home),button('status',view.state==='accepted'?'成员手册':'我的报名',status));
+      if(columns)nav.append(button('columns','攻略专栏',()=>{
+        if(dirty)return tip('报名稿有未存改动，请先存好再看专栏。');
+        columns.open();
+      }));
     }
   }
   const canEdit=()=>!['pending','accepted'].includes(view.state);
@@ -289,7 +297,7 @@
   }
   function close(){
     if(closed)return;
-    closed=true;serial++;paper=pending=view=null;
+    closed=true;serial++;paper=pending=view=null;columns?.close();
     for(const k of events)host.removeEventListener(k,change);
     for(const k of ['title','tag','memo','number','tip','nav','desk','tools'])get(k).replaceChildren();
   }
@@ -300,6 +308,7 @@
   root.BoxGuideDesk=Object.freeze({close});
   root.addEventListener('pagehide',close,{once:true});
   get('exit').addEventListener('click',()=>{
+    if(columns?.exit())return;
     if(!dirty||pending||!present()||!view||busy)return leave();
     page('稿件还有改动','想下次继续写，请先存草稿。','离开会放弃本次未保存的部分。');
     line('要回到书屋吗？','note');add('leave','直接离开',leave,'danger');add('stay','继续写稿',edit,'main');

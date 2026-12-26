@@ -1394,6 +1394,7 @@
     }
     if(rule==='guideDesk'){
       if(scene!=='book'||!journeyActor(target)||framePath()!==guideDeskPage)return;
+      if(v==='partyBomb'&&window.BoxAPI.getProfile()?.inventory?.items?.some(r=>r[1]===v&&(r[3]??1)>0))return locateMagicItem(v);
       if(v==='10262'&&window.BoxAPI.getProfile()?.inventory?.caps?.some(r=>String(r[0])===v))return locatePurchasedHat(v);
       if(['rush','course','pollen'].includes(v)){closeFrame();return openSports('wings-'+v);}
       return;
@@ -3626,7 +3627,7 @@
     stop();return openYinweiFrame(snowmanPage,'雪人呆呆',scene);
   }
   const weekendPage='canvas/weekends.html?v=video-644',weekendRooms=['5','volcano','4','1'];
-  const guideDeskPage='canvas/guide-desk.html?v=video-645';
+  const guideDeskPage='canvas/guide-desk.html?v=video-646';
   const buzzPage='canvas/station-buzz.html?v=video-644';
   const weekendUrl=place=>place==='1'?buzzPage:weekendPage;
   function visitWeekend(to){
