@@ -39,9 +39,16 @@ function validBoard(d,b){
 }
 function create({page,notice,profile,nonce,request,make,button,valid,back}){
  const {account,scene,server}=profile();
- let active=true,serial=0,busy=false,v=null,pending=null,draft=null,where=null;
+ let active=true,child=null,serial=0,busy=false,v=null,pending=null,draft=null,where=null;
  const here=()=>active&&valid()&&profile()?.account===account&&profile()?.server===server&&profile()?.scene===scene;
- const close=()=>{serial++;active=false;pending=v=draft=where=null;};
+ const close=()=>{serial++;active=false;child?.close();pending=v=draft=where=child=null;};
+ function stream(tab,channel,leave){
+  if(child||!root.BoxThemeStream)return;
+  serial++;
+  child=root.BoxThemeStream.create({page,notice,profile,nonce,request,make,button,valid:here,
+   back:()=>{child=null;if(here())leave();}});
+  child.open(tab,channel);
+ }
  const exit=()=>{close();back();};
  const btn=(key,label,fn,on=false,style='')=>{
   const born=serial;
@@ -83,7 +90,7 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   const {area,foot}=screen('rules','十佳主题推推评选','原活动　2013 年 1 月 17 日至 2 月 17 日');
   area.append(p('先选自己感兴趣的主题，开通主题号，再用这个名字在报名墙留言。'),
    p('点别人的报名留言可以关注，成为这个主题号的盒粉。'),
-   p('本机重温用当前盒号管理一个主题号，不用另设密码。大家只能看到你的主题名、编号和盒粉人数。','thTip'));
+   p('本机重温用当前盒号管理一个主题号，不用另设密码。大家只能看到主题名、编号和公开推推。报名后可以发推推。','thTip'));
   foot.append(btn('start','看我的主题号',()=>read(mine),true));
  }
  function wall(msg=''){
@@ -104,6 +111,8 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   if(page>1)foot.append(btn('prev','上一页',()=>list(v.tab,page-1)));
   if(page<v.pages)foot.append(btn('next','下一页',()=>list(v.tab,page+1)));
   foot.append(btn('refresh','刷新',again));
+  if(root.BoxThemeStream)foot.append(btn('stream',onlyFans?'关注动态':'读推推',
+   ()=>stream(onlyFans?'following':'latest',null,again)));
   if(onlyFans)foot.append(btn('wall','去报名墙',()=>list(),true));
   else foot.append(btn('desk',run?'我的主题号':'开通主题号',()=>read(run?mine:start),true));
  }
@@ -114,6 +123,7 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
    area.append(p(letter(m),'thLetter'),
     p(m.mine?'这是你办的主题号。':m.following?'你是这个主题号的盒粉。':'喜欢这个主题吗？关注后能在「我关注的」里找到它。','thTip'));
    foot.append(btn('directory','回目录',again),btn('update','刷新',()=>visit(m.id)));
+   if(root.BoxThemeStream)foot.append(btn('articles','看主题推推',()=>stream('channel',m.id,()=>visit(m.id))));
    if(m.mine)foot.append(btn('manage','管理主题号',()=>read(mine),true));
    else if(m.following)foot.append(btn('unfollow','取消关注',()=>confirmFollow(m,false)));
    else foot.append(btn('follow','成为盒粉',()=>confirmFollow(m,true),true));
@@ -140,12 +150,15 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   foot.append(btn('retire',m.state==='waiting'?'撤回申请':'停办主题号',()=>confirmRetire(m)),
    btn('check','刷新',()=>read(mine)));
   if(m.state==='ready')foot.append(btn('announce','确认报名并留言',()=>send('announce',{id:m.id,publish:true}),true));
-  if(m.state==='open')foot.append(btn('post','看报名留言',()=>visit(m.id),true));
+  if(m.state==='open'){
+   foot.append(btn('post','看报名留言',()=>visit(m.id)));
+   if(root.BoxThemeStream)foot.append(btn('write','发推推',()=>stream('write',null,()=>read(mine)),true));
+  }
  }
  function confirmRetire(m){
   const open=m.state==='open';
   const {area,foot}=screen('mine',m.state==='waiting'?'撤回申请？':'停办主题号？',name(m));
-  area.append(p(open?'停办将撤下报名留言，并解除所有盒粉的关注。':'将撤回这个主题名。','atCall'),
+  area.append(p(open?'停办将撤下报名留言、清除稿件正文并解除所有关注。':'将撤回这个主题名。','atCall'),
     p('这个操作无法撤销。再开通会得到新编号。'));
   foot.append(btn('wait','再想想',()=>read(mine)),btn('confirm',open?'确认停办':'确认撤回',()=>send('retire',{id:m.id}),true));
  }

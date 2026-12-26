@@ -2031,3 +2031,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 写入加 requestId、version、confirmed 为 true。register 传 category、title、review 为 true。2 到 12 个汉字或英文字母。原样使用对应类别的示例名可直接开通。announce 传 id 和 publish 为 true，须本人已开通。follow、unfollow、retire 只再传 id。原单返回最初回单与当前状态。停办清除名字、报名与盒粉关系，旧回单不重建关系。
 - theme_people 保存操作版本，theme_channels 管主题身份和报名，theme_fans 管关注，theme_operations 保存摘要与回单。屏蔽和停办会更新受影响关注者的版本。不在回单中保存自取名。
 - 主持人用 `node scripts/review-tuitui-themes.mjs <本机存档> list` 查看待核对的申请。用 `preview <申请号> <站点外新文件.txt>` 预览主题和自取名。用 `approve <申请号>` 或 `reject <申请号>` 处理，已撤回的名字不能通过。
+
+### 主题推推稿件（第 651 批）
+
+- `POST /api/tuitui/theme-posts/action` 传 owner、scene、server 和 action。read 传 tab（latest、following、mine、channel）与从 1 开始的 page，单个主题号另传 channel。每页三条，公开列表先过滤停办和任一方屏蔽的主题号。article 传 post 再核对一次可见性。stream.editor 只含当前角色已报名的主题号、稿件版本、今日计数和五条本机示例。未报名时为 null。
+- 写入传 channel、revision、requestId、confirmed 为 true。send 另传服务端读到的 day、text 和 publish 为 true。作者与当天主题号相符、文本符合要求后才可写入。同一主题号同日不能重复递交仍在审阅或已发布的同一段文字。withdraw 只加本人 post，撤回后清除原文。原单重放会返回原回单和最新稿箱。
+- theme_notebooks 记录每个主题号的版本。theme_entries 存投稿日、正文和审核状态。按投稿日统计已发布推推，按通过时间排列公开推推。theme_stream_actions 只存操作摘要和回单，不另存正文。键入的文字只在本人确认后送出。
+- 在本机测试存档使用 `node scripts/review-theme-stream.mjs <本机存档> list` 查待审稿号。用 `preview <稿号> <站点外新文件.txt>` 审阅主题、笔名和内容。用 `approve <稿号>` 发布，或 `reject <稿号>` 退回。撤回或停办后不再允许审阅通过。

@@ -1,0 +1,21 @@
+/* 主题推推的稿箱、信纸和阅读列表。 */
+#tuitui .postDesk .thRail{background:repeating-linear-gradient(45deg,#ffe3a71a 0 5px,transparent 5px 12px),linear-gradient(#235e6b,#363966)}
+#tuitui #post-back{background:linear-gradient(#ffefc5,#ffc96a);color:#57395a}
+#tuitui .postDesk .atMain{gap:9px}
+#tuitui .postDesk .postLine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;
+ text-align:left;padding:7px 12px;border-radius:13px;min-height:67px;color:#5c2d49;box-shadow:0 3px #9f5b33;
+ background:linear-gradient(#fffef5,#ffedc0);border:2px solid #d69550;line-height:1.3;align-items:center}
+#tuitui .postDesk .postLine:hover,#tuitui .postDesk .postLine:focus-visible{background:#dcf9e8}
+.postLine b,.postLine small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.postLine span{color:#186363;font-size:16px}
+.postLine small{grid-column:1/-1;color:#4a3653;font-size:17px}
+.postPaper{padding:12px 15px;margin:0;background:#edfff3;border:2px dashed #4f9a83;border-radius:14px;
+ color:#254358;line-height:1.5;overflow-wrap:anywhere;max-height:184px;overflow:auto;font-size:19px;white-space:pre-wrap}
+#tuitui .postDesk .postDraft{display:block;resize:vertical;background:#fffef6;padding:11px 13px;min-height:98px;
+ border:2px solid #bd8147;border-radius:11px;font:600 19px/1.5 'PingFang SC','Microsoft YaHei',sans-serif;
+ width:100%;color:#48284d}
+#tuitui .postDraft:focus{outline:3px solid #238597;outline-offset:1px}
+.postSamples{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding-block:3px}
+#tuitui .postDesk .postNumber{padding:6px 8px;width:48px;border-radius:22px;background:linear-gradient(#efffff,#9ae6dd);color:#204165}
+#tuitui .postDesk .postNumber:hover,#tuitui .postDesk .postNumber:focus-visible{background:#ffe58d}
+.postDesk .atFoot .atCount{min-width:110px}
