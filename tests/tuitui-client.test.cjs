@@ -575,3 +575,59 @@ test('我的2012 · 话题墙按需取语音，重读和切页忽略已离开的
   assert.ok(!g.get('播放'));g.e.ttYear.onclick();await g.resolve({autumn:yearView()});
   assert.ok(g.get('发语音'));assert.equal(g.e.ttNotice.textContent,'');
 });
+
+const mirrorStart=Date.parse('2012-10-11T00:00:00+08:00');
+const mirrorView=(extra={})=>happy({topic:'mirror',lastState:null,period:mirrorStart,current:mirrorStart,now:mirrorStart+600,
+  end:mirrorStart+7*autumnDay,dates:[{period:mirrorStart}],...extra});
+test('魔镜 · 旧梦不会出现在愿望中，预览后另行同意，断线不换收据，撤回不领奖',async()=>{
+  const g=book();await g.preview('勋章册里私人的梦境');
+  g.e.ttMirror.onclick();assert.equal(g.calls.at(-1).body.topic,'mirror');
+  await g.resolve({autumn:mirrorView()});
+  assert.equal(g.e.ttMirror['aria-pressed'],'true');assert.equal(g.e.ttTitle.textContent,'魔镜许愿');
+  const field=()=>g.all().find(n=>n.nodeName==='textarea'&&n['aria-label']==='我的愿望');
+  const input=field();assert.equal(input.value,'');assert.ok(!g.get('结果和领奖'));
+  const text='陪小伙伴一起飞到月亮上';input.value=text;input.oninput();g.click('预览投稿');g.click('继续修改');
+  assert.equal(field().value,text);assert.equal(g.calls.length,2);
+  g.click('预览投稿');g.click('同意展示并投稿');const req=g.calls.at(-1).body;
+  assert.equal(req.text,text);assert.equal(req.publish,true);assert.ok(!JSON.stringify(req).includes('梦境'));
+  await g.reject(Error('回复丢失'));g.click('核对原收据');assert.equal(g.calls.at(-1).body,req);
+  const id=randomUUID(),submitted=mirrorStart+100;
+  const receipt={action:'post',requestId:req.requestId,topic:req.topic,period:req.period,server:own.server,at:submitted,id,changed:false};
+  const v=mirrorView({number:1,lastState:'pending',entries:[{state:'pending',id,submitted,text}]});
+  await g.resolve({autumn:v,replayed:true,receipt:{...receipt,prize:{coins:2012}}});
+  assert.ok(g.get('核对原收据'));g.click('核对原收据');
+  await g.resolve({autumn:v,replayed:true,receipt});
+  assert.equal(g.e.ttNotice.textContent,'已核对原收据');assert.ok(g.get(text));
+  g.click('去愿望墙');assert.ok(!g.get(text));g.click('查看我的投稿');
+  g.click('撤回投稿');g.click('保留投稿');g.click('撤回投稿');g.click('确定撤回');
+  const remove=g.calls.at(-1).body;assert.equal(remove.id,id);assert.equal(remove.action,'withdraw');
+  await g.resolve({autumn:mirrorView({number:1,lastState:'withdrawn',rejected:1}),receipt:{...receipt,action:'withdraw',requestId:remove.requestId},replayed:false});
+  assert.ok(!g.get(text));assert.ok(g.get('你已撤回愿望，本期没有保留的投稿。'));assert.ok(!g.get('结果和领奖'));assert.deepEqual(g.adopted,[]);
+});
+test('魔镜 · 按编号翻阅与换页，切换日期时显示往期墙，过期的回复不能改写另一个话题',async()=>{
+  const g=book();await g.open();g.e.ttMirror.onclick();
+  const older=Date.parse('2011-10-11T00:00:00+08:00')+51*7*autumnDay,dates=[{period:mirrorStart},{period:older}];
+  const feed=[5,4,3,2].map(number=>({number,text:'第'+number+'个愿望',submitted:mirrorStart+number}));
+  const v=mirrorView({dates,feed,pages:2});
+  await g.resolve({autumn:v});g.click('愿望墙');
+  assert.ok(g.get('第5个愿望'));assert.equal(g.get('5 号')['aria-pressed'],'true');
+  g.click('3 号');assert.ok(!g.get('第5个愿望'));assert.ok(g.get('第3个愿望'));
+  g.click('下一页');assert.equal(g.calls.at(-1).body.page,2);
+  await g.resolve({autumn:{...v,page:2,feed:[{number:1,text:'最早的愿望',submitted:mirrorStart}]}});
+  assert.ok(g.get('最早的愿望'));assert.ok(g.get('上一页'));
+  const field=g.get('选择话题日期');field.value=String(older);field.onchange();assert.equal(g.calls.at(-1).body.period,older);
+  await g.resolve({autumn:{...v,period:older,annual:false,end:older+7*autumnDay,open:false,
+    pages:1,feed:[{number:4,text:'曾经写过的梦',submitted:older+2}]}});
+  assert.ok(g.get('曾经写过的梦'));assert.ok(!g.get('结果和领奖'));
+  g.click('写下愿望');assert.ok(!g.get('我的愿望'));g.click('回到本期');g.e.ttYear.onclick();
+  await g.resolve({autumn:v});await g.resolve({autumn:yearView()});
+  assert.ok(!g.get('愿望墙'));assert.equal(g.e.ttTitle.textContent,'我的2012');
+});
+test('魔镜 · 忽略其他话题的音画、奖励和带作者身份的回包',async()=>{
+  for(const data of [happy(),mirrorView({lastState:'approved'}),mirrorView({finished:mirrorStart+10}),mirrorView({winners:[1]}),mirrorView({result:{total:1}}),
+    mirrorView({dates:[{period:mirrorStart,unclaimed:true}]}),mirrorView({feed:[{number:1,submitted:mirrorStart,text:'私信',account:own.account}]}),
+    mirrorView({feed:[{number:1,submitted:mirrorStart,text:'',voiceSamples:12000}]})]){
+    const g=book();await g.open();g.e.ttMirror.onclick();await g.resolve({autumn:data});
+    assert.ok(g.get('重读本期'));assert.ok(!g.get('愿望墙'));assert.deepEqual(g.adopted,[]);
+  }
+});

@@ -703,3 +703,102 @@ test('我的2012 · 只有语音专用请求可发送十秒采样，并发重试
   assert.equal((await voice(a,erase(a,id))).status,200);
   assert.equal((await voice(b,pub)).status,409);assert.deepEqual(changed,[]);
 });
+
+const wishDay=Date.parse('2012-10-11T00:00:00+08:00'),week=7*day;
+function wishes(t){
+  const x=setup(t),{send,at,a,make,review}=x;
+  at(wishDay);
+  const cmd=(p,k,extra={})=>make(p,k,{topic:'mirror',period:wishDay,...extra});
+  const enter=(p=a)=>send(p,{topic:'mirror',action:'current'}).autumn;
+  const readWall=(p,period=wishDay,page=1)=>send(p,{topic:'mirror',action:'read',period,page}).autumn;
+  const write=(p,text='让星星开成一朵花',period=wishDay)=>cmd(p,'post',{text,publish:true,period});
+  const hang=(p,text,period)=>{
+    const r=send(p,write(p,text,period));review('approve',r.receipt.id);return r.receipt.id;
+  };
+  return {...x,cmd,enter,readWall,write,hang};
+}
+test('魔镜 · 审核前只限本人和评审，退回后可重写，撤回清除正文且不发奖',t=>{
+  const {a,b,at,cmd,enter,write,send,review,filename,db,readWall}=wishes(t);
+  at(wishDay-1);assert.equal(enter().open,false);
+  at(wishDay);const original=a.profile(),startPage=enter();
+  assert.equal(startPage.period,wishDay);assert.equal(startPage.annual,true);assert.equal(startPage.end,wishDay+week);
+  const first=write(a),one=send(a,first);
+  assert.equal(one.autumn.entries[0].state,'pending');assert.deepEqual(enter(b).feed,[]);
+  assert.throws(()=>send(a,write(a)),{code:'AUTUMN_LIMIT'});
+  assert.ok(review('list').includes('mirror/'+wishDay));assert.ok(!review('list').includes(first.text));
+  const preview=join(filename,'..','wish.txt');
+  review('preview',one.receipt.id,preview);
+  assert.equal(readFileSync(preview,'utf8'),'1号小盒子 · 假如我拥有魔镜\n'+first.text+'\n');
+  review('reject',one.receipt.id);
+  assert.equal(enter().lastState,'rejected');assert.equal(enter().rejected,1);assert.deepEqual(send(a,first).autumn.entries,[]);
+  const next=write(a,'给每只迷路的小鸟一张地图'),two=send(a,next);
+  assert.equal(two.autumn.number,1);assert.equal(two.autumn.lastState,'pending');review('approve',two.receipt.id);
+  assert.deepEqual(enter(b).feed,[{number:1,submitted:wishDay,text:next.text}]);
+  assert.throws(()=>send(b,cmd(b,'withdraw',{id:two.receipt.id})),{code:'AUTUMN_POST'});
+  at(wishDay+week);assert.equal(readWall(a).lastState,'approved');assert.equal(readWall(b).lastState,null);assert.equal(readWall(b).open,false);
+  assert.throws(()=>review('publish','mirror/'+wishDay,'1'),/不评奖/);
+  assert.throws(()=>send(a,cmd(a,'claim')),{code:'AUTUMN_FORM'});
+  assert.throws(()=>send(a,write(a)),{code:'AUTUMN_CLOSED'});
+  const removal=cmd(a,'withdraw',{id:two.receipt.id});
+  send(a,removal);assert.equal(send(a,removal).replayed,true);
+  assert.throws(()=>readWall(b),{code:'AUTUMN_DATE'});
+  assert.deepEqual(send(a,next).autumn.entries,[]);assert.equal(readWall(a).lastState,'withdrawn');
+  assert.equal(db.prepare('SELECT count(text) AS n FROM autumn_posts').get().n,0);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM autumn_results').get().n,0);
+  assert.deepEqual(a.profile(),original);
+});
+test('魔镜 · 每页四个愿望，保留最近三面公开的往期墙，投稿人可查自己的更早记录',t=>{
+  const {a,b,c,player,cmd,at,enter,readWall,hang,send,review,now,filename,actors}=wishes(t);
+  const writers=[a,b,...['甲','乙','丙','丁'].map(n=>player(n+'盒子','7'))];
+  const ids=writers.map((p,i)=>hang(p,'想和小伙伴见面第'+i+'次'));
+  assert.deepEqual(enter(c).feed.map(e=>e.number),[6,5,4,3]);
+  const second=readWall(c,wishDay,99);assert.equal(second.page,2);assert.equal(second.pages,2);
+  assert.deepEqual(second.feed.map(e=>e.number),[2,1]);
+  const expected=[wishDay];
+  for(const i of [1,2,4,5]){
+    const period=wishDay+i*week;at(period);hang(b,'去看天边第'+i+'朵云',period);expected.unshift(period);
+  }
+  at(wishDay+6*week);
+  assert.deepEqual(enter(c).dates.slice(1).map(d=>d.period),expected.slice(0,3));
+  assert.deepEqual(enter(b).dates.slice(1).map(d=>d.period),expected);
+  assert.throws(()=>readWall(c),{code:'AUTUMN_DATE'});
+  assert.equal(readWall(a).number,1);
+  review('reject',ids[4]);review('reject',ids[5]);
+  assert.equal(readWall(a,wishDay,2).page,1);
+  b.visit('4',1);
+  const req=cmd(b,'withdraw',{id:ids[1]});
+  send(b,req);assert.deepEqual(readWall(b).entries,[]);
+  const again=createStore({filename,now,getLiveActor:account=>actors.get(account)});
+  try{
+    const r=again.autumnTopicAction(b.account,req,b.context);
+    assert.ok(r.replayed);assert.equal(r.autumn.server,1);
+    assert.deepEqual(r.autumn.feed.map(e=>e.number),[4,3,1]);
+    assert.equal(r.autumn.finished,null);assert.equal(r.autumn.result,null);
+  }finally{again.close();}
+});
+test('魔镜 · 真实请求仅收确认公开的本人文字，断线重试与跨站不重复，不改勋章或资产',async t=>{
+  const x=wishes(t),{a,b,cmd,enter,write,send,review,db,store}=x;
+  const changed=[],call=await activityApi(t,x,{onProfile:p=>changed.push(p.revision)});
+  const api=(p,body)=>call(p,'tuitui/autumn/action',body);
+  const original=await call(a,'tuitui'),draft=write(a);
+  assert.equal(original.status,200);assert.equal((await api(null,draft)).status,401);
+  for(const extra of [{confirmed:false},{publish:false},{text:'\n愿望'},{text:'梦'.repeat(81)},{text:'手机１２３４５６７８９'},
+    {drawingId:randomUUID()},{voiceId:randomUUID()},{tag:'#我的2012#'},{prize:2012},{account:b.account},{badge:'dream'}])
+    assert.equal((await api(a,{...draft,...extra})).status,400);
+  assert.equal((await api(b,draft)).code,'AUTUMN_ROOM');
+  const requests=await Promise.all([api(a,draft),api(a,draft)]);
+  assert.deepEqual(requests.map(x=>x.replayed).sort(),[false,true]);
+  assert.deepEqual(requests[0].receipt,requests[1].receipt);assert.equal(requests[0].profile,undefined);
+  assert.deepEqual(enter(b).feed,[]);
+  assert.throws(()=>send(a,{...draft,topic:'happy',period:start}),{code:'AUTUMN_CONFLICT'});
+  assert.equal(store.getAutumnTopic(a.account,a.context).autumn.number,null);
+  review('approve',requests[0].receipt.id);
+  const wall=await api(b,{action:'current',topic:'mirror'});assert.equal(wall.status,200);
+  assert.deepEqual(Object.keys(wall.autumn.feed[0]).sort(),['number','submitted','text']);
+  assert.equal((await api(a,cmd(a,'claim'))).status,400);
+  assert.deepEqual((await call(a,'tuitui')).tuitui,original.tuitui);
+  a.visit('7',20);assert.equal((await api(a,draft)).code,'AUTUMN_ROOM');
+  assert.equal(enter(a).entries.length,1);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM autumn_posts').get().n,1);
+  assert.deepEqual(changed,[]);
+});

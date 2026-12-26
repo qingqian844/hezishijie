@@ -50,6 +50,7 @@ function drawInventions(entries,period){
 }
 
 function closeRound(db,edition,choice,time){
+  if(String(edition).startsWith('mirror/'))throw Error('魔镜话题只展示愿望，不评奖。');
   if(!/^(happy|inventor|year)\/[0-9]{1,16}$/.test(edition))throw Error('请用 list 中的话题和轮次。');
   const [topic,stamp]=edition.split('/'),period=Number(stamp);
   if(topic==='inventor'&&choice!==undefined)throw Error('发明家按稿件统计，不指定获奖者。');

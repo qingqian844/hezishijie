@@ -10,6 +10,9 @@ const day=86400000,zone=8*3600000;
 const editions=new Map([
   ['year',{month:12,date:13,days:7,title:'我的2012'}],
   ['happy',{month:10,date:18,days:7,title:'幸福是什么'}],
+  // The Oct 11 notice gives a prompt, but no dates for judging or awards.
+  // Seven-day repeats and the three recent public walls are local choices.
+  ['mirror',{month:10,date:11,days:7,title:'假如我拥有魔镜'}],
   ['inventor',{month:9,date:27,days:14,title:'如果我是发明家'}]
 ]);
 export const autumnTitle=topic=>editions.get(topic)?.title;
@@ -50,7 +53,7 @@ function validate(body){
       }else keys.push('text','publish');
     }
     else if(body.action==='withdraw'){if(!uuid(body.id))invalid();keys.push('id');}
-    else if(body.action!=='claim')invalid();
+    else if(body.action!=='claim'||body.topic==='mirror')invalid();
   }
   if(keys.length!==Object.keys(body).length||keys.some(k=>!Object.hasOwn(body,k)))invalid();
   if(body.action!=='post')return body;
@@ -212,6 +215,7 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
   const entries=db.prepare(`SELECT id,submitted,state,text FROM autumn_posts
     WHERE author=? AND state IN ('pending','approved') ORDER BY submitted DESC,rowid DESC`);
   const rejected=db.prepare("SELECT count(*) n FROM autumn_posts WHERE author=? AND state='rejected'");
+  const lastWish=db.prepare('SELECT state FROM autumn_posts WHERE author=? ORDER BY submitted DESC,rowid DESC LIMIT 1');
   const send=db.prepare("INSERT INTO autumn_posts VALUES(?,?,?,?,'pending',NULL)");
   const withdraw=db.prepare(`UPDATE autumn_posts SET state='withdrawn',text=NULL
     WHERE id=? AND author=? AND state IN ('pending','approved')`);
@@ -223,6 +227,8 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
   const feed=db.prepare('SELECT p.id,a.number,p.text,p.submitted'+from+' ORDER BY p.submitted DESC,p.rowid DESC LIMIT 4 OFFSET ?');
   const published=db.prepare('SELECT finished,winners FROM autumn_finals WHERE topic=? AND period=?');
   const past=db.prepare('SELECT period FROM autumn_finals WHERE topic=? AND period<? ORDER BY period DESC LIMIT 3');
+  const mirrorWalls=db.prepare(`SELECT DISTINCT a.period FROM autumn_authors a JOIN autumn_posts p ON p.author=a.id
+    WHERE a.topic='mirror' AND a.period<? AND p.state='approved' ORDER BY a.period DESC LIMIT 3`);
   const history=db.prepare(`SELECT a.period,f.finished,r.prize,r.claim FROM autumn_authors a
     LEFT JOIN autumn_results r ON a.id=r.author LEFT JOIN autumn_finals f ON f.period=a.period AND f.topic=a.topic
     WHERE a.account=? AND a.topic=? AND a.period<? ORDER BY a.period DESC`);
@@ -242,13 +248,15 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
     const pages=Math.max(1,Math.ceil(count.get(topic,period).n/4));
     page=Math.min(page,pages);
     const dates=new Map([[active.start,{period:active.start}]]);
-    for(const x of past.all(topic,active.start))dates.set(x.period,{period:x.period,finished:true});
+    if(topic==='mirror'){
+      for(const x of mirrorWalls.all(active.start))dates.set(x.period,{period:x.period});
+    }else for(const x of past.all(topic,active.start))dates.set(x.period,{period:x.period,finished:true});
     for(const x of history.all(account,topic,active.start))
       dates.set(x.period,{period:x.period,finished:x.finished!==null,unclaimed:!!x.prize&&!x.claim});
     if(topic==='year'){
       for(const x of voices.history(account,active.start))if(!dates.has(x.period))dates.set(x.period,x);
     }
-    if(!dates.has(period))fail('DATE','没有这期的投稿或公告。');
+    if(!dates.has(period))fail('DATE',topic==='mirror'?'这期愿望墙已收起，请重读本期。':'没有这期的投稿或公告。');
     const final=published.get(topic,period),finished=final?.finished??null;
     return {account,server,topic,period,end:round.end,now:time,current:active.start,annual:round.annual,
       open:period===active.start&&active.open&&finished===null,finished,
@@ -256,6 +264,7 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
       dates:[...dates.values()].sort((a,b)=>b.period-a.period),page,pages,feed:feed.all(topic,period,(page-1)*4).map(e=>showEntry(db,e,false)),
       ...standings(topic,final),
       ...(topic==='year'?{ownVoice:voices.own(account,period)}:{}),
+      ...(topic==='mirror'?{lastState:author?lastWish.get(author.id)?.state??null:null}:{}),
       result:row?{total:row.total,prize:JSON.parse(row.prize),claim:row.claim?JSON.parse(row.claim):null}:null};
   }
   function getAutumnTopic(account,ctx){

@@ -247,3 +247,30 @@
 @media(max-width:740px){
  .yearBook .yearPlayer{grid-template-columns:auto 1fr}.yearSound{gap:1px}.yearPlayer b{grid-column:1/-1}
 }
+
+/* The game scales a 1024 px wide frame. Leave room for two unread badges. */
+#tuitui:has(#ttMirror) header{gap:6px;padding-inline:2px}
+#tuitui:has(#ttMirror) header button:not(#ttClose){font-size:17px;padding-inline:7px}
+#tuitui:has(#ttMirror) #ttTitle{font-size:25px;letter-spacing:1px}
+#tuitui #ttMirror[aria-pressed=true]{opacity:1;filter:none}
+#tuitui .mirrorBook .ftTabs{background:linear-gradient(165deg,#fff4d5,#e6d2fa 55%,#beccfa);border-color:#a68acf}
+.mirrorBook .ftTabs b{color:#513471}
+.mirrorBook .wishGlass{height:130px;width:115px;background:url("../looking-glass/mirror.svg") center/contain no-repeat}
+.mirrorBook .wishInfo{padding:9px 14px;border-radius:13px;background:#efe3fa;color:#563070}
+.mirrorBook .ftForm{gap:10px}
+.mirrorBook .ftForm textarea{border-color:#ab85c7}
+.mirrorBook .ftSection{gap:9px}
+.wishSpread{display:grid;grid-template-columns:minmax(0,1fr) 135px;gap:17px;align-items:center;flex:1}
+.wishList{display:flex;flex-direction:column;gap:10px}
+.wishFrame{position:relative;text-align:center;display:grid;place-content:center;gap:12px;
+ padding:27px 31px;min-height:212px;border-radius:72px;border:4px solid #ffcc68;
+ background:radial-gradient(ellipse at center,#fffdf5 28%,#efedff 68%,#c6d4fc);
+ box-shadow:inset 0 0 0 4px #fff7c9,inset 0 0 0 7px #a786cf,0 3px #aa677f}
+.wishFrame:before,.wishFrame:after{position:absolute;top:calc(50% - 13px);color:#94577d;font-size:21px;content:"✦"}
+.wishFrame:before{left:10px}.wishFrame:after{right:10px}
+.mirrorBook .wishFrame p{color:#3f3065;font-size:18px;line-height:1.65;white-space:pre-wrap}
+@media(max-width:720px){
+ .wishSpread{grid-template-columns:1fr}
+ .wishList{flex-direction:row;flex-wrap:wrap;justify-content:center}
+ #tuitui:has(#ttMirror) header button:not(#ttClose){font-size:16px;padding-inline:7px}
+}

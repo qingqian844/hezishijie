@@ -31,10 +31,11 @@
     return year&&entry.text===''&&strokes(entry.drawing)&&
       (mine?workId(entry.drawingId):!Object.hasOwn(entry,'drawingId'));
   }
+  const firstDate=topic=>topic==='year'?13:topic==='inventor'?27:topic==='mirror'?11:18;
   function start(t,topic){
     const invention=topic==='inventor',days=invention?14:7;
     const year=topic==='year';
-    const y=date(t).getUTCFullYear(),first=n=>Date.UTC(n,year?11:invention?8:9,year?13:invention?27:18)-zone;
+    const y=date(t).getUTCFullYear(),first=n=>Date.UTC(n,year?11:invention?8:9,firstDate(topic))-zone;
     const base=t<first(y)?first(y-1):first(y);
     return base+Math.min(364/days-1,Math.floor((t-base)/(days*day)))*days*day;
   }
@@ -72,10 +73,11 @@
     const days=invention?14:7,limit=invention?42:1;
     if(!v||v.topic!==topic||v.account!==p.account||v.server!==p.server||!time(v.now)||
        !edition(v.period,topic)||v.current!==start(v.now,topic)||v.current<v.period||v.end!==v.period+days*day||
-       v.annual!==(date(v.period).getUTCMonth()===(year?11:invention?8:9)&&date(v.period).getUTCDate()===(year?13:invention?27:18))||
+       v.annual!==(date(v.period).getUTCMonth()===(year?11:invention?8:9)&&date(v.period).getUTCDate()===(firstDate(topic)))||
        v.open!==(v.period===v.current&&v.now<v.end&&v.finished===null)||
        v.finished!==null&&(!time(v.finished)||v.finished<v.end||v.finished>v.now)||
        v.number!==null&&!positive(v.number)||!integer(v.rejected)||!positive(v.page)||!positive(v.pages)||v.page>v.pages)return false;
+    const mirror=topic==='mirror';
     const voice=v.ownVoice;
     if(voice!==undefined&&(!year||voice!==null&&(!workId(voice?.id)||!only(voice,['id','sent','samples'])||
         !root.BoxYearVoice.count(voice.samples)||!time(voice.sent)||voice.sent<v.period||voice.sent>=v.end||voice.sent>v.now)))return false;
@@ -92,6 +94,13 @@
        new Set(v.dates.map(d=>d.period)).size!==v.dates.length||
        !Array.isArray(v.winners)||!v.winners.every(positive)||new Set(v.winners).size!==v.winners.length||
        (v.finished?(v.winners.length<1||v.winners.length>(year?10:1)):v.winners.length!==0))return false;
+    if(mirror&&(v.finished!==null||v.result!==null||v.dates.some(d=>d.unclaimed||d.finished)||
+       body?.action==='claim'||v.draws!==undefined))return false;
+    if(mirror){
+      const entry=v.entries[0];
+      if(entry?v.lastState!==entry.state:v.number===null?v.lastState!==null:
+        !(v.lastState==='withdrawn'||v.lastState==='rejected'&&v.rejected))return false;
+    }
     if(invention&&(!validDraws(v)||v.entries.some(e=>v.entries.filter(k=>daily(k.submitted)===daily(e.submitted)).length>3)))return false;
     const x=v.result,won=v.winners.includes(v.number),lucky=invention&&v.draws.some(s=>s.number===v.number);
     if(x!==null&&(!v.finished||!v.number||!positive(x?.total)||x.total>limit||x.total<v.entries.length||
@@ -104,6 +113,7 @@
     const {receipt:r,replayed,profile}=data;
     if(!r||typeof replayed!=='boolean'||!time(r.at)||r.at>v.now||r.topic!==v.topic||r.period!==v.period||
        r.server!==body.server||r.requestId!==body.requestId||r.action!==body.action||body.owner!==v.account)return false;
+    if(mirror&&!only(r,['id','action','requestId','topic','period','server','at','changed']))return false;
     if(r.action==='voiceSend'||r.action==='voiceRemove'){
       if(!year||!workId(r.id)||r.changed!==false||!only(r,['id','action','requestId','topic','period','server','at','changed']))return false;
       if(r.action==='voiceRemove')return r.id===body.id&&voice?.id!==r.id;
@@ -145,7 +155,8 @@
   }
   function create({page,notice,profile,nonce,request,make,button,valid,topic='happy'}){
     const invention=topic==='inventor',year=topic==='year';
-    const writeLabel=year?'写下回忆':invention?'写下发明':'写下幸福';
+    const mirror=topic==='mirror';
+    const writeLabel=mirror?'写下愿望':year?'写下回忆':invention?'写下发明':'写下幸福';
     let closed=false,busy=false,sequence=0,tab='post',v=null,draft=null,entryIndex=0;
     const {account,server,scene}=profile();
     const here=()=>!closed&&valid()&&profile()?.account===account&&profile().server===server&&profile().scene===scene;
@@ -204,27 +215,27 @@
     }
     function write(spot){
       const countToday=v.entries.filter(e=>daily(e.submitted)===daily(v.now)).length;
-      spot.append(el('h3',year?'这一年，哪一刻最值得记下来？':invention?'如果我是发明家，我想发明……':'对你来说，幸福是什么？'));
+      spot.append(el('h3',mirror?'假如我拥有魔镜，最想实现什么愿望？':year?'这一年，哪一刻最值得记下来？':invention?'如果我是发明家，我想发明……':'对你来说，幸福是什么？'));
       if(!v.open||(invention?countToday>=3:v.entries.length)){
-        spot.append(el('p',!v.open?'本期已经截稿，可以查看话题墙和评选结果。':
+        spot.append(el('p',!v.open?(mirror?'本期已结束，可以翻看愿望墙和自己的投稿。':'本期已经截稿，可以查看话题墙和评选结果。'):
           invention?'今天已经保留三个点子。可以到「我的投稿」撤回一个，或明天继续。':
           '本期你已经投过稿。想换一篇，可以先去「我的投稿」撤回。'));
         spot.append(group(btn('查看我的投稿',()=>go('mine')),
           ...(v.ownVoice?[btn('我的语音',()=>go('voice'))]:[]),v.period===v.current?
-          btn('查看结果',()=>go('prize'),true):btn('回到本期',()=>{tab='post';load();},true)));
+          mirror?btn('去愿望墙',()=>go('wall'),true):btn('查看结果',()=>go('prize'),true):btn('回到本期',()=>{tab='post';load();},true)));
         return;
       }
       if(draft?.period!==v.period)draft={period:v.period,text:''};
       const form=el('div','','ftForm happyForm'),box=el('label'),input=el('textarea');
       input.maxLength=160;input.rows=4;input.value=draft.text;
-      input.placeholder=year?'那天我和朋友一起，等到第一只蝴蝶飞了回来。':invention?'会提醒我浇水的小花盆，口渴就朝我眨眼。':'和朋友一起把第一盆草莓种熟的那天……';
-      const field=year?'我的2012':invention?'我的发明':'我的幸福';
+      input.placeholder=mirror?'我希望魔镜带我飞到天上，给星星起名字。':year?'那天我和朋友一起，等到第一只蝴蝶飞了回来。':invention?'会提醒我浇水的小花盆，口渴就朝我眨眼。':'和朋友一起把第一盆草莓种熟的那天……';
+      const field=mirror?'我的愿望':year?'我的2012':invention?'我的发明':'我的幸福';
       input.setAttribute('aria-label',field);
       const caption=el('b',field),count=el('small');
       const update=()=>{count.textContent=Array.from(input.value.trim()).length+' / 80';};
       input.oninput=()=>{draft.text=input.value;notice.textContent='';update();};
       update();caption.append(count);box.append(caption,input);
-      form.append(el('p',(year?'写一段年终回忆':invention?'写一个发明点子':'写一个小故事')+'，1 至 80 字。请别写真实姓名、学校或联系方式。'),box);
+      form.append(el('p',(mirror?'写下想让魔镜帮忙实现的梦':year?'写一段年终回忆':invention?'写一个发明点子':'写一个小故事')+'，1 至 80 字。请别写真实姓名、学校或联系方式。'),box);
       form.append(group(btn('预览投稿',()=>{
         const line=draft.text.trim();
         if(!text(line)||!/[\p{L}]/u.test(line)||/[\r\n]/.test(draft.text)){
@@ -235,15 +246,18 @@
           group(btn('继续修改',draw),btn('同意展示并投稿',()=>confirm('post',{text:line,publish:true}),true)));
       },true),...(year?[btn('用涂鸦投稿',()=>drawings(spot)),btn(v.ownVoice?'我的语音':'发语音',()=>go('voice'))]:[]),
         el('span',year?'本机每期一稿，可撤回重投。':invention?'本机今日已留 '+countToday+' / 3 个点子，同一发明只算一次。':'本机每期保留一篇，可撤回重投。')));
-      form.append(el('p',year?'参与得 2012 盒币，十位入选作者另得 30 个照相机。':invention?'每日抽 10000 盒币，发明最多得西瓜帽，其他作者得 500 盒币。':'最佳作者得猫头鹰面罩，其他通过审核的作者各得 30 个灵音绕。','happyGifts'));
+      if(mirror)form.append(el('p','这里仅分享愿望，不评奖。勋章册里的私人梦境不会一起发出。','wishInfo'));
+      else form.append(el('p',year?'参与得 2012 盒币，十位入选作者另得 30 个照相机。':invention?'每日抽 10000 盒币，发明最多得西瓜帽，其他作者得 500 盒币。':'最佳作者得猫头鹰面罩，其他通过审核的作者各得 30 个灵音绕。','happyGifts'));
       spot.append(form);
     }
     function mine(spot){
       spot.append(el('h3','我的投稿'+(v.number?' · '+v.number+' 号':'')));
       const entry=v.entries[entryIndex];
       if(!entry){
-        spot.append(el('p',v.rejected?(year?'投稿已退回。画室原画和自己的语音不受影响。':'曾有投稿被退回，原文已清除。'):'这一期没有保留的投稿。'));
-        if(v.open||v.ownVoice)spot.append(group(...(v.open?[btn(writeLabel,()=>go('post'),true)]:[]),
+        if(mirror)spot.append(el('p',v.lastState==='withdrawn'?'你已撤回愿望，本期没有保留的投稿。':
+          v.lastState==='rejected'?'最近的愿望已退回，原文已清除。':'这一期没有保留的投稿。'));
+        else spot.append(el('p',v.rejected?(year?'投稿已退回。画室原画和自己的语音不受影响。':'曾有投稿被退回，原文已清除。'):'这一期没有保留的投稿。'));
+        if(v.open||v.ownVoice)spot.append(group(...(v.open?[btn(mirror?'去许愿':writeLabel,()=>go('post'),true)]:[]),
           ...(v.ownVoice?[btn('我的语音',()=>go('voice'))]:[])));
         return;
       }
@@ -267,11 +281,35 @@
       spot.append(el('strong',stamp(entry.submitted)+(entry.state==='pending'?' · 待审核，仅自己和评审可看':' · 已通过审核')),
         el('p',entry.text,'happyStory'),group(btn('撤回投稿',()=>{
           spot.replaceChildren(el('h3','撤回这段话？'),el('p',entry.text,'happyStory'),
-            el('p',v.finished?'原文会清除，已公布的结果和奖励保留。':'原文会清除，这篇稿件不再参评。'),
+            el('p',mirror?'撤回后清除这段话，愿望墙不再展示。':v.finished?'原文会清除，已公布的结果和奖励保留。':'原文会清除，这篇稿件不再参评。'),
             group(btn('保留投稿',draw),btn('确定撤回',()=>confirm('withdraw',{id:entry.id}),true)));
-        }),btn('去话题墙',()=>go('wall'),true)));
+        }),btn(mirror?'去愿望墙':'去话题墙',()=>go('wall'),true)));
+    }
+    function wishWall(spot){
+      const heading=group(el('h3','魔镜愿望墙'),el('b',v.page+' / '+v.pages+' 页'));
+      if(v.page>1)heading.append(btn('上一页',()=>read(v.period,v.page-1)));
+      if(v.page<v.pages)heading.append(btn('下一页',()=>read(v.period,v.page+1)));
+      const frame=el('div','','wishFrame'),list=el('div','','wishList');
+      frame.setAttribute('aria-live','polite');
+      function show(index){
+        const entry=v.feed[index];
+        frame.replaceChildren(el('strong',entry.number+' 号小盒子 · '+stamp(entry.submitted)),el('p',entry.text));
+        choices.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+      }
+      spot.append(heading);
+      if(!v.feed.length){
+        spot.append(el('p','这一期还没有公开的愿望。'));
+        if(v.open)spot.append(group(btn(v.entries.length?'查看我的投稿':'去许愿',()=>go(v.entries.length?'mine':'post'),true)));
+        return;
+      }
+      const choices=v.feed.map((entry,i)=>btn(entry.number+' 号'+(entry.number===v.number?' · 我':''),()=>show(i)));
+      list.append(...choices);
+      const spread=el('div','','wishSpread');
+      spread.append(frame,list);spot.append(spread);
+      show(0);
     }
     function wall(spot){
+      if(mirror)return wishWall(spot);
       const heading=group(el('h3',year?'年终回忆墙':invention?'发明点子墙':'大家的幸福'),el('b',v.page+' / '+v.pages+' 页'));
       if(v.page>1)heading.append(btn('上一页',()=>read(v.period,v.page-1)));
       if(v.page<v.pages)heading.append(btn('下一页',()=>read(v.period,v.page+1)));
@@ -406,25 +444,27 @@
     }
     function draw(){
       sound?.stop();
-      const book=el('div','','ftBook happyBook'+(year?' yearBook':invention?' ideaBook':'')),side=el('aside','','ftTabs'),panel=el('div','','ftSheet');
+      const book=el('div','','ftBook happyBook'+(mirror?' mirrorBook':year?' yearBook':invention?' ideaBook':'')),side=el('aside','','ftTabs'),panel=el('div','','ftSheet');
       const top=el('div','','ftTop'),spot=el('section','','ftSection');
-      const icon=el('span','',year?'ftHat yearCamera':invention?'ftHat ideaMelon':'ftHat happyOwl');icon.setAttribute('aria-hidden','true');
-      side.append(icon,el('b',year?'照相机':invention?'西瓜帽':'猫头鹰面罩'));
-      for(const [key,name] of [['post',writeLabel],['mine','我的投稿'],['wall','话题墙'],['prize','结果和领奖']]){
+      const icon=el('span','',mirror?'ftHat wishGlass':year?'ftHat yearCamera':invention?'ftHat ideaMelon':'ftHat happyOwl');icon.setAttribute('aria-hidden','true');
+      side.append(icon,el('b',mirror?'星花魔镜':year?'照相机':invention?'西瓜帽':'猫头鹰面罩'));
+      const tabs=[['post',writeLabel],['mine','我的投稿'],['wall',mirror?'愿望墙':'话题墙']];
+      if(!mirror)tabs.push(['prize','结果和领奖']);
+      for(const [key,name] of tabs){
         const b=btn(name,()=>go(key));b.setAttribute('aria-pressed',String(key===tab||key==='post'&&tab==='voice'));side.append(b);
       }
       const select=el('select');select.setAttribute('aria-label','选择话题日期');
       for(const d of v.dates){
         const label=date(d.period).getUTCFullYear()+'年 '+stamp(d.period)+'至'+stamp(d.period+(invention?13:6)*day);
-        const option=el('option',label+(d.unclaimed?' · 可领奖':d.period===v.current?' · 本期':d.finished?' · 已公布':' · 待公布'));
+        const option=el('option',label+(d.unclaimed?' · 可领奖':d.period===v.current?' · 本期':mirror?' · 往期':d.finished?' · 已公布':' · 待公布'));
         option.value=String(d.period);option.selected=d.period===v.period;select.append(option);
       }
-      select.onchange=()=>{if(!busy&&here()){tab='prize';read(Number(select.value));}};
-      top.append(select,el('b',invention?(v.annual?'国庆活动':'十四日重温'):v.annual?(year?'年终活动':'十月活动'):'七日重温'),btn('刷新本期',()=>read(v.period,v.page)));
+      select.onchange=()=>{if(!busy&&here()){tab=mirror?'wall':'prize';read(Number(select.value));}};
+      top.append(select,el('b',mirror?'本机七日重温':invention?(v.annual?'国庆活动':'十四日重温'):v.annual?(year?'年终活动':'十月活动'):'七日重温'),btn('刷新本期',()=>read(v.period,v.page)));
       panel.append(top,spot);book.append(side,panel);
       ({post:write,mine,wall,prize:results,voice:sound?.open})[tab](spot);page.replaceChildren(book);
     }
-    async function load(body=invention||year?{topic,action:'current'}:undefined){
+    async function load(body=invention||year||mirror?{topic,action:'current'}:undefined){
       if(busy||!here())return;
       sound?.stop();
       const voiceAction=body?.action==='voiceSend'||body?.action==='voiceRemove';

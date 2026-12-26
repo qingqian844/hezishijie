@@ -1835,3 +1835,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - POST /api/tuitui/voice/action 仅用于 year 话题。带上 period、owner、server，写入另需 requestId 和 confirmed=true。voiceSend 还需 privateOnly=true 及 clip。浏览器明确确认后才发出单声道 12 kHz、16 位小端有符号 PCM 的标准 Base64。允许 6000 至 120000 个采样。客户端限制原文件 3 MB、单声道或双声道，取两个声道的平均值。服务端拒绝过短、过长、近乎静音或格式有误的采样。原始文件、文件名和录音附带信息不入库。
 - 原帖保存在 year_voices。本人查看年终话题时，ownVoice 只返回本期语音的 id、sent 和 samples。用 listen 加 id 取本人语音，听公开转发则用 listen 加 number、submitted，当场检查该期、本人原帖关联及审核状态。墙上只有 voiceSamples、number、submitted 和空串 text，播放结果无原作者账号和私有编号。已载入设备的声音无法追溯收回。
 - POST /api/tuitui/autumn/action 的 post 现在可带 voiceId、tag 和 publish=true 发起转发，tag 必须为「#我的2012#」，与 text 和 drawingId 互斥。转发复用原有话题编号、评审及结算。scripts/review-autumn-topic.mjs 的 preview 为语音生成站点外的新 .wav 文件。退稿或 withdraw 仅解除 year_forwards 关联。用 voiceRemove 加原帖 id 移除采样并撤下相关转发。重放同一请求只查原收据，不能恢复已撤下的声音。
+
+### 魔镜愿望墙（第 620 批）
+
+- POST /api/tuitui/autumn/action 的 topic 新增 mirror。current、read、post 和 withdraw 使用已有字段，投稿为 1 至 80 字的单行文字。确认送审需要 confirmed 和 publish 均为 true。沿用站台、在线房间、本人编号和请求收据的校验。不接受图片、语音、勋章资料或 claim，不参加 publish 结榜。
+- 仅 mirror 回复包含 lastState，表示本人最近一稿的状态，未投时为 null。公开 feed 只含 number、submitted、text。同一期没有任何已通过文字时，从其他未投稿者的日期选项中移除。当前期、本人投过的各期、最近三个仍有公开愿望的往期可读，选择往期时再次核对。
+- scripts/review-autumn-topic.mjs 的 list 可查本机编号。用 preview 导出站点外的新文本文件，approve 或 reject 作出审核。拒绝后清除文字，撤稿或重放收据都不改个人资料。不会产生 autumn_finals、autumn_results 或 tuitui_badges 记录。
