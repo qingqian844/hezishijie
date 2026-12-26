@@ -1771,3 +1771,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - list 可按 topic=princess 筛选。view 和清单里的参赛画附有 contest。颁奖时间前不会公开评选结果，公布后可见 won，只有作者本人能看到获奖作品的 claimed。沿用私稿、退稿、拉黑与撤回限制。撤回或退回时取消未领资格，已领记录继续保留。
 - 本机用 node scripts/review-studio.mjs 隔离库路径 后接 list、preview 编号 新文件路径、approve 编号或 reject 编号。截稿后用 princess-list 看可评的画，再用 princess-award 编号指定获奖作品。不通过网页提供评奖或审核操作。
 - 作者在 33 号站台画室发 claimPrincess，带 id、period 和 confirmed=true。核验作品、场次、颁奖时间、作者、站台、空间与余额后，studio_princess_awards 的收据和角色物品在同一事务内保存。按角色和期次核对重复领取。返回 work、profile、receipt 和 replayed。重试只回查原收据，不把已经用过的魔法棒补回来。
+
+### 蚂蚁商城十月上新（第 609 批）
+
+- 白蚁窝本人的 GET /api/island 和同场结算增加 octoberHats。顺序为 10268 天蝎座、10270 大灰狼帽、10269 猎人帽。晶价和积分沿用现有两款，猎人帽使用 coins。三款与 otherStars 分开，不套用十月星座帽八折或密使折扣。猎人帽和剧场角色 10221 不通用。
+- POST /api/island/action 继续用 ant-hat，每款各自报价并核对 ticket、price、currency、server、scene、item、confirmed 和 requestId。天蝎座和大灰狼帽在普通商城购买后，白蚁窝直接显示试戴，反向也拦截重复购买。猎人帽走原盒币扣款和库存事务，收据与商城积分分开。已寄售时不允许重买，原请求可查回。

@@ -125,7 +125,7 @@ main:has(.prince-link) h1{font-size:27px;text-align:left;padding-left:65px;lette
 .hat-shop .offer button{margin-top:6px;min-width:182px}
 
 #nav.ant-nav button{padding-inline:7px}
-#nav.ant-nav:has(button:nth-child(10)) button:not(.prince-link,.sport-link,.school-link,.girls-link,.may-link){font-size:15px;padding-inline:5px}
+#nav.ant-nav:has(button:nth-child(10)) button:not(.prince-link,.sport-link,.school-link,.girls-link,.may-link,.latest-link){font-size:15px;padding-inline:5px}
 .cool-hats{display:grid;grid-template-columns:repeat(4,1fr);align-content:center;gap:10px}
 .cool-hats article{display:grid;justify-items:center;align-content:center;gap:6px;height:294px;
  border:3px solid #4f8d80;border-radius:22px;box-shadow:inset 0 0 0 3px white,0 4px #4e73544c;
@@ -209,7 +209,7 @@ main:has(.sport-link) h1:has(.wide):before{display:none}
 .lights-hats span{background:var(--rim);padding:0 6px;min-width:126px;white-space:nowrap;text-align:center;line-height:23px;font-size:14px}
 .lights-hats strong{color:var(--rim)}
 #nav.ant-nav .masks-tab,#nav.hat-nav .masks-tab{background:linear-gradient(#ba395d,#831f45);border-color:#73183a;color:#fff}
-#nav.ant-nav:has(button:nth-child(15)) button:not(.prince-link,.sport-link,.school-link,.girls-link,.may-link),
+#nav.ant-nav:has(button:nth-child(15)) button:not(.prince-link,.sport-link,.school-link,.girls-link,.may-link,.latest-link),
 #nav.hat-nav:has(button:nth-child(11)) button{font-size:14px;padding-inline:4px}
 #list.masks-hats{grid-template-columns:repeat(2,minmax(0,322px));justify-content:center;gap:23px}
 #list:is(.masks-hats,.heroes-hats) article{--rim:#94244c;--tint:#ffaab9;grid-template-rows:23px 94px 28px 21px 19px 28px 42px;
@@ -307,3 +307,24 @@ main:has(.sport-link) h1:has(.wide):before{display:none}
 .oct-stars b{color:#72482f;height:40px;line-height:40px}
 #nav.star-nav{gap:7px}
 #nav.star-nav button{padding:9px 12px}
+
+#nav.ant-nav button.latest-link{
+ position:absolute;right:33px;bottom:101px;width:142px;height:41px;padding:7px 6px 7px 43px;
+ font-size:17px;white-space:nowrap;color:#fffde3;border-color:#61385c;
+ background:linear-gradient(#c85880,#922254);box-shadow:0 3px #68325d,inset 0 2px #ff9a9a
+}
+.latest-link:before{content:'';position:absolute;left:4px;top:1px;width:44px;height:34px;
+ background:url(../../assets/wear/crystal-shop/10268-front-v1.png) center/contain no-repeat}
+main:has(.latest-link) #hint{max-width:605px;justify-self:center;margin:0 138px 0 0;font-size:15px}
+#nav.star-nav:has(button:nth-child(7)){gap:5px}
+#nav.star-nav:has(button:nth-child(7)) button{padding:9px 8px;font-size:16px}
+#list.october-new{grid-template-columns:repeat(3,minmax(0,241px));justify-content:center;gap:17px}
+#list.october-new article{gap:3px;height:297px;background:linear-gradient(165deg,#493378,#714ea3 46%,#483277 46% 47%,#ffedc9 47%,#ffdda6)}
+#list.october-new article:nth-child(2){background:linear-gradient(165deg,#364762,#3d7492 46%,#294663 46% 47%,#fff1d5 47%,#ffcaa3)}
+#list.october-new article:nth-child(3){background:linear-gradient(165deg,#285d59,#588151 46%,#214f40 46% 47%,#fff1d5 47%,#ffd79e)}
+.october-new .star-art{height:105px;width:202px}
+.october-new .star-art::before,.october-new .star-art::after{content:none}
+.october-hat{width:156px;height:105px;object-fit:contain;filter:drop-shadow(0 4px 2px #27183f69)}
+.october-new h2{margin-top:8px}
+.october-new span{color:#714322;font-size:15px;font-weight:700}
+.october-new button{min-width:160px}

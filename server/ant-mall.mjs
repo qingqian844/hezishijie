@@ -9,10 +9,14 @@ import {fail} from './island-inventory.mjs';
 // hats, including the lotus parasol on 10 August. The two offers are separate.
 const summer=['10162','ice','10160','10161'];
 // 5068 news/115587 identifies eight hats, Oct 11–17 and 20% off.
-// Infer the set from the handoff sequence before Scorpio. Keep the existing
+// 5068 gl/115583 explicitly names Pisces through Libra. Keep the existing
 // Gemini record for both its May feature and the October shelf.
 const otherStars=['10236','10238','10240','10246','10252','10259','10264'];
-const goods=new Map(['10243','10245','10244',...otherStars,...summer].map(id=>[id,CATALOG.find(h=>h.id===id&&h.category==='caps')]));
+// 5068 gl/116279 and handoff config.xml items 10268–70. Keep the
+// community prices for Scorpio and Wolf. Only the missing Hunter hat
+// takes the handoff value as a local coin price, without a discount.
+const octoberIds=['10268','10270','10269'];
+const goods=new Map(['10268','10270','10243','10245','10244',...otherStars,...summer].map(id=>[id,CATALOG.find(h=>h.id===id&&h.category==='caps')]));
 // 5068 105152 identifies the five sports hats and the 20% reduction.
 // Use the handoff price field as a local coin baseline, with no new points.
 // The article has no end date, so the recreation is available year round.
@@ -62,6 +66,7 @@ function mayEnd(id,time){
 }
 const offers=new Map();
 for(const [shelf,hats,month,first,days=7] of [
+ ['theater',[{id:'10269',name:'猎人帽',price:1000,currency:'coins',category:'caps'}]],
  ['masks',masks,5,17,1],['heroes',heroes],['may',mayItems],['lights',lights,7,5],['girls',girls,8,16],['school',school,8,23],['sport',sports]
 ]){
  for(const hat of hats){
@@ -80,6 +85,7 @@ export function coinHatInfo(id){
  const hat=goods.get(id);
  if(hat?.currency!=='coins'||id==='10168')return null;
  const {shelf}=offers.get(id);
+ if(shelf==='theater')return {name:hat.name,icon:'/legacy/life/episode2/theater-hunter-cap-v1.png'};
  if(shelf==='may')return {name:hat.name,icon:'/legacy/canvas/island/generals/'+id+'-0.svg'};
  if(hat.bonuses)return {name:hat.name,icon:'/legacy/canvas/mall/assets/wear/custom/'+id+'/s.png'};
  return {name:hat.name,icon:'/legacy/canvas/island/'+shelf+'/'+hat.id+'-0.svg'};
@@ -128,7 +134,7 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
    return {id,name:hat.name,currency:hat.currency,listPrice,points:mallAward(hat),price,expiresAt,owned,listed,ticket,
     ...(hat.bonuses&&{bonuses:{...hat.bonuses}})};
   }
-  return {boxCrystals,antTrialUntil:trialEnd,otherStars:otherStars.map(offer),
+  return {boxCrystals,antTrialUntil:trialEnd,otherStars:otherStars.map(offer),octoberHats:octoberIds.map(offer),
    gemini:offer('10243'),prince:offer('10245'),princess:offer('10244'),wand:wandOffer(p),
    summerHats:summer.map(offer),sportsHats:sports.map(h=>offer(h.id)),
    schoolHats:school.map(h=>offer(h.id)),girlsHats:girls.map(h=>offer(h.id)),
@@ -155,8 +161,8 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
  }
  function buy(p,r,live){
   requireShop(p,r,live);
-  const {gemini,otherStars,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}=quote(p,r.at),hat=goods.get(r.item);
-  const g=[gemini,...otherStars,prince,princess,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats].find(row=>row.id===r.item);
+  const {gemini,otherStars,octoberHats,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}=quote(p,r.at),hat=goods.get(r.item);
+  const g=[gemini,...otherStars,...octoberHats,prince,princess,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats].find(row=>row.id===r.item);
   if(!hat||!g||g.currency!==r.currency)fail('QUOTE','请重新打开盒帽柜。');
   if(g.ticket!==r.ticket||g.price!==r.price)fail('QUOTE','优惠、帽子或余额有变化，请刷新后再确认。');
   if(g.owned||g.listed)fail('OWNED',g.owned?'你已经拥有'+g.name+'了。':g.name+'还在跳蚤市场托管。');

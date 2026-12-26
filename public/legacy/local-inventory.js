@@ -549,44 +549,30 @@
   const eventHats={
     huangzhong:{prefix:'canvas/island/generals/huangzhong-',width:76,mask:true},
     taishici:{prefix:'canvas/island/generals/taishici-',width:76,mask:true},
-    '10368':{prefix:'life/field/green/10368-',width:58},
-    '10091':{prefix:'canvas/island/lights/10091-',width:56},
-    '10090':{prefix:'canvas/island/lights/10090-',width:56},
-    '10089':{prefix:'canvas/island/lights/10089-',width:56},
-    '10088':{prefix:'canvas/island/lights/10088-',width:56},
-    '10087':{prefix:'canvas/island/lights/10087-',width:56},
-    '10065':{prefix:'canvas/island/girls/10065-',width:55},
-    '10052':{prefix:'canvas/island/girls/10052-',width:56},
-    '10049':{prefix:'canvas/island/girls/10049-',width:56},
-    '10219':{prefix:'canvas/island/girls/10219-',width:57},
-    '10210':{prefix:'canvas/island/school/10210-',width:55},
-    '10209':{prefix:'canvas/island/school/10209-',width:58},
-    '10212':{prefix:'canvas/island/school/10212-',width:58},
-    '10208':{prefix:'canvas/island/school/10208-',width:58},
-    '10211':{prefix:'canvas/island/sport/10211-',width:57},
-    '10056':{prefix:'canvas/island/sport/10056-',width:58},
-    '10013':{prefix:'canvas/island/sport/10013-',width:60},
-    '10006':{prefix:'canvas/island/sport/10006-',width:65},
-    '10149':{prefix:'canvas/island/sport/10149-',width:58},
-    '10357':{prefix:'canvas/station-tree/10357-',width:61},
-    '10371':{prefix:'canvas/summer-stars/10371-',width:60},
-    '10372':{prefix:'canvas/achievements/10372-',width:60},
-    '10374':{prefix:'canvas/lemon-hats/10374-',width:58},
-    '10369':{prefix:'UI/star-rain/10369-',width:56},'10370':{prefix:'UI/star-rain/10370-',width:58},
-    '10075':{prefix:'canvas/envoy/hats/10075-',width:64},'10224':{prefix:'canvas/envoy/hats/10224-',width:59},
-    '10196':{prefix:'canvas/envoy/hats/10196-',width:63},'10192':{prefix:'canvas/envoy/hats/10192-',width:66},
-    '10191':{prefix:'canvas/envoy/hats/10191-',width:62},
-    '10037':{prefix:'canvas/auction/hats/10037-',width:64},'10038':{prefix:'canvas/auction/hats/10038-',width:59},
-    '10044':{prefix:'canvas/station-basket/10044-',width:59},
-    '10266':{prefix:'canvas/station-basket/10266-',width:63},
-    '10247':{prefix:'canvas/sports/10247-',width:55},'10248':{prefix:'canvas/sports/10248-',width:55},
-    '10249':{prefix:'canvas/sports/10249-',width:55},'10250':{prefix:'canvas/sports/10250-',width:55},
-    '10255':{prefix:'UI/leitai/10255-',width:54},'10256':{prefix:'UI/leitai/10256-',width:54},
-    '10257':{prefix:'UI/leitai/10257-',width:54},
-    '10260':{prefix:'UI/garage/heroes/10260-',width:56,version:'?v=video-434'},'10261':{prefix:'UI/garage/heroes/10261-',width:56},
     '10272':{prefix:'canvas/cupid/wings-',width:62},
     '10267':{prefix:'canvas/ghost-party/witch-',width:62},springArtist:{prefix:'canvas/paint/artist-',width:52},
     olympicArtist:{prefix:'canvas/paint/artist-',width:52}};
+  function activityCaps(directory,widths){
+    for(const [id,width] of Object.entries(widths))
+      eventHats[id]={prefix:directory+'/'+id+'-',width};
+  }
+  activityCaps('life/field/green',{10368:58});
+  activityCaps('canvas/island/lights',{10091:56,10090:56,10089:56,10088:56,10087:56});
+  activityCaps('canvas/island/girls',{10065:55,10052:56,10049:56,10219:57});
+  activityCaps('canvas/island/school',{10210:55,10209:58,10212:58,10208:58});
+  activityCaps('canvas/island/sport',{10211:57,10056:58,10013:60,10006:65,10149:58});
+  activityCaps('canvas/station-tree',{10357:61});
+  activityCaps('canvas/summer-stars',{10371:60});
+  activityCaps('canvas/achievements',{10372:60});
+  activityCaps('canvas/lemon-hats',{10374:58});
+  activityCaps('UI/star-rain',{10369:56,10370:58});
+  activityCaps('canvas/envoy/hats',{10075:64,10224:59,10196:63,10192:66,10191:62});
+  activityCaps('canvas/auction/hats',{10037:64,10038:59});
+  activityCaps('canvas/station-basket',{10044:59,10266:63});
+  activityCaps('canvas/sports',{10247:55,10248:55,10249:55,10250:55});
+  activityCaps('UI/leitai',{10255:54,10256:54,10257:54});
+  activityCaps('UI/garage/heroes',{10260:56,10261:56});
+  eventHats['10260'].version='?v=video-434';
   function eventHat(id,direction){
     const {prefix,width}=eventHats[id],unit=width/124;
     const dir=Number.isFinite(Number(direction))?((Math.trunc(Number(direction))%8)+8)%8:0;
@@ -609,7 +595,24 @@
       headAnchor:{space:'frame-pixels-before-mirror',source:[62,76],target:[x,y],sheetSource:[62,76],
         kind:'measured-image-contact',placementAlreadyApplied:true}};
   }
+  // The handoff uses a single cap + cane illustration in the play.
+  // Anchor its lower fold to the native box lid and mirror just the hat.
+  const hunterArt='life/episode2/theater-hunter-cap-v1.png';
+  function hunterHat(direction){
+    const dir=((Math.trunc(Number(direction)||0)%8)+8)%8;
+    const [,,,,,,x,y]=HEAD_REGISTRATIONS['10353'].views[dir]||HEAD_REGISTRATIONS['10353'].views[0];
+    // Inventory 1/2/3 corresponds to stage SE/E/NE (2/1/0).
+    const mirror=dir>=1&&dir<=3,width=84.55,ratio=width/1536;
+    return {id:'10269',src:hunterArt,width,height:1024*ratio,scale:1,mirror,showBody:true,showFoot:true,
+      left:x-(mirror?701:835)*ratio,top:y-464*ratio,attachmentRole:'head',seatFit:true,
+      seatStrategy:'surface',seatModel:'pixel-contact-native-frame-v3',
+      headAttachment:{strategy:'surface',lidMode:'inside',fit:'rigid'},
+      imageFrame:{sourceWidth:1536,sourceHeight:1024,width:1536,height:1024,view:'video-reference-static'},
+      headAnchor:{space:'frame-pixels-before-mirror',source:[835,464],target:[x,y],sheetSource:[835,464],
+        kind:'measured-image-contact',placementAlreadyApplied:true}};
+  }
   function describeHat(id, direction = 0) {
+    if(String(id)==='10269')return hunterHat(direction);
     if(Object.hasOwn(eventHats,id))return eventHat(String(id),direction);
     // Local translucent cloak. Keep the original walking directions, label
     // and profile target, including the shared renderer used by other players.
@@ -1079,6 +1082,7 @@
     if (row.id==='10028'||row.id==='scarfw') return ASSET+'wear/scarfw.png';
     if (Object.hasOwn(eventHats,row.id)) return eventHats[row.id].prefix+'0.svg'+(eventHats[row.id].version||'');
     if (row.id==='10080') return 'UI/avatar/10080.svg';
+    if (row.id==='10269') return hunterArt;
     if (row.id==='10035') return 'canvas/medals/10035.svg';
     if (alias==='guard') return ASSET+'wear/guard.png';
     if (alias==='bee') return 'life/yard/bee.png';

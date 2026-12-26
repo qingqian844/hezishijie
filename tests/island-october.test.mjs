@@ -43,7 +43,9 @@ test('十月八款 · 北京时间跨两端，旧折扣不累乘，原价不变�
   assert.ok(first.every(g=>g.listPrice===199&&g.price===159&&g.expiresAt===end&&g.currency==='crystals'&&g.points===20));
   assert.equal(new Set(first.map(g=>g.ticket)).size,8);
   assert.equal(read().antTrialUntil,null);assert.ok(read().maskHats.every(g=>g.price===10000));
-  assert.throws(()=>buy({...order(0),item:'10268'}),{status:400});
+  assert.throws(()=>buy({...order(0),item:'10221'}),{status:400});
+  // Scorpio is now on a separate shelf, never at the Pisces discount.
+  assert.throws(()=>buy({...order(0),item:'10268'}),{code:'ISLAND_QUOTE'});
   assert.throws(()=>buy({...order(0),item:'10246'}),{code:'ISLAND_QUOTE'});
   assert.throws(()=>buy({...order(0),price:127}),{code:'ISLAND_QUOTE'});
   tick(7*day-1);assert.deepEqual(rows(),first);
