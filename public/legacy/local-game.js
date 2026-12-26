@@ -642,7 +642,7 @@
   // 换号、换场、切换别的窗口、断线均不重开。
   function leaveGameFrame(){
     const back=journeyReturn,current=$('#game2 iframe');
-    if(current?.getAttribute('src')==='canvas/creative-cup.html?v=video-635'&&
+    if(current?.getAttribute('src')==='canvas/creative-cup.html?v=video-636'&&
        current.contentWindow?.BoxCreativeCup?.mayClose?.()===false)return;
     closeFrame();
     if(!back||current!==back.frame||npcPageHidden||window.BoxScenes?.loading||window.BoxTravel?.active)return;
@@ -999,7 +999,7 @@
     if(rule==='creativeCup'){
       const a=journeyActor(target,true);
       if(!a||v!=='library'||!['home','homeEarly','story1act1'].includes(scene)||
-         !a.owner||a.owner!==target.yard||a.teamId||framePath()!=='canvas/creative-cup.html?v=video-635')return;
+         !a.owner||a.owner!==target.yard||a.teamId||framePath()!=='canvas/creative-cup.html?v=video-636')return;
       closeFrame();stop();return window.BoxTheater?.open();
     }
     if(rule==='junior'){

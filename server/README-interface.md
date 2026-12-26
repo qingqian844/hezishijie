@@ -1938,3 +1938,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/creative-cup` 返回本人的 cup，含角色 roles、布景 sets、剧本 script、版本 version、状态 phase、已说出的句数 cursor 和谢幕时间 finished。无剧本时 script 为 null。沿用百盒汇所在的 home、homeEarly 或 story1act1，核对当前连接的站台、场景和院子。访问他人的院子时仍读取当前账号自己的剧本。
 - `POST /api/creative-cup/action` 传 action、owner（本人）、yard（院子主人）、server、scene、version、requestId 和 confirmed=true。save、start 带 script，包含 title、五个不同角色 ID 构成的站位表 cast 及 1 至 15 条 lines。每句传 roleId、sceneId 和 text。save 允许空白，start 需有剧名、所有台词完整、五角齐全。排练中不允许换稿。
 - speak 传从 0 起的下一句 index、roleId 和 sceneId。finish 需全部说完，stop 回到草稿。每次写入同时保存收据，原单重试返回原收据和当前剧本，收据不另存台词。工作本和场上表演各自独立，已有原剧场角色时请先结束演出或离队。
+
+### 创意杯剧照本（第 636 批）
+
+- `GET /api/creative-cup/stills` 只返回当前玩家的 stills。current 是已谢幕的工作本版本号，排练中或草稿时为 null。revision 单独记录剧照本版本。reels 每版含 take、script、finished、shots 与 cover。shots 是按剧本顺序排列的台词下标，cover 为其中之一。
+- `POST /api/creative-cup/stills/action` 传 action、owner、server、scene、yard、revision、take、index、requestId 和 confirmed=true。snap 拍摄已谢幕的一版，或为已收藏版本补拍。cover 切换已收下的封面，remove 移除已收下的画面。index 从 0 起，禁止提交外来剧本或图像。首次拍摄从当前工作本取材，此后只用当时的存本。
+- 每次选片和存单一并写入，重发同一单返回原收据和最新剧照本，不会恢复已移除的旧照。存单不另外保留台词，拍照和导出均不推进排练或剧场任务。

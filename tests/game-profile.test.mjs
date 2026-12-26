@@ -3008,7 +3008,7 @@ test('小记者 · 书屋复赛直达推推专题，从推推回到书屋不会�
 });
 
 test('创意杯 · 从同一院子的工作本回到百盒汇，不接受旧页面、异站或换院的信息',()=>{
- const path='canvas/creative-cup.html?v=video-635';
+ const path='canvas/creative-cup.html?v=video-636';
  const {frame,e,scope,send}=sagaRoute(path,'home','creativeCup');
  const yard=e.serverProfile.account;let visits=0;
  e.ctx.BoxSocial={ownerForScene:()=>yard};

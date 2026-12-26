@@ -7,11 +7,14 @@
  <title>百盒汇 · 创意杯话剧大赛</title>
  <link rel="stylesheet" href="creative-cup.css?v=video-635">
  <script defer src="creative-stage.js?v=video-635"></script>
- <script defer src="creative-cup.js?v=video-635"></script>
+ <link rel="stylesheet" href="creative-stills.css?v=video-636">
+ <script defer src="creative-stills.js?v=video-636"></script>
+ <script defer src="creative-cup.js?v=video-636"></script>
 </head>
 <body>
  <header>
   <button id="back" type="button">‹ 回书架</button>
+  <button id="album" type="button" disabled>剧照本</button>
   <h1>创意杯话剧大赛</h1>
   <button id="guide" type="button">比赛来由</button>
  </header>
@@ -26,6 +29,7 @@
   <p role="status" id="notice" aria-live="polite">正在打开你的工作本…</p>
   <div id="actions"></div>
  </footer>
+ <dialog id="stills" aria-label="我的剧照本"></dialog>
  <dialog id="about" aria-labelledby="aboutTitle">
   <h2 id="aboutTitle">创意杯话剧大赛</h2>
   <p>2012 年 10 月 18 日至 31 日，小盒子们用《小红帽》里的五个角色另编故事，由导演分工，组队表演、截图参赛。</p>

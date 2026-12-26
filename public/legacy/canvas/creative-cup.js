@@ -11,7 +11,7 @@
  const same=p=>Object.keys(where).every(k=>p?.[k]===where[k]);
  const here=()=>!closed&&!!owner&&same(locationOf(profile()))&&root.frameElement?.isConnected;
  const changes=()=>editing&&!!script&&baseline!==JSON.stringify(script);
- const mayClose=()=>!here()||!busy&&(!changes()||root.confirm('还有改动没保存，确定离开吗？'));
+ const mayClose=()=>!here()||!busy&&!photos?.busy&&(!changes()||root.confirm('还有改动没保存，确定离开吗？'));
  const copy=obj=>JSON.parse(JSON.stringify(obj));
  const line=()=>script.lines[position];
  const nat=n=>Number.isSafeInteger(n)&&n>=0;
@@ -199,7 +199,7 @@
    if(next)actions.append(btn('speak','说第 '+(cup.cursor+1)+' 句',()=>
     send('speak',{index:cup.cursor,roleId:next.roleId,sceneId:next.sceneId}),false,'gold'));
    else actions.append(btn('finish','谢幕',()=>send('finish'),false,'gold'));
-  }else actions.append(btn('edit','改剧本',()=>{editing=true;render();}),
+  }else actions.append(...(photos?[btn('shoot','拍剧照',()=>openPhotos(true),false,'teal')]:[]),btn('edit','改剧本',()=>{editing=true;render();}),
    btn('again','再排一次',()=>save('start'),false,'gold'));
  }
  function render(message=''){
@@ -209,6 +209,7 @@
   if(busy)actions.replaceChildren();
   else if(pending)actions.replaceChildren(btn('retry','核对原单',()=>load(pending),false,'gold'));
   else if(!cup)actions.append(btn('read','重新打开',()=>load()));
+  if(photos)get('album').disabled=!cup||busy||!!pending;
   notice.textContent=message||defaultMessage();
  }
  function save(action){
@@ -268,7 +269,7 @@
   if(closed)return;
   closed=true;seq++;stamp++;
   for(const event of ['box:profile','box:logout','box:scenechanged'])host.removeEventListener(event,check);
-  script=cup=baseline=pending=null;
+  photos?.close();script=cup=baseline=pending=null;
   book.replaceChildren();desk.replaceChildren();actions.replaceChildren();
   stage.width=stage.width;notice.textContent='已离开这间剧场。';
  }
@@ -279,6 +280,11 @@
   if(!here())return host.postMessage({type:'box-world-close-game'},location.origin);
   if(mayClose())host.postMessage({type:'box-world:journey-go',rule:'creativeCup',destination:'library',target:where},location.origin);
  };
+ const photos=root.CreativeStills?.create({api,where,here,valid});
+ function openPhotos(shoot=false){
+  if(cup&&here()&&!busy&&!pending)photos?.open(cup,art,shoot?position:null);
+ }
+ if(photos)get('album').onclick=()=>openPhotos();
  get('guide').onclick=()=>get('about').showModal();
  root.BoxCreativeCup={mayClose,close};
  for(const event of ['box:profile','box:logout','box:scenechanged'])host.addEventListener(event,check);

@@ -2,6 +2,7 @@
 // 这里是本机的私人工作本。舞台和角色沿用百盒汇目录，排练不算剧场任务。
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createCreativeStills} from './creative-stills.mjs';
 import {THEATER_STORIES} from './theater-catalog.mjs';
 
 const red=THEATER_STORIES.find(s=>s.id==='red-riding-hood');
@@ -144,5 +145,6 @@ export function createCreativeCup({db,transaction,requireProfile,getLiveActor,no
    return page(where,{receipt:r,replayed:false});
   });
  }
- return {getCreativeCup,creativeCupAction};
+ const stills=createCreativeStills({db,transaction,actor,read,now,isDeploymentDraining});
+ return {getCreativeCup,creativeCupAction,...stills};
 }
