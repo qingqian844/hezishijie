@@ -2004,3 +2004,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 写入需入团并传 version、confirmed=true、requestId（小写 UUID 或 32 位小写十六进制）。submit 另传 topic（rush、course、pollen 或 free）、title（1 至 24 字）、text（10 至 800 字）、byline（当前盒名）、publish=true。不能直接提交练习的标准段落。withdraw 和 claim 用 work 指定本人稿号。撤下优秀稿仍能领一次稿酬，保留正文摘要防止换标题或标点重复领奖。
 - guide_authors 记录版本，guide_articles 保存稿件和领取记录，guide_article_actions 仅存请求摘要和回单。发放 3,000 盒币和两个 partyBomb、本人资料、稿件、版本和回单在同一事务写入。余额或背包空间不足时都不发。同单重试返回原 receipt、replayed 和最新稿箱，领取另返回最新 profile。
 - 在本机运行 `node scripts/review-guide-columns.mjs <本机存档> list` 查看待审号。将 list 改成 `preview <稿号> <新文件.txt>` 在站点外预览署名和正文。核查原创性、内容和个人信息后，换为 `approve <稿号>`、`excellent <稿号>` 或 `reject <稿号>`。同一稿号只处理一次，署名已变的稿件须退回重投。仅评定不会直接发奖。
+
+### 推推访谈室画家推荐与选角（第 647 批）
+
+- `POST /api/tuitui/artists/action` 的 owner、server、scene 须与当前会话和在线角色一致。action=read 返回 artists，含本人版本、嘉宾、当前好友可推荐项、双方尚未处理的推荐信和最近一次报名。drawings 另传正整数 page（至多 10000），只列本人已通过画室审核的涂鸦，三幅一页。读取不写报名。公开嘉宾用当次报名号 id 和座号 seat 区分，同一座号换人后原 id 失效。
+- 写操作传本人 version、confirmed=true 与 requestId（小写 UUID 或 32 位小写十六进制）。recommend 传当前好友关系 link、核对的盒名 friend、skill（0 至 3）、via（teacher 或 push）。同一好友关系各方向只能发一次。decline 由收件人婉拒，cancel 由发件人收回，均传 id。删除好友会关闭未用邀请，重新加回不能重用旧信。
+- apply 传本人画室 work、via、skill、intro（0 至 3）、publish=true 和 invite（自荐为 null，接受推荐时填推荐信 id）。withdraw 仅可撤回本人候选或退出席位，传报名 id。artist_readers、artist_invitations、artist_visits、artist_actions 保存本人版本、邀请、报名和回单。笔迹只在 studio_works 保存。撤画或变更原始内容后关闭关联报名并释放席位。写操作和回单同一事务，同单重试返回原 receipt、replayed 和记有最新版本的 artists。
+- 主持人在本机运行 `node scripts/review-artist-talk.mjs <本机存档> list`。把 list 换成 `preview <报名号> <新文件.svg>` 可以在站点外预览画稿，终端显示选定的特长和介绍。改成 `select <报名号>` 或 `decline <报名号>` 作一次评定。按空缺顺序安排 1 到 3 号席。满员时保留待选报名，不替换当前嘉宾。

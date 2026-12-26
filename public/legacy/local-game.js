@@ -575,13 +575,13 @@
   }
   quickButton.onclick=openQuick;
   $('#myBread').onclick=()=>{
-    stop();openFrame('canvas/moodnote/index.html?v=video-634#mine','我的面包机');
+    stop();openFrame('canvas/moodnote/index.html?v=video-647#mine','我的面包机');
   };
   // Only the active composer can request a copy after its explicit
   // "带入聊天草稿" action. Never send chat text through a URL or storage.
   function breadDraft(frame,account){
     if(!frame||frame!==$('#game2 iframe')?.contentWindow||
-        framePath()!=='canvas/moodnote/index.html?v=video-634#mine'||
+        framePath()!=='canvas/moodnote/index.html?v=video-647#mine'||
         account!==profile.account||account!==window.BoxAPI.getProfile()?.account)return '';
     return $('#saySomething').value.trim();
   }
@@ -1004,12 +1004,19 @@
         return locatePurchasedHat(v);
       if(v==='library'){closeFrame();stop();return window.BoxTheater?.open();}
     }
+    if(rule==='artistTalk'){
+      if(!journeyActor(target)||v!=='draw'||framePath()?.split('#')[0]!=='canvas/moodnote/index.html?v=video-647')return;
+      const denied=mapPermission('paintingRoom');
+      if(denied)return modal('推推访谈室',denied);
+      closeFrame();stop();
+      return topTrip('paintingRoom',()=>drawingDesk('','涂鸦板'));
+    }
     if(rule==='junior'){
       const file=framePath()?.split('#')[0];
       const book=file==='canvas/paint/story.html?v=video-640'&&scene==='book';
-      const push=file==='canvas/moodnote/index.html?v=video-634';
+      const push=file==='canvas/moodnote/index.html?v=video-647';
       if(!journeyActor(target)||!book&&!push)return;
-      if(book&&v==='push')return openFrame('canvas/moodnote/index.html?v=video-634#junior','小记者 · 新闻评论');
+      if(book&&v==='push')return openFrame('canvas/moodnote/index.html?v=video-647#junior','小记者 · 新闻评论');
       if(push&&v==='book'){
         const denied=mapPermission('book');
         if(denied)return modal('小记者选拔',denied);
@@ -1021,7 +1028,7 @@
     }
     if(rule==='autumnTopic'||rule==='trafficRecruit'||rule==='teacherTopic'||rule==='schoolTopic'){
       const traffic=rule==='trafficRecruit';
-      if(!journeyActor(target,!traffic)||framePath()?.split('#')[0]!=='canvas/moodnote/index.html?v=video-634')return;
+      if(!journeyActor(target,!traffic)||framePath()?.split('#')[0]!=='canvas/moodnote/index.html?v=video-647')return;
       if(traffic&&v==='wall'){closeFrame();return openMedals('traffic');}
       if(traffic&&v!=='16010')return;
       const bag=window.BoxAPI.getProfile()?.inventory;
@@ -1740,8 +1747,8 @@
         const progress=window.BoxAPI.getProfile()?.pressTrail;
         if(v==='draft'&&progress!==10)return;
         if(v==='camera'&&(!Number.isInteger(progress)||({1:2,treeHouse:4,5:6,volcano:8})[scene]!==progress))return;
-        const [url,title]=v==='camera'?['canvas/moodnote/index.html?v=video-634#press-camera','照相机']:
-          v==='shop'?['canvas/mall/mall.html#camera','盒子商城']:['canvas/moodnote/index.html?v=video-634#press','通讯推推卡'];
+        const [url,title]=v==='camera'?['canvas/moodnote/index.html?v=video-647#press-camera','照相机']:
+          v==='shop'?['canvas/mall/mall.html#camera','盒子商城']:['canvas/moodnote/index.html?v=video-647#press','通讯推推卡'];
         closeFrame();stop();openFrame(url,title);
         journeyReturn={frame:$('#game2 iframe'),actor,identity:npcIdentityEpoch,press:true};
         return;
@@ -2303,7 +2310,7 @@
       if(v==='summer-post'){
         if(!fromWall||!journeyActor(target))return;
         closeFrame();stop();
-        return openFrame('canvas/moodnote/index.html?v=video-634#recruit','暑期小交警报名');
+        return openFrame('canvas/moodnote/index.html?v=video-647#recruit','暑期小交警报名');
       }
       if(v==='traffic'||v==='station-duty'||v==='post-5'||v==='post-7'||v==='post-1'||v==='post-4'){
         if(!fromWall||!journeyActor(target))return;
@@ -2357,7 +2364,7 @@
     if(rule==='puzzle'){
       if(scene!=='gamehall'||!framePath()?.startsWith('canvas/puzzle/index.html'))return;
       if(v==='camp')return openWhisper();
-      if(v==='card')return openFrame('canvas/moodnote/index.html?v=video-634#puzzle','密语推推卡');
+      if(v==='card')return openFrame('canvas/moodnote/index.html?v=video-647#puzzle','密语推推卡');
       if(v!=='midao')return;
       closeFrame();return travelTo('midao',{onReady:openWhisper});
     }
@@ -2453,7 +2460,7 @@
         closeFrame();return showGear(gear,true);
       }
       if(typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))return;
-      return openFrame('canvas/moodnote/index.html?v=video-634#drawing-'+id,'涂鸦推推');
+      return openFrame('canvas/moodnote/index.html?v=video-647#drawing-'+id,'涂鸦推推');
     }
     if(e.data?.type==='box-world:treasure-exit'){
       const p=window.BoxAPI.getProfile();
@@ -3386,7 +3393,7 @@
     digMine:['挖矿','dig_mine',''],digMine2:['挖矿','dig_mine',''],digMine3:['挖矿','dig_mine',''],
     drivingTest:['考取驾照','driving_license',''],getno7Cap:['银河七号组装机','assemble_no7',''],openATM:['盒子银行ATM','mall/atm/index.html',''],
     // 画室和书屋的入口在下方校验实际位置后再打开。
-    dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-634','']
+    dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-647','']
   };
   games.tetris2=games.tetris;
   const dutyUrl='canvas/duty/index.html?v=video-583';
