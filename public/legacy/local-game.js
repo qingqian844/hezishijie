@@ -1348,6 +1348,12 @@
       if(v!==scene)return topTrip(v);
       return;
     }
+    if(rule==='princessPrize'){
+      if(scene!=='paintingRoom'||v!=='princessWand'||!journeyActor(target)||
+         !['','#stone','#gallery','#color','#spring'].some(h=>framePath()===drawingUrl+h)||
+         !window.BoxAPI.getProfile()?.inventory?.items?.some(row=>row[1]===v))return;
+      return locateMagicItem(v);
+    }
     if(rule==='stationSweet'){
       if(scene!=='1'||!journeyActor(target)||framePath()!==stationSweetUrl)return;
       const pack=window.BoxAPI.getProfile()?.inventory;
@@ -2726,7 +2732,7 @@
   window.addEventListener('message',e=>{
     if(e.origin===location.origin&&e.source&&e.source===feedbackSheet?.frame.contentWindow&&e.data?.type==='box-world:feedback-close')closeFeedback();
   });
-  const drawingUrl='canvas/paint/index.html?v=video-498';
+  const drawingUrl='canvas/paint/index.html?v=video-608';
   function drawingDesk(mode,label){
     return openYinweiFrame(drawingUrl+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }

@@ -1764,3 +1764,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/station-sweet 返回在线角色的 profile、serverTime 和 sweet。仅在中央车站本人当前会话使用。items 含普通家具编号、名称、图片、持有数和领取日。today 和 ticket 指向本日可领款，是否可领取看 canClaim。trialUntil、box 和 boxTicket 单列密使礼盒。annual 区分十月活动周与重温，localContents 明示本机搭配。
 - POST /api/station-sweet/action 只收 action（daily 或 box）、day、item、ticket、confirmed=true 和 requestId。日期、物品和资格由服务器按北京时间复核。station_sweet_gifts 按角色分别约束每日同类领取、每款和请求编号。奖品写入和收据同一事务提交，失败不占名额。断线后在车站可用原请求找回 receipt 和当前状态，replayed 为 true，不重复发。改写暂停时仍可回查。
 - GET /api/life/catalog 通过 sweetVanity 返回甜心梳妆台。主人可以摆放、挪动或收回，不能从商店购买、转赠、出售或寄售。普通七款沿用原家具规则。活动奖励不计购买任务。
+
+### 画室十月涂鸦赛（第 608 批）
+
+- 复用画室的 POST /api/paint/action。princessRules 返回 serverTime 以及 contest 的 start、end（不含）、awardsAt、next、annual、marker、station、coins、prop、quantity 和 localAmounts。使用 submit 送原有内容、requestId、forReview=true，另带 topic=princess、period=start 和 marker=【参赛】。提交成功才写入 studio_princess。普通投稿不自动参赛。原请求可重试，同一画稿不跨专题重复投稿。
+- list 可按 topic=princess 筛选。view 和清单里的参赛画附有 contest。颁奖时间前不会公开评选结果，公布后可见 won，只有作者本人能看到获奖作品的 claimed。沿用私稿、退稿、拉黑与撤回限制。撤回或退回时取消未领资格，已领记录继续保留。
+- 本机用 node scripts/review-studio.mjs 隔离库路径 后接 list、preview 编号 新文件路径、approve 编号或 reject 编号。截稿后用 princess-list 看可评的画，再用 princess-award 编号指定获奖作品。不通过网页提供评奖或审核操作。
+- 作者在 33 号站台画室发 claimPrincess，带 id、period 和 confirmed=true。核验作品、场次、颁奖时间、作者、站台、空间与余额后，studio_princess_awards 的收据和角色物品在同一事务内保存。按角色和期次核对重复领取。返回 work、profile、receipt 和 replayed。重试只回查原收据，不把已经用过的魔法棒补回来。

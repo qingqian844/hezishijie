@@ -89,3 +89,37 @@ canvas{display:block;background:white;width:100%;height:auto}
 #grid .prize-ribbon{position:absolute;top:9px;left:0;padding:3px 12px 3px 8px;border-radius:0 14px 14px 0;font-size:14px;color:#fff9d9;background:#aa3c22;box-shadow:0 2px #593b1840}
 #after:has(#designPrize:not([hidden])){gap:6px}
 #after:has(#designPrize:not([hidden])) #caption{margin:4px 0;line-height:1.45}
+
+/* Share the drawing paper and brushes, leave all three events visible. */
+#tools .projects button{min-width:0;font-size:15px;padding-inline:0}
+#tools .projects #spring:before{content:none;margin:0}
+#princessEvent,#princessTopic{color:#842747;background:linear-gradient(#fff9ed,#ffbeca);box-shadow:inset 0 -3px #eb839a}
+#princessEvent[aria-pressed=true],#princessTopic[aria-pressed=true]{background:linear-gradient(#ce4f79,#9c2457);color:white;box-shadow:inset 0 -3px #81173d}
+#princessTopic{width:100%}
+#princessHint{margin:10px 0;text-align:center;padding:14px;background:#fff3e3;border-radius:13px}
+#princessHint p{font-size:16px;line-height:1.5;margin:8px 0 12px}
+#princess{
+  height:100%;border:5px solid #9a3454;border-radius:15px;text-align:center;color:#723744;
+  background:radial-gradient(ellipse at 52% 39%,#fff9dc,#fff1cf 56%,#ffd2bc);
+  box-shadow:inset 0 0 0 5px #fff5df;overflow:hidden
+}
+#princess .pennants{height:15px;margin-bottom:19px;background:repeating-linear-gradient(-51deg,#ff729c 0 16px,#ffe783 16px 32px,#bb80c0 32px 48px,#fff8d7 48px 64px)}
+#princess .original{background:#9c3051;color:#fffbcd;border-radius:20px;padding:6px 18px;font-size:16px}
+#princess h1{font-size:34px;color:#922853;letter-spacing:3px;text-shadow:0 2px white;margin:15px 0 4px}
+#princess p{margin:4px 0}
+#princess .wand{display:flex;justify-content:center;align-items:center;gap:23px;margin:14px auto;padding:4px 12px;width:578px;
+  background:linear-gradient(120deg,#fde8ed,#fffaf0 48%,#ffdee9);box-shadow:inset 0 0 0 4px white,0 3px 0 #edba9e;
+  border:2px solid #d16882;border-radius:23px}
+#princess .wand strong{font-size:20px;color:#93234b}
+#princess .wand p{font-size:15px}
+#princess .dates{width:620px;margin:10px auto;padding:7px;background:#fff9e7;border:2px dashed #d99572;border-radius:15px}
+#princess .dates b{color:#9a3155}
+#princess small{font-size:15px}
+#princess .actions{display:flex;justify-content:center;align-items:center;gap:14px;margin:15px auto}
+#princess .actions button{min-width:140px;height:45px}
+#grid .contest-meta{white-space:pre-line;font-size:16px;line-height:22px}
+#princessPrize{background:#fff1d5;border:2px solid #bd5268;border-radius:16px;padding:9px;display:grid;gap:7px}
+#princessPrize b{color:#90264e}
+#princessState{font-size:15px}
+#after:has(#princessPrize:not([hidden])){gap:7px}
+#after:has(#princessPrize:not([hidden])) #caption{margin:5px 0;font-size:16px;line-height:1.5}

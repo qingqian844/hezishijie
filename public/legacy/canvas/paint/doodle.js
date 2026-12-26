@@ -212,7 +212,7 @@
   $('visitSpring').onclick=()=>{if(panel==='spring'&&!studio.locked()){hideKit();studio.springWall();}};
   $('kitBack').onclick=()=>{const previous=panel;hideKit();$(previous)?.focus();};
   $('kit').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();$('kitBack').click();}});
-  for(const id of ['all','own','submit','hatEvent'])$(id).addEventListener('click',()=>{finish();hideKit();},true);
+  for(const id of ['all','own','submit','hatEvent','princessEvent'])$(id).addEventListener('click',()=>{finish();hideKit();},true);
   if(location.hash==='#stone')sheet('stone');
   else if(location.hash==='#spring')openKit('spring');
   else if(location.hash==='#color')openKit('fill');

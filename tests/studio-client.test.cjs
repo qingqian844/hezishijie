@@ -561,3 +561,84 @@ test('奥运颁奖 · 他人、非获奖稿、未上墙和错误站台都不能�
     assert.equal(ids.collectDesign.hidden,true);ids.collectDesign.click();assert.equal(requests.length,2);
   }
 });
+
+const octoberStart=Date.parse('2012-10-11T00:00:00+08:00');
+const oct=Object.freeze({marker:'【参赛】',start:octoberStart,end:octoberStart+7*86400000,annual:true,next:octoberStart+10*86400000,
+  awardsAt:Date.parse('2012-10-20T19:30:00+08:00'),station:33,prop:'princessWand',quantity:1,coins:1000,localAmounts:true});
+test('十月涂鸦赛 · 画稿在三种比赛间保留，只在确认时附加本期标记，重试不另开单',async()=>{
+  const {ids,point,requests,reply,fail,adopted}=open();
+  point('pointerdown',150,129);point('pointerup',161,145);
+  ids.hatEvent.click();ids.startHat.click();ids.princessEvent.click();
+  assert.equal(requests[0].body.action,'princessRules');
+  await reply({contest:oct,serverTime:oct.start+1});assert.equal(ids.princess.hidden,false);
+  assert.match(ids.princessPlace.textContent,/33 号站台/);ids.joinPrincess.click();
+  assert.equal(ids.submit.textContent,'投稿十月画赛');ids.submit.click();
+  assert.equal(ids.naming.hidden,true);assert.equal(ids.springOpt.hidden,true);
+  assert.match(ids.checkNote.textContent,/【参赛】/);ids.no.click();assert.equal(requests.length,1);
+  ids.submit.click();ids.yes.click();
+  const body=requests.at(-1).body;
+  assert.equal(body.period,oct.start);assert.equal(body.marker,oct.marker);assert.equal(body.topic,'princess');assert.equal(body.hatName,undefined);
+  await fail();ids.submit.click();ids.yes.click();assert.deepEqual(requests.at(-1).body,body);
+  const work={id:'my-drawing',topic:'princess',title:'我的作品',state:'pending',submittedAt:oct.start+1,mine:true,content:body.content,
+    contest:{...oct,announced:false,won:false}};
+  await reply({work:{...work,content:[]},replayed:true});assert.equal(adopted.length,0);assert.match(ids.notice.textContent,/不符/);
+  ids.submit.click();ids.yes.click();await reply({work,replayed:true});
+  assert.match(ids.caption.textContent,/【参赛】/);assert.match(ids.notice.textContent,/没有重复/);
+  ids.return.click();assert.equal(requests.at(-1).body.topic,'princess');
+  await reply({page:1,pages:1,mine:true,topic:'princess',works:[work]});
+  assert.equal(ids.princessTopic.attrs['aria-pressed'],'true');
+  assert.match(ids.grid.children[0].children[1].textContent,/^【参赛】2012\.10\.11\n待审核 · 仅自己可见$/);
+  ids.back.click();assert.equal(ids.submit.textContent,'投稿到展示墙');
+});
+
+test('十月涂鸦赛 · 截稿后仅看展，错误场次和超额奖品不采纳',async()=>{
+  const {ids,reply}=open();ids.princessEvent.click();await reply({serverTime:oct.end,contest:oct});
+  assert.equal(ids.joinPrincess.disabled,true);assert.match(ids.princessDate.textContent,/已截稿/);
+  ids.showPrincess.click();await reply({page:1,pages:1,topic:'princess',mine:false,works:[]});
+  assert.equal(ids.princessHint.hidden,false);ids.princessRules.click();
+  await reply({contest:{...oct,coins:50000},serverTime:oct.start});assert.match(ids.notice.textContent,/不符/);
+  ids.princessRules.click();await reply({contest:oct,serverTime:oct.next});assert.match(ids.notice.textContent,/不符/);
+});
+
+test('十月涂鸦赛 · 作者留在原画刷新评选，误回其它画稿或别人的领奖情况时保留原画',async()=>{
+  const {ids,reply,owner,requests,adopted}=open('#gallery');
+  owner.server=33;
+  const work={id:'oct-01',title:'我的作品',state:'approved',topic:'princess',content:[['#aaff44',6,55,90]],
+    submittedAt:oct.start,mine:true,contest:{...oct,announced:false,won:false}};
+  await reply({page:1,pages:1,mine:false,works:[work]});
+  ids.grid.children[0].click();await reply({work});assert.equal(ids.refreshPrincess.hidden,false);
+  const winner={...work,contest:{...oct,announced:true,won:true,claimed:false}};
+  for(const patch of [{id:'oct-02'},{mine:false,contest:{...oct,announced:true,won:true}},{content:[]},{submittedAt:oct.start+5}]){
+    ids.refreshPrincess.click();await reply({work:{...winner,...patch}});
+    assert.equal(ids.collectPrincess.hidden,true);assert.match(ids.notice.textContent,/不符/);
+  }
+  ids.refreshPrincess.click();ids.refreshPrincess.click();assert.equal(requests.length,7);
+  assert.equal(requests.at(-1).body.id,work.id);await reply({work:winner});
+  assert.equal(ids.refreshPrincess.hidden,true);assert.equal(ids.collectPrincess.hidden,false);
+  ids.refreshPrincess.click();assert.equal(requests.length,7);assert.equal(adopted.length,0);
+});
+
+test('十月涂鸦赛 · 33 号站台确认领奖，核对双份奖励、错回包和断线重查',async()=>{
+  const {ids,reply,fail,host,owner,requests,adopted}=open('#gallery'),out=[];
+  owner.server=33;host.postMessage=v=>out.push(v);
+  const work={id:'my-art',title:'我的作品',state:'approved',topic:'princess',content:[['#aaff44',6,55,90]],
+    submittedAt:oct.start,mine:true,contest:{...oct,announced:true,won:true,claimed:false}};
+  await reply({page:1,pages:1,mine:false,works:[work]});
+  ids.grid.children[0].click();await reply({work});assert.equal(ids.collectPrincess.hidden,false);
+  ids.collectPrincess.click();ids.no.click();assert.equal(requests.length,2);
+  const claim=()=>{ids.collectPrincess.click();ids.yes.click();};
+  claim();assert.deepEqual({...requests.at(-1).body},{action:'claimPrincess',id:work.id,period:oct.start,confirmed:true});
+  await fail();claim();
+  const receipt={id:work.id,period:oct.start,claimedAt:oct.awardsAt,station:33,coins:1000,coinsBefore:3000,coinsAfter:4000,
+    prop:'princessWand',quantity:1,owned:1};
+  const profile={...owner,coins:4000,inventory:{items:[['公主魔法棒','princessWand',3,1]]}};
+  const won={...work,contest:{...work.contest,claimed:true}};
+  await reply({receipt:{...receipt,coinsAfter:9000},profile,work:won,replayed:true});
+  assert.equal(adopted.length,0);claim();
+  await reply({receipt,profile:{...profile,inventory:{items:[]}},work:won,replayed:false});
+  assert.equal(adopted.length,0);claim();
+  Object.assign(owner,profile);await reply({work:won,profile,receipt,replayed:true});
+  assert.deepEqual(adopted,[profile]);assert.match(ids.notice.textContent,/没有重复/);
+  assert.equal(ids.collectPrincess.textContent,'去背包看魔法棒');ids.collectPrincess.click();ids.yes.click();
+  assert.equal(out.at(-1).rule,'princessPrize');assert.equal(out.at(-1).target.server,33);assert.equal(out.at(-1).destination,'princessWand');
+});

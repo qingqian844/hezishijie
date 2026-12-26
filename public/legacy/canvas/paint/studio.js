@@ -6,13 +6,13 @@
   root.BoxStudio=function({channel,draw,editor,preview,afterSubmission,topics}){
     const host=root.parent,api=root.BoxAPI,owner=host===root?null:host.BoxAPI?.getProfile?.(),lifetime=new AbortController();
     const painting=channel==='paint';
-    let designing=false,station=owner?.server;
+    let designing=false,station=owner?.server,drawingFor=null,shown=null;
     const grade=work=>{
       if(!painting||work?.topic!=='olympic'||work.state!=='approved')return '';
       const kind=work.olympicPrize?.kind;
       return kind==='grand'?'特等奖':kind==='merit'?'优胜奖':'';
     };
-    const section=work=>!painting?'':work.topic==='olympic'?'奥运 · 《'+work.hatName+'》 · ':work.topic==='spring'?'春日 · ':'';
+    const section=work=>!painting?'':work.topic==='princess'?'【参赛】':work.topic==='olympic'?'奥运 · 《'+work.hatName+'》 · ':work.topic==='spring'?'春日 · ':'';
     const area=$('exhibition'),status=$('notice'),wall=$('wall'),detail=$('detail'),panel=$('check');
     let closed=false,pending=false,entry=null,screen='edit',page=1,mine=false,filter='',lastBody=null,onConfirm=null;
     const show=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
@@ -39,8 +39,10 @@
       if(topics||painting)$('browse').hidden=where!=='wall';
       if(painting){
         $('contest').hidden=where!=='contest';
+        $('princess').hidden=where!=='princess';
+        $('princessEvent').setAttribute('aria-pressed',String(!!drawingFor));
         $('hatEvent').setAttribute('aria-pressed',String(designing));
-        $('submit').textContent=designing?'投稿奥运盒帽':'投稿到展示墙';
+        $('submit').textContent=designing?'投稿奥运盒帽':drawingFor?'投稿十月画赛':'投稿到展示墙';
       }
       $('all').setAttribute('aria-pressed',String(where==='wall'&&!mine));
       $('own').setAttribute('aria-pressed',String(where==='wall'&&mine));
@@ -54,6 +56,79 @@
     }
     function cancel(){
       panel.hidden=true;onConfirm=null;for(const el of [editor,$('controls'),area])el.inert=false;
+    }
+    // The host clock controls the current entry window. Derive display dates
+    // and verify both the published round and the author's receipt.
+    const dayMs=86400000,zone=28800000;
+    const validTime=t=>Number.isSafeInteger(t)&&t>=0&&t<253402272000000;
+    const date=t=>new Date(t+zone).toISOString().slice(0,10);
+    const stamp=t=>date(t).replace(/-/g,'.');
+    function roundOK(c){
+      if(!c||!validTime(c.start)||c.end!==c.start+7*dayMs||c.awardsAt!==c.start+9*dayMs+70200000||
+         c.station!==33||c.marker!=='【参赛】'||c.coins!==1000||c.prop!=='princessWand'||c.quantity!==1||c.localAmounts!==true)return false;
+      const d=new Date(c.start+zone),y=d.getUTCFullYear()-(d.getUTCMonth()<9||d.getUTCMonth()===9&&d.getUTCDate()<11?1:0);
+      const opening=Date.UTC(y,9,11)-zone,index=(c.start-opening)/(10*dayMs);
+      return Number.isInteger(index)&&index>=0&&index<=35&&c.annual===(index===0)&&
+        c.next===(index===35?Date.UTC(y+1,9,11)-zone:c.start+10*dayMs);
+    }
+    function contestOK(w){
+      const c=w?.contest;
+      return w?.topic==='princess'&&roundOK(c)&&typeof w.mine==='boolean'&&!!w.id&&
+        validTime(w.submittedAt)&&w.submittedAt>=c.start&&w.submittedAt<c.end&&
+        ['pending','approved','rejected'].includes(w.state)&&typeof c.announced==='boolean'&&
+        typeof c.won==='boolean'&&(!c.won||c.announced&&w.state==='approved')&&
+        (c.won&&w.mine?typeof c.claimed==='boolean':c.claimed===undefined)&&!w.olympicPrize&&!w.springHat;
+    }
+    function princessReply(r,body){
+      const {work:w,profile:p,receipt:c,replayed}=r;
+      if(body?.action==='princessRules')return roundOK(r.contest)&&validTime(r.serverTime)&&
+        r.serverTime>=r.contest.start&&r.serverTime<r.contest.next&&!p;
+      if(body?.action==='view'&&w?.id!==body.id)return false;
+      if(body?.action==='view'&&entry?.topic==='princess'&&entry.id===body.id&&
+          (!contestOK(w)||w.mine!==entry.mine||w.submittedAt!==entry.submittedAt||w.contest.start!==entry.contest.start||
+           JSON.stringify(w.content)!==JSON.stringify(entry.content)||w.mine&&p))return false;
+      if(w&&(w.contest||w.topic==='princess')&&!contestOK(w))return false;
+      if(r.works?.some(v=>v.topic==='princess'||v.contest?!contestOK(v):body?.topic==='princess'))return false;
+      if(body?.action==='submit'&&(body.topic==='princess'||w?.topic==='princess')){
+        return body.topic==='princess'&&contestOK(w)&&w.mine&&w.contest.start===body.period&&
+          typeof replayed==='boolean'&&JSON.stringify(w.content)===JSON.stringify(body.content);
+      }
+      if(body?.action!=='claimPrincess')return true;
+      return contestOK(entry)&&entry.mine&&entry.contest.won&&entry.id===body.id&&contestOK(w)&&w.id===body.id&&w.mine&&
+        w.contest.claimed===true&&w.contest.start===body.period&&w.submittedAt===entry.submittedAt&&
+        JSON.stringify(w.content)===JSON.stringify(entry.content)&&p?.account===r.account&&r.scene===p.scene&&
+        p.server===33&&r.server===33&&typeof replayed==='boolean'&&c?.id===w.id&&c.period===body.period&&
+        c.station===33&&validTime(c.claimedAt)&&c.claimedAt>=w.contest.awardsAt&&c.prop==='princessWand'&&
+        c.coins===1000&&c.quantity===1&&Number.isSafeInteger(c.coinsBefore)&&c.coinsBefore>=0&&c.coinsBefore<=999999000&&
+        c.coinsAfter===c.coinsBefore+1000&&Number.isSafeInteger(c.owned)&&c.owned>0&&c.owned<=1000000&&
+        Number.isSafeInteger(p.coins)&&p.coins>=0&&Array.isArray(p.inventory?.items)&&
+        (replayed||c.coinsAfter===p.coins&&c.owned===wandCount(p));
+    }
+    const wandCount=p=>p?.inventory?.items?.reduce((n,v)=>n+(v?.[1]==='princessWand'?(v[3]??1):0),0)||0;
+    function poster(){
+      return perform({action:'princessRules'},({contest:c,serverTime:t})=>{
+        go('princess');shown=c;
+        $('princessStage').textContent=c.annual?'十月专场　·　北京时间':'本机重温　·　北京时间';
+        $('princessDate').textContent=stamp(c.start)+' 至 '+stamp(c.end-1)+'　'+
+          (t<c.end?'开放投稿':'已截稿，下一期 '+stamp(c.next)+' 开始');
+        $('princessPlace').textContent=stamp(c.awardsAt)+' 19:30 起　·　33 号站台　盒子书屋画室领奖';
+        $('joinPrincess').disabled=t>=c.end;
+        $(t<c.end?'joinPrincess':'showPrincess').focus();
+      });
+    }
+    function princessPrize(w){
+      const visible=w.topic==='princess',take=$('collectPrincess');
+      $('princessPrize').hidden=!visible;take.hidden=true;
+      $('refreshPrincess').hidden=!visible||!w.mine||w.contest.won||w.state==='rejected';
+      if(!visible)return;
+      const c=w.contest,won=c.won;
+      $('princessLabel').textContent=won?'获奖 · 公主魔法棒 × 1':'十月涂鸦赛 · '+stamp(c.start);
+      $('princessState').textContent=!c.announced?stamp(c.awardsAt)+' 19:30 颁奖，33 号站台画室。':
+        !won?'颁奖时间已到，暂无获奖记录。':!w.mine?'本期获奖画作　·　1,000 盒币':c.claimed?'魔法棒和 1,000 盒币已领。':
+        station!==33?'请从 33 号站台进入画室领奖。':'另有 1,000 盒币。每期每人一份。';
+      if(!w.mine||!won||!owner)return;
+      take.hidden=c.claimed?!wandCount(host.BoxAPI?.getProfile?.()):station!==33;
+      take.textContent=c.claimed?'去背包看魔法棒':'领取画赛奖品';
     }
     function validPrize(r,body){
       const {work:w,receipt:c,profile:p,replayed}=r;
@@ -77,6 +152,9 @@
           ...(body?{body,method:'POST'}:{}),signal:lifetime.signal,adoptProfile:false
         });
         if(!active(r)||r.channel!==channel){show('场景已变化，请重新打开。',true);return;}
+        if(painting&&!princessReply(r,body)){
+          show('十月画赛记录不符，请在我的作品中核对。',true);return;
+        }
         station=r.server;
         if(body?.action==='claimOlympic'&&!validPrize(r,body)){
           show('领奖收据不符，请在我的作品中重新核对。',true);return;
@@ -108,6 +186,7 @@
     }
     function award(work){
       designPrize(work);
+      princessPrize(work);
       const owns=work.springHat==='owned';
       $('award').hidden=!(work.mine&&work.state==='approved'&&work.topic==='spring'&&(owns||work.springHat==='available'));
       $('getHat').hidden=owns&&!owner;
@@ -138,6 +217,8 @@
           $('showHint').hidden=filter!=='spring';
           $('hatTopic').setAttribute('aria-pressed',String(filter==='olympic'));
           $('hatHint').hidden=filter!=='olympic';
+          $('princessTopic').setAttribute('aria-pressed',String(filter==='princess'));
+          $('princessHint').hidden=filter!=='princess';
         }
         $('prev').disabled=page===1;$('next').disabled=page===r.pages;
         $('pages').textContent=(mine?'我的作品':channel==='story'?'故事泡泡机':'作品展示')+'　'+page+' / '+r.pages;
@@ -146,6 +227,14 @@
           const button=document.createElement('button'),label=document.createElement('span'),card=document.createElement('div');
           button.type='button';button.append(card,label);
           label.textContent=section(w)+w.title+(w.mine?' · '+states[w.state]:'');card.setAttribute('aria-hidden','true');draw(card,w,false);
+          if(painting&&w.topic==='princess'){
+            label.className='contest-meta';
+            label.textContent='【参赛】'+stamp(w.contest.start)+'\n'+(w.mine?states[w.state]:w.title);
+            button.setAttribute('aria-label',label.textContent+(w.contest.won?' · 获奖':''));
+            if(w.contest.won){
+              const badge=document.createElement('b');badge.className='prize-ribbon';badge.textContent='获奖';button.append(badge);
+            }
+          }
           if(painting&&w.topic==='olympic'){
             const name='奥运 · '+w.hatName;
             label.textContent=name+(w.mine?' · '+states[w.state]:'');
@@ -168,17 +257,18 @@
       const content=preview();
       if(!content)return;
       const serialized=JSON.stringify(content);
-      const prompt=designing?'参加奥运盒帽设计大赛。盒帽名称将随画稿展示。':topics?'投稿栏目：'+topics.name(content.topic||'free')+'。':'';
+      const prompt=drawingFor?'【参赛】十月画赛，'+stamp(drawingFor.start)+' 期。标记随画稿展示。':designing?'参加奥运盒帽设计大赛。盒帽名称将随画稿展示。':topics?'投稿栏目：'+topics.name(content.topic||'free')+'。':'';
       confirmAction(prompt+'审核通过后，这件作品和你的昵称会展示给其他小盒子。请勿包含个人信息。确定投稿吗？','确定投稿',hatName=>{
-        const topic=designing?'olympic':painting&&$('joinSpring').checked?'spring':'';
+        const topic=drawingFor?'princess':designing?'olympic':painting&&$('joinSpring').checked?'spring':'';
         // 断线只重试同一幅、同一栏目；画纸和栏目都要在明确确认后才发出。
-        if(!lastBody||lastBody.serialized!==serialized||lastBody.topic!==topic||lastBody.body.hatName!==hatName){
+        if(!lastBody||lastBody.serialized!==serialized||lastBody.topic!==topic||lastBody.body.hatName!==hatName||lastBody.body.period!==drawingFor?.start){
           const requestId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
-          lastBody={serialized,topic,body:{action:'submit',forReview:true,content:JSON.parse(serialized),requestId,...(topic?{topic}:{}),...(hatName?{hatName}:{})}};
+          lastBody={serialized,topic,body:{action:'submit',forReview:true,content:JSON.parse(serialized),requestId,...(topic?{topic}:{}),...(hatName?{hatName}:{}),
+            ...(drawingFor?{period:drawingFor.start,marker:drawingFor.marker}:{})}};
         }
         perform(lastBody.body,r=>{
           if(designing){$('hatName').value='';designing=false;}
-          lastBody=null;mine=true;page=1;filter=topic;afterSubmission?.(r.work);view(r.work,!r.replayed);
+          drawingFor=null;lastBody=null;mine=true;page=1;filter=topic;afterSubmission?.(r.work);view(r.work,!r.replayed);
           if(r.replayed)show('已查回原投稿，没有重复投递。');
         });
       });
@@ -186,7 +276,7 @@
         $('naming').hidden=false;
         $('hatAdvice').textContent='1～12 字，请勿填写联系方式或真实姓名。';
         $('hatName').focus();
-      }else if(painting){
+      }else if(painting&&!drawingFor){
         $('joinSpring').checked=lastBody?.serialized===serialized&&lastBody.topic==='spring';
         $('springOpt').hidden=false;
       }
@@ -197,7 +287,7 @@
       if(onConfirm){cancel();return;}
       if(pending)return;
       if(screen==='view'){list(mine,page);return;}
-      if(screen==='wall'||screen==='contest'){go('edit');return;}
+      if(screen==='wall'||screen==='contest'||screen==='princess'){go('edit');return;}
       if(host!==root)host.postMessage({type:'box-world-close-game'},location.origin);
     }
     topics?.mount(topic=>list(mine,1,topic));
@@ -222,6 +312,42 @@
       });
     };
     if(painting){
+      $('princessEvent').onclick=$('princessRules').onclick=poster;
+      $('princessTopic').onclick=()=>list(mine,1,'princess');
+      $('showPrincess').onclick=()=>list(false,1,'princess');
+      const selectPrincess=join=>{
+        if(!shown||screen!=='princess'||onConfirm||pending||closed||join&&$('joinPrincess').disabled)return;
+        drawingFor=join?shown:null;designing=false;go('edit');
+        show(join?'画好后点「投稿十月画赛」，确认后会在画稿旁标明【参赛】。':'已回普通创作，仍用原画纸。');
+        $('cavs').focus();
+      };
+      $('joinPrincess').onclick=()=>selectPrincess(true);
+      $('leavePrincess').onclick=()=>selectPrincess(false);
+      $('refreshPrincess').onclick=()=>{
+        if(!active()||pending||onConfirm||screen!=='view'||entry?.topic!=='princess'||!entry.mine||
+            entry.contest.won||entry.state==='rejected')return;
+        perform({action:'view',id:entry.id},r=>{
+          view(r.work);
+          show(r.work.contest.won?'恭喜，这幅画获奖了！':'已刷新，请查看作品旁的评选结果。');
+        });
+      };
+      $('collectPrincess').onclick=()=>{
+        if(!owner||!active()||pending||onConfirm||screen!=='view'||!entry?.mine||!contestOK(entry)||!entry.contest.won)return;
+        const {id,contest:c}=entry;
+        if(c.claimed){
+          if(wandCount(host.BoxAPI?.getProfile?.()))confirmAction('去背包会关闭画室，请先保存未投稿的画纸。','去背包',()=>{
+            if(active())host.postMessage({type:'box-world:journey-go',rule:'princessPrize',destination:'princessWand',
+              target:{scene:owner.scene,account:owner.account,server:owner.server}},location.origin);
+          });
+          return;
+        }
+        if(station!==33)return;
+        confirmAction('收下本期公主魔法棒一支和 1,000 盒币吗？数量按本机规则。','确认领奖',()=>
+          perform({action:'claimPrincess',id,period:c.start,confirmed:true},r=>{
+            view(r.work);
+            show(r.replayed?'核对了原领奖记录，没有重复发奖。':'公主魔法棒已收进背包，盒币余额为 '+r.profile.coins+'。');
+          }));
+      };
       $('collectDesign').onclick=()=>{
         if(!active()||pending||onConfirm||screen!=='view'||!entry?.mine||!grade(entry))return;
         const {id,olympicPrize:{kind,claimed}}=entry,hat=kind==='grand';
@@ -262,7 +388,7 @@
       };
       const select=enabled=>{
         if(screen!=='contest'||pending||onConfirm||closed)return;
-        designing=enabled;go('edit');
+        drawingFor=null;designing=enabled;go('edit');
         show(enabled?'为喜欢的运动画一顶盒帽，画好后点「投稿奥运盒帽」。':'已回到普通创作，原画仍在。');
         $('cavs').focus();
       };
@@ -276,7 +402,8 @@
     $('withdraw').onclick=()=>{
       if(!entry?.mine)return;
       const id=entry.id;
-      const warning=painting&&entry.topic==='olympic'&&!entry.olympicPrize?.claimed?'未领取的奖品也将取消。':'';
+      const warning=painting&&(entry.topic==='olympic'&&!entry.olympicPrize?.claimed||
+        entry.topic==='princess'&&!entry.contest?.claimed)?'未领取的奖品也将取消。':'';
       confirmAction(warning+'撤回后将从展示墙和我的作品中移除，不能恢复。'+(channel==='paint'?'面包墙也将不再展示这张图。':''),'确认撤回',()=>perform({action:'withdraw',id},()=>{
         entry=null;go('edit');show('作品已撤回。');
       }));

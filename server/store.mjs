@@ -667,7 +667,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const retract=createModerationContent({db,now,getProfile,persist,retractTeamChat:job=>teams.retractTeamChat(job),retractMoodBread:job=>moodBread.retractMoodBread(job)});
   const moderation=createModerationStore({db,now,getProfile,persist,transaction,onViolation:(result,job)=>retract(job),isHistoricalContent:job=>moodBread.isHistoricalMoodBread(job)});
   const feedback=createFeedbackStore({db,one,run,transaction,now,requireProfile,getLiveActor,assertCanSpeak:moderation.assertCanSpeak});
-  const studio=createStudioStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,assertCanSpeak:moderation.assertCanSpeak});
+  const studio=createStudioStore({db,one,run,transaction,now,isDeploymentDraining,requireProfile,persist,getLiveActor,recordSceneStep,assertCanSpeak:moderation.assertCanSpeak});
   // Same authority as the other scene tasks: a live player in the saved
   // room and an event derived solely by the server. No draw-guess coin grants.
   function recordDrawGuessRound({roundId,startedAt,server,players}){
