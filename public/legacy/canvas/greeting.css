@@ -58,3 +58,33 @@
 .postal-body:has(.greeting-page) .postal-read-state{margin:2px 0 4px}
 .postal-body:has(.greeting-page) :is(.postal-reply,.postal-read-retry){margin-top:6px}
 .postal-body:has(.postal-letter-meta) .greeting-page{height:155px}
+
+.greeting-desk{
+ display:grid;grid-template-columns:384px minmax(0,1fr);gap:16px;align-items:center;
+ color:#5d331c;font:15px/1.5 "Microsoft YaHei","PingFang SC",sans-serif
+}
+.postal-panel:has(.greeting-desk) .postal-body{height:286px;padding-top:12px}
+.postal-panel:has(.greeting-desk) .postal-status{bottom:85px}
+#postalLayer .greeting-proof{
+ display:block;width:384px;height:256px;position:static;background:#fff8e5;
+ box-shadow:0 4px 7px #4d635c55,0 1px 2px #69371155
+}
+.greeting-bind{
+ display:flex;flex-direction:column;gap:6px;justify-content:space-between;min-width:0;
+ background:#fff9e3;border:2px solid #b87539;border-radius:14px;padding:12px 16px;height:256px
+}
+.greeting-caption{display:flex;align-items:center;justify-content:space-between;color:#843b22}
+.postal-panel .greeting-swap{font-size:13px;padding:2px 9px;color:#125e59;border-color:#388375;background:#ebfbf3;border-radius:15px}
+.postal-panel .greeting-swap:not(:disabled):hover{background:#ffefaf}
+.postal-panel .greeting-tools .greeting-local{background:#d0f6ea;color:#0b5b55;border-color:#14655e;box-shadow:0 2px #359489}
+.greeting-copy{
+ padding:6px 10px;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;
+ background:#fffef6;border:1px solid #e6bf89;border-radius:8px;flex:1
+}
+.greeting-note{margin:0;line-height:20px;font-size:14px;color:#0b6860}
+.greeting-note[role=alert]{color:#a43214}
+.greeting-press{display:flex;align-items:center;justify-content:space-between}
+.postal-panel .greeting-press button{border-radius:17px;background:#fff1be;color:#663d1b;border-color:#aa6233;font-weight:bold}
+.postal-panel .greeting-press .greeting-save{color:#fff;background:#ac361b;border-color:#8c2f19}
+.postal-panel .greeting-press button:not(:disabled):is(:hover,:focus-visible){background:#11675c;color:white}
+.postal-panel .greeting-press button[hidden]{display:none}

@@ -424,3 +424,103 @@ test('感恩卡页面 · 撤回消息先于投递回执到达时只留下原草�
     assert.notEqual(e.requests.at(-1).options.body.requestId,req.options.body.requestId);
   }
 });
+
+function printer(){
+  const fixture=cardSetup(),{e}=fixture;
+  const requests=[],jobs=[],saves=[],images=[],delays=[],gone=[];
+  const create=e.document.createElement;
+  e.document.createElement=tag=>{
+    const el=create(tag);
+    if(tag==='canvas'){
+      const ink={calls:[],save(){},restore(){},translate(){},rotate(){},beginPath(){},arc(){},stroke(){},
+        lineTo(){},moveTo(){},strokeRect(){},fillRect(){},setLineDash(){},ellipse(){},fill(){},
+        drawImage(img){this.calls.push(img.src);},fillText(s){this.calls.push(s);},
+        measureText(s){return {width:Array.from(s).length*parseInt(this.font,10)};}};
+      el.getContext=()=>ink;el.toBlob=(accept,type)=>jobs.push({accept,type,ink});el.ink=ink;
+    }
+    if(tag==='img')images.push(el);
+    if(tag==='a')el.click=()=>saves.push([el.download,el.href]);
+    return el;
+  };
+  e.context.URL={createObjectURL:data=>{requests.push(data);return 'blob:local-image';},revokeObjectURL:u=>gone.push(u)};
+  e.context.setTimeout=fn=>delays.push(fn);
+  const load=async(count=3)=>{
+    assert.equal(images.length,count);
+    for(const img of images.splice(0))img.onload();
+    await settle();
+  };
+  return {...fixture,loadImages:load,images,jobs,saves,requests,delays,gone};
+}
+test('生活送祝福 · 空好友名单也能制作花生星球明信片，不传文字、好友或投递资料',async()=>{
+  const {e,write,load,loadImages,jobs,saves,requests,delays,gone}=printer();
+  e.setScene('book');e.api.open('greeting');await load([]);
+  e.button('生活送祝福').click();assert.match(e.get('.postal-status').textContent,/先写/);
+  e.button('给老师').click();write('谢谢您。\n还记得那棵树吗？','');
+  e.button('生活送祝福').click();assert.equal(e.button('保存明信片').disabled,true);
+  await loadImages();
+  const paper=e.get('.greeting-proof');
+  assert.deepEqual([paper.width,paper.height],[1800,1200]);
+  const words=paper.ink.calls;
+  assert.ok(words.includes('给老师')&&words.includes('谢谢您。')&&words.includes('还记得那棵树吗？'));
+  assert.deepEqual(words.slice(0,3),['/map/peanutplanet.jpg','canvas/summer/spinach.svg','map/npc/restored/park-snack.svg']);
+  assert.doesNotMatch(words.join(''),/1234567|真实寄信人|7654321/);
+  const save=e.button('保存明信片');save.click();save.click();assert.equal(jobs.length,1);
+  const {accept,type}=jobs.shift();assert.equal(type,'image/png');accept({type,size:360});
+  assert.deepEqual(saves,[['感恩月-给老师.png','blob:local-image']]);assert.equal(requests.length,1);
+  assert.match(e.get('.greeting-note').textContent,/交给浏览器/);
+  assert.deepEqual(gone,[]);delays.shift()();assert.deepEqual(gone,['blob:local-image']);
+  e.button('换称呼插画').click();await loadImages(1);
+  const next=e.get('.greeting-proof');
+  assert.ok(next.ink.calls.includes('窗前的书'));assert.notEqual(paper,next);
+  e.button('回去写卡').click();assert.equal(e.get('.greeting-text').value,'谢谢您。\n还记得那棵树吗？');
+  assert.equal(e.requests.length,1);
+});
+test('生活送祝福 · 满行换行无丢字，过多段落不输出残片，卡面和编码失败均可重试',async()=>{
+  const {e,write,open,loadImages,images,jobs,saves}=printer();
+  await open();write('叶\n'.repeat(30));e.button('生活送祝福').click();await loadImages();
+  assert.match(e.get('.greeting-note').textContent,/减少换行/);assert.equal(e.button('保存明信片').hidden,true);
+  e.button('回去写卡').click();const content='秋天🍁'.repeat(40);write(content);e.button('生活送祝福').click();
+  images.splice(0)[0].onerror();await settle();
+  assert.equal(e.button('重新排版').hidden,false);e.button('重新排版').click();await loadImages();
+  const rows=e.get('.greeting-proof').ink.calls.filter(s=>/^[秋天🍁]+$/u.test(s));
+  assert.equal(rows.join(''),content);assert.ok(rows.length>5);
+  const save=e.button('保存明信片');save.click();jobs.shift().accept(null);
+  assert.match(e.get('.greeting-note').textContent,/重新保存/);assert.equal(save.disabled,false);
+  save.click();jobs.shift().accept({type:'text/plain',size:10});
+  assert.equal(saves.length,0);e.button('回去写卡').click();
+  assert.equal(e.get('.greeting-text').value,content);assert.equal(e.get('.greeting-select').value,'7654321');
+});
+test('生活送祝福 · 切换卡面、换站、离场、关窗或关闭会话后不下载旧图',async()=>{
+  for(const kind of ['switch','station','scene','close','logout','retire']){
+    const {e,open,write,loadImages,jobs,saves,requests}=printer();
+    await open();write('给你的一句话');e.button('生活送祝福').click();await loadImages();
+    e.button('保存明信片').click();
+    if(kind==='switch')e.button('换称呼插画').click();
+    if(kind==='station')e.update({...e.profile,server:20});
+    if(kind==='scene')e.setScene('book');
+    if(kind==='close')e.api.close();
+    if(kind==='logout')e.emit('box:logout');
+    if(kind==='retire')e.button('回去写卡').click();
+    jobs.shift().accept({type:'image/png',size:30});
+    assert.equal(saves.length,0);assert.equal(requests.length,0);
+  }
+});
+test('生活送祝福 · 制卡返回后确认原来的投递单，保存图片不重寄',async()=>{
+  const {e,open,write,loadImages,jobs}=printer();
+  await open();write();e.button('预览感恩卡').click();e.button('确认寄出').click();await settle();
+  const req=e.requests.at(-1);req.reject(Error('回信中断'));await settle();
+  e.button('返回修改').click();e.button('生活送祝福').click();await loadImages();
+  e.button('保存明信片').click();jobs.shift().accept({type:'image/png',size:60});
+  e.button('回去写卡').click();assert.equal(e.requests.length,2);
+  e.button('预览感恩卡').click();e.button('核对原单').click();await settle();
+  assert.deepEqual(e.requests.at(-1).options.body,req.options.body);
+});
+test('生活送祝福 · 中文引号与句号换行，组合表情、空行和全段正文保持一致',async()=>{
+  const {e,open,write,loadImages}=printer();await open();
+  const content='秋'.repeat(14)+'。风起了。\n\n'+'风'.repeat(13)+'「树叶」🍁\n'+'纸'.repeat(12)+'👨‍👩‍👧‍👦一起去看花。';
+  write(content);e.button('生活送祝福').click();await loadImages();
+  const draws=e.get('.greeting-proof').ink.calls,lines=draws.slice(draws.indexOf('十一月')+1);
+  assert.equal(lines.join(''),content.replaceAll('\n',''));
+  assert.ok(lines.includes(''));assert.ok(lines.some(s=>s.includes('👨‍👩‍👧‍👦')));
+  for(const row of lines)assert.doesNotMatch(row,/^。|「$/);
+});
