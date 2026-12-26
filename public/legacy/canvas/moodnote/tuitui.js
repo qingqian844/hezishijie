@@ -33,7 +33,7 @@ function book({dialog,request,profile,nonce,valid}){
     yearbook.setAttribute('aria-pressed',String(year));
     yearbook.disabled=!board||busy||!root.BoxAutumnTopic||year;
     title.textContent=wishes?'魔镜许愿':year?'我的2012':ideas?'发明家':autumnPage?'幸福是什么':familyPage?'六一话题':publicScores?'推推话题':'推推勋章';
-    scope.textContent=wishes?'魔镜话题 · 通过审核后展示愿望和编号':familyPage||autumnPage||ideas||year?'本机评审 · 审核通过后按编号展示':publicScores?'本机重温 · 成绩卡和奥运选择均需本人确认':'本机话题 · 仅自己可见';
+    scope.textContent=wishes?'魔镜话题 · 通过审核后展示愿望和编号':familyPage||autumnPage||ideas||year?'本机评审 · 审核通过后按编号展示':publicScores?'本机重温 · 本人确认后匿名展示':'本机话题 · 仅自己可见';
     inventor.setAttribute('aria-pressed',String(ideas));
     inventor.disabled=!board||busy||!root.BoxAutumnTopic||ideas;
     autumn.setAttribute('aria-pressed',String(autumnPage));

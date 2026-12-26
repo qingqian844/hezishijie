@@ -1,4 +1,4 @@
-// July 2012 Tuitui topics. Scores are the only content of these replies.
+// July 2012 Tuitui topics. Separate the scorecards from the themed pages.
 // The viewer never receives another player's profile or personal posts.
 (function(root){
 'use strict';
@@ -51,11 +51,12 @@ function validReceipt(d,body,draft){
  return body.action==='remove'?p.card===null:same(p.card,draft);
 }
 function create({page,notice,profile,nonce,request,make,button,valid}){
- let generation=0,closed=false,busy=false,board=null,index=0,week=null,pending=null,london=null;
- function openLondon(){
-  const back=()=>{if(!closed&&valid()){london?.close();london=null;load();}};
-  london=root.BoxLondonTopics.create({page,notice,profile,nonce,request,make,button,valid:()=>!closed&&valid(),back});
-  london.open();
+ let generation=0,closed=false,busy=false,board=null,index=0,week=null,pending=null,child=null;
+ function openTopic(module){
+  if(child||closed||busy||!valid())return;
+  const back=()=>{if(!closed&&valid()){child?.close();child=null;load();}};
+  child=module.create({page,notice,profile,nonce,request,make,button,valid:()=>!closed&&valid(),back});
+  child.open();
  }
  const selected=()=>board.pages[index+(board.week===week?0:5)];
  const here=n=>!closed&&n===generation&&valid();
@@ -93,8 +94,12 @@ function create({page,notice,profile,nonce,request,make,button,valid}){
   const isNow=week===board.week;
   bar.append(chosen('本周',isNow,()=>{week=board.week;show();}),
     chosen('上周',!isNow,()=>{week=board.week-weekMs;show();}));
-  if(root.BoxLondonTopics)bar.append(btn('伦敦奥运',openLondon));
+  if(root.BoxLondonTopics)bar.append(btn('伦敦奥运',()=>openTopic(root.BoxLondonTopics)));
   nav.append(bar);
+  if(root.BoxMaskTopic){
+   const masks=btn('谁才是最酷的面具？',()=>openTopic(root.BoxMaskTopic),'tsMasks');
+   masks.setAttribute('aria-label','谁才是最酷的面具？');nav.append(masks);
+  }
   topics.forEach(([id,name],i)=>{
    const opt=chosen(name,i===index,()=>{index=i;show();});
    opt.className='tsQuestion';
@@ -178,7 +183,7 @@ function create({page,notice,profile,nonce,request,make,button,valid}){
    error.append(make('p','ttError',pending?'还没收到确认，请先核对原收据。':e.message||'暂时读不到赛绩。'),bar);box.append(error);
   }
  }
- return {open:()=>load(),close(){closed=true;generation++;london?.close();london=pending=board=null;}};
+ return {open:()=>load(),close(){closed=true;generation++;child?.close();child=pending=board=null;}};
 }
 root.BoxScoreTopics={create};
 })(window);
