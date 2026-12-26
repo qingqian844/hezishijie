@@ -987,6 +987,10 @@
         !area||scene!==trialScenes[Number(area[1])])return;
       closeFrame();return openMedals('trial');
     }
+    if(rule==='eastSeeds'){
+      if(v!=='farm'||scene!=='4'||!journeyActor(target)||$('#game2 iframe')?.getAttribute('src')!==eastSeedsUrl)return;
+      return visitFarmSpot(target,'萌萌种子','farmSeeds');
+    }
     if(rule==='cupid'){
       if(!journeyActor(target,true))return;
       const from=$('#game2 iframe')?.getAttribute('src');
@@ -2715,7 +2719,7 @@
   function drawingDesk(mode,label){
     return openYinweiFrame(drawingUrl+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }
-  const newsUrl='local-news.html?v=video-518';
+  const newsUrl='local-news.html?v=video-605';
   const newsQuizIssues=new Set('27 28 29 30 31 32 33 34 35 36 37 20100403 20100422 40 41 42 43 20100901 45 46'.split(' '));
   const newsPrompts={moon:'45',holiday:'46',dream:'46',school:'20100901'};
   function openNewsArchive(){
@@ -2727,11 +2731,12 @@
   // Only the live, outer directory may invite a player to a named activity.
   // The digitised paper inside it stays offline. Never carry user-written text.
   window.addEventListener('message',e=>{
-    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing','box-world:news-moon','box-world:news-auction','box-world:news-lightyear','box-world:news-gratitude','box-world:news-flag','box-world:news-sports','box-world:news-guide','box-world:news-wings','box-world:news-cupid'].includes(e.data?.type))return;
+    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing','box-world:news-moon','box-world:news-auction','box-world:news-lightyear','box-world:news-gratitude','box-world:news-flag','box-world:news-sports','box-world:news-guide','box-world:news-wings','box-world:news-cupid','box-world:news-seeds'].includes(e.data?.type))return;
     const {topic,issue,target}=e.data,actor=npcSyncIdentity(),quiz=e.data.type==='box-world:news-quiz',letter=e.data.type==='box-world:news-letter';
     const drawing=e.data.type==='box-world:news-drawing',moon=e.data.type==='box-world:news-moon';
     const bidding=e.data.type==='box-world:news-auction',starlight=e.data.type==='box-world:news-lightyear';
     const thanks=e.data.type==='box-world:news-gratitude',flag=e.data.type==='box-world:news-flag';
+    const seeds=e.data.type==='box-world:news-seeds';
     const cupid=e.data.type==='box-world:news-cupid';
     const sports=e.data.type==='box-world:news-sports',guide=e.data.type==='box-world:news-guide',wings=e.data.type==='box-world:news-wings';
     if(wings?!['rush','course','pollen'].includes(e.data.match):e.data.match!==undefined)return;
@@ -2739,7 +2744,7 @@
     if(starlight&&issue!=='46')return;
     if((moon||bidding)&&issue!=='45')return;
     if(drawing&&(!['28','46'].includes(issue)||topic!==undefined))return;
-    if(flag||sports||guide||wings||cupid){
+    if(flag||sports||guide||wings||cupid||seeds){
       if(issue!==undefined||topic!==undefined)return;
     }else if(quiz||letter||drawing||moon||bidding||starlight||thanks){
       if(!newsQuizIssues.has(issue)||topic!==undefined)return;
@@ -2749,8 +2754,9 @@
     const outside=$('#news iframe'),inside=$('#game2 iframe');
     const frame=e.source===inside?.contentWindow?inside:e.source===outside?.contentWindow&&visible($('#news'))&&!inside?outside:null;
     if(!frame||frame.getAttribute('src')!==newsUrl)return;
-    if(flag||sports||guide||wings||cupid){
+    if(flag||sports||guide||wings||cupid||seeds){
       if(frame===inside)closeFrame();else hide('news');
+      if(seeds){stop();return topTrip('4',openEastSeeds);}
       if(cupid)return openCupid();
       if(guide)return openSports('guide');
       if(wings)return openSports('wings-'+e.data.match);
@@ -3487,6 +3493,11 @@
   }
   const stationTreeUrl='canvas/station-tree/index.html?v=video-535';
   const giftCastleUrl='canvas/gift-castle/index.html?v=video-600';
+  const eastSeedsUrl='canvas/east-seeds/index.html?v=video-605';
+  function openEastSeeds(){
+    if(scene!=='4')return;
+    stop();return openYinweiFrame(eastSeedsUrl,'萌萌种子免费送','4');
+  }
   const stationBasketUrl='canvas/station-basket/index.html?v=video-604';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-546';
   const cupidUrl='canvas/cupid/index.html?v=video-483';
@@ -3772,6 +3783,7 @@
     if(id==='giftCastle'&&scene==='1'){stop();return openYinweiFrame(giftCastleUrl,'六一礼物城堡','1');}
     if(id==='augustBasket'&&scene==='1'){stop();return openYinweiFrame(stationBasketUrl,'限时盒帽篮','1');}
     if(id==='trailStart'&&scene==='1'||id==='trailGift'&&trailStops.includes(scene))return openTrailGift();
+    if(id==='eastSeeds'&&scene==='4')return openEastSeeds();
     if(id==='ghostEast'&&scene==='4'||id==='ghostCottage'&&scene==='nongshe'){
       stop();return openYinweiFrame('canvas/ghost-party/index.html?v=video-260','幽灵派对',scene);
     }

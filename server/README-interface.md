@@ -1747,3 +1747,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/station-dino 和 POST /api/station-dino/action 采用限时盒帽篮的 station、receipt、replayed 结构。在线角色需在中央车站，票据绑定角色、登录、站台、活动、状态和开始时间。station.event 为 station-dino。每年北京时间 10 月 13 日零点起连续 48 小时共用同一场，14 日不重置。周年时间优先于重温。
 - POST 只接受 action、confirmed=true、requestId、ticket、windowStart。start 在场外使用空开始时间，确认后获得 48 小时个人重温。claim 提交当前场次开始的毫秒数，结束时刻起旧场次失效。跨场核对原单仍须匹配原动作、票据和开始时间。station_dinos 与八一、六月和七月活动分别记账。
 - 首次领取写入 10266（恐龙宝宝、0、Infinity、dino-baby-v1），保留穿戴，不扣款。已有该编号沿用原记录，changed 为 false。konglong 可同时保有。寄售占用、背包已满和更新暂停时不消耗未领资格。
+
+### 城东萌萌种子（第 605 批）
+
+- GET /api/east-seeds 只允许已登录并在线的城东本人调用。返回 profile、serverTime 和 seeds。day、onlineMs 来自现有 online_gift_days，goal 为 600000 毫秒，查询不增加在线时长。annual 表示 10 月 11 日到 17 日，localContents 标明奖品组合为本机规则。items 列明种子、等级、数量和现有小图。
+- POST /api/east-seeds/action 只接受 action=claim、confirmed=true、day、ticket 和 requestId。先校验角色、场景和站台，再检查当前日期、登录和在线时长。east_seed_packs 以角色为主键保存收据。五种种子在同一事务内检查容量，一次保存到 farms，不占用在线礼包的领取记录，不修改角色的穿戴、余额或花粉。
+- 同一请求跨日或换站回城东后可核对原单，返回 receipt 和 replayed。其他角色不能借用凭据，已领后不能使用新请求再领。改写暂停时只允许查原单。

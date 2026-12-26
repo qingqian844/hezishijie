@@ -271,8 +271,13 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
     const data=readFarm(account,time),stock=grantAugustGrowth(data);
     saveFarm(account,data,time);return stock;
   }
+  function grantSeedPack(account,pack,time){
+    const data=readFarm(account,time);
+    for(const seed of pack)addSeeds(data,seed);
+    saveFarm(account,data,time);
+  }
   function grantSignInSeeds(account,seed,time){
-    const data=readFarm(account,time);addSeeds(data,seed);saveFarm(account,data,time);
+    grantSeedPack(account,[seed],time);
   }
   // Private bridge for the garage. A quote never creates a farm, advances a
   // crop or marks any tasks. The garage already owns the write transaction.
@@ -929,5 +934,5 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   }
   const brewing=createSpiritBrewing({db,one,run,now,requireProfile,getLiveActor,transaction,persist,
     readFarm,saveFarm,cropById,maxProduce:RULES.maxCropInventory});
-  return {...brewing,getModelSet:modelSet.preview,iceCreamStock,partyProduce,grantGrowth,buySaleGrowth,grantSignInSeeds,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,buySaleTheme:themes.buySaleTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,...neighbors,getFarmActivity:activity.getFarmActivity,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  return {...brewing,getModelSet:modelSet.preview,iceCreamStock,partyProduce,grantGrowth,buySaleGrowth,grantSignInSeeds,grantSeedPack,grantDreamMaterials,grantSportsTheme:themes.grantSportsTheme,buySaleTheme:themes.buySaleTheme,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,...neighbors,getFarmActivity:activity.getFarmActivity,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

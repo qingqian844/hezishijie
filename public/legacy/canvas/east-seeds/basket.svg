@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="86" viewBox="0 0 100 86" stroke="#643623" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+<title>萌萌种子 · 本机补绘的种子篮</title>
+<defs>
+ <linearGradient id="willow" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe36c"/><stop offset="1" stop-color="#db721c"/></linearGradient>
+ <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ebff77"/><stop offset="1" stop-color="#48ae38"/></linearGradient>
+</defs>
+<path d="M14 56C10 1 91 1 86 55" stroke-width="10" fill="none"/>
+<path d="M14 56C10 1 91 1 86 55" stroke="#efa33c" stroke-width="5" fill="none"/>
+<path fill="url(#mint)" d="M30 48Q7 48 4 28Q27 25 30 48M69 47Q71 25 96 26Q94 48 69 47"/>
+<g transform="rotate(-16 28 43)">
+ <rect x="17" y="21" width="26" height="38" rx="4" fill="#f48e87"/>
+ <path d="M20 27h19m-19 4h19" stroke="#fff3bf" stroke-width="2"/>
+ <circle cx="30" cy="43" r="7" fill="#ffeb99"/>
+</g>
+<g transform="rotate(17 70 43)">
+ <rect x="59" y="18" width="26" height="37" rx="4" fill="#7dd7ed"/>
+ <path d="M62 24h19m-19 4h19" stroke="#fff" stroke-width="2"/>
+ <circle cx="72" cy="40" r="7" fill="#fff8ce"/>
+</g>
+<path d="M49 29Q51 21 49 14" fill="none" stroke-width="4"/>
+<path d="M50 19Q33 21 30 5Q47 2 50 19Q53 3 70 4Q69 20 50 19" fill="url(#mint)"/>
+<path d="M31 42Q32 28 49 22Q69 27 69 41C69 62 27 63 31 42Z" fill="#ffeec7"/>
+<path d="M41 38v3m16-3v3m-11 2q3 5 6 0" fill="none"/>
+<path d="M34 43h4m22 0h4" stroke="#fb9190" stroke-width="3"/>
+<path d="M11 51H89L81 76Q79 82 70 82H30Q21 82 19 76Z" fill="url(#willow)"/>
+<path d="M21 63H78M23 72H76M28 57l6 20M42 59l1 19M57 59l-1 19M72 57l-5 20" stroke="#bb6020" stroke-width="2"/>
+<rect x="8" y="48" width="84" height="10" rx="5" fill="#ffce46"/>
+<path d="M15 51h20M63 51h19" stroke="#fff8a6" stroke-width="2"/>
+<path d="M49 59C42 43 19 56 49 75C81 55 56 43 49 59Z" fill="#f46761"/>
+<path d="M39 60q0-4 5-3" fill="none" stroke="#fff" stroke-width="1.8"/>
+<path d="M85 6l2.5 7L95 16l-7.5 3-2.5 7-3-7-7-3 7-3Z" fill="#ffeb63" stroke-width="1.8"/>
+</svg>

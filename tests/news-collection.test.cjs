@@ -195,6 +195,12 @@ test('五个旧刊头日期直达对应原报，三个征文报期专属按钮�
   links[0].click({preventDefault(){}});sports.click();assert.equal(sent.length,10);
   element('historyReaderClose').click();sports.click();assert.equal(sent.length,11);
   assert.deepEqual({...sent.at(-1).data,target:{...sent.at(-1).data.target}},{type:'box-world:news-sports',target:owner});
+  const seeds=element('newsSeeds');assert.equal(seeds.hidden,false);
+  links[0].click({preventDefault(){}});seeds.click();
+  element('historyReaderClose').click();seeds.hidden=true;seeds.click();assert.equal(sent.length,11);
+  seeds.hidden=false;seeds.click();assert.equal(sent.length,12);
+  assert.deepEqual({...sent.at(-1).data,target:{...sent.at(-1).data.target}},{type:'box-world:news-seeds',target:owner});
+  assert.equal(sent.at(-1).origin,location.origin);
   const banner=element('newsWings');
   const guide=element('newsGuide'),count=sent.length;
   links[0].click({preventDefault(){}});guide.click();element('historyReaderClose').click();

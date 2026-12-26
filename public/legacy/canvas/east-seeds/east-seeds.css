@@ -1,0 +1,30 @@
+body{--ink:#5d3b23;--line:#875129;--shadow:#60381d;--head:#306026;--label:#ffedbd}
+main{
+  width:804px;height:548px;grid-template-rows:66px minmax(0,1fr) 52px 61px 27px;
+  background:radial-gradient(ellipse at center bottom,#fff5cd88,transparent 50%),linear-gradient(#f2fbbf 4%,#fff4d5 43%,#fbe2a9);
+  box-shadow:0 3px 0 4px #9fb743,0 7px 0 5px #526c24,0 16px 23px #231c215e,inset 0 0 0 4px white
+}
+header{position:relative;text-align:center;height:66px;display:grid;align-items:center}
+header img{position:absolute;left:36px;top:0;width:72px;height:60px;transform:rotate(-6deg);filter:drop-shadow(0 3px 0 #592e1f2e)}
+header b{position:absolute;right:12px;top:16px;color:#fffad7;background:#427332;padding:5px 14px;border-radius:24px;font-size:16px}
+h1{font-size:33px;line-height:1.35}
+#list{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);padding:3px}
+.pack{display:grid;justify-items:center;align-content:center;gap:10px;background:#fffdf0;
+  border:2px solid #b98943;border-radius:24px;box-shadow:inset 0 0 0 4px #ffefc5,0 2px 0 #a8753040}
+h2{font-size:22px;line-height:1.35;margin:0;color:#a04312}
+.row{display:flex;gap:10px}
+.jar{display:grid;justify-items:center;align-content:center;gap:1px;width:128px;padding:5px 0 7px;
+  background:linear-gradient(#f8fed9,#e2f4b9);border-radius:16px;border:1px solid #b2c482;color:#2d5426;line-height:1.35}
+.jar:nth-child(2n){background:linear-gradient(#fff3d8,#ffdfa7);border-color:#d8b373;color:#693813}
+.jar img{width:92px;height:78px;object-fit:contain;filter:drop-shadow(0 2px 1px #75432f22)}
+.jar strong{font-size:19px}.jar small{font-size:15px}
+.local{margin:0;font-weight:bold;color:#7f4d29}
+.clock,.arrival{display:flex;gap:22px;align-items:center;background:#f0f7d1;padding:5px 29px;border-radius:23px;
+  font-size:19px;font-weight:bold;color:#305f26;font-variant-numeric:tabular-nums}
+progress{width:296px;height:20px;appearance:none;border:2px solid #857644;border-radius:11px;background:#fff;overflow:hidden}
+progress::-webkit-progress-bar{background:white}
+progress::-webkit-progress-value{background:linear-gradient(#caed60,#6cba30);border-radius:9px}
+progress::-moz-progress-bar{background:#80bb28}
+#hint{font-size:16px;max-width:730px}
+button{font-size:18px;padding:8px 21px}
+#rules{font-size:14px}

@@ -1241,6 +1241,15 @@
 @keyframes aid-mail{from{transform:translate(-48px,-140px) rotate(28deg)}55%{transform:translate(16px,-24px) rotate(-16deg)}to{transform:none}}
 @keyframes aid-wait{0%,100%{transform:none}50%{transform:translateY(-5px) rotate(-4deg)}}
 
+#mapContainer>#eastSeeds{
+  position:absolute;z-index:185;left:52px;top:288px;width:92px;height:94px;
+  box-sizing:border-box;padding:70px 0 0;border:0;cursor:pointer;border-radius:19px;
+  color:#fff9cf;font:bold 15px/23px "Microsoft YaHei",sans-serif;text-align:center;
+  background:transparent url("../canvas/east-seeds/basket.svg") center top/86px 73px no-repeat;
+  filter:drop-shadow(0 2px 1px #38221382)
+}
+#eastSeeds::before{content:"";position:absolute;z-index:-1;inset:68px 1px 0;border:2px solid #ffda5c;background:#306a39;border-radius:14px}
+#eastSeeds:is(:hover,:focus-visible){filter:brightness(1.12);outline:2px solid #fff9cb}
 #mapContainer>:is(#ghostEast,#ghostCottage){
   position:absolute;z-index:185;width:84px;height:77px;cursor:pointer;border:0;
   font:bold 14px/20px "Microsoft YaHei",sans-serif;color:#fff6b9;text-shadow:0 1px #451526;
