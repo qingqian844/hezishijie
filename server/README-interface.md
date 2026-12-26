@@ -2051,3 +2051,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/tuitui/theme-pay/action` 使用 owner、scene、server 和 action。read 的 week 为 null 时读本周，或传要查看的北京时间周四日序。每个日序按服务端时间加八小时后向下取整。pay 返回本周、所选周、最早可查周、最近可领周、最近已领周、主题号、七日明细、目标和主盒号当前余额。
 - status 为 current、short、ready 或 claimed。计入当周投稿且已公开的本人稿件。每周目标 35 条，金额 3,000 盒币。claim 传明确的 week、channel、revision、requestId 和 confirmed 为 true。服务端复核角色、站台、周次、版本、余额上限及稿件。写入时返回 pay.receipt、profile 和 replayed。回单含结算时的数量、前后余额、存档版本和当时的站台。
 - theme_payments 按主盒号和周唯一，申请号按主盒号唯一。停办时只为已达标周保留计数与主题号依据，待领取记录的 request_id 为空。再次开通与切站不改变已结算记录。入账与写回单同一事务，核对原单使用最新角色余额。
+
+### 每周推荐（第 654 批）
+
+- `POST /api/tuitui/theme-boards/action` 只读。传 owner、scene、server、board（star 或 popular）、week 和 action。read 传 page，从 1 起每页四个主题号。week 为 null 时看本周。visit 传主题号 channel 和明确的周四日序，再核对当前可见性和当周原稿状态。
+- chart 返回所看周、当前周、最早可见周和本人上榜情况。公开记录包含主题号、笔名、当周公开稿数、转发数和当前盒粉数。详情只读当周仍公开的最近一篇，登明星榜次数截至所查周。先过滤屏蔽、停办和没有当周公开稿的主题号，再计数、排序和分页。
+- theme_boards 按 week、board、channel 唯一，记录入选时间，不复制原稿。本机用 `node scripts/review-theme-boards.mjs <本机存档> list` 查看本周可选主题编号。用 `preview <主题编号> <站点外新文件.txt>` 查看主题和最近十条当周公开作品，用 `star <主题编号>` 或 `popular <主题编号>` 确认选中。

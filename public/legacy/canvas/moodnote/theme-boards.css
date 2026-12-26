@@ -1,0 +1,16 @@
+/* 周榜的星章和主题卡片。 */
+#tuitui .chartDesk .thRail{background:repeating-linear-gradient(35deg,#ffe9cf14 0 7px,transparent 7px 15px),linear-gradient(#544987,#315479)}
+#tuitui #chart-back{background:linear-gradient(#d3ffff,#86d2d4);color:#203e5b}
+.chartMark{display:block;font:56px/1 sans-serif;color:#ffd969;text-shadow:0 3px #a0542e,0 0 8px #fff5ba}
+#tuitui .thDesk .atFoot:has(#theme-charts){gap:6px}
+#tuitui .thDesk .atFoot:has(#theme-charts) button{padding-inline:9px;font-size:16px}
+#tuitui #theme-charts{color:#473567;background:linear-gradient(#eee6ff,#bbb4ff)}
+#tuitui .chartDesk .chartRow{display:grid;grid-template-columns:minmax(0,1fr) 98px 108px 68px;align-items:center;gap:9px;
+ min-height:50px;border:2px solid #9c85b7;background:linear-gradient(#fffbff,#efddff);
+ color:#51356b;text-align:left;border-radius:14px;box-shadow:0 3px #916299;padding:6px 10px}
+.chartRow b,.chartRow span,.chartRow i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chartRow span{font-size:16px;text-align:center;color:#50406a}
+.chartRow i{text-align:right;font-style:normal;color:#7d4262}
+#tuitui .chartDesk .chartRow:focus-visible,#tuitui .chartDesk .chartRow:hover{background:#e4fff6}
+#tuitui .chartDesk .atFoot button{padding-inline:10px}
+#tuitui .chartDesk .postPaper{max-height:148px}

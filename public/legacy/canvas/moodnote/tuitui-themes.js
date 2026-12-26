@@ -56,6 +56,14 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
    back:()=>{child=null;if(here())leave();}});
   child.open();
  }
+ function charts(leave,resume){
+  if(child||!root.BoxThemeBoards)return;
+  serial++;
+  child=root.BoxThemeBoards.create({page,notice,profile,nonce,request,make,button,valid:here,
+   stories:(id,where)=>{child=null;if(here())stream('channel',id,()=>charts(leave,where));},
+   back:()=>{child=null;if(here())leave();}});
+  child.open(resume);
+ }
  const exit=()=>{close();back();};
  const btn=(key,label,fn,on=false,style='')=>{
   const born=serial;
@@ -120,6 +128,7 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   foot.append(btn('refresh','刷新',again));
   if(root.BoxThemeStream)foot.append(btn('stream',onlyFans?'关注动态':'读推推',
    ()=>stream(onlyFans?'following':'latest',null,again)));
+  if(!onlyFans&&root.BoxThemeBoards)foot.append(btn('charts','每周推荐',()=>charts(again)));
   if(root.BoxThemePay)foot.append(btn('pay','周薪单',()=>payroll(again)));
   if(onlyFans)foot.append(btn('wall','去报名墙',()=>list(),true));
   else foot.append(btn('desk',run?'我的主题号':'开通主题号',()=>read(run?mine:start),true));
