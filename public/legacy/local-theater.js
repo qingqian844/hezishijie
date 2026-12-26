@@ -402,7 +402,7 @@
     if(root.BoxGame?.openFrame){
       const cup=screenButton('theater-cup','创意杯话剧大赛',()=>{
         if(busy||mode!=='library'||state?.room?.mine||state?.active||state?.owner?.account!==ownIdentity())return;
-        root.BoxGame.openFrame('canvas/creative-cup.html?v=video-637','创意杯话剧大赛');
+        root.BoxGame.openFrame('canvas/creative-cup.html?v=video-638','创意杯话剧大赛');
       },'创意杯话剧大赛');
       cup.disabled=busy||!state?.owner||!!state.room?.mine||!!state.active;
       panel.append(cup);

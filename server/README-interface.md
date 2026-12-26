@@ -1950,3 +1950,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/creative-cup/troupe` 返回 company。包含当前房间、一个 active 剧组或 null、待处理邀请 inbox 及导演分工时可邀请的好友 peers。邀请以 id 和 version 分辨。剧组的 phase 依次为 review、casting、playing、done。退回或撤回为 returned 并清除分享副本。成员看完整剧本和自己的分工，不展示其他演员的姓名或账号。
 - `POST /api/creative-cup/troupe/action` 传 action、owner、scene、server、yard、requestId 和 confirmed=true。create 附带 take、share=true，服务端核对最后一次谢幕。其余操作带剧组 id、version。invite 传 roleId 和 peer，accept、decline、cancel 传 roleId。start 开演，speak 传 index 和 roleId 逐句接词，reset 重新分工，finish 谢幕，leave 退组，dismiss 解散。同一存单只执行一次，重试会返回原收据和最新有效分工。
 - 本机以 `node scripts/review-creative-troupe.mjs 存档路径 list` 列待审编号。改用 `preview 编号 站点外的新文件.txt` 在本机核对。用 `approve 编号` 通过，`reject 编号` 退回，`recall 编号` 撤回已通过的分享。收回时清除剧组文字、成员与邀请，工作本和剧照本不变。
+
+### 创意杯投稿与展映（第 638 批）
+
+- `GET /api/creative-cup/showcase` 可带一个正整数 page，默认 1，每页四项，作品撤下后页码自动回落。showcase.items 仅有已展映作品的 id、script、shots、cover。mine 仅供当前已谢幕的剧组查看，包含参赛状态、导演身份或本人的角色、演员人数、同意数及自己是否已确认。用原谢幕存单核对剧组版本，原班人马才可以送审。
+- `POST /api/creative-cup/showcase/action` 传 action、owner、server、scene、yard、troupe、version、entry、revision、requestId 和 confirmed=true。首稿 entry 与 revision 用 0。submit 由导演传 release=true、shots 和 cover。shots 为一至五个升序的台词下标，从 0 起，cover 在其中。agree 由演员本人传 release=true。withdraw 表示婉拒或撤回。存单不含剧本，同一存单重试返回原收据和最新展映页。
+- 流程为 signing、review、published，另有 returned 和 withdrawn。退回、撤回均清除选片和同意记录。解散、退组或失去好友关系时删除对应稿件，不会重挂。重新送出的稿件与旧编号分离。
+- 本机用 `node scripts/review-creative-showcase.mjs 存档路径 list` 列出全组同意的待审作品。用 `preview 编号 站点外的新文件.txt` 同时核对完整剧本、封面和其余剧照。用 `approve 编号` 展映，`reject 编号` 退回，`recall 编号` 收回已展映的作品。

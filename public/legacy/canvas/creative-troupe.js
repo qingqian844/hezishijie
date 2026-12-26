@@ -15,7 +15,7 @@
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const phases={review:'本机待审',returned:'已退回',casting:'分配角色',playing:'正在演出',done:'已经谢幕'};
 
- function create({api,where,here,valid}){
+ function create({api,where,here,valid,openShow}){
   const box=document.getElementById('troupe');
   const active=()=>here()&&box.open&&!!cup;
   let cup,art,data,pending=null,locked=false,stamp=0,job=0,timer=null;
@@ -145,7 +145,8 @@
    const {cursor,script,mine}=t,lines=script.lines,done=t.phase==='done',next=lines[cursor];
    if(done)return wrap('trEnd',el('h3','','谢幕'),el('b','','全剧共 '+lines.length+' 句'),
     el('p','','演出已经结束。用舞台下方的按钮回看台词，剧组解散前可以再来。'),
-    el('p','trNote','好友合演不改私人工作本，也不会自动投稿或发奖。'));
+    el('p','trNote','合演不会自动投稿。选片后需要全组同意和本机审核。'),
+    button('trShowcase',mine?'选片与参赛':'查看参赛选片',()=>openShow(true),false,'gold'));
    const text=cursor+' / '+lines.length+' 句',p=wrap('trCue',el('h3','','提词本  ·  '+text));
    if(next){
     const seat=t.seats.find(s=>s.roleId===next.roleId),name=role(next.roleId).name;
@@ -216,8 +217,8 @@
     t?.phase==='casting'&&t.mine?'每位好友演一角，导演兼演剩下的角色。':
     t?.phase==='playing'?'进度逐句保存，另一位演员说完后会自动更新。':
     t?'剧组保存开组时的剧本，回工作本不会离组。':'这里是本机小剧场。合演不自动投稿或发奖。';
-   if(t)foot.append(t.mine?button('trDismiss','解散剧组',()=>go('dismiss',{},t,'解散后无法继续合演和回看。私人剧本和剧照会保留。确定吗？')):
-    button('trLeave','离开剧组',()=>go('leave',{},t,t.phase==='playing'?'离开后大家要重新分工，确定离开吗？':'确定交回角色，离开剧组吗？')));
+   if(t)foot.append(t.mine?button('trDismiss','解散剧组',()=>go('dismiss',{},t,'解散后无法继续合演和回看，参赛作品会同时撤下。私人剧本和剧照保留。确定吗？')):
+    button('trLeave','离开剧组',()=>go('leave',{},t,t.phase==='playing'?'离开后大家要重新分工，确定离开吗？':t.phase==='done'?'退组会撤下本场参赛作品。确定离开吗？':'确定交回角色，离开剧组吗？')));
    box.append(wrap('trBody',stage(t),right),foot);
   }
 

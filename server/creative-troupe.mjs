@@ -1,6 +1,7 @@
 // 创意杯。导演分工、队员演出见 2012 年 11 月 7 日盒报。
 // 这里由好友自愿接演已确认分享的剧本，导演兼任空出的角色。未公开投稿，也不结算任务或奖品。
 import {createHash} from 'node:crypto';
+import {createCreativeShowcase} from './creative-showcase.mjs';
 import {ApiError} from './auth.mjs';
 
 const fail=(code,text,status=409)=>{throw new ApiError(status,'TROUPE_'+code,text);};
@@ -212,5 +213,6 @@ export function createCreativeTroupe({db,transaction,actor,read,now,isDeployment
    return page(where,{receipt:r,replayed:false});
   });
  }
- return {getCreativeTroupe,creativeTroupeAction};
+ const showcase=createCreativeShowcase({db,transaction,actor,group,parts,now,isDeploymentDraining});
+ return {getCreativeTroupe,creativeTroupeAction,...showcase};
 }
