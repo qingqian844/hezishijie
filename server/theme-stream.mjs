@@ -3,6 +3,7 @@
 import {randomUUID,createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {positive,channelId,visibleChannel,channelFields,fanCheck} from './tuitui-themes.mjs';
+import {createThemeForwards,validTarget,forwardFilter,forwardOrder} from './theme-forward.mjs';
 import {dailyExamples} from './theme-examples.mjs';
 
 export const themeDay=ms=>Math.floor((ms+8*3600000)/86400000);
@@ -30,7 +31,7 @@ function parse(q){
   };
   if(action==='read'){
     const {page,tab}=q;
-    if(!['latest','following','mine','channel'].includes(tab)||!positive(page)||page>1000000)bad();
+    if(!['latest','following','mine','channel','featured'].includes(tab)||!positive(page)||page>1000000)bad();
     if(tab!=='channel')return fields({page,tab});
     if(!channelId(channel))bad();
     return fields({page,tab,channel});
@@ -43,6 +44,7 @@ function parse(q){
   if(!channelId(channel)||!Number.isSafeInteger(revision)||revision<0||q.confirmed!==true||
     !channelId(requestId)&&!(typeof requestId==='string'&&/^[a-f0-9]{32}$/.test(requestId)))bad();
   Object.assign(base,{requestId,channel,revision,confirmed:true});
+  if(action==='forward'&&channelId(post)&&validTarget(q.target))return fields({post,target:q.target});
   if(action==='withdraw'&&channelId(post))return fields({post});
   if(action==='send'&&Number.isSafeInteger(q.day)&&q.publish===true)
     return fields({text:themeWords(q.text),day:q.day,publish:true});
@@ -85,6 +87,8 @@ const show=row=>({...row,mine:!!row.mine,following:!!row.following});
 
 export function createThemeStream({db,transaction,requireProfile,getLiveActor,now,isDeploymentDraining,assertCanSpeak}){
   init(db);
+  const {decorate,requestForward}=createThemeForwards(db,fail);
+  const story=row=>decorate(show(row));
   const current=db.prepare('SELECT '+channelFields+visibleChannel+' AND c.owner=?1');
   const target=db.prepare('SELECT '+channelFields+visibleChannel+' AND c.id=?2');
   const book=db.prepare('SELECT revision FROM theme_notebooks WHERE channel=?');
@@ -93,9 +97,9 @@ export function createThemeStream({db,transaction,requireProfile,getLiveActor,no
   const personal=db.prepare('SELECT '+entryFields+mineFrom+' AND e.id=?2');
   const lists={};
   for(const [tab,from] of Object.entries({latest:publicThemeEntries,following:publicThemeEntries+' AND '+fanCheck,
-    mine:mineFrom,channel:publicThemeEntries+' AND c.id=?2'})){
+    featured:publicThemeEntries+forwardFilter,mine:mineFrom,channel:publicThemeEntries+' AND c.id=?2'})){
     const offset=tab==='channel'?'?3':'?2';
-    const order=tab==='mine'?'e.rowid DESC':'e.checked DESC,e.rowid DESC';
+    const order=tab==='featured'?forwardOrder:tab==='mine'?'e.rowid DESC':'e.checked DESC,e.rowid DESC';
     lists[tab]={count:db.prepare('SELECT count(*) AS n'+from),
       query:db.prepare('SELECT '+entryFields+from+' ORDER BY '+order+' LIMIT 3 OFFSET '+offset),offset};
   }
@@ -109,7 +113,7 @@ export function createThemeStream({db,transaction,requireProfile,getLiveActor,no
       const v={...values,'?2':b.post};
       const entry=personal.get(v)||find.get(v);
       if(!entry)fail('GONE','这条推推已收起或不能查看。');
-      return {...intro,entry:show(entry)};
+      return {...intro,entry:story(entry)};
     }
     const tab=b.tab||'mine',s=lists[tab];
     if(tab==='channel'){
@@ -119,7 +123,7 @@ export function createThemeStream({db,transaction,requireProfile,getLiveActor,no
       intro.channel=show(channel);
     }
     const pages=Math.max(1,Math.ceil(s.count.get(values).n/3)),page=Math.min(pages,b.page||1);
-    const rows=s.query.all({...values,[s.offset]:(page-1)*3}).map(show);
+    const rows=s.query.all({...values,[s.offset]:(page-1)*3}).map(story);
     return {...intro,page,pages,tab,rows};
   }
 
@@ -161,6 +165,9 @@ export function createThemeStream({db,transaction,requireProfile,getLiveActor,no
         const sample=dailyExamples(own.category,day).includes(b.text);
         r.post=randomUUID();r.state=sample?'published':'waiting';
         insert.run(r.post,b.channel,day,time,sample?time:null,b.text,r.state);
+      }else if(b.action==='forward'){
+        assertCanSpeak(account,ctx.ip);
+        Object.assign(r,requestForward(b,time));
       }else{
         if(withdraw.run(b.post,b.channel).changes!==1)fail('GONE','没有可撤回的本人推推。');
         r.post=b.post;r.state='withdrawn';

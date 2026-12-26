@@ -7,7 +7,10 @@ const id=s=>typeof s==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
 const text=s=>typeof s==='string'&&/\p{L}/u.test(s)&&![...s].some(t=>/[\p{Cc}\p{Cs}\p{Cf}<>\u2028\u2029]/u.test(t))&&[...s].length<=200;
 const title=s=>typeof s==='string'&&/^[\p{Script=Han}a-zA-Z]{2,12}$/u.test(s);
 const state={waiting:'审阅中',published:'已发布',declined:'已退回',withdrawn:'已撤回'};
-const names={latest:'最新推推',following:'关注动态',mine:'我的稿件'};
+const names={featured:'推荐推推',latest:'最新推推',following:'关注动态',mine:'我的稿件'};
+const validTarget=s=>typeof s==='string'&&['official','guide'].includes(s);
+const validForward=r=>r.forward===undefined||r.state==='published'&&r.forward&&
+  validTarget(r.forward.target)&&(r.forward.state==='featured'||r.mine&&['requested','declined'].includes(r.forward.state));
 const active=r=>r.state==='published'||r.state==='waiting';
 function validStream(d,b){
  const v=d?.stream,m=v?.editor;
@@ -17,22 +20,24 @@ function validStream(d,b){
    (!r.mine||m.title===r.title&&m.number===r.number&&m.category===r.category&&m.fans===r.fans);
  if(m!==null&&(!channel(m)||!m.mine||!nat(m.revision)||!nat(m.today)||!Array.isArray(m.examples)||
    m.examples.length!==5||!m.examples.every(text)||new Set(m.examples).size!==5))return false;
- const post=r=>channel(r)&&id(r.post)&&nat(r.day)&&Object.hasOwn(state,r.state)&&
+ const post=r=>channel(r)&&validForward(r)&&id(r.post)&&nat(r.day)&&Object.hasOwn(state,r.state)&&
    (r.mine||r.state==='published')&&(active(r)?text(r.text):r.text===null);
  if(b.action==='article')return post(v.entry)&&v.entry.post===b.post;
  if(v.tab!==(b.tab||'mine')||!pos(v.pages)||v.page!==Math.min(v.pages,b.page||1)||!Array.isArray(v.rows)||
    v.rows.length>3||!v.rows.every(r=>post(r)&&(v.tab==='mine'?r.mine:r.state==='published')&&
-     (v.tab!=='following'||r.following)&&(v.tab!=='channel'||r.id===b.channel))||
+     (v.tab!=='featured'||r.forward?.state==='featured')&&(v.tab!=='following'||r.following)&&(v.tab!=='channel'||r.id===b.channel))||
    new Set(v.rows.map(r=>r.post)).size!==v.rows.length)return false;
  if(v.tab==='channel'&&(!channel(v.channel)||v.channel.id!==b.channel))return false;
  if(b.action==='read')return true;
  const x=d.receipt;
  if(!x||!id(x.post)||x.channel!==b.channel||x.scene!==b.scene||x.server!==b.server||x.action!==b.action||
    x.requestId!==b.requestId||x.revision!==b.revision+1||!nat(x.at)||typeof d.replayed!=='boolean'||
-   (b.action==='send'?!active(x):x.post!==b.post||x.state!=='withdrawn'))return false;
+   (b.action==='send'?!active(x):x.post!==b.post||(b.action==='forward'?
+     x.state!=='requested'||x.target!==b.target:x.state!=='withdrawn')))return false;
  if(d.replayed)return m?.id!==b.channel||m.revision>=x.revision;
  if(!m||m.id!==b.channel||m.revision!==x.revision)return false;
  const hit=v.rows.find(r=>r.post===x.post);
+ if(b.action==='forward')return !hit||hit.forward?.state==='requested'&&hit.forward.target===b.target;
  if(b.action==='withdraw')return !hit||hit.state==='withdrawn';
  return hit&&hit.text===b.text&&hit.day===b.day&&hit.state===x.state&&
    (x.state==='published')===m.examples.includes(b.text);
@@ -50,6 +55,26 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
  };
  const p=(s,c='atNote')=>make('p',c,s);
  const row=(c,...kids)=>{const el=make('div',c);el.append(...kids);return el;};
+ const targets={official:'盒子世界',guide:'辅导员'};
+ const report=r=>{
+  if(!r.forward)return '';
+  const {state,target}=r.forward,s=targets[target];
+  return state==='featured'?s+'转发':state==='declined'?s+'未选用':'已请求'+s+'推荐';
+ };
+ function ask(r){
+  const {area,foot}=screen('mine','请谁转发这条推推？',label(r));
+  area.append(p(r.text,'postPaper'),p('选一个对象，预览后再确认。每条推推可申请一次。','atTip'));
+  foot.append(btn('keep','先不申请',()=>article(r.post)));
+  for(const [key,title]of Object.entries(targets)){
+   foot.append(btn('ask-'+key,'@'+title,()=>confirmAsk(r,key),true));
+  }
+ }
+ function confirmAsk(r,target){
+  const {area,foot}=screen('mine','请 @'+targets[target]+' 推荐？',label(r));
+  area.append(p(r.text,'postPaper'),p('本机由主持人选稿。入选后会转发到「推荐推推」，保留你的主题名和原文。','atTip'));
+  foot.append(btn('choose','重新选择',()=>ask(r)),
+   btn('confirm','确认申请',()=>send('forward',{post:r.post,target}),true));
+ }
  const label=r=>r.title+' · '+r.number+' 号';
  const date=r=>{
   if(r.day===v.day)return '今天';
@@ -92,35 +117,37 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
     channel?channel.fans+' 位盒粉　'+(channel.mine?'我办的':channel.following?'已关注':'公开推推'):'点一条推推看全文';
   const {area,foot}=screen(tab,channel?label(channel):names[tab],sub+'　'+page+' / '+pages,false,msg);
   if(!rows.length){
-   const tips={latest:'还没有公开的推推。',following:'关注的主题号还没有动态。',mine:'稿箱里还没有推推。',channel:'这个主题号还没有公开推推。'};
-   area.append(p(tips[tab],'atCall'),p(tab==='following'?'回报名墙点开主题名，成为盒粉就能在这里追更。':
+   const tips={featured:'还没有入选的推推。',latest:'还没有公开的推推。',following:'关注的主题号还没有动态。',mine:'稿箱里还没有推推。',channel:'这个主题号还没有公开推推。'};
+   area.append(p(tips[tab],'atCall'),p(tab==='featured'?'打开自己已发布的推推，点「请求推荐」，向盒子世界或辅导员提出申请。':tab==='following'?'回报名墙点开主题名，成为盒粉就能在这里追更。':
     m?'想分享一个小发现吗？点左边的「发推推」。':'在报名墙上开通主题号，确认报名后就能写推推。','thTip'));
   }
   rows.forEach((r,i)=>{
    const line=btn('row-'+i,'',()=>article(r.post),false,'postLine');
-   const hint=mine?state[r.state]:r.mine?'我办的':r.following?'已关注':'查看 ›';
+   const hint=report(r)||(mine?state[r.state]:r.mine?'我办的':r.following?'已关注':'查看 ›');
    line.append(make('b','',label(r)),make('span','',date(r)+'　'+hint),make('small','',r.text||'正文已清除'));
    line.setAttribute('aria-label',[label(r),date(r),hint,r.text||'正文已清除'].join('，'));area.append(line);
   });
   if(page>1)foot.append(btn('prev','上一页',()=>list(tab,page-1,channel?.id)));
   if(page<pages)foot.append(btn('next','下一页',()=>list(tab,page+1,channel?.id)));
   foot.append(btn('refresh','刷新',again));
+  if(tab!=='featured')foot.append(btn('featured','推荐推推',()=>list('featured'),!mine));
   if(mine&&m)foot.append(btn('new','写一条',()=>write(),true));
  }
  function article(post){
   fetchPage({action:'article',post},()=>{
    const r=v.entry;
-   const {area,foot}=screen(where.tab,label(r),date(r)+'　'+state[r.state]+'　'+
+   const {area,foot}=screen(where.tab,label(r),date(r)+'　'+(report(r)||state[r.state])+'　'+
     (r.mine?'我的推推':r.following?'已关注':r.fans+' 位盒粉'));
    area.append(p(r.text||'正文已清除。','postPaper'));
    if(r.state==='waiting')area.append(p('审阅通过前，其他读者看不到这段文字。','atTip'));
    foot.append(btn('return','回列表',again));
    if(where.tab!=='channel')foot.append(btn('channel','看这个主题号',()=>list('channel',1,r.id)));
+   if(r.mine&&r.state==='published'&&!r.forward)foot.append(btn('forward','请求推荐',()=>ask(r),true));
    if(r.mine&&active(r))foot.append(btn('withdraw','撤回推推',()=>confirmRemove(r)));
   });
  }
  function confirmRemove(r){
-  const {area,foot}=screen('mine','确认撤回这条推推？','撤回会清除正文，已发布的推推将不再计数。');
+  const {area,foot}=screen('mine','确认撤回这条推推？','撤回会清除正文和推荐记录，已发布的推推将不再计数。');
   area.append(p(r.text,'postPaper'));
   foot.append(btn('keep','先不撤回',()=>article(r.post)),
    btn('confirm','确认撤回',()=>send('withdraw',{post:r.post}),true));
@@ -184,7 +211,7 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   const known=String(code).startsWith('THEMEPOST_')||error?.status>=400&&error?.status<500;
   const retry=!known&&writeOp;
   if(!retry)pending=null;
-  const hints={THEMEPOST_TEXT:'请写一行纯文字，避开个人信息和网址。',THEMEPOST_GONE:'这条推推或主题号暂时无法查看。',
+  const hints={THEMEPOST_FORWARD:'只能为本人已公开、没有申请过的推推请求推荐。',THEMEPOST_TEXT:'请写一行纯文字，避开个人信息和网址。',THEMEPOST_GONE:'这条推推或主题号暂时无法查看。',
    THEMEPOST_DAY:'已过零点，请重新核对今天的推推。',THEMEPOST_STALE:'稿件已有变化，请重新核对。',
    THEMEPOST_COPY:'今天已经发过这段文字。',THEMEPOST_OWNER:'请核对当前主题号。',THEMEPOST_ROOM:'请回当前站台重试。',
    MODERATION_MUTED:'暂时不能发言。'};
@@ -205,7 +232,8 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
    busy=false;v=d.stream;pending=null;
    if(!writeOp){next();return;}
    draft=null;
-   const msg=d.replayed?'已核对原单，以下是最新记录。':d.receipt.state==='published'?'已发布主题推推。':
+   const msg=d.replayed?'已核对原单，以下是最新记录。':d.receipt.state==='requested'?'已向'+targets[body.target]+'请求推荐。':
+    d.receipt.state==='published'?'已发布主题推推。':
     d.receipt.state==='waiting'?'已送审，暂时只有你能看到。':'已撤回，正文已清除。';
    show(msg);
   }catch(e){

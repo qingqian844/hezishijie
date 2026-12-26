@@ -2038,3 +2038,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 写入传 channel、revision、requestId、confirmed 为 true。send 另传服务端读到的 day、text 和 publish 为 true。作者与当天主题号相符、文本符合要求后才可写入。同一主题号同日不能重复递交仍在审阅或已发布的同一段文字。withdraw 只加本人 post，撤回后清除原文。原单重放会返回原回单和最新稿箱。
 - theme_notebooks 记录每个主题号的版本。theme_entries 存投稿日、正文和审核状态。按投稿日统计已发布推推，按通过时间排列公开推推。theme_stream_actions 只存操作摘要和回单，不另存正文。键入的文字只在本人确认后送出。
 - 在本机测试存档使用 `node scripts/review-theme-stream.mjs <本机存档> list` 查待审稿号。用 `preview <稿号> <站点外新文件.txt>` 审阅主题、笔名和内容。用 `approve <稿号>` 发布，或 `reject <稿号>` 退回。撤回或停办后不再允许审阅通过。
+
+### 主题推推转发（第 652 批）
+
+- 使用 `POST /api/tuitui/theme-posts/action`。action 为 read 且 tab 为 featured 时，只返回当前角色能看的已转发推推，分页前过滤屏蔽关系。原文的 forward 只返回 target 和 state。featured 对可读者公开，requested 和 declined 只向作者展示。没有申请或撤回后省略该字段。
+- action 为 forward 时沿用 channel、revision、confirmed 和 requestId，另传 post 与 target（official 或 guide）。只接受已发布的本人稿件，一稿最多一份申请。回单状态 requested 表示已经申请。重复请求按原单查验，页面读取当前稿件状态。
+- theme_forwards 以原稿号为主键，保存对象、状态、申请与处理时间。只引用原稿，无正文副本。撤回或停办后变为 closed，不进入推荐列表。新申请和主持人处理均推进稿箱版本。
+- 本机主持人用 `node scripts/review-theme-forward.mjs <本机存档> list` 查申请。用 `preview <稿号> <站点外新文件.txt>` 核对申请对象、主题号和原文。用 `feature <稿号>` 确认推荐，或用 `decline <稿号>` 结束本次申请。

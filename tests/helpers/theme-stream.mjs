@@ -10,7 +10,7 @@ export function streamSession(t){
   const form=(p,fields)=>{
     const {editor,day}=timeline(p);
     return {...base(p,'send'),requestId:randomUUID(),confirmed:true,channel:editor.id,revision:editor.revision,
-      ...(fields.action==='withdraw'?{}:{day,publish:true}),...fields};
+      ...(fields.action?{}:{day,publish:true}),...fields};
   };
   const sendPost=(p,text)=>submit(p,form(p,{text})).receipt.post;
   const sample=(p,index=0)=>sendPost(p,timeline(p).editor.examples[index]);
