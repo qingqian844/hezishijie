@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linecap="round" stroke-linejoin="round">
+<title>恐龙宝宝 · 正面 · 本机补绘</title>
+<defs>
+ <radialGradient id="shell" cx=".6" cy=".18" r=".84"><stop stop-color="#d5fc84"/><stop offset=".46" stop-color="#77de88"/><stop offset=".8" stop-color="#2db78b"/><stop offset="1" stop-color="#169178"/></radialGradient>
+ <linearGradient id="nose" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffb9"/><stop offset=".65" stop-color="#ffe47d"/><stop offset="1" stop-color="#ecaa49"/></linearGradient>
+ <linearGradient id="orange" x1=".3" y1="0" x2=".4" y2="1"><stop stop-color="#ffe671"/><stop offset=".48" stop-color="#ff9147"/><stop offset="1" stop-color="#ee5b44"/></linearGradient>
+</defs>
+<path d="M49 23 Q58 -10 70 12 L75 23Z" fill="url(#orange)" stroke="#793e24" stroke-width="2.6"/>
+<path d="M12 66 Q9 75 18 79 Q59 88 106 78 Q114 76 110 65 Q58 56 12 66Z" fill="#1c886e" stroke="#1a5b54" stroke-width="2.7"/>
+<path d="M12 65 Q11 37 32 25 C51 14 78 14 94 25 Q112 38 112 65 Q115 75 98 77 Q62 68 26 77 Q8 77 12 65Z" fill="url(#shell)" stroke="#1a5b54" stroke-width="2.7"/>
+<path d="M22 43 Q29 25 47 24" fill="none" stroke="#e7ffa4" stroke-width="3.5"/>
+<ellipse cx="19" cy="50" rx="4.5" ry="4.5" fill="#239c78" stroke="none"/>
+<ellipse cx="25" cy="40" rx="3" ry="3" fill="#239c78" stroke="none"/>
+<ellipse cx="101" cy="46" rx="4.5" ry="4.5" fill="#239c78" stroke="none"/>
+<ellipse cx="105" cy="55" rx="3" ry="3" fill="#239c78" stroke="none"/>
+<path d="M17 68 Q61 59 107 68" fill="none" stroke="#67e1aa" stroke-width="3"/>
+<ellipse cx="40" cy="43" rx="9.4" ry="12" fill="#fffcea" stroke="none"/><ellipse cx="40" cy="43.6" rx="7.4" ry="10.2" fill="#193b42" stroke="none"/><ellipse cx="38.8" cy="40" rx="2.8" ry="2.8" fill="white" stroke="none"/><ellipse cx="42.4" cy="48" rx="1.35" ry="1.35" fill="#98ebff" stroke="none"/>
+<ellipse cx="84" cy="43" rx="9.4" ry="12" fill="#fffcea" stroke="none"/><ellipse cx="84" cy="43.6" rx="7.4" ry="10.2" fill="#193b42" stroke="none"/><ellipse cx="82.8" cy="40" rx="2.8" ry="2.8" fill="white" stroke="none"/><ellipse cx="86.4" cy="48" rx="1.35" ry="1.35" fill="#98ebff" stroke="none"/>
+<ellipse cx="27" cy="57" rx="6.5" ry="3.8" fill="#f88769" stroke="none"/>
+<ellipse cx="97" cy="57" rx="6.5" ry="3.8" fill="#f88769" stroke="none"/>
+<path d="M32 61 C33 45 91 45 92 61 Q97 77 62 74 Q27 77 32 61Z" fill="url(#nose)" stroke="#734f26" stroke-width="2.5"/>
+<ellipse cx="54" cy="59" rx="2.5" ry="3" fill="#764527" stroke="none"/>
+<ellipse cx="69" cy="58" rx="2.4" ry="2.9" fill="#764527" stroke="none"/>
+<path d="M42 65 Q61 75 82 65" fill="none" stroke="#713e22" stroke-width="2.4"/>
+<path d="M42 66 L54 69 Q49 84 42 66Z" fill="#ffffee" stroke="#714521" stroke-width="1.7"/>
+<path d="M69 69 L81 66 Q75 84 69 69Z" fill="#ffffee" stroke="#714521" stroke-width="1.7"/>
+</svg>

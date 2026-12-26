@@ -1741,3 +1741,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
   1. `node scripts/review-cute-home.mjs "$DB" list` 列出尚未公布的轮次、编号和当前评定。
   2. 截稿后逐件评选。`node scripts/review-cute-home.mjs "$DB" first "$NUMBER"` 评为一等。二等、三等和合规参与分别用 second、third、participant。公布前可以重新评定。仅对不合规作品用 reject，立即清图并取消本轮资格，不能恢复。
   3. 全部评完复查 list，再用 `node scripts/review-cute-home.mjs "$DB" publish "$PERIOD"` 公布该轮。公布后评定固定。玩家点刷新，选相应期次领取。锁门或撤下图稿不再影响已公布的领奖记录。
+
+### 中央车站恐龙宝宝（第 604 批）
+
+- GET /api/station-dino 和 POST /api/station-dino/action 采用限时盒帽篮的 station、receipt、replayed 结构。在线角色需在中央车站，票据绑定角色、登录、站台、活动、状态和开始时间。station.event 为 station-dino。每年北京时间 10 月 13 日零点起连续 48 小时共用同一场，14 日不重置。周年时间优先于重温。
+- POST 只接受 action、confirmed=true、requestId、ticket、windowStart。start 在场外使用空开始时间，确认后获得 48 小时个人重温。claim 提交当前场次开始的毫秒数，结束时刻起旧场次失效。跨场核对原单仍须匹配原动作、票据和开始时间。station_dinos 与八一、六月和七月活动分别记账。
+- 首次领取写入 10266（恐龙宝宝、0、Infinity、dino-baby-v1），保留穿戴，不扣款。已有该编号沿用原记录，changed 为 false。konglong 可同时保有。寄售占用、背包已满和更新暂停时不消耗未领资格。

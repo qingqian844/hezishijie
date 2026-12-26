@@ -1,20 +1,28 @@
 (function(root){
   'use strict';
-  const span=600000,day=86400000,zone=8*3600000;
+  const day=86400000,zone=8*3600000;
+  const hats={
+    august:{event:'station-basket',tab:'八一 · 五角星帽',names:['10044'],name:'五角星帽',
+      date:'八月一日',month:8,first:1,heading:'八一小篮筐',line:'我是一个兵！',caption:'中央车站 · 八一纪念',offer:'车站里的小篮筐'},
+    june:{event:'station-game-hat',tab:'六月 · 欢乐游戏帽',names:['10213','happy_game'],name:'欢乐游戏帽',
+      date:'六月二日',month:6,first:2,heading:'欢乐游戏帽',line:'我的世界，欢乐游戏！',caption:'六月二日 · 领取记录',offer:'六月的绝版盒帽'},
+    dino:{event:'station-dino',tab:'十月 · 恐龙宝宝',names:['10266'],name:'恐龙宝宝',
+      date:'10 月 13 — 14 日',month:10,first:13,heading:'恐龙宝宝',line:'帽子图案为本机补绘',caption:'十月萌趣 · 领取记录',offer:'两天的恐龙宝宝'}
+  };
   const midnight=t=>Math.floor((t+zone)/day)*day-zone;
   const stamp=t=>new Date(t+zone).toISOString().slice(0,16).replace('T',' ');
   const valid=t=>Number.isSafeInteger(t)&&t>=0&&t<8e15;
   const ticket=v=>typeof v==='string'&&/^[0-9a-f]{32}$/.test(v);
   // Use the station clock for the featured date. Changing tabs always
-  // re-reads that event and never opens or extends its ten-minute window.
-  function show(june,automatic=false){
+  // re-reads that event and never opens or extends a timed window.
+  function show(key,automatic=false){
     root.BoxSceneCounter?.close();
-    const event=june?'station-game-hat':'station-basket';
-    const names=june?['10213','happy_game']:['10044'];
-    const name=june?'欢乐游戏帽':'五角星帽',date=june?'六月二日':'八月一日';
+    const {event,names,name,date,month,first,heading,line,caption,offer}=hats[key];
+    const dino=key==='dino',span=dino?2*day:600000;
     function annual(t){
       const d=new Date(t+zone);
-      return d.getUTCMonth()===(june?5:7)&&d.getUTCDate()===(june?2:1)?midnight(t)+16*3600000:null;
+      if(d.getUTCMonth()+1!==month||d.getUTCDate()<first||d.getUTCDate()>first+(dino?1:0))return null;
+      return Date.UTC(d.getUTCFullYear(),month-1,first,dino?0:16)-zone;
     }
     function inWindow(mode,start,time){
       const original=annual(time);
@@ -55,18 +63,19 @@
       if(automatic){
         automatic=false;
         const today=new Date(t+zone);
-        if(today.getUTCMonth()===5&&today.getUTCDate()===2)return show(true);
+        if(today.getUTCMonth()===5&&today.getUTCDate()===2)return show('june');
+        if(today.getUTCMonth()===9&&[13,14].includes(today.getUTCDate()))return show('dino');
       }
-      $('title').textContent=june?'中央车站 · 欢乐游戏帽':'中央车站 · 八一小篮筐';
+      $('title').textContent='中央车站 · '+heading;
       $('list').setAttribute('aria-label',name);
       if(!clocks.has(source))clocks.set(source,ms());
-      const card=el('div',null,june?'badge june':'badge'),right=el('div',null,'ticket');
+      const card=el('div',null,key==='august'?'badge':'badge '+key),right=el('div',null,'ticket');
       const hat=el('span',null,'hat');
-      card.append(el('b',date),hat,el('strong',name),el('small',june?'我的世界，欢乐游戏！':'我是一个兵！'));
+      card.append(el('b',date),hat,el('strong',name),el('small',line));
       list.append(card,right);
       const action=(kind,text,hint)=>check(text,{action:kind,ticket:d.ticket,windowStart:d.windowStart,confirmed:true},hint);
       if(d.claim){
-        right.append(el('h2',june?'六月二日 · 领取记录':'中央车站 · 八一纪念'),el('strong',(d.claim.changed?'已领到':'已经拥有')+name,'paid'),
+        right.append(el('h2',caption),el('strong',(d.claim.changed?'已领到':'已经拥有')+name,'paid'),
           el('p',stamp(d.claim.at)+(d.claim.mode==='original'?' · 限时场':' · 重温场')));
         button(right,'去背包试戴',()=>go(d.claim.itemId,'stationBasket',true),'accept');
         note((replayed?'原收据　·　':'')+(d.claim.changed?name+'已放进背包。点盒帽图标，给自己换上吧！':'保留已有的帽子，未重复发放。'));
@@ -74,8 +83,11 @@
         right.append(el('h2','这场重温已结束'),el('strong','明天再来','expired'),el('p','可重新开始　'+stamp(d.retryAt)));
         note('这次没有领到帽子，明天还可以再试。');
       }else if(d.mode==='ready'){
-        right.append(el('h2',june?'六月的绝版盒帽':'车站里的小篮筐'),el('p',(june?'6 月 2 日':'8 月 1 日')+'　16:00 – 16:10'),el('p','错过了？现在也能重温十分钟。'));
-        button(right,'开始十分钟重温',()=>action('start','现在开始 10 分钟的领取倒计时吗？','离开车站也会继续计时。错过后，明天还能再试。'),'accept');
+        const when=dino?'10 月 13 日至 14 日':month+' 月 '+first+' 日　16:00 – 16:10';
+        right.append(el('h2',offer),el('p',when),el('p',dino?'错过了？本机可以重温 48 小时。':'错过了？现在也能重温十分钟。'));
+        button(right,dino?'开始两天重温':'开始十分钟重温',
+          ()=>action('start','现在开始 '+(dino?'48 小时':'10 分钟')+'的领取倒计时吗？',
+            dino?'从确认起计时，离开车站也继续计时。':'离开车站也会继续计时。错过后，明天还能再试。'),'accept');
         note('确认重温才开始计时。记得在倒计时结束前，点这里领取帽子。');
       }else{
         const clock=el('strong',null,'digits');clock.setAttribute('role','timer');
@@ -85,7 +97,9 @@
         const tick=()=>{
           if(!clock.isConnected)return;
           const remaining=Math.max(0,Math.ceil((d.windowEnd-t-(ms()-clocks.get(source)))/1000));
-          clock.textContent=[Math.floor(remaining/60),remaining%60].map(n=>String(n).padStart(2,'0')).join(' : ');
+          const parts=[Math.floor(remaining/60)%60,remaining%60];
+          if(dino)parts.unshift(Math.floor(remaining/3600));
+          clock.textContent=parts.map(n=>String(n).padStart(2,'0')).join(' : ');
           if(remaining===0){take.disabled=true;note('本场结束，刷新篮筐查看领取记录。');}
           else root.setTimeout(tick,Math.min(1000,remaining*1000));
         };
@@ -96,11 +110,13 @@
       if(edge&&!d.claim&&root.setTimeout){
         root.setTimeout(()=>{if(right.isConnected)refresh();},Math.max(0,edge-t-(ms()-clocks.get(source))+50));
       }
-      button(nav,june?'八一 · 五角星帽':'六月 · 欢乐游戏帽',()=>show(!june),'swap');
+      for(const other of Object.keys(hats)){
+        if(other!==key)button(nav,hats[other].tab,()=>show(other),'swap');
+      }
       button(nav,'刷新篮筐',()=>refresh(),'quiet');
       button(nav,'返回车站',()=>go(),'quiet');
     }
     root.BoxCounter({path:'/api/'+event,draw,verify,watch:p=>p.inventory?.caps,changes:(_,b)=>b.action==='claim'});
   }
-  show(false,true);
+  show('august',true);
 })(window);

@@ -703,10 +703,10 @@ test('四支代表队队帽 · 每队五角度、八个方向均贴住盒盖，�
   assert.equal(unique.size,20);
 });
 
-test('八一五角星帽 · 背包、场景八方向共用盒盖锚点，不套用正面图',async()=>{
+test('车站五角星帽和恐龙宝宝 · 背包、场景八方向共用盒盖锚点，图样各自独立',async()=>{
   const unique=new Set();
-  for(const id of ['10044']){
-    const e=setup({caps:[[id,'五角星帽',0,'Infinity','basket-v1']]},{hat:'default'},true);await settle();
+  for(const [id,name,mark] of [['10044','五角星帽','basket-v1'],['10266','恐龙宝宝','dino-baby-v1']]){
+    const e=setup({caps:[[id,name,0,'Infinity',mark]]},{hat:'default'},true);await settle();
     assert.equal(e.api.locateHat([id]),true);
     for(let d=0;d<8;d++){
       const hat=e.api.describeHat(id,d),[x,y]=e.api.describeHat('10353',d).headAnchor.target;
@@ -718,7 +718,7 @@ test('八一五角星帽 · 背包、场景八方向共用盒盖锚点，不套�
       unique.add(svg.replace(/<title>.*?<\/title>/,''));
     }
   }
-  assert.equal(unique.size,5);
+  assert.equal(unique.size,10);
 });
 
 test('金字塔八月专场 · 两顶盒帽均能从背包选择，八个朝向沿用盒盖接触点',async()=>{

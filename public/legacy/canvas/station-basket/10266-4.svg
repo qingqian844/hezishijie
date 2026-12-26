@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linecap="round" stroke-linejoin="round">
+<title>恐龙宝宝 · 背面 · 本机补绘</title>
+<defs>
+ <radialGradient id="shell" cx=".6" cy=".18" r=".84"><stop stop-color="#d5fc84"/><stop offset=".46" stop-color="#77de88"/><stop offset=".8" stop-color="#2db78b"/><stop offset="1" stop-color="#169178"/></radialGradient>
+ <linearGradient id="nose" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffb9"/><stop offset=".65" stop-color="#ffe47d"/><stop offset="1" stop-color="#ecaa49"/></linearGradient>
+ <linearGradient id="orange" x1=".3" y1="0" x2=".4" y2="1"><stop stop-color="#ffe671"/><stop offset=".48" stop-color="#ff9147"/><stop offset="1" stop-color="#ee5b44"/></linearGradient>
+</defs>
+<path d="M12 66 Q9 75 18 79 Q59 88 106 78 Q114 76 110 65 Q58 56 12 66Z" fill="#1c886e" stroke="#1a5b54" stroke-width="2.7"/>
+<path d="M12 66 Q11 18 62 18 Q113 17 112 66 Q115 75 100 77 Q66 71 23 77 Q9 76 12 66Z" fill="url(#shell)" stroke="#1a5b54" stroke-width="2.7"/>
+<path d="M20 46 Q26 27 44 25" fill="none" stroke="#e7ffa4" stroke-width="3.5"/>
+<ellipse cx="37" cy="37" rx="4.5" ry="4.5" fill="#239c78" stroke="none"/>
+<ellipse cx="29" cy="47" rx="3" ry="3" fill="#239c78" stroke="none"/>
+<ellipse cx="91" cy="48" rx="4.5" ry="4.5" fill="#239c78" stroke="none"/>
+<ellipse cx="82" cy="34" rx="3" ry="3" fill="#239c78" stroke="none"/>
+<path d="M17 68 Q61 59 107 68" fill="none" stroke="#67e1aa" stroke-width="3"/>
+<path d="M49 29 Q48 14 62 6 Q76 14 75 29L62 38Z" fill="url(#orange)" stroke="#793e24" stroke-width="2.6"/>
+<path d="M49 47 Q49 34 62 25 Q75 33 75 47L62 55Z" fill="url(#orange)" stroke="#793e24" stroke-width="2.6"/>
+<path d="M52 61 Q50 51 62 44 Q74 53 72 61L62 65Z" fill="url(#orange)" stroke="#793e24" stroke-width="2.6"/>
+<path d="M19 69 Q62 65 105 69" fill="none" stroke="#0e816e" stroke-width="2.2"/>
+<path d="M25 75 Q62 71 99 75" fill="none" stroke="#ffda7d" stroke-width="3.6"/>
+</svg>

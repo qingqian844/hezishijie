@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linecap="round" stroke-linejoin="round">
+<title>恐龙宝宝 · 右后 · 本机补绘</title>
+<defs>
+ <radialGradient id="shell" cx=".6" cy=".18" r=".84"><stop stop-color="#d5fc84"/><stop offset=".46" stop-color="#77de88"/><stop offset=".8" stop-color="#2db78b"/><stop offset="1" stop-color="#169178"/></radialGradient>
+ <linearGradient id="nose" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffb9"/><stop offset=".65" stop-color="#ffe47d"/><stop offset="1" stop-color="#ecaa49"/></linearGradient>
+ <linearGradient id="orange" x1=".3" y1="0" x2=".4" y2="1"><stop stop-color="#ffe671"/><stop offset=".48" stop-color="#ff9147"/><stop offset="1" stop-color="#ee5b44"/></linearGradient>
+</defs>
+<path d="M16 48 Q-3 38 17 32 Q10 14 35 21 Q47 -4 54 20 Q81 -3 74 24Z" fill="url(#orange)" stroke="#793e24" stroke-width="2.6"/>
+<path d="M20 63 Q7 61 5 53 Q1 76 24 74Z" fill="#2db18a" stroke="#1a5b54" stroke-width="2.7"/>
+<path d="M12 66 Q9 75 18 79 Q59 88 106 78 Q114 76 110 65 Q58 56 12 66Z" fill="#1c886e" stroke="#1a5b54" stroke-width="2.7"/>
+<path d="M12 62 Q12 32 38 22 C67 9 106 21 110 54 L111 68 Q111 75 100 77 Q61 72 23 77 Q9 77 12 62Z" fill="url(#shell)" stroke="#1a5b54" stroke-width="2.7"/>
+<path d="M40 27 Q69 16 86 29" fill="none" stroke="#e7ffa4" stroke-width="3.5"/>
+<ellipse cx="77" cy="33" rx="4.5" ry="4.5" fill="#239c78" stroke="none"/>
+<ellipse cx="88" cy="42" rx="3" ry="3" fill="#239c78" stroke="none"/>
+<ellipse cx="72" cy="47" rx="4.5" ry="4.5" fill="#239c78" stroke="none"/>
+<ellipse cx="29" cy="63" rx="3" ry="3" fill="#239c78" stroke="none"/>
+<path d="M17 68 Q61 59 107 68" fill="none" stroke="#67e1aa" stroke-width="3"/>
+<path d="M105 46 Q118 43 116 53 Q115 63 105 64Z" fill="url(#nose)" stroke="#734f26" stroke-width="2.3"/>
+<path d="M33 40 Q13 35 21 15 Q43 18 43 32Z" fill="url(#orange)" stroke="#793e24" stroke-width="2.6"/>
+<path d="M28 55 Q10 49 12 33 Q29 34 36 47Z" fill="url(#orange)" stroke="#793e24" stroke-width="2.6"/>
+<path d="M26 68 Q10 64 13 52 Q27 54 32 64Z" fill="url(#orange)" stroke="#793e24" stroke-width="2.6"/>
+<path d="M19 69 Q62 65 105 69" fill="none" stroke="#0e816e" stroke-width="2.2"/>
+<path d="M25 75 Q62 71 99 75" fill="none" stroke="#ffda7d" stroke-width="3.6"/>
+</svg>

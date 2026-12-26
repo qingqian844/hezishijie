@@ -29,3 +29,16 @@ main{width:756px;height:474px;grid-template-rows:53px minmax(0,1fr) 44px 52px 23
 .june small{margin-top:4px}
 .june+.ticket .digits{background:#c5f6e5;color:#06586a}
 #nav .swap{background:linear-gradient(#fffdcf,#ffcb60);color:#693417;min-width:172px}
+.badge.dino{
+  position:relative;isolation:isolate;overflow:hidden;
+  background:repeating-conic-gradient(from 4deg at 50% 52%,#fff6a505 0deg 12deg,#fffaa31e 12deg 24deg),radial-gradient(ellipse,#d8ffa1 12%,#58b159 56%,#267348 90%);
+  color:#fffae1;text-shadow:0 2px #0e613b
+}
+.badge.dino:before{content:"";position:absolute;z-index:-1;inset:7px;border:2px dashed #feffc7;border-radius:14px 0 0 14px}
+.dino b{font-size:17px;letter-spacing:1px;padding:3px 10px;border-radius:16px;background:#145d45}
+.dino .hat{background-image:url(10266-1.svg);width:163px;height:119px;transform:rotate(-5deg);filter:drop-shadow(0 4px 1px #164d2866)}
+.dino strong{color:#fff5a4;letter-spacing:2px}
+.dino small{font-size:14px;margin-top:5px}
+.dino+.ticket .digits{font-size:36px;background:#e6f7c6;color:#245f38}
+#nav .swap{min-width:151px;padding:0 12px;font-size:16px}
+#nav{gap:9px}

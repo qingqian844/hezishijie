@@ -1,19 +1,20 @@
-// Three independent ten-minute giveaways at the central station. Their live
+// Independent timed giveaways at the central station. Their live
 // dates, rewards, tickets and stored receipts never cross over.
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 
-const day=86400000,zone=8*3600000,span=600000;
+const day=86400000,zone=8*3600000;
 const midnight=t=>Math.floor((t+zone)/day)*day-zone;
 const fields=['action','confirmed','requestId','ticket','windowStart'];
 
 
 export function createStationWindow({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining},
-    {event,month,date,taken,summary=()=>({}),grant}){
+    {event,month,date,hour=16,span=600000,taken,summary=()=>({}),grant}){
   const events=new Map([
     ['station-trial',['station_trials','STATION_TRIAL_']],
     ['station-basket',['station_baskets','STATION_BASKET_']],
-    ['station-game-hat',['station_game_hats','STATION_GAME_HAT_']]
+    ['station-game-hat',['station_game_hats','STATION_GAME_HAT_']],
+    ['station-dino',['station_dinos','STATION_DINO_']]
   ]);
   if(!events.has(event))throw Error('车站活动尚未登记');
   const [table,prefix]=events.get(event);
@@ -32,11 +33,11 @@ export function createStationWindow({db,now,transaction,requireProfile,getLiveAc
   function state({account,scene,server},time,ctx){
     const claim=getClaim(account),opening=read(recent.get(account));
     const dayStart=midnight(time),d=new Date(time+zone);
-    const anniversary=d.getUTCMonth()+1===month&&d.getUTCDate()===date?dayStart+16*3600000:null;
+    const anniversary=Date.UTC(d.getUTCFullYear(),month-1,date,hour)-zone;
     const info=summary(account,claim);
     let mode='ready',windowStart=null;
     if(claim)mode='claimed';
-    else if(anniversary!==null&&time>=anniversary&&time<anniversary+span){
+    else if(time>=anniversary&&time<anniversary+span){
       mode='original';windowStart=anniversary;
     }else if(opening&&time>=opening.at&&time<opening.at+span){
       mode='replay';windowStart=opening.at;

@@ -1354,7 +1354,7 @@
     }
     if(rule==='stationBasket'||rule==='envoy'&&['10254','10190','10080','10271','10273','10355'].includes(v)){
       const envoy=rule==='envoy';
-      if(!envoy&&(!['10044','10213','happy_game'].includes(v)||scene!=='1')||!journeyActor(target,envoy)||
+      if(!envoy&&(!['10044','10213','happy_game','10266'].includes(v)||scene!=='1')||!journeyActor(target,envoy)||
          !(envoy?onEnvoyPage():$('#game2 iframe')?.getAttribute('src')===stationBasketUrl)||
          !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
       return locatePurchasedHat(v);
@@ -3487,7 +3487,7 @@
   }
   const stationTreeUrl='canvas/station-tree/index.html?v=video-535';
   const giftCastleUrl='canvas/gift-castle/index.html?v=video-600';
-  const stationBasketUrl='canvas/station-basket/index.html?v=video-597';
+  const stationBasketUrl='canvas/station-basket/index.html?v=video-604';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-546';
   const cupidUrl='canvas/cupid/index.html?v=video-483';
   function openCupid(){
