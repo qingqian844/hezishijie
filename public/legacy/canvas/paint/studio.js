@@ -166,6 +166,9 @@
           ...(body?{body,method:'POST'}:{}),signal:lifetime.signal,adoptProfile:false
         });
         if(!active(r)||r.channel!==channel){show('场景已变化，请重新打开。',true);return;}
+        if(topics&&!topics.matches(r,body,filter)){
+          show('未能核对这篇故事或投稿栏目，请重新查看。',true);return;
+        }
         if(painting&&!princessReply(r,body)){
           show('十月画赛记录不符，请在我的作品中核对。',true);return;
         }
@@ -302,7 +305,9 @@
         }
         perform(lastBody.body,r=>{
           if(designing||gratitude){$('hatName').value='';designing=false;gratitude=null;}
-          drawingFor=null;lastBody=null;honorWall=false;mine=true;page=1;filter=topic;afterSubmission?.(r.work);view(r.work,!r.replayed);
+          drawingFor=null;lastBody=null;honorWall=false;mine=true;page=1;
+          filter=topics?(r.work.content.topic||''):topic;
+          afterSubmission?.(r.work);view(r.work,!r.replayed);
           if(r.replayed)show('已查回原投稿，没有重复投递。');
         });
       });
@@ -456,7 +461,8 @@
     $('return').onclick=()=>list(mine,page,filter,honorWall);$('submit').onclick=submit;
     root.addEventListener('keydown',key);root.addEventListener('pagehide',close,{once:true});
     go('edit');
-    if(location.hash==='#gallery')list(false);
+    if(topics?.read)list(false,1,topics.read);
+    else if(location.hash==='#gallery')list(false);
     return {show,confirmAction,springWall:()=>list(false,1,'spring'),locked:()=>closed||pending||!!onConfirm||screen!=='edit'};
   };
 })(window);

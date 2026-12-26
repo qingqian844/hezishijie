@@ -201,6 +201,16 @@ test('五个旧刊头日期直达对应原报，三个征文报期专属按钮�
   seeds.hidden=false;seeds.click();assert.equal(sent.length,12);
   assert.deepEqual({...sent.at(-1).data,target:{...sent.at(-1).data.target}},{type:'box-world:news-seeds',target:owner});
   assert.equal(sent.at(-1).origin,location.origin);
+  const autumn=element('newsAutumn');assert.equal(autumn.hidden,false);
+  for(const [id,intent]of [['newsReadAutumn','read'],['newsWriteAutumn','write']]){
+    const before=sent.length,go=element(id);
+    links[0].click({preventDefault(){}});go.click();element('historyReaderClose').click();
+    autumn.hidden=true;go.click();assert.equal(sent.length,before);
+    autumn.hidden=false;go.click();assert.equal(sent.length,before+1);
+    const {data,origin}=sent.at(-1);
+    assert.equal(origin,location.origin);
+    assert.deepEqual({...data,target:{...data.target}},{type:'box-world:story-prompt',topic:'gratitude',intent,issue:'20121107',target:owner});
+  }
   const banner=element('newsWings');
   const guide=element('newsGuide'),count=sent.length;
   links[0].click({preventDefault(){}});guide.click();element('historyReaderClose').click();

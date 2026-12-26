@@ -800,7 +800,7 @@ test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋�
    assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
    send();assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();
-   assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-634#'+topic);
+   assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-640#'+topic);
    assert.equal(e.requests.length,1);
  }
 });
@@ -945,7 +945,7 @@ test('盒报 · 仅第 45 期能开启万题寻兔，返回牛盒榜、答题、
   open();open();assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
   e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();assert.equal(scope.frame().src,trip);
   for(const [src,rule,destination,out] of [[file,'bulls','moon',trip],[trip,'moon','board',file],
-    [trip,'moon','story','canvas/paint/story.html?v=video-634#moon']]){
+    [trip,'moon','story','canvas/paint/story.html?v=video-640#moon']]){
     const x=sagaRoute(src,'book',rule);
     x.send('answer');x.send(destination,{server:2});x.send(destination,{scene:'4'});x.send(destination,{account:'other'});
     assert.equal(x.scope.frame(),x.frame);x.send(destination);assert.equal(x.e.requests.length,1);
@@ -2973,7 +2973,7 @@ test('开学季 · 从当前话题只定位本人已有的两顶帽和两种魔�
 });
 
 test('小记者 · 书屋和推推核对当前页面、角色与站台，只能定位已持有的专属盒帽',async()=>{
- const book='canvas/paint/story.html?v=video-634',push='canvas/moodnote/index.html?v=video-634';
+ const book='canvas/paint/story.html?v=video-640',push='canvas/moodnote/index.html?v=video-634';
  for(const [src,room,ok]of [[book,'book',true],[book+'#junior','book',true],[book,'7',false],
     [push+'#junior','7',true],[push,'book',true],[push.replace(/\d+$/,'632'),'7',false],[book.replace(/\d+$/,'498'),'book',false]]){
   const {e,scope,frame,send}=sagaRoute(src,room,'junior'),seen=[];
@@ -2988,7 +2988,7 @@ test('小记者 · 书屋和推推核对当前页面、角色与站台，只能�
 });
 
 test('小记者 · 书屋复赛直达推推专题，从推推回到书屋不会进入旧拍照分享活动',async()=>{
- const book='canvas/paint/story.html?v=video-634',push='canvas/moodnote/index.html?v=video-634';
+ const book='canvas/paint/story.html?v=video-640',push='canvas/moodnote/index.html?v=video-634';
  for(const [from,to,dest]of [[book,push,'push'],[push,book,'book']]){
   const {e,scope,frame,send}=sagaRoute(from+'#junior','book','junior');
   e.ctx.BoxScenes.scenes.book={};
@@ -3033,5 +3033,25 @@ test('创意杯 · 领奖台只定位本人的三种装扮，核对院子、站�
   send('10157',{yard});send(id,{yard},{source:{}});send(id,{yard},{origin:'null'});
   assert.equal(scope.frame(),frame);assert.deepEqual(seen,[]);
   send(id,{yard});await flush();assert.deepEqual(seen,path===url?['open',id]:[]);assert.equal(e.requests.length,0);
+ }
+});
+
+test('感恩征文 · 从独立的十一月盒报选择阅读或投稿，不能借旧刊、旧场景或异站操作',async()=>{
+ for(const intent of ['read','write']){
+  const {e,scope,frame}=sagaRoute(archiveSrc,'book');
+  const data={type:'box-world:story-prompt',issue:'20121107',topic:'gratitude',intent,
+   target:{account:e.serverProfile.account,server:3,scene:'book'}};
+  const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+    origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
+  for(const bad of [{intent:undefined},{intent:'submit'},{issue:'20121108'},{topic:'read-gratitude'},
+    {topic:'dream',issue:'46'},{type:'box-world:news-gratitude',issue:'29'},{target:{...data.target,server:4}},
+    {target:{...data.target,scene:'paintingRoom'}},{target:{...data.target,account:'other'}}])send(bad);
+  send({},{origin:'null'});send({},{source:{}});
+  frame.setAttribute('src',archiveSrc.replace(/\d+$/,'605'));send();
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  frame.setAttribute('src',archiveSrc);send();assert.equal(e.requests.length,1);
+  assert.equal(e.requests[0].path,'/api/session');
+  e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();
+  assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-640#'+(intent==='read'?'read-':'')+'gratitude');
  }
 });

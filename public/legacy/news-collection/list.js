@@ -30,6 +30,19 @@
       if(reader.hidden&&!sports.hidden)host.postMessage({type:'box-world:news-sports',target},location.origin);
     });
   }
+  // 11 月的征文另列，旧刊翻页时不显示活动入口。
+  const autumn=document.getElementById('newsAutumn');
+  if(autumn&&target){
+    autumn.hidden=false;
+    for(const [name,intent] of [['newsReadAutumn','read'],['newsWriteAutumn','write']]){
+      const button=document.getElementById(name);
+      button?.addEventListener('click',()=>{
+        if(reader.hidden&&!autumn.hidden)host.postMessage({
+          type:'box-world:story-prompt',issue:'20121107',topic:'gratitude',intent,target
+        },location.origin);
+      });
+    }
+  }
   const seeds=document.getElementById('newsSeeds');
   if(seeds&&target){
     seeds.hidden=false;

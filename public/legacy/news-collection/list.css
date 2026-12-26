@@ -96,3 +96,35 @@ body{margin:0;background:#f7eacc;color:#654421;font:15px/1.55 "Microsoft YaHei",
 #newsCupid{float:right;margin:-3px 0 2px 8px;border:2px solid #a32d56;border-radius:8px;color:#87204b;
  background:linear-gradient(#fff9ed,#ffacc8);font:inherit;font-weight:700;padding:3px 12px;cursor:pointer;box-shadow:0 2px #9b365b}
 #newsCupid:hover,#newsCupid:focus-visible{background:#fff;outline:2px solid #ba5274;outline-offset:2px}
+
+#newsAutumn:not([hidden]){
+ display:flex;align-items:center;gap:12px;padding:6px 12px;margin:0 0 12px;color:#6e311e;text-align:left;
+ background:linear-gradient(112deg,#ffdcc2,#fff6ce 62%,#ffdaa5);border:2px solid #be683d;
+ border-radius:12px;box-shadow:inset 0 0 0 2px #fff6d1,0 2px #923e24
+}
+#newsAutumn div{position:relative;padding-left:50px;white-space:nowrap}
+#newsAutumn div:before{
+ content:"♥";position:absolute;left:1px;top:8px;width:37px;line-height:27px;text-align:center;transform:rotate(-12deg);
+ color:#cc3636;font-size:23px;border:2px solid #914820;border-radius:4px;background:linear-gradient(145deg,transparent 49%,#ffdaa2 50%) left/50% 100% no-repeat,linear-gradient(215deg,transparent 49%,#ffdaa2 50%) right/50% 100% no-repeat,#fffef4;
+ box-shadow:0 3px #db8c46
+}
+#newsAutumn small,#newsAutumn strong{display:block;line-height:1.4}
+#newsAutumn strong{font-size:19px;letter-spacing:2px}
+#newsAutumn span{flex:1;font-size:15px;line-height:1.4}
+#newsAutumn button{
+ color:#743115;font:inherit;font-weight:bold;cursor:pointer;background:linear-gradient(#fffdea,#ffe19a);
+ border:2px solid #a94c21;border-radius:16px;padding:5px 13px;white-space:nowrap;box-shadow:0 2px #81351b
+}
+#newsAutumn #newsWriteAutumn{color:#fff7d2;background:linear-gradient(#d45429,#ad3313)}
+#newsAutumn button:is(:hover,:focus-visible){outline:3px solid #197875;outline-offset:2px}
+@media (min-width:900px){
+ body{padding-block:10px}
+ #historyNews{margin-top:8px;padding-block:10px}
+ #historyNewsList{display:flex;flex-wrap:wrap}
+ #historyNewsList li{flex:1 0 calc((100% - 43px)/7);min-width:0}
+}
+@media (max-width:720px){
+ #newsAutumn:not([hidden]){flex-wrap:wrap}
+ #newsAutumn span{flex-basis:42%}
+ #newsAutumn button{flex:1}
+}

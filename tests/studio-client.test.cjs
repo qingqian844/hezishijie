@@ -104,7 +104,8 @@ test('泡泡机展示与投稿共用审阅流程；空白拒绝，取消和返�
   ids.heading.value='我的画室';ids.manuscript.value='新画的画正晾在我的书桌上。';ids.manuscript.oninput();
   ids.submit.click();ids.no.click();assert.equal(requests.length,2);
   ids.submit.click();ids.yes.click();assert.equal(requests[2].body.content.title,'我的画室');
-  await reply({work:{...work,mine:true,state:'pending'}});ids.back.click();
+  await reply({work:{...work,content:requests[2].body.content,mine:true,state:'pending'}});
+  assert.equal(ids.display.children[0].textContent,'我的画室');ids.back.click();
   assert.equal(ids.heading.value,'我的画室');
 });
 test('MOOK：目录和文章分开请求，支持翻篇、退回与过期响应隔离',async()=>{
@@ -836,4 +837,68 @@ test('感恩盒帽 · 海报去蚂蚁商城前先确认，取消可继续画，�
     if(!leave)assert.deepEqual(JSON.parse(JSON.stringify(sent[0])),
       {type:'box-world:journey-go',rule:'candle',destination:'termitarium',target:owner});
   }
+});
+
+test('感恩征文页面 · 从盒报读示范，写作预选同栏，核对断线重投和撤稿后的返回位置',async()=>{
+ const e=open('#read-gratitude','story'),{ids,requests,reply,fail}=e;
+ const demo={id:'story-gratitude',state:'lesson',mine:false,title:'书屋示范',
+  content:{title:'星期五那一格',text:'书屋的值日表上，星期五那一格是空的。',topic:'gratitude'}};
+ const pick=container=>container.children.find(q=>q.textContent==='我做的感恩事');
+ const list=(works,mine=false)=>reply({topic:'gratitude',works,mine,page:1,pages:1});
+ assert.equal(requests.length,1);assert.equal(requests[0].body.topic,'gratitude');
+ assert.equal(requests[0].body.mine,false);await list([demo]);
+ assert.equal(pick(ids.topics).attrs['aria-pressed'],'true');
+ assert.match(ids.grid.children[0].attrs['aria-label'],/星期五那一格.*我做的感恩事/);
+ ids.grid.children[0].click();await reply({work:demo});assert.equal(ids.withdraw.hidden,true);
+ ids.back.click();assert.equal(pick(ids.pickTopic).attrs['aria-pressed'],'true');
+ ids.heading.value='多洗了一个杯子';ids.manuscript.value='今天我也给每天帮大家洗杯子的妈妈洗了杯子。';
+ ids.submit.click();assert.match(ids.checkNote.textContent,/我做的感恩事/);ids.no.click();
+ assert.equal(requests.length,2);ids.submit.click();ids.yes.click();
+ const q=requests.at(-1).body;assert.equal(q.content.topic,'gratitude');assert.equal(q.topic,undefined);
+ assert.equal(q.forReview,true);await fail();
+ ids.submit.click();ids.yes.click();assert.deepEqual(requests.at(-1).body,q);
+ const work={id:'autumn',title:'我',state:'pending',mine:true,content:q.content};
+ await reply({work,replayed:true});assert.match(ids.notice.textContent,/没有重复投递/);
+ ids.return.click();assert.equal(requests.at(-1).body.mine,true);assert.equal(requests.at(-1).body.topic,'gratitude');
+ await list([work],true);ids.grid.children[0].click();await reply({work});
+ ids.withdraw.click();ids.yes.click();await reply({withdrawn:true,replayed:false});
+ assert.match(ids.notice.textContent,/已撤回/);assert.equal(ids.paper.hidden,false);
+ assert.equal(ids.heading.value,work.content.title);assert.equal(pick(ids.pickTopic).attrs['aria-pressed'],'true');
+ ids.own.click();await reply({works:[],mine:true,page:1,pages:1});
+ pick(ids.topics).click();assert.equal(requests.at(-1).body.topic,'gratitude');
+ await list([],true);assert.equal(ids.grid.children.length,0);
+});
+
+test('感恩征文页面 · 错误的稿件、作者、栏目和阅读回执不能改变原稿、列表或角色进度',async()=>{
+ const {ids,requests,adopted,owner,reply}=open('#gratitude','story');
+ assert.equal(requests.length,0);assert.match(ids.inspiration.textContent,/11 月 7 日/);
+ ids.heading.value='拾起的书签';ids.manuscript.value='我替同桌找到了那枚夹在字典里的树叶书签。';
+ ids.pickTopic.children[0].click();ids.pickTopic.children.at(-1).click();
+ const content={title:ids.heading.value,text:ids.manuscript.value,topic:'gratitude'};
+ const w={id:'gift',mine:true,title:'我',state:'pending',content};
+ for(const bad of [{mine:false},{state:'lesson'},{content:{...content,title:'另一篇'}},
+    {content:{...content,text:'不同的正文'}},{content:{...content,topic:'dream'}}]){
+  ids.submit.click();ids.yes.click();await reply({work:{...w,...bad},profile:owner});
+  assert.match(ids.notice.textContent,/核对/);assert.equal(ids.heading.value,content.title);
+  assert.equal(requests.at(-1).body.requestId,requests[0].body.requestId);assert.deepEqual(adopted,[]);
+ }
+ ids.submit.click();ids.yes.click();await reply({work:w});ids.return.click();
+ await reply({topic:'gratitude',mine:true,page:1,pages:1,works:[{...w,mine:false}]});assert.match(ids.notice.textContent,/核对/);
+ ids.return.click();await reply({topic:'gratitude',mine:true,page:1,pages:1,works:[w]});
+ ids.grid.children[0].click();await reply({work:{...w,id:'different'},profile:owner});
+ assert.match(ids.notice.textContent,/核对/);assert.deepEqual(adopted,[]);
+});
+
+test('感恩征文页面 · 专题列表先核对页码、可见范围和唯一稿号，再显示作品',async()=>{
+ const {ids,reply,adopted,owner}=open('#gratitude','story');
+ const w={id:'essay',title:'泡泡',state:'approved',mine:false,content:{title:'接力',text:'我也接过同桌手里的小水壶，替她把花浇好。',topic:'gratitude'}};
+ ids.all.click();await reply({mine:false,works:[],page:1,pages:1});
+ const choose=()=>ids.topics.children.at(-1).click();
+ for(const bad of [{page:2},{pages:0},{works:[w,w]},{profile:owner},{topic:'free'},{mine:true},
+   {works:[{...w,state:'pending'}]},{works:[{...w,content:{...w.content,topic:'school'}}]}]){
+   choose();await reply({topic:'gratitude',mine:false,works:[w],page:1,pages:1,...bad});
+   assert.equal(ids.grid.children.length,0);assert.match(ids.notice.textContent,/核对/);assert.deepEqual(adopted,[]);
+ }
+ choose();await reply({topic:'gratitude',mine:false,works:[w],page:1,pages:1});
+ assert.equal(ids.grid.children.length,1);
 });

@@ -1964,3 +1964,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/creative-cup/honors` 返回 honors 中的场景和三项 awards。未展出时隐藏剧名，观众只见仍在展映的作品编号。仅原成员可看本组角色名单、本人角色、领奖人角色和领取状态。仅在本人已领取时附个人存单和当前 profile。
 - `POST /api/creative-cup/honors/action` 传 action、owner、server、scene、yard、id（获奖记录号）、entry（展映作品号）、requestId、confirmed=true。指定人选时由原导演传 designate 和 role（director 或谢幕时的演员角色号）。本人领取传 claim，不传 role。
 - 一次事务内核对余额和背包、发奖和记录收据。相同原单可核对，另传新单不能重复领取。收据中的 balance 是领取后当时的余额，换站重开仍按最新 profile 显示当前背包。
+
+### 书屋的感恩征文（第 640 批）
+
+- 沿用 `GET /api/story` 和 `POST /api/story/action`。投稿时传 `action: "submit"`、`requestId`、`forReview: true` 和 `content: {title,text,topic:"gratitude"}`。自由创作仍可省略 topic。征文不占用画室 `thanks` 的参赛或奖励记录。
+- `list` 将 topic 放在顶层，可传 mine 和 page。每页最多六篇，示范稿只在公开栏。用 `view` 和 `withdraw` 加稿号 id 阅读或撤回。沿用书屋人工审核命令 `node scripts/review-studio.mjs 存档路径 list`，仅在本机预览和审核。
+- 客户端核对当前角色、栏目、稿件和回执，再替换原稿或列表。首次送审后若回信中断，可原样重试。撤稿后重试只确认原结果。

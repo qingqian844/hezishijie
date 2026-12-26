@@ -2,9 +2,9 @@
 // The three new articles below recount play in the supplied recordings.
 import {ApiError} from './auth.mjs';
 
-// 第 45、46 期和 20100901 期盒报里的征文栏目；历史自由稿没有 topic 字段。
+// 专题见第 45、46 期、2010 年 9 月 1 日和 2012 年 11 月 7 日盒报。旧自由稿省略 topic。
 export const STORY_TOPICS=Object.freeze({
-  free:'自由创作',dream:'经典梦话',holiday:'国庆专题',moon:'中秋趣事',school:'新学期'
+  free:'自由创作',dream:'经典梦话',holiday:'国庆专题',moon:'中秋趣事',school:'新学期',gratitude:'我做的感恩事'
 });
 export function checkStory(value){
   const reject=()=>{throw new ApiError(400,'STORY_TEXT','题目 1～24 字，正文 10～800 字，请不要输入链接或特殊控制符。');};
@@ -50,7 +50,11 @@ export const STORY_EXAMPLES=[
   ['moon','第五块月饼',`四个小盒子分五块月饼，谁也不肯拿最后一块。最小的那位悄悄把盘子放在窗台上。
 等了一会儿，云散了。盘子里一块圆月饼，天上一块圆月亮。他拍着手说：“看，月亮也拿到它的那份啦！”`,'moon'],
   ['school','我的新同桌',`开学第一堂课，老师让我们画一条回家的路。我的路在纸的右边断了，同桌的路刚好从左边开始。
-把两张纸拼起来，我们才发现，每天放学，都可以一起走一大段呢。`,'school']
+把两张纸拼起来，我们才发现，每天放学，都可以一起走一大段呢。`,'school'],
+  ['gratitude','星期五那一格',`书屋的值日表上，星期五那一格是空的。偏偏每到星期一，书架上的书都站得最直。
+这个星期五，我把画笔落在了窗台上。回来取时，啾啾主编正蹲在最下面一层，拿小刷子掸书脊上的灰。她一边刷，一边把夹在书里的树叶放进信封，等失主来找。
+“我还以为周末书会自己排队呢！”我说。她递给我另一把小刷子。
+我们忙到月亮爬上窗台。临走前，我在星期五那一格画了两把并排的小刷子。`,'gratitude']
 ].map(([key,title,text,topic])=>({id:'story-'+key,title:'书屋示范',
   content:checkStory({title,text,...(topic?{topic}:{})}),state:'lesson',mine:false}));
 

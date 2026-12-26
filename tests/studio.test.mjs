@@ -745,3 +745,51 @@ test('奥运盒帽优胜奖 · 余额上限回滚，重开存档查旧收据不�
   }finally{resumed.close();}
   assert.equal(a.profile().coins,7200);assert.throws(()=>review(filename,'hat-grand',id),/已有获奖/);
 });
+
+test('我做的感恩事 · 阅读示范、审核和撤稿走书屋原流程，不占画室活动或奖励',t=>{
+  const {player,filename,tmp,db}=studio(t),a=player('枫叶','book','story'),b=player('栗子','book','story');
+  const page=(u,mine=false,topic='gratitude')=>u.act({action:'list',mine,topic,page:1}).works;
+  const [sample]=page(b);
+  assert.equal(sample.id,'story-gratitude');assert.equal(sample.content.title,'星期五那一格');
+  assert.equal(sample.state,'lesson');assert.equal(sample.mine,false);assert.equal(page(b,true).length,0);
+  a.mission('1029',1);
+  assert.equal(a.view(sample.id).advanced,true);assert.equal(a.progress().stepIndex,2);
+  const post=story('给站长的小凳子','站长给我们搬来座椅。我又折回去，给站长也搬来了一张。');
+  post.content.topic='gratitude';
+  const sent=a.act(post),id=sent.work.id;
+  assert.equal(sent.advanced,true);assert.equal(a.progress().status,'ready');assert.equal(sent.work.state,'pending');
+  assert.equal(a.act(post).replayed,true);
+  assert.deepEqual(page(a,true).map(w=>w.id),[id]);assert.deepEqual(page(b),[sample]);
+  throws(()=>b.view(id),'STUDIO_MISSING');
+  const preview=join(tmp,'november.txt');
+  review(filename,'preview',id,preview);assert.equal(readFileSync(preview,'utf8').trim(),'【我做的感恩事】\n'+post.content.title+'\n\n'+post.content.text);
+  review(filename,'approve',id);assert.deepEqual(page(b).map(w=>w.id),[id,sample.id]);
+  assert.deepEqual(b.view(id).work.content,post.content);
+  assert.equal(page(b,false,'free').some(w=>w.id===id),false);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM studio_thanks WHERE work_id=?').get(id).n,0);
+  a.withdraw(id);assert.deepEqual(page(b),[sample]);assert.equal(page(a,true).length,0);
+  throws(()=>b.view(id),'STUDIO_MISSING');throws(()=>a.act(post),'STUDIO_REPLAY');
+});
+
+test('我做的感恩事 · 专题独立分页、换栏目不重投，退回和屏蔽不公开',t=>{
+  const {player,filename,db}=studio(t),a=player('琥珀','book','story'),b=player('落叶','book','story');
+  const list=(page=1,mine=false)=>({action:'list',mine,page,topic:'gratitude'});
+  const ids=[];
+  for(let i=0;i<7;i++){
+    const q=story('月台'+i);q.requestId='november-page-'+i;q.content.topic='gratitude';
+    const id=a.act(q).work.id;ids.push(id);review(filename,i===6?'reject':'approve',id);
+    const other={...q,content:{...q.content,topic:'school'}};
+    throws(()=>a.act(other),'STUDIO_REPLAY');
+    if(!i)throws(()=>a.act({...other,requestId:'november-duplicate'}),'STUDIO_DUPLICATE');
+  }
+  const visible=[...b.act(list()).works,...b.act(list(2)).works];
+  assert.equal(visible.length,7);assert.equal(visible.at(-1).id,'story-gratitude');
+  assert.deepEqual(visible.map(w=>w.id).slice(0,-1).sort(),ids.slice(0,-1).sort());
+  assert.ok(visible.every(w=>w.content.topic==='gratitude'));
+  const all=[...a.act(list(1,true)).works,...a.act(list(2,true)).works];
+  assert.equal(all.find(w=>w.id===ids.at(-1)).state,'rejected');
+  throws(()=>b.view(ids.at(-1)),'STUDIO_MISSING');
+  db.prepare('INSERT INTO social_blocks (actor,target,created_at) VALUES(?,?,?)').run(a.account,b.account,Date.now());
+  assert.deepEqual(b.act(list(2)).works.map(w=>w.id),['story-gratitude']);
+  throws(()=>b.view(ids[0]),'STUDIO_MISSING');
+});
