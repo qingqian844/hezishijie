@@ -242,6 +242,7 @@
     },cls);
     if(panel==='home'||panel==='quiz'&&v.team){
       guide($('title'),'guide-open');souvenir($('title'),true);
+      button(nav,'口号评选',()=>go('slogans','sports',true),'slogan-open');
     }
     if(panel==='guide'){
       $('title').textContent='盒子奥运争霸赛攻略';

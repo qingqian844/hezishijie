@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+  <title>红十字飞侠 · 本机飞行帽 · 背面</title>
+  <defs>
+    <radialGradient id="shell" cx=".4" cy=".24" r=".76"><stop stop-color="#ff9176"/><stop offset=".56" stop-color="#f63f3a"/><stop offset="1" stop-color="#a91633"/></radialGradient>
+    <linearGradient id="glass" x2=".22" y2="1"><stop stop-color="#d3ffff"/><stop offset=".36" stop-color="#45ceed"/><stop offset=".74" stop-color="#1f77b8"/><stop offset="1" stop-color="#36417c"/></linearGradient>
+  </defs>
+  <g stroke="#591d30" stroke-width="3">
+
+    <path d="M15 67Q6 39 27 21Q43 6 67 10Q103 10 111 49Q115 76 98 79Q65 77 33 81Q17 83 15 67Z" fill="url(#shell)" stroke-width="4"/>
+    <path d="M54 12Q47 34 51 72H73Q76 34 69 12Z" stroke="none" fill="#ffe397"/>
+    <path d="M28 33Q38 19 53 18" fill="none" stroke="#ffebbf" stroke-width="4.2"/>
+    <path d="M13 49Q58 60 111 48L112 62Q66 73 14 62Z" fill="#533149"/>
+    <path d="M15 66Q58 78 111 66L106 77Q56 89 18 77Z" fill="#f14136" stroke-width="3.6"/>
+    <path d="M23 73Q65 82 102 73" stroke="#ffcf51" stroke-width="3" fill="none"/>
+    <g transform="translate(25 43) scale(-0.85 1)"><path fill="#fffbd5" d="M0 2Q11 -12 22 -19Q27 -22 27 -17Q26 -8 20 -3Q25 -5 24 0Q22 7 15 10Q19 11 15 15Q11 19 -1 17Z"/><path d="M4 7 18 -5M6 13 17 7" stroke-width="2.1" stroke="#eb9f45" fill="none"/><circle cx="-1" cy="10" r="9" fill="#ffb628"/><path d="M-4 10 0 5 4 10 0 15Z" fill="#fffce8" stroke-width="1.8"/></g><g transform="translate(99 43) scale(0.85 1)"><path fill="#fffbd5" d="M0 2Q11 -12 22 -19Q27 -22 27 -17Q26 -8 20 -3Q25 -5 24 0Q22 7 15 10Q19 11 15 15Q11 19 -1 17Z"/><path d="M4 7 18 -5M6 13 17 7" stroke-width="2.1" stroke="#eb9f45" fill="none"/><circle cx="-1" cy="10" r="9" fill="#ffb628"/><path d="M-4 10 0 5 4 10 0 15Z" fill="#fffce8" stroke-width="1.8"/></g>
+    <rect x="47" y="48" width="30" height="20" rx="6" fill="#ffb72d"/><rect x="54" y="54" width="16" height="8" rx="3" fill="#773242"/><path d="M62 51v7" stroke="#fff391"/>
+  </g>
+</svg>

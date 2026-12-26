@@ -535,7 +535,7 @@
   activityCaps('canvas/envoy/hats',{10075:64,10224:59,10196:63,10192:66,10191:62});
   activityCaps('canvas/auction/hats',{10037:64,10038:59});
   activityCaps('canvas/station-basket',{10044:59,10266:63});
-  activityCaps('canvas/sports',{10247:55,10248:55,10249:55,10250:55});
+  activityCaps('canvas/sports',{10125:61,10247:55,10248:55,10249:55,10250:55});
   activityCaps('UI/leitai',{10255:54,10256:54,10257:54});
   activityCaps('UI/garage/heroes',{10260:56,10261:56});
   eventHats['10260'].version='?v=video-434';

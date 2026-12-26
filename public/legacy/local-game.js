@@ -1529,7 +1529,16 @@
           closeFrame();stop();return topTrip('4',openDreamMap);
         }
         if(from!==dreamMapUrl||scene!=='4'||!['race','endurance'].includes(v))return;
+      }else if(from===slogansUrl){
+        if(v==='enroll'){closeFrame();return openSports();}
+        if(v==='10125'&&window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))
+          return locatePurchasedHat(v);
+        return;
       }else if(from!==sportsUrl&&!['first','guide','board','happy','unity','farm','garage','spiritRoom','garden','diamonds','wings','wings-rush','wings-course','wings-pollen','wheel','wheel-last','closing'].some(k=>from===sportsUrl+'#'+k))return;
+      if(rule==='sports'&&v==='slogans'){
+        if(actor.teamId||actor.owner&&actor.owner!==actor.account)return modal('口号评选','请先结束拜访。');
+        closeFrame();stop();return openYinweiFrame(slogansUrl,'最佳队伍口号',scene);
+      }
       if(rule==='sports'&&v==='closing'){closeFrame();stop();return topTrip('1',()=>openSports('closing'));}
       if(rule==='sports'&&/^gala-3002000[1-5]$/.test(v)){
         const id=v.slice(5);
@@ -3571,7 +3580,7 @@
     if(scene!=='garage'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamMap);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-596';
+  const sportsUrl='canvas/sports/index.html?v=video-623',slogansUrl='canvas/sports/slogans.html?v=video-623';
   function openSports(board=false){
     // The board picks the active event only after the server has supplied its calendar.
     const page=['first','guide','unity','diamonds','wheel','wheel-last','wings','wings-rush','wings-course','wings-pollen','closing'].includes(board)?board:!board?'':

@@ -685,10 +685,10 @@ test('擂台三色腰带帽 · 背包、场景八方向共用盒盖锚点，不�
   assert.equal(unique.size,15);
 });
 
-test('四支代表队队帽 · 每队五角度、八个方向均贴住盒盖，图形不共用占位文件',async()=>{
+test('四支代表队队帽和口号评选飞侠帽 · 每款五角度、八个方向均贴住盒盖，图形不共用占位文件',async()=>{
   const unique=new Set();
-  for(const id of ['10247','10248','10249','10250']){
-    const e=setup({caps:[[id,'队帽',0,'Infinity','sports-v1']]},{hat:'default'},true);await settle();
+  for(const id of ['10247','10248','10249','10250','10125']){
+    const e=setup({caps:[[id,id==='10125'?'红十字飞侠':'队帽',0,'Infinity','sports-v1']]},{hat:'default'},true);await settle();
     assert.equal(e.api.locateHat([id]),true);
     for(let d=0;d<8;d++){
       const hat=e.api.describeHat(id,d),[x,y]=e.api.describeHat('10353',d).headAnchor.target;
@@ -700,7 +700,7 @@ test('四支代表队队帽 · 每队五角度、八个方向均贴住盒盖，�
       unique.add(svg.replace(/<title>.*?<\/title>/,''));
     }
   }
-  assert.equal(unique.size,20);
+  assert.equal(unique.size,25);
 });
 
 test('车站五角星帽和恐龙宝宝 · 背包、场景八方向共用盒盖锚点，图样各自独立',async()=>{

@@ -1,3 +1,4 @@
+import {createSlogans} from './sports-slogans.mjs';
 import {createStationSouvenirs} from './station-souvenirs.mjs';
 import {createSportsPrizes} from './sports-prizes.mjs';
 import {createSeason,sportsCupStandings} from './sports-season.mjs';
@@ -44,13 +45,18 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
   const enlist=db.prepare('INSERT INTO sports_members(account,team,joined,request_id,receipt) VALUES(?,?,?,?,?)');
   const makeTicket=(account,session,p,team)=>createHash('sha256').update(JSON.stringify(['sports-v1',account,
     session,p.server,p.scene,p.visitOwner||'',p.visitTeamId??null,team])).digest('hex').slice(0,32);
-  function getSports(account,context){
+  const slogans=createSlogans({db,now,transaction,context:sportsContext,persist,reserved,isDeploymentDraining});
+  function sportsContext(account,context){
     const profile=requireProfile(account),session=context?.sessionId,live=session&&getLiveActor(account,{sessionId:session});
     const {scene,server}=profile;
     if(!live||live.scene!==scene||live.server!==server||(profile.visitOwner||'')!==(live.owner||'')||
        (profile.visitTeamId??null)!==(live.teamId??null))fail('ROOM','场景还没同步，稍后再打开报名处。');
     const team=membership.get(account)?.team??null;
     const ticket=makeTicket(account,session,profile,team);
+    return {profile,scene,server,team,ticket};
+  }
+  function getSports(account,context){
+    const {profile,scene,server,team,ticket}=sportsContext(account,context);
     const totals=new Map(counts.all().map(r=>[r.team,r.members]));
     const teams=SPORTS_TEAMS.map(row=>({...row,count:totals.get(row.id)||0}));
     const standings=season.standings(account,now());
@@ -101,5 +107,5 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
       return {...getSports(account,context),receipt,replayed:false};
     });
   }
-  return {season,getSports,sportsAction};
+  return {season,getSports,sportsAction,...slogans};
 }

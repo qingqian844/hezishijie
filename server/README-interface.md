@@ -1853,3 +1853,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/ghost-party/carve 需要会话里的本人和实时角色都在盒子广场同一站台。返回 profile 和 pumpkin。后者含 account、server、revision、face、done 和 shelf。空手时 face 为 null，done 为 0。shelf 按表情升序返回本人已点亮的 face、lamp 和 finished。
 - POST /api/ghost-party/carve/action 共用 owner、server、action、confirmed 为 true、revision、requestId 和 face（1 笑笑、2 邪恶、3 苦脸）。start 在空手时选一个表情。cut 另传 part（从 0 到 2 依次为左眼、右眼、嘴巴）和 points。按 outline.mjs 的顺序逐个核对整数坐标，每点容差半径 26。三刀完成后才能 light，须传 lamp（1 蜜糖金、2 薄荷青、3 莓果粉）。discard 只清空未点亮的作品。
 - pumpkin_boards 每人最多一件在刻的作品。pumpkin_lamps 按人和表情更新。每次操作与 pumpkin_receipts 同一事务，成功后版本加一。同人同请求号和原参数返回原 receipt、replayed 为 true 和最新状态。抢先提交、过期版本、换人换站、改参数重用请求号均不会写入。
+
+### 奥运队伍口号（第 623 批）
+
+- GET /api/sports/slogans 核对登录会话及角色所在房间，拜访中须先离开。返回 profile 和 slogans，含 account、server、scene、ticket、live、past、next、owns、claimed 和 gift。edition 是这一轮开始时的毫秒时间。轮次包含投稿顺序 codes 与本人投稿 mine。live、past 另有本人 picks、按席位排列的 counts 和 winner。投前本轮 counts 为 null，揭晓前 winner 为 null。不返回其他人的账号、姓名和选票。
+- 口号编号为队伍序号乘 25 加上前半句序号乘 5，再加后半句序号，全部从 0 开始。按菠菜、长老、米诺、奶泡的顺序，每队在投稿后以不重复的本机示例补至五条。编号 0 有效。并列按投稿顺序判定，只有真实投稿达到非零最高票才能获奖。
+- POST /api/sports/slogans/action 接收 action、owner、server、ticket、requestId、edition、confirmed 为 true。enter 另带下一轮的 code。vote 另带本轮选票 picks，4 至 8 个严格递增的候选编号。claim 带本人最早待领胜出轮次和 code，确认后将 10125 放进 caps，标为 sports-v1。领取与比赛报名互不替代。
+- slogan_posts、slogan_picks、slogan_hats 分别记录候选、逐条选票和发帽结果。每次变更与 slogan_receipts 一起提交，写入中途失败全部回滚。重试核对当前身份、房间、原请求号及全部参数，返回原 receipt、replayed 为 true 和最新状态。

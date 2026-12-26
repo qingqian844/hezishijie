@@ -173,3 +173,7 @@ h1{letter-spacing:4px;text-shadow:1px 2px #fff,0 3px #ffc262}
 main:has(.olympic-gifts) #nav{gap:7px}
 main:has(.olympic-gifts) #nav button{font-size:15px;padding-inline:10px}
 main:has(.olympic-gifts) #list .check{margin:55px auto}
+/* The new button shares the registration footer with both roster states. */
+main:has(.slogan-open) #nav{gap:8px}
+main:has(.slogan-open) #nav button{padding-inline:11px;font-size:16px}
+#nav .slogan-open{background:linear-gradient(#51bbcc,#116881);color:white;border-color:#16465a;box-shadow:0 3px #0f445b,inset 0 2px #b4f3fc}

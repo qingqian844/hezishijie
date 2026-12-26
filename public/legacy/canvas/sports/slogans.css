@@ -1,0 +1,72 @@
+body{--ink:#482e24;--line:#793d20;--paper:#ffefbf;--shadow:#723626;--head:#792b1d;--label:#ffedbd}
+main{width:958px;height:582px;padding:10px 22px 13px;grid-template-rows:58px 1fr 43px 56px 22px;
+  background:radial-gradient(ellipse at top,#fffce8d4,#fff5ce66 65%),repeating-conic-gradient(from 0deg at 50% -40%,#ffcf7d 0 8deg,#ffd995 8deg 16deg)}
+h1{display:flex;align-items:center;justify-content:center;gap:12px;font-size:31px;letter-spacing:4px;color:#862b1e}
+h1:before,h1:after{content:"";width:145px;height:16px;border-block:3px dashed #b55234;transform:skew(-32deg);
+  background:repeating-linear-gradient(90deg,#cf4a25 0 12px,#fff5db 12px 20px,#eaac29 20px 32px,#fff5db 32px 40px)}
+h1:after{transform:skew(32deg) scaleX(-1)}
+.prize-icon{width:64px;height:52px;object-fit:contain;filter:drop-shadow(0 3px #c680486b)}
+#list{min-height:0;display:grid;grid-template-rows:49px minmax(0,1fr);gap:3px;padding:0 6px 6px}
+#list:has(.check){grid-template-rows:1fr}
+#list .check{padding:15px 55px;font-size:18px;line-height:1.65;border-radius:27px;max-width:780px}
+#list .check button{margin-top:17px}
+.menus{display:flex;gap:9px;align-items:center;padding:0 0 5px}
+.menus button{min-width:128px;font-size:17px;background:linear-gradient(#fffef9,#ffde9e);border-radius:16px;padding:7px 19px}
+.menus [aria-pressed=true]{background:linear-gradient(#2992a1,#136479);border-color:#09465d;box-shadow:inset 0 2px #bafcff,0 3px #123852;color:white}
+.menus button.bonus:not([aria-pressed=true]){background:linear-gradient(#f46443,#b12c28);color:white}
+.dates{font-size:16px;margin-left:auto;border-radius:10px;background:#fff8df;padding:4px 15px;border:2px dashed #da9d52;color:#884426}
+.tone0{--dark:#115179;--bright:#278ac1;--pale:#c1eaff}
+.tone1{--dark:#29582b;--bright:#488820;--pale:#e3f7b6}
+.tone2{--dark:#922833;--bright:#d4453a;--pale:#ffd6c7}
+.tone3{--dark:#85420c;--bright:#c46c09;--pale:#ffe288}
+.sheet,.squads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.team{display:grid;grid-template-rows:40px repeat(5,minmax(0,1fr));gap:5px;border-radius:23px 23px 17px 17px;
+  background:linear-gradient(175deg,var(--bright) 5%,var(--dark) 80%);padding:1px 7px 10px;border:2px solid var(--dark);
+  box-shadow:inset 0 2px 0 #ffffff63,0 4px 0 #77350e44}
+h2,p{margin:0}
+.team h2{color:white;font-size:21px;display:flex;align-items:center;justify-content:center;gap:8px;text-shadow:0 2px var(--dark);letter-spacing:1px}
+.crest,.tiny{width:48px;height:39px;object-fit:contain;filter:drop-shadow(0 2px #24192561)}
+.strip{display:flex;align-items:stretch;flex-direction:column;justify-content:center;gap:1px;
+  border:2px solid transparent;border-radius:11px;background:linear-gradient(#fffefa,#fff9eb);
+  box-shadow:0 2px #2817156e;text-align:center;font-size:16px;line-height:1.2;padding:1px 7px;min-width:0;color:#352a23}
+.strip b{white-space:nowrap}
+button.strip:hover{background:var(--pale)}
+.strip small{padding-inline:8px;display:flex;align-items:center;justify-content:space-between;line-height:1.2;color:var(--dark);font-weight:bold;font-size:13px}
+.strip em{font-style:normal}
+.strip strong{font-size:15px;min-width:32px}
+.strip[aria-pressed=true],.strip.picked{background:var(--pale);border-color:white;box-shadow:0 2px #2d172a66,inset 0 0 0 1px var(--dark)}
+.strip[aria-pressed=true] strong{background:var(--dark);border-radius:20px;color:white}
+.strip.winning{background:linear-gradient(#fff8be,#ffcb43);border-color:#fffcd3;box-shadow:0 0 0 2px #ffb522}
+.strip.winning em{color:#fff8ba;background:#a42421;border-radius:20px;padding-inline:10px}
+button:focus-visible{outline:3px solid #582455;outline-offset:1px}
+.strip:focus-visible{outline:3px solid #fff;outline-offset:0;box-shadow:0 0 0 5px #492348,inset 0 0 0 2px #9c1636}
+#hint{max-width:865px;font-size:16px;margin-block:0}
+#rules{font-size:13px;max-width:850px}
+#nav button{padding-inline:19px;font-size:17px}
+.tent{display:grid;grid-template-rows:50px 1fr;gap:12px}
+.squads button{background:linear-gradient(#fffffb,var(--pale));border:2px solid var(--dark);color:var(--dark);display:flex;gap:7px;
+  align-items:center;justify-content:center;padding:3px;font-size:17px;box-shadow:0 3px var(--dark)}
+.squads button[aria-pressed=true]{background:linear-gradient(var(--bright),var(--dark));color:white;text-shadow:0 1px 1px #0006}
+.builder{background:var(--pale);display:grid;position:relative;grid-template-columns:202px 1fr 202px;gap:18px;
+  border:3px solid var(--dark);border-radius:26px;box-shadow:0 4px 0 #7636273b,inset 0 0 0 3px #fff7df;padding:13px 18px}
+.stack{display:grid;grid-template-rows:repeat(5,1fr);gap:7px}
+.stack:last-of-type{grid-column:3}
+.stack button{padding:2px 16px;border:2px solid var(--dark);color:var(--dark);background:#fffef4;box-shadow:0 2px #283a4b57;font-size:18px;letter-spacing:3px}
+.stack button[aria-pressed=true]{background:var(--dark);color:white;opacity:1;filter:none}
+.flag{grid-area:1/2;display:flex;align-items:center;flex-direction:column;justify-content:center;padding-bottom:10px;text-align:center;
+  background:repeating-linear-gradient(110deg,transparent 0 42px,#fff1 42px 87px),linear-gradient(var(--bright),var(--dark));color:white;
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 93%,0 100%);text-shadow:0 2px 1px #34252bb0}
+.flag h2{color:#fff6b5;font-size:27px;letter-spacing:1px}
+.flag p{font-weight:700;letter-spacing:2px;font-size:17px}
+.big{width:170px;height:126px;object-fit:contain;filter:drop-shadow(0 5px #2a16324a)}
+.prize{display:grid;grid-template-columns:36% 1fr;border:3px solid #9a461e;border-radius:26px;overflow:hidden;
+  background:#fffcf3;box-shadow:0 4px #77350e44}
+.badge{align-content:center;text-align:center;background:repeating-conic-gradient(from 0deg at 50% 38%,#ffbe4e 0 12deg,#ffde70 12deg 24deg);
+  border-right:3px dashed #a84d21;color:#762916}
+.helmet{width:224px;height:173px;object-fit:contain;filter:drop-shadow(0 8px #79381f3f)}
+.badge h2{font-size:27px;letter-spacing:3px}
+.badge small{font-size:15px;font-weight:bold}
+.prize article{padding:18px 32px;align-content:center}
+.prize article h2{color:#a52d2b;font-size:25px}
+.prize article strong{display:block;white-space:pre-line;font-size:18px;border-block:2px dashed #edba82;color:#73421d;margin-block:13px;padding-block:9px}
+.prize article p{margin-top:10px}

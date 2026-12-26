@@ -1533,7 +1533,7 @@ test('金字塔拍卖 · 只在当前拍卖页把已领到的两顶盒帽带到�
 });
 
 test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽不换装',async()=>{
-  const screen='canvas/sports/index.html?v=video-596';
+  const screen='canvas/sports/index.html?v=video-623';
   const {e,frame,scope}=sagaRoute(archiveSrc,'book','sports');
   const target={account:e.serverProfile.account,server:3,scene:'book'};
   const emit=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -1554,7 +1554,7 @@ test('奥运争霸赛 · 仅当前盒报目录能打开报名处，查看队帽�
 });
 
 test('争霸赛分榜 · 只导航到本人比赛，不替玩家打造或开赛，旧页和未同步事件作废',async()=>{
- const url='canvas/sports/index.html?v=video-596#board';
+ const url='canvas/sports/index.html?v=video-623#board';
  for(const [destination,to] of [['craft','mushroom1'],['race','garage'],['collectResearch','garage'],['friendship','spiritRoom'],['delivery','farm'],['training','garage']]){
   for(const mode of ['ok','logout','overlay','visit']){
    const {e,scope,send,frame}=sagaRoute(url,'1','sports'),w=e.ctx,opened=[];
@@ -1590,7 +1590,7 @@ test('争霸赛分榜 · 只导航到本人比赛，不替玩家打造或开赛�
 });
 
 test('领奖台 · 车站分榜可开上周转盘，异地仅导航，不自动领奖',async()=>{
- const url='canvas/sports/index.html?v=video-596';
+ const url='canvas/sports/index.html?v=video-623';
  for(const room of ['1','4']){
   const {scope,e,send,frame}=sagaRoute(url+'#board',room,'sports');
   send('wheel-last',{scene:'7'});send('wheel-x');assert.equal(scope.frame(),frame);
@@ -1604,7 +1604,7 @@ test('领奖台 · 车站分榜可开上周转盘，异地仅导航，不自动�
 
 test('快乐之心 · 分榜可导航到自己的农场，旧会话和不属于当前窗体的收获请求无效',()=>{
   for(const hash of ['#board','#happy','#farm']){
-    const {scope,e,frame,send}=sagaRoute('canvas/sports/index.html?v=video-596'+hash,'1','sports');
+    const {scope,e,frame,send}=sagaRoute('canvas/sports/index.html?v=video-623'+hash,'1','sports');
     const targets=[];
     e.ctx.BoxSocial={close(){},goHome:options=>targets.push(options.scene)};
     send('harvest',{server:2});send('harvest',{},{source:{}});send('harvestNow');
@@ -1616,7 +1616,7 @@ test('快乐之心 · 分榜可导航到自己的农场，旧会话和不属于�
 
 test('隐卫的使命 · 只接受当前分榜的选层和找守卫导航，不直接开战、登记或跳过',async()=>{
  for(const [key,scene] of [['tower','towerHall'],['towerGuard','midao']]){
-  const {e,frame,scope,send}=sagaRoute('canvas/sports/index.html?v=video-596#unity','1','sports');
+  const {e,frame,scope,send}=sagaRoute('canvas/sports/index.html?v=video-623#unity','1','sports');
   e.ctx.BoxScenes.scenes.towerHall={};
   send('startTower');send('skipTower');send(key,{server:2});send(key,{},{source:{}});
   assert.equal(scope.frame(),frame);assert.equal(e.ctx.BoxScenes.current,'1');
@@ -1629,7 +1629,7 @@ test('隐卫的使命 · 只接受当前分榜的选层和找守卫导航，不�
 
 test('寻宝之旅 · 分榜只引导到自己的精灵小屋，旧窗口、错误站台和代挖指令无效',()=>{
  for(const hash of ['#diamonds','#spiritRoom']){
-  const {e,frame,scope,send}=sagaRoute('canvas/sports/index.html?v=video-596'+hash,'1','sports');
+  const {e,frame,scope,send}=sagaRoute('canvas/sports/index.html?v=video-623'+hash,'1','sports');
   const targets=[];
   e.ctx.BoxSocial={close(){},goHome:options=>targets.push(options.scene)};
   send('dig');send('treasure',{server:2});send('treasure',{},{source:{}});
@@ -1640,7 +1640,7 @@ test('寻宝之旅 · 分榜只引导到自己的精灵小屋，旧窗口、错�
 });
 
 test('梦想爆爆 · 分榜导航到自家院子，拒绝代扎与来自旧页面的指令',()=>{
- const {e,frame,scope,send}=sagaRoute('canvas/sports/index.html?v=video-596#garden','1','sports');
+ const {e,frame,scope,send}=sagaRoute('canvas/sports/index.html?v=video-623#garden','1','sports');
  const targets=[];
  e.ctx.BoxSocial={close(){},goHome:options=>targets.push(options.scene)};
  send('pop');send('bubbles',{server:2});send('bubbles',{},{source:{}});
@@ -1700,7 +1700,7 @@ test('第五季公告 · 仅当前目录可选三场比赛，不采纳期号、�
   assert.equal(e.requests.length,0);assert.equal(scope.frame(),frame);
   emit();assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
   e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();
-  assert.equal(scope.frame()?.src,'canvas/sports/index.html?v=video-596#wings-'+match);
+  assert.equal(scope.frame()?.src,'canvas/sports/index.html?v=video-623#wings-'+match);
   emit();assert.equal(e.requests.length,1);
  }
 });
@@ -1718,13 +1718,13 @@ test('第五季 · 只接受对应塔层或道场的战报返回，核对所在�
   if(!ok){assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);continue;}
   assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
   e.requests[0].resolve({profile:{...scope.saved(),scene:room}});await flush();
-  assert.equal(scope.frame()?.src,'canvas/sports/index.html?v=video-596#wings');
+  assert.equal(scope.frame()?.src,'canvas/sports/index.html?v=video-623#wings');
  }
 });
 
 test('勇闯试炼场 · 分榜先去自己的精灵小屋，房间就绪后只打开闯关页，错站台或代打无效',async()=>{
- for(const file of ['canvas/sports/index.html?v=video-596#wings','canvas/sports/index.html?v=video-596#wings-course',
-    'canvas/sports/index.html?v=video-596#wings-rush','canvas/sports/index.html?v=video-596#spiritRoom']){
+ for(const file of ['canvas/sports/index.html?v=video-623#wings','canvas/sports/index.html?v=video-623#wings-course',
+    'canvas/sports/index.html?v=video-623#wings-rush','canvas/sports/index.html?v=video-623#spiritRoom']){
   const {e,scope,frame,send}=sagaRoute(file,'1','sports'),w=e.ctx;
   let door,opens=0;
   w.BoxCompanions={openCourse:()=>opens++,close(){},sceneChanged(){}};
@@ -1935,7 +1935,7 @@ test('MOOK 两处实景仅接收当前书架的赛程选择，拒绝跨站、往
   send(dest,{},{source:{}});assert.equal(scope.frame(),frame);
   send(dest);assert.equal(e.requests.length,1);
   e.requests[0].resolve({profile:{...scope.saved(),scene}});await flush();
-  assert.equal(scope.frame()?.src,'canvas/sports/index.html?v=video-596#'+dest);
+  assert.equal(scope.frame()?.src,'canvas/sports/index.html?v=video-623#'+dest);
  }
  for(const [src,scene] of [[file,'coffee'],[file+'#diy','book'],[file+'old','coffee2']]){
   const {scope,frame,send}=sagaRoute(src,scene,'mook');
@@ -2118,7 +2118,7 @@ test('十一月和十二月密使礼包 · 车站地标打开十一月，体验�
 });
 
 test('闭幕纪念 · 只从本人当前分榜引路到广场或地瓜，家具未领取时不能打开仓库',async()=>{
-  const file='canvas/sports/index.html?v=video-596';
+  const file='canvas/sports/index.html?v=video-623';
   for(const [scene,spot] of [['4','square'],['square','yambean']]){
     const {e,scope,frame,send}=sagaRoute(file+'#wings',scene,'sports');
     let clicks=0;const node=e.node('#'+spot);node.hidden=false;node.click=()=>clicks++;
@@ -2918,4 +2918,29 @@ test('感恩盒帽 · 从画室海报去白蚁窝看当年冠军，等场景确�
    assert.equal(scope.frame().src,'canvas/island/index.html#candle');
    assert.equal(e.requests.length,1);
  }
+});
+test('最佳口号 · 从报名处进入再返回，旧窗口和旧站台无效，背包只定位本人已有的飞侠帽',async()=>{
+  const home='canvas/sports/index.html?v=video-623',poll='canvas/sports/slogans.html?v=video-623';
+  const entry=sagaRoute(home,'1','sports');
+  entry.send('slogans',{server:4});entry.send('slogans',{},{source:{}});
+  assert.equal(entry.scope.frame(),entry.frame);
+  entry.send('slogans');
+  assert.deepEqual(entry.e.requests.map(r=>r.path),['/api/session']);
+  entry.e.requests[0].resolve({profile:{...entry.scope.saved(),scene:'1'}});await flush();
+  assert.equal(entry.scope.frame()?.src,poll);
+  entry.send('enroll');assert.equal(entry.scope.frame()?.src,poll);
+  const vote=sagaRoute(poll,'4','sports');
+  vote.send('10125');vote.send('closing');vote.send('10247');
+  assert.equal(vote.scope.frame(),vote.frame);
+  vote.send('enroll');
+  assert.deepEqual(vote.e.requests.map(r=>r.path),['/api/session']);
+  vote.e.requests[0].resolve({profile:{...vote.scope.saved(),scene:'4'}});await flush();
+  assert.equal(vote.scope.frame()?.src,home);
+  const win=sagaRoute(poll,'1','sports'),profile=win.e.ctx.BoxAPI.getProfile(),located=[];
+  win.e.ctx.BoxAPI.getProfile=()=>({...profile,inventory:{caps:[['10125','红十字飞侠']]}});
+  let opened=0;win.e.node('#backpack').click=()=>opened++;
+  win.e.ctx.BoxInventory={locateHat:ids=>located.push(...ids)};
+  win.send('10125',{account:'wrong'});win.send('10125');await flush();
+  assert.deepEqual(located,['10125']);assert.equal(opened,1);assert.equal(win.scope.frame(),null);
+  assert.equal(win.e.requests.length,0);
 });
