@@ -637,7 +637,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     getPublicKunta:kunta.getPublicKunta,grantXp:creditOathExperience});
   const parties=createPartyStore({db,one,run,transaction,now,requireProfile,getLiveActor,resolveVisit:social.resolveVisit});
   const theater=createTheaterStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,projectFollowingSpirit:(viewer,actor)=>viewer!==actor.account&&one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',viewer,actor.account,actor.account,viewer)?null:followingSpirit(actor)});
-  const creativeCup=createCreativeCup({db,transaction,requireProfile,getLiveActor,now,isDeploymentDraining});
+  const creativeCup=createCreativeCup({db,transaction,requireProfile,persist,getLiveActor,now,isDeploymentDraining,
+    reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const {markPandaAnswer,pandaTrip,pandaHunt,...pandaEggs}=createPandaEggs({db,transaction,requireProfile,persist,getLiveActor,now,isDeploymentDraining});
   const knowledge=createKnowledgeStore({onAnswer:markPandaAnswer,db,one,run,transaction,now,requireProfile,persist,blocked:social.isSocialBlocked});
   const knowledgeBoard=createKnowledgeBoard({db,requireProfile,getLiveActor});

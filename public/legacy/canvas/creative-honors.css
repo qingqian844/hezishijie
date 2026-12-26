@@ -1,0 +1,38 @@
+/* 创意杯 · 展映厅里的领奖台 */
+#honors{width:964px;height:584px;max-height:100%;max-width:100%;padding:12px 18px 10px;overflow:hidden;border:5px solid #63201c;background:radial-gradient(ellipse at 50% 42%,#d96626 0,#9d2019 53%,#571025 100%);box-shadow:0 0 0 3px #ffdc7e,inset 0 0 0 2px #e69344,0 12px 38px #200207}
+#honors p{margin:0;line-height:1.4;overflow-wrap:anywhere}
+.honHead,.honTurn,.honDesk,.honActions,.honWait,.honCards{display:flex;align-items:center;gap:12px}
+.honHead{height:48px;color:#ffe7a3}
+#honors .honHead h2{font-size:28px;color:#fff7ce;letter-spacing:3px;text-shadow:0 3px #571100}
+.honHead h2::before{content:"✦";font-size:25px;margin:0 10px 0 4px;color:#ffd662}
+.honLocal{border:1px solid #fbb35c;border-radius:10px;padding:2px 8px;font-size:16px;color:#ffdf90;background:#691322}
+.honTurn{margin-left:auto;gap:7px;padding-right:7px}
+.honTurn button{font:700 29px/1 Arial;width:37px;height:37px;padding:0 0 2px;border-radius:50%}
+.honTurn span{min-width:40px;text-align:center;color:white}
+#honExit{margin-left:auto}
+.honTurn+#honRefresh+#honExit{margin-left:0}
+.honCards{height:337px;gap:15px}
+button.honCard{position:relative;flex:1;height:307px;padding:8px 8px 10px;display:flex;flex-direction:column;align-items:center;white-space:normal;border:3px solid #c97731;border-radius:20px;background:linear-gradient(120deg,#fff0bd,#fff8d7 42%,#ffdf91);box-shadow:0 5px #712017,inset 0 0 0 2px #fff7c1,inset 0 0 0 4px #edb44f}
+button.honCard[aria-pressed=true]{border-color:#fffcc5;box-shadow:0 0 0 4px #ffba26,0 6px 15px #601118,inset 0 0 0 4px #f5b533;background:linear-gradient(130deg,#fff6b8,#fffce6 42%,#ffc45b)}
+.honDesk::before{content:"";position:absolute;top:-13px;left:calc(50% - 11px);border:11px solid transparent;border-bottom-color:#eca955;border-top:none}
+.honDesk.idea::before{left:calc(16% - 11px)}
+.honDesk.friendship::before{left:calc(84% - 11px)}
+.honCard:focus-visible{outline:4px solid white;outline-offset:5px}
+.honRibbon{display:block;min-width:196px;padding:4px 14px;border:2px solid #782820;box-shadow:0 3px 0 #e59856;border-radius:14px 14px 24px 24px;font-size:21px;line-height:1.24;letter-spacing:2px;color:#fff7b9;text-shadow:0 2px #711b0b;background:linear-gradient(#d94c2c,#a31621)}
+.story .honRibbon{background:linear-gradient(#15998f,#135b65);border-color:#12505c;text-shadow:0 2px #10475c}
+.friendship .honRibbon{background:linear-gradient(#a85296,#753358);border-color:#642558;text-shadow:0 2px #53143b}
+.honStand{display:grid;place-items:center;width:190px;height:126px;background:radial-gradient(ellipse at 50% 90%,#ba681c52 12%,transparent 38%),radial-gradient(circle,#fffce5 20%,#fff49b8a 49%,transparent 51%)}
+.honStand img{width:134px;height:120px;object-fit:contain;filter:drop-shadow(0 4px 1px #96391840)}
+.honMirror{transform:scaleX(-1)}
+.honItem{color:#632219;font-size:19px}
+.honGold{color:#982e0a;line-height:1.32;font-size:19px}
+.honGold::before{content:"";display:inline-block;vertical-align:-1px;width:13px;height:13px;background:#ffdc42;box-shadow:inset 0 0 0 2px #fff789,0 1px 0 #7d290a;border:2px solid #cb6e0f;border-radius:50%;margin-right:5px}
+.honTitle{display:grid;place-items:center;width:100%;margin-top:6px;padding:4px 0 0;min-height:49px;overflow-wrap:anywhere;font-size:17px;line-height:1.25;border-top:2px dashed #da9d4d;color:#5b321e}
+.honOurs{position:absolute;right:8px;top:52px;padding:3px 6px;background:#12665b;border-radius:10px;color:#fff7d0;font-size:15px}
+.honDesk{position:relative;height:117px;padding:10px 17px;background:#fff3ca;border:3px solid #eca955;box-shadow:0 4px 0 #611a12,inset 0 0 0 3px #fffbd6;border-radius:16px}
+.honDetail{flex:1;min-width:0}
+.honDetail h3{font-size:21px;margin:0 0 7px;color:#81270d}
+.honActions select{width:156px;border:2px solid #a35d24;border-radius:11px;padding:5px;background:#fffdf2;min-height:41px}
+.honActions button{font-size:20px;min-height:46px;padding-inline:18px}
+#honors .honInfo{text-align:center;color:#fff2bd;padding:13px 0 0}
+.honWait{height:400px;justify-content:center;flex-direction:column;font-size:20px}

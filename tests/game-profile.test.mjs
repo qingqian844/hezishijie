@@ -3008,7 +3008,7 @@ test('小记者 · 书屋复赛直达推推专题，从推推回到书屋不会�
 });
 
 test('创意杯 · 从同一院子的工作本回到百盒汇，不接受旧页面、异站或换院的信息',()=>{
- const path='canvas/creative-cup.html?v=video-638';
+ const path='canvas/creative-cup.html?v=video-639';
  const {frame,e,scope,send}=sagaRoute(path,'home','creativeCup');
  const yard=e.serverProfile.account;let visits=0;
  e.ctx.BoxSocial={ownerForScene:()=>yard};
@@ -3019,4 +3019,19 @@ test('创意杯 · 从同一院子的工作本回到百盒汇，不接受旧页�
  assert.equal(scope.frame(),frame);assert.equal(visits,0);
  frame.setAttribute('src',path);send('library',{yard});send('library',{yard});
  assert.equal(visits,1);assert.equal(scope.frame(),null);
+});
+
+test('创意杯 · 领奖台只定位本人的三种装扮，核对院子、站台、角色和当前窗口',async()=>{
+ const url='canvas/creative-cup.html?v=video-639';
+ for(const [path,id]of [[url,'10100'],[url,'10102'],[url,'cupTeacher'],[url.replace('639','638'),'10100']]){
+  const {e,scope,frame,send}=sagaRoute(path,'home','creativeCup'),seen=[],yard=e.serverProfile.account;
+  e.ctx.BoxSocial={close(){},ownerForScene:()=>yard};
+  e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
+  send(id,{yard});assert.equal(scope.frame(),frame);
+  e.adopt({...e.serverProfile,revision:4,inventory:{...e.serverProfile.inventory,caps:[[id,'奖品'],['10157','小记者']]}});
+  for(const patch of [{server:1},{scene:'homeEarly'},{account:'101'},{yard:'102'}])send(id,{yard,...patch});
+  send('10157',{yard});send(id,{yard},{source:{}});send(id,{yard},{origin:'null'});
+  assert.equal(scope.frame(),frame);assert.deepEqual(seen,[]);
+  send(id,{yard});await flush();assert.deepEqual(seen,path===url?['open',id]:[]);assert.equal(e.requests.length,0);
+ }
 });

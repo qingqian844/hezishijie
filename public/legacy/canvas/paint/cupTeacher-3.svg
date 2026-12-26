@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" stroke-linejoin="round" stroke-linecap="round">
+  <title>语文老师面具 · 本机补绘 · 右后</title>
+  <defs>
+    <linearGradient id="hair" x2=".16" y2="1"><stop offset="0%" stop-color="#935047"/><stop offset="50%" stop-color="#6a3538"/><stop offset="100%" stop-color="#382338"/></linearGradient>
+    <linearGradient id="face" x2=".16" y2="1"><stop offset="0%" stop-color="#fff9d1"/><stop offset="100%" stop-color="#ffc57e"/></linearGradient>
+    <linearGradient id="ribbon" x2=".16" y2="1"><stop offset="0%" stop-color="#b4ffe0"/><stop offset="50%" stop-color="#2ac1aa"/><stop offset="100%" stop-color="#1c6570"/></linearGradient>
+  </defs>
+  <g transform="translate(45 20)">
+  <path d="M-21 8Q-26-16-4-16Q25-19 21 8Z" fill="url(#hair)" stroke="#4c2937" stroke-width="3.5"/>
+  <path d="M-12-7L-5-10" fill="none" stroke="#ffa368" stroke-width="4"/>
+  <path d="M-22 4L24-2L25 13H-21Z" fill="url(#ribbon)" stroke="#145457" stroke-width="3"/>
+  <g transform="rotate(-15)"><path d="M-24-3H24V3H-24Z" fill="#f9ae2c" stroke="#4c2937" stroke-width="2.5"/><path d="M21-4Q32-7 36 1L26 4H21Z" fill="#fff3c1" stroke="#4c2937" stroke-width="2.5"/><path d="M30-3L36 1L31 2Z" fill="#4c2937" stroke="#4c2937" stroke-width="1"/></g></g>
+  <path d="M16 83C-1 38 41 3 83 27Q112 48 99 84L102 94Q80 104 61 98Q37 104 14 95Z" fill="url(#hair)" stroke="#4c2937" stroke-width="3.5"/>
+  <path d="M22 50Q13 64 23 84M46 66L45 90M76 46Q81 73 74 87" fill="none" stroke="#46243b" stroke-width="3"/>
+  <path d="M26 46Q32 36 42 34M49 31L54 30" fill="none" stroke="#c57855" stroke-width="4"/>
+  <path d="M89 83L91 58L97 55Q110 74 96 90Z" fill="url(#face)" stroke="#4c2937" stroke-width="3.5"/>
+  <g transform="translate(87 47) rotate(-24) scale(0.72 1)"><path d="M-15-10Q-6-12 0-6Q6-12 15-10V9Q7 6 0 12Q-7 6-15 9Z" fill="#fffaca" stroke="#145457" stroke-width="3"/><path d="M0-6V10" fill="none" stroke="#145457" stroke-width="2.2"/><path d="M-10-3L-5-1M5-1L10-3" fill="none" stroke="#f55a3a" stroke-width="3"/></g>
+</svg>

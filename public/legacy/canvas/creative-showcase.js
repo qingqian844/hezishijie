@@ -20,7 +20,7 @@
   ['最友爱故事奖','大灰狼找妈妈','哈士奇盒帽']
  ];
 
- function create({api,where,here,valid}){
+ function create({api,where,here,valid,openHonors}){
   const box=document.getElementById('showcase');
   const active=()=>here()&&box.open&&!!cup;
   let cup,art,data,tab,locked=false,stamp=0,job=0,timer=null,pending=null;
@@ -189,6 +189,10 @@
      const q=btn('shTab'+key,label,()=>{tab=key;chosen=0;index=key==='mine'?cover??0:0;show();},false,on?'teal':'');
      q.setAttribute('aria-pressed',String(on));head.append(q);
     }
+    if(openHonors)head.append(btn('shHonors','领奖台',()=>{
+     stop();job++;
+     openHonors(cup,()=>{if(active())load(data.page);});
+    },false,'gold'));
     head.append(btn('shUpdate','刷新',()=>load(data.page)));
    }
    head.append(btn('shExit','返回',leave));

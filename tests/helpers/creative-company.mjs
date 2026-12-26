@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {sceneActivity} from './scene-activity.mjs';
+import {reviewShowcase} from '../../scripts/review-creative-showcase.mjs';
 import {reviewTroupe} from '../../scripts/review-creative-troupe.mjs';
 
 export function companyPlayers(t){
@@ -61,4 +62,30 @@ export function companyPlayers(t){
  };
  const peer=name=>{const p=player(name,'home');place(p,'home');return p;};
  return {...x,a,b,peer,friend,read,act,send,speak,script,place,finish,group,post,job,go,open,invite,hire,cue,pause:value=>draining=value};
+}
+
+export function festival(t){
+ const x=companyPlayers(t),{store,a,b,go,open,hire,cue,post,now,filename}=x;
+ function perform(d=a,actor=b,extra=null){
+  open(d);hire(actor,'10219',d);
+  if(extra)hire(extra,'10220',d);
+  go('start',{},d);
+  for(const p of [actor,extra||d,d,d,d,actor])post(cue(p),p);
+  go('finish',{},d);
+ }
+ const hall=(p=a,n=1)=>store.getCreativeShowcase(p.account,p.context,n).showcase;
+ const make=(action,p=a,more={})=>{
+  const {server,scene,yard,mine}=hall(p),entry=mine?.entry;
+  const fields=action==='submit'?{shots:[0,2,5],cover:2,release:true}:action==='agree'?{release:true}:{};
+  return {action,server,scene,yard,owner:p.account,requestId:randomUUID(),confirmed:true,
+   troupe:mine?.troupe||1,version:mine?.version||1,entry:entry?.id||0,revision:entry?.revision||0,...fields,...more};
+ };
+ const sendShow=(q,p=a)=>store.creativeShowcaseAction(p.account,q,p.context);
+ const vote=(action,p,extra)=>sendShow(make(action,p,extra),p).showcase.mine.entry;
+ const audit=(cmd,id,path)=>reviewShowcase(filename,cmd,id,path,now);
+ function publish(d=a,actor=b){
+  perform(d,actor);vote('submit',d);
+  const {id}=vote('agree',actor);audit('approve',id);return id;
+ }
+ return {...x,perform,hall,make,sendShow,vote,audit,publish};
 }

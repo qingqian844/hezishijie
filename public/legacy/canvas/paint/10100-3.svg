@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+  <title>哈士奇 · 本机补绘 · 右后</title>
+  <defs>
+    <linearGradient id="wool" x2=".16" y2="1"><stop offset="0%" stop-color="#acdeec"/><stop offset="50%" stop-color="#5279a0"/><stop offset="100%" stop-color="#2d4569"/></linearGradient>
+    <linearGradient id="scarf" x2=".16" y2="1"><stop offset="0%" stop-color="#ff9273"/><stop offset="50%" stop-color="#f54949"/><stop offset="100%" stop-color="#b91d43"/></linearGradient>
+  </defs>
+  <ellipse cx="62" cy="76" rx="43" ry="8" opacity=".2" fill="#243655"/>
+  <g transform="translate(90 29) scale(-1 1)"><path d="M-9 10Q-19 2-15-22Q-7-30 14-6L16 4Z" fill="url(#wool)" stroke="#243655" stroke-width="3.8"/><path d="M-9-14Q-11-8-9-4" fill="none" stroke="#a2c7d7" stroke-width="3"/></g>
+  <g transform="translate(47 29) scale(1 1)"><path d="M-9 10Q-19 2-15-22Q-7-30 14-6L16 4Z" fill="url(#wool)" stroke="#243655" stroke-width="3.8"/><path d="M-9-14Q-11-8-9-4" fill="none" stroke="#a2c7d7" stroke-width="3"/></g>
+  <path d="M11 54C10 3 106 7 109 49L115 55L107 65Q68 84 20 67L6 59Z" fill="url(#wool)" stroke="#243655" stroke-width="3.8"/>
+  <path d="M39 19Q27 39 35 62M21 44L35 57L56 45" fill="none" stroke="#304869" stroke-width="2.6"/>
+  <path d="M23 39Q27 30 36 26M46 22L50 21" fill="none" stroke="#b6e3ef" stroke-width="3.6"/>
+  <path d="M89 59Q102 46 105 43L106 52L112 55L102 62Z" fill="#fffcdf" stroke="#fffcdf" stroke-width="1"/>
+  <path d="M14 61Q57 75 110 59L106 73Q61 91 17 74Z" fill="url(#scarf)" stroke="#243655" stroke-width="3.8"/>
+  <path d="M25 67Q37 70 47 70" fill="none" stroke="#ffbc87" stroke-width="2.8"/>
+  <g transform="translate(108 74) scale(0.54 1)"><path d="M-7-6H7L10 4L0 13L-10 4Z" fill="#ffcf48" stroke="#243655" stroke-width="3"/><path d="M0 0V4" fill="none" stroke="#243655" stroke-width="4"/></g>
+</svg>

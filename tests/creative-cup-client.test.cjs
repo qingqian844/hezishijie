@@ -2,6 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const vm=require('node:vm'),{readFileSync}=require('node:fs'),{randomUUID}=require('node:crypto');
 const source=readFileSync('public/legacy/canvas/creative-cup.js','utf8');
 const stillsPage=readFileSync('public/legacy/canvas/creative-stills.js','utf8');
+const honorsPage=readFileSync('public/legacy/canvas/creative-honors.js','utf8');
 const showcasePage=readFileSync('public/legacy/canvas/creative-showcase.js','utf8');
 const troupePage=readFileSync('public/legacy/canvas/creative-troupe.js','utf8');
 const painter=readFileSync('public/legacy/canvas/creative-stage.js','utf8');
@@ -16,21 +17,23 @@ async function setup(t,first=null){
  const {sceneActivity}=await import('./helpers/scene-activity.mjs');
  const x=sceneActivity(t),a=x.player('青豆','home'),b=x.player('柳芽','homeEarly');
  const base=element('body'),events={},logs=[],posted=[],frames=[];
- for(const id of ['book','desk','stage','notice','actions','back','guide','about','stills','album','troupe','company','showcase','festival'])base.append(element('div',id));
+ for(const id of ['book','desk','stage','notice','actions','back','guide','about','stills','album','troupe','company','showcase','festival','honors'])base.append(element('div',id));
  const find=k=>base.find(k),get=k=>{const r=find(k);assert.ok(r,k+' should exist');return r;};
  let p=a.profile(),hook=first,allow=true;
  for(const u of [a,b])x.actors.get(u.account).owner=u.account;
  const send=q=>x.store.creativeCupAction(a.account,q,a.context);
  const read=()=>x.store.getCreativeCup(a.account,a.context);
- const host={BoxAPI:{getProfile:()=>p,request:async(path,opts)=>{
+ const host={BoxAPI:{getProfile:()=>p,adopt:value=>{p=value;events['box:profile']({type:'box:profile'});return p;},request:async(path,opts)=>{
    const {method,body,adoptProfile}=opts;
    assert.equal(adoptProfile,false);assert.equal(method,body?'POST':'GET');
    const photos=path.startsWith('/api/creative-cup/stills');
    const troupe=path.startsWith('/api/creative-cup/troupe');
+   const honors=path.startsWith('/api/creative-cup/honors');
    const festival=path.startsWith('/api/creative-cup/showcase');
-   assert.equal(path.split('?')[0],'/api/creative-cup'+(festival?'/showcase':troupe?'/troupe':photos?'/stills':'')+(body?'/action':''));
+   assert.equal(path.split('?')[0],'/api/creative-cup'+(honors?'/honors':festival?'/showcase':troupe?'/troupe':photos?'/stills':'')+(body?'/action':''));
    const job=body?JSON.parse(JSON.stringify(body)):null;logs.push(job);
-   const result=festival?(job?x.store.creativeShowcaseAction(a.account,job,a.context):
+   const result=honors?(job?x.store.creativeHonorsAction(a.account,job,a.context):x.store.getCreativeHonors(a.account,a.context)):
+    festival?(job?x.store.creativeShowcaseAction(a.account,job,a.context):
     x.store.getCreativeShowcase(a.account,a.context,Number(path.split('?page=')[1]||1))):
     troupe?(job?x.store.creativeTroupeAction(a.account,job,a.context):x.store.getCreativeTroupe(a.account,a.context)):
     photos?(job?x.store.creativeStillsAction(a.account,job,a.context):x.store.getCreativeStills(a.account,a.context)):
@@ -46,7 +49,7 @@ async function setup(t,first=null){
   CreativeStage:{ready:async()=>true,draw:(canvas,images,cup,script,position,opts)=>{
    frames.push(JSON.parse(JSON.stringify({phase:cup.phase,script,position,show:opts?.show??true})));
   }}};
- ctx.window=ctx;vm.runInNewContext(showcasePage,ctx);vm.runInNewContext(troupePage,ctx);vm.runInNewContext(stillsPage,ctx);vm.runInNewContext(source,ctx);await settle();
+ ctx.window=ctx;vm.runInNewContext(honorsPage,ctx);vm.runInNewContext(showcasePage,ctx);vm.runInNewContext(troupePage,ctx);vm.runInNewContext(stillsPage,ctx);vm.runInNewContext(source,ctx);await settle();
  const last=()=>frames.at(-1);
  const press=async(...keys)=>{for(const k of keys){get(k).onclick();await settle();}};
  const fill=(k,v)=>{const n=get(k);n.value=v;n.oninput({});};
@@ -371,4 +374,100 @@ test('创意杯展映页面 · 不显示错号、错剧本、无效选片或切�
  let late;e.hook(r=>new Promise(ok=>late=()=>ok(r)));await press('shUpdate');
  assert.equal(e.ctx.BoxCreativeCup.mayClose(),false);e.change();late();await settle();
  assert.equal(get('showcase').open,false);assert.equal(get('troupe').open,false);assert.equal(get('showcase').children.length,0);
+});
+
+async function judged(t,category='idea'){
+ const e=await finishCompany(t);
+ await e.press('shPick','shSubmit');e.actor('agree');e.review('approve');
+ const {giveCupHonor}=await import('../scripts/award-creative-cup.mjs');
+ giveCupHonor(e.x.filename,category,e.mine().id);
+ await e.press('shHonors');
+ return e;
+}
+
+test('创意杯领奖页面 · 观众看三件奖品的八个方向，不显示领取人或个人钱包',async t=>{
+ const {get,press,find,a}=await setup(t),start=a.profile();
+ await press('festival','shHonors');
+ assert.equal(get('honors').open,true);assert.equal(find('honRole'),undefined);
+ assert.equal(find('honClaim'),undefined);assert.equal(find('honBag'),undefined);
+ for(let n=0;n<8;n++){
+  for(const [key,id] of [['idea','cupTeacher'],['story','10102'],['friendship','10100']]){
+   await press('honCard'+key);
+   const art=get('honArt'+key);
+   assert.equal(art.src,'paint/'+id+'-'+Math.min(n,8-n)+'.svg');
+   assert.equal(art.className,n>4?'honMirror':'');
+   assert.equal(get('honCard'+key).attributes['aria-pressed'],'true');
+  }
+  await press('honRight');
+ }
+ await press('honLeft');assert.equal(get('honSide').textContent,'左前');
+ await press('honExit');assert.equal(get('honors').open,false);assert.equal(get('showcase').open,true);
+ assert.deepEqual(a.profile(),start);
+});
+
+test('创意杯领奖页面 · 导演确认人选后才能领取，核对来自原站台的记录再去背包试戴',async t=>{
+ const {get,press,choose,allow,a,ctx,find,posted,logs}=await judged(t,'story');
+ const before=a.profile(),old=get('honChoose');
+ assert.equal(get('honCardstory').attributes['aria-pressed'],'true');assert.equal(old.disabled,true);
+ choose('honRole','director');await press('honRefresh');assert.equal(get('honRole').value,'director');
+ allow(false);await press('honChoose');old.onclick();assert.equal(find('honClaim'),undefined);
+ allow(true);await press('honChoose');assert.equal(find('honRole'),undefined);
+ const claim=get('honClaim');
+ allow(false);await press('honClaim');assert.deepEqual(a.profile(),before);
+ allow(true);await press('honClaim');claim.onclick();await settle();
+ assert.equal(logs.filter(r=>r?.action==='claim').length,1);
+ assert.equal(a.profile().coins,before.coins+5000);
+ assert.deepEqual(a.profile().inventory.caps.at(-1),['10102','扎士尼',0,'Infinity']);
+ assert.equal(ctx.parent.BoxAPI.getProfile().coins,before.coins+5000);
+ assert.equal(find('honClaim'),undefined);
+ await press('honExit','shHonors','honBag');
+ const {data,origin}=posted.at(-1);
+ assert.equal(data.type,'box-world:journey-go');assert.equal(data.rule,'creativeCup');
+ assert.equal(data.destination,'10102');assert.equal(data.target.yard,a.account);assert.equal(origin,'http://localhost');
+});
+
+test('创意杯领奖页面 · 指定演员后一旦撤展仍保留资格，导演不能代领',async t=>{
+ const {a,b,x,get,find,press,choose,actor}=await judged(t,'friendship'),before=a.profile();
+ choose('honRole','10219');await press('honChoose');
+ assert.equal(find('honClaim'),undefined);actor('withdraw');await press('honRefresh');
+ const q=x.store.getCreativeHonors(b.account,b.context).honors.awards[2];
+ assert.equal(q.team.recipient,'10219');assert.equal(q.title,null);
+ assert.equal(get('honCardfriendship').attributes['aria-pressed'],'true');
+ assert.equal(find('honRole'),undefined);assert.deepEqual(a.profile(),before);
+});
+
+test('创意杯领奖页面 · 人选和奖品先后丢回信，原样重发并核对钱包才更新余额',async t=>{
+ const {choose,press,a,logs,ctx,hook,find}=await judged(t);
+ const before=a.profile(),profile=()=>ctx.parent.BoxAPI.getProfile();
+ choose('honRole','director');hook(r=>{r.receipt.role='10219';return r;});
+ await press('honChoose');assert.ok(find('honRetry'));await press('honRetry');
+ assert.deepEqual(logs.at(-1),logs.at(-2));assert.ok(find('honClaim'));
+ hook(()=>{throw new Error('lost');});await press('honClaim');const request=logs.at(-1);
+ assert.equal(a.profile().coins,before.coins+5000);assert.equal(profile().coins,before.coins);
+ for(const damage of [
+  r=>r.profile.coins++,r=>r.profile.revision--,r=>r.profile.visitOwner='7654321',
+  r=>r.profile.inventory.caps.pop(),r=>r.receipt.balance++,r=>r.receipt.category='story',
+  r=>r.honors.awards[0].team.slip.entry++,r=>r.honors.awards[0].team.slip=null,
+  r=>r.honors.awards[0].coins++,r=>r.honors.awards[1].hat='cupTeacher'
+ ]){
+  hook(r=>{damage(r);return r;});await press('honRetry');assert.deepEqual(logs.at(-1),request);
+  assert.ok(find('honRetry'));assert.equal(profile().coins,before.coins);
+ }
+ await press('honRetry');assert.deepEqual(logs.at(-1),request);
+ assert.equal(profile().coins,before.coins+5000);assert.ok(find('honBag'));
+ assert.equal(a.profile().revision,before.revision+1);assert.equal(find('honClaim'),undefined);
+});
+
+test('创意杯领奖页面 · 拒绝错账号、错站台或错误奖项，在切换角色后丢弃旧回信',async t=>{
+ const {a,ctx,get,find,hook,choose,press,change}=await judged(t);
+ for(const damage of [d=>d.server++,d=>d.yard='003',d=>d.account='other',d=>d.awards.pop(),
+  d=>d.awards[0].title='不可用<>',d=>d.awards[0].team.roles.push('director'),d=>d.awards[0].team.recipient='guest']){
+  hook(r=>{damage(r.honors);return r;});await press('honRefresh');assert.equal(find('honChoose'),undefined);
+  await press('honReload');assert.ok(find('honRole'));
+ }
+ choose('honRole','director');await press('honChoose');
+ let resolve;hook(r=>new Promise(done=>{resolve=()=>done(r);}));
+ await press('honClaim');assert.equal(ctx.BoxCreativeCup.mayClose(),false);
+ change();resolve();await settle();assert.notEqual(ctx.parent.BoxAPI.getProfile().account,a.account);
+ assert.equal(find('honBag'),undefined);assert.equal(get('honors').open,false);assert.equal(get('honors').children.length,0);
 });

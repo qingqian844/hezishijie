@@ -1957,3 +1957,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/creative-cup/showcase/action` 传 action、owner、server、scene、yard、troupe、version、entry、revision、requestId 和 confirmed=true。首稿 entry 与 revision 用 0。submit 由导演传 release=true、shots 和 cover。shots 为一至五个升序的台词下标，从 0 起，cover 在其中。agree 由演员本人传 release=true。withdraw 表示婉拒或撤回。存单不含剧本，同一存单重试返回原收据和最新展映页。
 - 流程为 signing、review、published，另有 returned 和 withdrawn。退回、撤回均清除选片和同意记录。解散、退组或失去好友关系时删除对应稿件，不会重挂。重新送出的稿件与旧编号分离。
 - 本机用 `node scripts/review-creative-showcase.mjs 存档路径 list` 列出全组同意的待审作品。用 `preview 编号 站点外的新文件.txt` 同时核对完整剧本、封面和其余剧照。用 `approve 编号` 展映，`reject 编号` 退回，`recall 编号` 收回已展映的作品。
+
+### 创意杯领奖台（第 639 批）
+
+- 本机运行 `node scripts/award-creative-cup.mjs 存档路径 list` 查看三项评选进度和可评作品编号。用 `idea 编号`、`story 编号`、`friendship 编号` 替换 list，分别评最佳创意、最佳故事、最友爱故事。评奖前核对展映作品和原组员，确定后不可换人或改奖。该命令只记获奖剧组，不直接发奖。
+- `GET /api/creative-cup/honors` 返回 honors 中的场景和三项 awards。未展出时隐藏剧名，观众只见仍在展映的作品编号。仅原成员可看本组角色名单、本人角色、领奖人角色和领取状态。仅在本人已领取时附个人存单和当前 profile。
+- `POST /api/creative-cup/honors/action` 传 action、owner、server、scene、yard、id（获奖记录号）、entry（展映作品号）、requestId、confirmed=true。指定人选时由原导演传 designate 和 role（director 或谢幕时的演员角色号）。本人领取传 claim，不传 role。
+- 一次事务内核对余额和背包、发奖和记录收据。相同原单可核对，另传新单不能重复领取。收据中的 balance 是领取后当时的余额，换站重开仍按最新 profile 显示当前背包。

@@ -11,7 +11,7 @@
  const same=p=>Object.keys(where).every(k=>p?.[k]===where[k]);
  const here=()=>!closed&&!!owner&&same(locationOf(profile()))&&root.frameElement?.isConnected;
  const changes=()=>editing&&!!script&&baseline!==JSON.stringify(script);
- const mayClose=()=>!here()||!busy&&!photos?.busy&&!company?.busy&&!festival?.busy&&(!changes()||root.confirm('还有改动没保存，确定离开吗？'));
+ const mayClose=()=>!here()||!busy&&!photos?.busy&&!company?.busy&&!festival?.busy&&!honors?.busy&&(!changes()||root.confirm('还有改动没保存，确定离开吗？'));
  const copy=obj=>JSON.parse(JSON.stringify(obj));
  const line=()=>script.lines[position];
  const nat=n=>Number.isSafeInteger(n)&&n>=0;
@@ -271,7 +271,7 @@
   if(closed)return;
   closed=true;seq++;stamp++;
   for(const event of ['box:profile','box:logout','box:scenechanged'])host.removeEventListener(event,check);
-  festival?.close();company?.close();photos?.close();script=cup=baseline=pending=null;
+  honors?.close();festival?.close();company?.close();photos?.close();script=cup=baseline=pending=null;
   book.replaceChildren();desk.replaceChildren();actions.replaceChildren();
   stage.width=stage.width;notice.textContent='已离开这间剧场。';
  }
@@ -287,7 +287,11 @@
   if(cup&&here()&&!busy&&!pending)photos?.open(cup,art,shoot?position:null);
  }
  if(photos)get('album').onclick=()=>openPhotos();
- const festival=root.CreativeShowcase?.create({api,where,here,valid});
+ function bag(hat){
+  if(here()&&mayClose())host.postMessage({type:'box-world:journey-go',rule:'creativeCup',destination:hat,target:where},location.origin);
+ }
+ const honors=root.CreativeHonors?.create({api,where,here,bag});
+ const festival=root.CreativeShowcase?.create({api,where,here,valid,openHonors:honors?.open});
  function openShow(mine=false){
   if(cup&&here()&&!busy&&!pending)festival?.open(cup,art,mine);
  }

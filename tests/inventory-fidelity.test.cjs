@@ -1189,3 +1189,24 @@ test('小记者盒帽 · 五张补绘图覆盖八向，背包与角色共用盒�
   }
   assert.equal(unique.size,5);
 });
+
+test('创意杯领奖 · 三件装扮五张补绘图各覆盖八向，背包与角色共用面具和盒帽锚点',async()=>{
+  const unique=new Set();
+  for(const [id,name,mask] of [['cupTeacher','语文老师面具',true],['10102','扎士尼',false],['10100','哈士奇',false]]){
+    const e=setup({caps:[[id,name,0,'Infinity']]},{hat:'default'},true);await settle();
+    assert.equal(e.api.locateHat([id]),true);
+    for(let d=0;d<8;d++){
+      const hat=e.api.describeHat(id,d),[x,y]=e.api.describeHat(mask?'huangzhong':'10353',d).headAnchor.target;
+      assert.ok(hat.seatFit&&hat.showFoot&&hat.showBody);
+      assert.equal(hat.seatStrategy,mask?'mask':'surface');
+      assert.ok(Math.abs(hat.left+hat.width/2-x)<.01&&Math.abs(hat.top+hat.height*(mask?101/120:76/96)-y)<.01);
+      assert.equal(hat.src,'canvas/paint/'+id+'-'+Math.min(d,8-d)+'.svg');assert.equal(hat.mirror,d>4);
+      const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
+      assert.ok(svg.includes(mask?'viewBox="0 0 120 120"':'viewBox="0 0 124 96"'));
+      assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);
+      assert.ok(svg.includes(name+' · 本机补绘'));
+      unique.add(svg.replace(/<title>.*?<\/title>/,''));
+    }
+  }
+  assert.equal(unique.size,15);
+});

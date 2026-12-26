@@ -642,7 +642,7 @@
   // 换号、换场、切换别的窗口、断线均不重开。
   function leaveGameFrame(){
     const back=journeyReturn,current=$('#game2 iframe');
-    if(current?.getAttribute('src')==='canvas/creative-cup.html?v=video-638'&&
+    if(current?.getAttribute('src')==='canvas/creative-cup.html?v=video-639'&&
        current.contentWindow?.BoxCreativeCup?.mayClose?.()===false)return;
     closeFrame();
     if(!back||current!==back.frame||npcPageHidden||window.BoxScenes?.loading||window.BoxTravel?.active)return;
@@ -998,9 +998,11 @@
     }
     if(rule==='creativeCup'){
       const a=journeyActor(target,true);
-      if(!a||v!=='library'||!['home','homeEarly','story1act1'].includes(scene)||
-         !a.owner||a.owner!==target.yard||a.teamId||framePath()!=='canvas/creative-cup.html?v=video-638')return;
-      closeFrame();stop();return window.BoxTheater?.open();
+      if(!a||!['home','homeEarly','story1act1'].includes(scene)||
+         !a.owner||a.owner!==target.yard||a.teamId||framePath()!=='canvas/creative-cup.html?v=video-639')return;
+      if(['cupTeacher','10102','10100'].includes(v)&&window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))
+        return locatePurchasedHat(v);
+      if(v==='library'){closeFrame();stop();return window.BoxTheater?.open();}
     }
     if(rule==='junior'){
       const file=framePath()?.split('#')[0];

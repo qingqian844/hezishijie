@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+  <title>哈士奇 · 本机补绘 · 右前</title>
+  <defs>
+    <linearGradient id="wool" x2=".16" y2="1"><stop offset="0%" stop-color="#acdeec"/><stop offset="50%" stop-color="#5279a0"/><stop offset="100%" stop-color="#2d4569"/></linearGradient>
+    <linearGradient id="scarf" x2=".16" y2="1"><stop offset="0%" stop-color="#ff9273"/><stop offset="50%" stop-color="#f54949"/><stop offset="100%" stop-color="#b91d43"/></linearGradient>
+  </defs>
+  <ellipse cx="62" cy="76" rx="43" ry="8" opacity=".2" fill="#243655"/>
+  <g transform="translate(102 29) scale(-1 1)"><path d="M-9 10Q-19 2-15-22Q-7-30 14-6L16 4Z" fill="url(#wool)" stroke="#243655" stroke-width="3.8"/><path d="M-9 2L-10-14Q-4-13 4-3Z" fill="#fc9b91" stroke="#243655" stroke-width="2.8"/></g>
+  <g transform="translate(39 29) scale(1 1)"><path d="M-9 10Q-19 2-15-22Q-7-30 14-6L16 4Z" fill="url(#wool)" stroke="#243655" stroke-width="3.8"/><path d="M-9 2L-10-14Q-4-13 4-3Z" fill="#fc9b91" stroke="#243655" stroke-width="2.8"/></g>
+  <path d="M11 56C8 6 102 0 110 51L116 56L109 64Q62 79 19 65L7 60Z" fill="url(#wool)" stroke="#243655" stroke-width="3.8"/>
+  <path d="M37 24L43 21" fill="none" stroke="#b6e3ef" stroke-width="3.6"/>
+  <path d="M39 59L48 55C43 31 56 20 72 37L79 25L87 36C102 16 108 35 107 49L113 56L100 65Q66 75 39 59Z" fill="#fffcdf" stroke="#fffcdf" stroke-width="1"/>
+  <g transform="translate(60 44) scale(1 1)"><ellipse rx="6" ry="8.5" fill="#3fdbeb" stroke="#243655" stroke-width="2.5"/><ellipse cy="-1" rx="3.7" ry="5.7" fill="#132c49"/><circle cx="-2.3" cy="-3.6" r="2.5" fill="white"/></g>
+  <g transform="translate(97 43) scale(0.75 1)"><ellipse rx="6" ry="8.5" fill="#fca74c" stroke="#243655" stroke-width="2.5"/><ellipse cy="-1" rx="3.7" ry="5.7" fill="#132c49"/><circle cx="-2.3" cy="-3.6" r="2.5" fill="white"/></g>
+  <path d="M53 32L60 30M94 30L100 32" fill="none" stroke="#243655" stroke-width="3"/>
+  <g transform="translate(79 52)"><ellipse cy="2" rx="13" ry="9" fill="#f7e5bd"/><path d="M-7-4Q0-7 7-4Q6 0 0 3Q-6 0-7-4Z" fill="#243655" stroke="#243655" stroke-width="1.8"/><path d="M0 3Q-3 9-8 6M0 3Q3 9 8 6" fill="none" stroke="#243655" stroke-width="2.6"/></g>
+  <path d="M14 61Q59 73 110 60L107 74Q62 88 17 74Z" fill="url(#scarf)" stroke="#243655" stroke-width="3.8"/>
+  <path d="M25 67Q37 70 47 70" fill="none" stroke="#ffbc87" stroke-width="2.8"/>
+  <g transform="translate(80 74) scale(0.95 1)"><path d="M-7-6H7L10 4L0 13L-10 4Z" fill="#ffcf48" stroke="#243655" stroke-width="3"/><path d="M0 0V4" fill="none" stroke="#243655" stroke-width="4"/></g>
+</svg>

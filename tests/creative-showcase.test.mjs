@@ -1,38 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
 import {readFileSync,statSync,mkdirSync} from 'node:fs';
-import {reviewShowcase} from '../scripts/review-creative-showcase.mjs';
 import {activityApi} from './helpers/scene-activity.mjs';
-import {companyPlayers} from './helpers/creative-company.mjs';
+import {festival} from './helpers/creative-company.mjs';
 
 const no=(fn,code)=>assert.throws(fn,{code:'SHOWCASE_'+code});
-function festival(t){
- const x=companyPlayers(t),{store,a,b,go,open,hire,cue,post,now,filename}=x;
- function perform(d=a,actor=b,extra=null){
-  open(d);hire(actor,'10219',d);
-  if(extra)hire(extra,'10220',d);
-  go('start',{},d);
-  for(const p of [actor,extra||d,d,d,d,actor])post(cue(p),p);
-  go('finish',{},d);
- }
- const hall=(p=a,n=1)=>store.getCreativeShowcase(p.account,p.context,n).showcase;
- const make=(action,p=a,more={})=>{
-  const {server,scene,yard,mine}=hall(p),entry=mine?.entry;
-  const fields=action==='submit'?{shots:[0,2,5],cover:2,release:true}:action==='agree'?{release:true}:{};
-  return {action,server,scene,yard,owner:p.account,requestId:randomUUID(),confirmed:true,
-   troupe:mine?.troupe||1,version:mine?.version||1,entry:entry?.id||0,revision:entry?.revision||0,...fields,...more};
- };
- const sendShow=(q,p=a)=>store.creativeShowcaseAction(p.account,q,p.context);
- const vote=(action,p,extra)=>sendShow(make(action,p,extra),p).showcase.mine.entry;
- const audit=(cmd,id,path)=>reviewShowcase(filename,cmd,id,path,now);
- function publish(d=a,actor=b){
-  perform(d,actor);vote('submit',d);
-  const {id}=vote('agree',actor);audit('approve',id);return id;
- }
- return {...x,perform,hall,make,sendShow,vote,audit,publish};
-}
 
 test('创意杯展映 · 导演从合演版选片，所有演员亲自同意后再审核，保留私人工作本',t=>{
  const {a,b,peer,read,perform,hall,act,script,vote,sendShow,make,audit,tmp}=festival(t);

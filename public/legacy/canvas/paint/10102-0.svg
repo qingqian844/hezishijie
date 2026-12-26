@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+  <title>扎士尼 · 本机补绘 · 正面</title>
+  <defs>
+    <linearGradient id="coat" x2=".16" y2="1"><stop offset="0%" stop-color="#ffd845"/><stop offset="33%" stop-color="#f98a27"/><stop offset="67%" stop-color="#e53a2a"/><stop offset="100%" stop-color="#902943"/></linearGradient>
+    <linearGradient id="amber" x2=".16" y2="1"><stop offset="0%" stop-color="#fff896"/><stop offset="50%" stop-color="#ffc238"/><stop offset="100%" stop-color="#f97928"/></linearGradient>
+    <linearGradient id="trim" x2=".16" y2="1"><stop offset="0%" stop-color="#70f0da"/><stop offset="50%" stop-color="#0c9f9a"/><stop offset="100%" stop-color="#00687b"/></linearGradient>
+  </defs>
+  <ellipse cx="62" cy="76" rx="43" ry="7" fill="#542346" opacity=".18"/>
+  <path d="M19 70L6 47L22 48L12 19L41 36L42 10L56 24L62 4L76 28L93 13L88 38L114 22L102 48L119 46L105 70Z" fill="url(#coat)" stroke="#662d2c" stroke-width="4"/>
+  <path d="M25 61L24 38L45 51L62 19L79 50L100 38L95 60Z" fill="url(#amber)" stroke="#b34423" stroke-width="3"/>
+  <path d="M35 47L40 50M54 46L62 31L66 39M93 46L89 49" fill="none" stroke="#fff8ae" stroke-width="4.5"/>
+  <path d="M14 57Q66 47 110 57L105 74Q62 68 19 74Z" fill="url(#trim)" stroke="#124d5d" stroke-width="4"/>
+  <path d="M22 63Q63 56 102 63" fill="none" stroke="#aaf9c6" stroke-width="3"/>
+  <g transform="translate(62 62) scale(1 1) rotate(-8)"><path d="M0-20L6-8L20-6L10 4L12 18L0 11L-12 18L-10 4L-20-6L-6-8Z" fill="url(#amber)" stroke="#662d2c" stroke-width="3.7"/><path d="M-9-3L-3-5L0-10" fill="none" stroke="#fffddc" stroke-width="3.6"/><path d="M-3 1L0-2L3 1L0 5Z" fill="#fc4817" stroke="#662d2c" stroke-width="1.8"/></g>
+</svg>
