@@ -1,4 +1,5 @@
 import {createHash,randomInt} from 'node:crypto';
+import {createPumpkinStore} from './pumpkin-store.mjs';
 import {propUnits} from './magic-catalog.mjs';
 import {ApiError} from './auth.mjs';
 import {yardDay} from './home-growth.mjs';
@@ -161,5 +162,6 @@ export function createGhostPartyStore({db,one,run,transaction,now,requireProfile
       return {...getGhostParty(account,ctx),receipt,replayed:false,...(kuntaUpdated?{kuntaUpdated}:{})};
     });
   }
-  return {getGhostParty,ghostPartyAction,getCandy,candyAction};
+  const carving=createPumpkinStore({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining});
+  return {getGhostParty,ghostPartyAction,getCandy,candyAction,...carving};
 }

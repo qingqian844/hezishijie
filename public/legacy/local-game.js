@@ -995,6 +995,10 @@
       if(['16040','16010'].includes(v)&&bag?.items?.some(row=>row[1]===v&&(row[3]??1)>0))return locateMagicItem(v);
       return;
     }
+    if(rule==='pumpkin'){
+      if(v!=='party'||scene!=='square'||!journeyActor(target)||framePath()!==pumpkinUrl)return;
+      closeFrame();stop();return topTrip('4',()=>openYinweiFrame(ghostPartyUrl,'幽灵派对','4'));
+    }
     if(rule==='ghostParty'){
       if(!['4','nongshe'].includes(scene)||!journeyActor(target)||framePath()!==ghostPartyUrl)return;
       if(v==='farm')return visitFarmSpot(target,'派对玉米','farmSeeds');
@@ -2966,6 +2970,8 @@
     if(frogIndex>=0)choices.push('青蛙公主');
     const galaIndex=step===0&&scene===context.scene&&scene==='square'&&id==='yambean'?choices.length:-1;
     if(galaIndex>=0)choices.push('五彩环纪念家具');
+    const pumpkinIndex=galaIndex>=0?choices.length:-1;
+    if(pumpkinIndex>=0)choices.push('帮地瓜雕刻南瓜');
     const plankStep=window.BoxAPI.getProfile()?.summerStories?.plank?.step;
     const plankIndex=step===0&&scene===context.scene&&(
       scene==='treeHouse'&&id==='pandaGod'&&plankStep===3||
@@ -3006,32 +3012,35 @@
       scene==='townHall'&&id==='mayor'&&craterStep===0||
       scene==='3'&&id==='lu88West'&&craterStep===1)?choices.length:-1;
     if(craterIndex>=0)choices.push('巨坑之谜');
+    // Synchronous choices all recheck the same identity after focus returns.
+    // Longer flows retain their ticket until their own checks finish.
+    function takeChoice(phase){
+      const ticket=consumeNpcView(view,phase);
+      if(!ticket||!npcTicketCurrent(ticket))return false;
+      finishNpcTicket(ticket);
+      return true;
+    }
     choices.forEach((text,i)=>{
       const b=document.createElement('div');b.className='event'+(i+1);b.textContent=text;b.setAttribute('role','button');b.tabIndex=0;view.controls.push(b);
       b.onclick=async()=>{
         if(!b.isConnected||!npcViewCurrent(view)||view.used)return;
         if(i===reportIndex||id==='kela'&&context.scene==='5'&&i===0){
-          const ticket=consumeNpcView(view,'reporters');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);
+          if(!takeChoice('reporters'))return;
           if(i===reportIndex)return openReporters(id);
           return window.BoxBirth?.handleHotspot('kela');
         }
         if(i===saleIndex){
-          const ticket=consumeNpcView(view,'summer-sale');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);stop();
+          if(!takeChoice('summer-sale'))return;
+          stop();
           return openYinweiFrame(summerSaleUrl,'1 盒币秒杀','mall');
         }
         if(i===pearlIndex){
-          const ticket=consumeNpcView(view,'pearl');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return openPearls('mimi');
+          if(!takeChoice('pearl'))return;
+          return openPearls('mimi');
         }
         if(i===captainIndex){
-          const ticket=consumeNpcView(view,'captain');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return openCaptain(id);
+          if(!takeChoice('captain'))return;
+          return openCaptain(id);
         }
         if(i===craterIndex){
           const ticket=consumeNpcView(view,'crater');
@@ -3039,84 +3048,72 @@
           finishNpcTicket(ticket);return openCrater(id==='mayor'?'mayor':'louis');
         }
         if(i===mirageIndex){
-          const ticket=consumeNpcView(view,'mirage');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return openMirage(id==='shopkeeper'?'tao':'bird');
+          if(!takeChoice('mirage'))return;
+          return openMirage(id==='shopkeeper'?'tao':'bird');
         }
         if(i===duanwuIndex){
-          const ticket=consumeNpcView(view,'duanwu');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return openDuanwu(duanwuEntry);
+          if(!takeChoice('duanwu'))return;
+          return openDuanwu(duanwuEntry);
         }
         if(i===sundaeIndex){
-          const ticket=consumeNpcView(view,'sundaes');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return window.BoxSundaes?.open();
+          if(!takeChoice('sundaes'))return;
+          return window.BoxSundaes?.open();
         }
         if(i===buzzIndex){
-          const ticket=consumeNpcView(view,'buzz');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return openBuzz(buzzEntry);
+          if(!takeChoice('buzz'))return;
+          return openBuzz(buzzEntry);
         }
         if(i===pandaEggIndex){
-          const ticket=consumeNpcView(view,'pandaEggs');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return openPandaEggs('panda');
+          if(!takeChoice('pandaEggs'))return;
+          return openPandaEggs('panda');
         }
         if(i===plankIndex){
-          const ticket=consumeNpcView(view,'plank');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return openPlank(id==='editorBird'?'bird':'panda');
+          if(!takeChoice('plank'))return;
+          return openPlank(id==='editorBird'?'bird':'panda');
         }
         if(i===frogIndex){
-          const ticket=consumeNpcView(view,'pond');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return openFrog(frogEntry);
+          if(!takeChoice('pond'))return;
+          return openFrog(frogEntry);
+        }
+        if(i===pumpkinIndex){
+          if(!takeChoice('pumpkin'))return;
+          stop();
+          return openYinweiFrame(pumpkinUrl,'帮地瓜雕刻南瓜',scene);
         }
         if(i===galaIndex){
-          const ticket=consumeNpcView(view,'gala');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);stop();
+          if(!takeChoice('gala'))return;
+          stop();
           return openYinweiFrame('canvas/gala/index.html?v=video-596','五彩环纪念家具',scene);
         }
         if(i===summerIndex){
-          const ticket=consumeNpcView(view,'summer');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return openSummer('mayor');
+          if(!takeChoice('summer'))return;
+          return openSummer('mayor');
         }
         if(i===alertIndex){
-          const ticket=consumeNpcView(view,'mariana');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return openMariana(id);
+          if(!takeChoice('mariana'))return;
+          return openMariana(id);
         }
         if(i===blessIndex){
-          const ticket=consumeNpcView(view,'blessings');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return openBlessings(id);
+          if(!takeChoice('blessings'))return;
+          return openBlessings(id);
         }
         if(i===flagIndex){
-          const ticket=consumeNpcView(view,'red-flag');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);return openFlag();
+          if(!takeChoice('red-flag'))return;
+          return openFlag();
         }
         if(i===waterIndex){
-          const ticket=consumeNpcView(view,'water-mirror');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);
+          if(!takeChoice('water-mirror'))return;
           return openWaterMirror(id);
         }
         if(i===sagaIndex){
-          const ticket=consumeNpcView(view,'saga');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);stop();
+          if(!takeChoice('saga'))return;
+          stop();
           return openYinweiFrame(sagaPage,'大闹三国 · 体验任务',context.scene);
         }
         if(story){
           if(step===0&&i>=3)return guardTip(view,i);
           if(i===0&&step===guardStory.length-1)return followGuard(view,b);
-          const ticket=consumeNpcView(view,'reply');
-          if(!ticket||!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);
+          if(!takeChoice('reply'))return;
           if(i===0)npcDialogue(d,id,step+1);
           else openFrame('canvas/yinwei/index.html?view=missions','隐卫使命');
           return;
@@ -3534,6 +3531,7 @@
   }
   const stationTreeUrl='canvas/station-tree/index.html?v=video-535';
   const giftCastleUrl='canvas/gift-castle/index.html?v=video-600';
+  const pumpkinUrl='canvas/pumpkin/index.html?v=video-622';
   const ghostPartyUrl='canvas/ghost-party/index.html?v=video-610';
   const eastSeedsUrl='canvas/east-seeds/index.html?v=video-605';
   function openEastSeeds(){

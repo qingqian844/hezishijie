@@ -1847,3 +1847,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/tuitui/london 读取当前房间和北京时间周四开始的本周、上周两组话题。london 内为本人 account、server、week 和 pages。每周先 41894 金牌，再 41896 喜欢的项目。每页含 topic、week、version、choice 和 totals。未选或已撤回时 choice 为 null。只有上周金牌页有 answer。totals 按人数降序、并列按选项升序，每项只有 choice、count。
 - POST /api/tuitui/london/action 须有 owner、server、topic、week、version、action、confirmed 为 true 和 requestId。share 另带 choice，金牌为 0 至 302 的整数，项目为 1 至 36 的稳定编号。remove 不带 choice。只能在本周分享，上周仍能撤回。与成绩卡共用会话、房间与站台校验，两项都无需先报名。
 - london_choices 每人每题每周一行。撤回保留递增版本并将选项置空，过期页面不能覆盖新选择。london_receipts 按本人和请求号留存操作，两表同一事务写入。重复请求保留原 receipt，replayed 为 true，页面始终读取最新状态。相同请求号更换内容会拒绝。不会更新角色资料、成绩或发奖。
+
+### 地瓜的南瓜摊（第 622 批）
+
+- GET /api/ghost-party/carve 需要会话里的本人和实时角色都在盒子广场同一站台。返回 profile 和 pumpkin。后者含 account、server、revision、face、done 和 shelf。空手时 face 为 null，done 为 0。shelf 按表情升序返回本人已点亮的 face、lamp 和 finished。
+- POST /api/ghost-party/carve/action 共用 owner、server、action、confirmed 为 true、revision、requestId 和 face（1 笑笑、2 邪恶、3 苦脸）。start 在空手时选一个表情。cut 另传 part（从 0 到 2 依次为左眼、右眼、嘴巴）和 points。按 outline.mjs 的顺序逐个核对整数坐标，每点容差半径 26。三刀完成后才能 light，须传 lamp（1 蜜糖金、2 薄荷青、3 莓果粉）。discard 只清空未点亮的作品。
+- pumpkin_boards 每人最多一件在刻的作品。pumpkin_lamps 按人和表情更新。每次操作与 pumpkin_receipts 同一事务，成功后版本加一。同人同请求号和原参数返回原 receipt、replayed 为 true 和最新状态。抢先提交、过期版本、换人换站、改参数重用请求号均不会写入。

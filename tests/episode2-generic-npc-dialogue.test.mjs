@@ -936,3 +936,21 @@ test('抱抱兔与咪咪 · 接下委托才出现三选一，保留新年送祝�
   assert.equal(frame(e)?.src,'canvas/pearls/index.html?v=video-472#'+(rabbit?'rabbit':'mimi'));
  }
 });
+
+test('帮地瓜雕刻南瓜在第四项，双击只核对一次广场位置，迟到回包不能换人开工',async()=>{
+  for(const change of [false,true]){
+    const e=environment();e.ctx.BoxScenes.scenes.square=scenes.square;e.ctx.BoxScenes.load('square');
+    e.adoptReal(savedProfile(e,{scene:'square',visitOwner:''}));
+    Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'square',server:e.profile().server}});
+    e.ctx.BoxSocial.owner=null;e.open('yambean',scenes.square.dialogues[0]);
+    assert.deepEqual([2,3,4].map(i=>e.control('event'+i).textContent),['新年送祝福','五彩环纪念家具','帮地瓜雕刻南瓜']);
+    const button=e.control('event4'),p=e.profile();
+    button.click();button.onclick();
+    assert.deepEqual(e.transport.map(x=>x.path),['/api/session']);
+    if(change)e.adoptReal({...p,account:'other-player'});
+    e.ack(0,{profile:p});await flush();
+    if(change)assert.ok(!frame(e));
+    else assert.equal(frame(e)?.src,'canvas/pumpkin/index.html?v=video-622');
+    assert.equal(e.transport.length,1);
+  }
+});

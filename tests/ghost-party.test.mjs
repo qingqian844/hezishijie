@@ -107,3 +107,154 @@ test('背包和派对交接：取消、超时重试不重扣、确认换装、�
   assert.ok(ui.btn('已领女巫帽').disabled);
   const count=ui.requests.length;ui.owner.scene='4';ui.btn('刷新').click();assert.equal(ui.requests.length,count);
 });
+
+import {outline,traced} from '../public/legacy/canvas/pumpkin/outline.mjs';
+function workshop(t,opts={}){
+  const x=setup(t,opts),{a,store}=x;
+  a.visit('square');
+  const read=(p=a)=>store.getPumpkin(p.account,p.context).pumpkin;
+  const submit=(body,p=a)=>store.pumpkinAction(p.account,body,p.context);
+  function form(action,face=1,value,p=a){
+    const {revision,account:owner,server}=read(p);
+    return {owner,server,revision,face,action,confirmed:true,requestId:randomUUID(),
+      ...action==='light'?{lamp:value}:action==='cut'?{part:value,points:outline(face,value)}:{}};
+  }
+  const doIt=(...args)=>submit(form(...args));
+  return {...x,read,submit,form,doIt};
+}
+test('南瓜刻点 · 每处需按顺序描完，边缘可点，过界、多点、少点和换图形不算',()=>{
+  for(const face of [1,2,3])for(const part of [0,1,2]){
+    const points=outline(face,part);
+    assert.ok(traced(face,part,points));
+    const x=points[0][0];
+    points[0][0]+=26;assert.ok(traced(face,part,points));
+    points[0][0]++;assert.ok(!traced(face,part,points));
+    assert.equal(outline(face,part)[0][0],x);
+    points[0][0]=x;
+    for(const bad of [null,{},[...points,points[0]],points.slice(1),points.slice().reverse(),
+      [[x+0.1,points[0][1]],...points.slice(1)],[null,...points.slice(1)]])
+      assert.equal(traced(face,part,bad),false);
+  }
+  for(const bad of [0,4,'1',-2,null])assert.ok(!traced(bad,0,[]));
+  assert.equal(traced(1,1,outline(1,0)),false);
+});
+test('雕刻南瓜 · 三款各留一盏，重刻只换同款，换站接着刻，保留农场、派对、贴纸和钱包',t=>{
+  const {a,seed,farm,view,read,doIt,form,submit,db,code}=workshop(t);
+  a.visit('4');seed();const harvest=farm(),party=view();
+  a.visit('square');const before=a.profile();
+  assert.deepEqual(read().shelf,[]);
+  const first=form('start');submit(first);assert.equal(submit(first).replayed,true);
+  doIt('cut',1,0);
+  const right=form('cut',1,1);
+  a.visit('square',20);
+  code('PUMPKIN_OWNER',()=>submit(right));
+  assert.equal(read().done,1);
+  doIt('cut',1,1);doIt('cut',1,2);
+  const gold=form('light',1,1);submit(gold);
+  assert.equal(submit(gold).replayed,true);
+  for(const face of [2,3,1]){
+    doIt('start',face);
+    for(const part of [0,1,2])doIt('cut',face,part);
+    doIt('light',face,face===1?3:face);
+  }
+  const old=submit(gold);
+  assert.equal(old.replayed,true);assert.equal(old.receipt.lamp,1);
+  assert.deepEqual(old.pumpkin.shelf.map(x=>[x.face,x.lamp]),[[1,3],[2,2],[3,3]]);
+  assert.equal(read().revision,20);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM pumpkin_receipts').get().n,20);
+  assert.deepEqual(a.profile().inventory,before.inventory);assert.equal(a.profile().coins,before.coins);
+  assert.deepEqual(farm(),harvest);
+  a.visit('4');const after=view();
+  for(const k of ['tickets','days','hasHat','pendingCandy','recipes','gear'])assert.deepEqual(after[k],party[k]);
+});
+test('雕刻南瓜 · 不能跳步、交叉覆盖、借错收据或借放弃重开，最后一笔写失败回滚',t=>{
+  let drain=false;
+  const {code,db,read,submit,doIt,form}=workshop(t,{isDeploymentDraining:()=>drain});
+  code('PUMPKIN_DRAFT',()=>doIt('light',1,1));
+  doIt('start');
+  code('PUMPKIN_BUSY',()=>doIt('start',2));
+  code('PUMPKIN_ORDER',()=>doIt('cut',1,2));
+  code('PUMPKIN_DRAFT',()=>doIt('cut',2,0));
+  code('PUMPKIN_EARLY',()=>doIt('light',1,2));
+  const cut=form('cut',1,0),drop=form('discard');
+  submit(cut);assert.equal(submit(cut).replayed,true);
+  const other=structuredClone(cut);other.points[0][0]++;
+  code('PUMPKIN_REUSED',()=>submit(other));code('PUMPKIN_STALE',()=>submit(drop));
+  code('PUMPKIN_ORDER',()=>doIt('cut',1,0));
+  doIt('discard');assert.equal(read().face,null);
+  assert.equal(submit(cut).pumpkin.done,0);
+  doIt('start',2);for(const part of [0,1,2])doIt('cut',2,part);
+  const body=form('light',2,1),before=read();
+  db.exec("CREATE TRIGGER no_lamp BEFORE INSERT ON pumpkin_receipts BEGIN SELECT RAISE(ABORT,'lost lamp'); END");
+  assert.throws(()=>submit(body),/lost lamp/);assert.deepEqual(read(),before);
+  db.exec('DROP TRIGGER no_lamp');drain=true;
+  code('PUMPKIN_WAIT',()=>submit(body));assert.deepEqual(read(),before);
+  drain=false;submit(body);drain=true;
+  assert.equal(submit(body).replayed,true);assert.equal(read().shelf.length,1);
+  code('PUMPKIN_REUSED',()=>submit({...body,lamp:2}));
+});
+test('地瓜广场 · 两站两人各自保留进度，访客、离场和旧站台不能落刀或查看',t=>{
+  const {a,player,actors,read,form,store,submit,doIt,code}=workshop(t);
+  const b=player('灯花','square');b.visit('square',20);
+  doIt('start');
+  const next=form('cut',1,0);
+  code('PUMPKIN_OWNER',()=>submit(next,b));
+  assert.equal(read(b).face,null);submit(form('start',3,null,b),b);
+  assert.equal(read(b).face,3);assert.equal(read().face,1);
+  code('PUMPKIN_ROOM',()=>store.getPumpkin(a.account,b.context));
+  const actor=actors.get(a.account);actor.owner=b.account;
+  code('PUMPKIN_ROOM',()=>submit(next));actor.owner='';actor.teamId='other';
+  code('PUMPKIN_ROOM',()=>read());delete actor.teamId;
+  actor.server=20;code('PUMPKIN_ROOM',()=>submit(next));
+  a.visit('4');code('PUMPKIN_ROOM',()=>submit(next));
+  a.visit('square',20);code('PUMPKIN_OWNER',()=>submit(next));
+  assert.equal(read().done,0);actors.delete(a.account);code('PUMPKIN_ROOM',()=>read());
+});
+test('雕刻南瓜 HTTP · 只收本次刻点，重传同单只刻一处，并发两单只存一个选择',async t=>{
+  const x=workshop(t),{a,read,form}=x;
+  const changes=[],call=await activityApi(t,x,{onProfile:p=>changes.push(p.revision)});
+  const path='ghost-party/carve',post=path+'/action',start=form('start');
+  assert.equal((await call(null,path)).status,401);
+  assert.equal((await call(a,path+'?face=1')).status,400);
+  assert.equal((await call(a,post+'?coins=10',start)).status,400);
+  assert.equal((await call(a,path)).pumpkin.revision,0);
+  for(const patch of [{face:4},{face:'1'},{action:'gift'},{revision:-1},{confirmed:false},{lamp:1},
+    {coins:200},{points:[]},{owner:0},{requestId:'bad'},{server:0},{item:'14361'}])
+    assert.equal((await call(a,post,{...start,...patch})).status,400);
+  const replies=await Promise.all([call(a,post,start),call(a,post,start)]);
+  assert.deepEqual(replies.map(v=>v.replayed).sort(),[false,true]);
+  assert.deepEqual(replies[0].receipt,replies[1].receipt);
+  const cut=form('cut',1,0);
+  for(const patch of [{points:null},{part:1},{part:'0'},{points:[[1,2]]},{points:outline(1,1)},
+    {points:cut.points.concat(cut.points)},{points:[...cut.points.slice(0,2),[239,211,3]]}])
+    assert.equal((await call(a,post,{...cut,...patch})).status,400);
+  const pair=await Promise.all([call(a,post,cut),call(a,post,form('cut',1,0))]);
+  assert.deepEqual(pair.map(v=>v.status).sort(),[200,409]);assert.equal(read().done,1);
+  assert.equal(read().revision,2);assert.deepEqual(changes,[]);
+});
+
+import {verify as verifyCarving} from '../public/legacy/canvas/pumpkin/verify.mjs';
+test('南瓜工作台 · 核对本人、描点、刻刀进度和灯架旧单，不能把串号或换色回执显示为成功',t=>{
+  const {form,submit,read,a}=workshop(t);
+  const own=p=>p?.account===a.account&&p.server===1;
+  function accepted(payload,body,changes=[]){
+    const raw=JSON.parse(JSON.stringify(payload));
+    assert.equal(verifyCarving(raw,body,own),true);
+    for(const edit of changes){
+      const altered=structuredClone(raw);edit(altered);
+      assert.equal(verifyCarving(altered,body,own),false,edit.toString());
+    }
+  }
+  const open=form('start',3),first=submit(open);
+  accepted(first,open,[d=>d.profile.scene='4',d=>d.pumpkin.account='guest',d=>d.pumpkin.face=2,
+    d=>d.receipt.server=20,d=>d.pumpkin.revision=0,d=>d.receipt.action='cut',d=>d.receipt.coins=20]);
+  for(const part of [0,1,2]){
+    const action=form('cut',3,part);
+    accepted(submit(action),action,[d=>d.receipt.points[0][0]++,d=>d.receipt.part=9,d=>d.pumpkin.done=part]);
+  }
+  const light=form('light',3,2),last=submit(light);
+  accepted(last,light,[d=>d.receipt.face=1,d=>d.receipt.lamp=3,d=>d.pumpkin.shelf[0].lamp=3,
+    d=>d.pumpkin.shelf[0].finished++,d=>d.pumpkin.shelf.length=0,d=>d.pumpkin.shelf.push(d.pumpkin.shelf[0])]);
+  accepted({profile:a.profile(),pumpkin:read()},undefined,[d=>d.pumpkin.shelf[0].name='other',d=>d.pumpkin.done=1]);
+  accepted(submit(open),open,[d=>d.replayed=false,d=>d.pumpkin.revision=0]);
+});
