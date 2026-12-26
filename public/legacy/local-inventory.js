@@ -532,7 +532,7 @@
   activityCaps('canvas/achievements',{10372:60});
   activityCaps('canvas/paint',{10100:62,10102:60});
   eventHats.cupTeacher={prefix:'canvas/paint/cupTeacher-',width:76,mask:true};
-  activityCaps('canvas/paint',{10157:60});
+  activityCaps('canvas/paint',{10157:60,10262:62});
   activityCaps('canvas/lemon-hats',{10374:58});
   activityCaps('UI/star-rain',{10369:56,10370:58});
   activityCaps('canvas/envoy/hats',{10075:64,10224:59,10196:63,10192:66,10191:62});

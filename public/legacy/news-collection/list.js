@@ -59,6 +59,13 @@
       });
     }
   }
+  const desk=document.getElementById('newsDesk');
+  if(desk&&target){
+    desk.hidden=false;
+    desk.addEventListener('click',()=>{
+      if(reader.hidden&&!desk.hidden)host.postMessage({type:'box-world:news-desk',issue:'20130109',target},location.origin);
+    });
+  }
   const seeds=document.getElementById('newsSeeds');
   if(seeds&&target){
     seeds.hidden=false;

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+  <title>攻略团帽 · 本机补绘 · 右后</title>
+  <defs>
+    <linearGradient id="jade" x1="0" y1="0" x2=".3" y2="1">
+      <stop stop-color="#d3f788"/><stop offset=".24" stop-color="#69d9a5"/><stop offset=".71" stop-color="#10a493"/><stop offset="1" stop-color="#156067"/>
+    </linearGradient>
+    <linearGradient id="trim" x2="0" y2="1"><stop stop-color="#ffec89"/><stop offset=".6" stop-color="#ffb13d"/><stop offset="1" stop-color="#e17b25"/></linearGradient>
+  </defs>
+  <g stroke="#183b43" stroke-width="4">
+    <path fill="#123044" opacity=".23" stroke="none" d="M19 73Q61 58 105 73Q72 91 19 73Z"/>
+    <path fill="#19736f" d="M6 65Q15 52 39 51L100 50Q120 50 116 60Q98 78 66 80Q15 79 6 65Z"/>
+    <path fill="url(#jade)" d="M18 58Q23 17 41 16Q60 10 84 15Q100 18 105 57Q66 82 18 58Z"/>
+    <path d="M76 16Q83 24 82 45" fill="none" stroke="#177682" stroke-width="2" stroke-dasharray="2 5"/>
+    <path d="M33 32Q35 23 49 21M29 40L30 39" stroke="#e0ffd3" stroke-width="5" fill="none"/>
+    <g transform="translate(24 35) rotate(-16)"></g>
+    <path fill="url(#trim)" d="M20 44Q61 59 103 42L106 57Q66 77 18 58Z"/>
+    <path d="M10 61Q58 82 114 60" fill="none" stroke="#62c49c" stroke-width="4"/>
+    <path fill="none" stroke="#183b43" stroke-width="2.6" d="M12 66Q63 88 112 65"/>
+    <g transform="translate(40 55) rotate(7)">
+      <rect x="-12" y="-7" width="24" height="16" rx="3" fill="#996041" stroke="#542d1e" stroke-width="3"/>
+      <path stroke="#ffe897" stroke-width="4" fill="none" d="M-5-3L-5 4H5V-3ZM4 0H12"/>
+    </g>
+  </g>
+</svg>

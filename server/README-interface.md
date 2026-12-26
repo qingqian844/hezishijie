@@ -1990,3 +1990,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/station-buzz/answer` 只收 owner、server、scene、slot、choice、requestId。owner 是本人，slot 是当前轮，choice 只能是整数 0、1、2，requestId 为 32 位小写十六进制或标准分段的小写 UUID。返回 buzz、receipt 及 replayed。同号同内容可在原站跨轮核对，改选、改轮或改写连字符均拒绝。核对旧单只返回原收据和此刻的题板，不替新题提交。
 - `station_buzz_answers` 以账号和轮次为主键，一人每轮最多一份。按站台和轮次对答对者依次编号，错误记为零。开放时 revealed 为 null，收据只含本站本人的选择、请求号、时间、轮次和站台。换站后若已在别处答过则 elsewhere 为真。截止后才显示答案、讲解、本站人数和本人的名次。
 - score 只统计本人已经揭晓的场次 played、答对 right 和首位答对 first。recent 按新到旧返回本人最近六份已揭晓的答卷。车站记录与三地答题本、知识抢答榜、背包和余额分开。
+
+### 攻略团报名与成员资格（第 645 批）
+
+- `GET /api/guide-desk` 不收查询参数，当前会话与本人档案均在同站的盒子书屋 `book`。返回 guides，含 account、server、scene、本人编号 number、version、state、updated、admitted、claim、form、sample 与选项 choices、试写题 topics。仅本人可读取报名表，读取不产生编号。
+- `POST /api/guide-desk/action` 传 action、owner、scene、server、version、confirmed 和 requestId。confirmed 必须为 true。save 与 apply 另传 form。since、time、skill 是三组选项的下标 0 到 2，topic 是 rush、course 或 pollen。kind 为 cards 时传 order，四选三，保存时可以留空或只写一两段。kind 为 own 时传 title 和 text，按故事投稿长度检查，拒绝链接和常见联系方式。
+- save 只存草稿。apply 由服务端判定段落顺序或送审自写稿。clear 清掉草稿或撤回待审稿，已入选者清稿保留资格。claim 只在入选后给本人处理一次 10262，返回 profile，已持有或寄售同款时保留原帽。发帽、进度、收据同一事务写入。请求号为小写 UUID 或 32 位小写十六进制。同号同操作返回原 receipt、replayed 和最新状态。guide_desks 存本人进度，guide_desk_actions 只存摘要和收据。
+- 仅供本机人工审阅。运行 `node scripts/review-guide-desk.mjs <本机存档> list` 查看待审号。把 list 换为 `preview <待审号> <新文件.txt>` 可在站点外预览，换为 `approve <待审号>` 或 `reject <待审号>` 处理一次。退回清除报名表，撤回再提交生成新的待审号。批准只更新成员资格，不公开试稿，不自动发帽。

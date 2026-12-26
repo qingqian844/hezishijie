@@ -671,7 +671,7 @@ const tickets=[
  ['capmatching','4','swf/index.html?game=capmatching'],['point24','coffee','24point/index.html?v=video-166'],
  ['sokoban','gamehall','sokoban/index.html'],['tetris','gamehall','tetris/index.html'],
  ['supperzzle','coffee2','supperzzle/index.html'],['zuma','pyramid','zuma/index.html'],
- ['draw','coffee2','drawAndGuess/index.html?v=video-150'],['gomoku','coffee2','gomoku/index.html'],
+ ['draw','coffee2','drawAndGuess/index.html?v=video-645'],['gomoku','coffee2','gomoku/index.html'],
  ['puzzle','gamehall','puzzle/index.html?v=video-178'],['soccer','7','soccer/index.html?v=video-208'],
  ['tigerCat','gamehall','tiger-cat/index.html?v=video-191'],['studio','2','dreamFactory/index.html'],
  ['catchbaozi','baozipu','catchbaozi/index.html'],['jiaozi','nongshe','jiaozi/index.html'],
@@ -3138,4 +3138,40 @@ test('车站抢答 · 车站和三地的页签不能互用，换场必须带当�
   const next=sagaRoute(page,'5','weekends');
   next.send('1');await next.e.loadAssets();next.e.tick(8000);await flush();
   assert.equal(next.e.ctx.BoxScenes.current,'1');
+});
+
+test('攻略团 · 报名只从一月盒报当前目录去书屋，换人、错期或夹带奖励不跳转',async()=>{
+  const {e,scope,frame}=sagaRoute(archiveSrc,'5');
+  const data={type:'box-world:news-desk',issue:'20130109',
+    target:{account:e.serverProfile.account,server:3,scene:'5'}};
+  const send=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+    origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
+  for(const patch of [{issue:'20130104'},{issue:'20121128'},{place:'book'},{award:'10262'},{action:'apply'},
+    {target:{...data.target,server:2}},{target:{...data.target,account:'0'}}])send(patch);
+  send({},{source:{}});send({},{origin:'null'});assert.equal(scope.frame(),frame);
+  send();await e.loadAssets();e.tick(8000);await flush();
+  assert.equal(e.ctx.BoxScenes.current,'book');assert.ok(!e.requests.some(r=>r.path.includes('guide-desk/action')));
+});
+
+test('攻略团 · 从书屋去第五季赛场或定位自己已有的帽子，其他页不能代办',async()=>{
+  const url=source.match(/const guideDeskPage='([^']+)'/)[1];
+  for(const dest of ['rush','course','pollen']){
+    const {e,scope,frame,send}=sagaRoute(url,'book','guideDesk');
+    let n=0;frame.contentWindow.BoxGuideDesk={close(){n++;}};
+    send('10262');send('closing');send(dest,{scene:'home'});send(dest,{account:'other'});send(dest,{server:9});
+    send(dest,{},{origin:'null'});send(dest,{},{source:{}});assert.equal(scope.frame(),frame);
+    send(dest);assert.equal(n,1);assert.equal(e.requests.length,1);
+    e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();
+    assert.ok(scope.frame()?.src.endsWith('#wings-'+dest));
+  }
+  for(const [path,place]of [[url+'#old','book'],[url,'1']]){
+    const {scope,frame,send}=sagaRoute(path,place,'guideDesk');
+    send('rush');assert.equal(scope.frame(),frame);
+  }
+  const {e,scope,frame,send}=sagaRoute(url,'book','guideDesk');
+  let found;e.ctx.BoxInventory.locateHat=ids=>found=Array.from(ids);
+  e.node('#backpack').click=()=>e.node('#backpack').onclick();
+  e.adopt({...e.serverProfile,revision:8,inventory:{...e.serverProfile.inventory,caps:[['10262','攻略团帽']]}});
+  send('10157');send('10262',{server:1});assert.equal(scope.frame(),frame);
+  send('10262');await flush();assert.deepEqual(found,['10262']);assert.equal(scope.frame(),null);
 });
