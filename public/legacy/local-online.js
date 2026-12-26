@@ -12,7 +12,7 @@
     if(!magicFlight){
       magicFlight=new Promise(resolve=>{
         const link=document.createElement('link');link.rel='stylesheet';link.href='local-magic.css?v=video-611';
-        const script=document.createElement('script');script.src='local-magic.js?v=video-628';
+        const script=document.createElement('script');script.src='local-magic.js?v=video-629';
         script.onload=()=>{
           script.remove();
           if(ready()&&magicSnapshot)root.BoxMagic?.presence(magicSnapshot);

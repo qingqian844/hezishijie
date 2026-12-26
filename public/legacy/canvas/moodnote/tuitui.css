@@ -496,3 +496,50 @@
  .trSide .trButtons{grid-column:1/-1}
  .trMain{padding:12px}
 }
+
+/* 我来给老师布置作业 · 41166 */
+#tuitui .tsArena:has(.tsHomework) .tsNav{gap:5px}
+#tuitui .tsArena:has(.tsHomework) .tsQuestion{min-height:48px;padding-block:1px}
+#tuitui .tsArena:has(.tsHomework) .tsNav button:not(.tsQuestion){min-height:39px;padding-block:3px}
+#tuitui .tsArena .tsHomework{color:#fff6c4;padding:3px 5px 3px 35px;
+ background:url("../teachers-day/scroll.svg") 3px 47%/32px auto no-repeat,linear-gradient(#296c5e,#1b5344)}
+#ttPage:has(.hwLayout){padding:12px}
+#tuitui:has(.hwLayout) #ttScope{font-size:15px}
+.hwLayout{display:grid;width:100%;grid-template-columns:204px minmax(0,1fr);gap:12px}
+.hwLayout,.hwSheet{font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.hwSheet,.hwSide,.hwArea,.hwPosts,.hwPast,.hwSamples{
+ display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:9px;min-width:0}
+.hwSheet{flex:1;padding:13px 15px;background:linear-gradient(90deg,#e8cdb3 6px,#fff9ec 6px);
+ border:2px solid #cc9456;border-radius:8px 21px 21px 8px;box-shadow:0 3px 0 #d99b51}
+.hwSide{background:#195b54;color:#fff4c2;border:5px solid #b7703d;border-radius:14px;padding:9px;
+ box-shadow:inset 0 0 0 2px #664535,0 3px 0 #8a4b2f;text-align:center;gap:7px}
+#tuitui .hwLayout h3,#tuitui .hwLayout p{margin:0;line-height:1.38}
+#tuitui .hwSide h3{color:#fff5c4;font-size:18px;letter-spacing:0}
+#tuitui .hwSide h3:before{content:'';display:block;height:62px;margin-bottom:3px;
+ background:url("../teachers-day/scroll.svg") center/contain no-repeat}
+#tuitui .hwArea h3{font-size:21px;color:#774121}
+#tuitui .hwLayout button{font-size:16px;min-height:40px;line-height:1.25;padding:5px 12px}
+#tuitui .hwSide button{font-size:15px;padding-inline:10px}
+.hwNumber{padding:6px 0;border-block:1px dashed #dcedc1;font-weight:bold}
+.hwMark,.hwPaper{padding:7px 10px;border-radius:10px;background:#ffecad;color:#75381c;font-weight:bold}
+.hwArea{flex:1}
+.hwBar,.hwScores,.hwEntry{display:flex;justify-content:center;gap:8px;align-items:center;flex-wrap:wrap}
+.hwBar{padding-block:2px 4px}
+.hwSamples,.hwPast{gap:7px}
+#tuitui .hwSamples button{text-align:left;font-weight:500;color:#215d64;background:#e0f6ef;
+ border-color:#639897;box-shadow:0 2px #3e665c}
+#tuitui .hwInput{width:100%;resize:none;font:inherit;line-height:23px;border:2px solid #d0aa82;
+ border-radius:8px;padding:6px 11px;color:#573a36;background:#fff}
+.hwPosts{gap:3px}
+.hwEntry{border-bottom:1px dashed #debd96;flex-wrap:nowrap;padding-block:4px}
+.hwWords{flex:1;min-width:0}
+.hwWords strong,.hwSmall{font-size:14px;color:#146359}
+.hwTip{font-size:15px;color:#704e4d}
+.hwScore{min-width:72px;background:#dcf4e7;color:#174c46;text-align:center;padding:7px;border-radius:11px}
+.hwGold{background:#ffe3a3;color:#8a3913}
+@media(max-width:775px){
+ .hwLayout{grid-template-columns:1fr}
+ .hwSide{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+ #tuitui .hwSide h3:before{display:none}
+ .hwSide .hwBar{grid-column:1/-1}
+}

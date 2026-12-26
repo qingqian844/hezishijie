@@ -1891,3 +1891,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/tuitui/recruit` 返回本人 recruit，含 topic 40122、当前活动起止、报名截止、公布及上岗时刻、角色盒龄、注册时间资格、密使状态、本人报名及上一次记录。服务器根据同一站台、场景与本人会话读取。未公布前只显示是否交卷，不给答案、分数或入选情况。
 - `POST /api/tuitui/recruit/action` 传 action、owner、server、start、ticket、requestId、confirmed。apply 另传 post、reason 下标及 pledge，exam 传三个本岗位路牌编号 answers，collect 确认上岗后借帽或沿用永久帽。每名角色每期三步各一次。按收据核对重复请求，回传最新报名状态，报名礼和借帽连同收据在同一事务写入。
 - 借帽写 10035 与专用来源 traffic-term-v1，按绝对截止时刻到期。若同时有同号永久帽，只清掉到期借帽。指路台截到帽子和密使资格中较早的截止时间，过期后不能接班或取得值班记录。沿用 /api/medals/action 的 uniform、wage 和原来按天去重的工资收据。
+
+### 我来给老师布置作业（第 629 批）
+
+- `GET /api/tuitui/homework` 读取本人当前期次、两题、本人投稿、作业簿编号、公开作品分页、榜单、往期索引及体验收据。按当前会话核对账号、场景和站台。公开作品排除本人、未通过和已失去资格的作业簿。编号每期重排，无公开账号和角色名。
+- `POST /api/tuitui/homework/action` 的 read 仅传 action、period、page。post、withdraw 和 claim 还需本人 owner、server、period、ticket、requestId 与 confirmed。post 另传 prompt（task 或 late）、text 和 publish，withdraw 传本人投稿 id。按本人和原请求核对，内容不同不能重用。待审可撤回，已结束的公开稿只隐藏正文。
+- 本机手写审核用 `node scripts/review-homework-topic.mjs 本机存档 list`，只返回期次和待审编号。用 `preview 编号 新文本.txt` 在站点目录外预览，确认后用 `approve 编号` 或 `reject 编号`。退稿清除该篇文字并取消本期资格，未经审核不得对外转发。与面具话题共用审核步骤，分别读写各自的表。
+- 每位获奖者每期只有一份三天收据。在同一事务中读取各项体验，按领取时刻与上次结束时间的较晚者起算，连续延长 72 小时。城东日历的 homework、车站的 homeworkEnd 与密使体验使用同一份时段，不改其他活动的领取次数。

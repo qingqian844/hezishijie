@@ -290,3 +290,30 @@ test('密使超能力 · 任一写入中止都回滚体验、梦想值和当天�
   }
   assert.equal(send(cmd).flight.trialAward.expiresAt,now()+dayMs);
 });
+
+test('作业话题和梦想放飞 · 同一刻先后发放不重叠，过期的放飞确认不能抢走三天奖',t=>{
+ const g=garden(t),{a,send,credit,store,tick,now,read}=g;
+ const current=()=>store.getHomeworkTopic(a.account,a.context).homework;
+ const {period,end,examples}=current();
+ const act=fields=>store.homeworkTopicAction(a.account,{owner:a.account,server:1,period,
+   confirmed:true,requestId:randomUUID(),...fields},a.context);
+ for(const prompt of ['task','late'])
+  act({action:'post',prompt,text:examples[prompt][0],publish:true,ticket:current().ticket});
+ tick(end-now());credit(1000);
+ const claim=()=>store.homeworkTopicAction(a.account,{action:'read',period,page:1},a.context).homework;
+ const stale=passOrder(g);
+ const prize=act({action:'claim',ticket:claim().ticket}).receipt;
+ assert.equal(prize.expiresAt,end+3*dayMs);
+ assert.throws(()=>send(stale),{code:'DREAM_FLIGHT_QUOTE'});
+ const flight=send(passOrder(g)).flight;
+ assert.equal(flight.trialAward.from,prize.expiresAt);assert.equal(read().trial.expiresAt,end+4*dayMs);
+ const next=current();
+ for(const prompt of ['task','late'])
+  act({action:'post',period:next.period,prompt,text:examples[prompt][1],publish:true,ticket:current().ticket});
+ tick(next.end-now());
+ const other=send(passOrder(g)).flight;
+ const last=store.homeworkTopicAction(a.account,{action:'read',period:next.period,page:1},a.context).homework;
+ const later=act({action:'claim',period:next.period,ticket:last.ticket}).receipt;
+ assert.equal(later.from,other.trialAward.expiresAt);
+ assert.equal(read().trial.expiresAt,next.end+4*dayMs);
+});

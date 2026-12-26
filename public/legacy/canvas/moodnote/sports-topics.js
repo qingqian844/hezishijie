@@ -101,6 +101,7 @@ function create({page,notice,profile,nonce,request,make,button,valid}){
    masks.setAttribute('aria-label','谁才是最酷的面具？');nav.append(masks);
   }
   if(root.BoxTrafficRecruit)nav.append(btn('暑期小交警报名',()=>openTopic(root.BoxTrafficRecruit),'tsRecruit'));
+  if(root.BoxHomeworkTopic)nav.append(btn('我来给老师布置作业',()=>openTopic(root.BoxHomeworkTopic),'tsHomework'));
   topics.forEach(([id,name],i)=>{
    const opt=chosen(name,i===index,()=>{index=i;show();});
    opt.className='tsQuestion';

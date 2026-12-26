@@ -30,6 +30,13 @@
         previousDay=day(pass.claimedAt);slices.push(pass);
       }
     }
+    if(d.homework!==undefined){
+      if(!Array.isArray(d.homework)||!d.homework.length)return false;
+      for(const pass of d.homework){
+        if(!pass||!stamp(pass.claimedAt)||pass.claimedAt>t||!stamp(pass.from)||pass.expiresAt!==pass.from+3*span)return false;
+        slices.push(pass);
+      }
+    }
     if(d.station!==undefined){
       const s=d.station;
       if(!s||!stamp(s.claimedAt)||s.claimedAt>t||!stamp(s.from)||s.expiresAt!==s.from+3*span)return false;

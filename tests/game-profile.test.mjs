@@ -888,7 +888,7 @@ test('涂鸦推推 · 只接本人当前画室窗口传来的作品编号，不�
   const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
   send({account:'old'});send({server:1});send({id:'?text=不可代发'});send({},{source:{}});send({},{origin:'null'});
   assert.equal(scope.frame(),frame);
-  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-628#drawing-'+id:src);
+  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-629#drawing-'+id:src);
   assert.equal(e.requests.length,0);
  }
 });
@@ -2097,7 +2097,7 @@ test('十一月和十二月密使礼包 · 车站地标打开十一月，体验�
  await station.confirm('1',base+'#witch');
  for(const [action,id,title] of [['witch','10271','女巫套装'],['cherub','10355','爱神之子']]){
   const gift=base+'#'+action;
-  const pass=sagaRoute('canvas/station-trial/index.html?v=video-546','1','stationTrial');
+  const pass=sagaRoute('canvas/station-trial/index.html?v=video-629','1','stationTrial');
   pass.send(action,{server:1});assert.equal(pass.scope.frame(),pass.frame);
   pass.send(action);assert.equal(pass.e.requests[0].path,'/api/session');
   pass.e.requests[0].resolve({profile:{...pass.scope.saved(),scene:'1'}});await flush();
@@ -2607,7 +2607,7 @@ test('圣诞袜 · 配方只带路，按本人和车站确认材料出处与体�
   if(dest==='stationTrial'){
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
-   assert.equal(scope.frame()?.src,'canvas/station-trial/index.html?v=video-546');
+   assert.equal(scope.frame()?.src,'canvas/station-trial/index.html?v=video-629');
    assert.equal(e.requests.length,1);
   }else{
    assert.equal(scope.frame(),null);assert.equal(e.trips.length,1);assert.equal(e.trips[0].target,dest);
@@ -2852,7 +2852,7 @@ test('幽灵派对 · 城东与农舍仅在本人当前面板跳转种子仓库�
 });
 
 test('推推话题 · 仅从本人的面包机定位面罩、西瓜帽、灵音绕或照相机，选择奖品不触发换装或施法',async()=>{
- const url='canvas/moodnote/index.html?v=video-628';
+ const url='canvas/moodnote/index.html?v=video-629';
  for(const [src,id] of [[url,'10034'],[url+'#mine','16040'],[url,'16010'],[url.replace('618','617'),'16010'],[url.replace('618','612'),'16010'],[url.replace('618','601'),'10034'],[url,'10109'],[url,'xigua'],[url.replace('618','601'),'10109']]){
   const {e,scope,frame,send}=sagaRoute(src,'7','autumnTopic'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);

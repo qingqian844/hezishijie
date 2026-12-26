@@ -33,16 +33,26 @@ export function createDreamTrial({db,now,transaction,requireProfile,getLiveActor
       WHERE actor=? AND json_type(detail,'$.trialAward')='object' ORDER BY day DESC LIMIT 1`);
     return awardEnd.get(account)?.expires??null;
   }
+  // The writing contest grants its own three-day slices. They cannot
+  // use a station claim, an August slot or a flight a second time.
+  let writing;
+  function homeworkPasses(account){
+    writing??=db.prepare(`SELECT json_extract(receipt,'$.at') AS claimedAt,
+      json_extract(receipt,'$.from') AS "from",json_extract(receipt,'$.expiresAt') AS expiresAt
+      FROM homework_prizes WHERE account=? ORDER BY "from"`);
+    return writing.all(account).map(row=>({...row}));
+  }
   const {stationClaim,...station}=createStationTrial({
     db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,
-    lastFlightEnd,lastAugust:account=>{const row=last.get(account);return row?JSON.parse(row.detail):null;}
+    lastFlightEnd,lastHomeworkEnd:account=>homeworkPasses(account).at(-1)?.expiresAt??null,
+    lastAugust:account=>{const row=last.get(account);return row?JSON.parse(row.detail):null;}
   });
   // Both posters and successful flights extend a single pass. Use the origin of each slice rather
   // than its claim time. Two clicks can have identical millisecond stamps.
   function trialPeriods(account){
     const slices=list.all(account).map(row=>JSON.parse(row.detail)),july=stationClaim(account);
     if(july)slices.push(july);
-    for(const flight of flights(account))slices.push(flight);
+    slices.push(...flights(account),...homeworkPasses(account));
     const spans=[];
     for(const {from,expiresAt} of slices.sort((a,b)=>a.from-b.from)){
       const prev=spans.at(-1);
@@ -66,11 +76,12 @@ export function createDreamTrial({db,now,transaction,requireProfile,getLiveActor
     const claims=list.all(account).map(row=>JSON.parse(row.detail));
     const start=claims[0]?.day??null,slot=start===null?0:Math.min(3,(day-start)/dayMs);
     const july=stationClaim(account),flightPasses=flights(account);
-    const flightEnd=flightPasses.at(-1)?.expiresAt;
-    const expiresAt=Math.max(claims.at(-1)?.expiresAt??0,july?.expiresAt??0,flightEnd??0)||null;
-    const ticket=createHash('sha256').update(JSON.stringify(['trial',account,server,ctx.sessionId,day,slot,july?.expiresAt,...(flightEnd?[flightEnd]:[])])).digest('hex').slice(0,32);
+    const flightEnd=flightPasses.at(-1)?.expiresAt,homework=homeworkPasses(account);
+    const homeworkEnd=homework.at(-1)?.expiresAt;
+    const expiresAt=Math.max(claims.at(-1)?.expiresAt??0,july?.expiresAt??0,flightEnd??0,homeworkEnd??0)||null;
+    const ticket=createHash('sha256').update(JSON.stringify(['trial',account,server,ctx.sessionId,day,slot,july?.expiresAt,...(flightEnd?[flightEnd]:[]),...(homeworkEnd?['homework',homeworkEnd]:[])])).digest('hex').slice(0,32);
     return {account,scene,server,day,start,slot,days,expiresAt,claims,ticket,
-      ...(flightEnd?{flightPasses}:{}),
+      ...(flightEnd?{flightPasses}:{}),...(homeworkEnd?{homework}:{}),
       ...(july?{station:{claimedAt:july.claimedAt,from:july.from,expiresAt:july.expiresAt}}:{}),
       active:!!expiresAt&&time<expiresAt,
       available:slot>=0&&slot<3&&!claims.some(r=>r.slot===slot)};
