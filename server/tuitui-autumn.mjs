@@ -6,6 +6,7 @@ import {magicItem,addMagicStack,magicCount} from './magic-catalog.mjs';
 
 const day=86400000,zone=8*3600000;
 const editions=new Map([
+  ['year',{month:12,date:13,days:7,title:'我的2012'}],
   ['happy',{month:10,date:18,days:7,title:'幸福是什么'}],
   ['inventor',{month:9,date:27,days:14,title:'如果我是发明家'}]
 ]);
@@ -87,6 +88,11 @@ export function inventionPrize(leader,day){
 function standings(topic,final){
   if(!final)return topic==='inventor'?{winners:[],draws:[]}:{winners:[]};
   const data=JSON.parse(final.winners);
+  if(topic==='year'){
+    if(!Array.isArray(data)||data.length<1||data.length>10||!data.every(int)||new Set(data).size!==data.length)
+      fail('PRIZE','请重新核对年终推推入选名单。');
+    return {winners:data};
+  }
   if(topic==='happy')return {winners:data};
   const {leader,draws}=data;
   if(!int(leader)||!Array.isArray(draws)||draws.length>14||
@@ -94,6 +100,21 @@ function standings(topic,final){
      new Set(draws.map(s=>s.number)).size!==draws.length)
     fail('PRIZE','请重新核对发明家名单。');
   return {winners:[leader],draws};
+}
+
+// 5068 gl/121168. The ten selected authors are participants too.
+export const yearPrize=winner=>({kind:'year',coins:2012,id:winner?'16010':null,quantity:winner?30:0});
+function grantYear(profile,prize,selected){
+  const expected=yearPrize(selected);
+  if(!prize||Object.keys(prize).length!==4||Object.keys(expected).some(k=>prize[k]!==expected[k]))
+    fail('PRIZE','请重新核对年终推推奖励。');
+  const before=profile.coins;
+  if(!Number.isSafeInteger(before)||before<0||before>1_000_000_000-2012)
+    fail('BALANCE','请先为 2012 盒币留出余额。');
+  const items=profile.inventory.items,cameras=magicCount(items,'16010');
+  if(selected)addMagicStack(items,magicItem('16010'),30,()=>fail('FULL','请先为 30 个照相机留出背包空间。'));
+  profile.coins+=2012;
+  return {before,after:profile.coins,cameras,camerasAfter:cameras+prize.quantity,changed:true};
 }
 
 function grantInvention(profile,prize,reserved,board,number){
@@ -227,7 +248,8 @@ export function createAutumnTopics({db,requireProfile,persist,transaction,getLiv
         if(!row)fail('EMPTY','本期没有可领的奖励。');
         if(row.claim)fail('TAKEN','本期奖励已领过。');
         r.prize=JSON.parse(row.prize);
-        const grantResult=topic==='inventor'?
+        const grantResult=topic==='year'?
+          grantYear(p,r.prize,standings(topic,final).winners.includes(author.number)):topic==='inventor'?
           grantInvention(p,r.prize,reserved,standings(topic,final),author.number):grant(p,r.prize,reserved);
         Object.assign(r,grantResult);
         if(redeem.run(JSON.stringify(r),author.id).changes!==1)fail('TAKEN','本期奖励已领过。');

@@ -190,3 +190,21 @@
 .ideaDate.isMine{background:#dcef95;border-color:#689952}
 @media(max-width:720px){.ideaCalendar{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}}
 @media(max-width:858px){#tuitui header{flex-wrap:wrap;gap:7px}#tuitui header button:not(#ttClose){padding-inline:8px}}
+/* 年终话题沿用游戏背包中的相机，聚光和边框只在本期出现。 */
+#tuitui:has(#ttYear){width:min(946px,96%)}
+#tuitui #ttYear[aria-pressed=true]{opacity:1;filter:none}
+#tuitui header>button{flex-shrink:0}
+#tuitui header{flex-wrap:wrap}
+#tuitui header h2{white-space:nowrap}
+#tuitui .yearBook .ftTabs{border-color:#73aaa1;background:linear-gradient(155deg,#efffc8,#9fded0)}
+.yearBook .yearCamera{height:76px;background:url("../../UI/item/magic-camera.svg") center/contain no-repeat}
+.yearBook .ftSheet{background:radial-gradient(ellipse at 10% 5%,#fffff8,#fff4d1)}
+.yearBook .ftSection{gap:9px}
+.yearBook .ftForm{gap:12px}
+.yearBook .ftSection p{line-height:1.45}
+.yearBook .happyGifts,.yearBook .withCamera{color:#225057;background:#cdf4db url("../../UI/item/magic-camera.svg") 10px center/34px auto no-repeat;padding:8px 10px 8px 54px}
+.yearBook .yearList{justify-content:center}
+.yearBook .yearList b{font-variant-numeric:tabular-nums}
+.yearBook .yearList .isMine{background:#baf2dc;color:#125955;border-color:#5da58d}
+.yearBook .ftPaper{padding:6px 12px;margin-bottom:6px}
+.yearBook .ftPaper p{margin-top:1px}

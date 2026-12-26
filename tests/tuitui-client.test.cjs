@@ -388,3 +388,61 @@ test('发明家 · 名单限制一人一次，点子、金额、收据与入账�
   await g.resolve(reply);assert.deepEqual(g.adopted,[profile]);
   assert.ok(g.get('已领取。盒币 3000 → 13000。'));
 });
+
+const yearStart=Date.parse('2012-12-13T00:00:00+08:00');
+const yearView=(extra={})=>happy({topic:'year',now:yearStart+90,current:yearStart,period:yearStart,
+  end:yearStart+7*autumnDay,dates:[{period:yearStart}],...extra});
+
+test('我的2012 · 独立话题，核对七日日期、回忆预览、跨话题回复和投稿收据',async()=>{
+  const g=book();await g.open();g.e.ttYear.onclick();
+  assert.equal(g.calls.at(-1).body.topic,'year');assert.equal(g.calls.at(-1).body.action,'current');
+  assert.equal(g.e.ttYear['aria-pressed'],'true');assert.equal(g.e.ttTitle.textContent,'我的2012');
+  await g.resolve({autumn:yearView()});
+  const input=g.all().find(n=>n.nodeName==='textarea'&&n['aria-label']==='我的2012');
+  const text='我在农场放飞了第一只小蝴蝶';input.value=text;input.oninput();
+  g.click('预览投稿');g.click('继续修改');
+  assert.equal(g.all().find(n=>n.nodeName==='textarea').value,text);
+  g.click('预览投稿');g.click('同意展示并投稿');
+  const cmd=g.calls.at(-1).body;
+  assert.equal(cmd.topic,'year');assert.equal(cmd.publish,true);assert.equal(cmd.text,text);
+  await g.reject(Error('未等到收据'));g.click('核对原收据');
+  assert.deepEqual(g.calls.at(-1).body,cmd);
+  const id=randomUUID(),submitted=yearStart+1,receipt={requestId:cmd.requestId,at:submitted,id,changed:false,
+    topic:'year',period:yearStart,action:'post',server:20};
+  await g.resolve({autumn:yearView({number:1,entries:[{id,submitted,text,state:'pending'}]}),receipt,replayed:true});
+  assert.ok(g.get(text));assert.ok(g.get('撤回投稿'));assert.equal(g.e.ttNotice.textContent,'已核对原收据');
+  g.click('刷新本期');g.e.ttInventor.onclick();
+  await g.resolve({autumn:yearView()});await g.resolve({autumn:inventorView()});
+  assert.ok(!g.get('写下回忆'));assert.equal(g.all().find(n=>n.nodeName==='textarea').value,'');
+  g.e.ttYear.onclick();await g.resolve({autumn:happy()});assert.ok(g.get('重读本期'));
+  g.click('重读本期');await g.resolve({autumn:yearView({annual:false})});assert.ok(g.get('重读本期'));
+  g.click('重读本期');await g.resolve({autumn:yearView({end:yearStart+6*autumnDay})});assert.ok(g.get('重读本期'));
+});
+
+test('我的2012 · 名单和奖项对应，核对参与奖与入选照相机，不接收错误数量或账目',async()=>{
+  for(const selected of [false,true]){
+    const g=book();await g.open();g.e.ttYear.onclick();await g.resolve({autumn:yearView()});
+    const end=yearStart+7*autumnDay,prize={kind:'year',id:selected?'16010':null,coins:2012,quantity:selected?30:0};
+    const v=yearView({finished:end,now:end+5,current:end,winners:[1,2,3,4,5,6,7,8,9,10],
+      number:selected?1:11,open:false,dates:[{period:end},{period:yearStart,finished:true}],result:{prize,claim:null,total:1}});
+    g.click('结果和领奖');g.click('刷新本期');await g.resolve({autumn:v});
+    assert.ok(g.get(selected?'1 号 · 我':'1 号'));assert.ok(g.get('10 号'));
+    g.click('领取本期奖励');g.click('返回结果');assert.equal(g.adopted.length,0);
+    g.click('领取本期奖励');g.click('确认领取');
+    const b=g.calls.at(-1).body,r={topic:'year',action:'claim',period:v.period,requestId:b.requestId,server:20,
+      at:end+1,prize,changed:true,before:3000,after:5012,cameras:2,camerasAfter:2+prize.quantity};
+    v.result.claim=r;
+    const profile={...own,revision:9,coins:5012,inventory:{caps:[],items:[['照相机','16010',3,2+prize.quantity]]}};
+    const reply={autumn:v,receipt:r,profile,replayed:false};
+    for(const bad of [t=>t.autumn.winners=[],t=>t.autumn.winners.push(12),t=>t.autumn.winners[1]=1,t=>t.autumn.winners[0]=11,
+        t=>t.receipt.prize.coins++,t=>t.receipt.prize.id='16040',t=>t.receipt.prize.quantity++,t=>t.receipt.prize.hat='10034',
+        t=>t.receipt.before++,t=>t.profile.coins--,t=>t.receipt.camerasAfter++,t=>t.profile.inventory.items[0][3]++,
+        t=>t.profile.inventory.items[0][2]=2,t=>t.profile.inventory.items[0][3]=null,t=>t.autumn.result.total=2,
+        t=>{t.replayed=true;t.autumn.result.claim={...r,cameras:0,camerasAfter:prize.quantity};}]){
+      const copy=structuredClone(reply);bad(copy);await g.resolve(copy);
+      assert.equal(g.adopted.length,0);g.click('核对原收据');
+    }
+    await g.resolve(reply);assert.deepEqual(g.adopted,[profile]);
+    assert.ok(g.get('已领取　盒币 3000 → 5012'+(selected?'　照相机 2 → 32':'')));
+  }
+});

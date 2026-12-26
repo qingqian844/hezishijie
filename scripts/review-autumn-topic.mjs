@@ -4,7 +4,7 @@ import {statSync,writeFileSync,realpathSync} from 'node:fs';
 import {dirname,resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {randomInt} from 'node:crypto';
-import {autumnPeriod,autumnTitle,inventionPrize} from '../server/tuitui-autumn.mjs';
+import {autumnPeriod,autumnTitle,inventionPrize,yearPrize} from '../server/tuitui-autumn.mjs';
 
 // Daily entries are authors, not slips. Each eligible day gets a shuffled
 // order. Moving an earlier draw to an alternate eligible author can fill a
@@ -48,7 +48,7 @@ function drawInventions(entries,period){
 }
 
 function closeRound(db,edition,choice,time){
-  if(!/^(happy|inventor)\/[0-9]{1,16}$/.test(edition))throw Error('请用 list 中的话题和轮次。');
+  if(!/^(happy|inventor|year)\/[0-9]{1,16}$/.test(edition))throw Error('请用 list 中的话题和轮次。');
   const [topic,stamp]=edition.split('/'),period=Number(stamp);
   if(topic==='inventor'&&choice!==undefined)throw Error('发明家按稿件统计，不指定获奖者。');
   const round=autumnPeriod(topic,period);
@@ -71,6 +71,21 @@ function closeRound(db,edition,choice,time){
     announce({leader,draws:draws.sort((a,b)=>a.day-b.day)});
     return '已公布「如果我是发明家」结果，西瓜帽归 '+leader+' 号，抽出 '+draws.length+' 位幸运作者。请在推推中领取。';
   }
+  if(topic==='year'){
+    // The editor chooses the strongest submissions. A smaller local round
+    // only lists real approved authors and never pads the wall with bots.
+    const seats=Math.min(10,entries.length);
+    if(typeof choice!=='string'||!/^[1-9]\d*(?:,[1-9]\d*){0,9}$/.test(choice))
+      throw Error('请用半角逗号隔开入选的作者编号。');
+    const winners=choice.split(',').map(Number);
+    if(winners.length!==seats||new Set(winners).size!==seats||
+       winners.some(n=>!Number.isSafeInteger(n)||!entries.some(e=>e.number===n)))
+      throw Error('请从本期通过审核的作者中选出 '+seats+' 个不同编号。');
+    for(const {number,id} of entries)
+      award.run(id,1,JSON.stringify(yearPrize(winners.includes(number))));
+    announce(winners.sort((a,b)=>a-b));
+    return '已公布「我的2012」结果。'+entries.length+' 位作者各有 2012 盒币，其中 '+seats+' 位另有 30 个照相机。请在推推中领取。';
+  }
   if(!entries.some(e=>String(e.number)===choice))throw Error('请选择通过审核的作者编号作为本轮最佳。');
   for(const entry of entries){
     const prize=String(entry.number)===choice?{kind:'hat',id:'10034',quantity:1}:{kind:'prop',id:'16040',quantity:30};
@@ -85,7 +100,7 @@ export function reviewAutumn(filename,command,id,detail,clock=Date.now){
   const review=command==='approve'||command==='reject',write=review||command==='publish';
   if(!filename||!statSync(filename).isFile()||!['list','preview','publish','approve','reject'].includes(command)||
      (command==='list'?id!==undefined:!id)||(needsDetail?!detail:detail!==undefined))
-    throw Error('指定本机存档。list 列出投稿，preview 投稿号 新文件.txt，approve 或 reject 投稿号，publish happy/轮次 最佳编号，publish inventor/轮次。');
+    throw Error('指定本机存档。list 列出投稿，preview 投稿号 新文件.txt，approve 或 reject 投稿号，publish happy/轮次 最佳编号，publish inventor/轮次，publish year/轮次 入选编号（最多十人，以半角逗号隔开）。');
   const db=new DatabaseSync(filename,{readOnly:!write});
   try{
     if(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='autumn_posts'").get())

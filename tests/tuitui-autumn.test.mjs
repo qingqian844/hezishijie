@@ -305,3 +305,136 @@ test('如果我是发明家 · 真实请求读取本期，跨话题不串稿，�
   assert.equal(receipt.replayed,true);assert.equal(revisions.length,1);
   assert.equal(a.profile().coins,13000);assert.equal(a.profile().inventory.caps.length,1);
 });
+
+const yearStart=Date.parse('2012-12-13T00:00:00+08:00'),yearEnd=yearStart+7*day,photoId='16010';
+function memories(t,options){
+  const h=setup(t,options),{at,a,make,send,review}=h;
+  at(yearStart);
+  const read=(p=a,period=yearStart,page=1)=>send(p,{topic:'year',action:'read',page,period}).autumn;
+  const form=(p,action,extra)=>make(p,action,{topic:'year',period:yearStart,...extra});
+  const post=(p,text='种下了第一株向日葵')=>form(p,'post',{publish:true,text});
+  const enter=(p,text)=>{
+    const id=send(p,post(p,text)).receipt.id;
+    review('approve',id);return id;
+  };
+  const claim=p=>form(p,'claim');
+  const publish=ids=>review('publish','year/'+yearStart,ids);
+  return {...h,read,form,post,claim,publish,enter};
+}
+
+test('我的2012 · 北京时间十三日到十九日，先确认再送审，编号、限额与其他话题分开',t=>{
+  const {a,b,at,send,form,read,post,claim,publish,review,db}=memories(t);
+  const current=()=>send(a,{topic:'year',action:'current'}).autumn;
+  at(yearStart-1);assert.equal(current().open,false);assert.throws(()=>send(a,post(a)),{code:'AUTUMN_CLOSED'});
+  at(yearStart);const v=current();
+  assert.deepEqual([v.period,v.end,v.annual,v.open],[yearStart,yearEnd,true,true]);
+  const cmd=post(a);
+  for(const extra of [{publish:false},{confirmed:false},{prize:'16010'},{topic:'year2012'},{photo:'16010'},{winners:[1]}])
+    assert.throws(()=>send(a,{...cmd,...extra}));
+  const old=send(a,cmd).receipt.id;
+  assert.deepEqual(read(b).feed,[]);assert.equal(read().number,1);
+  assert.throws(()=>send(a,post(a)),{code:'AUTUMN_LIMIT'});
+  review('reject',old);assert.equal(read().rejected,1);
+  assert.equal(db.prepare('SELECT text FROM autumn_posts WHERE id=?').get(old).text,null);
+  assert.equal(send(a,cmd).replayed,true);assert.equal(read().entries.length,0);
+  at(yearEnd-1);const id=send(a,post(a,'第一次和好友放飞了蝴蝶')).receipt.id;
+  assert.throws(()=>publish('1'),/未结束/);
+  at(yearEnd);assert.equal(current().period,yearEnd);assert.equal(current().annual,false);
+  assert.throws(()=>send(b,post(b)),{code:'AUTUMN_CLOSED'});assert.throws(()=>publish('1'),/先审/);
+  assert.throws(()=>send(a,claim(a)),{code:'AUTUMN_PENDING'});review('approve',id);
+  assert.throws(()=>read(b),{code:'AUTUMN_DATE'});
+  assert.deepEqual(send(a,{topic:'happy',action:'current'}).autumn.entries,[]);
+  assert.throws(()=>publish('1,2'),/不同编号/);publish('1');
+  assert.deepEqual(read(b).feed.map(row=>({...row})),[{number:1,submitted:yearEnd-1,text:'第一次和好友放飞了蝴蝶'}]);
+  assert.equal(current().dates.find(d=>d.period===yearStart).unclaimed,true);
+  assert.equal(read().result.prize.quantity,30);assert.equal(read(b).result,null);
+  assert.throws(()=>send(b,claim(b)),{code:'AUTUMN_EMPTY'});
+  assert.throws(()=>send(b,form(b,'withdraw',{id})),{code:'AUTUMN_POST'});
+  send(a,form(a,'withdraw',{id}));assert.deepEqual(read(b).feed,[]);
+  assert.equal(db.prepare('SELECT text FROM autumn_posts WHERE id=?').get(id).text,null);
+  at(yearStart+365*day);assert.equal(current().annual,true);assert.equal(current().number,null);
+  assert.equal(send(a,claim(a)).profile.coins,5012);
+});
+
+test('我的2012 · 十一人参评，按评审选择的十个编号各发三十个照相机，每位参与者另领 2012 盒币',t=>{
+  const {a,b,c,player,at,send,read,enter,post,form,review,claim,publish,db}=memories(t);
+  const people=[a,b,c,...['元旦','麦苗','小白','绿叶','芒果','黄瓜','樱桃','石头'].map(name=>player(name,'1'))];
+  const extra=player('海星','7'),retired=player('月牙','4');
+  people.forEach((p,i)=>enter(p,'第'+(i+1)+'个冬天的回忆'));
+  review('reject',send(extra,post(extra)).receipt.id);
+  send(retired,form(retired,'withdraw',{id:enter(retired)}));
+  at(yearEnd);const selected='11,10,9,8,7,6,5,3,2,1';
+  for(const ids of ['1',selected+',4',selected+',','11,10,9,8,7,6,5,3,2,2','12,10,9,8,7,6,5,3,2,1',
+      '13,10,9,8,7,6,5,3,2,1','1.5','02','3,4, 5','1，2','9007199254740992,10,9,8,7,6,5,3,2,1'])
+    assert.throws(()=>publish(ids));
+  db.exec("CREATE TRIGGER stop_year BEFORE INSERT ON autumn_finals BEGIN SELECT RAISE(ABORT,'stop year'); END");
+  assert.throws(()=>publish(selected),/stop year/);assert.equal(read().result,null);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM autumn_results').get().n,0);
+  db.exec("DROP TRIGGER stop_year");publish(selected);assert.throws(()=>publish(selected),/已经公布/);
+  assert.deepEqual(read().winners,[1,2,3,5,6,7,8,9,10,11]);assert.equal(read().pages,3);
+  assert.equal(read(a,yearStart,3).feed.length,3);
+  for(const [i,p] of people.entries()){
+    const result=send(p,claim(p)),selected=i!==3;
+    assert.deepEqual(result.receipt.prize,{kind:'year',coins:2012,id:selected?photoId:null,quantity:selected?30:0});
+    assert.equal(result.profile.coins,5012);
+    assert.equal(magicCount(p.profile().inventory.items,photoId),selected?30:0);
+    assert.throws(()=>send(p,claim(p)),{code:'AUTUMN_TAKEN'});
+  }
+  for(const p of [retired,extra])assert.equal(read(p).result,null);
+  assert.equal(magicItem(photoId).target,'camera');
+  assert.equal(magicItem(photoId).name,'照相机');assert.equal(magicItem(photoId).price,10);
+});
+
+test('我的2012 · 照相机堆叠、余额和获奖记录同时入账，失败后原确认可用，跨站重开不能重复入账',t=>{
+  const {a,db,at,send,read,enter,claim,publish,filename,now,actors}=memories(t);
+  enter(a);at(yearEnd);publish('1');const cmd=claim(a);
+  const set=(coins,quantity)=>db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',?,'$.inventory.items',json(?)) WHERE account=?")
+    .run(coins,JSON.stringify([['照相机',photoId,3,quantity]]),a.account);
+  const clean=()=>{assert.equal(read().result.claim,null);assert.equal(db.prepare('SELECT 1 FROM autumn_actions WHERE request_id=?').get(cmd.requestId),undefined);};
+  set(1e9-2011,2);assert.throws(()=>send(a,cmd),{code:'AUTUMN_BALANCE'});clean();
+  set(3000,999971);assert.throws(()=>send(a,cmd),{code:'AUTUMN_FULL'});clean();assert.equal(a.profile().coins,3000);
+  set(3000,2);
+  const alter=prize=>db.prepare('UPDATE autumn_results SET prize=?').run(JSON.stringify(prize));
+  const prize=read().result.prize;
+  for(const v of [{id:'16040'},{quantity:31},{kind:'prop'},{coins:500},{extra:true}]){
+    alter({...prize,...v});assert.throws(()=>send(a,cmd),{code:'AUTUMN_PRIZE'});clean();
+  }
+  alter(prize);
+  db.exec("CREATE TRIGGER stop_year_receipt BEFORE INSERT ON autumn_actions BEGIN SELECT RAISE(ABORT,'lost receipt'); END");
+  assert.throws(()=>send(a,cmd),/lost receipt/);clean();
+  assert.equal(a.profile().coins,3000);assert.equal(magicCount(a.profile().inventory.items,photoId),2);
+  db.exec("DROP TRIGGER stop_year_receipt");
+  const {receipt,profile}=send(a,cmd);
+  assert.deepEqual([receipt.before,receipt.after,receipt.cameras,receipt.camerasAfter],[3000,5012,2,32]);
+  assert.deepEqual(profile.inventory.items,[['照相机',photoId,3,32]]);
+  const again=createStore({filename,now,getLiveActor:account=>actors.get(account)});
+  try{
+    const second=again.autumnTopicAction(a.account,cmd,a.context);
+    assert.equal(second.replayed,true);assert.deepEqual(second.receipt,receipt);
+    a.visit('7',20);assert.throws(()=>send(a,cmd),{code:'AUTUMN_ROOM'});
+    assert.deepEqual(read().result.claim,receipt);assert.throws(()=>send(a,claim(a)),{code:'AUTUMN_TAKEN'});
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+  }finally{again.close();}
+});
+
+test('我的2012 · 两人并发请求只给确认者结一次，重新核对有原收据且不重复通知',async t=>{
+  const h=memories(t),{a,b,at,enter,claim,publish,store}=h;
+  const changed=[],call=await activityApi(t,h,{onProfile:p=>changed.push(p.revision)});
+  const api=(p,body)=>call(p,'tuitui/autumn/action',body);
+  enter(a);at(yearEnd);publish('1');
+  for(const p of [a,b]){
+    const {scene,server}=p.profile();
+    Object.assign(p.context,store.createSession(p.account));p.visit(scene,server);
+  }
+  const cmd=claim(a),prior=a.profile();
+  assert.equal((await api(b,cmd)).code,'AUTUMN_ROOM');
+  for(const part of [{action:'publish'},{choice:'1'},{coins:2012},{confirmed:false}])assert.equal((await api(a,{...cmd,...part})).status,400);
+  const replies=await Promise.all([api(a,cmd),api(a,cmd),api(a,claim(a))]);
+  assert.equal(replies.filter(r=>r.status===200&&!r.replayed).length,1);
+  assert.equal(replies.filter(r=>r.status===409).length>=1,true);
+  const winner=replies.find(r=>r.status===200&&!r.replayed);
+  const retry=await api(a,{...cmd,requestId:winner.receipt.requestId});
+  assert.equal(retry.replayed,true);assert.deepEqual(retry.receipt,winner.receipt);
+  assert.equal(retry.profile.coins,prior.coins+2012);assert.equal(changed.length,1);
+  assert.equal(magicCount(store.getProfile(a.account).inventory.items,photoId),30);
+});

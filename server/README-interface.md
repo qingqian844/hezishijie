@@ -1817,3 +1817,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 白蚁窝的岛屿状态增加 candle 报价，包含 10353「爱心烛焰」、币种 coins、价格及原价 100、积分 0、无到期时间、持有和寄售状态及 ticket。离开白蚁窝后不再提供此报价。
 - POST /api/island/action 沿用 ant-hat。需要当前场景、站台、商品编号、币种、价格、报价票据、明确确认和新的 requestId。购买后以 receipt.payment 核对盒币扣款，重试原请求可查回原收据。与社区商城第三页共用同一顶，已有或寄售中的帽子不能再购。自创帽仍按独立的 thx_ 编号领取和佩戴。
+
+### 我的 2012（第 617 批）
+
+- POST /api/tuitui/autumn/action 的 topic 支持 year。用 current 打开本期，用 read 查看 period、page，post 需同时提交 text、publish=true 和原有明确确认字段。本人可用 withdraw 撤回。话题墙只有通过审核的内容和本期编号，未完赛、过期请求、切换站台、余额或物品达到上限时不发奖。重试相同请求可核对原单。
+- 在本机用 scripts/review-autumn-topic.mjs 对隔离存档 list、preview、approve 或 reject，截稿且没有待审稿后用 publish year/轮次 编号,编号 公布结果。用半角逗号分隔，必须选出本期不同的合格编号，人数为 10 与合格人数中的较小值。按编号显示入选名单，结果不随之后的撤回变化。
+- claim 沿用原有写操作确认。prize.kind 为 year，coins 为 2012。入选者 id 为 16010、quantity 为 30，其他作者为 null、0。before / after 和 cameras / camerasAfter 分别记录领取瞬间的盒币和照相机数量。重试可查回原收据，不改写后来拍照或消费后的实际库存。

@@ -10,7 +10,8 @@
   const isId=s=>typeof s==='string'&&/^[0-9a-f-]{32,36}$/i.test(s);
   function start(t,topic){
     const invention=topic==='inventor',days=invention?14:7;
-    const y=date(t).getUTCFullYear(),first=n=>Date.UTC(n,invention?8:9,invention?27:18)-zone;
+    const year=topic==='year';
+    const y=date(t).getUTCFullYear(),first=n=>Date.UTC(n,year?11:invention?8:9,year?13:invention?27:18)-zone;
     const base=t<first(y)?first(y-1):first(y);
     return base+Math.min(364/days-1,Math.floor((t-base)/(days*day)))*days*day;
   }
@@ -22,6 +23,8 @@
       new Set(v.draws.map(s=>s.number)).size===v.draws.length;
   }
   function prize(p,won,v){
+    if(v.topic==='year')return !!p&&only(p,['kind','coins','id','quantity'])&&p.kind==='year'&&
+      p.coins===2012&&p.id===(won?'16010':null)&&p.quantity===(won?30:0);
     if(v.topic==='inventor'){
       const lucky=v.draws.find(s=>s.number===v.number)?.day??null;
       return p&&only(p,['kind','id','day','coins'])&&p.kind==='invention'&&p.id===(won?'10109':null)&&
@@ -33,17 +36,20 @@
   function bill(r,v,won){
     if(r?.action!=='claim'||!isId(r.requestId)||!positive(r.server)||r.topic!==v.topic||r.period!==v.period||
        !time(r.at)||r.at<v.finished||r.at>v.now||!prize(r.prize,won,v))return false;
+    if(v.topic==='year')return r.changed===true&&r.kept===undefined&&integer(r.before)&&
+      r.after===r.before+2012&&r.after<=1e9&&integer(r.cameras)&&
+      r.camerasAfter===r.cameras+r.prize.quantity&&r.camerasAfter<=1e6;
     if(v.topic==='inventor')return typeof r.kept==='boolean'&&(won||!r.kept)&&r.changed===(r.prize.coins>0||won&&!r.kept)&&
       integer(r.before)&&r.after===r.before+r.prize.coins&&r.after<=1e9;
     return won?typeof r.kept==='boolean'&&r.changed===!r.kept:
       r.changed===true&&integer(r.before)&&r.after===r.before+30&&r.after<=1e6;
   }
   function verified(data,body,p,topic){
-    const v=data?.autumn,invention=topic==='inventor';
+    const v=data?.autumn,invention=topic==='inventor',year=topic==='year';
     const days=invention?14:7,limit=invention?42:1;
     if(!v||v.topic!==topic||v.account!==p.account||v.server!==p.server||!time(v.now)||
        !edition(v.period,topic)||v.current!==start(v.now,topic)||v.current<v.period||v.end!==v.period+days*day||
-       v.annual!==(date(v.period).getUTCMonth()===(invention?8:9)&&date(v.period).getUTCDate()===(invention?27:18))||
+       v.annual!==(date(v.period).getUTCMonth()===(year?11:invention?8:9)&&date(v.period).getUTCDate()===(year?13:invention?27:18))||
        v.open!==(v.period===v.current&&v.now<v.end&&v.finished===null)||
        v.finished!==null&&(!time(v.finished)||v.finished<v.end||v.finished>v.now)||
        v.number!==null&&!positive(v.number)||!integer(v.rejected)||!positive(v.page)||!positive(v.pages)||v.page>v.pages)return false;
@@ -57,7 +63,8 @@
          (d.finished===undefined||typeof d.finished==='boolean')&&(d.unclaimed===undefined||typeof d.unclaimed==='boolean'))||
        !v.dates.some(d=>d.period===v.period)||!v.dates.some(d=>d.period===v.current)||
        new Set(v.dates.map(d=>d.period)).size!==v.dates.length||
-       !Array.isArray(v.winners)||v.winners.length!==(v.finished?1:0)||!v.winners.every(positive))return false;
+       !Array.isArray(v.winners)||!v.winners.every(positive)||new Set(v.winners).size!==v.winners.length||
+       (v.finished?(v.winners.length<1||v.winners.length>(year?10:1)):v.winners.length!==0))return false;
     if(invention&&(!validDraws(v)||v.entries.some(e=>v.entries.filter(k=>daily(k.submitted)===daily(e.submitted)).length>3)))return false;
     const x=v.result,won=v.winners.includes(v.number),lucky=invention&&v.draws.some(s=>s.number===v.number);
     if(x!==null&&(!v.finished||!v.number||!positive(x?.total)||x.total>limit||x.total<v.entries.length||
@@ -79,6 +86,18 @@
     if(!x?.claim||!bill(r,v,won)||!['requestId','at','server','changed','kept','before','after'].every(k=>r[k]===x.claim[k])||
        profile?.account!==p.account||profile.server!==p.server||!integer(profile.revision)||
        !Array.isArray(profile.inventory?.caps)||!Array.isArray(profile.inventory.items))return false;
+    if(year){
+      if(!integer(profile.coins)||profile.coins>1e9||r.cameras!==x.claim.cameras||r.camerasAfter!==x.claim.camerasAfter)return false;
+      let count=0;
+      for(const row of profile.inventory.items){
+        if(!Array.isArray(row))return false;
+        if(row[1]!=='16010')continue;
+        if(row[2]!==3||row[3]!==undefined&&!positive(row[3]))return false;
+        count+=row[3]??1;
+        if(count>1e6)return false;
+      }
+      return replayed||profile.coins===r.after&&count===r.camerasAfter;
+    }
     if(invention){
       if(!integer(profile.coins)||profile.coins>1e9)return false;
       if(replayed)return true;
@@ -89,7 +108,8 @@
     return profile.inventory.items.reduce((n,row)=>row[1]==='16040'?n+(row[3]??1):n,0)===r.after;
   }
   function create({page,notice,profile,nonce,request,make,button,valid,topic='happy'}){
-    const invention=topic==='inventor',writeLabel=invention?'写下发明':'写下幸福';
+    const invention=topic==='inventor',year=topic==='year';
+    const writeLabel=year?'写下回忆':invention?'写下发明':'写下幸福';
     let closed=false,busy=false,sequence=0,tab='post',v=null,draft=null,entryIndex=0;
     const {account,server,scene}=profile();
     const here=()=>!closed&&valid()&&profile()?.account===account&&profile().server===server&&profile().scene===scene;
@@ -105,7 +125,7 @@
     }
     function write(spot){
       const countToday=v.entries.filter(e=>daily(e.submitted)===daily(v.now)).length;
-      spot.append(el('h3',invention?'如果我是发明家，我想发明……':'对你来说，幸福是什么？'));
+      spot.append(el('h3',year?'这一年，哪一刻最值得记下来？':invention?'如果我是发明家，我想发明……':'对你来说，幸福是什么？'));
       if(!v.open||(invention?countToday>=3:v.entries.length)){
         spot.append(el('p',!v.open?'本期已经截稿，可以查看话题墙和评选结果。':
           invention?'今天已经保留三个点子。可以到「我的投稿」撤回一个，或明天继续。':
@@ -117,14 +137,14 @@
       if(draft?.period!==v.period)draft={period:v.period,text:''};
       const form=el('div','','ftForm happyForm'),box=el('label'),input=el('textarea');
       input.maxLength=160;input.rows=4;input.value=draft.text;
-      input.placeholder=invention?'会提醒我浇水的小花盆，口渴就朝我眨眼。':'和朋友一起把第一盆草莓种熟的那天……';
-      const field=invention?'我的发明':'我的幸福';
+      input.placeholder=year?'那天我和朋友一起，等到第一只蝴蝶飞了回来。':invention?'会提醒我浇水的小花盆，口渴就朝我眨眼。':'和朋友一起把第一盆草莓种熟的那天……';
+      const field=year?'我的2012':invention?'我的发明':'我的幸福';
       input.setAttribute('aria-label',field);
       const caption=el('b',field),count=el('small');
       const update=()=>{count.textContent=Array.from(input.value.trim()).length+' / 80';};
       input.oninput=()=>{draft.text=input.value;notice.textContent='';update();};
       update();caption.append(count);box.append(caption,input);
-      form.append(el('p',(invention?'写一个发明点子':'写一个小故事')+'，1 至 80 字。请别写真实姓名、学校或联系方式。'),box);
+      form.append(el('p',(year?'写一段年终回忆':invention?'写一个发明点子':'写一个小故事')+'，1 至 80 字。请别写真实姓名、学校或联系方式。'),box);
       form.append(group(btn('预览投稿',()=>{
         const line=draft.text.trim();
         if(!text(line)||!/[\p{L}]/u.test(line)||/[\r\n]/.test(draft.text)){
@@ -134,7 +154,7 @@
           el('p','提交给本机评审。通过后，其他小盒子可以在话题墙看到本期编号和这段文字。'),
           group(btn('继续修改',draw),btn('同意展示并投稿',()=>confirm('post',{text:line,publish:true}),true)));
       },true),el('span',invention?'本机今日已留 '+countToday+' / 3 个点子，同一发明只算一次。':'本机每期保留一篇，可撤回重投。')));
-      form.append(el('p',invention?'每日抽 10000 盒币，发明最多得西瓜帽，其他作者得 500 盒币。':'最佳作者得猫头鹰面罩，其他通过审核的作者各得 30 个灵音绕。','happyGifts'));
+      form.append(el('p',year?'参与得 2012 盒币，十位入选作者另得 30 个照相机。':invention?'每日抽 10000 盒币，发明最多得西瓜帽，其他作者得 500 盒币。':'最佳作者得猫头鹰面罩，其他通过审核的作者各得 30 个灵音绕。','happyGifts'));
       spot.append(form);
     }
     function mine(spot){
@@ -159,7 +179,7 @@
         }),btn('去话题墙',()=>go('wall'),true)));
     }
     function wall(spot){
-      const heading=group(el('h3',invention?'发明点子墙':'大家的幸福'),el('b',v.page+' / '+v.pages+' 页'));
+      const heading=group(el('h3',year?'年终回忆墙':invention?'发明点子墙':'大家的幸福'),el('b',v.page+' / '+v.pages+' 页'));
       if(v.page>1)heading.append(btn('上一页',()=>read(v.period,v.page-1)));
       if(v.page<v.pages)heading.append(btn('下一页',()=>read(v.period,v.page+1)));
       spot.append(heading);
@@ -167,7 +187,7 @@
       const feed=el('div','','ftScroll');
       for(const entry of v.feed){
         const card=el('article','','ftPaper');
-        card.append(el('strong',entry.number+' 号小盒子 · '+stamp(entry.submitted)+(v.winners.includes(entry.number)?(invention?' · 西瓜帽得主':' · 本期最佳'):'')),
+        card.append(el('strong',entry.number+' 号小盒子 · '+stamp(entry.submitted)+(v.winners.includes(entry.number)?(year?' · 年终入选':invention?' · 西瓜帽得主':' · 本期最佳'):'')),
           el('p',entry.text));
         feed.append(card);
       }
@@ -219,7 +239,42 @@
           group(btn('返回结果',draw),btn('确认领取',()=>confirm('claim'),true)));
       },true)));
     }
+    function yearResults(spot){
+      if(!v.finished){
+        spot.append(el('h3',v.open?'我的2012 · 正在征集':'等待本机评审公布结果'),
+          el('p','原活动在 12 月 13 日至 19 日举行。这里先用一段文字，记下难忘的事。'),
+          el('p','每位参与者得 2012 盒币，十位入选作者另得 30 个照相机。','happyGifts'),
+          el('p','本机每期一篇，截稿时保留且通过审核才算参与。不满十人按实际人数评选。'));
+        if(v.dates.some(d=>d.unclaimed))spot.append(el('strong','有往期奖励可领，请在上方选择日期。'));
+        return;
+      }
+      spot.append(el('h3','年终入选作者 · '+stamp(v.finished)+' 公布'));
+      const list=el('div','','ftWinners yearList');
+      for(const number of v.winners){
+        const tile=el('b',number+' 号'+(number===v.number?' · 我':''),number===v.number?'isMine':'');
+        list.append(tile);
+      }
+      spot.append(list);
+      const x=v.result;
+      if(!x){spot.append(el('p','这期没有你的获奖记录。'));return;}
+      const selected=!!x.prize.id;
+      const badge=el('strong','参与奖 2012 盒币'+(selected?' ＋ 照相机 × 30':''),'happyPrize'+(selected?' withCamera':''));
+      spot.append(badge);
+      const claim=x.claim;
+      if(claim){
+        spot.append(el('p','已领取　盒币 '+claim.before+' → '+claim.after+(selected?'　照相机 '+claim.cameras+' → '+claim.camerasAfter:'')));
+        const has=profile()?.inventory?.items?.some(row=>row[1]==='16010'&&(row[3]??1)>0);
+        if(selected&&has&&root.parent&&root.parent!==root)spot.append(group(btn('去背包看照相机',()=>locate('16010'),true)));
+        return;
+      }
+      spot.append(group(btn('领取本期奖励',()=>{
+        spot.replaceChildren(el('h3','确认领取本期奖励？'),badge,
+          el('p',selected?'领取后可去背包选择照相机，拍一张游戏里的旅行照。':'盒币将直接放进你的钱包。'),
+          group(btn('返回结果',draw),btn('确认领取',()=>confirm('claim'),true)));
+      },true)));
+    }
     function results(spot){
+      if(year)return yearResults(spot);
       if(invention)return inventResults(spot);
       if(!v.finished){
         spot.append(el('h3',v.open?'本期正在收稿':'等待本机评审公布结果'),
@@ -250,10 +305,10 @@
       },true)));
     }
     function draw(){
-      const book=el('div','','ftBook happyBook'+(invention?' ideaBook':'')),side=el('aside','','ftTabs'),panel=el('div','','ftSheet');
+      const book=el('div','','ftBook happyBook'+(year?' yearBook':invention?' ideaBook':'')),side=el('aside','','ftTabs'),panel=el('div','','ftSheet');
       const top=el('div','','ftTop'),spot=el('section','','ftSection');
-      const icon=el('span','',invention?'ftHat ideaMelon':'ftHat happyOwl');icon.setAttribute('aria-hidden','true');
-      side.append(icon,el('b',invention?'西瓜帽':'猫头鹰面罩'));
+      const icon=el('span','',year?'ftHat yearCamera':invention?'ftHat ideaMelon':'ftHat happyOwl');icon.setAttribute('aria-hidden','true');
+      side.append(icon,el('b',year?'照相机':invention?'西瓜帽':'猫头鹰面罩'));
       for(const [key,name] of [['post',writeLabel],['mine','我的投稿'],['wall','话题墙'],['prize','结果和领奖']]){
         const b=btn(name,()=>go(key));b.setAttribute('aria-pressed',String(key===tab));side.append(b);
       }
@@ -264,11 +319,11 @@
         option.value=String(d.period);option.selected=d.period===v.period;select.append(option);
       }
       select.onchange=()=>{if(!busy&&here()){tab='prize';read(Number(select.value));}};
-      top.append(select,el('b',invention?(v.annual?'国庆活动':'十四日重温'):v.annual?'十月活动':'七日重温'),btn('刷新本期',()=>read(v.period,v.page)));
+      top.append(select,el('b',invention?(v.annual?'国庆活动':'十四日重温'):v.annual?(year?'年终活动':'十月活动'):'七日重温'),btn('刷新本期',()=>read(v.period,v.page)));
       panel.append(top,spot);book.append(side,panel);
       ({post:write,mine,wall,prize:results})[tab](spot);page.replaceChildren(book);
     }
-    async function load(body=invention?{topic,action:'current'}:undefined){
+    async function load(body=invention||year?{topic,action:'current'}:undefined){
       if(busy||!here())return;
       busy=true;const n=++sequence,write=body&&!['read','current'].includes(body.action);
       notice.textContent='';page.replaceChildren(el('div',write?'正在核对收据…':'正在读取话题…','ttWaiting'));
