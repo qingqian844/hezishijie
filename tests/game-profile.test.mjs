@@ -800,7 +800,7 @@ test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋�
    assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
    send();assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();
-   assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-633#'+topic);
+   assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-634#'+topic);
    assert.equal(e.requests.length,1);
  }
 });
@@ -888,7 +888,7 @@ test('涂鸦推推 · 只接本人当前画室窗口传来的作品编号，不�
   const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
   send({account:'old'});send({server:1});send({id:'?text=不可代发'});send({},{source:{}});send({},{origin:'null'});
   assert.equal(scope.frame(),frame);
-  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-633#drawing-'+id:src);
+  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-634#drawing-'+id:src);
   assert.equal(e.requests.length,0);
  }
 });
@@ -945,7 +945,7 @@ test('盒报 · 仅第 45 期能开启万题寻兔，返回牛盒榜、答题、
   open();open();assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
   e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();assert.equal(scope.frame().src,trip);
   for(const [src,rule,destination,out] of [[file,'bulls','moon',trip],[trip,'moon','board',file],
-    [trip,'moon','story','canvas/paint/story.html?v=video-633#moon']]){
+    [trip,'moon','story','canvas/paint/story.html?v=video-634#moon']]){
     const x=sagaRoute(src,'book',rule);
     x.send('answer');x.send(destination,{server:2});x.send(destination,{scene:'4'});x.send(destination,{account:'other'});
     assert.equal(x.scope.frame(),x.frame);x.send(destination);assert.equal(x.e.requests.length,1);
@@ -2852,7 +2852,7 @@ test('幽灵派对 · 城东与农舍仅在本人当前面板跳转种子仓库�
 });
 
 test('推推话题 · 仅从本人的面包机定位面罩、西瓜帽、灵音绕或照相机，选择奖品不触发换装或施法',async()=>{
- const url='canvas/moodnote/index.html?v=video-633';
+ const url='canvas/moodnote/index.html?v=video-634';
  for(const [src,id] of [[url,'10034'],[url+'#mine','16040'],[url,'16010'],[url.replace(/\d+$/,'617'),'16010'],[url.replace(/\d+$/,'612'),'16010'],[url.replace(/\d+$/,'601'),'10034'],[url,'10109'],[url,'xigua'],[url.replace(/\d+$/,'601'),'10109']]){
   const {e,scope,frame,send}=sagaRoute(src,'7','autumnTopic'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
@@ -2945,7 +2945,7 @@ test('最佳口号 · 从报名处进入再返回，旧窗口和旧站台无效�
   assert.equal(win.e.requests.length,0);
 });
 test('教师节竞猜 · 收到草莓帽后只定位自己背包的同款，旧页、错站与空背包都不能打开',async()=>{
- const url='canvas/moodnote/index.html?v=video-633';
+ const url='canvas/moodnote/index.html?v=video-634';
  for(const [src,id]of [[url,'10108'],[url+'#mine','caomei'],[url.replace(/\d+$/,'629'),'10108']]){
   const {e,scope,frame,send}=sagaRoute(src,'7','teacherTopic'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
@@ -2957,7 +2957,7 @@ test('教师节竞猜 · 收到草莓帽后只定位自己背包的同款，旧�
  }
 });
 test('开学季 · 从当前话题只定位本人已有的两顶帽和两种魔法道具，不施法也不代穿',async()=>{
- const url='canvas/moodnote/index.html?v=video-633';
+ const url='canvas/moodnote/index.html?v=video-634';
  for(const [src,id]of [[url,'10107'],[url+'#mine','bohemao'],[url,'10241'],[url,'princessWand'],[url,'partyBomb'],[url.replace(/\d+$/,'631'),'10107']]){
   const {e,scope,frame,send}=sagaRoute(src,'7','schoolTopic'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
@@ -2973,7 +2973,7 @@ test('开学季 · 从当前话题只定位本人已有的两顶帽和两种魔�
 });
 
 test('小记者 · 书屋和推推核对当前页面、角色与站台，只能定位已持有的专属盒帽',async()=>{
- const book='canvas/paint/story.html?v=video-633',push='canvas/moodnote/index.html?v=video-633';
+ const book='canvas/paint/story.html?v=video-634',push='canvas/moodnote/index.html?v=video-634';
  for(const [src,room,ok]of [[book,'book',true],[book+'#junior','book',true],[book,'7',false],
     [push+'#junior','7',true],[push,'book',true],[push.replace(/\d+$/,'632'),'7',false],[book.replace(/\d+$/,'498'),'book',false]]){
   const {e,scope,frame,send}=sagaRoute(src,room,'junior'),seen=[];
@@ -2988,7 +2988,7 @@ test('小记者 · 书屋和推推核对当前页面、角色与站台，只能�
 });
 
 test('小记者 · 书屋复赛直达推推专题，从推推回到书屋不会进入旧拍照分享活动',async()=>{
- const book='canvas/paint/story.html?v=video-633',push='canvas/moodnote/index.html?v=video-633';
+ const book='canvas/paint/story.html?v=video-634',push='canvas/moodnote/index.html?v=video-634';
  for(const [from,to,dest]of [[book,push,'push'],[push,book,'book']]){
   const {e,scope,frame,send}=sagaRoute(from+'#junior','book','junior');
   e.ctx.BoxScenes.scenes.book={};

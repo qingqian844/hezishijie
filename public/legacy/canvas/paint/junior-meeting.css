@@ -1,0 +1,23 @@
+/* 记者节用同一本手册的问答页，糖果单独计数。 */
+:is(#juniorDialog,#tuitui) .jrLayout .jmEnter{background:linear-gradient(#ffebf2,#ffc7c9);color:#79364c;
+ border-color:#9e465e;box-shadow:inset 0 -2px #e7929f,0 2px #7739432b}
+.jm .jrSide{background:radial-gradient(ellipse at 50% 34%,#975276 2%,transparent 56%),linear-gradient(155deg,#803e60,#4f274b);
+ border-color:#542444;box-shadow:inset 0 0 0 4px #a95d7c,inset 0 0 0 6px #ffdd9f94,0 3px #59234052}
+.jm .jrSide small{color:#ffecd7}
+:is(#juniorDialog,#tuitui) .jm .jrSide h2{font-size:21px;color:#ffe8a8;text-shadow:0 2px #3f203b;letter-spacing:1px}
+.jmArt{width:104px;height:66px;margin:-3px auto;filter:drop-shadow(0 3px 1px #4213319f)}
+.jmName{line-height:1.6;font-size:14px;letter-spacing:.03em}
+.jm .jrSide>.jrRow{margin-top:2px;justify-content:center}
+.jm .jrSide>button{margin:0 5px 1px}
+.jm .jrArea{gap:8px}
+:is(#juniorDialog,#tuitui) .jm .jrArea .jmEntry{display:flex;align-items:center;gap:9px;
+ padding:4px 9px;min-height:45px;white-space:nowrap;text-align:left}
+.jmEntry b,.jmEntry strong{flex:none;color:#90394b;font-size:15px}
+.jmEntry span{overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.jmEntry strong{margin-left:auto;color:#40736d}
+.jm .jrQuote{max-height:102px}
+.jm .jmQuestion{max-height:68px;line-height:1.4}
+:is(#juniorDialog,#tuitui) .jm .jrRow button{padding-inline:9px}
+.jm .jrArea .jrRow{gap:6px}
+.jm .jrArea .jrRow b{font-size:14px}
+.jm .jrArea .jrTip{font-weight:500}

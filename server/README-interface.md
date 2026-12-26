@@ -1924,3 +1924,11 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 写请求传 action、owner、server、scene、version、requestId 和 confirmed=true。enrol 报名，answer 带从 0 起的 question 和 choice。comment 传 text 和 publish=true。ask 传 guest（mayor 或 bird）和 question，reset 放弃当前笔记。file 带 title、text 和 publish=true。withdraw 传本人的稿件 id。claim 只在入选后开放。评论与撤回可在推推操作，其他写入限本人在盒子书屋时进行。
 - 在网站目录外保存本机存档。用 `node scripts/review-junior-press.mjs 存档路径 list` 查看待审稿件编号，改用 `preview 投稿号 新文件.txt` 在网站目录外预览。确认内容适合展示后用 `approve 投稿号` 通过，或用 `reject 投稿号` 退回并清除文字。只在本机审核，不提供网络评审接口。
 - junior_desks 记进度和提问顺序，junior_works 记投稿，junior_actions 存操作摘要和收据。通过后撤回只清除稿件，保留已通过的阶段和奖励。领取与发帽、写入收据在同一事务内完成。原单重试返回原收据与最新进度，换号、场景不一致或过期进度不得提交新操作。
+
+### 记者节见面会（第 634 批）
+
+- `POST /api/junior-meeting/action` 的 board 操作传 tab 和 page。all 展示已通过的提问，open 只看没有公开答复的问题，mine 只看本人的发布记录，thread 另传问题编号 thread。列表每页三项，答复每页两项。只有符合条件的小记者会看到与示范问题配套的示范回答。
+- 写操作传 owner、server、scene、version、requestId 和 confirmed=true。ask、answer 均需 text 和 publish=true。每条一行，1 至 100 字。answer 另带 thread，按 junior_desks 的入选状态判断资格。withdraw 传自己的问答 id。claim 在首条问题通过后领取一次，糖果独立保存。操作收据不含问答原文，原单重试返回原收据和最新进度。
+- `node scripts/review-junior-meeting.mjs 存档路径 list` 列出待审稿件号。用 `preview 稿件号 新文件.txt` 导出预览，`approve 稿件号` 通过，`reject 稿件号` 清除原文并退回。仅限本机审核。预览和回答文件请放在网站目录外。
+- 若要人工回复已展示的问题，在本机审阅好一行纯文本后使用 `answer 问题号 回答文件.txt`。此命令直接展示并返回回答号。用 `recall 回答号` 撤回本机辅导员的回答。每个问题最多保留一条本机辅导员回复，不产生玩家奖励。
+- junior_meet_people 记会场编号、版本、资格与奖励，junior_meet_posts 记问题、回答和审核状态，junior_meet_actions 记操作摘要与收据。撤回一题时清除关联的已展示和待审回答，并更新相关角色的版本。
