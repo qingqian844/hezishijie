@@ -6,11 +6,11 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>画室 · 涂鸦板</title>
   <link rel="stylesheet" href="studio.css?v=video-109">
-  <link rel="stylesheet" href="paint.css?v=video-613">
+  <link rel="stylesheet" href="paint.css?v=video-614">
   <script defer src="../../local-audio.js"></script>
   <script defer src="../../local-api.js"></script>
-  <script defer src="thanks.js?v=video-613"></script>
-  <script defer src="studio.js?v=video-613"></script>
+  <script defer src="thanks.js?v=video-614"></script>
+  <script defer src="studio.js?v=video-614"></script>
   <script defer src="art-kit.js?v=video-286"></script>
   <script defer src="strokes.js?v=video-218"></script>
   <script defer src="doodle.js?v=video-613"></script>
@@ -52,9 +52,9 @@
       <button id="princessTopic">十月涂鸦赛</button>
       <button id="thanksTopic">感恩盒帽设计大赛</button>
       <section id="thanksHint" hidden>
-        <strong>给喜欢的盒帽投票</strong>
-        <p>打开画稿查看票数。截稿后，选一顶其他小画家的盒帽，确认后投出本期的一票。</p>
-        <button id="thanksRules">看本期日程</button>
+        <strong id="thanksWallTitle">给喜欢的盒帽投票</strong>
+        <p id="thanksHelp"></p>
+        <div class="row"><button id="honorsThanks">历届获奖榜</button><button id="thanksRules">本期日程</button></div>
       </section>
       <section id="princessHint" hidden>
         <strong>【参赛】十月画展</strong>
@@ -91,6 +91,7 @@
         <span id="thanksState"></span>
         <button id="voteThanks" class="primary" hidden>为它投一票</button>
         <button id="refreshThanks">刷新票数</button>
+        <button id="takeThanks" class="primary" hidden>领取权杖和盒币</button>
       </div>
       <button id="return">返回列表</button>
       <button id="shareDrawing" class="primary" hidden>配到推推</button>

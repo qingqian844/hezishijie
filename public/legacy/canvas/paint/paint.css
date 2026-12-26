@@ -162,3 +162,12 @@ canvas{display:block;background:white;width:100%;height:auto}
 #after:has(#thanksPanel:not([hidden])){gap:6px}
 #after:has(#thanksPanel:not([hidden])) #caption{line-height:1.35;margin:2px 0}
 #grid .thanks-label{display:block;white-space:pre-line;line-height:1.32;font-size:15px}
+
+#thanksHint .row{gap:5px}
+#thanksHint .row button{min-width:0;font-size:16px;padding-inline:3px}
+#thanksHelp{min-height:48px}
+#thanksState{white-space:pre-line;text-wrap:balance}
+#thanksPanel:has(#takeThanks:not([hidden])){gap:5px;padding:7px}
+#thanksPanel:has(#takeThanks:not([hidden])) #thanksState{font-size:15px;line-height:1.35}
+#after:has(#takeThanks:not([hidden])) #caption{font-size:16px;line-height:1.35}
+#after:has(#takeThanks:not([hidden])) button{padding-block:4px}

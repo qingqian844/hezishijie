@@ -1800,3 +1800,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - POST /api/paint/action 新增 thanksRules，返回 serverTime、round。start、end、resultsAt、hatAt、next 分别是投稿起点、截稿、公布、原定发帽和下期起点的毫秒时间戳，annual 表示每年 10 月专场。submit 在原字段上增加 topic 为 thanks、period 为 start、hatName 为帽名。按原笔迹跨栏目查重，同一 requestId 与期次、帽名和笔迹绑定。
 - list 可指定 topic 为 thanks，沿用 page 和 mine。view、withdraw 沿用原作品编号。参赛作品附 hatName 与 thanks，后者含日程、serverTime、votes 和本人选票状态 ballot。open、here、used 分别为本期尚未投、投给当前稿、已投本期其他稿。能否投票还要核对时间、审核、作者和双向屏蔽。
 - voteThanks 只收 id、period、confirmed 为 true。按作者以外的投票人和期次限制一票。成功返回 work、receipt（id、period、votedAt）及 replayed。重复投同一稿查原票，投其他稿不允许。仅本机审阅脚本的 list、preview、approve、reject 处理投稿，预览包括校验过的帽名。奥运和十月的评奖指令不能用于感恩盒帽。
+
+### 感恩盒帽获奖与领取（第 614 批）
+
+- POST /api/paint/action 的 list 仅在 topic 为 thanks 且 mine 为 false 时可附 honors 为 true，按期次倒序、名次升序返回可见的已公示画稿。每页至多 6 件。普通列表和 view 共用作品上的 thanks 字段。
+- 公布前不返回奖级。公布后已展出的作品含 announced 为 true。未上榜的 place 为 null，获奖作品另有 place、grade、votes、coins、quantity。只有本人前三名的作品含 claimed。未领作品撤回或退回后不再可领，其他人的名次不受影响。
+- claimThanks 要求 id、period 和 confirmed 为 true。在画室验证本人和原期后，将盒币、权杖和收据一同保存。返回 work、profile、replayed 及 receipt。收据含 id、period、place、grade、votes、coins、prop 为 scepter、quantity、claimedAt、station、coinsBefore、coinsAfter、owned。重试返回初次收据和当前档案，不补回已花的余额或已用的道具。

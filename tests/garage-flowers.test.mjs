@@ -67,7 +67,8 @@ test('小红花 · 胜负双方各抽一至十朵，防风镜另记，重开重�
 
 test('小红花 · 按真正冲线时刻，压线前完赛延迟结算仍有效，晚一毫秒和旧账都不重抽',t=>{
  for(const at of [may-1,may,may+14*day-1,may+14*day,summer,summer+42*day]){
-  const {a,b,race,now,tick,finish,go}=drivers(t,at-120000);
+  using entry=drivers(t,at-120000);
+  const {a,b,race,now,tick,finish,go}=entry;
   const pk=race(),duration=pk.readyAt-now();
   // Both cars are the stock gift. Move the *next* invitation to hit the boundary exactly.
   finish(pk);

@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
+import {magicCount} from '../server/magic-catalog.mjs';
 import {thanksRound} from '../server/studio-thanks.mjs';
 import {review} from '../scripts/review-studio.mjs';
 
@@ -160,4 +161,135 @@ test('感恩盒帽 · 本机 HTTP 双击只记一票，确认或来源不符时�
   const results=await Promise.all([send(b,path,vote(id)),send(b,path,vote(id))]);
   assert.deepEqual(results.map(r=>r.replayed).sort(),[false,true]);
   assert.equal(a.view(id).work.thanks.votes,1);
+});
+
+const prize=id=>({action:'claimThanks',confirmed:true,period:start,id});
+const medals=(page=1)=>({...list(),honors:true,page});
+const balance=who=>[who.profile().coins,magicCount(who.profile().inventory.items,'scepter')];
+
+test('感恩盒帽 · 15 个名次跨三页，按票数、达到时间和投稿顺序排列，零票不授奖',t=>{
+  const {a,b,c,approve,move,player,db}=run(t);
+  const authors=[a,b,c,...Array.from({length:13},(_,i)=>player('木匠'+('花叶果春秋冬雨云月星阳桃雪'[i])))];
+  const ids=authors.map((p,i)=>approve(p,i+20));
+  move(end);
+  // The first fourteen are tied. The last author to receive a vote then gets a second one.
+  for(let i=0;i<15;i++)authors[i+1].act(vote(ids[i]));
+  move(resultsAt-1);a.act(vote(ids[14]));
+  assert.deepEqual(a.act(medals()).works,[]);assert.equal(a.view(ids[0]).work.thanks.place,undefined);
+  for(const body of [{...medals(),mine:true},{...medals(),honors:'yes'},{...medals(),topic:'olympic'},
+    {...medals(),topic:undefined},{...art(662),honors:true}])fails(()=>b.act(body),'FIELDS');
+  move(resultsAt);
+  const pages=[1,2,3].map(page=>authors[15].act(medals(page)));
+  assert.ok(pages.every(r=>r.pages===3&&r.honors===true&&r.topic==='thanks'));
+  const rows=pages.flatMap(r=>r.works);
+  assert.deepEqual(rows.map(w=>w.id),[ids[14],...ids.slice(0,14)]);
+  assert.deepEqual(rows.map(w=>w.thanks.place),Array.from({length:15},(_,i)=>i+1));
+  const totals=['特等奖','一等奖','二等奖','三等奖'].map(grade=>rows.filter(w=>w.thanks.grade===grade).length);
+  assert.deepEqual(totals,[1,2,3,9]);
+  assert.ok(rows.every(w=>w.thanks.claimed===undefined));
+  assert.ok(rows.slice(3).every(w=>w.thanks.coins===0&&w.thanks.quantity===0));
+  assert.deepEqual(rows.slice(0,3).map(w=>[w.thanks.coins,w.thanks.quantity]),[[5000,5],[4000,10],[4000,10]]);
+  assert.equal(authors[15].view(ids[15]).work.thanks.place,null);
+  for(let i=2;i<16;i++)if(i!==14)fails(()=>authors[i].act(prize(ids[i])),'THANKS_PRIZE');
+  db.prepare('INSERT INTO social_blocks(actor,target,created_at) VALUES(?,?,?)').run(authors[14].account,b.account,resultsAt);
+  assert.equal(b.act(medals()).works[0].thanks.place,2);
+  assert.equal(b.act(medals()).works[0].id,ids[0]);
+  assert.equal(a.act(medals()).works[0].thanks.place,1);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM studio_thanks_places').get().n,15);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+test('感恩盒帽 · 同票先到者先得，结榜后退回或撤回都不递补，旧票和新期分开',t=>{
+  const {a,b,c,approve,move,judge,db}=run(t);
+  const first=approve(a,1),early=approve(c,2),late=approve(b,3);
+  move(end);a.act(vote(early));move(end+100);c.act(vote(first));move(end+200);b.act(vote(first));
+  move(resultsAt);
+  // Rejection can be the first operation at the deadline, before anyone has opened the gallery.
+  judge('reject',first);
+  fails(()=>a.act(prize(first)),'THANKS_ENTRY');
+  assert.equal(c.view(early).work.thanks.place,2);
+  assert.equal(b.view(late).work.thanks.place,null);
+  const receipt=c.act(prize(early)).receipt;
+  assert.deepEqual([receipt.place,receipt.coins,receipt.quantity],[2,4000,10]);
+  assert.deepEqual(balance(c),[7000,10]);
+  c.withdraw(early);assert.deepEqual(a.act(medals()).works,[]);assert.deepEqual(balance(c),[7000,10]);
+  assert.ok(db.prepare('SELECT receipt FROM studio_thanks_places WHERE work_id=?').get(early).receipt);
+  move(hatAt);const next=approve(a,9),nextB=approve(b,10);
+  move(thanksRound(hatAt).end);c.act(vote(nextB,hatAt));move(thanksRound(hatAt).end+1);b.act(vote(next,hatAt));
+  move(thanksRound(hatAt).resultsAt);b.withdraw(nextB);
+  assert.equal(a.act(medals()).works[0].thanks.place,2);
+  assert.equal(a.act(medals()).works[0].thanks.start,hatAt);
+  fails(()=>a.act(prize(next)),'THANKS_ENTRY');
+  a.act({...prize(next),period:hatAt});assert.deepEqual(balance(a),[7000,10]);
+});
+test('感恩盒帽 · 特等奖与一等奖分别入账，跨站断线重领返回旧账，旁人看不到领取情况',async t=>{
+  const x=run(t),{a,b,c,move,approve,db}=x;
+  const grand=approve(a,121),silver=approve(b,125);
+  const send=await activityApi(t,x),path='paint/action';
+  move(end);a.act(vote(silver));b.act(vote(grand));c.act(vote(grand));
+  fails(()=>a.act(prize(grand)),'THANKS_EARLY');
+  move(resultsAt);
+  fails(()=>b.act(prize(grand)),'THANKS_ENTRY');
+  fails(()=>a.act({...prize(grand),confirmed:false}),'THANKS_CONFIRM');
+  for(const more of [{place:1},{coins:5000},{quantity:4},{grade:'特等奖'},{prop:'scepter'},{account:b.account}])
+    fails(()=>a.act({...prize(grand),...more}),'FIELDS');
+  a.visit('book',33);fails(()=>a.act(prize(grand)),'SCENE');a.visit('paintingRoom',33);
+  assert.deepEqual(balance(a),[3000,0]);
+  const res=await Promise.all([send(a,path,prize(grand)),send(a,path,prize(grand))]);
+  assert.deepEqual(res.map(x=>x.replayed).sort(),[false,true]);assert.deepEqual(res[0].receipt,res[1].receipt);
+  const {receipt:r}=res[0];
+  assert.deepEqual([r.id,r.period,r.place,r.grade,r.votes,r.claimedAt,r.station],[grand,start,1,'特等奖',2,resultsAt,33]);
+  assert.deepEqual([r.coins,r.coinsBefore,r.coinsAfter,r.owned,r.quantity,r.prop],[5000,3000,8000,5,5,'scepter']);
+  assert.deepEqual(balance(a),[8000,5]);assert.equal(a.view(grand).work.thanks.claimed,true);
+  assert.equal(c.view(grand).work.thanks.claimed,undefined);
+  assert.equal(b.view(silver).work.thanks.claimed,false);
+  move(hatAt);a.visit('paintingRoom',20);b.visit('paintingRoom',12);
+  const again=a.act(prize(grand));assert.equal(again.replayed,true);assert.deepEqual(again.receipt,r);
+  assert.equal(again.profile.server,20);assert.deepEqual(balance(a),[8000,5]);
+  const first=b.act(prize(silver));assert.equal(first.receipt.grade,'一等奖');assert.equal(first.receipt.owned,10);
+  assert.deepEqual(balance(b),[7000,10]);assert.deepEqual(balance(c),[3000,0]);
+  assert.equal(db.prepare('SELECT count(*) n FROM studio_thanks_places WHERE receipt IS NOT NULL').get().n,2);
+  assert.equal(c.view(silver).work.thanks.claimed,undefined);
+});
+test('感恩盒帽 · 维护、余额或堆叠超限、落盘失败都不拆开发奖，重查不恢复花掉的物品',t=>{
+  let draining=false;
+  const {a,b,move,approve,db}=run(t,{isDeploymentDraining:()=>draining});
+  const change=fn=>{const p=a.profile();fn(p);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a.account);};
+  const id=approve(a,64),collect=()=>a.act(prize(id));
+  move(end);b.act(vote(id));move(resultsAt);draining=true;
+  fails(collect,'THANKS_PAUSE');assert.equal(a.view(id).work.thanks.place,undefined);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM studio_thanks_publications').get().n,0);
+  draining=false;assert.equal(a.view(id).work.thanks.place,1);
+  const wand=n=>['魔法权杖','scepter',3,n];
+  change(p=>{p.coins=999995001;p.inventory.items.push(wand(1));});
+  fails(collect,'THANKS_LIMIT');assert.deepEqual(balance(a),[999995001,1]);
+  change(p=>{p.coins=3000;p.inventory.items=[wand(999996)];});
+  fails(collect,'THANKS_FULL');assert.deepEqual(balance(a),[3000,999996]);
+  change(p=>{p.inventory.items=[wand(4)];});
+  db.exec("CREATE TRIGGER no_cash BEFORE UPDATE OF profile ON users BEGIN SELECT RAISE(ABORT,'later'); END;");
+  assert.throws(collect,/later/);assert.deepEqual(balance(a),[3000,4]);assert.equal(a.view(id).work.thanks.claimed,false);
+  db.exec('DROP TRIGGER no_cash');
+  const r=collect();assert.deepEqual(balance(a),[8000,9]);assert.equal(r.receipt.owned,9);
+  change(p=>{p.coins=500;p.inventory.items=[];});draining=true;
+  assert.deepEqual(collect().receipt,r.receipt);assert.deepEqual(balance(a),[500,0]);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+
+test('感恩盒帽 · SQLite 主动回滚时保留原错误，名次、盒币和权杖一起撤回后仍可重试',t=>{
+  const {a,b,move,db,approve,judge}=run(t);
+  const id=approve(a,33),second=approve(b,61);
+  move(end);b.act(vote(id));a.act(vote(second));move(resultsAt);
+  const count=()=>db.prepare('SELECT COUNT(*) n FROM studio_thanks_publications').get().n;
+  db.exec("CREATE TRIGGER stop_review BEFORE UPDATE OF state ON studio_works BEGIN SELECT RAISE(ROLLBACK,'review failed'); END");
+  assert.throws(()=>judge('reject',second),/review failed/);
+  assert.equal(count(),0);
+  db.exec("DROP TRIGGER stop_review; CREATE TRIGGER stop_prize BEFORE UPDATE OF profile ON users BEGIN SELECT RAISE(ROLLBACK,'prize failed'); END");
+  assert.throws(()=>a.act(prize(id)),/prize failed/);
+  assert.equal(count(),0);assert.deepEqual(balance(a),[3000,0]);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM studio_thanks_places').get().n,0);
+  db.exec('DROP TRIGGER stop_prize');
+  const result=a.act(prize(id));
+  assert.equal(count(),1);assert.equal(result.replayed,false);
+  assert.deepEqual(balance(a),[8000,5]);
+  assert.deepEqual(a.act(prize(id)).receipt,result.receipt);assert.deepEqual(balance(a),[8000,5]);
+  assert.equal(b.view(second).work.thanks.place,2);
 });

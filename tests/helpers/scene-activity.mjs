@@ -16,7 +16,15 @@ export function sceneActivity(t,options={}){
   const store=createStore({...options,filename,now,accountNumber:()=>String(++serial),
     getLiveActor:(a,c)=>actors.get(a)?.sessionId===c?.sessionId?actors.get(a):null});
   const db=new DatabaseSync(filename);
-  t.after(()=>{db.close();store.close();assert.ok(resolve(tmp).startsWith(dir+sep));rmSync(tmp,{recursive:true,force:true});});
+  // 多组日期共用一个 test 时，允许 using 在每次循环结束就释放这份隔离存档。
+  let closed=false;
+  function close(){
+    if(closed)return;
+    closed=true;
+    db.close();store.close();
+    assert.ok(resolve(tmp).startsWith(dir+sep));rmSync(tmp,{recursive:true,force:true});
+  }
+  t.after(close);
   function player(name='阿木学徒',scene='paintingRoom',channel='paint'){
     const {account}=store.createUser({name,passwordHash:'scrypt$isolated-studio-check'});
     const context=store.createSession(account);
@@ -41,7 +49,7 @@ export function sceneActivity(t,options={}){
     const progress=()=>store.getMissions(account).missions.active;
     return {account,context,visit,profile,read,act,mine,view,withdraw,mission,progress};
   }
-  return {store,db,tmp,filename,now,actors,player,tick:(ms=1)=>clock+=ms};
+  return {[Symbol.dispose]:close,store,db,tmp,filename,now,actors,player,tick:(ms=1)=>clock+=ms};
 }
 
 export async function listenActivity(server){

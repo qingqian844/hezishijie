@@ -1,5 +1,6 @@
 // 2012-10-25 至 11-07 收稿，官方盒报 11-14 00:01 公布，22 日发帽。
 // 截稿次日到公示前投票、一人一稿一票、28 日重温和换稿方式是本机约定。
+import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 import {ApiError} from './auth.mjs';
 
 const day=86400000,zone=28800000,open=y=>Date.UTC(y,9,25)-zone;
@@ -10,8 +11,34 @@ export function thanksRound(t){
     next:turn===12?open(year+1):start+28*day,annual:turn===0};
 }
 
+// 2012 年 11 月 14 日盒报公布 1、2、3、9 名。后两档没有可核的物品表。
+export function thanksPlace(place){
+  if(!Number.isInteger(place)||place<1||place>15)return null;
+  if(place===1)return {grade:'特等奖',coins:5000,quantity:5};
+  if(place<=3)return {grade:'一等奖',coins:4000,quantity:10};
+  return {grade:place<=6?'二等奖':'三等奖',coins:0,quantity:0};
+}
+// The archive does not specify a tie-break. To avoid repeated draws, take
+// the earlier last vote, then the submission order. A blank ballot wins nothing.
+export function closeThanks(db,period,time){
+  const r=thanksRound(period);
+  if(r.start!==period||time<r.resultsAt)return false;
+  const created=db.prepare('INSERT INTO studio_thanks_publications(period,published) VALUES(?,?) ON CONFLICT DO NOTHING').run(period,time);
+  if(!created.changes)return true;
+  const rows=db.prepare(`SELECT w.id,w.account,count(*) AS ballots
+    FROM studio_thanks h JOIN studio_works w ON h.work_id=w.id
+    JOIN studio_thanks_votes v ON v.work_id=h.work_id AND v.period=h.period
+    WHERE h.period=? AND w.channel='paint' AND w.state='approved'
+    AND w.submitted_at>=? AND w.submitted_at<? AND v.voted_at>=? AND v.voted_at<? AND v.voter<>w.account
+    GROUP BY w.id ORDER BY ballots DESC,MAX(v.voted_at),w.submitted_at,w.rowid LIMIT 15`)
+    .all(period,r.start,r.end,r.end,r.resultsAt);
+  const add=db.prepare('INSERT INTO studio_thanks_places(work_id,author,period,place,ballots) VALUES(?,?,?,?,?)');
+  rows.forEach((row,i)=>add.run(row.id,row.account,period,i+1,row.ballots));
+  return true;
+}
+
 const fail=(key,message,status=409)=>{throw new ApiError(status,'STUDIO_THANKS_'+key,message);};
-export function createThanksContest({db,one,run,isDeploymentDraining}){
+export function createThanksContest({db,one,run,isDeploymentDraining,persist}){
   db.exec(`
     CREATE TABLE IF NOT EXISTS studio_thanks(
       work_id TEXT PRIMARY KEY REFERENCES studio_works(id) ON DELETE CASCADE,
@@ -25,6 +52,17 @@ export function createThanksContest({db,one,run,isDeploymentDraining}){
       PRIMARY KEY(period,voter),FOREIGN KEY(work_id,period) REFERENCES studio_thanks(work_id,period) ON DELETE CASCADE
     ) STRICT;
     CREATE INDEX IF NOT EXISTS studio_thanks_count ON studio_thanks_votes(work_id);
+    CREATE TABLE IF NOT EXISTS studio_thanks_publications(
+      period INTEGER PRIMARY KEY, published INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS studio_thanks_places(
+      work_id TEXT PRIMARY KEY REFERENCES studio_works(id) ON DELETE CASCADE,
+      author TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      period INTEGER NOT NULL REFERENCES studio_thanks_publications(period) ON DELETE CASCADE,
+      place INTEGER NOT NULL CHECK(place BETWEEN 1 AND 15),ballots INTEGER NOT NULL CHECK(ballots>0),
+      receipt TEXT CHECK(receipt IS NULL OR json_valid(receipt)),
+      UNIQUE(author,period),UNIQUE(period,place)
+    ) STRICT;
     CREATE TRIGGER IF NOT EXISTS studio_thanks_unlist AFTER UPDATE OF state ON studio_works
       WHEN NEW.state IN ('withdrawn','rejected') BEGIN
         DELETE FROM studio_thanks_votes WHERE work_id=NEW.id;
@@ -33,9 +71,62 @@ export function createThanksContest({db,one,run,isDeploymentDraining}){
   function writable(){
     if(isDeploymentDraining?.())fail('PAUSE','正在更新，请稍后再试。',503);
   }
+  const announced=period=>one('SELECT 1 FROM studio_thanks_publications WHERE period=?',period);
+  function finish(period,time){
+    if(time<thanksRound(period).resultsAt)return false;
+    if(announced(period))return true;
+    return !isDeploymentDraining?.()&&closeThanks(db,period,time);
+  }
+  function honors(time){
+    // No live ballot or draft can appear in the winners' gallery, even during a restart.
+    const through=time-20*day-60000;
+    if(!isDeploymentDraining?.()){
+      const ready=db.prepare(`SELECT DISTINCT h.period FROM studio_thanks h WHERE h.period<=?
+        AND NOT EXISTS(SELECT 1 FROM studio_thanks_publications p WHERE p.period=h.period)`).all(through);
+      for(const {period} of ready)closeThanks(db,period,time);
+    }
+    return through;
+  }
+  function beforeWithdrawal(id,time){
+    const entry=one('SELECT period FROM studio_thanks WHERE work_id=?',id);
+    if(!entry)return;
+    writable();finish(entry.period,time);
+  }
+  const placing=(id,author,period)=>one('SELECT place,ballots,receipt FROM studio_thanks_places WHERE work_id=? AND author=? AND period=?',id,author,period);
+  function result(row,account,time){
+    if(row.state!=='approved'||!finish(row.thanks_period,time))return {};
+    const win=placing(row.id,row.account,row.thanks_period);
+    if(!win)return {announced:true,place:null};
+    const claimable=win.place<=3&&account===row.account;
+    return {announced:true,place:win.place,votes:win.ballots,...thanksPlace(win.place),
+      ...(claimable?{claimed:win.receipt!==null}:{})};
+  }
+  const scepter=magicItem('scepter');
+  function claim(row,p,body,time){
+    const {period,id}=body;
+    if(!row||row.thanks_period!==period||row.state!=='approved'||row.channel!=='paint'||row.account!==p.account)
+      fail('ENTRY','请从我的作品打开已展出的感恩盒帽。');
+    if(time<thanksRound(period).resultsAt)fail('EARLY','本期投票尚未结束。');
+    if(!finish(period,time))fail('PAUSE','正在更新，请稍后再试。',503);
+    const prize=placing(id,p.account,period),award=thanksPlace(prize?.place);
+    if(!award?.quantity)fail('PRIZE','这件作品没有可领取的盒币或魔法权杖。');
+    if(prize.receipt!==null)return {receipt:JSON.parse(prize.receipt),replayed:true};
+    writable();
+    const coinsBefore=p.coins,items=p.inventory.items;
+    if(!Number.isSafeInteger(coinsBefore)||coinsBefore<0||coinsBefore>1_000_000_000-award.coins)
+      fail('LIMIT','盒币余额将超出上限，请先留出空间。');
+    addMagicStack(items,scepter,award.quantity,()=>fail('FULL','请给魔法权杖留出背包空间。'));
+    p.coins+=award.coins;
+    const receipt={id,period,place:prize.place,votes:prize.ballots,...award,prop:scepter.id,
+      claimedAt:time,station:p.server,coinsBefore,coinsAfter:p.coins,owned:magicCount(items,scepter.id)};
+    if(run('UPDATE studio_thanks_places SET receipt=? WHERE work_id=? AND author=? AND period=? AND receipt IS NULL',
+        JSON.stringify(receipt),id,p.account,period).changes!==1)fail('STATE','本期结果已更新，请重新打开。');
+    persist(p);
+    return {receipt,replayed:false};
+  }
   function enter(id,account,period,hatName,time){
     const r=thanksRound(time);
-    if(period!==r.start||time>=r.end)fail('CLOSED','本期已截稿，画纸仍在。请先查看感恩盒帽赛的日期。');
+    if(period!==r.start||time>=r.end||announced(period))fail('CLOSED','本期已截稿，画纸仍在。请先查看感恩盒帽赛的日期。');
     writable();
     if(one("SELECT 1 FROM studio_thanks h JOIN studio_works w ON w.id=h.work_id "+
         "WHERE w.account=? AND h.period=? AND w.state IN ('pending','approved')",account,period))
@@ -49,7 +140,7 @@ export function createThanksContest({db,one,run,isDeploymentDraining}){
     const votes=live?one('SELECT count(*) n FROM studio_thanks_votes WHERE work_id=?',row.id).n:0;
     const selected=choice(r.start,account)?.work_id;
     const ballot=!selected?'open':selected===row.id?'here':'used';
-    return {topic:'thanks',hatName:row.thanks_name,thanks:{...r,serverTime:time,votes,ballot}};
+    return {topic:'thanks',hatName:row.thanks_name,thanks:{...r,serverTime:time,votes,ballot,...result(row,account,time)}};
   }
   function vote(row,account,period,time){
     if(!row||row.thanks_period!==period)fail('ENTRY','请重新打开本期已经展出的感恩盒帽。');
@@ -57,11 +148,11 @@ export function createThanksContest({db,one,run,isDeploymentDraining}){
     const r=thanksRound(period),previous=choice(period,account);
     if(previous?.work_id===row.id)
       return {replayed:true,receipt:{id:row.id,period,votedAt:previous.voted_at}};
-    if(time<r.end||time>=r.resultsAt)fail('TIME','请在截稿后、公布前投票。');
+    if(time<r.end||time>=r.resultsAt||announced(period))fail('TIME','请在截稿后、公布前投票。');
     if(previous)fail('USED','本期已经投过票了。');
     writable();
     run('INSERT INTO studio_thanks_votes(period,voter,work_id,voted_at) VALUES(?,?,?,?)',period,account,row.id,time);
     return {replayed:false,receipt:{id:row.id,period,votedAt:time}};
   }
-  return {enter,details,vote};
+  return {enter,details,vote,honors,beforeWithdrawal,claim};
 }

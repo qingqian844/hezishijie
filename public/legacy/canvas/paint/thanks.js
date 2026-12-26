@@ -13,9 +13,52 @@
       r.end===r.start+14*day&&r.resultsAt===r.start+20*day+60000&&r.hatAt===r.start+28*day&&
       r.next===(turn===12?open(year+1):r.hatAt);
   }
+  function grade(n){
+    if(!Number.isSafeInteger(n)||n<1||n>15)return null;
+    if(n===1)return ['特等奖',5000,5];
+    if(n<=3)return ['一等奖',4000,10];
+    return [n<=6?'二等奖':'三等奖',0,0];
+  }
+  function ranking(w){
+    const c=w.thanks;
+    if(c.announced===undefined||c.announced===true&&c.place===null){
+      return (c.announced===undefined?c.place===undefined:c.serverTime>=c.resultsAt&&w.state==='approved')&&
+        c.grade===undefined&&c.coins===undefined&&c.quantity===undefined&&c.claimed===undefined;
+    }
+    const a=grade(c.place);
+    return !!a&&c.announced===true&&w.state==='approved'&&c.serverTime>=c.resultsAt&&c.votes>0&&
+      c.grade===a[0]&&c.coins===a[1]&&c.quantity===a[2]&&
+      (w.mine&&a[2]?typeof c.claimed==='boolean':c.claimed===undefined);
+  }
+  function wands(p){
+    if(!Array.isArray(p?.inventory?.items))return -1;
+    let n=0;
+    for(const row of p.inventory.items)if(row?.[1]==='scepter'){
+      const count=row[3]===undefined?1:row[3];
+      if(!Number.isSafeInteger(count)||count<1||row[2]!==3)return -1;
+      n+=count;
+    }
+    return n<=1000000?n:-1;
+  }
+  function validPrize(r,body,entry){
+    const {profile:p,work:w,receipt:c}=r;
+    if(!same(w,entry)||!w.mine||entry.thanks.claimed!==false||w.thanks.claimed!==true||
+       w.id!==body.id||w.thanks.start!==body.period||entry.thanks.place!==w.thanks.place||
+       entry.thanks.votes!==w.thanks.votes||!c||typeof r.replayed!=='boolean')return false;
+    const a=w.thanks;
+    return p?.account===r.account&&p.server===r.server&&p.scene===r.scene&&
+      c.id===body.id&&c.period===a.start&&c.place===a.place&&c.grade===a.grade&&c.votes===a.votes&&
+      c.coins===a.coins&&c.prop==='scepter'&&c.quantity===a.quantity&&
+      Number.isSafeInteger(c.station)&&c.station>=1&&c.station<=50&&
+      valid(c.claimedAt)&&c.claimedAt>=a.resultsAt&&c.claimedAt<=a.serverTime&&
+      Number.isSafeInteger(c.coinsBefore)&&c.coinsBefore>=0&&c.coinsAfter===c.coinsBefore+c.coins&&c.coinsAfter<=1e9&&
+      Number.isSafeInteger(c.owned)&&c.owned>=c.quantity&&c.owned<=1e6&&
+      Number.isSafeInteger(p.coins)&&p.coins>=0&&p.coins<=1e9&&wands(p)>=0&&
+      (r.replayed||c.station===p.server&&p.coins===c.coinsAfter&&wands(p)===c.owned);
+  }
   function drawing(w){
     const c=w?.thanks;
-    return w?.topic==='thanks'&&calendar(c)&&!w.contest&&!w.olympicPrize&&!w.springHat&&
+    return w?.topic==='thanks'&&calendar(c)&&ranking(w)&&!w.contest&&!w.olympicPrize&&!w.springHat&&
       typeof w.id==='string'&&!!w.id&&typeof w.mine==='boolean'&&Array.isArray(w.content)&&
       typeof w.hatName==='string'&&/^[\p{L}\p{N} ·-]{1,12}$/u.test(w.hatName)&&/\p{L}/u.test(w.hatName)&&
       valid(w.submittedAt)&&w.submittedAt>=c.start&&w.submittedAt<c.end&&valid(c.serverTime)&&c.serverTime>=w.submittedAt&&
@@ -27,12 +70,13 @@
     w.thanks.serverTime>=w.thanks.end&&w.thanks.serverTime<w.thanks.resultsAt;
   const same=(a,b)=>drawing(a)&&drawing(b)&&a.id===b.id&&a.mine===b.mine&&a.hatName===b.hatName&&
     a.thanks.start===b.thanks.start&&a.submittedAt===b.submittedAt&&JSON.stringify(a.content)===JSON.stringify(b.content);
-  root.BoxThanksContest=function({perform,go,list,choose,view,show,current,ready,confirmAction}){
+  root.BoxThanksContest=function({perform,go,list,choose,view,show,current,ready,confirmAction,host,owner}){
     let round;
     function reply(r,body){
       const {work:w,receipt:c}=r;
       if(body?.action==='thanksRules')return calendar(r.round)&&valid(r.serverTime)&&
         r.serverTime>=r.round.start&&r.serverTime<r.round.next&&!r.profile&&!w&&!c;
+      if(Boolean(r.honors)!==Boolean(body?.honors)||r.honors&&(!Array.isArray(r.works)||r.works.some(v=>!v.thanks?.place)))return false;
       if(r.works?.some(v=>v.topic==='thanks'||v.thanks?!drawing(v):body?.topic==='thanks'))return false;
       if((w?.topic==='thanks'||w?.thanks)&&!drawing(w))return false;
       if(body?.action==='view'&&current()?.topic==='thanks'&&current().id===body.id&&
@@ -41,6 +85,7 @@
         return body.topic==='thanks'&&drawing(w)&&w.mine&&w.hatName===body.hatName&&w.thanks.start===body.period&&
           typeof r.replayed==='boolean'&&JSON.stringify(w.content)===JSON.stringify(body.content);
       }
+      if(body?.action==='claimThanks')return validPrize(r,body,current());
       if(body?.action!=='voteThanks')return true;
       return canVote(current())&&same(w,current())&&w.id===body.id&&w.thanks.start===body.period&&
         w.thanks.ballot==='here'&&!r.profile&&typeof r.replayed==='boolean'&&c?.id===w.id&&c.period===body.period&&
@@ -58,6 +103,56 @@
         $(enter?'joinThanks':'showThanks').focus();
       });
     }
+    function prizes(w){
+      const c=w.thanks,take=$('takeThanks');
+      take.hidden=true;
+      if(!c?.announced)return;
+      if(!c.place){
+        $('thanksState').textContent='本期投票已结束。这次没有上榜，谢谢你的参与。';
+        return;
+      }
+      $('thanksScore').textContent=c.grade+' · 第 '+c.place+' 名 · '+c.votes+' 票';
+      let line=stamp(c.start)+' 期';
+      if(c.ballot==='here')line+=' · 你投给了它';
+      if(c.quantity){
+        if(c.claimed)line+=' · 已领';
+        line+='\n魔法权杖 × '+c.quantity+' ＋ '+c.coins+' 盒币';
+        if(c.place===1)line+='\n原赛另发一顶自创盒帽。';
+      }else line+='\n原公告没有列出这档奖品，保留名次。';
+      $('thanksState').textContent=line;
+      if(w.mine&&c.quantity&&owner){
+        take.hidden=!!c.claimed&&wands(host.BoxAPI.getProfile())<1;
+        take.textContent=c.claimed?'去背包看权杖':'领取权杖和盒币';
+      }
+    }
+    $('takeThanks').onclick=()=>{
+      const w=current();
+      if(!owner||!ready('view')||!drawing(w)||!w.mine||!w.thanks.quantity)return;
+      const {id,thanks:c}=w;
+      if(c.claimed){
+        if(wands(host.BoxAPI.getProfile())<1)return;
+        return confirmAction('去背包将关闭画室。请先保存未投稿的画稿。','去背包',()=>{
+          if(ready('view')&&wands(host.BoxAPI.getProfile())>0)
+            host.postMessage({type:'box-world:journey-go',rule:'thanksPrize',destination:'scepter',
+              target:{scene:owner.scene,account:owner.account,server:owner.server}},location.origin);
+        });
+      }
+      const note='《'+w.hatName+'》获'+c.grade+'，收下 '+c.quantity+' 个魔法权杖和 '+c.coins+' 盒币吗？';
+      confirmAction(note,'确认领奖',()=>perform({action:'claimThanks',id,period:c.start,confirmed:true},r=>{
+        view(r.work);
+        const q=r.receipt;
+        show((r.replayed?'已查回原收据。':'领奖成功！')+'盒币 '+q.coinsBefore+' → '+q.coinsAfter+'，领奖后魔法权杖共 '+q.owned+' 个。');
+      }));
+    };
+    let awards=false;
+    function gallery(on){
+      awards=on;
+      $('honorsThanks').textContent=on?'返回全部作品':'历届获奖榜';
+      $('honorsThanks').setAttribute('aria-pressed',String(on));
+      $('thanksWallTitle').textContent=on?'感恩盒帽获奖榜':'给喜欢的盒帽投票';
+      $('thanksHelp').textContent=on?'本机按票数排名。同票时先达到该票数的作品在前。':'截稿后打开画稿，选其他作者的一顶盒帽投票。';
+    }
+    $('honorsThanks').onclick=()=>{if(ready('wall'))list(false,1,'thanks',!awards);};
     function panel(w){
       const c=w.thanks;
       $('thanksPanel').hidden=!c;
@@ -68,7 +163,8 @@
         c.serverTime>=c.resultsAt?'本期投票已结束。':w.mine?'其他小画家可以为它投票。':
         c.ballot==='used'?'已投给本期其他作品。':c.ballot==='here'?'本期已投票。':'本期只有一票，投出后不能改选。');
       $('voteThanks').hidden=!canVote(w);
-      $('refreshThanks').hidden=w.state==='rejected';
+      $('refreshThanks').hidden=w.state==='rejected'||!!c.announced;
+      prizes(w);
       $('refreshThanks').textContent=w.state==='pending'?'刷新审核结果':'刷新票数';
     }
     $('thanksEvent').onclick=$('thanksRules').onclick=poster;
@@ -94,6 +190,6 @@
         });
       });
     };
-    return {reply,panel};
+    return {reply,panel,gallery};
   };
 })(window);

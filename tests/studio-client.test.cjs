@@ -718,3 +718,64 @@ test('感恩盒帽 · 本人、已投其他作品、收稿中和公示后均不�
     assert.match(ids.notice.textContent,/记录不符/);assert.match(ids.caption.textContent,/夜空星/);
   }
 });
+
+function listedHat(place=1,extra={}){
+  const [grade,coins,quantity]=place===1?['特等奖',5000,5]:place<=3?['一等奖',4000,10]:[place<=6?'二等奖':'三等奖',0,0];
+  return gratitudeCard({mine:true,title:'我的作品',thanks:{...harvest,serverTime:harvest.resultsAt,
+    announced:true,place,grade,coins,quantity,ballot:'used',votes:3,...(quantity?{claimed:false}:{}),...extra}});
+}
+test('感恩盒帽 · 三页获奖榜沿期次排列，退回列表保留页码，未列出奖品的档次没有领取按钮',async()=>{
+  const {ids,requests,reply}=open('#gallery');
+  const grand=listedHat(),merit=listedHat(6);
+  await reply({page:1,pages:1,mine:false,works:[grand]});
+  ids.thanksTopic.click();await reply({topic:'thanks',page:1,pages:1,mine:false,works:[grand]});
+  ids.honorsThanks.click();assert.equal(requests.at(-1).body.honors,true);
+  const data={topic:'thanks',page:1,pages:3,mine:false,works:[grand],honors:true};
+  await reply({...data,works:[listedHat(1,{quantity:20})]});assert.match(ids.notice.textContent,/记录不符/);
+  ids.honorsThanks.click();await reply(data);
+  assert.equal(ids.honorsThanks.textContent,'返回全部作品');
+  assert.match(ids.pages.textContent,/获奖榜/);assert.equal(ids.grid.children[0].children.at(-1).textContent,'特等奖');
+  ids.next.click();assert.equal(requests.at(-1).body.honors,true);
+  await reply({...data,page:2,works:[merit]});ids.grid.children[0].click();await reply({work:merit});
+  assert.match(ids.thanksScore.textContent,/二等奖/);assert.equal(ids.takeThanks.hidden,true);assert.equal(ids.voteThanks.hidden,true);
+  assert.equal(ids.refreshThanks.hidden,true);
+  ids.return.click();assert.equal(requests.at(-1).body.honors,true);assert.equal(requests.at(-1).body.page,2);
+  await reply({...data,page:2,works:[merit]});ids.honorsThanks.click();assert.equal(requests.at(-1).body.honors,undefined);
+});
+test('感恩盒帽 · 本人确认后才领取，核对画稿、票数、名次、权杖和余额，查回原账后去背包',async()=>{
+  for(const place of [1,3]){
+    const {ids,reply,fail,adopted,host,owner,requests}=open('#gallery'),out=[];
+    host.postMessage=data=>out.push(data);
+    const work=listedHat(place),win=listedHat(place,{claimed:true}),a=work.thanks;
+    await reply({page:1,pages:1,mine:false,works:[work]});ids.grid.children[0].click();await reply({work});
+    assert.equal(ids.takeThanks.hidden,false);assert.equal(ids.refreshThanks.hidden,true);
+    ids.takeThanks.click();assert.ok(ids.checkNote.textContent.includes(a.grade));ids.no.click();assert.equal(requests.length,2);
+    const claim=()=>{ids.takeThanks.click();ids.yes.click();};
+    claim();assert.deepEqual({...requests.at(-1).body},{action:'claimThanks',id:work.id,period:a.start,confirmed:true});
+    await fail();assert.equal(adopted.length,0);
+    const receipt={id:work.id,period:a.start,claimedAt:a.resultsAt,station:owner.server,grade:a.grade,place:a.place,
+      votes:3,coins:a.coins,coinsBefore:3000,coinsAfter:3000+a.coins,prop:'scepter',quantity:a.quantity,owned:a.quantity};
+    const profile={...owner,coins:3000+a.coins,inventory:{items:[['魔法权杖','scepter',3,a.quantity]]}};
+    const good={work:win,receipt,profile,replayed:false};
+    for(const change of [{receipt:{...receipt,coinsAfter:1}},{receipt:{...receipt,place:2}},{receipt:{...receipt,votes:4}},
+      {work:{...win,hatName:'别人的作品'}},{profile:{...profile,coins:1}},{profile:{...profile,inventory:{items:[]}}},
+      {receipt:{...receipt,quantity:20}},{receipt:{...receipt,prop:'princessWand'}},{work:listedHat(3)}]){
+      claim();await reply({...good,...change});assert.equal(adopted.length,0);assert.match(ids.notice.textContent,/记录不符/);
+      assert.equal(ids.takeThanks.textContent,'领取权杖和盒币');
+    }
+    claim();Object.assign(owner,profile);await reply({...good,replayed:true});assert.deepEqual(adopted,[profile]);
+    assert.match(ids.notice.textContent,/原收据/);assert.equal(ids.takeThanks.textContent,'去背包看权杖');
+    assert.match(ids.thanksState.textContent,/期 · 已领\n魔法权杖/);
+    ids.takeThanks.click();ids.no.click();assert.equal(out.length,0);
+    ids.takeThanks.click();ids.yes.click();assert.equal(out.length,1);
+    assert.equal(out[0].rule,'thanksPrize');assert.equal(out[0].destination,'scepter');
+  }
+});
+test('感恩盒帽 · 不展示其他作者的领取记录，访客只能查看名次',async()=>{
+  const {ids,reply,requests}=open('#gallery'),wrong={...listedHat(),mine:false,title:'豆豆的作品'};
+  await reply({page:1,pages:1,mine:false,works:[wrong]});assert.match(ids.notice.textContent,/记录不符/);
+  ids.all.click();const work={...wrong,thanks:{...wrong.thanks,claimed:undefined}};
+  await reply({page:1,pages:1,mine:false,works:[work]});ids.grid.children[0].click();await reply({work});
+  assert.equal(ids.takeThanks.hidden,true);ids.takeThanks.click();ids.yes.click();assert.equal(requests.length,3);
+  assert.match(ids.thanksScore.textContent,/特等奖/);
+});

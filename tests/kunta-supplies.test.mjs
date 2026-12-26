@@ -65,7 +65,8 @@ test('catalog and live actor: all twelve tonics really enter the same pack; all 
 
 test('paid skip and paced tower results multiply only eligible experience and materials, never wallet, orders or repeat credits',t=>{
  for(const skip of [false,true]){
-  const {a,p,k,db,store,activate,start,finish,send,command}=setup(t);
+  using trial=setup(t);
+  const {a,p,k,db,store,activate,start,finish,send,command}=trial;
   const profile=p.profile();profile.coins=3000;db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(profile),a);
   if(skip)store.exchangeBoxCrystals(a,{coinsPerCrystal:1000,quantity:2,requestId:randomUUID()});
   activate(2);
@@ -83,7 +84,8 @@ test('paid skip and paced tower results multiply only eligible experience and ma
 
 test('a once-per-battle hit, dodge and opening take effect on the correct move, survive retries and settle even after exit',t=>{
  for(const id of [13,16,19]){
-  const {k,send,act,activate,start,move,command,change,tick}=setup(t);
+  using trial=setup(t);
+  const {k,send,act,activate,start,move,command,change,tick}=trial;
   activate(id);const b=start();assert.equal(b.card.used,false);
   assert.throws(()=>change(String(60000000+id)),{code:'KUNTA_BUSY'});
   const body=command('towerTurn',{battleId:b.id,targetId:1000,turn:0,move:'attack'});
@@ -128,7 +130,8 @@ function startTrial({p,a,store}){
 
 test('密使塔战 · 手打与跳过动画都按开战资格翻倍，只影响本场胜利经验，不吃双倍卡',t=>{
  for(const skip of [false,true]){
-  const g=setup(t),{a,k,store,activate,start,finish,send,command,now,tick}=g;
+  using g=setup(t);
+  const {a,k,store,activate,start,finish,send,command,now,tick}=g;
   if(skip)store.exchangeBoxCrystals(a,{coinsPerCrystal:1000,quantity:2,requestId:randomUUID()});
   activate(2);
   const until=startTrial(g);assert.equal(k().towerEnvoyUntil,until);
@@ -153,7 +156,8 @@ test('密使塔战 · 手打与跳过动画都按开战资格翻倍，只影响�
 
 test('密使塔战 · 经验卡取较高倍率，超过等级上限的增量不耗卡，日奖不重复',t=>{
  for(const left of [500,270,200,4,0]){
-  const g=setup(t),{a,k,db,activate,start,finish}=g;
+  using g=setup(t);
+  const {a,k,db,activate,start,finish}=g;
   activate(5);startTrial(g);
   db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(13875-left,a);
   const b=finish(start()),r=b.receipt;
@@ -261,7 +265,8 @@ test('夏日双倍 · 七月和八月各自按公告的开战时刻，两张经�
    ['2012-08-01T15:59:59.999',true],['2012-08-01T16:00:00',false],
    ['2012-08-10T13:00:00',true],['2012-08-11T16:59:59.999',true],['2012-08-11T17:00:00',false]
  ]){
-  const {tick,now,start,k,activate,finish,act}=setup(t);
+  using trial=setup(t);
+  const {tick,now,start,k,activate,finish,act}=trial;
   const at=Date.parse(date+'+08:00');tick(at-now());activate(id);
   assert.equal(k().battleHours.active,active);
   const stop=start();act('abandonTower',{battleId:stop.id,targetId:1000});assert.equal(k().supplies.active.left,5);
@@ -280,7 +285,8 @@ test('夏日双倍 · 七月和八月各自按公告的开战时刻，两张经�
 
 test('活动与密使均翻倍 · 免费倍率不相乘，达到上限时只有卡能多给经验才扣次数',t=>{
  for(const left of [700,250,209,208,1,0]){
-  const g=setup(t),{tick,db,a,k,activate,finish,start}=g;
+  using g=setup(t);
+  const {tick,db,a,k,activate,finish,start}=g;
   tick(3*3600000);activate(5);startTrial(g);
   db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(13875-left,a);
   const b=finish(start()),r=b.receipt;
@@ -290,7 +296,8 @@ test('活动与密使均翻倍 · 免费倍率不相乘，达到上限时只有�
   assert.equal(r.cardUsed?.left,left>208?4:undefined);
  }
  for(const card of [0,8]){
-  const g=setup(t);g.tick(3*3600000);if(card)g.activate(card);startTrial(g);
+  using g=setup(t);
+  g.tick(3*3600000);if(card)g.activate(card);startTrial(g);
   const result=g.finish(g.start()).receipt;
   assert.equal(result.xpAdded,208);assert.equal(result.summerXp,2);assert.equal(result.envoyXp,undefined);
   assert.equal(result.bandsAdded,card?2:1);assert.equal(result.worldCoins,15);
@@ -299,7 +306,8 @@ test('活动与密使均翻倍 · 免费倍率不相乘，达到上限时只有�
 
 test('夏日经验 · 付费跳过沿用开局倍率，原单重放、旧战局和异常时间标记',t=>{
  for(const mode of ['new','legacy','invalid']){
-  const g=setup(t),{db,a,k,tick,activate,start,store,send,command}=g;
+  using g=setup(t);
+  const {db,a,k,tick,activate,start,store,send,command}=g;
   store.exchangeBoxCrystals(a,{quantity:2,coinsPerCrystal:1000,requestId:randomUUID()});
   tick(6*3600000-1);activate(2);
   const b=start(),cmd=command('skipTower',{battleId:b.id,targetId:1000,turn:b.turn});
@@ -326,7 +334,8 @@ test('使命之塔密令翻倍 · 端点按北京时间开战锁定，八月经�
   ['2012-08-15T13:00:00',6,208],['2012-08-15T16:00:00',3,208],
   ['2012-08-16T13:00:00',3,208],['2026-08-11T15:43:00',6,208]
  ]){
-  const {start,finish,k,now,tick}=setup(t);
+  using trial=setup(t);
+  const {start,finish,k,now,tick}=trial;
   tick(Date.parse(date+'+08:00')-now());
   const old=k(),battle=start(),bonus=orders===6?2:undefined;
   assert.equal(battle.summer?.ordersEnd,bonus?old.battleHours.start+10800000:undefined,date);
@@ -342,7 +351,8 @@ test('使命之塔密令翻倍 · 端点按北京时间开战锁定，八月经�
 
 test('使命之塔密令翻倍 · 满级仍可得，无开战标记按旧额，错误时间回滚跳过费用和奖品',t=>{
  for(const mode of ['new','legacy','invalid']){
-  const {store,a,k,tick,now,start,db,send,command}=setup(t);
+  using trial=setup(t);
+  const {store,a,k,tick,now,start,db,send,command}=trial;
   tick(Date.parse('2012-08-11T15:59:59.999+08:00')-now());
   store.exchangeBoxCrystals(a,{quantity:2,coinsPerCrystal:1000,requestId:randomUUID()});
   db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',13875) WHERE account=?").run(a);
@@ -383,7 +393,8 @@ test('六月副本 · 6日至19日午场晚场独立，按开战瞬间冻结，�
   ['2013-06-19T19:59:59.999',true],['2013-06-19T20:00:00',false],['2013-06-20T18:00:00',false],
   ['2027-06-10T18:20:00',true]
  ]){
-  const {p,tick,now,act,k,adventure}=setup(t);
+  using trial=setup(t);
+  const {p,tick,now,act,k,adventure}=trial;
   tick(Date.parse(date+'+08:00')-now());
   const b=adventure(),r=b.receipt;
   assert.equal(!!b.dungeonSession,bonus,date);assert.equal(r.dungeonXp,bonus?2:undefined);
@@ -399,7 +410,8 @@ test('六月副本 · 6日至19日午场晚场独立，按开战瞬间冻结，�
 
 test('六月副本 · 两张卡可到四倍、六倍，满级与自然双倍已经足够时不耗卡',t=>{
  for(const [id,factor] of [[2,4],[5,6]])for(const left of [500,31,30,12,0]){
-  const {db,a,activate,tick,now,adventure,k}=setup(t);
+  using trial=setup(t);
+  const {db,a,activate,tick,now,adventure,k}=trial;
   tick(Date.parse('2013-06-12T18:15:00+08:00')-now());activate(id);
   db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?").run(13875-left,a);
   const b=adventure(),r=b.receipt;
@@ -412,7 +424,8 @@ test('六月副本 · 两张卡可到四倍、六倍，满级与自然双倍已�
 
 test('六月副本 · 旧战局不追补，撤退不扣卡，异常时段不能入账，末回合重放只给一次',t=>{
  for(const mode of ['old','bad','normal']){
-  const {p,a,tick,now,db,activate,act,send,command,k}=setup(t);
+  using trial=setup(t);
+  const {p,a,tick,now,db,activate,act,send,command,k}=trial;
   tick(Date.parse('2013-06-07T13:50:00+08:00')-now());activate(2);p.visit('boxSchool');
   const enter=()=>act('startExpedition',{areaId:1,depth:1,gate:1}).kunta.expedition;
   const first=enter();act('leaveExpedition',{expeditionId:first.id});
@@ -442,7 +455,8 @@ function pillow(g,extra={}){
 
 test('七月赠礼 · 三个领取点任选一处，共用五个塑型枕，重试和改站不多领',t=>{
  for(const scene of ['7','6','4']){
-  const g=setup(t),{p,k,send,exchange,now,store}=g;
+  using g=setup(t);
+  const {p,k,send,exchange,now,store}=g;
   assert.deepEqual(k().pillow.places,['7','6','4']);
   assert.equal(k().pillow.claimedAt,null);
   assert.throws(()=>send(pillow(g)),{code:'KUNTA_SUPPLY_PILLOW_PLACE'});

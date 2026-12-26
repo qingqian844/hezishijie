@@ -6,7 +6,7 @@
   root.BoxStudio=function({channel,draw,editor,preview,afterSubmission,topics}){
     const host=root.parent,api=root.BoxAPI,owner=host===root?null:host.BoxAPI?.getProfile?.(),lifetime=new AbortController();
     const painting=channel==='paint';
-    let gratitude=null,designing=false,station=owner?.server,drawingFor=null,shown=null;
+    let honorWall=false,gratitude=null,designing=false,station=owner?.server,drawingFor=null,shown=null;
     const grade=work=>{
       if(!painting||work?.topic!=='olympic'||work.state!=='approved')return '';
       const kind=work.olympicPrize?.kind;
@@ -17,9 +17,9 @@
     let closed=false,pending=false,entry=null,screen='edit',page=1,mine=false,filter='',lastBody=null,onConfirm=null;
     const show=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
     const thanks=painting&&$('thanksEvent')&&root.BoxThanksContest?.({
-      perform,go,view,show,confirmAction,current:()=>entry,
+      perform,go,view,show,confirmAction,host,owner,current:()=>entry,
       ready:where=>screen===where&&!onConfirm&&!pending&&active(),
-      list:(publicOrMine,index,topic)=>list(publicOrMine??mine,index,topic),
+      list:(publicOrMine,index,topic,honors=false)=>list(publicOrMine??mine,index,topic,honors),
       choose:r=>{
         gratitude=r;drawingFor=null;designing=false;go('edit');
         show(r?'在画纸上画出心意，点「投稿感恩盒帽」为它取名。':'已回到普通创作，原画仍在。');
@@ -223,11 +223,11 @@
       }
       show(submitted?'投稿成功！可在「我的作品」查看审核结果。':work.state==='lesson'?(channel==='story'?'示范故事由书屋提供。':'示范作品由画室提供。'):'');
     }
-    function list(isMine=false,index=1,category=filter){
-      const options=isMine||index!==1||category?{action:'list',page:index,mine:isMine,...(category?{topic:category}:{})}:null;
+    function list(isMine=false,index=1,category=filter,honors=false){
+      const options=isMine||index!==1||category?{action:'list',page:index,mine:isMine,...(honors?{honors:true}:{}),...(category?{topic:category}:{})}:null;
       return perform(options,r=>{
         if((r.topic||'')!==category||r.mine!==isMine){show('栏目已变化，请重新打开。',true);return;}
-        mine=r.mine;page=r.page;filter=category;go('wall');entry=null;
+        honorWall=honors;mine=r.mine;page=r.page;filter=category;go('wall');entry=null;
         topics?.select(filter);
         if(painting){
           $('anyTopic').setAttribute('aria-pressed',String(!filter));
@@ -238,12 +238,13 @@
           $('princessTopic').setAttribute('aria-pressed',String(filter==='princess'));
           $('princessHint').hidden=filter!=='princess';
           if(thanks){
+            thanks.gallery(honors);
             $('thanksTopic').setAttribute('aria-pressed',String(filter==='thanks'));
             $('thanksHint').hidden=filter!=='thanks';
           }
         }
         $('prev').disabled=page===1;$('next').disabled=page===r.pages;
-        $('pages').textContent=(mine?'我的作品':channel==='story'?'故事泡泡机':'作品展示')+'　'+page+' / '+r.pages;
+        $('pages').textContent=(honors?'获奖榜':mine?'我的作品':channel==='story'?'故事泡泡机':'作品展示')+'　'+page+' / '+r.pages;
         const grid=$('grid');grid.replaceChildren();
         for(const w of r.works){
           const button=document.createElement('button'),label=document.createElement('span'),card=document.createElement('div');
@@ -258,11 +259,14 @@
             }
           }
           if(thanks&&w.topic==='thanks'){
+            if(w.thanks.place){
+              const badge=document.createElement('b');badge.className='prize-ribbon';badge.textContent=w.thanks.grade;button.append(badge);
+            }
             const score=w.state==='approved'?w.thanks.votes+' 票':states[w.state];
             label.className='thanks-label';
             label.textContent=w.hatName+'\n'+(w.state==='approved'?stamp(w.thanks.start)+' · ':'')+
               score+(w.thanks.ballot==='here'?' · 已投':w.state==='approved'&&w.mine?' · 我的':'');
-            button.setAttribute('aria-label','感恩盒帽 · '+w.hatName+' · '+stamp(w.thanks.start)+' 期 · '+w.title+' · '+score);
+            button.setAttribute('aria-label','感恩盒帽 · '+w.hatName+' · '+stamp(w.thanks.start)+' 期 · '+w.title+' · '+score+(w.thanks.place?' · '+w.thanks.grade:''));
           }
           if(painting&&w.topic==='olympic'){
             const name='奥运 · '+w.hatName;
@@ -278,7 +282,7 @@
           button.onclick=()=>perform({action:'view',id:w.id},data=>view(data.work));
           grid.append(button);
         }
-        if(!r.works.length)show(painting&&filter==='spring'?(mine?'你还没有参加春日画展，回到画板画一张吧！':'春日画展还没有通过审核的画作。'):filter?'这个专题还没有作品，试试其他栏目吧。':'还没投稿，返回创作试试吧。');
+        if(!r.works.length)show(honors?'暂时还没有可展示的获奖作品。':painting&&filter==='spring'?(mine?'你还没有参加春日画展，回到画板画一张吧！':'春日画展还没有通过审核的画作。'):filter?'这个专题还没有作品，试试其他栏目吧。':'还没投稿，返回创作试试吧。');
       });
     }
     function submit(){
@@ -298,7 +302,7 @@
         }
         perform(lastBody.body,r=>{
           if(designing||gratitude){$('hatName').value='';designing=false;gratitude=null;}
-          drawingFor=null;lastBody=null;mine=true;page=1;filter=topic;afterSubmission?.(r.work);view(r.work,!r.replayed);
+          drawingFor=null;lastBody=null;honorWall=false;mine=true;page=1;filter=topic;afterSubmission?.(r.work);view(r.work,!r.replayed);
           if(r.replayed)show('已查回原投稿，没有重复投递。');
         });
       });
@@ -317,7 +321,7 @@
       e.preventDefault();
       if(onConfirm){cancel();return;}
       if(pending)return;
-      if(screen==='view'){list(mine,page);return;}
+      if(screen==='view'){list(mine,page,filter,honorWall);return;}
       if(screen==='wall'||screen==='contest'||screen==='princess'||screen==='thanks'){go('edit');return;}
       if(host!==root)host.postMessage({type:'box-world-close-game'},location.origin);
     }
@@ -440,15 +444,15 @@
     $('withdraw').onclick=()=>{
       if(!entry?.mine)return;
       const id=entry.id;
-      const warning=painting&&entry.topic==='thanks'?'撤回将取消参赛，所得票数一并清除。':painting&&(entry.topic==='olympic'&&!entry.olympicPrize?.claimed||
+      const warning=painting&&entry.topic==='thanks'?'撤回后将清除票数，未领取的奖品也将取消。':painting&&(entry.topic==='olympic'&&!entry.olympicPrize?.claimed||
         entry.topic==='princess'&&!entry.contest?.claimed)?'未领取的奖品也将取消。':'';
       confirmAction(warning+'撤回后将从展示墙和我的作品中移除，不能恢复。'+(channel==='paint'?'面包墙也将不再展示这张图。':''),'确认撤回',()=>perform({action:'withdraw',id},()=>{
         entry=null;go('edit');show('作品已撤回。');
       }));
     };
     $('back').onclick=()=>go('edit');$('all').onclick=()=>list(false,1,'');$('own').onclick=()=>list(true,1,'');
-    $('prev').onclick=()=>list(mine,page-1);$('next').onclick=()=>list(mine,page+1);
-    $('return').onclick=()=>list(mine,page);$('submit').onclick=submit;
+    $('prev').onclick=()=>list(mine,page-1,filter,honorWall);$('next').onclick=()=>list(mine,page+1,filter,honorWall);
+    $('return').onclick=()=>list(mine,page,filter,honorWall);$('submit').onclick=submit;
     root.addEventListener('keydown',key);root.addEventListener('pagehide',close,{once:true});
     go('edit');
     if(location.hash==='#gallery')list(false);

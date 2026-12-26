@@ -180,7 +180,11 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     if(transactionDepth)return fn();
     db.exec('BEGIN IMMEDIATE');transactionDepth++;
     try { const result=fn(); db.exec('COMMIT'); return result; }
-    catch(error) { db.exec('ROLLBACK'); throw error; }
+    catch(error) {
+      // SQLite can already have rolled the transaction back on a write failure.
+      if(db.isTransaction)db.exec('ROLLBACK');
+      throw error;
+    }
     finally {transactionDepth--;}
   }
   function getProfile(account) { const row=one('SELECT profile FROM users WHERE account=?',String(account));if(!row)return null;const p=JSON.parse(row.profile);dropExpiredRentals(p,now());if(!Number.isSafeInteger(p.revision)||p.revision<0)p.revision=0;if(!Array.isArray(p.inventory.spirits))p.inventory.spirits=[];if(!personalFollower(p)&&!p.inventory.spirits.some(item=>item.id===p.spirit))p.spirit=null;return presentTransportProfile(p); }

@@ -20,21 +20,22 @@ const pageSize=6,maxPage=1000;
 const artistHat='springArtist';
 const hasArtistHat=p=>p.inventory.caps.some(row=>row[0]===artistHat);
 const allowed={
-  thanksRules:[],voteThanks:['id','period','confirmed'],
+  thanksRules:[],voteThanks:['id','period','confirmed'],claimThanks:['id','period','confirmed'],
   princessRules:[],claimPrincess:['id','period','confirmed'],
   claimOlympic:['id'],claimSpringHat:['id'],list:['page','mine'],submit:['requestId','content','forReview'],view:['id'],withdraw:['id']
 };
 function validate(body,channel){
   const paintTopic=channel==='paint'&&(body?.action==='list'||body?.action==='submit')&&['spring','olympic','princess','thanks'].includes(body.topic);
   const thanks=paintTopic&&body.action==='submit'&&body.topic==='thanks';
+  const honors=paintTopic&&body.action==='list'&&body.topic==='thanks'&&body.mine===false&&body.honors===true;
   const entry=thanks||paintTopic&&body.action==='submit'&&body.topic==='olympic';
   const princess=paintTopic&&body.action==='submit'&&body.topic==='princess';
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||
-    !Object.hasOwn(allowed,body.action)||['claimSpringHat','claimOlympic','princessRules','claimPrincess','thanksRules','voteThanks'].includes(body.action)&&channel!=='paint'||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
-      !(k==='topic'&&(paintTopic||channel==='story'&&body.action==='list'))&&!(k==='hatName'&&entry)&&!(princess&&(k==='marker'||k==='period'))&&!(thanks&&k==='period')))
+    !Object.hasOwn(allowed,body.action)||['claimSpringHat','claimOlympic','princessRules','claimPrincess','thanksRules','voteThanks','claimThanks'].includes(body.action)&&channel!=='paint'||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
+      !(k==='topic'&&(paintTopic||channel==='story'&&body.action==='list'))&&!(k==='hatName'&&entry)&&!(princess&&(k==='marker'||k==='period'))&&!(thanks&&k==='period')&&!(honors&&k==='honors')))
     fail(400,'STUDIO_FIELDS','作品操作无效。');
   if(body.action==='princessRules'||body.action==='thanksRules')return;
-  if(thanks&&!Number.isSafeInteger(body.period)||body.action==='voteThanks'&&(body.confirmed!==true||!Number.isSafeInteger(body.period)))
+  if(thanks&&!Number.isSafeInteger(body.period)||['voteThanks','claimThanks'].includes(body.action)&&(body.confirmed!==true||!Number.isSafeInteger(body.period)))
     fail(400,'STUDIO_THANKS_CONFIRM','请先核对感恩盒帽赛的期次和确认信息。');
   if(princess&&(body.marker!==princessMark||!Number.isSafeInteger(body.period))||
      body.action==='claimPrincess'&&(body.confirmed!==true||!Number.isSafeInteger(body.period)))
@@ -78,7 +79,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     CREATE INDEX IF NOT EXISTS studio_wall ON studio_works(channel,state,reviewed_at DESC,id);
     CREATE INDEX IF NOT EXISTS studio_author ON studio_works(account,channel,submitted_at DESC,id);
   `);
-  const thanks=createThanksContest({db,one,run,isDeploymentDraining});
+  const thanks=createThanksContest({db,one,run,isDeploymentDraining,persist});
   const princess=createPrincessContest({db,run,persist,isDeploymentDraining});
   function location(account,context,channel){
     const p=requireProfile(account);
@@ -116,7 +117,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     " LEFT JOIN studio_thanks gratitude ON gratitude.work_id=w.id"+
     " LEFT JOIN studio_princess entry ON entry.work_id=w.id"+
     " LEFT JOIN studio_princess_awards award ON award.work_id=w.id AND award.account=w.account AND award.period=entry.period";
-  function list(p,channel,page=1,mine=false,topic){
+  function list(p,channel,page=1,mine=false,topic,honors=false){
     const extra=mine?[]:channels[channel].examples.filter(w=>!topic||(w.content.topic||'free')===topic);
     const [filter,...args]=mine?["w.account=? AND w.state<>'withdrawn'",p.account]:blocked(p);
     let where=" WHERE w.channel=? AND "+(mine?'':"w.state='approved' AND ")+filter;
@@ -125,17 +126,22 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     else if(channel==='paint'&&topic==='thanks')where+=' AND EXISTS(SELECT 1 FROM studio_thanks h WHERE h.work_id=w.id)';
     else if(channel==='paint'&&topic==='olympic')where+=' AND '+hatEntry+' IS NOT NULL';
     else if(topic){where+=" AND coalesce(json_extract(w.content,'$.topic'),'free')=?";args.push(topic);}
+    if(honors){
+      where+=' AND EXISTS(SELECT 1 FROM studio_thanks_places t WHERE t.work_id=w.id AND t.author=w.account AND t.period<=?)';
+      args.push(thanks.honors(now()));
+    }
     const count=one('SELECT COUNT(*) n FROM studio_works w'+where,channel,...args).n;
     const pages=Math.max(1,Math.min(maxPage,Math.ceil((count+extra.length)/pageSize)));
     page=Math.min(page,pages);
     const start=(page-1)*pageSize;
-    const order=mine?'w.submitted_at DESC,w.id':topic==='thanks'?'gratitude.period DESC,w.reviewed_at DESC,w.id':'w.reviewed_at DESC,w.id';
+    const order=honors?'gratitude.period DESC,(SELECT t.place FROM studio_thanks_places t WHERE t.work_id=w.id)':
+      mine?'w.submitted_at DESC,w.id':topic==='thanks'?'gratitude.period DESC,w.reviewed_at DESC,w.id':'w.reviewed_at DESC,w.id';
     const works=db.prepare(source+where+' ORDER BY '+order+' LIMIT ? OFFSET ?')
       .all(channel,...args,pageSize,start).map(row=>show(row,p));
     if(start+pageSize>count){
       works.push(...extra.slice(Math.max(0,start-count),start+pageSize-count));
     }
-    return {account:p.account,scene:p.scene,server:p.server,channel,works,page,pages,mine,...(topic?{topic}:{})};
+    return {account:p.account,scene:p.scene,server:p.server,channel,works,page,pages,mine,...(topic?{topic}:{}),...(honors?{honors:true}:{})};
   }
   function getStudio(account,channel,context){
     return transaction(()=>list(location(account,context,channel),channel));
@@ -151,6 +157,11 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         }
       };
       if(body.action==='thanksRules')return {...response,serverTime:time,round:thanksRound(time)};
+      if(body.action==='claimThanks'){
+        const row=one(source+' WHERE w.id=? AND w.account=?',body.id,account);
+        const result=thanks.claim(row,p,body,time);
+        return {...response,...result,profile:p,work:show(row,p)};
+      }
       if(body.action==='voteThanks'){
         const [filter,...args]=blocked(p);
         const row=one(source+" WHERE w.id=? AND w.channel='paint' AND w.state='approved' AND "+filter,body.id,...args);
@@ -163,7 +174,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         const result=princess.claim(row,p,body,time);
         return {...response,...result,profile:p,work:show(one(source+' WHERE w.id=?',row.id),p)};
       }
-      if(body.action==='list')return list(p,channel,body.page,body.mine,body.topic);
+      if(body.action==='list')return list(p,channel,body.page,body.mine,body.topic,body.honors);
       if(body.action==='submit'){
         const draft=rule.validate(body.content),content=JSON.stringify(draft);
         const hatName=channel==='paint'&&body.topic==='olympic'?checkHatName(body.hatName):null;
@@ -233,6 +244,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       if(body.action==='withdraw'){
         const row=one('SELECT state FROM studio_works WHERE id=? AND account=? AND channel=?',body.id,account,channel);
         if(!row)fail(404,'STUDIO_MISSING','这件作品不在了。');
+        if(channel==='paint')thanks.beforeWithdrawal(body.id,time);
         run("UPDATE studio_works SET state='withdrawn',content=NULL WHERE id=?",body.id);
         run('DELETE FROM studio_spring WHERE work_id=?',body.id);
         run('DELETE FROM studio_princess WHERE work_id=?',body.id);

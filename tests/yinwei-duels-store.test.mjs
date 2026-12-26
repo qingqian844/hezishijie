@@ -104,7 +104,8 @@ test('an accepted peer with no server-consumed input cannot generate mission rec
 });
 test('disconnect, session expiry, friend removal, block, ban, leave and scope change never settle',async t=>{
  for(const mode of ['offline','session','remove','block','ban','scene','server','leave']){
-  const x=await duelFixture(t),a=x.user(),b=x.user('权限好友');x.friends(a.account,b.account);const id=x.start(a.account,b.account);x.approach(a.account,b.account,id);x.input(a.account,id,{attack:true});x.input(b.account,id);
+  await using x=await duelFixture(t);
+  const a=x.user(),b=x.user('权限好友');x.friends(a.account,b.account);const id=x.start(a.account,b.account);x.approach(a.account,b.account,id);x.input(a.account,id,{attack:true});x.input(b.account,id);
   if(mode==='offline')x.presence.delete(b.account);if(mode==='session')x.world.deleteSession(b.cookie);if(mode==='remove')x.world.removeFriend(a.account,b.account);if(mode==='block')x.world.blockFriend(b.account,a.account);if(mode==='ban')x.banned.add(b.account);if(mode==='scene')x.scene(b.account,'farm');if(mode==='server')x.scene(b.account,'meditationRoom',2);if(mode==='leave')x.action(b.account,{action:'leave',duelId:id});
   x.advance(20);denied(()=>x.action(a.account,{action:'input',duelId:id,sequence:99,input:{horizontal:0,jump:false,attack:true,skill:null}}),'DUEL_FINISHED');const done=x.duels.getYinweiDuels(a.account).yinweiDuels.history[0];assert.ok(['cancelled','disconnected'].includes(done.status),mode);assert.equal(done.receipt,null);assert.equal(x.count('yinwei_duel_completions'),0);assert.equal(x.count('duel_test_hook_receipts'),0);
   x.connect(b.account,b.cookie);x.advance(10001);x.duels.sweepYinweiDuels();assert.equal(x.count('yinwei_duel_completions'),0);

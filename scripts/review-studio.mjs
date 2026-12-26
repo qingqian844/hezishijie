@@ -5,6 +5,7 @@ import {dirname,extname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {checkStory,STORY_TOPICS} from '../server/studio-stories.mjs';
 import {checkDrawing,checkHatName} from '../server/studio-sketches.mjs';
+import {closeThanks} from '../server/studio-thanks.mjs';
 import {princessRound} from '../server/princess-round.mjs';
 
 function previewSvg(lines,hat,princess,thanks){
@@ -68,7 +69,7 @@ export function review(filename,command,id,output,clock=Date.now){
     if(!row)throw Error('作品不存在、已撤回或已退回。');
     const story=row.channel==='story'?checkStory(JSON.parse(row.content)):null;
     const hat=!story&&hats&&db.prepare('SELECT hat_name FROM studio_olympic_hats WHERE work_id=?').get(id);
-    const thanks=!story&&grateful&&db.prepare('SELECT hat_name FROM studio_thanks WHERE work_id=?').get(id);
+    const thanks=!story&&grateful&&db.prepare('SELECT hat_name,period FROM studio_thanks WHERE work_id=?').get(id);
     const contest=!story&&princess&&db.prepare('SELECT period FROM studio_princess WHERE work_id=?').get(id);
     const ext=story?'.txt':'.svg';
     const preview=story?(story.topic?'【'+STORY_TOPICS[story.topic]+'】\n':'')+story.title+'\n\n'+story.text:previewSvg(JSON.parse(row.content),hat,contest,thanks);
@@ -100,9 +101,16 @@ export function review(filename,command,id,output,clock=Date.now){
       return '仅供本机审核。审阅后请清理这份预览。';
     }
     const state=command==='approve'?'approved':'rejected';
-    if((state==='approved'&&row.state!=='pending')||
-      !db.prepare('UPDATE studio_works SET state=?,reviewed_at=? WHERE id=? AND state=? AND sha=?')
-        .run(state,Date.now(),id,row.state,row.sha).changes)throw Error('作品状态已改变。');
+    db.exec('BEGIN IMMEDIATE');
+    try{
+      const time=clock();
+      if(thanks&&db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_thanks_publications'").get())
+        closeThanks(db,thanks.period,time);
+      if((state==='approved'&&row.state!=='pending')||
+        !db.prepare('UPDATE studio_works SET state=?,reviewed_at=? WHERE id=? AND state=? AND sha=?')
+          .run(state,time,id,row.state,row.sha).changes)throw Error('作品状态已改变。');
+      db.exec('COMMIT');
+    }catch(error){if(db.isTransaction)db.exec('ROLLBACK');throw error;}
     return state==='approved'?'已上墙。':'已退回。';
   }finally{db.close();}
 }
