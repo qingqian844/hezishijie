@@ -399,6 +399,14 @@
     const intro=make('p','theater-welcome');
     intro.append(make('strong','',profile.name||'小盒子'),make('span','','，欢迎来到百盒汇小剧场。邀请朋友们一起演出，变成星光灿烂的小明星，创造我们的梦想世界吧！'));
     panel.append(make('h2','theater-library-title','百盒汇小剧场'),intro);
+    if(root.BoxGame?.openFrame){
+      const cup=screenButton('theater-cup','创意杯话剧大赛',()=>{
+        if(busy||mode!=='library'||state?.room?.mine||state?.active||state?.owner?.account!==ownIdentity())return;
+        root.BoxGame.openFrame('canvas/creative-cup.html?v=video-635','创意杯话剧大赛');
+      },'创意杯话剧大赛');
+      cup.disabled=busy||!state?.owner||!!state.room?.mine||!!state.active;
+      panel.append(cup);
+    }
     for(const row of catalog.stories){const control=screenButton('theater-book-spine theater-spine-'+row.id,'打开'+row.title,()=>showBook(row.id),row.title);control.disabled=busy;panel.append(control);}panel.append(make('span','theater-new','new'));
   }
   function renderBook(){

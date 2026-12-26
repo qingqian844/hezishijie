@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+ <title>百盒汇 · 创意杯话剧大赛</title>
+ <link rel="stylesheet" href="creative-cup.css?v=video-635">
+ <script defer src="creative-stage.js?v=video-635"></script>
+ <script defer src="creative-cup.js?v=video-635"></script>
+</head>
+<body>
+ <header>
+  <button id="back" type="button">‹ 回书架</button>
+  <h1>创意杯话剧大赛</h1>
+  <button id="guide" type="button">比赛来由</button>
+ </header>
+ <main>
+  <section id="book" aria-label="我的剧本"></section>
+  <section id="theatre" aria-label="排练舞台">
+   <canvas id="stage" width="1200" height="800" role="img" aria-label="舞台布景"></canvas>
+   <div id="desk"></div>
+  </section>
+ </main>
+ <footer>
+  <p role="status" id="notice" aria-live="polite">正在打开你的工作本…</p>
+  <div id="actions"></div>
+ </footer>
+ <dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle">创意杯话剧大赛</h2>
+  <p>2012 年 10 月 18 日至 31 日，小盒子们用《小红帽》里的五个角色另编故事，由导演分工，组队表演、截图参赛。</p>
+  <p>11 月 7 日的盒报揭晓了三个获奖剧组。《生命之树》获最佳创意奖，《密使之女》获最佳故事奖，《大灰狼找妈妈》获最友爱故事奖。</p>
+  <h3>本机排练</h3>
+  <p>剧名最多 16 字，台词最多 15 句，每句最多 42 字。先选一句，再改角色、布景和台词。调站位会改变全剧的出场位置。五位角色各说至少一句就能排练。</p>
+  <p>未写完可以存草稿。示范剧本为本机新编。排练进度随每句台词保存，只有自己能看，不自动投稿或发奖。</p>
+  <form method="dialog"><button class="gold">回到剧场</button></form>
+ </dialog>
+</body>
+</html>

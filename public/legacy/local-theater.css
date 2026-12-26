@@ -238,3 +238,7 @@
 .theater-book .theater-role:is(:hover,:focus-visible){z-index:3}
 .theater-book .theater-role-tip{left:60%;bottom:92%;font-size:14px;color:#884a20}
 .theater-book .theater-role-hint{width:254px}
+
+#theaterLayer .theater-cup{position:absolute;left:155px;top:390px;width:326px;height:60px;border-radius:16px;border:3px solid #622d13;background:linear-gradient(#fff4a4,#ffbf3d 68%,#fa9925);box-shadow:0 3px 0 #261f17,0 0 0 2px #fff7bc,inset 0 0 0 3px #ffdf5d;color:#873314;font-size:22px;font-weight:bold;text-shadow:0 1px #fff0bd;transform:rotate(-4deg);letter-spacing:2px}
+#theaterLayer .theater-cup::before,#theaterLayer .theater-cup::after{content:"★";font-size:18px;color:#b63314;margin:0 16px}
+#theaterLayer .theater-cup:hover{transform:rotate(-3deg) translateY(-2px)}

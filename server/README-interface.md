@@ -1932,3 +1932,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `node scripts/review-junior-meeting.mjs 存档路径 list` 列出待审稿件号。用 `preview 稿件号 新文件.txt` 导出预览，`approve 稿件号` 通过，`reject 稿件号` 清除原文并退回。仅限本机审核。预览和回答文件请放在网站目录外。
 - 若要人工回复已展示的问题，在本机审阅好一行纯文本后使用 `answer 问题号 回答文件.txt`。此命令直接展示并返回回答号。用 `recall 回答号` 撤回本机辅导员的回答。每个问题最多保留一条本机辅导员回复，不产生玩家奖励。
 - junior_meet_people 记会场编号、版本、资格与奖励，junior_meet_posts 记问题、回答和审核状态，junior_meet_actions 记操作摘要与收据。撤回一题时清除关联的已展示和待审回答，并更新相关角色的版本。
+
+### 创意杯私人剧本（第 635 批）
+
+- `GET /api/creative-cup` 返回本人的 cup，含角色 roles、布景 sets、剧本 script、版本 version、状态 phase、已说出的句数 cursor 和谢幕时间 finished。无剧本时 script 为 null。沿用百盒汇所在的 home、homeEarly 或 story1act1，核对当前连接的站台、场景和院子。访问他人的院子时仍读取当前账号自己的剧本。
+- `POST /api/creative-cup/action` 传 action、owner（本人）、yard（院子主人）、server、scene、version、requestId 和 confirmed=true。save、start 带 script，包含 title、五个不同角色 ID 构成的站位表 cast 及 1 至 15 条 lines。每句传 roleId、sceneId 和 text。save 允许空白，start 需有剧名、所有台词完整、五角齐全。排练中不允许换稿。
+- speak 传从 0 起的下一句 index、roleId 和 sceneId。finish 需全部说完，stop 回到草稿。每次写入同时保存收据，原单重试返回原收据和当前剧本，收据不另存台词。工作本和场上表演各自独立，已有原剧场角色时请先结束演出或离队。

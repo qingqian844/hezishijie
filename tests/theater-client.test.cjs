@@ -268,3 +268,17 @@ test('准备室只在普通心跳保留按钮；准备状态变化或主动刷�
   assert.equal(e.get('#theaterInvitationsLayer'),null);
   assert.equal(e.requests.length,5);
 });
+
+test('创意杯 · 由百盒汇书架开工作本，旧按钮和好友选角不会进入排练',async()=>{
+  const {theaterCatalog}=await import('../server/theater-catalog.mjs');
+  const e=setup(theaterCatalog()),calls=[];
+  e.context.BoxGame={openFrame:(...fields)=>calls.push(fields)};
+  await e.load();
+  const old=label(e,'创意杯话剧大赛');
+  label(e,'打开小红帽').click();old.click();
+  assert.equal(calls.length,0);assert.ok(label(e,'开始演出'));
+  label(e,'返回故事目录').click();label(e,'创意杯话剧大赛').click();
+  assert.deepEqual(calls,[['canvas/creative-cup.html?v=video-635','创意杯话剧大赛']]);
+  assert.equal(e.requests.length,2);
+  e.api.close();old.click();assert.equal(calls.length,1);
+});

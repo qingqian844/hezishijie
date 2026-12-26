@@ -3006,3 +3006,17 @@ test('小记者 · 书屋复赛直达推推专题，从推推回到书屋不会�
   assert.equal(scope.frame().src,to+'#junior');
  }
 });
+
+test('创意杯 · 从同一院子的工作本回到百盒汇，不接受旧页面、异站或换院的信息',()=>{
+ const path='canvas/creative-cup.html?v=video-635';
+ const {frame,e,scope,send}=sagaRoute(path,'home','creativeCup');
+ const yard=e.serverProfile.account;let visits=0;
+ e.ctx.BoxSocial={ownerForScene:()=>yard};
+ e.ctx.BoxTheater={open(){visits++;}};
+ for(const patch of [{server:1},{scene:'homeEarly'},{account:'101'},{yard:'102'}])send('library',{yard,...patch});
+ send('library',{yard},{source:{}});send('library',{yard},{origin:'https://example.org'});send('reward',{yard});
+ frame.setAttribute('src','canvas/paint/story.html');send('library',{yard});
+ assert.equal(scope.frame(),frame);assert.equal(visits,0);
+ frame.setAttribute('src',path);send('library',{yard});send('library',{yard});
+ assert.equal(visits,1);assert.equal(scope.frame(),null);
+});

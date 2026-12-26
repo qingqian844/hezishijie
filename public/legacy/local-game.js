@@ -615,7 +615,7 @@
   function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');const child=frame?.contentWindow;
     for(const name of ['BoxYinweiDuels','BoxAuthKunta','BoxDojo','BoxDojoTasks','BoxSparring','BoxRing','BoxTowerBattle','BoxExpedition',
       'BoxHunt','BoxCamp','BoxSaga','BoxBhcatch','BoxAlchemy','BoxOasis','BoxCharge',
-      'BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
+      'BoxCreativeCup','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
     window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();window.BoxSocial?.dismissTowerLevel?.();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/records.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
@@ -642,6 +642,8 @@
   // 换号、换场、切换别的窗口、断线均不重开。
   function leaveGameFrame(){
     const back=journeyReturn,current=$('#game2 iframe');
+    if(current?.getAttribute('src')==='canvas/creative-cup.html?v=video-635'&&
+       current.contentWindow?.BoxCreativeCup?.mayClose?.()===false)return;
     closeFrame();
     if(!back||current!==back.frame||npcPageHidden||window.BoxScenes?.loading||window.BoxTravel?.active)return;
     const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
@@ -993,6 +995,12 @@
       if(boss?scene!=='tower'+((Number(boss[1])-999)/5)+'F':
         !area||scene!==trialScenes[Number(area[1])])return;
       closeFrame();return openMedals('trial');
+    }
+    if(rule==='creativeCup'){
+      const a=journeyActor(target,true);
+      if(!a||v!=='library'||!['home','homeEarly','story1act1'].includes(scene)||
+         !a.owner||a.owner!==target.yard||a.teamId||framePath()!=='canvas/creative-cup.html?v=video-635')return;
+      closeFrame();stop();return window.BoxTheater?.open();
     }
     if(rule==='junior'){
       const file=framePath()?.split('#')[0];
