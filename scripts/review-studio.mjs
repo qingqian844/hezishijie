@@ -5,7 +5,7 @@ import {dirname,extname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {checkStory,STORY_TOPICS} from '../server/studio-stories.mjs';
 import {checkDrawing,checkHatName} from '../server/studio-sketches.mjs';
-import {closeThanks} from '../server/studio-thanks.mjs';
+import {closeThanks,retireThanksPrint} from '../server/studio-thanks.mjs';
 import {princessRound} from '../server/princess-round.mjs';
 
 function previewSvg(lines,hat,princess,thanks){
@@ -106,6 +106,17 @@ export function review(filename,command,id,output,clock=Date.now){
       const time=clock();
       if(thanks&&db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_thanks_publications'").get())
         closeThanks(db,thanks.period,time);
+      if(state==='rejected'&&thanks&&db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_thanks_hats'").get()){
+        // Offline reviews have no live store. Change only this cap and advance
+        // the same profile revision inside the existing review transaction.
+        const p=JSON.parse(db.prepare('SELECT profile FROM users WHERE account=?').get(row.account).profile);
+        if(retireThanksPrint(db,id,p)){
+          const rev=p.revision??0;
+          if(!Number.isSafeInteger(rev)||rev<0||rev>=Number.MAX_SAFE_INTEGER)throw Error('角色状态版本无效。');
+          p.revision=rev+1;
+          db.prepare('UPDATE users SET profile=?,updated_at=? WHERE account=?').run(JSON.stringify(p),time,row.account);
+        }
+      }
       if((state==='approved'&&row.state!=='pending')||
         !db.prepare('UPDATE studio_works SET state=?,reviewed_at=? WHERE id=? AND state=? AND sha=?')
           .run(state,time,id,row.state,row.sha).changes)throw Error('作品状态已改变。');

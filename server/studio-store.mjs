@@ -9,7 +9,7 @@ import {checkDrawing,checkHatName,STUDIO_EXAMPLES} from './studio-sketches.mjs';
 import {createPrincessContest} from './studio-princess.mjs';
 import {princessRound,princessMark} from './princess-round.mjs';
 
-import {createThanksContest,thanksRound} from './studio-thanks.mjs';
+import {createThanksContest,thanksRound,retireThanksPrint} from './studio-thanks.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const channels={
@@ -21,6 +21,7 @@ const artistHat='springArtist';
 const hasArtistHat=p=>p.inventory.caps.some(row=>row[0]===artistHat);
 const allowed={
   thanksRules:[],voteThanks:['id','period','confirmed'],claimThanks:['id','period','confirmed'],
+  claimThanksHat:['id','period','confirmed'],
   princessRules:[],claimPrincess:['id','period','confirmed'],
   claimOlympic:['id'],claimSpringHat:['id'],list:['page','mine'],submit:['requestId','content','forReview'],view:['id'],withdraw:['id']
 };
@@ -31,11 +32,11 @@ function validate(body,channel){
   const entry=thanks||paintTopic&&body.action==='submit'&&body.topic==='olympic';
   const princess=paintTopic&&body.action==='submit'&&body.topic==='princess';
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||
-    !Object.hasOwn(allowed,body.action)||['claimSpringHat','claimOlympic','princessRules','claimPrincess','thanksRules','voteThanks','claimThanks'].includes(body.action)&&channel!=='paint'||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
+    !Object.hasOwn(allowed,body.action)||['claimSpringHat','claimOlympic','princessRules','claimPrincess','thanksRules','voteThanks','claimThanks','claimThanksHat'].includes(body.action)&&channel!=='paint'||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
       !(k==='topic'&&(paintTopic||channel==='story'&&body.action==='list'))&&!(k==='hatName'&&entry)&&!(princess&&(k==='marker'||k==='period'))&&!(thanks&&k==='period')&&!(honors&&k==='honors')))
     fail(400,'STUDIO_FIELDS','作品操作无效。');
   if(body.action==='princessRules'||body.action==='thanksRules')return;
-  if(thanks&&!Number.isSafeInteger(body.period)||['voteThanks','claimThanks'].includes(body.action)&&(body.confirmed!==true||!Number.isSafeInteger(body.period)))
+  if(thanks&&!Number.isSafeInteger(body.period)||['voteThanks','claimThanks','claimThanksHat'].includes(body.action)&&(body.confirmed!==true||!Number.isSafeInteger(body.period)))
     fail(400,'STUDIO_THANKS_CONFIRM','请先核对感恩盒帽赛的期次和确认信息。');
   if(princess&&(body.marker!==princessMark||!Number.isSafeInteger(body.period))||
      body.action==='claimPrincess'&&(body.confirmed!==true||!Number.isSafeInteger(body.period)))
@@ -157,9 +158,9 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         }
       };
       if(body.action==='thanksRules')return {...response,serverTime:time,round:thanksRound(time)};
-      if(body.action==='claimThanks'){
+      if(body.action==='claimThanks'||body.action==='claimThanksHat'){
         const row=one(source+' WHERE w.id=? AND w.account=?',body.id,account);
-        const result=thanks.claim(row,p,body,time);
+        const result=body.action==='claimThanksHat'?thanks.claimHat(row,p,body,time):thanks.claim(row,p,body,time);
         return {...response,...result,profile:p,work:show(row,p)};
       }
       if(body.action==='voteThanks'){
@@ -244,7 +245,13 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       if(body.action==='withdraw'){
         const row=one('SELECT state FROM studio_works WHERE id=? AND account=? AND channel=?',body.id,account,channel);
         if(!row)fail(404,'STUDIO_MISSING','这件作品不在了。');
-        if(channel==='paint')thanks.beforeWithdrawal(body.id,time);
+        if(channel==='paint'){
+          if(row.state!=='withdrawn')thanks.beforeWithdrawal(body.id,time);
+          if(row.state==='approved'&&retireThanksPrint(db,body.id,p))response.profile=persist(p);
+          // A lost reply must refresh the backpack without changing a
+          // keepsake the owner may have put back on since withdrawing.
+          else if(one('SELECT 1 FROM studio_thanks_hats WHERE work_id=?',body.id))response.profile=p;
+        }
         run("UPDATE studio_works SET state='withdrawn',content=NULL WHERE id=?",body.id);
         run('DELETE FROM studio_spring WHERE work_id=?',body.id);
         run('DELETE FROM studio_princess WHERE work_id=?',body.id);
@@ -264,5 +271,5 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       return {...response,work};
     });
   }
-  return {getStudio,studioAction};
+  return {getStudio,studioAction,thanksHatPicture:thanks.picture};
 }

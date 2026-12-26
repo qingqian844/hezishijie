@@ -29,7 +29,8 @@ test('日光石 · 北京时间 8 月 23 至 29 日，每个角色独立，重�
 });
 test('日光石 · 以冲线时刻判断，延迟读结果不丢奖，最后一毫秒与次日分开',t=>{
  for(const at of [start-1,start,end-1,end]){
-  const {a,b,now,tick,race,finish}=drivers(t,at-120000);
+  using entry=drivers(t,at-120000);
+  const {a,b,now,tick,race,finish}=entry;
   const trial=race(),duration=trial.readyAt-now();finish(trial);
   tick(at-duration-now());
   const before=[count(a),count(b)];

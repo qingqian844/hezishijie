@@ -135,7 +135,8 @@ test('同一分榜 · 领取密使体验后闯塔翻倍，切磋和塔战的实�
 
 test('勇气之翼 · 未报名、赛中补报、赛前开战、赛后结算和旧局都不补分，照常得角色经验',t=>{
  for(const mode of ['none','before','after','old','joinLate']){
-  const {send,start,db,finish,week,at,join,a,raw,state}=fixture(t,{joined:!['none','joinLate'].includes(mode),offset:0});
+  using entry=fixture(t,{joined:!['none','joinLate'].includes(mode),offset:0});
+  const {send,start,db,finish,week,at,join,a,raw,state}=entry;
   at(week+(mode==='after'?3:1)*day+(['before','after'].includes(mode)?-100:1));
   const b=send(start()).kunta.tower;
   if(mode==='joinLate'){
@@ -150,7 +151,8 @@ test('勇气之翼 · 未报名、赛中补报、赛前开战、赛后结算和�
 
 test('隐卫冲冲冲 · 同站、同场景、同会话才可参赛，无法用访客或离线身份提交别人的经验',t=>{
  for(const mode of ['tower','spar']){
-  const {account,a,actors,rival,spar,raw,send,start,step,snapshot}=fixture(t);
+  using entry=fixture(t);
+  const {account,a,actors,rival,spar,raw,send,start,step,snapshot}=entry;
   if(mode==='spar')a.visit('meditationRoom');
   const cmd=mode==='tower'?start():spar(rival()),actor=actors.get(account),before=snapshot();
   const code=mode==='tower'?'SPORTS_TOWER_ROOM':'SPORTS_RUSH_ROOM';
@@ -169,7 +171,8 @@ test('隐卫冲冲冲 · 同站、同场景、同会话才可参赛，无法用�
 
 test('勇气之翼 · 塔战、道场结算写入失败可整单重试，经验、分数和回执同时回滚',t=>{
  for(const mode of ['tower','spar'])for(const table of ['sports_wings','kunta_actions']){
-  const {db,send,start,step,tick,score,snapshot,a,rival,spar}=fixture(t);
+  using entry=fixture(t);
+  const {db,send,start,step,tick,score,snapshot,a,rival,spar}=entry;
   let cmd,b,before;
   if(mode==='tower'){
    b=send(start()).kunta.tower;
@@ -189,7 +192,8 @@ test('勇气之翼 · 塔战、道场结算写入失败可整单重试，经验�
 
 test('隐卫冲冲冲 · 跳过演出仍按角色实得经验结算，连点重试不多扣，零经验战果不记场次',t=>{
  for(const id of [1000,1004]){
-  const {db,store,account,send,step,start,score,raw}=fixture(t);
+  using entry=fixture(t);
+  const {db,store,account,send,step,start,score,raw}=entry;
   db.prepare("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',20) WHERE account=?").run(account);
   store.exchangeBoxCrystals(account,{requestId:randomUUID(),quantity:2,coinsPerCrystal:1000});
   const b=send(start(id)).kunta.tower,cmd=step(b,'skipTower'),r=send(cmd);

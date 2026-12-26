@@ -67,7 +67,7 @@ function room(t,scene='4',at='16:00:00'){
   if(scene==='square'){api.open();await reply();}
  };
  t.after(()=>leave());
- return {root,api,get,open,drop:drops,play,reply,timers,press,posts,log,leave,calls,document,a,tick,now,profile:()=>p};
+ return {[Symbol.dispose]:x[Symbol.dispose],root,api,get,open,drop:drops,play,reply,timers,press,posts,log,leave,calls,document,a,tick,now,profile:()=>p};
 }
 test('星星雨页面 · 一波五颗，连按与旧按钮不多领，计时器、切图和迟到回复不改下一张图',async t=>{
  const e=room(t);await e.open();
@@ -95,7 +95,7 @@ test('星星雨页面 · 隐藏标签不轮询，回到前台再读时段，午�
 });
 test('星星雨页面 · 取消兑换、确认后原单重读、未送达不重发、错单不换戴',async t=>{
  for(const mode of ['correct','lost','wrong','extra','never']){
-  const e=room(t,'square');await e.open();
+  using e=room(t,'square');await e.open();
   e.press('兑换盒帽 · 奶泡泡盒帽');
   const prior=e.get('footer').children[1];e.press('再想想');prior.click();assert.equal(e.posts().length,0);
   e.press('兑换盒帽 · 嘎嘎的盒帽');

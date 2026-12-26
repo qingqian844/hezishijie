@@ -612,7 +612,8 @@ test('勇闯试炼场 · 同一战局重试不能再次入榜，接口拒绝客�
 
 test('勇闯试炼场 · 赛前、跨赛段、未报名、中途补报、旧战局只能拿普通奖；场内跨日按开战日占用次数',t=>{
  for(const mode of ['before','after','none','late','old','midnight']){
-  const {db,at,finish,read,act,join,open,score,list}=wingCourse(t,{joined:!['none','late'].includes(mode),days:2});
+  using entry=wingCourse(t,{joined:!['none','late'].includes(mode),days:2});
+  const {db,at,finish,read,act,join,open,score,list}=entry;
   const day=mode==='after'?5:mode==='before'?3:4;
   at(day,-1);const f=act(open()).fight;
   if(mode==='late')join();
@@ -642,7 +643,8 @@ test('勇闯试炼场 · 放弃用掉免费入场，普通第 5 次仍可得分�
 
 test('勇闯试炼场 · 记分前和落盘后故障均不多给，退出、访客房换站和连接中断没有奖励',t=>{
  for(const trigger of ['BEFORE INSERT ON sports_wings','AFTER UPDATE ON spirit_state WHEN json_extract(NEW.data,\'$.fight.status\')=\'won\'']){
-  const {act,db,a,open,move,read,list,score,actors,snapshot}=wingCourse(t);
+  using entry=wingCourse(t);
+  const {act,db,a,open,move,read,list,score,actors,snapshot}=entry;
   let f=act(open()).fight;
   const actor=actors.get(a.account);
   for(const patch of [{owner:'other'},{server:2},{scene:'spriteTrial'},{sessionId:'other'}]){

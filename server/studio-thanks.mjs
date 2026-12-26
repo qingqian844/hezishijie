@@ -2,6 +2,9 @@
 // 截稿次日到公示前投票、一人一稿一票、28 日重温和换稿方式是本机约定。
 import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 import {ApiError} from './auth.mjs';
+import {randomBytes} from 'node:crypto';
+import {checkHatName} from './studio-sketches.mjs';
+import {cutHat,keepsake} from './studio-hat-picture.mjs';
 
 const day=86400000,zone=28800000,open=y=>Date.UTC(y,9,25)-zone;
 export function thanksRound(t){
@@ -38,6 +41,22 @@ export function closeThanks(db,period,time){
 }
 
 const fail=(key,message,status=409)=>{throw new ApiError(status,'STUDIO_THANKS_'+key,message);};
+// WebKit can keep using an already-decoded image even with no-store. A
+// keepsake therefore gets a new display key. Its original receipt never changes.
+const newPrint=()=>'thx_'+randomBytes(12).toString('hex');
+export function retireThanksPrint(db,id,p){
+  const award=db.prepare(`SELECT h.hat_id FROM studio_thanks_hats h
+    JOIN studio_thanks_places a ON a.work_id=h.work_id AND a.author=?
+    WHERE h.work_id=? AND h.picture IS NOT NULL`).get(p.account,id);
+  if(!award)return false;
+  const cap=p.inventory.caps.find(row=>row[0]===award.hat_id&&row[4]==='thanks-v1');
+  if(!cap)return false;
+  cap[0]=newPrint();
+  if(p.outfit?.hat===award.hat_id)p.outfit={...p.outfit,hat:'default'};
+  db.prepare('UPDATE studio_thanks_hats SET picture=NULL,hat_id=? WHERE work_id=?').run(cap[0],id);
+  return true;
+}
+
 export function createThanksContest({db,one,run,isDeploymentDraining,persist}){
   db.exec(`
     CREATE TABLE IF NOT EXISTS studio_thanks(
@@ -63,6 +82,15 @@ export function createThanksContest({db,one,run,isDeploymentDraining,persist}){
       receipt TEXT CHECK(receipt IS NULL OR json_valid(receipt)),
       UNIQUE(author,period),UNIQUE(period,place)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS studio_thanks_hats(
+      work_id TEXT PRIMARY KEY REFERENCES studio_thanks_places(work_id) ON DELETE CASCADE,
+      hat_id TEXT NOT NULL UNIQUE,receipt TEXT NOT NULL CHECK(json_valid(receipt)),
+      picture BLOB CHECK(picture IS NULL OR length(picture)<=200000)
+    ) STRICT;
+    CREATE TRIGGER IF NOT EXISTS studio_thanks_remove_picture AFTER UPDATE OF state ON studio_works
+      WHEN NEW.state IN ('withdrawn','rejected') BEGIN
+        UPDATE studio_thanks_hats SET picture=NULL WHERE work_id=NEW.id;
+      END;
     CREATE TRIGGER IF NOT EXISTS studio_thanks_unlist AFTER UPDATE OF state ON studio_works
       WHEN NEW.state IN ('withdrawn','rejected') BEGIN
         DELETE FROM studio_thanks_votes WHERE work_id=NEW.id;
@@ -99,7 +127,8 @@ export function createThanksContest({db,one,run,isDeploymentDraining,persist}){
     if(!win)return {announced:true,place:null};
     const claimable=win.place<=3&&account===row.account;
     return {announced:true,place:win.place,votes:win.ballots,...thanksPlace(win.place),
-      ...(claimable?{claimed:win.receipt!==null}:{})};
+      ...(claimable?{claimed:win.receipt!==null}:{}),
+      ...(claimable&&win.place===1?{hatId:one('SELECT hat_id FROM studio_thanks_hats WHERE work_id=?',row.id)?.hat_id??null}:{})};
   }
   const scepter=magicItem('scepter');
   function claim(row,p,body,time){
@@ -123,6 +152,38 @@ export function createThanksContest({db,one,run,isDeploymentDraining,persist}){
         JSON.stringify(receipt),id,p.account,period).changes!==1)fail('STATE','本期结果已更新，请重新打开。');
     persist(p);
     return {receipt,replayed:false};
+  }
+  function claimHat(row,p,body,time){
+    const {period,id}=body;
+    if(!row||row.thanks_period!==period||row.state!=='approved'||row.channel!=='paint'||row.account!==p.account)
+      fail('ENTRY','请从我的作品打开已展出的感恩盒帽。');
+    if(time<thanksRound(period).hatAt)fail('WAIT','自创盒帽还没到发放日期。');
+    if(!finish(period,time))fail('PAUSE','正在更新，请稍后再试。',503);
+    const prize=placing(id,p.account,period);
+    if(prize?.place!==1)fail('HAT','只有特等奖作品可以制成自创盒帽。');
+    const paid=one('SELECT receipt FROM studio_thanks_hats WHERE work_id=?',id);
+    if(paid)return {receipt:JSON.parse(paid.receipt),replayed:true};
+    writable();
+    if(p.inventory.caps.length>=10000)fail('FULL','请先给自创盒帽留出一个空位。');
+    const hatId=newPrint();
+    const receipt={id,period,place:1,hatId,station:p.server,claimedAt:time};
+    const print=cutHat(JSON.parse(row.content));
+    run('INSERT INTO studio_thanks_hats(work_id,hat_id,receipt,picture) VALUES(?,?,?,?)',
+      id,hatId,JSON.stringify(receipt),print);
+    p.inventory.caps.push([hatId,checkHatName(row.thanks_name),0,'Infinity','thanks-v1']);
+    persist(p);
+    return {receipt,replayed:false};
+  }
+
+  // Resolve a cap without returning an author, artwork key, original strokes or a receipt.
+  function picture(account,hat){
+    const row=one(`SELECT h.picture FROM studio_thanks_hats h
+      JOIN studio_thanks_places a ON a.work_id=h.work_id AND a.place=1
+      JOIN studio_works w ON w.id=a.work_id AND w.account=a.author
+      WHERE h.hat_id=? AND w.channel='paint' AND w.state='approved' AND NOT EXISTS(
+        SELECT 1 FROM social_blocks b WHERE (b.actor=? AND b.target=w.account)
+        OR (b.actor=w.account AND b.target=?))`,hat,account,account);
+    return row?.picture??keepsake;
   }
   function enter(id,account,period,hatName,time){
     const r=thanksRound(time);
@@ -154,5 +215,5 @@ export function createThanksContest({db,one,run,isDeploymentDraining,persist}){
     run('INSERT INTO studio_thanks_votes(period,voter,work_id,voted_at) VALUES(?,?,?,?)',period,account,row.id,time);
     return {replayed:false,receipt:{id:row.id,period,votedAt:time}};
   }
-  return {enter,details,vote,honors,beforeWithdrawal,claim};
+  return {enter,details,vote,honors,beforeWithdrawal,claim,claimHat,picture};
 }

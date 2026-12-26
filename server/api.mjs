@@ -269,6 +269,8 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/garage':['GET'],'/api/garage/ranks':['GET'],'/api/garage/heroes':['GET'],'/api/garage/action':['POST'],'/api/garage/catalog':['GET'],'/api/mining':['GET'],'/api/mining/action':['POST'],'/api/mining/recycle':['POST'],'/api/mining/catalog':['GET'],'/api/teams':['GET'],'/api/teams/action':['POST'],'/api/teams/room':['GET'],'/api/teams/catalog':['GET']});
       routes['/api/players/report']=['POST'];
       routes['/api/feedback/action']=['POST'];
+      const hatPicture=path.match(/^\/api\/paint\/hats\/(thx_[0-9a-f]{24})\.png$/);
+      if(hatPicture)routes[path]=['GET'];
       const publicPlayerMatch=path.match(/^\/api\/players\/([1-9]\d{6})\/public$/);
       const postalLetterMatch=path.match(/^\/api\/postal\/letters\/(postal-letter(?::|%3[aA])[a-f0-9-]{36})$/);
       const teamMatch=path.match(/^\/api\/teams\/([1-9]\d*)$/),saveMatch=path.match(/^\/api\/saves\/([A-Za-z0-9_-]+)$/),allowed=postalLetterMatch?['GET']:publicPlayerMatch?['GET']:teamMatch?['GET']:saveMatch?['GET','PUT']:routes[path];
@@ -276,6 +278,13 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(!allowed.includes(method)){json(res,405,{code:'METHOD_NOT_ALLOWED',message:'请求方式不支持'},{Allow:allowed.join(', ')});return true;}
       const session=store.resolveSession(req.headers.cookie);if(!session)throw new ApiError(401,'AUTH_REQUIRED','请先注册账号并登录');
       const account=session.account;
+      if(hatPicture){
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','请直接打开自创盒帽。');
+        const png=store.thanksHatPicture(account,hatPicture[1]);
+        res.writeHead(200,{'Content-Type':'image/png','Content-Length':png.byteLength,
+          'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'});
+        res.end(png);return true;
+      }
       if(path==='/api/backpack'||path==='/api/backpack/title'){
         if(new URL(req.url,'http://local').searchParams.size)throw new ApiError(400,'UNKNOWN_FIELD','不能指定其他公民的背包');
         if(path==='/api/backpack'){

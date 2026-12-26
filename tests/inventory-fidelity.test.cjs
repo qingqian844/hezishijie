@@ -1108,3 +1108,24 @@ test('推推西瓜帽 · 编号 10109 与既有 xigua 共用所有八向穿戴�
   assert.equal(e.nodes.get('#bpList').children[0].children[0].src,src+'s.png');
   assert.equal(e.requests.length,0);
 });
+
+test('感恩盒帽 · 只按已发放的自创编号定位，在八个方向跟随帽座，不抢占历史冠军盒帽',async()=>{
+  const id='thx_'+'8a'.repeat(12),src='/api/paint/hats/'+id+'.png';
+  const e=setup({caps:[['10353','爱心烛焰',0,'Infinity'],[id,'心意小花帽',0,'Infinity','thanks-v1']]},{hat:'default'},true);
+  await settle();assert.ok(e.api.locateHat([id]));await settle();
+  const slot=e.nodes.get('#bpList').children[0];
+  assert.equal(slot.children[0].src,src);assert.equal(e.requests.length,0);
+  for(let d=0;d<8;d++){
+    const hat=e.api.describeHat(id,d);
+    assert.equal(hat.src,src);assert.equal(hat.id,id);
+    assert.equal(hat.mirror,d>4);assert.equal(hat.attachmentRole,'head');
+    assert.equal(hat.showFoot,true);assert.equal(hat.showBody,true);
+    assert.ok(Math.abs(hat.left+hat.width/2-hat.headAnchor.target[0])<1e-6);
+    assert.ok(Math.abs(hat.top+hat.height*76/96-hat.headAnchor.target[1])<1e-6);
+    assert.deepEqual(hat,e.api.describeHat(id,d-8));
+    assert.notEqual(e.api.describeHat('10353',d).src,src);
+  }
+  for(const other of ['thx_',id+'0',id.toUpperCase(),'thx_../example',id+'#view'])assert.equal(e.api.describeHat(other,0),null);
+  slot.click();await settle();assert.equal(e.requests.length,1);assert.equal(e.requests[0].id,id);
+  e.requests[0].resolve(true);await settle();
+});

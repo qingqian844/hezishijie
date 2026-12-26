@@ -62,8 +62,19 @@ async function fixture(t,now=Date.now){
  function inspect(fn){const db=new DatabaseSync(dataFile,{timeout:5000});try{return fn(db);}finally{db.close();}}
  function row(duelId){return inspect(db=>db.prepare('SELECT * FROM yinwei_duels WHERE id=?').get(duelId));}
  function counts(){return inspect(db=>({duels:db.prepare('SELECT COUNT(*) AS n FROM yinwei_duels').get().n,receipts:db.prepare('SELECT COUNT(*) AS n FROM yinwei_duel_completions').get().n,missionReceipts:db.prepare('SELECT COUNT(*) AS n FROM yinwei_mission_duel_receipts').get().n,locks:db.prepare('SELECT COUNT(*) AS n FROM yinwei_duel_locks').get().n}));}
- t.after(async()=>{for(const socket of sockets)socket.terminate();game.server.closeAllConnections();await game.close();const target=resolve(folder);assert.equal(dirname(target),resolve(tmpdir()));assert.ok(basename(target).startsWith('box-yinwei-integration-'));rmSync(target,{recursive:true,force:true});});
- return {game,api,id,register,connect,friends,pair,missionTwo,read,action,invite,start,inspect,row,counts};
+ let closing;
+ async function shutdown(){
+  for(const socket of sockets)socket.terminate();
+  game.server.closeAllConnections();
+  await game.close();
+  const target=resolve(folder);
+  assert.equal(dirname(target),resolve(tmpdir()));
+  assert.ok(basename(target).startsWith('box-yinwei-integration-'));
+  rmSync(target,{recursive:true,force:true});
+ }
+ const close=()=>closing??=shutdown();
+ t.after(close);
+ return {[Symbol.asyncDispose]:close,game,api,id,register,connect,friends,pair,missionTwo,read,action,invite,start,inspect,row,counts};
 }
 const economic=profile=>({coins:profile.coins,bankCoins:profile.bankCoins,inventory:profile.inventory});
 
@@ -137,7 +148,8 @@ test('real two-Cookie WS dojo needs two natural KOs and credits guarded mission2
 
 test('actual WS departure, friend removal, either-direction block and logout immediately terminate with zero receipts',async t=>{
  for(const mode of ['scene','remove','block-a','block-b','logout']){
-  const x=await fixture(t),{a,b}=await x.pair(),invited=await x.invite(a,b);assert.equal((await x.action(b,{action:'accept',duelId:invited.id})).status,200);
+  await using x=await fixture(t);
+  const {a,b}=await x.pair(),invited=await x.invite(a,b);assert.equal((await x.action(b,{action:'accept',duelId:invited.id})).status,200);
   if(mode==='scene')await b.channel.join('midao');
   if(mode==='remove')assert.equal((await x.api('/api/friends/remove',{method:'POST',cookie:a.cookie,body:{target:b.account}})).status,200);
   if(mode==='block-a')assert.equal((await x.api('/api/friends/block',{method:'POST',cookie:a.cookie,body:{target:b.account}})).status,200);

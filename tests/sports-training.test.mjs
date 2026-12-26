@@ -62,7 +62,8 @@ test('勤学苦练 · 实领小车经验才给钻石，同单并发、重启和�
 
 test('勤学苦练 · 六档按真实车经验计分，快速完成仅扣一次蛋晶，到时不扣',t=>{
  for(const m of GARAGE_MODES){
-  const {db,a,send,begin,tick,finish,state,score}=setup(t);
+  using entry=setup(t);
+  const {db,a,send,begin,tick,finish,state,score}=entry;
   db.prepare("UPDATE garage_state SET data=json_set(data,'$.xp',?,'$.wrenches',300) WHERE account=?").run(garageXpForLevel(25),a.account);
   const task=begin(m.id);assert.equal(task.readyAt-task.startedAt,m.durationMs);
   const cmd=finish(task,true);
@@ -110,7 +111,8 @@ test('勤学苦练 · 以实际到账时间归周，旧赛段不补发，车库�
 
 test('勤学苦练 · 收据、分榜或存档失败不扣蛋晶不加经验，恢复后可用原训练重试',t=>{
  for(const [table,op] of [['sports_diamonds','INSERT'],['garage_training_results','INSERT'],['garage_state','UPDATE']]){
-  const {send,begin,finish,score,snapshot,db}=setup(t);
+  using entry=setup(t);
+  const {send,begin,finish,score,snapshot,db}=entry;
   send({action:'buySupply',kind:'eggCrystals',quantity:1});
   const cmd=finish(begin(),true),before=snapshot();
   db.exec("CREATE TRIGGER stop_training BEFORE "+op+" ON "+table+" BEGIN SELECT RAISE(ABORT,'test training'); END");
@@ -132,7 +134,8 @@ test('勤学苦练 · 车库的奖杯按服务器赛段显示训练、挑战赛�
 
 test('勤学苦练 · 客户端只展示本人收据，丢失或不符可重读，旧车库回包不再弹出',async t=>{
  for(const mode of ['valid','source','wrongXP','late','offline']){
-  const {a,store,send,now,tick,score}=setup(t);
+  using entry=setup(t);
+  const {a,store,send,now,tick,score}=entry;
   let alter=true;
   const e=garageClient.createGarageHarness({profile:a.profile(),now,advance:tick,
    request:(_,options)=>{
@@ -368,7 +371,8 @@ test('突发事件 · 非赛期双车错峰，断线和写入失败不扣蛋晶�
 
 test('突发事件 · 预览可退出，损坏倍率或断线从服务器找回原结果',async t=>{
  for(const problem of ['none','multiplier','missing','offline']){
-  const {a,store,send,now,tick,score,state}=setup(t);
+  using entry=setup(t);
+  const {a,store,send,now,tick,score,state}=entry;
   const e=garageClient.createGarageHarness({profile:a.profile(),now,advance:tick,request:(_,options)=>{
    if(!options.method)return store.getGarage(a.account);
    const r=structuredClone(send(options.body));
@@ -484,7 +488,8 @@ test('训练场 · 首圈和旧存档保留原领取方式，双车加速按各�
 
 test('训练场 · 余额不足不可确认，报价到时不能继续扣款，重读后可按新价支付或免费领',async t=>{
  for(const quantity of [0,3]){
-  const {a,store,begin,send,now,tick,funds,score}=paidTraining(t,quantity);
+  using entry=paidTraining(t,quantity);
+  const {a,store,begin,send,now,tick,funds,score}=entry;
   begin('speed');
   const e=garageClient.createGarageHarness({profile:a.profile(),now,advance:tick,request:(_,options)=>
    options.method?send(options.body):store.getGarage(a.account)});
@@ -508,7 +513,8 @@ test('训练场 · 余额不足不可确认，报价到时不能继续扣款，�
 
 test('训练场 · 丢失或错配的付款回执重读原单，保留事件和本周积分',async t=>{
  for(const problem of ['offline','payment','receipt','instance','amount']){
-  const {a,store,begin,send,now,tick,funds,score,state}=paidTraining(t,2);
+  using entry=paidTraining(t,2);
+  const {a,store,begin,send,now,tick,funds,score,state}=entry;
   begin('basic',a,{incident:true});
   const e=garageClient.createGarageHarness({profile:a.profile(),now,advance:tick,request:(_,options)=>{
    if(!options.method)return store.getGarage(a.account);

@@ -64,7 +64,8 @@ test('五一双倍 · 北京时间四个端点前后 1 毫秒，以手动收获�
 
 test('五一双倍 · 仅四月二十五日至五月一日，以收获时间决定倍数，跨年可重温',t=>{
  for(const day of ['2013-04-24','2013-04-25','2013-04-30','2013-05-01','2013-05-02','2027-04-27','2028-05-01']){
-  const {sow,move,act,read}=garden(t,day);
+  using current=garden(t,day);
+  const {sow,move,act,read}=current;
   const cmd=sow(0,true),other=sow(1);
   const on=!day.endsWith('04-24')&&!day.endsWith('05-02');
   move(at(day,13)+60000);

@@ -19,8 +19,28 @@
     if(n<=3)return ['一等奖',4000,10];
     return [n<=6?'二等奖':'三等奖',0,0];
   }
+  const paperId=id=>typeof id==='string'&&/^thx_[0-9a-f]{24}$/.test(id);
+  function printed(p,w){
+    const id=w.thanks.hatId,caps=p?.inventory?.caps;
+    if(!paperId(id)||!Array.isArray(caps))return false;
+    const hits=caps.filter(item=>Array.isArray(item)&&item[0]===id);
+    return hits.length===1&&hits[0][1]===w.hatName&&hits[0][2]===0&&hits[0][3]==='Infinity'&&hits[0][4]==='thanks-v1';
+  }
+  function validHat(r,body,entry){
+    const {profile:p,work:w,receipt:c}=r;
+    if(!same(w,entry)||!w.mine||entry.thanks.place!==1||entry.thanks.hatId!==null||
+       w.thanks.place!==1||w.thanks.votes!==entry.thanks.votes||w.id!==body.id||
+       w.thanks.start!==body.period||!c||typeof r.replayed!=='boolean'||!printed(p,w))return false;
+    return p.account===r.account&&p.scene===r.scene&&p.server===r.server&&
+      c.id===body.id&&c.period===body.period&&c.place===1&&c.hatId===w.thanks.hatId&&
+      valid(c.claimedAt)&&c.claimedAt>=w.thanks.hatAt&&c.claimedAt<=w.thanks.serverTime&&
+      Number.isSafeInteger(c.station)&&c.station>=1&&c.station<=50&&(r.replayed||c.station===p.server);
+  }
   function ranking(w){
     const c=w.thanks;
+    if(w.mine&&c.place===1){
+      if(c.hatId!==null&&(!paperId(c.hatId)||c.serverTime<c.hatAt))return false;
+    }else if(c.hatId!==undefined)return false;
     if(c.announced===undefined||c.announced===true&&c.place===null){
       return (c.announced===undefined?c.place===undefined:c.serverTime>=c.resultsAt&&w.state==='approved')&&
         c.grade===undefined&&c.coins===undefined&&c.quantity===undefined&&c.claimed===undefined;
@@ -85,6 +105,7 @@
         return body.topic==='thanks'&&drawing(w)&&w.mine&&w.hatName===body.hatName&&w.thanks.start===body.period&&
           typeof r.replayed==='boolean'&&JSON.stringify(w.content)===JSON.stringify(body.content);
       }
+      if(body?.action==='claimThanksHat')return validHat(r,body,current());
       if(body?.action==='claimThanks')return validPrize(r,body,current());
       if(body?.action!=='voteThanks')return true;
       return canVote(current())&&same(w,current())&&w.id===body.id&&w.thanks.start===body.period&&
@@ -105,7 +126,8 @@
     }
     function prizes(w){
       const c=w.thanks,take=$('takeThanks');
-      take.hidden=true;
+      const hat=$('takeThanksHat');
+      hat.hidden=take.hidden=true;
       if(!c?.announced)return;
       if(!c.place){
         $('thanksState').textContent='本期投票已结束。这次没有上榜，谢谢你的参与。';
@@ -117,7 +139,14 @@
       if(c.quantity){
         if(c.claimed)line+=' · 已领';
         line+='\n魔法权杖 × '+c.quantity+' ＋ '+c.coins+' 盒币';
-        if(c.place===1)line+='\n原赛另发一顶自创盒帽。';
+        if(c.place===1){
+          const early=c.serverTime<c.hatAt;
+          if(w.mine&&owner){
+            hat.hidden=false;
+            hat.textContent=early?'查看发放状态':c.hatId?'去背包看盒帽':'领取自创盒帽';
+          }
+          if(early||!w.mine)line+='\n'+stamp(c.hatAt)+' 发自创帽';
+        }
       }else line+='\n原公告没有列出这档奖品，保留名次。';
       $('thanksState').textContent=line;
       if(w.mine&&c.quantity&&owner){
@@ -125,6 +154,30 @@
         take.textContent=c.claimed?'去背包看权杖':'领取权杖和盒币';
       }
     }
+    $('takeThanksHat').onclick=()=>{
+      const w=current();
+      if(!owner||!ready('view')||!drawing(w)||!w.mine||w.thanks.place!==1)return;
+      const {id,thanks:c}=w;
+      if(c.serverTime<c.hatAt){
+        return perform({action:'view',id},r=>{
+          view(r.work);
+          if(r.work.thanks.serverTime<c.hatAt)show('自创盒帽从 '+stamp(c.hatAt)+' 起发放。');
+        });
+      }
+      if(c.hatId){
+        if(!printed(host.BoxAPI.getProfile(),w))return show('请重新打开画室确认背包。',true);
+        return confirmAction('去背包将关闭画室。请先保存未投稿的画稿。','去背包',()=>{
+          if(ready('view')&&printed(host.BoxAPI.getProfile(),w))
+            host.postMessage({type:'box-world:journey-go',rule:'thanksHat',destination:c.hatId,
+              target:{scene:owner.scene,account:owner.account,server:owner.server}},location.origin);
+        });
+      }
+      const note='把《'+w.hatName+'》做成可以戴的自创盒帽吗？本机会按画稿裁出轮廓。撤回或退回后只保留纪念图样。';
+      confirmAction(note,'领取自创盒帽',()=>perform({action:'claimThanksHat',id,period:c.start,confirmed:true},r=>{
+        view(r.work);
+        show((r.replayed?'已查回原收据。':'自创盒帽已放入背包！')+'去公民背包点《'+r.work.hatName+'》就能戴上。');
+      }));
+    };
     $('takeThanks').onclick=()=>{
       const w=current();
       if(!owner||!ready('view')||!drawing(w)||!w.mine||!w.thanks.quantity)return;

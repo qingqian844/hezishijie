@@ -13,8 +13,18 @@ function fixture(t){
   let time=2000000000000,serial=7600000,nonce=0,store,db;
   const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,'theater-invites-')),filename=join(directory,'world.sqlite');
   function open(){store=createStore({filename,now:()=>time,accountNumber:()=>String(++serial)});db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');}
-  open();t.after(()=>{db.close();store.close();const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
-  return {get store(){return store;},get db(){return db;},get time(){return time;},advance:ms=>time+=ms,request:()=>`invite_request_${++nonce}`,restart(){db.close();store.close();open();},user(name='真实邀请盒子'){return store.createUser({name,passwordHash}).account;},friend(a,b){const request=store.requestFriend(a,b).request;store.respondFriend(b,request.id,'accept');},yard(a,owner=a){store.savePosition(a,{scene:'home',server:1,visitOwner:owner===a?'':owner,x:286,y:334,direction:5});},profile:a=>store.getProfile(a),patch(a,extra){const p=store.getProfile(a);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify({...p,...extra}),a);},snapshot(){return JSON.stringify(['users','theater_sessions','theater_rooms','theater_room_members','theater_room_participations','theater_invitations','theater_invitation_actions','theater_invitation_versions','mission_progress'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));}};
+  let closed=false;
+  function close(){
+    if(closed)return;
+    closed=true;
+    if(db?.isOpen)db.close();
+    store?.close();
+    const target=resolve(directory);
+    assert.ok(target.startsWith(root+sep));
+    rmSync(target,{recursive:true,force:true});
+  }
+  t.after(close);open();
+  return {[Symbol.dispose]:close,get store(){return store;},get db(){return db;},get time(){return time;},advance:ms=>time+=ms,request:()=>`invite_request_${++nonce}`,restart(){db.close();store.close();open();},user(name='真实邀请盒子'){return store.createUser({name,passwordHash}).account;},friend(a,b){const request=store.requestFriend(a,b).request;store.respondFriend(b,request.id,'accept');},yard(a,owner=a){store.savePosition(a,{scene:'home',server:1,visitOwner:owner===a?'':owner,x:286,y:334,direction:5});},profile:a=>store.getProfile(a),patch(a,extra){const p=store.getProfile(a);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify({...p,...extra}),a);},snapshot(){return JSON.stringify(['users','theater_sessions','theater_rooms','theater_room_members','theater_room_participations','theater_invitations','theater_invitation_actions','theater_invitation_versions','mission_progress'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));}};
 }
 function setup(x){const a=x.user('邀请演员'),b=x.user('受邀演员');x.friend(a,b);x.yard(a);return {a,b,room:x.store.theaterAction(a,{action:'roomJoin',storyId:'red-riding-hood',roleId:'10223'}).theater.room};}
 const send=(x,a,b,room,extra={})=>x.store.theaterInvitationAction(a,{action:'invite',roomId:room.id,roleId:'10220',target:b,requestId:x.request(),...extra});
@@ -58,7 +68,8 @@ test('only the recipient can reject or accept and only sender can cancel, with n
 
 test('friendship withdrawal and either-direction blocking invalidate pending invitations; no accepted friendship row means no send',t=>{
   for(const revoke of ['remove','senderBlock','recipientBlock']){
-    const x=fixture(t),{a,b,room}=setup(x),sent=send(x,a,b,room),before=x.profile(b);
+    using x=fixture(t);
+    const {a,b,room}=setup(x),sent=send(x,a,b,room),before=x.profile(b);
     if(revoke==='remove')x.store.removeFriend(a,b);else x.store.blockFriend(revoke==='senderBlock'?a:b,revoke==='senderBlock'?b:a);
     assert.equal(x.store.getTheaterInvitations(b).invitations.incoming[0].status,'invalidated');assert.throws(()=>answer(x,b,sent.invitation),{code:'THEATER_INVITE_HANDLED'});assert.deepEqual(x.profile(b),before);assert.throws(()=>send(x,a,b,room),{code:'THEATER_INVITE_FRIEND'});
   }
@@ -75,7 +86,8 @@ test('expiration at the exact 60-second boundary is persisted, and reads or late
 
 test('started shows, sender departures and disconnected sender leases invalidate invitations without moving recipients',t=>{
   for(const change of ['start','leave','scene']){
-    const x=fixture(t),{a,b,room}=setup(x),sent=send(x,a,b,room),before=x.profile(b);
+    using x=fixture(t);
+    const {a,b,room}=setup(x),sent=send(x,a,b,room),before=x.profile(b);
     if(change==='start')x.store.theaterAction(a,{action:'roomStart',roomId:room.id});else if(change==='leave')x.store.theaterAction(a,{action:'roomLeave',roomId:room.id,membershipId:room.mine.membershipId});else x.store.savePosition(a,{scene:'book',visitOwner:''});
     const status=x.store.getTheaterInvitations(b).invitations.incoming.find(i=>i.id===sent.invitation.id).status;assert.equal(status,'invalidated');assert.deepEqual(x.profile(b),before);assert.throws(()=>answer(x,b,sent.invitation),{code:'THEATER_INVITE_HANDLED'});
   }
@@ -83,7 +95,9 @@ test('started shows, sender departures and disconnected sender leases invalidate
 });
 
 test('server switching is never implicit; target and sender scope changes invalidate instead of carrying users across stations',t=>{
-  for(const changed of ['sender','target']){const x=fixture(t),{a,b,room}=setup(x),sent=send(x,a,b,room);x.store.savePosition(changed==='sender'?a:b,{server:2});const before=x.profile(b);assert.equal(x.store.getTheaterInvitations(b).invitations.incoming[0].status,'invalidated');assert.throws(()=>answer(x,b,sent.invitation),{code:'THEATER_INVITE_HANDLED'});assert.deepEqual(x.profile(b),before);}
+  for(const changed of ['sender','target']){
+    using x=fixture(t);
+    const {a,b,room}=setup(x),sent=send(x,a,b,room);x.store.savePosition(changed==='sender'?a:b,{server:2});const before=x.profile(b);assert.equal(x.store.getTheaterInvitations(b).invitations.incoming[0].status,'invalidated');assert.throws(()=>answer(x,b,sent.invitation),{code:'THEATER_INVITE_HANDLED'});assert.deepEqual(x.profile(b),before);}
   const x=fixture(t),{a,b,room}=setup(x);x.store.savePosition(b,{server:2});assert.throws(()=>send(x,a,b,room),{code:'THEATER_INVITE_SERVER'});
 });
 
@@ -93,7 +107,8 @@ test('two pending invitations do not reserve a role; first acceptance wins and l
 
 test('an invitation cannot preempt an active solo or shared role, including roles entered after the invitation was sent',t=>{
   for(const mode of ['solo','shared']){
-    const x=fixture(t),{a,b,room}=setup(x),sent=send(x,a,b,room);x.yard(b);x.store.theaterAction(b,mode==='solo'?{action:'start',storyId:'red-riding-hood',roleId:'10219'}:{action:'roomJoin',storyId:'red-riding-hood',roleId:'10219'});const before=x.profile(b),state=x.store.getTheater(b).theater;
+    using x=fixture(t);
+    const {a,b,room}=setup(x),sent=send(x,a,b,room);x.yard(b);x.store.theaterAction(b,mode==='solo'?{action:'start',storyId:'red-riding-hood',roleId:'10219'}:{action:'roomJoin',storyId:'red-riding-hood',roleId:'10219'});const before=x.profile(b),state=x.store.getTheater(b).theater;
     assert.throws(()=>answer(x,b,sent.invitation),{code:'THEATER_INVITE_HANDLED'});assert.deepEqual(x.profile(b),before);const after=x.store.getTheater(b).theater;assert.equal(mode==='solo'?after.active.id:after.room.id,mode==='solo'?state.active.id:state.room.id);assert.throws(()=>send(x,a,b,room),{code:'THEATER_BUSY'});
   }
 });

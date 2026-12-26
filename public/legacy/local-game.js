@@ -1362,12 +1362,17 @@
       if(v!==scene)return topTrip(v);
       return;
     }
-    if(rule==='princessPrize'||rule==='thanksPrize'){
+    if(rule==='princessPrize'||rule==='thanksPrize'||rule==='thanksHat'){
+      if(scene!=='paintingRoom'||!journeyActor(target)||
+         !['','#stone','#gallery','#color','#spring'].some(h=>framePath()===drawingUrl+h))return;
+      const pack=window.BoxAPI.getProfile()?.inventory;
+      if(rule==='thanksHat'){
+        if(/^thx_[0-9a-f]{24}$/.test(v)&&pack?.caps?.some(r=>r[0]===v&&r[4]==='thanks-v1'))return locatePurchasedHat(v);
+        return;
+      }
       const item=rule==='thanksPrize'?'scepter':'princessWand';
-      if(scene!=='paintingRoom'||v!==item||!journeyActor(target)||
-         !['','#stone','#gallery','#color','#spring'].some(h=>framePath()===drawingUrl+h)||
-         !window.BoxAPI.getProfile()?.inventory?.items?.some(row=>row[1]===v&&(row[3]??1)>0))return;
-      return locateMagicItem(v);
+      if(v===item&&pack?.items?.some(row=>row[1]===v&&(row[3]??1)>0))return locateMagicItem(v);
+      return;
     }
     if(rule==='stationSweet'){
       if(scene!=='1'||!journeyActor(target)||framePath()!==stationSweetUrl)return;
@@ -2747,7 +2752,7 @@
   window.addEventListener('message',e=>{
     if(e.origin===location.origin&&e.source&&e.source===feedbackSheet?.frame.contentWindow&&e.data?.type==='box-world:feedback-close')closeFeedback();
   });
-  const drawingUrl='canvas/paint/index.html?v=video-614';
+  const drawingUrl='canvas/paint/index.html?v=video-615';
   function drawingDesk(mode,label){
     return openYinweiFrame(drawingUrl+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }

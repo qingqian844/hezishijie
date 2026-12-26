@@ -539,10 +539,12 @@
   activityCaps('UI/leitai',{10255:54,10256:54,10257:54});
   activityCaps('UI/garage/heroes',{10260:56,10261:56});
   eventHats['10260'].version='?v=video-434';
+  const paperHat=id=>typeof id==='string'&&/^thx_[a-f0-9]{24}$/.test(id);
+  const paperPrint=id=>'/api/paint/hats/'+id+'.png';
   function eventHat(id,direction){
-    const {prefix,width}=eventHats[id],unit=width/124;
+    const paper=paperHat(id),{prefix,width}=paper?{width:72}:eventHats[id],unit=width/124;
     const dir=Number.isFinite(Number(direction))?((Math.trunc(Number(direction))%8)+8)%8:0;
-    if(eventHats[id].mask){
+    if(!paper&&eventHats[id].mask){
       // Follow the original Liu Bei face contact below the lid.
       const [,,,,,,x,y]=HEAD_REGISTRATIONS.liubei.views[dir],contact=101;
       return {id,src:prefix+Math.min(dir,8-dir)+'.svg',width,height:width,scale:1,mirror:dir>4,showFoot:true,showBody:true,
@@ -553,7 +555,7 @@
           kind:'measured-image-contact',placementAlreadyApplied:true}};
     }
     const [, , , , , ,x,y]=HEAD_REGISTRATIONS['10353'].views[dir]||HEAD_REGISTRATIONS['10353'].views[0];
-    return {id,src:prefix+Math.min(dir,8-dir)+'.svg'+(eventHats[id].version||''),
+    return {id,src:paper?paperPrint(id):prefix+Math.min(dir,8-dir)+'.svg'+(eventHats[id].version||''),
       width,height:96*unit,scale:1,mirror:dir>4,showFoot:true,showBody:true,
       left:x-width/2,top:y-76*unit,attachmentRole:'head',seatFit:true,seatStrategy:'surface',seatModel:'pixel-contact-native-frame-v3',
       headAttachment:{strategy:'surface',lidMode:'inside',fit:'rigid'},
@@ -600,7 +602,7 @@
   function describeHat(id, direction = 0) {
     if(String(id)==='10034')return owlMask(direction);
     if(String(id)==='10269')return hunterHat(direction);
-    if(Object.hasOwn(eventHats,id))return eventHat(String(id),direction);
+    if(paperHat(id)||Object.hasOwn(eventHats,id))return eventHat(String(id),direction);
     // Local translucent cloak. Keep the original walking directions, label
     // and profile target, including the shared renderer used by other players.
     if(String(id)==='10080')return {id:'10080',src:'UI/avatar/10080.svg',attachmentRole:'costume',
@@ -781,7 +783,7 @@
       return null;
     }
     const changingHat = cfg.attachmentRole === 'head' && layer.dataset.localHat !== cfg.id &&
-      (ATTACHMENT_ROLES[layer.dataset.localHat] === 'head'||layer.dataset.localHat==='10213'||layer.dataset.localHat==='10028'||layer.dataset.localHat==='10035'||Object.hasOwn(eventHats,layer.dataset.localHat));
+      (ATTACHMENT_ROLES[layer.dataset.localHat] === 'head'||layer.dataset.localHat==='10213'||layer.dataset.localHat==='10028'||layer.dataset.localHat==='10035'||paperHat(layer.dataset.localHat)||Object.hasOwn(eventHats,layer.dataset.localHat));
     layer.dataset.localHat = cfg.id;
     Object.assign(layer.style, {width:cfg.width + 'px', height:cfg.height ? cfg.height + 'px' : 'auto',
       marginTop:cfg.top + 'px', marginLeft:cfg.left + 'px', backgroundImage:'none',
@@ -1067,6 +1069,7 @@
     if (packId==='kucha') return ASSET+'wear/custom/kucha/sw.png';
     if (pack) return ASSET + 'wear/custom/' + packId + '/' + (pack.icon || pack.dirs?.[0]?.f || 's.png');
     if (row.id==='10028'||row.id==='scarfw') return ASSET+'wear/scarfw.png';
+    if (row.kind==='caps'&&paperHat(row.id))return paperPrint(row.id);
     if (Object.hasOwn(eventHats,row.id)) return eventHats[row.id].prefix+'0.svg'+(eventHats[row.id].version||'');
     if (row.id==='10080') return 'UI/avatar/10080.svg';
     if (row.id==='10269') return hunterArt;

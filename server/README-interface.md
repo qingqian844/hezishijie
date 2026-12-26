@@ -1806,3 +1806,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - POST /api/paint/action 的 list 仅在 topic 为 thanks 且 mine 为 false 时可附 honors 为 true，按期次倒序、名次升序返回可见的已公示画稿。每页至多 6 件。普通列表和 view 共用作品上的 thanks 字段。
 - 公布前不返回奖级。公布后已展出的作品含 announced 为 true。未上榜的 place 为 null，获奖作品另有 place、grade、votes、coins、quantity。只有本人前三名的作品含 claimed。未领作品撤回或退回后不再可领，其他人的名次不受影响。
 - claimThanks 要求 id、period 和 confirmed 为 true。在画室验证本人和原期后，将盒币、权杖和收据一同保存。返回 work、profile、replayed 及 receipt。收据含 id、period、place、grade、votes、coins、prop 为 scepter、quantity、claimedAt、station、coinsBefore、coinsAfter、owned。重试返回初次收据和当前档案，不补回已花的余额或已用的道具。
+
+### 自创盒帽（第 615 批）
+
+- 本人已公示且仍在展出的特等奖作品在 thanks 里另有 hatId。待领是 null，领取后是 thx_ 加 24 位小写十六进制字符。其他人看不到该作品的领取字段。原有 claimed 只指盒币与权杖。
+- POST /api/paint/action 新增 claimThanksHat。填写 id、period、confirmed 为 true。本人在画室确认，服务端按原期 hatAt 判断，按作品保存一张收据，原子写入小图和背包。响应有 work、profile、replayed 和 receipt，收据含 id、period、place、hatId、station、claimedAt。新帽的背包标记为 thanks-v1，不可寄售。已领者撤回时同时返回当前 profile，仍佩戴原帽时会先摘下。撤回或退回会在原背包位置换成新的图样编号，原收据中的 hatId 只用于历史核对。重复撤回不再换号或摘帽。
+- 登录后 GET /api/paint/hats/{hatId}.png 可取 248 × 192 透明 PNG。禁止附加参数，不允许缓存。不存在、撤稿、退回、双向屏蔽或全擦除时使用同一张纪念图。图片不附加画稿编号、账户、笔迹或领取信息。

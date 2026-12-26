@@ -722,7 +722,7 @@ test('感恩盒帽 · 本人、已投其他作品、收稿中和公示后均不�
 function listedHat(place=1,extra={}){
   const [grade,coins,quantity]=place===1?['特等奖',5000,5]:place<=3?['一等奖',4000,10]:[place<=6?'二等奖':'三等奖',0,0];
   return gratitudeCard({mine:true,title:'我的作品',thanks:{...harvest,serverTime:harvest.resultsAt,
-    announced:true,place,grade,coins,quantity,ballot:'used',votes:3,...(quantity?{claimed:false}:{}),...extra}});
+    announced:true,place,grade,coins,quantity,ballot:'used',votes:3,...(place===1?{hatId:null}:{}),...(quantity?{claimed:false}:{}),...extra}});
 }
 test('感恩盒帽 · 三页获奖榜沿期次排列，退回列表保留页码，未列出奖品的档次没有领取按钮',async()=>{
   const {ids,requests,reply}=open('#gallery');
@@ -774,8 +774,47 @@ test('感恩盒帽 · 本人确认后才领取，核对画稿、票数、名次�
 test('感恩盒帽 · 不展示其他作者的领取记录，访客只能查看名次',async()=>{
   const {ids,reply,requests}=open('#gallery'),wrong={...listedHat(),mine:false,title:'豆豆的作品'};
   await reply({page:1,pages:1,mine:false,works:[wrong]});assert.match(ids.notice.textContent,/记录不符/);
-  ids.all.click();const work={...wrong,thanks:{...wrong.thanks,claimed:undefined}};
+  ids.all.click();const work={...wrong,thanks:{...wrong.thanks,claimed:undefined,hatId:undefined}};
+  await reply({page:1,pages:1,mine:false,works:[{...work,thanks:{...work.thanks,hatId:'thx_'+'5'.repeat(24)}}]});
+  assert.match(ids.notice.textContent,/记录不符/);ids.all.click();
   await reply({page:1,pages:1,mine:false,works:[work]});ids.grid.children[0].click();await reply({work});
-  assert.equal(ids.takeThanks.hidden,true);ids.takeThanks.click();ids.yes.click();assert.equal(requests.length,3);
+  assert.equal(ids.takeThanksHat.hidden,true);ids.takeThanksHat.click();
+  assert.equal(ids.takeThanks.hidden,true);ids.takeThanks.click();ids.yes.click();assert.equal(requests.length,4);
   assert.match(ids.thanksScore.textContent,/特等奖/);
+});
+
+test('感恩盒帽 · 作者刷新发帽日期，先核对本人画稿和背包，再去找自创帽',async()=>{
+  const {ids,reply,fail,adopted,host,owner,requests}=open('#gallery'),out=[];
+  host.postMessage=data=>out.push(data);
+  const early=listedHat(),time=harvest.hatAt;
+  await reply({page:1,pages:1,mine:false,works:[early]});
+  ids.grid.children[0].click();await reply({work:early});
+  assert.match(ids.thanksState.textContent,/2012.11.22/);
+  assert.equal(ids.takeThanksHat.textContent,'查看发放状态');ids.takeThanksHat.click();
+  assert.equal(requests.at(-1).body.action,'view');
+  const work=listedHat(1,{serverTime:time});
+  await reply({work});assert.equal(ids.takeThanksHat.textContent,'领取自创盒帽');
+  ids.takeThanksHat.click();assert.match(ids.checkNote.textContent,/纪念图样/);ids.no.click();
+  assert.equal(requests.length,3);
+  const get=()=>{ids.takeThanksHat.click();ids.yes.click();};get();
+  assert.deepEqual({...requests.at(-1).body},{action:'claimThanksHat',id:work.id,period:harvestStart,confirmed:true});
+  await fail();assert.equal(adopted.length,0);
+  const hatId='thx_'+'a'.repeat(24);
+  const receipt={id:work.id,period:harvestStart,claimedAt:time,station:owner.server,place:1,hatId};
+  const win=listedHat(1,{serverTime:time,hatId});
+  const cap=[hatId,work.hatName,0,'Infinity','thanks-v1'];
+  const profile={...owner,inventory:{caps:[cap],items:[]}};
+  const good={work:win,receipt,replayed:false,profile};
+  for(const change of [{receipt:{...receipt,claimedAt:time-1}},{receipt:{...receipt,hatId:'10353'}},
+    {work:{...win,hatName:'换一顶'}},{work:{...win,content:[]}},{work:listedHat(2,{hatId})},
+    {profile:{...profile,inventory:{caps:[cap,cap]}}},{profile:{...profile,inventory:{caps:[]}}},
+    {work:listedHat(1,{serverTime:time,hatId:'thx_bad'})},{work:listedHat(1,{serverTime:time,hatId,votes:6})}]){
+    get();await reply({...good,...change});assert.equal(adopted.length,0);assert.match(ids.notice.textContent,/记录不符/);
+  }
+  get();Object.assign(owner,profile);await reply({...good,replayed:true});assert.deepEqual(adopted,[profile]);
+  assert.match(ids.notice.textContent,/原收据/);assert.equal(ids.takeThanksHat.textContent,'去背包看盒帽');
+  assert.equal(ids.takeThanks.textContent,'领取权杖和盒币');
+  ids.takeThanksHat.click();ids.no.click();assert.equal(out.length,0);
+  ids.takeThanksHat.click();ids.yes.click();assert.equal(out.length,1);
+  assert.equal(out[0].rule,'thanksHat');assert.equal(out[0].destination,hatId);
 });

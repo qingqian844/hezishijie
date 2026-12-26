@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
-import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
+import {createApi} from '../server/api.mjs';
+import {createServer} from 'node:http';
+import {sceneActivity,activityApi,listenActivity} from './helpers/scene-activity.mjs';
 import {magicCount} from '../server/magic-catalog.mjs';
 import {thanksRound} from '../server/studio-thanks.mjs';
 import {review} from '../scripts/review-studio.mjs';
@@ -292,4 +294,165 @@ test('感恩盒帽 · SQLite 主动回滚时保留原错误，名次、盒币和
   assert.deepEqual(balance(a),[8000,5]);
   assert.deepEqual(a.act(prize(id)).receipt,result.receipt);assert.deepEqual(balance(a),[8000,5]);
   assert.equal(b.view(second).work.thanks.place,2);
+});
+
+const capRequest=(id,period=start)=>({action:'claimThanksHat',id,period,confirmed:true});
+test('感恩盒帽 · 22 日另领本人的手绘帽，跨期跨站只追加一顶，不改盒币、权杖和穿戴',async t=>{
+  const x=run(t),{a,b,c,move,approve,db,store}=x;
+  const id=approve(a,22),second=approve(b,29);
+  move(end);b.act(vote(id));a.act(vote(second));c.act(vote(id));move(resultsAt);
+  assert.equal(a.view(id).work.thanks.hatId,null);
+  assert.equal(b.view(id).work.thanks.hatId,undefined);
+  assert.equal(b.view(second).work.thanks.hatId,undefined);
+  const claim=capRequest(id);
+  move(hatAt-1);fails(()=>a.act(claim),'THANKS_WAIT');
+  move(hatAt);fails(()=>b.act(claim),'THANKS_ENTRY');fails(()=>b.act(capRequest(second)),'THANKS_HAT');
+  for(const changes of [{hatId:'10353'},{picture:[]},{hatName:'爱心烛焰'},{coins:1},{account:a.account},{place:1}])
+    fails(()=>a.act({...claim,...changes}),'FIELDS');
+  fails(()=>a.act({...claim,confirmed:false}),'THANKS_CONFIRM');
+  fails(()=>a.act(capRequest(id,hatAt)),'THANKS_ENTRY');
+  a.visit('book',8);fails(()=>a.act(claim),'SCENE');a.visit('paintingRoom',18);
+  assert.equal(a.profile().inventory.caps.length,0);
+  const req=await activityApi(t,x);
+  const both=await Promise.all([req(a,'paint/action',claim),req(a,'paint/action',claim)]);
+  assert.deepEqual(both.map(x=>x.replayed).sort(),[false,true]);
+  const {receipt:r,work}=both[0];
+  assert.deepEqual(r,both[1].receipt);
+  assert.match(r.hatId,/^thx_[0-9a-f]{24}$/);
+  assert.deepEqual(r,{id,period:start,place:1,hatId:work.thanks.hatId,claimedAt:hatAt,station:18});
+  assert.equal(work.thanks.claimed,false);
+  assert.equal(b.view(id).work.thanks.hatId,undefined);
+  assert.deepEqual(balance(a),[3000,0]);assert.equal(a.profile().outfit.hat,'default');
+  assert.deepEqual(a.profile().inventory.caps,[[r.hatId,'心意小花帽',0,'Infinity','thanks-v1']]);
+  assert.throws(()=>store.updateProfile(c.account,{outfit:{hat:r.hatId}}),{code:'ITEM_NOT_OWNED'});
+  assert.equal(store.updateProfile(a.account,{outfit:{hat:r.hatId}}).outfit.hat,r.hatId);
+  a.act(prize(id));assert.deepEqual(balance(a),[8000,5]);
+  a.visit('paintingRoom',7);move(hatAt+31*86400000);
+  const again=a.act(claim);assert.equal(again.replayed,true);assert.deepEqual(again.receipt,r);
+  assert.equal(again.profile.inventory.caps.length,1);assert.equal(again.profile.outfit.hat,r.hatId);
+  assert.equal(again.work.thanks.claimed,true);assert.deepEqual(balance(a),[8000,5]);
+  assert.deepEqual(db.prepare('pragma foreign_key_check').all(),[]);
+});
+
+test('感恩盒帽 · 两次获奖同名不同画，满包、暂停与中途回滚不留下半顶帽子',t=>{
+  let draining=false;
+  const {a,b,move,approve,db}=run(t,{isDeploymentDraining:()=>draining});
+  const id=approve(a,111),claim=()=>a.act(capRequest(id));
+  move(end);b.act(vote(id));move(resultsAt);a.act(prize(id));move(hatAt);
+  draining=true;fails(claim,'THANKS_PAUSE');draining=false;
+  const set=caps=>db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.caps',json(?)) WHERE account=?")
+    .run(JSON.stringify(caps),a.account);
+  set(Array.from({length:10000},(_,i)=>['sample-'+i,'试样',0,'Infinity']));
+  fails(claim,'THANKS_FULL');set([]);
+  db.exec("CREATE TRIGGER no_cap BEFORE UPDATE OF profile ON users BEGIN SELECT RAISE(ROLLBACK,'no cap'); END");
+  assert.throws(claim,/no cap/);assert.equal(db.prepare('SELECT count(*) n FROM studio_thanks_hats').get().n,0);
+  db.exec('DROP TRIGGER no_cap');assert.deepEqual(balance(a),[8000,5]);
+  const first=claim().receipt,secondId=approve(a,317);
+  move(thanksRound(hatAt).end);b.act(vote(secondId,hatAt));move(thanksRound(hatAt).hatAt);
+  const second=a.act(capRequest(secondId,hatAt)).receipt;
+  assert.notEqual(second.hatId,first.hatId);
+  const caps=a.profile().inventory.caps;assert.deepEqual(caps.map(x=>x[0]),[first.hatId,second.hatId]);
+  draining=true;assert.deepEqual(claim().receipt,first);assert.deepEqual(a.profile().inventory.caps,caps);
+});
+
+test('感恩盒帽 · 图样只含缩小后的像素，屏蔽双方显示纪念图，退回或撤回同步移除原图',async t=>{
+  const {a,b,c,move,approve,db,store,judge,now}=run(t);
+  const id=approve(a,75);
+  move(end);b.act(vote(id));move(hatAt);
+  const {hatId}=a.act(capRequest(id)).receipt;
+  const api=createApi({store,now,rateLimits:false}),http=createServer((req,res)=>api(req,res));
+  await listenActivity(http);t.after(()=>new Promise(done=>http.close(done)));
+  const path='/api/paint/hats/'+hatId+'.png',url='http://127.0.0.1:'+http.address().port;
+  const get=(p,tail=path,method='GET')=>fetch(url+tail,{method,headers:{Origin:url,...(p?{Cookie:'box_session='+p.context.token}:{})}});
+  const read=async(p,tail=path)=>{
+    const r=await get(p,tail);assert.equal(r.status,200);
+    assert.equal(r.headers.get('content-type'),'image/png');assert.match(r.headers.get('cache-control'),/no-store/);
+    assert.equal(r.headers.get('cross-origin-resource-policy'),'same-origin');
+    const data=Buffer.from(await r.arrayBuffer());
+    assert.equal(data.readUInt32BE(0),0x89504e47);assert.equal(data.readUInt32BE(16),248);assert.equal(data.readUInt32BE(20),192);
+    assert.equal(data.length,Number(r.headers.get('content-length')));return data;
+  };
+  assert.equal((await get()).status,401);assert.equal((await get(a,path+'?user=1')).status,400);
+  assert.equal((await get(a,path,'POST')).status,405);
+  assert.equal((await get(a,path.replace(hatId,'10353'))).status,404);
+  const original=await read(a),neutral=await read(a,path.replace(hatId,'thx_'+'1'.repeat(24)));
+  assert.deepEqual(original,await read(b));assert.notDeepEqual(neutral,original);
+  for(const [u,v] of [[a,b],[b,a]]){
+    db.prepare('INSERT INTO social_blocks(actor,target,created_at) VALUES(?,?,?)').run(u.account,v.account,now());
+    assert.deepEqual(await read(b),neutral);assert.deepEqual(await read(c),original);
+    db.prepare('DELETE FROM social_blocks WHERE actor=?').run(u.account);
+  }
+  assert.deepEqual(await read(b),original);
+  store.updateProfile(a.account,{outfit:{hat:hatId}});
+  assert.equal(a.withdraw(id).profile.outfit.hat,'default');
+  assert.deepEqual(await read(b),neutral);assert.deepEqual(await read(a),neutral);
+  const retired=a.profile().inventory.caps[0][0];
+  assert.notEqual(retired,hatId);assert.deepEqual(await read(b,path.replace(hatId,retired)),neutral);
+  assert.throws(()=>store.updateProfile(a.account,{outfit:{hat:hatId}}),{code:'ITEM_NOT_OWNED'});
+  store.updateProfile(a.account,{outfit:{hat:retired}});
+  const retry=a.withdraw(id);assert.equal(retry.replayed,true);assert.equal(retry.profile.outfit.hat,retired);
+  assert.equal(a.profile().inventory.caps[0][0],retired);
+  assert.equal(db.prepare('SELECT picture FROM studio_thanks_hats WHERE work_id=?').get(id).picture,null);
+  const another=approve(a,99);move(thanksRound(hatAt).end);b.act(vote(another,hatAt));move(thanksRound(hatAt).hatAt);
+  const second=a.act(capRequest(another,hatAt)).receipt.hatId;
+  assert.notDeepEqual(await read(c,path.replace(hatId,second)),neutral);
+  const before=store.updateProfile(a.account,{outfit:{hat:second}});
+  judge('reject',another);
+  const after=a.profile();
+  assert.equal(after.revision,before.revision+1);assert.equal(after.outfit.hat,'default');
+  assert.notEqual(after.inventory.caps[1][0],second);assert.equal(after.inventory.caps[0][0],retired);
+  assert.deepEqual(await read(a,path.replace(hatId,after.inventory.caps[1][0])),neutral);
+  assert.deepEqual(await read(c,path.replace(hatId,second)),neutral);
+  assert.equal(db.prepare('SELECT count(*) n FROM studio_thanks_hats WHERE picture IS NOT NULL').get().n,0);
+  assert.deepEqual(db.prepare('pragma foreign_key_check').all(),[]);
+});
+
+test('感恩盒帽 · 特等奖自创图样不进跳蚤市场，撤回后仍能戴自己的纪念帽',t=>{
+  const {store,a,b,move,approve,db}=run(t);
+  const id=approve(a,68);
+  move(end);b.act(vote(id));move(hatAt+12*3600000);
+  const {hatId}=a.act(capRequest(id)).receipt;
+  const owner=a.account;
+  const market=()=>{
+    store.savePosition(owner,{scene:'shichang01',server:1,visitOwner:owner});
+    return store.getFlea(owner,1).flea;
+  };
+  const sell=body=>store.fleaAction(owner,{zone:1,requestId:randomUUID(),expectedVersion:market().version,...body});
+  const {stall}=sell({action:'rent',slot:1});
+  const check=hatId=>{
+    assert.equal(market().sellable.some(row=>row.itemId===hatId),false);
+    assert.throws(()=>sell({action:'list',stallId:stall.stallId,category:'caps',itemId:hatId,quantity:1,unitPrice:100}),
+      {code:'FLEA_ITEM_UNAVAILABLE'});
+    assert.equal(a.profile().inventory.caps[0][0],hatId);
+    assert.equal(db.prepare('SELECT count(*) n FROM flea_listings').get().n,0);
+  };
+  check(hatId);a.visit('paintingRoom');a.withdraw(id);
+  const gift=a.profile().inventory.caps[0][0];
+  assert.notEqual(gift,hatId);check(gift);
+  assert.equal(store.updateProfile(owner,{outfit:{hat:gift}}).outfit.hat,gift);
+});
+
+test('感恩盒帽 · 摘帽写入失败时画稿、帽子、收据和展出状态一起回退',t=>{
+  const {a,b,db,move,approve,store,judge}=run(t);
+  const id=approve(a,182);move(end);b.act(vote(id));move(hatAt);
+  const {hatId}=a.act(capRequest(id)).receipt;
+  const orig=store.updateProfile(a.account,{outfit:{hat:hatId}});
+  const details=()=>db.prepare(`SELECT w.state,h.hat_id,h.receipt,length(h.picture) AS bytes FROM studio_thanks_hats h
+    JOIN studio_works w ON w.id=h.work_id WHERE h.work_id=?`).get(id);
+  const before=details();assert.ok(before.bytes>0);
+  db.exec("CREATE TRIGGER stop_remove BEFORE UPDATE OF profile ON users BEGIN SELECT RAISE(ROLLBACK,'keep original'); END");
+  for(const withdraw of [()=>a.withdraw(id),()=>judge('reject',id)]){
+    assert.throws(withdraw,/keep original/);
+    assert.deepEqual(details(),before);
+    assert.equal(a.profile().revision,orig.revision);
+    assert.equal(a.profile().outfit.hat,hatId);
+    assert.equal(a.view(id).work.thanks.hatId,hatId);
+  }
+  db.exec('DROP TRIGGER stop_remove');
+  const {profile}=a.withdraw(id);
+  const after=details();assert.equal(after.state,'withdrawn');assert.equal(after.bytes,null);
+  assert.notEqual(after.hat_id,hatId);assert.equal(after.receipt,before.receipt);
+  assert.equal(profile.inventory.caps[0][0],after.hat_id);
+  assert.equal(profile.outfit.hat,'default');
+  assert.equal(a.withdraw(id).profile.revision,profile.revision);
 });

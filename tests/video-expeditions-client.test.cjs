@@ -565,7 +565,8 @@ test('通关宝箱 · 实验楼、沙丘、地洞、神殿、星球与遗迹的�
  const book=await catalog();
  for(const id of [5,6,7,8,9,10]){
   const spec=book.expeditions.raids.find(r=>r.id===id),opt={scene:spec.scene,search:'?area='+id};
-  const {read}=await game(t,opt),mask=book.items.find(i=>i.itemId===spec.mask);
+  const {read,x}=await game(t,opt),mask=book.items.find(i=>i.itemId===spec.mask);
+  using isolated=x;
   for(const result of ['miss','won','complete']){
    const packet=read(),dto=packet.kunta;
    const held=result!=='miss',button=held?'查看面具':'面具去处';

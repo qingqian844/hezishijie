@@ -167,7 +167,12 @@ canvas{display:block;background:white;width:100%;height:auto}
 #thanksHint .row button{min-width:0;font-size:16px;padding-inline:3px}
 #thanksHelp{min-height:48px}
 #thanksState{white-space:pre-line;text-wrap:balance}
-#thanksPanel:has(#takeThanks:not([hidden])){gap:5px;padding:7px}
-#thanksPanel:has(#takeThanks:not([hidden])) #thanksState{font-size:15px;line-height:1.35}
-#after:has(#takeThanks:not([hidden])) #caption{font-size:16px;line-height:1.35}
-#after:has(#takeThanks:not([hidden])) button{padding-block:4px}
+#thanksPanel:has(:is(#takeThanks,#takeThanksHat):not([hidden])){gap:5px;padding:7px}
+#thanksPanel:has(:is(#takeThanks,#takeThanksHat):not([hidden])) #thanksState{font-size:15px;line-height:1.35}
+#after:has(:is(#takeThanks,#takeThanksHat):not([hidden])) #caption{font-size:16px;line-height:1.35}
+#after:has(:is(#takeThanks,#takeThanksHat):not([hidden])) button{padding-block:4px}
+
+#thanksPanel:has(#takeThanksHat:not([hidden])){gap:4px}
+#thanksPanel:has(#takeThanksHat:not([hidden])) button{font-size:17px}
+#takeThanksHat{background:linear-gradient(#fffbea,#ffb951);border-color:#a76421}
+#takeThanksHat:hover{background:linear-gradient(#ffffee,#ffdf74)}

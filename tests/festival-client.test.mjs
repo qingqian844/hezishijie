@@ -12,7 +12,7 @@ async function board(t){
   const result=()=>x.store.festivalAction(p.account,c.requests.at(-1).body,p.context);
   const tap=label=>{const b=c.btn(label);assert.ok(b,label+' Not Found');assert.ok(!b.disabled,label);b.click();return b;};
   const play=labels=>{for(const label of labels)tap(label);return tap('交给年年');};
-  return {...c,p,tap,result,play};
+  return {...c,p,tap,result,play,[Symbol.dispose]:x[Symbol.dispose]};
 }
 
 test('欢乐闹新年点选、撤回、错答、重做、翻篇和返回广场，不跳过步骤',async t=>{
@@ -36,7 +36,7 @@ test('欢乐闹新年重试仅核对原收据，角色切换、进度不同步�
   for(const patch of [r=>r.receipt.ticket=randomUUID(),r=>r.profile.inventory.items=[],
     r=>r.festival.chapters[0].steps[0].done=false,r=>r.festival.chapters[0].material.id='71000037',
     r=>r.festival.account='other',r=>r.receipt.selection=[3,3,3]]){
-    const c=await board(t);c.play(['红豆','小米','糯米']);
+    using c=await board(t);c.play(['红豆','小米','糯米']);
     const first=c.result();c.pending.shift().reject(Error('本机掉线'));await new Promise(r=>setImmediate(r));
     c.tap('核对收据');assert.equal(c.requests.at(-1).body.requestId,first.receipt.requestId);
     const retry=c.result();assert.ok(retry.replayed);patch(retry);await c.reply(retry);
