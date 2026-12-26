@@ -61,7 +61,15 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   const el=make('div',cls);el.append(...nodes);return el;
  }
  const strip=(...nodes)=>row('atButtons',...nodes);
- const blank=()=>{active=false;stamp++;data=draft=paper=unsure=null;};
+ let child=null;
+ const blank=()=>{active=false;stamp++;child?.close();child=data=draft=paper=unsure=null;};
+ function conversation(guest){
+  if(!here()||child||busy||!root.BoxArtistPosts)return;
+  stamp++;
+  const leavePosts=()=>{if(!here())return;child?.close();child=null;load();};
+  child=root.BoxArtistPosts.create({page,notice,profile,nonce,request,make,button,valid:here,back:leavePosts});
+  child.open(guest);
+ }
  const leave=()=>{blank();back();};
  const load=()=>fetchPage({action:'read'},home);
  const joined=()=>['pending','guest'].includes(data.mine?.state);
@@ -107,7 +115,8 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
    }
   }
   content.append(wall);
-  foot.append(text('atTip','本机重温 · 可以自荐，也可以推荐好友。'),
+  if(root.BoxArtistPosts)foot.append(action('talk','访谈问答',()=>conversation()));
+  foot.append(text('atTip',root.BoxArtistPosts?'本机三席':'本机重温 · 可以自荐，也可以推荐好友。'),
     strip(action('rules','参加办法',rules),main('join',joined()?'看我的报名':'我要自荐',()=>joined()?personal():begin())));
  }
  function rules(){
@@ -121,6 +130,7 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   const {content,foot}=show('lobby',tag(g)+(g.mine?' · 我':''),'本机嘉宾作品　·　'+data.skills[g.skill]);
   content.append(row('atPortrait',paint(g.art,tag(g)+'的画'),text('atQuote',data.introductions[g.intro])));
   foot.append(strip(action('gallery','回画廊',load)));
+  if(root.BoxArtistPosts)foot.append(main('ask',g.mine?'看本席提问':'向这位提问',()=>conversation(g)));
  }
  function drawing(){
   root.parent.postMessage({type:'box-world:journey-go',rule:'artistTalk',destination:'draw',

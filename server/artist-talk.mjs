@@ -1,6 +1,7 @@
 // 推推访谈第一期。本人从画室选已审核作品，同意后才交本机主持人选角。
 // 推荐只给当前好友一张邀请，主持人和观众均看不到推荐关系。
 import {createHash,randomUUID} from 'node:crypto';
+import {createArtistPosts} from './artist-posts.mjs';
 import {ApiError} from './auth.mjs';
 import {checkDrawing} from './studio-sketches.mjs';
 
@@ -207,5 +208,6 @@ export function createArtistTalk({db,transaction,requireProfile,getLiveActor,now
       return {artists:board(),receipt,replayed:false};
     });
   }
-  return {artistTalkAction};
+  const posts=createArtistPosts({db,transaction,requireProfile,getLiveActor,now,isDeploymentDraining,assertCanSpeak});
+  return {artistTalkAction,...posts};
 }

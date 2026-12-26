@@ -2011,3 +2011,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 写操作传本人 version、confirmed=true 与 requestId（小写 UUID 或 32 位小写十六进制）。recommend 传当前好友关系 link、核对的盒名 friend、skill（0 至 3）、via（teacher 或 push）。同一好友关系各方向只能发一次。decline 由收件人婉拒，cancel 由发件人收回，均传 id。删除好友会关闭未用邀请，重新加回不能重用旧信。
 - apply 传本人画室 work、via、skill、intro（0 至 3）、publish=true 和 invite（自荐为 null，接受推荐时填推荐信 id）。withdraw 仅可撤回本人候选或退出席位，传报名 id。artist_readers、artist_invitations、artist_visits、artist_actions 保存本人版本、邀请、报名和回单。笔迹只在 studio_works 保存。撤画或变更原始内容后关闭关联报名并释放席位。写操作和回单同一事务，同单重试返回原 receipt、replayed 和记有最新版本的 artists。
 - 主持人在本机运行 `node scripts/review-artist-talk.mjs <本机存档> list`。把 list 换成 `preview <报名号> <新文件.svg>` 可以在站点外预览画稿，终端显示选定的特长和介绍。改成 `select <报名号>` 或 `decline <报名号>` 作一次评定。按空缺顺序安排 1 到 3 号席。满员时保留待选报名，不替换当前嘉宾。
+
+### 推推访谈室点名提问（第 648 批）
+
+- `POST /api/tuitui/artist-posts/action` 传当前 owner、server、scene 和 action。read 另传 tab（all、open、mine、guest）和正整数 page，guest 分页再传当次入选的 guest 报名号。每页三条。thread 传问题 id 读公开问答和本人的回答权限，note 传留言 id 查看本人进度。账号、画室编号、审核中内容不向其他读者公布。公开页先过滤读者、提问人、嘉宾三者间的双向屏蔽。
+- 写操作传本人留言的 version、confirmed=true、requestId（小写 UUID 或 32 位小写十六进制）。ask 传 guest，answer 传问题号 thread，均须 text 和 publish=true。每条一行、至多 200 个字符，点名另存。只能采访其他人，同一画家当前只能收到本人同一原文一次。同一问题最多一份待审或公开回答。withdraw 传本人留言 id。响应含 talk、receipt 和 replayed。同单重试返回原回单和最新状态，不重新发布。
+- artist_writers 保存听众编号和版本，artist_posts 记录当次报名、座号、发言时的小记者身份、所属问题、正文和审核状态。artist_post_actions 记录请求摘要与回单。撤回问题同时清掉未结束的回答。退出访谈、撤画同步关闭对应问答，不转交新嘉宾。
+- 本机审阅运行 `node scripts/review-artist-posts.mjs <本机存档> list`。改为 `preview <待审号> <新文件.txt>` 可在站点外检查内容，回复预览同时带原问题。改为 `approve <待审号>` 或 `reject <待审号>` 处理一次。关联提问或嘉宾已经失效时不能再批准。

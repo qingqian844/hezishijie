@@ -1,0 +1,31 @@
+/* 问答沿用画廊的信纸和侧栏，长问题与回答可以分别滚动。 */
+#tuitui .apRail #post-gallery{background:linear-gradient(#d3ffff,#86d2d4);color:#203e5b}
+.apBubble{width:63px;height:41px;border:3px solid #723a39;background:radial-gradient(circle,#8a4653 3px,transparent 4px) center/16px 100%,
+  linear-gradient(#fffddc,#f7be65);box-shadow:0 3px #30215880;border-radius:47%;position:relative;margin:6px 0 11px;transform:rotate(-9deg)}
+.apBubble:after{content:'';position:absolute;left:12px;bottom:-9px;width:12px;height:12px;background:#fac970;border:solid #723a39;
+ border-width:0 0 3px 3px;transform:skew(-26deg) rotate(-20deg)}
+#tuitui .apSheet{gap:7px;min-height:410px}
+#tuitui .apSheet .atMain{padding:0;gap:9px;min-width:0;min-height:235px}
+#tuitui .apSheet .atFoot{gap:9px}
+#tuitui .apSheet button{padding-inline:13px}
+#tuitui .apSheet .apRow{text-align:left;width:100%;display:grid;gap:3px;min-height:68px;min-width:0;
+ border-color:#b9834e;box-shadow:0 2px #bc8654;background:linear-gradient(#fffef3,#ffedc8);font-weight:600}
+#tuitui .apSheet .apRow:hover{background:#e2ffed;border-color:#2b7d7c}
+.apLine,.apGuest{display:flex;align-items:center;gap:10px;color:#254d65}
+.apLine b,.apGuest b{margin-right:auto}
+.apLine b{font-size:16px}.apLine span{padding:2px 10px;border-radius:14px;color:white;background:#28645e;font-size:14px}
+.apLineText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#60394a;font-size:17px}
+.apGuest{padding:8px 14px;background:#e8f4e4;border:2px dashed #84b49d;border-radius:15px}
+.apWords{color:#493659;box-shadow:inset 0 0 0 2px #d7aa6b;background:#fff6dc;padding:9px 15px;border-radius:13px;
+ overflow:auto;min-height:77px;max-height:118px;overflow-wrap:anywhere;line-height:1.45;text-align:left}
+.apWords:only-child{max-height:226px}
+.apWords+.apWords{background:#e4f5ec;box-shadow:inset 0 0 0 2px #84b49d}
+.apWords b{font-size:16px;color:#2f655e}
+#tuitui .apText{margin:2px 0 0;white-space:pre-wrap;font-size:18px;line-height:1.5}
+.apHints{display:grid;gap:7px}
+#tuitui .apHints button{min-height:40px;font-size:16px;padding-block:3px;color:#604255}
+#tuitui .apInput{display:block;resize:none;padding:9px 12px;min-height:76px;border:2px solid #9e754f;
+ width:100%;color:#513c42;background:#fffefa;border-radius:12px;font:600 18px/1.45 'PingFang SC','Microsoft YaHei',sans-serif}
+@media (max-width:800px){.apGuest,.apLine{flex-wrap:wrap}
+ .apSheet .apRow{grid-template-columns:minmax(0,1fr)}
+ .apLineText{white-space:normal;overflow-wrap:anywhere}}
