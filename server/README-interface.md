@@ -1976,3 +1976,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 复用 `POST /api/postal/send` 的 recipient、text、requestId 和 version。寄卡额外传 `greeting`（family、teacher、classmate、friend）、当前 server 和 `confirmed: true`。这些值只标记卡面，不登记现实身份。确认投递须位于当前站的邮局，收件人须为双方未屏蔽的好友。正文最多 120 个 Unicode 码点。
 - 信件、回执、称呼和未读版本在同一事务内保存。`postal_greetings` 仅以信件编号关联称呼。普通信、卡片、食材包裹共用寄信次数和投递编号，旧库不改写信件。用同一编号换称呼、内容、收件人、站台或信件种类会拒绝。卡片与食材均不替代 1027 的普通信。
 - 卡片的列表、正文、已读回执均在信件上带 greeting，投递回信的 postalSend 也带相同值。沿用邮局文字审核、收件和撤回通知，未读提示不附卡面或正文。
+
+### 周末活动答题本（第 643 批）
+
+- `GET /api/weekends` 不接收查询参数。当前会话须在本人档案所示站台和公共场景。场地为妞妞小庄 `5`、火焰山 `volcano` 或巴拉布城东 `4`。返回 `weekend`，内含 account、server、scene、本人的三场进度 program 及当前场次 current。读取不写记录，不启动计时。
+- `POST /api/weekends/answer` 只接受 owner、server、scene、turn、question、choice 和 requestId。owner 必须是本人，turn 为这一场已交次数，question 必须等于 current.next，choice 为 0 到 2 的整数。三者都从零开始。服务端从本人的答题顺序重建待答队列，拒绝已试的选项、跳题、重用旧进度或在其他地点提交。
+- `weekend_answers` 按账号、场地、次数保存选择、站台与时间。每人每题最多三个不同选择。请求号使用小写 UUID 或 32 位小写十六进制。同号同内容重试返回原 receipt、replayed 和最新进度，修改字段或仅改写连字符会冲突。跨站可以续答，不能在新站重放旧站的提交。
+- current.note 按题号排列，未轮到的题为 null。未答对时最多返回提示和已试选项，答对之后才给答案及讲解。first 只统计首轮，solved 包含订正。current.done 按顺序列出本人的选择。三地答题与知识抢答榜分开保存，不写入货币和背包。自由练习只用本场已答对的笔记，不调用写接口。

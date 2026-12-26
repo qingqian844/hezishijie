@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+ <title>辅导员周末活动</title>
+ <link rel="stylesheet" href="weekends.css?v=video-643">
+ <script defer src="weekends.js?v=video-643"></script>
+</head>
+<body>
+ <main id="board">
+  <header>
+   <h1>快乐周末</h1>
+   <nav id="program" aria-label="换个活动场地"></nav>
+  </header>
+  <div class="sheets">
+   <aside>
+    <p id="stage">辅导员活动</p>
+    <div class="sketch" aria-hidden="true"></div>
+    <h2 id="title">周末问答</h2>
+    <p id="host"></p><p id="past"></p>
+    <p id="info">原场次回顾<br>本机新编题，可在各站重温</p>
+   </aside>
+   <section>
+    <div id="stamp"></div>
+    <div id="desk" aria-live="polite" aria-atomic="true" tabindex="-1">正在翻开答题本……</div>
+    <div id="tools"></div>
+   </section>
+  </div>
+  <footer><span id="tip" role="status">站台连接后会自动翻到上一次答题处。</span><button id="leave" type="button">回到场景</button></footer>
+ </main>
+</body>
+</html>

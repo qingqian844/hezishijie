@@ -3073,3 +3073,37 @@ test('感恩卡 · 仅十一月目录可打开草稿，不接受收件人、正�
   assert.deepEqual(log,[['greeting']]);assert.equal(e.requests.length,0);send();
   assert.equal(log.length,1);
 });
+
+test('周末活动 · 盒报只允许十一月三处会场，不传答案和身份',async()=>{
+  for(const [from,place]of [['book','5'],['5','volcano'],['volcano','4']]){
+    const {e,scope,frame}=sagaRoute(archiveSrc,from);
+    e.ctx.BoxScenes.scenes[place]={};
+    const data={type:'box-world:news-weekend',issue:'20121128',place,
+      target:{account:e.serverProfile.account,server:3,scene:from}};
+    const send=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+      origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
+    for(const bad of [{place:'home'},{issue:'28'},{place:5},{choice:1},{match:'pollen'},{intent:'write'},
+      {target:{...data.target,server:1}},{target:{...data.target,account:'nobody'}}])send(bad);
+    send({},{source:{}});send({},{origin:'null'});
+    frame.setAttribute('src',archiveSrc+'#other');send();
+    assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+    frame.setAttribute('src',archiveSrc);send();
+    await e.loadAssets();e.tick(8000);await flush();
+    assert.equal(e.ctx.BoxScenes.current,place);
+    assert.ok(e.requests.every(r=>!r.path.includes('weekends')));
+  }
+});
+
+test('周末活动 · 只从本人的会场跳到另一处，离开时关闭答题页',async()=>{
+  const page=source.match(/const weekendPage='([^']+)'/)[1];
+  const {e,scope,frame,send}=sagaRoute(page,'5','weekends');
+  let closed=0;frame.contentWindow.BoxWeekends={close(){closed++;}};
+  send('5');send('home');send('book');send('volcano',{scene:'4'});send('4',{server:1});
+  send('4',{account:'another'});send('4',{},{origin:'null'});send('4',{},{source:{}});
+  assert.equal(scope.frame(),frame);assert.equal(closed,0);
+  send('volcano');await e.loadAssets();e.tick(8000);await flush();
+  assert.equal(e.ctx.BoxScenes.current,'volcano');assert.equal(closed,1);
+  for(const x of [sagaRoute(page,'home','weekends'),sagaRoute(page+'#past','5','weekends')]){
+    x.send('volcano');assert.equal(x.scope.frame(),x.frame);
+  }
+});

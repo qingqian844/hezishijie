@@ -48,6 +48,17 @@
       });
     }
   }
+  const weekends=document.getElementById('newsWeekends');
+  if(weekends&&target){
+    weekends.hidden=false;
+    for(const [id,place] of [['newsRiddles','5'],['newsHearts','volcano'],['newsIce','4']]){
+      document.getElementById(id)?.addEventListener('click',()=>{
+        if(reader.hidden&&!weekends.hidden)host.postMessage({
+          type:'box-world:news-weekend',issue:'20121128',place,target
+        },location.origin);
+      });
+    }
+  }
   const seeds=document.getElementById('newsSeeds');
   if(seeds&&target){
     seeds.hidden=false;
