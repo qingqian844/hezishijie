@@ -111,9 +111,55 @@
      row.sports!==undefined&&(!validTrainingReceipt(row)||typeof result.replayed!=='boolean'))
    throw Error('训练回执与本次训练不符，请重新读取车库。');
  }
+ function taskPaid(log,task){
+  return log.claimed.find(row=>row.taskId===task.id);
+ }
+ function verifyStars(garage){
+  const log=garage?.tasks;
+  if(!log)return;
+  const cards=log.stars;
+  const bad=()=>{throw Error('小车任务进度需要重新核对。');};
+  if(garage.readOnly||!Array.isArray(cards)||cards.length!==2||!Array.isArray(log.claimed))bad();
+  const ids=['garage-first-output','garage-energy-output','garage-collect-five'];
+  const unlocked=ids.every((id,i)=>log.claimed[i]?.taskId===id&&log.claimed[i].receiptId&&
+   Number.isSafeInteger(log.claimed[i].claimedAt))&&new Set(log.claimed.slice(0,3).map(r=>r.receiptId)).size===3;
+  for(let i=0;i<2;i++){
+   const step=cards[i],id=i?'garage-collect-ten':'garage-collect-five';
+   if(step?.star!==i+1||step.id!==id||step.target!==5*(i+1)||
+      !Number.isSafeInteger(step.progress)||step.progress<0||step.progress>step.target||
+      step.reward?.energy!==200*(i+1)||step.reward.garageXp!==20*(i+1)||step.reward.wrenches!==3*(i+1))bad();
+   const receipt=taskPaid(log,step),open=i?unlocked&&cards[0].status==='claimed':log.active?.id===id;
+   if(receipt){
+    if(typeof receipt.receiptId!=='string'||!receipt.receiptId||!Number.isSafeInteger(receipt.claimedAt)||
+       step.status!=='claimed'||step.progress!==step.target||log.active||
+       i&&(!open||receipt.firstReceipt!==taskPaid(log,cards[0]).receiptId||
+          ['server','energy','xp','wrenches'].some(k=>!Number.isSafeInteger(receipt[k])||receipt[k]<0)))bad();
+   }else if(step.status!==(!open?'locked':step.progress===step.target?'ready':'active')||
+      !open&&step.progress!==0||!i&&open&&step.progress!==log.active.progress)bad();
+  }
+ }
+ function checkTask(result,body){
+  if(!['claimStarTask','claimTask'].includes(body.action))return;
+  const task=body.action==='claimStarTask'?state?.tasks?.stars[1]:state?.tasks?.active;
+  const g=result?.garage,r=result?.taskReceipt;
+  verifyStars(g);
+  const row=task&&g?.tasks&&taskPaid(g.tasks,task);
+  const bad=()=>{throw Error('未能核对小车奖励，请刷新进度。');};
+  if(!task||!row||task.id!==body.taskId||g.owner?.account!==profile.account||r?.taskId!==task.id||
+     !row.receiptId||row.receiptId!==r.receiptId||r.claimedAt!==row.claimedAt||r.name!==task.name||
+     ['energy','garageXp','wrenches'].some(k=>r.reward?.[k]!==task.reward[k]))bad();
+  if(body.action==='claimStarTask'){
+   if(typeof result.replayed!=='boolean'||r.firstReceipt!==body.firstReceipt||!Number.isSafeInteger(r.server)||
+      !result.replayed&&r.server!==body.server||['energy','xp','wrenches','firstReceipt','server'].some(k=>r[k]!==row[k]))bad();
+   for(const [key,value]of [['energy','energy'],['xp','garageXp'],['wrenches','wrenches']]){
+    if(!Number.isSafeInteger(r[key])||r[key]<0||!result.replayed&&r[key]+task.reward[value]!==g[key])bad();
+   }
+  }
+ }
  function adoptGarage(result,owner,ownerToken){
   if(ownerToken!==ownerVersion||owner!==targetOwner())return false;
   if(result.garage?.owner?.account!==owner||result.garage.readOnly!==(owner!==profile.account)||result.readOnly!==result.garage.readOnly)throw Error('车库房主资料无效，请重新读取');
+  verifyStars(result.garage);
   const clock=result.garage.newCar;
   if(clock!==undefined&&(result.readOnly||!Number.isSafeInteger(clock?.startedAt)||!Number.isSafeInteger(clock.readyAt)||
      ![60000,1200000].includes(clock.readyAt-clock.startedAt)))throw Error('新车时间无效，请重新读取车库。');
@@ -158,13 +204,20 @@
  }
  async function action(body){
   syncOwner();if(busy||readOnly())return null;busy=true;writeOwner=targetOwner();readVersion++;errorText='';render();const token=++writeVersion,account=profile.account,view=revision,ownerToken=ownerVersion,owner=writeOwner;
-  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkRetirement(result,body);checkParking(result,body);checkSnow(result,body);checkRanks(result,body);checkEvening(result,body);checkMeetHat(result,body);checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkStation(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(['claimEvening','claimMeetHat'].includes(body.action)&&mode==='meet'){meetBook=result.heroMeet;confirmMeet=false;}if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(['rankVisibility','flowerVisibility'].includes(body.action)&&mode==='ranks'){rankBook=result.ranks;askingRanks=false;flowerTab=body.action==='flowerVisibility';}if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
-  catch(err){if(token===writeVersion&&account===profile.account&&ownerToken===ownerVersion&&owner===targetOwner())error(err);return null;}
+  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkTask(result,body);checkRetirement(result,body);checkParking(result,body);checkSnow(result,body);checkRanks(result,body);checkEvening(result,body);checkMeetHat(result,body);checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkStation(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(['claimEvening','claimMeetHat'].includes(body.action)&&mode==='meet'){meetBook=result.heroMeet;confirmMeet=false;}if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(['rankVisibility','flowerVisibility'].includes(body.action)&&mode==='ranks'){rankBook=result.ranks;askingRanks=false;flowerTab=body.action==='flowerVisibility';}if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
+  catch(err){
+   if(token===writeVersion&&account===profile.account&&ownerToken===ownerVersion&&owner===targetOwner()){
+    const uncertain=mode==='tasks'&&['claimStarTask','claimTask'].includes(body.action)&&(!err?.status||err.status>=500);
+    error(uncertain?Error('还没确认奖励，请点右上角「刷新进度」核对。'):err);
+   }
+   return null;
+  }
   finally{if(token===writeVersion){busy=false;render();if(!layer)syncLot();if(queuedRead){queuedRead=false;if(layer)reload();}}}
  }
  function close(){snowOrder=null;retirement=null;bayOrder=null;bayNotice='';trainingQuote=null;rankBook=null;askingRanks=false;flowerTab=false;meetBook=null;confirmMeet=false;meetTotal=false;coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
  function mount(next,title){
   clearLot();production=null;
+  if(next!=='tasks'){starConfirm=false;taskReceipt=null;}
   if(next!=='tune')snowOrder=null;
   if(next!=='retire')retirement=null;
   if(next!=='parking')bayOrder=null;
@@ -468,10 +521,15 @@
     hint.textContent='小红花';
     ranking.title='小车神和小红花排行榜';
    }
-   const task=state.tasks?.active;
-   if(task){
-    const entry=pin('garage-floor-task','小车任务：'+task.name,openTasks);
-    entry.append(prop('task'),make('b','',task.ready?'领奖':'任务'));entry.dataset.ready=String(task.ready);
+   const log=state.tasks;
+   if(log){
+    const base=log.active?.source&&log.active;
+    const entry=pin('garage-floor-task',base?'小车任务：'+base.name:'小车任务：入门',()=>openTasks(0));
+    entry.append(prop('checklist'),make('b','',base?.ready?'领奖':'任务'));entry.dataset.ready=String(!!base?.ready);
+    const ready=log.stars.some(s=>s.status==='ready');
+    const stars=pin('garage-floor-task garage-floor-stars','小车任务：星级任务',()=>openTasks('stars'));
+    stars.append(prop('checklist'),make('i','','★'),make('b','',ready?'领奖':'星级'));
+    stars.dataset.ready=String(ready);
    }
    if(root.BoxGarageWorkshop?.openMarket){
     const market=pin('garage-floor-market','车库市场',()=>root.BoxGarageWorkshop.openMarket());
@@ -605,9 +663,10 @@
    panel.append(rack);
    if(state.tire)panel.append(deviceAction(state.tire,true,true));
   }
-  if(state?.tasks?.active){
-   const t=state.tasks.active,entry=button('garage-growth-task-entry',t.name+' '+t.progress+'/'+t.target,openTasks);
-   entry.dataset.ready=String(t.ready);entry.append(prop('task','garage-task-entry-art'));panel.append(entry);
+  const nextTask=state?.tasks?.active||state?.tasks?.stars.find(row=>row.status!=='claimed');
+  if(nextTask){
+   const t=nextTask,entry=button('garage-growth-task-entry',t.name+' '+t.progress+'/'+t.target,openTasks);
+   entry.dataset.ready=String(!!t.ready||t.status==='ready');entry.append(prop('task','garage-task-entry-art'));panel.append(entry);
   }
   if(state?.equipment||state?.tire)startClock();
   productionReceipt();
@@ -1998,27 +2057,113 @@
   syncOwner();if(readOnly()||viewBusy())return false;
   mount('equipment','车库设备');reload();return true;
  }
- function taskRewards(reward){
+ function taskRewards(reward,stars=false){
   const list=make('div','garage-growth-task-rewards');
   const energy=['energy','能量','energy'],xp=['garageXp','车库经验','xp'],wrench=['wrenches','扳手','wrench'];
-  const order=state?.tasks?.active?.target===5?[energy,wrench,xp]:[energy,xp,wrench];
+  const order=stars?[energy,wrench,xp]:[energy,xp,wrench];
   for(const [key,label,id] of order){
    const item=make('div','garage-growth-task-reward');
    item.append(prop(id,'garage-growth-reward-icon garage-growth-reward-'+key),make('span','',label+' ×'+actual(reward?.[key])));list.append(item);
   }
   return list;
  }
- function tasks(){
-  header('小车任务');hud();const sheet=make('div','garage-growth-task-sheet'),current=state?.tasks?.active;
-  if(!state)sheet.append(make('p','','正在读取小车任务……'));
-  else if(!current){sheet.append(make('h3','garage-growth-task-name','已完成小车任务'),make('p','garage-growth-task-finished','三个小车任务已完成。继续照料设备、训练你的小车吧！'));}
-  else{
-   sheet.append(make('h3','garage-growth-task-name',current.name),make('p','garage-growth-task-description',current.description));
-   const objective=make('div','garage-growth-task-objective');objective.append(prop(current.source==='ordinaryTire'?'tire':current.source==='simpleToolbox'?'toolbox':'energy','garage-growth-task-symbol'),make('strong','',current.objective),make('p','garage-growth-task-progress',current.ready?'已完成':current.progress+'/'+current.target));sheet.append(objective,make('h4','garage-growth-task-reward-title','任务奖励'),taskRewards(current.reward));
-   const claim=button('garage-growth-task-claim','完成任务',()=>action({action:'claimTask',taskId:current.id}),!current.ready);sheet.append(claim);
+ let taskPage=null,starConfirm=false,checkingTasks=null;
+ async function refreshTasks(){
+  if(checkingTasks===revision||viewBusy())return;
+  const view=revision;
+  taskReceipt=null;starConfirm=false;errorText='';checkingTasks=view;render();
+  try{await reload();}
+  finally{if(checkingTasks===view){checkingTasks=null;if(revision===view)render();}}
+ }
+ function turnTask(page){
+  if(viewBusy()||readOnly()||errorText)return;
+  taskPage=page;taskReceipt=null;starConfirm=false;render();
+ }
+ function taskTabs(log,page){
+  const tabs=make('nav','garage-task-tabs');
+  tabs.setAttribute('aria-label','选择小车任务');
+  const tags=['入门任务','1星','2星'];
+  tags.forEach((name,i)=>{
+   const b=button('garage-task-tab',name,()=>turnTask(i),!!errorText);
+   const s=i?log.stars[i-1].status:log.active?.source?(log.active.ready?'ready':'active'):'claimed';
+   b.dataset.status=s;b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',String(i===page));
+   b.title=['入门任务','一星任务','二星任务'][i]+' · '+({locked:'未开启',active:'进行中',ready:'可领奖',claimed:'已完成'})[s];
+   tabs.append(b);
+  });
+  panel.append(tabs);
+ }
+ function starControls(sheet,log,step){
+  const second=step.star===2,label=second?'二星':'一星';
+  if(step.status==='locked'){
+   const prior=log.stars[0].status==='locked'?0:1;
+   sheet.append(button('garage-growth-task-claim',prior?'先完成一星':'先完成入门任务',()=>turnTask(prior),!!errorText));
+   return;
   }
-  if(taskReceipt)sheet.append(make('p','garage-growth-task-receipt',taskReceipt.name+'奖励已到账：能量+'+taskReceipt.reward.energy+'，车库经验+'+taskReceipt.reward.garageXp+'，扳手+'+taskReceipt.reward.wrenches));
-  panel.append(sheet,button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),button('garage-growth-task-equipment','前往设备',()=>mount('equipment','车库设备')),status());
+  if(step.status==='claimed'){
+   const line=make('p','garage-task-paid',label+'奖励已到账');
+   line.setAttribute('role','status');sheet.append(line);
+   if(!second)sheet.append(button('garage-task-next','查看二星',()=>turnTask(2),!!errorText));
+   return;
+  }
+  if(!atOwnGarage()){
+   sheet.append(make('p','garage-task-paid','回到自己的车库再领奖。'));return;
+  }
+  if(!second){
+   sheet.append(button('garage-growth-task-claim','完成任务',()=>action({action:'claimTask',taskId:step.id}),
+    step.status!=='ready'||!!errorText));
+  }else if(!starConfirm){
+   sheet.append(button('garage-growth-task-claim','领取二星奖励',()=>{starConfirm=true;render();},
+    step.status!=='ready'||!!errorText));
+  }else{
+   const firstReceipt=taskPaid(log,log.stars[0]).receiptId,server=profile.server;
+   sheet.append(button('garage-task-next','再想想',()=>turnTask(2),!!errorText),
+    button('garage-growth-task-claim','确认领取',()=>{
+     if(server!==root.BoxAPI.getProfile().server||!atOwnGarage()||step!==state?.tasks?.stars[1])return;
+     starConfirm=false;
+     action({action:'claimStarTask',taskId:step.id,server,firstReceipt,confirmed:true});
+    },step.status!=='ready'||!!errorText));
+  }
+ }
+ function tasks(){
+  header('小车任务');hud();panel.querySelector('.garage-growth-close').setAttribute('aria-label','关闭');
+  const sheet=make('div','garage-growth-task-sheet'),log=state?.tasks;
+  if(!log||checkingTasks===revision){
+   const loading=make('p','garage-task-read','正在读取小车任务……');
+   loading.setAttribute('role','status');sheet.append(loading);
+  }
+  else{
+   const basic=log.active?.source&&log.active;
+   const page=taskPage===0||taskPage===null&&basic?0:
+    taskPage===1||taskPage===2?taskPage:log.stars[0].status==='claimed'?2:1;
+   const current=page?log.stars[page-1]:basic;
+   taskTabs(log,page);
+   if(!current){
+    sheet.append(make('h3','garage-growth-task-name','入门任务已完成'));
+    for(const t of catalog.tasks.slice(0,2)){
+     const slip=make('div','garage-task-slip');
+     slip.append(make('strong','',t.name+' · 已领取'),taskRewards(t.reward));sheet.append(slip);
+    }
+    sheet.append(button('garage-growth-task-claim','查看星级任务',()=>turnTask(log.stars[0].status==='claimed'?2:1),!!errorText));
+   }else{
+    sheet.append(make('h3','garage-growth-task-name',current.name),make('p','garage-growth-task-description',current.description));
+    if(page===2)sheet.append(make('span','garage-task-local','二星目标和奖励为本机设定'));
+    const card=make('div','garage-growth-task-objective');
+    const key=current.source==='ordinaryTire'?'tire':current.source==='simpleToolbox'?'toolbox':'energy';
+    const progress=current.status==='locked'?'未开启':current.ready?'已完成':current.progress+'/'+current.target;
+    card.append(prop(key,'garage-growth-task-symbol'),make('strong','',current.objective),make('p','garage-growth-task-progress',progress));
+    sheet.append(card,make('h4','garage-growth-task-reward-title',starConfirm?'确认领取以下奖励？':'任务奖励'),taskRewards(current.reward,!!page));
+    if(page)starControls(sheet,log,current);
+    else sheet.append(button('garage-growth-task-claim','完成任务',()=>action({action:'claimTask',taskId:current.id}),!current.ready));
+   }
+  }
+  if(taskReceipt&&!errorText&&!viewBusy()){
+   const r=taskReceipt.reward;
+   const notice=make('p','garage-growth-task-receipt',taskReceipt.name+'奖励已到账：能量+'+r.energy+'，车库经验+'+r.garageXp+'，扳手+'+r.wrenches);
+   notice.setAttribute('role','status');panel.append(notice);
+  }
+  panel.append(sheet,button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),
+   button('garage-growth-task-equipment','前往设备',()=>mount('equipment','车库设备')),
+   button('garage-task-refresh','刷新进度',refreshTasks,checkingTasks===revision),status());
  }
  function showLevelUp(){
   if(!levelUp||!panel)return;for(const child of panel.children)child.inert=true;
@@ -3139,7 +3284,11 @@
   reload();
  }
  function openRaceGuide(){syncOwner();if(readOnly())return false;mount('raceGuide','小车比赛');reload();}
- function openTasks(){syncOwner();if(readOnly())return false;mount('tasks','小车任务');reload();}
+ function openTasks(page=null){
+  syncOwner();if(readOnly()||viewBusy())return false;
+  taskPage=page===0?0:page==='stars'?'stars':null;
+  taskReceipt=null;starConfirm=false;mount('tasks','小车任务');reload();
+ }
  function onProfile(value){if(!value?.account)return;if(profile.account&&value.account!==profile.account){writeVersion++;readVersion++;ownerVersion++;viewOwner=String(value.account);busy=false;queuedRead=false;state=null;catalog=null;selected='';errorText='';clockOffset=0;raceDemoDone=false;close();profile=value;return;}if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;if((counter||mode==='joint'||mode==='pending'||mode==='heroes'||mode==='rally'||mode==='challenge'||mode==='race'&&['rally','challenge'].includes(state?.race?.mode))&&value.server!==profile.server){writeVersion++;busy=false;close();}
   const refresh=profile.coins!==value.coins||profile.name!==value.name;
   profile=value;

@@ -1872,3 +1872,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/kunta/tasks` 从自己的隐卫道场读取 account、server、scene、enrolled、revision、orders 和三张 steps。逐项返回 id、orders、status 和 started、finished、claimed 三个时间戳。未发生的时间为 null。未登记可看锁定的三关，登记后依次为 locked、available、active、ready、claimed。打开或刷新不会自动接取。
 - `POST /api/kunta/action` 的 startDojoTask、claimDojoTask 只接收 action、owner、server、scene、stage、confirmed、expectedRevision、requestId。scene 必须为 meditationRoom，stage 为整数 1 至 3，confirmed 必须为 true。核对当前登录者、实时房主和站台、存档位置、隐卫版本和前一关领奖记录。新操作遵循原忙碌与暂停写入限制。
 - 在 kunta_events 内按人、阶段和关卡记录 dojo-task-start、dojo-task-goal、dojo-task-claim。中间记录引用原 practice、tower 或 dojo 训练的结算，不接受客户端报告完成。领奖在同一事务更新密令余额、关卡和 kunta_actions。taskReceipt 含 action、stage、server、requestId、at、revision、before、added、after，接取时 added 为 0。响应附上 tasks 和 replayed，原请求重试保留原收据并重读当前进度。客户端核实本人、站台、版本、关卡时间和密令差额后才显示结果。
+
+### 跑跑车库星级任务（第 626 批）
+
+- `GET /api/garage` 的本人视图保留 tasks.active、completed 和 claimed。completed 沿用前三项任务的含义。新增 tasks.stars，分别给出两张任务的 star、id、name、objective、target、reward、progress 与 status。状态有 locked、active、ready、claimed。访客不返回 tasks。
+- `POST /api/garage/action` 继续用 claimTask 和任务编号 garage-collect-five 领一星。二星使用 claimStarTask，只接受 action、taskId（garage-collect-ten）、server、firstReceipt 和 confirmed（必须为 true）。firstReceipt 取一星的 receiptId。要求站台和本人车库一致，前三张收据齐全且顺序正确。此后在本人车库实际收取的工具箱、轮胎和市场设备产出写入 tasks.starProgress。存档没有该字段时按零读取。
+- 二星结算在车库事务中一次性发放，记录领取前的 energy、xp、wrenches 和领取时的站台与一星收据。返回 taskReceipt 和 replayed。再次确认同一张一星收据时返回原奖励记录和最新车库。刷新进度只重读本人状态，不会重发领取请求。

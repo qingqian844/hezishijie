@@ -1327,3 +1327,58 @@
 #garageGrowthLayer .garage-meet-hats span{display:block}
 #garageGrowthLayer .garage-meet-hats+.garage-rank-note{width:100%;white-space:pre-line;text-wrap:balance;text-align:center;min-height:44px}
 #garageGrowthLayer .garage-meet-hats~.garage-rank-rules{text-align:center}
+/* 2012-07-27: the two task entries and the star marks. The second
+   card is a local extension of the single-star card seen at 12:33. */
+#garagePlayerLot .garage-floor-task{right:85px}
+#garagePlayerLot .garage-floor-stars{right:5px}
+#garagePlayerLot .garage-floor-stars i{
+ position:absolute;top:-3px;right:0;font:32px/1 Arial,sans-serif;color:#fff34d;
+ text-shadow:2px 0 #9c4203,-2px 0 #9c4203,0 -2px #9c4203,0 3px #b84109;
+}
+#garagePlayerLot .garage-floor-task[data-ready=true] b{box-shadow:0 0 0 2px #fff489,0 0 14px #fff44b}
+#garageGrowthLayer .garage-task-tabs{
+ position:absolute;top:104px;left:251px;display:flex;width:522px;gap:7px;align-items:end;
+}
+#garageGrowthLayer .garage-task-tab{
+ display:block;flex:1;height:45px;border:3px solid #1d4d75;background:linear-gradient(#e5faff,#81cbea);
+ font:bold 18px 'Microsoft YaHei',sans-serif;color:#14355d;cursor:pointer;border-radius:16px 16px 2px 2px;
+}
+#garageGrowthLayer .garage-task-tab[aria-pressed=true]{
+ background:linear-gradient(#fff5a2,#ffb026);border-color:#a54910;color:#663400;
+}
+#garageGrowthLayer .garage-task-tab:before{display:inline-block;width:22px;margin-right:5px;content:'✓';color:#136735}
+#garageGrowthLayer .garage-task-tab[data-status=active]:before{content:'◆';color:#016b93}
+#garageGrowthLayer .garage-task-tab[data-status=ready]:before{content:'★';color:#e2400d}
+#garageGrowthLayer .garage-task-tab[data-status=locked]:before{content:'○';color:#355772}
+#garageGrowthLayer .garage-task-tab[data-status=locked]{filter:saturate(.38)}
+#garageGrowthLayer .garage-growth-tasks .garage-growth-task-sheet{top:149px;height:430px}
+#garageGrowthLayer .garage-growth-tasks .garage-growth-task-rewards{gap:22px}
+#garageGrowthLayer .garage-growth-tasks .garage-growth-task-reward{font:bold 15px 'Microsoft YaHei',sans-serif}
+#garageGrowthLayer .garage-growth-tasks .garage-growth-task-objective{height:116px}
+#garageGrowthLayer .garage-task-local{
+ position:absolute;right:23px;top:12px;background:#10436a;padding:4px 11px;border-radius:12px;color:#fffaca;
+ font:bold 14px 'Microsoft YaHei',sans-serif;
+}
+#garageGrowthLayer .garage-growth-tasks .garage-growth-task-receipt{
+ position:absolute;bottom:11px;left:50%;transform:translateX(-50%);font-size:16px;line-height:25px;
+ white-space:nowrap;padding:4px 18px;border:2px solid #fff48c;border-radius:18px;background:#194971;margin:0;
+}
+#garageGrowthLayer .garage-task-refresh,#garageGrowthLayer .garage-task-next{
+ font:bold 16px 'Microsoft YaHei',sans-serif;border:3px solid #fff7ab;border-radius:18px;
+ background:linear-gradient(#2778b9,#1d5289);color:#fff;cursor:pointer;padding:7px 17px;box-shadow:0 3px 0 #00436a;
+}
+#garageGrowthLayer .garage-task-refresh{position:absolute;right:59px;top:128px}
+#garageGrowthLayer .garage-task-next{margin:12px 12px 0}
+#garageGrowthLayer .garage-task-paid{
+ display:inline-block;margin:16px 0 0;padding:6px 15px;line-height:24px;font-size:18px;font-weight:bold;
+ border:2px solid #baec79;border-radius:19px;background:#287344;color:#fffab6;
+}
+#garageGrowthLayer .garage-task-slip{
+ margin:19px 0 5px;padding:7px;border:3px solid #66c5e6;border-radius:12px;background:#185280;
+ font-weight:bold;color:#fff99f;font-size:18px;
+}
+#garageGrowthLayer .garage-task-slip strong{display:block;margin:0 0 9px}
+#garageGrowthLayer .garage-growth-tasks button:focus-visible{outline:3px solid #fffdc4;outline-offset:2px}
+#garageGrowthLayer .garage-growth-tasks button:not(:disabled):hover{filter:brightness(1.13)}
+#garageGrowthLayer .garage-growth-tasks button:disabled{cursor:default}
+#garageGrowthLayer .garage-task-read{color:#fffde3;margin:140px auto 0;font:bold 21px/2 'Microsoft YaHei',sans-serif}
