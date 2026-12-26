@@ -107,3 +107,110 @@ test('成绩卡只看本人有效会话，校验站台和收据，写入失败�
  assert.equal(db.prepare('SELECT count(*) n FROM tuitui_actions').get().n,0);
  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
+
+function london(t,opt){
+ const x=fixture(t,opt),{a,b,c,store}=x;
+ const book=(p=a)=>store.getLondonTopics(p.account,p.context).london;
+ const write=(req,p=a)=>store.londonTopicAction(p.account,req,p.context);
+ const form=(index,choice,p=a)=>{
+  const {server,account:owner,pages}=book(p),{topic,week,version}=pages[index];
+  return {topic,week,version,server,owner,confirmed:true,requestId:randomUUID(),
+   ...choice===null?{action:'remove'}:{action:'share',choice}};
+ };
+ return {...x,book,write,form};
+}
+test('伦敦话题 · 未入队也能回答，两个站台只合计选择，换项、撤回不影响赛季或钱包',t=>{
+ const {a,b,c,book,form,write,read,board,db}=london(t);
+ const before=[a,b,c].map(p=>p.profile()),wings=board(a).wings;
+ assert.equal(board(c).team,null);
+ const empty=book(c).pages;
+ assert.deepEqual(empty.map(q=>q.topic),[41894,41896,41894,41896]);
+ assert.equal(empty[2].answer,38);assert.ok(empty.every((q,i)=>(i===2||q.answer===undefined)&&!q.totals.length));
+ const first=form(0,0,c);write(first,c);
+ const vote=form(1,36,c);write(vote,c);
+ write(form(0,40));write(form(0,38,b),b);write(form(1,36,b),b);write(form(1,1));
+ const pages=book(c).pages;
+ assert.deepEqual(pages[0].totals.map(x=>x.choice),[0,38,40]);
+ assert.equal(pages[0].choice,0);
+ assert.deepEqual(JSON.parse(JSON.stringify(pages[1].totals)),[{choice:36,count:2},{choice:1,count:1}]);
+ assert.ok(pages.every(p=>p.totals.every(r=>Object.keys(r).sort().join()==='choice,count')));
+ assert.throws(()=>write(form(0,40)),{code:'LONDON_SAME'});
+ const update=form(0,38),outdated=form(0,302);
+ write(update);assert.throws(()=>write(outdated),{code:'LONDON_CHANGED'});
+ assert.equal(book(c).pages[0].totals[0].count,2);
+ const drop=form(0,null,c);write(drop,c);assert.equal(write(drop,c).replayed,true);
+ assert.equal(write(first,c).london.pages[0].choice,null);
+ assert.throws(()=>write(form(0,null,c),c),{code:'LONDON_SAME'});
+ assert.equal(book().pages[0].totals.length,1);
+ assert.equal(read(c).team,null);assert.ok(read().pages.every(p=>p.card===null));
+ assert.equal(db.prepare('SELECT count(*) n FROM tuitui_score_receipts').get().n,0);
+ assert.deepEqual(before,[a,b,c].map(p=>p.profile()));assert.deepEqual(board(a).wings,wings);
+});
+test('伦敦话题 · 北京时间周四揭晓上周的金牌数，旧单不再计入，新周可以重选',t=>{
+ const {a,b,book,week,form,write,now,tick,db}=london(t);
+ tick(week+SPORTS_WEEK-now()-1);
+ const final=form(0,38),late=form(1,4),r=write(final);
+ assert.equal(r.london.pages[0].answer,undefined);
+ tick(1);
+ const next=book();
+ assert.equal(next.week,week+SPORTS_WEEK);assert.equal(next.pages[0].choice,null);
+ assert.equal(next.pages[2].choice,38);assert.equal(next.pages[2].answer,38);
+ assert.equal(write(final).replayed,true);
+ assert.throws(()=>write(late),{code:'LONDON_WEEK'});
+ assert.throws(()=>write(form(2,39)),{code:'LONDON_WEEK'});
+ assert.throws(()=>write({...form(0,2),week:next.week+SPORTS_WEEK}),{code:'LONDON_WEEK'});
+ write(form(0,302));const remove=form(2,null);write(remove);
+ assert.equal(book().pages[2].choice,null);assert.deepEqual(book(b).pages[2].totals,[]);
+ assert.equal(book().pages[0].choice,302);
+ tick(SPORTS_WEEK);
+ assert.deepEqual(write(final).receipt,r.receipt);
+ assert.equal(write(remove).replayed,true);
+ assert.equal(book().pages[2].choice,302);
+ assert.equal(db.prepare('SELECT count(*) n FROM london_receipts').get().n,3);
+ assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+test('伦敦话题 · 站台凭据和收据逐项核对，维护期间可查旧单，收据失败不改大家的选择',t=>{
+ let paused=false;
+ const {a,b,book,form,write,store,db}=london(t,{isDeploymentDraining:()=>paused});
+ const input=form(0,37);
+ assert.throws(()=>store.getLondonTopics(a.account,{}),{code:'SPORTS_ROOM'});
+ assert.throws(()=>write(input,b),{code:'LONDON_ROOM'});
+ a.visit('7',20);assert.throws(()=>write(input),{code:'LONDON_ROOM'});a.visit('7');
+ db.exec("CREATE TRIGGER stop_london BEFORE INSERT ON london_receipts BEGIN SELECT RAISE(ABORT,'not recorded'); END");
+ assert.throws(()=>write(input),/not recorded/);
+ assert.equal(book().pages[0].version,0);assert.deepEqual(book(b).pages[0].totals,[]);
+ db.exec('DROP TRIGGER stop_london');
+ const first=write(input);paused=true;
+ assert.equal(write(input).replayed,true);
+ assert.throws(()=>write(form(0,38)),{code:'LONDON_PAUSE'});
+ for(const patch of [{choice:38},{week:input.week-SPORTS_WEEK},{version:1},
+  {requestId:input.requestId.replaceAll('-','')},{...form(0,null),requestId:input.requestId}]){
+  const body={...input,...patch};if(body.action==='remove')delete body.choice;
+  assert.throws(()=>write(body),{code:'LONDON_REUSED'});
+ }
+ assert.deepEqual(write(input).receipt,first.receipt);
+ assert.equal(db.prepare('SELECT count(*) n FROM london_receipts').get().n,1);
+});
+test('伦敦话题 · 真实请求只收明确确认的数字或项目，双击只有一份，榜单没有姓名和账号',async t=>{
+ const x=london(t),{a,b,book,form}=x;
+ const changed=[],call=await activityApi(t,x,{onProfile:p=>changed.push(p.revision)});
+ const get='tuitui/london',post=get+'/action',formA=form(0,38);
+ assert.equal((await call(null,get)).status,401);
+ assert.equal((await call(a,get+'?topic=41894')).status,400);
+ assert.equal((await call(a,post+'?choice=0',formA)).status,400);
+ assert.equal((await call(a,get)).london.week,book().week);
+ for(const patch of [{choice:-1},{choice:303},{choice:0.1},{choice:null},{choice:'38'},{topic:41896,choice:37},
+  {topic:41896,choice:0},{topic:41892},{topic:'41894'},{action:'remove'},{confirmed:false},{name:'小明'},
+  {answer:38},{team:'10247'},{text:'三十八枚'},{account:b.account},{totals:[]},{coins:5000},{requestId:'x'},{version:-1}]){
+  assert.equal((await call(a,post,{...formA,...patch})).status,400);
+ }
+ const replies=await Promise.all([call(a,post,formA),call(a,post,formA)]);
+ assert.deepEqual(replies.map(r=>r.replayed).sort(),[false,true]);
+ assert.deepEqual(replies[0].receipt,replies[1].receipt);assert.equal(replies[0].profile,undefined);
+ const row=(await call(b,get)).london.pages[0];
+ assert.deepEqual(row.totals,[{choice:38,count:1}]);assert.equal(row.choice,null);
+ const one=form(1,1),two=form(1,2);
+ const diff=await Promise.all([call(a,post,one),call(a,post,two)]);
+ assert.deepEqual(diff.map(r=>r.status).sort(),[200,409]);assert.deepEqual(changed,[]);
+ assert.equal(book(b).pages[1].totals.length,1);
+});

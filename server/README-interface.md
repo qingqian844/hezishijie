@@ -1841,3 +1841,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - POST /api/tuitui/autumn/action 的 topic 新增 mirror。current、read、post 和 withdraw 使用已有字段，投稿为 1 至 80 字的单行文字。确认送审需要 confirmed 和 publish 均为 true。沿用站台、在线房间、本人编号和请求收据的校验。不接受图片、语音、勋章资料或 claim，不参加 publish 结榜。
 - 仅 mirror 回复包含 lastState，表示本人最近一稿的状态，未投时为 null。公开 feed 只含 number、submitted、text。同一期没有任何已通过文字时，从其他未投稿者的日期选项中移除。当前期、本人投过的各期、最近三个仍有公开愿望的往期可读，选择往期时再次核对。
 - scripts/review-autumn-topic.mjs 的 list 可查本机编号。用 preview 导出站点外的新文本文件，approve 或 reject 作出审核。拒绝后清除文字，撤稿或重放收据都不改个人资料。不会产生 autumn_finals、autumn_results 或 tuitui_badges 记录。
+
+### 推推伦敦奥运话题（第 621 批）
+
+- GET /api/tuitui/london 读取当前房间和北京时间周四开始的本周、上周两组话题。london 内为本人 account、server、week 和 pages。每周先 41894 金牌，再 41896 喜欢的项目。每页含 topic、week、version、choice 和 totals。未选或已撤回时 choice 为 null。只有上周金牌页有 answer。totals 按人数降序、并列按选项升序，每项只有 choice、count。
+- POST /api/tuitui/london/action 须有 owner、server、topic、week、version、action、confirmed 为 true 和 requestId。share 另带 choice，金牌为 0 至 302 的整数，项目为 1 至 36 的稳定编号。remove 不带 choice。只能在本周分享，上周仍能撤回。与成绩卡共用会话、房间与站台校验，两项都无需先报名。
+- london_choices 每人每题每周一行。撤回保留递增版本并将选项置空，过期页面不能覆盖新选择。london_receipts 按本人和请求号留存操作，两表同一事务写入。重复请求保留原 receipt，replayed 为 true，页面始终读取最新状态。相同请求号更换内容会拒绝。不会更新角色资料、成绩或发奖。

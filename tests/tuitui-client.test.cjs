@@ -40,6 +40,7 @@ function book(){
   vm.runInNewContext(readFileSync(base+'year-voice.js','utf8'),{window:win,document:doc,atob,btoa});
   vm.runInNewContext(readFileSync(base+'autumn-topic.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'family-topic.js','utf8'),{window:win,document:doc});
+  vm.runInNewContext(readFileSync(base+'london-topics.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'sports-topics.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'tuitui.js','utf8'),{window:win,document:doc});
   const app=win.BoxTuitui.book({dialog,valid:()=>valid,profile:()=>({...own}),nonce:randomUUID,
@@ -630,4 +631,73 @@ test('魔镜 · 忽略其他话题的音画、奖励和带作者身份的回包'
     const g=book();await g.open();g.e.ttMirror.onclick();await g.resolve({autumn:data});
     assert.ok(g.get('重读本期'));assert.ok(!g.get('愿望墙'));assert.deepEqual(g.adopted,[]);
   }
+});
+
+function londonView(){
+ const {week}=matches().scoreTopics;
+ const pages=[41894,41896,41894,41896].map((topic,index)=>({topic,version:0,week:week-(index>1?604800000:0),
+  choice:null,totals:[],...(index===2?{answer:38}:{})}));
+ return {...own,week,pages};
+}
+async function londonBook(v=londonView()){
+ const g=book();await g.open();g.e.ttScores.onclick();await g.resolve(matches());
+ g.click('伦敦奥运');assert.equal(g.calls.at(-1).path,'/api/tuitui/london');
+ await g.resolve({london:v});return g;
+}
+test('伦敦话题 · 先调数字再确认，只交本周选择，断线后核对旧单并按周揭晓',async()=>{
+ const v=londonView(),g=await londonBook(v);
+ assert.ok(g.get('预计中国获得几块金牌？'));assert.ok(!g.get('闭幕时中国代表团获得 38 枚金牌'));
+ g.click('猜金牌');const input=g.get('猜金牌数');
+ for(const s of ['','-1','3.8','303','三十','2e2']){input.value=s;input.oninput();assert.ok(g.get('预览猜想').disabled);}
+ input.value='302';input.oninput();assert.ok(g.get('+1').disabled);assert.ok(!g.get('预览猜想').disabled);
+ input.value='';input.oninput();g.click('+10');g.click('+10');g.click('+10');g.click('+10');g.click('−1');g.click('−1');
+ assert.equal(input.value,'38');g.click('预览猜想');g.click('继续修改');assert.equal(g.get('猜金牌数').value,'38');
+ g.click('预览猜想');assert.equal(g.calls.length,3);
+ const go=g.get('确认分享');go.onclick();go.onclick();assert.equal(g.calls.length,4);
+ const {body:b,path}=g.calls.at(-1);assert.equal(path,'/api/tuitui/london/action');assert.equal(b.choice,38);
+ assert.equal(b.topic,41894);assert.equal(b.week,v.week);assert.ok(b.confirmed&&!('answer'in b)&&!('score'in b));
+ await g.reject(Error('断线'));g.click('核对原收据');assert.equal(g.calls.at(-1).body,b);
+ const receipt={requestId:b.requestId,action:b.action,topic:41894,week:v.week,server:own.server,choice:38,version:1,at:v.week+100};
+ Object.assign(v.pages[0],{version:1,choice:38,totals:[{choice:38,count:1}]});
+ const ok={london:v,receipt,replayed:true};
+ for(const change of [x=>x.receipt.choice++,x=>x.receipt.version++,x=>x.receipt.at=x.london.week-1,
+  x=>x.london.pages[0].totals=[],x=>x.receipt.prize=5000,x=>x.london.pages[0].answer=38,x=>x.profile=own]){
+  const bad=structuredClone(ok);change(bad);await g.resolve(bad);g.click('核对原收据');assert.equal(g.calls.at(-1).body,b);
+ }
+ await g.resolve(ok);assert.ok(g.get('38 枚'));assert.ok(g.get('修改选择'));assert.deepEqual(g.adopted,[]);
+ g.click('刷新话题');const next=londonView();next.week+=604800000;for(const p of next.pages)p.week+=604800000;
+ next.pages[2]={...v.pages[0],answer:38};await g.resolve({london:next});g.click('上周');
+ assert.ok(g.get('你猜了 38 枚，猜中了！'));assert.ok(!g.get('修改选择'));
+ g.click('撤回选择');g.click('保留选择');g.click('撤回选择');g.click('确认撤回');
+ const remove=g.calls.at(-1).body;assert.equal(remove.week,v.week);assert.ok(!('choice'in remove));
+ Object.assign(next.pages[2],{choice:null,version:2,totals:[]});
+ await g.resolve({london:next,receipt:{...receipt,action:'remove',choice:null,at:next.week,version:2,requestId:remove.requestId},replayed:false});
+ assert.ok(g.get('上周你没有保留猜想。'));g.click('回到成绩卡');await g.resolve(matches());assert.ok(g.get('晒成绩'));
+});
+test('伦敦话题 · 每组六项，改选和取消不串题，按人数逐页查看，切走忽略迟到的回复',async()=>{
+ const v=londonView();v.pages[1].totals=Array.from({length:5},(_,i)=>({choice:i+1,count:1}));
+ const g=await londonBook(v);g.click('喜欢的项目');g.click('选个项目');
+ assert.ok(g.get('上一组').disabled);assert.ok(g.get('预览项目').disabled);
+ g.click('跳水');g.click('下一组');g.click('篮球');g.click('预览项目');g.click('继续修改');
+ assert.equal(g.get('篮球')['aria-pressed'],'true');g.click('上一组');g.click('跳水');g.click('预览项目');g.click('确认分享');
+ const b=g.calls.at(-1).body;assert.equal(b.topic,41896);assert.equal(b.choice,2);
+ const r={requestId:b.requestId,topic:41896,week:v.week,action:'share',version:1,server:own.server,at:v.week+820,choice:2};
+ Object.assign(v.pages[1],{choice:2,version:1,totals:[{choice:2,count:2},...v.pages[1].totals.filter(x=>x.choice!==2)]});
+ await g.resolve({london:v,receipt:r,replayed:false});g.click('大家的选择 · 6');
+ assert.ok(g.get('跳水 · 我'));assert.ok(g.get('2 人'));g.click('下一页');assert.ok(g.get('赛艇'));assert.ok(g.get('下一页').disabled);
+ g.click('上一页');g.click('回到话题');g.click('修改选择');assert.ok(g.get('预览项目').disabled);
+ for(let i=0;i<5;i++)g.click('下一组');
+ assert.ok(g.get('下一组').disabled);assert.ok(g.get('铁人三项'));
+ g.click('铁人三项');g.click('预览项目');g.click('金牌猜想');assert.ok(g.get('猜金牌'));
+ g.click('刷新话题');g.e.ttMirror.onclick();await g.resolve({london:v});await g.resolve({autumn:mirrorView()});
+ assert.ok(g.get('写下愿望'));assert.ok(!g.get('金牌猜想'));
+});
+test('伦敦话题 · 不接受额外身份、错误轮次、非法人数、无效项目和被换掉的闭幕成绩',async()=>{
+ for(const edit of [v=>v.server++,v=>v.pages[2].answer=39,v=>v.pages[0].week++,v=>v.pages[1].topic=41892,
+  v=>v.pages[1].totals=[{choice:37,count:1}],v=>v.pages[1].totals=[{choice:1,count:1,account:'别人'}],
+  v=>v.pages[0].totals=[{choice:30,count:1},{choice:30,count:1}],v=>v.pages[0].totals=[{choice:40,count:0}],
+  v=>v.pages[0].totals=[{choice:1,count:1},{choice:10,count:2}],v=>v.pages[1].choice=2]){
+  const v=londonView();edit(v);const g=await londonBook(v);
+  assert.ok(g.get('重读伦敦话题'));assert.ok(!g.get('金牌猜想'));assert.deepEqual(g.adopted,[]);
+ }
 });

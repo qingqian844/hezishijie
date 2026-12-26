@@ -51,7 +51,12 @@ function validReceipt(d,body,draft){
  return body.action==='remove'?p.card===null:same(p.card,draft);
 }
 function create({page,notice,profile,nonce,request,make,button,valid}){
- let generation=0,closed=false,busy=false,board=null,index=0,week=null,pending=null;
+ let generation=0,closed=false,busy=false,board=null,index=0,week=null,pending=null,london=null;
+ function openLondon(){
+  const back=()=>{if(!closed&&valid()){london?.close();london=null;load();}};
+  london=root.BoxLondonTopics.create({page,notice,profile,nonce,request,make,button,valid:()=>!closed&&valid(),back});
+  london.open();
+ }
  const selected=()=>board.pages[index+(board.week===week?0:5)];
  const here=n=>!closed&&n===generation&&valid();
  const btn=(text,fn,cls='')=>button(text,()=>{if(here(generation)&&!busy)fn();},cls);
@@ -88,6 +93,7 @@ function create({page,notice,profile,nonce,request,make,button,valid}){
   const isNow=week===board.week;
   bar.append(chosen('本周',isNow,()=>{week=board.week;show();}),
     chosen('上周',!isNow,()=>{week=board.week-weekMs;show();}));
+  if(root.BoxLondonTopics)bar.append(btn('伦敦奥运',openLondon));
   nav.append(bar);
   topics.forEach(([id,name],i)=>{
    const opt=chosen(name,i===index,()=>{index=i;show();});
@@ -172,7 +178,7 @@ function create({page,notice,profile,nonce,request,make,button,valid}){
    error.append(make('p','ttError',pending?'还没收到确认，请先核对原收据。':e.message||'暂时读不到赛绩。'),bar);box.append(error);
   }
  }
- return {open:()=>load(),close(){closed=true;generation++;pending=board=null;}};
+ return {open:()=>load(),close(){closed=true;generation++;london?.close();london=pending=board=null;}};
 }
 root.BoxScoreTopics={create};
 })(window);

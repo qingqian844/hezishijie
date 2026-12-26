@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createLondonTopics} from './tuitui-london.mjs';
 
 // Featured Tuitui questions, July 17 and July 30, 2012. The local
 // replay posts a scorecard by choice. No profile, free text or wallet.
@@ -100,5 +101,5 @@ export function createSportsTopics({db,getSports,transaction,isDeploymentDrainin
       return {...view(v),receipt,replayed:false};
     });
   }
-  return {getScoreTopics,scoreTopicAction};
+  return {getScoreTopics,scoreTopicAction,...createLondonTopics({db,getSports,transaction,isDeploymentDraining})};
 }
