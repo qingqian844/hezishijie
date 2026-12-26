@@ -1,0 +1,37 @@
+/* 主题推推。话题图标与报名信纸均为本机绘制。 */
+#tuitui .tsHead:has(.tsThemes){gap:5px}
+#tuitui .tsHead:has(.tsThemes) h3{font-size:18px;min-width:0;line-height:1.25}
+#tuitui .tsHead:has(.tsThemes) button{padding-inline:8px;font-size:16px}
+#tuitui .tsHead .tsThemes{background:linear-gradient(#ffecc0,#ffb660);color:#6b3142}
+#tuitui .thRail{background:repeating-linear-gradient(140deg,#fff1 0 6px,transparent 6px 12px),linear-gradient(#9f475c,#613967)}
+#tuitui .thRail #theme-back{background:linear-gradient(#d3ffff,#86d2d4);color:#203e5b}
+.thMark{width:58px;height:37px;position:relative;margin:11px 0 6px;transform:rotate(-12deg);
+ background:linear-gradient(#fbffed,#fff1af);border:3px solid #713c43;border-radius:10px 17px 16px 10px;box-shadow:0 3px #411f5650}
+.thMark:before{content:'';position:absolute;left:9px;bottom:-11px;border:3px solid #713c43;border-width:0 0 3px 3px;
+ width:10px;height:11px;transform:skew(-24deg) rotate(-15deg);background:#fff0aa}
+.thMark:after{content:'#';position:absolute;color:#aa452c;font:bold 35px/1 sans-serif;left:15px;top:-2px}
+#tuitui .thSheet{min-height:410px;gap:7px}
+#tuitui .thDesk .atMain{padding:0;gap:10px}
+#tuitui .thDesk .atFoot{gap:9px}
+#tuitui .thSheet .thListing{display:grid;grid-template-columns:67px minmax(0,1fr) 104px 87px;align-items:center;gap:8px;
+ color:#543856;border:2px solid #c47c3b;border-radius:14px;background:linear-gradient(#fffef4,#ffebbb);
+ text-align:left;box-shadow:0 3px #995730;min-height:50px;font-size:17px;padding:6px 10px}
+#tuitui .thSheet .thListing:focus-visible,#tuitui .thSheet .thListing:hover{background:#d6f9ec}
+.thListing b,.thListing i,.thListing span,.thListing small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thListing b{border:1px solid #82ceb2;border-radius:10px;padding:3px;background:#e6fff1;color:#206253;text-align:center}
+.thListing i{text-align:right;font-style:normal;color:#874121}
+.thListing small{font-size:16px;text-align:center}
+.thTypes,.thField{display:flex;align-items:center;justify-content:center;gap:9px}
+#tuitui .thTypes button{min-width:86px}
+.thField{padding:8px 3px;font-size:19px;color:#563757}
+#tuitui input.thTitle{background:#fffef6;padding:7px 12px;border:2px solid #bd8147;border-radius:10px;
+ font:600 19px/1.3 'PingFang SC','Microsoft YaHei',sans-serif;width:320px;height:46px;color:#48284d}
+#tuitui input.thTitle:focus{outline:3px solid #278590;outline-offset:1px}
+.thTip,.thLetter{margin:0;padding:14px 18px;overflow-wrap:anywhere;line-height:1.5;
+ background:#fff0c8;color:#683e44;border:1px solid #ebb364;border-radius:14px;font-size:17px}
+.thLetter{border:2px dashed #49977a;background:#e3f7e8;color:#204e50;font-size:20px;text-align:center}
+@media(max-width:860px){
+ #tuitui .tsHead:has(.tsThemes){flex-wrap:wrap}
+ .thTypes{flex-wrap:wrap}
+ #tuitui .thTypes button{min-width:62px;padding-inline:8px}
+}

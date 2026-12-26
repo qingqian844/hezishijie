@@ -2024,3 +2024,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/tuitui/artist-awards/action` 带当前 owner、server、scene。read 读两组可见问题，entries 使用听众编号、嘉宾座号和问题号。原问答仍从 artist-posts/action 的 thread 操作读取。mine 只含本人获奖资格及回单。名单不返回嘉宾或提问人的账号。
 - claim 另带本人中奖问题号 id、requestId、confirmed 为 true。一次评选只产生一条不可替换的资格，问题号同时用于确认。服务端按提问时的 reporter 发 30 或 50 个 16010，已有同款合并。回单里的 before、after 是领取时数量，prizes.cameras 取当前存档。原单重试不二次发放。领取事务同时写背包和 artist_question_prizes，满包或写入错误可重试。
 - 本机主持人用 `node scripts/review-artist-awards.mjs <本机存档> list` 看尚有名额的候选。用 `preview <问题号> <站点外新文件.txt>` 核对问题，再用 `select <问题号>` 公布一位，不能改选或代领。入选不要求嘉宾已答。评选与公开读取都检查原访谈、画作、提问状态和屏蔽关系。数据库每人一行，两组各上限五位，表中不另存提问原文。
+
+### 主题推推报名墙（第 650 批）
+
+- `POST /api/tuitui/themes/action` 使用 owner、scene、server 和 action。read 传 tab 为 all 或 following，page 从 1 起，每页四条。visit 按主题 id 看报名留言、当前盒粉数和本人关注状态。desk.mine 只返回本人最近一次申请。公开视图按读者双向屏蔽过滤后再分页。
+- 写入加 requestId、version、confirmed 为 true。register 传 category、title、review 为 true。2 到 12 个汉字或英文字母。原样使用对应类别的示例名可直接开通。announce 传 id 和 publish 为 true，须本人已开通。follow、unfollow、retire 只再传 id。原单返回最初回单与当前状态。停办清除名字、报名与盒粉关系，旧回单不重建关系。
+- theme_people 保存操作版本，theme_channels 管主题身份和报名，theme_fans 管关注，theme_operations 保存摘要与回单。屏蔽和停办会更新受影响关注者的版本。不在回单中保存自取名。
+- 主持人用 `node scripts/review-tuitui-themes.mjs <本机存档> list` 查看待核对的申请。用 `preview <申请号> <站点外新文件.txt>` 预览主题和自取名。用 `approve <申请号>` 或 `reject <申请号>` 处理，已撤回的名字不能通过。

@@ -115,6 +115,7 @@ function create({page,notice,profile,nonce,request,make,button,valid}){
   });
   const head=make('div','tsHead');
   head.append(make('h3','',topics[index][1]),btn('刷新话题',()=>load()));
+  if(root.BoxTuituiThemes)head.append(btn('主题推推',()=>openTopic(root.BoxTuituiThemes),'tsThemes'));
   if(root.BoxArtistTalk){
    const invite=btn('推推访谈室',()=>openTopic(root.BoxArtistTalk),'tsArtist');
    head.append(invite);
