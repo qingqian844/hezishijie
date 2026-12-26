@@ -40,7 +40,7 @@ function validResponse(d,b){
   (d.replayed?v.version>=r.version:v.version===r.version)&&
   (d.replayed||v.rows.some(x=>x.id===r.id&&x.state===r.state));
 }
-function create({page,notice,profile,nonce,request,make,button,valid,back}){
+function create({page,notice,profile,nonce,request,make,button,valid,back,toPrizes}){
  const {account,server,scene}=profile();
  let serial=0,alive=true,busy=false,v=null,where=null,draft=null,pending=null;
  const here=()=>alive&&valid()&&profile()?.account===account&&profile()?.server===server&&profile()?.scene===scene;
@@ -132,7 +132,8 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
    area.append(story(q.text,'提问'));
    if(q.answered)area.append(story(v.answer,q.seat+' 号小画家'));
    else if(g.mine&&!v.canAnswer)area.append(p('回答正在审核，到我的留言查看进度。','atTip'));
-   foot.append(btn('back','回目录',again),btn('refresh','刷新',()=>detail(id)));
+   foot.append(!where&&toPrizes?btn('back','回提问奖',toPrizes):btn('back','回目录',again),
+    btn('refresh','刷新',()=>detail(id)));
    if(v.canAnswer)foot.append(btn('reply','我来回答',()=>compose(g,q),true));
    if(q.mine)foot.append(btn('drop','撤回提问',()=>confirmDrop(q,false)));
   });
@@ -245,7 +246,7 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   if(g)list('guest',1,g.id,!g.mine);
   else list();
  }
- return {open,close};
+ return {open,close,thread:detail};
 }
 root.BoxArtistPosts={create};
 })(window);

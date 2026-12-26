@@ -63,13 +63,20 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
  const strip=(...nodes)=>row('atButtons',...nodes);
  let child=null;
  const blank=()=>{active=false;stamp++;child?.close();child=data=draft=paper=unsure=null;};
- function conversation(guest){
-  if(!here()||child||busy||!root.BoxArtistPosts)return;
+ function openFeature(prize,guest,topic){
+  if(!here()||busy)return;
+  const module=prize?root.BoxArtistAwards:root.BoxArtistPosts;
+  if(!module)return;
   stamp++;
-  const leavePosts=()=>{if(!here())return;child?.close();child=null;load();};
-  child=root.BoxArtistPosts.create({page,notice,profile,nonce,request,make,button,valid:here,back:leavePosts});
-  child.open(guest);
+  child?.close();
+  const leave=()=>{if(!here())return;child?.close();child=null;load();};
+  const awardPage=group=>openFeature(true,group);
+  child=module.create({page,notice,profile,nonce,request,make,button,valid:here,back:leave,
+   question:(id,group)=>openFeature(false,group,id),toPrizes:topic?()=>awardPage(guest):null});
+  if(topic)child.thread(topic);
+  else child.open(guest);
  }
+ const conversation=guest=>openFeature(false,guest);
  const leave=()=>{blank();back();};
  const load=()=>fetchPage({action:'read'},home);
  const joined=()=>['pending','guest'].includes(data.mine?.state);
@@ -116,7 +123,8 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   }
   content.append(wall);
   if(root.BoxArtistPosts)foot.append(action('talk','访谈问答',()=>conversation()));
-  foot.append(text('atTip',root.BoxArtistPosts?'本机三席':'本机重温 · 可以自荐，也可以推荐好友。'),
+  foot.append(root.BoxArtistAwards?action('prizes','提问奖',()=>openFeature(true)):
+    text('atTip',root.BoxArtistPosts?'本机三席':'本机重温 · 可以自荐，也可以推荐好友。'),
     strip(action('rules','参加办法',rules),main('join',joined()?'看我的报名':'我要自荐',()=>joined()?personal():begin())));
  }
  function rules(){

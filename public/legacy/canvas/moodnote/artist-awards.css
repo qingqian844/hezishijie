@@ -1,0 +1,21 @@
+/* 访谈室的小相机由几何图形绘制，获奖问答依旧由访谈页读取。 */
+#tuitui .aqRail #prize-gallery{background:linear-gradient(#d3ffff,#86d2d4);color:#203e5b}
+.aqLens{display:inline-block;width:62px;height:41px;margin:10px 0 6px;position:relative;transform:rotate(-8deg);
+ background:linear-gradient(#fff1ae 16%,#ffba43 18% 75%,#e88c3f 77%);border:3px solid #68383c;
+ border-radius:10px;box-shadow:0 3px #22143955}
+.aqLens:before,.aqLens:after{content:'';position:absolute;border:3px solid #68383c}
+.aqLens:before{width:18px;height:6px;top:-10px;left:5px;border-radius:6px 6px 0 0;background:#ffad51}
+.aqLens:after{width:23px;height:23px;left:15px;top:3px;border-radius:50%;box-shadow:0 0 0 3px #fff4c4;
+ background:radial-gradient(circle at 32% 27%,white 0 10%,transparent 13%),linear-gradient(140deg,#8bf1dc,#2e437a 77%)}
+#tuitui .aqSheet{gap:7px;min-height:411px}
+#tuitui .aqSheet .atMain{padding:0;gap:7px;min-height:242px}
+#tuitui .aqSheet .aqEntry{display:grid;grid-template-columns:130px 1fr 113px;align-items:center;gap:8px;
+ background:linear-gradient(#fffdf3,#ffedbf);border-color:#c2813b;box-shadow:0 2px #985939;
+ color:#52354f;text-align:left;line-height:1.3;font-size:17px}
+#tuitui .aqSheet .aqEntry:hover,#tuitui .aqSheet .aqEntry:focus-visible{background:#cef5dc}
+.aqEntry *{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aqEntry b{color:#145f62}
+.aqEntry i{text-align:right;color:#914b31;font-style:normal}
+.aqGift{display:flex;align-items:center;gap:22px;justify-content:center;font-size:28px;color:#663455}
+.aqHint{padding:11px 14px;background:#fff0c2;border:1px solid #e3ac69;border-radius:12px;
+ color:#61354c;font-size:17px;line-height:1.45;margin:0;overflow-wrap:anywhere}

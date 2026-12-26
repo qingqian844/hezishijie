@@ -2018,3 +2018,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 写操作传本人留言的 version、confirmed=true、requestId（小写 UUID 或 32 位小写十六进制）。ask 传 guest，answer 传问题号 thread，均须 text 和 publish=true。每条一行、至多 200 个字符，点名另存。只能采访其他人，同一画家当前只能收到本人同一原文一次。同一问题最多一份待审或公开回答。withdraw 传本人留言 id。响应含 talk、receipt 和 replayed。同单重试返回原回单和最新状态，不重新发布。
 - artist_writers 保存听众编号和版本，artist_posts 记录当次报名、座号、发言时的小记者身份、所属问题、正文和审核状态。artist_post_actions 记录请求摘要与回单。撤回问题同时清掉未结束的回答。退出访谈、撤画同步关闭对应问答，不转交新嘉宾。
 - 本机审阅运行 `node scripts/review-artist-posts.mjs <本机存档> list`。改为 `preview <待审号> <新文件.txt>` 可在站点外检查内容，回复预览同时带原问题。改为 `approve <待审号>` 或 `reject <待审号>` 处理一次。关联提问或嘉宾已经失效时不能再批准。
+
+### 推推访谈提问奖（第 649 批）
+
+- `POST /api/tuitui/artist-awards/action` 带当前 owner、server、scene。read 读两组可见问题，entries 使用听众编号、嘉宾座号和问题号。原问答仍从 artist-posts/action 的 thread 操作读取。mine 只含本人获奖资格及回单。名单不返回嘉宾或提问人的账号。
+- claim 另带本人中奖问题号 id、requestId、confirmed 为 true。一次评选只产生一条不可替换的资格，问题号同时用于确认。服务端按提问时的 reporter 发 30 或 50 个 16010，已有同款合并。回单里的 before、after 是领取时数量，prizes.cameras 取当前存档。原单重试不二次发放。领取事务同时写背包和 artist_question_prizes，满包或写入错误可重试。
+- 本机主持人用 `node scripts/review-artist-awards.mjs <本机存档> list` 看尚有名额的候选。用 `preview <问题号> <站点外新文件.txt>` 核对问题，再用 `select <问题号>` 公布一位，不能改选或代领。入选不要求嘉宾已答。评选与公开读取都检查原访谈、画作、提问状态和屏蔽关系。数据库每人一行，两组各上限五位，表中不另存提问原文。
