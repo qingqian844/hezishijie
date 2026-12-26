@@ -71,7 +71,8 @@
     if(typeof replayed!=='boolean'||!out?.changed||out.after!==w.ticket||out.ticket!==body.ticket)return false;
     if(body.action==='decorate')return equal(out,body)&&equal(saved,body);
     if(body.action==='signup'||body.action==='uniform')
-      return w.scene==='1'&&out.id==='10035'&&out.id===body.id&&registered(p)&&(body.action==='signup'||p.outfit?.hat==='10035');
+      return (body.action==='signup'?w.scene==='1':known(posts,w.scene))&&out.id==='10035'&&
+        out.id===body.id&&registered(p)&&(body.action==='signup'||p.outfit?.hat==='10035');
     if(out.id!==body.id||!owned(body.id))return false;
     return body.action==='claim'||body.action==='wear'&&w.worn===body.id||body.action==='remove'&&!w.worn;
   }
@@ -129,6 +130,7 @@
     info.append(el('h2',dressed?'戴好小红旗，准备出发！':signed?'你已领到小红旗':'中央车站 · 小交警报名处'),
       el('p',signed&&onPost?posts[wall.scene]+' · 指路台　　四地共领一份日薪':'文明劝导，耐心指路。免费报名，盒龄满 16 岁可领薪。'));
     row.append(hat,info);
+    button(row,'暑期报名',()=>go('summer-post','medals',true),'accept');
     const work=el('div',null,'briefing'),menu=el('div',null,'actions');
     booth.append(row,work,menu);list.append(booth);
     const duty=()=>go('station-duty','medals',true);

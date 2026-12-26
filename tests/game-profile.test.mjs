@@ -888,7 +888,7 @@ test('涂鸦推推 · 只接本人当前画室窗口传来的作品编号，不�
   const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
   send({account:'old'});send({server:1});send({id:'?text=不可代发'});send({},{source:{}});send({},{origin:'null'});
   assert.equal(scope.frame(),frame);
-  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-627#drawing-'+id:src);
+  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-628#drawing-'+id:src);
   assert.equal(e.requests.length,0);
  }
 });
@@ -915,7 +915,7 @@ test('轮值板定位只标出同一场景真实路牌，名片来源、错服�
    e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:scenechanged',{detail:{id:'1'}}));
    assert.equal(pin(),undefined);assert.equal(sign.getAttribute('data-duty-mark'),null);
  }
- const foreign=sagaRoute('canvas/medals/index.html?v=video-583','coffee','duty');
+ const foreign=sagaRoute('canvas/medals/index.html?v=video-628','coffee','duty');
  foreign.send('wall');assert.equal(foreign.scope.frame(),foreign.frame);
 });
 
@@ -1068,7 +1068,7 @@ test('三国体验 · 人工降雨要等湿地连接好；丛林捕鸟不直飞�
 
 test('市长来信只由盒报目录或荣誉墙进入，切换场景和伪造报期不打开',async()=>{
   for(const news of [true,false]){
-    const file=news?archiveSrc:'canvas/medals/index.html?v=video-583';
+    const file=news?archiveSrc:'canvas/medals/index.html?v=video-628';
     const {e,frame,scope,send}=sagaRoute(file,'book','medals');
     if(news){
       const data={type:'box-world:news-flag',target:{account:e.serverProfile.account,server:3,scene:'book'}};
@@ -1091,7 +1091,7 @@ test('红旗宝典只可前往八个游戏、车站、市长和荣誉墙；到�
     ['antguard','termitarium','antguard/index.html'],['tetris','gamehall','tetris/index.html'],
     ['catchbaozi','baozipu','catchbaozi/index.html'],['jiaozi','nongshe','jiaozi/index.html'],
     ['supperzzle','coffee2','supperzzle/index.html'],['mailhelper','mail','swf/index.html?game=mailhelper'],
-    ['station','1','red-flag/index.html?v=video-238'],['wall','coffee2','medals/index.html?v=video-583']
+    ['station','1','red-flag/index.html?v=video-238'],['wall','coffee2','medals/index.html?v=video-628']
   ]){
     const {e,scope,frame,send}=sagaRoute(url,'coffee2','red-flag');
     e.ctx.BoxScenes.scenes[room]={};
@@ -1126,7 +1126,7 @@ test('只从红旗宝典出发的本局退出后回到宝典，重复退出、�
       origin:e.ctx.location.origin,source:game.contentWindow,data:{type:'box-world-close-game'}}));
     if(mode==='disconnect')e.ctx.BoxOnline.ready=false;
     if(mode==='scene'){e.ctx.BoxScenes.load('1');e.ctx.BoxScenes.load('coffee2');}
-    if(mode==='replaced')e.ctx.BoxGame.openFrame('canvas/medals/index.html?v=video-583','荣誉墙');
+    if(mode==='replaced')e.ctx.BoxGame.openFrame('canvas/medals/index.html?v=video-628','荣誉墙');
     if(mode==='button'||mode==='replaced')e.node('#game2 .close').onclick();
     close();close();
     assert.equal(scope.frame(),null);
@@ -1174,7 +1174,7 @@ test('擂台入口等场景、站点和资料一致才开场；密道不能越�
 });
 
 test('擂台战报与荣誉墙只从对应页面互通，其他场景先指路到车站，不直接进入受限房间',async()=>{
- const board='canvas/yinwei/leitai.html?v=video-304#record',wall='canvas/medals/index.html?v=video-583#ring';
+ const board='canvas/yinwei/leitai.html?v=video-304#record',wall='canvas/medals/index.html?v=video-628#ring';
  for(const [url,rule,key,result] of [[board,'leitai','wall',wall],[wall,'medals','arena',board]]){
   const {e,scope,frame,send}=sagaRoute(url,'leitai',rule);
   send('other');send(key,{},{source:{}});send(key,{},{origin:'https://example.com'});
@@ -1432,7 +1432,7 @@ test('春日画展 · 去背包须本人已有画家帽且来自画室，不能�
 });
 
 test('荣誉墙的去学职业只接受当前页面的本人指令，不自动消耗活力',async()=>{
- const file='canvas/medals/index.html?v=video-583#career',courses=[];
+ const file='canvas/medals/index.html?v=video-628#career',courses=[];
  const {e,send}=sagaRoute(file,'1','medals');
  e.ctx.BoxProfessions={open(key){courses.push(key);},close(){}};
  send('career-football',{account:'other'});send('career-unknown');send('career-chef',{server:2});
@@ -1994,7 +1994,7 @@ test('试炼勋章 · 从守关或探险战报回荣誉墙，核对当前副本�
 });
 
 test('武器勋章 · 荣誉墙与武器配方双向打开，忽略异服、未知和旧窗口消息',async()=>{
- const wall='canvas/medals/index.html?v=video-583#weapon',bag='canvas/yinwei/kunta.html?view=bag#weapon-broom';
+ const wall='canvas/medals/index.html?v=video-628#weapon',bag='canvas/yinwei/kunta.html?view=bag#weapon-broom';
  for(const [from,rule,key,to] of [[wall,'medals','weapon-broom',bag],[bag,'weapon-wall','weapon',wall]]){
   const {scope,e,send,frame}=sagaRoute(from,'tower1F',rule);
   send('weapon-61020000');send(key,{account:'234'});send(key,{server:1});send(key,{scene:'1'});send(key,{},{source:{}});
@@ -2852,7 +2852,7 @@ test('幽灵派对 · 城东与农舍仅在本人当前面板跳转种子仓库�
 });
 
 test('推推话题 · 仅从本人的面包机定位面罩、西瓜帽、灵音绕或照相机，选择奖品不触发换装或施法',async()=>{
- const url='canvas/moodnote/index.html?v=video-627';
+ const url='canvas/moodnote/index.html?v=video-628';
  for(const [src,id] of [[url,'10034'],[url+'#mine','16040'],[url,'16010'],[url.replace('618','617'),'16010'],[url.replace('618','612'),'16010'],[url.replace('618','601'),'10034'],[url,'10109'],[url,'xigua'],[url.replace('618','601'),'10109']]){
   const {e,scope,frame,send}=sagaRoute(src,'7','autumnTopic'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);

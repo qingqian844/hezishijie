@@ -454,3 +454,45 @@
 }
 .mkTabs .mkDue:before{content:'';display:inline-block;vertical-align:2px;width:9px;height:9px;
  border-radius:50%;background:#e2352a;box-shadow:0 0 0 2px #fff8df;margin-right:6px}
+
+/* 暑期小交警 · 40122 */
+#tuitui .tsArena:has(.tsRecruit) .tsNav{gap:6px}
+#tuitui .tsArena:has(.tsRecruit) .tsQuestion{min-height:50px;padding-block:2px}
+#tuitui .tsArena .tsRecruit{padding:4px 6px 4px 39px;color:#19486a;
+ background:url("../medals/10035.svg") 5px 50%/34px auto no-repeat,linear-gradient(#fffcdd,#7fe8dd)}
+#ttPage:has(.trLayout){padding:12px}
+#tuitui:has(.trLayout) #ttScope{font-size:15px}
+.trLayout{display:grid;width:100%;grid-template-columns:194px 1fr;gap:12px;align-items:stretch}
+.trMain,.trSide{display:flex;flex-flow:column;gap:10px;align-items:stretch;justify-content:center;
+ border:2px solid #ca883e;border-radius:19px;box-shadow:inset 0 0 0 4px #fff2c4}
+.trSide{background:linear-gradient(#fffedb,#ffda85);padding:11px;gap:6px;text-align:center}
+#tuitui .trSide>img{align-self:center;width:92px;height:78px;filter:drop-shadow(1px 4px 0 #bd71354a)}
+#tuitui .trSide h3{font-size:24px;color:#aa3218;margin:0}
+.trSide small{color:#783d1b;font-size:15px}
+.trDate{display:flex;align-items:center;justify-content:space-around;border-radius:10px;padding:5px 7px;
+ color:#724225;background:#fff9da;font-size:16px}
+.trDate.current{background:#18666d;color:#fff}
+.trMain{padding:15px 18px;line-height:1.4;font-size:17px;background:#fffdf3;overflow-wrap:anywhere;min-width:0}
+#tuitui .trMain h3{font-size:23px;margin:0;color:#793d20}
+#tuitui .trMain p{margin:0;line-height:1.44}
+.trBand,.trGood{font-weight:bold;border-radius:12px;padding:9px 12px;background:#e0f7f5;color:#184f6a}
+.trGood{color:#19602e;background:#d9f8bf}
+.trLocal{font-size:15px;color:#64454b}
+.trButtons,.trPrize,.trAnswer{display:flex;gap:9px;align-items:center}
+.trButtons{flex-wrap:wrap;justify-content:center;padding-block:3px}
+.trPrize{background:#ffefb0;border-radius:12px;padding:7px 12px;color:#793d20}
+.trPrize img{width:49px;height:49px;object-fit:contain}
+.trPrize p,.trAnswer p{flex:1}
+#tuitui .trLayout button{font-size:16px;line-height:1.32;padding:6px 12px;min-height:42px}
+#tuitui .trSide button{padding:6px 9px}
+.trGrid,.trList{display:grid;gap:11px}
+.trGrid{grid-template-columns:1fr 1fr}
+#tuitui .trList button{text-align:left}
+.trAnswer{padding:7px 0;border-bottom:1px dashed #e3b66d}
+@media(max-width:735px){
+ .trLayout{grid-template-columns:1fr}
+ .trSide{display:grid;grid-template-columns:repeat(2,1fr);align-items:center}
+ .trSide>img{display:none}
+ .trSide .trButtons{grid-column:1/-1}
+ .trMain{padding:12px}
+}

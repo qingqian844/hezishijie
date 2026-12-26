@@ -292,12 +292,13 @@ async function openPhoto(mode){
 }
 $('openCamera').onclick=()=>openPhoto('shoot');
 $('openAlbum').onclick=()=>openPhoto('album');
-$('openTuitui').onclick=()=>{
+function openTuitui(recruit=false){
  if(!valid()||busy||pending||window.parent===window||$('tuitui').open)return;
  if(!window.BoxTuitui||!$('tuitui').showModal){message('暂时无法打开推推勋章，请稍后重试。');return;}
  badges??=window.BoxTuitui.book({dialog:$('tuitui'),request,valid,nonce,profile:()=>BoxAPI.getProfile()});
- badges.open();
-};
+ badges.open(recruit);
+}
+$('openTuitui').onclick=()=>openTuitui();
 $('openRanks').onclick=()=>{
  if(!valid()||busy||pending||window.parent===window||$('gameRanks').open)return;
  if(!window.BoxScoreboard||!$('gameRanks').showModal){message('排行榜暂时打不开，请稍后重试。');return;}
@@ -307,6 +308,7 @@ $('albumNav').hidden=window.parent===window;
 message('所有面包全服可见，往期内容也在墙上；每天可以新烤一片。');controls();
 BoxAPI.requireSession().then(p=>{if(closed)return;if(!p?.account)throw Error('请先登录');owner=p.account;controls();if(pressCamera||location.hash==='#camera')openPhoto('shoot');
  return load(true).then(ok=>{
+  if(ok&&valid()&&location.hash==='#recruit')return openTuitui(true);
   if(ok&&valid()&&/^#drawing-[a-f0-9-]{36}$/.test(location.hash)&&window.parent!==window){
    if(viewer?.canBake)return openDrawings(location.hash.slice(9));
    message('今天已烤过面包啦，明天再来分享涂鸦。');

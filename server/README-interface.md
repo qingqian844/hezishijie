@@ -1885,3 +1885,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/tuitui/masks/action` 的 read 只用 action、period、page。除本期外限本人参与过的期次。写入要有 action、owner、server、period、version、requestId、confirmed=true。post 还需 day、publish=true、mode、mask、rival、reason。favorite 的 rival 为 null，duel 选不同组。withdraw 附自己的 id。claim 不收奖励数值。服务端核对当前账号、站台、场景、投稿时间及本人的审核进度。
 - 每期最多成功发布 28 条。预设短语直接通过，其他文字每条至多 40 字。用本机 `node scripts/review-mask-topic.mjs <本机存档> list` 查待审编号。末尾的 list 可换成 `preview <投稿号> <新文件.txt>` 在站点目录外预览，或用 `approve <投稿号>` 和 `reject <投稿号>` 评定。没有网页审核入口。退稿清除正文并取消该期资格，其他账号看不到该人该期的记录。撤回清掉正文，保留重复判定和已有奖单。
 - mask_topic_posts、mask_topic_awards 和 mask_topic_actions 均绑定本人。发奖在同一事务写盒币、道具与收据。返回 receipt 和 replayed，领奖还附上最新 profile。重发同一操作保留原收据并附当前状态。重复领取、换日后照搬旧稿、版本冲突、注册过晚、未通过审核、资源上限或写入失败均不会先发一部分。
+
+### 暑期小交警招募（第 628 批）
+
+- `GET /api/tuitui/recruit` 返回本人 recruit，含 topic 40122、当前活动起止、报名截止、公布及上岗时刻、角色盒龄、注册时间资格、密使状态、本人报名及上一次记录。服务器根据同一站台、场景与本人会话读取。未公布前只显示是否交卷，不给答案、分数或入选情况。
+- `POST /api/tuitui/recruit/action` 传 action、owner、server、start、ticket、requestId、confirmed。apply 另传 post、reason 下标及 pledge，exam 传三个本岗位路牌编号 answers，collect 确认上岗后借帽或沿用永久帽。每名角色每期三步各一次。按收据核对重复请求，回传最新报名状态，报名礼和借帽连同收据在同一事务写入。
+- 借帽写 10035 与专用来源 traffic-term-v1，按绝对截止时刻到期。若同时有同号永久帽，只清掉到期借帽。指路台截到帽子和密使资格中较早的截止时间，过期后不能接班或取得值班记录。沿用 /api/medals/action 的 uniform、wage 和原来按天去重的工资收据。

@@ -575,13 +575,13 @@
   }
   quickButton.onclick=openQuick;
   $('#myBread').onclick=()=>{
-    stop();openFrame('canvas/moodnote/index.html?v=video-627#mine','我的面包机');
+    stop();openFrame('canvas/moodnote/index.html?v=video-628#mine','我的面包机');
   };
   // Only the active composer can request a copy after its explicit
   // "带入聊天草稿" action. Never send chat text through a URL or storage.
   function breadDraft(frame,account){
     if(!frame||frame!==$('#game2 iframe')?.contentWindow||
-        framePath()!=='canvas/moodnote/index.html?v=video-627#mine'||
+        framePath()!=='canvas/moodnote/index.html?v=video-628#mine'||
         account!==profile.account||account!==window.BoxAPI.getProfile()?.account)return '';
     return $('#saySomething').value.trim();
   }
@@ -994,8 +994,11 @@
         !area||scene!==trialScenes[Number(area[1])])return;
       closeFrame();return openMedals('trial');
     }
-    if(rule==='autumnTopic'){
-      if(!journeyActor(target,true)||framePath()?.split('#')[0]!=='canvas/moodnote/index.html?v=video-627')return;
+    if(rule==='autumnTopic'||rule==='trafficRecruit'){
+      const traffic=rule==='trafficRecruit';
+      if(!journeyActor(target,!traffic)||framePath()?.split('#')[0]!=='canvas/moodnote/index.html?v=video-628')return;
+      if(traffic&&v==='wall'){closeFrame();return openMedals('traffic');}
+      if(traffic&&v!=='16010')return;
       const bag=window.BoxAPI.getProfile()?.inventory;
       if(['10034','10109','xigua'].includes(v)&&bag?.caps?.some(row=>String(row[0])===v))return locatePurchasedHat(v);
       if(['16040','16010'].includes(v)&&bag?.items?.some(row=>row[1]===v&&(row[3]??1)>0))return locateMagicItem(v);
@@ -1414,20 +1417,14 @@
          !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
       return locatePurchasedHat(v);
     }
-    function locateMagicItem(id){
+    function locateMagicItem(id){return locateInBag('locateItem',id);}
+    function locatePurchasedHat(v,ids=[v]){return locateInBag('locateHat',ids);}
+    function locateInBag(method,value){
       const here=npcSyncIdentity(),identity=npcIdentityEpoch;
       closeFrame();stop();handbookAction('inventory');
       return Promise.resolve().then(()=>{
         if(!npcPageHidden&&identity===npcIdentityEpoch&&npcSameContext(here,npcSyncIdentity()))
-          window.BoxInventory?.locateItem?.(id);
-      });
-    }
-    function locatePurchasedHat(v,ids=[v]){
-      const here=npcSyncIdentity(),identity=npcIdentityEpoch;
-      closeFrame();stop();handbookAction('inventory');
-      return Promise.resolve().then(()=>{
-        if(!npcPageHidden&&identity===npcIdentityEpoch&&npcSameContext(here,npcSyncIdentity()))
-          window.BoxInventory?.locateHat?.(ids);
+          window.BoxInventory?.[method]?.(value);
       });
     }
     if(rule==='pastureRabbit'){
@@ -1683,8 +1680,8 @@
         const progress=window.BoxAPI.getProfile()?.pressTrail;
         if(v==='draft'&&progress!==10)return;
         if(v==='camera'&&(!Number.isInteger(progress)||({1:2,treeHouse:4,5:6,volcano:8})[scene]!==progress))return;
-        const [url,title]=v==='camera'?['canvas/moodnote/index.html?v=video-627#press-camera','照相机']:
-          v==='shop'?['canvas/mall/mall.html#camera','盒子商城']:['canvas/moodnote/index.html?v=video-627#press','通讯推推卡'];
+        const [url,title]=v==='camera'?['canvas/moodnote/index.html?v=video-628#press-camera','照相机']:
+          v==='shop'?['canvas/mall/mall.html#camera','盒子商城']:['canvas/moodnote/index.html?v=video-628#press','通讯推推卡'];
         closeFrame();stop();openFrame(url,title);
         journeyReturn={frame:$('#game2 iframe'),actor,identity:npcIdentityEpoch,press:true};
         return;
@@ -2209,7 +2206,7 @@
         closeFrame();return openMedals();
       }
       if(!src.startsWith('canvas/medals/index.html'))return;
-      const fromWall=/^canvas\/medals\/index\.html\?v=video-583(?:#(?:rally|ring|traffic|career|trial|weapon|mask))?$/.test(src);
+      const fromWall=/^canvas\/medals\/index\.html\?v=video-628(?:#(?:rally|ring|traffic|career|trial|weapon|mask))?$/.test(src);
       if(/^mask-(?:tower-[1-9]|guanhai|chengzhiyuan|zhangyan|zhangfei|zhangxiu|xushu|pulse|cicada|area-(?:[156789]|10))$/.test(v)){
         if(!journeyActor(target,true)||!fromWall)return;
         const tower=v.startsWith('mask-tower-'),hunt=v==='mask-zhangxiu'||v==='mask-xushu';
@@ -2242,6 +2239,11 @@
       if(v==='careers'||/^career-(?:football|chef|gamer|angel|racer)$/.test(v)){
         if(!journeyActor(target,true)||!fromWall)return;
         closeFrame();return openCareer(false,v==='careers'?'':v.slice(7));
+      }
+      if(v==='summer-post'){
+        if(!fromWall||!journeyActor(target))return;
+        closeFrame();stop();
+        return openFrame('canvas/moodnote/index.html?v=video-628#recruit','暑期小交警报名');
       }
       if(v==='traffic'||v==='station-duty'||v==='post-5'||v==='post-7'||v==='post-1'||v==='post-4'){
         if(!fromWall||!journeyActor(target))return;
@@ -2295,7 +2297,7 @@
     if(rule==='puzzle'){
       if(scene!=='gamehall'||!framePath()?.startsWith('canvas/puzzle/index.html'))return;
       if(v==='camp')return openWhisper();
-      if(v==='card')return openFrame('canvas/moodnote/index.html?v=video-627#puzzle','密语推推卡');
+      if(v==='card')return openFrame('canvas/moodnote/index.html?v=video-628#puzzle','密语推推卡');
       if(v!=='midao')return;
       closeFrame();return travelTo('midao',{onReady:openWhisper});
     }
@@ -2391,7 +2393,7 @@
         closeFrame();return showGear(gear,true);
       }
       if(typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))return;
-      return openFrame('canvas/moodnote/index.html?v=video-627#drawing-'+id,'涂鸦推推');
+      return openFrame('canvas/moodnote/index.html?v=video-628#drawing-'+id,'涂鸦推推');
     }
     if(e.data?.type==='box-world:treasure-exit'){
       const p=window.BoxAPI.getProfile();
@@ -3299,7 +3301,7 @@
     digMine:['挖矿','dig_mine',''],digMine2:['挖矿','dig_mine',''],digMine3:['挖矿','dig_mine',''],
     drivingTest:['考取驾照','driving_license',''],getno7Cap:['银河七号组装机','assemble_no7',''],openATM:['盒子银行ATM','mall/atm/index.html',''],
     // 画室和书屋的入口在下方校验实际位置后再打开。
-    dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-627','']
+    dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-628','']
   };
   games.tetris2=games.tetris;
   const dutyUrl='canvas/duty/index.html?v=video-583';
@@ -3447,7 +3449,7 @@
     stop();return openYinweiFrame('canvas/rally/index.html?v=video-186#'+id,'龙争虎斗',scene);
   }
   function openMedals(page){
-    stop();return openYinweiFrame('canvas/medals/index.html?v=video-583'+(page==='rally'||page==='ring'||page==='traffic'||page==='career'||page==='trial'||page==='weapon'||page==='mask'?'#'+page:''),'荣誉墙',scene);
+    stop();return openYinweiFrame('canvas/medals/index.html?v=video-628'+(page==='rally'||page==='ring'||page==='traffic'||page==='career'||page==='trial'||page==='weapon'||page==='mask'?'#'+page:''),'荣誉墙',scene);
   }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';

@@ -200,7 +200,7 @@ function book({dialog,request,profile,nonce,valid}){
     if(retry)actions.append(main('重试原操作',submit));
     page.append(actions);
   }
-  async function load(){
+  async function load(recruit=false){
     if(busy||!current(generation))return;
     const n=++generation;wait('正在翻开勋章册…');
     try{
@@ -209,7 +209,13 @@ function book({dialog,request,profile,nonce,valid}){
       if(!validBoard(data?.tuitui))throw Error('请重新核对账号和推推记录。');
       board=data.tuitui;
       if(card('dream').text)draft='';
-      busy=false;shelf();
+      busy=false;
+      if(recruit===true&&root.BoxTrafficRecruit){
+        header('scores');
+        scorePanel=root.BoxTrafficRecruit.create({page,notice,profile,nonce,request,make,button,
+          valid:()=>current(n),back:()=>{if(current(n))shelf();}});
+        scorePanel.open();
+      }else shelf();
     }catch(e){if(current(n))issue(e);}
   }
   function send(action,pixels){
@@ -277,7 +283,7 @@ function book({dialog,request,profile,nonce,valid}){
   close.onclick=hide;
   dialog.oncancel=e=>{e.preventDefault();hide();};
   return {
-    open(){if(stopped||dialog.open||!valid())return;dialog.showModal();load();},
+    open(recruit=false){if(stopped||dialog.open||!valid())return;dialog.showModal();load(recruit);},
     destroy(){stopped=true;hide();draft='';}
   };
 }

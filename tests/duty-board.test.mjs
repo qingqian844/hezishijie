@@ -352,3 +352,41 @@ test('指路工资 · 客户端不采信错日、错岗位、虚增金额或余�
    assert.equal(page.adopted.length,0);assert.ok(page.btn('核对收据'));
  }
 });
+
+test('暑期小交警 · 任期结束立即交班，房间里尚未刷新的旧装扮不能再接班',t=>{
+ const {a,b,app,step,now,db,store}=summerOfficer(t,'7');
+ const p=a.profile(),until=now()+2000;
+ p.inventory.caps.push(['10035','小红旗',0,until,'traffic-term-v1']);
+ p.outfit.hat='10035';
+ db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a.account);
+ a.c.profile=a.profile();app.changed(a.c);
+ a.guide('serve');assert.ok(a.read().mine);assert.equal(a.read().remaining,2000);
+ b.guide('ask',{target:'soccer',shift:a.read().shift});step(1999);
+ assert.equal(a.read().task.target,'soccer');
+ step(1);assert.ok(b.read().open);assert.equal(a.profile().outfit.hat,'default');
+ a.guide('serve');assert.ok(b.read().open);
+ assert.equal(store.hasTrafficCredit(a.account),false);
+});
+
+test('暑期小交警 · 领帽后在四个岗位佩戴，荣誉墙都能核对本地收据',async t=>{
+ for(const scene of ['1','5','7','dinosaur']){
+  using x=sceneActivity(t);
+  const {store,db}=x,a=x.player('雨衣',scene);
+  const p=a.profile();
+  p.inventory.caps.push(['10035','小红旗',0,x.now()+86400000,'traffic-term-v1']);
+  db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a.account);
+  if(scene==='dinosaur'){
+   a.visit('4');
+   const {day,slot,ticket}=store.getDreamTrial(a.account,a.context).trial;
+   store.dreamTrialAction(a.account,{action:'claim',confirmed:true,day,slot,ticket,requestId:randomUUID()},a.context);
+   a.visit(scene);
+  }
+  const start=store.getMedals(a.account,a.context);
+  const ui=counter('medals',scene,'#traffic',{},start.profile);
+  await ui.reply(start);ui.btn('戴上小红旗').click();
+  const body=ui.requests.at(-1).body;
+  assert.equal(body.action,'uniform');
+  await ui.reply(store.medalsAction(a.account,body,a.context));
+  assert.equal(ui.adopted.length,1,scene);assert.ok(ui.btn('去指路台'));
+ }
+});

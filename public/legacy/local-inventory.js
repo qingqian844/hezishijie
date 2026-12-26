@@ -991,19 +991,15 @@
           item.description=id==='10273'?'密使专属，召唤紫色魅影后可直飞恐龙岛。':'密使专属，召唤魅影后可直飞恐龙岛。';
         }
       }
-      if(kind==='caps'&&/^1026[01]$/.test(id)&&value[4]==='garage-hero-v1'&&Number.isSafeInteger(value[3])){
-        item.rentedUntil=value[3];item.racer=true;
+      if(kind==='caps'&&Number.isSafeInteger(value[3])){
+        const source=value[4];
+        if(source==='garage-hero-v1'&&/^1026[01]$/.test(id))item.racer=true;
+        else if(source==='traffic-term-v1'&&id==='10035')item.officer=true;
+        else if(source==='memory-loan-v1'&&id==='10122')item.memory=true;
+        else if(source==='whisper-rental-v1'&&/^1019[34]$/.test(id))item.whisper=true;
+        else if(source==='track-rental-v1'&&/^1018[6-8]$/.test(id))item.knight=true;
+        if(item.racer||item.officer||item.memory||item.whisper||item.knight||source==='quay-rental-v1')item.rentedUntil=value[3];
       }
-      if(kind==='caps'&&id==='10122'&&value[4]==='memory-loan-v1'&&Number.isSafeInteger(value[3])){
-        item.rentedUntil=value[3];item.memory=true;
-      }
-      if(kind==='caps'&&/^1019[34]$/.test(id)&&value[4]==='whisper-rental-v1'&&Number.isSafeInteger(value[3])){
-        item.rentedUntil=value[3];item.whisper=true;
-      }
-      if(kind==='caps'&&/^1018[6-8]$/.test(id)&&value[4]==='track-rental-v1'&&Number.isSafeInteger(value[3])){
-        item.rentedUntil=value[3];item.knight=true;
-      }
-      if (kind==='caps' && value[4]==='quay-rental-v1' && Number.isSafeInteger(value[3])) item.rentedUntil=value[3];
       if(kind==='items'&&/^120(?:4[5-9]|5[01])$/.test(id))item.description='绿洲打风沙怪获得，可卖给火焰山的七大大（每件 12 盒币）。';
       if(kind==='items'&&/^1600[6-9]$/.test(id))item.description='在游戏大棚的抓娃娃机获得。可以拿到跳蚤市场摆摊。';
       if(kind==='items'&&fieldNotes.has(id))item.description=fieldNotes.get(id);
@@ -1236,8 +1232,9 @@
       if(token!==previewToken || !inventoryVisible())return;
     }
     const prop=row.kind==='items'&&window.BoxMagic?.get(row.id);
+    const beijing=row.officer||row.phantom||row.racer||row.cloak;
     description.textContent = row.rentedUntil
-      ? (row.cloak?'隐身斗篷 · 半透明 · ':row.racer?'赛车英雄会 · ':row.envoyRide?(row.id==='10273'?'紫色灵哨':'密使灵哨')+' · 可直飞恐龙岛 · ':row.phantom?'召唤后可从地图直飞恐龙岛 · ':row.memory?'捕捉记忆 · 荣誉墙可再次借戴 · ':row.whisper?'密语行动 · 训练营可换队 · ':row.knight?'赛车场 · 点击其他骑士出招 · ':'码头租借 · ')+new Date(row.rentedUntil).toLocaleString('zh-CN',row.phantom||row.racer||row.cloak?{hour12:false,timeZone:'Asia/Shanghai'}:{hour12:false})+(row.phantom||row.racer||row.cloak?'（北京时间）':'')+(row.racer?' 到期':' 到期归还')
+      ? (row.officer?'暑期小交警 · 任期至 ':row.cloak?'隐身斗篷 · 半透明 · ':row.racer?'赛车英雄会 · ':row.envoyRide?(row.id==='10273'?'紫色灵哨':'密使灵哨')+' · 可直飞恐龙岛 · ':row.phantom?'召唤后可从地图直飞恐龙岛 · ':row.memory?'捕捉记忆 · 荣誉墙可再次借戴 · ':row.whisper?'密语行动 · 训练营可换队 · ':row.knight?'赛车场 · 点击其他骑士出招 · ':'码头租借 · ')+new Date(row.rentedUntil).toLocaleString('zh-CN',beijing?{hour12:false,timeZone:'Asia/Shanghai'}:{hour12:false})+(beijing?'（北京时间）':'')+(row.racer?' 到期':' 到期归还')
       : row.description || prop?.description || window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || window.BoxVideoWear?.description?.(row.id) || '';
     if (description.textContent) content.append(description);
     const ring=row.kind==='items'&&row.id==='12044'&&typeof window.BoxGame?.openCrystalBall==='function';

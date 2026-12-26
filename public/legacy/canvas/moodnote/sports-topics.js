@@ -100,6 +100,7 @@ function create({page,notice,profile,nonce,request,make,button,valid}){
    const masks=btn('谁才是最酷的面具？',()=>openTopic(root.BoxMaskTopic),'tsMasks');
    masks.setAttribute('aria-label','谁才是最酷的面具？');nav.append(masks);
   }
+  if(root.BoxTrafficRecruit)nav.append(btn('暑期小交警报名',()=>openTopic(root.BoxTrafficRecruit),'tsRecruit'));
   topics.forEach(([id,name],i)=>{
    const opt=chosen(name,i===index,()=>{index=i;show();});
    opt.className='tsQuestion';

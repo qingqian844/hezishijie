@@ -97,7 +97,10 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
   const trafficIslandUntil=(account,time)=>activeTrial(account,time)?.expiresAt??0;
   function trafficShift(account,ctx){
     const {p,time}=officerOnPost(account,ctx);
-    return p.scene==='dinosaur'?trafficIslandUntil(account,time):Infinity;
+    // A connection may outlive the term, even while the uniform is worn.
+    const flags=p.inventory.caps.filter(row=>row?.[0]==='10035');
+    const until=flags.reduce((end,row)=>row[4]==='traffic-term-v1'?Math.max(end,row[3]):Infinity,0);
+    return Math.min(until,p.scene==='dinosaur'?trafficIslandUntil(account,time):Infinity);
   }
   function recordTrafficCredit(account,ctx){
     return transaction(()=>{
