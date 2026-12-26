@@ -125,7 +125,7 @@ main:has(.prince-link) h1{font-size:27px;text-align:left;padding-left:65px;lette
 .hat-shop .offer button{margin-top:6px;min-width:182px}
 
 #nav.ant-nav button{padding-inline:7px}
-#nav.ant-nav:has(button:nth-child(10)) button:not(.prince-link,.sport-link,.school-link,.girls-link,.may-link,.latest-link){font-size:15px;padding-inline:5px}
+#nav.ant-nav:has(button:nth-child(10)) button:not(.prince-link,.sport-link,.school-link,.girls-link,.may-link,.latest-link,.candle-link){font-size:15px;padding-inline:5px}
 .cool-hats{display:grid;grid-template-columns:repeat(4,1fr);align-content:center;gap:10px}
 .cool-hats article{display:grid;justify-items:center;align-content:center;gap:6px;height:294px;
  border:3px solid #4f8d80;border-radius:22px;box-shadow:inset 0 0 0 3px white,0 4px #4e73544c;
@@ -209,7 +209,7 @@ main:has(.sport-link) h1:has(.wide):before{display:none}
 .lights-hats span{background:var(--rim);padding:0 6px;min-width:126px;white-space:nowrap;text-align:center;line-height:23px;font-size:14px}
 .lights-hats strong{color:var(--rim)}
 #nav.ant-nav .masks-tab,#nav.hat-nav .masks-tab{background:linear-gradient(#ba395d,#831f45);border-color:#73183a;color:#fff}
-#nav.ant-nav:has(button:nth-child(15)) button:not(.prince-link,.sport-link,.school-link,.girls-link,.may-link,.latest-link),
+#nav.ant-nav:has(button:nth-child(15)) button:not(.prince-link,.sport-link,.school-link,.girls-link,.may-link,.latest-link,.candle-link),
 #nav.hat-nav:has(button:nth-child(11)) button{font-size:14px;padding-inline:4px}
 #list.masks-hats{grid-template-columns:repeat(2,minmax(0,322px));justify-content:center;gap:23px}
 #list:is(.masks-hats,.heroes-hats) article{--rim:#94244c;--tint:#ffaab9;grid-template-rows:23px 94px 28px 21px 19px 28px 42px;
@@ -328,3 +328,35 @@ main:has(.latest-link) #hint{max-width:605px;justify-self:center;margin:0 138px 
 .october-new h2{margin-top:8px}
 .october-new span{color:#714322;font-size:15px;font-weight:700}
 .october-new button{min-width:160px}
+
+#nav.ant-nav button.candle-link{
+ position:absolute;left:33px;bottom:101px;width:142px;height:41px;padding:7px 5px 7px 39px;
+ font-size:17px;white-space:nowrap;color:#fff9cf;border-color:#81312a;
+ background:linear-gradient(#d74d2b,#952315);box-shadow:0 3px #74342c,inset 0 2px #ff956b
+}
+#nav.ant-nav button.candle-link:before{content:'';position:absolute;left:8px;top:-2px;width:36px;height:39px;
+ background:center/contain no-repeat url(../../assets/wear/community/10353-v1.png)}
+main:has(.candle-link) #hint{max-width:478px;justify-self:center;margin:0;line-height:1.32}
+#list.candle-shop{
+ display:grid;grid-template-columns:338px 1fr;align-items:center;gap:14px;align-content:center;
+ padding:4px 12px;color:#71271b
+}
+.candle-stage,.candle-shop article{
+ height:294px;border-radius:22px;display:grid;place-items:center;align-content:center;
+ border:3px solid #892f1d;box-shadow:inset 0 0 0 3px #ffe296,0 4px #81342749
+}
+.candle-stage{grid-template-columns:1fr 1.15fr 1fr;gap:6px;padding:9px;
+ background:radial-gradient(ellipse at 50% 41%,#ffde97,#bd3928 59%,#6b1323)}
+.candle-stage .candle-stand{grid-column:1/-1;height:212px;position:relative;width:100%;display:grid;place-items:center}
+.candle-stand:before,.candle-stand:after{content:'✦';position:absolute;color:#fff5c1;font-size:28px;
+ text-shadow:32px -61px #ffd776,-13px 48px #ffec78;left:13%}
+.candle-stand:after{left:auto;right:16%;font-size:22px;text-shadow:-14px -60px #ffec78,27px 41px #fff5c1}
+.candle-stand img{width:151px;height:210px;object-fit:contain;filter:drop-shadow(0 6px 4px #6414186b)}
+.candle-stage span{font-size:14px;color:#fffde0;font-weight:700;white-space:nowrap}
+.candle-stage button{padding:7px 12px;font-size:16px}
+.candle-shop article{text-align:center;gap:10px;background:linear-gradient(155deg,#fffef6 45%,#ffdea0)}
+.candle-shop article strong{border-radius:30px;background:#ae331f;color:#fffbd2;font-size:17px;padding:6px 16px}
+.candle-shop article h2{font-size:34px;letter-spacing:5px;color:#9a2916;margin:0}
+.candle-shop article p{font-size:17px;line-height:1.5;max-width:14em;text-wrap:balance;margin:0}
+.candle-shop article b{font-size:23px}
+.candle-shop article button{min-width:208px}

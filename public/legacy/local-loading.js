@@ -10,7 +10,7 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=video-615','local-bootstrap.js?v=video-615','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-615','script/lib/sweetalert.js',
+    'game.html','local-game.js?v=video-616','local-bootstrap.js?v=video-616','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-616','script/lib/sweetalert.js',
     'local-scene-loading.js?v=video-603','canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-607','local-quay.js','local-inventory.js?v=video-615','local-backpack.js?v=video-397','local-navigation.js','local-api.js',
     'local-avatar-geometry.js?v=video-172','local-avatar-actions.js?v=video-49','local-online.js?v=video-612','local-companions.js?v=video-585','local-spirit-pairs.js?v=video-420','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-279',
     'local-scene-companions.js?v=video-576','local-appearance.js?v=video-148','local-scene-decorations.js?v=video-428','local-travel.js','local-travel-routes.js?v=video-247','local-farm-art.js?v=video-536',
@@ -27,7 +27,7 @@
     'local-teams.css?v=video-243','local-citizen.css','css/swal-heziify.css?v=video-174','local-game.css?v=video-572','local-inventory.css?v=video-227','local-backpack.css?v=video-487','local-online.css?v=video-447',
     'local-companions.css?v=video-585','local-spirit-pairs.css?v=video-386','local-spirit-learning.css?v=video-67','local-spirit-chat.css?v=video-11','local-scene-companions.css','local-appearance.css','local-scene-decorations.css?v=video-428',
     'local-travel.css?v=video-544','local-native-action.css','local-updated-scenes.css?v=video-153','local-world-atlas.css?v=video-283','local-box-crystals.css',
-    'local-crystal-wearables.js?v=video-184','local-hat-directions.js?v=video-172','local-box-crystals.js','local-world-atlas.js?v=video-283','local-audio-controls.js','local-music-week.css?v=video-155',
+    'local-crystal-wearables.js?v=video-616','local-hat-directions.js?v=video-172','local-box-crystals.js','local-world-atlas.js?v=video-283','local-audio-controls.js','local-music-week.css?v=video-155',
     'local-music-week.js?v=video-249'
   ]);
   // Optional artwork keeps the order of the original preload catalogue.
@@ -119,9 +119,9 @@
       'canvas/mall/assets/wear/transport/f6.gif','life/episode2/craft-cap-10311.png',
       'life/episode2/craft-icon-10311.png','game.html','local-social.js?v=video-568',
       'local-social.css?v=video-553','local-garage-entry.js?v=video-530','local-garage-growth.js?v=video-574',
-      'local-garage-growth.css?v=video-574','local-bootstrap.js?v=video-615','local-garage-pk.js?v=video-573',
+      'local-garage-growth.css?v=video-574','local-bootstrap.js?v=video-616','local-garage-pk.js?v=video-573',
       'local-garage-pk.css?v=video-573','local-online.js?v=video-612','UI/garage/growth/garage-stage-v1.png',
-      'local-garage-workshop.js?v=video-529','local-garage-workshop.css?v=video-529','local-game.js?v=video-615',
+      'local-garage-workshop.js?v=video-529','local-garage-workshop.css?v=video-529','local-game.js?v=video-616',
       'canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-607','local-navigation.js',
       'local-inventory.js?v=video-615','local-backpack.js?v=video-397','local-game.css?v=video-572',
       'local-inventory.css?v=video-227','local-backpack.css?v=video-487','css/style.css',

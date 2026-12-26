@@ -818,3 +818,20 @@ test('感恩盒帽 · 作者刷新发帽日期，先核对本人画稿和背包�
   ids.takeThanksHat.click();ids.yes.click();assert.equal(out.length,1);
   assert.equal(out[0].rule,'thanksHat');assert.equal(out[0].destination,hatId);
 });
+
+test('感恩盒帽 · 海报去蚂蚁商城前先确认，取消可继续画，过期的画室不再送出导航',async()=>{
+  for(const leave of [false,true]){
+    const {ids,reply,host,owner,point,requests}=open(),sent=[];
+    host.postMessage=m=>sent.push(m);
+    point('pointerdown',235,215);point('pointerup',235,215);
+    ids.thanksEvent.click();await reply({round:harvest,serverTime:harvestStart});
+    assert.equal(ids.visitCandle.hidden,false);
+    ids.visitCandle.click();assert.match(ids.checkNote.textContent,/保存未投稿/);
+    ids.no.click();assert.equal(sent.length,0);assert.equal(ids.thanks.hidden,false);
+    ids.visitCandle.click();
+    if(leave)host.BoxScenes.current='book';
+    ids.yes.click();assert.equal(requests.length,1);assert.equal(sent.length,leave?0:1);
+    if(!leave)assert.deepEqual(JSON.parse(JSON.stringify(sent[0])),
+      {type:'box-world:journey-go',rule:'candle',destination:'termitarium',target:owner});
+  }
+});

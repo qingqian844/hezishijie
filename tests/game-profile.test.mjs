@@ -876,13 +876,13 @@ test('创意工厂画石头和两期盒报的画纸只在真正到达画室时�
    e.ctx.BoxOnline.room.scene='paintingRoom';scope.signal();
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'paintingRoom'}});await flush();
-   assert.equal(scope.frame().src,'canvas/paint/index.html?v=video-615#'+mode);assert.equal(e.requests.length,1);
+   assert.equal(scope.frame().src,'canvas/paint/index.html?v=video-616#'+mode);assert.equal(e.requests.length,1);
  }
 });
 
 test('涂鸦推推 · 只接本人当前画室窗口传来的作品编号，不带笔迹，不代发',()=>{
  const id='8e969ec2-12ed-4466-aaa3-1c52be8b1acc';
- for(const src of ['canvas/paint/index.html?v=video-615#color','canvas/paint/index.html?v=video-615#gallery','canvas/paint/index.html?v=video-615#spring','canvas/paint/story.html']){
+ for(const src of ['canvas/paint/index.html?v=video-616#color','canvas/paint/index.html?v=video-616#gallery','canvas/paint/index.html?v=video-616#spring','canvas/paint/story.html']){
   const {e,scope,frame}=sagaRoute(src,'paintingRoom','doodle');
   const data={account:e.serverProfile.account,server:3,type:'box-world:share-drawing',id};
   const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
@@ -1413,7 +1413,7 @@ test('我的跟随只用当前随身个体的进化图，收回和换同种个�
 });
 
 test('春日画展 · 去背包须本人已有画家帽且来自画室，不能越权装备或打开别的物品',async()=>{
- for(const src of ['canvas/paint/index.html?v=video-615#spring','canvas/paint/story.html','canvas/paint/index.html?v=video-615#bad']){
+ for(const src of ['canvas/paint/index.html?v=video-616#spring','canvas/paint/story.html','canvas/paint/index.html?v=video-616#bad']){
    const {scope,e,frame}=sagaRoute(src,'paintingRoom','doodle');
    const data={account:e.serverProfile.account,server:3,type:'box-world:artist-cap'};
    const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
@@ -2140,7 +2140,7 @@ test('闭幕纪念 · 只从本人当前分榜引路到广场或地瓜，家具�
 });
 
 test('画室奥运奖品 · 只定位本人已有创意小画家，不能传任意盒帽或把春日帽当成特等奖',async()=>{
-  const {e,scope,frame}=sagaRoute('canvas/paint/index.html?v=video-615#gallery','paintingRoom','doodle');
+  const {e,scope,frame}=sagaRoute('canvas/paint/index.html?v=video-616#gallery','paintingRoom','doodle');
   const send=(hat,extra={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
     origin:e.ctx.location.origin,source:frame.contentWindow,data:{type:'box-world:artist-cap',account:e.serverProfile.account,server:3,hat,...extra}}));
   let found;e.ctx.BoxInventory.locateHat=ids=>found=Array.from(ids);
@@ -2154,7 +2154,7 @@ test('画室奥运奖品 · 只定位本人已有创意小画家，不能传任�
 });
 
 test('蚂蚁商城 · 试戴限在白蚁窝的本人背包，识别旧冰冰凉编号，禁止代穿未购商品',async()=>{
- for(const id of ['10236','10238','10240','10246','10252','10259','10264','10268','10270','10269','10243','10245','10244','10162','ice','10160','10161','10211','10056','10013','10006','10149','10210','10209','10212','10208','10168','10065','10052','10049','10219','10016','10091','10090','10089','10088','10087','diaochan','zhenji','liubei','zhugeliang','simayi','xiahouyuan','zhoutai','10163','huangzhong','10083','taishici','10105']){
+ for(const id of ['10236','10238','10240','10246','10252','10259','10264','10268','10270','10269','10353','10243','10245','10244','10162','ice','10160','10161','10211','10056','10013','10006','10149','10210','10209','10212','10208','10168','10065','10052','10049','10219','10016','10091','10090','10089','10088','10087','diaochan','zhenji','liubei','zhugeliang','simayi','xiahouyuan','zhoutai','10163','huangzhong','10083','taishici','10105']){
   const {e,scope,frame,send}=sagaRoute('canvas/island/index.html#shop','termitarium','ant-hat');
   const seen=[];e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
   send(id);assert.equal(scope.frame(),frame);
@@ -2866,8 +2866,8 @@ test('十月推推 · 仅从本人的面包机定位面罩、西瓜帽或灵音�
 });
 
 test('感恩盒帽 · 领奖后只从画室打开本人的权杖，不替玩家施法或打开别的道具',async()=>{
- const url='canvas/paint/index.html?v=video-615';
- for(const src of [url,url+'#gallery',url+'#color',url+'#stone',url+'#spring',url+'#wrong',url.replace(/\d+$/,'614')]){
+ const url='canvas/paint/index.html?v=video-616';
+ for(const src of [url,url+'#gallery',url+'#color',url+'#stone',url+'#spring',url+'#wrong',url.replace(/\d+$/,'615')]){
   const {e,scope,frame,send}=sagaRoute(src,'paintingRoom','thanksPrize'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateItem=id=>seen.push(id);
   send('scepter');assert.equal(scope.frame(),frame);
@@ -2876,13 +2876,13 @@ test('感恩盒帽 · 领奖后只从画室打开本人的权杖，不替玩家�
   send('scepter',{},{source:{}});send('princessWand');send('16049');send('other');
   assert.equal(scope.frame(),frame);assert.deepEqual(seen,[]);
   send('scepter');await flush();
-  assert.deepEqual(seen,src.includes('#wrong')||src.includes('614')?[]:['open','scepter']);assert.equal(e.requests.length,0);
+  assert.deepEqual(seen,src.includes('#wrong')||src.includes('615')?[]:['open','scepter']);assert.equal(e.requests.length,0);
  }
 });
 
 test('感恩盒帽 · 只能从本人的画室跳转到已经领到的自创帽，不会自动戴上',async()=>{
-  const url='canvas/paint/index.html?v=video-615',id='thx_'+'e5'.repeat(12);
-  for(const src of [url,url+'#gallery',url+'#wrong',url.replace(/\d+$/,'614')]){
+  const url='canvas/paint/index.html?v=video-616',id='thx_'+'e5'.repeat(12);
+  for(const src of [url,url+'#gallery',url+'#wrong',url.replace(/\d+$/,'615')]){
     const {e,scope,frame,send}=sagaRoute(src,'paintingRoom','thanksHat'),seen=[];
     e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
     send(id);assert.equal(scope.frame(),frame);
@@ -2896,4 +2896,26 @@ test('感恩盒帽 · 只能从本人的画室跳转到已经领到的自创帽�
     send(id);await flush();
     assert.deepEqual(seen,src===url||src===url+'#gallery'?['open',id]:[]);assert.equal(e.requests.length,0);
   }
+});
+
+test('感恩盒帽 · 从画室海报去白蚁窝看当年冠军，等场景确认，不会自动买下',async()=>{
+ const page='canvas/paint/index.html?v=video-616';
+ for(const [from,area] of [[page,'paintingRoom'],[page+'#gallery','paintingRoom'],[page+'#wrong','paintingRoom'],
+    [page.replace(/\d+$/,'615'),'paintingRoom'],[page,'book']]){
+   const {scope,send,frame,e}=sagaRoute(from,area,'candle'),ctx=e.ctx;
+   ctx.BoxScenes.scenes.termitarium={};
+   send('termitarium',{account:'other'});send('termitarium',{server:4});send('termitarium',{scene:'1'});
+   send('termitarium',{},{source:{}});send('termitarium',{},{origin:'https://example.com'});send('10353');send('mall');
+   assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+   send('termitarium');
+   if(area!=='paintingRoom'||from!==page&&from!==page+'#gallery'){
+     assert.equal(scope.frame(),frame);assert.equal(ctx.BoxScenes.current,area);continue;
+   }
+   assert.equal(ctx.BoxScenes.current,'termitarium');assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+   ctx.BoxOnline.room.scene='termitarium';scope.signal();
+   assert.equal(e.requests[0].path,'/api/session');
+   e.requests[0].resolve({profile:{...scope.saved(),scene:'termitarium'}});await flush();
+   assert.equal(scope.frame().src,'canvas/island/index.html#candle');
+   assert.equal(e.requests.length,1);
+ }
 });

@@ -1812,3 +1812,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 本人已公示且仍在展出的特等奖作品在 thanks 里另有 hatId。待领是 null，领取后是 thx_ 加 24 位小写十六进制字符。其他人看不到该作品的领取字段。原有 claimed 只指盒币与权杖。
 - POST /api/paint/action 新增 claimThanksHat。填写 id、period、confirmed 为 true。本人在画室确认，服务端按原期 hatAt 判断，按作品保存一张收据，原子写入小图和背包。响应有 work、profile、replayed 和 receipt，收据含 id、period、place、hatId、station、claimedAt。新帽的背包标记为 thanks-v1，不可寄售。已领者撤回时同时返回当前 profile，仍佩戴原帽时会先摘下。撤回或退回会在原背包位置换成新的图样编号，原收据中的 hatId 只用于历史核对。重复撤回不再换号或摘帽。
 - 登录后 GET /api/paint/hats/{hatId}.png 可取 248 × 192 透明 PNG。禁止附加参数，不允许缓存。不存在、撤稿、退回、双向屏蔽或全擦除时使用同一张纪念图。图片不附加画稿编号、账户、笔迹或领取信息。
+
+### 爱心烛焰（第 616 批）
+
+- 白蚁窝的岛屿状态增加 candle 报价，包含 10353「爱心烛焰」、币种 coins、价格及原价 100、积分 0、无到期时间、持有和寄售状态及 ticket。离开白蚁窝后不再提供此报价。
+- POST /api/island/action 沿用 ant-hat。需要当前场景、站台、商品编号、币种、价格、报价票据、明确确认和新的 requestId。购买后以 receipt.payment 核对盒币扣款，重试原请求可查回原收据。与社区商城第三页共用同一顶，已有或寄售中的帽子不能再购。自创帽仍按独立的 thx_ 编号领取和佩戴。

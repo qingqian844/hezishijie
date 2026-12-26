@@ -154,8 +154,10 @@ canvas{display:block;background:white;width:100%;height:auto}
 #thanksPhase{color:#8e3518}
 #thanks .itinerary p{font-size:17px;margin:3px 0}
 #thanks small{font-size:15px}
-#thanks .actions{display:flex;gap:14px;justify-content:center;margin-top:14px}
-#thanks .actions button{min-width:149px;height:45px}
+#thanks .actions{display:flex;gap:10px;justify-content:center;margin-top:14px}
+#thanks .actions button{min-width:141px;height:45px}
+#thanks #visitCandle{background:linear-gradient(#fff4a3,#ffbd5c);color:#80210c;border-color:#a03915}
+#thanks #visitCandle:hover{background:#ffda88}
 #thanksPanel{display:grid;gap:7px;padding:9px;background:#fff0ce;border:2px solid #a3511d;border-radius:15px}
 #thanksScore{color:#9e301d}
 #thanksState{font-size:15px;line-height:1.4}

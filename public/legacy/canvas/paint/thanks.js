@@ -115,6 +115,7 @@
     function poster(){
       return perform({action:'thanksRules'},({round:r,serverTime:t})=>{
         round=r;go('thanks');
+        $('visitCandle').hidden=!owner;
         const enter=t<r.end,vote=!enter&&t<r.resultsAt;
         $('thanksPhase').textContent=(r.annual?'感恩专场':'本机重温')+'　·　'+(enter?'正在收稿':vote?'正在投票':'投票已结束')+'　·　北京时间';
         $('thanksDates').textContent='投稿　'+stamp(r.start)+' 至 '+stamp(r.end-1);
@@ -223,6 +224,13 @@
     $('thanksEvent').onclick=$('thanksRules').onclick=poster;
     $('thanksTopic').onclick=()=>list(undefined,1,'thanks');
     $('showThanks').onclick=()=>list(false,1,'thanks');
+    $('visitCandle').onclick=()=>{
+      if(!owner||!ready('thanks'))return;
+      confirmAction('前往白蚁窝的蚂蚁商城看看爱心烛焰？离开画室前，请先保存未投稿的画稿。','去蚂蚁商城',()=>{
+        if(ready('thanks'))host.postMessage({type:'box-world:journey-go',rule:'candle',destination:'termitarium',
+          target:{scene:owner.scene,account:owner.account,server:owner.server}},location.origin);
+      });
+    };
     $('joinThanks').onclick=()=>{
       if(ready('thanks')&&round&&!$('joinThanks').disabled)choose(round);
     };
