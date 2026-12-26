@@ -255,3 +255,17 @@ test('道场右侧的战绩按钮直达本人记录，离场立即失效',async(
  button.click();assert.deepEqual(calls,[['canvas/yinwei/records.html','隐卫战绩','meditationRoom']]);
  e.load('towerHall');button.click();assert.equal(calls.length,1);
 });
+
+test('隐卫道场左边的任务与右边的使命各开一页，换站或离开不响应旧卷轴',async()=>{
+ const e=setup(),calls=[],p={account:'1234567',name:'练习生',server:1};
+ e.root.BoxAPI={getProfile:()=>p,request:async()=>({serverTime:700,kunta:null,dojoVisitors:{}})};
+ e.root.BoxGame={openYinweiFrame:(...args)=>calls.push(args)};
+ e.load('meditationRoom');await new Promise(resolve=>setImmediate(resolve));
+ const scroll=e.container.querySelector('.dojo-tasks'),rail=e.container.querySelector('.dojo-rail');
+ assert.equal(scroll.getAttribute('aria-label'),'隐卫任务');
+ assert.ok(!scroll.textContent); // The background already contains the label.
+ assert.ok(!rail.querySelector('.dojo-tasks'));scroll.click();rail.querySelector('.n1').click();
+ assert.deepEqual(calls,[['canvas/yinwei/tasks.html?v=video-625','隐卫任务','meditationRoom'],
+  ['canvas/yinwei/index.html?view=missions','隐卫使命','meditationRoom']]);
+ p.server=2;scroll.click();p.server=1;e.load('towerHall');scroll.click();assert.equal(calls.length,2);
+});

@@ -214,3 +214,6 @@
 .tower-pass strong{font-size:16px;color:#ffec84}
 .tower-pass:enabled:hover,.tower-pass:focus-visible{filter:brightness(1.19);outline:2px solid #ffdb68;outline-offset:1px}
 .tower-pass:enabled:active{transform:translateY(2px)}
+/* The scroll and its label are painted on the room. Keep the gift below clear. */
+#dojoScene .dojo-tasks{left:0;top:169px;width:58px;height:70px;z-index:3;border-radius:0 45% 45% 0}
+#dojoScene .dojo-tasks:is(:hover,:focus-visible){box-shadow:inset 0 0 8px #ffeba0,0 0 14px #ffce48}

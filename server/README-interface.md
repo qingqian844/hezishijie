@@ -1866,3 +1866,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/forum/london 只读。按当前登录角色与房间返回 forum，含 topic 396676、account、server、ticket、version、mine、post、page、pages、diamonds、space。mine 为本人的楼号 number、四题 answers、公开状态 visible 与已领标记 claimed。公开页由新到旧，post 只含 number 和 answers。无帖时 page 与 pages 为零，post 为 null。拜访期间不能读写。
 - POST /api/forum/london/action 需要 owner、server、ticket、topic 和 action。browse 另传 page，按从 1 开始的页码翻楼，超出范围返回最后一页。reply、hide、show 和 claim 都要本人确认 confirmed 为 true、当前 version 和唯一 requestId。只有 reply 可附 answers，含 known 和 favourites 两个非空升序数组，编号 1 至 36 不重复，leader 为代表团编号 1 至 84，gold 为 0 至 302 的整数。不接收文本、时间、奖励或他人身份。
 - 每人只登记一份 forum_london_replies。改动和 forum_london_receipts 同事务提交。claim 核对两个空位后一次发放两颗 12028，receipt.reward 记录数量、发放前后持有量与背包版本。角色资料仅随领取返回。原单重试核对全部参数，返回原 receipt、replayed 和最新 forum，拒绝用旧编号改动请求。客户端核对房间、楼号、原输入、版本和背包后才同步。
+
+### 隐卫任务卷轴（第 625 批）
+
+- `GET /api/kunta/tasks` 从自己的隐卫道场读取 account、server、scene、enrolled、revision、orders 和三张 steps。逐项返回 id、orders、status 和 started、finished、claimed 三个时间戳。未发生的时间为 null。未登记可看锁定的三关，登记后依次为 locked、available、active、ready、claimed。打开或刷新不会自动接取。
+- `POST /api/kunta/action` 的 startDojoTask、claimDojoTask 只接收 action、owner、server、scene、stage、confirmed、expectedRevision、requestId。scene 必须为 meditationRoom，stage 为整数 1 至 3，confirmed 必须为 true。核对当前登录者、实时房主和站台、存档位置、隐卫版本和前一关领奖记录。新操作遵循原忙碌与暂停写入限制。
+- 在 kunta_events 内按人、阶段和关卡记录 dojo-task-start、dojo-task-goal、dojo-task-claim。中间记录引用原 practice、tower 或 dojo 训练的结算，不接受客户端报告完成。领奖在同一事务更新密令余额、关卡和 kunta_actions。taskReceipt 含 action、stage、server、requestId、at、revision、before、added、after，接取时 added 为 0。响应附上 tasks 和 replayed，原请求重试保留原收据并重读当前进度。客户端核实本人、站台、版本、关卡时间和密令差额后才显示结果。

@@ -182,7 +182,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/gomoku':['GET'],'/api/gomoku/action':['POST'],'/api/game-ai/decision':['POST'],'/api/gomoku/rooms':['GET'],'/api/gomoku/rooms/action':['POST']});
       Object.assign(routes,{'/api/drawguess/rooms':['GET'],'/api/drawguess/state':['GET'],'/api/drawguess/action':['POST']});
       Object.assign(routes,{'/api/yinwei/duels':['GET'],'/api/yinwei/duels/action':['POST'],'/api/yinwei/duels/catalog':['GET']});
-      Object.assign(routes,{'/api/kunta':['GET'],'/api/kunta/merchant':['GET'],'/api/kunta/journey':['GET'],'/api/kunta/saga':['GET'],'/api/kunta/trainer':['GET'],'/api/kunta/sparring':['GET'],'/api/kunta/records':['GET'],'/api/kunta/catalog':['GET'],'/api/kunta/action':['POST']});
+      Object.assign(routes,{'/api/kunta':['GET'],'/api/kunta/merchant':['GET'],'/api/kunta/journey':['GET'],'/api/kunta/saga':['GET'],'/api/kunta/tasks':['GET'],'/api/kunta/trainer':['GET'],'/api/kunta/sparring':['GET'],'/api/kunta/records':['GET'],'/api/kunta/catalog':['GET'],'/api/kunta/action':['POST']});
       Object.assign(routes,{'/api/box-crystals':['GET'],'/api/box-crystals/exchange':['POST']});
       Object.assign(routes,{'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
       Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
@@ -417,6 +417,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','昆塔请求不接受查询字段');
         throttle(`kunta:${account}`,{limit:180,windowMs:60000});
         if(path==='/api/kunta/trainer'){json(res,200,store.getTrainer(account,{sessionId:session.sessionId}));return true;}
+        if(path==='/api/kunta/tasks'){json(res,200,store.getDojoTasks(account,{sessionId:session.sessionId}));return true;}
         if(path==='/api/kunta/saga'){json(res,200,store.getSaga(account));return true;}
         if(path==='/api/kunta/journey'){json(res,200,store.getJourney(account));return true;}
         if(path==='/api/kunta/merchant'){json(res,200,store.getMerchant(account,{sessionId:session.sessionId}));return true;}

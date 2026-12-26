@@ -508,6 +508,7 @@
       hide();window.BoxGame?.openBounty?.();
     });
     board.textContent = '悬赏令';
+    button('隐卫任务','dojo-tasks',root,()=>open('tasks.html?v=video-625','隐卫任务'));
     const drum = button('太极鼓 · 隐卫训练', 'dojo-drum', root, training);
     const banner = button('我的昆塔', 'dojo-sign', root, card);
     const wallet = button('隐卫精力与密令', 'dojo-supply', root, training);
