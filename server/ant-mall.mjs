@@ -8,7 +8,11 @@ import {fail} from './island-inventory.mjs';
 // 7k7k 173488/173489: the Gemini offer. 5068 109841: the four summer
 // hats, including the lotus parasol on 10 August. The two offers are separate.
 const summer=['10162','ice','10160','10161'];
-const goods=new Map(['10243','10245','10244',...summer].map(id=>[id,CATALOG.find(h=>h.id===id&&h.category==='caps')]));
+// 5068 news/115587 identifies eight hats, Oct 11–17 and 20% off.
+// Infer the set from the handoff sequence before Scorpio. Keep the existing
+// Gemini record for both its May feature and the October shelf.
+const otherStars=['10236','10238','10240','10246','10252','10259','10264'];
+const goods=new Map(['10243','10245','10244',...otherStars,...summer].map(id=>[id,CATALOG.find(h=>h.id===id&&h.category==='caps')]));
 // 5068 105152 identifies the five sports hats and the 20% reduction.
 // Use the handoff price field as a local coin baseline, with no new points.
 // The article has no end date, so the recreation is available year round.
@@ -103,10 +107,12 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
   // 7k7k 173488 also lists the Three Kingdoms masks. Apply the
   // same envoy period as Gemini, using just the lower of two offers.
   const trialEnd=activeTrial(account,time)?.expiresAt??null;
+  const october=saleEnd(time,{month:10,first:11});
   function offer(id){
    const hat=goods.get(id),event=offers.get(id);
    const special=mayEnd(id,time);
-   const expiresAt=special??(id==='10243'||hat.bonuses&&trialEnd?trialEnd:
+   const star=id==='10243'||otherStars.includes(id);
+   const expiresAt=star&&october?october:special??(id==='10243'||hat.bonuses&&trialEnd?trialEnd:
     id==='10244'?princessEnd(time):id==='10245'?saleEnd(time,{month:6,first:21}):event?.month?saleEnd(time,event):null);
    const owned=caps.has(id)||!!hat.aliases?.some(alias=>caps.has(alias));
    const listed=!!reserved(account,id);
@@ -114,7 +120,7 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
    const discount=expiresAt||event?.shelf==='sport';
    // The elephant has a regular community price of 179 on a 199 list
    // price. Apply the six-tenths rate once to the full list price.
-   const listPrice=event?.shelf==='may'?hat.originalPrice??hat.price:hat.price;
+   const listPrice=star||event?.shelf==='may'?hat.originalPrice??hat.price:hat.price;
    const rate=special?6:id==='10244'||id==='10245'||event?.shelf==='masks'&&!trialEnd?9:8;
    const price=discount?Math.floor(listPrice*rate/10):hat.price;
    const ticket=createHash('sha256').update(JSON.stringify(['termitarium',account,server,id,price,
@@ -122,7 +128,8 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
    return {id,name:hat.name,currency:hat.currency,listPrice,points:mallAward(hat),price,expiresAt,owned,listed,ticket,
     ...(hat.bonuses&&{bonuses:{...hat.bonuses}})};
   }
-  return {boxCrystals,gemini:offer('10243'),prince:offer('10245'),princess:offer('10244'),wand:wandOffer(p),
+  return {boxCrystals,antTrialUntil:trialEnd,otherStars:otherStars.map(offer),
+   gemini:offer('10243'),prince:offer('10245'),princess:offer('10244'),wand:wandOffer(p),
    summerHats:summer.map(offer),sportsHats:sports.map(h=>offer(h.id)),
    schoolHats:school.map(h=>offer(h.id)),girlsHats:girls.map(h=>offer(h.id)),
    lightHats:lights.map(h=>offer(h.id)),maskHats:masks.map(h=>offer(h.id)),
@@ -148,8 +155,8 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
  }
  function buy(p,r,live){
   requireShop(p,r,live);
-  const {gemini,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}=quote(p,r.at),hat=goods.get(r.item);
-  const g=[gemini,prince,princess,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats].find(row=>row.id===r.item);
+  const {gemini,otherStars,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}=quote(p,r.at),hat=goods.get(r.item);
+  const g=[gemini,...otherStars,prince,princess,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats].find(row=>row.id===r.item);
   if(!hat||!g||g.currency!==r.currency)fail('QUOTE','请重新打开盒帽柜。');
   if(g.ticket!==r.ticket||g.price!==r.price)fail('QUOTE','优惠、帽子或余额有变化，请刷新后再确认。');
   if(g.owned||g.listed)fail('OWNED',g.owned?'你已经拥有'+g.name+'了。':g.name+'还在跳蚤市场托管。');

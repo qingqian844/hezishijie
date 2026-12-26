@@ -1753,3 +1753,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/east-seeds 只允许已登录并在线的城东本人调用。返回 profile、serverTime 和 seeds。day、onlineMs 来自现有 online_gift_days，goal 为 600000 毫秒，查询不增加在线时长。annual 表示 10 月 11 日到 17 日，localContents 标明奖品组合为本机规则。items 列明种子、等级、数量和现有小图。
 - POST /api/east-seeds/action 只接受 action=claim、confirmed=true、day、ticket 和 requestId。先校验角色、场景和站台，再检查当前日期、登录和在线时长。east_seed_packs 以角色为主键保存收据。五种种子在同一事务内检查容量，一次保存到 farms，不占用在线礼包的领取记录，不修改角色的穿戴、余额或花粉。
 - 同一请求跨日或换站回城东后可核对原单，返回 receipt 和 replayed。其他角色不能借用凭据，已领后不能使用新请求再领。改写暂停时只允许查原单。
+
+### 蚂蚁商城十月星座帽（第 606 批）
+
+- 白蚁窝 GET /api/island 继续返回 gemini，另有 otherStars 七项，按 10236、10238、10240、10246、10252、10259、10264 排列。首三项之后插入 10243 双子座，共用同一商品、背包和购买记录。antTrialUntil 表示真实密使体验截止时间，未生效为 null。不能靠双子座 expiresAt 推断三国面具的密使优惠。
+- POST /api/island/action 沿用 ant-hat，带 item、currency、price、ticket、scene、server、confirmed 和 requestId。服务端校验本次报价及持有和寄售状态。活动期按北京时间 10 月 18 日零时失效，切换时旧报价即便同价也不能新购。由原有商城账本和岛上收据记录支付及积分。断线后原请求可查回当时的支付结果，另附当前柜台状态。

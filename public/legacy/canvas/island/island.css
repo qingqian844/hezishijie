@@ -277,3 +277,33 @@ main:has(.sport-link) h1:has(.wide):before{display:none}
 .princess-shop del{font-size:16px;color:#745059}
 .princess-shop button{font-size:17px;padding:8px 18px}
 .princess-shop article:first-child button{min-width:210px}
+
+.hat-shop .gemini button{font-size:16px;padding:7px 15px;text-shadow:none}
+#list.oct-stars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:center;gap:10px}
+.oct-stars article{
+ display:grid;justify-items:center;align-content:center;position:relative;height:292px;gap:6px;
+ background:linear-gradient(#3c3775,#76519f 51%,#fff0cb 51%,#ffdda2);border:3px solid #523663;
+ border-radius:20px;box-shadow:inset 0 0 0 3px #ffe2a1,0 4px 0 #5830234b
+}
+.oct-stars article:nth-child(2n){background:linear-gradient(#244178,#4279a3 51%,#fff0cb 51%,#ffdda2)}
+.oct-stars small{font-weight:700;color:#fff3a4;font-size:17px;line-height:24px;text-shadow:0 2px #4f2567}
+.star-art{display:grid;place-items:center;width:168px;height:102px;position:relative}
+.star-art::before,.star-art::after{position:absolute;font-size:17px;color:#ffea93;content:'✦';top:-19px;left:6px}
+.star-art::after{left:auto;right:7px;font-size:13px;top:78px}
+.star-art i{display:block;background:url(../mall/assets/wear/community/preview-page05-v1.png) no-repeat;
+ filter:drop-shadow(0 5px 3px #1d163d9c)}
+.oct-stars .cap-10236{width:133.1px;height:96px;background-position:-4.88px -293.53px;background-size:408.08px auto}
+.oct-stars .cap-10238{width:140.85px;height:96px;background-position:-173.51px -211.67px;background-size:493.38px auto}
+.oct-stars .cap-10240{width:139.35px;height:96px;background-position:-285.59px -35.44px;background-size:431.48px auto}
+.oct-stars .cap-10243{width:141.08px;height:96px;background-position:-1.95px -28.22px;background-size:406.7px auto}
+.oct-stars .cap-10246{width:117px;height:95px;background:0 0/585px auto no-repeat url(../../assets/wear/video/10246.svg)}
+.oct-stars .cap-10252{width:101px;height:95px;background:0 0/505px auto no-repeat url(../../assets/wear/video/10252.svg)}
+.oct-stars .cap-10259{width:106px;height:95px;background:0 0/530px auto no-repeat url(../../assets/wear/video/10259.svg)}
+.oct-stars .cap-10264{width:150px;height:100px;background:center/contain no-repeat url(../../assets/wear/crystal-shop/10264-front-v1.png)}
+.oct-stars h2{font-size:21px;color:#493056;margin:3px 0 0;line-height:27px}
+.star-price{display:flex;gap:8px;align-items:center;font-size:16px;color:#775241}
+.star-price strong{font-size:21px;color:#a73914}
+.oct-stars button{font-size:17px;padding:7px 14px}
+.oct-stars b{color:#72482f;height:40px;line-height:40px}
+#nav.star-nav{gap:7px}
+#nav.star-nav button{padding:9px 12px}
