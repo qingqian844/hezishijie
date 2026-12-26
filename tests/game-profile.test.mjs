@@ -888,7 +888,7 @@ test('涂鸦推推 · 只接本人当前画室窗口传来的作品编号，不�
   const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
   send({account:'old'});send({server:1});send({id:'?text=不可代发'});send({},{source:{}});send({},{origin:'null'});
   assert.equal(scope.frame(),frame);
-  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-601#drawing-'+id:src);
+  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-611#drawing-'+id:src);
   assert.equal(e.requests.length,0);
  }
 });
@@ -2848,5 +2848,19 @@ test('幽灵派对 · 城东与农舍仅在本人当前面板跳转种子仓库�
   e.ctx.BoxSocial={goHome(v){farm.push(v.scene);}};
   send('farm',{server:1});send('farm',{account:'other'});send('farm',{},{source:{}});assert.deepEqual(farm,[]);
   send('farm');send('farm');assert.deepEqual(farm,allowed?['farm']:[]);
+ }
+});
+
+test('十月推推 · 仅从本人的面包机定位已领面罩或灵音绕，选择奖品不触发换装或施法',async()=>{
+ const url='canvas/moodnote/index.html?v=video-611';
+ for(const [src,id] of [[url,'10034'],[url+'#mine','16040'],[url.replace('611','601'),'10034']]){
+  const {e,scope,frame,send}=sagaRoute(src,'7','autumnTopic'),seen=[];
+  e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
+  e.ctx.BoxInventory.locateItem=id=>seen.push(id);
+  send(id);assert.equal(scope.frame(),frame);
+  e.adopt({...e.serverProfile,revision:4,inventory:{...e.serverProfile.inventory,caps:[['10034','猫头鹰面罩']],items:[['灵音绕','16040',3,30]]}});
+  send(id,{server:1});send(id,{account:'other'});send(id,{scene:'4'});send('10267');send('16023');send(id,{},{source:{}});
+  assert.equal(scope.frame(),frame);assert.deepEqual(seen,[]);
+  send(id);await flush();assert.deepEqual(seen,src.includes('601')?[]:['open',id]);assert.equal(e.requests.length,0);
  }
 });

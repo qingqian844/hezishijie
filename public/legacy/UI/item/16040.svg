@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+  <title>灵音绕</title>
+  <defs>
+    <linearGradient id="tone" x2="0" y2="1">
+      <stop stop-color="#b0fbff"/><stop offset=".36" stop-color="#51c9ec"/>
+      <stop offset=".72" stop-color="#3883da"/><stop offset="1" stop-color="#8551cc"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff8ac"/><stop offset=".52" stop-color="#ffd241"/><stop offset="1" stop-color="#ff8225"/></linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 13 55 5Q59 4 59 9V45C59 54 44 59 39 53C33 45 43 37 51 38V22L29 28V53C29 63 12 68 8 60C4 52 13 44 21 46V18Q21 14 24 13Z" fill="url(#tone)" stroke="#362354" stroke-width="4"/>
+    <path d="m25 18 28-8M13 55q2-4 7-4M44 47q2-4 6-4" fill="none" stroke="white" stroke-width="3"/>
+    <path d="m12 18 2 5 5 2-5 3-2 5-2-5-5-3 5-2zm41 34 3 5 6 2-6 3-3 6-2-6-6-3 6-2z" fill="url(#gold)" stroke="#702b31" stroke-width="2.6"/>
+    <path d="M8 42Q1 39 9 34M30 53C44 55 72 36 64 30" fill="none" stroke="#803948" stroke-width="5"/>
+    <path d="M8 42Q1 39 9 34M30 53C44 55 72 36 64 30" fill="none" stroke="#ffdd50" stroke-width="2.8"/>
+  </g>
+</svg>

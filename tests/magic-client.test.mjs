@@ -205,7 +205,7 @@ test('照相机占满第二十格时补货按钮外移；取景不触发魔法�
   assert.ok(e.el('restock').classList.contains('magic-restock-outside'));
   const stock=JSON.stringify(e.items);
   e.api.select('16010');assert.equal(e.sent.length,0);assert.equal(e.el('aim'),null);
-  assert.deepEqual(e.opened,[['canvas/moodnote/index.html?v=video-601#camera','照相机']]);
+  assert.deepEqual(e.opened,[['canvas/moodnote/index.html?v=video-611#camera','照相机']]);
   assert.equal(stock,JSON.stringify(e.items));assert.equal(e.panel.style.display,'none');
 });
 
@@ -220,4 +220,16 @@ test('魔法盒超过二十件后可翻回旧物；香蕉炸弹只选落点，�
   e.api.receive(fx('bananaPop',{target:undefined,x:365,y:296}));
   assert.equal(e.el('bananas').children.length,12);assert.equal(e.el('bananas').style.left,'365px');
   e.expire(1950);assert.equal(e.el('bananas'),null);
+});
+
+test('灵音绕 · 六个音符只跟随目标，晚到按剩余秒数显示，离场清空',async()=>{
+  const e=await run(rows('16040'));
+  e.api.presence({ticket:'fresh',effects:[fx('16040',{remaining:1700,target:'2002'})]});await settle();
+  const aura=e.peer.querySelector('.magic-aura-16040');
+  assert.equal(aura.children.length,6);assert.ok(aura.children.every(child=>child.classList.contains('magic-note')));
+  assert.equal(e.me.querySelector('.magic-aura-16040'),null);
+  e.expire(1700);assert.equal(e.peer.querySelector('.magic-aura-16040'),null);
+  e.api.receive(fx('16040',{duration:3000}));assert.equal(e.el('charm'),null);
+  e.api.receive(fx('16040'));assert.ok(e.el('aura-16040'));
+  e.api.reset();assert.equal(e.el('charm'),null);assert.equal(e.timers.size,0);
 });

@@ -292,6 +292,14 @@
   // Sixteen numbers per eight-view cap: uncropped width and height in
   // S, SE, E, NE, N, NW, W, SW order. Keep atlas offsets and exceptions explicit.
   function headImages(){
+    // Seven directional sheets and the front share paths and pixel extents.
+    function community(id,sizes){
+      return Object.fromEntries(wearDirections.map((direction,i)=>{
+        const path=i?'directions/'+id+'/'+direction:id;
+        const w=sizes[i*2],h=sizes[i*2+1];
+        return ['assets/wear/community/'+path+'-v1.png',[w,h,w,h]];
+      }));
+    }
     const images={
       "canvas/mall/assets/wear/scarfw.png":[85,70,85,70],
       "assets/wear/community/directions/scarfw/sw.svg":[100,109,100,109],
@@ -300,46 +308,11 @@
       "assets/wear/community/directions/scarfw/n.png":[120,183,120,183],
       "assets/wear/10050.png":[590,514,590,514],
       "canvas/mall/assets/wear/community/preview-page01-v1.png:863:465":[1254,1254,317,331],
-      "assets/wear/community/10115-v1.png":[1374,1145,1374,1145],
-      "assets/wear/community/directions/10115/se-v1.png":[1374,1145,1374,1145],
-      "assets/wear/community/directions/10115/e-v1.png":[1374,1145,1374,1145],
-      "assets/wear/community/directions/10115/ne-v1.png":[1374,1145,1374,1145],
-      "assets/wear/community/directions/10115/n-v1.png":[1374,1145,1374,1145],
-      "assets/wear/community/directions/10115/nw-v1.png":[1374,1145,1374,1145],
-      "assets/wear/community/directions/10115/w-v1.png":[1374,1145,1374,1145],
-      "assets/wear/community/directions/10115/sw-v1.png":[1374,1145,1374,1145],
-      "assets/wear/community/10116-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10116/se-v1.png":[1254,1254,1254,1254],
-      "assets/wear/community/directions/10116/e-v1.png":[1254,1254,1254,1254],
-      "assets/wear/community/directions/10116/ne-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10116/n-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10116/nw-v1.png":[1254,1254,1254,1254],
-      "assets/wear/community/directions/10116/w-v1.png":[1254,1254,1254,1254],
-      "assets/wear/community/directions/10116/sw-v1.png":[1312,1199,1312,1199],
-      "assets/wear/community/10117-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10117/se-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10117/e-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10117/ne-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10117/n-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10117/nw-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10117/w-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10117/sw-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/10118-v1.png":[1312,1199,1312,1199],
-      "assets/wear/community/directions/10118/se-v1.png":[1312,1199,1312,1199],
-      "assets/wear/community/directions/10118/e-v1.png":[1312,1199,1312,1199],
-      "assets/wear/community/directions/10118/ne-v1.png":[1312,1199,1312,1199],
-      "assets/wear/community/directions/10118/n-v1.png":[1312,1199,1312,1199],
-      "assets/wear/community/directions/10118/nw-v1.png":[1312,1199,1312,1199],
-      "assets/wear/community/directions/10118/w-v1.png":[1312,1199,1312,1199],
-      "assets/wear/community/directions/10118/sw-v1.png":[1312,1199,1312,1199],
-      "assets/wear/community/10121-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10121/se-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10121/e-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10121/ne-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10121/n-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10121/nw-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10121/w-v1.png":[1536,1024,1536,1024],
-      "assets/wear/community/directions/10121/sw-v1.png":[1536,1024,1536,1024],
+      ...community('10115',[1374,1145,1374,1145,1374,1145,1374,1145,1374,1145,1374,1145,1374,1145,1374,1145]),
+      ...community('10116',[1536,1024,1254,1254,1254,1254,1536,1024,1536,1024,1254,1254,1254,1254,1312,1199]),
+      ...community('10117',[1536,1024,1536,1024,1536,1024,1536,1024,1536,1024,1536,1024,1536,1024,1536,1024]),
+      ...community('10118',[1312,1199,1312,1199,1312,1199,1312,1199,1312,1199,1312,1199,1312,1199,1312,1199]),
+      ...community('10121',[1536,1024,1536,1024,1536,1024,1536,1024,1536,1024,1536,1024,1536,1024,1536,1024]),
       "canvas/mall/assets/wear/community/preview-page01-v1.png:448:485":[1254,1254,357,300],
       "canvas/mall/assets/wear/community/preview-page05-v1.png:17:517":[1254,1254,406,290],
       "canvas/mall/assets/wear/community/preview-page01-v1.png:39:856":[1254,1254,360,318],
@@ -360,14 +333,7 @@
       "life/episode2/craft-cap-10278.png":[160,132,160,132],
       "life/episode2/craft-cap-10310.png":[146,160,146,160],
       "life/episode2/craft-cap-10311.png":[160,160,160,160],
-      "assets/wear/community/10353-v1.png":[1024,1536,1024,1536],
-      "assets/wear/community/directions/10353/se-v1.png":[1024,1536,1024,1536],
-      "assets/wear/community/directions/10353/e-v1.png":[1024,1536,1024,1536],
-      "assets/wear/community/directions/10353/ne-v1.png":[1024,1536,1024,1536],
-      "assets/wear/community/directions/10353/n-v1.png":[1024,1536,1024,1536],
-      "assets/wear/community/directions/10353/nw-v1.png":[1024,1536,1024,1536],
-      "assets/wear/community/directions/10353/w-v1.png":[1024,1536,1024,1536],
-      "assets/wear/community/directions/10353/sw-v1.png":[1024,1536,1024,1536],
+      ...community('10353',[1024,1536,1024,1536,1024,1536,1024,1536,1024,1536,1024,1536,1024,1536,1024,1536]),
       "assets/wear/crystal-shop/10354-front-v1.png":[1536,1024,1536,1024],
       "assets/wear/crystal-shop/10355-front-v1.png":[1372,1147,1372,1147],
       "assets/wear/crystal-shop/10356-front-v1.png":[1312,1199,1312,1199],
@@ -611,7 +577,28 @@
       headAnchor:{space:'frame-pixels-before-mirror',source:[835,464],target:[x,y],sheetSource:[835,464],
         kind:'measured-image-contact',placementAlreadyApplied:true}};
   }
+  // One front on the supplied community sheet. Align its eyes to the native
+  // eyes. At profile keep only the near wing and beak. Tuck it behind the
+  // sprite on rear turns so only the wing tips peek out.
+  function owlMask(direction){
+    const dir=((Math.trunc(Number(direction)||0)%8)+8)%8;
+    const [x,y,width]=[[26.5,41.5,69],[35,41.5,60],[54,38.5,67],[25.4,34,61],
+      [26.9,34,61],[26.4,34,61],[-1,38.5,67],[15.5,41.5,60]][dir];
+    const frame={x:429,y:924,width:396,height:244,sheetWidth:1254,sheetHeight:1254};
+    const scale=width/frame.width,side=dir===2||dir===6;
+    return {id:'10034',src:'canvas/mall/assets/wear/community/preview-page05-v1.png',frame,
+      width,height:frame.height*scale,scale:1,mirror:dir===6,showFoot:true,showBody:true,
+      left:x-198*scale,top:y-147*scale,underBody:dir>=3&&dir<=5,
+      ...(side?{frameClipPath:'polygon(0% 0%,50% 0%,50% 44%,59% 56%,62% 66%,61% 73%,51% 98%,0% 100%)'}:{}),
+      attachmentRole:'head',seatFit:true,seatStrategy:'mask',seatModel:'pixel-contact-native-frame-v3',
+      headAttachment:{strategy:'mask',lidMode:'inside',fit:'rigid'},
+      imageFrame:{sourceWidth:1254,sourceHeight:1254,width:396,height:244,
+        crop:{x:429,y:924,width:396,height:244},view:'static-front'},
+      headAnchor:{space:'frame-pixels-before-mirror',source:[198,147],target:[x,y],sheetSource:[627,1071],
+        kind:'measured-image-contact',placementAlreadyApplied:true}};
+  }
   function describeHat(id, direction = 0) {
+    if(String(id)==='10034')return owlMask(direction);
     if(String(id)==='10269')return hunterHat(direction);
     if(Object.hasOwn(eventHats,id))return eventHat(String(id),direction);
     // Local translucent cloak. Keep the original walking directions, label
@@ -861,7 +848,7 @@
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
     ...['shuicong','huoji','fengmi','tudou'].map((id,i)=>[String(12055+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12108','life/yard/fruit.svg'],['12139','life/yard/honey.svg'],
-    ...['yellowStar','12151','12124','12067','16025','12102','12137','16029','16024','12121','16012','16023','12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
+    ...['yellowStar','12151','12124','12067','16025','12102','12137','16029','16024','12121','16012','16023','16040','12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
     ...['xiaolibocai','mamahayu','mumilongguo'].map((id,i)=>[String(12041+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12053','UI/item/charge-card.svg'],['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-invisible.svg'],
     ['16010','UI/item/magic-camera.svg'],
@@ -871,7 +858,7 @@
     ['princessWand','UI/item/magic-princess.svg'],['chargeOrb','UI/item/magic-charge.svg'],
     ['spotlight','UI/item/spotlight.svg'],['bubblegum','UI/item/bubblegum.svg'],['waterball','UI/item/waterball.png']
   ]);
-  const magicIds=new Set(['qingteng','waterball','bianbiandou','feather','bubblegum','spotlight','sparkler','libao','mushroom','scepter','partyBomb','bananaPop','princessWand','chargeOrb','16010','16044','16050','16051','16052','16053','16054']);
+  const magicIds=new Set(['qingteng','waterball','bianbiandou','feather','bubblegum','spotlight','sparkler','libao','mushroom','scepter','partyBomb','bananaPop','princessWand','chargeOrb','16010','16040','16044','16050','16051','16052','16053','16054']);
   const growthNotes=new Map([
     ['12052','议事厅打印的盒子身份证。仅供本人查看。'],
     ...['水','火','风','土'].map((n,i)=>[String(16016+i),n+'像成长剂 · 给盒龄不足 16 岁的盒子补充 5 小时盒龄。']),

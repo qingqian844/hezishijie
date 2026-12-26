@@ -1782,3 +1782,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - GET /api/ghost-party 的 party.recipes 在三种旧收成后增加 22000010 玉米，本机一份 2 根。party.corn 的 id、quantity 是赠送的普通种子和份量，day、first 为北京时间当天和本期 10 月 18 日的日序，days 为已领取天数，today、annual、canClaim 分别表示当天已领、正逢十月专场、可领取。
 - POST /api/ghost-party/action 的 corn 要求 id 为字符串 22000010、confirmed 为 true，另带 ticket 和 requestId。每天两地共用一次。复用原收据表，kind 为 corn，slot 为当日日序。入仓和收据在同一事务，receipt.quantity 为 10，另记 day、first 和领取后的 days。领种不改变角色资料或兑换券。满仓、未确认、场景或资格变化不记账，完成的原单可跨日重查。
 - 交玉米用既有 give，传同一作物编号，服务端决定份数并从收成仓库扣除。去农场及定位已领的 10267 限当前角色、站台、地点和派对面板，不自动播种或换装。
+
+### 推推「幸福是什么」（第 611 批）
+
+- GET /api/tuitui/autumn 取当前秋季话题。返回 autumn，含角色、站台、话题、轮次及日期选项、本人编号与尚保留的投稿、退回次数、话题墙、公布结果及本人奖项和领取记录。时间为毫秒，北京时间计算。正文只在本人尚保留的投稿和通过审核的公开墙返回。公开墙每页 4 条，仅编号、提交时间和文字。
+- POST /api/tuitui/autumn/action 必须传 topic 为 happy、period 为轮次起点。read 另传正整数 page。post、withdraw、claim 另传 owner、server、requestId、confirmed 为 true。post 传 text 和 publish 为 true，withdraw 传本人投稿 id。检查站台及当前角色，原请求凭同一收据号重查。领奖时只读已公布的结果，在同一事务里记领奖、背包及收据，返回 profile。10034 已有或寄售时 kept 为 true。16040 仅发放与使用，收据含 before、after。
+- 本机执行 node scripts/review-autumn-topic.mjs <本机存档> list 列出轮次、编号、状态和投稿号。preview <投稿号> <网站外新文件.txt> 用于本机审阅。approve 或 reject 后接投稿号。截稿且审完后 publish happy/<轮次起点毫秒> <最佳作者编号> 公布一次。没有网页评选接口。

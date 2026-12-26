@@ -11,8 +11,8 @@
     if(root.BoxMagic)return Promise.resolve(root.BoxMagic);
     if(!magicFlight){
       magicFlight=new Promise(resolve=>{
-        const link=document.createElement('link');link.rel='stylesheet';link.href='local-magic.css?v=video-245';
-        const script=document.createElement('script');script.src='local-magic.js?v=video-601';
+        const link=document.createElement('link');link.rel='stylesheet';link.href='local-magic.css?v=video-611';
+        const script=document.createElement('script');script.src='local-magic.js?v=video-611';
         script.onload=()=>{
           script.remove();
           if(ready()&&magicSnapshot)root.BoxMagic?.presence(magicSnapshot);

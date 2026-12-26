@@ -4,7 +4,7 @@ import {ApiError} from './auth.mjs';
 
 const integer=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 const common=['type','itemId','ticket'];
-const activeProps=new Set(['bubblegum','spotlight','qingteng','mushroom','bianbiandou','scepter','princessWand','chargeOrb']);
+const activeProps=new Set(['bubblegum','spotlight','qingteng','mushroom','bianbiandou','scepter','princessWand','chargeOrb','16040']);
 const transformations=['mushroom','bianbiandou','princessWand',...MAGIC_ITEMS.filter(item=>item.transform).map(item=>item.id)];
 
 // Exactly one purchase-independent cast per private ticket. On room change the

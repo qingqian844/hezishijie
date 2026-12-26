@@ -29,7 +29,7 @@
   const load=()=>{
     if(catalog)return catalog;
     loadFailed=false;
-    catalog=fetch('/legacy/data/magic-items.json?v=video-464',{credentials:'same-origin'})
+    catalog=fetch('/legacy/data/magic-items.json?v=video-611',{credentials:'same-origin'})
       .then(response=>{if(!response.ok)throw Error();return response.json();})
       .then(rows=>{
         for(const row of rows)if(row.target!=='battle')items.set(row.id,row);
@@ -123,7 +123,7 @@
     root.BoxGame?.closePanels();close();
     if(item.target==='camera'){
       root.BoxGame?.stop?.();
-      root.BoxGame?.openFrame('canvas/moodnote/index.html?v=video-601#camera','照相机');return;
+      root.BoxGame?.openFrame('canvas/moodnote/index.html?v=video-611#camera','照相机');return;
     }
     const layer=node('div','magic-aim'),cursor=picture(item.icon,'magic-cursor');
     const prompt=node('div','magic-instruction');
@@ -276,6 +276,12 @@
     }else if(id==='bianbiandou'){
       const form=forms[p.form]||forms[0];
       layer.style.backgroundImage='url("map/spirit/'+form+'.png")';
+    }else if(id==='16040'){
+      for(let i=0;i<6;i++){
+        const mark=node('i','magic-note');
+        mark.style.setProperty('--delay',(i*400+ms-p.duration-2400)+'ms');
+        layer.append(mark);
+      }
     }else if(id==='qingteng'){
       for(let i=0;i<3;i++)layer.append(node('i','magic-spinner'));
     }else if(id==='spotlight'){

@@ -15,7 +15,7 @@ function book({dialog,request,profile,nonce,valid}){
   const list=document.getElementById('ttList'),mail=document.getElementById('ttMail');
   const close=document.getElementById('ttClose'),notice=document.getElementById('ttNotice');
   const current=n=>!stopped&&dialog.open&&generation===n&&valid();
-  const family=document.getElementById('ttFamily');
+  const family=document.getElementById('ttFamily'),autumn=document.getElementById('ttAutumn');
   const scores=document.getElementById('ttScores'),scope=document.getElementById('ttScope');
   const title=document.getElementById('ttTitle');
   let chosen='dream',finishEditor=null,scorePanel=null;
@@ -23,10 +23,12 @@ function book({dialog,request,profile,nonce,valid}){
   const unread=c=>c.earnedAt!==null&&c.readAt===null;
   function header(where){
     finishEditor?.();finishEditor=null;
-    const publicScores=where==='scores',familyPage=where==='family';
+    const publicScores=where==='scores',familyPage=where==='family',autumnPage=where==='autumn';
     scorePanel?.close();scorePanel=null;
-    title.textContent=familyPage?'六一话题':publicScores?'推推话题':'推推勋章';
-    scope.textContent=familyPage?'本机评审 · 审核通过后按编号展示':publicScores?'本机重温 · 仅分享已确认的成绩卡':'本机话题 · 仅自己可见';
+    title.textContent=autumnPage?'幸福是什么':familyPage?'六一话题':publicScores?'推推话题':'推推勋章';
+    scope.textContent=familyPage||autumnPage?'本机评审 · 审核通过后按编号展示':publicScores?'本机重温 · 仅分享已确认的成绩卡':'本机话题 · 仅自己可见';
+    autumn.setAttribute('aria-pressed',String(autumnPage));
+    autumn.disabled=!board||busy||!root.BoxAutumnTopic||autumnPage;
     family.setAttribute('aria-pressed',String(familyPage));
     family.disabled=!board||busy||!root.BoxFamilyTopic||familyPage;
     scores.setAttribute('aria-pressed',String(publicScores));
@@ -181,7 +183,7 @@ function book({dialog,request,profile,nonce,valid}){
   function issue(error){
     const retry=!!pending&&!error.status;
     if(!retry)pending=null;
-    busy=false;header('');list.disabled=mail.disabled=scores.disabled=family.disabled=true;
+    busy=false;header('');list.disabled=mail.disabled=scores.disabled=family.disabled=autumn.disabled=true;
     page.append(make('h3','ttError',error.message||'暂时没有读到记录。'));
     const actions=make('div','ttActions');
     if(!retry&&board&&error.code==='TUITUI_TEXT')actions.append(button('继续修改',topic));
@@ -241,6 +243,12 @@ function book({dialog,request,profile,nonce,valid}){
     generation++;pending=board=null;busy=false;notice.textContent='';page.replaceChildren();
     if(dialog.open)dialog.close();
   }
+  autumn.onclick=()=>{
+    if(autumn.disabled||!current(generation))return;
+    header('autumn');
+    scorePanel=root.BoxAutumnTopic.create({page,notice,profile,nonce,request,make,button,valid:()=>current(generation)});
+    scorePanel.open();
+  };
   family.onclick=()=>{
     if(family.disabled||!current(generation))return;
     header('family');

@@ -37,6 +37,7 @@ function book(){
       return ()=>{};
     }
   }};
+  vm.runInNewContext(readFileSync(base+'autumn-topic.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'family-topic.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'sports-topics.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'tuitui.js','utf8'),{window:win,document:doc});
@@ -295,4 +296,48 @@ test('六一话题 · 公布后明示确认才领奖，金额、盒帽、作者�
   }
   await g.resolve({...data,replayed:true});assert.deepEqual(g.adopted,[profile]);
   assert.ok(g.get('已领取　响铛铛 × 1　盒币 3000 → 3520'));assert.ok(!g.get('领取本轮奖励'));
+});
+
+const autumnStart=Date.parse('2012-10-18T00:00:00+08:00'),autumnDay=86400000;
+const happy=(extra={})=>({...own,topic:'happy',now:autumnStart+530,period:autumnStart,current:autumnStart,end:autumnStart+7*autumnDay,
+  annual:true,open:true,number:null,entries:[],rejected:0,winners:[],result:null,finished:null,page:1,pages:1,
+  dates:[{period:autumnStart}],feed:[],...extra});
+test('十月推推 · 草稿不串入另一话题，展示前手动确认，断线后复查同一投稿',async()=>{
+  const g=book();await g.preview('别把这场梦带进话题墙');g.e.ttAutumn.onclick();
+  assert.equal(g.calls.at(-1).path,'/api/tuitui/autumn');await g.resolve({autumn:happy()});
+  const essay=g.all().find(n=>n.nodeName==='textarea');
+  assert.equal(essay.value,'');essay.value='和朋友把第一盆草莓种熟';essay.oninput();
+  g.click('预览投稿');g.click('继续修改');assert.equal(g.all().find(n=>n.nodeName==='textarea').value,essay.value);
+  g.click('预览投稿');g.click('同意展示并投稿');const b=g.calls.at(-1).body;
+  assert.equal(b.text,essay.value);assert.ok(b.publish&&b.confirmed);assert.equal(b.action,'post');
+  await g.reject(Error('断线'));g.click('核对原收据');assert.deepEqual(g.calls.at(-1).body,b);
+  const id=randomUUID(),at=autumnStart+253;
+  const mine=happy({number:1,entries:[{id,submitted:at,text:b.text,state:'pending'}]});
+  await g.resolve({autumn:mine,receipt:{action:'post',topic:'happy',requestId:b.requestId,server:20,period:b.period,at,id,changed:false},replayed:true});
+  assert.equal(g.e.ttNotice.textContent,'已核对原收据');assert.ok(g.get('撤回投稿'));
+  g.click('话题墙');assert.ok(!g.get(b.text));g.click('我的投稿');g.click('撤回投稿');g.click('保留投稿');
+  g.e.ttFamily.onclick();await g.resolve({family:family()});
+  assert.ok(!g.get(b.text));assert.equal(g.adopted.length,0);
+});
+
+test('十月推推 · 奖品、金额、投稿编号与回信不符时不接受，换页不采用迟到数据',async()=>{
+  for(const damage of [v=>v.period++,v=>v.topic='family',v=>v.winners.push(4),v=>v.feed.push({number:1,text:'已过审',submitted:autumnStart,account:own.account})]){
+    const g=book();await g.open();g.e.ttAutumn.onclick();const v=happy();damage(v);
+    await g.resolve({autumn:v});assert.ok(!g.get('写下幸福'));assert.ok(g.get('重读本期'));
+  }
+  const g=book();await g.open();g.e.ttAutumn.onclick();g.e.ttMail.onclick();await g.resolve({autumn:happy()});
+  assert.ok(!g.get('写下幸福'));g.e.ttAutumn.onclick();await g.resolve({autumn:happy()});
+  const now=autumnStart+7*autumnDay,prize={kind:'prop',id:'16040',quantity:30};
+  const v=happy({finished:now,current:now,now:now+5,winners:[2],number:1,open:false,
+    dates:[{period:now},{period:autumnStart,finished:true}],result:{total:1,prize,claim:null}});
+  g.click('结果和领奖');g.click('刷新本期');await g.resolve({autumn:v});
+  g.click('领取本期奖励');g.click('返回结果');g.click('领取本期奖励');g.click('确认领取');
+  const b=g.calls.at(-1).body,r={topic:'happy',action:'claim',period:b.period,at:now+1,server:20,requestId:b.requestId,changed:true,prize,before:5,after:35};
+  const profile={...own,revision:6,inventory:{caps:[],items:[['灵音绕','16040',3,35]]}};
+  v.result.claim=r;
+  const ok={autumn:v,receipt:r,profile,replayed:false};
+  for(const bad of [s=>s.receipt.prize.quantity--,s=>s.receipt.prize.id='10034',s=>s.profile.inventory.items[0][3]--,s=>s.receipt.after++,s=>s.autumn.winners=[1]]){
+    const x=structuredClone(ok);bad(x);await g.resolve(x);assert.equal(g.adopted.length,0);g.click('核对原收据');
+  }
+  await g.resolve(ok);assert.deepEqual(g.adopted,[profile]);
 });

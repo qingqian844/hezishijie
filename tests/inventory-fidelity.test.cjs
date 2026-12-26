@@ -1068,3 +1068,21 @@ test('欢乐游戏帽 · 旧图名和 10213 共用原包的八张方向图，定
     assert.equal(paths.size,8);assert.equal(e.requests.length,0);
   }
 });
+
+test('推推猫头鹰面罩 · 八个朝向共用商城原图框，贴合面部，转身后面罩藏在盒身后',()=>{
+  const ctx={window:{},document:{}};
+  vm.runInNewContext(source,ctx);
+  const {describeHat}=ctx.window.BoxInventory;
+  for(let dir=0;dir<8;dir++){
+    const hat=describeHat('10034',dir);
+    assert.equal(hat.attachmentRole,'head');assert.equal(hat.seatStrategy,'mask');
+    assert.equal(hat.src,'canvas/mall/assets/wear/community/preview-page05-v1.png');
+    assert.equal(hat.underBody,dir>=3&&dir<=5);
+    assert.deepEqual([...hat.headAnchor.sheetSource],[627,1071]);
+    assert.equal(!!hat.frameClipPath,dir===2||dir===6);assert.equal(hat.mirror,dir===6);
+    const [u,v]=hat.headAnchor.source,[x,y]=hat.headAnchor.target;
+    assert.ok(Math.abs(hat.left+u*hat.width/hat.frame.width-x)<1e-6);
+    assert.ok(Math.abs(hat.top+v*hat.height/hat.frame.height-y)<1e-6);
+    assert.deepEqual(hat,describeHat('10034',dir-8));
+  }
+});

@@ -265,3 +265,18 @@
  .magic-pop.magic-bananas::before{animation:none}
  .magic-fx.magic-pop.magic-bananas>i{display:none}
 }
+
+/* The 2012 note gives only the prop name. Use silent, locally drawn notes. */
+.magic-aura-16040{left:25px;top:7px;width:1px;height:1px}
+.magic-note{display:block;position:absolute;width:21px;height:22px;left:-10px;top:-11px;background:url(UI/item/16040.svg) center/contain no-repeat;
+ filter:drop-shadow(0 1px 1px #432364a8);animation:magic-note-turn 2400ms linear var(--delay) infinite}
+.magic-note:nth-child(even){filter:hue-rotate(112deg) drop-shadow(0 1px 1px #432364a8)}
+@keyframes magic-note-turn{
+ 0%,100%{transform:translate(0,18px) scale(1.13)}
+ 16.67%{transform:translate(-37px,9px) rotate(-16deg)}
+ 33.33%{transform:translate(-37px,-10px) rotate(-6deg) scale(.92)}
+ 50%{transform:translate(0,-22px) scale(.78)}
+ 66.67%{transform:translate(37px,-10px) rotate(8deg) scale(.92)}
+ 83.33%{transform:translate(37px,9px) rotate(12deg)}
+}
+@media(prefers-reduced-motion:reduce){.magic-note{animation-play-state:paused}}

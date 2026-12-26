@@ -152,3 +152,19 @@
 .ftWinners{display:flex;gap:7px;flex-wrap:wrap}
 .ftWinners b{padding:5px 9px;border:1px solid #d89249;border-radius:12px;background:#fff19f;color:#87352f;font-size:15px}
 @media(max-width:720px){.ftBook{grid-template-columns:1fr;height:auto}.ftTabs{flex-direction:row;flex-wrap:wrap;padding:7px}.ftHat,.ftTabs b{display:none}.ftSection{max-height:330px}.ftTop{flex-wrap:wrap}.ftSheet{grid-template-rows:auto auto}.ftTop select{width:245px}.ftForm label{grid-template-columns:auto}}
+
+#tuitui header{gap:9px}
+#tuitui header button:not(#ttClose){padding-inline:13px}
+#tuitui #ttAutumn[aria-pressed=true]{opacity:1;filter:none}
+.happyBook .ftTabs{background:linear-gradient(#ffe8a6,#ffc777)}
+.happyOwl{width:126px;height:76px;background:url("../mall/assets/wear/community/preview-page05-v1.png") -137px -296px/399px 399px no-repeat}
+.happyBook .ftSection{gap:11px}
+.happyBook .ftForm textarea{height:97px}
+.happyBook .ftForm{gap:13px}
+.happyBook .ftPaper{background:#fffaf0;border:2px solid #f0bf84;padding:10px 14px}
+.happyBook .ftPaper p{margin-top:5px}
+.happyBook .happyStory{border:2px solid #e9b668;border-radius:16px;padding:10px 13px;background:#fffdf4}
+.happyPrize,.happyBook .happyGifts{color:#66386c;padding:9px 16px 9px 53px;background:#ffe2a1;border-radius:14px;line-height:30px}
+.happyPrize:not(.withNotes){padding-left:16px}
+.happyBook .happyGifts,.happyPrize.withNotes{background:#ffe2a1 url("../../UI/item/16040.svg") 10px center/35px auto no-repeat}
+@media(max-width:790px){#tuitui header{flex-wrap:wrap;gap:7px}#tuitui header button:not(#ttClose){padding-inline:8px}}
