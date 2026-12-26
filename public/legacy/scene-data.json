@@ -1023,6 +1023,11 @@
         "label": "幽灵派对"
       },
       {
+        "id": "eastCampus",
+        "type": 0,
+        "label": "麻辣课堂"
+      },
+      {
         "id": "sportsStand",
         "type": 0,
         "label": "奥运争霸赛"

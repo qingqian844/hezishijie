@@ -1898,3 +1898,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/tuitui/homework/action` 的 read 仅传 action、period、page。post、withdraw 和 claim 还需本人 owner、server、period、ticket、requestId 与 confirmed。post 另传 prompt（task 或 late）、text 和 publish，withdraw 传本人投稿 id。按本人和原请求核对，内容不同不能重用。待审可撤回，已结束的公开稿只隐藏正文。
 - 本机手写审核用 `node scripts/review-homework-topic.mjs 本机存档 list`，只返回期次和待审编号。用 `preview 编号 新文本.txt` 在站点目录外预览，确认后用 `approve 编号` 或 `reject 编号`。退稿清除该篇文字并取消本期资格，未经审核不得对外转发。与面具话题共用审核步骤，分别读写各自的表。
 - 每位获奖者每期只有一份三天收据。在同一事务中读取各项体验，按领取时刻与上次结束时间的较晚者起算，连续延长 72 小时。城东日历的 homework、车站的 homeworkEnd 与密使体验使用同一份时段，不改其他活动的领取次数。
+
+### 麻辣课堂（第 630 批）
+
+- `GET /api/kunta` 在城东、校园或已有课堂进度时返回本人 `kunta.campus`。earned 是累计得券，available 为减去 6 × rolls 后的余额，steps 为累计步数，position 为当前格。last 保留最近一次点数和落点，target 用于显示遇到的对手。保底次数只在本机存档中记录。
+- `POST /api/kunta/action` 新增 rollCampus 和 startCampus，两者均要求 requestId、scene 为 4 的字符串、server、confirmed 为真、expectedRevision 与 rolls。掷骰还传 cost 为 6 和 steps，不传点数或奖励。校验在场、上一格和券数后随机前进，记录 campusRoll 和实际经验。遇怪开战传 art，核对当前格后返回 campusBattle，含分配的对局编号和对应掷骰次数。
+- 校园守卫开战时在场才记 earnsTickets。末回合获胜把本场 tickets 与战报一起存入 expedition 流水。城东遇怪战沿用 expeditionTurn、leaveExpedition，在战报 campus 下记录结局和面具。不另收精力，不使用战斗卡，不推进普通副本和悬赏。当前格开战后不可再开。相同请求只查原单和最新进度，重试和重开不能补领。

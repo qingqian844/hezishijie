@@ -1,4 +1,5 @@
 import {randomInt} from 'node:crypto';
+import {CAMPUS_FIELDS,checkCampus,campusEntry,giveTickets,rollCampus,beginCampus,finishCampus} from './kunta-campus.mjs';
 import {dungeonSession} from './battle-hours.mjs';
 import {snowmanTarget} from './kunta-snowman.mjs';
 import {duoduoPasses,duoduoTarget,duoduoScenes} from './kunta-duoduo.mjs';
@@ -16,6 +17,7 @@ import {isRental} from './quay.mjs';
 
 const fail=(code,text,status=409)=>{throw new ApiError(status,'EXPEDITION_'+code,text);};
 export const EXPEDITION_FIELDS=Object.freeze({
+ ...CAMPUS_FIELDS,
  startRaid:['action','requestId','areaId','depth','gate','scene','server','orders','energy','confirmed','expectedRevision'],
  takeOxygen:['action','requestId','expeditionId','scene','server','window'],
  openRaidChest:['action','requestId','areaId','scene','server','confirmed','expectedRevision'],
@@ -45,6 +47,7 @@ export function expeditionHatNeeded(profile,time){
  return '';
 }
 export function validateExpedition(body,token){
+ if(Object.hasOwn(CAMPUS_FIELDS,body.action))return checkCampus(body);
  if(body.action==='startRaid'||body.action==='openRaidChest')return validateRaid(body);
  if(body.action==='startTurban'){
   if(!Number.isSafeInteger(body.areaId)||!Object.hasOwn(decemberMasks,body.areaId)||
@@ -91,7 +94,7 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
    key:t.key,areaId:t.id,depth:t.depth,scene:t.scene,xpAdded:0,itemId:null,first:false};
   if(b.oxygen&&status==='expired')record.reason='oxygen';
   const won=status==='won'&&b.enemyHp===0&&b.attacks>0;
-  const snow=t.key==='event:snowman';
+  const snow=t.key==='event:snowman',campus=b.campusRoll!==undefined;
   const nian=t.key==='event:nian',rabbit=t.key==='event:rabbit',duoduo=t.key==='event:duoduo';
   // No extra reward for a replayed collection grade. A raid win is
   // already unique. A pre-event battle has no session, even during June.
@@ -109,7 +112,9 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
    record.nianPoints=yearBonus(account,time);
    awardMask(nianMaskPool,items(account),state.nian,record,id=>grant(account,state,id,record.id));
   }
-  if(snow){
+  if(campus){
+   finishCampus(state,b,record,present,()=>items(account),id=>grant(account,state,id,record.id));
+  }else if(snow){
    if(won)record.winter=snowman.finish(account,b,time,present);
   }else if(duoduo){
    if(won){
@@ -153,6 +158,7 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
   }
   // XP is once per location. Each fresh field victory can drop stones,
   // regardless of past victories, quest progress or the active sports week.
+  if(won&&b.earnsTickets)giveTickets(state,b,record,present);
   if(won&&t.stones){
    const source=expeditionTarget(t.id,0),before=state.craterStones??0;
    if(!present||source?.scene!==b.scene||source.key!==t.key||source.stones!==t.stones||t.depth!==0)
@@ -184,7 +190,7 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
   if(present&&won&&b.bounty)completeBounty(state,b,record,time);
   if(present&&won&&!t.raid&&!nian&&!rabbit&&!duoduo&&!snow&&(b.bounty||b.assist))bountyHelp?.finish(account,b,record,time);
   if(!t.raid&&present&&won&&t.depth>0)rollNian(state,record,randomInt);
-  if(!rabbit&&!duoduo&&!snow)settleCard(state,b,record,record.dungeonXp?t.xp*2:0);
+  if(!campus&&!rabbit&&!duoduo&&!snow)settleCard(state,b,record,record.dungeonXp?t.xp*2:0);
   b.receipt=record;
   if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');
   state.revision++;write(account,state);
@@ -200,7 +206,15 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
  }
  function act(p,state,body,derive,present){
   const account=p.account,time=now();
-  const snow=body.action==='startSnowman';
+  const snow=body.action==='startSnowman',campus=body.action==='startCampus';
+  if(body.action==='rollCampus'){
+   const receipt=rollCampus(state,body,time,addXp);
+   if(!event(account,'campusRoll',String(receipt.roll),receipt,time))throw Error('Campus throw collision');
+   state.revision++;write(account,state);
+   const growth={kind:'campus',id:'campus:'+receipt.roll,xpAdded:receipt.xpAdded,
+    ...levelNotifications(account,state,receipt.xpAdded)};
+   return {campusRoll:receipt,growth,message:'前进 '+receipt.die+' 格'};
+  }
   const nian=body.action==='startNian',rabbit=body.action==='startRabbit',duoduo=body.action==='startDuoduo';
   if(body.action==='openRaidChest'){
    const hat=expeditionHatNeeded(p,time);
@@ -214,7 +228,7 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
   }
   const raid=body.action==='startRaid'?raidFor(body.areaId):null;
   const december=body.action==='startTurban';
-  if(body.action==='startExpedition'||nian||raid||rabbit||duoduo||snow||december){
+  if(body.action==='startExpedition'||nian||raid||rabbit||duoduo||snow||campus||december){
    if(december){
     if(!present||body.scene!==p.scene||body.server!==p.server)fail('SCENE','请在对应的黄巾守将面前重新打开挑战。');
     if(body.areaId===2302&&body.envoy!==!!activeTrial(account,time))fail('TURBAN_CHANGED','密使状态已变化，请重新查看张角的奖励。');
@@ -227,8 +241,8 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
    if(nian&&(body.scene!==p.scene||body.server!==p.server||!present))fail('SCENE','房间已切换，请重新打开年兽挑战。');
    const requirements=raid?.campus?raid.campus.guards.flatMap(expeditionStages):raid?.requires?expeditionStages(raid.requires):null;
    const entry=raid?enterRaid(state,body,time,requirements,spendEnergy):null;
-   const target=entry?entry.target:snow?snowmanTarget():duoduo?duoduoTarget(p.scene):rabbit?pastureRabbit():nian?nianTarget(p.scene):expeditionTarget(body.areaId,december?0:body.depth);
-   const gate=nian||rabbit||duoduo||snow||december?0:body.gate;
+   const target=campus?beginCampus(state,body):entry?entry.target:snow?snowmanTarget():duoduo?duoduoTarget(p.scene):rabbit?pastureRabbit():nian?nianTarget(p.scene):expeditionTarget(body.areaId,december?0:body.depth);
+   const gate=campus||nian||rabbit||duoduo||snow||december?0:body.gate;
    const rules=expeditionRules(gate);
    if(!Number.isSafeInteger(p.server)||p.server<1||p.scene!==target.scene||p.visitOwner||p.visitTeamId)
     fail('SCENE','请先回到这处探险入口所在的公共场景。');
@@ -247,7 +261,7 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
     if(!passes.remaining)fail('TICKET','还没有挑战机会。去扭蛋机转一次吧！');
     state.duoduoUsed=passes.used+1;
     rules.energy=0;
-   }else if(rabbit||snow)rules.energy=0;
+   }else if(campus||rabbit||snow)rules.energy=0;
    else if(entry)rules.energy=entry.energy;
    else spendEnergy(state,time,rules.energy);
    if(body.gate===1)combat.attackDamage+=2;
@@ -264,6 +278,11 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
      throw Error('Raid entry collision');
    }
    // The local replay locks the XP tier at entry, including during expiry.
+   if(campus){
+    state.expedition.campusRoll=body.rolls;
+    state.campus.last.battle={id:state.expedition.id,status:'active'};
+   }
+   if(present&&campusEntry(target))state.expedition.earnsTickets=true;
    if(snow)snowman.begin(account,state.expedition,body);
    if(duoduo)state.expedition.summerDraw=state.duoduoUsed;
    if(rabbit)state.expedition.rabbitUntil=pass?.expiresAt??null;
@@ -273,8 +292,8 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
     if(trial)state.expedition.envoyUntil=trial.expiresAt;
    }
    if(present&&target.bossMask)state.expedition.bossTrial=true;
-   if(present&&!entry&&!nian&&!rabbit&&!duoduo&&!snow)bountyHelp?.bind(account,state.expedition,time);
-   if(present&&!entry&&!rabbit&&!duoduo&&!snow&&bountyTarget(state,target,time)){
+   if(present&&!campus&&!entry&&!nian&&!rabbit&&!duoduo&&!snow)bountyHelp?.bind(account,state.expedition,time);
+   if(present&&!campus&&!entry&&!rabbit&&!duoduo&&!snow&&bountyTarget(state,target,time)){
     const {day,id}=currentBounty(state,time);
     state.expedition.bounty={day,id};
    }
@@ -282,9 +301,12 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
     const session=dungeonSession(time);
     if(session)state.expedition.dungeonSession=session;
    }
-   if(!rabbit&&!duoduo&&!snow)freezeCard(state,state.expedition);
+   if(!campus&&!rabbit&&!duoduo&&!snow)freezeCard(state,state.expedition);
    state.revision++;write(account,state);
-   return {growth:null,message:'开始挑战'+target.name};
+   const result={growth:null,message:'开始挑战'+target.name};
+   if(campus)result.campusBattle={requestId:body.requestId,id:state.expedition.id,
+    roll:body.rolls,art:target.art,server:p.server};
+   return result;
   }
   const b=state.expedition;
   if(!b||b.id!==body.expeditionId)fail('NOT_FOUND','没有找到本场探险。',404);

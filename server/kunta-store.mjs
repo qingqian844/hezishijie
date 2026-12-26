@@ -30,6 +30,7 @@ import {createBounties,currentBounty} from './bounty-store.mjs';
 import {createFortune} from './fortune-store.mjs';
 import {createCraterRescue} from './crater-store.mjs';
 import {createTrailGifts} from './trail-gift-store.mjs';
+import {CAMPUS_FIELDS,campusView} from './kunta-campus.mjs';
 import {createExpeditions,EXPEDITION_FIELDS,validateExpedition,pastureRabbit} from './kunta-expeditions.mjs';
 import {makeRelic,relicStock,weaponRecipes,makeWeapon,forgedWeapons} from './kunta-relics.mjs';
 import {createJourney} from './yinwei-journey.mjs';
@@ -437,6 +438,7 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
     const scene=actor(account).scene;
     dto.nian={tickets:state.nian.tickets,target:nianTarget(scene),nearby:nianScenes.includes(scene),bonus:nianBonus(loadout)};
    }
+   if(state.campus||state.expedition?.earnsTickets||['4','boxSchool'].includes(actor(account).scene))dto.campus=campusView(state);
    if(state.raids)dto.raids=clone(state.raids);
    if(state.expedition)dto.expedition=clone(state.expedition);
    if(state.hunt){
@@ -630,11 +632,12 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
    if(inCamp)camp.check(profile,body,context);
    if(body.action==='journeyLesson')journey.check(profile,context,body);
    const raidAction=body.action==='startRaid'||body.action==='openRaidChest';
-   if(raidAction||body.action==='takeOxygen'){
+   const campus=Object.hasOwn(CAMPUS_FIELDS,body.action);
+   if(campus||raidAction||body.action==='takeOxygen'){
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
     if(!live||live.scene!==profile.scene||live.server!==profile.server||live.owner||live.teamId!=null||
        profile.scene!==body.scene||profile.server!==body.server||profile.visitOwner||profile.visitTeamId)
-     fail(409,'EXPEDITION_PRESENCE','请回到副本所在的公共场景并连接后重试。');
+     fail(409,'EXPEDITION_PRESENCE',campus?'请在巴拉布城东连接后重试。':'请回到副本所在的公共场景并连接后重试。');
    }
    if(usePillow){
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
@@ -665,6 +668,7 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
       ...(prior.lessonReceipt?.bonus?.id==='60040005'?{profile}:{})};
     return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||prior.pickup||prior.mentorReward||prior.supply?.tonic||prior.growth?.prize==='awarded'?{profile:actor(account)}:{}),...prior});
    }
+   if(campus&&isDeploymentDraining?.())fail(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后再来城东。');
    let state=read(account),result={message:'',growth:null};
    if(body.action==='skipTower'){
     const paid=readTower(account,body.battleId);
@@ -696,7 +700,7 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
    }else{
     if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫');
     const currentGear=deriveKuntaCombat(state,items(account),profile);
-    if(raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startTurban','startNian','startSnowman','startDuoduo','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
+    if(campus||raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startTurban','startNian','startSnowman','startDuoduo','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
     if(body.action==='sellMaterial'){
      idle(account);
      const receipt=sellDojoMaterial(state,profile,body.itemId,now());
@@ -749,7 +753,8 @@ export function createKuntaStore({talent,reservedHat=()=>false,canRescue,rescueT
       body.action==='expeditionTurn'&&state.expedition?.status==='active'?state.expedition.target:null;
      const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
      const present=!!live&&profile.scene===live.scene&&profile.server===live.server&&!live.owner&&!live.teamId;
-     if(target?.key==='event:snowman'||body.action==='startSnowman'||
+     if(campus||body.action==='expeditionTurn'&&(state.expedition?.earnsTickets||state.expedition?.campusRoll)||
+        target?.key==='event:snowman'||body.action==='startSnowman'||
         target?.key==='event:duoduo'||body.action==='startDuoduo'||
         target?.key==='event:rabbit'||body.action==='startRabbit'||target?.raid||target?.maskPool||target?.stones||target?.key==='event:nian'||body.action==='startNian'||
         body.action==='expeditionTurn'&&target?.bossMask&&state.expedition.bossTrial){

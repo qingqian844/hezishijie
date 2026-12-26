@@ -1015,6 +1015,18 @@
         return locatePurchasedHat(v);
       return;
     }
+    if(rule==='campus'){
+      if(!journeyActor(target))return;
+      const from=framePath();
+      if(v==='school'&&scene==='4'&&from===campusUrl){
+        closeFrame();stop();return topTrip('boxSchool');
+      }
+      if(v==='east'&&scene==='boxSchool'&&
+         /^canvas\/yinwei\/expedition\.html\?area=(?:1|5|107[23]|151[23])(?:&depth=[1-6])?$/.test(from)){
+        closeFrame();stop();return topTrip('4',openCampus);
+      }
+      return;
+    }
     if(rule==='eastSeeds'){
       if(v!=='farm'||scene!=='4'||!journeyActor(target)||framePath()!==eastSeedsUrl)return;
       return visitFarmSpot(target,'萌萌种子','farmSeeds');
@@ -3572,6 +3584,8 @@
     stop();
     return openYinweiFrame(envoyUrl+(entry==='whistle'&&scene==='mouth'?'#whistle':(entry==='witch'||entry==='cherub')&&scene==='1'?'#'+entry:''),'密使超能力',scene);
   }
+  const campusUrl='canvas/yinwei/expedition.html?view=campus';
+  function openCampus(){stop();return openYinweiFrame(campusUrl,'啾啾的麻辣课堂','4');}
   const dreamTrialUrl='canvas/dream-trial/index.html?v=video-629';
   function openDreamTrial(){stop();return openYinweiFrame(dreamTrialUrl,'密使体验','4');}
   function visitDreamTrial(){
@@ -3683,6 +3697,7 @@
     if(id==='frogBriar'&&scene==='tribe')return openFrog('thorn');
     if(id==='frogTwine'&&scene==='blackHole')return openFrog('rope');
     if(id==='envoyShop'&&scene==='4')return openEnvoySale();
+    if(id==='eastCampus'&&scene==='4')return openCampus();
     if(id==='dreamTrialStand'&&scene==='4')return openDreamTrial();
     if(id==='sunRitualStand'&&(scene==='1'||scene==='4'))return openSunRitual();
     if(id==='dreamMapStand'&&scene==='4')return openDreamMap();

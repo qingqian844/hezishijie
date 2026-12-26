@@ -1,0 +1,81 @@
+/* 巴拉布城东 · 啾啾的麻辣课堂 */
+.cpSheet{position:absolute;box-sizing:border-box;inset:21px 32px 30px;border:5px solid #814b33;
+ border-radius:32px;overflow:hidden;background:#ffebb5;
+ box-shadow:inset 0 0 0 4px #fff7d5,0 7px #502839,0 15px 28px #1b122b77;
+ color:#70371e;font:17px/1.46 "PingFang SC","Microsoft YaHei",sans-serif}
+.cpSheet *{box-sizing:border-box}
+.cpSheet h1,.cpSheet h2,.cpSheet p{margin:0}
+.cpSheet header{display:flex;height:83px;align-items:center;gap:12px;
+ color:#fffaca;background:#155c57;border-bottom:4px solid #b97e3c;padding:0 96px 0 18px}
+.cpSheet header img{width:71px;height:71px;object-fit:contain;filter:drop-shadow(1px 3px 0 #063736)}
+.cpSheet h1{font-size:29px;letter-spacing:1px;color:#fff7b0;text-shadow:0 3px #07433f}
+.cpTitle{color:#245445;background:#a9eab3;padding:4px 14px;border-radius:18px;font-weight:bold}
+.cpCount{display:flex;gap:13px;align-items:center;margin-left:auto;padding:5px 14px;
+ background:#ffe4a0;border:2px solid #eeb353;color:#803216;border-radius:10px;box-shadow:inset 0 0 0 2px #fff7be}
+.cpCount span{padding-right:10px;border-right:2px dashed #cd8f46;font-weight:bold}
+.cpCount b{font-size:22px;color:#a53515}
+.cpSheet~.ex-shell .ex-close{top:43px;right:55px;font-size:0;text-indent:0}
+.cpContent{display:grid;grid-template-columns:607px 1fr;gap:15px;padding:14px 15px 5px;height:452px}
+.cpTrack{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(5,1fr);
+ gap:6px;padding:9px 9px 11px;border-radius:22px;border:2px solid #9c603e;
+ background:linear-gradient(120deg,#57b097,#317675);box-shadow:inset 0 0 0 3px #b7e797,0 3px #af713f}
+.cpTile,.cpHub,.cpDesk,.cpStory{display:flex;flex-flow:column;justify-content:center;align-items:center}
+.cpTile{position:relative;min-width:0;min-height:0;border-radius:14px;border:2px solid #fefbe0;
+ background:linear-gradient(#eafffc,#a8e5df);color:#22605e;
+ box-shadow:0 3px #264d4d;font-weight:700;font-size:14px;line-height:18px}
+.cpIndex{position:absolute;left:5px;top:3px;font-size:12px;line-height:14px}
+.cpTile img{width:47px;height:45px;object-fit:contain;filter:drop-shadow(0 2px 0 #9a575753)}
+.cpTile>span{line-height:20px}
+.cpFoe{background:linear-gradient(#ffe4d2,#ffa789);color:#742e32}
+.cpGift{background:linear-gradient(#fffde7,#ffd856);color:#803406}
+.cpCloud,.cpXP{font:900 24px/36px "PingFang SC",sans-serif}
+.cpCloud{color:#216e6c}
+.cpVisited{border-color:#fff373;box-shadow:0 0 0 2px #e79225,0 4px #673625}
+.cpMarker{position:absolute;right:4px;top:-5px;z-index:2;border:3px solid white;
+ width:22px;height:22px;border-radius:50% 50% 50% 1px;background:#c82b44;transform:rotate(-45deg);
+ filter:drop-shadow(0 2px 1px #64132999)}
+.cpMarker:before{content:"";position:absolute;inset:5px;background:white;border-radius:100%}
+.cpHub{grid-area:2/2/5/7;gap:11px;margin:5px;background:#174d4c;color:#fffce0;
+ border:2px dashed #98d7b4;border-radius:20px;box-shadow:inset 0 4px 14px #082e3880}
+.cpHub>span{font-size:17px}
+.cpHere{font-size:21px;color:#fff591}
+.cpDie{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:7px;
+ border-radius:20px;padding:13px;background:linear-gradient(#fffef7,#ffe7c3);border:2px solid white;
+ box-shadow:0 6px #c28655,0 11px 9px #001d2d77;transform:rotate(-6deg);margin-block:1px 9px}
+.cpDie i{width:16px;height:16px;border-radius:50%;background:#c83043;box-shadow:inset 1px 2px 2px #78142d88}
+@media(prefers-reduced-motion:no-preference){
+ .cpToss{animation:cpToss .48s ease-out}
+ .cpVisited{animation:cpStop .35s ease-out}
+ @keyframes cpToss{0%{transform:translateY(8px) rotate(-6deg)}
+  45%{transform:translateY(-18px) rotate(215deg)}100%{transform:rotate(354deg)}}
+ @keyframes cpStop{50%{transform:translateY(-3px)}}
+}
+.cpDesk{border:2px solid #d19647;padding:16px 12px;background:#fff9e7;border-radius:19px;gap:13px;
+ box-shadow:inset 0 0 0 4px #fff0c3,0 3px #c38a45}
+.cpStory{width:100%;gap:13px;flex:1;align-items:stretch;line-height:1.52}
+.cpStory h2,.cpCost{text-align:center;color:#7e311d;font-size:22px}
+.cpStory h2{padding-bottom:8px;border-bottom:2px dashed #e3ae6c}
+.cpStory p{padding-inline:3px;color:#62402a}
+.cpCost{background:#ffe8a5;border-radius:12px;padding:9px 0}
+.cpRival,.cpRow{width:100%;display:flex;align-items:center;justify-content:center;gap:9px}
+.cpRival img{width:72px;height:66px;object-fit:contain;flex-shrink:0}
+#tower-app .cpSheet button,.ex-result .cpTicket{border-radius:22px;min-height:45px;cursor:pointer;
+ border:2px solid #804724;background:linear-gradient(#fff8d1,#ffd786);color:#713215;
+ box-shadow:inset 0 2px #fff7,0 3px #794324;padding:5px 16px;
+ font:700 17px/1.35 "PingFang SC","Microsoft YaHei",sans-serif}
+#tower-app .cpDesk>.cpGo{width:92%;font-size:21px;min-height:53px}
+#tower-app .cpSheet .cpGo{background:linear-gradient(#ffdc42,#ff9727)}
+#tower-app .cpSheet button:disabled{cursor:default;opacity:.62;filter:grayscale(.72)}
+.cpSheet footer{font-size:15px;text-align:center;padding-top:6px;color:#754326}
+.ex-result .cpTicket{display:block;margin:6px auto 9px;padding:4px 11px;font-size:15px;min-height:39px;
+ background:#c8f2e9;color:#155b4c;border-color:#21776b;box-shadow:0 2px #185441}
+.ex-result:has(.cpTicket){width:468px;padding:10px 18px}
+.ex-result:has(.cpTicket)>img{height:82px}
+.ex-result:has(.cpTicket)>h2{margin:3px auto}
+.ex-result:has(.cpTicket)>p{margin:6px 0}
+.ex-result:has(.cpTicket) nav{flex-wrap:wrap;gap:7px}
+.ex-result:has(.cpTicket) .ex-mini{padding-inline:12px}
+.ex-result:has(.cpTicket) .ex-mask-receipt{margin-bottom:6px}
+.cpReady~.ex-shell .ex-warning{top:419px;max-width:76%}
+.cpSheet~.ex-shell .ex-warning{left:355px;top:334px;max-width:375px;transform:translate(-50%,-50%);flex-direction:column}
+.cpSheet:has(~.ex-shell .ex-warning) .cpHub>*{visibility:hidden}

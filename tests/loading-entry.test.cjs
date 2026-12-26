@@ -58,6 +58,14 @@ test('entry startup remains small and excludes the optional world artwork catalo
 test('backpack and notebook carry both native standing layers but not duplicate motion banks',()=>{
   const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8').replaceAll('\r','');
   const native=JSON.parse(fs.readFileSync(path.join(legacy,'avatar-directions.json'),'utf8'));
+  const namespace='xmlns="http://www.w3.org/2000/svg"';
+  const inherited=markup=>markup.replaceAll('<path '+namespace,'<path');
+  const avatars=Array.from(html.matchAll(/<svg\b[^>]*class="box"[^>]*>[\s\S]*?<\/svg>/g),r=>r[0]);
+  assert.equal(avatars.length,2);
+  for(const svg of avatars){
+    assert.ok(svg.slice(0,svg.indexOf('>')).includes(' '+namespace));
+    assert.equal(svg,inherited(svg));
+  }
   const svgAfter=id=>html.slice(html.indexOf('id="'+id+'"')).match(/<svg\b[^>]*>([\s\S]*?)<\/svg>/)[1];
   const portrait=svgAfter('bpAvatar');
   assert.equal((portrait.match(/class="native-avatar-idle"/g)||[]).length,2);
@@ -65,10 +73,10 @@ test('backpack and notebook carry both native standing layers but not duplicate 
   for(const layer of ['native-avatar','native-avatar-foot-bank']){
     const open='<g class="'+layer+'"';
     const canonical=native[3].slice(native[3].indexOf(open)).split('<g class="native-avatar-walk-frame"')[0];
-    assert.ok(portrait.includes(canonical+'</g>'),'exact original idle drawing: '+layer);
+    assert.ok(portrait.includes(inherited(canonical)+'</g>'),'exact original idle drawing: '+layer);
   }
   const actor=html.match(/<svg\b[^>]*id="me"[^>]*>([\s\S]*?)<\/svg>/)[1];
-  assert.ok(actor===native[5].replaceAll('\r',''),'do not trim the fallback walking avatar');
+  assert.ok(actor===inherited(native[5].replaceAll('\r','')),'do not trim the fallback walking avatar');
 });
 
 test('游戏入口使用弹窗库自带的样式，避免重复内联整份动画',()=>{
