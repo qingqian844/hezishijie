@@ -2045,3 +2045,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - action 为 forward 时沿用 channel、revision、confirmed 和 requestId，另传 post 与 target（official 或 guide）。只接受已发布的本人稿件，一稿最多一份申请。回单状态 requested 表示已经申请。重复请求按原单查验，页面读取当前稿件状态。
 - theme_forwards 以原稿号为主键，保存对象、状态、申请与处理时间。只引用原稿，无正文副本。撤回或停办后变为 closed，不进入推荐列表。新申请和主持人处理均推进稿箱版本。
 - 本机主持人用 `node scripts/review-theme-forward.mjs <本机存档> list` 查申请。用 `preview <稿号> <站点外新文件.txt>` 核对申请对象、主题号和原文。用 `feature <稿号>` 确认推荐，或用 `decline <稿号>` 结束本次申请。
+
+### 主题周薪（第 653 批）
+
+- `POST /api/tuitui/theme-pay/action` 使用 owner、scene、server 和 action。read 的 week 为 null 时读本周，或传要查看的北京时间周四日序。每个日序按服务端时间加八小时后向下取整。pay 返回本周、所选周、最早可查周、最近可领周、最近已领周、主题号、七日明细、目标和主盒号当前余额。
+- status 为 current、short、ready 或 claimed。计入当周投稿且已公开的本人稿件。每周目标 35 条，金额 3,000 盒币。claim 传明确的 week、channel、revision、requestId 和 confirmed 为 true。服务端复核角色、站台、周次、版本、余额上限及稿件。写入时返回 pay.receipt、profile 和 replayed。回单含结算时的数量、前后余额、存档版本和当时的站台。
+- theme_payments 按主盒号和周唯一，申请号按主盒号唯一。停办时只为已达标周保留计数与主题号依据，待领取记录的 request_id 为空。再次开通与切站不改变已结算记录。入账与写回单同一事务，核对原单使用最新角色余额。

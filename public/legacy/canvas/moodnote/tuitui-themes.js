@@ -49,6 +49,13 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
    back:()=>{child=null;if(here())leave();}});
   child.open(tab,channel);
  }
+ function payroll(leave){
+  if(child||!root.BoxThemePay)return;
+  serial++;
+  child=root.BoxThemePay.create({page,notice,profile,nonce,request,make,button,valid:here,
+   back:()=>{child=null;if(here())leave();}});
+  child.open();
+ }
  const exit=()=>{close();back();};
  const btn=(key,label,fn,on=false,style='')=>{
   const born=serial;
@@ -113,6 +120,7 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   foot.append(btn('refresh','刷新',again));
   if(root.BoxThemeStream)foot.append(btn('stream',onlyFans?'关注动态':'读推推',
    ()=>stream(onlyFans?'following':'latest',null,again)));
+  if(root.BoxThemePay)foot.append(btn('pay','周薪单',()=>payroll(again)));
   if(onlyFans)foot.append(btn('wall','去报名墙',()=>list(),true));
   else foot.append(btn('desk',run?'我的主题号':'开通主题号',()=>read(run?mine:start),true));
  }
@@ -139,6 +147,7 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
  function mine(msg=''){
   const m=v.mine;
   const {area,foot}=screen('mine',running(m)?name(m):'我的主题号',m?states[m.state]:'一个主盒号可管理一个主题号',false,msg);
+  if(root.BoxThemePay)foot.append(btn('pay','周薪单',()=>payroll(()=>read(mine))));
   if(!running(m)){
    area.append(p(m?.state==='declined'?'换个主题名再试一次吧。':'选一个感兴趣的主题，办自己的推推。','atCall'),
     p('从星座、生肖、笑话、校园里选一个，也可以自选。示例名可直接开通，自取的名字需要先审阅。'));
@@ -158,7 +167,7 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
  function confirmRetire(m){
   const open=m.state==='open';
   const {area,foot}=screen('mine',m.state==='waiting'?'撤回申请？':'停办主题号？',name(m));
-  area.append(p(open?'停办将撤下报名留言、清除稿件正文并解除所有关注。':'将撤回这个主题名。','atCall'),
+  area.append(p(open?'停办将清空留言、正文和关注。达标周薪仍可领取。':'将撤回这个主题名。','atCall'),
     p('这个操作无法撤销。再开通会得到新编号。'));
   foot.append(btn('wait','再想想',()=>read(mine)),btn('confirm',open?'确认停办':'确认撤回',()=>send('retire',{id:m.id}),true));
  }

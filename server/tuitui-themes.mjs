@@ -105,7 +105,7 @@ export const fanCount='(SELECT count(*) FROM theme_fans f WHERE f.channel=c.id)'
 export const channelFields='c.id,c.number,c.category,c.title,c.owner=?1 AS mine,'+fanCheck+' AS following,'+fanCount+' AS fans';
 const format=row=>({...row,mine:!!row.mine,following:!!row.following});
 
-export function createThemes({db,transaction,requireProfile,getLiveActor,now,isDeploymentDraining,assertCanSpeak}){
+export function createThemes({db,transaction,requireProfile,getLiveActor,now,isDeploymentDraining,assertCanSpeak,beforeRetire}){
   themeSchema(db);
   const version=db.prepare('SELECT version FROM theme_people WHERE account=?');
   const current=db.prepare(`SELECT id,number,title,state,category,${fanCount} AS fans
@@ -160,6 +160,7 @@ export function createThemes({db,transaction,requireProfile,getLiveActor,now,isD
       r.state='open';return;
     }
     if(b.action==='retire'){
+      beforeRetire?.(p,b.id,r.at);
       if(retire.run(b.id,account).changes!==1)themeError('OWNER','请核对自己的主题号。');
       r.state='retired';return;
     }

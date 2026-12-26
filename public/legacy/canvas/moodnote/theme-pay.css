@@ -1,0 +1,17 @@
+/* 主题号周薪单。七个格子按原活动起始星期排列。 */
+#tuitui .payDesk .thRail{background:repeating-linear-gradient(140deg,#ffe9cf16 0 6px,transparent 6px 12px),linear-gradient(#9e542d,#693352)}
+#tuitui #pay-back{background:linear-gradient(#d3ffff,#86d2d4);color:#203e5b}
+.payCoin{display:block;width:52px;height:52px;text-align:center;margin:3px 0 5px;
+ background:linear-gradient(135deg,#fffdd2,#ffd459 42%,#ffb932);border:3px solid #703323;border-radius:50%;
+ color:#963c1f;box-shadow:inset 0 0 0 3px #fff2a6,0 3px #613443;font:900 28px/46px 'PingFang SC','Microsoft YaHei',sans-serif}
+.payWeek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.payDay{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow-wrap:anywhere;
+ border-radius:9px 9px 13px 13px;border:2px solid #d2a564;background:#fff3cf;color:#724123;min-height:99px;line-height:1.35}
+.payDay b{font-size:25px}
+.payDay small,.payDay span{font-size:16px}
+.payDone{background:#e1fbef;border-color:#71bda9;color:#1d5e5c}
+.payToday{background:#ffde81;border-color:#b44a35;color:#793645;box-shadow:inset 0 0 0 3px #fff9c3}
+.payFuture{background:#f5f1eb;border-color:#c9c2b7;color:#665968}
+.payBalance{font-size:18px;line-height:1.6;color:#633638;margin:0;text-align:center;overflow-wrap:anywhere}
+#tuitui .thSheet .atFoot:has(#theme-pay) button{padding-inline:11px}
+#tuitui .payDesk .atFoot button{padding-inline:12px}
