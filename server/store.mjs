@@ -644,7 +644,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const flags=createRedFlagStore({db,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});
   const winterEggs=createWinterEggs({db,run,requireProfile,getLiveActor,transaction,now,isDeploymentDraining,
     persist,hammerVitality,grantSignInSeeds,grantWinterPrize,winterSnow});
-  const ghostParty=createGhostPartyStore({db,one,run,transaction,now,requireProfile,getLiveActor,persist,isDeploymentDraining,partyProduce,grantPartyRelic});
+  const ghostParty=createGhostPartyStore({db,one,run,transaction,now,requireProfile,getLiveActor,persist,isDeploymentDraining,partyProduce,grantPartyRelic,grantSeedPack});
   const sprint=createSprintStore({db,transaction,now,requireProfile,getLiveActor,getPresence,persist,isDeploymentDraining});
   const scores=createScoreboardStore({db,requireProfile,getLiveActor,flags,sprint});
   antguard=createAntguardStore({db,one,run,transaction,now,requireProfile,persist,scores});

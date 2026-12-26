@@ -988,6 +988,13 @@
         !area||scene!==trialScenes[Number(area[1])])return;
       closeFrame();return openMedals('trial');
     }
+    if(rule==='ghostParty'){
+      if(!['4','nongshe'].includes(scene)||!journeyActor(target)||framePath()!==ghostPartyUrl)return;
+      if(v==='farm')return visitFarmSpot(target,'派对玉米','farmSeeds');
+      if(v==='10267'&&window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))
+        return locatePurchasedHat(v);
+      return;
+    }
     if(rule==='eastSeeds'){
       if(v!=='farm'||scene!=='4'||!journeyActor(target)||framePath()!==eastSeedsUrl)return;
       return visitFarmSpot(target,'萌萌种子','farmSeeds');
@@ -3200,7 +3207,7 @@
         }
         if(id==='gourmand'&&context.scene==='nongshe'&&i===2&&text==='幽灵派对'){
           if(!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);stop();return openYinweiFrame('canvas/ghost-party/index.html?v=video-260',text,'nongshe');
+          finishNpcTicket(ticket);stop();return openYinweiFrame(ghostPartyUrl,text,'nongshe');
         }
         if(id==='gourmand'&&context.scene==='nongshe'&&i===1&&text==='食品加工机'){
           if(!npcTicketCurrent(ticket))return;
@@ -3510,6 +3517,7 @@
   }
   const stationTreeUrl='canvas/station-tree/index.html?v=video-535';
   const giftCastleUrl='canvas/gift-castle/index.html?v=video-600';
+  const ghostPartyUrl='canvas/ghost-party/index.html?v=video-610';
   const eastSeedsUrl='canvas/east-seeds/index.html?v=video-605';
   function openEastSeeds(){
     if(scene!=='4')return;
@@ -3804,7 +3812,7 @@
     if(id==='trailStart'&&scene==='1'||id==='trailGift'&&trailStops.includes(scene))return openTrailGift();
     if(id==='eastSeeds'&&scene==='4')return openEastSeeds();
     if(id==='ghostEast'&&scene==='4'||id==='ghostCottage'&&scene==='nongshe'){
-      stop();return openYinweiFrame('canvas/ghost-party/index.html?v=video-260','幽灵派对',scene);
+      stop();return openYinweiFrame(ghostPartyUrl,'幽灵派对',scene);
     }
     if(id==='kitchenPantry'&&scene==='coffee2'||id==='kitchenCook'&&scene==='nongshe'||id==='kitchenInn'&&scene==='inn'){
       stop();return openYinweiFrame('canvas/kitchen/index.html',label,scene);

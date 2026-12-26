@@ -1776,3 +1776,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 白蚁窝本人的 GET /api/island 和同场结算增加 octoberHats。顺序为 10268 天蝎座、10270 大灰狼帽、10269 猎人帽。晶价和积分沿用现有两款，猎人帽使用 coins。三款与 otherStars 分开，不套用十月星座帽八折或密使折扣。猎人帽和剧场角色 10221 不通用。
 - POST /api/island/action 继续用 ant-hat，每款各自报价并核对 ticket、price、currency、server、scene、item、confirmed 和 requestId。天蝎座和大灰狼帽在普通商城购买后，白蚁窝直接显示试戴，反向也拦截重复购买。猎人帽走原盒币扣款和库存事务，收据与商城积分分开。已寄售时不允许重买，原请求可查回。
+
+### 幽灵派对与每日玉米（第 610 批）
+
+- GET /api/ghost-party 的 party.recipes 在三种旧收成后增加 22000010 玉米，本机一份 2 根。party.corn 的 id、quantity 是赠送的普通种子和份量，day、first 为北京时间当天和本期 10 月 18 日的日序，days 为已领取天数，today、annual、canClaim 分别表示当天已领、正逢十月专场、可领取。
+- POST /api/ghost-party/action 的 corn 要求 id 为字符串 22000010、confirmed 为 true，另带 ticket 和 requestId。每天两地共用一次。复用原收据表，kind 为 corn，slot 为当日日序。入仓和收据在同一事务，receipt.quantity 为 10，另记 day、first 和领取后的 days。领种不改变角色资料或兑换券。满仓、未确认、场景或资格变化不记账，完成的原单可跨日重查。
+- 交玉米用既有 give，传同一作物编号，服务端决定份数并从收成仓库扣除。去农场及定位已领的 10267 限当前角色、站台、地点和派对面板，不自动播种或换装。

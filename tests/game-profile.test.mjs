@@ -2831,3 +2831,22 @@ test('迷糊豆 · 旧手册、旁观窗口、代领奖和错误场景不导航�
   send(dest);assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
  }
 });
+
+test('幽灵派对 · 城东与农舍仅在本人当前面板跳转种子仓库，背包限已领的女巫帽',async()=>{
+ const url='canvas/ghost-party/index.html?v=video-610';
+ for(const room of ['4','nongshe']){
+  const {e,scope,frame,send}=sagaRoute(url,room,'ghostParty'),seen=[];
+  e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
+  send('10267');assert.equal(scope.frame(),frame);
+  e.adopt({...e.serverProfile,revision:4,inventory:{...e.serverProfile.inventory,caps:[['10267','女巫帽'],['10268','天蝎座']]}});
+  send('10267',{server:2});send('10267',{account:'other'});send('10268');send('10267',{},{source:{}});
+  assert.equal(scope.frame(),frame);assert.deepEqual(seen,[]);
+  send('10267');await flush();assert.deepEqual(seen,['open','10267']);
+ }
+ for(const [src,room,allowed] of [[url,'4',true],[url,'nongshe',true],[url,'1',false],[url.replace('610','260'),'4',false]]){
+  const {e,send}=sagaRoute(src,room,'ghostParty'),farm=[];
+  e.ctx.BoxSocial={goHome(v){farm.push(v.scene);}};
+  send('farm',{server:1});send('farm',{account:'other'});send('farm',{},{source:{}});assert.deepEqual(farm,[]);
+  send('farm');send('farm');assert.deepEqual(farm,allowed?['farm']:[]);
+ }
+});

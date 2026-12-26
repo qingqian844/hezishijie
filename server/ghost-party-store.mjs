@@ -6,7 +6,18 @@ import {KUNTA_ITEM_BY_ID} from './kunta-catalog.mjs';
 
 // The 2012 notice specified farm harvests and a choice of four relics,
 // not the recipe or price. One local harvest bundle earns one choice.
-const bundles=[['22000002','草莓',9],['22000003','土豆',6],['22000023','南瓜',3]];
+// 5068 gl/116276 and 7k7k 535833: ten seeds per day, 18–31 Oct.
+// One ordinary harvest of two ears, and replaying missed days after
+// Halloween (up to 14 grants per edition) are local rules.
+const cornId='22000010',seedCount=10,dayMs=86400000;
+function cornCalendar(day,rows){
+  const year=new Date(day*dayMs).getUTCFullYear(),start=y=>Date.UTC(y,9,18)/dayMs;
+  const first=start(day<start(year)?year-1:year);
+  const visits=rows.filter(r=>r.kind==='corn'&&Number(r.slot)>=first&&Number(r.slot)<=day);
+  const today=visits.some(r=>r.slot===String(day)),days=visits.length;
+  return {id:cornId,quantity:seedCount,day,first,days,today,annual:day<first+14,canClaim:!today&&days<14};
+}
+const bundles=[['22000002','草莓',9],['22000003','土豆',6],['22000023','南瓜',3],[cornId,'玉米',2]];
 const prizes=['61020004','61020008','61020032','61020031'].map(id=>{
   const {itemId,name,type,levelReq}=KUNTA_ITEM_BY_ID.get('relic:'+id);
   return {id,itemId,name,type,levelReq};
@@ -25,7 +36,7 @@ function giveCandy(p){
 }
 function fail(code,message,status=409){throw new ApiError(status,'GHOST_PARTY_'+code,message);}
 
-export function createGhostPartyStore({db,one,run,transaction,now,requireProfile,getLiveActor,persist,isDeploymentDraining,partyProduce,grantPartyRelic}){
+export function createGhostPartyStore({db,one,run,transaction,now,requireProfile,getLiveActor,persist,isDeploymentDraining,partyProduce,grantPartyRelic,grantSeedPack}){
   db.exec(`CREATE TABLE IF NOT EXISTS ghost_party_receipts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL, kind TEXT NOT NULL, slot TEXT NOT NULL, receipt TEXT NOT NULL,
@@ -78,7 +89,7 @@ export function createGhostPartyStore({db,one,run,transaction,now,requireProfile
     const live=sessionId&&getLiveActor(account,{sessionId});
     if(!live||live.scene!==scene||live.server!==server||live.owner||live.teamId||p.visitOwner||p.visitTeamId||
        !['4','nongshe'].includes(scene))fail('ROOM','请到巴拉布城东或农舍，等位置同步后再来。');
-    const day=yardDay(now());
+    const time=now(),day=yardDay(time);
     const rows=all('SELECT kind,slot FROM ghost_party_receipts WHERE account=? ORDER BY kind,slot',account);
     const days=rows.filter(r=>r.kind==='give').map(r=>Number(r.slot));
     const pending=days.filter(d=>!rows.some(r=>r.kind==='candy'&&r.slot===String(d)));
@@ -90,17 +101,19 @@ export function createGhostPartyStore({db,one,run,transaction,now,requireProfile
     const done=tickets>=gear.filter(item=>!item.owned).length&&(hasHat||days.length>=3);
     const stock=partyProduce(account,bundles.map(([id])=>id));
     const recipes=bundles.map(([id,name,count])=>({id,name,count,stock:stock[id]}));
-    const ticket=seal(['ghost-party-1',account,sessionId,server,scene,day,rows,recipes,gear,enrolled,hasHat]);
-    return {p,pending,party:{account,scene,server,ticket,pendingCandy:pending.length,recipes,gear,enrolled,days:days.length,today:days.includes(day),tickets,hasHat,done},day};
+    const corn=cornCalendar(day,rows);
+    const ticket=seal(['ghost-party-2',account,sessionId,server,scene,day,rows,recipes,gear,enrolled,hasHat]);
+    return {p,pending,party:{account,scene,server,ticket,pendingCandy:pending.length,recipes,gear,enrolled,days:days.length,today:days.includes(day),tickets,hasHat,done,corn},day,time};
   }
   function getGhostParty(account,ctx){const {p,party}=inspect(account,ctx);return {profile:p,party};}
   function ghostPartyAction(account,body,ctx){
     const {action,id,ticket,requestId}=body||{};
-    if(!['give','exchange','hat','candy'].includes(action)||typeof id!=='string'||!/^\d{5,8}$/.test(id)||Array.isArray(body)||Object.keys(body).length!==4||
-       !validTicket(ticket)||!requestKey(requestId))
+    const seeds=action==='corn';
+    if(!(seeds?id===cornId&&body.confirmed===true:['give','exchange','hat','candy'].includes(action))||typeof id!=='string'||!/^\d{5,8}$/.test(id)||
+       Array.isArray(body)||Object.keys(body).length!==(seeds?5:4)||!validTicket(ticket)||!requestKey(requestId))
       fail('FIELDS','请从幽灵派对重新选择。',400);
     return transaction(()=>{
-      const {p,party:v,day,pending}=inspect(account,ctx);
+      const {p,party:v,day,pending,time}=inspect(account,ctx);
       const row=one('SELECT receipt FROM ghost_party_receipts WHERE account=? AND request_id=?',account,requestId);
       if(row){
         const old=JSON.parse(row.receipt);
@@ -111,7 +124,12 @@ export function createGhostPartyStore({db,one,run,transaction,now,requireProfile
       if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新。',503);
       const receipt={action,id,ticket,day,requestId};
       let kuntaUpdated;
-      if(action==='give'){
+      if(seeds){
+        if(v.corn.today)fail('SEEDS_TODAY','今天已领过玉米种子，两处共用同一份。');
+        if(!v.corn.canClaim)fail('SEEDS_DONE','本期的十四份种子已领齐。');
+        grantSeedPack(account,[{id,quantity:seedCount}],time);
+        Object.assign(receipt,{quantity:seedCount,first:v.corn.first,days:v.corn.days+1});
+      }else if(action==='give'){
         const selected=v.recipes.find(r=>r.id===id);
         if(!selected)fail('CROP','请选一种派对需要的农场收成。',400);
         if(v.today)fail('TODAY','今天已经贡献过食材，明天再来吧。');
@@ -139,7 +157,7 @@ export function createGhostPartyStore({db,one,run,transaction,now,requireProfile
         p.inventory.caps.push([hat,receipt.name,0,'Infinity','festival-v1']);
         persist(p);
       }
-      run('INSERT INTO ghost_party_receipts VALUES(?,?,?,?,?)',account,requestId,action,action==='give'?String(day):action==='candy'?String(receipt.earnedDay):id,JSON.stringify(receipt));
+      run('INSERT INTO ghost_party_receipts VALUES(?,?,?,?,?)',account,requestId,action,(seeds||action==='give')?String(day):action==='candy'?String(receipt.earnedDay):id,JSON.stringify(receipt));
       return {...getGhostParty(account,ctx),receipt,replayed:false,...(kuntaUpdated?{kuntaUpdated}:{})};
     });
   }
