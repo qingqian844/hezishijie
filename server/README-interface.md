@@ -1944,3 +1944,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/creative-cup/stills` 只返回当前玩家的 stills。current 是已谢幕的工作本版本号，排练中或草稿时为 null。revision 单独记录剧照本版本。reels 每版含 take、script、finished、shots 与 cover。shots 是按剧本顺序排列的台词下标，cover 为其中之一。
 - `POST /api/creative-cup/stills/action` 传 action、owner、server、scene、yard、revision、take、index、requestId 和 confirmed=true。snap 拍摄已谢幕的一版，或为已收藏版本补拍。cover 切换已收下的封面，remove 移除已收下的画面。index 从 0 起，禁止提交外来剧本或图像。首次拍摄从当前工作本取材，此后只用当时的存本。
 - 每次选片和存单一并写入，重发同一单返回原收据和最新剧照本，不会恢复已移除的旧照。存单不另外保留台词，拍照和导出均不推进排练或剧场任务。
+
+### 创意杯好友合演（第 637 批）
+
+- `GET /api/creative-cup/troupe` 返回 company。包含当前房间、一个 active 剧组或 null、待处理邀请 inbox 及导演分工时可邀请的好友 peers。邀请以 id 和 version 分辨。剧组的 phase 依次为 review、casting、playing、done。退回或撤回为 returned 并清除分享副本。成员看完整剧本和自己的分工，不展示其他演员的姓名或账号。
+- `POST /api/creative-cup/troupe/action` 传 action、owner、scene、server、yard、requestId 和 confirmed=true。create 附带 take、share=true，服务端核对最后一次谢幕。其余操作带剧组 id、version。invite 传 roleId 和 peer，accept、decline、cancel 传 roleId。start 开演，speak 传 index 和 roleId 逐句接词，reset 重新分工，finish 谢幕，leave 退组，dismiss 解散。同一存单只执行一次，重试会返回原收据和最新有效分工。
+- 本机以 `node scripts/review-creative-troupe.mjs 存档路径 list` 列待审编号。改用 `preview 编号 站点外的新文件.txt` 在本机核对。用 `approve 编号` 通过，`reject 编号` 退回，`recall 编号` 撤回已通过的分享。收回时清除剧组文字、成员与邀请，工作本和剧照本不变。

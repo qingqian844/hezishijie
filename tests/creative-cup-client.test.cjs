@@ -2,6 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const vm=require('node:vm'),{readFileSync}=require('node:fs'),{randomUUID}=require('node:crypto');
 const source=readFileSync('public/legacy/canvas/creative-cup.js','utf8');
 const stillsPage=readFileSync('public/legacy/canvas/creative-stills.js','utf8');
+const troupePage=readFileSync('public/legacy/canvas/creative-troupe.js','utf8');
 const painter=readFileSync('public/legacy/canvas/creative-stage.js','utf8');
 const settle=()=>new Promise(done=>setImmediate(done));
 function element(tag,id=''){
@@ -14,7 +15,7 @@ async function setup(t,first=null){
  const {sceneActivity}=await import('./helpers/scene-activity.mjs');
  const x=sceneActivity(t),a=x.player('青豆','home'),b=x.player('柳芽','homeEarly');
  const base=element('body'),events={},logs=[],posted=[],frames=[];
- for(const id of ['book','desk','stage','notice','actions','back','guide','about','stills','album'])base.append(element('div',id));
+ for(const id of ['book','desk','stage','notice','actions','back','guide','about','stills','album','troupe','company'])base.append(element('div',id));
  const find=k=>base.find(k),get=k=>{const r=find(k);assert.ok(r,k+' should exist');return r;};
  let p=a.profile(),hook=first,allow=true;
  for(const u of [a,b])x.actors.get(u.account).owner=u.account;
@@ -24,9 +25,11 @@ async function setup(t,first=null){
    const {method,body,adoptProfile}=opts;
    assert.equal(adoptProfile,false);assert.equal(method,body?'POST':'GET');
    const photos=path.startsWith('/api/creative-cup/stills');
-   assert.equal(path,'/api/creative-cup'+(photos?'/stills':'')+(body?'/action':''));
+   const troupe=path.startsWith('/api/creative-cup/troupe');
+   assert.equal(path,'/api/creative-cup'+(troupe?'/troupe':photos?'/stills':'')+(body?'/action':''));
    const job=body?JSON.parse(JSON.stringify(body)):null;logs.push(job);
-   const result=photos?(job?x.store.creativeStillsAction(a.account,job,a.context):x.store.getCreativeStills(a.account,a.context)):
+   const result=troupe?(job?x.store.creativeTroupeAction(a.account,job,a.context):x.store.getCreativeTroupe(a.account,a.context)):
+    photos?(job?x.store.creativeStillsAction(a.account,job,a.context):x.store.getCreativeStills(a.account,a.context)):
     job?send(job):read();
    if(hook){const fn=hook;hook=null;return fn(result);}
    return result;
@@ -39,12 +42,12 @@ async function setup(t,first=null){
   CreativeStage:{ready:async()=>true,draw:(canvas,images,cup,script,position,opts)=>{
    frames.push(JSON.parse(JSON.stringify({phase:cup.phase,script,position,show:opts?.show??true})));
   }}};
- ctx.window=ctx;vm.runInNewContext(stillsPage,ctx);vm.runInNewContext(source,ctx);await settle();
+ ctx.window=ctx;vm.runInNewContext(troupePage,ctx);vm.runInNewContext(stillsPage,ctx);vm.runInNewContext(source,ctx);await settle();
  const last=()=>frames.at(-1);
  const press=async(...keys)=>{for(const k of keys){get(k).onclick();await settle();}};
  const fill=(k,v)=>{const n=get(k);n.value=v;n.oninput({});};
  const choose=(k,v)=>{const n=get(k);n.value=v;n.onchange();};
- return {a,b,ctx,read,send,find,get,logs,press,fill,choose,frames,posted,last,
+ return {x,a,b,ctx,read,send,find,get,logs,press,fill,choose,frames,posted,last,
   album:()=>x.store.getCreativeStills(a.account,a.context).stills,allow:x=>allow=x,hook:fn=>hook=fn,
   change(){p=b.profile();events['box:profile']({type:'box:profile'});}};
 }
@@ -219,4 +222,82 @@ test('创意杯选片 · 打开剧照本不替代新手稿，结束旧版后不�
  await rehearse(e);const {script,version,server,scene,yard}=read().cup;
  send({action:'save',script:{...script,title:'新稿'},owner:a.account,confirmed:true,requestId:randomUUID(),version,scene,server,yard});
  await press('shoot');assert.equal(find('takeStill'),undefined);assert.equal(read().cup.script.title,'新稿');
+});
+
+function troupe(e){
+ const {a,b,x}=e;
+ const group=(p=a)=>x.store.getCreativeTroupe(p.account,p.context).company;
+ const act=(action,p=b,other={})=>{
+  const {scene,yard,server,active,inbox}=group(p),{id,version}=active||inbox[0];
+  const q={requestId:randomUUID(),confirmed:true,owner:p.account,scene,server,yard,id,version,action,...other};
+  return x.store.creativeTroupeAction(p.account,q,p.context);
+ };
+ const pair=()=>x.store.respondFriend(b.account,x.store.requestFriend(a.account,b.account).request.id,'accept');
+ return {act,pair,group};
+}
+
+test('创意杯合演页面 · 只用最后谢幕的一版开组，好友接演后轮流登台，谢幕可回看',async t=>{
+ const e=await setup(t),{a,b,press,choose,get,fill,find,last}=e;
+ const {act,pair,group}=troupe(e);pair();
+ await press('company');assert.equal(find('trCreate'),undefined);await press('trExit');
+ await rehearse(e);await press('edit');fill('title','这是手稿');await press('company');
+ e.allow(false);await press('trCreate');assert.equal(group().active,null);
+ e.allow(true);await press('trCreate');assert.equal(group().active.script.title,'给风寄封信');
+ choose('trRole','10219');choose('trFriend',b.account);await press('trInvite');assert.equal(get('trStart').disabled,true);
+ act('accept',b,{roleId:'10219'});await press('trRefresh','trStart');assert.equal(get('trSpeak').disabled,true);
+ assert.equal(last().show,false);act('speak',b,{roleId:'10219',index:0});
+ await press('trRefresh');assert.equal(last().position,0);assert.equal(last().show,true);
+ for(let i=1;i<5;i++){
+  const old=get('trSpeak');await press('trSpeak');old.onclick();assert.equal(group().active.cursor,i+1);
+ }
+ assert.equal(group().active.director,a.profile().name);
+ await press('trFinish','trPrev');assert.equal(last().position,3);assert.equal(group().active.phase,'done');
+ await press('trDismiss','trExit');assert.equal(group(b).active,null);assert.equal(get('title').value,'这是手稿');
+});
+
+test('创意杯合演页面 · 错位回信和丢单用原单核对，退组后重新分工',async t=>{
+ const e=await setup(t),{press,get,choose,logs,b}=e;
+ const {act,pair,group}=troupe(e);pair();await rehearse(e);await press('company');
+ e.hook(r=>{r.receipt.version++;return r;});await press('trCreate');
+ const open=logs.at(-1);await press('trRetry');assert.deepEqual(logs.at(-1),open);
+ choose('trRole','10220');e.hook(()=>{throw Error('丢单');});await press('trInvite');
+ const invite=logs.at(-1);await press('trRetry');assert.deepEqual(logs.at(-1),invite);
+ assert.equal(group(b).inbox.length,1);
+ act('accept',b,{roleId:'10220'});await press('trRefresh','trStart');
+ e.hook(r=>{r.company.active.cursor=0;return r;});await press('trSpeak');
+ assert.equal(group().active.cursor,1);act('leave',b);await press('trRetry');
+ assert.equal(get('trStart').disabled,true);assert.match(get('trInfo').textContent,/原单/);
+ assert.equal(group().active.phase,'casting');assert.equal(group().active.cursor,0);
+});
+
+test('创意杯合演页面 · 自编剧本须经审核，变更站位也不自动放行',async t=>{
+ const e=await setup(t),{press,find,get}=e;
+ const {pair,group}=troupe(e);pair();await press('sample','right','start');
+ for(let i=0;i<5;i++)await press('speak');
+ await press('finish','company','trCreate');assert.equal(group().active.phase,'review');
+ assert.equal(find('trInvite'),undefined);
+ const {reviewTroupe}=await import('../scripts/review-creative-troupe.mjs');
+ reviewTroupe(e.x.filename,'approve',group().active.id);await press('trRefresh');assert.ok(get('trInvite'));
+ reviewTroupe(e.x.filename,'recall',group().active.id);await press('trRefresh');assert.equal(find('trStage'),undefined);
+ await press('trDismiss','trExit');assert.equal(e.read().cup.phase,'done');
+});
+
+test('创意杯合演页面 · 错号、破损角色、旧站台和迟到的回信均不显示旧剧组',async t=>{
+ const e=await setup(t),{press,find,get}=e;
+ await rehearse(e);await press('company','trCreate');
+ for(const damage of [d=>d.yard='other',d=>d.active.seats.pop(),d=>d.active.cursor=6,d=>d.active.script.lines[0].roleId='wrong',
+  d=>d.peers.push({}),d=>d.inbox.push({title:'bad'})]){
+  e.hook(r=>{damage(r.company);return r;});await press('trRefresh');
+  assert.equal(find('trStage'),undefined);await press('trRead');assert.ok(get('trStage'));
+ }
+ let late;e.hook(r=>new Promise(ok=>late=()=>ok(r)));await press('trRefresh');
+ assert.equal(e.ctx.BoxCreativeCup.mayClose(),false);
+ e.change();late();await settle();assert.equal(get('troupe').open,false);assert.equal(get('troupe').children.length,0);
+});
+
+test('创意杯合演页面 · 好友上线窄条避开右侧分工和说台词的按钮',()=>{
+ const css=readFileSync('public/legacy/local-game.css','utf8');
+ const lines=css.split('\n').filter(l=>l.includes('canvas/creative-cup.html')&&l.includes('social-online-toast'));
+ assert.equal(lines.length,5);assert.match(lines[0],/mapContainer/);assert.match(lines[2],/settings/);
+ assert.match(css,/creative-cup\.html"\]\) #mapContainer \.social-online-toast\{\s+left:304px;bottom:0;max-width:550px/);
 });

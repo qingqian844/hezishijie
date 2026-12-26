@@ -278,7 +278,7 @@ test('创意杯 · 由百盒汇书架开工作本，旧按钮和好友选角不�
   label(e,'打开小红帽').click();old.click();
   assert.equal(calls.length,0);assert.ok(label(e,'开始演出'));
   label(e,'返回故事目录').click();label(e,'创意杯话剧大赛').click();
-  assert.deepEqual(calls,[['canvas/creative-cup.html?v=video-636','创意杯话剧大赛']]);
+  assert.deepEqual(calls,[['canvas/creative-cup.html?v=video-637','创意杯话剧大赛']]);
   assert.equal(e.requests.length,2);
   e.api.close();old.click();assert.equal(calls.length,1);
 });

@@ -11,7 +11,7 @@
  const same=p=>Object.keys(where).every(k=>p?.[k]===where[k]);
  const here=()=>!closed&&!!owner&&same(locationOf(profile()))&&root.frameElement?.isConnected;
  const changes=()=>editing&&!!script&&baseline!==JSON.stringify(script);
- const mayClose=()=>!here()||!busy&&!photos?.busy&&(!changes()||root.confirm('还有改动没保存，确定离开吗？'));
+ const mayClose=()=>!here()||!busy&&!photos?.busy&&!company?.busy&&(!changes()||root.confirm('还有改动没保存，确定离开吗？'));
  const copy=obj=>JSON.parse(JSON.stringify(obj));
  const line=()=>script.lines[position];
  const nat=n=>Number.isSafeInteger(n)&&n>=0;
@@ -209,6 +209,7 @@
   if(busy)actions.replaceChildren();
   else if(pending)actions.replaceChildren(btn('retry','核对原单',()=>load(pending),false,'gold'));
   else if(!cup)actions.append(btn('read','重新打开',()=>load()));
+  if(company)get('company').disabled=!cup||busy||!!pending;
   if(photos)get('album').disabled=!cup||busy||!!pending;
   notice.textContent=message||defaultMessage();
  }
@@ -269,7 +270,7 @@
   if(closed)return;
   closed=true;seq++;stamp++;
   for(const event of ['box:profile','box:logout','box:scenechanged'])host.removeEventListener(event,check);
-  photos?.close();script=cup=baseline=pending=null;
+  company?.close();photos?.close();script=cup=baseline=pending=null;
   book.replaceChildren();desk.replaceChildren();actions.replaceChildren();
   stage.width=stage.width;notice.textContent='已离开这间剧场。';
  }
@@ -285,6 +286,10 @@
   if(cup&&here()&&!busy&&!pending)photos?.open(cup,art,shoot?position:null);
  }
  if(photos)get('album').onclick=()=>openPhotos();
+ const company=root.CreativeTroupe?.create({api,where,here,valid});
+ if(company)get('company').onclick=()=>{
+  if(cup&&here()&&!busy&&!pending)company.open(cup,art);
+ };
  get('guide').onclick=()=>get('about').showModal();
  root.BoxCreativeCup={mayClose,close};
  for(const event of ['box:profile','box:logout','box:scenechanged'])host.addEventListener(event,check);

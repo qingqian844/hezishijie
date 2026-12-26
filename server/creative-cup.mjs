@@ -3,6 +3,7 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {createCreativeStills} from './creative-stills.mjs';
+import {createCreativeTroupe} from './creative-troupe.mjs';
 import {THEATER_STORIES} from './theater-catalog.mjs';
 
 const red=THEATER_STORIES.find(s=>s.id==='red-riding-hood');
@@ -146,5 +147,6 @@ export function createCreativeCup({db,transaction,requireProfile,getLiveActor,no
   });
  }
  const stills=createCreativeStills({db,transaction,actor,read,now,isDeploymentDraining});
- return {getCreativeCup,creativeCupAction,...stills};
+ const troupe=createCreativeTroupe({db,transaction,actor,read,now,isDeploymentDraining});
+ return {getCreativeCup,creativeCupAction,...stills,...troupe};
 }
