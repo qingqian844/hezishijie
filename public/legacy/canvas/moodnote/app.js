@@ -308,6 +308,7 @@ $('albumNav').hidden=window.parent===window;
 message('所有面包全服可见，往期内容也在墙上；每天可以新烤一片。');controls();
 BoxAPI.requireSession().then(p=>{if(closed)return;if(!p?.account)throw Error('请先登录');owner=p.account;controls();if(pressCamera||location.hash==='#camera')openPhoto('shoot');
  return load(true).then(ok=>{
+  if(ok&&valid()&&location.hash==='#junior')return openTuitui('junior');
   if(ok&&valid()&&location.hash==='#recruit')return openTuitui(true);
   if(ok&&valid()&&/^#drawing-[a-f0-9-]{36}$/.test(location.hash)&&window.parent!==window){
    if(viewer?.canBake)return openDrawings(location.hash.slice(9));

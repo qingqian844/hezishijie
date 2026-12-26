@@ -7,14 +7,17 @@
   <title>故事泡泡机 · 啾啾的投稿箱</title>
   <link rel="stylesheet" href="studio.css?v=video-110">
   <link rel="stylesheet" href="story.css?v=video-214">
+  <link rel="stylesheet" href="junior-press.css?v=video-633">
   <script defer src="../../local-api.js"></script>
   <script defer src="studio.js?v=video-498"></script>
   <script defer src="story.js?v=video-214"></script>
+  <script defer src="junior-press.js?v=video-633"></script>
 </head>
 <body>
   <h1>故事泡泡机</h1>
   <div id="controls">
     <img src="../../world-atlas/assets/characters/jiujiu.png" alt="啾啾主编">
+    <button id="juniorOpen">小记者选拔</button>
     <nav><button id="all">读故事</button><button id="own">我的作品</button></nav>
     <section id="tools">
       <p id="inspiration">把故事装进泡泡，让它飘到朋友手中。</p>
@@ -49,5 +52,8 @@
   <div id="check" role="dialog" aria-modal="true" aria-labelledby="checkNote" hidden>
     <div><p id="checkNote"></p><button id="no">取消</button><button id="yes" class="primary"></button></div>
   </div>
+  <dialog id="juniorDialog" aria-label="小记者选拔">
+    <div id="juniorPage"></div><p id="juniorNotice" role="status"></p>
+  </dialog>
 </body>
 </html>

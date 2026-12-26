@@ -210,7 +210,12 @@ function book({dialog,request,profile,nonce,valid}){
       board=data.tuitui;
       if(card('dream').text)draft='';
       busy=false;
-      if(recruit===true&&root.BoxTrafficRecruit){
+      if(recruit==='junior'&&root.BoxJuniorPress){
+        header('scores');
+        scorePanel=root.BoxJuniorPress.create({page,notice,profile,nonce,request,make,button,
+          valid:()=>current(n),back:()=>{if(current(n))shelf();}});
+        scorePanel.open();
+      }else if(recruit===true&&root.BoxTrafficRecruit){
         header('scores');
         scorePanel=root.BoxTrafficRecruit.create({page,notice,profile,nonce,request,make,button,
           valid:()=>current(n),back:()=>{if(current(n))shelf();}});

@@ -1917,3 +1917,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 自写推推沿用本机命令 `node scripts/review-autumn-topic.mjs 存档路径 list` 查看轮次、编号和日期。把 list 换为 `preview 投稿号 新文件.txt` 可在网站目录外写出预览。用 `approve 投稿号` 通过，或 `reject 投稿号` 退回并清除原文。开学寄语的违规退稿将取消当期资格。没有对外评审接口。
 - 截稿并审完后，`publish term/轮次 1,2,3,4,5` 从连续投稿达五天者中选出五人，`publish fun/轮次 1` 从有效作者中选一人。编号仅作示例，人数不超名额可省略编号。`publish firstnet/轮次` 只统计已通过的不同推推，先按数量、再按最后一条时间与入库顺序决定。结果保存到原有话题表，公布后撤回文字不会改奖单。
 - 参与寄语叠加 10 个 princessWand，入选再叠加 10 个 partyBomb。两件一起检查容量，一次入包。另两题优胜者分别得 10241、10107，未入选的参与者分别得 500、300 盒币。保留同款帽、旧名与寄售占用，不折换。余额、道具栏或帽位不足时保留资格。结算与名单同事务，领奖与存档及收据同事务。原单重试返回原收据和最新状态。
+
+### 第八届小记者选拔（第 633 批）
+
+- `GET /api/junior-press` 读取当前报名号、进度、已回答的问题、本人投稿和领奖记录。未提问的采访回答不下发。通过 `POST /api/junior-press/action` 查看专题墙，传 action=wall、kind=comment 或 story、正整数 page。每页三篇，只返回通过的稿件、报名号与投稿时间。
+- 写请求传 action、owner、server、scene、version、requestId 和 confirmed=true。enrol 报名，answer 带从 0 起的 question 和 choice。comment 传 text 和 publish=true。ask 传 guest（mayor 或 bird）和 question，reset 放弃当前笔记。file 带 title、text 和 publish=true。withdraw 传本人的稿件 id。claim 只在入选后开放。评论与撤回可在推推操作，其他写入限本人在盒子书屋时进行。
+- 在网站目录外保存本机存档。用 `node scripts/review-junior-press.mjs 存档路径 list` 查看待审稿件编号，改用 `preview 投稿号 新文件.txt` 在网站目录外预览。确认内容适合展示后用 `approve 投稿号` 通过，或用 `reject 投稿号` 退回并清除文字。只在本机审核，不提供网络评审接口。
+- junior_desks 记进度和提问顺序，junior_works 记投稿，junior_actions 存操作摘要和收据。通过后撤回只清除稿件，保留已通过的阶段和奖励。领取与发帽、写入收据在同一事务内完成。原单重试返回原收据与最新进度，换号、场景不一致或过期进度不得提交新操作。

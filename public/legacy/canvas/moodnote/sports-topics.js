@@ -96,6 +96,7 @@ function create({page,notice,profile,nonce,request,make,button,valid}){
     chosen('上周',!isNow,()=>{week=board.week-weekMs;show();}));
   if(root.BoxLondonTopics)bar.append(btn('伦敦奥运',()=>openTopic(root.BoxLondonTopics)));
   if(root.BoxSchoolTopics)bar.append(btn('开学季',()=>openTopic(root.BoxSchoolTopics),'tsSchool'));
+  if(root.BoxJuniorPress)bar.append(btn('小记者',()=>openTopic(root.BoxJuniorPress),'tsJunior'));
   nav.append(bar);
   if(root.BoxMaskTopic){
    const masks=btn('谁才是最酷的面具？',()=>openTopic(root.BoxMaskTopic),'tsMasks');

@@ -1171,3 +1171,21 @@ test('推推薄荷帽 · 编号 10107 与既有 bohemao 共用所有八向穿戴
   assert.equal(e.nodes.get('#bpList').children[0].children[0].src,src+'i.png');
   assert.equal(e.requests.length,0);
 });
+test('小记者盒帽 · 五张补绘图覆盖八向，背包与角色共用盒盖锚点',async()=>{
+  const unique=new Set();
+  for(const id of ['10157']){
+    const e=setup({caps:[[id,'小记者',0,'Infinity']]},{hat:'default'},true);await settle();
+    assert.equal(e.api.locateHat([id]),true);
+    for(let d=0;d<8;d++){
+      const hat=e.api.describeHat(id,d),[x,y]=e.api.describeHat('10353',d).headAnchor.target;
+      assert.ok(hat.seatFit&&hat.showFoot&&hat.showBody);
+      assert.ok(Math.abs(hat.left+hat.width/2-x)<.01&&Math.abs(hat.top+hat.height*76/96-y)<.01);
+      assert.equal(hat.src,'canvas/paint/'+id+'-'+Math.min(d,8-d)+'.svg');assert.equal(hat.mirror,d>4);
+      const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
+      assert.match(svg,/viewBox="0 0 124 96"/);assert.doesNotMatch(svg,/script|<image|foreignObject|href/i);
+      assert.match(svg,/小记者盒帽 · 本机补绘/);
+      unique.add(svg.replace(/<title>.*?<\/title>/,''));
+    }
+  }
+  assert.equal(unique.size,5);
+});

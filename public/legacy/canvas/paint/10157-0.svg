@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+  <title>小记者盒帽 · 本机补绘 · 正面</title>
+  <defs>
+    <linearGradient id="crown" x2=".25" y2="1"><stop stop-color="#fff3a1"/><stop offset=".42" stop-color="#ffca48"/><stop offset=".8" stop-color="#ef8928"/><stop offset="1" stop-color="#bc4b2c"/></linearGradient>
+    <linearGradient id="peak" x2="0" y2="1"><stop stop-color="#275062"/><stop offset=".62" stop-color="#2aa198"/><stop offset="1" stop-color="#174254"/></linearGradient>
+  </defs>
+  <ellipse cx="62" cy="74" rx="41" ry="6" fill="#6d281e" opacity=".18"/>
+  <path d="M12 52C4 44 12 20 38 17Q62 3 86 17C112 20 120 44 112 52Q103 64 62 62Q21 64 12 52Z" stroke="#592925" stroke-width="4.5" fill="url(#crown)"/>
+  <path d="M62 12Q33 21 31 44 M62 12V40 M62 12Q91 21 93 44" stroke="#a74926" stroke-width="2.7" fill="none"/>
+  <path d="M24 32Q28 26 36 24M42 21L48 18" stroke="#fff9be" stroke-width="5" fill="none"/>
+  <ellipse cx="62" cy="12" rx="9" ry="5" fill="#fc6b37" stroke="#592925" stroke-width="3"/>
+  <path d="M16 48 Q62 35 108 48 L105 68 Q62 57 19 68Z" fill="url(#peak)" stroke="#572920" stroke-width="4"/>
+  <g transform="translate(31 44) skewY(-9) scale(1 1)"><path d="M-17 -17H10L17 -10V12H-17Z" fill="#fff9d9" stroke="#612923" stroke-width="3"/><path d="M9 -16V-9H16" stroke="#9f6a33" fill="#ffc262" stroke-width="2"/><circle cx="-8" cy="-3" r="5.4" fill="#f05a3e"/><path d="M1 -5H9 M1 1H8 M-12 7H9" stroke="#275364" stroke-width="2.8"/></g>
+  <path d="M18 65 Q6 78 23 83 Q62 97 101 83 Q118 78 106 65 Q63 51 18 65Z" fill="url(#peak)" stroke="#582a23" stroke-width="4"/>
+  <path d="M22 73 Q62 61 102 73" stroke="#77e1c7" stroke-width="3" fill="none"/>
+</svg>
