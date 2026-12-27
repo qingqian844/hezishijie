@@ -593,6 +593,87 @@ test('每日委托 · 从好友院子回访须等广场或牧场同步，等候�
  }
 });
 
+test('水獭 · 手记与目录互返，换站、旧页、冒用消息和无关目的地都不能导航',async()=>{
+ const url='canvas/otter/index.html?v=video-696';
+ const {e,scope,frame,send}=sagaRoute(url,'5','otter'),w=e.ctx;
+ let back=0,closed=0;
+ frame.contentWindow.BoxOtter={close(){closed++;}};w.BoxMissions={openOtterBook(){back++;},close(){}};
+ for(const key of ['__proto__','report','finish','play','123','constructor','trade','hat','home'])send(key);
+ send('book',{server:4});send('book',{account:'other'});send('book',{scene:'6'});
+ send('book',{},{origin:'null'});send('book',{},{source:{}});
+ frame.setAttribute('src',url+'#fake');send('book');frame.setAttribute('src',url);
+ assert.equal(scope.frame(),frame);assert.equal(closed,0);assert.equal(w.BoxScenes.current,'5');
+ send('missions');send('missions');assert.equal(back,1);assert.equal(closed,1);assert.equal(scope.frame(),null);
+ w.BoxGame.openOtter();assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+ e.requests[0].resolve({profile:{...scope.saved(),scene:'5'}});await flush();assert.equal(scope.frame()?.src,url);
+ for(const room of ['dada','divingroom']){
+  const x=sagaRoute(url,room,'otter');
+  for(const key of ['tribe','beach','island','inn','theater','shark'])x.send(key);
+  assert.equal(x.scope.frame(),x.frame);assert.equal(x.e.requests.length,0);
+ }
+});
+test('水獭 · 帽子须持有并佩戴，指路到客栈和五个既有玩法均等入场后才点原入口',async()=>{
+ const url='canvas/otter/index.html?v=video-696';
+ for(const [hat,caps] of [['shark',[]],['default',[['10033']]]]){
+  const {e,scope,send}=sagaRoute(url,'square','otter'),p=e.ctx.BoxAPI.getProfile();
+  p.outfit=e.ctx.BoxGame.profile.outfit={hat};p.inventory.caps=caps;
+  send('inn');await flush();assert.equal(scope.frame(),null);
+  assert.equal(e.ctx.BoxScenes.current,'square');assert.match(JSON.stringify(e.dialogs),/鲨鱼帽/);assert.equal(e.requests.length,0);
+ }
+ for(const owned of [false,true]){
+  const {e,scope,send}=sagaRoute(url,'square','otter'),w=e.ctx,actions=[];
+  w.BoxAPI.getProfile().inventory.caps=owned?[['10033']]:[];
+  e.node('#backpack').click=()=>actions.push('bag');e.node('#getSharkCap').focus=()=>actions.push('stand');
+  w.BoxInventory.locateHat=ids=>actions.push(ids.join(','));
+  send('shark');await flush();assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  assert.deepEqual(actions,owned?['bag','shark,10033']:['stand']);
+ }
+ for(const [room,id] of [['inn','xiaoma'],['coffee2','kitchenPantry'],['nongshe','kitchenCook'],
+   ['book','editorBird'],['snowMount','digTreasure'],['5','kela']])for(const changed of [false,true]){
+  const {e,scope,send}=sagaRoute(url,'square','otter'),w=e.ctx,p=w.BoxAPI.getProfile();
+  p.outfit=w.BoxGame.profile.outfit={hat:'shark'};p.inventory.caps=[['10033']];
+  let ready,taps=0;w.BoxScenes.scenes[room]={};w.BoxOnline.ensureSceneProfile=()=>new Promise(r=>ready=r);
+  e.node('#'+id).click=()=>taps++;send(room);assert.equal(scope.frame(),null);
+  assert.equal(w.BoxScenes.current,room);assert.equal(typeof ready,'function');assert.equal(taps,0);
+  w.BoxOnline.room.scene=room;if(changed)w.dispatchEvent(new w.CustomEvent('pointerdown'));ready();await flush();
+  assert.equal(taps,changed?0:1);assert.equal(e.requests.length,0);
+ }
+});
+test('水獭 · 走码头和岛上的门，到了码头只定位哒哒号，不代替乘船、交换或收果',async()=>{
+ const url='canvas/otter/index.html?v=video-696';
+ for(const [room,to,id] of [
+  ['4','island','quay'],['matou','beach','dada'],['beach','tribe','dinosaur'],['dinosaur','fruit','tribe'],
+  ['tribe','tribe','tribeTrade'],['tribe','fruit','isleFruit'],['tribe','beach','tribeO'],
+  ['dinosaur','beach','dinosaurO'],['beach','beach','isleCompass'],['stonehenge','tribe','stonehengeO']
+ ]){
+  const {e,scope,send}=sagaRoute(url,room,'otter'),calls=[];
+  const door=e.node('#'+id);door.click=()=>calls.push('click');door.focus=()=>calls.push('focus');
+  e.ctx.BoxOnline.ensureSceneProfile=async()=>{};
+  send(to);send(to);await flush();assert.deepEqual(calls,[id==='dada'?'focus':'click'],room+' '+to);
+  assert.equal(scope.frame(),null);assert.equal(e.ctx.BoxScenes.current,room);assert.equal(e.requests.length,0);
+ }
+ for(const id of ['default','10181','10190']){
+  const {e,send}=sagaRoute(url,'book','otter'),w=e.ctx,p=w.BoxGame.profile;
+  p.outfit={hat:id};p.inventory={...p.inventory,caps:[[id]]};w.BoxScenes.scenes.dinosaur={};
+  send('beach');assert.equal(e.requests.length,0);
+  if(id==='10181'){
+   assert.equal(e.trips.at(-1)?.target,'dinosaur');assert.equal(w.BoxScenes.current,'book');
+   p.outfit.hat='default';await e.loadAssets();e.tick(5000);await flush();assert.notEqual(w.BoxScenes.current,'dinosaur');
+  }else{assert.equal(w.BoxScenes.current,'4');assert.equal(e.trips.length,0);}
+ }
+});
+test('水獭 · 访客回自己院子再进百盒汇，不在别人家开场，不替玩家选剧或记完成',()=>{
+ const url='canvas/otter/index.html?v=video-696';
+ for(const [room,own] of [['home',false],['home',true],['homeEarly',true],['beach',false]]){
+  const {e,scope,send}=sagaRoute(url,room,'otter'),w=e.ctx,calls=[];
+  const owner=room==='beach'?'':own?w.BoxAPI.getProfile().account:'12345001';
+  w.BoxOnline.room.owner=owner;w.BoxSocial={close(){},ownerForScene:()=>owner,goHome:o=>calls.push(o.scene)};
+  w.BoxTheater={open:()=>calls.push('show'),close(){}};
+  send('theater');send('theater');assert.equal(scope.frame(),null);
+  assert.deepEqual(calls,[own?'show':'home']);assert.equal(e.requests.length,0);
+ }
+});
+
 test('梦乡手记 · 同步本人任务后才载入地标，同一步多个事件只载入一次',async()=>{
  const e=setup({scene:'4'}),scope=yinweiScene(e,{ready:true}),w=e.ctx;
  let fetches=0,mounted=0,done;

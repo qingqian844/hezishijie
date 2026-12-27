@@ -343,7 +343,9 @@ function traceHotspots(profile){
   const fair=js.match(/^  const fairUrl='[^']+',labaUrl='[^']+';$/m);
   const sail=js.match(/^  const sagaPage=.*strawPage='[^']+';$/m);
   assert.ok(desk&&news&&sail&&fair,'画室、旧报、年货铺和码头入口');
-  w.window=w;runInNewContext([desk[0],news[0],sail[0],fair[0],source].join('\n'),w);
+  const otter=js.match(/^  function otterAt\(id\)\{[\s\S]*?^  \}/m);
+  assert.ok(otter,'海滩与部落的水獭入口');
+  w.window=w;runInNewContext([desk[0],news[0],sail[0],fair[0],otter[0],source].join('\n'),w);
   return {calls,run:(id,label,detail)=>{w.scene=detail.scene;w.onSceneHotspot(id,label,detail);}};
 }
 

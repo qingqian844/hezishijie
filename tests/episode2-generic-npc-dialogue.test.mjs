@@ -486,6 +486,67 @@ test('only a current station invitation enters the fireworks plaza; help and the
   assert.equal(e.ctx.BoxGame.scene,'forest');assert.equal(e.transport.length,0);
 });
 
+test('水獭 · 只接这一项时克拉妈妈保留出生证，不借用采访和牧场提示',()=>{
+ const e=environment(),w=e.ctx,seen=[];
+ w.BoxScenes.scenes['5']=scenes['5'];w.BoxScenes.load('5');w.BoxSocial.owner=null;
+ w.BoxBirth={handleHotspot:id=>{seen.push(id);return true;},close(){}};
+ const open=n=>{
+  e.adoptReal(savedProfile(e,{scene:'5',visitOwner:'',pressTrail:0,otterStory:{step:n}}));
+  w.onSceneHotspot('kela','克拉妈妈');
+ };
+ open(8);assert.equal(e.control('event1').textContent,'出生证');assert.equal(e.control('event2').textContent,'寂寞的水獭');
+ assert.ok(!e.control('event3'));assert.doesNotMatch(e.control('npcMsg').textContent,/树叶|土鱼沟/);
+ e.control('event1').click();assert.deepEqual(seen,['kela']);open(11);
+ assert.deepEqual(seen,['kela','kela']);assert.equal(e.transport.length,0);
+});
+test('水獭 · 小马、啾啾和克拉妈妈在当步追加手记，与其余任务及原对话同页',async()=>{
+ for(const [scene,id,step,old] of [
+  ['inn','xiaoma',1,['我要住店','水龙神的传人','新年送祝福','小黑妞米诺']],
+  ['book','editorBird',5,['打开任务书','读故事','残缺的木板','快乐过端午','恐龙岛的蜃景','梦乡惊现怪兽']],
+  ['5','kela',8,['出生证','盒子通讯员','爱美的毛毛虫']],
+  ['5','kela',10,['出生证','盒子通讯员','爱美的毛毛虫']]
+ ]){
+  const e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
+  const stage=n=>e.adoptReal(savedProfile(e,{scene,visitOwner:'',pressTrail:5,dreamMonster:{step:1,count:0},
+   summerStories:{captain:{step:4},plank:{step:1},duanwu:{step:3},mirage:{step:4}},
+   otterStory:{step:n},caterpillar:{step:6}}));
+  stage(0);Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});e.ctx.BoxSocial.owner=null;
+  const talk=()=>{
+   if(id==='kela')e.ctx.onSceneHotspot(id,'克拉妈妈');else e.open(id,scenes[scene].dialogues[0]);
+   assert.deepEqual(old.map((_,i)=>e.control('event'+(i+1)).textContent),old);
+   return e.control('event'+(old.length+1));
+  };
+  assert.ok(!talk());stage(step);const stale=talk();assert.equal(stale.textContent,'寂寞的水獭');
+  stage(11);stale.onclick();assert.equal(e.transport.length,0);assert.ok(!talk());
+  stage(step);const now=talk();now.click();now.onclick();
+  assert.deepEqual(e.transport.map(r=>r.path),['/api/session']);e.ack(0,{profile:e.profile()});await flush();
+  assert.equal(frame(e)?.src,'canvas/otter/index.html?v=video-696');assert.equal(e.profile().otterStory.step,step);
+ }
+});
+test('水獭 · 部落的交易与海滩的罗盘首选不变，非本步仍直接打开原入口',async()=>{
+ for(const [scene,id,label,old,steps,hook] of [
+  ['tribe','tribeTrade','小土著','交换麻瓜',[2,6,7],'child'],
+  ['beach','isleCompass','探险罗盘','探险罗盘',[3,9],'guide'],
+  ['tribe','isleFruit','果实大丰收','',[],'fruit']
+ ]){
+  for(const step of new Set([0,3,...steps,11]))for(const task of steps.includes(step)?[true,false]:[false]){
+   const e=environment(),w=e.ctx;w.BoxScenes.scenes[scene]=scenes[scene];w.BoxScenes.load(scene);
+   e.adoptReal(savedProfile(e,{scene,visitOwner:'',otterStory:{step}}));
+   w.BoxSocial.owner=null;Object.assign(w.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});
+   const talk=()=>w.onSceneHotspot(id,label);talk();
+   if(steps.includes(step)){
+    assert.equal(e.control('event1').textContent,old);assert.equal(e.control('event2').textContent,'寂寞的水獭');
+    const stale=e.control('event2');talk();stale.onclick();assert.equal(e.transport.length,0);
+    const current=e.control(task?'event2':'event1');current.click();current.onclick();
+   }
+   assert.deepEqual(e.transport.map(q=>q.path),['/api/session']);
+   e.ack(0,{profile:e.profile()});await flush();
+   assert.equal(frame(e)?.src,task?'canvas/otter/index.html?v=video-696':'canvas/island/index.html#'+hook);
+   assert.equal(e.transport.length,1);assert.equal(e.profile().otterStory.step,step);
+  }
+ }
+});
+
 test('梦乡惊现怪兽 · 啾啾与七大大仅在本步追加手记，保留读故事、旧货与通讯员',async()=>{
  for(const [scene,id,options]of [['book','editorBird',['打开任务书','读故事']],['volcano','qiDada',['卖旧货','先不卖','盒子通讯员']]]){
   for(const step of [0,1,2,3,4,5,6]){

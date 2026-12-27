@@ -30,7 +30,7 @@ function validate(b){
     fail(400,'KITCHEN_INPUT','请选择相邻食物或清单中的套餐。');
   return JSON.stringify([action,b.scene,b.server,b.expectedRevision,...fields[action].map(k=>b[k])]);
 }
-export function createKitchenStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,
+export function createKitchenStore({otterHooks,db,one,run,transaction,now,requireProfile,persist,getLiveActor,
   isDeploymentDraining,markMissionGame,missionHooks}){
   db.exec(`CREATE TABLE IF NOT EXISTS kitchen_stock(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
@@ -125,6 +125,7 @@ export function createKitchenStore({db,one,run,transaction,now,requireProfile,pe
       if(d.revision!==b.expectedRevision)fail(409,'KITCHEN_CHANGED','食材柜有更新，请刷新后再试。');
       const action=b.action;
       const details=action==='start'?start(p,d,time):action==='swap'||action==='pack'?play(p,d,b,time):trade(p,d,b);
+      if(action==='cook')otterHooks?.cook(p,details.id,context);
       const profile=action==='sell'||!!details.advanced;
       const receipt={action,requestId:b.requestId,...details};
       d.last={key:b.requestId,signature,receipt,profile};

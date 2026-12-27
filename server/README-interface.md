@@ -2251,3 +2251,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/dream-monster` 读取本人手记、当前点位、佩戴情况、沿途记录和本次操作凭证。任务进度与本章确认记录保持一致。
 - `POST /api/dream-monster/action` 支持 enroll、report、ask、pickup、return 和 scare。拾取时核对五个地点之一、当前束数和轮换点。最后放响须在梦乡佩戴太空头盔。check 只查原单，找不到时不补交。
+
+### 寂寞的水獭（第 696 批）
+
+- `GET /api/otter-story` 读取两章手记、戴帽情况、冰西瓜持有量、套餐和游戏、演出进度。只有在对应步骤新做的套餐、新开且同站胜出的果实大丰收、本人院子里完整演出的《丑小龙的梦想》才计入，各自由原玩法结算时记下。
+- `POST /api/otter-story/action` 依次处理 enroll、horse、child、hut、continue、report、ask、melon、mother、invite、finish。核对当前站台、地点、步骤、凭证和所需条件。核对五块冰西瓜不消耗物品。check 只查看已确认的原收据。

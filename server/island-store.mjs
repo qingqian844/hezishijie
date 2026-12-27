@@ -53,7 +53,7 @@ function validate(body){
   }
   return fields;
 }
-export function createIslandStore({antMall,sagaRound,db,one,run,transaction,now,requireProfile,persist,getLiveActor}){
+export function createIslandStore({otterHooks,antMall,sagaRound,db,one,run,transaction,now,requireProfile,persist,getLiveActor}){
   db.exec(`
     CREATE TABLE IF NOT EXISTS island_rounds(
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, game TEXT NOT NULL,
@@ -144,6 +144,7 @@ export function createIslandStore({antMall,sagaRound,db,one,run,transaction,now,
         const board=trip?outing(game,randomInt):issue(game,boost,randomInt),camp=campOf(account);
         receipt.round=randomUUID();
         run('INSERT INTO island_rounds VALUES(?,?,?,?,?,?)',account,game,p.server,receipt.round,camp,JSON.stringify(board));
+        if(game==='fruit')otterHooks?.fruit(p,receipt.round,ctx);
         if(game==='bird'&&!p.visitOwner&&!p.visitTeamId)sagaRound?.(account,'bird',p.server,p.scene,receipt.round);
       }else{
         const r=rounds(account).find(r=>r.game===game);
@@ -165,6 +166,7 @@ export function createIslandStore({antMall,sagaRound,db,one,run,transaction,now,
           run(`INSERT INTO island_points VALUES(?,?,?,?,1)
             ON CONFLICT(server,account,camp,game) DO UPDATE SET wins=wins+1`,r.server,account,r.camp,game);
         }
+        if(game==='fruit'&&result.won&&r.server===p.server)otterHooks?.fruit(p,r.round,ctx,true);
         if(game==='bird'&&r.server===p.server&&!p.visitOwner&&!p.visitTeamId&&
            sagaRound?.(account,'bird',p.server,p.scene,r.round,true))receipt.sagaStage=8;
         run('DELETE FROM island_rounds WHERE account=? AND game=?',account,game);

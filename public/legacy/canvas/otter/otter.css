@@ -1,0 +1,48 @@
+*{box-sizing:border-box}
+body,h1,h2,p,ol,figure{margin:0}
+body{width:1024px;height:630px;overflow:hidden;background:#74161b;color:#582e19;font:17px/1.55 "Microsoft YaHei","PingFang SC",sans-serif}
+main{width:100%;height:100%;position:relative;background:url("../../life/theater-book.png") center/100% 100% no-repeat}
+header{position:absolute;inset:0 58px auto;height:55px;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;color:#fff2ba;text-shadow:1px 2px 1px #5a0208}
+header small{justify-self:end;font-size:15px}
+header b{padding-left:16px}
+h1{text-align:center;font-size:30px;letter-spacing:4px;color:#fff2a0;text-shadow:0 3px #762117,0 0 11px #9c3117}
+#list{position:absolute;top:78px;left:158px;width:699px;height:364px;display:grid;grid-template-columns:318px 305px;gap:76px;outline:none}
+.page{min-width:0;display:grid;grid-template-rows:60px minmax(0,1fr);gap:11px}
+h2{font-size:21px;line-height:1.2;align-self:center;text-align:center;font-weight:900;color:#713319}
+.page:nth-child(2) h2{color:#225553}
+.spread{display:flex;flex-direction:column;min-height:0;gap:9px;align-items:stretch}
+.picture{height:176px;position:relative;isolation:isolate;overflow:hidden;background:#6a9b9e;border:4px solid #fff6d8;border-radius:11px;box-shadow:0 1px 0 2px #a85828,0 3px 4px #7e421a78;pointer-events:none}
+.picture img{position:absolute;filter:drop-shadow(1px 2px 2px #4c291383) drop-shadow(0 0 4px white);object-fit:contain}
+.picture .map{inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;filter:saturate(.95) brightness(.9)}
+.picture .portrait{width:51%;height:82%;left:42%;bottom:3%}
+.picture .icon{width:32%;height:54%;left:11%;bottom:8%;transform:rotate(-9deg)}
+figcaption{position:absolute;top:6px;left:0;border:1px solid #85481d;border-left:0;padding:3px 12px;border-radius:0 12px 12px 0;background:#fff6d6;font-size:15px;font-weight:bold}
+.food{position:absolute;inset:auto 10% 12px;display:flex;justify-content:space-evenly;align-items:center}
+.food img{position:static;width:53px;height:53px}
+.dragon{position:absolute;bottom:4%;right:7%;width:141px;height:141px;background:url("../../life/theater-roles.png") left bottom /500% 200% no-repeat;filter:drop-shadow(0 2px 2px #66300e80)}
+.ledger{display:grid;grid-template-columns:1fr auto;gap:5px 6px;align-items:center;font-size:15px;padding:2px 0}
+.ledger b{font-size:16px}
+.ledger span{text-align:right}
+.track{display:flex;gap:6px;grid-column:1/-1}
+.track i{height:11px;flex:1;border-radius:14px;background:#c39961;box-shadow:inset 0 2px 2px #8a4c2873,0 1px #ffeac5}
+.track .passed{background:linear-gradient(#35a88e,#0a695a)}
+.ledger p{grid-column:1/-1;line-height:1.4;font-weight:bold;color:#116056}
+.words{min-height:0;display:flex;flex-direction:column;gap:12px;padding:2px 2px 5px;overflow:auto;scrollbar-width:thin}
+.say{font-weight:bold;color:#6e3019}
+.note{background:#fff5ce;border-left:4px solid #cb6a23;border-radius:7px;font-size:15px;line-height:1.48;padding:6px 10px}
+.records{list-style:none;padding:0;display:grid;align-content:start;gap:3px;overflow:auto}
+.records .stamp{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 4px;line-height:1.45;border-bottom:1px dashed #ad6e3f}
+.records b{font-size:15px}
+.records small{font-size:13px;letter-spacing:-.2px;color:#693520;white-space:nowrap}
+.empty{padding-top:27px;text-align:center}
+#hint{position:absolute;top:469px;left:16%;width:68%;text-align:center;padding:7px 12px;font-size:15px;font-weight:bold;line-height:1.34;border-radius:24px;box-shadow:0 2px 0 #ffe093,0 4px 8px #622b1b90;color:#fff8d8;background:#225553}
+#hint.error{background:#8a2325}
+#nav{position:absolute;left:8px;right:8px;bottom:51px;height:64px;display:flex;align-items:center;gap:12px;justify-content:center}
+button{min-width:88px;min-height:53px;padding:8px 17px;border:3px solid #703418;border-radius:19px;font:bold 17px/1.3 "Microsoft YaHei","PingFang SC",sans-serif;white-space:nowrap;color:#5b280b;background:linear-gradient(#fff7a0,#ffb634);box-shadow:inset 0 2px #fff8c5,0 3px #5b2517;cursor:pointer;touch-action:manipulation}
+button.accept{background:linear-gradient(#e3ff9c,#90d554);color:#294f15}
+button.quiet{background:linear-gradient(#fffceb,#f8d99e)}
+button:disabled{filter:grayscale(.6);cursor:default}
+button:focus-visible{outline:4px solid #ffffff;outline-offset:2px}
+button:enabled:active{transform:translateY(2px);box-shadow:none}
+@media(pointer:coarse){button{min-width:97px;min-height:60px;font-size:18px}}
+@media(prefers-reduced-motion:no-preference){.picture{animation:unfold .2s ease-out}@keyframes unfold{from{transform:translateY(4px);opacity:.65}}}

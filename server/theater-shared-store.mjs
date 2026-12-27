@@ -73,7 +73,7 @@ function npcPath(story,role,room){
   return null;
 }
 
-export function createSharedTheaterStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},resolveVisit,projectFollowingSpirit=()=>null,hasSoloActive=()=>false}){
+export function createSharedTheaterStore({otterHooks,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},resolveVisit,projectFollowingSpirit=()=>null,hasSoloActive=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS theater_rooms(id TEXT PRIMARY KEY,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,story_id TEXT NOT NULL,phase TEXT NOT NULL CHECK(phase IN('lobby','performing','completed','cancelled')),created_at INTEGER NOT NULL,started_at INTEGER,cue_index INTEGER NOT NULL DEFAULT 0 CHECK(cue_index>=0),ended_at INTEGER,receipt_id TEXT) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS theater_live_yard ON theater_rooms(server,owner) WHERE phase IN('lobby','performing');
     CREATE TABLE IF NOT EXISTS theater_room_members(room_id TEXT NOT NULL REFERENCES theater_rooms(id) ON DELETE CASCADE,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,role_id TEXT NOT NULL,ready INTEGER NOT NULL CHECK(ready IN(0,1)),joined_at INTEGER NOT NULL,last_seen INTEGER NOT NULL,left_at INTEGER,x REAL NOT NULL,y REAL NOT NULL,from_x REAL NOT NULL,from_y REAL NOT NULL,walk_at INTEGER NOT NULL,walk_until INTEGER NOT NULL,pose TEXT NOT NULL,speech TEXT NOT NULL DEFAULT '',speech_at INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(room_id,account)) STRICT;
@@ -135,6 +135,7 @@ export function createSharedTheaterStore({db,one,run,transaction,now=Date.now,re
     const receiptId=(typed?'theater-participation:':'')+randomUUID();
     run('UPDATE theater_room_participations SET receipt_id=?,settled_at=?,result_kind=? WHERE room_id=? AND account=? AND receipt_id IS NULL',receiptId,time,kind,room.id,profile.account);
     let outcome;
+    if(kind==='completed'&&profile.account===room.owner)otterHooks?.show(profile.account,room.story_id,room.id,true);
     if(typed&&missionHooks.theaterParticipated)outcome=missionHooks.theaterParticipated(profile,{receiptId});
     else if(kind==='completed')outcome=missionHooks.gameSettled?.(profile,{gameId:'theater',roundId:receiptId,score:sharedTheaterTimeline(stories(room.story_id),room.timeline_version).length,completed:true});
     if(outcome&&typeof outcome.then==='function')throw new TypeError('Theater participation must settle in its SQLite transaction');
@@ -224,6 +225,7 @@ export function createSharedTheaterStore({db,one,run,transaction,now=Date.now,re
       run("UPDATE theater_rooms SET phase='performing',started_at=?,cue_index=0,timeline_version=? WHERE id=?",time,THEATER_SHARED_RULES.timelineVersion,room.id);
       const story=stories(room.story_id);
       for(const actor of cast){
+        if(actor.account===room.owner)otterHooks?.show(actor.account,story.id,room.id);
         const pos=actorEntrance(story,actor.role_id,cast.length);
         run('UPDATE theater_room_members SET x=?,y=?,from_x=?,from_y=?,walk_at=?,walk_until=?,pose=\'stand\',speech=\'\',membership_id=? WHERE room_id=? AND account=?',pos.x,pos.y,pos.x,pos.y,time,time,actor.membership_id||randomUUID(),room.id,actor.account);
         run('INSERT INTO theater_room_participations(room_id,account,eligible,mission_context,rules_version) VALUES(?,?,1,?,?)',room.id,actor.account,JSON.stringify(participationContext(actor.account)),PARTICIPATION.version);

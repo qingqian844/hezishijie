@@ -579,7 +579,11 @@
       ['monster','梦乡惊现怪兽','openDreamMonster','canvas/yinwei/assets/kunta-equipment-v1/festival-cracker.svg',
         '《丑小龙的梦想②》啾啾收到一条怪兽出没的消息。去书屋读报道，再问问七大大。',
         ['去看看','书屋找啾啾','火焰山找七大大','捡鞭炮 '+(liveProfile().dreamMonster?.count??0)+'/50','回火焰山','戴头盔去梦乡','已完成 · 回顾'][liveProfile().dreamMonster?.step??0],
-        '本机每束 5 个 · 任一处可反复捡']
+        '本机每束 5 个 · 任一处可反复捡'],
+      ['otter','寂寞的水獭','openOtter','UI/item/12099.svg',
+        '海滩小屋里的水獭好久没出门了。问问小马枪枪，再邀水獭看一场百盒汇吧！',
+        ['第一章 · 寻找水獭','潜水客栈找小马','做好套餐问小土著','收完果实去海滩','第二章 · 邀请水獭','书屋找啾啾','部落问小土著','带 5 块冰西瓜','小庄找克拉妈妈','去海滩邀请','演完回到小庄','完成 · 回顾两章'][liveProfile().otterStory?.step??0],
+        '本机冰西瓜按现有库存核对 · 不扣除']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -741,7 +745,7 @@
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
     if(['openMariana','openReporters','openSummer','openMirage','openCaptain','openPearlBook','openGalaxyBook','openGlass','openBeanStory','openHomework',
-        'openTeachersDay','openHorn','openSprintFive','openPandaEggs','openCrater','openPlank','openBuzz','openFrog','openDuanwu','openHelpDesk','openColour','openCaterpillar','openSeal','openDreamMonster'].some(key=>root.BoxGame?.[key])){
+        'openTeachersDay','openHorn','openSprintFive','openPandaEggs','openCrater','openPlank','openBuzz','openFrog','openDuanwu','openHelpDesk','openColour','openCaterpillar','openSeal','openDreamMonster','openOtter'].some(key=>root.BoxGame?.[key])){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();
@@ -797,6 +801,6 @@
     if(!initialized){initialized=true;root.addEventListener('box:profile',event=>onProfile(event.detail));root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('box:hotspot',event=>{if(event.detail?.dialogue&&layer)close(false);});root.addEventListener('box:logout',()=>{state=null;hint=null;shownStories.clear();paintMarker();invalidateRoom();});root.addEventListener('pagehide',()=>{writeVersion++;busy=false;close(false);});}
     return api;
   }
-  const api={init,open,relink:render,openPandaBook:()=>open(undefined,false,true),openDreamBook:()=>open(undefined,false,true,'monster'),deliveryReceipt,openCitizen:()=>open(undefined,true),close,refresh,onProfile,sceneChanged,getCitizen:citizen,get visible(){return !!layer;},get busy(){return busy;},get state(){return state;}};
+  const api={init,open,relink:render,openPandaBook:()=>open(undefined,false,true),openDreamBook:()=>open(undefined,false,true,'monster'),openOtterBook:()=>open(undefined,false,true,'otter'),deliveryReceipt,openCitizen:()=>open(undefined,true),close,refresh,onProfile,sceneChanged,getCitizen:citizen,get visible(){return !!layer;},get busy(){return busy;},get state(){return state;}};
   root.BoxMissions=api;
 })(window);
