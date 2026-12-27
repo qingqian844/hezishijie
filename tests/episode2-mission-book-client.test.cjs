@@ -394,6 +394,8 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(rows(e).length,8);assert.equal(e.button('上一页剧情').disabled,true);
   const more=e.button('下一页剧情');assert.equal(more.disabled,false);
   first.emit('keydown',{key:'End'});
+  assert.equal(e.context.document.activeElement,e.button('黑白的盒子世界'));
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('帮助中心'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('奇怪的教师节礼物'));
@@ -407,7 +409,7 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(e.context.document.activeElement,e.button('寻找福蛋'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('巨坑之谜'));
-  assert.equal(rows(e).length,7);assert.equal(e.button('下一页剧情').disabled,true);
+  assert.equal(rows(e).length,8);assert.equal(e.button('下一页剧情').disabled,true);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('迷音喇叭'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
@@ -535,7 +537,7 @@ test('剧情任务第三页 · 巨坑之谜的摘要只开调查手册，回第�
  const e=await fixture(t),calls=[];e.context.BoxGame.openCrater=()=>calls.push('crater');
  await e.open();const before=clone(e.missions.state);
  e.button('剧情任务').click();e.button('下一页剧情').click();e.button('下一页剧情').click();
- assert.equal(rows(e).length,7);
+ assert.equal(rows(e).length,8);
  assert.equal(e.button('下一页剧情').disabled,true);assert.equal(e.get('.tale-selected'),e.button('巨坑之谜'));
  assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',e.get('.tale-picture').src)));
  const stale=e.button('查看手册');e.button('上一页剧情').click();stale.click();

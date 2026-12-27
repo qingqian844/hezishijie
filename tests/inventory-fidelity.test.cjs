@@ -820,12 +820,13 @@ test('爱之翼使用独立的五幅朝向图，八向跟随盒盖，不遮挡�
 test('装扮尺寸与坐骑裁切 · 展开后的 392 张图和 32 个朝向逐项保留',()=>{
   // Baseline taken from the expanded registration data at 16328fa.
   const ctx={window:{}};
-  vm.runInNewContext(source.replace('window.BoxInventory = api;', 'window.tables={HEAD_IMAGES,VEHICLE_VIEWS};'),ctx);
-  const {HEAD_IMAGES,VEHICLE_VIEWS}=ctx.window.tables;
+  vm.runInNewContext(source.replace('window.BoxInventory = api;', 'window.tables={HEAD_IMAGES,VEHICLE_VIEWS,HEAD_REGISTRATIONS};'),ctx);
+  const {HEAD_IMAGES,VEHICLE_VIEWS,HEAD_REGISTRATIONS}=ctx.window.tables;
   assert.equal(Object.keys(HEAD_IMAGES).length,392);
   assert.equal(Object.keys(VEHICLE_VIEWS).length,4);
   for(const views of Object.values(VEHICLE_VIEWS)){
     assert.equal(views.map(view=>view.vehicleDirection).join(' '),'S SE E NE N NW W SW');
+    assert.equal(new Set(views.map(view=>view.frame)).size,8);
   }
   assert.match(VEHICLE_VIEWS['40009'][1].frameClipPath,/35\.312%/);
   function digest(data){
@@ -834,6 +835,12 @@ test('装扮尺寸与坐骑裁切 · 展开后的 392 张图和 32 个朝向逐�
   }
   assert.equal(digest(HEAD_IMAGES),'a8032e618049868d5f49258200a210a73556b5d3c69abae056b40999faa86868');
   assert.equal(digest(VEHICLE_VIEWS),'4e5996aab246d97d5adc2ca9d9d8fe3bf70ac04200fe5e97bd12546ab9dcffd0');
+  // 第 660 批归并同一件装扮八个方向的重复尺寸，仍逐件核对原始注册表。
+  assert.equal(Object.keys(HEAD_REGISTRATIONS).length,78);
+  assert.equal(digest(HEAD_REGISTRATIONS),'1b03d661d93b74898ef2eb9af8bdcb38e60073fab0d05db0f2923766489ee000');
+  for(const [id,name] of Object.entries({10045:'snail_hat',10106:'zhihuihuapen',10120:'sunflower',10180:'baozi',10365:'aquarius'})){
+    assert.equal(HEAD_REGISTRATIONS[id],HEAD_REGISTRATIONS[name]);
+  }
 });
 
 test('创意小画家 · 奥运获奖帽与春日帽分别存放，复用五面本地美术跟随八向转身',()=>{

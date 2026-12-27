@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 152" role="img">
+<title>会动的魔法书</title>
+<defs>
+  <linearGradient id="leather" x2=".3" y2="1">
+    <stop stop-color="#236782"/><stop offset=".6" stop-color="#3c458a"/><stop offset="1" stop-color="#5e307d"/>
+  </linearGradient>
+  <linearGradient id="paper" x2=".4" y2="1">
+    <stop stop-color="#fffcee"/><stop offset=".7" stop-color="#fff1bd"/><stop offset="1" stop-color="#e1a85c"/>
+  </linearGradient>
+  <linearGradient id="gold" x2="0" y2="1">
+    <stop stop-color="#fff59c"/><stop offset=".6" stop-color="#ffbf3c"/><stop offset="1" stop-color="#ef8020"/>
+  </linearGradient>
+</defs>
+<g stroke="#512938" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="url(#leather)" d="M9 39Q52 21 95 49Q132 21 181 39L169 132Q130 119 95 142Q61 120 21 132Z"/>
+  <path fill="#e8b46d" d="M16 36Q57 23 95 43Q130 23 174 36L164 121Q128 112 95 132Q62 112 26 121Z"/>
+  <path fill="url(#paper)" d="M22 19Q60 10 95 39Q131 10 168 19L160 111Q127 101 95 125Q64 102 30 111Z"/>
+  <path fill="none" stroke="#cf8e52" d="M95 41V119"/>
+  <path fill="none" stroke="#bd7f48" stroke-width="3" d="M39 41Q56 37 73 50M40 52Q58 50 76 63M42 65Q49 64 56 68M118 49Q132 38 152 42M118 60Q136 49 150 53M137 66L148 64"/>
+  <g fill="url(#gold)">
+    <path d="M65 90Q48 81 32 92L44 101L41 117L63 114L95 140L123 113L147 118L144 101L158 92Q141 81 125 90L110 75L95 57L80 75Z"/>
+    <path d="M16 26L22 13L28 26L41 32L28 38L22 52L16 38L3 32Z"/>
+    <path d="M137 13L142 3L147 13L157 18L147 23L142 33L137 23L127 18Z"/>
+  </g>
+  <path d="M95 70L119 95L95 124L71 95Z" fill="#247cce"/>
+  <path d="M95 75L113 94H95L77 94Z" fill="#94fbff" stroke="none"/>
+  <path d="M78 95H95V118Z" fill="#41c8fc" stroke="none"/>
+  <path d="M63 83Q69 76 75 83M115 83Q121 76 127 83" fill="none"/>
+  <path d="M132 118L128 146L143 138L154 145L150 117" fill="#eb4850"/>
+</g>
+</svg>

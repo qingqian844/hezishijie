@@ -562,7 +562,10 @@
         '去 BOX 乐园找米诺','教师节故事 · 找回画像，参加班会'],
       ['help-desk','帮助中心','openHelpDesk','canvas/help-desk/letter.svg',
         '豆豆蹲在盒子广场抹眼泪。陪她去议事厅提问，看看丢失的东西能不能找回来。',
-        '去吐哈拉沙漠找知道先生','本机故事 · 只选练习卡片']
+        '去吐哈拉沙漠找知道先生','本机故事 · 只选练习卡片'],
+      ['colour','黑白的盒子世界','openColour','canvas/colour/book.svg',
+        '金字塔旁有本书在动！跟菠菜找回消失的颜色。',
+        '两章手记 · '+(liveProfile().colourStory?.step??0)+'/9','本机提炼用一颗尖晶石']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -724,7 +727,7 @@
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
     if(['openMariana','openReporters','openSummer','openMirage','openCaptain','openPearlBook','openGalaxyBook','openGlass','openBeanStory','openHomework',
-        'openTeachersDay','openHorn','openSprintFive','openPandaEggs','openCrater','openPlank','openBuzz','openFrog','openDuanwu','openHelpDesk'].some(key=>root.BoxGame?.[key])){
+        'openTeachersDay','openHorn','openSprintFive','openPandaEggs','openCrater','openPlank','openBuzz','openFrog','openDuanwu','openHelpDesk','openColour'].some(key=>root.BoxGame?.[key])){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();

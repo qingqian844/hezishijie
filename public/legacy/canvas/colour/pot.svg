@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 244 216" role="img">
+<title>龙嘴的提炼锅</title>
+<defs>
+  <radialGradient id="iron" cx=".35" cy=".2" r=".8">
+    <stop stop-color="#a8b3d0"/><stop offset=".58" stop-color="#605c89"/><stop offset="1" stop-color="#31234c"/>
+  </radialGradient>
+  <linearGradient id="broth">
+    <stop stop-color="#f35886"/><stop offset=".23" stop-color="#ffd349"/><stop offset=".47" stop-color="#93ff94"/>
+    <stop offset=".76" stop-color="#5de5ff"/><stop offset="1" stop-color="#c274ff"/>
+  </linearGradient>
+  <linearGradient id="rim" x2="0" y2="1">
+    <stop stop-color="#fff89e"/><stop offset=".58" stop-color="#fbaf49"/><stop offset="1" stop-color="#d16c3b"/>
+  </linearGradient>
+</defs>
+<g stroke="#472638" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M51 196Q33 178 54 152Q53 166 66 168L104 136L175 159L192 147Q209 169 192 195Q134 220 51 196Z" fill="#ff7a29"/>
+  <path d="M76 195L94 172L118 192L149 164L171 192Q130 211 76 195" stroke="none" fill="#fff079"/>
+  <path d="M51 152L32 200Q39 211 55 204L78 169M193 152L212 200Q205 211 189 204L166 169" fill="#433052"/>
+  <path d="M45 98Q4 85 9 117Q16 144 52 132M199 98Q240 85 235 117Q228 144 192 132" fill="none" stroke-width="15"/>
+  <path d="M55 83C-64 223 308 223 189 83Z" fill="url(#iron)"/>
+  <path d="M36 74V88C36 121 208 121 208 88V74" fill="url(#rim)"/>
+  <ellipse cx="122" cy="73" rx="86" ry="21" fill="url(#rim)"/>
+  <ellipse cx="122" cy="73" rx="74" ry="13" fill="url(#broth)" stroke-width="3"/>
+  <path d="M65 123Q55 134 70 147" stroke="#f2efff" stroke-width="7" fill="none"/>
+  <path d="M122 117L132 133L149 141L132 148L122 166L112 148L95 141L112 133Z" fill="url(#rim)"/>
+</g>
+<g stroke="#fffde0" stroke-width="3" fill="url(#broth)">
+  <circle cx="82" cy="51" r="12"/><circle cx="110" cy="25" r="7"/>
+  <circle cx="154" cy="43" r="16"/><circle cx="135" cy="11" r="5"/>
+  <path d="M181 20L184 31L196 34L184 37L181 49L178 37L166 34L178 31Z"/>
+</g>
+</svg>

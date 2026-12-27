@@ -1820,10 +1820,18 @@
       return followClue([['mayor','4','townHall','townHall','mayor'],['louis','3','3','3','lu88West'],
         ['spinach','4','matou','quay','pierSpinach']][step],v);
     }
+    function towardMine(){
+      if(scene==='peanutmine'){closeFrame();return;}
+      if(scene==='peanutplanet'){closeFrame();stop();return journeyDoor(scene,'mine');}
+      return followClue(['mine','10','10','planet','planet'],v);
+    }
     if(Object.hasOwn(notebooks,rule)){
       if(!journeyActor(target,true)||scene==='dada'||scene==='divingroom'||
          framePath()!==bookPage(rule)||!notebooks[rule][2].includes(v))return;
-      closeFrame();stop();return topTrip(v,()=>openBook(rule));
+      if(v==='mine')return towardMine();
+      closeFrame();stop();
+      if(v==='mouth')return towardMouth();
+      return topTrip(v,()=>openBook(rule));
     }
     if(rule==='bean'){
       const from=framePath();
@@ -1988,11 +1996,7 @@
       if(step===3&&v==='island'&&scene!=='mouth'){
         closeFrame();stop();return towardMouth();
       }
-      if(step===2&&v==='mine'){
-        if(scene==='peanutmine'){closeFrame();return;}
-        if(scene==='peanutplanet'){closeFrame();stop();return journeyDoor(scene,'mine');}
-        return followClue(['mine','10','10','planet','planet'],v);
-      }
+      if(step===2&&v==='mine')return towardMine();
       const cave=['cave','9','9','mirageSpinach','mirageSpinach'];
       const tao=['tao','3','mall','boxMall','shopkeeper'];
       if(step===3&&scene==='mouth')return followClue(['lens','mouth','mouth','mirageLook','mirageLook'],v);
@@ -3734,6 +3738,7 @@
   }
   const beanUrl='canvas/bean-story/index.html?v=video-569',clawUrl='canvas/arcade/index.html?v=video-569';
   const notebooks={
+    colour:['黑白的盒子世界',660,['treeHouse','townHall','6','mine','mouth']],
     homework:['赶作业的奶泡',578,['5','nongshe']],
     'teachers-day':['奇怪的教师节礼物',579,['2','volcano','5','raceTrack']],
     'help-desk':['帮助中心',587,['6','square','townHall','1','4']]
@@ -4104,5 +4109,5 @@
   }
   window.addEventListener('box:scenechanged',attachWorldBattles);
   attachWorldBattles();
-  window.BoxGame={openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

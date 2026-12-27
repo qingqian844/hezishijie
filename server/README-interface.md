@@ -2085,3 +2085,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/magic-bottle` 限本人在线城东，读取已收花粉、石头余量、实验次数和最近记录。战斗战报仅在两处新胜利时含 demonStone。可用恶魔石按有该标记的不同战报数扣除已做的实验数。
 - `POST /api/magic-bottle/action` 只接收 action=mix、colour、ticket、requestId 和 confirmed=true。站台、会话、背包材料或已做次数变动要重新读数。扣除所选花粉和写实验记录共用一个事务。原单重放返回当时回单和当前图鉴，不会恢复旧库存。
 - 任务 1007 的指路沿用任务书、好友拜访和农场接口。只有本人当前步骤已看完对话且房间、玩家和主人一致，才能使用访客快捷按钮。放飞、收粉、培育与领奖仍各按原收据结算，不允许从指路按钮直接提交任务进度。
+
+### 黑白的盒子世界（第 660 批）
+
+- `GET /api/colour-story` 读取当前角色的九幕手记。story 含 step、ticket、held、history、done 和 cost。旧存档没有 colourStory 时从第零步开始，只有实际翻页才保存进度。
+- `POST /api/colour-story/action` 每次确认一幕。传 action、step、ticket、confirmed 和 requestId，按 rune、borrow、fade、panda、mayor、crystal、teacher、book、brew 顺序。核对会话、原场景、站台和进度。第一章可在公共场景阅读，第二章按树屋、议事厅、树屋、沙漠、沙漠、龙嘴核实。访客只能看自己的手记。
+- 最后一步另传 itemId 为字符串 12033 和 quantity 为 1。确认时按最新版本和矿石栏核对，兼容旧矿石号 6。寄售、已卖出或未领取的矿石不可用。背包扣减、进度和 colour_story_steps 同一事务写入。重发原单按原场景、站台、会话和票据核对，读取当时的用量，回顾书签不发动作。
