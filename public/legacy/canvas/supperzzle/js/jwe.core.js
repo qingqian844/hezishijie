@@ -14,6 +14,8 @@ function createAppCode(){
 
 /*新棋子代码*/
 function uniCode(n){
+	// 开场空位仍靠 img.lang 参与首次清盘，999 没有对应的食物图片。
+	if(n===999) return "<div class='uni' lang='999'><img lang='999' alt='' hidden /></div>";
 	var html = "<div class='uni' lang="+n+" ><img lang="+n+" src='img/uni/"+n+".png' /></div>";
 	return html;
 }

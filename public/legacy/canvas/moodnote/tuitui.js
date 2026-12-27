@@ -21,7 +21,26 @@ function book({dialog,request,profile,nonce,valid}){
   const scores=document.getElementById('ttScores'),scope=document.getElementById('ttScope');
   const title=document.getElementById('ttTitle');
   let chosen='dream',finishEditor=null,scorePanel=null;
-  const card=(id=chosen)=>board.badges.find(c=>c.badge===id);
+  // The dragon badge belongs to the public topic. Keep the two private cards intact.
+  const marks=(b=board)=>dragonReady(b)?[...b.badges,b.dragonBadge]:b.badges;
+  const card=(id=chosen)=>marks().find(c=>c.badge===id);
+  const artOf=id=>id==='face'?'ttMoon ttLens':id==='dragon'?'ttMoon ttDragon':'ttMoon';
+  function validDragon(c){
+    return c?.badge==='dragon'&&c.name==='龙舟竞渡'&&!('text' in c)&&!('pixels' in c)&&(
+      c.version===0?c.earnedAt===null&&c.readAt===null:
+      Number.isSafeInteger(c.earnedAt)&&c.earnedAt>0&&c.earnedAt<8e15&&(
+        c.version===1?c.readAt===null:
+        c.version===2&&Number.isSafeInteger(c.readAt)&&c.readAt>=c.earnedAt&&c.readAt<8e15));
+  }
+  function dragonReady(b=board){
+    const style=document.getElementById('ttDragonStyle');
+    return !!b?.dragonBadge&&!!style?.sheet&&style.getAttribute?.('href')==='dragon-topic.css?v=video-665';
+  }
+  function mailCount(){
+    const count=board?marks().filter(unread).length:0;
+    mail.textContent='通知'+(count?' · '+count:'');
+    mail.classList.toggle('unread',!!count);
+  }
   const unread=c=>c.earnedAt!==null&&c.readAt===null;
   function header(where){
     finishEditor?.();finishEditor=null;
@@ -45,9 +64,7 @@ function book({dialog,request,profile,nonce,valid}){
     list.setAttribute('aria-pressed',String(where==='book'));
     mail.setAttribute('aria-pressed',String(where==='mail'));
     list.disabled=mail.disabled=!board||busy;
-    const count=board?.badges.filter(unread).length||0;
-    mail.textContent='通知'+(count?' · '+count:'');
-    mail.classList.toggle('unread',!!count);
+    mailCount();
     notice.textContent='';
     page.replaceChildren();
   }
@@ -57,7 +74,7 @@ function book({dialog,request,profile,nonce,valid}){
     return b;
   }
   function stage(heading,text,...actions){
-    const art=make('div',chosen==='face'?'ttMoon ttLens':'ttMoon');art.setAttribute('aria-hidden','true');
+    const art=make('div',artOf(chosen));art.setAttribute('aria-hidden','true');
     const content=make('section','ttContent'),bar=make('div','ttActions');
     const intro=make('p','ttIntro',text);
     content.append(make('h3','',heading),intro);
@@ -80,17 +97,17 @@ function book({dialog,request,profile,nonce,valid}){
     if(!board||busy)return;
     header('book');pending=null;
     const grid=make('div','ttGrid'),side=make('div','ttSide');
-    for(const c of board.badges){
+    for(const c of marks()){
       const owned=c.earnedAt!==null;
       const tile=button('',()=>{chosen=c.badge;detail();},'ttTile'+(owned?' earned':''));
       tile.setAttribute('aria-label',c.name);
-      tile.append(make('span',c.badge==='face'?'ttMoon ttLens':'ttMoon'),make('strong','',c.name),
+      tile.append(make('span',artOf(c.badge)),make('strong','',c.name),
         make('span','ttLabel',owned?'已获得':'点我看条件'));
       grid.append(tile);
     }
-    const face=card('face'),amount=board.badges.filter(c=>c.earnedAt!==null).length;
+    const face=card('face'),amount=marks().filter(c=>c.earnedAt!==null).length;
     side.append(make('h3','','我的推推'),portrait(face),main(face.pixels?'更换头像':'上传',()=>{chosen='face';upload();}),
-      make('p','ttTotal','已获勋章 '+amount+' / '+board.badges.length));
+      make('p','ttTotal','已获勋章 '+amount+' / '+marks().length));
     page.append(side,grid);
   }
   function upload(){
@@ -109,6 +126,14 @@ function book({dialog,request,profile,nonce,valid}){
   function detail(){
     header('book');
     const c=card(),owned=c.earnedAt!==null,face=chosen==='face';
+    if(chosen==='dragon'){
+      const x=stage(c.name,'本机每年 6 月 6 日至 7 月 3 日，在端午游戏技能大比拼发一条推推就能获得。无须先玩游戏。图案为本机示意。',
+        button('返回勋章册',shelf));
+      x.intro.after(make('p','ttDate',owned?'获得于 '+stamp(c.earnedAt):'尚未获得'));
+      if(dragonReady())x.bar.append(main('去端午话题',()=>openDragon(false)));
+      else notice.textContent='请重新打开面包机载入端午话题。';
+      return;
+    }
     const x=stage(c.name,face?'为自己的推推上传头像，裁好小图再保存。':'在话题里写下一个有趣的梦，就能得到这枚勋章。',
       button('返回勋章册',shelf),face?main(c.pixels?'更换头像':'上传头像',upload):main('打开话题',topic));
     if(c.pixels)x.bar.append(button('清除头像',clearFace));
@@ -148,7 +173,7 @@ function book({dialog,request,profile,nonce,valid}){
   function mailbox(){
     if(busy||!board)return;
     header('mail');
-    const items=board.badges.filter(c=>c.earnedAt!==null).sort((a,b)=>b.earnedAt-a.earnedAt);
+    const items=marks().filter(c=>c.earnedAt!==null).sort((a,b)=>b.earnedAt-a.earnedAt);
     if(!items.length){stage('还没有通知','拿到推推勋章后，可以在这里查收。',main('去看勋章',shelf));return;}
     const messages=make('div','ttMailList');
     for(const c of items){
@@ -157,13 +182,14 @@ function book({dialog,request,profile,nonce,valid}){
       const label=unread(c)?'查看并标为已读':'查看勋章';
       const view=main(label,()=>{chosen=c.badge;if(unread(c))send('read');else detail();});
       if(items.length>1)view.setAttribute('aria-label',label+'，'+c.name);
-      el.append(make('span',c.badge==='face'?'ttMoon ttLens':'ttMoon'),body,view);messages.append(el);
+      el.append(make('span',artOf(c.badge)),body,view);messages.append(el);
     }
     page.append(messages);
   }
   function validBoard(b){
     const p=profile();
     if(!p||p.account!==b?.account||p.server!==b.server||!Array.isArray(b.badges)||b.badges.length!==2)return false;
+    if('dragonBadge' in b&&!validDragon(b.dragonBadge))return false;
     return b.badges.every((c,i)=>{
       if(!c||c.badge!==(i?'face':'dream')||c.name!==(i?'有头有脸':'重温旧梦')||
          !Number.isSafeInteger(c.version)||c.version<0)return false;
@@ -179,7 +205,8 @@ function book({dialog,request,profile,nonce,valid}){
     if(!validBoard(b)||b.account!==body.owner||b.server!==body.server||
        r?.requestId!==body.requestId||r.server!==body.server||r.action!==body.action||r.badge!==body.badge||
        r.version!==body.version+1||r.awarded!==(body.version===0)||!Number.isSafeInteger(r.at))return false;
-    const c=b.badges.find(row=>row.badge===body.badge);
+    const c=marks(b).find(row=>row.badge===body.badge);
+    if(!c||body.badge==='dragon'&&body.action!=='read')return false;
     return c.version>=r.version&&(r.awarded?c.earnedAt===r.at:c.earnedAt===card().earnedAt)&&
       (body.action==='post'?c.text===body.text.trim().normalize('NFC'):
         body.action==='photo'?c.pixels===body.pixels:
@@ -224,7 +251,7 @@ function book({dialog,request,profile,nonce,valid}){
     }catch(e){if(current(n))issue(e);}
   }
   function send(action,pixels){
-    if(busy||!board)return;
+    if(busy||!board||chosen==='dragon'&&action!=='read')return;
     let requestId;
     try{requestId=nonce();}catch(e){notice.textContent=e.message;return;}
     pending={action,badge:chosen,requestId,owner:board.account,server:board.server,version:card().version,
@@ -277,11 +304,42 @@ function book({dialog,request,profile,nonce,valid}){
     scorePanel=root.BoxFamilyTopic.create({page,notice,profile,nonce,request,make,button,valid:()=>current(generation)});
     scorePanel.open();
   };
-  scores.onclick=()=>{
-    if(scores.disabled||!current(generation))return;
+  function openScores(){
     header('scores');
-    scorePanel=root.BoxScoreTopics.create({page,notice,profile,nonce,request,make,button,valid:()=>current(generation)});
+    const n=++generation;
+    scorePanel=root.BoxScoreTopics.create({page,notice,profile,nonce,request,make,button,valid:()=>current(n),
+      dragon:dragonReady()?()=>openDragon(true):null});
     scorePanel.open();
+  }
+  async function openDragon(fromSports){
+    if(!dragonReady()||!current(generation))return;
+    header('scores');
+    const n=++generation,waiting=make('div','ttWaiting','正在翻开端午话题…');
+    waiting.setAttribute('role','status');page.append(waiting);
+    let stopped=false,child;
+    const active=()=>!stopped&&current(n);
+    const back=()=>{if(active())fromSports?openScores():detail();};
+    scorePanel={close(){stopped=true;child?.close();}};
+    const acceptBadge=c=>{
+      if(!active()||!validDragon(c)||c.version<board.dragonBadge.version||
+        board.dragonBadge.earnedAt!==null&&board.dragonBadge.earnedAt!==c.earnedAt)return false;
+      board={...board,dragonBadge:c};mailCount();return true;
+    };
+    try{
+      const mod=await import('./dragon-topic.js?v=video-665');
+      if(!active()||!waiting.isConnected)return;
+      if(mod.topic!==53767||typeof mod.create!=='function')throw Error();
+      child=mod.create({page,notice,profile,nonce,request,make,button,valid:active,acceptBadge,back,
+        backLabel:fromSports?'返回话题':'返回勋章'});
+      child.open();
+    }catch{
+      if(!active())return;
+      page.replaceChildren(make('h3','ttError','端午话题暂未载入。'),
+        button('返回',back),main('重新载入',()=>openDragon(fromSports)));
+    }
+  }
+  scores.onclick=()=>{
+    if(!scores.disabled&&current(generation))openScores();
   };
   list.onclick=()=>{if(!list.disabled&&current(generation))shelf();};
   mail.onclick=()=>{if(!mail.disabled&&current(generation))mailbox();};

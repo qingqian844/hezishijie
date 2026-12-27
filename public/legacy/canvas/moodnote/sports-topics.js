@@ -50,7 +50,7 @@ function validReceipt(d,body,draft){
  if(p.version!==r.version)return d.replayed&&p.version>r.version;
  return body.action==='remove'?p.card===null:same(p.card,draft);
 }
-function create({page,notice,profile,nonce,request,make,button,valid}){
+function create({page,notice,profile,nonce,request,make,button,valid,dragon}){
  let generation=0,closed=false,busy=false,board=null,index=0,week=null,pending=null,child=null;
  function openTopic(module){
   if(child||closed||busy||!valid())return;
@@ -143,6 +143,7 @@ function create({page,notice,profile,nonce,request,make,button,valid}){
    skills.setAttribute('title','你想要怎样的精灵技能？');
    head.append(skills);
   }
+  if(dragon)head.append(btn('端午比拼',dragon,'tsDragon'));
   sheet.append(head,make('p','tsPeriod',date(week)+' — '+date(week+weekMs-1)+'　·　'+
     (mode==='feed'?'其他选手 · 最近九张':mode==='saved'?'我已分享的成绩卡':'我的赛季记录')));
   area.append(nav,sheet);

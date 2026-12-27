@@ -76,7 +76,7 @@ export function createAntguardStore({db,one,run,transaction,requireProfile,persi
         if(!uuid(runId))throw new TypeError('Invalid server game id');
         run('INSERT INTO antguard_runs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',runId,account,context.sessionId,p.server,R.scene,R.version,seed,'running',0,JSON.stringify(game.snapshot()),time,time,time+duration,null);
         row=one('SELECT * FROM antguard_runs WHERE id=?',runId);
-        scores?.mark(p,'antguard',runId,context);
+        scores?.mark(p,'antguard',runId,context,time);
         result={action:'start',requestId:b.requestId,runId,frame:0,version:R.version};
       }else{
         row=one('SELECT * FROM antguard_runs WHERE id=? AND account=?',b.runId,account);

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 200" role="img" aria-label="龙舟竞渡，本机示意">
+ <defs>
+  <linearGradient id="rim" x2=".32" y2="1">
+   <stop stop-color="#fff9aa"/><stop offset=".5" stop-color="#ffd043"/><stop offset="1" stop-color="#eb902c"/>
+  </linearGradient>
+  <linearGradient id="water" x2="0" y2="1">
+   <stop stop-color="#fbfcd9"/><stop offset="1" stop-color="#51dbcf"/>
+  </linearGradient>
+ </defs>
+ <g stroke="#68354a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="#d95445" d="m52 130-19 59 29-13 13 19 17-55 16 55 14-19 29 13-20-59Z"/>
+  <path stroke="#ffb944" d="m57 148-8 24 15-6 7 10 7-25m26 1 8 24 9-10 13 6-8-24"/>
+  <circle cx="90" cy="86" r="81" fill="url(#rim)"/>
+  <circle cx="90" cy="86" r="68" fill="url(#water)" stroke="#be762d"/>
+  <path stroke="#fffdeb" stroke-width="6" fill="none" d="M29 48Q47 18 87 13m14 0 7 2"/>
+  <path stroke="#c04c34" fill="#f36847" d="M96 90V46q22 2 34 14l-13 3 3 10-22-3"/>
+  <path stroke="#844229" d="M95 46v48"/>
+  <path fill="#57c870" d="M57 81q39 32 94 2l-16 31-66 7Q45 109 57 81Z"/>
+  <path fill="#ffde6c" stroke-width="4" d="M65 82q44 19 87-2l-5 13q-38 19-77 2Z"/>
+  <path fill="#ffb23d" d="M60 59 47 36l15 6 8-9 3 20 17-8-8 20"/>
+  <path fill="#6fd577" d="M73 108 54 92l-21 3q-16-2-16-15t17-13c13-23 50-19 46 7l-7 4 7 13Z"/>
+  <path fill="#fffcea" stroke-width="4" d="M42 69q1-17 19-11 13 8 3 21-11 10-22-1Z"/>
+  <ellipse cx="51" cy="69" rx="5" ry="7" fill="#50344d" stroke="none"/>
+  <path fill="none" d="m28 76 3 2m-6 8 17-1m46 31 14-20m12 20 14-24"/>
+  <path fill="#58d7e7" stroke="#247b9f" stroke-width="4" d="M39 119q13 7 22-6 15 18 31 0 13 12 26-1 9 10 24 1-16 28-49 29-37 0-54-23Z"/>
+  <path fill="none" stroke="#fff" stroke-width="4" d="M64 124q14 9 27-1 8 7 21 0"/>
+ </g>
+</svg>

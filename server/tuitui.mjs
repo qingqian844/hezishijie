@@ -2,7 +2,7 @@ import {ApiError} from './auth.mjs';
 
 // 7k7k 570593 (dream topic) and 570454 (cropped profile picture).
 // Both stay private and separate from mood bread and public medals.
-const names={dream:'重温旧梦',face:'有头有脸'};
+const names={dream:'重温旧梦',face:'有头有脸',dragon:'龙舟竞渡'};
 function fail(code,message,status=409){throw new ApiError(status,'TUITUI_'+code,message);}
 function dreamText(text){
   if(typeof text!=='string'||text.length>80||/[\p{Cc}\p{Cs}\p{Cf}<>\u2028\u2029]/u.test(text))
@@ -30,6 +30,7 @@ function parse(data){
   if(!data||Array.isArray(data)||typeof data!=='object'||!['post','photo','forget','read'].includes(data.action)||
       data.action==='post'&&data.badge!=='dream'||data.action==='photo'&&data.badge!=='face'||
       typeof data.badge!=='string'||!Object.hasOwn(names,data.badge)||data.confirmed!==true||
+      data.badge==='dragon'&&data.action!=='read'||
       !Number.isSafeInteger(data.version)||data.version<0||!Number.isSafeInteger(data.server)||data.server<1||
       typeof data.owner!=='string'||typeof data.requestId!=='string'||!/^(?:[a-f\d]{32}|[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})$/i.test(data.requestId)||
       Object.keys(data).length!==fields.length||fields.some(k=>!Object.hasOwn(data,k)))
@@ -59,12 +60,14 @@ export function createTuitui({db,transaction,requireProfile,getLiveActor,now,isD
     return p;
   }
   function view({account,server}){
-    const badges=Object.entries(names).map(([badge,name])=>{
+    function card(badge){
       const row=mine.get(account,badge);
-      return {badge,name,version:row?.version??0,earnedAt:row?.earned_at??null,readAt:row?.read_at??null,
+      return {badge,name:names[badge],version:row?.version??0,earnedAt:row?.earned_at??null,readAt:row?.read_at??null,
         ...(row?.message&&(badge==='face'?{pixels:portrait(row.message)}:{text:row.message}))};
-    });
-    return {account,server,badges};
+    }
+    // Older clients expect exactly two private badges. The topic medal
+    // uses the same notification ledger and never stores the published post.
+    return {account,server,badges:[card('dream'),card('face')],dragonBadge:card('dragon')};
   }
   function getTuitui(account,ctx){
     return {tuitui:view(current(account,ctx))};

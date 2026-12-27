@@ -2116,3 +2116,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/farm` 在本人自己的农场下发 farm.pumpkinBasket，日期 day 为北京自然日序号，nextAt 为下一次换日毫秒时间。startDay、lastDay 为空表示未领取。count 表示成功领取天数，quantity 为当日赠送数量，能否领取看 canClaim。
 - `POST /api/farm/action` 传 action 为 pumpkinSeeds、owner、server、day、seedId、quantity、offerVersion、confirmed 为 true 和新 requestId。确认时重新核对房间、日期、种子和数量。种子入仓与 farm_receipts 回执一起提交，仓库满或存档失败不占资格。
 - 原角色在原站的自家农场，重发同一请求可跨日、跨期核对。pumpkinGift 保存当时的数量、入仓前后库存和记录日期，farm 以当前仓库为准。重登可从当前领取状态查看今天是否已领。
+
+### 端午话题与两次计分（第 665 批）
+
+- `GET /api/tuitui/dragon` 读取本期。向 `POST /api/tuitui/dragon/action` 传 read、period、page 翻页或查看往期。post 和 withdraw 都要核对 owner、server、scene、period、version、ticket、confirmed、requestId。发布还要传六款之一的 game 和 publish=true，撤回传本人的帖子 id。固定短句匿名展示，同一账号首次授勋。原单重试不再次发布、撤回或授勋。
+- dragon_topic_starts 只标记取得资格后新开的六项对局。catchbaozi、digTreasure、mailhelper、zuma、supperzzle 沿用原票，antguard 按现有引擎终局。榜单不接受浏览器单独填分。有效正分按结算时间写入 dragon_topic_bests，同一账号各项每榜只取跨站最高分。单项并列先到者在前，第一至第十分别得 10 至 1 分，十名外只留成绩。总积分并列先报名者在前。
+- 按北京时间从 6 月 6 日起，prize 在 6 月 13 日零点停止，league 在 6 月 20 日零点停止。两榜结果分别保存到 dragon_topic_finals。勋章窗口在 7 月 4 日零点结束。榜单显示名次及本人明细，不列他人身份。龙舟竞渡使用推推勋章和通知记录，无背包装扮编号。

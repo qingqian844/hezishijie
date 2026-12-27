@@ -1,0 +1,139 @@
+/* One public topic, one read-only badge. The private draft and photo stay separate. */
+.ttMoon.ttDragon,.drMedal{background:url(dragon-medal.svg?v=video-665) center/contain no-repeat}
+#ttPage:has(.ttGrid .ttDragon){padding-inline:13px;gap:18px}
+.ttGrid:has(.ttDragon){gap:12px;flex-wrap:wrap}
+#tuitui .ttGrid:has(.ttDragon) .ttTile{width:169px;min-height:242px;padding-inline:6px}
+#tuitui .ttGrid:has(.ttDragon) .ttMoon{width:133px;height:145px}
+#ttPage:has(.ttLetter .ttDragon){padding:15px}
+.ttMailList:has(.ttDragon) .ttMoon{width:78px;height:81px}
+#tuitui .tsArena .tsHead:has(.tsDragon){
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px 6px
+}
+#tuitui .tsArena .tsHead:has(.tsDragon) h3{grid-column:1/-2;font-size:20px;line-height:1.25}
+#tuitui .tsArena .tsHead:has(.tsDragon) button{padding:4px 2px;min-height:43px;font-size:15px}
+#tuitui .tsArena .tsHead:has(.tsDragon) h3+button{min-height:36px;background:#f8f0fb;color:#563261}
+#tuitui .tsArena .tsHead .tsDragon{background:linear-gradient(#efffe8,#71dbc9);color:#154953}
+#tuitui .tsArena .tsHead:has(.tsDragon):not(:has(.tsSkills)),
+#tuitui .tsArena .tsHead:has(.tsDragon):not(:has(.tsDoodles)){grid-template-columns:repeat(4,minmax(0,1fr))}
+#ttPage:has(.drPage){padding:10px;background:linear-gradient(135deg,#f1ffec,#ffe09c)}
+#tuitui:has(.drPage) footer{font-size:14px;line-height:1.3}
+#tuitui:has(.drPage) #ttNotice{color:#fff;max-width:475px;text-align:right}
+.drPage{
+ display:grid;grid-template-columns:181px minmax(0,1fr);align-items:stretch;gap:11px;
+ width:100%;font:600 16px/1.44 "PingFang SC","Microsoft YaHei",sans-serif;color:#493952
+}
+#tuitui .drPage button,.drNav select{padding:5px 10px;font-size:16px}
+.drNav,.drPane{
+ min-width:0;border-radius:19px;box-shadow:inset 0 0 0 3px #fffcdb;display:flex;flex-direction:column;
+ gap:9px;justify-content:space-between;background:#fffdf0;border:2px solid #d49355;padding:12px 15px
+}
+.drNav{border-color:#5d948d;background:linear-gradient(170deg,#c3fff0,#77c6c7);padding:9px 10px;gap:7px}
+.drNav select{width:100%;min-height:42px;color:#1b4e4f;font-weight:700;border:2px solid #538684;border-radius:12px;background:#fffcef}
+.drNav select:disabled{opacity:1;-webkit-text-fill-color:#1b4e4f;appearance:none;text-align:center}
+.drCrest,.drBar,.drFacts,.drHead,.drTabs,.drNote,.drRank,.drThread{
+ display:flex;align-items:center;gap:10px;justify-content:space-between
+}
+.drCrest{color:#185359;justify-content:center;gap:5px}
+.drBadge{font-size:15px}
+.drMedal{width:48px;height:56px;display:block;flex:none}
+#tuitui .drBack{background:linear-gradient(#fff,#cbf2ef);color:#1e4a58}
+.drPane{min-height:421px;max-height:442px;overflow:auto;overscroll-behavior:contain;scroll-padding:8px}
+#tuitui .drPage h3{font-size:24px;line-height:1.2;color:#136063}
+#tuitui .drPage h3:focus{outline:none}
+.drPane h4{font-size:18px;color:#903e21}
+.drPane p{margin:0}
+#tuitui .drHead button{font-size:15px;min-width:82px}
+.drFacts{padding:7px 11px;gap:5px;background:#e1f5e6;color:#225853;border-radius:12px;flex-wrap:wrap;font-size:15px}
+.drDates{color:#86411c;font-size:15px}
+.drChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 9px}
+#tuitui .drChoices button{min-height:72px;display:flex;align-items:center;justify-content:center;gap:5px}
+.drIcon,.drPage .league-orbs{display:block;width:45px;height:44px;flex:none;object-fit:contain;grid-row:auto}
+.drPage .league-orbs{
+ background:radial-gradient(circle at 55% 27%,#fff 2%,#59cefa 13%,#2679cb 24%,#124677 26%,transparent 28%),
+  radial-gradient(circle at 29% 65%,#fff 2%,#a7fb67 12%,#5cc131 22%,#276323 23%,transparent 24%),
+  radial-gradient(circle at 71% 68%,#fff 2%,#ffba75 12%,#f44529 22%,#a32f10 23%,transparent 24%)
+}
+.drNote{justify-content:flex-start;border-radius:16px;padding:18px 15px;background:#fff0ba;color:#70432b;font-size:19px}
+.drNote :is(.drIcon,.league-orbs,.drMedal){width:73px;height:73px}
+.drBar{flex-wrap:wrap;gap:9px}
+.drBar p{color:#753f35;font-size:15px}
+#tuitui .drBar button{padding-inline:18px}
+
+.drPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex:1}
+.drStanding{display:flex;flex-direction:column;gap:6px;border-radius:17px;padding:10px 14px;background:#ffefbd}
+.drStanding:nth-child(2){background:#ddf2ec}
+.drStanding button{margin-top:auto}
+.drOwn{color:#255759}
+.drRank{border-radius:9px;padding:3px 9px;background:#fffdf3}
+.drMine{background:#864132;color:#fff}
+.drHistory,.drFoot{font-size:14px;color:#70452f}
+.drScores{padding-block:9px;gap:6px}
+.drTabs{gap:7px}
+.drTabs p{margin-left:auto;font-size:15px;color:#1d5553}
+.drRows{display:grid;gap:4px}
+.drScore{
+ display:grid;grid-template-columns:40px minmax(154px,1.15fr) minmax(124px,1fr) 61px auto;
+ align-items:center;border-radius:11px;gap:5px;padding:2px 5px;min-height:45px
+}
+.drScore:nth-child(odd){background:#fbebc5}
+.drScore:nth-child(even){background:#e4f3ed}
+.drScore span{font-size:15px;text-align:center;font-variant-numeric:tabular-nums}
+.drScore :is(.drIcon,.league-orbs){width:36px;height:36px}
+.drGame{display:grid;line-height:1.26;gap:1px}
+.drGame small{font-size:13px;color:#554453}
+.drPoints{justify-self:center;color:#963313;font-size:15px}
+#tuitui .drScore button{min-height:40px;font-size:15px;padding:4px 10px}
+.drFeed{display:grid;gap:9px}
+.drEmpty{align-self:center;color:#654855;padding-block:32px}
+.drThread{background:#fff0c7;border-radius:12px;padding:5px 11px;font-size:15px}
+.drThread:nth-child(even){background:#e1f4e7}
+.drThread small{white-space:nowrap;color:#345861;font-size:14px}
+.drThread p{flex:1}
+.drIssue{display:grid;justify-items:center;gap:19px;font-size:18px}
+@media(any-pointer:coarse),(hover:none){
+ #tuitui .drBar button{min-height:51px}
+ #tuitui .drScore button{min-height:44px}
+ #tuitui .drPage .drNav button{min-height:45px}
+ .drNav select{min-height:45px}
+ .drScores{gap:5px;padding-block:6px}
+ .drScores .drScore{padding-block:0}
+ .drScores .drRows{gap:3px}
+}
+@media(max-width:870px){
+ .drPage{grid-template-columns:153px minmax(0,1fr);gap:7px}
+ .drNav{padding-inline:6px}
+ .drCrest .drBadge{font-size:14px}
+ .drCrest .drMedal{width:39px}
+ .drPane{padding-inline:9px}
+ .drChoices .drIcon,.drChoices .league-orbs{width:34px}
+ .drScore{grid-template-columns:30px minmax(128px,1.1fr) minmax(100px,1fr) 59px auto}
+ .drScore :is(.drIcon,.league-orbs){width:30px}
+}
+@media(max-width:790px){
+ .drPage{grid-template-columns:1fr}
+ .drNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ .drNav select{font-size:14px}
+ #tuitui .drNav button{font-size:15px;padding-inline:4px}
+ .drPane{max-height:none;min-height:360px}
+ #tuitui .tsArena .tsHead:has(.tsDragon),
+ #tuitui .tsArena .tsHead:has(.tsDragon):not(:has(.tsSkills)),
+ #tuitui .tsArena .tsHead:has(.tsDragon):not(:has(.tsDoodles)){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:620px){
+ .drPage{font-size:15px}
+ .drPair{grid-template-columns:1fr}
+ .drChoices,.drNav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #tuitui .drChoices button{flex-direction:column;font-size:15px}
+ .drTabs,.drHead,.drThread{flex-wrap:wrap}
+ .drThread p{min-width:145px}
+ .drScore{grid-template-columns:1fr auto auto;gap:7px;padding:7px}
+ .drScore :is(.drIcon,.league-orbs){display:none}
+ .drGame{grid-column:1/-1}
+ .drNote{font-size:16px;padding:13px}
+ .drNote :is(.drIcon,.league-orbs,.drMedal){width:41px}
+ #tuitui .drPage h3{font-size:19px}
+ #tuitui .drTabs button,#tuitui .drScore button{font-size:14px;padding-inline:3px}
+ #tuitui .drBar button{padding-inline:8px}
+ #tuitui .ttGrid:has(.ttDragon) .ttTile{width:136px;min-height:192px}
+ #tuitui .ttGrid:has(.ttDragon) .ttMoon{width:90px;height:100px}
+}
