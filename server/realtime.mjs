@@ -227,7 +227,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   // HTTP combat gates must inspect the authenticated connection's accepted
   // pose, never a client-supplied HTTP field or a stale persisted position.
   // Keep this read synchronous so its caller can use it in a SQLite transaction.
-  function getLiveActor(account,{sessionId,still=false,feet=false,ranch=false,seal=false}={}){
+  function getLiveActor(account,{sessionId,dojoVisit=false,still=false,feet=false,ranch=false,seal=false}={}){
     if(disposed)return null;
     const c=accounts.get(String(account));
     if(!c||c.removed||!c.room||c.ws.readyState!==WebSocket.OPEN||!rooms.get(c.room)?.has(c)||sessionId!==undefined&&sessionId!==c.sessionId)return null;
@@ -237,7 +237,8 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       store.assertIpAllowed?.(c.ip);
     }catch{return null;}
     // Private identity for uninterrupted rest. Never serialize this on the wire.
-    return {...(feet?{feet:{x:c.x+25,y:c.y+65}}:{}),
+    return {...(dojoVisit&&c.scene==='meditationRoom'?{dojoVisit:c.dojoVisit??={id:randomUUID(),until:c.dojoUntil}}:{}),
+      ...(feet?{feet:{x:c.x+25,y:c.y+65}}:{}),
       ...(seal&&c.sealVisit?{sealVisit:c.sealVisit}:{}),
       ...(ranch&&c.scene==='ranch'?{ranchVisit:c.ranchVisit}:{}),
       ...(still&&c.scene==='dinosaur'&&!c.moving?{still:c.still??={}}:{}),
@@ -449,9 +450,15 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     const now=Date.now();if(!force&&now-c.saved<1000)return;c.saved=now;
     try{const result=await store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:PRIVATE.has(c.scene)?c.owner:'',...(teamScene(c.scene)?{visitTeamId:c.teamId}:{}),x:c.x,y:c.y,direction:c.direction},link);if(result&&String(result.account)===c.account&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(result.revision)||result.revision>=c.profile.revision))c.profile=result;return result;}catch{/* A failed write must not crash other rooms. */}
   }
+  function meditationPulse(c,leaving){
+    if(!c.dojoVisit)return;
+    try{store.recordMeditation?.(c.account,c.dojoVisit.id,leaving);}
+    catch(e){console.error('Meditation clock update failed:',e.code||e.name);}
+    if(leaving)c.dojoVisit=null;
+  }
   function leave(c,network=false){
     if(c.room&&c.scene==='garage'&&accounts.get(c.account)===c)store.garageNeighborLeft?.(c.account,c.sessionId);
-    c.still=null;duty.leave(c);soccer.leave(c,network);gifts.leave(c);spiritPairs.leave(c);knights.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
+    c.still=null;meditationPulse(c,true);duty.leave(c);soccer.leave(c,network);gifts.leave(c);spiritPairs.leave(c);knights.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
   function observeDrive(c,joined){
     if(accounts.get(c.account)!==c||!store.recordDrive)return;
     const worn=String(c.profile?.outfit?.hat||c.profile?.hat||'default');
@@ -468,7 +475,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   }
   function observeOnline(c){
     if(disposed||c.removed||accounts.get(c.account)!==c)return;
-    if(c.room)observeDrive(c,true);
+    if(c.room){observeDrive(c,true);meditationPulse(c,false);}
     try{store.recordPresence?.(c.account,true);}catch{}
     try{store.recordOnlinePresence?.(c.account,true);}catch{}
     try{const result=store.recordTeamOnlinePresence?.(c.account,true);if(result?.notifyAccounts?.length)void notifyTeamChat(result.notifyAccounts);}catch{}
@@ -778,7 +785,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     if(socket.destroyed||disposed)return;
     wss.handleUpgrade(req,socket,head,ws=>{
       const account=String(session.account),old=accounts.get(account);if(old)kick(old,4009,'Connected in another tab');
-      const c={ws,account,ip,cookie,sessionId:session.sessionId,profile:session.profile,room:null,owner:'',server:1,scene:'',x:512,y:400,direction:5,moving:false,pose:null,alive:true,buckets:{},removed:false,credit:80,moveAt:Date.now(),saved:0,queue:Promise.resolve(),pending:0,violations:0};
+      const c={ws,account,ip,cookie,sessionId:session.sessionId,dojoUntil:session.expiresAt,profile:session.profile,room:null,owner:'',server:1,scene:'',x:512,y:400,direction:5,moving:false,pose:null,alive:true,buckets:{},removed:false,credit:80,moveAt:Date.now(),saved:0,queue:Promise.resolve(),pending:0,violations:0};
       clients.set(ws,c);accounts.set(account,c);observeOnline(c);send(c,{type:'ready',account});
       mailbox(c);
       try{const queued=store.enqueueModeration?.({account,ip,channel:'nickname',text:session.profile.name,eventId:'nickname:restore:'+account,context:{}});for(const profile of queued?.profiles||[])updateProfile(profile);}catch{error(c,'MODERATION_UNAVAILABLE','昵称审核暂时繁忙，将在下次登录重试');}
@@ -795,7 +802,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   }
   server.on('upgrade',upgrade);
   const quayClock=setInterval(tickQuay,1000);quayClock.unref();
-  const heartbeat=setInterval(()=>{for(const c of clients.values()){expireDelivered(c);if(!c.alive){remove(c);c.ws.terminate();continue;}c.alive=false;try{c.ws.ping();}catch{remove(c);}}},15000);heartbeat.unref();
+  const heartbeat=setInterval(()=>{for(const c of clients.values()){expireDelivered(c);if(!c.alive){meditationPulse(c,'lost');remove(c);c.ws.terminate();continue;}c.alive=false;try{c.ws.ping();}catch{remove(c);}}},15000);heartbeat.unref();
   const validate=setInterval(()=>{for(const c of clients.values())if(!c.checking){c.checking=true;authenticated(c).then(valid=>{if(valid)visitAllowed(c);}).finally(()=>c.checking=false);}},2000);validate.unref();
   const invalidated=value=>{const id=typeof value==='string'?value:value?.sessionId;for(const c of clients.values())if(id&&c.sessionId===id)kick(c,4001,'Session expired');};
   if(typeof store.on==='function')store.on('sessionInvalidated',invalidated);

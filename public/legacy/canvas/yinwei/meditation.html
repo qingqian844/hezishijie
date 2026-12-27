@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旧版打坐 · 隐卫道场</title>
+<link rel="stylesheet" href="meditation.css?v=video-688">
+<script defer src="meditation.js?v=video-688"></script>
+</head>
+<body>
+<main id="rest">
+ <header>
+  <div><span>隐卫道场</span><h1>旧版打坐</h1></div>
+  <button type="button" id="leave">返回道场</button>
+ </header>
+ <article>
+  <section id="mat" aria-label="打坐倒计时">
+   <span id="stage">正在核对</span>
+   <div class="vista" aria-hidden="true">
+    <div class="sun"></div><div class="seat"></div>
+    <img id="fallback" src="assets/dojo-2.svg" alt="">
+    <div class="sprite" id="sitter"><span class="foot"></span><span class="box"></span></div>
+   </div>
+   <strong role="timer" id="clock">--:--</strong>
+   <small>本次剩余时间</small>
+  </section>
+  <section class="notes" aria-label="我的打坐记录">
+   <h2 id="who">我的打坐记录</h2>
+   <p id="known">等待道场同步…</p>
+   <div class="meter" aria-hidden="true"><i id="fill"></i></div>
+   <p id="estimate"></p>
+   <p id="last"></p>
+   <p id="status" role="status"></p>
+   <div id="actions"></div>
+  </section>
+ </article>
+ <footer>
+  <strong>本机重温规则</strong>
+  每次最多 30 分钟，收功时每满 300 秒加 1 点隐卫经验，余秒下次接着算。<br>
+  关页留在道场仍计时，离场、断线或换站会暂停。收功后才能去太极鼓训练。打坐不算战斗。
+ </footer>
+</main>
+</body>
+</html>

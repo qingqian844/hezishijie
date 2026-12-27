@@ -17,6 +17,7 @@ import {createDurability,repairFields,repairPrice,validateRepair} from './kunta-
 import {PAY_FIELDS,validateMentorReward} from './kunta-mentor-rewards.mjs';
 import {AID_FIELDS,validateAid,validAidId} from './kunta-mentor-aid.mjs';
 import {createSparring,SPARRING_FIELDS,validateSparring,DISMISS_FIELDS,validateDismissal,COLLECT_FIELDS,validateCollection} from './kunta-sparring.mjs';
+import {createMeditation} from './kunta-meditation.mjs';
 import {createDojoTasks,TASK_FIELDS} from './dojo-tasks.mjs';
 import {createSaga,SAGA_FIELDS,validateSaga} from './kunta-saga.mjs';
 import {createCamp,CAMP_FIELDS,validateCamp} from './kunta-camp.mjs';
@@ -109,7 +110,10 @@ export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRe
    fail(409,'SPORTS_TOWER_ROOM','请回到原站台和楼层，等待场景同步后重试。');
  }
  function activeTower(account,b){return !!b&&b.status==='active'&&now()<b.expiresAt&&towerInScope(actor(account),b);}
- function isKuntaBusy(account){const state=read(account);return activeInScope(account,state?.camp)||activeInScope(account,state?.hunt)||activeInScope(account,state?.expedition)||activeInScope(account,currentPractice(account,state))||activeTower(account,currentTower(account,state));}
+ const meditation=createMeditation({now,uuid,one,run,transaction,actor,read,write,getLiveActor,addXp,maxXp,event,isDeploymentDraining,
+   combatBusy:(account,state)=>isFighting(account,state)||isOtherCombatBusy(account)});
+ function isKuntaBusy(account){const state=read(account);return isFighting(account,state)||meditation.running(account,state);}
+ function isFighting(account,state){return activeInScope(account,state?.camp)||activeInScope(account,state?.hunt)||activeInScope(account,state?.expedition)||activeInScope(account,currentPractice(account,state))||activeTower(account,currentTower(account,state));}
  function dailyXpWins(account){return one("SELECT COUNT(*) AS n FROM kunta_events WHERE account=? AND source_kind='practice' AND json_extract(payload,'$.day')=? AND json_extract(payload,'$.xpQuotaUsed')=1",account,day(now())).n;}
  function grant(account,state,itemId,sourceId,slot=null){
   if(!KUNTA_ITEM_BY_ID.has(itemId))throw new TypeError('Unknown trusted Kunta item');const instanceId=uuid();
@@ -368,6 +372,8 @@ export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRe
   if(saved&&(profile.scene!==saved.scene||profile.server!==saved.server||profile.visitOwner!==saved.visitOwner||profile.visitTeamId!==saved.visitTeamId))
    saga.depart(profile.account);
   const account=requireAccount(profile?.account),state=read(account),b=currentPractice(account,state),tower=currentTower(account,state);
+  if(saved?.scene==='meditationRoom'&&(profile.scene!==saved.scene||profile.server!==saved.server||
+     (profile.visitOwner||'')!==(saved.visitOwner||'')||profile.visitTeamId!=null))meditation.depart(account,state);
   if(camp.expire(profile,state))return {recorded:true,revision:state.revision};
   if(hunt.expire(profile,state))return {recorded:true,revision:state.revision};
   const closed=expeditions.expire(profile,state);
@@ -399,6 +405,7 @@ export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRe
    dto.supplies=supplyView(state);
    dto.bag=rows.map(row=>kuntaItemProjection(row,{privateFields:true,equippedSlot:equipped.get(row.instance_id)??null}));
    dto.dojo=dojoView(state,actor(account),now());
+   if(state.meditation?.active)dto.dojo.meditating=true;
    const b=currentPractice(account,state),effect=b?.receiptId?one("SELECT payload FROM kunta_events WHERE account=? AND source_kind='practice' AND source_id=? AND effect_version=?",account,b.id,R.version):null,growth=effect?JSON.parse(effect.payload):null;
    dto.practice=b?{...clone(b),growth,receipt:b.receiptId?{id:b.receiptId,kind:'kuntaPractice',outcome:b.status,qualified:b.qualified,xpAdded:growth?.xpAdded??0,itemsGranted:clone(growth?.itemsGranted??[]),rulesVersion:b.rulesVersion}:null}:null;
    dto.practiceProgress={qualifiedWins:state.qualifiedWins,dailyXpWins:dailyXpWins(account),xpWinsRemaining:Math.max(0,R.dailyXpWins-dailyXpWins(account))};
@@ -551,6 +558,7 @@ export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRe
   return {upgrade:receipt};
  }
  function kuntaAction(account,body,context){
+  if(body?.action==='meditate')return meditation.act(account,body,context);
   const allowed={sellAmber:['action','itemId','scene','server','requestId','expectedCount'],
    sellMaterial:['action','itemId','scene','server','requestId','expectedRevision'],
    repair:repairFields,
@@ -971,5 +979,5 @@ export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRe
  }
  const achievements=createAchievements({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,
   read,write,items,idle,grant,persist,reserved:reservedHat});
- return {...achievements,getFortune,fortuneAction,...bounties,...trailGifts,...crater,buySaleCard,recordRingTitle,grantPartyRelic,grantCutePencils,grantWinterPrize,winterSnow:snowman.read,getDojoTasks,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {...achievements,getFortune,fortuneAction,...bounties,...trailGifts,...crater,buySaleCard,recordRingTitle,grantPartyRelic,grantCutePencils,grantWinterPrize,winterSnow:snowman.read,getDojoTasks,getSaga,sagaDuel:completeDuel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,towerDoorMessage,getMeditation:meditation.getMeditation,recordMeditation:meditation.recordMeditation,getKunta,getSparring,getKuntaRecords,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

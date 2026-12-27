@@ -71,6 +71,8 @@
 /* 02:22 太极鼓、训练席及道场门牌。空白区域仍让角色走动。 */
 #dojoScene{position:absolute;inset:0;pointer-events:none;font:bold 14px/1.25 'Microsoft YaHei',sans-serif}
 #dojoScene button{position:absolute;display:block;margin:0;padding:0;pointer-events:auto;cursor:pointer;background:none;border:0;box-sizing:border-box;outline-offset:3px;font:inherit}
+#dojoScene .dojo-rest{left:141px;top:311px;width:138px;height:39px;z-index:3;border:2px solid #6d371d;border-radius:20px;box-shadow:inset 0 0 0 2px #ffedab,0 3px #643621;background:linear-gradient(#f8dc91,#edb458);color:#542a13;font-size:16px}
+#dojoScene .dojo-rest:is(:hover,:focus-visible){background:#fff5ab;outline:3px solid #75451d}
 #dojoScene .dojo-drum{left:138px;top:358px;width:144px;height:189px;z-index:2;border-radius:44%}
 #dojoScene .dojo-pupil{width:60px;height:58px;margin:-28px 0 0 -30px;border-radius:44%;z-index:2}
 #dojoScene :is(.dojo-drum,.dojo-pupil):is(:hover,:focus-visible){box-shadow:0 0 16px #ffed63,inset 0 0 12px #fff697}

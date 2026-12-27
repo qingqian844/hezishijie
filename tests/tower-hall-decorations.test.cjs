@@ -200,6 +200,20 @@ test('昆塔秘籍 · 隐卫道场问号牌可翻阅攻略，有师父时保留�
  e.load('towerHall');pass.click();family.click();assert.equal(calls.length,4);
 });
 
+test('隐卫道场旧版打坐和太极鼓独立，未收功有标识，切场后旧入口不再开启',async()=>{
+ const e=setup(),calls=[],p={account:'1234567',name:'青松',server:1};
+ e.root.BoxAPI={getProfile:()=>p,request:async()=>({serverTime:700,
+  kunta:{account:p.account,level:1,revision:1,xpPercent:0,dojo:{meditating:true}},dojoVisitors:{}})};
+ e.root.BoxGame={openYinweiFrame:(...args)=>calls.push(args)};
+ e.load('meditationRoom');await new Promise(resolve=>setImmediate(resolve));
+ const old=e.container.querySelector('.dojo-rest');
+ assert.match(old.textContent,/旧版打坐.*查看/);
+ old.click();e.container.querySelector('.dojo-drum').click();
+ assert.deepEqual(calls,[['canvas/yinwei/meditation.html','旧版打坐','meditationRoom'],
+  ['canvas/yinwei/training.html','隐卫训练','meditationRoom']]);
+ p.server=2;old.click();p.server=1;e.load('towerHall');old.click();assert.equal(calls.length,2);
+});
+
 test('隐卫道场墙面悬赏令点击打开，离开后旧按钮不生效',async()=>{
  const e=setup(),calls=[],self={account:'1234567',name:'本人',server:1};
  e.root.BoxAPI={getProfile:()=>self,request:async()=>({serverTime:700,kunta:null,dojoVisitors:{}})};

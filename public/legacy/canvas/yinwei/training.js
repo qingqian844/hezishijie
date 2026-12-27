@@ -169,7 +169,9 @@
     action=claim=button('训练中',()=>begin('claimTraining',{trainingId:d.active.id}),'launch',true);
    }else{
     info.append(node('p','','训练时间'),node('p','',row.minutes+'分钟'));
-    action=button('训练',()=>begin('startTraining',{courseId:row.id}),'launch',!!d.active||k.busy);
+    action=d.meditating&&row.id===1?
+      button('去收功',()=>host.BoxGame?.openYinweiFrame('canvas/yinwei/meditation.html','旧版打坐','meditationRoom'),'launch'):
+      button('训练',()=>begin('startTraining',{courseId:row.id}),'launch',!!d.active||d.meditating||k.busy);
    }
    loot.append(node('strong','','可获得'));
   }else{
@@ -182,7 +184,7 @@
   const more=button('?',()=>show({kind:'detail',row}),'blue more');
   more.setAttribute('aria-label',row.name+'说明');loot.append(more);
   action.title=training?row.name:action.title;
-  action.setAttribute('aria-label',row.name+' · '+(training?'训练中':unlocked?'训练':'解锁'));
+  action.setAttribute('aria-label',row.name+' · '+(training?'训练中':unlocked?d.meditating&&row.id===1?'去收功':'训练':'解锁'));
   box.append(art,info,loot,action);return box;
  }
  function show(data){source=document.activeElement;selected=data;dialog();}
@@ -260,7 +262,7 @@
    for(const row of d.courses)courses.append(card(row));
    if(selected?.row)selected=null;
   }
-  message.textContent=notice||(k?.busy?'请先结束当前战斗。':k?.dojo.active?'离开道场后仍会继续训练。':'');
+  message.textContent=notice||(k?.dojo?.meditating?'旧版打坐还未收功。收功后可以开始新版训练。':k?.busy?'请先结束当前战斗。':k?.dojo.active?'离开道场后仍会继续训练。':'');
   dialog();tick();
  }
  async function boot(){

@@ -509,6 +509,7 @@
     });
     board.textContent = '悬赏令';
     button('隐卫任务','dojo-tasks',root,()=>open('tasks.html?v=video-625','隐卫任务'));
+    const rest = button('旧版打坐','dojo-rest',root,()=>open('meditation.html','旧版打坐'));
     const drum = button('太极鼓 · 隐卫训练', 'dojo-drum', root, training);
     const banner = button('我的昆塔', 'dojo-sign', root, card);
     const wallet = button('隐卫精力与密令', 'dojo-supply', root, training);
@@ -609,6 +610,7 @@
       wallet.title = '精力 '+energy.textContent+' / '+(d?.maxEnergy??100)+' · 密令 '+orders.textContent+
         (d?.envoyUntil?' · 密使每 3 分钟恢复 2 点':'');
       const done = job && now >= job.endsAt;
+      rest.textContent = d?.meditating ? '旧版打坐 · 查看' : '旧版打坐';
       status.textContent = !job ? '训练' : done ? '领奖' : '训练中';
       drum.classList.toggle('dojo-ready', !!done);
       drum.title = !job ? '太极鼓 · 隐卫训练' : done ? '训练完成，点击领奖' :

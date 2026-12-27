@@ -29,6 +29,16 @@ async function setup(storage=new Map(),search=''){
  const respond=async(data,idx=requests.length-1)=>{requests[idx].resolve(clone(data));await settle();};
  return {root,host,p,state,now,packet,requests,adopted,messages,byId,find,click,respond,advance:n=>{elapsed+=n;tick?.();},stopped:()=>!tick};
 }
+test('旧版打坐未收功时，太极鼓保留课程预览并引回对应页面',async()=>{
+ const x=await setup(),opens=[];x.host.BoxGame={openYinweiFrame:(...args)=>opens.push(args)};
+ x.state.dojo.meditating=true;x.state.dojo.unlocked=[1,2];await x.respond(x.packet);
+ assert.match(x.byId('message').textContent,/旧版打坐/);
+ assert.ok(x.find('研读秘籍 · 训练').disabled);
+ x.click('拉筋练骨 · 去收功');
+ assert.deepEqual(opens,[['canvas/yinwei/meditation.html','旧版打坐','meditationRoom']]);
+ assert.equal(x.requests.length,1);
+});
+
 test('one real server hour, no client-selected payout or double click, close cleans up',async()=>{
  const x=await setup(),{state,packet,now,p}=x;
  assert.equal(x.requests[0].url,'/api/kunta');await x.respond(packet);

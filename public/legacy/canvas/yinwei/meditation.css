@@ -1,0 +1,46 @@
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;display:flex;padding:18px;color:#533018;font:bold 17px/1.5 "Microsoft YaHei","PingFang SC",sans-serif;background:#22111a89}
+main{width:min(816px,100%);margin:auto;padding:14px 18px 12px;border:4px solid #59321f;border-radius:24px;background:linear-gradient(#965126,#713513 66%,#773819);box-shadow:0 9px 16px #31130378,inset 0 0 0 3px #dfac5d,0 0 0 2px #ffc666}
+header,header>div,article,#actions{display:flex;align-items:center}
+header{color:#ffedbd;justify-content:space-between;gap:6px;padding:0 5px 12px}
+header span{padding:2px 12px;border-radius:20px;background:#5a260f;box-shadow:0 1px 1px #ffc882}
+h1,h2,p{margin:0}
+h1{font-size:30px;letter-spacing:3px;margin-left:15px;color:#ffec95;text-shadow:0 3px #552413}
+button{min-height:43px;cursor:pointer;touch-action:manipulation;padding:5px 16px;border:2px solid #703e17;border-radius:22px;background:linear-gradient(#fff4bf,#ffc84a 66%,#f9a540);color:#612d12;box-shadow:inset 0 0 0 2px #fff8,0 2px #693216;font:inherit;white-space:nowrap}
+button.blue,#leave{border-color:#173e54;background:linear-gradient(#b1e7e6,#69c6db 70%,#55acc5);color:#11354a;box-shadow:inset 0 0 0 2px #edffff7d,0 2px #153c54}
+button:hover{filter:brightness(1.08)}button:focus-visible{outline:3px solid #136282;outline-offset:3px}
+button:active{transform:translateY(2px);box-shadow:none}
+article{align-items:stretch;border:3px solid #592f19;border-radius:17px;background:linear-gradient(105deg,#ffedbe,#fff9e4 60%,#fbe4ad);box-shadow:inset 0 0 0 3px #fff5ce,0 2px #f2bc6e}
+#mat{position:relative;overflow:hidden;isolation:isolate;flex:0 0 37%;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:11px;padding:17px 0;border:3px solid #6d3618;border-radius:12px;background:linear-gradient(#4394a6 0,#a2dacc 35%,#ffe2ac 68%,#fbce83);box-shadow:inset 0 0 0 3px #f8ecaf}
+#mat[data-running=true] .sun{background:#fff7ac;box-shadow:0 0 0 9px #fffad87a,0 0 0 22px #fff9c136,0 0 30px #fff}
+#stage{padding:3px 17px;border:2px solid #f9deb2;border-radius:17px;background:#245061;color:#fff6d5}
+.vista{position:relative;height:185px;width:100%;isolation:isolate}
+.sun,.seat,#sitter,#fallback{position:absolute;left:50%;transform:translateX(-50%)}
+.sun{width:136px;height:136px;top:12px;border-radius:50%;background:linear-gradient(#fffad9,#fff79c98);box-shadow:0 0 0 6px #fff3b66b,0 0 0 16px #fff4b933,0 0 28px #ffdb90cc;z-index:-2}
+.vista:before,.vista:after{content:"";position:absolute;left:0;right:0;bottom:31px;height:85px;z-index:-1;background:#527e797d;clip-path:polygon(0 5%,30% 55%,60% 97%,87% 22%,100% 5%,100% 100%,0 100%)}
+.vista:after{height:57px;background:#24555685;transform:scaleX(-1)}
+.seat{width:153px;height:32px;bottom:18px;border:3px solid #682d19;border-radius:50%;background:radial-gradient(ellipse,#bd6523,#f0b04a 59%,#fff1a5 61%,#ce772d 68%);box-shadow:0 5px #9a441f,0 7px #673412,0 14px 8px #6d401950}
+#sitter,#fallback{bottom:49px;width:117px;height:117px}
+#sitter span,#sitter svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#clock{font:900 46px/1.05 ui-monospace,monospace;color:#622e16;letter-spacing:2px}
+small{font-size:15px}
+.notes{min-width:0;flex:1;align-self:center;padding:18px 23px 18px 12px}
+h2{font-size:23px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#7e3417}
+.notes p{margin-top:9px}
+.meter{height:15px;margin:9px 0;border:2px solid #79532a;border-radius:12px;overflow:hidden;background:#d7b379;box-shadow:inset 0 2px 3px #73421964}
+#fill{display:block;width:0;height:100%;background:linear-gradient(#80ded3,#168786)}
+#estimate{color:#095f68}
+#last{padding-top:9px;border-top:2px dashed #dab078;font-size:15px;font-weight:500;color:#724827}
+#status{min-height:50px;color:#893710;overflow-wrap:anywhere}
+#actions{gap:9px;flex-wrap:wrap;margin-top:10px;min-height:48px}
+footer{color:#fff0c9;padding:13px 6px 0;font-size:15px;font-weight:500;line-height:1.58}
+footer strong{color:#ffe077;margin-right:6px}
+@media(max-width:680px){
+ body{padding:8px;font-size:16px}main{padding:10px 9px}header span{display:none}h1{margin-left:0;font-size:23px}
+ article{display:block}#mat{display:grid;grid-template-columns:40% 60%;justify-items:center;padding:8px 5px;margin:7px}
+ .vista{grid-area:1/1/4/2;height:114px}.seat{width:90px;height:21px;bottom:10px}
+ #sitter,#fallback{width:71px;height:71px;bottom:30px}.sun{width:76px;height:76px}
+ #clock{font-size:35px}.notes{padding:5px 13px 14px}h2{font-size:20px}
+ button{padding:5px 12px}#actions{gap:7px}footer{font-size:14px}
+}

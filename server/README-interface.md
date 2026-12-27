@@ -2215,3 +2215,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/garage/catalog` 的 sprayPaints 给出九色与场次，原收藏的 paints 仍是三色。本人车辆按实例独立记录 paintVersion，旧车缺省为零。访客及比赛快照仅显示颜色。
 - `POST /api/garage/action` 增加 sprayCar。带 owner、server、instanceId、paintId、previousPaintId、version、requestId 和 confirmed。空串恢复原画。确认时检查本人车库、车辆状态、版本和解锁场次。车库更新和原单写入同一事务。
+
+### 旧版打坐（第 688 批）
+
+- `GET /api/kunta/meditation` 核对本人道场的打坐进度与时间。`POST /api/kunta/action` 使用 meditate，mode 可选 start、pause、resume 或 finish。确认本场次、当前版本、站台和本人在场状态后执行。check 仅核对原操作号和当前进度。
+- 只记录当前角色在本人道场的有效时间。停止、断线或换场保存已核实的进度，收功只结算一次。返回实得隐卫经验、余秒和最近一次收功记录。

@@ -146,6 +146,7 @@ export function dojoAction(state,profile,body,{now,uuid,persist,addXp}){
    profile.coins-=coins;wallet=true;state.secretOrders-=orders;dojo.mud-=mud;dojo.unlocked.push(row.id);
    receipt={...receipt,courseId:row.id,cost:{...row.cost}};message='已解锁'+row.name;
   }else if(body.action==='startTraining'){
+   if(state.meditation?.active)fail('MEDITATING','请先在旧版打坐页收功，再开始训练。');
    if(!dojo.unlocked.includes(row.id))fail('TRAINING_LOCKED','请先解锁这个项目');
    if(dojo.active)fail('TRAINING_ACTIVE','已有一项训练，请先完成并领奖');
    dojo.active={id:uuid(),courseId:row.id,startedAt:time,endsAt:time+row.minutes*60000};
