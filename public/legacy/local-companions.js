@@ -308,6 +308,10 @@
     }
   }
   const act=body=>mutate('/api/spirits/action',body);
+  function juneBattle(time=Date.now()+clockOffset){
+    const j=spiritState?.event?.june;
+    return j&&time>=j.start&&time<j.end;
+  }
   function battleHoursText(){
     const event=spiritState?.event;
     return event&&event.end-event.start===10800000?'13:00–16:00':'13:00–17:00';
@@ -325,21 +329,22 @@
     const slot=panel?.querySelector('.trial-hours'),event=spiritState?.event;
     if(!slot||!event)return;
     const t=Date.now()+clockOffset,day=86400000;
-    const elapsed=((t-event.start)%day+day)%day,bonus=event.normal&&elapsed<event.end-event.start;
+    const elapsed=((t-event.start)%day+day)%day,june=juneBattle(t);
+    const bonus=event.normal&&(june||elapsed<event.end-event.start);
     const count=t<event.resetAt?event.remaining:null;
     const current=spiritState?.fight?.status==='active'?spiritState.fight:null;
     const live=current?.trialOrigin?.xpRate;
     const text=current?(live===2?'本局按开战时双倍经验结算':'已有战斗，按开战时规则结算'):
       count===0?'今日奖励已领完 · 08:00 重置':
       !event.normal?'副本不享受双倍经验':
-      (bonus?'双倍经验 · 胜利 30 经验':battleHoursText()+' 双倍经验')+(count===null?'':' · 余 '+count+' 次');
+      (bonus?(june?'本机6.21–27全天双倍 · 30经验':'双倍经验 · 胜利 30 经验'):battleHoursText()+' 双倍经验')+(count===null?'':' · 余 '+count+' 次');
     if(slot.textContent!==text)slot.textContent=text;
     slot.dataset.bonus=String(current?live===2:bonus&&count!==0);
   }
   function eventHours(){
     if(!spiritState?.event)return;
     const badge=make('div','trial-hours');
-    badge.title='北京时间 '+battleHoursText()+' 开始的精灵小屋或试炼场普通试炼，胜利经验由 15 变为 30，盒币不翻倍。每日前 20 场胜利可得奖励，早 8 点重置。副本、教学和切磋不参加。';
+    badge.title=(spiritState.event.june?'本机每年 6 月 21–27 日全天双倍，与日常时段不叠加。':'')+'北京时间 '+battleHoursText()+' 开始的精灵小屋或试炼场普通试炼，胜利经验由 15 变为 30，盒币不翻倍。每日前 20 场胜利可得奖励，早 8 点重置。副本、教学和切磋不参加。';
     panel.append(badge);paintEvent();
   }
   function updateCountdowns(){if(!layer)return;if(kind==='trial'||kind==='growth')paintEvent();const egg=kind==='incubator'?(spiritState?.eggs||[]).find(row=>row.eggId===selectedEgg):null;if(kind==='incubator'&&panel.dataset.readyKey!==(egg?egg.eggId+'/'+String(readyEgg(egg)):'')){renderIncubator();return;}for(const el of panel.querySelectorAll('[data-ready-at]')){const seconds=Math.max(0,Math.ceil((Number(el.dataset.readyAt)-Date.now()-clockOffset)/1000));el.textContent=seconds>=60?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):seconds?seconds+'秒':'已完成';}for(const el of panel.querySelectorAll('[data-unlock-at]'))el.disabled=busy||!!decision||Date.now()+clockOffset<Number(el.dataset.unlockAt);}
@@ -1587,8 +1592,10 @@
     const current=active?.mirror?.key===gate.key&&!gate.won;
     const doubled=gate.xpRate===2;
     if(!context.loot){
-      const caption=current?'本场首胜按开战时'+(doubled?'双倍':'原值')+'结算':battleHoursText()+(field.double?' · 首胜双倍进行中':' · 首胜双倍经验');
-      heading.classList.add('field-hours');heading.dataset.bonus=String(current?doubled:field.double);
+      const caption=current?'本场首胜按开战时'+(doubled?'双倍':'原值')+'结算':
+        field.double&&juneBattle()?(gate.won?'首胜已记录 · 复战无经验':'本机 6.21–27 全天 · 首胜双倍'):battleHoursText()+(field.double?' · 首胜双倍进行中':' · 首胜双倍经验');
+      if(spiritState.event?.june)heading.title='本机每年北京时间 6 月 21–27 日全天，首胜按开战时段结算，最高双倍。寻蛋和复战不加经验。';
+      heading.classList.add('field-hours');heading.dataset.bonus=String(current?doubled:field.double&&!(gate.won&&juneBattle()));
       heading.append(make('small','',caption));
     }
     if(trialReady&&!trialLoading)countdown();
@@ -1621,7 +1628,7 @@
     const element=type=>STARTERS.find(row=>row.egg===type)?.element||'';
     middle.append(make('h3','',gate.number+' 号 · '+gate.name),picture(gate.id,gate.name,'spire-foe'),
       make('p','',element(gate.element)+'系邪恶精灵 · '+element(gate.weak)+'系克制'),
-      make('p',!seek&&doubled&&!gate.rematch?'mirror-double':'',seek?'寻蛋战 · 已胜 '+(gate.hunt?.wins||0)+' 次':gate.rematch?'争霸赛复战 · 只计丝带':gate.won?'已经守住 · 首胜 +'+gate.earnedXp+' 经验'+(doubled?'（双倍）':''):'首胜 +'+gate.xp+' 经验'+(doubled?'（双倍）':'（本地）')));
+      make('p',!seek&&doubled&&!gate.rematch?'mirror-double':'',seek?'寻蛋战 · 已胜 '+(gate.hunt?.wins||0)+' 次':gate.rematch?'争霸赛复战 · 只计丝带':gate.won?'已经守住 · 首胜 +'+gate.earnedXp+' 经验'+(gate.xpEvent==='june'?'（六月双倍）':doubled?'（双倍）':''):'首胜 +'+gate.xp+' 经验'+(doubled?'（双倍）':'（本地）')));
     panel.append(left);
     const toggle=gate.canHunt&&!active;
     const find=toggle?button('field-find field-seek',seek?'返回普通光点':'再战寻蛋',()=>{
@@ -2383,7 +2390,7 @@
     if(fight.mode==='boss'&&fight.status==='active')
       panel.append(make('strong','fight-double',fight.boss?.advantage?'技能克制 × 1.25':'小屋首领挑战'));
     if(fight.trialOrigin?.xpRate===2&&fight.status==='active'&&spiritState?.event?.remaining)
-      panel.append(make('strong','fight-double','胜利经验 × 2'));
+      panel.append(make('strong','fight-double',fight.trialOrigin.xpEvent==='june'?'六月经验 × 2':'胜利经验 × 2'));
     paintSide(player,'player',events);paintSide(fight.enemy,'enemy',events);
     if(events.length&&fightMove==='element')panel.append(make('span','solo-projectile'));
     if(fightOpening){fightOpening=false;versusRibbon(player,fight.enemy);}

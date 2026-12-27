@@ -124,18 +124,37 @@ export function spiritStats(species,level,evolution=0,trait=null){const base=SPI
 }
 export function spiritCatalog(){return {version:1,species:ALL_SPECIES,soloBooks,levelThresholds,rules:SPIRIT_RULES,ruleNotice:'成长、培养费用和战斗数值使用本地重建规则；原版完整公式尚未恢复。'};}
 
-// The August update lists a 13:00–17:00 spirit battle event (except
-// dungeons). The local daily loop and locking the bonus at start are ours.
+// 2012-06-21 活动稿 178336 只确认日期和双倍。按北京时间每年全天重温，
+// 只覆盖本来可获双倍的普通试炼与镜像首胜。日常时段保留给倒计时，提前一天预告切换。
+export function spiritHours(time){
+  const daily=battleHours(time);
+  const year=new Date(time+8*3600000).getUTCFullYear();
+  const start=Date.UTC(year,5,21,-8),end=start+7*86400000;
+  if(time<start-86400000||time>=end)return daily;
+  return {...daily,active:daily.active||time>=start,june:{start,end}};
+}
 export function spiritEvent(time,scene){
-  const normal=scene==='spiritRoom'||scene==='spriteTrial';
-  const {start,end,active}=battleHours(time);
-  return {normal,active:normal&&active,start,end};
+  const normal=scene==='spiritRoom'||scene==='spriteTrial',hours=spiritHours(time);
+  return {...hours,normal,active:normal&&hours.active};
+}
+export function spiritQuote(time,hours=spiritHours(time)){
+  if(hours.active&&hours.june&&time>=hours.june.start&&time<hours.june.end)
+    return {xpRate:2,xpEndsAt:hours.june.end,xpEvent:'june'};
+  return {xpRate:hours.active?2:1,xpEndsAt:hours.end};
+}
+export function spiritRecordedRate(time,origin){
+  // 没有专属标识的历史局仍走原日常时段，兼容只存倍率或当日截止时间的旧记录。
+  if(origin.xpEvent===undefined)return recordedRate(time,origin.xpEndsAt);
+  if(origin.xpEvent!=='june'||!Number.isSafeInteger(time))return null;
+  const quote=spiritQuote(time);
+  return quote.xpEvent==='june'&&origin.xpEndsAt===quote.xpEndsAt?2:null;
 }
 export function trialXp(origin,startedAt){
   // Pre-event starts (including saved LV21 trials) never change rates.
-  if(origin?.xpRate===undefined)return origin?.xpEndsAt===undefined?15:null;
-  const activeRate=recordedRate(startedAt,origin.xpEndsAt);
-  if(!activeRate)return null;
-  const rate=spiritEvent(startedAt,origin.context?.scene).normal?activeRate:1;
+  if(origin?.xpRate===undefined)return origin?.xpEndsAt===undefined&&origin?.xpEvent===undefined?15:null;
+  const normal=spiritEvent(startedAt,origin.context?.scene).normal;
+  const activeRate=spiritRecordedRate(startedAt,origin);
+  if(!activeRate||!normal&&origin.xpEvent!==undefined)return null;
+  const rate=normal?activeRate:1;
   return origin.xpRate===rate?15*rate:null;
 }

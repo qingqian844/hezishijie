@@ -2,7 +2,7 @@ import {randomUUID,randomInt} from 'node:crypto';
 import {inParty,requirePartyRoom,openParty,partyRows,canReplace,replaceFighter,updateParty,partyReward} from './spirit-party.mjs';
 import {ApiError} from './auth.mjs';
 import {personalFollower} from './crystal-ball.mjs';
-import {SPIRIT_RULES as R,ALL_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritEvent,trialXp,spiritForm,spiritStats,WATER_STARTER,followedInstance,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
+import {SPIRIT_RULES as R,ALL_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spiritEvent,spiritQuote,trialXp,spiritForm,spiritStats,WATER_STARTER,followedInstance,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
 import {minoView,minoAction,minoEnemy,settleMino} from './spirit-mino.mjs';
 import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,saveMino} from './spirit-sanctuary.mjs';
 import {mirrorRibbons} from './sports-season.mjs';
@@ -400,7 +400,7 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     if(mode==='trial'&&typeof profile.scene==='string'&&profile.scene&&Number.isSafeInteger(profile.server)&&profile.server>=1&&profile.server<=120){
       if(party)data.fight.party=party;
       const hours=spiritEvent(startedAt,profile.scene);
-      data.fight.trialOrigin={rulesVersion:TRIAL_RESULT_VERSION,...(party&&{party:1}),levelCap:R.maxLevel,context:context(profile),xpRate:hours.active?2:1,xpEndsAt:hours.end};
+      data.fight.trialOrigin={rulesVersion:TRIAL_RESULT_VERSION,...(party&&{party:1}),levelCap:R.maxLevel,context:context(profile),...spiritQuote(startedAt,hours)};
       run('INSERT INTO spirit_trial_starts VALUES(?,?,?,?,?,?,?)',data.fight.fightId,profile.account,row.instanceId,profile.scene,profile.server,data.fight.startedAt,JSON.stringify({origin:data.fight.trialOrigin,fight:data.fight}));
     }
     return data.fight;

@@ -705,6 +705,52 @@ test('四系第二形象：换装取消、确认、图鉴预览、回到原貌�
   }
 });
 
+test('六月精灵 · 试炼页按服务端时钟跨午夜，开战条与活动说明相符',async()=>{
+ const e=await setup({scene:'spiritRoom',server:1,visitOwner:'1000001'});
+ try{
+  await e.born('numbMonkey');e.context.BoxScenes={current:'spiritRoom'};
+  const at=t=>e.advance(Date.parse(t+'+08:00')-e.context.Date.now());
+  at('2012-06-20T23:59:59.999');await e.api.openTrial();
+  const badge=()=>e.get('.trial-hours');
+  assert.match(badge().textContent,/13:00–17:00/);assert.equal(badge().dataset.bonus,'false');
+  e.advance(1);assert.match(badge().textContent,/本机6.21–27全天双倍.*30经验/);
+  assert.match(badge().title,/不叠加/);assert.equal(badge().dataset.bonus,'true');
+  at('2012-06-21T14:00:00');assert.doesNotMatch(badge().textContent,/60 经验/);
+  e.api.close();at('2012-06-27T23:59:59.999');await e.api.openTrial();
+  assert.equal(badge().dataset.bonus,'true');e.advance(1);assert.equal(badge().dataset.bonus,'false');
+  assert.match(badge().textContent,/13:00–17:00/);
+  e.api.close();at('2013-06-21T10:00:00');await e.api.openTrial();
+  e.get('.storage-slot').click();e.label('开始精灵试炼').click();await settle();
+  assert.equal(e.api.state.fight.trialOrigin.xpEvent,'june');
+  assert.equal(e.get('.fight-double').textContent,'六月经验 × 2');
+ }finally{e.api.close();e.db.close();}
+});
+
+test('六月精灵 · 镜像页进出全天时段自动重读，跨日后首胜预告回归日常',async()=>{
+ const e=await setup({scene:'mirrorWetland',server:1});
+ try{
+  await e.born('numbMonkey');
+  e.context.BoxScenes={current:'mirrorWetland',scenes:JSON.parse(fs.readFileSync(path.join(__dirname,'../public/legacy/local-scenes.js'),'utf8').match(/const SCENES = (.*);/)[1])};
+  const at=t=>e.advance(Date.parse(t+'+08:00')-e.context.Date.now());
+  at('2012-06-20T23:59:59.999');await e.api.openMirror('100001',()=>{});
+  assert.match(e.get('.field-tally').textContent,/剩 92/);
+  e.advance(1);await settle();assert.match(e.get('.field-tally').textContent,/剩 184/);
+  assert.match(e.get('.field-hours').textContent,/本机 6.21–27 全天 · 首胜双倍/);
+  assert.match(e.get('.field-hours').title,/寻蛋和复战不加经验/);
+  at('2012-06-28T00:00:00');await settle();
+  assert.match(e.get('.field-tally').textContent,/剩 92/);assert.match(e.get('.field-hours').textContent,/13:00–17:00/);
+  assert.equal(e.get('.field-hours').dataset.bonus,'false');
+  e.api.close();at('2013-06-27T23:59:59.999');await e.api.openMirror('100001',()=>{});
+  e.label('选择镜像精灵 火精灵 LV1').click();e.label('挑战邪恶精灵').click();await settle();
+  e.api.close();e.advance(1);await e.api.openMirror('100001',()=>{});
+  assert.match(e.get('.field-hours').textContent,/按开战时双倍/);assert.match(e.get('.field-tally').textContent,/剩 104/);
+  e.label('继续已有战斗').click();await settle();
+  for(let i=0;i<9&&e.api.state.fight.status==='active';i++){e.label('使用火焰冲击').click();await settle();}
+  e.label('返回镜像光点').click();await settle();
+  assert.match(e.get('.spire-target').textContent,/首胜 \+24 经验（六月双倍）/);
+ }finally{e.api.close();e.db.close();}
+});
+
 test('试炼奖励提示按服务器时间跨入活动，开战后保持加成，到点和关窗不再循环领取',async()=>{
   const e=await setup({scene:'spiritRoom',server:1});await e.born('numbMonkey');
   e.context.BoxScenes={current:'spiritRoom'};

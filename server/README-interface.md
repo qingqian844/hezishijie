@@ -2195,3 +2195,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/honey-story` 读本人当前任务、院子授粉日限、背包蜂蜜和已经确认的三步记录。`POST /api/honey-story/action` 接受 action、step、ticket、requestId、confirmed。enroll 需本人在公共场景，agree 和 finish 还须在盒子广场。
 - honey_story_steps 记录每一步发生时的累计授粉数。按院子成功授粉的累计数减去答应时的累计数计算任务进度。可跨日、换站和换帽。用库存或交易次数不能补任务。核对原单不再写进度。
+
+### 六月精灵战斗经验（第 684 批）
+
+- 沿用 `GET /api/spirits` 和 `POST /api/spirits/action`。临近及处在六月活动时，event.june 给出本机开始和结束时刻。普通试炼开战记录 trialOrigin，镜像首胜开战记录 mirror，活动期内单列 xpEvent 为 june 及对应截止时间。
+- 保留旧局开战时的倍率。客户端只选参战精灵和行动，不提供倍率。普通试炼盒币、每日上限和镜像首胜资格分别核算。
