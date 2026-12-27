@@ -17,6 +17,16 @@ body{position:relative}
 #move{pointer-events:none}#move .moveTop{pointer-events:auto;cursor:pointer}
 #coffee-stair-foreground{position:absolute;left:0;width:1024px;height:645px;z-index:300;pointer-events:none;background:url('/map/coffee.jpg') 0 0/1024px 645px no-repeat;clip-path:path('M0 300 L189 477 L189 486 L181 493 L0 315 Z M31 340 L40 348 L43 411 L34 407 Z M64 371 L74 380 L77 440 L68 435 Z M96 402 L107 413 L110 470 L100 465 Z M128 433 L140 445 L144 503 L132 498 Z M160 462 L173 474 L176 536 L164 531 Z M0 398 L116 522 L116 530 L108 537 L0 414 Z')}
 #coffee-stair-foreground[hidden]{display:none}
+#mapContainer>#coffeeQuiz{
+ position:absolute;left:820px;top:154px;width:147px;height:64px;box-sizing:border-box;
+ display:grid;place-content:center;justify-items:center;z-index:3;transform:rotate(3deg);
+ color:#fff7ce;background:#214d42;border:3px solid #6f3018;border-radius:9px;
+ box-shadow:inset 0 0 0 4px #fbc778,0 3px #502219,0 6px 5px #401c1477;
+ font:bold 17px/22px "PingFang SC","Microsoft YaHei",sans-serif;text-shadow:0 1px #44220b
+}
+#mapContainer>#coffeeQuiz:before{content:"✦  珊珊  ✦";color:#ffcf7c;font-size:14px;line-height:18px;white-space:pre}
+#mapContainer>#coffeeQuiz:after{content:"人物猜猜猜";letter-spacing:2px}
+#mapContainer>#coffeeQuiz:is(:hover,:focus-visible){outline:3px solid #ffeba0;filter:brightness(1.16)}
 .dancing>.moveTop{animation:none}
 .dancing>.moveTop>.box,.dancing>.moveTop>.foot{visibility:hidden!important}
 .native-dance-animation{pointer-events:none}
@@ -30,14 +40,14 @@ body{position:relative}
 #game2 iframe.lesson-menu-open~.close{visibility:hidden}
 /* Leave the last record and the visitor's lower right Return control usable
    when a friend signs in or a level notice arrives during a visit. */
-body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"])) #mapContainer .social-online-toast{
+body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/coffee-quiz.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"])) #mapContainer .social-online-toast{
   left:50%;right:auto;top:auto;bottom:4px;transform:translateX(-50%);display:flex;flex-direction:row;align-items:center;
   width:max-content;max-width:830px;min-height:32px;padding:3px;gap:9px;border-radius:10px;overflow:visible}
-body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"])) .social-online-toast :is(.social-toast-head,.social-toast-foot,.social-toast-text){
+body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/coffee-quiz.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"])) .social-online-toast :is(.social-toast-head,.social-toast-foot,.social-toast-text){
   margin:0;padding:2px 6px;gap:10px;min-height:22px;border-radius:7px;line-height:20px}
-body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"])) .social-online-toast .social-toast-settings{
+body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/coffee-quiz.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"])) .social-online-toast .social-toast-settings{
   position:absolute;right:0;bottom:100%;padding:10px;background:#fffad2;border:2px solid #d39d55;border-radius:8px}
-body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"])) .social-online-toast:after{display:none}
+body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/coffee-quiz.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"])) .social-online-toast:after{display:none}
 /* 合演时队友先后上线，提醒贴在舞台下方，留出右侧的开场、接演和说台词。 */
 body:has(#game2 iframe[src^="canvas/creative-cup.html"]) #mapContainer .social-online-toast{
   left:304px;bottom:0;max-width:550px}

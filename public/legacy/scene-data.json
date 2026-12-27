@@ -778,6 +778,11 @@
         "label": "24点"
       },
       {
+        "id": "coffeeQuiz",
+        "type": 3,
+        "label": "珊珊 · 盒子人物猜猜猜"
+      },
+      {
         "id": "baobaotu",
         "type": 0,
         "label": "抱抱兔"

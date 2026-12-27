@@ -44,6 +44,9 @@ function sheet(event,rows){
 }
 const summary=({note,done,next,turn,...brief})=>brief;
 
+// The coffee quiz reuses only the queue and clue projection, never the November records.
+export {sheet as questionSheet};
+
 export function createWeekends({db,transaction,requireProfile,getLiveActor,now,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS weekend_answers(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,

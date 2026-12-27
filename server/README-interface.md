@@ -2220,3 +2220,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/kunta/meditation` 核对本人道场的打坐进度与时间。`POST /api/kunta/action` 使用 meditate，mode 可选 start、pause、resume 或 finish。确认本场次、当前版本、站台和本人在场状态后执行。check 仅核对原操作号和当前进度。
 - 只记录当前角色在本人道场的有效时间。停止、断线或换场保存已核实的进度，收功只结算一次。返回实得隐卫经验、余秒和最近一次收功记录。
+
+### 咖啡馆人物猜猜猜（第 689 批）
+
+- `GET /api/coffee-quiz` 在咖啡馆一楼读取本人答卷和当前题目。未作答的后续题目、未猜中的答案和解说不返回。
+- `POST /api/coffee-quiz/answer` 核对玩家、场景、站台、轮次、题号、选择、作答票、请求编号和确认。只能回答当前题，已试的答案不能重选。已有记录可跨站读回，重新登录后须用新票答下一轮。

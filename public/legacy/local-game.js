@@ -615,7 +615,7 @@
   function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');const child=frame?.contentWindow;
     for(const name of ['BoxYinweiDuels','BoxAuthKunta','BoxDojo','BoxDojoTasks','BoxSparring','BoxRing','BoxTowerBattle','BoxExpedition',
       'BoxHunt','BoxCamp','BoxSaga','BoxBhcatch','BoxAlchemy','BoxOasis','BoxCharge',
-      'BoxCreativeCup','BoxWeekends','BoxStationBuzz','BoxGuideDesk','BoxDragonContest','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
+      'BoxCreativeCup','BoxWeekends','BoxCoffeeQuiz','BoxStationBuzz','BoxGuideDesk','BoxDragonContest','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
     window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();window.BoxSocial?.dismissTowerLevel?.();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/records.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
@@ -3917,6 +3917,7 @@
     if(id==='captainMino'&&scene==='nongshe')return openCaptain('mino');
     if(id==='mirageSpinach'&&scene==='9')return openMirage('cave');
     if(id==='mirageLook'&&scene==='mouth')return openMirage('lens');
+    if(id==='coffeeQuiz'&&scene==='coffee'){stop();return openYinweiFrame('canvas/coffee-quiz.html?v=video-689','珊珊 · 盒子人物猜猜猜','coffee');}
     if(id==='summerSpinach'&&scene==='coffee')return openSummer('spinach');
     if(id==='summerRings'&&scene==='spaceStation')return openSummer('rings');
     if(id==='summerPail'&&scene==='factory')return openSummer('pail');

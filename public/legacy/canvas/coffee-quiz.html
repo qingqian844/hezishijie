@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>珊珊 · 盒子人物猜猜猜</title>
+  <link rel="stylesheet" href="coffee-quiz.css?v=video-689">
+  <script defer src="coffee-quiz.js?v=video-689"></script>
+</head>
+<body>
+  <main>
+    <aside>
+      <div class="saucer" aria-hidden="true"><span>?</span></div>
+      <h1>盒子人物猜猜猜</h1>
+      <p class="host">辅导员 · 珊珊</p>
+      <div class="notice">
+        <b>当年的有奖活动</b>
+        <p>12 号站台 · 13:20</p>
+        <p>咖啡馆一楼</p>
+        <small>具体日期和奖品未详</small>
+      </div>
+      <p class="local"><b>本机各站随时重温</b><br>自编六题，每题三选一<br>只存答卷，不发奖品</p>
+      <button id="leave" type="button">回到咖啡馆</button>
+    </aside>
+    <section aria-label="珊珊的题卡">
+      <header>
+        <h2 id="page">咖啡馆一楼</h2>
+        <div id="stamps" aria-label="答题进度" role="group"></div>
+      </header>
+      <div id="card" tabindex="-1" aria-live="polite">正在取出题卡……</div>
+      <footer><div id="actions"></div><p id="status" role="status"></p></footer>
+    </section>
+  </main>
+</body>
+</html>
