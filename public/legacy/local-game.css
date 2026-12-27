@@ -218,6 +218,16 @@ body:has(#game2 iframe[src^="canvas/creative-cup.html"]) #mapContainer .social-o
 #mapContainer #xiaoniu>.npcSceneName{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);margin:0;color:#2346a8;font-size:13px;white-space:nowrap;text-shadow:0 1px #fff,1px 0 #fff,-1px 0 #fff;pointer-events:none}
 #mapContainer #xiaoniu:focus-visible{outline:2px solid #fff99c;outline-offset:3px;border-radius:8px}
 #dialog[aria-label="小妞"]>.npcPhoto{background-position:0 50%;background-size:200% 100%}
+/* 阿瓜的四项选择共用对话框下方的空白，横屏也能点整行。 */
+#dialog[aria-label="阿瓜"]{top:450px}
+#dialog[aria-label="阿瓜"]:not(.guard-talk) > [class^="event"][role="button"]{
+  top:-164px;min-width:116px;min-height:48px;line-height:48px;
+  margin-right:12px;text-align:center;font-size:19px;cursor:pointer;
+  text-underline-offset:3px;border-radius:12px;touch-action:manipulation
+}
+#dialog[aria-label="阿瓜"] > [class^="event"]:is(:hover,:focus-visible){
+  background:#ffe999;outline:2px solid #a45e18;outline-offset:-2px
+}
 /* 密道口：窄名条、信纸和右下方的回复，保留左侧的使命簿捷径。 */
 #dialog.guard-talk{
   top:464px;left:8px;margin:0;width:1008px;height:174px;box-sizing:border-box;

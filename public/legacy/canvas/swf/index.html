@@ -6,5 +6,18 @@
 <script>const numericScoreBridge=new URLSearchParams(location.search).get('game')==='dumplings';window.RufflePlayer={config:{autoplay:'on',unmuteOverlay:'hidden',publicPath:'../../script/ruffle/',polyfills:false,splashScreen:false,contextMenu:'off',allowScriptAccess:false,allowNetworking:numericScoreBridge?'all':'none',openUrlMode:numericScoreBridge?'allow':'deny',warnOnUnsupportedContent:false}};</script>
 <script src="../../script/ruffle/ruffle.js"></script></head><body><div id="stage"></div><div id="error">小游戏暂时无法载入<br><button id="retry">重新载入</button></div>
 <script>
-(function(){const names={dumplings:'接包子（怀旧版）',capmatching:'盒子连连看',mailhelper:'邮局小帮手',frogjump:'蛤蟆跳绳'};const name=new URLSearchParams(location.search).get('game');if(!names[name]){document.getElementById('error').style.display='block';return;}document.title=names[name];const player=RufflePlayer.newest().createPlayer();document.getElementById('stage').appendChild(player);player.ruffle().load({url:'assets/'+name+'.swf'+(name==='mailhelper'?'?v=video-117':''),autoplay:'on',logLevel:name==='mailhelper'?'info':'error',preferredRenderer:name==='mailhelper'?'canvas':'wgpu-webgl'}).then(()=>{if(name==='mailhelper')window.BoxMailRound.bind(player.ruffle());}).catch(()=>document.getElementById('error').style.display='block');document.getElementById('retry').onclick=()=>location.reload();window.addEventListener('keydown',e=>{if(e.key==='Escape')parent.postMessage({type:'box-world-close-game'},location.origin)});})();
-</script></body></html>
+(function(){const names={dumplings:'接包子（怀旧版）',capmatching:'盒子连连看',mailhelper:'邮局小帮手',frogjump:'蛤蟆跳绳'};const name=new URLSearchParams(location.search).get('game');if(!names[name]){document.getElementById('error').style.display='block';return;}document.title=names[name];const player=RufflePlayer.newest().createPlayer();document.getElementById('stage').appendChild(player);player.ruffle().load({url:'assets/'+name+'.swf'+(name==='mailhelper'?'?v=video-117':''),autoplay:'on',logLevel:name==='mailhelper'?'info':'error',preferredRenderer:name==='mailhelper'||name==='frogjump'?'canvas':'wgpu-webgl'}).then(()=>{if(name==='mailhelper')window.BoxMailRound.bind(player.ruffle());}).catch(()=>document.getElementById('error').style.display='block');document.getElementById('retry').onclick=()=>location.reload();window.addEventListener('keydown',e=>{if(e.key==='Escape')parent.postMessage({type:'box-world-close-game'},location.origin)});})();
+</script>
+<style>
+#jumpPad{
+  position:absolute;right:10px;bottom:26px;width:100px;height:100px;
+  background:linear-gradient(#d2f47b,#8dd442 57%,#5abb44);
+  border:5px solid #fff;border-radius:50%;box-shadow:0 6px #25763a,0 8px 6px #165d6030;
+  color:#124e28;text-shadow:0 2px #e6fbaf;font:900 37px "PingFang SC","Microsoft YaHei",sans-serif;
+  user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer
+}
+#jumpPad:focus-visible{outline:4px solid #046990}
+#jumpPad.pressed{transform:translateY(4px);box-shadow:0 2px #25763a}
+</style>
+<script src="frogjump-touch.js?v=video-672"></script>
+</body></html>

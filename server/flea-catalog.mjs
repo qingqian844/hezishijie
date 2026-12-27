@@ -5,6 +5,7 @@ import {growthItem} from './growth-store.mjs';
 import {pearlItem,pearlIcon} from './pearl-store.mjs';
 import {magicItem} from './magic-catalog.mjs';
 import {isRental} from './quay.mjs';
+import {isLoanRope} from './jump-rope.mjs';
 import {CATALOG} from './catalog.mjs';
 import {DREAM_WINGS} from './dream-catalog.mjs';
 import {CRAFT_RECIPES} from './craft-catalog.mjs';
@@ -19,6 +20,7 @@ const safeText=value=>typeof value==='string'&&value.length>0&&value.length<=120
 const iconCache=new Map();
 function existingIcon(category,itemId,cap,furniture){const key=category+':'+itemId;if(iconCache.has(key))return iconCache.get(key);const ids=[itemId,...(cap?.aliases||[]),...(itemId==='n95'?['N95']:[])],paths=category==='items'?ids.flatMap(id=>['/legacy/UI/item/'+id+'.png','/legacy/UI/magicProps/'+id+'.png']):category==='furniture'?(furniture?.image?[furniture.image]:[]):ids.flatMap(id=>['/legacy/canvas/mall/assets/wear/'+id+'.png','/legacy/canvas/mall/assets/wear/'+id+'.svg','/legacy/canvas/mall/assets/wear/transport/'+id+'-v1.png','/legacy/canvas/mall/assets/wear/custom/'+id+'/s.png']);const icon=paths.find(path=>existsSync(new URL('../public'+path,import.meta.url)))??null;iconCache.set(key,icon);return icon;}
 export function fleaItemDescriptor(category,row){
+ if(category==='items'&&isLoanRope(row))return null;
  if(category==='furniture'&&/^1431[789]$/.test(String(row?.[0])))return null;
  if((category==='items'&&row?.[1]==='yellowStar')||(category==='caps'&&['star-rain-v1','lemon-gift-v1','achievement-v1','summer-stars-v1','station-tree-v1','thanks-v1'].includes(row?.[4])))return null;
  if(category==='items'&&['12013','12124','12044','12052','12053','12067','16012','16023','16024','12137','16025'].includes(String(row?.[1])))return null;

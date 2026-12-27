@@ -815,6 +815,57 @@ test('地瓜第三项领纪念家具，保留新年送祝福；双击只进一�
   assert.equal(frame(e)?.src,'canvas/gala/index.html?v=video-596');
 });
 
+function atWetland(){
+  const e=environment();e.ctx.BoxSocial.owner=null;
+  e.ctx.BoxScenes.scenes['7']=scenes['7'];e.ctx.BoxScenes.load('7');
+  e.adoptReal(savedProfile(e,{scene:'7',visitOwner:''}));
+  Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'7',server:e.profile().server}});
+  e.open('frogJump',scenes['7'].dialogues[0]);return e;
+}
+test('阿瓜 · 跳绳和青蛙公主保留在前两项，借还只开湿地窗口，不替玩家借出',async()=>{
+  const e=atWetland();
+  assert.deepEqual([1,2,3,4].map(i=>e.control('event'+i).textContent),['蛤蟆跳绳','青蛙公主','借还跳绳','踢足球']);
+  const borrow=e.control('event3');borrow.click();borrow.onclick();
+  assert.deepEqual(e.transport.map(r=>r.path),['/api/session']);
+  e.ack(0,{profile:e.profile()});await flush();
+  assert.match(frame(e)?.src,/^canvas\/jump-rope\/index\.html\?v=video-\d+$/);
+  assert.equal(e.transport.length,1);
+  const old=atWetland();old.control('event1').click();old.prompts[0].resolve(true);await flush();
+  assert.equal(frame(old)?.src,'canvas/swf/index.html?game=frogjump');
+  assert.equal(old.transport.length,0);
+});
+test('阿瓜 · 足球仍按原入口确认和同步，取消、离开湿地或换站不能继续',async()=>{
+  for(const step of ['go','cancel','leave','station']){
+    const e=atWetland(),action=e.control('event4');action.click();action.onclick();
+    assert.equal(e.prompts.length,1);assert.match(e.prompts[0].options.text,/组队.*单人陪练/);
+    if(step==='leave')e.ctx.BoxScenes.load('baozipu');
+    if(step==='station')e.adoptReal(savedProfile(e,{server:e.profile().server+1}));
+    e.prompts[0].resolve(step!=='cancel');await flush();
+    if(step==='go'){
+      assert.equal(e.transport[0].path,'/api/session');e.ack(0,{profile:e.profile()});await flush();
+      assert.equal(frame(e)?.src,'canvas/soccer/index.html?v=video-208');
+    }else{assert.equal(frame(e),null);assert.equal(e.transport.length,0);}
+  }
+});
+test('阿瓜 · 背包跳绳先到湿地并等入场，不把点开当获胜，途中换站即取消',async()=>{
+  for(const cancel of [false,true]){
+    const e=environment(),api=e.ctx.BoxScenes;
+    e.ctx.BoxSocial.owner=null;api.scenes['7']=scenes['7'];
+    const load=api.load.bind(api);let trip;
+    api.load=(room,opt)=>{trip={room,opt};return true;};
+    e.ctx.BoxGame.visitRope();assert.equal(trip.room,'7');assert.equal(frame(e),null);assert.equal(e.transport.length,0);
+    if(cancel)e.adoptReal(savedProfile(e,{server:e.profile().server+1}));
+    assert.equal(trip.opt.beforeCommit(),!cancel);
+    if(cancel)continue;
+    load('7');e.adoptReal(savedProfile(e,{scene:'7',visitOwner:''}));
+    Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'7',server:e.profile().server}});
+    trip.opt.onReady();assert.equal(frame(e),null);assert.equal(e.transport[0].path,'/api/session');
+    e.ack(0,{profile:e.profile()});await flush();
+    assert.equal(frame(e)?.src,'canvas/swf/index.html?game=frogjump');
+    assert.equal(e.transport.length,1);
+  }
+});
+
 test('阿瓜的号召及雷老虎的传雷约定不覆盖原场景操作',async()=>{
   for(const [scene,id,label,stop] of [['7','frogJump','蛤蟆跳绳','agua'],['boomzone','leiTiger','我知道了','tiger']]){
     const e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);

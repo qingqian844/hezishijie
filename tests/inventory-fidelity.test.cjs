@@ -284,6 +284,53 @@ test('七种绿洲旧货位于普通道具页，背包保留数量、独立图�
   assert.equal(new Set(positions).size,7);
 });
 
+test('跳绳 · 自有数字编号和本机借绳合并预览，确认后才去湿地，不改原始行',async()=>{
+  const old=['跳绳',12004,3],loan=['跳绳','12004',3,1,'agua-rope-v1','loan_123456789'];
+  for(const items of [[old],[loan],[old,loan]]){
+    const e=setup({items}),copy=structuredClone(items),opened=[];
+    e.context.BoxGame={visitRope:()=>opened.push('jump')};
+    await settle();e.categories[2].click();e.tabs[2].click();
+    const rows=e.nodes.get('#bpList').children;
+    assert.equal(rows.length,1);assert.equal(count(rows[0]),String(items.length));
+    assert.equal(rows[0].children[0].src,'UI/item/agua-rope.svg');
+    assert.match(rows[0].children[2].children[1].textContent,items.includes(loan)?/含阿瓜借出的跳绳/:/自己的跳绳/);
+    e.responses.push(false);rows[0].click();await settle();
+    assert.equal(e.prompts.at(-1).buttons[1],'到湿地跳绳');assert.deepEqual(opened,[]);
+    e.responses.push(true);rows[0].click();await settle();assert.deepEqual(opened,['jump']);
+    e.tabs[1].click();assert.equal(e.nodes.get('#bpList').children.length,0);assert.deepEqual(items,copy);
+  }
+});
+test('跳绳 · 确认中关包、换站、切号或道具已归还，均不传送',async()=>{
+  for(const how of ['hide','station','account','gone']){
+    const e=setup({items:[['跳绳','12004',3]]},{hat:'default'},false,{server:1,account:'1000001'});
+    let finish,opened=0;e.context.BoxGame={visitRope:()=>opened++};
+    e.context.swal=()=>new Promise(resolve=>{finish=resolve;});
+    await settle();e.categories[2].click();e.tabs[2].click();
+    e.nodes.get('#bpList').children[0].click();await settle();
+    if(how==='hide')e.nodes.get('#backpackPic').hidden=true;
+    if(how==='station')e.state.server++;
+    if(how==='account')e.state.account='1000002';
+    if(how==='gone')e.state.inventory.items=[];
+    finish(true);await settle();assert.equal(opened,0,how);
+  }
+});
+test('普通道具入口 · 对照各自旧方法和原参数，未知编号不能决定方法名',async()=>{
+  const rows=[
+    ['12044','openCrystalBall'],['12053','openCharge'],['12139','openBeeKing','12139'],['12108','openBeeKing','12108'],
+    ['16029','openBeeKing','16029'],['12102','openEnergy','12102'],['16025','openEnergy','16025'],['12137','openMedals'],
+    ['12124','openMariana','bag'],['12013','openBlessings','bag'],['12067','openKuntaClub'],['16024','openWhisper'],
+    ['16023','openCandy'],['16012','openRedRun'],['yellowStar','visitStarRain'],['12073','openIsland','12073'],
+    ['12040','openPearls'],['12052','openGrowth','card'],['16016','openGrowth','16016']
+  ];
+  for(const [id,key,...args] of rows){
+    const e=setup({items:[['道具',id,3,1],['未知','constructor',3]]}),calls=[];
+    e.context.BoxGame={[key]:(...params)=>calls.push(params),constructor:()=>calls.push('x')};
+    await settle();e.categories[2].click();e.tabs[2].click();
+    for(const btn of e.nodes.get('#bpList').children){e.responses.push(true);btn.click();await settle();}
+    assert.deepEqual(calls,[args],id);
+  }
+});
+
 test('小车充电卡在普通道具，和魔法充电球分列',async()=>{
   const e=setup({items:[['充电卡','12053',3],['充电卡','12053',3],['充电球','chargeOrb',3,4]]});
   await settle();e.categories[2].click();e.tabs[2].click();

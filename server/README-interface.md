@@ -2157,3 +2157,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/home/inbox?summary=1` 统计本人全箱来礼和未读。去掉 summary 后返回最近一百封，传 before 继续翻页。未读不受页码影响。每封来件带有可否回赠和已回赠时间。
 - `POST /api/home/inbox/read` 只提交来件 id，重复确认保留原时间。家具送达就已入仓，确认不会再加一次。
 - `POST /api/home/gift` 新增 returnGift。带来件 replyTo、收件人 recipient、itemId、quantity、message、confirmed、requestId、scene、server。需在自己的院子或格子屋确认，核对双方好友关系、原送礼人、来件已读、库存与容量。同一封来礼只关联一单，按原单重试不重发。普通送礼仍独立。
+
+### 阿瓜借绳（第 672 批）
+
+- `GET /api/jump-rope` 在湿地读取本人背包、已有跳绳、借据和本次确认票。打开、刷新和取消均不借绳。
+- `POST /api/jump-rope/action` 按 borrow 或 return 提交 action、scene、server、ticket、loanId、requestId 和 confirmed。借绳出具借据，归还时须与借据对应。核对当前站点、背包容量和物品，回单与背包同一事务。用同一单核对旧回信时附当前状态。
+- 借绳标记只对借出的物品生效，自有跳绳保留。没有计时扣费、胜负回调或开窗奖励。
