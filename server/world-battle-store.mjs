@@ -17,7 +17,7 @@ const actions={
  'basket-claim':['scene','server','weapon'],'ammo-pick':['scene','server','weapon','bucket','spot'],
  'saolei-join':['suit'],'saolei-leave':[],'saolei-pass':['roundId','target'],'saolei-pick':['dropId'],'saolei-fruit':['fruit','target']
 };
-export function createWorldBattleStore({sagaRound,pandaHunt,getLiveActor,canEnterTeamDen=()=>false,db,one,run,transaction,now=Date.now,requireProfile,persist,getPresence=()=>null,isAccountAllowed=()=>true,isOtherCombatBusy=()=>false,isDeploymentDraining=()=>false,onCommitted=()=>{}}={}){
+export function createWorldBattleStore({sagaRound,pandaHunt,recordSealHit,getLiveActor,canEnterTeamDen=()=>false,db,one,run,transaction,now=Date.now,requireProfile,persist,getPresence=()=>null,isAccountAllowed=()=>true,isOtherCombatBusy=()=>false,isDeploymentDraining=()=>false,onCommitted=()=>{}}={}){
  if(!db||!one||!run||!transaction||!requireProfile||!persist)throw new TypeError('World battles require transactional account storage');
  if(typeof isDeploymentDraining!=='function'||isDeploymentDraining.constructor.name==='AsyncFunction')throw new TypeError('World battle drain state must be synchronous');
  const draining=context=>context?.draining===true||isDeploymentDraining()===true;
@@ -383,6 +383,7 @@ export function createWorldBattleStore({sagaRound,pandaHunt,getLiveActor,canEnte
      Object.assign(detail,{damage,bossId:b.id,weapon});
      if(automatic)Object.assign(detail,{requestId:body.requestId,auto:true,phase});
      if(aimed)Object.assign(detail,{requestId:body.requestId,aimPhase:phase,healed});
+     if(damage>0&&inDen(p.scene)&&p.demonSeal?.step===21)recordSealHit?.(p,t);
      if(damage>0)sagaRound?.(account,'mosquito',p.server,p.scene,b.id);
      if(b.hp===0){
       b.state='defeated';delete b.gas;b.finishedAt=t;b.restUntil=t+R.boss.restMs;b.awards={};b.stones={};

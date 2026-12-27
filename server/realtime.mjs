@@ -37,6 +37,14 @@ export function nextRanchVisit(previous,{scene,server}){
   return previous.scene==='5'?randomUUID():null;
 }
 
+// 羊皮卷和冰淇淋看实际换场，安第一盏灯要从恐龙丛林登上龙嘴。
+export function nextSealVisit(previous,{scene,server}){
+  if(!previous.room||previous.server!==server||!['dinosaur','2','mouth'].includes(scene))return null;
+  if(previous.scene===scene)return previous.sealVisit??null;
+  if(scene==='mouth'&&previous.scene!=='forest')return null;
+  return randomUUID();
+}
+
 /** Attach cookie-authenticated /ws rooms to the same HTTP server as the API.
  * Public packet identity always comes from resolveSession(), never client JSON.
  * store may expose on/off('sessionInvalidated', sessionId) for instant logout;
@@ -219,7 +227,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   // HTTP combat gates must inspect the authenticated connection's accepted
   // pose, never a client-supplied HTTP field or a stale persisted position.
   // Keep this read synchronous so its caller can use it in a SQLite transaction.
-  function getLiveActor(account,{sessionId,still=false,feet=false,ranch=false}={}){
+  function getLiveActor(account,{sessionId,still=false,feet=false,ranch=false,seal=false}={}){
     if(disposed)return null;
     const c=accounts.get(String(account));
     if(!c||c.removed||!c.room||c.ws.readyState!==WebSocket.OPEN||!rooms.get(c.room)?.has(c)||sessionId!==undefined&&sessionId!==c.sessionId)return null;
@@ -230,6 +238,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     }catch{return null;}
     // Private identity for uninterrupted rest. Never serialize this on the wire.
     return {...(feet?{feet:{x:c.x+25,y:c.y+65}}:{}),
+      ...(seal&&c.sealVisit?{sealVisit:c.sealVisit}:{}),
       ...(ranch&&c.scene==='ranch'?{ranchVisit:c.ranchVisit}:{}),
       ...(still&&c.scene==='dinosaur'&&!c.moving?{still:c.still??={}}:{}),
       server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',teamId:teamScene(c.scene)?c.teamId:null,moving:!!c.moving,pose:pose(c),...(spiritPairs.busy(c)?{spiritInteraction:true}:{})};
@@ -634,6 +643,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         }
         const fromTeamDen=m.scene==='tang'&&origin?.scene==='hmos';
         c.ranchVisit=nextRanchVisit(c,m);
+        c.sealVisit=nextSealVisit(c,m);
         const first=!c.hasJoined;leave(c);c.server=m.server;c.scene=m.scene;c.owner=owner;c.teamId=teamId;c.positionHandoff=null;
         const stored=c.profile?.position||c.profile;
         const storedOwner=PRIVATE.has(m.scene)?String(stored?.visitOwner||c.account):'';

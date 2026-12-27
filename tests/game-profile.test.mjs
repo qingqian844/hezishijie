@@ -481,6 +481,29 @@ function sagaRoute(source='canvas/yinwei/saga.html?v=video-233',room='ranch',rul
   origin,source:frame.contentWindow,data:{type:'box-world:journey-go',rule,destination,target:{...actor,...patch}},...overrides}));
  return {e,scope,frame,send};
 }
+test('封印恶魔蛋 · 手记只引向当前场景的原门，过期、错站或别的页面不能开门',async()=>{
+  const url='canvas/demon-seal/index.html?v=video-682';
+  for(const [room,id] of [['dinosaur','dinosaurO'],['mouth','dragonMouthO'],['forest','forestO'],
+    ['ditch','mosGate'],['volcano','mosLava'],['8','ditch']]){
+    const {e,scope,frame,send}=sagaRoute(url,room,'demon-seal');let opened=0;
+    if(room==='8')e.adopt({...e.serverProfile,scene:room,outfit:{hat:'10033'},inventory:{caps:[['10033']]}});
+    e.node('#'+id).click=()=>opened++;
+    e.ctx.BoxOnline.ensureSceneProfile=async()=>{};
+    for(const wrong of [{account:'x'},{scene:'home'},{server:20}])send('gate',wrong);
+    send('gate',{},{origin:'null'});send('gate',{},{source:{}});send('mos01');send('dinosaur');send('constructor');
+    assert.equal(scope.frame(),frame);assert.equal(opened,0);
+    send('gate');send('gate');await flush();
+    assert.equal(scope.frame(),null);assert.equal(opened,1,room);assert.equal(e.requests.length,0);
+  }
+  for(const [file,room] of [[url,'1'],['canvas/caterpillar/index.html?v=video-681','ditch'],[url+'#x','volcano']]){
+    const {scope,frame,send}=sagaRoute(file,room,'demon-seal');send('gate');assert.equal(scope.frame(),frame);
+  }
+  const {e,send}=sagaRoute(url,'ditch','demon-seal');let resume,opened=0;
+  e.node('#mosGate').click=()=>opened++;
+  e.ctx.BoxOnline.ensureSceneProfile=()=>new Promise(done=>{resume=done;});
+  send('gate');e.ctx.BoxOnline.sceneEpoch=99;resume();await flush();assert.equal(opened,0);
+});
+
 test('三国体验 · 只接受本人当前任务卷发出的导航，不替玩家开战或完成任务',async()=>{
  const {frame,send,e,scope}=sagaRoute();
  for(const wrong of [{server:1},{account:'10002'},{scene:'1'}])send('desert',wrong);

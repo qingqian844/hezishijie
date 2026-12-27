@@ -394,8 +394,10 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(rows(e).length,8);assert.equal(e.button('上一页剧情').disabled,true);
   const more=e.button('下一页剧情');assert.equal(more.disabled,false);
   first.emit('keydown',{key:'End'});
+  assert.equal(e.context.document.activeElement,e.button('封印恶魔蛋'));
+  assert.equal(rows(e).length,2);assert.equal(e.button('下一页剧情').disabled,true);
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('爱美的毛毛虫'));
-  assert.equal(rows(e).length,1);assert.equal(e.button('下一页剧情').disabled,true);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('黑白的盒子世界'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});

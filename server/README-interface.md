@@ -2185,3 +2185,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/caterpillar` 读本人两章进度、当前场景和书签。`POST /api/caterpillar/action` 按 action、step、ticket、requestId、confirmed 核对所在场景及进度。采叶另认本次进入牧场的记录，刷新或换站不会多给。
 - buy 另传 currency 为 coins、price 为 50、balance 为本人确认的余额。余额变化需重新确认。扣款和 caterpillar_steps 在同一事务写入，原请求核对可取回买镜前后余额。回顾只读。
+
+### 封印恶魔蛋（第 682 批）
+
+- `GET /api/demon-seal` 查询本人两章进度、所持任务物、书签和已确认的编号洞命中。`POST /api/demon-seal/action` 只收 action、step、ticket、requestId、confirmed。地点、进场、数量和命中由服务端核定。
+- demon_seal_steps 逐步写收据。羊皮卷、龙嘴、冰淇淋各认本次入场，换站或刷新不增加次数。demon_seal_hits 只记本人已答应作作后在编号洞打出的有效伤害。无需打倒巨蚊兽。书签可回顾，结局不产生新奖励。

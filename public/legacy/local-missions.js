@@ -572,7 +572,10 @@
         cater>=7&&cater<12?'从小庄进牧场 · 树叶 '+(cater-7)+'/5':
           ['歌舞城找咪咪','城东找毛毛虫','去魔法树屋','龙嘴采花','树屋交花','树屋问做窝','小庄找克拉妈妈'][cater]||
           ['树屋交树叶','去小庄看毛毛虫','商城找淘店长','小庄送镜子','已完成 · 回顾两章'][cater-12],
-        cater>=15?'镜款已付 · 回顾不再扣费':'本机买镜需 50 盒币 · 购买前确认']
+        cater>=15?'镜款已付 · 回顾不再扣费':'本机买镜需 50 盒币 · 购买前确认'],
+      ['seal','封印恶魔蛋','openSeal','canvas/demon-seal/lamp.svg',
+        '找回九张羊皮卷，点亮五盏笑脸灯，再带它们去封印恶魔蛋。',
+        '两章手记 · '+(liveProfile().demonSeal?.step??0)+'/31','故事道具只记在手册里']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -734,7 +737,7 @@
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
     if(['openMariana','openReporters','openSummer','openMirage','openCaptain','openPearlBook','openGalaxyBook','openGlass','openBeanStory','openHomework',
-        'openTeachersDay','openHorn','openSprintFive','openPandaEggs','openCrater','openPlank','openBuzz','openFrog','openDuanwu','openHelpDesk','openColour','openCaterpillar'].some(key=>root.BoxGame?.[key])){
+        'openTeachersDay','openHorn','openSprintFive','openPandaEggs','openCrater','openPlank','openBuzz','openFrog','openDuanwu','openHelpDesk','openColour','openCaterpillar','openSeal'].some(key=>root.BoxGame?.[key])){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();
