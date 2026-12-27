@@ -12,6 +12,12 @@ function fixture(guest=false,server){
   const intervals=new Set(),sync=[],adopts=[];
   c.AbortController=AbortController;c.setInterval=fn=>{intervals.add(fn);return fn;};c.clearInterval=fn=>intervals.delete(fn);
   doc.getElementById=id=>h.get('#'+id);
+  let tabChange;
+  const onDocument=doc.addEventListener;
+  doc.addEventListener=(event,fn)=>{
+    if(event==='visibilitychange')tabChange=fn;
+    onDocument(event,fn);
+  };
   const create=doc.createElement;
   doc.createElement=tag=>{
     const el=create(tag);el.classList.contains=name=>el.className.split(/\s+/).includes(name);el.style.setProperty=(k,v)=>{el.style[k]=v;};return el;
@@ -28,7 +34,7 @@ function fixture(guest=false,server){
     const timer=[...h.timers].find(([,t])=>t.delay===delay);
     assert.ok(timer,'Missing timer '+delay);h.timers.delete(timer[0]);timer[1].fn();await settle();
   };
-  return {...h,c,viewer,account,owner,yard,intervals,sync,adopts,ack,fire,tick,
+  return {...h,c,viewer,account,owner,yard,intervals,sync,adopts,ack,fire,tick,tabChange,
     select:s=>doc.body.querySelectorAll(s),posts:()=>h.requests.flatMap(r=>r.options.body?[r.options.body.action]:[])};
 }
 
@@ -118,6 +124,188 @@ const hit=(e,label)=>{
   const el=e.get('.yr-window').querySelectorAll('button').find(item=>item.textContent===label);
   assert.ok(el,label);el.click();return el;
 };
+function blueGarden(level=2,self={}){
+  return {...flower(level,self),blue:true};
+}
+function petalSupport(e){
+  const doc=e.c.document;
+  doc.createElementNS=(ns,tag)=>{
+    assert.equal(ns,'http://www.w3.org/2000/svg');return doc.createElement(tag);
+  };
+}
+test('蓝色花儿 · 五级沿用原图，只给花冠调色，标签、攻略和预览一致',async()=>{
+  for(let level=1;level<=5;level++){
+    const e=fixture(false,1);petalSupport(e);
+    await e.ack(0,{yard:{garden:blueGarden(level,{fruit:3})}});
+    const tip=e.get('.yt-flower');
+    assert.equal(tip.getAttribute('aria-label'),'蓝色花儿 LV '+level);
+    assert.ok(e.get('.yr-blossom').style.backgroundImage.endsWith('hua_'+level+'.png)'));
+    assert.equal(e.get('.yr-blossom').style.filter,'url(#yardBluePetals)');
+    assert.equal(e.get('.yr-fruit').textContent,'3');assert.equal(e.get('.yr-fruit').style.filter,undefined);
+    assert.equal(e.select('filter').length,1);
+    assert.equal(e.get('filter').getAttribute('id'),'yardBluePetals');
+    assert.equal(e.select('feComposite').at(-1).getAttribute('operator'),'atop');
+    tip.click();const pane=e.get('.yr-flower-summary'),img=pane.querySelector('img');
+    assert.equal(img.style.filter,e.get('.yr-blossom').style.filter);
+    assert.ok(img.src.endsWith('hua_'+level+'.png'));assert.match(img.alt,/本机调色/);
+    assert.match(pane.textContent,/每次结 2 颗/);
+    assert.match(e.get('.yr-window').textContent,/可摘果实 3 颗/);hit(e,'小花攻略');
+    const stages=e.get('.yr-stages').querySelectorAll('img');assert.equal(stages.length,6);
+    assert.ok(stages[0].src.endsWith('hua_0.png'));assert.equal(stages[0].style.filter,undefined);
+    assert.equal(stages.filter(img=>!!img.style.filter).length,5);
+    assert.match(e.get('.yr-rule').textContent,/房主的密使体验/);
+    e.fire('pagehide');assert.equal(e.get('filter'),null);assert.deepEqual(e.posts(),[]);
+  }
+});
+test('蓝色花儿 · 花苞、旧回包、无效标记都保留普通显示，未支持滤镜仍可读文字',async()=>{
+  for(const garden of [blueGarden(0),flower(1),{...flower(1),blue:false},{...flower(1),blue:'true'}]){
+    const e=fixture(true);petalSupport(e);
+    e.profile.dreamTrial={active:true};await e.ack(0,{yard:{garden}});
+    assert.equal(e.get('.yr-blue'),null);assert.equal(e.get('filter'),null);
+    e.get('.yt-flower').click();
+    assert.equal(e.get('.yr-dew'),null);
+    if(garden.level)assert.match(e.get('.yr-flower-card').textContent,/普通花 · 每次结 1 颗/);
+    else assert.ok(e.get('.yr-bud'));
+    assert.deepEqual(e.posts(),[]);
+  }
+  const e=fixture();await e.ack(0,{yard:{garden:blueGarden()}});
+  assert.ok(e.get('.yr-blue-tag'));e.get('.yt-flower').click();
+  assert.match(e.get('.yr-window').textContent,/密使蓝花/);
+});
+test('蓝色花儿 · 访客看不到房主存量和期限，授粉时按新回单展示，蜂蜜仍只收一罐',async()=>{
+  for(const tookEffect of [false,true]){
+    const e=fixture(true,1);petalSupport(e);
+    const self={bee:'10112',seeds:72,fruit:49,honey:5,pollen:6};
+    e.profile.outfit={hat:self.bee};
+    await e.ack(0,{yard:{garden:(tookEffect?flower:blueGarden)(3,self)}});
+    assert.equal(e.get('.yr-fruit'),null);e.get('.yt-flower').click();
+    assert.doesNotMatch(e.get('.yr-window').textContent,/72|49|摘果实|到期/);
+    const btn=hit(e,'为小花授粉');btn.click();await settle();
+    assert.deepEqual({...e.requests[1].options.body},{owner:e.account,day:e.yard.day,action:'pollinate'});
+    assert.equal(e.get('.yr-page-result'),null);
+    const garden={...(tookEffect?blueGarden:flower)(3,{...self,honey:6,pollen:7,pollenLeft:9}),pollinated:true};
+    const message=tookEffect?'授粉成功，采到 1 罐蜂蜜！小伙伴的蓝色花儿结出 2 颗果实啦。':'授粉成功，采到 1 罐蜂蜜！小伙伴的花也结出果实啦。';
+    const profile={...e.profile,visitOwner:e.account,revision:2,inventory:{items:Array(6).fill(['蜂蜜','12139',3])}};
+    await e.ack(1,{yard:{garden},profile,message});
+    const result=e.get('.yr-page-result');
+    assert.ok(result.textContent.includes(message));assert.ok(result.textContent.includes('蜂蜜 6 罐'));
+    assert.equal(!!e.get('.yr-blue-tag'),tookEffect);assert.equal(e.get('.yr-earned').style.filter,undefined);
+    assert.equal(e.adopts.length,1);assert.deepEqual(e.posts(),['pollinate']);
+    hit(e,'查看蜂巢');assert.match(e.get('.yr-window').textContent,/我的蜂巢储物柜/);
+    assert.equal(e.get('.yr-window').getAttribute('aria-label'),'我的蜂巢储物柜');
+    assert.match(e.get('.yr-shelf').textContent,/72幸福种子49待摘果实/);
+    assert.doesNotMatch(e.get('.yr-actions').textContent,/摘果实/);
+    hit(e,'查看小花');assert.match(e.get('.yr-window').textContent,/授过粉/);
+    assert.doesNotMatch(e.get('.yr-window').textContent,/为小花授粉/);
+  }
+});
+
+test('蓝色花儿 · 先种花，开花回执后才变蓝，重读到期状态后保留已结的果实',async()=>{
+  const e=fixture(false,1);petalSupport(e);
+  await e.ack(0,{yard:{garden:flower(0,{seeds:1})}});e.get('.yt-flower').click();
+  hit(e,'种下 1 颗幸福种子');await settle();
+  assert.deepEqual({...e.requests[1].options.body},{owner:e.viewer,day:e.yard.day,action:'nurture',level:0});
+  assert.equal(e.get('.yr-blue-tag'),null);
+  await e.ack(1,{yard:{garden:blueGarden(1)},message:'小花开了！快请小伙伴来授粉吧！'});
+  assert.match(e.get('.yr-page-result').textContent,/蓝色花儿/);assert.ok(e.get('.yr-earned').style.filter);
+  hit(e,'查看小花');const poll=[...e.intervals][0];poll();
+  await e.ack(2,{yard:{garden:blueGarden(1,{fruit:5})}});
+  assert.match(e.get('.yr-window').textContent,/可摘果实 5 颗/);
+  const refresh=hit(e,'刷新小花');refresh.click();await settle();
+  assert.equal(e.requests.length,4);
+  assert.equal(e.requests[3].url,'/api/yard?owner='+e.viewer);
+  await e.ack(3,{yard:{garden:flower(1,{fruit:5}),eligible:true}});
+  assert.equal(e.get('.yr-blue-tag'),null);assert.equal(e.get('.yr-bloom'),null);
+  assert.equal(e.get('.yr-fruit').textContent,'5');assert.match(e.get('.yr-window').textContent,/普通花 · 每次结 1 颗/);
+  assert.match(e.get('.yr-window').textContent,/摘果实 ×5/);assert.equal(e.get('.yr-blossom').style.filter,undefined);
+  e.get('.yr-close').click();assert.equal(e.c.document.activeElement,e.get('.yt-flower'));
+  assert.deepEqual(e.posts(),['nurture']);
+});
+test('蓝色花儿 · 仅余一个空位先摘一颗，过期后按余量摘取，不重复翻倍',async()=>{
+  const e=fixture(false,1);petalSupport(e);
+  const item=['果实','12108',3],before={fruit:5,harvested:7};
+  e.profile.inventory.items=Array(9999).fill(['石头','i',3]);
+  await e.ack(0,{yard:{garden:blueGarden(4,before)}});
+  e.get('.yt-flower').click();assert.match(e.get('.yr-content').textContent,/按背包空位/);
+  hit(e,'摘果实 ×1');await settle();
+  assert.deepEqual({...e.requests[1].options.body},{owner:e.viewer,day:e.yard.day,action:'harvest',harvested:7});
+  assert.equal(e.get('.yr-fruit').textContent,'5');
+  const part=blueGarden(4,{fruit:4,harvested:8});
+  const profile={...e.profile,revision:2,inventory:{items:[...e.profile.inventory.items,item]}};
+  await e.ack(1,{yard:{garden:part},profile,message:'1 颗果实已放入背包'});
+  assert.match(e.get('.yr-window').textContent,/花上还剩 4 颗/);
+  assert.equal(e.get('.yr-earned').style.filter,undefined);
+  hit(e,'查看小花');assert.doesNotMatch(e.get('.yr-actions').textContent,/摘果实/);
+  assert.match(e.get('.yr-content').textContent,/背包已满/);
+  e.adopt({...profile,revision:3,inventory:{items:[item]}});hit(e,'刷新小花');
+  await e.ack(2,{yard:{garden:flower(4,part.self)}});
+  hit(e,'摘果实 ×4');await settle();
+  assert.deepEqual({...e.requests[3].options.body},{owner:e.viewer,day:e.yard.day,action:'harvest',harvested:8});
+  await e.ack(3,{yard:{garden:flower(4,{fruit:0,harvested:12})},
+    profile:{...profile,revision:4,inventory:{items:Array(5).fill(item)}},message:'4 颗果实已放入背包'});
+  assert.equal(e.get('.yr-fruit'),null);assert.equal(e.adopts.at(-1).inventory.items.length,5);
+  assert.deepEqual(e.posts(),['harvest','harvest']);
+});
+
+test('蓝色花儿 · 蜂巢每次最多摘一百颗，错单只重查，余量以重读结果为准',async()=>{
+  const e=fixture(false,1);await e.ack(0,{yard:{garden:blueGarden(5,{fruit:101})}});
+  e.get('.yt-hive').click();hit(e,'摘果实 ×100');await settle();
+  assert.equal(e.requests[1].options.body.harvested,0);
+  const items=Array(100).fill(['蜂蜜','12139',3]);
+  await e.ack(1,{yard:{garden:blueGarden(5,{fruit:1,harvested:100})},
+    profile:{...e.profile,revision:2,inventory:{items}},message:'错误收据'});
+  assert.equal(e.get('.yr-page-result'),null);assert.equal(e.adopts.length,0);
+  assert.equal(e.get('.yr-fruit').textContent,'101');
+  assert.equal(e.requests[2].url,e.requests[0].url);
+  await e.ack(2,{yard:{garden:flower(5,{fruit:1,harvested:100})}});
+  assert.equal(e.get('.yr-fruit').textContent,'1');assert.equal(e.get('.yr-blue-tag'),null);
+  assert.match(e.get('.yr-actions').textContent,/摘果实 ×1/);assert.deepEqual(e.posts(),['harvest']);
+});
+test('蓝色花儿 · 授粉迟到、缺蜂蜜、换站、跨日或失去拜访权限，均不显示成功',async()=>{
+  for(const kind of ['missing','station','day','blocked','wrongOwner']){
+    const e=fixture(true,1);petalSupport(e);
+    const garden=blueGarden(4,{bee:'10112'});e.profile.outfit={hat:'10112'};
+    await e.ack(0,{yard:{garden}});e.get('.yt-flower').click();hit(e,'为小花授粉');await settle();
+    if(kind==='station')e.adopt({...e.profile,server:2,revision:2});
+    if(kind==='blocked')e.fire('box:social',{type:'visit-revoked'});
+    const profile={...e.profile,visitOwner:kind==='wrongOwner'?'3311445':e.account,revision:3,
+      inventory:{items:kind==='missing'?[]:[['蜂蜜','12139',3]]}};
+    await e.ack(1,{yard:{day:e.yard.day+(kind==='day'?1:0),garden:{...blueGarden(4,{bee:'10112',honey:1}),pollinated:true}},
+      profile,message:'错误收据'});
+    assert.equal(e.adopts.length,0);assert.equal(e.get('.yr-page-result'),null);
+    if(kind==='station'||kind==='blocked'){
+      assert.equal(e.get('.yr-window'),null);assert.equal(e.get('filter'),null);assert.equal(e.requests.length,2);
+    }else{
+      assert.equal(e.requests[2].url,e.requests[0].url);
+      await e.ack(2,{yard:{garden:flower(4,{bee:'10112'})}});
+      assert.match(e.get('.yr-window').textContent,/普通花/);
+    }
+    assert.deepEqual(e.posts(),['pollinate']);
+  }
+});
+test('蓝色花儿 · 主动重读失败能再试，慢读不覆盖后到的新花色',async()=>{
+  const e=fixture(false,1);await e.ack(0,{yard:{garden:blueGarden(2,{fruit:4})}});
+  e.get('.yt-flower').click();hit(e,'刷新小花');e.requests[1].reject(Error('断线'));await settle();
+  assert.match(e.get('.yr-status').textContent,/没有收到最新记录/);
+  assert.ok(e.get('.yr-blue-tag'));hit(e,'刷新小花');[...e.intervals][0]();
+  await e.ack(3,{yard:{garden:flower(2,{fruit:5})}});
+  await e.ack(2,{yard:{garden:blueGarden(2,{fruit:4})}});
+  assert.equal(e.get('.yr-blue-tag'),null);assert.equal(e.get('.yr-fruit').textContent,'5');
+  assert.match(e.get('.yr-window').textContent,/普通花/);assert.deepEqual(e.posts(),[]);
+});
+
+test('蓝色花儿 · 标签页回到前台只读一次，关闭院子后不再调阅',async()=>{
+  const e=fixture(false,1);
+  await e.ack(0,{yard:{garden:blueGarden(3,{fruit:2})}});
+  e.get('.yt-flower').click();
+  e.c.document.hidden=true;e.tabChange();assert.equal(e.requests.length,1);
+  e.c.document.hidden=false;e.tabChange();assert.equal(e.requests.length,2);
+  await e.ack(1,{yard:{garden:flower(3,{fruit:2}),eligible:true}});
+  assert.equal(e.get('.yr-blue-tag'),null);assert.equal(e.get('.yr-fruit').textContent,'2');
+  assert.match(e.get('.yr-window').textContent,/普通花/);assert.deepEqual(e.posts(),[]);
+  e.fire('box:logout');e.tabChange();assert.equal(e.requests.length,2);
+});
+
 test('the blue gift needs a receipt, moves to the bag once and equips only after an explicit choice',async()=>{
   const e=fixture(),worn=[];
   e.c.BoxGame={equipHat:async hat=>{worn.push(hat);e.adopt({...e.profile,outfit:{hat},revision:3});return true;}};

@@ -2146,3 +2146,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/dragon-card` 读取同一份当前报价与本机盒晶余额，含已持卡、券数、道具空间、库存和最近十笔卡片记录。购卡与用卡分别预览，页面显示金额与报价时效。切场、余额变化或过期后需重新确认。
 - `POST /api/dragon-card/action` 用 buy 或 use，带 day、scene、server、version、ticket、requestId、confirmed=true、quotedAt、cardId、currency=crystals、price、balance、walletRevision。只在当前登录的中央车站或巴拉布城东确认。购卡核对钱包和 79 盒晶，发一张待用卡。用卡核对原购买回单，价格为零，消耗该卡并发药水。两步均不消费舞龙券。
 - 卡片回单与普通券回单的请求号不能串用。丢失回信可查同一原单，回放返回原来的收支、目前的包裹和余额。用卡不产生第二笔购卡，不增加商城积分。
+
+### 蓝色花儿（第 670 批）
+
+- 院子视图仅在花开且房主的密使体验有效时带上 `yard.garden.blue`，旧回包或字段缺失时照常展示。房主离线也按本次读取时间判断，访客不接收房主的体验记录。
+- `POST /api/yard/action` 的 pollinate 操作沿用房主与北京日期。写入时重新核对房主资格，决定结一颗还是两颗。访客只得一罐蜂蜜，授粉记录和次数各加一次。harvest 沿用已摘数量，按剩余空位最多取一百颗。断线后重读，避免重复操作。

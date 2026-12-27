@@ -20,7 +20,7 @@ function validate(body){
   requireAccount(body.owner);
 }
 
-export function createYardStore({db,holidayGreeting,springGreeting,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getLiveActor,grantHerb,isDeploymentDraining=()=>false}){
+export function createYardStore({db,activeTrial,holidayGreeting,springGreeting,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getLiveActor,grantHerb,isDeploymentDraining=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS yard_events(
     actor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -37,7 +37,7 @@ export function createYardStore({db,holidayGreeting,springGreeting,one,run,trans
     actor TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     ticket TEXT NOT NULL,session_hash TEXT NOT NULL,server INTEGER NOT NULL,started_at INTEGER NOT NULL) STRICT;`);
-  const garden=createGarden({db,one,run,requireProfile,resolveVisit,getLiveActor});
+  const garden=createGarden({db,one,run,requireProfile,resolveVisit,getLiveActor,activeTrial});
   const apples=createYardApples({db,run,isDeploymentDraining});
   const weeds=createWeeds({db,grantHerb});
   const dirty=(host,day)=>!one("SELECT 1 FROM yard_events WHERE owner=? AND day=? AND kind='sweep'",host,day);
@@ -59,7 +59,7 @@ export function createYardStore({db,holidayGreeting,springGreeting,one,run,trans
     const heartSlots=mine?[0,1]:[0,1,2];
     const hearts=hasVisit?heartSlots.filter(i=>!opened(actor,owner,day,'heart'+i)):[];
     const apple=mine?apples.view(actor,day):undefined;
-    return {day,...(apple?{apple}:{}),owner:{account:owner,name:host.name,growth:homeGrowth(host)},viewer:actor,weeds:weeds.field(actor,owner,day),eligible,hearts,garden:garden.view(profile,owner,day),
+    return {day,...(apple?{apple}:{}),owner:{account:owner,name:host.name,growth:homeGrowth(host)},viewer:actor,weeds:weeds.field(actor,owner,day),eligible,hearts,garden:garden.view(profile,owner,day,time),
       dirty:dirty(owner,day),envelope:hasVisit&&!opened(actor,owner,day,'envelope')};
   }
   function getYard(account,owner){
@@ -89,7 +89,7 @@ export function createYardStore({db,holidayGreeting,springGreeting,one,run,trans
       if(action==='weed'||action==='weedRank')
         return reply(weeds.play({profile,owner,day,time,action,cell:body.cell,patch:yard.weeds,record}));
       if(Object.hasOwn(gardenFields,action)){
-        const {save,peer,...receipt}=garden.apply(profile,host,body,time);
+        const {save,peer,...receipt}=garden.apply(profile,host,body,time,yard.garden);
         if(save)persist(profile);
         return reply({...receipt,...(save?{profile}:{}),...(peer?{notifyAccounts:[peer]}:{})});
       }

@@ -126,6 +126,38 @@
 #mapContainer .yr-shelf img{width:54px;height:54px}
 .yr-shelf strong{font:bold 21px/31px Arial;overflow-wrap:anywhere}
 .yr-shelf span{grid-column:1/-1;font-weight:bold;font-size:16px}
+
+/* Blue is a server observation. The caption remains readable without SVG filters. */
+.yr-flower strong.yr-blue-tag,.yr-flower-summary.yr-dew b{
+  background:#126198;color:#fff;border-color:#084672;text-shadow:0 1px #043a59
+}
+.yr-window:is(.yr-page-flower,.yr-page-guide,.yr-page-hive){
+  width:544px;max-height:560px;overflow:auto;overscroll-behavior:contain;scroll-padding:14px
+}
+.yr-window:is(.yr-page-flower,.yr-page-guide,.yr-page-hive) h2{padding:0 28px}
+.yr-window:is(.yr-page-flower,.yr-page-guide,.yr-page-hive) .yr-close{width:41px;height:41px}
+.yr-page-flower .yr-flower-summary{
+  display:grid;grid-template-columns:149px minmax(0,1fr);gap:9px;
+  margin:10px auto;padding:7px 12px 9px;border-radius:18px;background:#ffe8af;border:2px solid #eab454
+}
+.yr-page-flower .yr-dew{
+  border-color:#68b6dc;background:radial-gradient(circle at 18% 42%,#f9ffff,#a2def8 40%,#dcf6ff);
+  box-shadow:inset 0 2px 0 #fff;color:#0e4c77
+}
+.yr-flower-card{display:grid;gap:8px;justify-items:center}
+.yr-flower-card strong{font-size:19px;line-height:1.4}
+.yr-flower-card p{font-size:16px;line-height:1.4;margin:0}
+.yr-content .yr-rule{
+  border-radius:10px;background:#ddf2fa;color:#115579;font-size:16px;line-height:1.46;
+  padding:6px 12px;text-align:left
+}
+.yr-window:is(.yr-page-flower,.yr-page-hive,.yr-page-guide,.yr-page-result) .yr-actions button{
+  min-height:44px;padding-inline:12px
+}
+@media(any-pointer:coarse),(hover:none){
+  .yr-window:is(.yr-page-flower,.yr-page-hive,.yr-page-guide,.yr-page-result) .yr-actions button,
+  .yr-page-hive .yr-links button{min-height:48px}
+}
 .yr-links{gap:7px;margin:14px 0 18px}.yr-links button{font-size:15px;padding:2px 11px}
 .yr-book{max-height:271px;overflow-y:auto;margin:6px 0;padding:0 5px;background:#f9e5ab;border-radius:12px;list-style:decimal inside;counter-reset:pos}
 .yr-book li{display:flex;gap:9px;align-items:center;padding:6px 5px;min-height:25px;border-bottom:1px dashed #ba8a44;text-align:left;font-size:15px;overflow-wrap:anywhere}

@@ -13,7 +13,7 @@ const pair=(a,b)=>a<b?[a,b]:[b,a];
 const fields=Object.freeze({claimShare:[],claimBee:[],exchange:['partner'],nurture:['level'],pollinate:[],harvest:['harvested']});
 export const gardenFields=fields;
 
-export function createGarden({db,one,run,requireProfile,resolveVisit,getLiveActor}){
+export function createGarden({db,one,run,requireProfile,resolveVisit,getLiveActor,activeTrial}){
   db.exec(`CREATE TABLE IF NOT EXISTS yard_flowers(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     level INTEGER NOT NULL DEFAULT 0 CHECK(level BETWEEN 0 AND 5),
@@ -39,11 +39,11 @@ export function createGarden({db,one,run,requireProfile,resolveVisit,getLiveActo
   const assisted=(a,b,day)=>!!one("SELECT 1 FROM yard_events WHERE actor=? AND owner=? AND day=? AND kind='pollen'",a,b,day);
   const honeyToday=(a,day)=>one("SELECT count(*) AS n FROM yard_events WHERE actor=? AND day=? AND kind='pollen'",a,day).n;
   const giftsToday=(a,day)=>one('SELECT count(*) AS n FROM yard_gifts WHERE (first=? OR second=?) AND day=?',a,a,day).n;
-  function view(profile,owner,day){
-    const a=profile.account,mine=a===owner,self=stats(a);
+  function view(profile,owner,day,time){
+    const a=profile.account,mine=a===owner,self=stats(a),level=mine?self.level:stats(owner).level;
     const has=(id,legacy)=>String(profile.inventory.caps.find(row=>Array.isArray(row)&&[id,legacy].includes(String(row[0])))?.[0]||'');
     // Never expose the host's private hive contents or whether they own a hat.
-    return {level:mine?self.level:stats(owner).level,
+    return {level,...(level>0&&activeTrial?.(owner,time)?{blue:true}:{}),
       exchanged:!mine&&exchanged(a,owner,day),pollinated:!mine&&assisted(a,owner,day),
       self:{level:self.level,seeds:self.seeds,fruit:self.fruit,harvested:self.harvested,presents:self.presents,pollen:self.pollen,
         share:has('share','10104'),bee:has('bee','10112'),honey:profile.inventory.items.reduce((n,row)=>n+(Array.isArray(row)&&String(row[1])==='12139'?propUnits(row):0),0),
@@ -88,7 +88,7 @@ export function createGarden({db,one,run,requireProfile,resolveVisit,getLiveActo
     exchange(users[0].account,users[1].account,day,time,settle);
     return users.map(p=>String(p.name||'小盒子').slice(0,24));
   }
-  function apply(profile,host,body,time){
+  function apply(profile,host,body,time,garden){
     const {account:a}=profile,{account:b}=host,{action,day}=body;
     const mine=a===b;
     const own=()=>{if(!mine)fail('YARD_NOT_MINE','请先回到自己的小家');};
@@ -134,16 +134,23 @@ export function createGarden({db,one,run,requireProfile,resolveVisit,getLiveActo
     if(action==='pollinate'){
       if(mine)fail('YARD_SELF','要飞到朋友家去授粉哦');
       if(!wears(profile,HATS.claimBee))fail('YARD_BEE','请先戴上小蜜蜂帽');
-      if(!stats(b).level)fail('YARD_BUD','小花还没开呢');
+      if(!garden.level)fail('YARD_BUD','小花还没开呢');
       if(assisted(a,b,day))fail('YARD_POLLINATED','你今天已经帮这朵小花授过粉啦');
       if(honeyToday(a,day)>=daily)fail('YARD_POLLEN_LIMIT','小蜜蜂辛苦啦，明天再来吧');
       if(profile.inventory.items.length>=10000)fail('YARD_BAG_FULL','背包已满，先整理道具吧');
-      run("INSERT INTO yard_events(actor,owner,day,kind,created_at) VALUES(?,?,?,'pollen',?)",a,b,day,time);
+      // 2012 年 6 月 8 日密使说明第 11 项。重温按本次事务内房主的体验状态判定，
+      // 只翻倍新结的果实。garden 来自服务端本次读数，访客无需看到主人期限或存果。
+      const count=garden.blue?2:1;
+      const visit=run("INSERT INTO yard_events(actor,owner,day,kind,created_at) VALUES(?,?,?,'pollen',?)",a,b,day,time);
       prepare(a);
-      run('UPDATE yard_flowers SET pollen=pollen+1 WHERE account=?',a);
-      run('UPDATE yard_flowers SET fruit=fruit+1 WHERE account=?',b);
+      const helped=run('UPDATE yard_flowers SET pollen=pollen+1 WHERE account=?',a);
+      const grown=run('UPDATE yard_flowers SET fruit=fruit+? WHERE account=? AND fruit<=?',count,b,Number.MAX_SAFE_INTEGER-count);
+      if(visit.changes!==1||helped.changes!==1||grown.changes!==1)
+        fail('YARD_CHANGED','小花有了新变化，请重新查看');
       profile.inventory.items.push(['蜂蜜','12139',3]);
-      return {message:'授粉成功，采到 1 罐蜂蜜！小伙伴的花也结出果实啦。',peer:b,save:true};
+      const message=garden.blue?'授粉成功，采到 1 罐蜂蜜！小伙伴的蓝色花儿结出 2 颗果实啦。':
+        '授粉成功，采到 1 罐蜂蜜！小伙伴的花也结出果实啦。';
+      return {message,peer:b,save:true};
     }
     if(action==='harvest'){
       own();
@@ -152,7 +159,8 @@ export function createGarden({db,one,run,requireProfile,resolveVisit,getLiveActo
       if(!self.fruit)fail('YARD_NO_FRUIT','等朋友来帮小花授粉吧');
       const count=Math.min(self.fruit,10000-profile.inventory.items.length,100);
       if(count<1)fail('YARD_BAG_FULL','背包已满，先整理道具吧');
-      run('UPDATE yard_flowers SET fruit=fruit-?,harvested=harvested+? WHERE account=?',count,count,a);
+      const picked=run('UPDATE yard_flowers SET fruit=fruit-?,harvested=harvested+? WHERE account=?',count,count,a);
+      if(picked.changes!==1)fail('YARD_CHANGED','小花有了新变化，请重新查看');
       for(let i=0;i<count;i++)profile.inventory.items.push(['果实','12108',3]);
       return {message:count+' 颗果实已放入背包',save:true};
     }
