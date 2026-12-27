@@ -2210,3 +2210,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `POST /api/parties/action` 增加 tryProp。提交本场 id 和字符串 itemId，范围为鸡蛋 12133、烟火 12134、彩带 12136 和番茄 12135。核对有效时段、本人签到、站台、保存位置与当前房间，私人派对还要确认主办人和院子访问权。
 - 成功只返回本次试用 prop，不修改派对、库存或角色信息。不向同场其他玩家发消息。取消、离场、断线或散场后不再播放迟到的效果。
+
+### 赛车换色（第 687 批）
+
+- `GET /api/garage/catalog` 的 sprayPaints 给出九色与场次，原收藏的 paints 仍是三色。本人车辆按实例独立记录 paintVersion，旧车缺省为零。访客及比赛快照仅显示颜色。
+- `POST /api/garage/action` 增加 sprayCar。带 owner、server、instanceId、paintId、previousPaintId、version、requestId 和 confirmed。空串恢复原画。确认时检查本人车库、车辆状态、版本和解锁场次。车库更新和原单写入同一事务。

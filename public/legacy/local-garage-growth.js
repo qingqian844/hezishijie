@@ -204,9 +204,15 @@
  }
  async function action(body){
   syncOwner();if(busy||readOnly())return null;busy=true;writeOwner=targetOwner();readVersion++;errorText='';render();const token=++writeVersion,account=profile.account,view=revision,ownerToken=ownerVersion,owner=writeOwner;
-  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;checkTask(result,body);checkRetirement(result,body);checkParking(result,body);checkSnow(result,body);checkRanks(result,body);checkEvening(result,body);checkMeetHat(result,body);checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkStation(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(['claimEvening','claimMeetHat'].includes(body.action)&&mode==='meet'){meetBook=result.heroMeet;confirmMeet=false;}if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(['rankVisibility','flowerVisibility'].includes(body.action)&&mode==='ranks'){rankBook=result.ranks;askingRanks=false;flowerTab=body.action==='flowerVisibility';}if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
+  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account)return null;if(body.action==='sprayCar'){
+    if(view!==revision||ownerToken!==ownerVersion||owner!==targetOwner()||!sprayDesk||sprayDesk.epoch!==sprayRoom())return null;
+    checkSpray(result,body);
+   }
+   checkTask(result,body);checkRetirement(result,body);checkParking(result,body);checkSnow(result,body);checkRanks(result,body);checkEvening(result,body);checkMeetHat(result,body);checkTraining(result,body);checkFitted(result,body);checkCourse(result,body);checkStation(result,body);checkRoad(result,body);if(!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(['claimEvening','claimMeetHat'].includes(body.action)&&mode==='meet'){meetBook=result.heroMeet;confirmMeet=false;}if(result.heroes&&mode==='heroes')heroBook=result.heroes;if(['rankVisibility','flowerVisibility'].includes(body.action)&&mode==='ranks'){rankBook=result.ranks;askingRanks=false;flowerTab=body.action==='flowerVisibility';}if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;if(result.production)production=result.production;}return result;}
   catch(err){
    if(token===writeVersion&&account===profile.account&&ownerToken===ownerVersion&&owner===targetOwner()){
+    if(body.action==='sprayCar'&&view===revision&&sprayDesk&&[400,404,409].includes(err.status)&&
+       !(sprayDesk.retry&&err.code==='GARAGE_SPRAY_ROOM'))saveSpray(body,true);
     const uncertain=mode==='tasks'&&['claimStarTask','claimTask'].includes(body.action)&&(!err?.status||err.status>=500);
     error(uncertain?Error('还没确认奖励，请点右上角「刷新进度」核对。'):err);
    }
@@ -214,9 +220,10 @@
   }
   finally{if(token===writeVersion){busy=false;render();if(!layer)syncLot();if(queuedRead){queuedRead=false;if(layer)reload();}}}
  }
- function close(){snowOrder=null;retirement=null;bayOrder=null;bayNotice='';trainingQuote=null;rankBook=null;askingRanks=false;flowerTab=false;meetBook=null;confirmMeet=false;meetTotal=false;coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
+ function close(){sprayDesk=null;snowOrder=null;retirement=null;bayOrder=null;bayNotice='';trainingQuote=null;rankBook=null;askingRanks=false;flowerTab=false;meetBook=null;confirmMeet=false;meetTotal=false;coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
  function mount(next,title){
   clearLot();production=null;
+  if(next!=='spray')sprayDesk=null;
   if(next!=='tasks'){starConfirm=false;taskReceipt=null;}
   if(next!=='tune')snowOrder=null;
   if(next!=='retire')retirement=null;
@@ -228,7 +235,7 @@
   if(!layer){settings.stopMovement?.();focusBefore=document.activeElement;layer=make('div','garage-growth-layer');layer.id='garageGrowthLayer';($('#mapContainer')||document.body).append(layer);}
   layer.replaceChildren();panel=make('section','garage-growth-panel garage-growth-'+next);panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);panel.tabIndex=-1;layer.append(panel);
   layer.onpointerdown=e=>e.stopPropagation();layer.onmousedown=e=>e.stopPropagation();layer.onclick=e=>e.stopPropagation();
-  layer.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(mode==='exchange'&&(counter?.choice||counter?.receipt)){counterBack();}else if(panel.querySelector('.garage-road-dialog'))render();else if(levelUp){levelUp=null;render();}else close();}else if(e.key==='Tab'){const scope=panel.querySelector('.garage-growth-level-up')||panel.querySelector('.garage-road-dialog')||panel,list=[...scope.querySelectorAll('button:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(el=>!el.hidden);if(!list.length){e.preventDefault();panel.focus();}else if(e.shiftKey&&(document.activeElement===list[0]||document.activeElement===panel)){e.preventDefault();list.at(-1).focus();}else if(!e.shiftKey&&(document.activeElement===list.at(-1)||document.activeElement===panel)){e.preventDefault();list[0].focus();}}};
+  layer.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(mode==='spray'&&!viewBusy())sprayBack();else if(mode==='exchange'&&(counter?.choice||counter?.receipt)){counterBack();}else if(panel.querySelector('.garage-road-dialog'))render();else if(levelUp){levelUp=null;render();}else close();}else if(e.key==='Tab'){const scope=panel.querySelector('.garage-growth-level-up')||panel.querySelector('.garage-road-dialog')||panel,list=[...scope.querySelectorAll('button:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(el=>!el.hidden);if(!list.length){e.preventDefault();panel.focus();}else if(e.shiftKey&&(document.activeElement===list[0]||document.activeElement===panel)){e.preventDefault();list.at(-1).focus();}else if(!e.shiftKey&&(document.activeElement===list.at(-1)||document.activeElement===panel)){e.preventDefault();list[0].focus();}}};
   render();panel.focus();return panel;
  }
  function status(){const el=make('div','garage-growth-status',errorText||(viewBusy()?'请稍候…':''));el.setAttribute('role',errorText?'alert':'status');el.setAttribute('aria-live','polite');return el;}
@@ -512,6 +519,8 @@
   if(!guest){
    const friends=pin('garage-floor-friends','好友',openGarageFriends);
    friends.append(make('i',''),make('b','garage-floor-tag','好友'));
+   const pendingSpray=sprayPalette()&&sprayOrders().values().next().value;
+   if(pendingSpray)pin('garage-floor-spray','核对喷枪原单',()=>openSpray(pendingSpray.instanceId,true)).textContent='喷枪核单';
    const ranking=pin('garage-floor-ranks','小车神排行榜',openRanks);
    ranking.append(prop('flags'),make('b','','排行'));
    if(state.meetEvent){
@@ -1450,6 +1459,215 @@
  }
  // E1 12:45. The tray is initially empty. Unlocks are based solely on
  // completed friend races; neither browsing nor previewing spends resources.
+ // The PK tray keeps its three unlocks. A spray preview is tied to the
+ // exact car, previous paint and version shown before confirmation.
+ const sprayIds=['gray','sun','leaf','orange','rose','mint','ocean','berry','grape'];
+ const sprayFields=['action','owner','server','instanceId','paintId','previousPaintId','version','requestId','confirmed'];
+ const sprayCode=value=>value===''||sprayIds.includes(value);
+ const sprayName=id=>id?catalog?.sprayPaints?.find(p=>p.id===id)?.name||'未知颜色':'原画';
+ const sprayVersion=row=>row?.paintVersion===undefined?0:row.paintVersion;
+ const sprayOrderId=id=>typeof id==='string'&&/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.test(id);
+ const sprayModel=(row,book=catalog)=>!!row&&(['appleCar','41000001'].includes(row.id)||
+   Array.isArray(book?.classicCars)&&book.classicCars.some(model=>model?.id===row.id));
+ function sprayPalette(book=catalog){
+  const list=book?.sprayPaints;
+  return typeof root.BoxGarageEntry?.swatch==='function'&&Array.isArray(list)&&list.length===9&&sprayIds.every((id,i)=>{
+   const p=list[i],old=i>=6&&book.paints?.[i-6];
+   return p?.id===id&&typeof p.name==='string'&&p.name.trim()&&p.races===Math.max(0,i-5)&&
+    (i<6||old?.id===id&&old.name===p.name&&old.races===p.races);
+  });
+ }
+ const sprayValid=b=>b?.action==='sprayCar'&&b.owner===profile.account&&b.confirmed===true&&
+  Object.keys(b).length===9&&sprayFields.every(key=>Object.hasOwn(b,key))&&
+  Number.isSafeInteger(b.server)&&b.server>0&&sprayOrderId(b.requestId)&&
+  typeof b.instanceId==='string'&&b.instanceId.trim()&&b.instanceId.length<=160&&!/[\x00-\x1f\x7f]/.test(b.instanceId)&&
+  Number.isSafeInteger(b.version)&&b.version>=0&&sprayCode(b.paintId)&&sprayCode(b.previousPaintId)&&b.paintId!==b.previousPaintId;
+ const sprayBags=new Map();
+ const sprayKey=()=> 'box-garage-spray-v1:'+profile.account;
+ // Only unresolved user confirmations survive a same-tab reload. No other
+ // player's order, balance, car or paint is read from this storage.
+ function sprayOrders(){
+  const key=sprayKey();
+  if(!sprayBags.has(key)){
+   const orders=new Map();
+   try{
+    const raw=root.sessionStorage?.getItem(key);
+    if(raw&&raw.length<=65536){
+     const list=JSON.parse(raw);
+     if(Array.isArray(list))for(const b of list)if(sprayValid(b))orders.set(b.instanceId,b);
+    }
+   }catch{}
+   sprayBags.set(key,orders);
+  }
+  return sprayBags.get(key);
+ }
+ function saveSpray(b,remove=false){
+  const orders=sprayOrders();
+  if(remove){if(orders.get(b.instanceId)?.requestId!==b.requestId)return;orders.delete(b.instanceId);}
+  else orders.set(b.instanceId,b);
+  try{
+   if(orders.size)root.sessionStorage?.setItem(sprayKey(),JSON.stringify([...orders.values()]));
+   else root.sessionStorage?.removeItem(sprayKey());
+  }catch{}
+ }
+ function sprayRoom(){
+  const p=root.BoxAPI?.getProfile?.(),online=root.BoxOnline,r=online?.room;
+  return atOwnGarage()&&p.scene==='garage'&&p.visitOwner===p.account&&p.visitTeamId==null&&
+   online?.ready&&r?.scene==='garage'&&r.owner===p.account&&r.server===p.server&&r.teamId==null&&
+   typeof online.sceneEpoch==='string'&&online.sceneEpoch;
+ }
+ let sprayDesk=null;
+ function checkSpray(result,b){
+  const r=result?.spray,g=result?.garage,p=result?.profile,old=ownedCars().find(c=>c.instanceId===b.instanceId);
+  const rows=Array.isArray(g?.cars)&&g.cars.filter(c=>c.instanceId===b.instanceId),car=rows?.[0];
+  const expected=b.version+1,version=sprayVersion(car);
+  if(!r||Object.keys(result).length!==7||Object.keys(r).length!==10||!sprayFields.every(k=>r[k]===b[k])||
+     !Number.isSafeInteger(r.at)||r.at<0||!Number.isSafeInteger(result.serverTime)||r.at>result.serverTime||
+     !sprayPalette(result.catalog)||result.readOnly!==false||g?.readOnly!==false||
+     g.owner?.account!==b.owner||p?.account!==b.owner||p.server!==profile.server||p.scene!=='garage'||p.visitOwner!==b.owner||p.visitTeamId!=null||
+     typeof result.replayed!=='boolean'||!rows||rows.length>1||
+     !result.replayed&&(!car||!old||b.server!==p.server||version!==expected||old.id!==car.id||
+      (old.paintId??'')!==b.previousPaintId||sprayVersion(old)!==b.version)||
+     car&&(!sprayModel(car,result.catalog)||old&&old.id!==car.id||!Number.isSafeInteger(version)||version<expected||
+      version<sprayVersion(old)||!sprayCode(car.paintId??'')||version===expected&&(car.paintId??'')!==b.paintId))
+    throw Error('未能核准这辆车和喷枪回单，请按原单重试。');
+ }
+ function openSpray(id,floor=false){
+  if(!atOwnGarage()||viewBusy()||!sprayPalette())return;
+  const row=ownedCars().find(c=>c.instanceId===id),pending=sprayOrders().get(id);
+  if(!pending&&(!sprayModel(row)||!sprayCode(row.paintId??'')||!Number.isSafeInteger(sprayVersion(row))||sprayVersion(row)<0))return;
+  detailCarId=id;
+  sprayDesk={id,floor,model:row?.id,before:row?.paintId||'',choice:pending?.paintId??row?.paintId??'',version:sprayVersion(row),
+   number:ownedCars().indexOf(row)+1,confirm:false};
+  mount('spray','变色喷枪');
+ }
+ function sprayBack(){
+  const desk=sprayDesk,row=detailCar();
+  if(!desk||viewBusy())return;
+  if(desk.confirm){desk.confirm=false;errorText='';render();panel?.focus();return;}
+  if(desk.floor||!row){close();return;}
+  if(desk.done)return openCarDetails(desk.id,detailReturn);
+  paintChoice=row.paintId||'';charmChoice=row.charmId||'';charmOpen=false;mount('paint','小车装饰');
+ }
+ function sprayIdle(){
+  return !state?.training&&state?.race?.status!=='active'&&!state?.newCar&&
+   !['pending','active'].includes(root.BoxGaragePK?.pk?.status);
+ }
+ function spraySame(desk,row){
+  return !!row&&row.id===desk.model&&row.instanceId===desk.id&&sprayVersion(row)===desk.version&&
+   (row.paintId??'')===desk.before&&ownedCars().indexOf(row)+1===desk.number;
+ }
+ async function spraySubmit(desk){
+  if(sprayDesk!==desk||mode!=='spray'||viewBusy()||desk.done)return;
+  const original=sprayOrders().get(desk.id),epoch=sprayRoom();
+  if(!epoch){error(Error('请回本人车库，等站台同步后再试。'));return;}
+  let body=original;
+  if(!body){
+   const row=detailCar(),paint=catalog?.sprayPaints?.find(p=>p.id===desk.choice);
+   if(!desk.confirm||!spraySame(desk,row)||!sprayIdle()||!sprayPalette()||!sprayModel(row)||
+      desk.choice===desk.before||desk.choice&&(!paint||paint.races>(state.completedFriendRaces||0)))return;
+   const requestId=root.crypto?.randomUUID?.()||(root.crypto?.getRandomValues&&
+    [...root.crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,'0')).join(''));
+   body={action:'sprayCar',owner:profile.account,server:profile.server,instanceId:desk.id,paintId:desk.choice,
+    previousPaintId:desk.before,version:desk.version,requestId,confirmed:true};
+   if(!sprayValid(body)){error(Error('无法生成喷枪确认单，请重新打开车库。'));return;}
+   saveSpray(body);
+  }
+  desk.confirm=false;desk.epoch=epoch;desk.retry=!!original;
+  const view=revision,result=await action(body);
+  if(view!==revision||sprayDesk!==desk||mode!=='spray')return;
+  if(result){
+   saveSpray(body,true);desk.done=result.spray;desk.replayed=result.replayed;
+  }else if(!sprayOrders().has(desk.id)){
+   desk.stale=true;
+  }
+  render();
+ }
+ async function sprayRefresh(desk){
+  if(sprayDesk!==desk||desk.loading)return;
+  desk.loading=true;errorText='';render();
+  const result=await reload();
+  if(sprayDesk!==desk)return;
+  desk.loading=false;
+  if(result&&result.garage===state&&detailCar()&&sprayPalette())openSpray(desk.id,desk.floor);
+  else render();
+ }
+ function sprayView(){
+  const s=sprayDesk,row=detailCar();
+  if(!s||s.id!==detailCarId||!sprayPalette()){header('请重新打开小车装饰');return;}
+  const pending=sprayOrders().get(s.id),order=s.done||pending;
+  const stale=!order&&(s.stale||!spraySame(s,row)),choosing=!order&&!stale&&!s.confirm;
+  const title=row?'第 '+(ownedCars().indexOf(row)+1)+' 辆 · '+row.name+'　LV '+row.level:'这辆赛车已不在车库';
+  const sheet=make('div','garage-spray-sheet'),left=make('div','garage-spray-compare'),right=make('div','garage-spray-palette');
+  sheet.dataset.instanceId=s.id;
+  const tag=make('h3','garage-spray-car',title);
+  left.append(tag);
+  function picture(label,id){
+   const tile=make('div','garage-spray-stand');
+   tile.append(make('span','',label));
+   if(row)tile.append(carImage({...row,paintId:id},'garage-spray-car-art',row.name+' · '+sprayName(id)));
+   else tile.append(make('span','garage-spray-gone','车辆未在库'));
+   tile.append(make('b','',sprayName(id)));left.append(tile);
+  }
+  picture(row?'当前车色':'原单之前',row?row.paintId||'':order?.previousPaintId||s.before);
+  picture(order?'原单颜色':stale?'上次预览':'试色预览',order?.paintId??s.choice);
+  const bar=make('div','garage-spray-actions');
+  function control(label,run,disabled=false){bar.append(button('garage-spray-key',label,run,disabled));}
+  const back=s.confirm?'继续选色':s.floor||!row?'返回车库':s.done?'查看这辆车':'返回装饰';
+  control(back,sprayBack,s.loading);
+  const name=sprayName(s.choice);
+  let note='';
+  if(choosing){
+   const count=state.completedFriendRaces||0;
+   right.setAttribute('role','group');right.setAttribute('aria-label','喷枪九色');
+   for(const color of catalog.sprayPaints){
+    const locked=color.races>count;
+    const key=button('garage-spray-color','',()=>{
+     if(sprayDesk!==s||s.confirm||s.done||sprayOrders().has(s.id))return;
+     s.choice=color.id;errorText='';render();
+     [...panel.querySelectorAll('.garage-spray-color')].find(k=>k.dataset.shade===s.choice)?.focus();
+    },locked);
+    key.style.cssText='--spray:'+root.BoxGarageEntry.swatch(color.id);
+    key.dataset.shade=color.id;key.setAttribute('aria-label',color.name+(locked?' · 好友 PK 完赛 '+color.races+' 场解锁':''));
+    key.setAttribute('aria-pressed',String(s.choice===color.id));
+    key.append(make('i',''),make('b','',color.name));
+    if(locked)key.append(make('small','','PK '+color.races+' 场'));
+    right.append(key);
+   }
+   note=sprayIdle()?'好友 PK 已完赛 '+count+' 场 · 试色不保存，下一步再确认。':'请先结束训练、比赛或研发并收车。';
+   control('恢复原画',()=>{s.choice='';errorText='';render();},!s.choice);
+   control('下一步',()=>{if(s.choice!==s.before&&sprayIdle()){s.confirm=true;render();panel?.focus();}},
+    s.choice===s.before||!sprayIdle());
+  }else{
+   right.className='garage-spray-summary';
+   let head,text;
+   if(s.done){
+    head=s.replayed?'原单已核对':'喷枪已完成';
+    text='当时从'+sprayName(order.previousPaintId)+'换成'+sprayName(order.paintId)+'。';
+    note=!row?'此车已不在库，仅回看原单。':sprayVersion(row)>order.version+1?'这辆车后来又换过颜色，请看左侧当前车色。':'只改变了这辆车的外观。';
+   }else if(pending){
+    head=viewBusy()?'正在核对喷枪…':'上次喷漆尚未核实';
+    text=pending.server+' 号站台 · '+sprayName(pending.previousPaintId)+' → '+sprayName(pending.paintId);
+    note='已完成只核单，若尚未执行，重试会按原单给这辆车喷漆。';
+    control('按原单重试',()=>spraySubmit(s));
+   }else if(stale){
+    head='需要重新核对';text='刚才的预览已失效，不会自动喷漆。';
+    if(row)control(s.loading?'正在读取…':'重新读取',()=>sprayRefresh(s),s.loading);
+   }else{
+    head=s.choice?'确认喷上'+name+'？':'确认恢复原画？';
+    text='只改第 '+s.number+' 辆'+row.name+'。保留车饰、赛车属性和出赛选择。';
+    note='本次不扣盒币、盒晶、能量或扳手。';
+    control(s.choice?'确认喷漆':'确认恢复',()=>spraySubmit(s),!sprayIdle());
+   }
+   right.append(make('strong','',head),make('p','',text));
+  }
+  const info=make('p','garage-spray-info',errorText||note);
+  info.setAttribute('role',errorText?'alert':'status');
+  const rule=make('p','garage-spray-rule','本机重温 · 灰色计入九色，另补五色，均免费。三款 PK 色沿用原解锁条件。');
+  const x=button('garage-growth-close','关闭',close);
+  sheet.append(left,right);
+  panel.append(make('h2','','变色喷枪'),prop('flags','garage-spray-flag'),x,sheet,rule,info,bar);
+ }
  let paintChoice='',charmChoice='',charmOpen=false;
  function switchTrim(row){
   return button('garage-paint-switch',charmOpen?'涂装':'车饰',()=>{
@@ -1509,13 +1727,15 @@
   const row=detailCar(),back=()=>openCarDetails(detailCarId,detailReturn);
   if(!row){header('小车装饰');panel.append(make('p','garage-car-detail-missing','这辆赛车已不在你的车库中'));return;}
   if(charmOpen&&catalog?.charms&&state.charmCase)return charmBoard(row,back);
+  if(sprayPalette()&&sprayModel(row)&&atOwnGarage())
+   panel.append(button('garage-paint-gun','变色喷枪',()=>openSpray(row.instanceId)));
   if(catalog?.charms&&state.charmCase)panel.append(switchTrim(row));
   const races=state.completedFriendRaces||0,colors=catalog?.paints||[];
   const unlocked=colors.filter(item=>item.races<=races),next=colors[unlocked.length];
   const current=row.paintId||'',chosen=unlocked.find(p=>p.id===paintChoice);
   const changed=paintChoice!==current&&(!paintChoice||!!chosen);
   const sheet=make('div','garage-paint-sheet'),plate=make('div','garage-paint-plate');
-  const preview=carImage({...row,paintId:paintChoice},'garage-paint-preview',row.name+' · '+(chosen?.name||'原色'));
+  const preview=carImage({...row,paintId:paintChoice},'garage-paint-preview',row.name+' · '+(chosen?.name||(paintChoice?sprayName(paintChoice):'原色')));
   const remove=button('garage-paint-remove','恢复',()=>{paintChoice='';render();},!paintChoice);
   remove.title='预览原色，点装饰保存';
   plate.append(preview,remove);
@@ -3269,7 +3489,7 @@
   panel.querySelectorAll('.garage-growth-race-car').forEach(el=>{el.style.left=(10+Math.min(1,Math.max(0,(time()-Number(el.dataset.started))/Number(el.dataset.duration)))*690)+'px';});
  }
  function startClock(){clearInterval(timer);timer=setInterval(tick,100);tick();}
- function render(){if(!panel||mode==='pending'||mode==='friends')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint','pair'].includes(mode))mode='garage';const renderers={garage,parking,retire,exchange,cars,carDetails,joint,pair,paint,tune,guide,coachView,intro,lesson:lessonView,modes,incidents:incidentModes,incidentResult,training,trainingConfirm,trainingBill,supply,equipment,tire,tasks,raceGuide,rally,stations:stationBoard,challenge,heroes,ranks,meet:meetView,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
+ function render(){if(!panel||mode==='pending'||mode==='friends')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint','pair'].includes(mode))mode='garage';const renderers={garage,parking,retire,exchange,cars,carDetails,joint,pair,paint,spray:sprayView,tune,guide,coachView,intro,lesson:lessonView,modes,incidents:incidentModes,incidentResult,training,trainingConfirm,trainingBill,supply,equipment,tire,tasks,raceGuide,rally,stations:stationBoard,challenge,heroes,ranks,meet:meetView,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
  function open(){syncOwner();mount('garage','我的赛车车库');reload();}
  function openCars(){
   syncOwner();if(viewBusy())return false;
@@ -3311,7 +3531,7 @@
   taskPage=page===0?0:page==='stars'?'stars':null;
   taskReceipt=null;starConfirm=false;mount('tasks','小车任务');reload();
  }
- function onProfile(value){if(!value?.account)return;if(profile.account&&value.account!==profile.account){writeVersion++;readVersion++;ownerVersion++;viewOwner=String(value.account);busy=false;queuedRead=false;state=null;catalog=null;selected='';errorText='';clockOffset=0;raceDemoDone=false;close();profile=value;return;}if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;if((counter||mode==='joint'||mode==='pending'||mode==='friends'||mode==='heroes'||mode==='rally'||mode==='challenge'||mode==='race'&&['rally','challenge'].includes(state?.race?.mode))&&value.server!==profile.server){writeVersion++;busy=false;close();}
+ function onProfile(value){if(!value?.account)return;if(profile.account&&value.account!==profile.account){writeVersion++;readVersion++;ownerVersion++;viewOwner=String(value.account);busy=false;queuedRead=false;state=null;catalog=null;selected='';errorText='';clockOffset=0;raceDemoDone=false;close();profile=value;return;}if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;if((counter||mode==='joint'||mode==='pending'||mode==='friends'||mode==='spray'||mode==='heroes'||mode==='rally'||mode==='challenge'||mode==='race'&&['rally','challenge'].includes(state?.race?.mode))&&value.server!==profile.server){writeVersion++;busy=false;close();}
   const refresh=profile.coins!==value.coins||profile.name!==value.name;
   profile=value;
   // Presence packets can arrive several times per second. Preserve focus,

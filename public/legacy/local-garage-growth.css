@@ -493,6 +493,74 @@
 #garageGrowthLayer .garage-growth-task-claim:not(:disabled),#garageGrowthLayer .garage-growth-task-equipment {cursor:pointer}
 #garagePlayerLot .garage-toolbox-gain {left:867px;top:245px}
 
+/* Separate from the three earned paints and the charm tray. */
+#garageGrowthLayer .garage-paint-gun{
+ position:absolute;top:6px;left:78px;z-index:3;width:104px;height:43px;cursor:pointer;
+ font:bold 17px "Microsoft YaHei",sans-serif;border:2px solid #784100;border-radius:20px;
+ background:linear-gradient(#fff8a6,#ffb322);color:#653400;box-shadow:inset 0 2px white,0 2px #291f09;
+}
+#garagePlayerLot .garage-floor-spray{
+ right:249px;top:104px;width:117px;height:48px;border-radius:17px;
+ color:#71370b;font:bold 17px "Microsoft YaHei",sans-serif;background:#fff09a;box-shadow:0 3px #884c14;
+}
+#garageGrowthLayer .garage-growth-spray{
+ display:grid;place-content:start center;border:none;background:#0b294c80;text-align:center;
+ padding-top:56px;color:#fff;font:18px/1.35 "Microsoft YaHei",sans-serif;
+}
+#garageGrowthLayer .garage-growth-spray:before{
+ content:"";position:absolute;inset:48px 64px 55px;border:5px solid #122c54;border-radius:24px;
+ background:linear-gradient(128deg,#125986,#162446 70%);box-shadow:inset 0 0 0 3px #52b9d9,0 6px #151f39;
+}
+#garageGrowthLayer .garage-growth-spray>*{position:relative}
+#garageGrowthLayer .garage-growth-spray h2{padding:0;margin:0;height:57px;color:#ffdf61;font:bold 30px/53px "Microsoft YaHei",sans-serif;letter-spacing:4px;text-shadow:1px 3px #784100}
+#garageGrowthLayer .garage-growth-spray .garage-growth-close{position:absolute;top:58px;right:88px;width:48px;height:48px;border-color:white;color:white}
+#garageGrowthLayer .garage-growth-spray .garage-spray-flag{position:absolute;top:39px;left:88px;width:91px;height:80px;transform:rotate(-10deg)}
+#garageGrowthLayer .garage-spray-sheet{
+ box-sizing:border-box;width:848px;height:302px;display:grid;grid-template-columns:422px 1fr;gap:16px;
+ padding:14px 16px;border-radius:16px;border:4px solid #65c9e5;background:linear-gradient(135deg,#15b5bc,#04758f);box-shadow:inset 0 -5px #085e78;
+}
+#garageGrowthLayer .garage-spray-compare{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:40px 1fr;gap:8px}
+#garageGrowthLayer .garage-spray-car{
+ grid-column:1/-1;border-radius:12px;background:#16416d;color:#fbf7c8;
+ margin:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font:bold 20px/40px "Microsoft YaHei",sans-serif;
+}
+#garageGrowthLayer .garage-spray-stand{
+ display:grid;justify-items:center;align-content:center;grid-template-rows:30px 144px 31px;align-items:center;
+ border:2px solid #63d4ea;border-radius:14px;background:radial-gradient(ellipse at 50% 43%,#fbfbef,#b9edf9 60%,#6ec6de);color:#194578;
+ box-shadow:inset 0 0 15px #13699755;
+}
+#garageGrowthLayer .garage-spray-stand:last-child{border-color:#ffe46c;box-shadow:inset 0 0 18px #ecb94f66}
+#garageGrowthLayer .garage-spray-stand b{font-size:21px}
+#garageGrowthLayer .garage-spray-car-art{display:block;width:162px;height:144px;object-fit:contain}
+#garageGrowthLayer .garage-spray-palette{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:8px}
+#garageGrowthLayer .garage-growth-spray button{touch-action:manipulation}
+#garageGrowthLayer .garage-spray-color,#garageGrowthLayer .garage-spray-key{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px;
+ background:linear-gradient(#42a5d3,#174779);border:2px solid #8bd4f4;
+ border-radius:15px;color:white;box-shadow:0 3px #053c5c;cursor:pointer;white-space:nowrap;
+ font:bold 17px "Microsoft YaHei",sans-serif;
+}
+#garageGrowthLayer .garage-spray-color i{
+ width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 32% 26%,white,transparent 40%),
+ radial-gradient(circle at 46% 39%,var(--spray) 42%,#03234466),var(--spray);box-shadow:0 0 0 2px white,0 3px 4px #081523;
+}
+#garageGrowthLayer .garage-spray-color small{position:absolute;bottom:4px;left:0;width:100%;color:#ffe196;font:bold 14px/17px "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-spray-color:disabled{padding-bottom:15px;background:#374765;border-color:#6a92a8;color:#d5eeff;cursor:default}
+#garageGrowthLayer .garage-spray-color[aria-pressed=true]{background:#125a72;color:#ffee75;box-shadow:0 0 0 3px #ffdf40,inset 0 1px 3px #072947;border-color:white}
+#garageGrowthLayer .garage-spray-summary{display:grid;align-content:center;gap:22px;border-radius:15px;background:#123b60;padding:18px 22px}
+#garageGrowthLayer .garage-spray-summary strong{color:#ffeb7a;font-size:23px}
+#garageGrowthLayer .garage-spray-summary p{margin:0;font-size:19px;line-height:1.65}
+#garageGrowthLayer .garage-growth-spray .garage-spray-rule{margin:11px 0 0;color:#d5f7ff;font-size:17px}
+#garageGrowthLayer .garage-growth-spray .garage-spray-info{margin:4px 0 8px;color:#ffea81;font-weight:bold;min-height:29px;max-width:848px}
+#garageGrowthLayer .garage-spray-actions{display:flex;justify-content:center;gap:28px}
+#garageGrowthLayer .garage-spray-key{height:53px;min-width:176px;padding:0 20px;border-radius:25px;font-size:20px}
+#garageGrowthLayer .garage-spray-key:last-child:not(:only-child){
+ color:#663b06;background:linear-gradient(#fff5a5,#ffa52b);border-color:#ffde73;box-shadow:0 3px #833802;
+}
+#garageGrowthLayer .garage-spray-key:disabled{cursor:default;filter:grayscale(.75);opacity:.7}
+#garageGrowthLayer .garage-growth-spray button:enabled:hover{filter:brightness(1.11)}
+#garageGrowthLayer .garage-growth-spray button:enabled:active{transform:translateY(2px)}
+#garageGrowthLayer .garage-growth-spray button:focus-visible,#garageGrowthLayer .garage-paint-gun:focus-visible{outline:3px solid white;outline-offset:2px}
 /* E1 12:45 · tray on the live garage, 4 × 3 parts, single page. */
 #garageGrowthLayer .garage-growth-paint{
  position:absolute;left:260px;top:106px;width:504px;height:412px;border:4px solid #0f345f;border-radius:16px;overflow:visible;
