@@ -4,10 +4,13 @@ import {ApiError} from './auth.mjs';
 
 // 专题见第 45、46 期、2010 年 9 月 1 日和 2012 年 11 月 7 日盒报。旧自由稿省略 topic。
 export const STORY_TOPICS=Object.freeze({
-  free:'自由创作',dream:'经典梦话',holiday:'国庆专题',moon:'中秋趣事',school:'新学期',gratitude:'我做的感恩事'
+  free:'自由创作',dream:'经典梦话',holiday:'国庆专题',moon:'中秋趣事',school:'新学期',gratitude:'我做的感恩事',hero:'我的英雄梦'
 });
 export function checkStory(value){
-  const reject=()=>{throw new ApiError(400,'STORY_TEXT','题目 1～24 字，正文 10～800 字，请不要输入链接或特殊控制符。');};
+  const hero=value?.topic==='hero';
+  const reject=()=>{
+    if(hero)throw new ApiError(400,'STUDIO_HERO_TEXT','请在【参赛】后写 1～20 字题目和 100～800 字正文，勿含链接或特殊控制符。');
+    throw new ApiError(400,'STORY_TEXT','题目 1～24 字，正文 10～800 字，请不要输入链接或特殊控制符。');};
   if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!['title','text','topic'].includes(k)))reject();
   if(Object.hasOwn(value,'topic')&&(typeof value.topic!=='string'||!Object.hasOwn(STORY_TOPICS,value.topic)))
     throw new ApiError(400,'STORY_TOPIC','请选择投稿箱里的专题。');
@@ -19,7 +22,11 @@ export function checkStory(value){
       !multiline&&v.includes('\n')||!/[\p{L}\p{N}]/u.test(v))reject();
     return v;
   }
-  const draft={title:clean(value.title,1,24,false),text:clean(value.text,10,800,true)};
+  const draft={title:clean(value.title,1,24,false),text:clean(value.text,hero?100:10,800,true)};
+  if(hero){
+    const marker='【参赛】',name=draft.title.slice(marker.length);
+    if(!draft.title.startsWith(marker)||name.includes(marker)||clean(name,1,20,false)!==name)reject();
+  }
   if(value.topic&&value.topic!=='free')draft.topic=value.topic;
   return draft;
 }

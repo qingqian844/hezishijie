@@ -8,10 +8,12 @@
   <link rel="stylesheet" href="studio.css?v=video-110">
   <link rel="stylesheet" href="story.css?v=video-640">
   <link rel="stylesheet" href="junior-press.css?v=video-633">
+  <link rel="stylesheet" href="hero-story.css?v=video-705">
   <link rel="stylesheet" href="junior-meeting.css?v=video-634">
   <script defer src="../../local-api.js"></script>
   <script defer src="studio.js?v=video-657"></script>
   <script defer src="story.js?v=video-640"></script>
+  <script defer src="hero-story.js?v=video-705"></script>
   <script defer src="junior-meeting.js?v=video-634"></script>
   <script defer src="junior-press.js?v=video-634"></script>
 </head>
@@ -19,6 +21,7 @@
   <h1>故事泡泡机</h1>
   <div id="controls">
     <img src="../../world-atlas/assets/characters/jiujiu.png" alt="啾啾主编">
+    <button type="button" id="heroOpen" aria-haspopup="dialog">我的英雄梦 · 征文</button>
     <button id="juniorOpen">小记者选拔</button>
     <nav><button id="all">读故事</button><button id="own">我的作品</button></nav>
     <section id="tools">
@@ -54,6 +57,21 @@
   <div id="check" role="dialog" aria-modal="true" aria-labelledby="checkNote" hidden>
     <div><p id="checkNote"></p><button id="no">取消</button><button id="yes" class="primary"></button></div>
   </div>
+  <dialog id="heroDialog" aria-labelledby="heroTitle">
+    <header>
+      <h2 id="heroTitle">我的英雄梦</h2>
+      <span id="heroDates">盒子书屋 · 故事泡泡机</span>
+      <button type="button" id="heroExit">回泡泡机</button>
+    </header>
+    <nav id="heroTabs" aria-label="征文栏目">
+      <button type="button" id="heroAbout">参赛说明</button>
+      <button type="button" id="heroWrite">写征文</button>
+      <button type="button" id="heroMine">我的赛稿</button>
+      <button type="button" id="heroWall">优秀作品展</button>
+    </nav>
+    <section id="heroPage" tabindex="-1"></section>
+    <footer><p id="heroStatus" role="status"></p><button type="button" id="heroRetry" hidden>查看待核原单</button></footer>
+  </dialog>
   <dialog id="juniorDialog" aria-label="小记者选拔">
     <div id="juniorPage"></div><p id="juniorNotice" role="status"></p>
   </dialog>

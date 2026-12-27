@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {checkStory,STORY_TOPICS} from '../server/studio-stories.mjs';
 import {checkDrawing,checkHatName} from '../server/studio-sketches.mjs';
 import {closeThanks,retireThanksPrint} from '../server/studio-thanks.mjs';
+import {reviewHero} from '../server/studio-hero.mjs';
 import {princessRound} from '../server/princess-round.mjs';
 
 export function previewSvg(lines,hat,princess,thanks){
@@ -22,13 +23,18 @@ export function previewSvg(lines,hat,princess,thanks){
 
 export function review(filename,command,id,output,clock=Date.now){
   const grade=command==='hat-grand'?'grand':command==='hat-merit'?'merit':null;
-  const writing=command==='princess-award'||!!grade||['approve','reject'].includes(command);
-  const listing=['list','hat-list','princess-list'].includes(command);
-  if(!filename||!statSync(filename).isFile()||(!writing&&!listing&&command!=='preview')||
+  const heroAward=command==='hero-grand'||command==='hero-merit';
+  const writing=heroAward||command==='princess-award'||!!grade||['approve','reject'].includes(command);
+  const listing=['list','hat-list','princess-list','hero-list'].includes(command);
+  // Programmatic reviewers may supply a caller-owned in-memory SQLite handle.
+  const supplied=filename instanceof DatabaseSync;
+  if(!supplied&&(!filename||!statSync(filename).isFile())||(!writing&&!listing&&command!=='preview')||
     (listing?id!==undefined:!id)||(command==='preview'?!output:output!==undefined))
-    throw Error('用法：node scripts/review-studio.mjs 数据库路径 list | preview 作品编号 新文件路径 | approve 作品编号 | reject 作品编号 | hat-list | hat-grand 作品编号 | hat-merit 作品编号 | princess-list | princess-award 作品编号');
-  const db=new DatabaseSync(filename,{readOnly:!writing});
+    throw Error('用法：node scripts/review-studio.mjs 数据库路径 list | preview 作品编号 新文件路径 | approve 作品编号 | reject 作品编号 | hat-list | hat-grand 作品编号 | hat-merit 作品编号 | princess-list | princess-award 作品编号 | hero-list | hero-grand 作品编号 | hero-merit 作品编号');
+  const db=supplied?filename:new DatabaseSync(filename,{readOnly:!writing});
+  if(supplied&&db.isTransaction)throw Error('请等当前存档操作结束后再评审。');
   try{
+    if(heroAward||command==='hero-list')return reviewHero(db,command,id,clock);
     const hats=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_olympic_hats'").get();
     const grateful=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_thanks'").get();
     const princess=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_princess'").get();
@@ -60,14 +66,17 @@ export function review(filename,command,id,output,clock=Date.now){
       const spring=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_spring'").get()?
         "EXISTS(SELECT 1 FROM studio_spring s WHERE s.work_id=w.id)":"0";
       const contest=hats?'EXISTS(SELECT 1 FROM studio_olympic_hats h WHERE h.work_id=w.id)':'0';
+      const april=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='studio_hero'").get()?
+        '(SELECT period FROM studio_hero h WHERE h.work_id=w.id)':'NULL';
       const november=grateful?'(SELECT period FROM studio_thanks h WHERE h.work_id=w.id)':'NULL';
       const october=princess?'(SELECT period FROM studio_princess e WHERE e.work_id=w.id)':'NULL';
-      return db.prepare("SELECT id,channel,submitted_at,"+spring+" AS spring,"+contest+" AS olympic,"+october+" AS october,"+november+" AS november FROM studio_works w WHERE state='pending' ORDER BY submitted_at LIMIT 100")
-        .all().map(r=>[r.id,r.channel,new Date(r.submitted_at).toISOString(),...(r.november!=null?['感恩盒帽',stamp(r.november)]:r.spring?['春日画展']:r.olympic?['奥运盒帽']:r.october!=null?['【参赛】十月涂鸦赛',stamp(r.october)]:[])].join(' ')).join('\n')||'暂无待审核作品。';
+      return db.prepare("SELECT id,channel,submitted_at,"+spring+" AS spring,"+contest+" AS olympic,"+october+" AS october,"+november+" AS november,"+april+" AS april FROM studio_works w WHERE state='pending' ORDER BY submitted_at LIMIT 100")
+        .all().map(r=>[r.id,r.channel,new Date(r.submitted_at).toISOString(),...(r.april!=null?['【参赛】我的英雄梦',stamp(r.april)]:r.november!=null?['感恩盒帽',stamp(r.november)]:r.spring?['春日画展']:r.olympic?['奥运盒帽']:r.october!=null?['【参赛】十月涂鸦赛',stamp(r.october)]:[])].join(' ')).join('\n')||'暂无待审核作品。';
     }
     const row=db.prepare("SELECT * FROM studio_works WHERE id=? AND state IN ('pending','approved')").get(id);
     if(!row)throw Error('作品不存在、已撤回或已退回。');
     const story=row.channel==='story'?checkStory(JSON.parse(row.content)):null;
+    if(story?.topic==='hero'&&(command==='approve'||command==='reject'))return reviewHero(db,command,id,clock);
     const hat=!story&&hats&&db.prepare('SELECT hat_name FROM studio_olympic_hats WHERE work_id=?').get(id);
     const thanks=!story&&grateful&&db.prepare('SELECT hat_name,period FROM studio_thanks WHERE work_id=?').get(id);
     const contest=!story&&princess&&db.prepare('SELECT period FROM studio_princess WHERE work_id=?').get(id);
@@ -123,7 +132,7 @@ export function review(filename,command,id,output,clock=Date.now){
       db.exec('COMMIT');
     }catch(error){if(db.isTransaction)db.exec('ROLLBACK');throw error;}
     return state==='approved'?'已上墙。':'已退回。';
-  }finally{db.close();}
+  }finally{if(!supplied)db.close();}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   try{console.log(review(...process.argv.slice(2)));}

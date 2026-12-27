@@ -742,7 +742,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const feedback=createFeedbackStore({db,one,run,transaction,now,requireProfile,getLiveActor,assertCanSpeak:moderation.assertCanSpeak});
   const summerDesign=createSummerDesign({db,transaction,requireProfile,getLiveActor,now,isDeploymentDraining,
     assertCanSpeak:moderation.assertCanSpeak});
-  const studio=createStudioStore({db,one,run,transaction,now,isDeploymentDraining,requireProfile,persist,getLiveActor,recordSceneStep,assertCanSpeak:moderation.assertCanSpeak});
+  const studio=createStudioStore({db,one,run,transaction,now,isDeploymentDraining,requireProfile,persist,getLiveActor,
+    recordSceneStep,assertCanSpeak:moderation.assertCanSpeak,reserved:(a,id)=>flea.isFleaReserved(a,'caps',id)});
   const autumnTopics=createAutumnTopics({db,transaction,requireProfile,persist,getLiveActor,now,isDeploymentDraining,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   // Same authority as the other scene tasks: a live player in the saved

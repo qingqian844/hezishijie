@@ -1222,7 +1222,7 @@ test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋�
    assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
    send();assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();
-   assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-657#'+topic);
+   assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-705#'+topic);
    assert.equal(e.requests.length,1);
  }
 });
@@ -1367,7 +1367,7 @@ test('盒报 · 仅第 45 期能开启万题寻兔，返回牛盒榜、答题、
   open();open();assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
   e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();assert.equal(scope.frame().src,trip);
   for(const [src,rule,destination,out] of [[file,'bulls','moon',trip],[trip,'moon','board',file],
-    [trip,'moon','story','canvas/paint/story.html?v=video-657#moon']]){
+    [trip,'moon','story','canvas/paint/story.html?v=video-705#moon']]){
     const x=sagaRoute(src,'book',rule);
     x.send('answer');x.send(destination,{server:2});x.send(destination,{scene:'4'});x.send(destination,{account:'other'});
     assert.equal(x.scope.frame(),x.frame);x.send(destination);assert.equal(x.e.requests.length,1);
@@ -3499,7 +3499,7 @@ test('开学季 · 从当前话题只定位本人已有的两顶帽和两种魔�
 });
 
 test('小记者 · 书屋和推推核对当前页面、角色与站台，只能定位已持有的专属盒帽',async()=>{
- const book='canvas/paint/story.html?v=video-657',push='canvas/moodnote/index.html?v=video-665';
+ const book='canvas/paint/story.html?v=video-705',push='canvas/moodnote/index.html?v=video-665';
  for(const [src,room,ok]of [[book,'book',true],[book+'#junior','book',true],[book,'7',false],
     [push+'#junior','7',true],[push,'book',true],[push.replace(/\d+$/,'632'),'7',false],[book.replace(/\d+$/,'498'),'book',false]]){
   const {e,scope,frame,send}=sagaRoute(src,room,'junior'),seen=[];
@@ -3514,7 +3514,7 @@ test('小记者 · 书屋和推推核对当前页面、角色与站台，只能�
 });
 
 test('小记者 · 书屋复赛直达推推专题，从推推回到书屋不会进入旧拍照分享活动',async()=>{
- const book='canvas/paint/story.html?v=video-657',push='canvas/moodnote/index.html?v=video-665';
+ const book='canvas/paint/story.html?v=video-705',push='canvas/moodnote/index.html?v=video-665';
  for(const [from,to,dest]of [[book,push,'push'],[push,book,'book']]){
   const {e,scope,frame,send}=sagaRoute(from+'#junior','book','junior');
   e.ctx.BoxScenes.scenes.book={};
@@ -3578,7 +3578,7 @@ test('感恩征文 · 从独立的十一月盒报选择阅读或投稿，不能�
   frame.setAttribute('src',archiveSrc);send();assert.equal(e.requests.length,1);
   assert.equal(e.requests[0].path,'/api/session');
   e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();
-  assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-657#'+(intent==='read'?'read-':'')+'gratitude');
+  assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-705#'+(intent==='read'?'read-':'')+'gratitude');
  }
 });
 

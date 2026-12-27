@@ -2290,3 +2290,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 五处物件的六种取材关系（第 704 批）
 
 - `GET /api/station/interactions` 在对应场景列出新物件动作。沿用 `POST /api/station/interactions`，分别检查站台、场景、距离、冷却、共用次数和容量。湿地树冠修剪、采摘分开计时。同一材料的多处来源由 `GET /api/craft/catalog` 提供，选定后按材料与物件名定位。
+
+### 我的英雄梦征文（第 705 批）
+
+- 书屋的 `POST /api/story/action` 增加 `heroRules` 和 `claimHero`，征文投稿使用 hero 主题，复用投稿、列表、阅读、撤回操作。普通故事与征文分开显示。领取复核本人、作品、奖项、背包、寄售和原单。
+- 本机管理脚本 `scripts/review-studio.mjs` 提供 `hero-list` 查看已审未评的征文。`approve` 只通过审阅，`hero-merit` 和 `hero-grand` 分别选为优秀奖和一等奖，`reject` 退回。评奖只在本机脚本办理。

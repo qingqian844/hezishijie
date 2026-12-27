@@ -6,6 +6,7 @@ import {ApiError} from './auth.mjs';
 import {checkStory,STORY_EXAMPLES,STORY_TOPICS} from './studio-stories.mjs';
 import {checkDrawing,checkHatName,STUDIO_EXAMPLES} from './studio-sketches.mjs';
 
+import {createHeroContest,heroRound} from './studio-hero.mjs';
 import {createPrincessContest} from './studio-princess.mjs';
 import {princessRound,princessMark} from './princess-round.mjs';
 
@@ -20,22 +21,27 @@ const pageSize=6,maxPage=1000;
 const artistHat='springArtist';
 const hasArtistHat=p=>p.inventory.caps.some(row=>row[0]===artistHat);
 const allowed={
+  heroRules:[],claimHero:['id','period','confirmed'],
   thanksRules:[],voteThanks:['id','period','confirmed'],claimThanks:['id','period','confirmed'],
   claimThanksHat:['id','period','confirmed'],
   princessRules:[],claimPrincess:['id','period','confirmed'],
   claimOlympic:['id'],claimSpringHat:['id'],list:['page','mine'],submit:['requestId','content','forReview'],view:['id'],withdraw:['id']
 };
 function validate(body,channel){
+  const hero=channel==='story'&&body?.action==='submit'&&body.content?.topic==='hero';
   const paintTopic=channel==='paint'&&(body?.action==='list'||body?.action==='submit')&&['spring','olympic','princess','thanks'].includes(body.topic);
   const thanks=paintTopic&&body.action==='submit'&&body.topic==='thanks';
   const honors=paintTopic&&body.action==='list'&&body.topic==='thanks'&&body.mine===false&&body.honors===true;
   const entry=thanks||paintTopic&&body.action==='submit'&&body.topic==='olympic';
   const princess=paintTopic&&body.action==='submit'&&body.topic==='princess';
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||
+    ['heroRules','claimHero'].includes(body.action)&&channel!=='story'||
     !Object.hasOwn(allowed,body.action)||['claimSpringHat','claimOlympic','princessRules','claimPrincess','thanksRules','voteThanks','claimThanks','claimThanksHat'].includes(body.action)&&channel!=='paint'||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
-      !(k==='topic'&&(paintTopic||channel==='story'&&body.action==='list'))&&!(k==='hatName'&&entry)&&!(princess&&(k==='marker'||k==='period'))&&!(thanks&&k==='period')&&!(honors&&k==='honors')))
+      !(hero&&(k==='period'||k==='confirmed'))&&!(k==='topic'&&(paintTopic||channel==='story'&&body.action==='list'))&&!(k==='hatName'&&entry)&&!(princess&&(k==='marker'||k==='period'))&&!(thanks&&k==='period')&&!(honors&&k==='honors')))
     fail(400,'STUDIO_FIELDS','作品操作无效。');
-  if(body.action==='princessRules'||body.action==='thanksRules')return;
+  if(body.action==='heroRules'||body.action==='princessRules'||body.action==='thanksRules')return;
+  if((hero||body.action==='claimHero')&&(body.confirmed!==true||!Number.isSafeInteger(body.period)))
+    fail(400,'STUDIO_HERO_CONFIRM','请确认本期征文及本机匿名展出或领帽信息。');
   if(thanks&&!Number.isSafeInteger(body.period)||['voteThanks','claimThanks','claimThanksHat'].includes(body.action)&&(body.confirmed!==true||!Number.isSafeInteger(body.period)))
     fail(400,'STUDIO_THANKS_CONFIRM','请先核对感恩盒帽赛的期次和确认信息。');
   if(princess&&(body.marker!==princessMark||!Number.isSafeInteger(body.period))||
@@ -51,7 +57,7 @@ function validate(body,channel){
       fail(400,'STUDIO_PAGE','页码无效。');
   }else if(typeof body.id!=='string'||!/^[a-zA-Z0-9-]{1,64}$/.test(body.id))fail(400,'STUDIO_ID','请选择作品。');
 }
-export function createStudioStore({db,one,run,now,transaction,requireProfile,persist,getLiveActor,recordSceneStep,assertCanSpeak,isDeploymentDraining}){
+export function createStudioStore({db,one,run,now,transaction,requireProfile,persist,getLiveActor,recordSceneStep,assertCanSpeak,isDeploymentDraining,reserved}){
   db.exec(`
     CREATE TABLE IF NOT EXISTS studio_works(
       id TEXT PRIMARY KEY,channel TEXT NOT NULL,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -80,6 +86,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     CREATE INDEX IF NOT EXISTS studio_wall ON studio_works(channel,state,reviewed_at DESC,id);
     CREATE INDEX IF NOT EXISTS studio_author ON studio_works(account,channel,submitted_at DESC,id);
   `);
+  const hero=createHeroContest({db,one,run,persist,reserved,isDeploymentDraining});
   const thanks=createThanksContest({db,one,run,isDeploymentDraining,persist});
   const princess=createPrincessContest({db,run,persist,isDeploymentDraining});
   function location(account,context,channel){
@@ -90,11 +97,13 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     return p;
   }
   function show(row,p){
+    const content=JSON.parse(row.content);
+    if(row.channel==='story'&&content?.topic==='hero')return hero.work(row,p,content);
     const mine=row.account===p.account,spring=row.channel==='paint'&&row.spring;
     const eligible=mine&&spring&&row.state==='approved';
     const prize=row.hat_name&&row.state==='approved'&&row.award_kind?
       {kind:row.award_kind,...(mine?{claimed:row.claimed_at!==null}:{})}:null;
-    return {id:row.id,content:JSON.parse(row.content),...(spring?{topic:'spring'}:{}),mine,state:row.state,
+    return {id:row.id,content,...(spring?{topic:'spring'}:{}),mine,state:row.state,
       ...(row.hat_name?{topic:'olympic',hatName:row.hat_name}:{}),
       ...princess.details(row,mine,now()),
       ...thanks.details(row,p.account,now()),
@@ -122,6 +131,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     const extra=mine?[]:channels[channel].examples.filter(w=>!topic||(w.content.topic||'free')===topic);
     const [filter,...args]=mine?["w.account=? AND w.state<>'withdrawn'",p.account]:blocked(p);
     let where=" WHERE w.channel=? AND "+(mine?'':"w.state='approved' AND ")+filter;
+    if(channel==='story')where+=hero.filter(topic,mine);
     if(channel==='paint'&&topic==='spring')where+=' AND '+springEntry;
     else if(channel==='paint'&&topic==='princess')where+=' AND EXISTS(SELECT 1 FROM studio_princess e WHERE e.work_id=w.id)';
     else if(channel==='paint'&&topic==='thanks')where+=' AND EXISTS(SELECT 1 FROM studio_thanks h WHERE h.work_id=w.id)';
@@ -157,6 +167,12 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
           response.profile=persist(p);response.advanced=true;
         }
       };
+      if(body.action==='heroRules')return {...response,serverTime:time,round:heroRound(time)};
+      if(body.action==='claimHero'){
+        const row=one(source+" WHERE w.id=? AND w.channel='story' AND w.account=?",body.id,account);
+        const result=hero.claim(row,p,body,time);
+        return {...response,...result,profile:p,work:show(row,p)};
+      }
       if(body.action==='thanksRules')return {...response,serverTime:time,round:thanksRound(time)};
       if(body.action==='claimThanks'||body.action==='claimThanksHat'){
         const row=one(source+' WHERE w.id=? AND w.account=?',body.id,account);
@@ -178,6 +194,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       if(body.action==='list')return list(p,channel,body.page,body.mine,body.topic,body.honors);
       if(body.action==='submit'){
         const draft=rule.validate(body.content),content=JSON.stringify(draft);
+        const contest=channel==='story'&&draft.topic==='hero';
         const hatName=channel==='paint'&&body.topic==='olympic'?checkHatName(body.hatName):null;
         const grateful=channel==='paint'&&body.topic==='thanks',thanksName=grateful?checkHatName(body.hatName):null;
         // 作品查重保持原题文指纹，不能靠换专题重复投稿；同一回执也不能改投。
@@ -185,7 +202,8 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         const sha=createHash('sha256').update(base).digest('hex');
         const previous=one(source+' WHERE w.channel=? AND w.account=? AND w.request_id=?',channel,account,body.requestId);
         if(previous){
-          if(previous.thanks_period!==(grateful?body.period:null)||previous.thanks_name!==thanksName||
+          if(contest&&hero.record(previous.id,account)?.period!==body.period||
+             previous.thanks_period!==(grateful?body.period:null)||previous.thanks_name!==thanksName||
              previous.entry_period!==(body.topic==='princess'?body.period:null)||
              !!previous.spring!==(body.topic==='spring')||previous.hat_name!==hatName||previous.sha!==sha||previous.content!==content||previous.state==='withdrawn')fail(409,'STUDIO_REPLAY','该次投稿已处理，请重新打开我的作品。');
           return {...response,work:show(previous,p),replayed:true};
@@ -202,6 +220,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         run("INSERT INTO studio_works VALUES(?,?,?,?,?,?,?,'pending',NULL)",id,channel,account,body.requestId,sha,content,time);
         if(channel==='paint'&&body.topic==='spring')run('INSERT INTO studio_spring(work_id) VALUES(?)',id);
         if(channel==='paint'&&body.topic==='princess')princess.enter(id,body,time);
+        if(contest)hero.enter(id,account,body.period,time);
         if(grateful)thanks.enter(id,account,body.period,thanksName,time);
         if(hatName)run('INSERT INTO studio_olympic_hats(work_id,hat_name) VALUES(?,?)',id,hatName);
         advance(rule.submit,id);
