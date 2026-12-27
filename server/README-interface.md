@@ -2168,3 +2168,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 沿用 `POST /api/farm/action`。放飞时由服务端核实参赛资格并与行程一起写入，不增加客户端参数。收粉同时核对原赛段、当前赛段及本人农场。未参加的照常收粉。
 - farm_pollen_trips 表增加可空的 wing_eligible。新行程分别记 1 或 0。旧行程保留空值，只在报名早于放飞且放飞与领取同属本场时计分。旧回单优先返回，不重算分榜。
+
+### 清凉夏天交通工具设计赛（第 679 批）
+
+- `GET /api/summer-design` 读当前期和自己的参赛进度。`POST /api/summer-design/action` 用 read 和 period、page 翻页或查往期，用 view 和 period、id 看公开画稿。每页四幅，作品仅给出本人标记。待审核画稿只供作者和主持人查看。
+- 写入需 action、owner、period、scene、server、version、ticket、requestId、confirmed。画室 submit 附 content 和 forReview，withdraw 附 id。投票期 vote 附其他作者的作品 id。按原请求核单，读写均核对身份、场景和可见范围。换期后不在新一期重发旧单。
+- 主持人在本机用 `node scripts/review-summer-design.mjs <存档路径> list` 列出待审稿，同一命令把 list 改为 `preview <稿号> <新文件.svg>` 可看画。人工查看后用 `approve <稿号>` 通过或 `reject <稿号>` 退回。退稿和撤回清除笔迹。此流程独立于普通展示墙。

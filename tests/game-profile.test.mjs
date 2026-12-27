@@ -2962,6 +2962,19 @@ test('幽灵派对 · 城东与农舍仅在本人当前面板跳转种子仓库�
  }
 });
 
+test('清凉夏天 · 仅由同步的本人面包机去商城预览冠军车，不购买或乘坐',()=>{
+ const url='canvas/moodnote/index.html?v=video-665';
+ for(const src of [url,url+'#mine','canvas/paint/index.html',url.replace('665','664')]){
+  const {scope,frame,e,send}=sagaRoute(src,'7','summerDesign');
+  send('40029');send('teacup');send('40034',{scene:'1'});send('40034',{server:2});
+  send('40034',{account:'other'});send('40034',{},{source:{}});
+  assert.equal(scope.frame(),frame);
+  send('40034');
+  assert.equal(scope.frame().src,src.split('#')[0]===url?'canvas/mall/mall.html#teacup':src);
+  assert.equal(e.requests.length,0);
+ }
+});
+
 test('推推话题 · 仅从本人的面包机定位面罩、西瓜帽、灵音绕或照相机，选择奖品不触发换装或施法',async()=>{
  const url='canvas/moodnote/index.html?v=video-665';
  for(const [src,id] of [[url,'10034'],[url+'#mine','16040'],[url,'16010'],[url.replace(/\d+$/,'617'),'16010'],[url.replace(/\d+$/,'612'),'16010'],[url.replace(/\d+$/,'601'),'10034'],[url,'10109'],[url,'xigua'],[url.replace(/\d+$/,'601'),'10109']]){

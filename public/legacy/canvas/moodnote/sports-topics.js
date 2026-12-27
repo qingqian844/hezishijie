@@ -115,6 +115,25 @@ function create({page,notice,profile,nonce,request,make,button,valid,dragon}){
   });
   const head=make('div','tsHead');
   head.append(make('h3','',topics[index][1]),btn('刷新话题',()=>load()));
+  const summerStyle=page.ownerDocument?.getElementById?.('ttSummerStyle');
+  if(summerStyle?.sheet&&summerStyle.getAttribute('href')==='summer-design.css?v=video-679'){
+   const summer=btn('清凉夏天',async()=>{
+    const n=generation;
+    summer.disabled=true;notice.textContent='正在翻开交通工具设计赛…';
+    try{
+     const module=await import('./summer-design.js?v=video-679');
+     if(!here(n)||!summer.isConnected||child)return;
+     if(module.contest!=='summer-design'||typeof module.create!=='function')throw Error();
+     openTopic(module);
+    }catch{
+     if(here(n)&&summer.isConnected&&!child)notice.textContent='画展暂未载入，请重试。';
+    }finally{
+     if(here(n)&&summer.isConnected&&!child)summer.disabled=false;
+    }
+   },'tsSummer');
+   summer.setAttribute('title','清凉夏天 · 交通工具设计赛');
+   head.append(summer);
+  }
   if(root.BoxTuituiThemes)head.append(btn('主题推推',()=>openTopic(root.BoxTuituiThemes),'tsThemes'));
   if(root.BoxArtistTalk){
    const invite=btn('推推访谈室',()=>openTopic(root.BoxArtistTalk),'tsArtist');

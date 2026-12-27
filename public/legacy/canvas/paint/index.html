@@ -10,15 +10,18 @@
   <script defer src="../../local-audio.js"></script>
   <script defer src="../../local-api.js"></script>
   <script defer src="thanks.js?v=video-616"></script>
-  <script defer src="studio.js?v=video-657"></script>
+  <link rel="stylesheet" href="summer.css?v=video-679">
+  <script defer src="summer.js?v=video-679"></script>
+  <script defer src="studio.js?v=video-679"></script>
   <script defer src="art-kit.js?v=video-286"></script>
   <script defer src="strokes.js?v=video-218"></script>
-  <script defer src="doodle.js?v=video-613"></script>
+  <script defer src="doodle.js?v=video-679"></script>
 </head>
 <body>
   <div id="controls">
     <nav><button id="all">涂鸦展示</button><button id="own">我的作品</button></nav>
     <section id="tools">
+      <button id="summerEvent" aria-label="清凉夏天 · 交通工具设计赛" aria-controls="summer" aria-pressed="false" hidden>清凉夏天</button>
       <div class="row"><button id="Line">画笔</button><button id="eraser">橡皮</button></div>
       <div class="row extras"><button id="stickers">素材</button><button id="frames">边框</button><button id="fill">填色</button></div>
       <div class="row projects">
@@ -111,6 +114,43 @@
     </section>
   </main>
   <section id="exhibition" hidden>
+    <section id="summer" aria-labelledby="summerHeading" hidden>
+      <header>
+        <div><h1 id="summerHeading">清凉夏天 <span>交通工具设计赛</span></h1>
+          <p id="summerPhase"></p></div>
+        <select id="summerYear" aria-label="选择清凉夏天参赛年份"></select>
+        <button id="refreshSummer">刷新状态</button>
+      </header>
+      <ol aria-label="每年本机赛程">
+        <li id="summerDrawing">7 月 11 — 24 日 <b>投稿</b></li>
+        <li id="summerVoting">7 月 25 日起 <b>投票</b></li>
+        <li id="summerResult">8 月 15 日 <b>公布</b></li>
+      </ol>
+      <div class="summer-work">
+        <div class="summer-print">
+          <div id="summerSketch" hidden></div>
+          <div id="summerCup"><img src="../mall/assets/wear/teacup.png" width="163" height="126" alt="带翅膀的飞翔的茶杯">
+            <b>2013 年冠军作品</b></div>
+        </div>
+        <div class="summer-copy">
+          <h2 id="summerState"></h2>
+          <p id="summerNote"></p>
+          <p id="summerVote"></p>
+          <p class="summer-original">2013 年冠军「飞翔的茶杯」编号 40034。<br>本机只记名次，不发奖，也不替换商城原车。</p>
+        </div>
+      </div>
+      <div class="summer-route">
+        <p><b>看画投票</b>　心情面包机 → 推推勋章 → 推推话题 → 清凉夏天</p>
+        <p>本机每人每期一稿一票，不可自投。同票并列，退稿或撤回后不能补投新稿。</p>
+        <p>离开画室前，记得先把画纸保存为 PNG。</p>
+      </div>
+      <div class="summer-actions">
+        <button id="joinSummer" class="primary" hidden>参加设计</button>
+        <button id="withdrawSummer" hidden>撤回参赛画</button>
+        <button id="retrySummer" hidden>重试上次操作</button>
+        <button id="leaveSummer">普通创作</button>
+      </div>
+    </section>
     <section id="thanks" aria-labelledby="thanksTitle" hidden>
       <div class="trim"></div>
       <b class="anniversary">2012 年 10 月 25 日至 11 月 7 日　·　画室涂鸦板</b>
@@ -190,7 +230,7 @@
   <p id="notice" role="status"></p>
   <div id="busy" hidden>请稍候…</div>
   <div id="check" role="dialog" aria-modal="true" aria-labelledby="checkNote" hidden>
-    <div><p id="checkNote"></p>
+    <div><div id="summerPreview" hidden></div><p id="checkNote"></p>
       <label id="springOpt" hidden><input type="checkbox" id="joinSpring">同时参加「我为春天上个色」春日画展</label>
       <div id="naming" hidden>
         <label for="hatName">盒帽名称</label>

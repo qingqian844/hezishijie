@@ -16,12 +16,21 @@
     const area=$('exhibition'),status=$('notice'),wall=$('wall'),detail=$('detail'),panel=$('check');
     let closed=false,pending=false,entry=null,screen='edit',page=1,mine=false,filter='',lastBody=null,onConfirm=null;
     const show=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
+    const summer=painting&&$('summerEvent')?root.BoxSummerContest?.({
+      owner,go,show,confirmAction,setBusy,active,signal:lifetime.signal,
+      ready:where=>screen===where&&!onConfirm&&!pending&&!closed,
+      choose:join=>{
+        gratitude=null;drawingFor=null;designing=false;go('edit');
+        show(join?'画出适合夏天的交通工具，画好后点「预览夏日投稿」。':'已回到普通创作，原画仍在。');
+        $('cavs').focus();
+      }
+    }):null;
     const thanks=painting&&$('thanksEvent')&&root.BoxThanksContest?.({
       perform,go,view,show,confirmAction,host,owner,current:()=>entry,
       ready:where=>screen===where&&!onConfirm&&!pending&&active(),
       list:(publicOrMine,index,topic,honors=false)=>list(publicOrMine??mine,index,topic,honors),
       choose:r=>{
-        gratitude=r;drawingFor=null;designing=false;go('edit');
+        summer?.off();gratitude=r;drawingFor=null;designing=false;go('edit');
         show(r?'在画纸上画出心意，点「投稿感恩盒帽」为它取名。':'已回到普通创作，原画仍在。');
         $('cavs').focus();
       }
@@ -56,7 +65,8 @@
         $('princess').hidden=where!=='princess';
         $('princessEvent').setAttribute('aria-pressed',String(!!drawingFor));
         $('hatEvent').setAttribute('aria-pressed',String(designing));
-        $('submit').textContent=gratitude?'投稿感恩盒帽':designing?'投稿奥运盒帽':drawingFor?'投稿十月画赛':'投稿到展示墙';
+        summer?.screen(where);
+        $('submit').textContent=summer?.selected()?'预览夏日投稿':gratitude?'投稿感恩盒帽':designing?'投稿奥运盒帽':drawingFor?'投稿十月画赛':'投稿到展示墙';
       }
       $('all').setAttribute('aria-pressed',String(where==='wall'&&!mine));
       $('own').setAttribute('aria-pressed',String(where==='wall'&&mine));
@@ -70,6 +80,7 @@
     }
     function cancel(){
       panel.hidden=true;onConfirm=null;for(const el of [editor,$('controls'),area])el.inert=false;
+      summer?.unpreview();
     }
     // The host clock controls the current entry window. Derive display dates
     // and verify both the published round and the author's receipt.
@@ -292,6 +303,7 @@
       if(pending||onConfirm)return;
       const content=preview();
       if(!content)return;
+      if(summer?.selected()){summer.submit(content);return;}
       const serialized=JSON.stringify(content);
       const period=gratitude?.start??drawingFor?.start;
       const prompt=gratitude?'参加 '+stamp(period)+' 期感恩盒帽设计大赛。盒帽名称会随画稿展示。':drawingFor?'【参赛】十月画赛，'+stamp(drawingFor.start)+' 期。标记随画稿展示。':designing?'参加奥运盒帽设计大赛。盒帽名称将随画稿展示。':topics?'投稿栏目：'+topics.name(content.topic||'free')+'。':'';
@@ -327,7 +339,7 @@
       if(onConfirm){cancel();return;}
       if(pending)return;
       if(screen==='view'){list(mine,page,filter,honorWall);return;}
-      if(screen==='wall'||screen==='contest'||screen==='princess'||screen==='thanks'){go('edit');return;}
+      if(screen==='wall'||screen==='contest'||screen==='princess'||screen==='thanks'||screen==='summer'){go('edit');return;}
       if(host!==root)host.postMessage({type:'box-world-close-game'},location.origin);
     }
     topics?.mount(topic=>list(mine,1,topic));
@@ -364,7 +376,7 @@
       $('showPrincess').onclick=()=>list(false,1,'princess');
       const selectPrincess=join=>{
         if(!shown||screen!=='princess'||onConfirm||pending||closed||join&&$('joinPrincess').disabled)return;
-        gratitude=null;drawingFor=join?shown:null;designing=false;go('edit');
+        summer?.off();gratitude=null;drawingFor=join?shown:null;designing=false;go('edit');
         show(join?'画好后点「投稿十月画赛」，确认后会在画稿旁标明【参赛】。':'已回普通创作，仍用原画纸。');
         $('cavs').focus();
       };
@@ -435,7 +447,7 @@
       };
       const select=enabled=>{
         if(screen!=='contest'||pending||onConfirm||closed)return;
-        gratitude=null;drawingFor=null;designing=enabled;go('edit');
+        summer?.off();gratitude=null;drawingFor=null;designing=enabled;go('edit');
         show(enabled?'为喜欢的运动画一顶盒帽，画好后点「投稿奥运盒帽」。':'已回到普通创作，原画仍在。');
         $('cavs').focus();
       };

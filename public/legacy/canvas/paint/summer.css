@@ -1,0 +1,50 @@
+/* 用涂鸦板标题右侧空处，保留画笔和旧专题的位置。 */
+#tools #summerEvent{
+  position:absolute;right:-9px;top:-75px;width:96px;height:45px;padding:0;
+  color:#115462;background:linear-gradient(#ecffec,#80e7dc);
+  box-shadow:inset 0 -4px #40b4ae,0 3px #733e18aa;font-size:16px;touch-action:manipulation
+}
+#tools #summerEvent[aria-pressed=true]{background:linear-gradient(#078b94,#055677);box-shadow:inset 0 -4px #104257;color:white}
+#summer{
+  height:100%;padding:18px 22px;
+  display:grid;grid-template-rows:64px 52px 204px 80px 45px;align-content:space-between;
+  color:#185469;border:5px solid #804623;border-radius:17px;
+  background:linear-gradient(174deg,#cdfff3,#effffb 50%,#fff6ce 70%,#ffde91);
+  box-shadow:inset 0 0 0 4px #ffffed
+}
+#summer button,#summer select{touch-action:manipulation;min-height:41px}
+#summer p,#summer h1,#summer h2,#summer ol{margin:0}
+#summer header{display:flex;align-items:center;gap:10px}
+#summer header div{flex:1}
+#summer h1{font-size:30px;line-height:1.2;color:#056071;letter-spacing:2px;text-shadow:0 2px white}
+#summer h1 span{font-size:20px;letter-spacing:1px}
+#summerPhase{font-size:15px;color:#226366;padding-top:4px}
+#summerYear{padding:5px 9px;font:inherit;color:#165368;background:#fffdf2;border:2px solid #25798b;border-radius:10px;cursor:pointer}
+#summerYear:focus-visible{outline:3px solid #0975a5;outline-offset:2px}
+#summer ol{list-style:none;display:grid;grid-template-columns:1.08fr 1fr .94fr;gap:8px;padding:0}
+#summer li{display:flex;align-items:center;justify-content:center;gap:8px;color:#245568;font-size:16px;border:2px dashed #8cc2b7;border-radius:14px;background:#ffffffb0}
+#summer li[aria-current=step]{color:white;background:#096e7c;border:2px solid #055b6c;box-shadow:inset 0 -3px #065062}
+#summer li b{font-size:18px}
+.summer-work{display:grid;grid-template-columns:268px minmax(0,1fr);gap:20px;align-items:center}
+.summer-print{padding:5px;border:1px solid #af986a;border-radius:6px;background:white;box-shadow:0 3px 6px #3f4c3440;overflow:hidden}
+#summerCup{
+  height:192px;display:grid;place-content:center;justify-items:center;gap:7px;
+  background:radial-gradient(ellipse at 50% 30%,#fffde8 0 46%,transparent 47%),linear-gradient(#c0e9fb,#d6fff0 72%,#ffe2a8 73%)
+}
+#summerCup b{background:#934519;color:white;border-radius:14px;padding:3px 16px;font-size:15px}
+.summer-copy{display:grid;gap:6px;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.summer-copy h2{font-size:21px;line-height:1.3;color:#984319}
+#summerVote{color:#0a6665}
+#summerVote:empty{display:none}
+.summer-original{font-size:15px;border-top:2px dashed #d6ae75;padding-top:7px;color:#81461d}
+.summer-route{
+  padding:5px 12px;display:grid;align-content:center;gap:2px;border:2px solid #ebb459;
+  border-radius:14px;background:#fffdf1;color:#6b431b;font-size:15px;line-height:1.35;text-align:center
+}
+.summer-route p:first-child{color:#126270;font-size:17px}
+.summer-actions{display:flex;justify-content:center;gap:18px}
+.summer-actions button{min-width:150px}
+#check:has(#summerPreview:not([hidden]))>div{max-width:540px;padding:16px 24px}
+#summerPreview{width:352px;margin:0 auto 12px;padding:5px;background:white;border:2px solid #9c6435;border-radius:6px}
+#check:has(#summerPreview:not([hidden])) button{min-height:44px;touch-action:manipulation}
+#check:has(#summerPreview:not([hidden])) p{margin:6px 0 13px;line-height:1.55}
