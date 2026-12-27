@@ -118,9 +118,102 @@
       if(ledger?.more)trips.append(make('p','farm-flight-more','收取后会显示下一批记录。'));
       return box;
     }
+    // 每个盒号只保留一张待核召唤单。查单只读，不能凭库存或余额推断是否成交。
+    const summons=new Map(),summonKey=actor=>'farm:summon:'+actor;
+    const orderId=s=>typeof s==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(s);
+    const receiptId=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(s);
+    let review=null,retry=null;
+    function pendingSummon(){
+      const actor=ui.actor;
+      if(!summons.has(actor)){
+        try{
+          const raw=root.sessionStorage?.getItem(summonKey(actor));
+          if(raw&&raw.length<=160){
+            const order=JSON.parse(raw);
+            if(orderId(order?.requestId)&&species(order.kind)&&Object.keys(order).length===2)
+              summons.set(actor,order);
+          }
+        }catch{}
+      }
+      return summons.get(actor);
+    }
+    function rememberSummon(order){
+      const actor=ui.actor;
+      retry=null;
+      if(order)summons.set(actor,order);else summons.delete(actor);
+      try{
+        if(order)root.sessionStorage?.setItem(summonKey(actor),JSON.stringify(order));
+        else root.sessionStorage?.removeItem(summonKey(actor));
+      }catch{} // 浏览器禁用存储时仍在当前页面保留原单。
+    }
+    function onFarm(q){
+      const net=root.BoxOnline,room=net?.room,p=root.BoxAPI?.getProfile?.();
+      return ui.own()&&ui.actor===q.actor&&ui.owner===q.actor&&ui.server===q.server&&
+        p?.account===q.actor&&p.server===q.server&&p.scene==='farm'&&p.visitOwner===q.actor&&p.visitTeamId==null&&
+        net?.ready&&net.sceneEpoch===q.epoch&&room?.scene==='farm'&&room.server===q.server&&
+        room.owner===q.actor&&room.teamId==null;
+    }
+    function checkedSummon(q,r){
+      if(r?.action!=='checkSummonButterfly'||r.account!==q.actor||r.scene!=='farm'||r.server!==q.server||
+         r.kind!==q.order.kind||r.requestId!==q.order.requestId)return false;
+      if(r.found===false)return Object.keys(r).length===7;
+      const b=r.butterfly;
+      return r.found===true&&Object.keys(r).length===11&&r.replayed===true&&receiptId(r.receiptId)&&
+        r.cost===(ui.rules.butterflyCost??3)&&receiptId(b?.id)&&b.kind===r.kind&&Object.keys(b).length===3&&
+        Number.isSafeInteger(b.createdAt)&&b.createdAt>=0&&b.createdAt<8640000000000000-28800000;
+    }
+    async function checkSummon(order){
+      if(!order||order!==pendingSummon()||review?.reading||ui.busy||!ui.own())return;
+      const q=review={order,actor:ui.actor,server:ui.server,epoch:root.BoxOnline?.sceneEpoch,reading:true,
+        controller:root.AbortController?new root.AbortController():null};
+      retry=null;ui.paint();
+      let data;
+      if(onFarm(q)){
+        try{
+          data=await root.BoxAPI.request('/api/farm/action',{method:'POST',adoptProfile:false,
+            body:{action:'checkSummonButterfly',kind:order.kind,requestId:order.requestId},signal:q.controller?.signal});
+        }catch{}
+      }
+      if(review!==q||order!==pendingSummon()||q.actor!==ui.actor||!ui.own())return;
+      q.reading=false;
+      if(!onFarm(q))q.error='请等自己的农场连好站台，再核对这张单。';
+      else if(!checkedSummon(q,data))q.error='没有收到相符的回执。请稍后再核对原单。';
+      else{
+        q.result=data;
+        if(data.found)rememberSummon(null);
+      }
+      ui.paint();
+      if(q.result)root.BoxFarm?.refresh?.();
+    }
+    function showSummon(panel,q){
+      const {order,result:r}=q,kind=species(order.kind),missing=r?.found===false;
+      // 农场余额可能还停在原单之前。核单只展示当时的扣款，不展示旧余额。
+      panel.querySelector('.farm-magic-balance')?.remove();
+      panel.classList.add('farm-perch-review','farm-summon-review');
+      const card=make('section','farm-perch-card'),actions=make('div','farm-perch-actions');
+      card.setAttribute('role','status');
+      card.append(icon(kind.id),make('h3','',kind.name+' · 原单尾号 '+order.requestId.slice(-8)));
+      if(r?.found){
+        const at=new Date(r.butterfly.createdAt+28800000).toISOString().slice(0,19).replace('T',' ');
+        card.append(make('b','','已召唤 · 原单花费 '+r.cost+' 魔法水晶'),make('p','','北京时间 '+at),
+          make('p','','核对不会再次扣款。已放飞的蝴蝶不会回到蝶位。'));
+      }else if(missing){
+        card.append(make('b','','暂未查到这张召唤单'),make('p','','原单仍可能迟到。可稍后再查，重试'+kind.name+'会沿用原单。'),
+          make('p','','改召其他蝶种会另开一单，两笔都成功就会分别扣款。'));
+      }else card.append(make('b','',q.reading?'正在核对原单…':'原单待核对'),
+        make('p','',q.error||'只查询原来的召唤记录，不会另扣魔法水晶。'));
+      if(!q.reading&&!r?.found)actions.append(actionButton(panel,'再次核对召唤原单','再次核对',()=>checkSummon(order)));
+      actions.append(actionButton(panel,missing?'返回选蝶':'返回蝴蝶之家',missing?'返回选蝶':'返回蝶位',()=>{
+        dismissOffer();
+        if(missing){retry=order;selected=order.kind;}
+        ui.paint();
+      }));
+      panel.append(card,make('p','farm-perch-wallet',r?.found?'请以农场刷新后的库存为准。':'核对只查记录，不会补召。'),actions);
+    }
     let offer=null,payment=null,stopWatching=null;
     function dismissOffer(){
       stopWatching?.();stopWatching=null;offer=null;
+      review?.controller?.abort();review=null;retry=null;
     }
     function reviewSlot(panel,house){
       const quote=offer,wallet=root.BoxCrystals;
@@ -129,7 +222,7 @@
       const title=make('h3','','提前开启第 '+quote.slot+' 个蝶位');
       const card=make('section','farm-perch-card');
       card.append(icon('swallowtail'),title,make('p','','农场升到 '+quote.level+' 级可免费开放'),
-        make('b','','现在开启 · '+quote.price+' 盒晶'),make('p','','永久有效，仅开启这一格。召唤蝴蝶另用魔法水晶。'));
+        make('b','','现在开启 · '+quote.price+' 盒晶'),make('p','',catalog.envoySlots===2?'仅此常规蝶位永久有效，密使临时位另计。召唤另用魔法水晶。':'永久有效，仅开启这一格。召唤蝴蝶另用魔法水晶。'));
       const balance=make('p','farm-perch-wallet'),actions=make('div','farm-perch-actions');
       const cancel=actionButton(panel,'返回蝶位','返 回',()=>{dismissOffer();ui.paint();});
       const read=actionButton(panel,'重新读取盒晶','刷新余额',()=>wallet?.refresh?.().catch(()=>{}));
@@ -150,7 +243,7 @@
       function paint(){
         if(!stillOpen())return false;
         const status=wallet?.state,amount=status?.canTrade?status.boxCrystals?.balance:null;
-        const changed=house.capacity+1!==quote.slot||house.price!==quote.price;
+        const changed=perches(house,ui.farm.level,ui.time())?.regular!==quote.slot-1||house.price!==quote.price;
         const known=Number.isSafeInteger(amount)&&amount>=0;
         const loading=status?.pending||status?.status==='loading';
         balance.textContent=changed?'蝶位已有变化，请返回查看':ui.busy?'正在核对开启结果…':
@@ -177,16 +270,55 @@
           !whole(w.balanceBefore)||!whole(w.balanceAfter)||w.balanceBefore-w.balanceAfter!==q.price||
           !whole(w.walletRevision)||!whole(account?.revision)||account.revision<w.walletRevision||
           !whole(account.balance)||(account.revision===w.walletRevision&&account.balance!==w.balanceAfter)||
-          !(result.farm?.pollen?.house?.fastSlot>=q.slot)||!(result.farm.pollen.house.capacity>=q.slot))return false;
+          !(result.farm?.pollen?.house?.fastSlot>=q.slot)||!(perches(result.farm.pollen.house,result.farm.level,result.serverTime)?.regular>=q.slot))return false;
       if(!payment.wallet.accept({boxCrystals:account},payment.scope))return false;
       if(offer===q)dismissOffer();return true;
     }
-    function roost(panel,left,house,items){
+    // 2012 常规等级位与 2013 攻略的末两格叠加是本机安排。永久序号不包含临时位。
+    function perches(house,level,now){
+      if(!Array.isArray(house?.levels)||house.levels.length!==4)return null;
+      const {levels,capacity,fastSlot,regularCapacity,envoySlots,envoyUntil}=house;
+      const extra=regularCapacity!==undefined||envoySlots!==undefined||envoyUntil!==undefined;
+      const regular=extra?regularCapacity:capacity;
+      if(!Number.isInteger(regular)||regular<1||regular>levels.length||
+         !Number.isInteger(fastSlot)||fastSlot<1||fastSlot>regular||
+         level!=null&&regular!==Math.max(fastSlot,levels.filter(n=>level>=n).length))return null;
+      if(extra&&(envoySlots!==2||capacity!==regular+2||!Number.isSafeInteger(envoyUntil)||
+         envoyUntil<=0||envoyUntil>=Date.UTC(10000,0,1)))return null;
+      const active=extra&&now<envoyUntil;
+      return {regular,active,limit:regular+(active?2:0),shown:extra||catalog?.envoySlots===2,until:envoyUntil};
+    }
+    function envoyRow(panel,left,slots,items,space){
+      slots.classList.add('farm-roost-pair');
+      const {regular,active,limit,until}=space;
+      for(let i=0;i<2;i++){
+        const row=active&&items[regular+i],kind=row&&species(row.kind??'pearl');
+        const caption=row?kind?.name||'蝴蝶':active?'空位':'未启用';
+        const cell=buttonIn(panel,'farm-envoy-perch','密使临时位 '+(i+1)+'，'+caption,()=>{
+          if(row){ownedId=row.id;ui.paint();}
+        });
+        cell.disabled=ui.busy||!row;
+        cell.dataset.state=row?'occupied':active?'open':'inactive';
+        if(row)cell.setAttribute('aria-pressed',String(row.id===ownedId));
+        cell.append(make('small','','密使 '+(i+1)),row?icon(kind?.id):make('i','',active?'＋':'◇'),make('b','',caption));
+        slots.append(cell);
+      }
+      const note=make('div','farm-envoy-note');
+      if(active){
+        note.dataset.until=String(until);
+        const end=new Date(until+28800000).toISOString().slice(0,19).replace('T',' ');
+        note.append(make('p','','本机临时位 · 北京时间 '+end+' 到期'));
+      }else note.append(make('p','','本机重温 · 密使体验期间临时多 2 格'));
+      note.append(make('p',items.length>limit?'farm-roost-extra':'',items.length>limit?
+        '超出 '+(items.length-limit)+' 只已保留，需放飞 '+(items.length-limit+1)+' 只才有空位。':'到期保留已召蝴蝶，照常放飞和收粉。'));
+      left.append(note);
+    }
+    function roost(panel,left,house,items,space){
       const slots=make('div','farm-roost');
       for(const [i,level] of house.levels.entries()){
-        const row=items[i],open=i<house.capacity,kind=row&&species(row.kind??'pearl');
+        const open=i<space.regular,row=open&&items[i],kind=row&&species(row.kind??'pearl');
         const caption=row?kind?.name||'蝴蝶':open?'空位':'LV '+level;
-        const quick=!row&&!open&&i===house.capacity&&house.price>0;
+        const quick=!open&&i===space.regular&&house.price>0;
         const label='第 '+(i+1)+' 个蝶位，'+caption+(quick?'，查看提前开启':'');
         const cell=buttonIn(panel,'farm-perch',label,()=>{
           if(row){ownedId=row.id;ui.paint();return;}
@@ -202,10 +334,11 @@
         slots.append(cell);
       }
       left.append(slots);
+      if(space.shown)envoyRow(panel,left,slots,items,space);
     }
     // The April 2013 guide describes the flight preview before summoning.
     // Looking at a butterfly must never select, summon or send it.
-    function flightGuide(panel,right,own,rules,summon,full){
+    function flightGuide(panel,right,own,rules,summon,full,original){
       const kinds=make('div','farm-flight-kinds'),card=make('div','farm-flight-preview');
       const title=make('b'),yieldText=make('span');
       const time=ui.duration(rules.butterflyDurationMs).replace(/分0秒$/,'分钟');
@@ -223,8 +356,10 @@
       function mark(){
         for(const [kind,btn] of buttons)btn.setAttribute('aria-pressed',String(choice===kind));
         if(own&&!full){
-          summon.textContent='召唤'+choice.name+' · '+(rules.butterflyCost??3)+' 水晶';
-          summon.title='召唤'+choice.name;
+          const retrying=original?.kind===choice.id;
+          summon.title=(retrying?'原单重试':'召唤')+choice.name;
+          summon.textContent=summon.title+' · '+(rules.butterflyCost??3)+' 水晶';
+          if(original)summon.setAttribute('aria-label',summon.textContent);
         }
         show();
       }
@@ -279,7 +414,9 @@
     function house(panel,resources){
       if(!catalog){panel.append(make('p','farm-readonly','请刷新，重新载入蝴蝶图鉴。'));return;}
       const own=ui.own(),items=resources.butterflies||[],rules=ui.rules;
-      const slots=ui.farm.pollen?.house,limit=slots?.capacity??rules.maxButterflies??4;
+      const slots=own?ui.farm.pollen?.house:null,space=slots&&perches(slots,ui.farm.level,ui.time());
+      const invalid=slots&&!space,limit=invalid?0:space?.limit??rules.maxButterflies??4;
+      if(own&&review){showSummon(panel,review);return;}
       if(own&&slots&&offer){reviewSlot(panel,slots);return;}
       panel.classList.add('farm-flight-house');
       if(own&&root.BoxGame?.openPollenBoard){
@@ -297,11 +434,13 @@
       if(!items.some(row=>row.id===ownedId))ownedId=items[0]?.id||'';
       const chosen=items.find(row=>row.id===ownedId);
       const releasesLeft=(own?ui.farm.pollen:resources)?.releasesLeft;
-      let title=own&&slots?'我的蝶位 · 已开 '+limit+' / '+slots.levels.length:'我的蝴蝶';
+      let title=invalid?'蝶位待核对':space?.shown?'常规已开 '+space.regular+' / 4 · 密使临时位'+(space.active?' 2 格':'未启用'):
+        space?'我的蝶位 · 已开 '+limit+' / '+slots.levels.length:'我的蝴蝶';
       if(!own&&Number.isSafeInteger(releasesLeft)&&releasesLeft>=0)title+=' · 今日还能放 '+releasesLeft+' 只';
       left.append(make('h3','',title));
-      if(own&&slots)roost(panel,left,slots,items);
-      if(slots?.overflow)left.append(make('p','farm-roost-extra','旧库存多出 '+slots.overflow+' 只，可从列表选择放飞。'));
+      if(space)roost(panel,left,slots,items,space);
+      if(invalid)left.append(make('p','','蝶位状态不完整，请刷新农场。已召蝴蝶仍可放飞。'));
+      if(space&&!space.shown&&slots.overflow)left.append(make('p','farm-roost-extra','旧库存多出 '+slots.overflow+' 只，可从列表选择放飞。'));
       const options=items.map((row,i)=>[row.id,(i+1)+' · '+(species(row.kind??'pearl')?.name||'蝴蝶')]);
       left.append(selector(panel,'farm-butterfly-choice','选择自己的蝴蝶',options,ownedId,id=>{ownedId=id;}));
       let target=String(ui.farm.owner.account);
@@ -318,16 +457,28 @@
       const cost=rules.butterflyCost??3,full=own&&items.length>=limit;
       const inventory=make('div','farm-butterfly-inventory');
       inventory.append(make('b','','我的蝴蝶：'+items.length));
-      const summon=actionButton(panel,'召唤一只蝴蝶',full?'蝶位已满':'召唤 · '+cost+' 水晶',()=>{
-        if(!own||full)return;
-        const requestId=ui.uuid();
-        if(!requestId){ui.message('请重新打开农场核对本次召唤',true);return;}
-        act('summonButterfly',{kind:selected,requestId});
+      const order=own&&pendingSummon(),held=order&&order!==retry;
+      const check=()=>checkSummon(order);
+      if(order){
+        inventory.classList.add('farm-summon-pending');
+        inventory.append(actionButton(panel,'核对上次召唤',held?'核对'+species(order.kind).name+'原单':'核对原单',check));
+      }
+      const summon=actionButton(panel,'召唤一只蝴蝶',invalid?'待核对':full?'蝶位已满':'召唤 · '+cost+' 水晶',()=>{
+        if(!own||full||held||!ui.own()||ui.owner!==ui.actor||order!==pendingSummon()||order&&order!==retry)return;
+        if(space?.active&&ui.time()>=space.until&&items.length>=space.regular){
+          ui.paint();root.BoxFarm?.refresh?.();ui.message('密使临时位已到期，请先放飞至有空位。',true);return;
+        }
+        const requestId=order?.kind===selected?order.requestId:ui.uuid();
+        if(!orderId(requestId)){ui.message('请重新打开农场核对本次召唤',true);return;}
+        const body={kind:selected,requestId};
+        rememberSummon(body);
+        act('summonButterfly',body);
       });
-      summon.title=full?'放飞一只或开启新的蝶位':'召唤'+species(selected).name;
+      summon.title=invalid?'请刷新农场':full?'按当前容量，再放飞 '+(items.length-limit+1)+' 只才有空位':'召唤'+species(selected).name;
       summon.disabled=ui.busy||!own||!(resources.magicCrystals>=cost)||full;
-      flightGuide(panel,right,own,rules,summon,full);
-      inventory.append(summon);right.append(inventory);columns.append(right);
+      flightGuide(panel,right,own,rules,summon,full,order);
+      if(!held)inventory.append(summon);
+      right.append(inventory);columns.append(right);
       panel.append(columns);
       if(own)panel.append(collection(panel,ui.farm.pollen));
       else{
@@ -342,6 +493,8 @@
         make('p','farm-flight-notes','所有蝴蝶均有机会额外带回多色花粉（'+odds+'）。每日早上 8 点刷新次数。'));
     }
     function tick(panel){
+      const until=panel?.querySelector('.farm-envoy-note')?.dataset.until;
+      if(until&&ui.own()&&!ui.busy&&ui.time()>=Number(until)){ui.paint();root.BoxFarm?.refresh?.();return;}
       for(const b of panel?.querySelectorAll('[data-waiting]')||[]){
         const row=flights().find(r=>r.id===b.dataset.waiting);
         if(!row||row.ready)continue;
@@ -415,10 +568,23 @@
       if(action==='startStarStudy'||action==='exchangeStarSeeds')return verifiedStar(action,result,body);
       if(action==='openButterflySlot')return verifiedSlot(result,body);
       if(action==='summonButterfly'){
+        const order=pendingSummon();
+        if(!order||order.requestId!==body.requestId||order.kind!==body.kind||result.readOnly||
+           result.profile?.account!==ui.actor||result.farm?.owner?.account!==ui.actor||
+           result.profile.scene!=='farm'||result.profile.visitTeamId!=null||
+           result.profile.visitOwner&&result.profile.visitOwner!==ui.actor||
+           result.profile.server!=null&&result.profile.server!==ui.server)return false;
         const v=result.butterfly;
         const here=result.farm?.butterflies?.some(b=>b.id===v?.id&&b.kind===body.kind);
         if(!result.receiptId||!v?.id||v.kind!==body.kind||result.requestId!==body.requestId||
            typeof result.replayed!=='boolean'||result.cost!==(ui.rules.butterflyCost??3)||(!result.replayed&&!here))return false;
+        const f=result.farm,house=f?.pollen?.house;
+        if(house){
+          const space=perches(house,f.level,result.serverTime);
+          // An old valid summon can be checked after the temporary spaces expire.
+          if(!space||!result.replayed&&f.butterflies.length>space.limit)return false;
+        }
+        rememberSummon(null);
         if(here)ownedId=v.id;
       }
       if(action==='collectPollen'){

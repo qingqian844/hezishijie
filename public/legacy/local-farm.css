@@ -797,6 +797,27 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-perch[data-state=locked] i{display:block;position:relative;width:28px;height:21px;margin:15px 0 5px;background:radial-gradient(circle,#83501d 2.5px,#ffcc56 3px);border:2px solid #90551c;border-radius:6px}
 .farm-perch[data-state=locked] i:before{content:"";position:absolute;left:4px;bottom:100%;width:12px;height:12px;border:4px solid #90551c;border-bottom:none;border-radius:11px 11px 0 0}
 .farm-roost-extra{margin:-8px 0 0;font-size:13px}
+.farm-roost.farm-roost-pair{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:5px auto}
+.farm-roost-pair .farm-perch,.farm-envoy-perch{min-width:0;padding:0;height:84px;touch-action:manipulation}
+.farm-roost-pair .farm-perch[data-state=locked] i{margin:11px 0 1px}
+.farm-roost-pair .farm-butterfly-icon{width:38px;height:38px}
+.farm-roost-pair .farm-perch-quick small{padding:0;line-height:18px;width:100%;white-space:nowrap}
+.farm-envoy-perch{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  border:2px solid #4e9ea3;border-radius:12px;background:linear-gradient(#e5ffff,#a0e6e3);font-size:14px;line-height:18px}
+.farm-envoy-perch small{font-size:12px;font-weight:bold;color:#12555b}
+.farm-envoy-perch i{font:26px/37px sans-serif}
+.farm-envoy-perch[aria-pressed=true]{border-color:#196970;background:#aaf5c0;box-shadow:inset 0 0 0 2px white}
+#farmModal .farm-envoy-perch:disabled{opacity:1;color:#185158}
+.farm-envoy-perch[data-state=open]{border-style:dashed}
+#farmModal .farm-envoy-perch[data-state=inactive]{background:#ede7d5;color:#735d47;border-color:#bfaa7f}
+.farm-envoy-perch[data-state=inactive] small{color:inherit}
+.farm-envoy-note{margin:1px auto 3px;padding:1px 0;background:#fff6d3;border-radius:9px;font-size:13px;line-height:18px}
+.farm-envoy-note p{margin:0}
+.farm-envoy-note p:first-child{color:#18575b;font-weight:bold}
+.farm-envoy-note .farm-roost-extra{color:#8d3b12}
+.farm-flight-actions .farm-envoy-note~select{margin:2px auto}
+.farm-dialog.farm-flight-house:has(.farm-envoy-note){max-height:612px;overflow-y:auto}
+#farmModal .farm-roost-pair button:focus-visible{outline:3px solid #1b6d62;outline-offset:0}
 .farm-flight-house .farm-pollen-log{display:grid;grid-template-columns:308px 1fr;gap:0 13px;align-items:start;padding:5px 12px;margin-bottom:6px}
 .farm-pollen-log h3{margin:4px 0 2px}
 .farm-pollen-log .farm-pollen-stock{grid-column:1;gap:4px}
@@ -810,6 +831,10 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-perch.farm-perch-quick{background:#fff6b4;border-color:#bc7529;gap:1px}
 .farm-perch-quick small{background:#91430b;color:#fff5b8;font-size:12px;border-radius:8px;padding:0 5px}
 .farm-perch-quick:hover,.farm-perch-quick:focus-visible{box-shadow:inset 0 0 0 3px #fad951}
+.farm-butterfly-inventory.farm-summon-pending{gap:7px}
+.farm-summon-pending .farm-confirm,.farm-summon-review .farm-confirm{height:44px;touch-action:manipulation}
+.farm-summon-pending .farm-confirm{min-width:86px;padding:0 9px}
+.farm-summon-review .farm-perch-card p{line-height:1.55}
 .farm-perch-review.farm-dialog{padding:14px 24px 18px;width:506px}
 .farm-perch-review .farm-dialog-title{margin-bottom:5px}
 .farm-perch-card{background:linear-gradient(#fffdf1,#ffedb1);border:2px solid #db9c42;border-radius:16px;padding:10px 8px}

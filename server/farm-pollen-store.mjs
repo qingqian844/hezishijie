@@ -21,14 +21,21 @@ const colours=Object.freeze([
 // The July 19 guide shows one initial berth and three level unlocks.
 // The precise level thresholds are local. Keep overflow in the old array.
 const slotLevels=Object.freeze([1,3,5,7]);
-export function butterflyHouse(data,level){
+// 盒报 214 mentions two envoy places. Stacking them on the older four
+// preserves existing permanent purchases and is a local replay decision.
+const envoySlots=2;
+export function butterflyHouse(data,level,trial,time){
   const fastSlot=data.fastSlot??1;
   if(!Number.isInteger(fastSlot)||fastSlot<1||fastSlot>slotLevels.length)fail('BUTTERFLY_SLOT_DATA','蝶位记录需要核对');
-  const capacity=Math.max(fastSlot,slotLevels.filter(n=>level>=n).length);
+  const regularCapacity=Math.max(fastSlot,slotLevels.filter(n=>level>=n).length);
+  const envoyUntil=trial?.expiresAt;
+  const active=Number.isSafeInteger(time)&&Number.isSafeInteger(envoyUntil)&&time<envoyUntil;
+  const capacity=regularCapacity+(active?envoySlots:0);
   // The original option used box crystals. One per slot is a local price.
-  return {capacity,levels:slotLevels,fastSlot,price:1,overflow:Math.max(0,data.butterflies.length-capacity)};
+  return {capacity,levels:slotLevels,fastSlot,price:1,overflow:Math.max(0,data.butterflies.length-capacity),
+    ...(active?{regularCapacity,envoySlots,envoyUntil}:{})};
 }
-export const FARM_POLLEN=Object.freeze({kinds,colours,slotLevels,reconstructed:true,capacity:9999,normal:2,reduced:1,driveXp:1});
+export const FARM_POLLEN=Object.freeze({kinds,colours,slotLevels,envoySlots,reconstructed:true,capacity:9999,normal:2,reduced:1,driveXp:1});
 const fail=(code,message)=>{throw new ApiError(409,code,message);};
 export function butterflyKind(id){
   const kind=kinds.find(row=>row.id===id);
@@ -89,6 +96,7 @@ export function createFarmPollen({db,one,run,rules,purchaseBoxCrystalItem,getBox
       return {...saved,receiptId:prior.id,boxCrystals:getBoxCrystals(account).boxCrystals,replayed:true,
         message:'已核对第 '+slot+' 个蝶位的回执，不重复扣除盒晶'};
     }
+    // Quote only permanent berths, never the two temporary places.
     const house=butterflyHouse(data,level);
     if(currency!=='crystals'||unitPrice!==house.price)fail('BUTTERFLY_SLOT_PRICE','请重新核对开启蝶位的盒晶价格');
     if(slot<=house.capacity)fail('BUTTERFLY_SLOT_OPEN','这个蝶位已经开放，不需要再花盒晶');
@@ -113,13 +121,13 @@ export function createFarmPollen({db,one,run,rules,purchaseBoxCrystalItem,getBox
     run('INSERT INTO farm_pollen_trips(id,kind,bonus,wing_eligible) VALUES(?,?,?,?)',butterfly.id,kind.id,bonus(),wingEligible?1:0);
     return kind;
   }
-  function view(account,data,time,level){
+  function view(account,data,time,level,trial){
     // Do not return the destination's identity or the bonus roll. Always
     // include the oldest unclaimed flights first so nothing times out.
     const rows=db.prepare(`SELECT v.id,v.expires_at,p.kind,p.reduced_at
       FROM farm_butterflies v JOIN farm_pollen_trips p ON p.id=v.id
       WHERE v.sender=? AND p.collected_at IS NULL ORDER BY v.created_at,v.id LIMIT 11`).all(account);
-    return {house:butterflyHouse(data,level),stock:pollenStock(data),releasesLeft:left(account,time),more:rows.length>10,
+    return {house:butterflyHouse(data,level,trial,time),stock:pollenStock(data),releasesLeft:left(account,time),more:rows.length>10,
       flights:rows.slice(0,10).map(row=>({id:row.id,kind:row.kind,reduced:row.reduced_at!==null,
         expiresAt:row.expires_at,ready:time>=row.expires_at}))};
   }

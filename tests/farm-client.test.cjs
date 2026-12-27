@@ -735,6 +735,342 @@ test('种子研究所与白色花粉通向同一份满天星记录，显示费�
   assert.ok(label(e,'播种满天星'));
 });
 
+async function envoyButterflies({expiresAt=101000,fastSlot=1,count=2,level=1,old=false,adjust}={}){
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),catalog=structuredClone(lifeCatalog());
+  const {butterflyHouse}=await import('../server/farm-pollen-store.mjs');
+  if(old)delete catalog.pollen.envoySlots;
+  const e=setup({catalog}),friend={account:'3003',name:'海星'};
+  function farm(time=100000,n=count,slot=fastSlot){
+    const butterflies=catalog.pollen.kinds.slice(0,n).map(({id})=>({id:'owned-'+id,kind:id}));
+    const house=butterflyHouse({butterflies,fastSlot:slot},level,{expiresAt},time);
+    if(adjust)adjust(house);
+    return {...makeFarm(),level,magicCrystals:15,butterflies,pollen:{house,stock:{},flights:[],releasesLeft:5}};
+  }
+  await e.load(farm());e.api.showButterflies();e.requests.at(-1).resolve({friends:[friend]});await settle();
+  return {e,farm,friend,summon:()=>label(e,'召唤一只蝴蝶'),send:()=>label(e,'放飞蝴蝶到好友农场')};
+}
+
+// 真实内存农场，页面请求由原有模拟环境逐条送达，以便交错回执、刷新和重登。
+async function summonPage(t,limited=false){
+  const {createStore}=await import('../server/store.mjs');
+  const {randomUUID}=require('node:crypto'),active=new Map(),saved=new Map();
+  let time=Date.parse('2026-12-21T13:30:00+08:00'),seq=7216900;
+  const store=createStore({filename:':memory:',now:()=>time,accountNumber:()=>String(++seq),
+    getLiveActor:(a,c)=>active.get(a)?.sessionId===c?.sessionId?active.get(a):null});
+  t.after(()=>store.close());
+  const create=name=>store.createUser({name,passwordHash:'scrypt$summon-test'}).account;
+  const a=create('初蝶'),friend=create('兰花'),ctx=store.createSession(a);
+  store.respondFriend(friend,store.requestFriend(a,friend).request.id,'accept');
+  function enter(server=1,scene='farm',owner=scene==='farm'?a:''){
+    store.savePosition(a,{server,scene,visitOwner:owner});
+    active.set(a,{account:a,server,scene,owner,sessionId:ctx.sessionId});
+  }
+  const read=()=>store.getFarm(a),send=body=>store.farmAction(a,structuredClone(body),ctx);
+  const cropId='22000001',quantity=limited?1:2;
+  enter();send({action:'buy',cropId,quantity});
+  for(let plot=0;plot<quantity;plot++){
+    const {planting}=send({action:'sow',plot,cropId});
+    for(const action of ['water','sun'])send({action,...planting});
+  }
+  time+=180010;
+  for(let plot=0;plot<quantity;plot++)send({action:'harvest',plot});
+  send({action:'sell',cropId,quantity:limited?1:24});
+  enter(1,'4');
+  const {day,slot,ticket}=store.getDreamTrial(a,ctx).trial;
+  const until=store.dreamTrialAction(a,{action:'claim',day,slot,ticket,requestId:randomUUID(),confirmed:true},ctx).receipt.expiresAt;
+  enter();
+  async function house(e){
+    e.api.showButterflies();e.requests.at(-1).resolve({friends:[{account:friend,name:'兰花'}]});await settle();
+  }
+  async function open(who=a){
+    const e=setup({catalog:store.lifeCatalog()});
+    if(who!==a)store.savePosition(who,{server:1,scene:'farm',visitOwner:who});
+    const p=store.getProfile(who);
+    e.context.BoxAPI.adopt(p);
+    e.context.AbortController=AbortController;
+    e.context.BoxOnline={ready:true,room:{scene:'farm',owner:who,server:p.server},sceneEpoch:1};
+    e.context.sessionStorage={getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
+    const request=e.context.BoxAPI.request;
+    e.context.BoxAPI.request=(path,options)=>{
+      const b=options?.body;
+      if(b?.action==='summonButterfly'){
+        assert.deepEqual(JSON.parse(saved.get('farm:summon:'+who)),{kind:b.kind,requestId:b.requestId});
+      }
+      return request(path,options);
+    };
+    await e.load(store.getFarm(who).farm);await house(e);
+    e.button=name=>label(e,name);
+    e.last=()=>e.requests.at(-1);
+    e.orders=()=>e.requests.filter(q=>q.options?.body?.action==='summonButterfly');
+    e.check=(again=false)=>{
+      const b=e.button(again?'再次核对召唤原单':'核对上次召唤');
+      assert.ok(b&&!b.disabled);b.click();b.click();
+      const q=e.last();assert.equal(q.url,'/api/farm/action');assert.equal(q.options.adoptProfile,false);
+      assert.equal(q.options.method,'POST');assert.equal(q.options.body.action,'checkSummonButterfly');
+      return q;
+    };
+    return e;
+  }
+  return {a,friend,enter,saved,send,read,open,house,expire(){time=until;Object.assign(ctx,store.createSession(a));enter(37);}};
+}
+
+
+test('蝴蝶之家核单 · 水晶 28 到 25，重读未回也只能核对珍蝶，连点与改选不会开新单',async t=>{
+  const g=await summonPage(t),e=await g.open(),old=e.button('召唤一只蝴蝶');
+  assert.equal(g.read().farm.magicCrystals,28);
+  old.click();old.click();const first=e.last(),body=first.options.body;
+  assert.equal(body.kind,'pearl');assert.equal(g.saved.size,1);
+  const paid=g.send(body);first.reject(Error('丢失响应'));await settle();
+  assert.match(e.get('.farm-notice').textContent,/核对原单/);old.click();
+  const read=e.last();assert.equal(read.url,'/api/farm');
+  e.button('选择环蝶').click();assert.equal(e.button('召唤一只蝴蝶'),undefined);
+  assert.match(e.button('核对上次召唤').textContent,/珍蝶/);
+  const q=e.check();assert.deepEqual({...q.options.body},{...body,action:'checkSummonButterfly'});
+  assert.equal(e.requests.filter(x=>x.options?.body?.action==='checkSummonButterfly').length,1);
+  q.resolve(g.send(q.options.body));await settle();assert.equal(g.saved.size,0);
+  assert.equal(e.get('.farm-magic-balance'),null);
+  assert.match(e.get('.farm-summon-review').textContent,/已召唤.*原单花费 3 魔法水晶/);
+  read.resolve(g.read());await settle();e.button('返回蝴蝶之家').click();
+  assert.equal(e.orders().length,1);assert.equal(g.read().farm.magicCrystals,25);
+  assert.deepEqual(g.read().farm.butterflies,[paid.butterfly]);
+  assert.equal(e.get('.farm-butterfly-choice').value,paid.butterfly.id);
+  assert.ok(e.button('召唤一只蝴蝶'));
+});
+
+test('蝴蝶之家核单 · 同标签刷新后角色隔离，换站重登、体验到期、满位和空余额均可核单',async t=>{
+  const g=await summonPage(t,true),e=await g.open();
+  assert.equal(g.read().farm.magicCrystals,3);
+  e.button('选择环蝶').click();e.button('召唤一只蝴蝶').click();
+  const original=e.last(),answer=g.send(original.options.body);
+  e.scene('1');original.resolve(answer);await settle();assert.equal(g.saved.size,1);
+  const other=await g.open(g.friend);assert.equal(other.button('核对上次召唤'),undefined);
+  assert.equal(other.orders().length,0);other.scene('1');
+  g.expire();const fresh=await g.open();
+  assert.equal(fresh.profile.server,37);assert.match(fresh.get('.farm-envoy-note').textContent,/体验期间/);
+  assert.equal(g.read().farm.magicCrystals,0);assert.equal(g.read().farm.pollen.house.capacity,1);
+  assert.equal(fresh.get('.farm-butterfly-choice').value,answer.butterfly.id);
+  assert.match(fresh.button('核对上次召唤').textContent,/环蝶/);
+  const lookup=fresh.check();assert.equal(lookup.options.body.requestId,original.options.body.requestId);
+  const checked=g.send(lookup.options.body);assert.equal(checked.server,37);assert.equal(checked.receiptId,answer.receiptId);
+  lookup.resolve(checked);await settle();assert.equal(g.saved.size,0);
+  assert.equal(fresh.last().url,'/api/farm');fresh.last().resolve(g.read());await settle();
+  fresh.button('返回蝴蝶之家').click();assert.ok(fresh.button('召唤一只蝴蝶').disabled);
+  assert.equal(fresh.orders().length,0);
+});
+
+test('蝴蝶之家核单 · 关掉农场再进后核已放飞的旧单，不补库存，不让访客核单',async t=>{
+  const g=await summonPage(t),e=await g.open();
+  e.button('召唤一只蝴蝶').click();const write=e.last(),paid=g.send(write.options.body);
+  write.reject(Error('丢回单'));await settle();const oldRead=e.last();e.scene('1');
+  g.send({action:'butterfly',owner:g.friend,butterflyId:paid.butterfly.id});
+  e.scene('farm');await settle();e.last().resolve(g.read());oldRead.resolve(paid);await settle();
+  await g.house(e);assert.match(e.get('.farm-butterfly-inventory').textContent,/我的蝴蝶：0/);
+  const old=e.button('核对上次召唤');assert.ok(old);
+  e.api.setOwner(g.friend);await settle();
+  e.ack(e.last(),{...makeFarm(),owner:{account:g.friend,name:'兰花'}},{readOnly:true,viewerResources:{butterflies:[]}});
+  await settle();e.api.showButterflies();
+  const n=e.requests.length;old.click();assert.equal(e.requests.length,n);
+  assert.equal(e.button('核对上次召唤'),undefined);assert.ok(e.button('召唤一只蝴蝶').disabled);
+  e.api.setOwner('');await settle();e.last().resolve(g.read());await settle();await g.house(e);
+  const q=e.check();q.resolve(g.send(q.options.body));await settle();
+  assert.match(e.get('.farm-summon-review').textContent,/已放飞/);assert.equal(e.last().url,'/api/farm');
+  e.last().resolve(g.read());await settle();e.button('返回蝴蝶之家').click();
+  assert.equal(e.orders().length,1);assert.equal(g.saved.size,0);
+  assert.equal(g.read().farm.butterflies.length,0);assert.equal(g.read().farm.magicCrystals,25);
+  assert.match(e.get('.farm-butterfly-inventory').textContent,/我的蝴蝶：0/);
+});
+
+test('蝴蝶之家核单 · 查无只提示，确认重试沿用同一单号，原单迟到仍只扣一次',async t=>{
+  for(const late of [false,true]){
+    const g=await summonPage(t),e=await g.open();
+    e.button('选择环蝶').click();e.button('召唤一只蝴蝶').click();
+    const first=e.last();first.reject(Error('断线'));await settle();e.last().resolve(g.read());await settle();
+    const q=e.check(),missing=g.send(q.options.body);assert.equal(missing.found,false);
+    q.resolve(missing);await settle();assert.match(e.get('.farm-summon-review').textContent,/暂未查到.*迟到/);
+    assert.equal(g.saved.size,1);assert.equal(e.orders().length,1);assert.equal(g.read().farm.magicCrystals,28);
+    assert.equal(e.last().url,'/api/farm');e.last().resolve(g.read());await settle();
+    const again=e.check(true);again.resolve(g.send(again.options.body));await settle();
+    e.button('返回选蝶').click();assert.equal(e.orders().length,1);assert.ok(e.button('核对上次召唤'));
+    if(late)g.send(first.options.body);
+    const submit=e.button('原单重试环蝶 · 3 水晶');submit.click();submit.click();
+    const second=e.last();assert.deepEqual(second.options.body,first.options.body);
+    const paid=g.send(second.options.body);assert.equal(paid.replayed,late);
+    second.resolve(paid);await settle();
+    assert.equal(e.orders().length,2);assert.equal(g.saved.size,0);assert.equal(g.read().farm.magicCrystals,25);
+    assert.equal(g.read().farm.butterflies.length,1);assert.ok(e.button('召唤一只蝴蝶'));
+  }
+});
+
+test('蝴蝶之家核单 · 错单不当查无，迟到、换站或断开均保留原单，重新核对才解除',async t=>{
+  const g=await summonPage(t),e=await g.open();
+  e.button('召唤一只蝴蝶').click();const first=e.last(),paid=g.send(first.options.body);
+  first.resolve({...paid,requestId:require('node:crypto').randomUUID()});await settle();
+  assert.equal(g.saved.size,1);e.last().resolve(g.read());await settle();
+  const q=e.check(),right=g.send(q.options.body);e.api.closeModal();assert.ok(q.options.signal.aborted);
+  await g.house(e);q.resolve(right);await settle();assert.equal(g.saved.size,1);
+  assert.ok(e.button('核对上次召唤'));assert.equal(e.get('.farm-summon-review'),null);
+  e.context.BoxOnline.ready=false;const count=e.requests.length;
+  e.button('核对上次召唤').click();assert.equal(e.requests.length,count);
+  assert.match(e.get('.farm-summon-review').textContent,/连好站台/);
+  e.context.BoxOnline.ready=true;const old=e.check(true);e.context.BoxOnline.sceneEpoch++;
+  old.resolve(right);await settle();assert.equal(g.saved.size,1);
+  for(const patch of [{account:g.friend},{server:2},{scene:'home'},{requestId:require('node:crypto').randomUUID()},
+    {action:'summonButterfly'},{kind:'ring'},{replayed:false},{receiptId:'bad'},{cost:6},{found:false},
+    {butterfly:{...right.butterfly,id:'bad'}},{butterfly:{...right.butterfly,kind:'ring'}},
+    {butterfly:{...right.butterfly,createdAt:-1}},{profile:paid.profile,farm:paid.farm},null]){
+    const got=e.check(true);
+    if(patch)got.resolve({...right,...patch});else got.reject(Object.assign(Error('核对中断'),{status:409,code:'BUTTERFLY_CONFLICT'}));
+    await settle();assert.equal(g.saved.size,1);assert.match(e.get('.farm-summon-review').textContent,/原单待核对/);
+    assert.equal(e.button('返回选蝶'),undefined);assert.equal(e.orders().length,1);
+  }
+  e.check(true).resolve(right);await settle();assert.equal(g.saved.size,0);
+  assert.equal(g.read().farm.magicCrystals,25);assert.equal(g.read().farm.butterflies.length,1);
+});
+
+test('蝴蝶之家核单 · 未核完关窗保留，查无后另选蝶种仍须手动下单',async t=>{
+  const g=await summonPage(t),e=await g.open();
+  e.button('召唤一只蝴蝶').click();const first=e.last();first.reject(Error('offline'));await settle();
+  e.last().resolve(g.read());await settle();
+  const q=e.check();q.resolve(g.send(q.options.body));await settle();e.last().resolve(g.read());await settle();
+  assert.match(e.get('.farm-summon-review').textContent,/分别扣款/);
+  e.api.closeModal();await g.house(e);assert.equal(e.button('召唤一只蝴蝶'),undefined);
+  const repeat=e.check();repeat.resolve(g.send(repeat.options.body));await settle();
+  e.button('返回选蝶').click();e.button('选择环蝶').click();
+  assert.equal(e.orders().length,1);assert.equal(g.read().farm.magicCrystals,28);
+  const buy=e.button('召唤环蝶 · 3 水晶');assert.ok(buy);buy.click();
+  const q2=e.last();assert.notEqual(q2.options.body.requestId,first.options.body.requestId);
+  assert.equal(q2.options.body.kind,'ring');q2.resolve(g.send(q2.options.body));await settle();
+  assert.equal(g.saved.size,0);assert.deepEqual(g.read().farm.butterflies.map(b=>b.kind),['ring']);
+});
+
+test('密使蝶位 · 先填已开常规位，再填两格临时位，满位可选本人的蝴蝶放飞',async()=>{
+  const {e,summon,send}=await envoyButterflies({count:3});
+  assert.equal(e.document.body.querySelectorAll('.farm-perch').length,4);
+  assert.equal(e.document.body.querySelectorAll('.farm-envoy-perch').length,2);
+  assert.match(e.get('.farm-envoy-note').textContent,/北京时间 1970-01-01 08:01:41 到期.*保留/);
+  assert.ok(label(e,'第 1 个蝶位，珍蝶'));
+  assert.ok(label(e,'第 2 个蝶位，LV 3，查看提前开启'));
+  assert.ok(label(e,'密使临时位 1，环蝶'));
+  label(e,'密使临时位 2，斑蝶').click();
+  assert.equal(e.get('.farm-butterfly-choice').value,'owned-tiger');
+  assert.equal(summon().disabled,true);assert.equal(e.requests.length,3);
+  send().click();
+  assert.deepEqual({...e.requests[3].options.body},{action:'butterfly',owner:'3003',butterflyId:'owned-tiger'});
+});
+
+test('密使蝶位 · 体验末毫秒重新判断，超出存量保留且所选不变，早先按钮不能扣水晶',async()=>{
+  const {e,summon,send,farm}=await envoyButterflies();
+  const second=label(e,'密使临时位 1，环蝶');second.click();
+  const before=summon();assert.equal(before.disabled,false);
+  e.tick(1000);await settle();
+  assert.match(e.get('.farm-roost-extra').textContent,/超出 1 只已保留/);
+  assert.ok(label(e,'密使临时位 1，未启用').disabled);assert.equal(summon().disabled,true);
+  before.click();second.click();assert.equal(e.requests.at(-1).url,'/api/farm');
+  e.ack(e.requests.at(-1),farm(101000));await settle();
+  assert.equal(e.get('.farm-butterfly-choice').value,'owned-ring');
+  assert.equal(e.requests.filter(r=>r.url==='/api/farm/action').length,0);
+  send().click();assert.equal(e.requests.at(-1).options.body.butterflyId,'owned-ring');
+});
+
+test('密使蝶位 · 两次刷新之间到期，普通格已满会拦截，尚有空位沿用原召唤单',async()=>{
+  for(const count of [1,0]){
+    const {e,summon,farm}=await envoyButterflies({count});
+    assert.equal(summon().disabled,false);e.context.performance.now=()=>101000;
+    summon().click();
+    if(count){
+      assert.equal(e.requests.length,3);assert.ok(summon().disabled);
+      assert.match(e.get('.farm-notice').textContent,/临时位已到期/);
+      await settle();assert.equal(e.requests[3].url,'/api/farm');
+      const extended=farm();extended.pollen.house.envoyUntil=201000;
+      e.ack(e.requests[3],extended,{serverTime:101000});await settle();
+      assert.equal(summon().disabled,false);assert.equal(e.document.body.querySelectorAll('.farm-envoy-perch').length,2);
+    }else{
+      const b=e.requests.at(-1).options.body;
+      assert.deepEqual({...b},{action:'summonButterfly',kind:'pearl',requestId:b.requestId});
+    }
+  }
+});
+
+test('密使蝶位 · 提前开启只按常规序号和价格，临时位不进账单，错单不更新钱包',async()=>{
+  for(const broken of [false,true]){
+    const {e,farm}=await envoyButterflies();
+    let accepted=0;
+    e.context.BoxCrystals={state:{canTrade:true,boxCrystals:{balance:2}},capture:()=>({}),
+      reserveOperation:()=>()=>{},accept(){accepted++;return true;},async refresh(){}};
+    const quote=()=>label(e,'第 2 个蝶位，LV 3，查看提前开启').click();
+    quote();assert.match(e.get('.farm-perch-card').textContent,/3 级可免费开放.*1 盒晶.*常规蝶位.*密使临时位另计/);
+    label(e,'返回蝶位').click();assert.equal(e.requests.length,3);quote();
+    const pay=label(e,'确认提前开启第 2 个蝶位');assert.equal(pay.disabled,false);
+    pay.click();pay.click();assert.equal(e.requests.length,4);
+    const req=e.requests[3],b=req.options.body,id=b.requestId;
+    assert.deepEqual({...b},{action:'openButterflySlot',slot:2,unitPrice:1,currency:'crystals',requestId:id});
+    const paid=farm(100000,2,2);if(broken)paid.pollen.house.regularCapacity=1;
+    e.ack(req,paid,{receiptId:'open',requestId:id,replayed:false,boxCrystals:{revision:1,balance:1},
+      slotUnlock:{slot:2,price:1,currency:'crystals',level:3,walletReceipt:{itemId:'farm-perch:2',requestId:id,
+        kind:'shopPurchase',currency:'crystals',crystalsSpent:1,balanceBefore:2,balanceAfter:1,walletRevision:1}}});
+    await settle();
+    assert.equal(accepted,broken?0:1);
+    if(broken)assert.equal(e.requests[4].url,'/api/farm');
+    else{
+      assert.ok(label(e,'第 2 个蝶位，环蝶'));assert.ok(label(e,'密使临时位 1，空位').disabled);
+      assert.ok(label(e,'第 3 个蝶位，LV 5，查看提前开启'));
+    }
+  }
+});
+
+test('密使蝶位 · 未启用不诱导领取，旧图鉴兼容，访客不展示房主名额或期限',async()=>{
+  const {e,summon,friend}=await envoyButterflies({count:1,expiresAt:0});
+  assert.equal(summon().disabled,true);
+  for(const b of e.document.body.querySelectorAll('.farm-envoy-perch')){
+    assert.ok(b.disabled);assert.match(b.textContent,/未启用/);b.click();
+  }
+  assert.doesNotMatch(e.get('.farm-envoy-note').textContent,/领取|永久|盒晶/);
+  const prev=await envoyButterflies({count:1,expiresAt:0,old:true});
+  assert.equal(prev.e.get('.farm-envoy-note'),null);
+  assert.equal(prev.e.document.body.querySelectorAll('.farm-perch').length,4);
+  const x=await envoyButterflies({count:1}),old=x.summon();
+  x.e.api.setOwner(friend.account);await settle();
+  x.e.ack(x.e.requests.at(-1),{...x.farm(),owner:friend},{readOnly:true,viewerResources:{butterflies:[],releasesLeft:4}});
+  await settle();label(x.e,'放养蝴蝶').click();
+  const total=x.e.requests.length;old.click();x.summon().click();
+  assert.equal(x.e.requests.length,total);assert.ok(x.summon().disabled);
+  assert.equal(x.e.get('.farm-envoy-perch'),null);assert.equal(x.e.get('.farm-envoy-note'),null);
+  assert.match(x.e.get('.farm-flight-actions').textContent,/今日还能放 4 只/);
+});
+
+test('密使蝶位 · 常规四格另加两格，召唤费用和种类不变，断裂的临时数据不能启动扣款',async()=>{
+  const {e,summon,farm}=await envoyButterflies({level:7,count:5});
+  assert.match(e.get('.farm-flight-actions').textContent,/常规已开 4 \/ 4/);
+  assert.equal(e.get('.farm-perch-quick'),null);
+  label(e,'选择粉蝶').click();assert.equal(summon().textContent,'召唤粉蝶 · 3 水晶');
+  summon().click();const b=e.requests.at(-1).options.body;
+  const paid={...farm(100000,6),magicCrystals:12};
+  e.ack(e.requests.at(-1),paid,{requestId:b.requestId,replayed:false,receiptId:'new',cost:3,butterfly:paid.butterflies.at(-1)});
+  await settle();assert.equal(summon().disabled,true);assert.ok(label(e,'密使临时位 2，粉蝶'));
+  for(const adjust of [h=>delete h.regularCapacity,h=>h.envoyUntil='never',h=>h.envoySlots=3,h=>h.capacity=4]){
+    const bad=await envoyButterflies({count:1,adjust});
+    assert.ok(bad.summon().disabled);assert.equal(bad.e.get('.farm-perch-quick'),null);
+    assert.equal(bad.send().disabled,false);assert.match(bad.e.get('.farm-flight-actions').textContent,/待核对/);
+  }
+});
+
+test('密使蝶位 · 跨期召唤原单可核对，过期后的首单不能让超额库存被误认成新召唤',async()=>{
+  for(const replayed of [false,true]){
+    const {e,summon,farm}=await envoyButterflies({count:1});
+    label(e,'选择环蝶').click();summon().click();
+    const req=e.requests.at(-1),paid=farm(101000,2);
+    e.ack(req,paid,{serverTime:101000,requestId:req.options.body.requestId,replayed,receiptId:'later',cost:3,
+      butterfly:paid.butterflies.at(-1)});
+    await settle();
+    if(replayed){
+      assert.equal(e.requests.length,4);assert.match(e.get('.farm-roost-extra').textContent,/需放飞 2 只/);
+      assert.equal(e.get('.farm-butterfly-choice').value,'owned-ring');
+    }else{
+      assert.equal(e.requests[4].url,'/api/farm');assert.match(e.get('.farm-notice').textContent,/回执未核实/);
+    }
+  }
+});
+
 test('提前开位先给出免费等级和盒晶余额，取消与旧按钮不付款，钱包回执不符时重读',async()=>{
   const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});
   const field={...makeFarm(),magicCrystals:12,butterflies:[],pollen:{stock:{},flights:[],releasesLeft:5,

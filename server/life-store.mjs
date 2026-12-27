@@ -317,17 +317,18 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   function farmView(profile,data,time,viewerAccount=profile.account,friendGift=null) {
     const level=levelFor(data.xp),sowStatus=sowing.view(profile.account,time);
     const starStudy=viewerAccount===profile.account?starView(data,time):undefined;
+    const trial=viewerAccount===profile.account?activeTrial?.(profile.account,time):null;
     const seeds={...data.seeds};
     if(viewerAccount!==profile.account)delete seeds[CABIN_SEED.id];
     return {owner:identity(profile),level,xp:data.xp,levelStartXp:RULES.xpLevels[level-1],nextLevelXp:RULES.xpLevels[level]??null,water:data.water,sun:data.sun,resourceMax:RULES.resourceMax,sowing:sowStatus.sowing,
       resourceRegenMax:RULES.resourceRegenMax,
       resourceNextAt:data.water<RULES.resourceRegenMax||data.sun<RULES.resourceRegenMax?data.resourceAt+RULES.resourceRegenMs:null,seeds,produce:{...data.produce},saleAllQuote:bulkSales.quote(profile,data,viewerAccount),
       magicCrystals:data.magicCrystals,boostRules:FARM_BOOST_RULES,butterflies:data.butterflies.map(item=>({...item})),tap:{...data.tap},tasks:progress.tasks(profile.account),sunDrops:sunlight.drops(profile.account,time),
-      supplies:suppliesView(data,time,viewerAccount===profile.account,viewerAccount===profile.account?activeTrial?.(profile.account,time):null),
+      supplies:suppliesView(data,time,viewerAccount===profile.account,trial),
       ...(viewerAccount===profile.account?{green:green.view(profile,time),deer:reindeer.view(profile.account,data,time),fortuneGarden:moneyTrees.view(profile.account,data),talentGarden:garden.view(profile.account,data),mayDay:mayDayHarvest(time),...(profile.scene==='farm'&&profile.visitOwner===profile.account&&profile.visitTeamId==null?{pumpkinBasket:pumpkin.view(profile.account,time)}:{}),prince:prince.view(profile,time),starStudy,seedCenter:centerView(data,time,starStudy),challengeTasks:progress.challenges(profile.account,data.xp),lessons:lessons.view(profile.account)}:{}),
       breeding:db.prepare('SELECT * FROM farm_breeding WHERE account=? AND collected_at IS NULL ORDER BY started_at,id').all(profile.account).map(row=>({id:row.id,recipeId:row.recipe_id,inputId:row.input_id,inputQuantity:row.input_quantity,resultId:row.result_id,resultQuantity:row.result_quantity,crystalCost:row.crystal_cost,startedAt:row.started_at,readyAt:row.ready_at,ready:time>=row.ready_at})),
       visitors:pollen.visitors(profile.account,time,actor=>identity(requireProfile(actor))),
-      ...(viewerAccount===profile.account?{pollen:{...pollen.view(profile.account,data,time,level),...season?.wings?.farm(profile.account,time)}}:{}),
+      ...(viewerAccount===profile.account?{pollen:{...pollen.view(profile.account,data,time,level,trial),...season?.wings?.farm(profile.account,time)}}:{}),
       ...(friendGift?{friendGift}:{}),
       nextPlot:viewerAccount===profile.account?nextPlot(data):null,
       plots:data.plots.map(plot=>{const ready=!!plot.cropId&&time>=plot.readyAt;const progress=plot.cropId?Math.max(0,Math.min(1,(time-plot.plantedAt)/Math.max(1,plot.readyAt-plot.plantedAt))):0;return {...plot,...boosts.plotView(profile,data,plot,viewerAccount),...sowStatus.plot(plot.id),baseYield:plot.cropId?plot.growthRules.yield:null,expectedYield:plot.cropId?plot.growthRules.expectedYield??null:null,bed:data.plotBeds[plot.id]??null,unlocked:plot.id<data.plotBeds.length,unlockLevel:RULES.plotLevels[plot.id],ready,needsWater:!!plot.cropId&&!plot.watered&&!ready,needsSun:!!plot.cropId&&!plot.sunned&&!ready,stage:ready?2:progress>=.45?1:0,progress};})};
@@ -362,7 +363,33 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   function requireFarmRoom(profile,context,action='收获',code='SPORTS_FARM_ROOM'){
     if(!inFarmRoom(profile,context))fail(409,code,'请回到自己的农场，等场景同步后再'+action+'。');
   }
+  function priorSummon(account,requestId){
+    if(typeof requestId!=='string'||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(requestId))
+      fail(400,'BUTTERFLY_REQUEST','请重新确认本次召唤');
+    return one(`SELECT id,owner,created_at,crystal_delta,detail FROM farm_receipts
+      WHERE actor=? AND action='summonButterfly' AND json_extract(detail,'$.requestId')=?`,account,requestId);
+  }
+  // 只核本人旧单。即使同页的第一次请求仍在路上，此处也不会补召或另写流水。
+  function checkSummon(account,body,context){
+    fields(body,['action','kind','requestId']);
+    if(Object.keys(body).length!==3)fail(400,'BUTTERFLY_REQUEST','请带上原来的蝶种和召唤单号');
+    const profile=requireProfile(account);
+    requireFarmRoom(profile,context,'核对召唤单','BUTTERFLY_ROOM');
+    const {action,requestId}=body,kind=butterflyKind(body.kind).id;
+    const result={action,account,scene:profile.scene,server:profile.server,kind,requestId};
+    const row=priorSummon(account,requestId);
+    if(!row)return {...result,found:false};
+    const saved=JSON.parse(row.detail),b=saved?.butterfly;
+    const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(s);
+    if(row.owner!==account||!uuid(row.id)||!uuid(b?.id)||!Number.isSafeInteger(row.created_at)||
+       row.created_at<0||b.createdAt!==row.created_at||saved.requestId!==requestId||
+       saved.cost!==RULES.butterflyCost||row.crystal_delta!==-saved.cost||!FARM_POLLEN.kinds.some(k=>k.id===b.kind))
+      fail(409,'BUTTERFLY_RECEIPT','原召唤单需要核对，请勿重复召唤');
+    if(b.kind!==kind)fail(409,'BUTTERFLY_CONFLICT','本次召唤已选择其他蝴蝶');
+    return {...result,found:true,receiptId:row.id,butterfly:{id:b.id,kind,createdAt:b.createdAt},cost:saved.cost,replayed:true};
+  }
   function farmAction(account,body,context) {
+    if(body?.action==='checkSummonButterfly')return checkSummon(account,body,context);
     const keys={yamStone:['action','server','owner','round','kind','quantity','quoteHash','requestId','confirmed'],
       ...FRIEND_CARE_ACTIONS,...PUMPKIN_ACTIONS,...GREEN_ACTIONS,...DEER_ACTIONS,...SUPPLY_ACTIONS,...STAR_ACTIONS,...CENTER_ACTIONS,fortuneBag:['action','bagId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],talentSeed:['action','cropId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],princeSeeds:['action','day'],princeGift:['action','offerVersion','confirmed'],princeEgg:['action','speciesId','offerVersion','confirmed'],openButterflySlot:['action','slot','requestId','currency','unitPrice'],lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind','requestId'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
     fields(body,['action','server','bagId','courseId','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','kind','owner','day','sownToday','slot','speciesId','offerVersion','confirmed','studyVersion','studyId','round','taskId','dropId','requestId','quoteHash','pricingVersion','confirmPollen','supplyId','unitPrice','currency','trialUntil','leaseUntil']);
@@ -535,10 +562,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
         // after the butterfly has left home, without summoning a replacement.
         if(requestId!==undefined){
           requireFarmRoom(profile,context,'召唤蝴蝶','BUTTERFLY_ROOM');
-          if(typeof requestId!=='string'||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(requestId))
-            fail(400,'BUTTERFLY_REQUEST','请重新确认本次召唤');
-          const prior=one(`SELECT id,detail FROM farm_receipts WHERE actor=? AND action='summonButterfly'
-            AND json_extract(detail,'$.requestId')=?`,account,requestId);
+          const prior=priorSummon(account,requestId);
           if(prior){
             const saved=JSON.parse(prior.detail);
             if(saved.butterfly.kind!==kind.id)fail(409,'BUTTERFLY_CONFLICT','本次召唤已选择其他蝴蝶');
@@ -546,8 +570,10 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
               ...saved,receiptId:prior.id,replayed:true,message:'已核对原回执，未重复召唤'};
           }
         }
-        const house=butterflyHouse(data,level);
-        if(data.butterflies.length>=house.capacity)fail(409,'BUTTERFLY_CAPACITY','蝶位已满，放飞一只再来召唤吧');
+        const house=butterflyHouse(data,level,activeTrial?.(account,time),time);
+        if(data.butterflies.length>=house.capacity)fail(409,'BUTTERFLY_CAPACITY',house.overflow?
+          '蝶位已满，现有蝴蝶都会保留。当前可同时容纳 '+house.capacity+' 只，还需放飞 '+(house.overflow+1)+' 只才能再次召唤。':
+          '蝶位已满，放飞一只再来召唤吧');
         crystals(-RULES.butterflyCost);
         const butterfly={id:randomUUID(),kind:kind.id,createdAt:time};
         data.butterflies.push(butterfly);detail={butterfly,...(requestId?{requestId,cost:RULES.butterflyCost,replayed:false}:{})};
