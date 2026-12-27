@@ -381,6 +381,86 @@ test('场景采集物：一个可点区域对应一个物件，动作、落点�
   });
 });
 
+test('盒报 91 · 四地保留旧入口，五个物件六项动作分别走近、确认、入包',async t=>{
+  const ctx={};vm.runInNewContext(fs.readFileSync(path.join(publicRoot,'local-navigation.js'),'utf8'),ctx);
+  const world={addEventListener(){}};
+  vm.runInNewContext(fs.readFileSync(path.join(publicRoot,'local-scenes.js'),'utf8'),{window:world});
+  const scenes=world.BoxScenes.scenes;
+  const signs={pyramid:['zuma','auctionHall','expedition2302','pyramidO'],square:['squareO','rallyDart','homeTree'],
+    beach:['isleYouyou','mirrorBeachIn','beachChest'],'7':['treeHouse','soccer','mirrorWetlandIn','frogJump','wetlandEgg']};
+  // Fixed footprints from scene.css, plus the dynamic rectangles in the scene data.
+  const fixed={pyramid:[[316,139,171,211],[191,341,199,173],[0,520,190,70]],square:[[0,90,146,116]],
+    beach:[[365,190,160,95],[760,100,262,125]],'7':[[620,85,110,214],[369,186,143,156],[787,433,48,46],[859,333,74,88],[626,371,104,96]]};
+  const overlaps=([x,y,w,h],[a,b,c,d])=>x<a+c&&x+w>a&&y<b+d&&y+h>b;
+  const samples=[
+    ['pyramid','pyramid-mini','小金字塔','观赏小塔',[198,259,110,44],396,321,[['admire','观赏','71000009','初级白水晶']]],
+    ['pyramid','pyramid-sphinx','狮身人面像','狮像·示意',[731,394,124,44],680,340,[['inspect','查看','71000016','残缺蜘蛛脚']]],
+    ['square','square-fountain','喷水池','观赏水池',[154,218,112,44],253,229,[['admire','观赏','71000009','初级白水晶']]],
+    ['beach','beach-palm','椰子树','修理树架',[557,249,106,44],536,299,[['repair','修理','71000017','丫丫棍']]],
+    ['7','wetland-canopy','魔法树屋','树屋取材',[497,113,112,44],608,275,
+     [['trim','修剪','71000011','三叶草'],['pick','采摘','71000015','嫩树叶']]]
+  ];
+  for(const [scene,site,label,caption,rect,x,y,steps] of samples)await t.test(label,async sub=>{
+    const e=await loaded(sub,{scene}),id=site+'-'+steps[0][0],spot=targetButton(e,id);
+    assert.equal(spot.textContent,caption);assert.ok(spot.getAttribute('aria-label').includes(label));
+    assert.deepEqual(['left','top','width','height'].map(k=>parseFloat(spot.style[k])),rect);
+    const room=scenes[scene];
+    for(const key of signs[scene])assert.ok(room.ops.some(o=>o.id===key),key);
+    const boxes=[...fixed[scene],room.mirrorPortal?.rect,...room.ops.flatMap(o=>[o.rect,o.islandRect,o.rally,o.energy,o.path?.rect])];
+    for(const area of boxes)if(area?.length===4)assert.ok(!overlaps(rect,area),site+' 与 '+area);
+    const foot={x:x+25,y:y+65};
+    assert.deepEqual(copy(ctx.BoxNavigation.plan(scene,{x:537,y:465},foot)).at(-1),foot);
+    const before=ownEconomy(e.profile);
+    await openTarget(e,id);
+    assert.equal(e.get('.station-interaction-title').textContent,label);
+    assert.equal(e.get('.station-field-detail').dataset.site,site);
+    const rules=e.get('.station-verb-rules').textContent;
+    assert.match(rules,/本机重温.*60 秒.*20 次.*北京时间 8 点/);
+    if(site==='pyramid-sphinx')assert.match(rules,/示意/);
+    if(scene==='7'){
+      assert.ok(targetButton(e,'wetland-flower-pick'));assert.ok(targetButton(e,'wetland-pray'));
+      assert.equal(e.getAll('.station-field-spot').length,2);assert.match(rules,/分别计时/);
+    }
+    const choices=()=>e.getAll('.station-action-choice');
+    assert.deepEqual(choices().map(el=>el.getAttribute('aria-label')),steps.map(s=>'选择'+s[1]));
+    for(const [i,[action,title,item,name]] of steps.entries()){
+      choices()[i].click();assert.equal(e.moves.length,i);assert.equal(e.posts().length,i);
+      const submit=e.get('.station-interaction-action');
+      assert.equal(submit.textContent,title);assert.equal(submit.disabled,false);
+      submit.click();submit.click();await settle();
+      assert.equal(e.moves.length,i+1);assert.deepEqual([e.moves.at(-1).x,e.moves.at(-1).y],[x,y]);
+      e.arrive();await settle();assert.equal(e.posts().length,i);await e.ackMovement();
+      const req=e.pending('POST');assert.equal(e.posts().length,i+1);
+      assert.deepEqual(req.body,{targetId:site+'-'+action,action,requestId:req.body.requestId,
+        version:scene==='7'?'local-wetland-bottle-v1':'local-field-'+scene+'-v1'});
+      await e.reply(req);assert.deepEqual(e.profile.inventory.items.at(-1),[name,item,3]);
+      assert.equal(materialCount(e.profile,item),1);assert.ok(e.get('.station-interaction-action').disabled);
+      assert.deepEqual(ownEconomy(e.profile),before);
+    }
+    choices()[0].click();assert.ok(e.get('.station-interaction-action').disabled);
+    e.change('scene');spot.click();assert.equal(e.api.visible,false);
+  });
+});
+
+test('湿地同种材料 · 野花和树屋互不代选，缺项不可采，错回执仅核对本来的一单',async t=>{
+  const e=await loaded(t,{scene:'7'}),item='71000011';
+  assert.equal(e.api.openMaterial(item,null,'另一个物件'),false);
+  assert.equal(e.api.openMaterial(item),true);await settle();await e.reply(e.pending());
+  assert.equal(e.get('.station-interaction-title').textContent,'野花');
+  e.api.close();assert.equal(e.api.openMaterial(item,null,'魔法树屋'),true);await settle();
+  await e.reply(e.pending(),{transform:d=>{d.station.finds=d.station.finds.filter(r=>r.site!=='wetland-canopy');return d;}});
+  assert.ok(e.get('.station-interaction-action').disabled);assert.equal(e.posts().length,0);
+  e.api.close();const first=await startPost(e,'wetland-canopy-trim');
+  await e.reply(first,{transform:d=>{d.receipt.targetId='wetland-flower-trim';return d;}});
+  assert.equal(materialCount(e.profile,item),0);assert.equal(materialCount(e.backendProfile,item),1);
+  assert.equal(e.get('.station-interaction-action').textContent,'重试确认结果');
+  e.get('.station-interaction-action').click();await settle();e.arrive();await settle();await e.ackMovement();
+  const again=e.pending('POST');assert.deepEqual(again.body,first.body);
+  assert.equal((await e.reply(again)).replayed,true);assert.equal(materialCount(e.profile,item),1);
+  e.api.close();assert.equal(e.api.openMaterial(item,null,'野花'),true);await settle();await e.reply(e.pending());
+  assert.equal(e.get('.station-interaction-title').textContent,'野花');assert.equal(e.get('.station-interaction-action').disabled,false);
+});
+
 const namedStops=[
   ['stonehenge','island-dodo','渡渡鸟','tease','逗一下','71000012','劣等药材',383,454,[285,388,86,44],[285,443,86,94]],
   ['nongshe','cottage-lamp','南瓜灯','bless','祝福','71000022','小菇灯笼',733,303,[730,244,84,44],[698,157,84,77]]
@@ -554,14 +634,14 @@ test('公民打造：七种材料的所有真实采集点只预选动作，显�
   const {craftCatalog}=await import('../server/craft-catalog.mjs');
   const {sources,materials}=craftCatalog();
   assert.equal(Object.keys(sources).length,7);
-  assert.equal(Object.values(sources).flat().length,13);
+  assert.equal(Object.values(sources).flat().length,18);
   const sites=new Map();
   for(const material of materials){
     const stops=sources[material.id];assert.ok(stops.some(stop=>['1','5','6','7'].includes(stop.scene)));
     for(const {scene,actionLabel,label} of stops){
       if(!sites.has(scene))sites.set(scene,await loaded(t,{scene}));
       const e=sites.get(scene),calls=[];
-      assert.equal(e.api.openMaterial(material.id,()=>calls.push(1)),true);
+      assert.equal(e.api.openMaterial(material.id,()=>calls.push(1),label),true);
       await settle();await e.reply(e.pending());
       assert.equal(e.get('.station-interaction-title').textContent,label);
       const button=e.getAll('.station-action-choice').find(el=>el.getAttribute('aria-pressed')==='true');

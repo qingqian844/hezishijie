@@ -56,6 +56,27 @@ test('本地采集预选垃圾箱的正确动作，返回配方重读库存，�
   assert.equal(e.requests.some(r=>r.options?.method==='POST'),false);
 });
 
+test('取材指路 · 野花和树屋按所选物件打开，异地另列白水晶与丫丫棍路线',async()=>{
+  for(const label of ['魔法树屋','野花']){
+    const e=setup(),calls=[];
+    e.update({...e.profile,scene:'7',server:3});e.context.BoxScenes={current:'7'};
+    e.context.BoxStationInteractions={openMaterial(...args){calls.push(args);return true;}};
+    await loaded(e);
+    e.button('红兔兔：查看初级白水晶来源').click();
+    const text=e.get('.craft-confirm').textContent;
+    assert.match(text,/吐哈拉沙漠 → 金字塔 · 观赏小金字塔/);
+    assert.match(text,/巴拉布城东 → 盒子广场 · 观赏喷水池/);
+    e.button('返回配方').click();
+    e.button('黑墨水：查看丫丫棍来源').click();
+    assert.match(e.get('.craft-confirm').textContent,/码头乘船 → 海滩 · 修理椰子树/);
+    e.button('返回配方').click();
+    e.button('红兔兔：查看嫩树叶来源').click();
+    e.button('就在这里·采摘'+label).click();await settle();
+    assert.equal(calls.length,1);
+    assert.equal(calls[0][0],'71000015');assert.equal(calls[0][2],label);
+    assert.equal(typeof calls[0][1],'function');
+  }
+});
 test('从车站出发：等到场景及资料都就绪才选野花，返回恢复原来的第二页',async()=>{
   const e=setup(),trips=[],actions=[];let confirm;
   e.update({...e.profile,scene:'1',server:2});

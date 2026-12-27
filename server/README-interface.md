@@ -2286,3 +2286,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 足球小将双人合练（第 703 批）
 
 - 沿用在线互动的 `gift-pair`，选择 `football` 邀请并附双方帽号。收到接受后按轮次执行 `footballStep`，两侧共用本场进度。每步都核对角色、现场和装扮。第六步成功才按 `hat_skill_rewards` 的材料领取记录结算，处理中断不凭客户端画面补发。
+
+### 五处物件的六种取材关系（第 704 批）
+
+- `GET /api/station/interactions` 在对应场景列出新物件动作。沿用 `POST /api/station/interactions`，分别检查站台、场景、距离、冷却、共用次数和容量。湿地树冠修剪、采摘分开计时。同一材料的多处来源由 `GET /api/craft/catalog` 提供，选定后按材料与物件名定位。

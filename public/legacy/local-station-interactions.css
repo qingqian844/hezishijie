@@ -109,6 +109,26 @@
 }
 .station-verb-rules~.station-interaction-action{min-height:44px;touch-action:manipulation}
 
+/* Box News 91. Use small crops of the installed scene, separate from doors and games. */
+#mapContainer .station-verb:is([data-target-id="square-fountain-admire"],[data-target-id="beach-palm-repair"]){
+  border-color:#1a4c64;color:#fffef0;text-shadow:0 1px 2px #003d5a;
+  background:linear-gradient(#1b9cbb,#07759c 48%,#096485 52%,#1f89a2);
+  box-shadow:inset 0 0 0 2px #a0eaf8,0 3px #123a57a3
+}
+#mapContainer .station-verb[data-target-id="wetland-canopy-trim"]{
+  background:linear-gradient(#fcffb2,#e0f896 48%,#acd95e 52%,#daf278);
+  color:#244921;border-color:#315923;box-shadow:inset 0 0 0 2px #fbffcb,0 3px #1e51299e
+}
+.station-field-detail[data-site="pyramid-mini"]{background-image:url("/map/pyramid.jpg");background-size:512px auto;background-position:-155px -80px}
+.station-field-detail[data-site="pyramid-sphinx"]{background-image:url("/map/pyramid.jpg");background-size:640px auto;background-position:-447px -139px}
+.station-field-detail[data-site="pyramid-sphinx"]:after{
+  content:'本机示意';display:block;margin-top:85px;text-align:center;
+  color:#fff3ce;background:#432607e0;font:bold 14px/25px "Microsoft YaHei",sans-serif
+}
+.station-field-detail[data-site="square-fountain"]{background-image:url("/map/square.jpg");background-size:320px auto;background-position:-17px -1px}
+.station-field-detail[data-site="beach-palm"]{background-image:url("/map/beach.jpg");background-size:320px auto;background-position:-137px -14px}
+.station-field-detail[data-site="wetland-canopy"]{background-image:url("/map/7.jpg");background-size:320px auto;background-position:-144px 0}
+
 /* Painted hoop above 年年, separate from both speech bubble and top bar. */
 #mapContainer .station-field-spot[data-target-id="arcade-hoop-entertain"]{border-radius:12px}
 #stationInteractionsLayer .hoop-practice{

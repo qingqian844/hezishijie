@@ -58,7 +58,13 @@ test('编织圣诞袜 · 盒报三种配方和真实材料来源，不能指定�
     ['毛绒袜','60033',['71000017',5],['71000013',2]],
     ['金丝袜','60035',['71000014',5],['71000011',2]]
   ]);
-  assert.deepEqual(view('rainbow').inputs[1].sources.map(v=>v.actionLabel),['采摘','采摘']);
+  // The wetland tree and flower are two different sources in the same scene.
+  for(const [sock,materialId,actionLabel] of [['rainbow','71000015','采摘'],['gold','71000011','修剪']]){
+    const sources=view(sock).inputs[1].sources;
+    assert.deepEqual(sources,[['6','仙人掌'],['7','野花'],['7','魔法树屋']].map(([scene,label])=>({
+      scene,label,actionLabel,materialId
+    })));
+  }
   for(const patch of [{slot:'1'},{sock:'other'},{slot:22},{thread:'60033'},{reward:{coins:50}},
     {hat:'10357'},{server:'1'},{action:'unwrap'},{job:'x'},{inputs:[]},{confirmed:false},{quantity:3},{requestId:''}]){
     assert.throws(()=>take({...order(),...patch}),{status:400});

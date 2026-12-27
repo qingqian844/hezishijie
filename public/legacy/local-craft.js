@@ -231,7 +231,8 @@
     }
   }
   const mapSources={'1':'中央车站','5':'妞妞小庄','6':'吐哈拉沙漠','7':'干巴巴湿地'};
-  const otherSources={book:'巴拉布城东 → 盒子书屋',ballRoom:'戴鲨鱼帽去马里亚纳 → 歌舞城',peanutplanet:'戴太空头盔去梦乡 → 花生星球'};
+  const otherSources={pyramid:'吐哈拉沙漠 → 金字塔',square:'巴拉布城东 → 盒子广场',beach:'码头乘船 → 海滩',
+    book:'巴拉布城东 → 盒子书屋',ballRoom:'戴鲨鱼帽去马里亚纳 → 歌舞城',peanutplanet:'戴太空头盔去梦乡 → 花生星球'};
   const here=()=>String(root.BoxScenes?.current||root.BoxGame?.currentScene||profile().scene||'');
   function visitSource({recipe,material},route){
     const account=identity(),server=profile().server,dest=route.scene;
@@ -247,7 +248,7 @@
       try{
         if(root.BoxOnline?.ensureSceneProfile)await root.BoxOnline.ensureSceneProfile({isCurrent:live});
         if(!live())return;
-        if(profile().scene===dest&&root.BoxStationInteractions?.openMaterial?.(material.id,back))return;
+        if(profile().scene===dest&&root.BoxStationInteractions?.openMaterial?.(material.id,back,route.label))return;
       }catch{}
       if(live())root.swal?.({title:'采集提示',text:'暂时无法确认场景，请稍后再点「'+route.label+'」选择「'+route.actionLabel+'」。',button:'知道了'});
     }

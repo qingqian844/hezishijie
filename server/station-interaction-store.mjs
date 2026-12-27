@@ -64,7 +64,14 @@ const fieldSites=freeze([
   ['gamehall','arcade-moon','布月亮',166,201,['bless']],
   ['gamehall','arcade-hoop','投篮机',473,255,['entertain']],
   ['stonehenge','island-dodo','渡渡鸟',383,454,['tease']],
-  ['nongshe','cottage-lamp','南瓜灯',733,303,['bless']]
+  ['nongshe','cottage-lamp','南瓜灯',733,303,['bless']],
+  // Box News 91 (2012-12-19) identifies these props and outputs. The
+  // verbs, outdoor tree canopy and walk-to points are local placements.
+  ['pyramid','pyramid-mini','小金字塔',396,321,['admire']],
+  ['pyramid','pyramid-sphinx','狮身人面像',680,340,['inspect']],
+  ['square','square-fountain','喷水池',253,229,['admire']],
+  ['beach','beach-palm','椰子树',536,299,['repair']],
+  ['7','wetland-canopy','魔法树屋',608,275,['trim','pick']]
 ]);
 // Derive craft links from the same action table used to verify collection.
 // Never expose the profile location, an inventory snapshot or a claim object.

@@ -20,7 +20,13 @@
   // 交接包 itemList.xml 给出了动作和材料。选址与数量沿用本机场景互动规则。
   const prompts=new Map([
     ['island-dodo','不必先复活渡渡鸟。逗鸟不消耗药水和汪汪鱼，不计复活分。'],
-    ['cottage-lamp','不必先刻灯或参加幽灵派对。祝福不计亮灯进度。']
+    ['cottage-lamp','不必先刻灯或参加幽灵派对。祝福不计亮灯进度。'],
+    // 盒报 91 记载了物件与材料，以下动作和摆放是本机安排。
+    ['pyramid-mini','本机动作 · 观赏小金字塔。点塔身仍能玩赛特的魔球。'],
+    ['pyramid-sphinx','本机借右侧石像示意。选「查看」，室外金字塔石像仍可「研究」。'],
+    ['square-fountain','本机动作 · 观赏喷水池，和观赏小金字塔分别计时。'],
+    ['beach-palm','本机动作 · 修理椰子树的支架。'],
+    ['wetland-canopy','本机安排 · 在树屋外选修剪或采摘。两项分别计时，点门仍能进屋。']
   ]);
   const fieldSites=[
     ['5','village-balloons','彩色气球',94,311,[49,283,76,107],['admire']],
@@ -36,11 +42,16 @@
     ['gamehall','arcade-moon','布月亮',166,201,[225,90,91,50],['bless']],
     ['gamehall','arcade-hoop','投篮机',473,255,[556,98,86,76],['entertain']],
     ['stonehenge','island-dodo','渡渡鸟',383,454,[328,410,86,44],['tease']],
-    ['nongshe','cottage-lamp','南瓜灯',733,303,[772,266,84,44],['bless']]
-  ].map(([scene,site,label,x,y,rect,actions])=>({
+    ['nongshe','cottage-lamp','南瓜灯',733,303,[772,266,84,44],['bless']],
+    ['pyramid','pyramid-mini','小金字塔',396,321,[253,281,110,44],['admire'],'观赏小塔'],
+    ['pyramid','pyramid-sphinx','狮身人面像',680,340,[793,416,124,44],['inspect'],'狮像·示意'],
+    ['square','square-fountain','喷水池',253,229,[210,240,112,44],['admire'],'观赏水池'],
+    ['beach','beach-palm','椰子树',536,299,[610,271,106,44],['repair'],'修理树架'],
+    ['7','wetland-canopy','魔法树屋',608,275,[553,135,112,44],['trim','pick'],'树屋取材']
+  ].map(([scene,site,label,x,y,rect,actions,caption])=>({
     scene,site,options:actions.map(action=>{
       const [actionLabel,materialId,materialName]=fieldActions[action];
-      return {id:site+'-'+action,site,scene,label,x,y,rect,action,actionLabel,materialId,materialName};
+      return {id:site+'-'+action,site,scene,label,x,y,rect,action,actionLabel,materialId,materialName,caption};
     })
   }));
   const supports=scene=>scene==='1'||scene==='7'||fieldSites.some(item=>item.scene===scene);
@@ -108,8 +119,9 @@
       if(target.site){
         const [cx,cy,w,h]=target.rect;
         if(prompts.has(target.site)){
-          node.classList.add('station-verb');node.textContent=target.actionLabel;
-          node.setAttribute('aria-label',target.label+' · '+target.actionLabel);
+          const verbs=fieldSites.find(item=>item.site===target.site).options.map(o=>o.actionLabel).join('或');
+          node.classList.add('station-verb');node.textContent=target.caption||target.actionLabel;
+          node.setAttribute('aria-label',target.label+' · '+verbs+(target.site==='pyramid-sphinx'?'（本机示意）':''));
         }
         Object.assign(node.style,{left:(cx-w/2)+'px',top:(cy-h/2)+'px',width:w+'px',height:h+'px'});
       }else{
@@ -385,7 +397,7 @@
     }
     panel.append(choices);
     if(prompts.has(selected.site))panel.append(make('p','station-verb-rules',prompts.get(selected.site)+
-      '\n本机重温 · 每次 1 份，此处间隔 60 秒。各地次数每天北京时间 8 点重置。'));
+      '\n本机重温 · 每次 1 份，同一物件的同一动作间隔 60 秒。各地每天共 20 次，北京时间 8 点重置。'));
     lastSeconds=remainingSeconds();
     const status=make('p','station-interaction-status',statusLine(lastSeconds));panel.append(status);
     const message=make('p','station-interaction-notice',helpText());message.setAttribute('role','status');panel.append(message);
@@ -415,12 +427,13 @@
        !hotspots.get(id)?.isConnected)return false;
     open(target);return shown;
   }
-  function openMaterial(id,back){
+  // 野花与树屋都在湿地。旧入口省略 label 时仍取原先的第一处。
+  function openMaterial(id,back,label){
     const room=context();
     if(terminal||!initialized||operation||!room.displayEligible)return false;
     const local=fieldSites.filter(item=>item.scene===room.scene);
     const choices=room.scene==='1'?[...TARGETS,...extraActions]:local.flatMap(item=>item.options);
-    const target=choices.find(o=>o.materialId===id);
+    const target=choices.find(o=>o.materialId===id&&(label===undefined||o.label===label));
     if(!target)return false;
     const spotId=target.site?local.find(item=>item.site===target.site).options[0].id:target.parentId||target.id;
     if(!hotspots.get(spotId)?.isConnected)return false;
