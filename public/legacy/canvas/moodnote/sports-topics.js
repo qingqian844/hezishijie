@@ -121,6 +121,28 @@ function create({page,notice,profile,nonce,request,make,button,valid}){
    head.append(invite);
   }
   if(root.BoxDoodleGallery)head.append(btn('涂鸦板',()=>openTopic(root.BoxDoodleGallery),'tsDoodles'));
+  // Require the matching stylesheet as well as the lazy script. A cached older
+  // page keeps all of its existing topics when it has no space for this one.
+  const style=page.ownerDocument?.getElementById?.('ttSkillStyle');
+  if(style?.sheet&&style.getAttribute('href')==='skill-topic.css?v=video-663'){
+   const skills=btn('精灵技能',async()=>{
+    const n=generation;
+    skills.disabled=true;
+    notice.textContent='正在翻开精灵技能话题…';
+    try{
+     const module=await import('./skill-topic.js?v=video-663');
+     if(!here(n)||!skills.isConnected||child)return;
+     if(module.topic!==37056||typeof module.create!=='function')throw Error();
+     openTopic(module);
+    }catch{
+     if(here(n)&&skills.isConnected&&!child)notice.textContent='技能页暂未载入，请重新打开面包机。';
+    }finally{
+     if(here(n)&&skills.isConnected&&!child)skills.disabled=false;
+    }
+   },'tsSkills');
+   skills.setAttribute('title','你想要怎样的精灵技能？');
+   head.append(skills);
+  }
   sheet.append(head,make('p','tsPeriod',date(week)+' — '+date(week+weekMs-1)+'　·　'+
     (mode==='feed'?'其他选手 · 最近九张':mode==='saved'?'我已分享的成绩卡':'我的赛季记录')));
   area.append(nav,sheet);

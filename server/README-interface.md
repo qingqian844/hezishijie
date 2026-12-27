@@ -2103,3 +2103,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/magic-beans` 在巴拉布城东读取本人当天的 magicBeans。在线时长 onlineMs 来自 online_gift_days。boxes 中每格有 box、requiredMs、ready、canOpen 和 claimed。latest 跨日保留最近一次成功开盒的回单。日期、时长和能否开盒均以服务端为准。
 - `POST /api/magic-beans/action` 传 action 为 open，另传 box（1 到 5）、day、ticket、requestId 和 confirmed 为 true。新请求核对本人会话、场景、站台、当前日期、活动和累计连线时长。每个账号每天每格至多一笔。种子、材料或糖果和 magic_beans_receipts 收据一起提交，失败则整笔撤销。
 - 核对原单需使用同一请求号、日期、格号及原票据。跨日重查保留当时的 receipt，magicBeans 显示今天的进度。查单和看信均不代领在线礼包。
+
+### 推推精灵技能设计（第 663 批）
+
+- `GET /api/tuitui/skills` 读本人 skillTopic。period 为当期北京时间 6 月 7 日零点毫秒数，periods 提供本人参与过的往期。entries 为本人稿件，feed 只给出经评阅、屏蔽过滤后的其他作者合格稿，board 为匿名排行。ready 表示已封榜且可领红包。
+- `POST /api/tuitui/skills/action` 读页传 action 为 read、period 和 page。写入时传 action、owner、scene、server、version、period、ticket、requestId 和 confirmed 为 true。post 另传 element、name、detail 和 publish 为 true，withdraw 另传稿号 id，claim 无需传金额。写入与收据同一事务。丢失回信时沿用原请求，按最新状态核对结果。
+- 本机离线工具 `node scripts/review-skill-topic.mjs <本机存档路径> <命令> [参数]`。periods 查看期号，list 列待评稿。preview 稿号 新文件.txt 写入站点以外的新文件，逐篇核对系别、内容和重复情况，再用 approve 稿号 或 reject 稿号。未审稿勿分享。
+- 截稿且评完后，board 期号 列匿名稿号和作者编号。封榜用 `seal 期号 digest single或stack [并列作者编号...]`。照本次 board 中的 digest，按 needed 从 candidates 指定人选，single 表示前三只领 5000，stack 表示两项共 5300。榜单变化需重新复核，封榜后不可改选。
