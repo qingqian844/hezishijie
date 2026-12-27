@@ -307,7 +307,7 @@ test('隐卫冲冲冲 · 实得五点只记半个，战报、个人、队伍和�
 
 test('第五季换场 · 停在分榜时按服务端钟只重读，保留手选单项，旧按钮不能自动带路',async t=>{
  const {a,account,context,store,at,week,now,raw}=fixture(t);
- const make=async(hash,days=3)=>{
+ const make=async(hash,days=3,delay=0)=>{
   at(week+days*day-1200);
   const timers=new Map();
   let serial=0;
@@ -319,7 +319,9 @@ test('第五季换场 · 停在分榜时按服务端钟只重读，保留手选�
   const ui=counter('sports','tower1F',hash,extra,a.profile());
   const read=()=>ui.reply(store.getSports(account,context));
   const scheduled=()=>{assert.equal(timers.size,1);return [...timers.values()][0];};
-  await read();
+  const snapshot=store.getSports(account,context);
+  if(delay)at(now()+delay);
+  await ui.reply(snapshot);
   return {...ui,read,timers,scheduled};
  };
  const ui=await make('#wings');
@@ -336,7 +338,19 @@ test('第五季换场 · 停在分榜时按服务端钟只重读，保留手选�
  assert.match(ui.byId('hint').textContent,/练习，不计分/);
  const former=ui.scheduled();
  ui.btn('回到报名处').click();former.fn();
- assert.equal(ui.requests.length,2);assert.equal(ui.timers.size,0);
+ assert.equal(ui.requests.length,2);
+ // The old board alarm is cancelled. The roster follows first-season prizes.
+ assert.notEqual(ui.scheduled(),former);
+ assert.equal(ui.scheduled().ms,store.getSports(account,context).sports.season.closes-now()+10);
+ // An 83 ms trip can land just before the deadline. Defer the
+ // automatic lookup but do not let an old control open a late match.
+ const lagged=await make('#wings',3,83);
+ assert.equal(lagged.scheduled().ms,1210);
+ const button=lagged.btn('去使命之塔'),early=lagged.scheduled();
+ at(week+3*day);button.click();early.fn();
+ assert.equal(lagged.requests.length,2);
+ assert.equal(lagged.messages.length,0);
+ await lagged.read();assert.ok(lagged.btn('去试炼场闯关'));
  const direct=await make('#wings');
  at(week+3*day);direct.scheduled().fn();await direct.read();
  assert.ok(direct.btn('去试炼场闯关'));assert.equal(direct.btn('去使命之塔'),undefined);
@@ -356,7 +370,7 @@ test('第五季换场 · 停在分榜时按服务端钟只重读，保留手选�
  assert.equal(failed.messages.length,0);
  failed.btn('刷新').click();await failed.read();
  assert.match(failed.byId('hint').textContent,/练习，不计分/);
- for(const card of [ui,direct,late,failed]){
+ for(const card of [ui,lagged,direct,late,failed]){
   assert.ok(card.requests.every(r=>r.method==='GET'&&r.url==='/api/sports'));
   card.events.pagehide?.();assert.equal(card.timers.size,0);
  }

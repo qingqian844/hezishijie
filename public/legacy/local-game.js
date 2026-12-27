@@ -3920,7 +3920,7 @@
     if(scene!=='garage'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamMap);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-666',slogansUrl='canvas/sports/slogans.html?v=video-623';
+  const sportsUrl='canvas/sports/index.html?v=video-698',slogansUrl='canvas/sports/slogans.html?v=video-623';
   function openSports(board=false){
     // The board picks the active event only after the server has supplied its calendar.
     const page=['first','guide','unity','diamonds','wheel','wheel-last','wings','wings-rush','wings-course','wings-pollen','closing'].includes(board)?board:!board?'':

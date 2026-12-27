@@ -41,7 +41,7 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
   CREATE INDEX IF NOT EXISTS sports_squads ON sports_members(team);`);
   const membership=db.prepare('SELECT team,joined,request_id,receipt FROM sports_members WHERE account=?');
   const season=createSeason(db,SPORTS_TEAMS,membership);
-  const cashier=createSportsPrizes({db,transaction,read:getSports,membership,credit,readWallet,isDeploymentDraining,grantChampion,persist});
+  const cashier=createSportsPrizes({db,transaction,read:snapshot,membership,credit,readWallet,isDeploymentDraining,grantChampion,persist});
   const station=createStationSouvenirs({db,transaction,read:getSports,persist,isDeploymentDraining});
   const counts=db.prepare('SELECT team,count(*) AS members FROM sports_members GROUP BY team');
   const enlist=db.prepare('INSERT INTO sports_members(account,team,joined,request_id,receipt) VALUES(?,?,?,?,?)');
@@ -60,10 +60,14 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
     return {profile,scene,server,team,ticket};
   }
   function getSports(account,context){
+    return snapshot(account,context);
+  }
+  // Only the cashier reuses the qualification time within a single claim.
+  function snapshot(account,context,time){
     const {profile,scene,server,team,ticket}=sportsContext(account,context);
     const totals=new Map(counts.all().map(r=>[r.team,r.members]));
     const teams=SPORTS_TEAMS.map(row=>({...row,count:totals.get(row.id)||0}));
-    const standings=season.standings(account,now());
+    const standings=season.standings(account,time??now());
     const happy=season.happy.standings(account,standings.time);
     const unity=season.unity.standings(account,standings.time);
     const diamonds=season.diamonds.standings(account,standings.time);

@@ -187,35 +187,50 @@
       typeof r.changed==='boolean'&&p.inventory.caps.some(row=>String(row[0])===v.team);
   }
   // Anchor elapsed time to each server snapshot, including when a player
-  // browses other tabs. Cancel the read before entering a quiz or prize page.
-  let calendar,received,clockTimer,clockVersion=0;
+  // browses other tabs. Only an actively displayed schedule can reread.
+  let calendar,received,sentAt,readLag=0,clockTimer,clockVersion=0;
+  // Measure from the request, so a slow reply cannot extend a prize window.
+  function onLoad(){
+    stopClock();sentAt=Date.now();
+  }
   function stopClock(){
     clockVersion++;
     if(clockTimer!==undefined)root.clearTimeout?.(clockTimer);
     clockTimer=undefined;
   }
   root.addEventListener('pagehide',stopClock);
-  function watchCalendar(v,refresh){
+  function watchCalendar(v,refresh,history){
     stopClock();
-    if(calendar!==v){calendar=v;received=Date.now();}
-    if(!['board','guide','cups'].includes(panel))return ()=>false;
-    // A second season can open or close at the same venue while this
-    // event is still live. The history view changes only on Thursday.
-    const due=last?v.wings.now.ends:Math.min(...schedules(v).map(s=>s.closes));
+    if(calendar!==v){
+      calendar=v;
+      const arrived=Date.now();
+      received=sentAt??arrived;
+      // The snapshot was taken somewhere between request and reply. Add
+      // a bounded round trip only to the alarm, never to the click window.
+      readLag=Math.min(250,Math.max(0,arrived-received));
+    }
+    // The roster counts both weeks. The wheel pays out first-season
+    // matches, while either champion gift is settled on Thursdays.
+    const roster=v.team&&(panel==='home'||panel==='quiz');
+    const podium=panel==='wheel'||panel==='champion'||panel==='finale';
+    const board=['board','guide','cups'].includes(panel);
+    if(history||!roster&&!podium&&!board)return ()=>false;
+    const due=roster||panel==='wheel'&&!last?v.season.closes:
+      board&&!last?Math.min(...schedules(v).map(s=>s.closes)):v.wings.now.ends;
     const remaining=()=>due-v.wings.time-Math.max(0,Date.now()-received);
     const version=clockVersion;
     function update(){
       if(version!==clockVersion)return;
       stopClock();refresh();
     }
-    clockTimer=root.setTimeout?.(update,Math.max(100,remaining()+10));
+    const left=remaining();
+    clockTimer=root.setTimeout?.(update,left<=0?100:Math.max(100,left+readLag+10));
     return ()=>{
       if(remaining()>0)return false;
       update();return true;
     };
   }
   function draw({$,source:{sports:v,profile:p,receipt,boxCrystals,replayed},body,list,nav,note,button,el,go:travel,send,check,redisplay,refresh}){
-    const expired=watchCalendar(v,refresh);
     const go=(destination,...args)=>{
       if(destination&&expired())return;
       stopClock();return travel(destination,...args);
@@ -255,11 +270,16 @@
       if(scope&&!wallet.accept?.({boxCrystals,profile:p},scope))wallet.refresh?.()?.catch(()=>{});
       last=receipt.week===season.last.week;
     }
+    const history=body?.action==='claim'&&replayed&&receipt.week<v.prizes.last.week;
+    // A fresh award can finish right at midnight. Keep the receipt visible
+    // until the player asks to see the newly settled week.
+    const rollover=body?.action==='claim'&&v.season.time+Math.max(0,Date.now()-sentAt)>=v.season.now.ends;
+    const expired=watchCalendar(v,refresh,history||rollover);
     const key=last?'last':'now',prize=v.prizes[key];
     const claim=kind=>{
       // A manual click after Thursday refreshes the offer. Pending retries
       // belong to the counter and keep their original week and request ID.
-      if(season.time+Math.max(0,Date.now()-received)>=season.now.ends)return refresh();
+      if(expired())return;
       send({action:'claim',ticket:v.ticket,week:prize.week,kind});
     };
     const showCredit=()=>note((last?'上周':'本周')+' · '+(replayed?'已核对原收据，未重复发放':'已存入钱包')+' · '+receipt.amount+' 盒晶　余额 '+boxCrystals.balance+' 盒晶');
@@ -277,8 +297,8 @@
     const finale=()=>button(nav,waiting(v.finale)?'总冠军礼 · 可领':'上周总冠军礼',()=>openGift('finale'),waiting(v.finale)?'accept':'');
     const prizes=()=>button(nav,'领奖台'+(count('now')+count('last')?' ('+(count('now')+count('last'))+')':''),wheel,'quiet');
     $('title').replaceChildren();
-    if(body?.action==='claim'&&replayed&&receipt.week<v.prizes.last.week){
-      $('title').textContent='往期领奖收据';
+    if(history||rollover){
+      $('title').textContent=history?'往期领奖收据':'领奖收据';
       $('rules').textContent='这里只显示原单。查看本周或上周的领奖台，不会再次领取。';
       const gift=isGift(receipt.kind),week=receipt.week;
       const label=gift?(receipt.kind==='finale'?'五季总冠军礼':'第一季冠军礼'):
@@ -287,8 +307,13 @@
       const award=gift?'奥运健将称号、冰冰凉世界背景、冰胡子精灵蛋、10,000 盒币':receipt.amount+' 盒晶';
       const balance=gift?p.coins+' 盒币':boxCrystals.balance+' 盒晶';
       list.append(el('article',span+'\n'+label+'\n当时已发放　'+award+'\n当前余额　'+balance,'check'));
-      note('已核对收据，未重复发放。该赛期已结束，其他赛期请单独查看。');
-      const podium=previous=>{last=previous;wheel();};
+      note(history?'已核对收据，未重复发放。该赛期已结束，其他赛期请单独查看。':
+        (replayed?'已核对收据，未重复发放。':'奖励已到账。')+'请重新查看最新赛期。');
+      const podium=previous=>{
+        last=previous;
+        if(!rollover)return wheel();
+        panel='wheel';refresh();
+      };
       button(nav,'看本周领奖台',()=>podium(false),'accept');
       button(nav,'看上周领奖台',()=>podium(true),'quiet');
       button(nav,'返回场景',()=>go(),'quiet');
@@ -678,5 +703,5 @@
     button(nav,'返回场景',()=>go(),'quiet');
     function sendJoin(){return send({action:'join',ticket:v.ticket,answers:[...answers]});}
   }
-  root.BoxCounter({path:'/api/sports',verify,draw,changes:(_,body)=>body.action==='join'||body.action==='souvenir'||isGift(body.kind),watch:p=>[p.outfit?.hat,p.inventory?.caps,p.athlete,p.summerStories?.gala,p.summerStories?.rings,p.inventory?.furniture]});
+  root.BoxCounter({path:'/api/sports',verify,draw,onLoad,changes:(_,body)=>body.action==='join'||body.action==='souvenir'||isGift(body.kind),watch:p=>[p.outfit?.hat,p.inventory?.caps,p.athlete,p.summerStories?.gala,p.summerStories?.rings,p.inventory?.furniture]});
 })(window);

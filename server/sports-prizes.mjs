@@ -83,7 +83,7 @@ export function createSportsPrizes({db,transaction,read,membership,credit,readWa
         // Keep the same unique (player, week, champion) key. The original
         // request kind in the receipt still distinguishes the two paths.
         save.run(account,week,'champion',requestId,JSON.stringify(receipt));
-        return {...read(account,context),receipt,replayed:false};
+        return {...read(account,context,createdAt),receipt,replayed:false};
       }
       let amount,details;
       if(kind==='wheel'){
@@ -104,7 +104,7 @@ export function createSportsPrizes({db,transaction,read,membership,credit,readWa
       const receipt={action,requestId,ticket,week,kind,amount,...details,balanceBefore,balanceAfter,walletRevision,
         createdAt:v.season.time,changed:false};
       save.run(account,week,kind,requestId,JSON.stringify(receipt));
-      const result=read(account,context);
+      const result=read(account,context,receipt.createdAt);
       return {...result,receipt,boxCrystals,replayed:false};
     });
   }
