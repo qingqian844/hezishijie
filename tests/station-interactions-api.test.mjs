@@ -608,7 +608,9 @@ test('各地物件只结算自己的动作和材料，跨场景重试不重复�
     ['treeHouse','tree-books-inspect','71000016','残缺蜘蛛脚'],
     ['peanutplanet','planet-rover-repair','71000017','丫丫棍'],
     ['gamehall','arcade-moon-bless','71000022','小菇灯笼'],
-    ['gamehall','arcade-hoop-entertain','71000010','初级黑水晶']
+    ['gamehall','arcade-hoop-entertain','71000010','初级黑水晶'],
+    ['stonehenge','island-dodo-tease','71000012','劣等药材'],
+    ['nongshe','cottage-lamp-bless','71000022','小菇灯笼']
   ];
   let used=0,first;
   for(const [scene,targetId,id,name] of expected){

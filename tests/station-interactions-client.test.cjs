@@ -381,6 +381,85 @@ test('场景采集物：一个可点区域对应一个物件，动作、落点�
   });
 });
 
+const namedStops=[
+  ['stonehenge','island-dodo','渡渡鸟','tease','逗一下','71000012','劣等药材',383,454,[285,388,86,44],[285,443,86,94]],
+  ['nongshe','cottage-lamp','南瓜灯','bless','祝福','71000022','小菇灯笼',733,303,[730,244,84,44],[698,157,84,77]]
+];
+test('逗渡渡鸟和祝福南瓜灯 · 独立可见按钮，保留原入口，走到目标并同步才取一份',async t=>{
+  const ctx={};vm.runInNewContext(fs.readFileSync(path.join(publicRoot,'local-navigation.js'),'utf8'),ctx);
+  const world={addEventListener(){}};
+  vm.runInNewContext(fs.readFileSync(path.join(publicRoot,'local-scenes.js'),'utf8'),{window:world});
+  const sign=(room,id)=>world.BoxScenes.scenes[room].ops.find(op=>op.id===id);
+  assert.equal(sign('stonehenge','fossil2').island,'12085');
+  assert.deepEqual(copy(sign('stonehenge','fossil2').islandRect),namedStops[0].at(-1));
+  assert.equal(sign('nongshe','ghostCottage').label,'幽灵派对');
+  const css=fs.readFileSync(path.join(publicRoot,'local-station-interactions.css'),'utf8');
+  for(const asset of ['canvas/island/fossil-cards.svg','canvas/ghost-party/lamp.svg']){
+    assert.ok(css.includes(asset));assert.ok(fs.existsSync(path.join(publicRoot,asset)));
+  }
+  const overlaps=([x,y,w,h],[a,b,c,d])=>x<a+c&&x+w>a&&y<b+d&&y+h>b;
+  for(const [scene,site,name,verb,label,item,title,x,y,rect,old] of namedStops)await t.test(name,async sub=>{
+    const e=await loaded(sub,{scene}),id=site+'-'+verb,button=targetButton(e,id),before=ownEconomy(e.profile);
+    assert.equal(button.tagName,'BUTTON');assert.equal(button.textContent,label);
+    assert.equal(button.getAttribute('aria-label'),name+' · '+label);
+    assert.ok(button.classList.contains('station-verb'));
+    assert.equal(e.getAll('.station-field-spot').length,1);
+    assert.deepEqual(['left','top','width','height'].map(k=>parseFloat(button.style[k])),rect);
+    assert.ok(!overlaps(rect,old));
+    if(scene==='nongshe')assert.ok(!overlaps(rect,sign('nongshe','captainMino').rect));
+    const foot={x:x+25,y:y+65};
+    assert.deepEqual(copy(ctx.BoxNavigation.plan(scene,{x:537,y:465},foot)).at(-1),foot);
+    assert.equal(e.api.openStation('station-dog'),false);
+    const act=await openTarget(e,id);
+    assert.equal(e.get('.station-interaction-title').textContent,name);
+    assert.equal(e.get('.station-field-detail').dataset.site,site);
+    assert.match(e.get('.station-verb-rules').textContent,/本机重温.*60 秒/);
+    assert.equal(e.moves.length,0);assert.equal(e.posts().length,0);assert.equal(act.textContent,label);
+    act.click();act.click();await settle();
+    assert.equal(e.moves.length,1);assert.deepEqual([e.moves[0].x,e.moves[0].y],[x,y]);
+    e.arrive();await settle();assert.equal(e.posts().length,0);await e.ackMovement();
+    const req=e.pending('POST');assert.equal(e.posts().length,1);
+    assert.deepEqual(req.body,{targetId:id,action:verb,version:'local-field-'+scene+'-v1',requestId:req.body.requestId});
+    const data=await e.reply(req);assert.equal(data.changed,false);
+    assert.deepEqual(e.profile.inventory.items.at(-1),[title,item,3]);assert.equal(materialCount(e.profile,item),1);
+    assert.deepEqual(ownEconomy(e.profile),before);assert.equal(e.get('.station-interaction-action').disabled,true);
+    assert.ok(e.requests.every(r=>r.url==='/api/station/interactions'));
+    e.change('scene');button.click();assert.equal(e.api.visible,false);assert.ok(!button.isConnected);
+  });
+});
+
+test('两处取材 · 拒绝错动作、缺背包行和错回执，重查同一原单，冷却期不重领',async t=>{
+  for(const [scene,site,name,verb,,item] of namedStops)await t.test(name,async sub=>{
+    const e=await loaded(sub,{scene}),id=site+'-'+verb;
+    targetButton(e,id).click();await settle();
+    await e.reply(e.pending(),{transform:d=>{d.station.finds[0].actionLabel='其他动作';return d;}});
+    assert.ok(e.get('.station-interaction-action').disabled);assert.equal(e.moves.length,0);
+    e.api.close();const first=await startPost(e,id);
+    await e.reply(first,{transform:d=>{d.profile.inventory.items.pop();return d;}});
+    assert.equal(materialCount(e.profile,item),0);assert.equal(materialCount(e.backendProfile,item),1);
+    for(const wrong of [true,false]){
+      e.get('.station-interaction-action').click();await settle();e.arrive();await settle();await e.ackMovement();
+      const retry=e.pending('POST');assert.deepEqual(retry.body,first.body);
+      const data=await e.reply(retry,{transform:d=>{if(wrong)d.receipt.targetId='station-dog-tease';return d;}});
+      assert.equal(data.replayed,true);assert.equal(materialCount(e.profile,item),wrong?0:1);
+    }
+    assert.equal(materialCount(e.backendProfile,item),1);assert.ok(e.get('.station-interaction-action').disabled);
+    e.api.close();assert.equal(e.api.openMaterial(item),true);await settle();await e.reply(e.pending());
+    assert.equal(e.get('.station-interaction-title').textContent,name);
+    assert.equal(e.posts().length,3);assert.equal(e.get('.station-interaction-action').disabled,true);
+  });
+});
+
+test('两处取材 · 走到一半离场不提交，提交后换站不采用迟到的背包',async t=>{
+  const bird=await loaded(t,{scene:'stonehenge'}),walk=await openTarget(bird,'island-dodo-tease');
+  walk.click();await settle();bird.change('scene');bird.arrive();await settle();
+  assert.equal(bird.posts().length,0);assert.equal(bird.api.visible,false);
+  const lamp=await loaded(t,{scene:'nongshe'}),req=await startPost(lamp,'cottage-lamp-bless');
+  lamp.execute(req);lamp.change('server');await lamp.reply(req);
+  assert.equal(materialCount(lamp.profile,'71000022'),0);
+  assert.equal(materialCount(lamp.backendProfile,'71000022'),1);assert.equal(lamp.api.visible,false);
+});
+
 test('读到错位或跨场景的采集物不允许出发，计时器不替换正要点击的选项',async t=>{
   const e=await loaded(t,{scene:'6'});
   targetButton(e,'desert-cactus-pick').click();await settle();

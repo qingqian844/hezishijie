@@ -47,6 +47,7 @@ const fieldActions=freeze({
   inspect:['查看','71000016','残缺蜘蛛脚',56],
   search:['翻找','71000008','彩色玻璃(碎)',48],
   repair:['修理','71000017','丫丫棍',50],
+  tease:['逗一下','71000012','劣等药材',55],
   bless:['祝福','71000022','小菇灯笼',62]
 });
 const fieldSites=freeze([
@@ -61,7 +62,9 @@ const fieldSites=freeze([
   ['treeHouse','tree-books','旧书',144,363,['inspect']],
   ['peanutplanet','planet-rover','太空车',156,238,['repair']],
   ['gamehall','arcade-moon','布月亮',166,201,['bless']],
-  ['gamehall','arcade-hoop','投篮机',473,255,['entertain']]
+  ['gamehall','arcade-hoop','投篮机',473,255,['entertain']],
+  ['stonehenge','island-dodo','渡渡鸟',383,454,['tease']],
+  ['nongshe','cottage-lamp','南瓜灯',733,303,['bless']]
 ]);
 // Derive craft links from the same action table used to verify collection.
 // Never expose the profile location, an inventory snapshot or a claim object.

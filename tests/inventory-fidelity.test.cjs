@@ -390,10 +390,11 @@ test('车站新增材料归类到公民，有独立图标、操作说明，重�
   }
 });
 
-test('同种公民材料在不同场景获得后合并，说明里能查到两条实际路线',async()=>{
+test('同种公民材料在不同场景获得后合并，说明涵盖各处互动',async()=>{
   const materials=[
     ['三叶草','71000011','仙人掌','野花'],['嫩树叶','71000015','采摘','野花'],
-    ['初级白水晶','71000009','气球','珊瑚'],['小菇灯笼','71000022','布月亮','漂流瓶'],
+    ['初级白水晶','71000009','气球','珊瑚'],['小菇灯笼','71000022','布月亮','漂流瓶','农舍','南瓜灯','祝福'],
+    ['劣等药材','71000012','小狗','渡渡鸟','巨石阵','逗一下'],
     ['幽幽伞','71000020','金字塔','漂流瓶'],['丫丫棍','71000017','垃圾箱','太空车'],
     ['初级黑水晶','71000010','投篮机','架子鼓']
   ];
@@ -401,9 +402,9 @@ test('同种公民材料在不同场景获得后合并，说明里能查到两�
   const e=setup({items});await settle();e.categories[6].click();e.tabs[1].click();
   const slots=e.nodes.get('#bpList').children;
   assert.deepEqual(slots.map(count),materials.map(()=>'2'));
-  materials.forEach(([name,,first,second],i)=>{
+  materials.forEach(([name,,...sites],i)=>{
     const note=slots[i].children[2].children[1].textContent;
-    assert.ok(note.includes(first)&&note.includes(second),name+': '+note);
+    for(const site of sites)assert.ok(note.includes(site),name+': '+note);
   });
 });
 

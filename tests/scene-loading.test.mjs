@@ -662,6 +662,27 @@ test('flea picker and fifty rooms share two lazy scripts and styles, with indepe
   assert.equal(tags.length,3);assert.equal(links.length,2);
 });
 
+test('巨石阵或农舍首次进入按需载入物件互动，重复进场共用脚本和样式',async()=>{
+  for(const room of ['stonehenge','nongshe']){
+    const h=harness(),doc=h.context.document,prepare=h.context.BoxSceneLoading.prepareStyles;
+    const marker=doc.createElement('meta'),links=[],tags=[];
+    marker.id='fieldStylesAnchor';h.body.append(marker);
+    doc.head={querySelectorAll(){return links;},insertBefore(link,at){assert.equal(at,marker);links.push(link);},
+      appendChild(tag){tags.push(tag);}};
+    const initial=prepare(room),same=prepare(room);
+    assert.equal(tags.length,1);assert.equal(links.length,1);
+    assert.match(tags[0].src,/^local-station-interactions\.js\?/);
+    assert.match(links[0].href,/^local-station-interactions\.css\?/);
+    vm.runInContext(fs.readFileSync(path.join(legacy,tags[0].src.split('?')[0]),'utf8'),h.context);
+    tags[0].onload();links[0].onload();await Promise.all([initial,same]);
+    for(const scene of ['1','7','stonehenge','nongshe']){
+      assert.ok(h.context.BoxStationInteractions.supports(scene));await prepare(scene);
+    }
+    assert.equal(tags.length,1);assert.equal(links.length,1);
+    assert.equal(h.context.BoxStationInteractions.visible,false);
+  }
+});
+
 test('车站和漂流瓶共用按场景载入的动作脚本，失败后重试，不阻塞无关场景',async()=>{
   const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles,links=[],tags=[];
   const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8'),ctx={};
@@ -686,7 +707,7 @@ test('车站和漂流瓶共用按场景载入的动作脚本，失败后重试�
   vm.runInContext(script,h.context);assert.equal(h.context.BoxStationInteractions,api);
   // Book still has its own activity. Completing it must not spawn another
   // field loader; resolve the real second module in this fake head.
-  for(const room of ['1','5','6','7','10','ballRoom','book','treeHouse','peanutplanet','gamehall']){
+  for(const room of ['1','5','6','7','10','ballRoom','book','treeHouse','peanutplanet','gamehall','stonehenge','nongshe']){
     assert.ok(api.supports(room),room);
     const ready=styles(room);
     if(room==='book'){

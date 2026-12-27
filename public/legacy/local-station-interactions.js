@@ -14,8 +14,14 @@
     inspect:['查看','71000016','残缺蜘蛛脚'],
     search:['翻找','71000008','彩色玻璃(碎)'],
     repair:['修理','71000017','丫丫棍'],
+    tease:['逗一下','71000012','劣等药材'],
     bless:['祝福','71000022','小菇灯笼']
   };
+  // 交接包 itemList.xml 给出了动作和材料。选址与数量沿用本机场景互动规则。
+  const prompts=new Map([
+    ['island-dodo','不必先复活渡渡鸟。逗鸟不消耗药水和汪汪鱼，不计复活分。'],
+    ['cottage-lamp','不必先刻灯或参加幽灵派对。祝福不计亮灯进度。']
+  ]);
   const fieldSites=[
     ['5','village-balloons','彩色气球',94,311,[49,283,76,107],['admire']],
     ['5','village-house','南瓜屋',269,424,[275,337,90,100],['clean']],
@@ -28,7 +34,9 @@
     ['treeHouse','tree-books','旧书',144,363,[84,388,102,80],['inspect']],
     ['peanutplanet','planet-rover','太空车',156,238,[146,184,178,104],['repair']],
     ['gamehall','arcade-moon','布月亮',166,201,[225,90,91,50],['bless']],
-    ['gamehall','arcade-hoop','投篮机',473,255,[556,98,86,76],['entertain']]
+    ['gamehall','arcade-hoop','投篮机',473,255,[556,98,86,76],['entertain']],
+    ['stonehenge','island-dodo','渡渡鸟',383,454,[328,410,86,44],['tease']],
+    ['nongshe','cottage-lamp','南瓜灯',733,303,[772,266,84,44],['bless']]
   ].map(([scene,site,label,x,y,rect,actions])=>({
     scene,site,options:actions.map(action=>{
       const [actionLabel,materialId,materialName]=fieldActions[action];
@@ -99,6 +107,10 @@
       node.type='button';node.dataset.targetId=target.id;node.setAttribute('aria-label',target.label);
       if(target.site){
         const [cx,cy,w,h]=target.rect;
+        if(prompts.has(target.site)){
+          node.classList.add('station-verb');node.textContent=target.actionLabel;
+          node.setAttribute('aria-label',target.label+' · '+target.actionLabel);
+        }
         Object.assign(node.style,{left:(cx-w/2)+'px',top:(cy-h/2)+'px',width:w+'px',height:h+'px'});
       }else{
         node.style.left=(wetland?896:target.x+25)+'px';node.style.top=(wetland?421:target.y+65)+'px';
@@ -150,6 +162,7 @@
       for(const target of expected){
         const row=rows.find(item=>item.id===target.id);
         if(!row||row.site!==target.site||row.parentId!==target.parentId||row.action!==target.action||
+           (prompts.has(target.site)&&(row.label!==target.label||row.actionLabel!==target.actionLabel))||
            row.material?.id!==target.materialId||row.material.name!==target.materialName||row.material.quantity!==1||
            row.position?.x!==target.x||row.position.y!==target.y||row.radius!==64||!integer(row.cooldownUntil)||
            typeof row.available!=='boolean'||!reasons.has(row.unavailableReason))throw Error('物件资料尚未确认，请重新读取');
@@ -321,6 +334,11 @@
       const data=await root.BoxAPI.request(PATH,{method:'POST',body:{targetId:target.id,action:target.action,requestId,version:state.rules.version},adoptProfile:false,signal:task.controller.signal});if(!validTask(task))return;
       validated(data,room);const receipt=data.receipt;
       if(!receipt||typeof receipt.id!=='string'||!receipt.id.startsWith('station-interaction:')||!uuid(receipt.id.slice('station-interaction:'.length))||receipt.requestId!==requestId||receipt.targetId!==target.id||receipt.action!==target.action||receipt.material?.id!==target.materialId||receipt.material.name!==target.materialName||receipt.material.quantity!==1||!integer(receipt.createdAt)||receipt.createdAt>data.serverTime||typeof data.replayed!=='boolean'||typeof data.changed!=='boolean'||receipt.mission?.changed!==data.changed||typeof root.BoxAPI.adopt!=='function')throw Error('互动回执尚未确认，请重试核对');
+      if(prompts.has(target.site)){
+        const items=data.profile.inventory?.items,last=Array.isArray(items)&&items.at(-1);
+        if(data.changed||!data.replayed&&(!Array.isArray(last)||last[0]!==target.materialName||
+          last[1]!==target.materialId||last[2]!==3))throw Error('公民材料尚未核对，请重试确认。');
+      }
       // The server commits the material and typed task together. Never infer a
       // task point or change an inventory row on the client, including retries.
       ownedAdoption={task,profile:data.profile,fromSignature:context().signature,expectedSignature:JSON.stringify([room.account,room.server,room.scene,room.account])};try{root.BoxAPI.adopt(data.profile);}finally{ownedAdoption=null;}if(!validTask(task))return;
@@ -340,9 +358,12 @@
     panel.append(control('station-interaction-close','关闭'+name,close,''),make('h2','station-interaction-title',selected.label));
     if(selected.site){
       const [cx,cy]=selected.rect,art=make('span','station-field-detail');
-      const map=selected.scene==='10'?'restored/dream-world-native-v1':selected.scene;
-      art.style.backgroundImage='url("/map/'+map+'.jpg")';
-      art.style.backgroundPosition=(44-cx)+'px '+(55-cy)+'px';
+      if(prompts.has(selected.site))art.dataset.site=selected.site;
+      else{
+        const map=selected.scene==='10'?'restored/dream-world-native-v1':selected.scene;
+        art.style.backgroundImage='url("/map/'+map+'.jpg")';
+        art.style.backgroundPosition=(44-cx)+'px '+(55-cy)+'px';
+      }
       art.setAttribute('aria-hidden','true');panel.append(art);
     }else{
       const img=make('img','station-interaction-panel-art');img.src=selected.art;img.alt='';img.draggable=false;panel.append(img);
@@ -363,6 +384,8 @@
       choices.append(choose);
     }
     panel.append(choices);
+    if(prompts.has(selected.site))panel.append(make('p','station-verb-rules',prompts.get(selected.site)+
+      '\n本机重温 · 每次 1 份，此处间隔 60 秒。各地次数每天北京时间 8 点重置。'));
     lastSeconds=remainingSeconds();
     const status=make('p','station-interaction-status',statusLine(lastSeconds));panel.append(status);
     const message=make('p','station-interaction-notice',helpText());message.setAttribute('role','status');panel.append(message);

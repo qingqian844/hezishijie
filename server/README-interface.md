@@ -2266,3 +2266,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/sports` 沿用服务器当前赛期，页面计时从请求发出时起算。重新读榜、领取和核对原单期间停用旧计时任务，延迟回复不会延长领取期。
 - `POST /api/sports/action` 的 claim 首次到账时以确认奖励的同一时刻回读榜单。核对旧单仍回传原奖励与当前状态。改期后单独查看收据，再由玩家选择赛期。未改动计分与奖品。
+
+### 逗渡渡鸟与祝福南瓜灯（第 699 批）
+
+- `GET /api/station/interactions` 的 finds 在巨石阵和农舍各增加一处物件。`POST /api/station/interactions` 沿用原物件互动，请求目标分别为 island-dodo-tease 和 cottage-lamp-bless。核对本人到场、距离、材料栏、每日共用次数和各自冷却。收到相同编号的已成交操作时读取原单。
