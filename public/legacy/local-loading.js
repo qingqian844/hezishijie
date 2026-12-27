@@ -10,7 +10,7 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=video-667','local-bootstrap.js?v=video-667','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-667','script/lib/sweetalert.js',
+    'game.html','local-game.js?v=video-668','local-bootstrap.js?v=video-668','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-668','script/lib/sweetalert.js',
     'local-scene-loading.js?v=video-664','canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-667','local-quay.js','local-inventory.js?v=video-661','local-backpack.js?v=video-397','local-navigation.js','local-api.js',
     'local-avatar-geometry.js?v=video-172','local-avatar-actions.js?v=video-49','local-online.js?v=video-665','local-companions.js?v=video-666','local-spirit-pairs.js?v=video-420','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-279',
     'local-scene-companions.js?v=video-576','local-appearance.js?v=video-148','local-scene-decorations.js?v=video-625','local-travel.js','local-travel-routes.js?v=video-247','local-farm-art.js?v=video-536',
@@ -119,9 +119,9 @@
       'canvas/mall/assets/wear/transport/f6.gif','life/episode2/craft-cap-10311.png',
       'life/episode2/craft-icon-10311.png','game.html','local-social.js?v=video-568',
       'local-social.css?v=video-553','local-garage-entry.js?v=video-530','local-garage-growth.js?v=video-626',
-      'local-garage-growth.css?v=video-626','local-bootstrap.js?v=video-667','local-garage-pk.js?v=video-573',
+      'local-garage-growth.css?v=video-626','local-bootstrap.js?v=video-668','local-garage-pk.js?v=video-573',
       'local-garage-pk.css?v=video-573','local-online.js?v=video-665','UI/garage/growth/garage-stage-v1.png',
-      'local-garage-workshop.js?v=video-529','local-garage-workshop.css?v=video-529','local-game.js?v=video-667',
+      'local-garage-workshop.js?v=video-529','local-garage-workshop.css?v=video-529','local-game.js?v=video-668',
       'canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-667','local-navigation.js',
       'local-inventory.js?v=video-661','local-backpack.js?v=video-397','local-game.css?v=video-667',
       'local-inventory.css?v=video-227','local-backpack.css?v=video-487','css/style.css',

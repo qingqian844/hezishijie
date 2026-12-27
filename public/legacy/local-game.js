@@ -934,8 +934,19 @@
   function goJourney({destination:v,target,rule,carId,depth,eggId}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
     if(rule==='dragonContest'){
-      if(v!=='guard'||!['1','4'].includes(scene)||framePath()!==dragonContestUrl||!journeyActor(target))return;
-      closeFrame();stop();return topTrip('midao',()=>document.getElementById('ironGuard')?.click());
+      if(!journeyActor(target))return;
+      const from=framePath(),spot=n=>/^(107[23]|151[23])$/.test(n)?'boxSchool':
+        /^110[67]$/.test(n)?'illusionSwamp':/^117[67]$/.test(n)?'gravelDesert':null;
+      if(['1','4'].includes(scene)&&(from===dragonContestUrl||from===dragonContestUrl+'#summon')){
+        if(v==='guard'){closeFrame();stop();return topTrip('midao',()=>document.getElementById('ironGuard')?.click());}
+        const to=spot(v);if(!to)return;
+        closeFrame();stop();return topTrip(to,()=>openYinweiFrame('canvas/yinwei/expedition.html?area='+v,'隐卫探险',to));
+      }
+      const field=/^canvas\/yinwei\/expedition\.html\?area=(\d{4})$/.exec(from);
+      if(v==='summon'&&field&&spot(field[1])===scene){
+        closeFrame();stop();return topTrip('4',()=>openYinweiFrame(dragonContestUrl+'#summon','龙之召唤','4'));
+      }
+      return;
     }
     if(rule==='growthSeason'){
       const a=journeyActor(target,true);
@@ -3716,7 +3727,7 @@
   }
   const sunRitualUrl='canvas/sun-ritual/index.html?v=video-662';
   const magicBeansUrl='canvas/magic-beans/index.html?v=video-662';
-  const dragonContestUrl='canvas/yinwei/dragon-contest.html?v=video-667';
+  const dragonContestUrl='canvas/yinwei/dragon-contest.html?v=video-668';
   function openSunRitual(){stop();return openYinweiFrame(sunRitualUrl,'梦境解除魔咒 · 菠菜',scene);}
   const dreamMapUrl='canvas/dream-map/index.html?v=video-569';
   function openDreamMap(){stop();return openYinweiFrame(dreamMapUrl,'梦境寻宝','4');}

@@ -1,4 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 326 384" aria-label="舞龙大赛神龙，本机示意" role="img">
+ <g id="summon-green"/><g id="summon-gold"/><g id="summon-fire"/>
+ <style>
+  #summon-gold:target~defs #jade stop:first-child{stop-color:#fff6a6}
+  #summon-gold:target~defs #jade stop:nth-child(2){stop-color:#ffc634}
+  #summon-gold:target~defs #jade stop:last-child{stop-color:#c27821}
+  #summon-fire:target~defs #jade stop:first-child{stop-color:#ffaf6d}
+  #summon-fire:target~defs #jade stop:nth-child(2){stop-color:#f45536}
+  #summon-fire:target~defs #jade stop:last-child{stop-color:#ae2630}
+ </style>
  <defs>
   <linearGradient id="gold" x2=".3" y2="1">
    <stop stop-color="#fffbc2"/><stop offset=".45" stop-color="#ffdf51"/><stop offset="1" stop-color="#f08a28"/>

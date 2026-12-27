@@ -700,6 +700,40 @@ test('龙之盛典 · 两处入口只给当前场景的本人引路去铁甲守�
  }
 });
 
+test('龙之召唤 · 三地八个场外目标到场后才开原探险，不代开局或代发券，战报回城东',async()=>{
+ const page=source.match(/const dragonContestUrl='([^']+)'/)[1];
+ for(const [room,targets] of [['boxSchool',[1072,1073,1512,1513]],['illusionSwamp',[1106,1107]],['gravelDesert',[1176,1177]]]){
+  for(const id of targets){
+   const target='canvas/yinwei/expedition.html?area='+id;
+   for(const back of [false,true]){
+    const source=back?target:page+(id%2?'#summon':'');
+    const {e,send,scope,frame}=sagaRoute(source,back?room:'4','dragonContest');
+    const next=back?'4':room,v=back?'summon':String(id);
+    e.ctx.BoxScenes.scenes[next]={};
+    for(const wrong of ['start','claim','1','5','2401','1241','1072&depth=1','constructor'])send(wrong);
+    send(v,{server:1});send(v,{scene:'7'});send(v,{}, {source:{}});send(v,{}, {origin:'https://else.invalid'});
+    assert.equal(scope.frame(),frame);send(v);assert.equal(scope.frame(),null);
+    assert.equal(e.ctx.BoxScenes.current,next);
+    assert.equal(e.requests.length,0);e.ctx.BoxOnline.room.scene=next;scope.signal();
+    assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
+    e.requests[0].resolve({profile:{...scope.saved(),scene:next}});await flush();
+    assert.equal(scope.frame()?.src,back?page+'#summon':target);
+   }
+  }
+ }
+ const a=sagaRoute(page,'1','dragonContest');
+ a.e.ctx.BoxScenes.scenes.illusionSwamp={};a.send('1106');
+ assert.equal(a.e.trips[0].target,'illusionSwamp');assert.equal(a.e.requests.length,0);
+ await a.e.loadAssets();a.e.tick(15000);await flush();
+ a.e.ctx.BoxOnline.room.scene='illusionSwamp';a.scope.signal();
+ a.e.requests[0].resolve({profile:{...a.scope.saved(),scene:'illusionSwamp'}});await flush();
+ assert.equal(a.scope.frame()?.src,'canvas/yinwei/expedition.html?area=1106');
+ for(const [file,room] of [['canvas/yinwei/expedition.html?area=1072','gravelDesert'],
+  ['canvas/yinwei/expedition.html?area=1072&depth=1','boxSchool'],['canvas/yinwei/expedition.html?area=2401','gravelDesert']]){
+  const t=sagaRoute(file,room,'dragonContest');t.send('summon');assert.equal(t.scope.frame(),t.frame);
+ }
+});
+
 test('风云榜 · 其他页面、换服、离开、船舱与未知玩法都不能发起跳转',()=>{
  const page='canvas/scoreboard/index.html?v=video-206';
  for(const [file,room,id,scopePatch,overrides] of [

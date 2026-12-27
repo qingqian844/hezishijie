@@ -85,8 +85,8 @@ function scoped(b,p){
 // Keep one bounded encounter and a first-clear index on the private Kunta
 // record. Do not mint tower proof, campaign progress or tradable inventory.
 // All writes share the owning Kunta transaction, event and request ledgers.
-export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
- function finish(account,state,status,time,present=false){
+export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
+ function finish(account,state,status,time,present=false,fieldSession=null){
   const b=state.expedition;
   if(b.status!=='active')throw new Error('Expedition already closed');
   b.status=status;b.endedAt=time;
@@ -159,6 +159,7 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
   // XP is once per location. Each fresh field victory can drop stones,
   // regardless of past victories, quest progress or the active sports week.
   if(won&&b.earnsTickets)giveTickets(state,b,record,present);
+  dragonField?.finish(account,b,record,time,fieldSession);
   if(won&&t.stones){
    const source=expeditionTarget(t.id,0),before=state.craterStones??0;
    if(!present||source?.scene!==b.scene||source.key!==t.key||source.stones!==t.stones||t.depth!==0)
@@ -206,7 +207,7 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
   if(!scoped(b,profile))return finish(profile.account,state,'scope-left',time);
   return null;
  }
- function act(p,state,body,derive,present){
+ function act(p,state,body,derive,present,fieldSession=null){
   const account=p.account,time=now();
   const snow=body.action==='startSnowman',campus=body.action==='startCampus';
   if(body.action==='rollCampus'){
@@ -285,6 +286,7 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
     state.campus.last.battle={id:state.expedition.id,status:'active'};
    }
    if(present&&campusEntry(target))state.expedition.earnsTickets=true;
+   if(body.action==='startExpedition')dragonField?.begin(account,state.expedition,fieldSession);
    if(snow)snowman.begin(account,state.expedition,body);
    if(duoduo)state.expedition.summerDraw=state.duoduoUsed;
    if(rabbit)state.expedition.rabbitUntil=pass?.expiresAt??null;
@@ -332,7 +334,8 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
   if(body.move==='defend'&&b.lastMove==='defend')fail('DEFEND','不能连续格挡。');
   const {line,outcome}=advanceTowerCombat(b,body.move,time);
   b.lastMove=body.move;
-  if(outcome)return {growth:finish(account,state,outcome,time,present),message:line};
+  if(outcome)return {growth:finish(account,state,outcome,time,present,fieldSession),message:line};
+  dragonField?.verify(account,b,time,fieldSession);
   state.revision++;write(account,state);return {growth:null,message:line};
  }
  return {expire,act};

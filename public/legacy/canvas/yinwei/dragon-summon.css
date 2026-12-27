@@ -1,0 +1,39 @@
+.dcBanner .dcEntry{gap:9px}
+.dcBanner .dcEntry .dcActions{gap:13px;flex-wrap:nowrap}
+.dcBanner .dcJoin{min-width:188px;font-size:23px;min-height:57px}
+.dsBook .dcPane{gap:7px;padding:9px 20px}
+.dsDragons,.dsAreas,.dsFlow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.dsDragons figure,.dsArea{
+ display:grid;justify-items:center;align-content:center;border-radius:17px;
+ border:2px solid #d9a652;margin:0;background:linear-gradient(#fff7c4,#ffd371)
+}
+.dsDragons figure:nth-child(2){background:linear-gradient(#f5ffec,#a3e5ba);border-color:#78bc90}
+.dsDragons figure:nth-child(3){background:linear-gradient(#ffeec7,#ffb28c);border-color:#e79458}
+.dsDragons figure{padding:6px;gap:3px}
+.dsDragons figcaption{font-size:18px;color:#743c19;letter-spacing:4px}
+.dsDragon{display:block;width:112px;height:121px;object-fit:contain;filter:drop-shadow(0 4px 2px #71331540)}
+.dsReward,.dsResult,.dsRow{display:flex;align-items:center;gap:14px;justify-content:center}
+.dsReward{border:2px solid #e6ba67;background:#ffefb8;padding:5px 20px;border-radius:13px}
+.dsPotion{width:43px;height:49px;object-fit:contain}
+.dsBottle{display:flex;align-items:center;gap:12px}
+.dsBottle p{font-size:15px;color:#723f20}
+.dsWhy{color:#78301a;text-align:center}
+.dsArea{padding:6px 8px;gap:5px;align-content:start;background:linear-gradient(#fbf8d8,#ffdea0)}
+.dsMob{width:88px;height:84px;object-fit:contain}
+.dsPicks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.dsPicks button{padding:5px 7px;min-height:45px}
+.dsFlow{border-radius:12px;background:#10695e;padding:9px 12px;gap:8px;color:#fffbd6;text-align:center}
+.dsFlow p+p{border-left:1px solid #ffffff61}
+.dsRow{border-radius:10px;justify-content:space-between;padding:4px 15px 7px}
+.dsRow .dcBtn{min-height:43px}
+.dsBlank{padding:23px;text-align:center;color:#75412a}
+.dsResult{gap:25px}
+.dsResult .dsDragon{width:219px;height:249px}
+.dsReceipt{display:grid;gap:10px}
+.dsReceipt .dsBottle{display:grid;gap:1px}
+.dsReceipt .dsReward{justify-content:flex-start}
+.dsBook .dcConfirm{padding-block:15px}
+@media(any-pointer:coarse),(hover:none){
+ .dsPicks button,.dsRow .dcBtn{min-height:48px}
+ .dsDragons .dsDragon{height:115px}
+}

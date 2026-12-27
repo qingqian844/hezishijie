@@ -55,7 +55,7 @@
    v.phase!==phase(v.day,v.now)||typeof v.ticket!=='string'||!/^[a-f0-9]{64}$/.test(v.ticket)||
    !Array.isArray(v.history)||v.history.length>30||!v.history.every((d,i)=>validDay(d)&&d<(i?v.history[i-1]:v.current))||
    typeof v.enrolled!=='boolean'||typeof v.busy!=='boolean'||(v.enrolled?!stats(v.me):v.me!==null)||
-   !natural(v.version)||!natural(v.tickets)||!natural(v.morale)||!natural(v.earned)||v.tickets<v.earned||
+   !natural(v.version)||!natural(v.tickets)||!natural(v.morale)||!natural(v.earned)||
    !Array.isArray(v.rivals)||v.rivals.length>6||!Array.isArray(v.targets)||v.targets.length>2||
    !Array.isArray(v.battles)||v.battles.length>12||!v.teams)return false;
   const {green,fire}=v.teams;
@@ -122,7 +122,7 @@
   TARGET:'对手或部位已变化，刷新看看。',PAUSE:'正在更新，请稍后核对原单。'
  };
 
- let who,v=null,serial=0,reading=false,closed=false,screen='welcome',pending=null;
+ let child=null,who,v=null,serial=0,reading=false,closed=false,screen='welcome',pending=null;
  let shiftTimer=0,arrival=0,boundary=0,report=null,stage=null,filmTimer=0,playing=false;
  const clean=[];
  const listen=(target,event,fn)=>{
@@ -160,7 +160,7 @@
  }
  function close(){
   if(closed)return;
-  closed=true;serial++;finishFilm();root.clearTimeout(shiftTimer);
+  closed=true;serial++;child?.close();child=null;finishFilm();root.clearTimeout(shiftTimer);
   clean.splice(0).forEach(fn=>fn());v=pending=report=null;app.replaceChildren();
  }
  function exit(){
@@ -177,7 +177,7 @@
   return !!v&&boundary&&v.now+Math.max(0,root.performance.now()-arrival)>=boundary;
  }
  function changePhase(){
-  if(!here()||reading||pending||!v||['movie','result','log','issue'].includes(screen))return;
+  if(!here()||reading||pending||!v||['movie','result','log','issue','summon'].includes(screen))return;
   read(screen==='welcome'?'welcome':'match',null,'已按北京时间更新赛况。');
  }
  function issue(error){
@@ -245,7 +245,7 @@
   const c=el('canvas','','dcAvatar');c.width=165;c.height=205;c.setAttribute('aria-hidden','true');
   root.BoxKuntaAppearance?.draw(c,uniform(team));return c;
  }
- const dragon=()=>image('assets/dragon-guardian.svg?v=video-667','','dcGuardian');
+ const dragon=()=>image('assets/dragon-guardian.svg?v=video-668','','dcGuardian');
  const phaseLabel=()=>({closed:'等候开场',day:'争士气',night:'挑战神龙',past:'往日战况'})[v.phase];
  const label=t=>names[t]+'队';
  const count=action=>v.battles.filter(r=>r.action===action).length;
@@ -258,11 +258,37 @@
   const tag=el('b',label(t)+(v.team===t?' · 我方':''),'dcTeam');
   return group('dcFlag '+t,tag,text(team.members+' 人'),el('strong',team.morale+' 士气'));
  }
+ async function summon(){
+  if(!here()||reading||child)return;
+  finishFilm();root.clearTimeout(shiftTimer);
+  const n=++serial;screen='summon';reading=true;app.dataset.view=screen;
+  const waiting=group('dcDialog',el('h2','正在打开龙之召唤…'));
+  app.replaceChildren(waiting);
+  const active=()=>here()&&serial===n&&screen==='summon';
+  const back=to=>{
+   if(!active())return;
+   child?.close();child=null;read(to);
+  };
+  try{
+   const mod=await import('./dragon-summon.js?v=video-668');
+   if(!active())return;
+   if(mod.batch!==668||typeof mod.create!=='function')throw Error();
+   child=mod.create({app,root,host,api,who,active,ready,el,text,group,image,button,nonce,id,date,time,
+    isTeam,validDay,positive,natural,equal,entrance,back,guard,exit});
+   reading=false;child.open();
+  }catch{
+   if(!active())return;
+   reading=false;child?.close();child=null;
+   app.replaceChildren(group('dcDialog',text('召唤页暂时没有载入。'),group('dcActions',
+    button('回到盛典',()=>back('welcome')),button('重新载入',summon,'dcMain'))));
+  }
+ }
  function landing(){
   const title=el('h1','龙之盛典'),banner=group('dcBanner',text('国庆庆典 · 本机每日重温','dcKicker'),title,
    text('白天争士气，夜晚挑战神龙。','dcLead'),
    group('dcPair',summary('green'),summary('fire')),
-   group('dcEntry',button('舞龙大赛',()=>draw('match'),'dcMain dcJoin'),
+   group('dcEntry',group('dcActions',button('舞龙大赛',()=>draw('match'),'dcMain dcJoin'),button('龙之召唤',summon,'dcJoin')),
+    text('挑战神龙或三地野怪，收集舞龙券。'),
     text(v.day+'　'+time(v.now)+' · '+phaseLabel()+'　北京时间')));
   const cover=group('dcCover',dragon(),banner,button('返回场景',exit,'dcQuit'));
   app.replaceChildren(cover);
@@ -405,7 +431,7 @@
   const mine=group('dcMine',el('h3',whoAmI()),text('白天 '+left+' 局 · 胜 '+v.morale+' 局　个人士气 '+v.morale),
    text('夜间 '+night+' 局 · 胜 '+v.earned+' 局　当日获券 '+v.earned+' 张'));
   if(v.phase!=='past'&&v.me)mine.append(text('当前昆塔　'+line(v.me)));
-  box.append(mine,group('dcActions',button('看我的战报',()=>draw('records')),
+  box.append(mine,group('dcActions',button('看我的战报',()=>draw('records')),button('去召唤',summon),
    button(v.phase==='past'?'回到今天':'返回赛场',()=>v.phase==='past'?read():draw('match'),'dcMain')));
  }
 
@@ -439,7 +465,7 @@
    el('strong',credit(r)),text('共 '+r.battle.rounds.length+' 回合'),
    text(old?'这场记在原参赛日。今日情况请回到赛场查看。':
     '当日个人士气 '+v.morale+'　当日获券 '+v.earned+' 张　舞龙券余量 '+v.tickets+' 张'));
-  data.append(group('dcActions',button('逐击记录',()=>draw('log')),button('回放战斗',replay),
+  data.append(group('dcActions',button('逐击记录',()=>draw('log')),button('回放战斗',replay),...(r.tickets?[button('去召唤',summon)]:[]),
    button(v.phase==='past'?'返回战报':'再看赛况',()=>v.phase==='past'?draw('records'):read(),'dcMain')));
   box.append(data);
  }
@@ -498,6 +524,7 @@
   listen(root,'keydown',e=>{
    if(e.key!=='Escape'||e.isComposing||e.repeat||reading||!here())return;
    e.preventDefault();
+   if(screen==='summon'){child?.cancel();return;}
    if(screen==='movie'||screen==='log')return draw('result');
    if(screen==='confirm')return draw('match');
    if(screen==='result')return draw('records');
@@ -508,7 +535,7 @@
    if(document.hidden&&playing)return draw('result');
    if(!document.hidden&&changed())changePhase();
   });
-  read('welcome');
+  if(root.location.hash==='#summon')summon();else read('welcome');
  }
  root.BoxDragonContest={close};
  boot().catch(()=>{if(!closed)exit();});

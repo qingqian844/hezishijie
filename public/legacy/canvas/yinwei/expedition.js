@@ -80,7 +80,28 @@
   const r=b.receipt,rate=r.dungeonXp===2&&b.card?.effect==='xp'&&r.cardUsed?2*b.card.factor:2;
   return (r.dungeonXp?'副本 ×'+rate+' · ':'')+'经验 +'+r.xpAdded;
  }
+ function dragonField(t){
+  return t?.depth===0&&t.key==='sentry:'+t.id&&(
+   t.scene==='boxSchool'&&[1072,1073,1512,1513].includes(t.id)||
+   t.scene==='illusionSwamp'&&[1106,1107].includes(t.id)||
+   t.scene==='gravelDesert'&&[1176,1177].includes(t.id));
+ }
+ function validDragonTickets(b,t,growth){
+  const r=b.receipt,s=r?.dragonTickets;
+  if(r&&growth&&growth.id===r.id){
+   const g=growth.dragonTickets;
+   if(!!s!==!!g||s&&['day','quantity','before','after'].some(k=>s[k]!==g[k]))return false;
+  }
+  if(s===undefined)return true;
+  const date=n=>Number.isSafeInteger(n)&&n>0&&n<8e15&&new Date(n+28800000).toISOString().slice(0,10);
+  return dragonField(t)&&b.status==='won'&&b.enemyHp===0&&b.playerHp>0&&b.attacks>0&&b.gate===0&&b.scene===t.scene&&
+   !b.target.raid&&!b.entry&&b.campusRoll===undefined&&b.endedAt<b.expiresAt&&
+   r.id==='expedition:'+b.id&&r.key===t.key&&r.areaId===t.id&&r.scene===t.scene&&r.depth===0&&
+   typeof s?.day==='string'&&s.day===date(b.startedAt)&&s.day===date(b.endedAt)&&b.endedAt>=b.startedAt&&
+   Number.isSafeInteger(s.before)&&s.before>=0&&s.quantity===1&&Number.isSafeInteger(s.after)&&s.after===s.before+1;
+ }
  function rewardText(t){
+  if(dragonField(t)&&earned(t))return '本机重温 · 同日同场再胜得舞龙券，不重复加经验';
   if(t.stones&&earned(t))return '本地重温 · 再胜可得 '+t.stones+' 颗砂砾石，不再加经验';
   if(t.bossMask&&earned(t))return '已通关 · '+bossProgress(t);
   if(earned(t))return t.maskPool?'已通关 · '+maskProgress(t):t.depth?'已通关 · 可再战攒运气点':'已通关 · 再次挑战不重复发奖';
@@ -295,7 +316,7 @@
       b.assist.day!==Math.floor((b.startedAt+28800000)/86400000)||typeof b.assist.assignment!=='string'||!b.assist.assignment)||
       b.receipt?.assist&&(!b.assist||b.status!=='won'||b.receipt.assist.id!==b.assist.id||
       b.receipt.assist.day!==b.assist.day))throw Error('悬赏协助记录需要重新核对。');
-   if(!target||!validStones(b,target,value)||!validExperience(b,target)||!validCounter(b,target)||!root.BoxBattleBoard.validSummerCase(b)||!validEnvoy(b,target,value.bag)||target.key!==b.target.key||b.target.scene!==b.scene||b.target.art!==target.art||
+   if(!target||!validDragonTickets(b,target,result.growth)||!validStones(b,target,value)||!validExperience(b,target)||!validCounter(b,target)||!root.BoxBattleBoard.validSummerCase(b)||!validEnvoy(b,target,value.bag)||target.key!==b.target.key||b.target.scene!==b.scene||b.target.art!==target.art||
       !['active','won','lost','scope-left','expired','abandoned'].includes(b.status)||
       b.status==='active'&&(b.scene!==scene||b.server!==server||visit||team)||
       b.status!=='active'&&b.receipt?.outcome!==b.status||
@@ -1149,7 +1170,7 @@
   const actions=el('nav','ex-ready');
   actions.append(button('重选',()=>change('route'),'ex-mini',blocked()),
     el('p','','体力 '+own.stamina+'　武器伤害 '+Math.max(1,k.combat.attackDamage+(entry===1?2:0)-t.combat.guard)+
-     '　·　'+(k.busy?'请先完成其他战斗':t.bossMask?bossProgress(t):winter?decemberStatus(t):t.stones?'获胜得 '+t.stones+' 颗砂砾石':t.maskPool?maskProgress(t):earned(t)?'已获得过本关奖励':classmate?'守卫切磋不推进教学楼关卡':'首次获胜可收录到探险记录')));
+     '　·　'+(k.busy?'请先完成其他战斗':t.bossMask?bossProgress(t):winter?decemberStatus(t):t.stones?'获胜得 '+t.stones+' 颗砂砾石':t.maskPool?maskProgress(t):dragonField(t)&&earned(t)?'同日同场再胜得舞龙券，不重复加经验':earned(t)?'已获得过本关奖励':classmate?'守卫切磋不推进教学楼关卡':'首次获胜可收录到探险记录')));
   app.append(actions);
  }
  function beginTurn(move){
@@ -1163,6 +1184,16 @@
   const panel=root.BoxBattleBoard.panel(title,'ex-result',parent),controls=el('nav');
   panel.append(image(b.target),el('b','',b.target.name+(b.target.depth?' · 第 '+b.target.depth+' 关':'')));
   root.BoxBattleBoard.caseResult(panel.parentNode,b);
+  if(r.dragonTickets||!won&&dragonField(b.target)){
+   const line=r.dragonTickets?'舞龙券 +1　当时余 '+r.dragonTickets.after+' 张':'本场未得舞龙券';
+   if(route()?.id===b.target.id&&b.scene===scene&&b.server===server&&!visit&&!team)
+    panel.append(button(line+' · 回城东召唤',()=>{
+     if(!blocked()&&!k.busy&&k.expedition?.id===b.id&&view==='battle')
+      host.postMessage({type:'box-world:journey-go',rule:'dragonContest',destination:'summon',
+       target:{account:owner,scene,server}},root.location.origin);
+    },'cpTicket exDragonTicket',blocked()||k.busy));
+   else if(r.dragonTickets)panel.append(el('p','',line));
+  }
   if(r.tickets){
    const line='体验券 +'+r.tickets.quantity+'　共 '+r.tickets.after+' 张';
    if(scene==='boxSchool'&&route())panel.append(button(line+' · 去城东',()=>campusGo('east'),'cpTicket',blocked()));
@@ -1209,7 +1240,7 @@
    el('b','','砂砾石 +'+r.stones.quantity+'　·　现有 '+r.stones.after+' 颗'),
    ...(r.demonStone?[button('恶魔石 +1 · 回城东',()=>campusGo('east'),'cpTicket',blocked()||!route())]:[]));
   else panel.append(el('p','',r.first?(r.xpAdded?experience(b):'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
-   won?r.maskResult||r.fortune||r.tickets?'已通关 · 本次不再增加经验':'本关已通关，不重复发奖。':r.fortune?'多试几次，找准格挡时机！':'本次没有获得奖励。'));
+   won?r.maskResult||r.fortune||r.tickets||r.dragonTickets?'已通关 · 本次不再增加经验':'本关已通关，不重复发奖。':r.fortune?'多试几次，找准格挡时机！':'本次没有获得奖励。'));
   if(b.card?.effect==='xp')showXpCard(b,panel);
   if(r.fortune)panel.append(el('b','',r.fortune.points?(r.fortune.capsules===2?'运气点 +'+r.fortune.points+'　扭蛋币 +2（密使双倍）':'昆塔 → 隐卫运气榜 · 运气点 +'+r.fortune.points+'　扭蛋币 +1'):'今日运气点计分场次已满'));
   if(won&&r.bossPrize){

@@ -136,6 +136,10 @@
 .ex-result h2,.ex-confirm h2{font-size:26px;color:#194569}
 .ex-result p,.ex-confirm p{font-size:16px;margin:14px 0 20px;font-weight:bold}
 .ex-result nav{justify-content:space-evenly}
+#tower-app .ex-result .exDragonTicket{background:linear-gradient(#177867,#0b5a52);color:#fff6bf}
+#tower-app .ex-result:has(.exDragonTicket){max-height:525px;overflow:auto;overscroll-behavior:contain;padding:10px 18px}
+#tower-app .ex-result:has(.exDragonTicket)>img{height:72px}
+#tower-app .ex-result:has(.exDragonTicket) .cpTicket{margin:6px auto;min-height:40px}
 .ex-result .ex-card-used{margin:0 auto 7px;color:#165134;font:bold 15px/1.4 'Microsoft YaHei',sans-serif}
 .ex-result:has(.ex-card-used)>p{margin-bottom:5px}
 .ex-confirm button{margin:0 7px}

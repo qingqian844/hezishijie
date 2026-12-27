@@ -5,6 +5,7 @@ import {createHash,randomInt,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {KUNTA_RULES} from './kunta-catalog.mjs';
 import {playSparring} from './kunta-sparring.mjs';
+import {createDragonSummon} from './dragon-summon.mjs';
 
 const limit=6,entrances=['1','4'];
 const head={id:'head',level:1,...KUNTA_RULES.base};
@@ -62,7 +63,7 @@ function schema(db){
   ) STRICT;`);
 }
 
-export function createDragonContest({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,project,isBusy}){
+export function createDragonContest({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,project,isBusy,persist}){
   schema(db);
   const session=db.prepare('SELECT 1 FROM sessions WHERE account=? AND token_hash=? AND expires_at>?');
   const participant=db.prepare('SELECT team,joined_at,morale FROM dragon_contest_entries WHERE account=? AND day=?');
@@ -83,7 +84,7 @@ export function createDragonContest({db,transaction,now,requireProfile,getLiveAc
   const issue=db.prepare(`INSERT INTO dragon_ticket_ledger(account,source,ref,day,amount,created_at,contest_request)
     VALUES(?,'contest',?,?,1,?,?)`);
   const purse=db.prepare(`SELECT coalesce(sum(amount),0) tickets,
-    coalesce(sum(amount) FILTER(WHERE day=? AND amount>0),0) earned FROM dragon_ticket_ledger WHERE account=?`);
+    coalesce(sum(amount) FILTER(WHERE day=? AND source='contest' AND amount>0),0) earned FROM dragon_ticket_ledger WHERE account=?`);
 
   function here(account,ctx,time){
     const id=ctx?.sessionId;
@@ -182,5 +183,6 @@ export function createDragonContest({db,transaction,now,requireProfile,getLiveAc
       return {dragonContest:read(p,ctx,time),receipt,replayed:false};
     });
   }
-  return {getDragonContest,dragonContestAction};
+  const summon=createDragonSummon({db,transaction,now,here,isDeploymentDraining,project,isBusy,persist});
+  return {getDragonContest,dragonContestAction,...summon};
 }

@@ -35,6 +35,7 @@ import {createRallyStore} from './rally-store.mjs';
 import {createEnergyStore} from './energy-store.mjs';
 import {createRingStore} from './leitai-store.mjs';
 import {createDragonContest} from './dragon-contest.mjs';
+import {createDragonField} from './dragon-summon.mjs';
 import {createRallyMailStore} from './rally-mail.mjs';
 import {createAuctionStore} from './auction-store.mjs';
 import {createBlessingsStore} from './blessings-store.mjs';
@@ -625,7 +626,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     pay:boxCrystals.purchaseBoxCrystalItem,grantPrinceEgg,princeEggStatus,isDeploymentDraining});
-  const {recordRingTitle,grantPartyRelic,grantCutePencils,grantWinterPrize,winterSnow,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,buySaleCard,...kuntaModule}=createKuntaStore({talent,
+  const {recordRingTitle,grantPartyRelic,grantCutePencils,grantWinterPrize,winterSnow,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,buySaleCard,...kuntaModule}=createKuntaStore({talent,dragonField:createDragonField({db,one,run}),
     reservedHat:(account,id)=>flea.isFleaReserved(account,'caps',id),canRescue,rescueTower,activeTrial,trialPeriods,unity:season.unity,wings:season.wings,db,one,run,transaction,isDeploymentDraining,now,requireProfile,getLiveActor,recordSceneStep,
     bountyFriend:(a,b)=>a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',...[a,b].sort())&&!social.isSocialBlocked(a,b),
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
@@ -705,7 +706,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   worldBattles=createWorldBattleStore({sagaRound,pandaHunt,getLiveActor,canEnterTeamDen:teams.canEnterTeamDen,db,one,run,transaction,now,requireProfile,persist,getPresence,isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),isOtherCombatBusy:account=>combatBusyOutside(account,'world'),isDeploymentDraining});
   teamCombat=createTeamCombatStore({db,one,run,transaction,now,requireProfile,persist,getKuntaCombatSnapshot:kunta.getKuntaCombatSnapshot,getLiveActor,getTeamGrowth:teams.getTeamGrowth,getTeamRank:teams.getTeamRank,isCombatBusy:account=>combatBusyOutside(account,'team')});
   let moodBread;try{moodBread=createMoodBreadStore({db,one,run,transaction,now,requireProfile});}catch(error){if(db.isOpen)db.close();throw error;}
-  const dragonContest=createDragonContest({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,
+  const dragonContest=createDragonContest({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,persist,
     project:kunta.getPublicKunta,isBusy:account=>combatBusyOutside(account,'dragon')});
   const {ringAwards,...ring}=createRingStore({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,
     project:kunta.getPublicKunta,isBusy:account=>combatBusyOutside(account,'ring'),
