@@ -2069,3 +2069,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 拜访好友时，农场读取和涉及对方农场的操作回执在 viewerResources.releasesLeft 提供访客本人可用的当日放飞次数。自家仍从 farm.pollen.releasesLeft 读取。旧数据没有该字段时保持原有交互，由服务端裁定是否能放飞。
 - 每天北京时间早上八点刷新，仍以实际成功放飞为准。触及 BUTTERFLY_DAILY_LIMIT 时先禁用本页放飞，再重读农场。收花粉、减速、重读回单不消耗放飞次数。
 - 分榜、五季攻略和总榜使用各赛季 closes 与同份快照的 time 判断何时重读，上周数据以下次换周为界。试炼场空闲时按 course.resetAt 重读。倒计时不发行动请求，未开始的赛程和旧周次不补分。
+
+### 推推涂鸦板（第 657 批）
+
+- `POST /api/tuitui/doodles/action` 传 owner、server、scene、feed 和 action。推荐页用 featured。read 另传 page，从 1 起每页四幅。view 另传画室公开画作 id。gallery 只显示当前可看的记录，提供作品编号、笔迹、昵称、是否本人投稿及投稿和推荐时间。读图不会创建画室访问回单。
+- doodle_features 关联 studio_works 中的公开画作，按推荐时间降序，同刻按作品编号排序。以 `node scripts/review-doodle-gallery.mjs <本机存档> list` 列出可推荐和已推荐画号。`preview <画号> <站点外新文件.svg>` 预览纯画稿，用 `feature <画号>` 或 `remove <画号>` 推荐和撤下。操作只在本机执行，不能通过玩家请求设置推荐。

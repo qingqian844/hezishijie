@@ -120,6 +120,7 @@ function create({page,notice,profile,nonce,request,make,button,valid}){
    const invite=btn('推推访谈室',()=>openTopic(root.BoxArtistTalk),'tsArtist');
    head.append(invite);
   }
+  if(root.BoxDoodleGallery)head.append(btn('涂鸦板',()=>openTopic(root.BoxDoodleGallery),'tsDoodles'));
   sheet.append(head,make('p','tsPeriod',date(week)+' — '+date(week+weekMs-1)+'　·　'+
     (mode==='feed'?'其他选手 · 最近九张':mode==='saved'?'我已分享的成绩卡':'我的赛季记录')));
   area.append(nav,sheet);
