@@ -2091,3 +2091,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/colour-story` 读取当前角色的九幕手记。story 含 step、ticket、held、history、done 和 cost。旧存档没有 colourStory 时从第零步开始，只有实际翻页才保存进度。
 - `POST /api/colour-story/action` 每次确认一幕。传 action、step、ticket、confirmed 和 requestId，按 rune、borrow、fade、panda、mayor、crystal、teacher、book、brew 顺序。核对会话、原场景、站台和进度。第一章可在公共场景阅读，第二章按树屋、议事厅、树屋、沙漠、沙漠、龙嘴核实。访客只能看自己的手记。
 - 最后一步另传 itemId 为字符串 12033 和 quantity 为 1。确认时按最新版本和矿石栏核对，兼容旧矿石号 6。寄售、已卖出或未领取的矿石不可用。背包扣减、进度和 colour_story_steps 同一事务写入。重发原单按原场景、站台、会话和票据核对，读取当时的用量，回顾书签不发动作。
+
+### 爱牙日盒帽（第 661 批）
+
+- 白蚁窝的蚂蚁商城沿用岛屿接口。dentalHat 为 10263，currency 为 coins，listPrice 为 920，points 为 0。按 antQuotedAt 核对北京时间。仅 9 月 20 日 price 为 100，expiresAt 为次日零点，其他时间 price 为 920 且 expiresAt 为空。
+- `POST /api/island/action` 沿用 ant-hat。传 item 为字符串 10263、price、currency、ticket、server、scene、confirmed 和 requestId。新单检查在场、当前报价、余额、持有及寄售状态。未成交的旧报价过期要再确认。已成交的同单重试读取原收据，payment.coinsSpent 以实际付款为准，不能按重查时的新价再扣款。
+- 沿用公民背包 caps 和原换装接口。跳转时只定位到帽子。装备与否由玩家另选，星座和其他盒帽仍各查各的持有状态。

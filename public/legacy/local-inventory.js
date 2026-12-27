@@ -546,6 +546,7 @@
       eventHats[id]={prefix:directory+'/'+id+'-',width};
   }
   activityCaps('life/field/green',{10368:58});
+  activityCaps('canvas/island/dental',{10263:62});
   activityCaps('canvas/island/lights',{10091:56,10090:56,10089:56,10088:56,10087:56});
   activityCaps('canvas/island/girls',{10065:55,10052:56,10049:56,10219:57});
   activityCaps('canvas/island/school',{10210:55,10209:58,10212:58,10208:58});

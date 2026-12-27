@@ -65,8 +65,12 @@ function mayEnd(id,time){
  return date.getUTCMonth()===4&&date.getUTCDate()===day&&date.getUTCHours()===19?
    Date.UTC(date.getUTCFullYear(),4,day,12):null;
 }
+// 原论坛 400086、7k7k 528982 和交接包 config.xml 10263。
+// 2012 年 9 月 20 日当天直售 100 盒币。沿用本机商城每年同日重温，其余日期按原价。
+const dental={id:'10263',name:'利牙八哥',price:920,offerPrice:100,currency:'coins',category:'caps'};
 const offers=new Map();
 for(const [shelf,hats,month,first,days=7] of [
+ ['dental',[dental],9,20,1],
  ['theater',[{id:'10269',name:'猎人帽',price:1000,currency:'coins',category:'caps'}]],
  ['masks',masks,5,17,1],['heroes',heroes],['may',mayItems],['lights',lights,7,5],['girls',girls,8,16],['school',school,8,23],['sport',sports]
 ]){
@@ -130,14 +134,14 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
    // price. Apply the six-tenths rate once to the full list price.
    const listPrice=star||event?.shelf==='may'?hat.originalPrice??hat.price:hat.price;
    const rate=special?6:id==='10244'||id==='10245'||event?.shelf==='masks'&&!trialEnd?9:8;
-   const price=discount?Math.floor(listPrice*rate/10):hat.price;
+   const price=discount?(hat.offerPrice??Math.floor(listPrice*rate/10)):hat.price;
    const ticket=createHash('sha256').update(JSON.stringify(['termitarium',account,server,id,price,
      owned,listed,expiresAt,coins?['coins',p.coins]:boxCrystals.revision])).digest('hex').slice(0,32);
    return {id,name:hat.name,currency:hat.currency,listPrice,points:mallAward(hat),price,expiresAt,owned,listed,ticket,
     ...(hat.bonuses&&{bonuses:{...hat.bonuses}})};
   }
   return {boxCrystals,antTrialUntil:trialEnd,otherStars:otherStars.map(offer),octoberHats:octoberIds.map(offer),
-   candle:offer('10353'),gemini:offer('10243'),prince:offer('10245'),princess:offer('10244'),wand:wandOffer(p),
+   dentalHat:offer(dental.id),candle:offer('10353'),gemini:offer('10243'),prince:offer('10245'),princess:offer('10244'),wand:wandOffer(p),
    summerHats:summer.map(offer),sportsHats:sports.map(h=>offer(h.id)),
    schoolHats:school.map(h=>offer(h.id)),girlsHats:girls.map(h=>offer(h.id)),
    lightHats:lights.map(h=>offer(h.id)),maskHats:masks.map(h=>offer(h.id)),
@@ -163,8 +167,8 @@ export function createAntMall({wallet,activeTrial,reserved,shopPurchased,isDeplo
  }
  function buy(p,r,live){
   requireShop(p,r,live);
-  const {candle,gemini,otherStars,octoberHats,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}=quote(p,r.at),hat=goods.get(r.item);
-  const g=[candle,gemini,...otherStars,...octoberHats,prince,princess,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats].find(row=>row.id===r.item);
+  const {dentalHat,candle,gemini,otherStars,octoberHats,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}=quote(p,r.at),hat=goods.get(r.item);
+  const g=[dentalHat,candle,gemini,...otherStars,...octoberHats,prince,princess,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats].find(row=>row.id===r.item);
   if(!hat||!g||g.currency!==r.currency)fail('QUOTE','请重新打开盒帽柜。');
   if(g.ticket!==r.ticket||g.price!==r.price)fail('QUOTE','优惠、帽子或余额有变化，请刷新后再确认。');
   if(g.owned||g.listed)fail('OWNED',g.owned?'你已经拥有'+g.name+'了。':g.name+'还在跳蚤市场托管。');

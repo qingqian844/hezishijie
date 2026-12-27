@@ -360,3 +360,44 @@ main:has(.candle-link) #hint{max-width:478px;justify-self:center;margin:0;line-h
 .candle-shop article p{font-size:17px;line-height:1.5;max-width:14em;text-wrap:balance;margin:0}
 .candle-shop article b{font-size:23px}
 .candle-shop article button{min-width:208px}
+
+/* Six supplies and the September display share a single screen.
+   Keep the check and error views on the original full-width counter. */
+#list.counter:has(.dental-link){
+ grid-template-columns:minmax(0,1fr) 193px;grid-template-rows:repeat(6,1fr);
+ column-gap:13px;row-gap:5px;padding:5px 9px 7px;
+}
+.counter:has(.dental-link) .ticket{
+ min-height:0;grid-column:1;padding:0 10px;gap:10px;border-radius:13px
+}
+.counter:has(.dental-link) .ticket img{width:39px;height:39px}
+.counter:has(.dental-link) .ticket div{line-height:1.25}
+.counter:has(.dental-link) .ticket b{font-size:17px}
+.counter:has(.dental-link) .ticket small{font-size:14px;line-height:1.24}
+.counter:has(.dental-link) .ticket button{padding:7px 16px}
+.dental-link{
+ grid-area:1/2/7/3;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:5px;padding:8px;border-radius:21px;border:3px solid #17596a;color:#144e61;
+ background:radial-gradient(ellipse at 50% 45%,#fbfff6 9%,#a3ffe6 48%,#4cd6ca 77%,#38adc4);
+ font-size:24px;box-shadow:inset 0 0 0 3px #e7fff8,0 4px #123b52
+}
+.dental-link small{
+ order:-1;background:#125169;color:#fff9c5;font-size:14px;padding:5px 11px;
+ border-radius:14px;letter-spacing:.3px
+}
+.dental-link .dental-icon{width:151px;height:113px;filter:drop-shadow(0 5px 3px #233e5661)}
+.dental-link b{font-size:20px;color:#763609;background:#ffedaa;border-radius:20px;padding:3px 18px}
+.dental-link span{font-size:16px;line-height:32px;color:#0d4853}
+.dental-link span:after{content:'  ›';font-size:22px}
+.dental-shop .candle-stage,.dental-shop article{
+ border-color:#1a6776;box-shadow:inset 0 0 0 3px #c8fff3,0 4px #1d555962
+}
+.dental-shop .candle-stage{background:radial-gradient(ellipse at 50% 40%,#e6fff3,#40ccc5 57%,#145c77 82%)}
+.dental-shop .candle-stand img{width:223px;height:185px;filter:drop-shadow(0 9px 5px #0e39585e)}
+.dental-shop .candle-stand .flipped{transform:scaleX(-1)}
+.dental-shop article{color:#174953;background:linear-gradient(155deg,#fffefa 44%,#bef1e5);gap:8px}
+.dental-shop article strong{color:#fff5b4;background:#135e73}
+.dental-shop article h2{color:#15566e;line-height:1.25}
+.dental-shop article p{max-width:14em}
+.dental-shop article b{color:#934115;display:flex;align-items:center;gap:14px}
+.dental-shop article del{font-size:15px;color:#695643;font-weight:400}

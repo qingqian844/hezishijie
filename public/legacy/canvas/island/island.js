@@ -85,13 +85,14 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
   ];
   const octoberTrio=[['10268','天蝎座',199,'crystals',null,20],['10270','大灰狼帽',99,'crystals',null,10],['10269','猎人帽',1000]];
   const starId=id=>id==='10243'||signs.some(row=>row[0]===id);
-  function allHats({candle,gemini,otherStars,octoberHats,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}){
-    return [candle,gemini,...otherStars,...octoberHats,prince,princess,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats];
+  function allHats({dentalHat,candle,gemini,otherStars,octoberHats,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}){
+    return [dentalHat,candle,gemini,...otherStars,...octoberHats,prince,princess,...summerHats,...sportsHats,...schoolHats,...girlsHats,...lightHats,...maskHats,...heroHats,...mayHats];
   }
-  let lastQuote,lastWand,candleAngle=0;
+  let lastQuote,lastWand;
+  const displayAngles=new Map();
   const whole=n=>Number.isSafeInteger(n)&&n>=0;
-  function hatMatches({candle,gemini,antTrialUntil,otherStars,octoberHats,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats,wand,antQuotedAt,boxCrystals:w,profile:p,receipt:r,replayed},b){
-    if(!gemini)return candle===undefined&&antTrialUntil===undefined&&!otherStars&&!octoberHats&&!prince&&!princess&&!wand&&!summerHats&&!sportsHats&&!schoolHats&&!girlsHats&&!lightHats&&!maskHats&&!heroHats&&!mayHats&&antQuotedAt===undefined&&!['ant-hat','ant-wand'].includes(b?.action);
+  function hatMatches({dentalHat,candle,gemini,antTrialUntil,otherStars,octoberHats,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats,wand,antQuotedAt,boxCrystals:w,profile:p,receipt:r,replayed},b){
+    if(!gemini)return dentalHat===undefined&&candle===undefined&&antTrialUntil===undefined&&!otherStars&&!octoberHats&&!prince&&!princess&&!wand&&!summerHats&&!sportsHats&&!schoolHats&&!girlsHats&&!lightHats&&!maskHats&&!heroHats&&!mayHats&&antQuotedAt===undefined&&!['ant-hat','ant-wand'].includes(b?.action);
     if(p.scene!=='termitarium'||!whole(w?.balance)||!whole(w.revision)||!whole(w.mallPoints))return false;
     if(!whole(antQuotedAt)||saleEnd(antQuotedAt,7,5)===false)return false;
     if(antTrialUntil!==null&&(!whole(antTrialUntil)||antTrialUntil<=antQuotedAt))return false;
@@ -113,13 +114,17 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       }else if(end!==(special??dated))return false;
       const discounted=end||id==='10240'||id==='10246'||row.currency==='coins'&&!first&&!boost&&id!=='10269'&&id!=='10353';
       const rate=special?6:id==='10163'||id==='10244'||id==='10245'||boost&&!antTrialUntil?9:8;
-      return row.price===((discounted||id==='10163')?Math.floor(row.listPrice*rate/10):row.listPrice)&&
+      const expected=id==='10263'?(end?100:920):
+        (discounted||id==='10163')?Math.floor(row.listPrice*rate/10):row.listPrice;
+      return row.price===expected&&
         /^[0-9a-f]{32}$/.test(row.ticket)&&typeof row.listed==='boolean'&&
         row.owned===p.inventory.caps.some(c=>String(c[0])===id||id==='ice'&&String(c[0])==='10159');
     };
     const shelf=(list,items,month,first,days)=>Array.isArray(list)&&list.length===items.length&&
       items.every((hat,i)=>valid(list[i],hat,month,first,days)&&list[i].listPrice===hat[2]&&list[i].points===(hat[5]??0));
     if(!valid(candle,['10353','爱心烛焰',100])||candle.listPrice!==100||candle.points!==0||candle.bonuses!==undefined)return false;
+    if(!valid(dentalHat,['10263','利牙八哥',920],9,20,1)||dentalHat.listPrice!==920||
+       dentalHat.points!==0||typeof dentalHat.ticket!=='string'||dentalHat.bonuses!==undefined)return false;
     if(!shelf(octoberHats,octoberTrio))return false;
     if(!Array.isArray(otherStars)||otherStars.length!==signs.length||!signs.every((row,i)=>valid(otherStars[i],row)))return false;
     if(!valid(gemini,['10243','双子座'])||!valid(prince,['10245','酷酷王子'])||!valid(princess,['10244','贝贝公主'])||
@@ -140,7 +145,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         (replayed||wand.count===r.countAfter&&p.coins===r.balanceAfter&&wand.ticket!==b.ticket);
     }
     if(b?.action!=='ant-hat')return true;
-    const g=allHats({candle,gemini,otherStars,octoberHats,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}).find(row=>row.id===b.item);
+    const g=allHats({dentalHat,candle,gemini,otherStars,octoberHats,prince,princess,summerHats,sportsHats,schoolHats,girlsHats,lightHats,maskHats,heroHats,mayHats}).find(row=>row.id===b.item);
     const q=lastQuote?.get(b.item),paid=r?.payment;
     if(!q||!g||q.g.owned||q.g.listed||q.g.points!==g.points)return false;
     if(q.g.currency==='coins'){
@@ -222,7 +227,8 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         if(['sport','school','girls','lights','masks','heroes','may28','may30'].includes(next)&&scene==='termitarium'&&source.sportsHats)return shelfPage(next);
         if(next==='princess'&&scene==='termitarium'&&source.princess)return princessShop();
         if(next==='cool'&&scene==='termitarium'&&source.summerHats)return cooling();
-        if(next==='candle'&&scene==='termitarium'&&source.candle)return candleShop();
+        if(next==='candle'&&scene==='termitarium'&&source.candle)return featuredHat(source.candle);
+        if(next==='dental'&&scene==='termitarium'&&source.dentalHat)return featuredHat(source.dentalHat);
         if(next==='octoberNew'&&scene==='termitarium'&&source.octoberHats)return octoberNew();
         if(['stars','starsMore'].includes(next)&&scene==='termitarium'&&source.otherStars)return stars(next==='starsMore');
         if(['gemini','prince'].includes(next)&&scene==='termitarium'&&source.gemini)return singleHat(next);
@@ -436,20 +442,24 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         tab('五月专场','may28');tab('酷酷王子','prince');tab('返回蚂蚁商城','shop');
         button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
       }
-      function candleShop(){
-        const g=source.candle,base='../../assets/wear/community/';
-        $('title').textContent='蚂蚁商城 · 感恩盒帽';
-        list.className='candle-shop';
+      function featuredHat(g){
+        const dental=g.id==='10263',base='../../assets/wear/community/';
+        $('title').textContent='蚂蚁商城 · '+(dental?'全国爱牙日':'感恩盒帽');
+        list.className=dental?'candle-shop dental-shop':'candle-shop';
         const turntable=el('div',null,'candle-stage'),stand=el('div',null,'candle-stand');
         const view=el('img'),caption=el('span'),story=el('article');
         caption.setAttribute('aria-live','polite');
         const angles=['s','se','e','ne','n','nw','w','sw'];
         const faces=['正面','右前方','右侧','右后方','背面','左后方','左侧','左前方'];
         function turn(step){
-          candleAngle=(candleAngle+step+8)%8;
-          view.alt=g.name+' · '+faces[candleAngle];
-          view.src=base+(candleAngle?'directions/10353/'+angles[candleAngle]+'-v1.png':'10353-v1.png');
-          caption.textContent=faces[candleAngle]+'　'+(1+candleAngle)+' / 8';
+          const angle=((displayAngles.get(g.id)||0)+step+8)%8;
+          displayAngles.set(g.id,angle);
+          view.alt=g.name+' · '+faces[angle];
+          if(dental){
+            view.src='dental/10263-'+Math.min(angle,8-angle)+'.svg';
+            view.className=angle>4?'flipped':'';
+          }else view.src=base+(angle?'directions/10353/'+angles[angle]+'-v1.png':'10353-v1.png');
+          caption.textContent=faces[angle]+'　'+(1+angle)+' / 8';
         }
         turn(0);
         stand.append(view);
@@ -457,20 +467,30 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         button(turntable,'向左转',()=>turn(-1),'quiet');
         turntable.append(caption);
         button(turntable,'向右转',()=>turn(1),'quiet');
-        story.append(el('strong','2012 年感恩盒帽设计大赛冠军'),el('h2',g.name),
+        if(dental){
+          const price=el('b');
+          if(g.expiresAt)price.append(el('del','原价 '+g.listPrice+' 盒币'));
+          price.append(el('span',g.price+' 盒币'));
+          story.append(el('strong',g.expiresAt?'爱牙日 · 今天省 820 盒币':'淘店长的爱牙日盒帽'),el('h2',g.name),
+            el('p',g.expiresAt?'今天是 9 月 20 日。北京时间午夜过后恢复原价。':'9 月 20 日当天只要 100 盒币，其他日子按原价出售。'),price);
+        }else story.append(el('strong','2012 年感恩盒帽设计大赛冠军'),el('h2',g.name),
           el('p','在画室里画下的心意，变成头顶的一簇烛光。'),
           el('b',g.price+' 盒币'));
         if(g.listed)story.append(el('em','跳蚤市场寄售中'));
         else if(g.owned)button(story,'试戴'+g.name,()=>go(g.id,'ant-hat',true),'accept');
         else button(story,'购买'+g.name,()=>check('确认购买'+g.name+'？\n'+g.price+' 盒币　·　不消耗盒晶\n余额 '+p.coins+' → '+(p.coins-g.price)+' 盒币',
           {action:'ant-hat',item:g.id,price:g.price,currency:g.currency,ticket:g.ticket,scene,server:v.server,confirmed:true},
+          dental?'确认后存入公民背包，手动戴上。价格变动时请刷新后重新确认。':
           '与盒子商城第三页是同一顶。购买后到背包手动戴上。'),'accept',p.coins<g.price);
         list.append(turntable,story);
         note('现有 '+p.coins+' 盒币　·　'+(g.listed?'请先从跳蚤市场取回盒帽。':g.owned?'你已经有这顶盒帽啦，去公民背包试戴吧！':
           p.coins<g.price?'还差 '+(g.price-p.coins)+' 盒币。':'转一转，看看盒帽的另一面。'));
-        $('rules').textContent='爱心烛焰是当年的冠军作品。参加本机重温活动获得的自创盒帽，请回画室领取。';
+        $('rules').textContent=dental?'2012 年爱牙日 · 本机每年按北京时间重温 9 月 20 日特价，盒帽造型参照小剧场补绘。':
+          '爱心烛焰是当年的冠军作品。参加本机重温活动获得的自创盒帽，请回画室领取。';
         nav.className='star-nav';
-        tab('十月上新','octoberNew');tab('返回蚂蚁商城','shop');
+        if(dental)tab('同期上新 · 天秤座','starsMore');
+        else tab('十月上新','octoberNew');
+        tab('返回蚂蚁商城','shop');
         button(nav,'刷新',refresh,'quiet');button(nav,'返回场景',()=>go(),'quiet');
       }
       function octoberNew(){
@@ -626,6 +646,14 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           nav.className='ant-nav';button(nav,starSale?'星座八折':'星座盒帽',()=>show(starSale?'stars':'gemini'),'accept');
           button(nav,'十月上新',()=>show('octoberNew'),'latest-link');
           button(nav,'冠军盒帽',()=>show('candle'),'candle-link');
+          const g=source.dentalHat;
+          const dental=button(list,'利牙八哥',()=>show('dental'),'dental-link');
+          dental.append(el('small',g.expiresAt?'爱牙日特价':'9 月 20 日 · 爱牙日'),
+            image('dental/10263-0.svg','dental-icon'),
+            el('b',g.listed?'寄售中':g.owned?'已拥有':g.price+' 盒币'),
+            el('span','预览盒帽'));
+          dental.setAttribute('aria-label',g.name);
+          dental.setAttribute('aria-description','预览八向盒帽 · '+(g.listed?'寄售中':g.owned?'已拥有':g.price+' 盒币'));
           button(nav,maskLabel,()=>show('masks'),'masks-tab');
           button(nav,lightLabel,()=>show('lights'),'lights-tab');
           button(nav,'清凉系列',()=>show('cool'),'accept');

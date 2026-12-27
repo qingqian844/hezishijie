@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+<title>利牙八哥 · 本机补绘 · 右前</title>
+<defs>
+  <linearGradient id="feather" x1=".32" x2=".68" y2="1">
+    <stop stop-color="#525f7b"/><stop offset=".54" stop-color="#343c54"/><stop offset="1" stop-color="#202637"/>
+  </linearGradient>
+  <linearGradient id="bill" x1=".3" x2=".57" y2="1">
+    <stop stop-color="#ffcd30"/><stop offset=".42" stop-color="#ff9b02"/><stop offset="1" stop-color="#de5702"/>
+  </linearGradient>
+</defs>
+<g stroke="#311b1a" stroke-width="2.8" fill="url(#feather)">
+  <path d="M16 80Q10 69 16 58L7 59Q12 46 21 40L13 34Q22 28 31 30L25 18L42 21L40 5Q55 8 62 20L66 7Q77 12 80 24L89 17L91 31Q100 39 98 59L99 76L88 81Q74 70 53 79L42 90L34 78L25 83L25 75Z"/>
+  <path d="M11 57Q20 42 31 41L23 35Q32 36 42 28Q30 40 34 64L43 86L35 73L28 78L27 70L17 76L20 54Z" fill="#25293c" stroke="none"/>
+  <path d="M38 26L48 25L46 16L54 22L66 25Q53 25 44 32Z" fill="#8491ae" stroke="none" opacity=".5"/>
+  <g transform="translate(62 42)">
+    <ellipse rx="11" ry="11" fill="#fffdf8" stroke-width="2.1"/>
+    <ellipse cx="2" cy=".7" rx="5.83" ry="5.94" stroke="none" fill="#25130f"/>
+    <circle cx="0.7" cy="-1.6" r="1.4" fill="#fff" stroke="none"/>
+  </g>
+  <g transform="translate(91 42)">
+    <ellipse rx="6.3" ry="9" fill="#fffdf8" stroke-width="2.1"/>
+    <ellipse cx="0" cy=".7" rx="3.34" ry="4.86" stroke="none" fill="#25130f"/>
+    <circle cx="-1.3" cy="-1.6" r="1.4" fill="#fff" stroke="none"/>
+  </g>
+  <path d="M61 61L68 78L77 67M87 70L95 81L99 67" stroke-width="2" fill="#fffcef"/>
+  <path d="M57 64Q64 48 78 45Q92 45 100 59L110 81Q85 69 57 64Z" fill="url(#bill)"/>
+  <path d="M78 47Q94 49 105 76Q88 55 70 52Z" fill="#ffbb13" stroke="none"/>
+  <path d="M74 51Q82 50 90 57" fill="none" stroke="#ffe88e" stroke-width="2.6"/>
+</g>
+</svg>

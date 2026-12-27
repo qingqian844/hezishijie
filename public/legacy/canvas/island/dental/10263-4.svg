@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" stroke-linejoin="round" stroke-linecap="round">
+<title>利牙八哥 · 本机补绘 · 背面</title>
+<defs>
+  <linearGradient id="feather" x1=".32" x2=".68" y2="1">
+    <stop stop-color="#525f7b"/><stop offset=".54" stop-color="#343c54"/><stop offset="1" stop-color="#202637"/>
+  </linearGradient>
+  <linearGradient id="bill" x1=".3" x2=".57" y2="1">
+    <stop stop-color="#ffcd30"/><stop offset=".42" stop-color="#ff9b02"/><stop offset="1" stop-color="#de5702"/>
+  </linearGradient>
+</defs>
+<g stroke="#311b1a" stroke-width="2.8" fill="url(#feather)">
+  <path d="M12 66Q13 53 21 46L11 42Q16 34 25 32L18 21L36 25L32 13L50 21L53 6L67 19Q73 9 86 6L83 21L102 18L97 30Q107 31 111 41L104 44L114 61L102 58L106 76L93 70L87 87L75 76L61 84L49 76L37 87L30 71L19 77L22 60Z"/>
+  <path d="M20 63L28 46L19 42L33 36L52 41L68 35L88 35L105 40L95 45L105 56L97 53L101 71L91 64L86 82L76 72L62 79L48 70L38 81L31 64L24 71L27 56Z" stroke="none" fill="#262e43"/>
+  <path d="M32 42L46 39L55 46L66 39L76 43L92 38L85 54L79 52L72 65L62 56L54 65L46 54L39 57Z" stroke="none" fill="url(#feather)"/>
+  <path d="M38 28L48 31L55 22L64 29L76 23L68 35L57 31L48 36Z" stroke="none" fill="#818ea9" opacity=".6"/>
+</g>
+</svg>
