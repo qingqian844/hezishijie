@@ -5,7 +5,7 @@
  const host=root.parent!==root?root.parent:root,app=document.getElementById('tower-app');
  const query=new URLSearchParams(root.location.search),fromBook=query.get('view')==='album',fromNian=query.get('view')==='nian',fromRabbit=query.get('view')==='rabbit';
  const fromCampus=query.get('view')==='campus';
- let campusMove=false;
+ let campusMove=false,lesson=null;
  const fromSnowman=query.get('view')==='snowman';
  const fromDuoduo=query.get('view')==='duoduo';
  const targets=query.getAll('area'),listeners=[];
@@ -107,7 +107,7 @@
   retry=null;k=null;app.replaceChildren();
  }
  function close(){
-  if(busy||!live())return;
+  if(busy||lesson?.writing()||!live())return;
   stop();
   if(fromBook)root.location.replace('kunta.html?view=bag');
   else host.postMessage({type:'box-world-close-game'},root.location.origin);
@@ -256,7 +256,8 @@
    (r.first?first.envoy===r.rabbitEnvoy&&first.at===b.endedAt&&first.xpAdded===r.xpAdded:!r.xpAdded&&first.at<=b.startedAt);
  }
  function validStones(b,t,k){
-  const s=b.receipt?.stones;
+  const s=b.receipt?.stones,demon=b.receipt?.demonStone;
+  if(demon!==undefined&&(!t.stones||b.status!=='won'||demon?.quantity!==1))return false;
   if(!t.stones)return b.target.stones===undefined&&s===undefined;
   if(![2401,2402].includes(t.id)||t.stones!==5||b.target.stones!==t.stones||b.scene!==t.scene||
      !Number.isSafeInteger(k.craterStones)||k.craterStones<0)return false;
@@ -781,7 +782,7 @@
    right.append(el('h2','','啾啾的麻辣课堂'),el('p','ex-field','战胜校园守卫可得 1 至 10 张体验券。每 6 张可在巴拉布城东掷一次骰子。'),
     button('去城东 · 现有 '+k.campus.available+' 张',()=>campusGo('east'),'ex-mini',blocked()||k.busy));
   }else if(t.stones)right.append(el('h2','','地瓜的救岛行动'),el('p','ex-field',
-   '帮恐龙岛填坑！本地每胜得 '+t.stones+' 颗砂砾石。集齐 25 颗可换一次抽奖。现有 '+k.craterStones+' 颗。'));
+   '本地每胜得 '+t.stones+' 颗砂砾石，现有 '+k.craterStones+' 颗。集齐 25 颗抽奖。每胜另得 1 颗恶魔石。'));
   else if(row.maskPool)maskPrizes(right,t);
   else right.append(el('h2','','守卫切磋'),el('p','ex-field','和'+row.name+'切磋，试试你的昆塔。完成这场挑战不需要选入口，也不会消耗探险图鉴中的藏品。'));
   right.append(el('p','ex-prize',december&&t.maskPool?
@@ -1079,6 +1080,18 @@
    el('p','','获胜有机会拿到'+t.name+'面具，已有同款不重复领取。'));
   app.append(nav);
  }
+ function experiment(){
+  if(!lesson)lesson=root.BoxCampus.lesson({app,el,button,owner,server,
+   request:(path,opts)=>host.BoxAPI.request(path,opts),back:()=>change('route'),
+   active:()=>live()&&view==='bottle'&&scene==='4'&&!visit&&!team,
+   go:destination=>{
+    if(!live()||busy||retry||k?.busy||visit||team||scene!=='4'||view!=='bottle')return;
+    if(destination==='enroll')return nav('midao','kunta');
+    host.postMessage({type:'box-world:journey-go',rule:'campus',destination,
+     target:{account:owner,scene,server}},root.location.origin);
+   }});
+  lesson.mount();
+ }
  function campus(){
   const animate=campusMove&&!blocked();
   if(animate)campusMove=false;
@@ -1193,7 +1206,8 @@
   const nian=r.key==='event:nian';
   if(nian)panel.append(el('p','',r.nianPoints?'年兽退散！运气点 +'+r.nianPoints:'未能赶走年兽。欢迎下次再战！'));
   else if(won&&r.stones)panel.append(el('p','',r.first?(r.xpAdded?experience(b):'昆塔已满级'):'再战成功 · 经验不重复领取'),
-   el('b','','砂砾石 +'+r.stones.quantity+'　·　现有 '+r.stones.after+' 颗'));
+   el('b','','砂砾石 +'+r.stones.quantity+'　·　现有 '+r.stones.after+' 颗'),
+   ...(r.demonStone?[button('恶魔石 +1 · 回城东',()=>campusGo('east'),'cpTicket',blocked()||!route())]:[]));
   else panel.append(el('p','',r.first?(r.xpAdded?experience(b):'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
    won?r.maskResult||r.fortune||r.tickets?'已通关 · 本次不再增加经验':'本关已通关，不重复发奖。':r.fortune?'多试几次，找准格挡时机！':'本次没有获得奖励。'));
   if(b.card?.effect==='xp')showXpCard(b,panel);
@@ -1371,11 +1385,13 @@
  function render(){
   clearTimeout(wake);wake=0;clearTimeout(airWake);airWake=0;
   if(!live())return;
+  if(view!=='bottle')lesson=null;
   app.dataset.page=view;
   app.querySelector('.ex-shell')?.remove();
   const play=view==='battle'&&k?.expedition;
   if(!play){dropArena();app.replaceChildren();}
   if(play)combat();
+  else if(fromCampus&&view==='bottle')experiment();
   else if(k&&fromCampus)campus();
   else if(k&&fromRabbit)prepareRabbit();
   else if(data&&fromSnowman)prepareSnowman();
@@ -1386,6 +1402,8 @@
    panel.append(el('h1','','隐卫探险'),el('p','',!data?(busy?'正在查找探险记录…':'探险记录暂时无法读取'):
     !k?'先到密道找铁甲守卫，登记你的昆塔。':'请从场景里的探险路牌进入。'));
    if(data&&!k&&!visit&&!team&&scene!=='dada')panel.append(button('前往密道',()=>nav('midao','kunta'),'ex-start'));
+   if(data&&!k&&fromCampus&&scene==='4'&&!visit&&!team&&!fetchFailed)
+    panel.append(button('趣味实验课',()=>change('bottle'),'cpLesson'));
    app.append(panel);
   }else if(view==='album')album();
   else if(view==='raid'&&raidSpec())raidOverview();

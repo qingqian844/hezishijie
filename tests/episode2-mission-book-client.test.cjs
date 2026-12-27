@@ -231,6 +231,24 @@ test('the illustrated actions open a single matching tool, never sell, harvest, 
     assert.deepEqual(called,[args]);assert.equal(e.missions.visible,false);assert.equal(posts(e).length,0);
   }
 });
+test('放蝴蝶 · 对话后在已同步的好友农场可打开放养，第三步只能回自家研究',async t=>{
+  const id='1007',friend='7654321',e=await fixture(t,{profile:{scene:'farm',visitOwner:friend}}),calls=[];
+  const farm=e.context.BoxFarm={active:true,ownerAccount:friend,missionVisit:true,
+    showButterflies:()=>calls.push('放养'),studyAtHome:()=>calls.push('回家'),showStudy:()=>assert.fail('不能操作好友的研究所')};
+  e.context.BoxSocial={owner:{account:friend}};
+  for(const n of [2,3]){
+    const step=mission(id).steps[n-1];
+    const progress=state({available:null,active:active(id,{step:n,stepIndex:n-1,dialogueIndex:step.dialogues.length,
+      requirements:step.requirements.map(r=>({...r,current:0}))})});
+    await e.open(progress,id);
+    const button=e.get('.mission-route'),tile=e.get('.mission-strip').children[n-1];
+    assert.equal(button.disabled,false);assert.equal(tile.dataset.link,'true');
+    farm.missionVisit=false;button.click();assert.equal(calls.length,n-2);
+    farm.missionVisit=true;tile.click();assert.equal(e.missions.visible,false);
+  }
+  assert.deepEqual(calls,['放养','回家']);assert.equal(posts(e).length,0);
+});
+
 test('unfinished grey dialogue, other scenes and visits cannot open the farm delivery route',async t=>{
   const id='1007',e=await fixture(t,{profile:{scene:'farm'}}),step=mission(id).steps[1];
   let visits=0;

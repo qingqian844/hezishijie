@@ -12,6 +12,13 @@
 .cpTitle{color:#245445;background:#a9eab3;padding:4px 14px;border-radius:18px;font-weight:bold}
 .cpCount{display:flex;gap:13px;align-items:center;margin-left:auto;padding:5px 14px;
  background:#ffe4a0;border:2px solid #eeb353;color:#803216;border-radius:10px;box-shadow:inset 0 0 0 2px #fff7be}
+#tower-app button.cpLesson{display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ background:linear-gradient(#fff8b5,#ffbf4c);color:#783710;box-shadow:inset 0 2px #fff,0 3px #88431b;
+ padding:4px 15px 4px 9px;min-height:47px;border:2px solid #844223;border-radius:18px;
+ font:700 18px/1.2 "PingFang SC","Microsoft YaHei",sans-serif}
+#tower-app button.cpLesson:before{content:"";width:31px;height:33px;background:url(../cupid/bottle.svg) center/contain no-repeat}
+.ex-arrival .cpLesson{margin-left:9px;vertical-align:middle}
+.mbStage~.ex-shell .ex-close{top:41px;right:55px}
 .cpCount span{padding-right:10px;border-right:2px dashed #cd8f46;font-weight:bold}
 .cpCount b{font-size:22px;color:#a53515}
 .cpSheet~.ex-shell .ex-close{top:43px;right:55px;font-size:0;text-indent:0}

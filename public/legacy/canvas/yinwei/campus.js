@@ -143,7 +143,8 @@ function draw({app,k,el,button,mutate,blocked,change,view,scene,server,visit,tea
  if(view==='prepare'&&waiting){prepare(c.target);return;}
  const sheet=el('section','cpSheet'),top=el('header'),content=el('div','cpContent');
  const chest=el('div','cpCount');chest.append(el('span','','体验券'),el('b','',c.available+' 张'));
- top.append(icon('bird'),el('h1','','啾啾的麻辣课堂'),el('span','cpTitle','疯狂校园'),chest);
+ top.append(icon('bird'),el('h1','','啾啾的麻辣课堂'),el('span','cpTitle','疯狂校园'),
+  button('趣味实验课',()=>change('bottle'),'cpLesson',blocked()||k.busy),chest);
  const path=stamp(content,c,el,icon);
  const desk=el('aside','cpDesk');
  const act=(title,fn,primary=false,off=false)=>button(title,fn,primary?'cpGo':'cpButton',blocked()||off);
@@ -189,5 +190,44 @@ function draw({app,k,el,button,mutate,blocked,change,view,scene,server,visit,tea
  if(animate)path.walk();
 }
 
-root.BoxCampus=Object.freeze({valid,received,draw});
+// 只在点第二课后取实验界面，关掉课堂时旧请求不能再画到新页面。
+let program,style;
+function asset(script){
+ return new Promise((resolve,reject)=>{
+  const tag=document.createElement(script?'script':'link');
+  if(script)tag.src='magic-bottle.js?v=video-659';
+  else{tag.rel='stylesheet';tag.href='magic-bottle.css?v=video-659';}
+  tag.onerror=()=>{tag.remove();reject(Error('实验课没有加载好。'));};
+  tag.onload=()=>script&&!root.BoxMagicBottle?.create?tag.onerror():resolve();
+  document.head.append(tag);
+ });
+}
+function lesson(context){
+ const {app,el,button,back,active}=context,stage=el('div','mbStage');
+ const live=()=>active()&&app.contains(stage);
+ let course,pending=false,failed=false;
+ async function load(){
+  if(!live()||pending)return;
+  pending=true;failed=false;draw();
+  try{
+   program??=asset(true).catch(e=>{program=null;throw e;});
+   style??=asset(false).catch(e=>{style=null;throw e;});
+   await Promise.all([program,style]);
+   if(live())course=root.BoxMagicBottle.create({...context,live,stage});
+  }catch{failed=true;}
+  finally{pending=false;if(live())draw();}
+ }
+ function draw(){
+  if(course)return course.draw();
+  const page=el('section','ex-arrival');
+  page.append(el('h1','','趣味实验课'),el('p','',failed?'实验课没有加载好。':'正在准备魔法瓶…'));
+  if(failed)page.append(button('重新加载',load,'ex-mini'));
+  page.append(button('返回课堂',back,'ex-mini'));
+  stage.replaceChildren(page);
+ }
+ return {mount(){app.append(stage);if(!course&&!pending&&!failed)load();else draw();},
+  writing:()=>!!course?.writing()};
+}
+
+root.BoxCampus=Object.freeze({valid,received,draw,lesson});
 })(window);

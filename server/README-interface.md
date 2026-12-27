@@ -2079,3 +2079,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `POST /api/tuitui/doodles/action` 使用 following 读取好友涂鸦。read 和 view 延续推荐页的参数，未推荐的画作 featuredAt 为 null。按原投稿时间降序，同刻按画号排序。friends 带 page 读取本人好友及关注状态，返回当前关系编号 link、昵称、是否关注和名单版本。
 - 确认关注或取消使用 follow 或 unfollow，传 page、link、friend、version、requestId 和 confirmed。只认当前好友关系和当次选择。名单变更、版本递增和回单同一事务写入，按原单重读返回当前名单与当时回单。旧回单不能重新关注已取消的画家。读图不改画室、推推主题、积分和奖励。
+
+### 趣味实验课（第 659 批）
+
+- `GET /api/magic-bottle` 限本人在线城东，读取已收花粉、石头余量、实验次数和最近记录。战斗战报仅在两处新胜利时含 demonStone。可用恶魔石按有该标记的不同战报数扣除已做的实验数。
+- `POST /api/magic-bottle/action` 只接收 action=mix、colour、ticket、requestId 和 confirmed=true。站台、会话、背包材料或已做次数变动要重新读数。扣除所选花粉和写实验记录共用一个事务。原单重放返回当时回单和当前图鉴，不会恢复旧库存。
+- 任务 1007 的指路沿用任务书、好友拜访和农场接口。只有本人当前步骤已看完对话且房间、玩家和主人一致，才能使用访客快捷按钮。放飞、收粉、培育与领奖仍各按原收据结算，不允许从指路按钮直接提交任务进度。

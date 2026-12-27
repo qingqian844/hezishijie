@@ -901,7 +901,7 @@
   }
   function modalSignature(plot){return [plot.plantedAt,canTend(plot),viewerResources.sun,viewerResources.water,viewerResources.magicCrystals,plot.cropId,plot.stage,sourceCropStage(plot),plot.ready,plot.watered,plot.sunned,plot.needsWater,plot.needsSun,plot.boostBonus,plot.foodBonus,plot.boostAttempts,plot.canBoost,farm?.magicCrystals,busy,ownFarm()].join('|');}
   function render(){
-    if(!layer)return;supplies?.landscape();renderHeader();renderPlots();renderFeatures();renderSunDrops();renderTaskBadges();if(drawer)renderDrawer();
+    if(!layer)return;relinkVisit();supplies?.landscape();renderHeader();renderPlots();renderFeatures();renderSunDrops();renderTaskBadges();if(drawer)renderDrawer();
     if(modal&&modal.dataset.mode==='market')renderMarket();
     else if(modal&&modal.dataset.mode==='purchase')renderPurchase();
     else if(modal&&modal.dataset.mode==='plant'){const plot=(farm?.plots||[]).find(row=>String(row.id)===modal.dataset.plot);if(!plot?.cropId)closeModal();else if(modal.dataset.signature!==modalSignature(plot))showPlant(plot);}
@@ -1948,15 +1948,40 @@
     preparePanel();closeDrawer();progressMode='';hideTip();advancedMode='star';renderAdvanced(true);return true;
   }
   function showStudy(recipeId){if(!active||busy)return false;if(!ownFarm()){message('种子研究所由农场主人使用');return false;}preparePanel();closeDrawer();progressMode='';hideTip();advancedMode='study';if(recipes.some(row=>row.id===recipeId))selectedRecipe=recipeId;if(!selectedRecipe)selectedRecipe=recipes[0]?.id||'';renderAdvanced(true);return true;}
+  function relinkVisit(){
+    const book=root.BoxMissions;
+    if(book?.visible&&book.state?.active?.id==='1007'&&document.querySelector('.mission-route')?.disabled&&missionVisit())book.relink?.();
+  }
+  function missionVisit(){
+    return active&&!busy&&inFriendField()&&root.BoxSocial?.ownerForScene?.('farm')===viewOwner()&&typeof root.BoxSocial.goHome==='function';
+  }
+  function studyAtHome(){
+    const opened=root.BoxMissions?.opened;
+    if(missionVisit()&&!modal&&!drawer)returnFromVisit(async current=>{
+      const live=root.BoxOnline,actor=actorAccount();
+      const valid=()=>current()&&!root.BoxMissions?.visible&&opened===root.BoxMissions?.opened&&
+        root.BoxSocial?.ownerForScene?.('farm')===actor;
+      if(!valid())return;
+      try{if(live?.ensureSceneProfile)await live.ensureSceneProfile({isCurrent:valid});}
+      catch{if(valid())message('农场尚未同步，请稍后从任务书重试。',true);return;}
+      const p=root.BoxAPI?.getProfile?.(),room=live?.room;
+      if(valid()&&live===root.BoxOnline&&live?.ready&&room?.scene==='farm'&&room.owner===actor&&room.teamId==null&&
+        p?.scene==='farm'&&p.visitOwner===actor&&p.visitTeamId==null&&room.server===p.server)showStudy();
+    });
+  }
   function returnToButterflies(panel){
+    if(modal&&modal===panel.parentNode)returnFromVisit(showButterflies);
+  }
+  function returnFromVisit(openTool){
     const actor=actorAccount(),server=seedServer(),owner=viewOwner();
     const here=()=>active&&actor===actorAccount()&&server===seedServer();
-    if(!here()||busy||owner===actor||!modal||modal!==panel.parentNode)return;
+    if(!here()||busy||owner===actor)return;
     root.BoxSocial.goHome({scene:'farm',async onReady(){
       if(!here()||viewOwner()!==actor)return;
       const token=requestRevision;
       if(!farm)await refresh();
-      if(token===requestRevision&&here()&&viewOwner()===actor&&farm&&ownFarm()&&!modal&&!drawer)showButterflies();
+      const current=()=>token===requestRevision&&here()&&viewOwner()===actor&&farm&&ownFarm()&&!modal&&!drawer;
+      if(current())return openTool(current);
     }});
   }
   async function loadFriends(){
@@ -2090,6 +2115,7 @@
     root.addEventListener('box:room-ready',event=>{
       if(active&&event.detail?.scene==='farm'&&viewOwner()!==actorAccount()){
         if(farm?.friendGift)tryVisitGift();else refresh();
+        relinkVisit();
       }
     });
     root.addEventListener('box:profile',event=>{if(!event.detail?.account)return;const switched=String(profile.account||'')!==String(event.detail.account)||String(profile.server??'')!==String(event.detail.server??'');profile=event.detail;if(switched){clearVisitGift();requestRevision++;busy=false;cancelSunWalk();closeModal();closeDrawer();waterTickets.clear();boostTickets.clear();saleTickets.clear();itemTickets.clear();layer?.querySelector('.farm-task-payout')?.remove();farm=null;ownerAccount='';viewerResources={};pollen?.reset();center?.clear();friendChoices=[];friendsTask=null;selectedFriend='';selectedTaskId='';featureSignature='';sunSignature='';if(active){render();refresh();}}else{if(active){renderHeader();if(progressMode)renderProgress();if(['plant','market','purchase','saleAll','saleItem','expand','study'].includes(modal?.dataset.mode))render();}if(drawer)renderDrawer();}});
@@ -2101,7 +2127,7 @@
     root.addEventListener('box:logout',()=>{noticedTasks.clear();itemTickets.clear();leave();});
     root.addEventListener('pagehide',()=>{waterTickets.clear();boostTickets.clear();saleTickets.clear();itemTickets.clear();leave();});sceneChanged(root.BoxScenes?.current);return api;
   }
-  const api={init,showPrince,openReagents,backpackPicture,submitLesson,lessonStatus,handleHotspot,handleStageClick,handleKeydown,close:closePanels,closeModal,showDrawer,closeDrawer,showMarket,guideHoneycomb,showStudy,showButterflies,showHarvest,showTasks,showWater,cancelSunWalk,refresh,setOwner,sceneChanged,get active(){return active;},get visible(){return !!(drawer||modal);},get ownerAccount(){return ownerAccount;},get trialClaimed(){return !!farm?.supplies?.claimed;}};
+  const api={init,studyAtHome,get missionVisit(){return missionVisit();},showPrince,openReagents,backpackPicture,submitLesson,lessonStatus,handleHotspot,handleStageClick,handleKeydown,close:closePanels,closeModal,showDrawer,closeDrawer,showMarket,guideHoneycomb,showStudy,showButterflies,showHarvest,showTasks,showWater,cancelSunWalk,refresh,setOwner,sceneChanged,get active(){return active;},get visible(){return !!(drawer||modal);},get ownerAccount(){return ownerAccount;},get trialClaimed(){return !!farm?.supplies?.claimed;}};
   root.BoxFarm=api;
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window);

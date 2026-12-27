@@ -168,6 +168,8 @@ export function createExpeditions({snowman,talent,bountyHelp,activeTrial,yearBon
    state.craterStones=before+source.stones;
    record.stones={before,quantity:source.stones,after:state.craterStones};
    if(state.craterDonated)record.stones.donated=state.craterDonated;
+   // 趣味实验课只认新增的两地胜利战报。旧砂砾石和填坑贡献不折算。
+   if((source.id===2401||source.id===2402)&&source.scene===t.scene)record.demonStone={quantity:1};
   }
   if(won&&b.bossTrial&&t.bossMask&&present){
    const result={};

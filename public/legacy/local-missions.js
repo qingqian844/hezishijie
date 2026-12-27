@@ -402,11 +402,13 @@
   function linkToStep(mission,active,step){
     const op=destination(mission,active,step);
     if(!op)return null;
-    const captured=captureUi(),p=liveProfile();
-    const friendCar=op[0]==='car-pk'&&p.visitOwner&&p.visitOwner!==p.account;
+    const captured=captureUi(),p=liveProfile(),guest=p.visitOwner&&p.visitOwner!==p.account;
+    const visit=guest&&mission.id==='1007',friendCar=guest&&op[0]==='car-pk';
     const hall=op[0]==='flea-market'&&fleaHall();
     let [,title,host,actionName,...args]=op;
-    if(friendCar){
+    if(visit&&step.number===3){
+      title='回自家种子研究所';actionName='studyAtHome';
+    }else if(friendCar){
       title='查看好友赛车 · 发起 PK';host='BoxGarageGrowth';actionName='openCars';
     }else if(hall){
       // Mirror one deliberate stall click. Never auto-rent, buy or report a task point.
@@ -417,6 +419,7 @@
     function validTarget(){
       if(typeof root[host]?.[actionName]!=='function'||root[host]?.busy)return false;
       const p=liveProfile(),who=String(p.account||'');
+      if(visit)return root[host].missionVisit===true;
       if(friendCar)return p.visitOwner===root.BoxSocial?.ownerForScene?.('garage');
       if(host==='BoxSocial'||host==='BoxDream'&&actionName==='openFriends')return true;
       if(String(p.visitOwner||who)!==who||String(root.BoxSocial?.owner?.account||who)!==who)return false;
@@ -754,7 +757,7 @@
   }
   function restorePanelFocus(focusLabel,hadFocus){if(!hadFocus)return;const next=focusLabel&&[...panel.querySelectorAll('button')].find(el=>el.getAttribute('aria-label')===focusLabel&&!el.disabled);if(next)next.focus({preventScroll:true});else panel.focus({preventScroll:true});}
   function mount(){
-    if(layer)return;uiVersion++;returnFocus=document.activeElement;uiOwner=ownerContext();
+    if(layer)return;api.opened=++uiVersion;returnFocus=document.activeElement;uiOwner=ownerContext();
     layer=make('div','mission-layer');layer.id='missionLayer';panel=make('section','mission-panel');panel.tabIndex=-1;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','公民任务书');layer.append(panel);
     for(const event of ['pointerdown','pointerup','click'])layer.addEventListener(event,e=>e.stopPropagation());
     layer.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();return;}if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button')].filter(el=>!el.disabled);if(!controls.length){event.preventDefault();panel.focus();return;}const first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel)){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===panel)){event.preventDefault();first.focus();}}});
@@ -771,6 +774,6 @@
     if(!initialized){initialized=true;root.addEventListener('box:profile',event=>onProfile(event.detail));root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('box:hotspot',event=>{if(event.detail?.dialogue&&layer)close(false);});root.addEventListener('box:logout',()=>{state=null;hint=null;shownStories.clear();paintMarker();invalidateRoom();});root.addEventListener('pagehide',()=>{writeVersion++;busy=false;close(false);});}
     return api;
   }
-  const api={init,open,openPandaBook:()=>open(undefined,false,true),deliveryReceipt,openCitizen:()=>open(undefined,true),close,refresh,onProfile,sceneChanged,getCitizen:citizen,get visible(){return !!layer;},get busy(){return busy;},get state(){return state;}};
+  const api={init,open,relink:render,openPandaBook:()=>open(undefined,false,true),deliveryReceipt,openCitizen:()=>open(undefined,true),close,refresh,onProfile,sceneChanged,getCitizen:citizen,get visible(){return !!layer;},get busy(){return busy;},get state(){return state;}};
   root.BoxMissions=api;
 })(window);

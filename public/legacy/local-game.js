@@ -1061,11 +1061,15 @@
     if(rule==='campus'){
       if(!journeyActor(target))return;
       const from=framePath();
-      if(v==='school'&&scene==='4'&&from===campusUrl){
-        closeFrame();stop();return topTrip('boxSchool');
+      if(scene==='4'&&from===campusUrl){
+        if(v==='school'){closeFrame();stop();return topTrip('boxSchool');}
+        if(v==='pollen')return visitFarmSpot(target,'趣味实验课','farmButterfly');
+        return toPumice(v);
       }
-      if(v==='east'&&scene==='boxSchool'&&
-         /^canvas\/yinwei\/expedition\.html\?area=(?:1|5|107[23]|151[23])(?:&depth=[1-6])?$/.test(from)){
+      if(v==='east'&&(scene==='boxSchool'&&
+         /^canvas\/yinwei\/expedition\.html\?area=(?:1|5|107[23]|151[23])(?:&depth=[1-6])?$/.test(from)||
+         scene==='illusionSwamp'&&from==='canvas/yinwei/expedition.html?area=2402'||
+         scene==='gravelDesert'&&from==='canvas/yinwei/expedition.html?area=2401')){
         closeFrame();stop();return topTrip('4',openCampus);
       }
       return;

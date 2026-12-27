@@ -54,7 +54,7 @@ function setup({catalog=catalogue}={}){
   };
   context.window=context;function emit(type,detail){for(const fn of listeners[type]||[])fn({detail});}
   vm.runInNewContext(source,context);
-  return {api:context.BoxFarm,requests,context,document,get:selector=>document.querySelector(selector),get profile(){return profile;},
+  return {api:context.BoxFarm,requests,context,document,emit,get:selector=>document.querySelector(selector),get profile(){return profile;},
     tick(ms=1000){now+=ms;for(const fn of intervals.values())fn();},
     ack(request,farm,extra={}){request.resolve({farm,serverTime:now,profile,...extra});},
     async load(farm=makeFarm()){requests[0].resolve(catalog);await settle();assert.equal(requests[1].url,'/api/farm');this.ack(requests[1],farm);await settle();return farm;},
@@ -1175,6 +1175,97 @@ async function enterForCare({water=1,sun=0,live=true,yam}={}){
   return {e,room,host,posts,answer,bag,field,click:()=>e.get('.farm-quick-water').click(),
     waterButton:()=>label(e,'帮好友给草莓浇水'),sunButton:()=>label(e,'帮好友给草莓播撒阳光')};
 }
+
+test('公民任务 1007 · 返回后只打开自己的种子研究所，房间失配、切场或另开任务书则取消',async()=>{
+  for(const interrupt of ['','离场','任务书','换站']){
+    const {e,host,room,posts}=await enterForCare();let trip,owner=host;
+    e.context.BoxSocial={ownerForScene:()=>owner,goHome:opts=>{trip=opts;}};
+    room.owner='TEST-3';assert.equal(e.api.missionVisit,false);e.api.studyAtHome();assert.equal(trip,undefined);
+    room.owner=host;assert.equal(e.api.missionVisit,true);e.api.studyAtHome();assert.equal(trip.scene,'farm');
+    assert.equal(e.get('#farmModal'),null);
+    room.owner=owner=e.profile.visitOwner=e.profile.account;
+    e.api.setOwner();await settle();
+    const req=e.requests.at(-1),ready=trip.onReady();assert.equal(req.url,'/api/farm');
+    if(interrupt==='离场')e.scene('1');
+    if(interrupt==='任务书')e.context.BoxMissions={visible:true};
+    if(interrupt==='换站')e.profile.server=1;
+    e.ack(req,makeFarm());await ready;await settle();
+    assert.equal(e.get('#farmModal')?.dataset.mode,interrupt?undefined:'study');
+    assert.equal(posts().length,0);
+  }
+});
+
+test('公民任务 1007 · 任务书比好友农场资料先到时，恢复后两步入口立即可用',async()=>{
+  const {createMissionCraftHarness}=require('./helpers/mission-craft-1019-client-harness.cjs');
+  for(const n of [2,3]){
+    const {e,host,field,bag,posts}=await enterForCare();let trip;
+    const book=await createMissionCraftHarness({withCraft:false,profile:{...e.profile,revision:7}});
+    const social={owner:{account:host},ownerForScene:()=>host,goHome:o=>trip=o};
+    e.context.BoxSocial=book.context.BoxSocial=social;
+    book.context.BoxFarm=e.api;e.context.BoxMissions=book.missions;
+    e.api.setOwner();e.api.setOwner(host);await settle();
+    const req=e.requests.at(-1),id='1007',step=book.catalog.missions.find(m=>m.id===id).steps[n-1];
+    const query=e.document.querySelector;
+    e.document.querySelector=s=>s==='.mission-route'?book.get(s):query(s);
+    const active={id,status:'active',step:n,stepIndex:n-1,dialogueIndex:step.dialogues.length,
+      requirements:step.requirements.map(r=>({...r,current:0}))};
+    await book.openBook({version:1,active,available:null,claimed:[],tutorial:{}},id);
+    assert.equal(book.get('.mission-route').disabled,true);
+    if(n===3)e.context.BoxOnline.ready=false;
+    e.ack(req,field,{readOnly:true,viewerResources:bag});await settle();
+    if(n===3){
+      assert.equal(book.get('.mission-route').disabled,true);
+      e.context.BoxOnline.ready=true;e.emit('box:room-ready',{scene:'farm'});
+    }
+    assert.equal(e.api.missionVisit,true);
+    assert.equal(book.get('.mission-route').disabled,false);
+    assert.equal(book.get('.mission-strip').children[n-1].dataset.link,'true');
+    book.get('.mission-route').click();assert.equal(book.missions.visible,false);
+    if(n===3)assert.equal(trip.scene,'farm');else assert.equal(e.get('#farmModal').dataset.mode,'butterfly');
+    assert.equal(posts().length,0);book.pagehide();
+  }
+});
+
+test('公民任务 1007 · 农场读取早于房间同步时不能先开研究所，同步后只在自家打开',async()=>{
+  for(const stop of ['','断线','换站','访客','户主','换场','组队','超时']){
+    const {e,host,room,posts}=await enterForCare();
+    let trip,owner=host,confirm,fail;
+    e.context.BoxSocial={ownerForScene:()=>owner,goHome:o=>trip=o};
+    e.context.BoxOnline.ensureSceneProfile=()=>new Promise((ok,no)=>{confirm=ok;fail=no;});
+    e.api.studyAtHome();
+    room.owner=owner=e.profile.account;e.context.BoxOnline.ready=false;
+    e.api.setOwner();await settle();
+    const loaded=trip.onReady();
+    e.ack(e.requests.at(-1),makeFarm());await settle();
+    assert.equal(e.get('#farmModal')?.dataset.mode,undefined);
+    e.context.BoxOnline.ready=stop!=='断线';e.profile.visitOwner=stop==='访客'?host:owner;
+    if(stop==='换站')room.server=1;
+    if(stop==='户主')room.owner=host;
+    if(stop==='换场')e.scene('1');
+    if(stop==='组队')room.teamId=3;
+    if(stop==='超时')fail(Error());else confirm(e.profile);
+    await loaded;await settle();
+    assert.equal(e.get('#farmModal')?.dataset.mode,stop?undefined:'study',stop);
+    assert.equal(posts().length,0);
+  }
+});
+
+test('公民任务 1007 · 手动重开又关掉任务书后，迟到的回家资料不能代开研究所',async()=>{
+  const {e,room,host,posts}=await enterForCare();let trip,owner=host;
+  const {createMissionCraftHarness}=require('./helpers/mission-craft-1019-client-harness.cjs');
+  const book=await createMissionCraftHarness({withCraft:false});
+  e.context.BoxMissions=book.missions;
+  e.context.BoxSocial={ownerForScene:()=>owner,goHome:o=>trip=o};
+  e.api.studyAtHome();
+  room.owner=owner=e.profile.visitOwner=e.profile.account;
+  e.api.setOwner();await settle();
+  const loaded=trip.onReady();
+  book.missions.open('1007');assert.equal(book.missions.visible,true);
+  book.missions.close();assert.equal(book.missions.visible,false);
+  e.ack(e.requests.at(-1),makeFarm());await loaded;await settle();
+  assert.equal(e.get('#farmModal')?.dataset.mode,undefined);assert.equal(posts().length,0);
+  book.pagehide();
+});
 
 test('好友农场 · 先看消耗再浇水，访客资源与主人分开显示，回执前不扣水不加水晶',async()=>{
   const {e,click,waterButton,sunButton,posts,answer}=await enterForCare();
