@@ -1647,7 +1647,13 @@
         closeFrame();stop();return window.BoxHome?.galaVisit?.();
       }
       if(v==='sportsStarter'){
-        closeFrame();stop();return window.BoxCompanions?.openSpirits();
+        closeFrame();stop();
+        const session=npcIdentityEpoch,epoch=window.BoxOnline?.sceneEpoch;
+        const here=()=>npcSameContext(actor,journeyActor(actor,true))&&session===npcIdentityEpoch&&
+          window.BoxOnline?.sceneEpoch===epoch&&!$('#game2 iframe');
+        return window.BoxCompanions?.openSpirits(undefined,{podium:{here,back:()=>{
+          if(here())openSports('wheel-last');
+        }}});
       }
       if(['sportsEgg','sportsWall','sportsTitle'].includes(v)){
         if(!window.BoxAPI.getProfile()?.athlete)return;
@@ -3714,7 +3720,7 @@
     if(scene!=='garage'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamMap);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-656',slogansUrl='canvas/sports/slogans.html?v=video-623';
+  const sportsUrl='canvas/sports/index.html?v=video-666',slogansUrl='canvas/sports/slogans.html?v=video-623';
   function openSports(board=false){
     // The board picks the active event only after the server has supplied its calendar.
     const page=['first','guide','unity','diamonds','wheel','wheel-last','wings','wings-rush','wings-course','wings-pollen','closing'].includes(board)?board:!board?'':

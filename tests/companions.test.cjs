@@ -1488,3 +1488,45 @@ test('小绿芽在图鉴最后一格，含两种进化造型，四个普通蛋�
    assert.doesNotMatch(e.get('.incubator-buy').textContent,/小绿芽/);
  }finally{e.api.close();e.db.close();}
 });
+test('冠军礼回程 · 只从领奖台选蛋才提供回程，选蛋前可取消，普通背包不显示',async()=>{
+  const e=await setup(),visits=[];
+  const podium={here:()=>true,back:()=>visits.push(e.api.visible)};
+  e.api.openSpirits(undefined,{podium});await settle();
+  assert.equal(e.api.mode,'starter');
+  const old=e.label('回领奖台');assert.ok(old);old.click();old.click();
+  assert.deepEqual(visits,[false]);assert.ok(!e.api.visible);
+  e.api.openSpirits();await settle();assert.ok(!e.get('.podium-return'));
+  old.click();assert.deepEqual(visits,[false]);assert.equal(e.api.mode,'starter');
+  assert.ok(!e.requests.some(q=>q.opts?.method==='POST'));
+});
+
+test('冠军礼回程 · 普通场景选好蛋从孵化箱回去，精灵小屋领初始蛋后可直接回去',async()=>{
+  for(const scene of ['1','spiritRoom']){
+    const e=await setup({scene,server:1}),returns=[];
+    e.context.BoxScenes={current:scene};
+    const podium={here:()=>true,back:()=>returns.push(scene)};
+    e.api.openSpirits(undefined,{podium});await settle();e.label('水精灵').click();e.defer();
+    const old=e.label('回领奖台');e.label('确认选择精灵').click();old.click();
+    assert.deepEqual(returns,[]);assert.equal(e.api.mode,'starter');
+    const write=e.requests.find(row=>row.url==='/api/spirits/egg');
+    write.resolve();await settle();
+    assert.equal(e.api.mode,scene==='1'?'incubator':'welcome');
+    const back=e.label('回领奖台');assert.ok(back&&!back.disabled);
+    old.click();assert.deepEqual(returns,[]);back.click();back.click();
+    assert.deepEqual(returns,[scene]);assert.equal(e.api.visible,false);
+    assert.equal(e.requests.filter(q=>q.opts?.method==='POST').length,1);
+    assert.equal(e.saved.coins,3000);assert.equal(e.saved.inventory.spirits.length,0);
+    e.api.openIncubator(false);assert.ok(!e.get('.podium-return'));
+  }
+});
+
+test('冠军礼回程 · 离场、重开和读档完成后，原来的返回键不能关闭新面板',async()=>{
+  const e=await setup({scene:'1',server:1});let here=true,calls=0;
+  const podium={here:()=>here,back:()=>calls++};
+  e.api.openSpirits(undefined,{podium});await settle();
+  const old=e.label('回领奖台');here=false;old.click();
+  assert.equal(e.api.mode,'starter');assert.equal(calls,0);
+  e.api.close();here=true;e.api.openSpirits(undefined,{podium});await settle();
+  old.click();assert.equal(e.api.mode,'starter');assert.equal(calls,0);
+  e.label('回领奖台').click();assert.equal(calls,1);
+});

@@ -962,6 +962,16 @@
 .companion-welcome .course-hatch-go:before{content:"";display:inline-block;width:37px;height:35px;
   margin-right:8px;vertical-align:middle;background:url('UI/companions/tutorial/guide-hatch-v1.png') center/contain no-repeat}
 .companion-welcome .course-hatch-go:focus-visible{outline:3px solid #147b73;outline-offset:4px}
+.companion-panel .podium-return{
+  width:163px;height:40px;z-index:10;border:2px solid #80521d;border-radius:22px;
+  color:#6a360a;background:linear-gradient(#fff8c0,#ffc74b);font-weight:bold;
+  font-size:18px;box-shadow:inset 0 2px #fffce1,0 2px #754522;
+}
+.companion-panel .podium-return:before{content:"‹";margin-right:6px;font-weight:900}
+.companion-panel .podium-return:focus-visible{outline:3px solid #00677e;outline-offset:3px}
+.companion-starter .podium-return{left:98px;top:334px}
+.companion-welcome .podium-return{left:532px;top:360px}
+.companion-incubator .podium-return{left:97px;top:481px}
 .spirit-decision-box.course-return{width:524px;min-height:292px}
 .course-return .spirit-decision-actions{gap:14px}
 .course-return .spirit-decision-actions .spirit-decision-btn:last-child{

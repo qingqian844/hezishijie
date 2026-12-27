@@ -2122,3 +2122,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/tuitui/dragon` 读取本期。向 `POST /api/tuitui/dragon/action` 传 read、period、page 翻页或查看往期。post 和 withdraw 都要核对 owner、server、scene、period、version、ticket、confirmed、requestId。发布还要传六款之一的 game 和 publish=true，撤回传本人的帖子 id。固定短句匿名展示，同一账号首次授勋。原单重试不再次发布、撤回或授勋。
 - dragon_topic_starts 只标记取得资格后新开的六项对局。catchbaozi、digTreasure、mailhelper、zuma、supperzzle 沿用原票，antguard 按现有引擎终局。榜单不接受浏览器单独填分。有效正分按结算时间写入 dragon_topic_bests，同一账号各项每榜只取跨站最高分。单项并列先到者在前，第一至第十分别得 10 至 1 分，十名外只留成绩。总积分并列先报名者在前。
 - 按北京时间从 6 月 6 日起，prize 在 6 月 13 日零点停止，league 在 6 月 20 日零点停止。两榜结果分别保存到 dragon_topic_finals。勋章窗口在 7 月 4 日零点结束。榜单显示名次及本人明细，不列他人身份。龙舟竞渡使用推推勋章和通知记录，无背包装扮编号。
+
+### 领奖台与往期收据（第 666 批）
+
+- 沿用 `GET /api/sports` 与 `POST /api/sports/action`。待领项数为第一季各周的有效个人奖和转盘机会，再加上一份有资格且未领取的上周冠军礼。prizes.last.champion 与 finale 共用一份周收据，保留原 kind。
+- 对已结算且移出本周和上周的原单，只接受同角色、同队、同会话、同站台及同场景的重放。先按原请求和原画面核对周次、资格、金额、名次或格子，再分别展示旧收据与当前钱包。成交当时的奖项不能从新周的名次推算，未成功的过期单不能替换赛期提交。
+- 从冠军礼去选初始精灵，通过本次访问的回调重开上周领奖台。换账号、换站、切场、关窗、打开其他活动或正在写入时，旧按钮不能自动恢复或提交。只读上周资格，不自动孵化、领取、佩戴称号或更换背景。

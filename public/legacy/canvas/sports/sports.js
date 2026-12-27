@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   const notice=location.hash==='#wings-rush'?'rush':location.hash==='#wings-course'?'course':location.hash==='#wings-pollen'?'pollen':'';
-  let cupTeam=null,returnWeek=false,souvenirFrom=location.hash==='#closing'?'home':'cups';
+  let cupTeam=null,prizeOrigin={panel:'wheel',last:false},souvenirFrom=location.hash==='#closing'?'home':'cups';
   let guideOrigin={panel:'home',last:false},guideChoice=null;
   // The 2012-07-17 index lists three links per season, in this order.
   // These archival numbers are labels. All actions use the local boards.
@@ -112,27 +112,40 @@
           });
       });
   }
-  function creditOK(v,w,r,body){
+  // The counter retries the very same request before replacing its source.
+  // For a paid week that has rolled off both boards, check the original
+  // qualifying snapshot. Never use the next week's slot, rank or winners.
+  function historical(v,r,body,replayed){
+    return replayed===true&&r?.week<v.prizes.last.week&&calendar?.ticket===v.ticket&&calendar.team===v.team&&
+      calendar.account===v.account&&calendar.scene===v.scene&&calendar.server===v.server&&
+      (v.prizes.last.week-r.week)%604800000===0&&nat(r.createdAt)&&
+      r.createdAt>=calendar.season.time&&r.createdAt<r.week+2*604800000&&r.createdAt<=v.season.time&&
+      r.week===body.week&&r.kind===body.kind;
+  }
+  function creditOK(v,w,r,body,replayed){
     if(!v.team||!r||r.week!==body.week||r.kind!==body.kind||v.ticket!==body.ticket||r.ticket!==v.ticket||
-      !nat(r.balanceBefore)||!nat(r.amount)||!r.amount||r.balanceAfter!==r.balanceBefore+r.amount||r.balanceAfter>1e9||
-      !nat(r.walletRevision)||!r.walletRevision||!nat(w?.balance)||!nat(w.revision)||w.revision<r.walletRevision||
+      r.changed!==false||!nat(r.balanceBefore)||!nat(r.amount)||!r.amount||r.balanceAfter!==r.balanceBefore+r.amount||r.balanceAfter>1e9||
+      !nat(r.walletRevision)||!r.walletRevision||!nat(w?.balance)||w.balance>1e9||!nat(w.revision)||w.revision<r.walletRevision||
       (w.revision===r.walletRevision&&w.balance!==r.balanceAfter))return false;
-    const key=['now','last'].find(k=>v.prizes[k].week===body.week);
+    const old=historical(v,r,body,replayed),source=old?calendar:v;
+    const key=['now','last'].find(k=>source.prizes[k].week===r.week);
     if(!key)return false;
-    const prize=v.prizes[key];
-    if(r.kind==='wheel')return v.scene==='1'&&prize.entered&&nat(r.slot)&&r.slot===prize.slot&&sectors[r.slot]===r.amount;
+    const prize=source.prizes[key];
+    if(r.kind==='wheel')return v.scene==='1'&&prize.entered&&nat(r.slot)&&
+      prize.slot===(old?null:r.slot)&&sectors[r.slot]===r.amount;
     const idx=kinds.indexOf(r.kind),row=prize.awards[idx];
-    return row?.claimed&&row.amount===r.amount&&r.rank===v.season[key].matches[idx].me.rank;
+    return row&&(old?!row.claimed:row.claimed)&&row.amount===r.amount&&r.rank===source.season[key].matches[idx].me.rank;
   }
   function championOK(v,p,r,body,replayed){
-    const gift=body.kind==='finale'?v.finale:v.prizes.last.champion;
-    if(body.kind==='finale'&&body.week===gift.week&&gift.via!=='finale')return false;
+    const old=historical(v,r,body,replayed),source=old?calendar:v;
+    const gift=body.kind==='finale'?source.finale:source.prizes.last.champion;
+    if(body.week!==source.prizes.last.week||!gift.eligible||gift.needsStarter||(old?gift.claimed:!gift.claimed))return false;
+    if(!old&&source.finale.claimed&&source.finale.via!==body.kind)return false;
     return r?.kind===body.kind&&r.week===body.week&&v.ticket===body.ticket&&r.ticket===v.ticket&&
       v.team&&r.team===v.team&&r.title==='奥运健将'&&typeof p.athlete?.equipped==='boolean'&&
       r.species==='iceBeard'&&r.themeId==='local-ice'&&[r.eggId,r.copyId].every(id=>typeof id==='string'&&id.length===36)&&
       nat(r.coinsBefore)&&r.coinsAfter===r.coinsBefore+10000&&r.coinsAfter<=1e9&&r.changed===true&&
-      (replayed||p.coins===r.coinsAfter)&&
-      (r.week===v.prizes.last.week?gift.eligible&&gift.claimed:replayed&&r.week<v.prizes.last.week);
+      (replayed||p.coins===r.coinsAfter);
   }
   const souvenirs=['五彩环圆桌','五彩环软凳','五彩环落地灯','五彩环座钟','五彩环地毯'];
   const giftIds=souvenirs.map((_,i)=>'3002000'+(i+1));
@@ -168,7 +181,7 @@
     if(!body)return !r;
     if(body.action==='souvenir')return souvenirOK(v,p,r,body,replayed);
     if(body.action==='claim')return typeof replayed==='boolean'&&(isGift(body.kind)?
-      championOK(v,p,r,body,replayed):creditOK(v,w,r,body));
+      championOK(v,p,r,body,replayed):creditOK(v,w,r,body,replayed));
     return typeof replayed==='boolean'&&r.ticket===body.ticket&&r.ticket!==r.after&&r.after===v.ticket&&
       r.team===v.team&&v.team===pick(v.questions,body.answers)&&JSON.stringify(r.answers)===JSON.stringify(body.answers)&&
       typeof r.changed==='boolean'&&p.inventory.caps.some(row=>String(row[0])===v.team);
@@ -243,18 +256,44 @@
       last=receipt.week===season.last.week;
     }
     const key=last?'last':'now',prize=v.prizes[key];
-    const claim=kind=>send({action:'claim',ticket:v.ticket,week:prize.week,kind});
-    const showCredit=()=>note((replayed?'已核对原收据，未重复发放':'已存入钱包')+' · '+receipt.amount+' 盒晶　余额 '+boxCrystals.balance+' 盒晶');
+    const claim=kind=>{
+      // A manual click after Thursday refreshes the offer. Pending retries
+      // belong to the counter and keep their original week and request ID.
+      if(season.time+Math.max(0,Date.now()-received)>=season.now.ends)return refresh();
+      send({action:'claim',ticket:v.ticket,week:prize.week,kind});
+    };
+    const showCredit=()=>note((last?'上周':'本周')+' · '+(replayed?'已核对原收据，未重复发放':'已存入钱包')+' · '+receipt.amount+' 盒晶　余额 '+boxCrystals.balance+' 盒晶');
+    const waiting=gift=>gift.eligible&&!gift.claimed;
     const count=k=>v.prizes[k].awards.filter(a=>a.amount&&!a.claimed).length+
       Number(v.prizes[k].entered&&v.prizes[k].slot===null)+
-      Number(v.prizes[k].champion.eligible&&!v.prizes[k].champion.claimed);
+      Number(waiting(v.prizes[k].champion)||k==='last'&&waiting(v.finale));
     const overall=panel==='finale';
     const grand=overall?v.finale:v.prizes.last.champion;
-    const champions=()=>button(nav,grand.eligible&&!grand.claimed?'冠军礼 · 可领':'冠军礼',()=>{
-      panel='champion';last=true;redisplay();
-    },grand.eligible&&!grand.claimed?'accept':'quiet');
+    const openGift=target=>{
+      prizeOrigin={panel:panel==='cups'?'cups':'wheel',last:panel==='board'||last};
+      panel=target;last=true;redisplay();
+    };
+    const champions=()=>button(nav,waiting(grand)?'冠军礼 · 可领':'冠军礼',()=>openGift('champion'),waiting(grand)?'accept':'quiet');
+    const finale=()=>button(nav,waiting(v.finale)?'总冠军礼 · 可领':'上周总冠军礼',()=>openGift('finale'),waiting(v.finale)?'accept':'');
     const prizes=()=>button(nav,'领奖台'+(count('now')+count('last')?' ('+(count('now')+count('last'))+')':''),wheel,'quiet');
     $('title').replaceChildren();
+    if(body?.action==='claim'&&replayed&&receipt.week<v.prizes.last.week){
+      $('title').textContent='往期领奖收据';
+      $('rules').textContent='这里只显示原单。查看本周或上周的领奖台，不会再次领取。';
+      const gift=isGift(receipt.kind),week=receipt.week;
+      const label=gift?(receipt.kind==='finale'?'五季总冠军礼':'第一季冠军礼'):
+        receipt.kind==='wheel'?'奥运大转盘':season.now.matches[kinds.indexOf(receipt.kind)].name+' · '+place(receipt.rank);
+      const span=new Date(week+28800000).getUTCFullYear()+'年'+date(week)+' 至 '+date(week+604800000-1);
+      const award=gift?'奥运健将称号、冰冰凉世界背景、冰胡子精灵蛋、10,000 盒币':receipt.amount+' 盒晶';
+      const balance=gift?p.coins+' 盒币':boxCrystals.balance+' 盒晶';
+      list.append(el('article',span+'\n'+label+'\n当时已发放　'+award+'\n当前余额　'+balance,'check'));
+      note('已核对收据，未重复发放。该赛期已结束，其他赛期请单独查看。');
+      const podium=previous=>{last=previous;wheel();};
+      button(nav,'看本周领奖台',()=>podium(false),'accept');
+      button(nav,'看上周领奖台',()=>podium(true),'quiet');
+      button(nav,'返回场景',()=>go(),'quiet');
+      return;
+    }
     $('title').textContent=panel==='board'?currency+'分榜':'盒子奥运争霸赛';
     $('rules').textContent=panel==='board'?'每周四零点开赛（北京时间） · 单项结束按丝带总数颁杯，同分并列，未得分不颁杯。':
      v.team?'已加入队伍 · 可在右上角的奖杯查看分榜及本周赛程。':'本地三题问答，三题各不相同时以最后一题为准。报名免费，每个盒号限选一队。';
@@ -399,11 +438,9 @@
           team.prepend(img(row.id,'cup-flag'));team.setAttribute('aria-label',nameOf(row.id)+'奖杯明细');
           line.append(cups);sheet.append(line);
         }
-        const ready=v.finale.eligible&&!v.finale.claimed;
+        const ready=waiting(v.finale);
         note(ready?'上周总冠军队员可以领四份奖励，点下方的总冠军礼查看。':'点队名查每场比赛的结果。没有成绩不颁杯，奖杯数全部相同时并列。');
-        button(nav,ready?'总冠军礼 · 可领':'上周总冠军礼',()=>{
-          returnWeek=last;last=true;panel='finale';redisplay();
-        },ready?'accept':'');
+        finale();
       }
       list.append(sheet);
       button(nav,'返回分榜',()=>{panel='board';cupTeam=null;redisplay();},'quiet');
@@ -441,11 +478,12 @@
           button(nav,overall?'领取总冠军礼':'领取冠军礼',()=>claim(overall?'finale':'champion'),'accept');
         }
       }else note('上周结算前已经加入冠军队的全体成员，都能领取冠军礼。');
-      if(overall)button(nav,'回到五季总榜',()=>{last=returnWeek;panel='cups';redisplay();},'quiet');
-      else button(nav,'回到领奖台',wheel,'quiet');
+      button(nav,prizeOrigin.panel==='cups'?'回到五季总榜':'回到领奖台',()=>{
+        panel=prizeOrigin.panel;last=prizeOrigin.last;redisplay();
+      },'quiet');
     }else if(panel==='wheel'){
       $('title').textContent='奥运大转盘 · 领奖台';
-      $('rules').textContent='第一季 · 取得活力丝带每周可免费转一次，可补领上周奖励。每格标明盒晶数和概率，不扣任何货币。';
+      $('rules').textContent='本机重温 · 第一季有成绩每周可免费转一次，可补转上周。第一季和五季总榜共用一份上周冠军礼。';
       const table=season[key],station=v.scene==='1',rolled=prize.slot!==null;
       const wrap=el('div',null,'podium'),dial=el('div',null,'dial'),disk=el('div',null,'disk');
       const form=el('article',null,'paydesk'),header=el('div',null,'period');
@@ -475,17 +513,20 @@
       form.append(el('small','单场个人前 10 / 100 / 500 名分别得 3 / 2 / 1 盒晶。'));
       wrap.append(dial,form);list.append(wrap);
       if(accepted)showCredit();
-      else note(!v.team?'先加入一支队伍，参加比赛赢取免费转盘机会。':rolled?
+      else note(!v.team?'先加入一支队伍，再参加第一季比赛赢取免费转盘机会。':rolled?
         (last?'上周':'本周')+'已转过，获得 '+sectors[prize.slot]+' 盒晶。':
-        !prize.entered?(last?'上周未取得成绩，不能补转。':'先在本周第一季比赛中取得活力丝带，再来转一次吧！'):
-        station?'还有一次免费机会，最高可得 100 盒晶。':'带上本周或上周的参赛成绩，去中央车站免费转一次。');
+        !prize.entered?(last?'上周第一季没有参赛成绩，不能补转。':'先在本周第一季比赛中取得活力丝带，再来转一次吧！')+
+          (waiting(v.finale)?'上周的冠军礼可从下方领取。':''):
+        station?'还有一次免费机会，最高可得 100 盒晶。':'带上本周或上周的第一季参赛成绩，去中央车站免费转一次。');
       if(!v.team)button(nav,'我要加入',quiz,'accept');
       else if(prize.entered&&!rolled){
         if(station)button(nav,'免费转一次',()=>claim('wheel'),'accept');
         else button(nav,'去车站转盘',()=>go(last?'wheel-last':'wheel','sports',true),'accept');
       }
       button(nav,'争霸赛分榜',board,'quiet');
-      champions();
+      // Two winning boards share one weekly gift and one receipt.
+      if(v.finale.eligible&&(!grand.eligible||v.finale.via==='finale'))finale();
+      else champions();
       button(nav,'刷新领奖台',refresh,'quiet');
     }else if(panel==='board'){
       const selector=el('span',null,'seasons');

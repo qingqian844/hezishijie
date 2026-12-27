@@ -140,7 +140,7 @@
   }
   function statusText(){const status=make('div','companion-status',errorText);status.setAttribute('role',errorText?'alert':'status');status.setAttribute('aria-live','polite');return status;}
   function close(){
-    courseVisit=null;
+    courseVisit=null;podiumVisit=null;
     visitBook=null;decision=null;giftSheet=null;
     const courseOpen=trialContext?.course;
     fightBar=null;paintedFight='';
@@ -152,6 +152,7 @@
   }
   function mount(mode,title){
     if(!['starter','welcome','incubator','guide'].includes(mode))courseVisit=null;
+    if(!['starter','welcome','incubator'].includes(mode))podiumVisit=null;
     if(mode!=='nurseryVisits')visitBook=null;
     if(mode!=='levelGift')giftSheet=null;
     decision=null;
@@ -543,6 +544,7 @@
     const next=button('tutorial-dialogue-next',received?'查看精灵攻略':'听长老介绍精灵',()=>received?openGuide():openStarter(true));
     next.append(make('span','tutorial-mouse'));box.append(next);panel.append(box,tutorialArt('kunta-elder','tutorial-elder','昆塔长老'));closeControl();
     if(received)panel.append(eggImage(selectedSpirit,'spirit-room-received'),make('span','spirit-room-plus','+1'));
+    if(received)showPodium();
     if(!received||!showCourseEgg())next.focus?.();
   }
   let giftSheet=null;
@@ -661,7 +663,7 @@
     });
     confirm.textContent=busy?'请稍候…':'确定';
     confirm.disabled=busy||teaching||!STARTERS.some(item=>item.id===selectedSpirit)||spiritState?.canChooseStarter===false;panel.append(confirm,statusText());
-    if(!teaching)crystalLink();
+    if(!teaching){crystalLink();showPodium();}
     if(teaching){
       const row=STARTERS[explanation];
       const bubble=button('starter-lesson','下一种精灵',()=>{if(++explanation===STARTERS.length)explanation=-1;renderStarter();});
@@ -676,7 +678,19 @@
     link.title='魔法树屋 · 水晶球与魔戒';
   }
   function warehouseRows(rows){return inNursery()?rows.filter(item=>item.location!=='bag'):rows;}
-  function openSpirits(id,{bag=false}={}){
+  // Keep the shortcut only while this visit is choosing or holding the starter egg.
+  let podiumVisit=null;
+  function showPodium(){
+    const visit=podiumVisit,token=revision;
+    if(!visit?.here())return;
+    const control=toolControl('回领奖台','podium-return',()=>{
+      if(busy||token!==revision||visit!==podiumVisit||!control.isConnected||!visit.here())return;
+      close();visit.back();
+    });
+    control.title='返回领奖台，重新查看上周的冠军礼';
+  }
+  function openSpirits(id,{bag=false,podium=null}={}){
+    podiumVisit=podium;
     const rows=ownedSpirits(),index=typeof id==='string'?rows.findIndex(row=>instance(row)===id||row.id===id):-1;
     if(index>=0){
       const row=rows[index],stored=warehouseRows(rows);
@@ -1379,6 +1393,7 @@
       el.disabled=busy||price===null||capacity===null||!!reason;el.title=reason||'购买一颗'+eggName(row.id);el.append(eggImage(row.id,'incubator-buy-picture'),make('span','',row.name));choices.append(el);
     }
     panel.append(choices,make('div','incubator-price',(reason?reason+' · ':'精灵蛋 ')+(price??'—')+' 盒币'));
+    showPodium();
     if(inNursery())toolControl('10 级成长礼','level-egg-link',openLevelGift);
     toolControl('精灵背包','incubator-bag',()=>{spiritTab='bag';openStorage();});
     if(!decision&&eggs.some(row=>!waitingEgg(row)&&!readyEgg(row)))countdown();
