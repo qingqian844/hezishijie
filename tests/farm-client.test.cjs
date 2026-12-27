@@ -1773,6 +1773,183 @@ async function seedCenterField(phase='idle'){
   return {e,open,posts,field,send,ack,id,start};
 }
 
+async function iceField(t,{level=1,complete=false,edit=()=>{},coins=3000}={}){
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const {centerView,createSeedCenter}=await import('../server/farm-seed-center.mjs');
+  const {starView}=await import('../server/farm-star-study.mjs');
+  const {randomUUID}=require('node:crypto'),{DatabaseSync}=require('node:sqlite');
+  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+  db.exec('CREATE TABLE farm_receipts(id TEXT PRIMARY KEY,actor TEXT,owner TEXT,action TEXT,crystals INTEGER,detail TEXT,at INTEGER)');
+  const catalog=lifeCatalog(),e=setup({catalog}),study=createSeedCenter({db});
+  Object.assign(e.profile,{server:20,visitOwner:'TEST-1',coins});
+  const profile={...e.profile},data={produce:{22000002:1},seeds:{},magicCrystals:2,pollen:{white:2,red:1}};
+  let time=2000000000;
+  if(complete){
+    let at=1000;
+    data.starStudy={id:randomUUID(),startedAt:at,readyAt:at+=1800000,exchanged:1};
+    data.seedResearch=Object.fromEntries(centerView(data,time).cards.map(p=>[p.recipeId,
+      {id:randomUUID(),version:1,startedAt:at,readyAt:at+=p.durationMs,exchanged:2}]));
+  }
+  const snapshot=()=>({...makeFarm(),level,produce:{...data.produce},seeds:{...data.seeds},magicCrystals:data.magicCrystals,
+    starStudy:starView(data,time),seedCenter:centerView(data,time),butterflies:[],
+    pollen:{stock:{...data.pollen},flights:[],releasesLeft:4}});
+  const result=req=>({...study(profile,data,req.options.body,time,randomUUID()),farm:snapshot(),profile:{...profile},serverTime:time});
+  const posts=()=>e.requests.filter(q=>q.options?.method==='POST');
+  const click=s=>label(e,s).click();
+  const farm=snapshot();edit(farm,catalog);await e.load(farm);
+  e.api.showStudy();click('种子培育中心');
+  async function wait(){
+    time+=45000;e.tick(45000);await settle();
+    const q=e.requests.at(-1);assert.equal(q.url,'/api/farm');
+    e.ack(q,snapshot(),{serverTime:time});await settle();
+  }
+  return {e,click,posts,result,snapshot,wait,data};
+}
+
+test('冰淇淋球 · 中心一级与七级都能研发，计时只读，丢单重查后看库存和播种',async t=>{
+  for(const complete of [false,true]){
+    const {e,click,posts,result,wait,snapshot,data}=await iceField(t,{complete,level:complete?9:1});
+    const initial=snapshot().seedCenter;
+    assert.equal(e.get('.farm-center-rail').children.length,6);
+    assert.equal(label(e,'选择果冻布丁配方').disabled,!complete);
+    assert.match(e.get('.farm-center-level').textContent,/常规已研发/);
+    if(complete)assert.match(e.get('.farm-center-notice').textContent,/六款常规配方/);
+    const tile=label(e,'选择冰淇淋球配方');
+    assert.match(tile.querySelector('.farm-seed-picture').style.backgroundImage,/extra-22000049\.svg/);
+    tile.click();
+    assert.equal(label(e,'选择冰淇淋球配方').getAttribute('aria-pressed'),'true');
+    assert.match(e.get('.farm-center-steps').textContent,/草莓 × 1、水晶 × 1、170 盒币.*白色花粉换 1 颗冰淇淋球种子.*农场 9 级/);
+    assert.match(e.get('.farm-center-tip').textContent,/本机设定.*跑跑车库.*我的赛车.*冰淇淋赛车/);
+    click('研发冰淇淋球');
+    const stale=label(e,'确认研发冰淇淋球');click('取消本次培育');stale.click();
+    click('研发冰淇淋球');const switched=label(e,'确认研发冰淇淋球');
+    click('选择满天星配方');switched.click();assert.equal(posts().length,0);
+    click('选择冰淇淋球配方');click('研发冰淇淋球');
+    assert.match(e.get('.farm-center-notice').textContent,/确认扣除草莓 × 1、水晶 × 1、170 盒币/);
+    const ok=label(e,'确认研发冰淇淋球');ok.click();ok.click();assert.equal(posts().length,1);
+    const req=posts()[0],b=req.options.body;
+    assert.deepEqual({...b},{action:'startSeedStudy',recipeId:'study-scoop',requestId:b.requestId,server:20,
+      studyVersion:1,confirmed:true,quoteHash:initial.scoop.quoteHash});
+    assert.equal(e.profile.coins,3000);
+    const paid=result(req);assert.equal(paid.centerReceipt.level,complete?7:1);
+    req.resolve(paid);await settle();
+    assert.equal(e.profile.coins,2830);assert.ok(e.get('.farm-center-timer'));
+    assert.doesNotMatch(e.get('.farm-center-notice').textContent,/升级/);
+    assert.equal(label(e,'用花粉换冰淇淋球种子'),undefined);
+    if(!complete)click('选择满天星配方');
+    await wait();
+    assert.match(label(e,'选择冰淇淋球配方').textContent,/可换种子/);
+    if(!complete)click('选择冰淇淋球配方');
+    assert.equal(posts().length,1);assert.deepEqual(snapshot().seedCenter.cards,initial.cards);
+    assert.equal(snapshot().seedCenter.level,initial.level);
+    click('用花粉换冰淇淋球种子');
+    const no=label(e,'确认兑换冰淇淋球种子');click('取消本次培育');no.click();assert.equal(posts().length,1);
+    click('用花粉换冰淇淋球种子');click('确认兑换冰淇淋球种子');
+    const pay=posts()[1];assert.equal(pay.options.body.round,0);assert.equal(pay.options.body.studyId,paid.centerReceipt.id);
+    result(pay);pay.reject(Error('断线'));await settle();
+    const retry=posts()[2];assert.deepEqual(retry.options.body,pay.options.body);
+    const check=result(retry);assert.equal(check.replayed,true);retry.resolve(check);await settle();
+    assert.match(e.get('.farm-center-notice').textContent,/核对原收据/);
+    assert.match(e.get('.farm-center-steps').textContent,/已兑换 1 次.*现有 1 份白色花粉.*1 颗种子/);
+    assert.equal(data.pollen.white,1);assert.equal(data.seeds[22000049],1);
+    click('用花粉换冰淇淋球种子');click('确认兑换冰淇淋球种子');
+    const again=posts()[3];assert.equal(again.options.body.round,1);again.resolve(result(again));await settle();
+    assert.match(e.get('.farm-center-notice').textContent,/冰淇淋球种子 × 1 已放入仓库/);
+    assert.equal(label(e,'用花粉换冰淇淋球种子').disabled,true);
+    click(complete?'去仓库播种冰淇淋球':'查看冰淇淋球种子');
+    const slot=e.get('[data-crop="22000049"]');assert.ok(slot);assert.match(slot.textContent,/冰淇淋球种子.*2/);
+    slot.click();
+    if(!complete){assert.ok(e.get('.farm-seed-lock'));assert.equal(e.get('.farm-carried-seed'),null);continue;}
+    assert.equal(e.get('.farm-carried-seed').dataset.seed,'22000049');
+    e.get('[data-plot="0"]').click();
+    const sow=posts()[4];assert.deepEqual({...sow.options.body},{action:'sow',cropId:'22000049',plot:0});
+    const crop=(await import('../server/life-catalog.mjs')).lifeCatalog().crops.find(c=>c.id==='22000049');
+    const field=snapshot(),plantedAt=paid.serverTime+45000,readyAt=plantedAt+crop.growthMs;
+    field.seeds[crop.id]=1;
+    Object.assign(field.plots[0],{cropId:crop.id,seedId:crop.id,plantedAt,readyAt,ready:false,growthRules:{yield:crop.yield,xp:crop.xp}});
+    e.ack(sow,field,{serverTime:plantedAt});await settle();
+    e.api.refresh();await settle();
+    const mature=structuredClone(field);Object.assign(mature.plots[0],{ready:true,stage:2});
+    e.ack(e.requests.at(-1),mature,{serverTime:readyAt});await settle();
+    e.get('[data-plot="0"]').click();click('收获冰淇淋球');
+    const harvest=posts()[5];
+    assert.equal(harvest.options.body.action,'harvest');assert.equal(harvest.options.body.cropId,crop.id);
+    const stored=snapshot();stored.seeds[crop.id]=1;stored.produce[crop.id]=crop.yield;
+    e.ack(harvest,stored,{serverTime:readyAt,receiptId:'scoop-picked',harvest:{cropId:crop.id,seedId:crop.id,
+      quantity:crop.yield,xp:crop.xp}});await settle();
+    assert.equal(posts().length,6);assert.equal(e.requests.at(-1),harvest);
+    e.api.showDrawer('produce');assert.ok(e.get('[data-crop="22000049"]'));
+  }
+});
+
+test('冰淇淋球 · 旧缓存与异样配方仍可看常规六项，缺料、满仓及错误回执不误发',async t=>{
+  for(const edit of [f=>delete f.seedCenter.scoop,f=>f.seedCenter.scoop.pollen='red',
+    f=>f.seedCenter.scoop.seedId='22000048',f=>f.seedCenter.scoop.coins=0]){
+    const {e,posts}=await iceField(t,{edit});
+    assert.equal(label(e,'选择冰淇淋球配方'),undefined);assert.equal(e.get('.farm-center-rail').children.length,6);
+    assert.ok(label(e,'查看满天星培育'));assert.equal(posts().length,0);
+  }
+  for(const cfg of [{edit:f=>f.produce={}},{edit:f=>f.magicCrystals=0},{coins:169}]){
+    const {e,click,posts}=await iceField(t,cfg);click('选择冰淇淋球配方');
+    const b=label(e,'研发冰淇淋球');assert.equal(b.disabled,true);b.click();assert.equal(posts().length,0);
+  }
+  for(const alter of [r=>r.farm.seedCenter.level++,r=>r.centerReceipt.coins=0,r=>r.centerReceipt.recipeId='study-pudding',
+    r=>r.farm.seedCenter.scoop.startedAt++,r=>r.farm.seedCenter.scoop.seedId='22000048']){
+    const {e,click,posts,result}=await iceField(t);
+    click('选择冰淇淋球配方');click('研发冰淇淋球');click('确认研发冰淇淋球');
+    const q=posts()[0],ack=result(q);alter(ack);q.resolve(ack);await settle();
+    assert.equal(e.profile.coins,3000);assert.equal(e.requests.at(-1).url,'/api/farm');assert.equal(posts().length,1);
+  }
+  const {e,click,posts,wait,data,result}=await iceField(t);
+  click('选择冰淇淋球配方');click('研发冰淇淋球');click('确认研发冰淇淋球');
+  const q=posts()[0];q.resolve(result(q));await settle();
+  data.seeds[22000049]=(await import('../server/life-catalog.mjs')).LIFE_RULES.maxCropInventory;
+  await wait();const trade=label(e,'用花粉换冰淇淋球种子');
+  assert.equal(trade.disabled,true);assert.match(trade.textContent,/种子已满/);
+  click('去采白色花粉');assert.equal(e.requests.at(-1).url,'/api/friends');assert.equal(posts().length,1);
+});
+
+test('冰淇淋球 · 兑换回执串种子、错花粉、错轮数或错中心等级时只读回查',async t=>{
+  for(const alter of [r=>r.centerReceipt.seedId='22000048',r=>r.centerReceipt.pollen='red',
+    r=>r.centerReceipt.round++,r=>r.centerReceipt.level++,r=>r.farm.seedCenter.scoop.exchanged++,
+    r=>r.farm.pollen.stock.white++,r=>r.farm.seeds[22000049]++]){
+    const {e,click,posts,wait,result}=await iceField(t);
+    click('选择冰淇淋球配方');click('研发冰淇淋球');click('确认研发冰淇淋球');
+    const q=posts()[0];q.resolve(result(q));await settle();await wait();
+    click('用花粉换冰淇淋球种子');click('确认兑换冰淇淋球种子');
+    const claim=posts()[1],r=result(claim);alter(r);claim.resolve(r);await settle();
+    assert.equal(e.requests.at(-1).url,'/api/farm');assert.equal(posts().length,2);
+    assert.equal(label(e,'查看冰淇淋球种子'),undefined);
+    assert.doesNotMatch(e.get('.farm-center-notice').textContent,/已放入仓库/);
+  }
+});
+
+test('冰淇淋球 · 市场第二页另列雪花种子，五级前锁定，十二格和更多种子沿用旧货架与价格',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),catalog=lifeCatalog();
+  const snow=catalog.crops.find(c=>c.id==='22000048');
+  for(const level of [4,5]){
+    const e=setup({catalog}),farm={...makeFarm(),level};await e.load(farm);e.api.showMarket();
+    assert.equal(e.get('.farm-market-snow'),null);
+    label(e,'下一页市场').click();
+    assert.equal(e.get('.farm-market-grid').children.length,12);
+    const quick=label(e,'购买雪花种子');assert.ok(quick);
+    assert.match(quick.querySelector('.farm-seed-picture').style.backgroundImage,/extra-22000048\.svg/);
+    assert.equal(quick.disabled,level<5);assert.match(quick.textContent,level<5?/5 级可购/:new RegExp(snow.seedPrice+' 盒币'));
+    label(e,'更多种子').click();
+    assert.equal(e.get('.farm-market-snow'),null);
+    assert.ok(label(e,'购买雪花种子'));label(e,'下一页市场').click();assert.ok(label(e,'购买冰淇淋球种子'));
+    quick.click();assert.equal(e.get('.farm-purchase-input'),null);assert.equal(e.requests.length,2);
+    label(e,'返回农贸市场').click();label(e,'下一页市场').click();label(e,'购买雪花种子').click();
+    if(level<5){assert.equal(e.get('.farm-purchase-input'),null);continue;}
+    assert.equal(e.requests.length,2);
+    label(e,'确认购买雪花种子').click();
+    assert.deepEqual({...e.requests[2].options.body},{action:'buy',cropId:'22000048',quantity:1});
+    e.ack(e.requests[2],{...farm,seeds:{22000048:1}},{purchase:{cropId:'22000048',quantity:1,cost:snow.seedPrice},
+      profile:{...e.profile,coins:3000-snow.seedPrice}});await settle();
+    assert.equal(e.profile.coins,3000-snow.seedPrice);
+  }
+});
+
 test('培育中心 · 首研与灰色配方、取消和二次确认，研究到时只做回查',async()=>{
   const locked=await seedCenterField('locked');
   assert.equal(label(locked.e,'选择果冻布丁配方').disabled,true);

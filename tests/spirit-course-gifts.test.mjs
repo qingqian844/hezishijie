@@ -187,7 +187,7 @@ test('试炼通关加赠 · 确认、当前房间和会话均须匹配，其他�
 
 // Direct memory harness for pre-upgrade rows, capacity and transaction failures.
 // Uses the production chest, battle engine, experience and box crystal wallet.
-function memory(t){
+function memory(t,random){
   const db=new DatabaseSync(':memory:');t.after(()=>db.close());
   db.exec(`PRAGMA foreign_keys=ON;
     CREATE TABLE users(account TEXT PRIMARY KEY,profile TEXT);
@@ -209,7 +209,7 @@ function memory(t){
   const base={db,one,run,now,transaction,requireProfile,persist};
   const wallet=createBoxCrystalStore(base);
   const counted=[];
-  const restart=()=>store=createSpiritStore({...base,...wallet,
+  const restart=()=>store=createSpiritStore({...base,...wallet,random,
     getLiveActor:()=>({account,owner:account,scene:p.scene,server:1}),
     season:{slot:()=>null,wings:{slot:()=>100,course:(a,f)=>{counted.push(f.course.stage);}}}});
   restart();
@@ -302,24 +302,30 @@ test('试炼通关加赠 · 不占新手资格，余额上限和写入中断均�
 });
 
 test('试炼通关加赠 · 胜局和原箱写入中断不留下资格或假开箱，原回合仅成功一次',t=>{
-  const {db,four,open,act,read,pick,gifts,tick,claim}=memory(t);
-  four();let f=open(),last;
-  db.exec(`CREATE TRIGGER stop_win BEFORE UPDATE ON spirit_state
-    WHEN json_extract(NEW.data,'$.course.cleared')=5 BEGIN SELECT RAISE(ABORT,'stop win'); END;`);
-  while(f.status==='active'){
-    last={action:'fightTurn',fightId:f.fightId,move:'element',expectedTurn:f.turn};
-    try{f=act(last).spirits.fight;}catch(e){assert.match(e.message,/stop win/);break;}
+  // The failed transaction rolls back both combatants, not the random source.
+  // Replay the same hit at both damage bounds, with separate in-memory stores.
+  for(const random of [(min,max)=>max===undefined?0:min,(min,max)=>(max??min)-1]){
+    const {db,four,open,act,read,pick,gifts,tick,claim}=memory(t,random);
+    four();let f=open(),last;
+    db.exec(`CREATE TRIGGER stop_win BEFORE UPDATE ON spirit_state
+      WHEN json_extract(NEW.data,'$.course.cleared')=5 BEGIN SELECT RAISE(ABORT,'stop win'); END;`);
+    while(f.status==='active'){
+      last={action:'fightTurn',fightId:f.fightId,move:'element',expectedTurn:f.turn};
+      try{f=act(last).spirits.fight;}catch(e){assert.match(e.message,/stop win/);break;}
+    }
+    const afterAbort=read();
+    assert.equal(afterAbort.fight.status,'active');assert.equal(afterAbort.course.compass.count,4);
+    assert.deepEqual(afterAbort.fight,f);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM spirit_course_gifts').get().n,0);
+    db.exec('DROP TRIGGER stop_win');
+    const win=act(last).spirits.fight;assert.equal(win.status,'won');
+    db.exec(`CREATE TRIGGER stop_box BEFORE UPDATE ON spirit_state
+      WHEN json_extract(NEW.data,'$.courseOpened.stage')=5 BEGIN SELECT RAISE(ABORT,'stop box'); END;`);
+    assert.throws(()=>pick(win),/stop box/);
+    assert.equal(gifts().waiting.remaining,1);assert.equal(gifts().pending,0);
+    db.exec('DROP TRIGGER stop_box');
+    pick(win);const b=ask(gifts(),'coins');tick(-1);
+    assert.throws(()=>claim(b),{code:'SPIRIT_GIFT_STALE'});
+    tick(1);assert.equal(claim(b).replayed,false);assert.equal(gifts().pending,0);
   }
-  assert.equal(read().fight.status,'active');assert.equal(read().course.compass.count,4);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM spirit_course_gifts').get().n,0);
-  db.exec('DROP TRIGGER stop_win');
-  const win=act(last).spirits.fight;assert.equal(win.status,'won');
-  db.exec(`CREATE TRIGGER stop_box BEFORE UPDATE ON spirit_state
-    WHEN json_extract(NEW.data,'$.courseOpened.stage')=5 BEGIN SELECT RAISE(ABORT,'stop box'); END;`);
-  assert.throws(()=>pick(win),/stop box/);
-  assert.equal(gifts().waiting.remaining,1);assert.equal(gifts().pending,0);
-  db.exec('DROP TRIGGER stop_box');
-  pick(win);const b=ask(gifts(),'coins');tick(-1);
-  assert.throws(()=>claim(b),{code:'SPIRIT_GIFT_STALE'});
-  tick(1);assert.equal(claim(b).replayed,false);assert.equal(gifts().pending,0);
 });

@@ -2320,3 +2320,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/spirits/course-gifts` 读取当前未开齐原箱的场次、待领份数、最早一份和最近一份。可附本人战斗编号 fightId 查原领取记录。
 - `POST /api/spirits/course-gifts/action` 以 claim 确认所选的 egg 或 coins。先核对本人、当前试炼地点、战斗、原箱和库存。保留最近领取入口，原单按战斗查询。领蛋复用手动孵化，不占用免费新手名额。
+
+### 冰淇淋球的独立研发（第 711 批）
+
+- 自家农场 GET /api/farm 的 farm.seedCenter.scoop 是独立条目。缺少条目的旧响应仍可用原有五张卡和满天星。research 到时转为 ready，exchanged 记录已换次数。
+- POST /api/farm/action 沿用 startSeedStudy 与 exchangeStudiedSeeds，recipeId 为 study-scoop，版本 1。使用回包报价和当前站台，换种时提交本轮研发编号与已换次数。异站只读回进度，原单核对仍需在原站。雪花沿用 buy，赛车沿用车库的 exchangeCar。

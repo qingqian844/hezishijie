@@ -119,9 +119,10 @@
     current:panel=>active&&!!farm&&!!modal&&modal===panel.parentNode&&viewOwner()===String(farm.owner.account),
     area:()=>layer?.querySelector('.farm-features')
   });
+  let centerSeedLimit=0;
   const center=root.createFarmSeedCenter?.({
     make,button,act,own:ownFarm,open:showCenter,star:showStarStudy,study:showStudy,time:sourceTime,duration:timeText,refresh,
-    get recipeId(){return selectedRecipe;},
+    get recipeId(){return selectedRecipe;},jar:id=>seedPicture(knownSeed(id)),get limit(){return centerSeedLimit;},
     message,uuid:waterRequestId,paint:()=>renderAdvanced(true),crop:knownCrop,seed:id=>knownSeed(id)||knownCrop(id),
     colour:id=>pollen?.colour(id)||'花粉',collect:id=>pollen?.goCollect(id),
     harvest:id=>cropPicture(knownCrop(id),2,'farm-seed-picture'),seeds:id=>showDrawer('seeds',null,id),
@@ -370,6 +371,7 @@
     if(!catalogTask)catalogTask=root.BoxAPI.request('/api/life/catalog').then(data=>{
       crops=Array.isArray(data.crops)?data.crops:[];recipes=Array.isArray(data.recipes)?data.recipes:[];rules=data.rules?.farm||data.rules||{};
       seeds=Array.isArray(data.seeds)&&data.seeds.length?data.seeds:crops;
+      centerSeedLimit=number(rules.maxCropInventory??data.rules?.maxCropInventory);
       arrangeShelves(data.farmMarketPages);
       if(garden)seeds=seeds.concat(garden.catalogue(data.talentSeeds));
       if(fortune)seeds=seeds.concat(fortune.catalogue(data.fortuneSeeds));
@@ -1610,6 +1612,18 @@
       if(otherShelves)panel.append(make('span','farm-market-extra-title','更多种子'));
     }
     const grid=make('div','farm-market-grid');
+    // Keep the twelve recorded slots and the original More Seeds listing.
+    const snow=!otherShelves&&marketPage===1&&moreSeeds.find(row=>row.id==='22000048');
+    if(snow&&!snow.researchOnly&&Number.isSafeInteger(snow.seedPrice)&&snow.seedPrice>=0){
+      const level=buyLevel(snow),locked=level>number(farm.level);
+      const quick=button('farm-ice-shortcut farm-market-snow','购买雪花种子',()=>{
+        if(current()&&quick.isConnected&&!busy&&!quick.disabled&&!otherShelves&&marketPage===1)showPurchase(snow);
+      });
+      quick.disabled=busy||!ownFarm()||locked;
+      quick.append(seedPicture(snow),make('strong','','雪花种子'),
+        make('small','',locked?'农场 '+level+' 级可购':snow.seedPrice+' 盒币 / 颗'));
+      panel.append(quick);
+    }
     const rows=shelf.slice(marketPage*12,marketPage*12+12);
     for(const row of rows){
       const allowed=!row.researchOnly&&Number.isSafeInteger(row.seedPrice)&&row.seedPrice>=0,unlocked=buyLevel(row)<=number(farm.level),control=button('farm-market-item','购买'+row.name+'种子',()=>{if(current()&&allowed&&unlocked)showPurchase(row);});control.disabled=busy||!ownFarm();control.setAttribute('aria-disabled',String(!allowed||!unlocked));control.dataset.crop=String(row.id);
