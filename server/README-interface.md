@@ -2205,3 +2205,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/garage/neighbors` 仅读取本人的标识、木牌状态和有效邻居。`POST /api/garage/neighbors` 提交 action 和 sign，post 挂牌，remove 收牌，card 另带刚看到的 peer。点名片时复核双方站台、房间、木牌、好友和屏蔽状态。
 - 木牌只存本机进程内存，不读取地理位置。名单与农场分开。不会自动添加好友、改变访问或挑战权限。
+
+### 派对道具（第 686 批）
+
+- `POST /api/parties/action` 增加 tryProp。提交本场 id 和字符串 itemId，范围为鸡蛋 12133、烟火 12134、彩带 12136 和番茄 12135。核对有效时段、本人签到、站台、保存位置与当前房间，私人派对还要确认主办人和院子访问权。
+- 成功只返回本次试用 prop，不修改派对、库存或角色信息。不向同场其他玩家发消息。取消、离场、断线或散场后不再播放迟到的效果。

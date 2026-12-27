@@ -1,0 +1,87 @@
+/* Local stage, 874 × 451 inside the existing party board. */
+.party-layer .party-props{
+ position:relative;z-index:1;display:grid;align-items:center;grid-template-columns:300px 1fr;
+ grid-template-rows:44px 224px 32px 52px;gap:9px 20px;width:826px;margin:14px auto;
+ padding:12px 20px;border:4px solid #fff8ce;border-radius:12px 12px 24px 12px;
+ color:#593615;background:linear-gradient(160deg,#fffcd6,#ffe19c);box-shadow:2px 5px #854c323b;
+}
+.party-props h2,.party-props-status{grid-column:1/-1}
+.party-props h2{display:flex;align-items:center;justify-content:space-between;font:bold 25px/1.25 "Microsoft YaHei",sans-serif;color:#914317}
+.party-props h2 span{font-size:18px;color:#3b507b}
+.party-props-status{font-size:18px;text-align:center;font-weight:bold;color:#22457d}
+.party-props[data-state=retry] .party-props-status{color:#9b361e}
+.party-props-note{grid-column:1/-1;grid-row:4;font-size:17px;line-height:26px;padding-right:195px}
+.party-layer .party-props .party-secondary{grid-column:2;grid-row:4;justify-self:end;min-width:176px;height:50px;font-size:19px}
+.party-props button{touch-action:manipulation}
+.party-props-tray{height:100%;display:grid;grid-template:repeat(2,1fr)/repeat(2,1fr);gap:10px}
+.party-layer .party-prop-pick{
+ display:flex;align-items:center;justify-content:center;gap:5px;font-size:21px;color:#72431b;
+ background:linear-gradient(#fffef6,#ffeca8);border:3px solid #e6ac51;border-radius:18px;box-shadow:0 3px #b77739;
+}
+.party-layer .party-prop-pick:enabled:hover{border-color:#b3782a}
+.party-layer .party-prop-pick[aria-pressed=true]{color:#093e61;background:linear-gradient(#b0fff1,#5ad3d1);border-color:#117e85;box-shadow:0 3px #206682}
+.party-layer .party-prop-pick:disabled{opacity:.7}
+.party-prop-icon{display:block;flex:none;width:56px;height:56px;pointer-events:none}
+.party-prop-icon[data-item="12133"]{
+ width:38px;height:49px;margin:0 9px;border-radius:50% 50% 46% 46% / 65% 65% 40% 40%;
+ border:2px solid #a6601f;background:radial-gradient(ellipse at 32% 30%,#fff 13%,#fff7d5 44%,#efb077 83%);transform:rotate(15deg);
+}
+.party-prop-icon[data-item="12134"]{
+ border-radius:50%;background:radial-gradient(circle,#fff2a4 12%,#ff7738 13% 20%,transparent 21% 32%,#fff9 33% 40%,transparent 41%),
+ repeating-conic-gradient(#ee5a52 0deg 11deg,transparent 12deg 22deg,#f7ae26 23deg 33deg,transparent 34deg 45deg);
+}
+.party-prop-icon[data-item="12136"]{background:url("canvas/teachers-day/ribbon.svg") center/contain no-repeat}
+.party-prop-icon[data-item="12135"]{background:url("life/market/ordinary-tomato.svg") center 75%/224% no-repeat;clip-path:ellipse(45% 43%)}
+.party-layer .party-props-stage{
+ position:relative;overflow:hidden;isolation:isolate;width:100%;height:100%;border:4px solid #85431d;border-radius:17px;
+ background:radial-gradient(ellipse at 50% 85%,#ab7cc4,#3c3872 60%,#20224b);box-shadow:0 3px #bd8746;
+}
+.party-props-stage:before,.party-props-stage:after{content:"";position:absolute;inset:0;pointer-events:none}
+.party-props-stage:before{
+ background:repeating-linear-gradient(90deg,#842349,#ce3151 15px,#fa6175 20px,#ab2749 28px);
+ clip-path:polygon(0 0,100% 0,100% 100%,85% 100%,91% 64%,82% 40%,73% 8%,50% 1%,27% 8%,18% 40%,9% 64%,15% 100%,0 100%);
+}
+.party-props-stage:after{
+ top:auto;height:46px;background:linear-gradient(#fdac56,#b85424);border-top:4px solid #fdcc70;
+ box-shadow:0 -3px #bc793a,0 -12px 24px #db90af44;
+}
+.party-props-stage strong{
+ position:absolute;z-index:1;bottom:5px;left:50%;transform:translateX(-50%);min-width:204px;
+ padding:6px 22px;line-height:1.3;font-size:19px;border:2px solid #ffe2a8;border-radius:25px;
+ color:#fff6c0;background:#773448;white-space:nowrap;
+}
+.party-props-stage:enabled strong{color:#682d0d;background:linear-gradient(#fffbc3,#ffca30)}
+.party-props-stage:enabled:hover strong{box-shadow:0 0 14px #fff}
+.party-props-stage:enabled:active strong{bottom:3px}
+.party-props-show,.party-props-burst{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.party-props-show{bottom:48px}
+.party-props-show:empty:before{content:"✦　★　✦";font:40px Georgia,serif;color:#ffe795;text-shadow:0 0 16px #ffc568}
+.party-props[data-state=waiting] .party-props-show:empty:before{content:"···";letter-spacing:10px}
+.party-props-burst .party-prop-icon{z-index:1;transform:scale(1.6);filter:drop-shadow(0 5px 3px #1e174a70)}
+.party-props-spark{
+ --angle:calc(var(--i) * 30deg);--r:-70px;position:absolute;left:50%;top:50%;margin:-5px -4px;
+ width:8px;height:10px;border-radius:50%;background:#ffeb68;transform:rotate(var(--angle)) translateY(var(--r));
+}
+.party-props-spark:nth-child(even){--r:-61px;background:#80fff6}
+.party-props-spark:nth-child(3n){background:#ff8ba7}
+.party-props-burst[data-item="12134"] .party-props-spark{height:17px;margin-top:-8px;box-shadow:0 0 7px #ffefa7,0 18px 0 -2px #fff}
+.party-props-burst[data-item="12136"] .party-props-spark{
+ --x:calc((var(--i) - 5.5) * 27px);height:35px;border-radius:50% 6%;
+ transform:translate(var(--x),-45px) rotate(var(--angle));
+}
+.party-props-burst[data-item="12136"] .party-props-spark:nth-child(even){transform:translate(var(--x),26px) rotate(var(--angle))}
+.party-props-burst[data-item="12135"] .party-props-spark{background:#ff7643}
+.party-props-burst[data-item="12133"] .party-props-spark{background:#ffedbb}
+@media (prefers-reduced-motion:no-preference){
+ .party-props-burst .party-prop-icon{animation:party-pop .65s ease-out both}
+ .party-props-burst .party-props-spark{animation:party-spray .72s .1s ease-out both}
+ .party-props-burst[data-item="12133"] .party-prop-icon{animation:party-egg .85s ease-out both}
+ .party-props-burst[data-item="12135"] .party-prop-icon{animation:party-bounce .88s ease-out both}
+ .party-props-burst[data-item="12136"] .party-props-spark{animation:party-ribbon 1s ease-out both}
+ .party-props-burst[data-item="12134"] .party-props-spark{animation-duration:.94s}
+}
+@keyframes party-pop{0%{transform:scale(.1)}65%{transform:scale(1.85)}100%{transform:scale(1.6)}}
+@keyframes party-spray{from{opacity:0;transform:rotate(var(--angle)) translateY(0) scale(.25)}55%{opacity:1}}
+@keyframes party-egg{0%{transform:translate(-100px,-68px) rotate(-55deg) scale(.5)}65%{transform:translateY(12px) rotate(21deg) scale(1.5,1.3)}84%{transform:rotate(-10deg) scale(1.6)}}
+@keyframes party-bounce{0%{transform:translate(-106px,-65px) rotate(-65deg)}38%,79%{transform:translateY(16px) scale(1.8,1.3)}58%{transform:translateY(-25px) scale(1.55)}91%{transform:translateY(-5px) scale(1.6)}}
+@keyframes party-ribbon{0%{transform:translate(var(--x),-105px) rotate(0deg)}60%{transform:translate(calc(var(--x) + 18px),-28px) rotate(160deg)}}

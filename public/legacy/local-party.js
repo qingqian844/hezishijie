@@ -63,6 +63,7 @@
   }
   function close(){
     const v=view;if(!v)return;
+    leaveProps(v);
     view=null;clearTimeout(v.noteTimer);clearInterval(v.timer);v.layer.remove();v.serial++;
     if(!v.travelling)entry?.focus?.({preventScroll:true});
   }
@@ -329,6 +330,49 @@
     side.append(el('small','',m.duel?'胜方精灵得 50 经验，生命与魔法不扣。':'本机 · 每对好友每天首次各得 10 经验'));
     return side;
   }
+  function leaveProps(v){
+    const slot=v.props;
+    if(!slot)return;
+    v.props=null;clearInterval(slot.timer);slot.dispose?.();
+  }
+  async function openProps(v,row){
+    if(!present(v)||v.busy||v.props||v.form||v.confirm||row.id!==v.selected)return;
+    v.serial++;v.fetching=false;report(v,'');
+    const slot=v.props={epoch:root.BoxOnline?.sceneEpoch};
+    const wall=Date.now(),start=now(v),time=()=>Math.max(now(v),start+Date.now()-wall);
+    const finish=slot.finish=text=>{
+      if(v.props!==slot)return;
+      leaveProps(v);
+      if(!present(v)){if(view===v)close();return;}
+      read(v);
+      if(text)report(v,text,true);
+      v.exit.focus({preventScroll:true});
+    };
+    function active(){
+      if(v.props!==slot)return false;
+      if(!present(v)||document.hidden||root.BoxTravel?.active){close();return false;}
+      const p=profile(),online=root.BoxOnline,t=time();
+      const owner=row.kind==='private'?row.host.account:'';
+      if(t<row.start||t>=row.end){finish('已过开场时段，请重新查看派对。');return false;}
+      if(!slot.epoch||slot.epoch!==online?.sceneEpoch||!atVenue(row)||online.room.teamId!=null||
+         p.scene!==row.scene||p.server!==row.server||p.visitTeamId!=null||
+         (p.visitOwner||(owner?p.account:''))!==owner||v.data?.selected?.id!==row.id||
+         !row.checked||!row.joined||!v.data.selected.checked){
+        finish('场地或签到状态有变化，请回现场重新查看。');return false;
+      }
+      return true;
+    }
+    if(!active())return;
+    slot.timer=setInterval(active,250);
+    const wait=el('div','party-detail'),cancel=button('返回签到卡','party-secondary',()=>finish());
+    wait.append(el('h2','','正在打开派对道具…'),cancel);v.body.replaceChildren(wait);cancel.focus();
+    try{
+      await root.BoxSceneLoading.preparePartyProps();
+      if(!active())return;
+      slot.dispose=root.BoxPartyProps.mount({body:v.body,el,button,row,account:v.account,
+        serverTime:v.data.serverTime,time,active,finish});
+    }catch{if(active())finish('派对道具暂时无法打开，请点按钮重试。');}
+  }
   function details(v,modal,row){
     const time=now(v),state=phase(row,time),here=atVenue(row);
     modal.append(el('h2','',row.title),
@@ -355,6 +399,8 @@
       const cross=row.server!==v.server;
       controls.push(button(cross?'换到 '+row.server+' 站前往':'前往派对','party-primary',()=>go(v,row)));
     }
+    if(row.checked&&row.joined&&here&&row.start<=time&&time<row.end)
+      controls.push(button('派对道具','party-primary',()=>openProps(v,row)));
     modal.append(actions(v,...controls));
   }
   function note(v,row,time){
@@ -407,6 +453,7 @@
   function paint(v,failed=false){
     if(!present(v))return;
     const data=v.data;
+    leaveProps(v);
     v.layer.dataset.kind=v.kind;
     for(const tab of v.tabs.querySelectorAll('button'))tab.setAttribute('aria-pressed',String(tab.dataset.kind===v.kind));
     v.body.replaceChildren();v.stats.replaceChildren(el('h2','','我的派对历程'));
@@ -430,6 +477,7 @@
     if(view!==v)return;
     if(event.key==='Escape'){
       event.preventDefault();event.stopPropagation();
+      if(v.props){v.props.finish();return;}
       if(v.busy||!v.form&&!v.selected)close();
       else if(v.confirm){v.confirm=false;paint(v);}else back(v);
     }else if(event.key==='Tab'){
@@ -472,7 +520,7 @@
     read(v,kind,1,id);
     v.timer=setInterval(()=>{
       if(!present(v)){if(view===v)close();return;}
-      if(!document.hidden&&!v.fetching&&!v.busy&&!v.confirm&&!v.form&&v.data)read(v,v.kind,v.page,v.selected,true);
+      if(!v.props&&!document.hidden&&!v.fetching&&!v.busy&&!v.confirm&&!v.form&&v.data)read(v,v.kind,v.page,v.selected,true);
     },6000);
     return true;
   }
@@ -481,6 +529,8 @@
     if(view&&!present(view))close();
     if(reminder&&reminder.account!==profile()?.account)clearReminder();
   });
+  root.addEventListener('box:scenechange',()=>{if(view?.props)close();});
+  document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&view?.props)close();});
   root.addEventListener('box:scenechanged',()=>{if(view)close();});
   for(const event of ['box:logout','pagehide'])root.addEventListener(event,()=>{close();clearReminder();memo.clear();});
   root.BoxParty={open,close,get visible(){return Boolean(view);}};

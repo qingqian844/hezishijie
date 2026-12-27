@@ -293,6 +293,13 @@
     root.addEventListener('pageshow',()=>{hidden=false;});
     return {start,prepare,cancel,sourceFor(src){return cache.get(src)?.ready?cache.get(src).url||src:src;},get active(){return !!job;},get ready(){return job?.promise||Promise.resolve(true);}};
   }
+  function preparePartyProps(){
+    if(!root.document.getElementById('partyPropsStylesAnchor'))throw Error('派对道具样式未就绪');
+    return Promise.all([
+      ...loadGroup({id:'partyProps',title:'派对道具',files:['local-party-props.css?v=video-686']}),
+      loadActivity('local-party-props.js?v=video-686','BoxPartyProps','派对道具')
+    ]);
+  }
   function prepareRoomFair(){
     return Promise.all([
       ...loadGroup({id:'roomFair',title:'装扮大赛',files:['local-room-fair.css?v=video-603']}),
@@ -343,5 +350,5 @@
     return loadActivity('local-farm-neighbors.js?v=video-400','BoxFarmNeighbors','农场邻居','open');
   }
   const prepareHomeInbox=()=>loadActivity('local-home-inbox.js?v=video-671','BoxHomeInbox','礼物箱','create');
-  root.BoxSceneLoading={create,prepareHomeInbox,prepareStyles,preparePumpkinBasket,prepareFarmNeighbors,prepareGarageFriends:()=>loadActivity('local-garage-friends.js?v=video-685','BoxGarageFriends','车库好友','open'),prepareRoomFair,prepareHandbook,prepareFurniture,prepareProfessions,prepareHatSkills,prepareKnights,prepareLiveGifts};
+  root.BoxSceneLoading={create,prepareHomeInbox,prepareStyles,preparePumpkinBasket,prepareFarmNeighbors,prepareGarageFriends:()=>loadActivity('local-garage-friends.js?v=video-685','BoxGarageFriends','车库好友','open'),prepareRoomFair,prepareHandbook,prepareFurniture,prepareProfessions,preparePartyProps,prepareHatSkills,prepareKnights,prepareLiveGifts};
 })(typeof window==='undefined'?globalThis:window);

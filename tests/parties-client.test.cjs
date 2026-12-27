@@ -64,6 +64,8 @@ function setup(scene='2'){
   };
 }
 
+require('./helpers/party-props-client.cjs')({setup,detail,id,account,guest,base,settle});
+
 test('top button, episode 3 counters and memo, quiet refresh and rerender guards',async()=>{
   const f=setup();await f.open();
   assert.equal(f.requests[0].url,'/api/parties?kind=public&page=1');

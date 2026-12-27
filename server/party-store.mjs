@@ -152,7 +152,28 @@ export function createPartyStore({db,one,run,transaction,requireProfile,now=Date
       ON CONFLICT(party,account) DO UPDATE SET signed_at=excluded.signed_at WHERE signed_at IS NULL`,id,me,time,time);
     return false;
   }
+  // 12133–12136: one local preview. A replayed check-in is not proof of presence.
+  function tryProp(me,body,sessionId){
+    fields(body,['action','id','itemId']);
+    const {id,itemId}=body;
+    checkId(id);
+    if(!['12133','12134','12136','12135'].includes(itemId))invalid();
+    const p=requireProfile(me),row=find.get({me,id});
+    if(!row)fail(404,'PARTY_MISSING','未找到这场派对');
+    const at=now(),state=phase(row,at);
+    if(state==='cancelled'||state==='ended')fail(409,'PARTY_OVER','派对已经结束或取消');
+    if(state!=='live')fail(409,'PARTY_EARLY','请等派对开场');
+    if(!Number.isSafeInteger(row.my_check_in)||row.my_check_in<row.starts_at||row.my_check_in>at)
+      fail(409,'PARTY_CHECK_IN','请先在这场派对签到');
+    const live=sessionId&&getLiveActor(me,{sessionId}),owner=row.kind==='private'?row.host:'';
+    if(!live||live.server!==row.server||live.scene!==row.scene||live.owner!==owner||live.teamId!=null||
+      p.server!==row.server||p.scene!==row.scene||p.visitTeamId!=null||(p.visitOwner||(owner?me:''))!==owner)
+      fail(409,'PARTY_LOCATION','请先回到这场派对所在的站台和地点');
+    if(owner)resolveVisit(me,owner,'home');
+    return {prop:{account:me,id,itemId,server:row.server,scene:row.scene,owner,at,end:row.ends_at}};
+  }
   function partyAction(me,body,{sessionId}={}){
+    if(body?.action==='tryProp')return tryProp(me,body,sessionId);
     if(typeof body?.action!=='string'||!Object.hasOwn(labels,body.action))invalid();
     const {action}=body;
     return transaction(()=>{
