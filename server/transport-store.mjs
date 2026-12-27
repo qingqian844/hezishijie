@@ -96,10 +96,13 @@ export function createTransportStore({db,one,run,now,transaction,requireProfile,
     WHERE NOT EXISTS(SELECT 1 FROM social_blocks WHERE (actor=:actor AND target=f.peer) OR (actor=f.peer AND target=:actor))
     ORDER BY name,u.account`);
   const peers=(account,day)=>friends.all({':actor':account,':today':day}).map(row=>({...row,helped:!!row.helped}));
-  function here(account,context,scene){
+  function here(account,context,scene,painting=false){
     const p=requireProfile(account),live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
     if(!live||live.scene!==p.scene||live.server!==p.server||scene&&live.scene!==scene)
       fail(409,'CHARGE_ROOM',scene==='raceTrack'?'请先到赛车场，再帮好友充电。':scene==='volcano'?'请到火焰山的电霸充电机上充电。':'场景连接中，请稍后重试。');
+    // 可乐飞船为公共场景。旧车库可在其他已同步的地点打开。
+    if(painting&&p.scene==='colaShip'&&(p.visitOwner||live.owner||p.visitTeamId!=null||live.teamId!=null))
+      fail(409,'CAR_PAINT_ROOM','请等可乐飞船场景同步后重新打开小车美容器。');
     return p;
   }
   function view(p,day,extra={}){
@@ -119,7 +122,7 @@ export function createTransportStore({db,one,run,now,transaction,requireProfile,
       typeof carId!=='string'||!/^[A-Za-z0-9_-]{1,50}$/.test(carId)||!validPaint(before)||!validPaint(paint)||paint===before)
       fail(400,'CAR_PAINT_FIELDS','请从小车美容器选择一种新颜色。');
     return transaction(()=>{
-      const at=now(),today=dayOf(at),p=here(account,context);
+      const at=now(),today=dayOf(at),p=here(account,context,undefined,true);
       if(server!==p.server||scene!==p.scene)fail(409,'CAR_PAINT_ROOM','场景已变化，请重开车库。');
       const choice=JSON.stringify([action,server,scene,carId,before,paint]);
       const prior=one('SELECT * FROM transport_receipts WHERE actor=? AND request_id=?',account,requestId);

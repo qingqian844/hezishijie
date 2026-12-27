@@ -44,6 +44,26 @@ p{margin:0}
 #hint{font-size:17px}
 
 main{position:relative}
+.warrior .months:has(.snow-tab){display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:7px 7px 0}
+.warrior .months:has(.snow-tab) button{font-size:15px;min-height:40px;touch-action:manipulation}
+.warrior .months .snow-tab{background:linear-gradient(#f4ffff,#9bf2ff);color:#0d4363;border-color:#226781}
+.warrior:has(.snow-tab) .cap-art{transform:scale(.72);margin:-12px auto -13px;pointer-events:none}
+#list .snow-hero{border-color:#20517d;text-shadow:0 2px #0b416b;
+  background:radial-gradient(ellipse at 50% 64%,#f8ffff 5%,#8de4ff 31%,transparent 32%) 0 0/100% 90% no-repeat,
+    radial-gradient(circle,#dafbff 1px,transparent 2px) 0 0/69px 55px,
+    radial-gradient(circle,#def8ff 2px,transparent 3px) 0 0/97px 79px,
+    radial-gradient(ellipse at 50% 45%,#64c3e8,#146da1 55%,#243f82)}
+.snow-hero h2,.snow-guide h2{margin-top:0}
+.snow-car{height:132px;background:url(../mall/assets/wear/transport/40029-v1.png) center/contain no-repeat;
+ filter:drop-shadow(0 6px 3px #14375b66)}
+#list .snow-guide{padding:12px 14px;background:#fffbed;color:#60371b}
+.snow-guide h2{color:#164c72}
+.snow-guide p{display:flex;align-items:center;gap:9px;min-height:42px;line-height:1.4;font-size:16px;font-weight:700}
+.snow-guide b{flex:none;width:27px;line-height:27px;border-radius:50%;background:#1b769a;color:#fff;box-shadow:0 2px #145277}
+.snow-guide small{display:block;text-align:left;margin:8px 0 0;padding:6px 10px;border-radius:11px;
+  background:#e4f4f2;color:#185168;font-size:15px;line-height:22px}
+.snow-action,#list .check button{min-height:44px;touch-action:manipulation}
+
 .open-score{position:absolute;top:19px;left:26px;min-width:166px;font-size:17px;padding:7px 8px;
   color:#51235b;border-color:#703578;background:linear-gradient(#fffde0,#ffdb5b 52%,#ffc134 53%,#fff28b)}
 .open-score::before{content:"";display:inline-block;vertical-align:-5px;width:29px;height:25px;

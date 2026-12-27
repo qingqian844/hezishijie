@@ -113,6 +113,31 @@ test('all 84 collection portraits and the 17 field encounters resolve to local, 
  }
 });
 
+test('可乐飞船 · 左侧美容器独立可点，保留寂寞的小幽灵、海路和黑洞旧门',()=>{
+ const {api,load,get,exits,opened}=world();
+ const css=readFileSync(new URL('../public/legacy/local-dive.css',import.meta.url),'utf8');
+ const rule=css.match(/#mapContainer\[data-scene-id="colaShip"\]>#shipCarPaint\{([^}]+)\}/)?.[1];
+ const [x,y,w,h]=['left','top','width','height'].map(key=>Number(rule.match(new RegExp(key+':(\\d+)px'))?.[1]));
+ assert.ok(x>0&&y>=160&&x+w<320&&y+h<520&&w>=80&&h>=80);
+ assert.ok(x<128&&x+w>128&&y<322&&y+h>322);
+ assert.match(rule,/touch-action:manipulation/);
+ assert.equal(api.scenes.blackHole.doors.colaShip2,'colaShip');
+ assert.equal(api.scenes['8'].doors.colaShip,'colaShip');
+ load('8');get('colaShip').click();assert.equal(exits.pop()[0],'colaShip');
+ load('colaShip');
+ const machine=get('shipCarPaint');
+ assert.equal(machine.getAttribute('aria-label'),'小车美容器');
+ assert.equal(machine.getAttribute('role'),'button');assert.equal(machine.tabIndex,0);
+ machine.emit('keydown',{key:'Enter',repeat:true});assert.equal(opened.length,0);
+ for(const key of ['Enter',' ']){
+  machine.emit('keydown',{key});assert.deepEqual(opened.pop(),['shipCarPaint','小车美容器','colaShip',undefined]);
+ }
+ machine.click();assert.equal(opened.pop()[0],'shipCarPaint');
+ get('lonelyGhost').click();assert.equal(opened.pop()[0],'lonelyGhost');
+ get('colaShipO').click();assert.deepEqual(exits.pop(),['8',551,375,'colaShipO']);
+ load('8');machine.click();assert.equal(opened.length,0);
+});
+
 test('Mariana doors keep their own travel points, landing places, NPCs and controls when scenes change',()=>{
  const {api,load,get,exits,moves,opened}=world();
  const rows=JSON.parse(readFileSync(new URL('../public/legacy/scene-data.json',import.meta.url))).filter(row=>['8','ditch','inn'].includes(row.id));
@@ -323,7 +348,7 @@ function traceHotspots(profile){
   const js=readFileSync(new URL('../public/legacy/local-game.js',import.meta.url),'utf8');
   const source=js.slice(js.indexOf('  const games={'),js.indexOf("  window.addEventListener('box:spiritinspect'"));
   const calls=[],end=type=>(value)=>{calls.push([type,value]);return true;};
-  const w={BoxAPI:{getProfile:()=>profile},stop(){},closeAll(){},modal:title=>{calls.push(['modal',title]);return Promise.resolve(false);},
+  const w={yinweiOpening:null,$:()=>null,BoxAPI:{getProfile:()=>profile},stop(){},closeAll(){},modal:title=>{calls.push(['modal',title]);return Promise.resolve(false);},
     npcGeneration:1,npcIdentityEpoch:1,npcPageHidden:false,npcSyncIdentity:()=>w.scene,npcSameContext:(a,b)=>a===b,
     BoxSceneLoading:{prepareKnights:()=>{calls.push(['knights','ironKnights']);return Promise.resolve();}},
     BoxStarRain:{open:()=>end('starRain')(w.scene)},BoxStationGuide:{open:end('guide')},BoxKnights:{open(){}},reportError:e=>assert.fail(e),
@@ -390,6 +415,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           if(op.starRain){
             assert.equal(type,'starRain',name);assert.equal(value,id,name);
             assert.equal(op.id,({'4':'eastStarRain','5':'villageStarRain',square:'starHatStand'})[id],name);
+          }
+          if(op.id==='shipCarPaint'){
+            assert.equal(id,'colaShip');assert.equal(type,'panel');
+            assert.match(value,/^canvas\/car-paint\/index\.html\?v=video-\d+#ship$/);
           }
           if(op.id==='envoyShop'){
             assert.equal(id,'4');assert.equal(type,'panel');

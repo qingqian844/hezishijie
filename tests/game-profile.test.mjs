@@ -188,6 +188,41 @@ function yinweiScene(e,{ready=false}={}){
   return {frame:()=>e.ctx.document.querySelector('#game2 iframe'),signal:()=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:online-count',{detail:{}})),saved:()=>({...e.serverProfile,scene:'meditationRoom',revision:2})};
 }
 
+test('飞船美容器 · 等本人同步，连按只读一次，离船不带回旧窗口',async()=>{
+ for(const leave of [false,true]){
+  const e=setup(),scope=yinweiScene(e,{ready:true}),tap=()=>e.ctx.onSceneHotspot('shipCarPaint');
+  tap();assert.equal(e.requests.length,0);
+  e.ctx.BoxScenes.load('colaShip');e.ctx.BoxOnline.room.scene='colaShip';e.ctx.BoxOnline.ready=false;
+  tap();tap();assert.equal(e.requests.length,0);
+  e.ctx.BoxOnline.ready=true;scope.signal();tap();assert.equal(e.requests.length,1);
+  assert.equal(e.requests[0].path,'/api/session');assert.equal(scope.frame(),null);
+  if(leave)e.ctx.BoxScenes.load('8');
+  e.requests[0].resolve({profile:{...scope.saved(),scene:'colaShip'}});await flush();
+  if(leave){assert.equal(scope.frame(),null);continue;}
+  const frame=scope.frame();assert.match(frame.src,/^canvas\/car-paint\/index\.html\?v=video-\d+#ship$/);
+  tap();assert.equal(scope.frame(),frame);assert.equal(e.requests.length,1);
+ }
+});
+
+test('飞船美容器 · 只从当前入口去车库，不代替乘车，保留原车库试色入口',()=>{
+ const base=source.match(/const shipPaintUrl='([^']+)#ship'/)[1];
+ for(const hat of ['shark','f6']){
+  const {e,scope,send,frame}=sagaRoute(base+'#ship','colaShip','carPaint'),seen=[];
+  e.serverProfile.inventory.transports=[['40029','雪娃娃车'],['f6','直升机']];
+  e.serverProfile.outfit.hat=hat;
+  e.ctx.BoxCompanions={openGarage:id=>seen.push(id)};
+  send('garageBook',{server:1});send('garageBook',{account:'other'});send('garageBook',{scene:'8'});
+  send('garageBook',{},{source:{}});send('garageBook',{},{origin:'null'});
+  e.ctx.BoxOnline.ready=false;send('garageBook');e.ctx.BoxOnline.ready=true;
+  assert.deepEqual(seen,[]);assert.equal(scope.frame(),frame);
+  send('garageBook');send('garageBook');
+  assert.deepEqual(seen,[hat==='shark'?'40029':hat]);assert.equal(e.requests.length,0);
+ }
+ const {e,scope,send}=sagaRoute(base+'#40029','1','carPaint');
+ let visits=0;e.ctx.BoxCompanions={openGarage(){visits++;}};
+ send('garageBook');assert.equal(visits,1);assert.equal(scope.frame(),null);
+});
+
 test('Kunta scene entry waits for authenticated room then reads and adopts saved scope before opening its iframe',async()=>{
   const e=setup(),scope=yinweiScene(e);assert.equal(e.ctx.BoxAPI.getProfile().scene,'coffee2');assert.equal(e.ctx.BoxScenes.current,'meditationRoom');
   const opening=e.ctx.onSceneHotspot('meditationRoomData');assert.equal(scope.frame(),null);assert.equal(e.requests.length,0,'decoded room alone cannot prove saved scope');scope.signal();assert.equal(e.requests.length,0);
@@ -2508,17 +2543,30 @@ test('拯救恐龙岛 · 顶部礼包旁和海滩同一手册，指路限两处�
  wrong.send('pack');assert.equal(wrong.scope.frame(),wrong.frame);
 });
 
-test('十一月和十二月密使礼包 · 车站地标打开十一月，体验券分月定位，密使页只能定位当前盒号已持有的套装',async()=>{
- const base='envoy/index.html?v=video-546';
- const station=toolbarGame('1');station.e.ctx.onSceneHotspot('stationWitch','十一月和十二月密使礼包',{scene:'1'});
+test('密使月礼包 · 车站地标打开十一月，体验券分月定位，密使页只能定位当前盒号已持有的套装',async()=>{
+ const base='envoy/index.html?v=video-697';
+ const station=toolbarGame('1');station.e.ctx.onSceneHotspot('stationWitch','十一月、十二月和一月密使礼包',{scene:'1'});
  await station.confirm('1',base+'#witch');
- for(const [action,id,title] of [['witch','10271','女巫套装'],['cherub','10355','爱神之子']]){
+ for(const [action,id,title] of [['witch','10271','女巫套装'],['cherub','10355','爱神之子'],['snow']]){
   const gift=base+'#'+action;
-  const pass=sagaRoute('canvas/station-trial/index.html?v=video-629','1','stationTrial');
+  const pass=sagaRoute('canvas/station-trial/index.html?v=video-697','1','stationTrial');
   pass.send(action,{server:1});assert.equal(pass.scope.frame(),pass.frame);
   pass.send(action);assert.equal(pass.e.requests[0].path,'/api/session');
   pass.e.requests[0].resolve({profile:{...pass.scope.saved(),scene:'1'}});await flush();
   assert.equal(pass.scope.frame()?.src,'canvas/'+gift);
+  if(action==='snow'){
+   const fromCar=sagaRoute('canvas/'+gift,'1','envoy');
+   fromCar.send('stationTrial',{account:'other'});assert.equal(fromCar.scope.frame(),fromCar.frame);
+   fromCar.send('stationTrial');assert.equal(fromCar.e.requests[0].path,'/api/session');
+   const fromEast=sagaRoute('canvas/'+base,'4','envoy');fromEast.send('snow');
+   assert.equal(fromEast.e.ctx.BoxScenes.current,'1');assert.equal(fromEast.e.requests.length,0);
+   fromEast.e.ctx.BoxOnline.room.scene='1';fromEast.scope.signal();
+   assert.equal(fromEast.e.requests[0].path,'/api/session');
+   fromEast.e.requests[0].resolve({profile:{...fromEast.scope.saved(),scene:'1'}});await flush();
+   assert.equal(fromEast.scope.frame()?.src,'canvas/'+gift);
+   const wrong=sagaRoute('canvas/'+gift,'4','envoy');wrong.send('snow');assert.equal(wrong.scope.frame(),wrong.frame);
+   continue;
+  }
   for(const page of [gift,base]){
    const {e,frame,scope,send}=sagaRoute('canvas/'+page,'1','envoy');
    const before=e.ctx.BoxAPI.getProfile(),seen=[];
@@ -3024,7 +3072,7 @@ test('圣诞袜 · 配方只带路，按本人和车站确认材料出处与体�
   if(dest==='stationTrial'){
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
-   assert.equal(scope.frame()?.src,'canvas/station-trial/index.html?v=video-629');
+   assert.equal(scope.frame()?.src,'canvas/station-trial/index.html?v=video-697');
    assert.equal(e.requests.length,1);
   }else{
    assert.equal(scope.frame(),null);assert.equal(e.trips.length,1);assert.equal(e.trips[0].target,dest);

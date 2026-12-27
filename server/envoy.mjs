@@ -5,6 +5,7 @@ import {ApiError} from './auth.mjs';
 import {envoyHats,createEnvoyHats} from './envoy-hats.mjs';
 import {createEnvoyLoans} from './envoy-loans.mjs';
 import {createEnvoyGrowth} from './envoy-growth.mjs';
+import {createEnvoySnow} from './envoy-snow.mjs';
 
 const weekMs=7*86400000,zone=8*3600000,amount=5000;
 const monday=Date.UTC(1970,0,5)-zone;
@@ -42,6 +43,7 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
   const hats=createEnvoyHats({db,reserved,persist,shopPurchased});
   const {whistle,cloak,purple}=createEnvoyLoans({db,reserved,persist});
   const growth=createEnvoyGrowth(db,trialPeriods);
+  const snow=createEnvoySnow({db,reserved,persist});
   const one=db.prepare('SELECT detail FROM envoy_wages WHERE account=? AND week=?');
   const prior=db.prepare('SELECT detail FROM envoy_wages WHERE account=? AND request_id=?');
   const save=db.prepare('INSERT INTO envoy_wages VALUES(?,?,?,?)');
@@ -69,18 +71,21 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
     const points=growth(account,serverTime);
     const monthly=Object.fromEntries(releases.map(spec=>[spec.field,capView(profile,ticket,expiresAt,spec)]));
     return {profile,serverTime,envoy:{account,scene,server,week,resetAt:week+weekMs,expiresAt,...monthly,
+      snow:snow.view(profile,ticket,expiresAt,serverTime),
       whistle:whistle.view(profile,expiresAt),cloak:cloak.view(profile,expiresAt),
       purple:purple.view(profile,expiresAt,points.total),
       amount,wage,ticket,shop:expiresAt?envoyHats:[],growth:points,enrolled:hasKunta(account),available:expiresAt!==null&&!wage}};
   }
   function envoyAction(account,body,ctx){
     const sale=body?.action==='buyHat',gift=releases.find(spec=>spec.action===body?.action);
-    if(!body||Array.isArray(body)||!gift&&!['wage','buyHat','whistle','cloak','purple'].includes(body.action)||
+    const january=body?.action==='snow';
+    if(!body||Array.isArray(body)||!gift&&!january&&!['wage','buyHat','whistle','cloak','purple'].includes(body.action)||
+       january&&(!Number.isSafeInteger(body.season)||Object.hasOwn(body,'check')&&body.check!==true)||
        sale&&(typeof body.itemId!=='string'||!Number.isSafeInteger(body.price)||body.price<1)||body.confirmed!==true||!Number.isSafeInteger(body.week)||
        typeof body.ticket!=='string'||!/^[a-f0-9]{32}$/.test(body.ticket)||
        typeof body.requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(body.requestId)||
-       Object.keys(body).some(k=>!keys.includes(k)&&!(sale&&(k==='itemId'||k==='price'))))fail('FORM','请先确认领取密使礼包。',400);
-    return transaction(()=>{
+       Object.keys(body).some(k=>!keys.includes(k)&&!(sale&&(k==='itemId'||k==='price'))&&!(january&&(k==='season'||k==='check'))))fail('FORM','请先确认领取密使礼包。',400);
+    const issue=()=>{
       const response=getEnvoy(account,ctx),{profile,serverTime,envoy}=response;
       const {action,requestId,week,ticket}=body,old=prior.get(account,requestId);
       for(const spec of releases){
@@ -97,11 +102,13 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
         if(action!=='wage'||receipt.week!==week||receipt.ticket!==ticket)fail('CONFLICT','这张收据属于另一次确认。');
         return {...response,receipt,replayed:true};
       }
-      const savedSale=whistle.replay(response,body)||cloak.replay(response,body)||purple.replay(response,body)||hats.replay(response,body);
+      const savedSale=whistle.replay(response,body)||cloak.replay(response,body)||purple.replay(response,body)||hats.replay(response,body)||snow.replay(response,body);
       if(savedSale)return savedSale;
+      if(january&&body.check)fail('MISSING','暂未查到这张一月礼包收据，请稍后再核对。');
       if(isDeploymentDraining?.())fail('PAUSE','正在更新，请稍后领取。',503);
       if(week!==envoy.week)fail('WEEK','已经换周，请重新查看礼包。');
       if(!envoy.expiresAt)fail('EXPIRED','请先到中央车站或巴拉布城东领取密使体验。');
+      if(january)return snow.collect(response,body);
       if(action==='whistle')return whistle.borrow(response,body);
       if(action==='purple')return purple.borrow(response,body);
       if(action==='cloak')return cloak.borrow(response,body);
@@ -130,6 +137,17 @@ export function createEnvoy({db,now,transaction,requireProfile,persist,getLiveAc
       save.run(account,week,requestId,JSON.stringify(receipt));
       persist(profile);
       return {profile,serverTime,envoy:{...envoy,available:false,wage:receipt},receipt,replayed:false};
+    };
+    // 核单只读，不能补领，也不占用写事务。
+    if(january&&body.check)return issue();
+    return transaction(()=>{
+      const result=issue();
+      // 同页的周薪、赠帽和领用也会更新角色版本，保留本次确认时刻，换发新车票。
+      if(result.envoy&&!january&&!result.replayed){
+        const {profile,serverTime,envoy}=result;
+        envoy.snow=snow.view(profile,envoy.ticket,envoy.expiresAt,serverTime);
+      }
+      return result;
     });
   }
   // Private lookup used only by the authenticated room. Do not put the

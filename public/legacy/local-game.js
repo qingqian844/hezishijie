@@ -1564,15 +1564,15 @@
       closeFrame();return openEnvoy();
     }
     if(rule==='stationTrial'){
-      if(!['envoy','witch','cherub'].includes(v)||scene!=='1'||!journeyActor(target)||framePath()!==stationTrialUrl)return;
+      if(!['envoy','witch','cherub','snow'].includes(v)||scene!=='1'||!journeyActor(target)||framePath()!==stationTrialUrl)return;
       closeFrame();return openEnvoy(v);
     }
     if(rule==='envoy'){
-      if(!['stationTrial','calendar','tower','guard','dojo','envoyCard','island','rabbit','witch','cherub'].includes(v)||!journeyActor(target,true)||
+      if(!['stationTrial','calendar','tower','guard','dojo','envoyCard','island','rabbit','witch','cherub','snow'].includes(v)||!journeyActor(target,true)||
          !onEnvoyPage())return;
       closeFrame();stop();
       if(v==='rabbit')return topTrip('5',()=>window.onSceneHotspot('pastureRabbit','兔子怪怪'));
-      if(v==='witch'||v==='cherub')return topTrip('1',()=>openEnvoy(v));
+      if(v==='witch'||v==='cherub'||v==='snow')return topTrip('1',()=>openEnvoy(v));
       if(v==='stationTrial')return topTrip('1',()=>openYinweiFrame(stationTrialUrl,'车站密使体验','1'));
       if(v==='calendar')return topTrip('4',openDreamTrial);
       if(v==='island')return towardMouth();
@@ -2544,6 +2544,12 @@
       return;
     }
     if(v==='garageBook'&&rule==='carPaint'&&framePath()?.startsWith('canvas/car-paint/index.html')){
+      if(framePath()===shipPaintUrl){
+        if(scene!=='colaShip'||!journeyActor(target))return;
+        const p=window.BoxAPI.getProfile(),id=p.outfit?.hat;
+        closeFrame();
+        return window.BoxCompanions?.openGarage(p.inventory.transports.some(r=>r?.[0]===id)?id:'40029');
+      }
       closeFrame();window.BoxCompanions?.openGarage(profile.outfit?.hat);return;
     }
     if(v==='garageBook'&&rule==='charge'&&framePath()?.startsWith('canvas/charge/index.html')){
@@ -3817,9 +3823,10 @@
     if(!['guide','rabbit','bag','mimi','gather'].includes(entry))return;
     stop();return openYinweiFrame('canvas/pearls/index.html?v=video-472#'+entry,scene==='coffee'?'抱抱兔的委托':scene==='ditch'?'鱼头骨的贝壳':'找珍珠',scene);
   }
+  const shipPaintUrl='canvas/car-paint/index.html?v=video-697#ship';
   function openCarPaint(carId){
     if(typeof carId!=='string'||!/^[a-zA-Z0-9_-]{1,50}$/.test(carId)||profile.outfit?.hat!==carId)return;
-    stop();return openYinweiFrame('canvas/car-paint/index.html?v=video-195#'+carId,'小车美容器',scene);
+    stop();return openYinweiFrame('canvas/car-paint/index.html?v=video-697#'+carId,'小车美容器',scene);
   }
   function openCharge(carId){
     const name=scene==='raceTrack'?'朋友充电':scene==='volcano'?'电霸充电机':'小车充电';
@@ -3878,20 +3885,20 @@
   }
   const stationSweetUrl='canvas/station-sweet/index.html?v=video-607';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-604';
-  const stationTrialUrl='canvas/station-trial/index.html?v=video-629';
+  const stationTrialUrl='canvas/station-trial/index.html?v=video-697';
   const cupidUrl='canvas/cupid/index.html?v=video-483';
   function openCupid(){
     stop();return openYinweiFrame(cupidUrl,'寻找爱心宝宝',scene);
   }
   const rabbitUrl='canvas/yinwei/expedition.html?view=rabbit';
-  const envoyUrl='canvas/envoy/index.html?v=video-546';
+  const envoyUrl='canvas/envoy/index.html?v=video-697';
   function onEnvoyPage(){
     const url=framePath();
-    return url===envoyUrl||scene==='1'&&(url===envoyUrl+'#witch'||url===envoyUrl+'#cherub')||scene==='mouth'&&url===envoyUrl+'#whistle';
+    return url===envoyUrl||scene==='1'&&(url===envoyUrl+'#witch'||url===envoyUrl+'#cherub'||url===envoyUrl+'#snow')||scene==='mouth'&&url===envoyUrl+'#whistle';
   }
   function openEnvoy(entry){
     stop();
-    return openYinweiFrame(envoyUrl+(entry==='whistle'&&scene==='mouth'?'#whistle':(entry==='witch'||entry==='cherub')&&scene==='1'?'#'+entry:''),'密使超能力',scene);
+    return openYinweiFrame(envoyUrl+(entry==='whistle'&&scene==='mouth'?'#whistle':(entry==='witch'||entry==='cherub'||entry==='snow')&&scene==='1'?'#'+entry:''),'密使超能力',scene);
   }
   const campusUrl='canvas/yinwei/expedition.html?view=campus';
   function openCampus(){stop();return openYinweiFrame(campusUrl,'啾啾的麻辣课堂','4');}
@@ -4050,6 +4057,10 @@
     if(id==='summerPail'&&scene==='factory')return openSummer('pail');
     if(id==='alarmPrint'&&scene==='ditch')return openMariana(id);
     if(id==='mirrorStone'&&scene==='ditch')return openWaterMirror(id);
+    if(id==='shipCarPaint'&&scene==='colaShip'){
+      if(yinweiOpening||$('#game2 iframe')||window.BoxTravel?.active||window.BoxScenes?.loading)return;
+      stop();return openYinweiFrame(shipPaintUrl,'小车美容器',scene);
+    }
     if(id&&dutyDoors[scene]?.[0]===id){
       stop();return openYinweiFrame(dutyUrl,'轮值板',scene);
     }

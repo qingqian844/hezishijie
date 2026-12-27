@@ -20,4 +20,6 @@ h2{font-size:24px;color:#74235d;margin:0 0 10px}
 #hint{font-size:16px}
 #rules{font-size:14px;color:#6b3218}
 .check{background:#fffbed;font-size:21px;padding:40px 10px}
-#nav button{min-width:135px}
+#nav{gap:8px}
+#nav button{min-width:104px;min-height:44px;padding:6px 10px;touch-action:manipulation}
+#nav .snow-gift{background:linear-gradient(#f4ffff,#9bf2ff);color:#0d4363;border-color:#226781}

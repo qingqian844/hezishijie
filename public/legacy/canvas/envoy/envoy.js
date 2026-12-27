@@ -70,6 +70,7 @@
        d.wage!==null&&(!wage(d.wage,t)||d.wage.week!==d.week)||
        d.available!==(d.expiresAt!==null&&d.wage===null))return false;
     if(!Array.isArray(p.inventory?.caps))return false;
+    if(d.snow!==undefined&&!snowView(p,t,d))return false;
     const station=p.scene==='1'&&!p.visitOwner&&!p.visitTeamId;
     for(const spec of monthly){
       const {id,field,name,action}=spec,c=d[field];
@@ -84,6 +85,7 @@
     }
     if(!checkLoan(d,p,t,'whistle')||!checkLoan(d,p,t,'cloak')||!checkLoan(d,p,t,'purple'))return false;
     if(!body)return !r;
+    if(body.action==='snow')return snowResult(p,t,d,r,replayed,body);
     if(Object.hasOwn(loansByKind,body.action)){
       const {id,name,minimum}=loansByKind[body.action],loan=d[body.action];
       if(!r||r.action!==body.action||r.itemId!==id||r.name!==name||r.account!==p.account||
@@ -236,7 +238,96 @@
       worn?'已披上斗篷。试试走几步，让同场小盒子看一看。':held?'在背包的密使盒帽栏可以找到它。':
       d.expiresAt?'这期体验可以免费领用一件。':'先到车站或城东领取免费密使体验。');
   }
+  // 盒报 106、111 的一月赠车。每年跨年重温、体验可领、每号一次是本机约定。
+  let snowOpen=location.hash==='#snow',preview=null;
+  const atStation=p=>p.scene==='1'&&!p.visitOwner&&p.visitTeamId==null;
+  const isSnow=row=>Array.isArray(row)&&String(row[0])==='40029';
+  const snowYear=t=>{
+    const y=new Date(t+zone).getUTCFullYear();
+    return t<Date.UTC(y,0,17)-zone?y:y+1;
+  };
+  function snowReceipt(r,t){
+    return permanentGift(r,t,{id:'40029',name:'雪娃娃车',action:'snow',station:true})&&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.id)&&
+      /^[a-zA-Z0-9_-]{12,80}$/.test(r.requestId)&&Object.keys(r).length===12&&r.server<=120&&
+      r.season===snowYear(r.claimedAt)&&r.claimedAt>=Date.UTC(r.season-1,11,27)-zone;
+  }
+  function snowView(p,t,d){
+    const v=d.snow;
+    if(!v||!valid(v.season)||v.season!==snowYear(t)||v.season>9999||
+       v.startsAt!==Date.UTC(v.season-1,11,27)-zone||v.endsAt!==Date.UTC(v.season,0,17)-zone||
+       !ticket(v.ticket)||typeof v.listed!=='boolean'||!Array.isArray(p.inventory.transports)||
+       v.owned!==(p.inventory.transports.some(isSnow)||p.inventory.caps.some(isSnow))||
+       v.claim!==null&&(!snowReceipt(v.claim,t)||v.claim.ticket===v.ticket))return false;
+    return v.available===(t>=v.startsAt&&t<v.endsAt&&!!d.expiresAt&&atStation(p)&&!v.owned&&!v.listed&&!v.claim);
+  }
+  function snowResult(p,t,d,r,replayed,b){
+    const v=d.snow;
+    if(!v?.claim||!atStation(p)||!snowReceipt(r,t)||typeof replayed!=='boolean'||
+       !Object.keys(v.claim).every(k=>v.claim[k]===r[k])||r.ticket!==b.ticket||r.week!==b.week||
+       r.season!==b.season||r.requestId!==b.requestId)return false;
+    const before=preview,rows=p.inventory.transports;
+    if(replayed)return r.server===before?.server;
+    return !b.check&&before&&r.server===p.server&&r.week===d.week&&r.claimedAt===t&&r.season===v.season&&
+      !!d.expiresAt&&v.owned&&!v.listed&&!p.inventory.caps.some(isSnow)&&r.ticket!==v.ticket&&before.ticket===r.ticket&&
+      before.coins===p.coins&&before.outfit===JSON.stringify(p.outfit)&&
+      before.cars===JSON.stringify(rows.slice(0,-1))&&JSON.stringify(rows.at(-1))==='["40029","雪娃娃车",0,"Infinity"]';
+  }
+  function january({source,body,el,list,nav,note,button,check,go,refresh,redisplay}){
+    const {profile:p,serverTime:t,envoy:d,receipt:r,replayed}=source,v=d.snow,c=v.claim;
+    const at=atStation(p),live=t>=v.startsAt&&t<v.endsAt;
+    const opened=v.season-1+' 年 12 月 27 日至 '+v.season+' 年 1 月 16 日';
+    const card=el('section',null,'mount snow-hero'),route=el('section',null,'snow-guide');
+    const title=v.listed?'这辆车正在寄售':v.owned?'已有雪娃娃车':c?'已领过，当前未持有':
+      !live?'尚未到领取时间':!d.expiresAt?'需要有效密使资格':!at?'在中央车站领取':'可免费领取一辆';
+    card.append(el('h2','一月礼包 · 雪娃娃车'),el('div',null,'snow-car'),el('strong',title),
+      el('p',c?c.season+' 年一月礼包 · 已领一次':'密使专属 · 每个盒号限领一次'));
+    route.append(el('h2','去可乐飞船换颜色'));
+    const lines=['戴好鲨鱼帽，从马里亚纳进可乐飞船。','从背包换乘雪娃娃车，点「小车美容器」。','选颜色，先试再确认。离船前换回鲨鱼帽。'];
+    lines.forEach((line,i)=>{
+      const row=el('p');row.append(el('b',i+1),el('span',line));route.append(row);
+    });
+    route.append(el('small','开车仍需初级驾驶证和电量。可到 BOX 乐园的赛车场考取驾照。鲨鱼帽可在巴拉布城东的码头租借。'));
+    list.append(card,route);
+    if(c){
+      const when=new Date(c.claimedAt+zone).toISOString().slice(0,16).replace('T',' ');
+      note((body?.action==='snow'&&r&&!replayed?'免费领取成功':'领取记录')+' · '+when+' · 第 '+c.server+' 站 · 单号末八位 '+c.requestId.slice(-8));
+    }else if(v.listed||v.owned)note(v.listed?'跳蚤市场已托管同款车，无法重复领取。':'已有同款车，不重复赠送。可按右侧指引到船上换色。');
+    else note((live?'本期':'下期')+' · '+opened+'（北京时间）');
+    const travel=!['dada','divingroom'].includes(p.scene);
+    if(v.available)button(nav,'免费领雪娃娃车',()=>{
+      preview={ticket:v.ticket,server:p.server,coins:p.coins,outfit:JSON.stringify(p.outfit),cars:JSON.stringify(p.inventory.transports)};
+      check('确认免费把一辆雪娃娃车放进自己的背包吗？',
+        {action:'snow',week:d.week,season:v.season,ticket:v.ticket,confirmed:true},
+        '每个盒号限领一次。不扣盒币或盒晶，不加商城积分，不自动上车。');
+      // 默认焦点落在取消，避免按住回车直接领取。
+      list.querySelector('.check')?.children[1]?.focus();
+    },'accept snow-action');
+    else if(live&&!v.owned&&!c&&!v.listed&&travel){
+      if(!at)button(nav,'去中央车站',()=>go('snow','envoy',true),'accept snow-action');
+      else if(!d.expiresAt)button(nav,'查看车站体验券',()=>go('stationTrial','envoy',true),'station snow-action');
+    }
+    button(nav,'密使最新礼包',()=>{snowOpen=false;redisplay();},'quiet snow-action');
+    button(nav,'刷新一月礼包',refresh,'quiet snow-action');
+    button(nav,'返回场景',()=>go(),'quiet snow-action');
+  }
   function draw(ui){
+    const {profile:now,envoy:{snow}}=ui.source,api=root.parent.BoxAPI,active=api?.getProfile?.();
+    // 领取后的回包可能丢失。重新打开时只采用同场本人、已核实且更新的背包。
+    if(!ui.body&&snow?.claim&&now.revision>active?.revision&&now.account===active.account&&
+       now.server===active.server&&now.scene===active.scene)api.adopt(now);
+    ui.$('rules').textContent=snowOpen&&snow?
+      '本机重温 · 每年 12 月 27 日至次年 1 月 16 日 · 有效密使含体验 · 每号一次 · 不自动上车':
+      '本地重温　·　个人免费体验期间可领　·　周薪每周一更新　·　各月赠帽每人一顶';
+    if(snowOpen){
+      if(snow)return january(ui);
+      ui.list.append(ui.el('p','暂时没读到一月礼包，请稍后刷新。','check'));
+      ui.note('仍可查看其他密使礼包。');
+      ui.button(ui.nav,'密使最新礼包',()=>{snowOpen=false;ui.redisplay();},'quiet snow-action');
+      ui.button(ui.nav,'刷新一月礼包',ui.refresh,'quiet snow-action');
+      ui.button(ui.nav,'返回场景',()=>ui.go(),'quiet snow-action');
+      return;
+    }
     if(evolveOpen)return evolve(ui);
     if(cloakOpen)return cloak(ui);
     if(whistleOpen)return ride(ui);
@@ -260,6 +351,9 @@
     for(const item of monthly){
       const tab=button(months,item.tab,()=>{selected=item;redisplay();});
       tab.setAttribute('aria-pressed',String(selected===item));
+    }
+    if(d.snow){
+      button(months,'一月礼包',()=>{snowOpen=true;redisplay();},'snow-tab');
     }
     cap.append(months,el('div',null,'cap-art'),el('strong',name),
       el('p',gift.claim?'已领于 '+stamp(gift.claim.claimedAt):gift.owned?'背包已有这顶帽子':
@@ -292,5 +386,8 @@
     button(nav,'刷新礼包',()=>refresh(),'quiet');
     button(nav,'返回场景',()=>go(),'quiet');
   }
-  root.BoxCounter({path:'/api/envoy',draw,verify,watch:p=>[p.coins,p.visitOwner,p.visitTeamId,p.inventory?.caps]});
+  root.BoxCounter({path:'/api/envoy',draw,verify,
+    receiptCheck:b=>b.action==='snow'?{body:{...b,check:true},
+      note:'免费领取结果待确认。核对只查原单，不会代领。'}:null,
+    watch:p=>[p.coins,p.visitOwner,p.visitTeamId,p.inventory?.caps,p.inventory?.transports]});
 })(window);

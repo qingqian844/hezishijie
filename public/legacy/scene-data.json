@@ -106,7 +106,7 @@
       {
         "id": "stationWitch",
         "type": 0,
-        "label": "十一月和十二月密使礼包"
+        "label": "十一月、十二月和一月密使礼包"
       },
       {
         "id": "holidayTree",
@@ -2633,6 +2633,11 @@
         "id": "colaShipO",
         "type": 1,
         "label": "马里亚纳"
+      },
+      {
+        "id": "shipCarPaint",
+        "type": 0,
+        "label": "小车美容器"
       },
       {
         "id": "lonelyGhost",

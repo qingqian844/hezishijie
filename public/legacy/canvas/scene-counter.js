@@ -3,7 +3,7 @@
    unconfirmed profile. Render callbacks get a fresh view for every reply. */
 (function(root){
   'use strict';
-  root.BoxCounter=function({path,draw,verify,changes,keepWhileSending=false,watch=p=>p.inventory?.items}){
+  root.BoxCounter=function({path,draw,verify,changes,receiptCheck,keepWhileSending=false,watch=p=>p.inventory?.items}){
     const host=root.parent,start=host!==root&&host.BoxAPI?.getProfile?.();
     const anchor=start&&{account:start.account,server:start.server,scene:start.scene};
     const $=id=>document.getElementById(id),list=$('list'),nav=$('nav'),hint=$('hint');
@@ -99,8 +99,9 @@
         if(!relevant())return;
         note(e.message||'请检查连接。',true);
         awaitingReceipt=!!body&&(!e.status||e.status>=500);
-        list.replaceChildren(el('p',awaitingReceipt?'结果待确认。查收同一张收据不会重复扣除。':'本次没有确认，请刷新后再试。','check'));
-        nav.replaceChildren();if(awaitingReceipt)button(nav,'核对收据',()=>load(body));
+        const lookup=awaitingReceipt&&receiptCheck?.(body);
+        list.replaceChildren(el('p',awaitingReceipt?(lookup?.note||'结果待确认。查收同一张收据不会重复扣除。'):'本次没有确认，请刷新后再试。','check'));
+        nav.replaceChildren();if(awaitingReceipt)button(nav,'核对收据',()=>load(lookup?.body||body));
         button(nav,'刷新',()=>load());button(nav,'返回',()=>go(),'quiet');
       }finally{
         pending=false;if(queued&&!confirming&&relevant())load(undefined,hint.textContent);

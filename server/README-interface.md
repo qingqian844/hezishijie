@@ -2256,3 +2256,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/otter-story` 读取两章手记、戴帽情况、冰西瓜持有量、套餐和游戏、演出进度。只有在对应步骤新做的套餐、新开且同站胜出的果实大丰收、本人院子里完整演出的《丑小龙的梦想》才计入，各自由原玩法结算时记下。
 - `POST /api/otter-story/action` 依次处理 enroll、horse、child、hut、continue、report、ask、melon、mother、invite、finish。核对当前站台、地点、步骤、凭证和所需条件。核对五块冰西瓜不消耗物品。check 只查看已确认的原收据。
+
+### 一月密使礼包与可乐飞船（第 697 批）
+
+- `GET /api/envoy` 的 envoy.snow 给出档期、当前资格、持有状态和领取记录。`POST /api/envoy/action` 使用 snow，传周次、跨年档期、确认票、明确确认及请求号。核对本人、中央车站、当前密使状态和车辆归属后写入赠车及领取凭据。check 只查原单。原商城购买、盒帽礼包和周薪结算保持独立。
+- 可乐飞船的小车美容器沿用 `POST /api/transport/action` 的 paint，确认所处站台、场景、乘坐车辆及改色前状态。取消试色不会写入。

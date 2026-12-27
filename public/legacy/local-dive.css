@@ -43,6 +43,27 @@
  box-shadow:inset 0 0 15px 4px #59ffe8aa,0 0 14px #40f6ff;transform:rotate(-4deg)
 }
 #mapContainer>#colaShipO.dive-door{border-radius:60% 59% 36% 35%}
+/* 盒报 106 提及可乐飞船。借船舱左侧的现有机器画面放置本机入口。 */
+#mapContainer[data-scene-id="colaShip"]>#shipCarPaint{
+ position:absolute;left:32px;top:219px;width:188px;height:204px;
+ cursor:pointer;touch-action:manipulation;z-index:181;border-radius:35px;
+ outline-offset:2px;background:none
+}
+#mapContainer>#shipCarPaint::before{
+ content:attr(aria-label);position:absolute;top:3px;left:9px;width:160px;
+ text-align:center;border-radius:17px;border:2px solid #4d2e1b;
+ font:bold 17px/33px "PingFang SC","Microsoft YaHei",sans-serif;color:#47230f;
+ background:linear-gradient(#fffbc4,#ffc754);box-shadow:inset 0 2px #fff9,0 3px #341e14;
+ pointer-events:none
+}
+#mapContainer>#shipCarPaint::after{
+ content:"";position:absolute;top:42px;left:84px;width:10px;height:10px;
+ border-radius:50%;background:#57e1ff;box-shadow:0 0 0 2px #372823,-16px 0 #ff7096,-16px 0 0 2px #372823,16px 0 #98ec50,16px 0 0 2px #372823;
+ pointer-events:none
+}
+#mapContainer>#shipCarPaint:is(:hover,:focus-visible){
+ box-shadow:inset 0 0 20px #fff89d,0 0 10px #ffe87a;outline:3px solid #ffe87a
+}
 #mapContainer>#innO.dive-door{border-radius:56% 55% 20% 19%}
 #mapContainer>#innO.dive-door:is(:hover,:focus-visible),#mapContainer>#colaShipO.dive-door:is(:hover,:focus-visible){
  background:radial-gradient(ellipse at 50% 75%,#fffbc970,transparent 61%);box-shadow:inset 0 0 16px 1px #ffe886

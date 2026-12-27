@@ -15,3 +15,7 @@ h2{margin:8px 0 0;line-height:32px;font-size:20px;text-shadow:0 1px #fff}
 .amber{--paint:#efa130}.mint{--paint:#4bd79a}.aqua{--paint:#44bafa}.berry{--paint:#fe6991}.violet{--paint:#a483f0}.steel{--paint:#99a1a8}
 #nav .accept{min-width:148px;color:#523513}
 #rules{color:#326170}
+.ship-guide{width:304px;color:#16495b}
+.ship-guide p{font-size:16px;line-height:1.5;margin:10px 0 0}
+#nav button,.controls button,.chip{touch-action:manipulation;min-height:46px}
+@media(pointer:coarse){#nav button,.controls button,.chip{min-height:50px}}
