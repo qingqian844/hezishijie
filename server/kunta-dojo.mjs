@@ -73,9 +73,24 @@ function materialState(state,now,history=state.energyHistory){
   popularity:counter(saved.popularity??0),bands:counter(saved.bands??0),mud:counter(saved.mud??0),
   unlocked:[...unlocked],active:active?{...active}:null};
 }
+// Keep the fixed original duration in materialState and in the save. Only
+// the private projection and claim comparison use the adjusted deadline.
+function adjusted(state,job){
+ if(!job)return null;
+ const tally=state.urgeProgress;
+ if(!tally?.urges)return job;
+ const {urges,savedMs,earliest}=tally,endsAt=job.endsAt-counter(savedMs);
+ if(!counter(urges)||savedMs<urges||endsAt<=job.startedAt||earliest!==endsAt)
+  fail('URGE_DATA','督促记录与本场训练不符，请核对。');
+ return {...job,scheduledEndsAt:job.endsAt,endsAt,savedMs,urges};
+}
+export function currentTraining(state,now){
+ return adjusted(state,materialState(state,now).active);
+}
 export function dojoView(state,profile,now){
  const history=state.energyHistory,rules=energyRules(history,now);
  const {energyAt,...dojo}=materialState(state,now,history),items=profile.inventory?.items??[];
+ dojo.active=adjusted(state,dojo.active);
  const counts=new Map();
  for(const i of items)counts.set(i[1],(counts.get(i[1])??0)+1);
  const owned=tonics.filter(item=>counts.has(item.itemId)).map(item=>({...item,quantity:counts.get(item.itemId)}));
@@ -124,7 +139,7 @@ export function dojoAction(state,profile,body,{now,uuid,persist,addXp}){
  }else if(body.action==='claimTraining'){
   const job=dojo.active;
   if(!job||job.id!==body.trainingId)fail('TRAINING_MISSING','这次训练已领取或不存在');
-  if(job.endsAt>time)fail('TRAINING_EARLY','训练尚未结束，请稍后回来');
+  if(adjusted(state,job).endsAt>time)fail('TRAINING_EARLY','训练尚未结束，请稍后回来');
   const course=DOJO_COURSES.find(r=>r.id===job.courseId);
   const {bands,coins,energy}=course.gain,{xp,mud,orders}=course.extra;
   state.secretOrders=counter((state.secretOrders??0)+orders);

@@ -90,6 +90,41 @@ test('a newer private hint rejects a stale read; profile switch disposes the tim
  await x.respond(pending);assert.equal(x.stopped(),true);assert.equal(x.adopted.length,0);
  assert.equal(x.byId('dojo').textContent,'');
 });
+test('太极鼓 · 督促通知重读有效期限，跨年收功提前，按本场编号手动领奖',async()=>{
+ const x=await setup(),d=x.state.dojo;
+ const end=Date.parse('2027-01-01T00:00:30+08:00'),serverTime=end-2400000;
+ d.active={id:'night-001',courseId:1,startedAt:end-3600000,endsAt:end};
+ await x.respond({...x.packet,serverTime});
+ assert.match(x.byId('courses').textContent,/00:40:00.*01\/01 00:00:30/);
+ x.click('查看本场收功时间');assert.match(x.byId('popup').textContent,/暂无督促/);
+ x.host.emit('box:kunta-updated',{detail:{account:x.p.account,revision:8}});
+ assert.equal(x.requests.at(-1).url,'/api/kunta');x.state.revision=8;
+ Object.assign(d.active,{scheduledEndsAt:end,savedMs:120000,urges:1,endsAt:end-120000});
+ await x.respond({...x.packet,serverTime});
+ assert.ok(x.byId('popup').hidden);
+ assert.match(x.byId('courses').textContent,/00:38:00.*12\/31 23:58:30.*提前 2 分 0 秒/);
+ x.click('查看本场收功时间');
+ assert.match(x.byId('popup').textContent,/北京时间.*2027\/01\/01 00:00:30.*2026\/12\/31 23:58:30.*1 次督促/);
+ x.click('核对时间');assert.equal(x.requests.at(-1).url,'/api/kunta');
+ x.state.revision=9;Object.assign(d.active,{savedMs:234000,urges:2,endsAt:end-234000});
+ await x.respond({...x.packet,serverTime});
+ assert.match(x.byId('courses').textContent,/00:36:06.*提前 3 分 54 秒/);
+ x.advance(2165999);assert.ok(x.find('拉筋练骨 · 训练中').disabled);
+ x.advance(1);assert.equal(x.requests.length,3);x.click('拉筋练骨 · 领取奖励');
+ const {action,expectedRevision,trainingId}=x.requests.at(-1).options.body;
+ assert.deepEqual({action,expectedRevision,trainingId},{action:'claimTraining',expectedRevision:9,trainingId:'night-001'});
+ x.root.BoxDojo.close();
+});
+
+test('太极鼓 · 督促累计、原时长与已减期限不符时不显示领奖',async()=>{
+ for(const bad of [{savedMs:-1},{urges:0},{scheduledEndsAt:1},{endsAt:1},{savedMs:250000}]){
+  const x=await setup(),end=x.now+100000;
+  x.state.dojo.active={id:'day-002',courseId:1,startedAt:end-3600000,scheduledEndsAt:end,endsAt:end-100000,urges:1,savedMs:100000,...bad};
+  await x.respond(x.packet);assert.ok(x.find('重新读取'));assert.ok(!x.find('拉筋练骨 · 领取奖励'));
+  x.root.BoxDojo.close();
+ }
+});
+
 test('a rejected claim refreshes the real job, never invents a receipt, and cannot be replayed by a previous view',async()=>{
  const x=await setup();
  x.state.dojo.active={id:'ready-001',courseId:1,endsAt:x.now};await x.respond(x.packet);

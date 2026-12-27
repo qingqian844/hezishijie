@@ -2225,3 +2225,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/coffee-quiz` 在咖啡馆一楼读取本人答卷和当前题目。未作答的后续题目、未猜中的答案和解说不返回。
 - `POST /api/coffee-quiz/answer` 核对玩家、场景、站台、轮次、题号、选择、作答票、请求编号和确认。只能回答当前题，已试的答案不能重选。已有记录可跨站读回，重新登录后须用新票答下一轮。
+
+### 太极鼓督促训练（第 690 批）
+
+- `GET /api/kunta/sparring` 拜访时随场景返回督促资格。可督促时给出当前训练编号、截止时间和临时票。房主的训练卡只显示总次数和时间变化。
+- `POST /api/kunta/action` 的 urgeTraining 按确认时的剩余毫秒计算，按来访者和目标场次去重。mode 为 check 且带原请求编号时只查本人旧单，不补交。

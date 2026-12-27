@@ -440,7 +440,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
             throw new ApiError(400,'KUNTA_VISIT_FIELDS','道场访问参数无效');
           options[key]=key==='page'?Number(value):value;
         }
-        json(res,200,store.getSparring(account,options));return true;
+        json(res,200,store.getSparring(account,options,{sessionId:session.sessionId}));return true;
       }
       if(path==='/api/kunta'||path.startsWith('/api/kunta/')){
         if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','昆塔请求不接受查询字段');
@@ -1712,7 +1712,8 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         delete result.notifyAccounts;delete result.notifyProfiles;
       }
       const kuntaRevision=path==='/api/kunta/action'&&!result.replayed?(result.kunta?.revision??result.kuntaUpdated?.revision):result.kuntaUpdated?.revision;
-      if(Number.isSafeInteger(kuntaRevision)&&onKunta)Promise.resolve().then(()=>onKunta(account,kuntaRevision)).catch(error=>console.error('Kunta notification failed:',error.message));
+      const kuntaOwner=path==='/api/kunta/action'&&result.urge?.action==='urgeTraining'?result.urge.target:account;
+      if(Number.isSafeInteger(kuntaRevision)&&onKunta)Promise.resolve().then(()=>onKunta(kuntaOwner,kuntaRevision)).catch(error=>console.error('Kunta notification failed:',error.message));
       if(path==='/api/kunta/action'&&!result.replayed&&result.sparring?.titleWon){
         // Refresh the title in the pupil's dojo and the outgoing master's
         // row of pupils. No opponent/visitor information goes on the socket.

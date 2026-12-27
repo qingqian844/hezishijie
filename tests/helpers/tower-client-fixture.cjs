@@ -72,6 +72,7 @@ function setup({account='1234567',scene='tower1F',server=1,search='?target=1000'
  if(motion)vm.runInNewContext(source('canvas/yinwei/tower-motion.js'),root,{filename:'canvas/yinwei/tower-motion.js'});
  vm.runInNewContext(source('canvas/yinwei/battle-board.js'),root,{filename:'canvas/yinwei/battle-board.js'});
  if(script==='canvas/yinwei/expedition.js')vm.runInNewContext(source('canvas/yinwei/campus.js'),root,{filename:'canvas/yinwei/campus.js'});
+ if(script==='canvas/yinwei/sparring.js')vm.runInNewContext(source('canvas/yinwei/training-urge.js'),root,{filename:'canvas/yinwei/training-urge.js'});
  if(script==='canvas/yinwei/sparring.js')vm.runInNewContext(source('canvas/yinwei/spar-drops.js'),root,{filename:'canvas/yinwei/spar-drops.js'});
  let program=source(script);
  if(huntField){

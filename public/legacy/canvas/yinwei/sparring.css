@@ -161,3 +161,38 @@ button.sv-seat:is(:hover,:focus-visible){border-color:#ffe263;box-shadow:0 0 0 3
 .family-daily .spent{color:#764025;border-color:#ce9c66;background:#ffecc9}
 .family-daily small{font-size:14px}
 .sv-recruit:disabled{cursor:default}
+.urge-panel,.urge-last,.sv-dialog.urge-dialog{
+ color:#552808;border:3px solid #8d4718;border-radius:16px;
+ background:linear-gradient(125deg,#fff5c9,#ffe29e);box-shadow:inset 0 0 0 3px #ffc659,0 4px 0 #64300b,0 7px 9px #44190050
+}
+.urge-panel{
+ position:absolute;left:58px;top:120px;width:286px;padding:12px 10px;
+ text-align:center;font-size:16px;line-height:24px
+}
+.urge-panel h3{
+ background:linear-gradient(#ae4c1c,#882411);border:2px solid #f5b441;color:#fff1b5;
+ box-shadow:0 2px #6d3119;border-radius:10px;margin:-22px 4px 8px;font-size:18px;line-height:33px
+}
+.urge-clock,.urge-amount{display:block;font:bold 22px/31px "Microsoft YaHei",sans-serif;color:#90300d;font-variant-numeric:tabular-nums}
+.urge-caption,.urge-note{font-size:15px;white-space:normal;overflow-wrap:anywhere}
+.urge-state{padding:4px 3px;font-size:16px;text-wrap:pretty}
+.urge-controls{display:flex;gap:9px;justify-content:center;margin-top:9px}
+.urge-controls button,.urge-last{
+ font-weight:bold;font-size:16px;color:#173e56;min-width:99px;min-height:49px;padding:2px 9px;
+ background:linear-gradient(#eafcff,#9eddf7);border:2px solid #3b748f;border-radius:13px;box-shadow:0 3px #195475
+}
+.urge-controls .urge-go,.urge-last{background:linear-gradient(#fff59d,#ffae21);color:#602800;border-color:#a95815;box-shadow:0 3px #8c4217}
+.urge-last{position:absolute;left:65px;top:308px;padding:5px 22px;font-size:18px}
+.urge-panel button,.urge-last,.urge-dialog button{touch-action:manipulation}
+:is(.urge-panel,.urge-dialog) button:enabled:hover,.urge-last:hover{filter:brightness(1.09)}
+#sparring :is(.urge-panel,.urge-dialog) button:focus-visible{outline-color:#0f6278}
+.sv-dialog.urge-dialog{width:530px;min-height:195px;max-height:506px;padding:28px 22px;overflow:auto}
+.urge-dialog:focus{outline:none}
+.sv-dialog.urge-dialog h2{color:#943617;font-size:24px;margin-bottom:13px}
+.urge-dialog .urge-person{overflow-wrap:anywhere}
+.urge-dialog p{font-size:18px;line-height:1.45;margin:7px 0}
+.urge-dialog .urge-amount{font-size:24px;line-height:44px;background:#fff7db;border-radius:12px}
+.urge-dialog .urge-sub{font-size:16px;color:#643709}
+.urge-dialog .urge-stamp{font-variant-numeric:tabular-nums}
+.sv-dialog.urge-dialog .tw-button{min-width:146px;min-height:51px;margin:14px 7px 3px;padding:4px 10px}
+.sv-dialog.urge-dialog .cancel{background:#f3f7d5}

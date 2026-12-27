@@ -16,6 +16,7 @@ import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials,ma
 import {createDurability,repairFields,repairPrice,validateRepair} from './kunta-durability.mjs';
 import {PAY_FIELDS,validateMentorReward} from './kunta-mentor-rewards.mjs';
 import {AID_FIELDS,validateAid,validAidId} from './kunta-mentor-aid.mjs';
+import {createTrainingUrges} from './kunta-urge.mjs';
 import {createSparring,SPARRING_FIELDS,validateSparring,DISMISS_FIELDS,validateDismissal,COLLECT_FIELDS,validateCollection} from './kunta-sparring.mjs';
 import {createMeditation} from './kunta-meditation.mjs';
 import {createDojoTasks,TASK_FIELDS} from './dojo-tasks.mjs';
@@ -69,6 +70,7 @@ export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRe
   const row=one('SELECT data FROM kunta_state WHERE account=?',account);
   if(!row)return null;
   const state=JSON.parse(row.data);
+  if(state.dojo?.active)Object.defineProperty(state,'urgeProgress',{get:()=>urges.total(account,state.dojo.active.id)});
   // Every writer (sparring, tower, training and material prizes) uses the
   // same private clock. Keep its source out of saves and public cards.
   if(trialPeriods)Object.defineProperty(state,'energyHistory',{get(){
@@ -482,13 +484,15 @@ export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRe
    return view(account,state&&p.scene==='meditationRoom'?{dojoVisitors:sparring.ownTitles(account)}:{});
   });
  }
+ const urges=createTrainingUrges({db,one,run,transaction,read,write,actor,day,now,getLiveActor,isDeploymentDraining});
  const sparring=createSparring({db,one,run,all,actor,read,project:getPublicKunta,day,now,uuid,persist,addXp,event});
  function getKuntaRecords(account,options){
   return transaction(()=>({records:sparring.records(actor(account),options),serverTime:now()}));
  }
- function getSparring(account,options){
+ function getSparring(account,options,context){
   return transaction(()=>{
    const visit=sparring.get(actor(account),options);
+   if(context?.sessionId)urges.offer(account,visit.venue,context);
    return view(account,{visit});
   });
  }
@@ -559,6 +563,7 @@ export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRe
  }
  function kuntaAction(account,body,context){
   if(body?.action==='meditate')return meditation.act(account,body,context);
+  if(body?.action==='urgeTraining')return urges.act(account,body,context);
   const allowed={sellAmber:['action','itemId','scene','server','requestId','expectedCount'],
    sellMaterial:['action','itemId','scene','server','requestId','expectedRevision'],
    repair:repairFields,

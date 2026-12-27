@@ -44,6 +44,26 @@
   const seconds=Math.max(0,Math.ceil(ms/1000));
   return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(v=>String(v).padStart(2,'0')).join(':');
  }
+ const stamp=(value,detail=false)=>{
+  const iso=new Date(value+28800000).toISOString();
+  return iso.slice(detail?0:5,10).replaceAll('-','/')+' '+iso.slice(11,detail?23:19);
+ };
+ const saved=(ms,detail=false)=>{
+  if(ms<1000)return ms+' 毫秒';
+  return (ms>=60000?Math.floor(ms/60000)+' 分 ':'')+
+   (detail?(ms%60000)/1000:Math.floor(ms%60000/1000))+' 秒';
+ };
+ function validTime(d){
+  const t=d.active;
+  if(!t)return true;
+  const ms=n=>Number.isSafeInteger(n)&&n>=0&&n<=253402271999999;
+  if(!ms(t.endsAt)||d.meditating)return false;
+  if(['scheduledEndsAt','savedMs','urges'].every(k=>t[k]===undefined))return true;
+  const course=d.courses.find(row=>row.id===t.courseId);
+  return !!course&&ms(t.startedAt)&&ms(t.scheduledEndsAt)&&ms(t.savedMs)&&ms(t.urges)&&
+    t.urges>0&&t.savedMs>=t.urges&&t.startedAt<t.endsAt&&t.scheduledEndsAt-t.startedAt===course.minutes*60000&&
+    t.endsAt===t.scheduledEndsAt-t.savedMs;
+ }
  function nonce(){
   if(root.crypto?.randomUUID)return root.crypto.randomUUID();
   return Array.from(root.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -65,7 +85,7 @@
   const next=data?.kunta,p=data?.profile;
   if(!Number.isFinite(data?.serverTime)||next!==null&&
     (String(next?.account)!==actor||!Number.isSafeInteger(next.revision)||next.dojo?.courses?.length!==3||
-     !Array.isArray(next.dojo.tonics)||!Array.isArray(next.dojo.unlocked))||
+     !Array.isArray(next.dojo.tonics)||!Array.isArray(next.dojo.unlocked)||!validTime(next.dojo))||
     p&&(String(p.account)!==actor||p.server!==server||p.scene!=='meditationRoom'))throw Error('训练资料不符，请重新打开道场');
   if((next?.revision??-1)<floor())return false;
   k=next;clock=data.serverTime;since=performance.now();ready=true;
@@ -164,8 +184,13 @@
   let action;
   if(unlocked){
    if(training){
-    remaining=node('p','time',duration(d.active.endsAt-time()));
-    info.append(node('p','','剩余时间'),remaining);
+    const t=d.active,clockRow=node('div','clock-row');
+    remaining=node('span','time',duration(t.endsAt-time()));
+    clockRow.append(node('span','','倒计时'),remaining);
+    const detail=button('',()=>show({kind:'timing',row}),'dojo-time');
+    detail.setAttribute('aria-label','查看本场收功时间');
+    detail.append(node('span','','收功 '+stamp(t.endsAt)),node('strong','',t.savedMs?'已提前 '+saved(t.savedMs):'查看训练时间'));
+    info.append(clockRow,detail);
     action=claim=button('训练中',()=>begin('claimTraining',{trainingId:d.active.id}),'launch',true);
    }else{
     info.append(node('p','','训练时间'),node('p','',row.minutes+'分钟'));
@@ -205,7 +230,16 @@
    for(const [key,n] of Object.entries(amounts))if(n>0)group.append(item(key,n,true));
    popup.append(group);
   };
-  if(kind==='receipt'){
+  if(kind==='timing'){
+   const t=d.active;
+   if(t?.courseId!==row.id){selected=null;return dialog();}
+   title.textContent=row.name+' · 北京时间';
+   line('原定收功　'+stamp(t.scheduledEndsAt??t.endsAt,true));
+   line('收功时间　'+stamp(t.endsAt,true));
+   line(t.urges?'本场已获 '+t.urges+' 次督促，共提前 '+saved(t.savedMs,true)+'。':'本场暂无督促。');
+   line('每次督促减少当时剩余时间的 5%，训练奖励照旧。');
+   popup.append(button('核对时间',()=>{selected=null;dialog();refresh();}));
+  }else if(kind==='receipt'){
    title.textContent=d.courses.find(r=>r.id===receipt.courseId).name+'完成！';
    group(Object.fromEntries(Object.keys(items).map(key=>[key,receipt[key+'Added']])));
    if(!receipt.energyAdded)line('精力已满。');

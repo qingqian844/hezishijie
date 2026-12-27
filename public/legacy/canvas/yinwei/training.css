@@ -55,3 +55,14 @@ h1{position:absolute;z-index:2;top:-24px;left:278px;margin:0;padding:3px 33px 12
 #popup .tonics{max-height:245px;overflow-y:auto;display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
 #popup .tonics button{margin:3px 0 4px;width:205px;font-size:16px;padding:6px 2px}
 #popup strong{color:#b53510}
+.running .art{height:134px;margin-bottom:8px}
+.running .art>img{height:117px}
+.running .info{padding:1px 0 0;height:80px;text-align:center}
+.running .clock-row{display:flex;align-items:center;justify-content:center;gap:9px;height:25px;font-size:15px}
+.running .time{font-size:21px}
+.running .dojo-time{
+ width:100%;margin-top:3px;padding:1px 0 2px;font-size:15px;border:1px solid #b07833;
+ color:#643100;background:#fff9d7;border-radius:8px;box-shadow:0 2px #a7642b;text-shadow:none
+}
+.dojo-time span,.dojo-time strong{display:block;line-height:21px;font-variant-numeric:tabular-nums}
+.dojo-time strong{color:#1a5543}

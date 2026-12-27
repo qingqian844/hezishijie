@@ -19,6 +19,9 @@
  const floor=()=>Math.max(hint,k?.revision??-1);
  const busy=()=>reading||sending;
  const blocked=()=>!k||!visit||busy()||!!retry||failed||hint>k.revision;
+ let urgeScope;
+ const urge=root.BoxTrainingUrge?.({host,api,app,here,busy,nonce,reload:()=>read(),
+  now:()=>clockAt+Math.max(0,performance.now()-clockTick)});
  const board=root.BoxBattleBoard.create({app,button,render,mutate,blocked});
  function listen(target,type,fn){
   target.addEventListener(type,fn);events.push(()=>target.removeEventListener(type,fn));
@@ -27,6 +30,7 @@
  const underlying=()=>host.document?.getElementById('dojoScene');
  function stop(){
   if(closed)return;clearTimeout(bonusTimer);closed=true;epoch++;loading?.close();loading=null;stopAnimation();events.splice(0).forEach(remove=>remove());
+  urge?.clear();
   underlying()?.classList.remove('dojo-visiting');
   app.replaceChildren();k=visit=receipt=null;
  }
@@ -197,6 +201,7 @@
   if(!here()||busy()||retry||arena)return;
   if(['dismiss','leaveAsk','claimAid'].includes(screen))screen='family';
   if(['error','enroll','limit','student'].includes(screen))screen=target===actor?'roster':'visit';
+  urge?.clear();urgeScope=urge?.room(actor,server);
   const t=++epoch;reading=true;failed=false;tip='';selected=null;
   const seat=mode==='graduate'?visit?.venue.holder?.seat:visit?.venue.school.seat;
   const destTab=options.tab||tab,destPage=options.page||page;
@@ -338,6 +343,7 @@
   read(visit?.venue.account||actor,'roster',{page:1,tab:'recommended'});
  }
  function back(){
+  if(urge?.back())return;
   if(sending)return;
   if(retry||failed||!visit){close();return;}
   if(view==='movie'){finishMovie();return;}
@@ -566,6 +572,7 @@
   clearTimeout(bonusTimer);bonusTimer=0;
   if(!here()||arena)return;
   underlying()?.classList.toggle('dojo-visiting',!!visit&&visit.venue.account!==actor);
+  urge?.clear();
   app.replaceChildren();app.dataset.view=view;
   if(sending||retry||failed||!ready){
    const enrolling=view==='enroll';
@@ -584,6 +591,7 @@
    if(['family','dismiss','leaveAsk','claimAid','reward'].includes(view)){family();return;}
    if(view!=='roster')venue();
    if(view==='roster')roster();
+   if(view==='roster'||view==='visit')urge?.mount({actor,server,scope:urgeScope,v:visit.venue,level:k.level,roster:view==='roster'});
    if(view==='ask'){
     const text=visit.venue.holder?'大胆，竟敢抢我的徒弟！':'想做我的师父？先看看你的本事如何！';
     const p=modal(text,'ask');
