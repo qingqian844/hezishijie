@@ -508,7 +508,13 @@
   const strip=node('div','family-strip');
   const pay=button('师父奖励'+(v.rewards.available?' · '+v.rewards.available+' 盒币':''),()=>read(actor,'reward'),'family-action');
   pay.setAttribute('aria-label','师父奖励');
-  strip.append(node('strong','','徒弟 '+pupils.length+' / 4'),pay,button('去收徒',openList,'family-action'));
+  strip.append(node('strong','','徒弟 '+pupils.length+' / 4'),pay);
+  if(host.BoxGame?.openYinweiFrame){
+   const teach=button('训练徒弟',()=>host.BoxGame.openYinweiFrame(
+    'canvas/yinwei/training.html?view=coach','太极鼓 · 训练徒弟','meditationRoom'),'family-action');
+   teach.title='在自己的太极鼓训练中，带正式徒弟练一节';strip.append(teach);
+  }
+  strip.append(button('去收徒',openList,'family-action'));
   const info=node('p','family-note',tip||(visit.mentorDaily?'':'师父可以逐出徒弟，徒弟战胜师父即可退出师门。'));
   if(visit.mentorDaily){
    const meter=node('span','family-daily');

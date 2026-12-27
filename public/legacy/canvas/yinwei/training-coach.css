@@ -1,0 +1,74 @@
+/* 带徒入口与行囊并排，训练卡的时间与领取位置不动。 */
+#dojo:has(.dojo-coach) h1{left:249px;font-size:34px}
+#tools:has(.dojo-coach){right:47px;top:-1px;gap:5px}
+#tools:has(.dojo-coach) button{min-height:42px;font-size:14px;padding-inline:7px;touch-action:manipulation}
+#tools .dojo-coach:is(button){min-width:86px;font-size:16px}
+#coachBook{
+ width:852px;max-width:96vw;height:504px;max-height:92vh;padding:14px 22px 17px;margin:auto;
+ color:#492813;font:700 17px/1.45 "Microsoft YaHei","PingFang SC",sans-serif;
+ border:4px solid #30446c;border-radius:26px;overflow:hidden;
+ background:linear-gradient(155deg,#a9c2d4,#6d94b9 60%,#53779e);
+ box-shadow:inset 0 0 0 4px #effcff57,inset 0 -9px #375478,0 7px #203345,0 16px 32px #23190999}
+#coachBook::backdrop{background:#201811ae}
+#coachBook[open]{display:grid;grid-template-rows:48px minmax(0,1fr) 38px 49px;gap:5px}
+#coachBook :is(h2,h3,p){margin:0}
+#coachBook button{min-height:43px;touch-action:manipulation}
+#coachBook button:focus-visible{outline:3px solid #162e63;outline-offset:2px}
+.coach-head,.coach-actions,.coach-strip,.coach-route,.coach-pads{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#coachTitle{min-width:190px;color:#ffe98b;text-shadow:0 3px #7c330c;letter-spacing:2px;line-height:1.4;
+ font-size:26px;-webkit-text-stroke:3px #7c330c;paint-order:stroke fill;outline:none}
+.coach-sub{border-radius:17px;padding:4px 20px;background:#173c60d6;color:#fff9d8;font-variant-numeric:tabular-nums}
+.coach-sub b{color:#ffe075}
+.coach-paper{
+ min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:205px minmax(0,1fr);
+ gap:15px;padding:13px 16px;background:linear-gradient(120deg,#f6dfab,#fff8df 22%,#fff4ca 88%,#efd394);
+ box-shadow:inset 0 0 0 3px #fff6db,0 3px #805631;border:2px solid #b4844f;border-radius:9px}
+.coach-art{
+ display:flex;align-items:center;justify-content:center;gap:13px;flex-direction:column;padding:11px 5px;
+ background:radial-gradient(circle at 55% 46%,#479bd9 7%,transparent 69%),linear-gradient(145deg,#235a88,#184273);
+ border-radius:16px;border:3px solid #974d17;box-shadow:inset 0 0 0 3px #ffe494,0 2px #71401b}
+.coach-art img{width:148px;height:138px;object-fit:contain;filter:drop-shadow(2px 5px 1px #001f4677)}
+.coach-art strong{display:block;font-size:21px;letter-spacing:2px;color:#fff079;text-shadow:0 2px #602e19}
+.coach-art small{font-size:16px;text-align:center;color:#fffce3;white-space:pre-line;font-variant-numeric:tabular-nums}
+.coach-area{display:flex;flex-direction:column;justify-content:space-evenly;gap:6px;min-width:0}
+.coach-strip strong{font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coach-strip span{flex:none;font-size:15px;color:#6a421c}
+.coach-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+#coachBook .coach-grid button{
+ padding:5px 8px 6px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;border-radius:12px;
+ text-shadow:none;text-align:left;color:#6f320b;line-height:1.2;min-height:61px;
+ background:linear-gradient(#fff5ae,#ffcf56);border-color:#9c5c18;box-shadow:inset 0 2px #fffdeb,0 2px #b87316}
+.coach-grid b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coach-grid small{font-size:14px}
+.coach-grid span{grid-area:1/2/3/3;align-self:center;font-size:15px}
+#coachBook .coach-grid button.served{color:#174854;border-color:#2f7775;background:linear-gradient(#e6ffe7,#a7e7d4);box-shadow:0 2px #36898a}
+.coach-empty{grid-column:1/-1;text-align:center;padding:19px 10px;border:2px dashed #be9452;border-radius:16px}
+.coach-rules{padding:6px 11px;border:1px solid #d8b570;border-radius:12px;font-size:15px;line-height:1.38;font-weight:500;color:#472e1a;background:#fffced}
+.coach-rules strong{display:block;color:#a1420b}
+.coach-note{align-self:center;text-align:center;color:white;text-shadow:0 1px 3px #052849,-1px 0 #143555;font-size:16px}
+.coach-actions{justify-content:center;gap:18px}
+.coach-actions button{min-width:128px;font-size:18px}
+#coachBook .problem{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#5d3919;text-align:center}
+.problem strong{font-size:21px}
+.coach-area h3{text-align:center;font-size:22px;color:#82320e;overflow-wrap:anywhere}
+.coach-route{gap:7px}
+.coach-route span{flex:1;border:2px solid #ba935f;background:#fffdf2;padding:8px;border-radius:12px;text-align:center}
+.coach-route .demonstrated{background:#d4f4bb;border-color:#448059;color:#1b5c37}
+.coach-route .up-next{background:#ffe184;color:#9f390f;border-color:#cb5e14}
+.coach-pads{justify-content:center;gap:30px}
+#coachBook .coach-pads button{
+ width:104px;height:83px;border:3px solid #8a370e;border-radius:49%;
+ box-shadow:inset 0 0 0 4px #fff8c0,inset 0 0 0 6px #f5bb49,0 5px #903509,0 7px #613713;
+ background:radial-gradient(ellipse at 52% 36%,#fa904c,#c64323 65%,#7e2d13);font-size:21px;color:#fffadd}
+#coachBook .coach-pads button:active:enabled{transform:translateY(3px)}
+.coach-finish{font-size:20px;letter-spacing:2px;color:#1c6249;text-align:center}
+#coachBook .receipt{grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;padding:16px 23px;gap:14px}
+.coach-gain{border:2px solid #c78d37;border-radius:16px;display:flex;flex-direction:column;gap:7px;
+ justify-content:center;align-items:center;color:#7c4319;background:linear-gradient(#fffdf2,#ffe59d)}
+.coach-gain:first-child{background:linear-gradient(#fffdf5,#b9efdb);border-color:#3b8b86;color:#225252}
+.coach-gain strong{font-size:24px}
+.coach-gain img{width:90px;height:90px;object-fit:contain;filter:drop-shadow(2px 4px 1px #86522729)}
+.coach-date{grid-column:1/-1;text-align:center;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){
+ #coachBook button:active:not(:disabled),#coachBook .coach-pads button:active:enabled{transform:none}
+}

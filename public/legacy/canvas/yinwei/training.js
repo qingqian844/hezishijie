@@ -18,7 +18,10 @@
  const floor=()=>Math.max(hint,k?.revision??-1);
  const node=(tag,cls='',txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=String(txt);return el;};
  function listen(target,type,fn){target.addEventListener(type,fn);events.push(()=>target.removeEventListener(type,fn));}
+ const coach=root.BoxDojoCoach?.({host,api,here,nonce,floor,listen,refresh});
+ let enterCoach=root.location.search==='?view=coach';
  function stop(){
+  coach?.dispose();
   dead=true;clearInterval(timer);events.splice(0).forEach(remove=>remove());
   byId('dojo').replaceChildren();k=null;
  }
@@ -157,6 +160,7 @@
   }
  }
  function tick(){
+  coach?.tick();
   if(!here()||sending||failed||retry||!k)return;
   if(remaining&&claim){
    const ms=k.dojo.active.endsAt-time(),done=ms<=0;
@@ -293,11 +297,15 @@
   }else{
    const d=k.dojo;rank.append(node('span','','Lv'+k.level),icon('popularity'),node('span','',d.popularity));
    tools.append(button('精力 '+d.energy+'/'+d.maxEnergy+' · 行囊',()=>show({kind:'pack'}),'blue'));
+   if(coach)tools.append(button(coach.waiting()?'带徒核单':'训练徒弟',coach.open,'dojo-coach'));
    for(const row of d.courses)courses.append(card(row));
    if(selected?.row)selected=null;
   }
   message.textContent=notice||(k?.dojo?.meditating?'旧版打坐还未收功。收功后可以开始新版训练。':k?.busy?'请先结束当前战斗。':k?.dojo.active?'离开道场后仍会继续训练。':'');
   dialog();tick();
+  if(enterCoach&&coach&&here()&&ready&&k&&!selected&&!sending&&!failed&&!retry){
+   enterCoach=false;coach.open();
+  }
  }
  async function boot(){
   listen(byId('close'),'click',close);
@@ -318,7 +326,7 @@
     if(!sending&&!retry){selected=null;refresh();}
    });
    listen(document,'visibilitychange',()=>{if(!document.hidden&&!selected&&!retry)refresh();});
-   listen(root,'keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(selected)dismiss();else close();}});
+   listen(root,'keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(coach?.visible())coach.back();else if(selected)dismiss();else close();}});
    timer=setInterval(tick,500);
    await refresh();
   }catch(e){if(!dead)courses.replaceChildren(node('p','center',e.message));}

@@ -17,6 +17,7 @@ import {createDurability,repairFields,repairPrice,validateRepair} from './kunta-
 import {PAY_FIELDS,validateMentorReward} from './kunta-mentor-rewards.mjs';
 import {AID_FIELDS,validateAid,validAidId} from './kunta-mentor-aid.mjs';
 import {createTrainingUrges} from './kunta-urge.mjs';
+import {createPupilTraining} from './kunta-coach.mjs';
 import {createSparring,SPARRING_FIELDS,validateSparring,DISMISS_FIELDS,validateDismissal,COLLECT_FIELDS,validateCollection} from './kunta-sparring.mjs';
 import {createMeditation} from './kunta-meditation.mjs';
 import {createDojoTasks,TASK_FIELDS} from './dojo-tasks.mjs';
@@ -49,7 +50,7 @@ function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(bo
 function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&slot!=='mask'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
-export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRescue,rescueTower,bountyFriend,activeTrial=()=>null,trialPeriods,unity,wings,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,purchaseBoxCrystalItem=null,isDeploymentDraining}={}){
+export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRescue,rescueTower,bountyFriend,activeTrial=()=>null,trialPeriods,unity,wings,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,purchaseBoxCrystalItem=null,isDeploymentDraining,drawPupilPrize}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_item_ranks(
@@ -485,6 +486,8 @@ export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRe
   });
  }
  const urges=createTrainingUrges({db,one,run,transaction,read,write,actor,day,now,getLiveActor,isDeploymentDraining});
+ const coaching=createPupilTraining({db,one,run,transaction,read,write,actor,now,getLiveActor,isDeploymentDraining,
+  persist,addXp,levelNotifications,draw:drawPupilPrize,busy:(a,s)=>isFighting(a,s)||isOtherCombatBusy(a)});
  const sparring=createSparring({db,one,run,all,actor,read,project:getPublicKunta,day,now,uuid,persist,addXp,event});
  function getKuntaRecords(account,options){
   return transaction(()=>({records:sparring.records(actor(account),options),serverTime:now()}));
@@ -493,7 +496,9 @@ export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRe
   return transaction(()=>{
    const visit=sparring.get(actor(account),options);
    if(context?.sessionId)urges.offer(account,visit.venue,context);
-   return view(account,{visit});
+   const result=view(account,{visit});
+   if(context?.sessionId)coaching.offer(account,visit.venue,context,result);
+   return result;
   });
  }
  function idle(account){if(isKuntaBusy(account)||isOtherCombatBusy(account))fail(409,'KUNTA_BUSY','请先结束当前修炼或好友挑战');}
@@ -564,6 +569,7 @@ export function createKuntaStore({talent,dragonField,reservedHat=()=>false,canRe
  function kuntaAction(account,body,context){
   if(body?.action==='meditate')return meditation.act(account,body,context);
   if(body?.action==='urgeTraining')return urges.act(account,body,context);
+  if(body?.action==='coachPupil')return coaching.act(account,body,context);
   const allowed={sellAmber:['action','itemId','scene','server','requestId','expectedCount'],
    sellMaterial:['action','itemId','scene','server','requestId','expectedRevision'],
    repair:repairFields,

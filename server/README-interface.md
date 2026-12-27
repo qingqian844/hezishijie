@@ -2295,3 +2295,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 书屋的 `POST /api/story/action` 增加 `heroRules` 和 `claimHero`，征文投稿使用 hero 主题，复用投稿、列表、阅读、撤回操作。普通故事与征文分开显示。领取复核本人、作品、奖项、背包、寄售和原单。
 - 本机管理脚本 `scripts/review-studio.mjs` 提供 `hero-list` 查看已审未评的征文。`approve` 只通过审阅，`hero-merit` 和 `hero-grand` 分别选为优秀奖和一等奖，`reject` 退回。评奖只在本机脚本办理。
+
+### 训练徒弟（第 706 批）
+
+- `GET /api/kunta/sparring` 在本人道场同步时给出本场与最近一次带徒记录，正式徒弟才有对应的名额和本场回执。
+- `POST /api/kunta/action` 的 `coachPupil` 核对站点、训练场次、师徒关系及确认信息，一次写入师父所得、徒弟人气和回执。回信丢失后按原请求只读核对，换站后可重读当前场次。

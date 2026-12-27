@@ -1746,6 +1746,10 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       const kuntaRevision=path==='/api/kunta/action'&&!result.replayed?(result.kunta?.revision??result.kuntaUpdated?.revision):result.kuntaUpdated?.revision;
       const kuntaOwner=path==='/api/kunta/action'&&result.urge?.action==='urgeTraining'?result.urge.target:account;
       if(Number.isSafeInteger(kuntaRevision)&&onKunta)Promise.resolve().then(()=>onKunta(kuntaOwner,kuntaRevision)).catch(error=>console.error('Kunta notification failed:',error.message));
+      if(path==='/api/kunta/action'&&!result.replayed&&result.coach?.action==='coachPupil'&&onKunta){
+        const revision=result.kuntaUpdated?.pupilRevision;
+        if(Number.isSafeInteger(revision))Promise.resolve().then(()=>onKunta(result.coach.target,revision)).catch(error=>console.error('Kunta notification failed:',error.message));
+      }
       if(path==='/api/kunta/action'&&!result.replayed&&result.sparring?.titleWon){
         // Refresh the title in the pupil's dojo and the outgoing master's
         // row of pupils. No opponent/visitor information goes on the socket.
