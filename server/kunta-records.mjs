@@ -52,6 +52,12 @@ function history({all,one},viewer,direction,asked){
  const list=all(scope+`SELECT v.kind,v.at,v.sender=v.viewer AS sent,v.peer,v.winner,
    json_extract(u.profile,'$.name') AS name,json_extract(k.data,'$.totalXp') AS xp,
    CASE WHEN v.sender=v.viewer AND v.kind='dojo' THEN json_extract(v.detail,'$.xpAdded') END AS experience,
+   CASE WHEN v.sender=v.viewer AND v.kind='dojo'
+     AND json_type(v.detail,'$.id')='text' AND v.source<>''
+     AND json_extract(v.detail,'$.sports.source')=('spar:'||v.source)
+     AND json_extract(v.detail,'$.sports.kind')='rush' AND json_extract(v.detail,'$.sports.itemId')='60015'
+     AND json_type(v.detail,'$.xpAdded')='integer' AND json_type(v.detail,'$.sports.amount') IN ('integer','real')
+    THEN json_extract(v.detail,'$.sports.amount')*10 END AS wingTenths,
    CASE WHEN v.sender=v.viewer AND v.kind='dojo' THEN
     json_extract(v.detail,'$.ordersAdded')+coalesce(json_extract(p.payload,'$.ordersAdded'),0) END AS orders,
    CASE WHEN v.sender=v.viewer AND v.kind='dojo' THEN
@@ -69,7 +75,9 @@ function history({all,one},viewer,direction,asked){
   kind:r.kind,at:r.at,sent:!!r.sent,account:r.peer,name:r.name,level:kuntaGrowth(r.xp).level,
   outcome:r.winner===null?'draw':r.winner===viewer?'won':'lost',
   rewards:{xp:positive(r.experience),orders:positive(r.orders),coins:positive(r.coins),luck:positive(r.luck),
-   capsules:positive(r.luck)?1+r.doubled:0,hearts:positive(r.hearts),pieces:positive(r.pieces)}
+   capsules:positive(r.luck)?1+r.doubled:0,hearts:positive(r.hearts),pieces:positive(r.pieces),
+   // Read the individual receipt. XP alone cannot tell us whether this fight scored.
+   ...positive(r.wingTenths)&&r.wingTenths===r.experience&&{wingTenths:r.wingTenths}}
  }));
  return {direction,total,page,pages,rows};
 }

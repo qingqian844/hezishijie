@@ -959,6 +959,16 @@
   }
   for(const t of ['box:room-ready','box:profile'])window.addEventListener(t,dreamHere);
   function framePath(){return $('#game2 iframe')?.getAttribute('src');}
+  // 战绩通过 location.replace 在同一窗口拜访对手。iframe 的 src 仍是战绩入口。
+  function dojoWingReport(from){
+    if(/^canvas\/yinwei\/sparring\.html(?:\?(?:school=1|target=[1-9]\d{6}))?$/.test(from))return true;
+    if(from!=='canvas/yinwei/records.html')return false;
+    try{
+      const here=$('#game2 iframe')?.contentWindow?.location;
+      return here?.origin===location.origin&&here.pathname==='/legacy/canvas/yinwei/sparring.html'&&
+        !here.hash&&/^\?records=(?:history|levels|wins)&page=[1-9]\d{0,5}&direction=(?:all|sent|received)(?:&target=[1-9]\d{6})?$/.test(here.search);
+    }catch{return false;}
+  }
   function goJourney({destination:v,target,rule,carId,depth,eggId}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
     if(rule==='jurassic'){
@@ -1168,7 +1178,7 @@
       const from=framePath();
       const tower=/^canvas\/yinwei\/tower\.html\?target=(10[0-4]\d)$/.exec(from||'');
       if(tower?scene!=='tower'+(1+Math.floor((Number(tower[1])-1000)/5))+'F':
-         scene!=='meditationRoom'||from!=='canvas/yinwei/sparring.html')return;
+         scene!=='meditationRoom'||!dojoWingReport(from))return;
       closeFrame();return openSports('wings-rush');
     }
     if(rule==='bounty'){

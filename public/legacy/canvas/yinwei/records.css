@@ -47,6 +47,7 @@ time{grid-column:1/-1;font-size:14px;color:#86501f;font-variant-numeric:tabular-
  min-height:38px;padding-left:13px;color:#83420b;font-weight:700}
 .reward span{white-space:nowrap}
 .reward .xp,.reward .hearts{color:#aa2e18}
+.reward .wings{color:#075e78;font-variant-numeric:tabular-nums}
 .reward .orders,.reward .pieces{color:#116132}
 .reward .luck,.reward .capsules{color:#675295}
 .reward .none{color:#8a5a2c;font-weight:400}

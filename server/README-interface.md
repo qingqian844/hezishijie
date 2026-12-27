@@ -2278,3 +2278,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 食神奶奶宝典（第 701 批）
 
 - `GET /api/professions` 返回本人的 chefBook.completed。`POST /api/professions/action` 的 chefPractice 按 skill 核对完整 steps。洗碗按顺序，另外三项核对目标集合。每人每项一条，重练可查进度。沿用 `/api/medals` 和 `/api/medals/action`，按已记本领核实领章资格，旧职业课独立保留。
+
+### 隐卫冲冲冲的战绩回访（第 702 批）
+
+- 道场挑战记录里，发起人的 rewards.wingTenths 可选，单位为十分之一翼。仅在原挑战回执的记分来源、项目、物品和本场经验相符时读取。守方和旧记录保持原格式，不补账。

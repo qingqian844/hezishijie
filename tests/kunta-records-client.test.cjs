@@ -33,6 +33,33 @@ test('挑战记录只读个人回执，按北京时间显示，状态切换撤�
  e.emit('box:social',{type:'social-changed'});assert.equal(e.requests.length,2);
 });
 
+test('道场战绩按本次回执显示勇气之翼，五行可混排旧记录和联机奖励',async()=>{
+ const e=mock();
+ const rows=[119,56,3,100].map((xp,i)=>({...row(),account:String(2345678+i),outcome:i===1?'lost':'won',
+  rewards:{...rewards(),xp,wingTenths:xp}}));
+ rows.push({...row(),kind:'duel',sent:false,rewards:{...rewards(),xp:0,coins:0,orders:0,hearts:8}});
+ await answer(e,packet({total:5,rows}));
+ assert.deepEqual(e.all('.reward .wings').map(n=>n.textContent),
+  ['勇气之翼 +11.9','勇气之翼 +5.6','勇气之翼 +0.3','勇气之翼 +10']);
+ assert.match(e.app.textContent,/快乐之心 \+8/);
+ assert.equal(e.all('.visit').length,5);
+ pick(e,'刷新');await answer(e);
+ assert.doesNotMatch(e.app.textContent,/勇气之翼/);
+ assert.match(e.app.textContent,/经验 \+119/);
+ assert.equal(e.saveAccess,0);
+});
+
+test('战绩拒绝守方、联机和错配的翼数，重读正常记录后仍能拜访',async()=>{
+ for(const [wingTenths,patch] of [[119,{sent:false}],[119,{kind:'duel'}],[119,{outcome:'draw'}],
+    [null],['119'],[0],[-1],[11.9],[175],[120]]){
+  const e=mock();await answer(e,packet({rows:[{...row(),...patch,rewards:{...rewards(),wingTenths}}]}));
+  assert.match(e.app.textContent,/需要重新核对/);
+  assert.equal(e.all('article').length,0);
+  pick(e,'重新读取');await answer(e);pick(e,'去看看');
+  assert.equal(e.replacements.length,1);
+ }
+});
+
 test('回访第三页、向前、切榜、找本人、隐藏名次。迟到的旧页不抢当前标签',async()=>{
  const e=mock('?tab=history&page=3&direction=sent');
  await answer(e,packet({direction:'sent',page:3,pages:3,total:11}));

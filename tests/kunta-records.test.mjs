@@ -83,6 +83,7 @@ test('昆塔联机挑战按一对完成回执只计一场，个人奖励互不�
   assert.equal(row.rewards.capsules,duel.fortune.capsules??1);
   assert.equal(row.rewards.pieces,duel.mapDrop?.amount??0);
   assert.equal(row.rewards.hearts,duel.sports?.amount??0);
+  assert.equal(Object.hasOwn(row.rewards,'wingTenths'),false);
   assert.equal(row.rewards.xp,0);assert.equal(row.rewards.coins,0);
  }
  assert.equal(read(a,{tab:'wins'}).rows[0].wins,1);

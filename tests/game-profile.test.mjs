@@ -2144,6 +2144,35 @@ test('第五季 · 只接受对应塔层或道场的战报返回，核对所在�
  }
 });
 
+test('隐卫冲冲冲 · 师门、师徒名片和战绩回访的战报可回第五季，仍在战绩页时留在原处',async()=>{
+ const history='?records=history&page=3&direction=received&target=7002001';
+ const visit=(search,pathname='/legacy/canvas/yinwei/sparring.html',hash='')=>({search,pathname,hash});
+ for(const [page,location,ok] of [
+  ['sparring.html?school=1',null,true],['sparring.html?target=7002011',null,true],
+  ['records.html',visit(history),true],
+  ['records.html',visit('?records=levels&page=1&direction=all&target=7002012'),true],
+  ['records.html',visit('?records=wins&page=6&direction=sent'),true],
+  ['records.html',visit('','/legacy/canvas/yinwei/records.html'),false],
+  ['records.html',visit(history,'/legacy/canvas/yinwei/records.html'),false],
+  ['records.html',visit(history+'&page=2'),false],['records.html',visit(history.replace('page=3','page=0')),false],
+  ['records.html',visit(history.replace('received','friends')),false],['records.html',null,false],
+  ['sparring.html?school=2',null,false],['sparring.html?target=123',null,false],
+  ['sparring.html?target=7002001&school=1',null,false]
+ ]){
+  const {e,scope,send,frame}=sagaRoute('canvas/yinwei/'+page,'meditationRoom','wing-board');
+  if(location)frame.contentWindow.location={...location,origin:e.ctx.location.origin};
+  send('wings',{server:4});send('wings',{account:'7002999'});send('wings',{scene:'midao'});
+  assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+  send('wings');
+  if(!ok){assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);continue;}
+  assert.deepEqual(e.requests.map(r=>r.path),['/api/session'],page);
+  send('wings');assert.equal(e.requests.length,1);
+  e.requests[0].resolve({profile:{...scope.saved(),scene:'meditationRoom'}});await flush();
+  assert.equal(scope.frame()?.src,'canvas/sports/index.html?v=video-698#wings-rush');
+  send('wings');assert.equal(e.requests.length,1);
+ }
+});
+
 test('第五季闯关战报 · 从小屋和试炼场回到对应单项，不随当前场次跳转',async()=>{
  for(const room of ['spiritRoom','spriteTrial']){
   const e=setup({scene:room}),scope=yinweiScene(e,{ready:true});

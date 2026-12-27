@@ -61,7 +61,9 @@
    if(!history)return (row.rank===view.rank)===(row.account===account)&&(tab!=='wins'||natural(row.wins));
    return row.account!==account&&natural(row.at)&&row.at<8640000000000000&&['duel','dojo'].includes(row.kind)&&
     typeof row.sent==='boolean'&&(direction==='all'||row.sent===(direction==='sent'))&&Object.hasOwn(labels,row.outcome)&&
-    gifts.every(([field])=>natural(row.rewards?.[field]));
+    gifts.every(([field])=>natural(row.rewards?.[field]))&&
+    (!Object.hasOwn(row.rewards,'wingTenths')||row.kind==='dojo'&&row.sent&&row.outcome!=='draw'&&
+     row.rewards.xp>0&&row.rewards.wingTenths===row.rewards.xp);
   });
  }
  function header(){
@@ -96,6 +98,9 @@
   let count=0;
   for(const [field,title] of gifts)if(row.rewards[field]){
    reward.append(node('span',field,title+' +'+row.rewards[field]));count++;
+  }
+  if(row.rewards.wingTenths){
+   reward.append(node('span','wings','勇气之翼 +'+row.rewards.wingTenths/10));count++;
   }
   if(!count)reward.append(node('span','none',row.kind==='dojo'&&!row.sent?'守方不发奖励':'本场无奖励'));
   card.append(node('span','stamp '+row.outcome,labels[row.outcome]),person,reward,visit(row,row.sent?'去看看':'回访'));

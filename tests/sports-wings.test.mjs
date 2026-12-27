@@ -119,6 +119,65 @@ test('道场挑战 · 强敌败北仍按所得经验记分，低级对手、收�
  assert.deepEqual(raw().map(r=>[r.account,r.points]),[[account,56],[account,119]]);
 });
 
+test('冲冲冲战绩 · 逐战显示翼数，守方看不到，拾取、原单重放及换周读取不另记分',t=>{
+ const {a,account,store,rival,send,spar,xp,tick,week,at,raw,snapshot,score}=fixture(t);
+ a.visit('meditationRoom');
+ const strong=rival('石中剑',maxXp),weak=rival('春风侠客');
+ const first=spar(strong),loss=send(first);
+ assert.equal(loss.growth.sports.amount,5.6);
+ tick(2000);xp(5000);
+ const second=spar(weak),win=send(second);
+ assert.equal(win.growth.sports.amount,11.9);
+ assert.equal(win.growth.sports.total,17.5);
+ const history=(who=account,direction='sent')=>store.getKuntaRecords(who,{direction}).records;
+ const wings=()=>history().rows.map(r=>r.rewards.wingTenths);
+ assert.deepEqual(wings(),[119,56]);
+ for(const peer of [strong,weak]){
+  const {total,rows:[r]}=history(peer.account,'received');
+  assert.equal(total,1);assert.equal(r.sent,false);
+  assert.equal(Object.hasOwn(r.rewards,'wingTenths'),false);
+ }
+ tick(2000);
+ const collect={action:'sparCollect',requestId:randomUUID(),battleId:win.sparring.id,server:1,hits:[1,2]};
+ const picked=send(collect);
+ assert.deepEqual(send(collect).pickup,picked.pickup);
+ const page=history();
+ assert.deepEqual(wings(),[119,56]);
+ assert.equal(page.rows[0].rewards.coins,win.growth.worldCoins+picked.pickup.worldCoins);
+ assert.doesNotMatch(JSON.stringify(page),/sports|requestId|source|spar:/);
+ assert.equal(score().points,17.5);
+ at(week+SPORTS_WEEK);
+ const replay=send(first);
+ assert.equal(replay.replayed,true);assert.deepEqual(replay.growth,loss.growth);
+ assert.equal(score().points,0);assert.equal(raw().length,2);
+ const saved=snapshot();
+ assert.deepEqual(history(),page);assert.deepEqual(history(account,'all').rows,page.rows);
+ assert.deepEqual(snapshot(),saved);
+});
+
+test('冲冲冲战绩 · 只取本局实收，缺失或错配的旧回执保留其他奖励，满级只显示有分的一局',t=>{
+ const {a,db,account,store,rival,send,spar,xp,raw}=fixture(t);
+ a.visit('meditationRoom');xp(maxXp-3);
+ const peer=rival(),near=send(spar(peer)),capped=rival('松林兔');
+ assert.equal(near.growth.sports.amount,0.3);
+ assert.equal(send(spar(capped)).growth.xpAdded,0);
+ const rewards=p=>store.getKuntaRecords(account).records.rows.find(r=>r.account===p.account).rewards;
+ const {wingTenths,...base}=rewards(peer);
+ assert.equal(wingTenths,3);assert.equal(Object.hasOwn(rewards(capped),'wingTenths'),false);
+ const clause=" WHERE account=? AND source_kind='sparring' AND json_extract(payload,'$.id')=?";
+ const args=[account,near.sparring.id];
+ const original=JSON.parse(db.prepare('SELECT payload FROM kunta_events'+clause).get(...args).payload);
+ const write=db.prepare('UPDATE kunta_events SET payload=?'+clause);
+ const s=original.sports;
+ for(const sports of [undefined,null,{...s,itemId:'60012'},{...s,kind:'course'},{...s,source:'spar:other'},
+     {...s,amount:'0.3'},{...s,amount:0.31},{...s,amount:0.4}]){
+  write.run(JSON.stringify({...original,sports}),...args);
+  assert.deepEqual(rewards(peer),base);
+ }
+ write.run(JSON.stringify(original),...args);
+ assert.equal(rewards(peer).wingTenths,3);assert.equal(raw().length,1);
+});
+
 test('同一分榜 · 领取密使体验后闯塔翻倍，切磋和塔战的实得经验相加，等级封顶只算实际增加的零头',t=>{
  const {store,a,account,finish,score,send,state,rival,spar,xp,raw}=fixture(t);
  a.visit('4');const {day,slot,ticket}=store.getDreamTrial(account,a.context).trial;
