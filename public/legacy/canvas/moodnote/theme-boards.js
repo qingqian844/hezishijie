@@ -31,9 +31,19 @@ const label=r=>r.title+' · '+r.number+' 号';
 const period=v=>date(v.week)+' 至 '+date(v.week+6);
 function create({page,notice,profile,request,make,button,valid,back,stories}){
  const {account,scene,server}=profile();
- let open=true,serial=0,v=null,where=null,busy=false;
+ let open=true,serial=0,v=null,where=null,busy=false,child=null;
  const here=()=>open&&valid()&&profile()?.account===account&&profile()?.scene===scene&&profile()?.server===server;
- const close=()=>{serial++;open=false;v=where=null;};
+ const close=()=>{serial++;open=false;v=where=null;child?.close();child=null;};
+ function honors(leave){
+  if(!root.BoxThemeHonors||child)return;
+  serial++;
+  child=root.BoxThemeHonors.create({page,notice,profile,request,make,button,valid:here,
+   back:()=>{child=null;if(here())leave();}});
+  child.open();
+ }
+ function medal(foot,leave){
+  if(root.BoxThemeHonors)foot.append(btn('honors','十佳评选',()=>honors(leave),true));
+ }
  const exit=()=>{close();back();};
  const p=(s,style='atNote')=>make('p',style,s);
  const row=(style,...kids)=>{const el=make('div',style);el.append(...kids);return el;};
@@ -84,7 +94,7 @@ function create({page,notice,profile,request,make,button,valid,back,stories}){
    dates(foot,n=>read(board,1,n));
    if(v.page>1)foot.append(btn('prev','上一页',()=>read(board,v.page-1,v.week)));
    if(v.page<v.pages)foot.append(btn('next','下一页',()=>read(board,v.page+1,v.week)));
-   foot.append(btn('refresh','刷新',again));
+   foot.append(btn('refresh','刷新',again));medal(foot,again);
   });
  }
  function again(){
@@ -113,7 +123,7 @@ function create({page,notice,profile,request,make,button,valid,back,stories}){
     area.append(p(m.number+' 号　'+(chosen||'这一周还没有上榜'),'atCall'),
      p('截至该周已登明星榜 '+m.stars+' 次。只统计还能查看当周公开稿的推荐。','thTip'));
    }else area.append(p('还没有正在参加的主题号。','atCall'),p('从报名墙开通、报名，再发布主题推推。'));
-   dates(foot,n=>mine(n));foot.append(btn('refresh','刷新',()=>mine(v.week)));
+   dates(foot,n=>mine(n));foot.append(btn('refresh','刷新',()=>mine(v.week)));medal(foot,()=>mine(v.week));
   });
  }
  async function load(fields,next){

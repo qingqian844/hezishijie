@@ -1,0 +1,18 @@
+/* 十佳名单与荣誉卡片。 */
+#tuitui .honorDesk .thRail{background:repeating-linear-gradient(35deg,#ffe9cf14 0 7px,transparent 7px 15px),linear-gradient(#aa574d,#883d58)}
+#tuitui #honor-back{background:linear-gradient(#d3ffff,#86d2d4);color:#203e5b}
+.honorMark{display:block;font:56px/1 sans-serif;color:#ffd969;text-shadow:0 3px #a0542e,0 0 8px #fff5ba}
+#tuitui .thDesk .atFoot:has(#chart-honors){gap:6px}
+#tuitui .thDesk .atFoot:has(#chart-honors) button{padding-inline:9px;font-size:16px}
+#tuitui #chart-honors{color:#6a2921;background:linear-gradient(#fff5a8,#f2b259)}
+#tuitui .honorDesk .honorRow{display:grid;grid-template-columns:34px minmax(0,1fr) 74px 94px;align-items:center;gap:9px;
+ min-height:50px;border:2px solid #d99363;background:linear-gradient(#fffbef,#ffe4a8);
+ color:#6b3441;text-align:left;border-radius:14px;box-shadow:0 3px #ae6352;padding:6px 10px}
+.honorRow b,.honorRow span,.honorRow em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.honorRow span{font-size:16px;text-align:center;color:#50406a}
+.honorRow em{text-align:right;font-style:normal;color:#7d4262}
+#tuitui .honorDesk .honorRow:focus-visible,#tuitui .honorDesk .honorRow:hover{background:#e4fff6}
+#tuitui .honorDesk .atFoot button{padding-inline:10px}
+#tuitui .honorDesk .postPaper{max-height:136px}
+.honorRow i{font:26px/1 sans-serif;text-align:center;color:#aa4a23}
+#tuitui .honorDesk .honorStat{margin:1px 0;text-align:center;font-size:18px;font-weight:700;color:#7d3853}

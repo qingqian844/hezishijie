@@ -2057,3 +2057,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/tuitui/theme-boards/action` 只读。传 owner、scene、server、board（star 或 popular）、week 和 action。read 传 page，从 1 起每页四个主题号。week 为 null 时看本周。visit 传主题号 channel 和明确的周四日序，再核对当前可见性和当周原稿状态。
 - chart 返回所看周、当前周、最早可见周和本人上榜情况。公开记录包含主题号、笔名、当周公开稿数、转发数和当前盒粉数。详情只读当周仍公开的最近一篇，登明星榜次数截至所查周。先过滤屏蔽、停办和没有当周公开稿的主题号，再计数、排序和分页。
 - theme_boards 按 week、board、channel 唯一，记录入选时间，不复制原稿。本机用 `node scripts/review-theme-boards.mjs <本机存档> list` 查看本周可选主题编号。用 `preview <主题编号> <站点外新文件.txt>` 查看主题和最近十条当周公开作品，用 `star <主题编号>` 或 `popular <主题编号>` 确认选中。
+
+### 十佳主题推推（第 655 批）
+
+- `POST /api/tuitui/theme-honors/action` 只读。传 owner、scene、server 和 issue。read 另传 page，issue 为 null 时读当前期。每页至多四个主题，展示前过滤、按主题编号升序。visit 传主题号 channel 和明确的期初日序，重查主题状态、双向屏蔽和公开稿。
+- honors 返回当前期、所选期、最早可见期及主盒号信息。mine 为仍在办的本人主题和当前统计，honor 为主盒号入选时的主题编号、日期和统计，recent 为最近一次入选的期初。详情仅含公开主题资料、入选时统计及一条仍可阅读的推推。theme_honors 按期次与主号、期次与主题号分别唯一。
+- 在本机用 `node scripts/review-theme-honors.mjs <本机存档> list [期初日期]` 核对候选编号和各项统计。日期用 YYYY-MM-DD。以 `preview <期初日期> <主题编号> <站点外新文件.txt>` 审阅该期公开稿。征稿结束后用 `select <期初日期> <主题编号>` 登记入选，不自动评分或发物品。
