@@ -2,6 +2,7 @@
  * are absent. Timing, targets and reward counts are local play rules. */
 import {randomInt,randomUUID} from 'node:crypto';
 import {receiveMaterial} from './island-inventory.mjs';
+import {createOasisFinds} from './oasis-finds.mjs';
 import {ApiError} from './auth.mjs';
 
 const rejects=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -243,5 +244,6 @@ export function createOasisStore({sagaRound,db,one,run,now,transaction,requirePr
       run('DELETE FROM oasis_wind WHERE account=?',p.account);
     }
   }
-  return {oasisAction,getOasis:(a,c)=>report(here(a,c),now()),onOasisScopeChanged};
+  const finds=createOasisFinds({db,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining,loot,ordinary});
+  return {...finds,oasisAction,getOasis:(a,c)=>report(here(a,c),now()),onOasisScopeChanged};
 }

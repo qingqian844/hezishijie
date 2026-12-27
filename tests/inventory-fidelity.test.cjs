@@ -278,7 +278,7 @@ test('七种绿洲旧货位于普通道具页，背包保留数量、独立图�
   const positions=slots.map(slot=>{
     const image=slot.children[0].children[0].style;
     assert.match(image.backgroundImage,/oasis-finds\.svg/);
-    assert.match(slot.children[2].children[1].textContent,/七大大.*12 盒币/);
+    assert.match(slot.children[2].children[1].textContent,/绿洲拾取或打风沙怪.*七大大.*12 盒币/);
     return image.backgroundPosition;
   });
   assert.equal(new Set(positions).size,7);

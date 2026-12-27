@@ -1,0 +1,86 @@
+/* 1024 × 630 地图坐标。每件 62 像素触区，入口与镜门、风沙怪和 MOMO 分开。 */
+#oasisFinds,#oasisFindsLayer{
+ position:absolute;inset:0;font:17px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;
+ width:1024px;height:630px;color:#593914;user-select:none}
+:is(#oasisFinds,#oasisFindsLayer) *{box-sizing:border-box}
+:is(#oasisFinds,#oasisFindsLayer) button{
+ appearance:none;cursor:pointer;touch-action:manipulation;font:inherit;
+ padding:0;color:inherit;border:0;margin:0;background:none}
+:is(#oasisFinds,#oasisFindsLayer) button:hover:enabled{filter:brightness(1.08)}
+:is(#oasisFinds,#oasisFindsLayer) button:active:enabled{transform:translateY(2px)}
+:is(#oasisFinds,#oasisFindsLayer) button:focus-visible{outline:3px solid #0c629d;outline-offset:3px}
+#oasisFinds{z-index:183;pointer-events:none}
+#oasisFinds button{pointer-events:auto}
+#oasisFinds .find-info{
+ position:absolute;top:138px;left:195px;min-width:174px;height:53px;padding:0 12px 0 32px;
+ font-size:19px;font-weight:800;letter-spacing:1px;color:#fff4c0;border-radius:12px;border:3px solid #603716;
+ background:linear-gradient(#639e56,#237351);box-shadow:inset 0 0 0 2px #fadb87,0 4px #6c3c22,0 7px 4px #37221558}
+#oasisFinds .find-info:before{
+ content:"";position:absolute;left:10px;top:12px;width:15px;height:21px;
+ background:linear-gradient(130deg,#c8e848 47%,#437832 48% 55%,#a6d344 56%);border:1px solid #325621;
+ border-radius:89% 4% 90% 18%;transform:rotate(9deg)}
+#oasisFinds .find-spot{position:absolute;width:62px;height:62px;border-radius:50%;display:grid;place-items:center}
+#oasisFinds .find-spot:before{
+ position:absolute;content:"";width:55px;height:20px;left:4px;bottom:2px;
+ background:#fff19e87;border:2px dashed #fff9bd;border-radius:50%;box-shadow:0 3px 4px #4a261e55}
+#oasisFinds .find-spot:after{
+ content:"";position:absolute;top:0;right:0;width:15px;height:17px;
+ clip-path:polygon(50% 0,63% 36%,100% 50%,63% 65%,50% 100%,37% 65%,0 50%,37% 36%);
+ background:#fffed1;pointer-events:none}
+:is(#oasisFinds,#oasisFindsLayer) .find-picture{
+ display:block;width:60px;height:60px;position:relative;pointer-events:none;
+ background-image:url('UI/item/oasis-finds.svg');background-repeat:no-repeat;background-size:400% 200%;
+ filter:drop-shadow(0 2px 0 #fff3b8) drop-shadow(0 2px 2px #4b27196e)}
+#oasisFinds .find-spot:is(:hover,:focus-visible) .find-picture{transform:translateY(-4px)}
+#oasisFinds .find-notice{
+ position:absolute;left:50%;top:521px;transform:translateX(-50%);border:2px solid #925726;border-radius:16px;
+ padding:4px 16px;font-weight:700;font-size:16px;background:#fff6bf;color:#5e3b0f;box-shadow:0 3px 4px #63392338}
+#oasisFinds .find-notice[hidden]{display:none}
+#oasisFindsLayer{z-index:980;display:grid;place-items:center;background:#2d231955}
+#oasisFindsLayer :is(p,h2,h3){margin:0}
+#oasisFindsLayer .find-dialog{
+ display:flex;flex-direction:column;align-items:stretch;gap:13px;overflow:auto;overscroll-behavior:contain;
+ width:674px;max-height:588px;text-align:center;outline:none;padding:0 22px 21px;
+ border:5px solid #76431e;border-radius:27px;
+ background:repeating-linear-gradient(30deg,#fbc3650c 2px 4px,transparent 4px 10px),linear-gradient(#fff9d8,#ffe8ac);
+ box-shadow:inset 0 0 0 3px #fff7c8,0 6px #573315,0 11px 18px #2c260e78}
+#oasisFindsLayer header{
+ display:grid;grid-template-columns:50px 1fr 50px;align-items:center;min-height:63px;margin:0 -22px;
+ padding:0 12px;border-bottom:3px solid #a97530;background:linear-gradient(#4d995d,#196453);color:#fff4be}
+#oasisFindsLayer h2{grid-column:2;font-size:25px;letter-spacing:2px;text-shadow:0 2px #234c39}
+#oasisFindsLayer .find-close{
+ width:44px;height:44px;border-radius:50%;line-height:36px;font-size:33px;font-weight:700;
+ color:white;background:linear-gradient(#e68d41,#b14926);border:2px solid #ffdf92;box-shadow:0 2px #4e3526}
+#oasisFindsLayer .find-close:focus-visible{outline-color:#fff6b6}
+#oasisFindsLayer .find-note{font-size:16px;line-height:24px}
+#oasisFindsLayer .find-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+#oasisFindsLayer .find-row{
+ display:grid;grid-template-columns:64px 1fr 78px;grid-template-rows:1fr 1fr;align-items:center;
+ gap:0 7px;text-align:left;border-radius:15px;background:#fffdf1;border:2px solid #bb823c;
+ height:76px;padding:4px 9px;box-shadow:0 3px #ae7530}
+#oasisFindsLayer .find-row .find-picture{grid-row:1 / -1}
+#oasisFindsLayer .find-row b{align-self:end;font-size:18px}
+#oasisFindsLayer .find-row span{font-size:15px;align-self:start}
+#oasisFindsLayer .find-row strong{
+ grid-column:3;grid-row:1 / -1;border-radius:14px;padding:7px 0;
+ background:#2b7a54;color:#fff8d4;text-align:center;font-size:16px}
+#oasisFindsLayer .find-row[data-picked=true]{background:#fff7d5}
+#oasisFindsLayer .find-row[data-picked=true] strong{color:#77410e;background:#ffdf8e}
+#oasisFindsLayer .find-piece{
+ display:grid;align-items:center;grid-template-columns:123px 1fr;gap:18px;
+ text-align:left;padding:14px 35px;border:2px solid #cf9958;border-radius:18px;
+ background:radial-gradient(circle at 99px 74px,#ffe892 52px,#fff2c1 53px 58px,transparent 59px),#fffcef}
+#oasisFindsLayer .find-piece .find-picture{width:120px;height:120px}
+#oasisFindsLayer h3{font-size:25px;letter-spacing:1px}
+#oasisFindsLayer .find-piece b{display:block;font-size:19px;margin:5px 0;color:#196046}
+#oasisFindsLayer .find-piece span{font-size:16px}
+#oasisFindsLayer .find-actions{display:flex;gap:19px;justify-content:center;padding-top:1px}
+#oasisFindsLayer .find-actions button{
+ min-height:48px;min-width:134px;border-radius:16px;border:2px solid #915827;padding:4px 14px;font-weight:800;
+ background:linear-gradient(#fff9e1,#ffda82);box-shadow:inset 0 0 0 2px #fff0b1,0 3px #95512b}
+#oasisFindsLayer .find-actions .main{
+ color:#fff7d4;background:linear-gradient(#408e50,#17614e);border-color:#1a5136;box-shadow:inset 0 1px #9dbf6d,0 3px #26522c}
+@media(prefers-reduced-motion:reduce){
+ #oasisFinds .find-spot:is(:hover,:focus-visible) .find-picture,
+ :is(#oasisFinds,#oasisFindsLayer) button:active:enabled{transform:none}
+}

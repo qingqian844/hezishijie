@@ -222,7 +222,7 @@
     if(!keep)selected.clear();
     const stock=state.stock.filter(row=>row.count>0),limit=state.rules.maxSale;
     if(!stock.length){
-      intro(trader,'收旧货咯！','背包里还没有可回收的旧货。到绿洲打败风沙怪，把捡到的旧货拿到这里来吧！');
+      intro(trader,'收旧货咯！','到绿洲走近旧货，确认拾取。也能打败风沙怪找旧货。捡到后再来找我吧！');
       status('可乐铝罐、长征水壶、沙车飞轮……每件换 12 盒币。');
       action(actions,'回火焰山',exit);return;
     }

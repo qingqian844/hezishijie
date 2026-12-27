@@ -82,6 +82,7 @@ test('七大大的旧货清单、减件、二次确认、延迟和重试均不�
   await e.reply({stock:[],sale:{count:3,coins:34},profile:{...e.data.profile,revision:6,coins:84},replayed:true});
   assert.equal(e.adopted.at(-1).coins,84);assert.match(e.byId('title').textContent,/成功/);
   e.btn('继续挑选').click();assert.equal(e.btn('卖旧货'),undefined);
+  assert.match(e.byId('board').children[0].children[1].children[1].textContent,/绿洲走近旧货.*确认拾取.*打败风沙怪/);
 });
 
 test('绿洲 · 算术战按键、触摸、无输入、撤位、重试和结算，不能重复出招',async()=>{

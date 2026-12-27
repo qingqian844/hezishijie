@@ -1032,7 +1032,7 @@
         else if(source==='track-rental-v1'&&/^1018[6-8]$/.test(id))item.knight=true;
         if(item.racer||item.officer||item.memory||item.whisper||item.knight||source==='quay-rental-v1')item.rentedUntil=value[3];
       }
-      if(kind==='items'&&/^120(?:4[5-9]|5[01])$/.test(id))item.description='绿洲打风沙怪获得，可卖给火焰山的七大大（每件 12 盒币）。';
+      if(kind==='items'&&/^120(?:4[5-9]|5[01])$/.test(id))item.description='在绿洲拾取或打风沙怪获得。可卖给火焰山的七大大，每件 12 盒币。';
       if(kind==='items'&&/^1600[6-9]$/.test(id))item.description='在游戏大棚的抓娃娃机获得。可以拿到跳蚤市场摆摊。';
       if(kind==='items'&&fieldNotes.has(id))item.description=fieldNotes.get(id);
       if(kind==='items'&&islandNotes.has(id))item.description=islandNotes.get(id);
