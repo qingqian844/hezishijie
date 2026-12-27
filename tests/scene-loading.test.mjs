@@ -942,6 +942,15 @@ test('首次进农场才按顺序装入工具和田地；背包种子提前可�
   assert.match(tags[13].src,/farm-neighbors/);tags[13].onerror();
   await Promise.all([assert.rejects(first,/邻居/),assert.rejects(same,/邻居/)]);
   const again=neighbors();run(tags[14]);await again;await neighbors();assert.equal(tags.length,15);
+  const basket=w.BoxSceneLoading.preparePumpkinBasket;
+  assert.ok(!gameEntry.some(p=>p.includes('local-farm-pumpkin.js')));
+  assert.ok(game.includes('/legacy/canvas/east-seeds/basket.svg'));
+  assert.equal(w.createPumpkinBasket,undefined);
+  const pending=basket(),sameBasket=basket();assert.equal(tags.length,16);
+  assert.match(tags[15].src,/local-farm-pumpkin\.js/);tags[15].onerror();
+  await Promise.all([assert.rejects(pending,/南瓜篮/),assert.rejects(sameBasket,/南瓜篮/)]);
+  const reload=basket();run(tags[16]);await reload;await basket();
+  assert.equal(tags.length,17);assert.equal(typeof w.createPumpkinBasket,'function');
 });
 
 test('车库脚本按需加载 · 背包只取赛车手册，切场合并请求，失败可重试，预取不自动读车',async()=>{

@@ -821,6 +821,26 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-perch-actions{display:flex;justify-content:center;gap:15px;margin-bottom:14px}
 
 .farm-prince-hat{display:block;width:74px;height:65px;background:url('assets/wear/video/10245.svg') 0 center/500% 100% no-repeat;filter:drop-shadow(0 2px 1px #60381480)}
+/* 送货热区下沿 495，底栏起点 555，研究所左沿 171。复用本机种子篮。 */
+.farm-pumpkin-entry{left:16px;top:498px;width:144px;height:54px;display:flex;align-items:center;justify-content:center}
+#farmLayer .farm-pumpkin-entry:focus-visible{outline-offset:0}
+.farm-pumpkin-entry i{position:relative;width:58px;height:50px;z-index:1;background:url('canvas/east-seeds/basket.svg') center/contain no-repeat;filter:drop-shadow(0 2px 1px #593216a8)}
+.farm-pumpkin-entry span{padding:1px 12px 1px 19px;margin-left:-9px;color:#fffbd2;font-weight:900;font-size:16px;line-height:20px;white-space:nowrap;text-shadow:0 1px #82350d;border-radius:12px 21px 21px 12px;border:2px solid #fff7bc;background:linear-gradient(#e08424,#a8410a);box-shadow:0 2px #692f0b}
+.farm-pumpkin-entry small{display:block;color:#fff6ac;font-size:13px;line-height:17px}
+.farm-pumpkin.farm-dialog{width:514px;min-height:340px;padding:15px 26px 18px;background:linear-gradient(#ffaf4b,#ffdf89 55px,#fff4cd 111px,#ffebaf)}
+.farm-pumpkin .farm-dialog-title{margin-bottom:3px}
+.farm-pumpkin .farm-close{background-color:#fff4c2;border-radius:50%}
+.pumpkin-season{margin:0 0 15px;font-size:15px;font-weight:bold}
+.pumpkin-days{display:flex;align-items:center;justify-content:space-between;line-height:26px;font-size:15px;color:#753500}
+.pumpkin-card{display:flex;justify-content:center;align-items:center;gap:21px;padding:8px 10px;border:2px solid #c98027;border-radius:18px;background:#fff9e0;box-shadow:inset 0 3px #ffecad;text-align:left;font-weight:bold}
+.farm-pumpkin .pumpkin-card .farm-seed-picture{position:static;display:block;width:80px;height:82px;background-repeat:no-repeat;filter:drop-shadow(0 2px 1px #63310f4d)}
+.pumpkin-card strong{display:block;color:#a73c09;font-size:20px;line-height:29px}
+.pumpkin-card div span{display:block;line-height:24px;font-size:15px}
+.pumpkin-hint{margin:10px 0 7px;line-height:24px;font-size:16px;font-weight:bold}
+.pumpkin-actions{display:flex;align-items:center;justify-content:center;gap:12px}
+.pumpkin-actions button{font-size:17px;min-width:132px;height:50px;border-radius:25px;font-weight:bold}
+.pumpkin-actions .farm-confirm{background:linear-gradient(#edffab,#92ca42);border-color:#6b8b25;box-shadow:inset 0 2px #fff,0 2px #637b23;color:#335014!important}
+.pumpkin-rules{display:block;margin:12px auto 0;line-height:20px;font-size:14px;text-align:left;color:#744510}
 .farm-prince-entry{display:flex;flex-direction:column;align-items:center;justify-content:center;left:88px;top:69px;width:104px;height:80px;color:#fff9c8;font-weight:bold}
 .farm-prince-entry .farm-prince-hat{width:62px;height:55px}
 .farm-prince-entry span{color:#fffbd1;text-shadow:0 1px #682d07;font-size:15px;line-height:21px;border-radius:11px;background:linear-gradient(#89813f,#6d4519);border:2px solid #fff4bf;box-shadow:0 2px 2px #452b1b70;padding:0 7px;margin-top:-5px}

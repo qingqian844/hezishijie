@@ -2110,3 +2110,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/tuitui/skills/action` 读页传 action 为 read、period 和 page。写入时传 action、owner、scene、server、version、period、ticket、requestId 和 confirmed 为 true。post 另传 element、name、detail 和 publish 为 true，withdraw 另传稿号 id，claim 无需传金额。写入与收据同一事务。丢失回信时沿用原请求，按最新状态核对结果。
 - 本机离线工具 `node scripts/review-skill-topic.mjs <本机存档路径> <命令> [参数]`。periods 查看期号，list 列待评稿。preview 稿号 新文件.txt 写入站点以外的新文件，逐篇核对系别、内容和重复情况，再用 approve 稿号 或 reject 稿号。未审稿勿分享。
 - 截稿且评完后，board 期号 列匿名稿号和作者编号。封榜用 `seal 期号 digest single或stack [并列作者编号...]`。照本次 board 中的 digest，按 needed 从 candidates 指定人选，single 表示前三只领 5000，stack 表示两项共 5300。榜单变化需重新复核，封榜后不可改选。
+
+### 农场南瓜篮（第 664 批）
+
+- `GET /api/farm` 在本人自己的农场下发 farm.pumpkinBasket，日期 day 为北京自然日序号，nextAt 为下一次换日毫秒时间。startDay、lastDay 为空表示未领取。count 表示成功领取天数，quantity 为当日赠送数量，能否领取看 canClaim。
+- `POST /api/farm/action` 传 action 为 pumpkinSeeds、owner、server、day、seedId、quantity、offerVersion、confirmed 为 true 和新 requestId。确认时重新核对房间、日期、种子和数量。种子入仓与 farm_receipts 回执一起提交，仓库满或存档失败不占资格。
+- 原角色在原站的自家农场，重发同一请求可跨日、跨期核对。pumpkinGift 保存当时的数量、入仓前后库存和记录日期，farm 以当前仓库为准。重登可从当前领取状态查看今天是否已领。
