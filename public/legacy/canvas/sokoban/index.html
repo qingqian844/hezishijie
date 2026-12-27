@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <script src="/legacy/local-audio.js"></script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; form-action 'none'">
 <meta charset="UTF-8">
 <script src="../../script/lib/sweetalert.js"></script>
-<link rel="stylesheet" href="./UI.css">
+<link rel="stylesheet" href="./UI.css?v=video-694">
 </head>
 	<body>
 		<div id="help">
 			<div id="coverContainer">
-				<div id="startBtn" onclick="gameStart()"></div>
+				<button type="button" id="startBtn" aria-label="开始推箱子" onclick="gameStart()"></button>
 			</div>
 		</div>
 		<div id="test"></div>
@@ -23,14 +23,21 @@
 			<div id="chooseLevelPanel"></div>
 			<div id="controlPanel">
 				<input class="list" type="button" id="preStepBtn" disabled value="上一步" onClick="PreStep()">
-				<input class="list" type="button" value="继续闯关" onClick="ChooseLevel(solvedLevel+1)">
+				<input class="list" type="button" id="continueBtn" value="继续闯关" onClick="ChooseLevel(resumeLevel())">
 				<input class="list" type="button" id="preBtn" value="上一关" onClick="ChooseLevel(iCurlevel-1)">
 				<input class="list" type="button" id="nextBtn" value="下一关" onClick="ChooseLevel(iCurlevel+1)">
+			</div>
+			<div id="movePad" role="group" aria-label="移动小盒子" hidden>
+				<span>点一下，走一步</span>
+				<button type="button" data-move="up" aria-label="向上"></button>
+				<button type="button" data-move="left" aria-label="向左"></button>
+				<button type="button" data-move="down" aria-label="向下"></button>
+				<button type="button" data-move="right" aria-label="向右"></button>
 			</div>
 			<div id="restart" onClick="ChooseLevel(iCurlevel)"></div>
 		</div>
 
 		<script src="js/mapdata100.js"></script>
-		<script src="js/game.js" ></script>
+		<script src="js/game.js?v=video-694"></script>
 	</body>	
 </html>

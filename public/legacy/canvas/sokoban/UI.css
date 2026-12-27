@@ -32,7 +32,7 @@ input[type='button']{
     border:none;
     background-color: rgba(250, 244, 222, 1);
     padding: 14px;
-    width: 120px;
+    width: 100%;
     margin-bottom: 10px;
     font-family: '幼圆';
 }
@@ -117,9 +117,86 @@ input:disabled{
 }
 #controlPanel{
     position: absolute;
-    right: 70px;
-    bottom: 50px;
-    width: 120px;
+    right: 16px;
+    max-width: 244px;
+    top: 196px;
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 16px 12px;
+    width: 100%;
+}
+/* Match the four arrow keys pictured on the cover. The board stays at 480 × 480. */
+#startBtn{
+    appearance:none;
+    border:0;
+    background-color:transparent;
+}
+#startBtn,#movePad button,#controlPanel input,.levelBtn,#restart{
+    touch-action:manipulation;
+    -webkit-touch-callout:none;
+    cursor:pointer;
+}
+#controlPanel input{
+    box-sizing:border-box;
+    height:58px;
+    margin:0;
+    font-size:19px;
+    color:#714019;
+    box-shadow:0 4px 0 #398e86;
+}
+#controlPanel input:disabled{cursor:default}
+#movePad:not([hidden]){
+    position:absolute;
+    right:8px;
+    bottom:46px;
+    display:grid;
+    grid-template-columns:repeat(3,85px);
+    gap:12px 4px;
+    text-align:center;
+}
+#movePad span{
+    grid-column:1/-1;
+    justify-self:center;
+    font:bold 17px/30px "Microsoft YaHei",sans-serif;
+    padding:0 18px;
+    color:#165954;
+    background:#ebfff7;
+    border-radius:22px;
+}
+#movePad button{
+    width:85px;
+    height:85px;
+    box-sizing:border-box;
+    display:grid;
+    place-items:center;
+    appearance:none;
+    border:3px solid #734217;
+    border-radius:19px;
+    color:#734217;
+    background:linear-gradient(white,#fcf3d7);
+    box-shadow:0 5px 0 #206c68,inset 0 -7px 0 #acd9d9;
+}
+#movePad button::after{
+    content:"";
+    width:42px;
+    height:42px;
+    margin-bottom:5px;
+    background:currentColor;
+    clip-path:polygon(50% 0,100% 51%,73% 51%,73% 100%,27% 100%,27% 51%,0 51%);
+    transform:rotate(var(--angle,0deg));
+}
+#movePad [data-move="up"]{grid-column:2}
+#movePad [data-move="left"]{grid-column:1;--angle:-90deg}
+#movePad [data-move="down"]{--angle:180deg}
+#movePad [data-move="right"]{--angle:90deg}
+#movePad button:active{
+    transform:translateY(4px);
+    background:#ffdf69;
+    box-shadow:0 1px 0 #206c68,inset 0 -4px 0 #eda837;
+}
+#movePad button:focus-visible,#startBtn:focus-visible{
+    outline:3px solid #165954;
+    outline-offset:1px;
 }
 #cheerUp{
     position: absolute;

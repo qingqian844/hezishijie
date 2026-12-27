@@ -3,6 +3,7 @@ var msg = document.getElementById("msg");
 var cxt = can.getContext("2d");
 var w = 30,h = 30;
 var curMap;//当前的显示地图
+let lastBoardCleared = false;
 let preMaps = []; // 先前有效步骤的地图状态，最多保存10步
 var curLevel;//当前等级的初始地图
 var iCurlevel = 1;//关卡数
@@ -12,10 +13,26 @@ let levelChanging = null; // 是否在播放重新开始动画中
 let preStepBtn = document.querySelector("#preStepBtn");
 let preBtn = document.querySelector("#preBtn");
 let nextBtn = document.querySelector("#nextBtn");
-if (!localStorage.solvedLevel) {
-	localStorage.setItem("solvedLevel", 0);
+// 载入失败仍可在本局继续。遇到未知格式先保留原值。
+function readBest() {
+    const raw = localStorage.getItem("solvedLevel");
+    if (raw === null) return null;
+    const level = Number(raw);
+    return /^\d+$/.test(raw) && Number.isSafeInteger(level) && level < levels.length ? level : -1;
 }
-solvedLevel = Number(localStorage.getItem("solvedLevel"));
+function keepBest() {
+    try {
+        const saved = readBest();
+        if (saved === -1) return false;
+        if (saved === null || solvedLevel > saved) localStorage.setItem("solvedLevel", solvedLevel);
+        else solvedLevel = saved;
+        return true;
+    } catch {
+        return false;
+    }
+}
+solvedLevel = 0;
+keepBest();
 //预加载所有图片
 function imgPreload(srcs,callback){
     var count = 0,imgNum = 0,images = {};
@@ -74,7 +91,17 @@ function init(){
         chooseLevelPanel.appendChild(levelBtn);
     }
 }
+// Native clicks cover taps, mouse and keyboard activation without a second touch handler.
+const movePad = document.getElementById("movePad");
+for (const button of movePad.querySelectorAll("button")) {
+    button.addEventListener("click", () => go(button.dataset.move));
+    button.addEventListener("keydown", event => {
+        if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+    });
+}
 function gameStart(){
+    if (!movePad.hidden) return;
+    movePad.hidden = false;
     document.body.addEventListener("keydown", doKeyDown);
     let cover=document.querySelector('#coverContainer');
     let mapCanvas=document.querySelector('#canvas');
@@ -120,7 +147,12 @@ function DrawMap(level){
     }
 }
 //初始化游戏等级
+function resumeLevel(){
+    return Math.min(solvedLevel + 1, levels.length - 1);
+}
 function initLevel(){
+    lastBoardCleared = false;
+    document.getElementById("continueBtn").disabled = iCurlevel === resumeLevel();
 	if (iCurlevel <= 1) {
 		preBtn.disabled = true;
 	} else {
@@ -137,14 +169,21 @@ function initLevel(){
 }
 //选关
 function ChooseLevel(level){
+    if (!curMap) return;
 	if (level > 12 && level > solvedLevel + 1) level = solvedLevel + 1;
 	
 	if (level > levels.length-1) level = levels.length-1;
 	else if (level < 1) level = 1;
 	
+    if (iCurlevel !== level && restarting) {
+        clearTimeout(restarting);
+        restarting = null;
+        document.getElementById("restart").style.animationName = 'none';
+    }
 	if (iCurlevel === level) { // 重新开始本关
 		if (restarting) {
 			swal("已经重新开始了，不需要再操作。");
+			return;
 		} else {
 			let restartBtn = document.querySelector('#restart');
 			restartBtn.style.animationName='push';
@@ -171,6 +210,8 @@ function PreStep() {
 }
 //小人移动
 function go(dir){
+    // ChooseLevel draws the next board underneath the completion dialog.
+    if (movePad.hidden || !curMap || lastBoardCleared || document.hidden || levelChanging || swal.getState().isOpen) return;
     var p1,p2;
     switch (dir)
     {
@@ -200,11 +241,12 @@ function go(dir){
 		//如果移动完成了进入下一关
 		if (checkFinish())
 		{
-			swal("系统提示","恭喜过关！IQ+1");
-			if(iCurlevel > solvedLevel){
-				solvedLevel = iCurlevel;
-				localStorage.setItem("solvedLevel", solvedLevel);
-			}
+			const last = iCurlevel === levels.length - 1;
+            solvedLevel = Math.max(solvedLevel,iCurlevel);
+            const saved = keepBest();
+            const end = last ? "\n已完成最后一关。点右上角可重玩本关。" : "";
+            const note = saved ? "" : "\n新进度只在本次打开游戏时有效。";
+            swal("系统提示","恭喜过关！IQ+1" + end + note);
             // 通关动画
             let cheerUp = document.querySelector('#cheerUp');
 			cheerUp.style.animationName='pull';
@@ -212,7 +254,14 @@ function go(dir){
 				cheerUp.style.animationName='none';
 				levelChanging = null;
 			}, 800);
-			ChooseLevel(iCurlevel+1);
+			if (last) {
+                // 末关保留推完的棋盘，避免自动重开或移动后再报过关。
+                lastBoardCleared = true;
+                preMaps = [];
+                preStepBtn.disabled = true;
+            } else {
+                ChooseLevel(iCurlevel+1);
+            }
 		}
     }
 }
