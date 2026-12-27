@@ -64,8 +64,8 @@ test('邮局读取本地原片的拖放结果，跨关累计，结束只记一�
   assert.equal(claims.length,0);trace('game start');drop(1,1);drop(2,1);drop(100,2);
   trace('2');trace('game start');trace('next level');drop(5,5);drop(5,4);
   window.open('https://example.invalid/105');trace('game over');trace('game over');await tick();
-  assert.deepEqual(claims,[[3,'mailhelper']]);assert.match(notices.at(-1),/3 件.*任务已更新/);
-  trace('game start');drop(2,2);trace('game over');await tick();assert.equal(notices.at(-1),'未保存');
+  assert.deepEqual(claims,[[3,'mailhelper']]);assert.match(notices.at(-1),/^第 2 局 · 正确分拣 3 件。任务已更新/);
+  trace('game start');drop(2,2);trace('game over');await tick();assert.equal(notices.at(-1),'第 3 局 · 未保存');
   const html=read('canvas/swf/index.html');
   assert.match(html,/allowScriptAccess:false/);assert.match(html,/name==='mailhelper'.*BoxMailRound\.bind/);
 });

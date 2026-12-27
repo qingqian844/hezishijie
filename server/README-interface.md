@@ -2163,3 +2163,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/jump-rope` 在湿地读取本人背包、已有跳绳、借据和本次确认票。打开、刷新和取消均不借绳。
 - `POST /api/jump-rope/action` 按 borrow 或 return 提交 action、scene、server、ticket、loanId、requestId 和 confirmed。借绳出具借据，归还时须与借据对应。核对当前站点、背包容量和物品，回单与背包同一事务。用同一单核对旧回信时附当前状态。
 - 借绳标记只对借出的物品生效，自有跳绳保留。没有计时扣费、胜负回调或开窗奖励。
+
+### 第五季花粉赛的放飞顺序（第 678 批）
+
+- 沿用 `POST /api/farm/action`。放飞时由服务端核实参赛资格并与行程一起写入，不增加客户端参数。收粉同时核对原赛段、当前赛段及本人农场。未参加的照常收粉。
+- farm_pollen_trips 表增加可空的 wing_eligible。新行程分别记 1 或 0。旧行程保留空值，只在报名早于放飞且放飞与领取同属本场时计分。旧回单优先返回，不重算分榜。

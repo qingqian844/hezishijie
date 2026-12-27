@@ -516,9 +516,9 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
         if((data.seeds[job.result_id]||0)+job.result_quantity>RULES.maxCropInventory)fail(409,'SEED_CAPACITY','种子仓库已满，请先使用一些种子');
         data.seeds[job.result_id]=(data.seeds[job.result_id]||0)+job.result_quantity;run('UPDATE farm_breeding SET collected_at=? WHERE id=?',time,job.id);detail={bredSeeds:{cropId:job.result_id,quantity:job.result_quantity}};message=`领取了 ${job.result_quantity} 颗${cropById(job.result_id).name}种子`;
       }else if(body.action==='collectPollen'){
-        const result=pollen.collect(profile,data,body.butterflyId,time,receiptId,(sent,gains)=>{
+        const result=pollen.collect(profile,data,body.butterflyId,time,receiptId,(sent,gains,eligible)=>{
           const wings=season?.wings,week=wings?.slot(account,'pollen',time);
-          if(week==null||week!==wings.slot(account,'pollen',sent))return null;
+          if(week==null||week!==wings.pollenSlot(account,sent,eligible))return null;
           requireFarmRoom(profile,context,'收花粉');
           return wings.pollen(account,body.butterflyId,sent,time,gains);
         });
@@ -558,7 +558,8 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
         const index=data.butterflies.findIndex(item=>item.id===body.butterflyId);if(index<0)fail(409,'BUTTERFLY_NOT_OWNED','没有这只蝴蝶，请先召唤');
         if(!pollen.left(account,time))fail(409,'BUTTERFLY_DAILY_LIMIT','放飞次数已用完，每天北京时间早上 8 点恢复。');
         if(one('SELECT count(*) AS count FROM farm_butterflies WHERE recipient=? AND expires_at>?',otherProfile.account,time).count>=RULES.maxActiveButterflies)fail(409,'BUTTERFLY_VISIT_CAPACITY','好友农场里的蝴蝶太多了，请稍后再来');
-        if(season?.wings?.slot(account,'pollen',time)!=null){
+        const wingEligible=season?.wings?.slot(account,'pollen',time)!=null;
+        if(wingEligible){
           const actor=context?.sessionId&&getLiveActor?.(account,{sessionId:context.sessionId});
           if(profile.scene!=='farm'||actor?.scene!=='farm'||profile.server!==actor.server||
              profile.visitTeamId!=null||actor.teamId!=null||profile.visitOwner!==actor.owner||
@@ -572,7 +573,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
           if(balance)plot.butterflyReductionMs+=before-plot.readyAt;
         }
         run('INSERT INTO farm_butterflies VALUES(?,?,?,?,?)',butterfly.id,account,otherProfile.account,time,expiresAt);
-        const kind=pollen.depart(butterfly);
+        const kind=pollen.depart(butterfly,wingEligible);
         detail={visit:{id:butterfly.id,kind:kind.id,owner:identity(otherProfile),createdAt:time,expiresAt}};
         message=kind.name+'飞到了'+otherProfile.name+'的农场，采粉完成后回蝴蝶之家收取';
         hook={action:'butterfly',owner:otherProfile.account};

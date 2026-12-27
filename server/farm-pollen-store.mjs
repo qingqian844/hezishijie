@@ -67,6 +67,10 @@ export function createFarmPollen({db,one,run,rules,purchaseBoxCrystalItem,getBox
       id TEXT PRIMARY KEY REFERENCES farm_butterflies(id) ON DELETE CASCADE,
       kind TEXT NOT NULL,bonus TEXT,reduced_at INTEGER,collected_at INTEGER,
       receipt TEXT UNIQUE, CHECK((collected_at IS NULL)=(receipt IS NULL))) STRICT;`);
+  // NULL identifies a legacy flight. New departures record eligibility in
+  // the same transaction, even if sign-up shares the exact millisecond.
+  if(!db.prepare('PRAGMA table_info(farm_pollen_trips)').all().some(c=>c.name==='wing_eligible'))
+    db.exec('ALTER TABLE farm_pollen_trips ADD COLUMN wing_eligible INTEGER CHECK(wing_eligible IN (0,1))');
   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS farm_summon_requests
     ON farm_receipts(actor,json_extract(detail,'$.requestId')) WHERE action='summonButterfly'`);
   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS farm_butterfly_slot_requests
@@ -104,9 +108,9 @@ export function createFarmPollen({db,one,run,rules,purchaseBoxCrystalItem,getBox
   }
   const sentToday=(actor,time)=>one('SELECT count(*) AS n FROM farm_butterflies WHERE sender=? AND created_at>=?',actor,Math.floor(time/86400000)*86400000).n;
   const left=(actor,time)=>Math.max(0,rules.butterflyDailyLimit-sentToday(actor,time));
-  function depart(butterfly){
+  function depart(butterfly,wingEligible){
     const kind=butterflyKind(butterfly.kind??kinds[0].id);
-    run('INSERT INTO farm_pollen_trips(id,kind,bonus) VALUES(?,?,?)',butterfly.id,kind.id,bonus());
+    run('INSERT INTO farm_pollen_trips(id,kind,bonus,wing_eligible) VALUES(?,?,?,?)',butterfly.id,kind.id,bonus(),wingEligible?1:0);
     return kind;
   }
   function view(account,data,time,level){
@@ -162,7 +166,7 @@ export function createFarmPollen({db,one,run,rules,purchaseBoxCrystalItem,getBox
     data.pollen=stock;
     run('UPDATE farm_pollen_trips SET collected_at=?,receipt=? WHERE id=? AND collected_at IS NULL',time,receiptId,id);
     const label=colours.filter(c=>gains[c.id]).map(c=>c.name+' ×'+gains[c.id]).join('、');
-    const sports=score?.(row.created_at,gains);
+    const sports=score?.(row.created_at,gains,row.wing_eligible);
     return {replayed:false,receiptId,pollenHarvest:{id,kind:row.kind,gains,reduced,...(sports&&{sports})},
       message:kind.name+'带回了'+label+(sports?'，勇气之翼 +'+sports.amount:'')};
   }

@@ -193,6 +193,12 @@ function createWingSeason(db,teams,membership){
     if(!Number.isSafeInteger(wingWeek)||fight.status!=='won'||stage!==fight.reward?.stage)return null;
     return award(account,'course','course:'+fight.fightId,fight.startedAt,fight.endedAt,wingWeek,stage*200);
   }
+  function pollenSlot(account,sent,eligible){
+    // Legacy rows lack an ordering marker. A timestamp tie alone cannot
+    // prove the player was already signed up at departure.
+    if(eligible===null)return membership.get(account)?.joined<sent?ledger.period('pollen',sent):null;
+    return eligible===1?ledger.slot(account,'pollen',sent):null;
+  }
   function pollen(account,id,sent,time,gains){
     const week=ledger.slot(account,'pollen',sent);
     const units=Object.values(gains).reduce((sum,n)=>sum+n,0);
@@ -205,7 +211,7 @@ function createWingSeason(db,teams,membership){
     const {points,plays}=collection.get(account,week);
     return {wings:{week,total:points/10,plays}};
   }
-  return {slot:ledger.slot,standings,rush,course,pollen,farm};
+  return {slot:ledger.slot,standings,rush,course,pollenSlot,pollen,farm};
 }
 
 function createHappySeason(db,teams,membership){

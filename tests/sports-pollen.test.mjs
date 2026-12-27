@@ -175,3 +175,54 @@ test('花粉大采集 · 公告及农场奖杯直达同一榜，跨日只练习�
   assert.equal(me().points,0);
  }
 });
+
+for(const joinedFirst of [false,true])for(const gap of [0,1]){
+ test('花粉大采集 · '+(joinedFirst?'先报名后放飞':'先放飞后报名')+'，'+(gap?'相差 1 毫秒':'同一毫秒')+'，跨日收粉按放飞时资格',t=>{
+  const {a,week,now,tick,at,farm,read,join,summon,send,take,bonus,own,me,book}=setup(t,{joined:false});
+  at(6*day-Math.floor(duration/2)); // 周二夜里放飞，周三同赛段收粉。
+  const id=summon('blue'),first=now();
+  if(joinedFirst){join();tick(gap);}
+  const {visit}=send(id);
+  if(!joinedFirst){tick(gap);join();}
+  assert.equal(visit.createdAt,first+(joinedFirst?gap:0));assert.equal(now(),first+gap);
+  bonus(id,'seven');
+  assert.deepEqual(me(),{points:0,plays:0,rank:null});
+  farm(a,a,1);tick(duration);
+  const result=take(id),again=take(id),h=result.pollenHarvest;
+  assert.equal(result.replayed,false);assert.equal(again.replayed,true);
+  assert.equal(again.receiptId,result.receiptId);assert.deepEqual(again.pollenHarvest,h);
+  assert.deepEqual(h.gains,{white:2,seven:1});
+  assert.equal(own().stock.white,2);assert.equal(own().stock.seven,1);
+  const points=joinedFirst?3:0,plays=joinedFirst?1:0,rank=joinedFirst?1:null;
+  assert.deepEqual(me(),{points,plays,rank});
+  assert.deepEqual(own().wings,{week,total:points,plays});
+  assert.deepEqual(h.sports,joinedFirst?{kind:'pollen',itemId:'60015',week,source:'pollen:'+id,amount:3,total:3,plays:1}:undefined);
+  const s=read(),team=s.wings.now.matches[2].rows.find(r=>r.id===s.team);
+  assert.equal(team.points,points);assert.equal(team.rank,rank);
+  assert.deepEqual(book().map(r=>r.points),joinedFirst?[30]:[]);
+ });
+}
+
+test('花粉大采集 · 旧档迁移保留可证资格，同刻旧单只收粉，已计分记录不改写',t=>{
+ const x=setup(t,{joined:false}),{db,account,context,at,join,summon,send,take,bonus,tick,book}=x;
+ at(5*day+3600000);
+ const release=()=>{const id=summon('blue');send(id);bonus(id,null);return id;};
+ const before=release();join();const signed=release();tick(1);
+ const later=release();tick(duration);
+ const scored=take(signed);
+ assert.equal(scored.pollenHarvest.sports.amount,2);
+ // Recreate the pre-upgrade schema on this disposable fixture, keeping the receipt.
+ db.exec('ALTER TABLE farm_pollen_trips DROP COLUMN wing_eligible');
+ const boot=createStore({filename:x.filename,now:x.now,getLiveActor:a=>x.actors.get(a)});
+ try{
+  const collect=butterflyId=>boot.farmAction(account,{action:'collectPollen',butterflyId},context);
+  const old=collect(before);
+  assert.deepEqual(old.pollenHarvest.gains,{white:2});
+  assert.equal(old.pollenHarvest.sports,undefined);
+  assert.deepEqual(collect(signed).pollenHarvest,scored.pollenHarvest);
+  assert.equal(collect(later).pollenHarvest.sports.amount,2);
+  assert.equal(book().length,2);
+  assert.equal(collect(before).replayed,true);
+  assert.equal(boot.getFarm(account).farm.pollen.stock.white,6);
+ }finally{boot.close();}
+});
