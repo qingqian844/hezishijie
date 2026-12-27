@@ -615,7 +615,7 @@
   function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');const child=frame?.contentWindow;
     for(const name of ['BoxYinweiDuels','BoxAuthKunta','BoxDojo','BoxDojoTasks','BoxSparring','BoxRing','BoxTowerBattle','BoxExpedition',
       'BoxHunt','BoxCamp','BoxSaga','BoxBhcatch','BoxAlchemy','BoxOasis','BoxCharge',
-      'BoxOtter','BoxDreamMonster','BoxCreativeCup','BoxWeekends','BoxCoffeeQuiz','BoxBeauty','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
+      'BoxOtter','BoxDreamMonster','BoxCreativeCup','BoxWeekends','BoxCoffeeQuiz','BoxBeauty','BoxOasisHatQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
     window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();window.BoxSocial?.dismissTowerLevel?.();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/records.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
@@ -4264,6 +4264,7 @@
     if(id==='lu88Sale'&&['3','beach','matou'].includes(scene)){
       stop();return openYinweiFrame('canvas/yinwei/merchant.html','路易88的收购摊',scene);
     }
+    if(id==='oasisHatQuiz'&&scene==='oasis'){stop();return openYinweiFrame('canvas/oasis/hat-quiz.html?v=video-709','珊珊 · 猜猜这是什么绝版盒帽','oasis');}
     if(id==='momoOasis'&&scene==='oasis'){
       stop();return npcDialogue({name:'MOMO',portrait:'world-atlas/assets/characters/momo.png',
         text:'每天 17:00–19:00，戴上绿色小卫士击败风沙怪可得回天石。巧借东风仍从 18:00 开始，记得先接任务！',buttons:['风沙怪算术战']},id);

@@ -2311,6 +2311,11 @@
         "label": "打败风沙怪"
       },
       {
+        "id": "oasisHatQuiz",
+        "type": 3,
+        "label": "珊珊 · 猜猜这是什么绝版盒帽"
+      },
+      {
         "id": "mirrorOasisIn",
         "type": 1,
         "label": "进入反转绿洲"

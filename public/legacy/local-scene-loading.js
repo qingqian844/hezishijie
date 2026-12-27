@@ -35,7 +35,7 @@
     {rooms:['7','square','volcano','ditch','beach','blackHole','boxSchool','illusionSwamp','gravelDesert','deepSea','lightyear','midao','meditationRoom','leitai','jurassicForest','6','pyramid','termitarium'],id:'expeditions',title:'隐卫探险',files:['local-expeditions.css?v=video-431']},
     {rooms:['8','ditch','inn','divingroom','colaShip','ballRoom'],id:'dive',title:'海底世界',files:['local-dive.css?v=video-697']},
     {rooms:['5'],id:'birth',title:'出生证',files:['local-birth-certificate.css?v=video-84']},
-    {rooms:['oasis'],id:'oasisFinds',title:'绿洲拾旧货',files:['local-oasis-finds.css?v=video-708']},
+    {rooms:['oasis'],id:'oasisFinds',title:'绿洲拾旧货',files:['local-oasis-finds.css?v=video-709']},
     {rooms:galaxyRooms,id:'galaxyParts',title:'银河七号',files:['local-galaxy-parts.css?v=video-52']},
     {rooms:['peanutmine','bank'],id:'mining',title:'矿石',files:['local-mining.css?v=video-134']},
     // The bag can show the collection without travelling or loading the

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>珊珊 · 猜猜这是什么绝版盒帽</title>
+  <link rel="stylesheet" href="hat-quiz.css?v=video-709">
+  <script defer src="hat-quiz.js?v=video-709"></script>
+</head>
+<body>
+ <main>
+  <header>
+   <b class="tag">珊珊的图谜</b>
+   <h1>猜猜这是什么绝版盒帽</h1>
+   <span id="station">绿洲</span>
+   <button id="memo" type="button" disabled>活动小记</button>
+   <button id="leave" type="button">回绿洲</button>
+  </header>
+  <div class="progress">
+   <h2 id="page">绿洲图谜</h2>
+   <div id="stamps" aria-label="答题进度" role="group"></div>
+   <b id="total">本机重温</b>
+  </div>
+  <section id="sheet" aria-labelledby="page" tabindex="-1">正在查看本人的图谜答卷…</section>
+  <footer>
+   <div id="actions"></div>
+   <p id="status" role="status">本机自拟六题，答完保存纪念答卷，不发奖品。</p>
+  </footer>
+ </main>
+</body>
+</html>
