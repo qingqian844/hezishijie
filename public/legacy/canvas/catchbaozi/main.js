@@ -58,7 +58,30 @@ sprite.y=canvasH-playerHeight-30;
 
 sprite.image=player;
 
-addListener(ca,"mousemove",m);
+addListener(ca,"mousemove",function(event){if(trayFinger===null)m(event);});
+// 横屏触控时跟随第一根手指。额外触点不能抢走托盘。
+var trayFinger=null;
+ca.style.touchAction='none';
+function moveTray(touch){
+    var rect=ca.getBoundingClientRect();
+    if(rect.width>0)m({clientX:(touch.clientX-rect.left)*canvasW/rect.width});
+}
+function trayTouch(event){
+    if(roundEnded)return;
+    if(event.cancelable)event.preventDefault();
+    var list=event.changedTouches;
+    if(event.type==='touchstart'&&trayFinger===null&&list.length)trayFinger=list[0].identifier;
+    for(var i=0;i<list.length;i++){
+        if(list[i].identifier!==trayFinger)continue;
+        if(event.type==='touchend'||event.type==='touchcancel')trayFinger=null;
+        else moveTray(list[i]);
+        break;
+    }
+}
+['touchstart','touchmove','touchend','touchcancel'].forEach(function(type){
+    ca.addEventListener(type,trayTouch,{passive:false});
+});
+window.addEventListener('blur',function(){trayFinger=null;});
 
 var beginTime = new Date();
 var gameTime = 120;
@@ -178,13 +201,14 @@ function addListener(element,e,fn){
     }
 }
 function m(event){
+    if(roundEnded||!Number.isFinite(event.clientX))return;
     sprite.x=event.clientX-playerWidth/2;
     if(sprite.x+playerWidth>=canvasW) sprite.x=canvasW-playerWidth;
     else if(sprite.x<=playerWidth/2) sprite.x=0;
 }
 function stop()
 {
-    if(roundEnded)return;roundEnded=true;
+    if(roundEnded)return;roundEnded=true;trayFinger=null;
     clearInterval(interval);
     throwOb.loop=false;throwOb.pause();bgm.pause();
     var resultPanel=window.BoxMinigameUI&&window.BoxMinigameUI.showResult({score:fs,summary:'接到了 '+fs+' 个包子',pending:true,
@@ -193,7 +217,8 @@ function stop()
             if(parent!==window)parent.postMessage({type:'box-world-close-game'},location.origin);
             else location.href='../../index.html?scene=baozipu';
         }});
-    resultPayment=heziCoin.claimScore(fs).then(function(data){
+    // 重玩会整页重载，下一张票只由新页领取。
+    resultPayment=heziCoin.claimScore(fs,{gameId:'catchbaozi',renew:false}).then(function(data){
         if(resultPanel)resultPanel.setReward(data.reward.coins);
         return '本局 '+fs+' 分，服务器已保存 '+data.reward.coins+' 盒币。';
     }).catch(function(error){var message=heziCoin.msg(error);if(resultPanel)resultPanel.setError(message);return message;})
