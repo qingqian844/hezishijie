@@ -562,7 +562,7 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
 
 #worldMap #Dot12.currentLoc{background-color:transparent;background-image:url(UI/currentLoc.png)}
 
-#dialog:not(.guard-talk) :is(.event3,.event4,.event5,.event6){margin-right:10px;
+#dialog:not(.guard-talk) :is(.event3,.event4,.event5,.event6,.event7){margin-right:10px;
   position:relative;top:-150px;left:200px;float:left;
   text-decoration:underline;color:#075278;font-weight:bold;cursor:pointer
 }

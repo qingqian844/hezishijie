@@ -1,0 +1,61 @@
+body{--ink:#513519;--line:#814622;--shadow:#613924;--head:#983f17;background:#17263873}
+main{width:940px;height:578px;padding:10px 22px;grid-template-rows:55px minmax(0,1fr) 37px 57px 24px;
+  border-color:#84421e;background:radial-gradient(ellipse at 50% 39%,#fffdf1,#fff2cb 72%,#ffde97);
+  box-shadow:0 0 0 4px #fabc58,0 5px 0 6px #713733,0 14px 24px #17213780,inset 0 0 0 4px #fff6cb,inset 0 0 0 6px #d6a048}
+header{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;padding:0 12px;font-weight:900}
+header span{display:flex;align-items:center;gap:8px;color:#47651f}
+header img{height:44px}
+#counts,.stock{justify-self:end;background:#ffe4a0;border-radius:18px;padding:3px 16px;border:2px solid #edb458;color:#7c390d}
+#list{display:grid;grid-template-rows:52px 1fr;gap:8px;padding:1px 4px 5px;overflow:visible}
+#list .check{grid-row:1/-1;min-width:550px;max-width:760px}
+.tabs{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:center}
+.tabs button{height:40px;padding:0;font-size:16px;border-radius:14px 14px 6px 6px}
+.tabs button:disabled{background:#f4e1bb;box-shadow:none}
+.tabs button.read{background:linear-gradient(#f6ffb8,#c9e96e);border-color:#73932e;color:#395719;box-shadow:0 3px #628028}
+.tabs button.current{color:white;background:linear-gradient(#329d77,#096855);border-color:#175e4c;box-shadow:0 3px #084c40}
+.spread{display:grid;grid-template-columns:47% 53%;border:3px solid #b87436;overflow:hidden;border-radius:21px;box-shadow:0 4px #d69b52;background:#fffdf2}
+.words{padding:11px 20px;display:flex;justify-content:center;align-items:flex-start;gap:7px;flex-direction:column;
+  border-left:4px solid #b87436;box-shadow:inset 0 0 0 5px #ffefbe}
+.words h2,.words p{margin:0}
+.words h2{font-size:24px;line-height:1.3;color:#a0451d}
+.chapter{font-size:15px;color:#145d52}
+.words p{font-size:17px;line-height:1.55}
+.words .cue{border-top:1px dashed #e3bd7b;font-size:15px;font-weight:bold;padding-top:8px;color:#755029;width:100%}
+.stock{font-size:15px;background:#e4f6d9;border-color:#c2dfab;color:#2c6138;padding:1px 11px}
+.stage{position:relative;margin:0;overflow:hidden;background:#c9eeb5}
+.stage .map{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;filter:saturate(.83) brightness(.94)}
+.stage:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 23px #2b180b63}
+.stage figcaption{position:absolute;left:0;top:14px;padding:4px 16px 4px 12px;border-radius:0 18px 18px 0;background:#145c4eee;
+  color:white;letter-spacing:1px;font-weight:bold}
+.portrait,.parcel,.picked,.wings,.stage>.mirror{position:absolute;object-fit:contain;filter:drop-shadow(0 3px 2px #40200699) drop-shadow(0 0 6px #ffffc1)}
+.portrait{bottom:7%;left:21%;width:58%;height:76%}
+.portrait.worm{width:49%;left:25%;bottom:3%}
+.giveFlower .portrait,.nest .portrait,.buy .portrait{left:4%}
+.giveLeaves .portrait{bottom:19%;height:65%}
+.parcel{right:5%;bottom:9%;width:39%}
+.picked{width:44%;height:53%;left:28%;top:20%}
+.stage .find{display:flex;flex-direction:column-reverse;align-items:center;position:absolute;
+  border-radius:22px;background:#fff7d9f5;padding:7px 12px;line-height:1.2;border:3px solid #8b471c;
+  box-shadow:0 3px #743800,0 0 0 5px #fffcaa99,0 0 21px #fff8b0}
+.find .target{width:66px;height:64px;object-fit:contain}
+.find.spot3{left:55%;top:32%}.spot7{left:12%;top:26%}.spot8{left:65%;top:16%}.spot9{left:38%;top:35%}
+.spot10{left:65%;top:37%}.spot11{left:27%;top:20%}
+.tray{display:flex;align-items:center;position:absolute;bottom:10px;left:50%;transform:translateX(-50%);gap:6px;
+  padding:6px 14px;border-radius:30px;background:#fff8daed;box-shadow:0 3px #70361485;white-space:nowrap}
+.tray img{width:33px;height:33px}
+.tray .empty{filter:grayscale(1);opacity:.35}
+.wings,.reflection{display:block;aspect-ratio:1;background:url('../../life/early-butterflies.svg') 33.333% 50%/400% 100% no-repeat}
+.wings{width:49%;left:25%;bottom:15%;transform:rotate(-9deg)}
+.stage.mirror .wings,.stage.end .wings{left:5%}
+.stage>.mirror{width:110px;height:135px;right:12%;top:18%;border-radius:50%;transform:rotate(16deg);
+  background:linear-gradient(132deg,#7edafa 10%,white 34%,#a3e6fb 45%,white 75%,#6fcade);
+  border:8px solid #ffca4c;box-shadow:0 0 0 4px #883419,inset 0 0 0 3px #a25224}
+.stage>.mirror:after{content:"";position:absolute;left:34px;top:119px;width:20px;height:59px;background:#ffcb52;border:4px solid #883419;border-radius:14px}
+.reflection{margin:20px 6px;transform:scaleX(-1)}
+#hint,#rules{max-width:100%;line-height:1.28}
+#hint{font-size:15px}
+button{touch-action:manipulation}
+@media(prefers-reduced-motion:no-preference){
+  .end .wings,.visit .wings{animation:rise .58s ease-out}
+  @keyframes rise{from{transform:translateY(34px) scale(.8) rotate(-20deg);opacity:.2}}
+}

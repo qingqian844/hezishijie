@@ -1867,6 +1867,13 @@
     if(Object.hasOwn(notebooks,rule)){
       if(!journeyActor(target,true)||scene==='dada'||scene==='divingroom'||
          framePath()!==bookPage(rule)||!notebooks[rule][2].includes(v))return;
+      if(rule==='caterpillar'){
+        if(v==='ranch'&&scene!=='5'||v==='ballRoom'&&scene!=='8')return;
+        if(v==='8'||v==='ballRoom'){
+          const denied=mapPermission('8')||(!ownsGear(travelGear.shark)&&'请先到码头借鲨鱼帽。');
+          if(denied){closeFrame();stop();return guideTravel('8',denied);}
+        }
+      }
       if(v==='mine')return towardMine();
       closeFrame();stop();
       if(v==='mouth')return towardMouth();
@@ -3118,7 +3125,7 @@
     if(flagIndex>=0)choices.push('红旗小卫士');
     const alertIndex=step===0&&scene===context.scene&&(id==='stationMaster'&&scene==='1'||id==='mayor'&&scene==='townHall')?choices.length:-1;
     if(alertIndex>=0)choices.push('马里亚纳告急');
-    const reportIndex=step===0&&scene===context.scene&&id&&
+    const reportIndex=step===0&&scene===context.scene&&id&&(id!=='kela'||[5,6].includes(window.BoxAPI.getProfile()?.pressTrail))&&
       ({townHall:'mayor',1:'stationMaster',treeHouse:'pandaGod',5:'kela',volcano:'qiDada'})[scene]===id?choices.length:-1;
     if(reportIndex>=0)choices.push('盒子通讯员');
     const summerIndex=step===0&&scene===context.scene&&scene==='townHall'&&id==='mayor'&&
@@ -3173,6 +3180,13 @@
       scene==='townHall'&&id==='mayor'&&craterStep===0||
       scene==='3'&&id==='lu88West'&&craterStep===1)?choices.length:-1;
     if(craterIndex>=0)choices.push('巨坑之谜');
+    const caterStep=window.BoxAPI.getProfile()?.caterpillar?.step??0;
+    const caterIndex=step===0&&scene===context.scene&&(
+      scene==='ballRoom'&&id==='mimi'&&caterStep===0||
+      scene==='treeHouse'&&id==='pandaGod'&&[2,4,5,12].includes(caterStep)||
+      scene==='5'&&id==='kela'&&caterStep===6||
+      scene==='mall'&&id==='shopkeeper'&&caterStep===14)?choices.length:-1;
+    if(caterIndex>=0)choices.push('爱美的毛毛虫');
     // Synchronous choices all recheck the same identity after focus returns.
     // Longer flows retain their ticket until their own checks finish.
     function takeChoice(phase){
@@ -3198,6 +3212,10 @@
         if(i===pearlIndex){
           if(!takeChoice('pearl'))return;
           return openPearls('mimi');
+        }
+        if(i===caterIndex){
+          if(takeChoice('caterpillar'))return openBook('caterpillar');
+          return;
         }
         if(i===captainIndex){
           if(!takeChoice('captain'))return;
@@ -3791,6 +3809,7 @@
   }
   const beanUrl='canvas/bean-story/index.html?v=video-569',clawUrl='canvas/arcade/index.html?v=video-569';
   const notebooks={
+    caterpillar:['爱美的毛毛虫',681,['8','ballRoom','4','treeHouse','mouth','5','ranch','mall']],
     colour:['黑白的盒子世界',660,['treeHouse','townHall','6','mine','mouth']],
     homework:['赶作业的奶泡',578,['5','nongshe']],
     'teachers-day':['奇怪的教师节礼物',579,['2','volcano','5','raceTrack']],
@@ -3837,10 +3856,10 @@
   }
   window.onSceneHotspot=(id,label,details)=>{
     // Normally Kela opens the birth certificate directly. Only interrupt
-    // that shortcut during her interview, and keep it as the first choice.
-    if(id==='kela'&&scene==='5'&&[5,6].includes(window.BoxAPI?.getProfile?.()?.pressTrail)){
+    // that shortcut during her interview or leaf request. Keep it first.
+    if(id==='kela'&&scene==='5'&&([5,6].includes(window.BoxAPI?.getProfile?.()?.pressTrail)||window.BoxAPI?.getProfile?.()?.caterpillar?.step===6)){
       return npcDialogue({name:'克拉妈妈',portrait:'/legacy/map/npc/kela.png',
-        text:'是来办出生证的吗？咦，你还带来了土鱼沟的消息？',buttons:['出生证']},id);
+        text:[5,6].includes(window.BoxAPI.getProfile()?.pressTrail)?'是来办出生证的吗？咦，你还带来了土鱼沟的消息？':'是来办出生证，还是来问牧场的树叶呀？',buttons:['出生证']},id);
     }
     if(id==='duanwuMugwort'&&scene==='5')return openDuanwu('mugwort');
     if(id==='duanwuCalamus'&&scene==='7')return openDuanwu('calamus');
@@ -4163,5 +4182,5 @@
   }
   window.addEventListener('box:scenechanged',attachWorldBattles);
   attachWorldBattles();
-  window.BoxGame={magicBeansUrl,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={magicBeansUrl,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

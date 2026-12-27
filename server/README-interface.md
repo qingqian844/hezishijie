@@ -2180,3 +2180,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/forum/august` 读本期，`POST /api/forum/august/action` 用 read 和 week 读本周、上周或本人更早的已提交期次。封榜前 answer 为空，历史比较取当年闭幕成绩。返回的 mine 与 history 仅限本人。
 - preview 发送 topic 397840、owner、scene、server、week、gold。输入整数 0 至 302。guess 另需预览票 ticket、requestId 和 confirmed。按本人、期次锁定，核对原始提交时不覆盖其他周。页面丢回执后只读原期查看是否已提交。
 - 独立保存于 forum_august_guesses。不会写入七月论坛、伦敦推推选择或奥运比赛。不增加领奖接口。
+
+### 爱美的毛毛虫（第 681 批）
+
+- `GET /api/caterpillar` 读本人两章进度、当前场景和书签。`POST /api/caterpillar/action` 按 action、step、ticket、requestId、confirmed 核对所在场景及进度。采叶另认本次进入牧场的记录，刷新或换站不会多给。
+- buy 另传 currency 为 coins、price 为 50、balance 为本人确认的余额。余额变化需重新确认。扣款和 caterpillar_steps 在同一事务写入，原请求核对可取回买镜前后余额。回顾只读。

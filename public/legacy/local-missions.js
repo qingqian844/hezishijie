@@ -477,6 +477,7 @@
       press===9?'带四张照片回议事厅':(press%2?'采访':'留影 · ')+people[Math.floor((press-1)/2)];
     const panda=liveProfile().pandaStory||{step:0,correct:0};
     const glass=root.BoxGlass?.active(liveProfile().summerStories);
+    const cater=liveProfile().caterpillar?.step??0;
     const rows=[
       ['mariana','马里亚纳告急','openMariana','UI/item/12124.svg',
         '土鱼沟冒出了滚烫的岩浆！烦不怕站长听说作作有件急事，正在找人帮忙。能替他把告急照片送到议事厅吗？',
@@ -565,7 +566,13 @@
         '去吐哈拉沙漠找知道先生','本机故事 · 只选练习卡片'],
       ['colour','黑白的盒子世界','openColour','canvas/colour/book.svg',
         '金字塔旁有本书在动！跟菠菜找回消失的颜色。',
-        '两章手记 · '+(liveProfile().colourStory?.step??0)+'/9','本机提炼用一颗尖晶石']
+        '两章手记 · '+(liveProfile().colourStory?.step??0)+'/9','本机提炼用一颗尖晶石'],
+      ['caterpillar','爱美的毛毛虫','openCaterpillar','UI/missions/worm.svg',
+        '咪咪美人鱼要办选美大赛。帮城东的毛毛虫找到跳跃花，再给它做个树叶窝吧！',
+        cater>=7&&cater<12?'从小庄进牧场 · 树叶 '+(cater-7)+'/5':
+          ['歌舞城找咪咪','城东找毛毛虫','去魔法树屋','龙嘴采花','树屋交花','树屋问做窝','小庄找克拉妈妈'][cater]||
+          ['树屋交树叶','去小庄看毛毛虫','商城找淘店长','小庄送镜子','已完成 · 回顾两章'][cater-12],
+        cater>=15?'镜款已付 · 回顾不再扣费':'本机买镜需 50 盒币 · 购买前确认']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -727,7 +734,7 @@
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
     if(['openMariana','openReporters','openSummer','openMirage','openCaptain','openPearlBook','openGalaxyBook','openGlass','openBeanStory','openHomework',
-        'openTeachersDay','openHorn','openSprintFive','openPandaEggs','openCrater','openPlank','openBuzz','openFrog','openDuanwu','openHelpDesk','openColour'].some(key=>root.BoxGame?.[key])){
+        'openTeachersDay','openHorn','openSprintFive','openPandaEggs','openCrater','openPlank','openBuzz','openFrog','openDuanwu','openHelpDesk','openColour','openCaterpillar'].some(key=>root.BoxGame?.[key])){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();

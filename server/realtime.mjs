@@ -30,6 +30,13 @@ const safeSkin=v=>/^(?:#[a-f0-9]{3,8}|[a-z]{1,24}|rgba?\([\d.,% ]{1,50}\))$/i.te
 // Accumulate server-time credit, but cap long silence so it cannot buy a map jump.
 const MOVE_BURST_SECONDS=2,MOVE_NETWORK_TOLERANCE=1.1;
 
+// 牧场每趟只采一片。只信同一连接上一间已进入的房间，不从存档或客户端复原入场标记。
+export function nextRanchVisit(previous,{scene,server}){
+  if(!previous.room||previous.server!==server||scene!=='ranch')return null;
+  if(previous.scene==='ranch')return previous.ranchVisit??null;
+  return previous.scene==='5'?randomUUID():null;
+}
+
 /** Attach cookie-authenticated /ws rooms to the same HTTP server as the API.
  * Public packet identity always comes from resolveSession(), never client JSON.
  * store may expose on/off('sessionInvalidated', sessionId) for instant logout;
@@ -212,7 +219,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   // HTTP combat gates must inspect the authenticated connection's accepted
   // pose, never a client-supplied HTTP field or a stale persisted position.
   // Keep this read synchronous so its caller can use it in a SQLite transaction.
-  function getLiveActor(account,{sessionId,still=false,feet=false}={}){
+  function getLiveActor(account,{sessionId,still=false,feet=false,ranch=false}={}){
     if(disposed)return null;
     const c=accounts.get(String(account));
     if(!c||c.removed||!c.room||c.ws.readyState!==WebSocket.OPEN||!rooms.get(c.room)?.has(c)||sessionId!==undefined&&sessionId!==c.sessionId)return null;
@@ -223,6 +230,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     }catch{return null;}
     // Private identity for uninterrupted rest. Never serialize this on the wire.
     return {...(feet?{feet:{x:c.x+25,y:c.y+65}}:{}),
+      ...(ranch&&c.scene==='ranch'?{ranchVisit:c.ranchVisit}:{}),
       ...(still&&c.scene==='dinosaur'&&!c.moving?{still:c.still??={}}:{}),
       server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',teamId:teamScene(c.scene)?c.teamId:null,moving:!!c.moving,pose:pose(c),...(spiritPairs.busy(c)?{spiritInteraction:true}:{})};
   }
@@ -625,6 +633,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
           }catch{declined('客房状态未保存，请稍后再试。');return;}
         }
         const fromTeamDen=m.scene==='tang'&&origin?.scene==='hmos';
+        c.ranchVisit=nextRanchVisit(c,m);
         const first=!c.hasJoined;leave(c);c.server=m.server;c.scene=m.scene;c.owner=owner;c.teamId=teamId;c.positionHandoff=null;
         const stored=c.profile?.position||c.profile;
         const storedOwner=PRIVATE.has(m.scene)?String(stored?.visitOwner||c.account):'';

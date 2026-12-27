@@ -734,6 +734,60 @@ test('市长保留第三个红旗按钮，第四个按钮单独打开马里亚�
   assert.equal(frame(e)?.src,'canvas/mariana/index.html?v=video-251#mayor');assert.equal(e.transport.length,1);
 });
 
+test('毛毛虫按进度在四位伙伴处翻书，其他剧情、出生证和商城的原选项保留',async()=>{
+  for(const [scene,id,step,original] of [['ballRoom','mimi',0,'新年送祝福'],['treeHouse','pandaGod',2,'寻找福蛋'],
+    ['treeHouse','pandaGod',4,'残缺的木板'],['treeHouse','pandaGod',5,'合成成长剂'],
+    ['5','kela',6,'出生证'],['treeHouse','pandaGod',12,'水龙神的传人'],['mall','shopkeeper',14,'淘宝贝']]){
+    const e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
+    e.adoptReal(savedProfile(e,{scene,visitOwner:'',caterpillar:{step},pressTrail:5,summerStories:{plank:{step:3},mirage:{step:1}}}));
+    e.ctx.BoxSocial.owner=null;Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});
+    const talk=()=>e.open(id,scenes[scene].dialogues[0]||{name:'咪咪美人鱼',text:'唱歌吧',buttons:[]});
+    talk();const options=()=>[1,2,3,4,5,6,7].map(i=>e.control('event'+i)).filter(Boolean);
+    const story=()=>options().find(b=>b.textContent==='爱美的毛毛虫');
+    assert.ok(options().some(b=>b.textContent===original),original);
+    if(id==='kela')assert.equal(e.control('event2').textContent,'盒子通讯员');
+    if(id==='pandaGod')assert.equal(e.control('event7'),story());
+    const old=story();assert.ok(old,id);talk();old.onclick();assert.equal(e.transport.length,0);
+    const b=story();b.click();b.onclick();assert.deepEqual(e.transport.map(r=>r.path),['/api/session']);
+    e.ack(0,{profile:e.profile()});await flush();
+    assert.equal(frame(e)?.src,'canvas/caterpillar/index.html?v=video-681');
+  }
+});
+
+test('单独问树叶时，克拉妈妈保留出生证，不提前提示土鱼沟采访',()=>{
+  const e=environment();e.ctx.BoxScenes.scenes['5']=scenes['5'];e.ctx.BoxScenes.load('5');
+  const seen=[];e.ctx.BoxSocial.owner=null;e.ctx.BoxBirth={handleHotspot:id=>{seen.push(id);return true;},close(){}};
+  e.adoptReal(savedProfile(e,{scene:'5',visitOwner:'',pressTrail:0,caterpillar:{step:6}}));
+  e.open('kela',scenes['5'].dialogues[0]);
+  assert.equal(e.control('event1').textContent,'出生证');assert.equal(e.control('event2').textContent,'爱美的毛毛虫');
+  assert.doesNotMatch(e.control('npcMsg').textContent,/土鱼沟/);e.control('event1').click();assert.deepEqual(seen,['kela']);
+});
+
+test('毛毛虫指路先到小庄和马里亚纳，等新房间同步才开下一页',async()=>{
+  for(const [scene,step,to] of [['5',7,'ranch'],['ranch',8,'5'],['8',0,'ballRoom']]){
+    const e=environment(),ctx=e.ctx;
+    for(const key of [scene,to])ctx.BoxScenes.scenes[key]=scenes[key];
+    ctx.BoxScenes.load(scene);ctx.BoxSocial.owner=null;
+    e.adoptReal(savedProfile(e,{scene,visitOwner:'',caterpillar:{step},outfit:{hat:'shark'},
+      inventory:{...e.profile().inventory,caps:[['10033']]}}));
+    const {account,server}=e.profile();
+    Object.assign(ctx.BoxOnline,{ready:true,room:{scene,server}});
+    ctx.BoxGame.openCaterpillar();e.ack(0,{profile:e.profile()});await flush();
+    const book=frame(e);book.setAttribute('src',book.src);book.contentWindow={};
+    const loaded=[],load=ctx.BoxScenes.load.bind(ctx.BoxScenes);
+    ctx.BoxScenes.load=(id,settings={})=>{loaded.push(id);load(id);settings.onReady?.();return true;};
+    const travel=(destination,extra={})=>ctx.dispatchEvent({type:'message',origin:ctx.location.origin,source:book.contentWindow,
+      data:{type:'box-world:journey-go',rule:'caterpillar',destination,target:{account,server,scene,...extra}}});
+    travel(to,{server:server+1});travel('mine');travel(scene==='5'?'ballRoom':'ranch');
+    assert.deepEqual(loaded,[]);travel(to);assert.deepEqual(loaded,[to]);
+    assert.equal(e.transport.length,1);assert.ok(!frame(e));
+    ctx.BoxOnline.room={scene:to,server};e.event('box:online-count');
+    assert.deepEqual(e.transport.map(r=>r.path),['/api/session','/api/session']);
+    e.ack(1,{profile:savedProfile(e,{scene:to})});await flush();
+    assert.equal(frame(e)?.src,'canvas/caterpillar/index.html?v=video-681');
+  }
+});
+
 test('克拉妈妈 · 普通点击仍直达出生证，采访环节并列两项，旧按钮不会串进下一次对话',async()=>{
   const e=environment();e.ctx.BoxScenes.scenes['5']=scenes['5'];e.ctx.BoxScenes.load('5');
   const visit=pressTrail=>e.adoptReal(savedProfile(e,{scene:'5',visitOwner:'',pressTrail}));
