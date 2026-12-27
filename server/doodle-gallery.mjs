@@ -1,5 +1,6 @@
 // 推推涂鸦板只展示画室公开的原画。推荐由本机编辑单独选择，不改变画室审核和评奖。
 import {ApiError} from './auth.mjs';
+import {createDoodleFollowing,followedDoodles} from './doodle-following.mjs';
 import {checkDrawing} from './studio-sketches.mjs';
 
 export const publicDoodle="w.channel='paint' AND w.state='approved' AND w.content IS NOT NULL";
@@ -11,11 +12,20 @@ function parse(q){
   const bad=()=>fail('FORM','请重新打开推推涂鸦板。',400);
   if(!q||typeof q!=='object'||Array.isArray(q))bad();
   const {owner,scene,server,action,feed,page,id}=q;
-  if(!owner||typeof owner!=='string'||!scene||typeof scene!=='string'||!positive(server)||feed!=='featured')bad();
+  if(!owner||typeof owner!=='string'||!scene||typeof scene!=='string'||!positive(server)||!['featured','following'].includes(feed))bad();
   const b={owner,scene,server,action,feed};
-  if(action==='read'&&positive(page)&&page<=1000000)b.page=page;
-  else if(action==='view'&&doodleId(id))b.id=id;
-  else bad();
+  if(action==='view'&&doodleId(id))b.id=id;
+  else{
+    if(!positive(page)||page>1000000)bad();
+    b.page=page;
+    if(feed==='following'&&['follow','unfollow'].includes(action)){
+      const {link,friend,version,confirmed,requestId}=q;
+      if(!positive(link)||typeof friend!=='string'||!friend||friend.length>120||
+        !Number.isSafeInteger(version)||version<0||confirmed!==true||
+        !doodleId(requestId)&&!(typeof requestId==='string'&&/^[a-f0-9]{32}$/.test(requestId)))bad();
+      Object.assign(b,{link,friend,version,confirmed,requestId});
+    }else if(action!=='read'&&!(feed==='following'&&action==='friends'))bad();
+  }
   if(Object.keys(q).length!==Object.keys(b).length||!Object.keys(b).every(k=>Object.hasOwn(q,k)))bad();
   return b;
 }
@@ -34,19 +44,25 @@ function init(db){
 }
 
 const picture=({content,mine,...row})=>({...row,mine:!!mine,art:checkDrawing(JSON.parse(content))});
-export function createDoodleGallery({db,transaction,requireProfile,getLiveActor}){
+export function createDoodleGallery({db,transaction,requireProfile,getLiveActor,isDeploymentDraining}){
   init(db);
   // 计数、翻页和放大都重查同一份可见范围，旧缩略图不是访问凭证。
-  const from=` FROM doodle_features f JOIN studio_works w ON w.id=f.work_id
-    JOIN users u ON u.account=w.account
-    WHERE ${publicDoodle}
-      AND NOT EXISTS(SELECT 1 FROM social_blocks s WHERE s.actor=?1 AND s.target=w.account)
-      AND NOT EXISTS(SELECT 1 FROM social_blocks s WHERE s.actor=w.account AND s.target=?1)`;
-  const select=`SELECT w.id,w.account=?1 AS mine,json_extract(u.profile,'$.name') AS name,
-    w.content,w.submitted_at AS submittedAt,f.featured_at AS featuredAt`+from;
-  const count=db.prepare('SELECT count(*) AS total'+from);
-  const read=db.prepare(select+' ORDER BY f.featured_at DESC,f.work_id LIMIT ?2 OFFSET ?3');
-  const view=db.prepare(select+' AND w.id=?2');
+  const roster=createDoodleFollowing({db,fail,isDeploymentDraining,pageSize});
+  function queries(source,where,order){
+    const from=source+` JOIN users u ON u.account=w.account
+      WHERE ${publicDoodle}
+        AND NOT EXISTS(SELECT 1 FROM social_blocks s WHERE s.actor=?1 AND s.target=w.account)
+        AND NOT EXISTS(SELECT 1 FROM social_blocks s WHERE s.actor=w.account AND s.target=?1)`+where;
+    const select=`SELECT w.id,w.account=?1 AS mine,json_extract(u.profile,'$.name') AS name,
+      w.content,w.submitted_at AS submittedAt,f.featured_at AS featuredAt`+from;
+    return {count:db.prepare('SELECT count(*) AS total'+from),
+      read:db.prepare(select+' ORDER BY '+order+' LIMIT ?2 OFFSET ?3'),
+      view:db.prepare(select+' AND w.id=?2')};
+  }
+  const feeds={
+    featured:queries(' FROM doodle_features f JOIN studio_works w ON w.id=f.work_id','','f.featured_at DESC,f.work_id'),
+    following:queries(' FROM studio_works w LEFT JOIN doodle_features f ON f.work_id=w.id',followedDoodles,'w.submitted_at DESC,w.id')
+  };
   function doodleGalleryAction(account,raw,ctx){
     const b=parse(raw);
     return transaction(()=>{
@@ -55,6 +71,8 @@ export function createDoodleGallery({db,transaction,requireProfile,getLiveActor}
       if(!live||live.scene!==scene||live.server!==server||b.owner!==account||b.server!==server||b.scene!==scene)
         fail('ROOM','请等当前角色和站台连接好再试。');
       const base={account,scene,server,feed:b.feed};
+      if(!['read','view'].includes(b.action))return roster(base,b);
+      const {count,read,view}=feeds[b.feed];
       if(b.action==='view'){
         const row=view.get({'?1':account,'?2':b.id});
         if(!row)fail('GONE','暂时看不到这幅画，请重读涂鸦板。');

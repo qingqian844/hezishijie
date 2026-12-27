@@ -1,0 +1,8 @@
+/* 好友名单和两步确认。 */
+.dgFriend{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 104px 116px;gap:10px;
+ margin-inline:16px;padding:4px 12px;border-radius:14px;background:#f0f7e7;border:1px solid #a3c9a4;color:#2a5651}
+.dgFriend b{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.dgFriend span{font-size:16px;text-align:center}
+.dgName{margin:4px 0;font-size:22px;line-height:1.4;text-align:center;color:#7b3850;overflow-wrap:anywhere}
+#tuitui .dgDesk:has(.dgFriend) .dgArea{gap:7px}
+#tuitui .dgDesk:has(.dgFriend) .atFoot button{font-size:16px;padding-inline:9px}
