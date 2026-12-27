@@ -272,6 +272,64 @@ test('蝴蝶之家 · 选中的农场和本人第二只蝴蝶一起出发，必�
   assert.deepEqual({...e.requests.at(-1).options.body},{action:'butterfly',owner:'3003',butterflyId:'two'});
 });
 
+test('蝴蝶之家 · 今日放完仍可查看图鉴，自己和朋友家都不能再点放飞',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});
+  const friend={account:'2002',name:'露珠'},mine=[{id:'mine',kind:'pearl'}];
+  const home={...makeFarm(),butterflies:mine,pollen:{flights:[],stock:{},releasesLeft:0}};
+  const host={...makeFarm(),owner:friend,butterflies:[{id:'other',kind:'ring'}]};
+  await e.load(home);e.api.showButterflies();e.requests.at(-1).resolve({friends:[friend]});await settle();
+  function blocked(){
+    const before=e.requests.length,release=label(e,'放飞蝴蝶到好友农场');
+    assert.equal(release.disabled,true);release.click();release.emit('click');
+    assert.equal(e.requests.length,before);
+  }
+  blocked();
+  e.api.setOwner(friend.account);await settle();
+  e.ack(e.requests.at(-1),host,{readOnly:true,viewerResources:{butterflies:mine,releasesLeft:0}});
+  await settle();label(e,'放养蝴蝶').click();
+  e.requests.at(-1).resolve({friends:[friend]});await settle();
+  assert.equal(e.get('.farm-butterfly-choice').value,'mine');
+  assert.match(e.get('.farm-flight-actions').textContent,/今日还能放 0 只/);
+  assert.equal(e.get('.farm-pollen-stock'),null);
+  label(e,'选择绢蝶').click();assert.match(e.get('.farm-flight-preview').textContent,/图鉴 绢蝶/);
+  blocked();
+  // 跨过早 8 点也不按本地钟恢复按钮，等访客自己的新额度。
+  e.tick(86400000);await settle();blocked();
+  assert.equal(e.requests.at(-1).url,'/api/farm?owner=2002');
+  e.ack(e.requests.at(-1),host,{readOnly:true,viewerResources:{butterflies:mine,releasesLeft:5}});
+  await settle();assert.match(e.get('.farm-flight-actions').textContent,/今日还能放 5 只/);
+  const ready=label(e,'放飞蝴蝶到好友农场');assert.equal(ready.disabled,false);ready.click();
+  assert.deepEqual({...e.requests.at(-1).options.body},{action:'butterfly',owner:'2002',butterflyId:'mine'});
+});
+
+test('蝴蝶之家 · 访客最后一次放飞看本人回执，另一窗口先用完则重读正在拜访的农场',async()=>{
+  const friend={account:'3003',name:'星雨'},pets=[{id:'one',kind:'blue'},{id:'two',kind:'ring'}];
+  const host={...makeFarm(),owner:friend,butterflies:[]};
+  for(const failed of [false,true]){
+    const e=await visitHouse([friend],pets);
+    e.api.setOwner(friend.account);await settle();
+    e.ack(e.requests.at(-1),host,{readOnly:true,viewerResources:{butterflies:pets,releasesLeft:1}});
+    await settle();label(e,'放养蝴蝶').click();
+    e.requests.at(-1).resolve({friends:[friend]});await settle();
+    assert.match(e.get('.farm-flight-actions').textContent,/今日还能放 1 只/);
+    const old=label(e,'放飞蝴蝶到好友农场');old.click();
+    const sent=e.requests.at(-1),viewerResources={butterflies:pets.slice(1),releasesLeft:0};
+    assert.deepEqual({...sent.options.body},{action:'butterfly',owner:'3003',butterflyId:'one'});
+    if(failed){
+      sent.reject(Object.assign(Error('次数已用完'),{code:'BUTTERFLY_DAILY_LIMIT',status:409}));await settle();
+      assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);
+      assert.equal(e.requests.at(-1).url,'/api/farm?owner=3003');
+      e.ack(e.requests.at(-1),host,{readOnly:true,viewerResources});
+    }else e.ack(sent,{...makeFarm(),butterflies:pets.slice(1),pollen:{releasesLeft:0}},
+      {receiptId:'last',targetFarm:host,viewerResources});
+    await settle();assert.equal(e.get('.farm-butterfly-choice').value,'two');
+    assert.match(e.get('.farm-flight-actions').textContent,/今日还能放 0 只/);
+    assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);
+    old.click();label(e,'放飞蝴蝶到好友农场').click();
+    assert.equal(e.requests.filter(r=>r.url==='/api/farm/action').length,1);
+  }
+});
+
 test('蝴蝶之家 · 换人、换站、关闭时取消拜访，撤销好友后只重读名单',async()=>{
   const friends=[{account:'2002',name:'落雪'},{account:'3003',name:'晨星'}],e=await visitHouse(friends);
   const trips=[];

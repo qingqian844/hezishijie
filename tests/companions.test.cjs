@@ -1188,6 +1188,34 @@ test('勇闯试炼场 · 第一次可领初始蛋，老玩家能从通关回执�
  }
 });
 
+test('闯关换日 · 试炼场按服务端重读剩余次数和参赛资格，保留选将，旧按钮不发起战斗',async()=>{
+ const day=86400000,week=-28800000;
+ const wings={slot:(account,kind,time)=>kind==='course'&&time>=week+3*day&&time<week+5*day?week:null};
+ const e=await setup({scene:'spiritRoom',server:1,visitOwner:'1000001'},{season:{wings}});
+ try{
+  e.context.BoxScenes={current:'spiritRoom'};
+  await e.born('numbMonkey');
+  const at=when=>e.advance(when-e.context.Date.now());
+  at(week+day*3-100);await e.api.openCourse();
+  e.label('选择闯关精灵 火精灵 LV1').click();
+  const before=e.requests.length,old=e.label('挑战第 1 关');
+  assert.equal(old.disabled,false);assert.equal(e.get('.course-season'),null);
+  for(const d of [3,4,5]){
+   at(week+day*d);await settle();await settle();
+   assert.equal(e.requests.length,before+d-2);
+   assert.equal(e.requests.at(-1).url,'/api/spirits');
+   assert.equal(e.requests.at(-1).opts.body,undefined);
+   assert.equal(e.api.state.course.day,d);
+   if(d===5)assert.equal(e.get('.course-season'),null);
+   else assert.match(e.get('.course-season').textContent,/勇气之翼 × 20/);
+   assert.equal(e.label('挑战第 1 关').disabled,false);
+   old.click();await settle();assert.equal(e.requests.length,before+d-2);
+   assert.equal(e.api.state.course.entries,0);
+  }
+  e.api.close();assert.equal(e.intervals.size,0);
+ }finally{e.api.close();e.db.close();}
+});
+
 test('镜像整点刷新 · 已选精灵保留，开战倍率和已得经验不会被五点后的新报价覆盖',async()=>{
  const e=await setup({scene:'mirrorWetland',server:1});
  try{

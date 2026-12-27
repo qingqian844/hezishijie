@@ -335,7 +335,9 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   function viewerResources(data,profile,owner,time){
     const visit=owner&&yam.view(profile,owner,data,time);
     return {water:data.water,sun:data.sun,magicCrystals:data.magicCrystals,
-      butterflies:data.butterflies.map(item=>({...item})),...(visit?{yam:visit}:{})};
+      butterflies:data.butterflies.map(item=>({...item})),...(visit?{yam:visit}:{}),
+      // 拜访期间只补访客本人的剩余次数，好友的花粉记录仍留在自家农场。
+      ...(profile&&owner&&owner!==profile.account?{releasesLeft:pollen.left(profile.account,time)}:{})};
   }
   function friendFarm(account,owner){
     const target=requireAccount(owner);if(target===account)fail(400,'BUTTERFLY_SELF','请到已接受好友的农场放飞蝴蝶');
@@ -546,7 +548,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
         otherProfile=friendFarm(account,body.owner);otherData=readFarm(otherProfile.account,time);
         if(typeof body.butterflyId!=='string'||body.butterflyId.length>80)fail(400,'INVALID_BUTTERFLY','请选择自己的蝴蝶');
         const index=data.butterflies.findIndex(item=>item.id===body.butterflyId);if(index<0)fail(409,'BUTTERFLY_NOT_OWNED','没有这只蝴蝶，请先召唤');
-        if(!pollen.left(account,time))fail(409,'BUTTERFLY_DAILY_LIMIT','今天已经放飞了足够多的蝴蝶，明天再来吧');
+        if(!pollen.left(account,time))fail(409,'BUTTERFLY_DAILY_LIMIT','放飞次数已用完，每天北京时间早上 8 点恢复。');
         if(one('SELECT count(*) AS count FROM farm_butterflies WHERE recipient=? AND expires_at>?',otherProfile.account,time).count>=RULES.maxActiveButterflies)fail(409,'BUTTERFLY_VISIT_CAPACITY','好友农场里的蝴蝶太多了，请稍后再来');
         if(season?.wings?.slot(account,'pollen',time)!=null){
           const actor=context?.sessionId&&getLiveActor?.(account,{sessionId:context.sessionId});

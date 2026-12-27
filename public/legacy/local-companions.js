@@ -312,8 +312,8 @@
     return event&&event.end-event.start===10800000?'13:00–16:00':'13:00–17:00';
   }
   function paintEvent(){
-    if(kind==='trial'&&trialContext?.point){
-      const due=spiritState?.mirror?.refreshAt;
+    if(kind==='trial'&&(trialContext?.point||trialContext?.course)){
+      const due=trialContext.course?spiritState?.course?.resetAt:spiritState?.mirror?.refreshAt;
       if(!busy&&!decision&&trialReady&&!trialLoading&&Number.isSafeInteger(due)&&
          Date.now()+clockOffset>=due&&trialContext.refreshed!==due&&trialHere()){
         trialContext.refreshed=due;queueTrialRead();
@@ -1927,6 +1927,7 @@
       pass?'已购机会 ×1 · 先用当天免费次数。额外挑战开战时用掉 1 次，离开或战败不退。':
       hint+' 开战用 1 次，离开或战败不退。北京时间零点重置，不占普通试炼次数。';
     panel.append(make('p','spire-rule',errorText?'':rule),statusText());
+    if(trialReady&&!trialLoading)countdown();
     renderDecision();
   }
   function renderTower(){

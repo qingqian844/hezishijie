@@ -1106,7 +1106,7 @@
       const tower=/^canvas\/yinwei\/tower\.html\?target=(10[0-4]\d)$/.exec(from||'');
       if(tower?scene!=='tower'+(1+Math.floor((Number(tower[1])-1000)/5))+'F':
          scene!=='meditationRoom'||from!=='canvas/yinwei/sparring.html')return;
-      closeFrame();return openSports('wings');
+      closeFrame();return openSports('wings-rush');
     }
     if(rule==='bounty'){
       if(!journeyActor(target,true))return;
@@ -1676,7 +1676,8 @@
         return window.BoxSocial?.goHome({scene:'farm'});
       }
       if(rule==='sprintFive'||rule==='dreamTrial'||rule==='paradise'||rule==='summerStars'||rule==='summerTreasure'||['course','race','craft','mirror','nursery','collectResearch','friendship','delivery','training','treasure','bubbles'].includes(v)){
-        const to=v==='bubbles'||v==='paradise'?'home':['delivery','luckyFarm','honeycomb'].includes(v)?'farm':['race','collectResearch','training'].includes(v)?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':'spiritRoom';
+        const to=v==='bubbles'||v==='paradise'?'home':['delivery','luckyFarm','honeycomb'].includes(v)?'farm':['race','collectResearch','training'].includes(v)?'garage':v==='craft'?'mushroom1':v==='mirror'?'mirrorWetland':
+          rule==='sports'&&v==='course'&&scene==='spriteTrial'&&!actor.teamId&&(!actor.owner||actor.owner===actor.account)?scene:'spiritRoom';
         const denied=mapPermission(to);
         closeFrame();stop();
         if(denied)return modal(rule==='sprintFive'?'急速前进⑤':rule==='paradise'?'精灵达人':rule==='summerStars'?'暑期活跃星':'争霸赛',denied);
@@ -3691,7 +3692,7 @@
     if(scene!=='garage'||p.scene!==scene||p.owner&&p.owner!==p.account||p.teamId||$('#game2 iframe'))return;
     return topTrip('4',openDreamMap);
   }
-  const sportsUrl='canvas/sports/index.html?v=video-623',slogansUrl='canvas/sports/slogans.html?v=video-623';
+  const sportsUrl='canvas/sports/index.html?v=video-656',slogansUrl='canvas/sports/slogans.html?v=video-623';
   function openSports(board=false){
     // The board picks the active event only after the server has supplied its calendar.
     const page=['first','guide','unity','diamonds','wheel','wheel-last','wings','wings-rush','wings-course','wings-pollen','closing'].includes(board)?board:!board?'':
@@ -4099,5 +4100,5 @@
   }
   window.addEventListener('box:scenechanged',attachWorldBattles);
   attachWorldBattles();
-  window.BoxGame={openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

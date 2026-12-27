@@ -625,6 +625,9 @@
       if(action==='buyWater'){waterTickets.delete(actor+':'+body.quantity);if(progressMode==='water')closeModal();}
       return action==='buy'?(response.purchase||true):true;
     }catch(error){if(contextValid(token,actor,owner)){
+      // 另一窗口可能已用完今天的次数。重读好友农场时先拦住同一笔放飞。
+      if(action==='butterfly'&&!ownFarm()&&error.code==='BUTTERFLY_DAILY_LIMIT')
+        viewerResources={...viewerResources,releasesLeft:0};
       if(trading)yam?.failed(error);
       if(studying)center?.failed(error.status);
       if(action==='greenHat')green?.failed(body,error.status);

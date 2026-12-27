@@ -568,6 +568,8 @@ test('2012 书架 · 两处共用同一读签，实读才写，书屋单独推�
   assert.ok(index().issues.every(v=>!v.seen));
   const receipt=read('mook-42','coffee2');
   assert.ok(receipt.seen);assert.match(receipt.article.title,/勇气之翼/);
+  assert.match(receipt.article.note,/花粉大采集.*原赛期和计分方法待考/);
+  assert.match(receipt.article.note,/本地.*周二、周三.*实收一份记一个勇气之翼/);
   assert.equal(receipt.advanced,false);assert.equal(a.progress().stepIndex,1);
   assert.equal(read('dada','coffee2').advanced,false);
   assert.equal(index(b).issues[7].seen,false);

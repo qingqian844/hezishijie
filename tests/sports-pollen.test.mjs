@@ -118,6 +118,28 @@ test('花粉大采集 · 赛外、加入前、跨赛段和跨周仅收花粉，�
  assert.deepEqual(own().wings,{week:week+7*day,total:0,plays:0});
 });
 
+test('花粉大采集 · 北京时间早八点恢复的是农场放飞次数，第六次同段收粉仍按实收份数入榜',t=>{
+ const {act,at,tick,own,summon,send,take,bonus,me,book,read}=setup(t);
+ act('sell',{cropId:'22000001',quantity:3});
+ const reset=day*5+8*3600000;
+ at(reset-duration-1);
+ const ids=Array.from({length:5},()=>{
+  const id=summon();send(id);bonus(id,null);return id;
+ });
+ at(reset-1);
+ for(const id of ids)assert.equal(take(id).pollenHarvest.sports.amount,2);
+ const extra=summon(),before=own();
+ assert.equal(before.releasesLeft,0);
+ assert.throws(()=>send(extra),e=>e.code==='BUTTERFLY_DAILY_LIMIT'&&/北京时间.*8 点/.test(e.message));
+ assert.deepEqual(own(),before);assert.equal(me().points,10);
+ tick(1);assert.equal(own().releasesLeft,5);
+ send(extra);bonus(extra,null);tick(duration);
+ assert.equal(take(extra).pollenHarvest.sports.total,12);
+ assert.equal(own().releasesLeft,4);assert.equal(own().stock.white,12);
+ assert.equal(me().plays,6);assert.equal(book().length,6);
+ assert.equal(read().wings.now.matches[2].rows[0].points,12);
+});
+
 test('花粉大采集 · 限实时本人农场，记分或存收据失败整笔撤回，收粉后不吞库存',t=>{
  const x=setup(t),{account,actors,db,tick,at,book,me,summon,send,take,own,bonus}=x;
  at(5*day);

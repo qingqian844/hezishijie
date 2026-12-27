@@ -2063,3 +2063,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `POST /api/tuitui/theme-honors/action` 只读。传 owner、scene、server 和 issue。read 另传 page，issue 为 null 时读当前期。每页至多四个主题，展示前过滤、按主题编号升序。visit 传主题号 channel 和明确的期初日序，重查主题状态、双向屏蔽和公开稿。
 - honors 返回当前期、所选期、最早可见期及主盒号信息。mine 为仍在办的本人主题和当前统计，honor 为主盒号入选时的主题编号、日期和统计，recent 为最近一次入选的期初。详情仅含公开主题资料、入选时统计及一条仍可阅读的推推。theme_honors 按期次与主号、期次与主题号分别唯一。
 - 在本机用 `node scripts/review-theme-honors.mjs <本机存档> list [期初日期]` 核对候选编号和各项统计。日期用 YYYY-MM-DD。以 `preview <期初日期> <主题编号> <站点外新文件.txt>` 审阅该期公开稿。征稿结束后用 `select <期初日期> <主题编号>` 登记入选，不自动评分或发物品。
+
+### 分榜换场、试炼换日与好友农场放飞次数（第 656 批）
+
+- 拜访好友时，农场读取和涉及对方农场的操作回执在 viewerResources.releasesLeft 提供访客本人可用的当日放飞次数。自家仍从 farm.pollen.releasesLeft 读取。旧数据没有该字段时保持原有交互，由服务端裁定是否能放飞。
+- 每天北京时间早上八点刷新，仍以实际成功放飞为准。触及 BUTTERFLY_DAILY_LIMIT 时先禁用本页放飞，再重读农场。收花粉、减速、重读回单不消耗放飞次数。
+- 分榜、五季攻略和总榜使用各赛季 closes 与同份快照的 time 判断何时重读，上周数据以下次换周为界。试炼场空闲时按 course.resetAt 重读。倒计时不发行动请求，未开始的赛程和旧周次不补分。

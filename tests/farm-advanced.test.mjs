@@ -108,14 +108,47 @@ test('only an owned summoned butterfly can visit an accepted friend and its real
 
 test('summoning and daily butterfly release limits do not consume materials on rejection',async t=>{
   const x=await fixture(t),a=x.user(),b=x.user('蝴蝶好友');atFarm(x,a);x.friends(a,b);x.patchFarm(a,{magicCrystals:30});
+  const c=x.user('第二家农场');x.friends(a,c);
+  const visit=async(viewer,host)=>{
+    const {status,body}=await x.request(viewer,undefined,'/api/farm?owner='+host.account);
+    assert.equal(status,200);assert.equal(body.readOnly,true);
+    assert.equal(body.farm.pollen,undefined);assert.equal(body.farm.releasesLeft,undefined);
+    for(const key of ['pollen','stock','flights','wings'])assert.equal(body.viewerResources[key],undefined);
+    return body.viewerResources;
+  };
+  const home=x.store.getFarm(a.account);
+  assert.equal(home.farm.pollen.releasesLeft,5);assert.equal(home.viewerResources.releasesLeft,undefined);
+  assert.equal((await visit(a,b)).releasesLeft,5);
   const owned=[];
   for(let i=0;i<6;i++){
     owned.push((await x.request(a,{action:'summonButterfly'})).body.butterfly.id);
-    if(i<5)assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:owned[i]})).status,200);
+    if(i<5){
+      if(i===4)atFarm(x,a,b);
+      const {status,body}=await x.request(a,{action:'butterfly',owner:b.account,butterflyId:owned[i]});
+      assert.equal(status,200);
+      assert.equal(body.viewerResources.releasesLeft,4-i);
+      assert.equal(body.farm.pollen.releasesLeft,4-i);assert.equal(body.targetFarm.pollen,undefined);
+      if(i===4)atFarm(x,a);
+    }
   }
 
   let snap=x.snapshot();assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:owned[5]})).body.code,'BUTTERFLY_DAILY_LIMIT');assert.equal(x.snapshot(),snap);
-  x.advance(86400000);assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:owned[5]})).status,200);
+  const empty=await visit(a,b);
+  assert.equal(empty.releasesLeft,0);assert.equal(empty.butterflies[0].id,owned[5]);
+  assert.equal((await visit(b,a)).releasesLeft,5);
+  x.store.savePosition(a.account,{server:20});atFarm(x,a,c);
+  assert.equal((await visit(a,c)).releasesLeft,0);
+  // 这次从周三跨到周四。北京时间零点换周，放飞额度在早 8 点才更新。
+  const reset=(Math.floor(x.now()/86400000)+1)*86400000;
+  x.advance(reset-8*3600000-x.now());
+  assert.equal((await visit(a,c)).releasesLeft,0);
+  x.advance(reset-1-x.now());
+  assert.equal((await visit(a,c)).releasesLeft,0);assert.equal(x.store.getFarm(a.account).farm.pollen.releasesLeft,0);
+  x.advance(1);assert.equal((await visit(a,c)).releasesLeft,5);
+  assert.equal(x.store.getFarm(a.account).farm.pollen.releasesLeft,5);
+  atFarm(x,a);
+  const next=await x.request(a,{action:'butterfly',owner:b.account,butterflyId:owned[5]});
+  assert.equal(next.status,200);assert.equal(next.body.viewerResources.releasesLeft,4);
   x.patchFarm(a,{magicCrystals:2});snap=x.snapshot();assert.equal((await x.request(a,{action:'summonButterfly'})).body.code,'CRYSTALS_REQUIRED');assert.equal(x.snapshot(),snap);
   x.patchFarm(a,{magicCrystals:100,butterflies:Array.from({length:20},(_,i)=>({id:'fixture-owned-'+i,createdAt:x.now()}))});snap=x.snapshot();assert.equal((await x.request(a,{action:'summonButterfly'})).body.code,'BUTTERFLY_CAPACITY');assert.equal(x.snapshot(),snap);
 });
@@ -180,12 +213,15 @@ test('八种蝴蝶沿用相同召唤价格，八月四种在外采粉时只减�
   }
   const other=await x.request(b,undefined,'/api/farm?owner='+a.account);
   assert.equal(other.body.farm.pollen,undefined);
+  assert.equal(other.body.viewerResources.releasesLeft,5);
+  assert.equal(x.store.getFarm(a.account,b.account).viewerResources.releasesLeft,1);
   const butterflyId=ids[0],slow={action:'slowButterfly',butterflyId},collect={action:'collectPollen',butterflyId};
   assert.equal((await x.request(a,slow)).body.code,'BUTTERFLY_LEFT');
   assert.equal((await x.request(c,slow)).body.code,'BUTTERFLY_LEFT');
   assert.equal((await x.request(a,collect)).body.code,'POLLEN_PENDING');
   assert.equal((await x.request(b,{...slow,owner:a.account})).body.code,'UNKNOWN_FIELD');
   assert.equal((await x.request(b,slow)).body.slowed.reduced,true);
+  assert.equal(x.store.getFarm(a.account,b.account).viewerResources.releasesLeft,1);
   assert.equal((await x.request(b,slow)).body.code,'BUTTERFLY_SLOWED');
   const db=x.db;
   const fix=db.prepare('UPDATE farm_pollen_trips SET bonus=? WHERE id=?');
@@ -196,6 +232,7 @@ test('八种蝴蝶沿用相同召唤价格，八月四种在外采粉时只减�
   assert.equal((await x.request(a,{...collect,gains:{red:500}})).body.code,'UNKNOWN_FIELD');
   assert.equal(x.store.getFarm(b.account).farm.visitors.length,0);
   assert.equal(x.store.getFarm(a.account).farm.pollen.flights.every(v=>v.ready),true);
+  assert.equal(x.store.getFarm(a.account,b.account).viewerResources.releasesLeft,1);
   x.store.removeFriend(a.account,b.account);
   const both=await Promise.all([x.request(a,collect),x.request(a,collect)]);
   assert.ok(both.every(r=>r.status===200&&r.body.farm.pollen.stock.red===1));

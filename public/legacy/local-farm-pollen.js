@@ -296,7 +296,10 @@
       const right=make('section','farm-flight-select');
       if(!items.some(row=>row.id===ownedId))ownedId=items[0]?.id||'';
       const chosen=items.find(row=>row.id===ownedId);
-      left.append(make('h3','',own&&slots?'我的蝶位 · 已开 '+limit+' / '+slots.levels.length:'我的蝴蝶'));
+      const releasesLeft=(own?ui.farm.pollen:resources)?.releasesLeft;
+      let title=own&&slots?'我的蝶位 · 已开 '+limit+' / '+slots.levels.length:'我的蝴蝶';
+      if(!own&&Number.isSafeInteger(releasesLeft)&&releasesLeft>=0)title+=' · 今日还能放 '+releasesLeft+' 只';
+      left.append(make('h3','',title));
       if(own&&slots)roost(panel,left,slots,items);
       if(slots?.overflow)left.append(make('p','farm-roost-extra','旧库存多出 '+slots.overflow+' 只，可从列表选择放飞。'));
       const options=items.map((row,i)=>[row.id,(i+1)+' · '+(species(row.kind??'pearl')?.name||'蝴蝶')]);
@@ -307,9 +310,9 @@
         left.append(selector(panel,'farm-friend-choice','选择已同意的好友农场',ui.friends.map(f=>[f.account,f.name+'（'+f.account+'）']),target,ui.choose));
       }else left.append(make('p','farm-butterfly-target','放飞到 '+ui.farm.owner.name+' 的农场'));
       const release=actionButton(panel,'放飞蝴蝶到好友农场','放飞'+(chosen?species(chosen.kind??'pearl')?.name||'蝴蝶':'蝴蝶'),()=>{
-        if(chosen&&target)act('butterfly',{owner:target,butterflyId:chosen.id});
+        if(chosen&&target&&releasesLeft!==0)act('butterfly',{owner:target,butterflyId:chosen.id});
       });
-      release.disabled=ui.busy||!target||!chosen||ui.farm.pollen?.releasesLeft===0;
+      release.disabled=ui.busy||!target||!chosen||releasesLeft===0;
       flightRoute(panel,left,release,own,target,chosen);columns.append(left);
       right.append(make('h3','',own?'选一只蝴蝶':'蝴蝶图鉴'));
       const cost=rules.butterflyCost??3,full=own&&items.length>=limit;

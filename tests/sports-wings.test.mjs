@@ -219,7 +219,7 @@ test('第五季分榜 · 非赛日引导练习，赛日展示真实小数，拒�
   const ui=await open();ui.btn(label).click();
   assert.equal(ui.messages.at(-1).destination,destination);assert.equal(ui.requests.length,1);
  }
- for(const patch of [v=>v.itemId='60020',v=>v.current=null,v=>v.now.matches[0].me.points=10.41,
+ for(const patch of [v=>v.itemId='60020',v=>v.current=null,v=>v.closes=v.time,v=>v.closes++,v=>v.now.matches[0].me.points=10.41,
   v=>v.now.matches[0].rows[0].points='10.4',v=>v.now.board[0].points=-0.1]){
   const ui=await open(patch);assert.equal(ui.btn('去道场切磋'),undefined);assert.equal(ui.messages.length,0);
  }
@@ -285,6 +285,114 @@ test('第五季公告 · 保留选中的比赛，非赛日只练习，读榜不�
   assert.equal(view.messages.at(-1).destination,action);
   assert.equal(view.requests.length,1);
   assert.equal(read().wings.now.matches.find(m=>m.id===event).me.plays,0);
+ }
+ assert.equal(raw().length,0);
+});
+
+test('隐卫冲冲冲 · 实得五点只记半个，战报、个人、队伍和上周榜均不取整',t=>{
+ const {a,read,send,spar,rival,xp,raw,at,week}=fixture(t);
+ a.visit('meditationRoom');xp(maxXp-5);
+ const cmd=spar(rival()),first=send(cmd);
+ assert.equal(first.growth.xpAdded,5);assert.equal(first.growth.sports.amount,.5);
+ assert.equal(send(cmd).growth.sports.total,.5);
+ const check=table=>{
+  assert.equal(table.matches[0].me.points,.5);
+  assert.equal(table.matches[0].rows[0].points,.5);
+  assert.equal(table.board.find(r=>r.id===read().team).points,.5);
+ };
+ check(read().wings.now);
+ at(week+7*day);check(read().wings.last);
+ assert.deepEqual(raw().map(row=>row.points),[5]);
+});
+
+test('第五季换场 · 停在分榜时按服务端钟只重读，保留手选单项，旧按钮不能自动带路',async t=>{
+ const {a,account,context,store,at,week,now,raw}=fixture(t);
+ const make=async(hash,days=3)=>{
+  at(week+days*day-1200);
+  const timers=new Map();
+  let serial=0;
+  const extra={
+   Date:class extends Date{static now(){return now()+2800000;}},
+   setTimeout(fn,ms){timers.set(++serial,{fn,ms});return serial;},
+   clearTimeout(id){timers.delete(id);}
+  };
+  const ui=counter('sports','tower1F',hash,extra,a.profile());
+  const read=()=>ui.reply(store.getSports(account,context));
+  const scheduled=()=>{assert.equal(timers.size,1);return [...timers.values()][0];};
+  await read();
+  return {...ui,read,timers,scheduled};
+ };
+ const ui=await make('#wings');
+ assert.ok(ui.btn('去道场切磋'));
+ const old=ui.btn('去使命之塔'),stale=ui.scheduled();
+ at(week+3*day-300);ui.btn('隐卫冲冲冲').click();
+ const due=ui.scheduled();
+ assert.ok(due.ms>=300&&due.ms<=500);
+ at(week+3*day);stale.fn();assert.equal(ui.requests.length,1);
+ due.fn();old.click();
+ assert.equal(ui.requests.length,2);assert.equal(ui.messages.length,0);
+ await ui.read();
+ assert.equal(ui.btn('隐卫冲冲冲').attrs['aria-pressed'],'true');
+ assert.match(ui.byId('hint').textContent,/练习，不计分/);
+ const former=ui.scheduled();
+ ui.btn('回到报名处').click();former.fn();
+ assert.equal(ui.requests.length,2);assert.equal(ui.timers.size,0);
+ const direct=await make('#wings');
+ at(week+3*day);direct.scheduled().fn();await direct.read();
+ assert.ok(direct.btn('去试炼场闯关'));assert.equal(direct.btn('去使命之塔'),undefined);
+ const late=await make('#wings-pollen',7),before=late.btn('去蝴蝶之家');
+ at(week+7*day);before.click();
+ assert.equal(late.messages.length,0);assert.equal(late.requests.length,2);
+ await late.read();assert.match(late.byId('hint').textContent,/现在不计分/);
+ before.click();assert.equal(late.messages.length,0);
+ late.btn('去蝴蝶之家').click();assert.equal(late.messages[0].destination,'pollen');
+ const failed=await make('#wings-course',5);
+ const departed=failed.btn('去试炼场闯关'),alarm=failed.scheduled();
+ at(week+5*day);alarm.fn();
+ failed.pending.shift().reject(Error('换场重读中断'));
+ await new Promise(resolve=>setImmediate(resolve));
+ departed.click();alarm.fn();
+ assert.equal(failed.requests.length,2);
+ assert.equal(failed.messages.length,0);
+ failed.btn('刷新').click();await failed.read();
+ assert.match(failed.byId('hint').textContent,/练习，不计分/);
+ for(const card of [ui,direct,late,failed]){
+  assert.ok(card.requests.every(r=>r.method==='GET'&&r.url==='/api/sports'));
+  card.events.pagehide?.();assert.equal(card.timers.size,0);
+ }
+ assert.equal(raw().length,0);
+});
+
+test('第五季往周分榜 · 三场都能查旧成绩，回本周才出发，旧按钮和刷新不带路',async t=>{
+ const {a,account,context,store,at,week,raw}=fixture(t);
+ const routes=[
+  [1,'rush','隐卫冲冲冲',['去道场切磋','去使命之塔','去密道找守卫']],
+  [3,'course','勇闯试炼场',['去试炼场闯关','去精灵小屋']],
+  [5,'pollen','花粉大采集',['去蝴蝶之家']]
+ ];
+ for(const [offset,id,name,links] of routes){
+  at(week+offset*day);
+  const ui=counter('sports','tower1F','#wings-'+id,{},a.profile());
+  const read=()=>ui.reply(store.getSports(account,context));
+  const tap=label=>{assert.ok(ui.btn(label),label);ui.btn(label).click();};
+  await read();
+  for(const text of links)assert.ok(ui.btn(text),text);
+  const stale=ui.btn(links[0]);
+  tap('看上周');stale.click();
+  for(const [,,event,buttons] of routes){
+   tap(event);
+   assert.equal(ui.btn(event).attrs['aria-pressed'],'true');
+   assert.match(ui.byId('hint').textContent,/上周已结算/);
+   assert.doesNotMatch(ui.byId('hint').textContent,/可练习|不计分/);
+   for(const text of buttons)assert.equal(ui.btn(text),undefined,text);
+  }
+  tap(name);tap('刷新分榜');await read();
+  assert.ok(ui.btn('看本周'));assert.equal(ui.btn(links[0]),undefined);
+  assert.equal(ui.messages.length,0);assert.equal(ui.requests.length,2);
+  tap('看本周');assert.equal(ui.btn(name).attrs['aria-pressed'],'true');
+  assert.doesNotMatch(ui.byId('hint').textContent,/上周已结算|不计分/);
+  tap(links[0]);assert.equal(ui.messages.length,1);
+  assert.equal(ui.messages[0].destination,id);assert.equal(ui.requests.length,2);
  }
  assert.equal(raw().length,0);
 });

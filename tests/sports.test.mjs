@@ -63,6 +63,37 @@ test('四队报名 · 四队各答三题并预览，再确认才收帽，可定�
   assert.ok(!JSON.stringify(read(first).sports.teams).includes(first.account));
 });
 
+test('第五季报名 · 顶栏、公告、攻略和往周手选均回本周所选场次，中途重选以最后一次为准',async t=>{
+  const {player,read,send,tick,now}=setup(t);
+  for(const [name,hash,steps,chosen] of [
+    ['花丛','#board',['第五季','花粉大采集'],'花粉大采集'],
+    ['蓝莓','#wings-course',[],'勇闯试炼场'],
+    ['风铃','#wings-rush',['勇闯试炼场','花粉大采集'],'花粉大采集'],
+    ['海星','#guide',['花粉大采集攻略','勇闯试炼场'],'勇闯试炼场'],
+    ['飞鱼','#board',['第五季','看上周','花粉大采集'],'花粉大采集'],
+    ['小石','#guide',['勇闯试炼场攻略','五季总榜','菠菜队奖杯明细','花粉大采集 · 未开始'],'花粉大采集'],
+    ['夏风','#guide',['花粉大采集攻略','五季总榜','菠菜队奖杯明细','疯狂打造 · 进行中'],'疯狂打造'],
+    ['大麦','#board',['第五季','花粉大采集','第一季'],'疯狂打造']
+  ]){
+    const me=player(name,'1');
+    tick(read(me).sports.wings.now.week+86400000-now());
+    const data=read(me),ui=counter('sports','1',hash,{},me.profile());
+    assert.equal(data.sports.wings.current,'rush');await ui.reply(data);
+    const tap=label=>{assert.ok(ui.btn(label),name+' '+label);ui.btn(label).click();};
+    const answer=()=>[3,2,1].forEach((n,i)=>tap(data.sports.questions[i].choices[n]));
+    steps.forEach(tap);tap('刷新分榜');await ui.reply(read(me));
+    assert.equal(ui.btn(chosen).attrs['aria-pressed'],'true');
+    tap('我要加入');answer();const stale=ui.btn('确认加入菠菜队');
+    tap('重新答题');stale.click();answer();
+    assert.equal(ui.requests.length,2);assert.equal(read(me).sports.team,null);
+    tap('确认加入菠菜队');assert.equal(ui.requests.length,3);
+    await ui.reply(send(me,ui.requests[2].body));tap('争霸赛分榜');
+    assert.ok(ui.btn('看上周'));assert.equal(ui.btn(chosen).attrs['aria-pressed'],'true',name);
+    assert.equal(ui.messages.length,0);assert.equal(ui.requests.length,3);
+    assert.ok(read(me).sports.wings.now.matches.every(m=>m.me.plays===0));
+  }
+});
+
 test('分队 · 三选不同取最后一项，重答、上一题仅影响本页，不接收客户端队号或额外字段',async t=>{
   const {player,read,send,join}=setup(t);
   const p=player('蓝风','4'),before=read(p),q=before.sports.questions;

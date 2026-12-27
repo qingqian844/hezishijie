@@ -30,6 +30,9 @@
   function complete(s,events=kinds){
     const fifth=events===wingKinds,score=n=>fifth?typeof n==='number'&&nat(n*10):nat(n);
     if(!s||!nat(s.time)||!nat(s.closes)||!(events.includes(s.current)||fifth&&s.current===null))return false;
+    if(!Array.isArray(s.now?.matches))return false;
+    const due=s.current===null?s.now.matches[0]?.start:s.now.matches.find(m=>m?.id===s.current)?.end;
+    if(s.closes!==due||s.closes<=s.time||s.closes>s.now.ends)return false;
     return [s.now,s.last].every((set,n)=>set&&nat(set.week)&&set.ends-set.week===604800000&&
       set.finished===!!n&&(!n?set.week<=s.time&&s.time<set.ends:set.ends===s.now.week)&&
       set.matches?.length===events.length&&set.matches.every((m,i)=>m.id===events[i]&&
@@ -170,7 +173,40 @@
       r.team===v.team&&v.team===pick(v.questions,body.answers)&&JSON.stringify(r.answers)===JSON.stringify(body.answers)&&
       typeof r.changed==='boolean'&&p.inventory.caps.some(row=>String(row[0])===v.team);
   }
-  function draw({$,source:{sports:v,profile:p,receipt,boxCrystals,replayed},body,list,nav,note,button,el,go,send,check,redisplay,refresh}){
+  // Anchor elapsed time to each server snapshot, including when a player
+  // browses other tabs. Cancel the read before entering a quiz or prize page.
+  let calendar,received,clockTimer,clockVersion=0;
+  function stopClock(){
+    clockVersion++;
+    if(clockTimer!==undefined)root.clearTimeout?.(clockTimer);
+    clockTimer=undefined;
+  }
+  root.addEventListener('pagehide',stopClock);
+  function watchCalendar(v,refresh){
+    stopClock();
+    if(calendar!==v){calendar=v;received=Date.now();}
+    if(!['board','guide','cups'].includes(panel))return ()=>false;
+    // A second season can open or close at the same venue while this
+    // event is still live. The history view changes only on Thursday.
+    const due=last?v.wings.now.ends:Math.min(...schedules(v).map(s=>s.closes));
+    const remaining=()=>due-v.wings.time-Math.max(0,Date.now()-received);
+    const version=clockVersion;
+    function update(){
+      if(version!==clockVersion)return;
+      stopClock();refresh();
+    }
+    clockTimer=root.setTimeout?.(update,Math.max(100,remaining()+10));
+    return ()=>{
+      if(remaining()>0)return false;
+      update();return true;
+    };
+  }
+  function draw({$,source:{sports:v,profile:p,receipt,boxCrystals,replayed},body,list,nav,note,button,el,go:travel,send,check,redisplay,refresh}){
+    const expired=watchCalendar(v,refresh);
+    const go=(destination,...args)=>{
+      if(destination&&expired())return;
+      stopClock();return travel(destination,...args);
+    };
     const img=(src,cls)=>{const item=el('img',null,cls);item.src=src+'.svg';item.alt='';return item;};
     // Use the server programme only for initial selection. A manual switch
     // stays selected across subsequent refreshes.
@@ -184,6 +220,7 @@
       else if(location.hash==='#spiritRoom')seasonIndex=course?4:v.diamonds.current==='treasure'?3:2;
       else if(location.hash==='#garage')seasonIndex=v.diamonds.current==='training'?3:v.happy.current==='research'?1:0;
       else if(location.hash==='#farm')seasonIndex=pollen?4:v.unity.current==='delivery'?2:1;
+      else if(v.scene==='spriteTrial'&&!p.visitTeamId&&(!p.visitOwner||p.visitOwner===v.account)&&v.wings.current==='course')seasonIndex=4;
       else seasonIndex=rush?4:tower?2:dojo?1:0;
     }
     const index=panel==='board'?seasonIndex:0,season=schedules(v)[index];
@@ -192,7 +229,7 @@
     const date=ms=>{const d=new Date(ms+28800000);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';};
     const place=n=>n?'第 '+n+' 名':'—';
     const board=()=>{
-      // Keep the event the player chose in the notice across signing up.
+      // Return to this week's selected event after signup.
       if(panel==='home'&&guideChoice&&v.team){
         seasonIndex=guideChoice.index;section=guideChoice.id;
       }else if(panel==='board'||!notice||seasonIndex!==4)section='';
@@ -337,7 +374,7 @@
             const medal=m.state==='closed'&&row.rank&&row.rank<=3?row.rank:0;
             const status=medal?medals[medal-1]:m.state==='waiting'?'未开始':m.state==='live'?'进行中':row.rank?'第 '+row.rank+' 名':'无成绩';
             const stage=button(line,'',()=>{
-              panel='board';seasonIndex=i;section=m.id;cupTeam=null;redisplay();
+              panel='board';seasonIndex=i;section=m.id;cupTeam=null;guideChoice=null;redisplay();
             },'cup-stage medal-'+medal);
             stage.setAttribute('aria-label',m.name+' · '+status);
             stage.append(el('span',m.name),el('b',status));
@@ -492,6 +529,7 @@
       if(index===4)souvenir(tabs);
       content.append(tabs);
       const active=match?.state==='live',ready=!!v.team;
+      const wingHint=last?'上周已结算。':active?'':match?.id==='pollen'?'现在不计分。':'当前可练习，不计分。';
       const labels={live:'进行中',waiting:'未开始',closed:'已结束'};
       const title=match?match.days+' · '+match.place+'　'+labels[match.state]:'依次比较金杯、银杯和铜杯';
       const personal=match?(ready?'我：'+match.me.points+unit+' · '+match.me.plays+(match.id==='endurance'?' 胜 · 连胜 '+match.me.streak:['friendship','tower','course'].includes(match.id)?' 胜':' 次')+' · '+place(match.me.rank):'还没有入队'):
@@ -516,9 +554,9 @@
       }
       list.append(content);
       note(match?({
-        pollen:'放飞蝴蝶到好友农场，回自己农场收花粉。多色花粉也计分，库存照常保留。\n本地重温 · 周二、周三同一赛段内放飞并收取。实收每份记 1 个勇气之翼。'+(active?'':'现在不计分。'),
-        course:'2012 年 8 月 12、13 日 · 在精灵小屋的试炼场闯关。每天前 5 次入场，胜利得关卡数 × 20 个勇气之翼。\n没有精灵可先领免费蛋。'+(active?'本地加次只得普通奖励，退出或落败也用掉一次。':'当前可练习，不计分。'),
-        rush:'2012 年 8 月 10、11 日 · 道场挑战其他隐卫，或到使命之塔挑战怪物。每场实得经验 ÷ 10。\n本地保留一位小数，有经验的胜负都计。收徒、实时对战和重复领奖不计。'+(active?'':'当前可练习，不计分。'),
+        pollen:'放飞蝴蝶到好友农场，回自己农场收花粉。多色花粉也计分，库存照常保留。\n本地重温 · 周二、周三同一赛段内放飞并收取。实收每份记 1 个勇气之翼。'+wingHint,
+        course:'2012 年 8 月 12、13 日 · 在精灵小屋的试炼场闯关。每天前 5 次入场，胜利得关卡数 × 20 个勇气之翼。\n没有精灵可先领免费蛋。'+(active?'本地加次只得普通奖励，退出或落败也用掉一次。':wingHint),
+        rush:'2012 年 8 月 10、11 日 · 道场挑战其他隐卫，或到使命之塔挑战怪物。每场实得经验 ÷ 10。\n本地保留一位小数，有经验的胜负都计。收徒、实时对战和重复领奖不计。'+wingHint,
         endurance:'双方在同站道场用昆塔装备实战。胜同级或更高级连得 10、20、30… 分。低一级少 1 分，最低 1 分。\n本地规则：胜低级从 10 分扣，保持连胜。负或平清零，退赛、断线不计。',
         bubbles:'在自己或好友的院子里扎梦想泡泡。每天前 30 个每个 1 颗钻，第 31 至 60 个每个 2 颗。\n第 61 至 100 个每个 3 颗，之后每个 5 颗。前 100 个还可得梦想值。北京时间零点重新累计。',
         treasure:'在精灵小屋点藏宝图，草地首奖青草露得 20 颗钻。试炼场闯关可得指南针。\n用 2 个指南针去湿地寻宝。赛段内领取药品、盒币、经验果、精灵蛋，各得 20、10、50、200 颗钻。',
@@ -532,12 +570,13 @@
         race:'参加正式小车挑战赛，第 1 至 5 名依次得 26、22、18、14、10 条活力丝带。',
         mirror:'打败镜像精灵获得等级 + 5 条丝带。每个光点每周计一次，复战不再发首胜奖。'
       })[match.id]:'每场前三名分获金杯、银杯、铜杯，单场并列会占用相应名次。');
-      if(ready&&match?.id==='pollen'){
+      const wingEntry=!last&&ready&&index===4&&match?.id;
+      if(wingEntry==='pollen'){
         button(nav,'去蝴蝶之家',()=>go('pollen','sports',true),'accept');
-      }else if(ready&&match?.id==='course'){
+      }else if(wingEntry==='course'){
         button(nav,'去试炼场闯关',()=>go('course','sports',true),'accept');
         button(nav,'去精灵小屋',()=>go('nursery','sports',true),'quiet');
-      }else if(ready&&match?.id==='rush'){
+      }else if(wingEntry==='rush'){
         button(nav,'去道场切磋',()=>go('rush','sports',true),'accept');
         button(nav,'去使命之塔',()=>go('tower','sports',true),'accept');
         button(nav,'去密道找守卫',()=>go('towerGuard','sports',true),'quiet');
@@ -547,7 +586,10 @@
         if(match.id==='tower')button(nav,'去密道找守卫',()=>go('towerGuard','sports',true),'quiet');
         if(match.id==='research')button(nav,'回车库收车',()=>go('collectResearch','sports',true),'quiet');
         if(match.id==='mirror')button(nav,'去精灵小屋',()=>go('nursery','sports',true),'quiet');
-      }else if(!ready)button(nav,'我要加入',quiz,'accept');
+      }else if(!ready)button(nav,'我要加入',()=>{
+        if(index===4&&match&&section)guideChoice={index,id:match.id};
+        quiz();
+      },'accept');
       else if(season.current)button(nav,'查看当前比赛',board,'accept');
       if(ready&&!index)prizes();
       if(!match&&!index)champions();

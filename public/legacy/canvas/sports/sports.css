@@ -177,3 +177,20 @@ main:has(.olympic-gifts) #list .check{margin:55px auto}
 main:has(.slogan-open) #nav{gap:8px}
 main:has(.slogan-open) #nav button{padding-inline:11px;font-size:16px}
 #nav .slogan-open{background:linear-gradient(#51bbcc,#116881);color:white;border-color:#16465a;box-shadow:0 3px #0f445b,inset 0 2px #b4f3fc}
+
+/* Phones scale the 1024 × 630 stage as a whole, including this iframe.
+   Give the scoreboard its own touch layout without changing the prize screens. */
+@media(any-pointer:coarse),(hover:none){
+ main:has(.seasons){
+  width:974px;height:598px;grid-template-rows:76px minmax(0,1fr) 62px 73px 30px
+ }
+ #title:has(.seasons){line-height:70px}
+ .seasons{gap:5px;border-radius:26px}
+ .seasons button{min-width:76px;min-height:60px}
+ #title:has(.seasons) :is(.same-venue,.guide-open){min-height:60px}
+ main:has(.seasons) .scorecard{grid-template-rows:70px 41px repeat(4,minmax(0,1fr))}
+ main:has(.seasons) .scorecard>.stages button{font-size:16px;min-height:60px;padding-inline:9px}
+ main:has(.seasons) .scorecard>.stages strong{white-space:nowrap;font-size:15px}
+ main:has(.seasons) #nav>button{min-height:60px;padding-inline:11px}
+ main:has(.seasons) #hint{max-width:895px}
+}
