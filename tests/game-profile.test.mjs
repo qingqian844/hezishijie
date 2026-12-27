@@ -429,6 +429,44 @@ test('观光车可随时下车，切服、换图、取消或资源失败都不�
  }
 });
 
+test('寻找侏罗纪 · 到场载入发现点，只有当前面板可指路，回营长需同步车站',async()=>{
+ const e=setup({scene:'2'}),scope=yinweiScene(e,{ready:true}),w=e.ctx;
+ const signal=()=>w.dispatchEvent(new w.CustomEvent('box:room-ready'));
+ w.AbortController=AbortController;w.document.head=w.document.createElement('head');
+ let loads=0;
+ w.BoxSceneLoading={prepareJurassic:async()=>{
+  loads++;
+  vm.runInNewContext(fs.readFileSync(new URL('../public/legacy/local-jurassic-places.js',import.meta.url),'utf8'),w);
+ }};
+ signal();assert.equal(loads,0);
+ w.BoxScenes.load('2');w.BoxOnline.room.scene='2';signal();await flush();
+ assert.equal(loads,1);assert.equal(e.requests[0].path,'/api/jurassic?map=1');
+ const map=w.BoxJurassicPlaces,src=map.page('2');
+ w.BoxGame.openFrame(src,'寻找侏罗纪');const frame=scope.frame();frame.setAttribute('src',src);
+ let closed=0;frame.contentWindow={BoxJurassic:{close:()=>closed++}};
+ const send=(destination,patch={},source=frame.contentWindow)=>w.dispatchEvent(new w.CustomEvent('message',{
+  origin:w.location.origin,source,data:{type:'box-world:journey-go',rule:'jurassic',destination,
+   target:{account:'1001',server:3,scene:'2',...patch}}}));
+ send('1',{},{});send('1',{server:5});send('1',{account:'other'});send('1',{scene:'4'});send('dada');
+ frame.setAttribute('src',map.page('1'));send('1');frame.setAttribute('src',src);
+ assert.equal(closed,0);assert.equal(scope.frame(),frame);
+ send('1');assert.equal(closed,1);assert.equal(w.BoxScenes.current,'1');assert.equal(scope.frame(),null);
+ assert.ok(e.requests[0].options.signal.aborted);assert.equal(e.requests.length,1);
+ w.BoxOnline.room.scene='1';scope.signal();assert.equal(e.requests.length,2);
+ assert.equal(e.requests[1].path,'/api/session');e.requests[1].resolve({profile:{...scope.saved(),scene:'1'}});
+ await flush();assert.equal(scope.frame()?.src,map.page('1'));
+ send('1');assert.equal(e.requests.length,2);
+ const camp=scope.frame();camp.setAttribute('src',map.page('1'));camp.contentWindow={};
+ send('2',{scene:'1'},camp.contentWindow);
+ assert.equal(scope.frame(),null);assert.equal(e.trips.at(-1).target,'2');
+ await e.loadAssets();e.tick(5000);await flush();
+ assert.equal(w.BoxScenes.current,'2');assert.equal(scope.frame(),null);assert.equal(e.requests.length,2);
+ w.BoxOnline.room.scene='2';w.BoxOnline.sceneEpoch='0:3';
+ e.adopt({...scope.saved(),scene:'2',revision:3});signal();await flush();
+ assert.equal(e.requests.length,3);assert.equal(e.requests[2].path,'/api/jurassic?map=1');
+ assert.equal(e.requests[2].options.body,undefined);assert.equal(scope.frame(),null);
+});
+
 function lessonRoute(source='canvas/yinwei/index.html?view=lessons'){
  const e=setup({scene:'meditationRoom'}),scope=yinweiScene(e,{ready:true});
  e.ctx.BoxGame.openFrame(source,'昆塔秘籍');

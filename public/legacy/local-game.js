@@ -615,7 +615,7 @@
   function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');const child=frame?.contentWindow;
     for(const name of ['BoxYinweiDuels','BoxAuthKunta','BoxDojo','BoxDojoTasks','BoxSparring','BoxRing','BoxTowerBattle','BoxExpedition',
       'BoxHunt','BoxCamp','BoxSaga','BoxBhcatch','BoxAlchemy','BoxOasis','BoxCharge',
-      'BoxCreativeCup','BoxWeekends','BoxCoffeeQuiz','BoxStationBuzz','BoxGuideDesk','BoxDragonContest','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
+      'BoxCreativeCup','BoxWeekends','BoxCoffeeQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
     window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();window.BoxSocial?.dismissTowerLevel?.();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/records.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
@@ -930,9 +930,27 @@
     }
     return topTrip(to,open);
   }
+  async function jurassicHere(){
+    const net=window.BoxOnline,stamp=net?.sceneEpoch,room=scene;
+    const here=()=>!npcPageHidden&&scene===room&&net?.ready&&net.sceneEpoch===stamp;
+    if(!here()||!/^(?:[1-7]|matou|square|treeHouse|townHall)$/.test(room)||!window.BoxSceneLoading?.prepareJurassic)return;
+    try{await window.BoxSceneLoading.prepareJurassic();}
+    catch{
+      if(here()&&room==='1'&&!framePath()&&await modal('寻找侏罗纪','夏令营路牌没有载入。',['稍后','重试'])&&here())return jurassicHere();
+      return;
+    }
+    if(here())window.BoxJurassicPlaces.mount();
+  }
+  window.addEventListener('box:room-ready',jurassicHere);
   function framePath(){return $('#game2 iframe')?.getAttribute('src');}
   function goJourney({destination:v,target,rule,carId,depth,eggId}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='jurassic'){
+      const map=window.BoxJurassicPlaces;
+      if(!journeyActor(target)||!map?.route(scene,framePath(),v))return;
+      closeFrame();stop();
+      return topTrip(v,()=>v==='1'?openYinweiFrame(map.page(v),'寻找侏罗纪',v):map.mount(true));
+    }
     if(rule==='dragonContest'){
       if(!journeyActor(target))return;
       const from=framePath(),spot=n=>/^(107[23]|151[23])$/.test(n)?'boxSchool':

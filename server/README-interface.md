@@ -2230,3 +2230,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/kunta/sparring` 拜访时随场景返回督促资格。可督促时给出当前训练编号、截止时间和临时票。房主的训练卡只显示总次数和时间变化。
 - `POST /api/kunta/action` 的 urgeTraining 按确认时的剩余毫秒计算，按来访者和目标场次去重。mode 为 check 且带原请求编号时只查本人旧单，不补交。
+
+### 寻找侏罗纪校际夏令营（第 691 批）
+
+- `GET /api/jurassic` 读取本人本届手册、校队合计和个人贡献。map=1 只取当前场景的恐龙蛋可见性。
+- `POST /api/jurassic/action` 处理 join、pick 和 deliver，确认前复核本人、站台、现场、赛程、学校和预览。校分改变须重新预览。同校同地一枚，已交蛋不能再翻倍。check 按本人请求编号查单，read 仅回顾本人参加过的年份。
+- 积分随原胜场或复活事务记入。新入校不补以前的成绩，重复查收和拾取战利品不增加分数。
