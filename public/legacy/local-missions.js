@@ -750,6 +750,10 @@
         close(false);root.BoxGame.openBlessings();
       },busy||loading));
     }
+    if(root.BoxGame?.openHoney)panel.append(button('mission-daily','每日任务',()=>{
+      if(!browsingGuard(view,renderGuard,requestScope))return;
+      close(false);root.BoxGame.openHoney();
+    },busy||loading));
     if(tab!=='tales'&&root.BoxGame?.openWaterMirror){
       panel.append(button('mission-water','水龙神的传人',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;

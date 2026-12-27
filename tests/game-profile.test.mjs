@@ -481,6 +481,26 @@ function sagaRoute(source='canvas/yinwei/saga.html?v=video-233',room='ranch',rul
   origin,source:frame.contentWindow,data:{type:'box-world:journey-go',rule,destination,target:{...actor,...patch}},...overrides}));
  return {e,scope,frame,send};
 }
+test('蜂蜜的诱惑 · 只在当前页指向地瓜、聚焦孵化器或打开好友名单，不代领、代访或代授粉',async()=>{
+  const url='canvas/honey/index.html?v=video-683';
+  for(const [src,to] of [[url,'yambean'],[url+'#yambean','bee'],[url,'friends'],[url+'#yambean','friends']]){
+    const {e,scope,frame,send}=sagaRoute(src,'square','honey'),called=[];
+    e.ctx.BoxSocial={findFriends:()=>called.push('friends')};
+    e.node('#yambean').click=()=>called.push('yambean');
+    e.node('#beeIncubator').click=()=>called.push('claimed');
+    e.node('#beeIncubator').focus=()=>called.push('bee');
+    e.ctx.BoxOnline.ensureSceneProfile=async()=>{};
+    for(const wrong of [{account:'other'},{scene:'home'},{server:2}])send(to,wrong);
+    send(to,{},{origin:'null'});send(to,{},{source:{}});send('home');send('pollinate');send('constructor');
+    assert.equal(scope.frame(),frame);assert.deepEqual(called,[]);
+    send(to);send(to);await flush();assert.deepEqual(called,[to]);assert.ok(!scope.frame());
+    assert.equal(e.requests.length,0);
+  }
+  for(const [src,scene] of [[url+'#fake','square'],[url+'#yambean','4'],[url,'dada'],[url,'divingroom'],['canvas/bee-king/index.html','square']]){
+    const {frame,scope,send}=sagaRoute(src,scene,'honey');send('friends');assert.equal(scope.frame(),frame);
+  }
+});
+
 test('封印恶魔蛋 · 手记只引向当前场景的原门，过期、错站或别的页面不能开门',async()=>{
   const url='canvas/demon-seal/index.html?v=video-682';
   for(const [room,id] of [['dinosaur','dinosaurO'],['mouth','dragonMouthO'],['forest','forestO'],

@@ -857,6 +857,25 @@ test('夏日小发明 · 奶泡泡、8P、小妞保留旧入口和任务，只�
   }
 });
 
+test('地瓜只在接取后追加采蜜委托，原三条活动顺序不变，打开对话不会替玩家答应或回报',async()=>{
+  for(const step of [0,1,2,3]){
+    const e=environment();e.ctx.BoxScenes.scenes.square=scenes.square;e.ctx.BoxScenes.load('square');
+    e.adoptReal(savedProfile(e,{scene:'square',visitOwner:'',honeyStory:step?{step}:undefined}));
+    Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'square',server:e.profile().server}});
+    const talk=()=>e.open('yambean',scenes.square.dialogues[0]);
+    e.ctx.BoxSocial.owner=null;talk();
+    assert.deepEqual([2,3,4].map(i=>e.control('event'+i).textContent),['新年送祝福','五彩环纪念家具','帮地瓜雕刻南瓜']);
+    const old=e.control('event5');
+    if(!step){assert.ok(!old);continue;}
+    assert.equal(old.textContent,'蜂蜜的诱惑');talk();old.onclick();assert.equal(e.transport.length,0);
+    const action=e.control('event5');action.click();action.onclick();
+    assert.deepEqual(e.transport.map(r=>r.path),['/api/session']);
+    e.ack(0,{profile:e.profile()});await flush();
+    assert.equal(frame(e)?.src,'canvas/honey/index.html?v=video-683#yambean');
+    assert.equal(e.transport.length,1);
+  }
+});
+
 test('地瓜第三项领纪念家具，保留新年送祝福；双击只进一次，不直接发奖',async()=>{
   const e=environment();e.ctx.BoxScenes.scenes.square=scenes.square;e.ctx.BoxScenes.load('square');
   e.adoptReal(savedProfile(e,{scene:'square',visitOwner:''}));

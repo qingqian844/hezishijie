@@ -2190,3 +2190,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/demon-seal` 查询本人两章进度、所持任务物、书签和已确认的编号洞命中。`POST /api/demon-seal/action` 只收 action、step、ticket、requestId、confirmed。地点、进场、数量和命中由服务端核定。
 - demon_seal_steps 逐步写收据。羊皮卷、龙嘴、冰淇淋各认本次入场，换站或刷新不增加次数。demon_seal_hits 只记本人已答应作作后在编号洞打出的有效伤害。无需打倒巨蚊兽。书签可回顾，结局不产生新奖励。
+
+### 蜂蜜的诱惑（第 683 批）
+
+- `GET /api/honey-story` 读本人当前任务、院子授粉日限、背包蜂蜜和已经确认的三步记录。`POST /api/honey-story/action` 接受 action、step、ticket、requestId、confirmed。enroll 需本人在公共场景，agree 和 finish 还须在盒子广场。
+- honey_story_steps 记录每一步发生时的累计授粉数。按院子成功授粉的累计数减去答应时的累计数计算任务进度。可跨日、换站和换帽。用库存或交易次数不能补任务。核对原单不再写进度。

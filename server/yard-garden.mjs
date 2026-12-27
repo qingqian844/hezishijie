@@ -12,6 +12,7 @@ const maxLevel=5,daily=10;
 const pair=(a,b)=>a<b?[a,b]:[b,a];
 const fields=Object.freeze({claimShare:[],claimBee:[],exchange:['partner'],nurture:['level'],pollinate:[],harvest:['harvested']});
 export const gardenFields=fields;
+export {daily as gardenDailyLimit};
 
 export function createGarden({db,one,run,requireProfile,resolveVisit,getLiveActor,activeTrial}){
   db.exec(`CREATE TABLE IF NOT EXISTS yard_flowers(
