@@ -2315,3 +2315,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/oasis/hat-quiz` 读取本人当前图谜、错题订正与已答记录。`POST /api/oasis/hat-quiz/answer` 核对所在的绿洲、当前站、轮次、题号和选项。每题最多尝试三个不同选项，答对后只读回顾。
 - 回信中断时读回本人答卷核对，重进后可继续。与站台题库、咖啡馆猜人物、绿洲拾旧货分别记录。
+
+### 试炼通关加赠（第 710 批）
+
+- `GET /api/spirits/course-gifts` 读取当前未开齐原箱的场次、待领份数、最早一份和最近一份。可附本人战斗编号 fightId 查原领取记录。
+- `POST /api/spirits/course-gifts/action` 以 claim 确认所选的 egg 或 coins。先核对本人、当前试炼地点、战斗、原箱和库存。保留最近领取入口，原单按战斗查询。领蛋复用手动孵化，不占用免费新手名额。

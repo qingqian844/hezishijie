@@ -13,7 +13,7 @@
   const groups=[
     {rooms:['4','5','square'],id:'starRain',title:'星星雨',files:['local-star-rain.css?v=video-503']},
     {rooms:fieldRooms,id:'field',title:'物件互动',files:['local-station-interactions.css?v=video-704']},
-    {rooms:['spiritRoom',...shrines],id:'sanctuary',title:'精灵试炼',files:['local-sanctuary.css?v=video-468']},
+    {rooms:['spiritRoom',...shrines],id:'sanctuary',title:'精灵试炼',files:['local-sanctuary.css?v=video-710']},
     {rooms:mirrorRooms,id:'mirror',title:'反转世界',files:['local-mirror.css?v=video-282']},
     {rooms:['towerHall',...Array.from({length:8},(_,i)=>'tower'+(2+i)+'F')],id:'tower',title:'使命之塔',files:['local-tower.css?v=video-362']},
     {rooms:marketRooms,id:'flea',title:'跳蚤市场',files:['local-flea.css?v=video-229']},
@@ -352,5 +352,11 @@
     return loadActivity('local-farm-neighbors.js?v=video-400','BoxFarmNeighbors','农场邻居','open');
   }
   const prepareHomeInbox=()=>loadActivity('local-home-inbox.js?v=video-671','BoxHomeInbox','礼物箱','create');
-  root.BoxSceneLoading={create,prepareDream:()=>loadActivity('local-dream-places.js?v=video-695','BoxDreamPlaces','梦乡惊现怪兽'),prepareJurassic:()=>loadActivity('local-jurassic-places.js?v=video-691','BoxJurassicPlaces','寻找侏罗纪'),prepareHomeInbox,prepareStyles,preparePumpkinBasket,prepareFarmNeighbors,prepareGarageFriends:()=>loadActivity('local-garage-friends.js?v=video-685','BoxGarageFriends','车库好友','open'),prepareRoomFair,prepareHandbook,prepareFurniture,prepareProfessions,preparePartyProps,prepareHatSkills,prepareKnights,prepareLiveGifts};
+  function prepareCourseGifts(){
+    return Promise.all([
+      ...loadGroup({id:'sanctuary',title:'通关加赠',files:['local-course-gifts.css?v=video-710']}),
+      loadActivity('local-course-gifts.js?v=video-710','BoxCourseGifts','通关加赠','open')
+    ]);
+  }
+  root.BoxSceneLoading={create,prepareCourseGifts,prepareDream:()=>loadActivity('local-dream-places.js?v=video-695','BoxDreamPlaces','梦乡惊现怪兽'),prepareJurassic:()=>loadActivity('local-jurassic-places.js?v=video-691','BoxJurassicPlaces','寻找侏罗纪'),prepareHomeInbox,prepareStyles,preparePumpkinBasket,prepareFarmNeighbors,prepareGarageFriends:()=>loadActivity('local-garage-friends.js?v=video-685','BoxGarageFriends','车库好友','open'),prepareRoomFair,prepareHandbook,prepareFurniture,prepareProfessions,preparePartyProps,prepareHatSkills,prepareKnights,prepareLiveGifts};
 })(typeof window==='undefined'?globalThis:window);

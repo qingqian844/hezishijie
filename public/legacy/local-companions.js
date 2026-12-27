@@ -1853,6 +1853,41 @@
       }});
     },!ready()||!root.BoxCrystals?.open);
   }
+  // Open only from the daily course. Keep the gift choice out of battle,
+  // starter grants, the third/fifth stage chests and their turn counters.
+  function courseGifts(chart,book,context,ready){
+    if(!root.BoxSceneLoading?.prepareCourseGifts)return;
+    const pending=knownNumber(book.pendingGifts)||0;
+    const waiting=book.chest?.stage===5&&book.giftWaiting===true;
+    const link=button('course-gift-link','通关加赠',async()=>{
+      if(!ready())return;
+      link.disabled=true;
+      const selected=trialSelected;
+      try{await root.BoxSceneLoading.prepareCourseGifts();}
+      catch(error){if(ready()){link.disabled=false;fail(error);}return;}
+      if(!ready())return;
+      const page=mount('courseGifts','试炼场 · 通关加赠'),token=revision;
+      layer.classList.add('companion-tower','companion-course');
+      const here=()=>page===panel&&token===revision&&trialHere(context);
+      root.BoxCourseGifts.open({page,context,here,make,button,closeControl,eggImage,
+        back:()=>{if(here())openCourse(selected);},
+        adopt:result=>here()&&trialFits(result,context)&&adoptResult(result),
+        incubate:eggId=>{
+          const eggs=spiritState?.eggs||[],row=eggs.find(e=>e.eggId===eggId);
+          if(!here()||row?.id!=='seedBaby'||!row.manual||row.starter!==false||row.mirror)return;
+          openIncubator(false);selectedEgg=eggId;
+          eggPage=Math.max(1,Math.floor(eggTray(eggs,row).findIndex(item=>item.row===row)/9)+1);
+          renderIncubator();
+        }
+      });
+    });
+    link.disabled=!ready();link.dataset.pending=String(!!pending);
+    const hint=waiting?'本机 · 开齐后可选蛋或 5 盒币':'本机 · 新过第 5 关另选一份';
+    const count=pending?' · 待领 '+pending+' 份':'';
+    link.setAttribute('aria-description',hint+count);
+    link.append(make('strong','','通关加赠'+count),make('small','',hint));
+    chart.classList.add('course-with-gifts');chart.append(link);
+  }
   function renderCourse(){
     const context=trialContext,token=revision,id=++trialRender;
     const live=()=>context===trialContext&&trialHere(context)&&token===revision&&id===trialRender&&kind==='trial'&&!busy;
@@ -1887,6 +1922,7 @@
       chart.append(line);
     }
     chart.append(make('strong','course-stock','指南针 × '+compass.count));
+    courseGifts(chart,book,context,ready);
     panel.append(chart);
     if(context.scene==='spiritRoom'&&root.BoxGame?.openActivity)
       toolControl('去藏宝图','spire-reload course-trip',()=>{

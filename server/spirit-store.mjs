@@ -21,6 +21,7 @@ import {createSpiritMeet} from './spirit-meet.mjs';
 import {markBottleStart} from './spirit-battle-bottles.mjs';
 import {createGrowthSeason,markGrowthStart} from './spirit-growth-season.mjs';
 import {createSpiritState} from './spirit-state.mjs';
+import {createCourseGifts} from './spirit-course-gifts.mjs';
 import {medicineRows,grantMedicines,STARTER_KIT,useMedicine} from './spirit-medicines.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const fields=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))fail(400,'SPIRIT_FIELDS','精灵请求包含不允许修改的字段');};
@@ -33,6 +34,8 @@ const TRIAL_RESULT_VERSION='local-spirit-trial-result-v1';
 export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploymentDraining,purchaseBoxCrystalItem,getBoxCrystals,activeTrial=()=>null,season,visits,db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},getLiveActor=()=>null,uuid=randomUUID,random=randomInt}={}){
   const {read,write}=createSpiritState({db,one,run,now});
   const openCourseChest=createCourseChests(db);
+  const courseGifts=createCourseGifts({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,
+    read,write,expired,migrate,persist,needsStarter,hasEggSpace,egg,response});
   const courseEntries=createCourseEntries({db,purchaseBoxCrystalItem,getBoxCrystals});
   const practice=createFriendPractice({unity:season?.unity,visits,uuid,getLiveActor,now});
   db.exec(`
@@ -226,6 +229,7 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     if(course){
       const week=season?.wings?.slot(profile.account,'course',time);
       if(week!=null)course.wingWeek=week;
+      courseGifts.annotate(profile.account,data,course);
     }
     const mirror=mirrorView(data,profile.scene,time);
     if(mirror){
@@ -433,6 +437,7 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     }
     if(f.mode==='course'){
       winCourse(data,f,xp=>addXp(row,xp),activeTrial(profile.account,f.endedAt));
+      courseGifts.record(profile.account,f);
       if(!f.course.chanceId){
         const score=season?.wings?.course(profile.account,f);
         if(score)f.reward.sports=score;
@@ -706,5 +711,5 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     locked,getLiveActor,uuid,talent,activeTrial,isDeploymentDraining,hasEggSpace,egg,addXp,drawSpiritAura:drawSpiritAura??random});
   const classroom=createClassroom({db,one,run,now,uuid,requireProfile,getLiveActor,read,write,transaction,persist,migrate,expired,locked,addXp,hasEggSpace,egg,random,blocked:visits?.isSocialBlocked,isDeploymentDraining});
   const gym=createSpiritGym({db,now,transaction,uuid,read,write,requireProfile,getLiveActor,persist,migrate,expired,addXp,locked,activeTrial,isDeploymentDraining});
-  return {...meet,...sundaes,...gym,...classroom,...growthSeason,...paradise,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},summerTray,grantSummerEgg,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
+  return {getCourseGifts:courseGifts.getCourseGifts,claimCourseGift:courseGifts.claimCourseGift,...meet,...sundaes,...gym,...classroom,...growthSeason,...paradise,...shop,wetlandTools:{egg,addXp,reserveSpace,uuid},summerTray,grantSummerEgg,grantPrinceEgg,princeEggStatus,grantDreamEgg,grantSportsEgg,grantNutrition,needsStarter,spiritCatalog,getSpiritIntel,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable,settleSpiritDuel};
 }

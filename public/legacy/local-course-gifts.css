@@ -1,0 +1,45 @@
+/* Loaded on first opening the gift page in the existing 890 × 530 course frame. */
+.companion-courseGifts .companion-panel{font-weight:700}
+.companion-courseGifts .companion-panel .cg-button{
+  position:relative;min-width:138px;min-height:44px;padding:6px 15px;touch-action:manipulation;
+  color:#733710;background:linear-gradient(#fff9cf,#f4bf67);border:2px solid #a25829;border-radius:21px;
+  font:bold 18px/24px 'Microsoft YaHei',sans-serif;box-shadow:inset 0 2px #fff7ec,0 3px #91451d}
+.companion-courseGifts .companion-panel .cg-button:focus-visible{outline-color:#00739b}
+.companion-courseGifts .companion-panel .cg-main{color:white;text-shadow:0 2px #125b59;
+  border-color:#155454;background:linear-gradient(#40c0af,#04746a);box-shadow:inset 0 2px #b2fae2,0 3px #184541}
+.companion-courseGifts .companion-panel .cg-back,.companion-courseGifts .companion-panel .cg-reload{
+  position:absolute;left:34px;top:12px;min-width:126px}
+.companion-courseGifts .companion-panel .cg-reload{left:auto;right:79px}
+.companion-courseGifts .cg-guide,.companion-courseGifts .cg-card{
+  position:absolute;top:72px;bottom:57px;border:3px solid #894c22;border-radius:21px;
+  box-shadow:inset 0 2px 5px #783f2538,0 3px #9f562f}
+.companion-courseGifts .cg-guide{
+  left:24px;width:249px;color:#fff7d5;padding:15px 16px;background:linear-gradient(145deg,#277872,#094451);
+  border-color:#14434c;display:flex;flex-direction:column;gap:10px}
+.companion-courseGifts .cg-guide h3{margin:0;text-align:center;color:#ffeb9f;font-size:21px;line-height:30px}
+.companion-courseGifts .cg-guide p{font-size:16px;line-height:24px;margin:0}
+.companion-courseGifts .cg-history{display:flex;flex-direction:column;gap:10px;margin-top:auto}
+.companion-courseGifts .companion-panel .cg-history button.cg-button:focus-visible{outline-color:white}
+.companion-courseGifts .cg-history .cg-list:disabled{opacity:1;filter:none}
+.companion-courseGifts .cg-card{
+  left:287px;right:24px;padding:14px 16px;display:flex;flex-direction:column;justify-content:center;
+  align-items:center;gap:12px;text-align:center;background:radial-gradient(ellipse at top,#fffef0,#ffecb7)}
+.companion-courseGifts .cg-card h3{font-size:23px;line-height:31px;color:#783410;margin:0}
+.companion-courseGifts .cg-card p{margin:0;line-height:25px;font-size:17px}
+.companion-courseGifts .cg-card .cg-message{max-width:90%;font-size:20px;line-height:30px}
+.companion-courseGifts .cg-card .cg-line{font-size:16px;color:#824321}
+.companion-courseGifts .cg-card .cg-sub{font-size:18px}
+.companion-courseGifts .cg-won{color:#186456;font-size:23px;line-height:30px}
+.companion-courseGifts .cg-options,.companion-courseGifts .cg-row{display:flex;gap:20px}
+.companion-courseGifts .companion-panel .cg-option{
+  padding:8px 5px;width:228px;height:196px;display:grid;grid-template-rows:115px 32px auto;
+  align-items:center;justify-items:center;border-radius:20px;font-size:20px;
+  background:linear-gradient(#fffbe7,#ffdb8a);border-color:#bd7226}
+.companion-courseGifts .companion-panel .cg-egg-option{
+  color:#185b43;background:linear-gradient(#f8fff0,#aceba7);border-color:#2c8863;box-shadow:inset 0 2px white,0 3px #286757}
+.companion-courseGifts .cg-option small{font-size:15px}
+.companion-courseGifts .cg-picture{
+  position:relative;width:114px;height:108px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 3px #6a3a1838)}
+.companion-courseGifts .cg-egg{width:86px}
+.companion-courseGifts .cg-status{position:absolute;left:20px;right:20px;bottom:19px;margin:0;
+  text-align:center;font-size:16px;line-height:25px;color:#66350f}

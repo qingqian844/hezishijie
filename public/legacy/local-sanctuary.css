@@ -1,3 +1,14 @@
+/* The daily course fits the shortcut below the compass on the same chart. */
+.companion-course .course-with-gifts .spire-step{height:40px;margin:4px 0}
+.companion-course .course-with-gifts .course-stock{line-height:31px;margin-top:6px}
+.companion-course .course-with-gifts .course-gift-link{
+  position:relative;display:block;margin:7px auto 0;width:100%;height:54px;touch-action:manipulation;
+  color:#753307;background:linear-gradient(#fffbe0,#ffd479);border:2px solid #ba6415;
+  border-radius:15px;box-shadow:inset 0 2px white,0 2px #543524;font:bold 17px/22px 'Microsoft YaHei',sans-serif}
+.companion-course .course-gift-link[data-pending=true]{background:linear-gradient(#fff8ab,#ffac36);border-color:#fff3b3}
+.companion-course .course-gift-link small{display:block;font-size:14px;line-height:19px}
+.companion-course .course-gift-link:focus-visible{outline:3px solid #8ef9fc}
+
 /* Art panels use stage coordinates, not offsets from prior hotspots. */
 #mapContainer>.shrine-spot{
   --wood:#9b5725;--edge:#663116;--bright:#ffe18b;
