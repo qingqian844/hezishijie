@@ -449,7 +449,9 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     const now=Date.now();if(!force&&now-c.saved<1000)return;c.saved=now;
     try{const result=await store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:PRIVATE.has(c.scene)?c.owner:'',...(teamScene(c.scene)?{visitTeamId:c.teamId}:{}),x:c.x,y:c.y,direction:c.direction},link);if(result&&String(result.account)===c.account&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(result.revision)||result.revision>=c.profile.revision))c.profile=result;return result;}catch{/* A failed write must not crash other rooms. */}
   }
-  function leave(c,network=false){c.still=null;duty.leave(c);soccer.leave(c,network);gifts.leave(c);spiritPairs.leave(c);knights.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
+  function leave(c,network=false){
+    if(c.room&&c.scene==='garage'&&accounts.get(c.account)===c)store.garageNeighborLeft?.(c.account,c.sessionId);
+    c.still=null;duty.leave(c);soccer.leave(c,network);gifts.leave(c);spiritPairs.leave(c);knights.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
   function observeDrive(c,joined){
     if(accounts.get(c.account)!==c||!store.recordDrive)return;
     const worn=String(c.profile?.outfit?.hat||c.profile?.hat||'default');

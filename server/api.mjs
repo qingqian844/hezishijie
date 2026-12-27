@@ -190,7 +190,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/yinwei/duels':['GET'],'/api/yinwei/duels/action':['POST'],'/api/yinwei/duels/catalog':['GET']});
       Object.assign(routes,{'/api/kunta':['GET'],'/api/kunta/merchant':['GET'],'/api/kunta/journey':['GET'],'/api/kunta/saga':['GET'],'/api/kunta/tasks':['GET'],'/api/kunta/trainer':['GET'],'/api/kunta/sparring':['GET'],'/api/kunta/records':['GET'],'/api/kunta/catalog':['GET'],'/api/kunta/action':['POST']});
       Object.assign(routes,{'/api/box-crystals':['GET'],'/api/box-crystals/exchange':['POST']});
-      Object.assign(routes,{'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
+      Object.assign(routes,{'/api/garage/neighbors':['GET','POST'],'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
       Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
       Object.assign(routes,{'/api/flea/directory':['GET'],'/api/flea/grid':['GET'],'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
       Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/board':['GET'],'/api/knowledge/moon':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/citizen/birth/gift':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/buy':['POST'],'/api/craft/catalog':['GET']});
@@ -795,6 +795,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path==='/api/oaths'){throttle(`oath-read:${account}`,{limit:120,windowMs:60000});json(res,200,store.getOaths(account));return true;}
       if(path==='/api/yinwei/missions'){if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','使命查询包含不允许的字段');throttle(`yinwei-mission-read:${account}`,{limit:120,windowMs:60000});json(res,200,store.getYinweiMissions(account));return true;}
       if(path==='/api/spirits/learning'){if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','学习查询包含不允许的字段');throttle(`spirit-learning-read:${account}`,{limit:120,windowMs:60000});json(res,200,store.getSpiritLearning(account));return true;}
+      if(path==='/api/garage/neighbors'){
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','车库邻居木牌不接受查询参数');
+        throttle('garage-neighbors:'+account,{limit:60,windowMs:60000});
+        if(method==='GET'){json(res,200,store.getGarageNeighbors(account,{sessionId:session.sessionId}));return true;}
+      }
       if(path==='/api/farm/neighbors'){
         if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','邻居木牌不接受查询参数');
         throttle(`farm-neighbors:${account}`,{limit:60,windowMs:60000});
@@ -869,7 +874,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/farm/neighbors'||path==='/api/spirits/visits/door'||path==='/api/home/fair/action'||path==='/api/home/fair/cute/action'||path==='/api/home/notes/action'||path==='/api/feedback/action'||path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/home/inbox/read'||path==='/api/shop/purchase'||giftScene||path==='/api/online-gifts/claim'||path==='/api/online-gifts/august'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/garage/neighbors'||path==='/api/farm/neighbors'||path==='/api/spirits/visits/door'||path==='/api/home/fair/action'||path==='/api/home/fair/cute/action'||path==='/api/home/notes/action'||path==='/api/feedback/action'||path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/home/inbox/read'||path==='/api/shop/purchase'||giftScene||path==='/api/online-gifts/claim'||path==='/api/online-gifts/august'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -1610,6 +1615,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/bank'){only(body,['action','amount']);result={profile:store.bank(account,body.action,body.amount)};}
       else if(path==='/api/rewards/start'){only(body,['gameId']);throttle(`reward-start:${account}`,{limit:60,windowMs:60000});result=store.startReward(account,body.gameId,{sessionId:session.sessionId});}
       else if(path==='/api/rewards/claim'){only(body,['ticket','score']);throttle(`reward-claim:${account}`,{limit:60,windowMs:60000});result=store.claimReward(account,body.ticket,body.score,{sessionId:session.sessionId});}
+      else if(path==='/api/garage/neighbors'){result=store.garageNeighborAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/farm/neighbors'){result=store.farmNeighborAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/farm/action'){throttle(`farm:${account}`,{limit:120,windowMs:60000});result=store.farmAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/yinwei/missions/action'){throttle(`yinwei-mission:${account}`,{limit:120,windowMs:60000});result=store.yinweiMissionAction(account,body);}

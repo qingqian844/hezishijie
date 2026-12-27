@@ -510,6 +510,8 @@
    extraSpaces(pin,guest,parked,fleet);
   }
   if(!guest){
+   const friends=pin('garage-floor-friends','好友',openGarageFriends);
+   friends.append(make('i',''),make('b','garage-floor-tag','好友'));
    const ranking=pin('garage-floor-ranks','小车神排行榜',openRanks);
    ranking.append(prop('flags'),make('b','','排行'));
    if(state.meetEvent){
@@ -3267,7 +3269,7 @@
   panel.querySelectorAll('.garage-growth-race-car').forEach(el=>{el.style.left=(10+Math.min(1,Math.max(0,(time()-Number(el.dataset.started))/Number(el.dataset.duration)))*690)+'px';});
  }
  function startClock(){clearInterval(timer);timer=setInterval(tick,100);tick();}
- function render(){if(!panel||mode==='pending')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint','pair'].includes(mode))mode='garage';const renderers={garage,parking,retire,exchange,cars,carDetails,joint,pair,paint,tune,guide,coachView,intro,lesson:lessonView,modes,incidents:incidentModes,incidentResult,training,trainingConfirm,trainingBill,supply,equipment,tire,tasks,raceGuide,rally,stations:stationBoard,challenge,heroes,ranks,meet:meetView,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
+ function render(){if(!panel||mode==='pending'||mode==='friends')return;stopWrenchClock();clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails','joint','pair'].includes(mode))mode='garage';const renderers={garage,parking,retire,exchange,cars,carDetails,joint,pair,paint,tune,guide,coachView,intro,lesson:lessonView,modes,incidents:incidentModes,incidentResult,training,trainingConfirm,trainingBill,supply,equipment,tire,tasks,raceGuide,rally,stations:stationBoard,challenge,heroes,ranks,meet:meetView,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
  function open(){syncOwner();mount('garage','我的赛车车库');reload();}
  function openCars(){
   syncOwner();if(viewBusy())return false;
@@ -3276,6 +3278,26 @@
   return waitForBook('正在打开我的赛车',()=>root.BoxSceneLoading.prepareStyles('garageInventory'),show);
  }
  function openCarDetails(instanceId=car()?.instanceId,origin='garage'){syncOwner();if(viewBusy()||typeof instanceId!=='string'||!ownedCars().some(row=>row.instanceId===instanceId))return false;detailCarId=instanceId;detailReturn=origin==='cars'?'cars':'garage';errorText='';mount('carDetails','赛车详情');return true;}
+ async function openGarageFriends(){
+  syncOwner();
+  if(viewBusy()||!atOwnGarage())return;
+  const {account,server}=profile,target=mount('friends','车库好友'),token=revision;
+  const mounted=()=>panel===target&&mode==='friends'&&revision===token;
+  const current=()=>mounted()&&layer?.isConnected&&atOwnGarage()&&profile.account===account&&profile.server===server;
+  const wait=make('div','garage-book-wait','正在打开车库好友…'),exit=button('garage-growth-close','关闭',close);
+  target.append(wait,exit);
+  try{
+   if(!root.BoxGarageFriends?.open)await root.BoxSceneLoading.prepareGarageFriends();
+   if(!mounted())return;
+   if(!current()){close();return;}
+   const tick=root.BoxGarageFriends.open({panel:target,make,button,close,current,account,server});
+   if(current())timer=setInterval(()=>{if(current())tick();else if(mounted())close();},250);
+  }catch{
+   if(!mounted())return;
+   wait.textContent='车库好友暂时无法打开。';
+   wait.append(button('','重试',openGarageFriends));target.replaceChildren(wait,exit);
+  }
+ }
  function openGuide(){syncOwner();if(readOnly())return false;lessonAward=null;errorText='';mount('guide','小车攻略');reload();}
  function openModes(){
   syncOwner();if(readOnly())return false;
@@ -3289,7 +3311,7 @@
   taskPage=page===0?0:page==='stars'?'stars':null;
   taskReceipt=null;starConfirm=false;mount('tasks','小车任务');reload();
  }
- function onProfile(value){if(!value?.account)return;if(profile.account&&value.account!==profile.account){writeVersion++;readVersion++;ownerVersion++;viewOwner=String(value.account);busy=false;queuedRead=false;state=null;catalog=null;selected='';errorText='';clockOffset=0;raceDemoDone=false;close();profile=value;return;}if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;if((counter||mode==='joint'||mode==='pending'||mode==='heroes'||mode==='rally'||mode==='challenge'||mode==='race'&&['rally','challenge'].includes(state?.race?.mode))&&value.server!==profile.server){writeVersion++;busy=false;close();}
+ function onProfile(value){if(!value?.account)return;if(profile.account&&value.account!==profile.account){writeVersion++;readVersion++;ownerVersion++;viewOwner=String(value.account);busy=false;queuedRead=false;state=null;catalog=null;selected='';errorText='';clockOffset=0;raceDemoDone=false;close();profile=value;return;}if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;if((counter||mode==='joint'||mode==='pending'||mode==='friends'||mode==='heroes'||mode==='rally'||mode==='challenge'||mode==='race'&&['rally','challenge'].includes(state?.race?.mode))&&value.server!==profile.server){writeVersion++;busy=false;close();}
   const refresh=profile.coins!==value.coins||profile.name!==value.name;
   profile=value;
   // Presence packets can arrive several times per second. Preserve focus,

@@ -2200,3 +2200,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 沿用 `GET /api/spirits` 和 `POST /api/spirits/action`。临近及处在六月活动时，event.june 给出本机开始和结束时刻。普通试炼开战记录 trialOrigin，镜像首胜开战记录 mirror，活动期内单列 xpEvent 为 june 及对应截止时间。
 - 保留旧局开战时的倍率。客户端只选参战精灵和行动，不提供倍率。普通试炼盒币、每日上限和镜像首胜资格分别核算。
+
+### 跑跑车库的好友（第 685 批）
+
+- `GET /api/garage/neighbors` 仅读取本人的标识、木牌状态和有效邻居。`POST /api/garage/neighbors` 提交 action 和 sign，post 挂牌，remove 收牌，card 另带刚看到的 peer。点名片时复核双方站台、房间、木牌、好友和屏蔽状态。
+- 木牌只存本机进程内存，不读取地理位置。名单与农场分开。不会自动添加好友、改变访问或挑战权限。
