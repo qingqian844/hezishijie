@@ -1,4 +1,5 @@
 import {createLondonForum} from './forum-london.mjs';
+import {createAugustForum} from './forum-august.mjs';
 import {createSlogans} from './sports-slogans.mjs';
 import {createStationSouvenirs} from './station-souvenirs.mjs';
 import {createSportsPrizes} from './sports-prizes.mjs';
@@ -46,6 +47,7 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
   const enlist=db.prepare('INSERT INTO sports_members(account,team,joined,request_id,receipt) VALUES(?,?,?,?,?)');
   const makeTicket=(account,session,p,team)=>createHash('sha256').update(JSON.stringify(['sports-v1',account,
     session,p.server,p.scene,p.visitOwner||'',p.visitTeamId??null,team])).digest('hex').slice(0,32);
+  const august=createAugustForum({db,now,transaction,context:sportsContext,isDeploymentDraining});
   const forum=createLondonForum({db,now,transaction,context:sportsContext,persist,isDeploymentDraining});
   const slogans=createSlogans({db,now,transaction,context:sportsContext,persist,reserved,isDeploymentDraining});
   function sportsContext(account,context){
@@ -109,5 +111,5 @@ export function createSportsStore({db,now,transaction,requireProfile,getLiveActo
       return {...getSports(account,context),receipt,replayed:false};
     });
   }
-  return {season,getSports,sportsAction,...slogans,...forum};
+  return {season,getSports,sportsAction,...slogans,...forum,...august};
 }

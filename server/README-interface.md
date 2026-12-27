@@ -2174,3 +2174,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/summer-design` 读当前期和自己的参赛进度。`POST /api/summer-design/action` 用 read 和 period、page 翻页或查往期，用 view 和 period、id 看公开画稿。每页四幅，作品仅给出本人标记。待审核画稿只供作者和主持人查看。
 - 写入需 action、owner、period、scene、server、version、ticket、requestId、confirmed。画室 submit 附 content 和 forReview，withdraw 附 id。投票期 vote 附其他作者的作品 id。按原请求核单，读写均核对身份、场景和可见范围。换期后不在新一期重发旧单。
 - 主持人在本机用 `node scripts/review-summer-design.mjs <存档路径> list` 列出待审稿，同一命令把 list 改为 `preview <稿号> <新文件.svg>` 可看画。人工查看后用 `approve <稿号>` 通过或 `reject <稿号>` 退回。退稿和撤回清除笔迹。此流程独立于普通展示墙。
+
+### 八月论坛竞猜（第 680 批）
+
+- `GET /api/forum/august` 读本期，`POST /api/forum/august/action` 用 read 和 week 读本周、上周或本人更早的已提交期次。封榜前 answer 为空，历史比较取当年闭幕成绩。返回的 mine 与 history 仅限本人。
+- preview 发送 topic 397840、owner、scene、server、week、gold。输入整数 0 至 302。guess 另需预览票 ticket、requestId 和 confirmed。按本人、期次锁定，核对原始提交时不覆盖其他周。页面丢回执后只读原期查看是否已提交。
+- 独立保存于 forum_august_guesses。不会写入七月论坛、伦敦推推选择或奥运比赛。不增加领奖接口。

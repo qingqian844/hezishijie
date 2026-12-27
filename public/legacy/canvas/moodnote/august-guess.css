@@ -1,0 +1,45 @@
+/* Preserve the London poll and place both forum shortcuts together. */
+.agPortals,.agInput,.agTop{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
+.agPortals{border-top:2px dashed #dda764;padding-top:9px}
+#tuitui .agPortals button{flex:1 1 126px}
+.ldSheet:has(.agPortals) .ldPage{gap:10px}
+.ldSheet:has(.agPortals) .ldPaper{padding:9px;gap:6px}
+#ttPage:has(.agStage){padding:12px 14px}
+.agStage{width:100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:13px;color:#513462;font:600 17px/1.44 "PingFang SC","Microsoft YaHei",sans-serif}
+#tuitui .agStage button{min-width:46px;min-height:44px;padding:5px 12px;font-size:17px}
+#tuitui .agTop h3{margin-right:auto;font-size:24px}
+.agTop select{min-height:44px;border:2px solid #714682;border-radius:13px;background:#fffdf0;color:#533563;font:700 16px sans-serif;padding:4px 7px}
+.agColumns{display:grid;grid-template-columns:minmax(0,1fr) 235px;gap:13px}
+.agPaper,.agRules{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:13px;
+ padding:14px;border-radius:18px;border:2px solid #cc854c;background:linear-gradient(150deg,#fffdee,#ffe39e)}
+.agPaper{text-align:center;align-items:center}
+.agDate{padding:6px 14px;background:#88432c;color:#fff9da;border-radius:18px;font-size:16px}
+.agQuestion{font-size:21px;color:#6d3428}
+.agGold{font-size:31px;line-height:1.15;color:#8e3723}
+.agInput{gap:8px}
+.agDigits{width:97px;height:57px;font:800 30px sans-serif;text-align:center;border:3px solid #bb6740;border-radius:13px;
+ background:#fffffa;color:#713128;user-select:text;-webkit-user-select:text}
+.agOrder{max-width:100%;color:#714428;overflow-wrap:anywhere;font-size:14px;user-select:text;-webkit-user-select:text}
+.agRules{gap:7px;background:linear-gradient(150deg,#f7fffd,#ccefeb);border-color:#65949d;color:#234c61;font-size:15px}
+.agRules strong{font-size:18px}
+.agRules strong+*+strong{border-top:2px dashed #8cbcc0;padding-top:7px}
+.agRules b{color:#6d3428}
+@media(max-width:790px){
+ .agColumns{grid-template-columns:minmax(0,1fr) 198px;gap:9px}
+ .agTop,.agInput{gap:6px}
+ .agPaper,.agRules{padding:10px}
+ #tuitui .agStage button{padding-inline:7px;font-size:16px}
+ #tuitui .agTop h3{font-size:21px}
+ .agDigits{width:75px}
+}
+@media(max-width:665px){
+ .agColumns{grid-template-columns:minmax(0,1fr)}
+ .agRules{gap:5px}
+ .agQuestion{font-size:18px}
+}
+@media(max-width:432px){
+ #ttPage:has(.agStage){padding:9px}
+ #tuitui:has(.agStage){padding-inline:10px}
+ .agDigits{width:66px;font-size:24px}
+ .agInput{gap:4px}
+}

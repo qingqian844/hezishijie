@@ -68,10 +68,10 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   arena.setAttribute('aria-label','伦敦奥运话题');page.replaceChildren(arena);return arena;
  }
  const current=()=>board.pages[(topic===sport?1:0)+(when===board.week?0:2)];
- function openForum(){
+ function openForum(module=root.BoxLondonForum){
   if(!here()||busy||forum)return;
   const returnToPoll=()=>{if(here()){forum?.close();forum=null;load();}};
-  forum=root.BoxLondonForum.create({page,notice,profile,nonce,request,make,button,valid:here,back:returnToPoll,groups});
+  forum=module.create({page,notice,profile,nonce,request,make,button,valid:here,back:returnToPoll,groups});
   forum.open();
  }
  function draw(mode='view',value=null){
@@ -82,12 +82,33 @@ function create({page,notice,profile,nonce,request,make,button,valid,back}){
   side.append(el('strong','伦敦奥运','ldTitle'),bar(pick('本周',open,()=>week(0)),pick('上周',!open,()=>week(1))),
    pick('金牌猜想',topic===gold,()=>select(gold)),pick('喜欢的项目',topic===sport,()=>select(sport)),
    el('p','推推每周四换期，不计争霸赛成绩。'));
-  if(root.BoxLondonForum)side.append(btn('论坛大猜想',openForum,true));
+  const style=page.ownerDocument?.getElementById?.('ttAugustStyle');
+  const paired=topic===gold&&mode==='view'&&style?.sheet&&style.getAttribute?.('href')==='august-guess.css?v=video-680';
+  if(!paired&&root.BoxLondonForum)side.append(btn('论坛大猜想',openForum,true));
   side.append(btn('回到成绩卡',back));
   head.append(el('h3',question),btn('刷新话题',()=>load()));
   sheet.append(head,el('p',date(when)+' — '+date(when+weekMs-1)+(open?'　·　本周可修改':'　·　上周回顾'),'ldPeriod'));
   area.append(side,sheet);
   const box=el('div','','ldPage');sheet.append(box);
+  if(paired){
+   const portals=el('div','','agPortals');
+   if(root.BoxLondonForum)portals.append(btn('七月论坛四问',openForum));
+   const august=btn('八月论坛竞猜',async()=>{
+    const n=serial,live=()=>n===serial&&here()&&!forum&&august.isConnected;
+    august.disabled=true;notice.textContent='正在翻开八月论坛竞猜…';
+    try{
+     const module=await import('./august-guess.js?v=video-680');
+     if(!live())return;
+     if(module.topic!==397840||typeof module.create!=='function')throw Error();
+     openForum(module);
+    }catch{
+     if(live())notice.textContent='八月论坛暂未载入，请重试。';
+    }finally{
+     if(live())august.disabled=false;
+    }
+   },true);
+   portals.append(august);sheet.append(portals);
+  }
   if(mode==='share'||mode==='remove'){
    const share=mode==='share';
    box.append(el('h3',share?(x.choice===null?'要分享这个选择吗？':'用新选择替换原来的一份？'):'撤回这次选择？'),
