@@ -1,5 +1,5 @@
 import {ANTGUARD_RULES as RULE,PHYS,ITEM_SCORE,ITEM_NAME,LEVELS,ENEMY,rng,settle} from './antguard-engine.mjs';
-import {createAntguardClient} from './antguard-client.mjs?v=video-205';
+import {createAntguardClient} from './antguard-client.mjs?v=video-673';
 /* Original canvas presentation retained. The shared deterministic engine owns
  * all physics; only the server replays controls and commits wallet rewards. */
 (function(root){'use strict';
@@ -354,7 +354,7 @@ import {createAntguardClient} from './antguard-client.mjs?v=video-205';
         ctx.fillStyle = '#9fd94a'; ctx.font = 'bold 26px sans-serif';
         ctx.fillText(plan.pending?'等待服务器确认奖励…':'实发 ' + plan.coin + ' 盒币' + (plan.capped ? '（已到这局的上限）' : ''), VW / 2, 356);
         ctx.fillStyle = '#c9b39a'; ctx.font = '15px sans-serif';
-        ctx.fillText('免门票 · 再来一局按 回车/点按钮', VW / 2, 392);
+        if(!plan.pending)ctx.fillText('免门票 · 按回车或点画面回到开场', VW / 2, 392);
         ctx.restore(); ctx.textAlign = 'left';
     }
 
@@ -508,7 +508,11 @@ import {createAntguardClient} from './antguard-client.mjs?v=video-205';
         render();
     }
     function startRun(){if(assetsLeft||artFailed||disposed)return;void transport?.start();}
-    function togglePause(){const state=transport?.state();if(state?.phase==='play')transport.pause();else if(state?.phase==='paused')transport.resume();resetInputs();last=0;}
+    function togglePause(){
+        const state=transport?.state();
+        if(state?.phase==='play')transport.pause();
+        else if(state?.phase==='paused')transport.resume();
+    }
 
     /* ============================ 九、输入 ============================ */
 
@@ -520,25 +524,38 @@ import {createAntguardClient} from './antguard-client.mjs?v=video-205';
     function syncInputs(){
         for(const key of ['left','right','jump','fire'])IN[key]=[...heldKeys].some(code=>KEYS[code]===key)||[...padPointers.values()].includes(key);
     }
-    function resetInputs(){heldKeys.clear();padPointers.clear();for(const key in IN)IN[key]=false;document.querySelectorAll('#pads .pad').forEach(el=>el.classList.remove('down'));}
+    let acceptingInput=false;
+    function resetInputs(){
+        const pointers=[...padPointers.keys()];
+        heldKeys.clear();padPointers.clear();
+        for(const key in IN)IN[key]=false;
+        document.querySelectorAll('#pads .pad').forEach(el=>{
+            el.classList.remove('down');
+            for(const id of pointers)if(el.hasPointerCapture?.(id))el.releasePointerCapture(id);
+        });
+    }
     function bindKeys(){
         window.addEventListener('keydown',e=>{
             if(disposed||document.getElementById('howto').classList.contains('show'))return;
-            const key=KEYS[e.code];if(key){e.preventDefault();heldKeys.add(e.code);syncInputs();}
+            const key=KEYS[e.code];
+            // 持续动作由按住的键生成。暂停前按下的键不能靠系统连发重新按下。
+            if(e.repeat&&(key||e.code==='Enter')){e.preventDefault();return;}
+            if(key&&acceptingInput){e.preventDefault();heldKeys.add(e.code);syncInputs();}
             if(e.code==='Enter'||e.code==='Space'){
-                if(S.mode==='intro'){e.preventDefault();startRun();}
-                else if(S.mode==='over'||S.mode==='win'){e.preventDefault();again();}
+                const phase=transport?.state().phase;
+                if(phase==='intro'){e.preventDefault();startRun();}
+                else if(phase==='settled'){e.preventDefault();again();}
             }
             if(e.code==='KeyP'||e.code==='Escape'){e.preventDefault();if(!e.repeat)togglePause();}
         });
         window.addEventListener('keyup',e=>{if(KEYS[e.code]){e.preventDefault();heldKeys.delete(e.code);syncInputs();}});
-        window.addEventListener('blur',()=>{resetInputs();transport?.pause('blur');last=0;});
-        document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInputs();transport?.pause('hidden');last=0;}});
+        window.addEventListener('blur',()=>transport?.pause('blur'));
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)transport?.pause('hidden');});
     }
     function bindPads(){document.querySelectorAll('#pads .pad').forEach(el=>{
         const key=el.getAttribute('data-k');
         function up(e){if(!padPointers.has(e.pointerId))return;padPointers.delete(e.pointerId);if(![...padPointers.values()].includes(key))el.classList.remove('down');syncInputs();}
-        el.addEventListener('pointerdown',e=>{e.preventDefault();if(disposed||transport?.state().phase!=='play')return;padPointers.set(e.pointerId,key);el.classList.add('down');try{el.setPointerCapture(e.pointerId);}catch{}syncInputs();});
+        el.addEventListener('pointerdown',e=>{e.preventDefault();if(disposed||!acceptingInput)return;padPointers.set(e.pointerId,key);el.classList.add('down');try{el.setPointerCapture(e.pointerId);}catch{}syncInputs();});
         for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,up);
         el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
     });}
@@ -548,11 +565,13 @@ import {createAntguardClient} from './antguard-client.mjs?v=video-205';
     var toastT = 0;
     function toast(msg, bad) {
         var el = document.getElementById('toast');
+        clearTimeout(toastT);
+        el.hidden = !msg;
         el.textContent = msg || '';
         el.className = (msg ? 'on' : '') + (bad ? ' bad' : '');
-        if (msg) { clearTimeout(toastT); toastT = setTimeout(function () { el.className = ''; }, 2600); }
+        toastT = msg ? setTimeout(()=>toast(), 2600) : 0;
     }
-    function again(){if(!transport?.intro())return;S=freshState();resetInputs();document.getElementById('pads').className='';document.getElementById('intro').className='';paintPrize();}
+    function again(){if(!transport?.intro())return;S=freshState();document.getElementById('intro').className='';paintPrize();}
     function paintPrize() {
         var el = document.getElementById('prize');
         // 先讲能拿多少、再讲这一局不收钱，数字全从 RULE 取（门票 2026-10-12 整块删掉了）
@@ -572,12 +591,14 @@ import {createAntguardClient} from './antguard-client.mjs?v=video-205';
     }
     function paintHow() {
         var ul = document.getElementById('howList');
+        const touch=isTouch(),tip=document.getElementById('tip');
+        if(touch&&tip)tip.textContent='左手按方向，右手点「跳」或「桥」。暂停后松开，再按一次。';
         if (!ul) return;
         ul.innerHTML = [
-            '<b>S / X</b> 放一道「灭蚁光桥」：它拱起来既是台阶也是武器，碰到白蚁就把它打死，一桥多杀有连击倍率。',
+            (touch?'<b>点「桥」</b>':'<b>S / X</b>')+' 放一道「灭蚁光桥」：它拱起来既是台阶也是武器，碰到白蚁就把它打死，一桥多杀有连击倍率。',
             '同时最多存在 <b>' + PHYS.MAX_BR + '</b> 道光桥（吃浓缩灭蚁剂可以加到 ' + PHYS.MAX_BR_CAP + ' 道）；光桥活 ' + PHYS.BR_LIFE + ' 帧，最后会闪。',
             '<b>站在光桥上</b>约 ' + Math.round(PHYS.BR_STAND / 60 * 10) / 10 + ' 秒，桥会塌下去，砸死下面所有白蚁 —— 这是最主要的连杀手段。',
-            '<b>↑ / 空格</b> 跳跃（顶点约 ' + Math.round((PHYS.JUMP * PHYS.JUMP) / (2 * PHYS.GRAV)) + ' px，够跳 3 格），支持土狼时间和跳跃缓冲，手感偏宽容。',
+            (touch?'<b>点「跳」</b>':'<b>↑ / 空格</b>')+' 跳跃（顶点约 ' + Math.round((PHYS.JUMP * PHYS.JUMP) / (2 * PHYS.GRAV)) + ' px，够跳 3 格），支持土狼时间和跳跃缓冲，手感偏宽容。',
             '底下是<b>蚁酸</b>，泡到一下就没。蚁酸只涨不退，所以别贪分。',
             '打死的白蚁会掉<b>虫卵</b>（分）、<b>发光菌</b>（' + ITEM_SCORE.glow + ' 分）、<b>疾风草</b>（加速 10 秒）、<b>浓缩灭蚁剂</b>（多一道桥）、<b>阳光</b>（清屏）、<b>爱心盒</b>（+1 命）。',
             '爬到每层顶上的<b>虫卵宝库</b>就过关，共 ' + LEVELS.length + ' 层，第三层蚁后殿守着蚁后。',
@@ -649,13 +670,22 @@ import {createAntguardClient} from './antguard-client.mjs?v=video-205';
 
     function refreshControls(view=transport?.state()){
         if(!document.getElementById('startBtn'))return;
+        const ended=view?.game?.mode==='over'||view?.game?.mode==='win';
+        const active=!disposed&&view?.phase==='play'&&!ended;
+        // 保存积压、断线和终局也会停下，不一定经过暂停按钮。
+        if(active!==acceptingInput){
+            acceptingInput=active;
+            if(active){last=0;acc=0;}
+            else{resetInputs();toast();}
+        }
         const ready=!assetsLeft&&!artFailed&&view?.phase==='intro';document.getElementById('startBtn').disabled=!ready;
         document.getElementById('retryBtn').hidden=!['loading-error'].includes(view?.phase)&&!(view?.pauseReason==='error');
-        document.getElementById('pauseBtn').hidden=!['play','paused'].includes(view?.phase);
-        document.getElementById('pauseBtn').textContent=view?.phase==='paused'?'继续':'暂停';
+        document.getElementById('retryBtn').textContent=ended?'核对结算':'重试保存';
+        document.getElementById('pauseBtn').hidden=!['play','paused'].includes(view?.phase)||view?.pauseReason==='error';
+        document.getElementById('pauseBtn').textContent=view?.phase==='paused'?(ended?'结算':'继续'):'暂停';
         document.getElementById('pauseBtn').disabled=view?.pauseReason==='error'||view?.pauseReason==='network';
-        document.getElementById('pads').className=isTouch()&&view?.phase==='play'?'on':'';
-        const labels={loading:'正在连接服务器…',intro:'免门票 · 按实际校验分数结算',starting:'正在取得开局凭证…',play:'',paused:view?.pauseReason==='network'?'正在保存进度…':'已暂停',finishing:'正在校验本局并保存奖励…',settled:'服务器已确认本局奖励',closed:'已退出', 'loading-error':'连接失败，请重试'};
+        document.getElementById('pads').className=isTouch()&&active?'on':'';
+        const labels={loading:'正在连接服务器…',intro:'免门票 · 按实际校验分数结算',starting:'正在取得开局凭证…',play:'',paused:view?.pauseReason==='network'?'正在保存进度…':ended?'上局已结束，点「结算」核对奖励':'已暂停',finishing:'正在校验本局并保存奖励…',settled:'服务器已确认本局奖励',closed:'已退出', 'loading-error':'连接失败，请重试'};
         document.getElementById('serverStatus').textContent=artFailed?'角色素材加载失败，请刷新重试':assetsLeft?'正在加载角色素材…':view?.error||labels[view?.phase]||'';
     }
     function isTouch(){return ('ontouchstart' in window)||navigator.maxTouchPoints>0||!!window.matchMedia?.('(pointer: coarse)').matches;}
@@ -665,7 +695,30 @@ import {createAntguardClient} from './antguard-client.mjs?v=video-205';
         if(options.keepalive){const response=await fetch(path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(options.body),keepalive:true});const data=await response.json();if(!response.ok)throw Error(data.message||'游戏已退出');return data;}
         return root.BoxAPI.request(path,options);
     }
-    function dispose(notify=false){if(disposed)return;disposed=true;resetInputs();cancelAnimationFrame(raf);clearTimeout(toastT);transport?.close();for(const [target,event,handler]of parentBindings)target.removeEventListener(event,handler);parentBindings.length=0;try{AC?.close();}catch{}if(notify&&root.parent!==root)root.parent.postMessage({type:'box-world-close-game'},location.origin);}
+    function dispose(notify=false){
+        if(disposed)return;
+        disposed=true;
+        cancelAnimationFrame(raf);
+        const closing=transport?.close();
+        for(const [target,event,handler]of parentBindings)target.removeEventListener(event,handler);
+        parentBindings.length=0;
+        try{AC?.close();}catch{}
+        if(!notify||root.parent===root)return;
+        const leave=()=>root.parent.postMessage({type:'box-world-close-game'},location.origin);
+        if(!closing){leave();return;}
+        // 直接移除内嵌页时，部分浏览器仍会取消 keepalive。主动退出给本局一个应答窗口。
+        document.getElementById('exitBtn').disabled=true;
+        document.getElementById('serverStatus').textContent='正在退出本局…';
+        let sent=false;
+        function finish(){
+            if(sent)return;
+            sent=true;
+            clearTimeout(timer);
+            leave();
+        }
+        const timer=setTimeout(finish,2000);
+        closing.then(finish,finish);
+    }
     function boot(){
         S=freshState();paintPrize();paintFoes();paintHow();drawCardArt();bindKeys();bindPads();
         transport=createAntguardClient({request,getScope:parentScope,onState:acceptState,onStatus:refreshControls,onProfile:p=>root.BoxAPI.adopt(p),onEffects:events=>{for(const e of events)if(e.kind==='sound')sfx(e.value);else if(e.kind==='toast')toast(e.value);}});
@@ -673,7 +726,7 @@ import {createAntguardClient} from './antguard-client.mjs?v=video-205';
         document.getElementById('pauseBtn').addEventListener('click',togglePause);
         document.getElementById('retryBtn').addEventListener('click',()=>void transport.retry());
         document.getElementById('exitBtn').addEventListener('click',()=>dispose(true));
-        document.getElementById('howBtn').addEventListener('click',()=>{transport.pause('help');resetInputs();document.getElementById('howto').className='show';});
+        document.getElementById('howBtn').addEventListener('click',()=>{transport.pause('help');document.getElementById('howto').className='show';});
         document.getElementById('howClose').addEventListener('click',()=>{document.getElementById('howto').className='';});
         cv.addEventListener('pointerdown',()=>{if(S.mode==='over'||S.mode==='win')again();else if(S.mode==='intro')startRun();});
         root.addEventListener('pagehide',()=>dispose());

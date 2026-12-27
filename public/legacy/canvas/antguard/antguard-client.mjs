@@ -13,7 +13,7 @@ export function createAntguardClient({request,getScope,onState=()=>{},onStatus=(
   function state(){return {phase,pauseReason,runId,owner:owner?{...owner}:null,pending:!!pending,buffered:buffer.length,settled,game:game?.state()||null};}
   function publish(){if(game){const s=game.state();if(terminal(s.mode))s.plan={...(s.plan||{}),coin:settled?.coins||0,pending:!settled};onState(s);}onStatus(state());}
   function pause(reason='manual'){if(phase==='play'){phase='paused';pauseReason=reason;publish();}}
-  function resume(){if(closed||!game||pending&&pauseReason==='error'||!scopeMatches(owner))return false;if(phase==='paused'){phase=terminal(game.state().mode)?'finishing':'play';pauseReason='';publish();if(phase==='finishing')void flush();return true;}return false;}
+  function resume(){if(closed||!game||pauseReason==='network'||pending&&pauseReason==='error'||!scopeMatches(owner))return false;if(phase==='paused'){phase=terminal(game.state().mode)?'finishing':'play';pauseReason='';publish();if(phase==='finishing')void flush();return true;}return false;}
   function invalidate(){generation++;closed=true;phase='closed';buffer=[];publish();}
   function adopt(data,epoch){if(!live(epoch)||!scopeMatches(data.profile))return false;onProfile(data.profile);return true;}
   function operationBody(action,extra={}){return {action,version:R.version,requestId:id(),...extra};}
@@ -27,7 +27,11 @@ export function createAntguardClient({request,getScope,onState=()=>{},onStatus=(
       item.accept(data);
       if(!adopt(data,epoch))return false;
       pending=null;
-      if(pauseReason==='error'){pauseReason='manual';phase='paused';}
+      if(pauseReason==='error'){
+        // 终局最后一包补传成功后会自动核奖，只有未完局才需要玩家继续。
+        const ended=game&&terminal(game.state().mode);
+        phase=ended?'finishing':'paused';pauseReason=ended?'':'manual';
+      }
       publish();return true;
     }catch(error){
       if(live(epoch)){phase='paused';pauseReason='error';onStatus({...state(),error:error.message||'保存失败，请重试'});}return false;
@@ -40,7 +44,7 @@ export function createAntguardClient({request,getScope,onState=()=>{},onStatus=(
     inFlight=perform(item);
     const success=await inFlight;inFlight=null;
     if(success&&live(generation)){
-      if(pauseReason==='network'&&!buffer.length){phase='play';pauseReason='';publish();}
+      if(pauseReason==='network'&&!buffer.length){phase=terminal(game.state().mode)?'finishing':'play';pauseReason='';publish();}
       // 游戏还在跑时，回包间隙多出的几帧等下一批再发。否则每次回包
       // 又触发一个微小请求，正常操作也会触发每分钟的请求上限。
       const draining=phase==='paused'||phase==='finishing';
@@ -112,7 +116,7 @@ export function createAntguardClient({request,getScope,onState=()=>{},onStatus=(
     if(closed)return;
     const body=runId&&!settled?operationBody('abandon',{runId}):null;
     invalidate();
-    if(body)void request('/api/antguard/action',{method:'POST',body,adoptProfile:false,keepalive:true}).catch(()=>{});
+    if(body)return request('/api/antguard/action',{method:'POST',body,adoptProfile:false,keepalive:true}).catch(()=>{});
   }
   return {load,start,advance,pause,resume,flush,retry,intro,close,invalidate,state};
 }

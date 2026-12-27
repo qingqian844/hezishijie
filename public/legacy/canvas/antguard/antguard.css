@@ -97,5 +97,26 @@ kbd { display: inline-block; min-width: 20px; padding: 0 4px; margin: 0 1px; tex
    resume and recover a lost reply without clicking a canvas-only label. */
 #serverStatus{position:absolute;left:12px;bottom:5px;z-index:24;max-width:650px;font-size:13px;color:#fff2a8;text-shadow:1px 1px #000;pointer-events:none}
 #pauseBtn,#exitBtn,#retryBtn{position:absolute;z-index:24;top:40px;padding:7px 12px;border:2px solid #c99545;border-radius:9px;background:#fde6a4;color:#542d16;font:700 15px 'Microsoft YaHei',sans-serif;cursor:pointer}
-#exitBtn{right:12px}#pauseBtn{right:80px}#retryBtn{right:150px}
+#exitBtn{right:12px}
+#pauseBtn,#retryBtn{right:80px}
+@media (pointer:coarse){
+    #pauseBtn,#exitBtn,#retryBtn{
+        top:44px;min-width:80px;min-height:60px;padding:7px 14px;
+        font-size:22px;touch-action:manipulation;
+    }
+    #pauseBtn,#retryBtn{right:106px}
+    #serverStatus:not(:empty){
+        left:50%;bottom:12px;transform:translateX(-50%);
+        width:max-content;max-width:540px;border-radius:12px;padding:6px 14px;
+        text-align:center;font-size:21px;line-height:1.35;font-weight:bold;
+        background:rgba(38,16,23,.87);overflow-wrap:anywhere;
+    }
+    #btnRow{bottom:16px;gap:18px}
+    #btnRow button,#howClose{min-height:56px;min-width:92px;font-size:21px}
+    #howBtn{font-size:21px!important}
+    #tip{bottom:21px;max-width:312px;font-size:17px;line-height:1.35;color:#ffe08a}
+    #howBox{width:824px;max-height:566px}
+    #howBox ul{font-size:18px;line-height:1.5}
+    #howBox h2{font-size:25px}
+}
 button:focus-visible,.pad:focus-visible{outline:3px solid #80eaff;outline-offset:3px}button:disabled{opacity:.55;cursor:default}[hidden]{display:none!important}
