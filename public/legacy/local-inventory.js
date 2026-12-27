@@ -534,7 +534,7 @@
       headAnchor:{space:'frame-pixels-before-mirror',source:[24,90],target:[x,y],sheetSource:[24,90],
         kind:'measured-image-contact',placementAlreadyApplied:true}};
   }
-  // 本地活动帽均以 124 × 96 的 (62,76) 压住盒盖，转向跟随原版盒盖接触点。
+  // 本地活动帽默认以 124 × 96 的 (62,76) 压住盒盖，转向跟随原版盒盖接触点。
   const eventHats={
     huangzhong:{prefix:'canvas/island/generals/huangzhong-',width:76,mask:true},
     taishici:{prefix:'canvas/island/generals/taishici-',width:76,mask:true},
@@ -561,6 +561,9 @@
   activityCaps('UI/star-rain',{10369:56,10370:58});
   activityCaps('canvas/envoy/hats',{10075:64,10224:59,10196:63,10192:66,10191:62});
   activityCaps('canvas/auction/hats',{10037:64,10038:59});
+  // Static handover icons. Fit their lower edges to the moving lid.
+  for(const id of ['10086','10031'])
+    eventHats[id]={width:63,still:'assets/wear/video/'+id+'.svg',contact:id==='10086'?58:62};
   activityCaps('canvas/station-basket',{10044:59,10266:63});
   activityCaps('canvas/sports',{10125:61,10247:55,10248:55,10249:55,10250:55});
   activityCaps('UI/leitai',{10255:54,10256:54,10257:54});
@@ -569,7 +572,7 @@
   const paperHat=id=>typeof id==='string'&&/^thx_[a-f0-9]{24}$/.test(id);
   const paperPrint=id=>'/api/paint/hats/'+id+'.png';
   function eventHat(id,direction){
-    const paper=paperHat(id),{prefix,width}=paper?{width:72}:eventHats[id],unit=width/124;
+    const paper=paperHat(id),{prefix,width,still,contact=76}=paper?{width:72}:eventHats[id];
     const dir=Number.isFinite(Number(direction))?((Math.trunc(Number(direction))%8)+8)%8:0;
     if(!paper&&eventHats[id].mask){
       // Follow the original Liu Bei face contact below the lid.
@@ -582,12 +585,13 @@
           kind:'measured-image-contact',placementAlreadyApplied:true}};
     }
     const [, , , , , ,x,y]=HEAD_REGISTRATIONS['10353'].views[dir]||HEAD_REGISTRATIONS['10353'].views[0];
-    return {id,src:paper?paperPrint(id):prefix+Math.min(dir,8-dir)+'.svg'+(eventHats[id].version||''),
-      width,height:96*unit,scale:1,mirror:dir>4,showFoot:true,showBody:true,
-      left:x-width/2,top:y-76*unit,attachmentRole:'head',seatFit:true,seatStrategy:'surface',seatModel:'pixel-contact-native-frame-v3',
+    const w=still?84:124,h=still?76:96,unit=width/w;
+    return {id,src:still||(paper?paperPrint(id):prefix+Math.min(dir,8-dir)+'.svg'+(eventHats[id].version||'')),
+      width,height:h*unit,scale:1,mirror:!still&&dir>4,showFoot:true,showBody:true,
+      left:x-width/2,top:y-contact*unit,attachmentRole:'head',seatFit:true,seatStrategy:'surface',seatModel:'pixel-contact-native-frame-v3',
       headAttachment:{strategy:'surface',lidMode:'inside',fit:'rigid'},
-      imageFrame:{sourceWidth:124,sourceHeight:96,width:124,height:96,view:'reconstructed-direction'},
-      headAnchor:{space:'frame-pixels-before-mirror',source:[62,76],target:[x,y],sheetSource:[62,76],
+      imageFrame:{sourceWidth:w,sourceHeight:h,width:w,height:h,view:still?'static-front':'reconstructed-direction'},
+      headAnchor:{space:'frame-pixels-before-mirror',source:[w/2,contact],target:[x,y],sheetSource:[w/2,contact],
         kind:'measured-image-contact',placementAlreadyApplied:true}};
   }
   // The handoff uses a single cap + cane illustration in the play.
@@ -1099,7 +1103,7 @@
     if (pack) return ASSET + 'wear/custom/' + packId + '/' + (pack.icon || pack.dirs?.[0]?.f || 's.png');
     if (row.id==='10028'||row.id==='scarfw') return ASSET+'wear/scarfw.png';
     if (row.kind==='caps'&&paperHat(row.id))return paperPrint(row.id);
-    if (Object.hasOwn(eventHats,row.id)) return eventHats[row.id].prefix+'0.svg'+(eventHats[row.id].version||'');
+    if (Object.hasOwn(eventHats,row.id)) return eventHats[row.id].still||eventHats[row.id].prefix+'0.svg'+(eventHats[row.id].version||'');
     if (row.id==='10080') return 'UI/avatar/10080.svg';
     if (row.id==='10269') return hunterArt;
     if (row.id==='10035') return 'canvas/medals/10035.svg';

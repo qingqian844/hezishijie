@@ -2270,3 +2270,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 逗渡渡鸟与祝福南瓜灯（第 699 批）
 
 - `GET /api/station/interactions` 的 finds 在巨石阵和农舍各增加一处物件。`POST /api/station/interactions` 沿用原物件互动，请求目标分别为 island-dodo-tease 和 cottage-lamp-bless。核对本人到场、距离、材料栏、每日共用次数和各自冷却。收到相同编号的已成交操作时读取原单。
+
+### 金字塔圣诞拍卖会（第 700 批）
+
+- 圣诞专场的出价与领帽分别用 `POST /api/auction/christmas/bid` 和 `POST /api/auction/christmas/claim`。按站台、场次和专场分开记账。领奖核对原站台、成交记录、是否已领、已有或寄售及背包容量。另存圣诞领取记录，八月旧记录与普通拍卖图卡仍保留。

@@ -1395,7 +1395,7 @@ test('金字塔 · 第四十五期从书屋读到拍卖须知；只允许同场�
   e.ctx.BoxOnline.room.scene='pyramid';scope.signal();
   assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
   e.requests[0].resolve({profile:{...scope.saved(),scene:'pyramid'}});await flush();
-  const url='canvas/auction/index.html?v=video-445';
+  const url='canvas/auction/index.html?v=video-700';
   assert.equal(scope.frame().src,url);
   const x=sagaRoute(url,'pyramid','auction');
   x.send('claim');x.send('zuma',{server:5});x.send('zuma',{account:'other'});x.send('zuma',{scene:'6'});
@@ -1939,9 +1939,9 @@ test('湿地手册 · 采集往返必须使用现有门，不允许从手册冒�
   const old=sagaRoute(source+'-old','7','pond');old.send('agua');assert.equal(old.scope.frame(),old.frame);
 });
 
-test('金字塔拍卖 · 只在当前拍卖页把已领到的两顶盒帽带到背包查看',async()=>{
- for(const id of ['10037','10038']){
-  const {e,frame,scope,send}=sagaRoute('canvas/auction/index.html?v=video-445','pyramid','auction');
+test('金字塔拍卖 · 只在当前拍卖页把已领到的八月与圣诞盒帽带到背包查看',async()=>{
+ for(const id of ['10037','10038','10086','10031']){
+  const {e,frame,scope,send}=sagaRoute('canvas/auction/index.html?v=video-700','pyramid','auction');
   const before=e.ctx.BoxAPI.getProfile();const seen=[];
   e.node('#backpack').click=()=>seen.push('open');
   e.ctx.BoxInventory={locateHat(ids){seen.push(...ids);}};

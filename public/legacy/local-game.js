@@ -2303,7 +2303,7 @@
     }
     if(rule==='auction'){
       const p=npcSyncIdentity(),room=window.BoxOnline?.room;
-      if(!['zuma','10037','10038'].includes(v)||scene!=='pyramid'||scene!==p.scene||npcPageHidden||window.BoxScenes?.loading||
+      if(!['zuma','10037','10038','10086','10031'].includes(v)||scene!=='pyramid'||scene!==p.scene||npcPageHidden||window.BoxScenes?.loading||
         target?.account!==p.account||target.server!==p.server||target.scene!==scene||
         !window.BoxOnline?.ready||room?.scene!==scene||room.server!==p.server||
         framePath()!==auctionUrl)return;
@@ -3653,7 +3653,7 @@
     dutyMark={sign,pin,timer:setTimeout(clearDuty,8000)};sign.focus?.({preventScroll:true});
   }
   const summerSaleUrl='canvas/summer-sale/index.html?v=video-467';
-  const auctionUrl='canvas/auction/index.html?v=video-445';
+  const auctionUrl='canvas/auction/index.html?v=video-700';
   const playhouseUrl='canvas/playhouse/index.html?v=video-208';
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   // The original jump game still drives the camera, platforms and controls.

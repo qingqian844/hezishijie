@@ -769,6 +769,32 @@ test('车站五角星帽和恐龙宝宝 · 背包、场景八方向共用盒盖�
   assert.equal(unique.size,10);
 });
 
+test('金字塔圣诞专场 · 背包和八向头顶共用已有静态图标，不当作交通工具',async()=>{
+ for(const [id,name,y0] of [['10086','急速滑板',58],['10031','雪糕飞行器',62]]){
+  const e=setup({caps:[[id,name,0,'Infinity','auction-christmas-v1']]},{hat:'default'},true);
+  await settle();assert.equal(e.api.locateHat([id]),true);
+  const slot=e.nodes.get('#bpList').children[0],src='assets/wear/video/'+id+'.svg';
+  assert.equal(slot.children[0].src,src);
+  const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',src),'utf8');
+  assert.ok(svg.includes(name));assert.match(svg,/viewBox="0 0 84 76"/);
+  const layer=e.context.document.createElement('span');
+  layer.querySelector=q=>q==='img'?layer.children[0]:null;
+  const avatar={id:'peer',dataset:{},style:{},querySelector:q=>q==='.wearBox'?layer:null};
+  for(let d=0;d<8;d++){
+   const hat=e.api.applyHat(avatar,id,d),[x,y]=e.api.describeHat('10353',d).headAnchor.target;
+   assert.equal(hat.src,src);assert.equal(hat.imageFrame.view,'static-front');
+   assert.ok(hat.seatFit&&hat.showFoot&&hat.showBody&&!hat.mirror&&hat.attachmentRole==='head');
+   assert.ok(Math.abs(hat.left+hat.width/2-x)<.01&&Math.abs(hat.top+hat.height*y0/76-y)<.01);
+  }
+  const old=layer.children[0];assert.equal(old.src,src);assert.equal(layer.dataset.localHat,id);
+  e.api.applyHat(avatar,'10037',0);assert.notEqual(old,layer.children[0]);
+  slot.click();await settle();assert.equal(e.requests.length,1);assert.equal(e.requests[0].id,id);
+  assert.equal(e.state.outfit.hat,'default');assert.equal(e.prompts.length,0);
+  e.state.outfit.hat=id;e.requests[0].resolve(true);await settle();
+  assert.equal(e.nodes.get('#bpList').children[0].getAttribute('aria-pressed'),'true');
+ }
+});
+
 test('金字塔八月专场 · 两顶盒帽均能从背包选择，八个朝向沿用盒盖接触点',async()=>{
  const unique=new Set();
  for(const [id,name] of [['10037','小龙人'],['10038','面包移动城堡']]){
