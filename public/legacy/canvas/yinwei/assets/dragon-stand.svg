@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 246 171" aria-label="龙之盛典，本机示意" role="img">
+ <defs>
+  <linearGradient id="gold" x2=".3" y2="1">
+   <stop stop-color="#fffbc2"/><stop offset=".45" stop-color="#ffdf51"/><stop offset="1" stop-color="#f08a28"/>
+  </linearGradient>
+  <linearGradient id="jade" x2=".4" y2="1">
+   <stop stop-color="#9bf3ae"/><stop offset=".52" stop-color="#2dbe83"/><stop offset="1" stop-color="#14775e"/>
+  </linearGradient>
+  <linearGradient id="flame" x2=".5" y2="1">
+   <stop stop-color="#ff9955"/><stop offset=".6" stop-color="#e74229"/><stop offset="1" stop-color="#a92f29"/>
+  </linearGradient>
+  <radialGradient id="pearl" cx=".3" cy=".27" r=".7">
+   <stop stop-color="#fff"/><stop offset=".38" stop-color="#fff4a3"/><stop offset=".72" stop-color="#ffca34"/><stop offset="1" stop-color="#f0652d"/>
+  </radialGradient>
+  <g id="dragon" stroke="#622839" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+   <path fill="url(#flame)" d="M130 46q23-36 73-23l-27 21q27-5 59 11l-34 14q28 15 35 38l-39-8 17 37-49-15-16-39Z"/>
+   <path fill="url(#gold)" d="M80 58Q49 36 54 10l15 14 7-17q9 22 29 28Zm58-17Q165 20 160 4l-18 13-6-11q-24 32-41 27l17 20Z"/>
+   <path fill="url(#jade)" d="M35 94Q21 65 45 51l12-9 18 1q32-25 78-5 36 12 38 56l-21 31-31 17-75 6-20-22Z"/>
+   <path fill="url(#gold)" d="m31 104 10 45q19 19 67 11 44-3 53-33l-10-34-28 40Z"/>
+   <path fill="#7e1932" d="m31 99 17 43q81 20 102-31l-15-14Z"/>
+   <path fill="white" d="m56 102 6 24 14-19 21 13 17-21m-15 46 26-23 4 11"/>
+   <path fill="#ff777b" stroke-width="3" d="M62 145q-1-16 18-16 21 0 18 14-14 7-36 2Z"/>
+   <path fill="#fffbea" d="M35 89C19 36 76 24 88 60c20-27 63-29 70 6 6 29-18 45-52 35Z"/>
+   <g fill="#46303c">
+    <ellipse cx="58" cy="75" rx="15" ry="20"/>
+    <ellipse cx="118" cy="75" rx="18" ry="21"/>
+    <circle cx="53" cy="65" r="6" fill="#fff" stroke="none"/>
+    <circle cx="111" cy="66" r="7" fill="#fff" stroke="none"/>
+   </g>
+   <path fill="url(#flame)" d="M23 64Q31 30 61 34l25 14q29-19 52-16l31-9q-6 36-42 27-16-4-41 13L55 48Q41 42 23 64Z"/>
+   <path fill="url(#gold)" d="m73 40 16-21 16 22-19 13Z"/>
+   <path fill="url(#jade)" d="M33 86q21-13 43 0 50-14 53 9 2 29-51 16-62 18-58-10 2-11 13-15Z"/>
+   <path d="m44 97 7 2m33 1 7-4" fill="none" stroke="#154437" stroke-width="7"/>
+   <path fill="none" stroke="#ffeb9c" stroke-width="5" d="M121 99q33-1 44-32 6-16 19-9m-151 44Q9 90 9 77"/>
+   <circle cx="175" cy="101" r="18" fill="url(#pearl)"/>
+   <path fill="url(#flame)" d="m158 127 23-11 12 18-12-1-4 11-13-3Z"/>
+  </g>
+ </defs>
+ <use href="#dragon" stroke="#fff4ad"/>
+</svg>

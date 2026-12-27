@@ -615,7 +615,7 @@
   function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');const child=frame?.contentWindow;
     for(const name of ['BoxYinweiDuels','BoxAuthKunta','BoxDojo','BoxDojoTasks','BoxSparring','BoxRing','BoxTowerBattle','BoxExpedition',
       'BoxHunt','BoxCamp','BoxSaga','BoxBhcatch','BoxAlchemy','BoxOasis','BoxCharge',
-      'BoxCreativeCup','BoxWeekends','BoxStationBuzz','BoxGuideDesk','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
+      'BoxCreativeCup','BoxWeekends','BoxStationBuzz','BoxGuideDesk','BoxDragonContest','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
     window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();window.BoxSocial?.dismissTowerLevel?.();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/records.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
@@ -933,6 +933,10 @@
   function framePath(){return $('#game2 iframe')?.getAttribute('src');}
   function goJourney({destination:v,target,rule,carId,depth,eggId}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='dragonContest'){
+      if(v!=='guard'||!['1','4'].includes(scene)||framePath()!==dragonContestUrl||!journeyActor(target))return;
+      closeFrame();stop();return topTrip('midao',()=>document.getElementById('ironGuard')?.click());
+    }
     if(rule==='growthSeason'){
       const a=journeyActor(target,true);
       if(!a||scene!=='spiritRoom'||a.owner!==a.account||a.teamId||
@@ -3712,6 +3716,7 @@
   }
   const sunRitualUrl='canvas/sun-ritual/index.html?v=video-662';
   const magicBeansUrl='canvas/magic-beans/index.html?v=video-662';
+  const dragonContestUrl='canvas/yinwei/dragon-contest.html?v=video-667';
   function openSunRitual(){stop();return openYinweiFrame(sunRitualUrl,'梦境解除魔咒 · 菠菜',scene);}
   const dreamMapUrl='canvas/dream-map/index.html?v=video-569';
   function openDreamMap(){stop();return openYinweiFrame(dreamMapUrl,'梦境寻宝','4');}
@@ -3820,6 +3825,7 @@
     if(id==='dreamTrialStand'&&scene==='4')return openDreamTrial();
     if(id==='sunRitualStand'&&(scene==='1'||scene==='4'))return openSunRitual();
     if(id==='dreamMapStand'&&scene==='4')return openDreamMap();
+    if(id==='dragonContestStand'&&(scene==='1'||scene==='4')){stop();return openYinweiFrame(dragonContestUrl,'龙之盛典',scene);}
     if(id==='sportsStand'&&(scene==='1'||scene==='4'))return openSports();
     if(id==='sportsWheel'&&scene==='1')return openSports('wheel');
     if(id==='summerBoard'&&scene==='1')return openPlank('board');

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 239" aria-label="神龙之尾，本机示意" role="img">
+ <defs>
+  <linearGradient id="gold" x2=".3" y2="1">
+   <stop stop-color="#fffbc2"/><stop offset=".45" stop-color="#ffdf51"/><stop offset="1" stop-color="#f08a28"/>
+  </linearGradient>
+  <linearGradient id="jade" x2=".4" y2="1">
+   <stop stop-color="#9bf3ae"/><stop offset=".52" stop-color="#2dbe83"/><stop offset="1" stop-color="#14775e"/>
+  </linearGradient>
+  <linearGradient id="flame" x2=".5" y2="1">
+   <stop stop-color="#ff9955"/><stop offset=".6" stop-color="#e74229"/><stop offset="1" stop-color="#a92f29"/>
+  </linearGradient>
+  <radialGradient id="pearl" cx=".3" cy=".27" r=".7">
+   <stop stop-color="#fff"/><stop offset=".38" stop-color="#fff4a3"/><stop offset=".72" stop-color="#ffca34"/><stop offset="1" stop-color="#f0652d"/>
+  </radialGradient>
+ </defs>
+ <g stroke="#622839" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="url(#jade)" d="M38 196q124 11 52-59-31-33 12-73l26 24q-7 3-11 23 103 54 35 98-61 51-114-13Z"/>
+  <path fill="url(#gold)" d="M45 198q127 14 48-63-30-36 11-71l6 26q-30 8 15 59 72 79-80 49Z"/>
+  <path fill="url(#flame)" d="M49 190q-30-24-32 18l16-7-6 23 19-6 11 13 11-24Z"/>
+  <path fill="url(#flame)" d="M107 124Q28 91 38 54l31 14Q41 24 66 9l25 28 23-32q15 19 16 41l31-14q6 19-10 39l29 6q-31 47-73 47Z"/>
+  <path fill="url(#gold)" d="M96 99Q68 94 67 80l26 5-8-33 22 18 9-24 8 24 23-12-9 26 21-1q-19 25-63 16Z"/>
+  <ellipse cx="111" cy="119" rx="29" ry="15" fill="url(#pearl)" transform="rotate(-24 111 119)"/>
+  <path fill="none" stroke="#116653" d="M148 137q-22 3-8 24m10 52q-1-17-14-9"/>
+ </g>
+</svg>

@@ -678,6 +678,28 @@ test('风云榜 · 学院只读入口，七个目标都在到场且服务端位�
  }
 });
 
+test('龙之盛典 · 两处入口只给当前场景的本人引路去铁甲守卫，绝不代报名',async()=>{
+ const page=source.match(/const dragonContestUrl='([^']+)'/)[1];
+ for(const room of ['1','4']){
+  const {e,scope,frame,send}=sagaRoute(page,room,'dragonContest');
+  let clicks=0;e.node('#ironGuard').click=()=>clicks++;
+  send('join');send('challenge');send('guard',{account:'10002'});send('guard',{server:1});send('guard',{scene:'7'});
+  send('guard',{}, {source:{}});send('guard',{}, {origin:'https://else.invalid'});
+  assert.equal(scope.frame(),frame);assert.equal(clicks,0);
+  send('guard');assert.equal(scope.frame(),null);
+  if(room==='1'){
+   assert.equal(e.trips[0].target,'midao');assert.equal(clicks,0);
+   await e.loadAssets();e.tick(15000);await flush();
+  }
+  assert.equal(e.ctx.BoxScenes.current,'midao');
+  e.ctx.BoxOnline.room.scene='midao';scope.signal();await flush();
+  assert.equal(clicks,1);assert.equal(e.requests.length,0);
+ }
+ for(const [file,room] of [[page,'7'],[page+'#wrong','4'],['canvas/yinwei/leitai.html','1']]){
+  const t=sagaRoute(file,room,'dragonContest');t.send('guard');assert.equal(t.scope.frame(),t.frame);
+ }
+});
+
 test('风云榜 · 其他页面、换服、离开、船舱与未知玩法都不能发起跳转',()=>{
  const page='canvas/scoreboard/index.html?v=video-206';
  for(const [file,room,id,scopePatch,overrides] of [

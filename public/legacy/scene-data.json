@@ -59,6 +59,11 @@
         "label": "残缺的木板"
       },
       {
+        "id": "dragonContestStand",
+        "type": 0,
+        "label": "龙之盛典"
+      },
+      {
         "id": "sportsStand",
         "type": 0,
         "label": "奥运争霸赛"
@@ -1026,6 +1031,11 @@
         "id": "eastCampus",
         "type": 0,
         "label": "麻辣课堂"
+      },
+      {
+        "id": "dragonContestStand",
+        "type": 0,
+        "label": "龙之盛典"
       },
       {
         "id": "sportsStand",

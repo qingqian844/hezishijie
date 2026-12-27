@@ -454,6 +454,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
             assert.ok(id==='1'||id==='4');assert.equal(type,'panel');
             assert.match(value,/^canvas\/sun-ritual\/index\.html\?v=video-\d+$/);
           }
+          if(op.id==='dragonContestStand'){
+            assert.ok(id==='1'||id==='4');assert.equal(type,'panel');
+            assert.match(value,/^canvas\/yinwei\/dragon-contest\.html\?v=video-\d+$/);
+          }
           if(op.id==='sportsStand')assert.match(value,/^canvas\/sports\/index\.html\?v=video-\d+$/);
           if(op.id==='doodleShow')assert.match(value,/^canvas\/paint\/index\.html\?v=video-\d+#gallery$/);
           if(type==='npc')actors.add(value);
