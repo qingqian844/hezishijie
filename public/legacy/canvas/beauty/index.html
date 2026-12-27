@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=1024,initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+ <title>一统天下之美人计 · 咖啡馆一楼</title>
+ <link rel="stylesheet" href="beauty.css?v=video-707">
+ <script defer src="beauty.js?v=video-707"></script>
+</head>
+<body>
+ <main aria-label="咖啡馆双阵营抢答">
+  <header>
+   <div class="brand"><span>一统天下之</span><h1>美人计</h1></div>
+   <b id="station">咖啡馆一楼</b>
+   <nav aria-label="抢答栏目">
+    <button id="help" type="button">玩法</button>
+    <button id="last" type="button" disabled>上局回看</button>
+    <button id="cards" type="button" disabled>纪念卡</button>
+    <button id="leave" type="button">回咖啡馆</button>
+   </nav>
+  </header>
+  <section id="stage" tabindex="-1" aria-label="抢答现场"><p>正在听取两边的消息…</p></section>
+  <footer>
+   <button id="sync" type="button">刷新现场</button>
+   <p id="status" role="status">先回咖啡馆一楼，等站台连接。</p>
+   <span id="network">本机重温</span>
+  </footer>
+ </main>
+</body>
+</html>

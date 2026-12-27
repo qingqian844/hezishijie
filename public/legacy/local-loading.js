@@ -10,8 +10,8 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=video-705','local-bootstrap.js?v=video-697','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-706','script/lib/sweetalert.js',
-    'local-scene-loading.js?v=video-704','canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-697','local-quay.js','local-inventory.js?v=video-705','local-backpack.js?v=video-397','local-navigation.js','local-api.js',
+    'game.html','local-game.js?v=video-707','local-bootstrap.js?v=video-697','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-707','script/lib/sweetalert.js',
+    'local-scene-loading.js?v=video-704','canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-707','local-quay.js','local-inventory.js?v=video-705','local-backpack.js?v=video-397','local-navigation.js','local-api.js',
     'local-avatar-geometry.js?v=video-172','local-avatar-actions.js?v=video-49','local-online.js?v=video-703','local-companions.js?v=video-684','local-spirit-pairs.js?v=video-420','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-279',
     'local-scene-companions.js?v=video-576','local-appearance.js?v=video-148','local-scene-decorations.js?v=video-688','local-travel.js','local-travel-routes.js?v=video-247','local-farm-art.js?v=video-536',
     'local-home.js?v=video-671','local-missions.js?v=video-696','local-kunta-appearance.js?v=video-61','local-kunta-card.js?v=video-598','local-kunta-card.css?v=video-224',
@@ -24,7 +24,7 @@
     'local-knowledge.css?v=video-540','local-cinema.css','local-craft.css?v=video-157','local-private-chat.css?v=video-42',
     'canvas/medals/wall.css?v=video-247','local-social.css?v=video-703','local-missions.css?v=video-683','local-citizen-hud.css?v=video-14','local-avatar-geometry.css',
     'local-theater.css?v=video-635','local-theater-avatar.css?v=video-11',
-    'local-teams.css?v=video-243','local-citizen.css','css/swal-heziify.css?v=video-174','local-game.css?v=video-706','local-inventory.css?v=video-227','local-backpack.css?v=video-701','local-online.css?v=video-447',
+    'local-teams.css?v=video-243','local-citizen.css','css/swal-heziify.css?v=video-174','local-game.css?v=video-707','local-inventory.css?v=video-227','local-backpack.css?v=video-701','local-online.css?v=video-447',
     'local-companions.css?v=video-666','local-spirit-pairs.css?v=video-386','local-spirit-learning.css?v=video-67','local-spirit-chat.css?v=video-11','local-scene-companions.css','local-appearance.css','local-scene-decorations.css?v=video-688',
     'local-travel.css?v=video-544','local-native-action.css','local-updated-scenes.css?v=video-153','local-world-atlas.css?v=video-283','local-box-crystals.css',
     'local-crystal-wearables.js?v=video-616','local-hat-directions.js?v=video-172','local-box-crystals.js','local-world-atlas.js?v=video-283','local-audio-controls.js','local-music-week.css?v=video-155',
@@ -123,9 +123,9 @@
       'local-social.css?v=video-703','local-garage-entry.js?v=video-687','local-garage-growth.js?v=video-687',
       'local-garage-growth.css?v=video-687','local-bootstrap.js?v=video-697','local-garage-pk.js?v=video-573',
       'local-garage-pk.css?v=video-573','local-online.js?v=video-703','UI/garage/growth/garage-stage-v1.png','local-garage-friends.js?v=video-685',
-      'local-garage-workshop.js?v=video-529','local-garage-workshop.css?v=video-529','local-game.js?v=video-705',
-      'canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-697','local-navigation.js',
-      'local-inventory.js?v=video-705','local-backpack.js?v=video-397','local-game.css?v=video-706',
+      'local-garage-workshop.js?v=video-529','local-garage-workshop.css?v=video-529','local-game.js?v=video-707',
+      'canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-707','local-navigation.js',
+      'local-inventory.js?v=video-705','local-backpack.js?v=video-397','local-game.css?v=video-707',
       'local-inventory.css?v=video-227','local-backpack.css?v=video-701','css/style.css',
       'css/scene.css?v=video-607','css/wear.css','css/msg-sender.css','avatar-directions.json',
       'UI/avatar/native/sit-directions.json','canvas/mall/assets/wear/transport/teacup-l.png',
