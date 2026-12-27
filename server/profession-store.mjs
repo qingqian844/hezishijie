@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {practiceSolution} from './profession-practice.mjs';
+import {readChefBook,chefPractice} from './chef-book.mjs';
 import {CITIZEN_LEVEL_XP,citizenState} from './mission-catalog.mjs';
 import {PROFESSIONS,PROFESSION_COURSES,PROFESSION_HATS,PROFESSION_RULES,professionCatalog} from './profession-catalog.mjs';
 
@@ -31,6 +32,10 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
         account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
         value INTEGER NOT NULL CHECK(value BETWEEN 0 AND 20),
         recovered_at INTEGER NOT NULL, changed_at INTEGER NOT NULL, revision INTEGER NOT NULL CHECK(revision>=1)) STRICT;
+      CREATE TABLE IF NOT EXISTS chef_book(
+        account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+        skill TEXT NOT NULL CHECK(skill IN ('diet','wash','cut','grain')),
+        learned_at INTEGER NOT NULL, PRIMARY KEY(account,skill)) STRICT;
       CREATE TABLE IF NOT EXISTS profession_settings(
         account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE, continuous INTEGER NOT NULL CHECK(continuous IN(0,1))) STRICT;
       CREATE TABLE IF NOT EXISTS profession_sessions(
@@ -153,7 +158,7 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
       return {id:career.id,level:1+courses.filter(course=>course.completed===course.total).length,courses};
     });
     return {owner:{account,name:profile.name},vitality,citizen:citizenView(profile,dayStart),continuous:!!one('SELECT continuous FROM profession_settings WHERE account=?',account)?.continuous,
-      careers,hats:PROFESSION_HATS.map(hat=>{
+      careers,chefBook:readChefBook(db,account),hats:PROFESSION_HATS.map(hat=>{
         const career=careers.find(row=>row.id===courseFor(hat.courseId).professionId);
         return {id:hat.id,status:hatStatus(profile,hat,career.courses.find(c=>c.id===hat.courseId).completed)};
       }),active:sessionView(activeFor(account),time)};
@@ -177,10 +182,11 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
     return response(profile,time,{hat,receiptId,message:hat.name+'已放入背包'});
   }
   function professionAction(account,body){
-    const fields={refill:['action','ticket','requestId','currency','price'],claimHat:['action','hatId'],start:['action','courseId','continuous','lesson'],finish:['action','sessionId','choice'],stop:['action','sessionId'],continuous:['action','enabled']};
-    only(body,['action','courseId','continuous','sessionId','enabled','hatId','choice','lesson','ticket','requestId','currency','price']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
+    const fields={chefPractice:['action','skill','steps'],refill:['action','ticket','requestId','currency','price'],claimHat:['action','hatId'],start:['action','courseId','continuous','lesson'],finish:['action','sessionId','choice'],stop:['action','sessionId'],continuous:['action','enabled']};
+    only(body,['action','skill','steps','courseId','continuous','sessionId','enabled','hatId','choice','lesson','ticket','requestId','currency','price']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),time=now();
+      if(body.action==='chefPractice')return response(profile,time,chefPractice(db,account,body,time));
       if(body.action==='refill')return refill(profile,time,body);
       if(body.action==='claimHat')return claimHat(profile,body.hatId,time);
       if(body.action==='continuous'){

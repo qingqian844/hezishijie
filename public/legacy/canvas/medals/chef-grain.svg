@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="140" viewBox="0 0 128 140" stroke-linecap="round" stroke-linejoin="round">
+  <title>五谷丰登勋章 · 本机绘制</title>
+  <defs>
+    <linearGradient id="rim" x2=".22" y2="1"><stop stop-color="#fff8c3"/><stop offset=".36" stop-color="#ffcb47"/><stop offset=".68" stop-color="#f89c2c"/><stop offset="1" stop-color="#ffea7b"/></linearGradient>
+    <radialGradient id="face" cx=".43" cy=".26" r=".76"><stop stop-color="#f7c13d"/><stop offset="1" stop-color="#e27429"/></radialGradient>
+  </defs>
+  <g fill="#e27429" stroke="#81392a" stroke-width="4">
+    <path d="M36 81 15 128 36 122 47 136 64 94 82 136 92 122 113 128 93 81Z"/>
+    <path fill="none" stroke="#ffe17a" stroke-width="4" d="M35 105 29 117 39 114 45 122 50 110M94 105 100 117 90 114 84 122 79 110"/>
+    <circle cx="64" cy="63" r="56" fill="url(#rim)"/>
+    <circle cx="64" cy="63" r="44" stroke="#bd661c" stroke-width="3" fill="url(#face)"/>
+    <path fill="none" stroke="#fffae0" d="M26 31Q42 11 68 13M88 19 96 24"/>
+    <path fill="#67ac3d" d="M67 93Q67 68 99 62 88 83 67 93M60 93Q40 88 30 60 56 66 60 93"/>
+    <path fill="none" stroke="#864929" d="M64 93V45M64 89 38 49M63 89 90 45"/>
+    <g fill="#fff5aa" stroke-width="2.7"><ellipse cx="64" cy="40" rx="6" ry="11"/>
+    <path d="M64 59Q47 58 47 42 63 45 64 59ZM65 59Q83 58 82 42 66 45 65 59ZM64 76Q43 73 46 57 63 62 64 76ZM65 76Q86 73 82 57 68 61 65 76Z"/></g>
+    <path stroke="#fff1a0" fill="none" d="M39 70L47 76M89 70L81 76"/>
+    <path fill="#fff8bf" stroke="#f29d20" stroke-width="2" d="M23 18 27 27 37 31 27 35 23 45 19 35 9 31 19 27Z"/>
+    <path fill="#fff2a4" stroke="#cc7024" stroke-width="2" d="M64 99 69 106 77 107 71 114 72 122 64 118 56 122 57 114 51 107 59 106Z"/>
+  </g>
+</svg>

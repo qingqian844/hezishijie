@@ -263,3 +263,63 @@
 .prof-racer-tag{position:absolute;top:4px;right:3px;background:#135c6c;color:#fff;padding:1px 6px;border-radius:8px;font:bold 12px/17px 'Microsoft YaHei',sans-serif}
 .prof-practice[data-career=racer]{background:linear-gradient(#e6faff,#bedffb);border-color:#408eb5;color:#153759}
 .prof-practice[data-career=racer] .prof-practice-number{background:#1e5788;border-color:#114169}
+
+/* 食神奶奶宝典，职业页底栏右侧独立入口。 */
+#professionsLayer .prof-book-launch,#professionsLayer .prof-book-nav button,#professionsLayer .prof-book-tools button{height:47px;padding:0 21px;border:2px solid #be7b20;border-radius:16px;box-shadow:inset 0 2px #fffad4,0 3px #9c6321;background:linear-gradient(#ffef87,#ffca43);color:#79420d;font:bold 18px "Microsoft YaHei",sans-serif;touch-action:manipulation}
+#professionsLayer .prof-book-launch{position:absolute;bottom:7px;right:22px;height:42px;padding:0 13px 0 40px;font-size:17px}
+.prof-book-launch:before{content:"";position:absolute;left:4px;top:2px;width:33px;height:33px;background:url("life/lessons/food-pin-v1.png") center/contain;border-radius:8px}
+.prof-book-launch span{font-size:15px;margin-left:11px}
+.prof-career-panel:has(.prof-book-launch) .prof-notice{bottom:-29px}
+.prof-book-panel{width:906px;height:552px;margin-top:-12px;padding:46px 22px 12px}
+.prof-book-panel .prof-close{width:43px;height:43px}
+.prof-book-panel button{touch-action:manipulation}
+#professionsLayer .prof-book-panel button:focus-visible{outline:3px solid #205ea1}
+.prof-book-pages{height:418px;display:grid;grid-template-columns:219px 1fr;border:4px solid #ad6239;border-radius:22px;background:#af6840;box-shadow:0 4px #8b5136}
+.prof-book-index{display:grid;grid-template-rows:72px repeat(4,68px);gap:10px;padding:12px 17px 10px 12px;border-radius:17px 6px 6px 17px;background:linear-gradient(90deg,#fff4c4 86%,#eed49e);position:relative}
+.prof-book-index:after{content:"";position:absolute;right:-12px;top:29px;width:24px;height:352px;background:repeating-linear-gradient(#603b20,#fffcdf 3px,#e4b176 6px,#603b20 9px,transparent 10px 48px);pointer-events:none}
+.prof-book-head{position:relative;padding:6px 0 0 77px;color:#96521a;line-height:27px}
+.prof-book-head b{display:block;font-size:20px}
+.prof-book-head .prof-portrait{inset:0 auto 1px 1px;width:69px;filter:drop-shadow(0 2px 1px #bd792977)}
+#professionsLayer .prof-book-tab{display:grid;grid-template-columns:1fr auto;align-content:center;text-align:left;gap:3px;padding:0 11px;border:2px solid #d8b370;border-radius:14px;background:linear-gradient(#fffef6,#fff0cd);box-shadow:0 3px #ce9b53;color:#844716}
+.prof-book-tab b{font-size:19px;line-height:24px}
+.prof-book-tab small{align-self:center;font-size:14px;font-weight:bold}
+.prof-book-tab span{grid-column:1/-1;font-size:14px}
+#professionsLayer .prof-book-tab[aria-pressed=true]{background:linear-gradient(#36abc5,#157da2);color:white;border-color:#297598;box-shadow:inset 0 2px #80d6e2,0 3px #235873}
+.prof-book-sheet{border-radius:6px 17px 17px 6px;background:linear-gradient(90deg,#eed6a2,#fffdf1 5%);padding:12px 20px 12px 25px;display:grid;grid-template-rows:39px 37px 210px 48px 50px}
+.prof-book-heading,.prof-book-nav,.prof-book-tools{display:flex;align-items:center;justify-content:space-between}
+.prof-book-heading{border-bottom:2px dashed #e1c391;color:#9c5029}
+.prof-book-heading b{font-size:24px;line-height:32px}
+.prof-book-heading strong{background:#207b92;color:#fff;padding:3px 15px;border-radius:13px;font-size:17px}
+.prof-book-tip,.prof-book-note{margin:0;font-size:17px;line-height:36px;text-align:center}
+.prof-book-note{color:#22683d;font-weight:bold;line-height:46px}
+.prof-book-note[data-error=true]{color:#a7351c}
+.prof-book-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:10px;padding:10px 12px 13px;border:2px solid #89bfca;background:repeating-linear-gradient(90deg,#fff2 0 14px,#fff0 14px 28px),repeating-linear-gradient(#fff2 0 14px,#fff0 14px 28px),#a3d9df;border-radius:16px}
+.prof-book-board[data-skill=grain]{grid-template-columns:repeat(4,minmax(0,1fr))}
+#professionsLayer .prof-book-item{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;padding:0;background:linear-gradient(#fff,#fff2ce);border:2px solid #cb924d;border-radius:16px;box-shadow:0 3px #956028;color:#713d19;font-size:18px;font-weight:bold}
+#professionsLayer .prof-book-item[aria-pressed=true]{opacity:1;border-color:#4e923c;background:#e2f6bd;box-shadow:0 3px #387336}
+.prof-book-item i{position:absolute;top:1px;right:2px;min-width:22px;border-radius:50%;font:bold 16px/22px Arial;color:white;background:#31803c}
+.prof-book-item .prof-food-picture{width:54px;height:54px;position:relative}
+.prof-book-item:is([data-id=rice],[data-id=millet],[data-id=bean]) .prof-food-picture:before{content:"";position:absolute;inset:7px 4px 14px;border:2px solid #a27b47;border-radius:50%;background:radial-gradient(ellipse 3px 2px,#fffdf3 92%,transparent) 0 0/7px 7px,#e9d5a4}
+.prof-book-item:is([data-id=rice],[data-id=millet],[data-id=bean]) .prof-food-picture:after{content:"";position:absolute;inset:23px 0 3px;border-radius:7px 7px 38px 38px;border:2px solid #226687;background:linear-gradient(#468ebc 17%,#ecfffd 18% 34%,#70c5db 35%,#3a88b0)}
+.prof-book-item[data-id=millet] .prof-food-picture:before{background:radial-gradient(#ffdf6c 2px,transparent 2.5px) 0 0/5px 5px,#d89023}
+.prof-book-item[data-id=bean] .prof-food-picture:before{background:radial-gradient(ellipse 4px 3px,#ad4031 64%,#732915 95%,transparent) 0 0/9px 7px,#f39d61}
+.prof-book-item[data-id=greens] .prof-food-picture{background:radial-gradient(ellipse 11px 21px at 50% 40%,#82c742 90%,#418237 93% 99%,transparent),radial-gradient(ellipse 13px 17px at 25% 55%,#51982c 97%,transparent),radial-gradient(ellipse 13px 17px at 75% 55%,#68ac28 97%,transparent),linear-gradient(#a3d854,#def39d) center bottom/12px 29px no-repeat}
+.prof-book-board[data-skill=wash]{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:111px 1fr}
+.prof-book-sink{display:flex;grid-column:1/-1;align-items:center;justify-content:center;gap:32px;font-size:20px;color:#1a5974}
+.prof-book-sink i{position:relative;width:104px;height:104px;border-radius:50%;background:radial-gradient(#fffef6 47%,#d5e3e6 53%,#fff 57% 63%,#4088ad 64% 66%,#fff 67%);box-shadow:0 3px 3px #286c8b77}
+.prof-book-sink i:after{content:"";position:absolute;inset:23%;border-radius:50%;background:radial-gradient(ellipse at 50% 74%,#c57d2966,transparent 76%)}
+.prof-book-sink[data-stage="0"] i:after{background:radial-gradient(ellipse 6px 4px,#d69a43 90%,transparent) 0 0/18px 16px,#e6aa533d}
+.prof-book-sink:is([data-stage="1"],[data-stage="3"]) i:after{background:radial-gradient(#c5f3ff 5px,#85c5e9 6px,transparent 7px) 0 0/16px 14px}
+.prof-book-sink[data-stage="4"] i:after{background:radial-gradient(#99d5ec 3px,transparent 4px) 0 0/25px 23px}
+.prof-book-sink[data-stage="5"] i:after{content:"✦";color:#de9d1b;background:none;font:42px/58px Arial;text-align:center}
+.prof-book-board[data-skill=cut]{position:relative;isolation:isolate;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr;padding:18px 83px;border:4px solid #b6753a;background:repeating-linear-gradient(6deg,#f2c488,#f8d49b 12px,#fbd9a1 15px);box-shadow:inset 0 0 0 4px #ffe1ad}
+.prof-book-board[data-skill=cut]:before{content:"";position:absolute;inset:60px 34px 48px;z-index:-1;border:4px solid #487726;border-radius:60px;background:linear-gradient(#80ba39,#b5e64d 24%,#8dc832 33%,#50932b 90%)}
+#professionsLayer .prof-book-board[data-skill=cut] .prof-book-item{display:block;justify-self:center;width:68px;background:linear-gradient(90deg,#fff0,#fff3,#fff0);border:0;box-shadow:none;padding-bottom:142px;font:bold 21px/24px Arial;color:#704016}
+.prof-book-board[data-skill=cut] .prof-book-item:before{content:"";position:absolute;left:50%;top:30px;bottom:18px;border-left:4px dashed white;filter:drop-shadow(1px 1px 1px #4b6d29)}
+.prof-book-board[data-skill=cut] .prof-book-item[aria-pressed=true]:before{border-left:8px solid #f5ce92;filter:drop-shadow(2px 0 #4b6d29) drop-shadow(-2px 0 #4b6d29)}
+.prof-book-board[data-skill=cut] .prof-book-item i{top:auto;bottom:-4px;right:calc(50% - 11px)}
+.prof-book-tools{justify-content:center;gap:22px}
+.prof-book-tools button{min-width:151px}
+#professionsLayer .prof-book-tools .prof-book-save{background:linear-gradient(#daf175,#99cf46);color:#37561c;border-color:#79a138;box-shadow:inset 0 2px #feffc3,0 3px #5f872d}
+.prof-book-stamp{display:block;text-align:center;min-width:151px;border:3px double #b74432;border-radius:14px;color:#b74432;font:bold 21px/38px "Microsoft YaHei",sans-serif;transform:rotate(-3deg)}
+.prof-book-nav{height:65px;justify-content:space-around;font-size:16px}

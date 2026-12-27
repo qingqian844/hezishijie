@@ -5,6 +5,7 @@ import {here as dutyStation,trafficStop} from '../public/legacy/canvas/duty/stop
 import {ApiError} from './auth.mjs';
 import {kuntaMedals,trialProgress,weaponProgress,maskProgress} from './kunta-medals.mjs';
 import {PROFESSION_COURSES} from './profession-catalog.mjs';
+import {readChefBook,chefMedals} from './chef-book.mjs';
 
 // Only medals with a corresponding playable event have an unlock rule.
 // These are local thresholds, not the old server's award criteria.
@@ -29,7 +30,8 @@ const catalog=[
   {id:'career-gamer',name:'智趣高手勋章',rule:'游戏达人 · 完成「五子连珠」的五道实习题。',source:'career',course:'gamer-grid'},
   {id:'career-angel',name:'爱心天使勋章',rule:'白衣小天使 · 完成「陪伴精灵」的五道实习题。',source:'career',course:'angel-care'},
   {id:'career-racer',name:'车库新星勋章',rule:'小赛车手 · 完成「车库报到」的五道实习题。',source:'career',course:'racer-garage'},
-  ...kuntaMedals
+  ...kuntaMedals,
+  ...chefMedals
 ];
 const fail=(code,message,status=409)=>{throw new ApiError(status,'MEDAL_'+code,message);};
 const seal=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
@@ -173,7 +175,9 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const courses=new Map(db.prepare('SELECT course_id,completed FROM profession_progress WHERE account=?').all(account)
       .map(row=>[row.course_id,row.completed]));
     const trials=trialProgress(db,account),weapons=weaponProgress(db,account),faces=maskProgress(db,account);
-    const rows=catalog.map(({id,name,rule,source,course})=>{
+    const {completed}=readChefBook(db,account);
+    const rows=catalog.map(({id,name,rule,source,course,skill})=>{
+      if(source==='chefBook')return {id,name,rule,source,skill,owned:owns(p,id),eligible:completed.includes(skill)};
       const required=course&&PROFESSION_COURSES.find(c=>c.id===course);
       if(source==='mask')return {id,name,rule,source,owned:owns(p,id),eligible:faces.has(id)};
       if(source==='weapon')return {id,name,rule,source,owned:owns(p,id),eligible:weapons.has(id)};
@@ -187,7 +191,9 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     });
     const scope=seal(account,server,scene,p.visitOwner||'',p.visitTeamId??null);
     const look=publicHonorWall(p);
-    const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,hasFlag(p),p.outfit?.hat,rows.map(m=>[m.owned,m.eligible]),...(look?[look]:[]));
+    // 首次学会宝典技能前，旧墙的签单和未回传的上次收据仍可核对。
+    const signed=completed.length?rows:rows.filter(m=>m.source!=='chefBook');
+    const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,hasFlag(p),p.outfit?.hat,signed.map(m=>[m.owned,m.eligible]),...(look?[look]:[]));
     return {account,server,scene,ticket,rows,worn,camp:{...camp},look,...(hasFlag(p)?{trafficPay:pay.summary(p,time)}:{})};
   }
   function getMedals(account,ctx){

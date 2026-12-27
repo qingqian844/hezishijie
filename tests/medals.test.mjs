@@ -277,6 +277,30 @@ test('小交警报名页 · 答错重试、报名确认、佩戴与上岗入口�
   ui.btn('去指路台').click();assert.equal(ui.messages.at(-1).destination,'station-duty');
 });
 
+test('宝典勋章 · 从职业页直接进四枚，起步与实操分开，领取后再佩戴，缺课可去厨师页',async t=>{
+  const {store,view,act,a,b}=setup(t);
+  store.professionAction(a.account,{action:'chefPractice',skill:'cut',steps:['3','4','1','2']});
+  const ui=counter('medals','townHall','#chefBook',{},a.profile());
+  await ui.reply(view());
+  assert.ok(ui.btn('领取小李飞刀勋章'));assert.equal(ui.btn('去学妙手小厨师'),undefined);
+  for(const name of ['不偏食','洗碗','五谷杂粮'])assert.ok(ui.btn('去学'+name));
+  ui.btn('职业起步').click();assert.ok(ui.btn('去学妙手小厨师'));
+  assert.equal(ui.btn('领取小李飞刀勋章'),undefined);
+  ui.btn('宝典本领 (1)').click();ui.btn('领取小李飞刀勋章').click();
+  await ui.reply(act(ui.requests.at(-1).body));assert.equal(view().wall.worn,'');
+  ui.btn('佩戴小李飞刀勋章').click();await ui.reply(act(ui.requests.at(-1).body));
+  assert.equal(view().wall.worn,'chef-cut');assert.ok(ui.btn('摘下小李飞刀勋章'));
+  ui.btn('摘下小李飞刀勋章').click();await ui.reply(act(ui.requests.at(-1).body));
+  assert.equal(view().wall.worn,'');assert.ok(ui.btn('佩戴小李飞刀勋章'));
+  const peer=counter('medals','townHall','#career',{},b.profile());
+  await peer.reply(view(b));peer.btn('宝典本领').click();
+  assert.equal(peer.btn('领取小李飞刀勋章'),undefined);
+  peer.btn('去学切菜').click();assert.equal(peer.messages.at(-1).destination,'career-chef');
+  const broken=counter('medals','townHall','#chefBook',{},a.profile());
+  const data=view();data.wall.rows.find(r=>r.id==='chef-cut').skill='diet';
+  await broken.reply(data);assert.equal(broken.btn('佩戴小李飞刀勋章'),undefined);
+});
+
 test('五枚职业勋章只认本人完整第一步，重连后能领取、佩戴和摘下，不改学习或盒帽',async t=>{
   const {practiceSolution}=await import('../server/profession-practice.mjs');
   const {store,view,act,a,b,cmd,tick,card}=setup(t);

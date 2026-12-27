@@ -218,7 +218,7 @@
   function notify(text,error=false){notice=String(text||'');noticeError=error;signature='';render();}
   async function loadCatalog(){if(catalog)return catalog;if(!catalogTask)catalogTask=root.BoxAPI.request('/api/professions/catalog',{adoptProfile:false}).then(data=>{if(!Array.isArray(data.professions)||!Array.isArray(data.courses))throw Error('职业资料暂时无法读取');catalog=data;return data;}).catch(error=>{catalogTask=null;throw error;});return catalogTask;}
   async function refresh(){
-    if(busy||!root.BoxAPI?.request)return null;const token=version,account=ownIdentity();if(readTask?.token===token)return readTask.promise;
+    if(busy||mode==='chefBook'&&chefDesk?.pending||!root.BoxAPI?.request)return null;const token=version,account=ownIdentity();if(readTask?.token===token)return readTask.promise;
     const task={token,promise:null};task.promise=(async()=>{try{await loadCatalog();const data=await root.BoxAPI.request('/api/professions',{adoptProfile:false});if(token===version&&account===ownIdentity())accept(data);return data;}catch(error){if(token===version)notify(error.message||'职业读取失败',true);return null;}finally{if(readTask===task)readTask=null;}})();readTask=task;return task.promise;
   }
   async function action(action,body={}){
@@ -321,7 +321,7 @@
     panel=make('section','prof-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.tabIndex=-1;layer.append(panel);document.body.append(layer);panel.focus();timer=setInterval(tick,500);
   }
   function hide(){
-    resetStatus();statusFrom='';readReset=0;
+    chefDesk=null;resetStatus();statusFrom='';readReset=0;
     loading?.cancel();loading=null;if(!state)initTask=null;
     closeFilm();clearReceipt();lastReceipt='';open=false;practicePage=practiceLast=null;replay=null;version++;clearInterval(timer);layer?.remove();layer=null;panel=null;signature='';if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   async function quit(){
@@ -590,8 +590,10 @@
     stage.dataset.shot=!playing||reduced?'front':phase<.18?'close':phase<.48?'group':phase<.82?'front':'side';stage.dataset.playing=String(playing&&!reduced);
   }
   function render(){
+    if(open&&mode==='chefBook'&&chefDesk?.context!==chefContext()){hide();return;}
     if(!open||!panel)return;const next=JSON.stringify([mode,statusPage,selectedCareer,selectedCourse,state,busy,catalog?.courses?.length,profile.coins,notice,noticeError,replayPart()]);if(signature===next)return;signature=next;
     const oldFocus=document.activeElement?.getAttribute?.('aria-label');closeFilm();panel.replaceChildren();panel.className='prof-panel'+(mode==='course'?' prof-course-panel':'');
+    if(mode==='chefBook'){renderChefBook(oldFocus);return;}
     if(mode==='status'&&state&&catalog){
       if(state.vitality&&state.citizen)renderStatus();
       else panel.append(make('p','prof-loading','请更新职业资料。'),footer('关闭','关闭公民状态',closeStatus));
@@ -702,6 +704,156 @@
     back.disabled=busy;
     panel.append(rack,make('p','prof-rack-note','本地练习赠礼 · 免费领一次，不可转卖 · 背包戴上后，伙伴点你就能'+(row.id==='chef'?'学厨':'学球')),back);
   }
+  // 盒报 98 记载了本领和勋章。四种练法是本机安排，与旧课、活力和材料分开。
+  const chefLessons={
+    diet:{name:'不偏食',medal:'不偏食',tip:'给午饭配一碗米饭、一份鱼和一份青菜。点选三样，顺序随你。',
+      goal:['rice','fish','greens'],choices:['fries','rice','greens','fish','cola','apple']},
+    wash:{name:'洗碗',medal:'洗碗高手',tip:'把脏碗洗干净。看看碗边的提示，再点下一个动作。',
+      goal:['scrape','rinse','scrub','flush','dry'],choices:['rinse','dry','scrape','flush','scrub']},
+    cut:{name:'切菜',medal:'小李飞刀',tip:'在画板上点四条虚线，把黄瓜分成五段。从哪一条开始都行。',
+      goal:['1','2','3','4'],choices:['1','2','3','4']},
+    grain:{name:'五谷杂粮',medal:'五谷丰登',tip:'挑出五种粮食装进粮仓。豆子也算，顺序随你。',
+      goal:['rice','millet','wheat','bean','corn'],choices:['rice','apple','bean','wheat','salt','corn','orange','millet']}
+  };
+  const chefLabels={rice:'大米',fish:'鲫鱼',greens:'青菜',fries:'薯条',cola:'可乐',apple:'苹果',millet:'小米',
+    bean:'红豆',wheat:'小麦',salt:'盐',corn:'玉米',orange:'橙子',scrape:'倒掉残渣',rinse:'初冲',scrub:'刷洗',flush:'冲净',dry:'晾干'};
+  const chefOrder=Object.keys(chefLessons);
+  let chefDesk=null;
+  function chefLearned(view){
+    const list=view?.chefBook?.completed;
+    return view?.owner?.account===ownIdentity()&&Array.isArray(list)&&
+      [...list].every((id,i)=>typeof id==='string'&&chefOrder.indexOf(id)>(i?chefOrder.indexOf(list[i-1]):-1))?list:null;
+  }
+  function chefContext(){
+    const me=root.BoxAPI?.getProfile?.()||profile;
+    return JSON.stringify([ownIdentity(),me.server,me.scene]);
+  }
+  function chefRedraw(){signature='';render();}
+  function chefLauncher(){
+    const learned=chefLearned(state);
+    if(!learned)return;
+    const launch=button('prof-book-launch','食神奶奶宝典',()=>{
+      if(!open||busy||loading||mode!=='career'||selectedCareer!=='chef'||state.active||!panel?.contains(launch))return;
+      chefDesk={context:chefContext(),skill:chefOrder.find(id=>!learned.includes(id))||'diet',pages:{},pending:false};
+      clearReceipt();notice='';mode='chefBook';chefRedraw();
+    });
+    launch.disabled=busy||!!state.active;
+    launch.append(make('b','','食神奶奶宝典'),make('span','',learned.length+' / 4'));panel.append(launch);
+  }
+  async function saveChefPage(desk,page){
+    const skill=desk.skill,check=page.check,known=chefLearned(state);
+    if(!known||known.includes(skill)||page.steps.length!==chefLessons[skill].goal.length||desk.pending)return;
+    const token=++version;
+    const current=()=>token===version&&open&&mode==='chefBook'&&desk===chefDesk;
+    desk.pending=true;chefRedraw();
+    try{
+      const data=check?await root.BoxAPI.request('/api/professions',{adoptProfile:false}):
+        await root.BoxAPI.request('/api/professions/action',{method:'POST',adoptProfile:false,
+          body:{action:'chefPractice',skill,steps:page.steps.slice()}});
+      if(!current()||desk.context!==chefContext())return;
+      const learned=chefLearned(data?.professions);
+      if(!learned||data.profile?.account!==ownIdentity()||!known.every(id=>learned.includes(id))||
+         !check&&(typeof data.replayed!=='boolean'||!learned.includes(skill)||learned.length!==known.length+1))
+        throw Error('未核实宝典记录');
+      // 只接收本人的技能清单，不覆盖课程时钟或等待期间更新的余额。
+      state={...state,chefBook:{completed:[...learned]}};
+      page.check=false;page.error=!learned.includes(skill);
+      page.message=page.error?'还没查到这项记录。可以再点一次「完成练习」。':'';
+    }catch{
+      if(current()){page.check=page.error=true;page.message='还没核实结果。点「核对进度」查一查，不会重交。';}
+    }finally{
+      if(current()){
+        desk.pending=false;
+        if(desk.context===chefContext())chefRedraw();else hide();
+      }
+    }
+  }
+  function renderChefBook(oldFocus){
+    const desk=chefDesk,learned=chefLearned(state);
+    if(!desk||!learned||desk.context!==chefContext()){hide();return;}
+    const skill=desk.skill,lesson=chefLessons[skill],mastered=learned.includes(skill);
+    const page=desk.pages[skill]??={steps:[],check:false},steps=page.steps,full=steps.length===lesson.goal.length;
+    if(mastered&&page.check){page.check=page.error=false;page.message='';}
+    const control=(cls,label,fn,locked=false)=>{
+      const btn=button('prof-book-'+cls,label,()=>{
+        if(btn.disabled||!open||busy||mode!=='chefBook'||chefDesk!==desk||desk.pending||!panel?.contains(btn))return;
+        if(desk.context!==chefContext()){hide();return;}
+        fn();
+      });
+      btn.disabled=locked||desk.pending;btn.textContent=label;return btn;
+    };
+    panel.className+=' prof-book-panel';panel.setAttribute('aria-label','食神奶奶宝典');
+    const close=button('prof-close','关闭职业窗口',()=>{if(panel?.contains(close))quit();});
+    const pages=make('div','prof-book-pages'),index=make('div','prof-book-index'),sheet=make('div','prof-book-sheet');
+    const head=make('div','prof-book-head');
+    head.append(portrait(career('chef')),make('b','','学会 '+learned.length+' / 4'),make('span','','任选一项练习'));
+    index.append(head);
+    for(const [id,row] of Object.entries(chefLessons)){
+      const tab=control('tab',row.name,()=>{desk.skill=id;chefRedraw();});
+      const done=learned.includes(id),attempt=desk.pages[id];
+      tab.setAttribute('aria-pressed',String(skill===id));
+      const status=done?'已学会':attempt?.check?'待核对':(attempt?.steps.length||0)+' / '+row.goal.length;
+      tab.setAttribute('aria-description',status+'，'+row.medal+'勋章');
+      tab.textContent='';tab.append(make('b','',row.name),make('small','',status));
+      tab.append(make('span','',row.medal+'勋章'));
+      index.append(tab);
+    }
+    const title=make('div','prof-book-heading');
+    title.append(make('b','',lesson.name),make('span','','本机练法 · 不耗活力和材料'),make('strong','',steps.length+' / '+lesson.goal.length));
+    const board=make('div','prof-book-board');board.dataset.skill=skill;
+    if(skill==='cut')board.addEventListener('click',event=>{
+      if(event.target!==board||full||desk.pending||!panel?.contains(board))return;
+      page.error=true;page.message='点在白色虚线或上方的数字上。';chefRedraw();
+    });
+    if(skill==='wash'){
+      const sink=make('div','prof-book-sink');sink.dataset.stage=String(steps.length);
+      sink.append(make('i'),make('b','',['碗里还有饭粒。','先用水冲一遍。','油渍还粘在碗边。','洗掉剩下的泡泡。','把水沥干再收好。','干干净净，可以收好啦！'][steps.length]));
+      board.append(sink);
+    }
+    const label=id=>skill==='cut'?'第'+id+'条刻线':skill==='diet'&&id==='rice'?'米饭':chefLabels[id];
+    for(const id of lesson.choices){
+      const selected=steps.indexOf(id),item=control('item',label(id),()=>{
+        const next=lesson.goal.find(x=>!steps.includes(x));
+        page.error=!lesson.goal.includes(id)||skill==='wash'&&id!==next;
+        if(page.error)page.message=skill==='wash'?'还没到这一步。现在要先'+label(next)+'。':
+          (skill==='diet'?label(id)+'不在今天的菜单里。':label(id)+'不入粮仓。')+'试试找一找'+label(next)+'。';
+        else{steps.push(id);page.message='';}
+        chefRedraw();
+      },full||selected>=0);
+      item.dataset.id=id;item.setAttribute('aria-pressed',String(selected>=0));
+      if(skill==='cut')item.textContent=id;
+      else if(skill!=='wash'){
+        const pic=ingredientIcon(({cola:'下气可乐',fries:'上好薯条'})[id]||label(id));
+        item.textContent='';item.append(pic,make('b','',label(id)));
+      }
+      if(selected>=0)item.append(make('i','',skill==='wash'?String(selected+1):'✓'));
+      board.append(item);
+    }
+    const note=make('div','prof-book-note');
+    note.setAttribute('role','status');note.setAttribute('aria-live','polite');
+    note.dataset.error=String(!!page.error&&!desk.pending);
+    note.textContent=desk.pending?(page.check?'正在核对进度…':'正在记录练习…'):page.message||
+      (mastered?(full?'重练完成。':'已学会。')+'前往职业勋章查看「'+lesson.medal+'」并手动领取。':
+       full?'做对啦！点「完成练习」记下这项本领。':skill==='wash'?'下一步 · '+label(lesson.goal[steps.length]):
+       steps.length?'做得好，还差 '+(lesson.goal.length-steps.length)+(skill==='cut'?' 条刻线。':' 样。'):'试试看，选错可以重新选。');
+    const tools=make('div','prof-book-tools');
+    tools.append(control('reset',mastered?'再练一次':'重新开始',()=>{
+      desk.pages[skill]={steps:[],check:false,message:mastered?'自由重练，不会重复提交。':''};chefRedraw();
+    },page.check||(!mastered&&!steps.length&&!page.message)));
+    if(!mastered)tools.append(control('save',page.check?'核对进度':'完成练习',()=>saveChefPage(desk,page),!full));
+    else tools.append(make('b','prof-book-stamp','已学会'));
+    sheet.append(title,make('p','prof-book-tip',lesson.tip),board,note,tools);
+    pages.append(index,sheet);
+    const nav=make('div','prof-book-nav');
+    nav.append(control('back','返回厨师页',()=>{chefDesk=null;showCareer('chef');panel?.querySelector('.prof-book-launch')?.focus();}),
+      make('span','','本机规则 · 学完一项可手动领取对应勋章，每枚限领一次。'));
+    if(root.BoxGame?.openMedals)nav.append(control('medals','职业勋章',()=>{hide();root.BoxGame.openMedals('chefBook');}));
+    panel.append(make('h2','prof-title-ribbon','食神奶奶宝典'),close,pages,nav);
+    const buttons=[...panel.querySelectorAll('button:not(:disabled)')];
+    const focus=buttons.find(el=>el.getAttribute('aria-label')===oldFocus)||
+      buttons.find(el=>el.className==='prof-book-'+(full?'save':'item'))||buttons.find(el=>el.getAttribute('aria-pressed')==='true');
+    (focus||panel).focus({preventScroll:true});
+  }
   function renderCareer(){
     const row=career(selectedCareer),data=careerState(selectedCareer);
     const art=lessonArt[row.id];
@@ -724,6 +876,7 @@
       if(ready){rack.dataset.ready='true';rack.title='有职业帽可以领取';}
       panel.append(rack);
     }
+    if(row.id==='chef')chefLauncher();
     const list=make('div','prof-skill-list');
     const learned=data.courses.filter(c=>course(c.id)&&c.completed===totalFor(course(c.id))).length;
     const visible=row.id==='chef'?Math.min(learned+3,row.courses.length):row.courses.length;

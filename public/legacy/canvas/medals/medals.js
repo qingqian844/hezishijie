@@ -12,8 +12,13 @@
     m.id.startsWith('trial-tower-')?0:Number(m.id.slice(11))<=7?1:2;
   const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章',traffic:'小交警',career:'职业勋章',trial:'隐卫试炼勋章',weapon:'武器勋章',mask:'面具勋章'};
   let page=Object.keys(titles).find(id=>location.hash==='#'+id)||'town';
+  const recipes={diet:'不偏食',wash:'洗碗',cut:'切菜',grain:'五谷杂粮'};
+  ids.push(...Object.keys(recipes).map(key=>'chef-'+key));
+  const isRecipe=m=>m.id.startsWith('chef-');
+  let cookbook=location.hash==='#chefBook';
+  if(cookbook)page='career';
   let stage=null;
-  const section=m=>m.id.startsWith('mask-')?'mask':m.id.startsWith('weapon-')?'weapon':m.id.startsWith('trial-')?'trial':m.id.startsWith('career-')?'career':m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
+  const section=m=>m.id.startsWith('mask-')?'mask':m.id.startsWith('weapon-')?'weapon':m.id.startsWith('trial-')?'trial':(m.id.startsWith('career-')||isRecipe(m))?'career':m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
   const papers={'':'原木','56001':'满天繁星','56002':'黑色格调','56003':'粉色格调','56004':'蓝色星空'};
   const trims={'':'无挂饰','53001':'红点点','53002':'五角星','53003':'圣诞袜','53004':'雪花','53005':'小叮当'};
   const read=look=>({paper:look?.paper??'',trim:look?.trim??''});
@@ -59,6 +64,7 @@
     const owned=id=>Array.isArray(p.inventory.medals)&&p.inventory.medals.some(v=>String(Array.isArray(v)?v[0]:v)===id);
     if(w.worn!==(ids.includes(p.medal)&&owned(p.medal)?p.medal:'')||
       w.rows.some((m,i)=>m.id!==ids[i]||
+      (isRecipe(m)&&(m.source!=='chefBook'||m.skill!==m.id.slice(5)))||
       (section(m)==='mask'&&m.source!=='mask')||
       (section(m)==='weapon'&&m.source!=='weapon')||
       (section(m)==='trial'&&(m.source!=='trial'||group(m)>0&&(!Number.isInteger(m.count)||m.count<0||m.count>6||m.eligible!==(m.count===6))))||typeof m.eligible!=='boolean'||m.owned!==owned(m.id)||
@@ -354,7 +360,21 @@
     paint($('title'),look);
     $('title').textContent='荣誉墙 · '+titles[page];
     if(traffic)station(ctx,entries[0]);
+    if(jobs){
+      const tabs=el('div',null,'career-pages');
+      const group=(book,label)=>{
+        const pending=entries.filter(m=>isRecipe(m)===book&&!m.owned&&m.eligible).length;
+        const link=button(tabs,label+(pending?' ('+pending+')':''),()=>{
+          cookbook=book;draw(ctx,false);
+        },cookbook===book?'accept':'quiet');
+        link.setAttribute('aria-pressed',String(cookbook===book));
+      };
+      group(false,'职业起步');group(true,'宝典本领');
+      list.append(tabs);
+      if(cookbook)list.className+=' cookbook';
+    }
     if(page!=='trial'&&page!=='weapon'&&page!=='mask')for(const m of entries){
+      if(jobs&&isRecipe(m)!==cookbook)continue;
       const card=el('article',null,'medal'),equipped=m.id===wall.worn;
       const img=el('img');img.alt='';img.src=m.id+'.svg';
       const ready=m.owned||m.eligible;
@@ -369,6 +389,8 @@
         button(card,(trade?'兑换':labels[action])+m.name,()=>trade?
           check('用 1 张勋章兑换卡，换取记忆勋章吗？',body,'首次兑换后保留勋章，佩戴和摘下不消耗卡。'):
           send(body),equipped?'quiet':m.owned?'':'accept');
+      }else if(jobs&&isRecipe(m)){
+        button(card,'去学'+recipes[m.skill],()=>go('career-chef','medals',true),'quiet');
       }else if(jobs){
         const target=m.id.slice('career-'.length);
         const title={football:'足球小将',chef:'妙手小厨师',gamer:'游戏达人',angel:'白衣小天使',racer:'小赛车手'}[target];
@@ -405,7 +427,7 @@
       '中央车站双旗处报名。两队各有一枚专属勋章，选队后不能换队。';
     const guide=total===available?'勋章与盒帽、称号可以同时佩戴。':'交换礼物盒和授粉的玩法，见小家院子的「蜂巢储物柜」。';
     note(feedback+'我的收藏：'+total+(camp.side?' / '+available:' 枚')+'。'+(selected?'正在佩戴：'+selected.name+'。':'尚未佩戴。')+
-      '\n'+(jobs?'本地重温 · 学完对应职业的第一步就可以领。领取不会自动换下正在佩戴的勋章。':traffic?'本机全年重温 · 北京时间当天领薪，四地共一次。领勋章解锁蓝色星空。':rings?'每周五 20:00 分服结榜。同分先达到者优先，已获资格保留，可跨服领取。':teams?route:guide));
+      '\n'+(jobs?'职业起步看第一步课程，宝典本领看四项练习。领到后可自行佩戴。':traffic?'本机全年重温 · 北京时间当天领薪，四地共一次。领勋章解锁蓝色星空。':rings?'每周五 20:00 分服结榜。同分先达到者优先，已获资格保留，可跨服领取。':teams?route:guide));
     button(nav,'关闭荣誉墙',()=>go(),'quiet');
     button(nav,'刷新进度',()=>refresh());
     button(nav,'装扮荣誉墙',()=>decorate(ctx,()=>draw(ctx,false)),'quiet');

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="140" viewBox="0 0 128 140" stroke-linecap="round" stroke-linejoin="round">
+  <title>不偏食勋章 · 本机绘制</title>
+  <defs>
+    <linearGradient id="rim" x2=".22" y2="1"><stop stop-color="#fff8c3"/><stop offset=".36" stop-color="#ffcb47"/><stop offset=".68" stop-color="#f89c2c"/><stop offset="1" stop-color="#ffea7b"/></linearGradient>
+    <radialGradient id="face" cx=".43" cy=".26" r=".76"><stop stop-color="#fa9660"/><stop offset="1" stop-color="#c73840"/></radialGradient>
+  </defs>
+  <g fill="#c73840" stroke="#81392a" stroke-width="4">
+    <path d="M36 81 15 128 36 122 47 136 64 94 82 136 92 122 113 128 93 81Z"/>
+    <path fill="none" stroke="#ffe17a" stroke-width="4" d="M35 105 29 117 39 114 45 122 50 110M94 105 100 117 90 114 84 122 79 110"/>
+    <circle cx="64" cy="63" r="56" fill="url(#rim)"/>
+    <circle cx="64" cy="63" r="44" stroke="#bd661c" stroke-width="3" fill="url(#face)"/>
+    <path fill="none" stroke="#fffae0" d="M26 31Q42 11 68 13M88 19 96 24"/>
+    <path fill="#72b54a" d="M83 65C105 39 79 34 73 49 79 26 51 28 59 50 40 32 28 56 48 66Z"/>
+    <circle fill="#fffbed" cx="53" cy="60" r="17"/>
+    <circle fill="#ffbe37" cx="54" cy="59" r="9"/>
+    <path fill="#ff854b" d="M77 72Q64 62 83 48L88 42 93 52 86 57Q93 70 77 72Z"/>
+    <path fill="#adede7" d="M30 64H98Q95 87 76 91V95H52V91Q33 87 30 64Z"/>
+    <path fill="#39b5b0" stroke="none" d="M34 70H94Q93 75 90 78H38Q35 75 34 70"/>
+    <path fill="none" stroke="#fff" d="M41 73H55"/>
+    <path fill="#fff8bf" stroke="#f29d20" stroke-width="2" d="M23 18 27 27 37 31 27 35 23 45 19 35 9 31 19 27Z"/>
+    <path fill="#fff2a4" stroke="#cc7024" stroke-width="2" d="M64 99 69 106 77 107 71 114 72 122 64 118 56 122 57 114 51 107 59 106Z"/>
+  </g>
+</svg>

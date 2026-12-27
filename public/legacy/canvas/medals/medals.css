@@ -82,8 +82,13 @@ h2,p{margin:0}h2{font-size:20px;color:#832e09}
 #nav:has(button:nth-child(9)){gap:5px}
 #nav:has(button:nth-child(9)) button{font-size:14px;padding-inline:7px}
 
-#list.careers{grid-template-columns:repeat(5,minmax(0,1fr))}
-#list.careers .medal img{height:120px}
+#list.careers{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:40px minmax(0,1fr);padding-block:7px}
+#list.careers.cookbook{grid-template-columns:repeat(4,minmax(0,1fr))}
+.career-pages{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:10px}
+.career-pages button{font-size:16px;min-width:164px;height:36px;padding:4px 16px}
+.career-pages button[aria-pressed=true]{background:linear-gradient(#ffeb97,#ffac30);color:#713809;border-color:#8a431b}
+#list.careers .medal{grid-template-rows:25px minmax(0,1fr) 29px 43px 42px;padding-block:6px}
+#list.careers .medal img{height:100%;min-height:0;max-height:106px;width:110px;object-fit:contain}
 #list.careers .medal h2{font-size:19px}
 #list.careers .medal p{max-width:166px;line-height:1.5}
 #list.careers .medal button{min-width:146px;font-size:15px}
