@@ -1,0 +1,30 @@
+body{background:#14305178;--line:#904721;--ink:#653919;--shadow:#784220}
+main{width:918px;height:538px;padding:18px 26px 12px;grid-template-rows:60px 43px 1fr 48px;
+ background:linear-gradient(105deg,#fff0be,transparent 25%,transparent 75%,#ffe7ae),#fff8d9;
+ box-shadow:0 0 0 4px #ffce61,0 7px 0 5px #733820,0 17px 36px #12274580,inset 0 0 0 5px #fffcee,inset 0 0 0 7px #ebbc64}
+header{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;padding:0 6px}
+header button{justify-self:start;font-size:18px;padding:9px 17px}
+h1{font-size:35px;letter-spacing:4px;color:#87411d}
+#count{justify-self:end;font-size:18px;color:#345f34;background:#f6ffe3;border-radius:18px;padding:3px 16px;border:2px solid #97bc5a}
+#hint{font-size:19px;font-weight:700}
+#hint.error{color:#a32918}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding:6px 2px 14px}
+nav button{--deep:#8f4b03;--sky:#ffe67e;--tint:#fff6bb;display:grid;grid-template-rows:135px 47px 65px 51px;
+ align-items:center;padding:9px 8px 11px;background:#fffef2;border:3px solid var(--deep);border-radius:24px;
+ box-shadow:0 5px var(--deep),0 9px #b9803435;color:#643d20;font-size:17px;line-height:1.45;white-space:normal}
+#sweep{--deep:#185b77;--sky:#9cdef9;--tint:#e5f9ff}
+#cow{--deep:#446c1b;--sky:#bee875;--tint:#f0ffd0}
+nav strong{font-size:25px;font-weight:900;color:var(--deep)}
+.art{display:grid;place-items:center;position:relative;height:135px;overflow:hidden;border-radius:15px;
+ background:radial-gradient(ellipse at 50% 68%,var(--tint) 0 40%,transparent 41%),
+ radial-gradient(ellipse at 108% 131%,#fff7 0 41%,transparent 42%),var(--sky)}
+.art>*{filter:drop-shadow(0 4px 2px #61350033)}
+.art>:first-child{width:126px;height:126px;object-fit:contain}
+.art img+img,.calf+img{position:absolute;width:56px;height:56px;object-fit:contain;bottom:5px;right:14px;transform:rotate(8deg)}
+.calf{background:url('../../life/farm-merchants.png') 0 50%/200% 100% no-repeat}
+nav b{border:2px solid var(--deep);border-radius:22px;background:linear-gradient(var(--tint),var(--sky));color:var(--deep);
+ padding:8px 6px;font-size:18px;line-height:24px;margin:0 8px}
+nav b:after{content:' ›'}
+nav button.done b{background:#f6ffe3}
+button:focus-visible{outline:4px solid #154ba6}
+footer{text-align:center;font-size:16px;border-top:2px dashed #dfb761;padding-top:10px;font-weight:bold}

@@ -615,7 +615,7 @@
   function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');const child=frame?.contentWindow;
     for(const name of ['BoxYinweiDuels','BoxAuthKunta','BoxDojo','BoxDojoTasks','BoxSparring','BoxRing','BoxTowerBattle','BoxExpedition',
       'BoxHunt','BoxCamp','BoxSaga','BoxBhcatch','BoxAlchemy','BoxOasis','BoxCharge',
-      'BoxCreativeCup','BoxWeekends','BoxCoffeeQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
+      'BoxCreativeCup','BoxWeekends','BoxCoffeeQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
     window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();window.BoxSocial?.dismissTowerLevel?.();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/records.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
@@ -1881,6 +1881,24 @@
       if(scene==='peanutmine'){closeFrame();return;}
       if(scene==='peanutplanet'){closeFrame();stop();return journeyDoor(scene,'mine');}
       return followClue(['mine','10','10','planet','planet'],v);
+    }
+    if(rule==='daily'){
+      if(!journeyActor(target,true)||framePath()!==dailyPage||!['book','honey','sweep','cow'].includes(v))return;
+      closeFrame();stop();
+      if(v==='book')return window.BoxMissions?.open();
+      return v==='honey'?openBook(v):openDaily(v);
+    }
+    if(rule==='yard-errands'){
+      const src=framePath(),sweep=src===errandPage+'sweep';
+      if(!journeyActor(target,true)||!sweep&&src!==errandPage+'cow')return;
+      if(v!=='daily'&&(['dada','divingroom'].includes(scene)||
+         !(sweep?['friends','home','yambean']:['friends','xiaoniu']).includes(v)))return;
+      closeFrame();stop();
+      if(v==='daily')return openDaily();
+      if(v==='friends')return window.BoxSocial?.findFriends?.();
+      if(v==='home')return window.BoxSocial?.goHome?.({scene:'home'});
+      const to=sweep?'square':'ranch';
+      return topTrip(to,()=>journeyDoor(to,v));
     }
     if(Object.hasOwn(notebooks,rule)){
       if(!journeyActor(target,true)||scene==='dada'||scene==='divingroom'||
@@ -3228,6 +3246,9 @@
       scene==='5'&&id==='kela'&&caterStep===6||
       scene==='mall'&&id==='shopkeeper'&&caterStep===14)?choices.length:-1;
     if(caterIndex>=0)choices.push('爱美的毛毛虫');
+    const job=galaIndex>=0?'sweep':sagaIndex>=0&&scene==='ranch'?'cow':'';
+    const errandIndex=job&&[1,2,3].includes(window.BoxAPI.getProfile()?.yardStories?.[job])?choices.length:-1;
+    if(errandIndex>=0)choices.push(dailyNames[job]);
     // Synchronous choices all recheck the same identity after focus returns.
     // Longer flows retain their ticket until their own checks finish.
     function takeChoice(phase){
@@ -3298,6 +3319,10 @@
         if(i===frogIndex){
           if(!takeChoice('pond'))return;
           return openFrog(frogEntry);
+        }
+        if(i===errandIndex){
+          if(takeChoice(job))return openDaily(job);
+          return;
         }
         if(i===honeyIndex){
           if(!takeChoice('honey'))return;
@@ -3853,6 +3878,11 @@
     stop();closeAll();return topTrip(to,()=>{if(to==='square')window.BoxStarRain?.open?.();});
   }
   const beanUrl='canvas/bean-story/index.html?v=video-569',clawUrl='canvas/arcade/index.html?v=video-569';
+  const dailyPage='canvas/daily/index.html?v=video-693',errandPage='canvas/yard-errands/index.html?v=video-693#';
+  const dailyNames={sweep:'垃圾扫扫扫',cow:'奶牛告急'};
+  function openDaily(id){
+    stop();return openYinweiFrame(id?errandPage+id:dailyPage,id?dailyNames[id]:'每日任务',scene);
+  }
   const notebooks={
     caterpillar:['爱美的毛毛虫',681,['8','ballRoom','4','treeHouse','mouth','5','ranch','mall']],
     honey:['蜂蜜的诱惑',683,['friends','bee','yambean']],
@@ -4230,5 +4260,5 @@
   }
   window.addEventListener('box:scenechanged',attachWorldBattles);
   attachWorldBattles();
-  window.BoxGame={magicBeansUrl,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),openSeal:()=>openBook('demon-seal'),openHoney:()=>openBook('honey'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={magicBeansUrl,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),openSeal:()=>openBook('demon-seal'),openDaily:()=>openDaily(),openHoney:()=>openBook('honey'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

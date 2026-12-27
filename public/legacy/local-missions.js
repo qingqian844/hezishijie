@@ -750,9 +750,11 @@
         close(false);root.BoxGame.openBlessings();
       },busy||loading));
     }
-    if(root.BoxGame?.openHoney)panel.append(button('mission-daily','每日任务',()=>{
+    const daily=root.BoxGame?.openDaily||root.BoxGame?.openHoney;
+    if(daily)panel.append(button('mission-daily','每日任务',()=>{
       if(!browsingGuard(view,renderGuard,requestScope))return;
-      close(false);root.BoxGame.openHoney();
+      if(!currentUi())return;
+      close(false);daily();
     },busy||loading));
     if(tab!=='tales'&&root.BoxGame?.openWaterMirror){
       panel.append(button('mission-water','水龙神的传人',()=>{

@@ -519,6 +519,80 @@ function sagaRoute(source='canvas/yinwei/saga.html?v=video-233',room='ranch',rul
   origin,source:frame.contentWindow,data:{type:'box-world:journey-go',rule,destination,target:{...actor,...patch}},...overrides}));
  return {e,scope,frame,send};
 }
+test('每日委托 · 任务书与选择页只读位置，三项手记独立核对，旧来源、错角色和错页无效',async()=>{
+ const page='canvas/daily/index.html?v=video-693',yard='canvas/yard-errands/index.html?v=video-693#';
+ const first=setup({scene:'4'}),ctx=yinweiScene(first,{ready:true});
+ first.ctx.BoxScenes.load('4');first.ctx.BoxOnline.room.scene='4';
+ first.ctx.BoxGame.openDaily();
+ assert.equal(ctx.frame(),null);assert.equal(first.requests.length,1);
+ assert.equal(first.requests[0].path,'/api/session');
+ first.requests[0].resolve({profile:{...ctx.saved(),scene:'4'}});await flush();
+ assert.equal(ctx.frame()?.src,page);
+ for(const [to,url] of [['honey','canvas/honey/index.html?v=video-683'],['sweep',yard+'sweep'],['cow',yard+'cow'],['book',null]]){
+  const {e,frame,scope,send}=sagaRoute(page,'square','daily');let closed=0,book=0;
+  frame.contentWindow.BoxDaily={close:()=>closed++};
+  e.ctx.BoxMissions={close(){},open:()=>book++};
+  send('constructor');send('agree');send('yard-errands');send('yambean');send(to,{server:4});send(to,{scene:'3'});
+  send(to,{account:'other'});send(to,{},{origin:'null'});send(to,{},{source:{}});
+  frame.setAttribute('src',page+'#fake');send(to);frame.setAttribute('src',page);
+  assert.equal(scope.frame(),frame);assert.equal(closed,0);assert.equal(e.requests.length,0);
+  send(to);send(to);assert.equal(closed,1);
+  if(!url){assert.equal(book,1);assert.equal(e.requests.length,0);continue;}
+  assert.equal(book,0);assert.deepEqual(e.requests.map(x=>x.path),['/api/session']);
+  e.requests[0].resolve({profile:{...scope.saved(),scene:'square'}});await flush();
+  assert.equal(scope.frame()?.src,url);assert.equal(e.requests.length,1);
+ }
+});
+
+test('每日委托 · 只为对应的手记指路，访客可回自家或查好友，途中改站不代点 NPC',async()=>{
+ const yard='canvas/yard-errands/index.html?v=video-693#';
+ for(const key of ['sweep','cow']){
+  const door=key==='sweep'?'yambean':'xiaoniu',room=key==='sweep'?'square':'ranch';
+  for(const dest of [door,'daily','friends',...(key==='sweep'?['home']:[])]){
+   const {e,scope,frame,send}=sagaRoute(yard+key,dest===door?room:'home','yard-errands'),calls=[];
+   let closed=0;frame.contentWindow.BoxYardErrands={close:()=>closed++};
+   e.ctx.BoxSocial={close(){},ownerForScene:s=>s==='home'?'4400000':'',findFriends:()=>calls.push('friends'),goHome:o=>calls.push(o.scene)};
+   if(dest!==door)e.ctx.BoxOnline.room.owner='4400000';
+   e.node('#'+door).click=()=>calls.push(door);
+   e.ctx.BoxOnline.ensureSceneProfile=async()=>{};
+   send('agree');send('finish');send('sweep');send('weed');send('book');send(key==='sweep'?'xiaoniu':'yambean');
+   if(key==='cow')send('home');
+   send(dest,{server:2});send(dest,{scene:'3'});send(dest,{account:'other'});
+   frame.setAttribute('src',yard+'guest');send(dest);frame.setAttribute('src',yard+key);
+   assert.equal(scope.frame(),frame);assert.equal(closed,0);assert.deepEqual(calls,[]);
+   send(dest);send(dest);await flush();assert.equal(closed,1);
+   if(dest==='daily'){
+    assert.deepEqual(calls,[]);assert.deepEqual(e.requests.map(x=>x.path),['/api/session']);
+    e.requests[0].resolve({profile:{...scope.saved(),scene:'home',visitOwner:'4400000'}});await flush();
+    assert.equal(scope.frame()?.src,'canvas/daily/index.html?v=video-693');
+   }else{assert.deepEqual(calls,[dest]);assert.equal(e.requests.length,0);}
+  }
+  for(const s of ['dada','divingroom']){
+   const {scope,frame,send}=sagaRoute(yard+key,s,'yard-errands');
+   send(door);send('friends');send('home');assert.equal(scope.frame(),frame);
+  }
+  const {e,send}=sagaRoute(yard+key,room,'yard-errands');
+  let taps=0;e.node('#'+door).click=()=>taps++;e.ctx.BoxOnline.ensureSceneProfile=async()=>{};
+  send(door);e.adopt({...e.serverProfile,server:2});await flush();assert.equal(taps,0);
+ }
+});
+
+test('每日委托 · 从好友院子回访须等广场或牧场同步，等候中重新翻书不抢开对话',async()=>{
+ for(const [id,room,door] of [['sweep','square','yambean'],['cow','ranch','xiaoniu']])for(const back of [false,true]){
+  const {e,send,scope}=sagaRoute('canvas/yard-errands/index.html?v=video-693#'+id,'home','yard-errands');
+  const w=e.ctx,net=w.BoxOnline;let finish,hits=0;
+  w.BoxSocial={close(){},ownerForScene:s=>s==='home'?'4400000':''};
+  w.BoxScenes.scenes[room]={};net.room.owner='4400000';
+  net.ensureSceneProfile=()=>new Promise(resolve=>finish=resolve);
+  e.node('#'+door).click=()=>hits++;
+  send(door);assert.equal(scope.frame(),null);assert.equal(w.BoxScenes.current,room);
+  assert.equal(typeof finish,'function');assert.equal(hits,0);
+  if(back)w.dispatchEvent(new w.CustomEvent('pointerdown'));
+  net.room={scene:room,server:3,owner:''};finish();await flush();
+  assert.equal(hits,back?0:1);assert.equal(e.requests.length,0);
+ }
+});
+
 test('蜂蜜的诱惑 · 只在当前页指向地瓜、聚焦孵化器或打开好友名单，不代领、代访或代授粉',async()=>{
   const url='canvas/honey/index.html?v=video-683';
   for(const [src,to] of [[url,'yambean'],[url+'#yambean','bee'],[url,'friends'],[url+'#yambean','friends']]){

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self';img-src 'self';object-src 'none';base-uri 'none'">
+  <title>任务书 · 每日任务</title>
+  <link rel="stylesheet" href="../scene-counter.css?v=video-134">
+  <link rel="stylesheet" href="daily.css?v=video-693">
+  <script defer src="daily.js?v=video-693"></script>
+</head>
+<body>
+  <main aria-labelledby="title">
+    <header>
+      <button type="button" id="book" class="quiet" disabled>‹ 返回任务书</button>
+      <h1 id="title">每日任务</h1>
+      <b id="count">正在核对</b>
+    </header>
+    <p id="hint" role="status">翻开委托册，看看谁需要帮忙。</p>
+    <nav aria-label="选择一项委托">
+      <button id="honey" type="button" disabled aria-labelledby="honeyName" aria-describedby="honeyGoal honeyState">
+        <span class="art"><img alt="" src="../../life/yard/bee.png"><img alt="" src="../../life/yard/honey.svg"></span>
+        <strong id="honeyName">蜂蜜的诱惑</strong>
+        <span id="honeyGoal">帮好友的小花授粉<br>为地瓜采 100 瓶蜂蜜</span>
+        <b id="honeyState"></b>
+      </button>
+      <button id="sweep" type="button" disabled aria-labelledby="sweepName" aria-describedby="sweepGoal sweepState">
+        <span class="art"><img alt="" src="../../map/npc/yambean.png"><img alt="" src="../../life/yard/sweep.svg"></span>
+        <strong id="sweepName">垃圾扫扫扫</strong>
+        <span id="sweepGoal">自家、好友家都可以<br>动手打扫 3 次院子</span>
+        <b id="sweepState"></b>
+      </button>
+      <button id="cow" type="button" disabled aria-labelledby="cowName" aria-describedby="cowGoal cowState">
+        <span class="art"><span class="calf"></span><img alt="" src="../../life/yard/leaf.svg"></span>
+        <strong id="cowName">奶牛告急</strong>
+        <span id="cowGoal">去好友的院子锄草<br>给小妞带回三种草各 2 棵</span>
+        <b id="cowState"></b>
+      </button>
+    </nav>
+    <footer>本机重温 · 每项可完成一次，隔天也能接着做。已完成的委托可以回看。</footer>
+  </main>
+</body>
+</html>

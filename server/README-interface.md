@@ -2241,3 +2241,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 在本人的农场使用 `POST /api/farm/action` 的 checkSummonButterfly，提供原 requestId 和 kind。查询本人该笔召唤，核对请求不补单、不写流水、不扣费。found 为 false 也不能排除原请求仍在途中。仅同一角色、同一蝶种、同一编号的重试按原单处理。
 - 召唤时按服务端时刻判定常规位和密使临时位。到期时保留在家和在外的蝴蝶，不追扣已用的临时位。付费提前开启只针对第 2 至 4 个常规位。
+
+### 院子委托（第 693 批）
+
+- `GET /api/yard-stories` 读取本人两项手记、三种草的柜存与提交凭证。进度归亲手打扫、除草的盒号，和院子收获在同一事务内记录。开始打扫、点花和重复点已经拔过的草均不计。
+- `POST /api/yard-stories/action` 处理 sweep 和 cow 的 enroll、agree、finish。后两步须本人到场，分别在盒子广场、牧场办理。check 仅核对本人原请求，不创建回报。没有单独增加进度的接口。

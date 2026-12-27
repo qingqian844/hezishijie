@@ -857,6 +857,29 @@ test('夏日小发明 · 奶泡泡、8P、小妞保留旧入口和任务，只�
   }
 });
 
+test('每日委托 · 接取后在地瓜或小妞原选项末尾追加，重开旧按钮、双击都不代交任务',async()=>{
+ for(const [scene,id,key,label,old] of [
+  ['square','yambean','sweep','垃圾扫扫扫',['新年送祝福','五彩环纪念家具','帮地瓜雕刻南瓜','蜂蜜的诱惑']],
+  ['ranch','xiaoniu','cow','奶牛告急',['三国体验任务','小黑妞米诺','防蚊小妙招']]
+ ])for(const step of [0,1,2,3]){
+  const e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
+  e.adoptReal(savedProfile(e,{scene,visitOwner:'',honeyStory:{step:2},yardStories:{sweep:2,cow:2,[key]:step},
+    summerStories:{captain:{step:2},buzz:{step:2}}}));
+  Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});
+  e.ctx.BoxSocial.owner=null;
+  const talk=()=>e.open(id,scenes[scene].dialogues[0]);talk();
+  assert.deepEqual(old.map((_,i)=>e.control('event'+(i+2)).textContent),old);
+  const end='event'+(old.length+2),stale=e.control(end);
+  if(!step){assert.ok(!stale);continue;}
+  assert.equal(stale.textContent,label);talk();stale.onclick();assert.equal(e.transport.length,0);
+  const action=e.control(end);action.click();action.onclick();
+  assert.deepEqual(e.transport.map(r=>r.path),['/api/session']);
+  e.ack(0,{profile:e.profile()});await flush();
+  assert.equal(frame(e)?.src,'canvas/yard-errands/index.html?v=video-693#'+key);
+  assert.equal(e.transport.length,1);assert.equal(e.profile().yardStories[key],step);
+ }
+});
+
 test('地瓜只在接取后追加采蜜委托，原三条活动顺序不变，打开对话不会替玩家答应或回报',async()=>{
   for(const step of [0,1,2,3]){
     const e=environment();e.ctx.BoxScenes.scenes.square=scenes.square;e.ctx.BoxScenes.load('square');

@@ -20,7 +20,7 @@ function validate(body){
   requireAccount(body.owner);
 }
 
-export function createYardStore({db,activeTrial,holidayGreeting,springGreeting,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getLiveActor,grantHerb,isDeploymentDraining=()=>false}){
+export function createYardStore({db,recordYardStory,activeTrial,holidayGreeting,springGreeting,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getLiveActor,grantHerb,isDeploymentDraining=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS yard_events(
     actor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -86,8 +86,11 @@ export function createYardStore({db,activeTrial,holidayGreeting,springGreeting,o
         if(!result.replayed)persist(profile);
         return reply(result);
       }
-      if(action==='weed'||action==='weedRank')
-        return reply(weeds.play({profile,owner,day,time,action,cell:body.cell,patch:yard.weeds,record}));
+      if(action==='weed'||action==='weedRank'){
+        const result=weeds.play({profile,owner,day,time,action,cell:body.cell,patch:yard.weeds,record});
+        if(result.picked)recordYardStory?.(account,result.picked.id);
+        return reply(result);
+      }
       if(Object.hasOwn(gardenFields,action)){
         const {save,peer,...receipt}=garden.apply(profile,host,body,time,yard.garden);
         if(save)persist(profile);
@@ -110,6 +113,7 @@ export function createYardStore({db,activeTrial,holidayGreeting,springGreeting,o
         if(!active||body.ticket!==row.ticket)fail(409,'YARD_EXPIRED','请重新拿起扫帚');
         if(time-row.started_at<SWEEP_MS)fail(409,'YARD_EARLY','还没有扫完哦');
         record('sweep');run('DELETE FROM yard_brooms WHERE actor=?',account);
+        recordYardStory?.(account,'sweep');
         homeReward=rewardHome(profile,mine?{leaf:20,redFlowers:1}:{redFlowers:2,happiness:1});
       }else if(action==='heart'){
         if(!yard.hearts.includes(body.slot))fail(409,'YARD_HEART','没有可领取的爱心');

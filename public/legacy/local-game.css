@@ -40,14 +40,14 @@ body{position:relative}
 #game2 iframe.lesson-menu-open~.close{visibility:hidden}
 /* Leave the last record and the visitor's lower right Return control usable
    when a friend signs in or a level notice arrives during a visit. */
-body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/coffee-quiz.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"],[src^="canvas/jurassic/index.html"])) #mapContainer .social-online-toast{
+body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/coffee-quiz.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"],[src^="canvas/daily/"],[src^="canvas/yard-errands/"],[src^="canvas/jurassic/index.html"])) #mapContainer .social-online-toast{
   left:50%;right:auto;top:auto;bottom:4px;transform:translateX(-50%);display:flex;flex-direction:row;align-items:center;
   width:max-content;max-width:830px;min-height:32px;padding:3px;gap:9px;border-radius:10px;overflow:visible}
-body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/coffee-quiz.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"],[src^="canvas/jurassic/index.html"])) .social-online-toast :is(.social-toast-head,.social-toast-foot,.social-toast-text){
+body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/coffee-quiz.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"],[src^="canvas/daily/"],[src^="canvas/yard-errands/"],[src^="canvas/jurassic/index.html"])) .social-online-toast :is(.social-toast-head,.social-toast-foot,.social-toast-text){
   margin:0;padding:2px 6px;gap:10px;min-height:22px;border-radius:7px;line-height:20px}
-body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/coffee-quiz.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"],[src^="canvas/jurassic/index.html"])) .social-online-toast .social-toast-settings{
+body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/coffee-quiz.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"],[src^="canvas/daily/"],[src^="canvas/yard-errands/"],[src^="canvas/jurassic/index.html"])) .social-online-toast .social-toast-settings{
   position:absolute;right:0;bottom:100%;padding:10px;background:#fffad2;border:2px solid #d39d55;border-radius:8px}
-body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/coffee-quiz.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"],[src^="canvas/jurassic/index.html"])) .social-online-toast:after{display:none}
+body:has(#game2 iframe:is([src^="canvas/yinwei/records.html"],[src^="canvas/yinwei/sparring.html"],[src^="canvas/creative-cup.html"],[src^="canvas/weekends.html"],[src^="canvas/coffee-quiz.html"],[src^="canvas/station-buzz.html"],[src^="canvas/guide-desk.html"],[src^="canvas/daily/"],[src^="canvas/yard-errands/"],[src^="canvas/jurassic/index.html"])) .social-online-toast:after{display:none}
 /* 合演时队友先后上线，提醒贴在舞台下方，留出右侧的开场、接演和说台词。 */
 body:has(#game2 iframe[src^="canvas/creative-cup.html"]) #mapContainer .social-online-toast{
   left:304px;bottom:0;max-width:550px}
@@ -235,7 +235,11 @@ body:has(#game2 iframe[src^="canvas/creative-cup.html"]) #mapContainer .social-o
   margin-right:12px;text-align:center;font-size:19px;cursor:pointer;
   text-underline-offset:3px;border-radius:12px;touch-action:manipulation
 }
-#dialog[aria-label="阿瓜"] > [class^="event"]:is(:hover,:focus-visible){
+#dialog:is([aria-label="地瓜"],[aria-label="小妞"]) > [class^="event"][role="button"]{
+  top:-164px;min-width:86px;line-height:48px;font-size:16px;white-space:nowrap;
+  text-align:center;touch-action:manipulation;text-underline-offset:3px;
+}
+#dialog:is([aria-label="阿瓜"],[aria-label="地瓜"],[aria-label="小妞"]) > [class^="event"]:is(:hover,:focus-visible){
   background:#ffe999;outline:2px solid #a45e18;outline-offset:-2px
 }
 /* 密道口：窄名条、信纸和右下方的回复，保留左侧的使命簿捷径。 */
