@@ -61,9 +61,9 @@
   let floorTicket=0,roomNameChoices=[],roomDefaults={};
   const chosenName=room=>roomNameChoices.includes(home?.roomNames?.[room])?home.roomNames[room]:'';
   let warehouseTab='warehouse',selectedItem='',selectedPlacement='',draft=null,drag=null;
-  let shopLoad=null,warehousePage=0,warehouseFilter='all',shopFilter='lights',inboxVersion=0,lastThemeSignature='',themeTimer=0;
+  let shopLoad=null,warehousePage=0,warehouseFilter='all',shopFilter='lights',lastThemeSignature='',themeTimer=0;
   let busy=false,notice='',refreshVersion=0,sceneVersion=0,returnFocus=null,catalogPromise=null;
-  let inbox=[],inboxLoaded=false,recipient=null,recipientVersion=0,giftItem=null,giftQuantity=1;
+  let recipient=null,recipientVersion=0,giftItem=null,giftQuantity=1;
   let giftMessage='',giftAccount='',giftNotice='',giftSuccess=false;
   let giftFriends=[],giftFriendsLoaded=false,giftFriendsLoading=false,giftFriendsError='',giftFriendPage=0;
   const themeBuyTickets=new Map(),orderTickets=new Map(),showroomImages=new Map();
@@ -237,7 +237,7 @@
     stopCarry();
     clearTimeout(workshopTimer);workshopTimer=0;
     resetTour();albumVersion++;$('#homeAlbum')?.remove();
-    inboxVersion++;closeGift();closePurchase();layer?.remove();layer=null;panel=null;notice='';clearSelection();updateEditor();
+    mailbox?.hide();closeGift();closePurchase();layer?.remove();layer=null;panel=null;notice='';clearSelection();updateEditor();
     if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;
     if(pending&&pending.version===sceneVersion&&ownedByMe()&&pending.account===home.owner.account)
       root.BoxYard?.reward?.(pending.items);
@@ -508,9 +508,9 @@
       }
     }
     removePreview();folded=false;
-    resetTour();warehouseTab=tab;warehouseFilter='all';shopFilter=checkoutEnabled?'wallpaper':'lights';
+    mailbox?.hide();resetTour();warehouseTab=tab;warehouseFilter='all';shopFilter=checkoutEnabled?'wallpaper':'lights';
     warehousePage=0;selectedItem='';notice='';renderWarehouse();
-    if(tab==='inbox')loadInbox();
+
     if(tab==='shop'){panel.focus({preventScroll:true});root.BoxCrystals?.refresh?.().catch(()=>{});}
     else if(tab==='warehouse')panel.querySelector('.home-warehouse-tab')?.focus({preventScroll:true});
   }
@@ -1602,6 +1602,8 @@
   }
   function renderWarehouse(){
     if(!panel)return;
+    if(warehouseTab==='inbox'&&mailbox?.shown(panel))return;
+    if(warehouseTab!=='inbox')mailbox?.hide();
     const focusId=warehouseTab==='shop'&&!busy&&!purchaseLayer&&document.activeElement?.closest?.('.home-shop-card')?.dataset.itemId;
     stopCarry();panel.replaceChildren();scheduleNewDay();
     if(warehouseTab==='shop'){
@@ -1703,7 +1705,7 @@
       if(openingPanel!==panel||openingScene!==sceneVersion||openingOwner!==ownerAccount||!canOpenWarehouse()||!panel)return false;
       if(read&&read.version!==refreshVersion)return false;
       if(read&&panel.querySelector('.home-loading'))renderWarehouse();
-      if(warehouseTab==='inbox')loadInbox();
+
       if(warehouseTab==='shop'){
         if(checkoutEnabled&&shopFilter!=='wallpaper'){shopFilter='wallpaper';renderWarehouse();}
         root.BoxCrystals?.refresh?.().catch(()=>{});
@@ -1834,26 +1836,34 @@
     }catch(error){giftStatus(error.message,true);}
     finally{wallet?.setOperationPending?.(payload.requestId,scope,false);setBusy(false);if(panel)renderWarehouse();if(giftPanel)giftCounter();}
   }
-  async function loadInbox(){
-    if(!panel||warehouseTab!=='inbox')return;
-    const version=++inboxVersion,currentPanel=panel,roomVersion=sceneVersion,account=String(root.BoxAPI.getProfile()?.account||'');
-    try{const data=await root.BoxAPI.request('/api/home/inbox',{adoptProfile:false});if(version!==inboxVersion||panel!==currentPanel||roomVersion!==sceneVersion||account!==String(root.BoxAPI.getProfile()?.account||''))return;inbox=Array.isArray(data.gifts)?data.gifts:[];inboxLoaded=true;if(warehouseTab==='inbox')renderWarehouse();}
-    catch(error){if(version!==inboxVersion||panel!==currentPanel||roomVersion!==sceneVersion)return;inboxLoaded=true;status(error.message,'error');}
+  // Only own-home tools request the mail module. Opening furniture never waits for it.
+  let mailbox=null,openingMail=null;
+  function letters(){
+    if(mailbox)return mailbox;
+    if(root.BoxHomeInbox)return mailbox=root.BoxHomeInbox.create({
+      make,control,sprite,itemById,ownership,close,refresh,stock:()=>catalog,
+      room:()=>canOpenWarehouse()&&{scene,version:sceneVersion},
+      drawer:()=>warehouseTab==='inbox'&&ownedByMe()&&panel,
+      ready:()=>!busy&&ownedByMe(),
+      accept(data){
+        if(olderProfile(data.profile)){queueInventoryRefresh();return;}
+        refreshVersion++;home=data.home;setWorkshopClock(data);
+        applyingHomeProfile=true;
+        try{root.BoxAPI.adopt(data.profile);}finally{applyingHomeProfile=false;}
+        renderFurniture();emitTheme();root.BoxCitizenHud?.render?.();
+      }
+    });
+    if(!openingMail&&root.BoxSceneLoading?.prepareHomeInbox)
+      openingMail=root.BoxSceneLoading.prepareHomeInbox().then(()=>{
+        if(!canOpenWarehouse())return;
+        letters()?.sync();
+        if(panel&&warehouseTab==='inbox')renderWarehouse();
+      }).catch(()=>status('礼物箱暂未载入，请再点一次礼物箱。','error')).finally(()=>openingMail=null);
   }
   function renderInbox(){
-    if(!panel)return;const list=make('div','home-inbox-list');
-    if(!inbox.length)list.append(make('p','home-inbox-empty',inboxLoaded?'礼物箱里还没有礼物。好友送来的家具会直接进入仓库。':'正在打开礼物箱……'));
-    for(const gift of inbox){
-      const item=itemById(gift.itemId),row=make('article','home-inbox-gift');row.dataset.giftId=String(gift.id);if(item)row.append(sprite(item,'','inbox'));
-      const body=make('div','home-inbox-body');body.append(make('strong','',String(gift.sender?.name||gift.sender?.account||'小盒子')+' 送来了 '+String(gift.itemName||item?.name||'家具')+' × '+number(gift.quantity)));
-      if(gift.message)body.append(make('p','home-inbox-message',gift.message));body.append(make('span','home-inbox-date',gift.createdAt?new Date(gift.createdAt).toLocaleString('zh-CN'):''));row.append(body);
-      const read=control('home-inbox-read',gift.readAt?'已读':'我收到了',async()=>{
-        if(busy)return;setBusy(true);
-        try{await root.BoxAPI.request('/api/home/inbox/read',{method:'POST',body:{id:gift.id}});await loadInbox();}
-        catch(error){status(error.message,'error');}finally{setBusy(false);if(panel)renderWarehouse();}
-      });read.disabled=busy||!!gift.readAt;row.append(read);list.append(row);
-    }
-    panel.append(list);const text=make('div','home-status',notice);text.setAttribute('role','status');panel.append(text);
+    const box=letters();
+    if(box&&ownedByMe())box.show(panel);
+    else panel.append(make('div','home-status',box?'正在核对自己的仓库…':'请稍候，若没有打开请再点礼物箱。'));
   }
   function stagePoint(event){const container=$('#mapContainer'),rect=container.getBoundingClientRect();return {x:(event.clientX-rect.left)*1024/rect.width,y:(event.clientY-rect.top)*630/rect.height};}
   function boundedPosition(x,y,item){
@@ -2437,13 +2447,13 @@
     if(scene==='home')syncYardControls();
     const nav=$('#homeRoomTools'),yard=scene==='home'||scene==='homeEarly';
     if((!isInside()&&!yard)||!canOpenWarehouse()){
-      nav?.remove();return;
+      mailbox?.reset();nav?.remove();return;
     }
     const locked=home?.roomsLocked===true;
     const ready=ownedByMe()&&typeof home.roomsLocked==='boolean';
     const key=scene+':'+ready+':'+locked+':'+hasModels;
     if(nav?.dataset.state===key){
-      for(const button of nav.querySelectorAll('button'))button.disabled=busy;
+      letters()?.sync();for(const button of nav.querySelectorAll('button'))button.disabled=busy;
       return;
     }
     nav?.remove();
@@ -2479,7 +2489,7 @@
       if(root.BoxSceneLoading?.prepareRoomFair)open('装扮赛','fair',showRoomFair)
         .setAttribute('aria-label','格子屋装扮大赛');
     }
-    $('#mapContainer')?.append(bar);
+    $('#mapContainer')?.append(bar);letters()?.sync();
   }
   function sceneChanged(id){
     scene=String(id);sceneVersion++;refreshVersion++;close();clearRoom();emitTheme();$('#homeNotice')?.remove();renderYardFlower();
@@ -2536,7 +2546,8 @@
   }
   function handleHotspot(id){if(id!=='homeDecoration')return false;showWarehouse();return true;}
   function queueInventoryRefresh(){
-    if(profileRefreshQueued||(!panel&&!isInside()))return;
+    if(!panel&&!isInside()){mailbox?.changed();return;}
+    if(profileRefreshQueued)return;
     const fromWorkshop=!!root.BoxCraft?.visible&&patterns.some(p=>
       ownership(p.id).owned===0&&root.BoxAPI?.getProfile()?.inventory?.furniture?.some(row=>row?.[0]===p.id));
     profileRefreshQueued=true;
@@ -2548,8 +2559,7 @@
       try{
         await refresh();
         if(roomVersion!==sceneVersion||viewOwner!==ownerAccount||(!panel&&!isInside()))return;
-        inboxLoaded=false;
-        if(panel&&warehouseTab==='inbox')await loadInbox();
+        mailbox?.changed();
         if(fromWorkshop)return;
         status('家具仓库已更新，好友送来的礼物可以在礼物箱查看。');
         if(!panel)announce('家具仓库已更新，好友送来的礼物可以在礼物箱查看。');
@@ -2573,7 +2583,7 @@
   });
   function endSession(){
     refreshVersion++;sceneVersion++;clearTimeout(themeTimer);themeTimer=0;
-    home=null;scene='';ownerAccount='';arrivalRead=null;inbox=[];inboxLoaded=false;
+    home=null;scene='';ownerAccount='';arrivalRead=null;mailbox?.reset();
     themeBuyTickets.clear();orderTickets.clear();furnitureSignature=null;
     close();clearRoom();dismissNotice();renderYardFlower();
   }

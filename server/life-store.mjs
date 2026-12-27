@@ -14,6 +14,7 @@ import {envoyFurniture} from './video-furniture.mjs';
 import {createModelHouse,workshopView} from './home-model-store.mjs';
 import {createModelSet} from './home-model-set.mjs';
 import {createHomeCheckout,giftAddress} from './home-checkout.mjs';
+import {createHomeGiftInbox} from './home-gift-inbox.mjs';
 import {createHomeThemeStore} from './home-theme-store.mjs';
 import {createFarmDeliveryStore} from './farm-delivery-store.mjs';
 import {createFarmProgressStore} from './farm-progress-store.mjs';
@@ -923,23 +924,25 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   }
   function lookupLifeUser(account) {const profile=requireProfile(requireAccount(account));return {user:identity(profile)};}
   function giftView(row) {return {id:row.id,sender:{account:row.sender,name:row.sender_name},recipient:{account:row.recipient,name:row.recipient_name},itemId:row.item_id,itemName:row.item_name,quantity:row.quantity,message:row.message,createdAt:row.created_at,readAt:row.read_at};}
-  function giftHome(account,body) {
+  const {homeInbox,readHomeGift,returnHomeGift}=createHomeGiftInbox({db,transaction,now,requireProfile,getLiveActor,
+    resolveVisit,isDeploymentDraining,readHome,homeView,giftView,transfer:transferHomeGift});
+  function giftHome(account,body,context) {
     if(body?.action==='checkoutGift')return checkout(account,body);
+    if(body?.action==='returnGift')return returnHomeGift(account,body,context);
+    return transaction(()=>transferHomeGift(account,body));
+  }
+  // 原仓库赠送与回赠共享库存检查和入库。调用者负责整笔事务。
+  function transferHomeGift(account,body) {
     fields(body,['recipient','itemId','quantity','message']);
     const {recipient,message}=giftAddress(account,body),item=furnitureById(body.itemId),amount=quantity(body.quantity);
-    return transaction(()=>{
-      const profile=requireProfile(account),receiver=requireProfile(recipient),home=readHome(account),time=now();
-      if(available(profile,home,item.id)<amount)fail(409,'FURNITURE_UNAVAILABLE','可赠送的家具不足，请先将摆放中的家具收回');
-      if(receiver.inventory.furniture.length+amount>RULES.maxFurniture)fail(409,'RECIPIENT_CAPACITY','对方的家具仓库已满');
-      for(let i=0;i<amount;i++){const index=profile.inventory.furniture.findIndex(row=>Array.isArray(row)&&row[0]===item.id);profile.inventory.furniture.splice(index,1);receiver.inventory.furniture.push([item.id,item.name,0,'Infinity']);}
-      persist(profile);persist(receiver);const id=randomUUID();run('INSERT INTO home_gifts VALUES(?,?,?,?,?,?,?,?,?,?,NULL)',id,account,recipient,profile.name,receiver.name,item.id,item.name,amount,message.trim(),time);
-      const gift=giftView(one('SELECT * FROM home_gifts WHERE id=?',id));return {profile,home:homeView(profile,home,time),gift,recipientProfile:receiver,serverTime:time,message:`已向${receiver.name}送出 ${amount} 件${item.name}`};
-    });
-  }
-  function homeInbox(account) {requireProfile(account);return {gifts:db.prepare('SELECT * FROM home_gifts WHERE recipient=? ORDER BY created_at DESC,rowid DESC LIMIT 100').all(account).map(giftView),serverTime:now()};}
-  function readHomeGift(account,id) {
-    if(typeof id!=='string'||id.length>80)fail(400,'INVALID_GIFT','请选择有效的礼物');
-    return transaction(()=>{requireProfile(account);const row=one('SELECT * FROM home_gifts WHERE id=? AND recipient=?',id,account);if(!row)fail(404,'GIFT_NOT_FOUND','礼物不存在');if(row.read_at===null)run('UPDATE home_gifts SET read_at=? WHERE id=? AND recipient=? AND read_at IS NULL',now(),id,account);return {gift:giftView(one('SELECT * FROM home_gifts WHERE id=?',id)),serverTime:now()};});
+    const profile=requireProfile(account),receiver=requireProfile(recipient),home=readHome(account),time=now();
+    if(available(profile,home,item.id)<amount)fail(409,'FURNITURE_UNAVAILABLE','可赠送的家具不足，请先将摆放中的家具收回');
+    if(receiver.inventory.furniture.length+amount>RULES.maxFurniture)fail(409,'RECIPIENT_CAPACITY','对方的家具仓库已满');
+    for(let i=0;i<amount;i++){const index=profile.inventory.furniture.findIndex(row=>Array.isArray(row)&&row[0]===item.id);profile.inventory.furniture.splice(index,1);receiver.inventory.furniture.push([item.id,item.name,0,'Infinity']);}
+    persist(profile);persist(receiver);const id=randomUUID();
+    if(run('INSERT INTO home_gifts VALUES(?,?,?,?,?,?,?,?,?,?,NULL)',id,account,recipient,profile.name,receiver.name,item.id,item.name,amount,message.trim(),time).changes!==1)
+      fail(409,'GIFT_CHANGED','礼物没有保存，请重新核对。');
+    const gift=giftView(one('SELECT * FROM home_gifts WHERE id=?',id));return {profile,home:homeView(profile,home,time),gift,recipientProfile:receiver,serverTime:time,message:`已向${receiver.name}送出 ${amount} 件${item.name}`};
   }
   const brewing=createSpiritBrewing({db,one,run,now,requireProfile,getLiveActor,transaction,persist,
     readFarm,saveFarm,cropById,maxProduce:RULES.maxCropInventory});

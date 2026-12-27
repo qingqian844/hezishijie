@@ -2151,3 +2151,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 院子视图仅在花开且房主的密使体验有效时带上 `yard.garden.blue`，旧回包或字段缺失时照常展示。房主离线也按本次读取时间判断，访客不接收房主的体验记录。
 - `POST /api/yard/action` 的 pollinate 操作沿用房主与北京日期。写入时重新核对房主资格，决定结一颗还是两颗。访客只得一罐蜂蜜，授粉记录和次数各加一次。harvest 沿用已摘数量，按剩余空位最多取一百颗。断线后重读，避免重复操作。
+
+### 家具礼物箱（第 671 批）
+
+- `GET /api/home/inbox?summary=1` 统计本人全箱来礼和未读。去掉 summary 后返回最近一百封，传 before 继续翻页。未读不受页码影响。每封来件带有可否回赠和已回赠时间。
+- `POST /api/home/inbox/read` 只提交来件 id，重复确认保留原时间。家具送达就已入仓，确认不会再加一次。
+- `POST /api/home/gift` 新增 returnGift。带来件 replyTo、收件人 recipient、itemId、quantity、message、confirmed、requestId、scene、server。需在自己的院子或格子屋确认，核对双方好友关系、原送礼人、来件已读、库存与容量。同一封来礼只关联一单，按原单重试不重发。普通送礼仍独立。

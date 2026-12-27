@@ -66,7 +66,9 @@ function setup({rules={},patterns=[],prizes=[],souvenirs=[],stationSouvenirs=[],
     fireTimer(id){const task=timers.get(id);timers.delete(id);task.fn();},
     ack(request,data){if(data.home)state=data.home;request.resolve(data);},
     key(target,key,extra={}){for(const fn of documentListeners.keydown||[])fn({target,key,shiftKey:false,preventDefault(){},stopPropagation(){},...extra});},
-    async open(tab){const task=context.BoxHome.showWarehouse(tab);if(requests.find(row=>row.url==='/api/life/catalog'))this.ack(requests.find(row=>row.url==='/api/life/catalog'),{furniture:furnitureCatalog,themes:themeCatalog,rules,patterns,prizes,souvenirs,stationSouvenirs,springFurniture,pandaFurniture,showroomPreviews});this.ack(requests.at(-1),{home:state});await task;},
+    async open(tab){
+      if(tab==='inbox'&&!context.BoxHomeInbox)vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../public/legacy/local-home-inbox.js'),'utf8'),context);
+      const task=context.BoxHome.showWarehouse(tab);if(requests.find(row=>row.url==='/api/life/catalog'))this.ack(requests.find(row=>row.url==='/api/life/catalog'),{furniture:furnitureCatalog,themes:themeCatalog,rules,patterns,prizes,souvenirs,stationSouvenirs,springFurniture,pandaFurniture,showroomPreviews});this.ack(requests.at(-1),{home:state});await task;},
     async enter(id='mushroom1'){context.BoxHome.sceneChanged(id);const cat=requests.find(row=>row.url==='/api/life/catalog');if(cat)this.ack(cat,{furniture:furnitureCatalog,themes:themeCatalog,rules,patterns,prizes,souvenirs,stationSouvenirs,springFurniture,pandaFurniture,showroomPreviews});this.ack(requests.at(-1),{home:state});await settle();},
     async friends(list,extra={}){this.ack(requests.at(-1),{friends:list,...extra});await settle();}
   };
