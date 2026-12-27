@@ -42,3 +42,13 @@ progress::-webkit-progress-value{background:linear-gradient(#fff58d,#ff9e13 70%,
 .check{grid-row:1/-1;color:#643615;font-size:20px;padding:18px 38px;line-height:1.75;max-width:836px}
 .check .accept{min-width:184px}
 .check button{font-size:18px}
+main:has(.bean-link){position:relative}
+main:has(.bean-link) #place{align-self:flex-start;margin-top:7px;min-width:145px;text-align:center;padding:2px 9px}
+#nav .bean-link{position:absolute;right:24px;top:44px;width:145px;height:49px;padding:0 5px 0 41px;
+ color:#145532;border-color:#255b39;background:url('../magic-beans/jar.svg') 2px center/40px 45px no-repeat,linear-gradient(#f8ff9c,#a8e97e);
+ box-shadow:inset 0 2px white,0 3px #325937}
+#nav .bean-link:disabled{opacity:1;font-size:15px}
+@media(any-pointer:coarse),(hover:none){
+ main:has(.bean-link) #place{margin-top:1px;line-height:20px}
+ #nav .bean-link{top:36px;height:62px}
+}

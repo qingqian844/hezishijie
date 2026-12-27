@@ -615,6 +615,8 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
 #mapContainer>#dreamTrialStand{background-image:url('canvas/dream-trial/stand.svg')}
 #mapContainer>#dreamMapStand{background-image:url('canvas/dream-map/stand.svg')}
 #mapContainer>#sunRitualStand{background-image:url('canvas/summer/spinach.svg')}
+#mapContainer>#sunRitualStand[aria-label$="魔力豆"]:after{width:98px;height:67px;right:-4px;top:0;
+ background:url('UI/item/12151.svg') left bottom/28px 28px no-repeat,url('canvas/magic-beans/jar.svg') right top/43px 50px no-repeat}
 #mapContainer>#sunRitualStand:after{content:'';background:transparent url('UI/item/12151.svg') center/contain no-repeat;border:0;width:34px;height:34px;right:-4px;top:0}
 #mapContainer>#sportsStand{background-image:url('canvas/sports/stand.svg')}
 #mapContainer>#sportsWheel{background-image:url('canvas/sports/wheel.svg');border-radius:45%}

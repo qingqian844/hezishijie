@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 178 186" width="178" height="186">
+<title>城东的大瓶子与老盒子的信</title>
+<defs>
+ <linearGradient id="cork" x1="0" y1="0" x2="1" y2=".2">
+  <stop stop-color="#a95125"/><stop offset=".5" stop-color="#ffce70"/><stop offset=".8" stop-color="#d4843a"/><stop offset="1" stop-color="#934420"/>
+ </linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2=".86" y2="1">
+  <stop stop-color="#f1ffed"/><stop offset=".43" stop-color="#b1ffff"/><stop offset=".8" stop-color="#47cedb"/><stop offset="1" stop-color="#3791bf"/>
+ </linearGradient>
+ <radialGradient id="light" cy=".7"><stop stop-color="#fff5a3"/><stop offset="1" stop-color="#bbfaeb"/></radialGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+ <g fill="url(#cork)" stroke="#73331f" stroke-width="4">
+  <path d="M58 13Q88 6 120 13L116 43H62Z"/>
+  <ellipse cx="89" cy="13" rx="31" ry="8" fill="#ffdf94"/>
+  <path d="M70 28L73 34M93 26L91 29M106 30L100 37" fill="none" stroke-width="2"/>
+ </g>
+ <path d="M59 42H119V60C159 75 174 146 128 173Q89 183 50 173C5 151 15 76 59 60Z" fill="url(#glass)" stroke="#214e63" stroke-width="5"/>
+ <path d="M70 59H108V68C150 87 155 147 125 163Q87 173 52 163C25 145 27 89 70 68Z" fill="url(#light)"/>
+ <g stroke="#633746" stroke-width="3">
+  <path d="M51 132C25 127 34 95 55 100Q78 111 67 128Q63 134 51 132Z" fill="#ff7d53"/>
+  <path d="M76 150C72 131 92 116 105 126C122 143 106 164 86 163Q77 162 76 150Z" fill="#8675f4"/>
+  <path d="M44 151C36 141 46 127 58 130Q68 133 78 146C85 165 55 169 44 151Z" fill="#ffcb39"/>
+  <path d="M107 153C100 134 127 120 137 135C145 151 114 173 107 153Z" fill="#ef669a"/>
+  <path d="M69 109C58 85 101 74 104 93Q106 110 85 119Q74 121 69 109Z" fill="#87df58"/>
+ </g>
+ <path d="M43 109L49 106M54 140Q59 138 63 143M81 98Q84 94 90 94M86 143L90 137M115 146L121 141" fill="none" stroke="#fffad6" stroke-width="5"/>
+ <rect x="48" y="34" width="82" height="16" rx="8" fill="url(#glass)" stroke="#214e63" stroke-width="4"/>
+ <path d="M59 56Q87 62 118 56Q147 56 145 43Q140 32 119 56Q111 74 135 70Q151 67 119 56L123 86" fill="none" stroke="#ab5422" stroke-width="5"/>
+ <g transform="rotate(14 126 99)" stroke="#773e29" stroke-width="3">
+  <rect x="94" y="78" width="63" height="42" rx="5" fill="#fff6c9"/>
+  <path d="M96 118L121 94L155 118" fill="#ffdc8d"/>
+  <path d="M95 82L121 104Q126 107 131 104L156 82" fill="#fff7d7"/>
+  <circle cx="126" cy="103" r="8" fill="#dc4a30"/>
+ </g>
+ <path d="M59 40H79M53 78Q36 87 33 104M32 116V122" stroke="white" stroke-width="6" fill="none"/>
+ <path d="M24 52L29 64L41 68L29 72L24 85L19 72L7 68L19 64ZM151 133L155 143L165 147L155 151L151 161L147 151L137 147L147 143Z" fill="#fffba2" stroke="#fff" stroke-width="3"/>
+</g>
+</svg>

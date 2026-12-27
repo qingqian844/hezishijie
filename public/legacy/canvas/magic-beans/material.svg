@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92">
+<title>合成材料三叶草</title>
+<g stroke="#285833" stroke-width="4" stroke-linejoin="round">
+ <path d="M45 40Q46 66 28 79L34 85Q57 65 49 40Z" fill="#7bc34c"/>
+ <path d="M43 45Q23 33 17 35C5 40 8 54 14 55C8 70 30 78 43 45Z" fill="#7ad645"/>
+ <path d="M47 46C77 38 84 23 84 44Q84 51 76 52C86 74 56 78 47 46Z" fill="#65c23a"/>
+ <path d="M45 45C10 15 38 2 46 15C59 0 83 22 45 45Z" fill="#a3e953"/>
+ <path stroke="#e6ffa9" stroke-linecap="round" fill="none" d="M26 46L33 49L28 58M57 49L65 45M36 24L44 32L52 24"/>
+</g></svg>

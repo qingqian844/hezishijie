@@ -106,6 +106,11 @@
       s.stones<5?'还差 '+(5-s.stones)+' 颗日光石，点「找好友」去车库或农场。':'先选想要的礼物，再核对数量。';
     const clue=last?(r?replayed?'已核对原收据，未重复扣除。':'兑换成功 · ':'上次 · ')+summary:tip;
     note(clue+(!s.week&&last?'　'+tip:reason&&s.week&&s.stones>=5?'　超值礼包 · '+reason+'。':''));
+    if(s.scene==='4'){
+      // An older game tab can load the new page but cannot handle this journey.
+      const ready=!!root.parent.BoxGame?.magicBeansUrl;
+      button(nav,ready?'魔力豆的信':'刷新游戏读信',()=>go('beans','magicBeans',true),'bean-link',!ready);
+    }
     button(nav,'找好友',enter('friends'));
     button(nav,'去蝴蝶之家',enter('farm'));
     button(nav,s.needsStarter?'去精灵小屋':'看孵化箱',enter(s.needsStarter?'nursery':'incubator'));

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92">
+<title>棉花种子</title>
+<g stroke="#6f421f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+ <path fill="#ffcd67" d="M14 8H78L73 26L80 83H12L19 26Z"/>
+ <path fill="#c68437" d="M16 20H76L73 30H19Z"/>
+ <path d="M45 74Q48 62 45 53" fill="none" stroke="#347435"/>
+ <path fill="#81c14d" stroke="#347435" d="M46 71Q42 56 27 62Q29 74 46 71ZM47 71Q52 56 67 60Q65 73 47 71Z"/>
+ <path fill="#fffff8" d="M34 58C22 53 25 40 35 41Q45 23 56 41C72 40 69 59 58 59Q46 66 34 58Z"/>
+</g></svg>

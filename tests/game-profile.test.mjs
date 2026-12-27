@@ -2928,6 +2928,25 @@ test('感恩盒帽 · 只能从本人的画室跳转到已经领到的自创帽�
   }
 });
 
+test('魔力豆 · 城东故事与信件双向往返，错页、旧窗口、换人或换站不跳转',async()=>{
+  const story=source.match(/const sunRitualUrl='([^']+)'/)[1];
+  const beans=source.match(/const magicBeansUrl='([^']+)'/)[1];
+  for(const [from,key,to] of [[story,'beans',beans],[beans,'story',story]]){
+    for(const [room,url] of [['4',from],['4',from+'#other'],['1',from]]){
+      const {e,scope,frame,send}=sagaRoute(url,room,'magicBeans');
+      assert.equal(e.ctx.BoxGame.magicBeansUrl,beans);
+      send(key,{account:'other'});send(key,{server:2});send(key,{scene:'home'});
+      send(key,{},{source:{}});send(key,{},{origin:'https://example.com'});send('open');
+      assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+      send(key);send(key);
+      if(room!=='4'||url!==from){assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);continue;}
+      assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+      e.requests[0].resolve({profile:{...scope.saved(),scene:'4'}});await flush();
+      assert.equal(scope.frame().src,to);assert.equal(e.requests.length,1);
+    }
+  }
+});
+
 test('感恩盒帽 · 从画室海报去白蚁窝看当年冠军，等场景确认，不会自动买下',async()=>{
  const page='canvas/paint/index.html?v=video-657';
  for(const [from,area] of [[page,'paintingRoom'],[page+'#gallery','paintingRoom'],[page+'#wrong','paintingRoom'],

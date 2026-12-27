@@ -2097,3 +2097,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 白蚁窝的蚂蚁商城沿用岛屿接口。dentalHat 为 10263，currency 为 coins，listPrice 为 920，points 为 0。按 antQuotedAt 核对北京时间。仅 9 月 20 日 price 为 100，expiresAt 为次日零点，其他时间 price 为 920 且 expiresAt 为空。
 - `POST /api/island/action` 沿用 ant-hat。传 item 为字符串 10263、price、currency、ticket、server、scene、confirmed 和 requestId。新单检查在场、当前报价、余额、持有及寄售状态。未成交的旧报价过期要再确认。已成交的同单重试读取原收据，payment.coinsSpent 以实际付款为准，不能按重查时的新价再扣款。
 - 沿用公民背包 caps 和原换装接口。跳转时只定位到帽子。装备与否由玩家另选，星座和其他盒帽仍各查各的持有状态。
+
+### 魔力豆（第 662 批）
+
+- `GET /api/magic-beans` 在巴拉布城东读取本人当天的 magicBeans。在线时长 onlineMs 来自 online_gift_days。boxes 中每格有 box、requiredMs、ready、canOpen 和 claimed。latest 跨日保留最近一次成功开盒的回单。日期、时长和能否开盒均以服务端为准。
+- `POST /api/magic-beans/action` 传 action 为 open，另传 box（1 到 5）、day、ticket、requestId 和 confirmed 为 true。新请求核对本人会话、场景、站台、当前日期、活动和累计连线时长。每个账号每天每格至多一笔。种子、材料或糖果和 magic_beans_receipts 收据一起提交，失败则整笔撤销。
+- 核对原单需使用同一请求号、日期、格号及原票据。跨日重查保留当时的 receipt，magicBeans 显示今天的进度。查单和看信均不代领在线礼包。
