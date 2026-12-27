@@ -299,6 +299,13 @@
       loadActivity('local-room-fair.js?v=video-603','BoxRoomFair','装扮大赛','open')
     ]);
   }
+  function prepareHandbook(){
+    if(!root.document.getElementById('handbookStylesAnchor'))throw Error('手册样式入口缺失');
+    return Promise.all([
+      ...loadGroup({id:'handbook',title:'玩转盒子世界',files:['local-handbook.css?v=video-587']}),
+      loadActivity('local-handbook.js?v=video-676','BoxHandbookCore','玩转盒子世界','init')
+    ]);
+  }
   function prepareFurniture(){
     return Promise.all([
       ...loadGroup({id:'craftFurniture',title:'家具配方',files:['local-craft-furniture.css?v=video-589']}),
@@ -336,5 +343,5 @@
     return loadActivity('local-farm-neighbors.js?v=video-400','BoxFarmNeighbors','农场邻居','open');
   }
   const prepareHomeInbox=()=>loadActivity('local-home-inbox.js?v=video-671','BoxHomeInbox','礼物箱','create');
-  root.BoxSceneLoading={create,prepareHomeInbox,prepareStyles,preparePumpkinBasket,prepareFarmNeighbors,prepareRoomFair,prepareFurniture,prepareProfessions,prepareHatSkills,prepareKnights,prepareLiveGifts};
+  root.BoxSceneLoading={create,prepareHomeInbox,prepareStyles,preparePumpkinBasket,prepareFarmNeighbors,prepareRoomFair,prepareHandbook,prepareFurniture,prepareProfessions,prepareHatSkills,prepareKnights,prepareLiveGifts};
 })(typeof window==='undefined'?globalThis:window);

@@ -5,7 +5,7 @@ import {createGameServer} from '../server/index.mjs';
 import {hashPassword,sessionCookie} from '../server/auth.mjs';
 import {hashToken,newToken} from '../server/auth.mjs';
 import {DatabaseSync} from 'node:sqlite';
-import {mkdtempSync} from 'node:fs';
+import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const fixturePasswordHash=await hashPassword('Unit-only-Password7!');
@@ -111,8 +111,10 @@ test('server-derived once-only rewards count together with retained ticket games
     assert.deepEqual(f.game.store.getProfile(f.b.account),otherBefore);
   }finally{await f.close();}
 });
-test('a retained pre-upgrade Gomoku score ticket cannot bypass the new server-board settlement',async()=>{
-  const filename=join(mkdtempSync(join(tmpdir(),'box-ai-legacy-ticket-')),'world.sqlite');
+test('a retained pre-upgrade Gomoku score ticket cannot bypass the new server-board settlement',async t=>{
+  const directory=mkdtempSync(join(tmpdir(),'box-ai-legacy-ticket-'));
+  t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  const filename=join(directory,'world.sqlite');
   const f=await fixture({filename}),db=new DatabaseSync(filename);try{
     // Migration fixture only: represents an unclaimed ticket issued by the old server.
     const token=newToken();db.prepare('INSERT INTO reward_tickets(token_hash,account,game_id,started_at,expires_at) VALUES(?,?,?,?,?)').run(hashToken(token),f.a.account,'gomoku',1799999980000,1800003600000);

@@ -412,5 +412,6 @@
  function init(options={}){settings={...settings,...options};if(options.profile)onProfile(options.profile);if(!initialized){initialized=true;root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('box:profile',profileEvent);root.addEventListener('pagehide',close);}return api;}
  function destroy(){close();if(initialized){root.removeEventListener('box:scenechanged',sceneChanged);root.removeEventListener('box:profile',profileEvent);root.removeEventListener('pagehide',close);}initialized=false;settings={};profile={};practiced.clear();}
  const api={init,open,close,promptMap,choose,select,showHelp,handleAction,onProfile,sceneChanged,destroy,startLesson,lessonAction,exitLesson,assets,categories:CATEGORIES,get visible(){return !!layer;},get category(){return category;},get busy(){return busy;},get lesson(){return lesson?{...lesson}:null;}};
- root.BoxHandbook=api;
+ root.BoxHandbookCore??=api; // A late script may arrive before its stylesheet or after a retry.
+ root.BoxHandbook??=root.BoxHandbookCore;
 })(window);

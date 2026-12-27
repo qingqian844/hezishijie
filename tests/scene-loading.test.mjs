@@ -979,6 +979,90 @@ test('车库脚本按需加载 · 背包只取赛车手册，切场合并请求�
   await prepare('garage');assert.equal(calls,0);assert.equal(tags.length,4);
 });
 
+function handbookEntry(){
+  const h=harness(),w=h.context,d=w.document,links=[],tags=[],requests=[],trips=[];
+  const read=name=>fs.readFileSync(path.join(legacy,name.split('?')[0]),'utf8');
+  const create=d.createElement;
+  d.createElement=tag=>{
+    const el=create(tag);
+    el.focus=()=>{d.activeElement=el;};
+    Object.defineProperty(el,'isConnected',{get:()=>h.body.contains(el)});
+    return el;
+  };
+  const anchor=create('meta');anchor.id='handbookStylesAnchor';h.body.append(anchor);
+  d.head={querySelectorAll(){return links;},insertBefore(t,a){assert.equal(a,anchor);links.push(t);},appendChild(t){tags.push(t);}};
+  w.BoxScenes={current:'townHall'};
+  w.BoxAPI.adopt=()=>{};w.BoxAPI.request=async(url,opt)=>{requests.push([url,opt.body]);return {};};
+  vm.runInContext(read('local-handbook-entry.js'),w);
+  w.BoxHandbook.init({profile:h.profile,onAction:id=>trips.push(id)});
+  const run=()=>{vm.runInContext(read(tags.at(-1).src),w);tags.at(-1).onload?.();};
+  const layer=()=>d.getElementById('handbookLayer');
+  return {h,w,links,tags,requests,trips,read,run,layer};
+}
+
+test('玩转手册 · 首屏只保留入口，首开时等脚本和样式齐备，关窗重开沿用原目录',async()=>{
+  const {w,links,tags,requests,trips,read,run,layer}=handbookEntry();
+  const html=read('game.html'),ctx={};
+  vm.runInNewContext(read('local-loading.js'),ctx);
+  const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+  assert.ok(html.includes('id="handbookStylesAnchor"')&&html.includes('src="local-handbook-entry.js?'));
+  assert.ok(gameEntry.some(s=>s.includes('/local-handbook-entry.js?')));
+  assert.equal(links.length+tags.length,0);
+  const entry=w.BoxHandbook;
+  assert.equal(entry.showHelp(),true);assert.equal(entry.showHelp(),false);
+  for(const url of [tags[0].src,links[0].href]){
+    assert.ok(!html.includes(url)&&!gameEntry.includes('/legacy/'+url)&&game.includes('/legacy/'+url));
+  }
+  run();await tick();
+  assert.equal(w.BoxHandbook,entry);assert.equal(requests.length,0);
+  assert.equal(layer().className,'handbook-wait');
+  links[0].onload();await tick();
+  assert.ok(layer().querySelector('.handbook-help'));
+  assert.equal(requests.length,1);assert.equal(requests[0][0],'/api/reader/read');
+  assert.equal(requests[0][1].publication,'help');
+  w.BoxHandbook.close();w.BoxHandbook.open('planting');
+  assert.equal(w.BoxHandbook.category,'planting');
+  await w.BoxHandbook.handleAction('farm');
+  assert.deepEqual(trips,['farm']);assert.equal(layer(),null);
+  assert.equal(links.length+tags.length,2);
+});
+
+test('玩转手册 · 离场换号、换站、换主人及手动取消后，迟到的帮助页不提交阅读',async()=>{
+  for(const change of [
+    e=>e.h.emit('box:profile',{account:'other',server:1}),e=>e.h.emit('box:scenechanged'),e=>e.h.emit('pagehide'),e=>e.h.emit('box:logout'),
+    e=>e.h.profile.account='other',e=>e.h.profile.server++,e=>e.h.profile.visitOwner='other',
+    e=>e.layer().onkeydown({key:'Escape',preventDefault(){},stopPropagation(){}}),
+    e=>e.w.BoxScenes.current='home',e=>e.w.BoxHandbook.close(),e=>e.layer().querySelector('button').click()
+  ]){
+    const e=handbookEntry();
+    e.w.BoxHandbook.showHelp();change(e);e.run();e.links[0].onload();await tick();
+    assert.equal(e.layer(),null);assert.equal(e.requests.length,0);
+  }
+  const e=handbookEntry();
+  e.w.BoxHandbook.showHelp();e.w.BoxHandbook.close();e.w.BoxHandbook.promptMap();
+  e.run();e.links[0].onload();await tick();
+  assert.equal(e.requests.length,0);assert.ok(e.layer().querySelector('.hb-intro-open'));
+  assert.equal(e.links.length+e.tags.length,2);
+});
+
+test('玩转手册 · 样式失败、脚本超时可逐项重试，收到新手完成状态不再强开引导',async()=>{
+  const {h,w,links,tags,requests,run,layer}=handbookEntry();
+  w.BoxHandbook.promptMap();
+  links[0].onerror();await tick();
+  const retry=layer().querySelector('button');
+  assert.equal(retry.textContent,'重试');retry.click();retry.click();
+  assert.equal(links.length,2);assert.equal(tags.length,1);
+  links[1].onload();await h.advance(20001);
+  layer().querySelector('button').click();
+  assert.equal(links.length,2);assert.equal(tags.length,2);
+  h.profile.handbookMapCompleted=true;
+  run();await tick();
+  assert.equal(layer(),null);assert.equal(requests.length,0);
+  w.BoxHandbook.open();assert.equal(layer().querySelectorAll('.handbook-card').length,5);
+  const live=w.BoxHandbook;
+  run();assert.equal(w.BoxHandbook,live);assert.ok(live.visible);
+});
+
 test('赛车手册首次读取和车饰预览 · 只在同一账号、站台、主人和场景打开，关窗后不追弹',async()=>{
   const h=harness(),w=h.context,doc=w.document,jobs=[];
   const element=doc.createElement;
