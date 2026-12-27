@@ -2246,3 +2246,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/yard-stories` 读取本人两项手记、三种草的柜存与提交凭证。进度归亲手打扫、除草的盒号，和院子收获在同一事务内记录。开始打扫、点花和重复点已经拔过的草均不计。
 - `POST /api/yard-stories/action` 处理 sweep 和 cow 的 enroll、agree、finish。后两步须本人到场，分别在盒子广场、牧场办理。check 仅核对本人原请求，不创建回报。没有单独增加进度的接口。
+
+### 梦乡惊现怪兽（第 695 批）
+
+- `GET /api/dream-monster` 读取本人手记、当前点位、佩戴情况、沿途记录和本次操作凭证。任务进度与本章确认记录保持一致。
+- `POST /api/dream-monster/action` 支持 enroll、report、ask、pickup、return 和 scare。拾取时核对五个地点之一、当前束数和轮换点。最后放响须在梦乡佩戴太空头盔。check 只查原单，找不到时不补交。

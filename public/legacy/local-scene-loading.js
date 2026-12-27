@@ -350,5 +350,5 @@
     return loadActivity('local-farm-neighbors.js?v=video-400','BoxFarmNeighbors','农场邻居','open');
   }
   const prepareHomeInbox=()=>loadActivity('local-home-inbox.js?v=video-671','BoxHomeInbox','礼物箱','create');
-  root.BoxSceneLoading={create,prepareJurassic:()=>loadActivity('local-jurassic-places.js?v=video-691','BoxJurassicPlaces','寻找侏罗纪'),prepareHomeInbox,prepareStyles,preparePumpkinBasket,prepareFarmNeighbors,prepareGarageFriends:()=>loadActivity('local-garage-friends.js?v=video-685','BoxGarageFriends','车库好友','open'),prepareRoomFair,prepareHandbook,prepareFurniture,prepareProfessions,preparePartyProps,prepareHatSkills,prepareKnights,prepareLiveGifts};
+  root.BoxSceneLoading={create,prepareDream:()=>loadActivity('local-dream-places.js?v=video-695','BoxDreamPlaces','梦乡惊现怪兽'),prepareJurassic:()=>loadActivity('local-jurassic-places.js?v=video-691','BoxJurassicPlaces','寻找侏罗纪'),prepareHomeInbox,prepareStyles,preparePumpkinBasket,prepareFarmNeighbors,prepareGarageFriends:()=>loadActivity('local-garage-friends.js?v=video-685','BoxGarageFriends','车库好友','open'),prepareRoomFair,prepareHandbook,prepareFurniture,prepareProfessions,preparePartyProps,prepareHatSkills,prepareKnights,prepareLiveGifts};
 })(typeof window==='undefined'?globalThis:window);

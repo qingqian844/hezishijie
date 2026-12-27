@@ -1,0 +1,59 @@
+body{--line:#363064;--ink:#352c58;--head:#392e69;--shadow:#3a2e54;background:#0e163088}
+main{
+  width:938px;height:548px;padding:8px 20px;
+  grid-template-rows:57px minmax(0,1fr) 38px 58px 24px;
+  background:radial-gradient(ellipse at 40% 5%,#fffcdf,#ffe7bf 62%,#fbcf83);
+  box-shadow:0 0 0 4px #ffcd62,0 5px 0 6px #231e50,0 17px 40px #1116327a,inset 0 0 0 4px #fffaeb
+}
+header{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;padding:0 10px}
+header strong,#counts{color:#fff3b3;border-radius:24px;padding:5px 15px;justify-self:start;background:#49427f}
+#counts{justify-self:end;color:#8b3517;background:#ffdf92;border:2px solid #af6838}
+#list{display:grid;grid-template-rows:39px minmax(0,1fr);padding:4px;gap:11px;outline:none}
+#list .check{grid-row:1/-1;max-width:720px;min-width:490px}
+.check p{margin:5px 0;font-size:16px}
+ol{padding:0;margin:0;list-style:none}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;font-weight:bold}
+.steps li{display:grid;place-items:center;border:2px dashed #ca9977;border-radius:14px;background:#fff8e1;color:#714c43}
+.steps .past{background:#cfefe5;color:#226853;border:2px solid}
+.steps .now{background:linear-gradient(#6e64ad,#423975);color:white;border:2px solid var(--line);box-shadow:0 3px var(--shadow)}
+.sheet,.records{border:3px solid var(--line);border-radius:19px;background:#fffcf2;box-shadow:0 3px #c18555;overflow:hidden}
+.sheet{display:grid;grid-template-columns:40% 60%}
+figure{margin:0;position:relative;isolation:isolate;overflow:hidden;background:#22294b;pointer-events:none}
+figure img{position:absolute;object-fit:contain;filter:drop-shadow(0 2px 4px #20162c90) drop-shadow(0 0 3px #ffda84)}
+.map{inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.75);z-index:-1}
+figcaption{position:absolute;left:0;top:10px;color:#ffe3a6;background:#31264d;border:2px solid #ffda84;border-left:none;padding:4px 16px;border-radius:0 16px 16px 0;font-weight:700}
+.portrait{width:70%;height:56%;bottom:24%;left:14%}
+.gather{width:59%;height:58%;bottom:24%;left:20%;transform:rotate(-10deg)}
+.together{width:56%;height:51%;bottom:25%;left:6%}
+.carry{width:33%;height:38%;bottom:31%;right:5%}
+.burst{position:absolute;top:8%;right:6%;font-size:50px;line-height:1;color:#fff286;text-shadow:0 0 6px #ee662a,0 0 17px #ffbb12}
+.burst:after,.burst:before{position:absolute;content:'✦';color:#fff4dd;font-size:34px;left:-42px;top:37px}
+.burst:before{left:7px;top:90px;color:#f8a078;font-size:56px}
+.meter{position:absolute;left:4%;right:4%;bottom:10px;text-align:center;background:#fffaed;border:2px solid #ffc44e;box-shadow:0 2px #59336a;border-radius:15px;padding:4px 14px 9px}
+.meter b{font-size:16px;display:block}
+.meter span{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:4px}
+.meter i{height:11px;border-radius:10px;background:#e3d8c9;box-shadow:inset 0 1px 3px #6c454e52}
+.meter i.full{background:linear-gradient(#f36548,#b73734);box-shadow:inset 3px 0 #fead31,inset -3px 0 #fead31}
+.words{border-left:3px solid var(--line);padding:15px 22px;display:flex;flex-direction:column;justify-content:center;gap:12px;overflow:auto;box-shadow:inset 0 0 0 5px #fff1c8}
+.words h2,.words p{margin:0}
+.words h2{font-size:24px;line-height:1.25;color:#45306c}
+.words p{font-size:17px;line-height:1.55}
+.words .note{padding:6px 12px;border-radius:12px;background:#ffeaba;color:#7f3615;font-size:15px;font-weight:bold}
+.words .places{display:flex;flex-wrap:wrap;gap:9px 13px}
+.places button{padding:5px 13px;min-width:131px}
+.places .here{background:linear-gradient(#e9ffa8,#acd962)}
+.records{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:5px 10px;padding:9px 12px;overflow:auto}
+.records li{background:#f2e9ff;border-radius:10px;padding:3px 10px}
+.records b,.records small{display:block;line-height:1.35}
+.records small{font-size:14px;color:#574668}
+button{touch-action:manipulation;min-height:47px}
+button.quiet{color:var(--ink)}
+#nav{gap:12px}
+#nav button{padding:8px 17px}
+#rules,#hint{max-width:100%;line-height:1.25}
+#hint{font-size:15px}
+@media(pointer:coarse){button{min-height:54px;font-size:18px}.places button{min-width:145px}}
+@media(prefers-reduced-motion:no-preference){
+  .celebrate{animation:shine .85s ease-out}
+  @keyframes shine{0%{transform:scale(.35);opacity:0}60%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+}

@@ -486,6 +486,25 @@ test('only a current station invitation enters the fireworks plaza; help and the
   assert.equal(e.ctx.BoxGame.scene,'forest');assert.equal(e.transport.length,0);
 });
 
+test('梦乡惊现怪兽 · 啾啾与七大大仅在本步追加手记，保留读故事、旧货与通讯员',async()=>{
+ for(const [scene,id,options]of [['book','editorBird',['打开任务书','读故事']],['volcano','qiDada',['卖旧货','先不卖','盒子通讯员']]]){
+  for(const step of [0,1,2,3,4,5,6]){
+   const e=environment();e.ctx.BoxScenes.scenes[scene]=scenes[scene];e.ctx.BoxScenes.load(scene);
+   e.adoptReal(savedProfile(e,{scene,visitOwner:'',dreamMonster:{step,count:step>=4?50:0}}));
+   Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene,server:e.profile().server}});e.ctx.BoxSocial.owner=null;
+   const talk=()=>{e.open(id,scenes[scene].dialogues[0]);return e.control('event'+(options.length+1));};
+   const stale=talk();assert.deepEqual(options.map((_,i)=>e.control('event'+(i+1)).textContent),options);
+   if(scene==='book'?step!==1:![2,4].includes(step)){assert.ok(!stale);continue;}
+   assert.equal(stale.textContent,'梦乡惊现怪兽');
+   const now=talk();stale.onclick();assert.equal(e.transport.length,0);
+   now.click();now.onclick();assert.deepEqual(e.transport.map(r=>r.path),['/api/session']);
+   e.ack(0,{profile:e.profile()});await flush();
+   assert.equal(frame(e)?.src,'canvas/dream-monster/index.html?v=video-695');
+   assert.equal(e.profile().dreamMonster.step,step);assert.equal(e.transport.length,1);
+  }
+ }
+});
+
 test('啾啾在书屋引导公民任务，不在切图后响应旧按钮，也不会直接推进任务',()=>{
   const e=environment(),go=id=>e.ctx.BoxScenes.load(id);
   let opened=0;e.ctx.BoxMissions={close(){},open(){opened++;}};

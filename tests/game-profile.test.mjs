@@ -593,6 +593,76 @@ test('每日委托 · 从好友院子回访须等广场或牧场同步，等候�
  }
 });
 
+test('梦乡手记 · 同步本人任务后才载入地标，同一步多个事件只载入一次',async()=>{
+ const e=setup({scene:'4'}),scope=yinweiScene(e,{ready:true}),w=e.ctx;
+ let fetches=0,mounted=0,done;
+ const ready=()=>w.dispatchEvent(new w.CustomEvent('box:room-ready'));
+ w.BoxScenes.load('4');w.BoxOnline.room.scene='4';
+ w.BoxSceneLoading={prepareDream:()=>{fetches++;return new Promise(resolve=>done=resolve);}};
+ ready();e.adopt({...scope.saved(),scene:'4',dreamMonster:{step:2,count:0}});ready();assert.equal(fetches,0);
+ e.adopt({...scope.saved(),scene:'4',dreamMonster:{step:3,count:0}});ready();ready();assert.equal(fetches,1);
+ w.BoxDreamPlaces={mount(){mounted++;}};done();await flush();
+ ready();assert.equal(fetches,1);assert.equal(mounted,1);assert.equal(e.requests.length,0);
+ w.BoxGame.openDreamMonster();assert.equal(e.requests[0].path,'/api/session');
+ e.requests[0].resolve({profile:{...scope.saved(),scene:'4',dreamMonster:{step:3,count:0}}});await flush();
+ assert.equal(scope.frame().src,'canvas/dream-monster/index.html?v=video-695');
+});
+test('梦乡手记 · 仅五地允许拾取页指路，回目录核对本人、站台、房间和当前页',async()=>{
+ const page='canvas/dream-monster/index.html?v=video-695';
+ for(const [room,suffix,valid] of [['book','',true],['dada','',true],['divingroom','',true],['dada','#pickup',false],['book','#pickup',false],['5','#pick',false],['2','#pickup',true],['7','#pickup',true]]){
+  const {e,scope,frame,send}=sagaRoute(page+suffix,room,'dream-monster');
+  let close=0,back=0;
+  frame.contentWindow.BoxDreamMonster={close:()=>close++};e.ctx.BoxMissions={close(){},openDreamBook(){back++;}};
+  send('submit');send('pickup');send('join');send('space');send('3');send('constructor');
+  send('missions',{account:'wrong'});send('missions',{scene:'3'});send('missions',{server:4});
+  send('missions',{},{origin:'null'});send('missions',{},{source:{}});
+  if(room==='dada'||room==='divingroom'){send('book');send('2');send('helmet');}
+  assert.equal(scope.frame(),frame);send('missions');send('missions');
+  assert.equal(back,Number(valid));assert.equal(close,Number(valid));assert.equal(e.requests.length,0);
+ }
+});
+test('梦乡手记 · 书屋与火焰山等入场，旅途中换站不代点人物。五地只走图',async()=>{
+ const page='canvas/dream-monster/index.html?v=video-695';
+ for(const [room,id] of [['book','editorBird'],['volcano','qiDada']])for(const change of [false,true]){
+  const {e,scope,send}=sagaRoute(page,'square','dream-monster'),w=e.ctx;
+  let tap=0,finish;w.BoxScenes.scenes[room]={};
+  w.BoxOnline.ensureSceneProfile=()=>new Promise(r=>finish=r);
+  e.node('#'+id).click=()=>tap++;send(room);assert.equal(scope.frame(),null);
+  assert.equal(w.BoxScenes.current,room);assert.equal(typeof finish,'function');assert.equal(tap,0);
+  w.BoxOnline.room.scene=room;
+  if(change)e.adopt({...e.serverProfile,server:4});finish();await flush();
+  assert.equal(tap,change?0:1);assert.equal(e.requests.length,0);
+ }
+ for(const room of ['2','4','5','6','7']){
+  const {e,scope,send}=sagaRoute(page+'#pickup',room,'dream-monster');send(room);
+  assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);assert.equal(e.ctx.BoxScenes.current,room);
+ }
+});
+test('梦乡手记 · 沿用商城展台或背包找头盔，戴好再进梦乡，不代领或改变装束',async()=>{
+ const page='canvas/dream-monster/index.html?v=video-695';
+ const blocked=sagaRoute(page,'volcano','dream-monster');blocked.send('10');await flush();
+ assert.equal(blocked.e.ctx.BoxScenes.current,'volcano');assert.match(JSON.stringify(blocked.e.dialogs),/太空头盔/);
+ assert.equal(blocked.e.requests.length,0);
+ for(const owned of [true,false]){
+  const {e,scope,send}=sagaRoute(page,'volcano','dream-monster'),w=e.ctx,actions=[];
+  w.BoxScenes.scenes.mall={};
+  const p=w.BoxAPI.getProfile();p.inventory.caps=owned?[['space','太空头盔']]:[];
+  e.node('#backpack').click=()=>actions.push('bag');w.BoxInventory.locateHat=ids=>actions.push(ids.join(','));
+  e.node('#getSpaceCap').focus=()=>actions.push('stand');
+  send('helmet');await flush();assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  assert.deepEqual(actions,owned?['bag','space,10007']:['stand']);assert.equal(w.BoxScenes.current,owned?'volcano':'mall');
+ }
+ for(const hat of ['space','10007']){
+  const {e,scope,send}=sagaRoute(page,'volcano','dream-monster'),w=e.ctx;
+  w.BoxScenes.scenes['10']={};w.BoxAPI.getProfile().inventory.caps=[[hat==='space'?'10007':'space','太空头盔']];
+  w.BoxGame.profile.outfit=w.BoxAPI.getProfile().outfit={hat};
+  send('10');assert.equal(scope.frame(),null);assert.equal(w.BoxScenes.current,'10');assert.equal(e.requests.length,0);
+  w.BoxOnline.room.scene='10';scope.signal();assert.equal(e.requests[0].path,'/api/session');
+  e.requests[0].resolve({profile:{...scope.saved(),scene:'10',outfit:{hat}}});await flush();
+  assert.equal(scope.frame()?.src,page);assert.equal(e.requests.length,1);
+ }
+});
+
 test('蜂蜜的诱惑 · 只在当前页指向地瓜、聚焦孵化器或打开好友名单，不代领、代访或代授粉',async()=>{
   const url='canvas/honey/index.html?v=video-683';
   for(const [src,to] of [[url,'yambean'],[url+'#yambean','bee'],[url,'friends'],[url+'#yambean','friends']]){

@@ -575,7 +575,11 @@
         cater>=15?'镜款已付 · 回顾不再扣费':'本机买镜需 50 盒币 · 购买前确认'],
       ['seal','封印恶魔蛋','openSeal','canvas/demon-seal/lamp.svg',
         '找回九张羊皮卷，点亮五盏笑脸灯，再带它们去封印恶魔蛋。',
-        '两章手记 · '+(liveProfile().demonSeal?.step??0)+'/31','故事道具只记在手册里']
+        '两章手记 · '+(liveProfile().demonSeal?.step??0)+'/31','故事道具只记在手册里'],
+      ['monster','梦乡惊现怪兽','openDreamMonster','canvas/yinwei/assets/kunta-equipment-v1/festival-cracker.svg',
+        '《丑小龙的梦想②》啾啾收到一条怪兽出没的消息。去书屋读报道，再问问七大大。',
+        ['去看看','书屋找啾啾','火焰山找七大大','捡鞭炮 '+(liveProfile().dreamMonster?.count??0)+'/50','回火焰山','戴头盔去梦乡','已完成 · 回顾'][liveProfile().dreamMonster?.step??0],
+        '本机每束 5 个 · 任一处可反复捡']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -737,7 +741,7 @@
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
     if(['openMariana','openReporters','openSummer','openMirage','openCaptain','openPearlBook','openGalaxyBook','openGlass','openBeanStory','openHomework',
-        'openTeachersDay','openHorn','openSprintFive','openPandaEggs','openCrater','openPlank','openBuzz','openFrog','openDuanwu','openHelpDesk','openColour','openCaterpillar','openSeal'].some(key=>root.BoxGame?.[key])){
+        'openTeachersDay','openHorn','openSprintFive','openPandaEggs','openCrater','openPlank','openBuzz','openFrog','openDuanwu','openHelpDesk','openColour','openCaterpillar','openSeal','openDreamMonster'].some(key=>root.BoxGame?.[key])){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;
         tab=tab==='tales'?'missions':'tales';rewardNotice=null;render();
@@ -782,7 +786,7 @@
     layer.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();return;}if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button')].filter(el=>!el.disabled);if(!controls.length){event.preventDefault();panel.focus();return;}const first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel)){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===panel)){event.preventDefault();first.focus();}}});
     ($('#mapContainer')||document.body).append(layer);render();panel.focus({preventScroll:true});
   }
-  function open(id,showCitizen=false,panda=false){if(!initialized)init();if(layer)currentUi();if(id!==undefined){selected=String(id);browsedChapterId='';resetBrowseOnRead=false;}tab=panda?'tales':'missions';taleKey=panda?'pandaEggs':'mariana';presentation=showCitizen||panda?'book':'auto';if(showCitizen)citizenExpanded=true;rewardNotice=null;mount();render();return refresh();}
+  function open(id,showCitizen=false,tales=false,start='pandaEggs'){if(!initialized)init();if(layer)currentUi();if(id!==undefined){selected=String(id);browsedChapterId='';resetBrowseOnRead=false;}tab=tales?'tales':'missions';taleKey=tales?start:'mariana';presentation=showCitizen||tales?'book':'auto';if(showCitizen)citizenExpanded=true;rewardNotice=null;mount();render();return refresh();}
   function close(restoreFocus=true){root.BoxCinema?.dismissStory?.(layer);uiVersion++;readVersion++;loading=false;layer?.remove();layer=null;panel=null;uiOwner=null;presentation='auto';notice='';errorNotice=false;rewardNotice=null;browsedChapterId='';citizenExpanded=false;if(restoreFocus&&returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;}
   function invalidateRoom(){writeVersion++;busy=false;dirty=false;selected='';close(false);resetBrowseOnRead=true;}
   function onProfile(value){if(!value?.account)return;const previous=profile,previousRoom=profileRoom,nextRoom=room(value);profile=value;profileRoom=nextRoom;paintMarker();if(previousRoom&&!sameScope(previousRoom,nextRoom)){const changedAccount=previousRoom.account!==nextRoom.account;state=null;if(changedAccount)selected='';invalidateRoom();return;}if(layer&&currentUi()){render();if(!applyingProfile&&value.revision!==previous?.revision){if(busy)dirty=true;else queueRefresh();}}}
@@ -793,6 +797,6 @@
     if(!initialized){initialized=true;root.addEventListener('box:profile',event=>onProfile(event.detail));root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('box:hotspot',event=>{if(event.detail?.dialogue&&layer)close(false);});root.addEventListener('box:logout',()=>{state=null;hint=null;shownStories.clear();paintMarker();invalidateRoom();});root.addEventListener('pagehide',()=>{writeVersion++;busy=false;close(false);});}
     return api;
   }
-  const api={init,open,relink:render,openPandaBook:()=>open(undefined,false,true),deliveryReceipt,openCitizen:()=>open(undefined,true),close,refresh,onProfile,sceneChanged,getCitizen:citizen,get visible(){return !!layer;},get busy(){return busy;},get state(){return state;}};
+  const api={init,open,relink:render,openPandaBook:()=>open(undefined,false,true),openDreamBook:()=>open(undefined,false,true,'monster'),deliveryReceipt,openCitizen:()=>open(undefined,true),close,refresh,onProfile,sceneChanged,getCitizen:citizen,get visible(){return !!layer;},get busy(){return busy;},get state(){return state;}};
   root.BoxMissions=api;
 })(window);

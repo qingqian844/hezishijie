@@ -615,7 +615,7 @@
   function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');const child=frame?.contentWindow;
     for(const name of ['BoxYinweiDuels','BoxAuthKunta','BoxDojo','BoxDojoTasks','BoxSparring','BoxRing','BoxTowerBattle','BoxExpedition',
       'BoxHunt','BoxCamp','BoxSaga','BoxBhcatch','BoxAlchemy','BoxOasis','BoxCharge',
-      'BoxCreativeCup','BoxWeekends','BoxCoffeeQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
+      'BoxDreamMonster','BoxCreativeCup','BoxWeekends','BoxCoffeeQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
     window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();window.BoxSocial?.dismissTowerLevel?.();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/records.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
@@ -942,6 +942,22 @@
     if(here())window.BoxJurassicPlaces.mount();
   }
   window.addEventListener('box:room-ready',jurassicHere);
+  let dreamLoading=false;
+  async function dreamHere(){
+    const d=window.BoxAPI.getProfile()?.dreamMonster;
+    if(!d||dreamLoading||window.BoxDreamPlaces||!window.BoxOnline?.ready||
+       !(d.step===3&&/^[24567]$/.test(scene)||d.step===5&&scene==='10'))return;
+    dreamLoading=true;
+    const who=npcSyncIdentity();
+    try{
+      await window.BoxSceneLoading.prepareDream();
+      if(!npcPageHidden)window.BoxDreamPlaces.mount();
+    }catch{
+      const here=()=>!npcPageHidden&&!framePath()&&window.BoxOnline?.ready&&npcSameContext(who,npcSyncIdentity())&&window.BoxAPI.getProfile()?.dreamMonster?.step===d.step;
+      if(here()&&await modal('梦乡惊现怪兽','场景线索未载入，请重试或刷新页面。',['稍后','重试'])&&here())Promise.resolve().then(dreamHere);
+    }finally{dreamLoading=false;}
+  }
+  for(const t of ['box:room-ready','box:profile'])window.addEventListener(t,dreamHere);
   function framePath(){return $('#game2 iframe')?.getAttribute('src');}
   function goJourney({destination:v,target,rule,carId,depth,eggId}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
@@ -1899,6 +1915,17 @@
       if(v==='home')return window.BoxSocial?.goHome?.({scene:'home'});
       const to=sweep?'square':'ranch';
       return topTrip(to,()=>journeyDoor(to,v));
+    }
+    if(rule==='dream-monster'){
+      const path=bookPage(rule),pick=/^[24567]$/;
+      if(!journeyActor(target,true)||!notebooks[rule][2].includes(v)||
+         framePath()!==path&&!(pick.test(scene)&&framePath()===path+'#pickup')||
+         v!=='missions'&&['dada','divingroom'].includes(scene))return;
+      closeFrame();stop();
+      if(v==='missions')return (window.BoxMissions?.openDreamBook||window.BoxMissions?.open)?.();
+      if(v==='helmet')return showGear(travelGear.space,ownsGear(travelGear.space));
+      if(v==='10'&&(mapPermission(v)||!ownsGear(travelGear.space)))return guideTravel(v,'请先戴上太空头盔。');
+      return topTrip(v,()=>pick.test(v)?dreamHere():v==='10'?openBook(rule):journeyDoor(v,v==='book'?'editorBird':'qiDada'));
     }
     if(Object.hasOwn(notebooks,rule)){
       if(!journeyActor(target,true)||scene==='dada'||scene==='divingroom'||
@@ -3249,6 +3276,11 @@
     const job=galaIndex>=0?'sweep':sagaIndex>=0&&scene==='ranch'?'cow':'';
     const errandIndex=job&&[1,2,3].includes(window.BoxAPI.getProfile()?.yardStories?.[job])?choices.length:-1;
     if(errandIndex>=0)choices.push(dailyNames[job]);
+    const dream=window.BoxAPI.getProfile()?.dreamMonster?.step;
+    const dreamIndex=!step&&scene===context.scene&&(
+      scene==='book'&&id==='editorBird'&&dream===1||
+      scene==='volcano'&&id==='qiDada'&&[2,4].includes(dream))?choices.length:-1;
+    if(dreamIndex>=0)choices.push('梦乡惊现怪兽');
     // Synchronous choices all recheck the same identity after focus returns.
     // Longer flows retain their ticket until their own checks finish.
     function takeChoice(phase){
@@ -3274,6 +3306,10 @@
         if(i===pearlIndex){
           if(!takeChoice('pearl'))return;
           return openPearls('mimi');
+        }
+        if(i===dreamIndex){
+          if(takeChoice('dream')&&window.BoxAPI.getProfile()?.dreamMonster?.step===dream)return openBook('dream-monster');
+          return;
         }
         if(i===caterIndex){
           if(takeChoice('caterpillar'))return openBook('caterpillar');
@@ -3885,6 +3921,7 @@
   }
   const notebooks={
     caterpillar:['爱美的毛毛虫',681,['8','ballRoom','4','treeHouse','mouth','5','ranch','mall']],
+    'dream-monster':['梦乡惊现怪兽',695,['book','volcano','2','5','7','6','4','10','helmet','missions']],
     honey:['蜂蜜的诱惑',683,['friends','bee','yambean']],
     'demon-seal':['封印恶魔蛋',682,['1','2','3','5','8','10','mouth','treeHouse','volcano','gate']],
     colour:['黑白的盒子世界',660,['treeHouse','townHall','6','mine','mouth']],
@@ -4260,5 +4297,5 @@
   }
   window.addEventListener('box:scenechanged',attachWorldBattles);
   attachWorldBattles();
-  window.BoxGame={magicBeansUrl,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),openSeal:()=>openBook('demon-seal'),openDaily:()=>openDaily(),openHoney:()=>openBook('honey'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={magicBeansUrl,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),openSeal:()=>openBook('demon-seal'),openDreamMonster:()=>openBook('dream-monster'),openDaily:()=>openDaily(),openHoney:()=>openBook('honey'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();
