@@ -6,6 +6,7 @@ import {ApiError} from './auth.mjs';
 import {onlineGiftDay,ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
 import {tonics} from './kunta-supplies.mjs';
 import {expeditionTarget} from './expedition-catalog.mjs';
+import {createDragonCard} from './dragon-card.mjs';
 
 const targets=new Set([1072,1073,1512,1513,1106,1107,1176,1177]);
 const dragons=['gold','green','fire'];
@@ -76,7 +77,7 @@ function command(body){
   return cmd;
 }
 
-export function createDragonSummon({db,transaction,now,here,isDeploymentDraining,project,isBusy,persist}){
+export function createDragonSummon({db,transaction,now,here,isDeploymentDraining,project,isBusy,persist,boxCrystals}){
   db.exec(`CREATE TABLE IF NOT EXISTS dragon_summons(
     account TEXT NOT NULL,source TEXT NOT NULL DEFAULT 'summon' CHECK(source='summon'),
     request_id TEXT NOT NULL,version INTEGER NOT NULL,digest TEXT NOT NULL,
@@ -110,6 +111,14 @@ export function createDragonSummon({db,transaction,now,here,isDeploymentDraining
       ticket,stock,full,history:history.all(account).map(row=>JSON.parse(row.receipt))};
   }
 
+  function grant(p,stock){
+    p.inventory.items.push([prize.name,prize.itemId,3]);
+    persist(p);
+    return {...prize,quantity:1,before:stock,after:stock+1};
+  }
+  const {cardRequest,...cards}=createDragonCard({db,transaction,now,here,isDeploymentDraining,
+    wallet:boxCrystals,readSummon:read,ordinary:old,grant});
+
   function getDragonSummon(account,ctx){
     return transaction(()=>{
       const time=now(),p=here(account,ctx,time);
@@ -120,6 +129,7 @@ export function createDragonSummon({db,transaction,now,here,isDeploymentDraining
     const cmd=command(body),{action,server,scene,requestId,day,version,cost,tickets}=cmd;
     return transaction(()=>{
       const at=now(),p=here(account,ctx,at),saved=old.get(account,requestId),digest=seal(cmd);
+      if(cardRequest(account,requestId))fail('CONFLICT','这是龙王卡回单，请到原处查看。');
       if(saved){
         if(saved.digest!==digest)fail('CONFLICT','这张回单已经使用，请重新查看召唤记录。');
         return {profile:p,dragonSummon:read(p,ctx,at),receipt:JSON.parse(saved.receipt),replayed:true};
@@ -133,12 +143,10 @@ export function createDragonSummon({db,transaction,now,here,isDeploymentDraining
       if(tickets<cost)fail('TICKETS','舞龙券不足，可在三地战胜场外怪物或晚间抢龙头龙尾。');
       if(v.full)fail('FULL','请先为小瓶药水留出一个道具空位。');
       const dragon=dragons[randomInt(dragons.length)];
-      const reward={...prize,quantity:1,before:v.stock,after:v.stock+1};
+      book(spend.run(account,requestId,day,-cost,at));
+      const reward=grant(p,v.stock);
       const receipt={action,day,server,scene,version,requestId,at,morale:v.morale,dragon,cost,
         before:tickets,after:tickets-cost,reward};
-      book(spend.run(account,requestId,day,-cost,at));
-      p.inventory.items.push([prize.name,prize.itemId,3]);
-      persist(p);
       book(record.run(account,requestId,version,digest,JSON.stringify(receipt)));
       const profile=here(account,ctx,at),dragonSummon=read(profile,ctx,at);
       if(profile.revision!==p.revision||dragonSummon.stock!==reward.after||
@@ -146,5 +154,5 @@ export function createDragonSummon({db,transaction,now,here,isDeploymentDraining
       return {profile,dragonSummon,receipt,replayed:false};
     });
   }
-  return {getDragonSummon,dragonSummonAction};
+  return {getDragonSummon,dragonSummonAction,...cards};
 }

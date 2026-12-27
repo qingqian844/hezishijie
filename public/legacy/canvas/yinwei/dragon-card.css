@@ -1,0 +1,20 @@
+.dkBook .dcPane{padding-inline:24px}
+.dkSpread{display:grid;grid-template-columns:238px minmax(0,1fr);gap:28px;align-items:center;padding:8px 18px}
+.dkToken{
+ display:grid;align-content:space-evenly;justify-items:center;gap:4px;min-height:310px;padding:16px 10px;
+ background:radial-gradient(circle,#ffd259 4%,#df6a1c 53%,#a62b19 75%);
+ color:#fff59d;border:4px solid #813816;border-radius:22px;
+ box-shadow:inset 0 0 0 4px #ffe275,inset 0 0 0 8px #db7820,0 7px 0 #963219,0 10px 14px #94400b40
+}
+.dkToken b{font:900 32px/1.25 "STKaiti","Kaiti SC",KaiTi,serif;letter-spacing:6px;text-shadow:0 2px #742514}
+.dkToken p{color:#fffde1;letter-spacing:2px;font-size:18px}
+.dkGold{width:224px;height:283px;object-fit:contain;filter:drop-shadow(0 6px 3px #70210038)}
+.dkToken .dkGold{width:174px;height:178px}
+.dkInfo{display:grid;align-content:center;gap:13px}
+.dkInfo .dcActions{justify-content:flex-start}
+.dkHint{color:#922f16}
+.dkPrize{display:flex;align-items:center;gap:9px}
+.dkCheck .dcBand{font-size:21px}
+.dkCheck .dcActions{gap:35px}
+.dkBook .dcBtn{min-height:48px}
+.dkBook .dcActions .dcBtn{min-height:52px;padding-inline:23px}

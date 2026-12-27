@@ -258,7 +258,7 @@
   const tag=el('b',label(t)+(v.team===t?' · 我方':''),'dcTeam');
   return group('dcFlag '+t,tag,text(team.members+' 人'),el('strong',team.morale+' 士气'));
  }
- async function summon(){
+ async function summon(kind='summon'){
   if(!here()||reading||child)return;
   finishFilm();root.clearTimeout(shiftTimer);
   const n=++serial;screen='summon';reading=true;app.dataset.view=screen;
@@ -267,12 +267,14 @@
   const active=()=>here()&&serial===n&&screen==='summon';
   const back=to=>{
    if(!active())return;
-   child?.close();child=null;read(to);
+   child?.close();child=null;
+   if(to==='card'||to==='summon')return summon(to);
+   read(to);
   };
   try{
-   const mod=await import('./dragon-summon.js?v=video-668');
+   const mod=kind==='card'?await import('./dragon-card.js?v=video-669'):await import('./dragon-summon.js?v=video-669');
    if(!active())return;
-   if(mod.batch!==668||typeof mod.create!=='function')throw Error();
+   if(mod.batch!==669||typeof mod.create!=='function')throw Error();
    child=mod.create({app,root,host,api,who,active,ready,el,text,group,image,button,nonce,id,date,time,
     isTeam,validDay,positive,natural,equal,entrance,back,guard,exit});
    reading=false;child.open();
@@ -280,7 +282,7 @@
    if(!active())return;
    reading=false;child?.close();child=null;
    app.replaceChildren(group('dcDialog',text('召唤页暂时没有载入。'),group('dcActions',
-    button('回到盛典',()=>back('welcome')),button('重新载入',summon,'dcMain'))));
+    button('回到盛典',()=>back('welcome')),button('重新载入',()=>summon(kind),'dcMain'))));
   }
  }
  function landing(){

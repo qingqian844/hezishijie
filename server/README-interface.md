@@ -2140,3 +2140,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/dragon-summon` 读取当前身份、当日士气与券价、道具空间、已有药水、可花余额、今日三项收支和最近十笔召唤。舞龙大赛的当日获券只累计当日头尾收入，不减召唤已用券数。总余量按各天全部收支合计。
 - 沿用昆塔探险的开始和回合操作。识别八个原场景守卫（1072、1073、1512、1513、1106、1107、1176、1177），在场开局且每回合仍符合条件，胜利时把一张券、探险事件、战报及其他原有奖励一并保存。旧局不会中途取得资格，重放结算或回放旧战报不补券。离场、过期和跨日时原探险按原规则结算。
 - `POST /api/dragon-summon/action` 提交 action=summon、day、scene、server、version、ticket、requestId、confirmed=true、cost、tickets。确认前重读券价。服务端核对同一人、同一场景和站台、券账、士气、昆塔占用和背包，抽取龙种，原子保存支出、药水和回单。原单重放分开返回当时的消耗与当前余额，不自动使用药水或替换新报价。
+
+### 龙王卡（第 669 批）
+
+- `GET /api/dragon-card` 读取同一份当前报价与本机盒晶余额，含已持卡、券数、道具空间、库存和最近十笔卡片记录。购卡与用卡分别预览，页面显示金额与报价时效。切场、余额变化或过期后需重新确认。
+- `POST /api/dragon-card/action` 用 buy 或 use，带 day、scene、server、version、ticket、requestId、confirmed=true、quotedAt、cardId、currency=crystals、price、balance、walletRevision。只在当前登录的中央车站或巴拉布城东确认。购卡核对钱包和 79 盒晶，发一张待用卡。用卡核对原购买回单，价格为零，消耗该卡并发药水。两步均不消费舞龙券。
+- 卡片回单与普通券回单的请求号不能串用。丢失回信可查同一原单，回放返回原来的收支、目前的包裹和余额。用卡不产生第二笔购卡，不增加商城积分。

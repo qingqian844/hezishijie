@@ -1,5 +1,5 @@
 // Local replay of 龙之召唤. Only the server rolls, spends or adds a supply.
-export const batch=668;
+export const batch=669;
 const url='/api/dragon-summon';
 const fields=[
  ['盒子校园','student',[[1072,'怪学生'],[1073,'教导主任'],[1512,'外语老师'],[1513,'数学老师']]],
@@ -90,7 +90,7 @@ export function create({app,root,host,api,who,active,ready,el,text,group,image,b
    b.setAttribute('aria-pressed',String(key===(next==='confirm'?'offer':next)));
    rail.append(b);
   }
-  rail.append(btn('舞龙大赛',()=>back('match')),btn('刷新',()=>read(names[next]?next:'offer')));
+  rail.append(btn('龙王卡',()=>back('card')),btn('舞龙大赛',()=>back('match')),btn('刷新',()=>read(names[next]?next:'offer')));
   const pane=el('section','','dcPane');pane.tabIndex=-1;
   const foot=text(msg||v.day+' '+time(v.now)+' 更新 · 北京时间　｜　本机全年重温，舞龙券跨日保留。','dcStatus');
   foot.setAttribute('role','status');
@@ -122,7 +122,7 @@ export function create({app,root,host,api,who,active,ready,el,text,group,image,b
   else actions.append(prompt('预览召唤',()=>read('confirm'),!!why));
   box.append(group('dcLine',el('h2','今日士气 '+v.morale+'　·　每次 '+v.cost+' 张券'),
    text(v.team?(v.team==='green'?'青龙队':'火龙队')+' · 士气越高越省券':'今天未入队，也能用券召唤')),
-   artRow,text('本机规则 · 7 张券减去今日个人士气，随机召来一条龙。三龙均给下方道具。','dcTip'),prize(),
+   artRow,text('本机 · 7 张券减今日个人士气，随机召龙。龙王卡花 79 盒晶，必召金龙。奖励相同。','dcTip'),prize(),
    group('dcLine',text(why||'仅使用舞龙券，不消耗盒币或盒晶。','dsWhy'),actions));
  }
  function confirm(box){

@@ -3727,7 +3727,7 @@
   }
   const sunRitualUrl='canvas/sun-ritual/index.html?v=video-662';
   const magicBeansUrl='canvas/magic-beans/index.html?v=video-662';
-  const dragonContestUrl='canvas/yinwei/dragon-contest.html?v=video-668';
+  const dragonContestUrl='canvas/yinwei/dragon-contest.html?v=video-669';
   function openSunRitual(){stop();return openYinweiFrame(sunRitualUrl,'梦境解除魔咒 · 菠菜',scene);}
   const dreamMapUrl='canvas/dream-map/index.html?v=video-569';
   function openDreamMap(){stop();return openYinweiFrame(dreamMapUrl,'梦境寻宝','4');}

@@ -63,7 +63,7 @@ function schema(db){
   ) STRICT;`);
 }
 
-export function createDragonContest({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,project,isBusy,persist}){
+export function createDragonContest({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,project,isBusy,persist,boxCrystals}){
   schema(db);
   const session=db.prepare('SELECT 1 FROM sessions WHERE account=? AND token_hash=? AND expires_at>?');
   const participant=db.prepare('SELECT team,joined_at,morale FROM dragon_contest_entries WHERE account=? AND day=?');
@@ -183,6 +183,6 @@ export function createDragonContest({db,transaction,now,requireProfile,getLiveAc
       return {dragonContest:read(p,ctx,time),receipt,replayed:false};
     });
   }
-  const summon=createDragonSummon({db,transaction,now,here,isDeploymentDraining,project,isBusy,persist});
+  const summon=createDragonSummon({db,transaction,now,here,isDeploymentDraining,project,isBusy,persist,boxCrystals});
   return {getDragonContest,dragonContestAction,...summon};
 }
