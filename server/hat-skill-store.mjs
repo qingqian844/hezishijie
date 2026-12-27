@@ -88,6 +88,37 @@ export function createHatSkillStore({db,run,transaction,now,requireProfile,persi
     day INTEGER NOT NULL, receipt_id TEXT NOT NULL UNIQUE, PRIMARY KEY(account,item)
   ) STRICT;`);
   const receipts=db.prepare('SELECT item,receipt_id FROM hat_skill_rewards WHERE account=? AND day>=?');
+  function grant(profile,item,name,day){
+    const receiptId=randomUUID();
+    run(`INSERT INTO hat_skill_rewards VALUES(?,?,?,?)
+      ON CONFLICT(account,item) DO UPDATE SET day=excluded.day,receipt_id=excluded.receipt_id`,
+      profile.account,item,day,receiptId);
+    profile.inventory.items.push([name,item,3]);persist(profile);
+    return receiptId;
+  }
+
+  // Box News 72 and 76: two football hats, one invitation. Each player uses
+  // the other hat's existing daily lesson allowance (itemList 65, 67, 69).
+  // liveGift verifies both actors and wraps the last turn in one transaction.
+  function footballPair(users,day,settle,{hat,peerHat}){
+    const ids=[hat,peerHat];
+    if(users.some((p,i)=>!['10315','10316','10317'].includes(ids[i])||
+       p.outfit?.hat!==ids[i]||!p.inventory.caps.some(r=>Array.isArray(r)&&String(r[0])===ids[i])))return null;
+    const pays=users.map((p,i)=>{
+      const [,item,name]=skills.get(ids[1-i]);
+      const fresh=!receipts.all(p.account,day).some(row=>row.item===item);
+      if(fresh&&p.inventory.items.length>=PROFESSION_RULES.maxMaterialItems)
+        fail('FOOTBALL_PAIR_FULL','请双方检查道具背包，留出一格再来合练。');
+      return {item,name,fresh};
+    });
+    const profiles=[];
+    if(settle)users.forEach((p,i)=>{
+      const {fresh,item,name}=pays[i];
+      if(fresh){grant(p,item,name,day);profiles.push(p);}
+    });
+    return {names:users.map(p=>p.name),pays,profiles};
+  }
+
   function hatSkillAction(account,body,ctx){
     const fields=body?.action==='show'?['action','target','hatId']:['action','target','hatId','round','choice'];
     const hat=hats.get(body?.hatId),coat=hat?.id===coatId;
@@ -126,13 +157,8 @@ export function createHatSkillStore({db,run,transaction,now,requireProfile,persi
       if(earned.has(material.id))return {...result,replayed:true,receiptId:earned.get(material.id)};
       if(profile.inventory.items.length>=PROFESSION_RULES.maxMaterialItems)
         fail('HAT_SKILL_FULL','道具背包已满，整理后再来领练习材料吧。');
-      const receiptId=randomUUID();
-      run(`INSERT INTO hat_skill_rewards VALUES(?,?,?,?)
-        ON CONFLICT(account,item) DO UPDATE SET day=excluded.day,receipt_id=excluded.receipt_id`,
-        account,material.id,day,receiptId);
-      profile.inventory.items.push([material.name,material.id,3]);persist(profile);
-      return {...result,receiptId};
+      return {...result,receiptId:grant(profile,material.id,material.name,day)};
     });
   }
-  return {hatSkillAction,...createSpringPair({db,now,persist,skills})};
+  return {hatSkillAction,footballPair,...createSpringPair({db,now,persist,skills})};
 }

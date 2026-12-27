@@ -20,6 +20,100 @@
 .live-gift.festive .live-gift-detail{font-size:16px;color:#6b411d}
 .live-gift-msg.winter-reply{top:4px;width:698px;margin:0 0 0 -349px;padding:7px 16px;line-height:22px}
 
+
+/* Football practice uses the local juggling lesson and both actual caps. */
+.live-gift.football-duo{
+ top:98px;width:546px;margin-left:-273px;padding:15px 22px 19px;border-color:#0e928d;
+ background:linear-gradient(#fffcdf,#fff9e7 64%,#e2f5d1);color:#194957;
+ box-shadow:inset 0 0 0 4px #fff,0 0 0 3px #17475d,0 7px #103f56,0 16px 30px #113e5266}
+.live-gift.football-duo.incoming{inset:auto 27px 84px auto;width:500px;margin-left:0}
+.football-duo h2{color:#105270;line-height:38px;letter-spacing:1px;margin:0 0 4px}
+.football-duo h2:before,.football-ball{width:39px;height:39px;background:url("life/football-juggle/stripe-ball-v1.png") center/contain no-repeat}
+.football-duo .live-gift-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#784012;margin:2px auto 6px}
+.football-hats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.football-duo .club-10315{--cap:url("assets/wear/video/10315.svg")}
+.football-duo .club-10316{--cap:url("assets/wear/video/10316.svg")}
+.football-duo .club-10317{--cap:url("assets/wear/video/10317.svg")}
+.football-duo .club-cap{border-radius:13px;border:2px solid #b7dece;background:#e0f6ee;
+ display:flex;align-items:center;justify-content:center;gap:5px;font-weight:bold;white-space:nowrap;padding:5px 0}
+.football-duo .club-cap+span{background:#ffefd2;border-color:#f3d396}
+.football-duo .club-cap:before,.football-duo .club-player:before{
+ content:'';width:62px;height:43px;flex:none;background:var(--cap) 0 50%/500% 100% no-repeat}
+.football-guide{margin:10px 0 8px;background:#fffdf7;padding:8px 12px;border-radius:12px;text-align:left}
+.football-guide p{margin:0;line-height:1.45}
+.football-guide p+p{margin-top:4px}
+.football-duo .live-gift-detail{font-size:17px;font-weight:bold;color:#116649}
+.football-duo .live-gift-bar{margin-top:9px}
+.football-duo .live-gift-bar button{touch-action:manipulation;min-width:140px;min-height:47px;font-size:18px}
+.football-duo.playing{top:49px;width:704px;margin-left:-352px;padding:11px 20px 15px}
+.football-duo.playing h2{margin:0;font-size:24px}
+.football-duo.playing .live-gift-text{font-size:17px;line-height:23px}
+.football-clock{position:absolute;right:20px;top:15px;min-width:80px;padding:2px 8px;border-radius:16px;
+ background:#15556b;color:white;font:bold 19px/28px "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+.football-clock.urgent{background:#aa3a14}
+.football-steps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:7px 0}
+.football-steps span{background:#e3edeb;color:#34596b;line-height:31px;border-radius:9px;font-weight:bold}
+.football-steps .now{background:#ffdb53;color:#6d3506;box-shadow:inset 0 -3px #f0a528}
+.football-steps .passed{color:#fff;background:#117c70}
+.football-field{height:260px;position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,1fr);align-items:end;
+ gap:8px;padding:0 6px 6px;box-sizing:border-box;border:3px solid #125e65;border-radius:19px;overflow:hidden;
+ background:#99cb4a url("life/football-juggle/pitch-v1.png") 50% 35%/100% auto no-repeat}
+.football-art{position:absolute;inset:0;z-index:1;pointer-events:none}
+.football-net{position:absolute;left:50%;transform:translateX(-50%);bottom:145px;width:174px;height:76px;
+ border:6px solid #fffefa;border-bottom-width:3px;border-radius:8px 8px 0 0;
+ background:repeating-linear-gradient(90deg,#fff9 0 2px,transparent 2px 14px),
+ repeating-linear-gradient(#fff9 0 2px,transparent 2px 13px),#19516da6;
+ box-shadow:0 -1px 0 2px #476275,inset 0 3px 4px #0e295777,0 9px 4px #31591255}
+.football-duo .club-player{position:absolute;top:43px;width:75px;height:75px;left:calc(17% - 38px);
+ background:url("life/football-juggle/box-poses-v1.png") 0 50%/400% 100% no-repeat;filter:drop-shadow(0 3px 1px #385a3566)}
+.football-duo .club-player.side-1{left:calc(83% - 38px)}
+.football-duo .club-player:before{position:absolute;width:85px;height:59px;left:-5px;bottom:59px}
+.football-point{isolation:isolate;position:relative;display:flex;align-items:end;justify-content:center;
+ min-width:0;height:124px;box-sizing:border-box;border:3px solid transparent;border-radius:16px;
+ padding:0 2px 7px;background:#12371414;touch-action:manipulation;cursor:pointer;
+ font:bold 20px/37px "Microsoft YaHei",sans-serif}
+.football-point:disabled{cursor:default;opacity:1;filter:none;-webkit-text-fill-color:currentColor}
+.football-point:before{content:'';position:absolute;left:50%;top:20px;width:94px;height:33px;transform:translateX(-50%);
+ border-radius:50%;border:3px dashed #fffed4;background:#34744263;box-shadow:0 3px 0 #215f2080}
+.football-point span{min-width:91px;color:white;background:#205a46;border-radius:22px;padding:0 12px}
+.football-point.next{background:#fff39144;border-color:#ffffbf}
+.football-point.next span{background:#f2fdff;color:#16596d}
+.football-point.mine{border-color:#ffed3e;box-shadow:inset 0 0 0 2px #c76c17,inset 0 0 30px #f5ea66}
+.football-point.mine span{color:#6f2e0a;background:#ffeb52;box-shadow:0 3px #ad5a18}
+.football-point.mine:before{border-style:solid;border-color:#fff877;background:#fbdb3a99}
+.football-point.mine:focus-visible{outline:3px solid #153858;outline-offset:-7px}
+.football-point.mine:enabled:active span{transform:translateY(3px)}
+.football-roll{--x:50%;position:absolute;top:149px;left:var(--x);width:58px;height:58px;
+ transform:translate(-50%,-50%);filter:drop-shadow(0 6px 2px #1e4b2080)}
+.football-field.at-0 .football-roll{--x:17%}
+.football-field.at-2 .football-roll{--x:83%}
+.football-field.step-0 .football-roll{top:126px}
+.football-ball{display:block;width:100%;height:100%}
+.football-field.scored .football-roll{top:69px;left:50%;transform:translate(-50%,-50%) scale(.72)}
+.football-field.scored.via-0 .football-roll{--prev:17%}
+.football-field.scored.via-1 .football-roll{--prev:50%}
+.football-field.scored.via-2 .football-roll{--prev:83%}
+.football-field.scored .football-point{visibility:hidden}
+.football-duo.playing .live-gift-detail{font-size:20px;line-height:29px;margin:8px 0 0;color:#0a5061}
+.football-duo.final .live-gift-detail{color:#176432}
+.football-duo.final .football-net{box-shadow:0 0 0 2px #c87615,0 0 28px 8px #fff49a,inset 0 0 14px #ffd35d}
+@media(prefers-reduced-motion:no-preference){
+ .football-field:not(.scored) .football-roll{transition:left .42s ease-out,top .42s ease-out}
+ .football-field:is(.step-1,.step-3,.step-5) .football-ball{animation:football-pass-703 .42s ease-out}
+ .football-field:is(.step-2,.step-4) .football-ball{animation:football-trap-703 .42s ease-out}
+ .football-field.scored .football-roll{animation:football-shot-703 .72s ease-out}
+ .football-field.scored .football-ball{animation:football-pass-703 .72s ease-out}
+ .football-point.mine:enabled span{animation:football-cue-703 .65s ease-in-out infinite alternate}
+ @keyframes football-cue-703{to{transform:translateY(-3px)}}
+ @keyframes football-pass-703{0%{transform:rotate(-360deg)}46%{transform:translateY(-24px) rotate(-175deg)}}
+ @keyframes football-trap-703{0%{transform:rotate(270deg)}60%{transform:translateY(-9px) rotate(70deg)}}
+ @keyframes football-shot-703{
+  0%{top:149px;left:var(--prev);transform:translate(-50%,-50%)}
+  35%{top:143px;left:var(--x);transform:translate(-50%,-50%)}
+  81%{top:55px;left:50%;transform:translate(-50%,-50%) scale(.62)}
+ }
+}
+
 /* A spring invitation and its four-turn cooperative scene load together. */
 .spring-pair{top:123px;width:524px;margin-left:-262px;padding:18px 24px 22px;border-color:#b22625;
  background:linear-gradient(#ffbf59,#fff0c4 31%,#fff5dc);box-shadow:inset 0 0 0 4px #fff5c2,0 0 0 3px #ffc352,0 6px #a52f21,0 18px 30px #39071d70}

@@ -56,6 +56,7 @@
     v.sent=true;v.bar.replaceChildren();v.note.textContent='等候服务器确认…';clearTimeout(timer);
     timer=setTimeout(()=>{
       if(!present(v))return;
+      if(v.game==='football'&&v.id)send({op:'cancel',id:v.id});
       const accepted=!!v.id;reset();
       notice(accepted?(v.game?'请重新邀请伙伴再试。':v.holiday?'请回中央车站的圣诞树下核对材料。':'尚未收到结果，请在小院核对幸福种子。'):'未收到邀请回执，请稍后再试。');
     },7500);
@@ -182,6 +183,189 @@
     v.note.textContent=earned.length?'收到 '+earned.join('　'):'今天这项的奖励已经领过了。';
     button(v,'回到场景',()=>close(v),true).focus({preventScroll:true});
   }
+  // The pair shares the invitation channel. Only the server advances
+  // the ball, completes a session or credits either player's material.
+  const clubHats=[
+    ['10315','探戈12','71000025','喇叭'],
+    ['10316','巴萨队服','71000027','海报'],
+    ['10317','飞火流星','71000029','红牌']
+  ];
+  const clubHat=id=>clubHats.find(h=>h[0]===id);
+  const passes=['传球','停球','传球','停球','传球','射门'],lanes=['左路','中路','右路'];
+  const clubName=s=>typeof s==='string'&&s.trim()&&s.length<=120&&!/[\x00-\x1f\x7f]/.test(s);
+  const clubId=s=>typeof s==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(s);
+  const sameList=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+  function footballCard(name,hats,guest,hit,invited=false){
+    const own=clubHat(hats[Number(guest)]),peer=clubHat(hats[Number(!guest)]);
+    const title=guest?name+' 邀请你一起练球':invited?'等候 '+name+' 的答复…':'邀请 '+name+' 一起练球？';
+    const v=panel('足球小将 · 双人合练',title,hit,guest);
+    Object.assign(v,{game:'football',partner:name,hats:hats.slice()});
+    v.box.className+=' football-duo';v.note.setAttribute('role','status');
+    const pair=make('div','football-hats');
+    for(const [tag,hat] of [['你',own],['伙伴',peer]])pair.append(make('span','club-cap club-'+hat[0],tag+' · '+hat[1]));
+    const rules=make('div','football-guide');
+    rules.append(make('p','','本机练法 · 邀请方先传，60 秒内轮流传、停、传、停、传、射。'),
+      make('p','','本机材料 · 按伙伴的帽子结算，你可得'+peer[3]+'，伙伴可得'+own[3]+'。与「学球」共用每天每种 1 份，已领也能陪练。'));
+    v.box.insertBefore(pair,v.note);v.box.insertBefore(rules,v.note);
+    return v;
+  }
+  function football(peer,hat,peerHat){
+    if(state?.sent||state?.id)return notice('请先完成当前邀请。');
+    const valid=()=>clubHat(hat)&&clubHat(peerHat)&&dressed(hat)&&online()?.ready&&peer?.current?.()&&
+      typeof peer.target==='string'&&/^\d{1,9}$/.test(peer.target)&&peer.target!==me()?.account&&clubName(peer.name);
+    if(!valid())return notice('请和同场的伙伴都戴好足球小将盒帽。');
+    const v=footballCard(peer.name,[hat,peerHat],false,peer.hit);
+    v.note.textContent='邀请保留 20 秒，伙伴同意后开始。';
+    const start=button(v,'发出邀请',()=>{
+      if(!valid()){reset(true);return notice('场景或装扮已变，请重新选择伙伴。');}
+      if(send({op:'football',target:peer.target,hat,peerHat}))wait(v);
+    },true);
+    button(v,'算了',()=>close(v));start.focus({preventScroll:true});
+  }
+  function onPitch(v){
+    if(state!==v)return false;
+    if(!present(v)){reset();return false;}
+    if(v.final||dressed(v.hats[Number(v.guest)]))return true;
+    if(v.id)send({op:'cancel',id:v.id});
+    reset(true);notice('换帽后需要重新邀请伙伴。');return false;
+  }
+  function footballTick(v){
+    if(!onPitch(v)||v.sent||v.final)return;
+    const seconds=Math.ceil((v.deadline-Date.now())/1000);
+    if(seconds<=0){
+      if(v.turn!==undefined)send({op:'cancel',id:v.id});
+      reset(true);
+      return notice(v.turn===undefined?'合练邀请已过期。':'合练时间到。若刚刚射门，请核对背包里的材料。');
+    }
+    if(v.clock){
+      v.clock.textContent=seconds+' 秒';
+      v.clock.className='football-clock'+(seconds<=10?' urgent':'');
+    }else v.note.textContent='还剩 '+seconds+' 秒 · '+(v.guest?'伙伴先传，你来接应。':'你先传球，等伙伴加入。');
+    timer=setTimeout(()=>footballTick(v),250);
+  }
+  function footballInvite(packet,arrived){
+    const {id,name,role,hats,expiresAt,serverTime}=packet,guest=role==='guest',prev=state;
+    if(prev?.id===id||expiresAt-serverTime!==20000)return;
+    if(!guest&&(!prev?.sent||!present(prev)||prev.id||prev.game!=='football'||prev.partner!==name||!sameList(prev.hats,hats))){
+      if(!prev?.id&&!prev?.sent)send({op:'cancel',id});
+      return;
+    }
+    const deadline=arrived+20000;
+    if(guest&&(prev?.sent||prev?.id)||!dressed(hats[Number(guest)])||Date.now()>=deadline){
+      if(!guest)reset(true);
+      send({op:'cancel',id});return;
+    }
+    const v=footballCard(name,hats,guest,guest?null:prev.hit,true);
+    Object.assign(v,{id,serverTime,deadline});
+    if(guest)button(v,'一起练球',()=>{
+      if(!onPitch(v))return;
+      if(Date.now()>=deadline)return close(v);
+      if(send({op:'accept',id}))wait(v);
+    },true);
+    const back=button(v,guest?'这次不了':'取消邀请',()=>close(v));
+    if(!guest)back.focus({preventScroll:true});
+    footballTick(v);
+  }
+  function footballField(prev,packet,deadline){
+    const v=panel('足球小将 · 双人合练','和 '+prev.partner+' 一起完成六步配合',prev.hit);
+    Object.assign(v,{game:'football',id:prev.id,guest:prev.guest,partner:prev.partner,
+      hats:prev.hats,slots:packet.slots.slice(),expiresAt:packet.expiresAt,deadline});
+    v.box.className+=' football-duo playing';v.note.setAttribute('role','status');
+    v.clock=make('span','football-clock');v.box.append(v.clock);
+    v.track=make('div','football-steps');
+    for(const action of passes)v.track.append(make('span','',action));
+    const field=v.field=make('div','football-field');
+    const art=make('div','football-art');art.setAttribute('aria-hidden','true');
+    art.append(make('i','football-net'));
+    v.hats.forEach((hat,i)=>art.append(make('i','club-player side-'+i+' club-'+hat)));
+    const ball=make('i','football-roll');ball.append(make('i','football-ball'));art.append(ball);
+    field.append(art);
+    v.box.insertBefore(v.track,v.note);v.box.insertBefore(field,v.note);
+    button(v,'结束本轮',()=>close(v));footballTick(v);
+    return v;
+  }
+  function footballDraw(v){
+    const {turn,slots,mine,final}=v,next=slots[turn];
+    const previous=turn?slots[turn-1]:1;
+    v.field.className='football-field at-'+previous+' step-'+turn+(final?' scored via-'+slots[4]:'');
+    for(const tile of v.points||[])tile.remove();
+    v.points=lanes.map((name,slot)=>{
+      const lit=slot===next,label=name+(lit?' · '+passes[turn]:'');
+      const tile=make('button','football-point'+(lit?' next':'')+(lit&&mine?' mine':''));
+      tile.type='button';tile.disabled=!lit||!mine||!!v.locked;tile.setAttribute('aria-label',label);
+      tile.append(make('span','',label));v.field.append(tile);
+      tile.addEventListener('click',e=>{
+        e.stopPropagation();
+        if(tile!==v.points[slot]||tile.disabled||v.final||v.locked||!v.mine||!onPitch(v)||slot!==v.slots[v.turn]||Date.now()>=v.deadline)return;
+        tile.disabled=true;v.locked=true;
+        v.note.textContent=v.turn===5?'射门中，等待本场结果…':'正在核对这次'+passes[v.turn]+'…';
+        send({op:'footballStep',id:v.id,turn,slot});
+      });
+      return tile;
+    });
+    [...v.track.children].forEach((el,i)=>{
+      el.className=i<turn?'passed':i===turn?'now':'';
+      el.textContent=(i<turn?'✓ ':i+1+' ')+passes[i];
+    });
+    if(final)return;
+    v.note.textContent='第 '+(turn+1)+' / 6 步　'+(mine?'轮到你，点':'等伙伴点')+'「'+lanes[next]+'」'+passes[turn]+'！';
+    if(mine)v.points[next].focus({preventScroll:true});
+  }
+  function footballPlay(v,packet,arrived){
+    const {name,role,hats,slots,turn,expiresAt,serverTime}=packet;
+    if(!v||v.game!=='football'||v.id!==packet.id||!onPitch(v)||v.partner!==name||v.guest!==(role==='guest')||
+      !sameList(v.hats,hats)||!Number.isInteger(turn)||turn!==(v.turn??-1)+1||turn<0||turn>=6||
+      !Array.isArray(slots)||slots.length!==6||!passes.every((_,i)=>Number.isInteger(slots[i])&&slots[i]>=0&&slots[i]<=2&&slots[i]!==slots[i-1])||
+      serverTime<v.serverTime||expiresAt-serverTime>60000||expiresAt<=serverTime)return;
+    let deadline=arrived+(expiresAt-serverTime);
+    if(turn===0){
+      if(v.guest&&!v.sent||expiresAt-serverTime!==60000||Date.now()>=deadline)return;
+      v=footballField(v,packet,deadline);
+    }else{
+      if(v.mine&&!v.locked||v.expiresAt!==expiresAt||!sameList(v.slots,slots))return;
+      deadline=Math.min(deadline,v.deadline);
+      if(Date.now()>=deadline)return;
+    }
+    Object.assign(v,{turn,serverTime,deadline,mine:turn%2===Number(v.guest),locked:false});
+    footballDraw(v);
+  }
+  function footballFinish(v,reward){
+    if(v.turn!==5||v.mine&&!v.locked||typeof reward?.fresh!=='boolean')return;
+    const [,hat,item,name]=clubHat(v.hats[Number(!v.guest)]);
+    if(reward.item!==item||reward.name!==name)return;
+    clearTimeout(timer);
+    Object.assign(v,{final:true,id:null,turn:6,mine:false});
+    v.box.className+=' final';v.clock.textContent='6 / 6';v.clock.className='football-clock';
+    v.box.querySelector('h2').textContent='好球！合练完成';
+    v.box.querySelector('.live-gift-text').textContent='伙伴戴着「'+hat+'」 · 与学球共用每日次数';
+    footballDraw(v);
+    v.note.textContent=reward.fresh?'收到 '+name+' × 1，已放入背包。':'今天已经领过'+name+'，本次陪练不重复发放。';
+    v.bar.replaceChildren();
+    button(v,'回到场景',()=>close(v),true).focus({preventScroll:true});
+  }
+  function footballReceive(packet,arrived){
+    const {id,phase,role,name,hats,serverTime,expiresAt,message}=packet,v=state;
+    if(phase==='error'){
+      if(v?.game!=='football'||!present(v)||v.final||id!==v.id||!v.sent&&!v.locked)return;
+      if(v.locked){
+        if(packet.turn!==v.turn)return;
+        v.locked=false;footballDraw(v);
+      }else reset(true);
+      return notice(message||'合练未能确认。');
+    }
+    if(!clubId(id)||packet.holiday)return;
+    if(phase==='end'||phase==='done'){
+      if(v?.game!=='football'||v.id!==id||!onPitch(v))return;
+      if(phase==='done')return footballFinish(v,packet.reward);
+      reset(true);return notice(message||'本轮合练已结束。');
+    }
+    if(!['host','guest'].includes(role)||!clubName(name)||!Array.isArray(hats)||hats.length!==2||!clubHat(hats[0])||!clubHat(hats[1])||
+       !Number.isSafeInteger(expiresAt)||!Number.isSafeInteger(serverTime)||serverTime<0||!Number.isSafeInteger(arrived))return;
+    arrived=Math.min(arrived,Date.now());
+    if(phase==='invite')footballInvite(packet,arrived);
+    if(phase==='play')footballPlay(v,packet,arrived);
+  }
+  root.addEventListener('box:profile',()=>{if(state?.game==='football')onPitch(state);});
   function ask(peer){
     if(!peer.current())return;
     if(state?.id||state?.sent)return notice('请先完成当前邀请。');
@@ -210,6 +394,11 @@
   function receive(packet,arrived=Date.now()){
     const {id,phase,message}=packet;
     if(!online()?.ready||packet.account!==me()?.account||packet.scene!==root.BoxScenes?.current||packet.server!==me()?.server)return;
+    if(packet.game==='football')return footballReceive(packet,arrived);
+    if(state?.game==='football'&&(state.id||state.sent)){
+      if(phase==='invite'&&id!==state.id&&typeof id==='string'&&/^[0-9a-f-]{36}$/.test(id))send({op:'cancel',id});
+      return;
+    }
     if(phase==='error'){
       if(state?.sent&&!state.id)reset();
       if(state?.turn!==undefined)state.locked=false;
@@ -260,5 +449,5 @@
   }
   root.addEventListener('box:scenechanged',()=>{if(state&&!present(state))reset();});
   root.addEventListener('box:logout',()=>reset());root.addEventListener('pagehide',()=>reset());
-  root.BoxLiveGifts=Object.freeze({ask,receive,reset});
+  root.BoxLiveGifts=Object.freeze({ask,football,receive,reset});
 })(globalThis);

@@ -328,6 +328,10 @@
     return typeof id==='string'&&/^103(?:59|6[0-4])$/.test(id)?id:'';
   };
   const festive=()=>root.BoxAPI?.getProfile?.()?.outfit?.hat==='10357';
+  const footballHat=()=>{
+    const hat=root.BoxAPI?.getProfile?.()?.outfit?.hat;
+    return typeof hat==='string'&&hatSkill(hat)==='学球'?hat:'';
+  };
   const hatSkill=id=>/^1031[5-7]$/.test(id)?'学球':/^1031[89]$/.test(id)?'学厨':
     /^103(?:59|6[0-4])$/.test(id)?'拜年':/^1018[6-8]$/.test(id)?'出招':['share','10104'].includes(id)?'换礼':'';
   let lessonPeer=null;
@@ -338,9 +342,9 @@
     if(peerMenu?.el===el)closePeerMenu();
     if(removed){peerNames.delete(el);teachers.delete(el);if(lessonPeer?.el===el)stopLesson();}
   }
-  async function askTeacher(el,hit,skill){
+  async function askTeacher(el,hit,skill,hat=null){
     const holiday=skill.skill==='圣诞快乐'||skill.skill==='闹新春';
-    const matches=()=>holiday?peerNames.get(el)===skill.name&&
+    const matches=()=>hat?hat===footballHat()&&teachers.get(el)===skill&&skill.skill==='学球':holiday?peerNames.get(el)===skill.name&&
       (skill.hatId?skill.hatId===newYearHat():festive()):teachers.get(el)===skill;
     if(peerMenu?.el!==el||!matches())return;
     const who=account(),target=el.dataset.account,epoch=root.BoxOnline?.sceneEpoch;
@@ -348,15 +352,16 @@
       document.body.contains(el)&&el.dataset.account===target&&matches();
     if(!root.BoxOnline?.ready)return;
     const job=lessonPeer={el};hit.setAttribute('aria-busy','true');
-    const action=peerMenu.menu.querySelector(holiday?'.social-peer-holiday':'.social-peer-skill');action.disabled=true;
+    const action=peerMenu.menu.querySelector(hat?'.social-peer-football':holiday?'.social-peer-holiday':'.social-peer-skill');action.disabled=true;
     try{
-      const duel=skill.skill==='出招',gift=holiday||skill.skill==='换礼';
+      const duel=skill.skill==='出招',gift=!!hat||holiday||skill.skill==='换礼';
       if(gift)await root.BoxSceneLoading.prepareLiveGifts();
       else if(duel)await root.BoxSceneLoading.prepareKnights();
       else await root.BoxSceneLoading?.prepareHatSkills?.();
       if(!current()||peerMenu?.el!==el||!action.parentNode||!peerMenu.menu.contains(action))return;
       closePeerMenu();
-      if(gift)root.BoxLiveGifts.ask({...skill,target,hit,current});
+      if(hat)root.BoxLiveGifts.football({name:skill.name,target,hit,current},hat,skill.hatId);
+      else if(gift)root.BoxLiveGifts.ask({...skill,target,hit,current});
       else if(duel)root.BoxKnights.ask({...skill,target,hit,current});
       else root.BoxHatSkills.open({...skill,target,hit,current});
     }catch{
@@ -385,7 +390,7 @@
     }
     peerNames.set(el,name);
     hit.classList.toggle('iron-peer-hit',skill==='出招');
-    const label='查看 '+name+' 的名片或勋章'+(skill?'，也可以'+skill:'')+(festive()?'，邀请过圣诞':newYearHat()?'，邀请闹新春':'');
+    const label='查看 '+name+' 的名片或勋章'+(skill?'，也可以'+skill:'')+(skill==='学球'&&footballHat()?'，邀请一起练球':festive()?'，邀请过圣诞':newYearHat()?'，邀请闹新春':'');
     if(hit.getAttribute('aria-label')!==label)hit.setAttribute('aria-label',label);
   }
   // The New Year signs span the same height as the floating card button.
@@ -435,6 +440,14 @@
       learn.setAttribute('aria-label','向'+teacher.name+teacher.skill);
       learn.style.left=(goLeft?-67:67)+'px';
       buttons.push(learn);
+    }
+    const hat=teacher?.skill==='学球'&&footballHat();
+    if(hat){
+      const play=button('一起练球',()=>askTeacher(el,hit,teacher,hat),'social-peer-football');
+      play.style.left=(goLeft?-78:62)+'px';
+      play.setAttribute('aria-label','邀请'+teacher.name+'一起练球');
+      options.classList.toggle('two-skills',true);
+      buttons.push(play);
     }
     if(holiday){
       const hatId=newYearHat();

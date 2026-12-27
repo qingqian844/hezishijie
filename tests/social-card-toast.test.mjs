@@ -584,6 +584,30 @@ test('他人名片的两枚昆塔蓝签只读，查看未解锁辅助位不打�
   assert.equal(e.requests.filter(r=>r.options.method).length,0);
 });
 
+test('足球小将 · 只有两人都戴足球帽才多出合练，单人学球仍在，临时换帽撤回旧邀请',async()=>{
+  const e=await visitHat(),{context:c}=e,packets=[];
+  c.BoxAPI={getProfile:()=>c.BoxGame.profile};
+  c.BoxOnline.liveGift=p=>{packets.push(p);return true;};
+  c.BoxSceneLoading.prepareLiveGifts=async()=>{
+    if(!c.BoxLiveGifts)vm.runInNewContext(readFileSync(new URL('../public/legacy/local-live-gifts.js',import.meta.url),'utf8'),c);
+  };
+  const dress=(revision,hat)=>e.adopt({...e.profile,revision,outfit:{hat}});
+  const pair=()=>e.get('.social-peer-football');
+  const choose=text=>button(e,text,'.live-gift');
+  e.paint('10317');e.open();assert.equal(pair(),null);e.open();
+  dress(2,'10315');e.paint('10318');e.open();assert.equal(pair(),null);e.open();
+  e.paint('10317');e.open();
+  assert.equal(e.get('.social-peer-skill').textContent,'学球');
+  assert.equal(e.get('.social-peer-menu').querySelectorAll('button').length,4);
+  const old=pair();old.click();await settled();
+  const stale=choose('发出邀请');dress(3,'10316');stale.click();await settled();
+  assert.equal(packets.length,0);
+  e.paint('10317');e.open();pair().click();await settled();
+  choose('算了').click();assert.equal(packets.length,0);
+  e.open();pair().click();await settled();
+  const send=choose('发出邀请');send.click();send.click();
+  assert.deepEqual(packets.map(p=>[p.op,p.target,p.hat,p.peerHat]),[['football','1002','10316','10317']]);
+});
 test('圣诞快乐 · 戴帽才能主动邀请，伙伴原本的换礼独立，拒绝及同意各自只发一条',async()=>{
   const e=await visitHat(),{context:c}=e,packets=[];
   c.BoxAPI={getProfile:()=>c.BoxGame.profile};
