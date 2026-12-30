@@ -2536,3 +2536,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - 本人 `farm.pollen.wingWindow` 和 `viewerResources.wingWindow` 共用 `pollenWindow`，包含 `week`、`opensAt`、`closesAt`、`sendBefore` 与 `joined`。访友只得到自己的赛程和参赛状态。
 - 采粉行程的 `wingUntil` 为本次可赶上的截止时刻或 `null`。沿用 `pollenSlot` 和实际收粉判定，未改变计分和掉落。旧环境无赛季模块时不新增窗口。
 - 三场联测保持同一账号。领取 `finale` 后同站同单返回原收据，换站后旧票不能使用，新票再领仍被拒绝。核对余额、精灵蛋和小家背景均仅增加一份。
+
+### 阿瓜的蛤蟆跳绳（第 754 批）
+
+- `GET /api/agua-jump` 返回本人的在场信息、票据、开局时间、节拍和最好成绩。`POST /api/agua-jump/action` 接受 `start`、`cancel`、`finish` 和 `check`。
+- `finish` 核对开局站台、时长与 `roundId`，用 `beats.mjs` 重新判定 `offsets`。查询原单只返回已成功的操作。

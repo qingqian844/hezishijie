@@ -1,0 +1,44 @@
+*{box-sizing:border-box}
+html,body,main{margin:0;width:1024px;height:630px;overflow:hidden}
+body{font:bold 19px/1.35 "PingFang SC","Microsoft YaHei",sans-serif;color:#fffce4;user-select:none;-webkit-user-select:none}
+main{position:relative;background:#7cd3cb url("lagoon.svg?v=video-754") center/100% 100% no-repeat}
+p,h1,h2{margin:0}
+[hidden]{display:none!important}
+header,aside,#chain,#cue,#stand,#pond{position:absolute}
+#pond{left:0;top:0;pointer-events:none}
+header,aside,#chain,#cue{z-index:1;text-align:center;pointer-events:none}
+header{left:22px;top:16px}
+h1{display:flex;align-items:center;color:#fff6aa;letter-spacing:1px;font-size:41px;text-shadow:0 4px #994021,2px 1px #994021,-2px -1px #994021,1px -2px #994021,-2px 2px #994021}
+h1 img{margin-right:4px;transform:rotate(-16deg);filter:drop-shadow(0 2px 0 #fff)}
+header p{margin-top:-1px;color:#215750;font-size:17px;text-shadow:0 2px #fff7ca}
+aside{right:63px;top:24px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+aside div{width:114px;border:3px solid #8c4a24;box-shadow:inset 0 3px #fff1a0,0 4px #83421d52;border-radius:19px;background:linear-gradient(#ffec98,#ffd47c);color:#73310d;font-size:16px;line-height:26px}
+aside strong{display:block;font:900 30px/29px "Arial Rounded MT Bold",Arial,sans-serif;letter-spacing:.5px;margin-bottom:-2px}
+aside div:first-child{color:#8a2d1b;background:linear-gradient(#fffae4,#ffe7ae)}
+#chain{width:397px;top:32px;left:317px;line-height:1}
+#markers{display:flex;justify-content:center;gap:3px;margin:0 auto 10px}
+#markers i{height:21px;width:12px;border-radius:7px;border:2px solid #326561;background:#e6ffdf;box-shadow:0 2px #fff4ac}
+#markers i:nth-child(8n+1):not(:first-child){margin-left:4px}
+#markers .hit{background:#bbf43f;box-shadow:inset 0 5px #eaff98,0 2px #fff4ac;border-color:#477307}
+#markers .miss{background:#3a716f;box-shadow:inset 0 -4px #16605f}
+#markers .now{background:#ffcd36;transform:translateY(-5px);border-color:#8d3411}
+#progress{font-size:18px;text-shadow:0 1px 1px #073131;background:#12635c;border-radius:17px;display:inline-block;line-height:32px;padding:0 21px;box-shadow:0 2px #fff6b7}
+#cue{top:158px;left:173px;width:187px;color:#fff7ae;text-shadow:0 4px #733412,2px -2px #733412,-2px 2px #733412,-2px -2px #733412;font-size:41px;line-height:62px;transform:rotate(-9deg)}
+#cue[data-on="yes"]{color:#fffbdc;background:#dd5623;border:3px solid #ffe669;box-shadow:0 5px #9f3b1a;border-radius:33px}
+#stand{display:flex;align-items:center;left:24px;top:455px;width:976px;height:155px;padding:17px 23px;border:4px solid #673a23;border-radius:34px;background:linear-gradient(#19746c,#0c4b48 92%);box-shadow:0 7px #743c22,inset 0 0 0 5px #ffd76f,inset 0 0 0 8px #e6993a}
+#notice{flex:1;padding-right:10px}
+h2{color:#ffec85;line-height:1.25;font-size:27px;margin-bottom:6px;text-shadow:0 3px #16372a}
+#details{font-size:19px;line-height:1.45;white-space:pre-line}
+#actions,#playing{display:flex;align-items:center;gap:14px;justify-content:center}
+button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;color:#653213;background:linear-gradient(#fffbbc 5%,#ffe175 62%,#ffbc42);border:3px solid #663518;border-radius:21px;padding:0 17px;min-height:63px;box-shadow:0 5px #7c3518,inset 0 3px #fffbea;white-space:nowrap}
+button.primary,#jump{background:linear-gradient(#e3f673,#b1e947 59%,#7fc22f);color:#214715;border-color:#315c18;box-shadow:0 5px #214f29,inset 0 4px #f5ffc8;font-size:24px;min-height:74px}
+button:focus-visible{outline:4px solid white;outline-offset:3px}
+button:hover{filter:brightness(1.08)}
+button:active{transform:translateY(3px)}
+#playing{width:100%;justify-content:space-around}
+#jump{width:236px;height:97px;touch-action:none;font-size:38px;line-height:1.08;border-radius:29px}
+#jump small{display:block;margin-top:4px;font-size:19px}
+#jump[data-on="yes"]{background:#ffdf48;color:#6d2900;box-shadow:0 5px #7c3518,inset 0 3px #fffbea,0 0 25px #fffaa7}
+#timing{text-align:center;color:#fffadb;width:470px;font-size:20px}
+#lane{display:block}
+#guide{line-height:32px}

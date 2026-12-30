@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>干巴巴湿地 · 蛤蟆跳绳</title>
+  <link rel="stylesheet" href="agua.css?v=video-754">
+  <script defer src="../../local-api.js"></script>
+  <script type="module" src="agua.mjs?v=video-754"></script>
+</head>
+<body>
+  <main aria-labelledby="title">
+    <header>
+      <h1 id="title"><img width="67" height="67" src="../../UI/item/agua-rope.svg" alt="">蛤蟆跳绳</h1>
+      <p>干巴巴湿地　·　本机挑战</p>
+    </header>
+    <aside aria-label="成绩">
+      <div>本局 <strong id="score">0</strong> 分</div>
+      <div>最佳 <strong id="best">0</strong> 分</div>
+    </aside>
+    <section id="chain">
+      <div id="markers" aria-hidden="true"></div>
+      <p id="progress">24 拍里跳对 20 次</p>
+    </section>
+    <img id="actor" width="195" height="185" src="../../map/npc/agua.svg" hidden alt="阿瓜">
+    <canvas width="1024" height="450" id="pond" aria-label="阿瓜在荷叶上跳绳"></canvas>
+    <div id="cue" hidden></div>
+    <section id="stand" aria-label="跳绳操作">
+      <div id="notice" role="status">
+        <h2 id="heading">正在找阿瓜…</h2>
+        <p id="details">正在查看本机单局记录。</p>
+      </div>
+      <div id="actions"></div>
+      <div id="playing" hidden>
+        <button type="button" id="stop">放弃本局</button>
+        <div id="timing">
+          <canvas id="lane" width="470" height="64" aria-label="光球从右往左移动，进入黄色区域时起跳"></canvas>
+          <p id="guide">光球进入黄圈时跳起</p>
+        </div>
+        <button type="button" id="jump">跳！<small>空格或轻触</small></button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

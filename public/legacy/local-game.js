@@ -3417,7 +3417,7 @@
     const frogIndex=step===0&&scene===context.scene&&frogEntry?choices.length:-1;
     if(frogIndex>=0)choices.push('青蛙公主');
     const ropeIndex=frogIndex>=0&&frogEntry==='agua'?choices.length:-1;
-    if(ropeIndex>=0)choices.push('借还跳绳','踢足球');
+    if(ropeIndex>=0)choices.push('借还跳绳','踢足球','本机跳绳');
     const galaIndex=step===0&&scene===context.scene&&scene==='square'&&id==='yambean'?choices.length:-1;
     if(galaIndex>=0)choices.push('五彩环纪念家具');
     const pumpkinIndex=galaIndex>=0?choices.length:-1;
@@ -3555,6 +3555,10 @@
         if(i===plankIndex){
           if(!takeChoice('plank'))return;
           return openPlank(id==='editorBird'?'bird':'panda');
+        }
+        if(ropeIndex>=0&&i===ropeIndex+2){
+          if(takeChoice('agua-jump'))return openAguaJump();
+          return;
         }
         if(i===ropeIndex){
           if(!takeChoice('rope'))return;
@@ -4161,6 +4165,9 @@
   function openCrater(entry='book'){
     if(!['book','mayor','louis','spinach'].includes(entry))return;
     stop();return openYinweiFrame('canvas/crater/index.html?v=video-490#'+entry,'远方的问候 · 巨坑之谜',scene);
+  }
+  function openAguaJump(){
+    stop();return openYinweiFrame('canvas/agua-jump/index.html?v=video-754','阿瓜 · 蛤蟆跳绳','7');
   }
   function visitRope(){
     closeAll();stop();
