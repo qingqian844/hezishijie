@@ -25,7 +25,7 @@
     let name = '', coin = 0, savings = 0;
     let amount = '';
     let mode = 'in'; // in = 存入，out = 取出
-    let busy = false, writeUncertain = false;
+    let busy = false, writeUncertain = false, interest;
     let preparing = false, bootScope = null, bootController = null, boundRoom = null, balancesConfirmed = false, financialExpired = false;
     let disposed = false, epoch = 0, ownerKey = '', pendingSuccess = null;
     let host = window, closeHost = window, innerFrame = null, mallWrap = null, rootFrame = null, rootHolder = null;
@@ -175,7 +175,7 @@
     }
     function dispose() {
         if (disposed) return;
-        disposed = true; epoch++;
+        disposed = true; epoch++; interest?.destroy();
         clearBalances();
         bootController?.abort(); bootController = null;
         observer?.disconnect(); observer = null;
@@ -190,14 +190,14 @@
         if (ownerKey && (!now || now.key !== ownerKey)) {
             if(boundRoom && lifecycleCurrent() && (!host.BoxOnline.ready || host.BoxOnline.sceneEpoch !== boundRoom.epoch)) expireFinancial();
             else dispose();
-        }
+        } else interest?.sync();
     }
     function expireFinancial() {
         // Connection loss cannot authorize another transfer or revive an old
         // success. Keep lifecycle observers so only a manual, still-owned close
         // remains possible, and account/frame ABA still permanently disposes it.
         if(disposed || financialExpired) return;
-        financialExpired=true;epoch++;preparing=false;busy=false;writeUncertain=true;bootController?.abort();
+        financialExpired=true;epoch++;preparing=false;busy=false;writeUncertain=true;bootController?.abort();interest?.destroy();
         const dialog=pendingSuccess;pendingSuccess=null;
         if(ownsSuccess(dialog)) { try { dialog.target.swal.close(); } catch (_) {} }
         clearBalances();
@@ -254,7 +254,7 @@
             if (value === 'atm-deposit-known' && owned && current(ticket)) window.quit();
         }).catch(() => {}).finally(() => {
             if (pendingSuccess === dialog) pendingSuccess = null;
-            if (!disposed) busy = false;
+            if (!disposed) { busy = false; interest?.sync(); }
         });
     }
 
@@ -275,6 +275,7 @@
         el.cash.textContent = balancesConfirmed ? coin : '—';
         el.savings.textContent = balancesConfirmed ? savings : '—';
         el.amount.textContent = amount || '0';
+        interest?.sync();
         const keys = document.querySelectorAll('.key.mode');
         for (const key of keys) key.setAttribute('aria-pressed', String(key.dataset.k === mode));
     }
@@ -339,7 +340,7 @@
                 if (!window.BoxMobile?.navigate('/legacy/login.html')) window.top.location.replace('/legacy/login.html');
             }
             done(error.code || error.message || 'request_failed', null, ticket);
-        } finally { if (!pendingSuccess) busy = false; }
+        } finally { if (!pendingSuccess) busy = false; interest?.sync(); }
     }
 
     function apply(d) {
@@ -383,7 +384,7 @@
     }
 
     function press(k) {
-        if (disposed || financialExpired || preparing || pendingSuccess || writeUncertain || busy) return;
+        if (interest?.active || disposed || financialExpired || preparing || pendingSuccess || writeUncertain || busy) return;
         if (k === 'ok') { submit(); return; }
         if (k === 'max' && !balancesConfirmed) { query(); return; }
         say('');
@@ -406,6 +407,11 @@
     watch(window, 'keydown', function (event) {
         if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || pendingSuccess) return;
         const key = event.key;
+        if (interest?.active) {
+            if (key === 'Escape') { event.preventDefault(); if (!event.repeat) interest.back(); }
+            if ((key === 'Enter' || key === ' ') && event.repeat) event.preventDefault();
+            return;
+        }
         if (key === 'Enter' && event.target?.tagName === 'BUTTON') {
             if (event.repeat) event.preventDefault();
             return;
@@ -447,6 +453,35 @@
         if (typeof closeHost.methods?.closeFrame === 'function') closeHost.methods.closeFrame();
         else if (closeHost !== window) closeHost.postMessage({type:'box-world-close-game'},window.location.origin);
     };
+
+    // The interest slip belongs to a direct, synchronised bank ATM.
+    // Neither standalone finance nor the mall's nested cash machine opens it.
+    if (topology === 'direct' && window.BoxAtmInterest) {
+        const scope = () => {
+            if (disposed || financialExpired || preparing || !balancesConfirmed || writeUncertain ||
+                busy || pendingSuccess || boundRoom?.scene !== 'bank') return null;
+            const room = host.BoxOnline?.room, p = host.BoxAPI?.getProfile?.();
+            if (!room || !p || room.scene !== 'bank' || room.server !== p?.server || room.owner || room.teamId != null ||
+                p.scene !== 'bank' || p.visitOwner || p.visitTeamId != null || host.BoxScenes?.current !== 'bank') return null;
+            const state = context();
+            if (!state || state.key !== ownerKey) return null;
+            const local = readProfile();
+            const {revision, coins, bankCoins} = local.account === p.account && local.revision > p.revision ? local : p;
+            return { epoch, context: state, profile: {revision, coins, bankCoins} };
+        };
+        interest = window.BoxAtmInterest({
+            scope, quit: () => window.quit(), valid: (ticket, p) => current(ticket) && confirmedProfile(p, ticket),
+            apply(ticket, p) {
+                if (!current(ticket) || !confirmedProfile(p, ticket)) return false;
+                const local = readProfile();
+                if (p.revision > local.revision || p.coins !== local.coins || p.bankCoins !== local.bankCoins) writeProfile(p);
+                if (!current(ticket)) return false;
+                if (coin !== p.coins || savings !== p.bankCoins) { amount = ''; say(''); }
+                apply({name: p.name, coin: p.coins, savings: p.bankCoins});
+                return current(ticket);
+            }
+        });
+    }
 
     async function prepare() {
         const online=host?.BoxOnline,p=host?.BoxAPI?.getProfile?.();

@@ -2370,3 +2370,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/medals` 的 `wall.rows` 增加 `challenge-friend-1` 至 `challenge-friend-4`，按本人有效主动好友切磋结算计算 `count`。领取沿用原勋章操作。
 - `GET /api/achievements` 保留原有 `groups`，另在 `challenge` 展示 `friends` 组。`POST /api/achievements/action` 用 `collect` 核对本人、站台、所在场景、四章和确认凭据，同一组合只兑现一次。
+
+### 摩根银行的存款与取息（第 721 批）
+
+- 在本人所在站的银行里用 `GET /api/bank/interest` 查看 `earning`、`legacy`、`whole`、`remainder`、`claimable` 和 `nextAt`。查看不会开通计息。余额变化时按时间分段结转。
+- `POST /api/bank/interest/action` 接受 `start` 与 `claim`，校验本人、会话、站台、场景、报价、版本和确认金额。确认时多攒出的整币留到下次领取。`check` 按本人和原 `requestId` 只读核对，查无回单不会重新交易。
