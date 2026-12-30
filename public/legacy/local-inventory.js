@@ -1063,6 +1063,8 @@
       if(kind==='caps'&&['10369','10370'].includes(id))item.description='盒子广场 · 黄星星兑换纪念帽';
       if(kind==='items'&&id==='12102')item.description='龙争虎斗 · 给本队加油获得。可去盒子广场兑换礼品，或到跳蚤市场摆摊。';
       if(kind==='items'&&id==='12137')item.description='去荣誉墙兑换记忆勋章，兑换时才扣一张。';
+      if(kind==='items'&&id==='local:big-palm')item.description='挑战好友第三组 · 本机纪念物，掌印仅作示意。原用途待核，不可装备或使用。';
+      if(kind==='items'&&id==='60040010')item.description='在自己的道场行囊使用金银花，每份最多恢复 35 点精力。';
       if(kind==='items'&&id==='12067')item.description='昆塔会的信物。打开手册可回山洞练功、查堂花名册，令牌不会消耗。';
       if(kind==='items'&&id==='16024')item.description='进入密语行动训练营。能随身携带，多次使用不消耗。';
       if(kind==='items'&&id==='12121')item.description='打开黑色密码箱获得。可到火焰山卖给七大大，价值 10 盒币。';
@@ -1105,7 +1107,8 @@
     if(row.kind==='items'&&/^1202[1-6]$/.test(row.id))return 'canvas/assemble_no7/assets/'+galaxyPics[Number(row.id)-12021];
     if(row.kind==='gems'){const legacy={12039:'1',12038:'2',12028:'3',12030:'4',12031:'5',12033:'6',12032:'7',12036:'8',12037:'9',12034:'10',12029:'11',12027:'12','old-honey-amber':'13'}[row.id]||row.id;if(/^(?:[1-9]|1[0-3])$/.test(legacy))return 'canvas/dig_mine/assets/item/'+legacy+'.png';}
     if (row.kind === 'caps' && row.id === 'no7') return 'canvas/dig_mine/assets/no7.png';
-    if (row.kind === 'items' && row.id === '60040001') return 'UI/item/medium-potion.svg';
+    if(row.kind==='items'&&row.id==='local:big-palm')return 'canvas/achievements/big-palm.svg';
+    if(row.kind==='items'&&['60040001','60040010'].includes(row.id))return 'UI/item/medium-potion.svg';
     if (row.kind === 'items' && row.id === '60040005') return 'canvas/yinwei/assets/chapter-leaf-preview-v2.png';
     if (row.kind === 'items' && row.id === '71000014') return 'UI/missions/worm.svg';
     if (row.kind === 'items' && row.id === '71000008') return 'UI/missions/glass.svg';
@@ -1315,7 +1318,7 @@
       : row.kind === 'transports' ? '交通工具预览' : row.kind === 'items' || row.kind === 'gems' ? '已放入你的背包。' : '盒帽预览';
     try {
       const yes = await prompt({title:row.name, text, content,
-        buttons:door?['关闭',door[0]]:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', row.cloak?(isWorn?'脱下':'披上'):row.phantom?(isWorn?'收起':'召唤'):isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+        buttons:door?['关闭',door[0]]:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', row.cloak?(isWorn?'脱下':'披上'):row.phantom?(isWorn?'收起':'召唤'):isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : {confirm:'关闭'}});
       if(yes&&door&&token===previewToken&&inventoryVisible()){
         if(id==='12004'){
           const p=profile();

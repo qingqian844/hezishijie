@@ -41,6 +41,13 @@ button.cool{background:linear-gradient(#bcf5eb,#70d7cb);box-shadow:inset 0 2px w
 .friend-menu.multi aside{padding:11px 12px;font-size:15px;line-height:1.35}
 .friend-menu.multi aside p{margin-top:7px}
 .friend-menu.multi aside p:last-child{color:#c4f2e8;font-size:14px}
+#groups.friend-menu.stacked{gap:8px;min-height:0}
+#groups.friend-menu.stacked button{height:52px;grid-template-rows:22px 18px;flex:none}
+#groups.friend-menu.stacked img{height:40px}
+#groups.friend-menu.stacked aside{min-height:0;overflow-y:auto;scrollbar-width:thin;padding:8px 11px;font-size:14px;line-height:1.3}
+#groups.friend-menu.stacked aside p{margin-top:6px}
+#groups.six-groups.stacked{min-height:0;max-height:344px;gap:8px;padding-bottom:6px;overflow-y:auto;scrollbar-width:thin}
+#groups.six-groups.stacked button{flex:none}
 #groups.six-groups.multi button{height:45px;grid-template-rows:21px 18px;font-size:15px}
 #groups.six-groups.multi img{height:39px}
 @media(pointer:coarse){#actions button,#leave{min-height:42px;touch-action:manipulation}}

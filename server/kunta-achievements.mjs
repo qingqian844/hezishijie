@@ -12,9 +12,11 @@ import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
 const seal=(...args)=>createHash('sha256').update(JSON.stringify(args)).digest('hex').slice(0,32);
 const fail=(code,message,status=409)=>{throw new ApiError(status,'ACHIEVEMENT_'+code,message);};
 const medals=new Map(kuntaMedals.map(row=>[row.id,row.name]));
+// 590657 只记了名称和数量。原物品号、图样和效果待核，不注册为可装备法宝。
+const palm={itemId:'local:big-palm',name:'大手巴掌'};
 function pack(itemId,tonicId,orders=100,quantity=3){
- const item=KUNTA_ITEM_BY_ID.get(itemId),tonic=tonics.find(r=>r.itemId===tonicId);
- return {itemId,name:item.name,amount:10,orders,tonicId,tonic:tonic.name,quantity};
+ const item=itemId===palm.itemId?palm:KUNTA_ITEM_BY_ID.get(itemId),tonic=tonics.find(r=>r.itemId===tonicId);
+ return {itemId,name:item.name,amount:10,orders,tonicId,tonic:tonic.name,quantity,...(item===palm?{souvenir:true}:{})};
 }
 function trial(id,areas,reward){
  return {id,medals:areas.map(n=>'trial-area-'+n),reward};
@@ -29,7 +31,8 @@ const recipes=[
 // Keep the original four IDs and reward in the first group's ticket.
 const challenges=[
  ['friends',pack('relic:61020038','60040006',150,5)],
- ['friends2',pack('relic:61020037','60040011',150,5)]
+ ['friends2',pack('relic:61020037','60040011',150,5)],
+ ['friends3',pack(palm.itemId,'60040010',150,5)]
 ].map(([id,reward],index)=>{
  const cap=(index+1)*challengeSize,rows=friendMedals.slice(cap-challengeSize,cap);
  if(rows.length!==challengeSize)throw Error('Incomplete challenge medal group');
@@ -97,10 +100,14 @@ export function createAchievements({db,now,transaction,requireProfile,getLiveAct
   const before=state.secretOrders??0,after=before+r.orders;
   if(!Number.isSafeInteger(before)||before<0||!Number.isSafeInteger(after)||state.revision>=Number.MAX_SAFE_INTEGER)
    fail('ORDERS','请先核对隐卫的密令记录。');
-  if(p.inventory.items.length+r.quantity>ONLINE_GIFT_RULES.maxItems)
-   fail('BAG','请给精力道具留出 '+r.quantity+' 个空位。');
+  const space=r.quantity+(r.souvenir?r.amount:0);
+  if(p.inventory.items.length+space>ONLINE_GIFT_RULES.maxItems)
+   fail('BAG',(r.souvenir?'请给纪念物和精力道具留出 ':'请给精力道具留出 ')+space+' 个空位。');
   deriveKuntaCombat(state,items(account));
-  for(let j=0;j<r.amount;j++)grant(account,state,r.itemId,'achievement:'+requestId);
+  for(let j=0;j<r.amount;j++){
+   if(r.souvenir)p.inventory.items.push([r.name,r.itemId,3]);
+   else grant(account,state,r.itemId,'achievement:'+requestId);
+  }
   for(let j=0;j<r.quantity;j++)p.inventory.items.push([r.tonic,r.tonicId,3]);
   state.secretOrders=after;state.revision++;write(account,state);
   return {before,after};

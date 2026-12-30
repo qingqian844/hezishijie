@@ -11,15 +11,19 @@
   ['sea','诺亚遗迹',[6,13,10],'relic:61020033','60040012'],
   ['hero','英雄套装',[8,14,9],'10372']
  ];
+ const palm='local:big-palm';
+ const hasPalm=p=>Array.isArray(p?.inventory?.items)&&p.inventory.items.some(r=>Array.isArray(r)&&r[1]===palm&&r[2]===3);
  const friendSets=[
   ['friends','挑战好友',[1,2,3,4],'relic:61020038','60040006','沙葫芦','苦石莲',30],
-  ['friends2','挑战好友第二组',[5,6,7,8],'relic:61020037','60040011','狼头喇叭','枸杞',40]
+  ['friends2','挑战好友第二组',[5,6,7,8],'relic:61020037','60040011','狼头喇叭','枸杞',40],
+  ['friends3','挑战好友第三组',[9,10,11,12],palm,'60040010','大手巴掌','金银花',35]
  ];
- const names=['牛刀小试','磨刀擦枪','越战越勇','坚甲利兵','百战不跆','身经百战','无往不利','好战之徒'];
+ const names=['牛刀小试','磨刀擦枪','越战越勇','坚甲利兵','百战不跆','身经百战','无往不利','好战之徒',
+  '渐露锋芒','十战十胜','兵强马壮','精锐之师'];
  const all=v=>v.challenge===undefined?v.groups:[...v.groups,v.challenge,...(v.challengeMore||[])];
  const definition=i=>i>=rows.length?friendSets[i-rows.length]:rows[i];
  const allowed=new Set([...rows,...friendSets].map(r=>r[0]));
- const pic=r=>r.hat?'10372-0.svg':r.itemId==='local:rabbit-tooth'?
+ const pic=r=>r.itemId===palm?'big-palm.svg':r.hat?'10372-0.svg':r.itemId==='local:rabbit-tooth'?
    '../yinwei/assets/kunta-equipment-v1/rabbit-tooth.svg':'../yinwei/assets/relics/'+r.itemId.slice(6)+'.svg';
  const same=p=>!!target&&p?.account===target.account&&p.server===target.server&&p.scene===target.scene;
  const valid=()=>!closed&&same(host.BoxAPI?.getProfile?.())&&host.BoxScenes?.current===target.scene;
@@ -28,8 +32,9 @@
  const stamp=s=>typeof s==='string'&&/^[0-9a-f]{32}$/.test(s);
  const number=n=>Number.isSafeInteger(n)&&n>=0;
  const label=s=>typeof s==='string'&&s.length>0&&s.length<=14;
- let trialIndex=0,friendIndex=rows.length+(location.hash==='#friends2'?1:0);
- let closed=false,busy=false,view=null,index=['#friends','#friends2'].includes(location.hash)?friendIndex:0,asking=false,pending=null;
+ const requested=friendSets.findIndex(set=>location.hash==='#'+set[0]);
+ let trialIndex=0,friendIndex=rows.length+Math.max(requested,0);
+ let closed=false,busy=false,view=null,index=requested>=0?friendIndex:0,asking=false,pending=null;
  function close(){
   if(closed)return;
   closed=true;life.abort();view=null;pending=null;
@@ -58,11 +63,19 @@
     (!row.reward.hat||p.inventory?.caps?.some(c=>String(c[0])===row.reward.hat)===row.owned));
  }
  function reward(r,k){
-  if(!label(r?.name))return false;
+  if(!label(r?.name)||(k[3]===palm?r.souvenir!==true:r.souvenir!==undefined))return false;
   if(friendSets.includes(k))return r.name===k[5]&&r.itemId===k[3]&&r.amount===10&&r.orders===150&&
-    r.tonicId===k[4]&&r.tonic===k[6]&&r.quantity===5&&!r.hat&&!r.souvenir;
+    r.tonicId===k[4]&&r.tonic===k[6]&&r.quantity===5&&!r.hat;
   return k[4]?r.itemId===k[3]&&r.tonicId===k[4]&&label(r.tonic)&&r.amount===10&&r.quantity===3&&r.orders===100&&!r.hat:
    r.hat===k[3]&&r.amount===1&&!r.itemId;
+ }
+ // Public inventory stores one row per object. Verify the whole grant only on
+ // a fresh collection. A past receipt may outlive the spent tonics.
+ function received(items,r){
+  const souvenirs=r.souvenir?r.amount:0,size=souvenirs+r.quantity;
+  if(!Array.isArray(items)||items.length<size)return false;
+  return items.slice(-size).every((row,i)=>Array.isArray(row)&&row.length===3&&row[2]===3&&
+    (i<souvenirs?row[0]===r.name&&row[1]===r.itemId:row[0]===r.tonic&&row[1]===r.tonicId));
  }
  function receipt(s,k){
   return s?.action==='collect'&&s.id===k[0]&&s.confirmed===true&&number(s.at)&&stamp(s.ticket)&&
@@ -89,9 +102,9 @@
      }))return false;
      if(r.receipt&&count(r)!==4)return false;
      if(i>rows.length){
-      const prior=all(v)[i-1];
-      if(prior.needs[0].count!==Math.min(total,cap-4)||r.ticket&&r.ticket===prior.ticket||
-        r.receipt&&r.receipt.requestId===prior.receipt?.requestId)return false;
+      const prior=all(v).slice(rows.length,i);
+      if(prior.at(-1).needs[0].count!==Math.min(total,cap-4)||
+        prior.some(p=>r.ticket&&r.ticket===p.ticket||r.receipt&&r.receipt.requestId===p.receipt?.requestId))return false;
      }
     }else if(!r.needs.every((m,j)=>m?.id==='trial-area-'+k[2][j]&&label(m.name)&&number(m.count)&&m.count<=6&&
        m.eligible===(m.count===6)&&typeof m.owned==='boolean'))return false;
@@ -115,21 +128,21 @@
    if(index>=all(v).length){
     if(expected)throw Error();
     index=v.challenge?rows.length:0;
-    message=v.challenge?'本版仅有第一组挑战好友。':'本版暂无挑战好友，仍可查看原五组试炼。';
+    message=v.challengeMore?.length?'本版仅有前两组挑战好友。':
+      v.challenge?'本版仅有第一组挑战好友。':'本版暂无挑战好友，仍可查看原五组试炼。';
    }
    const row=all(v)[index],s=row.receipt;
    const found=expected&&s&&Object.keys(expected).every(k=>s[k]===expected[k]);
    if(body&&(!found||!receipt(data.receipt,definition(index))||JSON.stringify(s)!==JSON.stringify(data.receipt)||
       (s.hat?!row.owned:v.orders!==s.after&&!(index>=rows.length&&data.replayed===true))))throw Error();
    if(body&&index>=rows.length&&(typeof data.replayed!=='boolean'||!data.replayed&&
-      (s.before!==view.orders||!Array.isArray(p.inventory?.items)||p.inventory.items.length<5||
-       !p.inventory.items.slice(-5).every(item=>Array.isArray(item)&&item.length===3&&
-        item[0]===s.reward.tonic&&item[1]===s.reward.tonicId&&item[2]===3))))throw Error();
+      (s.before!==view.orders||!received(p.inventory?.items,s.reward))))throw Error();
    if(p.revision>host.BoxAPI.getProfile().revision)host.BoxAPI.adopt(p);
    if(!valid())return;
    if(!synced(v,host.BoxAPI.getProfile()))throw Error();
    view=v;pending=null;
-   if(found)message=(body&&!data.replayed?'领取成功。':'已经核对原单。')+(s.hat?'已放进盒帽栏，原装扮不变。':'法宝在隐卫背包，精力道具在公民背包。');
+   if(found)message=(body&&!data.replayed?'领取成功。':'已经核对原单。')+(s.hat?'已放进盒帽栏，原装扮不变。':
+     s.reward.souvenir?'大手巴掌放在普通道具里，可到道场行囊使用金银花。':'法宝在隐卫背包，精力道具在公民背包。');
    else if(expected){message='没查到这次领取，没有重复提交。请核对组合状态。';bad=true;}
   }catch(e){
    if(!valid())return;
@@ -174,6 +187,7 @@
   const k=definition(index);
   prize.className=isFriend?'friend-prize':'';
   groups.className=isFriend&&sheets?'friend-menu'+(more?' multi':''):view.challenge&&!sheets?'six-groups'+(more?' multi':''):'';
+  if((isFriend||!sheets)&&view.challengeMore?.length>1)groups.className+=' stacked';
   if(sheets){
    if(isFriend)friendIndex=index;else trialIndex=index;
    for(const [i,title] of [[trialIndex,'隐卫试炼'],[friendIndex,'隐卫挑战']]){
@@ -194,13 +208,14 @@
      '已收集 '+count(g)+' / '+g.needs.length+' 枚';
    const name=more&&i>=rows.length?'第 '+(i-rows.length+1)+' 组 · '+g.reward.name:definition(i)[1];
    tab.append(art(pic(g.reward)),node('b',name),node('small',label));
+   if(!sheets&&index===i)tab.scrollIntoView?.({block:'nearest'});
   }
   if(isFriend&&sheets){
    const box=node('aside'),last=all(view).at(-1),cap=last.needs[3].required;
    box.append(node('b','主动切磋 '+last.needs[0].count+' / '+cap+' 场'),
     node('p','道场 → 好友 → 拜访 → 挑战'),
     node('p','每天最多 6 场，每位好友每天一次。进度跨站保留。'),
-    node('p',index===rows.length+1?'“百战不跆”沿用攻略写法，原名待核。':'徽章为本机图样。胜负均计。'));
+    node('p',index===rows.length+2?'“十战十胜”是勋章名，胜负均计。':index===rows.length+1?'“百战不跆”沿用攻略写法，原名待核。':'徽章为本机图样。胜负均计。'));
    groups.append(box);
   }
   const group=all(view)[index],r=group.reward,receipt=group.receipt;
@@ -210,7 +225,8 @@
   if(receipt){
    const d=new Date(receipt.at+28800000).toISOString().slice(0,10);
    detail.append(node('small',d+' 已领取'+(r.hat?'':'　当时密令 '+receipt.before+' → '+receipt.after)));
-  }else if(isFriend)detail.append(node('small',r.name+'需昆塔 8 级装备。'+r.tonic+'每份最多补 '+k[7]+' 精力。'));
+  }else if(r.souvenir)detail.append(node('small','掌印为本机示意，原用途待核。请留 15 个道具空位。'));
+  else if(isFriend)detail.append(node('small',r.name+'需昆塔 8 级装备。'+r.tonic+'每份最多补 '+k[7]+' 精力。'));
   else if(r.hat)detail.append(node('small','恐龙岛两处试炼，再去黑洞的发条星球。'));
   else if(group.id==='swamp')detail.append(node('small','大白兔牙 · 本机法宝，体力 +6'));
   else detail.append(node('small','法宝收进隐卫背包，精力道具收进公民背包。'));
@@ -227,12 +243,15 @@
   prize.append(list);
   if(asking){
    status.textContent=r.hat?'确认后领取一顶英雄套装盒帽。不会自动换下当前盒帽。':
+     r.souvenir?'确认领取 10 件本机纪念物大手巴掌、150 枚密令、5 份金银花。需 15 个道具空位。':
      '确认后领取 '+r.amount+' 件法宝、'+r.orders+' 枚密令和 '+r.quantity+' 份'+r.tonic+'。';
    act('再想想',()=>show(index));act('确认领取',()=>confirm(group),'yes');return;
   }
   if(!message)status.textContent=!view.enrolled?'还没加入隐卫，先去密道找隐卫教官。':
+   receipt&&r.souvenir?'掌印是本机纪念物示意。金银花每份最多补 35 精力，去道场行囊使用。':
    receipt?isFriend?'昆塔 8 级可装备'+r.name+'。回道场行囊使用'+r.tonic+'，每份最多补 '+k[7]+' 精力。':'这组奖励已领取，所需勋章仍在荣誉墙。':
    group.owned?'已有同款盒帽。':group.listed?'同款盒帽仍在寄售。':
+   group.ready&&r.souvenir?'本机仅收藏大手巴掌，不可装备或使用。金银花每份最多补 35 精力。':
    group.ready?'勋章齐了，核对奖励后就能领取！':
    isFriend?'仅计结算时仍为好友的主动普通切磋，胜负均计。收徒、反抗和应战不计。':'点还没集齐的勋章，前往对应地点或领取试炼勋章。';
   if(!view.enrolled)act('去密道',()=>go('guard'),'yes');
@@ -242,7 +261,8 @@
    if(group.ready)act('组合领奖',()=>{asking=true;draw();},'yes');
    if(group.owned)act('去试戴',()=>go(r.hat),'yes');
    if(receipt&&!r.hat){
-    act('隐卫背包',()=>go('equipment'),'yes');
+    if(r.souvenir)act('看大手巴掌',()=>go(palm),'yes',!hasPalm(host.BoxAPI.getProfile()));
+    else act('隐卫背包',()=>go('equipment'),'yes');
     if(index>rows.length)act('道场行囊',()=>go('pack'));
     else act('去道场',()=>go('dojo'));
    }

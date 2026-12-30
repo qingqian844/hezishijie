@@ -706,6 +706,21 @@ test('英雄会双款赛车帽各有五幅图，八向贴合盒盖，限时装�
   assert.equal(unique.size,10);
 });
 
+test('挑战好友三 · 从普通道具找到十份纪念物和五份金银花，掌印只作示意，打开不使用',async()=>{
+ const palm='local:big-palm',items=[...Array.from({length:22},(_,i)=>['其他'+i,'other'+i,3]),
+  ...Array.from({length:10},()=>['大手巴掌',palm,3]),...Array.from({length:5},()=>['金银花','60040010',3])];
+ const e=setup({items});await settle();const before=JSON.stringify(e.state);
+ for(const [id,name,src,q,re] of [[palm,'大手巴掌','canvas/achievements/big-palm.svg','10',/本机纪念物.*示意.*不可装备/],
+   ['60040010','金银花','UI/item/medium-potion.svg','5',/道场行囊.*35 点精力/]]){
+  assert.equal(e.api.locateItem(id),true);await settle();
+  const found=e.nodes.get('#bpList').children.find(n=>n.dataset.inventoryFound===id);
+  assert.ok(found?.focused);assert.equal(found.children[0].src,src);assert.equal(found.children[1].textContent,q);
+  found.click();await settle();const p=e.prompts.at(-1);
+  assert.equal(p.title,name);assert.deepEqual({...p.buttons},{confirm:'关闭'});assert.match(p.content.children.at(-1).textContent,re);
+ }
+ assert.equal(e.requests.length,0);assert.equal(JSON.stringify(e.state),before);
+});
+
 test('剧情奖励 · 翻到魔法汤圆并聚焦，不能顺带使用或换装',async()=>{
  const items=[['魔法汤圆','16044',3,2],...Array.from({length:23},(_,i)=>['其他'+i,'other'+i,3])];
  const e=setup({items});await settle();const before=JSON.stringify(e.state);

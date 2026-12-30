@@ -2395,3 +2395,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/medals` 在 `wall.rows` 返回 `challenge-friend-5` 至 `challenge-friend-8`。`GET /api/achievements` 在 `achievements.challengeMore` 增加 `friends2`，第一组和旧分组保留。
 - `POST /api/achievements/action` 使用 `collect`、`friends2` 和本人确认的原凭单核对四枚收藏。十个装备实例、密令、枸杞与组合回单同时入账，重复查单不重复发奖。
+
+### 好友挑战第三组和大手巴掌（第 726 批）
+
+- `GET /api/medals` 续接 `challenge-friend-9` 到 `challenge-friend-12`。`GET /api/achievements` 的 `challengeMore[1]` 为 `friends3`。旧组计数仍按各组上限显示。
+- `POST /api/achievements/action` 用 `collect` 和 `friends3`。核对收藏、背包容量和密令余额后，同一笔事务写入十个 `local:big-palm`、150 枚密令、五份 `60040010` 和组合回单。

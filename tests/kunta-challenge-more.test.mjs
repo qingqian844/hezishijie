@@ -7,6 +7,7 @@ import {createKuntaStore} from '../server/kunta-store.mjs';
 import {friendChallengeCount} from '../server/kunta-medals.mjs';
 import {KUNTA_ITEM_BY_ID} from '../server/kunta-catalog.mjs';
 import {tonics} from '../server/kunta-supplies.mjs';
+import {fleaItemDescriptor} from '../server/flea-catalog.mjs';
 
 const actor='7259011',ctx={sessionId:'dojo-unit'},medal=n=>'challenge-friend-'+n;
 const first=[1,2,3,4].map(medal),second=[5,6,7,8].map(medal);
@@ -55,6 +56,63 @@ function oldSchool(t,medals=second){
     count:()=>friendChallengeCount(db,actor)};
 }
 
+const third=[9,10,11,12].map(medal);
+test('挑战好友第三组 · 找回原有十二局，旧单、战斗重复和勋章不能代替新进度或互换',t=>{
+  const x=oldSchool(t,[...first,...second,...third]),combo=()=>x.view().challengeMore[1];
+  const a=x.credit();
+  for(let n=1;n<8;n++)x.credit();
+  const c1=x.command(x.view().challenge),r1=x.send(c1).receipt;
+  const c2=x.command(),r2=x.send(c2).receipt;
+  for(const extra of [{id:a.id},{friendChallenge:undefined},{mode:'recruit'},{prize:'demo'}])x.credit(extra);
+  x.open();
+  assert.equal(x.count(),8);
+  assert.equal(combo().ready,false);assert.ok(combo().needs.every(r=>r.owned&&!r.eligible));
+  assert.throws(()=>x.send({...x.command(combo()),ticket:c2.ticket}),{code:'ACHIEVEMENT_MEDALS'});
+  for(let n=8;n<12;n++)x.credit();
+  x.open();
+  assert.equal(x.count(),12);assert.equal(combo().ready,true);
+  const c3=x.command(combo());
+  assert.throws(()=>x.send({...c3,ticket:c2.ticket}),{code:'ACHIEVEMENT_STALE'});
+  assert.throws(()=>x.send({...c3,requestId:c1.requestId}),{code:'ACHIEVEMENT_REUSED'});
+  assert.throws(()=>x.send({...c3,reward:{amount:11}}),{code:'ACHIEVEMENT_FORM'});
+  const r3=x.send(c3).receipt;
+  assert.deepEqual([r3.before,r3.after],[303,453]);
+  x.credit();x.open();assert.equal(x.count(),12);
+  const before=x.snapshot();
+  for(const [cmd,receipt] of [[c1,r1],[c2,r2],[c3,r3]]){
+    const reply=x.send(cmd);
+    assert.equal(reply.replayed,true);assert.deepEqual(reply.receipt,receipt);
+    assert.equal(reply.achievements.orders,453);
+  }
+  assert.equal(x.snapshot(),before);
+  assert.equal(x.one('SELECT count(*) n FROM kunta_items').n,20);
+  assert.equal(x.one('SELECT count(*) n FROM kunta_achievements').n,3);
+});
+
+test('挑战好友第三组 · 十五个空位恰满，核单不占格，纪念物不入战装或跳蚤市场，保存中断全部回滚',t=>{
+  const x=oldSchool(t,third),p=x.get(),combo=()=>x.view().challengeMore[1];
+  for(let n=0;n<12;n++)x.credit();
+  const cmd=x.command(combo()),fill=n=>x.save({...p,inventory:{...p.inventory,items:Array(n).fill(['旧道具','12102',3])}});
+  function rejected(error){
+    const before=x.snapshot();
+    assert.throws(()=>x.send(cmd),error);assert.ok(x.snapshot()===before);
+  }
+  fill(9986);rejected({code:'ACHIEVEMENT_BAG'});
+  fill(9985);x.interrupt(true);rejected(/中途写入失败/);
+  x.interrupt(false);
+  const order=x.send(cmd),palm=['大手巴掌','local:big-palm',3],herb=['金银花','60040010',3];
+  assert.equal(order.replayed,false);
+  assert.deepEqual(order.receipt.reward,{itemId:palm[1],name:palm[0],amount:10,orders:150,tonicId:herb[1],tonic:herb[0],quantity:5,souvenir:true});
+  assert.equal(x.get().inventory.items.length,10000);
+  assert.deepEqual(x.get().inventory.items.slice(-15),[...Array(10).fill(palm),...Array(5).fill(herb)]);
+  assert.equal(KUNTA_ITEM_BY_ID.has(palm[1]),false);assert.equal(fleaItemDescriptor('items',palm),null);
+  assert.equal(x.one('SELECT count(*) n FROM kunta_items').n,0);
+  assert.deepEqual(tonics.find(t=>t.itemId===herb[1]),{itemId:herb[1],name:herb[0],energy:35});
+  x.open();
+  const before=x.snapshot();assert.deepEqual(combo().receipt,order.receipt);
+  assert.equal(x.send(cmd).replayed,true);assert.ok(x.snapshot()===before);
+});
+
 test('挑战好友第二组 · 720 标记局跨四局上限继续累计，旧章不能代替战绩，不要求领取首组',t=>{
   const x=oldSchool(t),combo=()=>x.view().challengeMore[0];
   assert.deepEqual(combo().reward,reward);
@@ -67,7 +125,7 @@ test('挑战好友第二组 · 720 标记局跨四局上限继续累计，旧章
   assert.equal(combo().ready,false);
   assert.throws(()=>x.send({...x.command(),ticket:'b'.repeat(32)}),{code:'ACHIEVEMENT_MEDALS'});
   x.credit();x.credit();x.open();
-  assert.equal(x.count(),8);assert.equal(combo().ready,true);
+  assert.equal(x.count(),9);assert.ok(combo().needs.every(n=>n.count===8));assert.equal(combo().ready,true);
   assert.equal(x.view().challenge.ready,false);
   assert.ok(x.view().challenge.needs.every(m=>m.count===4&&!m.owned));
   const cmd=x.command(),result=x.send(cmd);
@@ -96,7 +154,7 @@ test('挑战好友第二组 · 两组同可领不互串，先兑第二组后须�
   }
   rejected({...fresh,ticket:old.ticket},'ACHIEVEMENT_STALE');
   rejected({...old,ticket:fresh.ticket},'ACHIEVEMENT_STALE');
-  for(const id of ['friends3','friends4','armor'])rejected({...fresh,id},'ACHIEVEMENT_FORM');
+  for(const id of ['friends4','friends5','armor'])rejected({...fresh,id},'ACHIEVEMENT_FORM');
   x.save({...p,inventory:{...p.inventory,items:Array(9996).fill(['旧道具','12102',3])}});
   rejected(fresh,'ACHIEVEMENT_BAG');x.save(p);
   const orders=n=>x.run("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?)",n);

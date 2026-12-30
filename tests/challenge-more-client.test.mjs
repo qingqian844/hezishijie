@@ -86,7 +86,7 @@ test('成就达人 · 前五组和两组切换，第二组独立确认。领齐�
  a.press('隐卫挑战');a.press('查看挑战好友第二组组合');
  assert.match(a.el('prize').textContent,/狼头喇叭 × 10.*150.*枸杞 × 5.*8 级.*40 精力/);
  assert.match(a.el('guide').textContent,/本机.*5 至 8 场.*保留勋章/);
- assert.match(a.el('groups').textContent,/8 \/ 8 场.*百战不跆.*待核/);
+ assert.match(a.el('groups').textContent,/8 \/ 12 场.*百战不跆.*待核/);
  a.press('隐卫试炼');a.press('查看英雄套装组合');a.press('隐卫挑战');
  a.press('组合领奖');assert.ok(a.find('查看挑战好友组合').disabled);
  a.press('再想想');a.press('组合领奖');a.win.emit('keydown',{key:'Escape'});assert.equal(a.calls.length,1);
